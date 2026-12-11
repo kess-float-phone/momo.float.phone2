@@ -6232,6 +6232,10 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
                                                 onMeetingInviteAction={handleMeetingInviteAction}
                                                 defaultTranslationExpanded={session.collapseBilingualTranslation !== false ? false : true}
                                             />
+                                            <span className={`chat-msg-time-line chat-msg-time-${msg.role}`}>
+                                                {msg.role === "user" && <span className="chat-msg-read">已讀</span>}
+                                                <span>{(() => { const d = new Date(msg.createdAt); if (isNaN(d.getTime())) return ""; const h = d.getHours(); const label = h < 6 ? "凌晨" : h < 12 ? "上午" : h < 18 ? "下午" : "晚上"; const h12 = h % 12 === 0 ? 12 : h % 12; return `${label} ${h12}:${String(d.getMinutes()).padStart(2, "0")}`; })()}</span>
+                                            </span>
                                         </div>
                                         </div>}
                                         {msg.role !== "user" && !isSilentThought && !isEmptyBubble && hasFoldedPanel && (
