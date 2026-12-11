@@ -302,7 +302,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
     }, [characterId, onUpdate, photoPromptDraft, photoUseReferenceDraft, post]);
 
     return (
-        <div data-moment-post-id={post.id} className="feed-post relative border-b-[2.5px] border-[var(--c-card-border)] pb-5 mb-5 w-full bg-transparent px-4 pt-2">
+        <div data-moment-post-id={post.id} className="feed-post relative border-b border-[#dbdbdb] pb-3 mb-0 w-full bg-white px-4 pt-3 shadow-none">
             {/* Header row: avatar + name */}
             <div className="feed-post-header flex items-center gap-3 mb-3">
                 <div
@@ -315,7 +315,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                     )}
                 </div>
                 <div className="feed-post-author flex-1 flex items-center gap-1">
-                    <span className="feed-post-author-name ts-16 font-medium text-[var(--c-text-title)]">{authorName}</span>
+                    <span className="feed-post-author-name ts-15 font-bold text-[var(--c-text-title)]">{authorName}</span>
                 </div>
                 <button
                     ref={postActionsBtnRef}
