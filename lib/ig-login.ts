@@ -18,9 +18,26 @@
 //   private 型 POST /api/v1/challenge/... {choice:"1"=email} 後 POST {security_code}；
 //   contact-form 型 GET https://i.instagram.com/challenge/... 後同路徑 POST
 //   choice=1、security_code，ReviewContactPointChangeForm 再 POST choice=0。
-// 注意：instagrapi 現行預設 login() 已改 CAA 流程，accounts/login/ 為 legacy
-// （login_legacy）；IG 可能回 needs_upgrade 或 native_flow（instagrapi 標記需
-// 官方 App 手動完成）。本實作誠實回報這類結果，不假裝成功、不自動重試。
+// 2026-12-12 實測：legacy accounts/login/ 對此帳號/IP 回 HTTP 400
+// needs_upgrade（"Your version of Instagram is out of date"），UA 已是
+// instagrapi 2026-10 預設 profile 449.0.0.52.84，故改走 CAA/Bloks 為主要
+// 路徑（instagrapi 3.2.26 mixins/bloks.py、attestation.py、auth.py login()）：
+// USDID P-256 身分產生+註冊（b.i.instagram.com/graphql_www
+// IGUSDIDRegistrationMutation）→ process_client_data_and_redirect 取 aac →
+// attestation/create_android_keystore/ 取 challenge_nonce（X-IG-Attest-Params
+// 用 keystore-unavailable 狀態 errors [-1013]，instagrapi 同款）→
+// oauth.token.fetch 預檢 → send_login_request（text_input_id 為
+// <4 hex>ig:81/:82，enc_password 同 #PWD_INSTAGRAM:4:）。
+// 成功 sessionid 在回應 layout.bloks_payload.action 內嵌 JSON 的
+// login_response/headers/cookies，或 Set-Cookie/ig-set-authorization。
+// CAA 驗證兩型：AP profile-code（ap.two_step_verification entrypoint →
+// code_entry → code_entry_async 送碼，碼寄帳號信箱）與 two_step 2FA
+// （entrypoint → method_picker → select_method totp/sms/backup_codes →
+// verify_code）。CAA 回 CAA_LOGIN_FALLBACK marker 時才接 legacy 一次
+// （instagrapi login() 同款）；除此之外不自動重試。
+// 2026-12-12 無密碼探測（經東京代理）：process_client_data 回 200 且帶 aac、
+// attestation nonce 回 200、graphql_www endpoint 存在（假 token 回錯誤，
+// 符合預期）。未用真帳號實測。
 // 所有經代理的 i.instagram.com 請求一律帶 Sec-Fetch-Mode/Site: none、
 // Sec-Fetch-Dest: empty：2026-12-12 實測不帶會回 400 "SecFetch Policy
 // violation."，帶了才通（si/fetch_headers/ 200、launcher/sync/ 給公鑰）。
@@ -30,12 +47,19 @@
 export type IgChallengeState = {
     endpoint: string;
     username: string;
-    mode: "private" | "contact" | "two_factor";
+    mode: "private" | "contact" | "two_factor" | "caa_ap" | "caa_two_step";
     challengePath: string; // /challenge/...（private 型 POST 時加 /api/v1 前綴）
     jar: Record<string, string>;
     wwwClaim: string;
     twoFactorIdentifier?: string;
     codeAttempts: number;
+    // CAA 專用：aac 與 AP 兩步驗證 submit context / two_step context。
+    // 這些是 IG 發的一次性流程 token，只存在記憶體 state、不儲存。
+    caaAac?: string;
+    caaSubmitContext?: string;
+    twoStepContext?: string;
+    smsTwoFactorOn?: boolean;
+    totpTwoFactorOn?: boolean;
 };
 
 export type IgLoginResult =
@@ -52,7 +76,18 @@ const MOBILE_APP_ID = "567067343352427";
 const MOBILE_UA = "Instagram 449.0.0.52.84 Android (34/14; 480dpi; 1344x2992; Google/google; Pixel 8 Pro; husky; husky; en_US; 1079242191)";
 const DEVICE_KEY = "float_ig_device_v1";
 
-type IgDevice = { guid: string; phoneId: string; adid: string; androidId: string; igDid: string };
+type IgDevice = {
+    guid: string; phoneId: string; adid: string; androidId: string; igDid: string;
+    // CAA USDID 身分（P-256 簽章金鑰 JWK，與登入態同存 localStorage）
+    usdid?: string;
+    usdidPrivateJwk?: JsonWebKey;
+    usdidRegistered?: boolean;
+};
+
+// instagrapi config.APP_SETTINGS["449.0.0.52.84"]，與 MOBILE_UA 版本必須一致
+const BLOKS_VERSIONING_ID = "799db3e387d7a21a19c72918b8698b6cd28a1516ade363792c100ed45a0f9f0b";
+const CAA_DOMAIN = "b.i.instagram.com";
+const USDID_REGISTRATION_CLIENT_DOC_ID = "124930351917786857261002920888";
 
 function randomHex(bytes: number): string {
     const buf = new Uint8Array(bytes);
@@ -79,6 +114,10 @@ function loadDevice(): IgDevice {
     return device;
 }
 
+function saveDevice(device: IgDevice): void {
+    try { localStorage.setItem(DEVICE_KEY, JSON.stringify(device)); } catch { /* ignore */ }
+}
+
 type ProxyResponse = {
     status: number;
     text: string;
@@ -88,6 +127,7 @@ type ProxyResponse = {
     pwKeyId: string;
     pwPubKey: string;
     wwwClaim: string;
+    mid: string;
 };
 
 async function proxyRequest(url: string, method: string, headers: Record<string, string>, body?: string, endpoint = "/api/tool-proxy"): Promise<ProxyResponse> {
@@ -120,6 +160,7 @@ async function proxyRequest(url: string, method: string, headers: Record<string,
         pwKeyId: dec("x-proxy-ig-set-password-encryption-key-id"),
         pwPubKey: dec("x-proxy-ig-set-password-encryption-pub-key"),
         wwwClaim: dec("x-proxy-x-ig-set-www-claim"),
+        mid: dec("x-proxy-ig-set-x-mid"),
     };
 }
 
@@ -172,6 +213,9 @@ function mobileHeaders(device: IgDevice, jar: Record<string, string>, wwwClaim: 
         "X-FB-Connection-Type": "WIFI",
         "X-FB-HTTP-Engine": "Liger",
         "X-IG-WWW-Claim": wwwClaim || "0",
+        "X-Bloks-Version-Id": BLOKS_VERSIONING_ID,
+        "X-Bloks-Is-Layout-RTL": "false",
+        "X-Bloks-Is-Panorama-Enabled": "true",
         "Sec-Fetch-Mode": "none",
         "Sec-Fetch-Site": "none",
         "Sec-Fetch-Dest": "empty",
@@ -324,6 +368,676 @@ async function encryptPassword(password: string, keyId: number, pubKeyBase64: st
     return `#PWD_INSTAGRAM:4:${timestamp}:${bytesToBase64(payload)}`;
 }
 
+// ── CAA/Bloks 登入（instagrapi 3.2.26 mixins/bloks.py、attestation.py）──
+
+function b64url(bytes: Uint8Array): string {
+    return bytesToBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function usdidKeys(device: IgDevice): Promise<{ privateKey: CryptoKey; spki: Uint8Array }> {
+    if (device.usdid && device.usdidPrivateJwk) {
+        const privateKey = await crypto.subtle.importKey(
+            "jwk", device.usdidPrivateJwk, { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"],
+        );
+        const pubJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: device.usdidPrivateJwk.x, y: device.usdidPrivateJwk.y };
+        const publicKey = await crypto.subtle.importKey(
+            "jwk", pubJwk, { name: "ECDSA", namedCurve: "P-256" }, true, ["verify"],
+        );
+        const spki = new Uint8Array(await crypto.subtle.exportKey("spki", publicKey));
+        return { privateKey, spki };
+    }
+    const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    device.usdid = crypto.randomUUID();
+    device.usdidPrivateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+    device.usdidRegistered = false;
+    saveDevice(device);
+    const spki = new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey));
+    return { privateKey: pair.privateKey, spki };
+}
+
+// WebCrypto ECDSA 輸出 raw r||s；instagrapi 用 DER（fips-186-3）
+function ecdsaRawToDer(raw: Uint8Array): Uint8Array {
+    const ints: Uint8Array[] = [];
+    for (const part of [raw.slice(0, 32), raw.slice(32, 64)]) {
+        let v = part;
+        while (v.length > 1 && v[0] === 0) v = v.slice(1);
+        if (v[0] & 0x80) v = Uint8Array.from([0, ...v]);
+        ints.push(Uint8Array.from([0x02, v.length, ...v]));
+    }
+    const body = Uint8Array.from([...ints[0], ...ints[1]]);
+    return Uint8Array.from([0x30, body.length, ...body]);
+}
+
+async function usdidSign(device: IgDevice, message: string): Promise<Uint8Array> {
+    const { privateKey } = await usdidKeys(device);
+    const raw = new Uint8Array(await crypto.subtle.sign(
+        { name: "ECDSA", hash: "SHA-256" }, privateKey, new TextEncoder().encode(message) as BufferSource,
+    ));
+    return ecdsaRawToDer(raw);
+}
+
+async function usdidHeader(device: IgDevice): Promise<string> {
+    await usdidKeys(device);
+    const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+    const signedPart = `${device.usdid}.${expiresAt}`;
+    return `${signedPart}.${b64url(await usdidSign(device, signedPart))}`;
+}
+
+async function caaHeaders(
+    device: IgDevice, jar: Record<string, string>, wwwClaim: string,
+    extra: Record<string, string> = {},
+): Promise<Record<string, string>> {
+    return {
+        ...mobileHeaders(device, jar, wwwClaim),
+        "X-Meta-Usdid": await usdidHeader(device),
+        ...extra,
+    };
+}
+
+function bloksBody(params: Record<string, unknown>, device: IgDevice): string {
+    return new URLSearchParams({
+        params: JSON.stringify(params),
+        _uuid: device.guid,
+        bk_client_context: JSON.stringify({ bloks_version: BLOKS_VERSIONING_ID, styles_id: "instagram" }),
+        bloks_versioning_id: BLOKS_VERSIONING_ID,
+    }).toString();
+}
+
+type CaaCall = { res: ProxyResponse; body: Record<string, unknown> };
+
+async function bloksRequest(
+    endpoint: string, device: IgDevice, jar: Record<string, string>, wwwClaim: string,
+    kind: "async_action" | "apps", action: string, params: Record<string, unknown>,
+    domain: string = CAA_DOMAIN, extraHeaders: Record<string, string> = {},
+): Promise<CaaCall> {
+    const headers = await caaHeaders(device, jar, wwwClaim, {
+        ...(kind === "async_action" ? { "X-FB-Friendly-Name": `IgApi: bloks/async_action/${action}/` } : {}),
+        ...extraHeaders,
+    });
+    const res = await proxyRequest(
+        `https://${domain}/api/v1/bloks/${kind}/${action}/`, "POST", headers, bloksBody(params, device), endpoint,
+    );
+    absorbCookies(jar, res.setCookies);
+    absorbAuthorization(jar, res.igAuthorization);
+    if (res.mid) jar.mid = res.mid;
+    return { res, body: parseJson(res.text) };
+}
+
+function collectStrings(value: unknown, output: string[]): void {
+    if (typeof value === "string") output.push(value);
+    else if (Array.isArray(value)) for (const child of value) collectStrings(child, output);
+    else if (value && typeof value === "object") for (const child of Object.values(value)) collectStrings(child, output);
+}
+
+function bloksAllText(body: Record<string, unknown>): string {
+    const strings: string[] = [];
+    collectStrings(body, strings);
+    return strings.join("\n");
+}
+
+function extractAac(body: Record<string, unknown>): string {
+    const layout = (body.layout || {}) as Record<string, unknown>;
+    const payload = (layout.bloks_payload || {}) as Record<string, unknown>;
+    const data = Array.isArray(payload.data) ? payload.data : [];
+    for (const node of data) {
+        const nodeData = (node as Record<string, unknown>)?.data as Record<string, unknown> | undefined;
+        if (!nodeData || nodeData.key !== "CAA_ACCOUNT_ACCESS_CONTEXT:aac") continue;
+        if (typeof nodeData.initial === "string" && nodeData.initial.trim()) return nodeData.initial;
+        if (typeof nodeData.initial_lispy === "string" && nodeData.initial_lispy) {
+            const value = extractFirstJsonString(nodeData.initial_lispy, 0);
+            if (value) return value;
+        }
+    }
+    return "";
+}
+
+// 以下 expression 解析移植自 instagrapi _bloks_parenthesized_expression /
+// _bloks_expression_items / _bloks_extract_context_value。
+function parenthesizedExpression(value: string, start: number): string {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < value.length; i++) {
+        const ch = value[i];
+        if (inString) {
+            if (escaped) escaped = false;
+            else if (ch === "\\") escaped = true;
+            else if (ch === '"') inString = false;
+            continue;
+        }
+        if (ch === '"') inString = true;
+        else if (ch === "(") depth++;
+        else if (ch === ")") {
+            depth--;
+            if (depth === 0) return value.slice(start, i + 1);
+        }
+    }
+    return "";
+}
+
+function jsonStringAt(value: string, start: number): { value: string; end: number } | null {
+    if (value[start] !== '"') return null;
+    let escaped = false;
+    for (let i = start + 1; i < value.length; i++) {
+        const ch = value[i];
+        if (escaped) { escaped = false; continue; }
+        if (ch === "\\") { escaped = true; continue; }
+        if (ch === '"') {
+            try { return { value: JSON.parse(value.slice(start, i + 1)) as string, end: i + 1 }; }
+            catch { return null; }
+        }
+    }
+    return null;
+}
+
+function extractFirstJsonString(value: string, start: number): string {
+    const quote = value.indexOf('"', start);
+    if (quote < 0) return "";
+    return jsonStringAt(value, quote)?.value || "";
+}
+
+function expressionItems(value: string): string[] {
+    if (!value.startsWith("(") || !value.endsWith(")")) return [];
+    const items: string[] = [];
+    let index = 1;
+    while (index < value.length - 1) {
+        if (/\s/.test(value[index])) { index++; continue; }
+        if (value[index] === "(") {
+            const item = parenthesizedExpression(value, index);
+            if (!item) return [];
+            items.push(item);
+            index += item.length;
+        } else if (value[index] === '"') {
+            const parsed = jsonStringAt(value, index);
+            if (!parsed) return [];
+            items.push(value.slice(index, parsed.end));
+            index = parsed.end;
+        } else {
+            const atom = /^[^()\s"]+/.exec(value.slice(index));
+            if (!atom) return [];
+            items.push(atom[0]);
+            index += atom[0].length;
+        }
+    }
+    return items;
+}
+
+function extractContextValue(body: Record<string, unknown>, appId: string, contextKey: string): string {
+    const strings: string[] = [];
+    collectStrings(body, strings);
+    const anchor = JSON.stringify(appId);
+    const appReference = /(?<![_a-zA-Z0-9])com\.bloks\.[_a-zA-Z0-9.]+/g;
+    for (const text of strings) {
+        let from = 0;
+        for (;;) {
+            const found = text.indexOf(anchor, from);
+            if (found < 0) break;
+            from = found + anchor.length;
+            const mapStart = text.indexOf("(f4i", from);
+            if (mapStart < 0) continue;
+            appReference.lastIndex = from;
+            const nextApp = appReference.exec(text);
+            if (nextApp && nextApp.index < mapStart) continue;
+            let expression = parenthesizedExpression(text, mapStart);
+            while (expression) {
+                const items = expressionItems(expression);
+                if (items.length !== 3 || items[0] !== "f4i") break;
+                const keys = expressionItems(items[1]);
+                const values = expressionItems(items[2]);
+                if (keys[0] !== "dkc" || values[0] !== "dkc" || keys.length !== values.length) break;
+                expression = "";
+                for (let i = 1; i < keys.length; i++) {
+                    if (!keys[i].startsWith('"')) continue;
+                    let name = "";
+                    try { name = JSON.parse(keys[i]) as string; } catch { continue; }
+                    if (name === contextKey) {
+                        if (!values[i].startsWith('"')) return "";
+                        try { return JSON.parse(values[i]) as string; } catch { return ""; }
+                    }
+                    if (name === "server_params") expression = values[i];
+                }
+            }
+        }
+    }
+    return "";
+}
+
+function findBloksValue(data: unknown, key: string): unknown {
+    if (Array.isArray(data)) {
+        for (const child of data) {
+            const value = findBloksValue(child, key);
+            if (value) return value;
+        }
+    } else if (data && typeof data === "object") {
+        const obj = data as Record<string, unknown>;
+        if (obj[key]) return obj[key];
+        for (const child of Object.values(obj)) {
+            const value = findBloksValue(child, key);
+            if (value) return value;
+        }
+    } else if (typeof data === "string" && data.length < 10000 && data.includes(key)) {
+        try { return findBloksValue(JSON.parse(data) as unknown, key); } catch { return null; }
+    }
+    return null;
+}
+
+function extractTwoStepContext(body: Record<string, unknown>): string {
+    const value = findBloksValue(body, "two_step_verification_context");
+    if (typeof value === "string" && value.trim()) return value.trim();
+    return extractContextValue(body, "com.bloks.www.two_step_verification.entrypoint", "two_step_verification_context").trim();
+}
+
+// 移植 bloks_extract_login_response：action 字串內嵌 JSON 含
+// login_response/headers/cookies。
+function applyBloksLoginResponse(jar: Record<string, string>, body: Record<string, unknown>): Record<string, unknown> {
+    const layout = (body.layout || {}) as Record<string, unknown>;
+    const payload = (layout.bloks_payload || {}) as Record<string, unknown>;
+    const action = typeof payload.action === "string" ? payload.action : "";
+    let index = 0;
+    while (index < action.length) {
+        if (action[index] !== '"') { index++; continue; }
+        const parsed = jsonStringAt(action, index);
+        if (!parsed) { index++; continue; }
+        index = Math.max(parsed.end, index + 1);
+        if (!parsed.value.includes("login_response")) continue;
+        try {
+            const raw = JSON.parse(parsed.value) as Record<string, unknown>;
+            const loginResponse = JSON.parse(String(raw.login_response || "{}")) as Record<string, unknown>;
+            const headers = JSON.parse(String(raw.headers || "{}")) as Record<string, unknown>;
+            const auth = headers["ig-set-authorization"] || headers["IG-Set-Authorization"];
+            if (typeof auth === "string") absorbAuthorization(jar, auth);
+            const rawCookies = typeof raw.cookies === "string" ? raw.cookies : "";
+            for (const name of ["sessionid", "csrftoken", "ds_user_id", "mid", "ig_did"]) {
+                const m = new RegExp(`(?:^|[;\\s])${name}=([^;\\s]+)`).exec(rawCookies.replace(/Set-Cookie:\s*/g, ";"));
+                if (m) jar[name] = m[1];
+            }
+            return loginResponse;
+        } catch { continue; }
+    }
+    return {};
+}
+
+function caaDeviceNetworkInfo(): Record<string, unknown> {
+    return {
+        active_subscriptions_info: null,
+        default_subscription_info: {
+            network_type: null, is_data_roaming: 1, is_esim: null, is_gsm_roaming: 0,
+            is_sim_sms_capable: null, is_mobile_data_enabled: 1, sim_carrier_id: 1,
+            sim_carrier_id_name: null, sim_state: 5, sim_operator: "310260",
+            sim_operator_name: "T-Mobile", signal_strength: null, group_id_level_1: null,
+            network_operator: "310260",
+        },
+        is_airplane_mode: 0, is_active_network_cellular: 0, is_device_sms_capable: 1,
+        sim_count: 1, is_wifi: 1,
+    };
+}
+
+async function usdidRegister(
+    endpoint: string, device: IgDevice, jar: Record<string, string>, wwwClaim: string,
+): Promise<boolean> {
+    const { spki } = await usdidKeys(device);
+    const pubB64 = bytesToBase64(spki);
+    const kidDigest = new Uint8Array(await crypto.subtle.digest(
+        "SHA-256", new TextEncoder().encode(pubB64) as BufferSource,
+    ));
+    const now = Math.floor(Date.now() / 1000);
+    const payload = b64url(new TextEncoder().encode(JSON.stringify({
+        sub: device.usdid, iat: now, aud: MOBILE_APP_ID, exp: now + 3600, pub: pubB64, alg: "ES256",
+    })));
+    const protectedPart = b64url(new TextEncoder().encode(JSON.stringify({
+        typ: "JWT", alg: "ES256", kid: b64url(kidDigest), aid: MOBILE_APP_ID, ver: "1",
+    })));
+    const signature = b64url(await usdidSign(device, `${protectedPart}.${payload}`));
+    const token = b64url(new TextEncoder().encode(JSON.stringify({
+        payload, signatures: [{ protected: protectedPart, signature }],
+    })));
+    const variables = {
+        input: {
+            usdid_token: { sensitive_string_value: token },
+            fdid: { sensitive_string_value: device.phoneId },
+        },
+    };
+    const form = new URLSearchParams({
+        method: "post", pretty: "false", format: "json", server_timestamps: "true",
+        locale: "user", fb_api_req_friendly_name: "IGUSDIDRegistrationMutation",
+        enable_canonical_naming: "true", enable_canonical_variable_overrides: "true",
+        enable_canonical_naming_ambiguous_type_prefixing: "true",
+        variables: JSON.stringify(variables), purpose: "fetch",
+        client_doc_id: USDID_REGISTRATION_CLIENT_DOC_ID,
+    });
+    const headers = await caaHeaders(device, jar, wwwClaim, {
+        "X-FB-Friendly-Name": "IGUSDIDRegistrationMutation",
+        "X-Client-Doc-Id": USDID_REGISTRATION_CLIENT_DOC_ID,
+        "X-Root-Field-Name": "usdid_registration",
+        "X-Graphql-Client-Library": "pando",
+    });
+    const res = await proxyRequest(`https://${CAA_DOMAIN}/graphql_www`, "POST", headers, form.toString(), endpoint);
+    absorbCookies(jar, res.setCookies);
+    if (res.mid) jar.mid = res.mid;
+    const body = parseJson(res.text);
+    const data = (body.data || {}) as Record<string, unknown>;
+    for (const [key, value] of Object.entries(data)) {
+        if (key.includes("usdid_registration") && value && typeof value === "object") {
+            const ok = (value as Record<string, unknown>).success === true;
+            if (ok) { device.usdidRegistered = true; saveDevice(device); }
+            return ok;
+        }
+    }
+    return false;
+}
+
+const AP_2SV_ENTRYPOINT = "com.bloks.www.ap.two_step_verification.entrypoint_async";
+const AP_2SV_CODE_ENTRY = "com.bloks.www.ap.two_step_verification.code_entry";
+const AP_2SV_CODE_ENTRY_ASYNC = "com.bloks.www.ap.two_step_verification.code_entry_async";
+const CAA_OFFLINE_GROUP = "caa_iteration_v3_perf_ig_4";
+
+async function caaLogin(
+    endpoint: string, username: string, password: string, device: IgDevice,
+    jar: Record<string, string>, wwwClaimIn: string, pwKeyId: number, pwPubKey: string,
+    legacyFallback: () => Promise<IgLoginResult>,
+): Promise<IgLoginResult> {
+    let wwwClaim = wwwClaimIn;
+    const track = (call: CaaCall): CaaCall => {
+        if (call.res.wwwClaim) wwwClaim = call.res.wwwClaim;
+        return call;
+    };
+    const preflightFail = (detail: string): IgLoginResult => ({
+        ok: false,
+        error: `CAA 登入前置步驟失敗（${detail}），密碼沒有送出、不會鎖號。請等一段時間再登入一次，不要連按。`,
+    });
+    try {
+        await usdidKeys(device);
+        if (!device.usdidRegistered && !(await usdidRegister(endpoint, device, jar, wwwClaim))) {
+            return preflightFail("USDID 裝置註冊未通過");
+        }
+        const waterfallId = crypto.randomUUID();
+        const process = track(await bloksRequest(endpoint, device, jar, wwwClaim, "async_action",
+            "com.bloks.www.bloks.caa.login.process_client_data_and_redirect", {
+                is_from_logged_out: false, logged_out_user: "", qpl_join_id: null,
+                family_device_id: device.phoneId, device_id: device.androidId,
+                offline_experiment_group: CAA_OFFLINE_GROUP, waterfall_id: waterfallId,
+                logout_source: "", show_internal_settings: false, last_auto_login_time: 0,
+                disable_auto_login: false, qe_device_id: device.guid,
+                use_auto_login_interstitial: true, disable_recursive_auto_login_interstitial: true,
+                auto_login_interstitial_experiment_group_name: "", is_from_logged_in_switcher: false,
+                switcher_logged_in_uid: "", account_list: [], blocked_uid: [],
+                INTERNAL_INFRA_THEME: "THREE_NEUTRAL_GRAY",
+                layered_homepage_experiment_group: "Deploy: Not in Experiment",
+                launched_url: "", sim_phone_numbers: [], is_from_registration_reminder: false,
+            }));
+        if (process.res.status === 429) return preflightFail("HTTP 429，IP 被暫時限制");
+        const aac = extractAac(process.body);
+        if (!aac) return preflightFail(`拿不到 aac，HTTP ${process.res.status}`);
+
+        const attestHeaders = await caaHeaders(device, jar, wwwClaim, {
+            "X-FB-Friendly-Name": "IgApi: attestation/create_android_keystore/",
+        });
+        const attestRes = await proxyRequest(
+            `https://${CAA_DOMAIN}/api/v1/attestation/create_android_keystore/`, "POST", attestHeaders,
+            new URLSearchParams({ app_scoped_device_id: device.guid, key_hash: "" }).toString(), endpoint,
+        );
+        absorbCookies(jar, attestRes.setCookies);
+        if (attestRes.mid) jar.mid = attestRes.mid;
+        if (attestRes.wwwClaim) wwwClaim = attestRes.wwwClaim;
+        const challengeNonce = String(parseJson(attestRes.text).challenge_nonce || "");
+        if (!challengeNonce) return preflightFail(`拿不到 attestation nonce，HTTP ${attestRes.status}`);
+
+        const oauth = track(await bloksRequest(endpoint, device, jar, wwwClaim, "async_action",
+            "com.bloks.www.caa.login.oauth.token.fetch.async", {
+                client_input_params: {
+                    username_input: username, si_device_param_network_info: caaDeviceNetworkInfo(),
+                    aac, lois_settings: { lois_token: "" }, cloud_trust_token: null,
+                    zero_balance_state: "", network_bssid: null,
+                },
+                server_params: {
+                    is_from_logged_out: 0, layered_homepage_experiment_group: "Deploy: Not in Experiment",
+                    device_id: device.androidId, login_surface: "login_home", waterfall_id: waterfallId,
+                    INTERNAL__latency_qpl_instance_id: Date.now(), is_platform_login: 0,
+                    login_entry_point: "logged_out", INTERNAL__latency_qpl_marker_id: 36707139,
+                    family_device_id: device.phoneId, offline_experiment_group: CAA_OFFLINE_GROUP,
+                    access_flow_version: "pre_mt_behavior", is_from_logged_in_switcher: 0,
+                    qe_device_id: device.guid,
+                },
+            }));
+        if (oauth.res.status === 429) return preflightFail("HTTP 429，IP 被暫時限制");
+
+        // 密碼只在這裡送出（enc_password 同 legacy 格式）
+        const encPassword = await encryptPassword(password, pwKeyId, pwPubKey);
+        const textInputId = `${randomHex(2)}ig`;
+        const attestParams = JSON.stringify({
+            attestation: [{
+                version: 2, type: "keystore", errors: [-1013],
+                challenge_nonce: challengeNonce, signed_nonce: "", key_hash: "",
+            }],
+        });
+        const send = track(await bloksRequest(endpoint, device, jar, wwwClaim, "async_action",
+            "com.bloks.www.bloks.caa.login.async.send_login_request", {
+                client_input_params: {
+                    blocked_uids: [], aac, sim_phones: [], aymh_accounts: [], network_bssid: null,
+                    secure_family_device_id: "", has_granted_read_contacts_permissions: 0,
+                    auth_secure_device_id: "", has_whatsapp_installed: 0,
+                    si_device_param_network_info: caaDeviceNetworkInfo(), password: encPassword,
+                    sso_token_map_json_string: "", block_store_machine_id: "",
+                    ig_vetted_device_nonces: null, cloud_trust_token: null, event_flow: "login_manual",
+                    password_contains_non_ascii: String(!/^[\x00-\x7F]*$/.test(password)),
+                    client_known_key_hash: "", sso_accounts_auth_data: [], encrypted_msisdn: "",
+                    has_granted_read_phone_permissions: 0, app_manager_id: "",
+                    should_show_nested_nta_from_aymh: 0, device_id: device.androidId,
+                    zero_balance_state: "", login_attempt_count: 1, machine_id: jar.mid || "",
+                    flash_call_permission_status: {
+                        READ_PHONE_STATE: "DENIED", READ_CALL_LOG: "DENIED", ANSWER_PHONE_CALLS: "DENIED",
+                    },
+                    accounts_list: [], gms_incoming_call_retriever_eligibility: "eligible",
+                    family_device_id: device.phoneId, fb_ig_device_id: [], device_emails: [],
+                    try_num: 1, lois_settings: { lois_token: "" }, event_step: "home_page",
+                    headers_infra_flow_id: "", openid_tokens: {}, contact_point: username,
+                },
+                server_params: {
+                    should_trigger_override_login_2fa_action: 0, is_from_logged_out: 0,
+                    should_trigger_override_login_success_action: 0, login_credential_type: "none",
+                    server_login_source: "login", waterfall_id: waterfallId,
+                    two_step_login_type: "one_step_login", login_source: "Login", is_platform_login: 0,
+                    login_entry_point: "logged_out", INTERNAL__latency_qpl_marker_id: 36707139,
+                    is_from_aymh: 0, offline_experiment_group: CAA_OFFLINE_GROUP, is_from_landing_page: 0,
+                    left_nav_button_action: "NONE", password_text_input_id: `${textInputId}:82`,
+                    is_from_empty_password: 0, is_from_msplit_fallback: 0, ar_event_source: "login_home_page",
+                    qe_device_id: device.guid, username_text_input_id: `${textInputId}:81`,
+                    layered_homepage_experiment_group: "Deploy: Not in Experiment",
+                    device_id: device.androidId, login_surface: "login_home",
+                    INTERNAL__latency_qpl_instance_id: Date.now(),
+                    reg_flow_source: "login_home_native_integration_point", is_caa_perf_enabled: 1,
+                    credential_type: "password", is_from_password_entry_page: 0, caller: "gslr",
+                    family_device_id: device.phoneId, is_from_assistive_id: 0,
+                    access_flow_version: "pre_mt_behavior", is_from_logged_in_switcher: 0,
+                },
+            }, CAA_DOMAIN, { "X-IG-Attest-Params": attestParams }));
+
+        const loginData = applyBloksLoginResponse(jar, send.body);
+        const ok = successResult(jar, device, username, loginData);
+        if (ok) return ok;
+        if (send.res.status === 429) {
+            return { ok: false, error: "IG 暫時限制登入嘗試（HTTP 429）。請等冷卻後再試，不要反覆按登入。沒有登入成功。" };
+        }
+        const allText = bloksAllText(send.body);
+        const markers = [...new Set(allText.match(/CAA_[A-Z_]+:[^\s"\\]*/g) || [])].slice(0, 5);
+
+        // AP profile-code 驗證：entrypoint → code_entry 取 submit context，
+        // 之後使用者輸入信箱驗證碼（instagrapi bloks_caa_resolve_two_step_verification）
+        if (allText.includes(AP_2SV_ENTRYPOINT)) {
+            const entryContext = extractContextValue(send.body, AP_2SV_ENTRYPOINT, "context_data");
+            if (!entryContext) return { ok: false, error: "IG 要求信箱驗證，但拿不到驗證流程參數。沒有登入成功，不要反覆重試。" };
+            const entry = track(await bloksRequest(endpoint, device, jar, wwwClaim, "async_action", AP_2SV_ENTRYPOINT, {
+                client_input_params: {
+                    auth_secure_device_id: "", accounts_list: [], has_whatsapp_installed: 0,
+                    family_device_id: device.phoneId, machine_id: jar.mid || "",
+                },
+                server_params: {
+                    use_open_instead_of_push: 0, context_data: entryContext,
+                    INTERNAL__latency_qpl_marker_id: 36707139, INTERNAL__latency_qpl_instance_id: Date.now(),
+                    device_id: device.guid, use_close_instead_of_back: 0,
+                },
+            }));
+            const entryOk = successResult(jar, device, username, applyBloksLoginResponse(jar, entry.body));
+            if (entryOk) return entryOk;
+            const codeContext = extractContextValue(entry.body, AP_2SV_CODE_ENTRY, "context_data");
+            if (!codeContext) return { ok: false, error: "IG 要求信箱驗證，但驗證畫面參數缺失。沒有登入成功，不要反覆重試。" };
+            const codeEntry = track(await bloksRequest(endpoint, device, jar, wwwClaim, "apps", AP_2SV_CODE_ENTRY, {
+                client_input_params: { aac },
+                server_params: {
+                    context_data: codeContext, show_close_button: 0, device_id: device.guid,
+                    INTERNAL_INFRA_screen_id: "generic_code_entry", is_dismissable: 1,
+                },
+            }));
+            const codeOk = successResult(jar, device, username, applyBloksLoginResponse(jar, codeEntry.body));
+            if (codeOk) return codeOk;
+            const submitContext = extractContextValue(codeEntry.body, AP_2SV_CODE_ENTRY_ASYNC, "context_data");
+            if (!submitContext) return { ok: false, error: "IG 要求信箱驗證，但送碼參數缺失。沒有登入成功，不要反覆重試。" };
+            return {
+                ok: false,
+                error: "IG 已把驗證碼寄到他的 Gmail。請輸入最新一封的碼後送出（全程經同一個代理，不要去 Safari 驗證）。",
+                challengeStage: "enter_code",
+                challenge: {
+                    endpoint, username, mode: "caa_ap", challengePath: "", jar, wwwClaim,
+                    codeAttempts: 0, caaAac: aac, caaSubmitContext: submitContext,
+                },
+            };
+        }
+
+        // two_step 2FA（驗證器/簡訊/備用碼）
+        const twoStepContext = extractTwoStepContext(send.body);
+        if (twoStepContext) {
+            const flag = (key: string) => {
+                const v = findBloksValue(send.body, key);
+                return v === true || v === 1 || v === "1" || v === "true";
+            };
+            return {
+                ok: false,
+                error: "IG 要求雙重驗證。請輸入驗證器 App 或簡訊的驗證碼後送出，不要反覆重試。",
+                challengeStage: "enter_code",
+                challenge: {
+                    endpoint, username, mode: "caa_two_step", challengePath: "", jar, wwwClaim,
+                    codeAttempts: 0, caaAac: aac, twoStepContext,
+                    smsTwoFactorOn: flag("sms_two_factor_on"), totpTwoFactorOn: flag("totp_two_factor_on"),
+                },
+            };
+        }
+
+        if (markers.some(m => m.startsWith("CAA_LOGIN_FALLBACK:"))) {
+            // IG 明確指示改走 legacy（instagrapi login() 同款 fallback）
+            return await legacyFallback();
+        }
+        if (/incorrect password|password (is )?incorrect|wrong password|密碼不正確/i.test(allText)) {
+            return { ok: false, error: "帳號或密碼不正確，IG 拒絕登入。請確認密碼後再試，不要連續猜密碼，會被鎖帳號。" };
+        }
+        const detail = rawSnippet(send.res.text);
+        return {
+            ok: false,
+            error: `CAA 登入未成功（HTTP ${send.res.status}${markers.length ? `，IG 步驟 ${markers.join("、")}` : ""}${detail ? `：${detail}` : ""}）。沒有登入成功，不要反覆重試以免帳號被鎖。`,
+        };
+    } catch (err) {
+        return { ok: false, error: `CAA 登入請求失敗（${err instanceof Error ? err.message : String(err)}）。沒有登入成功，不要反覆重試。` };
+    }
+}
+
+async function submitCaaCode(state: IgChallengeState, code: string): Promise<IgLoginResult> {
+    const device = loadDevice();
+    let wwwClaim = state.wwwClaim;
+    const track = (call: CaaCall): CaaCall => {
+        if (call.res.wwwClaim) { wwwClaim = call.res.wwwClaim; state.wwwClaim = wwwClaim; }
+        return call;
+    };
+    try {
+        if (state.mode === "caa_ap") {
+            const submit = track(await bloksRequest(state.endpoint, device, state.jar, wwwClaim, "async_action",
+                AP_2SV_CODE_ENTRY_ASYNC, {
+                    client_input_params: {
+                        auth_secure_device_id: "", aac: state.caaAac || "", code,
+                        family_device_id: device.phoneId, device_id: device.androidId,
+                        machine_id: state.jar.mid || "",
+                    },
+                    server_params: {
+                        context_data: state.caaSubmitContext || "",
+                        INTERNAL__latency_qpl_marker_id: 36707139,
+                        INTERNAL__latency_qpl_instance_id: Date.now(), device_id: device.guid,
+                    },
+                }));
+            const ok = successResult(state.jar, device, state.username, applyBloksLoginResponse(state.jar, submit.body));
+            if (ok) return ok;
+            if (submit.res.status === 429) {
+                return { ok: false, error: "IG 暫時限制這個 IP（HTTP 429）。先停手等冷卻，不要再送碼或登入。", challenge: state, challengeStage: "enter_code" };
+            }
+            const allText = bloksAllText(submit.body);
+            if (/incorrect|invalid|check the code|wrong/i.test(allText)) {
+                return { ok: false, error: "驗證碼不正確或已過期。請確認 Gmail 最新一封的碼再輸入（最多試 3 次）。", challenge: state, challengeStage: "enter_code" };
+            }
+            return { ok: false, error: `信箱驗證未完成（HTTP ${submit.res.status}）。沒有登入成功，不要反覆重試。`, challenge: state, challengeStage: "enter_code" };
+        }
+        // caa_two_step：entrypoint → method_picker → select_method → verify_code
+        // （instagrapi _login_with_bloks_two_factor，domain 用 i.instagram.com）
+        const context = state.twoStepContext || "";
+        const normalized = code.replace(/[\s-]+/g, "");
+        const method = /^\d{8}$/.test(normalized) ? "backup_codes"
+            : state.smsTwoFactorOn && !state.totpTwoFactorOn ? "sms" : "totp";
+        const domain = "i.instagram.com";
+        track(await bloksRequest(state.endpoint, device, state.jar, wwwClaim, "apps",
+            "com.bloks.www.two_step_verification.entrypoint", {
+                client_input_params: { device_id: device.androidId, is_whatsapp_installed: 0, machine_id: state.jar.mid || "" },
+                server_params: {
+                    should_fallback_to_sms: 0, family_device_id: device.phoneId,
+                    device_id: device.androidId, two_step_verification_context: context,
+                    flow_source: "two_factor_login",
+                },
+            }, domain));
+        track(await bloksRequest(state.endpoint, device, state.jar, wwwClaim, "apps",
+            "com.bloks.www.two_step_verification.method_picker", {
+                client_input_params: { is_whatsapp_installed: 0 },
+                server_params: {
+                    should_fallback_to_sms: 0, device_id: device.androidId,
+                    two_step_verification_context: context, flow_source: "two_factor_login",
+                },
+            }, domain));
+        track(await bloksRequest(state.endpoint, device, state.jar, wwwClaim, "async_action",
+            "com.bloks.www.two_step_verification.method_picker.navigation.async", {
+                client_input_params: { selected_method: method, cloud_trust_token: null, network_bssid: null },
+                server_params: {
+                    should_fallback_to_sms: 0, device_id: device.androidId, spectra_reg_login_data: null,
+                    two_step_verification_context: context, flow_source: "two_factor_login",
+                },
+            }, domain));
+        if (method === "backup_codes") {
+            track(await bloksRequest(state.endpoint, device, state.jar, wwwClaim, "apps",
+                "com.bloks.www.two_factor_login.enter_backup_code", {
+                    server_params: {
+                        device_id: device.androidId, two_step_verification_context: context,
+                        flow_source: "two_factor_login",
+                    },
+                }, domain));
+        }
+        const verify = track(await bloksRequest(state.endpoint, device, state.jar, wwwClaim, "async_action",
+            "com.bloks.www.two_step_verification.verify_code.async", {
+                client_input_params: {
+                    auth_secure_device_id: "", block_store_machine_id: "",
+                    code: method === "backup_codes" ? normalized : code, should_trust_device: 1,
+                    family_device_id: device.phoneId, device_id: device.androidId,
+                    cloud_trust_token: null, network_bssid: null, machine_id: state.jar.mid || "",
+                },
+                server_params: {
+                    should_fallback_to_sms: 0, device_id: device.androidId, spectra_reg_login_data: null,
+                    challenge: method, two_step_verification_context: context,
+                    flow_source: "two_factor_login",
+                },
+            }, domain));
+        const ok = successResult(state.jar, device, state.username, applyBloksLoginResponse(state.jar, verify.body));
+        if (ok) return ok;
+        if (verify.res.status === 429) {
+            return { ok: false, error: "IG 暫時限制這個 IP（HTTP 429）。先停手等冷卻，不要再送碼或登入。", challenge: state, challengeStage: "enter_code" };
+        }
+        return { ok: false, error: `雙重驗證未完成（HTTP ${verify.res.status}，方式 ${method}）。沒有登入成功，不要反覆重試。`, challenge: state, challengeStage: "enter_code" };
+    } catch (err) {
+        return { ok: false, error: `送出驗證碼失敗（${err instanceof Error ? err.message : String(err)}）。`, challenge: state, challengeStage: "enter_code" };
+    }
+}
+
 // ── 手動 Cookie（備援，保留）──
 export function parseManualIgCookie(input: string): IgLoginResult {
     const jar: Record<string, string> = {};
@@ -403,8 +1117,19 @@ export async function loginInstagram(usernameRaw: string, password: string, prox
     if (!endpoint || !Number.isFinite(pwKeyId)) {
         return { ok: false, error: `代理探測失敗（${probeLog.join("；")}），拿不到 IG 密碼公鑰或 IP 被限制；密碼沒有送出、不會鎖號。備用代理需轉發 ig-set-password-encryption-* header，否則請清空備用代理用內建代理，或等 IP 冷卻後再試。` };
     }
+    // 2) CAA/Bloks 登入（主要路徑）；IG 回 CAA_LOGIN_FALLBACK 才接 legacy 一次
+    return caaLogin(endpoint, username, password, device, jar, wwwClaim, pwKeyId, pwPubKey,
+        () => legacyLogin(endpoint, username, password, device, jar, wwwClaim, pwKeyId, pwPubKey));
+}
+
+// legacy accounts/login/（instagrapi login_legacy）：只在 CAA 明確指示
+// fallback 時呼叫，密碼在此再送一次是 IG 指示的流程。
+async function legacyLogin(
+    endpoint: string, username: string, password: string, device: IgDevice,
+    jar: Record<string, string>, wwwClaim: string, pwKeyId: number, pwPubKey: string,
+): Promise<IgLoginResult> {
     try {
-        // 2) mobile 登入（密碼只送這一次）
+        // mobile 登入（legacy 路徑只送這一次）
         const encPassword = await encryptPassword(password, pwKeyId, pwPubKey);
         const data: Record<string, unknown> = {
             jazoest: generateJazoest(device.phoneId),
@@ -455,7 +1180,7 @@ export async function loginInstagram(usernameRaw: string, password: string, prox
             return { ok: false, error: `IG 暫時限制登入嘗試（HTTP ${res.status}${message ? `：${message.slice(0, 120)}` : ""}）。請等一段時間冷卻後再試，不要反覆按登入。沒有登入成功。` };
         }
         if (/needs_upgrade/i.test(message)) {
-            return { ok: false, error: "IG 要求升級登入流程（needs_upgrade），舊版 mobile 登入被拒。沒有登入成功、不要反覆重試；這需要改走新版 CAA 登入流程才能解。" };
+            return { ok: false, error: "IG 要求升級登入流程（needs_upgrade），CAA 指示的 legacy fallback 也被拒。沒有登入成功、不要反覆重試。" };
         }
         const detail = rawSnippet(res.text);
         return { ok: false, error: `IG 登入失敗（HTTP ${res.status}${detail ? `：${detail}` : ""}）。沒有登入成功，不要反覆重試以免帳號被鎖。` };
@@ -548,6 +1273,10 @@ function absorb(state: IgChallengeState, res: ProxyResponse): void {
 
 // 按「寄驗證碼到他的 Gmail」：POST choice=1（email），只送一次、不自動重試。
 export async function sendIgChallengeEmailCode(state: IgChallengeState): Promise<IgLoginResult> {
+    if (state.mode === "caa_ap" || state.mode === "caa_two_step") {
+        // CAA 驗證碼由 IG 在流程中寄出/由驗證器產生，沒有另外寄碼步驟
+        return { ok: false, error: "驗證碼已由 IG 寄出（或在驗證器 App）。請直接輸入碼後送出。", challenge: state, challengeStage: "enter_code" };
+    }
     const device = loadDevice();
     try {
         let res: ProxyResponse;
@@ -604,6 +1333,9 @@ export async function submitIgChallengeCode(state: IgChallengeState, codeRaw: st
         return { ok: false, error: "驗證碼已試太多次，為避免帳號被鎖先停手。請等一段時間後重新登入一次。" };
     }
     state.codeAttempts += 1;
+    if (state.mode === "caa_ap" || state.mode === "caa_two_step") {
+        return submitCaaCode(state, code);
+    }
     const device = loadDevice();
     try {
         let res: ProxyResponse;

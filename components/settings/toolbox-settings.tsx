@@ -119,7 +119,7 @@ function IgLoginForm({ cookie, onCookie }: { cookie: string; onCookie: (cookie: 
     const submit = async () => {
         if (busy) return;
         setBusy(true); setCheckpointUrl(""); setChallenge(null); setChallengeStage(""); setVerifyCode("");
-        setStatus("登入中…（經代理走 mobile 登入，密碼只送一次）");
+        setStatus("登入中…（經代理走 CAA 登入，密碼只送一次）");
         const pwd = password; setPassword("");
         try {
             try { if (proxyUrl.trim()) { localStorage.setItem("float_social_proxy_urls", proxyUrl.trim()); localStorage.setItem("float_social_proxy_url", proxyUrl.trim().split(/[\n,;\s]+/)[0]); } else { localStorage.removeItem("float_social_proxy_urls"); localStorage.removeItem("float_social_proxy_url"); } } catch { /* ignore */ }
@@ -179,7 +179,7 @@ function IgLoginForm({ cookie, onCookie }: { cookie: string; onCookie: (cookie: 
             )}
             {challenge && challengeStage === "enter_code" && !loggedIn && (
                 <>
-                    <Input value={verifyCode} placeholder="輸入 Gmail 驗證碼（不儲存）" inputMode="numeric" autoComplete="one-time-code" onChange={e => setVerifyCode(e.target.value)} />
+                    <Input value={verifyCode} placeholder="輸入驗證碼（Gmail／驗證器，不儲存）" inputMode="numeric" autoComplete="one-time-code" onChange={e => setVerifyCode(e.target.value)} />
                     <button className="ui-link-btn self-start" disabled={busy || !verifyCode.trim()} onClick={submitCode}>送出驗證碼</button>
                 </>
             )}

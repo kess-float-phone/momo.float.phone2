@@ -158,7 +158,7 @@ export async function POST(req: NextRequest) {
         // IG mobile 登入需要：ig-set-authorization（sessionid 來源）、
         // ig-set-password-encryption-*（enc_password 公鑰）、x-ig-set-www-claim。
         // 用 x-proxy-* 轉發並 URI 編碼，避免特殊字元弄壞 header。
-        for (const name of ["ig-set-authorization", "ig-set-password-encryption-key-id", "ig-set-password-encryption-pub-key", "x-ig-set-www-claim"]) {
+        for (const name of ["ig-set-authorization", "ig-set-password-encryption-key-id", "ig-set-password-encryption-pub-key", "x-ig-set-www-claim", "ig-set-x-mid"]) {
             const value = res.headers.get(name);
             if (value) responseHeaders[`x-proxy-${name}`] = encodeURIComponent(value);
         }
