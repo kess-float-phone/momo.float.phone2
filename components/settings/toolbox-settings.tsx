@@ -34,7 +34,7 @@ import {
     TOOLBOX_MANAGEMENT_CAPABILITY_ID,
 } from "@/lib/internal-capability-storage";
 import { discoverMcpTools, startMcpOAuth } from "@/lib/tool-executor";
-import { loginInstagram } from "@/lib/ig-login";
+import { loginInstagram, parseManualIgCookie } from "@/lib/ig-login";
 import { getMaxToolRounds, loadChatAppSettings, saveChatAppSettings } from "@/lib/chat-storage";
 import { SettingsContext } from "@/components/phone-settings-app";
 import { Toggle, Input, Textarea, Select } from "@/components/ui/form";
@@ -109,13 +109,16 @@ function IgLoginForm({ cookie, onCookie }: { cookie: string; onCookie: (cookie: 
     const [password, setPassword] = useState("");
     const [busy, setBusy] = useState(false);
     const [status, setStatus] = useState("");
+    const [manualCookie, setManualCookie] = useState("");
+    const [proxyUrl, setProxyUrl] = useState(() => { try { return localStorage.getItem("float_social_proxy_url") || ""; } catch { return ""; } });
     const loggedIn = /sessionid=/.test(cookie);
     const submit = async () => {
         if (busy) return;
-        setBusy(true); setStatus("登入中…");
+        setBusy(true); setStatus("登入中…（先直連手機 IP，被擋才走代理）");
         const pwd = password; setPassword("");
         try {
-            const result = await loginInstagram(username, pwd);
+            try { if (proxyUrl.trim()) localStorage.setItem("float_social_proxy_url", proxyUrl.trim()); else localStorage.removeItem("float_social_proxy_url"); } catch { /* ignore */ }
+            const result = await loginInstagram(username, pwd, proxyUrl);
             if (result.ok) { onCookie(result.cookie); setStatus(`已登入 @${result.username}，海巡限動/留言/回脆都能用了。`); }
             else setStatus(result.error);
         } finally { setBusy(false); }
@@ -132,7 +135,13 @@ function IgLoginForm({ cookie, onCookie }: { cookie: string; onCookie: (cookie: 
                 <>
                     <Input value={username} placeholder="IG 帳號" onChange={e => setUsername(e.target.value)} />
                     <Input type="password" value={password} placeholder="IG 密碼（不儲存）" onChange={e => setPassword(e.target.value)} />
-                    <button className="ui-link-btn self-start" disabled={busy || !password} onClick={submit}>{busy ? "登入中…" : "登入 IG"}</button>
+                    <button className="ui-link-btn self-start" disabled={busy || !password} onClick={submit}>{busy ? "登入中…" : "登入 IG（直連優先）"}</button>
+                    <label className="menu-desc ml-1">備用代理網址（選填，自己架的 Cloudflare Worker；留空用內建代理）</label>
+                    <Input value={proxyUrl} placeholder="https://你的-worker.workers.dev" onChange={e => setProxyUrl(e.target.value)} />
+                    <label className="menu-desc ml-1">手動 Cookie（代理被 IG 429 擋時用）</label>
+                    <Textarea value={manualCookie} placeholder="sessionid=...; csrftoken=..." onChange={e => setManualCookie(e.target.value)} />
+                    <button className="ui-link-btn self-start" disabled={!manualCookie.trim()} onClick={() => { const r = parseManualIgCookie(manualCookie); if (r.ok) { onCookie(r.cookie); setManualCookie(""); setStatus("已儲存手動 Cookie，登入態已保存。"); } else setStatus(r.error); }}>儲存手動 Cookie</button>
+                    <span className="menu-desc ml-1">sessionid 是 HttpOnly，Safari 書籤程式讀不到，不要再找書籤了。手動值請從電腦瀏覽器：登入 instagram.com（caleb613_xyz）→ 開發者工具 → Application／儲存空間 → Cookies → 複製 sessionid 與 csrftoken，貼到上面。Cookie 等同登入憑證，不要傳給別人。</span>
                 </>
             )}
             {status && <span className="menu-desc ml-1">{status}</span>}

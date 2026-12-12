@@ -208,7 +208,14 @@ async function proxyFetch(
     }
 
     try {
-        const res = await fetch(PROXY_URL, {
+        // 社群請求可改走使用者自備代理（避開 Vercel 機房 IP 被 IG 429）：
+        // 工具箱登入表單填的備用代理網址存在 localStorage。
+        let endpoint = PROXY_URL;
+        try {
+            const custom = localStorage.getItem("float_social_proxy_url") || "";
+            if (/^https:\/\//.test(custom) && /(instagram\.com|threads\.(com|net))/.test(url)) endpoint = custom;
+        } catch { /* ignore */ }
+        const res = await fetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             signal,
