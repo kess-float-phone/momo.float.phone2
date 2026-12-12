@@ -217,6 +217,7 @@ export function MemoryBankPage({
     const [summarizeRangeOpen, setSummarizeRangeOpen] = useState(false);
     const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
     const [activeTimelineTags, setActiveTimelineTags] = useState<Set<string>>(new Set());
+    const [memorySearchQuery, setMemorySearchQuery] = useState("");
 
     const disabledSourceCount = MEMORY_SOURCE_OPTIONS
         .filter(source => (config.shortTermAllowedSources ?? {})[source.key] === false).length;
@@ -598,8 +599,32 @@ export function MemoryBankPage({
 
     const renderMemoryEntries = (type: MemoryEntry["type"], entries: MemoryEntry[], emptyText: string) => {
         const label = type === "core" ? "核心記憶" : "長期記憶";
+        const query = memorySearchQuery.trim().toLowerCase();
+        // 搜尋時長期＋核心一起找，避免錯誤記憶藏在另一頁沒刪乾淨
+        const visibleEntries = query
+            ? [...longTermEntries, ...coreEntries].filter(entry => entry.content.toLowerCase().includes(query))
+            : entries;
         return (
             <>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderRadius: 14, background: "rgba(127,127,127,0.12)" }}>
+                    <Search size={16} strokeWidth={1.8} />
+                    <input
+                        value={memorySearchQuery}
+                        onChange={event => setMemorySearchQuery(event.target.value)}
+                        placeholder="搜尋長期＋核心記憶，例如：青蘋果"
+                        style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: 14, color: "inherit" }}
+                    />
+                    {memorySearchQuery && (
+                        <button aria-label="清除搜尋" onClick={() => setMemorySearchQuery("")} style={{ border: "none", background: "transparent", color: "inherit", display: "flex" }}>
+                            <X size={16} />
+                        </button>
+                    )}
+                </div>
+                {query && (
+                    <p className="ts-12 text-secondary" style={{ padding: "2px 4px" }}>
+                        找到 {visibleEntries.length} 條含「{memorySearchQuery.trim()}」的記憶（長期＋核心）
+                    </p>
+                )}
                 {entries.length > 0 && (
                     <div className="mem-entry-toolbar">
                         <button
@@ -625,16 +650,16 @@ export function MemoryBankPage({
                         onClick={() => setEntryMenuId(null)}
                     />
                 )}
-                {entries.length === 0 ? (
+                {visibleEntries.length === 0 ? (
                     <div className="mem-empty-card">
-                        <p>{emptyText}</p>
-                        <button className="mem-empty-add-btn" onClick={() => openCreateMemoryEditor(type)}>
+                        <p>{query ? `找不到含「${memorySearchQuery.trim()}」的長期或核心記憶。` : emptyText}</p>
+                        {!query && (<button className="mem-empty-add-btn" onClick={() => openCreateMemoryEditor(type)}>
                             <Plus size={14} />
                             <span>新增{label}</span>
-                        </button>
+                        </button>)}
                     </div>
                 ) : (
-                    entries.map(entry => (
+                    visibleEntries.map(entry => (
                         <div
                             key={entry.id}
                             className={`g-card memory-report-card${entryMenuId === entry.id ? " is-menu-open" : ""}`}
@@ -649,9 +674,30 @@ export function MemoryBankPage({
                             <div className="mem-report-head">
                                 <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>[ DATE: {relativeTime(entry.createdAt)} ]</span>
                                 <div className="mem-report-actions">
+                                    {query && (
+                                        <span className="mem-origin-badge">
+                                            {entry.type === "core" ? "核心" : "長期"}
+                                        </span>
+                                    )}
                                     <span className={`mem-origin-badge ${isManualMemoryEntry(entry) ? "is-manual" : ""}`}>
                                         {isManualMemoryEntry(entry) ? "MANUAL" : "AUTO"}
                                     </span>
+                                    <button
+                                        aria-label="編輯這條記憶"
+                                        title="編輯"
+                                        onClick={(event) => { event.stopPropagation(); openEditMemoryEditor(entry); }}
+                                        style={{ border: "none", background: "transparent", color: "inherit", display: "flex", padding: 4 }}
+                                    >
+                                        <Edit3 size={15} />
+                                    </button>
+                                    <button
+                                        aria-label="刪除這條記憶"
+                                        title="刪除"
+                                        onClick={(event) => { event.stopPropagation(); setEntryMenuId(null); setConfirmDeleteEntryId(entry.id); }}
+                                        style={{ border: "none", background: "transparent", color: "#e5484d", display: "flex", padding: 4 }}
+                                    >
+                                        <Trash2 size={15} />
+                                    </button>
                                     <div className="mem-entry-menu-wrap">
                                         <button
                                             className="mem-entry-menu-btn"
