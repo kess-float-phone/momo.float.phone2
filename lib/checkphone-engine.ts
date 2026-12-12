@@ -5734,8 +5734,18 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
     if (!item || typeof item !== "object") return null;
     const bubble = item as Record<string, unknown>;
     const id = typeof bubble.id === "string" && bubble.id.trim() ? bubble.id.trim() : fallbackId;
-    const text = typeof bubble.text === "string" ? stripTrailingNameTag(bubble.text.trim()) : "";
-    const timeLabel = typeof bubble.timeLabel === "string" ? bubble.timeLabel.trim() : "";
+    const rawText = typeof bubble.text === "string" ? bubble.text.trim() : "";
+    // 模型有時把時間寫在句首（例如「(01:20) 長官，…」），那是訊息的時間，
+    // 不是正文。抽出來當時間標籤，否則正文裡會多一個時間、下面又補一個同步時間，兩邊打架。
+    const timePrefix = rawText.match(/^[(（\[]\s*(\d{1,2}:\d{2})\s*[)）\]]\s*/);
+    const text = stripTrailingNameTag(
+      timePrefix ? rawText.slice(timePrefix[0].length).trim() : rawText,
+    );
+    const timeLabel = timePrefix
+      ? timePrefix[1]
+      : typeof bubble.timeLabel === "string" && bubble.timeLabel.trim()
+        ? bubble.timeLabel.trim()
+        : fallbackTimeLabel;
     const direction = bubble.direction === "outgoing" ? "outgoing" : "incoming";
     const authorLabel = allowAuthor && typeof bubble.authorLabel === "string" && bubble.authorLabel.trim() ? bubble.authorLabel.trim() : undefined;
     if (!text) return null;
