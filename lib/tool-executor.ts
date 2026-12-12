@@ -3555,6 +3555,118 @@ async function fetchXiaohongshuDirect(url: string, signal?: AbortSignal): Promis
     }
 }
 
+// ── Threads / IG / Facebook 公開連結直抓 ──────────
+// 實測（2026-12-12，免登入、免 Cookie，只讀公開內容）：
+// - Threads 公開貼文/主頁：crawler UA（facebookexternalhit）抓 SSR，
+//   og:title=作者、og:description=貼文全文/主頁簡介與粉絲數。
+// - IG 公開貼文/Reel/主頁：crawler UA 的 og:title/og:description 含
+//   作者、按讚/留言數、日期與 caption（長 caption 可能截斷）；
+//   主頁 meta description 含粉絲數與簡介。oEmbed 免 token 已不可用（回登入頁）。
+// - FB 公開貼文/Reel/粉專：手機 UA 回精簡頁，og:description=貼文文字
+//   （約 200 字截斷）、og:title 有時是全文（Reel）有時是作者名。
+// 私人帳號/非公開貼文 og 只有平台名或「此帳號不公開」，解析回 null
+// 走誠實失敗，不繞登入牆。圖片/影片畫面看不到，輸出會註明。
+
+type SocialPlatform = "threads" | "instagram" | "facebook";
+
+function detectSocialPlatform(url: string): SocialPlatform | null {
+    let host = "";
+    try { host = new URL(url).hostname.toLowerCase(); } catch { return null; }
+    if (/(^|\.)threads\.(com|net)$/.test(host)) return "threads";
+    if (/(^|\.)instagram\.com$/.test(host)) return "instagram";
+    if (/(^|\.)(facebook\.com|fb\.watch|fb\.com)$/.test(host)) return "facebook";
+    return null;
+}
+
+function extractMetaContent(html: string, key: string): string {
+    const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const patterns = [
+        new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']*)["']`, "i"),
+        new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']${escaped}["']`, "i"),
+    ];
+    for (const pattern of patterns) {
+        const match = pattern.exec(html);
+        if (match) return decodeHtmlEntities(match[1]).replace(/\u00a0/g, " ").trim();
+    }
+    return "";
+}
+
+function parseSocialHtml(platform: SocialPlatform, url: string, html: string): string | null {
+    if (!html || html.length < 300) return null;
+    const ogTitle = extractMetaContent(html, "og:title");
+    const ogDesc = extractMetaContent(html, "og:description");
+    const metaDesc = extractMetaContent(html, "description");
+    const twitterTitle = extractMetaContent(html, "twitter:title");
+    const label = platform === "threads" ? "Threads" : platform === "instagram" ? "Instagram" : "Facebook";
+
+    const genericTitles = /^(threads|instagram|facebook|log in|登入|登录)$/i;
+    const isPrivate = /this account is private|此帳號不公開|此账号不公开|帳號不公開|账号不公开|content isn't available|內容目前無法顯示|内容目前无法显示/i.test(`${ogTitle} ${ogDesc} ${metaDesc}`);
+    if (isPrivate) return null;
+    if (!ogDesc && !metaDesc && (!ogTitle || genericTitles.test(ogTitle))) return null;
+    if (genericTitles.test(ogTitle) && !ogDesc) return null;
+
+    const isProfile = platform === "threads"
+        ? /\/@[^/]+\/?$/.test(new URL(url).pathname)
+        : platform === "instagram"
+            ? /^\/[A-Za-z0-9_.]+\/?$/.test(new URL(url).pathname) && !/^\/(p|reel|reels|stories|explore)\//.test(new URL(url).pathname)
+            : !/\/(posts|reel|videos|photo|watch|share)\b/.test(new URL(url).pathname);
+
+    const lines: string[] = [`【${label} 公開${isProfile ? "主頁" : "貼文"}】`];
+    const desc = ogDesc || metaDesc;
+
+    if (platform === "instagram" && !isProfile) {
+        // og:title 形如「作者 在 Instagram: "caption"」，caption 通常比 og:description 完整
+        const captionMatch = /:\s*"([\s\S]+)"\s*$/.exec(ogTitle);
+        const authorMatch = /^(.+?)\s+在 Instagram/.exec(ogTitle) || /^(.+?)\s*\(@/.exec(twitterTitle);
+        if (authorMatch) lines.push(`作者：${authorMatch[1].trim()}`);
+        if (desc) lines.push(`互動/日期資訊：${desc.slice(0, 300)}`);
+        const caption = captionMatch ? captionMatch[1].trim() : "";
+        if (caption) lines.push(`貼文文字：\n${caption.slice(0, 4000)}`);
+        else if (desc) lines.push(`貼文文字（可能截斷）：\n${desc.slice(0, 2000)}`);
+    } else if (platform === "facebook" && !isProfile) {
+        // og:title 有時是 Reel 全文、有時只是作者名；取較長者當正文
+        const titleIsBody = ogTitle.length > 80;
+        if (!titleIsBody && ogTitle) lines.push(`作者/專頁：${ogTitle}`);
+        const body = titleIsBody && ogTitle.length >= desc.length ? ogTitle : desc;
+        if (body) lines.push(`貼文文字${/\.\.\.$|…$/.test(body.trim()) ? "（平台只給摘要，後面截斷）" : ""}：\n${body.slice(0, 4000)}`);
+        if (titleIsBody && desc && desc !== body && !body.startsWith(desc.slice(0, 60))) {
+            lines.push(`摘要：${desc.slice(0, 500)}`);
+        }
+    } else {
+        if (ogTitle && !genericTitles.test(ogTitle)) lines.push(isProfile ? `帳號：${ogTitle}` : `作者：${ogTitle}`);
+        const profileDesc = platform === "instagram" && metaDesc.length > desc.length ? metaDesc : desc;
+        if (profileDesc) lines.push(`${isProfile ? "簡介/概況" : "貼文文字"}：\n${profileDesc.slice(0, 4000)}`);
+    }
+
+    if (lines.length < 2) return null;
+    lines.push("（只能看到上面的文字資訊，看不到圖片與影片畫面；留言區內容也看不到。）");
+    if (isProfile) lines.push("想看某篇貼文內文，請使用者貼該篇貼文連結再用檢視網頁打開。");
+    return lines.join("\n");
+}
+
+async function fetchSocialDirect(platform: SocialPlatform, url: string, signal?: AbortSignal): Promise<string | null> {
+    const crawlerUa = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)";
+    const mobileUa = WEB_FETCH_HEADERS["User-Agent"];
+    // FB 手機 UA 回精簡頁最穩；Threads/IG crawler UA 的 og 最完整
+    const uas = platform === "facebook" ? [mobileUa, crawlerUa] : [crawlerUa, mobileUa];
+    for (const ua of uas) {
+        try {
+            const res = await proxyFetch(url, {
+                method: "GET",
+                headers: { ...WEB_FETCH_HEADERS, "User-Agent": ua, "Accept": "text/html,application/xhtml+xml" },
+                signal,
+                timeoutMs: 30_000,
+            });
+            if (res.status < 200 || res.status >= 300) continue;
+            const parsed = parseSocialHtml(platform, url, res.text);
+            if (parsed) return parsed;
+        } catch (err) {
+            if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+        }
+    }
+    return null;
+}
+
 async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
     let url = String(args.url ?? args.link ?? "").trim();
     if (!url) {
@@ -3563,6 +3675,19 @@ async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, u
     if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
     try {
         throwIfAborted(signal);
+
+        // Threads/IG/Facebook 公開連結優先伺服器直抓解析 og meta（免登入、免 Cookie）
+        const socialPlatform = detectSocialPlatform(url);
+        if (socialPlatform) {
+            const direct = await fetchSocialDirect(socialPlatform, url, signal);
+            if (direct) {
+                return {
+                    name: tool.name,
+                    success: true,
+                    data: `以下是實際打開 ${url} 抓到的公開內容：\n\n${direct}\n\n${WEB_HONESTY_NOTE}`,
+                };
+            }
+        }
 
         // 小紅書公開連結優先伺服器直抓解析 SSR（免登入、免 Cookie）
         if (isXiaohongshuUrl(url)) {
@@ -3587,7 +3712,7 @@ async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, u
             return {
                 name: tool.name,
                 success: false,
-                error: `打開 ${url} 失敗（HTTP ${res.status}${rateLimited ? "，讀取服務限流" : ""}），你沒有看到這個頁面。必須誠實告訴使用者你看不到，請對方貼連結或截圖；禁止編造頁面內容。${isXiaohongshuUrl(url) ? "小紅書請對方貼分享連結（xhslink）或主頁連結，成功率最高。" : ""}`,
+                error: `打開 ${url} 失敗（HTTP ${res.status}${rateLimited ? "，讀取服務限流" : ""}），你沒有看到這個頁面。必須誠實告訴使用者你看不到，請對方貼連結或截圖；禁止編造頁面內容。${isXiaohongshuUrl(url) ? "小紅書請對方貼分享連結（xhslink）或主頁連結，成功率最高。" : detectSocialPlatform(url) ? "Threads/IG/Facebook 只有公開貼文/主頁讀得到，私人帳號或限動讀不到，請對方確認是公開連結或貼截圖。" : ""}`,
             };
         }
         const blockedReason = detectBlockedPage(url, res.text);
