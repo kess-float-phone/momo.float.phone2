@@ -29,6 +29,13 @@ export const DEFAULT_VOICE_EMOTION: MinimaxEmotion = "calm";
 // 例如「對不起，我愛你」應該是道歉（sad）不是開心；「想你想到生氣了」應該是
 // 生氣（angry）不是開心。所以負面／強烈情緒排在 happy 前面，最後才輪到 happy，
 // 什麼都沒命中就回預設 calm。
+//
+// 2026-12-13 修正：happy 只留真正開心／興奮的詞。MiniMax 的 happy 渲染得非常
+// 活潑外放，「我愛你」這種帶撒嬌＋輕微管教口吻的親密句子用 happy 會像在慶祝，
+// 使用者實測說「很誇張」。親密／溫柔的詞另外收在 calm 組（排在 happy 之後）：
+// calm 已是預設值，這組是明確記錄「親密句子＝溫柔 calm，不是 happy」。
+// MiniMax voice_setting 只有 emotion，沒有 intensity 可調，所以只能換情緒，
+// 不能把 happy 調小。
 const VOICE_EMOTION_KEYWORDS: { emotion: MinimaxEmotion; keywords: string[] }[] = [
     {
         emotion: "angry",
@@ -52,7 +59,12 @@ const VOICE_EMOTION_KEYWORDS: { emotion: MinimaxEmotion; keywords: string[] }[] 
     },
     {
         emotion: "happy",
-        keywords: ["開心", "开心", "愛你", "爱你", "喜歡你", "喜欢你", "喜歡", "喜欢", "想你", "好想你", "哈哈", "嘿嘿", "嘻嘻", "笑死", "好耶", "太好了", "寶貝", "宝贝", "親愛的", "亲爱的", "謝謝", "谢谢"],
+        keywords: ["開心", "开心", "興奮", "兴奋", "哈哈", "嘿嘿", "嘻嘻", "笑死", "好耶", "太好了", "好開心", "好开心"],
+    },
+    {
+        // 親密／溫柔：明確對應 calm，不是 happy（見上面註解）。
+        emotion: "calm",
+        keywords: ["愛你", "爱你", "喜歡你", "喜欢你", "喜歡", "喜欢", "想你", "好想你", "寶貝", "宝贝", "親愛的", "亲爱的", "謝謝", "谢谢", "乖", "乖乖"],
     },
 ];
 
