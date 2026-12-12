@@ -565,13 +565,13 @@ export function findEnabledToolForSchema(name: string, appId?: string, macroCont
 const BUILTIN_WEB_READER: RestToolConfig = {
     id: "builtin_web_reader",
     name: "檢視網頁",
-    description: "實際打開並讀取一個網頁 URL 的正文。當使用者要你去看某個網頁、貼文、帳號主頁，或給了連結/ID/暱稱要你自己去看時，必須先用「網頁搜尋」找到連結、再用本工具打開讀取，讀完才回覆；禁止沒讀就假裝看過、禁止編造網頁內容。若工具回報看不到（登入牆/反爬/查無），就誠實告訴使用者你看不到，請對方貼連結或截圖，不要瞎掰。",
+    description: "實際打開並讀取一個網頁 URL 的正文。小紅書的分享連結（xhslink.com）與公開主頁連結可直接讀取公開筆記/主頁內容，使用者給了這類連結就直接用本工具打開，不要先搜尋。沒有連結時先用「網頁搜尋」找到連結再打開。讀完才回覆；禁止沒讀就假裝看過、禁止編造網頁內容。若工具回報看不到（登入牆/反爬/查無），就誠實告訴使用者你看不到，請對方貼分享連結或截圖，不要瞎掰。",
     endpoint: "https://r.jina.ai/{{{url}}}",
     method: "GET",
     parameterSchema: JSON.stringify({
         type: "object",
         properties: {
-            url: { type: "string", description: "完整的網頁URL，包含 http 或 https。小紅書可用搜尋頁 https://www.xiaohongshu.com/search_result?keyword=關鍵詞或ID ，但常被登入牆擋下，看不到就誠實說" },
+            url: { type: "string", description: "完整的網頁URL，包含 http 或 https。小紅書請用分享連結（http://xhslink.com/...）或主頁連結（https://www.xiaohongshu.com/user/profile/...），可直接讀公開內容" },
         },
         required: ["url"],
     }),

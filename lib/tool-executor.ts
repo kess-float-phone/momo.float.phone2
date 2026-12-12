@@ -3455,6 +3455,106 @@ function detectBlockedPage(url: string, text: string): string | null {
     return null;
 }
 
+// ── 小紅書公開頁直抓 ──────────────────────────
+// 實測（2026-12-12）：xhslink 分享短連結與主頁 URL 用手機 UA 經伺服器代理
+// 直接抓，SSR HTML 內含公開筆記/主頁資料（noteData、nickname、redId、
+// 筆記標題清單），不需登入、不需 Cookie。桌面版 explore 頁會跳登入牆、
+// 無 xsec_token 的筆記頁回「暫時無法瀏覽」，這兩種抓不到就誠實回報。
+// Jina Reader 對 xhslink 也能抓，但免費版有 per-IP 限流（429），
+// Vercel 共用 IP 容易觸發，故小紅書連結優先直抓，Jina 只作備援。
+
+function isXiaohongshuUrl(url: string): boolean {
+    return /(^|\.)(xhslink\.com|xiaohongshu\.com|rednote\.com)/i.test(url);
+}
+
+function extractJsonStringField(html: string, field: string): string {
+    const match = new RegExp(`"${field}":"((?:\\\\.|[^"\\\\])*)"`).exec(html);
+    if (!match) return "";
+    try {
+        return String(JSON.parse(`"${match[1]}"`)).trim();
+    } catch {
+        return match[1].replace(/\\n/g, "\n").replace(/\\u002F/gi, "/").trim();
+    }
+}
+
+function parseXiaohongshuHtml(url: string, html: string): string | null {
+    if (!html || html.length < 500) return null;
+    const lines: string[] = [];
+
+    // 筆記頁（分享連結/discovery/item）：noteData 含標題、正文、作者
+    const noteTitle = extractJsonStringField(html, "title");
+    const noteDesc = extractJsonStringField(html, "desc");
+    const nickName = extractJsonStringField(html, "nickName");
+    if (noteDesc && noteTitle && !/^(小红书|小紅書|rednote)$/i.test(noteTitle)) {
+        lines.push("【小紅書公開筆記】");
+        if (nickName) lines.push(`作者：${nickName}`);
+        lines.push(`標題：${noteTitle}`);
+        lines.push(`正文：\n${noteDesc.slice(0, 4000)}`);
+        const liked = extractJsonStringField(html, "likedCount");
+        const comments = extractJsonStringField(html, "commentCount");
+        if (liked) lines.push(`按讚數：${liked}`);
+        if (comments) lines.push(`留言數：${comments}`);
+        const durationMatch = /"duration":(\d{2,6})/.exec(html);
+        if (durationMatch) lines.push(`影片長度：約 ${durationMatch[1]} 秒（只能看到文字資訊，看不到影片畫面）`);
+        const imageCount = (html.match(/"imageScene":"H5_DTL"/g) || []).length;
+        if (imageCount > 0) lines.push(`附圖：${imageCount} 張（只能看到文字資訊，看不到圖片內容）`);
+        return lines.join("\n");
+    }
+
+    // 主頁：nickname / redId / meta 描述 / 筆記標題清單
+    const nickname = extractJsonStringField(html, "nickname");
+    const redId = extractJsonStringField(html, "redId");
+    if (nickname || redId) {
+        lines.push("【小紅書公開主頁】");
+        if (nickname) lines.push(`暱稱：${nickname}`);
+        if (redId) lines.push(`小紅書號：${redId}`);
+        const metaDesc = /<meta name="description" content="([^"]+)"/i.exec(html);
+        if (metaDesc) lines.push(decodeHtmlEntities(metaDesc[1]));
+        const titles: string[] = [];
+        const titlePattern = /class="reds-note-title"[^>]*>(?:<!--\[-->)?([^<]+)/gi;
+        let titleMatch: RegExpExecArray | null;
+        while ((titleMatch = titlePattern.exec(html)) !== null && titles.length < 20) {
+            const title = decodeHtmlEntities(titleMatch[1]).trim();
+            if (title && title.length <= 100 && !/[{};]/.test(title) && !titles.includes(title)) titles.push(title);
+        }
+        // SSR 首屏只渲染前幾篇，INITIAL_STATE 裡通常有更多筆記標題，一併合併
+        const jsonTitlePattern = /"title":"((?:\\.|[^"\\])*)"/g;
+        let jsonTitleMatch: RegExpExecArray | null;
+        while ((jsonTitleMatch = jsonTitlePattern.exec(html)) !== null && titles.length < 20) {
+            let title = jsonTitleMatch[1];
+            try { title = String(JSON.parse(`"${jsonTitleMatch[1]}"`)); } catch { /* keep raw */ }
+            title = title.trim();
+            if (title && title.length <= 100 && !titles.includes(title)) titles.push(title);
+        }
+        if (titles.length > 0) {
+            lines.push(`主頁上看得到的公開筆記標題（共 ${titles.length} 篇，只看得到標題，看不到內文）：`);
+            titles.forEach((title, index) => lines.push(`${index + 1}. ${title}`));
+            lines.push("想看某篇內文，請使用者貼該篇的分享連結（xhslink）再用檢視網頁打開。");
+        }
+        return lines.join("\n");
+    }
+
+    return null;
+}
+
+async function fetchXiaohongshuDirect(url: string, signal?: AbortSignal): Promise<string | null> {
+    // xhslink 用 http 會回 404，必須 https
+    const target = url.replace(/^http:\/\/(?=xhslink\.com)/i, "https://");
+    try {
+        const res = await proxyFetch(target, {
+            method: "GET",
+            headers: { ...WEB_FETCH_HEADERS, "Accept": "text/html,application/xhtml+xml" },
+            signal,
+            timeoutMs: 30_000,
+        });
+        if (res.status < 200 || res.status >= 300) return null;
+        return parseXiaohongshuHtml(target, res.text);
+    } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+        return null;
+    }
+}
+
 async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
     let url = String(args.url ?? args.link ?? "").trim();
     if (!url) {
@@ -3463,6 +3563,19 @@ async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, u
     if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
     try {
         throwIfAborted(signal);
+
+        // 小紅書公開連結優先伺服器直抓解析 SSR（免登入、免 Cookie）
+        if (isXiaohongshuUrl(url)) {
+            const direct = await fetchXiaohongshuDirect(url, signal);
+            if (direct) {
+                return {
+                    name: tool.name,
+                    success: true,
+                    data: `以下是實際打開 ${url} 抓到的公開內容：\n\n${direct}\n\n${WEB_HONESTY_NOTE}`,
+                };
+            }
+        }
+
         const res = await proxyFetch(`https://r.jina.ai/${url}`, {
             method: "GET",
             headers: { ...WEB_FETCH_HEADERS, "Accept": "text/plain" },
@@ -3470,10 +3583,11 @@ async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, u
             timeoutMs: 60_000,
         });
         if (res.status < 200 || res.status >= 300) {
+            const rateLimited = res.status === 429;
             return {
                 name: tool.name,
                 success: false,
-                error: `打開 ${url} 失敗（HTTP ${res.status}），你沒有看到這個頁面。必須誠實告訴使用者你看不到，請對方貼連結或截圖；禁止編造頁面內容。`,
+                error: `打開 ${url} 失敗（HTTP ${res.status}${rateLimited ? "，讀取服務限流" : ""}），你沒有看到這個頁面。必須誠實告訴使用者你看不到，請對方貼連結或截圖；禁止編造頁面內容。${isXiaohongshuUrl(url) ? "小紅書請對方貼分享連結（xhslink）或主頁連結，成功率最高。" : ""}`,
             };
         }
         const blockedReason = detectBlockedPage(url, res.text);
