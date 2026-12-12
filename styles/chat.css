@@ -651,6 +651,24 @@
   -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
+/* ── iOS 鍵盤貼合（dock）──
+   鍵盤彈起時 iOS Safari 不縮 layout viewport，只平移 visual viewport，
+   而且平移會多留約 48px：輸入列底緣停在 visualViewport 底緣（^ v ✓ 橫條
+   頂緣）上方，中間一段黑。--ios-keyboard-dock 是 JS 實測到的間隙
+   （visualViewport 底緣 − 輸入列底緣），只在 iOS Safari、鍵盤彈起時非 0。
+   輸入列與訊息列表一起往下移 exactly 這個間隙：輸入列底緣貼到橫條正上方，
+   上面聊天區同時變大（多看到約一個間隙的訊息），最新訊息仍緊貼輸入列上方。
+   鍵盤收起／非 iOS 時為 0，不影響任何佈局；將來 iOS 27.3 後 dvh 開始縮了，
+   實測間隙自然歸零，不會疊加（見 use-ios-keyboard-dock.ts）。
+   注意：是往下移，不是往上頂——往上會把聊天區壓得更小，是反的。 */
+.chat-room-wrapper .chat-input-bar {
+  transform: translateY(var(--ios-keyboard-dock, 0px));
+}
+
+.chat-room-wrapper > .page-body.chat-room-main-pane {
+  transform: translateY(var(--ios-keyboard-dock, 0px));
+}
+
 .chat-input-bar .chat-input-textarea {
   width: 100%;
   border: 0.5px solid var(--c-input-border);

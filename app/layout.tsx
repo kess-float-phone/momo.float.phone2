@@ -15,6 +15,9 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
+  // iOS 鍵盤彈起時讓 layout viewport 跟著縮，輸入列才能貼著鍵盤；
+  // 不支援的瀏覽器會忽略這項（見 README）。
+  interactiveWidget: "resizes-content",
 };
 
 export const metadata: Metadata = {
