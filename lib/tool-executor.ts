@@ -3929,6 +3929,8 @@ const SOCIAL_PATROL_SEEN_KEY = "float_social_patrol_seen_v1";
 const SOCIAL_INTERACT_LOG_KEY = "float_social_interact_log_v1";
 const SOCIAL_STORIES_KEY = "float_social_stories_v1";
 const SOCIAL_FOLLOW_KEY = "float_social_follow_v1";
+const SOCIAL_USER_CACHE_KEY = "float_social_user_cache_v1";
+const SOCIAL_FOLLOW_RUN_KEY = "float_social_follow_run_v1";
 // 使用者規則（2026-12-12）：
 // - 追蹤清單：IG _yeh.qh；Threads _yeh.qh / pai_miao / ollieeee41 / ollie_xiv。
 //   未追蹤自動申請追蹤（已追蹤/已申請略過）；私人帳號要等對方接受後才看得到。
@@ -3949,15 +3951,83 @@ const SOCIAL_FOLLOW_TARGETS: { platform: "instagram" | "threads"; handle: string
 
 type IgStoryItem = { mediaId: string; userId: string; handle: string; takenAt: number; mediaType: number };
 
+// Cookie 是從桌面 Chrome 複製的，header 就比照桌面 Chrome 的 XHR，
+// 不要用手機 UA 混搭，IG 對不一致的環境更敏感。不加 Sec-Fetch-*：
+// 代理送出的值若與瀏覽器不一致反而觸發 SecFetch policy。
+function cookieValue(cookie: string, name: string): string {
+    return new RegExp(`${name}=([^;\\s]+)`).exec(cookie)?.[1] || "";
+}
+
 function igApiHeaders(cookie: string): Record<string, string> {
-    const csrf = /csrftoken=([^;\s]+)/.exec(cookie)?.[1] || "";
+    const csrf = cookieValue(cookie, "csrftoken");
+    const mid = cookieValue(cookie, "mid");
     return {
-        ...WEB_FETCH_HEADERS,
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8",
+        "Accept": "*/*",
+        "Referer": "https://www.instagram.com/",
         "Cookie": cookie,
         "X-CSRFToken": csrf,
         "X-IG-App-ID": "936619743392459",
+        "X-ASBD-ID": "129477",
+        "X-IG-WWW-Claim": "0",
+        ...(mid ? { "X-MID": mid } : {}),
         "X-Requested-With": "XMLHttpRequest",
     };
+}
+
+// ── Mobile 私有 API 備援（instagrapi 式）──
+// web 路徑被擋時才試 i.instagram.com：Android app id 567067343352427、
+// Android Instagram UA、X-IG-Device-ID 用 Cookie 的 ig_did。
+// Authorization 依 instagrapi login_by_sessionid：
+// Bearer IGT:2:<base64(JSON{ds_user_id, sessionid, should_use_header_over_cookies:true})>
+// sessionid 原樣放入（不 URL-decode），ds_user_id 取 sessionid 開頭數字
+// 或 Cookie 的 ds_user_id。格式查證自 instagrapi mixins/auth.py。
+function igMobileHeaders(cookie: string): Record<string, string> | null {
+    const sessionid = cookieValue(cookie, "sessionid");
+    const dsUserId = cookieValue(cookie, "ds_user_id") || /^\d+/.exec(sessionid)?.[0] || "";
+    if (!sessionid || !dsUserId) return null;
+    const igDid = cookieValue(cookie, "ig_did");
+    const mid = cookieValue(cookie, "mid");
+    const csrf = cookieValue(cookie, "csrftoken");
+    let authorization = "";
+    try {
+        authorization = `Bearer IGT:2:${btoa(JSON.stringify({
+            ds_user_id: dsUserId,
+            sessionid,
+            should_use_header_over_cookies: true,
+        }))}`;
+    } catch { return null; }
+    return {
+        "User-Agent": "Instagram 449.0.0.52.84 Android (34/14; 480dpi; 1344x2992; Google/google; Pixel 8 Pro; husky; husky; en_US; 1079242191)",
+        "Accept-Language": "en-US",
+        "Accept": "*/*",
+        "Cookie": cookie,
+        "Authorization": authorization,
+        "X-CSRFToken": csrf,
+        "X-IG-App-ID": "567067343352427",
+        ...(igDid ? { "X-IG-Device-ID": igDid } : {}),
+        "X-IG-Capabilities": "3brTv10=",
+        "X-IG-Connection-Type": "WIFI",
+        "X-IG-WWW-Claim": "0",
+        ...(mid ? { "X-MID": mid } : {}),
+    };
+}
+
+// 429/checkpoint 時不要再換路徑連打，避免連環觸發風控。
+function shouldTryMobile(status: number, text: string): boolean {
+    return status !== 429 && !/checkpoint|challenge_required/i.test(text || "");
+}
+
+// 失敗原因分類（只帶 HTTP status 與分類，不輸出 Cookie/回應內容），
+// 讓模型如實轉述是限流、登入不被認還是 checkpoint，不要一律說登入失效。
+function socialDiag(status: number, text: string): string {
+    if (status === 429) return "HTTP 429（限流，平台暫時擋下這個 IP）";
+    if (/checkpoint|challenge_required/i.test(text || "")) return `HTTP ${status}（checkpoint，IG 要求安全驗證）`;
+    if (status === 401 || /login_required/i.test(text || "")) return `HTTP ${status}（login_required，登入態不被平台接受）`;
+    if (status === 404) return "HTTP 404（查無此帳號，或未登入狀態被導向登入頁）";
+    if (status === 403) return "HTTP 403（被平台拒絕，可能是 IP 或登入態問題）";
+    return `HTTP ${status}`;
 }
 
 // 限動/Threads 共用「社群留言按讚」工具的登入態：該工具預設關閉，
@@ -3969,16 +4039,57 @@ function getIgInteractCookie(): { cookie: string; enabled: boolean } {
     } catch { return { cookie: "", enabled: false }; }
 }
 
-async function resolveIgUser(handle: string, cookie: string, signal?: AbortSignal): Promise<{ id: string; username: string; isPrivate: boolean } | null> {
+type IgUserInfo = { id: string; username: string; isPrivate: boolean };
+
+// handle -> user id 快取（TTL 7 天）：海巡五個帳號時不要每個都重打
+// web_profile_info，減少請求量也降低被限流機率。
+async function resolveIgUserDiag(handle: string, cookie: string, signal?: AbortSignal): Promise<{ user: IgUserInfo | null; diag?: string }> {
+    const cacheKey = handle.toLowerCase();
+    const cache = loadSocialJson<Record<string, IgUserInfo & { at: number }>>(SOCIAL_USER_CACHE_KEY, {});
+    const hit = cache[cacheKey];
+    if (hit?.id && Date.now() - hit.at < 7 * 24 * 60 * 60 * 1000) {
+        return { user: { id: hit.id, username: hit.username, isPrivate: hit.isPrivate } };
+    }
+    const parseUser = (text: string): IgUserInfo | null => {
+        try {
+            const user = (JSON.parse(text) as { data?: { user?: { id?: string; username?: string; is_private?: boolean } } })?.data?.user;
+            if (!user?.id) return null;
+            return { id: String(user.id), username: String(user.username || handle), isPrivate: Boolean(user.is_private) };
+        } catch { return null; }
+    };
+    const saveUser = (info: IgUserInfo) => {
+        cache[cacheKey] = { ...info, at: Date.now() };
+        saveSocialJson(SOCIAL_USER_CACHE_KEY, cache);
+        return { user: info };
+    };
     const res = await proxyFetch(`https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(handle)}`, {
         method: "GET", headers: igApiHeaders(cookie), signal, timeoutMs: 30_000,
     });
-    if (res.status < 200 || res.status >= 300) return null;
+    if (res.status >= 200 && res.status < 300) {
+        const info = parseUser(res.text);
+        if (info) return saveUser(info);
+    }
+    const webDiag = `web路徑 ${socialDiag(res.status, res.text)}`;
+    // web 失敗才試 mobile 私有 API（429/checkpoint 不連打）。
+    const mobileHeaders = shouldTryMobile(res.status, res.text) ? igMobileHeaders(cookie) : null;
+    if (!mobileHeaders) return { user: null, diag: webDiag };
     try {
-        const user = (JSON.parse(res.text) as { data?: { user?: { id?: string; username?: string; is_private?: boolean } } })?.data?.user;
-        if (!user?.id) return null;
-        return { id: String(user.id), username: String(user.username || handle), isPrivate: Boolean(user.is_private) };
-    } catch { return null; }
+        const m = await proxyFetch(`https://i.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(handle)}`, {
+            method: "GET", headers: mobileHeaders, signal, timeoutMs: 30_000,
+        });
+        if (m.status >= 200 && m.status < 300) {
+            const info = parseUser(m.text);
+            if (info) return saveUser(info);
+        }
+        return { user: null, diag: `${webDiag}；mobile路徑 ${socialDiag(m.status, m.text)}` };
+    } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+        return { user: null, diag: `${webDiag}；mobile路徑 ${err instanceof Error ? err.message : String(err)}` };
+    }
+}
+
+async function resolveIgUser(handle: string, cookie: string, signal?: AbortSignal): Promise<IgUserInfo | null> {
+    return (await resolveIgUserDiag(handle, cookie, signal)).user;
 }
 
 
@@ -3999,8 +4110,8 @@ async function ensureSocialFollow(platform: "instagram" | "threads", handle: str
             ? `${label} @${handle} 已追蹤（略過）${cached.isPrivate ? "，私人帳號、追蹤中可查看" : ""}。`
             : `${label} @${handle} 已申請追蹤、等對方接受（略過重複申請）；接受前私人內容看不到，不要編造。`;
     }
-    const user = await resolveIgUser(handle, cookie, signal);
-    if (!user) return `${label} @${handle} 查不到帳號，無法確認/申請追蹤（登入態可能失效）。不要假裝已追蹤。`;
+    const { user, diag: resolveDiag } = await resolveIgUserDiag(handle, cookie, signal);
+    if (!user) return `${label} @${handle} 查不到帳號，無法確認/申請追蹤（${resolveDiag || "原因不明"}）。不要假裝已追蹤，也不要反覆重試。`;
     const appId = platform === "threads" ? "238260118697367" : "936619743392459";
     const host = platform === "threads" ? "https://i.instagram.com" : "https://www.instagram.com";
     const headers = { ...igApiHeaders(cookie), "X-IG-App-ID": appId };
@@ -4016,8 +4127,10 @@ async function ensureSocialFollow(platform: "instagram" | "threads", handle: str
             if (st.following) { save("following"); return `${label} @${handle} 已追蹤（略過）${user.isPrivate ? "，私人帳號、追蹤中可查看" : ""}。`; }
             if (st.outgoing_request) { save("requested"); return `${label} @${handle} 已申請追蹤、等對方接受（略過重複申請）；接受前私人內容看不到，不要編造。`; }
         }
-        if (/checkpoint|challenge|login_required/i.test(show.text || "")) {
-            return `${label} @${handle} 追蹤狀態查不到（IG 要求重新驗證登入），沒有申請。誠實告訴使用者到工具箱重新登入，不要反覆重試。`;
+        // show 非 2xx 就停：不要再打 create 連環觸發平台風控。
+        if (show.status < 200 || show.status >= 300) {
+            save("failed");
+            return `${label} @${handle} 追蹤狀態查不到（${socialDiag(show.status, show.text)}），沒有申請追蹤。誠實告訴使用者這個原因，不要反覆重試。`;
         }
         const create = await proxyFetch(`${host}/api/v1/friendships/create/${user.id}/`, {
             method: "POST",
@@ -4034,10 +4147,7 @@ async function ensureSocialFollow(platform: "instagram" | "threads", handle: str
         } catch { /* 以 HTTP 為準 */ }
         if (!ok) {
             save("failed");
-            const challenged = /checkpoint|challenge|login_required|feedback_required/i.test(create.text || "");
-            return challenged
-                ? `${label} @${handle} 申請追蹤被 IG 擋下（要求重新驗證），沒有申請成功。誠實告訴使用者，不要反覆重試。`
-                : `${label} @${handle} 申請追蹤失敗（HTTP ${create.status}），沒有申請成功，不要假裝已追蹤。`;
+            return `${label} @${handle} 申請追蹤失敗（${socialDiag(create.status, create.text)}），沒有申請成功，不要假裝已追蹤，也不要反覆重試。`;
         }
         if (friendship.following || !user.isPrivate) { save("following"); return `${label} @${handle} 已追蹤（剛申請/已生效）。`; }
         save("requested");
@@ -4048,30 +4158,54 @@ async function ensureSocialFollow(platform: "instagram" | "threads", handle: str
     }
 }
 
-// 確保追蹤清單全部申請好；回傳逐帳號狀態行。登入態在工具箱啟用後，
-// 海巡與互動時自動跑（快取 24 小時，已追蹤/已申請不重打 API）。
-async function ensureSocialFollows(cookie: string, signal?: AbortSignal): Promise<string[]> {
-    const lines: string[] = ["【追蹤狀態】"];
-    for (const target of SOCIAL_FOLLOW_TARGETS) {
-        lines.push(`— ${await ensureSocialFollow(target.platform, target.handle, cookie, signal)}`);
+// 確保追蹤清單全部申請好；回傳逐帳號狀態行。全域節流：成功跑完
+// 24 小時內不再跑、失敗至少間隔 6 小時，避免每個帳號海巡都打五個
+// 目標造成請求爆量。使用者明確要求 follow 時 force 繞過全域節流
+// （單一目標的 24 小時快取仍生效）。節流跳過時回空陣列、不佔版面。
+async function ensureSocialFollows(cookie: string, signal?: AbortSignal, force = false): Promise<string[]> {
+    const lastRun = loadSocialJson<{ at: number; ok: boolean } | null>(SOCIAL_FOLLOW_RUN_KEY, null);
+    if (!force && lastRun) {
+        const waitMs = (lastRun.ok ? 24 : 6) * 60 * 60 * 1000;
+        if (Date.now() - lastRun.at < waitMs) return [];
     }
+    const lines: string[] = ["【追蹤狀態】"];
+    let ok = true;
+    for (const target of SOCIAL_FOLLOW_TARGETS) {
+        const line = await ensureSocialFollow(target.platform, target.handle, cookie, signal);
+        if (/查不到|失敗|擋下/.test(line)) ok = false;
+        lines.push(`— ${line}`);
+    }
+    saveSocialJson(SOCIAL_FOLLOW_RUN_KEY, { at: Date.now(), ok });
     return lines;
 }
 
 // 登入態看 IG 貼文（含私人帳號追蹤接受後）：feed/user/{id}/。
 // 抓不到（未接受追蹤/被擋）回 null，巡邏退回公開搜尋並誠實標示。
-async function fetchIgPosts(handle: string, cookie: string, signal?: AbortSignal): Promise<string[] | null> {
-    const user = await resolveIgUser(handle, cookie, signal);
-    if (!user) return null;
+async function fetchIgPosts(handle: string, cookie: string, signal?: AbortSignal): Promise<{ lines: string[] | null; diag?: string }> {
+    const { user, diag } = await resolveIgUserDiag(handle, cookie, signal);
+    if (!user) return { lines: null, diag: diag || "查不到帳號" };
     try {
-        const res = await proxyFetch(`https://www.instagram.com/api/v1/feed/user/${user.id}/`, {
-            method: "GET", headers: igApiHeaders(cookie), signal, timeoutMs: 30_000,
-        });
-        if (res.status < 200 || res.status >= 300) return null;
         type RawPost = { code?: string; taken_at?: number; media_type?: number; caption?: { text?: string } | null; like_count?: number; comment_count?: number };
-        const parsed = JSON.parse(res.text) as { items?: RawPost[] };
-        const items = parsed.items || [];
-        if (!Array.isArray(items) || items.length === 0) return null;
+        const attempts: { label: string; url: string; headers: Record<string, string> }[] = [
+            { label: "web路徑", url: `https://www.instagram.com/api/v1/feed/user/${user.id}/`, headers: igApiHeaders(cookie) },
+        ];
+        const mobileHeaders = igMobileHeaders(cookie);
+        if (mobileHeaders) attempts.push({ label: "mobile路徑", url: `https://i.instagram.com/api/v1/feed/user/${user.id}/`, headers: mobileHeaders });
+        let items: RawPost[] | null = null;
+        const diags: string[] = [];
+        for (const attempt of attempts) {
+            const res = await proxyFetch(attempt.url, { method: "GET", headers: attempt.headers, signal, timeoutMs: 30_000 });
+            if (res.status < 200 || res.status >= 300) {
+                diags.push(`${attempt.label} ${socialDiag(res.status, res.text)}`);
+                if (!shouldTryMobile(res.status, res.text)) break;
+                continue;
+            }
+            const parsed = JSON.parse(res.text) as { items?: RawPost[] };
+            if (Array.isArray(parsed.items) && parsed.items.length > 0) { items = parsed.items; break; }
+            diags.push(`${attempt.label} HTTP ${res.status}（沒有貼文資料，可能是私人帳號尚未接受追蹤）`);
+            break;
+        }
+        if (!items) return { lines: null, diag: diags.join("；") };
         const lines: string[] = [`【IG 貼文 @${handle}】（登入態抓取${user.isPrivate ? "，私人帳號、追蹤中可看" : ""}，最新在前）`];
         for (const it of items.slice(0, 5)) {
             const when = it.taken_at ? new Date(it.taken_at * 1000).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false }) : "";
@@ -4082,10 +4216,10 @@ async function fetchIgPosts(handle: string, cookie: string, signal?: AbortSignal
         lines.push(handle.toLowerCase() === SOCIAL_MAIN_HANDLE
             ? "注意：這是她的 IG 本帳，貼文可查看、可按讚，不能留言；想聊這篇只能在小手機聊天裡討論，或把貼文連結傳到 Threads 小帳 pai_miao 私訊（action=share_dm）。她的 IG 限時動態可以回覆（action=story_reply）。"
             : "注意：IG 只看本帳 _yeh.qh，小帳 pai_miao 只在 Threads，不要在 IG 對這個帳號留言或私訊。");
-        return lines;
+        return { lines };
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
-        return null;
+        return { lines: null, diag: err instanceof Error ? err.message : String(err) };
     }
 }
 
@@ -4142,22 +4276,26 @@ async function sendThreadsDirectText(handle: string, text: string, cookie: strin
 // 不標記已看。圖片（影片用封面）存成附件餵給模型；項目存 localStorage
 // 供「回覆限動」引用（story_index 1 = 最新一則）。
 async function fetchIgStories(handle: string, cookie: string, signal?: AbortSignal): Promise<{ lines: string[]; attachments: MediaAttachment[] } | { error: string }> {
-    const user = await resolveIgUser(handle, cookie, signal);
-    if (!user) return { error: `查不到 @${handle} 的帳號資料（登入態可能失效、帳號不存在或被平台擋下）。你沒有看到他的限動，誠實告訴使用者，禁止編造。` };
-    const urls = [
-        `https://www.instagram.com/api/v1/feed/user/${user.id}/story/`,
-        `https://www.instagram.com/api/v1/feed/reels_media/?reel_ids=${user.id}`,
+    const { user, diag: resolveDiag } = await resolveIgUserDiag(handle, cookie, signal);
+    if (!user) return { error: `查不到 @${handle} 的帳號資料（${resolveDiag || "原因不明"}）。你沒有看到他的限動，誠實告訴使用者這個原因，禁止編造，也不要反覆重試。` };
+    const mobileHeaders = igMobileHeaders(cookie);
+    const attempts: { label: string; url: string; headers: Record<string, string> }[] = [
+        { label: "web路徑", url: `https://www.instagram.com/api/v1/feed/user/${user.id}/story/`, headers: igApiHeaders(cookie) },
+        ...(mobileHeaders ? [{ label: "mobile路徑", url: `https://i.instagram.com/api/v1/feed/reels_media/?reel_ids=${user.id}`, headers: mobileHeaders }] : []),
     ];
     type RawItem = { id?: string; pk?: string | number; media_type?: number; taken_at?: number; expiring_at?: number;
         image_versions2?: { candidates?: { url?: string; width?: number }[] };
         video_versions?: { url?: string }[]; caption?: { text?: string } | null };
     let items: RawItem[] | null = null;
-    let challenged = false;
-    for (const url of urls) {
+    const diags: string[] = [];
+    for (const attempt of attempts) {
         try {
-            const res = await proxyFetch(url, { method: "GET", headers: igApiHeaders(cookie), signal, timeoutMs: 30_000 });
-            if (/checkpoint|challenge|login_required/i.test(res.text || "")) challenged = true;
-            if (res.status < 200 || res.status >= 300) continue;
+            const res = await proxyFetch(attempt.url, { method: "GET", headers: attempt.headers, signal, timeoutMs: 30_000 });
+            if (res.status < 200 || res.status >= 300) {
+                diags.push(`${attempt.label} ${socialDiag(res.status, res.text)}`);
+                if (!shouldTryMobile(res.status, res.text)) break;
+                continue;
+            }
             const parsed = JSON.parse(res.text) as { reel?: { items?: RawItem[] }; reels?: Record<string, { items?: RawItem[] }> };
             const found = parsed.reel?.items || Object.values(parsed.reels || {})[0]?.items;
             if (Array.isArray(found)) { items = found; break; }
@@ -4166,9 +4304,7 @@ async function fetchIgStories(handle: string, cookie: string, signal?: AbortSign
         }
     }
     if (!items) {
-        return { error: challenged
-            ? "IG 要求重新驗證登入（登入態可能已失效或帳號被平台盯上），你沒有看到限動。誠實告訴使用者到工具箱「社群留言按讚」重新登入 caleb613_xyz，禁止編造，也不要反覆重試。"
-            : `限動讀取失敗，你沒有看到 @${handle} 的限動，誠實告訴使用者，禁止編造。` };
+        return { error: `限動讀取失敗（${diags.join("；") || "回應裡沒有限動資料"}），你沒有看到 @${handle} 的限動。誠實告訴使用者這個原因，禁止編造，也不要反覆重試。` };
     }
     if (items.length === 0) {
         return { lines: [`@${handle} 目前沒有限動（或限動不對 caleb613_xyz 開放）。這是實際查到的結果，不要編造限動內容。`], attachments: [] };
@@ -4227,9 +4363,10 @@ function saveSocialJson(key: string, value: unknown): void {
 // 回脆：最佳努力——先試私有 API comment/like，再試網頁 GraphQL；都失敗誠實回報。
 // Threads 規則：小帳 pai_miao 可回、可私訊；本帳 _yeh.qh 與歐哩 ollieeee41/ollie_xiv 只看、可按讚，不回覆。
 
-async function fetchThreadsPosts(handle: string, cookie: string, signal?: AbortSignal): Promise<string[] | null> {
-    const user = await resolveIgUser(handle, cookie, signal);
-    if (!user) return null;
+async function fetchThreadsPosts(handle: string, cookie: string, signal?: AbortSignal): Promise<{ lines: string[] | null; diag?: string }> {
+    const { user, diag } = await resolveIgUserDiag(handle, cookie, signal);
+    if (!user) return { lines: null, diag: diag || "查不到帳號" };
+    let lastDiag = "";
     const urls = [
         `https://i.instagram.com/api/v1/text_feed/profile/${user.id}`,
         `https://i.instagram.com/api/v1/text_feed/${user.id}/profile/`,
@@ -4237,8 +4374,13 @@ async function fetchThreadsPosts(handle: string, cookie: string, signal?: AbortS
     ];
     for (const url of urls) {
         try {
-            const res = await proxyFetch(url, { method: "GET", headers: igApiHeaders(cookie), signal, timeoutMs: 30_000 });
-            if (res.status < 200 || res.status >= 300) continue;
+            const res = await proxyFetch(url, { method: "GET", headers: { ...igApiHeaders(cookie), "X-IG-App-ID": "238260118697367" }, signal, timeoutMs: 30_000 });
+            if (res.status < 200 || res.status >= 300) {
+                lastDiag = socialDiag(res.status, res.text);
+                // 限流/登入不被認/checkpoint 時換端點也沒用，停手避免連環觸發。
+                if (res.status === 429 || res.status === 401 || /checkpoint|login_required/i.test(res.text || "")) break;
+                continue;
+            }
             const parsed = JSON.parse(res.text) as { threads?: unknown[]; items?: unknown[] };
             const threads = (parsed.threads || parsed.items || []) as Record<string, unknown>[];
             if (!Array.isArray(threads) || threads.length === 0) continue;
@@ -4261,13 +4403,14 @@ async function fetchThreadsPosts(handle: string, cookie: string, signal?: AbortS
                     : h === SOCIAL_MAIN_HANDLE
                         ? "注意：這是她的 Threads 本帳，可查看、可按讚，不回覆、不私訊；想聊只能在小手機聊天裡討論。"
                         : "注意：這個 Threads 帳號只查看、可按讚，不回覆、不私訊。");
-                return lines;
+                return { lines };
             }
         } catch (err) {
             if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+            lastDiag = err instanceof Error ? err.message : String(err);
         }
     }
-    return null;
+    return { lines: null, diag: lastDiag || "沒有脆文資料" };
 }
 
 async function replyThreadsPost(tool: RestToolConfig, postUrl: string, action: string, text: string, cookie: string, signal?: AbortSignal): Promise<ToolResult> {
@@ -4395,23 +4538,34 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
             lines.push(`主頁 ${profileUrl} 讀不到（可能是私人帳號、帳號不存在或被平台擋下）。`);
         }
 
-        // 登入態：先確保追蹤清單（IG _yeh.qh；Threads _yeh.qh/pai_miao/
-        // ollieeee41/ollie_xiv）都申請好——未追蹤自動申請、已追蹤/已申請
-        // 略過（快取 24 小時）。私人帳號接受追蹤後才看得到內容。
-        // 再用登入態抓貼文：IG feed（含私人帳號追蹤中）/ Threads 脆文，
-        // 抓得到就不用只靠搜尋引擎收錄。
+        // 登入態：先抓貼文/限動（使用者真正想看的），追蹤確認放最後
+        // 且全域節流（ensureSocialFollows 每天最多跑一次），不要一開巡
+        // 就打五個追蹤目標把請求量衝高、觸發限流。
         let threadsLines: string[] | null = null;
         let igPostLines: string[] | null = null;
+        let patrolCookie = "";
+        let loginDiag = "";
+        let storiesDone = false;
         {
             const { cookie, enabled } = getIgInteractCookie();
             if (enabled && /sessionid=/.test(cookie)) {
-                lines.push("", ...(await ensureSocialFollows(cookie, signal)));
+                patrolCookie = cookie;
                 if (platform === "threads") {
-                    threadsLines = await fetchThreadsPosts(handle, cookie, signal);
+                    const r = await fetchThreadsPosts(handle, cookie, signal);
+                    threadsLines = r.lines;
                     if (threadsLines) { gotAnything = true; lines.push("", ...threadsLines); }
+                    else if (r.diag) { loginDiag = r.diag; lines.push(`（登入態抓脆文失敗：${r.diag}。你沒有看到他的脆文，誠實告訴使用者這個原因，不要只說登入失效，也不要反覆重試。）`); }
                 } else {
-                    igPostLines = await fetchIgPosts(handle, cookie, signal);
+                    const r = await fetchIgPosts(handle, cookie, signal);
+                    igPostLines = r.lines;
                     if (igPostLines) { gotAnything = true; lines.push("", ...igPostLines); }
+                    else if (r.diag) { loginDiag = r.diag; lines.push(`（登入態抓 IG 貼文失敗：${r.diag}。你沒有看到他的貼文，誠實告訴使用者這個原因，不要只說登入失效，也不要反覆重試。）`); }
+                    if (wantStories) {
+                        storiesDone = true;
+                        const stories = await fetchIgStories(handle, cookie, signal);
+                        if ("error" in stories) lines.push(stories.error);
+                        else { gotAnything = true; lines.push("", ...stories.lines); storyAttachments = stories.attachments; }
+                    }
                 }
             } else {
                 lines.push("（尚未在工具箱登入 caleb613_xyz：無法自動申請追蹤、看不到私人帳號與限動，只能巡公開內容。請使用者到工具箱「社群留言按讚」登入。）");
@@ -4468,7 +4622,7 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
             seenMap[seenKey] = Array.from(new Set([...previouslySeen, ...postUrls])).slice(-100);
             saveSocialJson(SOCIAL_PATROL_SEEN_KEY, seenMap);
         }
-        if (wantStories) {
+        if (wantStories && !storiesDone) {
             if (platform !== "instagram") {
                 lines.push("Threads 限動不支援查看，你沒有看到限動，禁止編造。");
             } else {
@@ -4481,6 +4635,12 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
                     else { gotAnything = true; lines.push("", ...stories.lines); storyAttachments = stories.attachments; }
                 }
             }
+        }
+        // 追蹤確認放最後；登入已被限流/不被認/checkpoint 時這次直接略過，
+        // 不要再打五個目標連環觸發。ensureSocialFollows 本身有全域節流。
+        if (patrolCookie && !/429|login_required|checkpoint/.test(loginDiag)) {
+            const followLines = await ensureSocialFollows(patrolCookie, signal);
+            if (followLines.length) lines.push("", ...followLines);
         }
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
@@ -4550,7 +4710,7 @@ async function executeSocialInteractTool(tool: RestToolConfig, args: Record<stri
     // ── 確保追蹤清單：未追蹤自動申請、已追蹤/已申請略過 ──
     if (action === "follow") {
         try {
-            const lines = await ensureSocialFollows(cookie, signal);
+            const lines = await ensureSocialFollows(cookie, signal, true);
             return { name: tool.name, success: true, data: `${lines.join("\n")}\n私人帳號要等對方接受追蹤後才看得到貼文/限動；還沒接受就誠實說看不到，禁止編造。`, userNotice: "已確認追蹤清單" };
         } catch (err) {
             if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
