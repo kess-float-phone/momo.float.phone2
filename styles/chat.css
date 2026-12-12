@@ -3741,7 +3741,7 @@
   background-position: center;
   background-repeat: no-repeat;
   color: var(--reading-warm-ink);
-  font-family: var(--reading-font-family, var(--app-font-family));
+  font-family: var(--app-font-family);
   backface-visibility: hidden;
   pointer-events: none;
   display: flex;
@@ -3821,7 +3821,10 @@
   --reading-warm-brown: #8a5a2b;
   --reading-warm-brown-light: #a39487;
 
-  font-family: var(--reading-font-family, var(--app-font-family));
+  /* UI chrome uses the default app font; the reading font is scoped to
+     book body text (.reading-line/.reading-paragraph) and companion
+     chat messages (.reading-chat-float-body bubbles) only. */
+  font-family: var(--app-font-family);
   background-color: var(--reading-warm-bg) !important;
   background-image: var(--reading-bg-image, none) !important;
   background-size: cover !important;
@@ -3833,7 +3836,7 @@
 .reading-app-surface input,
 .reading-app-surface select,
 .reading-app-surface textarea {
-  font-family: var(--reading-font-family, var(--app-font-family));
+  font-family: var(--app-font-family);
 }
 .reading-app-surface .page-back-btn,
 .reading-app-surface .page-title,
@@ -3960,6 +3963,7 @@
   align-self: flex-start;
 }
 .reading-annotation-text {
+  font-family: var(--reading-font-family, var(--app-font-family));
   display: block;
   font-size: calc(11.7px*var(--app-text-scale,1));
   line-height: 1.72;
@@ -4294,6 +4298,10 @@
 .reading-chat-float-subtitle {
   font-size: calc(9.9px*var(--app-text-scale,1));
   color: var(--reading-warm-ink-tertiary, #999);
+}
+.reading-chat-float-body .chat-bubble-role-user,
+.reading-chat-float-body .chat-bubble-role-assistant {
+  font-family: var(--reading-font-family, var(--app-font-family));
 }
 .reading-chat-float-body {
   flex: 1;
