@@ -3500,7 +3500,7 @@ function parseXiaohongshuHtml(url: string, html: string): WebReadResult | null {
         if (durationMatch) lines.push(`影片長度：約 ${durationMatch[1]} 秒（只能看到文字資訊，看不到影片畫面）`);
         const imageCount = (html.match(/"imageScene":"H5_DTL"/g) || []).length;
         if (imageCount > 0) lines.push(`附圖：${imageCount} 張（只能看到文字資訊，看不到圖片內容）`);
-        return lines.join("\n");
+        return { text: lines.join("\n") };
     }
 
     // 主頁：nickname / redId / meta 描述 / 筆記標題清單
@@ -3533,13 +3533,13 @@ function parseXiaohongshuHtml(url: string, html: string): WebReadResult | null {
             titles.forEach((title, index) => lines.push(`${index + 1}. ${title}`));
             lines.push("想看某篇內文，請使用者貼該篇的分享連結（xhslink）再用檢視網頁打開。");
         }
-        return lines.join("\n");
+        return { text: lines.join("\n") };
     }
 
     return null;
 }
 
-async function fetchXiaohongshuDirect(url: string, signal?: AbortSignal): Promise<string | null> {
+async function fetchXiaohongshuDirect(url: string, signal?: AbortSignal): Promise<WebReadResult | null> {
     // xhslink 用 http 會回 404，必須 https
     const target = url.replace(/^http:\/\/(?=xhslink\.com)/i, "https://");
     try {
@@ -3643,7 +3643,7 @@ function parseSocialHtml(platform: SocialPlatform, url: string, html: string): W
     if (lines.length < 2) return null;
     lines.push("（只能看到上面的文字資訊，看不到圖片與影片畫面；留言區內容也看不到。）");
     if (isProfile) lines.push("想看某篇貼文內文，請使用者貼該篇貼文連結再用檢視網頁打開。");
-    return lines.join("\n");
+    return { text: lines.join("\n") };
 }
 
 async function fetchSocialDirect(platform: SocialPlatform, url: string, signal?: AbortSignal): Promise<WebReadResult | null> {
@@ -3826,7 +3826,7 @@ const frameNote = attachments.length > 0
 return {
 name: tool.name,
 success: true,
-data: `以下是實際打開 ${url} 抓到的公開內容：\n\n${result.text}${frameNote}\n\n${WEB_HONESTY_NOTE}`,
+data: `以下是實際打開 ${url} 抓到的公開內容：\n\n${result.text ?? ""}${frameNote}\n\n${WEB_HONESTY_NOTE}`,
 mediaAttachments: attachments.length? attachments: undefined,
 };
 }
@@ -3943,7 +3943,7 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
         const profile = await fetchSocialDirect(platform, profileUrl, signal);
         if (profile) {
             gotAnything = true;
-            lines.push(profile.text.replace(/想看某篇貼文內文.*$/m, "").trim());
+            lines.push(String(profile.text ?? "").replace(/想看某篇貼文內文.*$/m, "").trim());
         } else {
             lines.push(`主頁 ${profileUrl} 讀不到（可能是私人帳號、帳號不存在或被平台擋下）。`);
         }
@@ -3966,8 +3966,8 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
                 try {
                     const res = await proxyFetch(source.buildUrl(query), { method: "GET", headers: WEB_FETCH_HEADERS, signal, timeoutMs: 30_000 });
                     if (res.status < 200 || res.status >= 300) continue;
-                    for (const hit of source.parse(res.text)) {
-                        const clean = hit.url.split("?")[0];
+                    for (const hit of source.parse(res.text ?? "")) {
+                        const clean = String(hit?.url ?? "").split("?")[0];
                         if (postPattern.test(clean) && !postUrls.includes(clean)) postUrls.push(clean);
                     }
                     if (postUrls.length > 0) break;
@@ -3991,7 +3991,7 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
                 const isNew = !isFirstPatrol && !previouslySeen.has(postUrl);
                 const post = await fetchSocialDirect(platform, postUrl, signal);
                 lines.push(`\n— 貼文 ${index + 1}${isNew ? "（上次海巡後新出現）" : ""}：${postUrl}`);
-                lines.push(post ? post.text : "（這篇讀不到文案，可能已被刪除或轉私人）");
+                lines.push(post?.text ? post.text : "（這篇讀不到文案，可能已被刪除或轉私人）");
             }
             if (postUrls.length > 3) lines.push(`\n其餘 ${postUrls.length - 3} 篇連結：${postUrls.slice(3).join("、")}（可用檢視網頁逐篇打開）`);
             if (isFirstPatrol) lines.push("（這是第一次海巡這個帳號，無法判斷哪些是新貼文；下次起會標出新出現的。）");
