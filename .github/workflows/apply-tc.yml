@@ -1,0 +1,19 @@
+name: Apply Traditional Chinese conversion
+on:
+  push:
+    paths: ["float-tc.zip"]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -o float-tc.zip
+          rm float-tc.zip
+          git config user.name "kess-float-phone"
+          git config user.email "xyz613@muse.ai"
+          git add -A
+          git commit -m "Convert interface to Traditional Chinese" || echo "nothing to commit"
+          git push
