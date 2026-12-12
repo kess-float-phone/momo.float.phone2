@@ -300,7 +300,7 @@ export type ToolFetch = { actor?: string; name: string };
  */
 export function parseToolFetches(text: string): ToolFetch[] {
     const results: ToolFetch[] = [];
-    const pattern = /\[[""\u201C]?([^""\u201D\]]*?)[""\u201D]?\s*(?:獲取指令|獲取工具)[:：]\s*([^\]]+?)\s*\]/g;
+    const pattern = /\[[""\u201C]?([^""\u201D\]]*?)[""\u201D]?\s*(?:獲取指令|獲取工具|获取指令|获取工具)[:：]\s*([^\]]+?)\s*\]/g;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(text)) !== null) {
         results.push({ actor: match[1]?.trim() || undefined, name: match[2].trim() });
@@ -356,7 +356,7 @@ function parseToolCallAt(text: string, start: number): ParsedToolCallSpan | null
     if (opener < 0) return null;
 
     const header = text.slice(start + 1, opener).trim();
-    const actionMatch = /^(.*?)\s*(?:執行動作|工具呼叫)\s*[:：]\s*(.+)$/.exec(header);
+    const actionMatch = /^(.*?)\s*(?:執行動作|工具呼叫|执行动作|工具调用)\s*[:：]\s*(.+)$/.exec(header);
     if (!actionMatch) return null;
 
     const actor = cleanToolActor(actionMatch[1] || "");
@@ -3377,6 +3377,30 @@ function parseDuckDuckGoResults(html: string): WebSearchHit[] {
     return hits;
 }
 
+function parseBraveResults(html: string): WebSearchHit[] {
+    const hits: WebSearchHit[] = [];
+    // Brave：<a href="..." class="result-header"> 或 <div class="snippet" data-type="web">
+    const linkPattern = /<a[^>]+href="(https?:\/\/[^"]+)"[^>]*>\s*<span[^>]*class="[^"]*snippet-title[^"]*"[^>]*>([\s\S]*?)<\/span>/gi;
+    let match: RegExpExecArray | null;
+    while ((match = linkPattern.exec(html)) !== null && hits.length < 8) {
+        const url = resolveSearchResultUrl(match[1]);
+        const title = stripHtmlTags(match[2]);
+        if (!title || !url.startsWith("http")) continue;
+        hits.push({ title, url, snippet: "" });
+    }
+    if (hits.length === 0) {
+        // 備用：Ecosia/Brave 通用結果連結 <a class="result__a"> 已由 DDG 解析涵蓋；再試 <h2><a>
+        const h2Pattern = /<h2[^>]*>\s*<a[^>]+href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+        while ((match = h2Pattern.exec(html)) !== null && hits.length < 8) {
+            const url = resolveSearchResultUrl(match[1]);
+            const title = stripHtmlTags(match[2]);
+            if (!title || !url.startsWith("http")) continue;
+            hits.push({ title, url, snippet: "" });
+        }
+    }
+    return hits;
+}
+
 function parseBingResults(html: string): WebSearchHit[] {
     const hits: WebSearchHit[] = [];
     const blocks = html.split(/<li class="b_algo"/i).slice(1);
@@ -3404,8 +3428,10 @@ async function executeWebSearchTool(tool: RestToolConfig, args: Record<string, u
         : [rawQuery];
 
     const sources: Array<{ label: string; buildUrl: (q: string) => string; parse: (html: string) => WebSearchHit[] }> = [
+        { label: "Brave", buildUrl: q => `https://search.brave.com/search?q=${encodeURIComponent(q)}`, parse: parseBraveResults },
         { label: "DuckDuckGo", buildUrl: q => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, parse: parseDuckDuckGoResults },
         { label: "Bing", buildUrl: q => `https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=zh-Hant`, parse: parseBingResults },
+        { label: "Ecosia", buildUrl: q => `https://www.ecosia.org/search?q=${encodeURIComponent(q)}`, parse: parseBraveResults },
         { label: "DuckDuckGo Lite", buildUrl: q => `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(q)}`, parse: parseDuckDuckGoResults },
     ];
 
@@ -3450,7 +3476,7 @@ async function executeWebSearchTool(tool: RestToolConfig, args: Record<string, u
     return {
         name: tool.name,
         success: false,
-        error: `搜尋「${rawQuery}」失敗或查無結果（${lastError || "搜尋引擎無回應"}）。你並沒有看到對方帳號/網頁內容，必須誠實告訴使用者你查不到、看不到，請對方貼主頁連結或截圖；禁止編造貼文、日常或任何沒實際看到的內容。`,
+        error: `搜尋「${rawQuery}」失敗或查無結果（${lastError || "搜尋引擎無回應"}）。請誠實告訴使用者你查不到，請對方貼連結或截圖；不要編造沒看過的內容。`,
     };
 }
 

@@ -24,8 +24,9 @@ export const DEFAULT_SHOPPING_REFRESH_PROMPT = [
   "- 必須按以下 6 個分類推薦，每個分類 5 到 7 條商品：",
   ...SHOPPING_RECOMMENDATION_CATEGORIES.map(category => `  - ${category.title}：${category.subtitle}`),
   "- 商品名稱、店鋪、價格、說明和詳情都要具體，像真實可購買的商品。",
+  "- 全部用繁體中文輸出，不要輸出簡體中文。",
+  "- 每條商品都必須有 [圖示] 欄位，[圖示] 用單個直觀、美觀、和商品強相關的 emoji 或符號。",
   "- [詳情] 寫商品本身的材質、規格、用途、質感、適用場景，不要寫推薦理由或系統解釋。",
-  "- [圖示] 用單個直觀、美觀、和商品強相關的 emoji 或符號。",
   "",
   "輸出格式：",
   "#推薦1",
@@ -65,8 +66,9 @@ export const DEFAULT_SHOPPING_SEARCH_PROMPT = [
   "- 不要寫角色、人設、記憶、劇情或旁白。",
   "- 商品要覆蓋不同價位、不同風格和不同使用場景，但都必須圍繞搜尋詞。",
   "- 商品名稱、店鋪、價格、說明和詳情都要具體，像真實可購買的商品。",
+  "- 全部用繁體中文輸出，不要輸出簡體中文。",
+  "- 每條商品都必須有 [圖示] 欄位，[圖示] 用單個直觀、美觀、和商品強相關的 emoji 或符號。",
   "- [詳情] 寫商品本身的材質、規格、用途、質感、適用場景，不要寫推薦理由或系統解釋。",
-  "- [圖示] 用單個直觀、美觀、和商品強相關的 emoji 或符號。",
   "",
   "輸出格式：",
   "#搜尋結果1",
@@ -132,6 +134,56 @@ function stripJsonWrapperNoise(text: string): string {
     .trim();
 }
 
+// LLM 有時會回簡體中文輸出（#推荐、[分类] 等），解析前先把區塊標題、
+// 欄位標籤與分類名正規化為繁體，否則 extractProductBlocks 會一個塊都抓不到。
+// 只替換解析用的固定詞彙，避免大範圍改寫商品描述文字。
+const SIMPLIFIED_TO_TRADITIONAL: Array<[string, string]> = [
+  ["搜寻结果", "搜尋結果"],
+  ["搜索结果", "搜尋結果"],
+  ["搜寻", "搜尋"],
+  ["搜索", "搜尋"],
+  ["推荐", "推薦"],
+  ["分类", "分類"],
+  ["名称", "名稱"],
+  ["店铺", "店鋪"],
+  ["价格", "價格"],
+  ["说明", "說明"],
+  ["详情", "詳情"],
+  ["图示", "圖示"],
+  ["图标", "圖示"],
+  ["数码", "數碼"],
+  ["穿搭配饰", "穿搭配飾"],
+  ["美妆个护", "美妝個護"],
+  ["食品饮品", "食品飲品"],
+  ["文具兴趣", "文具興趣"],
+];
+
+function normalizeSimplifiedOutput(text: string): string {
+  let normalized = text;
+  for (const [simplified, traditional] of SIMPLIFIED_TO_TRADITIONAL) {
+    normalized = normalized.split(simplified).join(traditional);
+  }
+  return normalized;
+}
+
+// [圖示] 缺失時按分類補預設 emoji，商品不應只因缺圖示就被丟棄。
+const DEFAULT_CATEGORY_ICONS: Record<string, string> = {
+  digital: "📱",
+  home: "🏠",
+  style: "👗",
+  beauty: "💄",
+  food: "🍜",
+  hobby: "✏️",
+};
+
+const FALLBACK_PREVIEW_ICON = "🛍️";
+
+function resolvePreviewIcon(fields: Record<string, string>, categoryId?: string): string {
+  return cleanText(fields["圖示"], 8)
+    || (categoryId ? DEFAULT_CATEGORY_ICONS[categoryId] : undefined)
+    || FALLBACK_PREVIEW_ICON;
+}
+
 function parseTaggedFields(source: string): Record<string, string> {
   const fields: Record<string, string> = {};
   let activeKey = "";
@@ -153,7 +205,7 @@ function parseTaggedFields(source: string): Record<string, string> {
 }
 
 function extractProductBlocks(rawOutput: string, labels: string[]): ParsedRecommendationBlock[] {
-  const source = stripJsonWrapperNoise(rawOutput);
+  const source = normalizeSimplifiedOutput(stripJsonWrapperNoise(rawOutput));
   const labelPattern = labels.map(label => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   const matches = [...source.matchAll(new RegExp(`^#\\s*(?:${labelPattern})(\\d+)\\s*$`, "gm"))];
   const allHeadings = [...source.matchAll(/^#\s*\S.*$/gm)];
@@ -184,9 +236,9 @@ function parseProduct(block: ParsedRecommendationBlock, index: number): { catego
   const priceLabel = cleanText(fields["價格"], 80);
   const subtitle = cleanText(fields["說明"] || fields["詳情"] || fields["名稱"], 400);
   const detail = cleanText(fields["詳情"] || subtitle, 1200);
-  const previewIcon = cleanText(fields["圖示"], 8);
+  const previewIcon = resolvePreviewIcon(fields, category.id);
 
-  if (!title || !merchantLabel || !priceLabel || !subtitle || !detail || !previewIcon) {
+  if (!title || !merchantLabel || !priceLabel || !subtitle || !detail) {
     return { category, product: null };
   }
 
@@ -214,10 +266,11 @@ function parseSearchProduct(block: ParsedRecommendationBlock, query: string, ind
   const priceLabel = cleanText(fields["價格"], 80);
   const subtitle = cleanText(fields["說明"] || fields["詳情"] || fields["名稱"], 400);
   const detail = cleanText(fields["詳情"] || subtitle, 1200);
-  const previewIcon = cleanText(fields["圖示"], 8);
+  const searchCategory = fields["分類"] ? resolveCategory(fields["分類"]) : null;
+  const previewIcon = resolvePreviewIcon(fields, searchCategory?.id);
   const tagLabel = cleanText(fields["分類"], 80) || `搜尋：${query}`;
 
-  if (!title || !merchantLabel || !priceLabel || !subtitle || !detail || !previewIcon) {
+  if (!title || !merchantLabel || !priceLabel || !subtitle || !detail) {
     return null;
   }
 

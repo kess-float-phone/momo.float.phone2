@@ -20,6 +20,7 @@ import { sendBrowserNotification } from "./browser-notification";
 import type { MomentPost, MomentComment } from "./moments-types";
 import { attachMomentPhotoInBackground, parseMomentPostResponse } from "./moments-engine";
 import { isAbortError, throwIfAborted } from "./abort-utils";
+import { normalizeSimplifiedText } from "./simplified-normalizer";
 
 // ── Types ──
 
@@ -148,7 +149,9 @@ export function parseActionTags(text: string): {
     let cleanText = text;
 
     // Normalize smart/curly quotes to ASCII quotes for reliable matching.
-    const normalized = normalizeActionQuotes(text);
+    // 簡體動作標籤（[评论]/[回复]/[消息]/[群消息]）先正規化為繁體，否則
+    // parseActionHeader 認不到、dispatch 永遠拿不到簡體動作（死碼）。
+    const normalized = normalizeSimplifiedText(normalizeActionQuotes(text));
     let { actions, ranges } = collectActionBlocks(normalized, true);
 
     if (actions.length > 0) {
@@ -179,6 +182,8 @@ export function parseActionTags(text: string): {
 const KNOWN_ACTION_TAGS = [
     // 中文方括號格式
     "朋友圈", "評論", "回覆", "訊息", "群訊息", "私信",
+    // 簡體寫法（縱深防禦；parseActionTags 入口已先正規化）
+    "评论", "回复", "消息", "群消息",
     // XML 格式 (AI 偶爾幻覺輸出)
     "action_chat_message", "action_moments_post",
     "action_comment", "action_reply",
@@ -200,6 +205,7 @@ const KNOWN_ACTION_TAGS = [
 export { stripEmptyActionShells as stripActionShells };
 
 function stripEmptyActionShells(text: string): string {
+    text = normalizeSimplifiedText(text);
     const names = KNOWN_ACTION_TAGS.join("|");
     // [tag][/tag] or ["actor"tag][/tag] — empty bracket shells
     const bracketPattern = new RegExp(`\\[(?:"[^"]*")?(${names})(?:\\s+"[^"]*")?\\]\\s*\\[\\/\\1\\]`, "g");

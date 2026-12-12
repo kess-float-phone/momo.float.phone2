@@ -604,6 +604,12 @@ function isWBAtDepthPosition(entry: WorldBookEntry): boolean {
     return entry.position === 4;
 }
 
+// 全域語言指示（一條，兩個組裝入口共用）：所有結構化輸出解析器只認繁體標籤，
+// 模型回簡體會讓工具／動作／查手機區塊整塊丟失。放最前面（depth 最大）以免被埋沒。
+// 注意：不要在這段文字裡寫方括號標籤範例，以免被 input regex 誤處理。
+const TRADITIONAL_OUTPUT_INSTRUCTION =
+    "【語言】所有回覆與結構化輸出（工具標籤、動作標籤、查手機各區塊、朋友圈、回覆標記等）一律使用繁體中文，不要輸出簡體中文；區塊標題與欄位名稱也必須用繁體。";
+
 /**
  * Core Engine: Assembles the final LLM payload array using Depth and Order injection rules.
  * 完全由預設驅動：巨集展開、prompt_order（缺失時按 prompts 陣列順序）、
@@ -626,6 +632,14 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
     const periodCareContext = input.periodCareContext ?? "";
     const resolvedUserName = userIdentity?.name || userName;
     const blocks: PromptBlock[] = [];
+    // 全域繁體輸出指示：放最前面（depth 最大），不逐個改 26 個 checkphone prompt。
+    blocks.push({
+        text: TRADITIONAL_OUTPUT_INSTRUCTION,
+        role: "system",
+        depth: 100000,
+        order: 0,
+        marker: "TraditionalOutput",
+    });
     const timeAware = resolveTimeAware(input.timeAware);
     const promptTimeContext = input.timeContext ?? buildCharacterTimeContext(character.timeZone);
     const promptTimestampOptions = input.promptTimestampOptions
@@ -1645,6 +1659,8 @@ function pushGroupChronologicalShortTermBlocks(params: {
     timestampOptions?: PromptTimestampOptions;
     visionEnabled: boolean;
     nativeToolHistory: boolean;
+    /** Current group name, used only for the cross-group attribution rule. */
+    groupName?: string;
 }) {
     const {
         blocks,
@@ -1654,6 +1670,7 @@ function pushGroupChronologicalShortTermBlocks(params: {
         timestampOptions,
         visionEnabled,
         nativeToolHistory,
+        groupName,
     } = params;
 
     const totalItems = items.length;
@@ -1665,6 +1682,28 @@ function pushGroupChronologicalShortTermBlocks(params: {
         order: 999,
         marker: "shortTermMemory-open",
     });
+
+    // Cross-group attribution guard (one short rule, not a ban list): the
+    // chronological timeline below deliberately mixes this group's history
+    // with other groups' events so groups can talk about each other. The
+    // current group's own events were excluded upstream
+    // (prepareGroupShortTermContext: excludeGroupSessionId), so every
+    // recent_group_chat event here is from ANOTHER group. State once, right
+    // above <shortTermMemory>, that a foreign group label is not this
+    // group's history — otherwise the model quotes other groups' lines as
+    // if they were said here.
+    if (items.some(item => item.kind === "event" && item.sourceTag === "recent_group_chat")) {
+        const currentName = (groupName ?? "").trim();
+        blocks.push({
+            text: currentName
+                ? `本群是「${currentName}」。短期記憶裡凡是標了別的群名的訊息，都不是在本群說的；不在那個群的成員當時不在場、也不知道那句話，除非本群有人轉述；不要引用或回覆別群的訊息，好像它是在本群說的一樣。`
+                : `短期記憶裡凡是標了別的群名的訊息，都不是在本群說的；不在那個群的成員當時不在場、也不知道那句話，除非本群有人轉述；不要引用或回覆別群的訊息，好像它是在本群說的一樣。`,
+            role: "system",
+            depth: wrapperOpenDepth + 1,
+            order: 999,
+            marker: "CrossGroupAttribution",
+        });
+    }
 
     const nativeResultIds = new Set(history
         .map(msg => msg.nativeToolResult?.toolCallId)
@@ -1769,6 +1808,14 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         })));
     const groupPromptTimestampOptions = input.promptTimestampOptions
         ?? getPromptTimestampOptionsForTimeContext(groupTimeContext);
+    // 全域繁體輸出指示（與 assemblePromptPayload 共用同一條）。
+    blocks.push({
+        text: TRADITIONAL_OUTPUT_INSTRUCTION,
+        role: "system",
+        depth: 100000,
+        order: 0,
+        marker: "TraditionalOutput",
+    });
     const beforeHistoryDepth = resolveBeforeHistoryDepth(history.length, unifiedRecentItems?.length);
 
     // Build shared activation context for world books
@@ -2103,6 +2150,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             timestampOptions: groupPromptTimestampOptions,
             visionEnabled: input.enableVision === true,
             nativeToolHistory: input.nativeToolHistory === true,
+            groupName,
         });
     } else {
         const rb = recentBlocks ?? [];

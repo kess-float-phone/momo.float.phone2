@@ -54,6 +54,7 @@ import { buildTwoLevelMomentThreads } from "./moments-comment-threading";
 import { DEFAULT_MOMENTS_BILINGUAL_PROMPT, resolveBilingualPrompt } from "./bilingual-prompt-defaults";
 import { generateImageFromConfiguredApi } from "./image-generation-service";
 import { isAbortError, throwIfAborted } from "./abort-utils";
+import { normalizeSimplifiedText } from "./simplified-normalizer";
 import { getChatImageFromIndexedDB, saveChatImageToIndexedDB } from "./chat-asset-storage";
 import {
     getVisibleMomentCommentsForCharacter,
@@ -461,8 +462,11 @@ async function generateNPCReactionsViaLLM(
     const { messages, apiConfig, preset, regexes, appTags, userName } = result;
     if (!apiConfig) return;
 
-    const responseText = await callLLM(apiConfig, preset, messages, `NPC-for-${character.name}`, regexes, appTags, userName);
-    if (!responseText) return;
+    const rawResponse = await callLLM(apiConfig, preset, messages, `NPC-for-${character.name}`, regexes, appTags, userName);
+    if (!rawResponse) return;
+
+    // 簡體 NPC 標籤（[NPC点赞]/[NPC评论]、回复）先正規化為繁體，否則讚／留言靜默消失。
+    const responseText = normalizeSimplifiedText(rawResponse);
 
     const chars = loadCharacters();
     const userDisplayName = getUserName(character.id);
@@ -1150,6 +1154,8 @@ export function parseMomentPostResponse(rawText: string): {
     photoDescription?: string;
     photoUseReferenceImage?: boolean;
 } | null {
+    // 簡體 [照片:使用参考图] 等先正規化，否則參考圖生成被靜默關掉。
+    rawText = normalizeSimplifiedText(rawText);
     const blockMatch = rawText.match(/\[朋友圈\]\s*([\s\S]*?)\s*\[\/朋友圈\]/);
     const text = blockMatch ? blockMatch[1] : rawText;
 

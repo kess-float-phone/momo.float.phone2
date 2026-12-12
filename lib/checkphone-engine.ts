@@ -52,6 +52,7 @@ import {
   stripJsonWrapperNoise,
 } from "./checkphone-json-repair";
 import type { LLMMessage } from "./llm-prompt-assembler";
+import { normalizeSimplifiedText } from "./simplified-normalizer";
 import { assemblePromptPayload } from "./llm-prompt-assembler";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { loadMemoryConfig } from "./memory-storage";
@@ -215,6 +216,12 @@ const CHECKPHONE_COMMON_TEXT_FIELD_KEYS = [
   "transcript",
 ];
 
+function normalizeCheckPhoneSource(text: string): string {
+  // 模型輸出解析入口：先把簡體結構詞彙（#標題N、[欄位]、列舉值）正規化為繁體，
+  // 否則一個簡體標頭就會讓整塊靜默消失。等長替換，不影響後續 index 切片。
+  return normalizeSimplifiedText(stripJsonWrapperNoise(text)).replace(/\r/g, "").trim();
+}
+
 function parseCheckPhoneJson(
   rawOutput: string,
   options?: { textFieldKeys?: string[]; sanitizeCandidate?: (text: string) => string },
@@ -229,7 +236,7 @@ function parseCheckPhoneJson(
 }
 
 function sanitizeReadingJsonCandidate(text: string): string {
-  let source = normalizeJsonTypography(stripJsonWrapperNoise(text));
+  let source = normalizeJsonTypography(normalizeSimplifiedText(stripJsonWrapperNoise(text)));
 
   // Fix duplicated quotes around whole string values:
   // "quote": ""xxx""
@@ -1280,7 +1287,7 @@ function parseNotesPinned(value: string | undefined): boolean {
 }
 
 function parseNotesBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const matches = [...source.matchAll(/^#{1,3}\s*[備备][忘][錄录]\s*(\d+)\s*[:：]?\s*$/gm)];
@@ -1361,7 +1368,7 @@ function normalizeEmailPayload(payload: unknown): CheckPhoneEmailPayload | null 
 }
 
 function parseEmailBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const matches = [...source.matchAll(/^#{1,3}\s*[郵邮]件\s*(\d+)\s*[:：]?\s*$/gm)];
@@ -1487,7 +1494,7 @@ function normalizeTaggedFieldKey(key: string): string {
 
 function parseTakeoutTaggedFields(block: string): Record<string, string> {
   const fields: Record<string, string> = {};
-  const lines = stripJsonWrapperNoise(block).replace(/\r/g, "").split("\n");
+  const lines = normalizeSimplifiedText(stripJsonWrapperNoise(block)).replace(/\r/g, "").split("\n");
   let currentKey = "";
   let buffer: string[] = [];
 
@@ -1529,15 +1536,16 @@ function parseBlockList(value: string | undefined): string[] {
 
 function extractTopLevelTaggedBlocks(source: string, label: string): Array<{ order: string; fields: Record<string, string> }> {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const matches = [...source.matchAll(new RegExp(`^#\\s*${escaped}(\\d+)\\s*$`, "gm"))];
-  const allHeadings = [...source.matchAll(/^#\s*\S.*$/gm)];
+  const normalizedSource = normalizeSimplifiedText(source);
+  const matches = [...normalizedSource.matchAll(new RegExp(`^#\\s*${escaped}(\\d+)\\s*$`, "gm"))];
+  const allHeadings = [...normalizedSource.matchAll(/^#\s*\S.*$/gm)];
   return matches.map((current, index) => {
     const start = (current.index ?? 0) + current[0].length;
     const next = allHeadings.find((match) => (match.index ?? 0) > (current.index ?? 0));
-    const end = next?.index ?? source.length;
+    const end = next?.index ?? normalizedSource.length;
     return {
       order: current[1] || String(index + 1),
-      fields: parseTakeoutTaggedFields(source.slice(start, end).trim()),
+      fields: parseTakeoutTaggedFields(normalizedSource.slice(start, end).trim()),
     };
   });
 }
@@ -1548,7 +1556,7 @@ function parseTakeoutBlockPayload(text: string): {
   parseMode: "sanitized" | "failed";
   parseError?: string;
 } {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) {
     return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
   }
@@ -1777,7 +1785,7 @@ function parseSteamBlockPayload(text: string): {
   parseMode: "sanitized" | "failed";
   parseError?: string;
 } {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) {
     return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
   }
@@ -2022,7 +2030,7 @@ function parseBilibiliBlockPayload(text: string): {
   parseMode: "sanitized" | "failed";
   parseError?: string;
 } {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const sections = [...source.matchAll(/^#\s*(觀看記錄|收藏)\s*$/gm)];
@@ -2211,7 +2219,7 @@ function parseRedditSectionBlocks(source: string, sectionMatches: RegExpMatchArr
 }
 
 function parseRedditBlockPayload(text: string): RedditBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const sectionMatches = [...source.matchAll(/^#\s*(Posts|Comments|發帖|評論)\s*$/gm)];
@@ -2472,7 +2480,7 @@ function normalizeXExternalHandle(rawHandle: string, displayName: string): strin
 }
 
 function parseXBlockPayload(text: string): XBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const sectionMatches = [...source.matchAll(/^#\s*(帖子|回覆|媒體|喜歡)\s*$/gm)];
@@ -2774,7 +2782,7 @@ function parseYoutubeSectionEntries(sectionBody: string) {
 }
 
 function parseYoutubeBlockPayload(text: string): YoutubeBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const sections = [...source.matchAll(/^#\s*(觀看記錄|稍後觀看|贊過的影片|贊過影片|訂閱)\s*$/gm)];
@@ -3049,7 +3057,7 @@ function parseInstagramHighlights(sectionBody: string): CheckPhoneInstagramPaylo
 }
 
 function parseInstagramBlockPayload(text: string): InstagramBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const postSectionMatches = [...source.matchAll(/^#\s*帖子\s*$/gm)];
@@ -3433,7 +3441,7 @@ type DouyinBlockParseResult = {
 };
 
 function parseDouyinBlockPayload(text: string): DouyinBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) {
     return {
       parsed: null,
@@ -3917,7 +3925,7 @@ function parseTelegramDirection(value: string | undefined): CheckPhoneTelegramPa
 }
 
 function parseTelegramBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const matches = [...source.matchAll(/^#{1,3}\s*[會会][話话]\s*(\d+)\s*[:：]?\s*$/gm)];
@@ -4633,7 +4641,7 @@ function parseBrowserEntryBlocks(section: string, label: string): Array<{ order:
 }
 
 function parseBrowserBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
   const historySection = extractBrowserSection(source, "歷史記錄");
   const bookmarksSection = extractBrowserSection(source, "收藏夾");
@@ -4803,7 +4811,7 @@ function parsePhotoAlbumBlocks(section: string): Array<{ order: string; fields: 
 }
 
 function parsePhotosBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
   let albumEntries = parsePhotoAlbumBlocks(source);
 
@@ -5023,7 +5031,7 @@ function parseChatMomentComments(
 }
 
 function parseChatBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const supplementalConversations = extractTopLevelTaggedBlocks(source, "補充會話").map((entry) => ({
@@ -5432,7 +5440,7 @@ function normalizeAssetAccentLabel(value: string | undefined): CheckPhoneAssetsP
 }
 
 function parseAssetsBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const accountMatches = [...source.matchAll(/^#\s*賬戶(\d+)\s*$/gm)];
@@ -5668,7 +5676,7 @@ function parsePhoneSectionBlocks(
 }
 
 function parsePhoneBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const sectionMatches = [...source.matchAll(/^#\s*(最近通話|聯絡人|常用聯絡人|語音信箱)\s*$/gm)];
@@ -5727,7 +5735,7 @@ function parseMessagesDirection(value: string | undefined): "incoming" | "outgoi
 }
 
 function parseMessagesBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
   const body = source.replace(/^#\s*執行緒\s*$/m, "").trim();
   const threadMatches = [...body.matchAll(/^##\s*執行緒(\d+)\s*$/gm)];
@@ -5960,6 +5968,7 @@ function parseShoppingProductFields(
 }
 
 function extractShoppingTopLevelBlocks(source: string, label: string): Array<{ order: string; fields: Record<string, string> }> {
+  source = normalizeSimplifiedText(source);
   const matches = [...source.matchAll(new RegExp(`^#\\s*${label}(\\d+)\\s*$`, "gm"))];
   const allHeadings = [...source.matchAll(/^#\s*\S.*$/gm)];
   return matches.map((current, index) => {
@@ -6004,7 +6013,7 @@ function parseShoppingOrderItems(
 }
 
 export function parseShoppingBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const recentlyViewed = extractShoppingTopLevelBlocks(source, "最近瀏覽").map((entry, index) =>
@@ -6225,6 +6234,7 @@ function deriveMusicTone(index: number): CheckPhoneMusicPayload["recentTracks"][
 }
 
 function extractMusicBlocks(source: string, label: string): Array<{ order: string; fields: Record<string, string> }> {
+  source = normalizeSimplifiedText(source);
   const matches = [...source.matchAll(new RegExp(`^#\\s*${label}(\\d+)\\s*$`, "gm"))];
   const allHeadings = [...source.matchAll(/^#\s*\S.*$/gm)];
   return matches.map((current, index) => {
@@ -6258,7 +6268,7 @@ function parseMusicTrackFields(
 }
 
 function parseMusicBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const firstSection = source.search(/^#\s*\S.*$/m);
@@ -6581,7 +6591,7 @@ function parseDoubanActivityFields(
 }
 
 function parseDoubanBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const activityBlocks = extractTopLevelTaggedBlocks(source, "動態");
@@ -7125,7 +7135,7 @@ function parseXiaohongshuThreadType(typeValue?: string, tagLabel?: string): Chec
 }
 
 function parseXiaohongshuBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const firstSection = source.search(/^#\s*\S.*$/m);
@@ -7482,7 +7492,7 @@ function parseWeiboPostFields(
 }
 
 function parseWeiboBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const firstSection = source.search(/^#\s*\S.*$/m);
@@ -7778,7 +7788,7 @@ function parseReadingBookFields(
 }
 
 function parseReadingBlockPayload(text: string): PhoneBlockParseResult {
-  const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
+  const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const firstSection = source.search(/^#\s*\S.*$/m);

@@ -162,6 +162,11 @@ export async function POST(req: NextRequest) {
             const value = res.headers.get(name);
             if (value) responseHeaders[`x-proxy-${name}`] = encodeURIComponent(value);
         }
+        // IG 429 的 Retry-After（秒數或 HTTP 日期）：以 x-proxy-retry-after 轉發，
+        // 讓 lib/ig-login.ts 能在登入 429 訊息裡報出實際冷卻時間。值是純數字/日期，
+        // 不含特殊字元，不需 URI 編碼；沒有此 header 時不加。
+        const retryAfter = res.headers.get("retry-after");
+        if (retryAfter) responseHeaders["x-proxy-retry-after"] = retryAfter;
 
         // SSE_DISCOVER: just get the endpoint path
         if (method === "SSE_DISCOVER") {

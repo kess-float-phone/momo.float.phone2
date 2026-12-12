@@ -118,6 +118,17 @@ function saveDevice(device: IgDevice): void {
     try { localStorage.setItem(DEVICE_KEY, JSON.stringify(device)); } catch { /* ignore */ }
 }
 
+function sleep(ms: number): Promise<void> {
+    return new Promise<void>(resolve => setTimeout(resolve, ms));
+}
+
+// CAA 登入步驟間的抖動間隔（2–5 秒）：避免六個請求在幾秒內連打，
+// 被 IG 當成自動化限流（2026-12-12 首次 CAA 實測在 send_login_request 拿 429）。
+// 只是放慢節奏，不重試、不改變請求內容；已註冊的 USDID 仍跳過註冊。
+async function caaPace(): Promise<void> {
+    await sleep(2000 + Math.random() * 3000);
+}
+
 type ProxyResponse = {
     status: number;
     text: string;
@@ -128,6 +139,8 @@ type ProxyResponse = {
     pwPubKey: string;
     wwwClaim: string;
     mid: string;
+    // IG 429 的 Retry-After（秒數或 HTTP 日期），由 tool-proxy 以 x-proxy-retry-after 轉發
+    retryAfter: string;
 };
 
 async function proxyRequest(url: string, method: string, headers: Record<string, string>, body?: string, endpoint = "/api/tool-proxy"): Promise<ProxyResponse> {
@@ -161,6 +174,7 @@ async function proxyRequest(url: string, method: string, headers: Record<string,
         pwPubKey: dec("x-proxy-ig-set-password-encryption-pub-key"),
         wwwClaim: dec("x-proxy-x-ig-set-www-claim"),
         mid: dec("x-proxy-ig-set-x-mid"),
+        retryAfter: res.headers.get("x-proxy-retry-after") || "",
     };
 }
 
@@ -750,6 +764,8 @@ async function caaLogin(
         if (!device.usdidRegistered && !(await usdidRegister(endpoint, device, jar, wwwClaim))) {
             return preflightFail("USDID 裝置註冊未通過");
         }
+        // 已註冊的 USDID 仍跳過註冊（上方的 if），這裡只放慢節奏。
+        await caaPace();
         const waterfallId = crypto.randomUUID();
         const process = track(await bloksRequest(endpoint, device, jar, wwwClaim, "async_action",
             "com.bloks.www.bloks.caa.login.process_client_data_and_redirect", {
@@ -768,6 +784,7 @@ async function caaLogin(
         if (process.res.status === 429) return preflightFail("HTTP 429，IP 被暫時限制");
         const aac = extractAac(process.body);
         if (!aac) return preflightFail(`拿不到 aac，HTTP ${process.res.status}`);
+        await caaPace();
 
         const attestHeaders = await caaHeaders(device, jar, wwwClaim, {
             "X-FB-Friendly-Name": "IgApi: attestation/create_android_keystore/",
@@ -781,6 +798,7 @@ async function caaLogin(
         if (attestRes.wwwClaim) wwwClaim = attestRes.wwwClaim;
         const challengeNonce = String(parseJson(attestRes.text).challenge_nonce || "");
         if (!challengeNonce) return preflightFail(`拿不到 attestation nonce，HTTP ${attestRes.status}`);
+        await caaPace();
 
         const oauth = track(await bloksRequest(endpoint, device, jar, wwwClaim, "async_action",
             "com.bloks.www.caa.login.oauth.token.fetch.async", {
@@ -800,6 +818,7 @@ async function caaLogin(
                 },
             }));
         if (oauth.res.status === 429) return preflightFail("HTTP 429，IP 被暫時限制");
+        await caaPace();
 
         // 密碼只在這裡送出（enc_password 同 legacy 格式）
         const encPassword = await encryptPassword(password, pwKeyId, pwPubKey);
@@ -856,7 +875,13 @@ async function caaLogin(
         const ok = successResult(jar, device, username, loginData);
         if (ok) return ok;
         if (send.res.status === 429) {
-            return { ok: false, error: "IG 暫時限制登入嘗試（HTTP 429）。請等冷卻後再試，不要反覆按登入。沒有登入成功。" };
+            const wait = send.res.retryAfter
+                ? (/^\d+$/.test(send.res.retryAfter.trim())
+                    ? `IG 要求至少等 ${send.res.retryAfter.trim()} 秒`
+                    : `IG 要求等到 ${send.res.retryAfter.trim()}`)
+                : "IG 沒有給冷卻秒數";
+            const detail = rawSnippet(send.res.text);
+            return { ok: false, error: `IG 暫時限制登入嘗試（HTTP 429）。${wait}後再試，不要反覆按登入。沒有登入成功。${detail ? `IG 回應：${detail}` : ""}` };
         }
         const allText = bloksAllText(send.body);
         const markers = [...new Set(allText.match(/CAA_[A-Z_]+:[^\s"\\]*/g) || [])].slice(0, 5);
@@ -1118,6 +1143,7 @@ export async function loginInstagram(usernameRaw: string, password: string, prox
         return { ok: false, error: `代理探測失敗（${probeLog.join("；")}），拿不到 IG 密碼公鑰或 IP 被限制；密碼沒有送出、不會鎖號。備用代理需轉發 ig-set-password-encryption-* header，否則請清空備用代理用內建代理，或等 IP 冷卻後再試。` };
     }
     // 2) CAA/Bloks 登入（主要路徑）；IG 回 CAA_LOGIN_FALLBACK 才接 legacy 一次
+    await caaPace(); // 探測與 CAA 流程之間也間隔一下，不要緊接著連打
     return caaLogin(endpoint, username, password, device, jar, wwwClaim, pwKeyId, pwPubKey,
         () => legacyLogin(endpoint, username, password, device, jar, wwwClaim, pwKeyId, pwPubKey));
 }
