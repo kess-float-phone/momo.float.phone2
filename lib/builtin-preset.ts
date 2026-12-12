@@ -1954,6 +1954,7 @@ export function createBuiltinPreset(): PresetConfig {
                     "- 如果使用 emoji，必須直接輸出真實 emoji 字元，如 😏、😄。",
                     "- [訊息N方向] 只能是 incoming 或 outgoing。",
                     "- 只輸出上述塊格式內容。",
+                    "- 這是背景資料生成任務，不是與使用者的對話：不要以角色身份回覆使用者、不要對使用者說話、不要使用 (breath) 等語音標記，只輸出上述塊格式內容。",
                     "</checkphone_chat_instruction>",
                 ].join("\n"),
                 injection_position: 0,

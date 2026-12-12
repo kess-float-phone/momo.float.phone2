@@ -5122,6 +5122,96 @@ function parseChatMomentComments(
   });
 }
 
+function parseChatListFreeform(source: string): {
+  supplementalConversations: Array<{
+    id: string;
+    name: string;
+    muted: boolean;
+    pinned: boolean;
+    tagLabel: string;
+    messages: Array<{ id: string; text: string; timeLabel: string; direction: "incoming" | "outgoing"; authorLabel?: string }>;
+  }>;
+  supplementalGroups: Array<{
+    id: string;
+    name: string;
+    muted: boolean;
+    memberCountLabel: string;
+    activityLabel: string;
+    messages: Array<{ id: string; text: string; timeLabel: string; direction: "incoming" | "outgoing"; authorLabel?: string }>;
+  }>;
+} {
+  // 模型有時不寫 #補充會話 區塊，改寫自由格式的【聊天列表】：
+  // 📌 小尾巴（置頂）: 最新訊息 / 👥 群名： 發言人「訊息」 / 👤 名字： 訊息
+  // 這些行沒有時間欄位，解析成只有一條最新訊息的補充會話／群聊即可。
+  const conversations: Array<{
+    id: string;
+    name: string;
+    muted: boolean;
+    pinned: boolean;
+    tagLabel: string;
+    messages: Array<{ id: string; text: string; timeLabel: string; direction: "incoming" | "outgoing"; authorLabel?: string }>;
+  }> = [];
+  const groups: Array<{
+    id: string;
+    name: string;
+    muted: boolean;
+    memberCountLabel: string;
+    activityLabel: string;
+    messages: Array<{ id: string; text: string; timeLabel: string; direction: "incoming" | "outgoing"; authorLabel?: string }>;
+  }> = [];
+  let convIndex = 0;
+  let groupIndex = 0;
+  for (const rawLine of source.split("\n")) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const match = line.match(/^([📌👥👤])\s*(.+)$/u);
+    if (!match) continue;
+    const kind = match[1];
+    const rest = match[2].trim();
+    const sep = rest.search(/[：:]/);
+    if (sep < 0) continue;
+    let name = rest.slice(0, sep).trim();
+    const body = rest.slice(sep + 1).trim();
+    if (!name || !body) continue;
+    let pinned = false;
+    if (/[（(]置頂[)）]/.test(name)) {
+      pinned = true;
+      name = name.replace(/[（(]置頂[)）]/g, "").trim();
+    }
+    if (!name) continue;
+    let authorLabel: string | undefined;
+    let text = body;
+    const quoted = body.match(/^(.+?)「(.+?)」?\s*$/);
+    if (quoted && quoted[2].trim()) {
+      authorLabel = quoted[1].trim();
+      text = quoted[2].trim();
+    }
+    if (!text) continue;
+    if (kind === "👥") {
+      groupIndex += 1;
+      groups.push({
+        id: `supp_group_list_${groupIndex}`,
+        name,
+        muted: false,
+        memberCountLabel: "多人",
+        activityLabel: "最近活躍",
+        messages: [{ id: `supp_group_list_${groupIndex}_message_1`, text, timeLabel: "", direction: "incoming", authorLabel }],
+      });
+    } else {
+      convIndex += 1;
+      conversations.push({
+        id: `supp_conv_list_${convIndex}`,
+        name,
+        muted: false,
+        pinned,
+        tagLabel: "補充會話",
+        messages: [{ id: `supp_conv_list_${convIndex}_message_1`, text, timeLabel: "", direction: "incoming", authorLabel: undefined }],
+      });
+    }
+  }
+  return { supplementalConversations: conversations, supplementalGroups: groups };
+}
+
 function parseChatBlockPayload(text: string): PhoneBlockParseResult {
   const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
@@ -5164,6 +5254,19 @@ function parseChatBlockPayload(text: string): PhoneBlockParseResult {
   }));
 
   if (supplementalConversations.length + supplementalGroups.length + supplementalMoments.length + supplementalContacts.length === 0) {
+    const freeform = parseChatListFreeform(source);
+    if (freeform.supplementalConversations.length + freeform.supplementalGroups.length > 0) {
+      return {
+        parsed: {
+          supplementalConversations: freeform.supplementalConversations,
+          supplementalGroups: freeform.supplementalGroups,
+          supplementalMoments: [],
+          supplementalContacts: [],
+        },
+        sanitizedCandidate: source,
+        parseMode: "sanitized",
+      };
+    }
     return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到聊天補充塊" };
   }
 
