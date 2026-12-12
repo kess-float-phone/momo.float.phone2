@@ -109,18 +109,19 @@ function IgLoginForm({ cookie, onCookie }: { cookie: string; onCookie: (cookie: 
     const [password, setPassword] = useState("");
     const [busy, setBusy] = useState(false);
     const [status, setStatus] = useState("");
+    const [checkpointUrl, setCheckpointUrl] = useState("");
     const [manualCookie, setManualCookie] = useState("");
     const [proxyUrl, setProxyUrl] = useState(() => { try { return localStorage.getItem("float_social_proxy_urls") || localStorage.getItem("float_social_proxy_url") || ""; } catch { return ""; } });
     const loggedIn = /sessionid=/.test(cookie);
     const submit = async () => {
         if (busy) return;
-        setBusy(true); setStatus("登入中…（先直連手機 IP，被擋才走代理）");
+        setBusy(true); setCheckpointUrl(""); setStatus("登入中…（先直連手機 IP，被擋才走代理）");
         const pwd = password; setPassword("");
         try {
             try { if (proxyUrl.trim()) { localStorage.setItem("float_social_proxy_urls", proxyUrl.trim()); localStorage.setItem("float_social_proxy_url", proxyUrl.trim().split(/[\n,;\s]+/)[0]); } else { localStorage.removeItem("float_social_proxy_urls"); localStorage.removeItem("float_social_proxy_url"); } } catch { /* ignore */ }
             const result = await loginInstagram(username, pwd, proxyUrl);
             if (result.ok) { onCookie(result.cookie); setStatus(`已登入 @${result.username}，海巡限動/留言/回脆都能用了。`); }
-            else setStatus(result.error);
+            else { setStatus(result.error); setCheckpointUrl(result.checkpointUrl || ""); }
         } finally { setBusy(false); }
     };
     return (
@@ -145,6 +146,12 @@ function IgLoginForm({ cookie, onCookie }: { cookie: string; onCookie: (cookie: 
                 </>
             )}
             {status && <span className="menu-desc ml-1">{status}</span>}
+            {checkpointUrl && !loggedIn && (
+                <>
+                    <a className="ui-link-btn self-start" href={checkpointUrl} target="_blank" rel="noopener noreferrer">開啟 IG 安全驗證</a>
+                    <span className="menu-desc ml-1">在 IG 頁面完成驗證後，回到這裡重新輸入密碼再按一次登入（帳號已保留，不會自動重試）。</span>
+                </>
+            )}
             <span className="menu-desc ml-1">密碼只用於這次登入、不會儲存；只保存登入態供角色海巡、申請追蹤（IG _yeh.qh；Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv，未追蹤自動申請）、按讚、回覆 IG 本帳限動、回 Threads 小帳與 Threads 私訊小帳。自動化操作有被 IG 限流或封號的風險。IG 只看本帳 _yeh.qh：貼文可查看/按讚、不能留言，想聊只能在小手機聊天裡討論，限時動態可以回覆；小帳 pai_miao 只在 Threads，可按讚/回覆/Threads 私訊，本帳貼文連結可傳到 Threads 小帳私訊，已寫入護欄。若 IG 要求驗證碼/checkpoint，請先在 Safari 登入完成驗證再回來。</span>
         </div>
     );

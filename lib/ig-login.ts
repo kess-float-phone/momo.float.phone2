@@ -8,7 +8,27 @@
 
 export type IgLoginResult =
     | { ok: true; cookie: string; username: string }
-    | { ok: false; error: string };
+    | { ok: false; error: string; checkpointUrl?: string };
+
+// checkpoint_url 可能是相對路徑（/challenge/...）或完整網址；
+// 只接受 instagram.com，避免把任意網址當驗證連結顯示。
+function normalizeCheckpointUrl(raw: unknown): string | undefined {
+    if (typeof raw !== "string" || !raw.trim()) return undefined;
+    try {
+        const url = new URL(raw.trim(), "https://www.instagram.com");
+        if (url.protocol !== "https:" || !/(^|\.)instagram\.com$/.test(url.hostname)) return undefined;
+        return url.toString();
+    } catch { return undefined; }
+}
+
+function checkpointResult(data: Record<string, unknown>, message: string): IgLoginResult {
+    const checkpointUrl = normalizeCheckpointUrl(data.checkpoint_url);
+    return {
+        ok: false,
+        checkpointUrl,
+        error: `IG 觸發了安全驗證（checkpoint${message ? `：${message.slice(0, 120)}` : ""}）：新帳號或陌生 IP 登入常被要求驗證。${checkpointUrl ? "請點下方「開啟 IG 安全驗證」，在 IG 頁面完成驗證（信箱/簡訊碼）後，回到這裡重新輸入密碼再登入一次。" : "請先在 Safari 登入 caleb613_xyz，按 IG 指示完成驗證（信箱/簡訊碼），完成後再回來這裡登入。"}沒有登入成功，不要反覆重試以免帳號被鎖。`,
+    };
+}
 
 const IG_APP_ID = "936619743392459";
 const BROWSER_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
@@ -144,6 +164,9 @@ async function tryDirectLogin(username: string, password: string): Promise<Direc
             return { kind: "done", result: { ok: false, error: "直連（手機 IP）登入成功，Safari 裡已是登入狀態；但 sessionid 是 HttpOnly，float 讀不到、存不進工具。請改用下方手動 Cookie（電腦複製），或等代理 IP 冷卻後再用代理登入。沒有把登入態存進工具。" } };
         }
         const message = String(data.message || data.error || "");
+        if (/checkpoint|challenge/i.test(message) || typeof data.checkpoint_url === "string") {
+            return { kind: "done", result: checkpointResult(data, message) };
+        }
         return { kind: "done", result: { ok: false, error: `直連登入被 IG 拒絕（HTTP ${res.status}${message ? `：${message.slice(0, 120)}` : ""}）。沒有登入成功，不要反覆重試；先在 Safari 正常登入完成任何驗證。` } };
     } catch (err) {
         return { kind: "blocked", reason: err instanceof Error ? err.message : String(err) };
@@ -226,7 +249,7 @@ export async function loginInstagram(usernameRaw: string, password: string, prox
         }
         const message = String(data.message || data.error || "");
         if (/checkpoint|challenge/i.test(message) || typeof data.checkpoint_url === "string") {
-            return { ok: false, error: `IG 觸發了安全驗證（checkpoint${message ? `：${message.slice(0, 120)}` : ""}）：新帳號或陌生 IP 登入常被要求驗證。請先在 Safari 登入 caleb613_xyz，按 IG 指示完成驗證（信箱/簡訊碼），完成後再回來這裡登入。沒有登入成功，不要反覆重試以免帳號被鎖。` };
+            return checkpointResult(data, message);
         }
         if (data.authenticated === false || /password|密碼/i.test(message)) {
             return { ok: false, error: `帳號或密碼不正確，IG 拒絕登入${message ? `（IG 原始訊息：${message.slice(0, 120)}）` : ""}。請確認 caleb613_xyz 的密碼後再試（不要連續猜密碼，會被鎖帳號）。` };
