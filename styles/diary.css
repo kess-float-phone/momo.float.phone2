@@ -280,7 +280,7 @@
 
 .diary-feature-card strong {
   display: block;
-  font-family: "NoteWall Ximai", var(--app-font-family);
+  font-family: "NoteWall Ximai", "NoteWall Huiwen", var(--app-font-family);
   font-size: calc(23px*var(--app-text-scale,1));
   line-height: 1.15;
   font-weight: 400;
@@ -389,7 +389,9 @@
 }
 
 .diary-entry-app {
-  --diary-entry-font-family: "NoteWall Ximai", var(--app-font-family);
+  /* 手寫體缺字備援：西墨／小紙條只覆蓋簡體，繁體獨有字缺字時改由同為手寫體、覆蓋繁體的匯文補上，
+     避免直接 fallback 到蘋方黑體造成混字體、字體大小不一與重疊。匯文本身已隨 app 附帶，無需新增字體檔。 */
+  --diary-entry-font-family: "NoteWall Ximai", "NoteWall Huiwen", var(--app-font-family);
   --diary-entry-font-scale: 1;
 }
 
@@ -749,13 +751,13 @@
   text-align: center;
   color: rgba(45, 43, 39, 0.58);
   /* 空狀態與「定時寫日記」彈窗同款手寫體 */
-  font-family: "NoteWall Xiaozhitiao", var(--app-font-family);
+  font-family: "NoteWall Xiaozhitiao", "NoteWall Huiwen", var(--app-font-family);
 }
 
 .diary-entry-empty h2,
 .diary-entry-empty p,
 .diary-entry-empty button {
-  font-family: "NoteWall Xiaozhitiao", var(--app-font-family);
+  font-family: "NoteWall Xiaozhitiao", "NoteWall Huiwen", var(--app-font-family);
 }
 
 .diary-entry-empty h2 {
@@ -863,7 +865,7 @@
   padding: 18px 20px 18px;
   color: #34271d;
   box-shadow: 0 8px 22px rgba(45, 36, 24, 0.13), 0 1px 2px rgba(45, 36, 24, 0.05);
-  font-family: "NoteWall Xiaozhitiao", var(--app-font-family);
+  font-family: "NoteWall Xiaozhitiao", "NoteWall Huiwen", var(--app-font-family);
   font-size: calc(17px*var(--app-text-scale,1));
 }
 
@@ -1867,7 +1869,7 @@
 
 .note-card[data-font="huangyou"] .note-card-copy,
 .nw-detail[data-font="huangyou"] .nw-detail-body {
-  font-family: "NoteWall Ximai", var(--app-font-family);
+  font-family: "NoteWall Ximai", "NoteWall Huiwen", var(--app-font-family);
 }
 
 .note-card[data-font="huangyou"] .note-card-copy {
@@ -1876,7 +1878,7 @@
 
 .note-card[data-font="shangshangqian"] .note-card-copy,
 .nw-detail[data-font="shangshangqian"] .nw-detail-body {
-  font-family: "NoteWall Xiaozhitiao", var(--app-font-family);
+  font-family: "NoteWall Xiaozhitiao", "NoteWall Huiwen", var(--app-font-family);
 }
 
 .note-card[data-font="shangshangqian"] .note-card-copy {
@@ -2218,12 +2220,12 @@
 
 .note-book-entry[data-font="huangyou"] .note-book-entry-copy,
 .nw-detail[data-font="huangyou"] .nw-detail-body {
-  font-family: "NoteWall Ximai", var(--app-font-family);
+  font-family: "NoteWall Ximai", "NoteWall Huiwen", var(--app-font-family);
 }
 
 .note-book-entry[data-font="shangshangqian"] .note-book-entry-copy,
 .nw-detail[data-font="shangshangqian"] .nw-detail-body {
-  font-family: "NoteWall Xiaozhitiao", var(--app-font-family);
+  font-family: "NoteWall Xiaozhitiao", "NoteWall Huiwen", var(--app-font-family);
 }
 
 .note-book-entry[data-font="huiwen"] .note-book-entry-copy,
@@ -2321,12 +2323,12 @@
 
 .nw-note[data-font="huangyou"] .nw-note-inner,
 .nw-detail[data-font="huangyou"] .nw-detail-body {
-  font-family: "NoteWall Ximai", var(--app-font-family);
+  font-family: "NoteWall Ximai", "NoteWall Huiwen", var(--app-font-family);
 }
 
 .nw-note[data-font="shangshangqian"] .nw-note-inner,
 .nw-detail[data-font="shangshangqian"] .nw-detail-body {
-  font-family: "NoteWall Xiaozhitiao", var(--app-font-family);
+  font-family: "NoteWall Xiaozhitiao", "NoteWall Huiwen", var(--app-font-family);
 }
 
 .nw-note[data-font="shangshangqian"] .nw-note-inner,
@@ -2468,7 +2470,7 @@
     #fffdf7;
   color: #34271d;
   box-shadow: 0 8px 22px rgba(45, 36, 24, 0.13), 0 1px 2px rgba(45, 36, 24, 0.05);
-  font-family: "NoteWall Xiaozhitiao", var(--app-font-family);
+  font-family: "NoteWall Xiaozhitiao", "NoteWall Huiwen", var(--app-font-family);
   font-size: calc(17px*var(--app-text-scale,1));
 }
 

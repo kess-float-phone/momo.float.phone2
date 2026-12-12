@@ -87,8 +87,8 @@ const FONT_LABELS: Record<string, string> = {
   huiwen: "匯文",
 };
 const FONT_FAMILIES: Record<string, string> = {
-  huangyou: '"NoteWall Ximai", var(--app-font-family)',
-  shangshangqian: '"NoteWall Xiaozhitiao", var(--app-font-family)',
+  huangyou: '"NoteWall Ximai", "NoteWall Huiwen", var(--app-font-family)',
+  shangshangqian: '"NoteWall Xiaozhitiao", "NoteWall Huiwen", var(--app-font-family)',
   huiwen: '"NoteWall Huiwen", var(--app-font-family)',
 };
 const FILTERS = [
