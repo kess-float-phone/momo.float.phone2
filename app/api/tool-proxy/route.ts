@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     let requestUrlForDebug = "";
     let fetchUrlForDebug = "";
     try {
-        const { url, method, headers, body, timeoutMs } = await req.json();
+        const { url, method, headers, body, timeoutMs, redirect } = await req.json();
         requestUrlForDebug = typeof url === "string" ? url : "";
 
         if (!url || typeof url !== "string") {
@@ -77,9 +77,12 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: blockedReason }, { status: 400 });
         }
 
-        const fetchHeaders: Record<string, string> = {
-            ...(headers || {}),
-        };
+        const fetchHeaders: Record<string, string> = {};
+        for (const [k, v] of Object.entries(headers || {})) {
+            if (typeof v !== "string") continue;
+            if (["host", "content-length", "connection", "transfer-encoding", "keep-alive"].includes(k.toLowerCase())) continue;
+            fetchHeaders[k] = v;
+        }
 
         // SSE discovery needs Accept header for event-stream
         if (method === "SSE_DISCOVER") {
@@ -89,6 +92,8 @@ export async function POST(req: NextRequest) {
         const fetchOptions: RequestInit = {
             method: (method === "SSE_DISCOVER" || method === "SSE_REQUEST") ? "GET" : (method || "POST"),
             headers: fetchHeaders,
+            // 登入流程需要逐跳收集 Set-Cookie（自動跟隨轉址會遺失中途 cookie）
+            redirect: redirect === "manual" ? "manual" : "follow",
         };
 
         if (body !== undefined && body !== null && method !== "GET" && method !== "SSE_DISCOVER" && method !== "SSE_REQUEST") {
@@ -124,6 +129,7 @@ export async function POST(req: NextRequest) {
                 headers: fetchHeaders,
                 body: fetchOptions.body as string | undefined,
                 signal: controller.signal,
+                redirect: fetchOptions.redirect,
                 dispatcher,
             }) as unknown as Response
             : fetch(fetchUrl, { ...fetchOptions, signal: controller.signal })
@@ -141,7 +147,10 @@ export async function POST(req: NextRequest) {
         const setCookies = typeof res.headers.getSetCookie === "function"
             ? res.headers.getSetCookie()
             : [res.headers.get("set-cookie")].filter(Boolean) as string[];
-        if (setCookies.length) responseHeaders["x-proxy-set-cookie"] = setCookies.join("\n");
+        // header 值不能含換行（多條 cookie 用 \n 串接會讓 NextResponse 拋錯回 502），改 JSON+URI 編碼
+        if (setCookies.length) responseHeaders["x-proxy-set-cookie"] = encodeURIComponent(JSON.stringify(setCookies));
+        const location = res.headers.get("location");
+        if (location) responseHeaders["x-proxy-location"] = location;
 
         // SSE_DISCOVER: just get the endpoint path
         if (method === "SSE_DISCOVER") {
