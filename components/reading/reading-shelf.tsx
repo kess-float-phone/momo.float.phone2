@@ -278,7 +278,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                         pageEnd,
                     };
                 }
-                return { id: `${bookId}_ch${i}`, bookId, index: i, title: ch.title, paragraphs: ch.paragraphs };
+                return { id: `${bookId}_ch${i}`, bookId, index: i, title: ch.title, paragraphs: ch.paragraphs, footnotes: ch.footnotes };
             });
 
             importStage = "写入书架数据";

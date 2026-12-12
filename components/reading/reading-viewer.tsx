@@ -27,12 +27,13 @@ import { ContentDialog } from "@/components/ui/modal";
 import { Toggle } from "@/components/ui/form";
 import { PdfPageRenderer } from "./reading-pdf-viewer";
 import { decodeTxtArrayBuffer, parsePdfPageRange, PDF_PAGES_PER_CHAPTER, parseTxtContent, parseEpubFile } from "@/lib/reading-parser";
-import type { Book, BookChapter, ReadingAnnotation, ReadingProgress } from "@/lib/reading-types";
+import type { Book, BookChapter, ChapterFootnote, ReadingAnnotation, ReadingProgress } from "@/lib/reading-types";
+import type { ReadingWritingMode } from "@/lib/reading-appearance";
 import type { Character } from "@/lib/character-types";
 import { splitBilingualText } from "@/lib/bilingual-text";
 
 type TxtPageItem =
-    | { kind: "line"; text: string; chapterIndex: number; paragraphIndex: number; indent?: boolean; segEnd?: boolean }
+    | { kind: "line"; text: string; chapterIndex: number; paragraphIndex: number; indent?: boolean; segEnd?: boolean; charStart?: number }
     | { kind: "gap"; chapterIndex: number; paragraphIndex: number }
     | { kind: "annotation"; annotation: ReadingAnnotation; chapterIndex: number; paragraphIndex: number };
 
@@ -229,9 +230,10 @@ function ReadingAnnotationContent({
 type Props = {
     book: Book;
     onBack: () => void;
+    writingMode?: ReadingWritingMode;
 };
 
-export function ReadingViewer({ book, onBack }: Props) {
+export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Props) {
     const isPdf = book.format === "pdf";
     const [readingConfig, setReadingConfig] = useState(() => loadReadingInteractionConfig());
     // 阅读器保持挂载（返回书架不卸载），书架设置页保存后通过事件同步最新配置
@@ -298,6 +300,7 @@ export function ReadingViewer({ book, onBack }: Props) {
     const [editingDiscussMessage, setEditingDiscussMessage] = useState<ChatMessage | null>(null);
     const [editingDiscussContent, setEditingDiscussContent] = useState("");
     const [activeAnnotationId, setActiveAnnotationId] = useState<string | null>(null);
+    const [activeFootnote, setActiveFootnote] = useState<ChapterFootnote | null>(null);
     const [annotationTranslationOverrides, setAnnotationTranslationOverrides] = useState<Record<string, boolean>>({});
     const longPressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const readingMessagePressStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -357,19 +360,23 @@ export function ReadingViewer({ book, onBack }: Props) {
     const companion = companionId ? (enrichedContacts.find(c => c.characterId === companionId)?.char || loadCharacters().find(c => c.id === companionId)) : null;
     const bilingualTranslationEnabled = readingConfig.bilingualTranslationEnabled === true;
     const defaultTranslationExpanded = readingConfig.collapseBilingualTranslation !== true;
-    const isScrollMode = !isPdf && readingConfig.readingMode === "scroll";
+    const isVertical = !isPdf && writingMode === "vertical";
+    // 豎排走捲動渲染（分頁的逐行量測是橫排假設），橫向捲動閱讀
+    const isScrollMode = !isPdf && (readingConfig.readingMode === "scroll" || isVertical);
     // 保持 ref 与最新状态同步（供长生命周期滚动回调读取）
     chapterIndexRef.current = chapterIndex;
     chaptersLenRef.current = chapters.length;
     // 滚动模式渲染的章节窗口：上一章 + 当前章 + 下一章（无缝衔接用）
     const windowChapters = useMemo(() => {
         if (chapters.length === 0) return [] as BookChapter[];
+        // 豎排只渲染當前章，避免上一章出現在右側（閱讀起點側）
+        if (isVertical) return chapters[chapterIndex] ? [chapters[chapterIndex]] : [];
         const start = Math.max(0, chapterIndex - 1);
         const end = Math.min(chapters.length - 1, chapterIndex + 1);
         const out: BookChapter[] = [];
         for (let i = start; i <= end; i++) out.push(chapters[i]);
         return out;
-    }, [chapters, chapterIndex]);
+    }, [chapters, chapterIndex, isVertical]);
     // 滚动模式：将「章节内比例(0-1)」换算为具体滚动位置（窗口布局下按当前章块定位）
     const scrollToChapterFraction = useCallback((fraction: number, targetChapterIndex: number) => {
         const body = scrollRef.current;
@@ -392,6 +399,45 @@ export function ReadingViewer({ book, onBack }: Props) {
         (chaptersLoaded && chapters.length > 0 && Boolean(currentChapter) && !isScrollMode && !txtPagesReadyForCurrentChapter)
     );
 
+    // 註釋上標：把段落文字依註釋錨點切開，錨點處插入可點擊的上標標籤
+    const renderTextWithFootnotes = (
+        chapterIdx: number,
+        paragraphIndex: number,
+        text: string,
+        baseOffset: number,
+        includeEnd: boolean,
+    ) => {
+        const notes = (chapters[chapterIdx]?.footnotes ?? [])
+            .filter((note) => note.paragraphIndex === paragraphIndex)
+            .filter((note) => note.offset >= baseOffset && (includeEnd ? note.offset <= baseOffset + text.length : note.offset < baseOffset + text.length))
+            .sort((a, b) => a.offset - b.offset);
+        if (notes.length === 0) return text;
+        const parts: React.ReactNode[] = [];
+        let cursor = 0;
+        notes.forEach((note, i) => {
+            const at = Math.min(text.length, Math.max(cursor, note.offset - baseOffset));
+            if (at > cursor) parts.push(text.slice(cursor, at));
+            parts.push(
+                <sup
+                    key={`fn-${i}-${note.offset}`}
+                    className="reading-footnote-ref"
+                    data-no-nav="true"
+                    role="button"
+                    aria-label={`註釋 ${note.label}`}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveFootnote(note);
+                    }}
+                >
+                    {note.label}
+                </sup>,
+            );
+            cursor = at;
+        });
+        if (cursor < text.length) parts.push(text.slice(cursor));
+        return parts;
+    };
+
     const renderTxtPage = (pageIndex: number) => {
         const pageItems = txtPages[pageIndex] || [];
         if (pageItems.length === 0) return null;
@@ -402,7 +448,7 @@ export function ReadingViewer({ book, onBack }: Props) {
                         ? <div key={i} className="reading-line-gap" />
                         : item.kind === "annotation"
                             ? renderAnnotationItem(item.annotation)
-                            : <p key={i} className={`reading-line${item.indent ? " reading-line-indent" : ""}${item.segEnd ? " reading-line-seg-end" : ""}`}>{item.text}</p>
+                            : <p key={i} className={`reading-line${item.indent ? " reading-line-indent" : ""}${item.segEnd ? " reading-line-seg-end" : ""}`}>{renderTextWithFootnotes(item.chapterIndex, item.paragraphIndex, item.text, item.charStart ?? 0, Boolean(item.segEnd))}</p>
                 ))}
             </div>
         );
@@ -467,7 +513,7 @@ export function ReadingViewer({ book, onBack }: Props) {
                             <span className="reading-annotation-name">{item.annotation.characterName}</span>
                             <span className="reading-annotation-text">{item.annotation.content}</span>
                         </div>
-                        : <p key={i} className={`reading-line${item.indent ? " reading-line-indent" : ""}${item.segEnd ? " reading-line-seg-end" : ""}`}>{item.text}</p>
+                        : <p key={i} className={`reading-line${item.indent ? " reading-line-indent" : ""}${item.segEnd ? " reading-line-seg-end" : ""}`}>{renderTextWithFootnotes(item.chapterIndex, item.paragraphIndex, item.text, item.charStart ?? 0, Boolean(item.segEnd))}</p>
             )}
         </div>
     );
@@ -562,6 +608,7 @@ export function ReadingViewer({ book, onBack }: Props) {
                             index,
                             title: chapter.title,
                             paragraphs: chapter.paragraphs,
+                            footnotes: chapter.footnotes,
                         }));
                         if (rebuiltChapters.length > 0) {
                             await saveChapters(book.id, rebuiltChapters);
@@ -1791,12 +1838,16 @@ export function ReadingViewer({ book, onBack }: Props) {
 
         currentChapter.paragraphs.forEach((paragraph, index) => {
             const segments = paragraph.split("\n");
+            let segmentOffset = 0;
             segments.forEach((segment, segmentIndex) => {
                 const shouldIndent = segmentIndex === 0;
                 const wrappedLines = wrapTextToLines(segment, maxWidth, ctx, shouldIndent ? indentWidth : 0);
+                let lineOffset = segmentOffset;
                 wrappedLines.forEach((line, lineIndex) => {
-                    tokens.push({ kind: "line", text: line, chapterIndex, paragraphIndex: index, indent: shouldIndent && lineIndex === 0, segEnd: lineIndex === wrappedLines.length - 1 });
+                    tokens.push({ kind: "line", text: line, chapterIndex, paragraphIndex: index, indent: shouldIndent && lineIndex === 0, segEnd: lineIndex === wrappedLines.length - 1, charStart: lineOffset });
+                    lineOffset += line.length;
                 });
+                segmentOffset += segment.length + 1;
                 if (segmentIndex < segments.length - 1) tokens.push({ kind: "gap", chapterIndex, paragraphIndex: index });
             });
             const paragraphAnnotations = annotationMap.get(index) || [];
@@ -1936,7 +1987,7 @@ export function ReadingViewer({ book, onBack }: Props) {
     // 前向：当前章内容读完（章底滚到视口顶部/底部）→ 移除顶部章块 + 补偿滚动位置，自然过渡到下一章
     // 后向：滚到窗口顶部 → 顶部前插上一章块 + 补偿滚动位置，自然回到上一章（无需「上一章」按钮）
     useEffect(() => {
-        if (!isScrollMode) return;
+        if (!isScrollMode || isVertical) return;
         const body = scrollRef.current;
         if (!body) return;
         let rafId = 0;
@@ -1993,11 +2044,18 @@ export function ReadingViewer({ book, onBack }: Props) {
             body.removeEventListener("scroll", onScroll);
             if (rafId) window.cancelAnimationFrame(rafId);
         };
-    }, [isScrollMode]);
+    }, [isScrollMode, isVertical]);
+
+    // 豎排：切章/切換排版時回到閱讀起點（最右側）
+    useLayoutEffect(() => {
+        if (!isVertical || !chaptersLoaded) return;
+        const body = scrollRef.current;
+        if (body) body.scrollLeft = body.scrollWidth;
+    }, [isVertical, chapterIndex, chaptersLoaded, windowChapters]);
 
     // 滚动模式：渲染后测量各章块位置，并应用窗口平移补偿 / 显式定位（useLayoutEffect 保证在绘制前执行，无闪跳）
     useLayoutEffect(() => {
-        if (!isScrollMode || !chaptersLoaded) return;
+        if (!isScrollMode || isVertical || !chaptersLoaded) return;
         const content = scrollContentRef.current;
         const body = scrollRef.current;
         if (!content || !body || windowChapters.length === 0) return;
@@ -2163,7 +2221,7 @@ export function ReadingViewer({ book, onBack }: Props) {
             {/* Reading content */}
             <div
                 ref={scrollRef}
-                className={`relative flex-1 min-h-0 px-4 pt-1 pb-3 ${(isPdf || isScrollMode) ? "overflow-auto" : "overflow-hidden"}`}
+                className={`relative flex-1 min-h-0 px-4 pt-1 pb-3 ${(isPdf || isScrollMode) ? "overflow-auto" : "overflow-hidden"}${isVertical ? " reading-vertical" : ""}`}
                 data-ui="body"
                 onClick={handleReadingSurfaceClick}
             >
@@ -2216,16 +2274,22 @@ export function ReadingViewer({ book, onBack }: Props) {
                                     const paragraphAnnotations = annotations.filter(
                                         (annotation) => annotation.chapterIndex === chapter.index && annotation.paragraphIndex === pIndex
                                     );
+                                    const segments = paragraph.split("\n");
+                                    let segmentOffset = 0;
                                     return (
                                         <div key={pIndex} className="reading-scroll-block">
-                                            {paragraph.split("\n").map((segment, sIndex) => (
-                                                <p
-                                                    key={sIndex}
-                                                    className={`reading-line reading-line-indent${sIndex === segmentCount - 1 ? " reading-line-seg-end" : ""}`}
-                                                >
-                                                    {segment}
-                                                </p>
-                                            ))}
+                                            {segments.map((segment, sIndex) => {
+                                                const baseOffset = segmentOffset;
+                                                segmentOffset += segment.length + 1;
+                                                return (
+                                                    <p
+                                                        key={sIndex}
+                                                        className={`reading-line reading-line-indent${sIndex === segmentCount - 1 ? " reading-line-seg-end" : ""}`}
+                                                    >
+                                                        {renderTextWithFootnotes(chapter.index, pIndex, segment, baseOffset, true)}
+                                                    </p>
+                                                );
+                                            })}
                                             {paragraphAnnotations.map((annotation) => renderAnnotationItem(annotation))}
                                         </div>
                                     );
@@ -2268,6 +2332,30 @@ export function ReadingViewer({ book, onBack }: Props) {
             <span className={`reading-immersive-page ${immersive ? 'opacity-35' : 'opacity-0'}`}>
                 {isPdf ? `${pdfCurrentPage}/${pdfTotalPages || "?"}` : isScrollMode ? `${Math.round(Math.max(0, Math.min(1, scrollFraction)) * 100)}%` : `${txtDisplayedPage}/${txtTotalPages}`}
             </span>
+
+            {/* 註釋浮窗：點擊上標彈出，不跳頁 */}
+            {activeFootnote && (
+                <div
+                    className="reading-footnote-overlay"
+                    data-no-nav="true"
+                    onClick={(e) => { e.stopPropagation(); setActiveFootnote(null); }}
+                >
+                    <div className="reading-footnote-popover" onClick={(e) => e.stopPropagation()}>
+                        <div className="reading-footnote-popover-head">
+                            <span className="reading-footnote-popover-label">註釋 {activeFootnote.label}</span>
+                            <button
+                                type="button"
+                                className="reading-footnote-popover-close"
+                                aria-label="關閉註釋"
+                                onClick={() => setActiveFootnote(null)}
+                            >
+                                <X size={16} strokeWidth={1.8} />
+                            </button>
+                        </div>
+                        <p className="reading-footnote-popover-text">{activeFootnote.text}</p>
+                    </div>
+                </div>
+            )}
 
             {/* Bottom bar — mirrors header style */}
             <footer className="reading-footer">

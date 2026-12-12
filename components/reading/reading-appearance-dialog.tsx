@@ -156,6 +156,16 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                         <span className="reading-settings-label-inline">文字颜色</span>
                         <ColorInput value={draft.textColor} onChange={(textColor) => setDraft((prev) => ({ ...prev, textColor }))} />
                     </div>
+                    <label className="reading-settings-label">
+                        <span>排版方向</span>
+                        <Select
+                            value={draft.writingMode}
+                            onChange={(e) => setDraft((prev) => ({ ...prev, writingMode: e.target.value as ReadingAppearance["writingMode"] }))}
+                        >
+                            <option value="horizontal">横排</option>
+                            <option value="vertical">竖排（由右至左）</option>
+                        </Select>
+                    </label>
                 </section>
 
                 <section className="reading-settings-group">

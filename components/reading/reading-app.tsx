@@ -112,6 +112,7 @@ export default function ReadingApp({ onClose }: Props) {
         ["--reading-text-color" as "--reading-text-color"]: appearance.textColor,
         ["--reading-line-height" as "--reading-line-height"]: String(appearance.lineHeight),
         ["--reading-bg-image" as "--reading-bg-image"]: backgroundUrl ? `url("${backgroundUrl}")` : "none",
+        ["--reading-writing-mode" as "--reading-writing-mode"]: appearance.writingMode === "vertical" ? "vertical-rl" : "horizontal-tb",
     } as CSSProperties;
     const hiddenViewerStyle = {
         position: "absolute",
@@ -135,7 +136,7 @@ export default function ReadingApp({ onClose }: Props) {
             )}
             {lastBookRef.current && (
                 <div style={activeBook ? undefined : hiddenViewerStyle} aria-hidden={!activeBook}>
-                    <ReadingViewer book={lastBookRef.current} onBack={() => setActiveBook(null)} />
+                    <ReadingViewer book={lastBookRef.current} onBack={() => setActiveBook(null)} writingMode={appearance.writingMode} />
                 </div>
             )}
         </div>
