@@ -1250,7 +1250,7 @@ async function buildCheckPhoneAppMessages(
     messages.push({
       role: "system",
       content:
-        "背景資料生成任務：只輸出 #補充會話 / #補充群聊 / #補充動態 / #補充聯絡人 塊格式。不要以角色身份回覆使用者，不要對使用者說話，不要使用 (breath) 等語音標記。",
+        "背景資料生成任務：只輸出 #補充會話 / #補充群聊 / #補充動態 / #補充聯絡人 塊格式。不要以角色身份回覆使用者，不要對使用者說話，不要使用 (breath) 等語音標記。每個 [私聊] 區塊只寫該聯絡人本人和手機主人的對話，不要把第三個人的話寫進別人的私聊裡；第三個人要說話時，另開一個屬於他的 [私聊] 區塊。句尾不要加 [名字] 這類標籤。",
     });
   }
   return messages;
@@ -5286,6 +5286,15 @@ function parseChatDialogSection(
     const other = characterName ? spoken.find((item) => item.speaker !== characterName) : undefined;
     name = (other ?? spoken[0]).speaker;
   }
+  // 私聊區塊只能有該聯絡人與手機主人兩人說話。模型有時會把第三個人的對話
+  //（例如蔣飛的台詞）寫進別人的私聊裡，聊天對象後面就變成別人。第三人的話直接去掉。
+  const allowedSpeakers = !isGroup && name
+    ? new Set([name, ...(characterName ? [characterName] : [])])
+    : null;
+  const filteredSpoken = allowedSpeakers
+    ? spoken.filter((item) => allowedSpeakers.has(item.speaker))
+    : spoken;
+  if (filteredSpoken.length === 0) return null;
   return {
     id: `${idPrefix}_${index}`,
     name,
@@ -5294,7 +5303,7 @@ function parseChatDialogSection(
     tagLabel: isGroup ? "補充群聊" : "補充會話",
     memberCountLabel: "多人",
     activityLabel: "最近活躍",
-    messages: spoken.map((item, messageIndex) => ({
+    messages: filteredSpoken.map((item, messageIndex) => ({
       id: `${idPrefix}_${index}_message_${messageIndex + 1}`,
       text: item.text,
       timeLabel: "",
@@ -5697,11 +5706,35 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
       ? record.contacts
       : [];
 
+  // 模型有時在句尾加 [名字] 標籤（例如「看到了，辛苦。[蔣飛]」），那是對話放錯對象的痕跡。
+  // 只去掉括號裡剛好是這批資料裡出現過的名字，[圖片] 這類非名字標籤不動。
+  const knownNames = new Set<string>();
+  for (const src of [conversationSource, groupSource, contactSource]) {
+    for (const item of src) {
+      if (item && typeof item === "object") {
+        const n = (item as Record<string, unknown>).name;
+        if (typeof n === "string" && n.trim()) knownNames.add(stripChatNameTag(n));
+      }
+    }
+  }
+  for (const item of momentSource) {
+    if (item && typeof item === "object") {
+      const a = (item as Record<string, unknown>).authorLabel;
+      if (typeof a === "string" && a.trim()) knownNames.add(stripChatNameTag(a));
+    }
+  }
+  const stripTrailingNameTag = (value: string): string => {
+    const m = value.match(/\[([^\[\]：:，。！？、\s]{1,12})\]\s*$/);
+    if (!m) return value;
+    if (!knownNames.has(m[1])) return value;
+    return value.slice(0, m.index).trim();
+  };
+
   const normalizeBubble = (item: unknown, allowAuthor = false, fallbackId = "") => {
     if (!item || typeof item !== "object") return null;
     const bubble = item as Record<string, unknown>;
     const id = typeof bubble.id === "string" && bubble.id.trim() ? bubble.id.trim() : fallbackId;
-    const text = typeof bubble.text === "string" ? bubble.text.trim() : "";
+    const text = typeof bubble.text === "string" ? stripTrailingNameTag(bubble.text.trim()) : "";
     const timeLabel = typeof bubble.timeLabel === "string" ? bubble.timeLabel.trim() : "";
     const direction = bubble.direction === "outgoing" ? "outgoing" : "incoming";
     const authorLabel = allowAuthor && typeof bubble.authorLabel === "string" && bubble.authorLabel.trim() ? bubble.authorLabel.trim() : undefined;
