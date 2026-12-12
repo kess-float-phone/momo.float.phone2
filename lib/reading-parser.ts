@@ -357,67 +357,184 @@ function splitParagraphs(lines: string[], mode: TxtParagraphMode = "auto"): stri
 
 // ── EPUB Parsing ──
 
+/** Read an XML/HTML attribute regardless of quote style or attribute order. */
+function getXmlAttr(tag: string, name: string): string | undefined {
+    const pattern = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i");
+    const match = tag.match(pattern);
+    const value = match?.[1] ?? match?.[2];
+    return value === undefined ? undefined : decodeXmlEntities(value.trim());
+}
+
+function decodeXmlEntities(text: string): string {
+    return text
+        .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+        .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+        .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&lt;/gi, "<")
+        .replace(/&gt;/gi, ">")
+        .replace(/&quot;/gi, '"')
+        .replace(/&apos;/gi, "'")
+        .replace(/&ldquo;/gi, "\u201C").replace(/&rdquo;/gi, "\u201D")
+        .replace(/&lsquo;/gi, "\u2018").replace(/&rsquo;/gi, "\u2019")
+        .replace(/&mdash;/gi, "\u2014").replace(/&ndash;/gi, "\u2013")
+        .replace(/&hellip;/gi, "\u2026").replace(/&middot;/gi, "\u00B7")
+        .replace(/&amp;/gi, "&");
+}
+
+/** Normalize a path inside the EPUB zip (forward slashes, no ./ or ../). */
+function normalizeZipPath(path: string): string {
+    const parts: string[] = [];
+    for (const part of path.replace(/\\/g, "/").split("/")) {
+        if (!part || part === ".") continue;
+        if (part === "..") parts.pop();
+        else parts.push(part);
+    }
+    return parts.join("/");
+}
+
+/** Resolve an OPF/manifest href against the OPF directory. */
+function resolveZipHref(rootDir: string, href: string): string {
+    const withoutFragment = href.split("#")[0].split("?")[0];
+    let decoded = withoutFragment;
+    try {
+        decoded = decodeURIComponent(withoutFragment);
+    } catch {
+        // Keep the raw href; the lookup below also tries encoded forms.
+    }
+    if (decoded.startsWith("/")) return normalizeZipPath(decoded);
+    return normalizeZipPath(rootDir + decoded);
+}
+
+/** Decode EPUB text bytes honoring BOM / XML declaration, else best-effort. */
+function decodeEpubText(buffer: ArrayBuffer): string {
+    const bytes = new Uint8Array(buffer);
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE) return decodeWithEncoding(buffer, "utf-16le") ?? "";
+    if (bytes[0] === 0xFE && bytes[1] === 0xFF) return decodeWithEncoding(buffer, "utf-16be") ?? "";
+    // Sniff the XML declaration (ASCII-safe prefix) for a declared encoding.
+    const head = new TextDecoder("ascii").decode(bytes.slice(0, 256));
+    const declared = head.match(/encoding\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+    if (declared && declared !== "utf-8" && declared !== "utf8") {
+        const decoded = decodeWithEncoding(buffer, declared);
+        if (decoded !== null && !decoded.includes("\uFFFD")) return decoded;
+    }
+    const utf8 = decodeWithEncoding(buffer, "utf-8") ?? "";
+    // Some (mostly older CJK) EPUBs ship GB/Big5 bytes without declaring it.
+    if ((utf8.match(/\uFFFD/g) || []).length > 8) {
+        return decodeTxtArrayBuffer(buffer).text || utf8;
+    }
+    return utf8;
+}
+
 /**
  * Parse EPUB file into chapters and paragraphs.
- * EPUB is a ZIP containing XHTML files.
+ * EPUB is a ZIP: META-INF/container.xml → OPF → manifest + spine → XHTML.
+ * Tolerates attribute order/quote variations, hrefs with fragments or ../,
+ * case-mismatched zip entries, non-UTF-8 encodings, and falls back to
+ * scanning every HTML/XHTML file in the zip when spine resolution fails.
  */
 export async function parseEpubFile(arrayBuffer: ArrayBuffer, fileName?: string): Promise<ParsedBook> {
     const JSZip = (await import("jszip")).default;
     const zip = await JSZip.loadAsync(arrayBuffer);
 
-    // 1. Find container.xml → rootfile path
-    const containerXml = await zip.file("META-INF/container.xml")?.async("text");
-    if (!containerXml) throw new Error("Invalid EPUB: missing container.xml");
-    const rootfileMatch = containerXml.match(/full-path="([^"]+)"/);
-    if (!rootfileMatch) throw new Error("Invalid EPUB: no rootfile");
-    const rootfilePath = rootfileMatch[1];
-    const rootDir = rootfilePath.includes("/") ? rootfilePath.substring(0, rootfilePath.lastIndexOf("/") + 1) : "";
+    // Case-insensitive zip lookup: some producers write entries whose case
+    // differs from the paths referenced in container.xml / the OPF.
+    const entriesByLowerPath = new Map<string, string>();
+    for (const path of Object.keys(zip.files)) {
+        if (!zip.files[path].dir) entriesByLowerPath.set(normalizeZipPath(path).toLowerCase(), path);
+    }
+    const findEntry = (path: string) => {
+        const normalized = normalizeZipPath(path);
+        return zip.file(normalized)
+            ?? zip.file(path)
+            ?? zip.file(entriesByLowerPath.get(normalized.toLowerCase()) ?? "");
+    };
+    const readEntryText = async (path: string): Promise<string | null> => {
+        const entry = findEntry(path);
+        if (!entry) return null;
+        return decodeEpubText(await entry.async("arraybuffer"));
+    };
+
+    // 1. container.xml → rootfile (OPF) path; fall back to any .opf in zip.
+    let rootfilePath: string | undefined;
+    const containerXml = await readEntryText("META-INF/container.xml");
+    if (containerXml) {
+        for (const tag of containerXml.match(/<rootfile\b[^>]*>/gi) ?? []) {
+            const fullPath = getXmlAttr(tag, "full-path");
+            if (fullPath) { rootfilePath = fullPath; break; }
+        }
+    }
+    if (!rootfilePath) {
+        rootfilePath = Object.keys(zip.files).find((p) => /\.opf$/i.test(p));
+    }
+    if (!rootfilePath) throw new Error("Invalid EPUB: missing container.xml / OPF");
+    const rootDir = rootfilePath.includes("/")
+        ? rootfilePath.substring(0, rootfilePath.lastIndexOf("/") + 1)
+        : "";
 
     // 2. Parse OPF (package document)
-    const opfXml = await zip.file(rootfilePath)?.async("text");
+    const opfXml = await readEntryText(rootfilePath);
     if (!opfXml) throw new Error("Invalid EPUB: missing OPF");
 
-    // Extract title and author
-    const titleMatch = opfXml.match(/<dc:title[^>]*>([\s\S]*?)<\/dc:title>/i);
-    const authorMatch = opfXml.match(/<dc:creator[^>]*>([\s\S]*?)<\/dc:creator>/i);
-    const bookTitle = titleMatch?.[1]?.trim() || fileName?.replace(/\.[^.]+$/, "") || "未命名";
-    const author = authorMatch?.[1]?.trim();
+    const metadataText = (localName: string): string | undefined => {
+        const match = opfXml.match(new RegExp(`<(?:[\\w-]+:)?${localName}\\b[^>]*>([\\s\\S]*?)</(?:[\\w-]+:)?${localName}>`, "i"));
+        const value = match ? decodeXmlEntities(stripHtmlTags(match[1])).trim() : "";
+        return value || undefined;
+    };
+    const bookTitle = metadataText("title") || fileName?.replace(/\.[^.]+$/, "") || "未命名";
+    const author = metadataText("creator");
 
-    // 3. Extract spine order (reading order)
-    const spineItems: string[] = [];
-    const spineMatch = opfXml.match(/<spine[^>]*>([\s\S]*?)<\/spine>/i);
+    // 3. Manifest: id → href + media-type (attribute order varies by producer)
+    const idToItem = new Map<string, { href: string; mediaType: string }>();
+    for (const tag of opfXml.match(/<item\b[^>]*>/gi) ?? []) {
+        const id = getXmlAttr(tag, "id");
+        const href = getXmlAttr(tag, "href");
+        if (id && href) {
+            idToItem.set(id, { href, mediaType: (getXmlAttr(tag, "media-type") ?? "").toLowerCase() });
+        }
+    }
+
+    // 4. Spine order (reading order)
+    const spineIds: string[] = [];
+    const spineMatch = opfXml.match(/<spine\b[^>]*>([\s\S]*?)<\/spine>/i);
     if (spineMatch) {
-        const itemRefPattern = /idref="([^"]+)"/g;
-        let m;
-        while ((m = itemRefPattern.exec(spineMatch[1])) !== null) {
-            spineItems.push(m[1]);
+        for (const tag of spineMatch[1].match(/<itemref\b[^>]*>/gi) ?? []) {
+            const idref = getXmlAttr(tag, "idref");
+            if (idref) spineIds.push(idref);
         }
     }
 
-    // 4. Build id → href map from manifest
-    const idToHref = new Map<string, string>();
-    const manifestMatch = opfXml.match(/<manifest[^>]*>([\s\S]*?)<\/manifest>/i);
-    if (manifestMatch) {
-        const itemPattern = /id="([^"]+)"[^>]*href="([^"]+)"/g;
-        let m;
-        while ((m = itemPattern.exec(manifestMatch[1])) !== null) {
-            idToHref.set(m[1], m[2]);
-        }
-    }
-
-    // 5. Read each spine item and extract text
     const chapters: ParsedChapter[] = [];
-    for (const itemId of spineItems) {
-        const href = idToHref.get(itemId);
-        if (!href) continue;
-        const filePath = rootDir + decodeURIComponent(href);
-        const html = await zip.file(filePath)?.async("text");
-        if (!html) continue;
-
-        // Extract text from HTML
+    const seenPaths = new Set<string>();
+    const addChapterFromHtml = (html: string) => {
         const { title, paragraphs } = extractTextFromHtml(html);
-        if (paragraphs.length === 0) continue;
+        if (paragraphs.length === 0) return;
         chapters.push({ title: title || `第${chapters.length + 1}章`, paragraphs });
+    };
+
+    for (const itemId of spineIds) {
+        const item = idToItem.get(itemId);
+        if (!item) continue;
+        // Skip non-document spine entries (some books list NCX/images there).
+        if (item.mediaType && !/(x?html|xml)/.test(item.mediaType)) continue;
+        const filePath = resolveZipHref(rootDir, item.href);
+        if (seenPaths.has(filePath.toLowerCase())) continue;
+        seenPaths.add(filePath.toLowerCase());
+        const html = await readEntryText(filePath);
+        if (html) addChapterFromHtml(html);
+    }
+
+    // 5. Fallback: spine/manifest resolution produced nothing (broken OPF,
+    //    unusual producer, …) — scan every HTML/XHTML entry in the zip in
+    //    natural filename order and extract whatever text exists.
+    if (chapters.length === 0) {
+        const htmlPaths = Object.keys(zip.files)
+            .filter((p) => !zip.files[p].dir && /\.x?html?$/i.test(p))
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+        for (const path of htmlPaths) {
+            const html = await readEntryText(path);
+            if (html) addChapterFromHtml(html);
+        }
     }
 
     if (chapters.length === 0) {
@@ -429,43 +546,35 @@ export async function parseEpubFile(arrayBuffer: ArrayBuffer, fileName?: string)
 
 /** Extract readable text from HTML/XHTML content. */
 function extractTextFromHtml(html: string): { title: string; paragraphs: string[] } {
-    // Try to extract title from <title> or <h1>-<h3>
-    const titleMatch = html.match(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/i)
-        || html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const body = html
+        .replace(/<script\b[\s\S]*?<\/script>/gi, "")
+        .replace(/<style\b[\s\S]*?<\/style>/gi, "")
+        .replace(/<!--[\s\S]*?-->/g, "");
+
+    const titleMatch = body.match(/<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/i)
+        || body.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
     const title = titleMatch ? stripHtmlTags(titleMatch[1]).trim() : "";
 
-    // Extract text from <p>, <div>, <li> tags
-    const paragraphs: string[] = [];
-    const blockPattern = /<(?:p|div|li)[^>]*>([\s\S]*?)<\/(?:p|div|li)>/gi;
-    let match;
-    while ((match = blockPattern.exec(html)) !== null) {
-        const text = stripHtmlTags(match[1]).trim();
-        if (text.length > 0) paragraphs.push(text);
-    }
-
-    // Fallback: strip all tags and split by newlines
-    if (paragraphs.length === 0) {
-        const plainText = stripHtmlTags(html).trim();
-        if (plainText) {
-            const lines = plainText.split(/\n{2,}/).map(l => l.trim()).filter(l => l.length > 0);
-            paragraphs.push(...lines);
-        }
-    }
+    // Turn block-level boundaries into paragraph breaks, then strip tags.
+    // (Regex-matching <p>/<div> pairs breaks on nested divs, which are
+    // common in publisher EPUBs, and misses text in section/span/etc.)
+    const withBreaks = body
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/<\/(?:p|div|li|h[1-6]|section|article|blockquote|tr|figcaption|pre)>/gi, "\n\n")
+        .replace(/<(?:p|div|li|h[1-6]|section|article|blockquote|hr)\b[^>]*>/gi, "\n\n");
+    const plainText = decodeXmlEntities(withBreaks.replace(/<[^>]+>/g, ""));
+    const paragraphs = plainText
+        .split(/\n{2,}/)
+        .map((p) => p.replace(/[ \t\u00A0]+/g, " ").replace(/\n+/g, "\n").trim())
+        .filter((p) => p.length > 0 && p !== title);
 
     return { title, paragraphs };
 }
 
 function stripHtmlTags(html: string): string {
-    return html
-        .replace(/<br\s*\/?>/gi, "\n")
-        .replace(/<[^>]+>/g, "")
-        .replace(/&nbsp;/g, " ")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&amp;/g, "&")
-        .replace(/&quot;/g, '"')
-        .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
-        .replace(/\s+/g, " ");
+    return decodeXmlEntities(
+        html.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, ""),
+    ).replace(/\s+/g, " ");
 }
 
 // ── PDF Parsing ──
