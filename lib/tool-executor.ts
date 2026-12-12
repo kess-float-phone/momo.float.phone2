@@ -3908,6 +3908,112 @@ async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, u
 
 const SOCIAL_PATROL_SEEN_KEY = "float_social_patrol_seen_v1";
 const SOCIAL_INTERACT_LOG_KEY = "float_social_interact_log_v1";
+const SOCIAL_STORIES_KEY = "float_social_stories_v1";
+// 使用者規則：本帳 _yeh.qh 的貼文與限動都不回覆；小帳 pai_miao 可以回。
+const SOCIAL_NO_REPLY_HANDLES = new Set(["_yeh.qh"]);
+
+type IgStoryItem = { mediaId: string; userId: string; handle: string; takenAt: number; mediaType: number };
+
+function igApiHeaders(cookie: string): Record<string, string> {
+    const csrf = /csrftoken=([^;\s]+)/.exec(cookie)?.[1] || "";
+    return {
+        ...WEB_FETCH_HEADERS,
+        "Cookie": cookie,
+        "X-CSRFToken": csrf,
+        "X-IG-App-ID": "936619743392459",
+        "X-Requested-With": "XMLHttpRequest",
+    };
+}
+
+// 限動查看共用「社群留言按讚」工具的 Cookie：該工具預設關閉，
+// 使用者啟用並填 Cookie 後，海巡才能看限動（只填一次）。
+function getIgInteractCookie(): { cookie: string; enabled: boolean } {
+    try {
+        const tool = loadRestTools().find(t => t.id === "builtin_social_interact");
+        return { cookie: String(tool?.fixedParams?.session_cookie ?? "").trim(), enabled: Boolean(tool?.enabled) };
+    } catch { return { cookie: "", enabled: false }; }
+}
+
+async function resolveIgUser(handle: string, cookie: string, signal?: AbortSignal): Promise<{ id: string; username: string; isPrivate: boolean } | null> {
+    const res = await proxyFetch(`https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(handle)}`, {
+        method: "GET", headers: igApiHeaders(cookie), signal, timeoutMs: 30_000,
+    });
+    if (res.status < 200 || res.status >= 300) return null;
+    try {
+        const user = (JSON.parse(res.text) as { data?: { user?: { id?: string; username?: string; is_private?: boolean } } })?.data?.user;
+        if (!user?.id) return null;
+        return { id: String(user.id), username: String(user.username || handle), isPrivate: Boolean(user.is_private) };
+    } catch { return null; }
+}
+
+// 看限動：feed/user/{id}/story/，失敗再試 reels_media。不呼叫 seen，
+// 不標記已看。圖片（影片用封面）存成附件餵給模型；項目存 localStorage
+// 供「回覆限動」引用（story_index 1 = 最新一則）。
+async function fetchIgStories(handle: string, cookie: string, signal?: AbortSignal): Promise<{ lines: string[]; attachments: MediaAttachment[] } | { error: string }> {
+    const user = await resolveIgUser(handle, cookie, signal);
+    if (!user) return { error: `查不到 @${handle} 的帳號資料（Cookie 可能失效、帳號不存在或被平台擋下）。你沒有看到他的限動，誠實告訴使用者，禁止編造。` };
+    const urls = [
+        `https://www.instagram.com/api/v1/feed/user/${user.id}/story/`,
+        `https://www.instagram.com/api/v1/feed/reels_media/?reel_ids=${user.id}`,
+    ];
+    type RawItem = { id?: string; pk?: string | number; media_type?: number; taken_at?: number; expiring_at?: number;
+        image_versions2?: { candidates?: { url?: string; width?: number }[] };
+        video_versions?: { url?: string }[]; caption?: { text?: string } | null };
+    let items: RawItem[] | null = null;
+    let challenged = false;
+    for (const url of urls) {
+        try {
+            const res = await proxyFetch(url, { method: "GET", headers: igApiHeaders(cookie), signal, timeoutMs: 30_000 });
+            if (/checkpoint|challenge|login_required/i.test(res.text || "")) challenged = true;
+            if (res.status < 200 || res.status >= 300) continue;
+            const parsed = JSON.parse(res.text) as { reel?: { items?: RawItem[] }; reels?: Record<string, { items?: RawItem[] }> };
+            const found = parsed.reel?.items || Object.values(parsed.reels || {})[0]?.items;
+            if (Array.isArray(found)) { items = found; break; }
+        } catch (err) {
+            if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+        }
+    }
+    if (!items) {
+        return { error: challenged
+            ? "IG 要求重新驗證登入（Cookie 可能已失效或帳號被平台盯上），你沒有看到限動。誠實告訴使用者需要重新登入 caleb613_xyz 並更新 Cookie，禁止編造，也不要反覆重試。"
+            : `限動讀取失敗，你沒有看到 @${handle} 的限動，誠實告訴使用者，禁止編造。` };
+    }
+    if (items.length === 0) {
+        return { lines: [`@${handle} 目前沒有限動（或限動不對 caleb613_xyz 開放）。這是實際查到的結果，不要編造限動內容。`], attachments: [] };
+    }
+    const sorted = [...items].sort((a, b) => (b.taken_at || 0) - (a.taken_at || 0)).slice(0, 10);
+    const stored: IgStoryItem[] = sorted.map(it => ({
+        mediaId: String(it.id || it.pk || ""), userId: user.id, handle: handle.toLowerCase(),
+        takenAt: it.taken_at || 0, mediaType: it.media_type || 1,
+    })).filter(it => it.mediaId);
+    const all = loadSocialJson<Record<string, IgStoryItem[]>>(SOCIAL_STORIES_KEY, {});
+    all[handle.toLowerCase()] = stored;
+    saveSocialJson(SOCIAL_STORIES_KEY, all);
+
+    const lines: string[] = [`【限動 @${handle}】共 ${items.length} 則（最新在前，附圖為前 ${Math.min(5, sorted.length)} 則畫面）：`];
+    const attachments: MediaAttachment[] = [];
+    for (const [index, it] of sorted.entries()) {
+        const when = it.taken_at ? new Date(it.taken_at * 1000).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false }) : "時間不明";
+        const kind = it.media_type === 2 ? "影片" : "照片";
+        const caption = String(it.caption?.text ?? "").trim();
+        lines.push(`限動 ${index + 1}（${kind}，${when} 發布）${caption ? `，文字：${caption}` : ""}`);
+        if (index < 5) {
+            const candidates = [...(it.image_versions2?.candidates || [])].sort((a, b) => (a.width || 0) - (b.width || 0));
+            const imgUrl = candidates.find(c => (c.width || 0) >= 480)?.url || candidates[candidates.length - 1]?.url;
+            if (imgUrl) {
+                const att = await fetchCoverAttachment(imgUrl, `限動 ${index + 1}（${kind}）`, signal);
+                if (att) attachments.push(att);
+            }
+        }
+    }
+    lines.push(attachments.length > 0
+        ? "（已附上限動畫面圖，請結合畫面反應；影片只能看到封面、聽不到聲音，不要編造影片內容或台詞。）"
+        : "（限動圖片抓取失敗，你只知道有幾則限動，禁止編造畫面內容。）");
+    lines.push(SOCIAL_NO_REPLY_HANDLES.has(handle.toLowerCase())
+        ? "注意：這是她的本帳，規則是本帳限動不回覆，只能在聊天裡自然提起你看到的內容。"
+        : "想回覆限動可用「社群留言按讚」工具 action=story_reply（handle 填這個帳號，story_index 填上面編號）。");
+    return { lines, attachments };
+}
 
 function loadSocialJson<T>(key: string, fallback: T): T {
     try {
@@ -3931,12 +4037,14 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
     if (!platform || !/^[A-Za-z0-9_.]{1,30}$/.test(handle)) {
         return { name: tool.name, success: false, error: "缺少正確的 platform（instagram/threads）或 handle（帳號 ID）。不知道對方帳號就先問使用者，不要猜、不要假裝巡過。" };
     }
+    const wantStories = args.stories === true || args.stories === "true";
     const label = platform === "threads" ? "Threads" : "Instagram";
     const profileUrl = platform === "threads"
         ? `https://www.threads.com/@${handle}`
         : `https://www.instagram.com/${handle}/`;
     const lines: string[] = [`【海巡 ${label} @${handle}】`];
     let gotAnything = false;
+    let storyAttachments: MediaAttachment[] = [];
 
     try {
         throwIfAborted(signal);
@@ -3998,6 +4106,20 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
             seenMap[seenKey] = Array.from(new Set([...previouslySeen, ...postUrls])).slice(-100);
             saveSocialJson(SOCIAL_PATROL_SEEN_KEY, seenMap);
         }
+        if (wantStories) {
+            if (platform !== "instagram") {
+                lines.push("Threads 限動不支援查看，你沒有看到限動，禁止編造。");
+            } else {
+                const { cookie, enabled } = getIgInteractCookie();
+                if (!enabled || !/sessionid=/.test(cookie)) {
+                    lines.push("限動需要登入態才能看：「社群留言按讚」工具尚未啟用或未填 IG Cookie。你沒有看到限動，誠實告訴使用者請他到工具箱啟用該工具並填 Cookie，禁止編造限動內容。");
+                } else {
+                    const stories = await fetchIgStories(handle, cookie, signal);
+                    if ("error" in stories) lines.push(stories.error);
+                    else { gotAnything = true; lines.push("", ...stories.lines); storyAttachments = stories.attachments; }
+                }
+            }
+        }
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
         return { name: tool.name, success: false, error: `海巡 ${label} @${handle} 失敗（${err instanceof Error ? err.message : String(err)}）。你沒有看到他的動態，誠實告訴使用者巡不到，請對方貼貼文連結或截圖；禁止編造。` };
@@ -4007,7 +4129,7 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
         return { name: tool.name, success: false, error: `${lines.join("\n")}\n你沒有實際看到 @${handle} 的任何內容，誠實告訴使用者巡不到（可能私人帳號或被擋），請對方貼連結或截圖；禁止編造他的動態。` };
     }
     lines.push("", "海巡完畢。只能根據上面實際看到的內容反應；沒看到的不要編造。想留言的話用「社群留言按讚」工具（需使用者已啟用並填 Cookie），或在聊天裡自然提起你看到的內容。", WEB_HONESTY_NOTE);
-    return { name: tool.name, success: true, data: lines.join("\n") };
+    return { name: tool.name, success: true, data: lines.join("\n"), mediaAttachments: storyAttachments.length ? storyAttachments : undefined };
 }
 
 function igShortcodeToMediaId(shortcode: string): string | null {
@@ -4021,6 +4143,31 @@ function igShortcodeToMediaId(shortcode: string): string | null {
     return id.toString();
 }
 
+// 護欄：每日上限 5 次、間隔至少 10 分鐘、同一篇/同一則限動只回一次
+function checkSocialInteractGuardrails(mediaId: string, action: string): string | null {
+    type InteractLog = { at: number; mediaId: string; action: string }[];
+    const log = loadSocialJson<InteractLog>(SOCIAL_INTERACT_LOG_KEY, []);
+    const now = Date.now();
+    if (log.filter(entry => now - entry.at < 24 * 60 * 60 * 1000).length >= 5) {
+        return "今天已經留言/按讚/回限動 5 次了，為了避免帳號被平台判定異常，今天先停。不要假裝這次有成功。";
+    }
+    const last = log[log.length - 1];
+    if (last && now - last.at < 10 * 60 * 1000) {
+        return "距離上次留言/按讚/回限動不到 10 分鐘，太頻繁會被平台盯上，晚點再來。不要假裝這次有成功。";
+    }
+    if ((action === "comment" || action === "story_reply") && log.some(entry => entry.mediaId === mediaId && entry.action === action)) {
+        return action === "comment" ? "這篇你已經留過言了，不要重複留言洗版。" : "這則限動你已經回過了，不要重複回覆。";
+    }
+    return null;
+}
+
+function recordSocialInteract(mediaId: string, action: string): void {
+    type InteractLog = { at: number; mediaId: string; action: string }[];
+    const log = loadSocialJson<InteractLog>(SOCIAL_INTERACT_LOG_KEY, []);
+    log.push({ at: Date.now(), mediaId, action });
+    saveSocialJson(SOCIAL_INTERACT_LOG_KEY, log.slice(-50));
+}
+
 async function executeSocialInteractTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
     const cookie = String(tool.fixedParams?.session_cookie ?? "").trim();
     if (!cookie || !/sessionid=/.test(cookie)) {
@@ -4029,34 +4176,102 @@ async function executeSocialInteractTool(tool: RestToolConfig, args: Record<stri
     const postUrl = String(args.post_url ?? args.url ?? "").trim();
     const action = String(args.action ?? "").trim().toLowerCase();
     const text = String(args.text ?? args.comment ?? "").trim();
+    if (action !== "like" && action !== "comment" && action !== "story_reply") {
+        return { name: tool.name, success: false, error: "action 必須是 like、comment 或 story_reply。" };
+    }
+    if ((action === "comment" || action === "story_reply") && !text) {
+        return { name: tool.name, success: false, error: "留言/回覆內容 text 不能為空。" };
+    }
+
+    // ── 回覆限動（Direct 訊息）──
+    if (action === "story_reply") {
+        const handle = String(args.handle ?? args.username ?? args.account ?? "").trim().replace(/^@/, "").toLowerCase();
+        if (!/^[a-z0-9_.]{1,30}$/.test(handle)) {
+            return { name: tool.name, success: false, error: "回覆限動需要 handle（限動主人帳號 ID）。" };
+        }
+        if (SOCIAL_NO_REPLY_HANDLES.has(handle)) {
+            return { name: tool.name, success: false, error: `規則：本帳 @${handle} 的限動不回覆（小帳 pai_miao 可以）。這次沒有送出，不要假裝回過；想說的話在聊天裡跟她說。` };
+        }
+        const stored = loadSocialJson<Record<string, IgStoryItem[]>>(SOCIAL_STORIES_KEY, {})[handle] || [];
+        const index = Math.max(1, Math.floor(Number(args.story_index ?? 1)) || 1);
+        const targetId = String(args.story_media_id ?? "").trim();
+        const target = targetId ? stored.find(it => it.mediaId === targetId) : stored[index - 1];
+        if (!target) {
+            return { name: tool.name, success: false, error: `還沒有 @${handle} 限動的紀錄。先用「社群海巡」stories=true 實際看過限動再回覆，不要沒看就回、不要假裝回過。` };
+        }
+        const guard = checkSocialInteractGuardrails(target.mediaId, action);
+        if (guard) return { name: tool.name, success: false, error: guard };
+        const uuid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto)
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        const form = new URLSearchParams({
+            recipient_users: JSON.stringify([[target.userId]]),
+            client_context: uuid(),
+            mutation_token: uuid(),
+            _uuid: uuid(),
+            story_media_id: target.mediaId,
+            text: text.slice(0, 300),
+        });
+        try {
+            throwIfAborted(signal);
+            const res = await proxyFetch("https://www.instagram.com/api/v1/direct_v2/threads/broadcast/story_share/", {
+                method: "POST",
+                headers: { ...igApiHeaders(cookie), "Content-Type": "application/x-www-form-urlencoded", "Referer": `https://www.instagram.com/${handle}/` },
+                body: form.toString(),
+                signal,
+                timeoutMs: 30_000,
+            });
+            let ok = res.status >= 200 && res.status < 300;
+            try {
+                const parsed = JSON.parse(res.text) as { status?: string };
+                if (parsed.status && parsed.status !== "ok") ok = false;
+            } catch { /* 以 HTTP 狀態為準 */ }
+            if (!ok) {
+                const challenged = /checkpoint|challenge|login_required|feedback_required/i.test(res.text || "");
+                return { name: tool.name, success: false, error: challenged
+                    ? "IG 要求重新驗證登入（Cookie 可能已失效或帳號被平台盯上），限動回覆沒有送出。誠實告訴使用者需要重新登入 caleb613_xyz 並更新 Cookie，不要假裝回過，也不要反覆重試。"
+                    : `IG 回應失敗（HTTP ${res.status}），限動回覆沒有送出。不要假裝回過，不要反覆重試。` };
+            }
+            recordSocialInteract(target.mediaId, action);
+            return { name: tool.name, success: true, data: `已用 caleb613_xyz 回覆 @${handle} 的限動 ${index}：「${text.slice(0, 300)}」`, userNotice: "已回覆限動" };
+        } catch (err) {
+            if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+            return { name: tool.name, success: false, error: `限動回覆請求失敗（${err instanceof Error ? err.message : String(err)}），沒有送出。不要假裝回過。` };
+        }
+    }
+
     const shortcodeMatch = /instagram\.com\/(?:p|reel|reels)\/([A-Za-z0-9_-]+)/.exec(postUrl);
     if (!shortcodeMatch) {
         return { name: tool.name, success: false, error: "目前只支援 IG 貼文/Reel 連結留言按讚，Threads 留言不支援。你沒有留言成功，不要假裝留過。" };
     }
-    if (action !== "like" && action !== "comment") {
-        return { name: tool.name, success: false, error: "action 必須是 like 或 comment。" };
-    }
-    if (action === "comment" && !text) {
-        return { name: tool.name, success: false, error: "留言內容 text 不能為空。" };
-    }
     const mediaId = igShortcodeToMediaId(shortcodeMatch[1]);
     if (!mediaId) return { name: tool.name, success: false, error: "無法解析貼文連結。" };
 
-    // 護欄：每日上限、間隔、同一篇不重複留言
-    type InteractLog = { at: number; mediaId: string; action: string }[];
-    const log = loadSocialJson<InteractLog>(SOCIAL_INTERACT_LOG_KEY, []);
-    const now = Date.now();
-    const todayCount = log.filter(entry => now - entry.at < 24 * 60 * 60 * 1000).length;
-    if (todayCount >= 5) {
-        return { name: tool.name, success: false, error: "今天已經留言/按讚 5 次了，為了避免帳號被平台判定異常，今天先停。不要假裝這次有成功。" };
+    // 規則：本帳 _yeh.qh 的貼文不留言（小帳 pai_miao 可以）。留言前查
+    // 貼文主人確認；查不到主人就不留言，避免誤回本帳。
+    if (action === "comment") {
+        let owner = String(args.owner_handle ?? "").trim().replace(/^@/, "").toLowerCase();
+        if (!owner) {
+            try {
+                const info = await proxyFetch(`https://www.instagram.com/api/v1/media/${mediaId}/info/`, {
+                    method: "GET", headers: igApiHeaders(cookie), signal, timeoutMs: 30_000,
+                });
+                const parsed = JSON.parse(info.text) as { items?: { user?: { username?: string } }[] };
+                owner = String(parsed.items?.[0]?.user?.username ?? "").toLowerCase();
+            } catch (err) {
+                if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+            }
+        }
+        if (SOCIAL_NO_REPLY_HANDLES.has(owner)) {
+            return { name: tool.name, success: false, error: `規則：本帳 @${owner} 的貼文不留言（小帳 pai_miao 可以）。這次沒有留言，不要假裝留過；想說的話在聊天裡跟她說。` };
+        }
+        if (!owner) {
+            return { name: tool.name, success: false, error: "查不到這篇貼文的主人帳號，為避免誤回本帳，這次不留言。不要假裝留過。" };
+        }
     }
-    const last = log[log.length - 1];
-    if (last && now - last.at < 10 * 60 * 1000) {
-        return { name: tool.name, success: false, error: "距離上次留言/按讚不到 10 分鐘，太頻繁會被平台盯上，晚點再來。不要假裝這次有成功。" };
-    }
-    if (action === "comment" && log.some(entry => entry.mediaId === mediaId && entry.action === "comment")) {
-        return { name: tool.name, success: false, error: "這篇你已經留過言了，不要重複留言洗版。" };
-    }
+
+    const guard = checkSocialInteractGuardrails(mediaId, action);
+    if (guard) return { name: tool.name, success: false, error: guard };
 
     const csrf = /csrftoken=([^;\s]+)/.exec(cookie)?.[1] || "";
     const endpoint = action === "like"
@@ -4097,8 +4312,7 @@ async function executeSocialInteractTool(tool: RestToolConfig, args: Record<stri
                     : `IG 回應失敗（HTTP ${res.status}），這次留言/按讚沒有成功。不要假裝留過言，不要反覆重試。`,
             };
         }
-        log.push({ at: now, mediaId, action });
-        saveSocialJson(SOCIAL_INTERACT_LOG_KEY, log.slice(-50));
+        recordSocialInteract(mediaId, action);
         return {
             name: tool.name,
             success: true,

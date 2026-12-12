@@ -1314,7 +1314,7 @@ export function ToolboxSettings() {
                                     <span className="menu-desc ml-1">
                                         {editRest.id === "builtin_weather" && "去 weatherapi.com 免費註冊獲取"}
                                         {editRest.id === "builtin_search" && "去 tavily.com 免費註冊獲取"}
-                                        {editRest.id === "builtin_social_interact" && "啟用後角色會用 caleb613_xyz 在 IG 留言/按讚；自動化操作有被 IG 限流或封號的風險，Cookie 失效時需重新登入取得"}
+                                        {editRest.id === "builtin_social_interact" && "啟用後角色會用 caleb613_xyz 在 IG 留言/按讚/回覆限動，海巡看限動也共用這份 Cookie；自動化操作有被 IG 限流或封號的風險，Cookie 失效時需重新登入取得。本帳 _yeh.qh 不回覆、小帳 pai_miao 可回，已寫入護欄"}
                                     </span>
                                 </div>
                                 )}
@@ -1325,7 +1325,7 @@ export function ToolboxSettings() {
                                 </div>
                                 )}
                                 {(editRest.id === "builtin_web_search" || editRest.id === "builtin_web_reader" || editRest.id === "builtin_social_patrol") && (
-                                    <span className="menu-desc ml-1">免 API Key，經服務端代理抓取；被登入牆擋下時角色會誠實說看不到。</span>
+                                    <span className="menu-desc ml-1">免 API Key，經服務端代理抓取；被登入牆擋下時角色會誠實說看不到。看 IG 限動需另外啟用「社群留言按讚」並填入 caleb613_xyz 的 Cookie。</span>
                                 )}
                             </div>
                         </ContentDialog>
