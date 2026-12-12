@@ -132,7 +132,7 @@ export function CheckPhoneNotesPage({
             aria-label="Back"
             style={{
               background: "#fff",
-              border: "none",
+              border: "1px solid #e0e0e0",
               borderRadius: "50%",
               width: "38px",
               height: "38px",
@@ -180,7 +180,7 @@ export function CheckPhoneNotesPage({
               style={{
                 background: "#fff",
                 color: "#111",
-                border: "none",
+                border: "1px solid #e0e0e0",
                 width: "38px",
                 height: "38px",
                 borderRadius: "50%",
