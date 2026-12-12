@@ -5823,8 +5823,8 @@ function parseMessagesDirection(value: string | undefined): "incoming" | "outgoi
 function parseMessagesBlockPayload(text: string): PhoneBlockParseResult {
   const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
-  const body = source.replace(/^#\s*執行緒\s*$/m, "").trim();
-  const threadMatches = [...body.matchAll(/^##\s*執行緒(\d+)\s*$/gm)];
+  const body = source.replace(/^#\s*(?:執行緒|線程)\s*$/m, "").trim();
+  const threadMatches = [...body.matchAll(/^##\s*(?:執行緒|線程)(\d+)\s*$/gm)];
   if (threadMatches.length === 0) {
     return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 ##執行緒 分割槽" };
   }
@@ -5847,7 +5847,7 @@ function parseMessagesBlockPayload(text: string): PhoneBlockParseResult {
       .map(([idx, entry]) => {
         const text = entry["正文"] || entry["text"] || "";
         const timeLabel = entry["時間"] || "";
-        const direction = parseMessagesDirection(entry["傳送方"] || entry["方向"] || entry["direction"]) ?? "incoming";
+        const direction = parseMessagesDirection(entry["傳送方"] || entry["發送方"] || entry["方向"] || entry["direction"]) ?? "incoming";
         return {
           id: `${currentMatch[1] || index + 1}-msg${idx}`,
           text,
@@ -5858,7 +5858,7 @@ function parseMessagesBlockPayload(text: string): PhoneBlockParseResult {
       .filter((item) => item.text);
     return {
       id: fields["執行緒ID"] || `thread${currentMatch[1] || index + 1}`,
-      sender: fields["傳送人"] || "",
+      sender: fields["傳送人"] || fields["發送人"] || "",
       preview: messages[messages.length - 1]?.text || "",
       timeLabel: fields["時間"] || "",
       kind: typeof fields["型別"] === "string" && fields["型別"].trim() ? fields["型別"].trim() : "service",
