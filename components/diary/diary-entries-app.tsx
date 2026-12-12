@@ -226,7 +226,7 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
   const diaryEntryStyle = useMemo(() => {
     return {
       ...(diaryFontDataUrl
-        ? { "--diary-entry-font-family": `"${DIARY_USER_FONT_FAMILY}", "NoteWall Ximai", "NoteWall Huiwen", var(--app-font-family)` }
+        ? { "--diary-entry-font-family": `"NoteWall Huiwen", "${DIARY_USER_FONT_FAMILY}", "NoteWall Ximai", var(--app-font-family)` }
         : {}),
       "--diary-entry-font-scale": String(diaryFontScale),
     } as CSSProperties;
