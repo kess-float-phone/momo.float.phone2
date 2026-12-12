@@ -32,9 +32,17 @@ function loadPdfjs(): Promise<any> {
 
 type PdfSource = ArrayBuffer | Blob;
 
+export type ParsedFootnote = {
+    paragraphIndex: number;
+    offset: number;
+    label: string;
+    text: string;
+};
+
 export type ParsedChapter = {
     title: string;
     paragraphs: string[];
+    footnotes?: ParsedFootnote[];
 };
 
 export type ParsedBook = {
@@ -504,14 +512,11 @@ export async function parseEpubFile(arrayBuffer: ArrayBuffer, fileName?: string)
         }
     }
 
-    const chapters: ParsedChapter[] = [];
+    // 5. Collect spine documents first so footnote definitions (often in a
+    //    separate notes file, or at the end of a chapter) can be resolved
+    //    before extracting body text.
+    const docs: Array<{ path: string; html: string }> = [];
     const seenPaths = new Set<string>();
-    const addChapterFromHtml = (html: string) => {
-        const { title, paragraphs } = extractTextFromHtml(html);
-        if (paragraphs.length === 0) return;
-        chapters.push({ title: title || `第${chapters.length + 1}章`, paragraphs });
-    };
-
     for (const itemId of spineIds) {
         const item = idToItem.get(itemId);
         if (!item) continue;
@@ -521,20 +526,62 @@ export async function parseEpubFile(arrayBuffer: ArrayBuffer, fileName?: string)
         if (seenPaths.has(filePath.toLowerCase())) continue;
         seenPaths.add(filePath.toLowerCase());
         const html = await readEntryText(filePath);
-        if (html) addChapterFromHtml(html);
+        if (html) docs.push({ path: filePath, html });
     }
 
-    // 5. Fallback: spine/manifest resolution produced nothing (broken OPF,
-    //    unusual producer, …) — scan every HTML/XHTML entry in the zip in
-    //    natural filename order and extract whatever text exists.
-    if (chapters.length === 0) {
+    // Fallback: spine/manifest resolution produced nothing (broken OPF,
+    // unusual producer, …) — scan every HTML/XHTML entry in the zip in
+    // natural filename order and extract whatever text exists.
+    if (docs.length === 0) {
         const htmlPaths = Object.keys(zip.files)
             .filter((p) => !zip.files[p].dir && /\.x?html?$/i.test(p))
             .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
         for (const path of htmlPaths) {
             const html = await readEntryText(path);
-            if (html) addChapterFromHtml(html);
+            if (html) docs.push({ path, html });
         }
+    }
+
+    // Footnote definitions keyed by "path#id" and bare id; marked definition
+    // blocks are stripped from the body so notes don't duplicate at chapter end.
+    const footnoteDefs = new Map<string, string>();
+    const cleanedDocs = docs.map((doc) => {
+        const { definitions, cleanedHtml } = extractFootnoteDefinitions(doc.html);
+        for (const [id, text] of definitions) {
+            footnoteDefs.set(`${doc.path.toLowerCase()}#${id}`, text);
+            if (!footnoteDefs.has(id)) footnoteDefs.set(id, text);
+        }
+        return { ...doc, html: cleanedHtml, rawHtml: doc.html };
+    });
+    const resolveFootnote = (fromPath: string, href: string): string | null => {
+        const hashIndex = href.indexOf("#");
+        if (hashIndex < 0) return null;
+        let fragment = href.slice(hashIndex + 1);
+        try { fragment = decodeURIComponent(fragment); } catch { /* keep raw */ }
+        if (!fragment) return null;
+        const targetPart = href.slice(0, hashIndex);
+        const fromDir = fromPath.includes("/") ? fromPath.substring(0, fromPath.lastIndexOf("/") + 1) : "";
+        const targetPath = targetPart ? resolveZipHref(fromDir, targetPart) : fromPath;
+        const byPath = footnoteDefs.get(`${targetPath.toLowerCase()}#${fragment}`);
+        if (byPath) return byPath;
+        // Unmarked definition: any element with that id in the target doc.
+        const targetDoc = cleanedDocs.find((d) => d.path.toLowerCase() === targetPath.toLowerCase());
+        if (targetDoc) {
+            const text = extractElementTextById(targetDoc.rawHtml, fragment);
+            if (text) return text;
+        }
+        return footnoteDefs.get(fragment) ?? null;
+    };
+
+    const chapters: ParsedChapter[] = [];
+    for (const doc of cleanedDocs) {
+        const { title, paragraphs, footnotes } = extractTextFromHtml(doc.html, (href) => resolveFootnote(doc.path, href));
+        if (paragraphs.length === 0) continue;
+        chapters.push({
+            title: title || `第${chapters.length + 1}章`,
+            paragraphs,
+            ...(footnotes.length > 0 ? { footnotes } : {}),
+        });
     }
 
     if (chapters.length === 0) {
@@ -544,16 +591,139 @@ export async function parseEpubFile(arrayBuffer: ArrayBuffer, fileName?: string)
     return { title: bookTitle, author, chapters };
 }
 
-/** Extract readable text from HTML/XHTML content. */
-function extractTextFromHtml(html: string): { title: string; paragraphs: string[] } {
-    const body = html
+const FOOTNOTE_MARKER_RE = /\uE000FN(\d+)\uE001/g;
+
+/** Inner HTML of the element whose opening tag starts at `start`, counting nesting. */
+function readElementInner(html: string, start: number, tagName: string): { inner: string; end: number } | null {
+    const tagRe = new RegExp(`<(/?)${tagName}\\b[^>]*?(/?)>`, "gi");
+    tagRe.lastIndex = start;
+    let depth = 0;
+    let innerStart = -1;
+    let match: RegExpExecArray | null;
+    while ((match = tagRe.exec(html)) !== null) {
+        const isClose = match[1] === "/";
+        const isSelfClose = match[2] === "/";
+        if (depth === 0) {
+            if (isClose) return null;
+            if (isSelfClose) return { inner: "", end: tagRe.lastIndex };
+            innerStart = tagRe.lastIndex;
+            depth = 1;
+        } else if (isClose) {
+            depth -= 1;
+            if (depth === 0) return { inner: html.slice(innerStart, match.index), end: tagRe.lastIndex };
+        } else if (!isSelfClose) {
+            depth += 1;
+        }
+    }
+    return null;
+}
+
+function isFootnoteDefinitionTag(tag: string): boolean {
+    const epubType = getXmlAttr(tag, "epub:type") ?? "";
+    const role = getXmlAttr(tag, "role") ?? "";
+    const className = getXmlAttr(tag, "class") ?? "";
+    return /\b(footnote|endnote|rearnote)\b/i.test(epubType)
+        || /\bdoc-(footnote|endnote)\b/i.test(role)
+        || /(^|[\s_-])(footnote|endnote|rearnote)([\s_-]|$)/i.test(className);
+}
+
+function cleanFootnoteText(innerHtml: string): string {
+    return stripHtmlTags(
+        innerHtml.replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, (anchor) => {
+            // Drop back-links (↩ / 返回) inside the note definition.
+            const label = stripHtmlTags(anchor).trim();
+            return /^(↩|↪|↑|返回|back)$/i.test(label) ? "" : anchor;
+        }),
+    ).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Collect marked footnote/endnote definition blocks (epub:type, role, or
+ * class) keyed by element id, and strip them from the body HTML.
+ */
+function extractFootnoteDefinitions(html: string): { definitions: Map<string, string>; cleanedHtml: string } {
+    const definitions = new Map<string, string>();
+    let cleaned = "";
+    let cursor = 0;
+    const openRe = /<(aside|section|div|li|p|span)\b[^>]*>/gi;
+    let match: RegExpExecArray | null;
+    while ((match = openRe.exec(html)) !== null) {
+        if (match.index < cursor) continue;
+        const tag = match[0];
+        const id = getXmlAttr(tag, "id");
+        if (!id || !isFootnoteDefinitionTag(tag)) continue;
+        const element = readElementInner(html, match.index, match[1].toLowerCase());
+        if (!element) continue;
+        const text = cleanFootnoteText(element.inner);
+        if (text && !definitions.has(id)) definitions.set(id, text);
+        cleaned += html.slice(cursor, match.index);
+        cursor = element.end;
+        openRe.lastIndex = element.end;
+    }
+    cleaned += html.slice(cursor);
+    return { definitions, cleanedHtml: cleaned };
+}
+
+/** Text of any element with the given id (unmarked footnote definitions). */
+function extractElementTextById(html: string, id: string): string | null {
+    const openRe = /<([a-z][\w-]*)\b[^>]*>/gi;
+    let match: RegExpExecArray | null;
+    while ((match = openRe.exec(html)) !== null) {
+        if (getXmlAttr(match[0], "id") !== id) continue;
+        if (/\/>$/.test(match[0])) return null;
+        const element = readElementInner(html, match.index, match[1].toLowerCase());
+        if (!element) return null;
+        const text = cleanFootnoteText(element.inner);
+        return text || null;
+    }
+    return null;
+}
+
+function isFootnoteRefAnchor(tag: string, label: string): boolean {
+    const epubType = getXmlAttr(tag, "epub:type") ?? "";
+    const role = getXmlAttr(tag, "role") ?? "";
+    const className = getXmlAttr(tag, "class") ?? "";
+    if (/\bnoteref\b/i.test(epubType) || /\bdoc-noteref\b/i.test(role)) return true;
+    if (/(footnote|endnote|noteref)/i.test(className)) return true;
+    // Unmarked: short numeric/bracketed label linking to a fragment.
+    const trimmed = label.trim();
+    return trimmed.length <= 8 && /^[\[【(（]?\s*(\d+|[a-zA-Z]|[*†‡§])\s*[\]】)）.]?$/.test(trimmed);
+}
+
+/**
+ * Extract readable text from HTML/XHTML content. Footnote reference anchors
+ * resolved via `resolveFootnote` become markers recorded in `footnotes`
+ * (paragraph index + char offset + label + note text); unresolved anchors
+ * keep their label as plain text.
+ */
+function extractTextFromHtml(
+    html: string,
+    resolveFootnote?: (href: string) => string | null,
+): { title: string; paragraphs: string[]; footnotes: ParsedFootnote[] } {
+    let body = html
         .replace(/<script\b[\s\S]*?<\/script>/gi, "")
         .replace(/<style\b[\s\S]*?<\/style>/gi, "")
         .replace(/<!--[\s\S]*?-->/g, "");
 
+    const pendingNotes: Array<{ label: string; text: string }> = [];
+    if (resolveFootnote) {
+        body = body.replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi, (anchor, inner: string) => {
+            const openTag = anchor.slice(0, anchor.indexOf(">") + 1);
+            const href = getXmlAttr(openTag, "href");
+            if (!href || !href.includes("#")) return anchor;
+            const label = stripHtmlTags(inner).trim();
+            if (!isFootnoteRefAnchor(openTag, label)) return anchor;
+            const text = resolveFootnote(href);
+            if (!text) return anchor;
+            const index = pendingNotes.length;
+            pendingNotes.push({ label: label || String(index + 1), text });
+            return `\uE000FN${index}\uE001`;
+        });
+    }
+
     const titleMatch = body.match(/<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/i)
         || body.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
-    const title = titleMatch ? stripHtmlTags(titleMatch[1]).trim() : "";
+    const title = titleMatch ? stripHtmlTags(titleMatch[1]).replace(FOOTNOTE_MARKER_RE, "").trim() : "";
 
     // Turn block-level boundaries into paragraph breaks, then strip tags.
     // (Regex-matching <p>/<div> pairs breaks on nested divs, which are
@@ -563,12 +733,44 @@ function extractTextFromHtml(html: string): { title: string; paragraphs: string[
         .replace(/<\/(?:p|div|li|h[1-6]|section|article|blockquote|tr|figcaption|pre)>/gi, "\n\n")
         .replace(/<(?:p|div|li|h[1-6]|section|article|blockquote|hr)\b[^>]*>/gi, "\n\n");
     const plainText = decodeXmlEntities(withBreaks.replace(/<[^>]+>/g, ""));
-    const paragraphs = plainText
+    const rawParagraphs = plainText
         .split(/\n{2,}/)
         .map((p) => p.replace(/[ \t\u00A0]+/g, " ").replace(/\n+/g, "\n").trim())
-        .filter((p) => p.length > 0 && p !== title);
+        .filter((p) => p.length > 0 && p.replace(FOOTNOTE_MARKER_RE, "").trim() !== title);
 
-    return { title, paragraphs };
+    const paragraphs: string[] = [];
+    const footnotes: ParsedFootnote[] = [];
+    for (const raw of rawParagraphs) {
+        const paragraphIndex = paragraphs.length;
+        let removedLength = 0;
+        const cleaned = raw.replace(FOOTNOTE_MARKER_RE, (marker, indexText: string, offsetInRaw: number) => {
+            const note = pendingNotes[Number(indexText)];
+            if (note) {
+                footnotes.push({
+                    paragraphIndex,
+                    offset: Math.max(0, offsetInRaw - removedLength),
+                    label: note.label,
+                    text: note.text,
+                });
+            }
+            removedLength += marker.length;
+            return "";
+        }).trim();
+        // A paragraph that was only footnote markers attaches its notes to
+        // the previous paragraph instead of leaving an empty paragraph.
+        if (!cleaned && paragraphs.length > 0) {
+            for (const note of footnotes) {
+                if (note.paragraphIndex === paragraphIndex) {
+                    note.paragraphIndex = paragraphs.length - 1;
+                    note.offset = paragraphs[paragraphs.length - 1].length;
+                }
+            }
+            continue;
+        }
+        paragraphs.push(cleaned);
+    }
+
+    return { title, paragraphs, footnotes };
 }
 
 function stripHtmlTags(html: string): string {

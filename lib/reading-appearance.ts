@@ -5,11 +5,15 @@ import { openIndexedDbAtLeast } from "./idb-open";
 
 export type ReadingFontFamilyId = "system" | "song" | "serif" | "sans" | "custom";
 
+export type ReadingWritingMode = "horizontal" | "vertical";
+
 export type ReadingAppearance = {
     fontFamily: ReadingFontFamilyId;
     fontSize: number;
     textColor: string;
     lineHeight: number;
+    /** 橫排（預設）/ 豎排（vertical-rl，由右至左） */
+    writingMode: ReadingWritingMode;
     customFontName?: string;
 };
 
@@ -33,6 +37,7 @@ export const DEFAULT_READING_APPEARANCE: ReadingAppearance = {
     fontSize: 20,
     textColor: "#111111",
     lineHeight: 2.3,
+    writingMode: "horizontal",
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -55,8 +60,9 @@ function normalizeAppearance(raw: Partial<ReadingAppearance> | null | undefined)
     const customFontName = typeof raw?.customFontName === "string" && raw.customFontName.trim()
         ? raw.customFontName.trim()
         : undefined;
+    const writingMode: ReadingWritingMode = raw?.writingMode === "vertical" ? "vertical" : "horizontal";
 
-    return { fontFamily, fontSize, textColor, lineHeight, customFontName };
+    return { fontFamily, fontSize, textColor, lineHeight, writingMode, customFontName };
 }
 
 export function resolveReadingFontFamily(fontFamily: ReadingFontFamilyId, customFontFamily?: string): string {

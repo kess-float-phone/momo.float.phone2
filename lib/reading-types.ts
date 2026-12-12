@@ -9,12 +9,24 @@ export type Book = {
     createdAt: string;
 };
 
+/** EPUB 註腳/註釋：錨點在某段落的字元位置，點擊彈浮窗顯示 text */
+export type ChapterFootnote = {
+    paragraphIndex: number;
+    /** 錨點在該段落文字中的字元 offset（註釋標記應插入的位置） */
+    offset: number;
+    /** 顯示標籤，如 "1"、"[1]"、"注1" */
+    label: string;
+    text: string;
+};
+
 export type BookChapter = {
     id: string;
     bookId: string;
     index: number;
     title: string;
     paragraphs: string[];
+    /** EPUB only: 註腳/註釋對應關係 */
+    footnotes?: ChapterFootnote[];
     /** PDF only: synthetic page chunk start (1-based) */
     pageStart?: number;
     /** PDF only: synthetic page chunk end (1-based) */
