@@ -1283,7 +1283,7 @@ function parseNotesBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const matches = [...source.matchAll(/^#\s*備忘錄(\d+)\s*$/gm)];
+  const matches = [...source.matchAll(/^#{1,3}\s*[備备][忘][錄录]\s*(\d+)\s*[:：]?\s*$/gm)];
   if (matches.length === 0) {
     return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #備忘錄N 分割槽" };
   }
@@ -1364,7 +1364,7 @@ function parseEmailBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const matches = [...source.matchAll(/^#\s*郵件(\d+)\s*$/gm)];
+  const matches = [...source.matchAll(/^#{1,3}\s*[郵邮]件\s*(\d+)\s*[:：]?\s*$/gm)];
   if (matches.length === 0) {
     return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #郵件N 分割槽" };
   }
@@ -1469,6 +1469,22 @@ function parseTakeoutAmount(value: string | undefined): number {
   return parseCheckPhoneMetricValue(value, /[¥￥$＄元塊錢]/g);
 }
 
+const SIMPLIFIED_TAG_CHAR_MAP: Record<string, string> = {
+  备: "備", 录: "錄", 标: "標", 题: "題", 时: "時", 间: "間", 顶: "頂", 签: "籤",
+  图: "圖", 邮: "郵", 会: "會", 话: "話", 账: "賬", 户: "戶", 观: "觀", 记: "記",
+  频: "頻", 订: "訂", 阅: "閱", 赞: "贊", 过: "過", 动: "動", 态: "態", 贴: "貼",
+  发: "發", 评: "評", 论: "論", 游: "遊", 戏: "戲", 库: "庫", 愿: "願", 单: "單",
+  药: "藥", 饮: "飲", 视: "視", 辑: "輯", 线: "線", 绪: "緒", 联: "聯", 络: "絡",
+  称: "稱", 号: "號", 备註: "備註", 内: "內", 响: "響", 应: "應", 对: "對", 象: "象",
+  价: "價", 格: "格", 类: "類", 型: "型", 员: "員", 数: "數", 长: "長", 乐: "樂",
+  听: "聽", 读: "讀", 写: "寫", 画: "畫", 册: "冊", 夹: "夾", 历: "歷", 览: "覽",
+  选: "選", 择: "擇", 详: "詳", 细: "細", 简: "簡", 介: "介", 绍: "紹", 术: "術",
+};
+
+function normalizeTaggedFieldKey(key: string): string {
+  return key.replace(/./g, (ch) => SIMPLIFIED_TAG_CHAR_MAP[ch] ?? ch).trim();
+}
+
 function parseTakeoutTaggedFields(block: string): Record<string, string> {
   const fields: Record<string, string> = {};
   const lines = stripJsonWrapperNoise(block).replace(/\r/g, "").split("\n");
@@ -1487,7 +1503,7 @@ function parseTakeoutTaggedFields(block: string): Record<string, string> {
     const match = line.match(/^\[([^\]]+)\]\s*(.*)$/);
     if (match) {
       flush();
-      currentKey = match[1]?.trim() || "";
+      currentKey = normalizeTaggedFieldKey(match[1] || "");
       buffer = [match[2] ?? ""];
       continue;
     }
@@ -3512,7 +3528,7 @@ function parseDouyinTaggedFields(block: string): Record<string, string> {
     const match = line.match(/^\[([^\]]+)\]\s*(.*)$/);
     if (match) {
       flush();
-      currentKey = match[1]?.trim() || "";
+      currentKey = normalizeTaggedFieldKey(match[1] || "");
       buffer = [match[2] ?? ""];
       continue;
     }
@@ -3904,7 +3920,7 @@ function parseTelegramBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const matches = [...source.matchAll(/^#\s*會話(\d+)\s*$/gm)];
+  const matches = [...source.matchAll(/^#{1,3}\s*[會会][話话]\s*(\d+)\s*[:：]?\s*$/gm)];
   if (matches.length === 0) {
     return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #會話N 分割槽" };
   }
