@@ -34,7 +34,7 @@ import {
     TOOLBOX_MANAGEMENT_CAPABILITY_ID,
 } from "@/lib/internal-capability-storage";
 import { discoverMcpTools, startMcpOAuth } from "@/lib/tool-executor";
-import { loginInstagram, parseManualIgCookie } from "@/lib/ig-login";
+import { loginInstagram, parseManualIgCookie, sendIgChallengeEmailCode, submitIgChallengeCode, type IgChallengeState } from "@/lib/ig-login";
 import { getMaxToolRounds, loadChatAppSettings, saveChatAppSettings } from "@/lib/chat-storage";
 import { SettingsContext } from "@/components/phone-settings-app";
 import { Toggle, Input, Textarea, Select } from "@/components/ui/form";
@@ -110,18 +110,46 @@ function IgLoginForm({ cookie, onCookie }: { cookie: string; onCookie: (cookie: 
     const [busy, setBusy] = useState(false);
     const [status, setStatus] = useState("");
     const [checkpointUrl, setCheckpointUrl] = useState("");
+    const [challenge, setChallenge] = useState<IgChallengeState | null>(null);
+    const [challengeStage, setChallengeStage] = useState<"send_code" | "enter_code" | "">("");
+    const [verifyCode, setVerifyCode] = useState("");
     const [manualCookie, setManualCookie] = useState("");
     const [proxyUrl, setProxyUrl] = useState(() => { try { return localStorage.getItem("float_social_proxy_urls") || localStorage.getItem("float_social_proxy_url") || ""; } catch { return ""; } });
     const loggedIn = /sessionid=/.test(cookie);
     const submit = async () => {
         if (busy) return;
-        setBusy(true); setCheckpointUrl(""); setStatus("登入中…（先直連手機 IP，被擋才走代理）");
+        setBusy(true); setCheckpointUrl(""); setChallenge(null); setChallengeStage(""); setVerifyCode("");
+        setStatus("登入中…（經代理走 mobile 登入，密碼只送一次）");
         const pwd = password; setPassword("");
         try {
             try { if (proxyUrl.trim()) { localStorage.setItem("float_social_proxy_urls", proxyUrl.trim()); localStorage.setItem("float_social_proxy_url", proxyUrl.trim().split(/[\n,;\s]+/)[0]); } else { localStorage.removeItem("float_social_proxy_urls"); localStorage.removeItem("float_social_proxy_url"); } } catch { /* ignore */ }
             const result = await loginInstagram(username, pwd, proxyUrl);
             if (result.ok) { onCookie(result.cookie); setStatus(`已登入 @${result.username}，海巡限動/留言/回脆都能用了。`); }
-            else { setStatus(result.error); setCheckpointUrl(result.checkpointUrl || ""); }
+            else {
+                setStatus(result.error);
+                setCheckpointUrl(result.checkpointUrl || "");
+                setChallenge(result.challenge || null);
+                setChallengeStage(result.challengeStage || "");
+            }
+        } finally { setBusy(false); }
+    };
+    const sendCode = async () => {
+        if (busy || !challenge) return;
+        setBusy(true); setStatus("寄驗證碼中…（只寄一次，不要連按）");
+        try {
+            const result = await sendIgChallengeEmailCode(challenge);
+            if (result.ok) { onCookie(result.cookie); setChallenge(null); setChallengeStage(""); setStatus(`已登入 @${result.username}，海巡限動/留言/回脆都能用了。`); }
+            else { setStatus(result.error); setChallenge(result.challenge || null); setChallengeStage(result.challengeStage || ""); }
+        } finally { setBusy(false); }
+    };
+    const submitCode = async () => {
+        if (busy || !challenge || !verifyCode.trim()) return;
+        setBusy(true); setStatus("驗證中…");
+        const code = verifyCode; setVerifyCode("");
+        try {
+            const result = await submitIgChallengeCode(challenge, code);
+            if (result.ok) { onCookie(result.cookie); setChallenge(null); setChallengeStage(""); setStatus(`已登入 @${result.username}，海巡限動/留言/回脆都能用了。`); }
+            else { setStatus(result.error); setChallenge(result.challenge || null); setChallengeStage(result.challengeStage || ""); }
         } finally { setBusy(false); }
     };
     return (
@@ -136,7 +164,7 @@ function IgLoginForm({ cookie, onCookie }: { cookie: string; onCookie: (cookie: 
                 <>
                     <Input value={username} placeholder="IG 帳號" onChange={e => setUsername(e.target.value)} />
                     <Input type="password" value={password} placeholder="IG 密碼（不儲存）" onChange={e => setPassword(e.target.value)} />
-                    <button className="ui-link-btn self-start" disabled={busy || !password} onClick={submit}>{busy ? "登入中…" : "登入 IG（直連優先）"}</button>
+                    <button className="ui-link-btn self-start" disabled={busy || !password} onClick={submit}>{busy ? "處理中…" : "登入 IG（經代理）"}</button>
                     <label className="menu-desc ml-1">備用代理網址（選填，一行一個：Supabase／Netlify／Deno／Cloudflare，登入會先探測哪個沒被擋；留空用內建代理）</label>
                     <Textarea value={proxyUrl} placeholder={"https://xxx.functions.supabase.co/social-proxy\nhttps://xxx.netlify.app/.netlify/functions/social-proxy"} onChange={e => setProxyUrl(e.target.value)} />
                     <label className="menu-desc ml-1">手動 Cookie（代理被 IG 429 擋時用）</label>
@@ -146,13 +174,22 @@ function IgLoginForm({ cookie, onCookie }: { cookie: string; onCookie: (cookie: 
                 </>
             )}
             {status && <span className="menu-desc ml-1">{status}</span>}
+            {challenge && challengeStage === "send_code" && !loggedIn && (
+                <button className="ui-link-btn self-start" disabled={busy} onClick={sendCode}>寄驗證碼到他的 Gmail</button>
+            )}
+            {challenge && challengeStage === "enter_code" && !loggedIn && (
+                <>
+                    <Input value={verifyCode} placeholder="輸入 Gmail 驗證碼（不儲存）" inputMode="numeric" autoComplete="one-time-code" onChange={e => setVerifyCode(e.target.value)} />
+                    <button className="ui-link-btn self-start" disabled={busy || !verifyCode.trim()} onClick={submitCode}>送出驗證碼</button>
+                </>
+            )}
             {checkpointUrl && !loggedIn && (
                 <>
                     <a className="ui-link-btn self-start" href={checkpointUrl} target="_blank" rel="noopener noreferrer">開啟 IG 安全驗證</a>
                     <span className="menu-desc ml-1">在 IG 頁面完成驗證後，回到這裡重新輸入密碼再按一次登入（帳號已保留，不會自動重試）。</span>
                 </>
             )}
-            <span className="menu-desc ml-1">密碼只用於這次登入、不會儲存；只保存登入態供角色海巡、申請追蹤（IG _yeh.qh；Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv，未追蹤自動申請）、按讚、回覆 IG 本帳限動、回 Threads 小帳與 Threads 私訊小帳。自動化操作有被 IG 限流或封號的風險。IG 只看本帳 _yeh.qh：貼文可查看/按讚、不能留言，想聊只能在小手機聊天裡討論，限時動態可以回覆；小帳 pai_miao 只在 Threads，可按讚/回覆/Threads 私訊，本帳貼文連結可傳到 Threads 小帳私訊，已寫入護欄。若 IG 要求驗證碼/checkpoint，請先在 Safari 登入完成驗證再回來。</span>
+            <span className="menu-desc ml-1">密碼只用於這次登入、不會儲存；只保存登入態供角色海巡、申請追蹤（IG _yeh.qh；Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv，未追蹤自動申請）、按讚、回覆 IG 本帳限動、回 Threads 小帳與 Threads 私訊小帳。自動化操作有被 IG 限流或封號的風險。IG 只看本帳 _yeh.qh：貼文可查看/按讚、不能留言，想聊只能在小手機聊天裡討論，限時動態可以回覆；小帳 pai_miao 只在 Threads，可按讚/回覆/Threads 私訊，本帳貼文連結可傳到 Threads 小帳私訊，已寫入護欄。若 IG 要求驗證碼/checkpoint，會在這裡經同一個代理寄碼到他的 Gmail 完成驗證，不要去 Safari 驗證（手機 IP 驗證不會白名單代理 IP）。</span>
         </div>
     );
 }
