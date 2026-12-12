@@ -4320,6 +4320,34 @@ async function replyThreadsPost(tool: RestToolConfig, postUrl: string, action: s
 
 async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
     const platformRaw = String(args.platform ?? "").trim().toLowerCase();
+    const handleRaw = String(args.handle ?? args.username ?? args.account ?? "").trim().toLowerCase();
+    // 一次巡全部帳號（自動海巡用）：IG 本帳含限動 + Threads 四個帳號，
+    // 逐個執行既有單帳號海巡後彙總，避免工具輪數不夠逐個呼叫。
+    if (platformRaw === "all" || handleRaw === "all" || platformRaw === "全部" || handleRaw === "全部") {
+        const targets: Record<string, unknown>[] = [
+            { platform: "instagram", handle: SOCIAL_MAIN_HANDLE, stories: true },
+            { platform: "threads", handle: SOCIAL_MAIN_HANDLE },
+            { platform: "threads", handle: SOCIAL_SMALL_HANDLE },
+            { platform: "threads", handle: "ollieeee41" },
+            { platform: "threads", handle: "ollie_xiv" },
+        ];
+        const sections: string[] = ["【自動海巡：全部帳號】"];
+        const attachments: MediaAttachment[] = [];
+        let anySuccess = false;
+        for (const target of targets) {
+            const result = await executeSocialPatrolTool(tool, target, signal);
+            sections.push("", result.success ? (result.data ?? "") : (result.error ?? "海巡失敗"));
+            if (result.success) anySuccess = true;
+            if (result.mediaAttachments?.length) attachments.push(...result.mediaAttachments);
+        }
+        sections.push("", "全部帳號海巡完畢。只能根據上面實際看到的內容反應；標示「新出現」或限動才是新動態，沒新動態就不要硬聊、不要編造。");
+        return {
+            name: tool.name,
+            success: anySuccess,
+            ...(anySuccess ? { data: sections.join("\n") } : { error: sections.join("\n") }),
+            mediaAttachments: attachments.length ? attachments : undefined,
+        };
+    }
     const platform: SocialPlatform | null = /thread|脆/.test(platformRaw) ? "threads"
         : /insta|ig/.test(platformRaw) ? "instagram" : null;
     const handle = String(args.handle ?? args.username ?? args.account ?? "").trim().replace(/^@/, "");

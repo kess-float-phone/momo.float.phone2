@@ -648,13 +648,13 @@ const BUILTIN_SEARCH: RestToolConfig = {
 const BUILTIN_SOCIAL_PATROL: RestToolConfig = {
     id: "builtin_social_patrol",
     name: "社群海巡",
-    description: "實際去看她的 IG 本帳或 Threads 帳號最新動態（platform 填 instagram 或 threads，handle 填帳號 ID，不含 @）。IG 只看本帳 _yeh.qh，不巡小帳的 IG；小帳 pai_miao 只在 Threads。追蹤清單：IG _yeh.qh，Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv——已在工具箱登入 caleb613_xyz 時，海巡會自動確保清單都申請追蹤（未追蹤自動申請、已追蹤/已申請略過）；私人帳號要等對方接受追蹤後才看得到，接受前誠實說看不到、禁止編造。登入後用登入態抓 IG 本帳貼文與脆文；沒登入只能看公開內容與搜尋引擎收錄的貼文。想看 IG 本帳限動加 stories=true（需已登入，不會標記已看）。禁止沒巡就假裝看過、禁止編造貼文；巡不到就誠實說，請使用者貼連結。權限：IG 本帳貼文可查看、可按讚、不能留言，想聊只能在小手機聊天裡討論，IG 限時動態可以回覆；Threads 小帳 pai_miao 可按讚、回覆、Threads 私訊；Threads 本帳與其他帳號只看、可按讚，不回覆。互動用「社群留言按讚」工具。",
+    description: "實際去看她的 IG 本帳或 Threads 帳號最新動態（platform 填 instagram 或 threads，handle 填帳號 ID，不含 @；platform 填 all 則一次巡全部帳號：IG 本帳含限動＋Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv，自動海巡時用）。IG 只看本帳 _yeh.qh，不巡小帳的 IG；小帳 pai_miao 只在 Threads。追蹤清單：IG _yeh.qh，Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv——已在工具箱登入 caleb613_xyz 時，海巡會自動確保清單都申請追蹤（未追蹤自動申請、已追蹤/已申請略過）；私人帳號要等對方接受追蹤後才看得到，接受前誠實說看不到、禁止編造。登入後用登入態抓 IG 本帳貼文與脆文；沒登入只能看公開內容與搜尋引擎收錄的貼文。想看 IG 本帳限動加 stories=true（需已登入，不會標記已看）。禁止沒巡就假裝看過、禁止編造貼文；巡不到就誠實說，請使用者貼連結。權限：IG 本帳貼文可查看、可按讚、不能留言，想聊只能在小手機聊天裡討論，IG 限時動態可以回覆；Threads 小帳 pai_miao 可按讚、回覆、Threads 私訊；Threads 本帳與其他帳號只看、可按讚，不回覆。互動用「社群留言按讚」工具。系統每天不定時至少兩次自動觸發你海巡全部帳號（platform=all），有新動態才在聊天裡反應，沒新動態不要硬聊。",
     endpoint: "https://www.instagram.com/{{{handle}}}/",
     method: "GET",
     parameterSchema: JSON.stringify({
         type: "object",
         properties: {
-            platform: { type: "string", description: "instagram 或 threads" },
+            platform: { type: "string", description: "instagram、threads，或 all（一次巡全部帳號，handle 可省略）" },
             handle: { type: "string", description: "帳號 ID，不含 @；IG 只填本帳 _yeh.qh，小帳 pai_miao 只用 threads" },
             stories: { type: "boolean", description: "true 時同時看 IG 本帳 _yeh.qh 限動（需已在工具箱登入）；使用者要你看限動時填 true" },
         },
