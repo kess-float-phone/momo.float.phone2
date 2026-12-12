@@ -3401,6 +3401,25 @@ function parseBraveResults(html: string): WebSearchHit[] {
     return hits;
 }
 
+// Brave Search API（JSON）：https://api.search.brave.com/res/v1/web/search
+// 回應形狀 { web: { results: [{ title, url, description }] } }。
+// 免費方案每月 2000 次，需 Key；機房 IP 也能用（不像免費網頁版會被擋）。
+function parseBraveApiResults(text: string): WebSearchHit[] {
+    try {
+        const data = JSON.parse(text);
+        const results = Array.isArray(data?.web?.results) ? data.web.results : [];
+        return results
+            .map((r: { title?: unknown; url?: unknown; description?: unknown }) => ({
+                title: String(r?.title ?? "").trim(),
+                url: String(r?.url ?? "").trim(),
+                snippet: String(r?.description ?? "").trim(),
+            }))
+            .filter((hit) => hit.title && hit.url.startsWith("http"));
+    } catch {
+        return [];
+    }
+}
+
 function parseBingResults(html: string): WebSearchHit[] {
     const hits: WebSearchHit[] = [];
     const blocks = html.split(/<li class="b_algo"/i).slice(1);
@@ -3436,6 +3455,48 @@ async function executeWebSearchTool(tool: RestToolConfig, args: Record<string, u
     ];
 
     let lastError = "";
+    // Brave Search API 優先（需在 API 設定頁填入免費 Key）：正規 API 不擋機房 IP。
+    // 沒 Key 時跳過，沿用下方免費網頁搜尋。
+    let braveApiKey = "";
+    try {
+        braveApiKey = (typeof localStorage !== "undefined" ? localStorage.getItem("float_brave_search_api_key") || "" : "").trim();
+    } catch { /* ignore */ }
+    if (braveApiKey) {
+        for (const query of queries) {
+            try {
+                throwIfAborted(signal);
+                const res = await proxyFetch(`https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=10&search_lang=zh-hant&text_decorations=false`, { method: "GET", headers: { "X-Subscription-Token": braveApiKey, "Accept": "application/json" }, signal, timeoutMs: 30_000 });
+                if (res.status < 200 || res.status >= 300) {
+                    lastError = `Brave API HTTP ${res.status}`;
+                    continue;
+                }
+                const hits = parseBraveApiResults(res.text);
+                if (hits.length === 0) {
+                    lastError = "Brave API 無結果";
+                    continue;
+                }
+                const lines = hits.map((hit, index) => [
+                    `${index + 1}. ${hit.title}`,
+                    `   連結：${hit.url}`,
+                    hit.snippet ? `   摘要：${hit.snippet.slice(0, 300)}` : "",
+                ].filter(Boolean).join("\n"));
+                return {
+                    name: tool.name,
+                    success: true,
+                    data: [
+                        `以下是「${query}」的實際搜尋結果（來源：Brave API）：`,
+                        ...lines,
+                        "",
+                        "下一步：用「檢視網頁」打開最相關的連結讀取正文後再回覆使用者，不要只憑標題猜內容。",
+                        WEB_HONESTY_NOTE,
+                    ].join("\n"),
+                };
+            } catch (err) {
+                if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+                lastError = err instanceof Error ? err.message : String(err);
+            }
+        }
+    }
     for (const query of queries) {
         for (const source of sources) {
             try {

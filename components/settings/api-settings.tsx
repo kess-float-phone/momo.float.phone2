@@ -44,6 +44,8 @@ export function ApiSettings() {
     const [fetchedModels, setFetchedModels] = useState<Record<string, string[]>>({});
     const [isTesting, setIsTesting] = useState<Record<string, boolean>>({});
     const [testResult, setTestResult] = useState<Record<string, { success: boolean; message: string }>>({});
+    const [braveSearchKey, setBraveSearchKey] = useState("");
+    const [braveKeySaved, setBraveKeySaved] = useState(false);
 
     // Load from localStorage on mount
     useEffect(() => {
@@ -54,7 +56,19 @@ export function ApiSettings() {
             setConfigs(DEFAULT_CONFIGS);
             saveApiConfigs(DEFAULT_CONFIGS);
         }
+        try {
+            setBraveSearchKey(localStorage.getItem("float_brave_search_api_key") || "");
+        } catch { /* ignore */ }
         setIsLoaded(true);
+    }, []);
+
+    const updateBraveSearchKey = useCallback((value: string) => {
+        setBraveSearchKey(value);
+        setBraveKeySaved(false);
+        try {
+            localStorage.setItem("float_brave_search_api_key", value.trim());
+            setBraveKeySaved(true);
+        } catch { /* ignore */ }
     }, []);
 
     const persist = useCallback((newConfigs: ApiConfig[]) => {
@@ -280,6 +294,21 @@ export function ApiSettings() {
                     ))}
                 </div>
             )}
+
+            <div className="ui-config-card flex flex-col gap-2" style={{ padding: "12px" }}>
+                <span className="text-[calc(14.4px*var(--app-text-scale,1))] font-bold leading-tight text-[var(--c-text-title)]">網頁搜尋 API（Brave Search）</span>
+                <span className="menu-desc">小手機查網頁用的搜尋 API。免費方案每月 2000 次，到 brave.com/search/api 註冊後把 Key 貼在下面，儲存後立即生效。沒填時會改用免費網頁搜尋（常被搜尋引擎擋下）。</span>
+                <div className="flex flex-col gap-1">
+                    <label className="menu-desc ml-1">Brave Search API Key</label>
+                    <Input
+                        type="password"
+                        value={braveSearchKey}
+                        onChange={(e) => updateBraveSearchKey(e.target.value)}
+                        placeholder="BSA-..."
+                    />
+                </div>
+                {braveKeySaved && braveSearchKey && <span className="menu-desc">已儲存</span>}
+            </div>
 
             {editingId && (
                 <div className="modal-overlay modal-overlay-bottom">
