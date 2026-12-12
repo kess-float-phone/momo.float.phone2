@@ -501,7 +501,9 @@ function CheckPhoneMessageContent({
 
 function getMomentMediaDescription(item: CheckPhoneChatMomentItem): string {
   const photoDescription = item.photoDescription?.trim();
-  if (photoDescription) return photoDescription;
+  // 已存入的舊動態描述可能帶著「不使用參考圖：」這類生成提示雜字，顯示時去掉；
+  // 新生成的動態由解析層在存入前去掉，這裡是顯示層的兜底。
+  if (photoDescription) return photoDescription.replace(/^((不使用參考圖|不使用参考图)[：:]*)+/, "").trim();
 
   const mediaLabel = item.mediaLabel.trim();
   if (
@@ -2094,10 +2096,6 @@ export function CheckPhoneChatPage({
                     message,
                     messages[index - 1],
                   );
-                  const groupedWithNext = isSameBubbleSender(
-                    message,
-                    messages[index + 1],
-                  );
                   return (
                     <div
                       key={message.id}
@@ -2110,6 +2108,28 @@ export function CheckPhoneChatPage({
                         marginTop: index === 0 ? 0 : groupedWithPrevious ? "3px" : "13px",
                       }}
                     >
+                      {!groupedWithPrevious ? (
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            fontSize: "calc(10px*var(--app-text-scale,1))",
+                            color: "rgba(62, 67, 95, 0.38)",
+                            marginBottom: "4px",
+                            marginLeft: outgoing ? 0 : "46px",
+                            marginRight: 0,
+                            padding: "0 4px",
+                          }}
+                        >
+                            {speakerLabel ? (
+                              <span style={{ color: "#7b57e8", fontWeight: 600 }}>
+                                {speakerLabel}
+                              </span>
+                            ) : null}
+                          <time>{formatCheckPhoneDisplayTime(message.timeLabel)}</time>
+                        </div>
+                      ) : null}
                       <div
                         style={{
                           display: "flex",
@@ -2173,28 +2193,6 @@ export function CheckPhoneChatPage({
                           </span>
                         </div>
                       </div>
-                      {!groupedWithNext ? (
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "6px",
-                            fontSize: "calc(10px*var(--app-text-scale,1))",
-                            color: "rgba(62, 67, 95, 0.38)",
-                            marginTop: "4px",
-                            marginLeft: outgoing ? 0 : "46px",
-                            marginRight: 0,
-                            padding: "0 4px",
-                          }}
-                        >
-                            {speakerLabel ? (
-                              <span style={{ color: "#7b57e8", fontWeight: 600 }}>
-                                {speakerLabel}
-                              </span>
-                            ) : null}
-                          <time>{formatCheckPhoneDisplayTime(message.timeLabel)}</time>
-                        </div>
-                      ) : null}
                     </div>
                   );
                 })}
