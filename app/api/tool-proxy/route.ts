@@ -136,6 +136,12 @@ export async function POST(req: NextRequest) {
         if (sessionId) responseHeaders["mcp-session-id"] = sessionId;
         const wwwAuth = res.headers.get("www-authenticate");
         if (wwwAuth) responseHeaders["www-authenticate"] = wwwAuth;
+        // IG 登入等流程需要上游 Set-Cookie（sessionid 等）：用自訂 header 回傳，
+        // 每行一條，避免瀏覽器把第三方 cookie 種到 float 網域。
+        const setCookies = typeof res.headers.getSetCookie === "function"
+            ? res.headers.getSetCookie()
+            : [res.headers.get("set-cookie")].filter(Boolean) as string[];
+        if (setCookies.length) responseHeaders["x-proxy-set-cookie"] = setCookies.join("\n");
 
         // SSE_DISCOVER: just get the endpoint path
         if (method === "SSE_DISCOVER") {

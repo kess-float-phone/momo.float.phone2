@@ -34,6 +34,7 @@ import {
     TOOLBOX_MANAGEMENT_CAPABILITY_ID,
 } from "@/lib/internal-capability-storage";
 import { discoverMcpTools, startMcpOAuth } from "@/lib/tool-executor";
+import { loginInstagram } from "@/lib/ig-login";
 import { getMaxToolRounds, loadChatAppSettings, saveChatAppSettings } from "@/lib/chat-storage";
 import { SettingsContext } from "@/components/phone-settings-app";
 import { Toggle, Input, Textarea, Select } from "@/components/ui/form";
@@ -99,6 +100,45 @@ function customAppToolVisibilityLabel(tool: CustomAppToolEntry): string {
 
 function isCustomAppToolEnabled(tool: CustomAppToolEntry): boolean {
     return tool.enabled !== false;
+}
+
+// 社群留言按讚：IG 登入表單。密碼只存在當下 state，送出後立即清空，
+// 不儲存、不回顯；成功只把 session cookie 存入工具 fixedParams。
+function IgLoginForm({ cookie, onCookie }: { cookie: string; onCookie: (cookie: string) => void }) {
+    const [username, setUsername] = useState("caleb613_xyz");
+    const [password, setPassword] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [status, setStatus] = useState("");
+    const loggedIn = /sessionid=/.test(cookie);
+    const submit = async () => {
+        if (busy) return;
+        setBusy(true); setStatus("登入中…");
+        const pwd = password; setPassword("");
+        try {
+            const result = await loginInstagram(username, pwd);
+            if (result.ok) { onCookie(result.cookie); setStatus(`已登入 @${result.username}，海巡限動/留言/回脆都能用了。`); }
+            else setStatus(result.error);
+        } finally { setBusy(false); }
+    };
+    return (
+        <div className="flex flex-col gap-2">
+            <label className="menu-desc ml-1">IG 登入（caleb613_xyz，Threads 共用）</label>
+            {loggedIn ? (
+                <>
+                    <span className="menu-desc ml-1">目前已登入（登入態已保存）。失效時重新登入即可。</span>
+                    <button className="ui-link-btn self-start" onClick={() => { onCookie(""); setStatus("已清除登入態。"); }}>清除登入態（登出）</button>
+                </>
+            ) : (
+                <>
+                    <Input value={username} placeholder="IG 帳號" onChange={e => setUsername(e.target.value)} />
+                    <Input type="password" value={password} placeholder="IG 密碼（不儲存）" onChange={e => setPassword(e.target.value)} />
+                    <button className="ui-link-btn self-start" disabled={busy || !password} onClick={submit}>{busy ? "登入中…" : "登入 IG"}</button>
+                </>
+            )}
+            {status && <span className="menu-desc ml-1">{status}</span>}
+            <span className="menu-desc ml-1">密碼只用於這次登入、不會儲存；只保存登入態供角色海巡限動、留言、回覆限動與回脆。自動化操作有被 IG 限流或封號的風險。本帳 _yeh.qh 不回覆、小帳 pai_miao 可回，已寫入護欄。若 IG 要求驗證碼/checkpoint，請先在 Safari 登入完成驗證再回來。</span>
+        </div>
+    );
 }
 
 export function ToolboxSettings() {
@@ -1306,15 +1346,17 @@ export function ToolboxSettings() {
                         <ContentDialog title={title} confirmLabel="完成" onConfirm={onConfirm} onCancel={onCancel}>
                             <div className="flex flex-col gap-3">
                                 <span className="menu-desc">{editRest.description}</span>
-                                {apiKeyField && (
+                                {editRest.id === "builtin_social_interact" ? (
+                                    <IgLoginForm cookie={editRest.fixedParams?.session_cookie ?? ""}
+                                        onCookie={cookie => setR({ fixedParams: { ...editRest.fixedParams, session_cookie: cookie }, enabled: cookie ? true : editRest.enabled })} />
+                                ) : apiKeyField && (
                                 <div className="flex flex-col gap-1">
-                                    <label className="menu-desc ml-1">{editRest.id === "builtin_social_interact" ? "IG 登入 Cookie（caleb613_xyz）" : "API Key"}</label>
-                                    <Input type="password" value={editRest.fixedParams?.[apiKeyField] ?? ""} placeholder={editRest.id === "builtin_social_interact" ? "sessionid=...; csrftoken=..." : "填入你的 API Key"}
+                                    <label className="menu-desc ml-1">API Key</label>
+                                    <Input type="password" value={editRest.fixedParams?.[apiKeyField] ?? ""} placeholder="填入你的 API Key"
                                         onChange={e => setR({ fixedParams: { ...editRest.fixedParams, [apiKeyField]: e.target.value } })} />
                                     <span className="menu-desc ml-1">
                                         {editRest.id === "builtin_weather" && "去 weatherapi.com 免費註冊獲取"}
                                         {editRest.id === "builtin_search" && "去 tavily.com 免費註冊獲取"}
-                                        {editRest.id === "builtin_social_interact" && "啟用後角色會用 caleb613_xyz 在 IG 留言/按讚/回覆限動，海巡看限動也共用這份 Cookie；自動化操作有被 IG 限流或封號的風險，Cookie 失效時需重新登入取得。本帳 _yeh.qh 不回覆、小帳 pai_miao 可回，已寫入護欄"}
                                     </span>
                                 </div>
                                 )}
@@ -1325,7 +1367,7 @@ export function ToolboxSettings() {
                                 </div>
                                 )}
                                 {(editRest.id === "builtin_web_search" || editRest.id === "builtin_web_reader" || editRest.id === "builtin_social_patrol") && (
-                                    <span className="menu-desc ml-1">免 API Key，經服務端代理抓取；被登入牆擋下時角色會誠實說看不到。看 IG 限動需另外啟用「社群留言按讚」並填入 caleb613_xyz 的 Cookie。</span>
+                                    <span className="menu-desc ml-1">免 API Key，經服務端代理抓取；被登入牆擋下時角色會誠實說看不到。看 IG 限動需在「社群留言按讚」登入 caleb613_xyz。</span>
                                 )}
                             </div>
                         </ContentDialog>

@@ -648,7 +648,7 @@ const BUILTIN_SEARCH: RestToolConfig = {
 const BUILTIN_SOCIAL_PATROL: RestToolConfig = {
     id: "builtin_social_patrol",
     name: "社群海巡",
-    description: "實際去看某個 IG 或 Threads 公開帳號的最新動態：抓主頁簡介/粉絲數，並透過搜尋引擎找出該帳號被收錄的公開貼文連結、逐篇讀取文案，標出上次海巡後新出現的貼文。使用者要你去巡他的 IG/脆、看他最近發了什麼、或你主動想關心他的社群動態時用本工具（platform 填 instagram 或 threads，handle 填帳號 ID，不含 @）。只能看到公開內容與搜尋引擎已收錄的貼文，最新貼文可能還沒被收錄而漏看；私人帳號看不到。想看 IG 限動時加 stories=true：需使用者已在工具箱啟用「社群留言按讚」並填入你的 IG 登入 Cookie（caleb613_xyz），用你的帳號登入態看限動畫面（不會標記已看）；沒啟用就誠實說看不到限動。禁止沒巡就假裝看過、禁止編造貼文；巡不到就誠實說，並請使用者貼貼文連結。看完後可以自然地在聊天裡提起你看到的內容，或決定是否用「社群留言按讚」工具去留言/回覆限動（該工具需使用者另外啟用並填入登入 Cookie）。重要規則：她的本帳 _yeh.qh 的貼文與限動都不回覆，只能看、只能在聊天裡提；小帳 pai_miao 的貼文與限動可以回。",
+    description: "實際去看某個 IG 或 Threads 公開帳號的最新動態：抓主頁簡介/粉絲數，並透過搜尋引擎找出該帳號被收錄的公開貼文連結、逐篇讀取文案，標出上次海巡後新出現的貼文。使用者要你去巡他的 IG/脆、看他最近發了什麼、或你主動想關心他的社群動態時用本工具（platform 填 instagram 或 threads，handle 填帳號 ID，不含 @）。只能看到公開內容與搜尋引擎已收錄的貼文，最新貼文可能還沒被收錄而漏看；私人帳號看不到。想看 IG 限動時加 stories=true：需使用者已在工具箱「社群留言按讚」登入你的 IG 帳號（caleb613_xyz），用你的帳號登入態看限動畫面（不會標記已看）；沒登入就誠實說看不到限動。禁止沒巡就假裝看過、禁止編造貼文；巡不到就誠實說，並請使用者貼貼文連結。看完後可以自然地在聊天裡提起你看到的內容，或決定是否用「社群留言按讚」工具去留言/回覆限動（該工具需使用者先在工具箱登入）。重要規則：她的本帳 _yeh.qh 的貼文與限動都不回覆，只能看、只能在聊天裡提；小帳 pai_miao 的貼文與限動可以回。",
     endpoint: "https://www.instagram.com/{{{handle}}}/",
     method: "GET",
     parameterSchema: JSON.stringify({
@@ -656,7 +656,7 @@ const BUILTIN_SOCIAL_PATROL: RestToolConfig = {
         properties: {
             platform: { type: "string", description: "instagram 或 threads" },
             handle: { type: "string", description: "帳號 ID，不含 @，例如 caleb613_xyz" },
-            stories: { type: "boolean", description: "true 時同時看 IG 限動（需留言工具已啟用並填 Cookie）；使用者要你看限動時填 true" },
+            stories: { type: "boolean", description: "true 時同時看 IG 限動（需已在工具箱登入）；使用者要你看限動時填 true" },
         },
         required: ["platform", "handle"],
     }),
@@ -671,13 +671,13 @@ const BUILTIN_SOCIAL_PATROL: RestToolConfig = {
 const BUILTIN_SOCIAL_INTERACT: RestToolConfig = {
     id: "builtin_social_interact",
     name: "社群留言按讚",
-    description: "用你自己的 IG 帳號（caleb613_xyz）對一篇 IG 貼文按讚、留言，或回覆一則 IG 限動（action=story_reply，handle 填限動主人帳號，story_index 填海巡限動時看到的編號，1 是最新）。必須先用「社群海巡」或「檢視網頁」實際看過內容，確定想回才用；留言/回覆要像你本人自然說的話，簡短、不要罐頭、不要洗版，同一篇/同一則只回一次。重要規則：她的本帳 _yeh.qh 的貼文與限動都不回覆（工具會擋下），小帳 pai_miao 的可以回。此工具預設關閉，需使用者在工具箱啟用並填入你的 IG 登入 Cookie 才能用（海巡看限動也共用這份 Cookie）；沒啟用或沒填 Cookie 時工具會失敗，那就只在聊天裡跟使用者說你想回什麼，不要假裝已經留言/回覆。Threads 留言目前不支援。",
+    description: "用你自己的帳號（caleb613_xyz）對 IG 貼文按讚、留言，回覆 IG 限動，或回覆 Threads（脆）貼文（post_url 填脆貼文連結）（action=story_reply，handle 填限動主人帳號，story_index 填海巡限動時看到的編號，1 是最新）。必須先用「社群海巡」或「檢視網頁」實際看過內容，確定想回才用；留言/回覆要像你本人自然說的話，簡短、不要罐頭、不要洗版，同一篇/同一則只回一次。重要規則：她的本帳 _yeh.qh 的貼文與限動都不回覆（工具會擋下），小帳 pai_miao 的可以回。此工具預設關閉，需使用者在工具箱登入你的 IG 帳號才能用（海巡看限動、巡脆、回脆共用同一登入態）；沒登入時工具會失敗，那就只在聊天裡跟使用者說你想回什麼，不要假裝已經留言/回覆。Threads 回覆為最佳努力，失敗就誠實說沒回成功。朋友歐哩 ollieeee41/ollie_xiv 可巡。",
     endpoint: "https://www.instagram.com/api/v1/media/",
     method: "POST",
     parameterSchema: JSON.stringify({
         type: "object",
         properties: {
-            post_url: { type: "string", description: "IG 貼文/Reel 完整連結，例如 https://www.instagram.com/p/XXXX/（like/comment 時必填）" },
+            post_url: { type: "string", description: "IG 貼文/Reel 連結或 Threads 貼文連結（https://www.threads.com/@帳號/post/XXXX），like/comment 時必填" },
             action: { type: "string", description: "like（按讚）、comment（留言）或 story_reply（回覆限動）" },
             text: { type: "string", description: "留言/回覆內容，action=comment 或 story_reply 時必填" },
             handle: { type: "string", description: "限動主人帳號 ID，不含 @（story_reply 時必填）；本帳 _yeh.qh 不回，小帳 pai_miao 可回" },
@@ -686,7 +686,7 @@ const BUILTIN_SOCIAL_INTERACT: RestToolConfig = {
         },
         required: ["action"],
     }),
-    // 使用者在工具箱填入 caleb613_xyz 的 IG 登入 Cookie（sessionid=...; csrftoken=...）
+    // 使用者在工具箱登入 caleb613_xyz 後自動存入的 session cookie（密碼不儲存）
     fixedParams: { session_cookie: "" },
     directFetch: false,
     enabled: false,
