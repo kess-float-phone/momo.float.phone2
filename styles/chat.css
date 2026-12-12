@@ -668,6 +668,29 @@
 .chat-room-wrapper > .page-body.chat-room-main-pane {
   transform: translateY(var(--ios-keyboard-dock, 0px));
 }
+/* ── iOS 鍵盤：聊天室跟著 visual viewport 走（deploy #24）──
+   鍵盤彈起時 Safari 不縮 layout viewport、只平移 visual viewport，
+   而且平移會多移約 50px：輸入列浮在鍵盤上方、標題列被移出可視區、
+   訊息列表看到的是被平移的切片（會整片黑）。dock 只量間隙往下移，
+   修不了標題列跟列表。做法是把 wrapper 縮成剛好等於 visual viewport：
+   margin-top = offsetTop、height = vv.height（由 use-ios-visual-viewport-track
+   寫在 wrapper 上）；畫面上 wrapper 頂緣 = 0、底緣 = 鍵盤頂緣，
+   header / 訊息列表 / 輸入列一次到位。鍵盤收起就清掉，版面回到整殼。
+   生效時 dock 的 translateY 必須停用，否則兩個機制疊加會把輸入列
+   頂到鍵盤下面去。只在 iOS、鍵盤彈起時生效；將來 Safari 27.3 後
+   layout viewport 開始縮了，hook 自己停用，不疊加。 */
+.chat-room-wrapper[data-vv-keyboard] {
+  height: var(--vv-room-height, 100%);
+  margin-top: var(--vv-room-top, 0px);
+  flex: none;
+  min-height: 0;
+}
+
+.chat-room-wrapper[data-vv-keyboard] .chat-input-bar,
+.chat-room-wrapper[data-vv-keyboard] > .page-body.chat-room-main-pane {
+  transform: none;
+}
+
 
 .chat-input-bar .chat-input-textarea {
   width: 100%;

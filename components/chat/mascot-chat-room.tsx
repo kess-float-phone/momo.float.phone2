@@ -45,6 +45,7 @@ import { ChatFallbackAvatar } from "./chat-fallback-avatar";
 import { CHAT_APP_SETTINGS_UPDATED_EVENT, loadChatAppSettings } from "@/lib/chat-storage";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
+import { useIosVisualViewportTrack } from "./use-ios-visual-viewport-track";
 
 type MascotChatRoomProps = {
     onBack: () => void;
@@ -482,6 +483,8 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
     const longPressTriggeredRef = useRef(false);
     const identity = useMemo(() => resolveUserIdentity(), []);
     useChatBottomReserve(wrapperRef, scrollRef, `${showEmojiPanel}:${pendingImages.length}`);
+    // iOS 鍵盤：聊天室跟著 visual viewport 走（見 use-ios-visual-viewport-track.ts）。
+    useIosVisualViewportTrack(wrapperRef);
     const allVisibleMessageEntries = useMemo(() => (
         chat.messages
             .map((msg, rawIndex) => ({ msg, rawIndex }))

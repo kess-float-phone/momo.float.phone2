@@ -23,6 +23,7 @@ import { dispatchChatMessageNotice } from "@/lib/chat-notification-events";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
 import { useIosKeyboardDockStyle } from "./use-ios-keyboard-dock";
+import { useIosVisualViewportTrack } from "./use-ios-visual-viewport-track";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
@@ -1387,6 +1388,10 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
 
     // iOS 鍵盤貼合：鍵盤彈起時把輸入列往下貼到 ^ v ✓ 橫條正上方（見 use-ios-keyboard-dock.ts）。
     const iosKeyboardDockStyle = useIosKeyboardDockStyle(wrapperRef);
+
+    // iOS 鍵盤：聊天室跟著 visual viewport 走（見 use-ios-visual-viewport-track.ts）。
+    // dock 只補間隙，修不了標題列跟訊息區變黑；這個 hook 把 wrapper 縮成可視區。
+    useIosVisualViewportTrack(wrapperRef);
 
     const selectStoredMessageWindow = useCallback((allMsgs: ChatMessage[]) => {
         if (allMsgs.length <= INITIAL_LOAD) {
