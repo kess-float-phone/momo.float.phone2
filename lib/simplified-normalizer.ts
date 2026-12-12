@@ -69,6 +69,7 @@ export const SIMPLIFIED_TO_TRADITIONAL: Array<[string, string]> = [
   ["首页", "首頁"],
   ["视频", "影片"],
   ["視頻", "影片"],
+  ["线程", "線程"],
   ["补充", "補充"],
   ["会话", "會話"],
   ["动态", "動態"],
