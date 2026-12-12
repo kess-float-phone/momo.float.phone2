@@ -3952,8 +3952,14 @@ const SOCIAL_FOLLOW_TARGETS: { platform: "instagram" | "threads"; handle: string
 type IgStoryItem = { mediaId: string; userId: string; handle: string; takenAt: number; mediaType: number };
 
 // Cookie 是從桌面 Chrome 複製的，header 就比照桌面 Chrome 的 XHR，
-// 不要用手機 UA 混搭，IG 對不一致的環境更敏感。不加 Sec-Fetch-*：
-// 代理送出的值若與瀏覽器不一致反而觸發 SecFetch policy。
+// 不要用手機 UA 混搭，IG 對不一致的環境更敏感。web headers 不加
+// Sec-Fetch-*：桌面 XHR 的值（cors/same-origin）經代理送出若與實際
+// 請求不一致反而觸發 SecFetch policy，維持現狀。
+// 但 mobile 路徑（i.instagram.com）相反：2026-12-12 實測經代理的
+// i.instagram.com POST 不帶 Sec-Fetch 回 400 "SecFetch Policy
+// violation."，加 Sec-Fetch-Mode/Site: none、Sec-Fetch-Dest: empty
+// 後回 200 並給密碼公鑰 header；巡邏 mobile 路徑之前回 404 可能同因，
+// 故 igMobileHeaders 一律帶這三個 header。
 function cookieValue(cookie: string, name: string): string {
     return new RegExp(`${name}=([^;\\s]+)`).exec(cookie)?.[1] || "";
 }
@@ -4010,6 +4016,9 @@ function igMobileHeaders(cookie: string): Record<string, string> | null {
         "X-IG-Capabilities": "3brTv10=",
         "X-IG-Connection-Type": "WIFI",
         "X-IG-WWW-Claim": "0",
+        "Sec-Fetch-Mode": "none",
+        "Sec-Fetch-Site": "none",
+        "Sec-Fetch-Dest": "empty",
         ...(mid ? { "X-MID": mid } : {}),
     };
 }

@@ -6,7 +6,9 @@
 // utils/auth.py 與 dilame/instagram-private-api：
 // - enc_password：#PWD_INSTAGRAM:4:<ts>:<base64([0x01][keyId][iv12][rsaLen LE16]
 //   [RSA-PKCS1v1.5(隨機32B AES key)][GCM tag16][AES-256-GCM(password, AAD=ts)])>，
-//   公鑰/keyId 由 qe/sync 回應 header ig-set-password-encryption-* 取得。
+//   公鑰/keyId 由 launcher/sync 回應 header ig-set-password-encryption-* 取得
+//   （2026-12-12 實測：qe/sync 已 404 不存在；launcher/sync 回 400
+//   "No configs given" 但 header 帶公鑰+keyId）。
 // - 登入 data 經 signed_body=SIGNATURE.<json> 送 POST i.instagram.com/api/v1/accounts/login/，
 //   欄位 jazoest/country_codes/phone_id/enc_password/username/adid/guid/device_id/
 //   google_tokens/login_attempt_count（+_csrftoken）。
@@ -19,6 +21,9 @@
 // 注意：instagrapi 現行預設 login() 已改 CAA 流程，accounts/login/ 為 legacy
 // （login_legacy）；IG 可能回 needs_upgrade 或 native_flow（instagrapi 標記需
 // 官方 App 手動完成）。本實作誠實回報這類結果，不假裝成功、不自動重試。
+// 所有經代理的 i.instagram.com 請求一律帶 Sec-Fetch-Mode/Site: none、
+// Sec-Fetch-Dest: empty：2026-12-12 實測不帶會回 400 "SecFetch Policy
+// violation."，帶了才通（si/fetch_headers/ 200、launcher/sync/ 給公鑰）。
 // 密碼/驗證碼只存在呼叫當下記憶體，不儲存、不回顯、不寫入任何 log。
 // 裝置識別持久化在 localStorage，之後巡邏/重登沿用同一裝置。
 
@@ -167,6 +172,9 @@ function mobileHeaders(device: IgDevice, jar: Record<string, string>, wwwClaim: 
         "X-FB-Connection-Type": "WIFI",
         "X-FB-HTTP-Engine": "Liger",
         "X-IG-WWW-Claim": wwwClaim || "0",
+        "Sec-Fetch-Mode": "none",
+        "Sec-Fetch-Site": "none",
+        "Sec-Fetch-Dest": "empty",
         "X-IG-Timezone-Offset": "28800",
         "Ig-Intended-User-Id": jar.ds_user_id || "0",
         ...(jar.mid ? { "X-MID": jar.mid } : {}),
@@ -367,7 +375,9 @@ export async function loginInstagram(usernameRaw: string, password: string, prox
     const username = usernameRaw.trim().replace(/^@/, "");
     if (!username || !password) return { ok: false, error: "請填帳號和密碼。" };
     const device = loadDevice();
-    // 1) 逐一探測代理（GET qe/sync 取密碼公鑰，不送密碼）：429 或拿不到公鑰就換下一個，
+    // 1) 逐一探測代理（POST launcher/sync 取密碼公鑰，不送密碼）：回應 header
+    // 有公鑰+keyId 就算成功（實測 HTTP 400 "No configs given" 仍帶公鑰）；
+    // 429 或拿不到公鑰就換下一個，
     // 密碼只送一次，避免多代理輪流試登入把帳號鎖掉。
     const candidates = [...parseProxyUrls(proxyUrl), "/api/tool-proxy"];
     let endpoint = "";
@@ -379,7 +389,7 @@ export async function loginInstagram(usernameRaw: string, password: string, prox
     for (const cand of candidates) {
         const probeJar: Record<string, string> = {};
         try {
-            const probe = await proxyRequest("https://i.instagram.com/api/v1/qe/sync/", "GET", mobileHeaders(device, probeJar, "0"), undefined, cand);
+            const probe = await proxyRequest("https://i.instagram.com/api/v1/launcher/sync/", "POST", mobileHeaders(device, probeJar, "0"), signedBody({ id: device.guid, experiments: "" }), cand);
             absorbCookies(probeJar, probe.setCookies);
             probeLog.push(`${cand === "/api/tool-proxy" ? "內建代理" : new URL(cand).hostname} HTTP ${probe.status}`);
             if (probe.status !== 429 && probe.pwPubKey && probe.pwKeyId) {
@@ -522,6 +532,9 @@ async function contactHeaders(state: IgChallengeState, device: IgDevice): Promis
         "X-IG-App-ID": MOBILE_APP_ID,
         "X-IG-WWW-Claim": state.wwwClaim || "0",
         "X-Instagram-AJAX": instagramAjax,
+        "Sec-Fetch-Mode": "none",
+        "Sec-Fetch-Site": "none",
+        "Sec-Fetch-Dest": "empty",
         "Referer": `https://i.instagram.com${state.challengePath}`,
         ...(jarToCookie(state.jar) ? { Cookie: jarToCookie(state.jar) } : {}),
     };
