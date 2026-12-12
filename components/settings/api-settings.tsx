@@ -297,7 +297,7 @@ export function ApiSettings() {
 
             <div className="ui-config-card flex flex-col gap-2" style={{ padding: "12px" }}>
                 <span className="text-[calc(14.4px*var(--app-text-scale,1))] font-bold leading-tight text-[var(--c-text-title)]">網頁搜尋 API（Brave Search）</span>
-                <span className="menu-desc">小手機查網頁用的搜尋 API。免費方案每月 2000 次，到 brave.com/search/api 註冊後把 Key 貼在下面，儲存後立即生效。沒填時會改用免費網頁搜尋（常被搜尋引擎擋下）。</span>
+                <span className="menu-desc">小手機查網頁用的搜尋 API。免費方案每月 $5 額度，約 1000 次搜尋，到 brave.com/search/api 註冊後把 Key 貼在下面，儲存後立即生效。沒填時會改用免費網頁搜尋（常被搜尋引擎擋下）。</span>
                 <div className="flex flex-col gap-1">
                     <label className="menu-desc ml-1">Brave Search API Key</label>
                     <Input
