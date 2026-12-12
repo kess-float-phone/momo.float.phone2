@@ -59,6 +59,7 @@ import {
   PAGE_3_DEFAULT,
   createFolderIconId,
   isFolderIconId,
+  migrateDesktopLabel,
   type DesktopIconId,
   type IconId,
   type IconPosition
@@ -2184,7 +2185,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
         customApp,
       };
     }
-    return iconId in ICONS ? { ...ICONS[iconId as IconId], customApp: null as InstalledCustomApp | null } : null;
+    return iconId in ICONS ? { ...ICONS[iconId as IconId], label: migrateDesktopLabel(ICONS[iconId as IconId].label), customApp: null as InstalledCustomApp | null } : null;
   }, [getCustomAppForIcon]);
 
   const activeIcon = activeApp ? getDesktopIconMeta(activeApp) : null;

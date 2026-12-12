@@ -1,4 +1,4 @@
-import { DOCK_DEFAULT, ICONS, PAGE_1_DEFAULT, PAGE_2_DEFAULT, PAGE_3_DEFAULT, type DesktopIconId, type IconId, type IconPosition } from "@/lib/desktop-config";
+import { DOCK_DEFAULT, ICONS, PAGE_1_DEFAULT, PAGE_2_DEFAULT, PAGE_3_DEFAULT, migrateDesktopLabel, type DesktopIconId, type IconId, type IconPosition } from "@/lib/desktop-config";
 import { isCustomAppIconId } from "@/lib/custom-app-types";
 import { loadInstalledCustomApps } from "@/lib/custom-app-storage";
 import { GRID_COLS, GRID_ROWS, WIDGET_SIZE_CELLS, type WidgetInstance } from "@/lib/widget-types";
@@ -261,7 +261,7 @@ export function normalizeDesktopFolders(raw: unknown): DesktopFolderMap {
       members.push(migratedId);
     }
     result[folderId] = {
-      name: typeof name === "string" && name.trim() ? name.trim().slice(0, 24) : "資料夾",
+      name: typeof name === "string" && name.trim() ? migrateDesktopLabel(name.trim().slice(0, 24)) : "資料夾",
       icons: members,
     };
   }

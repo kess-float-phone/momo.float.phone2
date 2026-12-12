@@ -2,7 +2,7 @@ import { useState, useEffect } from "react"
 import type { ThemeProfile } from "@/lib/theme-types"
 import { IconGlyph } from "@/components/icon-glyph"
 import { X, Palette } from "lucide-react"
-import { ICONS, type IconId } from "@/lib/desktop-config"
+import { ICONS, migrateDesktopLabel, type IconId } from "@/lib/desktop-config"
 
 type DesktopCustomizerProps = {
   draft: ThemeProfile
@@ -242,7 +242,7 @@ export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: De
                           ? <img src={iconUrl} alt="" className="w-full h-full object-cover" />
                           : <IconGlyph id={icon.id} className="w-5 h-5" />}
                       </span>
-                      <span className="w-14 shrink-0 text-[calc(11px*var(--app-text-scale,1))] text-gray-700 truncate">{icon.label}</span>
+                      <span className="w-14 shrink-0 text-[calc(11px*var(--app-text-scale,1))] text-gray-700 truncate">{migrateDesktopLabel(icon.label)}</span>
                       <input
                         type="url"
                         value={/^(?:https?:|data:|blob:)/i.test(iconUrl) ? iconUrl : ""}

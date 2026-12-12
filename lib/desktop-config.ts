@@ -126,3 +126,34 @@ export const ICONS: Record<IconId, IconMeta> = {
   qa: { id: "qa", label: "工坊", tone: "var(--c-icon-qa, #4a505c99)", placeholder: false },
   mixology: { id: "mixology", label: "獨家特調", tone: "var(--c-icon-violet)", placeholder: false },
 };
+
+// 繁體化遷移：舊版桌面/主題資料裡可能存了簡體預設標籤。
+// 只映射與預設簡體名稱完全相同的標籤，使用者自訂名稱不動。
+const LEGACY_SIMPLIFIED_LABELS: Record<string, string> = {
+  "手记": "手記",
+  "音乐": "音樂",
+  "阅读": "閱讀",
+  "共创": "共創",
+  "剧情": "劇情",
+  "游戏": "遊戲",
+  "应用市场": "應用市場",
+  "小红书": "小紅書",
+  "查手机": "查手機",
+  "栖所": "棲所",
+  "购物": "購物",
+  "日历": "日曆",
+  "在场": "在場",
+  "冒险": "冒險",
+  "章节": "章節",
+  "iOS现实桥": "iOS現實橋",
+  "设置": "設定",
+  "主题": "主題",
+  "资源库": "資源庫",
+  "资源集市": "資源集市",
+  "筑境": "築境",
+  "独家特调": "獨家特調",
+};
+
+export function migrateDesktopLabel(label: string): string {
+  return LEGACY_SIMPLIFIED_LABELS[label] ?? label;
+}
