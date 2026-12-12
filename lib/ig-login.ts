@@ -150,17 +150,37 @@ async function tryDirectLogin(username: string, password: string): Promise<Direc
     } finally { clearTimeout(timer); }
 }
 
-export async function loginInstagram(usernameRaw: string, password: string, proxyUrl?: string): Promise<IgLoginResult> {
+export function parseProxyUrls(input?: string | string[]): string[] {
+    const raw = Array.isArray(input) ? input : (input || "").split(/[\n,;\s]+/);
+    return [...new Set(raw.map(v => v.trim()).filter(v => /^https:\/\//.test(v)))];
+}
+
+export async function loginInstagram(usernameRaw: string, password: string, proxyUrl?: string | string[]): Promise<IgLoginResult> {
     const username = usernameRaw.trim().replace(/^@/, "");
     if (!username || !password) return { ok: false, error: "請填帳號和密碼。" };
     // 1) 直連優先（手機 IP）；被 CORS 擋下才退回代理（密碼尚未送出，安全）。
     const direct = await tryDirectLogin(username, password);
     if (direct.kind === "done") return direct.result;
-    const endpoint = proxyUrl && /^https:\/\//.test(proxyUrl.trim()) ? proxyUrl.trim() : "/api/tool-proxy";
+    // 2) 逐一探測代理（只 GET 登入頁、不送密碼）：找沒被 IG 429 的 IP，
+    // 密碼只送一次，避免多代理輪流試登入把帳號鎖掉。
+    const candidates = [...parseProxyUrls(proxyUrl), "/api/tool-proxy"];
+    let endpoint = candidates[candidates.length - 1];
+    let jar: Record<string, string> = {};
+    let page: ProxyResponse | null = null;
+    const probeLog: string[] = [];
+    for (const cand of candidates) {
+        const probeJar: Record<string, string> = {};
+        try {
+            const probe = await proxyFollow("https://www.instagram.com/accounts/login/", "GET", { ...BASE_HEADERS, Accept: "text/html" }, probeJar, undefined, cand);
+            const hasCsrf = !!probeJar.csrftoken || /csrf_token|csrftoken=/.test(probe.text);
+            probeLog.push(`${cand === "/api/tool-proxy" ? "內建代理" : new URL(cand).hostname} HTTP ${probe.status}`);
+            if (probe.status !== 429 && hasCsrf) { endpoint = cand; jar = probeJar; page = probe; break; }
+        } catch (err) { probeLog.push(`${cand === "/api/tool-proxy" ? "內建代理" : cand} 連不上`); }
+    }
+    if (!page) {
+        return { ok: false, error: `所有代理 IP 都被 IG 限制（${probeLog.join("；")}），密碼沒有送出、不會鎖號。請換一個代理（Supabase/Netlify/Deno，見 docs/social-proxy/），或等 IP 冷卻後再試，或用手動 Cookie。` };
+    }
     try {
-        // 1) 先拿 csrftoken（登入頁 Set-Cookie，逐跳收集）
-        const jar: Record<string, string> = {};
-        const page = await proxyFollow("https://www.instagram.com/accounts/login/", "GET", { ...BASE_HEADERS, Accept: "text/html" }, jar, undefined, endpoint);
         if (!jar.csrftoken) {
             const m = page.text.match(/"csrf_token"\s*:\s*"([^"]+)"/) || page.text.match(/csrftoken=([A-Za-z0-9_-]+)/);
             if (m) jar.csrftoken = m[1];

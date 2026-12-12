@@ -210,12 +210,18 @@ async function proxyFetch(
     try {
         // 社群請求可改走使用者自備代理（避開 Vercel 機房 IP 被 IG 429）：
         // 工具箱登入表單填的備用代理網址存在 localStorage。
-        let endpoint = PROXY_URL;
+        let endpoints = [PROXY_URL];
         try {
-            const custom = localStorage.getItem("float_social_proxy_url") || "";
-            if (/^https:\/\//.test(custom) && /(instagram\.com|threads\.(com|net))/.test(url)) endpoint = custom;
+            const list = (localStorage.getItem("float_social_proxy_urls") || localStorage.getItem("float_social_proxy_url") || "")
+                .split(/[\n,;\s]+/).map(v => v.trim()).filter(v => /^https:\/\//.test(v));
+            if (list.length && /(instagram\.com|threads\.(com|net))/.test(url)) endpoints = [...list, PROXY_URL];
         } catch { /* ignore */ }
-        const res = await fetch(endpoint, {
+        // 只讀請求（GET）遇到 429/連不上自動換下一個代理；寫入請求不重試，避免重複留言/按讚。
+        const isRead = (options.method || "POST").toUpperCase() === "GET";
+        let res: Response | null = null;
+        for (let i = 0; i < endpoints.length; i++) {
+        try {
+        res = await fetch(endpoints[i], {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             signal,
@@ -227,17 +233,23 @@ async function proxyFetch(
             }),
         });
 
-        const text = await res.text();
+        if (isRead && res.status === 429 && i < endpoints.length - 1) continue;
+        break;
+        } catch (err) {
+            if (!isRead || i >= endpoints.length - 1) throw err;
+        }
+        }
+        const text = await res!.text();
         throwIfAborted(options.signal);
 
         // Extract forwarded headers
         const headers: Record<string, string> = {};
-        const sessionId = res.headers.get("mcp-session-id");
+        const sessionId = res!.headers.get("mcp-session-id");
         if (sessionId) headers["mcp-session-id"] = sessionId;
-        const wwwAuth = res.headers.get("www-authenticate");
+        const wwwAuth = res!.headers.get("www-authenticate");
         if (wwwAuth) headers["www-authenticate"] = wwwAuth;
 
-        return { status: res.status, text, headers };
+        return { status: res!.status, text, headers };
     } finally {
         if (timeoutId) clearTimeout(timeoutId);
     }
