@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { ProxyAgent, fetch as undiciFetch, type Dispatcher } from "undici";
 
 export const maxDuration = 120;
+// 社群請求走亞洲區域（東京 hnd1，離台灣近）：Vercel 預設美國機房 IP
+// 被 IG 標記回 404，換 IP 池試。Next.js App Router route handler
+// 支援 preferredRegion 匯出（Next 14/15 慣例），Vercel 依此選執行區域。
+export const preferredRegion = "hnd1";
 
 function getProxyDispatcher(): Dispatcher | undefined {
     const proxyUrl = process.env.https_proxy || process.env.HTTPS_PROXY
