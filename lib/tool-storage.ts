@@ -648,15 +648,15 @@ const BUILTIN_SEARCH: RestToolConfig = {
 const BUILTIN_SOCIAL_PATROL: RestToolConfig = {
     id: "builtin_social_patrol",
     name: "社群海巡",
-    description: "實際去看某個 IG 或 Threads 帳號的最新動態（platform 填 instagram 或 threads，handle 填帳號 ID，不含 @）。追蹤清單：IG _yeh.qh，Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv——已在工具箱登入 caleb613_xyz 時，海巡會自動確保清單都申請追蹤（未追蹤自動申請、已追蹤/已申請略過）；私人帳號要等對方接受追蹤後才看得到，接受前誠實說看不到、禁止編造。登入後用登入態抓 IG 貼文（含私人帳號追蹤中）與脆文；沒登入只能看公開內容與搜尋引擎收錄的貼文。想看 IG 限動加 stories=true（需已登入，不會標記已看）。禁止沒巡就假裝看過、禁止編造貼文；巡不到就誠實說，請使用者貼連結。權限：本帳 _yeh.qh 可查看、可按讚，不回覆、不私訊，想聊本帳貼文可分享傳到小帳 pai_miao 私訊；小帳 pai_miao 可按讚、回覆、私訊。互動用「社群留言按讚」工具。",
+    description: "實際去看她的 IG 本帳或 Threads 帳號最新動態（platform 填 instagram 或 threads，handle 填帳號 ID，不含 @）。IG 只看本帳 _yeh.qh，不巡小帳的 IG；小帳 pai_miao 只在 Threads。追蹤清單：IG _yeh.qh，Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv——已在工具箱登入 caleb613_xyz 時，海巡會自動確保清單都申請追蹤（未追蹤自動申請、已追蹤/已申請略過）；私人帳號要等對方接受追蹤後才看得到，接受前誠實說看不到、禁止編造。登入後用登入態抓 IG 本帳貼文與脆文；沒登入只能看公開內容與搜尋引擎收錄的貼文。想看 IG 本帳限動加 stories=true（需已登入，不會標記已看）。禁止沒巡就假裝看過、禁止編造貼文；巡不到就誠實說，請使用者貼連結。權限：IG 本帳貼文可查看、可按讚、不能留言，想聊只能在小手機聊天裡討論，IG 限時動態可以回覆；Threads 小帳 pai_miao 可按讚、回覆、Threads 私訊；Threads 本帳與其他帳號只看、可按讚，不回覆。互動用「社群留言按讚」工具。",
     endpoint: "https://www.instagram.com/{{{handle}}}/",
     method: "GET",
     parameterSchema: JSON.stringify({
         type: "object",
         properties: {
             platform: { type: "string", description: "instagram 或 threads" },
-            handle: { type: "string", description: "帳號 ID，不含 @，例如 caleb613_xyz" },
-            stories: { type: "boolean", description: "true 時同時看 IG 限動（需已在工具箱登入）；使用者要你看限動時填 true" },
+            handle: { type: "string", description: "帳號 ID，不含 @；IG 只填本帳 _yeh.qh，小帳 pai_miao 只用 threads" },
+            stories: { type: "boolean", description: "true 時同時看 IG 本帳 _yeh.qh 限動（需已在工具箱登入）；使用者要你看限動時填 true" },
         },
         required: ["platform", "handle"],
     }),
@@ -671,18 +671,18 @@ const BUILTIN_SOCIAL_PATROL: RestToolConfig = {
 const BUILTIN_SOCIAL_INTERACT: RestToolConfig = {
     id: "builtin_social_interact",
     name: "社群留言按讚",
-    description: "用你自己的帳號（caleb613_xyz）互動：action=like 按讚 IG/Threads 貼文、comment 留言/回脆、story_reply 回覆 IG 限動（handle 填限動主人、story_index 1 是最新）、dm 私訊小帳 pai_miao（handle 可省略）、share_dm 把一篇貼文（post_url，本帳貼文也可以）分享傳到小帳 pai_miao 私訊聊（text 可附話）、follow 確保追蹤清單（IG _yeh.qh；Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv，未追蹤自動申請、已追蹤/已申請略過，私人帳號等對方接受後才看得到）。必須先用「社群海巡」實際看過內容，確定想互動才用；話要像你本人自然說的，簡短、不要罐頭、不要洗版，同一篇只回/只傳一次。重要權限：本帳 _yeh.qh 可查看、可按讚，不回覆（留言/回脆/回限動工具會擋下）、不私訊；小帳 pai_miao 可按讚、回覆、私訊。此工具預設關閉，需使用者在工具箱登入你的 IG 帳號才能用（海巡、限動、脆共用同一登入態）；沒登入時工具會失敗，那就只在聊天裡跟使用者說你想做什麼，不要假裝已經留言/私訊/追蹤。Threads 回覆與私訊/分享為最佳努力，失敗就誠實說沒成功。",
+    description: "用你自己的帳號（caleb613_xyz）互動：action=like 按讚 IG 本帳/Threads 貼文、comment 只回覆 Threads 小帳 pai_miao 的脆（IG 貼文不能留言、Threads 本帳不回）、story_reply 回覆 IG 本帳 _yeh.qh 限時動態（handle 填 _yeh.qh、story_index 1 是最新）、dm Threads 私訊小帳 pai_miao（handle 可省略，不走 IG 私訊）、share_dm 把一篇貼文連結（post_url，本帳貼文也可以）傳到 Threads 小帳 pai_miao 私訊聊（text 可附話，失敗就在小手機聊天裡討論）、follow 確保追蹤清單（IG _yeh.qh；Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv，未追蹤自動申請、已追蹤/已申請略過，私人帳號等對方接受後才看得到）。必須先用「社群海巡」實際看過內容，確定想互動才用；話要像你本人自然說的，簡短、不要罐頭、不要洗版，同一篇只回/只傳一次。重要權限：IG 只看本帳 _yeh.qh，貼文只能按讚、不能留言，想聊只能在小手機聊天裡討論，限時動態可以回覆，IG 不私訊；小帳 pai_miao 只在 Threads，可按讚、回覆、Threads 私訊。此工具預設關閉，需使用者在工具箱登入你的 IG 帳號才能用（海巡、限動、脆共用同一登入態）；沒登入時工具會失敗，那就只在聊天裡跟使用者說你想做什麼，不要假裝已經回覆/私訊/追蹤。Threads 回覆與私訊/傳連結為最佳努力，失敗就誠實說沒成功。",
     endpoint: "https://www.instagram.com/api/v1/media/",
     method: "POST",
     parameterSchema: JSON.stringify({
         type: "object",
         properties: {
-            post_url: { type: "string", description: "IG 貼文/Reel 連結或 Threads 貼文連結，like/comment/share_dm 時必填" },
-            action: { type: "string", description: "like（按讚）、comment（留言/回脆）、story_reply（回覆限動）、dm（私訊小帳 pai_miao）、share_dm（把貼文分享傳到小帳私訊）或 follow（確保追蹤清單、未追蹤自動申請）" },
+            post_url: { type: "string", description: "IG 本帳貼文/Reel 連結或 Threads 貼文連結，like/share_dm 時必填；comment 只填 Threads 小帳 pai_miao 脆文連結" },
+            action: { type: "string", description: "like（按讚）、comment（只回 Threads 小帳 pai_miao；IG 貼文不能留言）、story_reply（回覆 IG 本帳限動）、dm（Threads 私訊小帳 pai_miao）、share_dm（把貼文連結傳到 Threads 小帳私訊）或 follow（確保追蹤清單、未追蹤自動申請）" },
             text: { type: "string", description: "留言/回覆/私訊內容，comment/story_reply/dm 時必填；share_dm 時可附話" },
-            handle: { type: "string", description: "帳號 ID，不含 @：story_reply 填限動主人（本帳 _yeh.qh 不回、小帳 pai_miao 可回）；dm/share_dm 填小帳 pai_miao（可省略，本帳不私訊）" },
+            handle: { type: "string", description: "帳號 ID，不含 @：story_reply 只填 IG 本帳 _yeh.qh；dm/share_dm 填 Threads 小帳 pai_miao（可省略，本帳不私訊、IG 不私訊小帳）" },
             story_index: { type: "number", description: "回覆第幾則限動，1 是最新（story_reply 時用，預設 1）" },
-            owner_handle: { type: "string", description: "貼文主人帳號 ID（comment 時可填，工具也會自動查證；本帳 _yeh.qh 不留言）" },
+            owner_handle: { type: "string", description: "貼文主人帳號 ID（comment 時可填；只回 Threads 小帳 pai_miao，IG 貼文不能留言）" },
         },
         required: ["action"],
     }),
