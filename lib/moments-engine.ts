@@ -466,7 +466,9 @@ async function generateNPCReactionsViaLLM(
     if (!rawResponse) return;
 
     // 簡體 NPC 標籤（[NPC点赞]/[NPC评论]、回复）先正規化為繁體，否則讚／留言靜默消失。
-    const responseText = normalizeSimplifiedText(rawResponse);
+    // 動作標籤（[訊息]/[群訊息]…）同時剝掉再解析：NPC 回應不派發動作，
+    // 夾帶的動作不得存進留言（顯示層另有防禦，此處保證新留言不再存壞）。
+    const responseText = parseActionTags(normalizeSimplifiedText(rawResponse)).cleanText;
 
     const chars = loadCharacters();
     const userDisplayName = getUserName(character.id);

@@ -44,6 +44,7 @@ import {
   savePhoneSnapshot,
 } from "@/lib/checkphone-storage";
 import { splitBilingualText } from "@/lib/bilingual-text";
+import { parseActionTags } from "@/lib/action-parser";
 import { resolveUserIdentity } from "@/lib/settings-storage";
 import { loadChatSessions } from "@/lib/chat-storage";
 
@@ -159,6 +160,14 @@ function formatGroupMemberCountWithUnit(label: string): string {
 
 function formatMomentCountLabel(label: string): string {
   return label.trim().replace(/\s*(?:贊|評論)\s*$/, "");
+}
+
+// 動態顯示層防禦：已存壞的舊貼文／留言內文可能原樣帶著動作標籤
+// （生成於簡繁正規化上線前，parseActionTags 認不得簡體 [消息]/[群消息]，
+// 既沒派發、也沒從內文去掉）。顯示前把整個動作區塊剝掉，只顯示、不派發。
+function stripMomentActionTags(text: string): string {
+  if (!text || !text.includes("[")) return text;
+  return parseActionTags(text).cleanText;
 }
 
 const CHECKPHONE_BUBBLE_MERGE_THRESHOLD_MS = 5 * 60_000;
@@ -1565,7 +1574,7 @@ export function CheckPhoneChatPage({
                             letterSpacing: "0.01em",
                           }}
                       >
-                        <CheckPhoneBilingualText text={item.body} tone="chat" />
+                        <CheckPhoneBilingualText text={stripMomentActionTags(item.body)} tone="chat" />
                       </p>
                       <CheckPhoneMomentMedia item={item} />
                       <div
@@ -1690,7 +1699,7 @@ export function CheckPhoneChatPage({
                                   {comment.replyToLabel}:
                                 </strong>
                               ) : null}
-                              <span><CheckPhoneBilingualText text={comment.text} tone="chat" variant="inline" /></span>
+                              <span><CheckPhoneBilingualText text={stripMomentActionTags(comment.text)} tone="chat" variant="inline" /></span>
                             </div>
                           ))}
                         </div>
