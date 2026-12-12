@@ -95,6 +95,8 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
     const pausedAtRef = useRef<number | null>(null);
     const minimizedRef = useRef(false);
     const stateRef = useRef<string>("CONNECTING");
+    // 結束標記是否已寫（掛斷／拒絕／取消鍵或卸載兜底寫過一次即不再補寫）
+    const endMarkerWrittenRef = useRef(false);
     const interimTextRef = useRef<string>("");  // ref 版本，閉包安全
     const sttWarningShownRef = useRef(false);
     const subtitleScrollRef = useRef<HTMLDivElement>(null);
@@ -137,10 +139,44 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
     useEffect(() => {
         setCallAudioSessionActive(true);
         return () => {
+            const stateAtExit = stateRef.current;
             stateRef.current = "ENDED";
             if (sttRef.current) { sttRef.current.abort(); sttRef.current = null; }
             if (audioAbortRef.current) { audioAbortRef.current(); audioAbortRef.current = null; }
             setCallAudioSessionActive(false);
+            // 兜底：不經掛斷鍵退出（返回聊天頁／切會話／關 App／元件被銷燬）時，
+            // 掛斷鍵的結束標記永遠不會寫，開始標記落單、聊天頁成不了通話膠囊。
+            // 按退出時的狀態補寫：接通後退出寫結束標記，撥號中退出寫取消標記。
+            // endMarkerWrittenRef + 末尾訊息雙重防重，避免掛斷／拒絕／取消鍵已寫過又補一條。
+            // （時長就地算成 MM:SS，與下方 formatTime 同格式；直接調 formatTime
+            // 會踩 TDZ——它定義在這個 effect 之後。）
+            if (!endMarkerWrittenRef.current) {
+                const last = messagesRef.current[messagesRef.current.length - 1];
+                const alreadyEnded = !!last && /結束通話了|拒絕了|取消了/.test(last.content);
+                if (!alreadyEnded) {
+                    endMarkerWrittenRef.current = true;
+                    if (stateAtExit === "CONNECTING") {
+                        pushChatMessage({
+                            sessionId: session.id,
+                            role: "user",
+                            content: `[我取消了語音通話]`,
+                        });
+                    } else {
+                        const now = Date.now();
+                        let elapsedMs = callStartRef.current ? now - callStartRef.current : 0;
+                        if (pausedAtRef.current !== null) elapsedMs -= now - pausedAtRef.current;
+                        const elapsedSec = Math.max(0, Math.floor(elapsedMs / 1000));
+                        const mm = Math.floor(elapsedSec / 60).toString().padStart(2, "0");
+                        const ss = (elapsedSec % 60).toString().padStart(2, "0");
+                        pushChatMessage({
+                            sessionId: session.id,
+                            role: "user",
+                            content: `[我結束通話了語音通話]`,
+                            mediaData: { callDuration: `${mm}:${ss}` },
+                        });
+                    }
+                }
+            }
         };
     }, []);
     useEffect(() => { interimTextRef.current = interimText; }, [interimText]);
@@ -626,6 +662,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
             content: `[我結束通話了語音通話]`,
             mediaData: { callDuration: formatTime(callDuration) },
         });
+        endMarkerWrittenRef.current = true;
         messagesRef.current = [...messagesRef.current, endMsg];
 
         // Delay then close
@@ -953,6 +990,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                         <>
                             <button
                                 onClick={() => {
+                                    endMarkerWrittenRef.current = true;
                                     pushChatMessage({
                                         sessionId: session.id,
                                         role: "user",
@@ -981,6 +1019,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                         /* User-initiated: show cancel only */
                         <button
                             onClick={() => {
+                                endMarkerWrittenRef.current = true;
                                 pushChatMessage({
                                     sessionId: session.id,
                                     role: "user",

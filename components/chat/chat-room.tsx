@@ -22,7 +22,6 @@ import { sendBrowserNotification } from "@/lib/browser-notification";
 import { dispatchChatMessageNotice } from "@/lib/chat-notification-events";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
-import { useIosKeyboardDockStyle } from "./use-ios-keyboard-dock";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
@@ -103,6 +102,14 @@ import {
 const CALL_SYS_RE = /\[我(?:向.+)?(?:發起了|发起了|結束通話了|挂断了|掛斷了|拒絕了|拒绝了|取消了)(?:群?(?:語音|语音|視訊|视频|影片)通話)/;
 function isCallSysMsg(msg: ChatMessage): boolean {
     return CALL_SYS_RE.test(msg.content);
+}
+// 語音條標籤偵測（顯示層兜底用）：與 rich-message-parser 的語音條正則對齊，
+// 接受繁／簡／混合寫法與半形／全形括號。只用來決定「要不要重解析」，不直接決定渲染。
+const VOICE_TAG_RE = /[\[［]\s*(?:語音條|语音条|語音条)\s*[：:]/;
+/** 原文含語音條標籤，但已落庫的批次裡沒有任何一條 audio 訊息 → 解析時漏掉了 */
+function hasUnparsedVoiceTag(raw: string, batch: ChatMessage[]): boolean {
+    if (!VOICE_TAG_RE.test(raw)) return false;
+    return !batch.some(m => m.mediaType === "audio");
 }
 /** Returns the effective UI role: call messages render as "system" regardless of stored role */
 const ACTION_MEDIA_TYPES = new Set(["poke", "accept_red_packet", "decline_red_packet", "accept_transfer", "decline_transfer", "accept_payment_request", "decline_payment_request", "group_admin_notice"]);
@@ -1376,9 +1383,6 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
         scrollRef,
         `${session.id}:${offlineMode}:${isMultiSelectMode}:${showEmojiPanel}:${showStickerPanel}:${showPlusMenu}:${theaterMode}:${!!quotingMessage}`,
     );
-
-    // iOS 鍵盤貼合：鍵盤彈起時把輸入列往下貼到 ^ v ✓ 橫條正上方（見 use-ios-keyboard-dock.ts）。
-    const iosKeyboardDockStyle = useIosKeyboardDockStyle(wrapperRef);
 
     const selectStoredMessageWindow = useCallback((allMsgs: ChatMessage[]) => {
         if (allMsgs.length <= INITIAL_LOAD) {
@@ -5253,21 +5257,33 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
             const batchKey = msg.role === "assistant" && msg.responseBatchId && msg.rawResponseText?.trim()
                 ? `${msg.responseRoundId || ""}\x1f${msg.responseBatchId}\x1f${msg.rawResponseText}`
                 : "";
+            // 顯示層兜底：沒有批次資訊的助理純文字訊息，若內容含語音條標籤，
+            // 用自身 content 當 raw 走同一條重解析投影（舊資料／解析旁路的修復）。
+            let batch: ChatMessage[];
+            let raw: string | undefined;
             if (!batchKey) {
-                projected.push(msg);
-                continue;
-            }
-            if (consumedBatchKeys.has(batchKey)) continue;
-            consumedBatchKeys.add(batchKey);
+                if (msg.role === "assistant" && !msg.mediaType && hasUnparsedVoiceTag(msg.content, [msg])) {
+                    batch = [msg];
+                    raw = msg.content.trim();
+                } else {
+                    projected.push(msg);
+                    continue;
+                }
+            } else {
+                if (consumedBatchKeys.has(batchKey)) continue;
+                consumedBatchKeys.add(batchKey);
 
-            const batch = batches.get(batchKey) || [msg];
-            const raw = batch[0]?.rawResponseText?.trim();
+                batch = batches.get(batchKey) || [msg];
+                raw = batch[0]?.rawResponseText?.trim();
+            }
             if (!raw) {
                 projected.push(...batch);
                 continue;
             }
             const displayRaw = renderDisplayText(raw, 2, false);
-            if (displayRaw === raw) {
+            // displayRaw 不變時照舊原樣顯示；但若原文含未被解析的語音條標籤，
+            // 仍要走重解析——否則已落庫為純文字的 [語音條:...] 會永遠以原文顯示。
+            if (displayRaw === raw && !hasUnparsedVoiceTag(displayRaw, batch)) {
                 projected.push(...batch);
                 continue;
             }
@@ -5299,8 +5315,11 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
                 // 語音條的 mediaData 裡存著播放必需的狀態（synthesizedFromText/voiceDuration），
                 // 直接用重解析結果整體替換會把它們丟掉，導致氣泡永遠判定"待重合成"而點不響。
                 // 雙方都是語音條時按儲存值打底、重解析欄位覆蓋。
-                const mediaData = part.mediaType === "audio" && base.mediaType === "audio" && base.mediaData
-                    ? { ...base.mediaData, ...part.mediaData }
+                // 顯示層兜底把純文字重解析成语音條時，base 是文字訊息：同樣以 base 的
+                // mediaData 打底（點播後 onUpdate／persist 寫回來的 mediaUrl、
+                // synthesizedFromText 才不會在下一次投影時被洗掉），label 等重解析欄位覆蓋。
+                const mediaData = part.mediaType === "audio"
+                    ? { ...(base.mediaData || {}), ...part.mediaData }
                     : part.mediaData;
                 projected.push({
                     ...base,
@@ -5360,8 +5379,12 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
                     // Call end: 結束通話/拒絕/取消（相容"群語音通話"/"群視訊通話"）
                     if (c.includes(`結束通話了${kw}`) || c.includes(`結束通話了群${kw}`) || c.includes(`拒絕了${kw}`) || c.includes(`拒絕了群${kw}`) || c.includes(`取消了${kw}`) || c.includes(`取消了群${kw}`)) {
                         endIdx = j;
+                        // 時長不在 content 裡：結束標記的 content 只有 [我結束通話了語音通話]，
+                        // 時長存在結束訊息的 mediaData.callDuration（"MM:SS"），舊寫法永遠抓不到，
+                        // 所以膠囊一直不顯示時長。先讀 mediaData，舊格式 content 帶「時長」時再回退。
+                        const endMsg = projectedMessages[j];
                         const match = c.match(/時長\s*(\d+:\d+)/);
-                        duration = match ? match[1] : "";
+                        duration = match ? match[1] : (endMsg.mediaData?.callDuration || "");
                         break;
                     }
                 }
@@ -5572,7 +5595,7 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
     } : undefined;
 
     return (
-        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper page-shell inset-0 flex flex-col z-20`} style={{ ...chatRoomBackgroundStyle, ...iosKeyboardDockStyle }} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})}>
+        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper page-shell inset-0 flex flex-col z-20`} style={chatRoomBackgroundStyle} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})}>
             {/* CSS priority: session > global chat info > homepage appearance CSS. */}
             {globalChatCSS && (
                 <SessionCustomCSS css={globalChatCSS} scope={`.session-${session.id}`} />

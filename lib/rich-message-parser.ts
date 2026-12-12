@@ -253,7 +253,9 @@ const RICH_PATTERNS: {
     },
     {
         // [語音條:文字內容] — voice message
-        regex: new RegExp(`\\[(?:語音條|语音条)${C}([^\\]]+)\\]`),
+        // 全形括號 ［］也接受（模型偶爾用全形括號寫標籤）；混合寫法 語音条
+        // 也接受（縱深防禦：萬一某條路徑只做了半套正規化，標籤仍能解析）。
+        regex: new RegExp(`[\\[［](?:語音條|语音条|語音条)${C}([^\\]］]+)[\\]］]`),
         build: (m) => ({
             content: "",
             mediaType: "audio" as const,
