@@ -222,6 +222,7 @@ export type ChatMessage = {
         callDuration?: string;    // 通話時長（如 05:23）
         voiceDuration?: number;   // 語音條時長（秒）
         synthesizedFromText?: string; // 語音條當前音訊對應的合成文本
+        synthesizedEmotion?: string; // 語音條當前音訊合成時用的情緒（MiniMax emotion；缺失表示 neutral 舊音訊，下次點播時重合成一次）
         memoryContent?: string;   // 記憶寫入內容
         memoryReason?: string;    // 記憶寫入原因
         memoryImportance?: number;// 記憶寫入重要性
@@ -2137,13 +2138,14 @@ export async function persistMessageVoiceAudio(
     messageId: string,
     mediaUrl: string,
     synthesizedFromText: string,
+    synthesizedEmotion?: string,
 ): Promise<void> {
     const idx = _messagesCache.findIndex(m => m.id === messageId);
     if (idx !== -1) {
         const next = {
             ..._messagesCache[idx],
             mediaUrl,
-            mediaData: { ..._messagesCache[idx].mediaData, synthesizedFromText },
+            mediaData: { ..._messagesCache[idx].mediaData, synthesizedFromText, ...(synthesizedEmotion ? { synthesizedEmotion } : {}) },
         };
         _messagesCache[idx] = next;
         dbPutMessage(next);
@@ -2155,7 +2157,7 @@ export async function persistMessageVoiceAudio(
             await chatDb.messages.put({
                 ...stored,
                 mediaUrl,
-                mediaData: { ...stored.mediaData, synthesizedFromText },
+                mediaData: { ...stored.mediaData, synthesizedFromText, ...(synthesizedEmotion ? { synthesizedEmotion } : {}) },
             });
         }
     } catch (err) {
