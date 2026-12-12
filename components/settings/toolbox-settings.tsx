@@ -1308,22 +1308,23 @@ export function ToolboxSettings() {
                                 <span className="menu-desc">{editRest.description}</span>
                                 {apiKeyField && (
                                 <div className="flex flex-col gap-1">
-                                    <label className="menu-desc ml-1">API Key</label>
-                                    <Input type="password" value={editRest.fixedParams?.[apiKeyField] ?? ""} placeholder="填入你的 API Key"
+                                    <label className="menu-desc ml-1">{editRest.id === "builtin_social_interact" ? "IG 登入 Cookie（caleb613_xyz）" : "API Key"}</label>
+                                    <Input type="password" value={editRest.fixedParams?.[apiKeyField] ?? ""} placeholder={editRest.id === "builtin_social_interact" ? "sessionid=...; csrftoken=..." : "填入你的 API Key"}
                                         onChange={e => setR({ fixedParams: { ...editRest.fixedParams, [apiKeyField]: e.target.value } })} />
                                     <span className="menu-desc ml-1">
                                         {editRest.id === "builtin_weather" && "去 weatherapi.com 免費註冊獲取"}
                                         {editRest.id === "builtin_search" && "去 tavily.com 免費註冊獲取"}
+                                        {editRest.id === "builtin_social_interact" && "啟用後角色會用 caleb613_xyz 在 IG 留言/按讚；自動化操作有被 IG 限流或封號的風險，Cookie 失效時需重新登入取得"}
                                     </span>
                                 </div>
                                 )}
-                                {editRest.id !== "builtin_web_search" && editRest.id !== "builtin_web_reader" && (
+                                {editRest.id !== "builtin_web_search" && editRest.id !== "builtin_web_reader" && editRest.id !== "builtin_social_patrol" && editRest.id !== "builtin_social_interact" && (
                                 <div className="flex items-center justify-between gap-3">
                                     <span className="menu-desc">直連模式（跳過服務端代理，無超時限制）</span>
                                     <Toggle checked={editRest.directFetch ?? true} onChange={c => setR({ directFetch: c })} />
                                 </div>
                                 )}
-                                {(editRest.id === "builtin_web_search" || editRest.id === "builtin_web_reader") && (
+                                {(editRest.id === "builtin_web_search" || editRest.id === "builtin_web_reader" || editRest.id === "builtin_social_patrol") && (
                                     <span className="menu-desc ml-1">免 API Key，經服務端代理抓取；被登入牆擋下時角色會誠實說看不到。</span>
                                 )}
                             </div>

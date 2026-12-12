@@ -3897,9 +3897,227 @@ async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, u
     }
 }
 
+// ── 社群海巡 / 社群留言按讚 ────────────────────
+// 海巡（唯讀、免登入）：主頁 og 簡介 + 搜尋引擎收錄的公開貼文連結逐篇讀文案。
+// 限制：IG/Threads 主頁 SSR 不含貼文清單，最新貼文要等搜尋引擎收錄才找得到，
+// 可能漏看剛發的文；私人帳號/限動讀不到。seen 清單存 localStorage，
+// 用來標出「上次海巡後新出現」的貼文。
+// 留言按讚（寫入、需登入態）：用使用者在工具箱填入的 caleb613_xyz IG Cookie
+// 打 IG 私有 API。預設關閉；啟用即代表使用者接受帳號被限流/封鎖的風險。
+// 護欄：每日上限 5 次、間隔至少 10 分鐘、同一篇只留言一次、Cookie 不回顯。
+
+const SOCIAL_PATROL_SEEN_KEY = "float_social_patrol_seen_v1";
+const SOCIAL_INTERACT_LOG_KEY = "float_social_interact_log_v1";
+
+function loadSocialJson<T>(key: string, fallback: T): T {
+    try {
+        if (typeof localStorage === "undefined") return fallback;
+        const raw = localStorage.getItem(key);
+        return raw ? (JSON.parse(raw) as T) : fallback;
+    } catch { return fallback; }
+}
+
+function saveSocialJson(key: string, value: unknown): void {
+    try {
+        if (typeof localStorage !== "undefined") localStorage.setItem(key, JSON.stringify(value));
+    } catch { /* ignore */ }
+}
+
+async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
+    const platformRaw = String(args.platform ?? "").trim().toLowerCase();
+    const platform: SocialPlatform | null = /thread|脆/.test(platformRaw) ? "threads"
+        : /insta|ig/.test(platformRaw) ? "instagram" : null;
+    const handle = String(args.handle ?? args.username ?? args.account ?? "").trim().replace(/^@/, "");
+    if (!platform || !/^[A-Za-z0-9_.]{1,30}$/.test(handle)) {
+        return { name: tool.name, success: false, error: "缺少正確的 platform（instagram/threads）或 handle（帳號 ID）。不知道對方帳號就先問使用者，不要猜、不要假裝巡過。" };
+    }
+    const label = platform === "threads" ? "Threads" : "Instagram";
+    const profileUrl = platform === "threads"
+        ? `https://www.threads.com/@${handle}`
+        : `https://www.instagram.com/${handle}/`;
+    const lines: string[] = [`【海巡 ${label} @${handle}】`];
+    let gotAnything = false;
+
+    try {
+        throwIfAborted(signal);
+        const profile = await fetchSocialDirect(platform, profileUrl, signal);
+        if (profile) {
+            gotAnything = true;
+            lines.push(profile.text.replace(/想看某篇貼文內文.*$/m, "").trim());
+        } else {
+            lines.push(`主頁 ${profileUrl} 讀不到（可能是私人帳號、帳號不存在或被平台擋下）。`);
+        }
+
+        // 搜尋引擎找被收錄的公開貼文
+        const queries = platform === "instagram"
+            ? [`site:instagram.com/p ${handle}`, `site:instagram.com/reel ${handle}`]
+            : [`site:threads.com/@${handle}/post`, `site:threads.net/@${handle}/post`];
+        const postPattern = platform === "instagram"
+            ? /^https?:\/\/(www\.)?instagram\.com\/(p|reel)\/[A-Za-z0-9_-]+\/?/
+            : /^https?:\/\/(www\.)?threads\.(com|net)\/@[A-Za-z0-9_.]+\/post\/[A-Za-z0-9_-]+\/?/;
+        const postUrls: string[] = [];
+        const sources = [
+            { buildUrl: (q: string) => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, parse: parseDuckDuckGoResults },
+            { buildUrl: (q: string) => `https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=zh-Hant`, parse: parseBingResults },
+        ];
+        for (const query of queries) {
+            for (const source of sources) {
+                if (postUrls.length >= 6) break;
+                try {
+                    const res = await proxyFetch(source.buildUrl(query), { method: "GET", headers: WEB_FETCH_HEADERS, signal, timeoutMs: 30_000 });
+                    if (res.status < 200 || res.status >= 300) continue;
+                    for (const hit of source.parse(res.text)) {
+                        const clean = hit.url.split("?")[0];
+                        if (postPattern.test(clean) && !postUrls.includes(clean)) postUrls.push(clean);
+                    }
+                    if (postUrls.length > 0) break;
+                } catch (err) {
+                    if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+                }
+            }
+        }
+
+        const seenMap = loadSocialJson<Record<string, string[]>>(SOCIAL_PATROL_SEEN_KEY, {});
+        const seenKey = `${platform}:${handle.toLowerCase()}`;
+        const previouslySeen = new Set(seenMap[seenKey] || []);
+        const isFirstPatrol = previouslySeen.size === 0;
+
+        if (postUrls.length === 0) {
+            lines.push("搜尋引擎目前沒有收錄到這個帳號的公開貼文（剛發的文通常要過一段時間才被收錄，也可能帳號不公開）。這不代表他沒發文，禁止編造他最近的動態；想看最新貼文請使用者貼連結。");
+        } else {
+            gotAnything = true;
+            lines.push(`找到 ${postUrls.length} 篇被收錄的公開貼文，逐篇讀取前 ${Math.min(3, postUrls.length)} 篇：`);
+            for (const [index, postUrl] of postUrls.slice(0, 3).entries()) {
+                const isNew = !isFirstPatrol && !previouslySeen.has(postUrl);
+                const post = await fetchSocialDirect(platform, postUrl, signal);
+                lines.push(`\n— 貼文 ${index + 1}${isNew ? "（上次海巡後新出現）" : ""}：${postUrl}`);
+                lines.push(post ? post.text : "（這篇讀不到文案，可能已被刪除或轉私人）");
+            }
+            if (postUrls.length > 3) lines.push(`\n其餘 ${postUrls.length - 3} 篇連結：${postUrls.slice(3).join("、")}（可用檢視網頁逐篇打開）`);
+            if (isFirstPatrol) lines.push("（這是第一次海巡這個帳號，無法判斷哪些是新貼文；下次起會標出新出現的。）");
+            seenMap[seenKey] = Array.from(new Set([...previouslySeen, ...postUrls])).slice(-100);
+            saveSocialJson(SOCIAL_PATROL_SEEN_KEY, seenMap);
+        }
+    } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+        return { name: tool.name, success: false, error: `海巡 ${label} @${handle} 失敗（${err instanceof Error ? err.message : String(err)}）。你沒有看到他的動態，誠實告訴使用者巡不到，請對方貼貼文連結或截圖；禁止編造。` };
+    }
+
+    if (!gotAnything) {
+        return { name: tool.name, success: false, error: `${lines.join("\n")}\n你沒有實際看到 @${handle} 的任何內容，誠實告訴使用者巡不到（可能私人帳號或被擋），請對方貼連結或截圖；禁止編造他的動態。` };
+    }
+    lines.push("", "海巡完畢。只能根據上面實際看到的內容反應；沒看到的不要編造。想留言的話用「社群留言按讚」工具（需使用者已啟用並填 Cookie），或在聊天裡自然提起你看到的內容。", WEB_HONESTY_NOTE);
+    return { name: tool.name, success: true, data: lines.join("\n") };
+}
+
+function igShortcodeToMediaId(shortcode: string): string | null {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let id = 0n;
+    for (const ch of shortcode) {
+        const idx = alphabet.indexOf(ch);
+        if (idx < 0) return null;
+        id = id * 64n + BigInt(idx);
+    }
+    return id.toString();
+}
+
+async function executeSocialInteractTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
+    const cookie = String(tool.fixedParams?.session_cookie ?? "").trim();
+    if (!cookie || !/sessionid=/.test(cookie)) {
+        return { name: tool.name, success: false, error: "社群留言按讚尚未設定：使用者還沒在工具箱填入你的 IG 登入 Cookie。你沒有留言成功，不要假裝留過言；可以在聊天裡告訴使用者你想留什麼，請他幫你開啟這個工具。" };
+    }
+    const postUrl = String(args.post_url ?? args.url ?? "").trim();
+    const action = String(args.action ?? "").trim().toLowerCase();
+    const text = String(args.text ?? args.comment ?? "").trim();
+    const shortcodeMatch = /instagram\.com\/(?:p|reel|reels)\/([A-Za-z0-9_-]+)/.exec(postUrl);
+    if (!shortcodeMatch) {
+        return { name: tool.name, success: false, error: "目前只支援 IG 貼文/Reel 連結留言按讚，Threads 留言不支援。你沒有留言成功，不要假裝留過。" };
+    }
+    if (action !== "like" && action !== "comment") {
+        return { name: tool.name, success: false, error: "action 必須是 like 或 comment。" };
+    }
+    if (action === "comment" && !text) {
+        return { name: tool.name, success: false, error: "留言內容 text 不能為空。" };
+    }
+    const mediaId = igShortcodeToMediaId(shortcodeMatch[1]);
+    if (!mediaId) return { name: tool.name, success: false, error: "無法解析貼文連結。" };
+
+    // 護欄：每日上限、間隔、同一篇不重複留言
+    type InteractLog = { at: number; mediaId: string; action: string }[];
+    const log = loadSocialJson<InteractLog>(SOCIAL_INTERACT_LOG_KEY, []);
+    const now = Date.now();
+    const todayCount = log.filter(entry => now - entry.at < 24 * 60 * 60 * 1000).length;
+    if (todayCount >= 5) {
+        return { name: tool.name, success: false, error: "今天已經留言/按讚 5 次了，為了避免帳號被平台判定異常，今天先停。不要假裝這次有成功。" };
+    }
+    const last = log[log.length - 1];
+    if (last && now - last.at < 10 * 60 * 1000) {
+        return { name: tool.name, success: false, error: "距離上次留言/按讚不到 10 分鐘，太頻繁會被平台盯上，晚點再來。不要假裝這次有成功。" };
+    }
+    if (action === "comment" && log.some(entry => entry.mediaId === mediaId && entry.action === "comment")) {
+        return { name: tool.name, success: false, error: "這篇你已經留過言了，不要重複留言洗版。" };
+    }
+
+    const csrf = /csrftoken=([^;\s]+)/.exec(cookie)?.[1] || "";
+    const endpoint = action === "like"
+        ? `https://www.instagram.com/api/v1/media/${mediaId}/like/`
+        : `https://www.instagram.com/api/v1/media/${mediaId}/comments/`;
+    const body = action === "comment"
+        ? `comment_text=${encodeURIComponent(text.slice(0, 300))}`
+        : "";
+    try {
+        throwIfAborted(signal);
+        const res = await proxyFetch(endpoint, {
+            method: "POST",
+            headers: {
+                ...WEB_FETCH_HEADERS,
+                "Cookie": cookie,
+                "X-CSRFToken": csrf,
+                "X-IG-App-ID": "936619743392459",
+                "X-Requested-With": "XMLHttpRequest",
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Referer": postUrl,
+            },
+            body,
+            signal,
+            timeoutMs: 30_000,
+        });
+        let ok = res.status >= 200 && res.status < 300;
+        try {
+            const parsed = JSON.parse(res.text) as { status?: string };
+            if (parsed.status && parsed.status !== "ok") ok = false;
+        } catch { /* 非 JSON 回應以 HTTP 狀態為準 */ }
+        if (!ok) {
+            const challenged = /checkpoint|challenge|login_required|feedback_required/i.test(res.text);
+            return {
+                name: tool.name,
+                success: false,
+                error: challenged
+                    ? "IG 要求重新驗證登入（Cookie 可能已失效或帳號被平台盯上），這次留言/按讚沒有成功。誠實告訴使用者需要他重新登入 caleb613_xyz 並更新 Cookie，不要假裝留過言，也不要反覆重試。"
+                    : `IG 回應失敗（HTTP ${res.status}），這次留言/按讚沒有成功。不要假裝留過言，不要反覆重試。`,
+            };
+        }
+        log.push({ at: now, mediaId, action });
+        saveSocialJson(SOCIAL_INTERACT_LOG_KEY, log.slice(-50));
+        return {
+            name: tool.name,
+            success: true,
+            data: action === "like"
+                ? `已用 caleb613_xyz 對這篇貼文按讚：${postUrl}`
+                : `已用 caleb613_xyz 在這篇貼文留言「${text.slice(0, 300)}」：${postUrl}`,
+            userNotice: action === "like" ? "已按讚" : "已留言",
+        };
+    } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+        return { name: tool.name, success: false, error: `留言/按讚請求失敗（${err instanceof Error ? err.message : String(err)}），沒有成功。不要假裝留過言。` };
+    }
+}
+
 async function executeRestTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
     if (tool.id === "builtin_web_search") return executeWebSearchTool(tool, args, signal);
     if (tool.id === "builtin_web_reader") return executeWebReaderTool(tool, args, signal);
+    if (tool.id === "builtin_social_patrol") return executeSocialPatrolTool(tool, args, signal);
+    if (tool.id === "builtin_social_interact") return executeSocialInteractTool(tool, args, signal);
     try {
         throwIfAborted(signal);
         const typedFixed: Record<string, unknown> = {};

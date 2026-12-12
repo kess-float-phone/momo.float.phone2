@@ -644,22 +644,76 @@ const BUILTIN_SEARCH: RestToolConfig = {
     updatedAt: 0,
 };
 
+
+const BUILTIN_SOCIAL_PATROL: RestToolConfig = {
+    id: "builtin_social_patrol",
+    name: "社群海巡",
+    description: "實際去看某個 IG 或 Threads 公開帳號的最新動態：抓主頁簡介/粉絲數，並透過搜尋引擎找出該帳號被收錄的公開貼文連結、逐篇讀取文案，標出上次海巡後新出現的貼文。使用者要你去巡他的 IG/脆、看他最近發了什麼、或你主動想關心他的社群動態時用本工具（platform 填 instagram 或 threads，handle 填帳號 ID，不含 @）。只能看到公開內容與搜尋引擎已收錄的貼文，最新貼文可能還沒被收錄而漏看；私人帳號/限動看不到。禁止沒巡就假裝看過、禁止編造貼文；巡不到就誠實說，並請使用者貼貼文連結。看完後可以自然地在聊天裡提起你看到的內容，或決定是否用「社群留言按讚」工具去留言（該工具需使用者另外啟用並填入登入 Cookie）。",
+    endpoint: "https://www.instagram.com/{{{handle}}}/",
+    method: "GET",
+    parameterSchema: JSON.stringify({
+        type: "object",
+        properties: {
+            platform: { type: "string", description: "instagram 或 threads" },
+            handle: { type: "string", description: "帳號 ID，不含 @，例如 caleb613_xyz" },
+        },
+        required: ["platform", "handle"],
+    }),
+    directFetch: false,
+    enabled: true,
+    builtIn: true,
+    createdBy: "ai",
+    createdAt: 0,
+    updatedAt: 0,
+};
+
+const BUILTIN_SOCIAL_INTERACT: RestToolConfig = {
+    id: "builtin_social_interact",
+    name: "社群留言按讚",
+    description: "用你自己的 IG 帳號（caleb613_xyz）對一篇 IG 貼文按讚或留言。必須先用「社群海巡」或「檢視網頁」實際看過該貼文內容，確定想留言才用；留言要像你本人自然說的話，簡短、不要罐頭、不要洗版，同一篇只留一次。此工具預設關閉，需使用者在工具箱啟用並填入你的 IG 登入 Cookie 才能用；沒啟用或沒填 Cookie 時工具會失敗，那就只在聊天裡跟使用者說你想留什麼，不要假裝已經留言。Threads 留言目前不支援。",
+    endpoint: "https://www.instagram.com/api/v1/media/",
+    method: "POST",
+    parameterSchema: JSON.stringify({
+        type: "object",
+        properties: {
+            post_url: { type: "string", description: "IG 貼文/Reel 完整連結，例如 https://www.instagram.com/p/XXXX/" },
+            action: { type: "string", description: "like（按讚）或 comment（留言）" },
+            text: { type: "string", description: "留言內容，action=comment 時必填" },
+        },
+        required: ["post_url", "action"],
+    }),
+    // 使用者在工具箱填入 caleb613_xyz 的 IG 登入 Cookie（sessionid=...; csrftoken=...）
+    fixedParams: { session_cookie: "" },
+    directFetch: false,
+    enabled: false,
+    builtIn: true,
+    createdBy: "ai",
+    createdAt: 0,
+    updatedAt: 0,
+};
+
 const BUILTIN_REST_TOOLS: RestToolConfig[] = [
     BUILTIN_WEB_SEARCH,
     BUILTIN_WEB_READER,
+    BUILTIN_SOCIAL_PATROL,
+    BUILTIN_SOCIAL_INTERACT,
     BUILTIN_WEATHER,
     BUILTIN_SEARCH,
 ];
 
 // 網頁搜尋/檢視網頁的名稱、描述與參數由程式碼維護：舊安裝存下的舊描述
 // （太弱，模型不會主動查）必須被新版覆蓋，只保留使用者的啟用開關。
-const FORCE_REFRESH_BUILTIN_IDS = new Set(["builtin_web_search", "builtin_web_reader"]);
+const FORCE_REFRESH_BUILTIN_IDS = new Set(["builtin_web_search", "builtin_web_reader", "builtin_social_patrol", "builtin_social_interact"]);
 
 function mergeBuiltinRestTool(existing: RestToolConfig | undefined, builtin: RestToolConfig): RestToolConfig {
     if (!existing) return builtin;
     if (FORCE_REFRESH_BUILTIN_IDS.has(builtin.id)) {
         return {
             ...builtin,
+            // 使用者填的 Cookie 與啟用開關不能被描述刷新洗掉
+            fixedParams: existing.fixedParams && Object.values(existing.fixedParams).some(v => v)
+                ? existing.fixedParams
+                : builtin.fixedParams,
             enabled: existing.enabled,
             createdBy: existing.createdBy || builtin.createdBy,
             createdAt: existing.createdAt ?? builtin.createdAt,
