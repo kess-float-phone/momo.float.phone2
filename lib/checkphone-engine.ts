@@ -5664,6 +5664,10 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
       .trim()
       .replace(/^((不使用參考圖|不使用参考图)[：:]*)+/, "")
       .trim();
+  // 補充訊息／動態／評論常常沒有時間（對話體、自由格式的模型輸出根本不帶時間），
+  // 顯示層拿到空字串就什麼都不顯示。沒有時間的，一律補同步當下的時間，
+  // 讓對話框下面、動態上方的時間正常出現；模型有給時間的不動。
+  const fallbackTimeLabel = formatChatUiTime(new Date().toISOString());
   if (!payload || typeof payload !== "object") return null;
   const record = payload as Record<string, unknown>;
   const conversationSource = Array.isArray(record.supplementalConversations)
@@ -5702,7 +5706,7 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
     const direction = bubble.direction === "outgoing" ? "outgoing" : "incoming";
     const authorLabel = allowAuthor && typeof bubble.authorLabel === "string" && bubble.authorLabel.trim() ? bubble.authorLabel.trim() : undefined;
     if (!text) return null;
-    return { id, text, timeLabel, direction, authorLabel };
+    return { id, text, timeLabel: timeLabel || fallbackTimeLabel, direction, authorLabel };
   };
 
   const dedupeById = <T extends { id: string }>(items: T[]): T[] => {
@@ -5779,7 +5783,7 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
       const id = typeof post.id === "string" && post.id.trim() ? post.id.trim() : `moment_${index + 1}`;
       const authorLabel = typeof post.authorLabel === "string" ? stripChatNameTag(post.authorLabel) : "";
       const authorAccent = typeof post.authorAccent === "string" && post.authorAccent.trim() ? post.authorAccent.trim() : "最近動態";
-      const timeLabel = typeof post.timeLabel === "string" ? post.timeLabel.trim() : "";
+      const timeLabel = typeof post.timeLabel === "string" && post.timeLabel.trim() ? post.timeLabel.trim() : fallbackTimeLabel;
       const body = typeof post.body === "string" ? post.body.trim() : "";
       const mediaLabel = typeof post.mediaLabel === "string" && post.mediaLabel.trim() ? post.mediaLabel.trim() : "動態";
       const photoUrl = typeof post.photoUrl === "string" && post.photoUrl.trim() ? post.photoUrl.trim() : undefined;
@@ -5795,7 +5799,7 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
           const comment = entry as Record<string, unknown>;
           const commentId = typeof comment.id === "string" && comment.id.trim() ? comment.id.trim() : `moment_${index + 1}_comment_${commentIndex + 1}`;
           const commentAuthor = typeof comment.authorLabel === "string" ? comment.authorLabel.trim() : "";
-          const commentTime = typeof comment.timeLabel === "string" ? comment.timeLabel.trim() : "";
+          const commentTime = typeof comment.timeLabel === "string" && comment.timeLabel.trim() ? comment.timeLabel.trim() : fallbackTimeLabel;
           const text = typeof comment.text === "string" ? comment.text.trim() : "";
           const replyToLabel =
             typeof comment.replyToLabel === "string" && comment.replyToLabel.trim() ? comment.replyToLabel.trim() : undefined;
