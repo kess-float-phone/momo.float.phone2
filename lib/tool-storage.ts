@@ -565,7 +565,7 @@ export function findEnabledToolForSchema(name: string, appId?: string, macroCont
 const BUILTIN_WEB_READER: RestToolConfig = {
     id: "builtin_web_reader",
     name: "檢視網頁",
-    description: "實際打開並讀取一個網頁 URL 的正文。小紅書分享連結（xhslink.com）、Threads/IG/Facebook 的公開貼文與主頁連結可直接讀取公開內容（私人帳號/限動讀不到），使用者給了這類連結就直接用本工具打開，不要先搜尋。沒有連結時先用「網頁搜尋」找到連結再打開。讀完才回覆；禁止沒讀就假裝看過、禁止編造網頁內容。若工具回報看不到（登入牆/反爬/查無），就誠實告訴使用者你看不到，請對方貼分享連結或截圖，不要瞎掰。",
+    description: "實際打開並讀取一個網頁 URL 的正文。小紅書分享連結（xhslink.com）、抖音大陸版分享/影片連結（v.douyin.com、douyin.com）、Threads/IG/Facebook 的公開貼文、Reels/影片與主頁連結可直接讀取公開內容：文案+封面圖，小紅書影片還會附關鍵幀圖片（私人帳號/限動讀不到），使用者給了這類連結就直接用本工具打開，不要先搜尋。沒有連結時先用「網頁搜尋」找到連結再打開。讀完才回覆；禁止沒讀就假裝看過、禁止編造網頁內容。若工具回報看不到（登入牆/反爬/查無），就誠實告訴使用者你看不到，請對方貼分享連結或截圖，不要瞎掰。",
     endpoint: "https://r.jina.ai/{{{url}}}",
     method: "GET",
     parameterSchema: JSON.stringify({

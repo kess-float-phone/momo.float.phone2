@@ -3477,7 +3477,9 @@ function extractJsonStringField(html: string, field: string): string {
     }
 }
 
-function parseXiaohongshuHtml(url: string, html: string): string | null {
+type WebReadResult = { text: string; coverUrl?: string; videoUrls?: string[]};
+
+function parseXiaohongshuHtml(url: string, html: string): WebReadResult | null {
     if (!html || html.length < 500) return null;
     const lines: string[] = [];
 
@@ -3591,7 +3593,7 @@ function extractMetaContent(html: string, key: string): string {
     return "";
 }
 
-function parseSocialHtml(platform: SocialPlatform, url: string, html: string): string | null {
+function parseSocialHtml(platform: SocialPlatform, url: string, html: string): WebReadResult | null {
     if (!html || html.length < 300) return null;
     const ogTitle = extractMetaContent(html, "og:title");
     const ogDesc = extractMetaContent(html, "og:description");
@@ -3644,7 +3646,7 @@ function parseSocialHtml(platform: SocialPlatform, url: string, html: string): s
     return lines.join("\n");
 }
 
-async function fetchSocialDirect(platform: SocialPlatform, url: string, signal?: AbortSignal): Promise<string | null> {
+async function fetchSocialDirect(platform: SocialPlatform, url: string, signal?: AbortSignal): Promise<WebReadResult | null> {
     const crawlerUa = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)";
     const mobileUa = WEB_FETCH_HEADERS["User-Agent"];
     // FB 手機 UA 回精簡頁最穩；Threads/IG crawler UA 的 og 最完整
@@ -3667,6 +3669,168 @@ async function fetchSocialDirect(platform: SocialPlatform, url: string, signal?:
     return null;
 }
 
+
+// ── 抖音（大陸版）公開影片直抓 ──────────────────
+// 實測（2026-12-12）：v.douyin.com 分享短連結與 douyin.com/video/<id>
+// 用 Googlebot UA 經代理抓，302 到桌面影片頁，SSR meta 含文案
+// （description：文案 - 作者於日期發布，收穫 X 個喜歡）、
+// lark:url:video_title / video_cover_image_url（封面）、JSON-LD
+// VideoObject（duration、uploadDate、thumbnailUrl）。手機 UA 只回
+// CSR 殼與空描述；aweme detail API 無簽名回 403，拿不到影片直鏈，
+// 故抖音只能文案+封面。國際版 TikTok 不在此列。
+function isDouyinUrl(url: string): boolean {
+try {
+const host = new URL(url).hostname.toLowerCase();
+return /(^|\.)(douyin\.com|iesdouyin\.com)$/.test(host);
+} catch { return false;}
+}
+
+function parseDouyinHtml(html: string): WebReadResult | null {
+if (!html || html.length < 500) return null;
+const desc = extractMetaContent(html, "description");
+const title = extractMetaContent(html, "lark:url:video_title");
+const coverUrl = extractMetaContent(html, "lark:url:video_cover_image_url");
+if (!desc || /^于\d{8}发布在抖音/.test(desc)) return null;
+const lines: string[] = [""];
+if (title) lines.push(`標題/文案：${title.replace(/\s*-\s*抖音$/, "")}`);
+lines.push(`資訊：${desc}`);
+const durationMatch = /"duration":"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?"/.exec(html);
+if (durationMatch) {
+const secs = Number(durationMatch[1] || 0) * 3600 + Number(durationMatch[2] || 0) * 60 + Number(durationMatch[3] || 0);
+if (secs > 0) lines.push(`影片長度：約 ${secs} 秒`);
+}
+lines.push("（這是抖音影片，下面會附上封面圖供你看畫面；影片本體看不到，只能依文案與封面回答，不要編造影片內容、笑點或台詞。）");
+return { text: lines.join("\n"), coverUrl: coverUrl || undefined};
+}
+
+async function fetchDouyinDirect(url: string, signal?: AbortSignal): Promise<WebReadResult | null> {
+const uas = [
+"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+"facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+];
+for (const ua of uas) {
+try {
+const res = await proxyFetch(url, {
+method: "GET",
+headers: {...WEB_FETCH_HEADERS, "User-Agent": ua, "Accept": "text/html,application/xhtml+xml"},
+signal,
+timeoutMs: 30_000,
+});
+if (res.status < 200 || res.status >= 300) continue;
+const parsed = parseDouyinHtml(res.text);
+if (parsed) return parsed;
+} catch (err) {
+if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+}
+}
+return null;
+}
+
+// 封面圖經代理下載存成媒體附件；chat-engine 在開啟圖片辨識時會把
+// mediaAttachments 的圖片餵給模型看。失敗就只回文字，不擋主流程。
+async function fetchCoverAttachment(coverUrl: string, title: string, signal?: AbortSignal): Promise<MediaAttachment | null> {
+try {
+const res = await proxyFetch(coverUrl, { method: "GET", headers: WEB_FETCH_HEADERS, signal, timeoutMs: 30_000});
+if (res.status < 200 || res.status >= 300) return null;
+const parsed = JSON.parse(res.text) as { _binary?: boolean; contentType?: string; data?: string};
+if (!parsed._binary ||!parsed.data || parsed.data.length > 4_500_000) return null;
+const ct = (parsed.contentType || "image/jpeg").toLowerCase();
+if (!ct.startsWith("image/")) return null;
+const raw = Uint8Array.from(atob(parsed.data), c => c.charCodeAt(0));
+const ref = await storeMediaBlob(new Blob([raw], { type: ct}), ct, "image");
+return { type: "image", url: ref, title};
+} catch (err) {
+if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+return null;
+}
+}
+
+// 小紅書影片直鏈 CDN 有 CORS（Access-Control-Allow-Origin: *，實測），
+// 瀏覽器端用 <video>+canvas 抽關鍵幀給模型看畫面。抖音/IG/Threads
+// 拿不到直鏈，無法抽幀，只能封面。抽幀失敗回空陣列，走封面備援。
+async function extractVideoFrames(videoUrls: string[], signal?: AbortSignal): Promise<MediaAttachment[]> {
+if (typeof document === "undefined") return [];
+// 低清晰度優先（檔案小、載入快）；實測高清 masterUrl 可能 404
+const sorted = [...videoUrls].sort((a, b) => a.length - b.length);
+for (const src of sorted.slice(0, 3)) {
+try {
+const frames = await extractFramesFromUrl(src, signal);
+if (frames.length > 0) return frames;
+} catch (err) {
+if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+}
+}
+return [];
+}
+
+async function extractFramesFromUrl(src: string, signal?: AbortSignal): Promise<MediaAttachment[]> {
+const video = document.createElement("video");
+video.crossOrigin = "anonymous";
+video.muted = true;
+video.playsInline = true;
+video.preload = "auto";
+const waitEvent = (name: string, timeoutMs: number) => new Promise<void>((resolve, reject) => {
+const timer = setTimeout(() => { cleanup(); reject(new Error("timeout"));}, timeoutMs);
+const onEvent = () => { cleanup(); resolve();};
+const onError = () => { cleanup(); reject(new Error("video error"));};
+const cleanup = () => {
+clearTimeout(timer);
+video.removeEventListener(name, onEvent);
+video.removeEventListener("error", onError);
+};
+video.addEventListener(name, onEvent);
+video.addEventListener("error", onError);
+});
+try {
+video.src = src;
+await waitEvent("loadedmetadata", 15_000);
+const duration = Number.isFinite(video.duration) && video.duration > 0? video.duration: 0;
+if (!duration ||!video.videoWidth) return [];
+const fractions = duration <= 6? [0.2, 0.5, 0.8]: [0.08, 0.3, 0.52, 0.74, 0.92];
+const canvas = document.createElement("canvas");
+const scale = Math.min(1, 480 / video.videoWidth);
+canvas.width = Math.max(2, Math.round(video.videoWidth * scale));
+canvas.height = Math.max(2, Math.round(video.videoHeight * scale));
+const ctx = canvas.getContext("2d");
+if (!ctx) return [];
+const frames: MediaAttachment[] = [];
+for (const fraction of fractions) {
+throwIfAborted(signal);
+video.currentTime = Math.min(duration - 0.05, Math.max(0.05, duration * fraction));
+await waitEvent("seeked", 8_000);
+ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.72));
+if (!blob) continue;
+const ref = await storeMediaBlob(blob, "image/jpeg", "image");
+frames.push({ type: "image", url: ref, title: `影片關鍵幀 ${Math.round(fraction * 100)}%`});
+}
+return frames;
+} finally {
+video.removeAttribute("src");
+video.load();
+}
+}
+
+async function webReadResultToToolResult(tool: RestToolConfig, url: string, result: WebReadResult, signal?: AbortSignal): Promise<ToolResult> {
+const attachments: MediaAttachment[] = [];
+if (result.videoUrls?.length) {
+attachments.push(...await extractVideoFrames(result.videoUrls, signal));
+}
+if (result.coverUrl) {
+const cover = await fetchCoverAttachment(result.coverUrl, "封面圖", signal);
+if (cover) attachments.unshift(cover);
+}
+const frameNote = attachments.length > 0
+? `\n（已附上 ${attachments.length} 張圖片：${result.videoUrls?.length? "封面與影片關鍵幀": "封面/貼文圖"}，請結合圖片畫面與上面文案回答；圖片沒拍到的部分不要編造。）`
+: "\n（封面圖抓取失敗，你只看到文字，禁止編造畫面內容。）";
+return {
+name: tool.name,
+success: true,
+data: `以下是實際打開 ${url} 抓到的公開內容：\n\n${result.text}${frameNote}\n\n${WEB_HONESTY_NOTE}`,
+mediaAttachments: attachments.length? attachments: undefined,
+};
+}
+
 async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
     let url = String(args.url ?? args.link ?? "").trim();
     if (!url) {
@@ -3680,25 +3844,19 @@ async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, u
         const socialPlatform = detectSocialPlatform(url);
         if (socialPlatform) {
             const direct = await fetchSocialDirect(socialPlatform, url, signal);
-            if (direct) {
-                return {
-                    name: tool.name,
-                    success: true,
-                    data: `以下是實際打開 ${url} 抓到的公開內容：\n\n${direct}\n\n${WEB_HONESTY_NOTE}`,
-                };
-            }
+            if (direct) return webReadResultToToolResult(tool, url, direct, signal);
+        }
+
+        // 抖音（大陸版）分享/影片連結直抓文案+封面
+        if (isDouyinUrl(url)) {
+            const direct = await fetchDouyinDirect(url, signal);
+            if (direct) return webReadResultToToolResult(tool, url, direct, signal);
         }
 
         // 小紅書公開連結優先伺服器直抓解析 SSR（免登入、免 Cookie）
         if (isXiaohongshuUrl(url)) {
             const direct = await fetchXiaohongshuDirect(url, signal);
-            if (direct) {
-                return {
-                    name: tool.name,
-                    success: true,
-                    data: `以下是實際打開 ${url} 抓到的公開內容：\n\n${direct}\n\n${WEB_HONESTY_NOTE}`,
-                };
-            }
+            if (direct) return webReadResultToToolResult(tool, url, direct, signal);
         }
 
         const res = await proxyFetch(`https://r.jina.ai/${url}`, {
@@ -3712,7 +3870,7 @@ async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, u
             return {
                 name: tool.name,
                 success: false,
-                error: `打開 ${url} 失敗（HTTP ${res.status}${rateLimited ? "，讀取服務限流" : ""}），你沒有看到這個頁面。必須誠實告訴使用者你看不到，請對方貼連結或截圖；禁止編造頁面內容。${isXiaohongshuUrl(url) ? "小紅書請對方貼分享連結（xhslink）或主頁連結，成功率最高。" : detectSocialPlatform(url) ? "Threads/IG/Facebook 只有公開貼文/主頁讀得到，私人帳號或限動讀不到，請對方確認是公開連結或貼截圖。" : ""}`,
+                error: `打開 ${url} 失敗（HTTP ${res.status}${rateLimited ? "，讀取服務限流" : ""}），你沒有看到這個頁面。必須誠實告訴使用者你看不到，請對方貼連結或截圖；禁止編造頁面內容。${isDouyinUrl(url) ? "抖音請對方貼分享連結（v.douyin.com）或影片連結，成功率最高。" : isXiaohongshuUrl(url) ? "小紅書請對方貼分享連結（xhslink）或主頁連結，成功率最高。" : detectSocialPlatform(url) ? "Threads/IG/Facebook 只有公開貼文/主頁讀得到，私人帳號或限動讀不到，請對方確認是公開連結或貼截圖。" : ""}`,
             };
         }
         const blockedReason = detectBlockedPage(url, res.text);
