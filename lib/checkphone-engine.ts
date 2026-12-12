@@ -5648,6 +5648,22 @@ function parseChatBlockPayload(text: string, characterName?: string): PhoneBlock
 }
 
 function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> | null {
+  // 模型有時把 [私聊]/[群聊] 這類標籤寫進 [名稱] 欄位（例如「[私聊] 林曳」），
+  // 名字帶著標籤顯示、頭像也會變成「[」。名稱層統一去掉開頭的標籤。
+  const stripChatNameTag = (value: string): string => {
+    let result = value.trim();
+    for (;;) {
+      const stripped = result.replace(/^[【\[]\s*(私聊|單聊|群聊|群|朋友圈)\s*[】\]]\s*/, "").trim();
+      if (stripped === result) return result;
+      result = stripped;
+    }
+  };
+  // 動態照片描述有時帶著「不使用參考圖：」這種生成提示雜訊，會原樣顯示在圖片下方。
+  const stripPhotoDescriptionNoise = (value: string): string =>
+    value
+      .trim()
+      .replace(/^((不使用參考圖|不使用参考图)[：:]*)+/, "")
+      .trim();
   if (!payload || typeof payload !== "object") return null;
   const record = payload as Record<string, unknown>;
   const conversationSource = Array.isArray(record.supplementalConversations)
@@ -5703,7 +5719,7 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
       if (!item || typeof item !== "object") return null;
       const thread = item as Record<string, unknown>;
       const id = typeof thread.id === "string" && thread.id.trim() ? thread.id.trim() : `conv_${index + 1}`;
-      const name = typeof thread.name === "string" ? thread.name.trim() : "";
+      const name = typeof thread.name === "string" ? stripChatNameTag(thread.name) : "";
       const tagLabel = typeof thread.tagLabel === "string" && thread.tagLabel.trim() ? thread.tagLabel.trim() : "會話";
       const muted = thread.muted === true;
       const pinned = thread.pinned === true;
@@ -5731,7 +5747,7 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
       if (!item || typeof item !== "object") return null;
       const group = item as Record<string, unknown>;
       const id = typeof group.id === "string" && group.id.trim() ? group.id.trim() : `group_${index + 1}`;
-      const name = typeof group.name === "string" ? group.name.trim() : "";
+      const name = typeof group.name === "string" ? stripChatNameTag(group.name) : "";
       const memberCountLabel =
         typeof group.memberCountLabel === "string" && group.memberCountLabel.trim() ? group.memberCountLabel.trim() : "多人";
       const activityLabel =
@@ -5761,14 +5777,16 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
       if (!item || typeof item !== "object") return null;
       const post = item as Record<string, unknown>;
       const id = typeof post.id === "string" && post.id.trim() ? post.id.trim() : `moment_${index + 1}`;
-      const authorLabel = typeof post.authorLabel === "string" ? post.authorLabel.trim() : "";
+      const authorLabel = typeof post.authorLabel === "string" ? stripChatNameTag(post.authorLabel) : "";
       const authorAccent = typeof post.authorAccent === "string" && post.authorAccent.trim() ? post.authorAccent.trim() : "最近動態";
       const timeLabel = typeof post.timeLabel === "string" ? post.timeLabel.trim() : "";
       const body = typeof post.body === "string" ? post.body.trim() : "";
       const mediaLabel = typeof post.mediaLabel === "string" && post.mediaLabel.trim() ? post.mediaLabel.trim() : "動態";
       const photoUrl = typeof post.photoUrl === "string" && post.photoUrl.trim() ? post.photoUrl.trim() : undefined;
       const photoDescription =
-        typeof post.photoDescription === "string" && post.photoDescription.trim() ? post.photoDescription.trim() : undefined;
+        typeof post.photoDescription === "string" && post.photoDescription.trim()
+          ? stripPhotoDescriptionNoise(post.photoDescription)
+          : undefined;
       const likeCountLabel = typeof post.likeCountLabel === "string" && post.likeCountLabel.trim() ? post.likeCountLabel.trim() : "0 贊";
       const commentCountLabel = typeof post.commentCountLabel === "string" && post.commentCountLabel.trim() ? post.commentCountLabel.trim() : "0 評論";
       const comments = (Array.isArray(post.comments) ? post.comments : [])
@@ -5807,7 +5825,7 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
       if (!item || typeof item !== "object") return null;
       const contact = item as Record<string, unknown>;
       const id = typeof contact.id === "string" && contact.id.trim() ? contact.id.trim() : `contact_${index + 1}`;
-      const name = typeof contact.name === "string" ? contact.name.trim() : "";
+      const name = typeof contact.name === "string" ? stripChatNameTag(contact.name) : "";
       const tagLabel = typeof contact.tagLabel === "string" && contact.tagLabel.trim() ? contact.tagLabel.trim() : "聯絡人";
       const relationLabel =
         typeof contact.relationLabel === "string" && contact.relationLabel.trim() ? contact.relationLabel.trim() : "關係";
