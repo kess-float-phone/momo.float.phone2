@@ -3909,8 +3909,22 @@ async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, u
 const SOCIAL_PATROL_SEEN_KEY = "float_social_patrol_seen_v1";
 const SOCIAL_INTERACT_LOG_KEY = "float_social_interact_log_v1";
 const SOCIAL_STORIES_KEY = "float_social_stories_v1";
-// 使用者規則：本帳 _yeh.qh 的貼文與限動都不回覆；小帳 pai_miao 可以回。
+const SOCIAL_FOLLOW_KEY = "float_social_follow_v1";
+// 使用者規則（2026-12-12）：
+// - 追蹤清單：IG _yeh.qh；Threads _yeh.qh / pai_miao / ollieeee41 / ollie_xiv。
+//   未追蹤自動申請追蹤（已追蹤/已申請略過）；私人帳號要等對方接受後才看得到。
+// - 本帳 _yeh.qh：可查看、可按讚；不回覆（留言/回脆/回限動）、不私訊。
+// - 小帳 pai_miao：可查看、可按讚、可回覆、可私訊；可把本帳貼文分享傳到小帳私訊聊。
 const SOCIAL_NO_REPLY_HANDLES = new Set(["_yeh.qh"]);
+const SOCIAL_MAIN_HANDLE = "_yeh.qh";
+const SOCIAL_SMALL_HANDLE = "pai_miao";
+const SOCIAL_FOLLOW_TARGETS: { platform: "instagram" | "threads"; handle: string }[] = [
+    { platform: "instagram", handle: "_yeh.qh" },
+    { platform: "threads", handle: "_yeh.qh" },
+    { platform: "threads", handle: "pai_miao" },
+    { platform: "threads", handle: "ollieeee41" },
+    { platform: "threads", handle: "ollie_xiv" },
+];
 
 type IgStoryItem = { mediaId: string; userId: string; handle: string; takenAt: number; mediaType: number };
 
@@ -3944,6 +3958,141 @@ async function resolveIgUser(handle: string, cookie: string, signal?: AbortSigna
         if (!user?.id) return null;
         return { id: String(user.id), username: String(user.username || handle), isPrivate: Boolean(user.is_private) };
     } catch { return null; }
+}
+
+
+// ── 自動申請追蹤 ──
+// friendships/show 查狀態：following=已追蹤、outgoing_request=已申請（私人帳號等接受），
+// 兩者都略過；都沒有才 friendships/create 申請。IG 與 Threads 用不同 app id
+// 分別申請（追蹤圖譜分開）。結果快取 localStorage，24 小時內不重查已確認的，
+// 避免每次海巡都打一輪 API 被平台盯上；申請失敗不快取，下次海巡再試。
+type SocialFollowState = { status: "following" | "requested" | "failed"; at: number; isPrivate?: boolean };
+
+async function ensureSocialFollow(platform: "instagram" | "threads", handle: string, cookie: string, signal?: AbortSignal): Promise<string> {
+    const label = platform === "threads" ? "Threads" : "IG";
+    const key = `${platform}:${handle.toLowerCase()}`;
+    const cache = loadSocialJson<Record<string, SocialFollowState>>(SOCIAL_FOLLOW_KEY, {});
+    const cached = cache[key];
+    if (cached && cached.status !== "failed" && Date.now() - cached.at < 24 * 60 * 60 * 1000) {
+        return cached.status === "following"
+            ? `${label} @${handle} 已追蹤（略過）${cached.isPrivate ? "，私人帳號、追蹤中可查看" : ""}。`
+            : `${label} @${handle} 已申請追蹤、等對方接受（略過重複申請）；接受前私人內容看不到，不要編造。`;
+    }
+    const user = await resolveIgUser(handle, cookie, signal);
+    if (!user) return `${label} @${handle} 查不到帳號，無法確認/申請追蹤（登入態可能失效）。不要假裝已追蹤。`;
+    const appId = platform === "threads" ? "238260118697367" : "936619743392459";
+    const host = platform === "threads" ? "https://i.instagram.com" : "https://www.instagram.com";
+    const headers = { ...igApiHeaders(cookie), "X-IG-App-ID": appId };
+    const save = (status: SocialFollowState["status"]) => {
+        const all = loadSocialJson<Record<string, SocialFollowState>>(SOCIAL_FOLLOW_KEY, {});
+        all[key] = { status, at: Date.now(), isPrivate: user.isPrivate };
+        saveSocialJson(SOCIAL_FOLLOW_KEY, all);
+    };
+    try {
+        const show = await proxyFetch(`${host}/api/v1/friendships/show/${user.id}/`, { method: "GET", headers, signal, timeoutMs: 30_000 });
+        if (show.status >= 200 && show.status < 300) {
+            const st = JSON.parse(show.text) as { following?: boolean; outgoing_request?: boolean };
+            if (st.following) { save("following"); return `${label} @${handle} 已追蹤（略過）${user.isPrivate ? "，私人帳號、追蹤中可查看" : ""}。`; }
+            if (st.outgoing_request) { save("requested"); return `${label} @${handle} 已申請追蹤、等對方接受（略過重複申請）；接受前私人內容看不到，不要編造。`; }
+        }
+        if (/checkpoint|challenge|login_required/i.test(show.text || "")) {
+            return `${label} @${handle} 追蹤狀態查不到（IG 要求重新驗證登入），沒有申請。誠實告訴使用者到工具箱重新登入，不要反覆重試。`;
+        }
+        const create = await proxyFetch(`${host}/api/v1/friendships/create/${user.id}/`, {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded", "Referer": platform === "threads" ? `https://www.threads.com/@${handle}` : `https://www.instagram.com/${handle}/` },
+            body: `user_id=${user.id}`,
+            signal, timeoutMs: 30_000,
+        });
+        let ok = create.status >= 200 && create.status < 300;
+        let friendship: { following?: boolean; outgoing_request?: boolean } = {};
+        try {
+            const parsed = JSON.parse(create.text) as { status?: string; friendship_status?: typeof friendship };
+            if (parsed.status && parsed.status !== "ok") ok = false;
+            friendship = parsed.friendship_status || {};
+        } catch { /* 以 HTTP 為準 */ }
+        if (!ok) {
+            save("failed");
+            const challenged = /checkpoint|challenge|login_required|feedback_required/i.test(create.text || "");
+            return challenged
+                ? `${label} @${handle} 申請追蹤被 IG 擋下（要求重新驗證），沒有申請成功。誠實告訴使用者，不要反覆重試。`
+                : `${label} @${handle} 申請追蹤失敗（HTTP ${create.status}），沒有申請成功，不要假裝已追蹤。`;
+        }
+        if (friendship.following || !user.isPrivate) { save("following"); return `${label} @${handle} 已追蹤（剛申請/已生效）。`; }
+        save("requested");
+        return `${label} @${handle} 是私人帳號，已申請追蹤、等對方接受；接受前看不到他的貼文/限動，不要編造。`;
+    } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+        return `${label} @${handle} 申請追蹤請求失敗（${err instanceof Error ? err.message : String(err)}），不要假裝已追蹤。`;
+    }
+}
+
+// 確保追蹤清單全部申請好；回傳逐帳號狀態行。登入態在工具箱啟用後，
+// 海巡與互動時自動跑（快取 24 小時，已追蹤/已申請不重打 API）。
+async function ensureSocialFollows(cookie: string, signal?: AbortSignal): Promise<string[]> {
+    const lines: string[] = ["【追蹤狀態】"];
+    for (const target of SOCIAL_FOLLOW_TARGETS) {
+        lines.push(`— ${await ensureSocialFollow(target.platform, target.handle, cookie, signal)}`);
+    }
+    return lines;
+}
+
+// 登入態看 IG 貼文（含私人帳號追蹤接受後）：feed/user/{id}/。
+// 抓不到（未接受追蹤/被擋）回 null，巡邏退回公開搜尋並誠實標示。
+async function fetchIgPosts(handle: string, cookie: string, signal?: AbortSignal): Promise<string[] | null> {
+    const user = await resolveIgUser(handle, cookie, signal);
+    if (!user) return null;
+    try {
+        const res = await proxyFetch(`https://www.instagram.com/api/v1/feed/user/${user.id}/`, {
+            method: "GET", headers: igApiHeaders(cookie), signal, timeoutMs: 30_000,
+        });
+        if (res.status < 200 || res.status >= 300) return null;
+        type RawPost = { code?: string; taken_at?: number; media_type?: number; caption?: { text?: string } | null; like_count?: number; comment_count?: number };
+        const parsed = JSON.parse(res.text) as { items?: RawPost[] };
+        const items = parsed.items || [];
+        if (!Array.isArray(items) || items.length === 0) return null;
+        const lines: string[] = [`【IG 貼文 @${handle}】（登入態抓取${user.isPrivate ? "，私人帳號、追蹤中可看" : ""}，最新在前）`];
+        for (const it of items.slice(0, 5)) {
+            const when = it.taken_at ? new Date(it.taken_at * 1000).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false }) : "";
+            const caption = String(it.caption?.text ?? "").trim().slice(0, 500);
+            const kind = it.media_type === 2 ? "影片/Reel" : it.media_type === 8 ? "多圖" : "照片";
+            lines.push(`— ${when ? `${when} ` : ""}[${kind}] ${caption || "（無文案）"}${it.code ? ` https://www.instagram.com/p/${it.code}/` : ""}`);
+        }
+        lines.push(handle.toLowerCase() === SOCIAL_MAIN_HANDLE
+            ? "注意：這是她的本帳，可查看、可按讚；不留言回覆、不私訊。想聊這篇可把貼文分享傳到小帳 pai_miao 私訊（action=share_dm），或在聊天裡提起。"
+            : "想互動可用「社群留言按讚」工具（按讚/留言；小帳 pai_miao 也可私訊）。");
+        return lines;
+    } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+        return null;
+    }
+}
+
+function socialUuid(): string {
+    return (typeof crypto !== "undefined" && "randomUUID" in crypto)
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+// IG Direct 私訊文字（只准小帳 pai_miao；本帳不私訊在呼叫端擋）。
+async function sendIgDirectText(handle: string, text: string, cookie: string, signal?: AbortSignal): Promise<{ ok: boolean; detail: string }> {
+    const user = await resolveIgUser(handle, cookie, signal);
+    if (!user) return { ok: false, detail: `查不到 @${handle} 帳號` };
+    const form = new URLSearchParams({
+        recipient_users: JSON.stringify([[user.id]]),
+        client_context: socialUuid(),
+        mutation_token: socialUuid(),
+        _uuid: socialUuid(),
+        text: text.slice(0, 1000),
+    });
+    const res = await proxyFetch("https://www.instagram.com/api/v1/direct_v2/threads/broadcast/text/", {
+        method: "POST",
+        headers: { ...igApiHeaders(cookie), "Content-Type": "application/x-www-form-urlencoded", "Referer": `https://www.instagram.com/${handle}/` },
+        body: form.toString(), signal, timeoutMs: 30_000,
+    });
+    let ok = res.status >= 200 && res.status < 300;
+    try { const parsed = JSON.parse(res.text) as { status?: string }; if (parsed.status && parsed.status !== "ok") ok = false; } catch { /* 以 HTTP 為準 */ }
+    return { ok, detail: ok ? "ok" : (/checkpoint|challenge|login_required|feedback_required/i.test(res.text || "") ? "IG 要求重新驗證登入" : `HTTP ${res.status}`) };
 }
 
 // 看限動：feed/user/{id}/story/，失敗再試 reels_media。不呼叫 seen，
@@ -4164,13 +4313,26 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
             lines.push(`主頁 ${profileUrl} 讀不到（可能是私人帳號、帳號不存在或被平台擋下）。`);
         }
 
-        // Threads 登入態巡脆：抓得到最近脆文就不用只靠搜尋引擎收錄
+        // 登入態：先確保追蹤清單（IG _yeh.qh；Threads _yeh.qh/pai_miao/
+        // ollieeee41/ollie_xiv）都申請好——未追蹤自動申請、已追蹤/已申請
+        // 略過（快取 24 小時）。私人帳號接受追蹤後才看得到內容。
+        // 再用登入態抓貼文：IG feed（含私人帳號追蹤中）/ Threads 脆文，
+        // 抓得到就不用只靠搜尋引擎收錄。
         let threadsLines: string[] | null = null;
-        if (platform === "threads") {
+        let igPostLines: string[] | null = null;
+        {
             const { cookie, enabled } = getIgInteractCookie();
             if (enabled && /sessionid=/.test(cookie)) {
-                threadsLines = await fetchThreadsPosts(handle, cookie, signal);
-                if (threadsLines) { gotAnything = true; lines.push("", ...threadsLines); }
+                lines.push("", ...(await ensureSocialFollows(cookie, signal)));
+                if (platform === "threads") {
+                    threadsLines = await fetchThreadsPosts(handle, cookie, signal);
+                    if (threadsLines) { gotAnything = true; lines.push("", ...threadsLines); }
+                } else {
+                    igPostLines = await fetchIgPosts(handle, cookie, signal);
+                    if (igPostLines) { gotAnything = true; lines.push("", ...igPostLines); }
+                }
+            } else {
+                lines.push("（尚未在工具箱登入 caleb613_xyz：無法自動申請追蹤、看不到私人帳號與限動，只能巡公開內容。請使用者到工具箱「社群留言按讚」登入。）");
             }
         }
 
@@ -4186,7 +4348,7 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
             { buildUrl: (q: string) => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, parse: parseDuckDuckGoResults },
             { buildUrl: (q: string) => `https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=zh-Hant`, parse: parseBingResults },
         ];
-        for (const query of threadsLines ? [] : queries) {
+        for (const query of (threadsLines || igPostLines) ? [] : queries) {
             for (const source of sources) {
                 if (postUrls.length >= 6) break;
                 try {
@@ -4208,7 +4370,7 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
         const previouslySeen = new Set(seenMap[seenKey] || []);
         const isFirstPatrol = previouslySeen.size === 0;
 
-        if (postUrls.length === 0 && !threadsLines) {
+        if (postUrls.length === 0 && !threadsLines && !igPostLines) {
             lines.push("搜尋引擎目前沒有收錄到這個帳號的公開貼文（剛發的文通常要過一段時間才被收錄，也可能帳號不公開）。這不代表他沒發文，禁止編造他最近的動態；想看最新貼文請使用者貼連結。");
         } else if (postUrls.length > 0) {
             gotAnything = true;
@@ -4246,7 +4408,7 @@ async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string
     if (!gotAnything) {
         return { name: tool.name, success: false, error: `${lines.join("\n")}\n你沒有實際看到 @${handle} 的任何內容，誠實告訴使用者巡不到（可能私人帳號或被擋），請對方貼連結或截圖；禁止編造他的動態。` };
     }
-    lines.push("", "海巡完畢。只能根據上面實際看到的內容反應；沒看到的不要編造。想留言的話用「社群留言按讚」工具（需使用者已在工具箱登入），或在聊天裡自然提起你看到的內容。", WEB_HONESTY_NOTE);
+    lines.push("", "海巡完畢。只能根據上面實際看到的內容反應；沒看到的不要編造。權限：本帳 _yeh.qh 可查看、可按讚，不回覆、不私訊（想聊本帳貼文可分享傳到小帳 pai_miao 私訊，action=share_dm）；小帳 pai_miao 可按讚、回覆、私訊。用「社群留言按讚」工具互動（需已在工具箱登入），或在聊天裡自然提起。", WEB_HONESTY_NOTE);
     return { name: tool.name, success: true, data: lines.join("\n"), mediaAttachments: storyAttachments.length ? storyAttachments : undefined };
 }
 
@@ -4267,14 +4429,16 @@ function checkSocialInteractGuardrails(mediaId: string, action: string): string 
     const log = loadSocialJson<InteractLog>(SOCIAL_INTERACT_LOG_KEY, []);
     const now = Date.now();
     if (log.filter(entry => now - entry.at < 24 * 60 * 60 * 1000).length >= 5) {
-        return "今天已經留言/按讚/回限動 5 次了，為了避免帳號被平台判定異常，今天先停。不要假裝這次有成功。";
+        return "今天已經留言/按讚/回限動/私訊 5 次了，為了避免帳號被平台判定異常，今天先停。不要假裝這次有成功。";
     }
     const last = log[log.length - 1];
     if (last && now - last.at < 10 * 60 * 1000) {
-        return "距離上次留言/按讚/回限動不到 10 分鐘，太頻繁會被平台盯上，晚點再來。不要假裝這次有成功。";
+        return "距離上次留言/按讚/回限動/私訊不到 10 分鐘，太頻繁會被平台盯上，晚點再來。不要假裝這次有成功。";
     }
-    if ((action === "comment" || action === "story_reply") && log.some(entry => entry.mediaId === mediaId && entry.action === action)) {
-        return action === "comment" ? "這篇你已經留過言了，不要重複留言洗版。" : "這則限動你已經回過了，不要重複回覆。";
+    if ((action === "comment" || action === "story_reply" || action === "share_dm") && log.some(entry => entry.mediaId === mediaId && entry.action === action)) {
+        return action === "comment" ? "這篇你已經留過言了，不要重複留言洗版。"
+            : action === "share_dm" ? "這篇你已經分享傳到小帳私訊了，不要重複傳。"
+            : "這則限動你已經回過了，不要重複回覆。";
     }
     return null;
 }
@@ -4294,11 +4458,98 @@ async function executeSocialInteractTool(tool: RestToolConfig, args: Record<stri
     const postUrl = String(args.post_url ?? args.url ?? "").trim();
     const action = String(args.action ?? "").trim().toLowerCase();
     const text = String(args.text ?? args.comment ?? "").trim();
-    if (action !== "like" && action !== "comment" && action !== "story_reply") {
-        return { name: tool.name, success: false, error: "action 必須是 like、comment 或 story_reply。" };
+    if (!["like", "comment", "story_reply", "dm", "share_dm", "follow"].includes(action)) {
+        return { name: tool.name, success: false, error: "action 必須是 like、comment、story_reply、dm（私訊小帳）、share_dm（把貼文分享傳到小帳私訊）或 follow（確保追蹤清單）。" };
     }
-    if ((action === "comment" || action === "story_reply") && !text) {
-        return { name: tool.name, success: false, error: "留言/回覆內容 text 不能為空。" };
+    if ((action === "comment" || action === "story_reply" || action === "dm") && !text) {
+        return { name: tool.name, success: false, error: "留言/回覆/私訊內容 text 不能為空。" };
+    }
+
+    // ── 確保追蹤清單：未追蹤自動申請、已追蹤/已申請略過 ──
+    if (action === "follow") {
+        try {
+            const lines = await ensureSocialFollows(cookie, signal);
+            return { name: tool.name, success: true, data: `${lines.join("\n")}\n私人帳號要等對方接受追蹤後才看得到貼文/限動；還沒接受就誠實說看不到，禁止編造。`, userNotice: "已確認追蹤清單" };
+        } catch (err) {
+            if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+            return { name: tool.name, success: false, error: `申請追蹤失敗（${err instanceof Error ? err.message : String(err)}），不要假裝已追蹤。` };
+        }
+    }
+
+    // ── 私訊：只准小帳 pai_miao；本帳 _yeh.qh 不私訊 ──
+    if (action === "dm") {
+        const handle = String(args.handle ?? args.username ?? args.account ?? SOCIAL_SMALL_HANDLE).trim().replace(/^@/, "").toLowerCase();
+        if (SOCIAL_NO_REPLY_HANDLES.has(handle)) {
+            return { name: tool.name, success: false, error: `規則：本帳 @${handle} 不私訊（小帳 pai_miao 可以）。這次沒有送出，不要假裝傳過；想說的話在聊天裡跟她說，或私訊小帳。` };
+        }
+        if (handle !== SOCIAL_SMALL_HANDLE) {
+            return { name: tool.name, success: false, error: `規則：私訊只開放小帳 @${SOCIAL_SMALL_HANDLE}，@${handle} 不私訊。這次沒有送出，不要假裝傳過。` };
+        }
+        const guard = checkSocialInteractGuardrails(`dm:${handle}`, action);
+        if (guard) return { name: tool.name, success: false, error: guard };
+        try {
+            throwIfAborted(signal);
+            const sent = await sendIgDirectText(handle, text, cookie, signal);
+            if (!sent.ok) return { name: tool.name, success: false, error: `私訊 @${handle} 沒有送出（${sent.detail}）。不要假裝傳過，不要反覆重試；登入態失效請使用者到工具箱重新登入。` };
+            recordSocialInteract(`dm:${handle}`, action);
+            return { name: tool.name, success: true, data: `已用 caleb613_xyz 私訊小帳 @${handle}：「${text.slice(0, 1000)}」`, userNotice: "已私訊小帳" };
+        } catch (err) {
+            if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+            return { name: tool.name, success: false, error: `私訊請求失敗（${err instanceof Error ? err.message : String(err)}），沒有送出。不要假裝傳過。` };
+        }
+    }
+
+    // ── 把貼文分享傳到小帳私訊聊（本帳貼文也可以這樣傳）──
+    if (action === "share_dm") {
+        const handle = String(args.handle ?? args.username ?? args.account ?? SOCIAL_SMALL_HANDLE).trim().replace(/^@/, "").toLowerCase();
+        if (handle !== SOCIAL_SMALL_HANDLE) {
+            return { name: tool.name, success: false, error: `規則：貼文只能分享傳到小帳 @${SOCIAL_SMALL_HANDLE} 私訊，本帳不私訊。這次沒有送出，不要假裝傳過。` };
+        }
+        const shortcode = /instagram\.com\/(?:p|reel|reels)\/([A-Za-z0-9_-]+)/.exec(postUrl)?.[1];
+        const threadsCode = /threads\.(?:com|net)\/@[A-Za-z0-9_.]+\/post\/([A-Za-z0-9_-]+)/.exec(postUrl)?.[1];
+        const mediaId = shortcode ? igShortcodeToMediaId(shortcode) : threadsCode ? igShortcodeToMediaId(threadsCode) : null;
+        if (!postUrl || !mediaId) {
+            return { name: tool.name, success: false, error: "share_dm 需要 post_url（IG 或 Threads 貼文連結，先海巡實際看過再傳）。這次沒有送出，不要假裝傳過。" };
+        }
+        const guard = checkSocialInteractGuardrails(mediaId, action);
+        if (guard) return { name: tool.name, success: false, error: guard };
+        try {
+            throwIfAborted(signal);
+            const recipient = await resolveIgUser(handle, cookie, signal);
+            if (!recipient) return { name: tool.name, success: false, error: `查不到小帳 @${handle}，貼文沒有傳出。不要假裝傳過。` };
+            const form = new URLSearchParams({
+                recipient_users: JSON.stringify([[recipient.id]]),
+                client_context: socialUuid(),
+                mutation_token: socialUuid(),
+                _uuid: socialUuid(),
+                media_id: mediaId,
+                ...(text ? { text: text.slice(0, 1000) } : {}),
+            });
+            const res = await proxyFetch("https://www.instagram.com/api/v1/direct_v2/threads/broadcast/media_share/", {
+                method: "POST",
+                headers: { ...igApiHeaders(cookie), "Content-Type": "application/x-www-form-urlencoded", "Referer": postUrl },
+                body: form.toString(), signal, timeoutMs: 30_000,
+            });
+            let ok = res.status >= 200 && res.status < 300;
+            try { const parsed = JSON.parse(res.text) as { status?: string }; if (parsed.status && parsed.status !== "ok") ok = false; } catch { /* 以 HTTP 為準 */ }
+            if (ok) {
+                recordSocialInteract(mediaId, action);
+                return { name: tool.name, success: true, data: `已把這篇貼文分享傳到小帳 @${handle} 私訊${text ? `，附話：「${text.slice(0, 1000)}」` : ""}：${postUrl}`, userNotice: "已分享貼文到小帳私訊" };
+            }
+            if (/checkpoint|challenge|login_required|feedback_required/i.test(res.text || "")) {
+                return { name: tool.name, success: false, error: "IG 要求重新驗證登入，貼文沒有傳出。誠實告訴使用者到工具箱重新登入 caleb613_xyz，不要假裝傳過，也不要反覆重試。" };
+            }
+            // 原生分享被拒：退而傳貼文連結文字到小帳私訊，誠實標示是連結不是原生分享
+            const fallback = await sendIgDirectText(handle, `${text ? `${text.slice(0, 800)}\n` : ""}${postUrl}`, cookie, signal);
+            if (fallback.ok) {
+                recordSocialInteract(mediaId, action);
+                return { name: tool.name, success: true, data: `原生貼文分享被 IG 拒絕，已改把貼文連結傳到小帳 @${handle} 私訊${text ? `，附話：「${text.slice(0, 800)}」` : ""}：${postUrl}（跟使用者說時要誠實說是傳連結）`, userNotice: "已傳貼文連結到小帳私訊" };
+            }
+            return { name: tool.name, success: false, error: `貼文分享與連結私訊都沒有送出（${fallback.detail}）。不要假裝傳過，不要反覆重試。` };
+        } catch (err) {
+            if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+            return { name: tool.name, success: false, error: `分享貼文請求失敗（${err instanceof Error ? err.message : String(err)}），沒有送出。不要假裝傳過。` };
+        }
     }
 
     // ── 回覆限動（Direct 訊息）──

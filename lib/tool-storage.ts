@@ -648,7 +648,7 @@ const BUILTIN_SEARCH: RestToolConfig = {
 const BUILTIN_SOCIAL_PATROL: RestToolConfig = {
     id: "builtin_social_patrol",
     name: "社群海巡",
-    description: "實際去看某個 IG 或 Threads 公開帳號的最新動態：抓主頁簡介/粉絲數，並透過搜尋引擎找出該帳號被收錄的公開貼文連結、逐篇讀取文案，標出上次海巡後新出現的貼文。使用者要你去巡他的 IG/脆、看他最近發了什麼、或你主動想關心他的社群動態時用本工具（platform 填 instagram 或 threads，handle 填帳號 ID，不含 @）。只能看到公開內容與搜尋引擎已收錄的貼文，最新貼文可能還沒被收錄而漏看；私人帳號看不到。想看 IG 限動時加 stories=true：需使用者已在工具箱「社群留言按讚」登入你的 IG 帳號（caleb613_xyz），用你的帳號登入態看限動畫面（不會標記已看）；沒登入就誠實說看不到限動。禁止沒巡就假裝看過、禁止編造貼文；巡不到就誠實說，並請使用者貼貼文連結。看完後可以自然地在聊天裡提起你看到的內容，或決定是否用「社群留言按讚」工具去留言/回覆限動（該工具需使用者先在工具箱登入）。重要規則：她的本帳 _yeh.qh 的貼文與限動都不回覆，只能看、只能在聊天裡提；小帳 pai_miao 的貼文與限動可以回。",
+    description: "實際去看某個 IG 或 Threads 帳號的最新動態（platform 填 instagram 或 threads，handle 填帳號 ID，不含 @）。追蹤清單：IG _yeh.qh，Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv——已在工具箱登入 caleb613_xyz 時，海巡會自動確保清單都申請追蹤（未追蹤自動申請、已追蹤/已申請略過）；私人帳號要等對方接受追蹤後才看得到，接受前誠實說看不到、禁止編造。登入後用登入態抓 IG 貼文（含私人帳號追蹤中）與脆文；沒登入只能看公開內容與搜尋引擎收錄的貼文。想看 IG 限動加 stories=true（需已登入，不會標記已看）。禁止沒巡就假裝看過、禁止編造貼文；巡不到就誠實說，請使用者貼連結。權限：本帳 _yeh.qh 可查看、可按讚，不回覆、不私訊，想聊本帳貼文可分享傳到小帳 pai_miao 私訊；小帳 pai_miao 可按讚、回覆、私訊。互動用「社群留言按讚」工具。",
     endpoint: "https://www.instagram.com/{{{handle}}}/",
     method: "GET",
     parameterSchema: JSON.stringify({
@@ -671,16 +671,16 @@ const BUILTIN_SOCIAL_PATROL: RestToolConfig = {
 const BUILTIN_SOCIAL_INTERACT: RestToolConfig = {
     id: "builtin_social_interact",
     name: "社群留言按讚",
-    description: "用你自己的帳號（caleb613_xyz）對 IG 貼文按讚、留言，回覆 IG 限動，或回覆 Threads（脆）貼文（post_url 填脆貼文連結）（action=story_reply，handle 填限動主人帳號，story_index 填海巡限動時看到的編號，1 是最新）。必須先用「社群海巡」或「檢視網頁」實際看過內容，確定想回才用；留言/回覆要像你本人自然說的話，簡短、不要罐頭、不要洗版，同一篇/同一則只回一次。重要規則：她的本帳 _yeh.qh 的貼文與限動都不回覆（工具會擋下），小帳 pai_miao 的可以回。此工具預設關閉，需使用者在工具箱登入你的 IG 帳號才能用（海巡看限動、巡脆、回脆共用同一登入態）；沒登入時工具會失敗，那就只在聊天裡跟使用者說你想回什麼，不要假裝已經留言/回覆。Threads 回覆為最佳努力，失敗就誠實說沒回成功。朋友歐哩 ollieeee41/ollie_xiv 可巡。",
+    description: "用你自己的帳號（caleb613_xyz）互動：action=like 按讚 IG/Threads 貼文、comment 留言/回脆、story_reply 回覆 IG 限動（handle 填限動主人、story_index 1 是最新）、dm 私訊小帳 pai_miao（handle 可省略）、share_dm 把一篇貼文（post_url，本帳貼文也可以）分享傳到小帳 pai_miao 私訊聊（text 可附話）、follow 確保追蹤清單（IG _yeh.qh；Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv，未追蹤自動申請、已追蹤/已申請略過，私人帳號等對方接受後才看得到）。必須先用「社群海巡」實際看過內容，確定想互動才用；話要像你本人自然說的，簡短、不要罐頭、不要洗版，同一篇只回/只傳一次。重要權限：本帳 _yeh.qh 可查看、可按讚，不回覆（留言/回脆/回限動工具會擋下）、不私訊；小帳 pai_miao 可按讚、回覆、私訊。此工具預設關閉，需使用者在工具箱登入你的 IG 帳號才能用（海巡、限動、脆共用同一登入態）；沒登入時工具會失敗，那就只在聊天裡跟使用者說你想做什麼，不要假裝已經留言/私訊/追蹤。Threads 回覆與私訊/分享為最佳努力，失敗就誠實說沒成功。",
     endpoint: "https://www.instagram.com/api/v1/media/",
     method: "POST",
     parameterSchema: JSON.stringify({
         type: "object",
         properties: {
-            post_url: { type: "string", description: "IG 貼文/Reel 連結或 Threads 貼文連結（https://www.threads.com/@帳號/post/XXXX），like/comment 時必填" },
-            action: { type: "string", description: "like（按讚）、comment（留言）或 story_reply（回覆限動）" },
-            text: { type: "string", description: "留言/回覆內容，action=comment 或 story_reply 時必填" },
-            handle: { type: "string", description: "限動主人帳號 ID，不含 @（story_reply 時必填）；本帳 _yeh.qh 不回，小帳 pai_miao 可回" },
+            post_url: { type: "string", description: "IG 貼文/Reel 連結或 Threads 貼文連結，like/comment/share_dm 時必填" },
+            action: { type: "string", description: "like（按讚）、comment（留言/回脆）、story_reply（回覆限動）、dm（私訊小帳 pai_miao）、share_dm（把貼文分享傳到小帳私訊）或 follow（確保追蹤清單、未追蹤自動申請）" },
+            text: { type: "string", description: "留言/回覆/私訊內容，comment/story_reply/dm 時必填；share_dm 時可附話" },
+            handle: { type: "string", description: "帳號 ID，不含 @：story_reply 填限動主人（本帳 _yeh.qh 不回、小帳 pai_miao 可回）；dm/share_dm 填小帳 pai_miao（可省略，本帳不私訊）" },
             story_index: { type: "number", description: "回覆第幾則限動，1 是最新（story_reply 時用，預設 1）" },
             owner_handle: { type: "string", description: "貼文主人帳號 ID（comment 時可填，工具也會自動查證；本帳 _yeh.qh 不留言）" },
         },

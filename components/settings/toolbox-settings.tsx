@@ -136,7 +136,7 @@ function IgLoginForm({ cookie, onCookie }: { cookie: string; onCookie: (cookie: 
                 </>
             )}
             {status && <span className="menu-desc ml-1">{status}</span>}
-            <span className="menu-desc ml-1">密碼只用於這次登入、不會儲存；只保存登入態供角色海巡限動、留言、回覆限動與回脆。自動化操作有被 IG 限流或封號的風險。本帳 _yeh.qh 不回覆、小帳 pai_miao 可回，已寫入護欄。若 IG 要求驗證碼/checkpoint，請先在 Safari 登入完成驗證再回來。</span>
+            <span className="menu-desc ml-1">密碼只用於這次登入、不會儲存；只保存登入態供角色海巡、申請追蹤（IG _yeh.qh；Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv，未追蹤自動申請）、留言、回覆限動、回脆與私訊小帳。自動化操作有被 IG 限流或封號的風險。本帳 _yeh.qh 可查看/按讚、不回覆不私訊；小帳 pai_miao 可按讚/回覆/私訊，本帳貼文可分享傳到小帳私訊，已寫入護欄。若 IG 要求驗證碼/checkpoint，請先在 Safari 登入完成驗證再回來。</span>
         </div>
     );
 }
