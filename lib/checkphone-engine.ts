@@ -5222,7 +5222,348 @@ function parseChatListFreeform(source: string): {
   return { supplementalConversations: conversations, supplementalGroups: groups };
 }
 
-function parseChatBlockPayload(text: string): PhoneBlockParseResult {
+function stripChatQuote(text: string): string {
+  const trimmed = text.trim();
+  return trimmed.replace(/^["“「『'‘]+/, "").replace(/["”」』'’]+$/, "").trim();
+}
+
+function parseChatDialogSection(
+  lines: string[],
+  isGroup: boolean,
+  characterName: string | undefined,
+  idPrefix: string,
+  index: number,
+): {
+  id: string;
+  name: string;
+  muted: boolean;
+  pinned: boolean;
+  tagLabel: string;
+  memberCountLabel: string;
+  activityLabel: string;
+  messages: Array<{ id: string; text: string; timeLabel: string; direction: "incoming" | "outgoing"; authorLabel?: string }>;
+} | null {
+  // 模型有時用對話體寫補充內容，不用 [名稱]/[消息N方向] 欄位：
+  //   [私聊] 林曳 林曳: 長官，A-04區域的常規巡航數據已經全部歸檔。
+  //   林曳: 另外，關於明天聯合演練的覆盤報告……
+  //   夏以晝: 辛苦了。不用給他設下限，讓他自己發揮。
+  // 群聊同格式，首行是 [群聊] 群名 發言人: 訊息。
+  let name = "";
+  const spoken: Array<{ speaker: string; text: string }> = [];
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    let content = line;
+    const tag = line.match(/^\[(私聊|單聊|群聊)\]\s*(.*)$/);
+    if (tag) {
+      const rest = tag[2].trim();
+      if (!rest) continue;
+      const colonAt = rest.search(/[：:]/);
+      if (colonAt >= 0) {
+        const head = rest.slice(0, colonAt).trim();
+        const parts = head.split(/\s+/).filter(Boolean);
+        if (!name && parts.length > 0) name = parts[0];
+        const speaker = parts.length > 1 ? parts.slice(1).join(" ") : parts[0] ?? "";
+        content = speaker ? `${speaker}：${rest.slice(colonAt + 1).trim()}` : rest.slice(colonAt + 1).trim();
+      } else {
+        if (!name) name = rest.split(/\s+/)[0] ?? "";
+        continue;
+      }
+    }
+    const colonAt = content.search(/[：:]/);
+    if (colonAt > 0) {
+      const speaker = content.slice(0, colonAt).trim();
+      const text = content.slice(colonAt + 1).trim();
+      if (speaker && speaker.length <= 12 && text) {
+        spoken.push({ speaker, text });
+        continue;
+      }
+    }
+    if (spoken.length > 0) spoken[spoken.length - 1].text += "\n" + content;
+  }
+  if (spoken.length === 0) return null;
+  if (!name) {
+    const other = characterName ? spoken.find((item) => item.speaker !== characterName) : undefined;
+    name = (other ?? spoken[0]).speaker;
+  }
+  return {
+    id: `${idPrefix}_${index}`,
+    name,
+    muted: false,
+    pinned: false,
+    tagLabel: isGroup ? "補充群聊" : "補充會話",
+    memberCountLabel: "多人",
+    activityLabel: "最近活躍",
+    messages: spoken.map((item, messageIndex) => ({
+      id: `${idPrefix}_${index}_message_${messageIndex + 1}`,
+      text: item.text,
+      timeLabel: "",
+      direction: characterName && item.speaker === characterName ? "outgoing" as const : "incoming" as const,
+      authorLabel: item.speaker,
+    })),
+  };
+}
+
+function parseChatDialogBlocks(source: string, characterName?: string): {
+  supplementalConversations: Array<{
+    id: string;
+    name: string;
+    muted: boolean;
+    pinned: boolean;
+    tagLabel: string;
+    messages: Array<{ id: string; text: string; timeLabel: string; direction: "incoming" | "outgoing"; authorLabel?: string }>;
+  }>;
+  supplementalGroups: Array<{
+    id: string;
+    name: string;
+    muted: boolean;
+    memberCountLabel: string;
+    activityLabel: string;
+    messages: Array<{ id: string; text: string; timeLabel: string; direction: "incoming" | "outgoing"; authorLabel?: string }>;
+  }>;
+  supplementalMoments: Array<{
+    id: string;
+    authorLabel: string;
+    authorAccent: string;
+    timeLabel: string;
+    body: string;
+    mediaLabel: string;
+    photoDescription?: string;
+    likeCountLabel: string;
+    commentCountLabel: string;
+    comments: Array<{ id: string; authorLabel: string; timeLabel: string; text: string; replyToLabel?: string }>;
+  }>;
+  supplementalContacts: Array<{
+    id: string;
+    name: string;
+    tagLabel: string;
+    relationLabel: string;
+    recentLabel: string;
+    note: string;
+  }>;
+} {
+  // 模型寫了 #補充會話/#補充群聊/#補充動態/#補充聯絡人 標題（有時不帶編號），
+  // 但內容是對話體而不是 [名稱]/[消息N方向] 欄位格式：
+  //   #補充動態
+  //   [朋友圈] 蔣飛 大半夜被抓壯丁寫報告……
+  //   [照片:不使用參考圖:一張電腦螢幕截圖……]
+  //   ♡ 點贊：程思思，張鵬，周廷南
+  //   💬 程思思："哈哈哈哈哈哈該！"
+  //     ↳ 蔣飛回覆夏以晝："夏哥我錯了！！"
+  //   #補充聯絡人
+  //   林曳 (遠空艦隊副官)
+  const headerRe = /^#\s*補充(會話|群聊|動態|聯絡人)\s*\d*\s*$/;
+  const sections: Array<{ kind: string; lines: string[] }> = [];
+  let currentKind: string | null = null;
+  let currentLines: string[] = [];
+  for (const line of source.split("\n")) {
+    const header = line.trim().match(headerRe);
+    if (header) {
+      if (currentKind) sections.push({ kind: currentKind, lines: currentLines });
+      currentKind = header[1];
+      currentLines = [];
+      continue;
+    }
+    if (currentKind) currentLines.push(line);
+  }
+  if (currentKind) sections.push({ kind: currentKind, lines: currentLines });
+
+  const conversations: Array<{
+    id: string;
+    name: string;
+    muted: boolean;
+    pinned: boolean;
+    tagLabel: string;
+    messages: Array<{ id: string; text: string; timeLabel: string; direction: "incoming" | "outgoing"; authorLabel?: string }>;
+  }> = [];
+  const groups: Array<{
+    id: string;
+    name: string;
+    muted: boolean;
+    memberCountLabel: string;
+    activityLabel: string;
+    messages: Array<{ id: string; text: string; timeLabel: string; direction: "incoming" | "outgoing"; authorLabel?: string }>;
+  }> = [];
+  const moments: Array<{
+    id: string;
+    authorLabel: string;
+    authorAccent: string;
+    timeLabel: string;
+    body: string;
+    mediaLabel: string;
+    photoDescription?: string;
+    likeCountLabel: string;
+    commentCountLabel: string;
+    comments: Array<{ id: string; authorLabel: string; timeLabel: string; text: string; replyToLabel?: string }>;
+  }> = [];
+  const contacts: Array<{
+    id: string;
+    name: string;
+    tagLabel: string;
+    relationLabel: string;
+    recentLabel: string;
+    note: string;
+  }> = [];
+
+  for (const section of sections) {
+    if (section.kind === "會話" || section.kind === "群聊") {
+      const isGroup = section.kind === "群聊";
+      const parsed = parseChatDialogSection(
+        section.lines,
+        isGroup,
+        characterName,
+        isGroup ? "supp_group_dialog" : "supp_conv_dialog",
+        (isGroup ? groups.length : conversations.length) + 1,
+      );
+      if (!parsed) continue;
+      if (isGroup) {
+        groups.push({
+          id: parsed.id,
+          name: parsed.name,
+          muted: parsed.muted,
+          memberCountLabel: parsed.memberCountLabel,
+          activityLabel: parsed.activityLabel,
+          messages: parsed.messages,
+        });
+      } else {
+        conversations.push({
+          id: parsed.id,
+          name: parsed.name,
+          muted: parsed.muted,
+          pinned: parsed.pinned,
+          tagLabel: parsed.tagLabel,
+          messages: parsed.messages,
+        });
+      }
+    } else if (section.kind === "動態") {
+      let current: {
+        id: string;
+        authorLabel: string;
+        authorAccent: string;
+        timeLabel: string;
+        body: string;
+        mediaLabel: string;
+        photoDescription?: string;
+        likeCountLabel: string;
+        commentCountLabel: string;
+        comments: Array<{ id: string; authorLabel: string; timeLabel: string; text: string; replyToLabel?: string }>;
+      } | null = null;
+      const flush = () => {
+        if (current && (current.authorLabel || current.body)) {
+          if (current.comments.length > 0) current.commentCountLabel = `${current.comments.length} 評論`;
+          moments.push(current);
+        }
+        current = null;
+      };
+      for (const rawLine of section.lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        const post = line.match(/^\[朋友圈\]\s*(.*)$/);
+        if (post) {
+          flush();
+          const rest = post[1].trim();
+          let author = "";
+          let body = "";
+          const colonAt = rest.search(/[：:]/);
+          if (colonAt > 0 && colonAt <= 12) {
+            author = rest.slice(0, colonAt).trim();
+            body = rest.slice(colonAt + 1).trim();
+          } else {
+            const spaceAt = rest.search(/\s/);
+            if (spaceAt > 0) {
+              author = rest.slice(0, spaceAt).trim();
+              body = rest.slice(spaceAt + 1).trim();
+            } else {
+              author = rest;
+            }
+          }
+          current = {
+            id: `supp_moment_dialog_${moments.length + 1}`,
+            authorLabel: author,
+            authorAccent: "最近動態",
+            timeLabel: "",
+            body,
+            mediaLabel: "動態",
+            photoDescription: undefined,
+            likeCountLabel: "0 贊",
+            commentCountLabel: "0 評論",
+            comments: [],
+          };
+          continue;
+        }
+        if (!current) continue;
+        const media = line.match(/^\[(照片|圖片|媒體)\s*[:：]?\s*(.*)\]$/);
+        if (media) {
+          const desc = (media[2] || "").trim().replace(/^((不使用參考圖|不使用参考图)[：:]*)+/, "").trim();
+          if (desc) {
+            current.photoDescription = desc;
+            current.mediaLabel = "照片";
+          }
+          continue;
+        }
+        const likes = line.match(/^[♡❤♥👍]?\s*點贊[：:]\s*(.+)$/u);
+        if (likes) {
+          const names = likes[1].split(/[，、,]/).map((item) => item.trim()).filter(Boolean);
+          if (names.length > 0) current.likeCountLabel = `${names.length} 贊`;
+          continue;
+        }
+        const reply = line.match(/^[↳⤷]\s*(\S{1,12})回覆(\S{1,12})[：:]\s*(.+)$/u);
+        if (reply) {
+          current.comments.push({
+            id: `${current.id}_comment_${current.comments.length + 1}`,
+            authorLabel: reply[1],
+            timeLabel: "",
+            text: stripChatQuote(reply[3]),
+            replyToLabel: reply[2],
+          });
+          continue;
+        }
+        const comment = line.match(/^[💬🗨]?\s*(\S{1,12})[：:]\s*(.+)$/u);
+        if (comment) {
+          current.comments.push({
+            id: `${current.id}_comment_${current.comments.length + 1}`,
+            authorLabel: comment[1],
+            timeLabel: "",
+            text: stripChatQuote(comment[2]),
+          });
+          continue;
+        }
+        current.body += "\n" + line;
+      }
+      flush();
+    } else if (section.kind === "聯絡人") {
+      for (const rawLine of section.lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        const withRelation = line.match(/^(.+?)\s*[（(](.+)[)）]\s*$/);
+        if (withRelation && withRelation[1].trim() && withRelation[2].trim()) {
+          contacts.push({
+            id: `supp_contact_dialog_${contacts.length + 1}`,
+            name: withRelation[1].trim(),
+            tagLabel: "聯絡人",
+            relationLabel: withRelation[2].trim(),
+            recentLabel: "",
+            note: "",
+          });
+          continue;
+        }
+        if (!line.includes("：") && !line.includes(":")) {
+          contacts.push({
+            id: `supp_contact_dialog_${contacts.length + 1}`,
+            name: line,
+            tagLabel: "聯絡人",
+            relationLabel: "關係",
+            recentLabel: "",
+            note: "",
+          });
+        }
+      }
+    }
+  }
+  return { supplementalConversations: conversations, supplementalGroups: groups, supplementalMoments: moments, supplementalContacts: contacts };
+}
+
+function parseChatBlockPayload(text: string, characterName?: string): PhoneBlockParseResult {
   const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
@@ -5272,6 +5613,25 @@ function parseChatBlockPayload(text: string): PhoneBlockParseResult {
           supplementalGroups: freeform.supplementalGroups,
           supplementalMoments: [],
           supplementalContacts: [],
+        },
+        sanitizedCandidate: source,
+        parseMode: "sanitized",
+      };
+    }
+    const dialog = parseChatDialogBlocks(source, characterName);
+    if (
+      dialog.supplementalConversations.length +
+        dialog.supplementalGroups.length +
+        dialog.supplementalMoments.length +
+        dialog.supplementalContacts.length >
+      0
+    ) {
+      return {
+        parsed: {
+          supplementalConversations: dialog.supplementalConversations,
+          supplementalGroups: dialog.supplementalGroups,
+          supplementalMoments: dialog.supplementalMoments,
+          supplementalContacts: dialog.supplementalContacts,
         },
         sanitizedCandidate: source,
         parseMode: "sanitized",
@@ -5502,7 +5862,7 @@ export async function generateCheckPhoneChat(
         debugRawOutput: rawOutput ?? "",
       };
     }
-    const { parsed } = parseChatBlockPayload(rawOutput);
+    const { parsed } = parseChatBlockPayload(rawOutput, loadCharacters().find((item) => item.id === characterId)?.name);
     const normalized = normalizeChatPayload(parsed);
     if (!normalized) {
       return {
@@ -8355,7 +8715,7 @@ function parseCheckPhoneBatchAppOutput(
       payload = normalizePhotosPayload(parsed);
       break;
     case "chat": {
-      parsed = parseChatBlockPayload(rawOutput).parsed;
+      parsed = parseChatBlockPayload(rawOutput, characterName).parsed;
       const supplemental = normalizeChatPayload(parsed);
       payload = supplemental
         ? mergeChatPayload(buildRealCheckPhoneChatPayload(characterId), supplemental, characterId)
