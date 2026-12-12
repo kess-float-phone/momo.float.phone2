@@ -1,4 +1,5 @@
 import { getChatImageFromIndexedDB } from "./chat-asset-storage";
+import { normalizeSimplifiedText } from "./simplified-normalizer";
 import { ChatEngineError, previewMessagesForApi, sendLLMRequest } from "./chat-engine";
 import { loadCharacters } from "./character-storage";
 import type { Character } from "./character-types";
@@ -260,7 +261,7 @@ function parseMetricField(fields: Record<string, string> | undefined, names: str
 
 function parseBoolean(value: unknown): boolean {
   const text = String(value ?? "").trim().toLowerCase();
-  return ["是", "yes", "true", "1", "y", "喜歡", "收藏"].includes(text);
+  return ["是", "yes", "true", "1", "y", "喜歡", "喜欢", "收藏"].includes(text);
 }
 
 function parseTags(value: unknown): string[] {
@@ -280,7 +281,7 @@ function stripFences(text: string): string {
 function parseBlocks(text: string): ParsedBlock[] {
   const blocks: ParsedBlock[] = [];
   let current: ParsedBlock | null = null;
-  const lines = stripFences(text).split(/\r?\n/);
+  const lines = stripFences(normalizeSimplifiedText(text)).split(/\r?\n/);
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (!line) continue;

@@ -17,6 +17,7 @@ import { formatCharacterRelationsForPrompt } from "./character-world-storage";
 import { buildCharacterTimeContext, buildGroupTimeContext, type CharacterTimeContext } from "./character-time";
 import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request";
 import { buildGroupAdminBracketText } from "./group-admin";
+import { normalizeScriptForMatch } from "./simplified-normalizer";
 
 export type LLMMessageRole = "system" | "user" | "assistant" | "tool";
 export type LLMToolCallPayload = { id: string; name: string; args: Record<string, unknown>; thoughtSignature?: string };
@@ -1332,19 +1333,21 @@ export function isWorldBookEntryActivated(entry: WorldBookEntry, contextText: st
     const keys = entry.key.split(",").map(k => k.trim()).filter(Boolean);
     if (keys.length === 0) return false;
 
+    // 簡繁正規化後再比對：繁體觸發鍵要在簡體歷史上觸發，反之亦然（batch 2b）
+    const normalizedCtx = normalizeScriptForMatch(contextText);
     let keyMatch = false;
     if (entry.use_regex) {
         keyMatch = keys.some(k => {
             try {
-                const regex = new RegExp(k, "i");
-                return regex.test(contextText);
+                const regex = new RegExp(normalizeScriptForMatch(k), "i");
+                return regex.test(normalizedCtx);
             } catch {
                 return false;
             }
         });
     } else {
-        const lowerCtx = contextText.toLowerCase();
-        keyMatch = keys.some(k => lowerCtx.includes(k.toLowerCase()));
+        const lowerCtx = normalizedCtx.toLowerCase();
+        keyMatch = keys.some(k => lowerCtx.includes(normalizeScriptForMatch(k).toLowerCase()));
     }
 
     if (!keyMatch) return false;

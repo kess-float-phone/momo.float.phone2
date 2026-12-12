@@ -73,7 +73,7 @@ const RICH_PATTERNS: {
 }[] = [
     {
         // 3段格式：[紅包:金額:個數:留言]
-        regex: new RegExp(`\\[紅包${C}(\\d+(?:\\.\\d+)?)${C}(\\d+)${C}([^\\]]*)\\]`),
+        regex: new RegExp(`\\[(?:紅包|红包)${C}(\\d+(?:\\.\\d+)?)${C}(\\d+)${C}([^\\]]*)\\]`),
         build: (m) => ({
             content: "",
             mediaType: "red_packet",
@@ -82,7 +82,7 @@ const RICH_PATTERNS: {
     },
     {
         // 2段格式（向後相容）：[紅包:金額:留言]
-        regex: new RegExp(`\\[紅包${C}(\\d+(?:\\.\\d+)?)${C}([^\\]]*)\\]`),
+        regex: new RegExp(`\\[(?:紅包|红包)${C}(\\d+(?:\\.\\d+)?)${C}([^\\]]*)\\]`),
         build: (m) => ({
             content: "",
             mediaType: "red_packet",
@@ -91,7 +91,7 @@ const RICH_PATTERNS: {
     },
     {
         // 相容兩種格式：[轉賬:金額:留言] (1:1) 和 [轉賬:金額:留言:轉賬人:收款人] (群聊)
-        regex: /\[轉賬[：:](\d+(?:\.\d+)?)[：:]([^\]：:]*?)(?:[：:]([^\]：:]*?)[：:]([^\]]*?))?\]/,
+        regex: /\[(?:轉賬|转账)[：:](\d+(?:\.\d+)?)[：:]([^\]：:]*?)(?:[：:]([^\]：:]*?)[：:]([^\]]*?))?\]/,
         build: (m) => ({
             content: "",
             mediaType: "transfer",
@@ -106,7 +106,7 @@ const RICH_PATTERNS: {
     },
     {
         // [代付請求:總金額:商品名/詳情/價格/數量; 商品名/詳情/價格/數量]
-        regex: /\[代付請求[：:](\d+(?:\.\d+)?)[：:]([^\]]+)\]/,
+        regex: /\[(?:代付請求|代付请求)[：:](\d+(?:\.\d+)?)[：:]([^\]]+)\]/,
         build: (m) => ({
             content: "",
             mediaType: "payment_request" as const,
@@ -122,7 +122,7 @@ const RICH_PATTERNS: {
     },
     {
         // 群聊贈禮：[禮物:商品名:收禮人]，相容舊格式：[禮物:商品名:送給收禮人]
-        regex: new RegExp(`\\[禮物${C}([^\\]：:]+)${C}(?:送給)?([^\\]]+)\\]`),
+        regex: new RegExp(`\\[(?:禮物|礼物)${C}([^\\]：:]+)${C}(?:送給|送给)?([^\\]]+)\\]`),
         build: (m) => {
             const giftName = m[1].trim();
             return {
@@ -141,7 +141,7 @@ const RICH_PATTERNS: {
     },
     {
         // 私聊贈禮：[禮物:商品名]
-        regex: new RegExp(`\\[禮物${C}([^\\]]+)\\]`),
+        regex: new RegExp(`\\[(?:禮物|礼物)${C}([^\\]]+)\\]`),
         build: (m) => {
             const giftName = m[1].trim();
             return {
@@ -168,11 +168,11 @@ const RICH_PATTERNS: {
         }),
     },
     {
-        regex: new RegExp(`\\[照片${C}(使用參考圖|不使用參考圖)${C}([^\\]]+)\\]`),
+        regex: new RegExp(`\\[照片${C}(使用參考圖|使用参考图|不使用參考圖|不使用参考图)${C}([^\\]]+)\\]`),
         build: (m) => ({
             content: "",
             mediaType: "image",
-            mediaData: { label: m[2].trim(), useReferenceImage: m[1] === "使用參考圖" },
+            mediaData: { label: m[2].trim(), useReferenceImage: m[1] === "使用參考圖" || m[1] === "使用参考图" },
         }),
     },
     {
@@ -184,7 +184,7 @@ const RICH_PATTERNS: {
                 mediaType: "image",
                 mediaData: {
                     label,
-                    useReferenceImage: /(?:自拍|對鏡拍|selfie)/i.test(label),
+                    useReferenceImage: /(?:自拍|對鏡拍|对镜拍|selfie)/i.test(label),
                 },
             };
         },
@@ -226,7 +226,7 @@ const RICH_PATTERNS: {
     },
     {
         // [音樂:歌名-歌手] or [音樂:歌名]
-        regex: new RegExp(`\\[音樂${C}([^\\]]+)\\]`),
+        regex: new RegExp(`\\[(?:音樂|音乐)${C}([^\\]]+)\\]`),
         build: (m) => {
             const raw = m[1].trim();
             const sep = raw.indexOf("-");
@@ -241,7 +241,7 @@ const RICH_PATTERNS: {
     },
     {
         // [音樂分享:歌名] — AI shares a song as a card
-        regex: new RegExp(`\\[音樂分享${C}([^\\]]+)\\]`),
+        regex: new RegExp(`\\[(?:音樂分享|音乐分享)${C}([^\\]]+)\\]`),
         build: (m) => {
             const title = m[1].trim();
             return {
@@ -253,7 +253,7 @@ const RICH_PATTERNS: {
     },
     {
         // [語音條:文字內容] — voice message
-        regex: new RegExp(`\\[語音條${C}([^\\]]+)\\]`),
+        regex: new RegExp(`\\[(?:語音條|语音条)${C}([^\\]]+)\\]`),
         build: (m) => ({
             content: "",
             mediaType: "audio" as const,
@@ -261,16 +261,16 @@ const RICH_PATTERNS: {
         }),
     },
     {
-        regex: /\[我向[^\]]+發起了語音通話\]/,
+        regex: /\[我向[^\]]+(?:發起了|发起了)(?:語音|语音)(?:通話|通话)\]/,
         build: () => ({ content: "", mediaType: "voice_call" as const }),
     },
     {
-        regex: /\[我向[^\]]+發起了視訊通話\]/,
+        regex: /\[我向[^\]]+(?:發起了|发起了)(?:視訊|视频|影片)(?:通話|通话)\]/,
         build: () => ({ content: "", mediaType: "video_call" as const }),
     },
     {
         // 私聊角色主動發起線下見面邀請。固定標記不展示，轉為可互動卡片。
-        regex: /\[(?:線下見面邀請|邀請線下見面|邀請見面)\]/,
+        regex: /\[(?:線下見面邀請|线下见面邀请|邀請線下見面|邀请线下见面|邀請見面|邀请见面)\]/,
         build: () => ({
             content: "他想邀請你見面，是否同意？",
             mediaType: "meeting_invite" as const,
@@ -279,19 +279,19 @@ const RICH_PATTERNS: {
     },
     // 群聊帶主語賓語的格式（優先匹配）
     {
-        regex: /\[([^\]]+)領取了([^\]]+)的紅包\]/,
+        regex: /\[([^\]]+)(?:領取|领取)了([^\]]+)的(?:紅包|红包)\]/,
         build: (m) => ({ content: "", mediaType: "accept_red_packet" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+)退回了([^\]]+)的紅包\]/,
+        regex: /\[([^\]]+)退回了([^\]]+)的(?:紅包|红包)\]/,
         build: (m) => ({ content: "", mediaType: "decline_red_packet" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+)(?:接受|領取)了([^\]]+)的轉賬\]/,
+        regex: /\[([^\]]+)(?:接受|領取|领取)了([^\]]+)的(?:轉賬|转账)\]/,
         build: (m) => ({ content: "", mediaType: "accept_transfer" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+)(?:拒收|退回)了([^\]]+)的轉賬\]/,
+        regex: /\[([^\]]+)(?:拒收|退回)了([^\]]+)的(?:轉賬|转账)\]/,
         build: (m) => ({ content: "", mediaType: "decline_transfer" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
@@ -299,33 +299,33 @@ const RICH_PATTERNS: {
         build: (m) => ({ content: "", mediaType: "accept_payment_request" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+)(?:拒絕|拒收|退回)了([^\]]+)的代付\]/,
+        regex: /\[([^\]]+)(?:拒絕|拒绝|拒收|退回)了([^\]]+)的代付\]/,
         build: (m) => ({ content: "", mediaType: "decline_payment_request" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     // 群管理操作（許可權在 processGroupParts 校驗，無許可權的標籤直接丟棄）
     {
-        regex: /\[([^\]]+?)將群主轉讓給了?([^\]]+?)\]/,
+        regex: /\[([^\]]+?)(?:將|将)群主(?:轉讓|转让)給了?([^\]]+?)\]/,
         build: (m) => ({ content: "", mediaType: "group_admin_notice" as const, mediaData: { adminAction: "transfer_owner" as const, adminActorName: m[1]?.trim(), adminTargetName: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+?)將([^\]]+?)設為了?管理員\]/,
+        regex: /\[([^\]]+?)(?:將|将)([^\]]+?)(?:設為|设为)了?(?:管理員|管理员)\]/,
         build: (m) => ({ content: "", mediaType: "group_admin_notice" as const, mediaData: { adminAction: "set_admin" as const, adminActorName: m[1]?.trim(), adminTargetName: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+?)取消了([^\]]+?)的管理員\]/,
+        regex: /\[([^\]]+?)取消了([^\]]+?)的(?:管理員|管理员)\]/,
         build: (m) => ({ content: "", mediaType: "group_admin_notice" as const, mediaData: { adminAction: "unset_admin" as const, adminActorName: m[1]?.trim(), adminTargetName: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+?)將([^\]]+?)移出了?群聊\]/,
+        regex: /\[([^\]]+?)(?:將|将)([^\]]+?)移出了?群聊\]/,
         build: (m) => ({ content: "", mediaType: "group_admin_notice" as const, mediaData: { adminAction: "kick" as const, adminActorName: m[1]?.trim(), adminTargetName: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+?)邀請([^\]]+?)加入了?群聊\]/,
+        regex: /\[([^\]]+?)(?:邀請|邀请)([^\]]+?)加入了?群聊\]/,
         build: (m) => ({ content: "", mediaType: "group_admin_notice" as const, mediaData: { adminAction: "invite" as const, adminActorName: m[1]?.trim(), adminTargetName: m[2]?.trim() } }),
     },
     {
         // [A將B禁言30分鐘]（必須先於下面的寬鬆模式，否則 "A將B禁言了1天" 會被錯誤拆分）
-        regex: /\[([^\]：:]+?)將([^\]：:]+?)禁言(?:了)?\s*(\d+)?\s*(分鐘|小時|天)?\]/,
+        regex: /\[([^\]：:]+?)(?:將|将)([^\]：:]+?)禁言(?:了)?\s*(\d+)?\s*(分鐘|分钟|小時|小时|天)?\]/,
         build: (m) => ({
             content: "",
             mediaType: "group_admin_notice" as const,
@@ -339,7 +339,7 @@ const RICH_PATTERNS: {
     },
     {
         // [A禁言了B:30分鐘] / [A禁言了B]（預設10分鐘）
-        regex: /\[([^\]：:]+?)禁言了([^\]：:]+?)(?:[：:]\s*(\d+)\s*(分鐘|小時|天))?\]/,
+        regex: /\[([^\]：:]+?)禁言了([^\]：:]+?)(?:[：:]\s*(\d+)\s*(分鐘|分钟|小時|小时|天))?\]/,
         build: (m) => ({
             content: "",
             mediaType: "group_admin_notice" as const,
@@ -357,19 +357,19 @@ const RICH_PATTERNS: {
     },
     // 1:1 簡單格式（相容）
     {
-        regex: /\[領取紅包\]/,
+        regex: /\[(?:領取紅包|领取红包)\]/,
         build: () => ({ content: "", mediaType: "accept_red_packet" as const }),
     },
     {
-        regex: /\[拒收紅包\]/,
+        regex: /\[(?:拒收紅包|拒收红包)\]/,
         build: () => ({ content: "", mediaType: "decline_red_packet" as const }),
     },
     {
-        regex: /\[(?:接受|領取)轉賬\]/,
+        regex: /\[(?:接受|領取|领取)(?:轉賬|转账)\]/,
         build: () => ({ content: "", mediaType: "accept_transfer" as const }),
     },
     {
-        regex: /\[拒收轉賬\]/,
+        regex: /\[(?:拒收轉賬|拒收转账)\]/,
         build: () => ({ content: "", mediaType: "decline_transfer" as const }),
     },
     {
@@ -377,7 +377,7 @@ const RICH_PATTERNS: {
         build: () => ({ content: "", mediaType: "accept_payment_request" as const }),
     },
     {
-        regex: /\[拒絕代付\]/,
+        regex: /\[(?:拒絕代付|拒绝代付)\]/,
         build: () => ({ content: "", mediaType: "decline_payment_request" as const }),
     },
 ];
@@ -596,7 +596,7 @@ function parseMeetingInviteFields(raw: string): Record<string, string> {
 function extractMeetingInvite(text: string): MeetingInviteExtraction {
     let raw = "";
     let cleaned = text;
-    const wrapped = /\[(?:邀請見面|線下見面邀請)\]([\s\S]*?)\[\/(?:邀請見面|線下見面邀請)\]/i.exec(cleaned);
+    const wrapped = /\[(?:邀請見面|邀请见面|線下見面邀請|线下见面邀请)\]([\s\S]*?)\[\/(?:邀請見面|邀请见面|線下見面邀請|线下见面邀请)\]/i.exec(cleaned);
     if (wrapped) {
         raw = wrapped[1].trim();
         cleaned = `${cleaned.slice(0, wrapped.index)}${cleaned.slice(wrapped.index + wrapped[0].length)}`.trim();
@@ -685,7 +685,7 @@ export function parseAIResponse(rawText: string, previousState: StateValue[]): P
     // 通常只有單換行、沒有空行可停，保護段就會一路吞到 $——把 [/狀態列] 連同它後面的
     // 聊天正文一起捲進佔位符。閉合標籤在下面 extractBracketBlock 跑之前就沒了，狀態列
     // 提取不到，整塊連標籤帶 HTML 全洩進氣泡。（"要空一行才正常"就是撞的這裡。）
-    protected_ = protected_.replace(/<style[\s\S]*?<\/style>[\s\S]*?(?=\n\n[^<\x00]|\s*\[\/(?:狀態列|內心)\]|$)/gi, (match) => {
+    protected_ = protected_.replace(/<style[\s\S]*?<\/style>[\s\S]*?(?=\n\n[^<\x00]|\s*\[\/(?:狀態列|状态列|內心|内心)\]|$)/gi, (match) => {
         const placeholder = `\x00HTML_BLOCK_${htmlBlockPlaceholders.length}\x00`;
         htmlBlockPlaceholders.push({ placeholder, original: match });
         return placeholder;
@@ -716,6 +716,13 @@ export function parseAIResponse(rawText: string, previousState: StateValue[]): P
     if (!actionCleaned && acceptedAvatarRecommendation) actionCleaned = "我換上了你推薦的頭像。";
     if (!actionCleaned && declinedAvatarRecommendation) actionCleaned = "我想繼續使用現在的頭像。";
     if (!actionCleaned && characterRemarkForUser) actionCleaned = `以後我給你的備註就是“${characterRemarkForUser}”。`;
+
+    // 簡體標籤先正規化為繁體，否則 [状态列]/[内心] 抽不到（batch 2b）
+    actionCleaned = actionCleaned
+        .replace(/\[状态列\]/g, "[狀態列]")
+        .replace(/\[\/状态列\]/g, "[/狀態列]")
+        .replace(/\[内心\]/g, "[內心]")
+        .replace(/\[\/内心\]/g, "[/內心]");
 
     // 2. Extract display-only status panel, then inner monologue
     const status = extractBracketBlock(actionCleaned, "狀態列");

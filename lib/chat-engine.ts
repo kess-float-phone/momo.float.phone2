@@ -1600,12 +1600,12 @@ function parseNativeToolSchema(displayName: string, schemaSource: unknown): Reco
 
 function formatNativeUsageGuide(usageGuide?: string): string {
     if (!usageGuide) return "";
-    const withoutHeader = usageGuide.replace(/^以下是你獲取指令的返回結果：\s*/u, "").trim();
-    const exampleStart = withoutHeader.search(/\n(?:正確)?示例：/u);
+    const withoutHeader = usageGuide.replace(/^以下是你(?:獲取指令|获取指令)的返回(?:結果|结果)：\s*/u, "").trim();
+    const exampleStart = withoutHeader.search(/\n(?:正確|正确)?示例：/u);
     const core = exampleStart >= 0 ? withoutHeader.slice(0, exampleStart).trim() : withoutHeader;
     return core
-        .replace(/獲取指令/g, "動作說明")
-        .replace(/執行動作指令/g, "呼叫當前動作");
+        .replace(/獲取指令|获取指令/g, "動作說明")
+        .replace(/執行動作指令|执行动作指令/g, "呼叫當前動作");
 }
 
 function formatNativeToolDescription(displayName: string, description: string, usageGuide?: string): string {

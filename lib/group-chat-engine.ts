@@ -86,10 +86,10 @@ import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
 
 function stripGroupFinancialActionsForMetadataRepair(text: string): string {
     return stripStateAndInnerForPrompt(text)
-        .replace(/\[[^\]\n]+領取了[^\]\n]+的紅包\]/g, "")
-        .replace(/\[[^\]\n]+退回了[^\]\n]+的紅包\]/g, "")
-        .replace(/\[[^\]\n]+(?:接受|領取)了[^\]\n]+的轉賬\]/g, "")
-        .replace(/\[[^\]\n]+(?:拒收|退回)了[^\]\n]+的轉賬\]/g, "")
+        .replace(/\[[^\]\n]+(?:領取|领取)了[^\]\n]+的(?:紅包|红包)\]/g, "")
+        .replace(/\[[^\]\n]+退回了[^\]\n]+的(?:紅包|红包)\]/g, "")
+        .replace(/\[[^\]\n]+(?:接受|領取|领取)了[^\]\n]+的(?:轉賬|转账)\]/g, "")
+        .replace(/\[[^\]\n]+(?:拒收|退回)了[^\]\n]+的(?:轉賬|转账)\]/g, "")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
 }

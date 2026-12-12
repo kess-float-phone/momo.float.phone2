@@ -12,6 +12,7 @@ import { loadCharacters, saveCharacters } from "./character-storage";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { emitChatPluginEvent, runChatPluginTransformSync } from "./chat-plugin-hooks";
 import { parseAIResponse } from "./rich-message-parser";
+import { normalizeSimplifiedText } from "./simplified-normalizer";
 import { extractTextToolDirectiveText } from "./text-tool-protocol";
 import { findUserAvatarChangeIntent, inferAvatarDecisionFromReply } from "./chat-avatar-intent";
 
@@ -611,27 +612,27 @@ export function getChatMessagePreview(msg: ChatMessage): string {
     }
 
     // Call messages: stored as assistant/user role, detect by content
-    const callInit = msg.content?.match(/\[我向(.+?)發起了((?:語音|影片)通話)\]/);
+    const callInit = msg.content?.match(/\[我向(.+?)(?:發起了|发起了)((?:語音|语音|視訊|视频|影片)(?:通話|通话))\]/);
     if (callInit) {
-        if (msg.role === "user") return `你向${callInit[1]}發起了${callInit[2]}`;
+        if (msg.role === "user") return `你向${callInit[1]}發起了${normalizeSimplifiedText(callInit[2])}`;
         const sess = _sessionsCache.find(s => s.id === msg.sessionId);
         const charName = msg.senderName || (!sess?.isGroup
             ? loadCharacters().find(c => c.id === sess?.contactId)?.name
             : undefined);
         if (sess?.isGroup || callInit[1] === "群聊") {
-            return `${charName || "對方"}向群聊發起了${callInit[2]}`;
+            return `${charName || "對方"}向群聊發起了${normalizeSimplifiedText(callInit[2])}`;
         }
-        return `${charName || "對方"}向你發起了${callInit[2]}`;
+        return `${charName || "對方"}向你發起了${normalizeSimplifiedText(callInit[2])}`;
     }
-    const callHangup = msg.content?.match(/\[我結束通話了((?:群?(?:語音|影片))通話)\]/);
+    const callHangup = msg.content?.match(/\[我(?:結束通話了|结束通话了|挂断了|掛斷了)((群?(?:語音|语音|視訊|视频|影片)(?:通話|通话)))\]/);
     if (callHangup) {
         const dur = msg.mediaData?.callDuration;
-        return dur ? `${callHangup[1]} ${dur}` : callHangup[1];
+        return dur ? `${normalizeSimplifiedText(callHangup[1])} ${dur}` : normalizeSimplifiedText(callHangup[1]);
     }
-    const callReject = msg.content?.match(/\[我拒絕了((?:群?(?:語音|影片))通話)\]/);
-    if (callReject) return `你拒絕了${callReject[1]}`;
-    const callCancel = msg.content?.match(/\[我取消了((?:群?(?:語音|影片))通話)\]/);
-    if (callCancel) return `你取消了${callCancel[1]}`;
+    const callReject = msg.content?.match(/\[我(?:拒絕了|拒绝了)((群?(?:語音|语音|視訊|视频|影片)(?:通話|通话)))\]/);
+    if (callReject) return `你拒絕了${normalizeSimplifiedText(callReject[1])}`;
+    const callCancel = msg.content?.match(/\[我取消了((群?(?:語音|语音|視訊|视频|影片)(?:通話|通话)))\]/);
+    if (callCancel) return `你取消了${normalizeSimplifiedText(callCancel[1])}`;
 
     // Poke: "你 拍了拍 XX" / "XX 拍了拍 你" (no brackets, user name → "你")
     if (msg.mediaType === "poke") {
@@ -663,27 +664,27 @@ export function getChatMessagePreview(msg: ChatMessage): string {
     if (msg.role === "system") {
         const c = msg.content;
         // Call initiation: [我向XX發起了語音通話] → 你/對方發起了語音通話
-        const initiate = c.match(/\[我向(.+?)發起了((?:語音|影片)通話)\]/);
+        const initiate = c.match(/\[我向(.+?)(?:發起了|发起了)((?:語音|语音|視訊|视频|影片)(?:通話|通话))\]/);
         if (initiate) {
             const target = initiate[1];
-            if (userName && target === userName) return `對方發起了${initiate[2]}`;
-            return `你發起了${initiate[2]}`;
+            if (userName && target === userName) return `對方發起了${normalizeSimplifiedText(initiate[2])}`;
+            return `你發起了${normalizeSimplifiedText(initiate[2])}`;
         }
         // Follow-up AI initiated: [我發起了語音通話] → 對方發起了語音通話
-        const initNoTarget = c.match(/\[我發起了((?:語音|影片)通話)\]/);
-        if (initNoTarget) return `對方發起了${initNoTarget[1]}`;
+        const initNoTarget = c.match(/\[我(?:發起了|发起了)((?:語音|语音|視訊|视频|影片)(?:通話|通话))\]/);
+        if (initNoTarget) return `對方發起了${normalizeSimplifiedText(initNoTarget[1])}`;
         // Hangup: [我結束通話了語音通話] → 語音通話 05:23 (duration from mediaData or legacy content)
-        const hangup = c.match(/\[我結束通話了(群?(?:語音|影片)通話)\](?:\(時長\s*(\d+:\d+)\))?/);
+        const hangup = c.match(/\[我(?:結束通話了|结束通话了|挂断了|掛斷了)(群?(?:語音|语音|視訊|视频|影片)(?:通話|通话))\](?:\((?:時長|时长)\s*(\d+:\d+)\))?/);
         if (hangup) {
             const dur = msg.mediaData?.callDuration || hangup[2];
-            return dur ? `${hangup[1]} ${dur}` : hangup[1];
+            return dur ? `${normalizeSimplifiedText(hangup[1])} ${dur}` : normalizeSimplifiedText(hangup[1]);
         }
         // Reject: [我拒絕了語音通話] → 你拒絕了語音通話
-        const reject = c.match(/\[我拒絕了(群?(?:語音|影片)通話)\]/);
-        if (reject) return `你拒絕了${reject[1]}`;
+        const reject = c.match(/\[我(?:拒絕了|拒绝了)(群?(?:語音|语音|視訊|视频|影片)(?:通話|通话))\]/);
+        if (reject) return `你拒絕了${normalizeSimplifiedText(reject[1])}`;
         // Cancel: [我取消了語音通話] → 你取消了語音通話
-        const cancel = c.match(/\[我取消了(群?(?:語音|影片)通話)\]/);
-        if (cancel) return `你取消了${cancel[1]}`;
+        const cancel = c.match(/\[我取消了(群?(?:語音|语音|視訊|视频|影片)(?:通話|通话))\]/);
+        if (cancel) return `你取消了${normalizeSimplifiedText(cancel[1])}`;
         // Other system messages: user name → "你"
         return toYou(c);
     }
