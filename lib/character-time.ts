@@ -127,7 +127,7 @@ export function buildCharacterTimeContext(timeZone?: string | null, now = new Da
       characterTime: "",
       characterWeekday: "",
       characterTimeZone: "",
-      timeContext: `当前系统时间：${systemTime}，${systemWeekday}`,
+      timeContext: `當前系統時間：${systemTime}，${systemWeekday}`,
       hasDifference: false,
     };
   }
@@ -142,9 +142,9 @@ export function buildCharacterTimeContext(timeZone?: string | null, now = new Da
     characterWeekday,
     characterTimeZone: normalizedTimeZone,
     timeContext: [
-      `当前系统时间：${systemTime} ${systemTimeZone}，${systemWeekday}`,
-      `角色本地时间：${characterTime} ${normalizedTimeZone}，${characterWeekday}`,
-      "判断角色作息、问候、深夜/清晨/工作时间时，优先使用角色本地时间。",
+      `當前系統時間：${systemTime} ${systemTimeZone}，${systemWeekday}`,
+      `角色本地時間：${characterTime} ${normalizedTimeZone}，${characterWeekday}`,
+      "判斷角色作息、問候、深夜/清晨/工作時間時，優先使用角色本地時間。",
     ].join("\n"),
     hasDifference: true,
   };
@@ -170,7 +170,7 @@ export function buildGroupTimeContext(members: GroupTimeMember[], now = new Date
       characterTime: "",
       characterWeekday: "",
       characterTimeZone: "",
-      timeContext: `当前系统时间：${systemTime}，${systemWeekday}`,
+      timeContext: `當前系統時間：${systemTime}，${systemWeekday}`,
       hasDifference: false,
     };
   }
@@ -183,10 +183,10 @@ export function buildGroupTimeContext(members: GroupTimeMember[], now = new Date
     characterWeekday: "",
     characterTimeZone: "",
     timeContext: [
-      `当前系统时间：${systemTime} ${systemTimeZone}，${systemWeekday}`,
-      "群成员本地时间：",
+      `當前系統時間：${systemTime} ${systemTimeZone}，${systemWeekday}`,
+      "群成員本地時間：",
       ...rows,
-      "判断每个角色作息、问候、深夜/清晨/工作时间时，优先使用该角色自己的本地时间。",
+      "判斷每個角色作息、問候、深夜/清晨/工作時間時，優先使用該角色自己的本地時間。",
     ].join("\n"),
     hasDifference: true,
   };

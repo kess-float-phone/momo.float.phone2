@@ -228,7 +228,7 @@ export type NeteasePlayInfo = {
 /** Get playable URL for a Netease song, with a concrete failure reason. */
 export async function getNeteasePlayInfo(songId: number): Promise<NeteasePlayInfo> {
     const base = neteaseBase();
-    if (!base) return { url: null, trial: false, reason: "音乐 API 未配置" };
+    if (!base) return { url: null, trial: false, reason: "音樂 API 未配置" };
     try {
         const resp = await fetch(withNeteaseParams(`${base}/song/url?id=${songId}`));
         const data = await resp.json();
@@ -242,21 +242,21 @@ export async function getNeteasePlayInfo(songId: number): Promise<NeteasePlayInf
         const fee = d?.fee;
         const loggedIn = !!loadNeteaseCookie();
         if (fee === 1) {
-            return { url: null, trial: false, reason: loggedIn ? "VIP 歌曲，当前账号没有黑胶会员" : "VIP 歌曲，请先在设置中登录网易云账号" };
+            return { url: null, trial: false, reason: loggedIn ? "VIP 歌曲，當前賬號沒有黑膠會員" : "VIP 歌曲，請先在設定中登入網易雲賬號" };
         }
         if (fee === 4) {
-            return { url: null, trial: false, reason: "付费专辑歌曲，需购买后才能播放" };
+            return { url: null, trial: false, reason: "付費專輯歌曲，需購買後才能播放" };
         }
-        // Ask check/music for a human-readable reason (e.g. 无版权)
+        // Ask check/music for a human-readable reason (e.g. 無版權)
         try {
             const chk = await fetch(withNeteaseParams(`${base}/check/music?id=${songId}&timestamp=${Date.now()}`)).then(r => r.json());
-            const msg = chk?.message ? String(chk.message).replace(/^亲爱的[,，]?/, "").trim() : "";
+            const msg = chk?.message ? String(chk.message).replace(/^親愛的[,，]?/, "").trim() : "";
             if (chk?.success === false && msg) return { url: null, trial: false, reason: msg };
         } catch { /* check endpoint unavailable — fall through */ }
-        return { url: null, trial: false, reason: "该歌曲暂时无法播放" };
+        return { url: null, trial: false, reason: "該歌曲暫時無法播放" };
     } catch (e) {
         console.warn("[MusicService] Get play URL failed:", e);
-        return { url: null, trial: false, reason: "网络异常，加载失败" };
+        return { url: null, trial: false, reason: "網路異常，載入失敗" };
     }
 }
 
@@ -328,7 +328,7 @@ export async function checkQrStatus(baseUrl: string, key: string): Promise<{ cod
         const data = await resp.json();
         return { code: data?.code || 0, message: data?.message || "", nickname: data?.profile?.nickname, cookie: data?.cookie };
     } catch (e) {
-        return { code: 0, message: e instanceof Error ? e.message : "检查失败" };
+        return { code: 0, message: e instanceof Error ? e.message : "檢查失敗" };
     }
 }
 
@@ -521,7 +521,7 @@ export async function getPlaylistDetail(playlistId: number): Promise<NeteasePlay
 function mapComment(c: any): NeteaseComment {
     return {
         id: c.commentId,
-        userName: c.user?.nickname || "网易云用户",
+        userName: c.user?.nickname || "網易雲使用者",
         avatarUrl: secureHttpUrl(c.user?.avatarUrl),
         content: c.content || "",
         likedCount: c.likedCount || 0,
@@ -574,14 +574,14 @@ export async function getFloorComments(songId: number, parentCommentId: number, 
 export async function postSongComment(songId: number, content: string, resType: NeteaseCommentResType = 0): Promise<{ ok: boolean; message: string }> {
     const base = neteaseBase();
     if (!base) return { ok: false, message: "API 未配置" };
-    if (!loadNeteaseCookie()) return { ok: false, message: "发送评论需要先登录网易云账号" };
+    if (!loadNeteaseCookie()) return { ok: false, message: "傳送評論需要先登入網易雲賬號" };
     try {
         const resp = await fetch(withNeteaseParams(`${base}/comment?t=1&type=${resType}&id=${songId}&content=${encodeURIComponent(content)}&timestamp=${Date.now()}`));
         const data = await resp.json();
-        if (data?.code === 200) return { ok: true, message: "评论已发送" };
-        return { ok: false, message: data?.message || data?.msg || "发送失败" };
+        if (data?.code === 200) return { ok: true, message: "評論已傳送" };
+        return { ok: false, message: data?.message || data?.msg || "傳送失敗" };
     } catch (e) {
-        return { ok: false, message: e instanceof Error ? e.message : "发送失败" };
+        return { ok: false, message: e instanceof Error ? e.message : "傳送失敗" };
     }
 }
 
@@ -589,15 +589,15 @@ export async function postSongComment(songId: number, content: string, resType: 
 export async function subscribePlaylist(playlistId: number, subscribe: boolean): Promise<{ ok: boolean; message: string }> {
     const base = neteaseBase();
     if (!base) return { ok: false, message: "API 未配置" };
-    if (!loadNeteaseCookie()) return { ok: false, message: "收藏歌单需要先登录网易云账号" };
+    if (!loadNeteaseCookie()) return { ok: false, message: "收藏歌單需要先登入網易雲賬號" };
     try {
         const resp = await fetch(withNeteaseParams(`${base}/playlist/subscribe?t=${subscribe ? 1 : 2}&id=${playlistId}&timestamp=${Date.now()}`));
         const data = await resp.json();
-        if (data?.code === 200) return { ok: true, message: subscribe ? "已收藏歌单" : "已取消收藏" };
-        if (data?.code === 501) return { ok: true, message: "已收藏过这个歌单" };
-        return { ok: false, message: data?.message || data?.msg || "操作失败" };
+        if (data?.code === 200) return { ok: true, message: subscribe ? "已收藏歌單" : "已取消收藏" };
+        if (data?.code === 501) return { ok: true, message: "已收藏過這個歌單" };
+        return { ok: false, message: data?.message || data?.msg || "操作失敗" };
     } catch (e) {
-        return { ok: false, message: e instanceof Error ? e.message : "操作失败" };
+        return { ok: false, message: e instanceof Error ? e.message : "操作失敗" };
     }
 }
 
@@ -744,14 +744,14 @@ export async function addTracksToPlaylist(playlistId: number, trackIds: number[]
         const resp = await fetch(withNeteaseParams(`${base}/playlist/tracks?op=add&pid=${playlistId}&tracks=${trackIds.join(",")}&timestamp=${Date.now()}`));
         const data = await resp.json();
         if (data?.body?.code === 200 || data?.status === 200 || data?.code === 200) {
-            return { ok: true, message: "已添加到歌单" };
+            return { ok: true, message: "已新增到歌單" };
         }
         if (data?.body?.code === 502) {
-            return { ok: false, message: "歌曲已在歌单中" };
+            return { ok: false, message: "歌曲已在歌單中" };
         }
-        return { ok: false, message: data?.body?.message || data?.message || "添加失败" };
+        return { ok: false, message: data?.body?.message || data?.message || "新增失敗" };
     } catch (e) {
-        return { ok: false, message: e instanceof Error ? e.message : "添加失败" };
+        return { ok: false, message: e instanceof Error ? e.message : "新增失敗" };
     }
 }
 
@@ -763,11 +763,11 @@ export async function removeTracksFromPlaylist(playlistId: number, trackIds: num
         const resp = await fetch(withNeteaseParams(`${base}/playlist/tracks?op=del&pid=${playlistId}&tracks=${trackIds.join(",")}&timestamp=${Date.now()}`));
         const data = await resp.json();
         if (data?.body?.code === 200 || data?.status === 200 || data?.code === 200) {
-            return { ok: true, message: "已从歌单移除" };
+            return { ok: true, message: "已從歌單移除" };
         }
-        return { ok: false, message: data?.body?.message || data?.message || "移除失败" };
+        return { ok: false, message: data?.body?.message || data?.message || "移除失敗" };
     } catch (e) {
-        return { ok: false, message: e instanceof Error ? e.message : "移除失败" };
+        return { ok: false, message: e instanceof Error ? e.message : "移除失敗" };
     }
 }
 
@@ -778,13 +778,13 @@ export async function testNeteaseConnection(baseUrl: string): Promise<{ ok: bool
         const resp = await fetch(withNeteaseParams(`${url}/search?keywords=test&limit=1`), { signal: AbortSignal.timeout(20000) });
         if (!resp.ok) return { ok: false, message: `HTTP ${resp.status}` };
         const data = await resp.json();
-        if (data?.result?.songs) return { ok: true, message: "连接成功" };
-        return { ok: false, message: "返回格式异常" };
+        if (data?.result?.songs) return { ok: true, message: "連線成功" };
+        return { ok: false, message: "返回格式異常" };
     } catch (e) {
         if (e instanceof DOMException && (e.name === "AbortError" || e.name === "TimeoutError")) {
-            return { ok: false, message: "连接超时，可能是服务冷启动或网络较慢" };
+            return { ok: false, message: "連線超時，可能是服務冷啟動或網路較慢" };
         }
-        return { ok: false, message: e instanceof Error ? e.message : "连接失败" };
+        return { ok: false, message: e instanceof Error ? e.message : "連線失敗" };
     }
 }
 
@@ -867,7 +867,7 @@ export async function findPlayableMatch(title: string, _artist?: string): Promis
 }
 
 
-// ── 「我的」页真数据接口（全部优雅降级：接口缺失/未登录返回空） ──
+// ── 「我的」頁真資料介面（全部優雅降級：介面缺失/未登入返回空） ──
 
 export type NeteaseDjRadio = {
     id: number;
@@ -878,7 +878,7 @@ export type NeteaseDjRadio = {
     lastProgramName?: string;
 };
 
-/** 订阅的播客电台 /dj/sublist */
+/** 訂閱的播客電臺 /dj/sublist */
 export async function getDjSublist(): Promise<NeteaseDjRadio[]> {
     const base = neteaseBase();
     if (!base) return [];
@@ -906,7 +906,7 @@ export type NeteaseDjProgram = {
     listenerCount?: number;
 };
 
-/** 电台节目列表 /dj/program（节目经 mainSong 走普通歌曲播放链路） */
+/** 電臺節目列表 /dj/program（節目經 mainSong 走普通歌曲播放鏈路） */
 export async function getDjPrograms(radioId: number, limit = 50): Promise<NeteaseDjProgram[]> {
     const base = neteaseBase();
     if (!base) return [];
@@ -933,7 +933,7 @@ export type NeteaseAlbumSub = {
     size?: number;
 };
 
-/** 收藏的专辑 /album/sublist */
+/** 收藏的專輯 /album/sublist */
 export async function getAlbumSublist(): Promise<NeteaseAlbumSub[]> {
     const base = neteaseBase();
     if (!base) return [];
@@ -950,7 +950,7 @@ export async function getAlbumSublist(): Promise<NeteaseAlbumSub[]> {
     } catch { return []; }
 }
 
-/** 专辑曲目 /album */
+/** 專輯曲目 /album */
 export async function getAlbumTracks(albumId: number): Promise<NeteaseSearchResult[]> {
     const base = neteaseBase();
     if (!base) return [];
@@ -969,7 +969,7 @@ export type NeteaseUserEvent = {
     song?: NeteaseSearchResult | null;
 };
 
-/** 用户动态（笔记）/user/event —— json 字段是字符串化的载荷 */
+/** 使用者動態（筆記）/user/event —— json 欄位是字串化的載荷 */
 export async function getUserEvents(limit = 30): Promise<NeteaseUserEvent[]> {
     const base = neteaseBase();
     if (!base) return [];
@@ -980,7 +980,7 @@ export async function getUserEvents(limit = 30): Promise<NeteaseUserEvent[]> {
         const data = await resp.json();
         return (data?.events || []).map((ev: any) => {
             let payload: any = {};
-            try { payload = JSON.parse(ev.json || "{}"); } catch { /* 保底空载荷 */ }
+            try { payload = JSON.parse(ev.json || "{}"); } catch { /* 保底空載荷 */ }
             const song = payload?.song ? mapSongToSearchResult(payload.song) : null;
             return {
                 id: ev.id,
@@ -993,7 +993,7 @@ export async function getUserEvents(limit = 30): Promise<NeteaseUserEvent[]> {
     } catch { return []; }
 }
 
-/** 真·最近播放（跨设备）/record/recent/song */
+/** 真·最近播放（跨裝置）/record/recent/song */
 export async function getRecentSongs(limit = 100): Promise<NeteaseSearchResult[]> {
     const base = neteaseBase();
     if (!base) return [];
@@ -1004,7 +1004,7 @@ export async function getRecentSongs(limit = 100): Promise<NeteaseSearchResult[]
     } catch { return []; }
 }
 
-/** 心动模式 /playmode/intelligence/list —— 以喜欢列表为底、种子歌曲展开的智能队列 */
+/** 心動模式 /playmode/intelligence/list —— 以喜歡列表為底、種子歌曲展開的智慧佇列 */
 export async function getIntelligenceList(seedSongId: number, likePlaylistId: number): Promise<NeteaseSearchResult[]> {
     const base = neteaseBase();
     if (!base) return [];

@@ -19,10 +19,10 @@ export type DwellingFurniture = {
     id: string;
     icon: string;
     label: string;
-    /** 英文名（大写，标注幽灵字），旧数据可能没有 */
+    /** 英文名（大寫，標註幽靈字），舊資料可能沒有 */
     en?: string;
     position: DwellingPosition;
-    /** 归一化标注点坐标 0~1，旧数据没有时按 position 兜底 */
+    /** 歸一化標註點座標 0~1，舊資料沒有時按 position 兜底 */
     marker?: DwellingMarker;
     items: DwellingFurnitureItem[];
 };
@@ -30,12 +30,12 @@ export type DwellingFurniture = {
 export type DwellingRoom = {
     id: string;
     name: string;
-    /** 英文名（大写，页签副标），旧数据可能没有 */
+    /** 英文名（大寫，頁籤副標），舊資料可能沒有 */
     en?: string;
     description: string;
-    /** 生图构图描述（与家具布局同源） */
+    /** 生圖構圖描述（與傢俱佈局同源） */
     imagePrompt?: string;
-    /** 已生成房间图的媒体引用 */
+    /** 已生成房間圖的媒體引用 */
     imageAssetId?: string;
     furniture: DwellingFurniture[];
 };

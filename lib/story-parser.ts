@@ -29,8 +29,8 @@ function extractXmlField(rawText: string, preferredTag?: string): string {
 
 /** Convert `<tagname>...</tagname>` into renderer fold markers for each configured fold tag. */
 function applyFoldTags(text: string, foldTags?: string): string {
-  // 状态栏和小剧场是剧情页的固定尾部区域：即使用户改过高级折叠标签，
-  // 这两类输出也始终保留为可展开的折叠块。
+  // 狀態列和小劇場是劇情頁的固定尾部區域：即使使用者改過高階摺疊標籤，
+  // 這兩類輸出也始終保留為可展開的摺疊塊。
   const tags = Array.from(new Set([
     ...(foldTags || "").split(",").map(t => t.trim()).filter(Boolean),
     "story_status",
@@ -69,8 +69,8 @@ export function parseStoryResponse(
   const trimmed = rawText.trim();
   // Strip fold-tag blocks (thinking/think) BEFORE extracting summary,
   // so that <summary> mentioned inside thinking content isn't matched first.
-  // 注意跳过摘要标签本身——summary 也可以配进折叠标签（默认已包含），
-  // 若在此被剥掉，摘要就提取不到了（recent_story/记忆会断）。
+  // 注意跳過摘要標籤本身——summary 也可以配進摺疊標籤（預設已包含），
+  // 若在此被剝掉，摘要就提取不到了（recent_story/記憶會斷）。
   const effectiveSummaryTag = (options?.summaryTag?.trim() || "summary").toLowerCase();
   let textForSummary = trimmed;
   if (options?.foldTags) {

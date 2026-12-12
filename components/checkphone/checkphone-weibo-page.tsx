@@ -53,14 +53,14 @@ type WeiboTabId = "home" | "trending" | "messages" | "profile";
 
 const WEIBO_TABS: Array<{ id: WeiboTabId; label: string; icon: any }> = [
   { id: "home", label: "微博", icon: House },
-  { id: "trending", label: "发现", icon: Search },
-  { id: "messages", label: "消息", icon: MessageSquare },
+  { id: "trending", label: "發現", icon: Search },
+  { id: "messages", label: "訊息", icon: MessageSquare },
   { id: "profile", label: "我", icon: UserRound },
 ];
 
 function formatCount(count: number): string {
   if (count >= 10000)
-    return `${(count / 10000).toFixed(count >= 100000 ? 0 : 1).replace(/\.0$/, "")}万`;
+    return `${(count / 10000).toFixed(count >= 100000 ? 0 : 1).replace(/\.0$/, "")}萬`;
   if (count >= 1000) return `${(count / 1000).toFixed(1).replace(/\.0$/, "")}k`;
   return String(count);
 }
@@ -262,7 +262,7 @@ function WeiboPostCard({
                   </span>
                 )}
               </div>
-              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999" }}>来自 {post.tone === "graphite" ? "iPhone客户端" : "微博"}</div>
+              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999" }}>來自 {post.tone === "graphite" ? "iPhone客戶端" : "微博"}</div>
             </div>
           </div>
           <ChevronDown size={16} color="#ccc" />
@@ -307,7 +307,7 @@ function WeiboPostCard({
         >
           <WeiboRepostIcon />
           <span>
-            {post.repostCount > 0 ? formatCount(post.repostCount) : "转发"}
+            {post.repostCount > 0 ? formatCount(post.repostCount) : "轉發"}
           </span>
         </div>
         <div
@@ -325,7 +325,7 @@ function WeiboPostCard({
         >
           <MessageSquare size={16} />
           <span>
-            {post.commentCount > 0 ? formatCount(post.commentCount) : "评论"}
+            {post.commentCount > 0 ? formatCount(post.commentCount) : "評論"}
           </span>
         </div>
         <div
@@ -340,7 +340,7 @@ function WeiboPostCard({
           }}
         >
           <ThumbsUp size={16} />
-          <span>{post.likeCount > 0 ? formatCount(post.likeCount) : "赞"}</span>
+          <span>{post.likeCount > 0 ? formatCount(post.likeCount) : "贊"}</span>
         </div>
       </div>
     </button>
@@ -507,12 +507,12 @@ export function CheckPhoneWeiboPage({
     : activeThread
       ? activeThread.tagLabel
       : selectedTab === "trending"
-        ? "今天值得停留的话题"
+        ? "今天值得停留的話題"
         : selectedTab === "messages"
-          ? "评论、@与站内私信"
+          ? "評論、@與站內私信"
           : selectedTab === "profile"
-            ? payload?.profile.handle || "个人主页"
-            : payload?.headerSubtitle || "正在刷新的话题";
+            ? payload?.profile.handle || "個人主頁"
+            : payload?.headerSubtitle || "正在重新整理的話題";
 
   const backAction = activePost
     ? () => setSelectedPostId(null)
@@ -677,7 +677,7 @@ export function CheckPhoneWeiboPage({
                     lineHeight: 1,
                   }}
                 >
-                  设置
+                  設定
                 </button>
               ) : (
                 <MoreHorizontal size={24} color="#666" />
@@ -704,7 +704,7 @@ export function CheckPhoneWeiboPage({
                   position: "relative",
                 }}
               >
-                推荐
+                推薦
                 <div
                   style={{
                     position: "absolute",
@@ -762,7 +762,7 @@ export function CheckPhoneWeiboPage({
                 paddingTop: "20px",
               }}
             >
-              话题热搜
+              話題熱搜
             </div>
           </div>
         ) : selectedTab === "messages" ? (
@@ -780,7 +780,7 @@ export function CheckPhoneWeiboPage({
               <span
                 style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "#666", fontWeight: 400 }}
               >
-                动态
+                動態
               </span>
               <span
                 style={{
@@ -790,7 +790,7 @@ export function CheckPhoneWeiboPage({
                   position: "relative",
                 }}
               >
-                消息
+                訊息
                 <div
                   style={{
                     position: "absolute",
@@ -828,7 +828,7 @@ export function CheckPhoneWeiboPage({
           className="cp-refresh-indicator cp-refresh-indicator--floating"
           aria-live="polite"
         >
-          <span className="cp-refresh-indicator-text">正在刷新微博</span>
+          <span className="cp-refresh-indicator-text">正在重新整理微博</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i>
             <i></i>
@@ -842,14 +842,14 @@ export function CheckPhoneWeiboPage({
 
         {loaded && !payload && !loading && (
           <div className="cp-weibo-status cp-empty-copy">
-            <p>暂无微博内容</p>
-            <span className="cp-weibo-hint">点刷新同步首页热搜消息和个人主页</span>
+            <p>暫無微博內容</p>
+            <span className="cp-weibo-hint">點重新整理同步首頁熱搜訊息和個人主頁</span>
           </div>
         )}
 
         {error ? (
           <CheckPhoneDebugErrorCard
-            title="暂时无法解析微博内容。"
+            title="暫時無法解析微博內容。"
             error={error}
             debugParseMode={debugParseMode}
             debugParseError={debugParseError}
@@ -911,7 +911,7 @@ export function CheckPhoneWeiboPage({
                         padding: "12px 0",
                       }}
                     >
-                      热搜
+                      熱搜
                     </span>
                     <span
                       style={{
@@ -920,7 +920,7 @@ export function CheckPhoneWeiboPage({
                         padding: "12px 0",
                       }}
                     >
-                      社会
+                      社會
                     </span>
                     <span
                       style={{
@@ -940,7 +940,7 @@ export function CheckPhoneWeiboPage({
                       background: "#f9f9f9",
                     }}
                   >
-                    热搜雷达，发现你关心的热点
+                    熱搜雷達，發現你關心的熱點
                   </div>
                   {payload.trendingTopics.map((topic, index) => (
                     <article
@@ -1103,7 +1103,7 @@ export function CheckPhoneWeiboPage({
                       <span
 	                        style={{ fontSize: "calc(15px*var(--app-text-scale,1))", color: "#333", flex: 1 }}
                       >
-                        评论
+                        評論
                       </span>
                       <ChevronLeft
                         size={18}
@@ -1137,7 +1137,7 @@ export function CheckPhoneWeiboPage({
                       <span
 	                        style={{ fontSize: "calc(15px*var(--app-text-scale,1))", color: "#333", flex: 1 }}
                       >
-                        赞
+                        贊
                       </span>
                       <ChevronLeft
                         size={18}
@@ -1319,7 +1319,7 @@ export function CheckPhoneWeiboPage({
                               lineHeight: 1,
                             }}
                           >
-                            红包
+                            紅包
                           </span>
                         </div>
                         <div
@@ -1333,7 +1333,7 @@ export function CheckPhoneWeiboPage({
                             textOverflow: "ellipsis",
                           }}
                         >
-                          简介：<CheckPhoneBilingualText text={payload.profile.bio || "暂无简介"} tone="weibo" />
+                          簡介：<CheckPhoneBilingualText text={payload.profile.bio || "暫無簡介"} tone="weibo" />
                         </div>
                         <div
                           style={{
@@ -1348,7 +1348,7 @@ export function CheckPhoneWeiboPage({
                             fontWeight: 500,
                           }}
                         >
-                          在线 ›
+                          線上 ›
                         </div>
                       </div>
                     </div>
@@ -1363,9 +1363,9 @@ export function CheckPhoneWeiboPage({
                     >
                       {[
                         ["微博", formatCount(payload.myPosts.length)],
-                        ["视频", "0"],
-                        ["关注", formatCount(payload.profile.followingCount)],
-                        ["粉丝", formatCount(payload.profile.followerCount)],
+                        ["影片", "0"],
+                        ["關注", formatCount(payload.profile.followingCount)],
+                        ["粉絲", formatCount(payload.profile.followerCount)],
                       ].map(([label, value]) => (
                         <div key={label}>
                           <div
@@ -1414,7 +1414,7 @@ export function CheckPhoneWeiboPage({
                       }}
                     >
                       <Search size={14} strokeWidth={2} />
-                      <span>搜索我的微博</span>
+                      <span>搜尋我的微博</span>
                     </div>
                   </div>
                   <div
@@ -1439,7 +1439,7 @@ export function CheckPhoneWeiboPage({
 
             <nav
               className="cp-weibo-tabbar"
-              aria-label="微博导航"
+              aria-label="微博導航"
               style={{
                 display: "flex",
                 justifyContent: "space-around",
@@ -1576,7 +1576,7 @@ export function CheckPhoneWeiboPage({
                             {comment.authorName}
                           </strong>
                           {index === 0 ? (
-                            <span style={{ color: "#ff8a00", fontSize: "calc(11px*var(--app-text-scale,1))", fontWeight: 700 }}>首评</span>
+                            <span style={{ color: "#ff8a00", fontSize: "calc(11px*var(--app-text-scale,1))", fontWeight: 700 }}>首評</span>
                           ) : null}
                         </div>
                         <p
@@ -1588,7 +1588,7 @@ export function CheckPhoneWeiboPage({
                             whiteSpace: "pre-wrap",
                           }}
                         >
-                          {replyTargetName ? `回复 ${replyTargetName}：` : ""}
+                          {replyTargetName ? `回覆 ${replyTargetName}：` : ""}
                           <CheckPhoneBilingualText text={comment.text} tone="weibo" variant="inline" />
                         </p>
                         <div
@@ -1601,7 +1601,7 @@ export function CheckPhoneWeiboPage({
                             fontSize: "calc(11px*var(--app-text-scale,1))",
                           }}
                         >
-                          <span>来自微博</span>
+                          <span>來自微博</span>
                           <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: "4px" }}>
                             <WeiboRepostIcon size={16} />
                           </span>
@@ -1627,7 +1627,7 @@ export function CheckPhoneWeiboPage({
                       color: "#999",
                     }}
                   >
-                    这条微博暂时还没有评论。
+                    這條微博暫時還沒有評論。
                   </div>
                 )}
               </div>
@@ -1795,7 +1795,7 @@ export function CheckPhoneWeiboPage({
                     paddingBottom: "8px",
                   }}
                 >
-                  {["星愿展馆", "晚上好", "续火花", "送爱心"].map((label) => (
+                  {["星願展館", "晚上好", "續火花", "送愛心"].map((label) => (
                     <button
                       key={label}
                       type="button"
@@ -1824,7 +1824,7 @@ export function CheckPhoneWeiboPage({
                 >
                   <button
                     type="button"
-                    aria-label="语音"
+                    aria-label="語音"
                     style={{
                       width: "32px",
                       height: "32px",
@@ -1882,10 +1882,10 @@ export function CheckPhoneWeiboPage({
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空微博内容？"
-          message="确认后会清空当前微博缓存。之后重新刷新时，不会再带入旧微博内容。"
+          title="清空微博內容？"
+          message="確認後會清空當前微博快取。之後重新重新整理時，不會再帶入舊微博內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

@@ -1,8 +1,8 @@
 "use client";
 
-// 仿真烟花：Canvas 粒子模拟。火箭从底部拖尾升空 → 顶点闪光 + 冲击波光环 →
-// 炸开成球/环/瀑布柳；火花带轨迹历史，双层渲染（外圈柔光 + 白热内核）形成
-// 连续发光光带；金色系二次爆裂，熄灭后留下随机明灭的闪烁余晖。
+// 模擬煙花：Canvas 粒子模擬。火箭從底部拖尾升空 → 頂點閃光 + 衝擊波光環 →
+// 炸開成球/環/瀑布柳；火花帶軌跡歷史，雙層渲染（外圈柔光 + 白熱核心）形成
+// 連續發光光帶；金色系二次爆裂，熄滅後留下隨機明滅的閃爍餘暉。
 
 import { useEffect, useRef } from "react";
 
@@ -20,20 +20,20 @@ type Palette = {
     hue: number;
     sat: number;
     light: number;
-    /** 少量异色火花的色相（实拍里橙色烟花常混着蓝紫余烬） */
+    /** 少量異色火花的色相（實拍裡橙色煙花常混著藍紫餘燼） */
     strayHue: number;
-    /** 球形牡丹 / 等速环形 / 长寿命下垂瀑布柳 */
+    /** 球形牡丹 / 等速環形 / 長壽命下垂瀑布柳 */
     shape: BurstShape;
 };
 
 const PALETTES: Palette[] = [
-    { hue: 212, sat: 92, light: 62, strayHue: 210, shape: "peony" },   // 冰蓝
-    { hue: 218, sat: 30, light: 84, strayHue: 220, shape: "ring" },    // 蓝白环
-    { hue: 224, sat: 88, light: 58, strayHue: 205, shape: "willow" },  // 深蓝瀑布
-    { hue: 205, sat: 85, light: 68, strayHue: 240, shape: "peony" },   // 天蓝
-    { hue: 242, sat: 70, light: 68, strayHue: 210, shape: "willow" },  // 蓝紫瀑布
-    { hue: 210, sat: 14, light: 88, strayHue: 215, shape: "peony" },   // 银白
-    { hue: 216, sat: 90, light: 64, strayHue: 200, shape: "ring" },    // 宝蓝环
+    { hue: 212, sat: 92, light: 62, strayHue: 210, shape: "peony" },   // 冰藍
+    { hue: 218, sat: 30, light: 84, strayHue: 220, shape: "ring" },    // 藍白環
+    { hue: 224, sat: 88, light: 58, strayHue: 205, shape: "willow" },  // 深藍瀑布
+    { hue: 205, sat: 85, light: 68, strayHue: 240, shape: "peony" },   // 天藍
+    { hue: 242, sat: 70, light: 68, strayHue: 210, shape: "willow" },  // 藍紫瀑布
+    { hue: 210, sat: 14, light: 88, strayHue: 215, shape: "peony" },   // 銀白
+    { hue: 216, sat: 90, light: 64, strayHue: 200, shape: "ring" },    // 寶藍環
 ];
 
 type Spark = {
@@ -44,7 +44,7 @@ type Spark = {
     size: number;
     willow: boolean;
     crackle: boolean;
-    /** 最近几帧位置（扁平 x,y 对），画成连续光带 */
+    /** 最近幾幀位置（扁平 x,y 對），畫成連續光帶 */
     trail: number[];
 };
 
@@ -74,7 +74,7 @@ export function FireworksCanvas() {
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         ctx.scale(dpr, dpr);
-        // 尺寸缩放：物理参数按 800px 高的屏幕调校
+        // 尺寸縮放：物理引數按 800px 高的螢幕調校
         const scale = height / 800;
 
         const rockets: Rocket[] = [];
@@ -104,7 +104,7 @@ export function FireworksCanvas() {
             for (let i = 0; i < count; i += 1) {
                 if (sparks.length >= MAX_SPARKS) break;
                 const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.12;
-                // 速度分布：环形等速成圈；球形外壳致密 + 内部稀疏
+                // 速度分佈：環形等速成圈；球形外殼緻密 + 內部稀疏
                 const speed = palette.shape === "ring"
                     ? maxSpeed * (0.92 + Math.random() * 0.08)
                     : maxSpeed * (Math.random() < 0.75 ? 0.72 + Math.random() * 0.28 : 0.25 + Math.random() * 0.45);
@@ -137,7 +137,7 @@ export function FireworksCanvas() {
         const strokeTrail = (s: Spark, alpha: number, t: number) => {
             const pts = s.trail;
             if (pts.length < 4) return;
-            // 外圈柔光：粗、淡，营造辉光；内核：细、亮
+            // 外圈柔光：粗、淡，營造輝光；核心：細、亮
             ctx.strokeStyle = `hsla(${s.hue}, ${s.sat}%, ${Math.min(80, s.light + 6)}%, ${alpha * 0.1})`;
             ctx.lineWidth = s.size * 2.6;
             ctx.beginPath();
@@ -150,7 +150,7 @@ export function FireworksCanvas() {
             ctx.moveTo(pts[0], pts[1]);
             for (let j = 2; j < pts.length; j += 2) ctx.lineTo(pts[j], pts[j + 1]);
             ctx.stroke();
-            // 白热头部
+            // 白熱頭部
             ctx.fillStyle = `hsla(${s.hue}, ${Math.max(12, s.sat - 55)}%, 92%, ${alpha * 0.55})`;
             ctx.beginPath();
             ctx.arc(s.x, s.y, s.size * 0.4, 0, Math.PI * 2);
@@ -167,7 +167,7 @@ export function FireworksCanvas() {
                 launched += 1;
             }
 
-            // 轻余晖：旧像素快速褪透明，主要靠轨迹历史画连续光带
+            // 輕餘暉：舊畫素快速褪透明，主要靠軌跡歷史畫連續光帶
             ctx.globalCompositeOperation = "destination-out";
             ctx.fillStyle = "rgba(0, 0, 0, 0.20)";
             ctx.fillRect(0, 0, width, height);
@@ -213,7 +213,7 @@ export function FireworksCanvas() {
                 ctx.fill();
             }
 
-            // 冲击波光环：细圈快速扩散淡出
+            // 衝擊波光環：細圈快速擴散淡出
             for (let i = rings.length - 1; i >= 0; i -= 1) {
                 const g = rings[i];
                 g.life -= dt;
@@ -239,7 +239,7 @@ export function FireworksCanvas() {
                 if (s.trail.length > trailCap) s.trail.splice(0, s.trail.length - trailCap);
                 s.life -= dt;
                 if (s.life <= 0 || s.y > height + 30) {
-                    // 熄灭余晖：部分火花死后留下缓缓下坠、随机明灭的闪点
+                    // 熄滅餘暉：部分火花死後留下緩緩下墜、隨機明滅的閃點
                     if (!s.willow && glitters.length < MAX_GLITTER && Math.random() < 0.3) {
                         const life = 36 + Math.random() * 40;
                         glitters.push({ x: s.x, y: s.y, vy: 0.35 * scale, life, maxLife: life, hue: s.hue });
@@ -248,7 +248,7 @@ export function FireworksCanvas() {
                     continue;
                 }
 
-                // 金色系二次爆裂：中途炸出细小白火花
+                // 金色系二次爆裂：中途炸出細小白火花
                 if (s.crackle && s.life < s.maxLife * 0.4 && Math.random() < 0.06 && sparks.length < MAX_SPARKS) {
                     s.crackle = false;
                     for (let j = 0; j < 3; j += 1) {
@@ -268,7 +268,7 @@ export function FireworksCanvas() {
                 }
 
                 const t = s.life / s.maxLife;
-                // 前几帧渐入（避免爆心过曝糊成一团）；末端 30% 随机明灭
+                // 前幾幀漸入（避免爆心過曝糊成一團）；末端 30% 隨機明滅
                 const born = Math.min(1, (s.maxLife - s.life) / 5);
                 const flicker = t < 0.3 ? (Math.random() < 0.45 ? 0.15 : 1) : 1;
                 const alpha = Math.min(1, t * 1.6) * flicker * (0.35 + 0.65 * born);
@@ -276,13 +276,13 @@ export function FireworksCanvas() {
                 strokeTrail(s, alpha, t);
             }
 
-            // 闪烁余晖
+            // 閃爍餘暉
             for (let i = glitters.length - 1; i >= 0; i -= 1) {
                 const g = glitters[i];
                 g.y += g.vy * dt;
                 g.life -= dt;
                 if (g.life <= 0) { glitters.splice(i, 1); continue; }
-                if (Math.random() < 0.45) continue; // 明灭
+                if (Math.random() < 0.45) continue; // 明滅
                 const t = g.life / g.maxLife;
                 ctx.fillStyle = `hsla(${g.hue}, 45%, 88%, ${0.9 * t})`;
                 ctx.beginPath();

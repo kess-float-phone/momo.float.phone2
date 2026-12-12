@@ -1,7 +1,7 @@
 // lib/resource-hub-review.ts
-// 资源集市审核（管理中心用）：把 share 仓库的待审投稿（open PR）拉下来，
-// 在应用内预览与通过/拒绝。前端直连 GitHub API，权限由 GitHub 服务端裁决——
-// token 没有仓库写权限时合并/关闭会被 403，界面伪造无意义。
+// 資源集市稽核（管理中心用）：把 share 倉庫的待審投稿（open PR）拉下來，
+// 在應用內預覽與通過/拒絕。前端直連 GitHub API，許可權由 GitHub 服務端裁決——
+// token 沒有倉庫寫許可權時合併/關閉會被 403，介面偽造無意義。
 
 import { loadResourceHubSource, purgeShareIndexCache } from "./resource-hub-client";
 import { loadUploadConfig } from "./resource-hub-upload";
@@ -21,17 +21,17 @@ export type ShareSubmission = {
 export type ShareSubmissionFile = {
     path: string;
     size: number;
-    /** 图片：data URL 直接预览 */
+    /** 圖片：data URL 直接預覽 */
     imageDataUrl?: string;
-    /** 文本：截断预览 */
+    /** 文本：截斷預覽 */
     textPreview?: string;
-    /** 太大或无法解码时的占位说明 */
+    /** 太大或無法解碼時的佔位說明 */
     note?: string;
 };
 
 function getReviewAuth(): { token: string; owner: string; repo: string } {
     const token = loadUploadConfig().githubToken.trim();
-    if (!token) throw new Error("请先在资源集市设置（标题栏 ⚙）里填入你的 GitHub Token");
+    if (!token) throw new Error("請先在資源集市設定（標題欄 ⚙）裡填入你的 GitHub Token");
     const source = loadResourceHubSource();
     return { token, owner: source.owner, repo: source.repo };
 }
@@ -49,7 +49,7 @@ async function gh<T>(token: string, method: string, url: string, body?: unknown)
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         const message = (data as { message?: string })?.message || `GitHub API ${res.status}`;
-        throw new Error(res.status === 403 || res.status === 404 ? `没有权限或投稿不存在（${message}）` : message);
+        throw new Error(res.status === 403 || res.status === 404 ? `沒有許可權或投稿不存在（${message}）` : message);
     }
     return data as T;
 }
@@ -94,26 +94,26 @@ export async function fetchShareSubmissionFiles(prNumber: number): Promise<Share
                     entry.imageDataUrl = `data:image/${ext};base64,${blob.content.replace(/\s/g, "")}`;
                 } else {
                     const text = decodeBase64Utf8(blob.content);
-                    entry.textPreview = text.slice(0, TEXT_PREVIEW_MAX) + (text.length > TEXT_PREVIEW_MAX ? "\n…（已截断）" : "");
+                    entry.textPreview = text.slice(0, TEXT_PREVIEW_MAX) + (text.length > TEXT_PREVIEW_MAX ? "\n…（已截斷）" : "");
                 }
             } else {
-                entry.note = `文件较大（${Math.round(entry.size / 1024)}KB），请到 GitHub 查看`;
+                entry.note = `檔案較大（${Math.round(entry.size / 1024)}KB），請到 GitHub 檢視`;
             }
         } catch {
-            entry.note = "内容预览失败";
+            entry.note = "內容預覽失敗";
         }
         result.push(entry);
     }
     return result;
 }
 
-// ── 自动审核开关 ──
-// 开关存在资源仓库的 _config.json 里：写它需要仓库写权限，所以"只有仓库
-// 所有者能开"是 GitHub 服务端在裁决，前端伪造管理员身份没有任何用。
+// ── 自動稽核開關 ──
+// 開關存在資源倉庫的 _config.json 裡：寫它需要倉庫寫許可權，所以"只有倉庫
+// 所有者能開"是 GitHub 服務端在裁決，前端偽造管理員身份沒有任何用。
 
 const CONFIG_FILE = "_config.json";
 
-/** 当前 token 对资源仓库有没有写权限（决定要不要显示自动审核开关） */
+/** 當前 token 對資源倉庫有沒有寫許可權（決定要不要顯示自動稽核開關） */
 export async function canManageShareRepo(): Promise<boolean> {
     try {
         const { token, owner, repo } = getReviewAuth();
@@ -131,12 +131,12 @@ export async function fetchAutoApprove(): Promise<boolean> {
         const cfg = JSON.parse(decodeBase64Utf8(file.content || "")) as { autoApprove?: boolean };
         return cfg?.autoApprove === true;
     } catch {
-        // 没配置过/读不到，一律按关闭处理
+        // 沒配置過/讀不到，一律按關閉處理
         return false;
     }
 }
 
-/** 写开关。没有仓库写权限的人会被 GitHub 挡在 403。 */
+/** 寫開關。沒有倉庫寫許可權的人會被 GitHub 擋在 403。 */
 export async function setAutoApprove(enabled: boolean): Promise<void> {
     const { token, owner, repo } = getReviewAuth();
     let sha: string | undefined;
@@ -145,22 +145,22 @@ export async function setAutoApprove(enabled: boolean): Promise<void> {
         const file = await gh<{ sha?: string; content?: string }>(token, "GET", `/repos/${owner}/${repo}/contents/${CONFIG_FILE}`);
         sha = file.sha;
         current = JSON.parse(decodeBase64Utf8(file.content || "")) as Record<string, unknown>;
-    } catch { /* 首次写入 */ }
+    } catch { /* 首次寫入 */ }
     const body = JSON.stringify({ ...current, autoApprove: enabled }, null, 2);
     const content = btoa(unescape(encodeURIComponent(body)));
     await gh(token, "PUT", `/repos/${owner}/${repo}/contents/${CONFIG_FILE}`, {
-        // 带 [skip-index] 免得为一个开关白跑一次索引重建
-        message: `${enabled ? "开启" : "关闭"}自动审核 [skip-index]`,
+        // 帶 [skip-index] 免得為一個開關白跑一次索引重建
+        message: `${enabled ? "開啟" : "關閉"}自動稽核 [skip-index]`,
         content,
         ...(sha ? { sha } : {}),
     });
 }
 
-/** 通过并上架（合并 PR），并强刷索引的 CDN 缓存让新资源尽快可见。 */
+/** 通過並上架（合併 PR），並強刷索引的 CDN 快取讓新資源儘快可見。 */
 /**
- * 审完顺手删掉 PR 的头分支（submit/claim 这类机器人开的临时分支）。
- * GitHub 的"自动删分支"只覆盖合并的 PR，关闭的不管；这里统一兜底。
- * 尽力而为：分支已删/权限不够都不影响审核结果本身。
+ * 審完順手刪掉 PR 的頭分支（submit/claim 這類機器人開的臨時分支）。
+ * GitHub 的"自動刪分支"只覆蓋合併的 PR，關閉的不管；這裡統一兜底。
+ * 盡力而為：分支已刪/許可權不夠都不影響稽核結果本身。
  */
 async function deletePrHeadBranch(prNumber: number): Promise<void> {
     try {
@@ -168,25 +168,25 @@ async function deletePrHeadBranch(prNumber: number): Promise<void> {
         const pr = await gh<{ head?: { ref?: string; repo?: { full_name?: string } } }>(
             token, "GET", `/repos/${owner}/${repo}/pulls/${prNumber}`);
         const ref = pr.head?.ref || "";
-        // 只删本仓库内、机器人临时分支形态的头分支；跨仓 PR / main 一律不碰
+        // 只刪本倉庫內、機器人臨時分支形態的頭分支；跨倉 PR / main 一律不碰
         if (pr.head?.repo?.full_name !== `${owner}/${repo}`) return;
         if (!/^(submit|claim)\//.test(ref)) return;
         await gh(token, "DELETE", `/repos/${owner}/${repo}/git/refs/heads/${ref.split("/").map(encodeURIComponent).join("/")}`);
-    } catch { /* 尽力而为 */ }
+    } catch { /* 盡力而為 */ }
 }
 
 export async function approveShareSubmission(prNumber: number): Promise<void> {
     const { token, owner, repo } = getReviewAuth();
     await gh(token, "PUT", `/repos/${owner}/${repo}/pulls/${prNumber}/merge`, { merge_method: "merge" });
     await deletePrHeadBranch(prNumber);
-    // 索引由资源仓库的 Actions 在合并后重建（约 1 分钟），这里先把 CDN 缓存清掉
+    // 索引由資源倉庫的 Actions 在合併後重建（約 1 分鐘），這裡先把 CDN 快取清掉
     setTimeout(() => purgeShareIndexCache(loadResourceHubSource()), 90_000);
     purgeShareIndexCache(loadResourceHubSource());
 }
 
 /**
- * 管理员删除已上架资源（下架）：递归删除该路径下的所有文件并直接提交默认分支。
- * 需要有仓库写权限的 token；普通用户 token 会被 GitHub 403。
+ * 管理員刪除已上架資源（下架）：遞迴刪除該路徑下的所有檔案並直接提交預設分支。
+ * 需要有倉庫寫許可權的 token；普通使用者 token 會被 GitHub 403。
  */
 export async function deleteShareEntry(entryPath: string): Promise<void> {
     const { token, owner, repo } = getReviewAuth();
@@ -215,52 +215,52 @@ export async function deleteShareEntry(entryPath: string): Promise<void> {
     await removePath(entryPath);
 }
 
-/** 拒绝（关闭 PR，可选留言让投稿人看到理由）。 */
+/** 拒絕（關閉 PR，可選留言讓投稿人看到理由）。 */
 export async function rejectShareSubmission(prNumber: number, reason?: string): Promise<void> {
     const { token, owner, repo } = getReviewAuth();
     const trimmed = reason?.trim();
     if (trimmed) {
-        await gh(token, "POST", `/repos/${owner}/${repo}/issues/${prNumber}/comments`, { body: `审核未通过：${trimmed}` });
+        await gh(token, "POST", `/repos/${owner}/${repo}/issues/${prNumber}/comments`, { body: `稽核未通過：${trimmed}` });
     }
     await gh(token, "PATCH", `/repos/${owner}/${repo}/pulls/${prNumber}`, { state: "closed" });
     await deletePrHeadBranch(prNumber);
 }
 
-// ── 找回作品申请（特殊 PR：分支上只有证明材料，审核=改写 .owner，绝不合并）──
+// ── 找回作品申請（特殊 PR：分支上只有證明材料，稽核=改寫 .owner，絕不合並）──
 
-export const SHARE_CLAIM_TITLE_PREFIX = "【找回申请】";
+export const SHARE_CLAIM_TITLE_PREFIX = "【找回申請】";
 
 export type ShareClaimInfo = {
     entryPath: string;
     ownerHash: string;
     nickname: string;
-    /** 证明材料在私有保管库里的编号与仓库（早期申请可能没有） */
+    /** 證明材料在私有保管庫裡的編號與倉庫（早期申請可能沒有） */
     claimId?: string;
     vaultRepo?: string;
 };
 
-/** 从投稿列表里识别找回申请并解析元数据；不是找回申请返回 null */
+/** 從投稿列表裡識別找回申請並解析後設資料；不是找回申請返回 null */
 export function parseShareClaim(submission: ShareSubmission): ShareClaimInfo | null {
     if (!submission.title.startsWith(SHARE_CLAIM_TITLE_PREFIX)) return null;
-    // 资源标题里常有空格，必须取整行（\S+ 会在第一个空格截断，曾写错过路径）
-    const entryPath = submission.body.match(/^资源路径[:：]\s*(.+?)\s*$/m)?.[1];
-    const ownerHash = submission.body.match(/^新钥匙指纹[:：]\s*([0-9a-f]{64})/m)?.[1];
-    const nickname = submission.body.match(/^申请人[:：]\s*(.+)$/m)?.[1]?.trim() || "匿名";
-    const claimId = submission.body.match(/^申请编号[:：]\s*(\S+)/m)?.[1];
-    const vaultRepo = submission.body.match(/^证明仓库[:：]\s*([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/m)?.[1];
+    // 資源標題裡常有空格，必須取整行（\S+ 會在第一個空格截斷，曾寫錯過路徑）
+    const entryPath = submission.body.match(/^資源路徑[:：]\s*(.+?)\s*$/m)?.[1];
+    const ownerHash = submission.body.match(/^新鑰匙指紋[:：]\s*([0-9a-f]{64})/m)?.[1];
+    const nickname = submission.body.match(/^申請人[:：]\s*(.+)$/m)?.[1]?.trim() || "匿名";
+    const claimId = submission.body.match(/^申請編號[:：]\s*(\S+)/m)?.[1];
+    const vaultRepo = submission.body.match(/^證明倉庫[:：]\s*([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/m)?.[1];
     return entryPath && ownerHash ? { entryPath, ownerHash, nickname, claimId, vaultRepo } : null;
 }
 
 /**
- * 读取找回申请的证明材料：存在私有保管库里，只有管理员的 token 打得开。
- * 早期申请（证明直接放在 PR 分支上）没有保管库信息，回落到读 PR 文件。
+ * 讀取找回申請的證明材料：存在私有保管庫裡，只有管理員的 token 打得開。
+ * 早期申請（證明直接放在 PR 分支上）沒有保管庫資訊，回落到讀 PR 檔案。
  */
 export async function fetchClaimProofFiles(prNumber: number, claim: ShareClaimInfo): Promise<ShareSubmissionFile[]> {
     if (!claim.claimId || !claim.vaultRepo) return fetchShareSubmissionFiles(prNumber);
     const { token } = getReviewAuth();
     const [vaultOwner, vaultRepo] = claim.vaultRepo.split("/");
     const encode = (p: string) => p.split("/").map(encodeURIComponent).join("/");
-    const dir = `找回申请/${claim.claimId}`;
+    const dir = `找回申請/${claim.claimId}`;
     const listing = await gh<Array<{ path: string; name: string; size: number; type: string }>>(
         token, "GET", `/repos/${vaultOwner}/${vaultRepo}/contents/${encode(dir)}`);
     const result: ShareSubmissionFile[] = [];
@@ -275,13 +275,13 @@ export async function fetchClaimProofFiles(prNumber: number, claim: ShareClaimIn
                     entry.imageDataUrl = `data:image/${ext};base64,${blob.content.replace(/\s/g, "")}`;
                 } else {
                     const text = decodeBase64Utf8(blob.content);
-                    entry.textPreview = text.slice(0, TEXT_PREVIEW_MAX) + (text.length > TEXT_PREVIEW_MAX ? "\n…（已截断）" : "");
+                    entry.textPreview = text.slice(0, TEXT_PREVIEW_MAX) + (text.length > TEXT_PREVIEW_MAX ? "\n…（已截斷）" : "");
                 }
             } else {
-                entry.note = `文件较大（${Math.round(item.size / 1024)}KB），请到保管库仓库查看`;
+                entry.note = `檔案較大（${Math.round(item.size / 1024)}KB），請到保管庫倉庫檢視`;
             }
         } catch {
-            entry.note = "内容预览失败";
+            entry.note = "內容預覽失敗";
         }
         result.push(entry);
     }
@@ -289,8 +289,8 @@ export async function fetchClaimProofFiles(prNumber: number, claim: ShareClaimIn
 }
 
 /**
- * 通过找回：用管理员 token 把该资源的 .owner 改写成申请人的钥匙指纹，
- * 然后关闭申请 PR（证明材料永不进入 main）。索引重建后申请人设备自动认领回资源。
+ * 通過找回：用管理員 token 把該資源的 .owner 改寫成申請人的鑰匙指紋，
+ * 然後關閉申請 PR（證明材料永不進入 main）。索引重建後申請人裝置自動認領回資源。
  */
 export async function approveShareClaim(prNumber: number, claim: ShareClaimInfo): Promise<void> {
     const { token, owner, repo } = getReviewAuth();
@@ -300,21 +300,21 @@ export async function approveShareClaim(prNumber: number, claim: ShareClaimInfo)
     try {
         const info = await gh<{ sha?: string }>(token, "GET", `/repos/${owner}/${repo}/contents/${encode(ownerFile)}`);
         sha = info.sha;
-    } catch { /* 老资源可能没有 .owner，直接新建 */ }
+    } catch { /* 老資源可能沒有 .owner，直接新建 */ }
     await gh(token, "PUT", `/repos/${owner}/${repo}/contents/${encode(ownerFile)}`, {
-        message: `找回作品：${claim.entryPath} 所有权重绑（申请 #${prNumber}）`,
+        message: `找回作品：${claim.entryPath} 所有權重綁（申請 #${prNumber}）`,
         content: btoa(claim.ownerHash),
         ...(sha ? { sha } : {}),
     });
-    // 留言只是善意通知，token 缺 Issues 权限时不能拖垮整个通过流程
+    // 留言只是善意通知，token 缺 Issues 許可權時不能拖垮整個通過流程
     try {
         await gh(token, "POST", `/repos/${owner}/${repo}/issues/${prNumber}/comments`, {
-            body: "✅ 找回申请已通过，作品所有权已绑定到申请人的摊主钥匙。索引重建后（约 1 分钟）在原设备打开资源集市即可恢复管理权限。",
+            body: "✅ 找回申請已通過，作品所有權已繫結到申請人的攤主鑰匙。索引重建後（約 1 分鐘）在原裝置開啟資源集市即可恢復管理許可權。",
         });
-    } catch { /* 尽力而为 */ }
+    } catch { /* 盡力而為 */ }
     await gh(token, "PATCH", `/repos/${owner}/${repo}/pulls/${prNumber}`, { state: "closed" });
     await deletePrHeadBranch(prNumber);
-    // 索引由 Actions 在 .owner 提交后重建，先清一次 CDN 缓存，稍后再清一次兜底
+    // 索引由 Actions 在 .owner 提交後重建，先清一次 CDN 快取，稍後再清一次兜底
     setTimeout(() => purgeShareIndexCache(loadResourceHubSource()), 90_000);
     purgeShareIndexCache(loadResourceHubSource());
 }

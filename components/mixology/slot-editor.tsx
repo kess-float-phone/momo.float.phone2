@@ -1,11 +1,11 @@
 "use client";
 
-// 独家特调 · 槽位编辑：一格里叠了哪几件、各自什么时候出现。
+// 獨家特調 · 槽位編輯：一格里疊了哪幾件、各自什麼時候出現。
 //
-// 两层弹层：外层是这一格的清单（排序 / 移除 / 再加一件），
-// 点某一件的「什么时候出现」进内层条件编辑。
-// 条件只有五种一句话说得清的形式，不做嵌套、不做表达式——
-// 真要写逻辑那是另一回事，不该在这里开口子。
+// 兩層彈層：外層是這一格的清單（排序 / 移除 / 再加一件），
+// 點某一件的「什麼時候出現」進內層條件編輯。
+// 條件只有五種一句話說得清的形式，不做巢狀、不做表示式——
+// 真要寫邏輯那是另一回事，不該在這裡開口子。
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -23,12 +23,12 @@ import {
 import { KindGlyph } from "./mixology-shared";
 
 const COMPARE_OPS: { value: MixCompareOp; label: string }[] = [
-    { value: ">", label: "大于" },
-    { value: ">=", label: "不小于" },
-    { value: "<", label: "小于" },
-    { value: "<=", label: "不大于" },
-    { value: "=", label: "等于" },
-    { value: "!=", label: "不等于" },
+    { value: ">", label: "大於" },
+    { value: ">=", label: "不小於" },
+    { value: "<", label: "小於" },
+    { value: "<=", label: "不大於" },
+    { value: "=", label: "等於" },
+    { value: "!=", label: "不等於" },
 ];
 
 type ConditionForm = "always" | "turn" | "var" | "keyword" | "chance";
@@ -37,7 +37,7 @@ function formOf(when: MixCondition | undefined): ConditionForm {
     return when?.type ?? "always";
 }
 
-/** 条件编辑：五选一，每种就一行填空 */
+/** 條件編輯：五選一，每種就一行填空 */
 function ConditionSheet({
     kind,
     materialName,
@@ -92,15 +92,15 @@ function ConditionSheet({
         <div className="mix-sheet-mask" onClick={onClose}>
             <div className="mix-sheet" onClick={(e) => e.stopPropagation()}>
                 <div className="mix-sheet-head">
-                    <div className="mix-sheet-title">什么时候出现</div>
-                    <button type="button" className="mix-icon-btn" onClick={onClose} aria-label="关闭"><X size={18} /></button>
+                    <div className="mix-sheet-title">什麼時候出現</div>
+                    <button type="button" className="mix-icon-btn" onClick={onClose} aria-label="關閉"><X size={18} /></button>
                 </div>
                 <div className="mix-sheet-body">
                     <div className="mix-cond-target">{MIX_KIND_LABELS[kind]} · {materialName}</div>
 
                     <label className="mix-cond-opt" data-on={form === "always" ? "true" : undefined}>
                         <input type="radio" checked={form === "always"} onChange={() => setForm("always")} />
-                        <span>一直出现</span>
+                        <span>一直出現</span>
                     </label>
 
                     <label className="mix-cond-opt" data-on={form === "turn" ? "true" : undefined}>
@@ -114,14 +114,14 @@ function ConditionSheet({
                                 onFocus={() => setForm("turn")}
                                 onChange={(e) => setTurnAfter(e.target.value)}
                             />
-                            轮之后
+                            輪之後
                         </span>
                     </label>
 
                     <label className="mix-cond-opt" data-on={form === "var" ? "true" : undefined}>
                         <input type="radio" checked={form === "var"} onChange={() => setForm("var")} disabled={!varNames.length} />
                         <span>
-                            当
+                            當
                             {varNames.length ? (
                                 <select
                                     className="mix-cond-sel"
@@ -132,7 +132,7 @@ function ConditionSheet({
                                     {varNames.map((name) => <option value={name} key={name}>{name}</option>)}
                                 </select>
                             ) : (
-                                <em className="mix-cond-hint">（先在小票里勾选要记住的项）</em>
+                                <em className="mix-cond-hint">（先在小票裡勾選要記住的項）</em>
                             )}
                             {varNames.length ? (
                                 <>
@@ -163,11 +163,11 @@ function ConditionSheet({
                             <input
                                 className="mix-cond-text"
                                 value={words}
-                                placeholder="雨、雪（顿号分隔）"
+                                placeholder="雨、雪（頓號分隔）"
                                 onFocus={() => setForm("keyword")}
                                 onChange={(e) => setWords(e.target.value)}
                             />
-                            的时候（看最近
+                            的時候（看最近
                             <input
                                 className="mix-cond-num"
                                 inputMode="numeric"
@@ -175,14 +175,14 @@ function ConditionSheet({
                                 onFocus={() => setForm("keyword")}
                                 onChange={(e) => setWithin(e.target.value)}
                             />
-                            轮）
+                            輪）
                         </span>
                     </label>
 
                     <label className="mix-cond-opt" data-on={form === "chance" ? "true" : undefined}>
                         <input type="radio" checked={form === "chance"} onChange={() => setForm("chance")} />
                         <span>
-                            随机
+                            隨機
                             <input
                                 className="mix-cond-num"
                                 inputMode="numeric"
@@ -190,13 +190,13 @@ function ConditionSheet({
                                 onFocus={() => setForm("chance")}
                                 onChange={(e) => setPercent(e.target.value)}
                             />
-                            % 的时候
+                            % 的時候
                         </span>
                     </label>
 
                     <div className="mix-form-footer">
                         <button type="button" className="mix-ghost-btn" onClick={onClose}>取消</button>
-                        <button type="button" className="mix-brew-btn" onClick={commit} disabled={!canSave}>确定</button>
+                        <button type="button" className="mix-brew-btn" onClick={commit} disabled={!canSave}>確定</button>
                     </div>
                 </div>
             </div>
@@ -217,24 +217,24 @@ export function MixSlotEditor({
 }: {
     kind: MixMaterialKind;
     entries: MixSlotEntry[];
-    /** 按 id 取材料实体（取不到说明酒柜里已被删） */
+    /** 按 id 取材料實體（取不到說明酒櫃裡已被刪） */
     resolve: (id: string) => MixMaterial | null;
-    /** 可选的「记住」项，供变量条件用 */
+    /** 可選的「記住」項，供變數條件用 */
     varNames: string[];
     onChange: (next: MixSlotEntry[]) => void;
     onPickMore: () => void;
-    /** 传了就在每条上出编辑入口（官方出厂件与别人上传的导入件除外，与酒柜同一条准入线）：对局里就地改材料用 */
+    /** 傳了就在每條上出編輯入口（官方出廠件與別人上傳的匯入件除外，與酒櫃同一條准入線）：對局裡就地改材料用 */
     onEdit?: (material: MixMaterial) => void;
-    /** 传了就在右上出「+」：不离开弹窗直接新建一件这一格的材料 */
+    /** 傳了就在右上出「+」：不離開彈窗直接新建一件這一格的材料 */
     onCreate?: () => void;
     onClose: () => void;
 }) {
     const [editingIndex, setEditingIndex] = useState<number | null>(null);
     const stackMode = MIX_SLOT_STACK[kind];
 
-    // ── 长按拖动排序 ──────────────────────────────────
-    // 按住一条不动约 0.25 秒进入拖动；手指一开始就滑动则当作在滚列表，不拦。
-    // 拖动中被拖的那条跟着手指走，其余的让位；松手按落点重排。上下箭头照旧保留。
+    // ── 長按拖動排序 ──────────────────────────────────
+    // 按住一條不動約 0.25 秒進入拖動；手指一開始就滑動則當作在滾列表，不攔。
+    // 拖動中被拖的那條跟著手指走，其餘的讓位；鬆手按落點重排。上下箭頭照舊保留。
     const listRef = useRef<HTMLDivElement | null>(null);
     const pressRef = useRef<{ timer: number; index: number; x: number; y: number; pointerId: number } | null>(null);
     const dragRef = useRef<{ from: number; over: number; grab: number; tops: number[]; heights: number[] } | null>(null);
@@ -278,7 +278,7 @@ export function MixSlotEditor({
         over = Math.max(0, Math.min(state.tops.length - 1, over));
         state.over = over;
         setDrag({ from: state.from, over, y });
-        // 贴近弹窗上下沿时替玩家滚一滚，长列表才拖得到头
+        // 貼近彈窗上下沿時替玩家滾一滾，長列表才拖得到頭
         const scroller = list.closest<HTMLElement>(".mix-sheet-body");
         if (scroller) {
             const rect = scroller.getBoundingClientRect();
@@ -291,7 +291,7 @@ export function MixSlotEditor({
         const onMove = (event: PointerEvent) => {
             const press = pressRef.current;
             if (press && !dragRef.current) {
-                // 长按还没成立就滑开了：是在滚列表，取消
+                // 長按還沒成立就滑開了：是在滾列表，取消
                 if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) cancelPress();
                 return;
             }
@@ -319,13 +319,13 @@ export function MixSlotEditor({
         const listTop = list.getBoundingClientRect().top;
         dragRef.current = { from: index, over: index, grab: clientY - listTop - tops[index], tops, heights };
         document.addEventListener("touchmove", blockTouchScroll, { passive: false });
-        try { navigator.vibrate?.(8); } catch { /* 不支持就算了 */ }
+        try { navigator.vibrate?.(8); } catch { /* 不支援就算了 */ }
         setDrag({ from: index, over: index, y: 0 });
     }, [blockTouchScroll]);
 
     const onRowPointerDown = (event: React.PointerEvent<HTMLDivElement>, index: number) => {
         if (event.button !== 0) return;
-        // 按在按钮上是要点按钮，不算长按
+        // 按在按鈕上是要點按鈕，不算長按
         if ((event.target as HTMLElement).closest("button")) return;
         cancelPress();
         const { clientX, clientY, pointerId } = event;
@@ -335,7 +335,7 @@ export function MixSlotEditor({
         };
     };
 
-    /** 拖动中每条的位移：被拖的跟手指，其余按方向让开一格 */
+    /** 拖動中每條的位移：被拖的跟手指，其餘按方向讓開一格 */
     const rowStyle = (index: number): CSSProperties | undefined => {
         const state = dragRef.current;
         if (!drag || !state) return undefined;
@@ -366,27 +366,27 @@ export function MixSlotEditor({
     };
 
     const editing = editingIndex !== null ? entries[editingIndex] : undefined;
-    const editingName = editing ? resolve(editing.materialId)?.name ?? "已删除的材料" : "";
+    const editingName = editing ? resolve(editing.materialId)?.name ?? "已刪除的材料" : "";
 
     return (
         <>
             <div className="mix-sheet-mask" onClick={onClose}>
                 <div className="mix-sheet" onClick={(e) => e.stopPropagation()}>
                     <div className="mix-sheet-head">
-                        <div className="mix-sheet-title">这一格的{MIX_KIND_LABELS[kind]}</div>
+                        <div className="mix-sheet-title">這一格的{MIX_KIND_LABELS[kind]}</div>
                         {onCreate ? (
                             <button type="button" className="mix-icon-btn" onClick={onCreate} aria-label={`自建一件${MIX_KIND_LABELS[kind]}`} title={`自建一件${MIX_KIND_LABELS[kind]}`}><Plus size={18} /></button>
                         ) : null}
-                        <button type="button" className="mix-icon-btn" onClick={onClose} aria-label="关闭"><X size={18} /></button>
+                        <button type="button" className="mix-icon-btn" onClick={onClose} aria-label="關閉"><X size={18} /></button>
                     </div>
                     <div className="mix-sheet-body">
                         <div className="mix-struct-note">
                             {kind === "ticket" || kind === "encore"
-                                ? "这一格里条件满足的会全部上场，每件各自成块——一轮可以同时带多个状态栏/小剧场，按下面的顺序排列。"
+                                ? "這一格里條件滿足的會全部上場，每件各自成塊——一輪可以同時帶多個狀態列/小劇場，按下面的順序排列。"
                                 : stackMode === "concat"
-                                    ? "这一格里条件满足的会全部生效，按下面的顺序依次叠加。"
-                                    : "这一格从上往下找，用第一件条件满足的；其余的这一轮不出场。"}
-                            {entries.length > 1 ? "长按一条可以拖动排序。" : ""}
+                                    ? "這一格里條件滿足的會全部生效，按下面的順序依次疊加。"
+                                    : "這一格從上往下找，用第一件條件滿足的；其餘的這一輪不出場。"}
+                            {entries.length > 1 ? "長按一條可以拖動排序。" : ""}
                         </div>
 
                         <div className="mix-stack-list" ref={listRef} data-dragging={drag ? "true" : undefined}>
@@ -405,7 +405,7 @@ export function MixSlotEditor({
                                         <div className="mix-stack-glyph"><KindGlyph kind={kind} size={20} /></div>
                                         <div className="mix-stack-main">
                                             <div className="mix-stack-name" data-gone={material ? undefined : "true"}>
-                                                {material?.name ?? "这件材料已不在酒柜里"}
+                                                {material?.name ?? "這件材料已不在酒櫃裡"}
                                             </div>
                                             <button
                                                 type="button"
@@ -417,7 +417,7 @@ export function MixSlotEditor({
                                         </div>
                                         <div className="mix-stack-ops">
                                             {onEdit && material && !isMixBuiltinId(material.id) && !material.imported ? (
-                                                <button type="button" className="mix-icon-btn" onClick={() => onEdit(material)} aria-label="编辑"><Pencil size={15} /></button>
+                                                <button type="button" className="mix-icon-btn" onClick={() => onEdit(material)} aria-label="編輯"><Pencil size={15} /></button>
                                             ) : null}
                                             <button type="button" className="mix-icon-btn" onClick={() => move(index, -1)} disabled={index === 0} aria-label="上移"><ArrowUp size={15} /></button>
                                             <button type="button" className="mix-icon-btn" onClick={() => move(index, 1)} disabled={index === entries.length - 1} aria-label="下移"><ArrowDown size={15} /></button>

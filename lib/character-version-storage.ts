@@ -62,7 +62,7 @@ export function getCharacterNextVersion(characterId: string): number {
 }
 
 /**
- * 覆盖当前版本：删除当前编号的旧快照，并将修改后的角色推进到历史最高编号之后。
+ * 覆蓋當前版本：刪除當前編號的舊快照，並將修改後的角色推進到歷史最高編號之後。
  */
 export function overwriteCharacterVersion(characterId: string): number {
   const store = loadStore();
@@ -82,7 +82,7 @@ export function loadCharacterVersions(characterId: string): CharacterVersion[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** 保存修改前的完整角色卡，并返回修改完成后的当前版本号。 */
+/** 儲存修改前的完整角色卡，並返回修改完成後的當前版本號。 */
 export function backupCharacterVersion(
   character: Character,
   source: CharacterVersionSource,
@@ -96,10 +96,10 @@ export function backupCharacterVersion(
     characterId: character.id,
     version: snapshotVersion,
     label: label?.trim() || (source === "mascot"
-      ? "小卷修改前自动备份"
+      ? "小卷修改前自動備份"
       : source === "restore"
-        ? "恢复版本前自动备份"
-        : "修改前备份"),
+        ? "恢復版本前自動備份"
+        : "修改前備份"),
     createdAt: new Date().toISOString(),
     source,
     data: cloneCharacter(character),
@@ -115,7 +115,7 @@ export function backupCharacterVersion(
   return state.currentVersion;
 }
 
-/** 切换版本不创建新编号；切走前同步当前编号快照，保证之后可以无损切回。 */
+/** 切換版本不建立新編號；切走前同步當前編號快照，保證之後可以無損切回。 */
 export function switchCharacterVersion(character: Character, target: CharacterVersion): number {
   const store = loadStore();
   const state = normalizeState(store[character.id]);
@@ -127,7 +127,7 @@ export function switchCharacterVersion(character: Character, target: CharacterVe
     id: existingSnapshot?.id || `charver_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     characterId: character.id,
     version: currentVersion,
-    label: existingSnapshot?.label || "切换时保留",
+    label: existingSnapshot?.label || "切換時保留",
     createdAt: existingSnapshot?.createdAt || new Date().toISOString(),
     source: existingSnapshot?.source || "switch",
     data: cloneCharacter(character),

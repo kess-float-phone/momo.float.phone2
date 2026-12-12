@@ -124,7 +124,7 @@ function recordCheckPhoneSnapshotEvent(snapshot: CheckPhoneSnapshot): void {
     id: `checkphone_${snapshot.appId}_${Date.parse(timestamp) || Date.now()}`,
     appId: snapshot.appId,
     timestamp,
-    content: `${formattedTime ? `[查手机 ${formattedTime}]` : "[查手机]"} {{user}}偷窥了{{char}}的手机的${label}APP。`,
+    content: `${formattedTime ? `[查手機 ${formattedTime}]` : "[查手機]"} {{user}}偷窺了{{char}}的手機的${label}APP。`,
   };
 
   const key = projectionStorageKey(characterId);
@@ -238,13 +238,13 @@ export async function clearPhoneSnapshot(characterId: string, appId: CheckPhoneA
   }
 }
 
-/** 清除某角色查手机（查岗）写入短期记忆的全部记录。 */
+/** 清除某角色查手機（查崗）寫入短期記憶的全部記錄。 */
 export function clearCheckPhoneProjectionEntries(characterId: string): void {
   if (typeof window === "undefined") return;
   kvRemove(projectionStorageKey(characterId));
 }
 
-/** 删除某角色查手机记录中的一条。 */
+/** 刪除某角色查手機記錄中的一條。 */
 export function removeCheckPhoneProjectionEntry(characterId: string, entryId: string): void {
   if (typeof window === "undefined") return;
   const key = projectionStorageKey(characterId);

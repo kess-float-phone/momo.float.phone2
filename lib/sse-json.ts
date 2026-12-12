@@ -1,16 +1,16 @@
-// ── 容错 SSE-JSON 解析器 ─────────────────────────────
-// 非规范中转站会把超长 JSON data 行从中间冲刷切开（典型症状：JSON Parse error:
-// Unterminated string），甚至在断口处插入空行使其被切成两个"事件"。
-// 这里做碎片重组：解析失败的记录先暂存（carry），与后续片段直接拼接再试；
-// 拼接后仍失败但新片段自身可解析时，判定旧暂存为垃圾（keepalive 等）丢弃。
-// 三条流式路径（主聊天文本流 / 原生工具流 / 工坊文本流）共用。
+// ── 容錯 SSE-JSON 解析器 ─────────────────────────────
+// 非規範中轉站會把超長 JSON data 行從中間沖刷切開（典型症狀：JSON Parse error:
+// Unterminated string），甚至在斷口處插入空行使其被切成兩個"事件"。
+// 這裡做碎片重組：解析失敗的記錄先暫存（carry），與後續片段直接拼接再試；
+// 拼接後仍失敗但新片段自身可解析時，判定舊暫存為垃圾（keepalive 等）丟棄。
+// 三條流式路徑（主聊天文本流 / 原生工具流 / 工坊文本流）共用。
 
 const MAX_CARRY_CHARS = 8_000_000;
 
 export type SseJsonParser = {
-    /** 喂入一个完整 SSE 事件的文本（已按空行切分），返回解析出的 JSON 值列表 */
+    /** 喂入一個完整 SSE 事件的文本（已按空行切分），返回解析出的 JSON 值列表 */
     pushEvent: (eventText: string) => unknown[];
-    /** 流结束：清算残留暂存（可解析则返回，否则丢弃） */
+    /** 流結束：清算殘留暫存（可解析則返回，否則丟棄） */
     flush: () => unknown[];
 };
 
@@ -39,7 +39,7 @@ export function createSseJsonParser(): SseJsonParser {
             }
             const alone = tryParse(record);
             if (alone.ok) {
-                // 新片段自身完整：旧暂存是拼不回去的垃圾，丢弃止损
+                // 新片段自身完整：舊暫存是拼不回去的垃圾，丟棄止損
                 carry = "";
                 out.push(alone.value);
                 return;
@@ -61,13 +61,13 @@ export function createSseJsonParser(): SseJsonParser {
             const records: string[] = [];
             for (const line of eventText.split("\n")) {
                 if (line.startsWith("data:")) {
-                    // SSE 规范：冒号后至多一个空格是分隔符；不能用 trim，
-                    // 否则会破坏被切开的 JSON 字符串里的边界空格
+                    // SSE 規範：冒號後至多一個空格是分隔符；不能用 trim，
+                    // 否則會破壞被切開的 JSON 字串裡的邊界空格
                     records.push(line.slice(5).replace(/^ /, ""));
                 } else if (/^(event:|id:|retry:|:)/.test(line)) {
-                    continue; // SSE 字段/注释行（keepalive）
+                    continue; // SSE 欄位/註釋行（keepalive）
                 } else if (line) {
-                    // 无 data: 前缀的裸行：中转把长行切开产生的延续片段
+                    // 無 data: 字首的裸行：中轉把長行切開產生的延續片段
                     if (records.length > 0) records[records.length - 1] += line;
                     else records.push(line);
                 }

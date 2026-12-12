@@ -570,7 +570,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
     setBatchAppIds((current) => {
       if (current.includes(appId)) return current.filter((id) => id !== appId);
       if (current.length >= 4) {
-        setBatchStatus({ success: false, message: "一次最多选择 4 个应用。" });
+        setBatchStatus({ success: false, message: "一次最多選擇 4 個應用。" });
         return current;
       }
       return [...current, appId];
@@ -579,7 +579,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
 
   async function handleBatchGenerate() {
     if (!activeCharId || batchLoading || batchAppIds.length === 0) {
-      if (batchAppIds.length === 0) setBatchStatus({ success: false, message: "请至少选择一个应用。" });
+      if (batchAppIds.length === 0) setBatchStatus({ success: false, message: "請至少選擇一個應用。" });
       return;
     }
     setBatchLoading(true);
@@ -611,9 +611,9 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
     if (result.error) {
       setBatchStatus({ success: false, message: result.error });
     } else if (failures.length > 0) {
-      setBatchStatus({ success: savedCount > 0, message: `已更新 ${savedCount} 个；${failures.join("、")}返回格式未通过校验，可单独重试。` });
+      setBatchStatus({ success: savedCount > 0, message: `已更新 ${savedCount} 個；${failures.join("、")}返回格式未通過校驗，可單獨重試。` });
     } else {
-      setBatchStatus({ success: true, message: `已用一次 API 调用更新 ${savedCount} 个应用。` });
+      setBatchStatus({ success: true, message: `已用一次 API 呼叫更新 ${savedCount} 個應用。` });
     }
     setBatchLoading(false);
   }
@@ -683,8 +683,8 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                     </div>
                     <div className="cp-desktop-settings-row">
                       <div>
-                        <strong>双语翻译</strong>
-                        <span>外语文本自动附中文译文</span>
+                        <strong>雙語翻譯</strong>
+                        <span>外語文本自動附中文譯文</span>
                       </div>
                       <Toggle
                         checked={checkPhoneSettings.bilingualTranslationEnabled}
@@ -694,8 +694,8 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                     </div>
                     <div className="cp-desktop-settings-row">
                       <div>
-                        <strong>折叠中文</strong>
-                        <span>关闭后默认直接展开中文</span>
+                        <strong>摺疊中文</strong>
+                        <span>關閉後預設直接展開中文</span>
                       </div>
                       <Toggle
                         checked={checkPhoneSettings.collapseBilingualTranslation}
@@ -711,7 +711,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                           onClick={openCheckPhonePromptEditor}
                           disabled={!!activeState?.loading}
                         >
-                          编辑双语提示词
+                          編輯雙語提示詞
                         </button>
                       </div>
                     )}
@@ -728,7 +728,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                       setBatchStatus(null);
                       setBatchOpen(true);
                     }}
-                    aria-label="批量生成应用"
+                    aria-label="批次生成應用"
                     disabled={!!activeState?.loading || batchLoading}
                   >
                     <LayoutGrid size={18} strokeWidth={2.25} />
@@ -758,7 +758,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
 
           {manifest && activeState?.loading && (
             <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-              <span className="cp-refresh-indicator-text">正在刷新桌面</span>
+              <span className="cp-refresh-indicator-text">正在重新整理桌面</span>
               <span className="cp-refresh-indicator-dots" aria-hidden="true">
                 <i></i><i></i><i></i>
               </span>
@@ -872,7 +872,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                             >
                               <div className={getAppIconClass(appId)}>
                                 <AppGlyph appId={appId} size={32} strokeWidth={1.4} />
-                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新内容" />}
+                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
                               </div>
                               <span className="cp-app-label">{spec.shortLabel ?? spec.label}</span>
                             </button>
@@ -925,7 +925,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                             >
                               <div className={getAppIconClass(appId)}>
                                 <AppGlyph appId={appId} size={32} strokeWidth={1.4} />
-                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新内容" />}
+                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
                               </div>
                               <span className="cp-app-label">{spec.shortLabel ?? spec.label}</span>
                             </button>
@@ -964,7 +964,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                             <button key={appId} type="button" className="cp-app-btn" onClick={() => openApp(appId)}>
                               <div className={getAppIconClass(appId)}>
                                 <AppGlyph appId={appId} size={32} strokeWidth={1.4} />
-                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新内容" />}
+                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
                               </div>
                               <span className="cp-app-label">{spec.shortLabel ?? spec.label}</span>
                             </button>
@@ -991,7 +991,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                           >
                             <div className={getAppIconClass(appId, true)}>
                               <AppGlyph appId={appId} />
-                              {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新内容" />}
+                              {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
                             </div>
                           </button>
                         );
@@ -1005,14 +1005,14 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
 
           {batchOpen && manifest && (
             <ContentDialog
-              title="批量生成手机内容"
-              confirmLabel={batchLoading ? "生成中…" : `生成所选（${batchAppIds.length}/4）`}
+              title="批次生成手機內容"
+              confirmLabel={batchLoading ? "生成中…" : `生成所選（${batchAppIds.length}/4）`}
               cancelLabel="取消"
               onCancel={() => { if (!batchLoading) setBatchOpen(false); }}
               onConfirm={handleBatchGenerate}
             >
               <div className="flex flex-col gap-3">
-                <p className="menu-desc">选择 1–4 个应用，只调用一次 API 并分别保存结果。选择越多，模型输出越长。</p>
+                <p className="menu-desc">選擇 1–4 個應用，只調用一次 API 並分別儲存結果。選擇越多，模型輸出越長。</p>
                 <div className="grid max-h-[48vh] grid-cols-2 gap-2 overflow-y-auto pr-1">
                   {sanitizeCheckPhoneAppIds(manifest.allAppIds).map((appId) => {
                     const selected = batchAppIds.includes(appId);
@@ -1056,10 +1056,10 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
         </div>
         {confirmClearOpen && (
           <ConfirmDialog
-            title="清空当前桌面？"
-            message="确认后会清空这位角色已生成的查手机桌面缓存。之后重新刷新时，不会再带入旧桌面内容。"
+            title="清空當前桌面？"
+            message="確認後會清空這位角色已生成的查手機桌面快取。之後重新重新整理時，不會再帶入舊桌面內容。"
             variant="danger"
-            confirmLabel="确认清空"
+            confirmLabel="確認清空"
             cancelLabel="取消"
             onConfirm={handleClearManifest}
             onCancel={() => setConfirmClearOpen(false)}
@@ -1070,21 +1070,21 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
             className="cp-prompt-modal-overlay"
             role="dialog"
             aria-modal="true"
-            aria-label="编辑查手机双语提示词"
+            aria-label="編輯查手機雙語提示詞"
             onClick={() => setPromptEditorOpen(false)}
           >
             <div className="cp-prompt-modal" onClick={(event) => event.stopPropagation()}>
               <div className="cp-prompt-modal-head">
                 <div>
-                  <h3>编辑双语提示词</h3>
-                  <p>仅影响查手机页面的双语文本生成。</p>
+                  <h3>編輯雙語提示詞</h3>
+                  <p>僅影響查手機頁面的雙語文本生成。</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPromptDraft(DEFAULT_CHECKPHONE_BILINGUAL_PROMPT)}
                   disabled={!!activeState?.loading}
                 >
-                  恢复默认
+                  恢復預設
                 </button>
               </div>
               <textarea
@@ -1097,7 +1097,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                   取消
                 </button>
                 <button type="button" onClick={saveCheckPhonePromptDraft} disabled={!!activeState?.loading}>
-                  保存
+                  儲存
                 </button>
               </div>
             </div>
@@ -1150,7 +1150,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
         <button
           type="button"
           className="cp-history-btn"
-          aria-label="查手机记录"
+          aria-label="查手機記錄"
           onClick={openHistory}
         >
           <History size={18} strokeWidth={1.8} />
@@ -1240,13 +1240,13 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
           </div>
         </div>
 
-        {/* Access log: 查手机记录（注入短期记忆的条目，可逐条删除） */}
+        {/* Access log: 查手機記錄（注入短期記憶的條目，可逐條刪除） */}
         {historyOpen && (
           <div
             className="cp-history-overlay"
             role="dialog"
             aria-modal="true"
-            aria-label="查手机记录"
+            aria-label="查手機記錄"
             onClick={() => setHistoryOpen(false)}
           >
             <div className="cp-history-modal" onClick={(event) => event.stopPropagation()}>
@@ -1256,12 +1256,12 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                     <span>ACCESS LOG</span>
                     <span className="cp-terminal-pulse-dot" />
                   </div>
-                  <div className="cp-history-subtitle">查手机记录 · 会注入对应角色的短期记忆</div>
+                  <div className="cp-history-subtitle">查手機記錄 · 會注入對應角色的短期記憶</div>
                 </div>
                 <button
                   type="button"
                   className="cp-history-close"
-                  aria-label="关闭"
+                  aria-label="關閉"
                   onClick={() => setHistoryOpen(false)}
                 >
                   <X size={16} strokeWidth={2} />
@@ -1275,7 +1275,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                   <div key={group.characterId} className="cp-history-group">
                     <div className="cp-history-group-head">
                       <span className="cp-history-group-name">{group.name}</span>
-                      <span className="cp-history-group-count">{group.entries.length} 条</span>
+                      <span className="cp-history-group-count">{group.entries.length} 條</span>
                       <button
                         type="button"
                         className="cp-history-clear-btn"
@@ -1292,7 +1292,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                         <button
                           type="button"
                           className="cp-history-entry-delete"
-                          aria-label="删除该记录"
+                          aria-label="刪除該記錄"
                           onClick={() => handleDeleteHistoryEntry(group.characterId, entry.id)}
                         >
                           <Trash2 size={14} strokeWidth={1.8} />
@@ -1307,8 +1307,8 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
         )}
         {confirmClearHistoryCharId && (
           <ConfirmDialog
-            title="清空该角色的查手机记录？"
-            message="清空后这些记录将不再注入该角色的短期记忆，无法恢复。是否继续？"
+            title="清空該角色的查手機記錄？"
+            message="清空後這些記錄將不再注入該角色的短期記憶，無法恢復。是否繼續？"
             variant="danger"
             confirmLabel="清空"
             cancelLabel="取消"

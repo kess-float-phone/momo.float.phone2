@@ -7,22 +7,22 @@ export async function POST(req: NextRequest) {
   try {
     const contentType = req.headers.get("content-type") || "";
 
-    // 图生3D：multipart/form-data（支持单图和多图）
+    // 圖生3D：multipart/form-data（支援單圖和多圖）
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
       const files = formData.getAll("files") as File[];
       const apiKey = formData.get("apiKey") as string || "";
       const faceLimit = parseInt(formData.get("faceLimit") as string || "0");
 
-      if (!files.length) return NextResponse.json({ error: "缺少图片文件" }, { status: 400 });
+      if (!files.length) return NextResponse.json({ error: "缺少圖片檔案" }, { status: 400 });
       if (!apiKey) return NextResponse.json({ error: "缺少 API Key" }, { status: 400 });
 
-      // 上传所有图片获取 tokens
+      // 上傳所有圖片獲取 tokens
       const imageTokens: string[] = [];
       for (const [index, file] of files.entries()) {
         const uploadForm = new FormData();
-        // 中文等非 Latin-1 文件名会让 undici 写 multipart 头时抛
-        // ByteString 错误——重包成 ASCII 安全名（扩展名保留）
+        // 中文等非 Latin-1 檔名會讓 undici 寫 multipart 頭時拋
+        // ByteString 錯誤——重包成 ASCII 安全名（副檔名保留）
         const ext = (file.name.match(/\.([a-zA-Z0-9]+)$/)?.[1] || "png").toLowerCase();
         uploadForm.append("file", new File([file], `image_${index}.${ext}`, { type: file.type || "image/png" }));
         const uploadRes = await tripoFetch(`${BASE}/upload`, {
@@ -32,12 +32,12 @@ export async function POST(req: NextRequest) {
         });
         const uploadData = await uploadRes.json();
         if (!uploadData.data?.image_token) {
-          return NextResponse.json({ error: uploadData.message ? `图片上传失败：${uploadData.message}` : "图片上传失败", detail: uploadData }, { status: 502 });
+          return NextResponse.json({ error: uploadData.message ? `圖片上傳失敗：${uploadData.message}` : "圖片上傳失敗", detail: uploadData }, { status: 502 });
         }
         imageTokens.push(uploadData.data.image_token);
       }
 
-      // 单图 → image_to_model，多图 → multiview_to_model
+      // 單圖 → image_to_model，多圖 → multiview_to_model
       let taskBody: any;
       if (imageTokens.length === 1) {
         taskBody = {
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
       });
       const taskData = await taskRes.json();
       if (!taskData.data?.task_id) {
-        return NextResponse.json({ error: taskData.message ? `创建任务失败：${taskData.message}` : "创建任务失败", detail: taskData }, { status: 502 });
+        return NextResponse.json({ error: taskData.message ? `建立任務失敗：${taskData.message}` : "建立任務失敗", detail: taskData }, { status: 502 });
       }
       return NextResponse.json({ taskId: taskData.data.task_id });
     }
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
     });
     const taskData = await taskRes.json();
     if (!taskData.data?.task_id) {
-      return NextResponse.json({ error: taskData.message ? `创建任务失败：${taskData.message}` : "创建任务失败", detail: taskData }, { status: 502 });
+      return NextResponse.json({ error: taskData.message ? `建立任務失敗：${taskData.message}` : "建立任務失敗", detail: taskData }, { status: 502 });
     }
     return NextResponse.json({ taskId: taskData.data.task_id });
   } catch (e: any) {

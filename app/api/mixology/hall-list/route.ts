@@ -82,7 +82,7 @@ function normalizeEntry(type: HallType, row: HallListRow, optimized: boolean): R
     id,
     name,
     authorId: cleanText(row.author_id, 160) || "anonymous",
-    authorName: cleanText(row.author_name, 80) || "匿名调酒师",
+    authorName: cleanText(row.author_name, 80) || "匿名調酒師",
     authorAvatar: cleanText(row.author_avatar, 300_000),
     cover: optimized ? coverUrl(type, id, updatedAt, hasCover) : rawCover,
     likeCount: clampCount(row.like_count),

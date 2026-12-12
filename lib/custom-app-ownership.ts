@@ -1,26 +1,26 @@
 import type { CustomAppMarketItem } from "./custom-app-market-types";
 import type { InstalledCustomApp } from "./custom-app-types";
 
-// 本机已装应用的归属归类：唯一实现，市场 UI 的"本地测试"分区和小坊的
-// 版权护栏共用，保证两边永不漂移。
+// 本機已裝應用的歸屬歸類：唯一實現，市場 UI 的"本地測試"分割槽和小坊的
+// 版權護欄共用，保證兩邊永不漂移。
 //
-// 归属是"应用 × 当前账号"的关系而非应用属性（换账号登录、条目易主都会改变），
-// 所以除资源集市外不落本地标记，每次拿服务端数据现场归类。
-// 例外：从资源集市（GitHub 仓库）导入的应用在市场里没有任何对应条目，无从现场
-// 判定，只能在安装时落一个 resourceHubPath 标记，直接归为 others。
-// 归类结果：
-//   mine       —— 自己的工作副本：纯本地创作，或与自己市场发布关联（含从市场装回自己的 APP）
-//   local-only —— 纯本地创作，市场里没有对应条目
-//   others     —— 别人发布、从市场安装的副本：不进本地测试，小坊拒绝读取/导出/修改
-// 失败策略（拉不到市场数据怎么办）由调用方定：UI 宽容（创作区不能被离线锁死），
-// 小坊严格（吐源码宁可等联网确认）。
+// 歸屬是"應用 × 當前賬號"的關係而非應用屬性（換賬號登入、條目易主都會改變），
+// 所以除資源集市外不落本地標記，每次拿服務端資料現場歸類。
+// 例外：從資源集市（GitHub 倉庫）匯入的應用在市場裡沒有任何對應條目，無從現場
+// 判定，只能在安裝時落一個 resourceHubPath 標記，直接歸為 others。
+// 歸類結果：
+//   mine       —— 自己的工作副本：純本地創作，或與自己市場釋出關聯（含從市場裝回自己的 APP）
+//   local-only —— 純本地創作，市場裡沒有對應條目
+//   others     —— 別人釋出、從市場安裝的副本：不進本地測試，小坊拒絕讀取/匯出/修改
+// 失敗策略（拉不到市場資料怎麼辦）由呼叫方定：UI 寬容（創作區不能被離線鎖死），
+// 小坊嚴格（吐原始碼寧可等聯網確認）。
 
 export type InstalledAppOwnership = "mine" | "local-only" | "others";
 
 export type MarketOwnershipData = {
-  /** 当前账号名下的市场条目（mine=1） */
+  /** 當前賬號名下的市場條目（mine=1） */
   myItems: CustomAppMarketItem[];
-  /** 全量目录按 appId 索引（公开目录 + 自己名下，同 appId 取最新） */
+  /** 全量目錄按 appId 索引（公開目錄 + 自己名下，同 appId 取最新） */
   itemByAppId: Map<string, CustomAppMarketItem>;
 };
 
@@ -35,8 +35,8 @@ export function buildMarketItemByAppId(...lists: CustomAppMarketItem[][]): Map<s
   return map;
 }
 
-/** 找到本机副本对应的自己发布的市场条目：显式标记（marketItemId/运行时 id）优先，
-    包内稳定身份（manifest.id、名字）兜底——运行时 id 每次安装会变，兜底让老副本也能对上号。 */
+/** 找到本機副本對應的自己釋出的市場條目：顯式標記（marketItemId/執行時 id）優先，
+    包內穩定身份（manifest.id、名字）兜底——執行時 id 每次安裝會變，兜底讓老副本也能對上號。 */
 export function linkedOwnMarketItem(app: InstalledCustomApp, myItems: CustomAppMarketItem[]): CustomAppMarketItem | null {
   const norm = (value: unknown) => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
   return myItems.find(item => item.id === app.marketItemId)
@@ -47,14 +47,14 @@ export function linkedOwnMarketItem(app: InstalledCustomApp, myItems: CustomAppM
 }
 
 export function classifyInstalledApp(app: InstalledCustomApp, market: MarketOwnershipData): InstalledAppOwnership {
-  // 资源集市导入的是别人的作品：本机能玩，但不进本地测试、不能再发布到应用广场
+  // 資源集市匯入的是別人的作品：本機能玩，但不進本地測試、不能再發布到應用廣場
   if (app.resourceHubPath) return "others";
   const linked = linkedOwnMarketItem(app, market.myItems);
   if (app.marketItemId) {
-    // 显式标记：指向自己的条目 → 工作副本；指向他人条目（或已失联）→ others
+    // 顯式標記：指向自己的條目 → 工作副本；指向他人條目（或已失聯）→ others
     return linked && linked.id === app.marketItemId ? "mine" : "others";
   }
-  // 旧版安装没有 marketItemId 标记：市场安装的运行时 id 等于市场条目的 appId，按此判断来源
+  // 舊版安裝沒有 marketItemId 標記：市場安裝的執行時 id 等於市場條目的 appId，按此判斷來源
   const fromMarket = market.itemByAppId.get(app.id);
   if (fromMarket) {
     return linked && linked.id === fromMarket.id ? "mine" : "others";

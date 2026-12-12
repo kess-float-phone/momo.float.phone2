@@ -85,14 +85,14 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
       <button
         onClick={() => { setModal("save"); setSaveName(""); }}
         disabled={!currentCSS.trim()}
-        title="保存方案"
+        title="儲存方案"
         style={{ ...btn, opacity: currentCSS.trim() ? 1 : 0.4 }}
       >
         <Save size={15} />
       </button>
       <button
         onClick={() => { setSchemes(getSchemes(target)); setModal("load"); }}
-        title="加载方案"
+        title="載入方案"
         style={btn}
       >
         <FolderOpen size={15} />
@@ -125,7 +125,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
               borderBottom: `1px solid ${v.border}`,
             }}>
               <span style={{ fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: 600, color: v.text }}>
-                {modal === "save" ? "保存方案" : "加载方案"}
+                {modal === "save" ? "儲存方案" : "載入方案"}
               </span>
               <button onClick={() => setModal(null)} style={{ background: "none", border: "none", color: v.textDim, cursor: "pointer" }}>
                 <X size={18} />
@@ -141,7 +141,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
                     value={saveName}
                     onChange={e => setSaveName(e.target.value)}
                     onKeyDown={e => e.key === "Enter" && handleSave()}
-                    placeholder="输入方案名称"
+                    placeholder="輸入方案名稱"
                     style={{
                       flex: 1, minWidth: 0, height: 36, borderRadius: 8, paddingLeft: 10,
                       border: `1px solid ${v.inputBorder}`,
@@ -159,14 +159,14 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
                       opacity: saveName.trim() ? 1 : 0.4,
                     }}
                   >
-                    保存
+                    儲存
                   </button>
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 280, overflowY: "auto" }}>
                   {schemes.length === 0 ? (
                     <div style={{ textAlign: "center", color: v.textDim, fontSize: "calc(13px*var(--app-text-scale,1))", padding: "20px 0" }}>
-                      暂无保存的方案
+                      暫無儲存的方案
                     </div>
                   ) : schemes.map(s => (
                     <div key={s.id} style={{ display: "flex", flexDirection: "column", flexShrink: 0, borderRadius: 10, border: `1px solid ${v.border}`, background: v.input, overflow: "hidden" }}>
@@ -183,8 +183,8 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
                           {s.name}
                         </span>
                         <button
-                          aria-label={`删除方案 ${s.name}`}
-                          title="删除方案"
+                          aria-label={`刪除方案 ${s.name}`}
+                          title="刪除方案"
                           onClick={e => { e.stopPropagation(); setConfirmingId(confirmingId === s.id ? null : s.id); }}
                           style={{
                             width: 36, height: 36, borderRadius: 8, border: "none",
@@ -208,7 +208,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
                             onClick={e => { e.stopPropagation(); handleDelete(s.id); }}
                             style={{ flex: 1, minHeight: 36, padding: "8px 0", background: "transparent", border: "none", color: "var(--c-danger, #fa5151)", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer" }}
                           >
-                            确定删除
+                            確定刪除
                           </button>
                         </div>
                       )}

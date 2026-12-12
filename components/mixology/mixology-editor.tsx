@@ -1,7 +1,7 @@
 "use client";
 
-// 独家特调 · 材料编辑器：八类材料的自建/编辑表单（底部弹层里渲染）。
-// Phase ③ 先给够用的表单闭环，创作工坊阶段再上专业编辑体验。
+// 獨家特調 · 材料編輯器：八類材料的自建/編輯表單（底部彈層裡渲染）。
+// Phase ③ 先給夠用的表單閉環，創作工坊階段再上專業編輯體驗。
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -31,110 +31,110 @@ import { MixConfirm } from "./mixology-shared";
 
 const OPENING_SEPARATOR = "\n---\n";
 
-/** 每类材料点进来先说清楚：这是干什么的、写完落在提示词哪一段 */
+/** 每類材料點進來先說清楚：這是幹什麼的、寫完落在提示詞哪一段 */
 const KIND_GUIDE: Record<MixMaterialKind, { what: string; where: string }> = {
     character: {
-        what: "这里写角色资料：身份、外貌、性格、所处世界、与玩家的初始关系，以及开场白与示例对话。资料可以分框填，也可以切成一框式自己排 ## 小节。",
-        where: "进入「角色资料」「世界与剧情」「示例对话」三段。",
+        what: "這裡寫角色資料：身份、外貌、性格、所處世界、與玩家的初始關係，以及開場白與示例對話。資料可以分框填，也可以切成一框式自己排 ## 小節。",
+        where: "進入「角色資料」「世界與劇情」「示例對話」三段。",
     },
     persona: {
-        what: "这里写用户人设：{{user}} 是谁——身份、性格、外貌，以及与{{char}}之间那段关系里你这一侧的设定。",
-        where: "进入「用户资料」段；填了名字就替换全部 {{user}}。",
+        what: "這裡寫使用者人設：{{user}} 是誰——身份、性格、外貌，以及與{{char}}之間那段關係裡你這一側的設定。",
+        where: "進入「使用者資料」段；填了名字就替換全部 {{user}}。",
     },
     preface: {
-        what: "这里写序言：整份提示词的第一段话，声明这是角色扮演、模型该以什么姿态读后面的内容。开场直接影响全局文风；建议保留一句「越靠后的要求优先级越高」之类的优先级声明。",
-        where: "进入提示词最顶端（扮演总纲之前）；一局只用一件，不配则提示词没有这一段。",
+        what: "這裡寫序言：整份提示詞的第一段話，宣告這是角色扮演、模型該以什麼姿態讀後面的內容。開場直接影響全域性文風；建議保留一句「越靠後的要求優先順序越高」之類的優先順序宣告。",
+        where: "進入提示詞最頂端（扮演總綱之前）；一局只用一件，不配則提示詞沒有這一段。",
     },
     base: {
-        what: "这里写扮演总纲：如何入戏、能否代替玩家发言、是否允许冲突与负面情绪。约束态度，不涉及文笔。",
-        where: "进入提示词首段。",
+        what: "這裡寫扮演總綱：如何入戲、能否代替玩家發言、是否允許衝突與負面情緒。約束態度，不涉及文筆。",
+        where: "進入提示詞首段。",
     },
     flavor: {
-        what: "这里写文风：句式长短、叙述视角、侧重动作还是心理。仅约束写法，不承载角色设定。",
-        where: "进入「文风」段。",
+        what: "這裡寫文風：句式長短、敘述視角、側重動作還是心理。僅約束寫法，不承載角色設定。",
+        where: "進入「文風」段。",
     },
     glass: {
-        what: "这里写正文输出要求：每轮的段落数量、叙述节奏与收笔方式。正文标记规则（「」对白、* * 心声、【】场景、~ ~ 强调）由系统内置在本段开头，不必重复写。",
-        where: "接在内置的正文标记规则之后。",
+        what: "這裡寫正文輸出要求：每輪的段落數量、敘述節奏與收筆方式。正文標記規則（「」對白、* * 心聲、【】場景、~ ~ 強調）由系統內建在本段開頭，不必重複寫。",
+        where: "接在內建的正文標記規則之後。",
     },
     strength: {
-        what: "这里写最高优先级要求：一到两条最需要被贯彻的规则。因排在全部对话之后、生成之前，模型对其服从度最高；条目越多越互相稀释。",
-        where: "排在全部对话之后、生成之前，模型最难忽略。",
+        what: "這裡寫最高優先順序要求：一到兩條最需要被貫徹的規則。因排在全部對話之後、生成之前，模型對其服從度最高；條目越多越互相稀釋。",
+        where: "排在全部對話之後、生成之前，模型最難忽略。",
     },
     ticket: {
-        what: "这里写状态栏：每轮附带的一张数据卡，好感度、当前心情、随身物品等由创作者自定。契约决定模型报告什么，渲染代码决定卡片如何呈现。",
-        where: "契约进提示词；渲染代码只在界面执行。",
+        what: "這裡寫狀態列：每輪附帶的一張資料卡，好感度、當前心情、隨身物品等由創作者自定。契約決定模型報告什麼，渲染程式碼決定卡片如何呈現。",
+        where: "契約進提示詞；渲染程式碼只在介面執行。",
     },
     garnish: {
-        what: "这里写界面样式：正文配色、对白字体、气泡形态，以 CSS 编写。写 body / html / :root 等同于「整个对局画面」。",
-        where: "不进提示词，只改呈现，不占上下文。",
+        what: "這裡寫介面樣式：正文配色、對白字型、氣泡形態，以 CSS 編寫。寫 body / html / :root 等同於「整個對局畫面」。",
+        where: "不進提示詞，只改呈現，不佔上下文。",
     },
     encore: {
-        what: "这里写小剧场：正文之外的加演，例如朋友圈动态、一段监控录像。契约决定 AI 何时写什么，渲染代码决定它长什么样；契约留空则为纯静态小品。",
-        where: "契约进提示词；渲染代码只在界面执行。",
+        what: "這裡寫小劇場：正文之外的加演，例如朋友圈動態、一段監控錄影。契約決定 AI 何時寫什麼，渲染程式碼決定它長什麼樣；契約留空則為純靜態小品。",
+        where: "契約進提示詞；渲染程式碼只在介面執行。",
     },
     checklist: {
-        what: "这里写输出格式检查：系统提示词最后一节的收尾核对清单，模型动笔前逐项核对本轮必须带上什么、禁止什么。一行一条，写得越具体越难被忽略。",
-        where: "进入系统提示词末尾「输出格式检查」段，紧挨对话历史；与序言同规则，槽里没装就没有这一段（官方出厂件在槽位候选里可选）。",
+        what: "這裡寫輸出格式檢查：系統提示詞最後一節的收尾核對清單，模型動筆前逐項核對本輪必須帶上什麼、禁止什麼。一行一條，寫得越具體越難被忽略。",
+        where: "進入系統提示詞末尾「輸出格式檢查」段，緊挨對話歷史；與序言同規則，槽裡沒裝就沒有這一段（官方出廠件在槽位候選裡可選）。",
     },
     mechanism: {
-        what: "一段在沙盒里跑的逻辑，加一块常驻在对局画面上的界面。两半共用同一份存储，可以只写一半。",
-        where: "不进提示词，跑在断网的沙盒里。",
+        what: "一段在沙盒裡跑的邏輯，加一塊常駐在對局畫面上的介面。兩半共用同一份儲存，可以只寫一半。",
+        where: "不進提示詞，跑在斷網的沙盒裡。",
     },
     filter: {
-        what: "这里写滤网：一组正则替换规则，自动清洗 AI 正文里的怪癖。每条可选「仅显示」（只在渲染时替换，改规则对全部历史立即生效）或「进上下文」（入库前清洗，只对新回复生效）。",
-        where: "不进提示词，只清洗正文。",
+        what: "這裡寫濾網：一組正則替換規則，自動清洗 AI 正文裡的怪癖。每條可選「僅顯示」（只在渲染時替換，改規則對全部歷史立即生效）或「進上下文」（入庫前清洗，只對新回覆生效）。",
+        where: "不進提示詞，只清洗正文。",
     },
 };
 
 /**
- * 作者要在框里再分小标题时该用哪一级。
- * 应用自己占了 # 与 ##（段标题与框标题），三级往下全留给作者。
- * 不进提示词的几种材料（外观/机括/滤网）不显示这行。
+ * 作者要在框裡再分小標題時該用哪一級。
+ * 應用自己佔了 # 與 ##（段標題與框標題），三級往下全留給作者。
+ * 不進提示詞的幾種材料（外觀/機括/濾網）不顯示這行。
  */
-const HEADING_NOTE = "要在框里加小标题，用 ### 开头（# 和 ## 已被应用占用）。";
+const HEADING_NOTE = "要在框里加小標題，用 ### 開頭（# 和 ## 已被應用佔用）。";
 const HEADING_NOTE_KINDS: MixMaterialKind[] = ["character", "persona", "base", "flavor", "glass", "strength", "ticket", "encore", "checklist"];
 
-/** 文本类材料（序言/基底/风味/杯型/苦精）的字段名与示例 */
+/** 文本類材料（序言/基底/風味/杯型/苦精）的欄位名與示例 */
 const TEXT_FIELD_COPY: Record<"preface" | "base" | "flavor" | "glass" | "strength" | "checklist", { label: string; placeholder: string }> = {
     preface: {
         label: "序言",
-        placeholder: "例：\n这是一场沉浸式角色扮演，你要扮演的角色是{{char}}。下方依次给出扮演规则、角色资料与输出要求，请全部遵守；越靠后的要求优先级越高。\n（建议保留一句优先级声明，应用的段落排序依赖它。）",
+        placeholder: "例：\n這是一場沉浸式角色扮演，你要扮演的角色是{{char}}。下方依次給出扮演規則、角色資料與輸出要求，請全部遵守；越靠後的要求優先順序越高。\n（建議保留一句優先順序宣告，應用的段落排序依賴它。）",
     },
     base: {
-        label: "扮演总纲",
-        placeholder: "例：\n你将完全成为{{char}}，以第一视角活在故事里。\n- 绝不跳出角色，绝不以 AI 自称。\n- 绝不代替{{user}}说话或做决定。\n- 允许出现冲突、拒绝与负面情绪，贴合人设比讨好{{user}}更重要。",
+        label: "扮演總綱",
+        placeholder: "例：\n你將完全成為{{char}}，以第一視角活在故事裡。\n- 絕不跳出角色，絕不以 AI 自稱。\n- 絕不代替{{user}}說話或做決定。\n- 允許出現衝突、拒絕與負面情緒，貼合人設比討好{{user}}更重要。",
     },
     flavor: {
-        label: "文风",
-        placeholder: "例：\n克制的短句，多写动作、气味和环境细节，少写心理解说。\n对话之间留白，不把话说满。",
+        label: "文風",
+        placeholder: "例：\n剋制的短句，多寫動作、氣味和環境細節，少寫心理解說。\n對話之間留白，不把話說滿。",
     },
     glass: {
-        label: "正文输出要求",
-        placeholder: "例：\n以第三人称小说正文输出，每轮 2~4 个自然段，段落之间空一行。\n- 叙述里穿插动作与环境细节，不写成流水账。\n- 在留有余韵处收笔，给{{user}}接话的空间。",
+        label: "正文輸出要求",
+        placeholder: "例：\n以第三人稱小說正文輸出，每輪 2~4 個自然段，段落之間空一行。\n- 敘述裡穿插動作與環境細節，不寫成流水賬。\n- 在留有餘韻處收筆，給{{user}}接話的空間。",
     },
     strength: {
-        label: "最高优先级要求",
-        placeholder: "一到两条即可，例：\n始终保持{{char}}的克制感，不要替{{user}}总结感受。",
+        label: "最高優先順序要求",
+        placeholder: "一到兩條即可，例：\n始終保持{{char}}的剋制感，不要替{{user}}總結感受。",
     },
     checklist: {
-        label: "输出格式检查",
-        placeholder: "系统提示词的最后一节，模型收尾前逐项核对的清单。槽里没装就没有这一段。例：\n每轮回复发出前逐项核对：\n- 正文符合「正文输出要求」。\n- 回复最开头已按「状态栏」的格式输出 [状态栏]...[/状态栏] 块——任何一轮都不能缺。\n- 回复末尾已写 [拍立得]...[/拍立得] 块——任何一轮都不能缺。\n- 已写〔记〕行；该归纳时写〔纳〕，该压核心时写〔核〕。",
+        label: "輸出格式檢查",
+        placeholder: "系統提示詞的最後一節，模型收尾前逐項核對的清單。槽裡沒裝就沒有這一段。例：\n每輪迴復發出前逐項核對：\n- 正文符合「正文輸出要求」。\n- 回覆最開頭已按「狀態列」的格式輸出 [狀態列]...[/狀態列] 塊——任何一輪都不能缺。\n- 回覆末尾已寫 [拍立得]...[/拍立得] 塊——任何一輪都不能缺。\n- 已寫〔記〕行；該歸納時寫〔納〕，該壓核心時寫〔核〕。",
     },
 };
 
-/** 封面统一压到 900px 内的 JPEG dataURL，避免 kv 被大图撑爆 */
+/** 封面統一壓到 900px 內的 JPEG dataURL，避免 kv 被大圖撐爆 */
 async function readCoverFile(file: File): Promise<string> {
     const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error("读取图片失败"));
+        reader.onerror = () => reject(new Error("讀取圖片失敗"));
         reader.readAsDataURL(file);
     });
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
         const el = new Image();
         el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error("图片解码失败"));
+        el.onerror = () => reject(new Error("圖片解碼失敗"));
         el.src = dataUrl;
     });
     const max = 900;
@@ -174,7 +174,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
     const [hook, setHook] = useState(initial?.hook ?? "");
     const [tagsText, setTagsText] = useState(formatMixTags(initial?.tags));
     const [cover, setCover] = useState(initial?.cover ?? "");
-    // 角色卡专属
+    // 角色卡專屬
     const [baseInfo, setBaseInfo] = useState(initialCard?.baseInfo ?? "");
     const [personality, setPersonality] = useState(initialCard?.personality ?? "");
     const [appearance, setAppearance] = useState(initialCard?.appearance ?? "");
@@ -184,26 +184,26 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
     const [relations, setRelations] = useState(initialCard?.relations ?? "");
     const [plot, setPlot] = useState(initialCard?.plot ?? "");
     const [extra, setExtra] = useState(initialCard?.extra ?? "");
-    // 资料编辑模式（按卡存）：分框表单 / 一框式。一框式时两段正文各在一个大框里，
-    // 九个分框的 state 在保存时不落库；切换时在两边之间换算（见 card-freeform）。
+    // 資料編輯模式（按卡存）：分框表單 / 一框式。一框式時兩段正文各在一個大框裡，
+    // 九個分框的 state 在儲存時不落庫；切換時在兩邊之間換算（見 card-freeform）。
     const [profileMode, setProfileMode] = useState<MixCardProfileMode>(initialCard?.profileMode === "freeform" ? "freeform" : "form");
     const [profileText, setProfileText] = useState(initialCard?.profileText ?? "");
     const [worldText, setWorldText] = useState(initialCard?.worldText ?? "");
-    // 一框式切回分框是有损的（认不出的小节并进兜底框）：先弹一句确认
+    // 一框式切回分框是有損的（認不出的小節並進兜底框）：先彈一句確認
     const [modeConfirm, setModeConfirm] = useState<{ unmatched: number } | null>(null);
     const [openingsText, setOpeningsText] = useState(initialCard?.openings.join(OPENING_SEPARATOR) ?? "");
     const [canvas, setCanvas] = useState(initialCard?.canvas ?? "");
     const [examples, setExamples] = useState<{ role: "user" | "char"; text: string }[]>(
         initialCard?.examples ? initialCard.examples.map((e) => ({ ...e })) : [],
     );
-    // 文本类 / 小票 / 装饰 / 尾调
-    // 新建「核对」时预填官方出厂件的清单（状态栏 + 小剧场各一块的通用版），作者在此基础上增删
+    // 文本類 / 小票 / 裝飾 / 尾調
+    // 新建「核對」時預填官方出廠件的清單（狀態列 + 小劇場各一塊的通用版），作者在此基礎上增刪
     const [content, setContent] = useState(
         initial && "content" in initial
             ? (initial as MixTextMaterial).content
             : kind === "checklist" ? createBuiltinChecklist().content : "",
     );
-    // 仅序言：各分段标题的覆写（留空的键用默认标题）
+    // 僅序言：各分段標題的覆寫（留空的鍵用預設標題）
     const [sectionTitles, setSectionTitles] = useState<Partial<Record<MixSectionTitleKey, string>>>(
         initial?.kind === "preface" ? { ...(initial as MixTextMaterial).sectionTitles } : {},
     );
@@ -212,29 +212,29 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
     const [renderHtml, setRenderHtml] = useState(initial?.kind === "ticket" ? initial.renderHtml : "");
     const [previewRaw, setPreviewRaw] = useState(initial?.kind === "ticket" ? initial.previewRaw ?? "" : "");
     const [vars, setVars] = useState<MixTicketVar[]>(initial?.kind === "ticket" ? initial.vars ?? [] : []);
-    // 历史回传（小票/尾调共用）：往期轮次的壳内原文要不要回传给模型
+    // 歷史回傳（小票/尾調共用）：往期輪次的殼內原文要不要回傳給模型
     const [historyFeed, setHistoryFeed] = useState<"latest" | "all" | "none">(
         (initial?.kind === "ticket" || initial?.kind === "encore") ? initial.historyFeed ?? "latest" : "latest",
     );
     const [script, setScript] = useState(initial?.kind === "mechanism" ? initial.script ?? "" : "");
-    // 摆放不进表单：界面代码里用 mix.move / mix.size / mix.chrome … 自己定。
-    // 老材料带着的那份原样保留，免得改一次名字就把人家摆好的位置抹了。
+    // 擺放不進表單：介面程式碼裡用 mix.move / mix.size / mix.chrome … 自己定。
+    // 老材料帶著的那份原樣保留，免得改一次名字就把人家擺好的位置抹了。
     const keptLayout = initial?.kind === "mechanism" ? initial.layout : undefined;
     const keptDock = initial?.kind === "mechanism" ? initial.dock : undefined;
     const [panelHtml, setPanelHtml] = useState(initial?.kind === "mechanism" ? initial.panelHtml ?? "" : "");
-    // 信任模式：代码直接在对局页面里跑（不进沙盒），拿裸 DOM 随便画；装入时会向玩家明示
+    // 信任模式：程式碼直接在對局頁面裡跑（不進沙盒），拿裸 DOM 隨便畫；裝入時會向玩家明示
     const [trusted, setTrusted] = useState(initial?.kind === "mechanism" ? initial.trusted === true : false);
-    // 界面要用的连接器名字（逗号隔开）；只有声明过的名字 mix.call 才放行
+    // 介面要用的聯結器名字（逗號隔開）；只有宣告過的名字 mix.call 才放行
     const [connectorsText, setConnectorsText] = useState(initial?.kind === "mechanism" ? (initial.connectors ?? []).join(", ") : "");
     const connectorNames = useMemo(() => normalizeMixConnectorNames(connectorsText), [connectorsText]);
-    // 对白按钮由代码自己登记（window.mix.dialogueButton / mix.dialogueButton），编辑器不设框；
-    // 老材料上填过的原样保留，仍然生效
+    // 對白按鈕由程式碼自己登記（window.mix.dialogueButton / mix.dialogueButton），編輯器不設框；
+    // 老材料上填過的原樣保留，仍然生效
     const dialogueButton = initial?.kind === "mechanism" ? initial.dialogueButton : undefined;
 
     /**
-     * 从契约正文里认出「字段名：说明」这样的行，做成一排可点的候选。
-     * 创作者写契约时本来就在列每轮报告什么，这里只是把那些名字捡出来让他点一下，
-     * 不用再手打一遍（打错一个字就抽不到值）。
+     * 從契約正文裡認出「欄位名：說明」這樣的行，做成一排可點的候選。
+     * 創作者寫契約時本來就在列每輪報告什麼，這裡只是把那些名字撿出來讓他點一下，
+     * 不用再手打一遍（打錯一個字就抽不到值）。
      */
     const contractFieldNames = useMemo(() => {
         const names: string[] = [];
@@ -250,12 +250,12 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
     const [html, setHtml] = useState(initial?.kind === "encore" ? (initial.renderHtml ?? initial.html ?? "") : "");
     const [encoreContract, setEncoreContract] = useState(initial?.kind === "encore" ? initial.contract ?? "" : "");
     const [encorePreviewRaw, setEncorePreviewRaw] = useState(initial?.kind === "encore" ? initial.previewRaw ?? "" : "");
-    // 滤网
+    // 濾網
     const [rules, setRules] = useState<MixFilterRule[]>(
         initial?.kind === "filter" ? initial.rules.map((r) => ({ ...r })) : [],
     );
     const [filterSample, setFilterSample] = useState("");
-    // 试跑：所有规则按顺序全部跑一遍（不分模式），看替换效果；正则写错的条目单独标出来
+    // 試跑：所有規則按順序全部跑一遍（不分模式），看替換效果；正則寫錯的條目單獨標出來
     const filterTest = useMemo(() => {
         const badIndexes: number[] = [];
         rules.forEach((rule, i) => {
@@ -270,18 +270,18 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
     const [error, setError] = useState("");
     const [structureOpen, setStructureOpen] = useState(false);
     const [craftOpen, setCraftOpen] = useState(false);
-    // 弹层宿主：编辑器自己就在一个可滚动的底部弹层里，mask 的 absolute/inset:0
-    // 若就地渲染会锚到滚动内容上——往下拉能把编辑器的输入栏一起拉出来。
-    // 与大厅同一个做法：portal 到应用根层去铺满整个画面。
+    // 彈層宿主：編輯器自己就在一個可滾動的底部彈層裡，mask 的 absolute/inset:0
+    // 若就地渲染會錨到滾動內容上——往下拉能把編輯器的輸入欄一起拉出來。
+    // 與大廳同一個做法：portal 到應用根層去鋪滿整個畫面。
     const [overlayHost, setOverlayHost] = useState<HTMLElement | null>(null);
     useEffect(() => { setOverlayHost(document.querySelector<HTMLElement>(".mixology-app")); }, []);
-    // 对局画面（.mix-game）是 z-index:45 的全屏层，速查弹层的 mask 自身只有 40：
-    // 从对局内的编辑器打开会整个被压在画面底下，按钮看着像没反应。套一层
-    // z-index:50 的定位容器抬到对局之上、toast(60)/确认弹窗(70)之下。
+    // 對局畫面（.mix-game）是 z-index:45 的全屏層，速查彈層的 mask 自身只有 40：
+    // 從對局內的編輯器開啟會整個被壓在畫面底下，按鈕看著像沒反應。套一層
+    // z-index:50 的定位容器抬到對局之上、toast(60)/確認彈窗(70)之下。
     const inOverlay = (node: ReactNode) => (overlayHost ? createPortal(<div className="mix-overlay-raise">{node}</div>, overlayHost) : null);
     const fileRef = useRef<HTMLInputElement | null>(null);
 
-    // 标签：输入的时候就按最终口径拆好给作者看，免得存下来才发现被掐了
+    // 標籤：輸入的時候就按最終口徑拆好給作者看，免得存下來才發現被掐了
     const tags = useMemo(() => parseMixTags(tagsText), [tagsText]);
     const tagsDropped = useMemo(() => {
         const all = new Set(tagsText.split(/[,，、|｜#＃\s]+/).map((t) => t.trim()).filter(Boolean));
@@ -293,13 +293,13 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
         try {
             setCover(await readCoverFile(file));
         } catch {
-            setError("封面图读取失败，请换一张试试。");
+            setError("封面圖讀取失敗，請換一張試試。");
         }
     };
 
     const formValues = { baseInfo, personality, appearance, background, worldview, cognition, relations, plot, extra };
 
-    /** 分框 → 一框式：无损，每个非空框变成一个 ## 小节 */
+    /** 分框 → 一框式：無損，每個非空框變成一個 ## 小節 */
     const switchToFreeform = () => {
         setProfileText(buildMixCardFreeformText(MIX_CARD_PROFILE_FIELDS, formValues));
         setWorldText(buildMixCardFreeformText(MIX_CARD_WORLD_FIELDS, formValues));
@@ -311,7 +311,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
         world: parseMixCardFreeformText(worldText, MIX_CARD_WORLD_FIELDS, MIX_CARD_WORLD_FALLBACK),
     });
 
-    /** 一框式 → 分框：按标题认领回各框；认不出的先问一句再动手 */
+    /** 一框式 → 分框：按標題認領回各框；認不出的先問一句再動手 */
     const requestSwitchToForm = () => {
         const { profile, world } = parsedFreeform();
         const unmatched = profile.unmatched + world.unmatched;
@@ -342,7 +342,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
     const handleSave = () => {
         const trimmedName = name.trim();
         if (!trimmedName) {
-            setError("先给这件材料起个名字。");
+            setError("先給這件材料起個名字。");
             return;
         }
         const meta = {
@@ -351,7 +351,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             hook: hook.trim() || undefined,
             author: initial?.author,
             tags: tags.length ? tags : undefined,
-            // 只有角色卡收封面：其余种类连老材料残留的 cover 也在这一步洗掉
+            // 只有角色卡收封面：其餘種類連老材料殘留的 cover 也在這一步洗掉
             cover: isCharacter ? cover || undefined : undefined,
             createdAt: initial?.createdAt ?? Date.now(),
             updatedAt: Date.now(),
@@ -362,7 +362,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                 .map((o) => o.trim())
                 .filter(Boolean);
             if (!openings.length) {
-                setError("至少写一段开场白，开局才有酒可端。");
+                setError("至少寫一段開場白，開局才有酒可端。");
                 return;
             }
             const card: MixCharacterCard = {
@@ -380,7 +380,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                 extra: extra.trim() || undefined,
                 ...(profileMode === "freeform"
                     ? {
-                        // 一框式只存两段正文，九个分框一律清空——正文只有一份，谁读都一样
+                        // 一框式只存兩段正文，九個分框一律清空——正文只有一份，誰讀都一樣
                         profileMode: "freeform" as const,
                         profileText: profileText.trim() || undefined,
                         worldText: worldText.trim() || undefined,
@@ -398,7 +398,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
         }
         if (kind === "ticket") {
             if (!contract.trim() || !renderHtml.trim()) {
-                setError("小票需要同时写「输出契约」和「渲染代码」。");
+                setError("小票需要同時寫「輸出契約」和「渲染程式碼」。");
                 return;
             }
             const cleanVars = vars
@@ -423,7 +423,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
         }
         if (kind === "garnish") {
             if (!css.trim()) {
-                setError("外观不能是空的，写点 CSS 吧。");
+                setError("外觀不能是空的，寫點 CSS 吧。");
                 return;
             }
             onSave({ ...meta, kind: "garnish", css });
@@ -431,7 +431,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
         }
         if (kind === "encore") {
             if (!html.trim()) {
-                setError("尾调的渲染代码不能为空。");
+                setError("尾調的渲染程式碼不能為空。");
                 return;
             }
             onSave({
@@ -446,7 +446,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
         }
         if (kind === "persona") {
             if (!content.trim()) {
-                setError("面具的人设内容不能为空。");
+                setError("面具的人設內容不能為空。");
                 return;
             }
             onSave({ ...meta, kind: "persona", userName: personaUserName.trim() || undefined, content: content.trim() });
@@ -457,22 +457,22 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                 .map((r) => ({ find: r.find.trim(), replace: r.replace, mode: r.mode }))
                 .filter((r) => r.find);
             if (!cleaned.length) {
-                setError("滤网至少要有一条查找不为空的规则。");
+                setError("濾網至少要有一條查詢不為空的規則。");
                 return;
             }
             const bad = cleaned.findIndex((r) => { try { new RegExp(r.find, "g"); return false; } catch { return true; } });
             if (bad >= 0) {
-                setError(`第 ${bad + 1} 条规则的正则写法有误，先在下面试跑区改对再保存。`);
+                setError(`第 ${bad + 1} 條規則的正則寫法有誤，先在下面試跑區改對再儲存。`);
                 return;
             }
             onSave({ ...meta, kind: "filter", rules: cleaned });
             return;
         }
         if (!content.trim()) {
-            setError(`${MIX_KIND_LABELS[kind]}的内容不能为空。`);
+            setError(`${MIX_KIND_LABELS[kind]}的內容不能為空。`);
             return;
         }
-        // 序言的标题覆写：只存写了内容的键，一项都没写就不带这个字段
+        // 序言的標題覆寫：只存寫了內容的鍵，一項都沒寫就不帶這個欄位
         let cleanedTitles: Partial<Record<MixSectionTitleKey, string>> | undefined;
         if (kind === "preface") {
             const entries = (Object.keys(MIX_SECTION_TITLE_DEFAULTS) as MixSectionTitleKey[])
@@ -496,30 +496,30 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                 <div className="mix-guide-what">{guide.what}</div>
                 <div className="mix-guide-where">{guide.where}</div>
                 {HEADING_NOTE_KINDS.includes(kind) ? <div className="mix-guide-level">{HEADING_NOTE}</div> : null}
-                {/* 两个等宽按钮占满一排：左边看结构（写的东西落在哪），右边看做法（怎么让 AI 代工） */}
+                {/* 兩個等寬按鈕佔滿一排：左邊看結構（寫的東西落在哪），右邊看做法（怎麼讓 AI 代工） */}
                 <div className="mix-guide-actions">
                     <button type="button" className="mix-guide-btn" onClick={() => setStructureOpen(true)}>
                         <FileText size={14} />
-                        <span>提示词结构</span>
+                        <span>提示詞結構</span>
                     </button>
                     <button type="button" className="mix-guide-btn" onClick={() => setCraftOpen(true)}>
                         <BookOpen size={14} />
-                        <span>发给 AI 的制作说明</span>
+                        <span>發給 AI 的製作說明</span>
                     </button>
                 </div>
             </div>
-            <Field label={isCharacter ? "角色名" : "名称"} hint="必填">
-                <input className="mix-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={isCharacter ? "角色叫什么，就是提示词里的 {{char}}" : `给这件${MIX_KIND_LABELS[kind]}起个名，方便自己在吧台认出来`} />
+            <Field label={isCharacter ? "角色名" : "名稱"} hint="必填">
+                <input className="mix-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={isCharacter ? "角色叫什麼，就是提示詞裡的 {{char}}" : `給這件${MIX_KIND_LABELS[kind]}起個名，方便自己在吧檯認出來`} />
             </Field>
-            <Field label="一句话介绍">
-                <input className="mix-input" value={hook} onChange={(e) => setHook(e.target.value)} placeholder="一句话说清它的特点，会显示在卡片上" />
+            <Field label="一句話介紹">
+                <input className="mix-input" value={hook} onChange={(e) => setHook(e.target.value)} placeholder="一句話說清它的特點，會顯示在卡片上" />
             </Field>
-            <Field label="标签" hint={`最多 ${MIX_TAG_MAX} 个`}>
+            <Field label="標籤" hint={`最多 ${MIX_TAG_MAX} 個`}>
                 <input
                     className="mix-input"
                     value={tagsText}
                     onChange={(e) => setTagsText(e.target.value)}
-                    placeholder="用顿号或逗号隔开，例如：现代都市、暗恋、久别重逢"
+                    placeholder="用頓號或逗號隔開，例如：現代都市、暗戀、久別重逢"
                 />
                 {tags.length ? (
                     <div className="mix-tag-list" style={{ marginTop: 8 }}>
@@ -529,13 +529,13 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                     </div>
                 ) : null}
                 {tagsDropped > 0 ? (
-                    <div className="mix-form-note">超出 {MIX_TAG_MAX} 个的标签不会保存，已多写 {tagsDropped} 个。</div>
+                    <div className="mix-form-note">超出 {MIX_TAG_MAX} 個的標籤不會儲存，已多寫 {tagsDropped} 個。</div>
                 ) : null}
             </Field>
-            {/* 封面只有角色卡收：小票/装饰/尾调的列表封面由渲染效果自动生成，
-                材料长什么样让代码自己说，也省一趟图片上传 */}
+            {/* 封面只有角色卡收：小票/裝飾/尾調的列表封面由渲染效果自動生成，
+                材料長什麼樣讓程式碼自己說，也省一趟圖片上傳 */}
             {isCharacter ? (
-                <Field label="封面图" hint="对局背景，强烈建议配">
+                <Field label="封面圖" hint="對局背景，強烈建議配">
                     <div className="mix-cover-picker">
                         {cover ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -544,7 +544,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                             <div className="mix-cover-preview" />
                         )}
                         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                            <button type="button" className="mix-pill-btn" onClick={() => fileRef.current?.click()}>选择图片</button>
+                            <button type="button" className="mix-pill-btn" onClick={() => fileRef.current?.click()}>選擇圖片</button>
                             {cover ? (
                                 <button type="button" className="mix-pill-btn" data-tone="ghost" onClick={() => setCover("")}>移除</button>
                             ) : null}
@@ -561,10 +561,10 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             ) : null}
             {isCharacter ? (
                 <>
-                    {/* 资料编辑模式：分框表单 = 每框一个 ##；一框式 = 两段正文自己排 ## 小节。
-                        切换会把已填的内容换算到另一边（分框→一框式无损，反向认不出的并进兜底框） */}
-                    <Field label="资料写法">
-                        <div className="mix-subtabs" style={{ margin: 0 }} role="tablist" aria-label="资料编辑模式">
+                    {/* 資料編輯模式：分框表單 = 每框一個 ##；一框式 = 兩段正文自己排 ## 小節。
+                        切換會把已填的內容換算到另一邊（分框→一框式無損，反向認不出的並進兜底框） */}
+                    <Field label="資料寫法">
+                        <div className="mix-subtabs" style={{ margin: 0 }} role="tablist" aria-label="資料編輯模式">
                             <button
                                 type="button"
                                 role="tab"
@@ -572,7 +572,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                                 aria-selected={profileMode === "form"}
                                 onClick={() => { if (profileMode !== "form") requestSwitchToForm(); }}
                             >
-                                分框填写
+                                分框填寫
                             </button>
                             <button
                                 type="button"
@@ -586,54 +586,54 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                         </div>
                         <div className="mix-form-note">
                             {profileMode === "freeform"
-                                ? "两个大框各对应提示词的一段，## 开头的行就是小节标题，可增删改。角色名由上面的名字框提供，不用写在框里。"
-                                : "每个框的标题就是提示词里的 ## 标题。嫌框多可切到一框式，已填的内容会自动拼进去。"}
+                                ? "兩個大框各對應提示詞的一段，## 開頭的行就是小節標題，可增刪改。角色名由上面的名字框提供，不用寫在框裡。"
+                                : "每個框的標題就是提示詞裡的 ## 標題。嫌框多可切到一框式，已填的內容會自動拼進去。"}
                         </div>
                     </Field>
                     {profileMode === "freeform" ? (
                         <>
-                            <Field label="角色资料" hint="进入「角色资料」段">
+                            <Field label="角色資料" hint="進入「角色資料」段">
                                 <textarea
                                     className="mix-textarea"
                                     style={{ minHeight: 220 }}
                                     value={profileText}
                                     onChange={(e) => setProfileText(e.target.value)}
-                                    placeholder={"例：\n## 基础信息\n27 岁 / 183cm / 便利店夜班店员\n\n## 性格\n嘴上嫌弃手上诚实，怕麻烦但从不真的拒绝人\n\n## 外貌\n高瘦，总把制服外套袖子卷到手肘\n\n## 背景\n三年前从老家搬来，白天在读夜校"}
+                                    placeholder={"例：\n## 基礎資訊\n27 歲 / 183cm / 便利店夜班店員\n\n## 性格\n嘴上嫌棄手上誠實，怕麻煩但從不真的拒絕人\n\n## 外貌\n高瘦，總把制服外套袖子捲到手肘\n\n## 背景\n三年前從老家搬來，白天在讀夜校"}
                                 />
                             </Field>
-                            <Field label="世界与剧情" hint="进入「世界与剧情」段">
+                            <Field label="世界與劇情" hint="進入「世界與劇情」段">
                                 <textarea
                                     className="mix-textarea"
                                     style={{ minHeight: 220 }}
                                     value={worldText}
                                     onChange={(e) => setWorldText(e.target.value)}
-                                    placeholder={"例：\n## 世界观\n普通现代都市，没有超自然设定\n\n## 对{{user}}的初始认知\n只知道你是每周来三次的常客，不知道名字\n\n## 关系与身份\n熟客（微妙的默契）/ 新同事（他带你）\n\n## 当前剧情\n雨夜，打烊前十分钟，店里只剩你们两个\n\n## 附加设定\n店长老周只在白班出现"}
+                                    placeholder={"例：\n## 世界觀\n普通現代都市，沒有超自然設定\n\n## 對{{user}}的初始認知\n只知道你是每週來三次的常客，不知道名字\n\n## 關係與身份\n熟客（微妙的默契）/ 新同事（他帶你）\n\n## 當前劇情\n雨夜，打烊前十分鐘，店裡只剩你們兩個\n\n## 附加設定\n店長老周只在白班出現"}
                                 />
                             </Field>
                         </>
                     ) : (
                         <>
-                        <Field label="基础信息"><textarea className="mix-textarea" value={baseInfo} onChange={(e) => setBaseInfo(e.target.value)} placeholder="例：27 岁 / 183cm / 便利店夜班店员" /></Field>
-                        <Field label="性格"><textarea className="mix-textarea" value={personality} onChange={(e) => setPersonality(e.target.value)} placeholder="例：嘴上嫌弃手上诚实，怕麻烦但从不真的拒绝人" /></Field>
-                        <Field label="外貌"><textarea className="mix-textarea" value={appearance} onChange={(e) => setAppearance(e.target.value)} placeholder="例：高瘦，总把制服外套袖子卷到手肘，左耳有个旧耳洞" /></Field>
-                        <Field label="背景"><textarea className="mix-textarea" value={background} onChange={(e) => setBackground(e.target.value)} placeholder="例：三年前从老家搬来，白天在读夜校，夜班是为了付学费" /></Field>
-                        <Field label="世界观"><textarea className="mix-textarea" value={worldview} onChange={(e) => setWorldview(e.target.value)} placeholder="故事发生在什么世界。例：普通现代都市，没有超自然设定" /></Field>
-                        <Field label={"对{{user}}的初始认知"}><textarea className="mix-textarea" value={cognition} onChange={(e) => setCognition(e.target.value)} placeholder="开局时角色对你了解到什么程度。例：只知道你是每周来三次的常客，不知道名字" /></Field>
-                        <Field label="关系与身份"><textarea className="mix-textarea" value={relations} onChange={(e) => setRelations(e.target.value)} placeholder="玩家可以代入哪些身份、各自什么关系。例：熟客（微妙的默契）/ 新同事（他带你）" /></Field>
-                        <Field label="当前剧情"><textarea className="mix-textarea" value={plot} onChange={(e) => setPlot(e.target.value)} placeholder="故事从哪一刻开始。例：雨夜，打烊前十分钟，店里只剩你们两个" /></Field>
-                        <Field label="附加设定"><textarea className="mix-textarea" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="配角、私设名词、地点等。例：店长老周只在白班出现；「三号柜」是他们之间的暗号" /></Field>
+                        <Field label="基礎資訊"><textarea className="mix-textarea" value={baseInfo} onChange={(e) => setBaseInfo(e.target.value)} placeholder="例：27 歲 / 183cm / 便利店夜班店員" /></Field>
+                        <Field label="性格"><textarea className="mix-textarea" value={personality} onChange={(e) => setPersonality(e.target.value)} placeholder="例：嘴上嫌棄手上誠實，怕麻煩但從不真的拒絕人" /></Field>
+                        <Field label="外貌"><textarea className="mix-textarea" value={appearance} onChange={(e) => setAppearance(e.target.value)} placeholder="例：高瘦，總把制服外套袖子捲到手肘，左耳有個舊耳洞" /></Field>
+                        <Field label="背景"><textarea className="mix-textarea" value={background} onChange={(e) => setBackground(e.target.value)} placeholder="例：三年前從老家搬來，白天在讀夜校，夜班是為了付學費" /></Field>
+                        <Field label="世界觀"><textarea className="mix-textarea" value={worldview} onChange={(e) => setWorldview(e.target.value)} placeholder="故事發生在什麼世界。例：普通現代都市，沒有超自然設定" /></Field>
+                        <Field label={"對{{user}}的初始認知"}><textarea className="mix-textarea" value={cognition} onChange={(e) => setCognition(e.target.value)} placeholder="開局時角色對你瞭解到什麼程度。例：只知道你是每週來三次的常客，不知道名字" /></Field>
+                        <Field label="關係與身份"><textarea className="mix-textarea" value={relations} onChange={(e) => setRelations(e.target.value)} placeholder="玩家可以代入哪些身份、各自什麼關係。例：熟客（微妙的默契）/ 新同事（他帶你）" /></Field>
+                        <Field label="當前劇情"><textarea className="mix-textarea" value={plot} onChange={(e) => setPlot(e.target.value)} placeholder="故事從哪一刻開始。例：雨夜，打烊前十分鐘，店裡只剩你們兩個" /></Field>
+                        <Field label="附加設定"><textarea className="mix-textarea" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="配角、私設名詞、地點等。例：店長老周只在白班出現；「三號櫃」是他們之間的暗號" /></Field>
                         </>
                     )}
-                    <Field label="开场白" hint="必填，写多个玩家开局可以挑，用单独一行 --- 分隔">
+                    <Field label="開場白" hint="必填，寫多個玩家開局可以挑，用單獨一行 --- 分隔">
                         <textarea
                             className="mix-textarea"
                             style={{ minHeight: 130 }}
                             value={openingsText}
                             onChange={(e) => setOpeningsText(e.target.value)}
-                            placeholder={"故事的第一幕，由角色说出口。\n\n例：\n【便利店 · 打烊前十分钟】\n他把关东煮的竹签码齐，抬眼看你。「今天也加班到这个点？」\n---\n雨夜，他撑着伞站在店门口，像是等了很久。"}
+                            placeholder={"故事的第一幕，由角色說出口。\n\n例：\n【便利店 · 打烊前十分鐘】\n他把關東煮的竹籤碼齊，抬眼看你。「今天也加班到這個點？」\n---\n雨夜，他撐著傘站在店門口，像是等了很久。"}
                         />
                     </Field>
-                    <Field label="示例对话" hint="文风锚点，不是已发生的剧情">
+                    <Field label="示例對話" hint="文風錨點，不是已發生的劇情">
                         <div className="mix-example-list">
                             {examples.map((example, i) => (
                                 <div className="mix-example-row" key={i}>
@@ -654,13 +654,13 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                                         onChange={(e) => setExamples((prev) => prev.map((item, idx) => (
                                             idx === i ? { ...item, text: e.target.value } : item
                                         )))}
-                                        placeholder={example.role === "user" ? "玩家会怎么说" : "角色该怎么答"}
+                                        placeholder={example.role === "user" ? "玩家會怎麼說" : "角色該怎麼答"}
                                     />
                                     <button
                                         type="button"
                                         className="mix-icon-btn"
                                         onClick={() => setExamples((prev) => prev.filter((_, idx) => idx !== i))}
-                                        aria-label="删除这轮"
+                                        aria-label="刪除這輪"
                                     >
                                         <Trash2 size={15} />
                                     </button>
@@ -674,22 +674,22 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                                     { role: prev.length && prev[prev.length - 1].role === "user" ? "char" : "user", text: "" },
                                 ])}
                             >
-                                <Plus size={13} style={{ verticalAlign: "-2px" }} /> 加一轮
+                                <Plus size={13} style={{ verticalAlign: "-2px" }} /> 加一輪
                             </button>
                         </div>
                     </Field>
-                    <Field label="开场画布" hint="选填，HTML；点进卡片时铺在封面蒙版上展示，不进提示词">
+                    <Field label="開場畫布" hint="選填，HTML；點進卡片時鋪在封面蒙版上展示，不進提示詞">
                         <textarea
                             className="mix-textarea"
                             data-code="true"
                             style={{ minHeight: 170 }}
                             value={canvas}
                             onChange={(e) => setCanvas(e.target.value)}
-                            placeholder={"这张卡的门面页：大标题、诗句、标签、给读者的说明，版面由你排。\n\n例：\n<div style=\"padding:28px 6px;color:#fff;font:14px/2 serif\">\n  <h1 style=\"font-size:34px;letter-spacing:.3em\">晏迟</h1>\n  <p style=\"opacity:.65\">便利店夜班 · 冷白皮</p>\n  <p style=\"margin-top:22px\">「今天也加班到这个点？」</p>\n</div>"}
+                            placeholder={"這張卡的門面頁：大標題、詩句、標籤、給讀者的說明，版面由你排。\n\n例：\n<div style=\"padding:28px 6px;color:#fff;font:14px/2 serif\">\n  <h1 style=\"font-size:34px;letter-spacing:.3em\">晏遲</h1>\n  <p style=\"opacity:.65\">便利店夜班 · 冷白皮</p>\n  <p style=\"margin-top:22px\">「今天也加班到這個點？」</p>\n</div>"}
                         />
                     </Field>
                     <MixPreviewInline
-                        label="预览画布"
+                        label="預覽畫布"
                         target={{ kind: "canvas", html: canvas, cover }}
                         disabled={!canvas.trim()}
                     />
@@ -697,16 +697,16 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             ) : null}
             {kind === "persona" ? (
                 <>
-                    <Field label="你的名字" hint="选填，角色会这么称呼你；留空则用「你」">
+                    <Field label="你的名字" hint="選填，角色會這麼稱呼你；留空則用「你」">
                         <input className="mix-input" value={personaUserName} onChange={(e) => setPersonaUserName(e.target.value)} placeholder="例：阿澈" />
                     </Field>
-                    <Field label="用户人设" hint="必填，可用 {{char}} / {{user}}">
+                    <Field label="使用者人設" hint="必填，可用 {{char}} / {{user}}">
                         <textarea
                             className="mix-textarea"
                             style={{ minHeight: 170 }}
                             value={content}
                             onChange={(e) => setContent(e.target.value)}
-                            placeholder={"例：\n{{user}}：22 岁，插画系学生，寄住江家的故人之女。\n- 表面顺从，实际一直在攒离开的底气。\n- 怕打雷；说谎时会攥紧左手。"}
+                            placeholder={"例：\n{{user}}：22 歲，插畫系學生，寄住江家的故人之女。\n- 表面順從，實際一直在攢離開的底氣。\n- 怕打雷；說謊時會攥緊左手。"}
                         />
                     </Field>
                 </>
@@ -723,7 +723,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                 </Field>
             ) : null}
             {kind === "preface" ? (
-                <Field label="自定义分段标题" hint="选填，让各段标题的措辞贴合序言的基调；留空的用默认。提示词里的交叉引用会跟着换">
+                <Field label="自定義分段標題" hint="選填，讓各段標題的措辭貼合序言的基調；留空的用預設。提示詞裡的交叉引用會跟著換">
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                         {(Object.keys(MIX_SECTION_TITLE_DEFAULTS) as MixSectionTitleKey[]).map((key) => (
                             <input
@@ -739,45 +739,45 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             ) : null}
             {kind === "ticket" ? (
                 <>
-                    <Field label="输出契约" hint="必填，告诉 AI 每轮报哪些数据、按什么格式报">
+                    <Field label="輸出契約" hint="必填，告訴 AI 每輪報哪些資料、按什麼格式報">
                         <textarea
                             className="mix-textarea"
                             style={{ minHeight: 130 }}
                             value={contract}
                             onChange={(e) => setContract(e.target.value)}
-                            placeholder={"例：\n每轮按下面的分组逐行报告，键名不变：\n【核心】\n好感度: 0-100 整数，括号里注变化与原因，如 62（+3，替我挡了酒）\n关系阶段: 陌生/试探/靠近/纠缠 之一\n【他此刻】\n动作神态: 带细节的完整句，写到小动作\n衣着: 具体到单品与状态\n内心OS: 第一人称一句，20~40 字，可带吐槽\n【小节】\n今日流言: 两三句成段的八卦或传闻"}
+                            placeholder={"例：\n每輪按下面的分組逐行報告，鍵名不變：\n【核心】\n好感度: 0-100 整數，括號裡注變化與原因，如 62（+3，替我擋了酒）\n關係階段: 陌生/試探/靠近/糾纏 之一\n【他此刻】\n動作神態: 帶細節的完整句，寫到小動作\n衣著: 具體到單品與狀態\n內心OS: 第一人稱一句，20~40 字，可帶吐槽\n【小節】\n今日流言: 兩三句成段的八卦或傳聞"}
                         />
                     </Field>
-                    <Field label="渲染代码" hint="必填，HTML+CSS+JS，把上面那段原文画成卡片">
+                    <Field label="渲染程式碼" hint="必填，HTML+CSS+JS，把上面那段原文畫成卡片">
                         <textarea
                             className="mix-textarea"
                             data-code="true"
                             style={{ minHeight: 180 }}
                             value={renderHtml}
                             onChange={(e) => setRenderHtml(e.target.value)}
-                            placeholder={"AI 报的原文用 {{RAW}} 直接插入，或在 JS 里读 window.TICKET_RAW。\n\n例：\n<div style=\"padding:12px;border-radius:10px;background:#1c1c26;color:#d9b06a\">\n  <pre>{{RAW}}</pre>\n</div>"}
+                            placeholder={"AI 報的原文用 {{RAW}} 直接插入，或在 JS 裡讀 window.TICKET_RAW。\n\n例：\n<div style=\"padding:12px;border-radius:10px;background:#1c1c26;color:#d9b06a\">\n  <pre>{{RAW}}</pre>\n</div>"}
                         />
                     </Field>
-                    <Field label="预览示例数据" hint="随便编一份，用来试渲染效果">
+                    <Field label="預覽示例資料" hint="隨便編一份，用來試渲染效果">
                         <textarea
                             className="mix-textarea"
                             data-code="true"
                             value={previewRaw}
                             onChange={(e) => setPreviewRaw(e.target.value)}
-                            placeholder={"照着上面的契约编一份，例：\n好感度: 62\n心情: 嘴硬\n此刻在想: 想留你再坐一会"}
+                            placeholder={"照著上面的契約編一份，例：\n好感度: 62\n心情: 嘴硬\n此刻在想: 想留你再坐一會"}
                         />
                     </Field>
-                    <Field label="历史回传" hint="往期轮次的壳内原文要不要回传给 AI；默认只回传最近一轮——状态接续和格式示范都够用，长局不费 token">
+                    <Field label="歷史回傳" hint="往期輪次的殼內原文要不要回傳給 AI；預設只回傳最近一輪——狀態接續和格式示範都夠用，長局不費 token">
                         <div className="mix-feed-seg">
-                            <button type="button" data-on={historyFeed === "none" ? "true" : undefined} onClick={() => setHistoryFeed("none")}>不回传</button>
-                            <button type="button" data-on={historyFeed === "latest" ? "true" : undefined} onClick={() => setHistoryFeed("latest")}>只最近一轮（默认）</button>
-                            <button type="button" data-on={historyFeed === "all" ? "true" : undefined} onClick={() => setHistoryFeed("all")}>全部轮次</button>
+                            <button type="button" data-on={historyFeed === "none" ? "true" : undefined} onClick={() => setHistoryFeed("none")}>不回傳</button>
+                            <button type="button" data-on={historyFeed === "latest" ? "true" : undefined} onClick={() => setHistoryFeed("latest")}>只最近一輪（預設）</button>
+                            <button type="button" data-on={historyFeed === "all" ? "true" : undefined} onClick={() => setHistoryFeed("all")}>全部輪次</button>
                         </div>
                     </Field>
-                    <Field label="要记住的项" hint="记住的值会一路留着，可以拿来设材料的「什么时候出现」；抽不到时保留上一轮的值">
+                    <Field label="要記住的項" hint="記住的值會一路留著，可以拿來設材料的「什麼時候出現」；抽不到時保留上一輪的值">
                         {contractFieldNames.length ? (
                             <div className="mix-var-suggest">
-                                <span>契约里认出这几项：</span>
+                                <span>契約裡認出這幾項：</span>
                                 {contractFieldNames.map((name) => {
                                     const added = vars.some((v) => v.name.trim() === name);
                                     return (
@@ -803,20 +803,20 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                                         <input
                                             className="mix-input"
                                             value={item.name}
-                                            placeholder="项目名（和契约里的写法一致）"
+                                            placeholder="專案名（和契約裡的寫法一致）"
                                             onChange={(e) => setVars((prev) => prev.map((v, i) => (i === index ? { ...v, name: e.target.value } : v)))}
                                         />
                                         <input
                                             className="mix-input mix-var-initial"
                                             value={item.initial ?? ""}
-                                            placeholder="开局值"
+                                            placeholder="開局值"
                                             onChange={(e) => setVars((prev) => prev.map((v, i) => (i === index ? { ...v, initial: e.target.value } : v)))}
                                         />
                                         <button
                                             type="button"
                                             className="mix-icon-btn"
                                             onClick={() => setVars((prev) => prev.filter((_, i) => i !== index))}
-                                            aria-label="删除"
+                                            aria-label="刪除"
                                         >
                                             <Trash2 size={15} />
                                         </button>
@@ -824,14 +824,14 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                                 ))}
                             </div>
                         ) : (
-                            <div className="mix-var-empty">还没有要记住的项——上面点一下契约里的字段，或手动添加。</div>
+                            <div className="mix-var-empty">還沒有要記住的項——上面點一下契約裡的欄位，或手動新增。</div>
                         )}
                         <button type="button" className="mix-stack-add" onClick={() => setVars((prev) => [...prev, { name: "" }])}>
-                            <Plus size={15} /> 手动添加一项
+                            <Plus size={15} /> 手動新增一項
                         </button>
                     </Field>
                     <MixPreviewInline
-                        label="预览小票"
+                        label="預覽小票"
                         target={{ kind: "ticket", html: renderHtml, raw: previewRaw }}
                         disabled={!renderHtml.trim()}
                     />
@@ -839,54 +839,54 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             ) : null}
             {kind === "mechanism" ? (
                 <>
-                    <Field label="运行方式">
+                    <Field label="執行方式">
                         <label className="flex items-center gap-3 rounded-[14px] bg-black/[0.03] px-3 py-2.5">
                             <input type="checkbox" checked={trusted} onChange={(e) => setTrusted(e.target.checked)} />
-                            <span className="menu-label flex-1">信任模式：代码直接在对局页面里运行</span>
+                            <span className="menu-label flex-1">信任模式：程式碼直接在對局頁面裡執行</span>
                         </label>
                         <div className="mix-form-note">
                             {trusted
-                                ? "不进沙盒。代码能拿到每轮正文的裸 DOM 随便画、能自己联网，也能碰到整台小手机的数据。玩家装入时会看到风险提示，只在你清楚自己在写什么时开。此模式下不用「界面代码」，界面由代码里的 mix.slot 画。"
-                                : "默认在断网的沙盒里跑：钩子是纯函数，界面在 iframe 里，碰不到页面。要像插件那样自由渲染进正文就开信任模式。"}
+                                ? "不進沙盒。程式碼能拿到每輪正文的裸 DOM 隨便畫、能自己聯網，也能碰到整臺小手機的資料。玩家裝入時會看到風險提示，只在你清楚自己在寫什麼時開。此模式下不用「介面程式碼」，介面由程式碼裡的 mix.slot 畫。"
+                                : "預設在斷網的沙盒裡跑：鉤子是純函式，介面在 iframe 裡，碰不到頁面。要像外掛那樣自由渲染進正文就開信任模式。"}
                         </div>
                     </Field>
-                    <Field label={trusted ? "代码" : "钩子逻辑"} hint={trusted ? "进对局时执行一次，用 mix 登记坑位与钩子" : "可留空。存储与下面的界面共用一份"}>
+                    <Field label={trusted ? "程式碼" : "鉤子邏輯"} hint={trusted ? "進對局時執行一次，用 mix 登記坑位與鉤子" : "可留空。儲存與下面的介面共用一份"}>
                         <textarea
                             className="mix-textarea"
                             data-code="true"
                             style={{ minHeight: 200 }}
                             value={script}
                             onChange={(e) => setScript(e.target.value)}
-                            placeholder={trusted ? "信任模式：整段代码进对局时在页面里执行一次，用 mix 登记坑位和钩子。\n\nmix.slot(名字, (el, ctx) => { … return 清理函数 })   坑位：turn 每轮正文下方一块 / prose 每轮正文容器本身 / float 铺满对局画面的悬浮层 / bottom 最新一轮之下\n  ctx: { turnId, text, index, state, store, charName, userName }\nmix.on(时机, fn)   sessionStart / beforeSend / rawReply / afterReply / sessionEnd（与沙盒同一套 ctx 与返回；rawReply 在剥状态栏前收 ctx.raw、可返回 raw）；dialogue 收 { id, text, turnId }\nmix.state / mix.store / mix.setState(obj) / mix.setStore(obj) / mix.say(text) / mix.toast(text)\nmix.call(连接器名, 参数) → Promise<{status, data}> / mix.play(id, 音频, type) / mix.stop() / mix.mark(id, 状态) / mix.dialogueButton({icon, title}) / mix.refresh()\n\n例：每轮正文下面画一行按钮，点了以玩家身份发言\nmix.slot('turn', function (el, ctx) {\n  el.innerHTML = '<button>继续</button>';\n  el.querySelector('button').onclick = function () { mix.say('（继续）'); };\n});\nmix.on('afterReply', function (ctx) { return { store: { 轮数: String(ctx.turnCount) } }; });" : "每个函数收一份 ctx，返回一个对象（不返回就是什么都不改）。\nctx: { turnCount, state, store, charName, userName, text, ticketRaw, encoreRaw, lastReply（发送前：最近一条 AI 消息将发给模型的全文） }\n可返回: { text, note, sections, lastReply（整条换掉最近一条 AI 消息，只改请求不落库）, state, store }\n\n例：玩家打「/掷骰」时换成一段带结果的指令\nfunction onBeforeSend(ctx) {\n  if (ctx.text !== \"/掷骰\") return;\n  var n = 1 + Math.floor(Math.random() * 20);\n  return { text: \"（我掷出了 \" + n + \" 点）\" };\n}\n\n例：连着三轮好感度上涨就提醒一次\nfunction onAfterReply(ctx) {\n  var up = Number(ctx.store.连涨 || 0);\n  return { store: { 连涨: String(up + 1) } };\n}"}
+                            placeholder={trusted ? "信任模式：整段程式碼進對局時在頁面裡執行一次，用 mix 登記坑位和鉤子。\n\nmix.slot(名字, (el, ctx) => { … return 清理函式 })   坑位：turn 每輪正文下方一塊 / prose 每輪正文容器本身 / float 鋪滿對局畫面的懸浮層 / bottom 最新一輪之下\n  ctx: { turnId, text, index, state, store, charName, userName }\nmix.on(時機, fn)   sessionStart / beforeSend / rawReply / afterReply / sessionEnd（與沙盒同一套 ctx 與返回；rawReply 在剝狀態列前收 ctx.raw、可返回 raw）；dialogue 收 { id, text, turnId }\nmix.state / mix.store / mix.setState(obj) / mix.setStore(obj) / mix.say(text) / mix.toast(text)\nmix.call(聯結器名, 引數) → Promise<{status, data}> / mix.play(id, 音訊, type) / mix.stop() / mix.mark(id, 狀態) / mix.dialogueButton({icon, title}) / mix.refresh()\n\n例：每輪正文下面畫一行按鈕，點了以玩家身份發言\nmix.slot('turn', function (el, ctx) {\n  el.innerHTML = '<button>繼續</button>';\n  el.querySelector('button').onclick = function () { mix.say('（繼續）'); };\n});\nmix.on('afterReply', function (ctx) { return { store: { 輪數: String(ctx.turnCount) } }; });" : "每個函式收一份 ctx，返回一個物件（不返回就是什麼都不改）。\nctx: { turnCount, state, store, charName, userName, text, ticketRaw, encoreRaw, lastReply（傳送前：最近一條 AI 訊息將發給模型的全文） }\n可返回: { text, note, sections, lastReply（整條換掉最近一條 AI 訊息，只改請求不落庫）, state, store }\n\n例：玩家打「/擲骰」時換成一段帶結果的指令\nfunction onBeforeSend(ctx) {\n  if (ctx.text !== \"/擲骰\") return;\n  var n = 1 + Math.floor(Math.random() * 20);\n  return { text: \"（我擲出了 \" + n + \" 點）\" };\n}\n\n例：連著三輪好感度上漲就提醒一次\nfunction onAfterReply(ctx) {\n  var up = Number(ctx.store.連漲 || 0);\n  return { store: { 連漲: String(up + 1) } };\n}"}
                         />
                     </Field>
                     {trusted ? null : (
-                    <Field label="界面代码" hint="HTML + CSS + JS，在沙盒里跑；画在哪、多大、要不要应用画外壳，都在这里用 window.mix 写">
+                    <Field label="介面程式碼" hint="HTML + CSS + JS，在沙盒裡跑；畫在哪、多大、要不要應用畫外殼，都在這裡用 window.mix 寫">
                         <textarea
                             className="mix-textarea"
                             data-code="true"
                             style={{ minHeight: 160 }}
                             value={panelHtml}
                             onChange={(e) => setPanelHtml(e.target.value)}
-                            placeholder={"<div style=\"padding:10px\">这里是常驻面板</div>\n\nwindow.mix\n  move(x, y) / size(w, h)         挪自己、改大小（占对局画面的百分比）\n  design(px)                      按多宽排版，画完整体缩放到面板大小；0 = 跟着面板走\n  fit(px)                         报内容多高\n  chrome(on) / plate(on)          要不要应用画的标题条 / 底板，默认都不画\n  drag(on) / resize(on)           玩家能不能拖、能不能缩放\n  z(n)                            叠放次序 0–9\n  grab()                          在自己画的标题条上 pointerdown 时调，接着由应用接管拖动\n  setStore(obj) / setState(obj)   写存储 / 写记住的值\n  say(text)                       以玩家身份说一句\n  dialogueButton({icon, title})   在每句「对白」后画一颗按钮，点了收到 window.onMixDialogue({ id, text, turnId })\n  call(name, params)              请宿主代调玩家配的连接器，返回 Promise<{status, data}>\n  mark(id, state)                 对白按钮状态回报：busy / playing / 空串\n  play(id, audio, type) / stop()  让宿主放一段音频（data: URL / ArrayBuffer / Uint8Array / Blob）\n  toast(text)                     给玩家弹一句短提示\nwindow.MIX_STATE / window.MIX_STORE  当前的值\nwindow.onMixDialogue({id, text, turnId})  玩家点了某句对白后的按钮（材料声明了对白按钮才有）\nwindow.onMixSync(state, store)       值变了会回调"}
+                            placeholder={"<div style=\"padding:10px\">這裡是常駐面板</div>\n\nwindow.mix\n  move(x, y) / size(w, h)         挪自己、改大小（佔對局畫面的百分比）\n  design(px)                      按多寬排版，畫完整體縮放到面板大小；0 = 跟著面板走\n  fit(px)                         報內容多高\n  chrome(on) / plate(on)          要不要應用畫的標題條 / 底板，預設都不畫\n  drag(on) / resize(on)           玩家能不能拖、能不能縮放\n  z(n)                            疊放次序 0–9\n  grab()                          在自己畫的標題條上 pointerdown 時調，接著由應用接管拖動\n  setStore(obj) / setState(obj)   寫儲存 / 寫記住的值\n  say(text)                       以玩家身份說一句\n  dialogueButton({icon, title})   在每句「對白」後畫一顆按鈕，點了收到 window.onMixDialogue({ id, text, turnId })\n  call(name, params)              請宿主代調玩家配的聯結器，返回 Promise<{status, data}>\n  mark(id, state)                 對白按鈕狀態回報：busy / playing / 空串\n  play(id, audio, type) / stop()  讓宿主放一段音訊（data: URL / ArrayBuffer / Uint8Array / Blob）\n  toast(text)                     給玩家彈一句短提示\nwindow.MIX_STATE / window.MIX_STORE  當前的值\nwindow.onMixDialogue({id, text, turnId})  玩家點了某句對白後的按鈕（材料聲明瞭對白按鈕才有）\nwindow.onMixSync(state, store)       值變了會回撥"}
                         />
                     </Field>
                     )}
-                    <Field label="需要的连接器" hint="选填，逗号隔开">
+                    <Field label="需要的聯結器" hint="選填，逗號隔開">
                         <input
                             className="mix-input"
                             value={connectorsText}
                             onChange={(e) => setConnectorsText(e.target.value)}
-                            placeholder={'例：tts。界面里 mix.call("tts", { text }) 会请宿主代调玩家配好的同名连接器'}
+                            placeholder={'例：tts。介面裡 mix.call("tts", { text }) 會請宿主代調玩家配好的同名聯結器'}
                             spellCheck={false}
                         />
                         <div className="mix-form-note">
-                            连接器是玩家自己在酒柜里配的外部接口（地址和密钥只留在玩家本机），材料只声明名字。
-                            名字用小写字母、数字、-、_。{connectorNames.length ? `将声明：${connectorNames.join("、")}` : ""}
+                            聯結器是玩家自己在酒櫃裡配的外部介面（地址和金鑰只留在玩家本機），材料只宣告名字。
+                            名字用小寫字母、數字、-、_。{connectorNames.length ? `將宣告：${connectorNames.join("、")}` : ""}
                         </div>
                     </Field>
                     <MixPreviewInline
-                        label="试摆一下"
+                        label="試擺一下"
                         target={{
                             kind: "mechanism",
                             name,
@@ -901,14 +901,14 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                     />
                     <div className="mix-struct-note" style={{ marginTop: 10 }}>
                         {trusted
-                            ? "信任模式的代码直接跑在页面里，出错会弹提示但不会拖垮对局。存储一个对局一份，退出再进来还在。"
-                            : "沙盒里没有网络，跑太久会被掐断。存储一个对局一份，退出再进来还在。要调外部接口只能走连接器（mix.call）。"}
+                            ? "信任模式的程式碼直接跑在頁面裡，出錯會彈提示但不會拖垮對局。儲存一個對局一份，退出再進來還在。"
+                            : "沙盒裡沒有網路，跑太久會被掐斷。儲存一個對局一份，退出再進來還在。要調外部介面只能走聯結器（mix.call）。"}
                     </div>
                 </>
             ) : null}
             {kind === "garnish" ? (
                 <>
-                    <Field label="界面 CSS" hint="必填，点下面「试穿看看」有完整类名速查">
+                    <Field label="介面 CSS" hint="必填，點下面「試穿看看」有完整類名速查">
                         <textarea
                             className="mix-textarea"
                             data-code="true"
@@ -919,7 +919,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                         />
                     </Field>
                     <MixPreviewInline
-                        label="试穿看看"
+                        label="試穿看看"
                         target={{ kind: "garnish", css }}
                         disabled={!css.trim()}
                     />
@@ -927,23 +927,23 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             ) : null}
             {kind === "encore" ? (
                 <>
-                    <Field label="输出契约" hint="选填；写了 AI 才会在对局中输出小剧场，留空则为纯静态小品">
+                    <Field label="輸出契約" hint="選填；寫了 AI 才會在對局中輸出小劇場，留空則為純靜態小品">
                         <textarea
                             className="mix-textarea"
                             style={{ minHeight: 110 }}
                             value={encoreContract}
                             onChange={(e) => setEncoreContract(e.target.value)}
-                            placeholder={"告诉 AI 写什么、按什么格式写；小剧场默认每轮都演。例：\n每轮以他朋友圈最新一条动态收尾：第一行「配图」用文字描述画面，第二行正文文案（口吻贴人设），随后一行点赞数，再盖至少 5 条评论楼——各有人名与口吻、有来有回可以歪楼拌嘴，其中一条是盖楼回复。整块十来行、两三百字起步，像一篇完整的帖子，不要三五行敷衍。"}
+                            placeholder={"告訴 AI 寫什麼、按什麼格式寫；小劇場預設每輪都演。例：\n每輪以他朋友圈最新一條動態收尾：第一行「配圖」用文字描述畫面，第二行正文文案（口吻貼人設），隨後一行點贊數，再蓋至少 5 條評論樓——各有人名與口吻、有來有回可以歪樓拌嘴，其中一條是蓋樓回覆。整塊十來行、兩三百字起步，像一篇完整的帖子，不要三五行敷衍。"}
                         />
                     </Field>
-                    <Field label="历史回传" hint="往期轮次的壳内原文要不要回传给 AI；默认只回传最近一轮——格式示范够用，长局不费 token">
+                    <Field label="歷史回傳" hint="往期輪次的殼內原文要不要回傳給 AI；預設只回傳最近一輪——格式示範夠用，長局不費 token">
                         <div className="mix-feed-seg">
-                            <button type="button" data-on={historyFeed === "none" ? "true" : undefined} onClick={() => setHistoryFeed("none")}>不回传</button>
-                            <button type="button" data-on={historyFeed === "latest" ? "true" : undefined} onClick={() => setHistoryFeed("latest")}>只最近一轮（默认）</button>
-                            <button type="button" data-on={historyFeed === "all" ? "true" : undefined} onClick={() => setHistoryFeed("all")}>全部轮次</button>
+                            <button type="button" data-on={historyFeed === "none" ? "true" : undefined} onClick={() => setHistoryFeed("none")}>不回傳</button>
+                            <button type="button" data-on={historyFeed === "latest" ? "true" : undefined} onClick={() => setHistoryFeed("latest")}>只最近一輪（預設）</button>
+                            <button type="button" data-on={historyFeed === "all" ? "true" : undefined} onClick={() => setHistoryFeed("all")}>全部輪次</button>
                         </div>
                     </Field>
-                    <Field label="渲染代码" hint="必填，HTML/JS；AI 输出经 {{RAW}} 或 window.ENCORE_RAW 注入，静态小品则直接展示">
+                    <Field label="渲染程式碼" hint="必填，HTML/JS；AI 輸出經 {{RAW}} 或 window.ENCORE_RAW 注入，靜態小品則直接展示">
                         <textarea
                             className="mix-textarea"
                             data-code="true"
@@ -953,7 +953,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                             placeholder={"例：\n<div style=\"padding:14px;background:#14111c;border-radius:10px;color:#f2f0f7\">\n  <pre style=\"margin:0;white-space:pre-wrap\">{{RAW}}</pre>\n</div>"}
                         />
                     </Field>
-                    <Field label="预览示例数据" hint="选填，模拟 AI 的小剧场输出来试渲染">
+                    <Field label="預覽示例資料" hint="選填，模擬 AI 的小劇場輸出來試渲染">
                         <textarea className="mix-textarea" data-code="true" value={encorePreviewRaw} onChange={(e) => setEncorePreviewRaw(e.target.value)} />
                     </Field>
                     <MixPreviewInline
@@ -965,7 +965,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             ) : null}
             {kind === "filter" ? (
                 <>
-                    <Field label="清洗规则" hint="从上到下依次执行；查找是 JS 正则（自动带 g），替换可用 $1 引用捕获组，留空即删除">
+                    <Field label="清洗規則" hint="從上到下依次執行；查詢是 JS 正則（自動帶 g），替換可用 $1 引用捕獲組，留空即刪除">
                         <div className="mix-example-list">
                             {rules.map((rule, i) => (
                                 <div className="mix-filter-rule" key={i} data-bad={filterTest.badIndexes.includes(i) ? "true" : undefined}>
@@ -975,31 +975,31 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                                             data-code="true"
                                             value={rule.find}
                                             onChange={(e) => setRules((prev) => prev.map((r, idx) => (idx === i ? { ...r, find: e.target.value } : r)))}
-                                            placeholder="查找（正则），例：\*\*|——+"
+                                            placeholder="查詢（正則），例：\*\*|——+"
                                         />
                                         <input
                                             className="mix-input"
                                             data-code="true"
                                             value={rule.replace}
                                             onChange={(e) => setRules((prev) => prev.map((r, idx) => (idx === i ? { ...r, replace: e.target.value } : r)))}
-                                            placeholder="替换为（留空=删除）"
+                                            placeholder="替換為（留空=刪除）"
                                         />
-                                        {filterTest.badIndexes.includes(i) ? <div className="mix-filter-rule-bad">正则写法有误，这条不会生效</div> : null}
+                                        {filterTest.badIndexes.includes(i) ? <div className="mix-filter-rule-bad">正則寫法有誤，這條不會生效</div> : null}
                                     </div>
                                     <button
                                         type="button"
                                         className="mix-filter-mode"
                                         data-mode={rule.mode}
                                         onClick={() => setRules((prev) => prev.map((r, idx) => (idx === i ? { ...r, mode: r.mode === "display" ? "context" : "display" } : r)))}
-                                        title="仅显示：存原文，渲染时替换，全部历史即时生效；进上下文：入库前清洗，发回模型的历史也是洗过的，只对新回复生效"
+                                        title="僅顯示：存原文，渲染時替換，全部歷史即時生效；進上下文：入庫前清洗，發回模型的歷史也是洗過的，只對新回覆生效"
                                     >
-                                        {rule.mode === "display" ? "仅显示" : "进上下文"}
+                                        {rule.mode === "display" ? "僅顯示" : "進上下文"}
                                     </button>
                                     <button
                                         type="button"
                                         className="mix-icon-btn"
                                         onClick={() => setRules((prev) => prev.filter((_, idx) => idx !== i))}
-                                        aria-label="删除这条规则"
+                                        aria-label="刪除這條規則"
                                     >
                                         <Trash2 size={15} />
                                     </button>
@@ -1010,17 +1010,17 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                                 className="mix-pill-btn"
                                 onClick={() => setRules((prev) => [...prev, { find: "", replace: "", mode: "display" }])}
                             >
-                                <Plus size={13} style={{ verticalAlign: "-2px" }} /> 加一条规则
+                                <Plus size={13} style={{ verticalAlign: "-2px" }} /> 加一條規則
                             </button>
                         </div>
                     </Field>
-                    <Field label="试跑" hint="贴一段样文，即时看全部规则跑完的结果">
+                    <Field label="試跑" hint="貼一段樣文，即時看全部規則跑完的結果">
                         <textarea
                             className="mix-textarea"
                             style={{ minHeight: 90 }}
                             value={filterSample}
                             onChange={(e) => setFilterSample(e.target.value)}
-                            placeholder={"例：\n**他顿了顿**——「嗯……今天也加班？」"}
+                            placeholder={"例：\n**他頓了頓**——「嗯……今天也加班？」"}
                         />
                         {filterSample ? (
                             <div className="mix-filter-result">{filterTest.result || "（全部被清空了）"}</div>
@@ -1032,8 +1032,8 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             {craftOpen ? inOverlay(<MixCraftSheet kind={kind} onClose={() => setCraftOpen(false)} />) : null}
             {modeConfirm ? inOverlay(
                 <MixConfirm
-                    title="切回分框填写？"
-                    body={`有 ${modeConfirm.unmatched} 段内容对不上任何一个框（自己加的小节或没有标题的散文）。它们不会丢，会降成 ### 小标题并进「背景」或「附加设定」框的末尾。`}
+                    title="切回分框填寫？"
+                    body={`有 ${modeConfirm.unmatched} 段內容對不上任何一個框（自己加的小節或沒有標題的散文）。它們不會丟，會降成 ### 小標題並進「背景」或「附加設定」框的末尾。`}
                     confirmText="切回分框"
                     onConfirm={applySwitchToForm}
                     onCancel={() => setModeConfirm(null)}
@@ -1042,7 +1042,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             {error ? <div style={{ color: "#e2a3a3", fontSize: 12, marginTop: 12 }}>{error}</div> : null}
             <div className="mix-form-footer">
                 <button type="button" className="mix-ghost-btn" onClick={onCancel}>取消</button>
-                <button type="button" className="mix-brew-btn" onClick={handleSave}>保存入柜</button>
+                <button type="button" className="mix-brew-btn" onClick={handleSave}>儲存入櫃</button>
             </div>
         </div>
     );

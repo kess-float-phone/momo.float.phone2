@@ -26,7 +26,7 @@ type RoomViewProps = {
     onCancelImage: () => void;
 };
 
-/** 与 dwelling-engine 的 clamp 范围保持一致：避开顶部玻璃栏区和底部引言区 */
+/** 與 dwelling-engine 的 clamp 範圍保持一致：避開頂部玻璃欄區和底部引言區 */
 const MK_X_MIN = 0.08, MK_X_MAX = 0.92, MK_Y_MIN = 0.24, MK_Y_MAX = 0.82;
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_TOLERANCE = 10;
@@ -88,7 +88,7 @@ export function RoomView({
             };
         });
         if (!stageSize) return base;
-        // 标签避让：引线始终是水平直线，冲突时先换方向、再加长引线错开
+        // 標籤避讓：引線始終是水平直線，衝突時先換方向、再加長引線錯開
         const placed: Array<{ x1: number; x2: number; y: number }> = [];
         const rectFor = (mk: typeof base[number], h: "left" | "right", len: number) => {
             const px = mk.m.x * stageSize.w;
@@ -119,7 +119,7 @@ export function RoomView({
         return base;
     }, [room, stageSize]);
 
-    // ── 长按拖动标注点 ──
+    // ── 長按拖動標註點 ──
     const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
     const dragRef = useRef<{
         id: string; pointerId: number; target: HTMLElement;
@@ -167,7 +167,7 @@ export function RoomView({
         const st = dragRef.current;
         if (!st || st.pointerId !== e.pointerId) return;
         if (!st.active) {
-            // 还没触发长按：移动超过容差就当作普通滑动，取消长按
+            // 還沒觸發長按：移動超過容差就當作普通滑動，取消長按
             if (Math.hypot(e.clientX - st.startX, e.clientY - st.startY) > LONG_PRESS_TOLERANCE) {
                 clearDragTimer();
                 dragRef.current = null;
@@ -214,24 +214,24 @@ export function RoomView({
         ? (room.furniture || []).find(f => f.id === sheetFurnitureId) ?? null
         : null;
 
-    /** 待确认的操作：重新生成图 / 切换生图开关 */
+    /** 待確認的操作：重新生成圖 / 切換生圖開關 */
     const [confirmAction, setConfirmAction] = useState<"regen" | "toggle" | null>(null);
 
     function handleToggleImage() {
         if (!imageConfigured) {
-            setTip("请先在设置中配置并开启图像生成");
+            setTip("請先在設定中配置並開啟影像生成");
             return;
         }
         setConfirmAction("toggle");
     }
 
-    // ── 清单视图 ──
+    // ── 清單檢視 ──
     if (viewMode === "list") {
         return (
             <div className="dw-room">
                 <div className="dw2-listbar">
-                    <span className="dw2-listbar-title">物品清单<span className="dw2-listbar-en">INVENTORY</span></span>
-                    <button className="dw2-listback" onClick={() => setViewMode("stage")}>返回实景</button>
+                    <span className="dw2-listbar-title">物品清單<span className="dw2-listbar-en">INVENTORY</span></span>
+                    <button className="dw2-listback" onClick={() => setViewMode("stage")}>返回實景</button>
                 </div>
                 <div className="dw-room-atmosphere"><p>{room.description}</p></div>
                 <div className="dw-furniture-grid">
@@ -252,10 +252,10 @@ export function RoomView({
         );
     }
 
-    // ── 舞台视图 ──
+    // ── 舞臺檢視 ──
     return (
         <div className="dw2-stage" ref={stageRef}>
-            {/* 氛围底图（生图未就绪时可见） */}
+            {/* 氛圍底圖（生圖未就緒時可見） */}
             <div className="dw2-ambient">
                 <div className="dw2-l1" /><div className="dw2-l2" /><div className="dw2-l3" />
                 <div className="dw2-grain" />
@@ -274,7 +274,7 @@ export function RoomView({
                 )}
             </div>
 
-            {/* 生成图 */}
+            {/* 生成圖 */}
             {imageUrl && imageStatus === "ready" && (
                 <img className="dw2-img" src={imageUrl} alt={room.name} draggable={false} />
             )}
@@ -283,23 +283,23 @@ export function RoomView({
             <div className="dw2-scrim-bottom" />
             <div className="dw2-wall">DWELLING</div>
 
-            {/* 生成中悬浮条（每个房间独立） */}
+            {/* 生成中懸浮條（每個房間獨立） */}
             {imageStatus === "generating" && (
                 <div className="dw2-genbar">
                     <span className="dw2-genbar-spin" />
-                    <span className="dw2-genbar-text">房间生成中…</span>
+                    <span className="dw2-genbar-text">房間生成中…</span>
                     <button className="dw2-genbar-stop" onClick={onCancelImage}>停止</button>
                 </div>
             )}
-            {/* 状态徽标 */}
+            {/* 狀態徽標 */}
             {imageStatus === "failed" && (
                 <button className="dw2-badge" data-kind="fail" onClick={onRetryImage} title={imageError ?? undefined}>
-                    {imageError === DWELLING_IMAGE_CANCELED_ERROR ? "已停止 · 点击生成" : "生成失败 · 重试"}
+                    {imageError === DWELLING_IMAGE_CANCELED_ERROR ? "已停止 · 點選生成" : "生成失敗 · 重試"}
                 </button>
             )}
             {imageStatus === "ambient" && !imageUrl && <div className="dw2-badge" data-kind="amb">AMBIENT</div>}
 
-            {/* 家具标注（长按可拖动微调位置） */}
+            {/* 傢俱標註（長按可拖動微調位置） */}
             {markers.map(({ f, m, h, len }) => {
                 const isDragging = drag?.id === f.id;
                 const x = isDragging ? drag.x : m.x;
@@ -323,7 +323,7 @@ export function RoomView({
                 );
             })}
 
-            {/* 底部：氛围引言 + 元信息 */}
+            {/* 底部：氛圍引言 + 元資訊 */}
             <div className="dw2-bottom">
                 <div className="dw2-qline">
                     <span className="dw2-qbar" />
@@ -333,30 +333,30 @@ export function RoomView({
                     <span className="dw2-time">{formatStageTime()}</span>
                     <span className="dw2-ops">
                         {imageEnabled && imageConfigured && imageStatus === "ready" && (
-                            <button className="dw2-op" onClick={() => setConfirmAction("regen")} title="重新生成房间图">↻</button>
+                            <button className="dw2-op" onClick={() => setConfirmAction("regen")} title="重新生成房間圖">↻</button>
                         )}
                         <button className="dw2-op" data-on={imageEnabled && imageConfigured ? "true" : undefined}
-                            onClick={handleToggleImage} title={imageEnabled ? "关闭生图" : "开启生图"}>✦</button>
+                            onClick={handleToggleImage} title={imageEnabled ? "關閉生圖" : "開啟生圖"}>✦</button>
                     </span>
                 </div>
             </div>
 
             {tip && <div className="dw2-tip">{tip}</div>}
 
-            {/* 重新生成 / 开关生图确认弹窗 */}
+            {/* 重新生成 / 開關生圖確認彈窗 */}
             {confirmAction && (
                 <div className="dw-confirm-overlay">
                     <div className="dw-confirm-shade" onClick={() => setConfirmAction(null)} />
                     <div className="dw-confirm-card">
                         <div className="dw-confirm-title">
-                            {confirmAction === "regen" ? "重新生成房间图" : imageEnabled ? "关闭生图" : "开启生图"}
+                            {confirmAction === "regen" ? "重新生成房間圖" : imageEnabled ? "關閉生圖" : "開啟生圖"}
                         </div>
                         <div className="dw-confirm-msg">
                             {confirmAction === "regen"
-                                ? `将为「${room.name}」重新生成一张房间图\n并替换当前图片`
+                                ? `將為「${room.name}」重新生成一張房間圖\n並替換當前圖片`
                                 : imageEnabled
-                                    ? "关闭后房间将显示氛围底图\n已生成的图片会保留"
-                                    : "开启后会自动为没有图的房间生成图片"}
+                                    ? "關閉後房間將顯示氛圍底圖\n已生成的圖片會保留"
+                                    : "開啟後會自動為沒有圖的房間生成圖片"}
                         </div>
                         <div className="dw-confirm-actions">
                             <button className="dw-confirm-btn dw-confirm-btn-cancel" onClick={() => setConfirmAction(null)}>取消</button>
@@ -365,13 +365,13 @@ export function RoomView({
                                 setConfirmAction(null);
                                 if (action === "regen") onRetryImage();
                                 else onToggleImage();
-                            }}>确认</button>
+                            }}>確認</button>
                         </div>
                     </div>
                 </div>
             )}
 
-            {/* 家具底部弹窗 */}
+            {/* 傢俱底部彈窗 */}
             {sheetFurniture && (
                 <div className="dw2-sheet-overlay">
                     <div className="dw2-dim" onClick={() => { setSheetFurnitureId(null); setExpandedItemId(null); }} />
@@ -412,7 +412,7 @@ export function RoomView({
                                             ) : (
                                                 <>
                                                     <button className="dw2-cta" onClick={() => onExploreItem(sheetFurniture, item)}>
-                                                        开 始 探 索
+                                                        開 始 探 索
                                                         <span className="dw2-cta-en">EXPLORE</span>
                                                     </button>
                                                 </>
@@ -429,7 +429,7 @@ export function RoomView({
     );
 }
 
-// ── 清单视图的家具卡（沿用旧交互） ──
+// ── 清單檢視的傢俱卡（沿用舊互動） ──
 
 type ListFurnitureCardProps = {
     room: DwellingRoom;
@@ -485,7 +485,7 @@ function ListFurnitureCard({ room, furniture, itemHtmlCache, loadingItemKeys, la
                                                 {lastItemError && <div className="dwelling-error" style={{ margin: "4px 0 8px" }}>{lastItemError}</div>}
                                                 <button className="dw-explore-btn" onClick={() => onExploreItem(furniture, item)}>
                                                     <Wand2 size={14} />
-                                                    开始探索
+                                                    開始探索
                                                 </button>
                                             </>
                                         )}

@@ -6,34 +6,34 @@ import { getVerifiedShortcutEmailRecipient, sendShortcutEmail } from "@/lib/serv
 import { encodeSupabaseFilter, formatSupabaseRestError, getSupabaseServerConfig, supabaseRestFetch } from "@/lib/server/supabase-rest";
 
 /**
- * 云端代发触发邮件（无登录态，凭 bridge_token 认账号）。
+ * 雲端代發觸發郵件（無登入態，憑 bridge_token 認賬號）。
  *
- * 为什么要有这条路由：邮件模式的快捷动作靠 iOS 自动化「收到信就跑」，是唯一
- * 无需用户点确认的通道，恰恰最适合 App 被杀、由云端接管生成的场景。但发信要
- * RESEND_API_KEY / REALITY_BRIDGE_EMAIL_FROM，这是站点的环境变量，用户自己的
- * Supabase 边缘函数里没有（ai-phone-push 的投递实现只会发 Web Push）。所以让
- * 个人云把「发这封信」外包给站点：站点只管发信，命令行、结果回传、续跑快照
- * 全部留在个人云闭环，这边不碰命令表也不写命令状态。
+ * 為什麼要有這條路由：郵件模式的快捷動作靠 iOS 自動化「收到信就跑」，是唯一
+ * 無需使用者點確認的通道，恰恰最適合 App 被殺、由雲端接管生成的場景。但發信要
+ * RESEND_API_KEY / REALITY_BRIDGE_EMAIL_FROM，這是站點的環境變數，使用者自己的
+ * Supabase 邊緣函數里沒有（ai-phone-push 的投遞實現只會發 Web Push）。所以讓
+ * 個人雲把「發這封信」外包給站點：站點只管發信，命令列、結果回傳、續跑快照
+ * 全部留在個人雲閉環，這邊不碰命令表也不寫命令狀態。
  *
- * 自部署用户的「站点」就是他自己那份部署，走的是同一条代码路径。
+ * 自部署使用者的「站點」就是他自己那份部署，走的是同一條程式碼路徑。
  *
- * ── 信任边界（改动前先读这一段）──
- * 站点看不到个人云那张命令表，做不到跨库核对命令本身，所以用两道旁证把关：
- *   1. actionId 必须在客户端同步上来的 email_action_ids 白名单里；
- *   2. 结果回传地址必须落在该账号登记的个人云源站上（resultUrlAllowed），
- *      令牌泄露也没法把快捷指令的输出引到别处。
+ * ── 信任邊界（改動前先讀這一段）──
+ * 站點看不到個人雲那張命令表，做不到跨庫核對命令本身，所以用兩道旁證把關：
+ *   1. actionId 必須在客戶端同步上來的 email_action_ids 白名單裡；
+ *   2. 結果回傳地址必須落在該賬號登記的個人雲源站上（resultUrlAllowed），
+ *      令牌洩露也沒法把快捷指令的輸出引到別處。
  *
- * 仍未做的是**按各动作自己的 schema 校验参数**——参数由模型填写、原样进邮件正文。
- * 也就是说，能影响角色上下文的人（群成员、工具抓回的网页、自定义 APP）理论上能
- * 诱导出一次带任意参数的白名单内动作。要收紧就得把每个动作的 schema 也同步过来。
+ * 仍未做的是**按各動作自己的 schema 校驗引數**——引數由模型填寫、原樣進郵件正文。
+ * 也就是說，能影響角色上下文的人（群成員、工具抓回的網頁、自定義 APP）理論上能
+ * 誘匯出一次帶任意引數的白名單內動作。要收緊就得把每個動作的 schema 也同步過來。
  */
 
-/** 频控与 ai-phone-push 的 shortcut-create 同级：每分钟至多 6 封。 */
-/** 仅供 RPC 缺失时的回退实现使用；须与 push_shortcut_email_claim_slot 里写死的值一致。 */
+/** 頻控與 ai-phone-push 的 shortcut-create 同級：每分鐘至多 6 封。 */
+/** 僅供 RPC 缺失時的回退實現使用；須與 push_shortcut_email_claim_slot 裡寫死的值一致。 */
 const CLOUD_DELIVERY_WINDOW_MS = 60_000;
 const CLOUD_DELIVERY_MAX_PER_WINDOW = 6;
 const MAX_ARGS_BYTES = 4000;
-/** 与签发方 supabase/functions/ai-phone-push 的 SHORTCUT_COMMAND_ID_PATTERN 保持一致。 */
+/** 與簽發方 supabase/functions/ai-phone-push 的 SHORTCUT_COMMAND_ID_PATTERN 保持一致。 */
 const SHORTCUT_COMMAND_ID_PATTERN = /^cmd_[a-z0-9-]{20,80}$/i;
 
 type BridgeConfigRow = { user_id: string; cloud_origin: string | null; email_action_ids: string[] | null };
@@ -43,7 +43,7 @@ function fail(error: string, status: number) {
     return NextResponse.json({ ok: false, error }, { status });
 }
 
-/** 结果回传地址必须落在该账号登记的个人云源站上。令牌泄露也无法把输出引去别处。 */
+/** 結果回傳地址必須落在該賬號登記的個人雲源站上。令牌洩露也無法把輸出引去別處。 */
 function resultUrlAllowed(resultUrl: string, cloudOrigin: string | null): boolean {
     if (!cloudOrigin) return false;
     try {
@@ -55,19 +55,19 @@ function resultUrlAllowed(resultUrl: string, cloudOrigin: string | null): boolea
     }
 }
 
-/** 函数不存在、或还是旧的三参数签名（找不到匹配重载）都算「没有可用 RPC」。 */
+/** 函式不存在、或還是舊的三引數簽名（找不到匹配過載）都算「沒有可用 RPC」。 */
 function isMissingClaimSlotRpc(error: string): boolean {
     return /push_shortcut_email_claim_slot|PGRST202|Could not find the function|schema cache|does not exist/i.test(error);
 }
 
 /**
- * 固定窗口频控。优先走行锁下读改写的 RPC，两个并发请求不会都读到旧计数而双双放行。
- * 老库没建这个函数时退回非原子实现——功能不能因为少跑一段 DDL 就整个失效，
- * 代价只是并发下同一窗口可能多放行一两封。
+ * 固定視窗頻控。優先走行鎖下讀改寫的 RPC，兩個併發請求不會都讀到舊計數而雙雙放行。
+ * 老庫沒建這個函式時退回非原子實現——功能不能因為少跑一段 DDL 就整個失效，
+ * 代價只是併發下同一視窗可能多放行一兩封。
  */
 async function claimDeliverySlot(userId: string): Promise<boolean> {
-    // 窗口与上限由函数内部写死（它是 security definer，参数越少攻击面越小），
-    // 这里只传 user_id。老库若还是三参数签名，下面的 miss 判定会走回退实现。
+    // 視窗與上限由函式內部寫死（它是 security definer，引數越少攻擊面越小），
+    // 這裡只傳 user_id。老庫若還是三引數簽名，下面的 miss 判定會走回退實現。
     const rpc = await supabaseRestFetch<boolean>("rpc/push_shortcut_email_claim_slot", {
         method: "POST",
         body: JSON.stringify({ p_user_id: userId }),
@@ -102,7 +102,7 @@ async function claimDeliverySlot(userId: string): Promise<boolean> {
 
 export async function POST(request: Request) {
     try {
-        if (!getSupabaseServerConfig()) return fail("Supabase 环境变量未配置。", 503);
+        if (!getSupabaseServerConfig()) return fail("Supabase 環境變數未配置。", 503);
 
         const body = await request.json().catch(() => ({})) as Record<string, unknown>;
         const token = cleanAccountText(body.token, 100);
@@ -112,44 +112,44 @@ export async function POST(request: Request) {
         const actionName = cleanAccountText(body.actionName, 60);
         const commandId = cleanAccountText(body.commandId, 100);
         const resultUrl = cleanAccountText(body.resultUrl, 600);
-        if (!actionId || !actionName || !commandId || !resultUrl) return fail("快捷动作参数不完整。", 400);
-        if (!SHORTCUT_COMMAND_ID_PATTERN.test(commandId)) return fail("命令 ID 无效。", 400);
+        if (!actionId || !actionName || !commandId || !resultUrl) return fail("快捷動作引數不完整。", 400);
+        if (!SHORTCUT_COMMAND_ID_PATTERN.test(commandId)) return fail("命令 ID 無效。", 400);
 
         const args = body.arguments && typeof body.arguments === "object" && !Array.isArray(body.arguments)
             ? body.arguments as Record<string, unknown>
             : {};
-        if (JSON.stringify(args).length > MAX_ARGS_BYTES) return fail("快捷动作参数过大。", 413);
+        if (JSON.stringify(args).length > MAX_ARGS_BYTES) return fail("快捷動作引數過大。", 413);
 
         const config = await supabaseRestFetch<BridgeConfigRow[]>(
             `push_bridge_config?bridge_token=eq.${encodeSupabaseFilter(token)}`
             + `&select=user_id,cloud_origin,email_action_ids&limit=1`,
         );
-        // 这是公开路由：库的原始报错只写日志，不回给调用方
+        // 這是公開路由：庫的原始報錯只寫日誌，不回給呼叫方
         if (!config.ok) {
             console.warn("[DeliverEmail] bridge config lookup failed:", config.error);
-            return fail("服务暂时不可用。", 500);
+            return fail("服務暫時不可用。", 500);
         }
         const row = config.data[0];
-        if (!row?.user_id) return fail("令牌无效。", 403);
+        if (!row?.user_id) return fail("令牌無效。", 403);
 
         if (!resultUrlAllowed(resultUrl, row.cloud_origin)) {
-            return fail("结果回传地址不在该账号登记的个人云源站上。", 403);
+            return fail("結果回傳地址不在該賬號登記的個人雲源站上。", 403);
         }
 
-        // 只放行客户端登记过的邮件动作。站点看不到个人云的命令表，没有这道白名单
-        // 就只能相信调用方报上来的 actionId，等于拿到 bridge_token 就能触发任意
-        // 快捷指令——而快捷指令是用户自己登记的，不能假定它一定无害。
+        // 只放行客戶端登記過的郵件動作。站點看不到個人雲的命令表，沒有這道白名單
+        // 就只能相信呼叫方報上來的 actionId，等於拿到 bridge_token 就能觸發任意
+        // 快捷指令——而快捷指令是使用者自己登記的，不能假定它一定無害。
         const allowedActionIds = Array.isArray(row.email_action_ids) ? row.email_action_ids : [];
         if (!allowedActionIds.includes(actionId)) {
-            return fail("该动作不在此账号登记的云端代发白名单内。", 403);
+            return fail("該動作不在此賬號登記的雲端代發白名單內。", 403);
         }
 
         const recipient = await getVerifiedShortcutEmailRecipient(row.user_id);
-        if (!recipient) return fail("请先验证接收邮箱。", 409);
+        if (!recipient) return fail("請先驗證接收郵箱。", 409);
 
-        if (!await claimDeliverySlot(row.user_id)) return fail("云端代发邮件过于频繁，请稍后再试。", 429);
+        if (!await claimDeliverySlot(row.user_id)) return fail("雲端代發郵件過於頻繁，請稍後再試。", 429);
 
-        // 正文与前台同构：iOS 自动化按主题里的动作标签分流，按 JSON 取参数与回传地址。
+        // 正文與前臺同構：iOS 自動化按主題裡的動作標籤分流，按 JSON 取引數與回傳地址。
         await sendShortcutEmail({
             to: recipient,
             subject: `${shortcutEmailSubjectTag(actionId)} ${actionName}`,
@@ -160,11 +160,11 @@ export async function POST(request: Request) {
     } catch (err) {
         const message = formatSupabaseRestError(err instanceof Error ? err.message : String(err));
         console.warn("[DeliverEmail] failed:", message);
-        // 「邮件服务尚未配置」是调用方需要知道的配置结论，可以回传；
-        // 其余错误可能带库结构细节，公开路由上一律收敛成一句话。
-        const configurationIssue = /尚未配置|收件邮箱/.test(message);
+        // 「郵件服務尚未配置」是呼叫方需要知道的配置結論，可以回傳；
+        // 其餘錯誤可能帶庫結構細節，公開路由上一律收斂成一句話。
+        const configurationIssue = /尚未配置|收件郵箱/.test(message);
         return NextResponse.json(
-            { ok: false, delivered: false, error: configurationIssue ? message : "代发邮件失败。" },
+            { ok: false, delivered: false, error: configurationIssue ? message : "代發郵件失敗。" },
             { status: configurationIssue ? 503 : 500 },
         );
     }

@@ -108,9 +108,9 @@ const SHOPPING_TABS: Array<{ id: ShoppingTabId; label: string; icon: LucideIcon 
 ];
 
 const SHOPPING_SECTION_SEARCH_PLACEHOLDERS: Record<ShoppingSectionSearchTabId, string> = {
-  orders: "搜索订单",
-  cart: "搜索购物车",
-  account: "搜索收藏",
+  orders: "搜尋訂單",
+  cart: "搜尋購物車",
+  account: "搜尋收藏",
 };
 
 function isShoppingSectionSearchTab(tab: ShoppingTabId): tab is ShoppingSectionSearchTabId {
@@ -146,7 +146,7 @@ function formatShoppingDateTime(date: Date): string {
 
 function getWalletCardDisplayNumber(value: string): string {
   const tail = value.replace(/\D/g, "").slice(-4);
-  return tail ? `尾号 ${tail}` : value;
+  return tail ? `尾號 ${tail}` : value;
 }
 
 function getStableShoppingHash(value: string): number {
@@ -249,10 +249,10 @@ function buildShippingTimeline(orderId: string, orderedAt: Date, settings: Shopp
   const shippedOffset = Math.max(1, Math.floor(totalMinutes * 0.18));
   const deliveringOffset = Math.max(shippedOffset, Math.floor(totalMinutes * 0.55));
   const timeline = [
-    { status: "ordered" as const, label: "已下单", date: orderedAt },
-    { status: "shipped" as const, label: "已发货", date: addShoppingMinutes(orderedAt, Math.min(shippedOffset, totalMinutes)) },
+    { status: "ordered" as const, label: "已下單", date: orderedAt },
+    { status: "shipped" as const, label: "已發貨", date: addShoppingMinutes(orderedAt, Math.min(shippedOffset, totalMinutes)) },
     { status: "delivering" as const, label: "配送中", date: addShoppingMinutes(orderedAt, Math.min(deliveringOffset, totalMinutes)) },
-    { status: "delivered" as const, label: "已到货", date: addShoppingMinutes(orderedAt, totalMinutes) },
+    { status: "delivered" as const, label: "已到貨", date: addShoppingMinutes(orderedAt, totalMinutes) },
   ];
   return timeline.map(event => ({
     status: event.status,
@@ -271,7 +271,7 @@ function resolveOrderShipping(order: ShoppingOrder, nowMs: number): ResolvedShop
     .filter(event => !Number.isNaN(new Date(event.timestamp).getTime()) && new Date(event.timestamp).getTime() <= nowMs)
     .slice(-1)[0];
   if (!reached || reached.status === "ordered") {
-    return { statusLabel: "待发货", currentStage: "ordered", timeline };
+    return { statusLabel: "待發貨", currentStage: "ordered", timeline };
   }
   return {
     statusLabel: reached.label,
@@ -339,7 +339,7 @@ function mergeShoppingProducts(...groups: ShoppingProduct[][]): ShoppingProduct[
 function productAsCartItem(product: ShoppingProductDetail | ShoppingProduct, quantity = 1): ShoppingCartItem {
   return {
     ...baseProduct(product),
-    tagLabel: "购物车",
+    tagLabel: "購物車",
     quantityLabel: cartQuantityLabel(quantity),
   };
 }
@@ -366,12 +366,12 @@ function buildOrderFromCart(
   const merchantLabel = cartItems.length === 1 ? cartItems[0]?.merchantLabel ?? "SHOP" : `${cartItems.length} 件商品`;
   return {
     id,
-    statusLabel: options.statusLabel ?? "待发货",
+    statusLabel: options.statusLabel ?? "待發貨",
     timeLabel: formatShoppingDateTime(now),
     totalLabel,
     merchantLabel,
     summary,
-    note: options.note ?? `已结算购物车中的 ${cartItems.length} 件商品。`,
+    note: options.note ?? `已結算購物車中的 ${cartItems.length} 件商品。`,
     shippingTimeline: options.skipShipping ? [] : buildShippingTimeline(id, now, settings),
     paymentStatus: options.paymentStatus,
     paymentRequestId: options.paymentRequestId,
@@ -524,9 +524,9 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
     () => selectedPaymentSourceId === WALLET_BALANCE_ACCOUNT_ID
       ? {
           id: WALLET_BALANCE_ACCOUNT_ID,
-          title: "余额支付",
+          title: "餘額支付",
           balance: getWalletBalance(walletState),
-          description: "红包、转账也默认使用余额",
+          description: "紅包、轉賬也預設使用餘額",
         }
       : (() => {
           const card = walletState.cards.find(item => item.id === selectedPaymentSourceId) ?? walletState.cards[0];
@@ -535,7 +535,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 id: card.id,
                 title: card.title,
                 balance: card.balance,
-                description: `${getWalletCardDisplayNumber(card.maskedNumber)} · 银行卡`,
+                description: `${getWalletCardDisplayNumber(card.maskedNumber)} · 銀行卡`,
               }
             : null;
         })(),
@@ -546,11 +546,11 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
   const savedIds = useMemo(() => new Set(state.savedItems.map(item => item.id)), [state.savedItems]);
   const cartIds = useMemo(() => new Set(state.cartItems.map(item => item.id)), [state.cartItems]);
   const loading = loadingTask !== null;
-  const loadingLabel = loadingTask === "search" ? "正在搜索新物品" : "正在刷新商品";
+  const loadingLabel = loadingTask === "search" ? "正在搜尋新物品" : "正在重新整理商品";
   const catalogCategories: ShoppingCategory[] = state.catalog.categories.length > 0
     ? state.catalog.categories
     : state.catalog.recommendations.length > 0
-      ? [{ id: "featured", title: "精选推荐", subtitle: "为你推荐", items: state.catalog.recommendations }]
+      ? [{ id: "featured", title: "精選推薦", subtitle: "為你推薦", items: state.catalog.recommendations }]
       : [];
   const visibleCatalogCategories = selectedCategoryId === "all"
     ? catalogCategories
@@ -570,22 +570,22 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
   const selectedCategoryLabel = selectedCategoryId === "all"
     ? "全部"
     : selectedCategoryId === "search"
-      ? `搜索：${state.searchResult?.query ?? ""}`
-      : SHOPPING_RECOMMENDATION_CATEGORIES.find(category => category.id === selectedCategoryId)?.title ?? "该分类";
+      ? `搜尋：${state.searchResult?.query ?? ""}`
+      : SHOPPING_RECOMMENDATION_CATEGORIES.find(category => category.id === selectedCategoryId)?.title ?? "該分類";
   const emptyHomeTitle = selectedCategoryId === "all"
     ? normalizedHomeSearchQuery
-      ? `暂无“${searchInput.trim()}”相关已有商品`
-      : "暂无商品内容"
+      ? `暫無“${searchInput.trim()}”相關已有商品`
+      : "暫無商品內容"
     : selectedCategoryId === "search"
-      ? `暂无“${state.searchResult?.query ?? searchInput.trim()}”相关商品`
-      : `暂无${selectedCategoryLabel}商品`;
+      ? `暫無“${state.searchResult?.query ?? searchInput.trim()}”相關商品`
+      : `暫無${selectedCategoryLabel}商品`;
   const emptyHomeHint = selectedCategoryId === "search"
-    ? "可换个关键词搜索，或点刷新生成分类推荐"
+    ? "可換個關鍵詞搜尋，或點重新整理生成分類推薦"
     : selectedCategoryId === "all"
       ? normalizedHomeSearchQuery
-        ? "可点击搜索新物品生成相关商品，或换个关键词"
-        : "可搜索商品，或点刷新生成分类推荐"
-      : "可切回全部，或点刷新生成分类推荐";
+        ? "可點選搜尋新物品生成相關商品，或換個關鍵詞"
+        : "可搜尋商品，或點重新整理生成分類推薦"
+      : "可切回全部，或點重新整理生成分類推薦";
   const activeOrderShipping = activeOrder ? resolveOrderShipping(activeOrder, nowTick) : null;
   const normalizedCartSearchQuery = normalizeShoppingSearchValue(sectionSearchInputs.cart);
   const normalizedOrderSearchQuery = normalizeShoppingSearchValue(sectionSearchInputs.orders);
@@ -720,7 +720,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
   }
 
   function clearAllShoppingTraces() {
-    // 保留设置（提示词/配送时间），其余全部重置：商城目录、搜索结果、收藏与喜欢、购物车、订单
+    // 保留設定（提示詞/配送時間），其餘全部重置：商城目錄、搜尋結果、收藏與喜歡、購物車、訂單
     persist(current => ({ ...createDefaultShoppingState(), settings: current.settings }));
     setSelectedProduct(null);
     setSelectedOrderId(null);
@@ -863,7 +863,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
     if (state.cartItems.length === 0) return;
     const target = paymentRequestTargets.find(item => item.id === selectedPaymentRequestTargetId);
     if (!target) {
-      setPaymentRequestError("请选择代付对象。");
+      setPaymentRequestError("請選擇代付物件。");
       return;
     }
     const paymentRequestedAt = new Date().toISOString();
@@ -874,7 +874,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
       state.settings,
       {
         statusLabel: "待代付",
-        note: `已向 ${target.name} 发起代付请求。`,
+        note: `已向 ${target.name} 發起代付請求。`,
         skipShipping: true,
         paymentStatus: "payment_requested",
         paymentRequestId,
@@ -903,7 +903,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
         paymentPayerId: target.id,
         paymentPayerName: target.name,
         paymentRequestedAt,
-        label: "代付请求",
+        label: "代付請求",
         status: "pending",
       },
     });
@@ -926,27 +926,27 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
     const order = buildOrderFromCart(state.cartItems, formatShoppingAmount(cartTotals.totalPayment), state.settings);
     const paymentSource = selectedPaymentSource;
     if (!paymentSource) {
-      setPaymentError("请选择付款方式。");
+      setPaymentError("請選擇付款方式。");
       return;
     }
     const paymentResult = payWithWalletAccount({
       accountId: paymentSource.id,
       amount: cartTotals.totalPayment,
-      title: "购物付款",
-      detail: `购物订单：${order.summary}`,
-      category: "购物",
+      title: "購物付款",
+      detail: `購物訂單：${order.summary}`,
+      category: "購物",
       relatedOrderId: order.id,
     });
     if (!paymentResult.ok || !paymentResult.transaction) {
       setWalletState(paymentResult.state);
-      setPaymentError(paymentResult.error ?? "付款失败。");
+      setPaymentError(paymentResult.error ?? "付款失敗。");
       return;
     }
     setWalletState(paymentResult.state);
     const paidOrder: ShoppingOrder = {
       ...order,
       paymentCardId: paymentSource.id,
-      paymentCardLabel: paymentSource.id === WALLET_BALANCE_ACCOUNT_ID ? "余额支付" : `${paymentSource.title}（${paymentSource.description.replace(" · 银行卡", "")}）`,
+      paymentCardLabel: paymentSource.id === WALLET_BALANCE_ACCOUNT_ID ? "餘額支付" : `${paymentSource.title}（${paymentSource.description.replace(" · 銀行卡", "")}）`,
       paymentTransactionId: paymentResult.transaction.id,
       paidAt: paymentResult.transaction.createdAt,
     };
@@ -1000,7 +1000,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
     ? selectedProduct.tagLabel
     : activeOrder
       ? activeOrderShipping?.statusLabel ?? activeOrder.statusLabel
-      : "分类推荐与心动清单";
+      : "分類推薦與心動清單";
 
   const backAction = selectedProduct
     ? () => {
@@ -1084,7 +1084,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           <span style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "#222", fontWeight: "bold" }}>{item.priceLabel}</span>
           <button
             type="button"
-            aria-label={recentlyAdded ? "已加入购物车" : inCart ? "再次加入购物车" : "加入购物车"}
+            aria-label={recentlyAdded ? "已加入購物車" : inCart ? "再次加入購物車" : "加入購物車"}
             onClick={(event) => {
               event.stopPropagation();
               addToCart(item);
@@ -1129,10 +1129,10 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               </div>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <button type="button" aria-label="清空购物痕迹" onClick={() => setClearConfirmOpen(true)} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #eaeaea", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
+              <button type="button" aria-label="清空購物痕跡" onClick={() => setClearConfirmOpen(true)} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #eaeaea", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
                 <Trash2 size={18} strokeWidth={2.2} />
               </button>
-              <button type="button" aria-label="提示词设置" onClick={() => openPromptSettings()} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #eaeaea", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
+              <button type="button" aria-label="提示詞設定" onClick={() => openPromptSettings()} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #eaeaea", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
                 <MoreHorizontal size={21} strokeWidth={2.35} />
               </button>
             </div>
@@ -1173,7 +1173,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
       {cartFeedback ? (
         <div key={cartFeedback.id} className="cp-shopping-cart-toast" role="status" aria-live="polite">
           <ShoppingCart size={16} />
-          <span>已加入购物车</span>
+          <span>已加入購物車</span>
         </div>
       ) : null}
 
@@ -1200,7 +1200,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 <form onSubmit={handleSearch} style={{ display: "flex", alignItems: "center", background: "#fff", borderRadius: "22px", padding: "0 8px 0 14px", minHeight: "40px", color: "#999", fontSize: "calc(13px*var(--app-text-scale,1))", gap: "8px", boxShadow: "0 3px 12px rgba(0,0,0,0.018)" }}>
                   <Search size={17} />
                   <input
-                    aria-label="搜索商品"
+                    aria-label="搜尋商品"
                     value={searchInput}
                     onChange={event => {
                       const nextValue = event.target.value;
@@ -1209,17 +1209,17 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                         setSelectedCategoryId("all");
                       }
                     }}
-                    placeholder="搜索商品"
+                    placeholder="搜尋商品"
                     disabled={loading || blackMarketTransition}
                     style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", color: "#222", fontSize: "calc(13px*var(--app-text-scale,1))", height: "38px" }}
                   />
                   <button type="submit" disabled={!searchInput.trim() || loading || blackMarketTransition} style={{ border: "none", background: searchInput.trim() && !loading && !blackMarketTransition ? "#ff6b00" : "#eee", color: searchInput.trim() && !loading && !blackMarketTransition ? "#fff" : "#aaa", borderRadius: "16px", height: "30px", padding: "0 12px", minWidth: "88px", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700, whiteSpace: "nowrap" }}>
-                    搜索新物品
+                    搜尋新物品
                   </button>
                 </form>
                 <div
                   role="tablist"
-                  aria-label="商品分类"
+                  aria-label="商品分類"
                   style={{
                     display: "flex",
                     gap: "8px",
@@ -1231,7 +1231,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 >
                   {[
                     { id: "all", title: "全部" },
-                    ...(state.searchResult?.items.length ? [{ id: "search", title: `搜索：${state.searchResult.query}` }] : []),
+                    ...(state.searchResult?.items.length ? [{ id: "search", title: `搜尋：${state.searchResult.query}` }] : []),
                     ...SHOPPING_RECOMMENDATION_CATEGORIES,
                   ].map(category => {
                     const active = selectedCategoryId === category.id;
@@ -1321,12 +1321,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                   <h2 style={{ fontSize: "calc(19px*var(--app-text-scale,1))", fontWeight: "bold", color: "#222", margin: "0 0 8px 4px" }}>Cart</h2>
                   {state.cartItems.length === 0 ? (
                     <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <p>购物车是空的</p>
+                      <p>購物車是空的</p>
                     </div>
                   ) : null}
                   {state.cartItems.length > 0 && filteredCartItems.length === 0 ? (
                     <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <p>没有找到相关购物车商品</p>
+                      <p>沒有找到相關購物車商品</p>
                     </div>
                   ) : null}
                   {filteredCartItems.map(item => (
@@ -1351,7 +1351,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", minWidth: 0, gap: "8px" }}>
                               <strong style={{ flex: "1 1 0", fontSize: "calc(13px*var(--app-text-scale,1))", color: "#222", fontWeight: 600, display: "block", minWidth: 0 }}>{renderShoppingCardText(item.title)}</strong>
-                              <button type="button" aria-label="移出购物车" onClick={(event) => {
+                              <button type="button" aria-label="移出購物車" onClick={(event) => {
                                 event.stopPropagation();
                                 setConfirmCartDeleteItemId(item.id);
                               }} style={{ border: "none", background: "transparent", color: "#ff6b00", padding: 0 }}>
@@ -1362,7 +1362,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "12px" }}>
                               <span style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "#222", fontWeight: "bold" }}>{item.priceLabel}</span>
                               <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "#f9f9f9", borderRadius: "14px", padding: "4px 8px" }}>
-                                <button type="button" aria-label={quantity > 1 ? "减少数量" : "删除商品"} onClick={(event) => {
+                                <button type="button" aria-label={quantity > 1 ? "減少數量" : "刪除商品"} onClick={(event) => {
                                   event.stopPropagation();
                                   if (quantity > 1) {
                                     changeCartQuantity(item.id, -1);
@@ -1373,7 +1373,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                                   <Minus size={12} />
                                 </button>
                                 <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 500 }}>{quantity}</span>
-                                <button type="button" aria-label="增加数量" onClick={(event) => {
+                                <button type="button" aria-label="增加數量" onClick={(event) => {
                                   event.stopPropagation();
                                   changeCartQuantity(item.id, 1);
                                 }} style={{ border: "none", background: "transparent", color: "#333", padding: 0, display: "flex" }}>
@@ -1404,7 +1404,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                           style={{ width: "100%", background: "#fff7ed", color: "#b45309", borderRadius: "24px", padding: "13px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800, border: "1px solid rgba(255,107,0,0.18)", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
                         >
                           <HeartHandshake size={16} strokeWidth={2.4} />
-                          请TA代付
+                          請TA代付
                         </button>
                       </div>
                     </div>
@@ -1417,12 +1417,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                   <h2 style={{ fontSize: "calc(19px*var(--app-text-scale,1))", fontWeight: "bold", color: "#222", margin: "0 0 8px 4px" }}>Orders</h2>
                   {state.orders.length === 0 ? (
                     <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <p>暂无订单</p>
+                      <p>暫無訂單</p>
                     </div>
                   ) : null}
                   {state.orders.length > 0 && filteredOrders.length === 0 ? (
                     <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <p>没有找到相关订单</p>
+                      <p>沒有找到相關訂單</p>
                     </div>
                   ) : null}
                   {filteredOrders.map(order => {
@@ -1439,7 +1439,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                           <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "#222" }}>{order.merchantLabel}</strong>
-                          <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: shipping.statusLabel === "已到货" ? "#16a34a" : "#ff6b00", fontWeight: 500 }}>{shipping.statusLabel}</span>
+                          <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: shipping.statusLabel === "已到貨" ? "#16a34a" : "#ff6b00", fontWeight: 500 }}>{shipping.statusLabel}</span>
                         </div>
                         <div style={{ display: "flex", gap: "10px", width: "100%", alignItems: "stretch" }}>
                           <div style={{ width: "56px", height: "56px", background: "#f5f5f5", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(24px*var(--app-text-scale,1))", flexShrink: 0 }}>
@@ -1469,12 +1469,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                   <h2 style={{ fontSize: "calc(19px*var(--app-text-scale,1))", fontWeight: "bold", color: "#222", margin: "0 0 8px 4px" }}>Favorites</h2>
                   {state.savedItems.length === 0 ? (
                     <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <p>暂无收藏</p>
+                      <p>暫無收藏</p>
                     </div>
                   ) : null}
                   {state.savedItems.length > 0 && filteredSavedItems.length === 0 ? (
                     <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <p>没有找到相关收藏</p>
+                      <p>沒有找到相關收藏</p>
                     </div>
                   ) : null}
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px" }}>
@@ -1510,7 +1510,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             {selectedTab === "home" ? (
               <button
                 type="button"
-                aria-label="刷新首页推荐"
+                aria-label="重新整理首頁推薦"
                 onClick={() => setConfirmRefreshOpen(true)}
                 disabled={loading}
                 style={{
@@ -1618,7 +1618,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <div style={{ background: "#fff", borderRadius: "20px", padding: "20px", boxShadow: "0 4px 20px rgba(0,0,0,0.02)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "16px" }}>
                   <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "#999" }}>Order Status</span>
-                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: activeOrderShipping?.statusLabel === "已到货" ? "#16a34a" : "#ff6b00", fontWeight: 600 }}>{activeOrderShipping?.statusLabel ?? activeOrder.statusLabel}</span>
+                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: activeOrderShipping?.statusLabel === "已到貨" ? "#16a34a" : "#ff6b00", fontWeight: 600 }}>{activeOrderShipping?.statusLabel ?? activeOrder.statusLabel}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
                   <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "#999" }}>Merchant</span>
@@ -1634,15 +1634,15 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     {activeOrder.paymentStatus === "payment_requested"
                       ? `等待${activeOrder.payerCharacterName || "TA"}代付`
                       : activeOrder.paymentStatus === "payment_declined"
-                        ? `${activeOrder.payerCharacterName || "TA"}已拒绝代付`
-                        : activeOrder.paymentCardLabel ?? "未记录付款方式"}
+                        ? `${activeOrder.payerCharacterName || "TA"}已拒絕代付`
+                        : activeOrder.paymentCardLabel ?? "未記錄付款方式"}
                   </span>
                 </div>
               </div>
 
               {activeOrderShipping?.timeline.length ? (
                 <div style={{ background: "#fff", borderRadius: "20px", padding: "20px", boxShadow: "0 4px 20px rgba(0,0,0,0.02)" }}>
-                  <h4 style={{ fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: "bold", color: "#222", margin: "0 0 16px 0" }}>物流进度</h4>
+                  <h4 style={{ fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: "bold", color: "#222", margin: "0 0 16px 0" }}>物流進度</h4>
                   <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                     {activeOrderShipping.timeline.map((event, index) => {
                       const eventTime = new Date(event.timestamp).getTime();
@@ -1658,7 +1658,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                           </div>
                           <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", minWidth: 0 }}>
                             <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: completed ? "#222" : "#999", fontWeight: current ? 700 : 500 }}>{event.label}</span>
-                            <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: completed ? "#666" : "#aaa", whiteSpace: "nowrap" }}>{completed ? event.timeLabel : `预计 ${event.timeLabel}`}</span>
+                            <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: completed ? "#666" : "#aaa", whiteSpace: "nowrap" }}>{completed ? event.timeLabel : `預計 ${event.timeLabel}`}</span>
                           </div>
                         </div>
                       );
@@ -1712,9 +1712,9 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
       {translationPreview && (
         <div className="cp-shopping-translation-overlay" role="presentation" onClick={() => setTranslationPreview(null)}>
-          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="中文翻译" onClick={event => event.stopPropagation()}>
+          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="中文翻譯" onClick={event => event.stopPropagation()}>
             <div className="cp-shopping-translation-head">
-              <span>中文翻译</span>
+              <span>中文翻譯</span>
               <button type="button" onClick={() => setTranslationPreview(null)}>Close</button>
             </div>
             <p className="cp-shopping-translation-original">{translationPreview.original}</p>
@@ -1726,19 +1726,19 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
       {clearConfirmOpen && (
         <div className="cp-shopping-translation-overlay" role="presentation" onClick={() => setClearConfirmOpen(false)}>
-          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="清空购物痕迹" onClick={event => event.stopPropagation()} style={{ maxWidth: "320px" }}>
+          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="清空購物痕跡" onClick={event => event.stopPropagation()} style={{ maxWidth: "320px" }}>
             <div className="cp-shopping-translation-head">
-              <span>清空购物痕迹</span>
+              <span>清空購物痕跡</span>
             </div>
             <p style={{ margin: "4px 0 16px", fontSize: "calc(13.5px*var(--app-text-scale,1))", lineHeight: 1.8, color: "#555" }}>
-              是否确定清除所有购物页面痕迹？将清空商城、订单、收藏与喜欢，且无法恢复。
+              是否確定清除所有購物頁面痕跡？將清空商城、訂單、收藏與喜歡，且無法恢復。
             </p>
             <div style={{ display: "flex", gap: "10px" }}>
               <button type="button" onClick={() => setClearConfirmOpen(false)} style={{ flex: 1, height: "40px", borderRadius: "12px", border: "1px solid #e5e5e5", background: "#fff", color: "#555", fontSize: "calc(14px*var(--app-text-scale,1))" }}>
                 取消
               </button>
               <button type="button" onClick={clearAllShoppingTraces} style={{ flex: 1, height: "40px", borderRadius: "12px", border: "none", background: "#e5484d", color: "#fff", fontWeight: 600, fontSize: "calc(14px*var(--app-text-scale,1))" }}>
-                确认清空
+                確認清空
               </button>
             </div>
           </div>
@@ -1747,15 +1747,15 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
       {promptOpen && (
         <div className="cp-shopping-translation-overlay" role="presentation" onClick={() => setPromptOpen(false)}>
-          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="购物提示词" onClick={event => event.stopPropagation()} style={{ maxHeight: "74vh" }}>
+          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="購物提示詞" onClick={event => event.stopPropagation()} style={{ maxHeight: "74vh" }}>
             <div className="cp-shopping-translation-head">
-              <span>购物设置</span>
+              <span>購物設定</span>
               <button type="button" onClick={() => setPromptOpen(false)}>Close</button>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "12px" }}>
               {([
-                { id: "prompts" as const, label: "提示词" },
-                { id: "shipping" as const, label: "物流时间" },
+                { id: "prompts" as const, label: "提示詞" },
+                { id: "shipping" as const, label: "物流時間" },
               ]).map(tab => {
                 const active = settingsTab === tab.id;
                 return (
@@ -1780,12 +1780,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <>
                 <div style={{ border: "1px solid #eee", borderRadius: "16px", padding: "12px", background: "#fff" }}>
                   <div style={{ marginBottom: "10px" }}>
-                    <strong style={{ display: "block", fontSize: "calc(12px*var(--app-text-scale,1))", color: "#222", lineHeight: 1.25 }}>提示词</strong>
-                    <span style={{ display: "block", fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999", marginTop: "3px", lineHeight: 1.35 }}>点击条目展开编辑</span>
+                    <strong style={{ display: "block", fontSize: "calc(12px*var(--app-text-scale,1))", color: "#222", lineHeight: 1.25 }}>提示詞</strong>
+                    <span style={{ display: "block", fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999", marginTop: "3px", lineHeight: 1.35 }}>點選條目展開編輯</span>
                   </div>
                   {([
-                    { id: "refresh" as const, label: "首页刷新", value: promptDrafts.refreshPrompt },
-                    { id: "search" as const, label: "搜索结果", value: promptDrafts.searchPrompt },
+                    { id: "refresh" as const, label: "首頁重新整理", value: promptDrafts.refreshPrompt },
+                    { id: "search" as const, label: "搜尋結果", value: promptDrafts.searchPrompt },
                   ]).map(promptItem => {
                     const isOpen = expandedPrompts.has(promptItem.id);
                     return (
@@ -1820,14 +1820,14 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <div style={{ border: "1px solid #eee", borderRadius: "16px", padding: "12px", background: "#fff" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
                 <div style={{ minWidth: 0 }}>
-                  <strong style={{ display: "block", fontSize: "calc(12px*var(--app-text-scale,1))", color: "#222", lineHeight: 1.25 }}>物流时间模拟</strong>
-                  <span style={{ display: "block", fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999", marginTop: "3px", lineHeight: 1.35 }}>新订单会在该范围内自动到货</span>
+                  <strong style={{ display: "block", fontSize: "calc(12px*var(--app-text-scale,1))", color: "#222", lineHeight: 1.25 }}>物流時間模擬</strong>
+                  <span style={{ display: "block", fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999", marginTop: "3px", lineHeight: 1.35 }}>新訂單會在該範圍內自動到貨</span>
                 </div>
-                <button type="button" onClick={resetDeliveryDraft} style={{ flex: "0 0 auto", border: "1px solid #eee", background: "#fafafa", color: "#666", borderRadius: "14px", padding: "7px 10px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>默认</button>
+                <button type="button" onClick={resetDeliveryDraft} style={{ flex: "0 0 auto", border: "1px solid #eee", background: "#fafafa", color: "#666", borderRadius: "14px", padding: "7px 10px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>預設</button>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <label style={{ display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 }}>
-                  <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#777" }}>最短到货（分钟）</span>
+                  <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#777" }}>最短到貨（分鐘）</span>
                   <input
                     type="number"
                     min={1}
@@ -1838,7 +1838,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                   />
                 </label>
                 <label style={{ display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 }}>
-                  <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#777" }}>最长到货（分钟）</span>
+                  <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#777" }}>最長到貨（分鐘）</span>
                   <input
                     type="number"
                     min={1}
@@ -1853,9 +1853,9 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             )}
             <div style={{ display: "flex", gap: "10px", justifyContent: "space-between", marginTop: "14px" }}>
               <button type="button" onClick={settingsTab === "prompts" ? resetPromptDraft : resetDeliveryDraft} style={{ border: "1px solid #eee", background: "#fff", color: "#555", borderRadius: "16px", padding: "9px 14px", fontSize: "calc(12px*var(--app-text-scale,1))" }}>
-                {settingsTab === "prompts" ? "恢复默认提示词" : "恢复默认时间"}
+                {settingsTab === "prompts" ? "恢復預設提示詞" : "恢復預設時間"}
               </button>
-              <button type="button" onClick={handleSavePrompt} style={{ border: "none", background: "#ff6b00", color: "#fff", borderRadius: "16px", padding: "9px 18px", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700 }}>保存</button>
+              <button type="button" onClick={handleSavePrompt} style={{ border: "none", background: "#ff6b00", color: "#fff", borderRadius: "16px", padding: "9px 18px", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700 }}>儲存</button>
             </div>
           </div>
         </div>
@@ -1866,9 +1866,9 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           setConfirmCheckoutOpen(false);
           setPaymentError(null);
         }}>
-          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="选择付款方式" onClick={event => event.stopPropagation()}>
+          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="選擇付款方式" onClick={event => event.stopPropagation()}>
             <div className="cp-shopping-translation-head">
-              <span>选择付款方式</span>
+              <span>選擇付款方式</span>
               <button type="button" onClick={() => {
                 setConfirmCheckoutOpen(false);
                 setPaymentError(null);
@@ -1877,7 +1877,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
             <div style={{ background: "#fff7ed", border: "1px solid rgba(255,107,0,0.14)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-                <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#9a5a18", fontWeight: 700 }}>应付金额</span>
+                <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#9a5a18", fontWeight: 700 }}>應付金額</span>
                 <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "#222", lineHeight: 1 }}>{formatShoppingAmount(cartTotals.totalPayment)}</strong>
               </div>
               <CreditCard size={24} color="#ff6b00" />
@@ -1887,15 +1887,15 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               {[
                 {
                   id: WALLET_BALANCE_ACCOUNT_ID,
-                  title: "余额支付",
-                  description: "红包、转账默认使用余额",
+                  title: "餘額支付",
+                  description: "紅包、轉賬預設使用餘額",
                   balance: getWalletBalance(walletState),
                   icon: <CreditCard size={20} />,
                 },
                 ...walletState.cards.map(card => ({
                   id: card.id,
                   title: card.title,
-                  description: `${getWalletCardDisplayNumber(card.maskedNumber)} · 银行卡`,
+                  description: `${getWalletCardDisplayNumber(card.maskedNumber)} · 銀行卡`,
                   balance: card.balance,
                   icon: <WalletCards size={20} />,
                 })),
@@ -1931,7 +1931,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                       <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#888" }}>{source.description} · 可用 {formatWalletAmount(source.balance)}</span>
                     </div>
                     {insufficient ? (
-                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#ef4444", fontWeight: 700, whiteSpace: "nowrap" }}>余额不足</span>
+                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#ef4444", fontWeight: 700, whiteSpace: "nowrap" }}>餘額不足</span>
                     ) : active ? (
                       <Check size={18} color="#ff6b00" strokeWidth={3} />
                     ) : null}
@@ -1943,7 +1943,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             {paymentError || (selectedPaymentSource && !selectedPaymentSourceCanPay) ? (
               <div style={{ marginTop: "12px", borderRadius: "14px", background: "#fef2f2", color: "#b91c1c", padding: "10px 12px", display: "flex", gap: "8px", alignItems: "flex-start", fontSize: "calc(12px*var(--app-text-scale,1))", lineHeight: 1.4 }}>
                 <AlertCircle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
-                <span>{paymentError ?? "该付款方式余额不足，无法完成付款。"}</span>
+                <span>{paymentError ?? "該付款方式餘額不足，無法完成付款。"}</span>
               </div>
             ) : null}
 
@@ -1952,7 +1952,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 setConfirmCheckoutOpen(false);
                 setPaymentError(null);
               }} style={{ flex: 1, border: "1px solid #eee", background: "#fff", color: "#555", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 700 }}>取消</button>
-              <button type="button" disabled={!selectedPaymentSource || !selectedPaymentSourceCanPay} onClick={handleCheckout} style={{ flex: 1.4, border: "none", background: selectedPaymentSource && selectedPaymentSourceCanPay ? "#ff6b00" : "#eee", color: selectedPaymentSource && selectedPaymentSourceCanPay ? "#fff" : "#aaa", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800 }}>确认付款</button>
+              <button type="button" disabled={!selectedPaymentSource || !selectedPaymentSourceCanPay} onClick={handleCheckout} style={{ flex: 1.4, border: "none", background: selectedPaymentSource && selectedPaymentSourceCanPay ? "#ff6b00" : "#eee", color: selectedPaymentSource && selectedPaymentSourceCanPay ? "#fff" : "#aaa", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800 }}>確認付款</button>
             </div>
           </div>
         </div>
@@ -1967,12 +1967,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             className="cp-shopping-translation-sheet"
             role="dialog"
             aria-modal="true"
-            aria-label="选择代付对象"
+            aria-label="選擇代付物件"
             onClick={event => event.stopPropagation()}
             style={{ maxHeight: "min(78vh, 560px)", overflow: "hidden", display: "flex", flexDirection: "column" }}
           >
             <div className="cp-shopping-translation-head" style={{ flexShrink: 0 }}>
-              <span>请TA代付</span>
+              <span>請TA代付</span>
               <button type="button" onClick={() => {
                 setPaymentRequestOpen(false);
                 setPaymentRequestError(null);
@@ -1981,7 +1981,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
             <div style={{ background: "#fff7ed", border: "1px solid rgba(255,107,0,0.14)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexShrink: 0 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "3px", minWidth: 0 }}>
-                <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#9a5a18", fontWeight: 700 }}>代付金额</span>
+                <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#9a5a18", fontWeight: 700 }}>代付金額</span>
                 <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "#222", lineHeight: 1 }}>{formatShoppingAmount(cartTotals.totalPayment)}</strong>
               </div>
               <HeartHandshake size={24} color="#ff6b00" />
@@ -1989,7 +1989,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
             {paymentRequestTargets.length === 0 ? (
               <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "120px" }}>
-                <p>暂无可选择的角色</p>
+                <p>暫無可選擇的角色</p>
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: "10px", overflowY: "auto", paddingRight: "2px", flex: "1 1 auto", minHeight: 0 }}>
@@ -2025,7 +2025,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                       </div>
                       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "3px" }}>
                         <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "#222" }}>{target.name}</strong>
-                        <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#888" }}>发送代付请求到聊天</span>
+                        <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#888" }}>傳送代付請求到聊天</span>
                       </div>
                       {active ? <Check size={18} color="#ff6b00" strokeWidth={3} /> : null}
                     </button>
@@ -2046,7 +2046,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 setPaymentRequestOpen(false);
                 setPaymentRequestError(null);
               }} style={{ flex: 1, border: "1px solid #eee", background: "#fff", color: "#555", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 700 }}>取消</button>
-              <button type="button" disabled={!selectedPaymentRequestTargetId} onClick={sendPaymentRequest} style={{ flex: 1.4, border: "none", background: selectedPaymentRequestTargetId ? "#ff6b00" : "#eee", color: selectedPaymentRequestTargetId ? "#fff" : "#aaa", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800 }}>发送请求</button>
+              <button type="button" disabled={!selectedPaymentRequestTargetId} onClick={sendPaymentRequest} style={{ flex: 1.4, border: "none", background: selectedPaymentRequestTargetId ? "#ff6b00" : "#eee", color: selectedPaymentRequestTargetId ? "#fff" : "#aaa", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800 }}>傳送請求</button>
             </div>
           </div>
         </div>
@@ -2054,10 +2054,10 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
       {confirmCartDeleteItemId && (
         <ConfirmDialog
-          title="确认删除商品？"
-          message="该商品会从购物车中删除。"
+          title="確認刪除商品？"
+          message="該商品會從購物車中刪除。"
           variant="danger"
-          confirmLabel="删除"
+          confirmLabel="刪除"
           cancelLabel="取消"
           onConfirm={confirmRemoveCartItem}
           onCancel={() => setConfirmCartDeleteItemId(null)}
@@ -2066,10 +2066,10 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
       {confirmRefreshOpen && (
         <ConfirmDialog
-          title="刷新首页推荐？"
-          message="将重新生成首页分类推荐。收藏、购物车和订单不会受影响。"
+          title="重新整理首頁推薦？"
+          message="將重新生成首頁分類推薦。收藏、購物車和訂單不會受影響。"
           variant="action"
-          confirmLabel="刷新"
+          confirmLabel="重新整理"
           cancelLabel="取消"
           onConfirm={() => {
             setConfirmRefreshOpen(false);

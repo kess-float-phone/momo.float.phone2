@@ -88,7 +88,7 @@ function parseJsonAsset(app: InstalledCustomApp, filename: string, warnings: str
   try {
     return JSON.parse(text);
   } catch {
-    warnings.push(`${filename} 不是有效 JSON，已跳过。`);
+    warnings.push(`${filename} 不是有效 JSON，已跳過。`);
     return null;
   }
 }
@@ -234,7 +234,7 @@ function importPresets(app: InstalledCustomApp, raw: unknown, warnings: string[]
   const refs = new Map<string, string>();
   const prompts: Prompt[] = [];
   declarationItems(raw, "presets").forEach((entry, index) => {
-    const fallback = `${app.name} 预设 ${index + 1}`;
+    const fallback = `${app.name} 預設 ${index + 1}`;
     const rawRecord = asRecord(entry);
     const promptEntry = promptFromDeclaration(entry, fallback, index);
     if (promptEntry && !Array.isArray(rawRecord.prompts)) {
@@ -252,7 +252,7 @@ function importPresets(app: InstalledCustomApp, raw: unknown, warnings: string[]
 
     const parsed = parsePresetFromJson(JSON.stringify(entry), fallback);
     if (!parsed || parsed.prompts.length === 0) {
-      warnings.push(`presets.json 第 ${index + 1} 项无法解析，已跳过。`);
+      warnings.push(`presets.json 第 ${index + 1} 項無法解析，已跳過。`);
       return;
     }
     const ref = sourceRef(entry, parsed.name, index);
@@ -294,10 +294,10 @@ function importRegexes(app: InstalledCustomApp, raw: unknown, warnings: string[]
   const refs = new Map<string, string>();
   const items: RegexConfig[] = [];
   declarationItems(raw, "regexes").forEach((entry, index) => {
-    const fallback = `${app.name} 正则 ${index + 1}`;
+    const fallback = `${app.name} 正則 ${index + 1}`;
     const parsed = parseRegexFromJson(JSON.stringify(entry), fallback);
     if (!parsed) {
-      warnings.push(`regex.json 第 ${index + 1} 项无法解析，已跳过。`);
+      warnings.push(`regex.json 第 ${index + 1} 項無法解析，已跳過。`);
       return;
     }
     const ref = sourceRef(entry, parsed.name, index);
@@ -307,7 +307,7 @@ function importRegexes(app: InstalledCustomApp, raw: unknown, warnings: string[]
     const scoped = scopeRegexGroupForApp(app, entry, parsed);
     scoped.id = id;
     scoped.name = cleanText(record.name, 80) || scoped.name || fallback;
-    scoped.description = cleanText(record.description, 500) || scoped.description || `来自 APP「${app.name}」`;
+    scoped.description = cleanText(record.description, 500) || scoped.description || `來自 APP「${app.name}」`;
     scoped.builtIn = false;
     scoped.updatedAt = now;
     if (!scoped.createdAt) scoped.createdAt = now;
@@ -326,10 +326,10 @@ function importWorldBooks(app: InstalledCustomApp, raw: unknown, warnings: strin
   const refs = new Map<string, string>();
   const items: WorldBookConfig[] = [];
   declarationItems(raw, "worldbooks").forEach((entry, index) => {
-    const fallback = `${app.name} 世界书 ${index + 1}`;
+    const fallback = `${app.name} 世界書 ${index + 1}`;
     const parsed = parseWorldBookFromJson(JSON.stringify({ name: fallback, ...asRecord(entry) }));
     if (!parsed) {
-      warnings.push(`worldbooks.json 第 ${index + 1} 项无法解析，已跳过。`);
+      warnings.push(`worldbooks.json 第 ${index + 1} 項無法解析，已跳過。`);
       return;
     }
     const ref = sourceRef(entry, parsed.name, index);
@@ -338,7 +338,7 @@ function importWorldBooks(app: InstalledCustomApp, raw: unknown, warnings: strin
     const record = asRecord(entry);
     parsed.id = id;
     parsed.name = cleanText(record.name, 80) || parsed.name || fallback;
-    parsed.description = cleanText(record.description, 500) || parsed.description || `来自 APP「${app.name}」`;
+    parsed.description = cleanText(record.description, 500) || parsed.description || `來自 APP「${app.name}」`;
     parsed.updatedAt = now;
     if (!parsed.createdAt) parsed.createdAt = now;
     items.push(parsed);
@@ -469,11 +469,11 @@ export async function applyCustomAppRegistrationsAsync(app: InstalledCustomApp):
 
 export function formatCustomAppRegistrationSummary(summary: CustomAppRegistrationSummary): string {
   const parts: string[] = [];
-  if (summary.presets > 0) parts.push(`${summary.presets} 个预设条目`);
-  if (summary.regexes > 0) parts.push(`${summary.regexes} 个正则组`);
-  if (summary.worldBooks > 0) parts.push(`${summary.worldBooks} 个世界书`);
-  if (summary.bindingUpdated) parts.push("默认绑定");
-  return parts.length > 0 ? `已导入 ${parts.join("、")}` : "";
+  if (summary.presets > 0) parts.push(`${summary.presets} 個預設條目`);
+  if (summary.regexes > 0) parts.push(`${summary.regexes} 個正則組`);
+  if (summary.worldBooks > 0) parts.push(`${summary.worldBooks} 個世界書`);
+  if (summary.bindingUpdated) parts.push("預設繫結");
+  return parts.length > 0 ? `已匯入 ${parts.join("、")}` : "";
 }
 
 function resourcePrefix(appId: string, kind: ImportKind): string {
@@ -533,9 +533,9 @@ export async function removeCustomAppRegistrationsAsync(
 
 export function formatCustomAppRegistrationRemovalSummary(summary: CustomAppRegistrationRemovalSummary): string {
   const parts: string[] = [];
-  if (summary.presets > 0) parts.push(`${summary.presets} 个预设条目`);
-  if (summary.regexes > 0) parts.push(`${summary.regexes} 个正则组`);
-  if (summary.worldBooks > 0) parts.push(`${summary.worldBooks} 个世界书`);
-  if (summary.bindingRemoved) parts.push("默认绑定");
+  if (summary.presets > 0) parts.push(`${summary.presets} 個預設條目`);
+  if (summary.regexes > 0) parts.push(`${summary.regexes} 個正則組`);
+  if (summary.worldBooks > 0) parts.push(`${summary.worldBooks} 個世界書`);
+  if (summary.bindingRemoved) parts.push("預設繫結");
   return parts.length > 0 ? `已清理 ${parts.join("、")}` : "";
 }

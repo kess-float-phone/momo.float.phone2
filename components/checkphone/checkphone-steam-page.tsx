@@ -31,8 +31,8 @@ type SteamEntry =
 
 const STEAM_TABS: Array<{ id: SteamTabId; label: string }> = [
   { id: "recent", label: "最近在玩" },
-  { id: "wishlist", label: "愿望单" },
-  { id: "library", label: "游戏库" },
+  { id: "wishlist", label: "願望單" },
+  { id: "library", label: "遊戲庫" },
 ];
 
 const GAME_LIBRARY_ACCENTS = ["#f5a25b", "#e96b8f", "#5b9eff", "#5fd4a4", "#ef6c5b", "#a584ff"];
@@ -68,11 +68,11 @@ function formatSteamDaysAgo(iso: string): string {
 }
 
 function formatHours(value: number): string {
-  return `${Number.isInteger(value) ? value : value.toFixed(1).replace(/\.0$/, "")} 小时`;
+  return `${Number.isInteger(value) ? value : value.toFixed(1).replace(/\.0$/, "")} 小時`;
 }
 
 function formatPrice(value: number): string {
-  return value <= 0 ? "免费" : `¥${Number.isInteger(value) ? value : value.toFixed(2).replace(/\.00$/, "")}`;
+  return value <= 0 ? "免費" : `¥${Number.isInteger(value) ? value : value.toFixed(2).replace(/\.00$/, "")}`;
 }
 
 function formatCompactHours(value: number): string {
@@ -89,7 +89,7 @@ function getTabEntries(payload: CheckPhoneSteamPayload | null, tab: SteamTabId):
 
 function formatGameLibraryHeaderTitle(title: string | undefined): string {
   const trimmed = title?.trim();
-  return !trimmed || trimmed === "Steam" ? "游戏库" : trimmed;
+  return !trimmed || trimmed === "Steam" ? "遊戲庫" : trimmed;
 }
 
 function getEntryAccent(entry: SteamEntry, index: number): string {
@@ -117,7 +117,7 @@ function getEntrySideMetric(entry: SteamEntry): string {
 
 function getEntrySubMetric(entry: SteamEntry): string | null {
   if (entry.section === "wishlist") return null;
-  if (entry.section === "recent") return `总计 ${formatCompactHours(entry.totalHours)}`;
+  if (entry.section === "recent") return `總計 ${formatCompactHours(entry.totalHours)}`;
   return formatSteamDaysAgo(entry.lastPlayedAt);
 }
 
@@ -244,7 +244,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
     ? payload.recentlyPlayed.reduce((sum, item) => sum + item.recentHours, 0)
     : 0;
 
-  const subtitle = "游玩记录与收藏状态概览";
+  const subtitle = "遊玩記錄與收藏狀態概覽";
 
   return (
     <div className="cp-steam-module">
@@ -268,7 +268,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">正在刷新游戏库</span>
+          <span className="cp-refresh-indicator-text">正在重新整理遊戲庫</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -276,18 +276,18 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
       )}
 
       <div className="cp-steam-body">
-        {!loaded && <div className="cp-steam-status">正在同步游戏库档案...</div>}
+        {!loaded && <div className="cp-steam-status">正在同步遊戲庫檔案...</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-steam-status cp-empty-copy">
-            <p>暂无游戏库内容</p>
-            <span className="cp-steam-hint">点刷新同步最近在玩愿望单和游戏库</span>
+            <p>暫無遊戲庫內容</p>
+            <span className="cp-steam-hint">點重新整理同步最近在玩願望單和遊戲庫</span>
           </div>
         )}
 
         {error ? (
           <CheckPhoneDebugErrorCard
-            title="暂时无法解析游戏库内容。"
+            title="暫時無法解析遊戲庫內容。"
             error={error}
             debugParseMode={debugParseMode}
             debugParseError={debugParseError}
@@ -314,23 +314,23 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
                   <p><CheckPhoneBilingualText text={payload.profile.bio} tone="steam" /></p>
                 </div>
               </div>
-              <div className="cp-steam-profile-stats" aria-label="游戏库统计">
+              <div className="cp-steam-profile-stats" aria-label="遊戲庫統計">
                 <div>
                   <strong>{totalOwnedCount}</strong>
-                  <span>游戏数</span>
+                  <span>遊戲數</span>
                 </div>
                 <div>
                   <strong>{formatCompactHours(totalHours)}</strong>
-                  <span>总时长</span>
+                  <span>總時長</span>
                 </div>
                 <div>
                   <strong>{formatCompactHours(recentHours)}</strong>
-                  <span>两周内</span>
+                  <span>兩週內</span>
                 </div>
               </div>
             </section>
 
-            <div className="cp-steam-tabs" role="tablist" aria-label="游戏库分类">
+            <div className="cp-steam-tabs" role="tablist" aria-label="遊戲庫分類">
               {STEAM_TABS.map((tab) => (
                 <button
                   key={tab.id}
@@ -347,8 +347,8 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
 
             {currentEntries.length === 0 ? (
               <div className="cp-steam-status">
-                <p>这个分区暂时没有内容</p>
-                <span className="cp-steam-hint">切换上方分区或刷新同步新的游戏记录</span>
+                <p>這個分割槽暫時沒有內容</p>
+                <span className="cp-steam-hint">切換上方分割槽或重新整理同步新的遊戲記錄</span>
               </div>
             ) : (
               <div className="cp-steam-list">
@@ -378,7 +378,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
                         </div>
                         {progress !== null ? (
                           <div className="cp-steam-card-meta">
-                            <span>{`进度 ${progress}%`}</span>
+                            <span>{`進度 ${progress}%`}</span>
                           </div>
                         ) : null}
                         <p><CheckPhoneBilingualText text={getEntryMetaLine(entry)} tone="steam" /></p>
@@ -391,7 +391,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
                         <div
                           className="cp-steam-card-progress"
                           role="progressbar"
-                          aria-label={`${entry.title}进度`}
+                          aria-label={`${entry.title}進度`}
                           aria-valuemin={0}
                           aria-valuemax={100}
                           aria-valuenow={progress}
@@ -435,37 +435,37 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
 
               {activeEntry.section !== "wishlist" ? (
                 <section className="cp-steam-section">
-                  <div className="cp-steam-section-title">游玩记录</div>
+                  <div className="cp-steam-section-title">遊玩記錄</div>
                   <div className="cp-steam-detail-progress" aria-hidden="true">
                     <span />
                   </div>
                   <div className="cp-steam-stats">
                     <div>
                       <strong>{formatHours(activeEntry.totalHours)}</strong>
-                      <span>总时长</span>
+                      <span>總時長</span>
                     </div>
                     {"recentHours" in activeEntry ? (
                       <div>
                         <strong>{formatHours(activeEntry.recentHours)}</strong>
-                        <span>近两周</span>
+                        <span>近兩週</span>
                       </div>
                     ) : null}
                   </div>
                 </section>
               ) : (
                 <section className="cp-steam-section">
-                  <div className="cp-steam-section-title">价格</div>
+                  <div className="cp-steam-section-title">價格</div>
                   <p>{formatPrice(activeEntry.price)}</p>
                 </section>
               )}
 
               <section className="cp-steam-section">
-                <div className="cp-steam-section-title">{activeEntry.section === "wishlist" ? "想玩原因" : "状态"}</div>
+                <div className="cp-steam-section-title">{activeEntry.section === "wishlist" ? "想玩原因" : "狀態"}</div>
                 <p><CheckPhoneBilingualText text={activeEntry.section === "wishlist" ? activeEntry.reason : activeEntry.status} tone="steam" /></p>
               </section>
 
               <section className="cp-steam-section">
-                <div className="cp-steam-section-title">{activeEntry.section === "wishlist" ? "类型" : "感想"}</div>
+                <div className="cp-steam-section-title">{activeEntry.section === "wishlist" ? "型別" : "感想"}</div>
                 <p>{activeEntry.section === "wishlist" ? activeEntry.genre : <CheckPhoneBilingualText text={activeEntry.note} tone="steam" />}</p>
               </section>
             </div>
@@ -475,10 +475,10 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空游戏库内容？"
-          message="确认后会清空这位角色已生成的游戏库缓存。之后重新刷新时，不会再带入旧内容。"
+          title="清空遊戲庫內容？"
+          message="確認後會清空這位角色已生成的遊戲庫快取。之後重新重新整理時，不會再帶入舊內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

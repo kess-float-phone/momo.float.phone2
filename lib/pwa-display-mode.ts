@@ -7,15 +7,15 @@ export type PwaHostedSafeArea = {
   right: string;
   bottom: string;
   left: string;
-  /* 宿主顶部浮层（胶囊按钮/悬浮返回钮）所在行的几何：想跟宿主按钮同排摆自己
-     顶栏的应用用这组值贴行对齐，只需避开水平占位，不必整体让到 top 之下。 */
+  /* 宿主頂部浮層（膠囊按鈕/懸浮返回鈕）所在行的幾何：想跟宿主按鈕同排擺自己
+     頂欄的應用用這組值貼行對齊，只需避開水平佔位，不必整體讓到 top 之下。 */
   barTop: string;
   barHeight: string;
   barClearLeft: string;
   barClearRight: string;
 };
 
-/** 宿主实测的浮层几何（px）；缺项用各表面的估算值兜底。 */
+/** 宿主實測的浮層幾何（px）；缺項用各表面的估算值兜底。 */
 export type PwaHostedOverlayMetrics = {
   topPx?: number | null;
   barTopPx?: number | null;
@@ -74,9 +74,9 @@ export function getRuntimePwaDisplayMode(): RuntimePwaDisplayMode {
   return navigatorWithStandalone.standalone ? "standalone" : "browser";
 }
 
-/** 非沉浸布局是否生效：必须用户显式开了「显示系统状态栏」且运行时确实不在全屏。
- *  只看运行时模式是不行的——iOS 装到桌面永远报 standalone，会把没碰过开关的
- *  用户也误判成非沉浸（这正是 pwa-manifest-injector 挂标记前要先过这道门的原因）。 */
+/** 非沉浸佈局是否生效：必須使用者顯式開了「顯示系統狀態列」且執行時確實不在全屏。
+ *  只看執行時模式是不行的——iOS 裝到桌面永遠報 standalone，會把沒碰過開關的
+ *  使用者也誤判成非沉浸（這正是 pwa-manifest-injector 掛標記前要先過這道門的原因）。 */
 export function isNonImmersiveLayoutActive(): boolean {
   if (typeof document === "undefined") return false;
   return readPwaDisplayPreference(document.cookie) === "standalone"
@@ -84,8 +84,8 @@ export function isNonImmersiveLayoutActive(): boolean {
 }
 
 /** Safe-area values injected into sandboxed apps, which cannot inherit host CSS variables.
- *  measured：宿主实测的浮层几何，优先于估算值——壳布局以后再调整时数字不会失真。
- *  top 是"完全让开浮层"的保守值；bar* 描述浮层那一行本身，供想同排摆按钮的应用用。 */
+ *  measured：宿主實測的浮層幾何，優先於估算值——殼佈局以後再調整時數字不會失真。
+ *  top 是"完全讓開浮層"的保守值；bar* 描述浮層那一行本身，供想同排擺按鈕的應用用。 */
 export function getPwaHostedSafeArea(surface: PwaHostedSurface, embedded = false, measured?: PwaHostedOverlayMetrics): PwaHostedSafeArea {
   if (embedded) {
     return { top: "0px", right: "0px", bottom: "0px", left: "0px", barTop: "0px", barHeight: "0px", barClearLeft: "0px", barClearRight: "0px" };
@@ -94,9 +94,9 @@ export function getPwaHostedSafeArea(surface: PwaHostedSurface, embedded = false
   const nonImmersive = isNonImmersiveLayoutActive();
   const px = (value: number | null | undefined, fallback: number) =>
     `${value != null && value > 0 ? Math.round(value) : fallback}px`;
-  // 兜底估算与两个浮层的 CSS 定位保持一致（app-market.css 胶囊 / game.css 悬浮返回钮）：
-  // top = 浮层 top + 浮层高 + 4px 间隙。浮层的 top 偏移与这段间隙都已从 8px 收到 4px，
-  // 兜底值同步跟着减，免得实测拿不到时又冒出一条比实际更宽的留白。
+  // 兜底估算與兩個浮層的 CSS 定位保持一致（app-market.css 膠囊 / game.css 懸浮返回鈕）：
+  // top = 浮層 top + 浮層高 + 4px 間隙。浮層的 top 偏移與這段間隙都已從 8px 收到 4px，
+  // 兜底值同步跟著減，免得實測拿不到時又冒出一條比實際更寬的留白。
   const isGame = surface === "game";
   return {
     top: px(measured?.topPx, nonImmersive ? (isGame ? 52 : 40) : (isGame ? 84 : 80)),

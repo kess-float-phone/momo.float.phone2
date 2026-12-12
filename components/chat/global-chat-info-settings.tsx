@@ -42,7 +42,7 @@ function saveSettings(patch: Record<string, unknown>) {
     saveChatAppSettings({ ...loadChatAppSettings(), ...patch });
 }
 
-// ── 提示音设置分区 ──────────────────────────────────────────────
+// ── 提示音設定分割槽 ──────────────────────────────────────────────
 
 function ChatSoundsSection() {
     const [sounds, setSounds] = useState<ChatSoundsConfig>(() => loadChatAppSettings().globalChatSounds || {});
@@ -55,8 +55,8 @@ function ChatSoundsSection() {
         });
     };
 
-    // 新消息音效“测试弹窗”：模拟一条真实新消息——播提示音 + 弹桌面通知横幅。
-    // 横幅挑最近活跃的会话来演（优先避开正打开的那个），点击横幅会跳进那个聊天。
+    // 新訊息音效“測試彈窗”：模擬一條真實新訊息——播提示音 + 彈桌面通知橫幅。
+    // 橫幅挑最近活躍的會話來演（優先避開正開啟的那個），點選橫幅會跳進那個聊天。
     const testNewMessageNotice = () => {
         void previewChatSound("newMessage");
         const sessions = loadChatSessions()
@@ -64,10 +64,10 @@ function ChatSoundsSection() {
             .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
         const activeId = getActiveChatSessionId();
         const target = sessions.find(s => s.id !== activeId) || sessions[0];
-        if (!target) { alert("还没有聊天会话，先和角色聊一句再测试弹窗"); return; }
+        if (!target) { alert("還沒有聊天會話，先和角色聊一句再測試彈窗"); return; }
         dispatchChatMessageNotice({
             sessionId: target.id,
-            body: "【提示音测试】模拟收到一条新消息",
+            body: "【提示音測試】模擬收到一條新訊息",
             isTest: true,
         });
     };
@@ -97,20 +97,20 @@ function ChatSoundsSection() {
                                     <>
                                         <div className="chat-sound-subtoggles">
                                             <div className="chat-sound-subtoggle">
-                                                <div className="menu-label-group"><span className="menu-label">实时聊天不通知</span><span className="menu-desc">正打开该聊天时，角色新消息不播放音效</span></div>
+                                                <div className="menu-label-group"><span className="menu-label">即時聊天不通知</span><span className="menu-desc">正開啟該聊天時，角色新訊息不播放音效</span></div>
                                                 <Toggle checked={config.muteActiveChat === true} onChange={checked => changeSound(kind, { muteActiveChat: checked })} />
                                             </div>
                                             <div className="chat-sound-subtoggle">
-                                                <div className="menu-label-group"><span className="menu-label">多条消息只通知1次</span><span className="menu-desc">同一角色连续多条消息只在第一条时播放</span></div>
+                                                <div className="menu-label-group"><span className="menu-label">多條訊息只通知1次</span><span className="menu-desc">同一角色連續多條訊息只在第一條時播放</span></div>
                                                 <Toggle checked={config.notifyOncePerBurst === true} onChange={checked => changeSound(kind, { notifyOncePerBurst: checked })} />
                                             </div>
                                         </div>
                                         {config.value ? (
                                             <div className="chat-sound-editor-row chat-sound-test-row">
                                                 <button className="ui-btn ui-btn-outline chat-sound-file-btn" onClick={testNewMessageNotice}>
-                                                    <BellRing size={14} /> 测试弹窗
+                                                    <BellRing size={14} /> 測試彈窗
                                                 </button>
-                                                <span className="chat-sound-source">模拟一条新消息：弹通知横幅并播放音效</span>
+                                                <span className="chat-sound-source">模擬一條新訊息：彈通知橫幅並播放音效</span>
                                             </div>
                                         ) : null}
                                     </>
@@ -162,7 +162,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
             const value = await fileToUserAvatarDataUrl(file);
             setAvatar(value);
             saveSettings({ globalChatUserAvatar: value });
-        } catch { alert("头像图片处理失败，请换一张图片重试"); }
+        } catch { alert("頭像圖片處理失敗，請換一張圖片重試"); }
     };
 
     const changeBackground = async (file?: File) => {
@@ -171,7 +171,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
             const id = await saveChatImageToIndexedDB(file);
             setBackground(id);
             saveSettings({ globalChatBackgroundImage: id });
-        } catch { alert("背景图片保存失败，请换一张图片重试"); }
+        } catch { alert("背景圖片儲存失敗，請換一張圖片重試"); }
     };
 
     const changeVisionLimit = (value: unknown) => {
@@ -180,18 +180,18 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
         saveSettings({ globalVisionImagePromptLimit: next });
     };
 
-    // 全部角色恢复默认：清空每个会话的单独聊天室 CSS，全部回落到全局聊天室 CSS / 主页外观 CSS。
-    // 逐个派发 chat-session-css-updated，让正打开的聊天室（含桌面小窗）立即生效。
+    // 全部角色恢復預設：清空每個會話的單獨聊天室 CSS，全部回落到全域性聊天室 CSS / 主頁外觀 CSS。
+    // 逐個派發 chat-session-css-updated，讓正開啟的聊天室（含桌面小窗）立即生效。
     const resetAllSessionCSS = () => {
         const sessions = loadChatSessions();
         const withCSS = sessions.filter(s => (s.customCSS || "").trim());
-        if (!withCSS.length) { alert("所有聊天都在跟随全局样式，没有需要恢复的"); return; }
-        if (!window.confirm(`将清除 ${withCSS.length} 个私聊/群聊的单独 CSS，全部恢复为默认样式（全局聊天室 CSS 不受影响）。确定继续吗？`)) return;
+        if (!withCSS.length) { alert("所有聊天都在跟隨全域性樣式，沒有需要恢復的"); return; }
+        if (!window.confirm(`將清除 ${withCSS.length} 個私聊/群聊的單獨 CSS，全部恢復為預設樣式（全域性聊天室 CSS 不受影響）。確定繼續嗎？`)) return;
         saveChatSessions(sessions.map(s => (s.customCSS || "").trim() ? { ...s, customCSS: "" } : s));
         for (const s of withCSS) {
             window.dispatchEvent(new CustomEvent("chat-session-css-updated", { detail: { sessionId: s.id, css: "" } }));
         }
-        alert(`已恢复 ${withCSS.length} 个聊天的默认样式`);
+        alert(`已恢復 ${withCSS.length} 個聊天的預設樣式`);
     };
 
     const statusPayload = JSON.stringify({
@@ -212,7 +212,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                 renderHtml: typeof parsed.renderHtml === "string" ? parsed.renderHtml : "",
                 previewRaw: typeof parsed.previewRaw === "string" ? parsed.previewRaw : "",
             }));
-        } catch { alert("导入失败：不是有效的状态栏方案"); }
+        } catch { alert("匯入失敗：不是有效的狀態列方案"); }
     };
 
     const meetingInvitePayload = JSON.stringify({
@@ -234,20 +234,20 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
             };
             setDraftMeetingInvite(next);
             setMeetingPreviewHtml(next.renderHtml);
-        } catch { alert("导入失败：不是有效的邀请见面卡片方案"); }
+        } catch { alert("匯入失敗：不是有效的邀請見面卡片方案"); }
     };
 
     if (editingCSS) {
         return (
-            <PageShell title="全局聊天室 CSS" onBack={() => setEditingCSS(false)} className="absolute inset-0 z-[110]">
+            <PageShell title="全域性聊天室 CSS" onBack={() => setEditingCSS(false)} className="absolute inset-0 z-[110]">
                 <div className="theme-section-page">
-                    <p className="ts-13 text-[var(--c-text)] mb-3 leading-relaxed">作用于所有私聊和群聊；单独会话 CSS 会覆盖这里，主页“外观 CSS”优先级最低。</p>
+                    <p className="ts-13 text-[var(--c-text)] mb-3 leading-relaxed">作用於所有私聊和群聊；單獨會話 CSS 會覆蓋這裡，主頁“外觀 CSS”優先順序最低。</p>
                     <textarea className="ui-textarea font-mono ts-13 leading-relaxed flex-1" style={{ minHeight: 320, resize: "none" }} value={draftCSS} onChange={event => setDraftCSS(event.target.value)} spellCheck={false} placeholder={CHAT_SESSION_CSS_EXAMPLE} />
                     <div className="flex gap-2 mt-3 items-center">
                         <CSSSchemeBar target="chat_session" currentCSS={draftCSS} onLoad={setDraftCSS} />
                         <button className="ui-btn ui-btn-outline flex-1" onClick={() => setDraftCSS(CHAT_SESSION_CSS_EXAMPLE)}>示例</button>
                         <button className="ui-btn ui-btn-outline flex-1" onClick={() => setDraftCSS("")}>清除</button>
-                        <button className="ui-btn ui-btn-soft-action flex-1" onClick={() => { setCustomCSS(draftCSS); saveSettings({ globalChatCustomCSS: draftCSS }); setEditingCSS(false); }}>应用</button>
+                        <button className="ui-btn ui-btn-soft-action flex-1" onClick={() => { setCustomCSS(draftCSS); saveSettings({ globalChatCustomCSS: draftCSS }); setEditingCSS(false); }}>應用</button>
                     </div>
                 </div>
             </PageShell>
@@ -256,27 +256,27 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
 
     if (editingMeetingInvite) {
         return (
-            <PageShell title="邀请见面卡片 CSS 样式" onBack={() => setEditingMeetingInvite(false)} className="absolute inset-0 z-[110]">
+            <PageShell title="邀請見面卡片 CSS 樣式" onBack={() => setEditingMeetingInvite(false)} className="absolute inset-0 z-[110]">
                 <div className="theme-section-page flex flex-col gap-3">
                     <div className="menu-group">
                         <div className="menu-item">
-                            <div className="menu-label-group"><span className="menu-label">启用自定义卡片</span><span className="menu-desc">关闭时使用 Float 默认邀请卡片</span></div>
+                            <div className="menu-label-group"><span className="menu-label">啟用自定義卡片</span><span className="menu-desc">關閉時使用 Float 預設邀請卡片</span></div>
                             <Toggle checked={draftMeetingInvite.mode === "custom"} onChange={checked => setDraftMeetingInvite(current => ({ ...current, mode: checked ? "custom" : "native" }))} />
                         </div>
                     </div>
                     {draftMeetingInvite.mode === "custom" ? <>
-                        <label className="ts-13 font-medium text-[var(--c-text-title)]">输出契约</label>
-                        <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 130, resize: "vertical" }} value={draftMeetingInvite.contract} onChange={event => setDraftMeetingInvite(current => ({ ...current, contract: event.target.value }))} placeholder="告诉 AI 何时发起邀请，并列出卡片要填写的 key=value 字段" />
-                        <label className="ts-13 font-medium text-[var(--c-text-title)]">输出渲染</label>
-                        <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 210, resize: "vertical" }} value={draftMeetingInvite.renderHtml} onChange={event => setDraftMeetingInvite(current => ({ ...current, renderHtml: event.target.value }))} placeholder="完整 HTML / CSS / JS；按钮使用 data-meeting-action=accept 或 decline" />
+                        <label className="ts-13 font-medium text-[var(--c-text-title)]">輸出契約</label>
+                        <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 130, resize: "vertical" }} value={draftMeetingInvite.contract} onChange={event => setDraftMeetingInvite(current => ({ ...current, contract: event.target.value }))} placeholder="告訴 AI 何時發起邀請，並列出卡片要填寫的 key=value 欄位" />
+                        <label className="ts-13 font-medium text-[var(--c-text-title)]">輸出渲染</label>
+                        <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 210, resize: "vertical" }} value={draftMeetingInvite.renderHtml} onChange={event => setDraftMeetingInvite(current => ({ ...current, renderHtml: event.target.value }))} placeholder="完整 HTML / CSS / JS；按鈕使用 data-meeting-action=accept 或 decline" />
                         <div className="flex items-center justify-between gap-2">
-                            <label className="ts-13 font-medium text-[var(--c-text-title)]">预览</label>
-                            <button type="button" className="ui-btn ui-btn-ghost h-8 w-8 p-0" onClick={() => setMeetingPreviewHtml(draftMeetingInvite.renderHtml)} aria-label="运行预览" title="运行预览"><Play size={15} /></button>
+                            <label className="ts-13 font-medium text-[var(--c-text-title)]">預覽</label>
+                            <button type="button" className="ui-btn ui-btn-ghost h-8 w-8 p-0" onClick={() => setMeetingPreviewHtml(draftMeetingInvite.renderHtml)} aria-label="執行預覽" title="執行預覽"><Play size={15} /></button>
                         </div>
-                        <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 100, resize: "vertical" }} value={draftMeetingInvite.previewRaw} onChange={event => setDraftMeetingInvite(current => ({ ...current, previewRaw: event.target.value }))} placeholder="可编辑的示例数据" />
+                        <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 100, resize: "vertical" }} value={draftMeetingInvite.previewRaw} onChange={event => setDraftMeetingInvite(current => ({ ...current, previewRaw: event.target.value }))} placeholder="可編輯的示例資料" />
                         {meetingPreviewHtml.trim() ? (
                             <div className="rounded-2xl border border-[var(--c-card-border)] p-3" style={{ maxHeight: "55vh", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
-                                <CustomStatusFrame html={meetingPreviewHtml} raw={draftMeetingInvite.previewRaw} kind="meeting" title="邀请见面卡片预览" />
+                                <CustomStatusFrame html={meetingPreviewHtml} raw={draftMeetingInvite.previewRaw} kind="meeting" title="邀請見面卡片預覽" />
                             </div>
                         ) : null}
                     </> : null}
@@ -286,12 +286,12 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                             const next = { mode: "native", contract: DEFAULT_MEETING_INVITE_CONTRACT, renderHtml: DEFAULT_MEETING_INVITE_RENDER, previewRaw: DEFAULT_MEETING_INVITE_PREVIEW } as MeetingInviteCardConfig;
                             setDraftMeetingInvite(next);
                             setMeetingPreviewHtml(next.renderHtml);
-                        }}>恢复默认</button>
+                        }}>恢復預設</button>
                         <button className="ui-btn ui-btn-soft-action flex-1" onClick={() => {
                             setMeetingInvite(draftMeetingInvite);
                             saveSettings({ meetingInviteCard: draftMeetingInvite });
                             setEditingMeetingInvite(false);
-                        }}>应用</button>
+                        }}>應用</button>
                     </div>
                 </div>
             </PageShell>
@@ -300,24 +300,24 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
 
     if (editingStatus) {
         return (
-            <PageShell title="全局私聊状态栏" onBack={() => setEditingStatus(false)} className="absolute inset-0 z-[110]">
+            <PageShell title="全域性私聊狀態列" onBack={() => setEditingStatus(false)} className="absolute inset-0 z-[110]">
                 <div className="theme-section-page flex flex-col gap-3">
                     <div className="menu-group">
                         <div className="menu-item">
-                            <div className="menu-label-group"><span className="menu-label">启用自定义状态栏</span><span className="menu-desc">关闭时使用 Float 原生状态栏</span></div>
+                            <div className="menu-label-group"><span className="menu-label">啟用自定義狀態列</span><span className="menu-desc">關閉時使用 Float 原生狀態列</span></div>
                             <Toggle checked={draftStatus.mode === "custom"} onChange={checked => setDraftStatus(current => ({ ...current, mode: checked ? "custom" : "native" }))} />
                         </div>
                     </div>
                     {draftStatus.mode === "custom" && <>
-                        <label className="ts-13 font-medium text-[var(--c-text-title)]">输出契约</label>
-                        <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 150, resize: "vertical" }} value={draftStatus.contract} onChange={event => setDraftStatus(current => ({ ...current, contract: event.target.value }))} placeholder="告诉 AI 状态栏需要输出哪些字段与格式" />
+                        <label className="ts-13 font-medium text-[var(--c-text-title)]">輸出契約</label>
+                        <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 150, resize: "vertical" }} value={draftStatus.contract} onChange={event => setDraftStatus(current => ({ ...current, contract: event.target.value }))} placeholder="告訴 AI 狀態列需要輸出哪些欄位與格式" />
                         <label className="ts-13 font-medium text-[var(--c-text-title)]">渲染 HTML</label>
                         <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 220, resize: "vertical" }} value={draftStatus.renderHtml} onChange={event => setDraftStatus(current => ({ ...current, renderHtml: event.target.value }))} placeholder="完整 HTML / CSS / JS" />
                     </>}
                     <div className="flex gap-2 items-center">
                         <CSSSchemeBar target={STATUS_REGION_SCHEME_TARGET} currentCSS={statusPayload} onLoad={loadStatusPayload} />
-                        <button className="ui-btn ui-btn-outline flex-1" onClick={() => setDraftStatus({ mode: "native", contract: "", renderHtml: "", previewRaw: "" })}>恢复原生</button>
-                        <button className="ui-btn ui-btn-soft-action flex-1" onClick={() => { setStatus(draftStatus); saveStatusRegionConfig(GLOBAL_CHAT_STATUS_REGION_ID, draftStatus); setEditingStatus(false); }}>应用</button>
+                        <button className="ui-btn ui-btn-outline flex-1" onClick={() => setDraftStatus({ mode: "native", contract: "", renderHtml: "", previewRaw: "" })}>恢復原生</button>
+                        <button className="ui-btn ui-btn-soft-action flex-1" onClick={() => { setStatus(draftStatus); saveStatusRegionConfig(GLOBAL_CHAT_STATUS_REGION_ID, draftStatus); setEditingStatus(false); }}>應用</button>
                     </div>
                 </div>
             </PageShell>
@@ -325,24 +325,24 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
     }
 
     return (
-        <PageShell title="全局聊天信息" onBack={onBack} className="absolute inset-0 z-[100]">
+        <PageShell title="全域性聊天資訊" onBack={onBack} className="absolute inset-0 z-[100]">
             <div className="page-menu chat-info-menu">
-                <div className="px-4 pb-2 ts-12 text-[var(--c-text)] opacity-65">单独会话设置优先于这里；这里只改变聊天室，不会修改主页用户资料。状态栏仍仅用于私聊。</div>
+                <div className="px-4 pb-2 ts-12 text-[var(--c-text)] opacity-65">單獨會話設定優先於這裡；這裡只改變聊天室，不會修改主頁使用者資料。狀態列仍僅用於私聊。</div>
                 <div className="menu-group">
                     <div className="menu-item cursor-pointer" role="button" tabIndex={0} onClick={() => avatarInputRef.current?.click()} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") avatarInputRef.current?.click(); }}>
                         <User size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">用户头像</span><span className="menu-desc">所有私聊和群聊默认使用</span></div>
+                        <div className="menu-label-group"><span className="menu-label">使用者頭像</span><span className="menu-desc">所有私聊和群聊預設使用</span></div>
                         <div className="menu-right gap-2">
-                            {avatar ? <img src={avatar} className="h-9 w-9 rounded-full object-cover" alt="全局聊天头像" /> : <span className="menu-desc">跟随用户资料</span>}
-                            {avatar && <button aria-label="清除全局聊天头像" onClick={event => { event.stopPropagation(); setAvatar(""); saveSettings({ globalChatUserAvatar: "" }); }}><X size={15} /></button>}
+                            {avatar ? <img src={avatar} className="h-9 w-9 rounded-full object-cover" alt="全域性聊天頭像" /> : <span className="menu-desc">跟隨使用者資料</span>}
+                            {avatar && <button aria-label="清除全域性聊天頭像" onClick={event => { event.stopPropagation(); setAvatar(""); saveSettings({ globalChatUserAvatar: "" }); }}><X size={15} /></button>}
                             <ChevronRight size={16} />
                         </div>
                     </div>
                     <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={event => { void changeAvatar(event.target.files?.[0]); event.target.value = ""; }} />
                     <button className="menu-item" onClick={() => { setDraftStatus(status); setEditingStatus(true); }}>
                         <LayoutPanelTop size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">私聊状态栏</span><span className="menu-desc">可从状态栏资源方案导入</span></div>
-                        <div className="menu-right"><span className="menu-desc mr-1">{isCustomStatusRegionActive(status) ? "自定义" : "原生"}</span><ChevronRight size={16} /></div>
+                        <div className="menu-label-group"><span className="menu-label">私聊狀態列</span><span className="menu-desc">可從狀態列資源方案匯入</span></div>
+                        <div className="menu-right"><span className="menu-desc mr-1">{isCustomStatusRegionActive(status) ? "自定義" : "原生"}</span><ChevronRight size={16} /></div>
                     </button>
                     <button className="menu-item" onClick={() => {
                         setDraftMeetingInvite(meetingInvite);
@@ -350,32 +350,32 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                         setEditingMeetingInvite(true);
                     }}>
                         <LayoutPanelTop size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">邀请见面卡片 CSS 样式</span><span className="menu-desc">自定义输出契约、输出渲染与预览</span></div>
-                        <div className="menu-right"><span className="menu-desc mr-1">{meetingInvite.mode === "custom" ? "自定义" : "默认"}</span><ChevronRight size={16} /></div>
+                        <div className="menu-label-group"><span className="menu-label">邀請見面卡片 CSS 樣式</span><span className="menu-desc">自定義輸出契約、輸出渲染與預覽</span></div>
+                        <div className="menu-right"><span className="menu-desc mr-1">{meetingInvite.mode === "custom" ? "自定義" : "預設"}</span><ChevronRight size={16} /></div>
                     </button>
                     <div className="menu-item cursor-pointer" role="button" tabIndex={0} onClick={() => backgroundInputRef.current?.click()} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") backgroundInputRef.current?.click(); }}>
                         <ImageIcon size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">聊天背景</span><span className="menu-desc">所有私聊和群聊默认使用</span></div>
+                        <div className="menu-label-group"><span className="menu-label">聊天背景</span><span className="menu-desc">所有私聊和群聊預設使用</span></div>
                         <div className="menu-right gap-2">
-                            {backgroundPreview ? <img src={backgroundPreview} className="h-9 w-9 rounded-lg object-cover" alt="全局聊天背景" /> : <span className="menu-desc">未设置</span>}
-                            {background && <button aria-label="清除全局聊天背景" onClick={event => { event.stopPropagation(); setBackground(""); saveSettings({ globalChatBackgroundImage: "" }); }}><X size={15} /></button>}
+                            {backgroundPreview ? <img src={backgroundPreview} className="h-9 w-9 rounded-lg object-cover" alt="全域性聊天背景" /> : <span className="menu-desc">未設定</span>}
+                            {background && <button aria-label="清除全域性聊天背景" onClick={event => { event.stopPropagation(); setBackground(""); saveSettings({ globalChatBackgroundImage: "" }); }}><X size={15} /></button>}
                             <ChevronRight size={16} />
                         </div>
                     </div>
                     <input ref={backgroundInputRef} type="file" accept="image/*" className="hidden" onChange={event => { void changeBackground(event.target.files?.[0]); event.target.value = ""; }} />
                     <button className="menu-item" onClick={() => { setDraftCSS(customCSS); setEditingCSS(true); }}>
                         <Code size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">聊天室自定义 CSS 样式</span><span className="menu-desc">与单独私聊共用资源方案</span></div>
-                        <div className="menu-right"><span className="menu-desc mr-1">{customCSS ? "已设置" : "未设置"}</span><ChevronRight size={16} /></div>
+                        <div className="menu-label-group"><span className="menu-label">聊天室自定義 CSS 樣式</span><span className="menu-desc">與單獨私聊共用資源方案</span></div>
+                        <div className="menu-right"><span className="menu-desc mr-1">{customCSS ? "已設定" : "未設定"}</span><ChevronRight size={16} /></div>
                     </button>
                     <button className="menu-item" onClick={resetAllSessionCSS}>
                         <RotateCcw size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">全部角色恢复默认</span><span className="menu-desc">清除所有私聊和群聊的单独 CSS，改用全局样式</span></div>
+                        <div className="menu-label-group"><span className="menu-label">全部角色恢復預設</span><span className="menu-desc">清除所有私聊和群聊的單獨 CSS，改用全域性樣式</span></div>
                         <div className="menu-right" />
                     </button>
                     <div className="menu-item">
                         <ImageIcon size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">传入最近图片</span><span className="menu-desc">所有私聊和群聊的默认视觉上下文数量</span></div>
+                        <div className="menu-label-group"><span className="menu-label">傳入最近圖片</span><span className="menu-desc">所有私聊和群聊的預設視覺上下文數量</span></div>
                         <div className="menu-right gap-2">
                             <button className="ui-btn ui-btn-ghost h-8 w-8 p-0" onClick={() => changeVisionLimit(visionLimit - 1)} disabled={visionLimit <= 0}>-</button>
                             <input type="number" min={0} max={MAX_VISION_IMAGE_PROMPT_LIMIT} value={visionLimit} onChange={event => changeVisionLimit(event.target.value)} className="ui-input h-8 w-14 text-center" />

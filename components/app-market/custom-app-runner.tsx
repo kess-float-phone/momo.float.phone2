@@ -164,24 +164,24 @@ html, body { min-height: 100%; }
   var toolHandlers = {};
   var seq = 0;
 
-  // ── 首屏失败上报 ──
-  // 沙盒里的异常既不冒泡到宿主 React，也不显示在界面上，出事就是一片白。
-  // 这里把未捕获异常收集起来，并在首屏后检查有没有真的画出东西，
-  // 没画出来就连同错误一起报给宿主，由宿主弹失败面板。
+  // ── 首屏失敗上報 ──
+  // 沙盒裡的異常既不冒泡到宿主 React，也不顯示在介面上，出事就是一片白。
+  // 這裡把未捕獲異常收集起來，並在首屏後檢查有沒有真的畫出東西，
+  // 沒畫出來就連同錯誤一起報給宿主，由宿主彈失敗面板。
   var bootErrors = [];
   function reportError(text){
     if (!text) return;
     var line = String(text).slice(0, 300);
     if (bootErrors.length < 8 && bootErrors.indexOf(line) < 0) bootErrors.push(line);
   }
-  // 诊断信息是要粘给别人看的：包内资源都被改写成了 data: URL，原样打出来就是
-  // 一长串 base64 把整段诊断淹掉；外链则可能把 query 里的 token 一起带出去。
+  // 診斷資訊是要粘給別人看的：包內資源都被改寫成了 data: URL，原樣打出來就是
+  // 一長串 base64 把整段診斷淹掉；外鏈則可能把 query 裡的 token 一起帶出去。
   function briefUrl(raw){
     var url = String(raw || '');
     if (url.slice(0, 5) === 'data:') {
       var meta = url.slice(5);
       var stop = meta.search(/[;,]/);
-      return 'data:' + (stop > 0 ? meta.slice(0, stop) : meta.slice(0, 24)) + '（包内资源）';
+      return 'data:' + (stop > 0 ? meta.slice(0, stop) : meta.slice(0, 24)) + '（包內資源）';
     }
     var cut = url.indexOf('?');
     if (cut > 0) url = url.slice(0, cut);
@@ -190,7 +190,7 @@ html, body { min-height: 100%; }
   window.addEventListener('error', function(event){
     var target = event && event.target;
     if (target && target !== window && target.tagName) {
-      reportError('资源加载失败：' + briefUrl(target.src || target.href || target.tagName));
+      reportError('資源載入失敗：' + briefUrl(target.src || target.href || target.tagName));
       return;
     }
     var err = event && event.error;
@@ -199,10 +199,10 @@ html, body { min-height: 100%; }
   }, true);
   window.addEventListener('unhandledrejection', function(event){
     var reason = event && event.reason;
-    reportError('未处理的 Promise 拒绝：' + String((reason && reason.message) || reason));
+    reportError('未處理的 Promise 拒絕：' + String((reason && reason.message) || reason));
   });
-  // 判「有没有渲染出东西」不能靠 getBoundingClientRect：沙盒 iframe 在某些容器里
-  // 会被跳过布局，元素尺寸全是 0，正常应用也会被误判成白屏。改看 DOM 本身。
+  // 判「有沒有渲染出東西」不能靠 getBoundingClientRect：沙盒 iframe 在某些容器裡
+  // 會被跳過佈局，元素尺寸全是 0，正常應用也會被誤判成白屏。改看 DOM 本身。
   function ownText(el){
     var text = '';
     for (var i = 0; i < el.childNodes.length; i++) {
@@ -229,7 +229,7 @@ html, body { min-height: 100%; }
   function checkBlank(){
     blankChecks += 1;
     if (renderedSomething()) return;
-    // 首屏还在加载、或应用在等一次异步请求时会短暂为空，连续几次都空才算真白屏
+    // 首屏還在載入、或應用在等一次非同步請求時會短暫為空，連續幾次都空才算真白屏
     if (blankChecks < 4 || document.readyState !== 'complete') {
       if (blankChecks < 8) setTimeout(checkBlank, 1200);
       return;
@@ -319,7 +319,7 @@ html, body { min-height: 100%; }
   function onEvent(eventName, handler){
     var key = String(eventName || '').trim();
     if (!key) throw new Error('AiPhone.on 需要 eventName');
-    if (typeof handler !== 'function') throw new Error('AiPhone.on 需要 handler 函数');
+    if (typeof handler !== 'function') throw new Error('AiPhone.on 需要 handler 函式');
     if (!eventHandlers[key]) eventHandlers[key] = [];
     eventHandlers[key].push(handler);
     request('events.subscribe', { event: key }).catch(function(err){
@@ -421,7 +421,7 @@ html, body { min-height: 100%; }
       handle: function(name, handler){
         var key = String(name || '').trim();
         if (!key) throw new Error('AiPhone.tools.handle 需要工具名或工具 id');
-        if (typeof handler !== 'function') throw new Error('AiPhone.tools.handle 需要 handler 函数');
+        if (typeof handler !== 'function') throw new Error('AiPhone.tools.handle 需要 handler 函式');
         toolHandlers[key] = handler;
         request('tools.registerHandler', { name: key }).catch(function(err){
           if (typeof console !== 'undefined' && console.warn) console.warn(err);
@@ -546,7 +546,7 @@ function hasPermission(app: InstalledCustomApp, permission: string): boolean {
 
 function collectionName(value: unknown): string {
   const text = String(value ?? "").trim().replace(/[^\w.-]+/g, "_").slice(0, 80);
-  if (!text) throw new Error("collection 不能为空。");
+  if (!text) throw new Error("collection 不能為空。");
   return text;
 }
 
@@ -555,29 +555,29 @@ function recordId(value?: unknown): string {
   return text || `rec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// ── 媒体库(media.*)──
-// APP 的音频/图片以 Blob 存 IndexedDB(复用聊天媒体库),db 记录里只存
-// media-store:// 引用。Blob 是磁盘背书的句柄,不占 JS 堆,也不进 kv 的
-// 全量内存缓存——这是大配音库不再压崩页面的根本解法。旧的 dataURL 数据
-// 原地不动,继续按字符串使用。
+// ── 媒體庫(media.*)──
+// APP 的音訊/圖片以 Blob 存 IndexedDB(複用聊天媒體庫),db 記錄裡只存
+// media-store:// 引用。Blob 是磁碟背書的控制代碼,不佔 JS 堆,也不進 kv 的
+// 全量記憶體快取——這是大配音庫不再壓崩頁面的根本解法。舊的 dataURL 資料
+// 原地不動,繼續按字串使用。
 const CUSTOM_APP_MEDIA_REFS_COLLECTION = "__media_refs";
-// 单件媒体上限(按 base64 长度计约 25MB),防止单次写入把宿主进程压崩
+// 單件媒體上限(按 base64 長度計約 25MB),防止單次寫入把宿主程序壓崩
 const CUSTOM_APP_MEDIA_MAX_BASE64_LENGTH = 34_000_000;
 
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result ?? ""));
-    reader.onerror = () => reject(new Error("媒体读取失败"));
+    reader.onerror = () => reject(new Error("媒體讀取失敗"));
     reader.readAsDataURL(blob);
   });
 }
 
 // ── 宿主代播(voice.play)──
-// APP 沙盒 iframe 里的 <audio> 会让 iOS 锁屏媒体卡片绑到 about:srcdoc(点了
-// 就把 PWA 导航到空白页);而 Web Audio 又会被 iOS 静音拨键掐掉输出。所以
-// 播放必须由宿主页面持有的 <audio> 元素来做:卡片绑到站点本身,点击无害,
-// 静音拨键也不影响媒体元素。
+// APP 沙盒 iframe 裡的 <audio> 會讓 iOS 鎖屏媒體卡片綁到 about:srcdoc(點了
+// 就把 PWA 導航到空白頁);而 Web Audio 又會被 iOS 靜音撥鍵掐掉輸出。所以
+// 播放必須由宿主頁面持有的 <audio> 元素來做:卡片綁到站點本身,點選無害,
+// 靜音撥鍵也不影響媒體元素。
 type FrameAudioChannel = { el: HTMLAudioElement; settle: (() => void) | null; objectUrl: string | null };
 
 const FRAME_AUDIO_UNLOCK_WAV = "data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgICA";
@@ -591,7 +591,7 @@ function cleanupFrameAudioChannel(entry: FrameAudioChannel): void {
   el.onended = null;
   el.onerror = null;
   el.loop = false;
-  // 清掉 src 让 iOS 撤下锁屏媒体卡片
+  // 清掉 src 讓 iOS 撤下鎖屏媒體卡片
   try { el.pause(); el.removeAttribute("src"); el.load(); } catch { /* ignore */ }
   if (entry.objectUrl) {
     try { URL.revokeObjectURL(entry.objectUrl); } catch { /* ignore */ }
@@ -599,8 +599,8 @@ function cleanupFrameAudioChannel(entry: FrameAudioChannel): void {
   }
 }
 
-// iOS 的播放解锁按元素记账:在用户手势窗口里让元素静音播一次,之后
-// 程序化 play() 才不会被自动播放策略拦截。
+// iOS 的播放解鎖按元素記賬:在使用者手勢窗口裡讓元素靜音播一次,之後
+// 程式化 play() 才不會被自動播放策略攔截。
 function unlockFrameAudioEl(el: HTMLAudioElement): void {
   if (el.dataset.unlocked === "1") return;
   try {
@@ -617,7 +617,7 @@ function unlockFrameAudioEl(el: HTMLAudioElement): void {
       el.muted = false;
       el.dataset.unlocked = "1";
     }
-  } catch { /* 解锁失败不阻断,播放时 APP 侧还有回落 */ }
+  } catch { /* 解鎖失敗不阻斷,播放時 APP 側還有回落 */ }
 }
 
 function ensureCharacterSession(characterId: string) {
@@ -687,7 +687,7 @@ async function pickCustomAppMedia(record: Record<string, unknown>): Promise<Reco
   return new Promise((resolve, reject) => {
     const input = document.createElement("input");
     input.type = "file";
-    // iOS「文件」App 对宽泛的 audio/* / video/* 常把具体文件灰掉,补上常见扩展名兜底
+    // iOS「檔案」App 對寬泛的 audio/* / video/* 常把具體檔案灰掉,補上常見副檔名兜底
     let accept = typeof record.accept === "string" ? record.accept : "";
     if (accept === "audio/*") accept = "audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.opus";
     else if (accept === "video/*") accept = "video/*,.mp4,.mov,.m4v,.webm";
@@ -822,14 +822,14 @@ export function CustomAppRunner({
   const frameObjectUrlsRef = useRef<Set<string>>(new Set());
   const onlineRoomRef = useRef<OnlineRoomConnection | null>(null);
 
-  // 联机房间随 APP 生命周期走：关 APP 即退房（房主退房 = 关房）
+  // 聯機房間隨 APP 生命週期走：關 APP 即退房（房主退房 = 關房）
   useEffect(() => () => {
     onlineRoomRef.current?.leave();
     onlineRoomRef.current = null;
   }, []);
   const [frameId] = useState(() => `custom_app_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
   const [bridgeReady, setBridgeReady] = useState(false);
-  // 应用首屏什么都没画出来时由 iframe 上报（见注入脚本里的 app.blank）
+  // 應用首屏什麼都沒畫出來時由 iframe 上報（見注入腳本里的 app.blank）
   const [frameFailure, setFrameFailure] = useState<CustomAppFailureDetail | null>(null);
   const isBackgroundRunner = Boolean(backgroundEvent || backgroundTool);
   const effectiveEmbedded = embedded || isBackgroundRunner;
@@ -837,11 +837,11 @@ export function CustomAppRunner({
   const syncHostedSafeArea = useCallback(() => {
     const frame = iframeRef.current;
     if (!frame) return;
-    // 实测胶囊按钮（菜单/关闭）几何：top 取其下沿（整体让位的保守值），
-    // bar* 取整行位置和右侧水平占位（供想与胶囊同排摆按钮的应用贴行对齐）。
-    // 元素不在（如嵌入模式）时退回 getPwaHostedSafeArea 的估算值。
-    // 下沿之后只留 4px：这段间隙与胶囊自身的 top 偏移是同一处留白的两半，
-    // 各留 8px 会叠成一整条，存量 APP（都吃 safe-top）的顶栏被整体推下去。
+    // 實測膠囊按鈕（選單/關閉）幾何：top 取其下沿（整體讓位的保守值），
+    // bar* 取整行位置和右側水平佔位（供想與膠囊同排擺按鈕的應用貼行對齊）。
+    // 元素不在（如嵌入模式）時退回 getPwaHostedSafeArea 的估算值。
+    // 下沿之後只留 4px：這段間隙與膠囊自身的 top 偏移是同一處留白的兩半，
+    // 各留 8px 會疊成一整條，存量 APP（都吃 safe-top）的頂欄被整體推下去。
     let measured;
     const capsule = frame.parentElement?.querySelector(".custom-app-runner-capsule");
     if (capsule) {
@@ -896,8 +896,8 @@ export function CustomAppRunner({
     return entry;
   }, []);
 
-  // 挂载发生在"打开 APP"那次点击的任务内(useLayoutEffect 同步执行),趁手势
-  // 窗口把代播元素解锁;之后宿主层的任何触摸(如返回胶囊)也会补解锁。
+  // 掛載發生在"開啟 APP"那次點選的任務內(useLayoutEffect 同步執行),趁手勢
+  // 視窗把代播元素解鎖;之後宿主層的任何觸控(如返回膠囊)也會補解鎖。
   useLayoutEffect(() => {
     const unlockAll = () => {
       unlockFrameAudioEl(getFrameAudioChannel("voice").el);
@@ -929,7 +929,7 @@ export function CustomAppRunner({
     const removal = await removeCustomAppRegistrationsAsync(app.id, { deleteResources: deleteData });
     const removalText = formatCustomAppRegistrationRemovalSummary(removal);
     await uninstallCustomAppAsync(app.id, { deleteData });
-    const base = deleteData ? `已卸载「${app.name}」并删除数据` : `已卸载「${app.name}」`;
+    const base = deleteData ? `已解除安裝「${app.name}」並刪除資料` : `已解除安裝「${app.name}」`;
     onNotice?.(removalText ? `${base}，${removalText}` : base);
     onClose();
   }, [app, onNotice, onClose]);
@@ -989,7 +989,7 @@ export function CustomAppRunner({
     }, "*");
   }, [backgroundEvent, frameId]);
 
-  // APP 关闭/卸载运行器时停掉定位监听，避免后台白耗电
+  // APP 關閉/解除安裝執行器時停掉定位監聽，避免後臺白耗電
   useEffect(() => () => {
     if (geoWatchIdRef.current != null && typeof navigator !== "undefined" && navigator.geolocation) {
       navigator.geolocation.clearWatch(geoWatchIdRef.current);
@@ -1042,13 +1042,13 @@ export function CustomAppRunner({
 
   const requirePermission = useCallback((permission: string) => {
     if (!hasPermission(app, permission)) {
-      throw new Error(`应用未声明权限：${permission}`);
+      throw new Error(`應用未宣告許可權：${permission}`);
     }
   }, [app]);
 
   const requireAnyPermission = useCallback((permissions: string[]) => {
     if (permissions.some(permission => hasPermission(app, permission))) return;
-    throw new Error(`应用未声明权限：${permissions.join(" 或 ")}`);
+    throw new Error(`應用未宣告許可權：${permissions.join(" 或 ")}`);
   }, [app]);
 
   const handleBridgeRequest = useCallback(async (action: string, payload: unknown): Promise<BridgeResult> => {
@@ -1110,7 +1110,7 @@ export function CustomAppRunner({
       const eventName = String(record.event ?? record.name ?? "").trim();
       if (!eventName) throw new Error("events.subscribe 缺少 event。");
       if (!declaredEvents.has(eventName) && !declaredEvents.has("*")) {
-        throw new Error(`manifest.extensions.events 未声明事件：${eventName}`);
+        throw new Error(`manifest.extensions.events 未宣告事件：${eventName}`);
       }
       if (eventName === "chat.message.created") requireAnyPermission(["chat.read", "chat.read.background"]);
       subscribedEventsRef.current.add(eventName);
@@ -1135,7 +1135,7 @@ export function CustomAppRunner({
       const toolKey = String(record.name ?? record.id ?? record.tool ?? "").trim();
       if (!toolKey) throw new Error("tools.registerHandler 缺少工具名。");
       if (declaredToolKeys.size > 0 && !declaredToolKeys.has(toolKey)) {
-        throw new Error(`manifest.extensions.tools 未声明工具 handler：${toolKey}`);
+        throw new Error(`manifest.extensions.tools 未宣告工具 handler：${toolKey}`);
       }
       registeredToolHandlersRef.current.add(toolKey);
       if (backgroundTool) window.setTimeout(postBackgroundToolIfReady, 0);
@@ -1180,7 +1180,7 @@ export function CustomAppRunner({
         characterId,
         sourceEngine: "custom_app",
       });
-      return result ?? { name, success: false, error: "工具没有返回结果。" };
+      return result ?? { name, success: false, error: "工具沒有返回結果。" };
     }
 
     if (action.startsWith("room.") || action.startsWith("cloud.")) {
@@ -1200,7 +1200,7 @@ export function CustomAppRunner({
           return true;
         }
         if (!["put", "get", "list", "update", "delete", "takeRandom"].includes(cloudAction)) {
-          throw new Error(`未知云端动作：${action}`);
+          throw new Error(`未知雲端動作：${action}`);
         }
         const response = await onlineCloudApi({
           action: cloudAction,
@@ -1273,7 +1273,7 @@ export function CustomAppRunner({
         }
         return true;
       }
-      if (!current) throw new Error("当前没有已连接的联机房间，请先 room.create 或 room.join。");
+      if (!current) throw new Error("當前沒有已連線的聯機房間，請先 room.create 或 room.join。");
       if (action === "room.report") {
         await submitContentReport({
           contentType: "online_room",
@@ -1288,7 +1288,7 @@ export function CustomAppRunner({
       }
       if (action === "room.setState") {
         const state = record.state ?? record.data;
-        if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("room.setState 需要对象 state。");
+        if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("room.setState 需要物件 state。");
         await current.setState(state as Record<string, unknown>);
         return true;
       }
@@ -1303,7 +1303,7 @@ export function CustomAppRunner({
         onlineRoomRef.current = null;
         return true;
       }
-      throw new Error(`未知联机动作：${action}`);
+      throw new Error(`未知聯機動作：${action}`);
     }
 
     if (action.startsWith("db.")) {
@@ -1371,13 +1371,13 @@ export function CustomAppRunner({
       let src = rawSrc;
       let mediaObjectUrl: string | null = null;
       if (isMediaStoreRef(rawSrc)) {
-        // 媒体库引用:宿主直接读 Blob 转 objectURL,音频数据不过桥
+        // 媒體庫引用:宿主直接讀 Blob 轉 objectURL,音訊資料不過橋
         const media = await loadMediaBlob(rawSrc);
-        if (!media) throw new Error("voice.play 找不到对应媒体,可能已被删除。");
+        if (!media) throw new Error("voice.play 找不到對應媒體,可能已被刪除。");
         mediaObjectUrl = URL.createObjectURL(media.blob);
         src = mediaObjectUrl;
       } else if (!src.startsWith("data:audio/") && !src.startsWith("blob:")) {
-        throw new Error("voice.play 需要音频 dataUrl 或 media-store:// 引用。");
+        throw new Error("voice.play 需要音訊 dataUrl 或 media-store:// 引用。");
       }
       const entry = getFrameAudioChannel(channel);
       const prevSettle = entry.settle;
@@ -1393,7 +1393,7 @@ export function CustomAppRunner({
       if (el.loop) {
         try { await el.play(); } catch (err) {
           cleanupFrameAudioChannel(entry);
-          throw new Error(`宿主音频播放被拦截:${err instanceof Error ? err.message : String(err)}`);
+          throw new Error(`宿主音訊播放被攔截:${err instanceof Error ? err.message : String(err)}`);
         }
         return { ok: true, loop: true };
       }
@@ -1415,10 +1415,10 @@ export function CustomAppRunner({
         };
         entry.settle = settle;
         el.onended = settle;
-        el.onerror = () => fail("宿主音频解码或播放失败");
+        el.onerror = () => fail("宿主音訊解碼或播放失敗");
         const p = el.play();
         if (p && typeof p.catch === "function") {
-          p.catch(err => fail(`宿主音频播放被拦截:${err instanceof Error ? err.message : String(err)}`));
+          p.catch(err => fail(`宿主音訊播放被攔截:${err instanceof Error ? err.message : String(err)}`));
         }
       });
     }
@@ -1435,7 +1435,7 @@ export function CustomAppRunner({
       }
       if (!base64) throw new Error("media.put 需要 dataUrl 或 base64。");
       if (base64.length > CUSTOM_APP_MEDIA_MAX_BASE64_LENGTH) {
-        throw new Error("media.put 单个媒体不能超过 25MB。");
+        throw new Error("media.put 單個媒體不能超過 25MB。");
       }
       const stored = await storeMediaBase64(base64, declaredMime);
       const refRows = readCustomAppCollection(app.id, CUSTOM_APP_MEDIA_REFS_COLLECTION);
@@ -1451,13 +1451,13 @@ export function CustomAppRunner({
       if (!isMediaStoreRef(ref)) throw new Error("media.get 需要 media-store:// 引用。");
       const refRows = readCustomAppCollection(app.id, CUSTOM_APP_MEDIA_REFS_COLLECTION);
       if (!refRows.some(row => String(row.id) === ref)) {
-        throw new Error("media.get 只能读取本 APP 存入的媒体。");
+        throw new Error("media.get 只能讀取本 APP 存入的媒體。");
       }
       const media = await loadMediaBlob(ref);
       if (!media) return null;
-      // 一律返回 dataURL:宿主创建的 blob objectURL 在沙盒 iframe(空源)里
-      // 会被同源规则拒载,APP 根本用不了。音频播放走 voice.play(宿主自播)
-      // 不经过这里,所以大文件驻留内存的问题只剩"正在显示的图片",可接受。
+      // 一律返回 dataURL:宿主建立的 blob objectURL 在沙盒 iframe(空源)裡
+      // 會被同源規則拒載,APP 根本用不了。音訊播放走 voice.play(宿主自播)
+      // 不經過這裡,所以大檔案駐留記憶體的問題只剩"正在顯示的圖片",可接受。
       return { ref, mime: media.mimeType, dataUrl: await blobToDataUrl(media.blob) };
     }
     if (action === "media.revoke") {
@@ -1516,8 +1516,8 @@ export function CustomAppRunner({
       requirePermission("voice.stt");
       return recognizeCustomAppSpeech(app, record);
     }
-    // 录一段麦克风音频回传给 APP。沿用 voice.stt 权限:两者都是「听麦克风」,
-    // 装应用时那一条授权说明已经覆盖了麦克风采集。
+    // 錄一段麥克風音訊回傳給 APP。沿用 voice.stt 許可權:兩者都是「聽麥克風」,
+    // 裝應用時那一條授權說明已經覆蓋了麥克風採集。
     if (action === "voice.record") {
       requirePermission("voice.stt");
       return recordCustomAppSpeech(record);
@@ -1562,12 +1562,12 @@ export function CustomAppRunner({
       return saveCustomAppMedia(record);
     }
 
-    // 定位：沙盒 iframe 是不透明源拿不到 navigator.geolocation 权限，由宿主页面代理
+    // 定位：沙盒 iframe 是不透明源拿不到 navigator.geolocation 許可權，由宿主頁面代理
     if (action === "geo.get") {
       requirePermission("geo.read");
       return new Promise((resolve, reject) => {
         if (typeof navigator === "undefined" || !navigator.geolocation) {
-          reject(new Error("当前设备或环境不支持定位。"));
+          reject(new Error("當前裝置或環境不支援定位。"));
           return;
         }
         navigator.geolocation.getCurrentPosition(
@@ -1577,7 +1577,7 @@ export function CustomAppRunner({
             accuracy: pos.coords.accuracy,
             timestamp: pos.timestamp,
           }),
-          err => reject(new Error(err?.message ? `定位失败：${err.message}` : "定位失败或未授权。")),
+          err => reject(new Error(err?.message ? `定位失敗：${err.message}` : "定位失敗或未授權。")),
           {
             enableHighAccuracy: record.highAccuracy !== false,
             timeout: Math.min(30000, Math.max(1000, Number(record.timeoutMs) || 10000)),
@@ -1589,7 +1589,7 @@ export function CustomAppRunner({
     if (action === "geo.watch.start") {
       requirePermission("geo.watch");
       if (typeof navigator === "undefined" || !navigator.geolocation) {
-        throw new Error("当前设备或环境不支持定位。");
+        throw new Error("當前裝置或環境不支援定位。");
       }
       if (geoWatchIdRef.current != null) navigator.geolocation.clearWatch(geoWatchIdRef.current);
       geoWatchIdRef.current = navigator.geolocation.watchPosition(
@@ -1599,7 +1599,7 @@ export function CustomAppRunner({
           accuracy: pos.coords.accuracy,
           timestamp: pos.timestamp,
         }),
-        err => postHostEvent("geo.error", { message: err?.message ?? "定位失败" }),
+        err => postHostEvent("geo.error", { message: err?.message ?? "定位失敗" }),
         { enableHighAccuracy: record.highAccuracy !== false, maximumAge: Math.max(0, Number(record.maximumAgeMs) || 5000) },
       );
       return { ok: true };
@@ -1698,7 +1698,7 @@ export function CustomAppRunner({
 
     if (action === "ai.generate") {
       requirePermission("ai.generate");
-      // 分流只看 APP 显式传参，避免 launchContext 里的 sessionId 误触发群聊模式
+      // 分流只看 APP 顯式傳參，避免 launchContext 裡的 sessionId 誤觸發群聊模式
       return isCustomAppGroupGenerateRecord(record)
         ? generateCustomAppGroupText(app, { ...launchRecord, ...record })
         : generateCustomAppText(app, { ...launchRecord, ...record });
@@ -1733,18 +1733,18 @@ export function CustomAppRunner({
 
     if (action === "ui.showSmsThread") {
       requirePermission("ui.sms");
-      onNotice?.("已触发短信界面（MVP 先以通知形式展示）。");
+      onNotice?.("已觸發簡訊介面（MVP 先以通知形式展示）。");
       return true;
     }
 
     if (action === "ui.showCallScreen") {
       requirePermission("ui.call");
-      onNotice?.("已触发通话界面（MVP 先以通知形式展示）。");
+      onNotice?.("已觸發通話介面（MVP 先以通知形式展示）。");
       return true;
     }
 
     if (action === "ui.confirm") {
-      const message = String(record.message ?? record.title ?? "确认操作？");
+      const message = String(record.message ?? record.title ?? "確認操作？");
       return window.confirm(message);
     }
 
@@ -1848,7 +1848,7 @@ export function CustomAppRunner({
       return payCustomAppWallet(app, record);
     }
 
-    throw new Error(`未知 AiPhone 动作：${action}`);
+    throw new Error(`未知 AiPhone 動作：${action}`);
   }, [app, backgroundEvent, backgroundTool, declaredEvents, declaredToolKeys, getFrameAudioChannel, launchContext, onClose, onNotice, postBackgroundEventIfReady, postBackgroundToolIfReady, postHostEvent, requireAnyPermission, requirePermission]);
 
   useEffect(() => {
@@ -1870,8 +1870,8 @@ export function CustomAppRunner({
     return () => window.removeEventListener(CHAT_MESSAGE_PUSHED_EVENT, handleChatMessagePushed);
   }, [app, isBackgroundRunner, postHostEvent]);
 
-  // 现实桥 bridge.data 事件·前台通道：APP 正打开时直接投递给 iframe
-  //（后台拉起由 desktop-shell 的广播监听负责，那边会跳过正在前台的 APP）
+  // 現實橋 bridge.data 事件·前臺通道：APP 正開啟時直接投遞給 iframe
+  //（後臺拉起由 desktop-shell 的廣播監聽負責，那邊會跳過正在前臺的 APP）
   useEffect(() => {
     if (isBackgroundRunner) return undefined;
     const handleBridgeData = (event: Event) => {
@@ -1913,7 +1913,7 @@ export function CustomAppRunner({
         reason: backgroundToolSentRef.current ? "timeout" : "handler_not_registered",
         error: backgroundToolSentRef.current
           ? `AiPhone tool timeout: ${backgroundTool.payload.tool.name}`
-          : `APP 未注册工具 handler：${toolInvocationKeys(backgroundTool.payload).join(" / ")}`,
+          : `APP 未註冊工具 handler：${toolInvocationKeys(backgroundTool.payload).join(" / ")}`,
       });
     }, Math.max(1000, backgroundTool.timeoutMs ?? CUSTOM_APP_BACKGROUND_RUNNER_TIMEOUT_MS));
     return () => window.clearTimeout(timeout);
@@ -1946,7 +1946,7 @@ export function CustomAppRunner({
         return;
       }
       if (record.type === "app.blank") {
-        // 后台跑批的 runner 本来就不出界面，不弹面板
+        // 後臺跑批的 runner 本來就不出介面，不彈面板
         if (isBackgroundRunner) return;
         const errors = Array.isArray(record.errors) ? record.errors.map(item => String(item)).filter(Boolean) : [];
         setFrameFailure({
@@ -1983,14 +1983,14 @@ export function CustomAppRunner({
     };
   }, [app, backgroundEvent, completeBackgroundEvent, frameId, handleBridgeRequest, isBackgroundRunner, postResponse]);
 
-  // 换应用/重开 iframe 时清掉上一次的失败态
+  // 換應用/重開 iframe 時清掉上一次的失敗態
   useEffect(() => { setFrameFailure(null); }, [srcDoc]);
 
   return (
     <div className={`custom-app-runner${embedded ? " custom-app-runner-embedded" : ""}`}>
       {!embedded ? (
         <div className="custom-app-runner-capsule">
-          <button type="button" className="cap-btn" onClick={() => { setMenuActionError(""); setMenuOpen(true); }} aria-label="应用菜单">
+          <button type="button" className="cap-btn" onClick={() => { setMenuActionError(""); setMenuOpen(true); }} aria-label="應用選單">
             <MoreHorizontal size={15} strokeWidth={2.4} />
           </button>
           <span className="cap-divider" />
@@ -2026,10 +2026,10 @@ export function CustomAppRunner({
 
       {menuOpen ? (
         <div className="app-market-overlay app-market-drawer-overlay" role="presentation" onClick={() => setMenuOpen(false)}>
-          <div className="app-market-sheet app-market-detail-sheet" role="dialog" aria-modal="true" aria-label="应用详情" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet app-market-detail-sheet" role="dialog" aria-modal="true" aria-label="應用詳情" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>应用详情</strong>
-              <button type="button" onClick={() => setMenuOpen(false)} aria-label="关闭">
+              <strong>應用詳情</strong>
+              <button type="button" onClick={() => setMenuOpen(false)} aria-label="關閉">
                 <X size={20} />
               </button>
             </div>
@@ -2040,16 +2040,16 @@ export function CustomAppRunner({
                 </span>
                 <div>
                   <strong>{app.name}</strong>
-                  <p>{app.description || "本地自定义 APP"}</p>
+                  <p>{app.description || "本地自定義 APP"}</p>
                   <span>{app.author || "本地作者"} · v{app.version}</span>
                 </div>
               </div>
               <div className="app-market-declaration-strip">
                 {[
-                  { file: "presets.json", label: "预设", Icon: Layers },
-                  { file: "regex.json", label: "正则", Icon: Sparkles },
-                  { file: "worldbooks.json", label: "世界书", Icon: FileJson },
-                  { file: "bindings.json", label: "默认绑定", Icon: CheckCircle2 },
+                  { file: "presets.json", label: "預設", Icon: Layers },
+                  { file: "regex.json", label: "正則", Icon: Sparkles },
+                  { file: "worldbooks.json", label: "世界書", Icon: FileJson },
+                  { file: "bindings.json", label: "預設繫結", Icon: CheckCircle2 },
                 ].map(item => {
                   const Icon = item.Icon;
                   const active = Object.values(app.assets).some(asset => asset.path.toLowerCase() === item.file);
@@ -2062,9 +2062,9 @@ export function CustomAppRunner({
                 })}
               </div>
               <div className="app-market-permissions">
-                <span>已授权能力</span>
+                <span>已授權能力</span>
                 {app.permissions.length === 0 ? (
-                  <p>未声明特殊权限。</p>
+                  <p>未宣告特殊許可權。</p>
                 ) : (
                   <ul>
                     {app.permissions.map(permission => (
@@ -2081,7 +2081,7 @@ export function CustomAppRunner({
                 </button>
                 <button type="button" className="app-market-danger" onClick={() => { setMenuOpen(false); setConfirmDelete(true); }} disabled={updating}>
                   <Trash2 size={18} />
-                  <span>卸载</span>
+                  <span>解除安裝</span>
                 </button>
               </div>
             </div>
@@ -2091,23 +2091,23 @@ export function CustomAppRunner({
 
       {confirmDelete ? (
         <div className="app-market-overlay" role="presentation" onClick={() => setConfirmDelete(false)}>
-          <div className="app-market-sheet" role="dialog" aria-modal="true" aria-label="卸载 APP" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet" role="dialog" aria-modal="true" aria-label="解除安裝 APP" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>卸载「{app.name}」？</strong>
-              <button type="button" onClick={() => setConfirmDelete(false)} aria-label="关闭">
+              <strong>解除安裝「{app.name}」？</strong>
+              <button type="button" onClick={() => setConfirmDelete(false)} aria-label="關閉">
                 <X size={20} />
               </button>
             </div>
             <div className="app-market-sheet-body">
               <p className="app-market-delete-copy">
-                将移除桌面图标、权限授权和运行文件。聊天历史里的 APP 卡片会保留。
+                將移除桌面圖示、許可權授權和執行檔案。聊天曆史裡的 APP 卡片會保留。
               </p>
               <div className="app-market-sheet-actions stacked">
                 <button type="button" className="app-market-secondary" onClick={() => void handleUninstall(false)}>
-                  卸载并保留数据
+                  解除安裝並保留資料
                 </button>
                 <button type="button" className="app-market-danger" onClick={() => void handleUninstall(true)}>
-                  卸载并删除数据
+                  解除安裝並刪除資料
                 </button>
                 <button type="button" className="app-market-secondary" onClick={() => setConfirmDelete(false)}>
                   取消

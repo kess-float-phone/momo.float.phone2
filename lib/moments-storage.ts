@@ -67,11 +67,11 @@ export function saveMomentPosts(posts: MomentPost[]): void {
     dbReplacePosts(posts);
 }
 
-// ── 朋友圈内容去重 ──
-// 同一条 AI 回复里的 [朋友圈] 块可能被多条路径重复派发（工具多轮循环复读、
-// 评论/回复/NPC 反应生成时回显原帖、离线推送后重放等），这里按
-// "作者 + 归一化文本 + 图片描述" 在时间窗口内判重，兜住所有入库来源。
-// 用户手动发帖（authorType === "user"）不做去重。
+// ── 朋友圈內容去重 ──
+// 同一條 AI 回覆裡的 [朋友圈] 塊可能被多條路徑重複派發（工具多輪迴圈復讀、
+// 評論/回覆/NPC 反應生成時回顯原帖、離線推送後重放等），這裡按
+// "作者 + 歸一化文本 + 圖片描述" 在時間視窗內判重，兜住所有入庫來源。
+// 使用者手動發帖（authorType === "user"）不做去重。
 const DUPLICATE_POST_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 function normalizeMomentText(value: string | undefined): string {
@@ -98,7 +98,7 @@ export function findRecentDuplicateMomentPost(
     return null;
 }
 
-/** 新增一条朋友圈；角色帖命中内容去重时丢弃并返回 null。 */
+/** 新增一條朋友圈；角色帖命中內容去重時丟棄並返回 null。 */
 export function addMomentPost(post: Omit<MomentPost, "id" | "likes" | "createdAt">): MomentPost | null {
     const duplicate = findRecentDuplicateMomentPost(post);
     if (duplicate) {
@@ -341,18 +341,18 @@ const MOMENTS_CONFIG_KEY = "ai_phone_moments_config_v1";
 registerKvMigration(MOMENTS_CONFIG_KEY);
 
 export type MomentsInteractionConfig = {
-    postIntervalMinHours: number;   // 发帖间隔最小（小时）
-    postIntervalMaxHours: number;   // 发帖间隔最大（小时）
-    firstCommentDelaySec: number;   // 首条评论延迟（秒）
-    commentGapSec: number;          // 后续评论间隔（秒）
-    npcReactionDelayMin: number;    // NPC互动延迟（分钟）
-    replyDelaySec: number;          // 回复评论延迟（秒）
-    commentProb: number;            // 评论概率 0-1
-    likeProb: number;               // 点赞概率 0-1
-    bilingualTranslationEnabled: boolean;   // 朋友圈外语正文自动附简中译文
-    collapseBilingualTranslation: boolean;  // 默认折叠中文译文
+    postIntervalMinHours: number;   // 發帖間隔最小（小時）
+    postIntervalMaxHours: number;   // 發帖間隔最大（小時）
+    firstCommentDelaySec: number;   // 首條評論延遲（秒）
+    commentGapSec: number;          // 後續評論間隔（秒）
+    npcReactionDelayMin: number;    // NPC互動延遲（分鐘）
+    replyDelaySec: number;          // 回覆評論延遲（秒）
+    commentProb: number;            // 評論機率 0-1
+    likeProb: number;               // 點贊機率 0-1
+    bilingualTranslationEnabled: boolean;   // 朋友圈外語正文自動附簡中譯文
+    collapseBilingualTranslation: boolean;  // 預設摺疊中文譯文
     bilingualTranslationPrompt: string;
-    // 禁止自动发帖的角色（只关调度发帖；评论/点赞/手动立即发帖不受影响）
+    // 禁止自動發帖的角色（只關排程發帖；評論/點贊/手動立即發帖不受影響）
     autoPostDisabledCharacterIds: string[];
 };
 

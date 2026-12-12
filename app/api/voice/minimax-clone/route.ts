@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     try {
         return await handleClone(request);
     } catch (err) {
-        // 不再裸抛 500:出网失败(本地 dev 需代理)/表单解析失败等都带上原因返回
+        // 不再裸拋 500:出網失敗(本地 dev 需代理)/表單解析失敗等都帶上原因返回
         const message = err instanceof Error ? err.message : String(err);
         return NextResponse.json({ error: "clone_failed", message: message.slice(0, 500) }, { status: 502 });
     }

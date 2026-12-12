@@ -1,6 +1,6 @@
 /**
- * 筑境 — 场景存档 IndexedDB 存储
- * 保存时自动嵌入用户导入模型的 blob 数据
+ * 築境 — 場景存檔 IndexedDB 儲存
+ * 儲存時自動嵌入使用者匯入模型的 blob 資料
  */
 
 import type { SceneObject } from "./scene-store";
@@ -13,7 +13,7 @@ export interface SavedScene {
   id: string;
   name: string;
   objects: SceneObject[];
-  /** 用户模型 blob 数据，key = 原始 modelUrl */
+  /** 使用者模型 blob 資料，key = 原始 modelUrl */
   blobs: Record<string, Blob>;
   createdAt: number;
   updatedAt: number;
@@ -51,7 +51,7 @@ export async function saveScene(name: string, objects: SceneObject[], existingId
   const id = existingId || `scene_${Date.now()}`;
   const now = Date.now();
 
-  // 收集用户模型的 blob 数据
+  // 收集使用者模型的 blob 資料
   const blobs: Record<string, Blob> = {};
   for (const obj of objects) {
     if (obj.modelUrl.startsWith("blob:")) {
@@ -79,18 +79,18 @@ export async function saveScene(name: string, objects: SceneObject[], existingId
   });
 }
 
-/** 加载场景，恢复 blob URL */
+/** 載入場景，恢復 blob URL */
 export async function loadScene(id: string): Promise<{ objects: SceneObject[]; name: string } | null> {
   const scene = await getScene(id);
   if (!scene) return null;
 
-  // 重建 blob URL 映射
+  // 重建 blob URL 對映
   const urlMap = new Map<string, string>();
   for (const [oldUrl, blob] of Object.entries(scene.blobs || {})) {
     urlMap.set(oldUrl, URL.createObjectURL(blob));
   }
 
-  // 替换对象中的旧 blob URL
+  // 替換物件中的舊 blob URL
   const objects = scene.objects.map((obj) => {
     if (urlMap.has(obj.modelUrl)) {
       return { ...obj, modelUrl: urlMap.get(obj.modelUrl)! };

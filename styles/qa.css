@@ -1,27 +1,27 @@
-/* ── 答疑 App：高级感黑灰色系 ─────────────────────────
-   Token 体系见 docs/qa-app-design-research.md 第一部分。
-   全部变量 scope 在 .qa-app-shell 内，不污染全局。 */
+/* ── 答疑 App：高階感黑灰色系 ─────────────────────────
+   Token 體系見 docs/qa-app-design-research.md 第一部分。
+   全部變數 scope 在 .qa-app-shell 內，不汙染全域性。 */
 
 .qa-app-shell {
   --qa-header-safe-top: max(12px, var(--page-header-safe-top, 48px));
-  /* 浅色（暖米白，Claude Light 风）：干净、无描边、柔和阴影 */
+  /* 淺色（暖米白，Claude Light 風）：乾淨、無描邊、柔和陰影 */
   --qa-bg-canvas: #fafaf7;
   --qa-bg-sidebar: #f3f2ec;
   --qa-bg-surface: #ffffff;
   --qa-bg-raised: #f0efe9;
   --qa-bg-overlay: #ffffff;
-  --qa-bg-code: #f3f2ec;      /* 代码块浅色（与浅色主题一致，Claude Light 风） */
-  /* 交互态（深 alpha 叠在浅底上） */
+  --qa-bg-code: #f3f2ec;      /* 程式碼塊淺色（與淺色主題一致，Claude Light 風） */
+  /* 互動態（深 alpha 疊在淺底上） */
   --qa-state-hover: rgba(60, 50, 30, 0.05);
   --qa-state-active: rgba(60, 50, 30, 0.09);
-  /* 边框（几乎不用；保留给极少数分隔） */
+  /* 邊框（幾乎不用；保留給極少數分隔） */
   --qa-border-subtle: rgba(40, 34, 20, 0.07);
   --qa-border-strong: rgba(40, 34, 20, 0.12);
-  /* 柔和阴影 */
+  /* 柔和陰影 */
   --qa-shadow-sm: 0 1px 3px rgba(40, 34, 20, 0.06);
   --qa-shadow-md: 0 4px 18px rgba(40, 34, 20, 0.09);
   --qa-shadow-lg: 0 10px 34px rgba(40, 34, 20, 0.12);
-  /* 文字层级（暖近黑） */
+  /* 文字層級（暖近黑） */
   --qa-text-primary: #2b2a26;
   --qa-text-secondary: #6a685f;
   --qa-text-tertiary: #9a978c;
@@ -46,7 +46,7 @@
   line-height: 1.72;
 }
 
-/* 氛围光：品牌紫极淡光晕 */
+/* 氛圍光：品牌紫極淡光暈 */
 .qa-ambient {
   position: absolute;
   top: -150px;
@@ -59,7 +59,7 @@
   z-index: 0;
 }
 
-/* ── 舞台（主内容层，抽屉打开时右移露出左侧列表）── */
+/* ── 舞臺（主內容層，抽屜開啟時右移露出左側列表）── */
 .qa-stage {
   position: absolute;
   inset: 0;
@@ -71,12 +71,12 @@
   will-change: transform;
 }
 .qa-stage.is-pushed {
-  transform: translateX(-73%);   /* 内容左移，露出右侧列表；左侧多留一点内容 */
-  border-radius: 0 26px 26px 0;   /* 交接处（右侧）圆角 */
-  box-shadow: 10px 0 40px rgba(40, 34, 20, 0.22);   /* 交接处（右侧）阴影 */
+  transform: translateX(-73%);   /* 內容左移，露出右側列表；左側多留一點內容 */
+  border-radius: 0 26px 26px 0;   /* 交接處（右側）圓角 */
+  box-shadow: 10px 0 40px rgba(40, 34, 20, 0.22);   /* 交接處（右側）陰影 */
   overflow: hidden;
 }
-/* 右移后盖在内容上的透明层，点按收起抽屉 */
+/* 右移後蓋在內容上的透明層，點按收起抽屜 */
 .qa-stage-scrim {
   position: absolute;
   inset: 0;
@@ -87,8 +87,8 @@
   cursor: pointer;
 }
 
-/* ── 顶栏 ── */
-/* 顶栏：与页面同色的不透明底 + 底缘柔和渐隐，内容滑上去在其后干净淡出（非毛玻璃） */
+/* ── 頂欄 ── */
+/* 頂欄：與頁面同色的不透明底 + 底緣柔和漸隱，內容滑上去在其後乾淨淡出（非毛玻璃） */
 .qa-header {
   position: absolute;
   top: 0;
@@ -102,8 +102,8 @@
   z-index: 10;
   background: transparent;
 }
-/* 渐进式模糊（黑市剧场剧情页同款）：顶部全模糊，向下用 mask 渐变过渡到无模糊，
-   无底色、无硬边界，内容滑到顶栏下方被柔和糊化后自然消隐 */
+/* 漸進式模糊（黑市劇場劇情頁同款）：頂部全模糊，向下用 mask 漸變過渡到無模糊，
+   無底色、無硬邊界，內容滑到頂欄下方被柔和糊化後自然消隱 */
 .qa-header::before {
   content: "";
   position: absolute;
@@ -128,7 +128,7 @@
   justify-content: flex-end;
   gap: 4px;
 }
-/* 标题做成圆角悬浮块：液态玻璃小胶囊，标题与副标题行距收紧 */
+/* 標題做成圓角懸浮塊：液態玻璃小膠囊，標題與副標題行距收緊 */
 .qa-header-center {
   flex-direction: column;
   align-items: center;
@@ -155,7 +155,7 @@
   letter-spacing: 0.02em;
 }
 
-/* 顶栏按钮：液态玻璃圆钮（现实桥 .rb-iconbtn 同构） */
+/* 頂欄按鈕：液態玻璃圓鈕（現實橋 .rb-iconbtn 同構） */
 .qa-icon-btn {
   display: flex;
   align-items: center;
@@ -184,15 +184,15 @@
   transition-duration: 0.12s;
 }
 
-/* ── 消息区 ── */
+/* ── 訊息區 ── */
 .qa-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  /* iOS 惯性滚动 + 边界橡皮筋回弹（contain 保留自身回弹但不牵动外层） */
+  /* iOS 慣性滾動 + 邊界橡皮筋回彈（contain 保留自身回彈但不牽動外層） */
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  /* 顶部留出顶栏高度；底部留足输入栏高度，避免最后一条被压住 */
+  /* 頂部留出頂欄高度；底部留足輸入欄高度，避免最後一條被壓住 */
   padding:
     calc(var(--qa-header-safe-top) + var(--page-header-content-height, 42px) + 8px)
     16px
@@ -209,7 +209,7 @@
   margin: 0 auto;
 }
 
-/* 用户消息：右对齐轻气泡 */
+/* 使用者訊息：右對齊輕氣泡 */
 .qa-msg-user-row {
   display: flex;
   justify-content: flex-end;
@@ -226,13 +226,13 @@
   word-break: break-word;
 }
 
-/* AI 回答：全宽文档流 */
+/* AI 回答：全寬文件流 */
 .qa-msg-assistant {
   color: var(--qa-text-primary);
   word-break: break-word;
 }
 
-/* 消息文本可长按选择复制（.phone-workspace 全局禁选，这里按内容白名单放开） */
+/* 訊息文本可長按選擇複製（.phone-workspace 全域性禁選，這裡按內容白名單放開） */
 .qa-msg-user,
 .qa-msg-assistant,
 .qa-markdown,
@@ -247,7 +247,7 @@
   animation: qa-shimmer 1.6s ease-in-out infinite;
 }
 
-/* 工具调用：折叠单行摘要 + 点开展开（Claude Code 风） */
+/* 工具呼叫：摺疊單行摘要 + 點開展開（Claude Code 風） */
 .qa-tools {
   display: flex;
   flex-direction: column;
@@ -279,7 +279,7 @@
 .qa-tool-row.is-fail .qa-tool-row-head {
   color: var(--qa-danger);
 }
-/* 流式活跃段的纯文本渲染（生成结束后换回 Markdown） */
+/* 流式活躍段的純文本渲染（生成結束後換回 Markdown） */
 .qa-stream-text {
   white-space: pre-wrap;
   word-break: break-word;
@@ -445,7 +445,7 @@
   color: var(--qa-accent-hover);
 }
 
-/* 代码块：比正文更深一档 */
+/* 程式碼塊：比正文更深一檔 */
 .qa-codeblock {
   margin: 0.7em 0;
   border-radius: 10px;
@@ -493,7 +493,7 @@
   color: var(--qa-text-primary);
 }
 
-/* ── 欢迎页 ── */
+/* ── 歡迎頁 ── */
 .qa-welcome {
   max-width: 68ch;
   margin: 0 auto;
@@ -563,8 +563,8 @@
   transform: scale(0.96);
 }
 
-/* ── 输入框 ── */
-/* 输入栏浮在消息上方，消息从下面滚过，玻璃才有内容可模糊 */
+/* ── 輸入框 ── */
+/* 輸入欄浮在訊息上方，訊息從下面滾過，玻璃才有內容可模糊 */
 .qa-composer-wrap {
   position: absolute;
   left: 0;
@@ -575,9 +575,9 @@
   pointer-events: none;
   background: transparent;
 }
-/* 渐进式模糊（与 .qa-header::before 上下对称）：底部全模糊，向上用 mask 渐变过渡到无模糊，
-   无底色、无硬边界，消息滑到输入栏下方被柔和糊化后自然消隐。
-   比顶栏更轻：模糊更浅、过渡距离更长、mask 曲线更缓，读起来是"淡出"而不是一条糊带 */
+/* 漸進式模糊（與 .qa-header::before 上下對稱）：底部全模糊，向上用 mask 漸變過渡到無模糊，
+   無底色、無硬邊界，訊息滑到輸入欄下方被柔和糊化後自然消隱。
+   比頂欄更輕：模糊更淺、過渡距離更長、mask 曲線更緩，讀起來是"淡出"而不是一條糊帶 */
 .qa-composer-wrap::before {
   content: "";
   position: absolute;
@@ -589,8 +589,8 @@
   -webkit-mask-image: linear-gradient(0deg, #000 0%, rgba(0, 0, 0, 0.55) 32%, rgba(0, 0, 0, 0.2) 64%, transparent 100%);
   mask-image: linear-gradient(0deg, #000 0%, rgba(0, 0, 0, 0.55) 32%, rgba(0, 0, 0, 0.2) 64%, transparent 100%);
 }
-/* 两行卡片：上文本框，下工具栏。无描边，柔和阴影 */
-/* 上下文用量：输入栏右上方的小装饰条，满 100% 自动压缩后回落 */
+/* 兩行卡片：上文本框，下工具欄。無描邊，柔和陰影 */
+/* 上下文用量：輸入欄右上方的小裝飾條，滿 100% 自動壓縮後回落 */
 .qa-context-meter {
   position: absolute;
   top: -18px;
@@ -643,7 +643,7 @@
   margin: 0 auto;
   padding: 12px 12px 10px;
   border-radius: 28px;
-  /* 液态玻璃面板：半透白 + 强模糊，消息从下方滚过时可见折射（现实桥 dock 同构） */
+  /* 液態玻璃面板：半透白 + 強模糊，訊息從下方滾過時可見折射（現實橋 dock 同構） */
   background: rgba(255, 255, 255, 0.62);
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
   backdrop-filter: blur(24px) saturate(1.6);
@@ -677,7 +677,7 @@
   color: var(--qa-text-tertiary);
 }
 
-/* 工具栏行 */
+/* 工具欄行 */
 .qa-composer-toolbar {
   display: flex;
   align-items: center;
@@ -691,7 +691,7 @@
   flex-shrink: 0;
 }
 
-/* 附图：+ 号入口、缩略图条、消息内图片、全屏查看 */
+/* 附圖：+ 號入口、縮圖條、訊息內圖片、全屏檢視 */
 .qa-attach-btn {
   color: var(--qa-text-secondary);
 }
@@ -857,7 +857,7 @@
 }
 .qa-image-viewer-close {
   position: absolute;
-  /* 避开手机壳状态栏（独立层级，会拦截点击） */
+  /* 避開手機殼狀態列（獨立層級，會攔截點選） */
   top: calc(var(--qa-header-safe-top) + 10px);
   right: 14px;
   width: 36px;
@@ -877,7 +877,7 @@
   flex: 1;
 }
 
-/* 圆形按钮（+/停止）——浅灰纯色底 */
+/* 圓形按鈕（+/停止）——淺灰純色底 */
 .qa-circle-btn {
   position: relative;
   flex-shrink: 0;
@@ -902,7 +902,7 @@
   transition-duration: 0.12s;
 }
 
-/* 发送按钮：品牌紫纯色圆钮（不做玻璃/渐变/高光） */
+/* 傳送按鈕：品牌紫純色圓鈕（不做玻璃/漸變/高光） */
 .qa-send-btn {
   color: #fff;
   background: var(--qa-accent);
@@ -920,7 +920,7 @@
   background: var(--qa-bg-raised);
 }
 
-/* 模型名 / 模式 胶囊 */
+/* 模型名 / 模式 膠囊 */
 .qa-model-pill,
 .qa-mode-pill {
   flex-shrink: 0;
@@ -941,7 +941,7 @@
   background: rgba(255, 255, 255, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8);
-  /* 模型名过长时省略，避免把右侧按钮挤出输入栏 */
+  /* 模型名過長時省略，避免把右側按鈕擠出輸入欄 */
   max-width: 34vw;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -963,8 +963,8 @@
   transform: scale(0.96);
 }
 
-/* ── 工坊内预览 ── */
-/* 预览按钮：品牌紫轻底，与纯紫发送键区分 */
+/* ── 工坊內預覽 ── */
+/* 預覽按鈕：品牌紫輕底，與純紫傳送鍵區分 */
 .qa-preview-btn {
   color: var(--qa-accent-hover);
   background: var(--qa-accent-subtle);
@@ -1010,7 +1010,7 @@
   font-size: 11.5px;
   color: var(--qa-text-tertiary);
 }
-/* 运行时全屏层：盖满工坊，内部直接挂完整 App 组件 */
+/* 執行時全屏層：蓋滿工坊，內部直接掛完整 App 元件 */
 .qa-preview-runtime {
   position: absolute;
   inset: 0;
@@ -1035,7 +1035,7 @@
   padding: 10px 28px;
 }
 
-/* ── 开发中弹层 ── */
+/* ── 開發中彈層 ── */
 .qa-devnotice-backdrop {
   position: absolute;
   inset: 0;
@@ -1075,7 +1075,7 @@
   flex-direction: column;
   gap: 8px;
 }
-/* 横排变体：取消/确认并列一行 */
+/* 橫排變體：取消/確認並列一行 */
 .qa-devnotice-actions.is-row {
   flex-direction: row;
 }
@@ -1117,7 +1117,7 @@
   to { transform: rotate(360deg); }
 }
 
-/* ── 底部弹出面板（仓库配置）── */
+/* ── 底部彈出面板（倉庫配置）── */
 .qa-sheet-backdrop {
   position: absolute;
   inset: 0;
@@ -1266,7 +1266,7 @@
   background: rgba(208, 86, 75, 0.1);
 }
 
-/* 模式切换段控件 */
+/* 模式切換段控制元件 */
 .qa-segment {
   display: flex;
   gap: 4px;
@@ -1291,7 +1291,7 @@
   color: var(--qa-text-primary);
   font-weight: 600;
 }
-/* 选中项加紫色下划线，让选中态一眼可见 */
+/* 選中項加紫色下劃線，讓選中態一眼可見 */
 .qa-segment-btn.is-active::after {
   content: "";
   display: block;
@@ -1426,7 +1426,7 @@
   to { opacity: 1; }
 }
 
-/* ── 会话抽屉（推挤式，白底，在舞台下方左侧）── */
+/* ── 會話抽屜（推擠式，白底，在舞臺下方左側）── */
 .qa-drawer {
   position: absolute;
   top: 0;
@@ -1460,9 +1460,9 @@
   font-size: 13px;
   color: var(--qa-text-tertiary);
 }
-/* 选中列表为灰色，不选中无底色 */
+/* 選中列表為灰色，不選中無底色 */
 .qa-drawer-item {
-  position: relative; /* 三点菜单的定位锚 */
+  position: relative; /* 三點選單的定位錨 */
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1496,7 +1496,7 @@
   font-size: 11.5px;
   color: var(--qa-text-tertiary);
 }
-/* 列表内删除键：白底抽屉里用扁平样式，覆盖玻璃圆钮 */
+/* 列表內刪除鍵：白底抽屜裡用扁平樣式，覆蓋玻璃圓鈕 */
 .qa-drawer-item-delete {
   width: 28px;
   height: 28px;
@@ -1514,7 +1514,7 @@
   opacity: 1;
   filter: none;
 }
-/* 列表内三点按钮：沿用删除键的扁平样式 */
+/* 列表內三點按鈕：沿用刪除鍵的扁平樣式 */
 .qa-drawer-item-more {
   width: 28px;
   height: 28px;
@@ -1532,14 +1532,14 @@
   opacity: 1;
   filter: none;
 }
-/* 标题前的置顶小图钉 */
+/* 標題前的置頂小圖釘 */
 .qa-drawer-pin-mark {
   display: inline-block;
   vertical-align: -1px;
   margin-right: 4px;
   color: var(--qa-accent);
 }
-/* 三点菜单：置顶 / 重命名 / 删除 */
+/* 三點選單：置頂 / 重新命名 / 刪除 */
 .qa-drawer-item-menu {
   position: absolute;
   top: 34px;
@@ -1573,7 +1573,7 @@
 .qa-drawer-menu-btn.is-danger {
   color: var(--qa-danger);
 }
-/* 底部创建新会话按钮 */
+/* 底部建立新會話按鈕 */
 .qa-drawer-foot {
   flex-shrink: 0;
   display: flex;
@@ -1581,25 +1581,25 @@
   gap: 8px;
   padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 16px);
 }
-/* 工坊配置：次级样式，与新对话并列 */
+/* 工坊配置：次級樣式，與新對話並列 */
 .qa-drawer-settings {
   background: var(--qa-bg-raised);
   color: var(--qa-text-secondary);
   box-shadow: none;
 }
 
-/* ── 消息操作菜单（长按 / 右键弹出：复制、编辑）── */
+/* ── 訊息操作選單（長按 / 右鍵彈出：複製、編輯）── */
 .qa-msg-wrap {
   position: relative;
-  /* 消息级懒渲染：视口外的消息跳过布局与绘制，降低长对话在输入框聚焦和视口 resize 时的开销。
-     浏览器首次跳过内容时使用预估高度，渲染后记住实际高度；不支持时自动回退。 */
+  /* 訊息級懶渲染：視口外的訊息跳過佈局與繪製，降低長對話在輸入框聚焦和視口 resize 時的開銷。
+     瀏覽器首次跳過內容時使用預估高度，渲染後記住實際高度；不支援時自動回退。 */
   content-visibility: auto;
   contain-intrinsic-size: auto 80px;
 }
 
-/* 消息操作（复制 / 编辑）：常驻在气泡下方的小图标，替代原来的长按菜单
-   ——长按要跟系统选词、取词、划词搜索抢同一个手势，移动端几乎必然打架。
-   平时压到低透明度，不跟正文抢视线；按下才提亮。 */
+/* 訊息操作（複製 / 編輯）：常駐在氣泡下方的小圖示，替代原來的長按選單
+   ——長按要跟系統選詞、取詞、劃詞搜尋搶同一個手勢，移動端幾乎必然打架。
+   平時壓到低透明度，不跟正文搶視線；按下才提亮。 */
 .qa-msg-actions {
   display: flex;
   gap: 2px;
@@ -1633,7 +1633,7 @@
   background: color-mix(in srgb, var(--qa-text-primary) 8%, transparent);
 }
 
-/* ── 编辑消息弹窗（展示未渲染原始内容）── */
+/* ── 編輯訊息彈窗（展示未渲染原始內容）── */
 .qa-edit-backdrop {
   position: absolute;
   inset: 0;
@@ -1783,7 +1783,7 @@
   transform: scale(0.96);
 }
 
-/* ── 工坊文件卡（电脑文件 op=send 的交付卡） ── */
+/* ── 工坊檔案卡（電腦檔案 op=send 的交付卡） ── */
 .qa-file-card {
   display: flex;
   align-items: center;
@@ -1854,7 +1854,7 @@
   cursor: pointer;
 }
 
-/* ── 工坊调用记录面板 ── */
+/* ── 工坊呼叫記錄面板 ── */
 .qa-sheet-head-actions {
   display: flex;
   align-items: center;
@@ -1973,7 +1973,7 @@
   color: var(--qa-text-primary);
   overflow-x: hidden;
 }
-/* ── 会话重命名弹窗：盖住舞台与抽屉，配色全走工坊主题变量 ── */
+/* ── 會話重新命名彈窗：蓋住舞臺與抽屜，配色全走工坊主題變數 ── */
 .qa-rename-backdrop {
   position: absolute;
   inset: 0;

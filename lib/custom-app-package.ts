@@ -1,9 +1,9 @@
 import type { CustomAppManifest, InstalledCustomApp } from "./custom-app-types";
 import { normalizeCustomAppManifestId } from "./custom-app-storage";
 
-// ── 自定义 APP 打包导出 ──────────────────────────────
-// 把本机安装的 APP 反向打成市场同款 zip 包（manifest + 入口 + 资源），
-// 供「编辑器导出」与工坊「导出文件」工具复用；产物可直接走市场上传/换包导入。
+// ── 自定義 APP 打包匯出 ──────────────────────────────
+// 把本機安裝的 APP 反向打成市場同款 zip 包（manifest + 入口 + 資源），
+// 供「編輯器匯出」與工坊「匯出檔案」工具複用；產物可直接走市場上傳/換包匯入。
 
 function normalizePackagePath(value: string, fallback: string): string {
     const text = (value || fallback).replace(/\\/g, "/").replace(/^\.?\//, "").replace(/^\/+/, "").trim();
@@ -24,7 +24,7 @@ function bytesFromDataUrl(dataUrl: string): Uint8Array {
     return new TextEncoder().encode(decodeURIComponent(payload));
 }
 
-/** 把本机安装的 APP 打成 zip 包文件（与市场发布包同构，可直接导入）。 */
+/** 把本機安裝的 APP 打成 zip 包檔案（與市場釋出包同構，可直接匯入）。 */
 export async function createCustomAppPackageFile(app: InstalledCustomApp): Promise<File> {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();

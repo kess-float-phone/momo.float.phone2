@@ -1,4 +1,4 @@
-/* ═══ 现实桥 · 极简黑白灰 + 紫（参考图定稿：平面/细线图标/黑主钮/紫点缀） ═══ */
+/* ═══ 現實橋 · 極簡黑白灰 + 紫（參考圖定稿：平面/細線圖示/黑主鈕/紫點綴） ═══ */
 .reality-bridge-app-shell {
   --rb-bg: #f9f9fb;
   --rb-card: #ffffff;
@@ -14,7 +14,7 @@
   --rb-warn: #e8a33d;
   --rb-shadow: 0 2px 8px rgba(23, 23, 28, 0.04);
 
-  /* dock 保留一层轻磨砂，其余全部平面 */
+  /* dock 保留一層輕磨砂，其餘全部平面 */
   --rb-glass: rgba(255, 255, 255, 0.78);
   --rb-glass-blur: blur(16px) saturate(1.4);
 
@@ -33,7 +33,7 @@
   min-height: 0;
 }
 
-/* ── 顶栏（安全区规则保持小红书同构，勿动） ── */
+/* ── 頂欄（安全區規則保持小紅書同構，勿動） ── */
 .rb-header {
   display: flex;
   align-items: center;
@@ -43,7 +43,7 @@
   min-height: 48px;
   padding: 0 16px 6px;
 }
-/* 顶栏按钮：液态玻璃底 + 黑色线条图标 */
+/* 頂欄按鈕：液態玻璃底 + 黑色線條圖示 */
 .rb-back,
 .rb-iconbtn {
   width: 38px;
@@ -69,12 +69,12 @@
 .rb-back svg { width: 24px; height: 24px; }
 .rb-iconbtn {
   animation-delay: 0.06s;
-  /* 点击丝滑放大：按下快速微放大，松手弹性回落 */
+  /* 點選絲滑放大：按下快速微放大，鬆手彈性回落 */
   transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
 }
 .rb-iconbtn:active { transform: scale(1.1); transition-duration: 0.12s; }
 .rb-trash svg { width: 19px; height: 19px; }
-/* 返回渐隐：点返回后按钮先淡出缩小，再卸载 */
+/* 返回漸隱：點返回後按鈕先淡出縮小，再解除安裝 */
 .rb-header.closing .rb-back,
 .rb-header.closing .rb-iconbtn { opacity: 0; transform: scale(0.78); }
 @keyframes rb-btn-in {
@@ -82,7 +82,7 @@
 }
 .rb-iconbtn svg { width: 21px; height: 21px; }
 .rb-iconbtn:disabled { opacity: 0.55; }
-/* 刷新旋转：角度由组件递增，这里只负责丝滑缓动 */
+/* 重新整理旋轉：角度由元件遞增，這裡只負責絲滑緩動 */
 .rb-refresh {
   display: inline-flex;
   transition: transform 0.85s cubic-bezier(0.3, 0.1, 0.25, 1);
@@ -99,12 +99,12 @@
   padding: 4px 16px calc(env(safe-area-inset-bottom, 0px) + 96px);
 }
 
-/* ── 弹窗（数据项编辑） ── */
+/* ── 彈窗（資料項編輯） ── */
 .rb-modal-mask {
   position: absolute;
   inset: 0;
   background: rgba(15, 18, 26, 0.45);
-  /* 盖住标题栏与底部 dock（dock z-index 3） */
+  /* 蓋住標題欄與底部 dock（dock z-index 3） */
   z-index: 30;
   display: flex;
   align-items: center;
@@ -122,7 +122,7 @@
   box-shadow: 0 20px 50px rgba(10, 13, 20, 0.22);
 }
 .rb-modal-title { font-size: 15px; font-weight: 800; }
-/* ── 三点弹窗：液态玻璃 ── */
+/* ── 三點彈窗：液態玻璃 ── */
 .rb-menu-mask { background: rgba(15, 18, 26, 0.12); }
 .rb-glass-modal {
   max-width: 330px;
@@ -141,11 +141,11 @@
 @media (prefers-reduced-motion: reduce) {
   .rb-glass-modal { animation: none; }
 }
-/* 弹窗内的步骤卡拍平：白底弹窗里不再叠白卡阴影，用分隔线区分 */
+/* 彈窗內的步驟卡拍平：白底彈窗裡不再疊白卡陰影，用分隔線區分 */
 .rb-modal .rb-ecard { box-shadow: none; padding: 0; border-radius: 0; }
 .rb-modal .rb-ecard + .rb-ecard { border-top: 1px solid var(--rb-line); padding-top: 13px; }
 
-/* ── 底部悬浮 dock（仅图标，通栏胶囊） ── */
+/* ── 底部懸浮 dock（僅圖示，通欄膠囊） ── */
 .rb-dock {
   position: absolute;
   left: 50%;
@@ -155,8 +155,8 @@
   display: flex;
   gap: 30px;
   padding: 8px 16px;
-  /* 液态玻璃透镜：底子几乎全透、只留一丝模糊，材质感全靠边缘高光曲率
-     （真折射需 SVG 位移滤镜进 backdrop-filter，iOS Safari 不支持，安卓分支可再增强） */
+  /* 液態玻璃透鏡：底子幾乎全透、只留一絲模糊，材質感全靠邊緣高光曲率
+     （真折射需 SVG 位移濾鏡進 backdrop-filter，iOS Safari 不支援，安卓分支可再增強） */
   background: rgba(255, 255, 255, 0.1);
   -webkit-backdrop-filter: blur(3px) saturate(1.5);
   backdrop-filter: blur(3px) saturate(1.5);
@@ -171,7 +171,7 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  /* 透镜曲率：左上受光、底部收暗、右下一点环境紫 */
+  /* 透鏡曲率：左上受光、底部收暗、右下一點環境紫 */
   background:
     radial-gradient(120% 80% at 16% -14%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 32%),
     radial-gradient(140% 110% at 85% 125%, rgba(122, 90, 248, 0.06), transparent 50%);
@@ -199,7 +199,7 @@
 .rb-dock button:active { transform: scale(0.86); }
 .rb-dock button svg { width: 25px; height: 25px; }
 .rb-dock button.active {
-  /* 蓝紫渐变圆钮 + 顶部镜面高光，切换时果冻弹跳 */
+  /* 藍紫漸變圓鈕 + 頂部鏡面高光，切換時果凍彈跳 */
   background: linear-gradient(rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0) 55%),
     linear-gradient(135deg, #6d7dff 0%, #8a5cf6 60%, #a24df0 100%);
   color: #ffffff;
@@ -272,14 +272,14 @@
   justify-content: space-between;
   padding: 12px 4px 8px;
 }
-/* ── 主页子 tab（参考图 Template/Terminal/Snippets 那排 chip） ── */
+/* ── 主頁子 tab（參考圖 Template/Terminal/Snippets 那排 chip） ── */
 .rb-chipbar {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 10px 0 12px;
 }
-/* 分段控件：浅灰轨道 + 白色滑块 */
+/* 分段控制元件：淺灰軌道 + 白色滑塊 */
 .rb-chips {
   display: flex;
   gap: 2px;
@@ -324,7 +324,7 @@
 .rb-help { font-size: 12.5px; color: var(--rb-sub); line-height: 1.75; margin-top: 4px; }
 .rb-help.dim { font-size: 11px; opacity: 0.8; margin-top: 8px; }
 .rb-hint { font-size: 11.5px; color: var(--rb-sub); line-height: 1.6; }
-/* 空态：居中标题 + 灰色说明 + 黑色新建按钮 */
+/* 空態：居中標題 + 灰色說明 + 黑色新建按鈕 */
 .rb-empty {
   text-align: center;
   padding: 34px 24px 30px;
@@ -366,11 +366,11 @@
   padding: 11px 16px;
   font-size: 13px;
   font-weight: 700;
-  /* 参考图语言：主按钮 = 黑色胶囊，紫色只做点缀 */
+  /* 參考圖語言：主按鈕 = 黑色膠囊，紫色只做點綴 */
   background: var(--rb-ink);
   color: #ffffff;
   cursor: pointer;
-  /* 松手时用回弹曲线弹回，按下时瞬时收缩 */
+  /* 鬆手時用回彈曲線彈回，按下時瞬時收縮 */
   transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .rb-btn:active { transform: scale(0.92); transition-duration: 0.1s; }
@@ -404,7 +404,7 @@
   font-weight: 700;
 }
 
-/* ── 首页 · 问候 ── */
+/* ── 首頁 · 問候 ── */
 .rb-hello {
   display: flex;
   align-items: center;
@@ -413,7 +413,7 @@
 }
 .rb-hello h3 { font-size: 30px; font-weight: 800; margin: 0; letter-spacing: 0.2px; }
 
-/* ── 桥接设置（三点弹窗内的开关行与频率选择） ── */
+/* ── 橋接設定（三點彈窗內的開關行與頻率選擇） ── */
 .rb-main-row { display: flex; align-items: center; gap: 11px; }
 .rb-main-row + .rb-main-row,
 .rb-freq + .rb-main-row { margin-top: 16px; }
@@ -436,7 +436,7 @@
 }
 .rb-freq button.sel { background: var(--rb-ink); color: #ffffff; font-weight: 800; }
 
-/* ── 首页 · 状态磁贴 ── */
+/* ── 首頁 · 狀態磁貼 ── */
 .rb-tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .rb-tile {
   background: var(--rb-card);
@@ -449,7 +449,7 @@
 .rb-tile b.ok { color: var(--rb-ok); }
 .rb-tile b.warn { color: var(--rb-warn); }
 
-/* ── 首页 · 流水 ── */
+/* ── 首頁 · 流水 ── */
 .rb-feed-item { padding: 12px 14px; margin-bottom: 8px; }
 .rb-feed-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .rb-type {
@@ -465,7 +465,7 @@
 .rb-payload { font-size: 13px; line-height: 1.65; word-break: break-all; }
 .rb-meta { font-size: 11.5px; color: var(--rb-sub); margin-top: 5px; line-height: 1.6; }
 
-/* ── 联动 · 双列卡片网格 ── */
+/* ── 聯動 · 雙列卡片網格 ── */
 .rb-add {
   width: 32px;
   height: 32px;
@@ -527,7 +527,7 @@
 .rb-rfoot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
 .rb-rstate { font-size: 11px; color: var(--rb-sub); }
 
-/* ── 编辑器 · 步骤卡 ── */
+/* ── 編輯器 · 步驟卡 ── */
 .rb-editor { display: flex; flex-direction: column; gap: 10px; }
 .rb-ecard {
   background: var(--rb-card);
@@ -648,9 +648,9 @@
   cursor: pointer;
   padding: 2px 0 6px;
 }
-/* details 元素上直接用 flex 在 iOS Safari 不生效，间距由内层 rb-more-body 负责 */
+/* details 元素上直接用 flex 在 iOS Safari 不生效，間距由內層 rb-more-body 負責 */
 .rb-more-body { display: flex; flex-direction: column; gap: 11px; padding-top: 2px; }
-/* 两列等宽网格：多个下拉框对齐排布（聊天/记忆/卡片/时间线的子配置） */
+/* 兩列等寬網格：多個下拉框對齊排布（聊天/記憶/卡片/時間線的子配置） */
 .rb-action-body.grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -676,7 +676,7 @@
 }
 .rb-test-shortcut:disabled { opacity: 0.5; cursor: default; }
 
-/* ── 教程 · 接线向导 ── */
+/* ── 教程 · 接線嚮導 ── */
 .rb-wstep { display: flex; gap: 12px; align-items: flex-start; }
 .rb-wmark {
   width: 26px;
@@ -697,7 +697,7 @@
 .rb-wbody { flex: 1; min-width: 0; }
 .rb-wbody > b { font-size: 14px; font-weight: 800; display: block; margin-bottom: 2px; }
 .rb-ol {
-  list-style: decimal; /* 宿主全局样式清掉了 ol 序号，这里必须显式恢复 */
+  list-style: decimal; /* 宿主全域性樣式清掉了 ol 序號，這裡必須顯式恢復 */
   padding-left: 20px;
   font-size: 12.5px;
   color: var(--rb-ink);
@@ -705,7 +705,7 @@
   margin: 6px 0;
 }
 
-/* ── 教程 · 小步骤与键值色块 ── */
+/* ── 教程 · 小步驟與鍵值色塊 ── */
 .rb-substep { display: flex; gap: 10px; margin-top: 13px; }
 .rb-substep > i {
   font-style: normal;
@@ -909,12 +909,12 @@
 .rb-outbox-btns .rb-btn { flex: 1; padding: 8px 10px; font-size: 12px; }
 .rb-header-actions { display: flex; align-items: center; gap: 8px; }
 
-/* 历史页顶部分段控件：位于滚动区之外，彻底不随列表滚动/回弹 */
+/* 歷史頁頂部分段控制元件：位於滾動區之外，徹底不隨列表滾動/回彈 */
 .rb-chipbar.rb-fixedbar {
   padding: 6px 16px 10px;
   flex: 0 0 auto;
 }
-/* 最近快捷指令：状态图标跟在动作名后（✓成功 ✕失败 时钟=进行中） */
+/* 最近快捷指令：狀態圖示跟在動作名後（✓成功 ✕失敗 時鐘=進行中） */
 .rb-cmd-name {
   display: flex;
   align-items: center;
@@ -929,7 +929,7 @@
 .rb-cmd-mark.pending,
 .rb-cmd-mark.claimed { color: var(--rb-sub); }
 
-/* ── 新建联动 · 分步向导 ── */
+/* ── 新建聯動 · 分步向導 ── */
 .rb-wiz-steps {
   display: flex;
   align-items: center;
@@ -998,7 +998,7 @@
   font-size: 13px;
   font-weight: 700;
 }
-/* 行内可复制芯片（点击复制内容） */
+/* 行內可複製晶片（點選複製內容） */
 .rb-copychip {
   display: inline-flex;
   align-items: center;
@@ -1016,7 +1016,7 @@
   transition: transform 0.15s ease, background 0.2s;
 }
 .rb-copychip::after {
-  content: "复制";
+  content: "複製";
   font-family: inherit;
   font-size: 10px;
   font-weight: 600;
@@ -1090,7 +1090,7 @@
   .rb-wiz-page { animation: none; }
 }
 
-/* ── 快捷动作 · 参数清单（单行：名/类型/说明/删） ── */
+/* ── 快捷動作 · 引數清單（單行：名/型別/說明/刪） ── */
 .rb-param-row {
   display: grid;
   grid-template-columns: 88px 66px 1fr 26px;
@@ -1118,7 +1118,7 @@
   font-size: 13px;
 }
 
-/* ── 数据项向导 · 快照预览 ── */
+/* ── 資料項嚮導 · 快照預覽 ── */
 .rb-wiz-snapshot {
   background: var(--rb-inset);
   border-radius: 14px;

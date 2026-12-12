@@ -52,37 +52,37 @@ registerKvMigration(READING_INTERACTION_CONFIG_KEY);
 const RAW_FILE_DB_NAME = "reading-raw-files";
 const RAW_FILE_STORE_NAME = "files";
 
-/** TXT 导入时的段落划分方式：auto=智能探测（默认）/ blank=空行 / indent=段首缩进 / line=每行一段 */
+/** TXT 匯入時的段落劃分方式：auto=智慧探測（預設）/ blank=空行 / indent=段首縮排 / line=每行一段 */
 export type ReadingParagraphMode = "auto" | "blank" | "indent" | "line";
 
-/** 阅读模式：page=翻页 / scroll=连续滚动 */
+/** 閱讀模式：page=翻頁 / scroll=連續滾動 */
 export type ReadingViewMode = "page" | "scroll";
 
 export type ReadingInteractionConfig = {
     bilingualTranslationEnabled: boolean;
     collapseBilingualTranslation: boolean;
     bilingualTranslationPrompt: string;
-    /** 导入 TXT 时如何划分段落（默认自动探测书格式） */
+    /** 匯入 TXT 時如何劃分段落（預設自動探測書格式） */
     paragraphMode: ReadingParagraphMode;
-    /** TXT 编码解析：auto=自动探测（默认）/ utf-8 / gb18030 / gbk / big5 / utf-16le / utf-16be */
+    /** TXT 編碼解析：auto=自動探測（預設）/ utf-8 / gb18030 / gbk / big5 / utf-16le / utf-16be */
     txtEncoding: "auto" | "utf-8" | "gb18030" | "gbk" | "big5" | "utf-16le" | "utf-16be";
-    /** 阅读模式：翻页 / 连续滚动 */
+    /** 閱讀模式：翻頁 / 連續滾動 */
     readingMode: ReadingViewMode;
-    /** 自动批注失败时的静默重试次数（0=不重试） */
+    /** 自動批註失敗時的靜默重試次數（0=不重試） */
     annotationRetryCount: number;
-    /** TXT 预批注：读到上一批批注阈值时提前生成下一批（TXT 按段落分批）；默认关闭，由用户手动开启 */
+    /** TXT 預批註：讀到上一批批註閾值時提前生成下一批（TXT 按段落分批）；預設關閉，由使用者手動開啟 */
     autoAnnotatePrefetch: boolean;
-    /** PDF 预批注：同上，但针对 PDF（按页分批）；默认关闭，由用户手动开启 */
+    /** PDF 預批註：同上，但針對 PDF（按頁分批）；預設關閉，由使用者手動開啟 */
     autoAnnotatePrefetchPdf: boolean;
-    /** 批注预生成触发时机：读到上一批批注的多少比例时提前生成下一批（0-1，默认 2/3） */
+    /** 批註預生成觸發時機：讀到上一批批註的多少比例時提前生成下一批（0-1，預設 2/3） */
     annotationPrefetchThreshold: number;
-    /** 共读讨论悬浮窗展开时是否自动滚动到最新消息（默认开启；用户可随后自由滑动打断） */
+    /** 共讀討論懸浮窗展開時是否自動滾動到最新訊息（預設開啟；使用者可隨後自由滑動打斷） */
     chatAutoScrollOnOpen: boolean;
-    /** PDF 渲染：页面缩放率（1=按容器宽度原样，>1 放大；配合「一屏一页」使用） */
+    /** PDF 渲染：頁面縮放率（1=按容器寬度原樣，>1 放大；配合「一屏一頁」使用） */
     pdfZoom: number;
-    /** PDF 渲染：当前页前后各预渲染几页（懒加载粒度；过小会导致滚动到未渲染页反复渲染闪烁） */
+    /** PDF 渲染：當前頁前後各預渲染幾頁（懶載入粒度；過小會導致滾動到未渲染頁反覆渲染閃爍） */
     pdfPreloadRadius: number;
-    /** PDF 预加载：开启后阅读时提前渲染后续页，滚动更平滑 */
+    /** PDF 預載入：開啟後閱讀時提前渲染後續頁，滾動更平滑 */
     pdfPreloadEnabled: boolean;
 };
 
@@ -310,7 +310,7 @@ export async function deleteRawFile(bookId: string): Promise<void> {
     idb.close();
 }
 
-/** 逐条列出原始文件的 bookId 与大小（blob.size 只读元数据，不载入内容）。 */
+/** 逐條列出原始檔案的 bookId 與大小（blob.size 只讀後設資料，不載入內容）。 */
 export async function listRawFileSummaries(): Promise<Array<{ bookId: string; bytes: number }>> {
     try {
         const idb = await openRawFileDatabase();

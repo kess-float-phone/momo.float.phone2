@@ -5,7 +5,7 @@ function escapeRegExp(value: string): string {
 }
 
 export function renderUserNameMacro(text: string, userName?: string | null): string {
-  const resolvedName = userName?.trim() || "用户";
+  const resolvedName = userName?.trim() || "使用者";
   return String(text ?? "").replace(/\{\{\s*user\s*\}\}/gi, resolvedName);
 }
 

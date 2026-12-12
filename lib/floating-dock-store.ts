@@ -112,8 +112,8 @@ export function setFloatingDockAnchor(pos: FloatingDockPosition | null): void {
 }
 
 /**
- * 把持久化的停靠坐标夹回当前视口。坐标是以绝对像素存的，在宽屏上贴过边再到窄屏打开，
- * 球会落在屏幕外且无法再拖回来；这里按停靠边重新贴边、纵向夹在可视范围内。
+ * 把持久化的停靠座標夾回當前視口。座標是以絕對畫素存的，在寬屏上貼過邊再到窄屏開啟，
+ * 球會落在螢幕外且無法再拖回來；這裡按停靠邊重新貼邊、縱向夾在可視範圍內。
  */
 export function clampFloatingDockAnchor(parentWidth: number, parentHeight: number): void {
     const pos = _dockState.anchorPosition;

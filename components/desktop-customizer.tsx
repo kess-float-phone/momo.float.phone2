@@ -188,7 +188,7 @@ export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: De
       `}</style>
       <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
         <span className="ts-16 font-medium text-[var(--c-text-title)] flex items-center gap-2">
-          <Palette size={18} /> 个性化装扮
+          <Palette size={18} /> 個性化裝扮
         </span>
         <button onClick={onClose} className="p-1.5 bg-gray-100 rounded-full text-gray-500 hover:bg-gray-200 transition-colors">
           <X size={18} />
@@ -197,9 +197,9 @@ export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: De
 
       <div className="px-6 py-3 flex gap-2 w-full">
         {[
-          { id: "icons", label: "图标设定" },
-          { id: "widgets", label: "组件设定" },
-          { id: "global", label: "效果调节" }
+          { id: "icons", label: "圖示設定" },
+          { id: "widgets", label: "元件設定" },
+          { id: "global", label: "效果調節" }
         ].map(tab => (
           <button 
             key={tab.id}
@@ -216,22 +216,22 @@ export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: De
           <div className="space-y-6">
             <SegmentControl 
               options={[
-                { label: "扁平纯色", value: "flat" },
-                { label: "毛玻璃态", value: "glass" }
+                { label: "扁平純色", value: "flat" },
+                { label: "毛玻璃態", value: "glass" }
               ]}
               value={iconEffect}
               onChange={v => handleUpdate("--desktop-icon-effect", v)}
             />
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-6 justify-items-center bg-gray-50/50 p-5 rounded-2xl shadow-inner border border-gray-100/50">
-              <ColorField label="图标底色" colorKey="--c-desktop-icon-box" draft={draft} onChange={handleUpdate} />
-              <ColorField label="图标主色" colorKey="--c-desktop-icon" draft={draft} onChange={handleUpdate} />
-              <ColorField label="标题字色" colorKey="--c-home-label" draft={draft} onChange={handleUpdate} />
+              <ColorField label="圖示底色" colorKey="--c-desktop-icon-box" draft={draft} onChange={handleUpdate} />
+              <ColorField label="圖示主色" colorKey="--c-desktop-icon" draft={draft} onChange={handleUpdate} />
+              <ColorField label="標題字色" colorKey="--c-home-label" draft={draft} onChange={handleUpdate} />
             </div>
 
             <div className="space-y-2 bg-gray-50/50 p-4 rounded-2xl shadow-inner border border-gray-100/50">
-              <div className="text-[calc(13px*var(--app-text-scale,1))] font-medium text-gray-800">每个 App 的图标 URL</div>
-              <div className="text-[calc(10px*var(--app-text-scale,1))] text-gray-500">粘贴可直接访问的图片地址；清空后恢复当前图标方案。</div>
+              <div className="text-[calc(13px*var(--app-text-scale,1))] font-medium text-gray-800">每個 App 的圖示 URL</div>
+              <div className="text-[calc(10px*var(--app-text-scale,1))] text-gray-500">貼上可直接訪問的圖片地址；清空後恢復當前圖示方案。</div>
               <div className="space-y-2 pt-1">
                 {(Object.values(ICONS) as Array<(typeof ICONS)[IconId]>).map(icon => {
                   const iconUrl = draft.iconSkins[icon.id] || "";
@@ -262,8 +262,8 @@ export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: De
           <div className="space-y-6">
             <SegmentControl 
               options={[
-                { label: "扁平纯色", value: "flat" },
-                { label: "毛玻璃态", value: "glass" }
+                { label: "扁平純色", value: "flat" },
+                { label: "毛玻璃態", value: "glass" }
               ]}
               value={widgetEffect}
               onChange={v => handleUpdate("--desktop-widget-effect", v)}
@@ -271,10 +271,10 @@ export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: De
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-6 justify-items-center bg-gray-50/50 p-5 rounded-2xl shadow-inner border border-gray-100/50">
               <ColorField label="面板底色" colorKey="--c-home-card" draft={draft} onChange={handleUpdate} />
-              <ColorField label="面板辅助色" colorKey="--c-home-border" draft={draft} onChange={handleUpdate} />
+              <ColorField label="面板輔助色" colorKey="--c-home-border" draft={draft} onChange={handleUpdate} />
               <ColorField label="文字主色" colorKey="--c-home-text" draft={draft} onChange={handleUpdate} />
-              <ColorField label="文字辅色" colorKey="--c-home-sub" draft={draft} onChange={handleUpdate} />
-              <ColorField label="强调色" colorKey="--c-home-pink" draft={draft} onChange={handleUpdate} />
+              <ColorField label="文字輔色" colorKey="--c-home-sub" draft={draft} onChange={handleUpdate} />
+              <ColorField label="強調色" colorKey="--c-home-pink" draft={draft} onChange={handleUpdate} />
             </div>
           </div>
         )}
@@ -284,11 +284,11 @@ export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: De
             
             <div className="space-y-5 bg-gray-50/50 p-5 rounded-2xl shadow-inner border border-gray-100/50 text-gray-800">
               
-              {/* 描边与阴影在一排 */}
+              {/* 描邊與陰影在一排 */}
               <div className="flex items-center gap-4 border-b border-gray-200/50 pb-4">
                 <div className="flex items-center justify-between flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[calc(14px*var(--app-text-scale,1))] font-medium">描边</span>
+                    <span className="text-[calc(14px*var(--app-text-scale,1))] font-medium">描邊</span>
                     {draft.enableGlobalBorder && (
                       <div 
                         className="relative w-5 h-5 rounded-full overflow-hidden border-2 border-white shadow-sm shrink-0"
@@ -316,7 +316,7 @@ export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: De
               <div className="space-y-4">
                 <div className="space-y-2">
                   <div className="flex justify-between text-[calc(13px*var(--app-text-scale,1))] font-medium">
-                    <span>阴影强度</span>
+                    <span>陰影強度</span>
                     <span>{Math.round(Number(shadowOpacity) * 100)}%</span>
                   </div>
                   <input
@@ -329,7 +329,7 @@ export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: De
 
                 <div className="space-y-2">
                   <div className="flex justify-between text-[calc(13px*var(--app-text-scale,1))] font-medium">
-                    <span>外轮廓宽度</span>
+                    <span>外輪廓寬度</span>
                     <span>{Number(outlineWidth).toFixed(2)}</span>
                   </div>
                   <input
@@ -342,7 +342,7 @@ export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: De
 
                 <div className="space-y-2">
                   <div className="flex justify-between text-[calc(13px*var(--app-text-scale,1))] font-medium">
-                    <span>外轮廓透明度</span>
+                    <span>外輪廓透明度</span>
                     <span>{Math.round(Number(outlineOpacity) * 100)}%</span>
                   </div>
                   <input

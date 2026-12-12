@@ -46,13 +46,13 @@ function flushQueue() {
         let text = "";
         switch (action.type) {
             case "playing":
-                text = `[用户正在听:${action.trackTitle}${artist}]`;
+                text = `[使用者正在聽:${action.trackTitle}${artist}]`;
                 break;
             case "paused":
-                text = `[用户暂停了音乐]`;
+                text = `[使用者暫停了音樂]`;
                 break;
             case "skipped":
-                text = `[用户切歌到:${action.trackTitle}${artist}]`;
+                text = `[使用者切歌到:${action.trackTitle}${artist}]`;
                 break;
         }
         if (text) _flushCallback(text);

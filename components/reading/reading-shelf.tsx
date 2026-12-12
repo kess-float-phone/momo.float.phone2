@@ -40,48 +40,48 @@ function buildImportError(stage: string, err: unknown, format?: Book["format"]):
 
     if (lower.includes("notfounderror") || lower.includes("object store")) {
         return {
-            summary: `导入失败，阶段：${stage}。本地阅读数据库结构异常，刷新页面后重试即可自动修复。`,
+            summary: `匯入失敗，階段：${stage}。本地閱讀資料庫結構異常，重新整理頁面後重試即可自動修復。`,
             detail,
         };
     }
 
     if (lower.includes("quotaexceeded")) {
         return {
-            summary: `导入失败，阶段：${stage}。当前浏览器可用存储空间不足，原始文件没能保存成功。`,
+            summary: `匯入失敗，階段：${stage}。當前瀏覽器可用儲存空間不足，原始檔案沒能儲存成功。`,
             detail,
         };
     }
 
     if (lower.includes("database") || lower.includes("indexeddb") || lower.includes("idbdatabase")) {
         return {
-            summary: `导入失败，阶段：${stage}。浏览器本地数据库写入失败。`,
+            summary: `匯入失敗，階段：${stage}。瀏覽器本地資料庫寫入失敗。`,
             detail,
         };
     }
 
     if (lower.includes("out of memory") || lower.includes("memory") || lower.includes("allocation") || lower.includes("unable to allocate")) {
         return {
-            summary: `导入失败，阶段：${stage}。当前手机内存不足，这份${format === "pdf" ? " PDF " : ""}文件对浏览器来说太大了。`,
+            summary: `匯入失敗，階段：${stage}。當前手機記憶體不足，這份${format === "pdf" ? " PDF " : ""}檔案對瀏覽器來說太大了。`,
             detail,
         };
     }
 
     if (lower.includes("abort") || lower.includes("interrupted")) {
         return {
-            summary: `导入失败，阶段：${stage}。浏览器中断了这次文件处理，手机上常见于切后台、内存紧张或系统回收。`,
+            summary: `匯入失敗，階段：${stage}。瀏覽器中斷了這次檔案處理，手機上常見於切後臺、記憶體緊張或系統回收。`,
             detail,
         };
     }
 
     if (lower.includes("failed to load pdf.js") || lower.includes("pdf")) {
         return {
-            summary: `导入失败，阶段：${stage}。PDF 引擎没能完成这份文件的读取。`,
+            summary: `匯入失敗，階段：${stage}。PDF 引擎沒能完成這份檔案的讀取。`,
             detail,
         };
     }
 
     return {
-        summary: `导入失败，阶段：${stage}。`,
+        summary: `匯入失敗，階段：${stage}。`,
         detail,
     };
 }
@@ -145,10 +145,10 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
             if (!saved?.stage || !saved?.updatedAt) return;
 
             const timeLabel = new Date(saved.updatedAt).toLocaleString();
-            const sizeLabel = saved.fileSize > 0 ? `，文件大小约 ${(saved.fileSize / 1024 / 1024).toFixed(1)} MB` : "";
+            const sizeLabel = saved.fileSize > 0 ? `，檔案大小約 ${(saved.fileSize / 1024 / 1024).toFixed(1)} MB` : "";
             const summary = saved.status === "running"
-                ? `上次导入在「${saved.stage}」阶段中断了。文件：${saved.fileName}${sizeLabel}。时间：${timeLabel}。`
-                : `上次导入在「${saved.stage}」阶段失败。文件：${saved.fileName}${sizeLabel}。时间：${timeLabel}。`;
+                ? `上次匯入在「${saved.stage}」階段中斷了。檔案：${saved.fileName}${sizeLabel}。時間：${timeLabel}。`
+                : `上次匯入在「${saved.stage}」階段失敗。檔案：${saved.fileName}${sizeLabel}。時間：${timeLabel}。`;
             setImportError({ summary, detail: saved.detail });
         } catch {
             // Ignore broken diagnostics.
@@ -172,8 +172,8 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
         e.target.value = "";
         setImporting(true);
         setImportError(null);
-        setImportStatus("正在准备导入…");
-        let importStage = "准备导入";
+        setImportStatus("正在準備匯入…");
+        let importStage = "準備匯入";
         const ext = file.name.split(".").pop()?.toLowerCase();
         const detectedFormat = ext === "pdf" ? "pdf" : ext === "epub" ? "epub" : "txt";
         persistImportDiagnostic({
@@ -191,8 +191,8 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
             let rawFile: Blob | null = null;
 
             if (ext === "txt") {
-                importStage = "读取 TXT 文件";
-                setImportStatus("正在读取 TXT 文件…");
+                importStage = "讀取 TXT 檔案";
+                setImportStatus("正在讀取 TXT 檔案…");
                 persistImportDiagnostic({
                     status: "running",
                     stage: importStage,
@@ -206,8 +206,8 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                 parsed = parseTxtContent(text, file.name, readingConfig.paragraphMode);
                 format = "txt";
             } else if (ext === "epub") {
-                importStage = "读取 EPUB 文件";
-                setImportStatus("正在读取 EPUB 文件…");
+                importStage = "讀取 EPUB 檔案";
+                setImportStatus("正在讀取 EPUB 檔案…");
                 persistImportDiagnostic({
                     status: "running",
                     stage: importStage,
@@ -217,8 +217,8 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                     updatedAt: new Date().toISOString(),
                 });
                 const buffer = await file.arrayBuffer();
-                importStage = "解析 EPUB 内容";
-                setImportStatus("正在解析 EPUB 内容…");
+                importStage = "解析 EPUB 內容";
+                setImportStatus("正在解析 EPUB 內容…");
                 persistImportDiagnostic({
                     status: "running",
                     stage: importStage,
@@ -231,8 +231,8 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                 format = "epub";
             } else if (ext === "pdf") {
                 rawFile = file;
-                importStage = "创建 PDF 导入记录";
-                setImportStatus("正在创建 PDF 导入记录…");
+                importStage = "建立 PDF 匯入記錄";
+                setImportStatus("正在建立 PDF 匯入記錄…");
                 persistImportDiagnostic({
                     status: "running",
                     stage: importStage,
@@ -243,12 +243,12 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                 });
                 parsed = {
                     title: file.name.replace(/\.[^.]+$/, "") || "未命名",
-                    chapters: [{ title: `第1-${PDF_PAGES_PER_CHAPTER}页`, paragraphs: [] }],
+                    chapters: [{ title: `第1-${PDF_PAGES_PER_CHAPTER}頁`, paragraphs: [] }],
                     totalPages: 0,
                 };
                 format = "pdf";
             } else {
-                alert("不支持的格式，请上传 TXT、EPUB 或 PDF 文件");
+                alert("不支援的格式，請上傳 TXT、EPUB 或 PDF 檔案");
                 persistImportDiagnostic(null);
                 return;
             }
@@ -281,8 +281,8 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                 return { id: `${bookId}_ch${i}`, bookId, index: i, title: ch.title, paragraphs: ch.paragraphs, footnotes: ch.footnotes };
             });
 
-            importStage = "写入书架数据";
-            setImportStatus("正在写入书架数据…");
+            importStage = "寫入書架資料";
+            setImportStatus("正在寫入書架資料…");
             persistImportDiagnostic({
                 status: "running",
                 stage: importStage,
@@ -295,8 +295,8 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
             await saveChapters(bookId, chapters);
             if (rawFile) {
                 try {
-                    importStage = format === "pdf" ? "保存原始 PDF 文件" : "保存原始文件";
-                    setImportStatus(format === "pdf" ? "正在保存原始 PDF 文件…" : "正在保存原始文件…");
+                    importStage = format === "pdf" ? "儲存原始 PDF 檔案" : "儲存原始檔案";
+                    setImportStatus(format === "pdf" ? "正在儲存原始 PDF 檔案…" : "正在儲存原始檔案…");
                     persistImportDiagnostic({
                         status: "running",
                         stage: importStage,
@@ -347,7 +347,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
     };
 
     const handleDelete = async (bookId: string) => {
-        if (!confirm("确定删除这本书吗？")) return;
+        if (!confirm("確定刪除這本書嗎？")) return;
         await deleteBook(bookId);
         setBooks(loadBooks());
     };
@@ -365,10 +365,10 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                         <ChevronLeft size={22} strokeWidth={2.5} />
                     </button>
                     <div className="reading-shelf-actions">
-                        <button className="reading-shelf-action-btn" type="button" onClick={() => setShowInteractionDialog(true)} aria-label="阅读设置">
+                        <button className="reading-shelf-action-btn" type="button" onClick={() => setShowInteractionDialog(true)} aria-label="閱讀設定">
                             <Settings size={16} strokeWidth={1.7} />
                         </button>
-                        <button className="reading-shelf-action-btn" type="button" onClick={() => setShowAppearanceDialog(true)} aria-label="阅读外观">
+                        <button className="reading-shelf-action-btn" type="button" onClick={() => setShowAppearanceDialog(true)} aria-label="閱讀外觀">
                             <Palette size={16} strokeWidth={1.7} />
                         </button>
                         <label className="reading-shelf-action-btn reading-shelf-action-primary" style={{ cursor: "pointer" }}>
@@ -380,7 +380,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                     </div>
                 </div>
                 <div className="reading-shelf-title-stack">
-                    <h1 className="reading-shelf-title">书架</h1>
+                    <h1 className="reading-shelf-title">書架</h1>
                     <span className="reading-shelf-subtitle">{books.length} BOOKS IN YOUR LIBRARY</span>
                 </div>
             </header>
@@ -392,7 +392,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                         <input
                             value={search}
                             onChange={e => setSearch(e.target.value)}
-                            placeholder={`搜索 ${books.length} 本书`}
+                            placeholder={`搜尋 ${books.length} 本書`}
                             className="reading-search-input"
                         />
                     </div>
@@ -400,15 +400,15 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
 
                 {importing && (
                     <div className="text-center ts-13 py-2" style={{ color: "var(--reading-warm-brown, #8a5a2b)" }}>
-                        {importStatus ? `导入中：${importStatus}` : "导入中..."}
+                        {importStatus ? `匯入中：${importStatus}` : "匯入中..."}
                     </div>
                 )}
                 {importError && (
                     <div className="modal-overlay" data-ui="modal" onClick={dismissImportError}>
                         <div className="reading-import-error-card reading-import-error-dialog" onClick={(e) => e.stopPropagation()}>
-                            <button type="button" className="reading-import-error-close" onClick={dismissImportError} aria-label="关闭">✕</button>
+                            <button type="button" className="reading-import-error-close" onClick={dismissImportError} aria-label="關閉">✕</button>
                             <div className="reading-import-error-kicker">IMPORT ERROR</div>
-                            <div className="ts-13 font-medium" style={{ color: "#2f261f" }}>导入失败</div>
+                            <div className="ts-13 font-medium" style={{ color: "#2f261f" }}>匯入失敗</div>
                             <div className="ts-12 mt-1" style={{ color: "#7f7266" }}>{importError.summary}</div>
                             {importError.detail && (
                                 <div className="ts-11 mt-2 break-all reading-import-error-detail" style={{ color: "#a39487" }}>{importError.detail}</div>
@@ -420,7 +420,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
 
                 {filteredBooks.length === 0 ? (
                     <div className="py-10 text-center ts-14" style={{ color: "var(--reading-warm-ink-tertiary, #999)" }}>
-                        {books.length === 0 ? "还没有书籍，点右上角 + 导入" : "没有匹配的书籍"}
+                        {books.length === 0 ? "還沒有書籍，點右上角 + 匯入" : "沒有匹配的書籍"}
                     </div>
                 ) : (
                     <div className="reading-book-list">
@@ -457,7 +457,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                                         </div>
                                         <div className="reading-list-progress-row">
                                             <span className="reading-list-progress-label">
-                                                {prog?.hasProgress ? `阅读进度 ${progressPct}%` : "未开始阅读"}
+                                                {prog?.hasProgress ? `閱讀進度 ${progressPct}%` : "未開始閱讀"}
                                             </span>
                                             {progressMeta && (
                                                 <span className="reading-list-progress-meta">
@@ -484,7 +484,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                 )}
 
                 <div className="reading-shelf-footer">
-                    共 {books.length} 本书籍
+                    共 {books.length} 本書籍
                 </div>
             </div>
 

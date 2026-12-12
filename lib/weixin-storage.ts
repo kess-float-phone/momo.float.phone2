@@ -6,10 +6,10 @@ const STORAGE_KEY = "weixin_bots_v1";
 
 export type WeixinBotConfig = {
     id: string;           // 唯一ID
-    characterId: string;  // 绑定的角色ID
+    characterId: string;  // 繫結的角色ID
     botToken: string;     // iLink bot_token（格式：wc_live_xxx）
-    enabled: boolean;     // 是否启用
-    nickname?: string;    // 显示名（默认用角色名）
+    enabled: boolean;     // 是否啟用
+    nickname?: string;    // 顯示名（預設用角色名）
     addedAt: string;      // ISO 日期
 };
 
@@ -63,7 +63,7 @@ export function removeWeixinBot(id: string): void {
     saveWeixinBots(loadWeixinBots().filter(b => b.id !== id));
 }
 
-// ── 保活设置 ──────────────────────────────────────────────────
+// ── 保活設定 ──────────────────────────────────────────────────
 const KEEPALIVE_KEY = "weixin_keepalive_v1";
 registerKvMigration(STORAGE_KEY);
 registerKvMigration(KEEPALIVE_KEY);

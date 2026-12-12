@@ -59,7 +59,7 @@ async function buildDwellingMessages(
     const userIdentity = resolveUserIdentity(characterId, "dwelling");
     const memConfig = loadMemoryConfig();
     const { recentBlocks, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(characterId, "dwelling", {
-        userName: userIdentity?.name ?? "用户",
+        userName: userIdentity?.name ?? "使用者",
         history: [],
     });
 
@@ -115,7 +115,7 @@ function deduplicatePositions(rooms: DwellingLayout["rooms"]): void {
 
 // ── Marker sanitize + position fallback ───────
 
-/** 标注点安全范围：避开顶部玻璃栏区和底部引言区 */
+/** 標註點安全範圍：避開頂部玻璃欄區和底部引言區 */
 const MARKER_X_MIN = 0.08, MARKER_X_MAX = 0.92;
 const MARKER_Y_MIN = 0.24, MARKER_Y_MAX = 0.82;
 
@@ -132,7 +132,7 @@ function clampMarker(m: DwellingMarker): DwellingMarker {
     };
 }
 
-/** 取家具标注点：优先 LLM 输出的 marker，旧数据/缺失时按九宫格 position 兜底 */
+/** 取傢俱標註點：優先 LLM 輸出的 marker，舊資料/缺失時按九宮格 position 兜底 */
 export function resolveFurnitureMarker(f: DwellingFurniture): DwellingMarker {
     const m = f.marker;
     if (m && Number.isFinite(m.x) && Number.isFinite(m.y)) return clampMarker(m);
@@ -200,7 +200,7 @@ function extractJSON(text: string): unknown | null {
 
 export function formatDwellingContext(layout: DwellingLayout, updatedAt: string): string {
     const ts = updatedAt.slice(0, 16).replace("T", " ");
-    const lines = [`[房屋布局 ${ts} 更新]`];
+    const lines = [`[房屋佈局 ${ts} 更新]`];
     for (const room of layout.rooms) {
         const parts: string[] = [];
         for (const f of room.furniture) {
@@ -246,16 +246,16 @@ export async function generateDwellingLayout(
             appTags,
         });
 
-        if (!rawOutput) return { layout: null, error: "LLM 返回为空" };
+        if (!rawOutput) return { layout: null, error: "LLM 返回為空" };
 
         const parsed = extractJSON(rawOutput);
         if (!parsed || typeof parsed !== "object") {
-            return { layout: null, error: "无法解析 LLM 返回的 JSON" };
+            return { layout: null, error: "無法解析 LLM 返回的 JSON" };
         }
 
         const obj = parsed as Record<string, unknown>;
         if (!Array.isArray(obj.rooms) || obj.rooms.length === 0) {
-            return { layout: null, error: "LLM 返回格式不正确（缺少 rooms）" };
+            return { layout: null, error: "LLM 返回格式不正確（缺少 rooms）" };
         }
 
         let layout = obj as DwellingLayout;
@@ -290,7 +290,7 @@ export async function generateDwellingLayout(
 
         return { layout };
     } catch (e) {
-        const msg = e instanceof Error ? e.message : "生成失败";
+        const msg = e instanceof Error ? e.message : "生成失敗";
         return { layout: null, error: msg };
     }
 }
@@ -324,7 +324,7 @@ export async function generateItemHtml(
 
         return { html: rawOutput || null };
     } catch (e) {
-        const msg = e instanceof Error ? e.message : "生成失败";
+        const msg = e instanceof Error ? e.message : "生成失敗";
         return { html: null, error: msg };
     }
 }
@@ -350,18 +350,18 @@ export async function previewDwellingPromptPayload(
             appTags,
             undefined,
             {
-                dwellingRoom: cached?.layout.rooms[0]?.name ?? "房间",
-                dwellingFurniture: cached?.layout.rooms[0]?.furniture[0]?.label ?? "家具",
+                dwellingRoom: cached?.layout.rooms[0]?.name ?? "房間",
+                dwellingFurniture: cached?.layout.rooms[0]?.furniture[0]?.label ?? "傢俱",
                 dwellingItem: cached?.layout.rooms[0]?.furniture[0]?.items[0]?.name ?? "物品",
-                dwellingItemPreview: cached?.layout.rooms[0]?.furniture[0]?.items[0]?.preview ?? "物品外观与细节",
+                dwellingItemPreview: cached?.layout.rooms[0]?.furniture[0]?.items[0]?.preview ?? "物品外觀與細節",
             },
         )
         : await buildDwellingMessages(characterId, preset, worldBooks, regexes, appTags, dwellingContext);
 
     return {
         messages: previewMessagesForApi(apiConfig, preset, llmMessages),
-        characterName: `栖所:${character?.name ?? characterId}`,
+        characterName: `棲所:${character?.name ?? characterId}`,
         model: apiConfig.defaultModel,
-        presetName: preset?.name ?? "默认预设",
+        presetName: preset?.name ?? "內建預設",
     };
 }

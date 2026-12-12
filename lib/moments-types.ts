@@ -15,7 +15,7 @@ export type MomentPost = {
     photoCompressedAt?: string;
     photoCleanedAt?: string;
     visibility: string[];           // characterId[] of who can see this post
-    location?: string;              // 用户添加的地点
+    location?: string;              // 使用者新增的地點
     likes: MomentLike[];
     createdAt: string;              // ISO date string
 };
@@ -35,7 +35,7 @@ export type MomentComment = {
     authorName?: string;            // display name for NPC (no characterId)
     content: string;
     replyToCommentId?: string;
-    replyToAuthorId?: string;       // stored for display convenience ("回复 XXX")
+    replyToAuthorId?: string;       // stored for display convenience ("回覆 XXX")
     replyToAuthorType?: "user" | "character" | "npc";
     replyToAuthorName?: string;     // display name of the replied-to author (for NPC)
     createdAt: string;
@@ -52,7 +52,7 @@ export type PendingReaction = {
     type: "npc_reaction" | "ai_comment" | "character_reply" | "npc_reply";
     postId: string;
     characterId: string;
-    fireAt: number;                   // 触发时间戳 ms
-    triggeringCommentIds?: string[];   // character_reply 专用
-    targetNpcName?: string;            // npc_reply 专用
+    fireAt: number;                   // 觸發時間戳 ms
+    triggeringCommentIds?: string[];   // character_reply 專用
+    targetNpcName?: string;            // npc_reply 專用
 };

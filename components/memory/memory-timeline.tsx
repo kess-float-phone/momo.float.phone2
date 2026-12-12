@@ -7,19 +7,19 @@ import { findStickerByName } from "@/lib/sticker-data";
 import { getChatImageFromIndexedDB } from "@/lib/chat-asset-storage";
 
 /* ================================================================
-   标签筛选：顶部胶囊按来源收纳过滤
+   標籤篩選：頂部膠囊按來源收納過濾
    ================================================================ */
 
-/** 固定展示顺序：私聊 / 群聊 / 查手机 / 朋友圈 / 剧情 / 其他APP */
-export const MEMORY_SOURCE_TAG_ORDER: readonly string[] = ["私聊", "群聊", "查手机", "朋友圈", "剧情", "其他APP"];
+/** 固定展示順序：私聊 / 群聊 / 查手機 / 朋友圈 / 劇情 / 其他APP */
+export const MEMORY_SOURCE_TAG_ORDER: readonly string[] = ["私聊", "群聊", "查手機", "朋友圈", "劇情", "其他APP"];
 
-/** 事件来源 → 筛选标签（其余来源一律归入「其他APP」收纳） */
+/** 事件來源 → 篩選標籤（其餘來源一律歸入「其他APP」收納） */
 export function getMemoryEventSourceTag(evt: NativeTimelineEntry): string {
     const app = evt.sourceApp;
     if (app === "chat") return evt.sourceDetail === "group" ? "群聊" : "私聊";
-    if (app === "checkphone") return "查手机";
+    if (app === "checkphone") return "查手機";
     if (app === "moments") return "朋友圈";
-    if (app === "story") return "剧情";
+    if (app === "story") return "劇情";
     return "其他APP";
 }
 
@@ -117,13 +117,13 @@ function parseEntry(evt: NativeTimelineEntry, userName: string): ParsedEntry | n
 
     // Offline chat projections are summarized events, not raw chat turns.
     if (evt.sourceApp === "chat" && evt.sourceDetail === "chat_offline") {
-        const stripped = content.replace(/^\[(?:事件|线下)(?: [^\]]+)?\]\s*/, "");
+        const stripped = content.replace(/^\[(?:事件|線下)(?: [^\]]+)?\]\s*/, "");
         return {
             type: "projection",
             id: evt.id,
             timestamp: evt.timestamp,
             source: "chat_offline",
-            label: "线下",
+            label: "線下",
             message: stripped || content,
         };
     }
@@ -133,7 +133,7 @@ function parseEntry(evt: NativeTimelineEntry, userName: string): ParsedEntry | n
         const m = content.match(/^\[私聊(?: [^\]]+)?\] (.+?): ([\s\S]*)$/);
         if (m) {
             const raw = m[2];
-            const inner = raw.match(/^([\s\S]*?)\n[（(]内心[：:]\s?([\s\S]+?)[）)]\s*$/);
+            const inner = raw.match(/^([\s\S]*?)\n[（(]內心[：:]\s?([\s\S]+?)[）)]\s*$/);
             return {
                 type: "chat",
                 id: evt.id,
@@ -177,21 +177,21 @@ function parseEntry(evt: NativeTimelineEntry, userName: string): ParsedEntry | n
 
     // Story/VN/map/game/diary/note wall/Xiaohongshu/check phone/interview/co-create/black-market theater projection.
     if (evt.sourceApp === "story" && evt.sourceDetail === "black_market_theater") {
-        const stripped = content.replace(/^\[小剧场(?: [^\]]+)?\]\s*/, "");
+        const stripped = content.replace(/^\[小劇場(?: [^\]]+)?\]\s*/, "");
         return {
             type: "projection",
             id: evt.id,
             timestamp: evt.timestamp,
             source: "story",
-            label: "小剧场",
+            label: "小劇場",
             message: stripped || content,
         };
     }
 
     if (evt.sourceApp === "story" || evt.sourceApp === "vn" || evt.sourceApp === "map" || evt.sourceApp === "game" || evt.sourceApp === "xiaohongshu" || evt.sourceApp === "checkphone" || evt.sourceApp === "interview_magazine" || evt.sourceApp === "cocreate" || (evt.sourceApp === "diary" && (evt.sourceDetail === "diary_entry" || evt.sourceDetail === "notewall"))) {
         const source = evt.sourceApp as "story" | "vn" | "map" | "game" | "diary" | "xiaohongshu" | "interview_magazine" | "cocreate" | "checkphone";
-        const label = source === "story" ? "剧情" : source === "vn" ? "漫卷" : source === "map" ? "冒险" : source === "game" ? "小游戏" : source === "xiaohongshu" ? "小红书" : source === "checkphone" ? "查手机" : source === "interview_magazine" ? "访谈" : source === "cocreate" ? "共创" : evt.sourceDetail === "diary_entry" ? "日记" : "便签墙";
-        const stripped = content.replace(/^\[(?:事件|剧情|漫卷|梦境|跑团游戏|小游戏|日记|便签墙|小红书|查手机|访谈|共创)(?: [^\]]+)?\]\s*/, "");
+        const label = source === "story" ? "劇情" : source === "vn" ? "漫卷" : source === "map" ? "冒險" : source === "game" ? "小遊戲" : source === "xiaohongshu" ? "小紅書" : source === "checkphone" ? "查手機" : source === "interview_magazine" ? "訪談" : source === "cocreate" ? "共創" : evt.sourceDetail === "diary_entry" ? "日記" : "便籤牆";
+        const stripped = content.replace(/^\[(?:事件|劇情|漫卷|夢境|跑團遊戲|小遊戲|日記|便籤牆|小紅書|查手機|訪談|共創)(?: [^\]]+)?\]\s*/, "");
         return {
             type: "projection",
             id: evt.id,
@@ -202,7 +202,7 @@ function parseEntry(evt: NativeTimelineEntry, userName: string): ParsedEntry | n
         };
     }
 
-    // Moments post: [朋友圈 ...] Author发了一条动态："..."
+    // Moments post: [朋友圈 ...] Author發了一條動態："..."
     if (evt.sourceApp === "moments") {
         if (evt.momentsMeta) {
             return {
@@ -217,16 +217,16 @@ function parseEntry(evt: NativeTimelineEntry, userName: string): ParsedEntry | n
                 comments: evt.momentsMeta.comments,
             };
         }
-        const m = content.match(/^\[朋友圈(?: [^\]]+)?\] (.+?)发了一条动态[：:]"([\s\S]*?)"([\s\S]*)$/);
+        const m = content.match(/^\[朋友圈(?: [^\]]+)?\] (.+?)發了一條動態[：:]"([\s\S]*?)"([\s\S]*)$/);
         if (m) {
             const rest = m[3];
             const locMatch = rest.match(/📍(.+?)(?:\n|$)/);
             const lines = content.split("\n").slice(1);
             const comments: MomentComment[] = [];
             for (const [index, line] of lines.entries()) {
-                const cm = line.match(/^\s+.*?(\d{2}:\d{2}) (.+?)(评论|回复.+?)[：:]"(.+?)"$/);
+                const cm = line.match(/^\s+.*?(\d{2}:\d{2}) (.+?)(評論|回覆.+?)[：:]"(.+?)"$/);
                 if (cm) {
-                    const replyToAuthorName = cm[3].startsWith("回复") ? cm[3].slice(2) : undefined;
+                    const replyToAuthorName = cm[3].startsWith("回覆") ? cm[3].slice(2) : undefined;
                     comments.push({
                         id: `${evt.id}-comment-${index}`,
                         createdAt: `${evt.timestamp}|${String(index).padStart(3, "0")}`,
@@ -253,7 +253,7 @@ function parseEntry(evt: NativeTimelineEntry, userName: string): ParsedEntry | n
     // Fallback — strip header tag + sender prefix
     const stripped = content.replace(/^\[.*?\]\s*/, "");
     const fbMsg = stripped
-        .replace(/^.+?发了一条动态[：:]\s*"?/, "")  // moments prefix
+        .replace(/^.+?發了一條動態[：:]\s*"?/, "")  // moments prefix
         .replace(/^.+?[：:]\s*/, "")                   // chat sender prefix
         .replace(/"$/, "");
 
@@ -325,8 +325,8 @@ function buildCluster(entries: ParsedEntry[]): TimelineCluster {
 
     // Pick 2-3 random excerpts, truncated, strip inner monologue
     const cleaned = pool
-        .map(s => s.replace(/\n?\(内心[:：].+?\)$/, "").replace(/\[表情包:[^\]]*\]/g, "").trim())
-        .filter(s => s && !/^\[(?:图片|语音|视频|红包|转账|位置)\]$/.test(s) && !/^\[音乐[:：]/.test(s) && !/^\[音乐分享[:：]/.test(s));
+        .map(s => s.replace(/\n?\(內心[:：].+?\)$/, "").replace(/\[表情包:[^\]]*\]/g, "").trim())
+        .filter(s => s && !/^\[(?:圖片|語音|影片|紅包|轉賬|位置)\]$/.test(s) && !/^\[音樂[:：]/.test(s) && !/^\[音樂分享[:：]/.test(s));
     const shuffled = [...cleaned].sort(() => Math.random() - 0.5);
     const excerpts = shuffled.slice(0, Math.min(3, shuffled.length)).map(s =>
         s.length > 35 ? s.slice(0, 35) + "..." : s
@@ -430,7 +430,7 @@ function fmtDate(ts: string): string {
 function tagVariant(tag: string): "success" | "purple" | "action" | "warning" {
     return tag === "聊天" ? "success"
         : tag === "群聊" ? "purple"
-            : tag === "剧情" || tag === "漫卷" || tag === "冒险" || tag === "线下" ? "action"
+            : tag === "劇情" || tag === "漫卷" || tag === "冒險" || tag === "線下" ? "action"
                 : "warning";
 }
 
@@ -476,10 +476,10 @@ function ClusterDetail({ cluster }: { cluster: TimelineCluster }) {
                                         );
                                     }
                                     const e = entry as ParsedChat | ParsedGroupChat;
-                                    // Hide [音乐:xxx] messages
-                                    if (/^\[音乐[:：]/.test(e.message)) return null;
+                                    // Hide [音樂:xxx] messages
+                                    if (/^\[音樂[:：]/.test(e.message)) return null;
                                     // Music share -> card
-                                    const musicMatch = e.message.match(/^\[音乐分享[:：]([^\]]+)\]$/);
+                                    const musicMatch = e.message.match(/^\[音樂分享[:：]([^\]]+)\]$/);
                                     if (musicMatch) {
                                         return (
                                             <div key={e.id} className={`mem-tl-bubble ${e.isUser ? "mem-tl-bubble-r" : "mem-tl-bubble-l"}`}>
@@ -502,7 +502,7 @@ function ClusterDetail({ cluster }: { cluster: TimelineCluster }) {
                                                     </div>
                                                     <div className="chat-music-share-footer">
                                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-                                                        <span>音乐</span>
+                                                        <span>音樂</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -560,13 +560,13 @@ function ClusterDetail({ cluster }: { cluster: TimelineCluster }) {
                                                             <span className="mem-tl-moment-cmt-author">{root.author}</span>
                                                             {root.replyToAuthorName && (
                                                                 <>
-                                                                    <span className="mem-tl-moment-cmt-action">回复</span>
+                                                                    <span className="mem-tl-moment-cmt-action">回覆</span>
                                                                     <span className="mem-tl-moment-cmt-author">{root.replyToAuthorName}</span>
                                                                     <span className="mem-tl-moment-cmt-action">:</span>
                                                                 </>
                                                             )}
                                                             {!root.replyToAuthorName && (
-                                                                <span className="mem-tl-moment-cmt-action">评论:</span>
+                                                                <span className="mem-tl-moment-cmt-action">評論:</span>
                                                             )}
                                                             <span className="mem-tl-moment-cmt-text">{root.content}</span>
                                                             <span className="mem-tl-bubble-ts">{fmtMomentCommentTime(root)}</span>
@@ -578,13 +578,13 @@ function ClusterDetail({ cluster }: { cluster: TimelineCluster }) {
                                                                         <span className="mem-tl-moment-cmt-author">{reply.author}</span>
                                                                         {reply.replyToAuthorName && (
                                                                             <>
-                                                                                <span className="mem-tl-moment-cmt-action">回复</span>
+                                                                                <span className="mem-tl-moment-cmt-action">回覆</span>
                                                                                 <span className="mem-tl-moment-cmt-author">{reply.replyToAuthorName}</span>
                                                                                 <span className="mem-tl-moment-cmt-action">:</span>
                                                                             </>
                                                                         )}
                                                                         {!reply.replyToAuthorName && (
-                                                                            <span className="mem-tl-moment-cmt-action">评论:</span>
+                                                                            <span className="mem-tl-moment-cmt-action">評論:</span>
                                                                         )}
                                                                         <span className="mem-tl-moment-cmt-text">{reply.content}</span>
                                                                         <span className="mem-tl-bubble-ts">{fmtMomentCommentTime(reply)}</span>
@@ -620,7 +620,7 @@ type Props = {
 
 const EMPTY_ACTIVE_TAGS: ReadonlySet<string> = new Set<string>();
 
-// 每批渲染的簇数：全部一次性渲染会在重数据账号上把 DOM 撑爆
+// 每批渲染的簇數：全部一次性渲染會在重資料賬號上把 DOM 撐爆
 const CLUSTER_PAGE_SIZE = 30;
 
 export function MemoryTimeline({ events, userName, activeTags = EMPTY_ACTIVE_TAGS }: Props) {
@@ -637,7 +637,7 @@ export function MemoryTimeline({ events, userName, activeTags = EMPTY_ACTIVE_TAG
         return clusterByTimeGap(parsed);
     }, [filteredEvents, userName]);
 
-    // 切换角色/标签页/筛选标签时回到首屏
+    // 切換角色/標籤頁/篩選標籤時回到首屏
     useEffect(() => {
         setVisibleCount(CLUSTER_PAGE_SIZE);
         setExpandedClusterId(null);
@@ -651,7 +651,7 @@ export function MemoryTimeline({ events, userName, activeTags = EMPTY_ACTIVE_TAG
     if (events.length === 0) {
         return (
             <p className="text-center ts-14 mt-10 text-secondary">
-                暂无数据。聊天或朋友圈互动后会自动显示。
+                暫無資料。聊天或朋友圈互動後會自動顯示。
             </p>
         );
     }
@@ -660,7 +660,7 @@ export function MemoryTimeline({ events, userName, activeTags = EMPTY_ACTIVE_TAG
         <>
             {clusters.length === 0 ? (
                 <p className="text-center ts-14 mt-10 text-secondary">
-                    当前筛选条件下暂无事件，换个标签试试。
+                    當前篩選條件下暫無事件，換個標籤試試。
                 </p>
             ) : (
             <div className="mem-tl mem-tl-cards">
@@ -684,7 +684,7 @@ export function MemoryTimeline({ events, userName, activeTags = EMPTY_ACTIVE_TAG
                                         <span key={tag} className="ui-status-tag" data-variant={tagVariant(tag)}>{tag}</span>
                                     ))}
                                 </div>
-                                <span className="mem-tl-card-count">{cluster.entryCount} 条记录</span>
+                                <span className="mem-tl-card-count">{cluster.entryCount} 條記錄</span>
                             </div>
                             {expanded ? (
                                 <ClusterDetail cluster={cluster} />
@@ -693,7 +693,7 @@ export function MemoryTimeline({ events, userName, activeTags = EMPTY_ACTIVE_TAG
                                     {cluster.excerpts.length > 0 ? cluster.excerpts.map((ex, i) => (
                                         <p key={i} className="mem-tl-card-ex">{ex}</p>
                                     )) : (
-                                        <p className="mem-tl-card-ex">暂无可预览内容，展开查看完整记录。</p>
+                                        <p className="mem-tl-card-ex">暫無可預覽內容，展開檢視完整記錄。</p>
                                     )}
                                 </div>
                             )}
@@ -708,7 +708,7 @@ export function MemoryTimeline({ events, userName, activeTags = EMPTY_ACTIVE_TAG
                     className="mem-tl-load-more"
                     onClick={() => setVisibleCount(count => count + CLUSTER_PAGE_SIZE)}
                 >
-                    加载更早的记录（还有 {clusters.length - visibleCount} 段）
+                    載入更早的記錄（還有 {clusters.length - visibleCount} 段）
                 </button>
             ) : null}
         </>

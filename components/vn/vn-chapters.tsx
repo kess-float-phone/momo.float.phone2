@@ -396,14 +396,14 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
                 <div className="vnc-label">
                   <div className="vnc-chapter-title">{ch.title}</div>
                   {ch.subtitle && <div className="vnc-chapter-sub">{ch.subtitle}</div>}
-                  {ch.summaryContent && <div className="vnc-summary-badge">已生成记忆</div>}
+                  {ch.summaryContent && <div className="vnc-summary-badge">已生成記憶</div>}
                 </div>
                 {/* Summarize button for archived chapters without summary */}
                 {ch.archived && !ch.summaryContent && (
                   <div className="vnc-actions" onClick={(e) => e.stopPropagation()}>
                     <button
                       className="vnc-action-btn"
-                      title="生成全局记忆"
+                      title="生成全域性記憶"
                       data-loading={summarizing === i ? "true" : undefined}
                       onClick={() => handleSummarize(i)}
                     >
@@ -427,7 +427,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
             onClick={handleNewChapter}
           >
             <div className="vnc-new-dot"><Plus size={14} /></div>
-            <span className="vnc-new-text">{canCreateNewChapter ? "新章节" : "请先归档当前章节"}</span>
+            <span className="vnc-new-text">{canCreateNewChapter ? "新章節" : "請先歸檔當前章節"}</span>
           </button>
         </div>
       </div>

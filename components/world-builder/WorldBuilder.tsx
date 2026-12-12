@@ -28,9 +28,9 @@ export default function WorldBuilder() {
   const [showLoad, setShowLoad] = useState(false);
   const { settings, update: updateSettings } = useSceneSettings();
   const [userModels, setUserModels] = useState<UserModel[]>([]);
-  // 角色库（独立窗口页面需先水合 kv 才能读到）
+  // 角色庫（獨立視窗頁面需先水合 kv 才能讀到）
   const [characters, setCharacters] = useState<Character[]>([]);
-  // 点击化身名牌弹出的角色简介卡
+  // 點選化身名牌彈出的角色簡介卡
   const [avatarCardId, setAvatarCardId] = useState<string | null>(null);
   const [showInitialBoot, setShowInitialBoot] = useState(true);
   const history = useRef<SceneObject[][]>([]);
@@ -38,7 +38,7 @@ export default function WorldBuilder() {
 
   const selected = objects.find((o) => o.id === selectedId) ?? null;
 
-  // 加载用户模型
+  // 載入使用者模型
   const loadUserModels = useCallback(async () => {
     try {
       const models = await getAllModels();
@@ -77,7 +77,7 @@ export default function WorldBuilder() {
     }, 40);
   }, []);
 
-  // 所有分类（预设 + 用户）
+  // 所有分類（預設 + 使用者）
   const allCategories = [
     ...new Set([
       ...PRESET_MODELS.map((m) => m.category),
@@ -85,7 +85,7 @@ export default function WorldBuilder() {
     ]),
   ];
 
-  // 每次 objects 变更前存快照
+  // 每次 objects 變更前存快照
   const pushHistory = useCallback(() => {
     history.current.push(objects.map((o) => ({ ...o })));
     if (history.current.length > 50) history.current.shift();
@@ -202,13 +202,13 @@ export default function WorldBuilder() {
             返回
           </button>
           <button className="wb-topbar-btn" onClick={handleUndo} disabled={history.current.length === 0}>
-            撤销
+            撤銷
           </button>
           <button className="wb-topbar-btn" onClick={handleRedo} disabled={future.current.length === 0}>
             重做
           </button>
           <button className="wb-topbar-btn" onClick={() => setShowImport(true)}>
-            导入模型
+            匯入模型
           </button>
           <button
             className="wb-topbar-btn"
@@ -227,23 +227,23 @@ export default function WorldBuilder() {
                 const { downloadFile } = await import("@/lib/download-utils");
                 await downloadFile(blob, `${selected.name}.glb`);
               } catch (e: any) {
-                alert("导出失败: " + e.message);
+                alert("匯出失敗: " + e.message);
               }
             }}
           >
-            导出模型
+            匯出模型
           </button>
           <button className="wb-topbar-btn" onClick={() => setShowGenerate(true)}>
             生成模型
           </button>
           <button className="wb-topbar-btn" onClick={() => setShowSave(true)}>
-            保存场景
+            儲存場景
           </button>
           <button className="wb-topbar-btn" onClick={() => setShowLoad(true)}>
-            加载场景
+            載入場景
           </button>
           <button className="wb-topbar-btn" onClick={() => setShowSettings(true)}>
-            偏好设置
+            偏好設定
           </button>
       </div>
 
@@ -268,11 +268,11 @@ export default function WorldBuilder() {
             </div>
             <div className="wb-initial-copy">
               <span>World Builder</span>
-              <h1>正在搭建筑境</h1>
-              <p>场景出现后会自动进入。</p>
+              <h1>正在搭建築境</h1>
+              <p>場景出現後會自動進入。</p>
             </div>
             <button className="wb-initial-back" type="button" onClick={handleInitialBootBack}>
-              返回小手机
+              返回小手機
             </button>
           </div>
         </div>
@@ -331,9 +331,9 @@ export default function WorldBuilder() {
               </div>
               <div className="wb-avatar-card-name">{card?.name || "未知角色"}</div>
               <p className="wb-avatar-card-brief">
-                {card ? (card.briefPersona?.trim() || card.personality?.trim() || "还没有简介，可在角色档案里生成简量人设。") : "该角色档案已不存在。"}
+                {card ? (card.briefPersona?.trim() || card.personality?.trim() || "還沒有簡介，可在角色檔案裡生成簡量人設。") : "該角色檔案已不存在。"}
               </p>
-              <button className="wb-topbar-btn" onClick={() => setAvatarCardId(null)}>关闭</button>
+              <button className="wb-topbar-btn" onClick={() => setAvatarCardId(null)}>關閉</button>
             </div>
           </div>
         );

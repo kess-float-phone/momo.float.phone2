@@ -1,13 +1,13 @@
 import type { ChatMessage } from "./chat-storage";
 
 const AVATAR_INTENT_PATTERNS = [
-    /(?:换|改|设置|设成|设为|用作|当作|作为|换上).{0,8}(?:头像|头图)/i,
-    /(?:头像|头图).{0,8}(?:换|改|设置|设成|设为|用这张|用这个|用它)/i,
-    /(?:给你|你|把这张|这张|这个|它).{0,10}(?:当|做|换成|设为|用作|作为|换上).{0,6}(?:头像|头图)/i,
-    /(?:这张|这个|它).{0,8}(?:适合|很配).{0,6}(?:你).{0,6}(?:头像|头图)/i,
+    /(?:換|改|設定|設成|設為|用作|當作|作為|換上).{0,8}(?:頭像|頭圖)/i,
+    /(?:頭像|頭圖).{0,8}(?:換|改|設定|設成|設為|用這張|用這個|用它)/i,
+    /(?:給你|你|把這張|這張|這個|它).{0,10}(?:當|做|換成|設為|用作|作為|換上).{0,6}(?:頭像|頭圖)/i,
+    /(?:這張|這個|它).{0,8}(?:適合|很配).{0,6}(?:你).{0,6}(?:頭像|頭圖)/i,
 ];
 
-const AVATAR_DECISION_RE = /[\[【]\s*(?:接受|拒绝)头像推荐\s*[\]】]/g;
+const AVATAR_DECISION_RE = /[\[【]\s*(?:接受|拒絕)頭像推薦\s*[\]】]/g;
 const AVATAR_DECISION_PLACEHOLDER_PREFIX = "\uE10Aai_phone_avatar_decision_";
 const AVATAR_DECISION_PLACEHOLDER_SUFFIX = "_\uE10B";
 const AVATAR_INTENT_LOOKBACK_MESSAGES = 12;
@@ -16,10 +16,10 @@ const AVATAR_INTENT_LOOKBACK_MS = 30 * 60 * 1000;
 function isAvatarChangeIntent(text: string): boolean {
     const normalized = text.replace(/\s+/g, "").trim();
     if (!normalized) return false;
-    // “我换头像了”是在告知自己的变化，不应误判成要求角色换头像。
-    const describesOwnAvatar = /^(?:我|用户).{0,8}(?:刚|已经|又)?(?:换|改|设置).{0,5}(?:头像|头图)/i.test(normalized);
-    const directsOtherToChange = /(?:给你|帮你|让你|你也|你要不要|你该|你应该|对方|TA|char).{0,10}(?:换|改|设置|用|当).{0,6}(?:头像|头图)/i.test(normalized)
-        || /(?:把这张|这张|这个|它).{0,10}(?:换成|设为|用作|作为|当作).{0,6}(?:头像|头图)/i.test(normalized);
+    // “我換頭像了”是在告知自己的變化，不應誤判成要求角色換頭像。
+    const describesOwnAvatar = /^(?:我|使用者).{0,8}(?:剛|已經|又)?(?:換|改|設定).{0,5}(?:頭像|頭圖)/i.test(normalized);
+    const directsOtherToChange = /(?:給你|幫你|讓你|你也|你要不要|你該|你應該|對方|TA|char).{0,10}(?:換|改|設定|用|當).{0,6}(?:頭像|頭圖)/i.test(normalized)
+        || /(?:把這張|這張|這個|它).{0,10}(?:換成|設為|用作|作為|當作).{0,6}(?:頭像|頭圖)/i.test(normalized);
     if (describesOwnAvatar && !directsOtherToChange) return false;
     return AVATAR_INTENT_PATTERNS.some(pattern => pattern.test(normalized));
 }
@@ -47,12 +47,12 @@ function isRecentEnough(image: ChatMessage, reference: ChatMessage): boolean {
 }
 
 /**
- * 识别最近一次用户换头像意图，并配对最近的真实相册图片。
+ * 識別最近一次使用者換頭像意圖，並配對最近的真實相簿圖片。
  *
- * 构造 prompt 时历史以用户消息结尾；角色回复落库后历史会以 assistant 结尾。
- * 这里会先跳过最新一批 assistant 气泡，再读取它前面的用户轮次。若图片发出后
- * 自动触发过一次回复、用户才补一句“把刚才那张换成头像”，也允许跨一个回复批次
- * 向前找图，但最多回看 12 条、30 分钟，避免误用旧图。
+ * 構造 prompt 時歷史以使用者訊息結尾；角色回覆落庫後歷史會以 assistant 結尾。
+ * 這裡會先跳過最新一批 assistant 氣泡，再讀取它前面的使用者輪次。若圖片發出後
+ * 自動觸發過一次回覆、使用者才補一句“把剛才那張換成頭像”，也允許跨一個回覆批次
+ * 向前找圖，但最多回看 12 條、30 分鐘，避免誤用舊圖。
  */
 export function findUserAvatarChangeIntent(
     history: ChatMessage[],
@@ -62,8 +62,8 @@ export function findUserAvatarChangeIntent(
     const sessionMessages = history.filter(message => message.sessionId === sessionId);
     if (sessionMessages.length === 0) return null;
 
-    // resolvePendingAvatarRecommendation 在角色消息已经入缓存后调用。跳过同一回复批次
-    // 的尾部气泡，才能重新看到触发这次回复的用户输入。
+    // resolvePendingAvatarRecommendation 在角色訊息已經入快取後呼叫。跳過同一回覆批次
+    // 的尾部氣泡，才能重新看到觸發這次回覆的使用者輸入。
     let endExclusive = sessionMessages.length;
     const trailing = sessionMessages[endExclusive - 1];
     if (trailing?.role === "assistant") {
@@ -111,7 +111,7 @@ export function findUserAvatarChangeIntent(
     return { image, intentText };
 }
 
-/** 用户正则可以清理方括号标签；先占位、执行正则后再恢复头像控制标记。 */
+/** 使用者正則可以清理方括號標籤；先佔位、執行正則後再恢復頭像控制標記。 */
 export function applyWithProtectedAvatarDecisionMarkers(
     text: string,
     transform: (protectedText: string) => string,
@@ -127,18 +127,18 @@ export function applyWithProtectedAvatarDecisionMarkers(
     return transformed.replace(placeholderRe, (_placeholder, rawIndex: string) => markers[Number(rawIndex)] || "");
 }
 
-/** 模型偶尔漏写控制标记时，依据自然回复做保守兜底；拒绝词永远优先。 */
+/** 模型偶爾漏寫控制標記時，依據自然回覆做保守兜底；拒絕詞永遠優先。 */
 export function inferAvatarDecisionFromReply(text: string): "accepted" | "declined" | null {
     const normalized = text.replace(/\s+/g, "").trim();
     if (!normalized) return null;
-    if (/[\[【]\s*拒绝头像推荐\s*[\]】]/.test(normalized)) return "declined";
-    if (/[\[【]\s*接受头像推荐\s*[\]】]/.test(normalized)) return "accepted";
-    if (/(?:不想|不愿|不要|不用|别|不换|算了|拒绝|还是算了).{0,10}(?:头像|这张|照片|图片|它)?/.test(normalized)
-        || /(?:头像|这张|照片|图片|它).{0,10}(?:不想|不愿|不要|不用|不换|算了|拒绝)/.test(normalized)) {
+    if (/[\[【]\s*拒絕頭像推薦\s*[\]】]/.test(normalized)) return "declined";
+    if (/[\[【]\s*接受頭像推薦\s*[\]】]/.test(normalized)) return "accepted";
+    if (/(?:不想|不願|不要|不用|別|不換|算了|拒絕|還是算了).{0,10}(?:頭像|這張|照片|圖片|它)?/.test(normalized)
+        || /(?:頭像|這張|照片|圖片|它).{0,10}(?:不想|不願|不要|不用|不換|算了|拒絕)/.test(normalized)) {
         return "declined";
     }
-    if (/(?:就用|换上|换成|设成|设为|当作头像|用作头像|收下|采用).{0,10}(?:这张|照片|图片|它|头像)?/.test(normalized)
-        || /(?:这张|照片|图片|它).{0,12}(?:就用|换上|换成|设成|设为|当头像|收下|采用)/.test(normalized)) {
+    if (/(?:就用|換上|換成|設成|設為|當作頭像|用作頭像|收下|採用).{0,10}(?:這張|照片|圖片|它|頭像)?/.test(normalized)
+        || /(?:這張|照片|圖片|它).{0,12}(?:就用|換上|換成|設成|設為|當頭像|收下|採用)/.test(normalized)) {
         return "accepted";
     }
     return null;

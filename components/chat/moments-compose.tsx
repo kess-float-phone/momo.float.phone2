@@ -194,7 +194,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                 data-ui="modal-dialog"
                 role="dialog"
                 aria-modal="true"
-                aria-label="发朋友圈"
+                aria-label="發朋友圈"
                 onClick={e => e.stopPropagation()}
             >
                 <div className="compose-modal-header">
@@ -203,8 +203,8 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                             <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
                         </svg>
                     </button>
-                    <span className="compose-modal-title">发朋友圈</span>
-                    <button onClick={handlePublish} disabled={!canPublish} className="compose-header-icon compose-header-send" aria-label="发表">
+                    <span className="compose-modal-title">發朋友圈</span>
+                    <button onClick={handlePublish} disabled={!canPublish} className="compose-header-icon compose-header-send" aria-label="發表">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                             <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
                         </svg>
@@ -217,7 +217,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                         ref={textareaRef}
                         value={text}
                         onChange={e => setText(e.target.value)}
-                        placeholder="这一刻的想法..."
+                        placeholder="這一刻的想法..."
                         className="compose-textarea"
                     />
 
@@ -241,7 +241,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                         <input
                             value={photoDesc || ""}
                             onChange={e => setPhotoDesc(e.target.value)}
-                            placeholder="纯文字朋友圈不需要图片时"
+                            placeholder="純文字朋友圈不需要圖片時"
                             className="ui-input w-full mt-2"
                             style={{ display: 'none' }} // Assuming mostly image flows for real, hidden to keep UI clean unless needed
                         />
@@ -273,10 +273,10 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                                 className="compose-location-input"
                                 value={locationDraft}
                                 onChange={e => setLocationDraft(e.target.value)}
-                                placeholder="输入地点名称..."
+                                placeholder="輸入地點名稱..."
                                 onKeyDown={e => { if (e.key === "Enter") handleConfirmLocation(); }}
                             />
-                            <button className="compose-inline-btn" onClick={handleConfirmLocation}>确定</button>
+                            <button className="compose-inline-btn" onClick={handleConfirmLocation}>確定</button>
                         </div>
                     )}
 
@@ -284,7 +284,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                     <div className="compose-nav-row" onClick={() => setShowMention(!showMention)}>
                         <div className="compose-nav-left">
                             <span className="compose-nav-icon-text">@</span>
-                            <span className="compose-nav-label">提醒谁看</span>
+                            <span className="compose-nav-label">提醒誰看</span>
                         </div>
                         <div className="compose-nav-right">
                             <span className="compose-nav-value">{mentionIds.size > 0 ? `${Array.from(mentionIds).map(getCharName).join(", ")}` : ""}</span>
@@ -323,10 +323,10 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                                 <circle cx="12" cy="12" r="3" />
                             </svg>
-                            <span className="compose-nav-label">谁可以看</span>
+                            <span className="compose-nav-label">誰可以看</span>
                         </div>
                         <div className="compose-nav-right">
-                            <span className="compose-nav-value">{visibleCount === enrichedContacts.length ? "公开" : `部分可见(${visibleCount})`}</span>
+                            <span className="compose-nav-value">{visibleCount === enrichedContacts.length ? "公開" : `部分可見(${visibleCount})`}</span>
                             <svg className="compose-nav-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: showVisibility ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }}>
                                 <polyline points="9 18 15 12 9 6" />
                             </svg>
@@ -348,7 +348,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                                             </svg>
                                         </span>
                                     </div>
-                                    <span className="chat-contact-name">全部公开</span>
+                                    <span className="chat-contact-name">全部公開</span>
                                 </div>
                                 {enrichedContacts.map(c => (
                                     <div

@@ -42,7 +42,7 @@ function getBuilder(builders: Map<string, GroupBuilder>, app: InstalledCustomApp
   if (existing) return existing;
   const builder: GroupBuilder = {
     id,
-    label: app.name || app.manifest.name || "自定义 APP",
+    label: app.name || app.manifest.name || "自定義 APP",
     tags: [],
     minors: [],
     minorKeys: new Set(),

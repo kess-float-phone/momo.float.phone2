@@ -1,7 +1,7 @@
 "use client";
 
-// 全屏特效管理：底部全宽弹层，两个 Tab——「表情雨」自定义触发词规则；
-// 「全屏特效」内置玩法（烟花/爱心/礼花/炸弹/骰子）。全局配置，所有会话共用。
+// 全屏特效管理：底部全寬彈層，兩個 Tab——「表情雨」自定義觸發詞規則；
+// 「全屏特效」內建玩法（煙花/愛心/禮花/炸彈/骰子）。全域性配置，所有會話共用。
 
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
@@ -50,7 +50,7 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
                 <span className="screen-fx-grabber" aria-hidden="true" />
                 <div className="screen-fx-titles">
                     <h2 className="screen-fx-title">全屏特效</h2>
-                    <p className="screen-fx-subtitle">消息包含触发词即自动播放，全部会话通用</p>
+                    <p className="screen-fx-subtitle">訊息包含觸發詞即自動播放，全部會話通用</p>
                 </div>
 
                 <div className="screen-fx-tabs" role="tablist">
@@ -65,17 +65,17 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
                 <div className="screen-fx-list">
                     {tab === "rain" ? (
                         <>
-                            <p className="screen-fx-note">触发词可用逗号分隔多个，从上到下取第一个命中</p>
-                            {rules.length === 0 && <p className="screen-fx-note">还没有规则，点下方按钮添加</p>}
+                            <p className="screen-fx-note">觸發詞可用逗號分隔多個，從上到下取第一個命中</p>
+                            {rules.length === 0 && <p className="screen-fx-note">還沒有規則，點下方按鈕新增</p>}
                             {rules.map(rule => (
                                 <div key={rule.id} className="screen-fx-card" {...(rule.enabled ? { "data-enabled": "" } : {})}>
                                     <label className="screen-fx-field">
-                                        <span>触发词</span>
+                                        <span>觸發詞</span>
                                         <input
                                             type="text"
                                             value={rule.keyword}
                                             onChange={e => patchRule(rule.id, { keyword: e.target.value.slice(0, 60) })}
-                                            placeholder="如：生日快乐"
+                                            placeholder="如：生日快樂"
                                         />
                                     </label>
                                     <label className="screen-fx-field">
@@ -89,9 +89,9 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
                                     </label>
                                     <div className="screen-fx-card-actions">
                                         <button className="screen-fx-pill-btn" onClick={() => playPreview("emoji_rain", rule.emojis)}>
-                                            预览
+                                            預覽
                                         </button>
-                                        <button className="screen-fx-icon-btn" aria-label="删除规则" onClick={() => updateRules(rules.filter(r => r.id !== rule.id))}>
+                                        <button className="screen-fx-icon-btn" aria-label="刪除規則" onClick={() => updateRules(rules.filter(r => r.id !== rule.id))}>
                                             <Trash2 size={17} />
                                         </button>
                                         <Toggle checked={rule.enabled} onChange={c => patchRule(rule.id, { enabled: c })} />
@@ -99,19 +99,19 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
                                 </div>
                             ))}
                             <button className="screen-fx-add-btn" onClick={() => updateRules([...rules, createChatScreenEffectRule()])}>
-                                <Plus size={17} /> 添加规则
+                                <Plus size={17} /> 新增規則
                             </button>
                         </>
                     ) : (
                         <>
-                            <p className="screen-fx-note">在表情面板「特效」栏点击发送，或单独发一条只含图标的消息触发；图标夹在文字里不触发</p>
+                            <p className="screen-fx-note">在表情面板「特效」欄點擊發送，或單獨發一條只含圖示的訊息觸發；圖示夾在文字裡不觸發</p>
                             {BUILTIN_SCREEN_EFFECTS.map(effect => (
                                 <div key={effect.type} className="screen-fx-card" {...(builtins[effect.type].enabled ? { "data-enabled": "" } : {})}>
                                     <div className="screen-fx-card-row">
                                         <span className="screen-fx-icon">{effect.icon}</span>
                                         <span className="screen-fx-name">{effect.name}</span>
                                         <button className="screen-fx-pill-btn" onClick={() => playPreview(effect.type, "")}>
-                                            预览
+                                            預覽
                                         </button>
                                         <Toggle
                                             checked={builtins[effect.type].enabled}
@@ -127,7 +127,7 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
                 <div className="screen-fx-footer">
                     {tab === "rain" && (
                         <button className="screen-fx-reset-link" onClick={() => setRules(resetChatScreenEffectRules())}>
-                            恢复默认规则
+                            恢復預設規則
                         </button>
                     )}
                     <button className="screen-fx-cta" onClick={onClose}>完成</button>

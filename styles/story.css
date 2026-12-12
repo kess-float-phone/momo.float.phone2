@@ -1,11 +1,11 @@
 /* ═══ Story Mode Styles ═══ */
 /* Extracted from story-app.tsx inline styles */
-        /* === 剧情页面专用色 (Scrapbook / Minimalist Aesthetic) === */
+        /* === 劇情頁面專用色 (Scrapbook / Minimalist Aesthetic) === */
         .story-app-shell {
           position: absolute;
           inset: 0;
           overflow: hidden;
-          /* 纸张感阴影：边缘略实、扩散渐弱，整体柔和 */
+          /* 紙張感陰影：邊緣略實、擴散漸弱，整體柔和 */
           --story-paper-shadow:
             0 1px 3px rgba(0, 0, 0, 0.05),
             0 4px 10px rgba(0, 0, 0, 0.035),
@@ -14,12 +14,12 @@
             0 1px 3px rgba(0, 0, 0, 0.03),
             0 4px 10px rgba(0, 0, 0, 0.022),
             0 14px 30px rgba(0, 0, 0, 0.016);
-          /* 文字颜色：柔和的深灰/铅笔色，比纯黑更有质感 */
+          /* 文字顏色：柔和的深灰/鉛筆色，比純黑更有質感 */
           color: var(--c-story-text, #3a3b3c);
-          /* 背景：纯白（其他主题通过变量覆盖） */
+          /* 背景：純白（其他主題通過變數覆蓋） */
           background:
             linear-gradient(160deg, var(--c-story-bg-top, #ffffff) 0%, var(--c-story-bg-mid, #ffffff) 60%, var(--c-story-bg-bottom, #ffffff) 100%);
-          /* 书籍阅读感：宋体衬线字体，UI 全局统一 */
+          /* 書籍閱讀感：宋體襯線字型，UI 全域性統一 */
           --story-font: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
           font-family: var(--story-font);
           -webkit-user-select: none;
@@ -27,7 +27,7 @@
           -webkit-touch-callout: none;
 }
 
-/* 剧情目录：自定义图床头像、最近聊天日期与导出按钮 */
+/* 劇情目錄：自定義圖床頭像、最近聊天日期與匯出按鈕 */
 .story-custom-avatar{display:block;width:44px;height:44px;border-radius:14px;overflow:hidden;background:rgba(148,163,184,.15)}
 .story-custom-avatar.is-large{width:100%;height:100%;border-radius:inherit}
 .story-custom-avatar img{width:100%;height:100%;object-fit:cover;display:block}
@@ -46,7 +46,7 @@
 .story-mini-phone-group-select select{min-width:0;flex:1;border:1px solid rgba(148,163,184,.22);border-radius:8px;padding:6px 8px;background:#fff;color:#334155}
 .story-mini-phone-group-empty{margin:0;padding:10px 12px;border-bottom:1px solid rgba(148,163,184,.16);font-size:11px;color:#b45309;background:#fffbeb}
 
-        /* 顶部/底部光晕点缀，制造空气感 */
+        /* 頂部/底部光暈點綴，製造空氣感 */
         .story-app-shell::before {
           content: "";
           position: absolute;
@@ -66,7 +66,7 @@
           z-index: 0;
         }
 
-        /* === 顶部标题栏：悬浮盖在长卡片上方 === */
+        /* === 頂部標題欄：懸浮蓋在長卡片上方 === */
         .story-header {
           position: absolute;
           top: 0;
@@ -76,7 +76,7 @@
           flex-direction: column;
           z-index: 12;
           flex-shrink: 0;
-          /* 不透明标题栏，底部两角圆角，与输入栏呼应 */
+          /* 不透明標題欄，底部兩角圓角，與輸入欄呼應 */
           background: var(--c-story-bg-top, #ffffff);
           border-radius: 0 0 14px 14px;
           box-shadow:
@@ -131,7 +131,7 @@
           width: 36px;
           height: 36px;
           border-radius: 0;
-          /* 白底灰图标，无描边无圆角，纸张感阴影 */
+          /* 白底灰圖示，無描邊無圓角，紙張感陰影 */
           border: none;
           outline: none;
           background: var(--c-story-bubble-bg, #ffffff);
@@ -152,7 +152,7 @@
           box-shadow: none;
         }
 
-        /* 侧边栏及遮罩 */
+        /* 側邊欄及遮罩 */
         .story-drawer-overlay {
           position: absolute;
           inset: 0;
@@ -175,7 +175,7 @@
             linear-gradient(180deg, var(--c-story-drawer-top, rgba(253, 253, 254, 0.98)), var(--c-story-drawer-bottom, rgba(248, 249, 250, 0.98)));
           border-left: none;
           overflow-x: hidden;
-          /* 侧向纸张感阴影 */
+          /* 側向紙張感陰影 */
           box-shadow:
             -2px 0 8px rgba(0, 0, 0, 0.04),
             -14px 0 32px rgba(0, 0, 0, 0.03);
@@ -194,7 +194,7 @@
           margin-bottom: 12px;
           font-weight: 600;
         }
-        /* 角色选择：一行三个，圆形头像 + 下方小字姓名 */
+        /* 角色選擇：一行三個，圓形頭像 + 下方小字姓名 */
         .story-character-list {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -301,7 +301,7 @@
           box-shadow: inset 0 2px 6px rgba(0,0,0,0.02);
         }
 
-        /* === 核心：对话与排版区 === */
+        /* === 核心：對話與排版區 === */
         .story-shell-inner {
           position: absolute;
           inset: 0;
@@ -316,17 +316,17 @@
           flex: 1;
           overflow-y: auto;
           overflow-x: hidden;
-          /* 纸卡上边缘伸到标题栏下面被盖住 */
+          /* 紙卡上邊緣伸到標題欄下面被蓋住 */
           padding: 0 14px 0;
           scroll-behavior: smooth;
-          /* 拉到顶/底时不把滚动手势链给外层页面：iOS 上外层橡皮筋回弹
-             会连带 fixed 元素与自定义 CSS 层一起抖动/闪烁 */
+          /* 拉到頂/底時不把滾動手勢鏈給外層頁面：iOS 上外層橡皮筋回彈
+             會連帶 fixed 元素與自定義 CSS 層一起抖動/閃爍 */
           overscroll-behavior: contain;
         }
         .story-stage-empty {
           padding-bottom: 48px;
         }
-        /* 一整张长卡片：阅读卡与正文都在这张纸上，顶栏底栏悬浮其上 */
+        /* 一整張長卡片：閱讀卡與正文都在這張紙上，頂欄底欄懸浮其上 */
         .story-stage-inner {
           max-width: 680px;
           margin: 0 auto;
@@ -337,11 +337,11 @@
           box-sizing: border-box;
           background: var(--c-story-bubble-bg, #ffffff);
           box-shadow: var(--story-paper-shadow);
-          /* 顶部内边距补偿标题栏高度，文字位置不变 */
+          /* 頂部內邊距補償標題欄高度，文字位置不變 */
           padding: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 36px) 22px 150px;
         }
         
-        /* 顶部信息阅读区：与正文同处一张长卡片，不再是独立卡片 */
+        /* 頂部資訊閱讀區：與正文同處一張長卡片，不再是獨立卡片 */
         .story-meta {
           position: relative;
           margin: 0 0 8px;
@@ -369,9 +369,9 @@
         }
         .story-meta-cover img {
           width: 100%; height: 100%; object-fit: cover;
-          filter: contrast(0.95) brightness(1.05); /* 日系褪色滤镜 */
+          filter: contrast(0.95) brightness(1.05); /* 日系褪色濾鏡 */
         }
-        /* 无头像时的灰色系兜底封面：灰阶渐变 + 宋体首字，素面书封 */
+        /* 無頭像時的灰色系兜底封面：灰階漸變 + 宋體首字，素面書封 */
         .story-meta-cover-fallback {
           width: 100%;
           height: 100%;
@@ -497,7 +497,7 @@
           flex: 0 0 auto;
         }
 
-        /* 消息排版：头部行（头像+名字/日期）在上，正文整宽在下 */
+        /* 訊息排版：頭部行（頭像+名字/日期）在上，正文整寬在下 */
         .story-row {
           display: flex;
           flex-direction: column;
@@ -508,20 +508,20 @@
           user-select: none;
           -webkit-touch-callout: none;
         }
-        /* 剧情页内头像随整体风格改为方形纸片；兜底字母头像用白底 */
+        /* 劇情頁內頭像隨整體風格改為方形紙片；兜底字母頭像用白底 */
         .story-app-shell .ui-avatar {
           border-radius: 0;
           box-shadow: var(--story-paper-shadow-soft);
           background: var(--c-story-bubble-bg, #ffffff);
           color: var(--c-story-sub, #94a3b8);
         }
-        /* 富文本内容禁用原生选中，避免长按手势误触发 */
+        /* 富文本內容停用原生選中，避免長按手勢誤觸發 */
         .story-richtext {
           -webkit-user-select: none;
           user-select: none;
           -webkit-touch-callout: none;
         }
-        /* 头部行：char 头像在左，名字/日期在头像右侧；user 整体镜像 */
+        /* 頭部行：char 頭像在左，名字/日期在頭像右側；user 整體映象 */
         .story-msg-head {
           display: flex;
           align-items: center;
@@ -562,8 +562,8 @@
         }
         
 
-        /* 气泡卡片：不再像传统的微信气泡，而是像拍立得、剪贴报 */
-        /* 正文块：透明融入长卡片，只是纸上的文字 */
+        /* 氣泡卡片：不再像傳統的微信氣泡，而是像拍立得、剪貼報 */
+        /* 正文塊：透明融入長卡片，只是紙上的文字 */
         .story-bubble {
           border-radius: 0;
           padding: 0;
@@ -716,8 +716,8 @@
           text-align: left;
           font-style: normal;
         }
-        /* 系统消息（报错等）内的富文本跟随小字样式：
-           不让 .story-richtext 的 14px/两端对齐/首行缩进盖回来 */
+        /* 系統訊息（報錯等）內的富文本跟隨小字樣式：
+           不讓 .story-richtext 的 14px/兩端對齊/首行縮排蓋回來 */
         .story-row[data-role="system"] .story-richtext {
           font-size: calc(11.5px*var(--app-text-scale,1));
           text-align: left;
@@ -727,7 +727,7 @@
           text-indent: 0;
           margin: 0.4em 0;
         }
-        /* === 底部输入栏（固定在底部，无圆角） === */
+        /* === 底部輸入欄（固定在底部，無圓角） === */
         .story-composer {
           position: absolute;
           left: 0;
@@ -737,9 +737,9 @@
           background: var(--c-story-input-bar, var(--c-story-meta-bg, #ffffff));
           border: none;
           min-height: 52px;
-          /* 仅上边缘两角圆角 */
+          /* 僅上邊緣兩角圓角 */
           border-radius: 14px 14px 0 0;
-          /* 上方向轻柔弥散阴影 */
+          /* 上方向輕柔彌散陰影 */
           box-shadow:
             0 -2px 8px rgba(0, 0, 0, 0.022),
             0 -8px 20px rgba(0, 0, 0, 0.014);
@@ -869,7 +869,7 @@
         .story-current-read-btn:not([data-expanded="true"]) { width: 26px; max-width: 26px; justify-content: center; padding: 0; }
         .story-current-read-btn[data-expanded="true"] { color: var(--c-story-heading, #1e293b); }
 
-        /* ── 快捷输入面板：“续写”右侧的“输入”按钮 + 输入框上方的横幅面板 ── */
+        /* ── 快捷輸入面板：“續寫”右側的“輸入”按鈕 + 輸入框上方的橫幅面板 ── */
         .story-quick-input-btn {
           position: absolute;
           left: 126px;
@@ -884,10 +884,10 @@
           font: 500 calc(10px*var(--app-text-scale,1))/1 var(--story-font);
         }
         .story-quick-input-btn[data-open="true"] { color: var(--c-story-heading, #1e293b); }
-        /* 开启快捷输入后，“自动/从当前位置阅读”按钮整体右移，避免重叠 */
+        /* 開啟快捷輸入後，“自動/從當前位置閱讀”按鈕整體右移，避免重疊 */
         .story-composer[data-quick-input="true"] .story-auto-read-btn { left: 176px; }
         .story-composer[data-quick-input="true"] .story-current-read-btn { left: 224px; }
-        /* 窄长横幅面板：位于悬浮按钮行上方，选项过多时左右滑动 */
+        /* 窄長橫幅面板：位於懸浮按鈕行上方，選項過多時左右滑動 */
         .story-quick-panel {
           position: absolute;
           left: 10px;
@@ -942,7 +942,7 @@
           backdrop-filter: blur(1.5px);
         }
 
-        /* 独立的剧情设置页：替代旧的半屏抽屉 */
+        /* 獨立的劇情設定頁：替代舊的半屏抽屜 */
         .story-settings-page {
           position: absolute;
           inset: 0;
@@ -1019,7 +1019,7 @@
         .story-number-grid label { display: flex; flex-direction: column; gap: 6px; }
         .story-char-limit-hint { color: var(--c-story-sub, #94a3b8); font-size: calc(9.5px*var(--app-text-scale,1)); font-weight: 400; line-height: 1.4; }
         .story-char-limit-hint[data-out="true"] { color: #b45309; }
-        /* ── 快捷输入面板设置 ── */
+        /* ── 快捷輸入面板設定 ── */
         .story-quick-cursor-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0 2px; flex-wrap: wrap; }
         .story-quick-cursor-label { font-size: calc(12px*var(--app-text-scale,1)); }
         .story-quick-cursor-options { display: inline-flex; gap: 5px; padding: 3px; border-radius: 12px; background: rgba(148,163,184,.1); }
@@ -1135,7 +1135,7 @@
           background: var(--c-story-input-inner-focus, rgba(248, 250, 252, 0.94));
         }
         .story-composer textarea::placeholder {
-          /* 占位提示：字号更小、颜色更浅 */
+          /* 佔位提示：字號更小、顏色更淺 */
           font-size: calc(12px*var(--app-text-scale,1));
           color: color-mix(in srgb, var(--c-story-placeholder, #94a3b8) 55%, transparent);
           font-weight: 300;
@@ -1147,7 +1147,7 @@
           border-radius: 0;
           border: none;
           outline: none;
-          /* 白底灰图标，纸张感阴影 */
+          /* 白底灰圖示，紙張感陰影 */
           background: var(--c-story-bubble-bg, #ffffff);
           color: var(--c-story-sub, #94a3b8);
           display: inline-flex;
@@ -1230,25 +1230,25 @@
         }
         .story-richtext p {
           margin: 1.1em 0;
-          text-indent: 2em; /* 首行缩进两字，书籍排版 */
+          text-indent: 2em; /* 首行縮排兩字，書籍排版 */
         }
-        /* 引用、列表内的段落不做首行缩进 */
+        /* 引用、列表內的段落不做首行縮排 */
         .story-richtext blockquote p,
         .story-richtext li p {
           text-indent: 0;
         }
-        /* 折叠块（思维链等）内一律不做首行缩进：
-           AI 思考文本的空行习惯不统一，段落缩进忽有忽无反而杂乱 */
+        /* 摺疊塊（思維鏈等）內一律不做首行縮排：
+           AI 思考文本的空行習慣不統一，段落縮排忽有忽無反而雜亂 */
         .story-fold-block__content p,
         .story-summary-fold__content p {
           text-indent: 0;
         }
-        /* 单换行(<br>)后一行的缩进占位符（渲染器注入） */
+        /* 單換行(<br>)後一行的縮進佔位符（渲染器注入） */
         .story-richtext .story-br-indent {
           display: inline-block;
           width: 2em;
         }
-        /* 折叠块与系统消息内保持齐头，占位符归零 */
+        /* 摺疊塊與系統訊息內保持齊頭，佔位符歸零 */
         .story-fold-block__content .story-br-indent,
         .story-summary-fold__content .story-br-indent,
         .story-row[data-role="system"] .story-br-indent {
@@ -1264,7 +1264,7 @@
           display: none;
         }
         
-        /* 强化强调样式 */
+        /* 強化強調樣式 */
         .story-richtext strong, .story-richtext b {
           font-family: inherit;
           font-weight: 600;
@@ -1278,7 +1278,7 @@
           letter-spacing: 0.03em;
         }
 
-        /* 引用语 */
+        /* 引用語 */
         .story-richtext blockquote {
           margin: 1.2em 0;
           padding: 8px 16px;
@@ -1305,7 +1305,7 @@
           font-weight: 600;
         }
         .story-richtext h1 { font-size: 1.4em; }
-        .story-richtext h2 { font-size: 1.2em; text-align: center; } /* H2 居中，适合做章节标题 */
+        .story-richtext h2 { font-size: 1.2em; text-align: center; } /* H2 居中，適合做章節標題 */
         .story-richtext h3 { font-size: 1.1em; }
         
         .story-richtext ul, .story-richtext ol {
@@ -1366,7 +1366,7 @@
           margin: 0.5em 0;
         }
         
-        /* === 折叠块 (思维链等)：书页脚注式 === */
+        /* === 摺疊塊 (思維鏈等)：書頁腳註式 === */
         .story-fold-block,
         .story-summary-fold {
           margin: 2.2em 0;
@@ -1390,7 +1390,7 @@
           color: var(--c-story-sub, #94a3b8);
           user-select: none;
         }
-        /* 标签两侧的细点线 */
+        /* 標籤兩側的細點線 */
         .story-fold-block > summary::before,
         .story-fold-block > summary::after,
         .story-summary-fold > summary::before,
@@ -1403,7 +1403,7 @@
         .story-summary-fold > summary::-webkit-details-marker {
           display: none;
         }
-        /* 展开后底部再补一条细点线，内容夹在两线之间 */
+        /* 展開後底部再補一條細點線，內容夾在兩線之間 */
         .story-fold-block[open]::after,
         .story-summary-fold[open]::after {
           content: "";
@@ -1418,10 +1418,10 @@
           line-height: 1.75;
           font-size: calc(12px*var(--app-text-scale,1));
         }
-        .story-fold-block[data-fold-tag="状态栏"],
-        .story-fold-block[data-fold-tag="小剧场"] { margin: 1.35em 0; }
-        .story-fold-block[data-fold-tag="状态栏"] > summary,
-        .story-fold-block[data-fold-tag="小剧场"] > summary { letter-spacing: .14em; text-transform: none; }
+        .story-fold-block[data-fold-tag="狀態列"],
+        .story-fold-block[data-fold-tag="小劇場"] { margin: 1.35em 0; }
+        .story-fold-block[data-fold-tag="狀態列"] > summary,
+        .story-fold-block[data-fold-tag="小劇場"] > summary { letter-spacing: .14em; text-transform: none; }
         .story-fold-translate-btn {
           float: right;
           margin-left: 8px;
@@ -1434,7 +1434,7 @@
           letter-spacing: 0.05em;
           color: var(--c-story-sub, #94a3b8);
         }
-        /* 图标版翻译按钮：无边框裸图标 */
+        /* 圖示版翻譯按鈕：無邊框裸圖示 */
         .story-fold-translate-icon {
           display: inline-flex;
           align-items: center;
@@ -1542,9 +1542,9 @@
           border-bottom: 6px solid var(--ctx-menu-bg, #2c2c2c);
         }
         .story-inline-edit { display: flex; flex-direction: column; gap: 4px; width: 100%; }
-        /* 纯 CSS 自适应高度：隐藏镜像 ::after 与 textarea 叠在同一格，
-           镜像随内容自然撑高。打字过程零 JS 高度写入——逐键改 style.height
-           在 iOS 上会导致光标绘制错位和"把光标卷进视野"的自动滚动。 */
+        /* 純 CSS 自適應高度：隱藏映象 ::after 與 textarea 疊在同一格，
+           映象隨內容自然撐高。打字過程零 JS 高度寫入——逐鍵改 style.height
+           在 iOS 上會導致游標繪製錯位和"把游標捲進視野"的自動滾動。 */
         .story-grow-wrap { display: grid; width: 100%; }
         .story-grow-wrap::after {
           content: attr(data-value) " ";
@@ -1571,7 +1571,7 @@
         .story-inline-edit-btn:disabled { opacity: 0.4; cursor: default; }
 
 
-        /* ── 剧情分页与多人见面 ── */
+        /* ── 劇情分頁與多人見面 ── */
         .story-group-heading { width:100%; padding:0; border:0; background:transparent; color:var(--c-story-text,#334155); display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:left; }
         .story-group-heading > span { min-width:0; display:flex; flex-direction:column; gap:5px; }
         .story-group-heading strong { color:var(--c-story-heading,#1e293b); font-size:calc(15px*var(--app-text-scale,1)); }

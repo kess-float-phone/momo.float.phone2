@@ -3,12 +3,12 @@
 import { Component, useCallback, useState, type ErrorInfo, type ReactNode } from "react";
 import { Check, Copy, TriangleAlert, X } from "lucide-react";
 
-// ── 前台应用失败面板 ────────────────────────────────
-// 自定义 APP 跑在沙盒 iframe 里，它内部的报错既不会冒泡到 React，也不会显示在
-// 界面上——出事时用户只看到一片白，反馈过来也无从查起。这里把两类失败收口到
-// 同一个面板：① 宿主侧 runner 组件崩溃（错误边界捕获）；② 应用侧首屏什么都没
-// 画出来（bridge 上报 app.blank，附带它捕获到的报错）。面板给出错误摘要、退出
-// 入口，以及一份可直接粘贴给作者的诊断信息。
+// ── 前臺應用失敗面板 ────────────────────────────────
+// 自定義 APP 跑在沙盒 iframe 裡，它內部的報錯既不會冒泡到 React，也不會顯示在
+// 介面上——出事時使用者只看到一片白，反饋過來也無從查起。這裡把兩類失敗收口到
+// 同一個面板：① 宿主側 runner 元件崩潰（錯誤邊界捕獲）；② 應用側首屏什麼都沒
+// 畫出來（bridge 上報 app.blank，附帶它捕獲到的報錯）。面板給出錯誤摘要、退出
+// 入口，以及一份可直接貼上給作者的診斷資訊。
 
 export type CustomAppFailureSource = "host" | "app";
 
@@ -25,40 +25,40 @@ export type CustomAppFailureDetail = {
 const MAX_SHOWN_ERRORS = 3;
 
 function failureHeadline(source: CustomAppFailureSource): string {
-  return source === "host" ? "应用界面崩溃了" : "应用没能正常打开";
+  return source === "host" ? "應用介面崩潰了" : "應用沒能正常開啟";
 }
 
 function failureHint(detail: CustomAppFailureDetail): string {
-  if (detail.source === "host") return "小手机在显示这个应用时出错了，不是应用本身的问题。";
-  if (detail.errors.length === 0) return "应用加载后没有画出任何内容，也没有报错。可能是它在等一个没有返回的请求。";
-  return "应用的代码在启动时报错中断了，下面是它抛出的第一处错误。";
+  if (detail.source === "host") return "小手機在顯示這個應用時出錯了，不是應用本身的問題。";
+  if (detail.errors.length === 0) return "應用載入後沒有畫出任何內容，也沒有報錯。可能是它在等一個沒有返回的請求。";
+  return "應用的程式碼在啟動時報錯中斷了，下面是它丟擲的第一處錯誤。";
 }
 
-/** 生成可直接粘贴给作者/开发者的诊断文本。 */
+/** 生成可直接貼上給作者/開發者的診斷文本。 */
 export function buildCustomAppDiagnostics(detail: CustomAppFailureDetail): string {
   const lines: string[] = [];
-  lines.push("【小手机·自定义应用诊断】");
-  lines.push(`应用：${detail.appName} v${detail.appVersion}`);
-  lines.push(`运行 ID：${detail.appId}${detail.manifestId ? `（包 ID：${detail.manifestId}）` : ""}`);
-  lines.push(`失败类型：${detail.source === "host" ? "宿主界面崩溃" : "应用首屏空白"}`);
+  lines.push("【小手機·自定義應用診斷】");
+  lines.push(`應用：${detail.appName} v${detail.appVersion}`);
+  lines.push(`執行 ID：${detail.appId}${detail.manifestId ? `（包 ID：${detail.manifestId}）` : ""}`);
+  lines.push(`失敗型別：${detail.source === "host" ? "宿主介面崩潰" : "應用首屏空白"}`);
   if (detail.errors.length > 0) {
-    lines.push("错误：");
+    lines.push("錯誤：");
     detail.errors.forEach((item, index) => lines.push(`  ${index + 1}. ${item}`));
   } else {
-    lines.push("错误：无（应用没有抛出可捕获的异常）");
+    lines.push("錯誤：無（應用沒有丟擲可捕獲的異常）");
   }
   if (detail.componentStack) {
-    lines.push("组件栈：");
+    lines.push("元件棧：");
     lines.push(detail.componentStack.split("\n").slice(0, 8).map(line => `  ${line.trim()}`).join("\n"));
   }
-  lines.push("环境：");
+  lines.push("環境：");
   if (typeof window !== "undefined") {
     lines.push(`  地址：${window.location.origin}`);
-    lines.push(`  安全上下文：${window.isSecureContext ? "是" : "否（非 HTTPS，部分浏览器 API 不可用）"}`);
-    lines.push(`  视口：${window.innerWidth}×${window.innerHeight}`);
+    lines.push(`  安全上下文：${window.isSecureContext ? "是" : "否（非 HTTPS，部分瀏覽器 API 不可用）"}`);
+    lines.push(`  視口：${window.innerWidth}×${window.innerHeight}`);
     lines.push(`  UA：${navigator.userAgent}`);
   }
-  lines.push(`  时间：${new Date().toISOString()}`);
+  lines.push(`  時間：${new Date().toISOString()}`);
   return lines.join("\n");
 }
 
@@ -75,7 +75,7 @@ export function CustomAppFailurePanel({ detail, closeLabel = "返回桌面", onC
   const copyDiagnostics = useCallback(async () => {
     const text = buildCustomAppDiagnostics(detail);
     try {
-      // navigator.clipboard 在非安全上下文里不存在，退回 execCommand
+      // navigator.clipboard 在非安全上下文裡不存在，退回 execCommand
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
       } else {
@@ -91,15 +91,15 @@ export function CustomAppFailurePanel({ detail, closeLabel = "返回桌面", onC
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      // 复制失败就把文本摊开，用户还能手动选中
-      window.prompt("复制下面的诊断信息：", text);
+      // 複製失敗就把文本攤開，使用者還能手動選中
+      window.prompt("複製下面的診斷資訊：", text);
     }
   }, [detail]);
 
   return (
     <div className="custom-app-failure" role="alert">
       {onDismiss ? (
-        <button type="button" className="custom-app-failure-dismiss" onClick={onDismiss} aria-label="关闭提示">
+        <button type="button" className="custom-app-failure-dismiss" onClick={onDismiss} aria-label="關閉提示">
           <X size={16} />
         </button>
       ) : null}
@@ -123,7 +123,7 @@ export function CustomAppFailurePanel({ detail, closeLabel = "返回桌面", onC
           </button>
           <button type="button" className="custom-app-failure-secondary" onClick={() => void copyDiagnostics()}>
             {copied ? <Check size={15} /> : <Copy size={15} />}
-            {copied ? "已复制" : "复制诊断信息"}
+            {copied ? "已複製" : "複製診斷資訊"}
           </button>
         </div>
       </div>
@@ -146,7 +146,7 @@ type BoundaryState = {
   componentStack?: string;
 };
 
-/** 前台应用错误边界：runner 组件自身崩溃时不再让整块界面变空白。 */
+/** 前臺應用錯誤邊界：runner 元件自身崩潰時不再讓整塊介面變空白。 */
 export class CustomAppForegroundBoundary extends Component<BoundaryProps, BoundaryState> {
   state: BoundaryState = { error: "" };
 
@@ -156,7 +156,7 @@ export class CustomAppForegroundBoundary extends Component<BoundaryProps, Bounda
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
     const message = error instanceof Error ? error.message : String(error);
-    console.warn(`[CustomApp] ${this.props.appId} 前台 runner 崩溃：${message}`, info.componentStack);
+    console.warn(`[CustomApp] ${this.props.appId} 前臺 runner 崩潰：${message}`, info.componentStack);
     this.setState({ componentStack: info.componentStack ?? undefined });
   }
 

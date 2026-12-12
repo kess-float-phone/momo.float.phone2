@@ -36,8 +36,8 @@ function formatSupabaseError(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err);
   const cause = err instanceof Error && "cause" in err ? String((err as { cause?: unknown }).cause ?? "") : "";
   const details = `${message} ${cause}`;
-  if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) return "Supabase 域名解析失败，请检查当前 Next 运行环境的网络/DNS。";
-  if (/fetch failed/i.test(message)) return "无法连接 Supabase，请检查当前 Next 运行环境是否能访问 Supabase。";
+  if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) return "Supabase 域名解析失敗，請檢查當前 Next 執行環境的網路/DNS。";
+  if (/fetch failed/i.test(message)) return "無法連線 Supabase，請檢查當前 Next 執行環境是否能訪問 Supabase。";
   return message;
 }
 
@@ -76,7 +76,7 @@ async function supabaseFetch<T>(
     if (isMissingTableError(message)) {
       return {
         ok: false,
-        error: "游戏评论表尚未创建：请先在 Supabase SQL Editor 执行 docs/game-hall-supabase.sql。",
+        error: "遊戲評論表尚未建立：請先在 Supabase SQL Editor 執行 docs/game-hall-supabase.sql。",
         status: response.status,
       };
     }
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -141,7 +141,7 @@ export async function POST(request: Request) {
         `game_hall_comments?id=eq.${encodeFilter(parentId)}&game_id=eq.${encodeFilter(gameId)}&deleted_at=is.null&select=id&limit=1`,
       );
       if (!parentResult.ok) return NextResponse.json({ ok: false, error: parentResult.error }, { status: parentResult.status });
-      if (!parentResult.data[0]) return NextResponse.json({ ok: false, error: "回复的评论不存在或已被删除。" }, { status: 404 });
+      if (!parentResult.data[0]) return NextResponse.json({ ok: false, error: "回覆的評論不存在或已被刪除。" }, { status: 404 });
     }
     const insertResult = await supabaseFetch<unknown[]>(
       `game_hall_comments?select=${COMMENT_COLUMNS}`,
@@ -161,7 +161,7 @@ export async function POST(request: Request) {
     );
     if (!insertResult.ok) return NextResponse.json({ ok: false, error: insertResult.error }, { status: insertResult.status });
     const comment = normalizeComment(insertResult.data[0]);
-    if (!comment) return NextResponse.json({ ok: false, error: "评论写入失败。" }, { status: 500 });
+    if (!comment) return NextResponse.json({ ok: false, error: "評論寫入失敗。" }, { status: 500 });
 
     const gameResult = await supabaseFetch<unknown[]>(
       `game_hall_games?id=eq.${encodeFilter(gameId)}&deleted_at=is.null&select=comment_count`,
@@ -212,7 +212,7 @@ export async function DELETE(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -229,7 +229,7 @@ export async function DELETE(request: Request) {
     const gameId = cleanText(target?.game_id, 160);
     const targetAuthorId = cleanText(target?.author_id, 160);
     if (!target || !gameId || !targetAuthorId) {
-      return NextResponse.json({ ok: false, error: "评论不存在或已删除。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "評論不存在或已刪除。" }, { status: 404 });
     }
 
     const gameResult = await supabaseFetch<unknown[]>(
@@ -239,10 +239,10 @@ export async function DELETE(request: Request) {
     const game = gameResult.data[0] as Record<string, unknown> | undefined;
     const gameAuthorId = cleanText(game?.author_id, 160);
     if (!game || !gameAuthorId) {
-      return NextResponse.json({ ok: false, error: "游戏不存在或已删除。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "遊戲不存在或已刪除。" }, { status: 404 });
     }
     if (targetAuthorId !== account.id && gameAuthorId !== account.id) {
-      return NextResponse.json({ ok: false, error: "没有权限删除这条评论。" }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "沒有許可權刪除這條評論。" }, { status: 403 });
     }
 
     const allCommentsResult = await supabaseFetch<Array<{ id?: unknown; parent_id?: unknown }>>(
@@ -253,7 +253,7 @@ export async function DELETE(request: Request) {
     }
     const deleteIds = collectCommentSubtreeIds(commentId, allCommentsResult.data);
     if (deleteIds.length === 0) {
-      return NextResponse.json({ ok: false, error: "评论不存在或已删除。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "評論不存在或已刪除。" }, { status: 404 });
     }
 
     const deletedAt = new Date().toISOString();

@@ -39,7 +39,7 @@ function copyTextToClipboard(text: string): void {
     }
 }
 
-/** 复制「起效后的代码」（正则替换结果）的小按钮：点击后短暂显示「已复制」。 */
+/** 複製「起效後的程式碼」（正則替換結果）的小按鈕：點選後短暫顯示「已複製」。 */
 function CopyCodeButton({ text, className }: { text: string; className?: string }) {
     const [copied, setCopied] = useState(false);
     return (
@@ -47,7 +47,7 @@ function CopyCodeButton({ text, className }: { text: string; className?: string 
             type="button"
             className={className}
             disabled={!text}
-            title={text ? "复制起效后的代码" : "无内容可复制"}
+            title={text ? "複製起效後的程式碼" : "無內容可複製"}
             onClick={(e) => {
                 e.stopPropagation();
                 copyTextToClipboard(text);
@@ -69,21 +69,21 @@ function CopyCodeButton({ text, className }: { text: string; className?: string 
             }}
         >
             {copied ? <Check size={12} /> : <Copy size={12} />}
-            <span className="ts-11">{copied ? "已复制" : "复制"}</span>
+            <span className="ts-11">{copied ? "已複製" : "複製"}</span>
         </button>
     );
 }
 
-/** 从 ```html 围栏里提取真正的 HTML 文档（渲染预览用）。 */
+/** 從 ```html 圍欄裡提取真正的 HTML 文件（渲染預覽用）。 */
 function extractHtmlForPreview(text: string): string {
     const m = text.match(/```html\s*\n([\s\S]*?)```/);
     return m ? m[1].trim() : text.trim();
 }
 
 /**
- * 渲染预览 iframe：与聊天里真正的 HTML 卡片同机制（iframe + 脚本可执行 + 高度自适应）。
- * 之前的预览用 dangerouslySetInnerHTML 直接把 HTML 塞进当前文档：
- * <style> 会生效、<script> 永不执行，导致带脚本的卡片只显示空壳、文字全丢。
+ * 渲染預覽 iframe：與聊天裡真正的 HTML 卡片同機制（iframe + 指令碼可執行 + 高度自適應）。
+ * 之前的預覽用 dangerouslySetInnerHTML 直接把 HTML 塞進當前文件：
+ * <style> 會生效、<script> 永不執行，導致帶指令碼的卡片只顯示空殼、文字全丟。
  */
 function HtmlPreviewFrame({ html }: { html: string }) {
     const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -133,9 +133,9 @@ function HtmlPreviewFrame({ html }: { html: string }) {
         <iframe
             ref={iframeRef}
             srcDoc={srcDoc}
-            title="正则渲染预览"
-            // 与聊天卡片同规格的沙箱：脚本可跑但跨源隔离——正则组可从别人处导入，
-            // 预览内容不可信，不加 sandbox 会让脚本摸到主应用的 localStorage/IndexedDB
+            title="正則渲染預覽"
+            // 與聊天卡片同規格的沙箱：指令碼可跑但跨源隔離——正則組可從別人處匯入，
+            // 預覽內容不可信，不加 sandbox 會讓指令碼摸到主應用的 localStorage/IndexedDB
             sandbox="allow-scripts"
             style={{ width: "100%", height, border: "none", borderRadius: 12, background: "transparent" }}
         />
@@ -149,8 +149,8 @@ function getRuleTags(rule: Pick<RegexRule, "tags">): string[] {
 const BASE_REGEX_SCOPE_TAG_PROFILES = [
     { id: "chat", label: "聊天", tags: ["chat", "text"] },
     { id: "group_chat", label: "群聊", tags: ["group_chat", "text"] },
-    { id: "story", label: "剧情", tags: ["story"] },
-    { id: "offline", label: "线下", tags: ["offline"] },
+    { id: "story", label: "劇情", tags: ["story"] },
+    { id: "offline", label: "線下", tags: ["offline"] },
 ];
 
 const DEFAULT_REGEX_TAGS = BASE_REGEX_SCOPE_TAG_PROFILES[0].tags;
@@ -201,7 +201,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
     const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<{ type: 'group' | 'rule', id: string } | null>(null);
     const [isLoaded, setIsLoaded] = useState(false);
     const [testingRuleId, setTestingRuleId] = useState<string | null>(null);
-    const [testInput, setTestInput] = useState("在这里输入测试文本...");
+    const [testInput, setTestInput] = useState("在這裡輸入測試文本...");
     const [expandTarget, setExpandTarget] = useState<{ ruleId: string; field: "findRegex" | "replaceString" } | null>(null);
     const [previewHtml, setPreviewHtml] = useState<string | null>(null);
     const [groupTestOpen, setGroupTestOpen] = useState(false);
@@ -256,7 +256,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
         notifyMascotPageContext({
             page: "regex",
             mode: "editing",
-            label: activeGroup ? `正则编辑 · ${activeGroup.name}` : "正则编辑",
+            label: activeGroup ? `正則編輯 · ${activeGroup.name}` : "正則編輯",
             fields: activeGroup ? {
                 groupId: activeGroup.id,
                 groupName: activeGroup.name,
@@ -279,7 +279,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
         if (viewMode === "detail" && activeGroupId) {
             setOverrideBack(() => () => setViewMode("list"));
             const target = groups.find(g => g.id === activeGroupId);
-            setSubpageTitle(target?.name || "正则组详情");
+            setSubpageTitle(target?.name || "正則組詳情");
         } else {
             setOverrideBack(null);
             setSubpageTitle(null);
@@ -293,7 +293,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
 
     // --- Group Level Operations ---
     const addGroup = useCallback(() => {
-        const newGroup = createRegexGroup("新正则组");
+        const newGroup = createRegexGroup("新正則組");
         persist([newGroup, ...groups]);
         setActiveGroupId(newGroup.id);
         setViewMode("detail");
@@ -312,7 +312,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                     className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
                 >
                     <Upload size={15} strokeWidth={1.8} />
-                    <span>导入正则</span>
+                    <span>匯入正則</span>
                 </button>
                 <button
                     type="button"
@@ -320,7 +320,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                     className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                 >
                     <Plus size={15} strokeWidth={1.8} />
-                    <span>新建正则</span>
+                    <span>新建正則</span>
                 </button>
             </div>
         );
@@ -350,20 +350,20 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
         reader.onload = (event) => {
             try {
                 const text = event.target?.result as string;
-                const fallbackName = file.name.replace(/\.json$/i, "") || "导入的正则组";
+                const fallbackName = file.name.replace(/\.json$/i, "") || "匯入的正則組";
                 const parsed = parseRegexFromJson(text, fallbackName);
                 if (parsed) {
                     const scoped = normalizeGroupScope(parsed);
                     persist([scoped, ...groups]);
                     setActiveGroupId(scoped.id);
                 } else {
-                    setImportError("无法解析正则文件，格式不正确。");
+                    setImportError("無法解析正則檔案，格式不正確。");
                 }
             } catch (e) {
                 if (e instanceof Error && e.message === UNSUPPORTED_IMPORT_FORMAT) {
-                    setImportError("不支持该正则格式");
+                    setImportError("不支援該正則格式");
                 } else {
-                    setImportError("无法解析正则文件，格式不正确。");
+                    setImportError("無法解析正則檔案，格式不正確。");
                 }
             }
         };
@@ -383,12 +383,12 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
 
     const visibleRules = activeGroup?.rules || [];
 
-    // ── 规则左滑操作（微信式：左滑露出「新增/删除」） ──
+    // ── 規則左滑操作（微信式：左滑露出「新增/刪除」） ──
     const swipe = useSwipeActions();
 
     const makeNewRule = (): RegexRule => ({
         id: `regex-rule-${Date.now()}`,
-        scriptName: "新正则规则",
+        scriptName: "新正則規則",
         findRegex: "",
         replaceString: "",
         disabled: false,
@@ -420,7 +420,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
         }, 80);
     };
 
-    // ── 规则级导入/导出（左滑「替换/导出」+ 底部「添加条目」菜单） ──
+    // ── 規則級匯入/匯出（左滑「替換/匯出」+ 底部「新增條目」選單） ──
     const [addRuleMenuOpen, setAddRuleMenuOpen] = useState(false);
     const ruleFileInputRef = useRef<HTMLInputElement>(null);
     const ruleImportModeRef = useRef<{ mode: "append" } | { mode: "replace"; id: string } | null>(null);
@@ -434,7 +434,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
             : [];
         const rule: RegexRule = {
             id: fallbackId,
-            scriptName: typeof obj.scriptName === "string" ? obj.scriptName : "导入的规则",
+            scriptName: typeof obj.scriptName === "string" ? obj.scriptName : "匯入的規則",
             findRegex: typeof obj.findRegex === "string" ? obj.findRegex : "",
             replaceString: typeof obj.replaceString === "string" ? obj.replaceString : "",
             disabled: !!obj.disabled,
@@ -458,7 +458,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
             .map((raw, i) => sanitizeRuleImport(raw, `regex-rule-${base + i}`))
             .filter((rule): rule is RegexRule => !!rule);
         if (appended.length === 0) {
-            setImportError("JSON 里没有可识别的规则内容。");
+            setImportError("JSON 裡沒有可識別的規則內容。");
             return;
         }
         updateGroup(group.id, { rules: [...(group.rules || []), ...appended] });
@@ -473,10 +473,10 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
     const replaceImportedRule = (group: RegexConfig, targetId: string, raw: unknown) => {
         const sanitized = sanitizeRuleImport(raw, targetId);
         if (!sanitized) {
-            setImportError("JSON 里没有可识别的规则内容。");
+            setImportError("JSON 裡沒有可識別的規則內容。");
             return;
         }
-        // 保留原 id，只替换内容
+        // 保留原 id，只替換內容
         const finalRule = { ...sanitized, id: targetId };
         updateGroup(group.id, { rules: (group.rules || []).map(r => r.id === targetId ? finalRule : r) });
     };
@@ -503,7 +503,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                 if (mode.mode === "replace") replaceImportedRule(group, mode.id, items[0]);
                 else appendImportedRules(group, items);
             } catch {
-                setImportError("无法解析规则文件，格式不正确。");
+                setImportError("無法解析規則檔案，格式不正確。");
             }
         };
         reader.readAsText(file);
@@ -544,12 +544,12 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                             <div className="ui-icon-circle">
                                 <Database size={24} />
                             </div>
-                            <span className="menu-label font-semibold">没有正则组</span>
+                            <span className="menu-label font-semibold">沒有正則組</span>
                             <span className="menu-desc max-w-[240px]">
-                                正则用于在发送给 AI 或收到 AI 回复时进行高阶的文本替换与格式处理。
+                                正則用於在傳送給 AI 或收到 AI 回覆時進行高階的文本替換與格式處理。
                             </span>
                             <button onClick={addGroup} className="ui-btn ui-btn-primary mt-2">
-                                <Plus size={16} /> 新建正则组
+                                <Plus size={16} /> 新建正則組
                             </button>
                         </div>
                     ) : (
@@ -561,7 +561,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                     style={{ minHeight: "84px", padding: "16px", justifyContent: "space-between" }}
                                     role="button"
                                     tabIndex={0}
-                                    aria-label={`编辑 ${group.name || "正则组"}`}
+                                    aria-label={`編輯 ${group.name || "正則組"}`}
                                     onClick={() => { setActiveGroupId(group.id); setViewMode("detail"); }}
                                     onKeyDown={(event) => {
                                         if (event.target !== event.currentTarget) return;
@@ -577,10 +577,10 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                             <Database size={16} className="shrink-0" />
                                             <span className="truncate text-[calc(14.4px*var(--app-text-scale,1))] font-bold leading-tight text-[var(--c-text-title)]">{group.name}</span>
                                         </div>
-                                        <span className="menu-desc truncate">{group.description || `${group.rules?.length || 0} 个规则`}</span>
+                                        <span className="menu-desc truncate">{group.description || `${group.rules?.length || 0} 個規則`}</span>
                                     </div>
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="menu-desc ts-12">规则 {group.rules?.length || 0}</span>
+                                        <span className="menu-desc ts-12">規則 {group.rules?.length || 0}</span>
                                         <ChevronLeft size={16} className="opacity-40" style={{ transform: "rotate(180deg)" }} />
                                     </div>
                                 </div>
@@ -599,7 +599,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                     className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[20px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95"
                                 >
                                     <Download size={15} strokeWidth={1.8} />
-                                    <span>导出正则</span>
+                                    <span>匯出正則</span>
                                 </button>
                                 <button
                                     type="button"
@@ -607,29 +607,29 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                     className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-[var(--c-danger)] shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95"
                                 >
                                     <Trash2 size={15} strokeWidth={1.8} />
-                                    <span>删除正则</span>
+                                    <span>刪除正則</span>
                                 </button>
                             </div>
 
                             <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-black">Regex Info</h2>
                             <div className="ui-entry-card" style={{ cursor: "default" }}>
                                 <div className="flex flex-col gap-2">
-                                    <label className="menu-label ts-13 font-semibold ml-1">正则组名称</label>
+                                    <label className="menu-label ts-13 font-semibold ml-1">正則組名稱</label>
                                     <input
                                         type="text"
                                         value={activeGroup.name}
                                         onChange={(e) => updateGroup(activeGroup.id, { name: e.target.value })}
-                                        placeholder="正则组名称..."
+                                        placeholder="正則組名稱..."
                                         className="ui-input font-medium"
                                     />
                                 </div>
 
                                 <div className="flex flex-col gap-2">
-                                    <label className="menu-label ts-13 font-semibold ml-1">简介描述</label>
+                                    <label className="menu-label ts-13 font-semibold ml-1">簡介描述</label>
                                     <textarea
                                         value={activeGroup.description || ""}
                                         onChange={(e) => updateGroup(activeGroup.id, { description: e.target.value })}
-                                        placeholder="简介描述..."
+                                        placeholder="簡介描述..."
                                         rows={2}
                                         className="ui-textarea resize-none"
                                     />
@@ -643,16 +643,16 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                 className="ui-btn ui-btn-outline w-full ts-13"
                                 onClick={() => setGroupTestOpen(!groupTestOpen)}
                             >
-                                <Play size={14} fill="currentColor" /> {groupTestOpen ? "收起整组测试" : "整组测试"}
+                                <Play size={14} fill="currentColor" /> {groupTestOpen ? "收起整組測試" : "整組測試"}
                             </button>
 
                             {groupTestOpen && activeGroup && (() => {
                                 let groupOutput = groupTestInput;
                                 const steps: { name: string; output: string; changed: boolean; skipped?: string }[] = [];
                                 for (const rule of activeGroup.rules) {
-                                    if (rule.disabled) { steps.push({ name: rule.scriptName, output: groupOutput, changed: false, skipped: "已禁用" }); continue; }
+                                    if (rule.disabled) { steps.push({ name: rule.scriptName, output: groupOutput, changed: false, skipped: "已停用" }); continue; }
                                     if (!rule.placement?.includes(2)) { steps.push({ name: rule.scriptName, output: groupOutput, changed: false, skipped: `位置=${JSON.stringify(rule.placement)}` }); continue; }
-                                    if (rule.promptOnly) { steps.push({ name: rule.scriptName, output: groupOutput, changed: false, skipped: "仅Prompt" }); continue; }
+                                    if (rule.promptOnly) { steps.push({ name: rule.scriptName, output: groupOutput, changed: false, skipped: "僅Prompt" }); continue; }
                                     const before = groupOutput;
                                     try {
                                         const { output } = testRegexRule(rule, groupOutput);
@@ -663,11 +663,11 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                 return (
                                     <div className="ui-entry-card flex flex-col gap-3" data-active="true" style={{ gap: 12 }}>
                                         <div className="flex flex-col gap-1">
-                                            <label className="menu-desc">测试输入（粘贴一段完整的 AI 回复）</label>
+                                            <label className="menu-desc">測試輸入（貼上一段完整的 AI 回覆）</label>
                                             <textarea
                                                 value={groupTestInput}
                                                 onChange={(e) => { setGroupTestInput(e.target.value); setGroupTestExpandStep(null); }}
-                                                placeholder="在这里粘入 AI 原始回复文本..."
+                                                placeholder="在這裡粘入 AI 原始回覆文本..."
                                                 rows={5}
                                                 className="ui-textarea ts-13"
                                             />
@@ -675,7 +675,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                         {groupTestInput.trim() && (
                                             <>
                                                 <div className="flex flex-col gap-1">
-                                                    <label className="menu-desc">执行步骤 ({steps.filter(s => !s.skipped).length} 条规则执行，{steps.filter(s => s.skipped).length} 条跳过)</label>
+                                                    <label className="menu-desc">執行步驟 ({steps.filter(s => !s.skipped).length} 條規則執行，{steps.filter(s => s.skipped).length} 條跳過)</label>
                                                     <div className="flex flex-col gap-1">
                                                         {steps.map((step, i) => (
                                                             <div key={i}>
@@ -706,7 +706,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                 </div>
                                                 <div className="flex flex-col gap-1">
                                                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                                                        <label className="menu-desc !mt-0">最终输出</label>
+                                                        <label className="menu-desc !mt-0">最終輸出</label>
                                                         <CopyCodeButton text={groupOutput} />
                                                     </div>
                                                     <div className="ui-code-block" style={{ maxHeight: 300, overflow: "auto", whiteSpace: "pre-wrap", fontSize: "calc(13px*var(--app-text-scale,1))" }}>
@@ -718,7 +718,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                         className="ui-btn ui-btn-outline self-end ts-13"
                                                         onClick={() => setPreviewHtml(groupOutput)}
                                                     >
-                                                        <Maximize2 size={14} /> 渲染预览
+                                                        <Maximize2 size={14} /> 渲染預覽
                                                     </button>
                                                 )}
                                             </>
@@ -730,7 +730,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                             <div className="flex flex-col gap-2">
                                 {visibleRules.length === 0 ? (
                                     <div className="menu-desc text-center mt-10 ts-14">
-                                        没找到相关的正则规则
+                                        沒找到相關的正則規則
                                     </div>
                                 ) : (
                                     visibleRules.map(rule => {
@@ -764,7 +764,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                             }}
                                                         >
                                                             <Replace size={18} strokeWidth={2} />
-                                                            <span>替换</span>
+                                                            <span>替換</span>
                                                         </button>
                                                         <button
                                                             type="button"
@@ -776,7 +776,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                             }}
                                                         >
                                                             <Download size={18} strokeWidth={2} />
-                                                            <span>导出</span>
+                                                            <span>匯出</span>
                                                         </button>
                                                         <button
                                                             type="button"
@@ -788,7 +788,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                             }}
                                                         >
                                                             <Trash2 size={18} strokeWidth={2} />
-                                                            <span>删除</span>
+                                                            <span>刪除</span>
                                                         </button>
                                                     </>
                                                 }
@@ -816,16 +816,16 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                         </div>
                                                         <div className="flex flex-col gap-1 flex-1">
                                                             <span className="menu-label font-semibold break-all ts-15">
-                                                                {rule.scriptName || "(未命名规则)"}
+                                                                {rule.scriptName || "(未命名規則)"}
                                                             </span>
                                                             <div className="flex items-center gap-1.5 flex-wrap">
                                                                 <span className="ui-tag" data-variant="muted">
-                                                                    <span className="font-mono overflow-hidden text-ellipsis whitespace-nowrap max-w-[160px] inline-block align-bottom">{rule.findRegex || "无匹配正则"}</span>
+                                                                    <span className="font-mono overflow-hidden text-ellipsis whitespace-nowrap max-w-[160px] inline-block align-bottom">{rule.findRegex || "無匹配正則"}</span>
                                                                 </span>
                                                                 <span className="ui-status-tag" data-variant={getRuleTags(rule).length > 0 ? "success" : undefined}>
                                                                     {getRuleTagsLabel(rule, regexScopeTagProfiles)}
                                                                 </span>
-                                                                {rule.disabled && <span className="ui-status-tag">已禁用</span>}
+                                                                {rule.disabled && <span className="ui-status-tag">已停用</span>}
                                                             </div>
                                                         </div>
                                                     </button>
@@ -834,7 +834,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                         <label
                                                             className="ui-mini-toggle"
                                                             onClick={(e) => e.stopPropagation()}
-                                                            title={rule.disabled ? "已禁用 (点击启用)" : "已启用 (点击禁用)"}
+                                                            title={rule.disabled ? "已停用 (點選啟用)" : "已啟用 (點選停用)"}
                                                         >
                                                             <input
                                                                 type="checkbox"
@@ -850,23 +850,23 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                 {isEditing && (
                                                     <div className="ui-entry-separator flex flex-col gap-3">
                                                         <div className="flex flex-col gap-1">
-                                                            <label className="menu-desc">规则名称 (Script Name)</label>
+                                                            <label className="menu-desc">規則名稱 (Script Name)</label>
                                                             <input
                                                                 type="text"
                                                                 value={rule.scriptName}
                                                                 onChange={(e) => updateRule(rule.id, { scriptName: e.target.value })}
-                                                                placeholder="例如: 屏蔽广告词"
+                                                                placeholder="例如: 遮蔽廣告詞"
                                                                 className="ui-input ts-14 font-medium"
                                                             />
                                                         </div>
 
                                                         <div className="flex flex-col gap-1">
-                                                            <label className="menu-desc">匹配内容 (Find Regex)</label>
+                                                            <label className="menu-desc">匹配內容 (Find Regex)</label>
                                                             <div className="relative">
                                                                 <textarea
                                                                     value={rule.findRegex}
                                                                     onChange={(e) => updateRule(rule.id, { findRegex: e.target.value })}
-                                                                    placeholder="/正则表达式/flags&#10;例: /\[.*?\]/gs&#10;flags 由用户指定，不会自动添加"
+                                                                    placeholder="/正規表示式/flags&#10;例: /\[.*?\]/gs&#10;flags 由使用者指定，不會自動新增"
                                                                     rows={3}
                                                                     className="ui-textarea ts-13 font-mono"
                                                                 />
@@ -875,12 +875,12 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                         </div>
 
                                                         <div className="flex flex-col gap-1">
-                                                            <label className="menu-desc">替换为 (Replace String)</label>
+                                                            <label className="menu-desc">替換為 (Replace String)</label>
                                                             <div className="relative">
                                                                 <textarea
                                                                     value={rule.replaceString}
                                                                     onChange={(e) => updateRule(rule.id, { replaceString: e.target.value })}
-                                                                    placeholder="留空即为删除，支持 $1 $<name> {{match}} {{char}}"
+                                                                    placeholder="留空即為刪除，支援 $1 $<name> {{match}} {{char}}"
                                                                     rows={2}
                                                                     className="ui-textarea ts-13 font-mono"
                                                                 />
@@ -892,13 +892,13 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                             <label className="menu-desc">作用位置 (Placement)</label>
                                                             <div className="flex items-center justify-between gap-4 mt-2">
                                                                 {([
-                                                                    [1, "用户输入"],
-                                                                    [2, "AI 输出"],
-                                                                    [5, "世界书"],
-                                                                    [6, "思维链"],
+                                                                    [1, "使用者輸入"],
+                                                                    [2, "AI 輸出"],
+                                                                    [5, "世界書"],
+                                                                    [6, "思維鏈"],
                                                                 ] as const).map(([val, label]) => {
-                                                                    // 「仅历史消息」只有在组装提示词（用户输入）这一环才拿得到历史标记，
-                                                                    // 勾在别的环节上规则会彻底不触发——所以开着它时锁死为「用户输入」
+                                                                    // 「僅歷史訊息」只有在組裝提示詞（使用者輸入）這一環才拿得到歷史標記，
+                                                                    // 勾在別的環節上規則會徹底不觸發——所以開著它時鎖死為「使用者輸入」
                                                                     const lockedToInput = rule.historyOnly === true;
                                                                     return (
                                                                         <label
@@ -924,39 +924,39 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                         </div>
 
                                                         <div className="flex flex-col gap-1">
-                                                            <label className="menu-desc">应用模式</label>
+                                                            <label className="menu-desc">應用模式</label>
                                                             <div className="flex items-center justify-between gap-6 mt-2">
                                                                 <label className="ui-checkbox-label whitespace-nowrap">
                                                                     <input type="checkbox" checked={rule.markdownOnly ?? false}
                                                                         onChange={(e) => updateRule(rule.id, { markdownOnly: e.target.checked || undefined, promptOnly: e.target.checked ? undefined : rule.promptOnly })} />
-                                                                    仅显示时
+                                                                    僅顯示時
                                                                 </label>
                                                                 <label className="ui-checkbox-label whitespace-nowrap">
                                                                     <input type="checkbox" checked={rule.promptOnly ?? false}
                                                                         onChange={(e) => updateRule(rule.id, { promptOnly: e.target.checked || undefined, markdownOnly: e.target.checked ? undefined : rule.markdownOnly })} />
-                                                                    仅Prompt
+                                                                    僅Prompt
                                                                 </label>
                                                                 <label className="ui-checkbox-label whitespace-nowrap">
                                                                     <input type="checkbox" checked={rule.runOnEdit ?? false}
                                                                         onChange={(e) => updateRule(rule.id, { runOnEdit: e.target.checked || undefined })} />
-                                                                    编辑时执行
+                                                                    編輯時執行
                                                                 </label>
                                                             </div>
                                                             <div className="flex items-center justify-between gap-6 mt-2">
                                                                 <label className="ui-checkbox-label whitespace-nowrap">
                                                                     <input type="checkbox" checked={rule.historyOnly ?? false}
                                                                         onChange={(e) => updateRule(rule.id, e.target.checked
-                                                                            // 勾上即锁定为「用户输入」：这是它唯一能生效的环节
+                                                                            // 勾上即鎖定為「使用者輸入」：這是它唯一能生效的環節
                                                                             ? { historyOnly: true, placement: [1] }
                                                                             : { historyOnly: undefined })} />
-                                                                    仅历史消息
+                                                                    僅歷史訊息
                                                                 </label>
-                                                                <span className="menu-desc !mt-0">只作用于聊天历史消息，不碰系统提示词/预设/世界书</span>
+                                                                <span className="menu-desc !mt-0">只作用於聊天曆史訊息，不碰系統提示詞/預設/世界書</span>
                                                             </div>
                                                         </div>
 
                                                         <div className="flex flex-col gap-1">
-                                                            <label className="menu-desc">适用范围</label>
+                                                            <label className="menu-desc">適用範圍</label>
                                                             <select
                                                                 value={getRuleTagProfileId(rule, regexScopeTagProfiles)}
                                                                 onChange={(e) => {
@@ -974,19 +974,19 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                                 ))}
                                                             </select>
                                                             <div className="menu-desc !mt-0">
-                                                                实际标签：{getRuleRawTagsLabel(rule)}
+                                                                實際標籤：{getRuleRawTagsLabel(rule)}
                                                             </div>
                                                         </div>
 
                                                         <div className="flex flex-col gap-1">
-                                                            <label className="menu-desc">Trim Strings（从捕获组中移除的文本，每行一条）</label>
+                                                            <label className="menu-desc">Trim Strings（從捕獲組中移除的文本，每行一條）</label>
                                                             <textarea
                                                                 value={(rule.trimStrings || []).join("\n")}
                                                                 onChange={(e) => {
                                                                     const lines = e.target.value.split("\n").filter(s => s.length > 0);
                                                                     updateRule(rule.id, { trimStrings: lines.length > 0 ? lines : undefined });
                                                                 }}
-                                                                placeholder="每行一条要移除的文本..."
+                                                                placeholder="每行一條要移除的文本..."
                                                                 rows={2}
                                                                 className="ui-textarea ts-13 font-mono"
                                                             />
@@ -994,13 +994,13 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
 
                                                         <div className="flex gap-4 items-end flex-wrap">
                                                             <div className="flex flex-col gap-1 flex-1 min-w-[100px]">
-                                                                <label className="menu-desc">宏替换 (Find Regex)</label>
+                                                                <label className="menu-desc">巨集替換 (Find Regex)</label>
                                                                 <select value={rule.substituteRegex ?? 0}
                                                                     onChange={(e) => updateRule(rule.id, { substituteRegex: Number(e.target.value) || undefined })}
                                                                     className="ui-input ts-13">
-                                                                    <option value={0}>不替换</option>
-                                                                    <option value={1}>RAW（直接展开）</option>
-                                                                    <option value={2}>ESCAPED（转义特殊字符）</option>
+                                                                    <option value={0}>不替換</option>
+                                                                    <option value={1}>RAW（直接展開）</option>
+                                                                    <option value={2}>ESCAPED（轉義特殊字元）</option>
                                                                 </select>
                                                             </div>
                                                             <div className="flex flex-col gap-1 w-[72px]">
@@ -1024,7 +1024,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                                 setTestingRuleId(opening ? rule.id : null);
                                                             }}
                                                         >
-                                                            <Play size={14} fill="currentColor" /> {testingRuleId === rule.id ? "收起测试" : "测试正则"}
+                                                            <Play size={14} fill="currentColor" /> {testingRuleId === rule.id ? "收起測試" : "測試正則"}
                                                         </button>
 
                                                         {testingRuleId === rule.id && (() => {
@@ -1032,11 +1032,11 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                             return (
                                                                 <div className="ui-entry-separator flex flex-col gap-3">
                                                                     <div className="flex flex-col gap-1">
-                                                                        <label className="menu-desc">测试输入</label>
+                                                                        <label className="menu-desc">測試輸入</label>
                                                                         <textarea
                                                                             value={testInput}
                                                                             onChange={(e) => setTestInput(e.target.value)}
-                                                                            placeholder="输入要测试的文本..."
+                                                                            placeholder="輸入要測試的文本..."
                                                                             rows={3}
                                                                             className="ui-textarea ts-13"
                                                                         />
@@ -1049,9 +1049,9 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                                     ) : (
                                                                         <div className="flex flex-col gap-1">
                                                                             <div className="flex items-center gap-2 flex-wrap">
-                                                                                <label className="menu-desc !mt-0">替换结果</label>
+                                                                                <label className="menu-desc !mt-0">替換結果</label>
                                                                                 <span className="ui-tag" data-variant={matchCount > 0 ? "success" : "muted"}>
-                                                                                    {matchCount > 0 ? `${matchCount} 处匹配` : "无匹配"}
+                                                                                    {matchCount > 0 ? `${matchCount} 處匹配` : "無匹配"}
                                                                                 </span>
                                                                                 <span className="flex-1" />
                                                                                 <CopyCodeButton text={output} />
@@ -1064,7 +1064,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                                             className="ui-btn ui-btn-outline self-end ts-13"
                                                                             onClick={() => setPreviewHtml(output)}
                                                                         >
-                                                                            <Maximize2 size={14} /> 渲染预览
+                                                                            <Maximize2 size={14} /> 渲染預覽
                                                                         </button>
                                                                     )}
                                                                 </div>
@@ -1085,7 +1085,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                 className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[20px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                             >
                                 <Plus size={15} strokeWidth={1.8} />
-                                添加条目
+                                新增條目
                             </button>
                             </div>
                         </div>
@@ -1095,11 +1095,11 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
 
             {confirmDeleteTarget && (
                 <ConfirmDialog
-                    title="确认删除？"
-                    message={confirmDeleteTarget.type === 'group' ? "删除正则组后无法恢复。是否继续？" : "删除规则后无法恢复。是否继续？"}
+                    title="確認刪除？"
+                    message={confirmDeleteTarget.type === 'group' ? "刪除正則組後無法恢復。是否繼續？" : "刪除規則後無法恢復。是否繼續？"}
                     icon={AlertCircle}
                     variant="danger"
-                    confirmLabel="确认删除"
+                    confirmLabel="確認刪除"
                     cancelLabel="取消"
                     onConfirm={() => {
                         if (confirmDeleteTarget.type === 'group') {
@@ -1115,7 +1115,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
 
             {importError && (
                 <ConfirmDialog
-                    title="导入失败"
+                    title="匯入失敗"
                     message={importError}
                     icon={AlertCircle}
                     variant="danger"
@@ -1127,7 +1127,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
             )}
 
             {addRuleMenuOpen && activeGroup && (
-                <BottomSheet title="添加条目" onClose={() => setAddRuleMenuOpen(false)}>
+                <BottomSheet title="新增條目" onClose={() => setAddRuleMenuOpen(false)}>
                     <div className="flex flex-col gap-2">
                         <button
                             type="button"
@@ -1137,7 +1137,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                 addRule();
                             }}
                         >
-                            <Plus size={16} /> 直接创建
+                            <Plus size={16} /> 直接建立
                         </button>
                         <button
                             type="button"
@@ -1148,7 +1148,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                 ruleFileInputRef.current?.click();
                             }}
                         >
-                            <Upload size={16} /> 从 JSON 文件导入
+                            <Upload size={16} /> 從 JSON 檔案匯入
                         </button>
                     </div>
                 </BottomSheet>
@@ -1160,10 +1160,10 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                 const isFind = expandTarget.field === "findRegex";
                 return (
                     <TextExpandModal
-                        title={isFind ? "匹配内容 (Find Regex)" : "替换为 (Replace String)"}
+                        title={isFind ? "匹配內容 (Find Regex)" : "替換為 (Replace String)"}
                         value={rule[expandTarget.field]}
                         onChange={(v) => updateRule(rule.id, { [expandTarget.field]: v })}
-                        placeholder={isFind ? "/正则表达式/flags  例: /\\[.*?\\]/gs\nflags 由用户指定，不会自动添加" : "留空即为删除，支持 $1 $<name> {{match}} {{char}}"}
+                        placeholder={isFind ? "/正規表示式/flags  例: /\\[.*?\\]/gs\nflags 由使用者指定，不會自動新增" : "留空即為刪除，支援 $1 $<name> {{match}} {{char}}"}
                         className="ts-13 font-mono"
                         onClose={() => setExpandTarget(null)}
                     />
@@ -1173,7 +1173,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
             {previewHtml && (
                 <div className="absolute inset-0 z-[999] flex flex-col" style={{ background: "var(--c-page-body-bg)" }}>
                     <header className="flex items-center justify-between px-4 shrink-0" style={{ height: 48, marginTop: 48 }}>
-                        <span className="menu-label font-semibold ts-15">渲染预览</span>
+                        <span className="menu-label font-semibold ts-15">渲染預覽</span>
                         <button onClick={() => setPreviewHtml(null)} className="w-[32px] h-[32px] rounded-full flex items-center justify-center" style={{ background: "var(--c-card)", color: "var(--c-text)" }}>
                             <X size={18} />
                         </button>

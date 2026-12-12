@@ -273,14 +273,14 @@ export type InstalledCustomApp = {
   assets: Record<string, CustomAppAsset>;
   installedAt: string;
   updatedAt: string;
-  /** 来源标记:从应用广场安装/更新时记录市场条目 id;本地导入的没有此字段 */
+  /** 來源標記:從應用廣場安裝/更新時記錄市場條目 id;本地匯入的沒有此欄位 */
   marketItemId?: string;
   /**
-   * 来源标记:从资源集市导入时记录集市里的文件路径。别人的作品,只能本机玩,
-   * 不能再发布到应用广场——归属判定见 custom-app-ownership.ts。
+   * 來源標記:從資源集市匯入時記錄集市裡的檔案路徑。別人的作品,只能本機玩,
+   * 不能再發布到應用廣場——歸屬判定見 custom-app-ownership.ts。
    */
   resourceHubPath?: string;
-  /** 关联市场版后,本机编辑/换包过但还没提交更新时为 true;发布成功或重新拉取市场版后清除 */
+  /** 關聯市場版後,本機編輯/換包過但還沒提交更新時為 true;釋出成功或重新拉取市場版後清除 */
   hasUnpublishedChanges?: boolean;
 };
 

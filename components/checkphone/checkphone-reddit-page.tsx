@@ -356,7 +356,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
 
         {error ? (
           <CheckPhoneDebugErrorCard
-            title="暂时无法解析 Reddit 内容。"
+            title="暫時無法解析 Reddit 內容。"
             error={error}
             debugParseMode={debugParseMode}
             debugParseError={debugParseError}
@@ -488,10 +488,10 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空 Reddit 内容？"
-          message="确认后会清空当前 Reddit 缓存。之后重新刷新时，不会再带入旧 Reddit 内容。"
+          title="清空 Reddit 內容？"
+          message="確認後會清空當前 Reddit 快取。之後重新重新整理時，不會再帶入舊 Reddit 內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

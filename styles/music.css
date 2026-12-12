@@ -2497,8 +2497,8 @@
 }
 
 /* Content clears the bottom bar + capsule player.
-   iOS WebKit 不把滚动容器自身的 padding-bottom 计入可滚动区域（记忆库
-   memory-detail-scroll 修过同款问题），改用容器末尾 ::after 占位块 */
+   iOS WebKit 不把滾動容器自身的 padding-bottom 計入可滾動區域（記憶庫
+   memory-detail-scroll 修過同款問題），改用容器末尾 ::after 佔位塊 */
 .music-discovery::after,
 .music-list::after {
     content: "";
@@ -2511,7 +2511,7 @@
     height: 96px;
 }
 
-/* 正在播放胶囊条在场时（root 挂 data-nowbar），让位加到底栏+胶囊条全量 */
+/* 正在播放膠囊條在場時（root 掛 data-nowbar），讓位加到底欄+膠囊條全量 */
 .music-app[data-nowbar] .music-discovery::after,
 .music-app[data-nowbar] .music-list::after {
     flex-basis: 175px;
@@ -2521,7 +2521,7 @@
     height: 175px;
 }
 
-/* 嵌套复用的列表（歌单详情内层、我的页分区内）不占位 */
+/* 巢狀複用的列表（歌單詳情內層、我的頁分割槽內）不佔位 */
 .music-playlist-detail .music-list::after,
 .music-list-compact::after {
     content: none;
@@ -4175,7 +4175,7 @@
 
 /* ═══════════════════════════════════════════════════════
    Lumen polish v4 — docked mini-player + translucent tabbar
-   (借鉴网易云：播放条通栏贴在底部栏正上方，同一种材质)
+   (借鑑網易雲：播放條通欄貼在底部欄正上方，同一種材質)
    ═══════════════════════════════════════════════════════ */
 
 .music-tabbar {
@@ -4228,8 +4228,8 @@
 }
 
 /* Content clearance for the docked stack (tabbar 74 + bar 56 + breathing room)
-   滚动容器（list/discovery/playlist-detail）的让位由 ::after 占位块承担，
-   这里再叠 padding 会双份留白 */
+   滾動容器（list/discovery/playlist-detail）的讓位由 ::after 佔位塊承擔，
+   這裡再疊 padding 會雙份留白 */
 .music-playlists {
     padding-bottom: 96px;
 }
@@ -4327,7 +4327,7 @@
 }
 
 /* ═══════════════════════════════════════════════════════
-   悬浮球独立配色 — 桌面浮球回归原浅色玻璃，不随App暗色主题
+   懸浮球獨立配色 — 桌面浮球迴歸原淺色玻璃，不隨App暗色主題
    ═══════════════════════════════════════════════════════ */
 
 .music-float {
@@ -4353,7 +4353,7 @@
 
 /* ═══════════════════════════════════════════════════════
    Lumen polish v6 — adaptive bottom bars
-   底栏改为中性低透明度+强模糊，颜色随任意背景图自适应融合
+   底欄改為中性低透明度+強模糊，顏色隨任意背景圖自適應融合
    ═══════════════════════════════════════════════════════ */
 
 .music-tabbar {
@@ -4370,7 +4370,7 @@
     border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-/* 评论输入栏与悬浮按钮同样自适应 */
+/* 評論輸入欄與懸浮按鈕同樣自適應 */
 .mcmt-input-bar {
     background: rgba(12, 13, 18, 0.5);
     backdrop-filter: blur(24px) saturate(150%);
@@ -4383,13 +4383,13 @@
     -webkit-backdrop-filter: blur(20px) saturate(150%);
 }
 
-/* 底部Tab栏与播放条同材质：同一块玻璃的两层 */
+/* 底部Tab欄與播放條同材質：同一塊玻璃的兩層 */
 .music-tabbar {
     background: rgba(12, 13, 18, 0.4);
 }
 
 /* ═══════════════════════════════════════════════════════
-   唱片回归最初的玻璃发光质感（保留居中修正，撤销深色唱盘）
+   唱片迴歸最初的玻璃發光質感（保留居中修正，撤銷深色唱盤）
    ═══════════════════════════════════════════════════════ */
 
 .mp-lumen .music-player-vinyl-glow {
@@ -4462,7 +4462,7 @@
 }
 
 /* ═══════════════════════════════════════════════════════
-   聊天小窗回归原浅色配色 — 与App暗色主题解耦
+   聊天小窗迴歸原淺色配色 — 與App暗色主題解耦
    ═══════════════════════════════════════════════════════ */
 
 .mini-app-window {
@@ -4493,13 +4493,13 @@
     border-bottom-color: rgba(0, 0, 0, 0.25);
 }
 
-/* 播放条与Tab栏之间不再有分割线，视觉上为同一整块玻璃 */
+/* 播放條與Tab欄之間不再有分割線，視覺上為同一整塊玻璃 */
 .music-now-bar + .music-tabbar {
     border-top: none;
 }
 
 /* ═══════════════════════════════════════════════════════
-   底部区域合并为单块玻璃：一个容器做一次模糊，彻底消除接缝
+   底部區域合併為單塊玻璃：一個容器做一次模糊，徹底消除接縫
    ═══════════════════════════════════════════════════════ */
 
 .music-bottom-dock {
@@ -4531,7 +4531,7 @@
     border: none;
 }
 
-/* 播放页背景模式选择胶囊 */
+/* 播放頁背景模式選擇膠囊 */
 .music-bg-modes {
     display: flex;
     gap: 8px;
@@ -4558,7 +4558,7 @@
     font-weight: 600;
 }
 
-/* 歌单收藏/评论胶囊为可点按钮 */
+/* 歌單收藏/評論膠囊為可點按鈕 */
 .music-pl-chip {
     cursor: pointer;
     font-family: inherit;
@@ -4581,7 +4581,7 @@
 
 
 /* ═══════════════════════════════════════════════════════
-   默认背景改黑灰中性系 — 清除残留的蓝色调
+   預設背景改黑灰中性系 — 清除殘留的藍色調
    ═══════════════════════════════════════════════════════ */
 
 .music-week-card {
@@ -4598,7 +4598,7 @@
     background: rgba(14, 14, 16, 0.4);
 }
 
-/* 去掉页面背景的胶片噪点纹理，保留纯净渐变（播放页不受影响） */
+/* 去掉頁面背景的膠片噪點紋理，保留純淨漸變（播放頁不受影響） */
 .music-app {
     background-image:
         radial-gradient(circle at 10% 10%, var(--c-music-bg-mint) 0%, transparent 60%),
@@ -4608,7 +4608,7 @@
         radial-gradient(circle at 50% 50%, var(--c-music-bg-center) 0%, transparent 70%);
 }
 
-/* ── Mine Tab（网易云式「我的」页） ── */
+/* ── Mine Tab（網易雲式「我的」頁） ── */
 
 .music-mine-hero {
     flex-shrink: 0;

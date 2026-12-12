@@ -1,5 +1,5 @@
-// 服务端 Web Push：VAPID 密钥自举 + 面向账号的推送发送。
-// 密钥存 push_server_config 表（首次调用自动生成），订阅存 push_subscriptions。
+// 服務端 Web Push：VAPID 金鑰自舉 + 面向賬號的推送傳送。
+// 金鑰存 push_server_config 表（首次呼叫自動生成），訂閱存 push_subscriptions。
 
 import { randomBytes } from "node:crypto";
 
@@ -38,11 +38,11 @@ export type PushSendResult = {
   errors: string[];
 };
 
-// 安卓壳（FloatShell App）注册的合成订阅端点前缀：不能走 Web Push，
-// 改由 Supabase Realtime 广播送达壳内长连接（PushService）。
+// 安卓殼（FloatShell App）註冊的合成訂閱端點字首：不能走 Web Push，
+// 改由 Supabase Realtime 廣播送達殼內長連線（PushService）。
 const SHELL_ENDPOINT_PREFIX = "shell:";
 
-/** 向安卓壳的个人频道 shellpush:<userId> 广播一条通知（尽力而为）。 */
+/** 向安卓殼的個人頻道 shellpush:<userId> 廣播一條通知（盡力而為）。 */
 export async function broadcastShellNotify(
   userId: string,
   message: { title: string; body: string; url?: string },
@@ -73,7 +73,7 @@ export async function broadcastShellNotify(
   }
 }
 
-/** VAPID subject 必须是 https: 或 mailto:。本地 http 环境回退到 mailto。 */
+/** VAPID subject 必須是 https: 或 mailto:。本地 http 環境回退到 mailto。 */
 export function resolvePushSubject(requestUrl: string): string {
   try {
     const origin = new URL(requestUrl).origin;
@@ -89,7 +89,7 @@ export async function getOrCreateVapidConfig(): Promise<VapidKeys> {
   const existing = await supabaseRestFetch<VapidConfigRow[]>(select);
   if (!existing.ok) throw new Error(existing.error);
   if (existing.data[0]) {
-    // 老行补齐 cron_secret / payload_key
+    // 老行補齊 cron_secret / payload_key
     const patch: Record<string, string> = {};
     if (!existing.data[0].cron_secret) patch.cron_secret = randomBytes(24).toString("hex");
     if (!existing.data[0].payload_key) patch.payload_key = randomBytes(32).toString("hex");
@@ -116,7 +116,7 @@ export async function getOrCreateVapidConfig(): Promise<VapidKeys> {
   });
   if (!insert.ok) throw new Error(insert.error);
 
-  // 并发自举时可能有另一实例先写入——以表里的最终行为准。
+  // 併發自舉時可能有另一例項先寫入——以表裡的最終行為準。
   const again = await supabaseRestFetch<VapidConfigRow[]>(select);
   if (!again.ok) throw new Error(again.error);
   if (again.data[0]) {
@@ -125,14 +125,14 @@ export async function getOrCreateVapidConfig(): Promise<VapidKeys> {
   return keys;
 }
 
-/** 快照加解密密钥：存表共享，Next 路由与 Edge Function 从同一来源读取，
- *  彻底避免两端环境变量 service key 不一致导致的解密失败。 */
+/** 快照加解密金鑰：存表共享，Next 路由與 Edge Function 從同一來源讀取，
+ *  徹底避免兩端環境變數 service key 不一致導致的解密失敗。 */
 export async function getOrCreatePushPayloadKey(): Promise<string> {
   const select = "push_server_config?id=eq.main&select=payload_key&limit=1";
   const existing = await supabaseRestFetch<{ payload_key?: string | null }[]>(select);
   if (!existing.ok) throw new Error(existing.error);
   if (existing.data[0]?.payload_key) return existing.data[0].payload_key;
-  // 行不存在或列为空：走 VAPID 自举顺带补齐，再读一次
+  // 行不存在或列為空：走 VAPID 自舉順帶補齊，再讀一次
   await getOrCreateVapidConfig();
   const again = await supabaseRestFetch<{ payload_key?: string | null }[]>(select);
   if (!again.ok) throw new Error(again.error);
@@ -141,7 +141,7 @@ export async function getOrCreatePushPayloadKey(): Promise<string> {
   return key;
 }
 
-/** 给某个账号的所有订阅设备发一条推送。404/410 的失效订阅顺手清掉。 */
+/** 給某個賬號的所有訂閱裝置發一條推送。404/410 的失效訂閱順手清掉。 */
 export async function sendPushToUser(
   userId: string,
   message: PushMessage,
@@ -224,7 +224,7 @@ export async function sendPushToUser(
         ? Number((err as { statusCode?: unknown }).statusCode)
         : 0;
       if (statusCode === 404 || statusCode === 410) {
-        // 订阅已在系统侧失效（用户删了 PWA / 撤销授权）——清掉这行。
+        // 訂閱已在系統側失效（使用者刪了 PWA / 撤銷授權）——清掉這行。
         await supabaseRestFetch(endpointFilter, { method: "DELETE" }).catch(() => undefined);
       } else {
         result.errors.push(err instanceof Error ? err.message : String(err));

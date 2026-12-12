@@ -1,28 +1,28 @@
 // lib/mixology/trusted-runtime.ts
-// 独家特调 · 信任模式机括的运行时。
+// 獨家特調 · 信任模式機括的執行時。
 //
-// 沙盒机括（mechanism-runtime / mechanism-panel）跑在断网的 iframe 里，能做的事是一张白名单。
-// 信任模式反过来：整段 script 直接在对局页面里执行一次，拿到一个 mix 对象，
-// 用它登记坑位（拿裸 DOM 随便画）、登记钩子、读写状态；能自己 fetch、能碰整个页面。
-// 和聊天插件同一个思路（插件与宿主同环境执行，安装时明示风险），特调这边装入配方 /
-// 入柜 / 导入三处都会先问一句。
+// 沙盒機括（mechanism-runtime / mechanism-panel）跑在斷網的 iframe 裡，能做的事是一張白名單。
+// 信任模式反過來：整段 script 直接在對局頁面裡執行一次，拿到一個 mix 物件，
+// 用它登記坑位（拿裸 DOM 隨便畫）、登記鉤子、讀寫狀態；能自己 fetch、能碰整個頁面。
+// 和聊天外掛同一個思路（外掛與宿主同環境執行，安裝時明示風險），特調這邊裝入配方 /
+// 入櫃 / 匯入三處都會先問一句。
 //
-// 一件机括 × 一个对局一份实例（进对局时建、退出时销毁）；材料被改过要重建。
-// 钩子的数据契约与沙盒版完全一致（MixHookPayload / MixHookResult），引擎按 trusted 分流。
+// 一件機括 × 一個對局一份例項（進對局時建、退出時銷燬）；材料被改過要重建。
+// 鉤子的資料契約與沙盒版完全一致（MixHookPayload / MixHookResult），引擎按 trusted 分流。
 
 import { normalizeMixDialogueButton, type MixDialogueButton, type MixDialogueState, type MixMechanismMaterial, type MixState } from "./types";
 import { normalizeHookResult, type MixHook, type MixHookPayload, type MixHookResult, type MixMechanismStore } from "./mechanism-protocol";
 import type { MixConnectorParams } from "./connectors";
 
-/** 坑位：turn = 每轮 AI 回复下方一块；prose = 每轮正文容器本身（可改 DOM）；float = 悬浮层；bottom = 最新一轮之下 */
+/** 坑位：turn = 每輪 AI 回覆下方一塊；prose = 每輪正文容器本身（可改 DOM）；float = 懸浮層；bottom = 最新一輪之下 */
 export const MIX_TRUSTED_SLOTS = ["turn", "prose", "float", "bottom"] as const;
 export type MixTrustedSlotName = (typeof MIX_TRUSTED_SLOTS)[number];
 
 export type MixTrustedSlotProps = {
-    /** turn / prose：这一轮的 id 与正文（已过滤网）；float / bottom 没有 */
+    /** turn / prose：這一輪的 id 與正文（已過濾網）；float / bottom 沒有 */
     turnId?: string;
     text?: string;
-    /** turn / prose：这一轮在对局里的序号（0 起） */
+    /** turn / prose：這一輪在對局裡的序號（0 起） */
     index?: number;
     state: MixState;
     store: MixMechanismStore;
@@ -34,7 +34,7 @@ export type MixTrustedSlotMount = (el: HTMLElement, props: MixTrustedSlotProps) 
 
 export type MixTrustedDialogueEvent = { id: string; text: string; turnId?: string };
 
-/** 宿主给实例的能力：全部由对局页提供，实例自己不碰存储 */
+/** 宿主給例項的能力：全部由對局頁提供，例項自己不碰儲存 */
 export type MixTrustedHost = {
     getState: () => MixState;
     getStore: (materialId: string) => MixMechanismStore;
@@ -43,7 +43,7 @@ export type MixTrustedHost = {
     say: (text: string) => void;
     toast: (text: string) => void;
     mark: (materialId: string, id: string, state: MixDialogueState) => void;
-    /** 代码登记对白按钮（传 null 撤掉）：宿主在每句对白后画这颗图标 */
+    /** 程式碼登記對白按鈕（傳 null 撤掉）：宿主在每句對白後畫這顆圖示 */
     dialogueButton: (materialId: string, button: MixDialogueButton | null) => void;
     call: (materialId: string, name: string, params: MixConnectorParams) => Promise<{ status: number; data: unknown }>;
     play: (materialId: string, id: string, audio: unknown, type?: string) => void;
@@ -57,7 +57,7 @@ type HookName = MixHook | "dialogue";
 class TrustedInstance {
     readonly slots = new Map<MixTrustedSlotName, MixTrustedSlotMount[]>();
     readonly hooks = new Map<HookName, (payload: unknown) => unknown>();
-    /** 坑位登记有变化 / 代码要求重挂时 +1，坑位组件据此重新挂载 */
+    /** 坑位登記有變化 / 程式碼要求重掛時 +1，坑位元件據此重新掛載 */
     version = 0;
     readonly listeners = new Set<() => void>();
     readonly api: Record<string, unknown>;
@@ -66,20 +66,20 @@ class TrustedInstance {
         const materialId = material.id;
         const bump = () => { this.version += 1; for (const fn of this.listeners) fn(); };
         this.api = {
-            /** 登记一个坑位：宿主在对应位置给一块裸 DOM，回调里随便画；返回的函数在卸载时调 */
+            /** 登記一個坑位：宿主在對應位置給一塊裸 DOM，回撥裡隨便畫；返回的函式在解除安裝時調 */
             slot: (name: unknown, mount: unknown) => {
                 if (typeof mount !== "function") return;
                 const key = String(name) as MixTrustedSlotName;
-                if (!(MIX_TRUSTED_SLOTS as readonly string[]).includes(key)) throw new Error(`没有叫 ${String(name)} 的坑位，可选：${MIX_TRUSTED_SLOTS.join(" / ")}`);
+                if (!(MIX_TRUSTED_SLOTS as readonly string[]).includes(key)) throw new Error(`沒有叫 ${String(name)} 的坑位，可選：${MIX_TRUSTED_SLOTS.join(" / ")}`);
                 this.slots.set(key, [...(this.slots.get(key) ?? []), mount as MixTrustedSlotMount]);
                 bump();
             },
-            /** 登记钩子：sessionStart / beforeSend / rawReply / afterReply / sessionEnd（同沙盒契约），以及 dialogue（对白按钮） */
+            /** 登記鉤子：sessionStart / beforeSend / rawReply / afterReply / sessionEnd（同沙盒契約），以及 dialogue（對白按鈕） */
             on: (name: unknown, fn: unknown) => {
                 if (typeof fn !== "function") return;
                 this.hooks.set(String(name) as HookName, fn as (payload: unknown) => unknown);
             },
-            /** 要求全部坑位重新挂载（比如数据变了想整体重画） */
+            /** 要求全部坑位重新掛載（比如資料變了想整體重畫） */
             refresh: () => bump(),
             get state() { return host.getState(); },
             get store() { return host.getStore(materialId); },
@@ -88,7 +88,7 @@ class TrustedInstance {
             say: (text: unknown) => host.say(String(text ?? "")),
             toast: (text: unknown) => host.toast(String(text ?? "")),
             mark: (id: unknown, state: unknown) => host.mark(materialId, String(id ?? ""), state === "busy" || state === "playing" ? state : ""),
-            /** 登记对白按钮：mix.dialogueButton({ icon: "speaker", title: "朗读这句" })；传 null 撤掉 */
+            /** 登記對白按鈕：mix.dialogueButton({ icon: "speaker", title: "朗讀這句" })；傳 null 撤掉 */
             dialogueButton: (spec: unknown) => host.dialogueButton(materialId, normalizeMixDialogueButton(spec) ?? null),
             call: (name: unknown, params: unknown) => host.call(materialId, String(name ?? ""), (params && typeof params === "object" ? params : {}) as MixConnectorParams),
             play: (id: unknown, audio: unknown, type?: unknown) => host.play(materialId, String(id ?? ""), audio, typeof type === "string" ? type : undefined),
@@ -104,10 +104,10 @@ class TrustedInstance {
         const script = this.material.script?.trim();
         if (!script) return;
         try {
-            // 与聊天插件同环境执行：整段代码跑一次，之后靠它登记的坑位与钩子工作
+            // 與聊天外掛同環境執行：整段程式碼跑一次，之後靠它登記的坑位與鉤子工作
             new Function("mix", script)(this.api);
         } catch (err) {
-            this.host.toast(`机括「${this.material.name}」启动出错：${err instanceof Error ? err.message : String(err)}`);
+            this.host.toast(`機括「${this.material.name}」啟動出錯：${err instanceof Error ? err.message : String(err)}`);
         }
     }
 }
@@ -115,7 +115,7 @@ class TrustedInstance {
 const instances = new Map<string, TrustedInstance>();
 const keyOf = (sessionId: string, materialId: string) => `${sessionId}::${materialId}`;
 
-/** 进对局时建实例（已有且材料没变就复用）；材料被改过（updatedAt 变了）重建 */
+/** 進對局時建例項（已有且材料沒變就複用）；材料被改過（updatedAt 變了）重建 */
 export function ensureMixTrusted(sessionId: string, material: MixMechanismMaterial, host: MixTrustedHost): TrustedInstance {
     const key = keyOf(sessionId, material.id);
     const existing = instances.get(key);
@@ -140,17 +140,17 @@ export function getMixTrusted(sessionId: string, materialId: string): TrustedIns
     return instances.get(keyOf(sessionId, materialId));
 }
 
-/** 退出对局：收掉这一局的全部信任实例 */
+/** 退出對局：收掉這一局的全部信任例項 */
 export function disposeMixTrusted(sessionId: string): void {
     for (const instance of [...instances.values()]) if (instance.sessionId === sessionId) disposeInstance(instance);
 }
 
-/** 材料被改过：旧实例跑的还是老代码，编辑保存时清掉，下次进局重建 */
+/** 材料被改過：舊例項跑的還是老程式碼，編輯儲存時清掉，下次進局重建 */
 export function disposeMixTrustedForMaterial(materialId: string): void {
     for (const instance of [...instances.values()]) if (instance.material.id === materialId) disposeInstance(instance);
 }
 
-/** 引擎调钩子：与沙盒版同一份数据契约；实例不存在（对局页没挂着）就当没写钩子 */
+/** 引擎調鉤子：與沙盒版同一份資料契約；例項不存在（對局頁沒掛著）就當沒寫鉤子 */
 export async function runMixTrustedHook(sessionId: string, materialId: string, hook: MixHook, payload: MixHookPayload): Promise<MixHookResult> {
     const instance = instances.get(keyOf(sessionId, materialId));
     const fn = instance?.hooks.get(hook);
@@ -159,26 +159,26 @@ export async function runMixTrustedHook(sessionId: string, materialId: string, h
         const out = await Promise.resolve(fn(payload));
         return normalizeHookResult(out);
     } catch (err) {
-        instance.host.toast(`机括「${instance.material.name}」${hook} 出错：${err instanceof Error ? err.message : String(err)}`);
+        instance.host.toast(`機括「${instance.material.name}」${hook} 出錯：${err instanceof Error ? err.message : String(err)}`);
         return {};
     }
 }
 
-/** 对白按钮：玩家点了某句对白，递给信任实例的 dialogue 钩子 */
+/** 對白按鈕：玩家點了某句對白，遞給信任例項的 dialogue 鉤子 */
 export function sendMixTrustedDialogue(sessionId: string, materialId: string, event: MixTrustedDialogueEvent): void {
     const instance = instances.get(keyOf(sessionId, materialId));
     const fn = instance?.hooks.get("dialogue");
     if (!instance || !fn) return;
     try {
         void Promise.resolve(fn(event)).catch((err: unknown) => {
-            instance.host.toast(`机括「${instance.material.name}」对白按钮出错：${err instanceof Error ? err.message : String(err)}`);
+            instance.host.toast(`機括「${instance.material.name}」對白按鈕出錯：${err instanceof Error ? err.message : String(err)}`);
         });
     } catch (err) {
-        instance.host.toast(`机括「${instance.material.name}」对白按钮出错：${err instanceof Error ? err.message : String(err)}`);
+        instance.host.toast(`機括「${instance.material.name}」對白按鈕出錯：${err instanceof Error ? err.message : String(err)}`);
     }
 }
 
-/** 坑位组件用：订阅某实例的登记变化 */
+/** 坑位元件用：訂閱某例項的登記變化 */
 export function subscribeMixTrusted(sessionId: string, materialId: string, listener: () => void): () => void {
     const instance = instances.get(keyOf(sessionId, materialId));
     if (!instance) return () => undefined;

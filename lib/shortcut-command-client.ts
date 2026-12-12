@@ -30,9 +30,9 @@ export type ShortcutCommand = {
 
 export type ShortcutCommandCreateResult = {
   command: ShortcutCommand;
-  /** 本机直接拉起快捷指令的票据地址（/shortcut-run?...）；前台场景绕开系统通知用 */
+  /** 本機直接拉起快捷指令的票據地址（/shortcut-run?...）；前臺場景繞開系統通知用 */
   runUrl?: string;
-  /** 实际使用的通道：personal=用户自己的 Supabase；site=站点线（含个人云回落） */
+  /** 實際使用的通道：personal=使用者自己的 Supabase；site=站點線（含個人雲回落） */
   line: "personal" | "site";
   delivered: boolean;
   deferred?: boolean;
@@ -43,19 +43,19 @@ export type ShortcutCommandCreateResult = {
 async function parseApiResponse<T>(response: Response): Promise<T> {
   const data = await response.json().catch(() => ({})) as T & { ok?: boolean; error?: string };
   if (!response.ok || data.ok === false) {
-    throw new Error(data.error || `快捷指令服务请求失败（${response.status}）`);
+    throw new Error(data.error || `快捷指令服務請求失敗（${response.status}）`);
   }
   return data;
 }
 
-// 个人云部署后，推送类快捷命令整条链路（创建/通知/认领/结果回传）都走用户
-// 自己的 Supabase；邮件模式仍需站点的邮件服务。本表记录本次会话里建在个人
-// 云上的命令 ID，后续投递与轮询按此分流。
+// 個人雲部署後，推送類快捷命令整條鏈路（建立/通知/認領/結果回傳）都走使用者
+// 自己的 Supabase；郵件模式仍需站點的郵件服務。本表記錄本次會話裡建在個人
+// 雲上的命令 ID，後續投遞與輪詢按此分流。
 const personalCommandIds = new Set<string>();
 
-/** 旧版个人网关没有 shortcut-* 动作，返回「不支持的离线推送操作」；此时静默回落站点线。 */
+/** 舊版個人閘道器沒有 shortcut-* 動作，返回「不支援的離線推送操作」；此時靜默回落站點線。 */
 function isOldPersonalGateway(err: unknown): boolean {
-  return err instanceof Error && err.message.includes("不支持的离线推送操作");
+  return err instanceof Error && (err.message.includes("不支援的離線推送操作") || err.message.includes("不支持的离线推送操作"));
 }
 
 function isAbort(err: unknown, signal?: AbortSignal): boolean {
@@ -92,15 +92,15 @@ export async function createShortcutCommand(
         push?: ShortcutCommandCreateResult["push"];
       }>(response);
       personalCommandIds.add(data.command.id);
-      // 网关返回的 run 地址是跨域的：PWA 里直接跳会掉进应用内浏览器且不跟进
-      // shortcuts:// 重定向。包一层站点的同源转发路由，与通知的 navigate 同构。
+      // 閘道器返回的 run 地址是跨域的：PWA 裡直接跳會掉進應用內瀏覽器且不跟進
+      // shortcuts:// 重定向。包一層站點的同源轉發路由，與通知的 navigate 同構。
       const runUrl = data.runUrl
         ? `${window.location.origin}/personal-shortcut-run?to=${encodeURIComponent(data.runUrl)}`
         : undefined;
       return { command: data.command, runUrl, line: "personal", delivered: data.delivered, deferred: data.deferred, push: data.push };
     } catch (err) {
       if (isAbort(err, signal) || !isOldPersonalGateway(err)) throw err;
-      // 旧版网关：回落站点线，等用户重新部署后自动切换
+      // 舊版閘道器：回落站點線，等使用者重新部署後自動切換
     }
   }
   const response = await fetch("/api/push/shortcut-commands", {
@@ -217,7 +217,7 @@ export async function loadRecentShortcutCommands(limit = 12): Promise<ShortcutCo
     return data.commands;
   };
   if (!isPersonalPushCloudActive()) return fromSite();
-  // 个人云启用后推送命令在用户库、邮件命令仍在站点库，合并展示最近记录。
+  // 個人雲啟用後推送命令在使用者庫、郵件命令仍在站點庫，合併展示最近記錄。
   const [personal, site] = await Promise.all([
     personalPushFetch("shortcut-commands", {}, { limit: String(capped) })
       .then(response => parseApiResponse<{ ok: true; commands: ShortcutCommand[] }>(response))

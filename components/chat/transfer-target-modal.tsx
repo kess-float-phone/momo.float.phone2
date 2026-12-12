@@ -17,7 +17,7 @@ export function TransferTargetModal({ participants, onSelect, onClose }: Transfe
                 onClick={e => e.stopPropagation()}
             >
                 <div className="text-center ts-15 font-medium text-[var(--c-text-title)] mb-1">
-                    选择收款人
+                    選擇收款人
                 </div>
                 <div className="flex flex-col gap-0.5 max-h-[40vh] overflow-y-auto -mx-2">
                     {participants.map(char => (

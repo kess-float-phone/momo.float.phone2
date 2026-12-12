@@ -234,7 +234,7 @@ export async function listCloudBackups(config: CloudBackupConfig): Promise<Cloud
   for (const m of manifests) {
     try {
       const manifest = await loadManifest(config, m.name);
-      if (!manifest) throw new Error("清单对象不存在");
+      if (!manifest) throw new Error("清單物件不存在");
       items.push({
         name: m.name,
         createdAt: manifest.createdAt,
@@ -319,12 +319,12 @@ async function loadManifest(config: CloudBackupConfig, name: string): Promise<Cl
   try {
     const manifest = JSON.parse(await blob.text()) as Partial<CloudBackupManifest>;
     if (!validateManifest(manifest)) {
-      throw new Error("字段不完整或版本不受支持");
+      throw new Error("欄位不完整或版本不受支援");
     }
     return manifest;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    throw new Error(`云端备份清单 ${name} 已损坏：${detail}`);
+    throw new Error(`雲端備份清單 ${name} 已損壞：${detail}`);
   }
 }
 
@@ -353,7 +353,7 @@ export type CloudBackupOptions = {
 let cloudOperationRunning: "backup" | "restore" | null = null;
 
 async function withCloudOperationLock<T>(kind: "backup" | "restore", task: () => Promise<T>): Promise<T> {
-  if (cloudOperationRunning) throw new Error("已有云端备份或恢复正在运行，请等待它完成。");
+  if (cloudOperationRunning) throw new Error("已有云端備份或恢復正在執行，請等待它完成。");
   cloudOperationRunning = kind;
   try {
     const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
@@ -362,7 +362,7 @@ async function withCloudOperationLock<T>(kind: "backup" | "restore", task: () =>
       "ai-phone-cloud-backup-v1",
       { mode: "exclusive", ifAvailable: true },
       async (lock) => {
-        if (!lock) throw new Error("另一个页面正在进行云端备份或恢复，请稍后再试。");
+        if (!lock) throw new Error("另一個頁面正在進行雲端備份或恢復，請稍後再試。");
         return task();
       },
     );
@@ -435,10 +435,10 @@ async function runCloudBackupInternal(
     let moduleRecords = 0;
 
     for (let sourceIndex = 0; sourceIndex < dataModule.sources.length; sourceIndex += 1) {
-      const sourceLabel = dataModule.sources[sourceIndex].label ?? `数据源 ${sourceIndex + 1}`;
+      const sourceLabel = dataModule.sources[sourceIndex].label ?? `資料來源 ${sourceIndex + 1}`;
       const spanStart = 2 + (completedSources / totalSources) * 90;
       const span = 90 / totalSources;
-      onProgress({ percent: spanStart, detail: `读取 ${label} · ${sourceLabel}…` });
+      onProgress({ percent: spanStart, detail: `讀取 ${label} · ${sourceLabel}…` });
 
       const collector = createMediaCollector();
       const built = await buildSingleSourcePayload(dataModule, sourceIndex, { excludeMedia: options.excludeMedia }, collector);
@@ -451,14 +451,14 @@ async function runCloudBackupInternal(
 
       let parts = existing.get(`${dataModule.id}|${hash}`);
       if (!parts || parts.length === 0) {
-        onProgress({ percent: spanStart + span * 0.3, detail: `压缩 ${label} · ${sourceLabel}…` });
+        onProgress({ percent: spanStart + span * 0.3, detail: `壓縮 ${label} · ${sourceLabel}…` });
         const sourceBlob = new Blob([json], { type: "application/json" });
         json = null;
         const gz = await gzipBlob(sourceBlob);
         const slices = sliceBlob(gz, MAX_OBJECT_BYTES);
         parts = [];
         for (let k = 0; k < slices.length; k += 1) {
-          onProgress({ percent: spanStart + span * (0.4 + 0.5 * (k / slices.length)), detail: `上传 ${label} · ${sourceLabel} · 分片 ${k + 1}/${slices.length}` });
+          onProgress({ percent: spanStart + span * (0.4 + 0.5 * (k / slices.length)), detail: `上傳 ${label} · ${sourceLabel} · 分片 ${k + 1}/${slices.length}` });
           const object = `modules/${dataModule.id}/${hash}.${k}.gz`;
           await putObject(config, object, slices[k], "application/gzip");
           parts.push(object);
@@ -479,8 +479,8 @@ async function runCloudBackupInternal(
             onProgress({
               percent: spanStart + span * 0.92,
               detail: chunkTotal > 1
-                ? `上传 ${label} 媒体 ${mediaIndex + 1}/${mediaRefs.length} · 分片 ${chunkIndex + 1}/${chunkTotal}`
-                : `上传 ${label} 媒体 ${mediaIndex + 1}/${mediaRefs.length}`,
+                ? `上傳 ${label} 媒體 ${mediaIndex + 1}/${mediaRefs.length} · 分片 ${chunkIndex + 1}/${chunkTotal}`
+                : `上傳 ${label} 媒體 ${mediaIndex + 1}/${mediaRefs.length}`,
             });
           });
           existingMedia.set(ref, mediaParts);
@@ -530,7 +530,7 @@ async function runCloudBackupInternal(
 
   // 5. Write the manifest (commit point). Anomalous backups go to quarantine and
   //    never rotate out the healthy ones.
-  onProgress({ percent: 96, detail: "写入备份清单…" });
+  onProgress({ percent: 96, detail: "寫入備份清單…" });
   const createdAt = new Date().toISOString();
   const stamp = createdAt.replace(/[:.]/g, "-");
   const manifest: CloudBackupManifest = {
@@ -550,7 +550,7 @@ async function runCloudBackupInternal(
 
   // 6. Rotation + GC only when this backup is healthy.
   if (!anomaly) {
-    onProgress({ percent: 98, detail: "清理旧备份…" });
+    onProgress({ percent: 98, detail: "清理舊備份…" });
     // The manifest above is the commit point. Retention cleanup is best-effort:
     // a transient listing/delete failure must not report a completed backup as
     // failed or make the scheduler immediately repeat the whole upload.
@@ -687,9 +687,9 @@ async function restoreFromCloudManifestInternal(
     lastPercent = p.percent;
     rawOnProgress(p);
   };
-  onProgress({ percent: 1, detail: "读取备份清单…" });
+  onProgress({ percent: 1, detail: "讀取備份清單…" });
   const manifest = await loadManifest(config, manifestName);
-  if (!manifest) throw new Error("找不到该备份清单。");
+  if (!manifest) throw new Error("找不到該備份清單。");
   const selected = options.moduleIds && options.moduleIds.length > 0 ? new Set(options.moduleIds) : null;
   const total = { added: 0, skipped: 0, overwritten: 0, errors: [] as string[] };
 
@@ -698,9 +698,9 @@ async function restoreFromCloudManifestInternal(
   // Pull each media binary on demand, one at a time (low peak memory). Old cloud
   // backups have no media map, so they fall back to media/<ref>.bin.
   const invalidMedia = new Set<string>();
-  // 成功下载的媒体也要缓存（LRU，按字节封顶）：同一媒体被 N 条记录引用时，
-  // 以前每遇到一次就重新下载 + 重新 sha256 校验一次——大量重复引用（头像、
-  // 表情、主题图）直接把恢复拖成小时级，看起来就是「进度条卡住」。
+  // 成功下載的媒體也要快取（LRU，按位元組封頂）：同一媒體被 N 條記錄引用時，
+  // 以前每遇到一次就重新下載 + 重新 sha256 校驗一次——大量重複引用（頭像、
+  // 表情、主題圖）直接把恢復拖成小時級，看起來就是「進度條卡住」。
   const MEDIA_CACHE_MAX_BYTES = 96 * 1024 * 1024;
   const mediaCache = new Map<string, Blob>();
   let mediaCacheBytes = 0;
@@ -749,13 +749,13 @@ async function restoreFromCloudManifestInternal(
     }
     mediaFetched += 1;
     const seq = mediaTotalCount > 0 ? `${mediaFetched}/${mediaTotalCount}` : `${mediaFetched}`;
-    onProgress({ percent: lastPercent, detail: `下载媒体文件 ${seq}…` });
+    onProgress({ percent: lastPercent, detail: `下載媒體檔案 ${seq}…` });
     let lastByteTick = 0;
     const combined = await fetchMediaBlob(ref, (received, total) => {
       const now = Date.now();
       if (now - lastByteTick < 200) return;
       lastByteTick = now;
-      onProgress({ percent: lastPercent, detail: `下载媒体文件 ${seq} · ${formatMb(received)}${total ? `/${formatMb(total)}` : ""}` });
+      onProgress({ percent: lastPercent, detail: `下載媒體檔案 ${seq} · ${formatMb(received)}${total ? `/${formatMb(total)}` : ""}` });
     });
     if (!combined) {
       invalidMedia.add(ref);
@@ -765,10 +765,10 @@ async function restoreFromCloudManifestInternal(
     return combined;
   };
 
-  // 并发预取一个数据源引用的全部媒体（5 路）。串行逐个下载时每个小对象都要
-  // 付一次完整的 HTTPS 往返延迟——几百个表情/头像/小图能把 79MB 的恢复拖到
-  // 几十分钟，带宽根本没跑满（用户实报「这么小怎么这么慢」）。预取只填到缓存
-  // 预算为止，装不下的留给写入阶段按需拉取，避免缓存互相挤掉来回重下。
+  // 併發預取一個數據源引用的全部媒體（5 路）。序列逐個下載時每個小物件都要
+  // 付一次完整的 HTTPS 往返延遲——幾百個表情/頭像/小圖能把 79MB 的恢復拖到
+  // 幾十分鐘，頻寬根本沒跑滿（使用者實報「這麼小怎麼這麼慢」）。預取只填到快取
+  // 預算為止，裝不下的留給寫入階段按需拉取，避免快取互相擠掉來回重下。
   const prefetchUnitMedia = async (
     refs: string[],
     progress: (done: number, count: number, doneBytes: number) => void,
@@ -799,7 +799,7 @@ async function restoreFromCloudManifestInternal(
             doneBytes += blob.size;
           }
         } catch {
-          // 网络抖动：不标记失效，写入阶段按需重试并带出具体错误。
+          // 網路抖動：不標記失效，寫入階段按需重試並帶出具體錯誤。
         }
         done += 1;
         progress(done, toFetch.length, doneBytes);
@@ -828,7 +828,7 @@ async function restoreFromCloudManifestInternal(
     for (const unit of units) {
       const paths = unit.parts;
       if (paths.length === 0) {
-        total.errors.push(`${unit.label}: 备份缺少对象`);
+        total.errors.push(`${unit.label}: 備份缺少物件`);
         restoreDoneBytes += unit.bytes;
         continue;
       }
@@ -837,7 +837,7 @@ async function restoreFromCloudManifestInternal(
       for (let i = 0; i < paths.length; i += 1) {
         const partBase = (i / paths.length) * unit.bytes * 0.7;
         const partSpan = (unit.bytes * 0.7) / paths.length;
-        onProgress({ percent: restorePercent(partBase), detail: `下载 ${unit.label} · 分片 ${i + 1}/${paths.length}` });
+        onProgress({ percent: restorePercent(partBase), detail: `下載 ${unit.label} · 分片 ${i + 1}/${paths.length}` });
         let lastByteTick = 0;
         const blob = await getObject(config, paths[i], (received, totalBytes) => {
           const now = Date.now();
@@ -846,44 +846,44 @@ async function restoreFromCloudManifestInternal(
           const fraction = totalBytes ? Math.min(1, received / totalBytes) : 0;
           onProgress({
             percent: restorePercent(partBase + partSpan * fraction),
-            detail: `下载 ${unit.label} · 分片 ${i + 1}/${paths.length} · ${formatMb(received)}${totalBytes ? `/${formatMb(totalBytes)}` : ""}`,
+            detail: `下載 ${unit.label} · 分片 ${i + 1}/${paths.length} · ${formatMb(received)}${totalBytes ? `/${formatMb(totalBytes)}` : ""}`,
           });
         });
         if (!blob) { missing = true; break; }
         blobs.push(blob);
       }
       if (missing) {
-        total.errors.push(`${unit.label}: 云端对象缺失`);
+        total.errors.push(`${unit.label}: 雲端物件缺失`);
         restoreDoneBytes += unit.bytes;
         continue;
       }
       let payload: ModulePayload;
       try {
-        onProgress({ percent: restorePercent(unit.bytes * 0.7), detail: `解压并校验 ${unit.label}…` });
+        onProgress({ percent: restorePercent(unit.bytes * 0.7), detail: `解壓並校驗 ${unit.label}…` });
         const json = await gunzipBlob(new Blob(blobs));
-        if (await sha256TextHex(json) !== unit.hash) throw new Error("完整性校验失败");
+        if (await sha256TextHex(json) !== unit.hash) throw new Error("完整性校驗失敗");
         const parsed = JSON.parse(json) as unknown;
-        if (!isRestorablePayload(parsed, mod.id)) throw new Error("数据结构不匹配");
+        if (!isRestorablePayload(parsed, mod.id)) throw new Error("資料結構不匹配");
         payload = parsed;
       } catch {
-        total.errors.push(`${unit.label}: 解析或完整性校验失败`);
+        total.errors.push(`${unit.label}: 解析或完整性校驗失敗`);
         restoreDoneBytes += unit.bytes;
         continue;
       }
-      // 写入之前先把这个数据源引用的媒体并发拉回来（缓存预算内）。
+      // 寫入之前先把這個資料來源引用的媒體併發拉回來（快取預算內）。
       if (unit.mediaRefs.length > 0) {
         await prefetchUnitMedia(unit.mediaRefs, (done, count, doneBytes) => {
           onProgress({
             percent: restorePercent(unit.bytes * (0.7 + 0.12 * (done / count))),
-            detail: `下载 ${unit.label} 媒体（${done}/${count} · ${formatMb(doneBytes)}）`,
+            detail: `下載 ${unit.label} 媒體（${done}/${count} · ${formatMb(doneBytes)}）`,
           });
         });
       }
       for (let sourceIndex = 0; sourceIndex < payload.sources.length; sourceIndex += 1) {
-        onProgress({ percent: restorePercent(unit.bytes * (0.82 + 0.18 * (sourceIndex / payload.sources.length))), detail: `写入 ${unit.label}…` });
-        // 写入是恢复里最慢的阶段（逐条 IndexedDB 事务 + 按需拉媒体），云端 v2
-        // 的 payload 恒只有 1 个 source——以前这里整个阶段进度都定在同一个值，
-        // 用户看到的就是「进度条卡住不动」。现在按记录数推进（限流避免刷屏）。
+        onProgress({ percent: restorePercent(unit.bytes * (0.82 + 0.18 * (sourceIndex / payload.sources.length))), detail: `寫入 ${unit.label}…` });
+        // 寫入是恢復裡最慢的階段（逐條 IndexedDB 事務 + 按需拉媒體），雲端 v2
+        // 的 payload 恆只有 1 個 source——以前這裡整個階段進度都定在同一個值，
+        // 使用者看到的就是「進度條卡住不動」。現在按記錄數推進（限流避免刷屏）。
         let lastTickAt = 0;
         const importProgress = (done: number, totalRecords: number) => {
           const now = Date.now();
@@ -892,7 +892,7 @@ async function restoreFromCloudManifestInternal(
           const fraction = totalRecords > 0 ? done / totalRecords : 1;
           onProgress({
             percent: restorePercent(unit.bytes * (0.82 + 0.18 * ((sourceIndex + fraction) / payload.sources.length))),
-            detail: `写入 ${unit.label}（${done}/${totalRecords}）…`,
+            detail: `寫入 ${unit.label}（${done}/${totalRecords}）…`,
           });
         };
         try {
@@ -902,15 +902,15 @@ async function restoreFromCloudManifestInternal(
           total.overwritten += result.overwritten;
           total.errors.push(...result.errors);
         } catch (error) {
-          // 一个数据源写崩不该中断整场恢复（否则后面的模块全部丢失）。
-          total.errors.push(`${unit.label}: 写入失败：${error instanceof Error ? error.message : String(error)}`);
+          // 一個數據源寫崩不該中斷整場恢復（否則後面的模組全部丟失）。
+          total.errors.push(`${unit.label}: 寫入失敗：${error instanceof Error ? error.message : String(error)}`);
         }
       }
       restoreDoneBytes += unit.bytes;
     }
   }
   if (invalidMedia.size > 0) {
-    total.errors.push(`${invalidMedia.size} 个媒体对象缺失或损坏，部分图片/文件可能丢失`);
+    total.errors.push(`${invalidMedia.size} 個媒體物件缺失或損壞，部分圖片/檔案可能丟失`);
   }
   onProgress({ percent: 100, detail: "完成" });
   return total;

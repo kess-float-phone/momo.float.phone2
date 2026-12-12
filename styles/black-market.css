@@ -238,9 +238,9 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  /* 滚到底继续拉时不把滚动链传给外层（iOS 上会被外层回弹带跳） */
+  /* 滾到底繼續拉時不把滾動鏈傳給外層（iOS 上會被外層回彈帶跳） */
   overscroll-behavior: contain;
-  /* 画布 iframe 高度异步修正由 JS 手动锚定补偿，关掉原生锚定防止双重补偿 */
+  /* 畫布 iframe 高度非同步修正由 JS 手動錨定補償，關掉原生錨定防止雙重補償 */
   overflow-anchor: none;
   padding: 0 18px 28px;
 }
@@ -670,7 +670,7 @@
   margin-top: 10px;
 }
 
-/* 五个操作按钮固定两排：前三个一整排，后两个一整排 */
+/* 五個操作按鈕固定兩排：前三個一整排，後兩個一整排 */
 .cp-black-market-studio-actions {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -2100,12 +2100,12 @@
   gap: 8px;
 }
 
-/* 草稿卡片发布状态标签：关联共享档案后亮绿 */
+/* 草稿卡片釋出狀態標籤：關聯共享檔案後亮綠 */
 .cp-black-market-published-card span[data-pub="yes"] {
   color: #79d99a;
 }
 
-/* 关联草稿在上次发布后又存过草稿：提示有未提交的本机改动（与「已发布」标签同款同色） */
+/* 關聯草稿在上次釋出後又存過草稿：提示有未提交的本機改動（與「已釋出」標籤同款同色） */
 .cp-bm-dirty-hint {
   margin-left: 8px;
   color: #79d99a;
@@ -2228,7 +2228,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* 四个按钮保持一行不换行，收紧间距与字距 */
+/* 四個按鈕保持一行不換行，收緊間距與字距 */
 .cp-black-market-published-actions:has(button:nth-child(4)) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
@@ -2909,7 +2909,7 @@
   flex-wrap: wrap;
 }
 
-/* 创建发布「导入草稿文件」：整行宽，跟随终端绿风格（与昵称快捷按钮同构） */
+/* 建立釋出「匯入草稿檔案」：整行寬，跟隨終端綠風格（與暱稱快捷按鈕同構） */
 .cp-bm-draft-import-row {
   margin-bottom: 10px;
 }

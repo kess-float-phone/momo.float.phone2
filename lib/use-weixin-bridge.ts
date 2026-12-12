@@ -1,5 +1,5 @@
 // lib/use-weixin-bridge.ts
-// React hook：管理所有 WeChat Bot 的轮询生命周期 + 后台保活。
+// React hook：管理所有 WeChat Bot 的輪詢生命週期 + 後臺保活。
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { loadWeixinBots, loadKeepAlive, type WeixinBotConfig } from "./weixin-storage";
@@ -10,12 +10,12 @@ export type BotRunStatus = {
     message?: string;
 };
 
-// ⏸ 临时总开关：暂停微信 Bot 的 getupdates 长轮询，止血 Netlify compute
-//（长轮询会全程占用函数时长）。仅停轮询，不影响后台保活（保活是通用功能）。
-// 恢复功能：改回 false 重新部署。长期方案=用户电脑本地助手接管轮询。
+// ⏸ 臨時總開關：暫停微信 Bot 的 getupdates 長輪詢，止血 Netlify compute
+//（長輪詢會全程佔用函式時長）。僅停輪詢，不影響後臺保活（保活是通用功能）。
+// 恢復功能：改回 false 重新部署。長期方案=使用者電腦本地助手接管輪詢。
 const WEIXIN_BRIDGE_PAUSED: boolean = true;
 
-// 模块级状态：让设置页面也能读到
+// 模組級狀態：讓設定頁面也能讀到
 const _statusMap = new Map<string, BotRunStatus>();
 
 export function getWeixinBotStatus(id: string): BotRunStatus {
@@ -26,20 +26,20 @@ function broadcastStatus() {
     window.dispatchEvent(new CustomEvent("weixin-status-changed"));
 }
 
-// ── 保活：Wake Lock + 静音音频 ───────────────────────────────
+// ── 保活：Wake Lock + 靜音音訊 ───────────────────────────────
 let _wakeLock: WakeLockSentinel | null = null;
 let _keepAliveAudio: HTMLAudioElement | null = null;
 
-let _keepAliveWanted = false; // 标记：想要保活但还没获得用户手势
-let _suspendedForCall = false; // 标记：因语音/视频通话临时暂停了保活
+let _keepAliveWanted = false; // 標記：想要保活但還沒獲得使用者手勢
+let _suspendedForCall = false; // 標記：因語音/視訊通話臨時暫停了保活
 
 function ensureAudioCreated() {
     if (_keepAliveAudio) return;
     _keepAliveAudio = new Audio();
-    // 生成 1 秒静音 WAV。采样率必须是 48kHz：iOS 的系统音频会话采样率跟着正在
-    // 播放的媒体走，之前用 8kHz 会把整个会话拖到 8kHz，随后播放的 TTS 语音被压到
-    // 4kHz 以下，听感发闷。48kHz 是手机硬件的原生采样率。单声道即可，双声道下
-    // 交错写入的 ±1 会退化成左右声道各自的直流，反而失去"有能量"的意义。
+    // 生成 1 秒靜音 WAV。取樣率必須是 48kHz：iOS 的系統音訊會話取樣率跟著正在
+    // 播放的媒體走，之前用 8kHz 會把整個會話拖到 8kHz，隨後播放的 TTS 語音被壓到
+    // 4kHz 以下，聽感發悶。48kHz 是手機硬體的原生取樣率。單聲道即可，雙聲道下
+    // 交錯寫入的 ±1 會退化成左右聲道各自的直流，反而失去"有能量"的意義。
     const sampleRate = 48000;
     const samples = sampleRate;
     const buf = new ArrayBuffer(44 + samples * 2);
@@ -58,9 +58,9 @@ function ensureAudioCreated() {
     view.setUint16(34, 16, true);
     writeStr(36, "data");
     view.setUint32(40, samples * 2, true);
-    // ±1 LSB 微噪声（约 -90dB，不可闻）：纯零波形会被 Chrome 判为"无声页面"，
-    // 安卓后台 5 分钟后定时器被强节流（轮询延迟拉到分钟级）；有能量的音频
-    // 可获得 "playing audio" 豁免。
+    // ±1 LSB 微噪聲（約 -90dB，不可聞）：純零波形會被 Chrome 判為"無聲頁面"，
+    // 安卓後臺 5 分鐘後定時器被強節流（輪詢延遲拉到分鐘級）；有能量的音訊
+    // 可獲得 "playing audio" 豁免。
     for (let i = 0; i < samples; i++) {
         view.setInt16(44 + i * 2, i % 2 === 0 ? 1 : -1, true);
     }
@@ -70,11 +70,11 @@ function ensureAudioCreated() {
     _keepAliveAudio.volume = 0.01;
 }
 
-/** 用户触摸时尝试播放（浏览器要求音频必须在用户手势中启动） */
+/** 使用者觸控時嘗試播放（瀏覽器要求音訊必須在使用者手勢中啟動） */
 function onUserGesture() {
     if (!_keepAliveWanted || !_keepAliveAudio) return;
     _keepAliveAudio.play().then(() => {
-        // 成功了，移除监听
+        // 成功了，移除監聽
         document.removeEventListener("touchstart", onUserGesture, true);
         document.removeEventListener("click", onUserGesture, true);
     }).catch(() => {});
@@ -91,12 +91,12 @@ async function startKeepAlive() {
         }
     } catch {}
 
-    // 准备音频
+    // 準備音訊
     ensureAudioCreated();
 
-    // 先尝试直接播放（如果之前已有用户手势则可以成功）
+    // 先嚐試直接播放（如果之前已有使用者手勢則可以成功）
     _keepAliveAudio!.play().catch(() => {
-        // 失败了：注册监听，等下一次用户触摸时播放
+        // 失敗了：註冊監聽，等下一次使用者觸控時播放
         document.addEventListener("touchstart", onUserGesture, { capture: true, once: false });
         document.addEventListener("click", onUserGesture, { capture: true, once: false });
     });
@@ -145,7 +145,7 @@ export function useWeixinBridge() {
     const [bots, setBots] = useState<WeixinBotConfig[]>([]);
     const abortMap = useRef(new Map<string, AbortController>());
 
-    // 初始加载 + 监听配置变更
+    // 初始載入 + 監聽配置變更
     useEffect(() => {
         setBots(loadWeixinBots());
         const handler = () => setBots(loadWeixinBots());
@@ -153,10 +153,10 @@ export function useWeixinBridge() {
         return () => window.removeEventListener("weixin-config-changed", handler);
     }, []);
 
-    // 启动 bot（可复用：首次 + 回前台恢复）
+    // 啟動 bot（可複用：首次 + 回前臺恢復）
     const startBot = useCallback((bot: WeixinBotConfig) => {
         if (WEIXIN_BRIDGE_PAUSED) {
-            _statusMap.set(bot.id, { status: "stopped", message: "已暂停（为节省额度临时关闭，稍后恢复）" });
+            _statusMap.set(bot.id, { status: "stopped", message: "已暫停（為節省額度臨時關閉，稍後恢復）" });
             broadcastStatus();
             return;
         }
@@ -184,13 +184,13 @@ export function useWeixinBridge() {
         });
     }, []);
 
-    // 同步轮询 loop
+    // 同步輪詢 loop
     useEffect(() => {
         const activeBots = bots.filter(b => b.enabled && b.botToken.trim());
 
         for (const bot of activeBots) startBot(bot);
 
-        // 停止已禁用或已删除的 bot
+        // 停止已停用或已刪除的 bot
         for (const [id, ctrl] of abortMap.current) {
             if (!activeBots.find(b => b.id === id)) {
                 ctrl.abort();
@@ -200,7 +200,7 @@ export function useWeixinBridge() {
         broadcastStatus();
     }, [bots, startBot]);
 
-    // 保活管理：只要用户开启保活就启动，不依赖 Bot 是否启用。
+    // 保活管理：只要使用者開啟保活就啟動，不依賴 Bot 是否啟用。
     useEffect(() => {
         const shouldKeepAlive = loadKeepAlive();
         if (shouldKeepAlive) {
@@ -209,7 +209,7 @@ export function useWeixinBridge() {
             stopKeepAlive();
         }
 
-        // 监听保活设置变更
+        // 監聽保活設定變更
         const onCfg = () => {
             const on = loadKeepAlive();
             if (on) startKeepAlive(); else stopKeepAlive();
@@ -221,12 +221,12 @@ export function useWeixinBridge() {
         };
     }, []);
 
-    // 回到前台：恢复被挂起的轮询 + 重新获取 Wake Lock
+    // 回到前臺：恢復被掛起的輪詢 + 重新獲取 Wake Lock
     useEffect(() => {
         const onVisibility = () => {
             if (document.visibilityState !== "visible") return;
 
-            // 重启所有已停止（非错误）的 bot
+            // 重啟所有已停止（非錯誤）的 bot
             const activeBots = loadWeixinBots().filter(b => b.enabled && b.botToken.trim());
             for (const bot of activeBots) {
                 if (!abortMap.current.has(bot.id)) {
@@ -234,7 +234,7 @@ export function useWeixinBridge() {
                 }
             }
 
-            // Wake Lock 在 visibilitychange 时会自动释放，需重新获取
+            // Wake Lock 在 visibilitychange 時會自動釋放，需重新獲取
             if (loadKeepAlive()) {
                 startKeepAlive();
             }
@@ -243,7 +243,7 @@ export function useWeixinBridge() {
         return () => document.removeEventListener("visibilitychange", onVisibility);
     }, [startBot]);
 
-    // 卸载时全部停止
+    // 解除安裝時全部停止
     useEffect(() => {
         return () => {
             for (const ctrl of abortMap.current.values()) ctrl.abort();

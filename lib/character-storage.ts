@@ -258,7 +258,7 @@ function readPngTextChunk(u8: Uint8Array, keyword: string): string | null {
       if (sep >= 0) {
         const kw = new TextDecoder().decode(data.subarray(0, sep));
         if (kw === keyword) {
-          // tEXt 文本是 latin1 编码
+          // tEXt 文本是 latin1 編碼
           return new TextDecoder("latin1").decode(data.subarray(sep + 1));
         }
       }
@@ -331,7 +331,7 @@ function crc32(buf: Uint8Array): number {
 
 function buildPngTextChunk(keyword: string, text: string): Uint8Array {
   const kwBytes = new TextEncoder().encode(keyword);
-  // base64 是纯 ASCII，用 latin1 存储
+  // base64 是純 ASCII，用 latin1 儲存
   const textBytes = new Uint8Array(text.length);
   for (let i = 0; i < text.length; i++) textBytes[i] = text.charCodeAt(i);
   const dataLen = kwBytes.length + 1 + textBytes.length;
@@ -356,7 +356,7 @@ function buildPngTextChunk(keyword: string, text: string): Uint8Array {
 }
 
 function injectPngTextChunk(pngBytes: Uint8Array, chunk: Uint8Array): Uint8Array {
-  // 在 IHDR 之后插入（偏移量 = 8签名 + 4长度 + 4类型 + 13数据 + 4CRC = 33）
+  // 在 IHDR 之後插入（偏移量 = 8簽名 + 4長度 + 4型別 + 13資料 + 4CRC = 33）
   const insertAt = 33;
   const result = new Uint8Array(pngBytes.length + chunk.length);
   result.set(pngBytes.subarray(0, insertAt), 0);
@@ -448,7 +448,7 @@ export async function exportCharacterAsPng(char: Character): Promise<void> {
   triggerDownload(blob, `${sanitizeFilename(char.name)}.png`);
 }
 
-// ── 工具函数 ─────────────────────────────────────────
+// ── 工具函式 ─────────────────────────────────────────
 
 function sanitizeFilename(name: string): string {
   return (name || "角色").replace(/[/\\:*?"<>|]/g, "_").slice(0, 60);

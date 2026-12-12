@@ -1,7 +1,7 @@
-// ── iframe 运行时报错回传 ────────────────────────────
-// 注入进游戏/剧场等 srcDoc iframe 的脚本：捕获 iframe 内的 JS 报错、
-// 未处理 promise 拒绝、console.error，postMessage 给宿主。宿主侧由
-// qa-error-log 统一收集，供工坊「最近报错」诊断工具读取。
+// ── iframe 執行時報錯回傳 ────────────────────────────
+// 注入進遊戲/劇場等 srcDoc iframe 的指令碼：捕獲 iframe 內的 JS 報錯、
+// 未處理 promise 拒絕、console.error，postMessage 給宿主。宿主側由
+// qa-error-log 統一收集，供工坊「最近報錯」診斷工具讀取。
 
 export const IFRAME_ERROR_CAPTURE_SCRIPT = `<script>
 (function(){

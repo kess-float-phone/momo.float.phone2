@@ -1,6 +1,6 @@
 // lib/chat-plugin-storage.ts
-// 聊天插件系统 · 存储层：安装表 / 共享变量池 / 持久提示词片段 / 插件私有数据桶 / 错误日志。
-// 运行时（加载执行、hook 总线、ctx 构建）见 chat-plugin-runtime.ts。
+// 聊天外掛系統 · 儲存層：安裝表 / 共享變數池 / 持久提示詞片段 / 外掛私有資料桶 / 錯誤日誌。
+// 執行時（載入執行、hook 匯流排、ctx 構建）見 chat-plugin-runtime.ts。
 
 import { kvGet, kvSet, kvRemove, registerKvMigration } from "./kv-db";
 import type {
@@ -21,9 +21,9 @@ registerKvMigration(VARS_KEY);
 registerKvMigration(FRAGMENTS_KEY);
 registerKvMigration(ERRORS_KEY);
 
-/** 插件列表/启停变化（运行时据此重建） */
+/** 外掛列表/啟停變化（執行時據此重建） */
 export const CHAT_PLUGINS_CHANGED_EVENT = "chat-plugins-changed";
-/** 插件报错/日志写入（管理页据此刷新） */
+/** 外掛報錯/日誌寫入（管理頁據此重新整理） */
 export const CHAT_PLUGIN_ERROR_EVENT = "chat-plugin-error";
 
 const MAX_ERROR_ENTRIES = 100;
@@ -47,7 +47,7 @@ function writeJson(key: string, value: unknown): void {
     kvSet(key, JSON.stringify(value));
 }
 
-// ── 安装表 ────────────────────────────────────────────────
+// ── 安裝表 ────────────────────────────────────────────────
 
 export function loadChatPlugins(): InstalledChatPlugin[] {
     const list = readJson<InstalledChatPlugin[]>(PLUGINS_KEY, []);
@@ -68,15 +68,15 @@ export function getInstalledChatPlugin(id: string): InstalledChatPlugin | null {
 }
 
 export function validateChatPluginManifest(input: unknown): { manifest?: ChatPluginManifest; error?: string } {
-    if (!input || typeof input !== "object") return { error: "default 导出缺少 manifest 对象" };
+    if (!input || typeof input !== "object") return { error: "default 匯出缺少 manifest 物件" };
     const m = input as Record<string, unknown>;
     if (typeof m.id !== "string" || !/^[A-Za-z0-9_.-]{2,64}$/.test(m.id)) {
-        return { error: "manifest.id 无效（2~64 位字母/数字/横线/下划线/点）" };
+        return { error: "manifest.id 無效（2~64 位字母/數字/橫線/下劃線/點）" };
     }
     if (typeof m.name !== "string" || !m.name.trim()) return { error: "缺少 manifest.name" };
-    if (typeof m.apiVersion !== "number") return { error: "缺少 manifest.apiVersion（当前宿主为 1）" };
+    if (typeof m.apiVersion !== "number") return { error: "缺少 manifest.apiVersion（當前宿主為 1）" };
     if (m.apiVersion > CHAT_PLUGIN_API_VERSION) {
-        return { error: `插件要求 apiVersion ${m.apiVersion}，当前宿主为 ${CHAT_PLUGIN_API_VERSION}，请升级应用` };
+        return { error: `外掛要求 apiVersion ${m.apiVersion}，當前宿主為 ${CHAT_PLUGIN_API_VERSION}，請升級應用` };
     }
     const settings = Array.isArray(m.settings)
         ? (m.settings as ChatPluginManifest["settings"])!.filter(f =>
@@ -97,9 +97,9 @@ export function validateChatPluginManifest(input: unknown): { manifest?: ChatPlu
     };
 }
 
-/** 落库一个（已通过 loader 校验的）插件；同 id 覆盖安装保留原设置 */
+/** 落庫一個（已通過 loader 校驗的）外掛；同 id 覆蓋安裝保留原設定 */
 export function persistChatPlugin(manifest: ChatPluginManifest, code: string): { ok: boolean; error?: string } {
-    if (code.length > MAX_CODE_LENGTH) return { ok: false, error: `插件源码过长（上限 ${MAX_CODE_LENGTH / 1000}KB）` };
+    if (code.length > MAX_CODE_LENGTH) return { ok: false, error: `外掛原始碼過長（上限 ${MAX_CODE_LENGTH / 1000}KB）` };
     const plugins = loadChatPlugins();
     const now = new Date().toISOString();
     const idx = plugins.findIndex(p => p.manifest.id === manifest.id);
@@ -124,7 +124,7 @@ export function persistChatPlugin(manifest: ChatPluginManifest, code: string): {
 
 export function uninstallChatPlugin(id: string): void {
     saveChatPlugins(loadChatPlugins().filter(p => p.manifest.id !== id));
-    // 插件私有数据、提示词片段随卸载清除；共享变量池是世界状态，保留
+    // 外掛私有資料、提示詞片段隨解除安裝清除；共享變數池是世界狀態，保留
     kvRemove(DATA_PREFIX + id);
     const fragments = readJson<Record<string, Record<string, string>>>(FRAGMENTS_KEY, {});
     if (fragments[id]) { delete fragments[id]; writeJson(FRAGMENTS_KEY, fragments); }
@@ -148,7 +148,7 @@ export function updateChatPluginSettings(id: string, settings: Record<string, un
     }
 }
 
-// ── 共享变量池（session / character / global 三作用域） ──────
+// ── 共享變數池（session / character / global 三作用域） ──────
 
 type VarStore = {
     global: Record<string, string>;
@@ -193,7 +193,7 @@ export function unsetChatPluginVar(name: string, scope: ChatPluginVarScope, targ
     }
 }
 
-// ── 持久提示词片段 ─────────────────────────────────────────
+// ── 持久提示詞片段 ─────────────────────────────────────────
 
 const GLOBAL_FRAGMENT_KEY = "__global__";
 
@@ -206,7 +206,7 @@ export function setChatPluginPromptFragment(pluginId: string, text: string, sess
     writeJson(FRAGMENTS_KEY, store);
 }
 
-/** 聚合启用插件在该会话生效的持久片段（prompt.system transform 的 hint 初值） */
+/** 聚合啟用外掛在該會話生效的持久片段（prompt.system transform 的 hint 初值） */
 export function buildChatPluginPromptFragments(sessionId?: string): string {
     const enabledIds = new Set(loadChatPlugins().filter(p => p.enabled).map(p => p.manifest.id));
     if (enabledIds.size === 0) return "";
@@ -220,7 +220,7 @@ export function buildChatPluginPromptFragments(sessionId?: string): string {
     return blocks.join("\n\n");
 }
 
-// ── 插件私有数据桶 ─────────────────────────────────────────
+// ── 外掛私有資料桶 ─────────────────────────────────────────
 
 export function readChatPluginData(pluginId: string): Record<string, unknown> {
     return readJson<Record<string, unknown>>(DATA_PREFIX + pluginId, {});
@@ -230,7 +230,7 @@ export function writeChatPluginData(pluginId: string, data: Record<string, unkno
     writeJson(DATA_PREFIX + pluginId, data);
 }
 
-// ── 错误日志与自动禁用 ─────────────────────────────────────
+// ── 錯誤日誌與自動停用 ─────────────────────────────────────
 
 export function loadChatPluginErrors(): ChatPluginErrorEntry[] {
     return readJson<ChatPluginErrorEntry[]>(ERRORS_KEY, []);

@@ -1,8 +1,8 @@
 "use client";
 
-// 独家特调 · 酒材页（在线材料）与配方页（在线配方）：
-// 双列瀑布 / 宽卡列表 + 详情弹层（入柜·点赞·评论楼中楼）。官网专用，
-// 未配后端（自部署）或表未建时按「还没开张」处理，不打扰本地玩法。
+// 獨家特調 · 酒材頁（線上材料）與配方頁（線上配方）：
+// 雙列瀑布 / 寬卡列表 + 詳情彈層（入櫃·點贊·評論樓中樓）。官網專用，
+// 未配後端（自部署）或表未建時按「還沒開張」處理，不打擾本地玩法。
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -53,14 +53,14 @@ import { AuthorAvatar, MatCard, MaterialDetail, MixConfirm, MixTagList, SealedNo
 type HallMode = "menu" | "hall";
 
 function statsLine(entry: { likeCount: number; saveCount: number; commentCount: number }): string {
-    return `♥ ${entry.likeCount} · 入柜 ${entry.saveCount} · 评论 ${entry.commentCount}`;
+    return `♥ ${entry.likeCount} · 入櫃 ${entry.saveCount} · 評論 ${entry.commentCount}`;
 }
 
 /**
- * 拍图管线版本：拍法变了（比如折叠区从摊开改为保持收起）就 +1。
- * 版本变化后，「我的发布」会把自己名下已有封面的存量条目也重拍一轮，
- * 否则旧管线拍的封面永远和酒柜的实时缩样对不上。哪些条目已按当前版本
- * 拍过记在 localStorage 里，避免每次进「我的发布」都重复拍。
+ * 拍圖管線版本：拍法變了（比如摺疊區從攤開改為保持收起）就 +1。
+ * 版本變化後，「我的釋出」會把自己名下已有封面的存量條目也重拍一輪，
+ * 否則舊管線拍的封面永遠和酒櫃的即時縮樣對不上。哪些條目已按當前版本
+ * 拍過記在 localStorage 裡，避免每次進「我的釋出」都重複拍。
  */
 const THUMB_PIPELINE_VERSION = 4;
 const THUMB_REDO_KEY = "mix-thumb-redone";
@@ -69,19 +69,19 @@ function loadThumbRedone(): Set<string> {
     try {
         const parsed = JSON.parse(window.localStorage.getItem(THUMB_REDO_KEY) ?? "") as { v?: number; ids?: unknown };
         if (parsed?.v === THUMB_PIPELINE_VERSION && Array.isArray(parsed.ids)) return new Set(parsed.ids.map(String));
-    } catch { /* 没存过或格式不对：当作全部没按当前版本拍过 */ }
+    } catch { /* 沒存過或格式不對：當作全部沒按當前版本拍過 */ }
     return new Set();
 }
 
 function saveThumbRedone(ids: Set<string>): void {
     try {
         window.localStorage.setItem(THUMB_REDO_KEY, JSON.stringify({ v: THUMB_PIPELINE_VERSION, ids: [...ids].slice(-500) }));
-    } catch { /* 私隐模式等存不进就算了：重拍是幂等的，大不了下次再拍一遍 */ }
+    } catch { /* 私隱模式等存不進就算了：重拍是冪等的，大不了下次再拍一遍 */ }
 }
 
 
-// ── 评论区（楼中楼） ──
-// 酒材/配方详情用，也导出给酒柜详情用（本地材料带 publishedId / 导入件时能看同一条评论流）
+// ── 評論區（樓中樓） ──
+// 酒材/配方詳情用，也匯出給酒櫃詳情用（本地材料帶 publishedId / 匯入件時能看同一條評論流）
 
 export function CommentThread({
     type,
@@ -110,7 +110,7 @@ export function CommentThread({
         setLoading(true);
         fetchHallComments(type, targetId)
             .then((list) => { if (!cancelled) setComments(list); })
-            .catch(() => { /* 评论加载失败不打断详情 */ })
+            .catch(() => { /* 評論載入失敗不打斷詳情 */ })
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
     }, [type, targetId]);
@@ -126,7 +126,7 @@ export function CommentThread({
             setReplyTo(null);
             onCountChange(1);
         } catch (error) {
-            onToast(error instanceof Error ? error.message : "评论失败");
+            onToast(error instanceof Error ? error.message : "評論失敗");
         } finally {
             setBusy(false);
         }
@@ -139,7 +139,7 @@ export function CommentThread({
             setComments((prev) => prev.filter((c) => !deletedIds.includes(c.id)));
             onCountChange(-deletedIds.length);
         } catch (error) {
-            onToast(error instanceof Error ? error.message : "删除失败");
+            onToast(error instanceof Error ? error.message : "刪除失敗");
         } finally {
             setDeletingIds((prev) => prev.filter((id) => id !== comment.id));
         }
@@ -148,9 +148,9 @@ export function CommentThread({
     const onConfirmDelete = (comment: MixHallComment) => {
         const hasReplies = comments.some((c) => c.parentId === comment.id);
         requestConfirm({
-            title: "删除这条评论？",
-            body: hasReplies ? <>它下面的回复会一起删掉。</> : undefined,
-            confirmText: "删除",
+            title: "刪除這條評論？",
+            body: hasReplies ? <>它下面的回覆會一起刪掉。</> : undefined,
+            confirmText: "刪除",
             tone: "danger",
             run: () => void handleDelete(comment),
         });
@@ -167,13 +167,13 @@ export function CommentThread({
                 <div className="mix-comment-head">
                     <span className="mix-comment-author">{comment.authorName}</span>
                     {depth > 0 && comment.parentId && nameOf(comment.parentId) ? (
-                        <span className="mix-comment-replyto">回复 {nameOf(comment.parentId)}</span>
+                        <span className="mix-comment-replyto">回覆 {nameOf(comment.parentId)}</span>
                     ) : null}
                     <span style={{ flex: 1 }} />
-                    <button type="button" className="mix-comment-op" onClick={() => setReplyTo(comment)} disabled={deleting}>回复</button>
+                    <button type="button" className="mix-comment-op" onClick={() => setReplyTo(comment)} disabled={deleting}>回覆</button>
                     {comment.authorId === myId ? (
                         <button type="button" className="mix-comment-op" onClick={() => onConfirmDelete(comment)} disabled={deleting}>
-                            {deleting ? <><Loader2 size={11} className="mix-spin" />删除中</> : "删除"}
+                            {deleting ? <><Loader2 size={11} className="mix-spin" />刪除中</> : "刪除"}
                         </button>
                     ) : null}
                 </div>
@@ -185,17 +185,17 @@ export function CommentThread({
 
     return (
         <div className="mix-comments">
-            <div className="mix-detail-label" style={{ marginTop: 16 }}>评论{comments.length ? ` · ${comments.length}` : ""}</div>
+            <div className="mix-detail-label" style={{ marginTop: 16 }}>評論{comments.length ? ` · ${comments.length}` : ""}</div>
             {loading ? (
-                <div className="mix-comment-empty mix-loading-inline"><Loader2 size={14} className="mix-spin" />评论加载中…</div>
+                <div className="mix-comment-empty mix-loading-inline"><Loader2 size={14} className="mix-spin" />評論載入中…</div>
             ) : topLevel.length === 0 ? (
-                <div className="mix-comment-empty">还没有人评论，坐下聊两句？</div>
+                <div className="mix-comment-empty">還沒有人評論，坐下聊兩句？</div>
             ) : (
                 topLevel.map((comment) => renderComment(comment, 0))
             )}
             {replyTo ? (
                 <div className="mix-comment-replying">
-                    正在回复 {replyTo.authorName}
+                    正在回覆 {replyTo.authorName}
                     <button type="button" className="mix-comment-op" onClick={() => setReplyTo(null)}>取消</button>
                 </div>
             ) : null}
@@ -205,18 +205,18 @@ export function CommentThread({
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") void handlePost(); }}
-                    placeholder={replyTo ? `回复 ${replyTo.authorName}…` : "说点什么…"}
+                    placeholder={replyTo ? `回覆 ${replyTo.authorName}…` : "說點什麼…"}
                     disabled={busy}
                 />
                 <button type="button" className="mix-pill-btn" onClick={() => void handlePost()} disabled={busy || !input.trim()}>
-                    {busy ? <><Loader2 size={13} className="mix-spin" />发送中</> : "发送"}
+                    {busy ? <><Loader2 size={13} className="mix-spin" />傳送中</> : "傳送"}
                 </button>
             </div>
         </div>
     );
 }
 
-// ── 主组件 ──
+// ── 主元件 ──
 
 export function MixologyHall({
     mode,
@@ -229,17 +229,17 @@ export function MixologyHall({
     onEditLocal,
 }: {
     mode: HallMode;
-    /** 酒材页当前 TAG：由壳层的固定 TAG 行控制（menu 模式用） */
+    /** 酒材頁當前 TAG：由殼層的固定 TAG 行控制（menu 模式用） */
     kind?: MixMaterialKind;
-    /** 大厅（全部）/ 我的发布：由头部的切换胶囊控制 */
+    /** 大廳（全部）/ 我的釋出：由頭部的切換膠囊控制 */
     scope?: "all" | "mine";
     onToast: (message: string) => void;
     onImported: () => void;
-    /** 父层的手动刷新令牌：数值变化即重新拉取 */
+    /** 父層的手動重新整理令牌：數值變化即重新拉取 */
     reloadToken?: number;
-    /** 拉取状态回报给父层（驱动头部刷新图标旋转） */
+    /** 拉取狀態回報給父層（驅動頭部重新整理圖示旋轉） */
     onLoadingChange?: (loading: boolean) => void;
-    /** 自己发布的作品点「编辑」：已拉回本地，请壳层跳到酒柜并打开这件的编辑页 */
+    /** 自己釋出的作品點「編輯」：已拉回本地，請殼層跳到酒櫃並開啟這件的編輯頁 */
     onEditLocal?: (materialId: string) => void;
 }) {
     const [materials, setMaterials] = useState<MixHallMaterial[]>([]);
@@ -248,13 +248,13 @@ export function MixologyHall({
     const [notReady, setNotReady] = useState<string | null>(null);
     const [detailMaterial, setDetailMaterial] = useState<MixHallMaterial | null>(null);
     const [detailRecipe, setDetailRecipe] = useState<MixHallRecipe | null>(null);
-    // 官方出厂件详情（本地直读，不走线上）
+    // 官方出廠件詳情（本地直讀，不走線上）
     const [officialDetail, setOfficialDetail] = useState<MixMaterial | null>(null);
     const [busy, setBusy] = useState(false);
     const [likePending, setLikePending] = useState<string[]>([]);
     const [myId, setMyId] = useState("");
-    // 弹层宿主：.mix-body 是滚动容器（position:relative），弹层若留在其内部，
-    // inset:0 锚的是滚动坐标系——列表滚动后弹窗会"不贴底"。portal 到应用根层。
+    // 彈層宿主：.mix-body 是滾動容器（position:relative），彈層若留在其內部，
+    // inset:0 錨的是滾動座標系——列表滾動後彈窗會"不貼底"。portal 到應用根層。
     const [overlayHost, setOverlayHost] = useState<HTMLElement | null>(null);
     useEffect(() => { setOverlayHost(document.querySelector<HTMLElement>(".mixology-app")); }, []);
     const inOverlay = (node: ReactNode) => (overlayHost ? createPortal(node, overlayHost) : null);
@@ -266,30 +266,30 @@ export function MixologyHall({
         run: () => void;
     } | null>(null);
     const mountedRef = useRef(true);
-    // 已拉取列表的会话内缓存（key = mode:kind:scope）：切 TAG/范围来回逛不重复回源，
-    // 点头部刷新（reloadToken 变化）或下架后整体作废
+    // 已拉取列表的會話內快取（key = mode:kind:scope）：切 TAG/範圍來回逛不重複回源，
+    // 點頭部重新整理（reloadToken 變化）或下架後整體作廢
     const listCacheRef = useRef(new Map<string, { materials: MixHallMaterial[]; recipes: MixHallRecipe[]; notReady: string | null }>());
     const lastReloadRef = useRef(reloadToken);
-    // 最新一次 load 的缓存键：快速切 TAG 时几个请求同时在飞，晚到的过期响应
-    // 不许上屏（否则小票页会被后到的文风列表盖掉），只写进会话缓存留着切回去用
+    // 最新一次 load 的快取鍵：快速切 TAG 時幾個請求同時在飛，晚到的過期響應
+    // 不許上屏（否則小票頁會被後到的文風列表蓋掉），只寫進會話快取留著切回去用
     const activeKeyRef = useRef("");
 
     useEffect(() => {
         mountedRef.current = true;
         void fetchCurrentAccount()
             .then((res) => { if (mountedRef.current && res.account) setMyId(res.account.id); })
-            .catch(() => { /* 未登录/自部署：匿名浏览态 */ });
+            .catch(() => { /* 未登入/自部署：匿名瀏覽態 */ });
         return () => { mountedRef.current = false; };
     }, []);
 
     /**
-     * 给自己发布的存量条目补封面。
-     * 缩略图是后来才有的东西，之前上架的条目云端 cover 是空的，坐在大厅里
-     * 永远等不到——而作者本地就有整份材料，进「我的发布」时顺手拍一张补上去。
-     * 拍图管线升过版本后（THUMB_PIPELINE_VERSION），已有封面的条目也重拍一轮：
-     * 旧管线拍的图（比如摊开折叠区那版）不重拍就永远和酒柜的实时缩样对不上。
-     * 只补自己的、只补拍得出图的（小票/尾调且留了示例数据）；一个个来不并发，
-     * 单个失败跳过，全程不打扰玩家。补完就地更新列表与会话缓存，不重新回源。
+     * 給自己釋出的存量條目補封面。
+     * 縮圖是後來才有的東西，之前上架的條目雲端 cover 是空的，坐在大廳裡
+     * 永遠等不到——而作者本地就有整份材料，進「我的釋出」時順手拍一張補上去。
+     * 拍圖管線升過版本後（THUMB_PIPELINE_VERSION），已有封面的條目也重拍一輪：
+     * 舊管線拍的圖（比如攤開摺疊區那版）不重拍就永遠和酒櫃的即時縮樣對不上。
+     * 只補自己的、只補拍得出圖的（小票/尾調且留了示例資料）；一個個來不併發，
+     * 單個失敗跳過，全程不打擾玩家。補完就地更新列表與會話快取，不重新回源。
      */
     const backfillThumbs = useCallback(async (entries: MixHallMaterial[], cacheKey: string) => {
         const redone = loadThumbRedone();
@@ -308,7 +308,7 @@ export function MixologyHall({
                     redoneChanged = true;
                 }
             } catch {
-                // 补不上就算了：条目照旧显示图标，下次进来再试
+                // 補不上就算了：條目照舊顯示圖示，下次進來再試
             }
             if (!mountedRef.current) return;
         }
@@ -327,10 +327,10 @@ export function MixologyHall({
             lastReloadRef.current = reloadToken;
         }
         const cacheKey = `${mode}:${kind}:${scope}`;
-        // 键里带上刷新令牌：点过头部刷新后，刷新前发出的同名请求也算过期
+        // 鍵裡帶上重新整理令牌：點過頭部重新整理後，重新整理前發出的同名請求也算過期
         const loadKey = `${reloadToken}:${cacheKey}`;
         activeKeyRef.current = loadKey;
-        // 这次请求回来时还是不是当前画面：卸载了不算，用户已切走/刷新过也不算
+        // 這次請求回來時還是不是當前畫面：解除安裝了不算，使用者已切走/重新整理過也不算
         const fresh = () => mountedRef.current && activeKeyRef.current === loadKey;
         const cached = listCacheRef.current.get(cacheKey);
         if (cached) {
@@ -345,8 +345,8 @@ export function MixologyHall({
         try {
             if (mode === "menu") {
                 const { entries, setupRequired } = await fetchHallMaterials(kind, scope === "mine");
-                const notReadyText = setupRequired ? "酒材页的后厨还没开张（共享表未创建）。" : null;
-                // 过期响应也进会话缓存（切回那个 TAG 能秒开）；头部刷新清过缓存的话不回填旧数据
+                const notReadyText = setupRequired ? "酒材頁的後廚還沒開張（共享表未建立）。" : null;
+                // 過期響應也進會話快取（切回那個 TAG 能秒開）；頭部重新整理清過快取的話不回填舊資料
                 if (lastReloadRef.current === reloadToken) {
                     listCacheRef.current.set(cacheKey, { materials: entries, recipes: [], notReady: notReadyText });
                     if (scope === "mine") void backfillThumbs(entries, cacheKey);
@@ -356,7 +356,7 @@ export function MixologyHall({
                 if (notReadyText) setNotReady(notReadyText);
             } else {
                 const { entries, setupRequired } = await fetchHallRecipes(scope === "mine");
-                const notReadyText = setupRequired ? "配方页还没开张（共享表未创建）。" : null;
+                const notReadyText = setupRequired ? "配方頁還沒開張（共享表未建立）。" : null;
                 if (lastReloadRef.current === reloadToken) {
                     listCacheRef.current.set(cacheKey, { materials: [], recipes: entries, notReady: notReadyText });
                 }
@@ -365,11 +365,11 @@ export function MixologyHall({
                 if (notReadyText) setNotReady(notReadyText);
             }
         } catch (error) {
-            const message = error instanceof Error ? error.message : "暂时连不上后厨。";
+            const message = error instanceof Error ? error.message : "暫時連不上後廚。";
             const permanent = /missing_supabase_env/.test(message);
-            const text = permanent ? "酒材页和配方页只在官网营业——本地部署没有联网后端。" : message;
-            // 未配后端是会话内永久状态：缓存住，自部署环境切 TAG 不反复空打；
-            // 瞬时网络错误不缓存，下次切换自动重试
+            const text = permanent ? "酒材頁和配方頁只在官網營業——本地部署沒有聯網後端。" : message;
+            // 未配後端是會話內永久狀態：快取住，自部署環境切 TAG 不反覆空打；
+            // 瞬時網路錯誤不快取，下次切換自動重試
             if (permanent && lastReloadRef.current === reloadToken) {
                 listCacheRef.current.set(cacheKey, { materials: [], recipes: [], notReady: text });
             }
@@ -378,7 +378,7 @@ export function MixologyHall({
         } finally {
             if (fresh()) setLoading(false);
         }
-    // reloadToken 只作触发器，值本身不参与请求
+    // reloadToken 只作觸發器，值本身不參與請求
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [mode, kind, scope, reloadToken]);
 
@@ -394,7 +394,7 @@ export function MixologyHall({
             setRecipes((prev) => prev.map((e) => (e.id === id ? { ...e, ...patch } : e)));
             setDetailRecipe((prev) => (prev?.id === id ? { ...prev, ...patch } as MixHallRecipe : prev));
         }
-        // 写穿会话缓存：点赞/入柜/评论数的变化在切 TAG 回来后不回退
+        // 寫穿會話快取：點贊/入櫃/評論數的變化在切 TAG 回來後不回退
         for (const cached of listCacheRef.current.values()) {
             if (type === "material") cached.materials = cached.materials.map((e) => (e.id === id ? { ...e, ...patch } as MixHallMaterial : e));
             else cached.recipes = cached.recipes.map((e) => (e.id === id ? { ...e, ...patch } as MixHallRecipe : e));
@@ -409,7 +409,7 @@ export function MixologyHall({
             const { liked, likeCount } = await toggleHallLike(type, id);
             patchEntry(type, id, { likedByMe: liked, likeCount });
         } catch (error) {
-            onToast(error instanceof Error ? error.message : "点赞失败");
+            onToast(error instanceof Error ? error.message : "點贊失敗");
         } finally {
             setLikePending((prev) => prev.filter((k) => k !== key));
         }
@@ -422,7 +422,7 @@ export function MixologyHall({
             setDetailMaterial((prev) => (prev?.id === entry.id ? full : prev));
         } catch (error) {
             setDetailMaterial(null);
-            onToast(error instanceof Error ? error.message : "详情加载失败");
+            onToast(error instanceof Error ? error.message : "詳情載入失敗");
         }
     };
 
@@ -433,42 +433,42 @@ export function MixologyHall({
             setDetailRecipe((prev) => (prev?.id === entry.id ? full : prev));
         } catch (error) {
             setDetailRecipe(null);
-            onToast(error instanceof Error ? error.message : "详情加载失败");
+            onToast(error instanceof Error ? error.message : "詳情載入失敗");
         }
     };
 
     /**
-     * 把自己发布的材料拉回本地。
-     * 关键在于「拉回来的是自己的作品，不是别人的复制品」：不打 imported、
-     * 重新接上 publishedId，于是编辑/导出/更新上架这套按钮全部照常可用，
-     * 改完点更新会覆盖回同一条云端条目，而不是另发一条。
-     * 返回本地件 id，供调用方接着打开编辑器。
+     * 把自己釋出的材料拉回本地。
+     * 關鍵在於「拉回來的是自己的作品，不是別人的複製品」：不打 imported、
+     * 重新接上 publishedId，於是編輯/匯出/更新上架這套按鈕全部照常可用，
+     * 改完點更新會覆蓋回同一條雲端條目，而不是另發一條。
+     * 返回本地件 id，供呼叫方接著開啟編輯器。
      */
     const pullBackMaterial = (entry: MixHallMaterial): string | null => {
         const payload = entry.payload as MixMaterial | null | undefined;
         if (!payload) return null;
-        // 柜里已经有关联着这条云端条目的原件：用那一件，别拉出第二份同名材料
+        // 櫃裡已經有關聯著這條雲端條目的原件：用那一件，別拉出第二份同名材料
         const linked = findMixMaterialByPublishedId(entry.id);
         if (linked) return linked.id;
-        // 否则按云端条目 id 落地。用条目 id 而不是新的本地 id，是为了让这一步可重复：
-        // 早先被当成「别人的作品」入柜的那份（imported，id 即条目 id）会被就地修正，
-        // 引用了这个 id 的配方也不会因此断链。
+        // 否則按雲端條目 id 落地。用條目 id 而不是新的本地 id，是為了讓這一步可重複：
+        // 早先被當成「別人的作品」入櫃的那份（imported，id 即條目 id）會被就地修正，
+        // 引用了這個 id 的配方也不會因此斷鏈。
         const { publishedId: _p, publishedAt: _a, author: _au, authorAvatar: _av, imported: _i, ...rest } = payload;
         saveMixMaterial({ ...rest, id: entry.id } as MixMaterial);
-        // saveMixMaterial 会重打 updatedAt，这里再把 publishedAt 对齐，
-        // 否则刚拉回来就显示「有未上架修改」
+        // saveMixMaterial 會重打 updatedAt，這裡再把 publishedAt 對齊，
+        // 否則剛拉回來就顯示「有未上架修改」
         markMixMaterialSynced(entry.id, entry.id);
         return entry.id;
     };
 
     const importMaterial = async (entry: MixHallMaterial) => {
         if (!entry.payload || busy) return;
-        // 自己发布的：走拉回，不走入柜——入柜会把它变成别人的作品，从此不能编辑
+        // 自己釋出的：走拉回，不走入櫃——入櫃會把它變成別人的作品，從此不能編輯
         if (myId && entry.authorId === myId) {
             const localId = pullBackMaterial(entry);
             if (!localId) return;
             onImported();
-            onToast(`「${entry.name}」已回到酒柜，可以直接编辑。`);
+            onToast(`「${entry.name}」已回到酒櫃，可以直接編輯。`);
             return;
         }
         setBusy(true);
@@ -479,48 +479,48 @@ export function MixologyHall({
             saveMixMaterial(material);
             patchEntry("material", entry.id, { savedByMe: true, saveCount });
             onImported();
-            onToast(`「${entry.name}」已入柜。`);
+            onToast(`「${entry.name}」已入櫃。`);
         } catch (error) {
-            onToast(error instanceof Error ? error.message : "入柜失败");
+            onToast(error instanceof Error ? error.message : "入櫃失敗");
         } finally {
             setBusy(false);
         }
     };
 
-    /** 「编辑」：先把自己的作品拉回本地，再让壳层跳到酒柜的编辑页 */
+    /** 「編輯」：先把自己的作品拉回本地，再讓殼層跳到酒櫃的編輯頁 */
     const editOwnMaterial = async (entry: MixHallMaterial) => {
         if (busy) return;
         setBusy(true);
         try {
-            // 列表项没有 payload，详情才有；点进来的是详情，但补一道保险
+            // 列表項沒有 payload，詳情才有；點進來的是詳情，但補一道保險
             const full = entry.payload ? entry : await fetchHallMaterial(entry.id);
             const localId = pullBackMaterial(full);
-            if (!localId) { onToast("这件材料的内容没能取回来。"); return; }
+            if (!localId) { onToast("這件材料的內容沒能取回來。"); return; }
             onImported();
             setDetailMaterial(null);
             onEditLocal?.(localId);
         } catch (error) {
-            onToast(error instanceof Error ? error.message : "取回失败");
+            onToast(error instanceof Error ? error.message : "取回失敗");
         } finally {
             setBusy(false);
         }
     };
 
-    /** 连料入柜：云端件按酒材条目 id 存柜（与酒材页入柜同一身份），官方件直接用本地出厂版，下架件跳过 */
+    /** 連料入櫃：雲端件按酒材條目 id 存櫃（與酒材頁入櫃同一身份），官方件直接用本地出廠版，下架件跳過 */
     const importRecipe = async (entry: MixHallRecipe) => {
         if (!entry.parts?.length || busy) return;
         const characterPart = entry.parts.find((p) => p.kind === "character");
         if (!characterPart || characterPart.gone || (!characterPart.builtin && !characterPart.material)) {
-            onToast("角色卡已从酒材页下架，这杯配方没法入柜。");
+            onToast("角色卡已從酒材頁下架，這杯配方沒法入櫃。");
             return;
         }
-        // 自己发布的配方拉回来，同样要还原成「自己的作品」，否则删了本地就再也改不了
+        // 自己釋出的配方拉回來，同樣要還原成「自己的作品」，否則刪了本地就再也改不了
         const mine = Boolean(myId) && entry.authorId === myId;
         setBusy(true);
         try {
             const { saveCount } = mine ? { saveCount: entry.saveCount } : await markHallSaved("recipe", entry.id);
             const slots: Partial<Record<MixMaterialKind, MixSlotEntry[]>> = {};
-            // 一格可能叠了多件，按线上顺序依次落格；作者设的生效条件跟着一起带过来
+            // 一格可能疊了多件，按線上順序依次落格；作者設的生效條件跟著一起帶過來
             const pushSlot = (kind: MixMaterialKind, materialId: string, when?: MixCondition) => {
                 const list = slots[kind] ?? [];
                 list.push(when ? { materialId, when } : { materialId });
@@ -530,7 +530,7 @@ export function MixologyHall({
             for (const part of entry.parts) {
                 if (!part || !part.kind || !MIX_KIND_LABELS[part.kind]) continue;
                 if (part.builtin) {
-                    // 官方出厂件人人本地都有，直接指过去
+                    // 官方出廠件人人本地都有，直接指過去
                     pushSlot(part.kind, part.id, part.when);
                     continue;
                 }
@@ -538,8 +538,8 @@ export function MixologyHall({
                     missing += 1;
                     continue;
                 }
-                // 这一味在柜里已经是「我自己的作品」（本人发布后拉回来的，或本来就是我写的）：
-                // 保留原件，不要用一份 imported 的副本盖掉——那等于把自己的材料变成别人的
+                // 這一味在櫃裡已經是「我自己的作品」（本人釋出後拉回來的，或本來就是我寫的）：
+                // 保留原件，不要用一份 imported 的副本蓋掉——那等於把自己的材料變成別人的
                 const localSame = findMixMaterialByPublishedId(part.id) ?? getMixMaterial(part.id);
                 if (localSame && !localSame.imported) {
                     pushSlot(part.kind, localSame.id, part.when);
@@ -548,10 +548,10 @@ export function MixologyHall({
                 const { publishedId: _p, publishedAt: _a, ...clean } = part.material;
                 saveMixMaterial({ ...clean, id: part.id, kind: part.kind, author: part.authorName || entry.authorName, authorAvatar: part.authorAvatar || undefined, imported: true } as MixMaterial);
                 pushSlot(part.kind, part.id, part.when);
-                // 给这味酒材也记一次入柜（材料作者拿到数据）；失败不打断整杯导入
-                void markHallSaved("material", part.id).catch(() => { /* 尽力而为 */ });
+                // 給這味酒材也記一次入櫃（材料作者拿到資料）；失敗不打斷整杯匯入
+                void markHallSaved("material", part.id).catch(() => { /* 盡力而為 */ });
             }
-            // 柜里已经有关联着这条云端条目的原件时就覆盖它，别拉出第二杯同名配方
+            // 櫃裡已經有關聯著這條雲端條目的原件時就覆蓋它，別拉出第二杯同名配方
             const linked = mine ? findMixRecipeByPublishedId(entry.id) : null;
             const recipe: MixRecipe = {
                 id: linked?.id ?? entry.id,
@@ -562,17 +562,17 @@ export function MixologyHall({
                 ...(mine ? {} : { author: entry.authorName, authorAvatar: entry.authorAvatar || undefined, imported: true }),
             };
             saveMixRecipe(recipe);
-            // 自己的配方：接回云端关联，改完能直接更新同一条，而不是另发一条
+            // 自己的配方：接回雲端關聯，改完能直接更新同一條，而不是另發一條
             if (mine) markMixRecipeSynced(recipe.id, entry.id);
             patchEntry("recipe", entry.id, mine ? {} : { savedByMe: true, saveCount });
             onImported();
             onToast(missing > 0
-                ? `「${entry.name}」已${mine ? "回到吧台" : "入柜"}，但 ${missing} 味材料已下架，这杯会缺味。`
+                ? `「${entry.name}」已${mine ? "回到吧檯" : "入櫃"}，但 ${missing} 味材料已下架，這杯會缺味。`
                 : mine
-                    ? `「${entry.name}」已回到吧台，可以直接改。`
-                    : `「${entry.name}」已连料入柜，去吧台看看。`);
+                    ? `「${entry.name}」已回到吧檯，可以直接改。`
+                    : `「${entry.name}」已連料入櫃，去吧檯看看。`);
         } catch (error) {
-            onToast(error instanceof Error ? error.message : "导入失败");
+            onToast(error instanceof Error ? error.message : "匯入失敗");
         } finally {
             setBusy(false);
         }
@@ -591,14 +591,14 @@ export function MixologyHall({
                 setRecipes((prev) => prev.filter((e) => e.id !== id));
                 setDetailRecipe(null);
             }
-            // 同步本地记账：清掉对应本地件的发布关联，「已上架」徽章立刻消失
+            // 同步本地記賬：清掉對應本地件的釋出關聯，「已上架」徽章立刻消失
             clearMixPublishedByCloudId(type, id);
-            // 下架改变了列表内容，会话缓存整体作废
+            // 下架改變了列表內容，會話快取整體作廢
             listCacheRef.current.clear();
             onImported();
             onToast(`「${name}」已下架。`);
         } catch (error) {
-            onToast(error instanceof Error ? error.message : "下架失败");
+            onToast(error instanceof Error ? error.message : "下架失敗");
         } finally {
             setBusy(false);
         }
@@ -612,7 +612,7 @@ export function MixologyHall({
             data-pending={likePending.includes(`${type}:${entry.id}`) ? "true" : undefined}
             onClick={() => void handleLike(type, entry.id)}
             disabled={likePending.includes(`${type}:${entry.id}`)}
-            aria-label="点赞"
+            aria-label="點贊"
         >
             <Heart size={15} fill={entry.likedByMe ? "currentColor" : "none"} />
             {entry.likeCount}
@@ -626,11 +626,11 @@ export function MixologyHall({
             return (
                 <div className="mix-empty" style={{ paddingTop: 60 }}>
                     <Loader2 size={28} strokeWidth={1.6} className="mix-spin" />
-                    调酒师正在开灯…
+                    調酒師正在開燈…
                 </div>
             );
         }
-        // 官方出厂件：置顶在酒材页对应 TAG 下（本地直读，未开张/自部署也能看）
+        // 官方出廠件：置頂在酒材頁對應 TAG 下（本地直讀，未開張/自部署也能看）
         const official = mode === "menu" && scope === "all" ? listMixBuiltins(kind) : [];
         const officialCards = official.map((m) => (
             <MatCard
@@ -654,7 +654,7 @@ export function MixologyHall({
                         <Wine size={36} strokeWidth={1.4} />
                         {notReady}
                         <br />
-                        本地的吧台和酒柜不受影响，先自己调一杯。
+                        本地的吧檯和酒櫃不受影響，先自己調一杯。
                     </div>
                 </>
             );
@@ -664,9 +664,9 @@ export function MixologyHall({
                 return (
                     <div className="mix-empty">
                         <Inbox size={32} strokeWidth={1.4} />
-                        {scope === "mine" ? `你还没发布过${MIX_KIND_LABELS[kind]}——` : `还没有人分享${MIX_KIND_LABELS[kind]}——`}
+                        {scope === "mine" ? `你還沒釋出過${MIX_KIND_LABELS[kind]}——` : `還沒有人分享${MIX_KIND_LABELS[kind]}——`}
                         <br />
-                        在酒柜里打开自己的材料，点「分享到酒材页」。
+                        在酒櫃裡開啟自己的材料，點「分享到酒材頁」。
                     </div>
                 );
             }
@@ -679,7 +679,7 @@ export function MixologyHall({
                             name={entry.name}
                             hook={entry.hook}
                             tags={entry.tags}
-                            // 云端老条目可能还存着换制前上传的封面，非角色卡一律不认
+                            // 雲端老條目可能還存著換制前上傳的封面，非角色卡一律不認
                             cover={mixKindHasCover(entry.kind) ? entry.cover : undefined}
                             author={entry.authorName}
                             stats={statsLine(entry)}
@@ -694,9 +694,9 @@ export function MixologyHall({
             return (
                 <div className="mix-empty" style={{ paddingTop: 60 }}>
                     <Wine size={32} strokeWidth={1.4} />
-                    {scope === "mine" ? "你还没分享过配方——" : "还没有人分享配方——"}
+                    {scope === "mine" ? "你還沒分享過配方——" : "還沒有人分享配方——"}
                     <br />
-                    在吧台给自己的特调点「分享」。
+                    在吧檯給自己的特調點「分享」。
                 </div>
             );
         }
@@ -708,11 +708,11 @@ export function MixologyHall({
                         <div className="mix-recipe-main">
                             <div className="mix-recipe-name">{entry.name}</div>
                             <div className="mix-recipe-parts">
-                                {entry.charName || "特调"}
+                                {entry.charName || "特調"}
                                 {entry.partNames.length ? ` · ${entry.partNames.join(" · ")}` : ""}
                             </div>
                             <div className="mix-mat-stats">
-                                @{entry.authorName} · {statsLine(entry)} · 浏览 {entry.viewCount}
+                                @{entry.authorName} · {statsLine(entry)} · 瀏覽 {entry.viewCount}
                             </div>
                         </div>
                     </div>
@@ -725,7 +725,7 @@ export function MixologyHall({
         <>
             {renderBody()}
 
-            {/* 官方出厂件详情：本地内容，无点赞/评论/入柜——吧台槽位里直接可选 */}
+            {/* 官方出廠件詳情：本地內容，無點贊/評論/入櫃——吧檯槽位裡直接可選 */}
             {officialDetail ? inOverlay(
                 <div className="mix-sheet-mask" onClick={() => setOfficialDetail(null)}>
                     <div className="mix-sheet" onClick={(e) => e.stopPropagation()}>
@@ -734,11 +734,11 @@ export function MixologyHall({
                                 {officialDetail.name}
                                 <span className="mix-mat-badge" style={{ marginLeft: 6 }}>官方</span>
                             </div>
-                            <button type="button" className="mix-icon-btn" onClick={() => setOfficialDetail(null)} aria-label="关闭"><X size={18} /></button>
+                            <button type="button" className="mix-icon-btn" onClick={() => setOfficialDetail(null)} aria-label="關閉"><X size={18} /></button>
                         </div>
                         <div className="mix-sheet-body">
                             <div className="mix-mat-stats" style={{ marginTop: 2 }}>
-                                {MIX_KIND_LABELS[officialDetail.kind]} · 官方出厂件 · 吧台槽位里直接可选，无需入柜
+                                {MIX_KIND_LABELS[officialDetail.kind]} · 官方出廠件 · 吧檯槽位裡直接可選，無需入櫃
                             </div>
                             <div style={{ marginTop: 8 }}>
                                 <MixTagList tags={officialDetail.tags} />
@@ -749,7 +749,7 @@ export function MixologyHall({
                 </div>
             ) : null}
 
-            {/* 材料详情 */}
+            {/* 材料詳情 */}
             {detailMaterial ? inOverlay(
                 <div className="mix-sheet-mask" onClick={() => setDetailMaterial(null)}>
                     <div className="mix-sheet" onClick={(e) => e.stopPropagation()}>
@@ -759,15 +759,15 @@ export function MixologyHall({
                         <div className="mix-sheet-head">
                             <div className="mix-sheet-title">{detailMaterial.name}</div>
                             {likeButton("material", detailMaterial)}
-                            {/* 自己发布的：随时能改。本地那份删了也不要紧，点这里会先取回来再进编辑页 */}
+                            {/* 自己釋出的：隨時能改。本地那份刪了也不要緊，點這裡會先取回來再進編輯頁 */}
                             {detailMaterial.authorId === myId ? (
                                 <button
                                     type="button"
                                     className="mix-icon-btn"
                                     onClick={() => { void editOwnMaterial(detailMaterial); }}
                                     disabled={busy}
-                                    aria-label="编辑"
-                                    title="取回本地并编辑"
+                                    aria-label="編輯"
+                                    title="取回本地並編輯"
                                 >
                                     <Pencil size={16} />
                                 </button>
@@ -777,8 +777,8 @@ export function MixologyHall({
                                     type="button"
                                     className="mix-icon-btn"
                                     onClick={() => setConfirm({
-                                        title: "从酒材页下架？",
-                                        body: <>「{detailMaterial.name}」将从酒材页撤下，别人看不到也拿不到了。<br />已经入柜的人手里那份不受影响。</>,
+                                        title: "從酒材頁下架？",
+                                        body: <>「{detailMaterial.name}」將從酒材頁撤下，別人看不到也拿不到了。<br />已經入櫃的人手裡那份不受影響。</>,
                                         confirmText: "下架",
                                         tone: "danger",
                                         run: () => void handleRemove("material", detailMaterial.id, detailMaterial.name),
@@ -788,13 +788,13 @@ export function MixologyHall({
                                     <Trash2 size={16} />
                                 </button>
                             ) : null}
-                            <button type="button" className="mix-icon-btn" onClick={() => setDetailMaterial(null)} aria-label="关闭"><X size={18} /></button>
+                            <button type="button" className="mix-icon-btn" onClick={() => setDetailMaterial(null)} aria-label="關閉"><X size={18} /></button>
                         </div>
                         <div className="mix-sheet-body">
                             <div className="mix-author-row" style={{ marginTop: 4 }}>
                                 <AuthorAvatar name={detailMaterial.authorName} avatar={detailMaterial.authorAvatar} />
                                 <span className="mix-author-name">@{detailMaterial.authorName}</span>
-                                <span className="mix-mat-stats">{MIX_KIND_LABELS[detailMaterial.kind]} · 浏览 {detailMaterial.viewCount} · 评论 {detailMaterial.commentCount}</span>
+                                <span className="mix-mat-stats">{MIX_KIND_LABELS[detailMaterial.kind]} · 瀏覽 {detailMaterial.viewCount} · 評論 {detailMaterial.commentCount}</span>
                             </div>
                             {detailMaterial.payload ? (
                                 <>
@@ -812,21 +812,21 @@ export function MixologyHall({
                                         type="button"
                                         className="mix-brew-btn"
                                         onClick={() => {
-                                            // 自己写的机括不用再警告自己一遍
+                                            // 自己寫的機括不用再警告自己一遍
                                             if (!mixKindRunsActiveCode(detailMaterial.kind) || detailMaterial.authorId === myId) {
                                                 void importMaterial(detailMaterial);
                                                 return;
                                             }
-                                            // 机括会在你的对局里按轮执行——入柜前得让人知道自己在装什么
+                                            // 機括會在你的對局裡按輪執行——入櫃前得讓人知道自己在裝什麼
                                             const trusted = detailMaterial.kind === "mechanism" && (detailMaterial.payload as { trusted?: boolean }).trusted === true;
                                             setConfirm({
-                                                title: trusted ? "这件机括是信任模式，会直接在页面里运行" : "这件机括会执行代码",
+                                                title: trusted ? "這件機括是信任模式，會直接在頁面裡執行" : "這件機括會執行程式碼",
                                                 body: trusted ? (
-                                                    <>「{detailMaterial.name}」的代码<b>不进沙盒，直接在你的对局页面里运行</b>：它能画进正文、能自己联网，也能读写这台小手机上的数据。<br />这和安装聊天插件是同一级别的信任。只在你信任作者时入柜。</>
+                                                    <>「{detailMaterial.name}」的程式碼<b>不進沙盒，直接在你的對局頁面裡執行</b>：它能畫進正文、能自己聯網，也能讀寫這臺小手機上的資料。<br />這和安裝聊天外掛是同一級別的信任。只在你信任作者時入櫃。</>
                                                 ) : (
-                                                    <>「{detailMaterial.name}」带的是<b>会在你的对局里按轮执行的代码</b>：它能改写你发出去的话、改写你看到的正文、以你的身份发言。<br />代码跑在没有网络、碰不到应用本体的沙盒里，但对话内容它看得到。<br />只在你信任作者时入柜。</>
+                                                    <>「{detailMaterial.name}」帶的是<b>會在你的對局裡按輪執行的程式碼</b>：它能改寫你發出去的話、改寫你看到的正文、以你的身份發言。<br />程式碼跑在沒有網路、碰不到應用本體的沙盒裡，但對話內容它看得到。<br />只在你信任作者時入櫃。</>
                                                 ),
-                                                confirmText: "我知道，入柜",
+                                                confirmText: "我知道，入櫃",
                                                 run: () => void importMaterial(detailMaterial),
                                             });
                                         }}
@@ -834,14 +834,14 @@ export function MixologyHall({
                                     >
                                         {busy ? <Loader2 size={16} className="mix-spin" /> : <CornerDownRight size={16} />}
                                         {busy
-                                            ? "处理中…"
+                                            ? "處理中…"
                                             : detailMaterial.authorId === myId
-                                                ? "取回酒柜"
-                                                : detailMaterial.savedByMe ? "再次入柜" : "加入酒柜"}
+                                                ? "取回酒櫃"
+                                                : detailMaterial.savedByMe ? "再次入櫃" : "加入酒櫃"}
                                     </button>
                                 </>
                             ) : (
-                                <div className="mix-comment-empty mix-loading-inline"><Loader2 size={14} className="mix-spin" />细节加载中…</div>
+                                <div className="mix-comment-empty mix-loading-inline"><Loader2 size={14} className="mix-spin" />細節載入中…</div>
                             )}
                             <CommentThread
                                 type="material"
@@ -856,7 +856,7 @@ export function MixologyHall({
                 </div>
             ) : null}
 
-            {/* 配方详情 */}
+            {/* 配方詳情 */}
             {detailRecipe ? inOverlay(
                 <div className="mix-sheet-mask" onClick={() => setDetailRecipe(null)}>
                     <div className="mix-sheet" onClick={(e) => e.stopPropagation()}>
@@ -868,8 +868,8 @@ export function MixologyHall({
                                     type="button"
                                     className="mix-icon-btn"
                                     onClick={() => setConfirm({
-                                        title: "从配方页下架？",
-                                        body: <>「{detailRecipe.name}」将从配方页撤下，别人看不到也导不了了。<br />已经导入的人手里那份不受影响。</>,
+                                        title: "從配方頁下架？",
+                                        body: <>「{detailRecipe.name}」將從配方頁撤下，別人看不到也導不了了。<br />已經匯入的人手裡那份不受影響。</>,
                                         confirmText: "下架",
                                         tone: "danger",
                                         run: () => void handleRemove("recipe", detailRecipe.id, detailRecipe.name),
@@ -879,13 +879,13 @@ export function MixologyHall({
                                     <Trash2 size={16} />
                                 </button>
                             ) : null}
-                            <button type="button" className="mix-icon-btn" onClick={() => setDetailRecipe(null)} aria-label="关闭"><X size={18} /></button>
+                            <button type="button" className="mix-icon-btn" onClick={() => setDetailRecipe(null)} aria-label="關閉"><X size={18} /></button>
                         </div>
                         <div className="mix-sheet-body">
                             <div className="mix-author-row" style={{ marginTop: 4 }}>
                                 <AuthorAvatar name={detailRecipe.authorName} avatar={detailRecipe.authorAvatar} />
                                 <span className="mix-author-name">@{detailRecipe.authorName}</span>
-                                <span className="mix-mat-stats">浏览 {detailRecipe.viewCount} · 评论 {detailRecipe.commentCount}</span>
+                                <span className="mix-mat-stats">瀏覽 {detailRecipe.viewCount} · 評論 {detailRecipe.commentCount}</span>
                             </div>
                             {detailRecipe.intro ? <div className="mix-detail-value" style={{ marginTop: 10 }}>{detailRecipe.intro}</div> : null}
                             {detailRecipe.parts ? (() => {
@@ -894,15 +894,15 @@ export function MixologyHall({
                                 const characterPart = parts.find((p) => p.kind === "character");
                                 const characterOk = Boolean(characterPart && !characterPart.gone && (characterPart.builtin || characterPart.material));
                                 const importable = parts.length - goneCount;
-                                // 配方里夹了几件机括：入柜确认要单独说清楚
+                                // 配方里夾了幾件機括：入櫃確認要單獨說清楚
                                 const mechanismCount = parts.filter((p) => !p.gone && mixKindRunsActiveCode(p.kind)).length;
-                                // 其中信任模式的机括不进沙盒，得单独点名
+                                // 其中信任模式的機括不進沙盒，得單獨點名
                                 const trustedNames = parts
                                     .filter((p) => !p.gone && p.kind === "mechanism" && (p.material as { trusted?: boolean } | null | undefined)?.trusted === true)
                                     .map((p) => p.name);
                                 return (
                                     <>
-                                        <div className="mix-detail-label" style={{ marginTop: 12 }}>这杯里有</div>
+                                        <div className="mix-detail-label" style={{ marginTop: 12 }}>這杯裡有</div>
                                         <div className="mix-detail-value">
                                             {parts
                                                 .map((p) => `${MIX_KIND_LABELS[p.kind]} · ${p.name}${p.builtin ? "（官方件）" : p.gone ? "（已下架）" : p.authorName ? `（@${p.authorName}）` : ""}`)
@@ -912,30 +912,30 @@ export function MixologyHall({
                                             type="button"
                                             className="mix-brew-btn"
                                             onClick={() => setConfirm({
-                                                title: trustedNames.length > 0 ? "这杯里有信任模式的机括" : "连料入柜？",
+                                                title: trustedNames.length > 0 ? "這杯裡有信任模式的機括" : "連料入櫃？",
                                                 body: <>
-                                                    会把「{detailRecipe.name}」以及里面的 <b>{importable} 味材料</b>一并放进你的酒柜（官方件直接用本地出厂版），之后在吧台就能开局。
-                                                    {goneCount > 0 ? <><br />{goneCount} 味材料已从酒材页下架，这杯会缺味。</> : null}
+                                                    會把「{detailRecipe.name}」以及裡面的 <b>{importable} 味材料</b>一併放進你的酒櫃（官方件直接用本地出廠版），之後在吧檯就能開局。
+                                                    {goneCount > 0 ? <><br />{goneCount} 味材料已從酒材頁下架，這杯會缺味。</> : null}
                                                     {trustedNames.length > 0 ? (
-                                                        <><br /><br />{trustedNames.map((n) => `「${n}」`).join("、")}是<b>信任模式的机括，不进沙盒，直接在你的对局页面里运行</b>：它能画进正文、能自己联网，也能读写这台小手机上的数据。这和安装聊天插件是同一级别的信任。</>
+                                                        <><br /><br />{trustedNames.map((n) => `「${n}」`).join("、")}是<b>信任模式的機括，不進沙盒，直接在你的對局頁面裡執行</b>：它能畫進正文、能自己聯網，也能讀寫這臺小手機上的資料。這和安裝聊天外掛是同一級別的信任。</>
                                                     ) : null}
                                                     {mechanismCount > trustedNames.length ? (
-                                                        <><br /><br />{trustedNames.length > 0 ? "另有" : "其中"} <b>{mechanismCount - trustedNames.length} 件是机括</b>：会在你的对局里按轮执行代码，能改写你发出去的话、你看到的正文，也能以你的身份发言。代码跑在没有网络、碰不到应用本体的沙盒里。</>
+                                                        <><br /><br />{trustedNames.length > 0 ? "另有" : "其中"} <b>{mechanismCount - trustedNames.length} 件是機括</b>：會在你的對局裡按輪執行程式碼，能改寫你發出去的話、你看到的正文，也能以你的身份發言。程式碼跑在沒有網路、碰不到應用本體的沙盒裡。</>
                                                     ) : null}
-                                                    {mechanismCount > 0 ? <><br />只在你信任作者时入柜。</> : null}
+                                                    {mechanismCount > 0 ? <><br />只在你信任作者時入櫃。</> : null}
                                                 </>,
-                                                confirmText: mechanismCount > 0 ? "我知道，入柜" : "入柜",
+                                                confirmText: mechanismCount > 0 ? "我知道，入櫃" : "入櫃",
                                                 run: () => void importRecipe(detailRecipe),
                                             })}
                                             disabled={busy || !characterOk}
                                         >
                                             {busy ? <Loader2 size={16} className="mix-spin" /> : <CornerDownRight size={16} />}
-                                            {busy ? "处理中…" : !characterOk ? "角色卡已下架，无法入柜" : detailRecipe.savedByMe ? "再次导入" : "连料入柜"}
+                                            {busy ? "處理中…" : !characterOk ? "角色卡已下架，無法入櫃" : detailRecipe.savedByMe ? "再次匯入" : "連料入櫃"}
                                         </button>
                                     </>
                                 );
                             })() : (
-                                <div className="mix-comment-empty mix-loading-inline"><Loader2 size={14} className="mix-spin" />细节加载中…</div>
+                                <div className="mix-comment-empty mix-loading-inline"><Loader2 size={14} className="mix-spin" />細節載入中…</div>
                             )}
                             <CommentThread
                                 type="recipe"

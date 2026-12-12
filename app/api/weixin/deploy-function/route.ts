@@ -1,14 +1,14 @@
 // app/api/weixin/deploy-function/route.ts
-// 代理转发 Supabase 管理接口的云函数部署请求，解决浏览器 CORS 限制
-// （api.supabase.com 不对第三方站点来源返回 CORS 放行头，浏览器直连会被拦截；
-// 与 /api/weixin 代理 iLink 是同一类问题）。
-// 用户的 Access Token 仅在本次请求中透传给 Supabase，不存储、不写日志。
+// 代理轉發 Supabase 管理介面的雲函式部署請求，解決瀏覽器 CORS 限制
+// （api.supabase.com 不對第三方站點來源返回 CORS 放行頭，瀏覽器直連會被攔截；
+// 與 /api/weixin 代理 iLink 是同一類問題）。
+// 使用者的 Access Token 僅在本次請求中透傳給 Supabase，不儲存、不寫日誌。
 
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-// Netlify Functions 默认 10s 超时，Pro 26s；部署上传通常几秒内完成。
+// Netlify Functions 預設 10s 超時，Pro 26s；部署上傳通常幾秒內完成。
 export const maxDuration = 25;
 
 const FUNCTION_SLUG = "weixin-assistant";
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     if (!token) {
         return NextResponse.json({ error: "missing_token" }, { status: 400 });
     }
-    // 只接受本产品的云函数代码（含入口标记），防止被当成任意部署接口滥用
+    // 只接受本產品的雲函式程式碼（含入口標記），防止被當成任意部署介面濫用
     if (!code || code.length > 512_000 || !code.includes("Deno.serve") || !code.includes("ai-phone-weixin")) {
         return NextResponse.json({ error: "invalid_code" }, { status: 400 });
     }

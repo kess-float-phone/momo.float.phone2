@@ -162,7 +162,7 @@ async function openDb(
     let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
     const settle = (db: IDBDatabase | null) => {
       if (settled) {
-        // 超时放弃之后连接才姗姗来迟：没人用了，关掉防泄漏。
+        // 超時放棄之後連線才姍姍來遲：沒人用了，關掉防洩漏。
         db?.close();
         return;
       }
@@ -171,17 +171,17 @@ async function openDb(
       if (deadlineTimer) clearTimeout(deadlineTimer);
       resolve(db);
     };
-    // 排在一个被 blocked 的升级请求后面的 open 不会收到任何事件，只会无限挂起，
-    // 需要总体超时兜底（IDBOpenDBRequest 无法取消，迟到的连接由 settle 关闭）。
+    // 排在一個被 blocked 的升級請求後面的 open 不會收到任何事件，只會無限掛起，
+    // 需要總體超時兜底（IDBOpenDBRequest 無法取消，遲到的連線由 settle 關閉）。
     if (opts.deadlineMs && opts.deadlineMs > 0) {
       deadlineTimer = setTimeout(() => settle(null), opts.deadlineMs);
     }
     request.onupgradeneeded = () => upgrade?.(request.result, request.transaction);
     request.onsuccess = () => settle(request.result);
     request.onerror = () => settle(null);
-    // blocked ≠ 失败：持有旧连接的页面随时可能松手（Dexie 等库收到 versionchange
-    // 会自动关闭），之后 success 照常触发。立刻放弃会让「应用自己开着库」这种
-    // 最常见的场景整库导入失败（恢复内容不全），所以给一个宽限窗口，等不到再放弃。
+    // blocked ≠ 失敗：持有舊連線的頁面隨時可能鬆手（Dexie 等庫收到 versionchange
+    // 會自動關閉），之後 success 照常觸發。立刻放棄會讓「應用自己開著庫」這種
+    // 最常見的場景整庫匯入失敗（恢復內容不全），所以給一個寬限視窗，等不到再放棄。
     request.onblocked = () => {
       const grace = opts.blockedGraceMs ?? 0;
       if (grace <= 0) return settle(null);
@@ -290,10 +290,10 @@ async function exportIndexedDbSource(
 ): Promise<IndexedDbSourceBackup> {
   const db = await openDb(source.dbName);
   if (!db) {
-    // 打不开 ≠ 没数据：无版本 open 对不存在的库会新建空库并成功返回，
-    // 走到这里说明是真报错（被浏览器清除中/损坏/被占用）。必须带出错误，
-    // 否则会打出一个"看起来成功、实际缺整库"的备份（用户实报踩坑）。
-    return { type: "indexeddb", dbName: source.dbName, stores: [], error: `无法打开数据库 ${source.dbName}（可能已被浏览器清除或损坏）` };
+    // 打不開 ≠ 沒資料：無版本 open 對不存在的庫會新建空庫併成功返回，
+    // 走到這裡說明是真報錯（被瀏覽器清除中/損壞/被佔用）。必須帶出錯誤，
+    // 否則會打出一個"看起來成功、實際缺整庫"的備份（使用者實報踩坑）。
+    return { type: "indexeddb", dbName: source.dbName, stores: [], error: `無法開啟資料庫 ${source.dbName}（可能已被瀏覽器清除或損壞）` };
   }
 
   try {
@@ -331,9 +331,9 @@ async function exportIndexedDbSource(
         request.onerror = () => reject(request.error);
       });
 
-      // 逐条序列化，并立刻松开原始记录的引用。游标必须先排空（IDB 事务里不能 await），
-      // 但排空之后没理由让原始值和序列化结果两份同时活着——大库导出时这份多余的拷贝
-      // 就是压垮移动端的最后一根稻草。原地置空，顺序不变，边走边还内存。
+      // 逐條序列化，並立刻鬆開原始記錄的引用。游標必須先排空（IDB 事務裡不能 await），
+      // 但排空之後沒理由讓原始值和序列化結果兩份同時活著——大庫匯出時這份多餘的複製
+      // 就是壓垮移動端的最後一根稻草。原地置空，順序不變，邊走邊還記憶體。
       for (let index = 0; index < rawRecords.length; index += 1) {
         const record = rawRecords[index];
         rawRecords[index] = undefined as unknown as StoreRecordBackup;
@@ -361,16 +361,16 @@ async function exportIndexedDbSource(
 }
 
 async function readKvRecords(source: KvSource): Promise<{ key: string; value: string }[]> {
-  // 读不到真实存储时必须失败，绝不静默退回内存缓存：KV 水合失败时缓存可能是
-  // 空的/不完整的，退回缓存会生成一份「导出成功」但缺数据的备份——用户换设备
-  // 导入后才发现历史没了。宁可备份报错，也不产出表面正常的残缺 ZIP。
+  // 讀不到真實儲存時必須失敗，絕不靜默退回記憶體快取：KV 水合失敗時快取可能是
+  // 空的/不完整的，退回快取會生成一份「匯出成功」但缺資料的備份——使用者換裝置
+  // 匯入後才發現歷史沒了。寧可備份報錯，也不產出表面正常的殘缺 ZIP。
   const byKey = new Map<string, { key: string; value: string }>();
   const db = await openDb("AiPhoneKvDB");
   if (!db) {
-    throw new Error("本机数据库（AiPhoneKvDB）打不开，为避免生成不完整的备份已中止。请重启浏览器后重试。");
+    throw new Error("本機資料庫（AiPhoneKvDB）打不開，為避免生成不完整的備份已中止。請重啟瀏覽器後重試。");
   }
   try {
-    // 库刚建、还没有 entries 表 = 这台设备确实没写过 KV 数据，不算读取失败
+    // 庫剛建、還沒有 entries 表 = 這臺裝置確實沒寫過 KV 資料，不算讀取失敗
     if (Array.from(db.objectStoreNames).includes("entries")) {
       const transaction = db.transaction("entries", "readonly");
       const request = transaction.objectStore("entries").openCursor();
@@ -388,12 +388,12 @@ async function readKvRecords(source: KvSource): Promise<{ key: string; value: st
       });
     }
   } catch (error) {
-    throw new Error(`本机数据读取失败，为避免生成不完整的备份已中止（${error instanceof Error ? error.message : String(error)}）。请重试。`);
+    throw new Error(`本機資料讀取失敗，為避免生成不完整的備份已中止（${error instanceof Error ? error.message : String(error)}）。請重試。`);
   } finally {
     db.close();
   }
 
-  // 内存缓存仍然要并进来：kvSet 是先写缓存再异步落盘，缓存可能比 IndexedDB 新
+  // 記憶體快取仍然要並進來：kvSet 是先寫快取再非同步落盤，快取可能比 IndexedDB 新
   for (const record of kvEntries()) {
     if (matchesKey(record.key, source)) byKey.set(record.key, record);
   }
@@ -492,7 +492,7 @@ export async function inspectSource(source: DataSource): Promise<SourceStats> {
     bytes,
     details: [{
       id: source.type === "kv" ? `kv/${source.label ?? "selected"}` : `localStorage/${source.label ?? "selected"}`,
-      label: source.label ?? (source.type === "kv" ? "键值数据" : "localStorage"),
+      label: source.label ?? (source.type === "kv" ? "鍵值資料" : "localStorage"),
       records: payload.records.length,
       bytes,
     }],
@@ -576,9 +576,9 @@ async function ensureStores(dbName: string, specs: StoreSpec[]): Promise<IDBData
       ensureKnownStoreIndexes(dbName, store);
     }
   }, { blockedGraceMs: 15_000 });
-  // 升级被占用/失败时退回无版本打开：能写进已存在的 store 就写，缺失的 store
-  // 由导入侧逐个上报。整库直接放弃（旧行为）= 用户看到「恢复完成」但整块数据没了。
-  // 这个回退 open 会排在仍然 blocked 的升级请求后面，必须带总体超时。
+  // 升級被佔用/失敗時退回無版本開啟：能寫進已存在的 store 就寫，缺失的 store
+  // 由匯入側逐個上報。整庫直接放棄（舊行為）= 使用者看到「恢復完成」但整塊資料沒了。
+  // 這個回退 open 會排在仍然 blocked 的升級請求後面，必須帶總體超時。
   if (!db) db = await openDb(dbName, undefined, undefined, { deadlineMs: 3_000 });
   return db;
 }
@@ -601,7 +601,7 @@ export async function importSource(
 
   if (payload.type === "localStorage") {
     for (const record of payload.records) {
-      // 单条失败（配额满、单条数据损坏）只损失这一条，剩下的照常导入。
+      // 單條失敗（配額滿、單條資料損壞）只損失這一條，剩下的照常匯入。
       try {
         const exists = window.localStorage.getItem(record.key) !== null;
         if (exists && !overwrite) {
@@ -623,8 +623,8 @@ export async function importSource(
 
   if (payload.type === "kv") {
     for (const record of payload.records) {
-      // 逐条兜底：以前整个循环包在一个 try 里，第一条出错后剩余记录全部
-      // 静默丢弃——正是「恢复内容不全」的来源之一。
+      // 逐條兜底：以前整個迴圈包在一個 try 裡，第一條出錯後剩餘記錄全部
+      // 靜默丟棄——正是「恢復內容不全」的來源之一。
       try {
         const incoming = await deserializeStorageString(record.value, resolver);
         const existing = kvGet(record.key);
@@ -662,15 +662,15 @@ export async function importSource(
     payload.stores.map((s) => ({ name: s.name, keyPath: s.keyPath, autoIncrement: s.autoIncrement, indexes: s.indexes })),
   );
   if (!db) {
-    result.errors.push(`无法打开 ${payload.dbName}`);
+    result.errors.push(`無法開啟 ${payload.dbName}`);
     return result;
   }
   try {
     for (const storePayload of payload.stores) {
       if (!db.objectStoreNames.contains(storePayload.name)) {
-        // 升级被其它连接挡住又等不到 → 该 store 建不出来。一次性上报清楚，
-        // 而不是对每条记录抛一个 NotFoundError。
-        result.errors.push(`${payload.dbName}.${storePayload.name}: 数据库被其它页面占用，无法创建该对象仓库，已跳过 ${storePayload.records.length} 条（请关闭其它标签页后重试）`);
+        // 升級被其它連線擋住又等不到 → 該 store 建不出來。一次性上報清楚，
+        // 而不是對每條記錄拋一個 NotFoundError。
+        result.errors.push(`${payload.dbName}.${storePayload.name}: 資料庫被其它頁面佔用，無法建立該物件倉庫，已跳過 ${storePayload.records.length} 條（請關閉其它標籤頁後重試）`);
         doneRecords += storePayload.records.length;
         onProgress?.(doneRecords, totalRecords);
         continue;

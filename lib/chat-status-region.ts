@@ -1,47 +1,47 @@
 // lib/chat-status-region.ts
-// 自定义状态栏（状态区）：会话级配置 + 默认预设宏解析。
+// 自定義狀態列（狀態區）：會話級配置 + 內建預設宏解析。
 //
-// 机制：默认预设的「内心想法」章节改为宏 {{statusRegionSection}}（主动消息示例行
-// 对应 {{statusRegionExampleLine}}），按本模块的会话配置解析：
-//   native（默认）→ 原章节文本，字节级等于历史版本，所有存量用户无感；
-//   off           → 空，整节从提示词消失，AI 自然不再输出 [内心]；
-//   custom        → 「## 状态栏」+ 契约整段正文（契约自带【逻辑】【格式】与包裹要求）。
-// 只有包含宏的预设（默认预设天生包含；社区预设作者可自愿声明）支持自定义——
-// 不含宏的预设完全不受本机制影响，聊天信息页的入口会置灰。
+// 機制：內建預設的「內心想法」章節改為宏 {{statusRegionSection}}（主動訊息示例行
+// 對應 {{statusRegionExampleLine}}），按本模組的會話配置解析：
+//   native（預設）→ 原章節文本，位元組級等於歷史版本，所有存量使用者無感；
+//   off           → 空，整節從提示詞消失，AI 自然不再輸出 [內心]；
+//   custom        → 「## 狀態列」+ 契約整段正文（契約自帶【邏輯】【格式】與包裹要求）。
+// 只有包含宏的預設（內建預設天生包含；社群預設作者可自願宣告）支援自定義——
+// 不含宏的預設完全不受本機制影響，聊天資訊頁的入口會置灰。
 //
-// 渲染侧配套：custom 模式下生成的消息盖 statusRegionMode 戳，折叠区不再画
-// 便利贴容器，改由用户的渲染代码（沙盒 iframe，AI 壳内原文经 window.STATUS_RAW
-// 与 {{RAW}} 注入）接管。原生时期的消息永远按原生渲染，切换可逆。
+// 渲染側配套：custom 模式下生成的訊息蓋 statusRegionMode 戳，摺疊區不再畫
+// 便利貼容器，改由使用者的渲染程式碼（沙盒 iframe，AI 殼內原文經 window.STATUS_RAW
+// 與 {{RAW}} 注入）接管。原生時期的訊息永遠按原生渲染，切換可逆。
 
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 
 export type StatusRegionMode = "native" | "off" | "custom";
 
-/** 解析变体：单聊与群聊的 native 原文不同，自定义挡群聊还要补"每人各出一份"的规则 */
+/** 解析變體：單聊與群聊的 native 原文不同，自定義擋群聊還要補"每人各出一份"的規則 */
 export type StatusRegionVariant = "single" | "group";
 
 export type StatusRegionConfig = {
     mode: StatusRegionMode;
-    /** 输出契约：告诉 AI [状态栏] 壳内输出什么（custom 模式生效） */
+    /** 輸出契約：告訴 AI [狀態列] 殼內輸出什麼（custom 模式生效） */
     contract: string;
-    /** 输出渲染：完整 HTML（可含 JS），沙盒 iframe 执行，接管折叠区绘制 */
+    /** 輸出渲染：完整 HTML（可含 JS），沙盒 iframe 執行，接管摺疊區繪製 */
     renderHtml: string;
-    /** 预览用示例数据（[状态栏] 壳内原文的样例）。只用于编辑弹窗里的实时预览，
-     *  不参与提示词，也不影响渲染。小卷写入契约时一并给出，否则预览会拿默认样例
-     *  去套新契约的字段，显示成空白或错乱。缺省为空表示用内置样例。 */
+    /** 預覽用示例資料（[狀態列] 殼內原文的樣例）。只用於編輯彈窗裡的即時預覽，
+     *  不參與提示詞，也不影響渲染。小卷寫入契約時一併給出，否則預覽會拿預設樣例
+     *  去套新契約的欄位，顯示成空白或錯亂。預設為空表示用內建樣例。 */
     previewRaw?: string;
 };
 
 const STORAGE_KEY = "ai_phone_chat_status_region_v1";
-/** 全局私聊状态栏使用的保留键，不会与真实会话 id 冲突。 */
+/** 全域性私聊狀態列使用的保留鍵，不會與真實會話 id 衝突。 */
 export const GLOBAL_CHAT_STATUS_REGION_ID = "__global_private_chat__";
 
-/** 配置被外部改写（小卷工具）后广播，已打开的聊天信息页据此刷新，
- *  否则面板的状态只在挂载时初始化一次，会停在旧值——写了但前台看不见。 */
+/** 配置被外部改寫（小卷工具）後廣播，已開啟的聊天資訊頁據此重新整理，
+ *  否則面板的狀態只在掛載時初始化一次，會停在舊值——寫了但前臺看不見。 */
 export const STATUS_REGION_UPDATED_EVENT = "chat-status-region-updated";
 registerKvMigration(STORAGE_KEY);
 
-/** 状态栏方案库在 css-scheme-storage 里的 target 键（负载=契约+渲染+示例数据 JSON） */
+/** 狀態列方案庫在 css-scheme-storage 裡的 target 鍵（負載=契約+渲染+示例資料 JSON） */
 export const STATUS_REGION_SCHEME_TARGET = "chat_status_region";
 
 export const STATUS_REGION_SECTION_MACRO = "{{statusRegionSection}}";
@@ -49,51 +49,51 @@ export const STATUS_REGION_EXAMPLE_MACRO = "{{statusRegionExampleLine}}";
 export const STATUS_REGION_COMPOSITION_MACRO = "{{statusRegionComposition}}";
 export const STATUS_REGION_FULL_EXAMPLE_MACRO = "{{statusRegionFullExample}}";
 
-/** 原「## 状态数值」+「## 内心想法」章节原文——native 挡解析值，必须与历史版本逐字一致。
- *  状态数值也归入状态区：关闭原生后 [好感度:X] 等标签一并从提示词移除（好感度等会话状态随之停更）。 */
+/** 原「## 狀態數值」+「## 內心想法」章節原文——native 擋解析值，必須與歷史版本逐字一致。
+ *  狀態數值也歸入狀態區：關閉原生後 [好感度:X] 等標籤一併從提示詞移除（好感度等會話狀態隨之停更）。 */
 export const NATIVE_STATUS_REGION_SECTION = [
-    "## 状态数值",
-    "【逻辑】基于当前状态 {{state}}，根据本轮对话的情绪起伏进行实时增减（范围 0-100）。",
-    "【格式】[好感度:X][占有欲:X][焦虑值:X]",
-    "【示例】[好感度:85][占有欲:60][焦虑值:45]",
+    "## 狀態數值",
+    "【邏輯】基於當前狀態 {{state}}，根據本輪對話的情緒起伏進行即時增減（範圍 0-100）。",
+    "【格式】[好感度:X][佔有慾:X][焦慮值:X]",
+    "【示例】[好感度:85][佔有慾:60][焦慮值:45]",
     "",
-    "## 内心想法",
-    "【逻辑】反映角色在回复前的真实心理活动、潜台词或情绪波动。",
-    "【格式】[内心]在此处填写内心的潜台词[/内心]",
+    "## 內心想法",
+    "【邏輯】反映角色在回覆前的真實心理活動、潛臺詞或情緒波動。",
+    "【格式】[內心]在此處填寫內心的潛臺詞[/內心]",
 ].join("\n");
 
-/** 群聊「### 状态值与内心」章节原文——群聊 native 挡的解析值，必须与历史版本逐字一致。
- *  与单聊那份不同：群聊要求每个发言角色在自己的 [角色名]: 块内各输出一份，且互不混用。 */
+/** 群聊「### 狀態值與內心」章節原文——群聊 native 擋的解析值，必須與歷史版本逐字一致。
+ *  與單聊那份不同：群聊要求每個發言角色在自己的 [角色名]: 塊內各輸出一份，且互不混用。 */
 export const NATIVE_STATUS_REGION_SECTION_GROUP = [
-    "### 状态值与内心",
+    "### 狀態值與內心",
     "【格式】",
-    "每个本轮发言角色都必须先输出自己的状态值和内心想法，且必须放在该角色的同一个 [角色名]: 块内。",
-    "同一个角色块只写一次 [角色名]: 前缀；不要把状态值/内心单独拆成一个角色块，也不要在正文前重复 [角色名]:。",
-    "[角色名]: [好感度:X][占有欲:X][焦虑值:X]",
-    "[内心]该角色此刻没有说出口的真实想法[/内心]",
-    "消息正文",
-    "【规则】",
-    "- 状态值继承该角色 <member> 内的 current_state，并根据本轮群聊互动更新。",
-    "- 不同角色的状态值互不混用；谁发言，就只输出谁自己的状态值和内心。",
-    "- 不发言的角色不要输出状态值或内心。",
-    "- 同一个角色在同一轮里只需要输出一次状态值和一次内心，后续多条消息用空行拆分即可。",
+    "每個本輪發言角色都必須先輸出自己的狀態值和內心想法，且必須放在該角色的同一個 [角色名]: 塊內。",
+    "同一個角色塊只寫一次 [角色名]: 字首；不要把狀態值/內心單獨拆成一個角色塊，也不要在正文前重複 [角色名]:。",
+    "[角色名]: [好感度:X][佔有慾:X][焦慮值:X]",
+    "[內心]該角色此刻沒有說出口的真實想法[/內心]",
+    "訊息正文",
+    "【規則】",
+    "- 狀態值繼承該角色 <member> 內的 current_state，並根據本輪群聊互動更新。",
+    "- 不同角色的狀態值互不混用；誰發言，就只輸出誰自己的狀態值和內心。",
+    "- 不發言的角色不要輸出狀態值或內心。",
+    "- 同一個角色在同一輪裡只需要輸出一次狀態值和一次內心，後續多條訊息用空行拆分即可。",
 ].join("\n");
 
-/** 主动消息类条目里的静默输出格式原文（静默行+状态值行+内心行整块归宏） */
+/** 主動訊息類條目裡的靜默輸出格式原文（靜默行+狀態值行+內心行整塊歸宏） */
 export const NATIVE_STATUS_REGION_EXAMPLE_LINE = [
-    "如果决定静默，按照以下格式输出：",
-    "[好感度:X][占有欲:X][焦虑值:X]",
-    "[内心]你的所有内心想法写在这里。[/内心]",
+    "如果決定靜默，按照以下格式輸出：",
+    "[好感度:X][佔有慾:X][焦慮值:X]",
+    "[內心]你的所有內心想法寫在這裡。[/內心]",
 ].join("\n");
 
-/** 文字聊天模式开头的【输出构成】行原文 */
+/** 文字聊天模式開頭的【輸出構成】行原文 */
 export const NATIVE_STATUS_REGION_COMPOSITION =
-    "【输出构成】输出格式由四个部分组成：状态数值、内心想法、聊天消息、富媒体动作（可选）。";
+    "【輸出構成】輸出格式由四個部分組成：狀態數值、內心想法、聊天訊息、富媒體動作（可選）。";
 
-/** 「## 完整示例」里的状态值+内心两行原文 */
+/** 「## 完整示例」裡的狀態值+內心兩行原文 */
 export const NATIVE_STATUS_REGION_FULL_EXAMPLE = [
-    "[好感度:72][占有欲:25][焦虑值:15]",
-    "[内心]等了{{user}}一整晚，回复这么冷淡，心里有点堵得慌。[/内心]",
+    "[好感度:72][佔有慾:25][焦慮值:15]",
+    "[內心]等了{{user}}一整晚，回覆這麼冷淡，心裡有點堵得慌。[/內心]",
 ].join("\n");
 
 export const DEFAULT_STATUS_REGION_CONFIG: StatusRegionConfig = {
@@ -127,8 +127,8 @@ function normalizeConfig(raw: StatusRegionConfig | undefined): StatusRegionConfi
 }
 
 /**
- * 读取状态栏配置。私聊默认按“单独会话 > 全局聊天信息 > 原生”回退；
- * 群聊调用方应传 inheritGlobal=false，避免继承私聊设置。
+ * 讀取狀態列配置。私聊預設按“單獨會話 > 全域性聊天資訊 > 原生”回退；
+ * 群聊呼叫方應傳 inheritGlobal=false，避免繼承私聊設定。
  */
 export function getStatusRegionConfig(sessionId: string, inheritGlobal = true): StatusRegionConfig {
     const all = loadAll();
@@ -164,61 +164,61 @@ export function saveStatusRegionConfig(sessionId: string, config: StatusRegionCo
     window.dispatchEvent(new CustomEvent(STATUS_REGION_UPDATED_EVENT, { detail: { sessionId } }));
 }
 
-/** custom 是否真正生效（契约与渲染都要有内容，缺一回退 native 行为） */
+/** custom 是否真正生效（契約與渲染都要有內容，缺一回退 native 行為） */
 export function isCustomStatusRegionActive(config: StatusRegionConfig): boolean {
     return config.mode === "custom" && !!config.contract.trim() && !!config.renderHtml.trim();
 }
 
 /** {{statusRegionSection}} 的解析值。
- *  variant=group 时用群聊那份 native 原文；custom 挡额外补一条"每个发言角色各出一份"的群规则，
- *  否则模型会只在整轮输出里给一个状态栏。 */
+ *  variant=group 時用群聊那份 native 原文；custom 擋額外補一條"每個發言角色各出一份"的群規則，
+ *  否則模型會只在整輪輸出裡給一個狀態列。 */
 export function resolveStatusRegionSection(
     config: StatusRegionConfig,
     variant: StatusRegionVariant = "single",
 ): string {
     if (config.mode === "off") return "";
     if (isCustomStatusRegionActive(config)) {
-        // 契约即「## 状态栏」章节的整个正文（含【逻辑】【格式】与 [状态栏] 包裹要求），不再套固定信封
-        const body = "## 状态栏\n" + config.contract.trim();
+        // 契約即「## 狀態列」章節的整個正文（含【邏輯】【格式】與 [狀態列] 包裹要求），不再套固定信封
+        const body = "## 狀態列\n" + config.contract.trim();
         if (variant !== "group") return body;
         return [
             body,
             "",
-            "【群聊补充】每个本轮发言的角色都要在自己的 [角色名]: 块内、正文之前，按上面的契约各输出一份",
-            "[状态栏]...[/状态栏]；不同角色的数据互不混用，不发言的角色不输出。",
-            "下方若有【完整示例】，其中每个角色的 [好感度:X][占有欲:X][焦虑值:X] 与 [内心]...[/内心] 两行",
-            "一律以本契约的 [状态栏]...[/状态栏] 取代。",
+            "【群聊補充】每個本輪發言的角色都要在自己的 [角色名]: 塊內、正文之前，按上面的契約各輸出一份",
+            "[狀態列]...[/狀態列]；不同角色的資料互不混用，不發言的角色不輸出。",
+            "下方若有【完整示例】，其中每個角色的 [好感度:X][佔有慾:X][焦慮值:X] 與 [內心]...[/內心] 兩行",
+            "一律以本契約的 [狀態列]...[/狀態列] 取代。",
         ].join("\n");
     }
     return variant === "group" ? NATIVE_STATUS_REGION_SECTION_GROUP : NATIVE_STATUS_REGION_SECTION;
 }
 
-/** {{statusRegionExampleLine}} 的解析值（主动消息类条目的静默输出格式块） */
+/** {{statusRegionExampleLine}} 的解析值（主動訊息類條目的靜默輸出格式塊） */
 export function resolveStatusRegionExampleLine(config: StatusRegionConfig): string {
-    if (config.mode === "off") return "如果决定静默，不输出任何内容。";
+    if (config.mode === "off") return "如果決定靜默，不輸出任何內容。";
     if (isCustomStatusRegionActive(config)) {
-        return "如果决定静默，按照以下格式输出：\n[状态栏]（按状态栏契约输出）[/状态栏]";
+        return "如果決定靜默，按照以下格式輸出：\n[狀態列]（按狀態列契約輸出）[/狀態列]";
     }
     return NATIVE_STATUS_REGION_EXAMPLE_LINE;
 }
 
-/** {{statusRegionComposition}} 的解析值（文字聊天模式的【输出构成】行） */
+/** {{statusRegionComposition}} 的解析值（文字聊天模式的【輸出構成】行） */
 export function resolveStatusRegionComposition(config: StatusRegionConfig): string {
-    if (config.mode === "off") return "【输出构成】输出格式由两个部分组成：聊天消息、富媒体动作（可选）。";
+    if (config.mode === "off") return "【輸出構成】輸出格式由兩個部分組成：聊天訊息、富媒體動作（可選）。";
     if (isCustomStatusRegionActive(config)) {
-        return "【输出构成】输出格式由三个部分组成：状态栏、聊天消息、富媒体动作（可选）。";
+        return "【輸出構成】輸出格式由三個部分組成：狀態列、聊天訊息、富媒體動作（可選）。";
     }
     return NATIVE_STATUS_REGION_COMPOSITION;
 }
 
-/** {{statusRegionFullExample}} 的解析值（「## 完整示例」里的状态值+内心行） */
+/** {{statusRegionFullExample}} 的解析值（「## 完整示例」裡的狀態值+內心行） */
 export function resolveStatusRegionFullExample(config: StatusRegionConfig): string {
     if (config.mode === "off") return "";
-    if (isCustomStatusRegionActive(config)) return "[状态栏]（按状态栏契约输出）[/状态栏]";
+    if (isCustomStatusRegionActive(config)) return "[狀態列]（按狀態列契約輸出）[/狀態列]";
     return NATIVE_STATUS_REGION_FULL_EXAMPLE;
 }
 
-/** 预设是否声明了状态区宏（聊天信息页自定义入口的可用性判定） */
+/** 預設是否聲明瞭狀態區宏（聊天資訊頁自定義入口的可用性判定） */
 export function presetSupportsStatusRegion(presetPromptTexts: string[]): boolean {
     return presetPromptTexts.some(text => text.includes(STATUS_REGION_SECTION_MACRO));
 }

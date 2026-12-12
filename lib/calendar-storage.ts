@@ -27,7 +27,7 @@ type PersistedCalendarStore = {
 export type CalendarConfig = {
   autoGenerateEnabled: boolean;
   theme: string;
-  /** 详情页时间轴一页显示的天数（1/2/3/5/7），默认 2 */
+  /** 詳情頁時間軸一頁顯示的天數（1/2/3/5/7），預設 2 */
   daysPerPage: number;
 };
 
@@ -46,7 +46,7 @@ export function normalizeCalendarDaysPerPage(value: unknown): number {
     : DEFAULT_CALENDAR_CONFIG.daysPerPage;
 }
 
-/** 旧版主题 id → 新版主题 id（v2 改版后主题全部重定义） */
+/** 舊版主題 id → 新版主題 id（v2 改版後主題全部重定義） */
 const LEGACY_THEME_MAP: Record<string, string> = {
   ocean: "light",
   orange: "cream",
@@ -216,7 +216,7 @@ export function formatCalendarScheduleForPrompt(
 ): string {
   const plan = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
   if (!plan || plan.items.length === 0) {
-    return "本周暂无明确日程安排。";
+    return "本週暫無明確日程安排。";
   }
 
   const grouped = new Map<string, CalendarScheduleItem[]>();
@@ -230,7 +230,7 @@ export function formatCalendarScheduleForPrompt(
     .map(date => {
       const items = sortScheduleItems(grouped.get(date) || []);
       if (items.length === 0) {
-        return `${date} ${getWeekdayLabel(date)}：暂无明确安排`;
+        return `${date} ${getWeekdayLabel(date)}：暫無明確安排`;
       }
       const summary = items
         .map(item => `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.title}`)
@@ -253,7 +253,7 @@ export function getCurrentCalendarScheduleForPrompt(
   const weekStart = getWeekStartIso(now);
   const currentMinute = now.getHours() * 60 + now.getMinutes();
   const plan = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
-  if (!plan) return "无";
+  if (!plan) return "無";
 
   const activeItems = sortScheduleItems(plan.items).filter(item => {
     if (item.date !== date) return false;
@@ -263,14 +263,14 @@ export function getCurrentCalendarScheduleForPrompt(
     return start <= currentMinute && currentMinute < end;
   });
 
-  if (activeItems.length === 0) return "无";
+  if (activeItems.length === 0) return "無";
   return activeItems.map(formatCalendarScheduleItemForPrompt).join("；");
 }
 
 /**
- * 重新生成前清掉本周的 AI 生成条目（保留手动条目）。
- * 否则旧的生成结果会经由日程 marker 进入提示词，被模型原样照抄——
- * 导致"重新生成永远一字不差"。返回被移除的条目，供生成失败时恢复。
+ * 重新生成前清掉本週的 AI 生成條目（保留手動條目）。
+ * 否則舊的生成結果會經由日程 marker 進入提示詞，被模型原樣照抄——
+ * 導致"重新生成永遠一字不差"。返回被移除的條目，供生成失敗時恢復。
  */
 export function clearGeneratedWeekItems(
   ownerType: CalendarOwnerType,
@@ -285,7 +285,7 @@ export function clearGeneratedWeekItems(
   return removed;
 }
 
-/** 生成失败时，把 clearGeneratedWeekItems 移除的条目加回本周计划。 */
+/** 生成失敗時，把 clearGeneratedWeekItems 移除的條目加回本週計劃。 */
 export function restoreCalendarWeekItems(
   ownerType: CalendarOwnerType,
   ownerId: string,
@@ -305,10 +305,10 @@ export function buildCalendarScheduleMarker(
   ownerId: string,
   weekStart: string,
 ): string {
-  const ownerLabel = ownerType === "user" ? "用户" : "角色";
+  const ownerLabel = ownerType === "user" ? "使用者" : "角色";
   return [
-    `当前查看周起始日期：${weekStart}`,
-    `${ownerLabel}本周日程：`,
+    `當前檢視周起始日期：${weekStart}`,
+    `${ownerLabel}本週日程：`,
     formatCalendarScheduleForPrompt(ownerType, ownerId, weekStart),
   ].join("\n");
 }
@@ -378,10 +378,10 @@ export function validateScheduleDraft(item: {
 }): string | null {
   const start = normalizeTime(item.startTime);
   const end = normalizeTime(item.endTime);
-  if (!item.date || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) return "请选择日期";
-  if (!start || !end) return "请输入正确的时间格式";
-  if (start >= end) return "结束时间需要晚于开始时间";
-  if (!item.title.trim()) return "请输入事项";
+  if (!item.date || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) return "請選擇日期";
+  if (!start || !end) return "請輸入正確的時間格式";
+  if (start >= end) return "結束時間需要晚於開始時間";
+  if (!item.title.trim()) return "請輸入事項";
   return null;
 }
 

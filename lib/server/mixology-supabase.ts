@@ -1,17 +1,17 @@
 /**
- * 独家特调专用 Supabase 连接。
+ * 獨家特調專用 Supabase 連線。
  *
- * 特调的数据（mixology_items / mixology_recipes / mixology_likes / mixology_saves /
- * mixology_comments 五张表，外加 mixology_item_list / mixology_recipe_list 两个列表 RPC）
- * 已整体迁到独立的 Supabase 项目，只认这两个环境变量：
+ * 特調的資料（mixology_items / mixology_recipes / mixology_likes / mixology_saves /
+ * mixology_comments 五張表，外加 mixology_item_list / mixology_recipe_list 兩個列表 RPC）
+ * 已整體遷到獨立的 Supabase 專案，只認這兩個環境變數：
  *
  *   MIXOLOGY_SUPABASE_URL
  *   MIXOLOGY_SUPABASE_SERVICE_ROLE_KEY
  *
- * 这里刻意不做任何 fallback：没配这两个变量就当「特调库没接」处理（setupRequired / 503），
- * 绝不回退到主库的 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY。主库现在只剩账号与 session
- * 那条线（getCurrentAccount，走 lib/server/supabase-rest.ts）——一旦回退，特调的读写会
- * 落回旧库，和新库对不上账。
+ * 這裡刻意不做任何 fallback：沒配這兩個變數就當「特調庫沒接」處理（setupRequired / 503），
+ * 絕不回退到主庫的 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY。主庫現在只剩賬號與 session
+ * 那條線（getCurrentAccount，走 lib/server/supabase-rest.ts）——一旦回退，特調的讀寫會
+ * 落回舊庫，和新庫對不上賬。
  */
 import { encodeSupabaseFilter, formatSupabaseRestError } from "./supabase-rest";
 
@@ -44,8 +44,8 @@ export async function mixologyRestFetch<T>(
   init?: RequestInit,
 ): Promise<MixologyRestResult<T>> {
   const config = getMixologySupabaseConfig();
-  // 前缀带 mixology_，同时保留 missing_supabase_env 子串：
-  // components/mixology/mixology-hall.tsx 用它判「本地部署没有云端后厨」
+  // 字首帶 mixology_，同時保留 missing_supabase_env 子串：
+  // components/mixology/mixology-hall.tsx 用它判「本地部署沒有云端後廚」
   if (!config) return { ok: false, error: "mixology_missing_supabase_env", status: 503 };
 
   const response = await fetch(`${config.url}/rest/v1/${path}`, {
@@ -76,10 +76,10 @@ export async function mixologyRestFetch<T>(
   return { ok: true, data: data as T, status: response.status };
 }
 
-// ── 封面资产桶 ──
-// 封面从「base64 塞数据库行」迁到 Storage 公开桶：浏览器直连桶的公共 URL 拉图，
-// 不再经 Netlify 函数解码转发、也不再占 PostgREST（详情行随之瘦身）。
-// 写入走发布路径的转存 + cover 路由的惰性迁移，两边共用这里的上传工具。
+// ── 封面資產桶 ──
+// 封面從「base64 塞資料庫行」遷到 Storage 公開桶：瀏覽器直連桶的公共 URL 拉圖，
+// 不再經 Netlify 函式解碼轉發、也不再佔 PostgREST（詳情行隨之瘦身）。
+// 寫入走釋出路徑的轉存 + cover 路由的惰性遷移，兩邊共用這裡的上傳工具。
 const MIXOLOGY_ASSET_BUCKET = "mixology-assets";
 
 function mixologyCoverExtension(mime: string): string {
@@ -118,9 +118,9 @@ async function ensureMixologyAssetBucket(config: MixologySupabaseConfig): Promis
 }
 
 /**
- * 把 base64 封面转存到公开桶，返回公共 URL；任何失败返回 null（调用方回落到
- * 原 base64 路径，绝不能因为转存失败丢内容）。路径带内容哈希：封面变更得到新
- * URL，旧 URL 可长期 immutable 缓存。
+ * 把 base64 封面轉存到公開桶，返回公共 URL；任何失敗返回 null（呼叫方回落到
+ * 原 base64 路徑，絕不能因為轉存失敗丟內容）。路徑帶內容雜湊：封面變更得到新
+ * URL，舊 URL 可長期 immutable 快取。
  */
 export async function uploadMixologyCoverToStorage(
   type: "material" | "recipe",
@@ -150,7 +150,7 @@ export async function uploadMixologyCoverToStorage(
     });
     let res = await upload();
     if (res.status === 400 || res.status === 404) {
-      // 多半是桶还不存在（自部署首次用）：建桶后重试一次。
+      // 多半是桶還不存在（自部署首次用）：建桶後重試一次。
       await ensureMixologyAssetBucket(config);
       res = await upload();
     }
@@ -161,6 +161,6 @@ export async function uploadMixologyCoverToStorage(
   }
 }
 
-// 纯字符串处理，和连的是哪个库无关，直接复用主库那份实现，
-// 顺带让 app/api/mixology/** 只 import 这一个模块（好 grep 出漏网的主库引用）
+// 純字串處理，和連的是哪個庫無關，直接複用主庫那份實現，
+// 順帶讓 app/api/mixology/** 只 import 這一個模組（好 grep 出漏網的主庫引用）
 export { encodeSupabaseFilter as encodeMixologyFilter, formatSupabaseRestError as formatMixologyError };

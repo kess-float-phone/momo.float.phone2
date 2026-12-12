@@ -98,18 +98,18 @@ export type PresetConfig = SettingItemMeta & {
     scenario_format?: string;
     personality_format?: string;
     story_summary_tag?: string;
-    /** 线下/剧情模式的思维链标签名：从模型输出的 XML 里提取思考过程（默认 thinking，兼容 thought）。
-     *  仅当 offline_thinking_enabled 开启时才启用标签解析；关闭时走模型原生 reasoning。 */
+    /** 線下/劇情模式的思維鏈標籤名：從模型輸出的 XML 裡提取思考過程（預設 thinking，相容 thought）。
+     *  僅當 offline_thinking_enabled 開啟時才啟用標籤解析；關閉時走模型原生 reasoning。 */
     thinking_tag?: string;
-    /** 线上模式的思维链标签名：从模型输出的 XML 里提取思考过程（默认 thinking）。
-     *  仅当 online_thinking_enabled 开启时才启用标签解析；关闭时走模型原生 reasoning。 */
+    /** 線上模式的思維鏈標籤名：從模型輸出的 XML 裡提取思考過程（預設 thinking）。
+     *  僅當 online_thinking_enabled 開啟時才啟用標籤解析；關閉時走模型原生 reasoning。 */
     online_thinking_tag?: string;
-    /** 线上模式是否启用思维链标签解析（默认关；关 = 走模型原生 reasoning） */
+    /** 線上模式是否啟用思維鏈標籤解析（預設關；關 = 走模型原生 reasoning） */
     online_thinking_enabled?: boolean;
-    /** 线下模式是否启用思维链标签解析（默认关；关 = 走模型原生 reasoning） */
+    /** 線下模式是否啟用思維鏈標籤解析（預設關；關 = 走模型原生 reasoning） */
     offline_thinking_enabled?: boolean;
-    /** 模型回复中直接剔除的文本片段列表（字面量删除，不走正则）：如 <思考结束> 等残留标签，
-     *  生成时即删除，不进入消息、不进入发给模型的记录。 */
+    /** 模型回覆中直接剔除的文本片段列表（字面量刪除，不走正則）：如 <思考結束> 等殘留標籤，
+     *  生成時即刪除，不進入訊息、不進入發給模型的記錄。 */
     strip_texts?: string[];
     prompt_order?: PromptOrderEntry[];
     prompts: Prompt[];
@@ -169,7 +169,7 @@ export type VoiceApiConfig = {
     languageBoost?: string;
     /** Minimax voice_setting.speed. Missing values keep the legacy 1.0x behavior. */
     speechSpeed?: number;
-    /** Minimax voice_setting.pitch（半音，±12）。缺省保持旧行为（0，原声）。 */
+    /** Minimax voice_setting.pitch（半音，±12）。預設保持舊行為（0，原聲）。 */
     speechPitch?: number;
     customVoices?: { id: string; name: string; createdAt?: number }[];
     enableSTT: boolean;
@@ -213,8 +213,8 @@ export type NovelAiPreset = {
     scale: number;
     sampler: string; // e.g. "k_euler", "k_dpmpp_2m", "k_euler_ancestral"
     noiseSchedule?: string; // e.g. "karras", "native", "exponential"
-    positivePrompt: string; // 画师串 / 风格 / 质量正向词
-    negativePrompt: string; // 负面提示词 / undesired content
+    positivePrompt: string; // 畫師串 / 風格 / 質量正向詞
+    negativePrompt: string; // 負面提示詞 / undesired content
     qualityToggle?: boolean;
     smea?: boolean;
     smeaDyn?: boolean;
@@ -231,7 +231,7 @@ export type ImageGenerationSettings = {
     enabled: boolean;
     provider?: ImageGenerationProvider;
     requestMode: ImageGenerationRequestMode;
-    // OpenAI 模式配置（旧字段保留用于兼容迁移）
+    // OpenAI 模式配置（舊欄位保留用於相容遷移）
     apiKey: string;
     baseUrl: string;
     model: string;
@@ -245,15 +245,15 @@ export type ImageGenerationSettings = {
     characterReferences: Record<string, {
         assetId?: string;
         updatedAt: number;
-        /** 角色固定外观特征，会追加到该角色的每次生图提示词。 */
+        /** 角色固定外觀特徵，會追加到該角色的每次生圖提示詞。 */
         featurePrompt?: string;
-        /** NovelAI 是否追加人物专属提示词；默认开启。 */
+        /** NovelAI 是否追加人物專屬提示詞；預設開啟。 */
         novelAiFeaturePromptEnabled?: boolean;
-        /** 暂时关闭参考图但保留图片与选脸区域，默认开启。 */
+        /** 暫時關閉參考圖但保留圖片與選臉區域，預設開啟。 */
         enabled?: boolean;
-        /** 开启时，仅自拍语义的图片使用参考图，默认开启。 */
+        /** 開啟時，僅自拍語義的圖片使用參考圖，預設開啟。 */
         selfieOnly?: boolean;
-        /** 归一化的正方形脸部选区。 */
+        /** 歸一化的正方形臉部選區。 */
         faceCrop?: {
             x: number;
             y: number;
@@ -281,29 +281,29 @@ export const CONTENT_APP_IDS: ContentAppId[] = [
 
 export const CONTENT_APP_LABELS: Record<ContentAppId, string> = {
     chat: "聊天",
-    diary: "手记",
-    music: "音乐",
-    reading: "阅读",
-    forum: "论坛（旧）",
-    cocreate: "共创",
-    story: "剧情",
-    game: "游戏",
-    xiaohongshu: "小红书",
-    dwelling: "栖所",
-    checkphone: "查手机",
-    shopping: "购物",
-    calendar: "日历",
-    interview_magazine: "在场",
+    diary: "手記",
+    music: "音樂",
+    reading: "閱讀",
+    forum: "論壇（舊）",
+    cocreate: "共創",
+    story: "劇情",
+    game: "遊戲",
+    xiaohongshu: "小紅書",
+    dwelling: "棲所",
+    checkphone: "查手機",
+    shopping: "購物",
+    calendar: "日曆",
+    interview_magazine: "在場",
     moments: "朋友圈",
     group_chat: "群聊",
     vn: "漫卷",
-    adventure: "冒险",
+    adventure: "冒險",
 };
 
 // Binding slot — config selections for a given scope
 export type BindingSlot = {
     apiConfigId?: string;
-    /** 生图方案 ID，格式为 openai:<presetId> 或 novelai:<presetId>。 */
+    /** 生圖方案 ID，格式為 openai:<presetId> 或 novelai:<presetId>。 */
     imageConfigId?: string;
     voiceConfigId?: string;
     presetId?: string;
@@ -418,7 +418,7 @@ export type McpServerConfig = {
     description?: string;
     url: string;
     enabled: boolean;
-    /** 直连模式：浏览器直接请求（本机/内网 MCP 用），不走服务端代理 */
+    /** 直連模式：瀏覽器直接請求（本機/內網 MCP 用），不走服務端代理 */
     directFetch?: boolean;
     headers?: Record<string, string>;
     discoveredTools?: McpDiscoveredTool[];

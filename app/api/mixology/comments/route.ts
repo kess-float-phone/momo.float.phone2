@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getCurrentAccount } from "@/lib/server/account-auth";
 import { getMixologySupabaseConfig, mixologyRestFetch } from "@/lib/server/mixology-supabase";
 
-// 独家特调 · 评论 API：材料与配方共用，target_type + target_id 定位，支持楼中楼。
+// 獨家特調 · 評論 API：材料與配方共用，target_type + target_id 定位，支援樓中樓。
 
 const COMMENT_COLUMNS = "id,target_type,target_id,parent_id,author_id,author_name,content,created_at";
 
@@ -34,8 +34,8 @@ function formatSupabaseError(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err);
   const cause = err instanceof Error && "cause" in err ? String((err as { cause?: unknown }).cause ?? "") : "";
   const details = `${message} ${cause}`;
-  if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) return "Supabase 域名解析失败，请检查当前 Next 运行环境的网络/DNS。";
-  if (/fetch failed/i.test(message)) return "无法连接 Supabase，请检查当前 Next 运行环境是否能访问 Supabase。";
+  if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) return "Supabase 域名解析失敗，請檢查當前 Next 執行環境的網路/DNS。";
+  if (/fetch failed/i.test(message)) return "無法連線 Supabase，請檢查當前 Next 執行環境是否能訪問 Supabase。";
   return message;
 }
 
@@ -48,12 +48,12 @@ async function supabaseFetch<T>(
   path: string,
   init?: RequestInit,
 ): Promise<{ ok: true; data: T; status: number } | { ok: false; error: string; status: number }> {
-  // 特调只走特调库：mixologyRestFetch 里没有主库 fallback
+  // 特調只走特調庫：mixologyRestFetch 裡沒有主庫 fallback
   const result = await mixologyRestFetch<T>(path, init);
   if (!result.ok && isMissingTableError(result.error)) {
     return {
       ok: false,
-      error: "独家特调共享表尚未创建：请先在特调 Supabase 项目的 SQL Editor 执行 docs/mixology-supabase.sql。",
+      error: "獨家特調共享表尚未建立：請先在特調 Supabase 專案的 SQL Editor 執行 docs/mixology-supabase.sql。",
       status: result.status,
     };
   }
@@ -133,7 +133,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     const type = parseType(record.type ?? record.targetType);
@@ -147,13 +147,13 @@ export async function POST(request: Request) {
       `${COUNT_TABLES[type]}?id=eq.${encodeFilter(targetId)}&deleted_at=is.null&select=id&limit=1`,
     );
     if (!targetResult.ok) return NextResponse.json({ ok: false, error: targetResult.error }, { status: targetResult.status });
-    if (!targetResult.data[0]) return NextResponse.json({ ok: false, error: "评论对象不存在或已下架。" }, { status: 404 });
+    if (!targetResult.data[0]) return NextResponse.json({ ok: false, error: "評論物件不存在或已下架。" }, { status: 404 });
     if (parentId) {
       const parentResult = await supabaseFetch<unknown[]>(
         `mixology_comments?id=eq.${encodeFilter(parentId)}&target_id=eq.${encodeFilter(targetId)}&deleted_at=is.null&select=id&limit=1`,
       );
       if (!parentResult.ok) return NextResponse.json({ ok: false, error: parentResult.error }, { status: parentResult.status });
-      if (!parentResult.data[0]) return NextResponse.json({ ok: false, error: "回复的评论不存在或已被删除。" }, { status: 404 });
+      if (!parentResult.data[0]) return NextResponse.json({ ok: false, error: "回覆的評論不存在或已被刪除。" }, { status: 404 });
     }
     const insertResult = await supabaseFetch<unknown[]>(
       `mixology_comments?select=${COMMENT_COLUMNS}`,
@@ -173,7 +173,7 @@ export async function POST(request: Request) {
     );
     if (!insertResult.ok) return NextResponse.json({ ok: false, error: insertResult.error }, { status: insertResult.status });
     const comment = normalizeComment(insertResult.data[0]);
-    if (!comment) return NextResponse.json({ ok: false, error: "评论写入失败。" }, { status: 500 });
+    if (!comment) return NextResponse.json({ ok: false, error: "評論寫入失敗。" }, { status: 500 });
     await syncCommentCount(type, targetId, 1);
     return NextResponse.json({ ok: true, comment });
   } catch (err) {
@@ -207,7 +207,7 @@ function collectCommentSubtreeIds(seedId: string, comments: Array<{ id?: unknown
 export async function DELETE(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     const commentId = cleanText(record.commentId ?? record.id, 160);
@@ -222,7 +222,7 @@ export async function DELETE(request: Request) {
     const targetId = cleanText(target?.target_id, 160);
     const commentAuthorId = cleanText(target?.author_id, 160);
     if (!target || !type || !targetId || !commentAuthorId) {
-      return NextResponse.json({ ok: false, error: "评论不存在或已删除。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "評論不存在或已刪除。" }, { status: 404 });
     }
 
     const ownerResult = await supabaseFetch<unknown[]>(
@@ -231,7 +231,7 @@ export async function DELETE(request: Request) {
     if (!ownerResult.ok) return NextResponse.json({ ok: false, error: ownerResult.error }, { status: ownerResult.status });
     const ownerAuthorId = cleanText((ownerResult.data[0] as Record<string, unknown> | undefined)?.author_id, 160);
     if (commentAuthorId !== account.id && ownerAuthorId !== account.id) {
-      return NextResponse.json({ ok: false, error: "没有权限删除这条评论。" }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "沒有許可權刪除這條評論。" }, { status: 403 });
     }
 
     const allCommentsResult = await supabaseFetch<Array<{ id?: unknown; parent_id?: unknown }>>(
@@ -241,7 +241,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ ok: false, error: allCommentsResult.error }, { status: allCommentsResult.status });
     }
     const deleteIds = collectCommentSubtreeIds(commentId, allCommentsResult.data);
-    if (deleteIds.length === 0) return NextResponse.json({ ok: false, error: "评论不存在或已删除。" }, { status: 404 });
+    if (deleteIds.length === 0) return NextResponse.json({ ok: false, error: "評論不存在或已刪除。" }, { status: 404 });
 
     const deleteResult = await supabaseFetch<Array<{ id?: unknown }>>(
       `mixology_comments?id=in.(${deleteIds.map(encodeFilter).join(",")})&deleted_at=is.null&select=id`,

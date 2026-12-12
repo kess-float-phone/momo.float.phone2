@@ -6,9 +6,9 @@ import { getOrCreatePushPayloadKey } from "@/lib/server/push-service";
 import { encodeSupabaseFilter, formatSupabaseRestError, getSupabaseServerConfig, supabaseRestFetch } from "@/lib/server/supabase-rest";
 
 /**
- * 快捷指令唤醒入口（无登录态，凭 bridge_token 认账号）：
- * 上传事件到收件箱后调用一次，服务端 45 秒后扫描——若 App 活着，
- * 本地轮询（20s）会先拉走事件，扫描自然落空；App 被杀才由服务端接管。
+ * 快捷指令喚醒入口（無登入態，憑 bridge_token 認賬號）：
+ * 上傳事件到收件箱後呼叫一次，服務端 45 秒後掃描——若 App 活著，
+ * 本地輪詢（20s）會先拉走事件，掃描自然落空；App 被殺才由服務端接管。
  */
 const SCAN_DELAY_MS = 45_000;
 
@@ -16,7 +16,7 @@ async function handleWake(request: Request, bodyToken: string) {
   try {
     const supabase = getSupabaseServerConfig();
     if (!supabase) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
     const url = new URL(request.url);
     const token = bodyToken || cleanAccountText(url.searchParams.get("token"), 100);
@@ -31,12 +31,12 @@ async function handleWake(request: Request, bodyToken: string) {
     }
     const userId = config.data[0]?.user_id;
     if (!userId) {
-      return NextResponse.json({ ok: false, error: "令牌无效。" }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "令牌無效。" }, { status: 403 });
     }
 
-    // 同名扫描任务幂等覆盖：多个事件连续敲门只保留一次扫描（扫描会拉走全部）。
-    // 预删除不限状态——push_jobs_trigger_idx 是全状态唯一索引，上次扫描留下的
-    // done/failed 行不清掉会让后续所有唤醒撞唯一约束（首次成功、之后全失败）
+    // 同名掃描任務冪等覆蓋：多個事件連續敲門只保留一次掃描（掃描會拉走全部）。
+    // 預刪除不限狀態——push_jobs_trigger_idx 是全狀態唯一索引，上次掃描留下的
+    // done/failed 行不清掉會讓後續所有喚醒撞唯一約束（首次成功、之後全失敗）
     const triggerKey = `bridge:scan:${userId}`;
     const filter = `push_jobs?user_id=eq.${encodeSupabaseFilter(userId)}&trigger_key=eq.${encodeSupabaseFilter(triggerKey)}`;
     await supabaseRestFetch(filter, { method: "DELETE" });
@@ -53,8 +53,8 @@ async function handleWake(request: Request, bodyToken: string) {
       }]),
     });
     if (!insert.ok) {
-      // 并发唤醒（快捷指令里放两个唤醒步骤/连续触发）：另一次调用刚插完，
-      // 扫描已经排上了，对本次也算成功
+      // 併發喚醒（快捷指令裡放兩個喚醒步驟/連續觸發）：另一次呼叫剛插完，
+      // 掃描已經排上了，對本次也算成功
       if (/duplicate key/i.test(insert.error || "")) {
         return NextResponse.json({ ok: true, note: "scan already scheduled" });
       }
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
   return handleWake(request, cleanAccountText(body.token, 100));
 }
 
-/** 快捷指令「获取 URL 内容」默认发 GET——同样支持，token 走查询参数。 */
+/** 快捷指令「獲取 URL 內容」預設發 GET——同樣支援，token 走查詢引數。 */
 export async function GET(request: Request) {
   return handleWake(request, "");
 }

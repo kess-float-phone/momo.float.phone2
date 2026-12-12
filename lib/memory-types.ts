@@ -55,53 +55,53 @@ export type MemorySearchResult = {
  * Default summarization prompt template.
  * Placeholders: {{char}}, {{earliest}}, {{latest}}, {{events}}
  */
-export const DEFAULT_SUMMARIZATION_PROMPT = `你是一个记忆整理助手。根据以下事件记录，创建一段简洁的事实性总结。
+export const DEFAULT_SUMMARIZATION_PROMPT = `你是一個記憶整理助手。根據以下事件記錄，建立一段簡潔的事實性總結。
 
 角色：{{char}}
-时间跨度：{{earliest}} 至 {{latest}}
+時間跨度：{{earliest}} 至 {{latest}}
 
-事件记录：
+事件記錄：
 {{events}}
 
 要求：
-- 用第三人称描述{{char}}和用户之间的互动
-- 保留关键事实：提到的名字、做出的承诺、情感变化、关系里程碑
-- 保留用户分享的具体信息（生日、偏好、习惯）
-- 保留朋友圈等非聊天事件中的关键信息
+- 用第三人稱描述{{char}}和使用者之間的互動
+- 保留關鍵事實：提到的名字、做出的承諾、情感變化、關係里程碑
+- 保留使用者分享的具體資訊（生日、偏好、習慣）
+- 保留朋友圈等非聊天事件中的關鍵資訊
 - 100-200字
-- 不要包含格式标记
+- 不要包含格式標記
 
-总结：`;
+總結：`;
 
 /**
  * Default core-memory summarization prompt template.
  * Placeholders: {{char}}, {{earliest}}, {{latest}}, {{events}}
  */
-export const DEFAULT_CORE_MEMORY_PROMPT = `你是一个核心记忆整理助手。请根据以下长期记忆记录，为{{char}}整理一段“核心记忆”总结。
+export const DEFAULT_CORE_MEMORY_PROMPT = `你是一個核心記憶整理助手。請根據以下長期記憶記錄，為{{char}}整理一段“核心記憶”總結。
 
 角色：{{char}}
-时间跨度：{{earliest}} 至 {{latest}}
+時間跨度：{{earliest}} 至 {{latest}}
 
-长期记忆记录：
+長期記憶記錄：
 {{events}}
 
 要求：
-- 突出最关键、最稳定、最影响关系判断的事实
-- 确认在一起 / 确认分手 / 复合
-- 订婚 / 结婚 / 离婚
-- 恋爱周年、结婚纪念日、在一起多久
-- 明确的长期关系身份（如恋人、前任、配偶）
-- 共同生活的重要里程碑（如同居、见家长、共同养宠物）
+- 突出最關鍵、最穩定、最影響關係判斷的事實
+- 確認在一起 / 確認分手 / 複合
+- 訂婚 / 結婚 / 離婚
+- 戀愛週年、結婚紀念日、在一起多久
+- 明確的長期關係身份（如戀人、前任、配偶）
+- 共同生活的重要里程碑（如同居、見家長、共同養寵物）
 - 普通日常聊天
-- 一般情绪波动
-- 暂时性的矛盾或暧昧
-- 普通偏好信息
-- 任何不确定、推测性的内容
-- 用第三人称，事实性描述
+- 一般情緒波動
+- 暫時性的矛盾或曖昧
+- 普通偏好資訊
+- 任何不確定、推測性的內容
+- 用第三人稱，事實性描述
 - 80-180字
-- 不要使用 JSON、列表符号、标题或格式标记
+- 不要使用 JSON、列表符號、標題或格式標記
 
-核心记忆总结：`;
+核心記憶總結：`;
 
 export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     autoSummarizeEnabled: true,

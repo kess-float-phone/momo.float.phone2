@@ -1,9 +1,9 @@
 "use client";
 
 // components/chat/chat-plugin-slot.tsx
-// 聊天插件 UI 坑位：把一个 React 不管辖的裸 DOM 容器交给插件渲染。
-// 插件永远不直接触碰宿主 React 树 —— 只在坑位容器内自由发挥。
-// 坑位注册变化（插件启停）时自动重挂载；无插件认领时不产生任何 DOM。
+// 聊天外掛 UI 坑位：把一個 React 不管轄的裸 DOM 容器交給外掛渲染。
+// 外掛永遠不直接觸碰宿主 React 樹 —— 只在坑位容器內自由發揮。
+// 坑位註冊變化（外掛啟停）時自動重掛載；無外掛認領時不產生任何 DOM。
 
 import { memo, useEffect, useRef, useSyncExternalStore } from "react";
 import type { ChatPluginSlotName, ChatPluginSlotProps } from "@/lib/chat-plugin-types";
@@ -13,7 +13,7 @@ type Props = {
     name: ChatPluginSlotName;
     slotProps?: ChatPluginSlotProps;
     className?: string;
-    /** 只挂载该插件在此坑位的注册（settings.section 按插件归属到各自卡片时用） */
+    /** 只掛載該外掛在此坑位的註冊（settings.section 按外掛歸屬到各自卡片時用） */
     pluginId?: string;
 };
 
@@ -21,8 +21,8 @@ export const ChatPluginSlot = memo(function ChatPluginSlot({ name, slotProps, cl
     const containerRef = useRef<HTMLDivElement>(null);
     const runtime = getChatPluginRuntime();
 
-    // useSyncExternalStore 订阅运行时的坑位版本号：订阅瞬间自动补读当前值，
-    // 注册发生在本组件挂载之前/之间都不会漏（window 事件方案在 iOS 上会漏）。
+    // useSyncExternalStore 訂閱執行時的坑位版本號：訂閱瞬間自動補讀當前值，
+    // 註冊發生在本元件掛載之前/之間都不會漏（window 事件方案在 iOS 上會漏）。
     const slotVersion = useSyncExternalStore(
         runtime.subscribeSlotsChanged,
         () => runtime.getSlotsVersion(),
@@ -31,7 +31,7 @@ export const ChatPluginSlot = memo(function ChatPluginSlot({ name, slotProps, cl
 
     const hasPlugins = runtime.getSlotRegistrations(name, pluginId).length > 0;
 
-    // slotProps 逐字段参与依赖，避免调用方每次渲染传新对象导致无谓重挂载
+    // slotProps 逐欄位參與依賴，避免呼叫方每次渲染傳新物件導致無謂重掛載
     const sessionId = slotProps?.sessionId;
     const isGroup = slotProps?.isGroup;
     const message = slotProps?.message;
@@ -47,8 +47,8 @@ export const ChatPluginSlot = memo(function ChatPluginSlot({ name, slotProps, cl
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [name, slotVersion, hasPlugins, sessionId, isGroup, message?.id, message?.content, pluginId]);
 
-    // chat.header 坑位是 absolute 浮层，把它的实测高度写到聊天室 wrapper 的 CSS 变量，
-    // 让消息区 padding-top 相应增加，避免插件条遮住首条消息。
+    // chat.header 坑位是 absolute 浮層，把它的實測高度寫到聊天室 wrapper 的 CSS 變數，
+    // 讓訊息區 padding-top 相應增加，避免外掛條遮住首條訊息。
     useEffect(() => {
         if (name !== "chat.header") return;
         const el = containerRef.current;

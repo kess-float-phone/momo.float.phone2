@@ -38,7 +38,7 @@ export type DiyWidgetPreviewRequest = {
 
 export type DiyWidgetPreviewEventDetail = {
   request: DiyWidgetPreviewRequest;
-  /** 由前端处理器置 true；派发后仍为 false 说明没有挂载弹窗宿主 */
+  /** 由前端處理器置 true；派發後仍為 false 說明沒有掛載彈窗宿主 */
   handled: boolean;
 };
 
@@ -52,17 +52,17 @@ export function requestDiyWidgetPreview(request: DiyWidgetPreviewRequest): boole
 export const STATUS_BAR_PREVIEW_EVENT = "mascot-status-bar-preview";
 
 export type StatusBarPreviewRequest = {
-  /** 会话展示名，仅用于弹窗标题 */
+  /** 會話展示名，僅用於彈窗標題 */
   displayName: string;
-  /** 输出渲染：完整 HTML（沙盒 iframe 执行） */
+  /** 輸出渲染：完整 HTML（沙盒 iframe 執行） */
   renderHtml: string;
-  /** 示例数据：[状态栏] 壳内原文的样例，注入 window.STATUS_RAW */
+  /** 示例資料：[狀態列] 殼內原文的樣例，注入 window.STATUS_RAW */
   previewRaw: string;
 };
 
 export type StatusBarPreviewEventDetail = {
   request: StatusBarPreviewRequest;
-  /** 由前端处理器置 true；派发后仍为 false 说明没有挂载弹窗宿主 */
+  /** 由前端處理器置 true；派發後仍為 false 說明沒有掛載彈窗宿主 */
   handled: boolean;
 };
 
@@ -76,11 +76,11 @@ export function requestStatusBarPreview(request: StatusBarPreviewRequest): boole
 export const MEETING_INVITE_PREVIEW_EVENT = "mascot-meeting-invite-preview";
 
 export type MeetingInvitePreviewRequest = {
-  /** 弹窗标题中的来源说明。 */
+  /** 彈窗標題中的來源說明。 */
   displayName: string;
-  /** 完整 HTML/CSS/JS，使用与真实邀请卡片相同的沙盒渲染器。 */
+  /** 完整 HTML/CSS/JS，使用與真實邀請卡片相同的沙盒渲染器。 */
   renderHtml: string;
-  /** 邀请卡片示例原文，注入 window.STATUS_RAW。 */
+  /** 邀請卡片示例原文，注入 window.STATUS_RAW。 */
   previewRaw: string;
 };
 

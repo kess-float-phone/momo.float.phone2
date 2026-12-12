@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════
-   独家特调 — 暗色酒吧质感（近黑 + 紫罗兰 + 琥珀金）
+   獨家特調 — 暗色酒吧質感（近黑 + 紫羅蘭 + 琥珀金）
    ═══════════════════════════════════════════ */
 
 .mixology-app {
@@ -13,10 +13,10 @@
     --mix-dim: rgba(242, 240, 247, 0.55);
     --mix-faint: rgba(242, 240, 247, 0.32);
     /*
-     * 剧情正文三档的颜色（月长石）——只作用于对局正文，界面的按钮/徽章/底色不吃这几个值。
-     *   叙述：近无彩的银灰，占正文八成篇幅，它安静整屏才干净
-     *   对白：月长石蓝 + 字重 500，是玩家眼睛最先找的东西
-     *   强调：淡冰青 + 字重 600，另一个色相；彩度只有 14，主要靠字重被认出来
+     * 劇情正文三檔的顏色（月長石）——只作用於對局正文，介面的按鈕/徽章/底色不吃這幾個值。
+     *   敘述：近無彩的銀灰，佔正文八成篇幅，它安靜整屏才乾淨
+     *   對白：月長石藍 + 字重 500，是玩家眼睛最先找的東西
+     *   強調：淡冰青 + 字重 600，另一個色相；彩度只有 14，主要靠字重被認出來
      */
     --mix-prose: #bfbdc4;
     --mix-prose-rgb: 191, 189, 196;
@@ -33,7 +33,7 @@
     font-family: inherit;
 }
 
-/* 顶部氛围光 */
+/* 頂部氛圍光 */
 .mixology-app::before {
     content: "";
     position: absolute;
@@ -46,7 +46,7 @@
     pointer-events: none;
 }
 
-/* ── 头部 ── */
+/* ── 頭部 ── */
 .mix-header {
     position: relative;
     display: flex;
@@ -98,7 +98,7 @@
     pointer-events: none;
 }
 
-/* ── 主体滚动区（iOS：底部留白用 ::after 撑） ── */
+/* ── 主體滾動區（iOS：底部留白用 ::after 撐） ── */
 .mix-body {
     flex: 1;
     min-height: 0;
@@ -114,7 +114,7 @@
     height: 84px;
 }
 
-/* ── 底部导航 ── */
+/* ── 底部導航 ── */
 .mix-nav {
     flex: 0 0 auto;
     display: flex;
@@ -143,7 +143,7 @@
     color: var(--mix-violet);
 }
 
-/* ── 通用区块标题 ── */
+/* ── 通用區塊標題 ── */
 .mix-section-title {
     display: flex;
     align-items: baseline;
@@ -159,8 +159,8 @@
     color: var(--mix-faint);
 }
 
-/* ── TAG 胶囊行 ── */
-/* 固定 TAG 工具行：位于头部与滚动区之间、不在滚动容器内，橡皮筋回弹带不动它 */
+/* ── TAG 膠囊行 ── */
+/* 固定 TAG 工具行：位於頭部與滾動區之間、不在滾動容器內，橡皮筋回彈帶不動它 */
 .mix-topbar {
     flex: 0 0 auto;
     padding: 0 14px 4px;
@@ -170,7 +170,7 @@
     z-index: 20;
 }
 
-/* 大厅 / 我的发布 滑动切换：头部刷新按钮左侧的小胶囊 */
+/* 大廳 / 我的釋出 滑動切換：頭部重新整理按鈕左側的小膠囊 */
 .mix-scope-toggle {
     flex: 0 0 auto;
     display: inline-flex;
@@ -230,7 +230,7 @@
     font-weight: 600;
 }
 
-/* 双行 TAB：上行比喻名，下行小字标它在提示词里的正规段名 */
+/* 雙行 TAB：上行比喻名，下行小字標它在提示詞裡的正規段名 */
 .mix-chip[data-two-line="true"] {
     display: flex;
     flex-direction: column;
@@ -253,7 +253,7 @@
     color: rgba(141, 123, 245, 0.75);
 }
 
-/* 头部刷新图标：拉取中旋转 */
+/* 頭部重新整理圖示：拉取中旋轉 */
 .mix-spin {
     animation: mixSpin 0.9s linear infinite;
 }
@@ -262,7 +262,7 @@
     to { transform: rotate(360deg); }
 }
 
-/* 行内加载态：小转圈 + 文案（评论/详情等占位） */
+/* 行內載入態：小轉圈 + 文案（評論/詳情等佔位） */
 .mix-loading-inline {
     display: flex;
     align-items: center;
@@ -270,7 +270,7 @@
     gap: 6px;
 }
 
-/* ── 滤网编辑器：规则行 + 试跑结果 ── */
+/* ── 濾網編輯器：規則行 + 試跑結果 ── */
 .mix-filter-rule {
     position: relative;
     display: flex;
@@ -352,7 +352,7 @@
     color: var(--mix-dim);
 }
 
-/* ── 创作者资料：头部入口胶囊 + 头像 + 详情作者行 ── */
+/* ── 創作者資料：頭部入口膠囊 + 頭像 + 詳情作者行 ── */
 .mix-profile-chip {
     flex: 0 0 auto;
     display: inline-flex;
@@ -413,7 +413,7 @@
     margin-top: 0;
 }
 
-/* 云端关联徽章：已上架（紫）/ 有未上架修改（金），配方卡与材料详情标题共用 */
+/* 雲端關聯徽章：已上架（紫）/ 有未上架修改（金），配方卡與材料詳情標題共用 */
 .mix-cloud-badge {
     display: inline-block;
     margin-left: 6px;
@@ -433,8 +433,8 @@
     color: var(--mix-gold);
 }
 
-/* 右下角悬浮创建按钮：当前 TAB 是哪类就建哪类。
-   bottom 要整个越过底部导航（导航自身高度 + 安全区），否则会压在 TAB 栏上 */
+/* 右下角懸浮建立按鈕：當前 TAB 是哪類就建哪類。
+   bottom 要整個越過底部導航（導航自身高度 + 安全區），否則會壓在 TAB 欄上 */
 .mix-fab {
     position: absolute;
     right: 16px;
@@ -458,10 +458,10 @@
     transform: scale(0.92);
 }
 
-/* ── 双列卡墙 ──
-   曾用 CSS columns 做瀑布：卡片高度一变（缩样 iframe 量高）columns 就重排，
-   WebKit 里元素跨列搬家会把 iframe 整个重载→高度归零→再量高→再搬家，
-   列数肉眼可见地来回闪。改成两列 grid：元素永远不跨列移动，iframe 稳定。 */
+/* ── 雙列卡牆 ──
+   曾用 CSS columns 做瀑布：卡片高度一變（縮樣 iframe 量高）columns 就重排，
+   WebKit 裡元素跨列搬家會把 iframe 整個過載→高度歸零→再量高→再搬家，
+   列數肉眼可見地來回閃。改成兩列 grid：元素永遠不跨列移動，iframe 穩定。 */
 .mix-waterfall {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -536,9 +536,9 @@
 }
 
 /*
- * 标签：无底色，之间用一根竖线隔开。
- * 竖线做成前一个标签的 ::after 且整片 nowrap——换行只发生在竖线之后，
- * 竖线不会跑到下一行行首去。inline 不用 inline-block，被裁一半时才落得下省略号。
+ * 標籤：無底色，之間用一根豎線隔開。
+ * 豎線做成前一個標籤的 ::after 且整片 nowrap——換行只發生在豎線之後，
+ * 豎線不會跑到下一行行首去。inline 不用 inline-block，被裁一半時才落得下省略號。
  */
 .mix-tag {
     display: inline;
@@ -554,7 +554,7 @@
     color: rgba(255, 255, 255, 0.24);
 }
 
-/* 详情弹窗：同一套竖线，行内排布、装不下自然换行 */
+/* 詳情彈窗：同一套豎線，行內排布、裝不下自然換行 */
 .mix-tag-list {
     font-size: 10px;
     line-height: 1.9;
@@ -593,7 +593,7 @@
     color: var(--mix-faint);
 }
 
-/* ── 空态 ── */
+/* ── 空態 ── */
 .mix-empty {
     padding: 46px 20px;
     text-align: center;
@@ -608,7 +608,7 @@
     color: rgba(141, 123, 245, 0.4);
 }
 
-/* ── 吧台：单槽轮盘 ── */
+/* ── 吧檯：單槽輪盤 ── */
 .mix-bar-stage {
     padding-top: 6px;
 }
@@ -790,7 +790,7 @@
     pointer-events: none;
 }
 
-/* ── 特调方案宽卡 ── */
+/* ── 特調方案寬卡 ── */
 .mix-recipe-card {
     position: relative;
     border-radius: 16px;
@@ -875,11 +875,11 @@
     color: var(--mix-dim);
 }
 
-/* ── 就地预览：按钮下方直接铺开，不弹窗 ── */
+/* ── 就地預覽：按鈕下方直接鋪開，不彈窗 ── */
 .mix-preview-inline {
     margin-top: 10px;
-    /* 详情页里它插在字段之间：字段的间距都靠各自的 margin-bottom 拉开，
-       这里不补一份，按钮就会贴住下一个字段的标题 */
+    /* 詳情頁裡它插在欄位之間：欄位的間距都靠各自的 margin-bottom 拉開，
+       這裡不補一份，按鈕就會貼住下一個欄位的標題 */
     margin-bottom: 12px;
 }
 
@@ -896,8 +896,8 @@
     transform: rotate(180deg);
 }
 
-/* 四处预览按钮都在各自表单的最末尾，展开后不会把要填的字段顶走，
-   所以不给它套嵌套滚动区——直接让页面滚，手感才像"就地展开"而不是又一个小弹窗 */
+/* 四處預覽按鈕都在各自表單的最末尾，展開後不會把要填的欄位頂走，
+   所以不給它套巢狀滾動區——直接讓頁面滾，手感才像"就地展開"而不是又一個小彈窗 */
 .mix-preview-panel {
     margin-top: 8px;
     padding: 12px;
@@ -916,7 +916,7 @@
     margin-top: 0;
 }
 
-/* ── 对局列表 ── */
+/* ── 對局列表 ── */
 .mix-session-row {
     display: flex;
     align-items: center;
@@ -977,7 +977,7 @@
     text-overflow: ellipsis;
 }
 
-/* ── 底部弹层（选材 / 详情 / 命名） ── */
+/* ── 底部彈層（選材 / 詳情 / 命名） ── */
 .mix-sheet-mask {
     position: absolute;
     inset: 0;
@@ -1030,9 +1030,9 @@
     height: calc(22px + env(safe-area-inset-bottom, 0px));
 }
 
-/* 编辑器 portal 到应用根层的速查弹层的抬升容器：对局画面（.mix-game）是
-   z-index:45 的全屏层，弹层 mask 自身只有 40，从对局内打开会被整个压在
-   画面底下。抬到 50——对局之上、toast(60)/确认弹窗(70)之下。 */
+/* 編輯器 portal 到應用根層的速查彈層的抬升容器：對局畫面（.mix-game）是
+   z-index:45 的全屏層，彈層 mask 自身只有 40，從對局內開啟會被整個壓在
+   畫面底下。抬到 50——對局之上、toast(60)/確認彈窗(70)之下。 */
 .mix-overlay-raise {
     position: absolute;
     inset: 0;
@@ -1049,7 +1049,7 @@
     to { transform: translateY(0); opacity: 1; }
 }
 
-/* 详情字段 */
+/* 詳情欄位 */
 .mix-detail-field {
     margin-bottom: 12px;
 }
@@ -1079,7 +1079,7 @@
     overflow: auto;
 }
 
-/* ── 表单（编辑器） ── */
+/* ── 表單（編輯器） ── */
 .mix-form-label {
     display: block;
     font-size: 11.5px;
@@ -1159,7 +1159,7 @@
     cursor: pointer;
 }
 
-/* ── 对局画面 ── */
+/* ── 對局畫面 ── */
 .mix-game {
     position: absolute;
     inset: 0;
@@ -1175,14 +1175,14 @@
     inset: 0;
     background-size: cover;
     background-position: center 20%;
-    /* 观感微调（对局右上角亮度按钮）：模糊只作用于封面层；
-       scale 略放大盖掉 blur 的透明毛边 */
+    /* 觀感微調（對局右上角亮度按鈕）：模糊只作用於封面層；
+       scale 略放大蓋掉 blur 的透明毛邊 */
     filter: blur(var(--mix-bg-blur, 0px));
     transform: scale(1.03);
 }
 
-/* 负亮度的追加压暗层：蒙版全开之外再匀压一层黑（--mix-bg-dim 0~0.4），
-   给"默认还不够暗"的亮封面用；在 ::after 之下叠加，互不干扰 */
+/* 負亮度的追加壓暗層：蒙版全開之外再勻壓一層黑（--mix-bg-dim 0~0.4），
+   給"預設還不夠暗"的亮封面用；在 ::after 之下疊加，互不干擾 */
 .mix-game-bg::before {
     content: "";
     position: absolute;
@@ -1191,8 +1191,8 @@
     opacity: var(--mix-bg-dim, 0);
 }
 
-/* 三段蒙版：顶部压暗保标题、中段轻纱、底部沉底保正文；
-   --mix-bg-mask 是提亮系数（1=原样，0=无蒙版），来自观感微调 */
+/* 三段蒙版：頂部壓暗保標題、中段輕紗、底部沉底保正文；
+   --mix-bg-mask 是提亮係數（1=原樣，0=無蒙版），來自觀感微調 */
 .mix-game-bg::after {
     content: "";
     position: absolute;
@@ -1207,7 +1207,7 @@
     );
 }
 
-/* ── 背景观感微调弹层（亮度按钮） ── */
+/* ── 背景觀感微調彈層（亮度按鈕） ── */
 .mix-bgtune-mask {
     position: absolute;
     inset: 0;
@@ -1291,8 +1291,8 @@
     transition: opacity 0.18s ease;
 }
 
-/* 入场幕布：头几百毫秒里沙盒 iframe 连着报高、内容反复长高，
-   这段时间不给看——每次报高都在幕后重新钉底，揭幕时已停在正确落点 */
+/* 入場幕布：頭幾百毫秒裡沙盒 iframe 連著報高、內容反覆長高，
+   這段時間不給看——每次報高都在幕後重新釘底，揭幕時已停在正確落點 */
 .mix-game-scroll[data-entering="true"] {
     opacity: 0;
     transition: none;
@@ -1304,7 +1304,7 @@
     height: 24px;
 }
 
-/* 旧轮次懒加载：顶上一颗「查看更早」 */
+/* 舊輪次懶載入：頂上一顆「檢視更早」 */
 .mix-load-more {
     display: block;
     margin: 6px auto 14px;
@@ -1324,23 +1324,23 @@
     color: var(--mix-violet);
 }
 
-/* AI 正文：无气泡全宽，左右对称 */
+/* AI 正文：無氣泡全寬，左右對稱 */
 .mix-prose {
     margin: 14px 0;
     font-size: 14px;
-    /* 段内行距收一点：段内越紧，段间那道空隙越显眼，一眼就能数出几段 */
+    /* 段內行距收一點：段內越緊，段間那道空隙越顯眼，一眼就能數出幾段 */
     line-height: 1.75;
-    /* 叙述比界面文字暗一档：界面要一眼看清，长段落要耐读 */
+    /* 敘述比介面文字暗一檔：介面要一眼看清，長段落要耐讀 */
     color: var(--mix-prose);
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
 }
 
-/* 叙述单独留一条规则：装饰材料要改叙述色时有正经的钩子，不必去动容器 */
+/* 敘述單獨留一條規則：裝飾材料要改敘述色時有正經的鉤子，不必去動容器 */
 .mix-narration {
     color: var(--mix-prose);
 }
 
-/* 正文里的 HTML 片段：沙盒框，透明底，占满一行，不吃首行缩进 */
+/* 正文裡的 HTML 片段：沙盒框，透明底，佔滿一行，不吃首行縮排 */
 .mix-html-block {
     margin: 0 0 15px;
     text-indent: 0;
@@ -1350,7 +1350,7 @@
     margin-bottom: 0;
 }
 
-/* 代码块：等宽、可横向滚，不吃首行缩进 */
+/* 程式碼塊：等寬、可橫向滾，不吃首行縮排 */
 .mix-code {
     margin: 0 0 15px;
     padding: 10px 12px;
@@ -1369,7 +1369,7 @@
     margin-bottom: 0;
 }
 
-/* 首行缩进两字，书籍排版。场景过场行（.mix-scene）是同级的另一种段，不吃缩进 */
+/* 首行縮排兩字，書籍排版。場景過場行（.mix-scene）是同級的另一種段，不吃縮排 */
 .mix-para {
     margin: 0 0 15px;
     text-indent: 2em;
@@ -1379,7 +1379,7 @@
     margin-bottom: 0;
 }
 
-/* 对白：颜色之外再加半档字重——一屏里最先被扫到的就该是它 */
+/* 對白：顏色之外再加半檔字重——一屏裡最先被掃到的就該是它 */
 .mix-dialogue {
     color: var(--mix-speech);
     font-weight: 500;
@@ -1390,7 +1390,7 @@
     color: rgba(var(--mix-prose-rgb), 0.72);
 }
 
-/* 强调：另一个色相 + 更重的字重，跳得起来 */
+/* 強調：另一個色相 + 更重的字重，跳得起來 */
 .mix-accent {
     color: var(--mix-emphasis);
     font-weight: 600;
@@ -1404,20 +1404,20 @@
     color: var(--mix-faint);
 }
 
-/* 玩家气泡：右侧 */
+/* 玩家氣泡：右側 */
 .mix-user-turn {
     display: flex;
     justify-content: flex-end;
     margin: 14px 0;
 }
 
-/* 带操作行时纵向排：气泡在上、图标行贴在下 */
+/* 帶操作行時縱向排：氣泡在上、圖示行貼在下 */
 .mix-user-turn[data-with-actions="true"] {
     flex-direction: column;
     align-items: flex-end;
 }
 
-/* ── 每条消息下方的操作行（复制/回溯/编辑）── */
+/* ── 每條訊息下方的操作行（複製/回溯/編輯）── */
 .mix-turn-actions {
     display: flex;
     gap: 16px;
@@ -1453,12 +1453,12 @@
     transform: scale(0.9);
 }
 
-/* AI 轮外层：只作分组，不改排版 */
+/* AI 輪外層：只作分組，不改排版 */
 .mix-assistant-turn {
     margin: 0 0 6px;
 }
 
-/* 消息就地编辑 */
+/* 訊息就地編輯 */
 .mix-turn-edit {
     margin: 10px 0;
 }
@@ -1482,7 +1482,7 @@
     word-break: break-word;
 }
 
-/* 小票：全宽，透明壳——卡片长什么样由作者的渲染代码全权决定，直接浮在底图上 */
+/* 小票：全寬，透明殼——卡片長什麼樣由作者的渲染程式碼全權決定，直接浮在底圖上 */
 .mix-ticket-wrap {
     margin: 4px 0 14px;
 }
@@ -1509,10 +1509,10 @@
     50% { opacity: 1; transform: translateY(-3px); }
 }
 
-/* 输入区 */
-/* ── 机括挂点 ──
-   按钮位：宿主画的图标按钮（标题栏/输入栏），点击开合下方的停靠面板；
-   流内位：嵌进滚动流的内嵌卡。按钮与容器都是宿主的，沙盒只画格子里的内容 */
+/* 輸入區 */
+/* ── 機括掛點 ──
+   按鈕位：宿主畫的圖示按鈕（標題欄/輸入欄），點選開合下方的停靠面板；
+   流內位：嵌進滾動流的內嵌卡。按鈕與容器都是宿主的，沙盒只畫格子裡的內容 */
 .mix-slot-btn {
     font-size: 15px;
     line-height: 1;
@@ -1577,18 +1577,18 @@
     gap: 8px;
     padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
     /*
-     * 透明质感：底下是角色封面，输入栏原来压了 86% 的实底，比正文区那层蒙版深出一大截，
-     * 遇上浅色封面就是横在底部的一条黑砖。改成上浅下深的薄纱，可读性交给毛玻璃，
-     * 而不是交给不透明度——上缘几乎接得住正文区的底，往下才慢慢沉下来托住输入框。
+     * 透明質感：底下是角色封面，輸入欄原來壓了 86% 的實底，比正文區那層蒙版深出一大截，
+     * 遇上淺色封面就是橫在底部的一條黑磚。改成上淺下深的薄紗，可讀性交給毛玻璃，
+     * 而不是交給不透明度——上緣幾乎接得住正文區的底，往下才慢慢沉下來托住輸入框。
      */
     background: linear-gradient(180deg, rgba(11, 11, 16, 0.26) 0%, rgba(11, 11, 16, 0.55) 100%);
-    /* iOS 15.4 之前只认带前缀的写法，不写这一行在旧 Safari 上就是一块死底 */
+    /* iOS 15.4 之前只認帶字首的寫法，不寫這一行在舊 Safari 上就是一塊死底 */
     -webkit-backdrop-filter: blur(22px) saturate(140%);
     backdrop-filter: blur(22px) saturate(140%);
     border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
 
-/* 不支持毛玻璃的浏览器退回实底：没有模糊撑着，薄纱压不住浅色封面上的字 */
+/* 不支援毛玻璃的瀏覽器退回實底：沒有模糊撐著，薄紗壓不住淺色封面上的字 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .mix-game-inputbar {
         background: rgba(11, 11, 16, 0.86);
@@ -1639,7 +1639,7 @@
     pointer-events: none;
 }
 
-/* 开场选择 */
+/* 開場選擇 */
 .mix-opening-option {
     display: block;
     width: 100%;
@@ -1679,7 +1679,7 @@
     pointer-events: none;
 }
 
-/* ── 酒单/大厅：数据行 · 点赞 · 评论 ── */
+/* ── 酒單/大廳：資料行 · 點贊 · 評論 ── */
 .mix-mat-stats {
     margin-top: 5px;
     font-size: 10px;
@@ -1716,13 +1716,13 @@
     border-bottom: 1px solid var(--mix-line);
 }
 
-/* 删除请求在途：整条压暗防止误触，按钮文字改「删除中…」 */
+/* 刪除請求在途：整條壓暗防止誤觸，按鈕文字改「刪除中…」 */
 .mix-comment[data-deleting="true"] {
     opacity: 0.45;
     pointer-events: none;
 }
 
-/* 点赞请求在途：微暗示意，防连点 */
+/* 點贊請求在途：微暗示意，防連點 */
 .mix-like-btn[data-pending="true"] {
     opacity: 0.5;
 }
@@ -1798,7 +1798,7 @@
     min-width: 0;
 }
 
-/* ── 创作工坊：示例对话编辑 · 装饰试穿台 ── */
+/* ── 創作工坊：示例對話編輯 · 裝飾試穿臺 ── */
 .mix-example-list {
     display: flex;
     flex-direction: column;
@@ -1841,15 +1841,15 @@
     color: var(--mix-gold);
 }
 
-/* 装饰试穿台：模拟对局画面的底色，让 CSS 效果所见即所得 */
+/* 裝飾試穿臺：模擬對局畫面的底色，讓 CSS 效果所見即所得 */
 .mix-garnish-stage {
     margin-top: 8px;
     padding: 14px 16px;
     border-radius: 14px;
     background: linear-gradient(180deg, rgba(11, 11, 16, 0.55), rgba(11, 11, 16, 0.94)), var(--mix-panel-2);
     border: 1px solid var(--mix-line);
-    /* 保命护栏会往作用域根钉 display:flex（对局根 .mix-game 是 flex column）；
-       舞台不写方向会落到默认 row，整台内容被挤成一字一列——跟对局根保持同构 */
+    /* 保命護欄會往作用域根釘 display:flex（對局根 .mix-game 是 flex column）；
+       舞臺不寫方向會落到預設 row，整臺內容被擠成一字一列——跟對局根保持同構 */
     display: flex;
     flex-direction: column;
 }
@@ -1858,7 +1858,7 @@
     margin: 0;
 }
 
-/* ── 编辑器导语 · 提示词结构速查 ── */
+/* ── 編輯器導語 · 提示詞結構速查 ── */
 .mix-guide {
     margin: 4px 0 6px;
     padding: 12px 14px;
@@ -1889,7 +1889,7 @@
     color: var(--mix-faint);
 }
 
-/* 指引卡底部的一排两个动作：等宽、占满整行 */
+/* 指引卡底部的一排兩個動作：等寬、佔滿整行 */
 .mix-guide-actions {
     margin-top: 11px;
     display: grid;
@@ -1903,7 +1903,7 @@
     justify-content: center;
     gap: 5px;
     white-space: nowrap;
-    /* 两列等宽，右边那颗字多：允许收缩、少给内边距，窄屏上才不溢出 */
+    /* 兩列等寬，右邊那顆字多：允許收縮、少給內邊距，窄屏上才不溢位 */
     min-width: 0;
     -webkit-appearance: none;
     appearance: none;
@@ -1929,7 +1929,7 @@
     flex: 0 0 auto;
 }
 
-/* 制作说明弹层：复制按钮 + 委托词原文 */
+/* 製作說明彈層：複製按鈕 + 委託詞原文 */
 .mix-craft-copy {
     margin-top: 12px;
     width: 100%;
@@ -2029,7 +2029,7 @@
     color: var(--mix-faint);
 }
 
-/* ── 吧台内层 tab：创建配方 / 我的配方 ── */
+/* ── 吧檯內層 tab：建立配方 / 我的配方 ── */
 .mix-subtabs {
     display: flex;
     gap: 4px;
@@ -2058,7 +2058,7 @@
     font-weight: 600;
 }
 
-/* 创建配方：槽位轮盘 + 调配按钮在剩余空间里垂直居中 */
+/* 建立配方：槽位輪盤 + 調配按鈕在剩餘空間裡垂直居中 */
 .mix-body[data-fill="true"] {
     display: flex;
     flex-direction: column;
@@ -2077,7 +2077,7 @@
     padding-top: 0;
 }
 
-/* ── 特调卡：图标按钮 + 更多操作单 ── */
+/* ── 特調卡：圖示按鈕 + 更多操作單 ── */
 .mix-round-btn {
     display: flex;
     align-items: center;
@@ -2159,7 +2159,7 @@
     color: #e2a3a3;
 }
 
-/* ── 海报式材料卡（有封面的，基本都是角色卡）── */
+/* ── 海報式材料卡（有封面的，基本都是角色卡）── */
 .mix-mat-card[data-poster="true"] {
     position: relative;
     aspect-ratio: 3 / 4.4;
@@ -2208,7 +2208,7 @@
     line-height: 1.6;
 }
 
-/* 底部渐变纱：让压在图上的文字任何封面都读得清 */
+/* 底部漸變紗：讓壓在圖上的文字任何封面都讀得清 */
 .mix-poster-veil {
     position: absolute;
     left: 0;
@@ -2224,9 +2224,9 @@
     );
 }
 
-/* 缩样卡（实时缩样 data-live / 渲染缩略图封面 data-flow）：缩样本身就是内容，
-   文字压上去会挡住看的东西——文案区改走文档流，落在缩样下面单独一段。
-   角色卡等配图海报仍用压图 + 渐变纱的经典样式 */
+/* 縮樣卡（即時縮樣 data-live / 渲染縮圖封面 data-flow）：縮樣本身就是內容，
+   文字壓上去會擋住看的東西——文案區改走文件流，落在縮樣下面單獨一段。
+   角色卡等配圖海報仍用壓圖 + 漸變紗的經典樣式 */
 .mix-mat-card[data-poster="true"][data-live="true"] .mix-poster-veil,
 .mix-mat-card[data-poster="true"][data-flow="true"] .mix-poster-veil {
     position: static;
@@ -2246,7 +2246,7 @@
     overflow: hidden;
 }
 
-/* 一句话介绍与标签各占一行，装不下就省略号——完整内容在详情弹窗里 */
+/* 一句話介紹與標籤各佔一行，裝不下就省略號——完整內容在詳情彈窗裡 */
 .mix-poster-hook {
     margin-top: 4px;
     font-size: 11px;
@@ -2272,17 +2272,17 @@
     color: rgba(255, 255, 255, 0.5);
 }
 
-/* 无封面材料：图标区加高，别矮成一条 */
+/* 無封面材料：圖示區加高，別矮成一條 */
 .mix-mat-glyph {
     height: 104px;
 }
 
-/* 技法类视觉材料（小票/装饰/尾调）：同为海报卡，比角色卡矮一档 */
+/* 技法類視覺材料（小票/裝飾/尾調）：同為海報卡，比角色卡矮一檔 */
 .mix-mat-card[data-poster="true"]:not([data-kind="character"]) {
     aspect-ratio: 3 / 3.8;
 }
 
-/* ── 纯文本材料（基底/风味/杯型/苦精）：不配图，单列横条 ── */
+/* ── 純文本材料（基底/風味/杯型/苦精）：不配圖，單列橫條 ── */
 .mix-mat-list {
     display: flex;
     flex-direction: column;
@@ -2321,7 +2321,7 @@
     color: var(--mix-gold);
 }
 
-/* 对局内修改方案：角色卡槽锁定态（卡槽轮与横条两种形态都认） */
+/* 對局內修改方案：角色卡槽鎖定態（卡槽輪與橫條兩種形態都認） */
 .mix-mat-row[data-locked="true"],
 .mix-slot[data-locked="true"] {
     opacity: 0.55;
@@ -2332,7 +2332,7 @@
     transform: none;
 }
 
-/* 消息编辑大弹窗的输入区 */
+/* 訊息編輯大彈窗的輸入區 */
 .mix-edit-large {
     min-height: 52vh;
     margin-top: 10px;
@@ -2346,7 +2346,7 @@
     padding: 0;
 }
 
-/* ── 确认弹窗 ── */
+/* ── 確認彈窗 ── */
 .mix-confirm-mask {
     position: absolute;
     inset: 0;
@@ -2429,37 +2429,37 @@
     font-weight: 600;
 }
 
-/* 角色卡缺图时的占位面：和封面同尺寸，保证同一类卡片等高 */
-/* 自动封面：没配封面的小票/装饰/尾调用自己的渲染缩样当海报——
-   缩样走文档流（HalfScale 已把高度量成实际渲染高度的一半），
-   卡片高度跟着内容走；pointer-events 关掉免得 iframe 抢卡片的点击 */
+/* 角色卡缺圖時的佔位面：和封面同尺寸，保證同一類卡片等高 */
+/* 自動封面：沒配封面的小票/裝飾/尾呼叫自己的渲染縮樣當海報——
+   縮樣走文件流（HalfScale 已把高度量成實際渲染高度的一半），
+   卡片高度跟著內容走；pointer-events 關掉免得 iframe 搶卡片的點選 */
 .mix-poster-flow {
     position: relative;
     pointer-events: none;
 }
 
-/* 有缩样的海报卡：放开固定比例，高度由缩样决定；给个下限护住底部文案区。
-   data-flow 是小票/尾调的静态封面（渲染缩样拍成的图）：同样随内容走 */
+/* 有縮樣的海報卡：放開固定比例，高度由縮樣決定；給個下限護住底部文案區。
+   data-flow 是小票/尾調的靜態封面（渲染縮樣拍成的圖）：同樣隨內容走 */
 .mix-mat-card[data-poster="true"][data-live="true"],
 .mix-mat-card[data-poster="true"][data-flow="true"] {
     aspect-ratio: auto;
     min-height: 96px;
 }
 
-/* 缩样封面回到文档流按原比例摆：固定海报框 + object-fit: cover 会把
-   收起状态的矮小票放大裁剪成一条，和酒柜的实时缩样对不上 */
+/* 縮樣封面回到文件流按原比例擺：固定海報框 + object-fit: cover 會把
+   收起狀態的矮小票放大裁剪成一條，和酒櫃的即時縮樣對不上 */
 .mix-mat-card[data-poster="true"][data-flow="true"] .mix-mat-cover {
     position: static;
     height: auto;
     aspect-ratio: auto;
-    /* 与酒柜实时缩样同一个下限（HalfScale 的 60px）：折叠条这类矮渲染贴顶摆，
-       底下留出空档，不会只剩一条紧贴文字；contain 保证图不被拉伸 */
+    /* 與酒櫃即時縮樣同一個下限（HalfScale 的 60px）：摺疊條這類矮渲染貼頂擺，
+       底下留出空檔，不會只剩一條緊貼文字；contain 保證圖不被拉伸 */
     min-height: 60px;
     object-fit: contain;
     object-position: top;
 }
 
-/* 缩样卡上的作者标签：不压封面，落在文字区名字上方 */
+/* 縮樣卡上的作者標籤：不壓封面，落在文字區名字上方 */
 .mix-poster-author[data-inline="true"] {
     position: static;
     display: inline-block;
@@ -2480,7 +2480,7 @@
         var(--mix-panel-2);
 }
 
-/* 非角色卡若配了图，压成固定高度的缩略图，同类之间仍然等高 */
+/* 非角色卡若配了圖，壓成固定高度的縮圖，同類之間仍然等高 */
 .mix-mat-thumb {
     display: block;
     width: 100%;
@@ -2488,7 +2488,7 @@
     object-fit: cover;
 }
 
-/* ── 详情弹层的封面蒙版底（角色卡） ── */
+/* ── 詳情彈層的封面蒙版底（角色卡） ── */
 .mix-sheet {
     position: relative;
 }
@@ -2521,12 +2521,12 @@
     z-index: 1;
 }
 
-/* 开场画布块（详情页内） */
+/* 開場畫布塊（詳情頁內） */
 .mix-canvas-block {
     margin: 6px 0 4px;
 }
 
-/* 画布预览舞台：模拟详情页的封面蒙版底 */
+/* 畫布預覽舞臺：模擬詳情頁的封面蒙版底 */
 .mix-canvas-stage {
     position: relative;
     margin-top: 8px;
@@ -2554,29 +2554,29 @@
     padding: 12px;
 }
 
-/* ── 对局内的尾调：接在正文后面，上缘一道细金线与对话断开 ── */
+/* ── 對局內的尾調：接在正文後面，上緣一道細金線與對話斷開 ── */
 .mix-encore-inline {
     margin: 20px 0 6px;
     padding-top: 16px;
     border-top: 1px solid rgba(217, 176, 106, 0.22);
 }
-/* 对局内的开场画布：故事扉页，下缘一道细金分隔与正文断开 */
+/* 對局內的開場畫布：故事扉頁，下緣一道細金分隔與正文斷開 */
 .mix-game-canvas {
     margin: 4px 0 18px;
     padding-bottom: 16px;
     border-bottom: 1px solid rgba(217, 176, 106, 0.22);
 }
 
-/* AI 小剧场：按轮渲染在状态栏之后 */
+/* AI 小劇場：按輪渲染在狀態列之後 */
 .mix-encore-turn {
     margin: 4px 0 16px;
 }
 
 /* ══════════════════════════════════════════
-   一格叠多件 + 生效条件
+   一格疊多件 + 生效條件
    ══════════════════════════════════════════ */
 
-/* 槽位卡里的叠层预览：第二件起列出名字与条件 */
+/* 槽位卡里的疊層預覽：第二件起列出名字與條件 */
 .mix-slot-stack {
     display: flex;
     flex-direction: column;
@@ -2604,14 +2604,14 @@
     color: var(--mix-faint);
 }
 
-/* 单件时的条件说明（不设条件就不显示这行） */
+/* 單件時的條件說明（不設條件就不顯示這行） */
 .mix-slot-when {
     font-size: 10px;
     color: var(--mix-violet);
     opacity: 0.8;
 }
 
-/* ── 槽位编辑弹层 ── */
+/* ── 槽位編輯彈層 ── */
 .mix-stack-list {
     display: flex;
     flex-direction: column;
@@ -2626,7 +2626,7 @@
     padding: 10px 12px;
     border-radius: 14px;
     background: var(--mix-panel);
-    /* 长按拖动排序：不让系统弹出选中/长按菜单；竖向滚动仍交给浏览器，长按成立后再由脚本拦 */
+    /* 長按拖動排序：不讓系統彈出選中/長按選單；豎向滾動仍交給瀏覽器，長按成立後再由指令碼攔 */
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
@@ -2688,7 +2688,7 @@
     font-weight: 400;
 }
 
-/* 「什么时候出现」：点它进条件编辑 */
+/* 「什麼時候出現」：點它進條件編輯 */
 .mix-stack-when {
     align-self: flex-start;
     border: none;
@@ -2734,7 +2734,7 @@
     cursor: default;
 }
 
-/* ── 条件编辑 ── */
+/* ── 條件編輯 ── */
 .mix-cond-target {
     font-size: 12px;
     color: var(--mix-dim);
@@ -2769,7 +2769,7 @@
     min-width: 0;
 }
 
-/* 行内填空：数字窄、文本宽，都不跳行 */
+/* 行內填空：數字窄、文本寬，都不跳行 */
 .mix-cond-num,
 .mix-cond-val,
 .mix-cond-text,
@@ -2789,7 +2789,7 @@
     text-align: center;
 }
 
-/* 变量比较的值：可能是数字也可能是文字（时段=深夜），比数字框宽一点 */
+/* 變數比較的值：可能是數字也可能是文字（時段=深夜），比數字框寬一點 */
 .mix-cond-val {
     width: 76px;
     text-align: center;
@@ -2811,10 +2811,10 @@
 }
 
 /* ══════════════════════════════════════════
-   记住的值：小票里的声明 + 对局里的状态条
+   記住的值：小票裡的宣告 + 對局裡的狀態條
    ══════════════════════════════════════════ */
 
-/* 编辑器：从契约里认出来的字段，点一下就记住 */
+/* 編輯器：從契約裡認出來的欄位，點一下就記住 */
 .mix-var-suggest {
     display: flex;
     flex-wrap: wrap;
@@ -2870,7 +2870,7 @@
     margin-bottom: 10px;
 }
 
-/* 对局：顶栏下的状态条，没有任何值时整条不渲染 */
+/* 對局：頂欄下的狀態條，沒有任何值時整條不渲染 */
 .mix-state-bar {
     flex: 0 0 auto;
     position: relative;
@@ -2943,17 +2943,17 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* 机括：起手式与开关的小胶囊 */
+/* 機括：起手式與開關的小膠囊 */
 .mix-dock-row {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
 }
 
-/* 修改方案弹窗里的操作行：几颗 chip 平分撑满一排（容器本体定义在机括段落） */
+/* 修改方案彈窗裡的操作行：幾顆 chip 平分撐滿一排（容器本體定義在機括段落） */
 .mix-panel-ops .mix-dock-chip {
     flex: 1;
-    /* 四颗并排要在 390 宽的屏上对齐上方文字：允许收窄，实在放不下就截尾，不许挤出去 */
+    /* 四顆並排要在 390 寬的屏上對齊上方文字：允許收窄，實在放不下就截尾，不許擠出去 */
     min-width: 0;
     text-align: center;
     white-space: nowrap;
@@ -2963,7 +2963,7 @@
     padding-right: 4px;
 }
 
-/* 回传轮数调节行 */
+/* 回傳輪數調節行 */
 .mix-histlimit {
     display: flex;
     align-items: center;
@@ -3011,9 +3011,9 @@
 }
 
 /* ══════════════════════════════════════════
-   机括的常驻界面与停靠位
-   位置一律由应用排布：界面只能选停靠位，不能自己定坐标——
-   否则三件机括一起糊满屏幕，输入框都点不到。
+   機括的常駐介面與停靠位
+   位置一律由應用排布：介面只能選停靠位，不能自己定座標——
+   否則三件機括一起糊滿螢幕，輸入框都點不到。
    ══════════════════════════════════════════ */
 
 .mix-panel-layer {
@@ -3024,8 +3024,8 @@
 }
 
 /*
- * 面板的位置与尺寸全部由内联样式给（百分比，来自材料自己写的摆放），
- * 这里只管长相。宿主不再规定"能摆在哪"——那是创作者的事。
+ * 面板的位置與尺寸全部由內聯樣式給（百分比，來自材料自己寫的擺放），
+ * 這裡只管長相。宿主不再規定"能擺在哪"——那是創作者的事。
  */
 .mix-panel {
     position: absolute;
@@ -3036,7 +3036,7 @@
     overflow: hidden;
 }
 
-/* 底板：应用画的圆角暗底。作者自己画背景时把 plate 关掉，这一层就整个消失 */
+/* 底板：應用畫的圓角暗底。作者自己畫背景時把 plate 關掉，這一層就整個消失 */
 .mix-panel:not([data-plate="false"]) {
     border-radius: 14px;
     background: rgba(10, 9, 16, 0.72);
@@ -3046,8 +3046,8 @@
 }
 
 /*
- * 位置与尺寸走过渡：界面自己调 mix.move / mix.size 时是滑过去的，不是跳过去的。
- * 正在拖的时候必须关掉，否则面板会跟着手指一路追尾。
+ * 位置與尺寸走過渡：介面自己調 mix.move / mix.size 時是滑過去的，不是跳過去的。
+ * 正在拖的時候必須關掉，否則面板會跟著手指一路追尾。
  */
 .mix-panel {
     transition: left 0.26s cubic-bezier(0.32, 0.72, 0, 1), top 0.26s cubic-bezier(0.32, 0.72, 0, 1),
@@ -3059,7 +3059,7 @@
     transition: none;
 }
 
-/* 把手条：带名字与收起箭头，按住整条可拖 */
+/* 把手條：帶名字與收起箭頭，按住整條可拖 */
 .mix-panel-bar {
     flex: 0 0 auto;
     display: flex;
@@ -3095,8 +3095,8 @@
 }
 
 /*
- * 界面所在的那一块。iframe 绝对定位铺满它——作者填了「按多宽排版」时，
- * iframe 会先按那个宽度铺开再整体缩回来，得有个固定的框把它裁住。
+ * 介面所在的那一塊。iframe 絕對定位鋪滿它——作者填了「按多寬排版」時，
+ * iframe 會先按那個寬度鋪開再整體縮回來，得有個固定的框把它裁住。
  */
 .mix-panel-stage {
     position: relative;
@@ -3116,7 +3116,7 @@
     background: transparent;
 }
 
-/* 右下角的缩放把手，只有摆放里开了 resize 才画 */
+/* 右下角的縮放把手，只有擺放裡開了 resize 才畫 */
 .mix-panel-grip {
     position: absolute;
     right: 0;
@@ -3139,8 +3139,8 @@
 }
 
 /*
- * 拖动期间盖住整屏。不这么做的话指针一进 iframe，pointermove 就被沙盒吃掉，
- * 拖起来走走停停。挂在 body 上（见组件里的 portal），不能挂在面板里。
+ * 拖動期間蓋住整屏。不這麼做的話指標一進 iframe，pointermove 就被沙盒吃掉，
+ * 拖起來走走停停。掛在 body 上（見元件裡的 portal），不能掛在面板裡。
  */
 .mix-panel-catch {
     position: fixed;
@@ -3151,14 +3151,14 @@
 .mix-panel-catch[data-mode="move"] { cursor: grabbing; }
 .mix-panel-catch[data-mode="size"] { cursor: nwse-resize; }
 
-/* 对局里的逃生口：一键收起全部机括界面 / 把拖乱的位置归位 */
+/* 對局裡的逃生口：一鍵收起全部機括介面 / 把拖亂的位置歸位 */
 .mix-panel-ops {
     display: flex;
     gap: 6px;
     margin: 8px 0 2px;
 }
 
-/* 正在写的那一段：与落库后的正文同一套排版，只在末尾加一个光标示意还没写完 */
+/* 正在寫的那一段：與落庫後的正文同一套排版，只在末尾加一個游標示意還沒寫完 */
 .mix-live-turn .mix-prose > :last-child::after {
     content: "";
     display: inline-block;
@@ -3175,12 +3175,12 @@
     50%, 100% { opacity: 0; }
 }
 
-/* ── 编辑器里的机括试摆：一块按对局画面比例画的舞台，面板真的落在上面 ── */
+/* ── 編輯器裡的機括試擺：一塊按對局畫面比例畫的舞臺，面板真的落在上面 ── */
 .mix-mech-stage {
     position: relative;
     margin-top: 8px;
     width: 100%;
-    /* 长宽比在组件里按对局画面实测后写进内联样式，这里只兜个底 */
+    /* 長寬比在元件裡按對局畫面實測後寫進內聯樣式，這裡只兜個底 */
     aspect-ratio: 9 / 19.5;
     border-radius: 14px;
     border: 1px solid var(--mix-line);
@@ -3243,13 +3243,13 @@
 }
 
 
-/* 带可执行逻辑的材料（机括）：列表与详情里都要显眼一点 */
+/* 帶可執行邏輯的材料（機括）：列表與詳情裡都要顯眼一點 */
 .mix-mat-badge[data-tone="code"] {
     background: rgba(217, 176, 106, 0.18);
     color: var(--mix-gold);
 }
 
-/* ── 连接器（酒柜页头部的弹层） ── */
+/* ── 聯結器（酒櫃頁頭部的彈層） ── */
 .mix-conn-list {
     display: flex;
     flex-direction: column;
@@ -3334,7 +3334,7 @@
     color: #ff8f8f;
 }
 
-/* ── 对白按钮：机括声明后宿主画在每句「对白」后面的小图标 ── */
+/* ── 對白按鈕：機括聲明後宿主畫在每句「對白」後面的小圖示 ── */
 .mix-say-btn {
     display: inline-flex;
     align-items: center;
@@ -3342,8 +3342,8 @@
     vertical-align: -0.18em;
     width: 1.5em;
     height: 1.5em;
-    /* 前面是全角「」」，字形自带右半边留白，这里不再加左边距（甚至往回收一点）；
-       右边补一格，别贴着后面的叙述 */
+    /* 前面是全形「」」，字形自帶右半邊留白，這裡不再加左邊距（甚至往回收一點）；
+       右邊補一格，別貼著後面的敘述 */
     margin: 0 0.3em 0 -0.08em;
     border: 1px solid rgba(141, 123, 245, 0.35);
     border-radius: 999px;
@@ -3381,8 +3381,8 @@
     50% { transform: scale(1.1); opacity: 1; }
 }
 
-/* ── 信任模式机括的坑位 ── */
-/* 每轮下方 / 最新一轮之下：一块普通的块级容器，机括自己排版 */
+/* ── 信任模式機括的坑位 ── */
+/* 每輪下方 / 最新一輪之下：一塊普通的塊級容器，機括自己排版 */
 .mix-trusted-slot {
     text-indent: 0;
 }
@@ -3391,7 +3391,7 @@
     display: none;
 }
 
-/* 悬浮层：铺满对局画面的透明层，机括画的元素自己定位；层本身不挡点击，元素挡 */
+/* 懸浮層：鋪滿對局畫面的透明層，機括畫的元素自己定位；層本身不擋點選，元素擋 */
 .mix-trusted-float {
     position: absolute;
     inset: 0;

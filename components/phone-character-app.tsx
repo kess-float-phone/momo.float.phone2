@@ -57,10 +57,10 @@ import { removeCharacterChatReferences } from "@/lib/character-chat-cleanup";
 
 type ViewType = "list" | "detail";
 
-// 画布连线：与世界观关系同步——同一对角色间的多条关系合并为一条线，标签并列显示
+// 畫布連線：與世界觀關係同步——同一對角色間的多條關係合併為一條線，標籤並列顯示
 type CanvasRelationLine = { key: string; aId: string; bId: string; labels: string[] };
 
-// 每个世界一张画布：平移缩放记忆按世界分 key（默认世界沿用旧 key，存量零迁移）
+// 每個世界一張畫布：平移縮放記憶按世界分 key（預設世界沿用舊 key，存量零遷移）
 const PAN_STORAGE_BASE_KEY = 'ai_phone_canvas_pan_v2';
 const WORLD_TAB_KEY = 'ai_phone_character_app_world_v1';
 const CHARACTER_AVATAR_MAX_BYTES = 600 * 1024;
@@ -201,7 +201,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
   const [pendingPlacementChar, setPendingPlacementChar] = useState<Character | null>(null);
   const [pendingPolaroidStyle, setPendingPolaroidStyle] = useState<number>(0);
 
-  // ── 世界卷宗：分组数据 + 当前打开的卷宗（持久记忆） ──
+  // ── 世界卷宗：分組資料 + 當前開啟的卷宗（持久記憶） ──
   const [worldGroups, setWorldGroups] = useState<CharacterWorldGroup[]>(() => loadCharacterWorldGroups());
   const [currentWorldId, setCurrentWorldId] = useState<string>(() => {
     const saved = typeof window !== "undefined" ? kvGet(WORLD_TAB_KEY) : null;
@@ -212,7 +212,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
     window.addEventListener(CHARACTER_WORLDS_UPDATED_EVENT, reload);
     return () => window.removeEventListener(CHARACTER_WORLDS_UPDATED_EVENT, reload);
   }, []);
-  // 记忆的世界可能已被删除 → 回落默认卷宗
+  // 記憶的世界可能已被刪除 → 回落預設卷宗
   const safeWorldId = worldGroups.some(g => g.id === currentWorldId) ? currentWorldId : DEFAULT_CHARACTER_WORLD_ID;
   function selectWorldId(worldId: string) {
     setCurrentWorldId(worldId);
@@ -222,7 +222,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
   function updateChars(next: Character[]) {
     setCharacters(next);
     saveCharacters(next);
-    // 角色增删会影响世界成员归属（normalize），同步刷新分组
+    // 角色增刪會影響世界成員歸屬（normalize），同步重新整理分組
     setWorldGroups(loadCharacterWorldGroups());
   }
 
@@ -280,7 +280,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
             onStartCharPlacement={(char: Character) => setPendingPlacementChar(char)}
             onPlacementDone={(placed: Character) => {
               setPendingPlacementChar(null);
-              // 新建/导入的角色放进当前打开的卷宗（normalize 默认丢进默认世界）
+              // 新建/匯入的角色放進當前開啟的卷宗（normalize 預設丟進預設世界）
               if (safeWorldId !== DEFAULT_CHARACTER_WORLD_ID) {
                 moveCharacterToWorld(placed.id, safeWorldId);
               } else {
@@ -310,7 +310,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
               const existing = view.id ? characters.find((c) => c.id === view.id) : null;
               if (existing) {
                 const nextVersion = createVersion
-                  ? backupCharacterVersion(existing, "manual", "手动编辑前备份")
+                  ? backupCharacterVersion(existing, "manual", "手動編輯前備份")
                   : overwriteCharacterVersion(existing.id);
                 const updated: Character = {
                   ...existing,
@@ -320,14 +320,14 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
                 updateChars(characters.map((c) => (c.id === existing.id ? updated : c)));
                 setView({ type: "detail", id: existing.id, isEditing: false });
                 onNotice(createVersion
-                  ? `已备份旧卡，当前为 V${nextVersion}`
-                  : `已覆盖旧版本，当前为 V${nextVersion}`);
+                  ? `已備份舊卡，當前為 V${nextVersion}`
+                  : `已覆蓋舊版本，當前為 V${nextVersion}`);
               } else {
                 const newChar = createCharacter(data);
                 newChar.polaroidStyle = pendingPolaroidStyle;
                 setPendingPlacementChar(newChar);
                 setView({ type: "list", id: null, isEditing: false });
-                onNotice("点击画布放置角色");
+                onNotice("點選畫布放置角色");
               }
             }}
             onRestoreVersion={(version) => {
@@ -342,7 +342,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
               };
               updateChars(characters.map((c) => (c.id === existing.id ? restored : c)));
               setView({ type: "detail", id: existing.id, isEditing: false });
-              onNotice(`已切换到 V${activeVersion}，未创建新版本`);
+              onNotice(`已切換到 V${activeVersion}，未建立新版本`);
             }}
             onDelete={async () => {
               const characterId = view.id;
@@ -352,7 +352,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
                 updateChars(characters.filter((c) => c.id !== characterId));
               }
               setView({ type: "list", id: null, isEditing: false });
-              onNotice("已删除档案");
+              onNotice("已刪除檔案");
             }}
             onExportJson={() => {
               const c = view.id ? characters.find(x => x.id === view.id) : null;
@@ -362,7 +362,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
               const c = view.id ? characters.find(x => x.id === view.id) : null;
               if (c) {
                 await exportCharacterAsPng(c);
-                onNotice("导出成功");
+                onNotice("匯出成功");
               }
             }}
             onNotice={onNotice}
@@ -378,7 +378,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
   );
 }
 
-// ── 过渡动效层 ───────────────────────────────────────
+// ── 過渡動效層 ───────────────────────────────────────
 
 function FlipTransitionOverlay({ transit }: { transit: TransitionState }) {
   const { char, sourceRect, phase } = transit;
@@ -468,7 +468,7 @@ function FlipTransitionOverlay({ transit }: { transit: TransitionState }) {
 }
 
 
-// ── 列表视图（照片墙） ─────────────────────────────────────────
+// ── 列表檢視（照片牆） ─────────────────────────────────────────
 
 function CharListView({
   characters,
@@ -507,7 +507,7 @@ function CharListView({
   const [showNpcGen, setShowNpcGen] = useState(false);
   const [activeMoveChar, setActiveMoveChar] = useState<Character | null>(null);
 
-  // ── 世界卷宗：当前世界派生数据 ──
+  // ── 世界卷宗：當前世界派生資料 ──
   const currentGroup = worldGroups.find(g => g.id === currentWorldId)
     ?? worldGroups.find(g => g.id === DEFAULT_CHARACTER_WORLD_ID)
     ?? worldGroups[0];
@@ -516,7 +516,7 @@ function CharListView({
   const worldBgItems = (bgItems || []).filter(item => (item.worldId ?? DEFAULT_CHARACTER_WORLD_ID) === currentWorldId);
   const memberCounts = new Map(worldGroups.map(g => [g.id, g.memberIds.length]));
   const nameById = new Map(characters.map(c => [c.id, c.name || "未命名"]));
-  // 连线与世界观关系同步：同一对角色的多条关系合并为一条线
+  // 連線與世界觀關係同步：同一對角色的多條關係合併為一條線
   const relationLines: CanvasRelationLine[] = (() => {
     const pairs = new Map<string, CanvasRelationLine>();
     for (const relation of currentGroup?.relations ?? []) {
@@ -532,26 +532,26 @@ function CharListView({
     return [...pairs.values()];
   })();
 
-  // ── 世界卷宗：弹层与交互状态 ──
+  // ── 世界卷宗：彈層與互動狀態 ──
   const [showWorldEditor, setShowWorldEditor] = useState(false);
   const [showNewWorld, setShowNewWorld] = useState(false);
   const [dropTargetWorldId, setDropTargetWorldId] = useState<string | null>(null);
-  // 拉线：编辑模式下点照片A→照片B
+  // 拉線：編輯模式下點照片A→照片B
   const [linkFromId, setLinkFromId] = useState<string | null>(null);
   const [linkTo, setLinkTo] = useState<{ fromId: string; toId: string } | null>(null);
   const [pairSheet, setPairSheet] = useState<{ aId: string; bId: string } | null>(null);
 
-  // 切世界/退出编辑时收起拉线状态
+  // 切世界/退出編輯時收起拉線狀態
   useEffect(() => { setLinkFromId(null); setLinkTo(null); setPairSheet(null); }, [currentWorldId]);
 
-  /** 编辑模式下点拍立得：起线/落线 */
+  /** 編輯模式下點拍立得：起線/落線 */
   function handleCharEditTap(charId: string) {
     if (linkFromId === charId) { setLinkFromId(null); return; }
     if (linkFromId) { setLinkTo({ fromId: linkFromId, toId: charId }); setLinkFromId(null); return; }
     setLinkFromId(charId);
   }
 
-  /** 拖拍立得时实时检测是否悬停在某个世界 tab 上 */
+  /** 拖拍立得時即時檢測是否懸停在某個世界 tab 上 */
   function handleCharDragMoveAt(clientX: number, clientY: number) {
     const tabEl = typeof document !== "undefined"
       ? document.elementFromPoint(clientX, clientY)?.closest("[data-world-tab-id]")
@@ -560,7 +560,7 @@ function CharListView({
     setDropTargetWorldId(worldId && worldId !== currentWorldId ? worldId : null);
   }
 
-  /** 松手落在世界 tab 上：把角色归档进那份卷宗（清旧坐标，按目标画布视野自动放置） */
+  /** 鬆手落在世界 tab 上：把角色歸檔進那份卷宗（清舊座標，按目標畫布視野自動放置） */
   function handleCharDropAt(charId: string, clientX: number, clientY: number): boolean {
     setDropTargetWorldId(null);
     const tabEl = typeof document !== "undefined"
@@ -571,7 +571,7 @@ function CharListView({
     const targetGroup = worldGroups.find(g => g.id === worldId);
     if (!targetGroup) return false;
 
-    // 目标世界画布的可视区左上附近自动放置（读它的 pan 记忆）
+    // 目標世界畫布的可視區左上附近自動放置（讀它的 pan 記憶）
     let targetPan = { x: 0, y: 0, zoom: 1 };
     try {
       const raw = kvGet(worldPanKey(worldId));
@@ -587,16 +587,16 @@ function CharListView({
       : c
     ));
     moveCharacterToWorld(charId, worldId);
-    onNotice(`已归入卷宗「${targetGroup.name}」`);
+    onNotice(`已歸入卷宗「${targetGroup.name}」`);
     return true;
   }
 
-  /** 「生成配角」确认落库（支持一批）：落库逻辑与聊天名片建档共用 lib/npc-generator 的 materialize */
+  /** 「生成配角」確認落庫（支援一批）：落庫邏輯與聊天名片建檔共用 lib/npc-generator 的 materialize */
   function handleNpcGenerated(results: GeneratedSupportingCharacter[], targetId: string, allowAutoPost: boolean) {
     const newChars = results.map((result, index) =>
       materializeSupportingCharacter(result, targetId, { allowAutoPost, placementIndex: index })
     );
-    // materialize 直接写存储；这里回读刷新 React 态（onUpdateChars 会再存一次同数据，无害）
+    // materialize 直接寫儲存；這裡回讀重新整理 React 態（onUpdateChars 會再存一次同資料，無害）
     onUpdateChars(loadCharacters());
     setShowNpcGen(false);
     onNotice(`已生成配角：${newChars.map(c => `「${c.name}」`).join("")}`);
@@ -654,7 +654,7 @@ function CharListView({
 
   const [pan, setPan] = useState(() => loadWorldPan(currentWorldId));
 
-  /** 切换世界：先保存当前画布视野，再切换并载入目标画布的视野 */
+  /** 切換世界：先儲存當前畫布視野，再切換並載入目標畫布的視野 */
   function selectWorld(worldId: string) {
     if (worldId === currentWorldId) return;
     try { kvSet(worldPanKey(currentWorldId), JSON.stringify(panRef.current)); } catch { }
@@ -673,14 +673,14 @@ function CharListView({
 
   function toggleEditing() {
     if (isEditing) {
-      // Exiting edit mode → persist pan + zoom position（按当前世界）
+      // Exiting edit mode → persist pan + zoom position（按當前世界）
       try { kvSet(worldPanKey(currentWorldId), JSON.stringify(pan)); } catch { }
       setLinkFromId(null);
     }
     setIsEditing(!isEditing);
   }
 
-  /** 恢复视角：把当前世界所有已放置的卡片/道具重新框进可视范围（卡片被拖出画面找不到时用） */
+  /** 恢復視角：把當前世界所有已放置的卡片/道具重新框進可視範圍（卡片被拖出畫面找不到時用） */
   function resetViewToFit() {
     const rect = canvasElRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
@@ -693,7 +693,7 @@ function CharListView({
     if (points.length === 0) {
       next = { x: 0, y: 0, zoom: 1 };
     } else {
-      // 卡片以左上角定位，按最大卡片尺寸把包围盒补足，再留出边距
+      // 卡片以左上角定位，按最大卡片尺寸把包圍盒補足，再留出邊距
       const ITEM_W = 170, ITEM_H = 240, PAD = 40;
       const minX = Math.min(...points.map(p => p.x)) - PAD;
       const minY = Math.min(...points.map(p => p.y)) - PAD;
@@ -708,14 +708,14 @@ function CharListView({
     }
     setPan(next);
     try { kvSet(worldPanKey(currentWorldId), JSON.stringify(next)); } catch { }
-    onNotice("已恢复视角");
+    onNotice("已恢復視角");
   }
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string, type: 'char' | 'bg' } | null>(null);
   const [deleteConfirmReady, setDeleteConfirmReady] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [isAnyDragging, setIsAnyDragging] = useState(false);
   const [overTrashBin, setOverTrashBin] = useState(false);
-  // 拖拽结束（含取消）时清掉世界 tab 的归档高亮
+  // 拖拽結束（含取消）時清掉世界 tab 的歸檔高亮
   useEffect(() => { if (!isAnyDragging) setDropTargetWorldId(null); }, [isAnyDragging]);
   const trashBinRef = useRef<HTMLDivElement>(null);
   const isEditingRef = useRef(isEditing);
@@ -790,7 +790,7 @@ function CharListView({
     }
     if (!isEditing) return;
     if ((e.target as HTMLElement).closest('.char-polaroid-board-item') || (e.target as HTMLElement).closest('.char-bg-item')) return;
-    if (linkFromId) setLinkFromId(null); // 点空白处取消拉线
+    if (linkFromId) setLinkFromId(null); // 點空白處取消拉線
     isDraggingCanvasRef.current = true;
     canvasPointerIdRef.current = e.pointerId;
     startPanRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
@@ -920,7 +920,7 @@ function CharListView({
   function handleAddBgItem(type: CanvasBgItem['type']) {
     setPendingBgType(type);
     setIsPropsMenuOpen(false);
-    onNotice("点击画布放置道具");
+    onNotice("點選畫布放置道具");
   }
 
   async function handleImportFile(file: File) {
@@ -929,15 +929,15 @@ function CharListView({
       if (file.type === "application/json" || file.name.endsWith(".json")) {
         const text = await file.text();
         const data = parseCharacterFromJson(text);
-        if (!data) return onNotice("解析失败，请检查文件格式");
+        if (!data) return onNotice("解析失敗，請檢查檔案格式");
         const c = createCharacter(data);
         c.polaroidStyle = styleIdx;
         onStartCharPlacement(c);
-        onNotice("点击画布放置角色");
+        onNotice("點選畫布放置角色");
       } else if (file.type === "image/png" || file.name.endsWith(".png")) {
         const buffer = await file.arrayBuffer();
         const data = parseCharacterFromPng(buffer);
-        if (!data) return onNotice("未在 PNG 中找到角色数据");
+        if (!data) return onNotice("未在 PNG 中找到角色資料");
         let avatar = "";
         try {
           avatar = await fileToDataUrl(file);
@@ -950,15 +950,15 @@ function CharListView({
         const c = createCharacter({ ...data, avatar });
         c.polaroidStyle = styleIdx;
         onStartCharPlacement(c);
-        onNotice("点击画布放置角色");
+        onNotice("點選畫布放置角色");
       } else {
-        onNotice("请选择 .json 或 .png 文件");
+        onNotice("請選擇 .json 或 .png 檔案");
       }
     } catch (e) {
       if (e instanceof Error && e.message === CHAR_BLOCKED_FIELDS) {
-        setImportError("不支持包含开场白、场景或示例对话的角色卡");
+        setImportError("不支援包含開場白、場景或示例對話的角色卡");
       } else {
-        onNotice("解析失败，请检查文件格式");
+        onNotice("解析失敗，請檢查檔案格式");
       }
     }
   }
@@ -1078,8 +1078,8 @@ function CharListView({
               <button
                 className="flex items-center justify-center w-[34px] h-[34px] rounded-full bg-black/5 text-[#666] hover:bg-black/10 transition-colors"
                 onClick={() => resetViewToFit()}
-                aria-label="恢复视角"
-                title="恢复视角"
+                aria-label="恢復視角"
+                title="恢復視角"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M21 8V5a2 2 0 0 0-2-2h-3"></path><path d="M3 16v3a2 2 0 0 0 2 2h3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
               </button>
@@ -1091,7 +1091,7 @@ function CharListView({
                   : 'bg-black/5 text-[#666] hover:bg-black/10'
               }`}
               onClick={() => toggleEditing()}
-              aria-label="编辑排版"
+              aria-label="編輯排版"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
             </button>
@@ -1129,7 +1129,7 @@ function CharListView({
           </div>
         }
       >
-      {/* 世界卷宗标签条：每个世界一份案卷、一张画布 */}
+      {/* 世界卷宗標籤條：每個世界一份案卷、一張畫布 */}
       <WorldTabStrip
         groups={worldGroups}
         currentWorldId={currentWorldId}
@@ -1155,10 +1155,10 @@ function CharListView({
         }}
         style={{ touchAction: 'none', WebkitUserSelect: 'none', cursor: placementActive ? 'crosshair' : undefined }}
       >
-        {/* 拉线进行中的提示纸条 */}
+        {/* 拉線進行中的提示紙條 */}
         {linkFromId && (
           <div className="wt-link-hint">
-            正在从 <strong>{nameById.get(linkFromId) ?? "?"}</strong> 拉线 · 点另一张照片牵上关系，点空白处取消
+            正在從 <strong>{nameById.get(linkFromId) ?? "?"}</strong> 拉線 · 點另一張照片牽上關係，點空白處取消
           </div>
         )}
         {worldCharacters.length === 0 && worldBgItems.length === 0 ? (
@@ -1166,12 +1166,12 @@ function CharListView({
             <div className="char-empty-icon">
               <IconCamera size={44} />
             </div>
-            <p className="char-empty-text">这份卷宗还是空的</p>
-            <p className="char-empty-sub">CREATE 建人 · NPC 生成配角 · 或从别的卷宗拖人进来</p>
+            <p className="char-empty-text">這份卷宗還是空的</p>
+            <p className="char-empty-sub">CREATE 建人 · NPC 生成配角 · 或從別的卷宗拖人進來</p>
           </div>
         ) : (
           <div className="char-infinite-container absolute w-0 h-0 origin-top-left" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${pan.zoom})` }}>
-            {/* 连线原本在这里渲染，现在移到了下方，确保它覆盖在拍立得照片的上方 */}
+            {/* 連線原本在這裡渲染，現在移到了下方，確保它覆蓋在拍立得照片的上方 */}
 
             {worldBgItems.map(item => (
               <DraggableNode
@@ -1244,7 +1244,7 @@ function CharListView({
                     <button
                       className="char-polaroid-menu-btn absolute top-1 right-1 w-6 h-6 bg-black/20 text-white rounded-full flex items-center justify-center cursor-pointer hover:bg-black/40 transition-colors z-10"
                       onClick={(e) => { e.stopPropagation(); setActiveMoveChar(char); }}
-                      aria-label="转移世界"
+                      aria-label="轉移世界"
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
                     </button>
@@ -1254,7 +1254,7 @@ function CharListView({
               );
             })}
 
-            {/* 把拉线放在所有卡片的最后渲染，并设置超高 zIndex，使其盖在所有照片之上 */}
+            {/* 把拉線放在所有卡片的最後渲染，並設定超高 zIndex，使其蓋在所有照片之上 */}
             <svg className="absolute top-0 left-0 w-[10000px] h-[10000px] pointer-events-none overflow-visible" style={{ zIndex: 99999 }}>
               {relationLines.map(line => {
                 const a = worldCharacters.find(c => c.id === line.aId);
@@ -1264,12 +1264,12 @@ function CharListView({
                 const x2 = b.canvasX + 60, y2 = b.canvasY + 60;
                 return (
                   <g key={line.key}>
-                    {/* 连线阴影 (更淡的阴影) */}
+                    {/* 連線陰影 (更淡的陰影) */}
                     <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(0,0,0,0.04)" strokeWidth="2" transform="translate(1, 1.5)" strokeDasharray="6 3" />
-                    {/* 虚线（颜色更深） */}
+                    {/* 虛線（顏色更深） */}
                     <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#222222" strokeWidth="1.5" opacity={0.9} strokeDasharray="6 3" />
 
-                    {/* 图钉 (Pushpins - 更深的主色，更浅的阴影) */}
+                    {/* 圖釘 (Pushpins - 更深的主色，更淺的陰影) */}
                     <g transform={`translate(${x1}, ${y1})`}>
                       <circle cx="1.5" cy="2" r="4.5" fill="rgba(0,0,0,0.12)" />
                       <circle cx="0" cy="0" r="4.5" fill="#111111" />
@@ -1280,7 +1280,7 @@ function CharListView({
                       <circle cx="0" cy="0" r="4.5" fill="#111111" />
                       <circle cx="-1.5" cy="-1.5" r="1.5" fill="#555555" opacity="0.9" />
                     </g>
-                    {/* 关系标签 */}
+                    {/* 關係標籤 */}
                     <foreignObject
                       x={(x1 + x2) / 2 - 100}
                       y={(y1 + y2) / 2 - 15}
@@ -1342,7 +1342,7 @@ function CharListView({
         {placementActive && (
           <div className="char-placement-hint" style={{ zIndex: 999999 }}>
             <span className="char-placement-hint-finger" aria-hidden="true">👆</span>
-            <span>点击画布放置 · ESC 取消</span>
+            <span>點選畫布放置 · ESC 取消</span>
           </div>
         )}
 
@@ -1372,10 +1372,10 @@ function CharListView({
           }}
         >
           <div className="char-punched-hole-note" onClick={(e) => e.stopPropagation()}>
-            <h3>销毁确认</h3>
+            <h3>銷燬確認</h3>
             <p>{deleteConfirm.type === "char"
-              ? "角色档案、联系人及与该角色的单聊记录将一并删除；角色会从群聊成员中移除，但群聊和群聊历史会保留。此操作无法恢复。"
-              : "您确定要丢弃该物件吗？此操作将永远无法恢复。"}</p>
+              ? "角色檔案、聯絡人及與該角色的單聊記錄將一併刪除；角色會從群聊成員中移除，但群聊和群聊歷史會保留。此操作無法恢復。"
+              : "您確定要丟棄該物件嗎？此操作將永遠無法恢復。"}</p>
             <div className="char-punched-hole-btn-group">
               <button
                 className="char-punched-hole-btn"
@@ -1383,7 +1383,7 @@ function CharListView({
                 onClick={() => {
                   if (deleteConfirmReady && !deleteBusy) setDeleteConfirm(null);
                 }}
-              >驳回申请</button>
+              >駁回申請</button>
               <button className="char-punched-hole-btn danger" disabled={!deleteConfirmReady || deleteBusy} onClick={async () => {
                 if (!deleteConfirmReady || deleteBusy) return;
                 const target = deleteConfirm;
@@ -1393,18 +1393,18 @@ function CharListView({
                     await removeCharacterChatReferences(target.id);
                     clearCharacterVersions(target.id);
                     onUpdateChars(characters.filter(c => c.id !== target.id));
-                    onNotice?.("已销毁调查档案");
+                    onNotice?.("已銷燬調查檔案");
                   } else {
                     onUpdateBgItems((bgItems || []).filter(b => b.id !== target.id));
-                    onNotice?.("已销毁散落物件");
+                    onNotice?.("已銷燬散落物件");
                   }
                   setDeleteConfirm(null);
                 } catch (error) {
                   console.error("[Character] delete failed:", error);
                   setDeleteBusy(false);
-                  onNotice?.("删除失败，请重试");
+                  onNotice?.("刪除失敗，請重試");
                 }
-              }}>{deleteBusy ? "销毁中…" : "批准销毁"}</button>
+              }}>{deleteBusy ? "銷燬中…" : "批准銷燬"}</button>
             </div>
           </div>
         </div>
@@ -1412,7 +1412,7 @@ function CharListView({
 
       {importError && (
         <ConfirmDialog
-          title="导入失败"
+          title="匯入失敗"
           message={importError}
           icon={AlertCircle}
           variant="danger"
@@ -1423,7 +1423,7 @@ function CharListView({
         />
       )}
 
-      {/* NPC generator sheet — 目标角色限当前世界，生成的配角落在当前画布 */}
+      {/* NPC generator sheet — 目標角色限當前世界，生成的配角落在當前畫布 */}
       {showNpcGen && (
         <NpcGeneratorSheet
           characters={worldCharacters}
@@ -1432,7 +1432,7 @@ function CharListView({
         />
       )}
 
-      {/* 世界卷宗编辑 */}
+      {/* 世界卷宗編輯 */}
       {showWorldEditor && currentGroup && (
         <WorldCaseSheet
           group={currentGroup}
@@ -1442,7 +1442,7 @@ function CharListView({
             deleteCharacterWorldGroup(currentGroup.id);
             setShowWorldEditor(false);
             selectWorld(DEFAULT_CHARACTER_WORLD_ID);
-            onNotice("卷宗已删除，角色并回默认世界");
+            onNotice("卷宗已刪除，角色並回預設世界");
           }}
           onClose={() => setShowWorldEditor(false)}
         />
@@ -1461,7 +1461,7 @@ function CharListView({
         />
       )}
 
-      {/* 拉线：关系标签输入 */}
+      {/* 拉線：關係標籤輸入 */}
       {linkTo && currentGroup && (
         <RelationLinkDialog
           fromName={nameById.get(linkTo.fromId) ?? "?"}
@@ -1474,7 +1474,7 @@ function CharListView({
         />
       )}
 
-      {/* 关系细目：逐条剪断 */}
+      {/* 關係細目：逐條剪斷 */}
       {pairSheet && currentGroup && (
         <RelationPairSheet
           relations={(currentGroup.relations ?? []).filter(r =>
@@ -1520,8 +1520,8 @@ function CharListView({
               <div className="flex gap-1.5 justify-center">
                 {[
                   { label: '正方', cls: 'ratio-square' },
-                  { label: '竖版', cls: 'ratio-portrait' },
-                  { label: '横版', cls: 'ratio-landscape' },
+                  { label: '豎版', cls: 'ratio-portrait' },
+                  { label: '橫版', cls: 'ratio-landscape' },
                   { label: '16:9', cls: 'ratio-16-9' },
                   { label: '9:16', cls: 'ratio-9-16' },
                 ].map((style, idx) => (
@@ -1589,12 +1589,12 @@ function CharListView({
               <div className="text-center ts-12 font-bold text-[#4a3f2f] mb-3 tracking-[1px] uppercase">Add Props</div>
               <div className="flex gap-1.5 justify-center flex-wrap">
                 {([
-                  { type: 'a4' as const, label: '档案', w: 200, h: 280, scale: 0.16 },
-                  { type: 'yellow-note' as const, label: '便签', w: 110, h: 80, scale: 0.28 },
-                  { type: 'blue-note' as const, label: '传票', w: 120, h: 90, scale: 0.26 },
+                  { type: 'a4' as const, label: '檔案', w: 200, h: 280, scale: 0.16 },
+                  { type: 'yellow-note' as const, label: '便籤', w: 110, h: 80, scale: 0.28 },
+                  { type: 'blue-note' as const, label: '傳票', w: 120, h: 90, scale: 0.26 },
                   { type: 'torn' as const, label: '碎片', w: 130, h: 70, scale: 0.24 },
-                  { type: 'grid' as const, label: '网格', w: 150, h: 100, scale: 0.21 },
-                  { type: 'scrap' as const, label: '烧纸', w: 140, h: 50, scale: 0.24 },
+                  { type: 'grid' as const, label: '網格', w: 150, h: 100, scale: 0.21 },
+                  { type: 'scrap' as const, label: '燒紙', w: 140, h: 50, scale: 0.24 },
                 ]).map((item) => (
                   <button
                     key={item.type}
@@ -1633,12 +1633,12 @@ function CharListView({
         </div>
       )}
 
-      {/* 转移世界 Modal */}
+      {/* 轉移世界 Modal */}
       {activeMoveChar && (
         <div className="modal-overlay" data-ui="modal" onPointerDown={() => setActiveMoveChar(null)}>
           <div className="modal-dialog" data-ui="modal-dialog" onPointerDown={(e) => e.stopPropagation()} style={{ padding: 0, overflow: 'hidden' }}>
             <div className="modal-header" data-ui="modal-header" style={{ padding: '20px 20px 10px' }}>
-              <h3 className="modal-title" style={{ margin: 0, fontSize: '16px' }}>转移到其他卷宗</h3>
+              <h3 className="modal-title" style={{ margin: 0, fontSize: '16px' }}>轉移到其他卷宗</h3>
             </div>
             <div role="listbox" style={{ maxHeight: '40dvh', padding: '10px 16px', overflowY: 'auto' }}>
               {worldGroups.filter(g => g.id !== currentWorldId).map(group => (
@@ -1656,7 +1656,7 @@ function CharListView({
                 </button>
               ))}
               {worldGroups.filter(g => g.id !== currentWorldId).length === 0 && (
-                <div style={{ padding: '20px', textAlign: 'center', color: '#999' }}>没有其他卷宗可供转移</div>
+                <div style={{ padding: '20px', textAlign: 'center', color: '#999' }}>沒有其他卷宗可供轉移</div>
               )}
             </div>
             <div className="modal-footer" data-ui="modal-footer" style={{ padding: '10px 20px 20px' }}>
@@ -1669,7 +1669,7 @@ function CharListView({
   );
 }
 
-// ── Draggable 组件封装 ───────────────────────────────────
+// ── Draggable 元件封裝 ───────────────────────────────────
 
 function DraggableNode({
   id, x, y, rot, zIndex, children, onDragEnd, onClick, className, w, isEditing, onDeleteIntent,
@@ -1687,13 +1687,13 @@ function DraggableNode({
   onOverTrashChange?: (over: boolean) => void;
   zoom?: number;
   pinchRef?: React.RefObject<PinchState | null>;
-  /** 编辑模式下的「点按」（无位移的 tap）——用于拉线选点 */
+  /** 編輯模式下的「點按」（無位移的 tap）——用於拉線選點 */
   onEditTap?: (id: string) => void;
-  /** 拖动过程中上报指针屏幕坐标——用于世界 tab 悬停高亮 */
+  /** 拖動過程中上報指標螢幕座標——用於世界 tab 懸停高亮 */
   onDragMoveAt?: (clientX: number, clientY: number) => void;
-  /** 松手时的落点处理；返回 true 表示已被消费（如归档进其他世界），位置回弹 */
+  /** 鬆手時的落點處理；返回 true 表示已被消費（如歸檔進其他世界），位置回彈 */
   onDropAt?: (id: string, clientX: number, clientY: number) => boolean;
-  /** 使用二维位移，避免 3D 合成导致档案墙图片重采样模糊 */
+  /** 使用二維位移，避免 3D 合成導致檔案牆圖片重取樣模糊 */
   use2dTransform?: boolean;
 }) {
   const [pos, setPos] = useState({ x, y });
@@ -1771,7 +1771,7 @@ function DraggableNode({
         setPos({ x: dragStart.current.startX, y: dragStart.current.startY });
         return;
       }
-      // 落点被外部消费（如拖到世界 tab 上归档）→ 位置回弹，不落坐标
+      // 落點被外部消費（如拖到世界 tab 上歸檔）→ 位置回彈，不落座標
       if (dragStart.current.moved && onDropAt?.(id, e.clientX, e.clientY)) {
         setPos({ x: dragStart.current.startX, y: dragStart.current.startY });
         return;
@@ -1802,7 +1802,7 @@ function DraggableNode({
     if (isEditing) {
       e.stopPropagation();
       e.preventDefault();
-      // 编辑模式下无位移的点按 → 拉线选点
+      // 編輯模式下無位移的點按 → 拉線選點
       if (onEditTap) onEditTap(id);
       return;
     }
@@ -1834,7 +1834,7 @@ function DraggableNode({
 }
 
 
-// ── 绝密档案视图（详情页面） ─────────────────────────────────────────
+// ── 絕密檔案檢視（詳情頁面） ─────────────────────────────────────────
 
 function CharArchiveView({
   char,
@@ -1901,8 +1901,8 @@ function CharArchiveView({
   const [avatarBusy, setAvatarBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Ctrl+滚轮缩放：React 把 wheel 注册成被动监听，onWheel 里 preventDefault 不生效，
-  // 页面会跟着一起缩放。这里挂原生非被动监听。
+  // Ctrl+滾輪縮放：React 把 wheel 註冊成被動監聽，onWheel 裡 preventDefault 不生效，
+  // 頁面會跟著一起縮放。這裡掛原生非被動監聽。
   useEffect(() => {
     const element = previewRef.current;
     if (!element) return;
@@ -1930,7 +1930,7 @@ function CharArchiveView({
     notifyMascotPageContext({
       page: "character",
       mode: isEditing ? "editing" : "viewing",
-      label: `角色编辑 · ${name || "新角色"}`,
+      label: `角色編輯 · ${name || "新角色"}`,
       fields: {
         _characterId: char.id || "",
         name,
@@ -2028,7 +2028,7 @@ function CharArchiveView({
       setAvatar(url);
     } catch (error) {
       console.error("Failed to optimize character avatar", error);
-      onNotice(error instanceof Error ? error.message : "图片处理失败，请更换图片");
+      onNotice(error instanceof Error ? error.message : "圖片處理失敗，請更換圖片");
     } finally {
       setAvatarBusy(false);
     }
@@ -2061,7 +2061,7 @@ function CharArchiveView({
         persona,
         personality: personality.trim() || undefined,
         briefPersona: trimmedBrief || undefined,
-        // 简介变动才刷新时间戳；未动则保留原值（供「设定已更新」过期提示判断）
+        // 簡介變動才重新整理時間戳；未動則保留原值（供「設定已更新」過期提示判斷）
         briefPersonaUpdatedAt: trimmedBrief
           ? (trimmedBrief !== (char.briefPersona || "").trim() ? new Date().toISOString() : char.briefPersonaUpdatedAt)
           : undefined,
@@ -2400,7 +2400,7 @@ function CharArchiveView({
                 <div className="char-wall-settings-label">CARD SIZE</div>
                 <div className="char-wall-settings-row">
                   {([
-                    ["random", "随机"],
+                    ["random", "隨機"],
                     ["small", "小"],
                     ["medium", "中"],
                     ["large", "大"],
@@ -2424,14 +2424,14 @@ function CharArchiveView({
               onPointerMove={handlePreviewPointerMove}
               onPointerUp={handlePreviewPointerUp}
               onPointerCancel={handlePreviewPointerUp}
-              aria-label="照片墙头像取景预览，可拖动或双指缩放"
+              aria-label="照片牆頭像取景預覽，可拖動或雙指縮放"
             >
               {avatar ? (
                 <img
                   ref={previewImageRef}
                   key={`${char.id}-${avatar}-${polaroidStyle}`}
                   src={avatar}
-                  alt="照片墙头像预览"
+                  alt="照片牆頭像預覽"
                   draggable={false}
                   onLoad={(event) => {
                     setPreviewImageNaturalSize({
@@ -2502,11 +2502,11 @@ function CharArchiveView({
             </div>
           )}
 
-          {/* 简量人设 — 注入到同世界有关系角色的上下文，防对方 OOC */}
+          {/* 簡量人設 — 注入到同世界有關係角色的上下文，防對方 OOC */}
           {(isEditing || briefPersona.trim()) && (
             <div className="char-log-entry mb-4 border-t border-dashed border-[#999] pt-3">
               <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-                <span className="char-log-entry-header !mb-0">BRIEF PERSONA / 简量人设</span>
+                <span className="char-log-entry-header !mb-0">BRIEF PERSONA / 簡量人設</span>
                 {isEditing && (
                   <button
                     className="ts-10 px-3 py-1 bg-[#111111] text-white border-none rounded-full cursor-pointer disabled:opacity-50 hover:bg-[#222222] transition-colors"
@@ -2518,15 +2518,15 @@ function CharArchiveView({
                 )}
               </div>
               <p className="ts-10 opacity-60 mt-1">
-                会注入给同世界与 TA 有关系的角色，帮助对方提到 TA 时不 OOC。
-                {!isEditing && isBriefPersonaStale(char) ? " ⚠ 设定已更新，建议重新生成简介。" : ""}
+                會注入給同世界與 TA 有關係的角色，幫助對方提到 TA 時不 OOC。
+                {!isEditing && isBriefPersonaStale(char) ? " ⚠ 設定已更新，建議重新生成簡介。" : ""}
               </p>
               {briefError && <p className="ts-10 mt-1" style={{ color: "#b4233b" }}>{briefError}</p>}
               {isEditing ? (
                 <AutoResizingTextarea
                   value={briefPersona}
                   onChange={setBriefPersona}
-                  placeholder="点「AI 生成」自动压缩人设，或手写 100~200 字简介…"
+                  placeholder="點「AI 生成」自動壓縮人設，或手寫 100~200 字簡介…"
                   minHeight={60}
                   style={{
                     width: "100%", background: "color-mix(in srgb, var(--c-input) 50%, transparent)",
@@ -2554,7 +2554,7 @@ function CharArchiveView({
                 } catch (error) {
                   console.error("[Character] delete failed:", error);
                   setDeleteBusy(false);
-                  onNotice?.("删除失败，请重试");
+                  onNotice?.("刪除失敗，請重試");
                 }
               }}>{deleteBusy ? "..." : "YES"}</button>
               <button className="char-confirm-no" disabled={deleteBusy} onClick={() => setConfirmDelete(false)}>NO</button>
@@ -2596,13 +2596,13 @@ function CharArchiveView({
             <button
               className="char-action-btn"
               onClick={openVersionHistory}
-              aria-label="角色卡历史版本"
-              title="历史版本"
+              aria-label="角色卡歷史版本"
+              title="歷史版本"
             >
               <History size={19} />
             </button>
           )}
-          <button className="char-action-btn" onClick={onEdit} aria-label="编辑角色卡">
+          <button className="char-action-btn" onClick={onEdit} aria-label="編輯角色卡">
             <IconEdit />
           </button>
         </div>
@@ -2611,11 +2611,11 @@ function CharArchiveView({
       {archiveFrame}
 
       {showSaveVersionConfirm && (
-        <div className="fixed inset-0 z-[10020] flex items-center justify-center bg-black/45 px-5" role="dialog" aria-modal="true" aria-label="保存角色卡">
+        <div className="fixed inset-0 z-[10020] flex items-center justify-center bg-black/45 px-5" role="dialog" aria-modal="true" aria-label="儲存角色卡">
           <div className="w-full max-w-sm rounded-2xl border border-[var(--c-panel-border)] bg-[var(--c-page-body-bg)] p-5 text-[var(--c-text)] shadow-2xl">
-            <div className="text-base font-bold">保存角色卡</div>
+            <div className="text-base font-bold">儲存角色卡</div>
             <p className="mt-2 ts-12 leading-relaxed opacity-75">
-              当前是 V{getCharacterCurrentVersion(char.id)}。你可以先保存修改前的旧卡，也可以覆盖当前版本。
+              當前是 V{getCharacterCurrentVersion(char.id)}。你可以先儲存修改前的舊卡，也可以覆蓋當前版本。
             </p>
             <div className="mt-4 flex flex-col gap-2">
               <button
@@ -2626,7 +2626,7 @@ function CharArchiveView({
                   commitSave(true);
                 }}
               >
-                备份旧卡并保存为 V{getCharacterNextVersion(char.id)}
+                備份舊卡並儲存為 V{getCharacterNextVersion(char.id)}
               </button>
               <button
                 type="button"
@@ -2636,7 +2636,7 @@ function CharArchiveView({
                   commitSave(false);
                 }}
               >
-                覆盖当前版本
+                覆蓋當前版本
               </button>
               <button
                 type="button"
@@ -2655,7 +2655,7 @@ function CharArchiveView({
           className="fixed inset-0 z-[10020] flex items-end justify-center bg-black/45 sm:items-center sm:px-5"
           role="dialog"
           aria-modal="true"
-          aria-label="角色卡历史版本"
+          aria-label="角色卡歷史版本"
           onPointerDown={(event) => {
             if (event.target === event.currentTarget) setShowVersions(false);
           }}
@@ -2663,14 +2663,14 @@ function CharArchiveView({
           <div className="max-h-[78vh] w-full max-w-md overflow-hidden rounded-t-2xl border border-[var(--c-panel-border)] bg-[var(--c-page-body-bg)] text-[var(--c-text)] shadow-2xl sm:rounded-2xl">
             <div className="flex items-center justify-between border-b border-[var(--c-panel-border)] px-5 py-4">
               <div>
-                <div className="font-bold">历史版本</div>
-                <div className="mt-0.5 ts-10 opacity-60">当前生效：V{getCharacterCurrentVersion(char.id)}</div>
+                <div className="font-bold">歷史版本</div>
+                <div className="mt-0.5 ts-10 opacity-60">當前生效：V{getCharacterCurrentVersion(char.id)}</div>
               </div>
-              <button type="button" className="px-2 py-1 font-semibold" onClick={() => setShowVersions(false)}>关闭</button>
+              <button type="button" className="px-2 py-1 font-semibold" onClick={() => setShowVersions(false)}>關閉</button>
             </div>
             <div className="max-h-[62vh] overflow-y-auto p-4">
               {versions.length === 0 ? (
-                <div className="py-10 text-center ts-12 opacity-60">还没有历史版本。编辑保存或由小卷修改后会自动生成。</div>
+                <div className="py-10 text-center ts-12 opacity-60">還沒有歷史版本。編輯儲存或由小卷修改後會自動生成。</div>
               ) : (
                 <div className="flex flex-col gap-3">
                   {versions.map((version) => (
@@ -2682,13 +2682,13 @@ function CharArchiveView({
                           <div className="mt-1 ts-10 opacity-50">{new Date(version.createdAt).toLocaleString()}</div>
                         </div>
                         {getCharacterCurrentVersion(char.id) === version.version && (
-                          <span className="shrink-0 rounded-full border border-[var(--c-panel-border)] px-2 py-1 ts-10">当前</span>
+                          <span className="shrink-0 rounded-full border border-[var(--c-panel-border)] px-2 py-1 ts-10">當前</span>
                         )}
                       </div>
                       <div className="mt-3 rounded-lg bg-black/5 p-3 ts-11 dark:bg-white/5">
                         <div className="font-semibold">{version.data.name || "未命名角色"}</div>
                         <div className="mt-1 line-clamp-3 whitespace-pre-wrap opacity-65">
-                          {version.data.persona || version.data.personality || "（无角色设定）"}
+                          {version.data.persona || version.data.personality || "（無角色設定）"}
                         </div>
                       </div>
                       <div className="mt-3 flex gap-2">
@@ -2701,14 +2701,14 @@ function CharArchiveView({
                             setRestoreTarget(version);
                           }}
                         >
-                          切换到 V{version.version}
+                          切換到 V{version.version}
                         </button>
                         <button
                           type="button"
                           className="rounded-lg border border-red-400/60 px-3 py-2 ts-12 text-red-600"
                           onClick={() => setDeleteVersionTarget(version)}
                         >
-                          删除
+                          刪除
                         </button>
                       </div>
                     </div>
@@ -2722,10 +2722,10 @@ function CharArchiveView({
 
       {restoreTarget && (
         <ConfirmDialog
-          title={`切换到 V${restoreTarget.version}？`}
-          message="当前角色卡会切换为该快照。切走前会同步保存当前版本，切换本身不会创建新版本号。"
+          title={`切換到 V${restoreTarget.version}？`}
+          message="當前角色卡會切換為該快照。切走前會同步儲存當前版本，切換本身不會建立新版本號。"
           icon={History}
-          confirmLabel="确认切换"
+          confirmLabel="確認切換"
           cancelLabel="取消"
           onConfirm={() => {
             const target = restoreTarget;
@@ -2739,11 +2739,11 @@ function CharArchiveView({
 
       {deleteVersionTarget && (
         <ConfirmDialog
-          title={`删除 V${deleteVersionTarget.version}？`}
-          message="此历史快照删除后无法恢复，不会删除当前角色卡。"
+          title={`刪除 V${deleteVersionTarget.version}？`}
+          message="此歷史快照刪除後無法恢復，不會刪除當前角色卡。"
           icon={AlertCircle}
           variant="danger"
-          confirmLabel="删除版本"
+          confirmLabel="刪除版本"
           cancelLabel="取消"
           onConfirm={() => removeVersion(deleteVersionTarget)}
           onCancel={() => setDeleteVersionTarget(null)}
@@ -2815,12 +2815,12 @@ function CharArchiveView({
       {/* Unsaved changes confirmation dialog */}
       {showUnsavedConfirm && (
         <ConfirmDialog
-          title="确定要放弃编辑吗？"
-          message="当前编辑内容尚未保存，离开后所有更改将丢失。"
+          title="確定要放棄編輯嗎？"
+          message="當前編輯內容尚未儲存，離開後所有更改將丟失。"
           icon={AlertCircle}
           variant="danger"
-          confirmLabel="放弃更改"
-          cancelLabel="继续编辑"
+          confirmLabel="放棄更改"
+          cancelLabel="繼續編輯"
           onConfirm={() => {
             const action = showUnsavedConfirm;
             setShowUnsavedConfirm(null);
@@ -2836,7 +2836,7 @@ function CharArchiveView({
 
 // The CharEditView component has been removed as editing is now inline within CharArchiveView.
 
-// ── 共享子组件 ───────────────────────────────────────
+// ── 共享子元件 ───────────────────────────────────────
 
 function CharAvatarFallback({
   name,
@@ -2872,9 +2872,9 @@ function AutoResizingTextarea({
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // useLayoutEffect（绘制前同步执行）：把"塌成一行→撑回真实高度"放在同一帧、绘制之前完成，
-  // 避免某些内核（如小米浏览器）把中间那帧的高度骤减画出来、并因文档变矮把视口往上夹/拉。
-  // 同时记录并还原最近可滚动祖先的 scrollTop，作为对 reflow 滚动锚定的额外保护。
+  // useLayoutEffect（繪製前同步執行）：把"塌成一行→撐回真實高度"放在同一幀、繪製之前完成，
+  // 避免某些核心（如小米瀏覽器）把中間那幀的高度驟減畫出來、並因文件變矮把視口往上夾/拉。
+  // 同時記錄並還原最近可滾動祖先的 scrollTop，作為對 reflow 滾動錨定的額外保護。
   useLayoutEffect(() => {
     const ta = textareaRef.current;
     if (!ta) return;
@@ -2909,7 +2909,7 @@ function AutoResizingTextarea({
   );
 }
 
-// ── 工具函数 ─────────────────────────────────────────
+// ── 工具函式 ─────────────────────────────────────────
 
 type ImageCompressionAttempt = { maxSize: number; quality: number };
 
@@ -2917,7 +2917,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(reader.error || new Error("读取图片失败"));
+    reader.onerror = () => reject(reader.error || new Error("讀取圖片失敗"));
     reader.readAsDataURL(file);
   });
 }
@@ -2926,7 +2926,7 @@ function loadDataUrlImage(dataUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("无法解析图片，请更换图片"));
+    img.onerror = () => reject(new Error("無法解析圖片，請更換圖片"));
     img.src = dataUrl;
   });
 }
@@ -2934,7 +2934,7 @@ function loadDataUrlImage(dataUrl: string): Promise<HTMLImageElement> {
 function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      blob => blob ? resolve(blob) : reject(new Error("图片编码失败，请更换图片")),
+      blob => blob ? resolve(blob) : reject(new Error("圖片編碼失敗，請更換圖片")),
       "image/webp",
       quality,
     );
@@ -2945,7 +2945,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(reader.error || new Error("读取压缩图片失败"));
+    reader.onerror = () => reject(reader.error || new Error("讀取壓縮圖片失敗"));
     reader.readAsDataURL(blob);
   });
 }
@@ -2978,7 +2978,7 @@ async function fileToDataUrl(
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("当前浏览器无法处理图片，请更换图片");
+      if (!ctx) throw new Error("當前瀏覽器無法處理圖片，請更換圖片");
       ctx.drawImage(img, 0, 0, width, height);
 
       const blob = await canvasToBlob(canvas, attempt.quality);
@@ -2987,15 +2987,15 @@ async function fileToDataUrl(
       }
     }
 
-    throw new Error(`图片压缩后仍超过 ${Math.ceil((options.maxBytes ?? 0) / 1024)}KB，请更换图片`);
+    throw new Error(`圖片壓縮後仍超過 ${Math.ceil((options.maxBytes ?? 0) / 1024)}KB，請更換圖片`);
   } catch (error) {
-    // 旧调用未要求体积上限时维持原有兼容兜底；角色头像的受限链路绝不保存原始大图。
+    // 舊呼叫未要求體積上限時維持原有相容兜底；角色頭像的受限鏈路絕不儲存原始大圖。
     if (!options.maxBytes) return sourceDataUrl;
     throw error;
   }
 }
 
-// ── 图标 ─────────────────────────────────────────────
+// ── 圖示 ─────────────────────────────────────────────
 
 function IconBack() {
   return (
@@ -3054,11 +3054,11 @@ function IconTrash({ size = 20 }: { size?: number }) {
   );
 }
 
-// ── 组件实现 ─────────────────────────────────────────────
+// ── 元件實現 ─────────────────────────────────────────────
 
 // ── NPC 生成器 ─────────────────────────────────────────────
-// 「生成配角」弹层：选目标角色 + 可选要求 → LLM 生成完整角色卡 → 预览可编辑 → 确认落库。
-// 生成逻辑见 lib/npc-generator.ts；落库动作在父组件 handleNpcGenerated。
+// 「生成配角」彈層：選目標角色 + 可選要求 → LLM 生成完整角色卡 → 預覽可編輯 → 確認落庫。
+// 生成邏輯見 lib/npc-generator.ts；落庫動作在父元件 handleNpcGenerated。
 function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
   characters: Character[];
   onClose: () => void;
@@ -3097,7 +3097,7 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
   const removeAt = (index: number) => {
     setResults(prev => {
       const next = prev ? prev.filter((_, i) => i !== index) : prev;
-      return next && next.length > 0 ? next : null; // 全删了就回到生成表单
+      return next && next.length > 0 ? next : null; // 全刪了就回到生成表單
     });
   };
   const confirmDisabled = busy
@@ -3121,13 +3121,13 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
 
         {!results ? (
           <div className="flex flex-col">
-            <label className="wt-paper-label">为哪位角色生成配角</label>
+            <label className="wt-paper-label">為哪位角色生成配角</label>
             <select className="wt-paper-input" value={targetId} onChange={e => setTargetId(e.target.value)}>
               {characters.map(c => (
                 <option key={c.id} value={c.id}>{c.name || "未命名角色"}</option>
               ))}
             </select>
-            <label className="wt-paper-label mt-2">生成数量</label>
+            <label className="wt-paper-label mt-2">生成數量</label>
             <div className="flex gap-2">
               {[1, 2, 3, 4, 5].map(n => (
                 <button
@@ -3140,15 +3140,15 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
                 </button>
               ))}
             </div>
-            <label className="wt-paper-label mt-2">补充要求（可选）</label>
+            <label className="wt-paper-label mt-2">補充要求（可選）</label>
             <textarea
               className="wt-paper-textarea"
               style={{ minHeight: 64 }}
-              placeholder="例如：生成一个损友 / 她的亲妹妹 / 暗恋她的学长…"
+              placeholder="例如：生成一個損友 / 她的親妹妹 / 暗戀她的學長…"
               value={hint}
               onChange={e => setHint(e.target.value)}
             />
-            <p className="wt-paper-hint mt-1">会带上 TA 的核心记忆与相关长期记忆——记忆里提过的人是最好的配角素材。</p>
+            <p className="wt-paper-hint mt-1">會帶上 TA 的核心記憶與相關長期記憶——記憶裡提過的人是最好的配角素材。</p>
             {error && <p className="wt-paper-confirm mt-2">{error}</p>}
 
             <div className="wt-paper-actions mt-4">
@@ -3161,7 +3161,7 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
                 {busy ? "生成中…" : "生成"}
               </button>
             </div>
-            {characters.length === 0 && <p className="wt-paper-hint mt-2">还没有角色，先创建一位主角。</p>}
+            {characters.length === 0 && <p className="wt-paper-hint mt-2">還沒有角色，先建立一位主角。</p>}
           </div>
         ) : (
           <div className="flex flex-col">
@@ -3180,7 +3180,7 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
                 <label className="wt-paper-label mt-2">名字</label>
                 <input className="wt-paper-input" value={result.name} onChange={e => patchAt(index, { name: e.target.value })} />
 
-                <label className="wt-paper-label mt-2">人设（完整角色卡）</label>
+                <label className="wt-paper-label mt-2">人設（完整角色卡）</label>
                 <textarea
                   className="wt-paper-textarea"
                   style={{ minHeight: 120 }}
@@ -3191,7 +3191,7 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
                 <label className="wt-paper-label mt-2">性格</label>
                 <input className="wt-paper-input" value={result.personality} onChange={e => patchAt(index, { personality: e.target.value })} />
 
-                <label className="wt-paper-label mt-2">简量人设（注入给同世界角色）</label>
+                <label className="wt-paper-label mt-2">簡量人設（注入給同世界角色）</label>
                 <textarea
                   className="wt-paper-textarea"
                   style={{ minHeight: 64 }}
@@ -3214,7 +3214,7 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
 
             <label className="flex items-center gap-2 mt-3 wt-paper-label" style={{ fontWeight: 'normal' }}>
               <input type="checkbox" checked={allowAutoPost} onChange={e => setAllowAutoPost(e.target.checked)} />
-              加好友后允许自动发朋友圈（本批全部生效）
+              加好友後允許自動發朋友圈（本批全部生效）
             </label>
 
             {error && <p className="wt-paper-confirm mt-2">{error}</p>}
@@ -3228,7 +3228,7 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
                 disabled={confirmDisabled}
                 onClick={() => results && onConfirm(results, targetId, allowAutoPost)}
               >
-                {results.length > 1 ? `确认创建 ${results.length} 位` : "确认创建"}
+                {results.length > 1 ? `確認建立 ${results.length} 位` : "確認建立"}
               </button>
             </div>
 

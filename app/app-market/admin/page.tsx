@@ -27,9 +27,9 @@ function formatSize(size: number): string {
 }
 
 function statusText(status: CustomAppMarketItem["reviewStatus"]): string {
-  if (status === "approved") return "已通过";
-  if (status === "rejected") return "已拒绝";
-  return "待审核";
+  if (status === "approved") return "已通過";
+  if (status === "rejected") return "已拒絕";
+  return "待稽核";
 }
 
 export default function AppMarketAdminPage() {
@@ -50,7 +50,7 @@ export default function AppMarketAdminPage() {
       setUnlocked(true);
       try { window.localStorage.setItem(ADMIN_KEY_STORAGE, adminKey); } catch { /* ignore */ }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "加载失败");
+      setError(err instanceof Error ? err.message : "載入失敗");
       if (!unlocked) setUnlocked(false);
     } finally {
       setLoading(false);
@@ -58,7 +58,7 @@ export default function AppMarketAdminPage() {
   }, [unlocked]);
 
   useEffect(() => {
-    document.title = "Float · 应用市场审核台";
+    document.title = "Float · 應用市場稽核臺";
     try {
       const saved = window.localStorage.getItem(ADMIN_KEY_STORAGE) || "";
       if (saved) {
@@ -79,8 +79,8 @@ export default function AppMarketAdminPage() {
   async function decide(item: CustomAppMarketItem, action: "approve" | "reject") {
     if (busyId) return;
     const message = action === "approve"
-      ? `确认通过「${item.name}」并上架到公共市场？`
-      : `确认拒绝「${item.name}」？`;
+      ? `確認通過「${item.name}」並上架到公共市場？`
+      : `確認拒絕「${item.name}」？`;
     if (!window.confirm(message)) return;
     setBusyId(item.id);
     setError("");
@@ -88,7 +88,7 @@ export default function AppMarketAdminPage() {
       await reviewCustomAppMarketItem({ adminKey: key.trim(), id: item.id, action });
       await refresh(key.trim(), view);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "操作失败");
+      setError(err instanceof Error ? err.message : "操作失敗");
     } finally {
       setBusyId("");
     }
@@ -102,15 +102,15 @@ export default function AppMarketAdminPage() {
             <Store size={24} />
           </span>
           <div>
-            <strong>应用市场审核台</strong>
-            <p>审核用户提交的自定义 APP</p>
+            <strong>應用市場稽核臺</strong>
+            <p>稽核使用者提交的自定義 APP</p>
           </div>
         </header>
 
         {!unlocked ? (
           <section className="ama-panel">
             <label className="ama-field">
-              <span>管理密钥</span>
+              <span>管理金鑰</span>
               <input
                 type="text"
                 value={key}
@@ -120,7 +120,7 @@ export default function AppMarketAdminPage() {
             </label>
             {error ? <div className="ama-error">{error}</div> : null}
             <button type="button" className="ama-primary" disabled={loading || !key.trim()} onClick={() => refresh(key.trim(), view)}>
-              {loading ? "验证中..." : "进入审核台"}
+              {loading ? "驗證中..." : "進入稽核臺"}
             </button>
           </section>
         ) : (
@@ -135,13 +135,13 @@ export default function AppMarketAdminPage() {
                     data-active={view === item}
                     onClick={() => void switchView(item)}
                   >
-                    {item === "pending" ? "待审核" : item === "approved" ? "已通过" : item === "rejected" ? "已拒绝" : "全部"}
+                    {item === "pending" ? "待稽核" : item === "approved" ? "已通過" : item === "rejected" ? "已拒絕" : "全部"}
                   </button>
                 ))}
               </div>
               <button type="button" className="ama-refresh" disabled={loading} onClick={() => refresh(key.trim(), view)}>
                 <RefreshCw size={17} />
-                <span>{loading ? "刷新中" : "刷新"}</span>
+                <span>{loading ? "重新整理中" : "重新整理"}</span>
               </button>
             </div>
 
@@ -149,7 +149,7 @@ export default function AppMarketAdminPage() {
 
             <div className="ama-list">
               {items.length === 0 && !loading ? (
-                <div className="ama-empty">{view === "pending" ? "暂无待审核 APP。" : "暂无记录。"}</div>
+                <div className="ama-empty">{view === "pending" ? "暫無待稽核 APP。" : "暫無記錄。"}</div>
               ) : null}
               {items.map(item => (
                 <article className="ama-item" key={item.id}>
@@ -162,7 +162,7 @@ export default function AppMarketAdminPage() {
                         <strong>{item.name}</strong>
                         <b data-status={item.reviewStatus}>{statusText(item.reviewStatus)}</b>
                       </div>
-                      <p>{item.description || "无简介"}</p>
+                      <p>{item.description || "無簡介"}</p>
                       <span>
                         {item.authorName} · v{item.version} · {formatSize(item.packageSize)} · {formatTime(item.updatedAt)}
                       </span>
@@ -179,11 +179,11 @@ export default function AppMarketAdminPage() {
                     <div className="ama-actions">
                       <button type="button" className="ama-approve" disabled={busyId === item.id} onClick={() => void decide(item, "approve")}>
                         <Check size={17} />
-                        <span>{busyId === item.id ? "处理中" : "通过"}</span>
+                        <span>{busyId === item.id ? "處理中" : "通過"}</span>
                       </button>
                       <button type="button" className="ama-reject" disabled={busyId === item.id} onClick={() => void decide(item, "reject")}>
                         <X size={17} />
-                        <span>拒绝</span>
+                        <span>拒絕</span>
                       </button>
                     </div>
                   ) : null}

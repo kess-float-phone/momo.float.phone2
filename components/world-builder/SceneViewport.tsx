@@ -15,14 +15,14 @@ import type { SceneSettings } from "./SettingsModal";
 
 const SNAP_THRESHOLD = 0.15;
 
-/* ── 计算包围盒（排除 hitbox 球体） ── */
+/* ── 計算包圍盒（排除 hitbox 球體） ── */
 function getModelBox(group: THREE.Object3D): THREE.Box3 {
   const box = new THREE.Box3();
   group.updateMatrixWorld(true);
   group.traverse((child) => {
     if (!(child as THREE.Mesh).isMesh) return;
     const mat = (child as THREE.Mesh).material as THREE.Material;
-    if (mat && (mat as any).opacity < 0.1) return; // 跳过 hitbox
+    if (mat && (mat as any).opacity < 0.1) return; // 跳過 hitbox
     const mesh = child as THREE.Mesh;
     mesh.geometry.computeBoundingBox();
     const meshBox = mesh.geometry.boundingBox!.clone();
@@ -33,7 +33,7 @@ function getModelBox(group: THREE.Object3D): THREE.Box3 {
   return box;
 }
 
-/* ── 纯包围盒吸附（AABB 面对面对齐，不用射线） ── */
+/* ── 純包圍盒吸附（AABB 面對面對齊，不用射線） ── */
 function snapAABB(
   dragGroup: THREE.Object3D,
   otherGroups: THREE.Object3D[]
@@ -49,18 +49,18 @@ function snapAABB(
   for (const other of otherGroups) {
     const _boxB = getModelBox(other);
 
-    // XZ 重叠 → 可以做 Y 吸附（放上面/下面）
+    // XZ 重疊 → 可以做 Y 吸附（放上面/下面）
     const hasXZ =
       _boxA.max.x > _boxB.min.x && _boxA.min.x < _boxB.max.x &&
       _boxA.max.z > _boxB.min.z && _boxA.min.z < _boxB.max.z;
     if (hasXZ) {
-      const dyTop = _boxB.max.y - _boxA.min.y; // A底 贴 B顶
+      const dyTop = _boxB.max.y - _boxA.min.y; // A底 貼 B頂
       if (Math.abs(dyTop) < SNAP_THRESHOLD && Math.abs(dyTop) < bestY) { bestY = Math.abs(dyTop); applyY = dyTop; }
-      const dyBot = _boxB.min.y - _boxA.max.y; // A顶 贴 B底
+      const dyBot = _boxB.min.y - _boxA.max.y; // A頂 貼 B底
       if (Math.abs(dyBot) < SNAP_THRESHOLD && Math.abs(dyBot) < bestY) { bestY = Math.abs(dyBot); applyY = dyBot; }
     }
 
-    // YZ 重叠 → 可以做 X 吸附（左右贴合）
+    // YZ 重疊 → 可以做 X 吸附（左右貼合）
     const hasYZ =
       _boxA.max.y > _boxB.min.y && _boxA.min.y < _boxB.max.y &&
       _boxA.max.z > _boxB.min.z && _boxA.min.z < _boxB.max.z;
@@ -71,7 +71,7 @@ function snapAABB(
       if (Math.abs(dxL) < SNAP_THRESHOLD && Math.abs(dxL) < bestX) { bestX = Math.abs(dxL); applyX = dxL; }
     }
 
-    // YX 重叠 → 可以做 Z 吸附（前后贴合）
+    // YX 重疊 → 可以做 Z 吸附（前後貼合）
     const hasYX =
       _boxA.max.y > _boxB.min.y && _boxA.min.y < _boxB.max.y &&
       _boxA.max.x > _boxB.min.x && _boxA.min.x < _boxB.max.x;
@@ -89,16 +89,16 @@ function snapAABB(
   if (bestZ < Infinity) pos.z += applyZ;
 }
 
-/* ── 收集所有其他物体 ref ── */
+/* ── 收集所有其他物體 ref ── */
 const groupRefs = new Map<string, THREE.Group>();
 
-/* ── 面光源组件（命令式创建） ── */
+/* ── 面光源元件（命令式建立） ── */
 function AreaLight({ color, intensity, width, height }: { color: string; intensity: number; width: number; height: number }) {
   const ref = useRef<THREE.Group>(null!);
 
   useEffect(() => {
     if (!ref.current) return;
-    // 清理旧灯
+    // 清理舊燈
     ref.current.children.forEach((c) => {
       if ((c as any).isRectAreaLight) ref.current.remove(c);
     });
@@ -110,7 +110,7 @@ function AreaLight({ color, intensity, width, height }: { color: string; intensi
   return <group ref={ref} />;
 }
 
-/* ── 灯光场景物体 ── */
+/* ── 燈光場景物體 ── */
 function LightSceneModel({
   obj,
   selected,
@@ -137,7 +137,7 @@ function LightSceneModel({
     return () => { groupRefs.delete(obj.id); };
   }, [obj.id]);
 
-  // 灯光颜色对应的球体显示色
+  // 燈光顏色對應的球體顯示色
   const helperColor = light.color;
 
   return (
@@ -147,7 +147,7 @@ function LightSceneModel({
         position={obj.position}
         rotation={obj.rotation}
       >
-        {/* 灯光本体 */}
+        {/* 燈光本體 */}
         {light.type === "point" && (
           <pointLight color={light.color} intensity={light.intensity} distance={light.range} decay={2} />
         )}
@@ -168,7 +168,7 @@ function LightSceneModel({
           <directionalLight color={light.color} intensity={light.intensity} />
         )}
 
-        {/* 可视化小球（选中用） */}
+        {/* 視覺化小球（選中用） */}
         <mesh
           onClick={(e) => {
             e.stopPropagation();
@@ -181,7 +181,7 @@ function LightSceneModel({
           <meshBasicMaterial color={helperColor} transparent opacity={selected ? 1 : 0.6} />
         </mesh>
 
-        {/* 面光源可视化矩形 */}
+        {/* 面光源視覺化矩形 */}
         {light.type === "area" && (
           <mesh>
             <planeGeometry args={[light.width, light.height]} />
@@ -207,7 +207,7 @@ function LightSceneModel({
   );
 }
 
-/* ── 单个场景物体 ── */
+/* ── 單個場景物體 ── */
 function SceneModel({
   obj,
   selected,
@@ -230,16 +230,16 @@ function SceneModel({
   onSelect: () => void;
   onPlace: (point: [number, number, number]) => void;
   onTransformEnd: (id: string, pos: [number, number, number], rot: [number, number, number], scale: [number, number, number]) => void;
-  /** 角色化身：头顶名牌文字 */
+  /** 角色化身：頭頂名牌文字 */
   characterLabel?: string;
-  /** 点击名牌 → 弹角色简介卡 */
+  /** 點選名牌 → 彈角色簡介卡 */
   onCharacterTap?: () => void;
-  /** 化身漫步（有动画 + 设置开启 + 同屏配额内） */
+  /** 化身漫步（有動畫 + 設定開啟 + 同屏配額內） */
   motionEnabled?: boolean;
   onLoaded: (id: string) => void;
 }) {
   const { scene, animations } = useGLTF(obj.modelUrl);
-  // 含骨骼动画的模型必须用 SkeletonUtils.clone（普通 clone 不会重映射骨骼引用）
+  // 含骨骼動畫的模型必須用 SkeletonUtils.clone（普通 clone 不會重對映骨骼引用）
   const clone = useMemo(
     () => (animations?.length ? (skeletonClone(scene) as THREE.Group) : scene.clone(true)),
     [scene, animations],
@@ -264,12 +264,12 @@ function SceneModel({
   const groupRef = useRef<THREE.Group>(null!);
   const tcRef = useRef<any>(null);
 
-  // 计算包围盒，用作透明点击热区
+  // 計算包圍盒，用作透明點選熱區
   const hitBox = useMemo(() => {
     const box = new THREE.Box3().setFromObject(clone);
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
-    // 至少 0.3 保证小物体也能点到
+    // 至少 0.3 保證小物體也能點到
     size.x = Math.max(size.x, 0.3);
     size.y = Math.max(size.y, 0.3);
     size.z = Math.max(size.z, 0.3);
@@ -279,14 +279,14 @@ function SceneModel({
   const [mounted, setMounted] = useState(false);
   const wanderActive = !!motionEnabled && !!animations?.length && !selected && !placing;
 
-  // 注册/注销 ref + 强制二次渲染让 TransformControls 出现
+  // 註冊/登出 ref + 強制二次渲染讓 TransformControls 出現
   useEffect(() => {
     if (groupRef.current) groupRefs.set(obj.id, groupRef.current);
     setMounted(true);
     return () => { groupRefs.delete(obj.id); };
   }, [obj.id]);
 
-  // 拖拽时实时吸附
+  // 拖拽時即時吸附
   useEffect(() => {
     if (!selected || !tcRef.current || !settings.snap) return;
     const tc = tcRef.current;
@@ -310,7 +310,7 @@ function SceneModel({
         rotation={obj.rotation}
         scale={obj.scale}
       >
-        {/* 漫步是纯视觉偏移；选中/关闭漫步时由 R3F 按 props 归位 */}
+        {/* 漫步是純視覺偏移；選中/關閉漫步時由 R3F 按 props 歸位 */}
         <primitive
           object={clone}
           onPointerDown={(e: any) => e.stopPropagation()}
@@ -366,8 +366,8 @@ function SceneModel({
   );
 }
 
-/** 化身漫步控制器：家半径内随机选点 → 转身 → 走过去 → 发呆，循环。
- *  只动 group 的视觉位置，不写回场景数据；卸载时 R3F 按 props 归位。 */
+/** 化身漫步控制器：家半徑內隨機選點 → 轉身 → 走過去 → 發呆，迴圈。
+ *  只動 group 的視覺位置，不寫回場景資料；解除安裝時 R3F 按 props 歸位。 */
 function AvatarWanderer({
   group,
   clone,
@@ -380,9 +380,9 @@ function AvatarWanderer({
   home: [number, number, number];
 }) {
   const mixer = useMemo(() => new THREE.AnimationMixer(clone), [clone]);
-  // 动作的启动/停止必须成对放在 effect 里：StrictMode 开发模式会挂载→卸载→
-  // 再挂载，若 play 在 useMemo、stop 在 cleanup，重挂载后动作被停掉且无人
-  // 重新 play——表现为化身滑步（平移但不播动画）。
+  // 動作的啟動/停止必須成對放在 effect 裡：StrictMode 開發模式會掛載→解除安裝→
+  // 再掛載，若 play 在 useMemo、stop 在 cleanup，重掛載後動作被停掉且無人
+  // 重新 play——表現為化身滑步（平移但不播動畫）。
   const actionRef = useRef<THREE.AnimationAction | null>(null);
   const state = useRef({
     mode: "idle" as "idle" | "walk",
@@ -395,22 +395,22 @@ function AvatarWanderer({
   useEffect(() => {
     const source = animations.find((c) => /walk/i.test(c.name)) ?? animations[0];
     if (!source) return;
-    // 剥离根骨骼位移轨道（root motion）：Tripo 走路动画自带 Root.position
-    // 前进位移，每个循环结束会瞬移回循环起点；位移改由漫步控制器全权负责。
-    // clone 后过滤，避免污染 useGLTF 的共享缓存。
+    // 剝離根骨骼位移軌道（root motion）：Tripo 走路動畫自帶 Root.position
+    // 前進位移，每個迴圈結束會瞬移回迴圈起點；位移改由漫步控制器全權負責。
+    // clone 後過濾，避免汙染 useGLTF 的共享快取。
     const clip = source.clone();
     clip.tracks = clip.tracks.filter(
       (t) => !(t.name.endsWith(".position") && /(root|hips|pelvis|armature)/i.test(t.name)),
     );
     const a = mixer.clipAction(clip);
-    // 关键机制：动作权重 < 1 时，混合器会用「绑定时的原始姿势」补足剩余权重——
-    // 即模型静置的自然站姿（Tripo 绑骨用的立绘原姿态）。因此驻足 = fadeOut
-    // 权重到 0（自动回到站姿），起步 = fadeIn（站姿平滑长出步态），不再需要
-    // 暂停在某一帧的各种猜测。play 一次建立绑定（原始姿势在此刻被快照）。
+    // 關鍵機制：動作權重 < 1 時，混合器會用「繫結時的原始姿勢」補足剩餘權重——
+    // 即模型靜置的自然站姿（Tripo 綁骨用的立繪原姿態）。因此駐足 = fadeOut
+    // 權重到 0（自動回到站姿），起步 = fadeIn（站姿平滑長出步態），不再需要
+    // 暫停在某一幀的各種猜測。play 一次建立繫結（原始姿勢在此刻被快照）。
     a.play();
     a.setEffectiveWeight(0);
 
-    // 采样找一个双脚贴地的帧作为起步相位（从近似站姿开始迈步，fadeIn 更顺）
+    // 取樣找一個雙腳貼地的幀作為起步相位（從近似站姿開始邁步，fadeIn 更順）
     let walkStartTime = 0;
     const feet: THREE.Object3D[] = [];
     clone.traverse((n) => { if (/foot/i.test(n.name) && feet.length < 2) feet.push(n); });
@@ -430,7 +430,7 @@ function AvatarWanderer({
         const score = Math.max(fa.y, fb.y) + 0.3 * Math.hypot(fa.x - fb.x, fa.z - fb.z);
         if (score < best) { best = score; walkStartTime = t; }
       }
-      // 采样结束：权重归零 + 应用一帧，骨骼回到原始站姿
+      // 取樣結束：權重歸零 + 應用一幀，骨骼回到原始站姿
       a.setEffectiveWeight(0);
       mixer.update(0);
     }
@@ -452,7 +452,7 @@ function AvatarWanderer({
   useFrame((_, rawDelta) => {
     const g = group.current;
     if (!g) return;
-    const delta = Math.min(rawDelta, 0.1); // 掉帧/切后台回来防瞬移
+    const delta = Math.min(rawDelta, 0.1); // 掉幀/切後臺回來防瞬移
     mixer.update(delta);
     const st = state.current;
     const a = actionRef.current;
@@ -462,23 +462,23 @@ function AvatarWanderer({
       if (st.timer <= 0) {
         pickTarget(st);
         st.mode = "walk";
-        st.pivoting = true; // 先站着把方向转过来再迈步
+        st.pivoting = true; // 先站著把方向轉過來再邁步
       }
       return;
     }
 
-    // walk：朝目标转身 + 前进
+    // walk：朝目標轉身 + 前進
     const pos = g.position;
     const dx = st.target.x - pos.x;
     const dz = st.target.z - pos.z;
     const dist = Math.hypot(dx, dz);
     if (dist < 0.15) {
-      // 40% 概率不歇脚：直接选下一个目标继续走（边走边转），减少停顿次数
+      // 40% 機率不歇腳：直接選下一個目標繼續走（邊走邊轉），減少停頓次數
       if (Math.random() < 0.4) {
         pickTarget(st);
         return;
       }
-      // 驻足：权重淡出 0.35s，骨骼自动混合回原始站姿
+      // 駐足：權重淡出 0.35s，骨骼自動混合回原始站姿
       if (a) a.fadeOut(0.35);
       st.mode = "idle";
       st.timer = 1.9 + Math.random() * 2.5;
@@ -488,16 +488,16 @@ function AvatarWanderer({
     let yawDiff = targetYaw - g.rotation.y;
     while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
     while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
-    // 起步转身：保持站姿快速把方向转过来（像真人先转身再走）
+    // 起步轉身：保持站姿快速把方向轉過來（像真人先轉身再走）
     if (st.pivoting) {
       const pivotTurn = 5 * delta;
       g.rotation.y += Math.max(-pivotTurn, Math.min(pivotTurn, yawDiff));
       if (Math.abs(yawDiff) < 0.45) {
         st.pivoting = false;
         if (a) {
-          // 从双脚贴地相位起步，权重淡入：站姿平滑长出步态。
-          // 注意：fadeIn 是在基础权重上乘 0→1 的系数，基础权重必须先恢复为 1
-          //（挂载时用 setEffectiveWeight(0) 压到 0 了）；reset+play 重新激活动作。
+          // 從雙腳貼地相位起步，權重淡入：站姿平滑長出步態。
+          // 注意：fadeIn 是在基礎權重上乘 0→1 的係數，基礎權重必須先恢復為 1
+          //（掛載時用 setEffectiveWeight(0) 壓到 0 了）；reset+play 重新啟用動作。
           a.setEffectiveWeight(1);
           a.reset();
           a.time = st.walkStartTime;
@@ -510,7 +510,7 @@ function AvatarWanderer({
     }
     const maxTurn = 3.5 * delta;
     g.rotation.y += Math.max(-maxTurn, Math.min(maxTurn, yawDiff));
-    // 边转边走：前进速度按朝向对齐度缩放；腿速跟随移动速度
+    // 邊轉邊走：前進速度按朝向對齊度縮放；腿速跟隨移動速度
     const align = Math.max(0, Math.cos(yawDiff));
     const speed = 0.6 * align;
     if (a) a.timeScale = 0.35 + 0.75 * align;
@@ -533,16 +533,16 @@ function ModelLoadingPlaceholder({ obj }: { obj: SceneObject }) {
         <meshBasicMaterial color="#f5c668" transparent opacity={0.28} side={THREE.DoubleSide} />
       </mesh>
       <Html center distanceFactor={8} position={[0, 0.45, 0]}>
-        <div className="wb-model-loading-label">正在加载 {obj.name}</div>
+        <div className="wb-model-loading-label">正在載入 {obj.name}</div>
       </Html>
     </group>
   );
 }
 
 /**
- * 先把球占位画出一帧，再挂载真正的模型（开始加载/解析 GLB）。
- * 否则低配安卓上，模型加载会同步卡死主线程，占位那一帧来不及画出来，
- * 模型直接"啪"地出现——看不到加载过渡。延后 ~2 帧给浏览器一个绘制占位的窗口。
+ * 先把球佔位畫出一幀，再掛載真正的模型（開始載入/解析 GLB）。
+ * 否則低配安卓上，模型載入會同步卡死主執行緒，佔位那一幀來不及畫出來，
+ * 模型直接"啪"地出現——看不到載入過渡。延後 ~2 幀給瀏覽器一個繪製佔位的視窗。
  */
 function DeferredSceneModel(props: ComponentProps<typeof SceneModel>) {
   const [ready, setReady] = useState(false);
@@ -559,14 +559,14 @@ function DeferredSceneModel(props: ComponentProps<typeof SceneModel>) {
   );
 }
 
-/* ── 透明点击面（仅用于放置，不阻止射线穿透到物体） ── */
+/* ── 透明點選面（僅用於放置，不阻止射線穿透到物體） ── */
 function Ground({ onClickGround }: { onClickGround: (point: [number, number, number]) => void }) {
   return (
     <mesh
       rotation={[-Math.PI / 2, 0, 0]}
       position={[0, -0.01, 0]}
       onClick={(e) => {
-        // 不 stopPropagation — 让物体的 onClick 优先
+        // 不 stopPropagation — 讓物體的 onClick 優先
         onClickGround([e.point.x, 0, e.point.z]);
       }}
     >
@@ -590,7 +590,7 @@ function Controls() {
   );
 }
 
-/* ── 主视口 ── */
+/* ── 主視口 ── */
 export default function SceneViewport({
   objects,
   selectedId,
@@ -671,8 +671,8 @@ export default function SceneViewport({
       background: settings.theme,
     }}>
       <Canvas
-        // 限制像素比：高分屏手机默认 DPR=3 → 帧缓冲 9 倍像素，弱机显存顶爆闪退。
-        // 钳到 1.5 后约 1/4 负载，3D 画面仅略软，是防闪退最关键的一刀（对所有设备生效）。
+        // 限制畫素比：高分屏手機預設 DPR=3 → 幀緩衝 9 倍畫素，弱機視訊記憶體頂爆閃退。
+        // 鉗到 1.5 後約 1/4 負載，3D 畫面僅略軟，是防閃退最關鍵的一刀（對所有裝置生效）。
         dpr={[1, 1.5]}
         gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.2, alpha: true }}
         shadows={settings.shadows}
@@ -681,7 +681,7 @@ export default function SceneViewport({
         <PerspectiveCamera makeDefault fov={40} position={[8, 6, 8]} />
         <Controls />
 
-        {/* ── 灯光（受全局亮度/色温影响） ── */}
+        {/* ── 燈光（受全域性亮度/色溫影響） ── */}
         <ambientLight
           intensity={0.4 * settings.globalBrightness}
           color={new THREE.Color().lerpColors(
@@ -716,7 +716,7 @@ export default function SceneViewport({
         />
         <directionalLight position={[-4, 4, 2]} intensity={0.5 * settings.globalBrightness} color="#eee8e0" />
 
-        {/* HDRI 仅用于 PBR 反射 */}
+        {/* HDRI 僅用於 PBR 反射 */}
         {settings.hdri && (
           <Suspense fallback={null}>
             <Environment files="/hdri/park.hdr" />
@@ -726,7 +726,7 @@ export default function SceneViewport({
         {/* ── 地面 ── */}
         <Ground onClickGround={handleClickGround} />
 
-        {/* 后处理 */}
+        {/* 後處理 */}
         {settings.bloom && (
           <EffectComposer enableNormalPass={false}>
             <Bloom luminanceThreshold={0.8} intensity={0.2} mipmapBlur />
@@ -734,7 +734,7 @@ export default function SceneViewport({
         )}
 
         {(() => {
-          // 性能配额：同屏最多 3 个化身漫步，其余保持手办状态
+          // 效能配額：同屏最多 3 個化身漫步，其餘保持手辦狀態
           const motionQuota = new Set(
             objects.filter((o) => o.characterId && !o.light).slice(0, 3).map((o) => o.id)
           );
@@ -772,15 +772,15 @@ export default function SceneViewport({
 
       {placingModel && (
         <div className="wb-placing-hint">
-          点击地面放置「{placingModel.name}」· 按 Esc 取消
+          點選地面放置「{placingModel.name}」· 按 Esc 取消
         </div>
       )}
       {loadingModelNames.length > 0 && (
         <div className="wb-model-loading-toast" role="status" aria-live="polite">
           <span className="wb-thumb-loading" aria-hidden="true" />
           <span>
-            正在加载「{loadingModelNames[0]}」
-            {loadingModelNames.length > 1 ? ` 等 ${loadingModelNames.length} 个模型` : ""}
+            正在載入「{loadingModelNames[0]}」
+            {loadingModelNames.length > 1 ? ` 等 ${loadingModelNames.length} 個模型` : ""}
           </span>
         </div>
       )}

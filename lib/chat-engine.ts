@@ -110,7 +110,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => reject(new Error("图片读取失败"));
+        reader.onerror = () => reject(new Error("圖片讀取失敗"));
         reader.readAsDataURL(blob);
     });
 }
@@ -125,7 +125,7 @@ function loadImageFromBlob(blob: Blob): Promise<HTMLImageElement> {
         };
         image.onerror = () => {
             URL.revokeObjectURL(url);
-            reject(new Error("图片解码失败"));
+            reject(new Error("圖片解碼失敗"));
         };
         image.src = url;
     });
@@ -262,7 +262,7 @@ async function resolveVisionImageRefForApi(imageRef: string): Promise<VisionImag
             && parsed.searchParams.get("download") === "1";
         if (isLegacyShortcutMedia || isShortcutResultMedia) return { drop: true };
     } catch {
-        // 非 URL 引用继续交给下方的常规判断。
+        // 非 URL 引用繼續交給下方的常規判斷。
     }
 
     if (isLikelyGifImageRef(imageRef)) {
@@ -340,8 +340,8 @@ export function applyVisionImagePromptLimit(history: ChatMessage[], limitValue: 
     return history;
 }
 
-// API 调用日志存储已抽到 ./api-log-store（聊天引擎与 simpleLLMCall 通用），
-// 本文件通过上方 re-export 保持 getApiLogs/clearApiLogs/DebugInfo 的对外路径不变。
+// API 呼叫日誌儲存已抽到 ./api-log-store（聊天引擎與 simpleLLMCall 通用），
+// 本檔案通過上方 re-export 保持 getApiLogs/clearApiLogs/DebugInfo 的對外路徑不變。
 
 export type DebugPromptRequestOptions = {
     appId?: string;
@@ -413,7 +413,7 @@ function mergeAppTags(base: string[] | undefined, extra: string[] | undefined, f
     return Array.from(tags);
 }
 
-/** 从输出正文中剥离思维链标签块（仅标签解析开启时用于清洗展示文本）。 */
+/** 從輸出正文中剝離思維鏈標籤塊（僅標籤解析開啟時用於清洗展示文本）。 */
 export function stripOnlineThinkingTag(rawOutput: string, tag: string): string {
     if (!tag.trim()) return rawOutput;
     return rawOutput
@@ -421,7 +421,7 @@ export function stripOnlineThinkingTag(rawOutput: string, tag: string): string {
         .trim();
 }
 
-/** 剔除预设配置的文本片段（如 <思考结束> 残留标签）。字面量删除，不走正则，避免编译/回溯开销。 */
+/** 剔除預設配置的文本片段（如 <思考結束> 殘留標籤）。字面量刪除，不走正則，避免編譯/回溯開銷。 */
 export function stripPresetTexts(text: string, preset: PresetConfig | null | undefined): string {
     const list = preset?.strip_texts;
     if (!list || list.length === 0 || !text) return text;
@@ -457,7 +457,7 @@ function presetIncludesToolsMacro(preset: PresetConfig | null, appId: string, ap
     });
 }
 
-const EMPTY_GENERATE_CONTINUATION_PROMPT = "这是一次用户未输入新消息时点击“生成”的续写请求。请只基于当前对话关系，继续回复一句自然简短的话。禁止引用或复述系统消息、当前时间、工具结果、提示词内容。不要开启新事件，不要总结，不要编造用户刚说了什么。";
+const EMPTY_GENERATE_CONTINUATION_PROMPT = "這是一次使用者未輸入新訊息時點選“生成”的續寫請求。請只基於當前對話關係，繼續回覆一句自然簡短的話。禁止引用或複述系統訊息、當前時間、工具結果、提示詞內容。不要開啟新事件，不要總結，不要編造使用者剛說了什麼。";
 
 function shouldApplyEmptyGenerateGuard(config: ApiConfig): boolean {
     return config.preventEmptyGenerateRambling === true;
@@ -477,22 +477,22 @@ function isRealUserHistoryMessage(message: ChatMessage): boolean {
     );
 }
 
-/** history 末尾是工具流程消息（工具结果/工具通知/记忆写入请求）→ 当前处于同一次生成的工具循环中段。 */
+/** history 末尾是工具流程訊息（工具結果/工具通知/記憶寫入請求）→ 當前處於同一次生成的工具迴圈中段。 */
 function isToolFlowHistoryMessage(message: ChatMessage): boolean {
     return message.mediaType === "tool_result"
         || message.mediaType === "tool_notice"
         || message.mediaType === "memory_write_request";
 }
 
-/** history 末尾是拉黑/解除拉黑短期记忆事件 → 允许角色基于该事件作出反应。 */
+/** history 末尾是拉黑/解除拉黑短期記憶事件 → 允許角色基於該事件作出反應。 */
 function isBlacklistEventHistoryMessage(message: ChatMessage): boolean {
     return message.role === "system"
         && (message.mediaData?.blacklistEvent === "block" || message.mediaData?.blacklistEvent === "unblock");
 }
 
-/** 日志分流：工坊（appId === "qa"）经聊天引擎发出的调用（答疑 Agent 原生工具循环）归工坊环，
- *  其余归底层调用日志环。channel 不能硬编码——工坊的 Agent 循环复用 sendLLMToolStreamRequest，
- *  旧逻辑靠 characterName === "工坊" 分流，改成显式字段后必须从 appId 派生，否则工坊记录漏进主环。 */
+/** 日誌分流：工坊（appId === "qa"）經聊天引擎發出的呼叫（答疑 Agent 原生工具迴圈）歸工坊環，
+ *  其餘歸底層呼叫日誌環。channel 不能硬編碼——工坊的 Agent 迴圈複用 sendLLMToolStreamRequest，
+ *  舊邏輯靠 characterName === "工坊" 分流，改成顯式欄位後必須從 appId 派生，否則工坊記錄漏進主環。 */
 function apiLogChannelFor(options?: { appId?: string }): { source: "chat" | "qa"; channel: "chat" | "qa" } {
     return options?.appId === "qa"
         ? { source: "qa", channel: "qa" }
@@ -509,21 +509,21 @@ export function appendEmptyGenerateGuardMessage(
     const hasRealUserHistory = history.some(isRealUserHistoryMessage);
     if (!hasRealUserHistory) return;
 
-    // 判定用户这次是否真的输入了新消息：看原始对话 history 的末尾，而不是组装后的 messages。
-    // 原因：预设里 role=assistant 的条目（例如「模型输出格式」放在 chatHistory 标记之后）会以
-    // assistant 角色注入到 messages 末尾，旧逻辑「最后一条 assistant 之后没有 user」就会把
-    // 「用户已输入」误判成「未输入」，错误追加续写提示（EMPTY_GENERATE_CONTINUATION_PROMPT）。
-    // history 末尾是真实用户消息（含图片/红包等媒体输入）→ 本次是正常回复，不追加续写提示；
-    // 末尾是 assistant / system（如 follow-up 静默提示）→ 用户未输入新消息，照常追加；
-    // 末尾是工具流程消息（tool_result / tool_notice / memory_write_request）→ 本次请求是
-    // 同一次生成在工具循环中的延续，续写提示反而会干扰模型基于工具结果作答（提示词里
-    // 明确禁止引用工具结果），同样不追加。
+    // 判定使用者這次是否真的輸入了新訊息：看原始對話 history 的末尾，而不是組裝後的 messages。
+    // 原因：預設裡 role=assistant 的條目（例如「模型輸出格式」放在 chatHistory 標記之後）會以
+    // assistant 角色注入到 messages 末尾，舊邏輯「最後一條 assistant 之後沒有 user」就會把
+    // 「使用者已輸入」誤判成「未輸入」，錯誤追加續寫提示（EMPTY_GENERATE_CONTINUATION_PROMPT）。
+    // history 末尾是真實使用者訊息（含圖片/紅包等媒體輸入）→ 本次是正常回復，不追加續寫提示；
+    // 末尾是 assistant / system（如 follow-up 靜默提示）→ 使用者未輸入新訊息，照常追加；
+    // 末尾是工具流程訊息（tool_result / tool_notice / memory_write_request）→ 本次請求是
+    // 同一次生成在工具迴圈中的延續，續寫提示反而會干擾模型基於工具結果作答（提示詞裡
+    // 明確禁止引用工具結果），同樣不追加。
     const lastHistoryMessage = history[history.length - 1];
     if (lastHistoryMessage && (isRealUserHistoryMessage(lastHistoryMessage) || isToolFlowHistoryMessage(lastHistoryMessage))) {
         return;
     }
-    // 仿真拉黑事件豁免：末尾是拉黑/解除拉黑事件时，角色必须对此作出反应——
-    // 续写压制提示里的「禁止引用或复述系统消息」会把这次知情反应整个压掉
+    // 模擬拉黑事件豁免：末尾是拉黑/解除拉黑事件時，角色必須對此作出反應——
+    // 續寫壓制提示裡的「禁止引用或複述系統訊息」會把這次知情反應整個壓掉
     if (lastHistoryMessage && isBlacklistEventHistoryMessage(lastHistoryMessage)) {
         return;
     }
@@ -552,7 +552,7 @@ export function publishDebugPromptSnapshot(params: {
         appTags: options?.appTags,
         sessionId: options?.debugSessionId,
         characterName: meta?.characterName,
-        presetName: preset?.name || "默认预设",
+        presetName: preset?.name || "內建預設",
         messages: debugMessagesFromRequest(request),
         tools: tools?.map(tool => ({ name: tool.name, description: tool.description })),
     };
@@ -570,8 +570,8 @@ type PreparedApiMessage = {
 };
 
 /**
- * 聊天插件 llm.request 织入：让插件在请求发出前改写 messages / 采样参数。
- * 四个 sendLLM*Request 入口统一走这里；无插件时零开销直通。
+ * 聊天外掛 llm.request 織入：讓外掛在請求發出前改寫 messages / 取樣引數。
+ * 四個 sendLLM*Request 入口統一走這裡；無外掛時零開銷直通。
  */
 async function applyChatPluginLlmRequest<T extends { role: string }>(
     preset: PresetConfig | null,
@@ -597,7 +597,7 @@ async function applyChatPluginLlmRequest<T extends { role: string }>(
     return { messages: nextMessages, preset: nextPreset };
 }
 
-/** 聊天插件 llm.response 织入：模型原始回复在内置正则处理前交给插件改写 */
+/** 聊天外掛 llm.response 織入：模型原始回覆在內建正則處理前交給外掛改寫 */
 async function applyChatPluginLlmResponse(text: string, purpose: string, sessionId?: string): Promise<string> {
     if (typeof window === "undefined") return text;
     const payload = await runChatPluginTransform("llm.response", { text, sessionId, purpose });
@@ -734,20 +734,20 @@ async function readSseStream(
     callbacks?: ChatCompletionStreamCallbacks,
     stripTimestamps = true,
 ): Promise<{ content: string; rawResponse: string }> {
-    if (!response.body) throw new ChatEngineError("流式响应没有 body。");
+    if (!response.body) throw new ChatEngineError("流式響應沒有 body。");
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
     let content = "";
     let rawResponse = "";
-    // 时间戳剥离器会一直扣住流尾巴的 64 个字符等括号闭合，流结束才吐出来。
-    // 要求"所见即模型所写"的调用方（独家特调）把它整个关掉：增量来一个字出一个字，
-    // 否则模型在末尾写机括标记行（〔记〕这类）时，整行都压在扣留窗里，看起来像卡死。
+    // 時間戳剝離器會一直扣住流尾巴的 64 個字元等括號閉合，流結束才吐出來。
+    // 要求"所見即模型所寫"的呼叫方（獨家特調）把它整個關掉：增量來一個字出一個字，
+    // 否則模型在末尾寫機括標記行（〔記〕這類）時，整行都壓在扣留窗裡，看起來像卡死。
     const contentStripper = stripTimestamps
         ? createStreamingTimestampStripper()
         : { push: (text: string) => text, flush: () => "" };
 
-    // 容错解析：中转把长 JSON 行切开时做碎片重组，不再静默丢增量（见 sse-json.ts）
+    // 容錯解析：中轉把長 JSON 行切開時做碎片重組，不再靜默丟增量（見 sse-json.ts）
     const sseParser = createSseJsonParser();
     const handleParsed = async (parsed: unknown) => {
         const parts = parseProviderStreamDelta(providerKind, parsed);
@@ -763,7 +763,7 @@ async function readSseStream(
         }
     };
     const handleEvent = async (eventText: string) => {
-        // 原始流只为调试快照保留头部：长输出整条累积会把低内存设备的 WebView 顶爆
+        // 原始流只為除錯快照保留頭部：長輸出整條累積會把低記憶體裝置的 WebView 頂爆
         if (rawResponse.length < 65_536) rawResponse += `${eventText}\n`;
         for (const parsed of sseParser.pushEvent(eventText)) {
             await handleParsed(parsed);
@@ -803,7 +803,7 @@ export async function sendLLMStreamRequest(
     meta?: { characterName?: string; userName?: string },
     options?: {
         skipOutputRegex?: boolean;
-        /** 不剥幻觉时间戳：流式增量原样直出（不扣尾巴），落库文本与流出的一字不差 */
+        /** 不剝幻覺時間戳：流式增量原樣直出（不扣尾巴），落庫文本與流出的一字不差 */
         skipTimestampStrip?: boolean;
         includeReasoning?: boolean;
         appId?: string;
@@ -838,9 +838,9 @@ export async function sendLLMStreamRequest(
             const errorText = await response.text();
             throw new ChatEngineError(`API Stream Error ${response.status}: ${errorText}`);
         }
-        // 流式路径收集思维链原文：readSseStream 只通过 onReasoningDelta 回调透传，
-        // 不额外包一层的话日志里就只有清洗后的回复正文，思维链被吞。
-        // 注意：必须无条件创建回调对象（不能 callbacks 为空就不传），否则思维链收集不到。
+        // 流式路徑收集思維鏈原文：readSseStream 只通過 onReasoningDelta 回撥透傳，
+        // 不額外包一層的話日誌裡就只有清洗後的回覆正文，思維鏈被吞。
+        // 注意：必須無條件建立回撥物件（不能 callbacks 為空就不傳），否則思維鏈收集不到。
         let streamedReasoning = "";
         const streamLogCallbacks: ChatCompletionStreamCallbacks = {
             ...(pluginCallbacks ?? callbacks),
@@ -851,16 +851,16 @@ export async function sendLLMStreamRequest(
         };
         const { content: streamedContent, rawResponse } = await readSseStream(response, request.providerKind, streamLogCallbacks, !options?.skipTimestampStrip);
         if (!streamedContent.trim()) {
-            throw new ChatEngineError("流式响应没有解析到文本增量。");
+            throw new ChatEngineError("流式響應沒有解析到文本增量。");
         }
         let rawOutput = options?.skipTimestampStrip ? streamedContent.trim() : stripHallucinatedTimestamps(streamedContent.trim());
         rawOutput = await applyChatPluginLlmResponse(rawOutput, pluginPurpose, options?.debugSessionId);
 
         // Store API log entry — mirror sendLLMRequest so streaming calls also show up
-        // in the "底层调用大模型日志" panel. reasoning 单独存思维链原文，供「查看原始」直接展示。
+        // in the "底層呼叫大模型日誌" panel. reasoning 單獨存思維鏈原文，供「檢視原始」直接展示。
         const sanitizedMessages = request.messagesForLog.map(m => ({
             ...m,
-            content: typeof m.content === "string" ? m.content : "[vision: 含图片的多模态消息]",
+            content: typeof m.content === "string" ? m.content : "[vision: 含圖片的多模態訊息]",
         }));
         pushApiLog({
             characterName: meta?.characterName,
@@ -872,7 +872,7 @@ export async function sendLLMStreamRequest(
         });
 
         if (!options?.skipOutputRegex) {
-            const macroEngine = new MacroEngine(meta?.characterName ?? "", meta?.userName ?? "用户");
+            const macroEngine = new MacroEngine(meta?.characterName ?? "", meta?.userName ?? "使用者");
             const activeTags = getActiveAppTags(options?.appId ?? "chat", {
                 appTags: options?.appTags,
                 followUpCount: options?.followUpCount,
@@ -886,7 +886,7 @@ export async function sendLLMStreamRequest(
     } catch (error: unknown) {
         if (error instanceof DOMException && (error as DOMException).name === "AbortError") {
             if (options?.signal?.aborted) throw error;
-            throw new ChatEngineError("AI 流式回复超时（500秒），请重试。");
+            throw new ChatEngineError("AI 流式回覆超時（500秒），請重試。");
         }
         if (error instanceof ChatEngineError) throw error;
         const detail = error instanceof Error ? error.message : String(error);
@@ -910,7 +910,7 @@ export async function sendLLMRequest(
     options?: {
         skipOutputRegex?: boolean;
         includeReasoning?: boolean;
-        /** 供调用方捕获模型思维链（reasoning）内容，不影响返回文本 */
+        /** 供呼叫方捕獲模型思維鏈（reasoning）內容，不影響返回文本 */
         onReasoning?: (text: string) => void;
         appId?: string;
         appTags?: string[];
@@ -967,7 +967,7 @@ export async function sendLLMRequest(
         let rawOutput = parsed.content || "";
 
         if (parsed.reasoning) {
-            try { options?.onReasoning?.(parsed.reasoning); } catch { /* 捕获回调异常，不影响主流程 */ }
+            try { options?.onReasoning?.(parsed.reasoning); } catch { /* 捕獲回撥異常，不影響主流程 */ }
         }
 
         // Prepend reasoning content as <think> block (only when caller requests it, e.g. story mode)
@@ -996,7 +996,7 @@ export async function sendLLMRequest(
         // Store API log entry (strip base64 image data to avoid bloating localStorage)
         const sanitizedMessages = request.messagesForLog.map(m => ({
             ...m,
-            content: typeof m.content === "string" ? m.content : "[vision: 含图片的多模态消息]",
+            content: typeof m.content === "string" ? m.content : "[vision: 含圖片的多模態訊息]",
         }));
         pushApiLog({
             characterName: meta?.characterName,
@@ -1005,7 +1005,7 @@ export async function sendLLMRequest(
             messages: sanitizedMessages,
             rawResponse: rawOutput,
             usage: parsed.usage,
-            // 思维链只经 onReasoning 回调透传，之前没进日志；这里单独存一份原文
+            // 思維鏈只經 onReasoning 回撥透傳，之前沒進日誌；這裡單獨存一份原文
             reasoning: parsed.reasoning || undefined,
         });
 
@@ -1013,7 +1013,7 @@ export async function sendLLMRequest(
             return rawOutput;
         }
         // Apply Output Regex Filters
-        const macroEngine = new MacroEngine(meta?.characterName ?? "", meta?.userName ?? "用户");
+        const macroEngine = new MacroEngine(meta?.characterName ?? "", meta?.userName ?? "使用者");
         const activeTags = getActiveAppTags(options?.appId ?? "chat", {
             appTags: options?.appTags,
             followUpCount: options?.followUpCount,
@@ -1024,12 +1024,12 @@ export async function sendLLMRequest(
         );
     } catch (error: unknown) {
         if (error instanceof DOMException && (error as DOMException).name === "AbortError") {
-            throw new ChatEngineError("AI 回复超时（500秒），请重试。");
+            throw new ChatEngineError("AI 回覆超時（500秒），請重試。");
         }
         if (error instanceof ChatEngineError) throw error;
         const detail = error instanceof Error ? error.message : String(error);
         throw new ChatEngineError(
-            `Network Error connecting to AI Provider: ${detail}\n请求诊断：provider=${requestDebugInfo.provider}, model=${requestDebugInfo.model}, app=${requestDebugInfo.appId}, messages=${requestDebugInfo.messageCount}, bodySize=${requestDebugInfo.bodySize}, estimatedTokens=${requestDebugInfo.bodyTokenEstimate}, largestMessage=${requestDebugInfo.largestMessageSize}, largestRole=${requestDebugInfo.largestMessageRole}, largestIndex=${requestDebugInfo.largestMessageIndex}`,
+            `Network Error connecting to AI Provider: ${detail}\n請求診斷：provider=${requestDebugInfo.provider}, model=${requestDebugInfo.model}, app=${requestDebugInfo.appId}, messages=${requestDebugInfo.messageCount}, bodySize=${requestDebugInfo.bodySize}, estimatedTokens=${requestDebugInfo.bodyTokenEstimate}, largestMessage=${requestDebugInfo.largestMessageSize}, largestRole=${requestDebugInfo.largestMessageRole}, largestIndex=${requestDebugInfo.largestMessageIndex}`,
         );
     } finally {
         clearTimeout(llmTimeout);
@@ -1042,7 +1042,7 @@ export type LLMToolRequestResult = {
     reasoning?: string;
     openRouterReasoningDetails?: unknown[];
     toolCalls: LlmToolCall[];
-    /** 参数 JSON 被截断（输出上限/连接中断）而丢弃的调用名——调用方据此提示重试/分段 */
+    /** 引數 JSON 被截斷（輸出上限/連線中斷）而丟棄的呼叫名——呼叫方據此提示重試/分段 */
     truncatedToolCalls?: string[];
     rawResponse: string;
     providerKind: LlmProviderKind;
@@ -1078,8 +1078,8 @@ function finalizeStreamToolCalls(drafts: Map<number, StreamToolCallDraft>): { ca
             try {
                 args = JSON.parse(draft.argsText || "{}") as unknown;
             } catch {
-                // 参数 JSON 残缺：模型被输出上限/连接中断掐断在调用中途。
-                // 不再抛错杀掉整轮（症状：Unterminated string）——丢弃该调用并记录，交调用方提示重试/分段
+                // 引數 JSON 殘缺：模型被輸出上限/連線中斷掐斷在呼叫中途。
+                // 不再拋錯殺掉整輪（症狀：Unterminated string）——丟棄該呼叫並記錄，交呼叫方提示重試/分段
                 truncatedNames.push(draft.name);
                 continue;
             }
@@ -1112,7 +1112,7 @@ export async function sendLLMToolStreamRequest(
         followUpCount?: number;
         debugSessionId?: string;
         signal?: AbortSignal;
-        /** 单次最大输出 token：按调用覆盖预设值（工坊输出护栏用） */
+        /** 單次最大輸出 token：按呼叫覆蓋預設值（工坊輸出護欄用） */
         maxTokens?: number;
     },
     callbacks?: ChatCompletionStreamCallbacks,
@@ -1140,13 +1140,13 @@ export async function sendLLMToolStreamRequest(
             const errorText = await response.text();
             throw new ChatEngineError(`API Tool Stream Error ${response.status}: ${errorText}`);
         }
-        if (!response.body) throw new ChatEngineError("原生动作流式响应没有 body。");
+        if (!response.body) throw new ChatEngineError("原生動作流式響應沒有 body。");
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
-        // 容错解析：中转把超长工具参数 JSON 行切开时做碎片重组，
-        // 不再因单行 JSON Parse error 杀掉整条流（写 APP 大参数时高发）
+        // 容錯解析：中轉把超長工具引數 JSON 行切開時做碎片重組，
+        // 不再因單行 JSON Parse error 殺掉整條流（寫 APP 大引數時高發）
         const sseParser = createSseJsonParser();
         const handleParsedDelta = async (data: unknown) => {
             {
@@ -1215,7 +1215,7 @@ export async function sendLLMToolStreamRequest(
 
         const sanitizedMessages = request.messagesForLog.map(m => ({
             ...m,
-            content: typeof m.content === "string" ? m.content : "[vision: 含图片的多模态消息]",
+            content: typeof m.content === "string" ? m.content : "[vision: 含圖片的多模態訊息]",
         }));
         const { calls: toolCalls, truncatedNames } = finalizeStreamToolCalls(toolDrafts);
         const logEntryRaw = JSON.stringify({ content, reasoning, toolCalls, raw: rawResponse });
@@ -1229,7 +1229,7 @@ export async function sendLLMToolStreamRequest(
         });
 
         if (!content && toolCalls.length === 0 && truncatedNames.length === 0) {
-            throw new ChatEngineError("原生动作流式响应没有解析到文本或动作。");
+            throw new ChatEngineError("原生動作流式響應沒有解析到文本或動作。");
         }
 
         return {
@@ -1244,7 +1244,7 @@ export async function sendLLMToolStreamRequest(
     } catch (error: unknown) {
         if (error instanceof DOMException && error.name === "AbortError") {
             if (options?.signal?.aborted) throw error;
-            throw new ChatEngineError("AI 原生动作流式回复超时（500秒），请重试。");
+            throw new ChatEngineError("AI 原生動作流式回覆超時（500秒），請重試。");
         }
         if (error instanceof ChatEngineError) throw error;
         const detail = error instanceof Error ? error.message : String(error);
@@ -1312,7 +1312,7 @@ export async function sendLLMToolRequest(
 
         const sanitizedMessages = request.messagesForLog.map(m => ({
             ...m,
-            content: typeof m.content === "string" ? m.content : "[vision: 含图片的多模态消息]",
+            content: typeof m.content === "string" ? m.content : "[vision: 含圖片的多模態訊息]",
         }));
         const rawResponse = JSON.stringify({
             content: parsed.content,
@@ -1331,7 +1331,7 @@ export async function sendLLMToolRequest(
         });
 
         if (!options?.skipOutputRegex && rawOutput) {
-            const macroEngine = new MacroEngine(meta?.characterName ?? "", meta?.userName ?? "用户");
+            const macroEngine = new MacroEngine(meta?.characterName ?? "", meta?.userName ?? "使用者");
             const activeTags = getActiveAppTags(options?.appId ?? "chat", {
                 appTags: options?.appTags,
                 followUpCount: options?.followUpCount,
@@ -1354,7 +1354,7 @@ export async function sendLLMToolRequest(
     } catch (error: unknown) {
         if (error instanceof DOMException && error.name === "AbortError") {
             if (options?.signal?.aborted) throw error;
-            throw new ChatEngineError("AI 原生动作回复超时（500秒），请重试。");
+            throw new ChatEngineError("AI 原生動作回覆超時（500秒），請重試。");
         }
         if (error instanceof ChatEngineError) throw error;
         const detail = error instanceof Error ? error.message : String(error);
@@ -1439,7 +1439,7 @@ export async function syncMusicData(): Promise<MusicSyncData> {
             for (let i = 0; i < top.length; i++) {
                 const songs = trackResults[i];
                 if (songs.length > 0) {
-                    lines.push(`歌单「${top[i].name}」：${songs.slice(0, 10).map(s => s.name).join("、")}`);
+                    lines.push(`歌單「${top[i].name}」：${songs.slice(0, 10).map(s => s.name).join("、")}`);
                 }
             }
             playlistSummary = lines.join("\n");
@@ -1479,7 +1479,7 @@ export function flattenCompletionResult(result: ChatCompletionResult): string {
     return result.parts.map(p => stripTextToolDirectives(p.text)).filter(Boolean).join("\n\n");
 }
 
-// 单条消息工具循环轮数上限：设置项（聊天工具箱），默认 5
+// 單條訊息工具迴圈輪數上限：設定項（聊天工具箱），預設 5
 const MAX_NATIVE_EXPANDED_TOOL_PACKAGES = 2;
 
 export function buildChatBilingualInstruction(
@@ -1592,7 +1592,7 @@ function parseNativeToolSchema(displayName: string, schemaSource: unknown): Reco
         ? JSON.parse(schemaSource || "{}") as unknown
         : schemaSource;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new ChatEngineError(`动作「${displayName}」的参数 schema 必须是 JSON object。`);
+        throw new ChatEngineError(`動作「${displayName}」的引數 schema 必須是 JSON object。`);
     }
     const schema = parsed as Record<string, unknown>;
     return schema.type ? schema : { type: "object", ...schema };
@@ -1600,26 +1600,26 @@ function parseNativeToolSchema(displayName: string, schemaSource: unknown): Reco
 
 function formatNativeUsageGuide(usageGuide?: string): string {
     if (!usageGuide) return "";
-    const withoutHeader = usageGuide.replace(/^以下是你获取指令的返回结果：\s*/u, "").trim();
-    const exampleStart = withoutHeader.search(/\n(?:正确)?示例：/u);
+    const withoutHeader = usageGuide.replace(/^以下是你獲取指令的返回結果：\s*/u, "").trim();
+    const exampleStart = withoutHeader.search(/\n(?:正確)?示例：/u);
     const core = exampleStart >= 0 ? withoutHeader.slice(0, exampleStart).trim() : withoutHeader;
     return core
-        .replace(/获取指令/g, "动作说明")
-        .replace(/执行动作指令/g, "调用当前动作");
+        .replace(/獲取指令/g, "動作說明")
+        .replace(/執行動作指令/g, "呼叫當前動作");
 }
 
 function formatNativeToolDescription(displayName: string, description: string, usageGuide?: string): string {
     const nativeUsageGuide = formatNativeUsageGuide(usageGuide);
     return [
-        `动作：${displayName}`,
+        `動作：${displayName}`,
         description,
-        nativeUsageGuide ? `使用规则：\n${nativeUsageGuide}` : "",
+        nativeUsageGuide ? `使用規則：\n${nativeUsageGuide}` : "",
     ].filter(Boolean).join("\n\n");
 }
 
 function expandNativeToolText(text: string, options?: NativeChatToolBuildOptions): string {
     if (!text.includes("{{")) return text;
-    const engine = new MacroEngine(options?.characterName || "", options?.userName || "用户");
+    const engine = new MacroEngine(options?.characterName || "", options?.userName || "使用者");
     return postProcessTrim(engine.expand(text));
 }
 
@@ -1627,8 +1627,8 @@ function wrapNativeGroupToolParameters(parameters: Record<string, unknown>, acto
     const actorField: Record<string, unknown> = {
         type: "string",
         description: actorNames.length > 0
-            ? `执行该动作的群成员名，必须是以下之一：${actorNames.join("、")}`
-            : "执行该动作的群成员名",
+            ? `執行該動作的群成員名，必須是以下之一：${actorNames.join("、")}`
+            : "執行該動作的群成員名",
     };
     if (actorNames.length > 0) actorField.enum = actorNames;
     if (!includeArgs) {
@@ -1666,7 +1666,7 @@ export function buildNativeChatTools(enabledTools: EnabledTool[], expandedSource
         const nativeName = makeNativeToolName(`load_${sourceKey}_${displayName}_tools`, usedNames);
         definitions.push({
             name: nativeName,
-            description: [`展开「${displayName}」动作说明。`, displayDescription].filter(Boolean).join(""),
+            description: [`展開「${displayName}」動作說明。`, displayDescription].filter(Boolean).join(""),
             parameters: options?.actorNames
                 ? wrapNativeGroupToolParameters({ type: "object", additionalProperties: false, properties: {} }, options.actorNames, false)
                 : {
@@ -1675,8 +1675,8 @@ export function buildNativeChatTools(enabledTools: EnabledTool[], expandedSource
                 properties: {},
             },
         });
-        nameMap.set(nativeName, `展开「${tool.name}」动作说明`);
-        displayNameMap.set(nativeName, `展开「${displayName}」动作说明`);
+        nameMap.set(nativeName, `展開「${tool.name}」動作說明`);
+        displayNameMap.set(nativeName, `展開「${displayName}」動作說明`);
         loaderMap.set(nativeName, { sourceKey, label: displayName });
     };
 
@@ -1735,7 +1735,7 @@ export function buildNativeChatTools(enabledTools: EnabledTool[], expandedSource
             for (const customAppTool of tool.customAppTools || []) {
                 registerTool(
                     customAppTool.name,
-                    customAppTool.description || `来自「${customAppTool.appName}」的自定义 APP 工具`,
+                    customAppTool.description || `來自「${customAppTool.appName}」的自定義 APP 工具`,
                     JSON.stringify(customAppTool.parameterSchema || { type: "object", properties: {} }),
                     sourceKey,
                     customAppTool.usageGuide,
@@ -1761,14 +1761,14 @@ export function buildNativeChatTools(enabledTools: EnabledTool[], expandedSource
 export function formatNativeChatToolResult(result: ToolResult): string {
     return [
         `<action_result name="${result.name}" success="${result.success ? "true" : "false"}">`,
-        result.success ? result.data || result.userNotice || "执行成功。" : result.error || result.userNotice || "执行失败。",
+        result.success ? result.data || result.userNotice || "執行成功。" : result.error || result.userNotice || "執行失敗。",
         "</action_result>",
-        "工具结果已经返回给你，不要重复你之前已经说过的内容，不要再次执行相同的动作。",
+        "工具結果已經返回給你，不要重複你之前已經說過的內容，不要再次執行相同的動作。",
     ].join("\n");
 }
 
 export function formatNativeLoaderToolResult(label: string): string {
-    return `已展开「${label}」动作说明。`;
+    return `已展開「${label}」動作說明。`;
 }
 
 export function nativeChatToolCallToTextCall(call: LlmToolCall, bundle: NativeChatToolBundle): ToolCall {
@@ -1799,8 +1799,8 @@ export async function buildChatPromptMessages(
     userIdentity: ReturnType<typeof resolveUserIdentity>;
     toolsEnabled: boolean;
 }> {
-    // 设置页可能在聊天室仍挂载时更新会话对象。每次组装提示词都重新读取落库状态，
-    // 避免拉黑/解除拉黑刚切换后仍使用进入聊天室时的旧 session 快照。
+    // 設定頁可能在聊天室仍掛載時更新會話物件。每次組裝提示詞都重新讀取落庫狀態，
+    // 避免拉黑/解除拉黑剛切換後仍使用進入聊天室時的舊 session 快照。
     session = loadChatSessions().find(item => item.id === session.id) ?? session;
     const chars = loadCharacters();
     const character = chars.find(c => c.id === session.contactId);
@@ -1852,7 +1852,7 @@ export async function buildChatPromptMessages(
                 createdAt: new Date().toISOString(),
                 mediaType: "image",
                 mediaUrl: imageUrl,
-                mediaData: { label: "视频通话当前画面" },
+                mediaData: { label: "視訊通話當前畫面" },
             })),
         ]
         : history;
@@ -1897,20 +1897,20 @@ export async function buildChatPromptMessages(
     const coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
     const scheduleSummary = buildCalendarScheduleMarker("character", character.id, getWeekStartIso(now));
     const currentSchedule = getCurrentCalendarScheduleForPrompt("character", character.id, now);
-    const musicOnlineHint = isNeteaseConfigured() ? "- 你可以推荐任何歌曲，系统会在线搜索并播放。不局限于用户本地音乐库。\n" : "\n";
+    const musicOnlineHint = isNeteaseConfigured() ? "- 你可以推薦任何歌曲，系統會線上搜尋並播放。不侷限於使用者本地音樂庫。\n" : "\n";
     const pluginPrompt = await runChatPluginTransform("prompt.system", {
         sessionId: session.id,
         isGroup: !!session.isGroup,
         characterId: character.id,
         hint: buildChatPluginPromptFragments(session.id),
     });
-    const pluginPromptHint = pluginPrompt.hint?.trim() ? `\n\n### 扩展插件\n${pluginPrompt.hint.trim()}\n` : "";
+    const pluginPromptHint = pluginPrompt.hint?.trim() ? `\n\n### 擴充套件外掛\n${pluginPrompt.hint.trim()}\n` : "";
     const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt() + buildScreenEffectPromptHint() + pluginPromptHint;
     const toolsPrompt = toolsEnabled && !usesNativeActions ? formatToolsForPrompt(enabledTools) : "";
     const chatBilingualInstruction = !session.isGroup
         ? buildChatBilingualInstruction(session.bilingualTranslationEnabled !== false, "single", session.bilingualTranslationPrompt)
         : "";
-    // 状态区宏：按会话配置解析（native=原文/off=空/custom=契约）；群聊条目不含宏，不受影响
+    // 狀態區宏：按會話配置解析（native=原文/off=空/custom=契約）；群聊條目不含宏，不受影響
     const statusRegionCfg = getStatusRegionConfig(session.id);
     const offlineBilingualInstruction = !session.isGroup
         ? buildOfflineBilingualInstruction(
@@ -1966,11 +1966,11 @@ export async function buildChatPromptMessages(
     const avatarChangeIntent = !session.isGroup
         ? findUserAvatarChangeIntent(historyForPrompt, session.id, character.id)
         : null;
-    // 当前状态用一条直白提示兜底；具体拉黑/解除事件已写入私聊短期记忆。
+    // 當前狀態用一條直白提示兜底；具體拉黑/解除事件已寫入私聊短期記憶。
     if (!session.isGroup && session.isBlacklisted) {
         llmMessages.push({
             role: "system",
-            content: `当前会话状态：${character.name}已被${userIdentity?.name || "用户"}拉黑，${character.name}知道自己发出的消息会被拒收。`,
+            content: `當前會話狀態：${character.name}已被${userIdentity?.name || "使用者"}拉黑，${character.name}知道自己發出的訊息會被拒收。`,
         });
     }
     if (!session.isGroup && !isOfflineMode && resolvedAppId === "chat") {
@@ -1978,17 +1978,17 @@ export async function buildChatPromptMessages(
         llmMessages.push({
             role: "system",
             content: [
-                meetingInviteConfig.contract.trim() || "你可以根据当前对话语境，自主决定是否邀请用户线下见面。不要机械邀请，也不要频繁使用。",
-                "只有当你确实想见面时，才把契约要求的字段完整输出，并用 [邀请见面] 与 [/邀请见面] 包住整个字段区块。",
-                "字段内容会被界面按用户自定义 HTML 渲染成邀请卡片；包裹标签和字段不会显示成普通聊天文字。不要解释标签，每轮最多输出一张邀请卡片。",
+                meetingInviteConfig.contract.trim() || "你可以根據當前對話語境，自主決定是否邀請使用者線下見面。不要機械邀請，也不要頻繁使用。",
+                "只有當你確實想見面時，才把契約要求的欄位完整輸出，並用 [邀請見面] 與 [/邀請見面] 包住整個欄位區塊。",
+                "欄位內容會被介面按使用者自定義 HTML 渲染成邀請卡片；包裹標籤和欄位不會顯示成普通聊天文字。不要解釋標籤，每輪最多輸出一張邀請卡片。",
             ].join("\n"),
         });
         llmMessages.push({
             role: "system",
             content: [
-                `私聊备注信息：用户给你的备注是“${session.alias?.trim() || character.name}”；你给用户的备注是“${session.characterRemarkForUser?.trim() || "尚未设置"}”。`,
-                "用户询问备注时，请按当前信息自然回答。用户要求你更改你给TA的备注时，请结合人设与最近聊天决定新备注，并在自然回复末尾另起一行输出控制标记：[给用户备注:新备注]。",
-                "新备注不超过20个字；控制标记不会展示给用户。不要用这个标记改动用户给你的备注。",
+                `私聊備註資訊：使用者給你的備註是“${session.alias?.trim() || character.name}”；你給使用者的備註是“${session.characterRemarkForUser?.trim() || "尚未設定"}”。`,
+                "使用者詢問備註時，請按當前資訊自然回答。使用者要求你更改你給TA的備註時，請結合人設與最近聊天決定新備註，並在自然回覆末尾另起一行輸出控制標記：[給使用者備註:新備註]。",
+                "新備註不超過20個字；控制標記不會展示給使用者。不要用這個標記改動使用者給你的備註。",
             ].join("\n"),
         });
     }
@@ -1996,23 +1996,23 @@ export async function buildChatPromptMessages(
         llmMessages.push({
             role: "system",
             content: [
-                "用户在本轮发送了图片，并表达或暗示希望你把它换成自己的头像。",
-                "请结合你的人设与关系自主决定是否更换，不要机械接受。",
-                "如果愿意采用，必须在本次自然回复的末尾输出且只输出一次控制标记：[接受头像推荐]。",
-                "如果不愿采用，必须在回复末尾输出：[拒绝头像推荐]。",
-                "控制标记不会展示给用户；不要解释标记，也不要把它写进代码块。",
+                "使用者在本輪發送了圖片，並表達或暗示希望你把它換成自己的頭像。",
+                "請結合你的人設與關係自主決定是否更換，不要機械接受。",
+                "如果願意採用，必須在本次自然回覆的末尾輸出且只輸出一次控制標記：[接受頭像推薦]。",
+                "如果不願採用，必須在回覆末尾輸出：[拒絕頭像推薦]。",
+                "控制標記不會展示給使用者；不要解釋標記，也不要把它寫進程式碼塊。",
             ].join("\n"),
         });
     }
     if (promptProfile?.output === "plain_text") {
         llmMessages.push({
             role: "system",
-            content: "本次自定义 APP AI 任务只输出纯文本结果。不要输出聊天富媒体指令、状态面板、内心想法、XML 包裹或 Markdown 代码块。",
+            content: "本次自定義 APP AI 任務只輸出純文本結果。不要輸出聊天富媒體指令、狀態面板、內心想法、XML 包裹或 Markdown 程式碼塊。",
         });
     } else if (promptProfile?.output === "json") {
         llmMessages.push({
             role: "system",
-            content: "本次自定义 APP AI 任务只输出严格 JSON。不要输出 Markdown 代码块、解释文字或聊天富媒体指令。",
+            content: "本次自定義 APP AI 任務只輸出嚴格 JSON。不要輸出 Markdown 程式碼塊、解釋文字或聊天富媒體指令。",
         });
     }
     appendEmptyGenerateGuardMessage(llmMessages, config, historyForPrompt);
@@ -2030,12 +2030,12 @@ export type ChatCompletionCallbacks = {
         responseBatchId?: string;
         rawResponseText?: string;
     }) => void | Promise<void>;
-    /** 流式生成增量回调（仅在开启流式生成时触发）：每到达一段原文增量就调用一次，
-     *  由 UI 层累积后做预览净化显示。delta 为原始增量（可能含未闭合的富媒体/工具标签）。 */
+    /** 流式生成增量回調（僅在開啟流式生成時觸發）：每到達一段原文增量就呼叫一次，
+     *  由 UI 層累積後做預覽淨化顯示。delta 為原始增量（可能含未閉合的富媒體/工具標籤）。 */
     onStreamDelta?: (delta: string) => void | Promise<void>;
     onToolNotice?: (notice: string) => void;
     onToolResult?: (content: string, options?: { toolExecutionId?: string }) => void;
-    /** 每轮 LLM 调用解析出思维链（reasoning）时触发，先于该轮 onTextPart */
+    /** 每輪 LLM 呼叫解析出思維鏈（reasoning）時觸發，先於該輪 onTextPart */
     onReasoning?: (text: string) => void;
     onToolAssistantTurn?: (content: string, options?: {
         responseBatchId?: string;
@@ -2062,7 +2062,7 @@ export type ChatCompletionCallbacks = {
 export type OfflineChatCompletionResult = ParsedOfflineResponse & {
     model: string;
     presetName: string;
-    /** 模型思维链（reasoning）内容，供线下记录展示 */
+    /** 模型思維鏈（reasoning）內容，供線下記錄展示 */
     reasoning?: string;
 };
 
@@ -2092,8 +2092,8 @@ export async function generateOfflineChatCompletion(
     };
     let rawOutput: string;
     if (isSessionStreamingEnabled(session, false) && options?.onStreamDelta) {
-        // 线下流式：正文边生成边通过 onStreamDelta 交给 UI 做实时预览；
-        // 摘要补提仍走整段请求（输出短，无需流式）。
+        // 線下流式：正文邊生成邊通過 onStreamDelta 交給 UI 做即時預覽；
+        // 摘要補提仍走整段請求（輸出短，無需流式）。
         const streamResult = await sendLLMStreamRequest(config, preset, llmMessages, regexes, meta, {
             appId: "chat",
             appTags: ["chat", "offline"],
@@ -2107,15 +2107,15 @@ export async function generateOfflineChatCompletion(
     } else {
         rawOutput = await sendLLMRequest(config, preset, llmMessages, regexes, meta, requestOptions);
     }
-    // 剔除预设配置的文本片段（<思考结束> 等残留标签），不进入记录/提示词
+    // 剔除預設配置的文本片段（<思考結束> 等殘留標籤），不進入記錄/提示詞
     rawOutput = stripPresetTexts(rawOutput, preset);
     let parsed = parseOfflineResponse(rawOutput, summaryTag);
-    // 思维链：预设开启「线下标签解析」时从正文提取 <thinking> 标签；关闭时走模型原生 reasoning（官方默认行为）
+    // 思維鏈：預設開啟「線下標籤解析」時從正文提取 <thinking> 標籤；關閉時走模型原生 reasoning（官方預設行為）
     if (offlineTagEnabled) {
         const tagThinking = extractThinkingTag(rawOutput, thinkingTag);
         if (tagThinking) reasoning = tagThinking;
-        // 模型漏写 <content> 时 parseOfflineResponse 兜底把全文当正文，thinking 块会残留其中：
-        // 这里统一剥掉，避免思考过程既进思维链又出现在正文（默认标签 thinking 兼容 thought）
+        // 模型漏寫 <content> 時 parseOfflineResponse 兜底把全文當正文，thinking 塊會殘留其中：
+        // 這裡統一剝掉，避免思考過程既進思維鏈又出現在正文（預設標籤 thinking 相容 thought）
         let cleanedContent = parsed.content;
         for (const tag of (thinkingTag === "thinking" ? ["thinking", "thought", "think"] : [thinkingTag])) {
             cleanedContent = stripOnlineThinkingTag(cleanedContent, tag);
@@ -2123,26 +2123,26 @@ export async function generateOfflineChatCompletion(
         parsed = { ...parsed, content: cleanedContent };
     }
 
-    // 摘要缺失时自动补提：只带最后一轮上下文（系统提示 + 最后一条用户消息 + 本次输出），
-    // 要求模型补一段摘要，避免「静默结束」导致该轮线下记录没有摘要、进不了短期记忆事件流。
-    // 不重发完整 llmMessages：长对话下 token/延迟成本高，且摘要本来就只针对本轮关键事件。
-    // 会话里关了「摘要自动补提」就不再多发这一次请求：漏了就漏了，只调一次 API
+    // 摘要缺失時自動補提：只帶最後一輪上下文（系統提示 + 最後一條使用者訊息 + 本次輸出），
+    // 要求模型補一段摘要，避免「靜默結束」導致該輪線下記錄沒有摘要、進不了短期記憶事件流。
+    // 不重發完整 llmMessages：長對話下 token/延遲成本高，且摘要本來就只針對本輪關鍵事件。
+    // 會話裡關了「摘要自動補提」就不再多發這一次請求：漏了就漏了，只調一次 API
     const MAX_SUMMARY_RETRY = session.offlineSummaryRetry === false ? 0 : 2;
     const lastUserMessage = [...llmMessages].reverse().find(m => m.role === "user");
     for (let attempt = 0; attempt < MAX_SUMMARY_RETRY; attempt += 1) {
         if (parsed.summary.trim()) break;
-        if (!parsed.content.trim() && !rawOutput.trim()) break; // 连正文都没有，补提没有意义
+        if (!parsed.content.trim() && !rawOutput.trim()) break; // 連正文都沒有，補提沒有意義
         const retryMessages: LLMMessage[] = [
             ...(llmMessages[0]?.role === "system" ? [llmMessages[0]] : []),
             ...(lastUserMessage ? [lastUserMessage] : []),
             { role: "assistant", content: rawOutput },
             {
                 role: "user",
-                content: `刚才的回复里没有输出 <${summaryTag}> 摘要。请只针对上面这段对话的关键事件补一段第三人称摘要，严格按以下格式输出，不要输出任何其他内容：\n<${summaryTag}>一句话摘要</${summaryTag}>`,
+                content: `剛才的回覆裡沒有輸出 <${summaryTag}> 摘要。請只針對上面這段對話的關鍵事件補一段第三人稱摘要，嚴格按以下格式輸出，不要輸出任何其他內容：\n<${summaryTag}>一句話摘要</${summaryTag}>`,
             },
         ];
         throwIfAborted(options?.signal);
-        // 补提请求不带 onReasoning：避免用补提请求的思维链覆盖主请求已累积的完整思维链
+        // 補提請求不帶 onReasoning：避免用補提請求的思維鏈覆蓋主請求已累積的完整思維鏈
         const retryRaw = stripPresetTexts(await sendLLMRequest(config, preset, retryMessages, regexes, meta, { ...requestOptions, onReasoning: undefined }), preset);
         const retried = parseOfflineResponse(retryRaw, summaryTag);
         if (retried.summary.trim()) {
@@ -2153,13 +2153,13 @@ export async function generateOfflineChatCompletion(
 
     return {
         ...parsed,
-        // 标签解析开启时补 thinking/thinkingTag（供离线记录展示）；关闭时保持 undefined，思维链走 reasoning（模型原生）
+        // 標籤解析開啟時補 thinking/thinkingTag（供離線記錄展示）；關閉時保持 undefined，思維鏈走 reasoning（模型原生）
         ...(offlineTagEnabled ? {
             thinking: extractThinkingTag(rawOutput, thinkingTag) || undefined,
             thinkingTag,
         } : {}),
         model: config.defaultModel,
-        presetName: preset?.name || "默认预设",
+        presetName: preset?.name || "內建預設",
         reasoning: reasoning || undefined,
     };
 }
@@ -2188,7 +2188,7 @@ async function generateNativeChatCompletion(
     );
     const nativeToolBuildOptions = {
         characterName: character.name,
-        userName: userIdentity?.name ?? "用户",
+        userName: userIdentity?.name ?? "使用者",
     };
     let nativeBundle = buildNativeChatTools(enabledTools, expandedSourceIds, nativeToolBuildOptions);
     const requestMessages: LlmRequestMessage[] = toLlmRequestMessages(llmMessages);
@@ -2221,9 +2221,9 @@ async function generateNativeChatCompletion(
                     },
                     {
                         onDelta: (text) => callbacks?.onStreamDelta?.(text),
-                        // 流式下 onReasoningDelta 收到的是单段增量：本地累积后再喂 onReasoning，
-                        // 保证下游拿到的是完整思维链（与整段请求的 onReasoning 语义一致）。
-                        // 预设开启「线上标签解析」时不透传原生思维链（改由下方标签提取）
+                        // 流式下 onReasoningDelta 收到的是單段增量：本地累積後再喂 onReasoning，
+                        // 保證下游拿到的是完整思維鏈（與整段請求的 onReasoning 語義一致）。
+                        // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                         onReasoningDelta: onlineThinkingEnabled ? undefined : (text) => { streamReasoning += text; callbacks?.onReasoning?.(streamReasoning); },
                     },
                 );
@@ -2245,7 +2245,7 @@ async function generateNativeChatCompletion(
                 );
             }
         } catch (err) {
-            const errMsg = `⚠️ 回复生成失败: ${err instanceof Error ? err.message : String(err)}`;
+            const errMsg = `⚠️ 回覆生成失敗: ${err instanceof Error ? err.message : String(err)}`;
             if (parts.length > 0) {
                 throwIfAborted(options?.signal);
                 callbacks?.onToolNotice?.(errMsg);
@@ -2256,14 +2256,14 @@ async function generateNativeChatCompletion(
         }
         throwIfAborted(options?.signal);
 
-        // 线上思维链标签解析：开启时从正文提取 <tag> 思维链（覆盖原生），并剥离标签后再做后续解析
+        // 線上思維鏈標籤解析：開啟時從正文提取 <tag> 思維鏈（覆蓋原生），並剝離標籤後再做後續解析
         let displayContent = result.content;
         if (onlineThinkingEnabled) {
             const tagThinking = extractThinkingTag(displayContent, onlineThinkingTag);
             if (tagThinking) callbacks?.onReasoning?.(tagThinking);
             displayContent = stripOnlineThinkingTag(displayContent, onlineThinkingTag);
         }
-        // 剔除预设配置的文本片段（<思考结束> 等残留标签）
+        // 剔除預設配置的文本片段（<思考結束> 等殘留標籤）
         displayContent = stripPresetTexts(displayContent, preset);
 
         const { cleanText: afterActionStrip, actions } = parseActionTags(displayContent);
@@ -2275,8 +2275,8 @@ async function generateNativeChatCompletion(
 
         if (result.toolCalls.length === 0) {
             throwIfAborted(options?.signal);
-            // 无工具调用的最终轮：把解析到的思维链先交给回调（先于 onTextPart，与非原生路径一致）
-            // 标签解析开启时已在上方用标签思维链覆盖，此处不再重复喂原生
+            // 無工具呼叫的最終輪：把解析到的思維鏈先交給回撥（先於 onTextPart，與非原生路徑一致）
+            // 標籤解析開啟時已在上方用標籤思維鏈覆蓋，此處不再重複喂原生
             if (result.reasoning && !onlineThinkingEnabled) callbacks?.onReasoning?.(result.reasoning);
             await callbacks?.onTextPart?.(afterActionStrip);
             parts.push({ text: afterActionStrip });
@@ -2302,7 +2302,7 @@ async function generateNativeChatCompletion(
         const realNativeCalls = result.toolCalls.filter(call => !nativeBundle.loaderMap.has(call.name));
         const textCalls = realNativeCalls.map((call) => nativeChatToolCallToTextCall(call, nativeBundle));
         const displayedActionNames = [
-            ...loaderCalls.map(item => `展开「${item.loader.label}」动作说明`),
+            ...loaderCalls.map(item => `展開「${item.loader.label}」動作說明`),
             ...realNativeCalls.map(call => nativeBundle.displayNameMap.get(call.name) || nativeBundle.nameMap.get(call.name) || call.name),
         ];
         const actorName = character.name;
@@ -2364,7 +2364,7 @@ async function generateNativeChatCompletion(
             throwIfAborted(options?.signal);
         } catch (err) {
             throwIfAborted(options?.signal);
-            const errMsg = `⚠️ 动作执行失败: ${err instanceof Error ? err.message : String(err)}`;
+            const errMsg = `⚠️ 動作執行失敗: ${err instanceof Error ? err.message : String(err)}`;
             callbacks?.onToolNotice?.(errMsg);
             parts.push({ text: "", toolNotice: errMsg });
             break;
@@ -2402,8 +2402,8 @@ async function generateNativeChatCompletion(
             const realResult = realResults[realResultIndex] || {
                 name: nativeBundle.nameMap.get(nativeCall.name) || nativeCall.name,
                 success: false,
-                error: "动作结果缺失。",
-                userNotice: `✗ ${nativeBundle.nameMap.get(nativeCall.name) || nativeCall.name}: 动作结果缺失。`,
+                error: "動作結果缺失。",
+                userNotice: `✗ ${nativeBundle.nameMap.get(nativeCall.name) || nativeCall.name}: 動作結果缺失。`,
             };
             realResultIndex += 1;
             const sourceKey = nativeBundle.realToolSourceMap.get(nativeCall.name);
@@ -2426,7 +2426,7 @@ async function generateNativeChatCompletion(
         }
 
         const notices = outcomes.map(item => (
-            item.result.userNotice || (item.result.success ? `✓ ${item.result.name} 执行成功` : `✗ ${item.result.name}: ${item.result.error}`)
+            item.result.userNotice || (item.result.success ? `✓ ${item.result.name} 執行成功` : `✗ ${item.result.name}: ${item.result.error}`)
         )).filter(Boolean).join("；");
         throwIfAborted(options?.signal);
         if (notices) callbacks?.onToolNotice?.(notices);
@@ -2476,7 +2476,7 @@ async function generateNativeChatCompletion(
                                 requestMessages.push({
                                     role: "user",
                                     content: [
-                                        { type: "text", text: "系统记录：这是你刚才生成的图片。" },
+                                        { type: "text", text: "系統記錄：這是你剛才生成的圖片。" },
                                         { type: "image_url", image_url: { url: dataUrl, detail: "low" } },
                                     ],
                                 });
@@ -2550,8 +2550,8 @@ export async function generateChatCompletion(
     options?: ChatPromptBuildOptions & { signal?: AbortSignal },
     callbacks?: ChatCompletionCallbacks,
 ): Promise<ChatCompletionResult> {
-    // 发送兜底（离线推送）：生成期间在服务端挂一张带心跳租约的保险单，
-    // 本地完成即撤销；App 被杀则心跳停跳，服务端接管生成并推送。
+    // 傳送兜底（離線推送）：生成期間在服務端掛一張帶心跳租約的保險單，
+    // 本地完成即撤銷；App 被殺則心跳停跳，服務端接管生成並推送。
     const bailoutRef: ReplyBailoutRef = {
         current: null,
         closed: false,
@@ -2585,31 +2585,31 @@ async function generateChatCompletionCore(
     const { llmMessages, character, config, preset, regexes, userIdentity, toolsEnabled } = await buildChatPromptMessages(session, history, options);
     const requestAppTags = mergeAppTags(options?.appTags, options?.promptProfile?.appTags, options?.appId ?? "chat");
 
-    // 追问有自己的排期时兜底（followup:key），这里只为普通回复生成挂单。
-    // 不 await：挂单失败或慢都不拖累本地生成；生成先结束则通过 closed 标记补撤销。
+    // 追問有自己的排期時兜底（followup:key），這裡只為普通回覆生成掛單。
+    // 不 await：掛單失敗或慢都不拖累本地生成；生成先結束則通過 closed 標記補撤銷。
     if (!session.isGroup && (options?.appId ?? "chat") === "chat" && !(requestAppTags ?? []).includes("followup")) {
-        // 云端兜底可能在另一台机器上生成并经真实微信发送。把本轮最后一条
-        // 用户输入/系统指令作为因果锚点带过去，避免回复拉回本地后因手机与
-        // 云服务器存在亚秒级时钟偏差，被按 createdAt 重排到触发消息前面。
+        // 雲端兜底可能在另一臺機器上生成並經真實微信傳送。把本輪最後一條
+        // 使用者輸入/系統指令作為因果錨點帶過去，避免回覆拉回本地後因手機與
+        // 雲伺服器存在亞秒級時鐘偏差，被按 createdAt 重排到觸發訊息前面。
         const replyAfterMessage = [...history].reverse().find(message =>
             message.sessionId === session.id
             && (message.role === "user" || message.mediaType === "system_instruction")
             && Boolean(message.id)
             && Boolean(message.createdAt),
         );
-        // 消息数组必须同步定格：下面的工具循环会往 llmMessages 里 splice 中间轮次，
-        // 等动态 import 的微任务跑到时数组早就不是这一轮的原样了。组装请求本身
-        // 留在微任务里，别把这条热路径上的回复往后拖。
-        // 顺带注入快捷动作目录——服务端接管生成时执行不了本地工具循环，但
-        // 标记式【快捷动作：名称】push-generate 是认的，不注入角色就只会说"我没有工具"。
+        // 訊息陣列必須同步定格：下面的工具迴圈會往 llmMessages 裡 splice 中間輪次，
+        // 等動態 import 的微任務跑到時陣列早就不是這一輪的原樣了。組裝請求本身
+        // 留在微任務裡，別把這條熱路徑上的回覆往後拖。
+        // 順帶注入快捷動作目錄——服務端接管生成時執行不了本地工具迴圈，但
+        // 標記式【快捷動作：名稱】push-generate 是認的，不注入角色就只會說"我沒有工具"。
         //
-        // 这里刻意不挂「结果续跑」快照：普通回复兜底是每条消息都要挂一次的，
-        // 续跑快照会把上传体积翻倍（两份完整提示词），提示词大时会撞上服务端
-        // 900KB 上限（app/api/push/jobs/route.ts），一撞就是整条兜底挂不上、
-        // 静默丢掉离线回复——为了第二轮续跑赔掉第一轮，不划算。冷场重连与定时
-        // 唤醒是低频任务，那两条照常挂续跑。
+        // 這裡刻意不掛「結果續跑」快照：普通回覆兜底是每條訊息都要掛一次的，
+        // 續跑快照會把上傳體積翻倍（兩份完整提示詞），提示詞大時會撞上服務端
+        // 900KB 上限（app/api/push/jobs/route.ts），一撞就是整條兜底掛不上、
+        // 靜默丟掉離線回覆——為了第二輪續跑賠掉第一輪，不划算。冷場重連與定時
+        // 喚醒是低頻任務，那兩條照常掛續跑。
         const bailoutMessages = [...llmMessages];
-        // 这条路径不挂续跑（见上），所以也不能向角色承诺第二轮
+        // 這條路徑不掛續跑（見上），所以也不能向角色承諾第二輪
         maybeAppendShortcutCapability(bailoutMessages, { continuationAvailable: false });
         void import("./push-bailout-client").then(async mod => {
             const handle = await mod.armReplyBailout({
@@ -2659,8 +2659,8 @@ async function generateChatCompletionCore(
         let filteredOutput: string;
         try {
             if (isSessionStreamingEnabled(session, true)) {
-                // 流式分支：与 sendLLMRequest 走同一套请求构造/日志/正则，仅把「整段等待」换成
-                // SSE 增量，并通过 onStreamDelta 把原文增量实时交给 UI 层做预览显示。
+                // 流式分支：與 sendLLMRequest 走同一套請求構造/日誌/正則，僅把「整段等待」換成
+                // SSE 增量，並通過 onStreamDelta 把原文增量即時交給 UI 層做預覽顯示。
                 let streamReasoning = "";
                 const streamResult = await sendLLMStreamRequest(config, preset, llmMessages, regexes, meta, {
                     appId: options?.appId ?? "chat",
@@ -2670,8 +2670,8 @@ async function generateChatCompletionCore(
                     signal: options?.signal,
                 }, {
                     onDelta: (text) => callbacks?.onStreamDelta?.(text),
-                    // 流式下 onReasoningDelta 是单段增量：累积后再喂 onReasoning（保持整段请求语义）
-                    // 预设开启「线上标签解析」时不透传原生思维链（改由下方标签提取）
+                    // 流式下 onReasoningDelta 是單段增量：累積後再喂 onReasoning（保持整段請求語義）
+                    // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                     onReasoningDelta: onlineThinking.enabled ? undefined : (text) => { streamReasoning += text; callbacks?.onReasoning?.(streamReasoning); },
                 });
                 filteredOutput = streamResult.content;
@@ -2682,12 +2682,12 @@ async function generateChatCompletionCore(
                     followUpCount: options?.followUpCount,
                     debugSessionId: session.id,
                     signal: options?.signal,
-                    // 预设开启「线上标签解析」时不透传原生思维链（改由下方标签提取）
+                    // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                     onReasoning: onlineThinking.enabled ? undefined : callbacks?.onReasoning,
                 });
             }
         } catch (err) {
-            const errMsg = `⚠️ 回复生成失败: ${err instanceof Error ? err.message : String(err)}`;
+            const errMsg = `⚠️ 回覆生成失敗: ${err instanceof Error ? err.message : String(err)}`;
             if (parts.length > 0) {
                 throwIfAborted(options?.signal);
                 callbacks?.onToolNotice?.(errMsg);
@@ -2698,7 +2698,7 @@ async function generateChatCompletionCore(
         }
         throwIfAborted(options?.signal);
 
-        // 线上思维链标签解析：开启时每轮从正文提取 <tag> 思维链（覆盖原生），并剥离标签后再做后续解析
+        // 線上思維鏈標籤解析：開啟時每輪從正文提取 <tag> 思維鏈（覆蓋原生），並剝離標籤後再做後續解析
         if (onlineThinking.enabled) {
             const tagThinking = extractThinkingTag(filteredOutput, onlineThinking.tag);
             if (tagThinking) {
@@ -2707,7 +2707,7 @@ async function generateChatCompletionCore(
             }
             filteredOutput = stripOnlineThinkingTag(filteredOutput, onlineThinking.tag);
         }
-        // 剔除预设配置的文本片段（<思考结束> 等残留标签），不进入消息/提示词
+        // 剔除預設配置的文本片段（<思考結束> 等殘留標籤），不進入訊息/提示詞
         filteredOutput = stripPresetTexts(filteredOutput, preset);
 
         // Parse actions (朋友圈 etc) — strip from display text but keep tool tags
@@ -2717,7 +2717,7 @@ async function generateChatCompletionCore(
             dispatchActions(actions, actionContext).catch(err => console.warn("[ChatEngine] Action dispatch failed:", err));
         }
 
-        // Check for [获取指令:xxx] and [执行动作:xxx({...})]
+        // Check for [獲取指令:xxx] and [執行動作:xxx({...})]
         const toolFetches = toolsEnabled ? parseToolFetches(afterActionStrip) : [];
         const { toolCalls } = toolsEnabled ? parseToolCalls(afterActionStrip) : { toolCalls: [] };
         const assistantForToolContext = stripStateAndInnerForPrompt(filteredOutput);
@@ -2753,24 +2753,24 @@ async function generateChatCompletionCore(
             return llmMessages.length;
         };
 
-        // Handle [获取指令:xxx] — local parameter schema lookup
+        // Handle [獲取指令:xxx] — local parameter schema lookup
         if (toolFetches.length > 0) {
             for (const fetch of toolFetches) {
                 throwIfAborted(options?.signal);
                 const actorName = fetch.actor || character.name;
-                const toolNotice = `${actorName}正在获取「${fetch.name}」指令...`;
+                const toolNotice = `${actorName}正在獲取「${fetch.name}」指令...`;
                 callbacks?.onToolNotice?.(toolNotice);
 
                 const tool = findEnabledToolForSchema(fetch.name, options?.appId ?? "chat", {
                     characterName: character.name,
-                    userName: userIdentity?.name ?? "用户",
+                    userName: userIdentity?.name ?? "使用者",
                 });
                 const schemaContent = tool
                     ? formatToolSchema(tool, {
                         characterName: character.name,
-                        userName: userIdentity?.name ?? "用户",
+                        userName: userIdentity?.name ?? "使用者",
                     })
-                    : `以下是你获取指令的返回结果：\n动作类别「${fetch.name}」未找到，请检查名称。`;
+                    : `以下是你獲取指令的返回結果：\n動作類別「${fetch.name}」未找到，請檢查名稱。`;
 
                 // Persist to history + inject into messages
                 throwIfAborted(options?.signal);
@@ -2784,7 +2784,7 @@ async function generateChatCompletionCore(
             continue; // Next round — LLM will now call the tool with params
         }
 
-        // Handle [执行动作:xxx({...})] — execute calls
+        // Handle [執行動作:xxx({...})] — execute calls
         if (toolCalls.length > 0) {
             const actorName = toolCalls[0]?.actor || character.name;
             const toolNotice = `${actorName}正在${toolCalls.map(t => t.name).join("、")}...`;
@@ -2830,11 +2830,11 @@ async function generateChatCompletionCore(
                     } : undefined,
                 });
                 throwIfAborted(options?.signal);
-                const resultNotices = results.map(r => r.userNotice || (r.success ? `✓ ${r.name} 执行成功` : `✗ ${r.name}: ${r.error}`)).join("；");
+                const resultNotices = results.map(r => r.userNotice || (r.success ? `✓ ${r.name} 執行成功` : `✗ ${r.name}: ${r.error}`)).join("；");
                 callbacks?.onToolNotice?.(resultNotices);
             } catch (err) {
                 throwIfAborted(options?.signal);
-                const errMsg = `⚠️ 动作执行失败: ${err instanceof Error ? err.message : String(err)}`;
+                const errMsg = `⚠️ 動作執行失敗: ${err instanceof Error ? err.message : String(err)}`;
                 callbacks?.onToolNotice?.(errMsg);
                 parts.push({ text: "", toolNotice: errMsg });
                 break;
@@ -2867,7 +2867,7 @@ async function generateChatCompletionCore(
                                     insertions.push({
                                         role: "user",
                                         content: [
-                                            { type: "text", text: "系统记录：这是你刚才生成的图片。" },
+                                            { type: "text", text: "系統記錄：這是你剛才生成的圖片。" },
                                             { type: "image_url", image_url: { url: dataUrl, detail: "low" } },
                                         ],
                                     });
@@ -2897,8 +2897,8 @@ async function generateChatCompletionCore(
                             signal: options?.signal,
                         }, {
                             onDelta: (text) => callbacks?.onStreamDelta?.(text),
-                            // 流式下 onReasoningDelta 是单段增量：累积后再喂 onReasoning（保持整段请求语义）。
-                            // 预设开启「线上标签解析」时不透传原生思维链（改由下方标签提取）
+                            // 流式下 onReasoningDelta 是單段增量：累積後再喂 onReasoning（保持整段請求語義）。
+                            // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                             onReasoningDelta: onlineThinking.enabled ? undefined : (text) => { streamReasoning += text; callbacks?.onReasoning?.(streamReasoning); },
                         });
                         finalOutput = streamFinal.content;
@@ -2913,20 +2913,20 @@ async function generateChatCompletionCore(
                         });
                     }
                     throwIfAborted(options?.signal);
-                    // 线上思维链标签解析：开启时从正文提取 <tag> 思维链并剥离标签
+                    // 線上思維鏈標籤解析：開啟時從正文提取 <tag> 思維鏈並剝離標籤
                     if (onlineThinking.enabled) {
                         const tagThinking = extractThinkingTag(finalOutput, onlineThinking.tag);
                         if (tagThinking) callbacks?.onReasoning?.(tagThinking);
                         finalOutput = stripOnlineThinkingTag(finalOutput, onlineThinking.tag);
                     }
-                    // 剔除预设配置的文本片段（<思考结束> 等残留标签）
+                    // 剔除預設配置的文本片段（<思考結束> 等殘留標籤）
                     finalOutput = stripPresetTexts(finalOutput, preset);
                     await callbacks?.onTextPart?.(finalOutput);
                     parts.push({ text: finalOutput });
                     if (bailoutRef.shortcutHandles.length > 0) bailoutRef.shortcutCompleted = true;
                 } catch (err) {
                     throwIfAborted(options?.signal);
-                    const errMsg = `⚠️ 回复生成失败: ${err instanceof Error ? err.message : String(err)}`;
+                    const errMsg = `⚠️ 回覆生成失敗: ${err instanceof Error ? err.message : String(err)}`;
                     callbacks?.onToolNotice?.(errMsg);
                     parts.push({ text: "", toolNotice: errMsg });
                 }
@@ -2983,7 +2983,7 @@ export async function previewPromptPayload(
                     id: `_marker_${currentRound}_${Date.now()}`,
                     sessionId: session.id,
                     role: "user",
-                    content: `[对方没有回复你的消息，距上次回复已过约${silenceSec}秒]`,
+                    content: `[對方沒有回覆你的訊息，距上次回覆已過約${silenceSec}秒]`,
                     status: "sent",
                     createdAt: msg.createdAt,
                 });
@@ -2996,7 +2996,7 @@ export async function previewPromptPayload(
             id: `_silence_${nowMs}`,
             sessionId: session.id,
             role: "system",
-            content: `[对方没有回复你的消息，距上次回复已过约${finalSilenceSec}秒]`,
+            content: `[對方沒有回覆你的訊息，距上次回覆已過約${finalSilenceSec}秒]`,
             status: "sent",
             createdAt: new Date().toISOString(),
         });
@@ -3012,7 +3012,7 @@ export async function previewPromptPayload(
         messages: apiMessages,
         characterName: character.name,
         model: config.defaultModel,
-        presetName: preset?.name ?? "(无预设)",
+        presetName: preset?.name ?? "(無預設)",
     };
 }
 
@@ -3045,7 +3045,7 @@ export async function previewPromptRequestSnapshot(
                     id: `_marker_${currentRound}_${Date.now()}`,
                     sessionId: session.id,
                     role: "user",
-                    content: `[对方没有回复你的消息，距上次回复已过约${silenceSec}秒]`,
+                    content: `[對方沒有回覆你的訊息，距上次回覆已過約${silenceSec}秒]`,
                     status: "sent",
                     createdAt: msg.createdAt,
                 });
@@ -3058,7 +3058,7 @@ export async function previewPromptRequestSnapshot(
             id: `_silence_${nowMs}`,
             sessionId: session.id,
             role: "system",
-            content: `[对方没有回复你的消息，距上次回复已过约${finalSilenceSec}秒]`,
+            content: `[對方沒有回覆你的訊息，距上次回覆已過約${finalSilenceSec}秒]`,
             status: "sent",
             createdAt: new Date().toISOString(),
         });
@@ -3078,7 +3078,7 @@ export async function previewPromptRequestSnapshot(
         );
         const nativeBundle = buildNativeChatTools(enabledTools, expandedSourceIds, {
             characterName: character.name,
-            userName: userIdentity?.name ?? "用户",
+            userName: userIdentity?.name ?? "使用者",
         });
         const request = buildProviderRequest(config, preset, requestMessages, { tools: nativeBundle.definitions });
         return publishDebugPromptSnapshot({

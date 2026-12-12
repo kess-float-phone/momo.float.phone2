@@ -164,8 +164,8 @@ function formatSupabaseError(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err);
   const cause = err instanceof Error && "cause" in err ? String((err as { cause?: unknown }).cause ?? "") : "";
   const details = `${message} ${cause}`;
-  if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) return "Supabase 域名解析失败，请检查当前 Next 运行环境的网络/DNS。";
-  if (/fetch failed/i.test(message)) return "无法连接 Supabase，请检查当前 Next 运行环境是否能访问 Supabase。";
+  if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) return "Supabase 域名解析失敗，請檢查當前 Next 執行環境的網路/DNS。";
+  if (/fetch failed/i.test(message)) return "無法連線 Supabase，請檢查當前 Next 執行環境是否能訪問 Supabase。";
   return message;
 }
 
@@ -204,7 +204,7 @@ async function supabaseFetch<T>(
     if (isMissingGameTableError(message)) {
       return {
         ok: false,
-        error: "游戏共享表尚未创建：请先在 Supabase SQL Editor 执行 docs/game-hall-supabase.sql。",
+        error: "遊戲共享表尚未建立：請先在 Supabase SQL Editor 執行 docs/game-hall-supabase.sql。",
         status: response.status,
       };
     }
@@ -229,7 +229,7 @@ export async function GET(request: Request) {
       );
       if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
       const game = normalizeGame(result.data[0], { requireHtml: true });
-      if (!game) return NextResponse.json({ ok: false, error: "没有找到游戏。" }, { status: 404 });
+      if (!game) return NextResponse.json({ ok: false, error: "沒有找到遊戲。" }, { status: 404 });
       return NextResponse.json({ ok: true, game });
     }
     if (url.searchParams.get("installed") === "1") {
@@ -296,7 +296,7 @@ export async function POST(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -324,7 +324,7 @@ export async function PUT(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -346,7 +346,7 @@ export async function PUT(request: Request) {
     );
     if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     const game = normalizeGame(result.data[0]);
-    if (!game) return NextResponse.json({ ok: false, error: "没有找到可修改的已发布游戏。" }, { status: 404 });
+    if (!game) return NextResponse.json({ ok: false, error: "沒有找到可修改的已釋出遊戲。" }, { status: 404 });
     return NextResponse.json({ ok: true, game });
   } catch (err) {
     return NextResponse.json({ ok: false, error: formatSupabaseError(err) }, { status: getSupabaseConfig() ? 400 : 503 });
@@ -357,7 +357,7 @@ export async function PATCH(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -371,7 +371,7 @@ export async function PATCH(request: Request) {
     );
     if (!currentResult.ok) return NextResponse.json({ ok: false, error: currentResult.error }, { status: currentResult.status });
     const current = currentResult.data[0] as Record<string, unknown> | undefined;
-    if (!current) return NextResponse.json({ ok: false, error: "没有找到游戏。" }, { status: 404 });
+    if (!current) return NextResponse.json({ ok: false, error: "沒有找到遊戲。" }, { status: 404 });
 
     let liked = false;
     let favorited = false;
@@ -467,7 +467,7 @@ export async function DELETE(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const body = await request.json().catch(() => ({}));
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -483,7 +483,7 @@ export async function DELETE(request: Request) {
     );
     if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     if (!Array.isArray(result.data) || result.data.length === 0) {
-      return NextResponse.json({ ok: false, error: "没有找到可删除的已发布游戏。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "沒有找到可刪除的已釋出遊戲。" }, { status: 404 });
     }
     return NextResponse.json({ ok: true, id });
   } catch (err) {

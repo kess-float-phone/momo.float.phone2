@@ -91,7 +91,7 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
         return () => window.removeEventListener(CHAT_OPEN_SESSION_EVENT, handler);
     }, []);
 
-    // 重复会话被合并：被删会话的聊天室缓存一并卸载
+    // 重複會話被合併：被刪會話的聊天室快取一併解除安裝
     useEffect(() => {
         const handler = (e: Event) => {
             const removed = (e as CustomEvent<ChatSessionsMergedDetail>).detail?.removedSessionIds;
@@ -109,9 +109,9 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
         return () => window.removeEventListener(CHAT_SESSIONS_MERGED_EVENT, handler);
     }, []);
 
-    // 名片点击「加好友」：关会话、切联系人 tab，待添加角色经 prop 交给列表打开添加页
+    // 名片點選「加好友」：關會話、切聯絡人 tab，待新增角色經 prop 交給列表開啟新增頁
     const [pendingAddContactId, setPendingAddContactId] = useState<string | null>(null);
-    // 名片来源的原聊天室：添加页按返回时回到这里
+    // 名片來源的原聊天室：新增頁按返回時回到這裡
     const addContactReturnSessionRef = useRef<string | null>(null);
     const activeSessionIdRef = useRef<string | null>(null);
     activeSessionIdRef.current = activeSession?.id ?? null;
@@ -146,7 +146,7 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
             notifyMascotPageContext({
                 page: "chat",
                 mode: "chatting",
-                label: `聊天 · ${(activeSession as Record<string, unknown>).alias as string || char?.name || "对话"}`,
+                label: `聊天 · ${(activeSession as Record<string, unknown>).alias as string || char?.name || "對話"}`,
                 fields: { sessionId: activeSession.id, contactId: activeSession.contactId },
             });
         }
@@ -291,28 +291,28 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
                     onClick={() => setActiveTab("messages")}
                 >
                     <MessageCircleIcon active={activeTab === "messages"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "messages" ? undefined : "var(--c-text)" }}>消息</span>
+                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "messages" ? undefined : "var(--c-text)" }}>訊息</span>
                 </button>
                 <button
                     className={`chat-tab ${activeTab === "contacts" ? "chat-tab-active" : ""}`}
                     onClick={() => setActiveTab("contacts")}
                 >
                     <UsersIcon active={activeTab === "contacts"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "contacts" ? undefined : "var(--c-text)" }}>联系人</span>
+                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "contacts" ? undefined : "var(--c-text)" }}>聯絡人</span>
                 </button>
                 <button
                     className={`chat-tab ${activeTab === "feeds" ? "chat-tab-active" : ""}`}
                     onClick={() => setActiveTab("feeds")}
                 >
                     <CompassIcon active={activeTab === "feeds"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "feeds" ? undefined : "var(--c-text)" }}>动态</span>
+                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "feeds" ? undefined : "var(--c-text)" }}>動態</span>
                 </button>
                 <button
                     className={`chat-tab ${activeTab === "me" ? "chat-tab-active" : ""}`}
                     onClick={() => setActiveTab("me")}
                 >
                     <MeIcon active={activeTab === "me"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "me" ? undefined : "var(--c-text)" }}>主页</span>
+                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "me" ? undefined : "var(--c-text)" }}>主頁</span>
                 </button>
             </nav>
 
@@ -323,7 +323,7 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
                         session={sess}
                         onBack={() => setActiveSession(null)}
                         onDeleted={() => {
-                            // 会话已删除：把缓存的聊天室一并卸载，避免僵尸挂载
+                            // 會話已刪除：把快取的聊天室一併解除安裝，避免殭屍掛載
                             setVisitedSessions(prev => {
                                 const next = new Map(prev);
                                 next.delete(sess.id);

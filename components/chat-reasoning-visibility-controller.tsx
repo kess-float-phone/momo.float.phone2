@@ -56,14 +56,14 @@ function applyReasoningVisibility(wrapper: HTMLElement, hidden: boolean): void {
     return;
   }
 
-  // 普通消息：隐藏整条思维链入口；纯思维链轮次连外层一起隐藏，避免残留 gap。
+  // 普通訊息：隱藏整條思維鏈入口；純思維鏈輪次連外層一起隱藏，避免殘留 gap。
   wrapper
     .querySelectorAll<HTMLElement>(
       ".chat-reasoning-trigger, [data-reasoning-row], [data-reasoning-only], [data-reasoning-empty]",
     )
     .forEach(forceHide);
 
-  // 若用户在弹窗打开时切换设置，也一并强制隐藏整个思维链弹层。
+  // 若使用者在彈窗開啟時切換設定，也一併強制隱藏整個思維鏈彈層。
   wrapper.querySelectorAll<HTMLElement>(".chat-reasoning-sheet").forEach((sheet) => {
     const overlay = sheet.closest<HTMLElement>(".modal-overlay");
     forceHide(overlay ?? sheet);
@@ -106,7 +106,7 @@ function ensureSettingsControl(menu: HTMLElement, wrapper: HTMLElement, sessionI
   }
 
   const cssLabel = Array.from(menu.querySelectorAll<HTMLElement>(".menu-label")).find(
-    (el) => el.textContent?.trim() === "自定义 CSS 样式",
+    (el) => el.textContent?.trim() === "自定義 CSS 樣式",
   );
   const cssItem = cssLabel?.closest<HTMLElement>(".menu-item");
   const advancedGroup = cssItem?.closest<HTMLElement>(".menu-group");
@@ -125,10 +125,10 @@ function ensureSettingsControl(menu: HTMLElement, wrapper: HTMLElement, sessionI
   labels.className = "menu-label-group";
   const label = document.createElement("span");
   label.className = "menu-label";
-  label.textContent = "隐藏思维链";
+  label.textContent = "隱藏思維鏈";
   const desc = document.createElement("span");
   desc.className = "menu-desc";
-  desc.textContent = "开启后完全隐藏思维链入口";
+  desc.textContent = "開啟後完全隱藏思維鏈入口";
   labels.append(label, desc);
 
   const right = document.createElement("div");
@@ -168,7 +168,7 @@ function syncAll(): void {
     applyReasoningVisibility(wrapper, readHidden(sessionId));
   });
 
-  // 聊天信息页通过 portal 挂在 session wrapper 外面；用 data-settings-open 找到它对应的会话。
+  // 聊天資訊頁通過 portal 掛在 session wrapper 外面；用 data-settings-open 找到它對應的會話。
   const activeWrapper = wrappers.find((wrapper) => wrapper.hasAttribute("data-settings-open"));
   if (!activeWrapper) return;
   const sessionId = getSessionId(activeWrapper);
@@ -180,12 +180,12 @@ function syncAll(): void {
 }
 
 /**
- * 给聊天信息页补一个“隐藏思维链”开关。
+ * 給聊天資訊頁補一個“隱藏思維鏈”開關。
  *
- * 这里故意在 DOM 层用 inline `display:none !important` 执行隐藏：
- * 会话自定义 CSS 来自 author stylesheet，优先级低于 inline !important，
- * 因此用户即使在自定义 CSS 里强制显示思维链，也无法覆盖这个隐私开关。
- * 关闭后移除 inline 样式，完整恢复项目原有 UI 与用户自己的 CSS 行为。
+ * 這裡故意在 DOM 層用 inline `display:none !important` 執行隱藏：
+ * 會話自定義 CSS 來自 author stylesheet，優先順序低於 inline !important，
+ * 因此使用者即使在自定義 CSS 裡強制顯示思維鏈，也無法覆蓋這個隱私開關。
+ * 關閉後移除 inline 樣式，完整恢復專案原有 UI 與使用者自己的 CSS 行為。
  */
 export function ChatReasoningVisibilityController() {
   useEffect(() => {

@@ -32,7 +32,7 @@ const SAFE_CSS_PROPERTIES = new Set([
 ]);
 
 const FORBIDDEN_CSS_VALUE = /url\s*\(|javascript:|expression\s*\(|behavior\s*:|@import|<|>|\\|position\s*:|display\s*:|z-index\s*:/i;
-// ID 为历史遗留名（存量数据+LLM协议依赖）；实际字体为可商用的「字制区喜脉喜欢体」与「鸿雷小纸条青春体」。
+// ID 為歷史遺留名（存量資料+LLM協議依賴）；實際字型為可商用的「字制區喜脈喜歡體」與「鴻雷小紙條青春體」。
 const NOTE_WALL_FONT_IDS = new Set(["default", "huangyou", "shangshangqian", "huiwen"]);
 const LEGACY_FONT_MAP: Record<string, string> = {
   serif: "huiwen",
@@ -179,7 +179,7 @@ export function normalizeNoteWallBoard(raw: unknown): NoteWallBoard {
   const record = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
   return {
     id: cleanText(record.id ?? NOTE_WALL_BOARD_ID, 80) || NOTE_WALL_BOARD_ID,
-    title: cleanText(record.title ?? "便签墙", 80) || "便签墙",
+    title: cleanText(record.title ?? "便籤牆", 80) || "便籤牆",
     width: clampNumber(record.width, 800, 20000, DEFAULT_NOTE_WALL_BOARD.width),
     height: clampNumber(record.height, 800, 20000, DEFAULT_NOTE_WALL_BOARD.height),
     createdAt: typeof record.created_at === "string" ? record.created_at : undefined,
@@ -201,7 +201,7 @@ export function normalizeNoteWallNote(raw: unknown): NoteWallNote | null {
     authorId: cleanText(record.author_id, 120) || "unknown",
     authorName: record.is_anonymous ? "匿名" : cleanText(record.author_name, 80) || "匿名",
     isAnonymous: Boolean(record.is_anonymous),
-    summary: cleanText(record.summary, 180) || "想在这里留一张便签",
+    summary: cleanText(record.summary, 180) || "想在這裡留一張便籤",
     body: cleanText(record.body, 5000),
     x: clampNumber(record.x, 0, 20000, 24),
     y: clampNumber(record.y, 0, 20000, 24),
@@ -233,7 +233,7 @@ export function buildNoteWallInsertPayload(input: NoteWallNoteInput): Record<str
     author_type: input.authorType === "character" ? "character" : "user",
     author_id: cleanText(input.authorId, 120) || "unknown",
     author_name: cleanText(input.authorName, 80) || "匿名",
-    summary: summary || body.slice(0, 48) || "想在这里留一张便签",
+    summary: summary || body.slice(0, 48) || "想在這裡留一張便籤",
     body: body || summary || "……",
     x: clampNumber(input.x, 0, 20000, 24),
     y: clampNumber(input.y, 0, 20000, 24),
@@ -255,7 +255,7 @@ export function buildNoteWallPatchPayload(input: NoteWallNotePatch): Record<stri
   const patch: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
   };
-  if (input.summary !== undefined) patch.summary = cleanText(input.summary, 180) || "想在这里留一张便签";
+  if (input.summary !== undefined) patch.summary = cleanText(input.summary, 180) || "想在這裡留一張便籤";
   if (input.body !== undefined) patch.body = cleanText(input.body, 5000) || "……";
   if (input.x !== undefined) patch.x = clampNumber(input.x, 0, 20000, 24);
   if (input.y !== undefined) patch.y = clampNumber(input.y, 0, 20000, 24);
@@ -388,7 +388,7 @@ function parseJsonLike(content: string): unknown | null {
 
 function parseNoteWallToolCalls(content: string, expectedName: string): Record<string, unknown>[] {
   const calls: Record<string, unknown>[] = [];
-  const pattern = /\[[""\u201C]?([^""\u201D\]]*?)[""\u201D]?\s*(?:执行动作|工具调用)[:：]\s*([^(（\]]+?)\s*[（(]([\s\S]*?)[)）]\]/g;
+  const pattern = /\[[""\u201C]?([^""\u201D\]]*?)[""\u201D]?\s*(?:執行動作|工具呼叫)[:：]\s*([^(（\]]+?)\s*[（(]([\s\S]*?)[)）]\]/g;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(content)) !== null) {
     const name = match[2]?.trim();
@@ -413,14 +413,14 @@ function parseNoteWallToolCalls(content: string, expectedName: string): Record<s
 
 export function parseNoteWallActionContent(content: string): ParsedNoteWallAction {
   const trimmed = content.trim();
-  const noteToolCall = parseNoteWallToolCalls(trimmed, "发送便签")[0];
+  const noteToolCall = parseNoteWallToolCalls(trimmed, "傳送便籤")[0];
   const parsed = noteToolCall ?? parseJsonLike(trimmed);
 
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     const [first, ...rest] = trimmed.split(/\n+/);
     return {
       authorName: "",
-      summary: cleanText(first, 80) || "想在这里留一张便签",
+      summary: cleanText(first, 80) || "想在這裡留一張便籤",
       body: cleanMultilineText(rest.join("\n").trim() || trimmed, 3000),
       size: "medium",
       paper: "plain",
@@ -436,7 +436,7 @@ export function parseNoteWallActionContent(content: string): ParsedNoteWallActio
   const summary = cleanText(record.summary ?? record.title ?? record.heading ?? body.slice(0, 48), 80);
   return {
     authorName: cleanText(record.authorName ?? record.author_name ?? record.signature ?? record.name, 80),
-    summary: summary || "想在这里留一张便签",
+    summary: summary || "想在這裡留一張便籤",
     body: body || summary || "……",
     size: normalizeNoteWallSize(record.size),
     paper: normalizeNoteWallPaper(record.paper),
@@ -456,7 +456,7 @@ export type ParsedNoteWallReply = {
 
 export function parseNoteWallReplyContent(content: string, allowedNoteIds: readonly string[]): ParsedNoteWallReply[] {
   const allowed = new Set(allowedNoteIds);
-  const commentToolCalls = parseNoteWallToolCalls(content, "发送便签评论");
+  const commentToolCalls = parseNoteWallToolCalls(content, "傳送便籤評論");
   const parsed = commentToolCalls.length > 0 ? commentToolCalls : parseJsonLike(content);
   let rawReplies: unknown[] = [];
 

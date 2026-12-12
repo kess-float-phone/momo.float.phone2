@@ -90,11 +90,11 @@ async function assertDedicatedProject(params: {
     return {
       ok: false,
       status: 409,
-      error: "检测到该项目包含其他业务表，已中止个人云部署。请使用新建的独立 Supabase 项目。",
+      error: "檢測到該專案包含其他業務表，已中止個人雲部署。請使用新建的獨立 Supabase 專案。",
     };
   }
   if (guard !== "personal-cloud-safe-v2") {
-    return { ok: false, status: 502, error: "无法确认目标项目为独立个人云，已中止部署。" };
+    return { ok: false, status: 502, error: "無法確認目標專案為獨立個人雲，已中止部署。" };
   }
   return { ok: true };
 }
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
   try {
     payload = await request.json() as DeployRequest;
   } catch {
-    return NextResponse.json({ ok: false, error: "请求格式错误。" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "請求格式錯誤。" }, { status: 400 });
   }
 
   const projectRef = typeof payload.projectRef === "string" ? payload.projectRef.trim() : "";
@@ -117,7 +117,7 @@ export async function POST(request: Request) {
   const schemaSql = typeof payload.schemaSql === "string" ? payload.schemaSql : "";
 
   if (!/^[a-z0-9]{15,40}$/.test(projectRef)) {
-    return NextResponse.json({ ok: false, error: "Supabase 项目标识无效。" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "Supabase 專案標識無效。" }, { status: 400 });
   }
   if (!token) return NextResponse.json({ ok: false, error: "缺少 Access Token。" }, { status: 400 });
   if (
@@ -125,35 +125,35 @@ export async function POST(request: Request) {
     || !gatewayCode.includes("Deno.serve")
     || gatewayCode.length > 600_000
   ) {
-    return NextResponse.json({ ok: false, error: "离线推送网关部署包无效。" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "離線推送閘道器部署包無效。" }, { status: 400 });
   }
   if (
     !generateCode.includes("离线推送·兜底生成执行器")
     || !generateCode.includes("Deno.serve")
     || generateCode.length > 900_000
   ) {
-    return NextResponse.json({ ok: false, error: "离线生成器部署包无效。" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "離線生成器部署包無效。" }, { status: 400 });
   }
   if (
     !resultCode.includes("iPhone 快捷指令结果入口")
     || !resultCode.includes("Deno.serve")
     || resultCode.length > 600_000
   ) {
-    return NextResponse.json({ ok: false, error: "快捷指令结果入口部署包无效。" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "快捷指令結果入口部署包無效。" }, { status: 400 });
   }
   if (
     !bridgeCode.includes("现实桥服务端联动执行器")
     || !bridgeCode.includes("Deno.serve")
     || bridgeCode.length > 900_000
   ) {
-    return NextResponse.json({ ok: false, error: "现实桥联动执行器部署包无效。" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "現實橋聯動執行器部署包無效。" }, { status: 400 });
   }
   if (
     !screenChatCode.includes("屏幕速聊·同步问答入口")
     || !screenChatCode.includes("Deno.serve")
     || screenChatCode.length > 600_000
   ) {
-    return NextResponse.json({ ok: false, error: "屏幕速聊入口部署包无效。" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "螢幕速聊入口部署包無效。" }, { status: 400 });
   }
   if (
     !schemaSql.startsWith("-- ai-phone-personal-push-schema-v1")
@@ -161,16 +161,16 @@ export async function POST(request: Request) {
     || !schemaSql.includes("__PROJECT_REF__")
     || schemaSql.length > 300_000
   ) {
-    return NextResponse.json({ ok: false, error: "离线推送数据库脚本无效。" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "離線推送資料庫指令碼無效。" }, { status: 400 });
   }
 
   try {
-    // 必须在部署同名函数之前检查。主项目也有 push-generate / push-bridge；
-    // 若先部署再查库，错误目标会先覆盖生产函数版本。
+    // 必須在部署同名函式之前檢查。主專案也有 push-generate / push-bridge；
+    // 若先部署再查庫，錯誤目標會先覆蓋生產函式版本。
     const dedicatedProject = await assertDedicatedProject({ projectRef, token });
     if (!dedicatedProject.ok) {
       return NextResponse.json(
-        { ok: false, step: "检查独立项目失败", error: dedicatedProject.error },
+        { ok: false, step: "檢查獨立專案失敗", error: dedicatedProject.error },
         { status: dedicatedProject.status },
       );
     }
@@ -178,7 +178,7 @@ export async function POST(request: Request) {
     const gateway = await deployFunction({ projectRef, token, slug: GATEWAY_SLUG, code: gatewayCode });
     if (!gateway.ok) {
       return NextResponse.json(
-        { ok: false, step: "部署离线推送网关失败", error: await upstreamMessage(gateway) },
+        { ok: false, step: "部署離線推送閘道器失敗", error: await upstreamMessage(gateway) },
         { status: gateway.status },
       );
     }
@@ -186,7 +186,7 @@ export async function POST(request: Request) {
     const generator = await deployFunction({ projectRef, token, slug: GENERATE_SLUG, code: generateCode });
     if (!generator.ok) {
       return NextResponse.json(
-        { ok: false, step: "部署离线生成器失败", error: await upstreamMessage(generator) },
+        { ok: false, step: "部署離線生成器失敗", error: await upstreamMessage(generator) },
         { status: generator.status },
       );
     }
@@ -194,7 +194,7 @@ export async function POST(request: Request) {
     const result = await deployFunction({ projectRef, token, slug: RESULT_SLUG, code: resultCode });
     if (!result.ok) {
       return NextResponse.json(
-        { ok: false, step: "部署快捷指令结果入口失败", error: await upstreamMessage(result) },
+        { ok: false, step: "部署快捷指令結果入口失敗", error: await upstreamMessage(result) },
         { status: result.status },
       );
     }
@@ -202,7 +202,7 @@ export async function POST(request: Request) {
     const bridge = await deployFunction({ projectRef, token, slug: BRIDGE_SLUG, code: bridgeCode });
     if (!bridge.ok) {
       return NextResponse.json(
-        { ok: false, step: "部署现实桥联动执行器失败", error: await upstreamMessage(bridge) },
+        { ok: false, step: "部署現實橋聯動執行器失敗", error: await upstreamMessage(bridge) },
         { status: bridge.status },
       );
     }
@@ -210,7 +210,7 @@ export async function POST(request: Request) {
     const screenChat = await deployFunction({ projectRef, token, slug: SCREEN_SLUG, code: screenChatCode });
     if (!screenChat.ok) {
       return NextResponse.json(
-        { ok: false, step: "部署屏幕速聊入口失败", error: await upstreamMessage(screenChat) },
+        { ok: false, step: "部署螢幕速聊入口失敗", error: await upstreamMessage(screenChat) },
         { status: screenChat.status },
       );
     }
@@ -226,13 +226,13 @@ export async function POST(request: Request) {
     });
     if (!database.ok) {
       return NextResponse.json(
-        { ok: false, step: "初始化离线推送数据库失败", error: await upstreamMessage(database) },
+        { ok: false, step: "初始化離線推送資料庫失敗", error: await upstreamMessage(database) },
         { status: database.status },
       );
     }
 
     return NextResponse.json({ ok: true });
   } catch {
-    return NextResponse.json({ ok: false, error: "暂时无法连接 Supabase 管理接口。" }, { status: 502 });
+    return NextResponse.json({ ok: false, error: "暫時無法連線 Supabase 管理介面。" }, { status: 502 });
   }
 }

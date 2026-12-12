@@ -1,6 +1,6 @@
-// 个人云快捷指令通知的同源起跳点：声明式 Web Push 的 navigate 需要一个
-// 本站地址才能被系统原生导航；本路由校验后 302 到用户自己 Supabase 网关的
-// run 入口（网关再 302 到 shortcuts://）。纯转发，不读写任何数据。
+// 個人雲快捷指令通知的同源起跳點：宣告式 Web Push 的 navigate 需要一個
+// 本站地址才能被系統原生導航；本路由校驗後 302 到使用者自己 Supabase 閘道器的
+// run 入口（閘道器再 302 到 shortcuts://）。純轉發，不讀寫任何資料。
 
 const PERSONAL_RUN_URL_PATTERN =
   /^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1\/ai-phone-push\?action=run&command=cmd_[a-z0-9-]{20,80}&ticket=[a-f0-9]{32}$/i;
@@ -8,7 +8,7 @@ const PERSONAL_RUN_URL_PATTERN =
 export async function GET(request: Request) {
   const to = new URL(request.url).searchParams.get("to") || "";
   if (!PERSONAL_RUN_URL_PATTERN.test(to)) {
-    return new Response("链接无效或已过期。", {
+    return new Response("連結無效或已過期。", {
       status: 400,
       headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
     });

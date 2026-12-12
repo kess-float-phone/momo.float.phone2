@@ -1,8 +1,8 @@
 "use client";
 
-// 名片「现场建档」流程：AI 推荐了一个档案库里没有的人 → 弹窗确认 →
-// 按名字+聊天语境生成人设 → 可编辑预览 → 确认写入（与角色 app 生成配角
-// 共用 materializeSupportingCharacter 落库）。
+// 名片「現場建檔」流程：AI 推薦了一個檔案庫裡沒有的人 → 彈窗確認 →
+// 按名字+聊天語境生成人設 → 可編輯預覽 → 確認寫入（與角色 app 生成配角
+// 共用 materializeSupportingCharacter 落庫）。
 
 import { useState } from "react";
 import {
@@ -30,7 +30,7 @@ export function ContactCardGenerateFlow({
     sessionId: string;
     messageId: string;
     onClose: () => void;
-    /** 写入完成（或发现已存在档案）后回调，气泡借此刷新解析状态 */
+    /** 寫入完成（或發現已存在檔案）後回撥，氣泡藉此重新整理解析狀態 */
     onCreated: () => void;
 }) {
     const [step, setStep] = useState<FlowStep>("confirm");
@@ -57,7 +57,7 @@ export function ContactCardGenerateFlow({
 
     function handleConfirmWrite() {
         if (!draft) return;
-        // 防重：写入前再查一次（用户可能刚好手动建了同名角色）
+        // 防重：寫入前再查一次（使用者可能剛好手動建了同名角色）
         const existing = resolveContactCard(recommenderCharacterId, contactName);
         if (!existing.character) {
             materializeSupportingCharacter(draft, recommenderCharacterId, { allowAutoPost: false });
@@ -71,36 +71,36 @@ export function ContactCardGenerateFlow({
             <div className="modal-dialog contact-card-flow-dialog" onClick={e => e.stopPropagation()}>
                 {step === "confirm" && (
                     <>
-                        <div className="ts-16 font-semibold text-center text-[var(--c-text)]">生成角色档案</div>
+                        <div className="ts-16 font-semibold text-center text-[var(--c-text)]">生成角色檔案</div>
                         <p className="ts-13 text-[var(--c-text)] opacity-80 leading-relaxed">
-                            档案库里还没有「{contactName}」。要根据{recommenderName}的推荐语境，为 TA 生成人设档案吗？
+                            檔案庫裡還沒有「{contactName}」。要根據{recommenderName}的推薦語境，為 TA 生成人設檔案嗎？
                         </p>
                         <p className="ts-11 text-[var(--c-text)] opacity-50 leading-relaxed">
-                            生成后可编辑确认；写入档案库后即可添加 TA 为好友。
+                            生成後可編輯確認；寫入檔案庫後即可新增 TA 為好友。
                         </p>
                         {error && <p className="ts-12" style={{ color: "var(--c-danger, #d33)" }}>{error}</p>}
                         <div className="flex gap-3 w-full">
                             <button className="ui-btn ui-btn-ghost flex-1" onClick={onClose}>取消</button>
-                            <button className="ui-btn ui-btn-success flex-1" onClick={handleGenerate}>生成人设</button>
+                            <button className="ui-btn ui-btn-success flex-1" onClick={handleGenerate}>生成人設</button>
                         </div>
                     </>
                 )}
 
                 {step === "generating" && (
                     <>
-                        <div className="ts-16 font-semibold text-center text-[var(--c-text)]">生成角色档案</div>
+                        <div className="ts-16 font-semibold text-center text-[var(--c-text)]">生成角色檔案</div>
                         <div className="flex flex-col items-center gap-3 py-6">
                             <Loader2 size={26} className="animate-spin" style={{ color: "var(--c-icon)" }} />
-                            <span className="ts-12 text-[var(--c-text)] opacity-60">正在根据聊天语境为「{contactName}」生成人设…</span>
+                            <span className="ts-12 text-[var(--c-text)] opacity-60">正在根據聊天語境為「{contactName}」生成人設…</span>
                         </div>
                     </>
                 )}
 
                 {step === "preview" && draft && (
                     <>
-                        <div className="ts-16 font-semibold text-center text-[var(--c-text)]">确认「{contactName}」的档案</div>
+                        <div className="ts-16 font-semibold text-center text-[var(--c-text)]">確認「{contactName}」的檔案</div>
                         <div className="contact-card-flow-fields">
-                            <label className="contact-card-flow-label">人设（完整角色卡）</label>
+                            <label className="contact-card-flow-label">人設（完整角色卡）</label>
                             <textarea
                                 className="ui-input contact-card-flow-textarea"
                                 style={{ minHeight: 140 }}
@@ -113,7 +113,7 @@ export function ContactCardGenerateFlow({
                                 value={draft.personality}
                                 onChange={e => patch({ personality: e.target.value })}
                             />
-                            <label className="contact-card-flow-label">简量人设（注入给同世界角色）</label>
+                            <label className="contact-card-flow-label">簡量人設（注入給同世界角色）</label>
                             <textarea
                                 className="ui-input contact-card-flow-textarea"
                                 style={{ minHeight: 72 }}
@@ -140,7 +140,7 @@ export function ContactCardGenerateFlow({
                                 disabled={!draft.persona.trim()}
                                 onClick={handleConfirmWrite}
                             >
-                                写入档案
+                                寫入檔案
                             </button>
                         </div>
                     </>

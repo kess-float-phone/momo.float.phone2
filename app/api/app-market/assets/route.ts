@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     const config = getSupabaseServerConfig();
     if (!config) return NextResponse.json({ ok: false, error: "missing_supabase_env" }, { status: 503 });
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
 
     const formData = await request.formData();
     const file = formData.get("file");
@@ -43,10 +43,10 @@ export async function POST(request: Request) {
     }
     const kind = detectPackageKind(file);
     if (!kind) {
-      return NextResponse.json({ ok: false, error: "只支持 .zip、.html 应用包；旧 .floatapp 包仍可兼容导入。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "只支援 .zip、.html 應用包；舊 .floatapp 包仍可相容匯入。" }, { status: 400 });
     }
     if (file.size > MAX_PACKAGE_BYTES) {
-      return NextResponse.json({ ok: false, error: "应用包过大，请控制在 5MB 以内。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "應用包過大，請控制在 5MB 以內。" }, { status: 400 });
     }
 
     const ownerPath = safeFilename(account.id);
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
         // ignore non-json storage errors
       }
       if (/bucket/i.test(message)) {
-        message = "自定义 APP 包存储桶尚未创建：请先在 Supabase SQL Editor 执行 docs/custom-app-market-supabase.sql。";
+        message = "自定義 APP 包儲存桶尚未建立：請先在 Supabase SQL Editor 執行 docs/custom-app-market-supabase.sql。";
       }
       return NextResponse.json({ ok: false, error: message }, { status: upload.status });
     }

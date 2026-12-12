@@ -37,7 +37,7 @@ function getPromptTags(p: Prompt): string[] {
     return getScopedPromptTags(p);
 }
 
-/** 条目是否命中选中的 App 大类集合（多选；空集合视为未筛选，全部命中）。 */
+/** 條目是否命中選中的 App 大類集合（多選；空集合視為未篩選，全部命中）。 */
 function matchesSelectedAppTags(p: Prompt, tags: Set<string>): boolean {
     if (!tags || tags.size === 0) return true;
     const pt = getPromptTags(p);
@@ -76,19 +76,19 @@ function setPromptTags(tags: string[]): Partial<Prompt> {
     };
 }
 
-// ── Marker 名称自动识别（手动编辑与桌宠填表共用） ──
-// marker 条目靠 identifier 注入内容，条目名称命中下表时自动补齐 identifier + marker。
+// ── Marker 名稱自動識別（手動編輯與桌寵填表共用） ──
+// marker 條目靠 identifier 注入內容，條目名稱命中下表時自動補齊 identifier + marker。
 const MARKER_NAMES: Record<string, string> = {
-    "◇ 用户人设": "personaDescription", "◇ 世界书（角色前）": "worldInfoBefore",
+    "◇ 使用者人設": "personaDescription", "◇ 世界書（角色前）": "worldInfoBefore",
     "◇ 角色描述": "charDescription", "◇ 角色性格": "charPersonality",
-    "◇ 角色关系": "characterRelations",
-    "◇ 世界书（角色后）": "worldInfoAfter",
+    "◇ 角色關係": "characterRelations",
+    "◇ 世界書（角色後）": "worldInfoAfter",
     "◇ 日程": "calendarSchedule",
-    "◇ 核心记忆": "memoryCore", "◇ 长期记忆": "memoryLongTerm",
-    "◇ [短期记忆]": "shortTermMemory",
+    "◇ 核心記憶": "memoryCore", "◇ 長期記憶": "memoryLongTerm",
+    "◇ [短期記憶]": "shortTermMemory",
 };
 
-// 宽松匹配：忽略 ◇ 前缀、空白和方括号，"用户人设" / "◇ 用户人设" 都能命中
+// 寬鬆匹配：忽略 ◇ 字首、空白和方括號，"使用者人設" / "◇ 使用者人設" 都能命中
 function normalizeMarkerName(name: string): string {
     return name.replace(/[◇\s\[\]]/g, "");
 }
@@ -101,9 +101,9 @@ function matchMarkerByName(name: string): string | null {
     return MARKER_NAMES_NORMALIZED[normalizeMarkerName(name)] ?? null;
 }
 
-// 构建「有序 + 孤儿」的条目列表，并按 identifier 去重。
-// 若 prompt_order 含重复 entry 或 prompts 含重复 identifier，会导致同一条目渲染多次、
-// reorder 索引错位、touch 拖拽拖到错误的条目；这里统一保首个出现，保证渲染与重排视图唯一。
+// 構建「有序 + 孤兒」的條目列表，並按 identifier 去重。
+// 若 prompt_order 含重複 entry 或 prompts 含重複 identifier，會導致同一條目渲染多次、
+// reorder 索引錯位、touch 拖拽拖到錯誤的條目；這裡統一保首個出現，保證渲染與重排檢視唯一。
 function buildDisplayedPrompts(preset: PresetConfig): Prompt[] {
     const seen = new Set<string>();
     const out: Prompt[] = [];
@@ -130,9 +130,9 @@ const GENERATION_PARAMETER_OPTIONS: Array<{ key: GenerationParameterKey; label: 
     { key: "top_k", label: "Top K", title: "Top K" },
     { key: "min_p", label: "Min P", title: "Min P" },
     { key: "top_a", label: "Top A", title: "Top A" },
-    { key: "repetition_penalty", label: "重复惩罚", title: "Repetition Penalty" },
-    { key: "frequency_penalty", label: "频率惩罚", title: "Frequency Penalty" },
-    { key: "presence_penalty", label: "存在惩罚", title: "Presence Penalty" },
+    { key: "repetition_penalty", label: "重複懲罰", title: "Repetition Penalty" },
+    { key: "frequency_penalty", label: "頻率懲罰", title: "Frequency Penalty" },
+    { key: "presence_penalty", label: "存在懲罰", title: "Presence Penalty" },
     { key: "max_tokens", label: "Max Tokens", title: "Max Tokens" },
 ];
 
@@ -249,12 +249,12 @@ function buildPromptRenderItems(
 }
 
 const MASCOT_PRESET_STORAGE_TOOL_NAMES = new Set([
-    "创建剧情预设",
-    "克隆内置预设",
-    "复制预设",
-    "添加预设条目",
-    "更新预设条目",
-    "更新预设信息",
+    "建立劇情預設",
+    "克隆內建預設",
+    "複製預設",
+    "新增預設條目",
+    "更新預設條目",
+    "更新預設資訊",
 ]);
 
 const AutoResizeTextarea = ({ value, onChange, placeholder, style, rows = 1, className }: { value: string, onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void, placeholder?: string, style?: React.CSSProperties, rows?: number, className?: string }) => {
@@ -295,17 +295,17 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
     const [expandTarget, setExpandTarget] = useState<{ identifier: string; field: string } | null>(null);
     const [importError, setImportError] = useState<string | null>(null);
     const [customApps, setCustomApps] = useState<InstalledCustomApp[]>([]);
-    // ── 多选模式（右滑选中 / 批量操作 / 多选拖拽） ──
+    // ── 多選模式（右滑選中 / 批次操作 / 多選拖拽） ──
     const [selectMode, setSelectMode] = useState(false);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [selectionPresetId, setSelectionPresetId] = useState<string | null>(null);
     const [confirmDeleteSelected, setConfirmDeleteSelected] = useState(false);
 
-    // ── 按 App 筛选（高亮/仅显示/仅折叠/同类折叠） ──
+    // ── 按 App 篩選（高亮/僅顯示/僅摺疊/同類摺疊） ──
     const [appFilterOpen, setAppFilterOpen] = useState(false);
     const [appFilterMode, setAppFilterMode] = useState<AppFilterMode>("highlight");
-    const [appFilterTags, setAppFilterTags] = useState<Set<string>>(new Set()); // 选中的大类 tag 集合（可多选）
-    const [expandedCollapseGroups, setExpandedCollapseGroups] = useState<Set<string>>(new Set()); // 已展开的折叠组 key
+    const [appFilterTags, setAppFilterTags] = useState<Set<string>>(new Set()); // 選中的大類 tag 集合（可多選）
+    const [expandedCollapseGroups, setExpandedCollapseGroups] = useState<Set<string>>(new Set()); // 已展開的摺疊組 key
 
     const toggleFilterTag = useCallback((tag: string) => {
         setAppFilterTags(prev => {
@@ -393,7 +393,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
         if (viewMode === "detail" && editingId) {
             setOverrideBack(() => () => setViewMode("list"));
             const target = presets.find(p => p.id === editingId);
-            setSubpageTitle(target?.name || "预设详情");
+            setSubpageTitle(target?.name || "預設詳情");
         } else {
             setOverrideBack(null);
             setSubpageTitle(null);
@@ -438,14 +438,14 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
             notifyMascotPageContext({
                 page: "presets",
                 mode: "editing",
-                label: `预设 · ${preset.name}`,
+                label: `預設 · ${preset.name}`,
                 fields,
             });
         } else if (viewMode === "list") {
             notifyMascotPageContext({
                 page: "presets",
                 mode: "viewing",
-                label: "预设列表",
+                label: "預設列表",
                 fields: {},
             });
         }
@@ -585,9 +585,9 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                         for (let pi = 0; pi < prompts.length; pi++) {
                             prompts[pi] = { ...prompts[pi], system_prompt: pi === firstSystemIdx };
                         }
-                        // 顺序表保留现有顺序与开关：被改名的条目映射到新 identifier，新条目追加到
-                        // 末尾，已不存在或仍是占位符的剔除。不能按数组顺序重建，否则用户拖好的顺序
-                        // 会被打回创建顺序，开关状态也会全部变成开启。
+                        // 順序表保留現有順序與開關：被改名的條目對映到新 identifier，新條目追加到
+                        // 末尾，已不存在或仍是佔位符的剔除。不能按陣列順序重建，否則使用者拖好的順序
+                        // 會被打回建立順序，開關狀態也會全部變成開啟。
                         const validIds = new Set(prompts.filter(p => p.identifier && !p.identifier.startsWith("_placeholder")).map(p => p.identifier));
                         const seenIds = new Set<string>();
                         const nextOrder: PromptOrderEntry[] = [];
@@ -624,7 +624,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
     }, []);
 
     const addPreset = useCallback(() => {
-        const newPreset = createPreset("新预设");
+        const newPreset = createPreset("新預設");
         persist([newPreset, ...presets]);
         setEditingId(newPreset.id);
         setViewMode("detail");
@@ -636,7 +636,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
         const copy: PresetConfig = {
             ...source,
             id: `preset_${now}_${Math.random().toString(36).slice(2, 9)}`,
-            name: `${source.name || "预设"} 副本`,
+            name: `${source.name || "預設"} 副本`,
             createdAt: now,
             updatedAt: now,
             builtIn: undefined,
@@ -660,7 +660,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                     className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
                 >
                     <Upload size={15} strokeWidth={1.8} />
-                    <span>导入预设</span>
+                    <span>匯入預設</span>
                 </button>
                 <button
                     type="button"
@@ -668,7 +668,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                     className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                 >
                     <Plus size={15} strokeWidth={1.8} />
-                    <span>新建预设</span>
+                    <span>新建預設</span>
                 </button>
             </div>
         );
@@ -688,8 +688,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
         const updates: Partial<PresetConfig> = {
             enabled_generation_parameters: GENERATION_PARAMETER_KEYS.filter(item => enabled.has(item)),
         };
-        // 0 在 Max Tokens 中表示“不发送”。用户主动开启时给一个可用值，
-        // 避免胶囊显示已选、请求里却仍然没有该字段。
+        // 0 在 Max Tokens 中表示“不傳送”。使用者主動開啟時給一個可用值，
+        // 避免膠囊顯示已選、請求裡卻仍然沒有該欄位。
         if (key === "max_tokens" && willEnable && preset.openai_max_tokens <= 0) {
             updates.openai_max_tokens = 4096;
         }
@@ -709,7 +709,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
     };
 
     // ── Prompt reorder (shared by HTML5 drag & touch sort) ──
-    // 多选模式下拖动选中的条目 → 整组批量移动；否则单条目移动。
+    // 多選模式下拖動選中的條目 → 整組批次移動；否則單條目移動。
     const handlePromptReorder = useCallback((fromRenderIndex: number, toRenderIndex: number) => {
         if (!editingId) return;
         const preset = presets.find(p => p.id === editingId);
@@ -718,7 +718,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
         const toRenderItem = promptRenderItems[toRenderIndex];
         if (fromRenderItem?.type !== "item" || toRenderItem?.type !== "item") return;
 
-        // DOM 索引来自当前筛选/折叠视图；先按 identifier 映射回完整顺序，避免拖错条目。
+        // DOM 索引來自當前篩選/摺疊檢視；先按 identifier 映射回完整順序，避免拖錯條目。
         const displayed = buildDisplayedPrompts(preset);
         const fromIndex = displayed.findIndex(prompt => prompt.identifier === fromRenderItem.prompt.identifier);
         const toIndex = displayed.findIndex(prompt => prompt.identifier === toRenderItem.prompt.identifier);
@@ -730,11 +730,11 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
             && actionableSelectedIds.size > 1
             && actionableSelectedIds.has(dragged.identifier);
         if (isBulk) {
-            // 整组选中条目一起移动（选中集内部相对顺序保持不变）
+            // 整組選中條目一起移動（選中集內部相對順序保持不變）
             const selected = displayed.filter(p => actionableSelectedIds.has(p.identifier));
-            if (selected.length === displayed.length) return; // 全选时移动无意义
+            if (selected.length === displayed.length) return; // 全選時移動無意義
             const rest = displayed.filter(p => !actionableSelectedIds.has(p.identifier));
-            // 锚点：向下拖时插到「原位置 > to 的第一个未选中条目」之前；向上拖同理用 >= to
+            // 錨點：向下拖時插到「原位置 > to 的第一個未選中條目」之前；向上拖同理用 >= to
             const anchor = rest.find(p => {
                 const idx = displayed.indexOf(p);
                 return toIndex > fromIndex ? idx > toIndex : idx >= toIndex;
@@ -742,7 +742,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
             const insertPos = anchor ? rest.indexOf(anchor) : rest.length;
             newDisplayed = [...rest.slice(0, insertPos), ...selected, ...rest.slice(insertPos)];
         } else {
-            // 单条目移动（未选中条目 / 单选）
+            // 單條目移動（未選中條目 / 單選）
             const [item] = displayed.splice(fromIndex, 1);
             displayed.splice(toIndex, 0, item);
             newDisplayed = displayed;
@@ -753,7 +753,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 ? (preset.prompt_order.find(o => o.identifier === p.identifier)?.enabled ?? p.enabled)
                 : p.enabled,
         }));
-        // 排序只更新 prompt_order；prompts 是原始数据源，不能用去重后的显示投影覆盖。
+        // 排序只更新 prompt_order；prompts 是原始資料來源，不能用去重後的顯示投影覆蓋。
         updatePreset(preset.id, { prompt_order: newOrder });
     }, [actionableSelectedIds, editingId, presets, promptRenderItems, selectMode]);
 
@@ -777,16 +777,16 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
         getPromptDragIndices,
     );
 
-    // ── 条目左滑操作（微信式：左滑露出「新增/删除」） ──
+    // ── 條目左滑操作（微信式：左滑露出「新增/刪除」） ──
     const swipe = useSwipeActions();
 
-    // ── 多选模式：右滑选中 / 批量操作 / 多选拖拽 ──
+    // ── 多選模式：右滑選中 / 批次操作 / 多選拖拽 ──
     const enterSelectMode = useCallback(() => {
         if (!editingId) return;
         setSelectMode(true);
         setSelectionPresetId(editingId);
         setSelectedIds(new Set());
-        setEditingPromptId(null); // 收起展开的编辑，避免手势冲突
+        setEditingPromptId(null); // 收起展開的編輯，避免手勢衝突
         swipe.close();
     }, [editingId, swipe]);
 
@@ -806,7 +806,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
         });
     }, []);
 
-    // 右滑条目 → 选中并进入多选模式；已处于多选模式时追加选中
+    // 右滑條目 → 選中並進入多選模式；已處於多選模式時追加選中
     const handleSwipeRightSelect = useCallback((identifier: string) => {
         if (!editingId) return;
         setSelectMode(true);
@@ -863,13 +863,13 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
     const insertPromptAfter = (preset: PresetConfig, afterIdentifier: string) => {
         const newPrompt = {
             identifier: `prompt-${Date.now()}`,
-            name: "新提示词",
+            name: "新提示詞",
             role: "system" as const,
             content: "",
             injection_depth: 0,
             enabled: true,
         };
-        // 与渲染一致的显示顺序（去重后的 prompt_order + 孤儿条目）
+        // 與渲染一致的顯示順序（去重後的 prompt_order + 孤兒條目）
         const displayed = buildDisplayedPrompts(preset);
         const idx = displayed.findIndex(p => p.identifier === afterIdentifier);
         if (idx >= 0) displayed.splice(idx + 1, 0, newPrompt);
@@ -892,7 +892,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
         }, 80);
     };
 
-    // ── 条目级导入/导出（左滑「替换/导出」+ 底部「添加条目」菜单） ──
+    // ── 條目級匯入/匯出（左滑「替換/匯出」+ 底部「新增條目」選單） ──
     const [addEntryMenuOpen, setAddEntryMenuOpen] = useState(false);
     const entryFileInputRef = useRef<HTMLInputElement>(null);
     const entryImportModeRef = useRef<{ mode: "append" } | { mode: "replace"; identifier: string } | null>(null);
@@ -923,14 +923,14 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
     const createPromptAtEnd = (preset: PresetConfig) => {
         const newPrompt = {
             identifier: `prompt-${Date.now()}`,
-            name: "新提示词",
+            name: "新提示詞",
             role: "system" as const,
             content: "",
             injection_depth: 0,
             enabled: true,
         };
-        // 顺序表以当前显示顺序为基础追加，不能按 prompts 数组重建：拖动排序只改
-        // prompt_order、不动数组，按数组重建会把用户拖好的顺序打回创建顺序。
+        // 順序表以當前顯示順序為基礎追加，不能按 prompts 陣列重建：拖動排序只改
+        // prompt_order、不動陣列，按陣列重建會把使用者拖好的順序打回建立順序。
         const displayed = buildDisplayedPrompts(preset);
         const newOrder = [...displayed, newPrompt].map(p => ({
             identifier: p.identifier,
@@ -949,7 +949,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
             .map((raw, i) => sanitizePromptImport(raw, `prompt-${base + i}`))
             .filter((p): p is Prompt => !!p);
         if (sanitized.length === 0) {
-            setImportError("JSON 里没有可识别的条目内容。");
+            setImportError("JSON 裡沒有可識別的條目內容。");
             return;
         }
         const used = new Set((preset.prompts || []).map(p => p.identifier));
@@ -961,7 +961,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
             return { ...p, identifier: id };
         });
         const newPrompts = [...(preset.prompts || []), ...appended];
-        // 同 createPromptAtEnd：以显示顺序为基础追加，保住用户拖好的顺序
+        // 同 createPromptAtEnd：以顯示順序為基礎追加，保住使用者拖好的順序
         const appendedIds = new Set(appended.map(p => p.identifier));
         const newOrder = [...buildDisplayedPrompts(preset), ...appended].map(p => ({
             identifier: p.identifier,
@@ -983,10 +983,10 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
     const replaceImportedPrompt = (preset: PresetConfig, targetIdentifier: string, raw: unknown) => {
         const sanitized = sanitizePromptImport(raw, targetIdentifier);
         if (!sanitized) {
-            setImportError("JSON 里没有可识别的条目内容。");
+            setImportError("JSON 裡沒有可識別的條目內容。");
             return;
         }
-        // 导入的 identifier 与其它条目冲突时保留原 identifier，避免顶掉别的条目
+        // 匯入的 identifier 與其它條目衝突時保留原 identifier，避免頂掉別的條目
         const finalId = sanitized.identifier !== targetIdentifier && preset.prompts.some(p => p.identifier === sanitized.identifier)
             ? targetIdentifier
             : sanitized.identifier;
@@ -1019,7 +1019,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 if (mode.mode === "replace") replaceImportedPrompt(preset, mode.identifier, items[0]);
                 else appendImportedPrompts(preset, items);
             } catch {
-                setImportError("无法解析条目文件，格式不正确。");
+                setImportError("無法解析條目檔案，格式不正確。");
             }
         };
         reader.readAsText(file);
@@ -1044,13 +1044,13 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 if (parsed) {
                     persist([parsed, ...presets]);
                 } else {
-                    setImportError("无法解析预设文件，格式不正确。");
+                    setImportError("無法解析預設檔案，格式不正確。");
                 }
             } catch (e) {
                 if (e instanceof Error && e.message === UNSUPPORTED_IMPORT_FORMAT) {
-                    setImportError("不支持该预设格式");
+                    setImportError("不支援該預設格式");
                 } else {
-                    setImportError("无法解析预设文件，格式不正确。");
+                    setImportError("無法解析預設檔案，格式不正確。");
                 }
             }
         };
@@ -1085,13 +1085,13 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                             <div className="ui-icon-circle">
                                 <MessageSquare size={24} />
                             </div>
-                            <span className="menu-label font-semibold">没有预设</span>
+                            <span className="menu-label font-semibold">沒有預設</span>
                             <span className="menu-desc max-w-[240px]">
-                                预设用于定义 AI 的回复风格、行为设定和核心参数。
+                                預設用於定義 AI 的回覆風格、行為設定和核心引數。
                             </span>
                             <div className="flex gap-3">
                                 <button onClick={addPreset} className="ui-btn ui-btn-primary">
-                                    <Plus size={16} /> 新建预设
+                                    <Plus size={16} /> 新建預設
                                 </button>
                             </div>
                         </div>
@@ -1104,7 +1104,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                     style={{ minHeight: "84px", padding: "16px", justifyContent: "space-between" }}
                                     role="button"
                                     tabIndex={0}
-                                    aria-label={`编辑 ${preset.name || "预设"}`}
+                                    aria-label={`編輯 ${preset.name || "預設"}`}
                                     onClick={() => { setEditingId(preset.id); setViewMode("detail"); }}
                                     onKeyDown={(event) => {
                                         if (event.target !== event.currentTarget) return;
@@ -1119,13 +1119,13 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                         <div className="min-w-0 flex items-center gap-[6px]">
                                             <span className="truncate text-[calc(14.4px*var(--app-text-scale,1))] font-bold leading-tight text-[var(--c-text-title)]">{preset.name}</span>
                                             {preset.builtIn && (
-                                                <span className="ui-badge shrink-0" data-variant="success">内置</span>
+                                                <span className="ui-badge shrink-0" data-variant="success">內建</span>
                                             )}
                                         </div>
-                                        <span className="menu-desc truncate">{preset.description || `包含 ${preset.prompts?.length || 0} 个设定条目`}</span>
+                                        <span className="menu-desc truncate">{preset.description || `包含 ${preset.prompts?.length || 0} 個設定條目`}</span>
                                     </div>
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="menu-desc ts-12">条目 {preset.prompts?.length || 0}</span>
+                                        <span className="menu-desc ts-12">條目 {preset.prompts?.length || 0}</span>
                                         <ChevronLeft size={16} style={{ transform: "rotate(180deg)", opacity: 0.4 }} />
                                     </div>
                                 </div>
@@ -1147,7 +1147,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                         className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95"
                                     >
                                         <Copy size={15} strokeWidth={1.8} />
-                                        <span>复制预设</span>
+                                        <span>複製預設</span>
                                     </button>
                                     <button
                                         type="button"
@@ -1155,17 +1155,17 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                         className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[20px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95"
                                     >
                                         <Download size={15} strokeWidth={1.8} />
-                                        <span>导出预设</span>
+                                        <span>匯出預設</span>
                                     </button>
                                     {preset.builtIn ? (
                                         <button
                                             type="button"
                                             onClick={() => setConfirmResetId(preset.id)}
                                             className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95"
-                                            title="重置为默认"
+                                            title="重置為預設"
                                         >
                                             <RotateCcw size={15} strokeWidth={1.8} />
-                                            <span>重置默认</span>
+                                            <span>重置預設</span>
                                         </button>
                                     ) : (
                                         <>
@@ -1175,7 +1175,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-[var(--c-danger)] shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95"
                                             >
                                                 <Trash2 size={15} strokeWidth={1.8} />
-                                                <span>删除预设</span>
+                                                <span>刪除預設</span>
                                             </button>
                                         </>
                                     )}
@@ -1184,42 +1184,42 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                 <div className="ui-entry-card" style={{ cursor: "default" }}>
                                         <div className="flex flex-col gap-2">
                                             <div className="flex justify-between items-center">
-                                                <label className="menu-label ts-13 font-semibold ml-1">预设名称</label>
+                                                <label className="menu-label ts-13 font-semibold ml-1">預設名稱</label>
                                             </div>
                                             <input
                                                 type="text"
                                                 value={preset.name}
                                                 onChange={(e) => updatePreset(preset.id, { name: e.target.value })}
-                                                placeholder="预设名称..."
+                                                placeholder="預設名稱..."
                                                 className="ui-input font-medium"
                                             />
                                         </div>
 
                                         <div className="flex flex-col gap-2">
-                                            <label className="menu-label ts-13 font-semibold ml-1">简介描述</label>
+                                            <label className="menu-label ts-13 font-semibold ml-1">簡介描述</label>
                                             <textarea
                                                 value={preset.description || ""}
                                                 onChange={(e) => updatePreset(preset.id, { description: e.target.value })}
-                                                placeholder="在这个预设的描述..."
+                                                placeholder="在這個預設的描述..."
                                                 rows={2}
                                                 className="ui-textarea resize-none"
                                             />
                                         </div>
 
-                                        {/* Collapsible: 生成参数 */}
+                                        {/* Collapsible: 生成引數 */}
                                         <div className="ui-collapsible">
                                             <div
                                                 onClick={() => setParamsOpen(!paramsOpen)}
                                                 className="ui-collapsible-header flex justify-between items-center select-none"
                                                 data-open={paramsOpen}
                                             >
-                                                <span className="menu-label ts-13 font-semibold">生成参数</span>
+                                                <span className="menu-label ts-13 font-semibold">生成引數</span>
                                                 <div className="generation-parameter-header-actions">
                                                     <button
                                                         type="button"
                                                         className="generation-parameter-picker-btn"
-                                                        aria-label="选择发送的生成参数"
-                                                        title="选择发送的生成参数"
+                                                        aria-label="選擇傳送的生成引數"
+                                                        title="選擇傳送的生成引數"
                                                         onClick={(event) => {
                                                             event.stopPropagation();
                                                             setParameterPickerOpen(true);
@@ -1240,8 +1240,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="2" step="any" value={preset.temperature} disabled={!enabledGenerationParameters.has("temperature")} onChange={(e) => updatePreset(preset.id, { temperature: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
                                                             <div className="ui-slider-hints">
-                                                                <span className="ui-slider-hint">稳定保守</span>
-                                                                <span className="ui-slider-hint">发散创造</span>
+                                                                <span className="ui-slider-hint">穩定保守</span>
+                                                                <span className="ui-slider-hint">發散創造</span>
                                                             </div>
                                                         </div>
 
@@ -1252,8 +1252,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="1" step="any" value={preset.top_p} disabled={!enabledGenerationParameters.has("top_p")} onChange={(e) => updatePreset(preset.id, { top_p: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
                                                             <div className="ui-slider-hints">
-                                                                <span className="ui-slider-hint">用词精准</span>
-                                                                <span className="ui-slider-hint">词汇丰富</span>
+                                                                <span className="ui-slider-hint">用詞精準</span>
+                                                                <span className="ui-slider-hint">詞彙豐富</span>
                                                             </div>
                                                         </div>
 
@@ -1264,8 +1264,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="100" step="1" value={preset.top_k} disabled={!enabledGenerationParameters.has("top_k")} onChange={(e) => updatePreset(preset.id, { top_k: parseInt(e.target.value) })} />
                                                             <div className="ui-slider-hints">
-                                                                <span className="ui-slider-hint">用词精准</span>
-                                                                <span className="ui-slider-hint">词汇丰富</span>
+                                                                <span className="ui-slider-hint">用詞精準</span>
+                                                                <span className="ui-slider-hint">詞彙豐富</span>
                                                             </div>
                                                         </div>
 
@@ -1276,8 +1276,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="1" step="any" value={preset.min_p || 0} disabled={!enabledGenerationParameters.has("min_p")} onChange={(e) => updatePreset(preset.id, { min_p: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
                                                             <div className="ui-slider-hints">
-                                                                <span className="ui-slider-hint">发散跳跃</span>
-                                                                <span className="ui-slider-hint">逻辑连贯</span>
+                                                                <span className="ui-slider-hint">發散跳躍</span>
+                                                                <span className="ui-slider-hint">邏輯連貫</span>
                                                             </div>
                                                         </div>
 
@@ -1288,8 +1288,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="1" step="any" value={preset.top_a || 0} disabled={!enabledGenerationParameters.has("top_a")} onChange={(e) => updatePreset(preset.id, { top_a: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
                                                             <div className="ui-slider-hints">
-                                                                <span className="ui-slider-hint">自由发散</span>
-                                                                <span className="ui-slider-hint">限制胡言乱语</span>
+                                                                <span className="ui-slider-hint">自由發散</span>
+                                                                <span className="ui-slider-hint">限制胡言亂語</span>
                                                             </div>
                                                         </div>
 
@@ -1300,8 +1300,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             </div>
                                                             <input className="ui-slider" type="range" min="1" max="2" step="any" value={preset.repetition_penalty} disabled={!enabledGenerationParameters.has("repetition_penalty")} onChange={(e) => updatePreset(preset.id, { repetition_penalty: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
                                                             <div className="ui-slider-hints">
-                                                                <span className="ui-slider-hint">允许重复</span>
-                                                                <span className="ui-slider-hint">极力惩罚重复</span>
+                                                                <span className="ui-slider-hint">允許重複</span>
+                                                                <span className="ui-slider-hint">極力懲罰重複</span>
                                                             </div>
                                                         </div>
 
@@ -1313,7 +1313,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             <input className="ui-slider" type="range" min="0" max="2" step="any" value={preset.frequency_penalty} disabled={!enabledGenerationParameters.has("frequency_penalty")} onChange={(e) => updatePreset(preset.id, { frequency_penalty: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
                                                             <div className="ui-slider-hints">
                                                                 <span className="ui-slider-hint">自然口癖</span>
-                                                                <span className="ui-slider-hint">杜绝车轱辘话</span>
+                                                                <span className="ui-slider-hint">杜絕車軲轆話</span>
                                                             </div>
                                                         </div>
 
@@ -1324,25 +1324,25 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="2" step="any" value={preset.presence_penalty} disabled={!enabledGenerationParameters.has("presence_penalty")} onChange={(e) => updatePreset(preset.id, { presence_penalty: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
                                                             <div className="ui-slider-hints">
-                                                                <span className="ui-slider-hint">聚焦当前话题</span>
-                                                                <span className="ui-slider-hint">积极拓展新话题</span>
+                                                                <span className="ui-slider-hint">聚焦當前話題</span>
+                                                                <span className="ui-slider-hint">積極拓展新話題</span>
                                                             </div>
                                                         </div>
 
                                                         <div className="generation-parameter-control flex flex-col gap-1 col-span-full" data-disabled={enabledGenerationParameters.has("max_tokens") ? undefined : ""}>
                                                             <div className="flex justify-between">
                                                                 <label className="ui-slider-label">Max Tokens</label>
-                                                                <span className="ui-slider-value">{preset.openai_max_tokens || "自动"}</span>
+                                                                <span className="ui-slider-value">{preset.openai_max_tokens || "自動"}</span>
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="8192" step="128" value={preset.openai_max_tokens} disabled={!enabledGenerationParameters.has("max_tokens")} onChange={(e) => updatePreset(preset.id, { openai_max_tokens: parseInt(e.target.value) })} />
                                                             <div className="ui-slider-hints">
-                                                                <span className="ui-slider-hint">自动 (推荐)</span>
-                                                                <span className="ui-slider-hint">限制回复长度</span>
+                                                                <span className="ui-slider-hint">自動 (推薦)</span>
+                                                                <span className="ui-slider-hint">限制回覆長度</span>
                                                             </div>
                                                         </div>
 
                                                         <div className="flex flex-col gap-2 col-span-full">
-                                                            <label className="ui-slider-label">剧情/线下模式摘要字段</label>
+                                                            <label className="ui-slider-label">劇情/線下模式摘要欄位</label>
                                                             <input
                                                                 type="text"
                                                                 value={preset.story_summary_tag || "summary"}
@@ -1351,11 +1351,11 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                 className="ui-input"
                                                             />
                                                             <div className="ui-slider-hint">
-                                                                用于从剧情模式和聊天线下模式的原始 XML 输出中提取事件摘要字段名。默认读取 {"<summary>"}。
+                                                                用於從劇情模式和聊天線下模式的原始 XML 輸出中提取事件摘要欄位名。預設讀取 {"<summary>"}。
                                                             </div>
                                                         </div>
                                                         <div className="flex flex-col gap-2 col-span-full">
-                                                            <label className="ui-slider-label">剧情/线下模式思维链字段</label>
+                                                            <label className="ui-slider-label">劇情/線下模式思維鏈欄位</label>
                                                             <input
                                                                 type="text"
                                                                 value={preset.thinking_tag || "thinking"}
@@ -1364,11 +1364,11 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                 className="ui-input"
                                                             />
                                                             <div className="ui-slider-hint">
-                                                                从线下模式原始 XML 中提取思考过程（思维链）的字段名。仅当下方「线下思维链解析」开启时生效；关闭时走模型原生思维链。
+                                                                從線下模式原始 XML 中提取思考過程（思維鏈）的欄位名。僅當下方「線下思維鏈解析」開啟時生效；關閉時走模型原生思維鏈。
                                                             </div>
                                                         </div>
                                                         <div className="flex flex-col gap-2 col-span-full">
-                                                            <label className="ui-slider-label">线上模式思维链字段</label>
+                                                            <label className="ui-slider-label">線上模式思維鏈欄位</label>
                                                             <input
                                                                 type="text"
                                                                 value={preset.online_thinking_tag || "thinking"}
@@ -1377,13 +1377,13 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                 className="ui-input"
                                                             />
                                                             <div className="ui-slider-hint">
-                                                                从线上模式 AI 输出中提取思考过程（思维链）的标签字段名。仅当下方「线上思维链解析」开启时生效；关闭时走模型原生思维链。
+                                                                從線上模式 AI 輸出中提取思考過程（思維鏈）的標籤欄位名。僅當下方「線上思維鏈解析」開啟時生效；關閉時走模型原生思維鏈。
                                                             </div>
                                                         </div>
                                                         <div className="flex items-center justify-between gap-3 col-span-full">
                                                             <div className="flex flex-col gap-1">
-                                                                <label className="ui-slider-label">线上思维链解析</label>
-                                                                <span className="ui-slider-hint">开启后按上方标签字段解析线上思维链；关闭走模型原生思维链（官方默认）</span>
+                                                                <label className="ui-slider-label">線上思維鏈解析</label>
+                                                                <span className="ui-slider-hint">開啟後按上方標籤欄位解析線上思維鏈；關閉走模型原生思維鏈（官方預設）</span>
                                                             </div>
                                                             <label className="ui-mini-toggle" onClick={(e) => e.stopPropagation()}>
                                                                 <input
@@ -1395,8 +1395,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                         </div>
                                                         <div className="flex items-center justify-between gap-3 col-span-full">
                                                             <div className="flex flex-col gap-1">
-                                                                <label className="ui-slider-label">线下思维链解析</label>
-                                                                <span className="ui-slider-hint">开启后按「剧情/线下模式思维链字段」解析线下思维链；关闭走模型原生思维链（官方默认）</span>
+                                                                <label className="ui-slider-label">線下思維鏈解析</label>
+                                                                <span className="ui-slider-hint">開啟後按「劇情/線下模式思維鏈欄位」解析線下思維鏈；關閉走模型原生思維鏈（官方預設）</span>
                                                             </div>
                                                             <label className="ui-mini-toggle" onClick={(e) => e.stopPropagation()}>
                                                                 <input
@@ -1407,18 +1407,18 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             </label>
                                                         </div>
                                                         <div className="flex flex-col gap-2 col-span-full">
-                                                            <label className="ui-slider-label">剔除文本（一行一个）</label>
+                                                            <label className="ui-slider-label">剔除文本（一行一個）</label>
                                                             <textarea
                                                                 rows={3}
                                                                 value={(preset.strip_texts || []).join("\n")}
                                                                 onChange={(e) => updatePreset(preset.id, {
                                                                     strip_texts: e.target.value.split("\n").map(s => s.trim()).filter(Boolean),
                                                                 })}
-                                                                placeholder={"<思考结束>\n</思考结束>"}
+                                                                placeholder={"<思考結束>\n</思考結束>"}
                                                                 className="ui-input"
                                                             />
                                                             <div className="ui-slider-hint">
-                                                                模型回复中出现这些文本时直接删除，不进入消息、不进入发给模型的记录（如思维链残留标签）。字面量删除，不走正则。
+                                                                模型回覆中出現這些文本時直接刪除，不進入訊息、不進入發給模型的記錄（如思維鏈殘留標籤）。字面量刪除，不走正則。
                                                             </div>
                                                         </div>
                                                     </div>
@@ -1438,7 +1438,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 className={`inline-flex h-8 items-center justify-center gap-1 rounded-full border px-3 text-xs font-bold shadow-sm transition-all active:scale-95 ${appFilterTags.size > 0 || appFilterMode !== "highlight" ? "border-[var(--c-icon-active)] bg-[var(--c-icon-active)] text-white" : "border-black/10 bg-white text-gray-800 hover:bg-gray-50"}`}
                                             >
                                                 <Filter size={14} strokeWidth={1.8} />
-                                                <span>按 App{appFilterTags.size > 0 ? ` · ${appFilterTags.size} 个` : ""}</span>
+                                                <span>按 App{appFilterTags.size > 0 ? ` · ${appFilterTags.size} 個` : ""}</span>
                                             </button>
                                         </div>
                                         {!selectMode && (
@@ -1448,7 +1448,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-black/10 bg-white px-3 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 active:scale-95"
                                             >
                                                 <CheckSquare size={14} strokeWidth={1.8} />
-                                                <span>多选</span>
+                                                <span>多選</span>
                                             </button>
                                         )}
                                     </div>
@@ -1456,26 +1456,26 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                     {selectMode && (
                                         <div className="multi-select-float-bar">
                                             <div className="msfb-main">
-                                                <span className="msfb-count">已选 {actionableSelectedIds.size} 项</span>
+                                                <span className="msfb-count">已選 {actionableSelectedIds.size} 項</span>
                                                 <button type="button" className="msfb-btn" onClick={selectAllPrompts}>
                                                     <CheckSquare size={15} strokeWidth={1.8} />
-                                                    <span>全选可见</span>
+                                                    <span>全選可見</span>
                                                 </button>
                                                 <button type="button" className="msfb-btn" onClick={() => bulkSetEnabled(true)} disabled={actionableSelectedIds.size === 0}>
                                                     <Check size={15} strokeWidth={2} />
-                                                    <span>启用</span>
+                                                    <span>啟用</span>
                                                 </button>
                                                 <button type="button" className="msfb-btn" onClick={() => bulkSetEnabled(false)} disabled={actionableSelectedIds.size === 0}>
                                                     <RotateCcw size={15} strokeWidth={1.8} />
-                                                    <span>禁用</span>
+                                                    <span>停用</span>
                                                 </button>
                                                 <button type="button" className="msfb-btn" onClick={() => bulkExportSelected()} disabled={actionableSelectedIds.size === 0}>
                                                     <Download size={15} strokeWidth={1.8} />
-                                                    <span>导出</span>
+                                                    <span>匯出</span>
                                                 </button>
                                                 <button type="button" className="msfb-btn msfb-danger" onClick={() => setConfirmDeleteSelected(true)} disabled={actionableSelectedIds.size === 0}>
                                                     <Trash2 size={15} strokeWidth={1.8} />
-                                                    <span>删除</span>
+                                                    <span>刪除</span>
                                                 </button>
                                             </div>
                                             <div className="msfb-actions">
@@ -1509,9 +1509,9 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             <div className="flex items-center gap-2">
                                                                 <ChevronDown size={16} />
                                                                 <span className="text-xs font-bold text-gray-800">{renderItem.label}</span>
-                                                                <span className="menu-desc ts-11">· {renderItem.count} 个条目</span>
+                                                                <span className="menu-desc ts-11">· {renderItem.count} 個條目</span>
                                                             </div>
-                                                            <span className="menu-desc ts-11">点击收起</span>
+                                                            <span className="menu-desc ts-11">點選收起</span>
                                                         </div>
                                                     </div>,
                                                 ];
@@ -1524,9 +1524,9 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             <div className="flex items-center gap-2">
                                                                 <ChevronDown size={16} style={{ transform: "rotate(-90deg)" }} />
                                                                 <span className="text-xs font-bold text-gray-800">{renderItem.label}</span>
-                                                                <span className="menu-desc ts-11">· {renderItem.prompts.length} 个条目已折叠</span>
+                                                                <span className="menu-desc ts-11">· {renderItem.prompts.length} 個條目已摺疊</span>
                                                             </div>
-                                                            <span className="menu-desc ts-11">点击展开</span>
+                                                            <span className="menu-desc ts-11">點選展開</span>
                                                         </div>
                                                     </div>,
                                                 ];
@@ -1576,7 +1576,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                 }}
                                                             >
                                                                 <Replace size={18} strokeWidth={2} />
-                                                                <span>替换</span>
+                                                                <span>替換</span>
                                                             </button>
                                                             <button
                                                                 type="button"
@@ -1588,7 +1588,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                 }}
                                                             >
                                                                 <Download size={18} strokeWidth={2} />
-                                                                <span>导出</span>
+                                                                <span>匯出</span>
                                                             </button>
                                                             <button
                                                                 type="button"
@@ -1600,7 +1600,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                 }}
                                                             >
                                                                 <Trash2 size={18} strokeWidth={2} />
-                                                                <span>删除</span>
+                                                                <span>刪除</span>
                                                             </button>
                                                         </>)
                                                     }
@@ -1659,7 +1659,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                     {/* Drag Handle shown subtly */}
                                                                     <GripVertical size={14} className="text-[var(--c-text)]" style={{ opacity: isEditing ? 0 : 0.5 }} />
                                                                     <span className="menu-label ts-15 font-semibold break-all">
-                                                                        {prompt.name || "未命名提示词"}
+                                                                        {prompt.name || "未命名提示詞"}
                                                                     </span>
                                                                 </div>
                                                                 {!isEditing && (
@@ -1679,7 +1679,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                         )}
                                                                         {/* System/User badge — shown for all entries */}
                                                                         <span className="ui-status-tag">
-                                                                            {prompt.role === "system" ? "系统 (System)" : prompt.role === "assistant" ? "助手 (Assistant)" : "用户 (User)"}
+                                                                            {prompt.role === "system" ? "系統 (System)" : prompt.role === "assistant" ? "助手 (Assistant)" : "使用者 (User)"}
                                                                         </span>
                                                                         {!prompt.marker && (
                                                                             /* Depth badge — only for non-marker entries */
@@ -1732,7 +1732,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                     value={prompt.name}
                                                                     onChange={(e) => {
                                                                         const nextName = e.target.value;
-                                                                        // 名称命中 marker 固定名时自动补齐 identifier + marker（与桌宠填表同逻辑）
+                                                                        // 名稱命中 marker 固定名時自動補齊 identifier + marker（與桌寵填表同邏輯）
                                                                         const markerId = matchMarkerByName(nextName);
                                                                         if (
                                                                             markerId
@@ -1766,7 +1766,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                             current => ({ ...current, name: nextName }),
                                                                         );
                                                                     }}
-                                                                    placeholder="提示词名称 (例如: 主力 Prompt)"
+                                                                    placeholder="提示詞名稱 (例如: 主力 Prompt)"
                                                                     rows={1}
                                                                     className="border-none bg-transparent ts-16 font-semibold outline-none flex-1 min-w-0 font-[inherit] py-1 px-0 text-[var(--c-text)]"
                                                                 />
@@ -1782,7 +1782,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                             current => ({ ...current, content: e.target.value }),
                                                                         );
                                                                     }}
-                                                                    placeholder="在此输入提示词内容..."
+                                                                    placeholder="在此輸入提示詞內容..."
                                                                     rows={6}
                                                                     className="ui-textarea resize-y"
                                                                 />
@@ -1792,7 +1792,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             <div className="flex flex-col gap-3 p-[10px] rounded-lg bg-[var(--c-input)]">
                                                                 {prompt.marker && (
                                                                     <div className="menu-desc ts-11">
-                                                                        标记条目的位置由排序与「短期记忆」分界决定，Role 固定为 System——以下「注入方式 / Inject Depth / Role」对标记条目不生效
+                                                                        標記條目的位置由排序與「短期記憶」分界決定，Role 固定為 System——以下「注入方式 / Inject Depth / Role」對標記條目不生效
                                                                     </div>
                                                                 )}
                                                                 <div className="grid grid-cols-2 gap-3">
@@ -1805,7 +1805,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                                 current => ({ ...current, injection_position: parseInt(e.target.value) }),
                                                                             );
                                                                         }} className="ui-select ts-13 px-2 py-[6px] rounded-[6px]">
-                                                                            <option value="0">跟随排序</option>
+                                                                            <option value="0">跟隨排序</option>
                                                                             <option value="1">插入聊天</option>
                                                                         </select>
                                                                     </div>
@@ -1841,7 +1841,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                         </select>
                                                                     </div>
                                                                     <div className="flex flex-col gap-[2px] min-w-0">
-                                                                        <label className="menu-desc ts-11 ml-[2px]">适用范围</label>
+                                                                        <label className="menu-desc ts-11 ml-[2px]">適用範圍</label>
                                                                         <div className="grid grid-cols-2 gap-2">
                                                                             <select
                                                                                 value={isCustomPromptTags ? "__custom__" : selectedTagGroup.id}
@@ -1858,7 +1858,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                                 className="ui-select ts-13 px-2 py-[6px] rounded-[6px]"
                                                                             >
                                                                                 {isCustomPromptTags ? (
-                                                                                    <option value="__custom__">自定义</option>
+                                                                                    <option value="__custom__">自定義</option>
                                                                                 ) : null}
                                                                                 {tagGroups.map((group) => (
                                                                                     <option key={group.id} value={group.id}>{group.label}</option>
@@ -1878,7 +1878,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                                 className="ui-select ts-13 px-2 py-[6px] rounded-[6px]"
                                                                             >
                                                                                 {isCustomPromptTags ? (
-                                                                                    <option value="__custom__">自定义</option>
+                                                                                    <option value="__custom__">自定義</option>
                                                                                 ) : null}
                                                                                 {selectedTagGroup.minors.map((minor) => (
                                                                                     <option key={minor.id} value={minor.id}>{minor.label}</option>
@@ -1900,7 +1900,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                     Marker
                                                                 </label>
                                                                 <span className="menu-desc ts-11 whitespace-nowrap">
-                                                                    实际标签：{getPromptTagsInlineLabel(prompt)}
+                                                                    實際標籤：{getPromptTagsInlineLabel(prompt)}
                                                                 </span>
                                                             </div>
                                                         </div>
@@ -1911,7 +1911,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                         })}
                                         {(!preset.prompts || preset.prompts.length === 0) && (
                                             <div className="menu-desc text-center ts-13 p-3">
-                                                空预设不会产生背景设定，请添加提示词条目。
+                                                空預設不會產生背景設定，請新增提示詞條目。
                                             </div>
                                         )}
                                     </div>
@@ -1922,7 +1922,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                         className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[20px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                                     >
                                         <Plus size={15} strokeWidth={1.8} />
-                                        添加条目
+                                        新增條目
                                     </button>
                                 </div>
                             </div>
@@ -1936,11 +1936,11 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 if (!targetPreset) return null;
                 return (
                     <ConfirmDialog
-                        title="确认导出预设？"
-                        message={`将导出“${targetPreset.name || "当前预设"}”为 JSON 文件。是否继续？`}
+                        title="確認匯出預設？"
+                        message={`將匯出“${targetPreset.name || "當前預設"}”為 JSON 檔案。是否繼續？`}
                         icon={Download}
                         variant="action"
-                        confirmLabel="确认导出"
+                        confirmLabel="確認匯出"
                         onConfirm={() => {
                             handleExport(targetPreset);
                             setConfirmExportId(null);
@@ -1955,11 +1955,11 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 if (!targetPreset) return null;
                 return (
                     <ConfirmDialog
-                        title="确认重置默认？"
-                        message={`这会把“${targetPreset.name || "默认预设"}”恢复为出厂内容，当前修改会被覆盖。是否继续？`}
+                        title="確認重置預設？"
+                        message={`這會把“${targetPreset.name || "內建預設"}”恢復為出廠內容，當前修改會被覆蓋。是否繼續？`}
                         icon={RotateCcw}
                         variant="danger"
-                        confirmLabel="确认重置"
+                        confirmLabel="確認重置"
                         onConfirm={() => {
                             resetBuiltinPreset();
                             setPresets(loadPresets());
@@ -1972,11 +1972,11 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
 
             {confirmDeleteId && (
                 <ConfirmDialog
-                    title="确认删除？"
-                    message="删除预设后无法恢复。是否继续？"
+                    title="確認刪除？"
+                    message="刪除預設後無法恢復。是否繼續？"
                     icon={AlertCircle}
                     variant="danger"
-                    confirmLabel="确认删除"
+                    confirmLabel="確認刪除"
                     onConfirm={() => {
                         removePreset(confirmDeleteId);
                         setConfirmDeleteId(null);
@@ -1987,11 +1987,11 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
             {/* Confirm delete entry dialog */}
             {confirmDeleteEntry !== null && editingId && (
                 <ConfirmDialog
-                    title="确认删除？"
-                    message="删除条目后无法恢复。是否继续？"
+                    title="確認刪除？"
+                    message="刪除條目後無法恢復。是否繼續？"
                     icon={AlertCircle}
                     variant="danger"
-                    confirmLabel="确认删除"
+                    confirmLabel="確認刪除"
                     onConfirm={() => {
                         const p = presets.find(x => x.id === editingId);
                         if (p) {
@@ -2009,11 +2009,11 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
             {/* Confirm bulk delete selected entries */}
             {confirmDeleteSelected && editingId && (
                 <ConfirmDialog
-                    title="确认批量删除？"
-                    message={`将删除当前可见并已选中的 ${actionableSelectedIds.size} 个条目，删除后无法恢复。是否继续？`}
+                    title="確認批次刪除？"
+                    message={`將刪除當前可見並已選中的 ${actionableSelectedIds.size} 個條目，刪除後無法恢復。是否繼續？`}
                     icon={AlertCircle}
                     variant="danger"
-                    confirmLabel="确认删除"
+                    confirmLabel="確認刪除"
                     onConfirm={() => deleteSelectedPrompts()}
                     onCancel={() => setConfirmDeleteSelected(false)}
                 />
@@ -2021,7 +2021,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
 
             {importError && (
                 <ConfirmDialog
-                    title="导入失败"
+                    title="匯入失敗"
                     message={importError}
                     icon={AlertCircle}
                     variant="danger"
@@ -2036,7 +2036,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 const preset = presets.find(p => p.id === editingId);
                 if (!preset) return null;
                 return (
-                    <BottomSheet title="添加条目" onClose={() => setAddEntryMenuOpen(false)}>
+                    <BottomSheet title="新增條目" onClose={() => setAddEntryMenuOpen(false)}>
                         <div className="flex flex-col gap-2">
                             <button
                                 type="button"
@@ -2046,7 +2046,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                     createPromptAtEnd(preset);
                                 }}
                             >
-                                <Plus size={16} /> 直接创建
+                                <Plus size={16} /> 直接建立
                             </button>
                             <button
                                 type="button"
@@ -2057,7 +2057,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                     entryFileInputRef.current?.click();
                                 }}
                             >
-                                <Upload size={16} /> 从 JSON 文件导入
+                                <Upload size={16} /> 從 JSON 檔案匯入
                             </button>
                         </div>
                     </BottomSheet>
@@ -2065,12 +2065,12 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
             })()}
 
             {parameterPickerOpen && activePreset && (
-                <BottomSheet title="选择发送的参数" onClose={() => setParameterPickerOpen(false)}>
+                <BottomSheet title="選擇傳送的引數" onClose={() => setParameterPickerOpen(false)}>
                     <div className="generation-parameter-picker">
                         <p className="menu-desc generation-parameter-picker-desc">
-                            高亮参数允许随请求发送；未选择的参数会从请求中移除，并在设置中置灰。接口不适用的参数会自动忽略。
+                            高亮引數允許隨請求傳送；未選擇的引數會從請求中移除，並在設定中置灰。介面不適用的引數會自動忽略。
                         </p>
-                        <div className="generation-parameter-chips" role="group" aria-label="选择发送的生成参数">
+                        <div className="generation-parameter-chips" role="group" aria-label="選擇傳送的生成引數">
                             {GENERATION_PARAMETER_OPTIONS.map(option => {
                                 const selected = resolveEnabledGenerationParameters(activePreset).has(option.key);
                                 return (
@@ -2089,7 +2089,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                             })}
                         </div>
                         <p className="ui-slider-hint generation-parameter-picker-note">
-                            原生 Anthropic 接口要求 Max Tokens 必须存在；关闭后仍会使用安全默认值，其余接口会正常省略。
+                            原生 Anthropic 介面要求 Max Tokens 必須存在；關閉後仍會使用安全預設值，其餘介面會正常省略。
                         </p>
                     </div>
                 </BottomSheet>
@@ -2102,27 +2102,27 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 if (!preset || !prompt || promptIdx < 0) return null;
                 return (
                     <TextExpandModal
-                        title={prompt.name || "编辑提示词"}
+                        title={prompt.name || "編輯提示詞"}
                         value={prompt.content}
                         onChange={(v) => {
                             const newPrompts = [...preset.prompts];
                             newPrompts[promptIdx] = { ...prompt, content: v };
                             updatePreset(preset.id, { prompts: newPrompts });
                         }}
-                        placeholder="在此输入提示词内容..."
+                        placeholder="在此輸入提示詞內容..."
                         onClose={() => setExpandTarget(null)}
                     />
                 );
             })()}
 
-            {/* ── 按 App 筛选弹窗 ── */}
+            {/* ── 按 App 篩選彈窗 ── */}
             {appFilterOpen && editingId && (() => {
                 return (
-                    <BottomSheet title="按 App 筛选条目" onClose={() => setAppFilterOpen(false)}>
+                    <BottomSheet title="按 App 篩選條目" onClose={() => setAppFilterOpen(false)}>
                         <div className="flex flex-col gap-4">
-                            {/* 选择 App 大类（可多选，不细分 minor / 起效范围） */}
+                            {/* 選擇 App 大類（可多選，不細分 minor / 起效範圍） */}
                             <div>
-                                <div className="menu-label ts-12 mb-2">选择 App{appFilterTags.size > 0 ? `（已选 ${appFilterTags.size} 个）` : "（可多选）"}</div>
+                                <div className="menu-label ts-12 mb-2">選擇 App{appFilterTags.size > 0 ? `（已選 ${appFilterTags.size} 個）` : "（可多選）"}</div>
                                 <div className="flex flex-wrap gap-2">
                                     {tagGroups.map(g => {
                                         const tag = g.tags.length > 0 ? g.tags[0] : "__universal__";
@@ -2141,15 +2141,15 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                 </div>
                             </div>
 
-                            {/* 选择模式（再次点击折叠模式可退出） */}
+                            {/* 選擇模式（再次點選摺疊模式可退出） */}
                             <div>
                                 <div className="menu-label ts-12 mb-2">操作模式</div>
                                 <div className="flex flex-col gap-2">
                                     {([
-                                        { id: "highlight", label: "高亮显示", desc: "匹配条目高亮，其它变暗" },
-                                        { id: "only-show", label: "仅显示", desc: "只显示匹配条目，隐藏其它" },
-                                        { id: "collapse", label: "仅折叠", desc: "相邻同类条目折叠为摘要，可点击展开/收起；再次点击退出折叠" },
-                                        { id: "group-collapse", label: "同类折叠", desc: "所有同类条目折叠成一组（不管分散在哪）；再次点击退出折叠" },
+                                        { id: "highlight", label: "高亮顯示", desc: "匹配條目高亮，其它變暗" },
+                                        { id: "only-show", label: "僅顯示", desc: "只顯示匹配條目，隱藏其它" },
+                                        { id: "collapse", label: "僅摺疊", desc: "相鄰同類條目摺疊為摘要，可點選展開/收起；再次點選退出摺疊" },
+                                        { id: "group-collapse", label: "同類摺疊", desc: "所有同類條目摺疊成一組（不管分散在哪）；再次點選退出摺疊" },
                                     ] as const).map(opt => {
                                         const isActive = appFilterMode === opt.id;
                                         return (
@@ -2158,7 +2158,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 type="button"
                                                 onClick={() => {
                                                     if (isActive && (opt.id === "collapse" || opt.id === "group-collapse")) {
-                                                        // 再次点击折叠模式 → 退出折叠（回到高亮，保留 App 选中用于高亮/仅显示）
+                                                        // 再次點選摺疊模式 → 退出摺疊（回到高亮，保留 App 選中用於高亮/僅顯示）
                                                         setAppFilterMode("highlight");
                                                         setExpandedCollapseGroups(new Set());
                                                     } else {
@@ -2178,14 +2178,14 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                 </div>
                             </div>
 
-                            {/* 清除按钮 */}
+                            {/* 清除按鈕 */}
                             {(appFilterTags.size > 0 || appFilterMode !== "highlight") && (
                                 <button
                                     type="button"
                                     onClick={() => { setAppFilterTags(new Set()); setAppFilterMode("highlight"); setExpandedCollapseGroups(new Set()); }}
                                     className="ui-btn w-full"
                                 >
-                                    清除筛选
+                                    清除篩選
                                 </button>
                             )}
                         </div>

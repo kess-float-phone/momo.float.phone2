@@ -135,14 +135,14 @@ function ProfileSettingsSliderItem({
 }
 
 function readBrowserNotificationPermissionHint(): string {
-    if (typeof window === "undefined") return "当前浏览器权限：未知（服务端渲染）";
-    if (!("Notification" in window)) return "当前浏览器权限：不支持 Notification API";
+    if (typeof window === "undefined") return "當前瀏覽器許可權：未知（服務端渲染）";
+    if (!("Notification" in window)) return "當前瀏覽器許可權：不支援 Notification API";
     const permission = Notification.permission;
-    const secureHint = window.isSecureContext ? "" : "；当前不是 HTTPS/安全上下文";
-    const originHint = `当前站点：${window.location.origin}`;
-    if (permission === "granted") return `${originHint}；浏览器权限：已允许（granted）${secureHint}`;
-    if (permission === "denied") return `${originHint}；浏览器权限：已拒绝（denied）${secureHint}`;
-    return `${originHint}；浏览器权限：未授权（default）${secureHint}`;
+    const secureHint = window.isSecureContext ? "" : "；當前不是 HTTPS/安全上下文";
+    const originHint = `當前站點：${window.location.origin}`;
+    if (permission === "granted") return `${originHint}；瀏覽器許可權：已允許（granted）${secureHint}`;
+    if (permission === "denied") return `${originHint}；瀏覽器許可權：已拒絕（denied）${secureHint}`;
+    return `${originHint}；瀏覽器許可權：未授權（default）${secureHint}`;
 }
 
 function isBrowserNotificationGranted(): boolean {
@@ -218,7 +218,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
         if (!file) return;
         const currentIdentity = resolveUserIdentity();
         if (!currentIdentity) {
-            window.alert("请先在设置的“用户信息”中创建用户身份");
+            window.alert("請先在設定的“使用者資訊”中建立使用者身份");
             return;
         }
         try {
@@ -228,8 +228,8 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                 item.id === currentIdentity.id ? { ...item, avatarUrl } : item
             )));
         } catch (error) {
-            console.error("更新用户资料头像失败", error);
-            window.alert("头像读取失败，请换一张图片后重试");
+            console.error("更新使用者資料頭像失敗", error);
+            window.alert("頭像讀取失敗，請換一張圖片後重試");
         }
     };
 
@@ -251,12 +251,12 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
         if (!enabled) {
             setNotifEnabled(false);
             saveChatAppSettings({ ...loadChatAppSettings(), browserNotificationsEnabled: false });
-            setNotifHint(`已关闭。${readBrowserNotificationPermissionHint()}`);
+            setNotifHint(`已關閉。${readBrowserNotificationPermissionHint()}`);
             return;
         }
 
         setNotifChecking(true);
-        setNotifHint("正在检查浏览器通知权限...");
+        setNotifHint("正在檢查瀏覽器通知許可權...");
         try {
             const granted = await requestNotificationPermission();
             const permissionHint = readBrowserNotificationPermissionHint();
@@ -295,7 +295,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
     }
     if (showPluginManager) {
         return (
-            <ChatPluginPageBoundary page="扩展插件" onClose={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: false })); setShowPluginManager(false); }}>
+            <ChatPluginPageBoundary page="擴充套件外掛" onClose={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: false })); setShowPluginManager(false); }}>
                 <ChatPluginManager onBack={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: false })); setShowPluginManager(false); }} />
             </ChatPluginPageBoundary>
         );
@@ -367,8 +367,8 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                                 className="w-[84px] h-[84px] rounded-full overflow-hidden bg-[var(--c-card)] border-2 border-white/50 shadow-sm flex items-center justify-center relative active:scale-[0.97] transition-transform"
                                 style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.06)" }}
                                 onClick={() => profileAvatarInputRef.current?.click()}
-                                aria-label="更换用户资料头像"
-                                title="点击更换用户资料头像"
+                                aria-label="更換使用者資料頭像"
+                                title="點選更換使用者資料頭像"
                             >
                                 {identity?.avatarUrl ? (
                                     <img src={identity.avatarUrl} alt="User Avatar" className="w-full h-full object-cover" />
@@ -396,10 +396,10 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                         <div className="flex flex-col flex-1 justify-center gap-2">
                             {/* Top Row: Name and Identity Badge */}
                             <div className="flex items-center justify-between w-full mb-0.5">
-                                <div className="ts-22 font-bold text-[var(--c-text-title)] leading-none truncate">{identity?.name || "未设置身份"}</div>
+                                <div className="ts-22 font-bold text-[var(--c-text-title)] leading-none truncate">{identity?.name || "未設定身份"}</div>
                                 <div className="flex items-center gap-1.5 ts-11 font-medium bg-black/5 dark:bg-white/10 px-2 py-0.5 rounded-full shrink-0 text-[var(--c-text)] opacity-80">
                                     <span className="w-1.5 h-1.5 rounded-full bg-blue-400 inline-block" />
-                                    手机在线
+                                    手機線上
                                 </div>
                             </div>
 
@@ -427,12 +427,12 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                                 <div className="ts-11 font-semibold opacity-70 tracking-[0.18em] uppercase">Real Balance</div>
                                 <div className="ts-30 font-semibold mt-2" style={{ fontFamily: "Georgia, serif" }}>{walletSummary.totalLabel}</div>
                             </div>
-                            <span className="ts-11 font-semibold opacity-70 tracking-[0.18em] shrink-0" style={{ color: "#172033" }}>{walletSummary.cardCount}张银行卡</span>
+                            <span className="ts-11 font-semibold opacity-70 tracking-[0.18em] shrink-0" style={{ color: "#172033" }}>{walletSummary.cardCount}張銀行卡</span>
                         </div>
                         <div className="relative flex items-center justify-between gap-3">
-                            <span className="ts-12 opacity-75">余额管理 · 银行卡与流水</span>
+                            <span className="ts-12 opacity-75">餘額管理 · 銀行卡與流水</span>
                             <span className="h-8 px-3 rounded-full bg-white/70 border border-white/80 ts-12 font-semibold flex items-center gap-1" style={{ color: "#246bfd" }}>
-                                查看
+                                檢視
                                 <ChevronRight size={14} />
                             </span>
                         </div>
@@ -445,59 +445,59 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             <div className="w-[42px] h-[42px] rounded-[14px] bg-[color-mix(in_srgb,var(--c-warning)_15%,transparent)] text-[var(--c-warning)] flex items-center justify-center">
                                 <Radio size={22} strokeWidth={2} />
                             </div>
-                            <span className="ts-12 font-semibold text-[var(--c-text-title)]">朋友圈互动</span>
+                            <span className="ts-12 font-semibold text-[var(--c-text-title)]">朋友圈互動</span>
                         </button>
                         <button className="flex flex-col items-center gap-2 flex-1" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowStickerManager(true); }}>
                             <div className="w-[42px] h-[42px] rounded-[14px] bg-[#10b981]/15 text-[#10b981] flex items-center justify-center">
                                 <Sticker size={22} strokeWidth={2} />
                             </div>
-                            <span className="ts-12 font-semibold text-[var(--c-text-title)]">表情包仓储</span>
+                            <span className="ts-12 font-semibold text-[var(--c-text-title)]">表情包倉儲</span>
                         </button>
                         <button className="flex flex-col items-center gap-2 flex-1" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowCSSEditor(true); }}>
                             <div className="w-[42px] h-[42px] rounded-[14px] bg-[color-mix(in_srgb,var(--c-danger)_15%,transparent)] text-[var(--c-danger)] flex items-center justify-center">
                                 <Palette size={22} strokeWidth={2} />
                             </div>
-                            <span className="ts-12 font-semibold text-[var(--c-text-title)]">外观CSS</span>
+                            <span className="ts-12 font-semibold text-[var(--c-text-title)]">外觀CSS</span>
                         </button>
                     </div>
 
-                    {/* 主动消息 */}
+                    {/* 主動訊息 */}
                     <div className="mx-4 mb-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col"
                          style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
                         <button className="flex items-center gap-3 py-3.5 w-full" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowFollowUpEditor(true); }}>
                             <Send size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">追发规则与延迟控制</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">设定角色的主动回复频率与时间间隔</span>
+                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">追發規則與延遲控制</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">設定角色的主動回覆頻率與時間間隔</span>
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
                         <button className="flex items-center gap-3 py-3.5 w-full" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowPushSettings(true); }}>
                             <Satellite size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">离线推送与定时消息</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">关掉后台也能收到推送、安静时段、定时主动消息</span>
+                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">離線推送與定時訊息</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">關掉後臺也能收到推送、安靜時段、定時主動訊息</span>
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
                         <button className="flex items-center gap-3 py-3.5 w-full border-t border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowGlobalChatInfo(true); }}>
                             <SlidersHorizontal size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">全局聊天信息</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">私聊默认头像、状态栏、背景、CSS 与最近图片</span>
+                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">全域性聊天資訊</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">私聊預設頭像、狀態列、背景、CSS 與最近圖片</span>
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
                     </div>
 
-                    {/* 输入与提醒 */}
+                    {/* 輸入與提醒 */}
                     <div className="mx-4 mb-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col"
                          style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
                         <div className="flex items-center gap-3 py-3 w-full border-b border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]">
                             <Keyboard size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">回车发送</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">开启后 Enter 发送，Shift+Enter 换行</span>
+                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">回車傳送</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">開啟後 Enter 傳送，Shift+Enter 換行</span>
                             </div>
                             <Toggle checked={enterToSendEnabled} onChange={handleEnterToSendToggle} />
                         </div>
@@ -505,8 +505,8 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                         <div className="flex items-center gap-3 py-3 w-full border-b border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]">
                             <Vibrate size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">语音/视频来电振动</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">角色来电等待接听时手机振动（iOS 网页不支持振动）</span>
+                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">語音/影片來電振動</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">角色來電等待接聽時手機振動（iOS 網頁不支援振動）</span>
                             </div>
                             <Toggle checked={callVibrationEnabled} onChange={handleCallVibrationToggle} />
                         </div>
@@ -514,21 +514,21 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                         <div className="flex items-center gap-3 py-3 w-full">
                             <Bell size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">浏览器后台通知</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">{notifHint || "允许网页在后台时弹出新消息横幅提醒"}</span>
+                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">瀏覽器後臺通知</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">{notifHint || "允許網頁在後臺時彈出新訊息橫幅提醒"}</span>
                             </div>
                             <Toggle checked={notifEnabled} disabled={notifChecking} onChange={handleNotificationToggle} />
                         </div>
                     </div>
 
-                    {/* 高级工具 */}
+                    {/* 高階工具 */}
                     <div className="mx-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col"
                          style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
                         <button className="flex items-center gap-3 py-3.5 w-full border-b border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowPluginManager(true); }}>
                             <Puzzle size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">扩展插件</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">JS 插件拦截聊天管线、注入提示词、自由渲染界面</span>
+                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">擴充套件外掛</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">JS 外掛攔截聊天管線、注入提示詞、自由渲染介面</span>
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
@@ -536,8 +536,8 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                         <button className="flex items-center gap-3 py-3.5 w-full" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowApiLog(true); }}>
                             <FileCode2 size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">底层调用大模型日志</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">查看网络通信中大模型的原始数据流</span>
+                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">底層呼叫大模型日誌</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">檢視網路通訊中大模型的原始資料流</span>
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
@@ -569,15 +569,15 @@ function ChatCSSEditor({ onBack }: { onBack: () => void }) {
     };
 
     return (
-        <PageShell title="自定义 CSS" onBack={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: false })); onBack(); }}>
+        <PageShell title="自定義 CSS" onBack={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: false })); onBack(); }}>
             <div className="p-4 flex flex-col gap-3 flex-1">
                 <div className="ts-12 text-[var(--c-text)] opacity-70">
-                    在此输入 CSS 自定义聊天页面样式（联系人列表、朋友圈、聊天室默认样式等）。单独聊天室的 CSS 优先级更高。
+                    在此輸入 CSS 自定義聊天頁面樣式（聯絡人列表、朋友圈、聊天室預設樣式等）。單獨聊天室的 CSS 優先順序更高。
                 </div>
                 <textarea
                     value={css}
                     onChange={(e) => setCss(e.target.value)}
-                    placeholder="/* 输入 CSS 自定义聊天页面样式... */"
+                    placeholder="/* 輸入 CSS 自定義聊天頁面樣式... */"
                     className="ui-textarea font-mono ts-13 leading-relaxed flex-1"
                     style={{ minHeight: 280, resize: "none", scrollbarWidth: "none" }}
                 />
@@ -585,7 +585,7 @@ function ChatCSSEditor({ onBack }: { onBack: () => void }) {
                     <CSSSchemeBar target="chat_app" currentCSS={css} onLoad={setCss} />
                     <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={() => setCss(CHAT_APP_CSS_EXAMPLE)}>示例</button>
                     <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={handleClear}>清除</button>
-                    <button type="button" className="ui-btn ui-btn-soft-action flex-1" onClick={handleApply}>应用</button>
+                    <button type="button" className="ui-btn ui-btn-soft-action flex-1" onClick={handleApply}>應用</button>
                 </div>
             </div>
         </PageShell>
@@ -615,17 +615,17 @@ function FollowUpSettingsEditor({ onBack }: { onBack: () => void }) {
     };
 
     return (
-        <PageShell title="追发设置" onBack={onBack} className="absolute inset-0 z-[100]">
+        <PageShell title="追發設定" onBack={onBack} className="absolute inset-0 z-[100]">
             <div className="page-menu profile-settings-menu">
                 <p className="menu-group-desc mx-2">
-                    延迟计算：焦虑值={config.anxietyThreshold} → {config.anxietyMaxDelay}秒，焦虑值=100 → {config.anxietyMinDelay}秒，中间线性插值。焦虑值&lt;{config.anxietyThreshold}时不追发。
+                    延遲計算：焦慮值={config.anxietyThreshold} → {config.anxietyMaxDelay}秒，焦慮值=100 → {config.anxietyMinDelay}秒，中間線性插值。焦慮值&lt;{config.anxietyThreshold}時不追發。
                 </p>
                 <div className="menu-group">
                     <div className="menu-item">
                         <ProfileSettingsIcon icon={SlidersHorizontal} color={BINDING_ACCENTS.preset} />
                         <div className="menu-label-group">
-                            <span className="menu-label">状态值字段名</span>
-                            <span className="menu-desc">用于读取角色状态中的焦虑值</span>
+                            <span className="menu-label">狀態值欄位名</span>
+                            <span className="menu-desc">用於讀取角色狀態中的焦慮值</span>
                         </div>
                         <div className="menu-right">
                             <input
@@ -638,8 +638,8 @@ function FollowUpSettingsEditor({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={Heart}
                         color={CONTENT_APP_ACCENTS.moments}
-                        label="焦虑阈值"
-                        desc={`低于 ${config.anxietyThreshold} 时不触发追发`}
+                        label="焦慮閾值"
+                        desc={`低於 ${config.anxietyThreshold} 時不觸發追發`}
                         value={config.anxietyThreshold}
                         valueLabel={`${config.anxietyThreshold}%`}
                         min={0}
@@ -651,7 +651,7 @@ function FollowUpSettingsEditor({ onBack }: { onBack: () => void }) {
                         icon={Clock}
                         color={CONTENT_APP_ACCENTS.calendar}
                         label="最短等待"
-                        desc="焦虑=100时使用"
+                        desc="焦慮=100時使用"
                         value={config.anxietyMinDelay}
                         valueLabel={`${config.anxietyMinDelay}秒`}
                         min={5}
@@ -662,8 +662,8 @@ function FollowUpSettingsEditor({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={Clock}
                         color={BINDING_ACCENTS.voice}
-                        label="最长等待"
-                        desc="焦虑=阈值时使用"
+                        label="最長等待"
+                        desc="焦慮=閾值時使用"
                         value={config.anxietyMaxDelay}
                         valueLabel={`${config.anxietyMaxDelay}秒`}
                         min={15}
@@ -677,7 +677,7 @@ function FollowUpSettingsEditor({ onBack }: { onBack: () => void }) {
                 <div className="menu-group">
                     <button className="menu-item" onClick={handleResetDefaults}>
                         <ProfileSettingsIcon icon={RotateCcw} color={BINDING_ACCENTS.regex} />
-                        <div className="menu-label-group"><span className="menu-label menu-label-danger">恢复默认</span></div>
+                        <div className="menu-label-group"><span className="menu-label menu-label-danger">恢復預設</span></div>
                     </button>
                 </div>
 
@@ -692,8 +692,8 @@ function FollowUpSettingsEditor({ onBack }: { onBack: () => void }) {
 function ApiLogViewer({ onBack }: { onBack: () => void }) {
     const [logs, setLogs] = useState<DebugInfo[]>([]);
     const [expandedId, setExpandedId] = useState<string | null>(null);
-    // 来源过滤：hiddenSources 里记录被取消勾选的来源；空集 = 全部显示。
-    // 选择器收进右上角三点按钮打开的底部弹窗，列表区不再占一块
+    // 來源過濾：hiddenSources 裡記錄被取消勾選的來源；空集 = 全部顯示。
+    // 選擇器收進右上角三點按鈕開啟的底部彈窗，列表區不再佔一塊
     const [hiddenSources, setHiddenSources] = useState<Set<string>>(new Set());
     const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
 
@@ -701,10 +701,10 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
         setLogs([...getApiLogs()].reverse());
     }, []);
 
-    // 从日志里提取所有来源（聊天角色名 / 记忆总结·角色名 等标签）
+    // 從日誌裡提取所有來源（聊天角色名 / 記憶總結·角色名 等標籤）
     const allSources = useMemo(() => {
         const set = new Set<string>();
-        for (const log of logs) set.add(log.characterName || "未标注来源");
+        for (const log of logs) set.add(log.characterName || "未標註來源");
         return [...set].sort();
     }, [logs]);
 
@@ -716,7 +716,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
         });
     };
 
-    // 全部勾选 = 清空隐藏集；全部取消 = 隐藏所有来源
+    // 全部勾選 = 清空隱藏集；全部取消 = 隱藏所有來源
     const allChecked = hiddenSources.size === 0;
     const toggleAll = () => {
         if (allChecked) setHiddenSources(new Set(allSources));
@@ -725,7 +725,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
 
     const visibleLogs = useMemo(() => {
         if (hiddenSources.size === 0) return logs;
-        return logs.filter(log => !hiddenSources.has(log.characterName || "未标注来源"));
+        return logs.filter(log => !hiddenSources.has(log.characterName || "未標註來源"));
     }, [logs, hiddenSources]);
 
     const handleClear = () => {
@@ -740,7 +740,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
 
     return (
         <PageShell
-            title="后台记录"
+            title="後臺記錄"
             onBack={onBack}
             className="absolute inset-0 z-[100]"
             rightAction={logs.length > 0 ? (
@@ -748,8 +748,8 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
                     type="button"
                     className="page-back-btn"
                     onClick={() => setSourcePickerOpen(true)}
-                    title="来源过滤"
-                    aria-label="来源过滤"
+                    title="來源過濾"
+                    aria-label="來源過濾"
                 >
                     <MoreHorizontal size={22} strokeWidth={1.5} />
                 </button>
@@ -758,11 +758,11 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
             <div className="page-menu">
                 {logs.length === 0 ? (
                     <div className="ui-empty">
-                        <span className="menu-desc">还没有 API 调用记录</span>
+                        <span className="menu-desc">還沒有 API 呼叫記錄</span>
                     </div>
                 ) : (
                     <>
-                        {/* 来源过滤：右上角三点打开的底部弹窗，样式同记忆库的「记忆来源」 */}
+                        {/* 來源過濾：右上角三點開啟的底部彈窗，樣式同記憶庫的「記憶來源」 */}
                         {sourcePickerOpen ? (
                             <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={() => setSourcePickerOpen(false)}>
                                 <div className="modal-sheet memory-source-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
@@ -772,9 +772,9 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
                                             className="ui-bare-btn ts-12 font-semibold text-[var(--c-icon-active)]"
                                             onClick={toggleAll}
                                         >
-                                            {allChecked ? "全不选" : "全选"}
+                                            {allChecked ? "全不選" : "全選"}
                                         </button>
-                                        <h3 className="modal-title">来源过滤</h3>
+                                        <h3 className="modal-title">來源過濾</h3>
                                         <button className="modal-header-btn modal-header-btn-muted" onClick={() => setSourcePickerOpen(false)}><X size={18} /></button>
                                     </div>
                                     <div className="modal-body modal-body-tight" data-ui="modal-body">
@@ -803,7 +803,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
 
                         {visibleLogs.length === 0 ? (
                             <div className="ui-empty">
-                                <span className="menu-desc">当前来源过滤下没有调用记录</span>
+                                <span className="menu-desc">當前來源過濾下沒有呼叫記錄</span>
                             </div>
                         ) : (
                         <div className="flex flex-col gap-3">
@@ -823,7 +823,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
                                                         </span>
                                                     )}
                                                     <span className="menu-label font-semibold">{formatTime(log.timestamp)}</span>
-                                                    <span className="menu-desc">{log.messages.length} 条消息</span>
+                                                    <span className="menu-desc">{log.messages.length} 條訊息</span>
                                                 </div>
                                                 <div className="menu-desc mt-1 flex gap-3 flex-wrap">
                                                     {log.model && <span>Model: {log.model}</span>}
@@ -844,7 +844,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
                                         {isOpen && (
                                             <div className="api-log-panel">
                                                 <div className="font-bold px-1 pt-3 pb-2 text-[var(--c-warning)]">
-                                                    Prompt ({log.messages.length} 条消息)
+                                                    Prompt ({log.messages.length} 條訊息)
                                                 </div>
                                                 {log.messages.map((m, i) => (
                                                     <div key={i} className="api-log-entry" data-role={m.role}>
@@ -866,14 +866,14 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
                                                 {log.reasoning && (
                                                     <>
                                                         <div className="font-bold px-1 pt-3 pb-2 text-[var(--c-warning)]">
-                                                            思维链（Reasoning）
+                                                            思維鏈（Reasoning）
                                                         </div>
                                                         <div className="api-log-reasoning whitespace-pre-wrap break-all leading-[1.4]">
                                                             {log.reasoning}
                                                         </div>
                                                     </>
                                                 )}
-                                                <div className="font-bold mt-3 mb-[6px] text-[var(--c-danger)]">AI 原始回复</div>
+                                                <div className="font-bold mt-3 mb-[6px] text-[var(--c-danger)]">AI 原始回覆</div>
                                                 <div className="api-log-response whitespace-pre-wrap break-all leading-[1.4]">
                                                     {log.rawResponse}
                                                 </div>
@@ -889,7 +889,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
                         <div className="menu-group mt-4">
                             <button className="menu-item" onClick={handleClear}>
                                 <div className="menu-icon"><Trash2 size={18} color="var(--c-icon)" /></div>
-                                <div className="menu-label-group"><span className="menu-label menu-label-danger">清空记录</span></div>
+                                <div className="menu-label-group"><span className="menu-label menu-label-danger">清空記錄</span></div>
                             </button>
                         </div>
                     </>
@@ -924,9 +924,9 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
         saveMomentsConfig(next);
     };
 
-    // 自动发帖角色开关：只拦调度发帖；评论/点赞/手动立即发帖不受影响
+    // 自動發帖角色開關：只攔排程發帖；評論/點贊/手動立即發帖不受影響
     const disabledAutoPostIds = new Set(config.autoPostDisabledCharacterIds);
-    // 徽标只统计好友范围内被关闭的——生成配角会被预置进禁用名单但未必是好友
+    // 徽標只統計好友範圍內被關閉的——生成配角會被預置進停用名單但未必是好友
     const disabledContactCount = enriched.filter(c => disabledAutoPostIds.has(c.characterId)).length;
     const toggleAutoPost = (characterId: string, enabled: boolean) => {
         const next = new Set(config.autoPostDisabledCharacterIds);
@@ -967,16 +967,16 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
     }, []);
 
     return (
-        <PageShell title="朋友圈互动设置" onBack={onBack} className="absolute inset-0 z-[100]">
+        <PageShell title="朋友圈互動設定" onBack={onBack} className="absolute inset-0 z-[100]">
             <div className="page-menu profile-settings-menu">
                 <div className="menu-group">
                     <ProfileSettingsSliderItem
                         icon={Radio}
                         color={CONTENT_APP_ACCENTS.moments}
-                        label="最短发帖间隔"
-                        desc={`${config.postIntervalMinHours}-${config.postIntervalMaxHours} 小时范围`}
+                        label="最短髮帖間隔"
+                        desc={`${config.postIntervalMinHours}-${config.postIntervalMaxHours} 小時範圍`}
                         value={config.postIntervalMinHours}
-                        valueLabel={`${config.postIntervalMinHours}小时`}
+                        valueLabel={`${config.postIntervalMinHours}小時`}
                         min={1}
                         max={48}
                         step={1}
@@ -985,10 +985,10 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={Clock}
                         color={BINDING_ACCENTS.voice}
-                        label="最长发帖间隔"
-                        desc="自动发帖等待时间上限"
+                        label="最長髮帖間隔"
+                        desc="自動發帖等待時間上限"
                         value={config.postIntervalMaxHours}
-                        valueLabel={`${config.postIntervalMaxHours}小时`}
+                        valueLabel={`${config.postIntervalMaxHours}小時`}
                         min={1}
                         max={72}
                         step={1}
@@ -1000,8 +1000,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={MessageSquare}
                         color={CONTENT_APP_ACCENTS.chat}
-                        label="首条评论延迟"
-                        desc="发布后第一条评论的等待时间"
+                        label="首條評論延遲"
+                        desc="釋出後第一條評論的等待時間"
                         value={config.firstCommentDelaySec}
                         valueLabel={`${config.firstCommentDelaySec}秒`}
                         min={5}
@@ -1012,8 +1012,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={MessageSquareDashed}
                         color={CONTENT_APP_ACCENTS.group_chat}
-                        label="后续评论间隔"
-                        desc="连续评论之间的等待时间"
+                        label="後續評論間隔"
+                        desc="連續評論之間的等待時間"
                         value={config.commentGapSec}
                         valueLabel={`${config.commentGapSec}秒`}
                         min={5}
@@ -1027,8 +1027,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={MessageSquare}
                         color={BINDING_ACCENTS.api}
-                        label="评论概率"
-                        desc="角色看到动态后发表评论的概率"
+                        label="評論機率"
+                        desc="角色看到動態後發表評論的機率"
                         value={Math.round(config.commentProb * 100)}
                         valueLabel={`${Math.round(config.commentProb * 100)}%`}
                         min={0}
@@ -1039,8 +1039,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={ThumbsUp}
                         color={CONTENT_APP_ACCENTS.shopping}
-                        label="点赞概率"
-                        desc="角色看到动态后点赞的概率"
+                        label="點贊機率"
+                        desc="角色看到動態後點讚的機率"
                         value={Math.round(config.likeProb * 100)}
                         valueLabel={`${Math.round(config.likeProb * 100)}%`}
                         min={0}
@@ -1054,10 +1054,10 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={Clock}
                         color={CONTENT_APP_ACCENTS.calendar}
-                        label="NPC互动延迟"
-                        desc="NPC 对朋友圈产生互动的延迟"
+                        label="NPC互動延遲"
+                        desc="NPC 對朋友圈產生互動的延遲"
                         value={config.npcReactionDelayMin}
-                        valueLabel={`${config.npcReactionDelayMin}分钟`}
+                        valueLabel={`${config.npcReactionDelayMin}分鐘`}
                         min={1}
                         max={60}
                         step={1}
@@ -1066,8 +1066,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={Bell}
                         color={BINDING_ACCENTS.embedding}
-                        label="角色回复NPC评论延迟"
-                        desc="角色回复 NPC 评论前的等待时间"
+                        label="角色回覆NPC評論延遲"
+                        desc="角色回覆 NPC 評論前的等待時間"
                         value={config.replyDelaySec}
                         valueLabel={`${config.replyDelaySec}秒`}
                         min={1}
@@ -1081,8 +1081,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <div className="menu-item">
                         <ProfileSettingsIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.moments} />
                         <div className="menu-label-group">
-                            <span className="menu-label">朋友圈双语翻译</span>
-                            <span className="menu-desc">外语帖子、评论和回复自动附中文译文</span>
+                            <span className="menu-label">朋友圈雙語翻譯</span>
+                            <span className="menu-desc">外語帖子、評論和回覆自動附中文譯文</span>
                         </div>
                         <div className="menu-right">
                             <Toggle
@@ -1096,8 +1096,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                             <div className="menu-item">
                                 <ProfileSettingsIcon icon={MessageSquareDashed} color={BINDING_ACCENTS.voice} />
                                 <div className="menu-label-group">
-                                    <span className="menu-label">折叠中文译文</span>
-                                    <span className="menu-desc">关闭后默认直接展开中文</span>
+                                    <span className="menu-label">摺疊中文譯文</span>
+                                    <span className="menu-desc">關閉後預設直接展開中文</span>
                                 </div>
                                 <div className="menu-right">
                                     <Toggle
@@ -1109,11 +1109,11 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                             <button className="menu-item" onClick={openBilingualPromptEditor}>
                                 <ProfileSettingsIcon icon={FileCode2} color={BINDING_ACCENTS.api} />
                                 <div className="menu-label-group">
-                                    <span className="menu-label">朋友圈双语提示词</span>
+                                    <span className="menu-label">朋友圈雙語提示詞</span>
                                 </div>
                                 <div className="menu-right">
                                     <span className="menu-desc mr-1">
-                                        {config.bilingualTranslationPrompt === DEFAULT_MOMENTS_CONFIG.bilingualTranslationPrompt ? "默认" : "已自定义"}
+                                        {config.bilingualTranslationPrompt === DEFAULT_MOMENTS_CONFIG.bilingualTranslationPrompt ? "預設" : "已自定義"}
                                     </span>
                                     <ChevronRight size={16} />
                                 </div>
@@ -1126,11 +1126,11 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <div className="menu-item" onClick={() => setShowAutoPostList(!showAutoPostList)} style={{ cursor: "pointer" }}>
                         <ProfileSettingsIcon icon={Radio} color={CONTENT_APP_ACCENTS.moments} />
                         <div className="menu-label-group">
-                            <span className="menu-label">自动发帖角色</span>
+                            <span className="menu-label">自動發帖角色</span>
                             <span className="menu-desc">
                                 {disabledContactCount > 0
-                                    ? `已关闭 ${disabledContactCount} 个角色的自动发帖`
-                                    : "所有好友角色都会按间隔自动发帖"}
+                                    ? `已關閉 ${disabledContactCount} 個角色的自動發帖`
+                                    : "所有好友角色都會按間隔自動發帖"}
                             </span>
                         </div>
                         <div className="menu-right">
@@ -1155,7 +1155,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     ))}
                     {showAutoPostList && enriched.length === 0 && (
                         <div className="menu-item" style={{ cursor: "default" }}>
-                            <div className="menu-label-group"><span className="menu-desc">还没有好友角色</span></div>
+                            <div className="menu-label-group"><span className="menu-desc">還沒有好友角色</span></div>
                         </div>
                     )}
                 </div>
@@ -1164,13 +1164,13 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <div className="menu-item" onClick={() => setShowCharPicker(!showCharPicker)} style={{ cursor: "pointer" }}>
                         <ProfileSettingsIcon icon={Send} color={CONTENT_APP_ACCENTS.chat} />
                         <div className="menu-label-group">
-                            <span className="menu-label">立即发帖</span>
-                            <span className="menu-desc">{posting ? "发帖中..." : "选择角色立即发一条朋友圈"}</span>
+                            <span className="menu-label">立即發帖</span>
+                            <span className="menu-desc">{posting ? "發帖中..." : "選擇角色立即發一條朋友圈"}</span>
                         </div>
                         {showCharPicker && selectedIds.size > 0 && (
                             <button className="ui-btn ui-btn-success ts-12" style={{ padding: "4px 12px" }}
                                 onClick={e => { e.stopPropagation(); handleBatchPost(); }}
-                            >发帖 ({selectedIds.size})</button>
+                            >發帖 ({selectedIds.size})</button>
                         )}
                     </div>
                     {showCharPicker && (
@@ -1196,7 +1196,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                 <div className="menu-group">
                     <button className="menu-item" onClick={() => { setConfig(DEFAULT_MOMENTS_CONFIG); saveMomentsConfig(DEFAULT_MOMENTS_CONFIG); }}>
                         <ProfileSettingsIcon icon={RotateCcw} color={BINDING_ACCENTS.regex} />
-                        <div className="menu-label-group"><span className="menu-label menu-label-danger">恢复默认</span></div>
+                        <div className="menu-label-group"><span className="menu-label menu-label-danger">恢復預設</span></div>
                     </button>
                 </div>
 
@@ -1204,7 +1204,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
             {editingBilingualPrompt && (
                 <div className="modal-overlay">
                     <div className="modal-dialog chat-bilingual-prompt-dialog">
-                        <div className="ts-17 font-semibold text-center text-[var(--c-text)]">朋友圈双语提示词</div>
+                        <div className="ts-17 font-semibold text-center text-[var(--c-text)]">朋友圈雙語提示詞</div>
                         <textarea
                             className="ui-input chat-bilingual-prompt-textarea"
                             value={bilingualPromptDraft}
@@ -1215,13 +1215,13 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                                 onClick={() => setBilingualPromptDraft(DEFAULT_MOMENTS_CONFIG.bilingualTranslationPrompt)}
                                 className="ui-btn ui-btn-outline flex-1"
                             >
-                                恢复默认
+                                恢復預設
                             </button>
                             <button onClick={() => setEditingBilingualPrompt(false)} className="ui-btn ui-btn-ghost flex-1">
                                 取消
                             </button>
                             <button onClick={saveBilingualPromptDraft} className="ui-btn ui-btn-success flex-1">
-                                保存
+                                儲存
                             </button>
                         </div>
                     </div>
@@ -1252,7 +1252,7 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
             await setPersonalPushCloudScheduled(enabled);
             savePushCloudScheduled(enabled);
             setPushCloudScheduled(enabled);
-            setPushScheduleHint(enabled ? "云端任务已开启。" : "云端任务已停用，零配额消耗；重新打开即可恢复。");
+            setPushScheduleHint(enabled ? "雲端任務已開啟。" : "雲端任務已停用，零配額消耗；重新開啟即可恢復。");
         } catch (error) {
             setPushScheduleHint(error instanceof Error ? error.message : String(error));
         } finally {
@@ -1289,21 +1289,21 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
     const handleOfflinePushToggle = async (enabled: boolean) => {
         if (offlinePushBusy) return;
         setOfflinePushBusy(true);
-        setOfflinePushHint(enabled ? "正在开启..." : null);
+        setOfflinePushHint(enabled ? "正在開啟..." : null);
         try {
             if (enabled) {
                 const result = await enableOfflinePush();
                 if (result.ok) {
                     setOfflinePushState("on");
-                    setOfflinePushHint("已开启。可点「测试」验证通道是否连通。");
+                    setOfflinePushHint("已開啟。可點「測試」驗證通道是否連通。");
                 } else {
                     setOfflinePushState("off");
-                    setOfflinePushHint(result.error || "开启失败。");
+                    setOfflinePushHint(result.error || "開啟失敗。");
                 }
             } else {
                 await disableOfflinePush();
                 setOfflinePushState("off");
-                setOfflinePushHint("已关闭，本设备不再接收离线推送。");
+                setOfflinePushHint("已關閉，本裝置不再接收離線推送。");
             }
         } finally {
             setOfflinePushBusy(false);
@@ -1313,10 +1313,10 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
     const handleOfflinePushTest = async () => {
         if (offlinePushBusy) return;
         setOfflinePushBusy(true);
-        setOfflinePushHint("已安排测试推送：现在就杀掉后台，约 6 秒后送达。");
+        setOfflinePushHint("已安排測試推送：現在就殺掉後臺，約 6 秒後送達。");
         try {
             const result = await sendTestOfflinePush();
-            if (!result.ok) setOfflinePushHint(result.error || "发送失败。");
+            if (!result.ok) setOfflinePushHint(result.error || "傳送失敗。");
         } finally {
             setOfflinePushBusy(false);
         }
@@ -1327,16 +1327,16 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
     };
 
     const UNIT_MS = { minute: 60_000, hour: 3_600_000, day: 86_400_000 } as const;
-    const UNIT_LABEL = { minute: "分钟", hour: "小时", day: "天" } as const;
+    const UNIT_LABEL = { minute: "分鐘", hour: "小時", day: "天" } as const;
 
     const handleCreateIdleRule = async () => {
         if (tmBusy) return;
-        if (!tmCharId) { setTmHint("请选择角色。"); return; }
+        if (!tmCharId) { setTmHint("請選擇角色。"); return; }
         const amount = Number(tmIdleValue);
-        if (!Number.isFinite(amount) || amount <= 0) { setTmHint("请填写有效的沉默时长。"); return; }
+        if (!Number.isFinite(amount) || amount <= 0) { setTmHint("請填寫有效的沉默時長。"); return; }
         const totalMinutes = Math.max(1, Math.round(amount * UNIT_MS[tmIdleUnit] / 60000));
-        if (totalMinutes < 1) { setTmHint("沉默阈值至少 1 分钟。"); return; }
-        if (totalMinutes > 72 * 60) { setTmHint("最长 72 小时。"); return; }
+        if (totalMinutes < 1) { setTmHint("沉默閾值至少 1 分鐘。"); return; }
+        if (totalMinutes > 72 * 60) { setTmHint("最長 72 小時。"); return; }
         addChatContact(tmCharId);
         const session = createOrGetSession(tmCharId);
         const rule: IdleReconnectRule = {
@@ -1350,12 +1350,12 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
         };
         upsertIdleReconnectRule(rule);
         setTmBusy(true);
-        setTmHint("已保存本地规则，正在预约离线推送...");
+        setTmHint("已儲存本地規則，正在預約離線推送...");
         const armResult = await armIdleReconnectBailout(rule);
         setTmBusy(false);
         setTmHint(armResult.ok
-            ? `已创建：超过 ${amount}${UNIT_LABEL[tmIdleUnit]}没消息时，TA 会主动来找你；服务端离线推送已预约。`
-            : `已创建本地规则，但离线推送未预约成功：${armResult.reason}`);
+            ? `已建立：超過 ${amount}${UNIT_LABEL[tmIdleUnit]}沒訊息時，TA 會主動來找你；服務端離線推送已預約。`
+            : `已建立本地規則，但離線推送未預約成功：${armResult.reason}`);
         refreshTimedSchedules();
     };
 
@@ -1367,12 +1367,12 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
 
     const handleCreateTimedMsg = async () => {
         if (tmBusy) return;
-        if (!tmCharId) { setTmHint("请选择角色。"); return; }
+        if (!tmCharId) { setTmHint("請選擇角色。"); return; }
         const amount = Number(tmValue);
-        if (!Number.isFinite(amount) || amount <= 0) { setTmHint("请填写有效的时间间隔。"); return; }
+        if (!Number.isFinite(amount) || amount <= 0) { setTmHint("請填寫有效的時間間隔。"); return; }
         const delayMs = amount * UNIT_MS[tmUnit];
-        if (delayMs < 60_000) { setTmHint("间隔至少 1 分钟。"); return; }
-        if (delayMs > 7 * 86_400_000) { setTmHint("间隔最长 7 天。"); return; }
+        if (delayMs < 60_000) { setTmHint("間隔至少 1 分鐘。"); return; }
+        if (delayMs > 7 * 86_400_000) { setTmHint("間隔最長 7 天。"); return; }
         addChatContact(tmCharId);
         const session = createOrGetSession(tmCharId);
         const now = Date.now();
@@ -1383,17 +1383,17 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
             createdAt: now,
             fireAt: now + delayMs,
             delayMinutes: Math.max(1, Math.round(delayMs / 60000)),
-            intent: "主动联系",
+            intent: "主動聯絡",
             source: "user",
         };
         saveTimedWakeSchedule(schedule);
         setTmBusy(true);
-        setTmHint("已保存本地定时，正在预约离线推送...");
+        setTmHint("已儲存本地定時，正在預約離線推送...");
         const armResult = await armTimedWakeBailout(schedule);
         setTmBusy(false);
         setTmHint(armResult.ok
-            ? `已创建：${amount}${UNIT_LABEL[tmUnit]}后 TA 会主动来找你；服务端离线推送已预约。`
-            : `已创建本地定时，但离线推送未预约成功：${armResult.reason}`);
+            ? `已建立：${amount}${UNIT_LABEL[tmUnit]}後 TA 會主動來找你；服務端離線推送已預約。`
+            : `已建立本地定時，但離線推送未預約成功：${armResult.reason}`);
         refreshTimedSchedules();
     };
 
@@ -1408,26 +1408,26 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
         const remain = remainMinutes >= 1440
             ? `${Math.round(remainMinutes / 1440 * 10) / 10} 天后`
             : remainMinutes >= 60
-                ? `${Math.round(remainMinutes / 60 * 10) / 10} 小时后`
-                : `${remainMinutes} 分钟后`;
+                ? `${Math.round(remainMinutes / 60 * 10) / 10} 小時後`
+                : `${remainMinutes} 分鐘後`;
         const absolute = new Date(fireAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
         return `${remain}（${absolute}）`;
     };
 
     return (
       <>
-        <PageShell title="离线推送" onBack={onBack} className="absolute inset-0 z-[100]">
+        <PageShell title="離線推送" onBack={onBack} className="absolute inset-0 z-[100]">
             <div className="page-menu profile-settings-menu">
                 {(
                     <>
-                        <p className="menu-group-desc mx-2">运行位置</p>
+                        <p className="menu-group-desc mx-2">執行位置</p>
                         <div className="menu-group">
                             <div className="menu-item" style={{ alignItems: "stretch", flexDirection: "column", gap: 10 }}>
                                 <div className="flex items-start gap-3">
                                     <ProfileSettingsIcon icon={CloudUpload} color={BINDING_ACCENTS.api} />
                                     <div className="menu-label-group">
                                         <span className="menu-label">部署到我的 Supabase</span>
-                                        <span className="menu-desc">离线预约、生成和回传使用你自己的 Supabase</span>
+                                        <span className="menu-desc">離線預約、生成和回傳使用你自己的 Supabase</span>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-3">
@@ -1447,8 +1447,8 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                 {personalCloudActive && (
                                     <div className="flex items-center gap-3">
                                         <div className="flex-1 flex flex-col">
-                                            <span className="menu-label">云端任务</span>
-                                            <span className="menu-desc !mt-0">开着才会派发离线预约；关掉零配额消耗</span>
+                                            <span className="menu-label">雲端任務</span>
+                                            <span className="menu-desc !mt-0">開著才會派發離線預約；關掉零配額消耗</span>
                                         </div>
                                         {pushScheduleBusy
                                             ? <Loader2 size={18} className="animate-spin shrink-0" />
@@ -1465,17 +1465,17 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                 )}
                             </div>
                         </div>
-                        <p className="menu-group-desc mx-2">系统推送</p>
+                        <p className="menu-group-desc mx-2">系統推送</p>
                         <div className="menu-group">
                             <div className="menu-item">
                                 <ProfileSettingsIcon icon={Satellite} color={BINDING_ACCENTS.api} />
                                 <div className="menu-label-group">
-                                    <span className="menu-label">离线推送</span>
-                                    <span className="menu-desc">关掉后台后仍由系统推送通知（本设备）</span>
+                                    <span className="menu-label">離線推送</span>
+                                    <span className="menu-desc">關掉後臺後仍由系統推送通知（本裝置）</span>
                                 </div>
                                 <div className="menu-right flex items-center gap-2">
                                     {(offlinePushState === "on" || isShellApp) && (
-                                        <button className="ui-btn ui-btn-outline py-1 px-2 ts-11" style={{ whiteSpace: "nowrap" }} onClick={() => void handleOfflinePushTest()} disabled={offlinePushBusy}>测试</button>
+                                        <button className="ui-btn ui-btn-outline py-1 px-2 ts-11" style={{ whiteSpace: "nowrap" }} onClick={() => void handleOfflinePushTest()} disabled={offlinePushBusy}>測試</button>
                                     )}
                                     <Toggle
                                         checked={offlinePushState === "on" || isShellApp}
@@ -1487,8 +1487,8 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                             <div className="menu-item">
                                 <ProfileSettingsIcon icon={Moon} color={BINDING_ACCENTS.memory} />
                                 <div className="menu-label-group">
-                                    <span className="menu-label">安静时段</span>
-                                    <span className="menu-desc">时段内角色不主动推送，回复你的消息不受影响</span>
+                                    <span className="menu-label">安靜時段</span>
+                                    <span className="menu-desc">時段內角色不主動推送，回覆你的訊息不受影響</span>
                                 </div>
                                 <Toggle
                                     checked={quietEnabled}
@@ -1498,7 +1498,7 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                             {quietEnabled && (
                                 <div className="menu-item">
                                     <div className="menu-label-group">
-                                        <span className="menu-label">时段</span>
+                                        <span className="menu-label">時段</span>
                                     </div>
                                     <div className="menu-right flex items-center gap-1">
                                         <input
@@ -1520,17 +1520,17 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                         </div>
                         <p className="menu-group-desc mx-2">
                             {offlinePushHint || (isShellApp
-                                ? "App 版自带推送通道，已自动接管离线推送；保持系统通知权限开启即可，可点「测试」验证。"
-                                : offlinePushState === "unsupported" ? "当前环境不支持。iOS 请先添加到主屏幕，从主屏幕打开后再开启。" : "")}
+                                ? "App 版自帶推送通道，已自動接管離線推送；保持系統通知許可權開啟即可，可點「測試」驗證。"
+                                : offlinePushState === "unsupported" ? "當前環境不支援。iOS 請先新增到主螢幕，從主螢幕開啟後再開啟。" : "")}
                         </p>
                     </>
                 )}
-                <p className="menu-group-desc mx-2">定时主动消息</p>
+                <p className="menu-group-desc mx-2">定時主動訊息</p>
                 <div className="menu-group">
                     <div className="menu-item">
                         <ProfileSettingsIcon icon={Send} color={BINDING_ACCENTS.preset} />
                         <div className="menu-label-group">
-                            <span className="menu-label">触发方式</span>
+                            <span className="menu-label">觸發方式</span>
                         </div>
                         <div className="menu-right">
                             <select
@@ -1538,8 +1538,8 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                 value={tmMode}
                                 onChange={e => setTmMode(e.target.value as "idle" | "once")}
                             >
-                                <option value="idle">长时间没消息时（可重复）</option>
-                                <option value="once">固定时间后（一次）</option>
+                                <option value="idle">長時間沒訊息時（可重複）</option>
+                                <option value="once">固定時間後（一次）</option>
                             </select>
                         </div>
                     </div>
@@ -1554,7 +1554,7 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                 value={tmCharId}
                                 onChange={e => setTmCharId(e.target.value)}
                             >
-                                <option value="">选择角色...</option>
+                                <option value="">選擇角色...</option>
                                 {loadCharacters().map(character => (
                                     <option key={character.id} value={character.id}>{character.name}</option>
                                 ))}
@@ -1565,7 +1565,7 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                         <div className="menu-item">
                             <ProfileSettingsIcon icon={Clock} color={BINDING_ACCENTS.voice} />
                             <div className="menu-label-group">
-                                <span className="menu-label">多久之后</span>
+                                <span className="menu-label">多久之後</span>
                             </div>
                             <div className="menu-right flex items-center gap-1">
                                 <input
@@ -1580,8 +1580,8 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                     value={tmUnit}
                                     onChange={e => setTmUnit(e.target.value as "minute" | "hour" | "day")}
                                 >
-                                    <option value="minute">分钟</option>
-                                    <option value="hour">小时</option>
+                                    <option value="minute">分鐘</option>
+                                    <option value="hour">小時</option>
                                     <option value="day">天</option>
                                 </select>
                             </div>
@@ -1590,7 +1590,7 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                         <div className="menu-item">
                             <ProfileSettingsIcon icon={Clock} color={BINDING_ACCENTS.voice} />
                             <div className="menu-label-group">
-                                <span className="menu-label">沉默超过</span>
+                                <span className="menu-label">沉默超過</span>
                             </div>
                             <div className="menu-right flex items-center gap-1 ts-13">
                                 <input
@@ -1605,8 +1605,8 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                     value={tmIdleUnit}
                                     onChange={e => setTmIdleUnit(e.target.value as "minute" | "hour" | "day")}
                                 >
-                                    <option value="minute">分钟</option>
-                                    <option value="hour">小时</option>
+                                    <option value="minute">分鐘</option>
+                                    <option value="hour">小時</option>
                                     <option value="day">天</option>
                                 </select>
                             </div>
@@ -1614,14 +1614,14 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                     )}
                     <div className="menu-item" style={{ alignItems: "stretch", flexDirection: "column", gap: 8 }}>
                         <button className="ui-btn ui-btn-soft-action w-full" onClick={tmMode === "idle" ? handleCreateIdleRule : handleCreateTimedMsg} disabled={tmBusy}>
-                            {tmBusy ? "创建中..." : "创建"}
+                            {tmBusy ? "建立中..." : "建立"}
                         </button>
                     </div>
                 </div>
                 <p className="menu-group-desc mx-2">
                     {tmHint || (tmMode === "idle"
-                        ? `你长时间不发消息时 TA 会主动来找你；不回复最多连发 ${IDLE_RECONNECT_MAX_CONSECUTIVE} 次，回复后重新开始计。每个角色一条规则。`
-                        : "每个角色同时仅保留一条，新建会替换旧的。关掉后台由服务端接管生成并推送（需开启离线推送）。")}
+                        ? `你長時間不發訊息時 TA 會主動來找你；不回覆最多連發 ${IDLE_RECONNECT_MAX_CONSECUTIVE} 次，回覆後重新開始計。每個角色一條規則。`
+                        : "每個角色同時僅保留一條，新建會替換舊的。關掉後臺由服務端接管生成並推送（需開啟離線推送）。")}
                 </p>
 
                 {(timedSchedules.length > 0 || idleRules.length > 0) && (
@@ -1632,14 +1632,14 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                 const charName = loadCharacters().find(c => c.id === rule.characterId)?.name ?? "未知角色";
                                 const hours = Math.floor(rule.intervalMinutes / 60);
                                 const minutes = rule.intervalMinutes % 60;
-                                const intervalLabel = `${hours ? `${hours}小时` : ""}${minutes ? `${minutes}分钟` : hours ? "" : "0分钟"}`;
+                                const intervalLabel = `${hours ? `${hours}小時` : ""}${minutes ? `${minutes}分鐘` : hours ? "" : "0分鐘"}`;
                                 return (
                                     <div key={rule.id} className="menu-item">
                                         <div className="menu-label-group" style={{ minWidth: 0, flex: 1 }}>
-                                            <span className="menu-label">{charName} · 沉默超过 {intervalLabel}（连发 {rule.consecutiveCount}/{IDLE_RECONNECT_MAX_CONSECUTIVE}）</span>
-                                            <span className="menu-desc" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>长时间没消息时主动来找你</span>
+                                            <span className="menu-label">{charName} · 沉默超過 {intervalLabel}（連發 {rule.consecutiveCount}/{IDLE_RECONNECT_MAX_CONSECUTIVE}）</span>
+                                            <span className="menu-desc" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>長時間沒訊息時主動來找你</span>
                                         </div>
-                                        <button className="ui-btn ui-btn-outline py-1 px-3 ts-12" style={{ whiteSpace: "nowrap", color: "var(--c-danger)" }} onClick={() => handleDeleteIdleRule(rule)}>删除</button>
+                                        <button className="ui-btn ui-btn-outline py-1 px-3 ts-12" style={{ whiteSpace: "nowrap", color: "var(--c-danger)" }} onClick={() => handleDeleteIdleRule(rule)}>刪除</button>
                                     </div>
                                 );
                             })}
@@ -1649,9 +1649,9 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                     <div key={schedule.id} className="menu-item">
                                         <div className="menu-label-group" style={{ minWidth: 0, flex: 1 }}>
                                             <span className="menu-label">{charName} · {formatFireAt(schedule.fireAt)}</span>
-                                            <span className="menu-desc" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>固定时间后主动来找你</span>
+                                            <span className="menu-desc" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>固定時間後主動來找你</span>
                                         </div>
-                                        <button className="ui-btn ui-btn-outline py-1 px-3 ts-12" style={{ whiteSpace: "nowrap", color: "var(--c-danger)" }} onClick={() => handleDeleteTimedMsg(schedule)}>删除</button>
+                                        <button className="ui-btn ui-btn-outline py-1 px-3 ts-12" style={{ whiteSpace: "nowrap", color: "var(--c-danger)" }} onClick={() => handleDeleteTimedMsg(schedule)}>刪除</button>
                                     </div>
                                 );
                             })}

@@ -21,7 +21,7 @@ import { isMascotPanelOpen } from "./mascot-state";
 const MASCOT_DB_NAME = "AiPhoneMascotDB";
 const MASCOT_DB_VERSION = 2;
 const MASCOT_CHAT_STORE = "chat";
-const MASCOT_MESSAGES_KEY = "messages"; // 旧版单会话键，仅用于迁移
+const MASCOT_MESSAGES_KEY = "messages"; // 舊版單會話鍵，僅用於遷移
 const MASCOT_STATE_KEY = "state";
 const MAX_STORED_MASCOT_MESSAGES = 50;
 const MAX_MASCOT_SESSIONS = 30;
@@ -130,7 +130,7 @@ export function hasMascotNativeToolReplayMetadata(msg: MascotMsg): boolean {
 function hasVisibleMascotPayload(msg: MascotMsg): boolean {
     const display = (msg.displayText || "").trim();
     return !!msg.text.trim()
-        || (!!display && display !== "（调用工具中...）" && display !== "（无内容）")
+        || (!!display && display !== "（呼叫工具中...）" && display !== "（無內容）")
         || !!msg.images?.length;
 }
 
@@ -270,7 +270,7 @@ function makeMascotSessionId(): string {
 
 function autoMascotSessionTitle(text: string): string {
     const compact = text.replace(/\s+/g, " ").trim();
-    return compact.length > 18 ? `${compact.slice(0, 18)}…` : compact || "新对话";
+    return compact.length > 18 ? `${compact.slice(0, 18)}…` : compact || "新對話";
 }
 
 function getActiveMascotSession(): MascotSession | null {
@@ -318,7 +318,7 @@ export function createMascotSession(): string | null {
     const greeting = defaultGreetingMessage();
     const session: MascotSession = {
         id: makeMascotSessionId(),
-        title: "新对话",
+        title: "新對話",
         createdAt: now,
         updatedAt: now,
         messages: greeting ? [greeting] : [],
@@ -363,7 +363,7 @@ export function deleteMascotSession(sessionId: string): boolean {
         const greeting = defaultGreetingMessage();
         const replacement: MascotSession = {
             id: makeMascotSessionId(),
-            title: "新对话",
+            title: "新對話",
             createdAt: now,
             updatedAt: now,
             messages: greeting ? [greeting] : [],
@@ -399,7 +399,7 @@ export async function hydrateMascotChat(): Promise<void> {
             const now = Date.now();
             const session: MascotSession = {
                 id: makeMascotSessionId(),
-                title: migrated && loaded.length > 0 ? "之前的对话" : "新对话",
+                title: migrated && loaded.length > 0 ? "之前的對話" : "新對話",
                 createdAt: now,
                 updatedAt: now,
                 messages,
@@ -446,7 +446,7 @@ export async function hydrateMascotChat(): Promise<void> {
                         return;
                     }
 
-                    // 首次升级：保留旧键，并将旧版单会话记录复制进多会话 state。
+                    // 首次升級：保留舊鍵，並將舊版單會話記錄複製進多會話 state。
                     const legacyGet = store.get(MASCOT_MESSAGES_KEY);
                     legacyGet.onsuccess = () => {
                         const loaded = Array.isArray(legacyGet.result) ? normalizeMessages(legacyGet.result) : [];
@@ -495,7 +495,7 @@ export async function appendMascotMessage({
     const workingMessages = normalizeMessages([...messages, userMsg]);
     if (shouldAutoTitle && activeSessionId) {
         sessions = sessions.map((session) => session.id === activeSessionId
-            ? { ...session, title: autoMascotSessionTitle(trimmed || "（图片）") }
+            ? { ...session, title: autoMascotSessionTitle(trimmed || "（圖片）") }
             : session);
     }
     publishMessages(workingMessages);
@@ -520,7 +520,7 @@ export async function generateMascotReply({
     const controller = new AbortController();
     abortController = controller;
     let expandedPackageIds = loadExpandedPackages();
-    // 每次用户发送消息就是一次独立任务；最多 8 轮工具调用共享同一备份集合。
+    // 每次使用者傳送訊息就是一次獨立任務；最多 8 輪工具呼叫共享同一備份集合。
     const toolCtx: MascotToolContext = {
         pageContext: context,
         history: workingMessages,
@@ -574,7 +574,7 @@ export async function generateMascotReply({
                                 role: "tool",
                                 text: "",
                                 hidden: false,
-                                displayText: `正在调用 ${info.name}…`,
+                                displayText: `正在呼叫 ${info.name}…`,
                                 toolName: info.name,
                                 toolDisplayName: info.name,
                                 createdAt: new Date().toISOString(),
@@ -582,7 +582,7 @@ export async function generateMascotReply({
                             await paintStream(true);
                         },
                         async onStreamFallback(reason) {
-                            console.warn("[Mascot] 流式输出不可用，已切换普通生成:", reason);
+                            console.warn("[Mascot] 流式輸出不可用，已切換普通生成:", reason);
                         },
                     },
                 },
@@ -593,7 +593,7 @@ export async function generateMascotReply({
             const assistantMsg: MascotMsg = {
                 role: "mascot",
                 text: response.rawAssistant,
-                displayText: displayReply || (response.toolCalls.length > 0 || response.toolFetches.length > 0 ? "（调用工具中...）" : "（无内容）"),
+                displayText: displayReply || (response.toolCalls.length > 0 || response.toolFetches.length > 0 ? "（呼叫工具中...）" : "（無內容）"),
                 createdAt: new Date().toISOString(),
             };
             if (response.protocol === "native" && response.nativeToolCalls && response.nativeToolCalls.length > 0) {
@@ -615,7 +615,7 @@ export async function generateMascotReply({
                     expandedPackageIds = touchExpandedPackage(expandedPackageIds, pkg.id);
                     saveExpandedPackages(expandedPackageIds);
 
-                    const guideContent = `「${pkg.label}」已展开，详细动作如下：\n${buildMascotPackageSchemaPrompt(pkg.label, response.protocol)}`;
+                    const guideContent = `「${pkg.label}」已展開，詳細動作如下：\n${buildMascotPackageSchemaPrompt(pkg.label, response.protocol)}`;
 
                     if (response.protocol === "native") {
                         const loaderName = getMascotNativeLoaderName(pkg.id);
@@ -624,10 +624,10 @@ export async function generateMascotReply({
                             role: "tool",
                             text: guideContent,
                             hidden: false,
-                            displayText: `展开「${pkg.label}」工具集`,
+                            displayText: `展開「${pkg.label}」工具集`,
                             toolCallId: loaderCall?.id || "",
                             toolName: loaderCall?.name || loaderName,
-                            toolDisplayName: `展开${pkg.label}`,
+                            toolDisplayName: `展開${pkg.label}`,
                             toolSuccess: true,
                             createdAt: new Date().toISOString(),
                         }]);
@@ -636,9 +636,9 @@ export async function generateMascotReply({
                             role: "tool",
                             text: guideContent,
                             hidden: false,
-                            displayText: `展开「${pkg.label}」工具集`,
-                            toolName: `展开${pkg.label}`,
-                            toolDisplayName: `展开${pkg.label}`,
+                            displayText: `展開「${pkg.label}」工具集`,
+                            toolName: `展開${pkg.label}`,
+                            toolDisplayName: `展開${pkg.label}`,
                             toolSuccess: true,
                             createdAt: new Date().toISOString(),
                         }]);
@@ -661,7 +661,7 @@ export async function generateMascotReply({
                         role: "tool",
                         text: "",
                         hidden: false,
-                        displayText: `正在调用 ${displayName}…`,
+                        displayText: `正在呼叫 ${displayName}…`,
                         toolName: protocolName,
                         toolDisplayName: displayName,
                         createdAt: new Date().toISOString(),
@@ -671,12 +671,12 @@ export async function generateMascotReply({
                     publishMessages(workingMessages);
                     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-                    // 复用同一上下文，确保多轮工具调用共享角色备份状态。
+                    // 複用同一上下文，確保多輪工具呼叫共享角色備份狀態。
                     toolCtx.history = workingMessages;
                     const result = await executeMascotToolCall(call, toolCtx);
                     if (result.success) mascotFillField({ field: call.name, value: result.data || "" });
 
-                    const resultText = result.success ? (result.data || "完成") : (result.error || "未知错误");
+                    const resultText = result.success ? (result.data || "完成") : (result.error || "未知錯誤");
                     const updated = [...workingMessages];
                     updated[runningIdx] = {
                         role: "tool",
@@ -700,16 +700,16 @@ export async function generateMascotReply({
         }
 
         if (abortRequested) {
-            publishMessages([...workingMessages, { role: "user", text: "[用户中止了操作]", hidden: false, createdAt: new Date().toISOString() }]);
+            publishMessages([...workingMessages, { role: "user", text: "[使用者中止了操作]", hidden: false, createdAt: new Date().toISOString() }]);
         }
         if (!isMascotPanelOpen() && typeof window !== "undefined") {
             window.dispatchEvent(new CustomEvent("global-notice", { detail: abortRequested ? "操作已中止" : "AI助手已完成操作 ✓" }));
         }
     } catch (err) {
         if ((err as Error).name !== "AbortError" && !abortRequested) {
-            publishMessages([...workingMessages, { role: "mascot", text: `出错了...${(err as Error).message}`, createdAt: new Date().toISOString() }]);
+            publishMessages([...workingMessages, { role: "mascot", text: `出錯了...${(err as Error).message}`, createdAt: new Date().toISOString() }]);
             if (!isMascotPanelOpen() && typeof window !== "undefined") {
-                window.dispatchEvent(new CustomEvent("global-notice", { detail: "AI助手生成失败了..." }));
+                window.dispatchEvent(new CustomEvent("global-notice", { detail: "AI助手生成失敗了..." }));
             }
         }
     } finally {
@@ -735,9 +735,9 @@ export function getMascotLastPreview(): string {
     const latest = [...messages].reverse().find((msg) => {
         if (msg.hidden || msg.role === "tool") return false;
         const text = (msg.displayText || msg.text || "").trim();
-        return !!text && text !== "（调用工具中...）" && text !== "（无内容）";
+        return !!text && text !== "（呼叫工具中...）" && text !== "（無內容）";
     });
-    if (!latest) return "可以帮你创建角色、预设、正则和 CSS";
-    if (latest.role === "user") return latest.images?.length ? "[图片] " + latest.text : latest.text;
+    if (!latest) return "可以幫你建立角色、預設、正則和 CSS";
+    if (latest.role === "user") return latest.images?.length ? "[圖片] " + latest.text : latest.text;
     return latest.displayText || latest.text;
 }

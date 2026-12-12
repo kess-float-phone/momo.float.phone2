@@ -1,33 +1,33 @@
 // lib/mixology/css-scope.ts
-// 独家特调 · 装饰 CSS 的作用域封装。
+// 獨家特調 · 裝飾 CSS 的作用域封裝。
 //
-// 装饰是可以互相分享的材料，但它的内容是 CSS，注入进页面就是全局生效的——
-// 一句 body { display: none } 就能把整个应用弄白。小票和尾调跑在沙盒 iframe 里
-// 没这个问题，装饰是唯一一类直接进主文档的可分享代码，必须先关进笼子。
+// 裝飾是可以互相分享的材料，但它的內容是 CSS，注入進頁面就是全域性生效的——
+// 一句 body { display: none } 就能把整個應用弄白。小票和尾調跑在沙盒 iframe 裡
+// 沒這個問題，裝飾是唯一一類直接進主文件的可分享程式碼，必須先關進籠子。
 //
-// 做法：把每条规则的选择器前面挂上对局画面的作用域选择器，让装饰最多只能改到
-// 对局画面里的东西。creator 常写的 body / html / :root 会被改写成作用域根本身，
-// 因为他们的本意就是"这一整屏"。
+// 做法：把每條規則的選擇器前面掛上對局畫面的作用域選擇器，讓裝飾最多隻能改到
+// 對局畫面裡的東西。creator 常寫的 body / html / :root 會被改寫成作用域根本身，
+// 因為他們的本意就是"這一整屏"。
 //
-// 这里是手写的扫描器而不是正则：CSS 里有注释、字符串、嵌套花括号和成组的
-// at-rule，正则处理不干净，而处理不干净的后果是别人的装饰被改坏或越狱。
+// 這裡是手寫的掃描器而不是正則：CSS 裡有註釋、字串、巢狀花括號和成組的
+// at-rule，正則處理不乾淨，而處理不乾淨的後果是別人的裝飾被改壞或越獄。
 
-/** 对局画面根节点上的作用域类名 */
+/** 對局畫面根節點上的作用域類名 */
 export const MIX_GARNISH_SCOPE = ".mix-garnish-scope";
 
-/** 整份 CSS 的体积上限：超出的部分直接截掉，避免超大装饰拖垮渲染 */
+/** 整份 CSS 的體積上限：超出的部分直接截掉，避免超大裝飾拖垮渲染 */
 const MAX_CSS_LENGTH = 200_000;
 
-/** 会被整条丢掉的 at-rule：拉取外部样式表，既有隐私问题也有可用性问题 */
+/** 會被整條丟掉的 at-rule：拉取外部樣式表，既有隱私問題也有可用性問題 */
 const DROPPED_AT_RULES = new Set(["import", "charset", "namespace"]);
 
-/** 内部不含选择器的 at-rule：整块原样保留，不要去改里面的 0% / from / to */
+/** 內部不含選擇器的 at-rule：整塊原樣保留，不要去改裡面的 0% / from / to */
 const OPAQUE_AT_RULES = new Set(["keyframes", "font-face", "counter-style", "property", "page", "font-feature-values"]);
 
-/** 内部还是普通规则的成组 at-rule：保留 prelude，递归处理内部 */
+/** 內部還是普通規則的成組 at-rule：保留 prelude，遞迴處理內部 */
 const NESTED_AT_RULES = new Set(["media", "supports", "layer", "container", "scope", "document"]);
 
-/** 写这些就是想说「这一整屏」，改写成作用域根本身 */
+/** 寫這些就是想說「這一整屏」，改寫成作用域根本身 */
 const ROOT_SELECTORS = new Set([":root", "html", "body", "*", ":scope", "html body"]);
 
 type Cursor = { text: string; pos: number };
@@ -44,7 +44,7 @@ function skipWhitespaceAndComments(cur: Cursor): void {
     }
 }
 
-/** 从当前位置读到本层的 { 或 ; 为止（跳过字符串与注释），返回读到的文本与终止符 */
+/** 從當前位置讀到本層的 { 或 ; 為止（跳過字串與註釋），返回讀到的文本與終止符 */
 function readPrelude(cur: Cursor): { text: string; terminator: "{" | ";" | "" } {
     const start = cur.pos;
     let depth = 0;
@@ -82,7 +82,7 @@ function skipString(text: string, pos: number): number {
     return text.length;
 }
 
-/** 从 { 之后读到配对的 } 为止，返回块内文本（不含两端花括号） */
+/** 從 { 之後讀到配對的 } 為止，返回塊內文本（不含兩端花括號） */
 function readBlock(cur: Cursor): string {
     const start = cur.pos;
     let depth = 1;
@@ -111,7 +111,7 @@ function readBlock(cur: Cursor): string {
     return cur.text.slice(start, cur.pos);
 }
 
-/** 按顶层逗号切开选择器列表（括号、方括号、字符串里的逗号不算） */
+/** 按頂層逗號切開選擇器列表（括號、方括號、字串裡的逗號不算） */
 function splitSelectorList(selector: string): string[] {
     const parts: string[] = [];
     let depth = 0;
@@ -130,19 +130,19 @@ function splitSelectorList(selector: string): string[] {
     return parts.map((part) => part.trim()).filter(Boolean);
 }
 
-/** 给一条选择器挂上作用域 */
+/** 給一條選擇器掛上作用域 */
 function scopeOne(selector: string, scope: string): string[] {
     const trimmed = selector.trim();
     if (!trimmed) return [];
-    // 原生嵌套里的 & 交给浏览器按父规则解析，外层已经限定住了
+    // 原生巢狀裡的 & 交給瀏覽器按父規則解析，外層已經限定住了
     if (trimmed.startsWith("&")) return [trimmed];
     const normalized = trimmed.replace(/\s+/g, " ");
     if (ROOT_SELECTORS.has(normalized)) return [scope];
-    // html xxx / body xxx / :root xxx：前缀那一截换成作用域根
+    // html xxx / body xxx / :root xxx：字首那一截換成作用域根
     const rootPrefix = /^(?::root|html|body)\s+(.*)$/.exec(normalized);
     if (rootPrefix) return [`${scope} ${rootPrefix[1]}`];
-    // 既可能是作用域根的后代，也可能就是根自己（创作者直接写 .mix-game 之类）。
-    // 后一种只在选择器以类/id/属性/伪类开头时才拼得出合法写法。
+    // 既可能是作用域根的後代，也可能就是根自己（創作者直接寫 .mix-game 之類）。
+    // 後一種只在選擇器以類/id/屬性/偽類開頭時才拼得出合法寫法。
     const results = [`${scope} ${trimmed}`];
     if (/^[.#[:]/.test(trimmed)) results.push(`${scope}${trimmed}`);
     return results;
@@ -154,14 +154,14 @@ function scopeSelectorList(selector: string, scope: string): string {
 }
 
 function transform(css: string, scope: string, depth: number): string {
-    // 成组 at-rule 嵌太深多半是构造出来的，不再往下走
+    // 成組 at-rule 嵌太深多半是構造出來的，不再往下走
     if (depth > 8) return "";
     const cur: Cursor = { text: css, pos: 0 };
     const out: string[] = [];
     for (;;) {
         skipWhitespaceAndComments(cur);
         if (cur.pos >= cur.text.length) break;
-        // 多余的右花括号：跳过，别让它把后面的内容顶飞
+        // 多餘的右花括號：跳過，別讓它把後面的內容頂飛
         if (cur.text[cur.pos] === "}") { cur.pos += 1; continue; }
         const { text: prelude, terminator } = readPrelude(cur);
         const head = prelude.trim();
@@ -172,15 +172,15 @@ function transform(css: string, scope: string, depth: number): string {
                 if (DROPPED_AT_RULES.has(name)) continue;
                 if (OPAQUE_AT_RULES.has(name)) { out.push(`${head}{${block}}`); continue; }
                 if (NESTED_AT_RULES.has(name)) { out.push(`${head}{${transform(block, scope, depth + 1)}}`); continue; }
-                // 不认识的成组 at-rule：内部按普通规则处理，不放行未知语义
+                // 不認識的成組 at-rule：內部按普通規則處理，不放行未知語義
                 out.push(`${head}{${transform(block, scope, depth + 1)}}`);
                 continue;
             }
-            // 单行 at-rule（@import 之类）：该丢的丢，其余原样
+            // 單行 at-rule（@import 之類）：該丟的丟，其餘原樣
             if (!DROPPED_AT_RULES.has(name) && head) out.push(`${head};`);
             continue;
         }
-        if (terminator !== "{") continue; // 没有块的裸文本，丢掉
+        if (terminator !== "{") continue; // 沒有塊的裸文本，丟掉
         const block = readBlock(cur);
         const scoped = scopeSelectorList(head, scope);
         if (!scoped) continue;
@@ -190,10 +190,10 @@ function transform(css: string, scope: string, depth: number): string {
 }
 
 /**
- * 根节点保命规则：装饰写 body { display: none } 时会被收口成作用域根，
- * 结果是把对局画面连同返回按钮一起隐藏掉，玩家看到一片空白也退不出去。
- * 这几条属性在收口之后再钉回去——比装饰的选择器多一层特异性，同为 !important
- * 时也压得住；其余属性（配色、字体、间距）一概不管，创作者照常发挥。
+ * 根節點保命規則：裝飾寫 body { display: none } 時會被收口成作用域根，
+ * 結果是把對局畫面連同返回按鈕一起隱藏掉，玩家看到一片空白也退不出去。
+ * 這幾條屬性在收口之後再釘回去——比裝飾的選擇器多一層特異性，同為 !important
+ * 時也壓得住；其餘屬性（配色、字型、間距）一概不管，創作者照常發揮。
  */
 function rootGuard(scope: string): string {
     const props = [
@@ -202,8 +202,8 @@ function rootGuard(scope: string): string {
         "opacity: 1 !important",
         "pointer-events: auto !important",
     ];
-    // 标题栏同样钉住可见性：藏掉它就藏掉了返回按钮，玩家会被困在对局里。
-    // 只钉"看得见点得到"，配色圆角尺寸随便改。
+    // 標題欄同樣釘住可見性：藏掉它就藏掉了返回按鈕，玩家會被困在對局裡。
+    // 只釘"看得見點得到"，配色圓角尺寸隨便改。
     const headerProps = [
         "display: flex !important",
         "visibility: visible !important",
@@ -214,8 +214,8 @@ function rootGuard(scope: string): string {
 }
 
 /**
- * 把装饰 CSS 限制在对局画面内。
- * 返回可以直接塞进 <style> 的文本；输入为空或全是被丢弃的规则时返回空串。
+ * 把裝飾 CSS 限制在對局畫面內。
+ * 返回可以直接塞進 <style> 的文本；輸入為空或全是被丟棄的規則時返回空串。
  */
 export function scopeMixCss(css: string, scope: string = MIX_GARNISH_SCOPE): string {
     const source = (css ?? "").slice(0, MAX_CSS_LENGTH);
@@ -224,7 +224,7 @@ export function scopeMixCss(css: string, scope: string = MIX_GARNISH_SCOPE): str
     try {
         scoped = transform(source, scope, 0);
     } catch {
-        // 解析不了就整份丢掉——宁可这件装饰不生效，也不把没处理干净的 CSS 放进页面
+        // 解析不了就整份丟掉——寧可這件裝飾不生效，也不把沒處理乾淨的 CSS 放進頁面
         return "";
     }
     if (!scoped.trim()) return "";

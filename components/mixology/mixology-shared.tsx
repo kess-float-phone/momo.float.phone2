@@ -1,7 +1,7 @@
 "use client";
 
-// 独家特调 · 共享 UI 小件：材料卡 / 种类图标 / 详情字段渲染。
-// 酒柜（本地）与酒单/大厅（官网）两边共用，保持一套视觉语言。
+// 獨家特調 · 共享 UI 小件：材料卡 / 種類圖示 / 詳情欄位渲染。
+// 酒櫃（本地）與酒單/大廳（官網）兩邊共用，保持一套視覺語言。
 
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -47,9 +47,9 @@ export function KindGlyph({ kind, size = 26 }: { kind: MixMaterialKind; size?: n
 }
 
 /**
- * 作者小头像：没有头像就用名字首字的圆片。线上详情、酒柜详情、创作者资料入口共用。
- * name 必须传"旁边实际显示的那个名字"（自己没起笔名就是「我」，别人没署名就是「匿名调酒师」），
- * 圆片里的字才不会和名字对不上。
+ * 作者小頭像：沒有頭像就用名字首字的圓片。線上詳情、酒櫃詳情、創作者資料入口共用。
+ * name 必須傳"旁邊實際顯示的那個名字"（自己沒起筆名就是「我」，別人沒署名就是「匿名調酒師」），
+ * 圓片裡的字才不會和名字對不上。
  */
 export function AuthorAvatar({ name, avatar, size = 32 }: { name?: string; avatar?: string; size?: number }) {
     const display = (name ?? "").trim() || "我";
@@ -66,11 +66,11 @@ export function formatMixTime(ts: number): string {
 }
 
 /**
- * 卡面上的标签：只占一行，装不下的用省略号收掉——完整标签在详情弹窗里看。
- * 用行内 span 而不是 inline-block，text-overflow 才能在裁到一半的标签上落省略号。
+ * 卡面上的標籤：只佔一行，裝不下的用省略號收掉——完整標籤在詳情彈窗裡看。
+ * 用行內 span 而不是 inline-block，text-overflow 才能在裁到一半的標籤上落省略號。
  */
 function TagLine({ tags, className }: { tags?: string[]; className: string }) {
-    // 规整一遍再渲染：导入的 JSON 里什么都可能有，别让脏数据把卡片渲染搞崩
+    // 規整一遍再渲染：匯入的 JSON 裡什麼都可能有，別讓髒資料把卡片渲染搞崩
     const list = normalizeMixTags(tags);
     if (!list.length) return null;
     return (
@@ -83,8 +83,8 @@ function TagLine({ tags, className }: { tags?: string[]; className: string }) {
 }
 
 /**
- * 详情弹窗里的完整标签：换行摊开，不省略。
- * 不带「标签」小标题——标签自己长得就像标签，再加一行字反而多余。
+ * 詳情彈窗裡的完整標籤：換行攤開，不省略。
+ * 不帶「標籤」小標題——標籤自己長得就像標籤，再加一行字反而多餘。
  */
 export function MixTagList({ tags }: { tags?: string[] }) {
     const list = normalizeMixTags(tags);
@@ -100,7 +100,7 @@ export function MixTagList({ tags }: { tags?: string[] }) {
     );
 }
 
-/** 瀑布卡：本地酒柜与在线酒单共用（stats 行只有在线卡传） */
+/** 瀑布卡：本地酒櫃與線上酒單共用（stats 行只有在線卡傳） */
 export function MatCard({
     kind,
     name,
@@ -118,27 +118,27 @@ export function MatCard({
     hook?: string;
     tags?: string[];
     cover?: string;
-    /** 没配封面时压在占位纹上的自动封面（材料自己的渲染缩样）；渲染不出内容就露出占位纹 */
+    /** 沒配封面時壓在佔位紋上的自動封面（材料自己的渲染縮樣）；渲染不出內容就露出佔位紋 */
     preview?: ReactNode;
     badge?: string;
     author?: string;
     stats?: string;
     onClick: () => void;
 }) {
-    // 封面加载不出来（云端遗留的旧值、桶里的对象没了）就当没有封面：
-    // 退回自动缩样或占位图标。不兜这一下的话，卡面会是一块什么都没有的空白。
+    // 封面載入不出來（雲端遺留的舊值、桶裡的物件沒了）就當沒有封面：
+    // 退回自動縮樣或佔位圖示。不兜這一下的話，卡面會是一塊什麼都沒有的空白。
     const [coverBroken, setCoverBroken] = useState(false);
     useEffect(() => { setCoverBroken(false); }, [cover]);
     const shownCover = cover && !coverBroken ? cover : "";
-    // 卡型只看种类，不看有没有配图——否则同一类里配了图的高、没配图的矮，
-    // 双列瀑布会参差。视觉类（角色卡/小票/装饰/尾调）一律海报式（缺图时用
-    // 同尺寸的占位面），纯文本类（基底/文风/杯型/苦精）一律单列横条。
-    // 小票/尾调的静态封面就是渲染缩样（收起状态原样拍的那张）：卡片高度随图走、
-    // 不裁不放大，和酒柜实时缩样长一个样。角色卡等配图封面仍走固定比例海报裁满。
+    // 卡型只看種類，不看有沒有配圖——否則同一類裡配了圖的高、沒配圖的矮，
+    // 雙列瀑布會參差。視覺類（角色卡/小票/裝飾/尾調）一律海報式（缺圖時用
+    // 同尺寸的佔位面），純文本類（基底/文風/杯型/苦精）一律單列橫條。
+    // 小票/尾調的靜態封面就是渲染縮樣（收起狀態原樣拍的那張）：卡片高度隨圖走、
+    // 不裁不放大，和酒櫃即時縮樣長一個樣。角色卡等配圖封面仍走固定比例海報裁滿。
     const flowCover = Boolean(shownCover) && (kind === "ticket" || kind === "encore");
     const liveCover = !shownCover && Boolean(preview);
-    // 缩样卡（实时缩样 / 渲染缩略图）的封面本身就是要看的内容，作者标签不压在上面，
-    // 挪到下面文字区的名字上方；配图海报仍压在图的左上角
+    // 縮樣卡（即時縮樣 / 渲染縮圖）的封面本身就是要看的內容，作者標籤不壓在上面，
+    // 挪到下面文字區的名字上方；配圖海報仍壓在圖的左上角
     const authorInline = author && (flowCover || liveCover);
     if (mixKindHasCover(kind)) {
         return (
@@ -147,7 +147,7 @@ export function MatCard({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img className="mix-mat-cover" src={shownCover} alt={name} onError={() => setCoverBroken(true)} />
                 ) : preview ? (
-                    // 自动封面走文档流：卡片高度=缩样实际高度，不垫占位纹（透明缩样底下不透图标）
+                    // 自動封面走文件流：卡片高度=縮樣實際高度，不墊佔位紋（透明縮樣底下不透圖示）
                     <div className="mix-poster-flow" aria-hidden="true">{preview}</div>
                 ) : (
                     <div className="mix-poster-blank"><KindGlyph kind={kind} size={42} /></div>
@@ -172,8 +172,8 @@ export function MatCard({
                 <div className="mix-mat-name">
                     <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{name}</span>
                     {badge ? <span className="mix-mat-badge">{badge}</span> : null}
-                    {/* 带可执行逻辑的种类：点开之前就让人看见 */}
-                    {mixKindRunsActiveCode(kind) ? <span className="mix-mat-badge" data-tone="code">含可执行逻辑</span> : null}
+                    {/* 帶可執行邏輯的種類：點開之前就讓人看見 */}
+                    {mixKindRunsActiveCode(kind) ? <span className="mix-mat-badge" data-tone="code">含可執行邏輯</span> : null}
                 </div>
                 {hook ? <div className="mix-mat-hook">{hook}</div> : null}
                 <TagLine tags={tags} className="mix-mat-tags" />
@@ -185,11 +185,11 @@ export function MatCard({
     );
 }
 
-/** 确认弹窗：分享/删除/下架这类不可撤销或对外的操作统一走它 */
+/** 確認彈窗：分享/刪除/下架這類不可撤銷或對外的操作統一走它 */
 export function MixConfirm({
     title,
     body,
-    confirmText = "确定",
+    confirmText = "確定",
     tone,
     onConfirm,
     onCancel,
@@ -216,24 +216,24 @@ export function MixConfirm({
 }
 
 /**
- * 是否封存：只有「从酒单/大厅拿来的别人的角色卡」需要藏正文。
- * 基底、文风、输出格式这些是技法，互相看得见对社区更好，一律照常展示。
+ * 是否封存：只有「從酒單/大廳拿來的別人的角色卡」需要藏正文。
+ * 基底、文風、輸出格式這些是技法，互相看得見對社群更好，一律照常展示。
  */
 export function isSealedMaterial(material: { kind: string; imported?: boolean }): boolean {
     return Boolean(material.imported) && material.kind === "character";
 }
 
 /**
- * 别人的角色卡：设定正文不摊开，只留作者写给读者看的那两栏
- *（与应用市场、游戏大厅同规矩）。
+ * 別人的角色卡：設定正文不攤開，只留作者寫給讀者看的那兩欄
+ *（與應用市場、遊戲大廳同規矩）。
  */
 export function SealedNote({ hook, canvas, charName }: { hook?: string; canvas?: string; charName?: string }) {
     if (canvas?.trim()) {
-        // 详情页没有对局，{{user}} 没有名字可用，退回默认的「你」
+        // 詳情頁沒有對局，{{user}} 沒有名字可用，退回預設的「你」
         const filled = applyMixMacros(canvas, charName ?? "", MIX_DEFAULT_USER_NAME, undefined, { escapeHtml: true });
         return <div className="mix-canvas-block"><MixRichText text={filled} /></div>;
     }
-    return <DetailField label="一句话介绍" value={hook} />;
+    return <DetailField label="一句話介紹" value={hook} />;
 }
 
 export function DetailField({ label, value, code }: { label: string; value?: string; code?: boolean }) {
@@ -251,66 +251,66 @@ export function MaterialDetail({ material }: { material: MixMaterial }) {
         const card = material as MixCharacterCard;
         return (
             <>
-                <DetailField label="一句话介绍" value={card.hook} />
+                <DetailField label="一句話介紹" value={card.hook} />
                 {isMixCardFreeform(card) ? (
-                    // 一框式：两段正文各一块，作者自己排的 ## 小节原样展示
+                    // 一框式：兩段正文各一塊，作者自己排的 ## 小節原樣展示
                     <>
-                        <DetailField label="角色资料" value={card.profileText} />
-                        <DetailField label="世界与剧情" value={card.worldText} />
+                        <DetailField label="角色資料" value={card.profileText} />
+                        <DetailField label="世界與劇情" value={card.worldText} />
                     </>
                 ) : (
                     <>
-                        <DetailField label="基础信息" value={card.baseInfo} />
+                        <DetailField label="基礎資訊" value={card.baseInfo} />
                         <DetailField label="性格" value={card.personality} />
                         <DetailField label="外貌" value={card.appearance} />
                         <DetailField label="背景" value={card.background} />
-                        <DetailField label="世界观" value={card.worldview} />
-                        <DetailField label="初始认知" value={card.cognition} />
-                        <DetailField label="关系与身份" value={card.relations} />
-                        <DetailField label="当前剧情" value={card.plot} />
-                        <DetailField label="附加设定" value={card.extra} />
+                        <DetailField label="世界觀" value={card.worldview} />
+                        <DetailField label="初始認知" value={card.cognition} />
+                        <DetailField label="關係與身份" value={card.relations} />
+                        <DetailField label="當前劇情" value={card.plot} />
+                        <DetailField label="附加設定" value={card.extra} />
                     </>
                 )}
-                <DetailField label="开场白" value={card.openings.map((o, i) => `${card.openings.length > 1 ? `〔${i + 1}〕` : ""}${o}`).join("\n\n")} />
+                <DetailField label="開場白" value={card.openings.map((o, i) => `${card.openings.length > 1 ? `〔${i + 1}〕` : ""}${o}`).join("\n\n")} />
             </>
         );
     }
     if (material.kind === "persona") {
         return (
             <>
-                <DetailField label="一句话介绍" value={material.hook} />
+                <DetailField label="一句話介紹" value={material.hook} />
                 <DetailField label="你的名字" value={material.userName} />
-                <DetailField label="用户人设" value={material.content} />
+                <DetailField label="使用者人設" value={material.content} />
             </>
         );
     }
     if (material.kind === "ticket") {
         return (
             <>
-                <DetailField label="一句话介绍" value={material.hook} />
-                {/* 详情页先看效果再看字段：用作者留的示例数据就地渲染一遍 */}
+                <DetailField label="一句話介紹" value={material.hook} />
+                {/* 詳情頁先看效果再看欄位：用作者留的示例資料就地渲染一遍 */}
                 <MixPreviewInline
-                    label="预览小票"
+                    label="預覽小票"
                     guide={false}
                     target={{ kind: "ticket", html: material.renderHtml, raw: material.previewRaw ?? "" }}
                     disabled={!material.renderHtml?.trim()}
                 />
-                <DetailField label="输出契约" value={material.contract} />
-                <DetailField label="渲染代码" value={material.renderHtml} code />
+                <DetailField label="輸出契約" value={material.contract} />
+                <DetailField label="渲染程式碼" value={material.renderHtml} code />
             </>
         );
     }
     if (material.kind === "garnish") {
         return (
             <>
-                <DetailField label="一句话介绍" value={material.hook} />
+                <DetailField label="一句話介紹" value={material.hook} />
                 <MixPreviewInline
-                    label="试穿看看"
+                    label="試穿看看"
                     guide={false}
                     target={{ kind: "garnish", css: material.css }}
                     disabled={!material.css?.trim()}
                 />
-                <DetailField label="外观 CSS" value={material.css} code />
+                <DetailField label="外觀 CSS" value={material.css} code />
             </>
         );
     }
@@ -318,32 +318,32 @@ export function MaterialDetail({ material }: { material: MixMaterial }) {
         const encoreHtml = mixEncoreRenderHtml(material);
         return (
             <>
-                <DetailField label="一句话介绍" value={material.hook} />
+                <DetailField label="一句話介紹" value={material.hook} />
                 <MixPreviewInline
                     label="跑一下"
                     guide={false}
                     target={{ kind: "encore", html: encoreHtml, raw: material.previewRaw }}
                     disabled={!encoreHtml.trim()}
                 />
-                <DetailField label="输出契约" value={material.contract} />
-                <DetailField label="渲染代码" value={encoreHtml} code />
+                <DetailField label="輸出契約" value={material.contract} />
+                <DetailField label="渲染程式碼" value={encoreHtml} code />
             </>
         );
     }
     if (material.kind === "filter") {
         return (
             <>
-                <DetailField label="一句话介绍" value={material.hook} />
+                <DetailField label="一句話介紹" value={material.hook} />
                 <MixPreviewInline
-                    label="试跑规则"
+                    label="試跑規則"
                     guide={false}
                     target={{ kind: "filter", rules: material.rules }}
                     disabled={!material.rules.length}
                 />
                 <DetailField
-                    label={`清洗规则 · ${material.rules.length} 条`}
+                    label={`清洗規則 · ${material.rules.length} 條`}
                     value={material.rules
-                        .map((r, i) => `${i + 1}.（${r.mode === "display" ? "仅显示" : "进上下文"}）/${r.find}/ → ${r.replace || "（删除）"}`)
+                        .map((r, i) => `${i + 1}.（${r.mode === "display" ? "僅顯示" : "進上下文"}）/${r.find}/ → ${r.replace || "（刪除）"}`)
                         .join("\n")}
                     code
                 />
@@ -354,10 +354,10 @@ export function MaterialDetail({ material }: { material: MixMaterial }) {
         const layout = mixPanelLayoutOf(material);
         return (
             <>
-                <DetailField label="一句话介绍" value={material.hook} />
-                {/* 试摆跑在与编辑器同一块假对局舞台上：界面能拖能点，钩子能当场跑一遍 */}
+                <DetailField label="一句話介紹" value={material.hook} />
+                {/* 試擺跑在與編輯器同一塊假對局舞臺上：介面能拖能點，鉤子能當場跑一遍 */}
                 <MixPreviewInline
-                    label="试摆一下"
+                    label="試擺一下"
                     guide={false}
                     target={{
                         kind: "mechanism",
@@ -372,27 +372,27 @@ export function MaterialDetail({ material }: { material: MixMaterial }) {
                     disabled={!material.panelHtml?.trim() && !material.script?.trim()}
                 />
                 {material.trusted ? (
-                    <DetailField label="运行方式" value="信任模式：代码直接在对局页面里运行（不进沙盒），能画进正文、能联网、也能碰到本机数据。只在信任作者时装。" />
+                    <DetailField label="執行方式" value="信任模式：程式碼直接在對局頁面裡執行（不進沙盒），能畫進正文、能聯網、也能碰到本機資料。只在信任作者時裝。" />
                 ) : null}
                 {material.dialogueButton?.icon ? (
-                    <DetailField label="对白按钮" value={`${material.dialogueButton.icon}${material.dialogueButton.title ? `　${material.dialogueButton.title}` : ""}（每句对白后面一颗，点击递进界面）`} />
+                    <DetailField label="對白按鈕" value={`${material.dialogueButton.icon}${material.dialogueButton.title ? `　${material.dialogueButton.title}` : ""}（每句對白後面一顆，點選遞進介面）`} />
                 ) : null}
                 {material.connectors?.length ? (
                     <DetailField
-                        label="需要的连接器"
-                        value={material.connectors.map((name) => `${name}${findMixConnector(name) ? "（本机已配）" : "（本机未配，到酒柜的「连接器」里创建）"}`).join("\n")}
+                        label="需要的聯結器"
+                        value={material.connectors.map((name) => `${name}${findMixConnector(name) ? "（本機已配）" : "（本機未配，到酒櫃的「聯結器」裡建立）"}`).join("\n")}
                     />
                 ) : null}
-                <DetailField label="钩子逻辑" value={material.script} code />
-                {layout ? <DetailField label="界面摆放" value={mixPanelLayoutSummary(layout)} /> : null}
-                <DetailField label="界面代码" value={material.panelHtml} code />
+                <DetailField label="鉤子邏輯" value={material.script} code />
+                {layout ? <DetailField label="介面擺放" value={mixPanelLayoutSummary(layout)} /> : null}
+                <DetailField label="介面程式碼" value={material.panelHtml} code />
             </>
         );
     }
     return (
         <>
-            <DetailField label="一句话介绍" value={material.hook} />
-            <DetailField label={`${MIX_KIND_LABELS[material.kind]}内容`} value={material.content} />
+            <DetailField label="一句話介紹" value={material.hook} />
+            <DetailField label={`${MIX_KIND_LABELS[material.kind]}內容`} value={material.content} />
         </>
     );
 }

@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 
-// iOS 收起键盘的部分路径（切后台回来、字典收起、工具栏变化等）不会触发
-// visualViewport resize，偏移会永远卡在键盘高度上，整个通话界面停在上移
-// 状态、底部露白（实报：语音/视频通话下半屏白屏）。系统键盘跟随输入框
-// 焦点，没有聚焦的可编辑元素就不可能有键盘——以此作为确定性兜底。
+// iOS 收起鍵盤的部分路徑（切後臺回來、字典收起、工具欄變化等）不會觸發
+// visualViewport resize，偏移會永遠卡在鍵盤高度上，整個通話介面停在上移
+// 狀態、底部露白（實報：語音/視訊通話下半屏白屏）。系統鍵盤跟隨輸入框
+// 焦點，沒有聚焦的可編輯元素就不可能有鍵盤——以此作為確定性兜底。
 function hasEditableFocus(): boolean {
     const el = document.activeElement;
     if (!el) return false;
@@ -39,8 +39,8 @@ export function useCallKeyboardOffsetStyle(): CSSProperties {
             setOffset(next);
         };
 
-        // focus 切换到另一个输入框时 focusout 先于 focusin，延迟分批重算，
-        // 校验时若新输入框已聚焦则不会误归零；覆盖键盘收起动画期。
+        // focus 切換到另一個輸入框時 focusout 先於 focusin，延遲分批重算，
+        // 校驗時若新輸入框已聚焦則不會誤歸零；覆蓋鍵盤收起動畫期。
         const timers: number[] = [];
         const scheduleUpdate = () => {
             update();

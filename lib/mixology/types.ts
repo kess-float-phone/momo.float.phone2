@@ -1,72 +1,72 @@
 // lib/mixology/types.ts
-// 独家特调 · 领域类型：材料（七类）、特调方案、对局。
+// 獨家特調 · 領域型別：材料（七類）、特調方案、對局。
 //
-// 心智模型：角色卡也是一种材料；玩家把材料收进酒柜，在吧台给每个槽位
-// 各挑一件调成「特调」，特调可命名保存/分享。对局 = 角色卡 + 特调的一次运行。
-// 本文件只定义数据形状，装配见 assembler.ts，存取见 storage.ts。
+// 心智模型：角色卡也是一種材料；玩家把材料收進酒櫃，在吧檯給每個槽位
+// 各挑一件調成「特調」，特調可命名儲存/分享。對局 = 角色卡 + 特調的一次執行。
+// 本檔案只定義資料形狀，裝配見 assembler.ts，存取見 storage.ts。
 
-/** 材料种类（槽位一一对应） */
+/** 材料種類（槽位一一對應） */
 export type MixMaterialKind =
     | "character" // 角色卡
-    | "persona"   // 面具：用户人设（{{user}} 的名字与设定）
-    | "preface"   // 序言：提示词最顶上的开场说明（择一；不配则没有这一段）
-    | "base"      // 基底：扮演总纲
-    | "flavor"    // 风味：文风
-    | "glass"     // 杯型：输出格式
-    | "strength"  // 苦精：尾部强化（离生成最近、权重最高）
-    | "ticket"    // 小票：状态数据卡（输出契约 + 渲染代码）
-    | "garnish"   // 外观：界面美化 CSS
-    | "encore"    // 尾调：随卡互动 HTML 小品
-    | "checklist" // 核对：输出格式检查——系统提示词最后一节的收尾清单（叠加；不配则没有这一段，官方出厂件可选）
-    | "filter"    // 滤网：正则清洗正文（不进提示词）
-    | "mechanism"; // 机括：沙盒里跑的钩子逻辑 + 常驻界面
+    | "persona"   // 面具：使用者人設（{{user}} 的名字與設定）
+    | "preface"   // 序言：提示詞最頂上的開場說明（擇一；不配則沒有這一段）
+    | "base"      // 基底：扮演總綱
+    | "flavor"    // 風味：文風
+    | "glass"     // 杯型：輸出格式
+    | "strength"  // 苦精：尾部強化（離生成最近、權重最高）
+    | "ticket"    // 小票：狀態資料卡（輸出契約 + 渲染程式碼）
+    | "garnish"   // 外觀：介面美化 CSS
+    | "encore"    // 尾調：隨卡互動 HTML 小品
+    | "checklist" // 核對：輸出格式檢查——系統提示詞最後一節的收尾清單（疊加；不配則沒有這一段，官方出廠件可選）
+    | "filter"    // 濾網：正則清洗正文（不進提示詞）
+    | "mechanism"; // 機括：沙盒裡跑的鉤子邏輯 + 常駐介面
 
 export const MIX_KIND_LABELS: Record<MixMaterialKind, string> = {
     character: "角色卡",
     persona: "面具",
     preface: "序言",
     base: "基底",
-    flavor: "风味",
+    flavor: "風味",
     glass: "杯型",
     strength: "苦精",
     ticket: "小票",
-    garnish: "外观",
-    encore: "尾调",
-    checklist: "核对",
-    filter: "滤网",
-    mechanism: "机括",
+    garnish: "外觀",
+    encore: "尾調",
+    checklist: "核對",
+    filter: "濾網",
+    mechanism: "機括",
 };
 
-/** 吧台槽位顺序（角色卡永远第一槽） */
+/** 吧檯槽位順序（角色卡永遠第一槽） */
 export const MIX_SLOT_ORDER: MixMaterialKind[] = [
     "character", "persona", "preface", "base", "flavor", "glass", "strength", "ticket", "garnish", "encore", "checklist", "filter", "mechanism",
 ];
 
-/** TAB 上大字下面那行小字：说明这一类到底干什么（不进提示词的种类标它的实际职责） */
+/** TAB 上大字下面那行小字：說明這一類到底幹什麼（不進提示詞的種類標它的實際職責） */
 export const MIX_KIND_SECTION_LABELS: Record<MixMaterialKind, string> = {
-    character: "角色资料",
-    persona: "用户资料",
-    preface: "开场说明",
-    base: "扮演总纲",
-    flavor: "文风",
-    glass: "正文输出要求",
-    strength: "最高优先级",
-    ticket: "状态栏",
-    garnish: "界面样式",
-    encore: "小剧场",
-    checklist: "输出格式检查",
-    filter: "正则替换",
-    mechanism: "可执行逻辑",
+    character: "角色資料",
+    persona: "使用者資料",
+    preface: "開場說明",
+    base: "扮演總綱",
+    flavor: "文風",
+    glass: "正文輸出要求",
+    strength: "最高優先順序",
+    ticket: "狀態列",
+    garnish: "介面樣式",
+    encore: "小劇場",
+    checklist: "輸出格式檢查",
+    filter: "正則替換",
+    mechanism: "可執行邏輯",
 };
 
-/** 必选槽：没配齐不能开局；其余槽可留空 */
+/** 必選槽：沒配齊不能開局；其餘槽可留空 */
 export const MIX_REQUIRED_KINDS: MixMaterialKind[] = ["character"];
 
 /**
- * 叠放语义：
- * concat = 这一格里条件满足的全部生效，按顺序依次拼接（多段文风叠加、主装饰 + 补丁装饰；
- *          小票/尾调是"多块并行"——每件各自成块，一轮可同时带多个状态栏与小剧场）；
- * first  = 只用第一件条件满足的（一局只有一张角色卡、一副面具）。
+ * 疊放語義：
+ * concat = 這一格里條件滿足的全部生效，按順序依次拼接（多段文風疊加、主裝飾 + 補丁裝飾；
+ *          小票/尾調是"多塊並行"——每件各自成塊，一輪可同時帶多個狀態列與小劇場）；
+ * first  = 只用第一件條件滿足的（一局只有一張角色卡、一副面具）。
  */
 export const MIX_SLOT_STACK: Record<MixMaterialKind, "concat" | "first"> = {
     character: "first",
@@ -84,14 +84,14 @@ export const MIX_SLOT_STACK: Record<MixMaterialKind, "concat" | "first"> = {
     mechanism: "concat",
 };
 
-/** 不给设生效条件的格：择一型的格不吃条件（角色卡/面具没了这一局就不成立，序言恒在顶端） */
+/** 不給設生效條件的格：擇一型的格不吃條件（角色卡/面具沒了這一局就不成立，序言恆在頂端） */
 export const MIX_NO_CONDITION_KINDS: MixMaterialKind[] = ["character", "persona", "preface"];
 
 /**
- * 会在下载方设备上「按轮执行、且能改写对话」的材料。
- * 小票与尾调也带 JS，但它们只在沙盒 iframe 里画自己那一块，动不了对话内容；
- * 机括不一样——它能改你发出去的话、改你看到的正文、以你的身份发言，
- * 所以上架与入柜两头都要单独说明白，不能混在普通材料里悄悄过。
+ * 會在下載方裝置上「按輪執行、且能改寫對話」的材料。
+ * 小票與尾調也帶 JS，但它們只在沙盒 iframe 裡畫自己那一塊，動不了對話內容；
+ * 機括不一樣——它能改你發出去的話、改你看到的正文、以你的身份發言，
+ * 所以上架與入櫃兩頭都要單獨說明白，不能混在普通材料裡悄悄過。
  */
 export const MIX_ACTIVE_CODE_KINDS: MixMaterialKind[] = ["mechanism"];
 
@@ -104,8 +104,8 @@ export function mixKindAllowsCondition(kind: MixMaterialKind): boolean {
 }
 
 /**
- * 支持配图的种类：角色卡 + 三类"看效果"的视觉材料（小票/装饰/尾调），
- * 列表里走双列海报瀑布；其余纯文本材料不配图，走单列列表。
+ * 支援配圖的種類：角色卡 + 三類"看效果"的視覺材料（小票/裝飾/尾調），
+ * 列表裡走雙列海報瀑布；其餘純文本材料不配圖，走單列列表。
  */
 export const MIX_VISUAL_KINDS: MixMaterialKind[] = ["character", "ticket", "garnish", "encore"];
 
@@ -113,14 +113,14 @@ export function mixKindHasCover(kind: MixMaterialKind): boolean {
     return MIX_VISUAL_KINDS.includes(kind);
 }
 
-/** 一件材料最多几个标签 / 每个标签最长几个字：与云端 normalizeTags 同口径 */
+/** 一件材料最多幾個標籤 / 每個標籤最長几個字：與雲端 normalizeTags 同口徑 */
 export const MIX_TAG_MAX = 8;
 export const MIX_TAG_LEN = 24;
 
 /**
- * 标签规整：去空白、去重、掐长度、掐个数。
- * 本地和云端必须同一套口径——否则本地看着有九个标签，发布上去只剩八个，
- * 作者会以为发布把标签吞了。
+ * 標籤規整：去空白、去重、掐長度、掐個數。
+ * 本地和雲端必須同一套口徑——否則本地看著有九個標籤，釋出上去只剩八個，
+ * 作者會以為釋出把標籤吞了。
  */
 export function normalizeMixTags(value: unknown): string[] {
     if (!Array.isArray(value)) return [];
@@ -135,296 +135,296 @@ export function normalizeMixTags(value: unknown): string[] {
     return out;
 }
 
-/** 编辑器里一行文本拆成标签：逗号、顿号、竖线、井号、空格都算分隔 */
+/** 編輯器裡一行文本拆成標籤：逗號、頓號、豎線、井號、空格都算分隔 */
 export function parseMixTags(text: string): string[] {
     return normalizeMixTags(text.split(/[,，、|｜#＃\s]+/));
 }
 
-/** 标签回填到编辑器那一行文本 */
+/** 標籤回填到編輯器那一行文本 */
 export function formatMixTags(tags: string[] | undefined): string {
     return (tags ?? []).join("、");
 }
 
-/** 所有材料共有的元信息 */
+/** 所有材料共有的元資訊 */
 export type MixMaterialMeta = {
     id: string;
     kind: MixMaterialKind;
     name: string;
-    /** 一句话介绍（列表页钩子文案） */
+    /** 一句話介紹（列表頁鉤子文案） */
     hook?: string;
-    /** 创作者署名（本地自建可空） */
+    /** 創作者署名（本地自建可空） */
     author?: string;
-    /** 创作者头像 dataURL：入柜时随线上条目带回；自己的材料展示本地创作者资料，不用这个字段 */
+    /** 創作者頭像 dataURL：入櫃時隨線上條目帶回；自己的材料展示本地創作者資料，不用這個欄位 */
     authorAvatar?: string;
     tags?: string[];
-    /** 封面图 dataURL 或远端地址（角色卡强烈建议有） */
+    /** 封面圖 dataURL 或遠端地址（角色卡強烈建議有） */
     cover?: string;
-    /** 已上架到酒材页时的线上 id：有它才谈得上"更新已发布版本" */
+    /** 已上架到酒材頁時的線上 id：有它才談得上"更新已釋出版本" */
     publishedId?: string;
-    /** 最近一次同步到云端成功时的 updatedAt 快照；本地 updatedAt 比它新 = 有未上架修改 */
+    /** 最近一次同步到雲端成功時的 updatedAt 快照；本地 updatedAt 比它新 = 有未上架修改 */
     publishedAt?: number;
     /**
-     * 来自酒材页/配方页的别人的作品。与应用市场、游戏大厅同规矩：
-     * 能拿来开局，但站内不展示正文、不能编辑、不能导出、不能二次发布。
+     * 來自酒材頁/配方頁的別人的作品。與應用市場、遊戲大廳同規矩：
+     * 能拿來開局，但站內不展示正文、不能編輯、不能匯出、不能二次釋出。
      */
     imported?: boolean;
     createdAt: number;
     updatedAt: number;
 };
 
-/** 角色卡：AI 读的字段全部可选（空字段装配时整段消失），只有名字必填 */
+/** 角色卡：AI 讀的欄位全部可選（空欄位裝配時整段消失），只有名字必填 */
 export type MixCharacterCard = MixMaterialMeta & {
     kind: "character";
-    /** 角色名（对局中的 {{char}}） */
+    /** 角色名（對局中的 {{char}}） */
     charName: string;
-    /** 基础信息：年龄/身高/职业等，自由文本或键值行 */
+    /** 基礎資訊：年齡/身高/職業等，自由文本或鍵值行 */
     baseInfo?: string;
     personality?: string;
     appearance?: string;
     background?: string;
-    /** 世界观：所处世界的公共设定 */
+    /** 世界觀：所處世界的公共設定 */
     worldview?: string;
-    /** 对 user 的初始认知：开局时角色"知道"user 什么 */
+    /** 對 user 的初始認知：開局時角色"知道"user 什麼 */
     cognition?: string;
-    /** 关系与身份推荐：user 可代入哪些身份、各身份下关系如何 */
+    /** 關係與身份推薦：user 可代入哪些身份、各身份下關係如何 */
     relations?: string;
-    /** 当前剧情：开局时间点的情境 */
+    /** 當前劇情：開局時間點的情境 */
     plot?: string;
-    /** 开场白（可多个，玩家开局挑一个；纯文本，进对局与提示词） */
+    /** 開場白（可多個，玩家開局挑一個；純文本，進對局與提示詞） */
     openings: string[];
-    /** 开场画布：点进卡详情时铺在封面蒙版上的门面页（HTML，沙盒渲染，不进提示词） */
+    /** 開場畫布：點進卡詳情時鋪在封面蒙版上的門面頁（HTML，沙盒渲染，不進提示詞） */
     canvas?: string;
-    /** 示例对话：文风锚点（user/char 轮次） */
+    /** 示例對話：文風錨點（user/char 輪次） */
     examples?: { role: "user" | "char"; text: string }[];
-    /** 附加设定：NPC、私设名词表等自由区 */
+    /** 附加設定：NPC、私設名詞表等自由區 */
     extra?: string;
     /**
-     * 资料的编辑模式。缺省/"form" = 分框表单：上面九个字段各占一框；
-     * "freeform" = 一框式：角色资料、世界与剧情各一个大框，正文（含作者自己写的 ## 小节）
-     * 原样进提示词，此时上面九个字段一律为空，profileText / worldText 才是正文。
-     * 角色名不在框里：仍由 charName 提供，装配时自动补 ## 角色名。
+     * 資料的編輯模式。預設/"form" = 分框表單：上面九個欄位各佔一框；
+     * "freeform" = 一框式：角色資料、世界與劇情各一個大框，正文（含作者自己寫的 ## 小節）
+     * 原樣進提示詞，此時上面九個欄位一律為空，profileText / worldText 才是正文。
+     * 角色名不在框裡：仍由 charName 提供，裝配時自動補 ## 角色名。
      */
     profileMode?: MixCardProfileMode;
-    /** 一框式的「角色资料」正文（仅 profileMode 为 "freeform" 时有意义） */
+    /** 一框式的「角色資料」正文（僅 profileMode 為 "freeform" 時有意義） */
     profileText?: string;
-    /** 一框式的「世界与剧情」正文（仅 profileMode 为 "freeform" 时有意义） */
+    /** 一框式的「世界與劇情」正文（僅 profileMode 為 "freeform" 時有意義） */
     worldText?: string;
-    /** @deprecated 已被开场画布取代，仅为兼容旧数据保留 */
+    /** @deprecated 已被開場畫布取代，僅為相容舊資料保留 */
     authorNote?: string;
 };
 
-/** 角色卡资料的编辑模式：分框表单 / 一框式 */
+/** 角色卡資料的編輯模式：分框表單 / 一框式 */
 export type MixCardProfileMode = "form" | "freeform";
 
-/** 可由序言材料覆写标题的提示词分段 */
+/** 可由序言材料覆寫標題的提示詞分段 */
 export type MixSectionTitleKey =
-    | "base"      // 扮演总纲
-    | "character" // 角色资料
-    | "persona"   // 用户资料
-    | "world"     // 世界与剧情
-    | "flavor"    // 文风
-    | "glass"     // 正文输出要求
-    | "ticket"    // 状态栏
-    | "encore"    // 小剧场
-    | "examples"  // 示例对话
-    | "checklist"; // 输出格式检查
+    | "base"      // 扮演總綱
+    | "character" // 角色資料
+    | "persona"   // 使用者資料
+    | "world"     // 世界與劇情
+    | "flavor"    // 文風
+    | "glass"     // 正文輸出要求
+    | "ticket"    // 狀態列
+    | "encore"    // 小劇場
+    | "examples"  // 示例對話
+    | "checklist"; // 輸出格式檢查
 
-/** 各分段的默认标题（编辑器占位符与装配器共用，逐字即历史版本的标题） */
+/** 各分段的預設標題（編輯器佔位符與裝配器共用，逐字即歷史版本的標題） */
 export const MIX_SECTION_TITLE_DEFAULTS: Record<MixSectionTitleKey, string> = {
-    base: "扮演总纲",
-    character: "角色资料",
-    persona: "用户资料",
-    world: "世界与剧情",
-    flavor: "文风",
-    glass: "正文输出要求",
-    ticket: "状态栏",
-    encore: "小剧场",
-    examples: "示例对话",
-    checklist: "输出格式检查",
+    base: "扮演總綱",
+    character: "角色資料",
+    persona: "使用者資料",
+    world: "世界與劇情",
+    flavor: "文風",
+    glass: "正文輸出要求",
+    ticket: "狀態列",
+    encore: "小劇場",
+    examples: "示例對話",
+    checklist: "輸出格式檢查",
 };
 
-/** 纯文本类材料：序言 / 基底 / 风味 / 杯型 / 苦精 */
+/** 純文本類材料：序言 / 基底 / 風味 / 杯型 / 苦精 */
 export type MixTextMaterial = MixMaterialMeta & {
     kind: "preface" | "base" | "flavor" | "glass" | "strength" | "checklist";
     content: string;
-    /** 仅序言使用：自定义各分段标题（可用 {{char}}/{{user}} 宏），让整份提示词
-     *  的措辞跟上序言定下的基调。缺省/留空的键用默认标题；交叉引用（如输出
-     *  格式检查里提到的段名）会跟着换。 */
+    /** 僅序言使用：自定義各分段標題（可用 {{char}}/{{user}} 宏），讓整份提示詞
+     *  的措辭跟上序言定下的基調。預設/留空的鍵用預設標題；交叉引用（如輸出
+     *  格式檢查裡提到的段名）會跟著換。 */
     sectionTitles?: Partial<Record<MixSectionTitleKey, string>>;
 };
 
-/** 面具（用户人设）：{{user}} 是谁——名字 + 人设正文，装配成「用户资料」段 */
+/** 面具（使用者人設）：{{user}} 是誰——名字 + 人設正文，裝配成「使用者資料」段 */
 export type MixPersonaMaterial = MixMaterialMeta & {
     kind: "persona";
-    /** 用户的名字，替换 {{user}}；留空用默认「你」 */
+    /** 使用者的名字，替換 {{user}}；留空用預設「你」 */
     userName?: string;
     content: string;
 };
 
 /**
- * 小票里被标成「记住」的一项：每轮从小票原文里按键名抽出来，跨轮留存。
- * 抽不到就保留上一轮的值——宁可停滞，不能跳变。
+ * 小票裡被標成「記住」的一項：每輪從小票原文裡按鍵名抽出來，跨輪留存。
+ * 抽不到就保留上一輪的值——寧可停滯，不能跳變。
  */
 export type MixTicketVar = {
-    /** 变量名，同时就是小票原文里的键名 */
+    /** 變數名，同時就是小票原文裡的鍵名 */
     name: string;
-    /** 开局时的初始值 */
+    /** 開局時的初始值 */
     initial?: string;
 };
 
-/** 小票：输出契约进提示词，渲染代码在沙盒 iframe 接管展示 */
+/** 小票：輸出契約進提示詞，渲染程式碼在沙盒 iframe 接管展示 */
 export type MixTicketMaterial = MixMaterialMeta & {
     kind: "ticket";
-    /** 告诉 AI 每轮在 [小票] 壳内输出什么 */
+    /** 告訴 AI 每輪在 [小票] 殼內輸出什麼 */
     contract: string;
-    /** 完整 HTML（可含 JS），数据经 window.TICKET_RAW / {{RAW}} 注入 */
+    /** 完整 HTML（可含 JS），資料經 window.TICKET_RAW / {{RAW}} 注入 */
     renderHtml: string;
-    /** 编辑器预览用示例数据 */
+    /** 編輯器預覽用示例資料 */
     previewRaw?: string;
-    /** 这张小票里哪几项要记住（记住的值可被条件判断、可被 {{状态.X}} 取用） */
+    /** 這張小票裡哪幾項要記住（記住的值可被條件判斷、可被 {{狀態.X}} 取用） */
     vars?: MixTicketVar[];
     /**
-     * 历史回传策略：往期轮次的壳内原文要不要回传给模型。
-     * latest（默认）= 只回传最近一轮——状态接续与格式示范都够用，token 不随轮数涨；
-     * all = 全部回传——契约需要引用往期内容时用，token 随轮数线性增长；
-     * none = 完全不回传——纯展示、不需要接续也不怕掉格式时最省 token。
+     * 歷史回傳策略：往期輪次的殼內原文要不要回傳給模型。
+     * latest（預設）= 只回傳最近一輪——狀態接續與格式示範都夠用，token 不隨輪數漲；
+     * all = 全部回傳——契約需要引用往期內容時用，token 隨輪數線性增長；
+     * none = 完全不回傳——純展示、不需要接續也不怕掉格式時最省 token。
      */
     historyFeed?: "latest" | "all" | "none";
 };
 
-/** 外观：对局界面美化（官方语义类 + 界面定位符的 CSS） */
+/** 外觀：對局介面美化（官方語義類 + 介面定位符的 CSS） */
 export type MixGarnishMaterial = MixMaterialMeta & {
     kind: "garnish";
     css: string;
 };
 
-/** 尾调（小剧场）：AI 按契约输出加演内容，渲染代码负责画出来；契约留空则为纯静态小品 */
+/** 尾調（小劇場）：AI 按契約輸出加演內容，渲染程式碼負責畫出來；契約留空則為純靜態小品 */
 export type MixEncoreMaterial = MixMaterialMeta & {
     kind: "encore";
-    /** 告诉 AI 小剧场何时出现、写什么；留空则不进提示词，渲染代码作为静态小品直接展示 */
+    /** 告訴 AI 小劇場何時出現、寫什麼；留空則不進提示詞，渲染程式碼作為靜態小品直接展示 */
     contract?: string;
-    /** 完整 HTML（可含 JS），AI 输出经 window.ENCORE_RAW / {{RAW}} 注入 */
+    /** 完整 HTML（可含 JS），AI 輸出經 window.ENCORE_RAW / {{RAW}} 注入 */
     renderHtml?: string;
-    /** @deprecated 旧字段（纯静态 HTML），读取时等价于 renderHtml */
+    /** @deprecated 舊欄位（純靜態 HTML），讀取時等價於 renderHtml */
     html?: string;
-    /** 编辑器预览用示例数据 */
+    /** 編輯器預覽用示例資料 */
     previewRaw?: string;
-    /** 历史回传策略（同小票）：latest（默认）只回传最近一轮，all 全部回传，none 完全不回传 */
+    /** 歷史回傳策略（同小票）：latest（預設）只回傳最近一輪，all 全部回傳，none 完全不回傳 */
     historyFeed?: "latest" | "all" | "none";
 };
 
-/** 尾调渲染代码：新旧字段统一出口 */
+/** 尾調渲染程式碼：新舊欄位統一齣口 */
 export function mixEncoreRenderHtml(material: MixEncoreMaterial): string {
     return material.renderHtml ?? material.html ?? "";
 }
 
-/** 滤网单条规则：正则查找 + 替换文本 + 作用模式 */
+/** 濾網單條規則：正則查詢 + 替換文本 + 作用模式 */
 export type MixFilterRule = {
-    /** 查找（JS 正则，自动带 g 标志） */
+    /** 查詢（JS 正則，自動帶 g 標誌） */
     find: string;
-    /** 替换文本（支持 $1 等捕获组引用；空串即删除） */
+    /** 替換文本（支援 $1 等捕獲組引用；空串即刪除） */
     replace: string;
     /**
-     * display = 仅显示：存的和发给模型的都是原文，只在渲染前替换，对全部历史即时生效；
-     * context = 进上下文：回复拆完块后清洗一遍再入库，历史发回模型的是洗过的，只对新回复生效。
+     * display = 僅顯示：存的和發給模型的都是原文，只在渲染前替換，對全部歷史即時生效；
+     * context = 進上下文：回覆拆完塊後清洗一遍再入庫，歷史發回模型的是洗過的，只對新回覆生效。
      */
     mode: "display" | "context";
 };
 
-/** 滤网：对 AI 正文做正则清洗（拆完状态栏/小剧场块之后才执行，不碰块数据，不进提示词） */
+/** 濾網：對 AI 正文做正則清洗（拆完狀態列/小劇場塊之後才執行，不碰塊資料，不進提示詞） */
 export type MixFilterMaterial = MixMaterialMeta & {
     kind: "filter";
     rules: MixFilterRule[];
 };
 
 /**
- * 机括的停靠位。这是第一版的摆放方式——四个写死的位置，创作者只能挑一个。
- * 现在留着只为了两件事：认得出老材料，以及给自由摆放提供几个顺手的起手式。
+ * 機括的停靠位。這是第一版的擺放方式——四個寫死的位置，創作者只能挑一個。
+ * 現在留著只為了兩件事：認得出老材料，以及給自由擺放提供幾個順手的起手式。
  * 新材料一律用下面的 MixPanelLayout。
  */
 export type MixDock = "left" | "right" | "bottom" | "float";
 
 export const MIX_DOCK_LABELS: Record<MixDock, string> = {
-    left: "左侧栏",
-    right: "右侧栏",
-    bottom: "底部条",
-    float: "悬浮球",
+    left: "左側欄",
+    right: "右側欄",
+    bottom: "底部條",
+    float: "懸浮球",
 };
 
 /**
- * 常驻界面的摆放。位置与尺寸都是「占对局画面的百分比」，不是像素——
- * 同一件机括在 iPhone SE 和 iPad 上要落在同一个相对位置，写死像素做不到这件事。
+ * 常駐介面的擺放。位置與尺寸都是「佔對局畫面的百分比」，不是畫素——
+ * 同一件機括在 iPhone SE 和 iPad 上要落在同一個相對位置，寫死畫素做不到這件事。
  *
- * 边界只剩两条，都是为了「别把对局锁死」，不是为了限制排版：
- * ① 面板至少有 MIX_PANEL_KEEP_IN 那么大一块留在画面里，拖不丢；
- * ② 层级压在应用自己的弹窗之下。
- * 除此之外画在哪、画多大、能不能拖、要不要应用画的外壳，全是创作者说了算。
+ * 邊界只剩兩條，都是為了「別把對局鎖死」，不是為了限制排版：
+ * ① 面板至少有 MIX_PANEL_KEEP_IN 那麼大一塊留在畫面裡，拖不丟；
+ * ② 層級壓在應用自己的彈窗之下。
+ * 除此之外畫在哪、畫多大、能不能拖、要不要應用畫的外殼，全是創作者說了算。
  */
 export type MixPanelLayout = {
-    /** 左上角，占对局画面宽/高的百分比 */
+    /** 左上角，佔對局畫面寬/高的百分比 */
     x: number;
     y: number;
-    /** 宽高，同样是百分比 */
+    /** 寬高，同樣是百分比 */
     w: number;
     h: number;
-    /** 高度跟着内容走，h 退化成上限：写「小胶囊」这类随内容伸缩的面板用 */
+    /** 高度跟著內容走，h 退化成上限：寫「小膠囊」這類隨內容伸縮的面板用 */
     autoHeight?: boolean;
-    /** 玩家能不能拖着走（拖过的位置记在这一局里，不改材料本身） */
+    /** 玩家能不能拖著走（拖過的位置記在這一局裡，不改材料本身） */
     drag?: boolean;
     /** 玩家能不能拉大小 */
     resize?: boolean;
-    /** 应用要不要画那条带名字和收起箭头的把手；none = 外壳全交给创作者 */
+    /** 應用要不要畫那條帶名字和收起箭頭的把手；none = 外殼全交給創作者 */
     chrome?: "bar" | "none";
-    /** 应用要不要画底板（圆角暗底、描边、投影）。自己画背景的关掉它 */
+    /** 應用要不要畫底板（圓角暗底、描邊、投影）。自己畫背景的關掉它 */
     plate?: boolean;
     /**
-     * 按多宽来画（像素）。填了之后界面里的一切按这个宽度排版，应用再整体缩放到面板实际大小——
-     * 画一台 390 宽的手机、一张卡片时必须用它，否则同一份 CSS 在小面板里会挤成一团、
-     * 在大面板里又稀稀拉拉，预览与实际也对不上。不填则界面直接按面板的实际像素排版。
+     * 按多寬來畫（畫素）。填了之後介面裡的一切按這個寬度排版，應用再整體縮放到面板實際大小——
+     * 畫一臺 390 寬的手機、一張卡片時必須用它，否則同一份 CSS 在小面板裡會擠成一團、
+     * 在大面板裡又稀稀拉拉，預覽與實際也對不上。不填則介面直接按面板的實際畫素排版。
      */
     designWidth?: number;
-    /** 同屏几件互相压时的次序，0–9 */
+    /** 同屏幾件互相壓時的次序，0–9 */
     z?: number;
-    /** 开局时收起（只有 chrome 为 bar 时才有收起这回事） */
+    /** 開局時收起（只有 chrome 為 bar 時才有收起這回事） */
     collapsed?: boolean;
-    /** 挂点（见 MIX_PANEL_SLOTS）；不写 = float 自由悬浮，老材料全部落在这档 */
+    /** 掛點（見 MIX_PANEL_SLOTS）；不寫 = float 自由懸浮，老材料全部落在這檔 */
     slot?: MixPanelSlot;
-    /** 按钮位（header/inputbar-*）的图标：一两个 emoji 或单字，宿主画在按钮上 */
+    /** 按鈕位（header/inputbar-*）的圖示：一兩個 emoji 或單字，宿主畫在按鈕上 */
     icon?: string;
 };
 
 /**
- * 机括挂点：面板长在对局画面的哪儿。
- * float（默认）= 自由悬浮层，位置尺寸全由摆放/mix API 说了算；
- * header / inputbar-left / inputbar-right = 宿主在标题栏或输入栏画一颗图标按钮，
- *   点击开合面板（按钮由宿主渲染，样式统一、位置精确，沙盒碰不到宿主排版）；
- * flow-top / flow-bottom = 面板作为一张内嵌卡直接进滚动流（画布之下 / 轮次流末尾），
- *   随内容滚动，autoHeight 常开，不可拖不可缩；
- * hidden = 不画任何东西，界面代码在看不见的沙盒里后台跑——只靠对白按钮 / 钩子驱动、
- *   用 mix.play / mix.toast 与玩家交互的机括（比如「朗读」）用它。
+ * 機括掛點：面板長在對局畫面的哪兒。
+ * float（預設）= 自由懸浮層，位置尺寸全由擺放/mix API 說了算；
+ * header / inputbar-left / inputbar-right = 宿主在標題欄或輸入欄畫一顆圖示按鈕，
+ *   點選開合面板（按鈕由宿主渲染，樣式統一、位置精確，沙盒碰不到宿主排版）；
+ * flow-top / flow-bottom = 面板作為一張內嵌卡直接進滾動流（畫布之下 / 輪次流末尾），
+ *   隨內容滾動，autoHeight 常開，不可拖不可縮；
+ * hidden = 不畫任何東西，介面程式碼在看不見的沙盒裡後臺跑——只靠對白按鈕 / 鉤子驅動、
+ *   用 mix.play / mix.toast 與玩家互動的機括（比如「朗讀」）用它。
  */
 export const MIX_PANEL_SLOTS = ["float", "header", "inputbar-left", "inputbar-right", "flow-top", "flow-bottom", "hidden"] as const;
 export type MixPanelSlot = (typeof MIX_PANEL_SLOTS)[number];
 
 export const MIX_PANEL_SLOT_LABELS: Record<MixPanelSlot, string> = {
-    float: "自由悬浮",
-    header: "标题栏按钮",
-    "inputbar-left": "输入栏左侧按钮",
-    "inputbar-right": "输入栏右侧按钮",
-    "flow-top": "正文顶部",
+    float: "自由懸浮",
+    header: "標題欄按鈕",
+    "inputbar-left": "輸入欄左側按鈕",
+    "inputbar-right": "輸入欄右側按鈕",
+    "flow-top": "正文頂部",
     "flow-bottom": "正文尾部",
-    hidden: "无界面（后台运行）",
+    hidden: "無介面（後臺執行）",
 };
 
-/** 拖丢了捡不回来，所以无论怎么拖都至少留这么多在画面里（百分比） */
+/** 拖丟了撿不回來，所以無論怎麼拖都至少留這麼多在畫面裡（百分比） */
 export const MIX_PANEL_KEEP_IN = 8;
-/** 面板最小尺寸：再小就点不中了 */
+/** 面板最小尺寸：再小就點不中了 */
 export const MIX_PANEL_MIN_W = 8;
 export const MIX_PANEL_MIN_H = 4;
-/** 层级上限：再高会压到应用自己的弹窗上面去 */
+/** 層級上限：再高會壓到應用自己的彈窗上面去 */
 export const MIX_PANEL_MAX_Z = 9;
 
-/** 四个老停靠位对应的摆放：只用来把老材料换算过来，编辑器里不再提供选择 */
+/** 四個老停靠位對應的擺放：只用來把老材料換算過來，編輯器裡不再提供選擇 */
 export const MIX_DOCK_PRESETS: Record<MixDock, MixPanelLayout> = {
     left: { x: 2, y: 12, w: 38, h: 52, drag: true, chrome: "bar", plate: true },
     right: { x: 60, y: 12, w: 38, h: 52, drag: true, chrome: "bar", plate: true },
@@ -439,15 +439,15 @@ function clampNum(value: unknown, min: number, max: number, fallback: number): n
 }
 
 /**
- * 规整一份摆放。导入的 JSON、云端拿回来的记录、界面自己 postMessage 上来的请求
- * 都从这里过一遍——越界的夹回来，认不出的字段丢掉。
+ * 規整一份擺放。匯入的 JSON、雲端拿回來的記錄、介面自己 postMessage 上來的請求
+ * 都從這裡過一遍——越界的夾回來，認不出的欄位丟掉。
  */
 export function normalizeMixPanelLayout(value: unknown): MixPanelLayout | undefined {
     if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
     const record = value as Record<string, unknown>;
     const w = clampNum(record.w, MIX_PANEL_MIN_W, 100, 40);
     const h = clampNum(record.h, MIX_PANEL_MIN_H, 100, 30);
-    // 允许负数与超过 100：面板可以有一部分在画面外，只要留得下 KEEP_IN 那一块
+    // 允許負數與超過 100：面板可以有一部分在畫面外，只要留得下 KEEP_IN 那一塊
     const x = clampNum(record.x, MIX_PANEL_KEEP_IN - w, 100 - MIX_PANEL_KEEP_IN, 4);
     const y = clampNum(record.y, MIX_PANEL_KEEP_IN - h, 100 - MIX_PANEL_KEEP_IN, 12);
     const layout: MixPanelLayout = { x, y, w, h };
@@ -468,24 +468,24 @@ export function normalizeMixPanelLayout(value: unknown): MixPanelLayout | undefi
     return layout;
 }
 
-/** 一份摆放实际落在哪个挂点 */
+/** 一份擺放實際落在哪個掛點 */
 export function mixPanelSlotOf(layout: MixPanelLayout | undefined): MixPanelSlot {
     return layout?.slot ?? "float";
 }
 
 /**
- * 写了界面代码但没写摆放时用的起始值。
- * 摆放是界面自己在代码里用 mix.move / mix.size / mix.chrome … 定的，
- * 这里只是「代码还没跑起来的那一帧」站的地方：应用一笔都不画，位置给个中性的框。
+ * 寫了介面程式碼但沒寫擺放時用的起始值。
+ * 擺放是介面自己在程式碼裡用 mix.move / mix.size / mix.chrome … 定的，
+ * 這裡只是「程式碼還沒跑起來的那一幀」站的地方：應用一筆都不畫，位置給箇中性的框。
  */
 export const MIX_PANEL_DEFAULT_LAYOUT: MixPanelLayout = {
     x: 6, y: 14, w: 88, h: 44, drag: true, chrome: "none", plate: false,
 };
 
 /**
- * 一件机括最终按哪份摆放画。
- * 自己写了就用自己的；只有老停靠位就换算过来；两样都没有但写了界面代码，
- * 就落在中性的起始值上，等界面代码自己挪走——有界面代码就有界面，不再另外声明一次。
+ * 一件機括最終按哪份擺放畫。
+ * 自己寫了就用自己的；只有老停靠位就換算過來；兩樣都沒有但寫了介面程式碼，
+ * 就落在中性的起始值上，等介面程式碼自己挪走——有介面程式碼就有介面，不再另外宣告一次。
  */
 export function mixPanelLayoutOf(material: { layout?: MixPanelLayout; dock?: MixDock; panelHtml?: string }): MixPanelLayout | undefined {
     const own = normalizeMixPanelLayout(material.layout);
@@ -494,29 +494,29 @@ export function mixPanelLayoutOf(material: { layout?: MixPanelLayout; dock?: Mix
     return material.panelHtml?.trim() ? { ...MIX_PANEL_DEFAULT_LAYOUT } : undefined;
 }
 
-/** 详情页上用一行字说清这份摆放 */
+/** 詳情頁上用一行字說清這份擺放 */
 export function mixPanelLayoutSummary(layout: MixPanelLayout): string {
     const slot = mixPanelSlotOf(layout);
     if (slot !== "float") {
-        return `${MIX_PANEL_SLOT_LABELS[slot]}${layout.icon ? ` · 图标 ${layout.icon}` : ""}`;
+        return `${MIX_PANEL_SLOT_LABELS[slot]}${layout.icon ? ` · 圖示 ${layout.icon}` : ""}`;
     }
     const parts = [
         `左 ${layout.x}% · 上 ${layout.y}%`,
-        `${layout.w}% × ${layout.autoHeight ? "随内容" : `${layout.h}%`}`,
+        `${layout.w}% × ${layout.autoHeight ? "隨內容" : `${layout.h}%`}`,
     ];
-    if (layout.designWidth) parts.push(`按 ${layout.designWidth}px 宽排版`);
+    if (layout.designWidth) parts.push(`按 ${layout.designWidth}px 寬排版`);
     const flags: string[] = [];
-    if (layout.drag !== false) flags.push("可拖动");
-    if (layout.resize) flags.push("可缩放");
-    if ((layout.chrome ?? "bar") === "none") flags.push("无外壳");
-    if (layout.plate === false) flags.push("无底板");
+    if (layout.drag !== false) flags.push("可拖動");
+    if (layout.resize) flags.push("可縮放");
+    if ((layout.chrome ?? "bar") === "none") flags.push("無外殼");
+    if (layout.plate === false) flags.push("無底板");
     if (flags.length) parts.push(flags.join("、"));
     return parts.join(" · ");
 }
 
 /**
- * 自由摆放换算回最接近的老停靠位。老材料改存时一起写上去，
- * 老版本客户端拿到这件机括时还能把它挂在个大致对的地方，而不是直接不显示。
+ * 自由擺放換算回最接近的老停靠位。老材料改存時一起寫上去，
+ * 老版本客戶端拿到這件機括時還能把它掛在個大致對的地方，而不是直接不顯示。
  */
 export function mixNearestDock(layout: MixPanelLayout): MixDock {
     if (layout.w >= 70) return "bottom";
@@ -525,74 +525,74 @@ export function mixNearestDock(layout: MixPanelLayout): MixDock {
 }
 
 /**
- * 机括：两个部分，任一半可留空。
- * - 钩子：在流水线的固定几个口子上被叫起来跑一下，收数据包、还数据包，
- *   跑在没有网络、碰不到宿主页面的沙盒里，还带超时熔断。
- * - 常驻界面：按自己写的坐标与尺寸挂一段 HTML，跨轮活着、有自己的存储。
- * 两半共用同一个存储桶，天然能互相看见。
+ * 機括：兩個部分，任一半可留空。
+ * - 鉤子：在流水線的固定幾個口子上被叫起來跑一下，收資料包、還資料包，
+ *   跑在沒有網路、碰不到宿主頁面的沙盒裡，還帶超時熔斷。
+ * - 常駐介面：按自己寫的座標與尺寸掛一段 HTML，跨輪活著、有自己的儲存。
+ * 兩半共用同一個儲存桶，天然能互相看見。
  */
 export type MixMechanismMaterial = MixMaterialMeta & {
     kind: "mechanism";
-    /** 钩子代码：定义 onSessionStart / onBeforeSend / onAfterReply / onSessionEnd */
+    /** 鉤子程式碼：定義 onSessionStart / onBeforeSend / onAfterReply / onSessionEnd */
     script?: string;
-    /** @deprecated 第一版的四个停靠位，只为认得出老材料而保留；新材料写 layout */
+    /** @deprecated 第一版的四個停靠位，只為認得出老材料而保留；新材料寫 layout */
     dock?: MixDock;
     /**
-     * 常驻界面的起始摆放。新材料一般没有这个字段——画在哪、多大、要不要应用画外壳，
-     * 都在界面代码里用 mix.move / mix.size / mix.chrome … 写。有没有界面看 panelHtml。
+     * 常駐介面的起始擺放。新材料一般沒有這個欄位——畫在哪、多大、要不要應用畫外殼，
+     * 都在介面程式碼裡用 mix.move / mix.size / mix.chrome … 寫。有沒有介面看 panelHtml。
      */
     layout?: MixPanelLayout;
-    /** 常驻界面的 HTML（含 CSS/JS），在沙盒 iframe 里跑 */
+    /** 常駐介面的 HTML（含 CSS/JS），在沙盒 iframe 裡跑 */
     panelHtml?: string;
     /**
-     * 界面要用的连接器名字（如 ["tts"]）。连接器是玩家自己在酒柜里配的外部接口
-     * （地址与密钥只留在本机），界面通过 mix.call(名字, 参数) 请宿主代调。
-     * 只有在这里声明过的名字才调得动——材料拿不到没声明的接口，玩家也一眼知道它要什么。
+     * 介面要用的聯結器名字（如 ["tts"]）。聯結器是玩家自己在酒櫃裡配的外部介面
+     * （地址與金鑰只留在本機），介面通過 mix.call(名字, 引數) 請宿主代調。
+     * 只有在這裡宣告過的名字才調得動——材料拿不到沒宣告的介面，玩家也一眼知道它要什麼。
      */
     connectors?: string[];
     /**
-     * 对白按钮（旧写法，仍然认）：现在由代码自己登记——界面里 window.mix.dialogueButton({ icon, title })，
-     * 信任模式 mix.dialogueButton({ icon, title })。宿主在每句「对白」后面画一颗小图标，点击把这句话递进
-     * 界面（window.onMixDialogue）。编辑器里不再有这个框；老材料上填过的照常生效。
+     * 對白按鈕（舊寫法，仍然認）：現在由程式碼自己登記——介面裡 window.mix.dialogueButton({ icon, title })，
+     * 信任模式 mix.dialogueButton({ icon, title })。宿主在每句「對白」後面畫一顆小圖示，點選把這句話遞進
+     * 介面（window.onMixDialogue）。編輯器裡不再有這個框；老材料上填過的照常生效。
      */
     dialogueButton?: MixDialogueButton;
     /**
-     * 信任模式：script 直接在对局页面里执行（不进沙盒），像聊天插件一样拿到裸 DOM——
-     * 每轮正文、每轮下方、悬浮层都可以随意画，也能自己 fetch。代价是它看得到整台小手机的
-     * 数据。装入配方 / 入柜 / 导入时都会向玩家明示。panelHtml 在此模式下不用，界面由代码画。
+     * 信任模式：script 直接在對局頁面裡執行（不進沙盒），像聊天外掛一樣拿到裸 DOM——
+     * 每輪正文、每輪下方、懸浮層都可以隨意畫，也能自己 fetch。代價是它看得到整臺小手機的
+     * 資料。裝入配方 / 入櫃 / 匯入時都會向玩家明示。panelHtml 在此模式下不用，介面由程式碼畫。
      */
     trusted?: boolean;
 };
 
 export type MixDialogueButton = {
-    /** 画在按钮上的一两个 emoji 或单字 */
+    /** 畫在按鈕上的一兩個 emoji 或單字 */
     icon: string;
-    /** 长按/悬停提示，选填 */
+    /** 長按/懸停提示，選填 */
     title?: string;
 };
 
-/** 对白按钮的状态（界面用 mix.mark 回报）：busy 转圈、playing 高亮、空串恢复 */
+/** 對白按鈕的狀態（介面用 mix.mark 回報）：busy 轉圈、playing 高亮、空串恢復 */
 export type MixDialogueState = "busy" | "playing" | "";
 
-/** 对白按钮的内置图标名（画成与特调同色系的线性图标）；不在这里的当 emoji / 单字原样显示 */
+/** 對白按鈕的內建圖示名（畫成與特調同色系的線性圖示）；不在這裡的當 emoji / 單字原樣顯示 */
 export const MIX_DIALOGUE_ICON_NAMES = ["speaker", "play", "translate", "note", "bookmark", "star", "heart", "quote", "spark"] as const;
 
 export function normalizeMixDialogueButton(value: unknown): MixDialogueButton | undefined {
     if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
     const record = value as Record<string, unknown>;
     const rawIcon = typeof record.icon === "string" ? record.icon.trim() : "";
-    // 内置名字整个留下（"speaker" 截成 "spea" 就画不出图标了）；emoji / 单字最多四个字符
+    // 內建名字整個留下（"speaker" 截成 "spea" 就畫不出圖示了）；emoji / 單字最多四個字元
     const icon = (MIX_DIALOGUE_ICON_NAMES as readonly string[]).includes(rawIcon.toLowerCase()) ? rawIcon.toLowerCase() : rawIcon.slice(0, 4);
     if (!icon) return undefined;
     const title = typeof record.title === "string" ? record.title.trim().slice(0, 24) : "";
     return title ? { icon, title } : { icon };
 }
 
-/** 连接器名字：机括按它找连接器。只收短的标识符，免得大小写/空格对不上 */
+/** 聯結器名字：機括按它找聯結器。只收短的識別符號，免得大小寫/空格對不上 */
 export const MIX_CONNECTOR_NAME_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 export const MIX_CONNECTOR_MAX = 20;
 
-/** 规整一份连接器名单：去空、去重、只留合法名字 */
+/** 規整一份聯結器名單：去空、去重、只留合法名字 */
 export function normalizeMixConnectorNames(value: unknown): string[] {
     const raw = Array.isArray(value) ? value : typeof value === "string" ? value.split(/[,，、\s]+/) : [];
     const out: string[] = [];
@@ -605,28 +605,28 @@ export function normalizeMixConnectorNames(value: unknown): string[] {
     return out;
 }
 
-/** 连接器的响应怎么交给机括：json 解析成对象；text 原样字符串；blob 转成 data: URL（音频/图片） */
+/** 聯結器的響應怎麼交給機括：json 解析成物件；text 原樣字串；blob 轉成 data: URL（音訊/圖片） */
 export type MixConnectorResponse = "json" | "text" | "blob";
 
 /**
- * 连接器：玩家自己配的一个外部接口。地址、请求头（密钥在这里）、请求体模板都是玩家的，
- * 材料只知道名字。mix.call 传来的参数替换模板里的 {{参数名}}（可写默认值 {{参数名|默认}}），
- * 宿主代为发请求，把响应交回沙盒。不随材料导出、不上大厅，永远只留在本机。
+ * 聯結器：玩家自己配的一個外部介面。地址、請求頭（金鑰在這裡）、請求體模板都是玩家的，
+ * 材料只知道名字。mix.call 傳來的引數替換模板裡的 {{引數名}}（可寫預設值 {{引數名|預設}}），
+ * 宿主代為發請求，把響應交回沙盒。不隨材料匯出、不上大廳，永遠只留在本機。
  */
 export type MixConnector = {
     id: string;
-    /** 机括按这个名字找它，满足 MIX_CONNECTOR_NAME_RE */
+    /** 機括按這個名字找它，滿足 MIX_CONNECTOR_NAME_RE */
     name: string;
-    /** 给自己看的说明（选填） */
+    /** 給自己看的說明（選填） */
     note?: string;
     url: string;
     method: "POST" | "GET";
-    /** 请求头；值里同样可用 {{参数名}} */
+    /** 請求頭；值裡同樣可用 {{引數名}} */
     headers: Record<string, string>;
-    /** 请求体模板；GET 忽略。模板本身是 JSON 时，替换进去的字符串会自动转义 */
+    /** 請求體模板；GET 忽略。模板本身是 JSON 時，替換進去的字串會自動轉義 */
     body: string;
     response: MixConnectorResponse;
-    /** 由哪个预设生成（仅展示用） */
+    /** 由哪個預設生成（僅展示用） */
     preset?: string;
     createdAt: number;
     updatedAt: number;
@@ -642,38 +642,38 @@ export type MixMaterial =
     | MixFilterMaterial
     | MixMechanismMaterial;
 
-/** 条件里的比较符 */
+/** 條件裡的比較符 */
 export type MixCompareOp = ">" | ">=" | "<" | "<=" | "=" | "!=";
 
 /**
- * 一件材料的生效条件。不写 = 一直生效。
- * 刻意只做「一句话能说清」的四种，不支持嵌套、不做表达式求值——
- * 条件是纯数据，跟着材料分享出去也不会执行任何东西。
+ * 一件材料的生效條件。不寫 = 一直生效。
+ * 刻意只做「一句話能說清」的四種，不支援巢狀、不做表示式求值——
+ * 條件是純資料，跟著材料分享出去也不會執行任何東西。
  */
 export type MixCondition =
-    /** 聊到第 N 轮之后 */
+    /** 聊到第 N 輪之後 */
     | { type: "turn"; after: number }
-    /** 记住的某个值满足比较（数字按数字比，其余按文字比） */
+    /** 記住的某個值滿足比較（數字按數字比，其餘按文字比） */
     | { type: "var"; name: string; op: MixCompareOp; value: string }
-    /** 最近 within 轮里提到过其中任一个词（默认只看最近 1 轮） */
+    /** 最近 within 輪裡提到過其中任一個詞（預設只看最近 1 輪） */
     | { type: "keyword"; words: string[]; within?: number }
-    /** 随机 percent% 的轮次生效 */
+    /** 隨機 percent% 的輪次生效 */
     | { type: "chance"; percent: number };
 
-/** 配方里的一条材料：材料 id + 生效条件 */
+/** 配方里的一條材料：材料 id + 生效條件 */
 export type MixSlotEntry = {
     materialId: string;
     when?: MixCondition;
 };
 
-/** 对局记住的值：可能是数字（好感度 61），也可能是文字（时段 深夜） */
+/** 對局記住的值：可能是數字（好感度 61），也可能是文字（時段 深夜） */
 export type MixStateValue = string | number;
 export type MixState = Record<string, MixStateValue>;
 
-/** 兼容早期数据：那时一格只放一件，槽位存的是材料 id 字符串 */
+/** 相容早期資料：那時一格只放一件，槽位存的是材料 id 字串 */
 export type MixSlotsRaw = Partial<Record<MixMaterialKind, string | MixSlotEntry[]>>;
 
-/** 读一格里的材料清单（吃得下新旧两种形状） */
+/** 讀一格里的材料清單（吃得下新舊兩種形狀） */
 export function mixSlotEntries(slots: MixSlotsRaw | undefined, kind: MixMaterialKind): MixSlotEntry[] {
     const raw = slots?.[kind];
     if (!raw) return [];
@@ -681,12 +681,12 @@ export function mixSlotEntries(slots: MixSlotsRaw | undefined, kind: MixMaterial
     return raw.filter((entry) => entry && typeof entry.materialId === "string" && entry.materialId);
 }
 
-/** 一格里第一件材料的 id（角色卡、面具这种单件格用） */
+/** 一格里第一件材料的 id（角色卡、面具這種單件格用） */
 export function mixSlotFirstId(slots: MixSlotsRaw | undefined, kind: MixMaterialKind): string | undefined {
     return mixSlotEntries(slots, kind)[0]?.materialId;
 }
 
-/** 把任意形状的槽位统一成新形状（读盘时做一次，之后全程按新形状走） */
+/** 把任意形狀的槽位統一成新形狀（讀盤時做一次，之後全程按新形狀走） */
 export function normalizeMixSlots(slots: MixSlotsRaw | undefined): Partial<Record<MixMaterialKind, MixSlotEntry[]>> {
     const out: Partial<Record<MixMaterialKind, MixSlotEntry[]>> = {};
     for (const kind of MIX_SLOT_ORDER) {
@@ -696,151 +696,151 @@ export function normalizeMixSlots(slots: MixSlotsRaw | undefined): Partial<Recor
     return out;
 }
 
-/** 特调方案：每个槽位记录所用材料（材料本体在酒柜里） */
+/** 特調方案：每個槽位記錄所用材料（材料本體在酒櫃裡） */
 export type MixRecipe = {
     id: string;
     name: string;
-    /** kind → 这一格叠的材料（有序，不设数量上限）；角色卡必有，其余可缺 */
+    /** kind → 這一格疊的材料（有序，不設數量上限）；角色卡必有，其餘可缺 */
     slots: Partial<Record<MixMaterialKind, MixSlotEntry[]>>;
-    /** 作者署名与头像：从配方页入柜时带回；自己的配方展示本地创作者资料 */
+    /** 作者署名與頭像：從配方頁入櫃時帶回；自己的配方展示本地創作者資料 */
     author?: string;
     authorAvatar?: string;
-    /** 已上架到配方页时的线上 id */
+    /** 已上架到配方頁時的線上 id */
     publishedId?: string;
-    /** 最近一次同步到云端成功时的 updatedAt 快照 */
+    /** 最近一次同步到雲端成功時的 updatedAt 快照 */
     publishedAt?: number;
-    /** 从配方页导入的别人的配方：不能二次发布 */
+    /** 從配方頁匯入的別人的配方：不能二次釋出 */
     imported?: boolean;
     createdAt: number;
     updatedAt: number;
 };
 
 /**
- * 一轮里的一块壳内原文（状态栏或小剧场）。
- * id = 供稿材料：渲染时按它找皮（现役件 → 退役快照 → 酒柜同 id 件）；
- * 抽不到归属（旧格式输出、契约外的多余块）时缺省，渲染退回这一格的第一件。
+ * 一輪裡的一塊殼內原文（狀態列或小劇場）。
+ * id = 供稿材料：渲染時按它找皮（現役件 → 退役快照 → 酒櫃同 id 件）；
+ * 抽不到歸屬（舊格式輸出、契約外的多餘塊）時預設，渲染退回這一格的第一件。
  */
 export type MixTurnBlock = {
     id?: string;
     raw: string;
 };
 
-/** 对局消息 */
+/** 對局訊息 */
 export type MixTurn = {
     id: string;
     role: "user" | "assistant";
-    /** 正文（assistant 侧已剥离小票块） */
+    /** 正文（assistant 側已剝離小票塊） */
     text: string;
     /**
-     * 这一轮的原始输出（assistant 侧）：进剥离/滤网/机括之前的完整原文，
-     * 含机括标记行与被滤网洗掉的字。
-     * 「编辑原始输出」展示并回写的就是这一份；老数据没有这个字段，
-     * 编辑时退回用产物拼装（mixTurnRawText 的兜底路径）。
+     * 這一輪的原始輸出（assistant 側）：進剝離/濾網/機括之前的完整原文，
+     * 含機括標記行與被濾網洗掉的字。
+     * 「編輯原始輸出」展示並回寫的就是這一份；老資料沒有這個欄位，
+     * 編輯時退回用產物拼裝（mixTurnRawText 的兜底路徑）。
      */
     rawText?: string;
-    /** 该轮小票壳内原文（有小票材料且 AI 按契约输出时才有）；多块时为第一块，全量见 ticketRaws */
+    /** 該輪小票殼內原文（有小票材料且 AI 按契約輸出時才有）；多塊時為第一塊，全量見 ticketRaws */
     ticketRaw?: string;
-    /** 该轮小剧场壳内原文（尾调写了契约且 AI 输出时才有）；多块时为第一块，全量见 encoreRaws */
+    /** 該輪小劇場殼內原文（尾調寫了契約且 AI 輸出時才有）；多塊時為第一塊，全量見 encoreRaws */
     encoreRaw?: string;
     /**
-     * 多块并行（一轮多个状态栏/小剧场）时的全量块序列，按输出顺序排列。
-     * 老数据没有这两个字段——读取一律走 mixTurnTicketBlocks / mixTurnEncoreBlocks，
-     * 它们会把旧的单块字段包装成一块返回。
+     * 多塊並行（一輪多個狀態列/小劇場）時的全量塊序列，按輸出順序排列。
+     * 老資料沒有這兩個欄位——讀取一律走 mixTurnTicketBlocks / mixTurnEncoreBlocks，
+     * 它們會把舊的單塊欄位包裝成一塊返回。
      */
     ticketRaws?: MixTurnBlock[];
     encoreRaws?: MixTurnBlock[];
     /**
-     * 供稿材料戳（可选）：平时不写——历史轮跟着当前件的渲染代码走（整体换皮）。
-     * 只在局中换小票/尾调那一刻，由旧件给已有的轮盖上自己的 id；
-     * 渲染时有戳的轮用戳指向的皮（见 MixSession.retiredRender），新轮用新件。
-     * 多块格式的轮不用戳——每块自带供稿材料 id。
+     * 供稿材料戳（可選）：平時不寫——歷史輪跟著當前件的渲染程式碼走（整體換皮）。
+     * 只在局中換小票/尾調那一刻，由舊件給已有的輪蓋上自己的 id；
+     * 渲染時有戳的輪用戳指向的皮（見 MixSession.retiredRender），新輪用新件。
+     * 多塊格式的輪不用戳——每塊自帶供稿材料 id。
      */
     ticketId?: string;
     encoreId?: string;
     /**
-     * 这一轮结束时记住的值。回溯 / 重说 / 编辑某轮之后，
-     * 直接取剩下最后一轮的这份快照还原，数字不会停留在被丢掉的未来。
+     * 這一輪結束時記住的值。回溯 / 重說 / 編輯某輪之後，
+     * 直接取剩下最後一輪的這份快照還原，數字不會停留在被丟掉的未來。
      */
     state?: MixState;
     /**
-     * 这一轮结束时的机括存储（与 state 同一套语义，只在 assistant 轮上）。
-     * 有它才谈得上"干净回溯"：机括存储是任意可读写的，不像 turns 那样只增不改，
-     * 砍掉几轮推不出过去的样子，只能当时拍照留档。
+     * 這一輪結束時的機括儲存（與 state 同一套語義，只在 assistant 輪上）。
+     * 有它才談得上"乾淨回溯"：機括儲存是任意可讀寫的，不像 turns 那樣只增不改，
+     * 砍掉幾輪推不出過去的樣子，只能當時拍照留檔。
      *
-     * 只留最近 MIX_STORE_SNAPSHOT_TURNS 轮（见 engine.ts）——存储桶单件上限 100KB，
-     * 逐轮全留会把对局存档撑爆。窗口外的回溯退到现存最早的那份；老对局没有这个
-     * 字段，回溯时维持现状，绝不清空。
+     * 只留最近 MIX_STORE_SNAPSHOT_TURNS 輪（見 engine.ts）——儲存桶單件上限 100KB，
+     * 逐輪全留會把對局存檔撐爆。視窗外的回溯退到現存最早的那份；老對局沒有這個
+     * 欄位，回溯時維持現狀，絕不清空。
      */
     mechanismStore?: Record<string, Record<string, string>>;
     /**
-     * 玩家在机括面板里手改过的桶（materialId → 桶），记在手改发生的那一轮上。
-     * 编辑早先某一轮后要把后面每一轮按原文重画一遍，重画走到这一轮时会拿它再盖一次：
-     * 手改是玩家亲手定的事实，永远压过重画算出来的结果。
+     * 玩家在機括面板裡手改過的桶（materialId → 桶），記在手改發生的那一輪上。
+     * 編輯早先某一輪後要把後面每一輪按原文重畫一遍，重畫走到這一輪時會拿它再蓋一次：
+     * 手改是玩家親手定的事實，永遠壓過重畫算出來的結果。
      */
     mechanismStoreEdits?: Record<string, Record<string, string>>;
     createdAt: number;
 };
 
-/** 对局：一次「角色卡 + 特调」的运行 */
+/** 對局：一次「角色卡 + 特調」的執行 */
 export type MixSession = {
     id: string;
-    /** 开局时的方案快照（防止事后改方案影响旧局回放语义） */
+    /** 開局時的方案快照（防止事後改方案影響舊局回放語義） */
     recipe: MixRecipe;
-    /** 角色名快照（列表展示用，酒柜里的卡被删也不受影响） */
+    /** 角色名快照（列表展示用，酒櫃裡的卡被刪也不受影響） */
     charName: string;
-    /** 用户的名字（{{user}}），空则用默认 */
+    /** 使用者的名字（{{user}}），空則用預設 */
     userName?: string;
-    /** 选用的开场索引 */
+    /** 選用的開場索引 */
     openingIndex: number;
     turns: MixTurn[];
-    /** 当前记住的值（小票里勾了「记住」的项，每轮更新） */
+    /** 當前記住的值（小票裡勾了「記住」的項，每輪更新） */
     state?: MixState;
     /**
-     * 每件机括自己的存储桶（materialId → 键值表），退出再进来还在。
-     * 刻意不随轮次做快照：存储桶上限给到 100KB，逐轮留档会把对局撑爆。
-     * 回溯之后机括看到的还是回溯前的私有记忆——数据包里带了 turnCount，
-     * 需要的话机括可以自己发现轮数倒退并复位。
+     * 每件機括自己的儲存桶（materialId → 鍵值表），退出再進來還在。
+     * 刻意不隨輪次做快照：儲存桶上限給到 100KB，逐輪留檔會把對局撐爆。
+     * 回溯之後機括看到的還是回溯前的私有記憶——資料包裡帶了 turnCount，
+     * 需要的話機括可以自己發現輪數倒退並復位。
      */
     mechanismStore?: Record<string, Record<string, string>>;
     /**
-     * 最后一轮出杯后钩子跑之前的机括存储快照 + 它属于哪一轮。
-     * 编辑原始输出后的「替换重跑」靠它：先回到这轮记账前的底稿再重跑一次钩子，
-     * 原来那笔账自然作废，反复编辑反复同步也只记一笔。只留最后一轮——
-     * 编辑角色回复本来就会把之后的轮全部截掉，编辑完它一定是最后一轮。
+     * 最後一輪出杯後鉤子跑之前的機括儲存快照 + 它屬於哪一輪。
+     * 編輯原始輸出後的「替換重跑」靠它：先回到這輪記賬前的底稿再重跑一次鉤子，
+     * 原來那筆賬自然作廢，反覆編輯反覆同步也只記一筆。只留最後一輪——
+     * 編輯角色回覆本來就會把之後的輪全部截掉，編輯完它一定是最後一輪。
      */
     mechanismStorePrev?: Record<string, Record<string, string>>;
     mechanismStorePrevTurn?: string;
     /**
-     * 玩家自己拖动/缩放过的面板位置（materialId → 摆放），只在这一局有效。
-     * 不写回材料：材料是作者的作品，玩家挪一下自己的屏幕不该改到别人的作品。
+     * 玩家自己拖動/縮放過的面板位置（materialId → 擺放），只在這一局有效。
+     * 不寫回材料：材料是作者的作品，玩家挪一下自己的螢幕不該改到別人的作品。
      */
     panelBox?: Record<string, MixPanelLayout>;
     /**
-     * 按钮位机括面板的开合状态（materialId → 是否展开），按局记忆。
-     * 只对挂在 header/inputbar-* 的机括有意义；关掉的面板不渲染（重开会重载，
-     * 需要留住的状态放机括存储桶里）。
+     * 按鈕位機括面板的開合狀態（materialId → 是否展開），按局記憶。
+     * 只對掛在 header/inputbar-* 的機括有意義；關掉的面板不渲染（重開會過載，
+     * 需要留住的狀態放機括儲存桶裡）。
      */
     panelOpen?: Record<string, boolean>;
     /**
-     * 机括在代码里登记过的对白按钮（materialId → 图标/提示）。按钮位面板关着时代码没跑、登记不到，
-     * 记住上一次登记的，重进对局照样先把按钮画出来。
+     * 機括在程式碼裡登記過的對白按鈕（materialId → 圖示/提示）。按鈕位面板關著時程式碼沒跑、登記不到，
+     * 記住上一次登記的，重進對局照樣先把按鈕畫出來。
      */
     dialogueButtons?: Record<string, MixDialogueButton>;
     /**
-     * 退役的渲染皮（materialId → 渲染 HTML）：局中换小票/尾调那一刻，旧件的
-     * 渲染代码快照进来，被盖了戳的历史轮（MixTurn.ticketId/encoreId）按这份
-     * 皮回放——旧件之后从酒柜删掉也不受影响。每件只存一份，不逐轮存。
+     * 退役的渲染皮（materialId → 渲染 HTML）：局中換小票/尾調那一刻，舊件的
+     * 渲染程式碼快照進來，被蓋了戳的歷史輪（MixTurn.ticketId/encoreId）按這份
+     * 皮回放——舊件之後從酒櫃刪掉也不受影響。每件只存一份，不逐輪存。
      */
     retiredRender?: Record<string, string>;
     /**
-     * 回传上下文轮数上限（一轮 = 一次 AI 回复）。不设 = 全部历史回传；
-     * 设了只把最近 N 轮发给模型——只影响请求内容，存储与界面回放永远完整。
+     * 回傳上下文輪數上限（一輪 = 一次 AI 回覆）。不設 = 全部歷史回傳；
+     * 設了只把最近 N 輪發給模型——隻影響請求內容，儲存與介面回放永遠完整。
      */
     historyLimit?: number;
     /**
-     * 背景观感微调（对局页右上角亮度按钮）：mask = 蒙版亮度 -40~100（0 为默认
-     * 三段蒙版原样，负值在蒙版外再压一层匀黑更暗，100 为完全无蒙版）；
-     * blur = 封面模糊 0~20px。按局保存——不同封面的明暗各不相同，各局各调。
+     * 背景觀感微調（對局頁右上角亮度按鈕）：mask = 蒙版亮度 -40~100（0 為預設
+     * 三段蒙版原樣，負值在蒙版外再壓一層勻黑更暗，100 為完全無蒙版）；
+     * blur = 封面模糊 0~20px。按局儲存——不同封面的明暗各不相同，各局各調。
      */
     bgTune?: { mask: number; blur: number };
     createdAt: number;
@@ -848,8 +848,8 @@ export type MixSession = {
 };
 
 /**
- * 读一轮的状态栏块序列：新格式（ticketRaws）直接用；老数据把单块字段包装成一块，
- * 块的归属沿用换装时盖的戳（没盖过就是缺省 = 跟当前件走）。
+ * 讀一輪的狀態列塊序列：新格式（ticketRaws）直接用；老資料把單塊欄位包裝成一塊，
+ * 塊的歸屬沿用換裝時蓋的戳（沒蓋過就是預設 = 跟當前件走）。
  */
 export function mixTurnTicketBlocks(turn: MixTurn): MixTurnBlock[] {
     if (turn.ticketRaws?.length) return turn.ticketRaws;
@@ -857,7 +857,7 @@ export function mixTurnTicketBlocks(turn: MixTurn): MixTurnBlock[] {
     return [];
 }
 
-/** 读一轮的小剧场块序列（同 mixTurnTicketBlocks） */
+/** 讀一輪的小劇場塊序列（同 mixTurnTicketBlocks） */
 export function mixTurnEncoreBlocks(turn: MixTurn): MixTurnBlock[] {
     if (turn.encoreRaws?.length) return turn.encoreRaws;
     if (turn.encoreRaw) return [{ id: turn.encoreId, raw: turn.encoreRaw }];
@@ -865,9 +865,9 @@ export function mixTurnEncoreBlocks(turn: MixTurn): MixTurnBlock[] {
 }
 
 /**
- * 与云端的关联状态（参考应用市场的显式同步模型）：
- * local = 没上架过；synced = 已上架且本地无改动；dirty = 已上架但本地改动还没同步。
- * 同步是显式动作——本地保存永远不自动推云端，云端也不会反向覆盖本地。
+ * 與雲端的關聯狀態（參考應用市場的顯式同步模型）：
+ * local = 沒上架過；synced = 已上架且本地無改動；dirty = 已上架但本地改動還沒同步。
+ * 同步是顯式動作——本地儲存永遠不自動推雲端，雲端也不會反向覆蓋本地。
  */
 export function mixCloudState(item: { publishedId?: string; publishedAt?: number; updatedAt: number }): "local" | "synced" | "dirty" {
     if (!item.publishedId) return "local";
@@ -875,7 +875,7 @@ export function mixCloudState(item: { publishedId?: string; publishedAt?: number
     return "synced";
 }
 
-/** 生成短 id（本地实体通用） */
+/** 生成短 id（本地實體通用） */
 export function createMixId(prefix: string): string {
     return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }

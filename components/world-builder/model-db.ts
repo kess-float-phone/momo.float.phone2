@@ -1,5 +1,5 @@
 /**
- * 筑境 — 用户模型 IndexedDB 存储
+ * 築境 — 使用者模型 IndexedDB 儲存
  */
 
 const DB_NAME = "world-builder-models";
@@ -12,7 +12,7 @@ export interface UserModel {
   blob: Blob;
   blobUrl?: string; // runtime only, not stored
   createdAt: number;
-  /** 角色化身模型：绑定的角色 id */
+  /** 角色化身模型：繫結的角色 id */
   characterId?: string;
 }
 
@@ -92,7 +92,7 @@ export async function getModelBlob(id: string): Promise<Blob | null> {
   });
 }
 
-/** 获取所有用户自定义分类 */
+/** 獲取所有使用者自定義分類 */
 export async function getUserCategories(): Promise<string[]> {
   const models = await getAllModels();
   const cats = new Set(models.map((m) => m.category));

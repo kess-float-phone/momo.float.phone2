@@ -1,15 +1,15 @@
-// 「收起键盘自动触发回复」的独立配置。
-// 刻意不复用 settings-storage：整个功能只由新增文件 + 少量纯插入组成，
-// 与主设置文件互不影响，全部关闭时行为与原版完全一致。
+// 「收起鍵盤自動觸發回覆」的獨立配置。
+// 刻意不復用 settings-storage：整個功能只由新增檔案 + 少量純插入組成，
+// 與主設定檔案互不影響，全部關閉時行為與原版完全一致。
 //
-// 开关和等待秒数都按聊天窗口（sessionId）各存各的：设置页本来就是单个聊天的，
-// 在哪拨开就只对哪个聊天生效，「这个角色开、那个角色不开」天然成立。
+// 開關和等待秒數都按聊天視窗（sessionId）各存各的：設定頁本來就是單個聊天的，
+// 在哪撥開就只對哪個聊天生效，「這個角色開、那個角色不開」天然成立。
 const CONFIG_KEY = "float_keyboard_auto_send_v1";
 
 export interface KeyboardAutoSendConfig {
-    /** 按会话的开关。缺省 = 关（不改变任何存量行为）。key = sessionId。 */
+    /** 按會話的開關。預設 = 關（不改變任何存量行為）。key = sessionId。 */
     sessionEnabled: Record<string, boolean>;
-    /** 按会话的等待时长（毫秒）。缺省用 DEFAULT_DEBOUNCE_MS。key = sessionId。 */
+    /** 按會話的等待時長（毫秒）。預設用 DEFAULT_DEBOUNCE_MS。key = sessionId。 */
     sessionDebounceMs: Record<string, number>;
 }
 
@@ -57,7 +57,7 @@ function saveConfig(config: KeyboardAutoSendConfig): void {
     try { localStorage.setItem(CONFIG_KEY, JSON.stringify(config)); } catch { /* ignore */ }
 }
 
-/** 该会话是否开启了收起键盘自动触发（缺省关）。 */
+/** 該會話是否開啟了收起鍵盤自動觸發（預設關）。 */
 export function isKeyboardAutoSendEnabled(sessionId: string): boolean {
     return loadKeyboardAutoSendConfig().sessionEnabled[sessionId] === true;
 }
@@ -70,7 +70,7 @@ export function setSessionKeyboardAutoSendEnabled(sessionId: string, enabled: bo
     saveConfig({ ...config, sessionEnabled: enabledMap });
 }
 
-/** 取该会话生效的等待时长：存过用存的，否则用默认 1 秒。 */
+/** 取該會話生效的等待時長：存過用存的，否則用預設 1 秒。 */
 export function getKeyboardAutoSendDebounceMs(sessionId?: string): number {
     const config = loadKeyboardAutoSendConfig();
     if (sessionId && sessionId in config.sessionDebounceMs) {
@@ -79,7 +79,7 @@ export function getKeyboardAutoSendDebounceMs(sessionId?: string): number {
     return DEFAULT_DEBOUNCE_MS;
 }
 
-/** 写该会话的等待时长；传 null 表示清掉、回到默认。 */
+/** 寫該會話的等待時長；傳 null 表示清掉、回到預設。 */
 export function setSessionKeyboardAutoSendDebounce(sessionId: string, ms: number | null): void {
     const config = loadKeyboardAutoSendConfig();
     const debounceMap = { ...config.sessionDebounceMs };

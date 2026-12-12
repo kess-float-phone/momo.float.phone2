@@ -134,9 +134,9 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
           <div className="cp-unified-title-stack">
             <div className="cp-unified-title-row">
               <i className="cp-unified-blink"></i>
-              <span className="cp-unified-title">{payload?.headerTitle || "浏览器"}</span>
+              <span className="cp-unified-title">{payload?.headerTitle || "瀏覽器"}</span>
             </div>
-            <div className="cp-unified-subtitle">{payload?.headerSubtitle || "历史记录与收藏夹"}</div>
+            <div className="cp-unified-subtitle">{payload?.headerSubtitle || "歷史記錄與收藏夾"}</div>
           </div>
 
           <div className="cp-unified-header-right">
@@ -165,7 +165,7 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">正在刷新浏览器</span>
+          <span className="cp-refresh-indicator-text">正在重新整理瀏覽器</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -184,14 +184,14 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
 
         {loaded && !payload && !loading && (
           <div className="cp-browser-status cp-empty-copy">
-            <p>暂无浏览内容</p>
-            <span className="cp-browser-hint">点刷新同步历史记录和收藏夹</span>
+            <p>暫無瀏覽內容</p>
+            <span className="cp-browser-hint">點重新整理同步歷史記錄和收藏夾</span>
           </div>
         )}
 
         {error ? (
           <CheckPhoneDebugErrorCard
-            title="暂时无法解析浏览器内容。"
+            title="暫時無法解析瀏覽器內容。"
             error={error}
             debugParseMode={debugParseMode}
             debugParseError={debugParseError}
@@ -208,14 +208,14 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
                 className={`cp-folder-tab ${activeTab === 'history' ? 'active' : ''}`}
                 onClick={() => setActiveTab('history')}
               >
-                历史记录
+                歷史記錄
               </button>
               <button 
                 type="button" 
                 className={`cp-folder-tab ${activeTab === 'bookmarks' ? 'active' : ''}`}
                 onClick={() => setActiveTab('bookmarks')}
               >
-                收藏夹
+                收藏夾
               </button>
             </div>
 
@@ -234,10 +234,10 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
               </div>
               <div className="cp-browser-list">
               {activeTab === 'history' && history.length === 0 && (
-                <div className="cp-browser-empty-list">无历史记录</div>
+                <div className="cp-browser-empty-list">無歷史記錄</div>
               )}
               {activeTab === 'bookmarks' && bookmarks.length === 0 && (
-                <div className="cp-browser-empty-list">无收藏记录</div>
+                <div className="cp-browser-empty-list">無收藏記錄</div>
               )}
 
               {activeTab === 'history' && history.map((item) => {
@@ -272,7 +272,7 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
                         )}
                         {item.innerThought && (
                           <div className="cp-browser-history-note cp-note-thought">
-                            <b>内心</b>
+                            <b>內心</b>
                             <span><CheckPhoneBilingualText text={item.innerThought} tone="browser" /></span>
                           </div>
                         )}
@@ -322,10 +322,10 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
       </div>
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空浏览器内容？"
-          message="确认后会清空当前浏览器缓存。之后重新刷新时，不会再带入旧浏览内容。"
+          title="清空瀏覽器內容？"
+          message="確認後會清空當前瀏覽器快取。之後重新重新整理時，不會再帶入舊瀏覽內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

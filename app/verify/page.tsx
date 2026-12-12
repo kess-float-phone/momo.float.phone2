@@ -42,12 +42,12 @@ export default function VerifyPage() {
       setCopied(key);
       setTimeout(() => setCopied(current => (current === key ? "" : current)), 1800);
     } catch {
-      setError("复制失败，请长按手动复制。");
+      setError("複製失敗，請長按手動複製。");
     }
   }
 
   useEffect(() => {
-    document.title = "Float · 内测资格申请";
+    document.title = "Float · 內測資格申請";
     try {
       const saved = window.localStorage.getItem(QUERY_CODE_KEY) || "";
       if (saved) {
@@ -64,10 +64,10 @@ export default function VerifyPage() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     if (!picked) { setFile(null); setPreviewUrl(""); return; }
     if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(picked.type)) {
-      setError("只支持 JPG、PNG、WebP 图片。"); return;
+      setError("只支援 JPG、PNG、WebP 圖片。"); return;
     }
     if (picked.size > 4 * 1024 * 1024) {
-      setError("图片过大，请压缩到 4MB 以内再上传。"); return;
+      setError("圖片過大，請壓縮到 4MB 以內再上傳。"); return;
     }
     setFile(picked);
     setPreviewUrl(URL.createObjectURL(picked));
@@ -76,8 +76,8 @@ export default function VerifyPage() {
   async function submit() {
     if (busy) return;
     setError("");
-    if (!contact.trim()) { setError("请填写小红书昵称。"); return; }
-    if (!file) { setError("请上传一张证明图片。"); return; }
+    if (!contact.trim()) { setError("請填寫小紅書暱稱。"); return; }
+    if (!file) { setError("請上傳一張證明圖片。"); return; }
     setBusy(true);
     try {
       const formData = new FormData();
@@ -85,12 +85,12 @@ export default function VerifyPage() {
       formData.set("file", file);
       const response = await fetch("/api/verify/submit", { method: "POST", body: formData });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || "提交失败，请稍后再试。");
+      if (!response.ok || !data.ok) throw new Error(data.error || "提交失敗，請稍後再試。");
       setQueryCode(data.queryCode);
       setCheckCode(data.queryCode);
       try { window.localStorage.setItem(QUERY_CODE_KEY, data.queryCode); } catch { /* ignore */ }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "提交失败，请稍后再试。");
+      setError(err instanceof Error ? err.message : "提交失敗，請稍後再試。");
     } finally {
       setBusy(false);
     }
@@ -101,16 +101,16 @@ export default function VerifyPage() {
     setError("");
     setStatusResult(null);
     const code = checkCode.trim().toUpperCase();
-    if (!code) { setError("请输入查询码。"); return; }
+    if (!code) { setError("請輸入查詢碼。"); return; }
     setBusy(true);
     try {
       const response = await fetch(`/api/verify/status?code=${encodeURIComponent(code)}`);
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || "查询失败，请稍后再试。");
+      if (!response.ok || !data.ok) throw new Error(data.error || "查詢失敗，請稍後再試。");
       setStatusResult({ status: data.status, activationCode: data.activationCode, note: data.note });
       try { window.localStorage.setItem(QUERY_CODE_KEY, code); } catch { /* ignore */ }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "查询失败，请稍后再试。");
+      setError(err instanceof Error ? err.message : "查詢失敗，請稍後再試。");
     } finally {
       setBusy(false);
     }
@@ -119,12 +119,12 @@ export default function VerifyPage() {
   return (
     <main className="vr-root">
       <div className="vr-brand">Float</div>
-      <div className="vr-brand-sub">内测资格申请 · Adult Verification</div>
+      <div className="vr-brand-sub">內測資格申請 · Adult Verification</div>
 
       <section className="vr-card">
         <div className="vr-tabs">
-          <button type="button" className={`vr-tab${tab === "apply" ? " on" : ""}`} onClick={() => { setTab("apply"); setError(""); }}>提交申请</button>
-          <button type="button" className={`vr-tab${tab === "check" ? " on" : ""}`} onClick={() => { setTab("check"); setError(""); }}>查询进度</button>
+          <button type="button" className={`vr-tab${tab === "apply" ? " on" : ""}`} onClick={() => { setTab("apply"); setError(""); }}>提交申請</button>
+          <button type="button" className={`vr-tab${tab === "check" ? " on" : ""}`} onClick={() => { setTab("check"); setError(""); }}>查詢進度</button>
         </div>
 
         {error ? <div className="vr-error">{error}</div> : null}
@@ -133,43 +133,43 @@ export default function VerifyPage() {
           queryCode ? (
             <div>
               <div className="vr-code-box">
-                <div className="vr-code-label">你的查询码 · 请务必保存</div>
+                <div className="vr-code-label">你的查詢碼 · 請務必儲存</div>
                 <div className="vr-code-value">{queryCode}</div>
                 <button type="button" className="vr-copy-btn" onClick={() => copyText(queryCode, "query")}>
-                  {copied === "query" ? "✓ 已复制" : "复制查询码"}
+                  {copied === "query" ? "✓ 已複製" : "複製查詢碼"}
                 </button>
               </div>
               <div className="vr-warn">
-                ⚠️ 查询码是领取激活码的<b>唯一凭证</b>，请立即<b>复制并发给自己</b>（或截图保存）。
-                忘记查询码将无法查到审核结果，只能重新提交申请。
+                ⚠️ 查詢碼是領取啟用碼的<b>唯一憑證</b>，請立即<b>複製併發給自己</b>（或截圖儲存）。
+                忘記查詢碼將無法查到稽核結果，只能重新提交申請。
               </div>
               <div className="vr-note">
-                审核完成后，回到本页「查询进度」输入查询码即可领取激活码。
-                查询码已自动保存在当前浏览器中，但换设备或清缓存后，只能靠你自己保存的找回。
+                稽核完成後，回到本頁「查詢進度」輸入查詢碼即可領取啟用碼。
+                查詢碼已自動儲存在當前瀏覽器中，但換裝置或清快取後，只能靠你自己儲存的找回。
               </div>
               <button type="button" className="vr-btn ghost" onClick={() => { setTab("check"); setStatusResult(null); }}>
-                去查询进度
+                去查詢進度
               </button>
             </div>
           ) : (
             <div>
               <div className="vr-note">
-                为符合内容分级要求，本应用仅向成年人开放内测。请上传一张能证明你已成年的图片
-                （如证件的出生日期部分）。<b>与年龄无关的信息（姓名、证件号、住址等）请遮挡</b>，
-                审核完成后图片会立即删除，不做任何留存。
+                為符合內容分級要求，本應用僅向成年人開放內測。請上傳一張能證明你已成年的圖片
+                （如證件的出生日期部分）。<b>與年齡無關的資訊（姓名、證件號、住址等）請遮擋</b>，
+                稽核完成後圖片會立即刪除，不做任何留存。
               </div>
               <label className="vr-field">
-                <span>小红书昵称（便于审核时对上号）</span>
+                <span>小紅書暱稱（便於稽核時對上號）</span>
                 <input
                   type="text"
                   value={contact}
                   onChange={event => setContact(event.target.value)}
-                  placeholder="填你的小红书昵称"
+                  placeholder="填你的小紅書暱稱"
                   maxLength={120}
                 />
               </label>
               <div className="vr-field">
-                <span>成年证明图片（JPG / PNG / WebP，≤ 4MB）</span>
+                <span>成年證明圖片（JPG / PNG / WebP，≤ 4MB）</span>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -178,22 +178,22 @@ export default function VerifyPage() {
                   onChange={event => pickFile(event.target.files?.[0] ?? null)}
                 />
                 {previewUrl ? (
-                  <img src={previewUrl} alt="预览" className="vr-preview" onClick={() => fileInputRef.current?.click()} />
+                  <img src={previewUrl} alt="預覽" className="vr-preview" onClick={() => fileInputRef.current?.click()} />
                 ) : (
                   <div className="vr-pick" onClick={() => fileInputRef.current?.click()}>
-                    点击选择图片
+                    點選選擇圖片
                   </div>
                 )}
               </div>
               <button type="button" className="vr-btn" disabled={busy} onClick={submit}>
-                {busy ? "提交中…" : "提交申请"}
+                {busy ? "提交中…" : "提交申請"}
               </button>
             </div>
           )
         ) : (
           <div>
             <label className="vr-field">
-              <span>查询码</span>
+              <span>查詢碼</span>
               <input
                 type="text"
                 value={checkCode}
@@ -203,37 +203,37 @@ export default function VerifyPage() {
               />
             </label>
             <button type="button" className="vr-btn" disabled={busy} onClick={check}>
-              {busy ? "查询中…" : "查询"}
+              {busy ? "查詢中…" : "查詢"}
             </button>
             {statusResult ? (
               statusResult.status === "approved" ? (
                 <div className="vr-status approved">
-                  审核已通过 🎉
+                  稽核已通過 🎉
                   <div className="vr-code-box" style={{ margin: "12px 0 0" }}>
-                    <div className="vr-code-label">你的激活码</div>
+                    <div className="vr-code-label">你的啟用碼</div>
                     <div className="vr-code-value">{statusResult.activationCode}</div>
                     <button type="button" className="vr-copy-btn"
                       onClick={() => copyText(statusResult.activationCode || "", "activation")}>
-                      {copied === "activation" ? "✓ 已复制" : "复制激活码"}
+                      {copied === "activation" ? "✓ 已複製" : "複製啟用碼"}
                     </button>
                   </div>
-                  <div style={{ marginTop: 10, fontSize: 12.5 }}>回到登录页，注册时填入即可。</div>
+                  <div style={{ marginTop: 10, fontSize: 12.5 }}>回到登入頁，註冊時填入即可。</div>
                 </div>
               ) : statusResult.status === "rejected" ? (
                 <div className="vr-status rejected">
-                  申请未通过。
+                  申請未通過。
                   {statusResult.note ? <div style={{ marginTop: 6 }}>原因：{statusResult.note}</div> : null}
-                  <div style={{ marginTop: 6, fontSize: 12.5 }}>如有疑问可在群里联系作者，或重新提交申请。</div>
+                  <div style={{ marginTop: 6, fontSize: 12.5 }}>如有疑問可在群裡聯絡作者，或重新提交申請。</div>
                 </div>
               ) : (
-                <div className="vr-status pending">正在飞速审核中...</div>
+                <div className="vr-status pending">正在飛速稽核中...</div>
               )
             ) : null}
           </div>
         )}
       </section>
 
-      <a className="vr-back" href="/">← 返回登录页</a>
+      <a className="vr-back" href="/">← 返回登入頁</a>
       <div className="vr-footer">FLOAT · LIMITED BETA</div>
     </main>
   );

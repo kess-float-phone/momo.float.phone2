@@ -1,8 +1,8 @@
 // lib/llm-http.ts
-// LLM 请求的统一 fetch 出口。所有走 buildProviderRequest 的调用点统一经它发请求：
-//  - 普通 provider：浏览器直连（现状不变）；
-//  - serverProxy 标记（OpenCode 网关）：改发本站 /api/llm-proxy，由服务端转发，
-//    绕过 opencode.ai 未开放浏览器 CORS 的问题。
+// LLM 請求的統一 fetch 出口。所有走 buildProviderRequest 的呼叫點統一經它發請求：
+//  - 普通 provider：瀏覽器直連（現狀不變）；
+//  - serverProxy 標記（OpenCode 閘道器）：改發本站 /api/llm-proxy，由服務端轉發，
+//    繞過 opencode.ai 未開放瀏覽器 CORS 的問題。
 
 import type { LlmRequestPayload } from "./llm-provider-adapter";
 

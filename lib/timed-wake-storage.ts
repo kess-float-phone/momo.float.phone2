@@ -12,7 +12,7 @@ export type TimedWakeSchedule = {
     createdAt: number;
     delayMinutes: number;
     intent: string;
-    /** 创建来源：tool=角色自己约的（"你当时想着"视角）/ user=用户预约（"TA拜托你"视角）。缺省按 tool。 */
+    /** 建立來源：tool=角色自己約的（"你當時想著"視角）/ user=使用者預約（"TA拜託你"視角）。預設按 tool。 */
     source?: "tool" | "user";
 };
 

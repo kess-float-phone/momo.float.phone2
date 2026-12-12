@@ -1,8 +1,8 @@
 import type { CalendarColorKey, CalendarScheduleItem } from "./calendar-types";
 
-const WEEKDAY_LABELS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"] as const;
+const WEEKDAY_LABELS = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"] as const;
 
-/** 时间轴视图默认展示范围（仅影响显示，不再限制数据） */
+/** 時間軸檢視預設展示範圍（僅影響顯示，不再限制資料） */
 export const CALENDAR_HOUR_START = 0;
 export const CALENDAR_HOUR_END = 24;
 
@@ -23,11 +23,11 @@ export function isCalendarColorKey(value: unknown): value is CalendarColorKey {
 
 const EMOJI_SEQUENCE_RE = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/u;
 
-/** 事项 emoji：从输入中提取第一个 emoji 序列；没有 emoji 时返回空串。 */
+/** 事項 emoji：從輸入中提取第一個 emoji 序列；沒有 emoji 時返回空串。 */
 export function sanitizeScheduleEmoji(value: unknown): string {
   if (typeof value !== "string") return "";
   const trimmed = value.trim();
-  if (!trimmed || trimmed === "无") return "";
+  if (!trimmed || trimmed === "無") return "";
   const match = trimmed.match(EMOJI_SEQUENCE_RE);
   return match ? match[0] : "";
 }
@@ -115,8 +115,8 @@ export function normalizeTime(value: string): string | null {
 }
 
 /**
- * 时间段是否有效。历史版本曾把日程限制在 08:00-23:00 并在读取时静默丢弃越界数据；
- * 现已放开为全天可安排，只校验格式合法且开始早于结束。
+ * 時間段是否有效。歷史版本曾把日程限制在 08:00-23:00 並在讀取時靜默丟棄越界資料；
+ * 現已放開為全天可安排，只校驗格式合法且開始早於結束。
  */
 export function isCalendarTimeRangeAllowed(startTime: string, endTime: string): boolean {
   const start = timeToMinutes(startTime);

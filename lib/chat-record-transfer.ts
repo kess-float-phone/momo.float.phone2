@@ -30,7 +30,7 @@ type ChatRecordFile = {
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(reader.error || new Error("媒体读取失败"));
+    reader.onerror = () => reject(reader.error || new Error("媒體讀取失敗"));
     reader.onload = () => resolve(String(reader.result || ""));
     reader.readAsDataURL(blob);
   });
@@ -123,9 +123,9 @@ export async function importChatRecordFile(
 ): Promise<{ inserted: number; skipped: number; mediaRestored: number }> {
   const parsed = JSON.parse(await file.text()) as Partial<ChatRecordFile>;
   if (parsed.type !== "float-chat-records" || parsed.version !== 1 || !Array.isArray(parsed.messages)) {
-    throw new Error("不是有效的 Float 聊天记录文件");
+    throw new Error("不是有效的 Float 聊天記錄檔案");
   }
-  if (parsed.messages.length > 100_000) throw new Error("聊天记录超过 100000 条，请拆分后再导入");
+  if (parsed.messages.length > 100_000) throw new Error("聊天記錄超過 100000 條，請拆分後再匯入");
 
   const mediaReplacements = new Map<string, string>();
   let mediaRestored = 0;
@@ -156,11 +156,11 @@ export async function importChatRecordFile(
   const allReplacements = new Map([...mediaReplacements, ...idReplacements]);
   const baseOrder = loadChatMessages(targetSession.id).length;
   let skipped = parsed.messages.length - validMessages.length;
-  // 先在内存里一次性完成全部字段的改写（媒体引用、消息 ID、目标会话、
-  // 顺序号），再交给批量接口统一落库。旧的逐条 upsert 路径每条消息都会
-  // 触发全量会话预览重算并对 sessions 表排队一次 clear+bulkPut，几千条
-  // 记录就会冻结主线程、堆积上千个清表事务——那是导入后「数据被清空、
-  // 小手机变成初始状态」的直接来源。
+  // 先在記憶體裡一次性完成全部欄位的改寫（媒體引用、訊息 ID、目標會話、
+  // 順序號），再交給批次介面統一落庫。舊的逐條 upsert 路徑每條訊息都會
+  // 觸發全量會話預覽重算並對 sessions 表排隊一次 clear+bulkPut，幾千條
+  // 記錄就會凍結主執行緒、堆積上千個清表事務——那是匯入後「資料被清空、
+  // 小手機變成初始狀態」的直接來源。
   const prepared = validMessages.map((source, index) => {
     const replaced = replaceDeep(source, allReplacements) as ChatMessage;
     return {
@@ -177,9 +177,9 @@ export async function importChatRecordFile(
     inserted = result.insertedCount;
     skipped += result.skippedCount;
   } catch (error) {
-    // 落库失败必须如实抛出（批量写入按块提交，重试时已写入的部分会被
-    // 自动去重跳过），绝不能吞掉错误让用户以为导入成功、重启后数据消失。
-    throw new Error(`聊天记录写入本地数据库失败（已写入的部分在重试时会自动跳过）：${
+    // 落庫失敗必須如實丟擲（批次寫入按塊提交，重試時已寫入的部分會被
+    // 自動去重跳過），絕不能吞掉錯誤讓使用者以為匯入成功、重啟後資料消失。
+    throw new Error(`聊天記錄寫入本地資料庫失敗（已寫入的部分在重試時會自動跳過）：${
       error instanceof Error ? error.message : String(error)
     }`);
   }

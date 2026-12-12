@@ -48,7 +48,7 @@ function resolveGameConfigs(characterId?: string): GameConfigs {
   const activeSlot = resolveBinding(bindings, characterId, GAME_BINDING_APP_ID);
   if (!activeSlot.apiConfigId) {
     throw new ChatEngineError(character
-      ? `No API Configuration bound for ${character.name}. Please go to Settings -> 绑定管理 -> 游戏 to assign one.`
+      ? `No API Configuration bound for ${character.name}. Please go to Settings -> 繫結管理 -> 遊戲 to assign one.`
       : "No API Configuration bound for game.");
   }
 
@@ -82,7 +82,7 @@ export async function buildGameRolePackage(input: {
   if (!configs.character) throw new ChatEngineError(`Character not found: ${input.characterId}`);
 
   const userIdentity = resolveUserIdentity(input.characterId, GAME_BINDING_APP_ID);
-  const userName = userIdentity?.name || "用户";
+  const userName = userIdentity?.name || "使用者";
   const memConfig = loadMemoryConfig();
 
   const shortTerm = input.mode === "full"
@@ -132,10 +132,10 @@ export async function callGameLLM(input: {
   characterId?: string;
 }): Promise<{ content: string; model: string; presetName: string }> {
   const configs = resolveGameConfigs(input.characterId);
-  const characterName = configs.character?.name || "游戏";
+  const characterName = configs.character?.name || "遊戲";
   const userName = input.characterId
-    ? resolveUserIdentity(input.characterId, GAME_BINDING_APP_ID)?.name || "用户"
-    : "用户";
+    ? resolveUserIdentity(input.characterId, GAME_BINDING_APP_ID)?.name || "使用者"
+    : "使用者";
   const content = await sendLLMRequest(configs.apiConfig, configs.preset, input.messages, configs.regexes, {
     characterName,
     userName,
@@ -146,6 +146,6 @@ export async function callGameLLM(input: {
   return {
     content,
     model: configs.apiConfig.defaultModel,
-    presetName: configs.preset?.name || "默认预设",
+    presetName: configs.preset?.name || "內建預設",
   };
 }

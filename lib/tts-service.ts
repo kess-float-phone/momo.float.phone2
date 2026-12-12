@@ -1,4 +1,4 @@
-// lib/tts-service.ts — 语音合成服务
+// lib/tts-service.ts — 語音合成服務
 
 import type { VoiceApiConfig, ContentAppId } from "./settings-types";
 import { loadVoiceConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
@@ -48,7 +48,7 @@ export async function synthesizeSpeech(
 
 // A stalled TTS request (TCP connected but no response — cold start, rate-limit
 // hold, network blip) would otherwise hang forever, since fetch has no default
-// timeout. That froze voice/video calls at "对方正在说话..." until the user
+// timeout. That froze voice/video calls at "對方正在說話..." until the user
 // toggled the mic. Abort after a ceiling so the caller can recover.
 const TTS_TIMEOUT_MS = 120_000;
 
@@ -59,7 +59,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = TTS_
         return await fetch(url, { ...init, signal: controller.signal });
     } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") {
-            throw new Error(`语音合成超时（超过 ${Math.round(timeoutMs / 1000)} 秒无响应）`);
+            throw new Error(`語音合成超時（超過 ${Math.round(timeoutMs / 1000)} 秒無響應）`);
         }
         throw e;
     } finally {
@@ -69,7 +69,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = TTS_
 
 // ── Minimax TTS ─────────────────────────────────────
 
-// MiniMax voice_setting.emotion 支持的取值（speech-01-turbo/hd、speech-02-turbo/hd 等）。
+// MiniMax voice_setting.emotion 支援的取值（speech-01-turbo/hd、speech-02-turbo/hd 等）。
 const MINIMAX_EMOTIONS = new Set([
     "happy", "sad", "angry", "fearful", "disgusted", "surprised", "calm", "neutral", "fluent",
 ]);
@@ -116,8 +116,8 @@ async function synthesizeMinimax(text: string, config: VoiceApiConfig, emotion?:
             stream: false,
             ...(config.languageBoost ? { language_boost: config.languageBoost } : {}),
             voice_setting: voiceSetting,
-            // 44100/256k 是 Minimax 支持的最高档;之前 32000/128k 会把 hd 模型
-            // 的输出压闷(用户反馈"声音糊"),各模型均支持该档位。
+            // 44100/256k 是 Minimax 支援的最高檔;之前 32000/128k 會把 hd 模型
+            // 的輸出壓悶(使用者反饋"聲音糊"),各模型均支援該檔位。
             audio_setting: {
                 sample_rate: 44100,
                 bitrate: 256000,
@@ -129,7 +129,7 @@ async function synthesizeMinimax(text: string, config: VoiceApiConfig, emotion?:
 
     if (!response.ok) {
         const err = await response.json().catch(() => ({}));
-        throw new Error(err.base_resp?.status_msg || `Minimax API 请求失败 (${response.status})`);
+        throw new Error(err.base_resp?.status_msg || `Minimax API 請求失敗 (${response.status})`);
     }
 
     const data = await response.json();
@@ -142,7 +142,7 @@ async function synthesizeMinimax(text: string, config: VoiceApiConfig, emotion?:
         return new Blob([bytes], { type: "audio/mpeg" });
     }
 
-    throw new Error(data.base_resp?.status_msg || "Minimax 未返回音频数据");
+    throw new Error(data.base_resp?.status_msg || "Minimax 未返回音訊資料");
 }
 
 // ── OpenAI TTS ──────────────────────────────────────
@@ -170,7 +170,7 @@ async function synthesizeOpenAI(text: string, config: VoiceApiConfig): Promise<B
 
     if (!response.ok) {
         const errText = await response.text().catch(() => "");
-        throw new Error(`OpenAI TTS 请求失败 (${response.status}): ${errText}`);
+        throw new Error(`OpenAI TTS 請求失敗 (${response.status}): ${errText}`);
     }
 
     const blob = await response.blob();
@@ -218,13 +218,13 @@ export function setTtsVolume(volume: number): void {
     if (_sharedAudio) { try { _sharedAudio.volume = _ttsVolume; } catch { /* ignore */ } }
 }
 
-// ── 通话音频会话开关 ──
-// 只有通话界面在场时才让 Web Audio 上下文保持 running。此前全局点击解锁会把
-// 上下文永久 resume，页面从第一次点击起就一直持有系统音频会话；叠加通话退出
-// 后识别泄漏，整页音频会被钉在"通话模式"（语音条/试听音量巨大且音量键失灵）。
+// ── 通話音訊會話開關 ──
+// 只有通話介面在場時才讓 Web Audio 上下文保持 running。此前全域性點選解鎖會把
+// 上下文永久 resume，頁面從第一次點選起就一直持有系統音訊會話；疊加通話退出
+// 後識別洩漏，整頁音訊會被釘在"通話模式"（語音條/試聽音量巨大且音量鍵失靈）。
 let _callAudioSessionActive = false;
 
-/** 通话界面挂载时置 true、卸载/挂断时置 false（false 时立即挂起空闲的上下文）。 */
+/** 通話介面掛載時置 true、解除安裝/結束通話時置 false（false 時立即掛起空閒的上下文）。 */
 export function setCallAudioSessionActive(active: boolean): void {
     _callAudioSessionActive = active;
     if (!active && _audioCtx && !_activeGain) {
@@ -237,8 +237,8 @@ function getAudioContext(): AudioContext | null {
     const Ctor = (window as any).AudioContext || (window as any).webkitAudioContext;
     if (!Ctor) return null;
     if (!_audioCtx) {
-        // 不要钉 sampleRate:部分 iOS 版本上非硬件采样率的 ctx 会"时钟照走、
-        // 输出全静音"(比闷更糟)。防发闷靠 TTS 请求参数(44100/256k)兜底。
+        // 不要釘 sampleRate:部分 iOS 版本上非硬體取樣率的 ctx 會"時鐘照走、
+        // 輸出全靜音"(比悶更糟)。防發悶靠 TTS 請求引數(44100/256k)兜底。
         try { _audioCtx = new Ctor(); } catch { return null; }
     }
     return _audioCtx;
@@ -255,8 +255,8 @@ function getSharedAudio(): HTMLAudioElement {
 function silentWavUrl(): string {
     // A few ms of 16-bit mono PCM silence — a valid source so play() actually
     // starts (and thus unlocks the element) on iOS.
-    // 采样率用 48kHz 而不是 8kHz：iOS 的系统音频会话采样率会跟着刚播放的媒体走，
-    // 解锁音若是 8kHz，紧接着播的 TTS 会被压到 4kHz 以下而发闷（与保活音同理）。
+    // 取樣率用 48kHz 而不是 8kHz：iOS 的系統音訊會話取樣率會跟著剛播放的媒體走，
+    // 解鎖音若是 8kHz，緊接著播的 TTS 會被壓到 4kHz 以下而發悶（與保活音同理）。
     const sampleRate = 48000;
     const numSamples = 96; // 2ms
     const dataSize = numSamples * 2;
@@ -268,7 +268,7 @@ function silentWavUrl(): string {
     view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
     view.setUint16(32, 2, true); view.setUint16(34, 16, true);
     writeStr(36, "data"); view.setUint32(40, dataSize, true);
-    // 16-bit PCM 静音为 0，ArrayBuffer 默认全 0，无需再写
+    // 16-bit PCM 靜音為 0，ArrayBuffer 預設全 0，無需再寫
     return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
 }
 
@@ -282,7 +282,7 @@ export function unlockAudioPlayback(): void {
 
     // Primary path: resume the Web Audio context within the gesture. Once
     // resumed under a gesture, subsequent programmatic resume()s are allowed.
-    // 非通话期只借这次手势拿"授权"，随即挂起——不让页面平时一直持有音频会话。
+    // 非通話期只借這次手勢拿"授權"，隨即掛起——不讓頁面平時一直持有音訊會話。
     const ctx = getAudioContext();
     if (ctx && ctx.state === "suspended") {
         const keepRunning = _callAudioSessionActive;
@@ -428,8 +428,8 @@ export function playAudioBlob(blob: Blob): { promise: Promise<void>; abort: () =
         (async () => {
             try {
                 if (ctx.state === "suspended") {
-                    // 程序化 resume 在部分安卓浏览器上会被拒绝，甚至让 promise 永远
-                    // 悬着（要等下一次用户手势）。限时等待后检查状态，走不通就回落。
+                    // 程式化 resume 在部分安卓瀏覽器上會被拒絕，甚至讓 promise 永遠
+                    // 懸著（要等下一次使用者手勢）。限時等待後檢查狀態，走不通就回落。
                     await Promise.race([
                         ctx.resume().catch(() => {}),
                         new Promise(r => setTimeout(r, 800)),
@@ -449,9 +449,9 @@ export function playAudioBlob(blob: Blob): { promise: Promise<void>; abort: () =
                 source.onended = finalize;
                 source.start();
             } catch {
-                // Web Audio 走不通（resume 被拒/解码失败等）时回落媒体元素播放：
-                // 宁可这一段绕过「iOS 归还麦克风」的优化，也不要静默无声——
-                // 此前这里直接 finalize，正是「语音条有声、通话没声」的来源之一。
+                // Web Audio 走不通（resume 被拒/解碼失敗等）時回落媒體元素播放：
+                // 寧可這一段繞過「iOS 歸還麥克風」的最佳化，也不要靜默無聲——
+                // 此前這裡直接 finalize，正是「語音條有聲、通話沒聲」的來源之一。
                 if (settled) return;
                 cleanupWebAudio();
                 const fallback = playAudioBlobElement(blob);

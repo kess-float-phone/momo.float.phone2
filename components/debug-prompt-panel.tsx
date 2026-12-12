@@ -90,7 +90,7 @@ type FloatingDragState = FloatingPosition & {
 
 function stringifyContent(content: UnifiedMessage["content"]): string {
     if (typeof content === "string") return content;
-    return content.map(p => p.type === "text" ? p.text : "[图片]").join("\n");
+    return content.map(p => p.type === "text" ? p.text : "[圖片]").join("\n");
 }
 
 function splitMarkerBadges(marker?: string): string[] {
@@ -169,9 +169,9 @@ export function DebugPromptPanel() {
     const [xiaohongshuMode, setXiaohongshuMode] = useState<"activity" | "reaction" | "comment" | "mention">("activity");
     const [coCreateMode, setCoCreateMode] = useState<CoCreateMode>("write");
     const [shoppingMode, setShoppingMode] = useState<"catalog" | "search">("catalog");
-    const [shoppingQuery, setShoppingQuery] = useState("礼物");
+    const [shoppingQuery, setShoppingQuery] = useState("禮物");
     const [interviewMode, setInterviewMode] = useState<"opening" | "host" | "answer" | "article">("opening");
-    const [interviewTheme, setInterviewTheme] = useState("一次关于在场的采访");
+    const [interviewTheme, setInterviewTheme] = useState("一次關於在場的採訪");
     const [adventureWorldId, setAdventureWorldId] = useState<string>("");
     const [adventureStorageVersion, setAdventureStorageVersion] = useState(0);
     const [adventureInstructionMode, setAdventureInstructionMode] = useState<"turn" | "exit">("turn");
@@ -182,8 +182,8 @@ export function DebugPromptPanel() {
     const [expandedIdx, setExpandedIdx] = useState<Set<number>>(new Set());
     const [badgesShownIdx, setBadgesShownIdx] = useState<Set<number>>(new Set());
     const scrollRef = useRef<HTMLDivElement>(null);
-    // 聊天存储是异步水合的：面板可能在水合完成前就算出空的会话列表，
-    // 之后不点进聊天室依赖不变化，列表永远是空的。这里等水合完成后主动刷新一次。
+    // 聊天儲存是非同步水合的：面板可能在水合完成前就算出空的會話列表，
+    // 之後不點進聊天室依賴不變化，列表永遠是空的。這裡等水合完成後主動重新整理一次。
     const [sessionsVersion, setSessionsVersion] = useState(0);
     useEffect(() => {
         let cancelled = false;
@@ -197,7 +197,7 @@ export function DebugPromptPanel() {
         const sessions = loadChatSessions();
         const chars = loadCharacters();
         const charNameById = new Map(chars.map(c => [c.id, c.name]));
-        // 不列出已删除角色的残留单聊，也不列出没有任何有效角色的空群聊。
+        // 不列出已刪除角色的殘留單聊，也不列出沒有任何有效角色的空群聊。
         return sessions
             .filter(session => session.isGroup
                 ? (session.participantIds || []).some(id => charNameById.has(id))
@@ -377,9 +377,9 @@ export function DebugPromptPanel() {
         setLoading(true);
         try {
             if (offlinePreviewMode) {
-                // 线下模式：历史来自「线下轮次」，assistant 内容为 <content>+摘要 XML，
-                // 与 chat-room 真实线下生成完全一致（appTags 带 offline）。
-                // 空历史也允许预览：看的就是首条线下消息发出前的完整提示词
+                // 線下模式：歷史來自「線下輪次」，assistant 內容為 <content>+摘要 XML，
+                // 與 chat-room 真實線下生成完全一致（appTags 帶 offline）。
+                // 空歷史也允許預覽：看的就是首條線下訊息發出前的完整提示詞
                 const offlineTurns = loadChatOfflineTurns(activeChatSession.id);
                 const offlineHistory = buildOfflinePromptHistory(activeChatSession, offlineTurns, offlinePendingText);
                 if (activeChatSession.isGroup) {
@@ -486,7 +486,7 @@ export function DebugPromptPanel() {
                 result = await previewMomentsPostPrompt(selectedCharId);
             } else {
                 if (!selectedPostId) {
-                    setError("请先选择一条帖子");
+                    setError("請先選擇一條帖子");
                     setLoading(false);
                     return;
                 }
@@ -499,7 +499,7 @@ export function DebugPromptPanel() {
                 }
             }
             if (!result) {
-                setError("无法生成预览，请检查角色是否绑定了API和预设");
+                setError("無法生成預覽，請檢查角色是否綁定了API和預設");
                 setLoading(false);
                 return;
             }
@@ -526,16 +526,16 @@ export function DebugPromptPanel() {
             } else if (extraAppId === "reading") {
                 const book = loadBooks().find(item => item.id === readingBookId);
                 const chapter = readingChapters.find(item => String(item.index) === readingChapterIndex);
-                if (!book || !chapter) throw new Error("请先选择书籍与章节");
+                if (!book || !chapter) throw new Error("請先選擇書籍與章節");
                 const annotations = await loadAnnotations(book.id, chapter.index);
                 if (readingMode === "discuss") {
                     const session = chatSessionOptions.find(option => !option.session.isGroup && option.session.contactId === extraCharacterId)?.session;
-                    if (!session) throw new Error("没有找到这个角色的聊天会话，无法预览阅读对话");
+                    if (!session) throw new Error("沒有找到這個角色的聊天會話，無法預覽閱讀對話");
                     result = await previewReadingDiscussPrompt(session, book, {
                         chapterTitle: chapter.title,
                         chapterContent: [
-                            "当前阅读中心：整章",
-                            "本次上下文范围：整章",
+                            "當前閱讀中心：整章",
+                            "本次上下文範圍：整章",
                             "",
                             chapter.paragraphs.map((paragraph, index) => `[${index + 1}] ${paragraph}`).join("\n\n"),
                         ].join("\n"),
@@ -574,7 +574,7 @@ export function DebugPromptPanel() {
                     transcript: [],
                 });
             } else {
-                if (!selectedAdventureSave) throw new Error("请先选择一个有存档的冒险世界");
+                if (!selectedAdventureSave) throw new Error("請先選擇一個有存檔的冒險世界");
                 const agent = selectedAdventureSave.agents.find(item => item.characterId === extraCharacterId);
                 const sharedUserIdentity = selectedAdventureSave.agents.length > 1 ? resolveUserIdentity(undefined, "adventure") : undefined;
                 result = await previewAdventureCompanionPromptPayload(
@@ -583,7 +583,7 @@ export function DebugPromptPanel() {
                     sharedUserIdentity,
                     agent?.affinity,
                     adventureInstructionMode === "exit"
-                        ? { instruction: "{{user}}刚才决定离开当前事件，不再继续。请以你的身份回应{{user}}的离开：你会说什么、有什么反应、接下来是否跟随/挽留/沉默旁观。" }
+                        ? { instruction: "{{user}}剛才決定離開當前事件，不再繼續。請以你的身份回應{{user}}的離開：你會說什麼、有什麼反應、接下來是否跟隨/挽留/沉默旁觀。" }
                         : undefined,
                 );
             }
@@ -629,7 +629,7 @@ export function DebugPromptPanel() {
             width: window.innerWidth,
             height: window.innerHeight,
         };
-        // 始终使用未变换的纯净布局坐标：优先使用 state 中的位置，若初始未拖拽则取 offsetLeft / offsetTop（不受 CSS transform 影响）
+        // 始終使用未變換的純淨佈局座標：優先使用 state 中的位置，若初始未拖拽則取 offsetLeft / offsetTop（不受 CSS transform 影響）
         const left = currentPos ? currentPos.left : button.offsetLeft;
         const top = currentPos ? currentPos.top : button.offsetTop;
         return {
@@ -646,7 +646,7 @@ export function DebugPromptPanel() {
         const isDual = floatingDockEnabled && quickActionEnabled && enabled;
         const isPromptPrimary = !isDual || dockState.primaryTool === "prompt-viewer";
         if (dockState.isExpanded || (isDual && !isPromptPrimary)) {
-            // 双球模式下且并非当前停靠主球，或处于展开挑选态时，不接受拖拽
+            // 雙球模式下且並非當前停靠主球，或處於展開挑選態時，不接受拖拽
             return;
         }
         event.stopPropagation();
@@ -663,7 +663,7 @@ export function DebugPromptPanel() {
             maxTop: bounds.maxTop,
             moved: false,
         };
-        // 不在 pointerDown 立即 setDraggingFloatingButton(true)，避免普通点击时瞬间取消 is-docked 产生动画抖动
+        // 不在 pointerDown 立即 setDraggingFloatingButton(true)，避免普通點選時瞬間取消 is-docked 產生動畫抖動
         button.setPointerCapture(event.pointerId);
     }
 
@@ -674,7 +674,7 @@ export function DebugPromptPanel() {
         const deltaX = event.clientX - drag.startClientX;
         const deltaY = event.clientY - drag.startClientY;
         if (!drag.moved) {
-            // 超过 3px 移动阈值才判定为拖拽，杜绝手指/鼠标微小震颤把贴边位移写入 floatingPosition
+            // 超過 3px 移動閾值才判定為拖拽，杜絕手指/滑鼠微小震顫把貼邊位移寫入 floatingPosition
             if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) {
                 drag.moved = true;
                 setDraggingFloatingButton(true);
@@ -754,8 +754,8 @@ export function DebugPromptPanel() {
     const debugTabs: [DebugMode, string][] = [
         ["chat", activeChatSession?.isGroup ? "群聊" : "聊天"],
         ["moments", "朋友圈"],
-        ["calendar", "日历"],
-        ["story", "剧情"],
+        ["calendar", "日曆"],
+        ["story", "劇情"],
         ["vn", "漫卷"],
         ...EXTRA_PROMPT_APPS.map(app => [app.id, app.label] as [DebugMode, string]),
     ];
@@ -903,7 +903,7 @@ export function DebugPromptPanel() {
         <button
             type="button"
             className={buttonClass}
-            aria-label={isPanelOpen ? "关闭提示词查看器" : "打开提示词查看器"}
+            aria-label={isPanelOpen ? "關閉提示詞檢視器" : "開啟提示詞檢視器"}
             data-positioned={(isDual ? !!anchor : !!floatingPosition) ? "" : undefined}
             data-dragging={draggingFloatingButton ? "" : undefined}
             data-dock-side={floatingDockEnabled ? dockSide : undefined}
@@ -924,38 +924,38 @@ export function DebugPromptPanel() {
 
     const renderCharSelect = (value: string, onChange: (v: string) => void) => (
         <select value={value} onChange={e => onChange(e.target.value)} className="pv-select">
-            <option value="">选择角色...</option>
+            <option value="">選擇角色...</option>
             {charOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
     );
 
     const renderPreviewBtn = (onClick: () => void, disabled: boolean) => (
         <button onClick={onClick} disabled={disabled} className="pv-btn pv-btn-primary">
-            {loading ? "加载中..." : "预览"}
+            {loading ? "載入中..." : "預覽"}
         </button>
     );
 
     const getExtraPreviewWarning = () => {
         if (extraAppId === "reading") {
-            return "实际上下文以阅读实际场景注入，不按章节注入，此处仅为模拟";
+            return "實際上下文以閱讀實際場景注入，不按章節注入，此處僅為模擬";
         }
         if (extraAppId === "dwelling" && dwellingMode === "explore") {
-            return "实际上下文以栖所当前点击的房间、家具和物品注入，此处仅用首个物品模拟";
+            return "實際上下文以棲所當前點選的房間、傢俱和物品注入，此處僅用首個物品模擬";
         }
         if (extraAppId === "notewall" && noteWallMode === "reply") {
-            return "实际上下文以便签墙真实触发的便签和评论注入，此处仅取候选便签模拟";
+            return "實際上下文以便籤牆真實觸發的便籤和評論注入，此處僅取候選便籤模擬";
         }
         if (extraAppId === "xiaohongshu") {
-            return "实际上下文以小红书当前触发的笔记、评论或@注入，此处仅取现有数据模拟";
+            return "實際上下文以小紅書當前觸發的筆記、評論或@注入，此處僅取現有資料模擬";
         }
         if (extraAppId === "cocreate") {
-            return "实际上下文以共创当前会话和刚发送内容注入，此处仅基于已保存会话模拟";
+            return "實際上下文以共創當前會話和剛傳送內容注入，此處僅基於已儲存會話模擬";
         }
         if (extraAppId === "interview") {
-            return "实际上下文以在场采访流程和已有转录注入，此处仅用空转录模拟";
+            return "實際上下文以在場採訪流程和已有轉錄注入，此處僅用空轉錄模擬";
         }
         if (extraAppId === "adventure") {
-            return "实际上下文以冒险当前事件、队伍状态和本轮行为注入，此处仅基于最近存档模拟";
+            return "實際上下文以冒險當前事件、隊伍狀態和本輪行為注入，此處僅基於最近存檔模擬";
         }
         return null;
     };
@@ -970,7 +970,7 @@ export function DebugPromptPanel() {
             {extraAppId !== "shopping" && renderCharSelect(extraCharacterId, setExtraCharacterId)}
             {extraAppId === "checkphone" && (
                 <select value={checkPhoneAppId} onChange={e => setCheckPhoneAppId(e.target.value as CheckPhoneAppId | "manifest")} className="pv-select">
-                    <option value="manifest">桌面清单</option>
+                    <option value="manifest">桌面清單</option>
                     {Object.values(CHECKPHONE_APP_SPECS).map(spec => (
                         <option key={spec.id} value={spec.id}>{spec.label}</option>
                     ))}
@@ -979,15 +979,15 @@ export function DebugPromptPanel() {
             {extraAppId === "reading" && (
                 <>
                     <select value={readingMode} onChange={e => setReadingMode(e.target.value as "annotate" | "discuss")} className="pv-select">
-                        <option value="annotate">批注</option>
-                        <option value="discuss">对话</option>
+                        <option value="annotate">批註</option>
+                        <option value="discuss">對話</option>
                     </select>
                     <select value={readingBookId} onChange={e => setReadingBookId(e.target.value)} className="pv-select">
-                        <option value="">选择书籍...</option>
+                        <option value="">選擇書籍...</option>
                         {readingBookOptions.map(book => <option key={book.id} value={book.id}>{book.title}</option>)}
                     </select>
                     <select value={readingChapterIndex} onChange={e => setReadingChapterIndex(e.target.value)} className="pv-select">
-                        <option value="">选择章节...</option>
+                        <option value="">選擇章節...</option>
                         {readingChapters.map(chapter => (
                             <option key={chapter.id} value={String(chapter.index)}>{chapter.title}</option>
                         ))}
@@ -996,64 +996,64 @@ export function DebugPromptPanel() {
             )}
             {extraAppId === "dwelling" && (
                 <select value={dwellingMode} onChange={e => setDwellingMode(e.target.value as DwellingRefreshMode | "explore")} className="pv-select">
-                    <option value="full">完整栖所</option>
-                    <option value="items">刷新物品</option>
+                    <option value="full">完整棲所</option>
+                    <option value="items">重新整理物品</option>
                     <option value="explore">探索物品</option>
                 </select>
             )}
             {extraAppId === "notewall" && (
                 <select value={noteWallMode} onChange={e => setNoteWallMode(e.target.value as "note" | "reply")} className="pv-select">
-                    <option value="note">生成便签</option>
-                    <option value="reply">回复便签</option>
+                    <option value="note">生成便籤</option>
+                    <option value="reply">回覆便籤</option>
                 </select>
             )}
             {extraAppId === "xiaohongshu" && (
                 <select value={xiaohongshuMode} onChange={e => setXiaohongshuMode(e.target.value as "activity" | "reaction" | "comment" | "mention")} className="pv-select">
-                    <option value="activity">浏览互动</option>
-                    <option value="reaction">回应用户笔记</option>
-                    <option value="comment">回复评论</option>
-                    <option value="mention">回复@</option>
+                    <option value="activity">瀏覽互動</option>
+                    <option value="reaction">回應使用者筆記</option>
+                    <option value="comment">回覆評論</option>
+                    <option value="mention">回覆@</option>
                 </select>
             )}
             {extraAppId === "cocreate" && (
                 <select value={coCreateMode} onChange={e => setCoCreateMode(e.target.value as CoCreateMode)} className="pv-select">
-                    <option value="write">写作</option>
-                    <option value="discuss">讨论</option>
+                    <option value="write">寫作</option>
+                    <option value="discuss">討論</option>
                 </select>
             )}
             {extraAppId === "shopping" && (
                 <>
                     <select value={shoppingMode} onChange={e => setShoppingMode(e.target.value as "catalog" | "search")} className="pv-select">
-                        <option value="catalog">首页推荐</option>
-                        <option value="search">搜索结果</option>
+                        <option value="catalog">首頁推薦</option>
+                        <option value="search">搜尋結果</option>
                     </select>
                     {shoppingMode === "search" && (
-                        <input value={shoppingQuery} onChange={e => setShoppingQuery(e.target.value)} className="pv-select" placeholder="搜索词" />
+                        <input value={shoppingQuery} onChange={e => setShoppingQuery(e.target.value)} className="pv-select" placeholder="搜尋詞" />
                     )}
                 </>
             )}
             {extraAppId === "interview" && (
                 <>
                     <select value={interviewMode} onChange={e => setInterviewMode(e.target.value as "opening" | "host" | "answer" | "article")} className="pv-select">
-                        <option value="opening">开场提问</option>
-                        <option value="host">主持人追问</option>
-                        <option value="answer">嘉宾回答</option>
-                        <option value="article">专栏成稿</option>
+                        <option value="opening">開場提問</option>
+                        <option value="host">主持人追問</option>
+                        <option value="answer">嘉賓回答</option>
+                        <option value="article">專欄成稿</option>
                     </select>
-                    <input value={interviewTheme} onChange={e => setInterviewTheme(e.target.value)} className="pv-select" placeholder="在场主题" />
+                    <input value={interviewTheme} onChange={e => setInterviewTheme(e.target.value)} className="pv-select" placeholder="在場主題" />
                 </>
             )}
             {extraAppId === "adventure" && (
                 <>
                     <select value={adventureWorldId} onChange={e => setAdventureWorldId(e.target.value)} className="pv-select">
-                        <option value="">选择冒险世界...</option>
+                        <option value="">選擇冒險世界...</option>
                         {adventureWorldOptions.map(world => (
                             <option key={world.id} value={world.id}>{world.skeleton.world.name || "未命名世界"}</option>
                         ))}
                     </select>
                     <select value={adventureInstructionMode} onChange={e => setAdventureInstructionMode(e.target.value as "turn" | "exit")} className="pv-select">
                         <option value="turn">角色宣言</option>
-                        <option value="exit">离开回应</option>
+                        <option value="exit">離開回應</option>
                     </select>
                 </>
             )}
@@ -1068,10 +1068,10 @@ export function DebugPromptPanel() {
             <div className="pv-panel" onPointerDown={e => e.stopPropagation()}>
             {/* Header */}
             <div className="pv-header">
-                <span className="pv-header-title">提示词查看器</span>
+                <span className="pv-header-title">提示詞檢視器</span>
                 {resultMeta && <span className="pv-header-meta">{resultMeta.characterName}</span>}
                 <span style={{ flex: 1 }} />
-                <button type="button" className="pv-close-btn" aria-label="关闭" onClick={(e) => { e.stopPropagation(); handleClosePanel(); }}>
+                <button type="button" className="pv-close-btn" aria-label="關閉" onClick={(e) => { e.stopPropagation(); handleClosePanel(); }}>
                     <X size={18} strokeWidth={2} />
                 </button>
             </div>
@@ -1095,30 +1095,30 @@ export function DebugPromptPanel() {
                             onChange={e => setSelectedChatSessionId(e.target.value)}
                             className="pv-select"
                         >
-                            <option value="">选择聊天...</option>
+                            <option value="">選擇聊天...</option>
                             {chatSessionOptions.map(option => (
                                 <option key={option.session.id} value={option.session.id}>{option.label}</option>
                             ))}
                         </select>
                         <button onClick={handleChatPreview} disabled={loading || !activeChatSession} className="pv-btn pv-btn-primary">
-                            {loading ? "加载中..." : "预览 Prompt"}
+                            {loading ? "載入中..." : "預覽 Prompt"}
                         </button>
                         {activeChatSession && !activeChatSession.isGroup && (
                             <button onClick={() => setFollowUpMode(f => !f)} className="pv-toggle" {...(followUpMode ? { "data-active": "" } : {})}>
-                                {followUpMode ? "追发 ON" : "追发 OFF"}
+                                {followUpMode ? "追發 ON" : "追發 OFF"}
                             </button>
                         )}
                         {activeChatSession && (
                             <>
                                 <button onClick={() => { setOfflinePreviewMode(v => !v); }} className="pv-toggle" {...(offlinePreviewMode ? { "data-active": "" } : {})}>
-                                    {offlinePreviewMode ? "线下 ON" : "线下 OFF"}
+                                    {offlinePreviewMode ? "線下 ON" : "線下 OFF"}
                                 </button>
                                 {offlinePreviewMode && (
                                     <input
                                         value={offlinePendingText}
                                         onChange={e => setOfflinePendingText(e.target.value)}
                                         className="pv-select"
-                                        placeholder="输入下一条线下消息（可选）"
+                                        placeholder="輸入下一條線下訊息（可選）"
                                     />
                                 )}
                             </>
@@ -1128,15 +1128,15 @@ export function DebugPromptPanel() {
                 {mode === "moments" && (
                     <>
                         <select value={momentsType} onChange={e => setMomentsType(e.target.value as "post" | "comment" | "npc" | "reply")} className="pv-select">
-                            <option value="post">发帖</option>
-                            <option value="comment">评论</option>
-                            <option value="npc">NPC互动</option>
-                            <option value="reply">回复</option>
+                            <option value="post">發帖</option>
+                            <option value="comment">評論</option>
+                            <option value="npc">NPC互動</option>
+                            <option value="reply">回覆</option>
                         </select>
                         {renderCharSelect(selectedCharId, setSelectedCharId)}
                         {(momentsType !== "post") && (
                             <select value={selectedPostId} onChange={e => setSelectedPostId(e.target.value)} className="pv-select">
-                                <option value="">选择帖子...</option>
+                                <option value="">選擇帖子...</option>
                                 {postOptions.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
                             </select>
                         )}
@@ -1165,7 +1165,7 @@ export function DebugPromptPanel() {
                 {isExtraPromptMode(mode) && renderExtraControls()}
                 {displayMessages.length > 0 && (
                     <button onClick={allMessagesExpanded ? collapseAll : expandAll} className="pv-btn pv-btn-ghost">
-                        {allMessagesExpanded ? "全部折叠" : "全部展开"}
+                        {allMessagesExpanded ? "全部摺疊" : "全部展開"}
                     </button>
                 )}
                 {resultMeta && (
@@ -1195,7 +1195,7 @@ export function DebugPromptPanel() {
                                     <button
                                         type="button"
                                         className="pv-msg-badge-toggle"
-                                        aria-label={badgesVisible ? "收起组成标签" : "展开组成标签"}
+                                        aria-label={badgesVisible ? "收起組成標籤" : "展開組成標籤"}
                                         {...(badgesVisible ? { "data-active": "" } : {})}
                                         onClick={e => { e.stopPropagation(); toggleBadges(idx); }}
                                     >
@@ -1232,15 +1232,15 @@ export function DebugPromptPanel() {
                     <div className="pv-empty">
                         {mode === "chat"
                             ? (activeChatSession
-                                ? (offlinePreviewMode ? "点击「预览 Prompt」查看线下模式的真实提示词（含 <content> 与摘要 XML）" : "点击「预览 Prompt」查看下一轮会发送的真实提示词")
-                                : "选择聊天对象后点击「预览 Prompt」")
-                            : mode === "moments" ? "选择角色后点击「预览」查看朋友圈 Prompt"
-                            : mode === "calendar" ? "选择角色与日期后点击「预览」"
-                            : mode === "vn" ? "选择角色后点击「预览」查看漫卷 Prompt"
-                            : mode === "story" ? "选择角色后点击「预览」查看剧情 Prompt"
+                                ? (offlinePreviewMode ? "點選「預覽 Prompt」檢視線下模式的真實提示詞（含 <content> 與摘要 XML）" : "點選「預覽 Prompt」檢視下一輪會發送的真實提示詞")
+                                : "選擇聊天物件後點擊「預覽 Prompt」")
+                            : mode === "moments" ? "選擇角色後點擊「預覽」檢視朋友圈 Prompt"
+                            : mode === "calendar" ? "選擇角色與日期後點擊「預覽」"
+                            : mode === "vn" ? "選擇角色後點擊「預覽」檢視漫卷 Prompt"
+                            : mode === "story" ? "選擇角色後點擊「預覽」檢視劇情 Prompt"
                             : isExtraPromptMode(mode)
-                                ? EXTRA_PROMPT_APPS.find(app => app.id === mode)?.emptyText ?? "选择 APP 后点击「预览」"
-                                : "选择 APP 后点击「预览」"
+                                ? EXTRA_PROMPT_APPS.find(app => app.id === mode)?.emptyText ?? "選擇 APP 後點擊「預覽」"
+                                : "選擇 APP 後點擊「預覽」"
                         }
                     </div>
                 )}
@@ -1251,8 +1251,8 @@ export function DebugPromptPanel() {
                 <>
                     <div className="pv-divider" />
                     <div className="pv-footer">
-                        <span>{displayMessages.length} 条消息</span>
-                        <span>{totalChars.toLocaleString()} 字符</span>
+                        <span>{displayMessages.length} 條訊息</span>
+                        <span>{totalChars.toLocaleString()} 字元</span>
                         <span>~{estimatedTokens.toLocaleString()} tokens</span>
                     </div>
                 </>

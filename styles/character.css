@@ -1,4 +1,4 @@
-/* ── 角色 App (照片墙与绝密档案) ── */
+/* ── 角色 App (照片牆與絕密檔案) ── */
 
 .char-app {
   display: flex;
@@ -41,9 +41,9 @@
   border: none;
 }
 
-/* ── 列表视图（照片墙） ── */
+/* ── 列表檢視（照片牆） ── */
 
-/* 顶部纸胶带基础样式 */
+/* 頂部紙膠帶基礎樣式 */
 .char-polaroid-tape-base {
   position: absolute;
   top: -10px;
@@ -57,18 +57,18 @@
   mix-blend-mode: multiply;
 }
 
-/* 白色纸胶带 */
+/* 白色紙膠帶 */
 .char-polaroid-tape-white {
   background: rgba(240, 240, 240, 0.9);
   backdrop-filter: blur(2px);
 }
 
-/* 红色绝密胶带 */
+/* 紅色絕密膠帶 */
 .char-polaroid-tape-red {
   background: rgba(184, 59, 59, 0.85);
 }
 
-/* 黑色电工胶带 */
+/* 黑色電工膠帶 */
 .char-polaroid-tape-black {
   background: rgba(30, 30, 30, 0.95);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
@@ -108,10 +108,10 @@
   transform-style: flat;
   position: absolute;
   width: 130px;
-  /* 固定尺寸，适合散落布局 */
+  /* 固定尺寸，適合散落佈局 */
 }
 
-/* 设置不同的拍立得长宽比例 */
+/* 設定不同的拍立得長寬比例 */
 .char-polaroid.ratio-square .char-polaroid-img-wrapper {
   aspect-ratio: 1/1;
 }
@@ -132,7 +132,7 @@
   aspect-ratio: 9/16;
 }
 
-/* 绝密便签块 */
+/* 絕密便籤塊 */
 .char-sticky-note {
   position: absolute;
   padding: 10px;
@@ -146,7 +146,7 @@
 .char-sticky-note[data-color="yellow"] { background: #fdf5c9; width: 110px; }
 .char-sticky-note[data-color="blue"]   { background: #d4e8ec; width: 120px; }
 
-/* 碎纸片 / 档案纸 */
+/* 碎紙片 / 檔案紙 */
 .char-paper-scrap {
   position: absolute;
   background: var(--c-panel);
@@ -161,7 +161,7 @@
   border-left: 3px solid #b83b3b;
 }
 
-/* 撕裂边缘的笔记本纸 */
+/* 撕裂邊緣的筆記本紙 */
 .char-paper-torn {
   position: absolute;
   background: var(--c-page-body-bg);
@@ -177,7 +177,7 @@
   background-size: 100% 1.2em;
 }
 
-/* 带有网格背景的调查记录纸 */
+/* 帶有網格背景的調查記錄紙 */
 .char-paper-grid {
   position: absolute;
   background: var(--c-panel);
@@ -195,7 +195,7 @@
   background-size: 10px 10px;
 }
 
-/* A4档案纸样式 (背景用大块纸) */
+/* A4檔案紙樣式 (背景用大塊紙) */
 .char-paper-a4 {
   position: absolute;
   background: var(--c-panel);
@@ -213,7 +213,7 @@
   overflow: hidden;
 }
 
-/* 红色印章 */
+/* 紅色印章 */
 .char-stamp-red {
   position: absolute;
   color: rgba(220, 50, 50, 0.7);
@@ -229,7 +229,7 @@
   pointer-events: none;
 }
 
-/* 黑色涂抹遮挡 (Redacted) */
+/* 黑色塗抹遮擋 (Redacted) */
 .char-redacted {
   background-color: #1a1a1a;
   color: transparent !important;
@@ -239,7 +239,7 @@
   margin: 0 2px;
 }
 
-/* 模拟条形码 */
+/* 模擬條形碼 */
 .char-barcode {
   display: block;
   height: 24px;
@@ -256,7 +256,7 @@
   opacity: 0.8;
 }
 
-/* 表单复选框 */
+/* 表單核取方塊 */
 .char-checkbox-list {
   list-style: none;
   padding: 0;
@@ -281,7 +281,7 @@
   background: var(--c-text-title);
 }
 
-/* 档案顶部 Header */
+/* 檔案頂部 Header */
 .char-paper-header {
   border-bottom: 2px solid var(--c-input-border);
   padding-bottom: 5px;
@@ -293,7 +293,7 @@
   justify-content: space-between;
 }
 
-/* 纸张做旧：中间折痕 */
+/* 紙張做舊：中間摺痕 */
 .char-paper-crease {
   position: absolute;
   top: 0;
@@ -305,19 +305,19 @@
   z-index: 5;
 }
 
-/* 纸张做旧：烧焦的边缘 (通过不规则阴影和内发光模拟) */
+/* 紙張做舊：燒焦的邊緣 (通過不規則陰影和內發光模擬) */
 .char-burnt-edges {
   box-shadow: inset 0 0 15px rgba(139, 69, 19, 0.4), 0 0 5px rgba(0, 0, 0, 0.2) !important;
   border: 1px solid rgba(139, 69, 19, 0.3) !important;
   border-radius: 2px 4px 1px 3px;
 }
 
-/* 红色马克笔圈画 (手绘感圆形) */
+/* 紅色馬克筆圈畫 (手繪感圓形) */
 .char-marker-circle {
   position: absolute;
   border: 2px solid #e53935;
   border-radius: 50% 40% 60% 50% / 50% 60% 40% 50%;
-  /* 不规则椭圆 */
+  /* 不規則橢圓 */
   width: 120%;
   height: 140%;
   top: -20%;
@@ -328,11 +328,11 @@
   mix-blend-mode: multiply;
 }
 
-/* 手写批注字体 */
+/* 手寫批註字型 */
 .char-handwriting {
   font-family: 'Caveat', 'Bradley Hand', 'Comic Sans MS', cursive;
   color: #000080;
-  /* 深蓝色圆珠笔墨水 */
+  /* 深藍色圓珠筆墨水 */
   font-size: calc(12.6px*var(--app-text-scale,1));
   position: absolute;
   transform: rotate(-10deg);
@@ -343,11 +343,11 @@
 
 .char-handwriting.red-ink {
   color: #b71c1c;
-  /* 红色批注 */
+  /* 紅色批註 */
   font-weight: 600;
 }
 
-/* 打字机文字小段落 */
+/* 打字機文字小段落 */
 .char-paper-paragraph {
   margin-bottom: 8px;
   line-height: 1.5;
@@ -484,7 +484,7 @@
   padding: 0 4px;
 }
 
-/* ── 飞入与翻转 (Fly & Flip) ── */
+/* ── 飛入與翻轉 (Fly & Flip) ── */
 
 .char-flipper-container {
   pointer-events: none;
@@ -528,7 +528,7 @@
   pointer-events: auto;
 }
 
-/* ── 绝密档案详情页 (Archival Info) ── */
+/* ── 絕密檔案詳情頁 (Archival Info) ── */
 
 .char-archive-view {
   display: flex;
@@ -973,7 +973,7 @@
   pointer-events: none;
 }
 
-/* 空状态 */
+/* 空狀態 */
 .char-empty {
   display: flex;
   flex-direction: column;
@@ -1103,7 +1103,7 @@
   color: var(--c-text);
 }
 
-/* ── 垃圾桶与删除弹窗 ── */
+/* ── 垃圾桶與刪除彈窗 ── */
 
 .char-trash-bin {
   position: absolute;
@@ -1267,7 +1267,7 @@
   50% { transform: translateY(4px); }
 }
 
-/* ═══ 世界卷宗 tab 条（World case-file tabs） ═══ */
+/* ═══ 世界卷宗 tab 條（World case-file tabs） ═══ */
 
 .wt-strip {
   display: flex;
@@ -1347,7 +1347,7 @@
   opacity: 0.8;
 }
 
-/* 拖拍立得悬停在 tab 上：高亮，表示「松手归档进这份卷宗」 */
+/* 拖拍立得懸停在 tab 上：高亮，表示「鬆手歸檔進這份卷宗」 */
 .wt-tab-drop {
   background: #2a2a2a;
   color: #ffffff;
@@ -1375,7 +1375,7 @@
   color: #111111;
 }
 
-/* ═══ 纸片风弹窗（卷宗编辑 / 新建 / 拉线 / 关系细目共用） ═══ */
+/* ═══ 紙片風彈窗（卷宗編輯 / 新建 / 拉線 / 關係細目共用） ═══ */
 
 .wt-modal {
   position: absolute;
@@ -1497,7 +1497,7 @@
 .wt-btn-danger:not(:disabled):hover { background: #fff5f5; }
 .wt-btn-small { padding: 3px 9px; font-size: calc(11px * var(--app-text-scale, 1)); }
 
-/* ═══ 拉线交互 ═══ */
+/* ═══ 拉線互動 ═══ */
 
 .wt-relation-row {
   display: flex;
@@ -1533,7 +1533,7 @@
   color: #333333;
 }
 
-/* 拉线提示条：贴在 tab 条下方的一张纸条 */
+/* 拉線提示條：貼在 tab 條下方的一張紙條 */
 .wt-link-hint {
   position: absolute;
   top: 6px;
@@ -1553,7 +1553,7 @@
 }
 .wt-link-hint strong { color: #111111; }
 
-/* 拉线起点：拍立得上插一枚「黑图钉」光晕 */
+/* 拉線起點：拍立得上插一枚「黑圖釘」光暈 */
 .wt-link-source {
   outline: 2px solid rgba(0, 0, 0, 0.5);
   outline-offset: 3px;
@@ -1573,5 +1573,5 @@
   z-index: 5;
 }
 
-/* 关系标签在编辑模式下可点（剪断关系） */
+/* 關係標籤在編輯模式下可點（剪斷關係） */
 .wt-line-label-editable { cursor: pointer; }

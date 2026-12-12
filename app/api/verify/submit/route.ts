@@ -7,7 +7,7 @@ import { VERIFY_APPLICATIONS_CLOSED_MESSAGE, VERIFY_APPLICATIONS_OPEN } from "@/
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
 
-// 尽力而为的同实例节流（Serverless 实例间不共享，仅挡住最粗暴的连点）。
+// 盡力而為的同例項節流（Serverless 例項間不共享，僅擋住最粗暴的連點）。
 const recentByIp = new Map<string, number>();
 const THROTTLE_MS = 60 * 1000;
 
@@ -29,12 +29,12 @@ export async function POST(request: Request) {
     }
 
     const config = getSupabaseServerConfig();
-    if (!config) return NextResponse.json({ ok: false, error: "服务端 Supabase 未配置。" }, { status: 503 });
+    if (!config) return NextResponse.json({ ok: false, error: "服務端 Supabase 未配置。" }, { status: 503 });
 
     const ip = clientIp(request);
     const last = recentByIp.get(ip) || 0;
     if (Date.now() - last < THROTTLE_MS) {
-      return NextResponse.json({ ok: false, error: "提交太频繁了，请一分钟后再试。" }, { status: 429 });
+      return NextResponse.json({ ok: false, error: "提交太頻繁了，請一分鐘後再試。" }, { status: 429 });
     }
 
     const formData = await request.formData();
@@ -42,16 +42,16 @@ export async function POST(request: Request) {
     const file = formData.get("file");
 
     if (!contact) {
-      return NextResponse.json({ ok: false, error: "请填写小红书昵称（便于审核时对上号）。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "請填寫小紅書暱稱（便於稽核時對上號）。" }, { status: 400 });
     }
     if (!(file instanceof File) || file.size === 0) {
-      return NextResponse.json({ ok: false, error: "请上传一张证明图片。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "請上傳一張證明圖片。" }, { status: 400 });
     }
     if (!ALLOWED_TYPES.has(file.type)) {
-      return NextResponse.json({ ok: false, error: "只支持 JPG、PNG、WebP 图片。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "只支援 JPG、PNG、WebP 圖片。" }, { status: 400 });
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      return NextResponse.json({ ok: false, error: "图片过大，请压缩到 4MB 以内。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "圖片過大，請壓縮到 4MB 以內。" }, { status: 400 });
     }
 
     const queryCode = generateQueryCode();
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
         message = parsed.message || parsed.error || message;
       } catch { /* 保留原始文本 */ }
       if (/bucket/i.test(message)) {
-        message = "审核图片存储桶尚未创建：请先在 Supabase SQL Editor 执行 docs/verify-supabase.sql。";
+        message = "稽核圖片儲存桶尚未建立：請先在 Supabase SQL Editor 執行 docs/verify-supabase.sql。";
       }
       return NextResponse.json({ ok: false, error: message }, { status: 502 });
     }

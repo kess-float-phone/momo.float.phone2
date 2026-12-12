@@ -1,5 +1,5 @@
-// 离线推送·回端合并：App 打开/回前台时拉取服务端生成的原始输出，
-// 用客户端同一条解析管线（输出正则 → parseAndSaveResponse）落进聊天记录。
+// 離線推送·回端合併：App 開啟/回前臺時拉取服務端生成的原始輸出，
+// 用客戶端同一條解析管線（輸出正則 → parseAndSaveResponse）落進聊天記錄。
 
 import { parseAndSaveResponse, scheduleFollowUp } from "./follow-up-service";
 import { applyOutputRegex } from "./llm-prompt-assembler";
@@ -30,7 +30,7 @@ type OutboxEntry = {
         appTags?: string[];
         followUpCount?: number;
         armAt?: string;
-        /** 云端触发快捷动作失败的摘要；成功时不带这个字段 */
+        /** 雲端觸發快捷動作失敗的摘要；成功時不帶這個欄位 */
         shortcutDeliveryError?: string;
     } | null;
     created_at: string;
@@ -57,17 +57,17 @@ function clearTimedWakeIfHandled(triggerKey: string | null): void {
 
 export async function consumeServerOutbox(options?: { silent?: boolean; force?: boolean }): Promise<void> {
     if (typeof window === "undefined") return;
-    // 共享回传箱已紧急停用：没有个人 Supabase 时直接结束，不请求 status/outbox。
+    // 共享回傳箱已緊急停用：沒有個人 Supabase 時直接結束，不請求 status/outbox。
     if (!isPersonalPushCloudActive()) return;
     if (consuming) return;
     if (options?.force !== true && Date.now() - lastConsumeAt < OUTBOX_FOREGROUND_CHECK_INTERVAL_MS) return;
-    // 没有任何设备订阅推送时，服务端不可能产生普通离线回传；避免所有在线用户空轮询。
+    // 沒有任何裝置訂閱推送時，服務端不可能產生普通離線回傳；避免所有線上使用者空輪詢。
     if (!loadScreenChatSettings().enabled && !(await hasAccountPushSubscription())) return;
     consuming = true;
     lastConsumeAt = Date.now();
     const passStartMs = Date.now();
     try {
-        // 共享回传箱已停用，只读取用户自己的 Supabase。
+        // 共享回傳箱已停用，只讀取使用者自己的 Supabase。
         const sources: Array<"personal" | "shared"> = ["personal"];
         const handledTriggerKeys = new Set<string>();
         for (const source of sources) {
@@ -115,7 +115,7 @@ export async function consumeServerOutbox(options?: { silent?: boolean; force?: 
                                 let text = stripHallucinatedTimestamps(entry.raw_text.trim());
                                 const regexes = Array.isArray(replyMeta?.regexes) ? replyMeta.regexes : [];
                                 if (regexes.length > 0) {
-                                    const macroEngine = new MacroEngine(replyMeta?.characterName ?? "", replyMeta?.userName ?? "用户");
+                                    const macroEngine = new MacroEngine(replyMeta?.characterName ?? "", replyMeta?.userName ?? "使用者");
                                     const activeTags = getActiveAppTags(replyMeta?.appId ?? "chat", { appTags: replyMeta?.appTags });
                                     text = applyOutputRegex(text, regexes, { macroEngine, activeTags });
                                 }
@@ -146,10 +146,10 @@ export async function consumeServerOutbox(options?: { silent?: boolean; force?: 
                         if (entry.trigger_key) handledTriggerKeys.add(entry.trigger_key);
                         continue;
                     }
-                    // 云端触发快捷动作失败的诊断行：角色已经说了"我去看一眼"却什么
-                    // 都没发生，写进现实桥动态让用户查得到原因。这是一条独立的
-                    // outbox 行（云端在投递之后才写），不是角色消息——消费掉即可，
-                    // 绝不能走下面的建消息流程，否则聊天里会凭空多出一条。
+                    // 雲端觸發快捷動作失敗的診斷行：角色已經說了"我去看一眼"卻什麼
+                    // 都沒發生，寫進現實橋動態讓使用者查得到原因。這是一條獨立的
+                    // outbox 行（雲端在投遞之後才寫），不是角色訊息——消費掉即可，
+                    // 絕不能走下面的建訊息流程，否則聊天裡會憑空多出一條。
                     if ((meta as { kind?: string }).kind === "shortcut_delivery_error") {
                         const detail = typeof meta.shortcutDeliveryError === "string"
                             ? meta.shortcutDeliveryError
@@ -157,14 +157,14 @@ export async function consumeServerOutbox(options?: { silent?: boolean; force?: 
                         try {
                             appendBridgeFeed({
                                 id: `shortcut_fail_${entry.id}`,
-                                type: "快捷动作",
+                                type: "快捷動作",
                                 payload: detail,
                                 rules: [],
                                 actions: [],
                                 error: detail,
                                 receivedAt: new Date().toISOString(),
                             });
-                        } catch { /* 动态写失败不影响其余条目消费 */ }
+                        } catch { /* 動態寫失敗不影響其餘條目消費 */ }
                         consumedIds.push(entry.id);
                         continue;
                     }
@@ -211,13 +211,13 @@ export async function consumeServerOutbox(options?: { silent?: boolean; force?: 
                     let text = stripHallucinatedTimestamps(entry.raw_text.trim());
                     const regexes = Array.isArray(meta.regexes) ? meta.regexes : [];
                     if (regexes.length > 0) {
-                        const macroEngine = new MacroEngine(meta.characterName ?? "", meta.userName ?? "用户");
+                        const macroEngine = new MacroEngine(meta.characterName ?? "", meta.userName ?? "使用者");
                         const activeTags = getActiveAppTags(meta.appId ?? "chat", { appTags: meta.appTags, followUpCount: meta.followUpCount });
                         text = applyOutputRegex(text, regexes, { macroEngine, activeTags });
                     }
 
-                    // 云端执行过的快捷动作标记：在原始位置落一对 tool_call/tool_notice——
-                    // 上下文里保留标记原文，UI 显示与小手机内直接调用一致
+                    // 雲端執行過的快捷動作標記：在原始位置落一對 tool_call/tool_notice——
+                    // 上下文裡保留標記原文，UI 顯示與小手機內直接呼叫一致
                     const rawMarker = (meta as { shortcutMarker?: { text?: unknown; insertAt?: unknown; name?: unknown } }).shortcutMarker;
                     const shortcutMarker = rawMarker
                         && typeof rawMarker.text === "string" && rawMarker.text
@@ -244,7 +244,7 @@ export async function consumeServerOutbox(options?: { silent?: boolean; force?: 
                     if (entry.trigger_key) handledTriggerKeys.add(entry.trigger_key);
                 } catch (err) {
                     console.warn("[PushOutbox] merge failed for entry:", entry.id, err);
-                    // 屏幕速聊各轮有严格因果顺序；前一轮未合并时不能越过它消费后一轮。
+                    // 螢幕速聊各輪有嚴格因果順序；前一輪未合併時不能越過它消費後一輪。
                     if ((entry.meta as { screenChat?: boolean } | null)?.screenChat === true) break;
                 }
             }
@@ -268,13 +268,13 @@ export async function consumeServerOutbox(options?: { silent?: boolean; force?: 
     }
 }
 
-/** 安装自动消费钩子：启动后拉一次，之后每次回前台再拉。 */
+/** 安裝自動消費鉤子：啟動後拉一次，之後每次回前臺再拉。 */
 export function installServerOutboxConsumer(): void {
     if (typeof window === "undefined" || consumerInstalled) return;
     consumerInstalled = true;
 
-    // 启动时保留 5 分钟节流；回前台和 SW 明确告知新消息时强制补拉。
-    // iOS 会在后台冻结页面，如果回前台仍被节流，屏幕速聊消息只能等到下次重启才会合并。
+    // 啟動時保留 5 分鐘節流；回前臺和 SW 明確告知新訊息時強制補拉。
+    // iOS 會在後臺凍結頁面，如果回前臺仍被節流，螢幕速聊訊息只能等到下次重啟才會合併。
     const requestConsume = (force = false) => {
         if (consumeRequestTimer !== null) window.clearTimeout(consumeRequestTimer);
         consumeRequestTimer = window.setTimeout(() => {
@@ -294,8 +294,8 @@ export function installServerOutboxConsumer(): void {
         }
         if (event.data?.type === "run_shortcut" && typeof event.data.url === "string") {
             const url: string = event.data.url;
-            // 站点线的 /shortcut-run 票据地址、个人线的同源转发路由，
-            // 或个人云网关自己的 run 入口
+            // 站點線的 /shortcut-run 票據地址、個人線的同源轉發路由，
+            // 或個人雲網關自己的 run 入口
             const personal = loadPersonalPushCloudState();
             const allowed = url.startsWith(`${window.location.origin}/shortcut-run`)
                 || url.startsWith(`${window.location.origin}/personal-shortcut-run?`)

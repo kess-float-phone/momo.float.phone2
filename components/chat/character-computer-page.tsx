@@ -1,8 +1,8 @@
 "use client";
 
-// 「TA 的电脑」：翻看某个角色云端电脑（角色电脑 Worker 的 char:<id> 工作区）里的文件。
-// 只读视角 + 下载；写入永远由角色自己完成，保持"这是 TA 的电脑"的感觉。
-// 排版对齐聊天信息页：menu-group 卡片 + chat-info-icon 彩色圆片 + 默认 menu-label 字号。
+// 「TA 的電腦」：翻看某個角色雲端電腦（角色電腦 Worker 的 char:<id> 工作區）裡的檔案。
+// 只讀視角 + 下載；寫入永遠由角色自己完成，保持"這是 TA 的電腦"的感覺。
+// 排版對齊聊天資訊頁：menu-group 卡片 + chat-info-icon 彩色圓片 + 預設 menu-label 字號。
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { ChevronRight, FileText, Folder, Image as ImageIcon, Loader2 } from "lucide-react";
@@ -46,7 +46,7 @@ export function CharacterComputerPage({ characterId, characterName, onClose }: {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [busyFile, setBusyFile] = useState("");
-    // 大文件拉取耗时可能超过 iOS 分享卡的用户激活窗口：失败时攥住 blob 待二次点击
+    // 大檔案拉取耗時可能超過 iOS 分享卡的使用者啟用視窗：失敗時攥住 blob 待二次點選
     const [readySave, setReadySave] = useState<{ blob: Blob; name: string } | null>(null);
     const [preview, setPreview] = useState<{ name: string; kind: "text" | "image"; content: string; truncated?: boolean } | null>(null);
 
@@ -77,7 +77,7 @@ export function CharacterComputerPage({ characterId, characterName, onClose }: {
             const data = await agentComputerRequest<{ base64: string }>("read_base64", workspace, { path: filePath });
             const bytes = Uint8Array.from(atob(data.base64), c => c.charCodeAt(0));
             blob = new Blob([bytes], { type: mimeFor(name) });
-            // iOS 走系统分享卡、其余平台走常规下载，统一交给家里的下载工具
+            // iOS 走系統分享卡、其餘平臺走常規下載，統一交給家裡的下載工具
             await saveFileToDevice(blob, name);
             setReadySave(null);
         } catch (err) {
@@ -100,7 +100,7 @@ export function CharacterComputerPage({ characterId, characterName, onClose }: {
 
     const openFile = async (name: string) => {
         const filePath = joinPath(path, name);
-        // 非图非文本的二进制文件没有预览意义，直接保存
+        // 非圖非文本的二進位制檔案沒有預覽意義，直接儲存
         if (!IMAGE_EXT.test(name) && !TEXT_EXT.test(name)) { void downloadFile(name, path); return; }
         setBusyFile(name);
         setError("");
@@ -120,7 +120,7 @@ export function CharacterComputerPage({ characterId, characterName, onClose }: {
     };
 
     const atRoot = path === "/";
-    const title = atRoot ? `${characterName}的电脑` : (path.split("/").pop() || characterName);
+    const title = atRoot ? `${characterName}的電腦` : (path.split("/").pop() || characterName);
 
     return (
         <div style={{ position: "absolute", inset: 0, zIndex: 9999, background: "var(--c-page-body-bg, #ffffff)" }}>
@@ -129,7 +129,7 @@ export function CharacterComputerPage({ characterId, characterName, onClose }: {
                     {readySave && (
                         <div className="menu-group">
                             <button className="menu-item" onClick={() => void saveReadyFile()}>
-                                <span className="menu-label" style={{ color: "var(--c-primary, #2563eb)" }}>《{readySave.name}》已就绪 · 点此保存</span>
+                                <span className="menu-label" style={{ color: "var(--c-primary, #2563eb)" }}>《{readySave.name}》已就緒 · 點此儲存</span>
                             </button>
                         </div>
                     )}
@@ -159,7 +159,7 @@ export function CharacterComputerPage({ characterId, characterName, onClose }: {
                                     </span>
                                     <div className="menu-label-group" style={{ minWidth: 0 }}>
                                         <span className="menu-label" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.name}</span>
-                                        {!entry.dir && <span className="menu-desc">点击查看，可保存</span>}
+                                        {!entry.dir && <span className="menu-desc">點選檢視，可儲存</span>}
                                     </div>
                                     <div className="menu-right">
                                         {busyFile === entry.name
@@ -174,9 +174,9 @@ export function CharacterComputerPage({ characterId, characterName, onClose }: {
                     {entries && entries.length === 0 && !error && (
                         <div style={{ padding: "64px 24px", textAlign: "center" }}>
                             <div style={{ fontSize: 34, marginBottom: 10 }}>💻</div>
-                            <div className="menu-label">{atRoot ? "TA 还没有在电脑上存过东西" : "这个文件夹是空的"}</div>
+                            <div className="menu-label">{atRoot ? "TA 還沒有在電腦上存過東西" : "這個資料夾是空的"}</div>
                             <div className="menu-desc" style={{ marginTop: 6 }}>
-                                {atRoot ? "等 TA 在聊天里用过自己的电脑，再来看看吧" : ""}
+                                {atRoot ? "等 TA 在聊天裡用過自己的電腦，再來看看吧" : ""}
                             </div>
                         </div>
                     )}
@@ -196,13 +196,13 @@ export function CharacterComputerPage({ characterId, characterName, onClose }: {
                                   <img src={preview.content} alt={preview.name} style={{ maxWidth: "100%", borderRadius: 8 }} />
                                 : (
                                     <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", fontFamily: "inherit", fontSize: 14, lineHeight: 1.8, margin: 0 }}>
-                                        {preview.content}{preview.truncated ? "\n…（文件较长，完整内容请保存后查看）" : ""}
+                                        {preview.content}{preview.truncated ? "\n…（檔案較長，完整內容請儲存後檢視）" : ""}
                                     </pre>
                                 )}
                         </div>
                         <div className="modal-footer" data-ui="modal-footer">
-                            <button className="ui-btn" onClick={() => setPreview(null)}>关闭</button>
-                            <button className="ui-btn ui-btn-primary" onClick={() => { void downloadFile(preview.name, path); }}>保存</button>
+                            <button className="ui-btn" onClick={() => setPreview(null)}>關閉</button>
+                            <button className="ui-btn ui-btn-primary" onClick={() => { void downloadFile(preview.name, path); }}>儲存</button>
                         </div>
                     </div>
                 </div>

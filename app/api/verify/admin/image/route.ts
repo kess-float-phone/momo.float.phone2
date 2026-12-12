@@ -3,13 +3,13 @@ import { NextResponse } from "next/server";
 import { encodeSupabaseFilter, formatSupabaseRestError, getSupabaseServerConfig, supabaseRestFetch } from "@/lib/server/supabase-rest";
 import { cleanText, requireAdminKey, VERIFY_BUCKET, type VerificationRequestRow } from "@/lib/server/verification";
 
-// GET ?key=...&id=... → 用 service_role 从私有桶取审核图片流回管理页。
+// GET ?key=...&id=... → 用 service_role 從私有桶取稽核圖片流回管理頁。
 export async function GET(request: Request) {
   try {
     const config = getSupabaseServerConfig();
-    if (!config) return NextResponse.json({ ok: false, error: "服务端 Supabase 未配置。" }, { status: 503 });
+    if (!config) return NextResponse.json({ ok: false, error: "服務端 Supabase 未配置。" }, { status: 503 });
     if (!requireAdminKey(request)) {
-      return NextResponse.json({ ok: false, error: "管理密钥不正确。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "管理金鑰不正確。" }, { status: 401 });
     }
 
     const url = new URL(request.url);
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     }
     const imagePath = result.data[0]?.image_path;
     if (!imagePath) {
-      return NextResponse.json({ ok: false, error: "图片不存在（可能已审核删除）。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "圖片不存在（可能已稽核刪除）。" }, { status: 404 });
     }
 
     const file = await fetch(`${config.url}/storage/v1/object/authenticated/${VERIFY_BUCKET}/${imagePath}`, {
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
       cache: "no-store",
     });
     if (!file.ok) {
-      return NextResponse.json({ ok: false, error: `读取图片失败（${file.status}）。` }, { status: 502 });
+      return NextResponse.json({ ok: false, error: `讀取圖片失敗（${file.status}）。` }, { status: 502 });
     }
     const bytes = await file.arrayBuffer();
     return new NextResponse(bytes, {

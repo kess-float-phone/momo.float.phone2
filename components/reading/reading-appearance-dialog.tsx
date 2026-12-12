@@ -52,7 +52,7 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
             await onSave(draft, { backgroundFile, clearBackground, customFontFile, clearCustomFont });
             onClose();
         } catch (err) {
-            alert(err instanceof Error ? err.message : "阅读外观保存失败");
+            alert(err instanceof Error ? err.message : "閱讀外觀儲存失敗");
         } finally {
             setSaving(false);
         }
@@ -60,8 +60,8 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
 
     return (
         <ContentDialog
-            title="阅读外观"
-            confirmLabel={saving ? "保存中..." : "保存"}
+            title="閱讀外觀"
+            confirmLabel={saving ? "儲存中..." : "儲存"}
             cancelLabel="取消"
             onConfirm={() => { if (!saving) void handleSave(); }}
             onCancel={() => { if (!saving) onClose(); }}
@@ -70,10 +70,10 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                 <section className="reading-settings-group">
                     <div className="reading-settings-heading">
                         <Type size={15} />
-                        <span>正文样式</span>
+                        <span>正文樣式</span>
                     </div>
                     <label className="reading-settings-label">
-                        <span>字体</span>
+                        <span>字型</span>
                         <Select
                             value={draft.fontFamily}
                             onChange={(e) => setDraft((prev) => ({ ...prev, fontFamily: e.target.value as ReadingAppearance["fontFamily"] }))}
@@ -85,8 +85,8 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                         </Select>
                     </label>
                     <div className="reading-settings-inline-note">
-                        <span>自定义字体</span>
-                        <span>{draft.customFontName ? `已选择 · ${draft.customFontName}` : "未上传"}</span>
+                        <span>自定義字型</span>
+                        <span>{draft.customFontName ? `已選擇 · ${draft.customFontName}` : "未上傳"}</span>
                     </div>
                     <div className="reading-settings-actions">
                         <button
@@ -96,7 +96,7 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                             disabled={saving}
                         >
                             <Type size={14} />
-                            <span>{draft.customFontName ? "更换字体" : "上传字体"}</span>
+                            <span>{draft.customFontName ? "更換字型" : "上傳字型"}</span>
                         </button>
                         <button
                             type="button"
@@ -135,7 +135,7 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                         }}
                     />
                     <Slider
-                        label="字号"
+                        label="字號"
                         min={14}
                         max={28}
                         step={1}
@@ -144,7 +144,7 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                         displayValue={`${draft.fontSize}px`}
                     />
                     <Slider
-                        label="行间距"
+                        label="行間距"
                         min={1.4}
                         max={2.4}
                         step={0.1}
@@ -153,7 +153,7 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                         displayValue={draft.lineHeight.toFixed(1)}
                     />
                     <div className="reading-settings-color-row">
-                        <span className="reading-settings-label-inline">文字颜色</span>
+                        <span className="reading-settings-label-inline">文字顏色</span>
                         <ColorInput value={draft.textColor} onChange={(textColor) => setDraft((prev) => ({ ...prev, textColor }))} />
                     </div>
                     <label className="reading-settings-label">
@@ -162,8 +162,8 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                             value={draft.writingMode}
                             onChange={(e) => setDraft((prev) => ({ ...prev, writingMode: e.target.value as ReadingAppearance["writingMode"] }))}
                         >
-                            <option value="horizontal">横排</option>
-                            <option value="vertical">竖排（由右至左）</option>
+                            <option value="horizontal">橫排</option>
+                            <option value="vertical">豎排（由右至左）</option>
                         </Select>
                     </label>
                 </section>
@@ -177,7 +177,7 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                         className="reading-bg-preview"
                         style={hasPreview ? { backgroundImage: `url("${previewUrl}")` } : undefined}
                     >
-                        {!hasPreview && <span>书架页和阅读页共用背景</span>}
+                        {!hasPreview && <span>書架頁和閱讀頁共用背景</span>}
                     </div>
                     <div className="reading-settings-actions">
                         <button
@@ -187,7 +187,7 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                             disabled={saving}
                         >
                             <ImagePlus size={14} />
-                            <span>{hasPreview ? "更换背景" : "选择背景"}</span>
+                            <span>{hasPreview ? "更換背景" : "選擇背景"}</span>
                         </button>
                         <button
                             type="button"

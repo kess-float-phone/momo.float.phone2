@@ -146,7 +146,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
     ? selectedPhoto.locationLabel
     : selectedAlbum
       ? selectedAlbum.title
-      : payload?.headerSubtitle || "相册与回忆";
+      : payload?.headerSubtitle || "相簿與回憶";
 
   return (
     <div className="cp-photos-module">
@@ -161,7 +161,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
           <div className="cp-unified-title-stack">
             <div className="cp-unified-title-row">
               <i className="cp-unified-blink"></i>
-              <span className="cp-unified-title">{payload?.headerTitle || "相册"}</span>
+              <span className="cp-unified-title">{payload?.headerTitle || "相簿"}</span>
             </div>
             <div className="cp-unified-subtitle">{subtitle}</div>
           </div>
@@ -192,7 +192,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">正在刷新相册</span>
+          <span className="cp-refresh-indicator-text">正在重新整理相簿</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -204,8 +204,8 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
 
         {loaded && !payload && !loading && (
           <div className="cp-photos-status cp-empty-copy">
-            <p>暂无照片内容</p>
-            <span className="cp-photos-hint">点刷新同步相簿和最近照片</span>
+            <p>暫無照片內容</p>
+            <span className="cp-photos-hint">點重新整理同步相簿和最近照片</span>
           </div>
         )}
 
@@ -216,14 +216,14 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
             <section className="cp-photo-overview-hero">
               <span className="cp-photo-overview-kicker">MOMENTS</span>
               <div className="cp-photo-overview-metrics">
-                <span>{albums.length} 个相簿</span>
-                <span>{photos.length} 张照片</span>
+                <span>{albums.length} 個相簿</span>
+                <span>{photos.length} 張照片</span>
               </div>
             </section>
 
-            <div className="cp-photo-overview-tabs" role="tablist" aria-label="相册分区">
+            <div className="cp-photo-overview-tabs" role="tablist" aria-label="相簿分割槽">
               {[
-                { id: "featured", label: "精选" },
+                { id: "featured", label: "精選" },
                 { id: "albums", label: "相簿" },
                 { id: "recent", label: "最近" },
               ].map((tab) => (
@@ -250,7 +250,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
                 </div>
                 <div className="cp-photo-feature-footnote">
                   <span>{featuredPhoto.locationLabel}</span>
-                  <b>精选记录</b>
+                  <b>精選記錄</b>
                 </div>
                 {highlightedPhotos.length > 1 ? (
                   <div className="cp-photo-mini-grid">
@@ -323,11 +323,11 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
         {payload && selectedAlbum && !selectedPhoto && (
           <div className="cp-photos-scroll">
             <section className="cp-photo-album-hero">
-              <div className="cp-photo-section-title">相簿详情</div>
+              <div className="cp-photo-section-title">相簿詳情</div>
               <h3><CheckPhoneBilingualText text={selectedAlbum.title} tone="photos" /></h3>
               <p><CheckPhoneBilingualText text={selectedAlbum.moodLabel} tone="photos" /></p>
               <div className="cp-photo-overview-metrics cp-photo-overview-metrics--compact">
-                <span>{selectedAlbum.count} 张照片</span>
+                <span>{selectedAlbum.count} 張照片</span>
                 <span>{selectedAlbum.updatedLabel}</span>
               </div>
             </section>
@@ -368,10 +368,10 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
       </div>
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空相册内容？"
-          message="确认后会清空当前相册缓存。之后重新刷新时，不会再带入旧相册内容。"
+          title="清空相簿內容？"
+          message="確認後會清空當前相簿快取。之後重新重新整理時，不會再帶入舊相簿內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

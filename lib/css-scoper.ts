@@ -1,11 +1,11 @@
 /**
- * 把 CSS 里的 @import 抽出来单独返回。
+ * 把 CSS 裡的 @import 抽出來單獨返回。
  *
- * @import 不能留在会话 <style> 里：iOS WebKit 在 @import 仍在加载/重试期间
- * 会把整张样式表的所有规则都挂起。用户常引 Google Fonts，在无法直连的网络
- * 下该请求反复失败重试，整张自定义 CSS 就会在"生效↔失效"之间来回翻转——
- * 表现为剧情页拉到顶/底时页面在有 CSS 和无 CSS 之间闪烁。抽成独立的
- * <link rel="stylesheet"> 后字体加载失败只影响字体本身，其余规则始终生效。
+ * @import 不能留在會話 <style> 裡：iOS WebKit 在 @import 仍在載入/重試期間
+ * 會把整張樣式表的所有規則都掛起。使用者常引 Google Fonts，在無法直連的網路
+ * 下該請求反覆失敗重試，整張自定義 CSS 就會在"生效↔失效"之間來回翻轉——
+ * 表現為劇情頁拉到頂/底時頁面在有 CSS 和無 CSS 之間閃爍。抽成獨立的
+ * <link rel="stylesheet"> 後字型載入失敗隻影響字型本身，其餘規則始終生效。
  */
 export function extractCssImports(raw: string): { imports: string[]; css: string } {
   const imports: string[] = [];
@@ -142,13 +142,13 @@ function scopeSingleSelector(sel: string, scope: string): string {
   if (/^(body|html|:root)\./i.test(sel)) {
     return scope + sel.replace(/^(body|html|:root)/i, "");
   }
-  // 选择器就是 scope 本身（如用户写 .chat-app { --var: ... }）：直接返回 scope，
-  // 否则会被错误地变成 ".chat-app .chat-app"，导致变量没法挂到 scope 元素上
+  // 選擇器就是 scope 本身（如使用者寫 .chat-app { --var: ... }）：直接返回 scope，
+  // 否則會被錯誤地變成 ".chat-app .chat-app"，導致變數沒法掛到 scope 元素上
   if (sel === scope) {
     return scope;
   }
-  // 选择器以 scope 开头并跟着空格/伪类/属性（如 .chat-app .foo / .chat-app:hover / .chat-app[data-x]）：
-  // 已经包含 scope 了，不要重复前缀，否则也会失效
+  // 選擇器以 scope 開頭並跟著空格/偽類/屬性（如 .chat-app .foo / .chat-app:hover / .chat-app[data-x]）：
+  // 已經包含 scope 了，不要重複字首，否則也會失效
   if (sel.startsWith(scope + " ") || sel.startsWith(scope + ":") || sel.startsWith(scope + "[") || sel.startsWith(scope + ".") || sel.startsWith(scope + ">")) {
     return sel;
   }

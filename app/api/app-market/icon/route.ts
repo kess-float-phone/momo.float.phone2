@@ -40,12 +40,12 @@ export async function GET(request: Request) {
       }
       : { "Cache-Control": "private, max-age=300" };
     const stored = cleanText(row.icon_data_url, 2_000_000);
-    // 图标列双格式：已迁移的行存 Storage 公开桶 URL，302 让浏览器直连拉图。
+    // 圖示列雙格式：已遷移的行存 Storage 公開桶 URL，302 讓瀏覽器直連拉圖。
     if (/^https?:\/\//i.test(stored)) {
       return new Response(null, { status: 302, headers: { ...cacheHeaders, Location: stored } });
     }
-    // 存量 base64 的惰性迁移：公开图标第一次被请求时顺手转存到桶并回写行，
-    // 之后（含本次）都 302；转存失败照旧从函数下发字节。
+    // 存量 base64 的惰性遷移：公開圖示第一次被請求時順手轉存到桶並回寫行，
+    // 之後（含本次）都 302；轉存失敗照舊從函式下發位元組。
     if (isPublic) {
       const migrated = await uploadAppIconToStorage(id, stored);
       if (migrated) {

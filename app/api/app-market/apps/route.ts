@@ -9,13 +9,13 @@ import { encodeSupabaseFilter, formatSupabaseRestError, getSupabaseServerConfig,
 import type { CustomAppManifest, CustomAppPermission } from "@/lib/custom-app-types";
 import type { CustomAppMarketItem, CustomAppPackageKind, CustomAppReviewStatus } from "@/lib/custom-app-market-types";
 
-/* 注意:此处不含 package_hash——存量库可能还没跑新版 SQL 加列,主读路径不能因此挂掉;
-   哈希只在 validateMarketConflicts 里单独查询,列缺失时自动降级跳过查重。 */
+/* 注意:此處不含 package_hash——存量庫可能還沒跑新版 SQL 加列,主讀路徑不能因此掛掉;
+   雜湊只在 validateMarketConflicts 裡單獨查詢,列缺失時自動降級跳過查重。 */
 const REST_APP_COLUMNS = "id,app_id,name,version,changelog,description,icon_data_url,permissions,manifest,package_url,package_path,package_kind,package_size,author_id,author_name,author_avatar,review_status,install_count,like_count,created_at,updated_at";
 const GENERIC_PRIMARY_TAGS = new Set(["chat", "text", "custom_app", "group_chat"]);
 const CUSTOM_APP_PACKAGE_BUCKET = "custom-app-market-packages";
 
-/** 服务端权威计算包哈希（发布/更新时按 package_path 取回包内容），用于防原样重传倒卖。 */
+/** 服務端權威計算包雜湊（釋出/更新時按 package_path 取回包內容），用於防原樣重傳倒賣。 */
 async function computePackageHash(packagePath: string): Promise<string> {
   const config = getSupabaseServerConfig();
   const path = cleanText(packagePath, 600);
@@ -32,7 +32,7 @@ async function computePackageHash(packagePath: string): Promise<string> {
   }
 }
 
-/** 包直链只对作者本人下发；其他人下载一律走 /api/app-market/download 换短时签名地址。 */
+/** 包直鏈只對作者本人下發；其他人下載一律走 /api/app-market/download 換短時簽名地址。 */
 function stripPackageLinkForViewer(app: CustomAppMarketItem | null, viewerId?: string | null): CustomAppMarketItem | null {
   if (!app) return null;
   if (viewerId && app.authorId === viewerId) return app;
@@ -40,15 +40,15 @@ function stripPackageLinkForViewer(app: CustomAppMarketItem | null, viewerId?: s
 }
 
 /**
- * 公共列表的 CDN 缓存头：响应对所有人相同（直链已统一剥掉），让 Netlify 边缘
- * 挡掉重复回源。这条列表带 base64 图标、单次可达数 MB，是 Supabase 出站的大头。
- * 浏览器端不缓存（max-age=0），保证拿到的永远是边缘的最新副本。
+ * 公共列表的 CDN 快取頭：響應對所有人相同（直鏈已統一剝掉），讓 Netlify 邊緣
+ * 擋掉重複回源。這條列表帶 base64 圖示、單次可達數 MB，是 Supabase 出站的大頭。
+ * 瀏覽器端不快取（max-age=0），保證拿到的永遠是邊緣的最新副本。
  */
 const CDN_LIST_CACHE_HEADERS = {
   "Cache-Control": "public, max-age=0, must-revalidate",
   "Netlify-CDN-Cache-Control": "public, durable, s-maxage=120, stale-while-revalidate=600",
-  // 必须显式让缓存键包含查询参数：Netlify 对函数响应默认忽略 query，
-  // 不加这行，公共列表的缓存会顶掉 mine=1/appId/admin 等所有其他查询的响应
+  // 必須顯式讓快取鍵包含查詢引數：Netlify 對函式響應預設忽略 query，
+  // 不加這行，公共列表的快取會頂掉 mine=1/appId/admin 等所有其他查詢的響應
   "Netlify-Vary": "query",
 } as const;
 
@@ -62,8 +62,8 @@ function cleanId(value: unknown): string {
 
 const MAX_ICON_DATA_URL_LENGTH = 300000;
 
-// 图标 dataURL 不能截断:砍尾的 base64 图片只会渲染出顶部一条。超限一律
-// 丢弃回退默认图标;达到上限的存量数据就是历史版本 slice 截断留下的坏图,同样丢弃。
+// 圖示 dataURL 不能截斷:砍尾的 base64 圖片只會渲染出頂部一條。超限一律
+// 丟棄回退預設圖示;達到上限的存量資料就是歷史版本 slice 截斷留下的壞圖,同樣丟棄。
 function cleanIconDataUrl(value: unknown): string {
   const icon = String(value ?? "").trim();
   if (!icon.startsWith("data:image/")) return "";
@@ -71,18 +71,18 @@ function cleanIconDataUrl(value: unknown): string {
   return icon;
 }
 
-// 图标列现在是双格式：老数据 base64，新数据（发布转存/惰性迁移后）是 Storage
-// 公开桶的 https URL。读侧两种都接受。
+// 圖示列現在是雙格式：老資料 base64，新資料（釋出轉存/惰性遷移後）是 Storage
+// 公開桶的 https URL。讀側兩種都接受。
 function cleanStoredIcon(value: unknown): string {
   const raw = String(value ?? "").trim();
   if (/^https?:\/\//i.test(raw)) return raw.length <= 2000 ? raw : "";
   return cleanIconDataUrl(raw);
 }
 
-// 对外响应不再携带图标本体（base64 或桶 URL 一律换成站内 icon 路由引用）：
-// 详情响应从 ~180KB 瘦到几 KB。客户端已有约定——/api/app-market/icon? 开头的
-// 值按「引用」处理（apps-lite 一直这么发）：展示走 <img src>，安装/再发布
-// 不会把它当图标内容回传。
+// 對外響應不再攜帶圖示本體（base64 或桶 URL 一律換成站內 icon 路由引用）：
+// 詳情響應從 ~180KB 瘦到幾 KB。客戶端已有約定——/api/app-market/icon? 開頭的
+// 值按「引用」處理（apps-lite 一直這麼發）：展示走 <img src>，安裝/再發布
+// 不會把它當圖示內容回傳。
 function withIconRef(app: CustomAppMarketItem | null): CustomAppMarketItem | null {
   if (!app?.iconDataUrl) return app;
   return { ...app, iconDataUrl: `/api/app-market/icon?id=${encodeURIComponent(app.id)}&v=${encodeURIComponent(app.updatedAt)}` };
@@ -230,7 +230,7 @@ function normalizeMarketItem(raw: unknown): CustomAppMarketItem | null {
     packageKind: normalizePackageKind(record.package_kind ?? record.packageKind),
     packageSize: clampCount(record.package_size ?? record.packageSize),
     authorId: cleanText(record.author_id ?? record.authorId, 160) || "anonymous",
-    // 对外只暴露 manifest 里作者自己填的署名;author_name 列存的是账号名,直接透出会泄露登录账号
+    // 對外只暴露 manifest 裡作者自己填的署名;author_name 列存的是賬號名,直接透出會洩露登入賬號
     authorName: manifest.author || "匿名作者",
     authorAvatar: cleanText(record.author_avatar ?? record.authorAvatar, 2000) || undefined,
     reviewStatus: normalizeReviewStatus(record.review_status ?? record.reviewStatus),
@@ -248,12 +248,12 @@ function isMissingTableError(message: string): boolean {
 
 function mapSupabaseError(message: string): string {
   if (isMissingTableError(message)) {
-    return "自定义 APP 市场表尚未创建：请先在 Supabase SQL Editor 执行 docs/custom-app-market-supabase.sql。";
+    return "自定義 APP 市場表尚未建立：請先在 Supabase SQL Editor 執行 docs/custom-app-market-supabase.sql。";
   }
   return message;
 }
 
-// 只收 header 不收查询参数(?key= 会原文进访问日志);sha256 后比较避免时序侧信道
+// 只收 header 不收查詢引數(?key= 會原文進訪問日誌);sha256 後比較避免時序側通道
 function requireAppMarketAdminKey(request: Request): boolean {
   const expected = (process.env.APP_MARKET_ADMIN_KEY || process.env.VERIFY_ADMIN_KEY || "").trim();
   if (!expected) return false;
@@ -268,7 +268,7 @@ function requireAppMarketAdminKey(request: Request): boolean {
 }
 
 function unauthorizedAdmin() {
-  return NextResponse.json({ ok: false, error: "管理密钥不正确（需配置 APP_MARKET_ADMIN_KEY 或 VERIFY_ADMIN_KEY）。" }, { status: 401 });
+  return NextResponse.json({ ok: false, error: "管理金鑰不正確（需配置 APP_MARKET_ADMIN_KEY 或 VERIFY_ADMIN_KEY）。" }, { status: 401 });
 }
 
 function isAppMarketReviewEnabled(): boolean {
@@ -276,7 +276,7 @@ function isAppMarketReviewEnabled(): boolean {
 }
 
 function reviewDisabled() {
-  return NextResponse.json({ ok: false, error: "应用市场审核功能当前关闭。" }, { status: 403 });
+  return NextResponse.json({ ok: false, error: "應用市場稽核功能當前關閉。" }, { status: 403 });
 }
 
 function hasOwn(input: Record<string, unknown>, key: string): boolean {
@@ -305,9 +305,9 @@ async function buildPayload(
   const providedIcon = hasOwn(input, "iconDataUrl") || hasOwn(input, "icon_data_url")
     ? cleanIconDataUrl(input.iconDataUrl ?? input.icon_data_url)
     : "";
-  // 空值不再清掉已有图标：老版客户端把「引用/URL 形态的图标」送进压缩函数会得到
-  // 空串，若照写库会在更新时把图标弄丢。发布时把 base64 转存到公开桶、只存 URL；
-  // 转存失败回落 base64（老链路照常工作）。
+  // 空值不再清掉已有圖示：老版客戶端把「引用/URL 形態的圖示」送進壓縮函式會得到
+  // 空串，若照寫庫會在更新時把圖示弄丟。釋出時把 base64 轉存到公開桶、只存 URL；
+  // 轉存失敗回落 base64（老鏈路照常工作）。
   let iconDataUrl = providedIcon || existing?.iconDataUrl || "";
   if (iconDataUrl.startsWith("data:image/")) {
     iconDataUrl = (await uploadAppIconToStorage(id, iconDataUrl)) || iconDataUrl;
@@ -367,7 +367,7 @@ async function validateMarketConflicts(payload: Record<string, unknown>, exclude
     "custom_app_market_apps?deleted_at=is.null&select=id,app_id,name,manifest,package_hash&limit=500",
   );
   if (!result.ok && /package_hash/i.test(result.error)) {
-    /* 存量库还没跑新版 SQL 加 package_hash 列:降级为不查重哈希,别把发布挡死 */
+    /* 存量庫還沒跑新版 SQL 加 package_hash 列:降級為不查重雜湊,別把釋出擋死 */
     result = await supabaseRestFetch(
       "custom_app_market_apps?deleted_at=is.null&select=id,app_id,name,manifest&limit=500",
     );
@@ -377,22 +377,22 @@ async function validateMarketConflicts(payload: Record<string, unknown>, exclude
     const itemId = cleanId(item.id);
     if (excludeId && itemId === excludeId) continue;
     if (itemId && itemId === cleanId(payload.id)) {
-      return "该 APP 内部 ID 已被使用，请重新提交。";
+      return "該 APP 內部 ID 已被使用，請重新提交。";
     }
     if (cleanId(item.app_id) && cleanId(item.app_id) === cleanId(payload.app_id)) {
-      return "该 APP 内部 ID 已被使用，请重新提交。";
+      return "該 APP 內部 ID 已被使用，請重新提交。";
     }
     if (name && normalizeConflictName(item.name) === name) {
-      return `已存在同名 APP「${cleanText(item.name, 60)}」，请换一个应用名称。`;
+      return `已存在同名 APP「${cleanText(item.name, 60)}」，請換一個應用名稱。`;
     }
     if (packageHash && cleanText(item.package_hash, 80) === packageHash) {
-      return `该应用包与已上架的「${cleanText(item.name, 60) || "未命名 APP"}」内容完全相同，请勿重复上传或搬运他人作品。`;
+      return `該應用包與已上架的「${cleanText(item.name, 60) || "未命名 APP"}」內容完全相同，請勿重複上傳或搬運他人作品。`;
     }
     if (primaryTags.size > 0) {
       const existingTags = getManifestPrimaryTags(item.manifest);
       const overlap = existingTags.find(tag => primaryTags.has(tag));
       if (overlap) {
-        return `主标签「${overlap}」已被 APP「${cleanText(item.name, 60) || "未命名 APP"}」使用，请更换新的英文主标签。`;
+        return `主標籤「${overlap}」已被 APP「${cleanText(item.name, 60) || "未命名 APP"}」使用，請更換新的英文主標籤。`;
       }
     }
   }
@@ -437,9 +437,9 @@ export async function GET(request: Request) {
       );
       if (!result.ok) return NextResponse.json({ ok: false, error: mapSupabaseError(result.error) }, { status: result.status });
       const app = normalizeMarketItem(result.data[0]);
-      if (!app) return NextResponse.json({ ok: false, error: "没有找到应用。" }, { status: 404 });
+      if (!app) return NextResponse.json({ ok: false, error: "沒有找到應用。" }, { status: 404 });
       if (app.reviewStatus !== "approved" && app.authorId !== account?.id) {
-        return NextResponse.json({ ok: false, error: "应用尚未通过审核。" }, { status: 403 });
+        return NextResponse.json({ ok: false, error: "應用尚未通過稽核。" }, { status: 403 });
       }
       return NextResponse.json({ ok: true, app: withIconRef(stripPackageLinkForViewer(app, account?.id)) });
     }
@@ -464,8 +464,8 @@ export async function GET(request: Request) {
       }
       return NextResponse.json({ ok: false, apps: [], error }, { status: result.status });
     }
-    // 公共列表对所有人统一剥直链（作者自己的直链走 mine=1 拿，那条不缓存）——
-    // 响应不再因人而异，才能整体进 CDN 缓存
+    // 公共列表對所有人統一剝直鏈（作者自己的直鏈走 mine=1 拿，那條不快取）——
+    // 響應不再因人而異，才能整體進 CDN 快取
     return NextResponse.json({
       ok: true,
       apps: result.data.map(raw => stripPackageLinkForViewer(normalizeMarketItem(raw), null)).filter(Boolean),
@@ -478,12 +478,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     if (record.validateOnly === true || record.action === "validate") {
       const payload = buildConflictCheckPayload(record);
-      if (!cleanText(payload.name, 60)) return NextResponse.json({ ok: false, error: "请先填写 APP 名称。" }, { status: 400 });
+      if (!cleanText(payload.name, 60)) return NextResponse.json({ ok: false, error: "請先填寫 APP 名稱。" }, { status: 400 });
       const conflict = await validateMarketConflicts(payload);
       if (conflict) return NextResponse.json({ ok: false, error: conflict }, { status: 409 });
       return NextResponse.json({ ok: true });
@@ -501,7 +501,7 @@ export async function POST(request: Request) {
       },
     );
     if (!result.ok && /package_hash/i.test(result.error)) {
-      /* 存量库无 package_hash 列:去掉该字段重试,发布不因未跑 SQL 而失败 */
+      /* 存量庫無 package_hash 列:去掉該欄位重試,釋出不因未跑 SQL 而失敗 */
       delete payload.package_hash;
       result = await supabaseRestFetch<unknown[]>(
         `custom_app_market_apps?select=${REST_APP_COLUMNS}`,
@@ -522,7 +522,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     const id = cleanId(record.id);
@@ -532,7 +532,7 @@ export async function PUT(request: Request) {
     );
     if (!existingResult.ok) return NextResponse.json({ ok: false, error: mapSupabaseError(existingResult.error) }, { status: existingResult.status });
     const existing = normalizeMarketItem(existingResult.data[0]);
-    if (!existing) return NextResponse.json({ ok: false, error: "没有找到可修改的已发布应用。" }, { status: 404 });
+    if (!existing) return NextResponse.json({ ok: false, error: "沒有找到可修改的已釋出應用。" }, { status: 404 });
     if (record.validateOnly === true || record.action === "validate") {
       const payload = buildConflictCheckPayload(record, existing);
       const conflict = await validateMarketConflicts(payload, existing.id);
@@ -564,7 +564,7 @@ export async function PUT(request: Request) {
     }
     if (!result.ok) return NextResponse.json({ ok: false, error: mapSupabaseError(result.error) }, { status: result.status });
     const app = normalizeMarketItem(result.data[0]);
-    if (!app) return NextResponse.json({ ok: false, error: "没有找到可修改的已发布应用。" }, { status: 404 });
+    if (!app) return NextResponse.json({ ok: false, error: "沒有找到可修改的已釋出應用。" }, { status: 404 });
     return NextResponse.json({ ok: true, app: withIconRef(app) });
   } catch (err) {
     return NextResponse.json({ ok: false, error: formatSupabaseRestError(err) }, { status: getSupabaseServerConfig() ? 400 : 503 });
@@ -591,7 +591,7 @@ export async function PATCH(request: Request) {
       );
       if (!result.ok) return NextResponse.json({ ok: false, error: mapSupabaseError(result.error) }, { status: result.status });
       const app = normalizeMarketItem(result.data[0]);
-      if (!app) return NextResponse.json({ ok: false, error: "没有找到应用。" }, { status: 404 });
+      if (!app) return NextResponse.json({ ok: false, error: "沒有找到應用。" }, { status: 404 });
       return NextResponse.json({ ok: true, app: withIconRef(app) });
     }
 
@@ -621,7 +621,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     const body = await request.json().catch(() => ({}));
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     const id = cleanId(record.id);
@@ -636,7 +636,7 @@ export async function DELETE(request: Request) {
     );
     if (!result.ok) return NextResponse.json({ ok: false, error: mapSupabaseError(result.error) }, { status: result.status });
     if (!Array.isArray(result.data) || result.data.length === 0) {
-      return NextResponse.json({ ok: false, error: "没有找到可删除的已发布应用。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "沒有找到可刪除的已釋出應用。" }, { status: 404 });
     }
     return NextResponse.json({ ok: true, id });
   } catch (err) {

@@ -15,10 +15,10 @@ const emotionEmoji: Record<string, string> = {
 export const ADVENTURE_THEMES = [
   { name: "暗夜古卷", preview: "#e8d0a0" },
   { name: "粉彩甜心", preview: "#f8a0c8" },
-  { name: "旧纸书卷", preview: "#8b6914" },
-  { name: "青苹果园", preview: "#6aaa30" },
-  { name: "清水蓝天", preview: "#3a9cc8" },
-  { name: "暖阳卡通", preview: "#ff8820" },
+  { name: "舊紙書卷", preview: "#8b6914" },
+  { name: "青蘋果園", preview: "#6aaa30" },
+  { name: "清水藍天", preview: "#3a9cc8" },
+  { name: "暖陽卡通", preview: "#ff8820" },
 ];
 
 type Props = {
@@ -101,7 +101,7 @@ export default function MapTextStream({
             fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-accent-dim)",
             fontFamily: "inherit", letterSpacing: "0.15em",
           }}>
-            {loadingText || "DM 正在书写命运..."}
+            {loadingText || "DM 正在書寫命運..."}
           </div>
         </div>
       )}

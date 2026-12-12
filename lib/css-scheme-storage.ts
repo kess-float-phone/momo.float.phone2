@@ -1,6 +1,6 @@
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 // lib/css-scheme-storage.ts
-// CSS 方案存储 — 保存/加载/删除用户的 CSS 方案
+// CSS 方案儲存 — 儲存/載入/刪除使用者的 CSS 方案
 
 const STORAGE_KEY = "css-schemes-v1";
 registerKvMigration(STORAGE_KEY);

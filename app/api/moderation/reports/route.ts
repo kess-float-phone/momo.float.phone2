@@ -6,8 +6,8 @@ import { getModeratorContext, isAdminAccount } from "@/lib/server/admin-auth";
 import { encodeSupabaseFilter, formatSupabaseRestError, getSupabaseServerConfig, supabaseRestFetch } from "@/lib/server/supabase-rest";
 import { isSelfHostedModeEnabled } from "@/lib/self-hosting";
 
-// 内容管理：举报提交（登录用户）+ 举报处置/下架/封号（管理员）。
-// 覆盖应用市场 APP、游戏大厅游戏与评论、联机云文档、联机房间。
+// 內容管理：舉報提交（登入使用者）+ 舉報處置/下架/封號（管理員）。
+// 覆蓋應用市場 APP、遊戲大廳遊戲與評論、聯機雲文件、聯機房間。
 
 const CONTENT_TYPES = new Set(["market_app", "game", "game_comment", "online_doc", "online_room"]);
 const MAX_PENDING_PER_REPORTER = 20;
@@ -49,7 +49,7 @@ function publicReport(row: ReportRow) {
   };
 }
 
-/** 服务端补全联机内容的摘要与作者（其他类型由客户端提交时携带）。 */
+/** 服務端補全聯機內容的摘要與作者（其他型別由客戶端提交時攜帶）。 */
 async function resolveOnlineContentInfo(contentType: string, contentId: string): Promise<{ preview: string; ownerId: string; ownerName: string } | null> {
   if (contentType === "online_doc") {
     const found = await supabaseRestFetch<{ data: unknown; owner_id: string; owner_name: string; collection: string }[]>(
@@ -70,7 +70,7 @@ async function resolveOnlineContentInfo(contentType: string, contentId: string):
     const room = found.ok ? found.data[0] : null;
     if (!room) return null;
     return {
-      preview: `[${room.namespace}] ${room.title || "(无标题房间)"}`,
+      preview: `[${room.namespace}] ${room.title || "(無標題房間)"}`,
       ownerId: room.host_user_id,
       ownerName: room.host_name,
     };
@@ -78,7 +78,7 @@ async function resolveOnlineContentInfo(contentType: string, contentId: string):
   return null;
 }
 
-/** 软删除游戏评论及其全部楼中楼回复，返回删除条数。 */
+/** 軟刪除遊戲評論及其全部樓中樓回覆，返回刪除條數。 */
 async function takedownGameComment(commentId: string): Promise<number> {
   const found = await supabaseRestFetch<{ id: string; game_id: string }[]>(
     `game_hall_comments?id=eq.${encodeSupabaseFilter(commentId)}&deleted_at=is.null&select=id,game_id&limit=1`,
@@ -107,38 +107,38 @@ async function takedownGameComment(commentId: string): Promise<number> {
   return deleteIds.length;
 }
 
-/** 按内容类型执行下架，返回处理说明。 */
+/** 按內容型別執行下架，返回處理說明。 */
 async function takedownContent(contentType: string, contentId: string): Promise<string> {
   const now = new Date().toISOString();
   if (contentType === "market_app") {
     await supabaseRestFetch(`custom_app_market_apps?id=eq.${encodeSupabaseFilter(contentId)}`, {
       method: "PATCH", body: JSON.stringify({ deleted_at: now, updated_at: now }),
     });
-    return "已下架市场应用";
+    return "已下架市場應用";
   }
   if (contentType === "game") {
     await supabaseRestFetch(`game_hall_games?id=eq.${encodeSupabaseFilter(contentId)}`, {
       method: "PATCH", body: JSON.stringify({ deleted_at: now, updated_at: now }),
     });
-    return "已下架游戏";
+    return "已下架遊戲";
   }
   if (contentType === "game_comment") {
     const count = await takedownGameComment(contentId);
-    return count > 0 ? `已删除评论（含 ${count - 1} 条回复）` : "评论已不存在";
+    return count > 0 ? `已刪除評論（含 ${count - 1} 條回覆）` : "評論已不存在";
   }
   if (contentType === "online_doc") {
     await supabaseRestFetch(`online_cloud_docs?id=eq.${encodeSupabaseFilter(contentId)}`, {
       method: "PATCH", body: JSON.stringify({ deleted_at: now, updated_at: now }),
     });
-    return "已删除云端共享内容";
+    return "已刪除雲端共享內容";
   }
   if (contentType === "online_room") {
     await supabaseRestFetch(`online_rooms?id=eq.${encodeSupabaseFilter(contentId)}`, {
       method: "PATCH", body: JSON.stringify({ status: "closed", closed_at: now, updated_at: now }),
     });
-    return "已关闭联机房间";
+    return "已關閉聯機房間";
   }
-  return "未知内容类型";
+  return "未知內容型別";
 }
 
 async function resolveReport(reportId: string, resolution: string, actorLabel: string, status: "resolved" | "dismissed"): Promise<void> {
@@ -151,49 +151,49 @@ async function resolveReport(reportId: string, resolution: string, actorLabel: s
 export async function POST(request: NextRequest) {
   try {
     if (isSelfHostedModeEnabled()) {
-      return NextResponse.json({ ok: false, error: "内容管理需要账号系统（联机模式），单机模式暂不支持。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "內容管理需要賬號系統（聯機模式），單機模式暫不支援。" }, { status: 400 });
     }
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "服务端未配置 Supabase。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "服務端未配置 Supabase。" }, { status: 503 });
     }
 
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
     const action = String(body.action ?? "").trim();
 
-    // ── 任意登录用户：查询自己是否管理员（管理中心入口显隐用）──
+    // ── 任意登入使用者：查詢自己是否管理員（管理中心入口顯隱用）──
     if (action === "me") {
       const account = await getCurrentAccount(request);
       const isAdmin = account ? await isAdminAccount(account) : false;
       return NextResponse.json({ ok: true, isAdmin });
     }
 
-    // ── 任意登录用户：提交举报 ──
+    // ── 任意登入使用者：提交舉報 ──
     if (action === "submit") {
       const account = await getCurrentAccount(request);
-      if (!account) return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
-      if (account.status === "disabled") return NextResponse.json({ ok: false, error: "当前账号已被停用。" }, { status: 403 });
+      if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+      if (account.status === "disabled") return NextResponse.json({ ok: false, error: "當前賬號已被停用。" }, { status: 403 });
 
       const contentType = String(body.contentType ?? "").trim();
       const contentId = String(body.contentId ?? "").trim();
       const reason = String(body.reason ?? "").slice(0, 500);
       if (!CONTENT_TYPES.has(contentType) || !contentId) {
-        return NextResponse.json({ ok: false, error: "举报参数无效。" }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "舉報引數無效。" }, { status: 400 });
       }
 
       const pendingCount = await supabaseRestFetch<{ id: string }[]>(
         `content_reports?reporter_id=eq.${encodeSupabaseFilter(account.id)}&status=eq.pending&select=id&limit=${MAX_PENDING_PER_REPORTER + 1}`,
       );
       if (pendingCount.ok && pendingCount.data.length >= MAX_PENDING_PER_REPORTER) {
-        return NextResponse.json({ ok: false, error: "你有太多待处理举报，请等待管理员处理后再提交。" }, { status: 429 });
+        return NextResponse.json({ ok: false, error: "你有太多待處理舉報，請等待管理員處理後再提交。" }, { status: 429 });
       }
 
-      // 联机内容由服务端补全摘要与作者；其他类型信任客户端携带（管理员处置前自会核实）
+      // 聯機內容由服務端補全摘要與作者；其他型別信任客戶端攜帶（管理員處置前自會核實）
       let preview = String(body.preview ?? "").slice(0, 300);
       let ownerId = String(body.ownerId ?? "").slice(0, 160);
       let ownerName = String(body.ownerName ?? "").slice(0, 160);
       if (contentType === "online_doc" || contentType === "online_room") {
         const info = await resolveOnlineContentInfo(contentType, contentId);
-        if (!info) return NextResponse.json({ ok: false, error: "被举报的内容不存在。" }, { status: 404 });
+        if (!info) return NextResponse.json({ ok: false, error: "被舉報的內容不存在。" }, { status: 404 });
         preview = info.preview.slice(0, 300);
         ownerId = info.ownerId;
         ownerName = info.ownerName;
@@ -215,14 +215,14 @@ export async function POST(request: NextRequest) {
         }]),
       });
       if (!insert.ok) return NextResponse.json({ ok: false, error: insert.error }, { status: 500 });
-      // 重复举报（唯一索引去重）也返回成功，不给刷举报的人反馈面
+      // 重複舉報（唯一索引去重）也返回成功，不給刷舉報的人反饋面
       return NextResponse.json({ ok: true });
     }
 
-    // ── 以下全部需要管理员 ──
+    // ── 以下全部需要管理員 ──
     const moderator = await getModeratorContext(request);
     if (!moderator) {
-      return NextResponse.json({ ok: false, error: "需要管理员权限。" }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "需要管理員許可權。" }, { status: 403 });
     }
 
     if (action === "list") {
@@ -241,31 +241,31 @@ export async function POST(request: NextRequest) {
         `content_reports?id=eq.${encodeSupabaseFilter(reportId)}&select=${REPORT_COLUMNS}&limit=1`,
       );
       const report = found.ok ? found.data[0] : null;
-      if (!report) return NextResponse.json({ ok: false, error: "举报不存在。" }, { status: 404 });
+      if (!report) return NextResponse.json({ ok: false, error: "舉報不存在。" }, { status: 404 });
 
       if (action === "dismiss") {
-        await resolveReport(reportId, "举报被驳回", moderator.actorLabel, "dismissed");
+        await resolveReport(reportId, "舉報被駁回", moderator.actorLabel, "dismissed");
         return NextResponse.json({ ok: true });
       }
       const resolution = await takedownContent(report.content_type, report.content_id);
       await resolveReport(reportId, resolution, moderator.actorLabel, "resolved");
-      // 同一内容的其他待处理举报一并结掉
+      // 同一內容的其他待處理舉報一併結掉
       await supabaseRestFetch(
         `content_reports?content_type=eq.${encodeSupabaseFilter(report.content_type)}&content_id=eq.${encodeSupabaseFilter(report.content_id)}&status=eq.pending`,
         {
           method: "PATCH",
-          body: JSON.stringify({ status: "resolved", resolution: `${resolution}（合并处理）`, handled_by: moderator.actorLabel, handled_at: new Date().toISOString() }),
+          body: JSON.stringify({ status: "resolved", resolution: `${resolution}（合併處理）`, handled_by: moderator.actorLabel, handled_at: new Date().toISOString() }),
         },
       ).catch(() => undefined);
       return NextResponse.json({ ok: true, resolution });
     }
 
-    // 直接下架（不经举报，管理员在内容页操作或按 contentType+contentId 处置）
+    // 直接下架（不經舉報，管理員在內容頁操作或按 contentType+contentId 處置）
     if (action === "takedownContent") {
       const contentType = String(body.contentType ?? "").trim();
       const contentId = String(body.contentId ?? "").trim();
       if (!CONTENT_TYPES.has(contentType) || !contentId) {
-        return NextResponse.json({ ok: false, error: "参数无效。" }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "引數無效。" }, { status: 400 });
       }
       const resolution = await takedownContent(contentType, contentId);
       return NextResponse.json({ ok: true, resolution });
@@ -291,12 +291,12 @@ export async function POST(request: NextRequest) {
       if (moderator.account && userId === moderator.account.id) {
         return NextResponse.json({ ok: false, error: "不能封禁自己。" }, { status: 400 });
       }
-      // 不允许封禁其他管理员
+      // 不允許封禁其他管理員
       const target = await supabaseRestFetch<{ role?: string | null }[]>(
         `app_users?id=eq.${encodeSupabaseFilter(userId)}&select=role&limit=1`,
       ).catch(() => null);
       if (action === "banUser" && target?.ok && target.data[0]?.role === "admin") {
-        return NextResponse.json({ ok: false, error: "不能封禁管理员账号。" }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "不能封禁管理員賬號。" }, { status: 400 });
       }
       const updated = await supabaseRestFetch<{ id: string }[]>(
         `app_users?id=eq.${encodeSupabaseFilter(userId)}&select=id`,
@@ -307,7 +307,7 @@ export async function POST(request: NextRequest) {
         },
       );
       if (!updated.ok) return NextResponse.json({ ok: false, error: updated.error }, { status: 500 });
-      if (updated.data.length === 0) return NextResponse.json({ ok: false, error: "用户不存在。" }, { status: 404 });
+      if (updated.data.length === 0) return NextResponse.json({ ok: false, error: "使用者不存在。" }, { status: 404 });
       return NextResponse.json({ ok: true });
     }
 

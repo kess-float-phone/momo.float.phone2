@@ -17,7 +17,7 @@ import {
 
 const XHS_STATE_KEY = "ai_phone_xiaohongshu_state_v1";
 const LEGACY_DEFAULT_NICKNAME = "我";
-const LEGACY_DEFAULT_GENDER = "未设置";
+const LEGACY_DEFAULT_GENDER = "未設定";
 
 registerKvMigration(XHS_STATE_KEY);
 
@@ -42,7 +42,7 @@ function hashString(value: string): string {
 }
 
 export function makeXiaohongshuNpcId(name: string): string {
-  const normalized = cleanText(name, 60) || "小红书用户";
+  const normalized = cleanText(name, 60) || "小紅書使用者";
   return `npc_${hashString(normalized)}`;
 }
 
@@ -59,7 +59,7 @@ function numberOr(value: unknown, fallback: number): number {
     .trim()
     .replace(/[,，\s]/g, "");
   if (!normalized) return fallback;
-  const tenThousandMatch = /^(-?\d+(?:\.\d+)?)[wW万](?:(\d+(?:\.\d+)?)(?:[kK千])?)?$/.exec(normalized);
+  const tenThousandMatch = /^(-?\d+(?:\.\d+)?)[wW萬](?:(\d+(?:\.\d+)?)(?:[kK千])?)?$/.exec(normalized);
   if (tenThousandMatch) {
     const main = Number(tenThousandMatch[1]);
     const tail = tenThousandMatch[2] ? Number(tenThousandMatch[2]) : 0;
@@ -77,7 +77,7 @@ function numberOr(value: unknown, fallback: number): number {
   }
   const parsed = Number(normalized.replace(/[^\d.-]/g, ""));
   if (!Number.isFinite(parsed)) return fallback;
-  if (/[wW万]/.test(normalized)) return Math.max(0, Math.round(parsed * 10000));
+  if (/[wW萬]/.test(normalized)) return Math.max(0, Math.round(parsed * 10000));
   if (/[kK千]/.test(normalized)) return Math.max(0, Math.round(parsed * 1000));
   return Math.max(0, Math.round(parsed));
 }
@@ -115,7 +115,7 @@ function normalizeIdList(value: unknown): string[] {
 }
 
 function parseNotificationCountFromText(text: string): number {
-  const match = text.match(/等\s*([0-9][\d.,，]*(?:\.\d+)?\s*(?:[kKwW万千])?)\s*人/);
+  const match = text.match(/等\s*([0-9][\d.,，]*(?:\.\d+)?\s*(?:[kKwW萬千])?)\s*人/);
   return match ? numberOr(match[1], 1) : 1;
 }
 
@@ -158,7 +158,7 @@ export function normalizeXiaohongshuSettings(raw: unknown): XiaohongshuSettings 
     collapseBilingualTranslation: record.collapseBilingualTranslation !== false,
     bilingualTranslationPrompt: cleanMultiline(record.bilingualTranslationPrompt, 8000) || DEFAULT_XIAOHONGSHU_SETTINGS.bilingualTranslationPrompt,
     npcIdentityGuardPrompt: cleanMultiline(record.npcIdentityGuardPrompt, 8000) || DEFAULT_XIAOHONGSHU_SETTINGS.npcIdentityGuardPrompt,
-    npcFeedPrompt: npcFeedPrompt && npcFeedPrompt.includes("#附近笔记") ? npcFeedPrompt : DEFAULT_XIAOHONGSHU_SETTINGS.npcFeedPrompt,
+    npcFeedPrompt: npcFeedPrompt && npcFeedPrompt.includes("#附近筆記") ? npcFeedPrompt : DEFAULT_XIAOHONGSHU_SETTINGS.npcFeedPrompt,
     npcUserPostReactionPrompt: cleanMultiline(record.npcUserPostReactionPrompt, 8000) || DEFAULT_XIAOHONGSHU_SETTINGS.npcUserPostReactionPrompt,
     npcCommentReplyPrompt: cleanMultiline(record.npcCommentReplyPrompt, 8000) || DEFAULT_XIAOHONGSHU_SETTINGS.npcCommentReplyPrompt,
     npcMoreCommentsPrompt: cleanMultiline(record.npcMoreCommentsPrompt, 8000) || DEFAULT_XIAOHONGSHU_SETTINGS.npcMoreCommentsPrompt,
@@ -267,9 +267,9 @@ export function normalizeXiaohongshuNote(raw: unknown): XiaohongshuNote | null {
     type: record.type === "video" ? "video" : "post",
     feedScope: record.feedScope === "nearby" || record.feed_scope === "nearby" ? "nearby" : "discover",
     source: record.source === "user" || record.source === "character" ? record.source : "npc",
-    authorId: cleanText(record.authorId ?? record.author_id, 120) || makeXiaohongshuNpcId(authorName || "小红书用户"),
-    authorName: authorName || "小红书用户",
-    title: title || body.slice(0, 18) || "未命名笔记",
+    authorId: cleanText(record.authorId ?? record.author_id, 120) || makeXiaohongshuNpcId(authorName || "小紅書使用者"),
+    authorName: authorName || "小紅書使用者",
+    title: title || body.slice(0, 18) || "未命名筆記",
     body,
     videoDescription: cleanMultiline(record.videoDescription ?? record.video_description, 500) || undefined,
     coverIcon: cleanText(record.coverIcon ?? record.cover_icon, 8) || "✦",
@@ -398,7 +398,7 @@ export function createUserXiaohongshuNote(input: XiaohongshuUserPostInput, profi
     source: "user",
     authorId: "user",
     authorName: profile.nickname || "我",
-    title: cleanText(input.title, 80) || cleanMultiline(input.body, 120).slice(0, 24) || "新的笔记",
+    title: cleanText(input.title, 80) || cleanMultiline(input.body, 120).slice(0, 24) || "新的筆記",
     body: cleanMultiline(input.body, 3000),
     coverIcon: (imageAssetIds && imageAssetIds.length > 0) || input.image?.assetId ? "▧" : "✎",
     tone: "ivory",
@@ -436,7 +436,7 @@ export function makeXiaohongshuComment(input: {
     noteId: input.noteId,
     authorType: input.authorType,
     authorId: input.authorId || (input.authorType === "npc" ? makeXiaohongshuNpcId(input.authorName) : input.authorType),
-    authorName: cleanText(input.authorName, 60) || "小红书用户",
+    authorName: cleanText(input.authorName, 60) || "小紅書使用者",
     text: cleanMultiline(input.text, 600),
     replyTo: cleanText(input.replyTo, 80) || undefined,
     replyToCommentId: cleanText(input.replyToCommentId, 180) || undefined,

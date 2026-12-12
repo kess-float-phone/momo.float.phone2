@@ -40,7 +40,7 @@ import {
   mergeBridgeRuleRuns,
 } from "./storage";
 
-const BRIDGE_SOURCE = { id: "reality_bridge", name: "现实桥" };
+const BRIDGE_SOURCE = { id: "reality_bridge", name: "現實橋" };
 
 function fillTemplate(template: string, item: BridgeItem): string {
   return template
@@ -48,13 +48,13 @@ function fillTemplate(template: string, item: BridgeItem): string {
     .replace(/\{type\}/g, item.type);
 }
 
-/** 展开 {{user}}/{{char}} 等宏：现实桥消息属于模板性质，写入前先替换 */
+/** 展開 {{user}}/{{char}} 等宏：現實橋訊息屬於模板性質，寫入前先替換 */
 function expandBridgeMacros(text: string, characterId?: string): string {
   if (!text.includes("{{")) return text;
   const charName = characterId
     ? (loadCharacters().find(item => item.id === characterId)?.name ?? "")
     : "";
-  const userName = resolveUserIdentity(characterId)?.name || "用户";
+  const userName = resolveUserIdentity(characterId)?.name || "使用者";
   try {
     return new MacroEngine(charName, userName).expand(text);
   } catch {
@@ -72,8 +72,8 @@ async function processText(rule: BridgeRule, item: BridgeItem): Promise<string> 
     if (config) {
       const prompt = fillTemplate(rule.process.prompt, item);
       const result = await simpleLLMCall(config, [
-        { role: "system", content: "你是「现实桥」的数据加工器。按用户指令处理数据，只输出处理结果本身，不要解释。" },
-        { role: "user", content: prompt + "\n\n数据内容：" + item.payload },
+        { role: "system", content: "你是「現實橋」的資料加工器。按使用者指令處理資料，只輸出處理結果本身，不要解釋。" },
+        { role: "user", content: prompt + "\n\n資料內容：" + item.payload },
       ], { temperature: 0.5 });
       const text = (result.content ?? "").trim();
       if (text) return text.slice(0, 4000);
@@ -82,7 +82,7 @@ async function processText(rule: BridgeRule, item: BridgeItem): Promise<string> 
   return item.payload;
 }
 
-/** 广播 bridge.data 事件给已订阅的自定义 APP（规则动作与「允许自定义APP订阅」总开关共用） */
+/** 廣播 bridge.data 事件給已訂閱的自定義 APP（規則動作與「允許自定義APP訂閱」總開關共用） */
 function broadcastBridgeItemToApps(item: BridgeItem, text: string): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(REALITY_BRIDGE_DATA_EVENT, {
@@ -90,9 +90,9 @@ function broadcastBridgeItemToApps(item: BridgeItem, text: string): void {
   }));
 }
 
-const BROADCAST_ACTION_NOTE = "广播事件";
+const BROADCAST_ACTION_NOTE = "廣播事件";
 
-/** 通知打开中的聊天室刷新（与分享卡片等外部写入同一事件） */
+/** 通知開啟中的聊天室重新整理（與分享卡片等外部寫入同一事件） */
 function notifyChatUpdated(sessionId: string): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("chat-messages-updated", { detail: { sessionId } }));
@@ -111,7 +111,7 @@ async function runChatAction(
   text: string,
 ): Promise<string> {
   const session = ensureSession(rule.characterId);
-  // role = 聊天室里的显示身份；historyRole = 角色记忆里的身份（缺省跟随显示）
+  // role = 聊天室裡的顯示身份；historyRole = 角色記憶裡的身份（預設跟隨顯示）
   const historyRole = rule.historyRole && rule.historyRole !== rule.role ? rule.historyRole : undefined;
   const effectiveRole = rule.historyRole || rule.role;
   pushChatMessage({
@@ -121,29 +121,29 @@ async function runChatAction(
     mediaData: historyRole ? ({ appHistoryRole: historyRole } as ChatMessage["mediaData"]) : undefined,
   });
   notifyChatUpdated(session.id);
-  // 与聊天室发消息同款：用户这边有新动静，旧的追问计划作废（回应生成后会重新安排）
+  // 與聊天室發訊息同款：使用者這邊有新動靜，舊的追問計劃作廢（回應生成後會重新安排）
   if (effectiveRole === "user") cancelFollowUp(session.id);
-  // 记忆里算TA自己说的话，就没有「回话」可言；我说的/旁白事件都可以让TA回应
-  if (!rule.requestReply || effectiveRole === "assistant") return "写入聊天";
-  // 聊天室正开着这个会话时，交给它原生生成（输入中状态、锁定输入、分条协议全套）
+  // 記憶裡算TA自己說的話，就沒有「回話」可言；我說的/旁白事件都可以讓TA回應
+  if (!rule.requestReply || effectiveRole === "assistant") return "寫入聊天";
+  // 聊天室正開著這個會話時，交給它原生生成（輸入中狀態、鎖定輸入、分條協議全套）
   if (typeof window !== "undefined") {
     const detail = { source: "reality_bridge", sessionId: session.id, characterId: rule.characterId, handled: false, busy: false };
     window.dispatchEvent(new CustomEvent(CHAT_REQUEST_REPLY_EVENT, { detail }));
-    if (detail.handled) return detail.busy ? "写入聊天（角色正在回复中）" : "写入聊天，已由聊天室生成回应";
-    // 桥自己接管后台生成：先置 handled，避免 desktop-shell 的兜底监听
-    // 稍后又触发一次 requestBackgroundChatReply（双重生成）
+    if (detail.handled) return detail.busy ? "寫入聊天（角色正在回覆中）" : "寫入聊天，已由聊天室生成回應";
+    // 橋自己接管後臺生成：先置 handled，避免 desktop-shell 的兜底監聽
+    // 稍後又觸發一次 requestBackgroundChatReply（雙重生成）
     detail.handled = true;
   }
-  // 统一后台回复链路：与追问/自定义APP同一实现
-  // （分条、状态栏、拍一拍、来电、收红包、生图、横幅+弹窗、逐条弹出、安排追问）
+  // 統一後臺回覆鏈路：與追問/自定義APP同一實現
+  // （分條、狀態列、拍一拍、來電、收紅包、生圖、橫幅+彈窗、逐條彈出、安排追問）
   try {
     const result = await requestBackgroundChatReply(session.id);
-    if (result.ok) return "写入聊天并生成回应";
-    if (result.skipped === "already_running") return "写入聊天（角色正在回复中）";
+    if (result.ok) return "寫入聊天並生成回應";
+    if (result.skipped === "already_running") return "寫入聊天（角色正在回覆中）";
   } catch (err) {
-    console.warn("[现实桥] 角色回应生成失败", err);
+    console.warn("[現實橋] 角色回應生成失敗", err);
   }
-  return "写入聊天（回应失败）";
+  return "寫入聊天（回應失敗）";
 }
 
 async function runActions(rule: BridgeRule, item: BridgeItem, text: string): Promise<string[]> {
@@ -165,7 +165,7 @@ async function runActions(rule: BridgeRule, item: BridgeItem, text: string): Pro
       createdAt: now,
       updatedAt: now,
     });
-    done.push("写入记忆");
+    done.push("寫入記憶");
   }
   if (actions.timeline?.characterId) {
     appendCustomAppTimelineEntry(BRIDGE_SOURCE, {
@@ -173,11 +173,11 @@ async function runActions(rule: BridgeRule, item: BridgeItem, text: string): Pro
       summary: expandBridgeMacros(text, actions.timeline.characterId).slice(0, 200),
       detail: item.payload.slice(0, 1000),
     });
-    done.push("写入时间线");
+    done.push("寫入時間線");
   }
   if (actions.notify) {
-    sendBrowserNotification("现实桥 · " + item.type, { body: expandBridgeMacros(text).slice(0, 120) });
-    done.push("系统通知");
+    sendBrowserNotification("現實橋 · " + item.type, { body: expandBridgeMacros(text).slice(0, 120) });
+    done.push("系統通知");
   }
   if (actions.calendar) {
     const now = new Date();
@@ -187,14 +187,14 @@ async function runActions(rule: BridgeRule, item: BridgeItem, text: string): Pro
     let endTime: string;
     const duration = Number(actions.calendar.durationMinutes);
     if (Number.isFinite(duration) && duration > 0) {
-      // 新版：以触发时刻为锚点，向前或向后铺 duration 分钟，跨天部分钳在今天之内
+      // 新版：以觸發時刻為錨點，向前或向後鋪 duration 分鐘，跨天部分鉗在今天之內
       const span = Math.min(720, Math.max(5, duration)) * 60_000;
       const start = actions.calendar.direction === "past" ? new Date(now.getTime() - span) : now;
       const end = actions.calendar.direction === "past" ? now : new Date(now.getTime() + span);
       startTime = start.getDate() === now.getDate() ? hm(start) : "00:00";
       endTime = end.getDate() === now.getDate() ? hm(end) : "23:59";
     } else {
-      // 旧版规则：固定时段
+      // 舊版規則：固定時段
       startTime = actions.calendar.startTime || "09:00";
       endTime = actions.calendar.endTime || "10:00";
     }
@@ -206,7 +206,7 @@ async function runActions(rule: BridgeRule, item: BridgeItem, text: string): Pro
       title: expandBridgeMacros(text).slice(0, 60),
       source: "manual",
     });
-    done.push("写入日历");
+    done.push("寫入日曆");
   }
   if (actions.card?.characterId) {
     const session = ensureSession(actions.card.characterId);
@@ -225,7 +225,7 @@ async function runActions(rule: BridgeRule, item: BridgeItem, text: string): Pro
       } as ChatMessage["mediaData"],
     });
     notifyChatUpdated(session.id);
-    done.push("发送卡片");
+    done.push("傳送卡片");
   }
   if (actions.shortcut?.actionId) {
     const shortcutAction = loadBridgeShortcutActions()
@@ -234,10 +234,10 @@ async function runActions(rule: BridgeRule, item: BridgeItem, text: string): Pro
       try {
         const created = await createShortcutCommand(shortcutAction, {});
         done.push(created.delivered
-          ? `发出快捷动作「${shortcutAction.name}」`
-          : `快捷动作「${shortcutAction.name}」未能送达`);
+          ? `發出快捷動作「${shortcutAction.name}」`
+          : `快捷動作「${shortcutAction.name}」未能送達`);
       } catch (err) {
-        done.push(`快捷动作「${shortcutAction.name}」失败：${(err instanceof Error ? err.message : String(err)).slice(0, 80)}`);
+        done.push(`快捷動作「${shortcutAction.name}」失敗：${(err instanceof Error ? err.message : String(err)).slice(0, 80)}`);
       }
     }
   }
@@ -245,7 +245,7 @@ async function runActions(rule: BridgeRule, item: BridgeItem, text: string): Pro
     const { config, ready } = bridgeConnection();
     if (ready) {
       await appendBridgeOutbox(config, { type: actions.outbox.type, payload: expandBridgeMacros(text).slice(0, 2000), source: "rule" });
-      done.push("回传 iPhone");
+      done.push("回傳 iPhone");
     }
   }
   if (actions.broadcast) {
@@ -255,18 +255,18 @@ async function runActions(rule: BridgeRule, item: BridgeItem, text: string): Pro
   return done;
 }
 
-/** 服务端处理过的桥事件·回端补账：写桥消息、补执行非聊天动作、记流水、回灌冷却。
- *  角色回复正文由调用方（push-outbox-client）走通用解析管线单独合并。 */
+/** 服務端處理過的橋事件·回端補賬：寫橋訊息、補執行非聊天動作、記流水、回灌冷卻。
+ *  角色回覆正文由呼叫方（push-outbox-client）走通用解析管線單獨合併。 */
 export async function applyServerBridgeEntry(meta: {
   item?: { id?: string; type?: string; payload?: string; createdAt?: string };
-  /** 服务端生成并传给微信云消息的同一个因果锚点 ID。 */
+  /** 服務端生成並傳給微信雲訊息的同一個因果錨點 ID。 */
   chatMessageId?: string;
   ruleId?: string;
   ruleName?: string;
   ranAt?: string;
   executed?: boolean;
   processedText?: string;
-  /** 聊天气泡仍显示 processedText；可另给模型一份更完整但不打扰 UI 的历史文本。 */
+  /** 聊天氣泡仍顯示 processedText；可另給模型一份更完整但不打擾 UI 的歷史文本。 */
   historyText?: string;
   feedNote?: string;
   shortcutNote?: string;
@@ -281,7 +281,7 @@ export async function applyServerBridgeEntry(meta: {
 }): Promise<{ sessionId?: string }> {
   const item: BridgeItem = {
     id: String(meta.item?.id ?? `srv_${Date.now().toString(36)}`),
-    type: String(meta.item?.type ?? "数据"),
+    type: String(meta.item?.type ?? "資料"),
     payload: String(meta.item?.payload ?? ""),
     createdAt: String(meta.item?.createdAt ?? new Date().toISOString()),
   };
@@ -293,7 +293,7 @@ export async function applyServerBridgeEntry(meta: {
     mergeBridgeRuleRuns({ [meta.ruleId]: meta.ranAt });
   }
 
-  // 桥消息写入（与 runChatAction 的写入部分同规则；回复由外层合并）
+  // 橋訊息寫入（與 runChatAction 的寫入部分同規則；回覆由外層合併）
   if (meta.chat?.characterId && meta.chat.role) {
     const session = ensureSession(meta.chat.characterId);
     sessionId = session.id;
@@ -316,19 +316,19 @@ export async function applyServerBridgeEntry(meta: {
         ...(meta.historyText ? { appHistoryText: expandBridgeMacros(meta.historyText, session.contactId) } : {}),
       } as ChatMessage["mediaData"]) : undefined,
     });
-    // 服务端回端补账发生在 App 重开时，不能用“此刻”作为桥事件时间；按收件箱
-    // 原始 createdAt 重排，确保桥输入位于它触发的云端微信回复之前。
+    // 服務端回端補賬發生在 App 重開時，不能用“此刻”作為橋事件時間；按收件箱
+    // 原始 createdAt 重排，確保橋輸入位於它觸發的雲端微信回覆之前。
     reindexSessionMessageOrdersByTime(session.id);
     notifyChatUpdated(session.id);
     if (effectiveRole === "user") cancelFollowUp(session.id);
-    actionNotes.push("写入聊天（服务端触发）");
+    actionNotes.push("寫入聊天（服務端觸發）");
   }
 
-  // 非聊天动作补执行：仅对服务端真正执行过的条目重放（冷却/无规则的存档条不补），
-  // 规则已删则跳过
+  // 非聊天動作補執行：僅對服務端真正執行過的條目重放（冷卻/無規則的存檔條不補），
+  // 規則已刪則跳過
   const rule = meta.executed && meta.ruleId ? loadBridgeRules().find(r => r.id === meta.ruleId) : undefined;
   if (rule) {
-    // chat/notify/shortcut 服务端已执行过，补账只重放剩余动作
+    // chat/notify/shortcut 服務端已執行過，補賬只重放剩餘動作
     const deferredRule: BridgeRule = {
       ...rule,
       actions: { ...rule.actions, chat: undefined, notify: undefined, shortcut: undefined },
@@ -336,13 +336,13 @@ export async function applyServerBridgeEntry(meta: {
     try {
       actionNotes.push(...await runActions(deferredRule, item, text));
     } catch (err) {
-      console.warn("[现实桥] 服务端事件补账失败", rule.name, err);
+      console.warn("[現實橋] 服務端事件補賬失敗", rule.name, err);
     }
   }
   if (meta.shortcutNote) actionNotes.push(meta.shortcutNote);
-  if (meta.capped) actionNotes.push("已达当日服务端回复上限，仅存档");
+  if (meta.capped) actionNotes.push("已達當日服務端回覆上限，僅存檔");
 
-  // 「允许自定义APP订阅」总开关：服务端补账的条目也照常广播（规则动作已广播过则不重复）
+  // 「允許自定義APP訂閱」總開關：服務端補賬的條目也照常廣播（規則動作已廣播過則不重複）
   if (loadBridgeSettings().broadcastToApps && !actionNotes.includes(BROADCAST_ACTION_NOTE)) {
     broadcastBridgeItemToApps(item, text);
     actionNotes.push(BROADCAST_ACTION_NOTE);
@@ -360,7 +360,7 @@ export async function applyServerBridgeEntry(meta: {
   return { sessionId };
 }
 
-/** 处理一条收件箱数据：匹配规则 → 加工 → 执行动作 → 记录流水。 */
+/** 處理一條收件箱資料：匹配規則 → 加工 → 執行動作 → 記錄流水。 */
 export async function processBridgeItem(item: BridgeItem): Promise<BridgeFeedEntry> {
   const rules = loadBridgeRules().filter(rule =>
     rule.enabled && (rule.matchType === "*" || rule.matchType === item.type));
@@ -373,10 +373,10 @@ export async function processBridgeItem(item: BridgeItem): Promise<BridgeFeedEnt
     receivedAt: new Date().toISOString(),
   };
   for (const rule of rules) {
-    // 触发间隔：间隔内再次收到同信号，只存档不执行（避免反复打开某 APP 时刷屏）
+    // 觸發間隔：間隔內再次收到同訊號，只存檔不執行（避免反覆開啟某 APP 時刷屏）
     const cooldownMs = Math.max(0, Number(rule.cooldownMinutes) || 0) * 60_000;
     if (cooldownMs > 0 && Date.now() - getBridgeRuleLastRunAt(rule.id) < cooldownMs) {
-      entry.actions.push(`「${rule.name}」还在触发间隔内，这次只存档`);
+      entry.actions.push(`「${rule.name}」還在觸發間隔內，這次只存檔`);
       continue;
     }
     try {
@@ -386,16 +386,16 @@ export async function processBridgeItem(item: BridgeItem): Promise<BridgeFeedEnt
       entry.actions.push(...await runActions(rule, item, text));
     } catch (err) {
       entry.error = err instanceof Error ? err.message : String(err);
-      console.warn("[现实桥] 规则执行失败", rule.name, err);
+      console.warn("[現實橋] 規則執行失敗", rule.name, err);
     }
   }
-  // 「允许自定义APP订阅」总开关：不管有没有命中规则，每条数据都广播一次
-  // （规则动作已广播过则不重复；加工文本取最后一次加工结果）
+  // 「允許自定義APP訂閱」總開關：不管有沒有命中規則，每條資料都廣播一次
+  // （規則動作已廣播過則不重複；加工文本取最後一次加工結果）
   if (loadBridgeSettings().broadcastToApps && !entry.actions.includes(BROADCAST_ACTION_NOTE)) {
     broadcastBridgeItemToApps(item, entry.processed ?? item.payload);
     entry.actions.push(BROADCAST_ACTION_NOTE);
   }
-  if (rules.length === 0 && entry.actions.length === 0) entry.actions.push("仅存档（无匹配规则）");
+  if (rules.length === 0 && entry.actions.length === 0) entry.actions.push("僅存檔（無匹配規則）");
   appendBridgeFeed(entry);
   return entry;
 }

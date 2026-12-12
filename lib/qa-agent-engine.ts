@@ -27,8 +27,8 @@ import {
     type QaProposedCommit,
 } from "./qa-agent-tools";
 
-// ── 答疑引擎（P0：知识问答，无工具）──────────────────
-// 流式 + 失败降级非流式的双路径，模式与小卷（mascot-engine）一致。
+// ── 答疑引擎（P0：知識問答，無工具）──────────────────
+// 流式 + 失敗降級非流式的雙路徑，模式與小卷（mascot-engine）一致。
 
 export type QaEngineMessage = {
     role: "user" | "assistant";
@@ -44,7 +44,7 @@ export type QaStreamCallbacks = {
 export function resolveQaApiConfig(): ApiConfig | null {
     const binding = loadBindingConfig();
     const apiConfigs = loadApiConfigs();
-    // 优先级：配置绑定「工坊 API」→ 全局默认 → 列表第一个
+    // 優先順序：配置繫結「工坊 API」→ 全域性預設 → 列表第一個
     const qaId = binding.qaApiConfigId;
     if (qaId) {
         const found = apiConfigs.find((c) => c.id === qaId);
@@ -61,7 +61,7 @@ export function resolveQaApiConfig(): ApiConfig | null {
 function requireQaApiConfig(): ApiConfig {
     const config = resolveQaApiConfig();
     if (!config) {
-        throw new Error("还没有可用的 API 配置。请先到「设置 → API 设置」添加 LLM API（Base URL + API Key），再回来提问。");
+        throw new Error("還沒有可用的 API 配置。請先到「設定 → API 設定」新增 LLM API（Base URL + API Key），再回來提問。");
     }
     return config;
 }
@@ -80,9 +80,9 @@ function parseSseEvents(buffer: string): { events: string[]; rest: string } {
     };
 }
 
-// 流式空闲看门狗：超过该时长没有收到任何字节就中断流式、转非流式重试。
-// 常见诱因是中转站/代理开了响应缓冲——流式表现为"停住几分钟后一口气全出"。
-// 可用 localStorage 键 ai_phone_qa_stream_idle_ms 覆盖（调参/测试用）。
+// 流式空閒看門狗：超過該時長沒有收到任何位元組就中斷流式、轉非流式重試。
+// 常見誘因是中轉站/代理開了響應緩衝——流式表現為"停住幾分鐘後一口氣全出"。
+// 可用 localStorage 鍵 ai_phone_qa_stream_idle_ms 覆蓋（調參/測試用）。
 function qaStreamIdleMs(): number {
     try {
         const raw = Number(localStorage.getItem("ai_phone_qa_stream_idle_ms"));
@@ -121,13 +121,13 @@ async function streamQaProviderRequest(
     try {
         const response = await fetchLlmPayload(request, { signal: llmAbort.signal });
         if (!response.ok) throw new Error(`API Stream ${response.status}: ${await response.text()}`);
-        if (!response.body) throw new Error("流式响应没有 body。");
+        if (!response.body) throw new Error("流式響應沒有 body。");
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
 
-        // 容错解析：中转把长 JSON 行切开时做碎片重组，不再静默丢增量（见 sse-json.ts）
+        // 容錯解析：中轉把長 JSON 行切開時做碎片重組，不再靜默丟增量（見 sse-json.ts）
         const sseParser = createSseJsonParser();
         const handleParsed = async (parsed: unknown) => {
             const delta = parseProviderStreamDelta(request.providerKind, parsed);
@@ -167,7 +167,7 @@ async function streamQaProviderRequest(
         return { content: stripHallucinatedTimestamps(content), reasoning };
     } catch (error) {
         if (idleAborted && !options?.signal?.aborted) {
-            throw new Error(`流式响应停滞超过 ${Math.round(idleMs / 1000)} 秒（常见于中转站开了响应缓冲），已中断并改用非流式重取`);
+            throw new Error(`流式響應停滯超過 ${Math.round(idleMs / 1000)} 秒（常見於中轉站開了響應緩衝），已中斷並改用非流式重取`);
         }
         throw error;
     } finally {
@@ -185,24 +185,24 @@ function historyToRequestMessages(history: QaEngineMessage[]): LlmRequestMessage
     );
 }
 
-// ── 分段续写协议（CONTINUE 尾标）──────────────────────
-// 大内容分多轮写时，模型在正文末尾标 <!--CONTINUE--> 表示"没写完，让我继续"，
-// 引擎自动喂系统提示接力，无需用户回复「继续」。<!--DONE--> 不参与判定
-// （正常收尾即视为完成），但同样从可见文本里隐藏，防止弱模型照猫画虎写出来。
+// ── 分段續寫協議（CONTINUE 尾標）──────────────────────
+// 大內容分多輪寫時，模型在正文末尾標 <!--CONTINUE--> 表示"沒寫完，讓我繼續"，
+// 引擎自動喂系統提示接力，無需使用者回覆「繼續」。<!--DONE--> 不參與判定
+// （正常收尾即視為完成），但同樣從可見文本里隱藏，防止弱模型照貓畫虎寫出來。
 
 const QA_SEGMENT_MARKER_RE = /<!--\s*(?:CONTINUE|DONE)\s*-->/gi;
 const QA_CONTINUE_TAIL_RE = /<!--\s*CONTINUE\s*-->\s*$/i;
 
-/** 正文（去思考块后）以 CONTINUE 尾标结束：模型主动请求续写 */
+/** 正文（去思考塊後）以 CONTINUE 尾標結束：模型主動請求續寫 */
 function hasContinueMarker(content: string): boolean {
     return QA_CONTINUE_TAIL_RE.test(stripThinkBlocks(content));
 }
 
-// ── 流式显示过滤：隐藏 [执行动作:…] 指令与 <think> 块 ──
+// ── 流式顯示過濾：隱藏 [執行動作:…] 指令與 <think> 塊 ──
 
 type QaVisibleSink = (text: string) => void | Promise<void>;
 
-const QA_DIRECTIVE_START = /\[[^\[\]\n]{0,60}?(?:执行动作|工具调用|获取指令)/;
+const QA_DIRECTIVE_START = /\[[^\[\]\n]{0,60}?(?:執行動作|工具呼叫|獲取指令)/;
 const QA_THINK_START = /<\s*(?:think|thinking)\b/i;
 const QA_THINK_END = /<\/\s*(?:think|thinking)\s*>/i;
 
@@ -223,14 +223,14 @@ function createQaStreamFilter(sink: QaVisibleSink, onHolding?: (holding: boolean
         return indexes.length ? Math.min(...indexes) : -1;
     };
 
-    // 指令收尾：对参数括号做字符串感知的配平扫描。
-    // 不能用「第一个 )]」判断——代码里 arr[fn()] 这类序列会提前骗停；
-    // 也不能设长度上限放弃——放弃后指令尾部会当正文泄漏（见 e2e/test-leak-repro）。
+    // 指令收尾：對引數括號做字串感知的配平掃描。
+    // 不能用「第一個 )]」判斷——程式碼裡 arr[fn()] 這類序列會提前騙停；
+    // 也不能設長度上限放棄——放棄後指令尾部會當正文洩漏（見 e2e/test-leak-repro）。
     const findDirectiveEnd = (text: string, start: number): number | null => {
         const half = text.indexOf("(", start);
         const full = text.indexOf("（", start);
         let i = half === -1 ? full : full === -1 ? half : Math.min(half, full);
-        if (i === -1) return null; // 参数括号还没流到
+        if (i === -1) return null; // 引數括號還沒流到
         let depth = 0;
         let inString = false;
         for (; i < text.length; i++) {
@@ -248,8 +248,8 @@ function createQaStreamFilter(sink: QaVisibleSink, onHolding?: (holding: boolean
                     const rest = text.slice(i + 1);
                     const closer = /^\s*\]/.exec(rest);
                     if (closer) return i + 1 + closer[0].length;
-                    if (!rest.trim()) return null; // 收尾的 ] 还没流到
-                    return i + 1; // 括号配平后没跟 ]：按指令结束，避免吞掉后文
+                    if (!rest.trim()) return null; // 收尾的 ] 還沒流到
+                    return i + 1; // 括號配平後沒跟 ]：按指令結束，避免吞掉後文
                 }
             }
         }
@@ -264,8 +264,8 @@ function createQaStreamFilter(sink: QaVisibleSink, onHolding?: (holding: boolean
         return findDirectiveEnd(text, start);
     };
 
-    // 尾部可能是尚未流完的指令/标签前缀，暂扣不显示。
-    // 角括号阈值取 24：需覆盖分段续写标记 <!--CONTINUE--> 的未完前缀（最长 16 字符）
+    // 尾部可能是尚未流完的指令/標籤字首，暫扣不顯示。
+    // 角括號閾值取 24：需覆蓋分段續寫標記 <!--CONTINUE--> 的未完字首（最長 16 字元）
     const tailHoldIndex = (text: string): number => {
         const bracket = text.lastIndexOf("[");
         if (bracket !== -1 && !text.slice(bracket).includes("]") && text.length - bracket < 120) return bracket;
@@ -286,8 +286,8 @@ function createQaStreamFilter(sink: QaVisibleSink, onHolding?: (holding: boolean
                 buffer = final ? "" : work.slice(start);
                 out = out.replace(QA_SEGMENT_MARKER_RE, "");
                 if (out) await sink(out);
-                // 正在缓冲一段未收尾的指令（如大段安装调用）：告知 UI 显示"编写工具调用中"，
-                // 否则长时间无可见增量会被误认为卡住
+                // 正在緩衝一段未收尾的指令（如大段安裝呼叫）：告知 UI 顯示"編寫工具呼叫中"，
+                // 否則長時間無可見增量會被誤認為卡住
                 await setHolding(!final && buffer.length > 60);
                 return;
             }
@@ -302,7 +302,7 @@ function createQaStreamFilter(sink: QaVisibleSink, onHolding?: (holding: boolean
             out += work.slice(0, hold);
             buffer = work.slice(hold);
         }
-        // 分段续写标记只给引擎看，不展示给用户（未流完的前缀由 tailHoldIndex 暂扣）
+        // 分段續寫標記只給引擎看，不展示給使用者（未流完的字首由 tailHoldIndex 暫扣）
         out = out.replace(QA_SEGMENT_MARKER_RE, "");
         if (out) await sink(out);
         await setHolding(false);
@@ -323,16 +323,16 @@ function stripThinkBlocks(text: string): string {
     return text.replace(/<\s*(?:think|thinking)\b[\s\S]*?<\/\s*(?:think|thinking)\s*>/gi, "").trim();
 }
 
-/** 单次补全：流式优先，流式失败（非用户中断）自动降级为非流式重试。 */
+/** 單次補全：流式優先，流式失敗（非使用者中斷）自動降級為非流式重試。 */
 async function requestQaCompletion(
     apiConfig: ApiConfig,
     messages: LlmRequestMessage[],
     options?: { signal?: AbortSignal; callbacks?: QaStreamCallbacks },
 ): Promise<{ content: string; reasoning: string }> {
-    // 输出护栏：配置了「单次最大输出 token」时每次请求带 max_tokens，
-    // 写超被服务端安全截断（agent 循环里会自动续接），而不是拖垮整轮
+    // 輸出護欄：配置了「單次最大輸出 token」時每次請求帶 max_tokens，
+    // 寫超被服務端安全截斷（agent 迴圈裡會自動續接），而不是拖垮整輪
     const maxTokens = getQaMaxOutputTokens() ?? undefined;
-    // 工坊调用记录：与角色聊天/记忆等底层日志隔离，只进工坊右上角「调用记录」
+    // 工坊呼叫記錄：與角色聊天/記憶等底層日誌隔離，只進工坊右上角「呼叫記錄」
     const logQaCall = (entry: { model: string; messages: { role: string; content: string | LLMContentPart[]; marker?: string }[]; rawResponse: string; reasoning?: string }) => {
         pushApiLog({
             characterName: "工坊",
@@ -341,7 +341,7 @@ async function requestQaCompletion(
             model: entry.model,
             messages: entry.messages.map(m => ({
                 role: m.role,
-                content: typeof m.content === "string" ? m.content : "[vision: 含图片的多模态消息]",
+                content: typeof m.content === "string" ? m.content : "[vision: 含圖片的多模態訊息]",
             })),
             rawResponse: entry.rawResponse,
             reasoning: entry.reasoning?.trim() || undefined,
@@ -350,7 +350,7 @@ async function requestQaCompletion(
     try {
         const streamRequest = buildProviderRequest(apiConfig, null, messages, { stream: true, maxTokens });
         const result = await streamQaProviderRequest(streamRequest, { signal: options?.signal }, options?.callbacks);
-        if (!result.content.trim()) throw new Error("LLM 返回了空内容");
+        if (!result.content.trim()) throw new Error("LLM 返回了空內容");
         logQaCall({ model: apiConfig.defaultModel, messages: streamRequest.messagesForLog, rawResponse: result.content, reasoning: result.reasoning });
         return result;
     } catch (streamError) {
@@ -361,7 +361,7 @@ async function requestQaCompletion(
         if (!response.ok) throw new Error(`API ${response.status}: ${await response.text()}`);
         const parsed = parseProviderResponse(request.providerKind, await response.json());
         const content = stripHallucinatedTimestamps(parsed.content || "").trim();
-        if (!content) throw new Error("LLM 返回了空内容");
+        if (!content) throw new Error("LLM 返回了空內容");
         const visible = stripThinkBlocks(content);
         if (visible) await options?.callbacks?.onDelta?.(visible);
         logQaCall({ model: apiConfig.defaultModel, messages: request.messagesForLog, rawResponse: content, reasoning: parsed.reasoning });
@@ -369,7 +369,7 @@ async function requestQaCompletion(
     }
 }
 
-/** 单轮问答（无工具），保留给简单场景。 */
+/** 單輪問答（無工具），保留給簡單場景。 */
 export async function callQaChat(
     history: QaEngineMessage[],
     options?: { signal?: AbortSignal; callbacks?: QaStreamCallbacks },
@@ -383,67 +383,67 @@ export async function callQaChat(
     return requestQaCompletion(apiConfig, messages, options);
 }
 
-// ── Agent 循环（P1：诊断工具）─────────────────────────
+// ── Agent 迴圈（P1：診斷工具）─────────────────────────
 
 export type QaAgentCallbacks = {
-    /** 过滤后的可见文本增量（工具指令与思考块已隐藏） */
+    /** 過濾後的可見文本增量（工具指令與思考塊已隱藏） */
     onDelta?: (text: string) => void | Promise<void>;
     onReasoningDelta?: (text: string) => void | Promise<void>;
     onStreamFallback?: (reason: string) => void | Promise<void>;
     onToolStart?: (name: string, args?: Record<string, unknown>) => void | Promise<void>;
     onToolDone?: (name: string, success: boolean, result?: string) => void | Promise<void>;
-    /** 确认模式下写工具生成提案时回调（由 store 存到消息上供 UI 确认）。 */
+    /** 確認模式下寫工具生成提案時回撥（由 store 存到訊息上供 UI 確認）。 */
     onStageCommit?: (proposal: QaProposedCommit) => void;
-    /** 全自动模式下由 store 立即执行提交，保证同轮后续工具看到已落地的提交。 */
+    /** 全自動模式下由 store 立即執行提交，保證同輪後續工具看到已落地的提交。 */
     commitNow?: (proposal: QaProposedCommit) => Promise<{ ok: boolean; htmlUrl?: string; error?: string }>;
-    /** 内容工具安装/更新本机内容后回调（store 记到会话上，供工坊内预览）。 */
+    /** 內容工具安裝/更新本機內容後回撥（store 記到會話上，供工坊內預覽）。 */
     onContentCreated?: (item: QaCreatedContent) => void;
-    /** 流过滤器正在缓冲一段长指令（无可见增量）：UI 据此显示"编写工具调用中" */
+    /** 流過濾器正在緩衝一段長指令（無可見增量）：UI 據此顯示"編寫工具呼叫中" */
     onToolDrafting?: (drafting: boolean) => void | Promise<void>;
-    /** 引擎自动续接（截断/CONTINUE 尾标）：UI 据此显示一行提示，用户不再莫名其妙 */
+    /** 引擎自動續接（截斷/CONTINUE 尾標）：UI 據此顯示一行提示，使用者不再莫名其妙 */
     onAutoContinue?: (reason: "truncated" | "marked") => void | Promise<void>;
 };
 
-// 单轮工具调用上限：默认 20，可在工坊配置里调节（qa-prefs）
+// 單輪工具呼叫上限：預設 20，可在工坊配置裡調節（qa-prefs）
 
-// 轮数用尽/输出截断时给用户的可见提示——否则未执行的指令被流过滤器隐藏，
-// 表现为"话说到一半突然断了"。截断本身会自动续接，提示只在轮数预算也用完时出现。
-const QA_ROUNDS_EXHAUSTED_NOTICE = "\n\n（这轮的工具调用次数用完了，还有操作没执行——回复「继续」我会接着完成。）";
-const QA_TRUNCATED_NOTICE = "\n\n（回复被输出长度上限截断，且本轮的自动续写次数也用完了——回复「继续」我会接着写；经常出现的话，建议在工坊配置里调大「单轮工具调用上限」。）";
+// 輪數用盡/輸出截斷時給使用者的可見提示——否則未執行的指令被流過濾器隱藏，
+// 表現為"話說到一半突然斷了"。截斷本身會自動續接，提示只在輪數預算也用完時出現。
+const QA_ROUNDS_EXHAUSTED_NOTICE = "\n\n（這輪的工具呼叫次數用完了，還有操作沒執行——回覆「繼續」我會接著完成。）";
+const QA_TRUNCATED_NOTICE = "\n\n（回覆被輸出長度上限截斷，且本輪的自動續寫次數也用完了——回覆「繼續」我會接著寫；經常出現的話，建議在工坊配置裡調大「單輪工具呼叫上限」。）";
 
-// 截断/CONTINUE 尾标后的自动接力提示（作为用户不可见的系统消息喂回给模型）
+// 截斷/CONTINUE 尾標後的自動接力提示（作為使用者不可見的系統訊息喂回給模型）
 const QA_AUTO_CONTINUE_TRUNCATED =
-    "你上一条输出到达单次输出上限被截断，残缺的工具调用已被安全丢弃（之前已完整生成的调用照常执行了）。请从中断处继续，不要重写已完成的部分：先根据最近一次成功的工具结果确认写到了哪（需要核实内容时用「读取」——应用暂存文件 type=app 带 path、仓库暂存 type=repo 带 path、草稿字段 type=game/theater 带 name，page 翻到最后一页看结尾），然后用「写入」append=true 接着追加。注意：中间段在语句边界断开即可，绝不要提前写 </script>、</body>、</html> 等收尾标签——收尾只属于最后一段，各段拼接后必须恰好是一份完整文件。";
+    "你上一條輸出到達單次輸出上限被截斷，殘缺的工具呼叫已被安全丟棄（之前已完整生成的呼叫照常執行了）。請從中斷處繼續，不要重寫已完成的部分：先根據最近一次成功的工具結果確認寫到了哪（需要核實內容時用「讀取」——應用暫存檔案 type=app 帶 path、倉庫暫存 type=repo 帶 path、草稿欄位 type=game/theater 帶 name，page 翻到最後一頁看結尾），然後用「寫入」append=true 接著追加。注意：中間段在語句邊界斷開即可，絕不要提前寫 </script>、</body>、</html> 等收尾標籤——收尾只屬於最後一段，各段拼接後必須恰好是一份完整檔案。";
 const QA_AUTO_CONTINUE_MARKED =
-    "收到你的 CONTINUE 标记，请从上次停下的地方继续写；全部完成后正常收尾（不要再输出 CONTINUE）。";
-const QA_CONTINUE_FALLBACK_PROMPT = "请基于以上结果继续回答用户的问题。";
+    "收到你的 CONTINUE 標記，請從上次停下的地方繼續寫；全部完成後正常收尾（不要再輸出 CONTINUE）。";
+const QA_CONTINUE_FALLBACK_PROMPT = "請基於以上結果繼續回答使用者的問題。";
 
-// ── 输出预算提示：告诉模型 max_tokens 护栏与分段写入节奏 ──
+// ── 輸出預算提示：告訴模型 max_tokens 護欄與分段寫入節奏 ──
 function buildQaOutputBudgetPrompt(): string {
-    const lines: string[] = ["===== 输出预算与分段写入 ====="];
+    const lines: string[] = ["===== 輸出預算與分段寫入 ====="];
     const budget = getQaMaxOutputTokens();
     if (budget) {
         lines.push(
-            `本会话你单次回复的输出上限被设置为 ${budget.toLocaleString()} token（约 ${Math.round(budget * 0.75).toLocaleString()}–${budget.toLocaleString()} 个汉字），写超会被服务端安全截断，截断后系统会自动让你续写，不会报废已完成的部分。`,
+            `本會話你單次回覆的輸出上限被設定為 ${budget.toLocaleString()} token（約 ${Math.round(budget * 0.75).toLocaleString()}–${budget.toLocaleString()} 個漢字），寫超會被服務端安全截斷，截斷後系統會自動讓你續寫，不會報廢已完成的部分。`,
         );
     } else {
-        lines.push("模型单次回复有输出长度上限（max_tokens），一次写太长会被截断。");
+        lines.push("模型單次回覆有輸出長度上限（max_tokens），一次寫太長會被截斷。");
     }
-    lines.push("写入策略按优先级：");
-    lines.push("① 改已有内容一律「编辑」（find/replace）——只输出改动片段，绝不整体重写大文件；");
-    lines.push("② 新写内容正常一次写完即可，多数文件都在预算内，不必刻意分段；APP 的图片/字体/CSS 等资源拆成包内独立文件（「写入」type=app 按 path 多文件暂存），别 base64 塞进 index.html；");
-    lines.push("③ 只有单个文件/字段可能超出输出预算时（大游戏 gameHtml、超长剧场开场等），才用「写入」append=true 分段：首轮写开头、后续轮接着写，全部写完后「发布」；");
-    lines.push("④ 预算判断不准也没关系：写超被截断的残缺调用会被安全丢弃并自动让你续写，已完成的部分不会丢。");
+    lines.push("寫入策略按優先順序：");
+    lines.push("① 改已有內容一律「編輯」（find/replace）——只輸出改動片段，絕不整體重寫大檔案；");
+    lines.push("② 新寫內容正常一次寫完即可，多數檔案都在預算內，不必刻意分段；APP 的圖片/字型/CSS 等資源拆成包內獨立檔案（「寫入」type=app 按 path 多檔案暫存），別 base64 塞進 index.html；");
+    lines.push("③ 只有單個檔案/欄位可能超出輸出預算時（大遊戲 gameHtml、超長劇場開場等），才用「寫入」append=true 分段：首輪寫開頭、後續輪接著寫，全部寫完後「釋出」；");
+    lines.push("④ 預算判斷不準也沒關係：寫超被截斷的殘缺呼叫會被安全丟棄並自動讓你續寫，已完成的部分不會丟。");
     lines.push(
-        "分段的本质是把同一份文件切成几刀、原样拼回：每段在语句/子元素的边界断开即可，中间段绝不要写 </script>、</body>、</html> 这类收尾标签，也不要为了段落\"完整\"强行闭合还没写完的函数或标签——收尾只出现在最后一段，各段按顺序拼接后必须恰好是一份结构完整的文件（此前有 APP 因第一段提前写了 </html>，后面几万字全被浏览器当纯文本、按钮全部失灵）。",
+        "分段的本質是把同一份檔案切成幾刀、原樣拼回：每段在語句/子元素的邊界斷開即可，中間段絕不要寫 </script>、</body>、</html> 這類收尾標籤，也不要為了段落\"完整\"強行閉合還沒寫完的函式或標籤——收尾只出現在最後一段，各段按順序拼接後必須恰好是一份結構完整的檔案（此前有 APP 因第一段提前寫了 </html>，後面幾萬字全被瀏覽器當純文本、按鈕全部失靈）。",
     );
     lines.push(
-        "内容没写完、这条回复又不打算调用工具时，在正文末尾单独一行写 <!--CONTINUE-->，系统会自动让你继续；全部完成后正常收尾即可，不要输出 <!--CONTINUE-->。",
+        "內容沒寫完、這條回覆又不打算呼叫工具時，在正文末尾單獨一行寫 <!--CONTINUE-->，系統會自動讓你繼續；全部完成後正常收尾即可，不要輸出 <!--CONTINUE-->。",
     );
     return lines.join("\n");
 }
 
-/** 正文末尾残留未闭合的 [执行动作: 指令：输出被 max_tokens 截断的典型特征 */
+/** 正文末尾殘留未閉合的 [執行動作: 指令：輸出被 max_tokens 截斷的典型特徵 */
 function hasTruncatedDirective(content: string): boolean {
     const text = stripThinkBlocks(content);
     let start = -1;
@@ -459,26 +459,26 @@ function hasTruncatedDirective(content: string): boolean {
 }
 
 // ── 持久化上下文 ──────────────────────────────────
-// 与 Claude Code / Codex 一致：工具调用与结果作为普通消息跨轮保留，
-// 由 store 持久化并在接近预算时压缩。协议无关的存储形态，两种协议互相可回放。
+// 與 Claude Code / Codex 一致：工具呼叫與結果作為普通訊息跨輪保留，
+// 由 store 持久化並在接近預算時壓縮。協議無關的儲存形態，兩種協議互相可回放。
 
 export type QaContextEntry = {
     role: "user" | "assistant" | "tool";
     content: string;
-    /** user：随消息附带的图片（dataURL）；识图未开启时适配层会自动降级为占位文本 */
+    /** user：隨訊息附帶的圖片（dataURL）；識圖未開啟時適配層會自動降級為佔位文本 */
     images?: string[];
-    /** user：随消息附带的纯文本或代码附件 */
+    /** user：隨訊息附帶的純文本或程式碼附件 */
     files?: { name: string; content: string }[];
-    /** assistant：原生协议的工具调用（文本协议轮次不填，指令已在 content 里） */
+    /** assistant：原生協議的工具呼叫（文本協議輪次不填，指令已在 content 裡） */
     toolCalls?: LlmToolCall[];
-    /** tool：来源调用 id（原生轮次才有）与工具名 */
+    /** tool：來源呼叫 id（原生輪次才有）與工具名 */
     toolCallId?: string;
     name?: string;
-    /** 归属的 UI 轮次 id（store 填写，用于重试时裁剪对应条目） */
+    /** 歸屬的 UI 輪次 id（store 填寫，用於重試時裁剪對應條目） */
     turn?: string;
 };
 
-/** user 条目内容：先拼接文本附件；带图片时再转多模态 parts。 */
+/** user 條目內容：先拼接文本附件；帶圖片時再轉多模態 parts。 */
 function userEntryContent(entry: QaContextEntry): string | LLMContentPart[] {
     const fileBlocks = (entry.files ?? []).map((file) => `\n\n[附件：${file.name}]\n${file.content}`).join("");
     const textContent = `${entry.content}${fileBlocks}`;
@@ -489,7 +489,7 @@ function userEntryContent(entry: QaContextEntry): string | LLMContentPart[] {
     ];
 }
 
-/** 文本协议回放：tool 条目转系统结果块；原生 assistant 条目补写指令文本 */
+/** 文本協議回放：tool 條目轉系統結果塊；原生 assistant 條目補寫指令文本 */
 function contextToTextMessages(entries: QaContextEntry[]): LlmRequestMessage[] {
     const nativeToZh = new Map<string, string>();
     for (const [nat, zh] of buildQaNativeNameMap()) nativeToZh.set(nat, zh);
@@ -501,7 +501,7 @@ function contextToTextMessages(entries: QaContextEntry[]): LlmRequestMessage[] {
             let content = entry.content;
             if (entry.toolCalls?.length) {
                 const directives = entry.toolCalls
-                    .map((call) => `[执行动作:${nativeToZh.get(call.name) ?? call.name}(${JSON.stringify(call.args ?? {})})]`)
+                    .map((call) => `[執行動作:${nativeToZh.get(call.name) ?? call.name}(${JSON.stringify(call.args ?? {})})]`)
                     .join("\n");
                 content = content ? `${content}\n${directives}` : directives;
             }
@@ -509,14 +509,14 @@ function contextToTextMessages(entries: QaContextEntry[]): LlmRequestMessage[] {
         } else {
             out.push({
                 role: "user",
-                content: `[系统工具结果，用户不可见]\n【${entry.name ?? "工具"}】\n${entry.content}\n\n请基于以上结果继续回答用户的问题。`,
+                content: `[系統工具結果，使用者不可見]\n【${entry.name ?? "工具"}】\n${entry.content}\n\n請基於以上結果繼續回答使用者的問題。`,
             });
         }
     }
     return out;
 }
 
-/** 原生协议回放：带 callId 的 tool 条目走 tool 消息；文本轮次的结果退化为 user 块 */
+/** 原生協議回放：帶 callId 的 tool 條目走 tool 訊息；文本輪次的結果退化為 user 塊 */
 function contextToNativeMessages(entries: QaContextEntry[]): LlmRequestMessage[] {
     const out: LlmRequestMessage[] = [];
     for (const entry of entries) {
@@ -529,27 +529,27 @@ function contextToNativeMessages(entries: QaContextEntry[]): LlmRequestMessage[]
         } else {
             out.push({
                 role: "user",
-                content: `[系统工具结果，用户不可见]\n【${entry.name ?? "工具"}】\n${entry.content}\n\n请基于以上结果继续回答用户的问题。`,
+                content: `[系統工具結果，使用者不可見]\n【${entry.name ?? "工具"}】\n${entry.content}\n\n請基於以上結果繼續回答使用者的問題。`,
             });
         }
     }
     return out;
 }
 
-/** 把整段上下文压缩成延续工作的备忘录（供 store 在预算触顶时调用） */
+/** 把整段上下文壓縮成延續工作的備忘錄（供 store 在預算觸頂時呼叫） */
 export async function compactQaContext(entries: QaContextEntry[], options?: { signal?: AbortSignal }): Promise<string> {
     const apiConfig = requireQaApiConfig();
     const lines = entries.map((entry) => {
-        const head = entry.role === "user" ? "用户" : entry.role === "assistant" ? "助手" : `工具结果(${entry.name ?? "工具"})`;
-        const body = entry.content.length > 4000 ? `${entry.content.slice(0, 4000)}…（截断）` : entry.content;
+        const head = entry.role === "user" ? "使用者" : entry.role === "assistant" ? "助手" : `工具結果(${entry.name ?? "工具"})`;
+        const body = entry.content.length > 4000 ? `${entry.content.slice(0, 4000)}…（截斷）` : entry.content;
         const files = entry.files?.length
             ? `\n${entry.files.map((file) => {
-                const content = file.content.length > 4000 ? `${file.content.slice(0, 4000)}…（截断）` : file.content;
+                const content = file.content.length > 4000 ? `${file.content.slice(0, 4000)}…（截斷）` : file.content;
                 return `[附件：${file.name}]\n${content}`;
             }).join("\n")}`
             : "";
         const calls = entry.toolCalls?.length
-            ? `\n[调用工具] ${entry.toolCalls.map((c) => `${c.name}(${JSON.stringify(c.args ?? {}).slice(0, 400)})`).join("；")}`
+            ? `\n[呼叫工具] ${entry.toolCalls.map((c) => `${c.name}(${JSON.stringify(c.args ?? {}).slice(0, 400)})`).join("；")}`
             : "";
         return `【${head}】${body}${files}${calls}`;
     });
@@ -558,7 +558,7 @@ export async function compactQaContext(entries: QaContextEntry[], options?: { si
     const result = await requestQaCompletion(apiConfig, [
         {
             role: "system",
-            content: "你是对话上下文压缩器。把下面这段人机协作对话（含工具调用与结果）压缩成延续工作所需的中文备忘录，保留：用户的目标与偏好、已完成的操作与关键结论、涉及的文件/内容名称与关键参数、未完成事项与下一步计划。直接输出备忘录正文，不要评论。",
+            content: "你是對話上下文壓縮器。把下面這段人機協作對話（含工具呼叫與結果）壓縮成延續工作所需的中文備忘錄，保留：使用者的目標與偏好、已完成的操作與關鍵結論、涉及的檔案/內容名稱與關鍵引數、未完成事項與下一步計劃。直接輸出備忘錄正文，不要評論。",
         },
         { role: "user", content: transcript },
     ], { signal: options?.signal });
@@ -569,7 +569,7 @@ type QaAgentOptions = {
     signal?: AbortSignal;
     callbacks?: QaAgentCallbacks;
     autoCommit?: boolean;
-    /** 持久化上下文：提供时作为模型侧完整历史（替代 history），本轮新增条目经 onContext 回报 */
+    /** 持久化上下文：提供時作為模型側完整歷史（替代 history），本輪新增條目經 onContext 回報 */
     context?: QaContextEntry[];
     onContext?: (entry: QaContextEntry) => void;
 };
@@ -585,9 +585,9 @@ function buildQaToolContext(options?: QaAgentOptions) {
 }
 
 /**
- * 工坊 agent 主循环。与小卷同模式：API 配置开启「启用原生工具」时走
- * function calling（工具经请求体 tools 声明），否则走文本协议
- * [执行动作:工具名({…})]。两条路径都循环回填工具结果，直到无调用或轮数用尽。
+ * 工坊 agent 主迴圈。與小卷同模式：API 配置開啟「啟用原生工具」時走
+ * function calling（工具經請求體 tools 宣告），否則走文本協議
+ * [執行動作:工具名({…})]。兩條路徑都迴圈回填工具結果，直到無呼叫或輪數用盡。
  */
 export async function callQaAgent(history: QaEngineMessage[], options?: QaAgentOptions): Promise<void> {
     const apiConfig = requireQaApiConfig();
@@ -596,7 +596,7 @@ export async function callQaAgent(history: QaEngineMessage[], options?: QaAgentO
     return callQaAgentText(apiConfig, history, options);
 }
 
-// ── 文本协议路径 ──
+// ── 文本協議路徑 ──
 
 async function callQaAgentText(apiConfig: ApiConfig, history: QaEngineMessage[], options?: QaAgentOptions): Promise<void> {
     const callbacks = options?.callbacks;
@@ -633,8 +633,8 @@ async function callQaAgentText(apiConfig: ApiConfig, history: QaEngineMessage[],
         await filter.flush();
 
         const { toolCalls } = parseToolCalls(stripThinkBlocks(result.content));
-        // 截断（残缺指令）与 CONTINUE 尾标都不再终止本轮：已完整的调用照常执行，
-        // 然后喂系统提示自动接力，直到模型正常收尾或轮数用尽
+        // 截斷（殘缺指令）與 CONTINUE 尾標都不再終止本輪：已完整的呼叫照常執行，
+        // 然後喂系統提示自動接力，直到模型正常收尾或輪數用盡
         const truncated = hasTruncatedDirective(result.content);
         const wantsContinue = hasContinueMarker(result.content);
         if (!truncated && !wantsContinue && toolCalls.length === 0) {
@@ -656,32 +656,32 @@ async function callQaAgentText(apiConfig: ApiConfig, history: QaEngineMessage[],
             await callbacks?.onToolStart?.(call.name, call.args);
             const toolResult = await runQaToolCall(call, buildQaToolContext(options));
             await callbacks?.onToolDone?.(call.name, toolResult.success, toolResult.resultForModel);
-            const block = `${toolResult.success ? "" : "（失败）"}${toolResult.resultForModel}`;
+            const block = `${toolResult.success ? "" : "（失敗）"}${toolResult.resultForModel}`;
             options?.onContext?.({ role: "tool", name: toolResult.name, content: block });
-            resultBlocks.push(`【${toolResult.name}】${toolResult.success ? "" : "（失败）"}\n${toolResult.resultForModel}`);
+            resultBlocks.push(`【${toolResult.name}】${toolResult.success ? "" : "（失敗）"}\n${toolResult.resultForModel}`);
         }
         if (truncated || wantsContinue) await callbacks?.onAutoContinue?.(truncated ? "truncated" : "marked");
         const followUp = truncated ? QA_AUTO_CONTINUE_TRUNCATED : wantsContinue ? QA_AUTO_CONTINUE_MARKED : QA_CONTINUE_FALLBACK_PROMPT;
         working.push({
             role: "user",
             content: resultBlocks.length
-                ? `[系统工具结果，用户不可见]\n${resultBlocks.join("\n\n")}\n\n${followUp}`
-                : `[系统提示，用户不可见]\n${followUp}`,
+                ? `[系統工具結果，使用者不可見]\n${resultBlocks.join("\n\n")}\n\n${followUp}`
+                : `[系統提示，使用者不可見]\n${followUp}`,
         });
     }
 }
 
-// ── 原生工具协议路径 ──
+// ── 原生工具協議路徑 ──
 
 async function callQaAgentNative(apiConfig: ApiConfig, history: QaEngineMessage[], options?: QaAgentOptions): Promise<void> {
     const callbacks = options?.callbacks;
     const latestUser = options?.context
         ? [...options.context].reverse().find((m) => m.role === "user")
         : [...history].reverse().find((m) => m.role === "user");
-    // 原生协议下工具经请求体声明，系统提示词只保留身份与行为规则
+    // 原生協議下工具經請求體宣告，系統提示詞只保留身份與行為規則
     const systemPrompt = [
         buildQaSystemPrompt(latestUser?.content ?? ""),
-        "你有原生工具可以调用（见请求中的 tools 定义）。排查问题先分诊再选工具，不要凭空猜测、也不要把工具挨个跑一遍：某个 APP/游戏/剧场自身行为不对是它的代码问题，「读取」源码定位；环境问题（API 连不上/存储满/页面崩溃/设备兼容）才用「环境体检」；产品用法问题查「答疑文档」。收到工具结果后用人话向用户解释结论和建议。",
+        "你有原生工具可以呼叫（見請求中的 tools 定義）。排查問題先分診再選工具，不要憑空猜測、也不要把工具挨個跑一遍：某個 APP/遊戲/劇場自身行為不對是它的程式碼問題，「讀取」原始碼定位；環境問題（API 連不上/儲存滿/頁面崩潰/裝置相容）才用「環境體檢」；產品用法問題查「答疑文件」。收到工具結果後用人話向用戶解釋結論和建議。",
         buildQaOutputBudgetPrompt(),
     ].join("\n\n");
     const working: LlmRequestMessage[] = options?.context
@@ -694,7 +694,7 @@ async function callQaAgentNative(apiConfig: ApiConfig, history: QaEngineMessage[
     for (let round = 0; round < maxRounds; round++) {
         const tools = getQaNativeToolDefinitions();
         let pendingBreak = emittedAny;
-        // 仍套用文本过滤器：弱模型可能在正文里混写文本协议指令，隐藏之
+        // 仍套用文本過濾器：弱模型可能在正文裡混寫文本協議指令，隱藏之
         const filter = createQaStreamFilter(async (text) => {
             if (pendingBreak && text.trim()) {
                 pendingBreak = false;
@@ -713,7 +713,7 @@ async function callQaAgentNative(apiConfig: ApiConfig, history: QaEngineMessage[
                 messages,
                 tools,
                 [],
-                { characterName: "工坊", userName: "用户" },
+                { characterName: "工坊", userName: "使用者" },
                 { appId: "qa", signal: options?.signal, maxTokens: getQaMaxOutputTokens() ?? undefined },
                 {
                     async onDelta(delta) {
@@ -740,9 +740,9 @@ async function callQaAgentNative(apiConfig: ApiConfig, history: QaEngineMessage[
                 rawResponse: "",
                 providerKind: fallbackRequest.providerKind,
             };
-            // 流式失败转非流式成功的这一跳也要进工坊「调用记录」：主路径（sendLLMToolStreamRequest）
-            // 由聊天引擎按 appId 分流落日志，这条 fallback 是本文件自己发的请求，不补就漏一条，
-            // 而恰恰是刚出过流式故障、最需要排障记录的场景。
+            // 流式失敗轉非流式成功的這一跳也要進工坊「呼叫記錄」：主路徑（sendLLMToolStreamRequest）
+            // 由聊天引擎按 appId 分流落日誌，這條 fallback 是本檔案自己發的請求，不補就漏一條，
+            // 而恰恰是剛出過流式故障、最需要排障記錄的場景。
             pushApiLog({
                 characterName: "工坊",
                 source: "qa",
@@ -750,7 +750,7 @@ async function callQaAgentNative(apiConfig: ApiConfig, history: QaEngineMessage[
                 model: apiConfig.defaultModel,
                 messages: fallbackRequest.messagesForLog.map(m => ({
                     role: m.role,
-                    content: typeof m.content === "string" ? m.content : "[vision: 含图片的多模态消息]",
+                    content: typeof m.content === "string" ? m.content : "[vision: 含圖片的多模態訊息]",
                 })),
                 rawResponse: JSON.stringify({ content: result.content, reasoning: result.reasoning, toolCalls: result.toolCalls }),
                 reasoning: parsed.reasoning?.trim() || undefined,
@@ -759,11 +759,11 @@ async function callQaAgentNative(apiConfig: ApiConfig, history: QaEngineMessage[
         }
         await filter.flush();
 
-        // 原生调用为主；同时兜底解析正文里的文本协议指令（弱模型混写时也能执行）
+        // 原生呼叫為主；同時兜底解析正文裡的文本協議指令（弱模型混寫時也能執行）
         const nativeCalls = result.toolCalls || [];
         const textParsed = parseToolCalls(stripThinkBlocks(result.content || ""));
-        // 截断（原生参数残缺已在下层丢弃 / 文本指令未闭合）与 CONTINUE 尾标都不再终止
-        // 本轮：已完整的调用照常执行，然后喂系统提示自动接力
+        // 截斷（原生引數殘缺已在下層丟棄 / 文本指令未閉合）與 CONTINUE 尾標都不再終止
+        // 本輪：已完整的呼叫照常執行，然後喂系統提示自動接力
         const truncated = Boolean(result.truncatedToolCalls?.length) || hasTruncatedDirective(result.content || "");
         const wantsContinue = hasContinueMarker(result.content || "");
         if (nativeCalls.length === 0 && textParsed.toolCalls.length === 0 && !truncated && !wantsContinue) {
@@ -790,19 +790,19 @@ async function callQaAgentNative(apiConfig: ApiConfig, history: QaEngineMessage[
             toolCalls: nativeCalls.length > 0 ? nativeCalls : undefined,
         });
 
-        // 原生调用：结果以 tool 消息回传（带 toolCallId）
+        // 原生呼叫：結果以 tool 訊息回傳（帶 toolCallId）
         for (const nc of nativeCalls) {
             if (options?.signal?.aborted) throw new DOMException("aborted", "AbortError");
             const displayName = nameMap.get(nc.name) || nc.name;
             await callbacks?.onToolStart?.(displayName, nc.args);
             const toolResult = await runQaToolCall({ name: displayName, args: nc.args }, buildQaToolContext(options));
             await callbacks?.onToolDone?.(displayName, toolResult.success, toolResult.resultForModel);
-            const content = toolResult.success ? toolResult.resultForModel : `（失败）${toolResult.resultForModel}`;
+            const content = toolResult.success ? toolResult.resultForModel : `（失敗）${toolResult.resultForModel}`;
             working.push({ role: "tool", content, name: nc.name, toolCallId: nc.id });
             options?.onContext?.({ role: "tool", content, name: nc.name, toolCallId: nc.id });
         }
 
-        // 文本协议兜底调用：结果以 user 消息块回传；截断/CONTINUE 时把接力提示并入同一条
+        // 文本協議兜底呼叫：結果以 user 訊息塊回傳；截斷/CONTINUE 時把接力提示併入同一條
         if (truncated || wantsContinue) await callbacks?.onAutoContinue?.(truncated ? "truncated" : "marked");
         const followUp = truncated ? QA_AUTO_CONTINUE_TRUNCATED : wantsContinue ? QA_AUTO_CONTINUE_MARKED : QA_CONTINUE_FALLBACK_PROMPT;
         if (textParsed.toolCalls.length > 0) {
@@ -812,17 +812,17 @@ async function callQaAgentNative(apiConfig: ApiConfig, history: QaEngineMessage[
                 await callbacks?.onToolStart?.(call.name, call.args);
                 const toolResult = await runQaToolCall(call, buildQaToolContext(options));
                 await callbacks?.onToolDone?.(call.name, toolResult.success, toolResult.resultForModel);
-                const block = `${toolResult.success ? "" : "（失败）"}${toolResult.resultForModel}`;
+                const block = `${toolResult.success ? "" : "（失敗）"}${toolResult.resultForModel}`;
                 options?.onContext?.({ role: "tool", name: toolResult.name, content: block });
-                resultBlocks.push(`【${toolResult.name}】${toolResult.success ? "" : "（失败）"}\n${toolResult.resultForModel}`);
+                resultBlocks.push(`【${toolResult.name}】${toolResult.success ? "" : "（失敗）"}\n${toolResult.resultForModel}`);
             }
             working.push({
                 role: "user",
-                content: `[系统工具结果，用户不可见]\n${resultBlocks.join("\n\n")}\n\n${followUp}`,
+                content: `[系統工具結果，使用者不可見]\n${resultBlocks.join("\n\n")}\n\n${followUp}`,
             });
         } else if (truncated || wantsContinue) {
-            // 没有任何可执行调用（纯截断或纯 CONTINUE 尾标）：单独喂接力提示
-            working.push({ role: "user", content: `[系统提示，用户不可见]\n${followUp}` });
+            // 沒有任何可執行呼叫（純截斷或純 CONTINUE 尾標）：單獨喂接力提示
+            working.push({ role: "user", content: `[系統提示，使用者不可見]\n${followUp}` });
         }
     }
 }

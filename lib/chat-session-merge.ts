@@ -1,7 +1,7 @@
 // lib/chat-session-merge.ts
-// 重复会话检测与合并：同一角色的单聊、同一批成员的群聊算重复。
-// 合并 = 线上消息 + 线下记录全部并入最近活跃的那个会话，其余会话走一站式删除。
-// 用户可以按组选择合并或保留；选了「不合并」的组记签名，成员不变就不再提醒。
+// 重複會話檢測與合併：同一角色的單聊、同一批成員的群聊算重複。
+// 合併 = 線上訊息 + 線下記錄全部併入最近活躍的那個會話，其餘會話走一站式刪除。
+// 使用者可以按組選擇合併或保留；選了「不合並」的組記簽名，成員不變就不再提醒。
 
 import { loadCharacters } from "./character-storage";
 import { getLastChatOfflineTurn, loadChatOfflineTurns, saveChatOfflineTurns } from "./chat-offline-storage";
@@ -18,7 +18,7 @@ import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 const MERGE_DISMISSED_KEY = "ai_phone_session_merge_dismissed_v1";
 registerKvMigration(MERGE_DISMISSED_KEY);
 
-/** 合并完成后广播：外层据此卸载被删会话的聊天室缓存 */
+/** 合併完成後廣播：外層據此解除安裝被刪會話的聊天室快取 */
 export const CHAT_SESSIONS_MERGED_EVENT = "ai-chat-sessions-merged";
 
 export type ChatSessionsMergedDetail = {
@@ -27,15 +27,15 @@ export type ChatSessionsMergedDetail = {
 };
 
 export type DuplicateSessionGroup = {
-    /** 去重键：单聊按 contactId，群聊按成员集合（围观群单算） */
+    /** 去重鍵：單聊按 contactId，群聊按成員集合（圍觀群單算） */
     key: string;
-    /** 键 + 具体会话 id 列表：「暂不合并」按签名记账，再出现新的重复会话会重新提醒 */
+    /** 鍵 + 具體會話 id 列表：「暫不合並」按簽名記賬，再出現新的重複會話會重新提醒 */
     signature: string;
     isGroup: boolean;
-    /** 单聊显示角色名/备注，群聊显示涉及的群名 */
+    /** 單聊顯示角色名/備註，群聊顯示涉及的群名 */
     label: string;
     memberNames: string[];
-    /** 按活跃时间从新到旧排序，第一个是合并时保留的目标 */
+    /** 按活躍時間從新到舊排序，第一個是合併時保留的目標 */
     sessions: ChatSession[];
 };
 
@@ -95,7 +95,7 @@ export function findDuplicateSessionGroups(): DuplicateSessionGroup[] {
             sessions: sorted,
         });
     }
-    // 群聊在前（用户场景以重复群为主），组内已按活跃排序
+    // 群聊在前（使用者場景以重複群為主），組內已按活躍排序
     return groups.sort((a, b) => Number(b.isGroup) - Number(a.isGroup));
 }
 
@@ -115,7 +115,7 @@ export function dismissMergeSignatures(signatures: string[]): void {
     kvSet(MERGE_DISMISSED_KEY, JSON.stringify([...merged]));
 }
 
-/** 只返回还没被用户「暂不合并」过的重复组（弹窗数据源） */
+/** 只返回還沒被使用者「暫不合並」過的重複組（彈窗資料來源） */
 export function findPromptableDuplicateSessionGroups(): DuplicateSessionGroup[] {
     const dismissed = loadDismissedSignatures();
     return findDuplicateSessionGroups().filter(group => !dismissed.has(group.signature));
@@ -126,9 +126,9 @@ export function mergeDuplicateSessionGroup(group: DuplicateSessionGroup): void {
     if (!target || rest.length === 0) return;
 
     for (const source of rest) {
-        // 线上消息挪过去（目标会话按时间重排序号）
+        // 線上訊息挪過去（目標會話按時間重排序號）
         reassignChatSessionMessages(source.id, target.id);
-        // 线下记录并入（saveChatOfflineTurns 会按 createdAt 排序）
+        // 線下記錄併入（saveChatOfflineTurns 會按 createdAt 排序）
         const sourceTurns = loadChatOfflineTurns(source.id);
         if (sourceTurns.length > 0) {
             saveChatOfflineTurns(target.id, [
@@ -136,11 +136,11 @@ export function mergeDuplicateSessionGroup(group: DuplicateSessionGroup): void {
                 ...sourceTurns.map(turn => ({ ...turn, sessionId: target.id })),
             ]);
         }
-        // 剩下的空壳连同散装状态一并清掉
+        // 剩下的空殼連同散裝狀態一併清掉
         removeChatSessionCompletely(source.id);
     }
 
-    // 任一来源置过顶就保留置顶
+    // 任一來源置過頂就保留置頂
     if (!target.isPinned && rest.some(s => s.isPinned)) {
         const sessions = loadChatSessions();
         const idx = sessions.findIndex(s => s.id === target.id);

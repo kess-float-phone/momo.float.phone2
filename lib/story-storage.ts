@@ -7,46 +7,46 @@ export type StoryUiPrefs = {
   hideAvatar?: boolean;
   hideTimestamp?: boolean;
   theme?: string;
-  /** 是否启用剧情页的角色绑定语音。 */
+  /** 是否啟用劇情頁的角色繫結語音。 */
   voiceEnabled?: boolean;
-  /** 当前角色剧情页独立壁纸（data URL 或可访问 URL）。 */
+  /** 當前角色劇情頁獨立桌布（data URL 或可訪問 URL）。 */
   wallpaper?: string;
-  /** 当前剧情会话上传的字体文件（data URL）。 */
+  /** 當前劇情會話上傳的字型檔案（data URL）。 */
   customFontDataUrl?: string;
-  /** 当前剧情会话使用的远程字体 URL。 */
+  /** 當前劇情會話使用的遠端字型 URL。 */
   customFontUrl?: string;
-  /** 上传字体的原始文件名，仅用于设置页展示。 */
+  /** 上傳字型的原始檔名，僅用於設定頁展示。 */
   customFontName?: string;
-  /** 是否在剧情输入栏显示自动阅读控制。 */
+  /** 是否在劇情輸入欄顯示自動閱讀控制。 */
   autoReadingEnabled?: boolean;
-  /** 自动阅读滚动速度，单位为像素/秒。 */
+  /** 自動閱讀滾動速度，單位為畫素/秒。 */
   autoReadingSpeed?: number;
-  /** 是否在“续写”右侧显示快捷输入面板按钮。 */
+  /** 是否在“續寫”右側顯示快捷輸入面板按鈕。 */
   quickInputEnabled?: boolean;
-  /** 当前角色启用的快捷输入方案（存于公用方案仓库），仅保存选择。 */
+  /** 當前角色啟用的快捷輸入方案（存於公用方案倉庫），僅儲存選擇。 */
   activeQuickInputSchemeId?: string;
-  /** @deprecated 旧版按角色保存的快捷输入选项；已迁移进公用方案仓库。 */
+  /** @deprecated 舊版按角色儲存的快捷輸入選項；已遷移進公用方案倉庫。 */
   quickInputOptions?: string[];
-  /** @deprecated 旧版按角色保存的插入光标位置；已迁移进公用方案仓库。 */
+  /** @deprecated 舊版按角色儲存的插入游標位置；已遷移進公用方案倉庫。 */
   quickInputCursor?: "left" | "middle" | "right";
 };
 
-/** 快捷输入面板默认选项：成对引号 + 常用标点。 */
+/** 快捷輸入面板預設選項：成對引號 + 常用標點。 */
 export const STORY_DEFAULT_QUICK_INPUT_OPTIONS = ["“”", "「」", "，", "？", "……"];
 
 export type StoryTailScheme = {
   id: string;
   name: string;
-  /** 写入生成提示词的输出格式/契约。 */
+  /** 寫入生成提示詞的輸出格式/契約。 */
   prompt: string;
-  /** 在沙盒 iframe 中运行的 HTML/CSS/JS 渲染模板。 */
+  /** 在沙盒 iframe 中執行的 HTML/CSS/JS 渲染模板。 */
   renderHtml?: string;
-  /** 传给渲染模板的可编辑预览原文。 */
+  /** 傳給渲染模板的可編輯預覽原文。 */
   preview: string;
 };
 
-// ── 剧情尾部内置方案（剧情设置页与小卷工具共用）──────────
-// 渲染画布在沙盒 iframe 里运行，AI 输出原文经 window.STORY_RAW / {{RAW}} 注入。
+// ── 劇情尾部內建方案（劇情設定頁與小卷工具共用）──────────
+// 渲染畫布在沙盒 iframe 裡執行，AI 輸出原文經 window.STORY_RAW / {{RAW}} 注入。
 
 export const STORY_DEFAULT_STATUS_RENDER = `<style>
 :root{--bg:#fff;--text:#334155;--sub:#94a3b8;--line:#e2e8f0}
@@ -60,7 +60,7 @@ export const STORY_DEFAULT_STATUS_RENDER = `<style>
 <script>
 const root=document.getElementById('status');
 const rows=(window.STORY_RAW||'').split(/\\n+/).flatMap(line=>line.split(/\\s{2,}/)).map(v=>v.trim()).filter(Boolean);
-for(const row of rows){const parts=row.split(/[｜|：:]/);const item=document.createElement('div');item.className='item';const key=document.createElement('span');key.className='key';key.textContent=parts.length>1?parts.shift().trim():'状态';const value=document.createElement('span');value.className='value';value.textContent=parts.join('｜').trim()||row;item.append(key,value);root.append(item)}
+for(const row of rows){const parts=row.split(/[｜|：:]/);const item=document.createElement('div');item.className='item';const key=document.createElement('span');key.className='key';key.textContent=parts.length>1?parts.shift().trim():'狀態';const value=document.createElement('span');value.className='value';value.textContent=parts.join('｜').trim()||row;item.append(key,value);root.append(item)}
 </script>`;
 
 export const STORY_DEFAULT_THEATER_RENDER = `<style>
@@ -70,52 +70,52 @@ export const STORY_DEFAULT_THEATER_RENDER = `<style>
 .theater{position:relative;padding:16px 17px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
 .title{margin-bottom:7px;color:var(--sub);font:10px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:.22em}.text{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
-<section class="theater"><div class="title">小剧场</div><div id="text" class="text"></div></section>
+<section class="theater"><div class="title">小劇場</div><div id="text" class="text"></div></section>
 <script>document.getElementById('text').textContent=window.STORY_RAW||''</script>`;
 
 export const STORY_DEFAULT_STATUS_SCHEME: StoryTailScheme = {
   id: "status-default",
-  name: "关系温度卡",
-  prompt: "在正文末尾输出 <story_status>，简洁记录当前时间、地点、关系温度和双方状态；内容会进入下一轮上下文。",
+  name: "關係溫度卡",
+  prompt: "在正文末尾輸出 <story_status>，簡潔記錄當前時間、地點、關係溫度和雙方狀態；內容會進入下一輪上下文。",
   renderHtml: STORY_DEFAULT_STATUS_RENDER,
-  preview: "时间｜夜晚  地点｜窗边\n关系温度｜72%  状态｜靠近",
+  preview: "時間｜夜晚  地點｜窗邊\n關係溫度｜72%  狀態｜靠近",
 };
 
 export const STORY_DEFAULT_STATUS_HTML_SCHEME: StoryTailScheme = {
   id: "status-html",
-  name: "自定义 HTML 状态栏",
-  prompt: "在正文末尾输出 <story_status>，依次记录时间、地点、关系与双方状态；只输出结构化纯文本，不要自行输出 HTML。内容会进入下一轮上下文。",
+  name: "自定義 HTML 狀態列",
+  prompt: "在正文末尾輸出 <story_status>，依次記錄時間、地點、關係與雙方狀態；只輸出結構化純文本，不要自行輸出 HTML。內容會進入下一輪上下文。",
   renderHtml: STORY_DEFAULT_STATUS_RENDER,
-  preview: "时间｜夜晚  地点｜窗边\n关系｜逐渐靠近  状态｜安静相伴",
+  preview: "時間｜夜晚  地點｜窗邊\n關係｜逐漸靠近  狀態｜安靜相伴",
 };
 
 export const STORY_DEFAULT_THEATER_SCHEME: StoryTailScheme = {
   id: "theater-default",
   name: "片尾彩蛋",
-  prompt: "在正文末尾输出 <story_theater>，写一段不影响主线的短小片尾彩蛋；默认仅展示，不进入下一轮上下文。",
+  prompt: "在正文末尾輸出 <story_theater>，寫一段不影響主線的短小片尾彩蛋；預設僅展示，不進入下一輪上下文。",
   renderHtml: STORY_DEFAULT_THEATER_RENDER,
-  preview: "片尾彩蛋｜如果那一刻被拍成照片，大概会被珍藏很久。",
+  preview: "片尾彩蛋｜如果那一刻被拍成照片，大概會被珍藏很久。",
 };
 
 export const STORY_DEFAULT_FURRY_THEATER_SCHEME: StoryTailScheme = {
   id: "theater-furry",
-  name: "毛茸茸派对小剧场",
-  prompt: "在正文末尾输出 <story_theater>，写一段“毛茸茸派对”小剧场：假设角色和用户都是某一种毛茸茸的动物，基于刚刚发生的剧情，描写一段他们以动物形态互动的小故事；默认仅展示，不进入下一轮上下文。",
+  name: "毛茸茸派對小劇場",
+  prompt: "在正文末尾輸出 <story_theater>，寫一段“毛茸茸派對”小劇場：假設角色和使用者都是某一種毛茸茸的動物，基於剛剛發生的劇情，描寫一段他們以動物形態互動的小故事；預設僅展示，不進入下一輪上下文。",
   renderHtml: STORY_DEFAULT_THEATER_RENDER,
-  preview: "毛茸茸派对｜大尾巴扫了扫你的鼻尖，你们依偎在阳光下打着呼噜。",
+  preview: "毛茸茸派對｜大尾巴掃了掃你的鼻尖，你們依偎在陽光下打著呼嚕。",
 };
 
-/** 快捷输入面板方案：一组命名好的选项 + 插入光标位置，保存于公用方案仓库。 */
+/** 快捷輸入面板方案：一組命名好的選項 + 插入游標位置，保存於公用方案倉庫。 */
 export type StoryQuickInputScheme = {
   id: string;
   name: string;
-  /** 点按即插入输入框的选项列表。 */
+  /** 點按即插入輸入框的選項列表。 */
   options: string[];
-  /** 点按选项插入后，光标落在插入内容的左边/中间/右边。 */
+  /** 點按選項插入後，游標落在插入內容的左邊/中間/右邊。 */
   cursor?: "left" | "middle" | "right";
 };
 
-/** 公用方案仓库：文风/状态栏/小剧场/快捷输入方案的定义都全局共享，角色只保存“启用哪一个”的选择。 */
+/** 公用方案倉庫：文風/狀態列/小劇場/快捷輸入方案的定義都全域性共享，角色只儲存“啟用哪一個”的選擇。 */
 export type StorySchemeRepository = {
   proseStyleSchemes: StoryProseStyleScheme[];
   statusSchemes: StoryTailScheme[];
@@ -123,17 +123,17 @@ export type StorySchemeRepository = {
   quickInputSchemes: StoryQuickInputScheme[];
 };
 
-/** 文风方案内置默认（首次使用/仓库为空时注入公用仓库）。 */
+/** 文風方案內建預設（首次使用/倉庫為空時注入公用倉庫）。 */
 export const STORY_DEFAULT_PROSE_STYLE_SCHEMES: StoryProseStyleScheme[] = [
-  { id: "style-natural", name: "自然文风", prompt: "自然、连贯地推进场景，动作与对白比例均衡，不替用户决定心理和行动。" },
-  { id: "style-delicate", name: "细腻慢热", prompt: "节奏舒缓，重视细小动作、感官变化和情绪递进，避免突然跳转关系。" },
-  { id: "style-cinema", name: "电影感叙事", prompt: "使用清晰镜头感与场面调度推进剧情，语言克制，画面明确。" },
+  { id: "style-natural", name: "自然文風", prompt: "自然、連貫地推進場景，動作與對白比例均衡，不替使用者決定心理和行動。" },
+  { id: "style-delicate", name: "細膩慢熱", prompt: "節奏舒緩，重視細小動作、感官變化和情緒遞進，避免突然跳轉關係。" },
+  { id: "style-cinema", name: "電影感敘事", prompt: "使用清晰鏡頭感與場面排程推進劇情，語言剋制，畫面明確。" },
 ];
 
-/** 快捷输入面板内置默认方案。 */
+/** 快捷輸入面板內建預設方案。 */
 export const STORY_DEFAULT_QUICK_INPUT_SCHEME: StoryQuickInputScheme = {
   id: "quick-default",
-  name: "默认符号",
+  name: "預設符號",
   options: [...STORY_DEFAULT_QUICK_INPUT_OPTIONS],
   cursor: "middle",
 };
@@ -147,20 +147,20 @@ function defaultStorySchemeRepository(): StorySchemeRepository {
   };
 }
 
-/** 公用方案仓库的 KV 键；已登记进数据备份模块（创作与玩法），随导出备份走。 */
+/** 公用方案倉庫的 KV 鍵；已登記進資料備份模組（創作與玩法），隨匯出備份走。 */
 const STORY_SCHEME_REPO_KEY = "ai_phone_story_scheme_repo_v1";
 
-/** 仓库事件：仓库内容变化（设置页/小卷工具写入）时广播，剧情页据此刷新。 */
+/** 倉庫事件：倉庫內容變化（設定頁/小卷工具寫入）時廣播，劇情頁據此重新整理。 */
 export const STORY_SCHEME_REPO_EVENT = "story-scheme-repo-updated";
 
 function sanitizeProseStyleScheme(raw: unknown): StoryProseStyleScheme | null {
   if (!raw || typeof raw !== "object") return null;
   const item = raw as Record<string, unknown>;
   if (typeof item.id !== "string" || !item.id.trim()) return null;
-  // 新建方案时 prompt 留空是正常状态（等用户填写），不能因此丢弃整个方案。
+  // 新建方案時 prompt 留空是正常狀態（等使用者填寫），不能因此丟棄整個方案。
   return {
     id: item.id.trim(),
-    name: typeof item.name === "string" && item.name.trim() ? item.name.trim() : "未命名文风",
+    name: typeof item.name === "string" && item.name.trim() ? item.name.trim() : "未命名文風",
     prompt: typeof item.prompt === "string" ? item.prompt : "",
   };
 }
@@ -193,7 +193,7 @@ function sanitizeQuickInputScheme(raw: unknown): StoryQuickInputScheme | null {
   };
 }
 
-/** 读取公用方案仓库；列表缺失/为空时补默认方案，损坏数据自动剔除。 */
+/** 讀取公用方案倉庫；列表缺失/為空時補預設方案，損壞資料自動剔除。 */
 export function loadStorySchemeRepository(): StorySchemeRepository {
   const fallback = defaultStorySchemeRepository();
   let raw: unknown = null;
@@ -227,7 +227,7 @@ export function loadStorySchemeRepository(): StorySchemeRepository {
   };
 }
 
-/** 保存公用方案仓库并广播变更事件。 */
+/** 儲存公用方案倉庫並廣播變更事件。 */
 export function saveStorySchemeRepository(repo: StorySchemeRepository): void {
   kvSet(STORY_SCHEME_REPO_KEY, JSON.stringify(repo));
   if (typeof window !== "undefined") {
@@ -235,20 +235,20 @@ export function saveStorySchemeRepository(repo: StorySchemeRepository): void {
   }
 }
 
-/** 读取公用仓库里的尾部方案；角色设置不再持有方案列表（迁移后仅剩启用选择）。 */
+/** 讀取公用倉庫裡的尾部方案；角色設定不再持有方案列表（遷移後僅剩啟用選擇）。 */
 export function loadStoryTailSchemes(settings: StoryCharacterSettings | undefined): {
   statusSchemes: StoryTailScheme[];
   theaterSchemes: StoryTailScheme[];
 } {
   const repo = loadStorySchemeRepository();
-  // 兼容导入的旧备份：会话里还带着旧版方案列表时优先展示（hydrate 迁移会将其并入仓库）
+  // 相容匯入的舊備份：會話裡還帶著舊版方案列表時優先展示（hydrate 遷移會將其併入倉庫）
   return {
     statusSchemes: settings?.statusSchemes?.length ? settings.statusSchemes : repo.statusSchemes,
     theaterSchemes: settings?.theaterSchemes?.length ? settings.theaterSchemes : repo.theaterSchemes,
   };
 }
 
-/** 解析某角色当前启用的文风/状态栏/小剧场方案（公用仓库 + 旧数据回退）。 */
+/** 解析某角色當前啟用的文風/狀態列/小劇場方案（公用倉庫 + 舊資料回退）。 */
 export function resolveActiveStorySchemes(settings: StoryCharacterSettings | undefined): {
   proseStyle: StoryProseStyleScheme | null;
   status: StoryTailScheme | null;
@@ -258,9 +258,9 @@ export function resolveActiveStorySchemes(settings: StoryCharacterSettings | und
   const pickProse = settings?.proseStyleSchemes?.find((item) => item.id === settings?.activeProseStyleSchemeId) || null;
   const pickStatus = settings?.statusSchemes?.find((item) => item.id === settings?.activeStatusSchemeId) || null;
   const pickTheater = settings?.theaterSchemes?.find((item) => item.id === settings?.activeTheaterSchemeId) || null;
-  // 启用的方案被删（如别的角色删掉了公用方案，本角色选择悬空）时回落首个方案，
-  // 与设置页 normalizeSettings、resolveActiveQuickInputScheme 的回落语义一致，
-  // 避免该角色的文风/尾部输出静默失效。
+  // 啟用的方案被刪（如別的角色刪掉了公用方案，本角色選擇懸空）時回落首個方案，
+  // 與設定頁 normalizeSettings、resolveActiveQuickInputScheme 的回落語義一致，
+  // 避免該角色的文風/尾部輸出靜默失效。
   return {
     proseStyle: repo.proseStyleSchemes.find((item) => item.id === settings?.activeProseStyleSchemeId) || pickProse || repo.proseStyleSchemes[0] || null,
     status: repo.statusSchemes.find((item) => item.id === settings?.activeStatusSchemeId) || pickStatus || repo.statusSchemes[0] || null,
@@ -268,12 +268,12 @@ export function resolveActiveStorySchemes(settings: StoryCharacterSettings | und
   };
 }
 
-/** 解析某角色当前启用的快捷输入方案；旧版字段迁移前的兜底也在这里处理。 */
+/** 解析某角色當前啟用的快捷輸入方案；舊版欄位遷移前的兜底也在這裡處理。 */
 export function resolveActiveQuickInputScheme(prefs: StoryUiPrefs | undefined, repoInput?: StorySchemeRepository): StoryQuickInputScheme {
   const repo = repoInput ?? loadStorySchemeRepository();
   const selected = repo.quickInputSchemes.find((item) => item.id === prefs?.activeQuickInputSchemeId);
   if (selected) return selected;
-  // 迁移前/旧备份兜底：用角色自己保存的选项匹配仓库里的同内容方案
+  // 遷移前/舊備份兜底：用角色自己儲存的選項匹配倉庫裡的同內容方案
   const legacyOptions = (prefs?.quickInputOptions ?? []).filter((item) => item.trim());
   if (legacyOptions.length) {
     const cursor = prefs?.quickInputCursor ?? "middle";
@@ -283,7 +283,7 @@ export function resolveActiveQuickInputScheme(prefs: StoryUiPrefs | undefined, r
   return repo.quickInputSchemes[0] || STORY_DEFAULT_QUICK_INPUT_SCHEME;
 }
 
-/** 剧情正文文风方案：只约束 AI 的写作方式，不定义任何尾部输出结构。 */
+/** 劇情正文文風方案：只約束 AI 的寫作方式，不定義任何尾部輸出結構。 */
 export type StoryProseStyleScheme = {
   id: string;
   name: string;
@@ -307,17 +307,17 @@ export type StoryCharacterSettings = {
   userPerspective?: "second" | "third" | "username";
   proseStyle?: string;
   proseStylePrompt?: string;
-  /** 当前角色启用的文风方案（存于公用方案仓库），仅保存选择。 */
+  /** 當前角色啟用的文風方案（存於公用方案倉庫），僅儲存選擇。 */
   activeProseStyleSchemeId?: string;
-  /** 当前角色启用的状态栏方案（存于公用方案仓库），仅保存选择。 */
+  /** 當前角色啟用的狀態列方案（存於公用方案倉庫），僅儲存選擇。 */
   activeStatusSchemeId?: string;
-  /** 当前角色启用的小剧场方案（存于公用方案仓库），仅保存选择。 */
+  /** 當前角色啟用的小劇場方案（存於公用方案倉庫），僅儲存選擇。 */
   activeTheaterSchemeId?: string;
-  /** @deprecated 旧版按角色保存的文风方案列表；已迁移进公用方案仓库。 */
+  /** @deprecated 舊版按角色儲存的文風方案列表；已遷移進公用方案倉庫。 */
   proseStyleSchemes?: StoryProseStyleScheme[];
-  /** @deprecated 旧版按角色保存的状态栏方案列表；已迁移进公用方案仓库。 */
+  /** @deprecated 舊版按角色儲存的狀態列方案列表；已遷移進公用方案倉庫。 */
   statusSchemes?: StoryTailScheme[];
-  /** @deprecated 旧版按角色保存的小剧场方案列表；已迁移进公用方案仓库。 */
+  /** @deprecated 舊版按角色儲存的小劇場方案列表；已遷移進公用方案倉庫。 */
   theaterSchemes?: StoryTailScheme[];
   floatingPhoneEnabled?: boolean;
   floatingPhoneInContext?: boolean;
@@ -325,7 +325,7 @@ export type StoryCharacterSettings = {
 
 export type StoryOwnerType = "single" | "group";
 
-/** 多人见面组保存在 KV 中，具体剧情消息仍按 StorySession 分会话存储。 */
+/** 多人見面組儲存在 KV 中，具體劇情訊息仍按 StorySession 分會話儲存。 */
 export type StoryGroup = {
   id: string;
   name: string;
@@ -338,30 +338,30 @@ export type StorySession = {
   id: string;
   characterId: string;
   title?: string;
-  /** 旧数据缺省时自动迁移为 single。 */
+  /** 舊資料預設時自動遷移為 single。 */
   ownerType?: StoryOwnerType;
-  /** single 时为角色 id；group 时为多人组 id。 */
+  /** single 時為角色 id；group 時為多人組 id。 */
   ownerId?: string;
-  /** 多人剧情的全部参与角色；第一个角色作为 API/预设绑定的主角色。 */
+  /** 多人劇情的全部參與角色；第一個角色作為 API/預設繫結的主角色。 */
   participantIds?: string[];
-  /** 同一见面对象下的剧情分页；main 固定为第一节主线。 */
+  /** 同一見面物件下的劇情分頁；main 固定為第一節主線。 */
   branchId?: string;
   branchName?: string;
   branchOrder?: number;
   createdAt?: string;
-  /** 新分线是否允许读取创建前的最近记忆；开启后由 UI 锁定，避免反复改变语义。 */
+  /** 新分線是否允許讀取建立前的最近記憶；開啟後由 UI 鎖定，避免反覆改變語義。 */
   inheritRecentMemory?: boolean;
   inheritRecentMemoryLocked?: boolean;
-  /** 独立剧情不读取角色短期、核心和长期记忆。 */
+  /** 獨立劇情不讀取角色短期、核心和長期記憶。 */
   independentStory?: boolean;
-  /** 小说目录页展示的自定义标签，保存在该故事的主线会话上。 */
+  /** 小說目錄頁展示的自定義標籤，儲存在該故事的主線會話上。 */
   catalogTags?: string[];
-  /** 从相册设置的剧情封面/头像（data URL）；通常保存在主线会话。 */
+  /** 從相簿設定的劇情封面/頭像（data URL）；通常儲存在主線會話。 */
   storyAvatar?: string;
-  /** 邀请或快捷新建后，首次进入时由角色自动开启剧情。 */
+  /** 邀請或快捷新建後，首次進入時由角色自動開啟劇情。 */
   autoStartPrompt?: string;
   autoStartRequestedAt?: string;
-  /** 独立剧情结束后可显式并入角色记忆。 */
+  /** 獨立劇情結束後可顯式併入角色記憶。 */
   endedAt?: string;
   includedInMemoryAt?: string;
   updatedAt: string;
@@ -369,7 +369,7 @@ export type StorySession = {
   foldTags?: string;            // Comma-separated tag names to fold for this session.
   contextExcludedTags?: string; // Comma-separated tag names stripped before sending story history to the LLM.
   uiPrefs?: StoryUiPrefs;
-  /** 剧情 APP 专属设置；每个角色的唯一会话各自独立保存。 */
+  /** 劇情 APP 專屬設定；每個角色的唯一會話各自獨立儲存。 */
   settings?: StoryCharacterSettings;
   lastMessageId?: string;
   lastMessagePreview?: string;
@@ -460,7 +460,7 @@ function normalizeStorySessions(sessions: StorySession[]): { items: StorySession
     const ownerType: StoryOwnerType = session.ownerType === "group" ? "group" : "single";
     const ownerId = session.ownerId?.trim() || characterId;
     const branchId = session.branchId?.trim() || "main";
-    const branchName = session.branchName?.trim() || (branchId === "main" ? "主线剧情" : session.title?.trim() || "分线剧情");
+    const branchName = session.branchName?.trim() || (branchId === "main" ? "主線劇情" : session.title?.trim() || "分線劇情");
     const createdAt = session.createdAt || session.updatedAt || new Date().toISOString();
     const participantIds = ownerType === "group"
       ? Array.from(new Set((session.participantIds || [characterId]).map((value) => value.trim()).filter(Boolean)))
@@ -508,10 +508,10 @@ function persistStorySessionsSnapshot(sessions: StorySession[]): void {
   }).catch(() => undefined);
 }
 
-// ── 旧版按角色保存的方案 → 公用方案仓库迁移 ──────────────────
-// 旧数据里文风/状态栏/小剧场方案列表挂在每个角色的 settings 上、快捷输入
-// 选项挂在 uiPrefs 上；现在统一并入公用仓库（去重后共享），角色侧只保留
-// “启用哪一个”的 id 选择。导入旧备份后同样走这里再迁一次。
+// ── 舊版按角色儲存的方案 → 公用方案倉庫遷移 ──────────────────
+// 舊資料裡文風/狀態列/小劇場方案列表掛在每個角色的 settings 上、快捷輸入
+// 選項掛在 uiPrefs 上；現在統一併入公用倉庫（去重後共享），角色側只保留
+// “啟用哪一個”的 id 選擇。匯入舊備份後同樣走這裡再遷一次。
 async function migrateLegacyStorySchemeData(): Promise<void> {
   const hasLegacy = _sessionsCache.some((session) => Boolean(
     session.settings?.proseStyleSchemes?.length
@@ -520,16 +520,16 @@ async function migrateLegacyStorySchemeData(): Promise<void> {
     || session.uiPrefs?.quickInputOptions?.length,
   ));
   if (!hasLegacy) return;
-  // 必须先等 kv 水合完成再读仓库，否则会把已有仓库误判为空、用默认值覆盖
-  try { await hydrateKvDb(); } catch { /* 读取失败时按当前缓存继续 */ }
+  // 必須先等 kv 水合完成再讀倉庫，否則會把已有倉庫誤判為空、用預設值覆蓋
+  try { await hydrateKvDb(); } catch { /* 讀取失敗時按當前快取繼續 */ }
 
   const repo = loadStorySchemeRepository();
   let repoChanged = false;
   const tailKey = (item: StoryTailScheme) => `${item.name}∥${item.prompt}∥${item.renderHtml || ""}∥${item.preview || ""}`;
   const proseKey = (item: StoryProseStyleScheme) => `${item.name}∥${item.prompt}`;
 
-  // 合并去重规则：内容完全相同 → 视为同一方案；id 空闲 → 沿用原 id；
-  // id 已被占用但内容不同（该角色改过同名方案）→ 另存为新方案并重映射启用选择
+  // 合併去重規則：內容完全相同 → 視為同一方案；id 空閒 → 沿用原 id；
+  // id 已被佔用但內容不同（該角色改過同名方案）→ 另存為新方案並重對映啟用選擇
   function makeMerger<T extends { id: string; name: string }>(
     existing: T[],
     contentKey: (item: T) => string,
@@ -545,7 +545,7 @@ async function migrateLegacyStorySchemeData(): Promise<void> {
         let id = scheme.id;
         let name = scheme.name;
         if (seenIds.has(id)) {
-          // 同 id 不同内容：保留这份角色自定义，另立新方案
+          // 同 id 不同內容：保留這份角色自定義，另立新方案
           id = `${id}-migrated-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
           let n = 2;
           while (seenNames.has(name)) { name = `${scheme.name} ${n}`; n += 1; }
@@ -613,9 +613,9 @@ async function migrateLegacyStorySchemeData(): Promise<void> {
           activeQuickInputSchemeId = existingId;
         } else {
           const id = `quick-migrated-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-          let name = "自定义符号";
+          let name = "自定義符號";
           let n = 2;
-          while (quickNames.has(name)) { name = `自定义符号 ${n}`; n += 1; }
+          while (quickNames.has(name)) { name = `自定義符號 ${n}`; n += 1; }
           quickNames.add(name);
           repo.quickInputSchemes.push({ id, name, options, cursor });
           quickSigs.set(sig, id);
@@ -623,17 +623,17 @@ async function migrateLegacyStorySchemeData(): Promise<void> {
           activeQuickInputSchemeId = id;
         }
       }
-      // 选项全空 = 使用默认选项，交给 resolveActiveQuickInputScheme 回落首个方案
+      // 選項全空 = 使用預設選項，交給 resolveActiveQuickInputScheme 回落首個方案
       prefsChanged = true;
     } else if (prefs && (prefs.quickInputOptions !== undefined || prefs.quickInputCursor !== undefined)) {
-      prefsChanged = true; // 显式清空过的旧字段也一并移除
+      prefsChanged = true; // 顯式清空過的舊欄位也一併移除
     }
 
     if (!settingsChanged && !prefsChanged) continue;
     updateStorySession(session.id, {
       ...(settingsChanged ? { settings: { ...nextSettings, proseStyleSchemes: undefined, statusSchemes: undefined, theaterSchemes: undefined } } : {}),
       ...(prefsChanged ? { uiPrefs: { ...prefs, quickInputOptions: undefined, quickInputCursor: undefined, activeQuickInputSchemeId } } : {}),
-      // 迁移是数据结构调整而非用户活动，保留原排序时间戳
+      // 遷移是資料結構調整而非使用者活動，保留原排序時間戳
       updatedAt: session.updatedAt,
     });
   }
@@ -643,8 +643,8 @@ async function migrateLegacyStorySchemeData(): Promise<void> {
 
 export async function hydrateStoryStorage(): Promise<void> {
   if (_hydrated || typeof window === "undefined") return;
-  // 剧情多人组与“上次停留分页”保存在 KV；先水合，避免首屏把已有组误判为空。
-  try { await hydrateKvDb(); } catch { /* KV 失败不阻塞 IndexedDB 剧情消息 */ }
+  // 劇情多人組與“上次停留分頁”儲存在 KV；先水合，避免首屏把已有組誤判為空。
+  try { await hydrateKvDb(); } catch { /* KV 失敗不阻塞 IndexedDB 劇情訊息 */ }
   const [sessions, messages] = await Promise.all([
     storyDb.sessions.toArray().catch(() => []),
     storyDb.messages.toArray().catch(() => []),
@@ -653,7 +653,7 @@ export async function hydrateStoryStorage(): Promise<void> {
   const normalized = normalizeStorySessions(sessions);
   _sessionsCache = normalized.items;
   if (normalized.changed) persistStorySessionsSnapshot(normalized.items);
-  // 迁移失败不应阻塞剧情数据水合（旧结构数据下次启动会再尝试迁移）
+  // 遷移失敗不應阻塞劇情資料水合（舊結構資料下次啟動會再嘗試遷移）
   try {
     await migrateLegacyStorySchemeData();
   } catch (error) {
@@ -665,7 +665,7 @@ export async function hydrateStoryStorage(): Promise<void> {
 export function loadStorySessions(): StorySession[] {
   const normalized = normalizeStorySessions(_sessionsCache);
   if (normalized.changed) _sessionsCache = normalized.items;
-  // 空值安全：旧版本/异常导入的数据可能缺 updatedAt，排序不能让页面崩溃
+  // 空值安全：舊版本/異常匯入的資料可能缺 updatedAt，排序不能讓頁面崩潰
   return [..._sessionsCache].sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
 }
 
@@ -725,7 +725,7 @@ export function createOrGetStorySession(characterId: string, options: CreateStor
       ? Array.from(new Set((options.participantIds || [characterId]).filter(Boolean)))
       : [characterId],
     branchId,
-    branchName: options.branchName?.trim() || (branchId === "main" ? "主线剧情" : `分线剧情 ${ownerSessions.length}`),
+    branchName: options.branchName?.trim() || (branchId === "main" ? "主線劇情" : `分線劇情 ${ownerSessions.length}`),
     branchOrder: branchId === "main" ? 0 : options.branchOrder ?? Math.max(0, ...ownerSessions.map((item) => item.branchOrder ?? 0)) + 1,
     inheritRecentMemory: branchId === "main" ? true : Boolean(options.inheritRecentMemory),
     inheritRecentMemoryLocked: branchId !== "main" && Boolean(options.inheritRecentMemory),
@@ -770,7 +770,7 @@ function sanitizeStoryGroup(raw: unknown): StoryGroup | null {
   const now = new Date().toISOString();
   return {
     id,
-    name: typeof item.name === "string" && item.name.trim() ? item.name.trim() : "多人剧情",
+    name: typeof item.name === "string" && item.name.trim() ? item.name.trim() : "多人劇情",
     characterIds,
     createdAt: typeof item.createdAt === "string" ? item.createdAt : now,
     updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : now,
@@ -794,11 +794,11 @@ export function saveStoryGroups(groups: StoryGroup[]): void {
 
 export function createStoryGroup(characterIds: string[], name?: string): StoryGroup {
   const ids = Array.from(new Set(characterIds.filter(Boolean)));
-  if (ids.length < 2) throw new Error("多人剧情至少需要选择两个角色");
+  if (ids.length < 2) throw new Error("多人劇情至少需要選擇兩個角色");
   const now = new Date().toISOString();
   const group: StoryGroup = {
     id: generateId("story_group"),
-    name: name?.trim() || "多人剧情",
+    name: name?.trim() || "多人劇情",
     characterIds: ids,
     createdAt: now,
     updatedAt: now,
@@ -870,7 +870,7 @@ export function pushStoryMessage(
   return message;
 }
 
-/** 把指定分页设为剧情 APP 下次打开的目标页，可由聊天邀请等跨 APP 流程调用。 */
+/** 把指定分頁設為劇情 APP 下次開啟的目標頁，可由聊天邀請等跨 APP 流程呼叫。 */
 export function saveStoryLaunchTarget(session: StorySession): void {
   const ownerType: StoryOwnerType = session.ownerType === "group" ? "group" : "single";
   const ownerId = session.ownerId || session.characterId;
@@ -879,7 +879,7 @@ export function saveStoryLaunchTarget(session: StorySession): void {
   try {
     const parsed = JSON.parse(kvGet("story-active-page-map-v1") || "{}");
     if (parsed && typeof parsed === "object") pageMap = parsed as Record<string, string>;
-  } catch { /* 损坏的旧值直接重建 */ }
+  } catch { /* 損壞的舊值直接重建 */ }
   kvSet("story-active-page-map-v1", JSON.stringify({ ...pageMap, [ownerKey]: session.id }));
   kvSet("story-last-active-target-v1", JSON.stringify({ ownerType, ownerId }));
   kvSet("story-last-active-character-id", session.characterId);

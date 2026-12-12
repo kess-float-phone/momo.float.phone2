@@ -1,10 +1,10 @@
 // lib/npc-generator.ts
-// 「生成配角」：为指定角色 AI 生成一批同世界观的配角（数量用户可选），
-// 每个产出完整角色卡（与主角同规格）+ 简量人设 + 双向关系标签。
+// 「生成配角」：為指定角色 AI 生成一批同世界觀的配角（數量使用者可選），
+// 每個產出完整角色卡（與主角同規格）+ 簡量人設 + 雙向關係標籤。
 //
-// 刻意不走预设系统组装（simpleLLMCall + 代码手动组提示词）：这是结构化的
-// 工具任务，用户聊天预设里的角色扮演指令、文风要求、正则后处理都会污染
-// 标签格式输出。API 配置仍沿用角色的聊天绑定（只取 config，不取预设/正则）。
+// 刻意不走預設系統組裝（simpleLLMCall + 程式碼手動組提示詞）：這是結構化的
+// 工具任務，使用者聊天預設裡的角色扮演指令、文風要求、正則後處理都會汙染
+// 標籤格式輸出。API 配置仍沿用角色的聊天繫結（只取 config，不取預設/正則）。
 
 import { simpleLLMCall } from "./api-helpers";
 import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
@@ -26,9 +26,9 @@ export type GeneratedSupportingCharacter = {
     persona: string;
     personality: string;
     briefPersona: string;
-    /** 新配角是目标角色的什么人（如：同事） */
+    /** 新配角是目標角色的什麼人（如：同事） */
     relationLabel: string;
-    /** 目标角色是新配角的什么人（如：上司） */
+    /** 目標角色是新配角的什麼人（如：上司） */
     reverseRelationLabel: string;
 };
 
@@ -41,20 +41,20 @@ function extractTag(text: string, tag: string): string {
 
 function parseOneBlock(block: string): GeneratedSupportingCharacter | null {
     const name = extractTag(block, "名字");
-    const persona = extractTag(block, "人设");
+    const persona = extractTag(block, "人設");
     if (!name || !persona) return null;
     return {
         name,
         persona,
         personality: extractTag(block, "性格"),
-        briefPersona: extractTag(block, "简介"),
-        relationLabel: extractTag(block, "关系"),
-        reverseRelationLabel: extractTag(block, "反向关系"),
+        briefPersona: extractTag(block, "簡介"),
+        relationLabel: extractTag(block, "關係"),
+        reverseRelationLabel: extractTag(block, "反向關係"),
     };
 }
 
-/** 世界上下文：世界观描述 + 同世界全部角色名（不受「未配置世界观则为空」的门槛影响，
- *  保证 LLM 永远知道已有哪些角色，防重名/定位撞车）+ 关系图 + 一跳角色简介。 */
+/** 世界上下文：世界觀描述 + 同世界全部角色名（不受「未配置世界觀則為空」的門檻影響，
+ *  保證 LLM 永遠知道已有哪些角色，防重名/定位撞車）+ 關係圖 + 一跳角色簡介。 */
 function buildWorldContext(character: Character): string {
     const characters = loadCharacters();
     const nameById = new Map(characters.map(c => [c.id, c.name || "未命名"]));
@@ -63,18 +63,18 @@ function buildWorldContext(character: Character): string {
 
     const lines: string[] = [];
     if (group) {
-        lines.push(`世界观：${group.name}`);
-        if (group.description.trim()) lines.push(`世界观描述：${group.description.trim()}`);
+        lines.push(`世界觀：${group.name}`);
+        if (group.description.trim()) lines.push(`世界觀描述：${group.description.trim()}`);
         const memberNames = group.memberIds
             .map(id => nameById.get(id))
             .filter((name): name is string => Boolean(name));
-        if (memberNames.length > 0) lines.push(`同世界已有角色（新配角不得与他们重名或定位重复）：${memberNames.join("、")}`);
+        if (memberNames.length > 0) lines.push(`同世界已有角色（新配角不得與他們重名或定位重複）：${memberNames.join("、")}`);
         for (const relation of group.relations) {
             const fromName = nameById.get(relation.fromCharacterId);
             const toName = nameById.get(relation.toCharacterId);
             if (fromName && toName) lines.push(`${fromName}是${toName}的${relation.label}。`);
         }
-        // 与目标角色拉过线的角色附上简量人设，便于新配角与他们呼应
+        // 與目標角色拉過線的角色附上簡量人設，便於新配角與他們呼應
         const counterpartIds = new Set<string>();
         for (const relation of group.relations) {
             if (relation.fromCharacterId === character.id) counterpartIds.add(relation.toCharacterId);
@@ -82,7 +82,7 @@ function buildWorldContext(character: Character): string {
         }
         for (const id of counterpartIds) {
             const brief = briefById.get(id);
-            if (brief) lines.push(`${nameById.get(id)}的简介：${brief}`);
+            if (brief) lines.push(`${nameById.get(id)}的簡介：${brief}`);
         }
     }
     return lines.join("\n");
@@ -91,13 +91,13 @@ function buildWorldContext(character: Character): string {
 type GenerationOptions = {
     count: number;
     hint: string;
-    /** 锁定名字：为聊天名片里 AI 提到的特定人物建档时使用 */
+    /** 鎖定名字：為聊天名片裡 AI 提到的特定人物建檔時使用 */
     fixedName?: string;
-    /** 推荐语境：名片消息前后的对话摘录，生成的人设必须与其自洽 */
+    /** 推薦語境：名片訊息前後的對話摘錄，生成的人設必須與其自洽 */
     chatContext?: string;
 };
 
-/** 目标角色最近的朋友圈动态 + 评论区：出现过的路人名字（一次性 NPC）是最好的建档素材 */
+/** 目標角色最近的朋友圈動態 + 評論區：出現過的路人名字（一次性 NPC）是最好的建檔素材 */
 function buildMomentsContext(character: Character, maxPosts = 6, maxChars = 1600): string {
     try {
         const characters = loadCharacters();
@@ -111,19 +111,19 @@ function buildMomentsContext(character: Character, maxPosts = 6, maxChars = 1600
         const lines: string[] = [];
         for (const post of posts) {
             const content = (post.content || "").trim().slice(0, 120);
-            if (content) lines.push(`动态：${content}`);
+            if (content) lines.push(`動態：${content}`);
             const likeNames = post.likes
-                .map(like => like.authorType === "user" ? "用户" : like.authorType === "npc" ? like.authorName : nameById.get(like.authorId))
+                .map(like => like.authorType === "user" ? "使用者" : like.authorType === "npc" ? like.authorName : nameById.get(like.authorId))
                 .filter((name): name is string => Boolean(name));
-            if (likeNames.length > 0) lines.push(`  点赞：${likeNames.join("、")}`);
+            if (likeNames.length > 0) lines.push(`  點贊：${likeNames.join("、")}`);
             for (const comment of loadMomentComments(post.id).slice(0, 6)) {
                 const author = comment.authorType === "user"
-                    ? "用户"
+                    ? "使用者"
                     : comment.authorType === "npc"
                         ? (comment.authorName || "路人")
                         : (nameById.get(comment.authorId) || "路人");
                 const text = (comment.content || "").trim().slice(0, 60);
-                if (text) lines.push(`  ${author} 评论：${text}`);
+                if (text) lines.push(`  ${author} 評論：${text}`);
             }
         }
         let context = lines.join("\n");
@@ -136,40 +136,40 @@ function buildMomentsContext(character: Character, maxPosts = 6, maxChars = 1600
 
 function buildSystemPrompt(character: Character, worldContext: string, coreMemories: string, longTermMemories: string, options: GenerationOptions): string {
     const sections: string[] = [];
-    sections.push(`你是角色档案助手。以下是角色「${character.name}」的资料，请为TA生成配角（同一世界观中的次要人物），用于丰富TA的人际圈。`);
-    sections.push(`【角色设定】\n${character.persona || "（暂无）"}`);
+    sections.push(`你是角色檔案助手。以下是角色「${character.name}」的資料，請為TA生成配角（同一世界觀中的次要人物），用於豐富TA的人際圈。`);
+    sections.push(`【角色設定】\n${character.persona || "（暫無）"}`);
     if (character.personality?.trim()) sections.push(`【性格】\n${character.personality.trim()}`);
-    if (coreMemories) sections.push(`【核心记忆】\n${coreMemories}`);
-    if (longTermMemories) sections.push(`【相关长期记忆】\n${longTermMemories}`);
-    if (worldContext) sections.push(`【世界观与人际】\n${worldContext}`);
+    if (coreMemories) sections.push(`【核心記憶】\n${coreMemories}`);
+    if (longTermMemories) sections.push(`【相關長期記憶】\n${longTermMemories}`);
+    if (worldContext) sections.push(`【世界觀與人際】\n${worldContext}`);
     const momentsContext = buildMomentsContext(character);
-    if (momentsContext) sections.push(`【「${character.name}」最近的朋友圈（含评论区出现过的人）】\n${momentsContext}`);
+    if (momentsContext) sections.push(`【「${character.name}」最近的朋友圈（含評論區出現過的人）】\n${momentsContext}`);
     if (options.chatContext?.trim()) {
-        sections.push(`【推荐语境（「${character.name}」与用户的最近对话摘录）】\n${options.chatContext.trim()}`);
+        sections.push(`【推薦語境（「${character.name}」與使用者的最近對話摘錄）】\n${options.chatContext.trim()}`);
     }
     const rules = [
         "生成要求：",
-        `- 配角要与「${character.name}」的世界观、生活圈自然契合；不得与已有角色重名或定位重复`,
-        "- 优先呼应角色的记忆与经历：记忆或朋友圈里出现过、但「同世界已有角色」名单里没有的人（某位同事、旧友、家人、常来评论的路人）是最好的配角素材——直接沿用其名字与已透露的信息建档",
-        "- 人设完整但克制：TA 是配角，不是另一位主角，不要写成天命之子",
+        `- 配角要與「${character.name}」的世界觀、生活圈自然契合；不得與已有角色重名或定位重複`,
+        "- 優先呼應角色的記憶與經歷：記憶或朋友圈裡出現過、但「同世界已有角色」名單裡沒有的人（某位同事、舊友、家人、常來評論的路人）是最好的配角素材——直接沿用其名字與已透露的資訊建檔",
+        "- 人設完整但剋制：TA 是配角，不是另一位主角，不要寫成天命之子",
     ];
     if (options.fixedName) {
-        rules.push(`- 本次只生成一位配角，名字必须是「${options.fixedName}」，不得更改`);
-        rules.push(`- 人设必须与上方对话摘录中透露的关于「${options.fixedName}」的信息完全自洽（身份、关系、提到过的事实都要吻合）`);
+        rules.push(`- 本次只生成一位配角，名字必須是「${options.fixedName}」，不得更改`);
+        rules.push(`- 人設必須與上方對話摘錄中透露的關於「${options.fixedName}」的資訊完全自洽（身份、關係、提到過的事實都要吻合）`);
     } else {
-        rules.push("- 一次生成多位时，彼此的身份定位、性格类型要错开，不要同质化");
+        rules.push("- 一次生成多位時，彼此的身份定位、性格型別要錯開，不要同質化");
     }
-    rules.push("- 若用户消息中有补充要求，优先满足");
+    rules.push("- 若使用者訊息中有補充要求，優先滿足");
     sections.push(rules.join("\n"));
     sections.push([
-        "每位配角用 [配角]…[/配角] 包裹，内部严格按以下标签输出，每个标签都必填，标签外不要输出任何其他内容：",
+        "每位配角用 [配角]…[/配角] 包裹，內部嚴格按以下標籤輸出，每個標籤都必填，標籤外不要輸出任何其他內容：",
         "[配角]",
         "[名字]配角姓名[/名字]",
-        "[人设]完整角色卡：身份背景、外貌、性格、说话风格、习惯癖好，300~600字[/人设]",
-        "[性格]一句话性格概括[/性格]",
-        "[简介]100~200字第三人称简量人设，供其他角色了解TA时注入使用，只写别人可感知的信息[/简介]",
-        `[关系]TA是${character.name}的什么人，2~6字，如：同事、损友、亲妹妹[/关系]`,
-        `[反向关系]${character.name}是TA的什么人，2~6字[/反向关系]`,
+        "[人設]完整角色卡：身份背景、外貌、性格、說話風格、習慣癖好，300~600字[/人設]",
+        "[性格]一句話性格概括[/性格]",
+        "[簡介]100~200字第三人稱簡量人設，供其他角色瞭解TA時注入使用，只寫別人可感知的資訊[/簡介]",
+        `[關係]TA是${character.name}的什麼人，2~6字，如：同事、損友、親妹妹[/關係]`,
+        `[反向關係]${character.name}是TA的什麼人，2~6字[/反向關係]`,
         "[/配角]",
     ].join("\n"));
     return sections.join("\n\n");
@@ -180,24 +180,24 @@ async function runGeneration(
     options: GenerationOptions,
 ): Promise<GeneratedSupportingCharacter[]> {
     const character = loadCharacters().find(c => c.id === targetCharacterId);
-    if (!character) throw new Error("目标角色不存在。");
+    if (!character) throw new Error("目標角色不存在。");
     const { hint } = options;
     const safeCount = Math.min(Math.max(1, Math.round(options.count) || 1), NPC_GENERATE_MAX_COUNT);
 
-    // API 配置沿用角色的聊天绑定（只取 config；预设/正则一概不用）
+    // API 配置沿用角色的聊天繫結（只取 config；預設/正則一概不用）
     const bindings = loadBindingConfig();
     const slot = resolveBinding(bindings, targetCharacterId, "chat");
-    if (!slot.apiConfigId) throw new Error("尚未绑定 API 配置，请先在绑定设置中配置。");
+    if (!slot.apiConfigId) throw new Error("尚未繫結 API 配置，請先在繫結設定中配置。");
     const apiConfig = loadApiConfigs().find(c => c.id === slot.apiConfigId);
-    if (!apiConfig) throw new Error("绑定的 API 配置不存在。");
+    if (!apiConfig) throw new Error("繫結的 API 配置不存在。");
 
-    // 记忆：核心记忆全量；长期记忆按「人际关系/生活圈 + 用户要求」检索。
-    // 检索失败降级为不注入，不阻断生成。
+    // 記憶：核心記憶全量；長期記憶按「人際關係/生活圈 + 使用者要求」檢索。
+    // 檢索失敗降級為不注入，不阻斷生成。
     let coreMemories = "";
     let longTermMemories = "";
     try {
         const memConfig = loadMemoryConfig();
-        const retrievalContext = `${character.name}的人际关系、家人、朋友、同事与生活圈。${hint.trim()}`;
+        const retrievalContext = `${character.name}的人際關係、家人、朋友、同事與生活圈。${hint.trim()}`;
         const [coreResults, longTermResults] = await Promise.all([
             retrieveCoreMemoriesForPrompt(targetCharacterId, memConfig),
             retrieveMemoriesForPrompt(targetCharacterId, retrievalContext, memConfig),
@@ -211,8 +211,8 @@ async function runGeneration(
     const systemPrompt = buildSystemPrompt(character, buildWorldContext(character), coreMemories, longTermMemories, options);
     const trimmedHint = hint.trim();
     const userPrompt = options.fixedName
-        ? `请为对话中提到的「${options.fixedName}」生成完整档案。${trimmedHint}`
-        : `本次请生成 ${safeCount} 位配角。${trimmedHint}`;
+        ? `請為對話中提到的「${options.fixedName}」生成完整檔案。${trimmedHint}`
+        : `本次請生成 ${safeCount} 位配角。${trimmedHint}`;
 
     const result = await simpleLLMCall(
         apiConfig,
@@ -220,34 +220,34 @@ async function runGeneration(
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt },
         ],
-        // 每位配角约 600~900 token；思考模型还会先烧隐藏思考 token，
-        // 上限不足会 finishReason=length 且正文为空——按数量给足余量
+        // 每位配角約 600~900 token；思考模型還會先燒隱藏思考 token，
+        // 上限不足會 finishReason=length 且正文為空——按數量給足餘量
         { temperature: 0.85, max_tokens: Math.max(8192, safeCount * 2000) },
     );
 
     if (result.error || !result.content) {
-        throw new Error(result.error || "模型返回了空内容，请重试。");
+        throw new Error(result.error || "模型返回了空內容，請重試。");
     }
     const text = result.content.trim();
 
-    // 多块解析：[配角]…[/配角] 重复出现；兼容无外层包裹的单个配角输出
+    // 多塊解析：[配角]…[/配角] 重複出現；相容無外層包裹的單個配角輸出
     const blocks = [...text.matchAll(/\[配角\]([\s\S]*?)\[\/配角\]/g)].map(m => m[1]);
     const parsed = (blocks.length > 0 ? blocks : [text])
         .map(parseOneBlock)
         .filter((item): item is GeneratedSupportingCharacter => item !== null);
 
     if (parsed.length === 0) {
-        if (result.wasTruncated) throw new Error("模型输出被截断（max_tokens 不足），请减少生成数量后重试。");
-        throw new Error("模型输出缺少必要字段（名字/人设），请重试。");
+        if (result.wasTruncated) throw new Error("模型輸出被截斷（max_tokens 不足），請減少生成數量後重試。");
+        throw new Error("模型輸出缺少必要欄位（名字/人設），請重試。");
     }
-    // 锁名模式：无论模型怎么写，名字以指定值为准
+    // 鎖名模式：無論模型怎麼寫，名字以指定值為準
     if (options.fixedName) {
         return [{ ...parsed[0], name: options.fixedName }];
     }
     return parsed.slice(0, safeCount);
 }
 
-/** 为目标角色生成 count 位配角；hint 为用户的补充要求（可空）。失败抛错（含用户可读信息）。 */
+/** 為目標角色生成 count 位配角；hint 為使用者的補充要求（可空）。失敗拋錯（含使用者可讀資訊）。 */
 export async function generateSupportingCharacters(
     targetCharacterId: string,
     hint: string,
@@ -256,7 +256,7 @@ export async function generateSupportingCharacters(
     return runGeneration(targetCharacterId, { count, hint });
 }
 
-/** 为聊天名片里提到的特定人物生成档案：名字锁定，人设须与推荐语境自洽。 */
+/** 為聊天名片裡提到的特定人物生成檔案：名字鎖定，人設須與推薦語境自洽。 */
 export async function generateNamedSupportingCharacter(
     recommenderCharacterId: string,
     fixedName: string,
@@ -271,9 +271,9 @@ export async function generateNamedSupportingCharacter(
     return first;
 }
 
-/** 落库：建角色卡 → 贴目标角色旁放置 → 入同世界 → 建双向关系 → 预置发帖开关。
- *  角色 app「生成配角」与聊天名片「现场建档」共用这一份逻辑。
- *  直接写存储；调用方若持有 React 态需自行重新加载。 */
+/** 落庫：建角色卡 → 貼目標角色旁放置 → 入同世界 → 建雙向關係 → 預置發帖開關。
+ *  角色 app「生成配角」與聊天名片「現場建檔」共用這一份邏輯。
+ *  直接寫儲存；呼叫方若持有 React 態需自行重新載入。 */
 export function materializeSupportingCharacter(
     result: GeneratedSupportingCharacter,
     targetCharacterId: string,
@@ -295,7 +295,7 @@ export function materializeSupportingCharacter(
     });
     const baseX = target?.canvasX ?? 120;
     const baseY = target?.canvasY ?? 120;
-    // 围绕目标角色扇形展开，批量生成时按序号错开不重叠
+    // 圍繞目標角色扇形展開，批次生成時按序號錯開不重疊
     newChar.canvasX = baseX + 150 + (index % 2) * 130 + Math.round(Math.random() * 40);
     newChar.canvasY = baseY + Math.floor(index / 2) * 150 - 50 + Math.round(Math.random() * 40);
     newChar.canvasRot = Math.round((Math.random() * 8 - 4) * 10) / 10;
@@ -310,7 +310,7 @@ export function materializeSupportingCharacter(
         if (result.reverseRelationLabel) addCharacterWorldRelation(groupId, targetCharacterId, newChar.id, result.reverseRelationLabel);
     }
 
-    // 自动发朋友圈默认关闭：预置进禁用名单（加好友后才会真的进入发帖调度）
+    // 自動發朋友圈預設關閉：預置進停用名單（加好友後才會真的進入發帖排程）
     if (!options.allowAutoPost) {
         const cfg = loadMomentsConfig();
         if (!cfg.autoPostDisabledCharacterIds.includes(newChar.id)) {

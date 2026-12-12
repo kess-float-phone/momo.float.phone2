@@ -1,12 +1,12 @@
 // lib/mixology/card-freeform.ts
-// 角色卡的两种资料编辑模式之间的换算。
+// 角色卡的兩種資料編輯模式之間的換算。
 //
-// 分框表单：九个字段各占一框，装配时每框一个 ## 小节（标题就是框的标签）。
-// 一框式：角色资料 / 世界与剧情各一个大框，作者直接写 ## 小节，正文原样进提示词。
-// 两边换算的口径与装配器一字不差：表单 → 一框式无损；一框式 → 表单按已知标题认领，
-// 认不出的小节降级成 ### 并进兜底框（角色资料 → 背景，世界与剧情 → 附加设定），
-// 不认标题的散文也进兜底框——不丢内容，只是位置变了。
-// 角色名不参与换算：它由卡的 charName 提供，装配时自动补 ## 角色名。
+// 分框表單：九個欄位各佔一框，裝配時每框一個 ## 小節（標題就是框的標籤）。
+// 一框式：角色資料 / 世界與劇情各一個大框，作者直接寫 ## 小節，正文原樣進提示詞。
+// 兩邊換算的口徑與裝配器一字不差：表單 → 一框式無損；一框式 → 表單按已知標題認領，
+// 認不出的小節降級成 ### 並進兜底框（角色資料 → 背景，世界與劇情 → 附加設定），
+// 不認標題的散文也進兜底框——不丟內容，只是位置變了。
+// 角色名不參與換算：它由卡的 charName 提供，裝配時自動補 ## 角色名。
 
 import type { MixCharacterCard } from "./types";
 
@@ -16,27 +16,27 @@ export type MixCardFieldKey = MixCardProfileKey | MixCardWorldKey;
 
 export type MixCardFieldSpec<K extends MixCardFieldKey> = {
     key: K;
-    /** 框的标签 = 提示词里的 ## 标题 */
+    /** 框的標籤 = 提示詞裡的 ## 標題 */
     label: string;
-    /** 一框式切回表单时也认的别名（老文案/口语写法） */
+    /** 一框式切回表單時也認的別名（老文案/口語寫法） */
     aliases?: string[];
 };
 
-/** 「角色资料」段的框，按装配顺序 */
+/** 「角色資料」段的框，按裝配順序 */
 export const MIX_CARD_PROFILE_FIELDS: MixCardFieldSpec<MixCardProfileKey>[] = [
-    { key: "baseInfo", label: "基础信息" },
+    { key: "baseInfo", label: "基礎資訊" },
     { key: "personality", label: "性格" },
     { key: "appearance", label: "外貌" },
     { key: "background", label: "背景" },
 ];
 
-/** 「世界与剧情」段的框，按装配顺序 */
+/** 「世界與劇情」段的框，按裝配順序 */
 export const MIX_CARD_WORLD_FIELDS: MixCardFieldSpec<MixCardWorldKey>[] = [
-    { key: "worldview", label: "世界观" },
-    { key: "cognition", label: "对{{user}}的初始认知", aliases: ["初始认知", "对user的初始认知"] },
-    { key: "relations", label: "关系与身份" },
-    { key: "plot", label: "当前剧情" },
-    { key: "extra", label: "附加设定" },
+    { key: "worldview", label: "世界觀" },
+    { key: "cognition", label: "對{{user}}的初始認知", aliases: ["初始認知", "對user的初始認知"] },
+    { key: "relations", label: "關係與身份" },
+    { key: "plot", label: "當前劇情" },
+    { key: "extra", label: "附加設定" },
 ];
 
 export const MIX_CARD_FIELD_KEYS: MixCardFieldKey[] = [
@@ -44,11 +44,11 @@ export const MIX_CARD_FIELD_KEYS: MixCardFieldKey[] = [
     ...MIX_CARD_WORLD_FIELDS.map((f) => f.key),
 ];
 
-/** 一框式下认不出的内容落到哪个框 */
+/** 一框式下認不出的內容落到哪個框 */
 export const MIX_CARD_PROFILE_FALLBACK: MixCardProfileKey = "background";
 export const MIX_CARD_WORLD_FALLBACK: MixCardWorldKey = "extra";
 
-/** 角色名的 ## 标题：一框式正文里若写了这一节，装配时不重复补 */
+/** 角色名的 ## 標題：一框式正文裡若寫了這一節，裝配時不重複補 */
 export const MIX_CARD_NAME_LABEL = "角色名";
 
 export function isMixCardFreeform(card: Pick<MixCharacterCard, "profileMode">): boolean {
@@ -57,7 +57,7 @@ export function isMixCardFreeform(card: Pick<MixCharacterCard, "profileMode">): 
 
 type FieldValues = Partial<Record<MixCardFieldKey, string | undefined>>;
 
-/** 表单 → 一框式：非空的框各成一个 ## 小节，顺序与装配一致 */
+/** 表單 → 一框式：非空的框各成一個 ## 小節，順序與裝配一致 */
 export function buildMixCardFreeformText<K extends MixCardFieldKey>(
     fields: MixCardFieldSpec<K>[],
     values: FieldValues,
@@ -73,7 +73,7 @@ export function buildMixCardFreeformText<K extends MixCardFieldKey>(
 
 export type MixCardParsedFreeform<K extends MixCardFieldKey> = {
     values: Partial<Record<K, string>>;
-    /** 认不出标题的小节数（含没有标题的散文段），用来在切换前提示作者 */
+    /** 認不出標題的小節數（含沒有標題的散文段），用來在切換前提示作者 */
     unmatched: number;
 };
 
@@ -82,9 +82,9 @@ function normalizeHeading(text: string): string {
 }
 
 /**
- * 一框式 → 表单。逐行扫 `## 标题`，按标签（含别名）认领到对应框；
- * 同一个标题写了两次就按顺序拼接。认不出的小节降为 ### 后连同无标题散文一起
- * 并进兜底框末尾。`## 角色名` 一节直接丢弃（角色名由卡名提供）。
+ * 一框式 → 表單。逐行掃 `## 標題`，按標籤（含別名）認領到對應框；
+ * 同一個標題寫了兩次就按順序拼接。認不出的小節降為 ### 後連同無標題散文一起
+ * 並進兜底框末尾。`## 角色名` 一節直接丟棄（角色名由卡名提供）。
  */
 export function parseMixCardFreeformText<K extends MixCardFieldKey>(
     text: string,
@@ -107,7 +107,7 @@ export function parseMixCardFreeformText<K extends MixCardFieldKey>(
         values[key] = values[key] ? `${values[key]}\n\n${trimmed}` : trimmed;
     };
 
-    // 拆成 [标题, 正文] 小节；第一节标题可能为空（散文开头）
+    // 拆成 [標題, 正文] 小節；第一節標題可能為空（散文開頭）
     const sections: { heading: string | null; lines: string[] }[] = [{ heading: null, lines: [] }];
     for (const line of text.split(/\r?\n/)) {
         const m = /^##\s+(.+?)\s*$/.exec(line);
@@ -140,17 +140,17 @@ export function parseMixCardFreeformText<K extends MixCardFieldKey>(
     return { values, unmatched };
 }
 
-/** 装配/展示口径：不管哪种模式，取「角色资料」段的正文（不含角色名） */
+/** 裝配/展示口徑：不管哪種模式，取「角色資料」段的正文（不含角色名） */
 export function mixCardProfileText(card: MixCharacterCard): string {
     return isMixCardFreeform(card) ? (card.profileText ?? "").trim() : buildMixCardFreeformText(MIX_CARD_PROFILE_FIELDS, card);
 }
 
-/** 装配/展示口径：不管哪种模式，取「世界与剧情」段的正文 */
+/** 裝配/展示口徑：不管哪種模式，取「世界與劇情」段的正文 */
 export function mixCardWorldText(card: MixCharacterCard): string {
     return isMixCardFreeform(card) ? (card.worldText ?? "").trim() : buildMixCardFreeformText(MIX_CARD_WORLD_FIELDS, card);
 }
 
-/** 一框式正文里作者自己写了 ## 角色名 时，装配不再重复补 */
+/** 一框式正文裡作者自己寫了 ## 角色名 時，裝配不再重複補 */
 export function mixCardTextHasNameHeading(text: string): boolean {
     return text.split(/\r?\n/).some((line) => {
         const m = /^##\s+(.+?)\s*$/.exec(line);
@@ -159,9 +159,9 @@ export function mixCardTextHasNameHeading(text: string): boolean {
 }
 
 /**
- * 把卡归一到它声明的模式：一框式清空九个字段（正文只认 profileText/worldText），
- * 表单式清掉两段正文。给存储/导入/工具写入统一用，避免两套数据并存后各读各的。
- * 切模式时若目标侧是空的，先从另一侧换算过来，不丢内容。
+ * 把卡歸一到它宣告的模式：一框式清空九個欄位（正文只認 profileText/worldText），
+ * 表單式清掉兩段正文。給儲存/匯入/工具寫入統一用，避免兩套資料並存後各讀各的。
+ * 切模式時若目標側是空的，先從另一側換算過來，不丟內容。
  */
 export function normalizeMixCardProfile<T extends MixCharacterCard>(card: T): T {
     const next: MixCharacterCard = { ...card };

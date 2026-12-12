@@ -110,8 +110,8 @@
   text-align: center;
   width: 100%;
   overflow-y: auto;
-  /* 显式关掉横轴：overflow-y:auto 会把未声明的横轴也算成 auto，
-     一旦内容超宽整个弹窗就能左右滑（MCP 弹窗请求头行曾触发） */
+  /* 顯式關掉橫軸：overflow-y:auto 會把未宣告的橫軸也算成 auto，
+     一旦內容超寬整個彈窗就能左右滑（MCP 彈窗請求頭行曾觸發） */
   overflow-x: hidden;
   flex: 1;
   min-height: 0;
@@ -230,7 +230,7 @@
   padding: 16px;
 }
 
-/* 内容为 menu-group 列表时，menu-item 自带 13px 内边距，顶部收窄避免叠加 */
+/* 內容為 menu-group 列表時，menu-item 自帶 13px 內邊距，頂部收窄避免疊加 */
 .modal-body-tight {
   padding-top: 4px;
 }
@@ -261,7 +261,7 @@
    Unified Glass Primitives — Shared Base
    ══════════════════════════════════════════ */
 
-/* ── 共享毛玻璃基础 ── */
+/* ── 共享毛玻璃基礎 ── */
 .app-card,
 .g-card,
 .card-card,
@@ -281,7 +281,7 @@
               inset 0 1px 0 rgba(255,255,255,0.2);
 }
 
-/* ── 各类独有属性 ── */
+/* ── 各類獨有屬性 ── */
 
 .g-card {
   border-radius: var(--ui-radius-card);
@@ -884,7 +884,7 @@
 
 
 
-/* 不透明分组卡片 */
+/* 不透明分組卡片 */
 .g-section {
   background: var(--c-panel);
   border-radius: 12px;
@@ -892,7 +892,7 @@
   box-shadow: 0 0.5px 2px rgba(0,0,0,0.06);
 }
 
-/* 毛玻璃下拉菜单 */
+/* 毛玻璃下拉選單 */
 .g-dropdown {
   background: var(--c-card);
   backdrop-filter: blur(var(--ui-blur-heavy)) saturate(var(--ui-saturate));
@@ -909,7 +909,7 @@
    Unified Component Classes (.ui-* canonical)
    ══════════════════════════════════════════ */
 
-/* ── 按钮基础 ── */
+/* ── 按鈕基礎 ── */
 .ui-btn {
   display: inline-flex;
   align-items: center;
@@ -964,7 +964,7 @@
   color: var(--c-danger);
 }
 
-/* ── 胶囊选择按钮 ── */
+/* ── 膠囊選擇按鈕 ── */
 .ui-chip {
   display: flex;
   align-items: center;
@@ -1012,7 +1012,7 @@
   gap: 8px;
 }
 
-/* ── 输入框 ── */
+/* ── 輸入框 ── */
 .ui-input {
   width: 100%;
   padding: 10px 14px;
@@ -1113,7 +1113,7 @@
   color: var(--c-icon-violet);
 }
 
-/* ── 图标徽章 ── */
+/* ── 圖示徽章 ── */
 .ui-icon-badge {
   width: 30px;
   height: 30px;
@@ -1423,7 +1423,7 @@
   line-height: 0;
 }
 
-/* 玻璃图标（assets/glass-icons，内联渲染）：自带体积和投影，套淡色圆底会变成"贴纸贴盘子" */
+/* 玻璃圖示（assets/glass-icons，內聯渲染）：自帶體積和投影，套淡色圓底會變成"貼紙貼盤子" */
 .card-icon.card-icon-glass {
   background: transparent;
   box-shadow: none;
@@ -1705,7 +1705,7 @@
     0 6px 18px rgba(70, 154, 195, 0.18);
 }
 
-/* 悬浮球贴边停靠状态（半隐藏、低透明度、平滑阻尼动效） */
+/* 懸浮球貼邊停靠狀態（半隱藏、低透明度、平滑阻尼動效） */
 .prompt-viewer-float-button.is-docked {
   transform: translateX(36px) scale(0.75);
   opacity: 0.55;
@@ -1726,7 +1726,7 @@
   transform: translateX(-24px) scale(0.78);
 }
 
-/* 弹窗打开态与展开挑选状态：恢复完全可见，停止原浮动动画保证贴边过渡丝滑无跳帧 */
+/* 彈窗開啟態與展開挑選狀態：恢復完全可見，停止原浮動動畫保證貼邊過渡絲滑無跳幀 */
 .prompt-viewer-float-button.is-open,
 .prompt-viewer-float-button.is-expanded {
   transform: translateX(0) scale(0.75);
@@ -1735,7 +1735,7 @@
   transition: transform 320ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 240ms ease, box-shadow 200ms ease;
 }
 
-/* 双球模式横向并排展开：靠右贴边时，提示词球在快捷操作球左侧并排（间距约 10px） */
+/* 雙球模式橫向並排展開：靠右貼邊時，提示詞球在快捷操作球左側並排（間距約 10px） */
 .prompt-viewer-float-button.is-expanded.is-paired {
   transform: translateX(-52px) scale(0.75) !important;
   opacity: 1 !important;
@@ -1743,12 +1743,12 @@
   animation: none !important;
 }
 
-/* 靠左贴边时，提示词球在快捷操作球右侧并排 */
+/* 靠左貼邊時，提示詞球在快捷操作球右側並排 */
 .prompt-viewer-float-button.is-expanded.is-paired[data-dock-side="left"] {
   transform: translateX(52px) scale(0.75) !important;
 }
 
-/* 双球贴边收拢时，次级球叠在主球内部，展开时横向丝滑滑出 */
+/* 雙球貼邊收攏時，次級球疊在主球內部，展開時橫向絲滑滑出 */
 .prompt-viewer-float-button.is-hidden-behind {
   opacity: 0 !important;
   pointer-events: none !important;
@@ -2524,7 +2524,7 @@
   right: 24px;
 }
 
-/* ── 记忆来源选择弹层：等宽胶囊，每行三个 ── */
+/* ── 記憶來源選擇彈層：等寬膠囊，每行三個 ── */
 .memory-source-sheet .modal-header {
   border-bottom: none;
 }
@@ -3829,9 +3829,9 @@
   line-height: 1.4;
 }
 
-/* ── 全局聊天信息 → 提示音 ── */
+/* ── 全域性聊天資訊 → 提示音 ── */
 
-/* 每个提示音一行 + 开启后折叠展开的音频来源编辑区 */
+/* 每個提示音一行 + 開啟後摺疊展開的音訊來源編輯區 */
 .chat-sound-block .menu-item {
   cursor: default;
 }
@@ -3894,14 +3894,14 @@
   align-items: center;
   gap: 10px;
 }
-/* 新消息音效“测试弹窗”行：与子开关分隔，按钮 + 说明 */
+/* 新訊息音效“測試彈窗”行：與子開關分隔，按鈕 + 說明 */
 .chat-sound-test-row {
   margin-top: 8px;
 }
 
-/* ── 私聊聊天信息 → 角色专属提示音 ── */
+/* ── 私聊聊天資訊 → 角色專屬提示音 ── */
 
-/* 三档模式切换（跟随全局 / 专属 / 关闭） */
+/* 三檔模式切換（跟隨全域性 / 專屬 / 關閉） */
 .chat-sound-mode {
   display: inline-flex;
   align-items: center;
@@ -3930,12 +3930,12 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
 }
 
-/* 聊天信息页的编辑区左边距对齐 chat-info-icon 圆片（24+36+12） */
+/* 聊天資訊頁的編輯區左邊距對齊 chat-info-icon 圓片（24+36+12） */
 .chat-sound-editor-session {
   padding: 5px 24px 13px 72px;
 }
 
-/* 子开关“跟随全局”重置链接 */
+/* 子開關“跟隨全域性”重置連結 */
 .chat-sound-subreset {
   border: 0;
   background: transparent;
@@ -3997,7 +3997,7 @@
   font-size: calc(12.6px*var(--app-text-scale,1));
 }
 
-/* 紧凑空态：单行"暂无XXX"用，避免大留白 */
+/* 緊湊空態：單行"暫無XXX"用，避免大留白 */
 .ui-empty-compact {
   display: flex;
   flex-direction: column;
@@ -4023,27 +4023,27 @@
   flex-shrink: 0;
 }
 
-/* ── 红包渐变背景 ── */
+/* ── 紅包漸變背景 ── */
 .bg-redpacket-gradient {
   background: linear-gradient(135deg, var(--c-redpacket-gold) 0%, var(--c-redpacket) 100%);
 }
 
-/* ── 转账渐变背景 ── */
+/* ── 轉賬漸變背景 ── */
 .bg-transfer-gradient {
   background: linear-gradient(135deg, var(--c-transfer-gold) 0%, var(--c-transfer) 100%);
 }
 
-/* ── 已领取（暗金）渐变 ── */
+/* ── 已領取（暗金）漸變 ── */
 .bg-opened-gradient {
   background: linear-gradient(135deg, #d4a44a 0%, #c49636 100%);
 }
 
-/* ── 已退回（灰色）渐变 ── */
+/* ── 已退回（灰色）漸變 ── */
 .bg-declined-gradient {
   background: linear-gradient(135deg, #b0b0b0 0%, #9a9a9a 100%);
 }
 
-/* ── 红包/转账详情弹窗 ── */
+/* ── 紅包/轉賬詳情彈窗 ── */
 .media-modal {
   width: 80%;
   max-width: 300px;
@@ -4229,7 +4229,7 @@
 .ui-entry-card[data-active="true"] { border-color: var(--c-icon-active); }
 .ui-entry-card[data-disabled="true"] { opacity: 0.5; }
 
-/* ── 预设条目按 App 筛选：高亮/变暗 ── */
+/* ── 預設條目按 App 篩選：高亮/變暗 ── */
 .ui-entry-card[data-app-match="1"] {
   border-color: var(--c-icon-active);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-icon-active) 30%, transparent);
@@ -4240,7 +4240,7 @@
   filter: grayscale(0.5);
 }
 
-/* ── 折叠组：轻量摘要卡 ── */
+/* ── 摺疊組：輕量摘要卡 ── */
 .ui-entry-collapsed-group {
   padding: 10px 16px !important;
   gap: 0 !important;
@@ -4248,7 +4248,7 @@
   border-width: 1.5px !important;
 }
 
-/* ── 多选悬浮条：跟随列表滚动（sticky），不固定顶部/底部 ── */
+/* ── 多選懸浮條：跟隨列表滾動（sticky），不固定頂部/底部 ── */
 .multi-select-float-bar {
   position: sticky;
   top: 8px;
@@ -4308,7 +4308,7 @@
 .multi-select-float-bar .msfb-done { background: var(--c-icon-active, #111); color: #fff; border-color: transparent; }
 .multi-select-float-bar .msfb-done:hover { background: color-mix(in srgb, var(--c-icon-active, #111) 88%, white); }
 
-/* ── Entry card 左滑操作（新增/删除） ── */
+/* ── Entry card 左滑操作（新增/刪除） ── */
 .ui-swipe-wrap {
   position: relative;
   border-radius: var(--ui-radius-card);
@@ -4427,7 +4427,7 @@
   margin-top: 2px;
 }
 
-/* ── 预设生成参数发送选择 ── */
+/* ── 預設生成引數傳送選擇 ── */
 .generation-parameter-header-actions {
   display: flex;
   align-items: center;
@@ -5329,9 +5329,9 @@
 /* Card */
 .mem-tl-card {
 
-  position: relative; /* 修复：卡片内「REPORT」水印绝对定位缺少定位上下文时，
-                          会相对最近的定位祖先 .mem-tl（整份列表）而非各自卡片本身，
-                          导致所有卡片的水印叠在同一位置、遮住顶部的来源标签筛选条 */
+  position: relative; /* 修復：卡片內「REPORT」水印絕對定位缺少定位上下文時，
+                          會相對最近的定位祖先 .mem-tl（整份列表）而非各自卡片本身，
+                          導致所有卡片的水印疊在同一位置、遮住頂部的來源標籤篩選條 */
   width: 100%;
   min-width: 0;
   cursor: pointer;
@@ -5857,7 +5857,7 @@
   color: var(--c-text-title);
 }
 
-/* ── Online Dot (头像在线状态) ── */
+/* ── Online Dot (頭像線上狀態) ── */
 .ui-online-dot {
   position: absolute;
   bottom: 2px;
@@ -5921,9 +5921,9 @@
   to { transform: rotate(360deg); }
 }
 
-/* ===== 设置页 · 账号卡片（Apple ID 式入口） =====
-   底色/毛玻璃/阴影统一走上面的 Unified Glass Primitives，这里只写自己的排版，
-   免得同一页里它是块实心白板、别的卡片是磨砂玻璃。 */
+/* ===== 設定頁 · 賬號卡片（Apple ID 式入口） =====
+   底色/毛玻璃/陰影統一走上面的 Unified Glass Primitives，這裡只寫自己的排版，
+   免得同一頁裡它是塊實心白板、別的卡片是磨砂玻璃。 */
 .settings-account-card {
     display: flex;
     align-items: center;
@@ -5942,7 +5942,7 @@
     transform: scale(0.92) !important;
     opacity: 0.8 !important;
 }
-/* 账号栏本来就没有真头像，放的是用户名首字母；改成与下面卡片同一套的玻璃图标 */
+/* 賬號欄本來就沒有真頭像，放的是使用者名稱首字母；改成與下面卡片同一套的玻璃圖示 */
 .settings-account-avatar {
     width: 48px;
     height: 48px;
@@ -5977,7 +5977,7 @@
     flex: none;
 }
 
-/* 记忆库时间线：分批加载按钮 */
+/* 記憶庫時間線：分批載入按鈕 */
 .mem-tl-load-more {
   border: none;
   cursor: pointer;
@@ -5997,7 +5997,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
-/* 提示词查看器：组成标签默认收起，点小按钮展开 */
+/* 提示詞檢視器：組成標籤預設收起，點小按鈕展開 */
 .pv-msg-badge-toggle {
   display: inline-flex;
   align-items: center;

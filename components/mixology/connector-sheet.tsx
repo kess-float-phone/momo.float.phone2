@@ -1,9 +1,9 @@
 "use client";
 
-// 独家特调 · 连接器管理（酒柜页头部打开的底部弹层）。
-// 连接器是玩家自己的外部接口配置：名字、地址、请求头（密钥在这）、请求体模板。
-// 机括材料只声明名字，界面里 mix.call(名字, 参数) 由宿主代调（见 lib/mixology/connectors）。
-// 不是材料：不进酒柜列表、不导出、不上大厅，永远只留在本机。
+// 獨家特調 · 聯結器管理（酒櫃頁頭部開啟的底部彈層）。
+// 聯結器是玩家自己的外部介面配置：名字、地址、請求頭（金鑰在這）、請求體模板。
+// 機括材料只宣告名字，介面裡 mix.call(名字, 引數) 由宿主代調（見 lib/mixology/connectors）。
+// 不是材料：不進酒櫃列表、不匯出、不上大廳，永遠只留在本機。
 
 import { useEffect, useState } from "react";
 import { Plug, Trash2, X } from "lucide-react";
@@ -47,7 +47,7 @@ function draftOf(connector?: MixConnector): Draft {
     };
 }
 
-/** 请求头里像密钥的值打码显示：列表页别把密钥亮出来 */
+/** 請求頭裡像金鑰的值打碼顯示：列表頁別把金鑰亮出來 */
 function maskSecrets(headers: Record<string, string>): string {
     return Object.entries(headers)
         .filter(([key]) => /authorization|key|token|secret/i.test(key))
@@ -60,8 +60,8 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
     const [draft, setDraft] = useState<Draft | null>(null);
     const [error, setError] = useState("");
     const [removing, setRemoving] = useState<MixConnector | null>(null);
-    // 试调用：参数 JSON + 结果摘要
-    const [testParams, setTestParams] = useState('{ "text": "你好，这是一次连接器测试。" }');
+    // 試呼叫：引數 JSON + 結果摘要
+    const [testParams, setTestParams] = useState('{ "text": "你好，這是一次聯結器測試。" }');
     const [testing, setTesting] = useState(false);
     const [testResult, setTestResult] = useState("");
 
@@ -96,15 +96,15 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
     };
 
     const toConnector = (): MixConnector | { err: string } => {
-        if (!draft) return { err: "没有正在编辑的连接器。" };
+        if (!draft) return { err: "沒有正在編輯的聯結器。" };
         const name = draft.name.trim().toLowerCase();
-        if (!MIX_CONNECTOR_NAME_RE.test(name)) return { err: "名字只能用小写字母、数字、- 和 _，以字母或数字开头，最长 32 位。" };
+        if (!MIX_CONNECTOR_NAME_RE.test(name)) return { err: "名字只能用小寫字母、數字、- 和 _，以字母或數字開頭，最長 32 位。" };
         const url = draft.url.trim();
         try {
             const parsed = new URL(url.replace(/\{\{[^}]*\}\}/g, "x"));
             if (!/^https?:$/.test(parsed.protocol)) throw new Error("bad");
         } catch {
-            return { err: "地址要是完整的 http(s) 链接。" };
+            return { err: "地址要是完整的 http(s) 連結。" };
         }
         return {
             id: draft.id,
@@ -128,7 +128,7 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
         saveMixConnector(connector);
         setList(loadMixConnectors());
         setDraft(null);
-        onToast(clash ? `「${connector.name}」已保存，顶掉了原来同名的那件。` : `连接器「${connector.name}」已保存。`);
+        onToast(clash ? `「${connector.name}」已儲存，頂掉了原來同名的那件。` : `聯結器「${connector.name}」已儲存。`);
     };
 
     const handleTest = async () => {
@@ -138,17 +138,17 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
         try {
             params = JSON.parse(testParams || "{}");
         } catch {
-            setError("试调用的参数不是合法 JSON。");
+            setError("試呼叫的引數不是合法 JSON。");
             return;
         }
         const normalized = normalizeMixConnectorParams(params);
         if ("err" in normalized) { setError(normalized.err); return; }
         setError("");
         setTesting(true);
-        setTestResult("请求中…");
+        setTestResult("請求中…");
         try {
             const result = await runMixConnector(connector, normalized.params);
-            if (!result.ok) { setTestResult(`失败：${result.error}`); return; }
+            if (!result.ok) { setTestResult(`失敗：${result.error}`); return; }
             const preview = typeof result.data === "string"
                 ? result.data.slice(0, 300)
                 : JSON.stringify(result.data).slice(0, 300);
@@ -162,15 +162,15 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
         <div className="mix-sheet-mask" onClick={onClose}>
             <div className="mix-sheet" onClick={(e) => e.stopPropagation()}>
                 <div className="mix-sheet-head">
-                    <div className="mix-sheet-title">{draft ? (list.some((c) => c.id === draft.id) ? "编辑连接器" : "新建连接器") : "连接器"}</div>
-                    <button type="button" className="mix-icon-btn" onClick={draft ? () => setDraft(null) : onClose} aria-label={draft ? "返回" : "关闭"}><X size={18} /></button>
+                    <div className="mix-sheet-title">{draft ? (list.some((c) => c.id === draft.id) ? "編輯聯結器" : "新建聯結器") : "聯結器"}</div>
+                    <button type="button" className="mix-icon-btn" onClick={draft ? () => setDraft(null) : onClose} aria-label={draft ? "返回" : "關閉"}><X size={18} /></button>
                 </div>
                 <div className="mix-sheet-body">
                     {!draft ? (
                         <>
                             <div className="mix-struct-note" style={{ marginTop: 4 }}>
-                                连接器是你自己的外部接口（地址、密钥、请求体模板都只存在本机）。机括材料只声明要用的名字，
-                                界面点击时由应用代为发请求，材料自己碰不到密钥，数据也只会发往你填的地址。
+                                聯結器是你自己的外部介面（地址、金鑰、請求體模板都只存在本機）。機括材料只宣告要用的名字，
+                                介面點選時由應用代為發請求，材料自己碰不到金鑰，資料也只會發往你填的地址。
                             </div>
                             {list.length ? (
                                 <div className="mix-conn-list">
@@ -186,7 +186,7 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
                                                 role="button"
                                                 tabIndex={0}
                                                 className="mix-icon-btn"
-                                                aria-label={`删除连接器 ${connector.name}`}
+                                                aria-label={`刪除聯結器 ${connector.name}`}
                                                 onClick={(e) => { e.stopPropagation(); setRemoving(connector); }}
                                                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setRemoving(connector); } }}
                                             >
@@ -196,10 +196,10 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
                                     ))}
                                 </div>
                             ) : (
-                                <div className="mix-empty" style={{ padding: "26px 0" }}>还没有连接器。官方机括「朗读」需要一个叫 tts 的，用下面的预设一键建好。</div>
+                                <div className="mix-empty" style={{ padding: "26px 0" }}>還沒有聯結器。官方機括「朗讀」需要一個叫 tts 的，用下面的預設一鍵建好。</div>
                             )}
                             <div className="mix-conn-actions">
-                                <button type="button" className="mix-pill-btn" onClick={() => openEditor()}>自己写一个</button>
+                                <button type="button" className="mix-pill-btn" onClick={() => openEditor()}>自己寫一個</button>
                                 {MIX_CONNECTOR_PRESETS.map((preset) => (
                                     <button
                                         type="button"
@@ -230,10 +230,10 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
                             {draft.preset ? (
                                 <div className="mix-form-note">{MIX_CONNECTOR_PRESETS.find((p) => p.id === draft.preset)?.note}</div>
                             ) : null}
-                            <label className="mix-form-label">名字 · <b>机括按它找</b></label>
-                            <input className="mix-input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="例：tts（小写字母、数字、-、_）" spellCheck={false} autoCapitalize="none" />
-                            <label className="mix-form-label">备注</label>
-                            <input className="mix-input" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="给自己看的说明，选填" />
+                            <label className="mix-form-label">名字 · <b>機括按它找</b></label>
+                            <input className="mix-input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="例：tts（小寫字母、數字、-、_）" spellCheck={false} autoCapitalize="none" />
+                            <label className="mix-form-label">備註</label>
+                            <input className="mix-input" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="給自己看的說明，選填" />
                             <label className="mix-form-label">地址 · <b>必填</b></label>
                             <input className="mix-input" value={draft.url} onChange={(e) => setDraft({ ...draft, url: e.target.value })} placeholder="https://…" spellCheck={false} autoCapitalize="none" />
                             <div className="mix-conn-two">
@@ -245,43 +245,43 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
                                     </select>
                                 </label>
                                 <label className="mix-conn-field">
-                                    <span className="mix-form-label">响应交给机括的形式</span>
+                                    <span className="mix-form-label">響應交給機括的形式</span>
                                     <select className="mix-input" value={draft.response} onChange={(e) => setDraft({ ...draft, response: (e.target.value as MixConnectorResponse) })}>
-                                        <option value="json">JSON（解析成对象）</option>
+                                        <option value="json">JSON（解析成物件）</option>
                                         <option value="text">文本</option>
-                                        <option value="blob">二进制（音频/图片，转成 data: URL）</option>
+                                        <option value="blob">二進位制（音訊/圖片，轉成 data: URL）</option>
                                     </select>
                                 </label>
                             </div>
-                            <label className="mix-form-label">请求头 · <b>密钥写在这</b></label>
+                            <label className="mix-form-label">請求頭 · <b>金鑰寫在這</b></label>
                             <textarea
                                 className="mix-textarea"
                                 data-code="true"
                                 style={{ minHeight: 80 }}
                                 value={draft.headersText}
                                 onChange={(e) => setDraft({ ...draft, headersText: e.target.value })}
-                                placeholder={"一行一条「名字: 值」，例：\nContent-Type: application/json\nAuthorization: Bearer sk-…"}
+                                placeholder={"一行一條「名字: 值」，例：\nContent-Type: application/json\nAuthorization: Bearer sk-…"}
                                 spellCheck={false}
                                 autoCapitalize="none"
                             />
                             {draft.method === "POST" ? (
                                 <>
-                                    <label className="mix-form-label">请求体模板</label>
+                                    <label className="mix-form-label">請求體模板</label>
                                     <textarea
                                         className="mix-textarea"
                                         data-code="true"
                                         style={{ minHeight: 150 }}
                                         value={draft.body}
                                         onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-                                        placeholder={'{{参数名}} 会换成机括 mix.call 传来的参数，{{参数名|默认值}} 可给默认值。模板是 JSON 时，替进去的字符串会自动转义。\n例：{ "text": "{{text}}", "voice": "{{voice|default}}" }'}
+                                        placeholder={'{{引數名}} 會換成機括 mix.call 傳來的引數，{{引數名|預設值}} 可給預設值。模板是 JSON 時，替進去的字串會自動轉義。\n例：{ "text": "{{text}}", "voice": "{{voice|default}}" }'}
                                         spellCheck={false}
                                         autoCapitalize="none"
                                     />
                                 </>
                             ) : (
-                                <div className="mix-form-note">GET 没有请求体；参数写进地址，例：https://api.example.com/say?text{"={{text}}"}</div>
+                                <div className="mix-form-note">GET 沒有請求體；引數寫進地址，例：https://api.example.com/say?text{"={{text}}"}</div>
                             )}
-                            <label className="mix-form-label">试调用 · <b>参数 JSON</b></label>
+                            <label className="mix-form-label">試呼叫 · <b>引數 JSON</b></label>
                             <textarea
                                 className="mix-textarea"
                                 data-code="true"
@@ -292,13 +292,13 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
                                 autoCapitalize="none"
                             />
                             <div className="mix-conn-actions">
-                                <button type="button" className="mix-pill-btn" data-tone="ghost" onClick={() => void handleTest()} disabled={testing}>{testing ? "请求中…" : "发一次试试"}</button>
-                                <button type="button" className="mix-pill-btn" onClick={handleSave}>保存</button>
+                                <button type="button" className="mix-pill-btn" data-tone="ghost" onClick={() => void handleTest()} disabled={testing}>{testing ? "請求中…" : "發一次試試"}</button>
+                                <button type="button" className="mix-pill-btn" onClick={handleSave}>儲存</button>
                             </div>
                             {testResult ? <div className="mix-form-note" style={{ wordBreak: "break-all" }}>{testResult}</div> : null}
                             {error ? <div className="mix-form-error">{error}</div> : null}
                             <div className="mix-struct-note" style={{ marginTop: 10 }}>
-                                接口需要允许浏览器跨域访问（CORS），否则请求发不出去。密钥只存本机，不随材料导出，也不会上大厅。
+                                介面需要允許瀏覽器跨域訪問（CORS），否則請求發不出去。金鑰只存本機，不隨材料匯出，也不會上大廳。
                             </div>
                         </>
                     )}
@@ -306,9 +306,9 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
             </div>
             {removing ? (
                 <MixConfirm
-                    title={`删除连接器「${removing.name}」？`}
-                    body="用到它的机括会在调用时报「本机没有这个连接器」。"
-                    confirmText="删除"
+                    title={`刪除聯結器「${removing.name}」？`}
+                    body="用到它的機括會在呼叫時報「本機沒有這個聯結器」。"
+                    confirmText="刪除"
                     tone="danger"
                     onConfirm={() => { deleteMixConnector(removing.id); setList(loadMixConnectors()); setRemoving(null); }}
                     onCancel={() => setRemoving(null)}

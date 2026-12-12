@@ -25,7 +25,7 @@ type ImageGenerationRequest = {
   size?: string;
   quality?: string;
   referenceImageDataUrl?: string;
-  // NovelAI 专属参数
+  // NovelAI 專屬引數
   negativePrompt?: string;
   steps?: number;
   scale?: number;
@@ -133,7 +133,7 @@ async function fetchImageUrl(url: string): Promise<{ b64: string; mimeType: stri
   const res = await externalFetch(url, { method: "GET" });
   if (!res.ok) {
     const err = await res.text().catch(() => "");
-    throw new Error(`图片 URL 下载失败 ${res.status}: ${err.slice(0, 160)}`);
+    throw new Error(`圖片 URL 下載失敗 ${res.status}: ${err.slice(0, 160)}`);
   }
   const mimeType = res.headers.get("content-type") || "image/png";
   const buffer = Buffer.from(await res.arrayBuffer());
@@ -143,31 +143,31 @@ async function fetchImageUrl(url: string): Promise<{ b64: string; mimeType: stri
 async function runNovelAiGeneration(input: ImageGenerationRequest): Promise<{ status: number; body: Record<string, unknown> }> {
   try {
     if (input.apiKey !== undefined && typeof input.apiKey !== "string") {
-      return { status: 400, body: { error: "NovelAI API Token 格式无效" } };
+      return { status: 400, body: { error: "NovelAI API Token 格式無效" } };
     }
     if (input.model !== undefined && typeof input.model !== "string") {
-      return { status: 400, body: { error: "NovelAI 模型名格式无效" } };
+      return { status: 400, body: { error: "NovelAI 模型名格式無效" } };
     }
     if (input.prompt !== undefined && typeof input.prompt !== "string") {
-      return { status: 400, body: { error: "NovelAI 提示词格式无效" } };
+      return { status: 400, body: { error: "NovelAI 提示詞格式無效" } };
     }
     if (input.size !== undefined && typeof input.size !== "string") {
-      return { status: 400, body: { error: "NovelAI 分辨率格式无效" } };
+      return { status: 400, body: { error: "NovelAI 解析度格式無效" } };
     }
     if (input.negativePrompt !== undefined && typeof input.negativePrompt !== "string") {
-      return { status: 400, body: { error: "NovelAI 负面提示词格式无效" } };
+      return { status: 400, body: { error: "NovelAI 負面提示詞格式無效" } };
     }
     if (input.steps !== undefined && typeof input.steps !== "number") {
-      return { status: 400, body: { error: "NovelAI Steps 格式无效" } };
+      return { status: 400, body: { error: "NovelAI Steps 格式無效" } };
     }
     if (input.scale !== undefined && typeof input.scale !== "number") {
-      return { status: 400, body: { error: "NovelAI CFG Scale 格式无效" } };
+      return { status: 400, body: { error: "NovelAI CFG Scale 格式無效" } };
     }
     if (input.sampler !== undefined && typeof input.sampler !== "string") {
-      return { status: 400, body: { error: "NovelAI 采样器格式无效" } };
+      return { status: 400, body: { error: "NovelAI 取樣器格式無效" } };
     }
     if (input.noiseSchedule !== undefined && typeof input.noiseSchedule !== "string") {
-      return { status: 400, body: { error: "NovelAI 调度器格式无效" } };
+      return { status: 400, body: { error: "NovelAI 排程器格式無效" } };
     }
     for (const [label, value] of [
       ["Quality Toggle", input.qualityToggle],
@@ -175,7 +175,7 @@ async function runNovelAiGeneration(input: ImageGenerationRequest): Promise<{ st
       ["SMEA DYN", input.smeaDyn],
     ] as const) {
       if (value !== undefined && typeof value !== "boolean") {
-        return { status: 400, body: { error: `NovelAI ${label} 格式无效` } };
+        return { status: 400, body: { error: `NovelAI ${label} 格式無效` } };
       }
     }
 
@@ -184,26 +184,26 @@ async function runNovelAiGeneration(input: ImageGenerationRequest): Promise<{ st
     const prompt = input.prompt?.trim();
 
     if (!apiKey) return { status: 400, body: { error: "缺少 NovelAI API Token" } };
-    if (!prompt) return { status: 400, body: { error: "缺少提示词" } };
-    if (prompt.length > 60_000) return { status: 400, body: { error: "NovelAI 提示词过长" } };
-    if (!isValidNovelAiModel(model)) return { status: 400, body: { error: "NovelAI 模型名格式无效" } };
+    if (!prompt) return { status: 400, body: { error: "缺少提示詞" } };
+    if (prompt.length > 60_000) return { status: 400, body: { error: "NovelAI 提示詞過長" } };
+    if (!isValidNovelAiModel(model)) return { status: 400, body: { error: "NovelAI 模型名格式無效" } };
     if (input.negativePrompt && input.negativePrompt.length > 60_000) {
-      return { status: 400, body: { error: "NovelAI 负面提示词过长" } };
+      return { status: 400, body: { error: "NovelAI 負面提示詞過長" } };
     }
     if (input.size && !isNovelAiResolution(input.size)) {
-      return { status: 400, body: { error: "不支持的 NovelAI 分辨率" } };
+      return { status: 400, body: { error: "不支援的 NovelAI 解析度" } };
     }
     if (input.steps !== undefined && (!Number.isFinite(input.steps) || input.steps < 1 || input.steps > 50)) {
-      return { status: 400, body: { error: "NovelAI Steps 必须在 1 到 50 之间" } };
+      return { status: 400, body: { error: "NovelAI Steps 必須在 1 到 50 之間" } };
     }
     if (input.scale !== undefined && (!Number.isFinite(input.scale) || input.scale < 1 || input.scale > 30)) {
-      return { status: 400, body: { error: "NovelAI CFG Scale 必须在 1 到 30 之间" } };
+      return { status: 400, body: { error: "NovelAI CFG Scale 必須在 1 到 30 之間" } };
     }
     if (input.sampler && !isNovelAiSampler(input.sampler)) {
-      return { status: 400, body: { error: "不支持的 NovelAI 采样器" } };
+      return { status: 400, body: { error: "不支援的 NovelAI 取樣器" } };
     }
     if (input.noiseSchedule && !isNovelAiNoiseSchedule(input.noiseSchedule)) {
-      return { status: 400, body: { error: "不支持的 NovelAI 调度器" } };
+      return { status: 400, body: { error: "不支援的 NovelAI 排程器" } };
     }
 
     const { width, height } = getNovelAiResolution(input.size);
@@ -255,19 +255,19 @@ async function runNovelAiGeneration(input: ImageGenerationRequest): Promise<{ st
 
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
-      return { status: 502, body: { error: `NovelAI 生图失败 ${res.status}: ${errText.slice(0, 600)}` } };
+      return { status: 502, body: { error: `NovelAI 生圖失敗 ${res.status}: ${errText.slice(0, 600)}` } };
     }
 
     const contentType = (res.headers.get("content-type") || "").toLowerCase();
     const buffer = Buffer.from(await res.arrayBuffer());
 
-    // NovelAI 原生返回的是 zip 压缩包（内含 png）
+    // NovelAI 原生返回的是 zip 壓縮包（內含 png）
     if (contentType.includes("zip") || buffer.slice(0, 4).toString("hex") === "504b0304") {
       const zip = await JSZip.loadAsync(buffer);
       const files = Object.keys(zip.files);
       const pngFilename = files.find(f => f.endsWith(".png")) || files[0];
       if (!pngFilename) {
-        return { status: 502, body: { error: "NovelAI 返回的 ZIP 压缩包内未找到图片文件" } };
+        return { status: 502, body: { error: "NovelAI 返回的 ZIP 壓縮包內未找到圖片檔案" } };
       }
       const imageBuffer = await zip.files[pngFilename].async("nodebuffer");
       return {
@@ -283,7 +283,7 @@ async function runNovelAiGeneration(input: ImageGenerationRequest): Promise<{ st
       return { status: 200, body: { b64: buffer.toString("base64"), mimeType: contentType } };
     }
 
-    return { status: 502, body: { error: `NovelAI 返回了未知格式的响应 (${contentType || "unknown"})` } };
+    return { status: 502, body: { error: `NovelAI 返回了未知格式的響應 (${contentType || "unknown"})` } };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const status = message.toLowerCase().includes("abort") ? 504 : 502;
@@ -306,7 +306,7 @@ async function runImageGeneration(input: ImageGenerationRequest): Promise<{ stat
     if (!apiKey) return { status: 400, body: { error: "缺少 API Key" } };
     if (!baseUrl) return { status: 400, body: { error: "缺少 Base URL" } };
     if (!model) return { status: 400, body: { error: "缺少模型名" } };
-    if (!prompt) return { status: 400, body: { error: "缺少提示词" } };
+    if (!prompt) return { status: 400, body: { error: "缺少提示詞" } };
 
     const url = buildImageUrl(baseUrl, hasReference ? "edits" : "generations");
     const headers: Record<string, string> = { Authorization: `Bearer ${apiKey}` };
@@ -314,7 +314,7 @@ async function runImageGeneration(input: ImageGenerationRequest): Promise<{ stat
 
     if (hasReference) {
       const converted = dataUrlToBlob(input.referenceImageDataUrl || "");
-      if (!converted) return { status: 400, body: { error: "参考图格式无效" } };
+      if (!converted) return { status: 400, body: { error: "參考圖格式無效" } };
       const form = new FormData();
       form.set("model", model);
       form.set("prompt", prompt);
@@ -344,7 +344,7 @@ async function runImageGeneration(input: ImageGenerationRequest): Promise<{ stat
     const contentType = (res.headers.get("content-type") || "").toLowerCase();
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
-      return { status: 502, body: { error: `生图 API 错误 ${res.status}: ${errText.slice(0, 600)}` } };
+      return { status: 502, body: { error: `生圖 API 錯誤 ${res.status}: ${errText.slice(0, 600)}` } };
     }
 
     if (contentType.startsWith("image/")) {
@@ -355,7 +355,7 @@ async function runImageGeneration(input: ImageGenerationRequest): Promise<{ stat
     const json = await res.json();
     const extracted = extractFromObject(json);
     if (!extracted) {
-      return { status: 502, body: { error: `生图 API 返回中没有找到图片字段：${JSON.stringify(Object.keys(json || {})).slice(0, 200)}` } };
+      return { status: 502, body: { error: `生圖 API 返回中沒有找到圖片欄位：${JSON.stringify(Object.keys(json || {})).slice(0, 200)}` } };
     }
 
     if (extracted.kind === "url") {
@@ -385,12 +385,12 @@ export async function POST(req: NextRequest) {
   try {
     input = await req.json() as ImageGenerationRequest;
   } catch {
-    return NextResponse.json({ error: "请求体不是有效 JSON" }, { status: 400 });
+    return NextResponse.json({ error: "請求體不是有效 JSON" }, { status: 400 });
   }
 
-  // 心跳流式模式:立刻开始返回响应并周期性发送心跳字节,把真正的结果附在流末尾。
-  // 这样托管平台(Netlify 等)按"流式响应"计时,不会因为上游生图慢(30~120s)
-  // 而在缓冲模式的 10~26s 上限处直接 504。旧客户端不带该头时行为不变。
+  // 心跳流式模式:立刻開始返回響應並週期性傳送心跳位元組,把真正的結果附在流末尾。
+  // 這樣託管平臺(Netlify 等)按"流式響應"計時,不會因為上游生圖慢(30~120s)
+  // 而在緩衝模式的 10~26s 上限處直接 504。舊客戶端不帶該頭時行為不變。
   if (req.headers.get("x-stream-heartbeat") === "1") {
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
@@ -398,7 +398,7 @@ export async function POST(req: NextRequest) {
         let finished = false;
         const heartbeat = setInterval(() => {
           if (!finished) {
-            try { controller.enqueue(encoder.encode(" ")); } catch { /* 流已关闭 */ }
+            try { controller.enqueue(encoder.encode(" ")); } catch { /* 流已關閉 */ }
           }
         }, 3000);
         runImageGeneration(input)
@@ -409,12 +409,12 @@ export async function POST(req: NextRequest) {
             const message = err instanceof Error ? err.message : String(err);
             try {
               controller.enqueue(encoder.encode("\n" + IMAGE_STREAM_RESULT_MARKER + JSON.stringify({ httpStatus: 502, error: message })));
-            } catch { /* 流已关闭 */ }
+            } catch { /* 流已關閉 */ }
           })
           .finally(() => {
             finished = true;
             clearInterval(heartbeat);
-            try { controller.close(); } catch { /* 已关闭 */ }
+            try { controller.close(); } catch { /* 已關閉 */ }
           });
       },
     });

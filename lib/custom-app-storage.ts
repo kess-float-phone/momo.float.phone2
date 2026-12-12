@@ -27,7 +27,7 @@ const CUSTOM_APP_TIMELINE_PREFIX = "ai_phone_custom_app_timeline_v1:";
 const CUSTOM_APP_ICON_STYLE_KEY = "ai_phone_custom_app_icon_styles_v1";
 
 export const CUSTOM_APPS_UPDATED_EVENT = "ai-phone-custom-apps-updated";
-/** 请求桌面为某个已安装应用摆放图标（detail: { appId }）。桌面 shell 监听并落位。 */
+/** 請求桌面為某個已安裝應用擺放圖示（detail: { appId }）。桌面 shell 監聽並落位。 */
 export const CUSTOM_APP_PLACE_DESKTOP_EVENT = "ai-phone-custom-app-place-desktop";
 const GENERIC_PRIMARY_TAGS = new Set(["chat", "text", "custom_app", "group_chat"]);
 
@@ -210,10 +210,10 @@ export function getCustomAppInstallConflict(
 
 function formatInstallConflict(conflict: NonNullable<ReturnType<typeof getCustomAppInstallConflict>>): string {
   if (conflict.type === "name") {
-    return `已安装同名 APP「${conflict.app.name}」。想更新它请用「创作 → 本地测试」里的「换包」原地替换（数据保留），或先卸载旧应用、更换应用名称。`;
+    return `已安裝同名 APP「${conflict.app.name}」。想更新它請用「創作 → 本地測試」裡的「換包」原地替換（資料保留），或先解除安裝舊應用、更換應用名稱。`;
   }
-  // 文案是说给"正在安装的玩家"听的：他改不了标签，能做的只有二选一。
-  return `主标签「${conflict.tag}」与已安装的 APP「${conflict.app.name}」冲突：同一主标签的 APP 只能安装一个。想用新的，请先卸载「${conflict.app.name}」再安装；两个都想保留，可联系新 APP 的作者更换主标签。`;
+  // 文案是說給"正在安裝的玩家"聽的：他改不了標籤，能做的只有二選一。
+  return `主標籤「${conflict.tag}」與已安裝的 APP「${conflict.app.name}」衝突：同一主標籤的 APP 只能安裝一個。想用新的，請先解除安裝「${conflict.app.name}」再安裝；兩個都想保留，可聯絡新 APP 的作者更換主標籤。`;
 }
 
 function normalizePermission(value: unknown): CustomAppPermission | null {
@@ -316,7 +316,7 @@ function normalizeChatDirective(value: unknown): CustomAppChatDirective | null {
   return {
     id: id || cleanId(label),
     label,
-    syntax: cleanText(record.syntax, 120) || `[${label}:内容]`,
+    syntax: cleanText(record.syntax, 120) || `[${label}:內容]`,
     description: cleanText(record.description ?? record.desc, 500) || undefined,
     card: cleanRecord(record.card ?? record.layout),
     title: cleanText(record.title, 80) || undefined,
@@ -521,7 +521,7 @@ function normalizeNetworkPolicy(value: unknown): CustomAppNetworkPolicy | undefi
 
 export function normalizeCustomAppManifest(raw: unknown): CustomAppManifest {
   if (!raw || typeof raw !== "object") {
-    throw new Error("manifest.json 必须是 JSON 对象。");
+    throw new Error("manifest.json 必須是 JSON 物件。");
   }
   const record = raw as Record<string, unknown>;
   const name = cleanText(record.name, 40);
@@ -802,8 +802,8 @@ export function getInstalledCustomApp(appId: string): InstalledCustomApp | null 
   return loadInstalledCustomApps().find(app => app.id === id) ?? null;
 }
 
-/** 桌面图标样式（按 APP 保存，独立于安装记录，更新/换包不丢）：
- *  cover = 上传图标铺满图标格（默认）；global = 忽略上传图标，走生成字形 + 全局图标效果 */
+/** 桌面圖示樣式（按 APP 儲存，獨立於安裝記錄，更新/換包不丟）：
+ *  cover = 上傳圖示鋪滿圖示格（預設）；global = 忽略上傳圖示，走生成字形 + 全域性圖示效果 */
 export type CustomAppIconStyle = "cover" | "global";
 
 export function loadCustomAppIconStyles(): Record<string, CustomAppIconStyle> {
@@ -844,12 +844,12 @@ export function uninstallCustomApp(appId: string, options: { deleteData?: boolea
     kvSet(CUSTOM_APP_ICON_STYLE_KEY, JSON.stringify(iconStyles));
   }
   if (options.deleteData) {
-    // 先清媒体库 Blob(引用登记在 __media_refs 集合里),再删集合 key
+    // 先清媒體庫 Blob(引用登記在 __media_refs 集合裡),再刪集合 key
     try {
       for (const row of readCustomAppCollection(id, "__media_refs")) {
         void deleteMediaRef(String(row.id));
       }
-    } catch { /* 媒体清理失败不阻断卸载 */ }
+    } catch { /* 媒體清理失敗不阻斷解除安裝 */ }
     kvRemove(`${CUSTOM_APP_DATA_PREFIX}${id}`);
     for (const key of kvKeysWithPrefix(`${CUSTOM_APP_DATA_PREFIX}${id}/`)) kvRemove(key);
     kvRemove(`${CUSTOM_APP_TIMELINE_PREFIX}${id}`);
@@ -861,19 +861,19 @@ export async function uninstallCustomAppAsync(appId: string, options: { deleteDa
   uninstallCustomApp(appId, options);
 }
 
-// APP 数据按集合分 key 存储。旧版把一个 APP 的全部集合塞进一个大 JSON,
-// 任何一次小写入(比如改一条计数)都要整体 parse/stringify;当某个集合里有
-// 成批的音频/图片 dataURL 时,这个内存峰值足以让 iOS 杀掉页面进程
-// (表现为 PWA 崩溃后恢复到 about:srcdoc 空白页)。
+// APP 資料按集合分 key 儲存。舊版把一個 APP 的全部集合塞進一個大 JSON,
+// 任何一次小寫入(比如改一條計數)都要整體 parse/stringify;當某個集合裡有
+// 成批的音訊/圖片 dataURL 時,這個記憶體峰值足以讓 iOS 殺掉頁面程序
+// (表現為 PWA 崩潰後恢復到 about:srcdoc 空白頁)。
 function customAppCollectionKey(appId: string, collection: string): string {
   return `${CUSTOM_APP_DATA_PREFIX}${cleanId(appId)}/${collection}`;
 }
 
-// 首次访问时把旧版整包数据拆成按集合的 key。
-// 崩溃安全铁律:旧整包只有在"新 key 已确认落盘 IndexedDB"之后才能删——
-// kvSet 落盘是异步的,先删后写遇上页面崩溃(大 JSON 解析本身就是崩溃诱因)
-// 会把用户数据整个丢掉。判断"已落盘"的依据:hydrateKvDb 启动时把 IndexedDB
-// 全量灌进缓存,所以"本会话开始时缓存里就有的 key"一定是持久化过的。
+// 首次訪問時把舊版整包資料拆成按集合的 key。
+// 崩潰安全鐵律:舊整包只有在"新 key 已確認落盤 IndexedDB"之後才能刪——
+// kvSet 落盤是非同步的,先刪後寫遇上頁面崩潰(大 JSON 解析本身就是崩潰誘因)
+// 會把使用者資料整個丟掉。判斷"已落盤"的依據:hydrateKvDb 啟動時把 IndexedDB
+// 全量灌進快取,所以"本會話開始時快取裡就有的 key"一定是持久化過的。
 const _migrationCheckedApps = new Set<string>();
 
 function migrateLegacyCustomAppData(appId: string): void {
@@ -887,23 +887,23 @@ function migrateLegacyCustomAppData(appId: string): void {
   try {
     const value = JSON.parse(raw) as unknown;
     if (value && typeof value === "object") parsed = value as Record<string, unknown>;
-  } catch { /* 旧数据解析失败:保留原 key 以便人工抢救,读取按空处理 */ return; }
+  } catch { /* 舊資料解析失敗:保留原 key 以便人工搶救,讀取按空處理 */ return; }
   const pending: Array<Promise<void>> = [];
   let allPresent = true;
   for (const [collection, rows] of Object.entries(parsed)) {
     if (!Array.isArray(rows) || rows.length === 0) continue;
     const key = customAppCollectionKey(id, collection);
-    if (kvGet(key) !== null) continue; // 上个会话已迁移过(或已有更新数据),不许旧快照覆盖
+    if (kvGet(key) !== null) continue; // 上個會話已遷移過(或已有更新資料),不許舊快照覆蓋
     allPresent = false;
     pending.push(kvSetAsync(key, JSON.stringify(rows)));
   }
   if (allPresent) {
-    // 所有集合在会话开始时就已持久化 → 旧包可以安全删除
+    // 所有集合在會話開始時就已持久化 → 舊包可以安全刪除
     kvRemove(legacyKey);
     return;
   }
-  // 本会话刚写的 key 落盘成败未知,旧包保留;下个会话核对通过后才删。
-  void Promise.all(pending).catch(() => { /* 落盘失败:旧包还在,下个会话重试 */ });
+  // 本會話剛寫的 key 落盤成敗未知,舊包保留;下個會話核對通過後才刪。
+  void Promise.all(pending).catch(() => { /* 落盤失敗:舊包還在,下個會話重試 */ });
 }
 
 export function readCustomAppCollection(appId: string, collection: string): Array<Record<string, unknown>> {
@@ -939,7 +939,7 @@ function loadCustomAppTimelineForApp(appId: string): CustomAppTimelineEntry[] {
       return {
         id: cleanText(record.id, 160) || `tl_${Date.now().toString(36)}`,
         appId: cleanId(record.appId) || id,
-        appName: cleanText(record.appName, 80) || "自定义 APP",
+        appName: cleanText(record.appName, 80) || "自定義 APP",
         characterId,
         summary,
         detail: cleanText(record.detail, 120) || undefined,
@@ -986,7 +986,7 @@ export function appendCustomAppTimelineEntry(
   const entry: CustomAppTimelineEntry = {
     id: `custom_app_tl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
     appId,
-    appName: cleanText(app.name, 80) || "自定义 APP",
+    appName: cleanText(app.name, 80) || "自定義 APP",
     characterId,
     summary,
     detail: cleanText(input.detail, 120) || undefined,
@@ -1064,13 +1064,13 @@ export async function loadCustomAppPackage(file: File): Promise<InstalledCustomA
   const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(await file.arrayBuffer());
   const manifestFile = zip.file("manifest.json");
-  if (!manifestFile) throw new Error("应用包缺少 manifest.json。");
+  if (!manifestFile) throw new Error("應用包缺少 manifest.json。");
   const manifest = normalizeCustomAppManifest(JSON.parse(await manifestFile.async("text")));
   const entryPath = normalizeAssetPath(manifest.entry || "index.html");
   const entryFile = zip.file(entryPath);
-  if (!entryFile) throw new Error(`应用包缺少入口文件：${entryPath}`);
+  if (!entryFile) throw new Error(`應用包缺少入口檔案：${entryPath}`);
   const entryHtml = cleanText(await entryFile.async("text"), MAX_TEXT_LENGTH);
-  if (!entryHtml) throw new Error("入口文件为空。");
+  if (!entryHtml) throw new Error("入口檔案為空。");
 
   const assets: Record<string, CustomAppAsset> = {};
   const iconPath = normalizeAssetPath(manifest.icon || "icon.png");
@@ -1112,7 +1112,7 @@ export async function loadCustomAppPackage(file: File): Promise<InstalledCustomA
 
 export async function loadSingleHtmlCustomApp(file: File): Promise<InstalledCustomApp> {
   const entryHtml = cleanText(await file.text(), MAX_TEXT_LENGTH);
-  const name = file.name.replace(/\.[^.]+$/, "") || "自定义 APP";
+  const name = file.name.replace(/\.[^.]+$/, "") || "自定義 APP";
   const id = generateCustomAppRuntimeId(name);
   const permissions: CustomAppPermission[] = [
     "app.data.read",
@@ -1165,7 +1165,7 @@ export function installCustomApp(app: InstalledCustomApp): InstalledCustomApp {
     ...app,
     id: cleanId(app.id) || generateCustomAppRuntimeId(app.name || app.manifest?.name),
   });
-  if (!normalized) throw new Error("应用包数据无效。");
+  if (!normalized) throw new Error("應用包資料無效。");
   const apps = loadInstalledCustomApps();
   const conflict = getCustomAppInstallConflict(normalized, apps);
   if (conflict) throw new Error(formatInstallConflict(conflict));

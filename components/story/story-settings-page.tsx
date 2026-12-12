@@ -16,7 +16,7 @@ import {
   STORY_DEFAULT_QUICK_INPUT_OPTIONS,
 } from "@/lib/story-storage";
 
-// 兼容旧导入（story-app-base 从这里取渲染画布常量）
+// 相容舊匯入（story-app-base 從這裡取渲染畫布常量）
 export { STORY_DEFAULT_STATUS_RENDER, STORY_DEFAULT_THEATER_RENDER };
 
 type StorySettingsPageProps = {
@@ -29,7 +29,7 @@ type StorySettingsPageProps = {
   userName: string;
   uiPrefs: StoryUiPrefs;
   settings: StoryCharacterSettings;
-  /** 公用方案仓库：文风/状态栏/小剧场/快捷输入方案的定义（所有角色共享）。 */
+  /** 公用方案倉庫：文風/狀態列/小劇場/快捷輸入方案的定義（所有角色共享）。 */
   schemeRepo: StorySchemeRepository;
   boundPreset: PresetConfig | null;
   foldTags: string;
@@ -48,7 +48,7 @@ type StorySettingsPageProps = {
   onExportAll: () => void;
   onUiPrefsChange: (prefs: StoryUiPrefs) => void;
   onSettingsChange: (settings: StoryCharacterSettings) => void;
-  /** 编辑公用仓库里的方案定义（新增/删除/改名/改内容都在这里落盘）。 */
+  /** 編輯公用倉庫裡的方案定義（新增/刪除/改名/改內容都在這裡落盤）。 */
   onSchemeRepoChange: (repo: StorySchemeRepository) => void;
   onTagsChange: (foldTags: string, contextExcludedTags: string) => void;
   onOpenCss: () => void;
@@ -58,11 +58,11 @@ type StorySettingsPageProps = {
 function normalizeSettings(value: StoryCharacterSettings, repo: StorySchemeRepository): StoryCharacterSettings {
   return {
     ...value,
-    presetName: value.presetName || "默认剧情",
+    presetName: value.presetName || "預設劇情",
     minChars: value.minChars ?? 800,
     maxChars: value.maxChars ?? 1500,
     userPerspective: value.userPerspective || "second",
-    // 启用选择超出仓库范围时回落：旧 id → 按旧文风名匹配 → 首个方案
+    // 啟用選擇超出倉庫範圍時回落：舊 id → 按舊文風名匹配 → 首個方案
     activeProseStyleSchemeId: repo.proseStyleSchemes.some((item) => item.id === value.activeProseStyleSchemeId)
       ? value.activeProseStyleSchemeId
       : repo.proseStyleSchemes.find((item) => item.name === value.proseStyle)?.id || repo.proseStyleSchemes[0].id,
@@ -92,41 +92,41 @@ function ProseStyleEditor({
 
   return (
     <div className="story-scheme-editor story-prose-style-editor">
-      <div className="story-settings-label-row"><label>文风方案</label><span>所有角色共用，当前角色选择启用哪一套</span></div>
+      <div className="story-settings-label-row"><label>文風方案</label><span>所有角色共用，當前角色選擇啟用哪一套</span></div>
       <div className="story-settings-inline story-settings-inline-with-save">
         <select value={active.id} onChange={(event) => onChange(schemes, event.target.value)}>
           {schemes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
-        <button type="button" aria-label="新增文风方案" onClick={() => {
+        <button type="button" aria-label="新增文風方案" onClick={() => {
           const id = `story-style-${Date.now()}`;
-          const next = [...schemes, { id, name: `文风方案 ${schemes.length + 1}`, prompt: "" }];
+          const next = [...schemes, { id, name: `文風方案 ${schemes.length + 1}`, prompt: "" }];
           onChange(next, id);
         }}><PlusIcon width={15} /></button>
-        <button type="button" aria-label="删除文风方案" disabled={schemes.length <= 1} onClick={() => {
+        <button type="button" aria-label="刪除文風方案" disabled={schemes.length <= 1} onClick={() => {
           if (schemes.length <= 1) return;
           const next = schemes.filter((item) => item.id !== active.id);
           onChange(next, next[0].id);
         }}><TrashIcon width={14} /></button>
-        <button type="button" className="story-scheme-save" onClick={() => onChange(schemes, active.id)}>保存</button>
+        <button type="button" className="story-scheme-save" onClick={() => onChange(schemes, active.id)}>儲存</button>
       </div>
-      <input value={active.name} onChange={(event) => updateActive({ name: event.target.value })} placeholder="文风方案名称" />
+      <input value={active.name} onChange={(event) => updateActive({ name: event.target.value })} placeholder="文風方案名稱" />
       <div className="story-prompt-textarea-wrap">
         <textarea
           value={active.prompt}
           onChange={(event) => updateActive({ prompt: event.target.value })}
-          placeholder="填写写给 AI 的文风要求，例如叙述节奏、用词和描写重点"
+          placeholder="填寫寫給 AI 的文風要求，例如敘述節奏、用詞和描寫重點"
         />
-        <button type="button" className="story-prompt-expand" onClick={() => setExpanded(true)} aria-label="放大编辑文风提示词" title="放大编辑">
+        <button type="button" className="story-prompt-expand" onClick={() => setExpanded(true)} aria-label="放大編輯文風提示詞" title="放大編輯">
           <Maximize2 size={14} />
         </button>
       </div>
-      <p className="story-settings-note">文风方案保存在公用仓库，所有角色共享同一套方案；修改会同步影响每个角色。</p>
+      <p className="story-settings-note">文風方案儲存在公用倉庫，所有角色共享同一套方案；修改會同步影響每個角色。</p>
       {expanded ? (
         <TextExpandModal
-          title={`${active.name || "文风方案"} · 文风要求`}
+          title={`${active.name || "文風方案"} · 文風要求`}
           value={active.prompt}
           onChange={(prompt) => updateActive({ prompt })}
-          placeholder="填写写给 AI 的正文文风要求。这里不需要填写状态栏、小剧场或其他尾部输出格式。"
+          placeholder="填寫寫給 AI 的正文文風要求。這裡不需要填寫狀態列、小劇場或其他尾部輸出格式。"
           onClose={() => setExpanded(false)}
         />
       ) : null}
@@ -134,8 +134,8 @@ function ProseStyleEditor({
   );
 }
 
-// 剧情字数输入：编辑期间允许清空、全选重输，不做强制纠正；失焦或回车才落库。
-// 存成 0 或超过 10000 时原样保留用户数字，由生成引擎在提示词里收敛到 50–10000。
+// 劇情字數輸入：編輯期間允許清空、全選重輸，不做強制糾正；失焦或回車才落庫。
+// 存成 0 或超過 10000 時原樣保留使用者數字，由生成引擎在提示詞裡收斂到 50–10000。
 function CharLimitInput({ label, value, onCommit }: { label: string; value: number; onCommit: (value: number) => void }) {
   const [draft, setDraft] = useState(String(value));
   const [focused, setFocused] = useState(false);
@@ -167,7 +167,7 @@ function CharLimitInput({ label, value, onCommit }: { label: string; value: numb
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
       />
-      <small className="story-char-limit-hint" data-out={outOfRange ? "true" : undefined}>{outOfRange ? `已保存 ${value}，生成时按 50–10000 生效` : "范围 50–10000"}</small>
+      <small className="story-char-limit-hint" data-out={outOfRange ? "true" : undefined}>{outOfRange ? `已儲存 ${value}，生成時按 50–10000 生效` : "範圍 50–10000"}</small>
     </label>
   );
 }
@@ -238,11 +238,11 @@ function SchemeEditor({
     setExpandedField(null);
   };
 
-  // ── 方案导入导出 ──────────────────────────────────────────
-  // 导出：当前类型的全部方案打包成一个 JSON 文件（去掉本机 id，导入时重新生成）；
-  // 导入：识别导出文件 / 方案数组 / 单个方案对象，合并进编辑列表，重名自动加序号。
+  // ── 方案匯入匯出 ──────────────────────────────────────────
+  // 匯出：當前型別的全部方案打包成一個 JSON 檔案（去掉本機 id，匯入時重新生成）；
+  // 匯入：識別匯出檔案 / 方案陣列 / 單個方案物件，合併進編輯列表，重名自動加序號。
   const kind = tag === "story_theater" ? "theater" : "status";
-  const kindLabel = tag === "story_theater" ? "小剧场" : "状态栏";
+  const kindLabel = tag === "story_theater" ? "小劇場" : "狀態列";
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const exportSchemes = async () => {
@@ -254,28 +254,28 @@ function SchemeEditor({
         schemes: draftSchemes.map((item) => ({ name: item.name, prompt: item.prompt, renderHtml: item.renderHtml || "", preview: item.preview || "" })),
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      await downloadFile(blob, `剧情${kindLabel}方案.json`);
+      await downloadFile(blob, `劇情${kindLabel}方案.json`);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "导出失败，请重试");
+      alert(err instanceof Error ? err.message : "匯出失敗，請重試");
     }
   };
 
   const importSchemes = async (file: File) => {
     try {
       let parsed: unknown;
-      try { parsed = JSON.parse(await file.text()); } catch { throw new Error("文件不是有效的 JSON，请确认是方案导出文件"); }
+      try { parsed = JSON.parse(await file.text()); } catch { throw new Error("檔案不是有效的 JSON，請確認是方案匯出檔案"); }
       let incoming: unknown[];
       if (Array.isArray(parsed)) incoming = parsed;
       else if (parsed && typeof parsed === "object") {
         const wrapper = parsed as { kind?: string; schemes?: unknown; name?: unknown; prompt?: unknown; renderHtml?: unknown };
-        // 带 kind 标记的文件导错了编辑器时直接拦下，避免状态栏/小剧场互串
+        // 帶 kind 標記的檔案導錯了編輯器時直接攔下，避免狀態列/小劇場互串
         if (typeof wrapper.kind === "string" && wrapper.kind !== kind) {
-          throw new Error(`这是「${wrapper.kind === "theater" ? "小剧场" : "状态栏"}」方案文件，请在对应的方案编辑器里导入`);
+          throw new Error(`這是「${wrapper.kind === "theater" ? "小劇場" : "狀態列"}」方案檔案，請在對應的方案編輯器裡匯入`);
         }
         if (Array.isArray(wrapper.schemes)) incoming = wrapper.schemes;
         else if (typeof wrapper.name === "string" || typeof wrapper.prompt === "string" || typeof wrapper.renderHtml === "string") incoming = [wrapper];
-        else throw new Error("没有找到有效的方案（方案需要包含名称、输出契约或渲染 HTML）");
-      } else throw new Error("文件内容不是有效的方案数据");
+        else throw new Error("沒有找到有效的方案（方案需要包含名稱、輸出契約或渲染 HTML）");
+      } else throw new Error("檔案內容不是有效的方案資料");
 
       const sanitize = (raw: unknown): StoryTailScheme | null => {
         if (!raw || typeof raw !== "object") return null;
@@ -285,10 +285,10 @@ function SchemeEditor({
         const renderHtml = typeof item.renderHtml === "string" ? item.renderHtml : "";
         const preview = typeof item.preview === "string" ? item.preview : "";
         if (!name && !prompt.trim() && !renderHtml.trim()) return null;
-        return { id: `${tag}-import-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: name || "导入的方案", prompt, renderHtml, preview };
+        return { id: `${tag}-import-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: name || "匯入的方案", prompt, renderHtml, preview };
       };
       const imported = incoming.map(sanitize).filter((item): item is StoryTailScheme => item !== null);
-      if (!imported.length) throw new Error("没有找到有效的方案（方案需要包含名称、输出契约或渲染 HTML）");
+      if (!imported.length) throw new Error("沒有找到有效的方案（方案需要包含名稱、輸出契約或渲染 HTML）");
 
       const existing = new Set(draftSchemes.map((item) => item.name));
       const renamed = imported.map((item) => {
@@ -303,7 +303,7 @@ function SchemeEditor({
       setDraftId(renamed[0].id);
       setPreviewHtml(renamed[0].renderHtml || "");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "导入失败，请重试");
+      alert(err instanceof Error ? err.message : "匯入失敗，請重試");
     }
   };
 
@@ -316,10 +316,10 @@ function SchemeEditor({
 
       {editorOpen ? (
         <div className="story-tail-editor-overlay" onClick={closeEditor}>
-          <section className="story-tail-editor-modal" role="dialog" aria-modal="true" aria-label={`自定义${label}`} onClick={(event) => event.stopPropagation()}>
+          <section className="story-tail-editor-modal" role="dialog" aria-modal="true" aria-label={`自定義${label}`} onClick={(event) => event.stopPropagation()}>
             <header className="story-tail-editor-header">
-              <strong>自定义{tag === "story_theater" ? "小剧场" : "状态栏"}</strong>
-              <button type="button" onClick={closeEditor} aria-label="关闭"><XMarkIcon width={19} /></button>
+              <strong>自定義{tag === "story_theater" ? "小劇場" : "狀態列"}</strong>
+              <button type="button" onClick={closeEditor} aria-label="關閉"><XMarkIcon width={19} /></button>
             </header>
 
             <div className="story-tail-editor-scroll">
@@ -333,58 +333,58 @@ function SchemeEditor({
                 </select>
                 <button type="button" aria-label={`新增${label}`} onClick={() => {
                   const id = `${tag}-${Date.now()}`;
-                  const next: StoryTailScheme = { id, name: `${label} ${draftSchemes.length + 1}`, prompt: `在正文末尾输出 <${tag}>...</${tag}>。`, renderHtml: "", preview: "" };
+                  const next: StoryTailScheme = { id, name: `${label} ${draftSchemes.length + 1}`, prompt: `在正文末尾輸出 <${tag}>...</${tag}>。`, renderHtml: "", preview: "" };
                   setDraftSchemes((items) => [...items, next]);
                   setDraftId(id);
                   setPreviewHtml("");
                 }}><PlusIcon width={16} /></button>
-                <button type="button" aria-label={`删除${label}`} disabled={draftSchemes.length <= 1} onClick={() => {
+                <button type="button" aria-label={`刪除${label}`} disabled={draftSchemes.length <= 1} onClick={() => {
                   if (draftSchemes.length <= 1) return;
                   const next = draftSchemes.filter((item) => item.id !== draft.id);
                   setDraftSchemes(next);
                   setDraftId(next[0].id);
                   setPreviewHtml(next[0].renderHtml || "");
                 }}><TrashIcon width={15} /></button>
-                <button type="button" aria-label={`导出${label}`} title={`导出全部${label}为文件`} onClick={() => void exportSchemes()}><Download size={15} /></button>
-                <button type="button" aria-label={`导入${label}`} title={`从文件导入${label}`} onClick={() => fileRef.current?.click()}><Upload size={15} /></button>
+                <button type="button" aria-label={`匯出${label}`} title={`匯出全部${label}為檔案`} onClick={() => void exportSchemes()}><Download size={15} /></button>
+                <button type="button" aria-label={`匯入${label}`} title={`從檔案匯入${label}`} onClick={() => fileRef.current?.click()}><Upload size={15} /></button>
               </div>
               <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (file) void importSchemes(file);
                 event.target.value = "";
               }} />
-              <p className="story-tail-io-note">导出会把全部{kindLabel}方案存成一个 JSON 文件；导入会把文件里的方案追加进列表（重名自动加序号），点「保存并启用」生效。</p>
-              <input className="story-tail-name-input" value={draft.name} onChange={(event) => updateDraft({ name: event.target.value })} placeholder="方案名称" />
+              <p className="story-tail-io-note">匯出會把全部{kindLabel}方案存成一個 JSON 檔案；匯入會把檔案裡的方案追加進列表（重名自動加序號），點「儲存並啟用」生效。</p>
+              <input className="story-tail-name-input" value={draft.name} onChange={(event) => updateDraft({ name: event.target.value })} placeholder="方案名稱" />
 
-              <div className="story-tail-field-head"><strong>输出契约</strong><small>整节写进提示词</small></div>
+              <div className="story-tail-field-head"><strong>輸出契約</strong><small>整節寫進提示詞</small></div>
               <div className="story-prompt-textarea-wrap">
-                <textarea value={draft.prompt} onChange={(event) => updateDraft({ prompt: event.target.value })} placeholder={`写给 AI 的输出契约，要求使用 <${tag}> 标签`} />
-                <button type="button" className="story-prompt-expand" onClick={() => setExpandedField("prompt")} aria-label="放大编辑输出契约"><Maximize2 size={14} /></button>
+                <textarea value={draft.prompt} onChange={(event) => updateDraft({ prompt: event.target.value })} placeholder={`寫給 AI 的輸出契約，要求使用 <${tag}> 標籤`} />
+                <button type="button" className="story-prompt-expand" onClick={() => setExpandedField("prompt")} aria-label="放大編輯輸出契約"><Maximize2 size={14} /></button>
               </div>
 
-              <div className="story-tail-field-head"><strong>输出渲染</strong><small>HTML · 沙盒运行</small></div>
+              <div className="story-tail-field-head"><strong>輸出渲染</strong><small>HTML · 沙盒執行</small></div>
               <div className="story-prompt-textarea-wrap">
-                <textarea className="story-render-textarea" value={draft.renderHtml || ""} onChange={(event) => updateDraft({ renderHtml: event.target.value })} placeholder="填写 HTML/CSS/JS；可用 {{RAW}} 或 window.STORY_RAW 读取输出原文" spellCheck={false} />
-                <button type="button" className="story-prompt-expand" onClick={() => setExpandedField("render")} aria-label="放大编辑输出渲染"><Maximize2 size={14} /></button>
+                <textarea className="story-render-textarea" value={draft.renderHtml || ""} onChange={(event) => updateDraft({ renderHtml: event.target.value })} placeholder="填寫 HTML/CSS/JS；可用 {{RAW}} 或 window.STORY_RAW 讀取輸出原文" spellCheck={false} />
+                <button type="button" className="story-prompt-expand" onClick={() => setExpandedField("render")} aria-label="放大編輯輸出渲染"><Maximize2 size={14} /></button>
               </div>
 
               <div className="story-settings-preview">
-                <div className="story-tail-preview-head"><span><strong>预览</strong><small>示例数据可改</small></span><button type="button" onClick={() => setPreviewHtml(draft.renderHtml || "")} aria-label="运行预览" title="运行预览"><Play size={15} /></button></div>
-                <textarea value={draft.preview} onChange={(event) => updateDraft({ preview: event.target.value })} placeholder="在这里编辑预览内容" />
-                {previewHtml.trim() ? <div className="story-tail-preview-frame"><CustomStatusFrame key={`${draft.id}:${previewHtml}:${draft.preview}`} html={previewHtml} raw={draft.preview} kind={tag === "story_theater" ? "theater" : "status"} title={`${label}预览`} /></div> : <div className="story-tail-preview-empty">填写输出渲染后点击播放预览</div>}
+                <div className="story-tail-preview-head"><span><strong>預覽</strong><small>示例資料可改</small></span><button type="button" onClick={() => setPreviewHtml(draft.renderHtml || "")} aria-label="執行預覽" title="執行預覽"><Play size={15} /></button></div>
+                <textarea value={draft.preview} onChange={(event) => updateDraft({ preview: event.target.value })} placeholder="在這裡編輯預覽內容" />
+                {previewHtml.trim() ? <div className="story-tail-preview-frame"><CustomStatusFrame key={`${draft.id}:${previewHtml}:${draft.preview}`} html={previewHtml} raw={draft.preview} kind={tag === "story_theater" ? "theater" : "status"} title={`${label}預覽`} /></div> : <div className="story-tail-preview-empty">填寫輸出渲染後點擊播放預覽</div>}
               </div>
             </div>
 
             <footer className="story-tail-editor-footer">
               <button type="button" onClick={closeEditor}>取消</button>
-              <button type="button" className="story-tail-editor-save" onClick={() => { onChange(draftSchemes, draft.id); closeEditor(); }}>保存并启用</button>
+              <button type="button" className="story-tail-editor-save" onClick={() => { onChange(draftSchemes, draft.id); closeEditor(); }}>儲存並啟用</button>
             </footer>
 
             {expandedField ? <TextExpandModal
-              title={`${draft.name || label} · ${expandedField === "prompt" ? "输出契约" : "输出渲染"}`}
+              title={`${draft.name || label} · ${expandedField === "prompt" ? "輸出契約" : "輸出渲染"}`}
               value={expandedField === "prompt" ? draft.prompt : draft.renderHtml || ""}
               onChange={(value) => updateDraft(expandedField === "prompt" ? { prompt: value } : { renderHtml: value })}
-              placeholder={expandedField === "prompt" ? `要求 AI 使用 <${tag}> 标签输出内容` : "填写 HTML/CSS/JS；使用 window.STORY_RAW 读取原文"}
+              placeholder={expandedField === "prompt" ? `要求 AI 使用 <${tag}> 標籤輸出內容` : "填寫 HTML/CSS/JS；使用 window.STORY_RAW 讀取原文"}
               onClose={() => setExpandedField(null)}
             /> : null}
           </section>
@@ -411,7 +411,7 @@ function QuickOptionsEditor({
   return (
     <div className="story-quick-options-editor">
       <div className="story-settings-subhead">
-        <strong>快捷选项</strong>
+        <strong>快捷選項</strong>
         <button className="story-settings-mini-add" type="button" onClick={() => onChange([...options, ""])}><PlusIcon width={13} />增加</button>
       </div>
       <div className="story-quick-options">
@@ -420,12 +420,12 @@ function QuickOptionsEditor({
             <input
               value={option}
               maxLength={16}
-              placeholder="符号或短语"
+              placeholder="符號或短語"
               onChange={(event) => updateOption(index, event.target.value)}
             />
             <button
               type="button"
-              aria-label="删除快捷选项"
+              aria-label="刪除快捷選項"
               disabled={options.length <= 1}
               onClick={() => removeOption(index)}
             >
@@ -433,9 +433,9 @@ function QuickOptionsEditor({
             </button>
           </div>
         ))}
-        {!options.length ? <p className="story-settings-empty">没有选项，点“增加”添加。</p> : null}
+        {!options.length ? <p className="story-settings-empty">沒有選項，點“增加”新增。</p> : null}
       </div>
-      <p className="story-settings-note">留空的选项不会显示在面板里；删除全部后剧情页会使用默认选项 “” 「」 ，？ ……。</p>
+      <p className="story-settings-note">留空的選項不會顯示在面板裡；刪除全部後劇情頁會使用預設選項 “” 「」 ，？ ……。</p>
     </div>
   );
 }
@@ -443,7 +443,7 @@ function QuickOptionsEditor({
 export function StorySettingsPage(props: StorySettingsPageProps) {
   const normalized = useMemo(() => normalizeSettings(props.settings, props.schemeRepo), [props.settings, props.schemeRepo]);
   const repo = props.schemeRepo;
-  // 方案定义 → 公用仓库；启用选择 → 当前角色设置
+  // 方案定義 → 公用倉庫；啟用選擇 → 當前角色設定
   const patchRepo = (updates: Partial<StorySchemeRepository>) => {
     props.onSchemeRepoChange({ ...repo, ...updates });
   };
@@ -480,11 +480,11 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
     if (!file) return;
     const supported = /\.(?:ttf|otf|woff2?)$/i.test(file.name) || file.type.startsWith("font/") || file.type === "application/font-woff";
     if (!supported) {
-      window.alert("请选择 TTF、OTF、WOFF 或 WOFF2 字体文件");
+      window.alert("請選擇 TTF、OTF、WOFF 或 WOFF2 字型檔案");
       return;
     }
     if (file.size > 8 * 1024 * 1024) {
-      window.alert("字体文件不能超过 8MB，建议使用精简后的 WOFF2 字体");
+      window.alert("字型檔案不能超過 8MB，建議使用精簡後的 WOFF2 字型");
       return;
     }
     const reader = new FileReader();
@@ -504,14 +504,14 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
   const applyCustomFontUrl = () => {
     const value = fontUrlDraft.trim();
     if (value && !/^https?:\/\//i.test(value)) {
-      window.alert("请填写以 http:// 或 https:// 开头的字体直链");
+      window.alert("請填寫以 http:// 或 https:// 開頭的字型直鏈");
       return;
     }
     props.onUiPrefsChange({
       ...props.uiPrefs,
       customFontDataUrl: undefined,
       customFontUrl: value || undefined,
-      customFontName: value ? "URL 字体" : undefined,
+      customFontName: value ? "URL 字型" : undefined,
     });
   };
 
@@ -519,17 +519,17 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
     return (
       <div className="story-settings-page story-wallpaper-page">
         <header className="story-settings-header">
-          <button type="button" onClick={() => setWallpaperOpen(false)} aria-label="返回剧情设置"><ChevronLeftIcon width={19} /></button>
-          <strong>背景壁纸</strong><span />
+          <button type="button" onClick={() => setWallpaperOpen(false)} aria-label="返回劇情設定"><ChevronLeftIcon width={19} /></button>
+          <strong>背景桌布</strong><span />
         </header>
         <main className="story-wallpaper-main">
           <div className="story-wallpaper-preview" style={props.uiPrefs.wallpaper ? { backgroundImage: `url(${props.uiPrefs.wallpaper})` } : undefined}>
-            {!props.uiPrefs.wallpaper ? <><PhotoIcon width={30} /><span>当前未设置剧情壁纸</span></> : null}
+            {!props.uiPrefs.wallpaper ? <><PhotoIcon width={30} /><span>當前未設定劇情桌布</span></> : null}
           </div>
           <input ref={fileRef} hidden type="file" accept="image/*" onChange={(event) => readWallpaper(event.target.files?.[0])} />
-          <button className="story-settings-primary" type="button" onClick={() => fileRef.current?.click()}>从手机相册选择</button>
-          {props.uiPrefs.wallpaper ? <button className="story-settings-danger" type="button" onClick={() => props.onUiPrefsChange({ ...props.uiPrefs, wallpaper: undefined })}>清除当前壁纸</button> : null}
-          <p>壁纸只应用于当前见面对象的剧情页面，不影响聊天、主页和其他角色。</p>
+          <button className="story-settings-primary" type="button" onClick={() => fileRef.current?.click()}>從手機相簿選擇</button>
+          {props.uiPrefs.wallpaper ? <button className="story-settings-danger" type="button" onClick={() => props.onUiPrefsChange({ ...props.uiPrefs, wallpaper: undefined })}>清除當前桌布</button> : null}
+          <p>桌布只應用於當前見面物件的劇情頁面，不影響聊天、主頁和其他角色。</p>
         </main>
       </div>
     );
@@ -538,9 +538,9 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
   return (
     <div className="story-settings-page">
       <header className="story-settings-header">
-        <button type="button" onClick={props.onClose} aria-label="返回剧情"><ChevronLeftIcon width={19} /></button>
-        <strong>剧情设置</strong>
-        <button type="button" onClick={props.onClose} aria-label="关闭设置"><XMarkIcon width={17} /></button>
+        <button type="button" onClick={props.onClose} aria-label="返回劇情"><ChevronLeftIcon width={19} /></button>
+        <strong>劇情設定</strong>
+        <button type="button" onClick={props.onClose} aria-label="關閉設定"><XMarkIcon width={17} /></button>
       </header>
       <main className="story-settings-scroll">
         <StoryPaginationManager
@@ -564,20 +564,20 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
           onExportAll={props.onExportAll}
         />
 
-        <SettingCard title="剧情预设设置" hint="建议给剧情 APP 单独制作专属预设，避免影响其他应用">
-          <label className="story-settings-field"><span>当前角色专属预设名称</span><input value={normalized.presetName} onChange={(event) => patchSettings({ presetName: event.target.value })} /></label>
-          <label className="story-settings-field"><span>剧情额外要求</span><textarea value={normalized.extraPrompt || ""} onChange={(event) => patchSettings({ extraPrompt: event.target.value })} placeholder="仅在当前角色的剧情生成中使用" /></label>
-          <div className="story-settings-subhead"><strong>专属预设条目</strong><button className="story-settings-mini-add" type="button" onClick={() => patchSettings({ customPromptEntries: [...(normalized.customPromptEntries || []), { id: `story-entry-${Date.now()}`, name: `新条目 ${(normalized.customPromptEntries?.length || 0) + 1}`, content: "", enabled: true }] })}><PlusIcon width={13} />增加</button></div>
+        <SettingCard title="劇情預設設定" hint="建議給劇情 APP 單獨製作專屬預設，避免影響其他應用">
+          <label className="story-settings-field"><span>當前角色專屬預設名稱</span><input value={normalized.presetName} onChange={(event) => patchSettings({ presetName: event.target.value })} /></label>
+          <label className="story-settings-field"><span>劇情額外要求</span><textarea value={normalized.extraPrompt || ""} onChange={(event) => patchSettings({ extraPrompt: event.target.value })} placeholder="僅在當前角色的劇情生成中使用" /></label>
+          <div className="story-settings-subhead"><strong>專屬預設條目</strong><button className="story-settings-mini-add" type="button" onClick={() => patchSettings({ customPromptEntries: [...(normalized.customPromptEntries || []), { id: `story-entry-${Date.now()}`, name: `新條目 ${(normalized.customPromptEntries?.length || 0) + 1}`, content: "", enabled: true }] })}><PlusIcon width={13} />增加</button></div>
           <div className="story-custom-entry-list">
             {(normalized.customPromptEntries || []).map((entry) => (
               <div key={entry.id}>
                 <label className="story-custom-entry-title"><input type="checkbox" checked={entry.enabled} onChange={(event) => patchSettings({ customPromptEntries: normalized.customPromptEntries!.map((item) => item.id === entry.id ? { ...item, enabled: event.target.checked } : item) })} /><input value={entry.name} onChange={(event) => patchSettings({ customPromptEntries: normalized.customPromptEntries!.map((item) => item.id === entry.id ? { ...item, name: event.target.value } : item) })} /><button type="button" onClick={() => patchSettings({ customPromptEntries: normalized.customPromptEntries!.filter((item) => item.id !== entry.id) })}><TrashIcon width={13} /></button></label>
-                <textarea value={entry.content} onChange={(event) => patchSettings({ customPromptEntries: normalized.customPromptEntries!.map((item) => item.id === entry.id ? { ...item, content: event.target.value } : item) })} placeholder="填写这一条剧情专属提示词" />
+                <textarea value={entry.content} onChange={(event) => patchSettings({ customPromptEntries: normalized.customPromptEntries!.map((item) => item.id === entry.id ? { ...item, content: event.target.value } : item) })} placeholder="填寫這一條劇情專屬提示詞" />
               </div>
             ))}
-            {!normalized.customPromptEntries?.length ? <p className="story-settings-empty">暂无专属条目，可按需要增加；它们只影响当前角色的剧情。</p> : null}
+            {!normalized.customPromptEntries?.length ? <p className="story-settings-empty">暫無專屬條目，可按需要增加；它們隻影響當前角色的劇情。</p> : null}
           </div>
-          <div className="story-settings-subhead"><strong>操作已绑定大预设条目</strong><small>{props.boundPreset?.name || "未绑定大预设"}</small></div>
+          <div className="story-settings-subhead"><strong>操作已繫結大預設條目</strong><small>{props.boundPreset?.name || "未繫結大預設"}</small></div>
           {availablePrompts.length ? (
             <div className="story-preset-prompt-list">
               {availablePrompts.map((prompt) => (
@@ -590,25 +590,25 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
                 </label>
               ))}
             </div>
-          ) : <p className="story-settings-empty">请先在“配置绑定”中给剧情 APP 绑定大预设。</p>}
+          ) : <p className="story-settings-empty">請先在“配置繫結”中給劇情 APP 繫結大預設。</p>}
         </SettingCard>
 
-        <SettingCard title="生成设置" hint="检查预设条目与生成设置是否重复">
+        <SettingCard title="生成設定" hint="檢查預設條目與生成設定是否重複">
           <div className="story-number-grid">
-            <CharLimitInput label="最少字数" value={normalized.minChars ?? 800} onCommit={(minChars) => patchSettings({ minChars })} />
-            <CharLimitInput label="最多字数" value={normalized.maxChars ?? 1500} onCommit={(maxChars) => patchSettings({ maxChars })} />
+            <CharLimitInput label="最少字數" value={normalized.minChars ?? 800} onCommit={(minChars) => patchSettings({ minChars })} />
+            <CharLimitInput label="最多字數" value={normalized.maxChars ?? 1500} onCommit={(maxChars) => patchSettings({ maxChars })} />
           </div>
-          <label className="story-settings-field"><span>用户人称</span><select value={normalized.userPerspective} onChange={(event) => patchSettings({ userPerspective: event.target.value as StoryCharacterSettings["userPerspective"] })}><option value="second">第二人称“你”</option><option value="third">第三人称“TA”</option><option value="username">使用用户名“{props.userName}”</option></select></label>
+          <label className="story-settings-field"><span>使用者人稱</span><select value={normalized.userPerspective} onChange={(event) => patchSettings({ userPerspective: event.target.value as StoryCharacterSettings["userPerspective"] })}><option value="second">第二人稱“你”</option><option value="third">第三人稱“TA”</option><option value="username">使用使用者名稱“{props.userName}”</option></select></label>
           <ProseStyleEditor schemes={repo.proseStyleSchemes} activeId={normalized.activeProseStyleSchemeId!} onChange={(proseStyleSchemes, activeProseStyleSchemeId) => { patchRepo({ proseStyleSchemes }); patchSettings({ activeProseStyleSchemeId }); }} />
         </SettingCard>
 
-        <SettingCard title="语音与播放">
-          <ToggleRow title="开启语音" detail="启动当前角色绑定到剧情 APP 的语音；不会自动阅读" checked={Boolean(props.uiPrefs.voiceEnabled)} onChange={(value) => props.onUiPrefsChange({ ...props.uiPrefs, voiceEnabled: value })} />
-          {props.activeGroupId ? <p className="story-settings-note">多人剧情角色语音不统一，当前可能默认绑定第一个角色的语音。</p> : null}
-          <p className="story-settings-note">总播放键按次播放下一句；每句对白末尾的小按钮仍可单独播放。</p>
+        <SettingCard title="語音與播放">
+          <ToggleRow title="開啟語音" detail="啟動當前角色繫結到劇情 APP 的語音；不會自動閱讀" checked={Boolean(props.uiPrefs.voiceEnabled)} onChange={(value) => props.onUiPrefsChange({ ...props.uiPrefs, voiceEnabled: value })} />
+          {props.activeGroupId ? <p className="story-settings-note">多人劇情角色語音不統一，當前可能預設繫結第一個角色的語音。</p> : null}
+          <p className="story-settings-note">總播放鍵按次播放下一句；每句對白末尾的小按鈕仍可單獨播放。</p>
         </SettingCard>
 
-        <SettingCard title="自定义字体" hint="只应用于当前剧情会话；可上传字体文件或填写字体直链">
+        <SettingCard title="自定義字型" hint="只應用於當前劇情會話；可上傳字型檔案或填寫字型直鏈">
           <input
             ref={fontFileRef}
             hidden
@@ -620,30 +620,30 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
             }}
           />
           <button className="story-font-upload-button" type="button" onClick={() => fontFileRef.current?.click()}>
-            <span><strong>上传字体文件</strong><small>{props.uiPrefs.customFontDataUrl ? `${props.uiPrefs.customFontName || "已上传字体"} · 已自动应用` : "支持 TTF / OTF / WOFF / WOFF2，最大 8MB"}</small></span>
+            <span><strong>上傳字型檔案</strong><small>{props.uiPrefs.customFontDataUrl ? `${props.uiPrefs.customFontName || "已上傳字型"} · 已自動應用` : "支援 TTF / OTF / WOFF / WOFF2，最大 8MB"}</small></span>
             <Upload size={16} />
           </button>
           <label className="story-settings-field">
-            <span>字体 URL</span>
+            <span>字型 URL</span>
             <input value={fontUrlDraft} onChange={(event) => setFontUrlDraft(event.target.value)} placeholder="https://example.com/font.woff2" />
           </label>
           <div className="story-font-actions">
-            <button type="button" className="story-font-apply" onClick={applyCustomFontUrl}>应用字体 URL</button>
+            <button type="button" className="story-font-apply" onClick={applyCustomFontUrl}>應用字型 URL</button>
             {(props.uiPrefs.customFontDataUrl || props.uiPrefs.customFontUrl) ? (
               <button type="button" className="story-font-reset" onClick={() => {
                 setFontUrlDraft("");
                 props.onUiPrefsChange({ ...props.uiPrefs, customFontDataUrl: undefined, customFontUrl: undefined, customFontName: undefined });
-              }}>恢复默认字体</button>
+              }}>恢復預設字型</button>
             ) : null}
           </div>
-          <p className="story-settings-note">远程字体必须是可直接访问的字体文件，并允许跨域加载；否则浏览器会自动回退到默认剧情字体。</p>
+          <p className="story-settings-note">遠端字型必須是可直接訪問的字型檔案，並允許跨域載入；否則瀏覽器會自動回退到預設劇情字型。</p>
         </SettingCard>
 
-        <SettingCard title="自动阅读" hint="开启后可在“续写”旁启动自动滚动，解放双手阅读">
-          <ToggleRow title="开启自动阅读" detail="可从最新角色消息或当前页面位置开始" checked={Boolean(props.uiPrefs.autoReadingEnabled)} onChange={(value) => props.onUiPrefsChange({ ...props.uiPrefs, autoReadingEnabled: value })} />
+        <SettingCard title="自動閱讀" hint="開啟後可在“續寫”旁啟動自動滾動，解放雙手閱讀">
+          <ToggleRow title="開啟自動閱讀" detail="可從最新角色訊息或當前頁面位置開始" checked={Boolean(props.uiPrefs.autoReadingEnabled)} onChange={(value) => props.onUiPrefsChange({ ...props.uiPrefs, autoReadingEnabled: value })} />
           {props.uiPrefs.autoReadingEnabled ? (
             <label className="story-auto-reading-speed">
-              <span><strong>阅读速度</strong><small>{props.uiPrefs.autoReadingSpeed ?? 36} 像素/秒</small></span>
+              <span><strong>閱讀速度</strong><small>{props.uiPrefs.autoReadingSpeed ?? 36} 畫素/秒</small></span>
               <input
                 type="range"
                 min={12}
@@ -657,26 +657,26 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
           ) : null}
         </SettingCard>
 
-        <SettingCard title="快捷输入面板" hint="开启后“续写”右侧出现“输入”按钮；方案保存在公用仓库，所有角色共享">
+        <SettingCard title="快捷輸入面板" hint="開啟後“續寫”右側出現“輸入”按鈕；方案儲存在公用倉庫，所有角色共享">
           <ToggleRow
-            title="开启快捷输入面板"
-            detail="输入框上方展开窄长横幅，点按选项即插入输入框，选项过多可左右滑动"
+            title="開啟快捷輸入面板"
+            detail="輸入框上方展開窄長橫幅，點按選項即插入輸入框，選項過多可左右滑動"
             checked={Boolean(props.uiPrefs.quickInputEnabled)}
             onChange={(value) => props.onUiPrefsChange({ ...props.uiPrefs, quickInputEnabled: value })}
           />
           {props.uiPrefs.quickInputEnabled && quickInputActive ? (
             <>
-              <div className="story-settings-label-row"><label>输入方案</label><span>所有角色共用，当前角色选择启用哪一套</span></div>
+              <div className="story-settings-label-row"><label>輸入方案</label><span>所有角色共用，當前角色選擇啟用哪一套</span></div>
               <div className="story-settings-inline">
                 <select value={quickInputActive.id} onChange={(event) => props.onUiPrefsChange({ ...props.uiPrefs, activeQuickInputSchemeId: event.target.value })}>
                   {repo.quickInputSchemes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
-                <button type="button" aria-label="新增快捷输入方案" onClick={() => {
+                <button type="button" aria-label="新增快捷輸入方案" onClick={() => {
                   const id = `quick-${Date.now()}`;
-                  patchRepo({ quickInputSchemes: [...repo.quickInputSchemes, { id, name: `输入方案 ${repo.quickInputSchemes.length + 1}`, options: [...STORY_DEFAULT_QUICK_INPUT_OPTIONS], cursor: "middle" as const }] });
+                  patchRepo({ quickInputSchemes: [...repo.quickInputSchemes, { id, name: `輸入方案 ${repo.quickInputSchemes.length + 1}`, options: [...STORY_DEFAULT_QUICK_INPUT_OPTIONS], cursor: "middle" as const }] });
                   props.onUiPrefsChange({ ...props.uiPrefs, activeQuickInputSchemeId: id });
                 }}><PlusIcon width={15} /></button>
-                <button type="button" aria-label="删除快捷输入方案" disabled={repo.quickInputSchemes.length <= 1} onClick={() => {
+                <button type="button" aria-label="刪除快捷輸入方案" disabled={repo.quickInputSchemes.length <= 1} onClick={() => {
                   if (repo.quickInputSchemes.length <= 1) return;
                   const next = repo.quickInputSchemes.filter((item) => item.id !== quickInputActive.id);
                   patchRepo({ quickInputSchemes: next });
@@ -684,9 +684,9 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
                 }}><TrashIcon width={14} /></button>
               </div>
               <div className="story-quick-cursor-row">
-                <span className="story-quick-cursor-label">插入后光标位置</span>
-                <div className="story-quick-cursor-options" role="radiogroup" aria-label="插入后光标位置">
-                  {([["left", "选项左边"], ["middle", "选项中间"], ["right", "选项右边"]] as const).map(([value, label]) => {
+                <span className="story-quick-cursor-label">插入後游標位置</span>
+                <div className="story-quick-cursor-options" role="radiogroup" aria-label="插入後游標位置">
+                  {([["left", "選項左邊"], ["middle", "選項中間"], ["right", "選項右邊"]] as const).map(([value, label]) => {
                     const active = (quickInputActive.cursor ?? "middle") === value;
                     return (
                       <button
@@ -707,27 +707,27 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
                 options={quickInputActive.options}
                 onChange={(options) => updateQuickInputScheme({ options })}
               />
-              <p className="story-settings-note">点按面板选项时按上面设置的光标位置插入；“选项中间”适合成对引号，光标会落在引号正中。方案保存在公用仓库，修改会同步影响所有角色。</p>
+              <p className="story-settings-note">點按面板選項時按上面設定的游標位置插入；“選項中間”適合成對引號，游標會落在引號正中。方案儲存在公用倉庫，修改會同步影響所有角色。</p>
             </>
           ) : null}
         </SettingCard>
 
-        <SettingCard title="剧情尾部" hint="状态栏与小剧场方案保存在公用仓库，所有角色共享；每个角色单独选择启用哪一套">
-          <SchemeEditor label="状态栏方案" schemes={repo.statusSchemes} activeId={normalized.activeStatusSchemeId!} tag="story_status" contextNote="进入上下文" onChange={(schemes, activeStatusSchemeId) => { patchRepo({ statusSchemes: schemes }); patchSettings({ activeStatusSchemeId }); }} />
-          <SchemeEditor label="小剧场方案" schemes={repo.theaterSchemes} activeId={normalized.activeTheaterSchemeId!} tag="story_theater" contextNote="默认不进上下文" onChange={(schemes, activeTheaterSchemeId) => { patchRepo({ theaterSchemes: schemes }); patchSettings({ activeTheaterSchemeId }); }} />
+        <SettingCard title="劇情尾部" hint="狀態列與小劇場方案儲存在公用倉庫，所有角色共享；每個角色單獨選擇啟用哪一套">
+          <SchemeEditor label="狀態列方案" schemes={repo.statusSchemes} activeId={normalized.activeStatusSchemeId!} tag="story_status" contextNote="進入上下文" onChange={(schemes, activeStatusSchemeId) => { patchRepo({ statusSchemes: schemes }); patchSettings({ activeStatusSchemeId }); }} />
+          <SchemeEditor label="小劇場方案" schemes={repo.theaterSchemes} activeId={normalized.activeTheaterSchemeId!} tag="story_theater" contextNote="預設不進上下文" onChange={(schemes, activeTheaterSchemeId) => { patchRepo({ theaterSchemes: schemes }); patchSettings({ activeTheaterSchemeId }); }} />
         </SettingCard>
 
-        <SettingCard title="悬浮小手机" hint="开启后剧情正文右侧出现手机悬浮球">
-          <ToggleRow title="启用悬浮小手机" detail="居中打开窄版小手机，显示与当前角色的线上聊天记录" checked={Boolean(normalized.floatingPhoneEnabled)} onChange={(value) => patchSettings({ floatingPhoneEnabled: value })} />
-          <ToggleRow title="聊天记录衔接剧情上下文" detail="生成剧情时带入小手机最近的线上消息" checked={Boolean(normalized.floatingPhoneInContext)} onChange={(value) => patchSettings({ floatingPhoneInContext: value })} />
+        <SettingCard title="懸浮小手機" hint="開啟後劇情正文右側出現手機懸浮球">
+          <ToggleRow title="啟用懸浮小手機" detail="居中開啟窄版小手機，顯示與當前角色的線上聊天記錄" checked={Boolean(normalized.floatingPhoneEnabled)} onChange={(value) => patchSettings({ floatingPhoneEnabled: value })} />
+          <ToggleRow title="聊天記錄銜接劇情上下文" detail="生成劇情時帶入小手機最近的線上訊息" checked={Boolean(normalized.floatingPhoneInContext)} onChange={(value) => patchSettings({ floatingPhoneInContext: value })} />
         </SettingCard>
 
-        <SettingCard title="标签与高级设置">
-          <label className="story-settings-field"><span>折叠标签</span><input value={props.foldTags} onChange={(event) => props.onTagsChange(event.target.value, props.contextExcludedTags)} placeholder="think,thinking,story_status,story_theater" /></label>
-          <label className="story-settings-field"><span>不进上下文标签</span><input value={props.contextExcludedTags} onChange={(event) => props.onTagsChange(props.foldTags, event.target.value)} placeholder="think,thinking,story_theater" /></label>
-          <button className="story-settings-row-button" type="button" onClick={() => setWallpaperOpen(true)}><span><strong>背景壁纸</strong><small>{props.uiPrefs.wallpaper ? "已设置 · 仅当前角色" : "未设置"}</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
-          <button className="story-settings-row-button" type="button" onClick={props.onOpenCss}><span><strong>页面 CSS 样式</strong><small>进入完整样式编辑页面</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
-          <button className="story-settings-row-button" type="button" onClick={props.onRebuildCache}><span><strong>重建剧情渲染缓存</strong><small>方案或标签变化后使用</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
+        <SettingCard title="標籤與進階設定">
+          <label className="story-settings-field"><span>摺疊標籤</span><input value={props.foldTags} onChange={(event) => props.onTagsChange(event.target.value, props.contextExcludedTags)} placeholder="think,thinking,story_status,story_theater" /></label>
+          <label className="story-settings-field"><span>不進上下文標籤</span><input value={props.contextExcludedTags} onChange={(event) => props.onTagsChange(props.foldTags, event.target.value)} placeholder="think,thinking,story_theater" /></label>
+          <button className="story-settings-row-button" type="button" onClick={() => setWallpaperOpen(true)}><span><strong>背景桌布</strong><small>{props.uiPrefs.wallpaper ? "已設定 · 僅當前角色" : "未設定"}</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
+          <button className="story-settings-row-button" type="button" onClick={props.onOpenCss}><span><strong>頁面 CSS 樣式</strong><small>進入完整樣式編輯頁面</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
+          <button className="story-settings-row-button" type="button" onClick={props.onRebuildCache}><span><strong>重建劇情渲染快取</strong><small>方案或標籤變化後使用</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
         </SettingCard>
       </main>
     </div>

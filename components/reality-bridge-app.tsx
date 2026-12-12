@@ -72,19 +72,19 @@ const SHORTCUT_PARAMETER_SCHEMAS = {
   text: JSON.stringify({
     type: "object",
     properties: {
-      content: { type: "string", description: "要交给快捷指令处理的内容" },
+      content: { type: "string", description: "要交給快捷指令處理的內容" },
     },
     required: ["content"],
   }, null, 2),
   wait: JSON.stringify({
     type: "object",
     properties: {
-      waitSeconds: { type: "number", description: "打开目标 APP 后等待多少秒，默认 2", minimum: 0, maximum: 10 },
+      waitSeconds: { type: "number", description: "開啟目標 APP 後等待多少秒，預設 2", minimum: 0, maximum: 10 },
     },
   }, null, 2),
 } as const;
 
-/* 参数清单 ↔ JSON Schema 互转：用户只填参数行，Schema 自动生成 */
+/* 引數清單 ↔ JSON Schema 互轉：使用者只填引數行，Schema 自動生成 */
 type ShortcutParamRow = { key: string; type: "string" | "number"; description: string };
 
 function parseShortcutParamRows(schemaText: string): ShortcutParamRow[] | null {
@@ -150,11 +150,11 @@ function newShortcutAction(): BridgeShortcutAction {
 }
 
 function shortcutStatusLabel(status: ShortcutCommand["status"]): string {
-  if (status === "pending") return "等待执行";
-  if (status === "claimed") return "执行中";
+  if (status === "pending") return "等待執行";
+  if (status === "claimed") return "執行中";
   if (status === "succeeded") return "已完成";
-  if (status === "failed") return "失败";
-  if (status === "expired") return "已过期";
+  if (status === "failed") return "失敗";
+  if (status === "expired") return "已過期";
   return "已取消";
 }
 
@@ -178,7 +178,7 @@ const FREQ_OPTIONS = [
   { value: 300, label: "5分" },
 ] as const;
 
-/* 细线图标（与参考风格一致的 stroke 图形） */
+/* 細線圖示（與參考風格一致的 stroke 圖形） */
 const RB_SVG = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 const RB_ICON_PHONE = <svg {...RB_SVG}><rect x="7" y="2" width="10" height="20" rx="2.5" /><path d="M11 18h2" /></svg>;
 const RB_ICON_CHAT = <svg {...RB_SVG}><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z" /></svg>;
@@ -199,10 +199,10 @@ const RB_ICON_CROSS = <svg {...RB_SVG}><path d="M6 6l12 12M18 6 6 18" /></svg>;
 const RB_ICON_CLOCK = <svg {...RB_SVG}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
 const RB_ICON_CHECK = <svg {...RB_SVG}><path d="M4.5 12.5 10 18 19.5 6.5" /></svg>;
 
-const WIZ_STEP_NAMES = ["接通管道", "创建快捷指令", "选择信号", "加工内容", "决定动作", "测试与保存"] as const;
-const SWIZ_STEP_NAMES = ["接通通道", "动作是什么", "触发方式", "参数与结果", "创建快捷指令", "测试与保存"] as const;
-const DWIZ_STEP_NAMES = ["接通通道", "数据项是什么", "创建上传快捷指令", "测试与保存"] as const;
-const SCREEN_WIZ_STEP_NAMES = ["接通个人云", "选择角色", "创建快捷指令", "确认与启用"] as const;
+const WIZ_STEP_NAMES = ["接通管道", "建立快捷指令", "選擇訊號", "加工內容", "決定動作", "測試與儲存"] as const;
+const SWIZ_STEP_NAMES = ["接通通道", "動作是什麼", "觸發方式", "引數與結果", "建立快捷指令", "測試與儲存"] as const;
+const DWIZ_STEP_NAMES = ["接通通道", "資料項是什麼", "建立上傳快捷指令", "測試與儲存"] as const;
+const SCREEN_WIZ_STEP_NAMES = ["接通個人雲", "選擇角色", "建立快捷指令", "確認與啟用"] as const;
 const SCREEN_CHAT_SHORTCUT_URL = "https://www.icloud.com/shortcuts/d0ce177469a34aceb4c44b6eb14baae0";
 
 function ruleIcon(rule: BridgeRule) {
@@ -234,7 +234,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   const [testingShortcut, setTestingShortcut] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // 换一个动作/重新打开向导时清掉上次的测试结果
+  // 換一個動作/重新打開向導時清掉上次的測試結果
   useEffect(() => { setTestResult(null); }, [editingShortcut?.id]);
   const [shortcutEmailStatus, setShortcutEmailStatus] = useState<ShortcutEmailStatus | null>(null);
   const [shortcutEmailInput, setShortcutEmailInput] = useState("");
@@ -286,21 +286,21 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   const refreshShortcutEmailStatus = useCallback(async () => {
     const response = await fetch("/api/push/shortcut-email", { credentials: "include", cache: "no-store" });
     const data = await response.json().catch(() => ({})) as ShortcutEmailStatus & { ok?: boolean; error?: string };
-    if (!response.ok || data.ok === false) throw new Error(data.error || "邮箱状态读取失败。");
+    if (!response.ok || data.ok === false) throw new Error(data.error || "郵箱狀態讀取失敗。");
     setShortcutEmailStatus(data);
     setShortcutEmailInput(data.recipient || "");
-    // 离线目录要同步知道邮件通道能不能用（提示词组装是同步的，取不了接口）
+    // 離線目錄要同步知道郵件通道能不能用（提示片語裝是同步的，取不了介面）
     saveShortcutEmailReady(data.providerConfigured === true && data.verified === true);
   }, []);
 
-  /* 快捷动作向导选了邮件模式时，拉取邮箱验证状态 */
+  /* 快捷動作嚮導選了郵件模式時，拉取郵箱驗證狀態 */
   const editingShortcutDelivery = editingShortcut?.deliveryMode;
   useEffect(() => {
     if (editingShortcutDelivery === "email") void refreshShortcutEmailStatus().catch(() => undefined);
   }, [editingShortcutDelivery, refreshShortcutEmailStatus]);
 
-  /* 已经登记过邮件送达的动作：进页面就刷一次状态，把离线目录的就绪缓存校准。
-     只在"有邮件动作"时打这个接口，没用邮件的用户不会平白多一次请求。 */
+  /* 已經登記過郵件送達的動作：進頁面就刷一次狀態，把離線目錄的就緒快取校準。
+     只在"有郵件動作"時打這個介面，沒用郵件的使用者不會平白多一次請求。 */
   const hasEnabledEmailAction = shortcutActions.some(item => item.enabled && item.deliveryMode === "email");
   useEffect(() => {
     if (!hasEnabledEmailAction) {
@@ -313,7 +313,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   const sendShortcutEmailCode = useCallback(async () => {
     const recipient = shortcutEmailInput.trim().toLowerCase();
     if (!isValidShortcutEmailAddress(recipient)) {
-      onNotice?.("请输入有效的邮箱地址");
+      onNotice?.("請輸入有效的郵箱地址");
       return;
     }
     setShortcutEmailBusy("send");
@@ -325,7 +325,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         body: JSON.stringify({ recipient }),
       });
       const data = await response.json().catch(() => ({})) as { ok?: boolean; error?: string; verificationExpiresAt?: string };
-      if (!response.ok || data.ok === false) throw new Error(data.error || "验证码发送失败。");
+      if (!response.ok || data.ok === false) throw new Error(data.error || "驗證碼傳送失敗。");
       setShortcutEmailStatus(previous => ({
         providerConfigured: previous?.providerConfigured ?? true,
         senderAddress: previous?.senderAddress || "",
@@ -333,7 +333,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         verified: false,
         verificationExpiresAt: data.verificationExpiresAt,
       }));
-      onNotice?.("验证码已发送");
+      onNotice?.("驗證碼已傳送");
     } catch (err) {
       onNotice?.(err instanceof Error ? err.message : String(err));
     } finally {
@@ -343,7 +343,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
   const verifyShortcutEmailCode = useCallback(async () => {
     if (!/^\d{6}$/.test(shortcutEmailCode.trim())) {
-      onNotice?.("请输入六位验证码");
+      onNotice?.("請輸入六位驗證碼");
       return;
     }
     setShortcutEmailBusy("verify");
@@ -355,10 +355,10 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         body: JSON.stringify({ code: shortcutEmailCode.trim() }),
       });
       const data = await response.json().catch(() => ({})) as { ok?: boolean; error?: string };
-      if (!response.ok || data.ok === false) throw new Error(data.error || "邮箱验证失败。");
+      if (!response.ok || data.ok === false) throw new Error(data.error || "郵箱驗證失敗。");
       setShortcutEmailCode("");
       await refreshShortcutEmailStatus();
-      onNotice?.("接收邮箱已验证");
+      onNotice?.("接收郵箱已驗證");
     } catch (err) {
       onNotice?.(err instanceof Error ? err.message : String(err));
     } finally {
@@ -371,11 +371,11 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     try {
       const response = await fetch("/api/push/shortcut-email", { method: "DELETE", credentials: "include" });
       const data = await response.json().catch(() => ({})) as { ok?: boolean; error?: string };
-      if (!response.ok || data.ok === false) throw new Error(data.error || "邮箱解绑失败。");
+      if (!response.ok || data.ok === false) throw new Error(data.error || "郵箱解綁失敗。");
       setShortcutEmailStatus(previous => previous ? { ...previous, recipient: "", verified: false } : null);
       setShortcutEmailInput("");
       setShortcutEmailCode("");
-      onNotice?.("接收邮箱已解绑");
+      onNotice?.("接收郵箱已解綁");
     } catch (err) {
       onNotice?.(err instanceof Error ? err.message : String(err));
     } finally {
@@ -410,7 +410,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     try {
       const count = await pollRealityBridgeNow();
       setFeed(loadBridgeFeed());
-      onNotice?.(count > 0 ? `收到 ${count} 条新消息` : "暂时没有新消息");
+      onNotice?.(count > 0 ? `收到 ${count} 條新訊息` : "暫時沒有新訊息");
     } finally {
       setSyncing(false);
     }
@@ -419,15 +419,15 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   const saveEditing = useCallback(() => {
     if (!editing) return;
     if (!editing.matchType.trim()) {
-      onNotice?.("请填写要接收的信号名");
+      onNotice?.("請填寫要接收的訊號名");
       return;
     }
-    const name = editing.name.trim() || `当收到「${editing.matchType.trim()}」`;
+    const name = editing.name.trim() || `當收到「${editing.matchType.trim()}」`;
     const cleaned: BridgeRule = { ...editing, name: name.slice(0, 30), matchType: editing.matchType.trim().slice(0, 60) };
     const exists = rules.some(rule => rule.id === cleaned.id);
     persistRules(exists ? rules.map(rule => rule.id === cleaned.id ? cleaned : rule) : [cleaned, ...rules]);
     setEditing(null);
-    onNotice?.("联动已保存");
+    onNotice?.("聯動已儲存");
   }, [editing, rules, persistRules, onNotice]);
 
   const summarize = useCallback((rule: BridgeRule): string => {
@@ -436,32 +436,32 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     if (a.chat) {
       const who = charName(a.chat.characterId);
       const effectiveRole = a.chat.historyRole || a.chat.role;
-      const base = a.chat.role === "assistant" ? `以${who}的口吻记下`
-        : a.chat.role === "system" ? `旁白记给${who}`
-        : `告诉${who}`;
-      parts.push(base + (a.chat.requestReply && effectiveRole !== "assistant" ? "并等TA回话" : ""));
+      const base = a.chat.role === "assistant" ? `以${who}的口吻記下`
+        : a.chat.role === "system" ? `旁白記給${who}`
+        : `告訴${who}`;
+      parts.push(base + (a.chat.requestReply && effectiveRole !== "assistant" ? "並等TA回話" : ""));
     }
-    if (a.memory) parts.push(`让${charName(a.memory.characterId)}记住`);
-    if (a.timeline) parts.push("记入短期记忆");
-    if (a.card) parts.push("做成卡片发过去");
-    if (a.notify) parts.push("弹通知提醒我");
-    if (a.calendar) parts.push("记到日历");
+    if (a.memory) parts.push(`讓${charName(a.memory.characterId)}記住`);
+    if (a.timeline) parts.push("記入短期記憶");
+    if (a.card) parts.push("做成卡片發過去");
+    if (a.notify) parts.push("彈通知提醒我");
+    if (a.calendar) parts.push("記到日曆");
     if (a.shortcut) {
       const shortcutName = shortcutActions.find(item => item.id === a.shortcut?.actionId)?.name;
-      parts.push(shortcutName ? `执行「${shortcutName}」` : "执行快捷动作");
+      parts.push(shortcutName ? `執行「${shortcutName}」` : "執行快捷動作");
     }
-    if (a.outbox) parts.push("回传到 iPhone");
-    if (a.broadcast) parts.push("转发给其他 APP");
-    const summary = parts.length ? parts.join("、") : "只是收下来看看";
+    if (a.outbox) parts.push("回傳到 iPhone");
+    if (a.broadcast) parts.push("轉發給其他 APP");
+    const summary = parts.length ? parts.join("、") : "只是收下來看看";
     const cooldown = Number(rule.cooldownMinutes) || 0;
     if (cooldown <= 0) return summary;
-    const label = cooldown % 60 === 0 ? `${cooldown / 60} 小时` : `${cooldown} 分钟`;
-    return `${summary}（${label}内只触发一次）`;
+    const label = cooldown % 60 === 0 ? `${cooldown / 60} 小時` : `${cooldown} 分鐘`;
+    return `${summary}（${label}內只觸發一次）`;
   }, [charName, shortcutActions]);
 
-  const uploadUrl = `${config.url || "https://你的项目.supabase.co"}/storage/v1/object/${CLOUD_BACKUP_BUCKET}/bridge-inbox/[文件名].json`;
-  const siteOrigin = typeof window !== "undefined" ? window.location.origin : "https://你的小手机域名";
-  // 个人云激活时唤醒入口在用户自己的网关（离线扫描由用户库的 cron 驱动）；否则走站点
+  const uploadUrl = `${config.url || "https://你的專案.supabase.co"}/storage/v1/object/${CLOUD_BACKUP_BUCKET}/bridge-inbox/[檔名].json`;
+  const siteOrigin = typeof window !== "undefined" ? window.location.origin : "https://你的小手機域名";
+  // 個人雲啟用時喚醒入口在使用者自己的閘道器（離線掃描由使用者庫的 cron 驅動）；否則走站點
   const personalPushActive = isPersonalPushCloudActive();
   const personalScreenChatReady = isPersonalScreenChatCloudReady();
   const wakeUrl = bridgeToken
@@ -470,10 +470,10 @@ export function RealityBridgeApp({ onClose, onNotice }: {
       : `${siteOrigin}/api/push/bridge-wake?token=${bridgeToken}`
     : "";
 
-  // 屏幕速聊同步入口（部署在用户个人云上的 screen-chat 函数）
-  const screenChatUrl = `${normalizeBackupUrl(config.url) || "https://你的项目.supabase.co"}/functions/v1/screen-chat`;
+  // 螢幕速聊同步入口（部署在使用者個人雲上的 screen-chat 函式）
+  const screenChatUrl = `${normalizeBackupUrl(config.url) || "https://你的專案.supabase.co"}/functions/v1/screen-chat`;
 
-  // 屏幕速聊令牌只从个人云读取，绝不回退到站点主项目。
+  // 螢幕速聊令牌只從個人雲讀取，絕不回退到站點主專案。
   const wantWakeToken = editing !== null || mainSec === "screen";
   useEffect(() => {
     if (!wantWakeToken || bridgeToken) return;
@@ -491,7 +491,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     return () => { cancelled = true; };
   }, [wantWakeToken, bridgeToken, personalPushActive, personalScreenChatReady, mainSec]);
   const stateUrl = useCallback((key: string) =>
-    `${config.url || "https://你的项目.supabase.co"}/storage/v1/object/${CLOUD_BACKUP_BUCKET}/bridge-state/${key || "[标识]"}.json`, [config.url]);
+    `${config.url || "https://你的專案.supabase.co"}/storage/v1/object/${CLOUD_BACKUP_BUCKET}/bridge-state/${key || "[標識]"}.json`, [config.url]);
 
   const persistDataItems = useCallback((next: BridgeDataItem[]) => {
     setDataItems(next);
@@ -508,18 +508,18 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     const name = editingItem.name.trim().slice(0, 20);
     const key = sanitizeBridgeDataKey(editingItem.key);
     if (!name || !key) {
-      onNotice?.("名称和标识都需要填写");
+      onNotice?.("名稱和標識都需要填寫");
       return;
     }
     if (dataItems.some(item => item.id !== editingItem.id && (item.name === name || item.key === key))) {
-      onNotice?.("名称或标识与已有数据项重复");
+      onNotice?.("名稱或標識與已有資料項重複");
       return;
     }
     const cleaned: BridgeDataItem = { ...editingItem, name, key, description: editingItem.description.trim().slice(0, 200) };
     const exists = dataItems.some(item => item.id === cleaned.id);
     persistDataItems(exists ? dataItems.map(item => item.id === cleaned.id ? cleaned : item) : [...dataItems, cleaned]);
     setEditingItem(null);
-    onNotice?.("数据项已保存");
+    onNotice?.("資料項已儲存");
   }, [editingItem, dataItems, persistDataItems, onNotice]);
 
   const saveEditingShortcut = useCallback(() => {
@@ -529,24 +529,24 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     const description = editingShortcut.description.trim().slice(0, 300);
     const parameterSchema = editingShortcut.parameterSchema.trim() || "{}";
     if (!name || !shortcutName || !description) {
-      onNotice?.("工具名称、快捷指令名称和用途说明都需要填写");
+      onNotice?.("工具名稱、快捷指令名稱和用途說明都需要填寫");
       return;
     }
     if (!parseBridgeActionParameterSchema(parameterSchema)) {
-      onNotice?.("参数定义不是有效的 JSON 对象");
+      onNotice?.("引數定義不是有效的 JSON 物件");
       return;
     }
     if (parameterSchema.length > 8000) {
-      onNotice?.("参数定义过长");
+      onNotice?.("引數定義過長");
       return;
     }
-    const reservedNames = new Set(["查看全部手机数据", ...dataItems.map(item => item.name)]);
+    const reservedNames = new Set(["檢視全部手機資料", ...dataItems.map(item => item.name)]);
     if (reservedNames.has(name)) {
-      onNotice?.("工具名称与现实桥已有动作重复");
+      onNotice?.("工具名稱與現實橋已有動作重複");
       return;
     }
     if (shortcutActions.some(item => item.id !== editingShortcut.id && item.name === name)) {
-      onNotice?.("工具名称与已有快捷动作重复");
+      onNotice?.("工具名稱與已有快捷動作重複");
       return;
     }
     const cleaned: BridgeShortcutAction = {
@@ -562,19 +562,19 @@ export function RealityBridgeApp({ onClose, onNotice }: {
       ? shortcutActions.map(item => item.id === cleaned.id ? cleaned : item)
       : [...shortcutActions, cleaned]);
     setEditingShortcut(null);
-    onNotice?.("快捷动作已加入现实桥工具箱");
+    onNotice?.("快捷動作已加入現實橋工具箱");
   }, [editingShortcut, shortcutActions, dataItems, persistShortcutActions, onNotice]);
 
   const testEditingShortcut = useCallback(async () => {
     if (!editingShortcut || testingShortcut) return;
     setTestingShortcut(true);
     try {
-      // "已发送"只代表推送服务接收，旧设备的僵尸订阅也会计入——先把本设备
-      // 的订阅强制刷新一遍，保证测试通知一定包含当前手机。
+      // "已傳送"只代表推送服務接收，舊裝置的殭屍訂閱也會計入——先把本裝置
+      // 的訂閱強制重新整理一遍，保證測試通知一定包含當前手機。
       if (editingShortcut.deliveryMode !== "email" && !isShellEnvironment()) {
         const enabled = await enableOfflinePush();
         if (!enabled.ok) {
-          setTestResult({ ok: false, text: `本设备推送订阅未就绪：${enabled.error || "未知原因"}` });
+          setTestResult({ ok: false, text: `本裝置推送訂閱未就緒：${enabled.error || "未知原因"}` });
           return;
         }
       }
@@ -586,23 +586,23 @@ export function RealityBridgeApp({ onClose, onNotice }: {
       for (const [key, definition] of Object.entries(properties)) {
         args[key] = definition?.type === "number" || definition?.type === "integer"
           ? (key === "waitSeconds" ? 2 : 1)
-          : definition?.type === "boolean" ? true : "来自小手机的测试";
+          : definition?.type === "boolean" ? true : "來自小手機的測試";
       }
       const created = await createShortcutCommand(editingShortcut, args);
       if (created.delivered) {
         setTestResult({
           ok: true,
           text: editingShortcut.deliveryMode === "email"
-            ? "测试邮件已发送"
+            ? "測試郵件已傳送"
             : created.line === "personal"
-              ? "已发送，点弹出的通知即可运行"
+              ? "已傳送，點彈出的通知即可執行"
               : isPersonalPushCloudActive()
-                ? "已发送（站点旧通道）。请到「云服务部署」重新部署离线推送后再测"
-                : "已发送。前台不弹通知，锁屏或退后台等通知即可",
+                ? "已傳送（站點舊通道）。請到「雲服務部署」重新部署離線推送後再測"
+                : "已傳送。前臺不彈通知，鎖屏或退後臺等通知即可",
         });
       } else {
         const detail = created.push?.error || created.email?.error || "";
-        setTestResult({ ok: false, text: `测试命令未能送达${detail ? `：${detail}` : "，请确认本设备已开启离线推送"}` });
+        setTestResult({ ok: false, text: `測試命令未能送達${detail ? `：${detail}` : "，請確認本裝置已開啟離線推送"}` });
       }
     } catch (err) {
       setTestResult({ ok: false, text: err instanceof Error ? err.message : String(err) });
@@ -611,7 +611,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     }
   }, [editingShortcut, testingShortcut]);
 
-  /* 刷新键丝滑旋转：每次同步期间按 850ms 一圈递增角度，CSS 过渡负责缓动 */
+  /* 重新整理鍵絲滑旋轉：每次同步期間按 850ms 一圈遞增角度，CSS 過渡負責緩動 */
   useEffect(() => {
     if (!syncing) return;
     setSpinTurns(t => t + 1);
@@ -619,13 +619,13 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     return () => window.clearInterval(id);
   }, [syncing]);
 
-  /* 返回：按钮先渐隐再真正关闭 */
+  /* 返回：按鈕先漸隱再真正關閉 */
   const handleClose = useCallback(() => {
     setClosing(true);
     window.setTimeout(onClose, 200);
   }, [onClose]);
 
-  /* 联动向导：打开时重置步骤；编辑已有联动可自由跳步 */
+  /* 聯動向導：開啟時重置步驟；編輯已有聯動可自由跳步 */
   const openRuleEditor = useCallback((rule: BridgeRule, existing: boolean) => {
     setEditing(rule);
     setWizStep(1);
@@ -635,7 +635,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   const wizNext = useCallback(() => {
     if (!editing) return;
     if (wizStep === 3 && !editing.matchType.trim()) {
-      onNotice?.("请先填写或点选一个信号名");
+      onNotice?.("請先填寫或點選一個訊號名");
       return;
     }
     if (wizStep >= 6) {
@@ -647,7 +647,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     setWizMax(m => Math.max(m, next));
   }, [editing, wizStep, saveEditing, onNotice]);
 
-  /* 快捷动作向导：打开时重置步骤；编辑已有动作可自由跳步 */
+  /* 快捷動作嚮導：開啟時重置步驟；編輯已有動作可自由跳步 */
   const openShortcutEditor = useCallback((action: BridgeShortcutAction, existing: boolean) => {
     setEditingShortcut(action);
     setSwizStep(1);
@@ -660,11 +660,11 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   const swizNext = useCallback(() => {
     if (!editingShortcut) return;
     if (swizStep === 2 && !editingShortcut.name.trim()) {
-      onNotice?.("请先给这个动作起个名字");
+      onNotice?.("請先給這個動作起個名字");
       return;
     }
     if (swizStep === 5 && !editingShortcut.shortcutName.trim()) {
-      onNotice?.("请填写快捷指令名称");
+      onNotice?.("請填寫快捷指令名稱");
       return;
     }
     if (swizStep >= 6) {
@@ -676,7 +676,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     setSwizMax(m => Math.max(m, next));
   }, [editingShortcut, swizStep, saveEditingShortcut, onNotice]);
 
-  /* 数据项向导：打开时重置步骤与快照预览 */
+  /* 資料項嚮導：開啟時重置步驟與快照預覽 */
   const openDataItemEditor = useCallback((item: BridgeDataItem, existing: boolean) => {
     setEditingItem(item);
     setDwizStep(1);
@@ -687,7 +687,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   const dwizNext = useCallback(() => {
     if (!editingItem) return;
     if (dwizStep === 2 && (!editingItem.name.trim() || !sanitizeBridgeDataKey(editingItem.key))) {
-      onNotice?.("请先填写名称和标识");
+      onNotice?.("請先填寫名稱和標識");
       return;
     }
     if (dwizStep >= 4) {
@@ -699,7 +699,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     setDwizMax(m => Math.max(m, next));
   }, [editingItem, dwizStep, saveEditingItem, onNotice]);
 
-  /* 屏幕速聊向导：单例配置也沿用其他能力的「卡片 → 分步编辑」交互。 */
+  /* 螢幕速聊嚮導：單例配置也沿用其他能力的「卡片 → 分步編輯」互動。 */
   const openScreenChatEditor = useCallback((existing: boolean) => {
     setEditingScreenChat({
       enabled: existing ? screenChat.enabled : true,
@@ -712,18 +712,18 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   const screenWizNext = useCallback(() => {
     if (!editingScreenChat) return;
     if (screenWizStep === 1 && !personalScreenChatReady) {
-      onNotice?.(personalPushActive ? "请先重新部署最新版个人云" : "请先部署个人云");
+      onNotice?.(personalPushActive ? "請先重新部署最新版個人雲" : "請先部署個人雲");
       return;
     }
     if (screenWizStep === 2 && !editingScreenChat.characterId) {
-      onNotice?.("请先选择一个角色");
+      onNotice?.("請先選擇一個角色");
       return;
     }
     if (screenWizStep >= 4) {
       setScreenChat(editingScreenChat);
       saveScreenChatSettings(editingScreenChat);
       setEditingScreenChat(null);
-      onNotice?.("屏幕速聊已保存");
+      onNotice?.("螢幕速聊已儲存");
       return;
     }
     const next = screenWizStep + 1;
@@ -731,12 +731,12 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     setScreenWizMax(max => Math.max(max, next));
   }, [editingScreenChat, screenWizStep, personalScreenChatReady, personalPushActive, onNotice]);
 
-  /* 读取云端最新快照，验证上传链路是否打通 */
+  /* 讀取雲端最新快照，驗證上傳鏈路是否打通 */
   const checkDataSnapshot = useCallback(async () => {
     if (!editingItem || dataSnapshotBusy) return;
     const key = sanitizeBridgeDataKey(editingItem.key);
     if (!key) {
-      onNotice?.("请先在第②步填写标识");
+      onNotice?.("請先在第②步填寫標識");
       return;
     }
     setDataSnapshotBusy(true);
@@ -750,7 +750,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     }
   }, [editingItem, dataSnapshotBusy, config, onNotice]);
 
-  /* 收到过的信号名去重，供向导第②步点选 */
+  /* 收到過的訊號名去重，供嚮導第②步點選 */
   const feedSignals = useMemo(() => {
     const seen: string[] = [];
     for (const entry of feed) {
@@ -765,7 +765,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     const done = () => {
       setCopiedText(text);
       window.setTimeout(() => setCopiedText(current => current === text ? "" : current), 1600);
-      onNotice?.(label + "已复制");
+      onNotice?.(label + "已複製");
     };
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(() => done());
@@ -774,41 +774,41 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
   const isExistingRule = editing !== null && rules.some(rule => rule.id === editing.id);
 
-  /* 联动向导第②步内联的快捷指令教程 */
+  /* 聯動向導第②步內聯的快捷指令教程 */
   const shortcutSteps = (
     <>
       <div className="rb-substep">
         <i>1</i>
         <div className="rb-substep-body">
-          <p><b>新建自动化</b>：打开系统「快捷指令」→「自动化」→ 新建，触发条件按需选择。</p>
-          <div className="rb-kv"><span className="rb-eg">示例</span><span>收到包含“消费”的短信时</span></div>
+          <p><b>新建自動化</b>：開啟系統「快捷指令」→「自動化」→ 新建，觸發條件按需選擇。</p>
+          <div className="rb-kv"><span className="rb-eg">示例</span><span>收到包含“消費”的簡訊時</span></div>
         </div>
       </div>
       <div className="rb-substep">
         <i>2</i>
         <div className="rb-substep-body">
-          <p><b>添加操作</b>：选择「获取 URL 内容」，URL 填写以下地址：</p>
-          <div className="rb-code" onClick={() => copy(uploadUrl, "地址")}><code>{uploadUrl}</code><span className="rb-copy">复制</span></div>
-          <p>粘贴后把地址里的 <b>[文件名]</b> 三个字删掉，在原位置插入「当前日期」变量，再轻点该变量把日期格式选「自定义」填 <button type="button" className="rb-copychip" onClick={() => copy("yyyyMMddHHmmss", "日期格式")}>yyyyMMddHHmmss</button>，变量后保留 .json——这样每条数据的文件名都不会重复。</p>
+          <p><b>新增操作</b>：選擇「獲取 URL 內容」，URL 填寫以下地址：</p>
+          <div className="rb-code" onClick={() => copy(uploadUrl, "地址")}><code>{uploadUrl}</code><span className="rb-copy">複製</span></div>
+          <p>粘貼後把地址裡的 <b>[檔名]</b> 三個字刪掉，在原位置插入「當前日期」變數，再輕點該變數把日期格式選「自定義」填 <button type="button" className="rb-copychip" onClick={() => copy("yyyyMMddHHmmss", "日期格式")}>yyyyMMddHHmmss</button>，變數後保留 .json——這樣每條資料的檔名都不會重複。</p>
         </div>
       </div>
       <div className="rb-substep">
         <i>3</i>
         <div className="rb-substep-body">
-          <p><b>配置请求</b>：展开地址下方的选项，方法选 <b>POST</b>，请求体选 <b>JSON</b>。</p>
-          <p>「头部」新增一项：名称填 <button type="button" className="rb-copychip" onClick={() => copy("Authorization", "头部名称")}>Authorization</button>，值填下方密钥：</p>
-          <div className="rb-code" onClick={() => copy(`Bearer ${config.key || ""}`, "密钥")}>
-            <code>{config.key ? `Bearer ${config.key.slice(0, 12)}……${config.key.slice(-6)}` : "<请先完成第一步>"}</code>
-            <span className="rb-copy">复制</span>
+          <p><b>配置請求</b>：展開地址下方的選項，方法選 <b>POST</b>，請求體選 <b>JSON</b>。</p>
+          <p>「頭部」新增一項：名稱填 <button type="button" className="rb-copychip" onClick={() => copy("Authorization", "頭部名稱")}>Authorization</button>，值填下方金鑰：</p>
+          <div className="rb-code" onClick={() => copy(`Bearer ${config.key || ""}`, "金鑰")}>
+            <code>{config.key ? `Bearer ${config.key.slice(0, 12)}……${config.key.slice(-6)}` : "<請先完成第一步>"}</code>
+            <span className="rb-copy">複製</span>
           </div>
-          <p>再到「请求体」里新增两个「<b>文本</b>」类型字段：<b>type</b> 填信号名（例：duanxin）；<b>payload</b> 填要回传给小手机的正文（可插入「短信正文」等变量）。</p>
-          <p className="rb-hint">{"payload 里可以写 {{user}}/{{char}} 宏，送达时会自动替换成对应名字。"}</p>
+          <p>再到「請求體」裡新增兩個「<b>文本</b>」型別欄位：<b>type</b> 填訊號名（例：duanxin）；<b>payload</b> 填要回傳給小手機的正文（可插入「簡訊正文」等變數）。</p>
+          <p className="rb-hint">{"payload 裡可以寫 {{user}}/{{char}} 宏，送達時會自動替換成對應名字。"}</p>
         </div>
       </div>
       <div className="rb-substep">
         <i>4</i>
         <div className="rb-substep-body">
-          <p><b>完成</b>：关闭「运行前询问」并保存，然后<b>手动运行一次</b>发送测试数据。</p>
+          <p><b>完成</b>：關閉「執行前詢問」並儲存，然後<b>手動執行一次</b>傳送測試資料。</p>
         </div>
       </div>
     </>
@@ -816,7 +816,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
   const isExistingShortcut = editingShortcut !== null && shortcutActions.some(item => item.id === editingShortcut.id);
 
-  /* 快捷动作向导第⑤步：从参数 Schema 提取键名，生成个性化施工清单 */
+  /* 快捷動作嚮導第⑤步：從引數 Schema 提取鍵名，生成個性化施工清單 */
   const shortcutParamKeys = (() => {
     if (!editingShortcut) return [] as string[];
     const schema = parseBridgeActionParameterSchema(editingShortcut.parameterSchema);
@@ -826,43 +826,43 @@ export function RealityBridgeApp({ onClose, onNotice }: {
       : [];
   })();
 
-  /* 邮箱验证交互块：快捷动作向导第③步邮件 tab 使用 */
+  /* 郵箱驗證互動塊：快捷動作嚮導第③步郵件 tab 使用 */
   const shortcutEmailVerifyBlock = shortcutEmailStatus && !shortcutEmailStatus.providerConfigured ? (
-    <p className="rb-hint">服务端尚未配置 RESEND_API_KEY 与 REALITY_BRIDGE_EMAIL_FROM。</p>
+    <p className="rb-hint">服務端尚未配置 RESEND_API_KEY 與 REALITY_BRIDGE_EMAIL_FROM。</p>
   ) : shortcutEmailStatus?.verified ? (
     <div className="rb-email-verified">
       <span className="rb-email-verified-value">
-        <small>已验证</small>
+        <small>已驗證</small>
         <b>{shortcutEmailStatus.recipient}</b>
       </span>
       <button type="button" className="rb-btn ghost rb-email-unlink" disabled={shortcutEmailBusy !== null}
         onClick={() => void removeShortcutEmail()}>
-        {shortcutEmailBusy === "remove" ? "解绑中…" : "解绑邮箱"}
+        {shortcutEmailBusy === "remove" ? "解綁中…" : "解綁郵箱"}
       </button>
     </div>
   ) : (
     <>
       <div className="rb-email-form">
-        <input type="email" value={shortcutEmailInput} placeholder="你的接收邮箱"
-          aria-label="接收邮箱" autoComplete="email" inputMode="email"
+        <input type="email" value={shortcutEmailInput} placeholder="你的接收郵箱"
+          aria-label="接收郵箱" autoComplete="email" inputMode="email"
           onChange={event => setShortcutEmailInput(event.target.value)} />
         <button type="button"
           className={`rb-btn ghost rb-email-submit${shortcutEmailBusy === "send" ? " is-busy" : shortcutEmailStatus?.verificationExpiresAt ? " is-sent" : ""}`}
           disabled={shortcutEmailBusy !== null || shortcutEmailStatus?.providerConfigured === false}
           onClick={() => void sendShortcutEmailCode()}>
-          {shortcutEmailBusy === "send" ? "发送中…" : shortcutEmailStatus?.verificationExpiresAt ? "重新发送" : "发送验证码"}
+          {shortcutEmailBusy === "send" ? "傳送中…" : shortcutEmailStatus?.verificationExpiresAt ? "重新發送" : "傳送驗證碼"}
         </button>
       </div>
       {shortcutEmailStatus?.verificationExpiresAt ? (
         <div className="rb-email-form">
-          <input inputMode="numeric" maxLength={6} value={shortcutEmailCode} placeholder="六位验证码"
-            aria-label="六位验证码" autoComplete="one-time-code"
+          <input inputMode="numeric" maxLength={6} value={shortcutEmailCode} placeholder="六位驗證碼"
+            aria-label="六位驗證碼" autoComplete="one-time-code"
             onChange={event => setShortcutEmailCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
           <button type="button"
             className={`rb-btn rb-email-submit${shortcutEmailBusy === "verify" ? " is-busy" : ""}`}
             disabled={shortcutEmailBusy !== null}
             onClick={() => void verifyShortcutEmailCode()}>
-            {shortcutEmailBusy === "verify" ? "验证中…" : "确认验证"}
+            {shortcutEmailBusy === "verify" ? "驗證中…" : "確認驗證"}
           </button>
         </div>
       ) : null}
@@ -877,18 +877,18 @@ export function RealityBridgeApp({ onClose, onNotice }: {
           {tab === "history" ? (
             <div className="rb-header-actions">
               {histSec === "feed" && feed.length > 0 ? (
-                <button type="button" className="rb-iconbtn rb-trash" onClick={() => setConfirmClear(true)} aria-label="清空接收记录">{RB_ICON_TRASH}</button>
+                <button type="button" className="rb-iconbtn rb-trash" onClick={() => setConfirmClear(true)} aria-label="清空接收記錄">{RB_ICON_TRASH}</button>
               ) : null}
               <button
                 type="button"
                 className="rb-iconbtn"
                 onClick={() => void syncNow()}
                 disabled={syncing || !ready}
-                aria-label="刷新"
+                aria-label="重新整理"
               ><span className="rb-refresh" style={{ transform: `rotate(${spinTurns * 360}deg)` }}>{RB_ICON_REFRESH}</span></button>
             </div>
           ) : (
-            <button type="button" className="rb-iconbtn" onClick={() => setMenuOpen(true)} aria-label="桥接设置">{RB_ICON_DOTS}</button>
+            <button type="button" className="rb-iconbtn" onClick={() => setMenuOpen(true)} aria-label="橋接設定">{RB_ICON_DOTS}</button>
           )}
         </header>
 
@@ -905,12 +905,12 @@ export function RealityBridgeApp({ onClose, onNotice }: {
           {tab === "main" ? (
             <section>
               <div className="rb-hello">
-                <h3>iOS现实桥</h3>
+                <h3>iOS現實橋</h3>
                 <button
                   type="button"
                   className="rb-add"
                   disabled={mainSec === "screen" && Boolean(screenChat.characterId)}
-                  aria-label={mainSec === "rules" ? "新建联动" : mainSec === "shortcuts" ? "新建快捷动作" : mainSec === "queries" ? "新建数据项" : screenChat.characterId ? "屏幕速聊已配置" : "配置屏幕速聊"}
+                  aria-label={mainSec === "rules" ? "新建聯動" : mainSec === "shortcuts" ? "新建快捷動作" : mainSec === "queries" ? "新建資料項" : screenChat.characterId ? "螢幕速聊已配置" : "配置螢幕速聊"}
                   onClick={() => {
                     if (mainSec === "rules") openRuleEditor(newRule(), false);
                     else if (mainSec === "shortcuts") openShortcutEditor(newShortcutAction(), false);
@@ -921,12 +921,12 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               </div>
 
               <div className="rb-tiles">
-                <div className="rb-tile"><i>云端存储</i><b className={ready ? "ok" : "warn"}>{ready ? "已连接" : "未配置"}</b></div>
-                <div className="rb-tile"><i>今日收到</i><b>{feed.filter(entry => isToday(entry.receivedAt)).length} 条</b></div>
-                <div className="rb-tile"><i>联动启用</i><b>{rules.filter(rule => rule.enabled).length} / {rules.length}</b></div>
+                <div className="rb-tile"><i>雲端儲存</i><b className={ready ? "ok" : "warn"}>{ready ? "已連線" : "未配置"}</b></div>
+                <div className="rb-tile"><i>今日收到</i><b>{feed.filter(entry => isToday(entry.receivedAt)).length} 條</b></div>
+                <div className="rb-tile"><i>聯動啟用</i><b>{rules.filter(rule => rule.enabled).length} / {rules.length}</b></div>
               </div>
               {!ready ? (
-                <p className="rb-hint" style={{ padding: "8px 4px 0" }}>请前往「设置 → 数据管理 → 云端备份」填写 Supabase 配置；现实桥与云端备份共用同一存储空间。</p>
+                <p className="rb-hint" style={{ padding: "8px 4px 0" }}>請前往「設定 → 資料管理 → 雲端備份」填寫 Supabase 配置；現實橋與雲端備份共用同一儲存空間。</p>
               ) : null}
 
             </section>
@@ -938,9 +938,9 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                 <>
                   {feed.length === 0 ? (
                     <div className="rb-empty">
-                      <b>还没有收到数据</b>
-                      <p>在「设置」页新建联动，向导会带你完成快捷指令配置；运行一次后点右上角刷新。</p>
-                      <button type="button" className="rb-btn" onClick={() => { setMainSec("rules"); setTab("main"); }}>去创建联动</button>
+                      <b>還沒有收到資料</b>
+                      <p>在「設定」頁新建聯動，嚮導會帶你完成快捷指令配置；執行一次後點右上角重新整理。</p>
+                      <button type="button" className="rb-btn" onClick={() => { setMainSec("rules"); setTab("main"); }}>去建立聯動</button>
                     </div>
                   ) : feed.slice(0, 20).map(entry => (
                     <div key={entry.id + entry.receivedAt} className="rb-card rb-feed-item">
@@ -949,21 +949,21 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         <span className="rb-time">{fmtTime(entry.receivedAt)}</span>
                       </div>
                       <p className="rb-payload">{(entry.processed || entry.payload).slice(0, 120)}</p>
-                      <p className="rb-meta">{entry.actions.join("、")}{entry.error ? ` · 出了点问题：${entry.error}` : ""}</p>
+                      <p className="rb-meta">{entry.actions.join("、")}{entry.error ? ` · 出了點問題：${entry.error}` : ""}</p>
                     </div>
                   ))}
                 </>
               ) : (
                 recentCommands.length === 0 ? (
                   <div className="rb-empty">
-                    <b>还没有调用记录</b>
-                    <p>角色调用快捷动作后，这里会显示每条命令的执行状态。</p>
+                    <b>還沒有呼叫記錄</b>
+                    <p>角色呼叫快捷動作後，這裡會顯示每條命令的執行狀態。</p>
                   </div>
                 ) : (
                   recentCommands.map(command => (
                     <div className="rb-card rb-feed-item" key={command.id}>
                       <div className="rb-feed-head">
-                        <span className="rb-type">{command.deliveryMode === "email" ? "邮件" : "推送"}</span>
+                        <span className="rb-type">{command.deliveryMode === "email" ? "郵件" : "推送"}</span>
                         <span className="rb-time">{fmtTime(command.createdAt)}</span>
                       </div>
                       <p className="rb-payload rb-cmd-name">
@@ -986,17 +986,17 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               <>
                   <div className="rb-chipbar">
                     <div className="rb-chips">
-                      <button type="button" className={`rb-chip${mainSec === "rules" ? " active" : ""}`} onClick={() => setMainSec("rules")}>自动联动</button>
-                      <button type="button" className={`rb-chip${mainSec === "shortcuts" ? " active" : ""}`} onClick={() => setMainSec("shortcuts")}>快捷动作</button>
-                      <button type="button" className={`rb-chip${mainSec === "queries" ? " active" : ""}`} onClick={() => setMainSec("queries")}>主动查询</button>
-                      <button type="button" className={`rb-chip${mainSec === "screen" ? " active" : ""}`} onClick={() => setMainSec("screen")}>屏幕速聊</button>
+                      <button type="button" className={`rb-chip${mainSec === "rules" ? " active" : ""}`} onClick={() => setMainSec("rules")}>自動聯動</button>
+                      <button type="button" className={`rb-chip${mainSec === "shortcuts" ? " active" : ""}`} onClick={() => setMainSec("shortcuts")}>快捷動作</button>
+                      <button type="button" className={`rb-chip${mainSec === "queries" ? " active" : ""}`} onClick={() => setMainSec("queries")}>主動查詢</button>
+                      <button type="button" className={`rb-chip${mainSec === "screen" ? " active" : ""}`} onClick={() => setMainSec("screen")}>螢幕速聊</button>
                     </div>
                   </div>
                   {mainSec === "rules" ? (rules.length === 0 ? (
                     <div className="rb-empty">
-                      <b>还没有联动</b>
-                      <p>联动会在收到指定信号时自动执行动作，例如收到银行短信时告知角色并等待回复。</p>
-                      <button type="button" className="rb-btn" onClick={() => openRuleEditor(newRule(), false)}>新建联动</button>
+                      <b>還沒有聯動</b>
+                      <p>聯動會在收到指定訊號時自動執行動作，例如收到銀行簡訊時告知角色並等待回覆。</p>
+                      <button type="button" className="rb-btn" onClick={() => openRuleEditor(newRule(), false)}>新建聯動</button>
                     </div>
                   ) : (
                     <div className="rb-grid">
@@ -1011,12 +1011,12 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                           >
                             <div className="rb-rtop">
                               <span className="rb-icchip">{ruleIcon(rule)}</span>
-                              {fired ? <span className="rb-fired-tag">{fmtHM(lastRun)} 已触发</span> : null}
+                              {fired ? <span className="rb-fired-tag">{fmtHM(lastRun)} 已觸發</span> : null}
                             </div>
-                            <b>{rule.name || `当收到「${rule.matchType}」`}</b>
+                            <b>{rule.name || `當收到「${rule.matchType}」`}</b>
                             <p className="rb-rsum">{summarize(rule)}</p>
                             <div className="rb-rfoot">
-                              <span className="rb-rstate">{rule.enabled ? "开启" : "已停用"}</span>
+                              <span className="rb-rstate">{rule.enabled ? "開啟" : "已停用"}</span>
                               <button
                                 type="button"
                                 className={`rb-switch small ${rule.enabled ? "on" : ""}`}
@@ -1024,7 +1024,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                                   event.stopPropagation();
                                   persistRules(rules.map(r => r.id === rule.id ? { ...r, enabled: !r.enabled } : r));
                                 }}
-                                aria-label="启用联动"
+                                aria-label="啟用聯動"
                               />
                             </div>
                           </div>
@@ -1035,9 +1035,9 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
                   {mainSec === "shortcuts" ? (shortcutActions.length === 0 ? (
                     <div className="rb-empty">
-                      <b>还没有快捷动作</b>
-                      <p>把角色工具绑定到你已有的 iOS 快捷指令。角色调用时会发系统通知，轻点后运行。</p>
-                      <button type="button" className="rb-btn" onClick={() => openShortcutEditor(newShortcutAction(), false)}>新建快捷动作</button>
+                      <b>還沒有快捷動作</b>
+                      <p>把角色工具繫結到你已有的 iOS 快捷指令。角色呼叫時會發系統通知，輕點後執行。</p>
+                      <button type="button" className="rb-btn" onClick={() => openShortcutEditor(newShortcutAction(), false)}>新建快捷動作</button>
                     </div>
                   ) : (
                     <div className="rb-grid">
@@ -1046,12 +1046,12 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                           onClick={() => openShortcutEditor({ ...action }, true)}>
                           <div className="rb-rtop">
                             <span className="rb-icchip">{RB_ICON_PHONE}</span>
-                            <span className="rb-type">{action.deliveryMode === "email" ? "邮件自动" : "通知点击"}</span>
+                            <span className="rb-type">{action.deliveryMode === "email" ? "郵件自動" : "通知點選"}</span>
                           </div>
                           <b>{action.name}</b>
                           <p className="rb-rsum">{action.shortcutName} · {action.description}</p>
                           <div className="rb-rfoot">
-                            <span className="rb-rstate">{action.resultMode === "none" ? "不等待结果" : action.resultMode === "image" ? "回传图片" : "回传文本"}</span>
+                            <span className="rb-rstate">{action.resultMode === "none" ? "不等待結果" : action.resultMode === "image" ? "回傳圖片" : "回傳文本"}</span>
                             <button
                               type="button"
                               className={`rb-switch small ${action.enabled ? "on" : ""}`}
@@ -1059,7 +1059,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                                 event.stopPropagation();
                                 persistShortcutActions(shortcutActions.map(item => item.id === action.id ? { ...item, enabled: !item.enabled } : item));
                               }}
-                              aria-label="启用快捷动作"
+                              aria-label="啟用快捷動作"
                             />
                           </div>
                         </div>
@@ -1069,9 +1069,9 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
                   {mainSec === "queries" ? (dataItems.length === 0 ? (
                     <div className="rb-empty">
-                      <b>还没有数据项</b>
-                      <p>定义数据项后，角色即可查询手机的实时状态，需配合快捷指令定期上传，配置方法见教程。</p>
-                      <button type="button" className="rb-btn" onClick={() => openDataItemEditor(newDataItem(), false)}>新建数据项</button>
+                      <b>還沒有資料項</b>
+                      <p>定義資料項後，角色即可查詢手機的即時狀態，需配合快捷指令定期上傳，配置方法見教程。</p>
+                      <button type="button" className="rb-btn" onClick={() => openDataItemEditor(newDataItem(), false)}>新建資料項</button>
                     </div>
                   ) : (
                     <>
@@ -1082,9 +1082,9 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                               <span className="rb-type">{item.key}</span>
                             </div>
                             <b>{item.name}</b>
-                            <p className="rb-rsum">{item.description || "（未填写说明）"}</p>
+                            <p className="rb-rsum">{item.description || "（未填寫說明）"}</p>
                             <div className="rb-rfoot">
-                              <button type="button" className="rb-link" onClick={event => { event.stopPropagation(); copy(stateUrl(item.key), "上传地址"); }}>复制上传地址</button>
+                              <button type="button" className="rb-link" onClick={event => { event.stopPropagation(); copy(stateUrl(item.key), "上傳地址"); }}>複製上傳地址</button>
                             </div>
                           </div>
                         ))}
@@ -1098,33 +1098,33 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         <div className={`rb-rcard${screenChat.enabled ? "" : " off"}`} onClick={() => openScreenChatEditor(true)}>
                           <div className="rb-rtop">
                             <span className="rb-icchip">{RB_ICON_CHAT}</span>
-                            <span className="rb-type">{personalScreenChatReady ? "个人云已连接" : "需要更新个人云"}</span>
+                            <span className="rb-type">{personalScreenChatReady ? "個人雲已連線" : "需要更新個人雲"}</span>
                           </div>
-                          <b>屏幕速聊</b>
-                          <p className="rb-rsum">双击悬浮球，把当前屏幕交给 {charName(screenChat.characterId)}，并在系统弹窗里连续聊天。</p>
+                          <b>螢幕速聊</b>
+                          <p className="rb-rsum">雙擊懸浮球，把當前螢幕交給 {charName(screenChat.characterId)}，並在系統彈窗裡連續聊天。</p>
                           <div className="rb-rfoot">
-                            <span className="rb-rstate">{screenChat.enabled ? "开启" : "已停用"}</span>
+                            <span className="rb-rstate">{screenChat.enabled ? "開啟" : "已停用"}</span>
                             <button
                               type="button"
                               className={`rb-switch small ${screenChat.enabled ? "on" : ""}`}
                               onClick={event => {
                                 event.stopPropagation();
                                 if (!screenChat.enabled && !personalScreenChatReady) {
-                                  onNotice?.(personalPushActive ? "请先重新部署最新版个人云" : "请先部署个人云");
+                                  onNotice?.(personalPushActive ? "請先重新部署最新版個人雲" : "請先部署個人雲");
                                   return;
                                 }
                                 updateScreenChat({ enabled: !screenChat.enabled });
                               }}
-                              aria-label={screenChat.enabled ? "停用屏幕速聊" : "启用屏幕速聊"}
+                              aria-label={screenChat.enabled ? "停用螢幕速聊" : "啟用螢幕速聊"}
                             />
                           </div>
                         </div>
                       </div>
                     ) : (
                       <div className="rb-empty">
-                        <b>还没有配置屏幕速聊</b>
-                        <p>双击 iPhone 悬浮球，把当前屏幕发给角色，并直接在系统弹窗里连续聊天。</p>
-                        <button type="button" className="rb-btn" onClick={() => openScreenChatEditor(false)}>开始配置</button>
+                        <b>還沒有配置螢幕速聊</b>
+                        <p>雙擊 iPhone 懸浮球，把當前螢幕發給角色，並直接在系統彈窗裡連續聊天。</p>
+                        <button type="button" className="rb-btn" onClick={() => openScreenChatEditor(false)}>開始配置</button>
                       </div>
                     )
                   ) : null}
@@ -1137,15 +1137,15 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         {confirmClear ? (
           <div className="rb-modal-mask rb-menu-mask" onClick={() => setConfirmClear(false)}>
             <div className="rb-modal rb-glass-modal" onClick={event => event.stopPropagation()}>
-              <b className="rb-modal-title">清空接收记录？</b>
-              <p className="rb-help">只删除本地流水列表；已执行的动作（写入的消息、记忆、日历）不受影响。</p>
+              <b className="rb-modal-title">清空接收記錄？</b>
+              <p className="rb-help">只刪除本地流水列表；已執行的動作（寫入的訊息、記憶、日曆）不受影響。</p>
               <div className="rb-editor-btns">
                 <button type="button" className="rb-btn ghost" onClick={() => setConfirmClear(false)}>取消</button>
                 <button type="button" className="rb-btn ghost danger" onClick={() => {
                   clearBridgeFeed();
                   setFeed([]);
                   setConfirmClear(false);
-                  onNotice?.("接收记录已清空");
+                  onNotice?.("接收記錄已清空");
                 }}>清空</button>
               </div>
             </div>
@@ -1155,18 +1155,18 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         {menuOpen ? (
           <div className="rb-modal-mask rb-menu-mask" onClick={() => setMenuOpen(false)}>
             <div className="rb-modal rb-glass-modal" onClick={event => event.stopPropagation()}>
-              <b className="rb-modal-title">桥接设置</b>
+              <b className="rb-modal-title">橋接設定</b>
               <div className="rb-main-row">
                 <span className="rb-icchip">{RB_ICON_PHONE}</span>
                 <div className="rb-main-text">
-                  <b>接收快捷指令消息</b>
-                  <p>{ready ? "应用打开或后台保活期间自动接收" : "请先配置云端存储（设置 → 数据管理 → 云端备份）"}</p>
+                  <b>接收快捷指令訊息</b>
+                  <p>{ready ? "應用開啟或後臺保活期間自動接收" : "請先配置雲端儲存（設定 → 資料管理 → 雲端備份）"}</p>
                 </div>
                 <button
                   type="button"
                   className={`rb-switch ${settings.enabled ? "on" : ""}`}
                   onClick={() => updateSettings({ enabled: !settings.enabled })}
-                  aria-label="接收快捷指令消息"
+                  aria-label="接收快捷指令訊息"
                 />
               </div>
               {settings.enabled ? (
@@ -1184,14 +1184,14 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               <div className="rb-main-row">
                 <span className="rb-icchip">{RB_ICON_BROADCAST}</span>
                 <div className="rb-main-text">
-                  <b>允许自定义APP订阅</b>
-                  <p>每条收到的数据都转发给订阅了 bridge.data 的自定义APP</p>
+                  <b>允許自定義APP訂閱</b>
+                  <p>每條收到的資料都轉發給訂閱了 bridge.data 的自定義APP</p>
                 </div>
                 <button
                   type="button"
                   className={`rb-switch ${settings.broadcastToApps ? "on" : ""}`}
                   onClick={() => updateSettings({ broadcastToApps: !settings.broadcastToApps })}
-                  aria-label="允许自定义APP订阅"
+                  aria-label="允許自定義APP訂閱"
                 />
               </div>
             </div>
@@ -1201,7 +1201,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         {editing ? (
           <div className="rb-modal-mask" onClick={() => setEditing(null)}>
           <div className="rb-modal rb-editor" onClick={event => event.stopPropagation()}>
-            <b className="rb-modal-title">{isExistingRule ? "编辑联动" : "新建联动"}</b>
+            <b className="rb-modal-title">{isExistingRule ? "編輯聯動" : "新建聯動"}</b>
 
             <div className="rb-wiz-steps">
               {[1, 2, 3, 4, 5, 6].map(n => (
@@ -1221,16 +1221,16 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
             {wizStep === 1 ? (
               <div className="rb-wiz-page">
-                <p className="rb-wiz-intro">联动的作用：当 iPhone 发来某个信号时，自动执行你安排好的动作。开始前先确认数据管道已接通。</p>
+                <p className="rb-wiz-intro">聯動的作用：當 iPhone 發來某個訊號時，自動執行你安排好的動作。開始前先確認資料管道已接通。</p>
                 {ready ? (
-                  <div className="rb-wiz-ok">✓ 云端存储已连接，这一步自动完成</div>
+                  <div className="rb-wiz-ok">✓ 雲端儲存已連線，這一步自動完成</div>
                 ) : (
                   <>
-                    <div className="rb-wiz-warn">尚未配置云端存储</div>
-                    <p className="rb-help">前往「设置 → 数据管理 → 云端备份」填写 Supabase 项目地址与密钥。现实桥与云端备份共用同一个存储空间，无需重复配置。</p>
+                    <div className="rb-wiz-warn">尚未配置雲端儲存</div>
+                    <p className="rb-help">前往「設定 → 資料管理 → 雲端備份」填寫 Supabase 專案地址與金鑰。現實橋與雲端備份共用同一個儲存空間，無需重複配置。</p>
                   </>
                 )}
-                <p className="rb-hint">iPhone 那头还需要一个负责上传数据的快捷指令；如果还没创建，下一步会给你指引。</p>
+                <p className="rb-hint">iPhone 那頭還需要一個負責上傳資料的快捷指令；如果還沒建立，下一步會給你指引。</p>
               </div>
             ) : null}
 
@@ -1238,29 +1238,29 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               <div className="rb-wiz-page">
                 {feedSignals.length > 0 ? (
                   <>
-                    <div className="rb-wiz-ok">✓ 已收到过信号，说明快捷指令在正常工作，可直接下一步</div>
+                    <div className="rb-wiz-ok">✓ 已收到過訊號，說明快捷指令在正常工作，可直接下一步</div>
                     <details className="rb-more">
-                      <summary>需要再建一条快捷指令？展开教程</summary>
+                      <summary>需要再建一條快捷指令？展開教程</summary>
                       <div className="rb-more-body">{shortcutSteps}</div>
                     </details>
                   </>
                 ) : (
                   <>
-                    <p className="rb-wiz-tip">在 iPhone 的「快捷指令」里创建一个上传数据的自动化：</p>
+                    <p className="rb-wiz-tip">在 iPhone 的「快捷指令」裡建立一個上傳資料的自動化：</p>
                     {shortcutSteps}
-                    <p className="rb-hint">创建好后手动运行一次发送测试数据，下一步就能直接点选它的信号名。</p>
+                    <p className="rb-hint">建立好後手動執行一次傳送測試資料，下一步就能直接點選它的訊號名。</p>
                   </>
                 )}
                 <details className="rb-more">
-                  <summary>可选：离线增强（小手机关着也能触发）</summary>
+                  <summary>可選：離線增強（小手機關著也能觸發）</summary>
                   <div className="rb-more-body">
-                    <p className="rb-hint">在这条自动化的「获取 URL 内容」（上传数据）之后，<b>再添加一个「获取 URL 内容」</b>，以 GET 方法请求以下地址（无需任何头部与请求体）。加上后，小手机完全关闭时，带「让TA回话」的联动会由服务端代为执行、回复通过系统通知推送；小手机在线时服务端自动让位，没有任何副作用。</p>
+                    <p className="rb-hint">在這條自動化的「獲取 URL 內容」（上傳資料）之後，<b>再新增一個「獲取 URL 內容」</b>，以 GET 方法請求以下地址（無需任何頭部與請求體）。加上後，小手機完全關閉時，帶「讓TA回話」的聯動會由服務端代為執行、回覆通過系統通知推送；小手機線上時服務端自動讓位，沒有任何副作用。</p>
                     {wakeUrl ? (
-                      <div className="rb-code" onClick={() => copy(wakeUrl, "唤醒地址")}><code>{wakeUrl}</code><span className="rb-copy">复制</span></div>
+                      <div className="rb-code" onClick={() => copy(wakeUrl, "喚醒地址")}><code>{wakeUrl}</code><span className="rb-copy">複製</span></div>
                     ) : (
-                      <p className="rb-hint">（登录账号后这里会生成你的专属唤醒地址）</p>
+                      <p className="rb-hint">（登入賬號後這裡會生成你的專屬喚醒地址）</p>
                     )}
-                    <p className="rb-hint">前提：聊天设置已开启「离线推送」。唤醒地址含你的专属令牌，请勿分享。</p>
+                    <p className="rb-hint">前提：聊天設定已開啟「離線推送」。喚醒地址含你的專屬令牌，請勿分享。</p>
                   </div>
                 </details>
               </div>
@@ -1270,7 +1270,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
             <div className="rb-wiz-page">
             {feedSignals.length > 0 ? (
               <>
-                <p className="rb-wiz-tip">从最近收到过的信号里点选，保证和快捷指令那头一致：</p>
+                <p className="rb-wiz-tip">從最近收到過的訊號裡點選，保證和快捷指令那頭一致：</p>
                 <div className="rb-signal-chips">
                   {feedSignals.map(signal => (
                     <button
@@ -1283,40 +1283,40 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                 </div>
               </>
             ) : (
-              <p className="rb-help">还没收到过信号。回上一步照教程创建快捷指令，并在 iPhone 上手动运行一次。</p>
+              <p className="rb-help">還沒收到過訊號。回上一步照教程建立快捷指令，並在 iPhone 上手動執行一次。</p>
             )}
             <button type="button" className="rb-btn ghost" disabled={syncing || !ready} onClick={() => void syncNow()}>
-              {syncing ? "正在刷新…" : "刚发了测试数据？点此刷新"}
+              {syncing ? "正在重新整理…" : "剛發了測試資料？點此重新整理"}
             </button>
-            <label>信号名
-              <input value={editing.matchType} maxLength={60} placeholder="例如 duanxin（要和快捷指令里填的一致）"
+            <label>訊號名
+              <input value={editing.matchType} maxLength={60} placeholder="例如 duanxin（要和快捷指令裡填的一致）"
                 onChange={event => setEditing({ ...editing, matchType: event.target.value })} />
             </label>
-            <p className="rb-hint">信号名是你给这类消息起的名字。填 * 表示什么消息都算。</p>
-            <label>触发间隔
+            <p className="rb-hint">訊號名是你給這類訊息起的名字。填 * 表示什麼訊息都算。</p>
+            <label>觸發間隔
               <select
                 value={editing.cooldownMinutes ?? 0}
                 onChange={event => setEditing({ ...editing, cooldownMinutes: Number(event.target.value) || 0 })}
               >
-                <option value={0}>不限制，每次都触发</option>
-                <option value={5}>5 分钟内只触发一次</option>
-                <option value={15}>15 分钟内只触发一次</option>
-                <option value={30}>30 分钟内只触发一次</option>
-                <option value={60}>1 小时内只触发一次</option>
-                <option value={180}>3 小时内只触发一次</option>
-                <option value={720}>12 小时内只触发一次</option>
-                <option value={1440}>24 小时内只触发一次</option>
+                <option value={0}>不限制，每次都觸發</option>
+                <option value={5}>5 分鐘內只觸發一次</option>
+                <option value={15}>15 分鐘內只觸發一次</option>
+                <option value={30}>30 分鐘內只觸發一次</option>
+                <option value={60}>1 小時內只觸發一次</option>
+                <option value={180}>3 小時內只觸發一次</option>
+                <option value={720}>12 小時內只觸發一次</option>
+                <option value={1440}>24 小時內只觸發一次</option>
               </select>
             </label>
-            <p className="rb-hint">短时间反复收到同一信号（比如一小时内多次打开某个 APP）时，间隔内的重复消息只存档，不再打扰角色。</p>
+            <p className="rb-hint">短時間反覆收到同一訊號（比如一小時內多次開啟某個 APP）時，間隔內的重複訊息只存檔，不再打擾角色。</p>
             </div>
             ) : null}
 
             {wizStep === 4 ? (
             <div className="rb-wiz-page">
-            <p className="rb-wiz-tip">收到的原始内容（比如整条短信）交给角色前，可以先加工一下：</p>
+            <p className="rb-wiz-tip">收到的原始內容（比如整條簡訊）交給角色前，可以先加工一下：</p>
             <div className="rb-seg">
-              {([["raw", "原样使用"], ["template", "套个句式"], ["ai", "AI 先处理"]] as const).map(([mode, label]) => (
+              {([["raw", "原樣使用"], ["template", "套個句式"], ["ai", "AI 先處理"]] as const).map(([mode, label]) => (
                 <button
                   key={mode}
                   type="button"
@@ -1326,14 +1326,14 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               ))}
             </div>
             {editing.process.mode === "template" ? (
-              <label>句式（{"{payload}"} 代表收到的内容）
+              <label>句式（{"{payload}"} 代表收到的內容）
                 <input value={editing.process.template ?? ""} placeholder="例：我今天走了 {payload} 步"
                   onChange={event => setEditing({ ...editing, process: { ...editing.process, template: event.target.value } })} />
               </label>
             ) : null}
             {editing.process.mode === "ai" ? (
-              <label>告诉 AI 怎么处理
-                <textarea value={editing.process.prompt ?? ""} rows={2} placeholder="例：把这条银行短信浓缩成「花了多少钱、在哪花的」一句话"
+              <label>告訴 AI 怎麼處理
+                <textarea value={editing.process.prompt ?? ""} rows={2} placeholder="例：把這條銀行簡訊濃縮成「花了多少錢、在哪花的」一句話"
                   onChange={event => setEditing({ ...editing, process: { ...editing.process, prompt: event.target.value } })} />
               </label>
             ) : null}
@@ -1342,7 +1342,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
             {wizStep === 5 ? (
             <div className="rb-wiz-page">
-            <p className="rb-wiz-tip">收到信号后要做的事，可多选：</p>
+            <p className="rb-wiz-tip">收到訊號後要做的事，可多選：</p>
 
             <div className="rb-action">
               <label className="rb-check">
@@ -1356,7 +1356,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         : undefined,
                     },
                   })} />
-                告诉一个角色
+                告訴一個角色
               </label>
               {editing.actions.chat ? (
                 <div className="rb-action-body grid2">
@@ -1368,14 +1368,14 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                     <label className="rb-check small">
                       <input type="checkbox" checked={editing.actions.chat.requestReply}
                         onChange={event => setEditing({ ...editing, actions: { ...editing.actions, chat: { ...editing.actions.chat!, requestReply: event.target.checked } } })} />
-                      让TA回话
+                      讓TA回話
                     </label>
                   ) : <span aria-hidden="true" />}
                   <select value={editing.actions.chat.role}
                     onChange={event => setEditing({ ...editing, actions: { ...editing.actions, chat: { ...editing.actions.chat!, role: event.target.value as "user" | "assistant" | "system" } } })}>
-                    <option value="user">显示为我说的</option>
-                    <option value="assistant">显示为TA说的</option>
-                    <option value="system">显示为旁白小字</option>
+                    <option value="user">顯示為我說的</option>
+                    <option value="assistant">顯示為TA說的</option>
+                    <option value="system">顯示為旁白小字</option>
                   </select>
                   <select value={editing.actions.chat.historyRole ?? ""}
                     onChange={event => setEditing({
@@ -1388,10 +1388,10 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         },
                       },
                     })}>
-                    <option value="">TA记成：跟显示一致</option>
-                    <option value="user">TA记成：我说的话</option>
-                    <option value="assistant">TA记成：自己说的话</option>
-                    <option value="system">TA记成：发生的事件</option>
+                    <option value="">TA記成：跟顯示一致</option>
+                    <option value="user">TA記成：我說的話</option>
+                    <option value="assistant">TA記成：自己說的話</option>
+                    <option value="system">TA記成：發生的事件</option>
                   </select>
                 </div>
               ) : null}
@@ -1404,7 +1404,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                     ...editing,
                     actions: { ...editing.actions, memory: event.target.checked ? { characterId: characters[0]?.id ?? "", type: "long_term" } : undefined },
                   })} />
-                让角色记住这件事
+                讓角色記住這件事
               </label>
               {editing.actions.memory ? (
                 <div className="rb-action-body grid2">
@@ -1414,8 +1414,8 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                   </select>
                   <select value={editing.actions.memory.type}
                     onChange={event => setEditing({ ...editing, actions: { ...editing.actions, memory: { ...editing.actions.memory!, type: event.target.value as "long_term" | "core" } } })}>
-                    <option value="long_term">普通记忆</option>
-                    <option value="core">重要记忆</option>
+                    <option value="long_term">普通記憶</option>
+                    <option value="core">重要記憶</option>
                   </select>
                 </div>
               ) : null}
@@ -1428,7 +1428,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                     ...editing,
                     actions: { ...editing.actions, timeline: event.target.checked ? { characterId: characters[0]?.id ?? "" } : undefined },
                   })} />
-                记入和角色的短期记忆
+                記入和角色的短期記憶
               </label>
               {editing.actions.timeline ? (
                 <div className="rb-action-body grid2">
@@ -1447,7 +1447,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                     ...editing,
                     actions: { ...editing.actions, card: event.target.checked ? { characterId: characters[0]?.id ?? "" } : undefined },
                   })} />
-                做成卡片发到聊天里
+                做成卡片發到聊天裡
               </label>
               {editing.actions.card ? (
                 <div className="rb-action-body">
@@ -1466,7 +1466,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                     ...editing,
                     actions: { ...editing.actions, calendar: event.target.checked ? { direction: "future" as const, durationMinutes: 60 } : undefined },
                   })} />
-                记到今天的日历上
+                記到今天的日曆上
               </label>
               {editing.actions.calendar ? (
                 <div className="rb-action-body grid2">
@@ -1477,8 +1477,8 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                       actions: { ...editing.actions, calendar: { ...editing.actions.calendar!, direction: event.target.value === "past" ? "past" : "future", durationMinutes: editing.actions.calendar!.durationMinutes ?? 60 } },
                     })}
                   >
-                    <option value="past">记录刚过去的</option>
-                    <option value="future">记录接下来的</option>
+                    <option value="past">記錄剛過去的</option>
+                    <option value="future">記錄接下來的</option>
                   </select>
                   <select
                     value={editing.actions.calendar.durationMinutes ?? 60}
@@ -1487,12 +1487,12 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                       actions: { ...editing.actions, calendar: { ...editing.actions.calendar!, direction: editing.actions.calendar!.direction ?? "future", durationMinutes: Number(event.target.value) || 60 } },
                     })}
                   >
-                    <option value={15}>15 分钟</option>
-                    <option value={30}>30 分钟</option>
-                    <option value={60}>1 小时</option>
-                    <option value={90}>1.5 小时</option>
-                    <option value={120}>2 小时</option>
-                    <option value={180}>3 小时</option>
+                    <option value={15}>15 分鐘</option>
+                    <option value={30}>30 分鐘</option>
+                    <option value={60}>1 小時</option>
+                    <option value={90}>1.5 小時</option>
+                    <option value={120}>2 小時</option>
+                    <option value={180}>3 小時</option>
                   </select>
                 </div>
               ) : null}
@@ -1510,7 +1510,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         : undefined,
                     },
                   })} />
-                执行一个快捷动作
+                執行一個快捷動作
               </label>
               {editing.actions.shortcut ? (
                 <div className="rb-action-body">
@@ -1522,10 +1522,10 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                           <option key={item.id} value={item.id}>{item.name}</option>
                         ))}
                       </select>
-                      <p className="rb-help">命中时发出该快捷动作的运行通知，点通知即执行；App 被杀时由个人云代发。</p>
+                      <p className="rb-help">命中時發出該快捷動作的執行通知，點通知即執行；App 被殺時由個人雲代發。</p>
                     </>
                   ) : (
-                    <p className="rb-help">还没有可用的推送类快捷动作——先到「快捷动作」页创建一个。</p>
+                    <p className="rb-help">還沒有可用的推送類快捷動作——先到「快捷動作」頁建立一個。</p>
                   )}
                 </div>
               ) : null}
@@ -1537,10 +1537,10 @@ export function RealityBridgeApp({ onClose, onNotice }: {
             {wizStep === 6 ? (
               <div className="rb-wiz-page">
                 <div className="rb-wiz-summary">
-                  <b>{editing.name.trim() || `当收到「${editing.matchType.trim() || "……"}」`}</b>
+                  <b>{editing.name.trim() || `當收到「${editing.matchType.trim() || "……"}」`}</b>
                   <p>{summarize(editing)}</p>
                 </div>
-                <p className="rb-help">保存后，在 iPhone 上运行一次对应的快捷指令，再到「历史」页点右上角刷新；看到这条数据出现，说明联动已经生效。</p>
+                <p className="rb-help">儲存後，在 iPhone 上執行一次對應的快捷指令，再到「歷史」頁點右上角重新整理；看到這條資料出現，說明聯動已經生效。</p>
                 {isExistingRule ? (
                   <button
                     type="button"
@@ -1548,9 +1548,9 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                     onClick={() => {
                       persistRules(rules.filter(rule => rule.id !== editing.id));
                       setEditing(null);
-                      onNotice?.("联动已删除");
+                      onNotice?.("聯動已刪除");
                     }}
-                  >删除这条联动</button>
+                  >刪除這條聯動</button>
                 ) : null}
               </div>
             ) : null}
@@ -1563,7 +1563,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                 type="button"
                 className={`rb-wiz-next${wizStep === 3 && !editing.matchType.trim() ? " dim" : ""}`}
                 onClick={wizNext}
-                aria-label={wizStep === 6 ? "保存联动" : "下一步"}
+                aria-label={wizStep === 6 ? "儲存聯動" : "下一步"}
               >{wizStep === 6 ? RB_ICON_CHECK : RB_ICON_ARROW}</button>
             </div>
           </div>
@@ -1573,7 +1573,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         {editingShortcut ? (
           <div className="rb-modal-mask" onClick={() => setEditingShortcut(null)}>
             <div className="rb-modal rb-editor" onClick={event => event.stopPropagation()}>
-              <b className="rb-modal-title">{isExistingShortcut ? "编辑快捷动作" : "新建快捷动作"}</b>
+              <b className="rb-modal-title">{isExistingShortcut ? "編輯快捷動作" : "新建快捷動作"}</b>
 
               <div className="rb-wiz-steps">
                 {[1, 2, 3, 4, 5, 6].map(n => (
@@ -1593,13 +1593,13 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
               {swizStep === 1 ? (
                 <div className="rb-wiz-page">
-                  <p className="rb-wiz-intro">快捷动作是角色的「手」：角色调用工具后，你的 iPhone 弹出系统通知，轻点即运行对应的快捷指令，还可以把结果回传给角色。</p>
+                  <p className="rb-wiz-intro">快捷動作是角色的「手」：角色呼叫工具後，你的 iPhone 彈出系統通知，輕點即執行對應的快捷指令，還可以把結果回傳給角色。</p>
                   {ready ? (
-                    <div className="rb-wiz-ok">✓ 云端存储已连接，这一步自动完成</div>
+                    <div className="rb-wiz-ok">✓ 雲端儲存已連線，這一步自動完成</div>
                   ) : (
                     <>
-                      <div className="rb-wiz-warn">尚未配置云端存储</div>
-                      <p className="rb-help">前往「设置 → 数据管理 → 云端备份」填写 Supabase 项目地址与密钥。</p>
+                      <div className="rb-wiz-warn">尚未配置雲端儲存</div>
+                      <p className="rb-help">前往「設定 → 資料管理 → 雲端備份」填寫 Supabase 專案地址與金鑰。</p>
                     </>
                   )}
                 </div>
@@ -1607,20 +1607,20 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
               {swizStep === 2 ? (
                 <div className="rb-wiz-page">
-                  <label>工具名称（角色看到的动作名）
-                    <input value={editingShortcut.name} maxLength={30} placeholder="例如：打开微信并截图"
+                  <label>工具名稱（角色看到的動作名）
+                    <input value={editingShortcut.name} maxLength={30} placeholder="例如：開啟微信並截圖"
                       onChange={event => {
                         const value = event.target.value;
                         const follows = !editingShortcut.shortcutName.trim() || editingShortcut.shortcutName === editingShortcut.name;
                         setEditingShortcut({ ...editingShortcut, name: value, shortcutName: follows ? value : editingShortcut.shortcutName });
                       }} />
                   </label>
-                  <label>用途说明（告诉角色何时调用）
+                  <label>用途說明（告訴角色何時呼叫）
                     <textarea value={editingShortcut.description} rows={3} maxLength={300}
-                      placeholder="例如：用户允许时打开微信，等待指定秒数后截图，并把图片回传"
+                      placeholder="例如：使用者允許時開啟微信，等待指定秒數後截圖，並把圖片回傳"
                       onChange={event => setEditingShortcut({ ...editingShortcut, description: event.target.value })} />
                   </label>
-                  <p className="rb-hint">用途说明会进入角色的工具列表，是角色判断「什么时候该用它」的唯一依据，写得越具体越好。</p>
+                  <p className="rb-hint">用途說明會進入角色的工具列表，是角色判斷「什麼時候該用它」的唯一依據，寫得越具體越好。</p>
                 </div>
               ) : null}
 
@@ -1628,28 +1628,28 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                 <div className="rb-wiz-page">
                   <div className="rb-seg">
                     <button type="button" className={editingShortcut.deliveryMode === "push" ? "sel" : ""}
-                      onClick={() => setEditingShortcut({ ...editingShortcut, deliveryMode: "push" })}>系统通知</button>
+                      onClick={() => setEditingShortcut({ ...editingShortcut, deliveryMode: "push" })}>系統通知</button>
                     <button type="button" className={editingShortcut.deliveryMode === "email" ? "sel" : ""}
-                      onClick={() => setEditingShortcut({ ...editingShortcut, deliveryMode: "email" })}>邮件自动（实验）</button>
+                      onClick={() => setEditingShortcut({ ...editingShortcut, deliveryMode: "email" })}>郵件自動（實驗）</button>
                   </div>
                   {editingShortcut.deliveryMode === "push" ? (
                     <>
-                      <p className="rb-help">角色调用后，你的 iPhone 弹出系统通知，轻点通知即运行对应的快捷指令。</p>
-                      <p className="rb-hint">前提：小手机已添加到 iPhone 主屏幕，并在聊天设置中开启「离线推送」。</p>
+                      <p className="rb-help">角色呼叫後，你的 iPhone 彈出系統通知，輕點通知即執行對應的快捷指令。</p>
+                      <p className="rb-hint">前提：小手機已新增到 iPhone 主螢幕，並在聊天設定中開啟「離線推送」。</p>
                     </>
                   ) : (
                     <>
-                      <p className="rb-help">收到触发邮件时由 iOS 自动化「立即运行」，全程无需点按。实验功能：首次运行可能仍要求权限，锁屏下部分动作可能受 iOS 限制。</p>
-                      <p className="rb-hint">邮件只是动作的触发通道：角色说的话仍走离线推送送达，所以离线推送要保持开启，否则 App 关着时这条动作也不会被触发。</p>
-                      <p className="rb-wiz-tip">验证 iPhone「邮件」App 里能即时收信的邮箱（仅 iCloud / Exchange 支持实时推送）：</p>
+                      <p className="rb-help">收到觸發郵件時由 iOS 自動化「立即執行」，全程無需點按。實驗功能：首次執行可能仍要求許可權，鎖屏下部分動作可能受 iOS 限制。</p>
+                      <p className="rb-hint">郵件只是動作的觸發通道：角色說的話仍走離線推送送達，所以離線推送要保持開啟，否則 App 關著時這條動作也不會被觸發。</p>
+                      <p className="rb-wiz-tip">驗證 iPhone「郵件」App 裡能即時收信的郵箱（僅 iCloud / Exchange 支援即時推送）：</p>
                       {shortcutEmailVerifyBlock}
-                      <p className="rb-hint">还要把发件人 <button type="button" className="rb-copychip" onClick={() => copy(shortcutEmailStatus?.senderAddress || "bridge@notify.floatbubble.top", "发件人地址")}>{shortcutEmailStatus?.senderAddress || "bridge@notify.floatbubble.top"}</button> 加入邮箱白名单，防止触发邮件进垃圾箱、自动化收不到。</p>
+                      <p className="rb-hint">還要把發件人 <button type="button" className="rb-copychip" onClick={() => copy(shortcutEmailStatus?.senderAddress || "bridge@notify.floatbubble.top", "發件人地址")}>{shortcutEmailStatus?.senderAddress || "bridge@notify.floatbubble.top"}</button> 加入郵箱白名單，防止觸發郵件進垃圾箱、自動化收不到。</p>
                       <details className="rb-more">
-                        <summary>邮箱怎么开通 / 白名单怎么设</summary>
+                        <summary>郵箱怎麼開通 / 白名單怎麼設</summary>
                         <div className="rb-more-body">
-                          <p className="rb-hint"><b>iCloud 邮箱（推荐）</b>：设置 → 顶部你的名字 → iCloud → 打开“iCloud 邮件”，按提示创建 @icloud.com 地址（创建一次永久使用）。国区 Apple ID 同样支持，只是默认没开通。</p>
-                          <p className="rb-hint"><b>QQ 邮箱（Exchange 方式）</b>：先在 QQ 邮箱 App/网页「设置 → 账户」开启服务并生成<b>授权码</b>；再到 iPhone「设置 → 邮件 → 账户 → 添加账户 → Microsoft Exchange」，邮箱填 QQ 邮箱地址，密码填<b>授权码</b>（不是 QQ 密码），服务器填 ex.qq.com。用“其他(IMAP)”方式添加的邮箱最长 15 分钟才收一次信，会慢到超时。</p>
-                          <p className="rb-hint"><b>白名单</b>：QQ 邮箱在「设置 → 反垃圾 → 设置邮件地址白名单」添加发件人；iCloud 把发件人存入“通讯录”，或在“垃圾邮件”文件夹里把误判的信标记为“非垃圾邮件”。</p>
+                          <p className="rb-hint"><b>iCloud 郵箱（推薦）</b>：設定 → 頂部你的名字 → iCloud → 開啟“iCloud 郵件”，按提示建立 @icloud.com 地址（建立一次永久使用）。國區 Apple ID 同樣支援，只是預設沒開通。</p>
+                          <p className="rb-hint"><b>QQ 郵箱（Exchange 方式）</b>：先在 QQ 郵箱 App/網頁「設定 → 賬戶」開啟服務並生成<b>授權碼</b>；再到 iPhone「設定 → 郵件 → 賬戶 → 新增賬戶 → Microsoft Exchange」，郵箱填 QQ 郵箱地址，密碼填<b>授權碼</b>（不是 QQ 密碼），伺服器填 ex.qq.com。用“其他(IMAP)”方式新增的郵箱最長 15 分鐘才收一次信，會慢到超時。</p>
+                          <p className="rb-hint"><b>白名單</b>：QQ 郵箱在「設定 → 反垃圾 → 設定郵件地址白名單」添加發件人；iCloud 把發件人存入“通訊錄”，或在“垃圾郵件”資料夾裡把誤判的信標記為“非垃圾郵件”。</p>
                         </div>
                       </details>
                     </>
@@ -1660,27 +1660,27 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               {swizStep === 4 ? (
                 <div className="rb-wiz-page">
                   <fieldset className="rb-fieldset">
-                    <legend>需要角色输出的快捷指令运行参数（文本/数字）</legend>
-                    <p className="rb-hint">例如：让角色输出要发送到你真实手机备忘录的文字——参数名：memo，类型：文本，参数描述：要写入备忘录的内容。不需要参数就保持为空。</p>
+                    <legend>需要角色輸出的快捷指令執行引數（文本/數字）</legend>
+                    <p className="rb-hint">例如：讓角色輸出要傳送到你真實手機備忘錄的文字——引數名：memo，型別：文本，引數描述：要寫入備忘錄的內容。不需要引數就保持為空。</p>
                     {paramAdvanced ? (
                       <>
                         <textarea className="rb-schema-input" value={editingShortcut.parameterSchema} rows={7} maxLength={8000}
-                          aria-label="参数 JSON Schema"
+                          aria-label="引數 JSON Schema"
                           onChange={event => setEditingShortcut({ ...editingShortcut, parameterSchema: event.target.value })} />
-                        <p className="rb-hint">高级模式：直接编辑 JSON Schema。
+                        <p className="rb-hint">高階模式：直接編輯 JSON Schema。
                           <button type="button" className="rb-link" onClick={() => {
                             const rows = parseShortcutParamRows(editingShortcut.parameterSchema);
-                            if (rows === null) { onNotice?.("当前 JSON 结构较复杂，无法转为简易清单"); return; }
+                            if (rows === null) { onNotice?.("當前 JSON 結構較複雜，無法轉為簡易清單"); return; }
                             setParamRows(rows);
                             setParamAdvanced(false);
-                          }}>返回简易模式</button>
+                          }}>返回簡易模式</button>
                         </p>
                       </>
                     ) : (
                       <>
                         {paramRows.map((row, index) => (
                           <div className="rb-param-row" key={index}>
-                            <input className="rb-param-key" value={row.key} maxLength={40} placeholder="参数名（英文）"
+                            <input className="rb-param-key" value={row.key} maxLength={40} placeholder="引數名（英文）"
                               onChange={event => {
                                 const value = event.target.value.replace(/[^a-zA-Z0-9_]/g, "");
                                 const rows = paramRows.map((r, i) => i === index ? { ...r, key: value } : r);
@@ -1695,15 +1695,15 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                                 setEditingShortcut({ ...editingShortcut, parameterSchema: buildShortcutParamSchema(rows) });
                               }}>
                               <option value="string">文本</option>
-                              <option value="number">数字</option>
+                              <option value="number">數字</option>
                             </select>
-                            <input className="rb-param-desc" value={row.description} maxLength={120} placeholder="参数描述"
+                            <input className="rb-param-desc" value={row.description} maxLength={120} placeholder="引數描述"
                               onChange={event => {
                                 const rows = paramRows.map((r, i) => i === index ? { ...r, description: event.target.value } : r);
                                 setParamRows(rows);
                                 setEditingShortcut({ ...editingShortcut, parameterSchema: buildShortcutParamSchema(rows) });
                               }} />
-                            <button type="button" className="rb-param-remove" aria-label="删除参数"
+                            <button type="button" className="rb-param-remove" aria-label="刪除引數"
                               onClick={() => {
                                 const rows = paramRows.filter((_, i) => i !== index);
                                 setParamRows(rows);
@@ -1714,31 +1714,31 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         <button type="button" className="rb-btn rb-param-add" onClick={() => {
                           const rows = [...paramRows, { key: "", type: "string" as const, description: "" }];
                           setParamRows(rows);
-                        }}>＋ 添加参数</button>
-                        <p className="rb-hint">参数会自动生成 JSON 定义，运行时作为「快捷指令输入」传入。
-                          <button type="button" className="rb-link" onClick={() => setParamAdvanced(true)}>高级：编辑 JSON</button>
+                        }}>＋ 新增引數</button>
+                        <p className="rb-hint">引數會自動生成 JSON 定義，執行時作為「快捷指令輸入」傳入。
+                          <button type="button" className="rb-link" onClick={() => setParamAdvanced(true)}>高階：編輯 JSON</button>
                         </p>
                       </>
                     )}
                   </fieldset>
-                  <label>执行结果
+                  <label>執行結果
                     <select value={editingShortcut.resultMode}
                       onChange={event => setEditingShortcut({ ...editingShortcut, resultMode: event.target.value as BridgeShortcutAction["resultMode"] })}>
-                      <option value="none">发出后立即返回，不等待结果</option>
-                      <option value="text">等待快捷指令回传文本</option>
-                      <option value="image">等待快捷指令上传图片（可附文字）</option>
+                      <option value="none">發出後立即返回，不等待結果</option>
+                      <option value="text">等待快捷指令回傳文本</option>
+                      <option value="image">等待快捷指令上傳圖片（可附文字）</option>
                     </select>
                   </label>
                   {editingShortcut.resultMode !== "none" ? (
-                    <label>等待回传时长
+                    <label>等待回傳時長
                       <select value={editingShortcut.expiresInSeconds}
                         onChange={event => setEditingShortcut({ ...editingShortcut, expiresInSeconds: Number(event.target.value) })}>
                         <option value={30}>30 秒</option>
-                        <option value={60}>1 分钟</option>
-                        <option value={120}>2 分钟</option>
-                        <option value={300}>5 分钟</option>
-                        <option value={600}>10 分钟（邮件模式推荐）</option>
-                        <option value={900}>15 分钟</option>
+                        <option value={60}>1 分鐘</option>
+                        <option value={120}>2 分鐘</option>
+                        <option value={300}>5 分鐘</option>
+                        <option value={600}>10 分鐘（郵件模式推薦）</option>
+                        <option value={900}>15 分鐘</option>
                       </select>
                     </label>
                   ) : null}
@@ -1754,26 +1754,26 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                 const lastNo = emailNo + (isEmailMode ? 1 : 0);
                 return (
                   <div className="rb-wiz-page">
-                    <p className="rb-wiz-tip">按这份清单在 iPhone「快捷指令」App 里创建（内容根据你前几步的选择生成）：</p>
-                    <label>快捷指令名称（默认与工具名一致，可改）
-                      <input value={editingShortcut.shortcutName} maxLength={80} placeholder="必须和“快捷指令”App 中的名称完全一致"
+                    <p className="rb-wiz-tip">按這份清單在 iPhone「快捷指令」App 裡建立（內容根據你前幾步的選擇生成）：</p>
+                    <label>快捷指令名稱（預設與工具名一致，可改）
+                      <input value={editingShortcut.shortcutName} maxLength={80} placeholder="必須和“快捷指令”App 中的名稱完全一致"
                         onChange={event => setEditingShortcut({ ...editingShortcut, shortcutName: event.target.value })} />
                     </label>
                     <div className="rb-substep">
                       <i>1</i>
                       <div className="rb-substep-body">
-                        <p><b>新建并命名</b>：在「快捷指令」标签页新建一条（注意不是自动化），名字设为 {editingShortcut.shortcutName.trim() ? (
-                          <button type="button" className="rb-copychip" onClick={() => copy(editingShortcut.shortcutName.trim(), "快捷指令名称")}>{editingShortcut.shortcutName.trim()}</button>
-                        ) : <b>（先填上方名称）</b>}（必须一字不差），然后搭好要执行的动作。</p>
+                        <p><b>新建並命名</b>：在「快捷指令」標籤頁新建一條（注意不是自動化），名字設為 {editingShortcut.shortcutName.trim() ? (
+                          <button type="button" className="rb-copychip" onClick={() => copy(editingShortcut.shortcutName.trim(), "快捷指令名稱")}>{editingShortcut.shortcutName.trim()}</button>
+                        ) : <b>（先填上方名稱）</b>}（必須一字不差），然後搭好要執行的動作。</p>
                       </div>
                     </div>
                     {hasParams ? (
                       <div className="rb-substep">
                         <i>2</i>
                         <div className="rb-substep-body">
-                          <p><b>接收参数</b>：先添加「获取文本」（输入选「快捷指令输入」），再添加「获取字典值」：字典选「文本」，键名填 {shortcutParamKeys.map((key, index) => (
-                            <Fragment key={key}>{index > 0 ? "、" : null}<button type="button" className="rb-copychip" onClick={() => copy(key, "参数名")}>{key}</button></Fragment>
-                          ))}，取到的值供后续操作使用。</p>
+                          <p><b>接收引數</b>：先新增「獲取文本」（輸入選「快捷指令輸入」），再新增「獲取字典值」：字典選「文本」，鍵名填 {shortcutParamKeys.map((key, index) => (
+                            <Fragment key={key}>{index > 0 ? "、" : null}<button type="button" className="rb-copychip" onClick={() => copy(key, "引數名")}>{key}</button></Fragment>
+                          ))}，取到的值供後續操作使用。</p>
                         </div>
                       </div>
                     ) : null}
@@ -1782,9 +1782,9 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         <i>{resultNo}</i>
                         <div className="rb-substep-body">
                           {editingShortcut.resultMode === "image" ? (
-                            <p><b>回传图片</b>：{hasParams ? null : <>先添加「获取文本」（输入选「快捷指令输入」），</>}用「获取字典值」取上传地址：字典选「文本」，键名填 <button type="button" className="rb-copychip" onClick={() => copy("resultUrl", "键名")}>resultUrl</button>；再用「获取 URL 内容」POST 到该变量。只传图：请求体选「文件」，文件选图片（≤8MB）。图+附文字（如截屏配 OCR 屏幕文字）：先对图片用「Base64 编码」，请求体选 JSON，加文本字段 <button type="button" className="rb-copychip" onClick={() => copy("image", "键名")}>image</button>（填编码结果）和 <button type="button" className="rb-copychip" onClick={() => copy("ocr", "键名")}>ocr</button>（填附带文字），文字会和图一起交给角色。</p>
+                            <p><b>回傳圖片</b>：{hasParams ? null : <>先新增「獲取文本」（輸入選「快捷指令輸入」），</>}用「獲取字典值」取上傳地址：字典選「文本」，鍵名填 <button type="button" className="rb-copychip" onClick={() => copy("resultUrl", "鍵名")}>resultUrl</button>；再用「獲取 URL 內容」POST 到該變數。只傳圖：請求體選「檔案」，檔案選圖片（≤8MB）。圖+附文字（如截圖配 OCR 螢幕文字）：先對圖片用「Base64 編碼」，請求體選 JSON，加文本欄位 <button type="button" className="rb-copychip" onClick={() => copy("image", "鍵名")}>image</button>（填編碼結果）和 <button type="button" className="rb-copychip" onClick={() => copy("ocr", "鍵名")}>ocr</button>（填附帶文字），文字會和圖一起交給角色。</p>
                           ) : (
-                            <p><b>回传文本</b>：{hasParams ? null : <>先添加「获取文本」（输入选「快捷指令输入」），</>}用「获取字典值」取上传地址：字典选「文本」，键名填 <button type="button" className="rb-copychip" onClick={() => copy("resultUrl", "键名")}>resultUrl</button>；再用「获取 URL 内容」POST 到该变量，请求体选 JSON，加文本字段 text 填结果。</p>
+                            <p><b>回傳文本</b>：{hasParams ? null : <>先新增「獲取文本」（輸入選「快捷指令輸入」），</>}用「獲取字典值」取上傳地址：字典選「文本」，鍵名填 <button type="button" className="rb-copychip" onClick={() => copy("resultUrl", "鍵名")}>resultUrl</button>；再用「獲取 URL 內容」POST 到該變數，請求體選 JSON，加文本欄位 text 填結果。</p>
                           )}
                         </div>
                       </div>
@@ -1793,18 +1793,18 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                       <div className="rb-substep">
                         <i>{emailNo}</i>
                         <div className="rb-substep-body">
-                          <p><b>建邮件自动化</b>：在「自动化」新建「电子邮件」自动化——发件人填下方地址，主题包含下方标记，选「立即运行」，动作设为运行上面这条快捷指令并把邮件正文作为输入。</p>
+                          <p><b>建郵件自動化</b>：在「自動化」新建「電子郵件」自動化——發件人填下方地址，主題包含下方標記，選「立即執行」，動作設為執行上面這條快捷指令並把郵件正文作為輸入。</p>
                           {shortcutEmailStatus?.senderAddress ? (
-                            <div className="rb-kv"><span className="rb-k">发件人</span><span style={{ wordBreak: "break-all" }}><button type="button" className="rb-copychip" onClick={() => copy(shortcutEmailStatus.senderAddress, "发件人地址")}>{shortcutEmailStatus.senderAddress}</button></span></div>
+                            <div className="rb-kv"><span className="rb-k">發件人</span><span style={{ wordBreak: "break-all" }}><button type="button" className="rb-copychip" onClick={() => copy(shortcutEmailStatus.senderAddress, "發件人地址")}>{shortcutEmailStatus.senderAddress}</button></span></div>
                           ) : null}
-                          <div className="rb-kv"><span className="rb-k">主题标记</span><span style={{ wordBreak: "break-all" }}><button type="button" className="rb-copychip" onClick={() => copy(shortcutEmailSubjectTag(editingShortcut.id), "主题标记")}>{shortcutEmailSubjectTag(editingShortcut.id)}</button></span></div>
+                          <div className="rb-kv"><span className="rb-k">主題標記</span><span style={{ wordBreak: "break-all" }}><button type="button" className="rb-copychip" onClick={() => copy(shortcutEmailSubjectTag(editingShortcut.id), "主題標記")}>{shortcutEmailSubjectTag(editingShortcut.id)}</button></span></div>
                         </div>
                       </div>
                     ) : null}
                     <div className="rb-substep">
                       <i>{lastNo}</i>
                       <div className="rb-substep-body">
-                        <p><b>先手动跑通</b>：自己运行一次，确认快捷指令本身没问题，再进入下一步测试整条链路。</p>
+                        <p><b>先手動跑通</b>：自己執行一次，確認快捷指令本身沒問題，再進入下一步測試整條鏈路。</p>
                       </div>
                     </div>
                   </div>
@@ -1814,25 +1814,25 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               {swizStep === 6 ? (
                 <div className="rb-wiz-page">
                   <div className="rb-wiz-summary">
-                    <b>{editingShortcut.name.trim() || "未命名动作"}</b>
-                    <p>{`运行「${editingShortcut.shortcutName.trim() || "……"}」 · ${editingShortcut.deliveryMode === "email" ? "邮件自动触发" : "通知点击运行"} · ${editingShortcut.resultMode === "none" ? "不等待结果" : editingShortcut.resultMode === "image" ? "回传图片" : "回传文本"}`}</p>
+                    <b>{editingShortcut.name.trim() || "未命名動作"}</b>
+                    <p>{`執行「${editingShortcut.shortcutName.trim() || "……"}」 · ${editingShortcut.deliveryMode === "email" ? "郵件自動觸發" : "通知點選執行"} · ${editingShortcut.resultMode === "none" ? "不等待結果" : editingShortcut.resultMode === "image" ? "回傳圖片" : "回傳文本"}`}</p>
                   </div>
                   <button type="button" className="rb-btn ghost" disabled={testingShortcut}
                     onClick={() => void testEditingShortcut()}>
-                    {testingShortcut ? "正在发送…" : editingShortcut.deliveryMode === "email" ? "发送测试邮件" : "发送测试通知"}
+                    {testingShortcut ? "正在傳送…" : editingShortcut.deliveryMode === "email" ? "傳送測試郵件" : "傳送測試通知"}
                   </button>
                   {testResult && (
                     <p className="rb-hint" style={{ color: testResult.ok ? "var(--c-success, #16a34a)" : "var(--c-danger, #dc2626)", wordBreak: "break-word" }} role="status">
                       {testResult.text}
                     </p>
                   )}
-                  <p className="rb-hint">建议先发一条测试确认链路通了再保存；保存后角色即可调用这个工具。</p>
+                  <p className="rb-hint">建議先發一條測試確認鏈路通了再儲存；儲存后角色即可呼叫這個工具。</p>
                   {isExistingShortcut ? (
                     <button type="button" className="rb-del-link" onClick={() => {
                       persistShortcutActions(shortcutActions.filter(item => item.id !== editingShortcut.id));
                       setEditingShortcut(null);
-                      onNotice?.("快捷动作已删除");
-                    }}>删除这个快捷动作</button>
+                      onNotice?.("快捷動作已刪除");
+                    }}>刪除這個快捷動作</button>
                   ) : null}
                 </div>
               ) : null}
@@ -1845,7 +1845,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                   type="button"
                   className={`rb-wiz-next${(swizStep === 2 && !editingShortcut.name.trim()) || (swizStep === 5 && !editingShortcut.shortcutName.trim()) ? " dim" : ""}`}
                   onClick={swizNext}
-                  aria-label={swizStep === 6 ? "保存快捷动作" : "下一步"}
+                  aria-label={swizStep === 6 ? "儲存快捷動作" : "下一步"}
                 >{swizStep === 6 ? RB_ICON_CHECK : RB_ICON_ARROW}</button>
               </div>
             </div>
@@ -1855,7 +1855,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         {editingItem ? (
           <div className="rb-modal-mask" onClick={() => setEditingItem(null)}>
             <div className="rb-modal rb-editor" onClick={event => event.stopPropagation()}>
-              <b className="rb-modal-title">{dataItems.some(item => item.id === editingItem.id) ? "编辑数据项" : "新建数据项"}</b>
+              <b className="rb-modal-title">{dataItems.some(item => item.id === editingItem.id) ? "編輯資料項" : "新建資料項"}</b>
 
               <div className="rb-wiz-steps">
                 {[1, 2, 3, 4].map(n => (
@@ -1875,13 +1875,13 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
               {dwizStep === 1 ? (
                 <div className="rb-wiz-page">
-                  <p className="rb-wiz-intro">主动查询是角色的「仪表盘」：你的 iPhone 定期上传状态快照（电量、步数……），角色聊天时可以随时调工具查看最新数据，回答自动带上更新时间。</p>
+                  <p className="rb-wiz-intro">主動查詢是角色的「儀表盤」：你的 iPhone 定期上傳狀態快照（電量、步數……），角色聊天時可以隨時調工具檢視最新資料，回答自動帶上更新時間。</p>
                   {ready ? (
-                    <div className="rb-wiz-ok">✓ 云端存储已连接，这一步自动完成</div>
+                    <div className="rb-wiz-ok">✓ 雲端儲存已連線，這一步自動完成</div>
                   ) : (
                     <>
-                      <div className="rb-wiz-warn">尚未配置云端存储</div>
-                      <p className="rb-help">前往「设置 → 数据管理 → 云端备份」填写 Supabase 项目地址与密钥。</p>
+                      <div className="rb-wiz-warn">尚未配置雲端儲存</div>
+                      <p className="rb-help">前往「設定 → 資料管理 → 雲端備份」填寫 Supabase 專案地址與金鑰。</p>
                     </>
                   )}
                 </div>
@@ -1889,17 +1889,17 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
               {dwizStep === 2 ? (
                 <div className="rb-wiz-page">
-                  <label>名称（角色看到的工具名）
-                    <input value={editingItem.name} maxLength={20} placeholder="例如：查看健康数据"
+                  <label>名稱（角色看到的工具名）
+                    <input value={editingItem.name} maxLength={20} placeholder="例如：檢視健康資料"
                       onChange={event => setEditingItem({ ...editingItem, name: event.target.value })} />
                   </label>
-                  <label>标识（决定上传地址，仅小写字母、数字、-、_）
+                  <label>標識（決定上傳地址，僅小寫字母、數字、-、_）
                     <input value={editingItem.key} maxLength={40} placeholder="例如：health"
                       onChange={event => setEditingItem({ ...editingItem, key: event.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "") })} />
                   </label>
-                  <label>说明（告诉角色这是什么数据）
+                  <label>說明（告訴角色這是什麼資料）
                     <textarea value={editingItem.description} rows={2} maxLength={200}
-                      placeholder="例如：今日步数、静息心率与昨晚睡眠时长"
+                      placeholder="例如：今日步數、靜息心率與昨晚睡眠時長"
                       onChange={event => setEditingItem({ ...editingItem, description: event.target.value })} />
                   </label>
                 </div>
@@ -1907,28 +1907,28 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
               {dwizStep === 3 ? (
                 <div className="rb-wiz-page">
-                  <p className="rb-wiz-tip">在 iPhone 上建一条定期上传数据的自动化：</p>
+                  <p className="rb-wiz-tip">在 iPhone 上建一條定期上傳資料的自動化：</p>
                   <div className="rb-substep">
                     <i>1</i>
                     <div className="rb-substep-body">
-                      <p><b>新建自动化</b>：在「快捷指令 → 自动化」新建，触发时机按数据特点选择。</p>
-                      <div className="rb-kv"><span className="rb-eg">示例</span><span>电量 → 「充电时」+「每小时」；健康数据 → 每天早晚各一次</span></div>
+                      <p><b>新建自動化</b>：在「快捷指令 → 自動化」新建，觸發時機按資料特點選擇。</p>
+                      <div className="rb-kv"><span className="rb-eg">示例</span><span>電量 → 「充電時」+「每小時」；健康資料 → 每天早晚各一次</span></div>
                     </div>
                   </div>
                   <div className="rb-substep">
                     <i>2</i>
                     <div className="rb-substep-body">
-                      <p><b>获取并上传数据</b>：先用系统动作取数据（如「获取电池电量」「查找健康样本」），再用「获取 URL 内容」以 POST 发到下方地址，请求体选 JSON，内容格式自由（例：{"{\"电量\":\"85%\",\"充电中\":\"是\"}"}）。</p>
-                      <div className="rb-code" onClick={() => copy(stateUrl(sanitizeBridgeDataKey(editingItem.key) || "标识"), "上传地址")}><code>{stateUrl(sanitizeBridgeDataKey(editingItem.key) || "标识")}</code><span className="rb-copy">复制</span></div>
+                      <p><b>獲取並上傳資料</b>：先用系統動作取資料（如「獲取電池電量」「查詢健康樣本」），再用「獲取 URL 內容」以 POST 發到下方地址，請求體選 JSON，內容格式自由（例：{"{\"電量\":\"85%\",\"充電中\":\"是\"}"}）。</p>
+                      <div className="rb-code" onClick={() => copy(stateUrl(sanitizeBridgeDataKey(editingItem.key) || "標識"), "上傳地址")}><code>{stateUrl(sanitizeBridgeDataKey(editingItem.key) || "標識")}</code><span className="rb-copy">複製</span></div>
                     </div>
                   </div>
                   <div className="rb-substep">
                     <i>3</i>
                     <div className="rb-substep-body">
-                      <p><b>设置头部</b>（两项都要）：<button type="button" className="rb-copychip" onClick={() => copy("Authorization", "头部名称")}>Authorization</button> 填下方密钥；<button type="button" className="rb-copychip" onClick={() => copy("x-upsert", "头部名称")}>x-upsert</button> 填 <button type="button" className="rb-copychip" onClick={() => copy("true", "头部值")}>true</button>（快照反复覆盖同一地址，缺它第二次上传会报 409）。</p>
-                      <div className="rb-code" onClick={() => copy(`Bearer ${config.key || ""}`, "密钥")}>
-                        <code>{config.key ? `Bearer ${config.key.slice(0, 12)}……${config.key.slice(-6)}` : "<请先完成第一步>"}</code>
-                        <span className="rb-copy">复制</span>
+                      <p><b>設定頭部</b>（兩項都要）：<button type="button" className="rb-copychip" onClick={() => copy("Authorization", "頭部名稱")}>Authorization</button> 填下方金鑰；<button type="button" className="rb-copychip" onClick={() => copy("x-upsert", "頭部名稱")}>x-upsert</button> 填 <button type="button" className="rb-copychip" onClick={() => copy("true", "頭部值")}>true</button>（快照反覆覆蓋同一地址，缺它第二次上傳會報 409）。</p>
+                      <div className="rb-code" onClick={() => copy(`Bearer ${config.key || ""}`, "金鑰")}>
+                        <code>{config.key ? `Bearer ${config.key.slice(0, 12)}……${config.key.slice(-6)}` : "<請先完成第一步>"}</code>
+                        <span className="rb-copy">複製</span>
                       </div>
                     </div>
                   </div>
@@ -1938,28 +1938,28 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               {dwizStep === 4 ? (
                 <div className="rb-wiz-page">
                   <div className="rb-wiz-summary">
-                    <b>{editingItem.name.trim() || "未命名数据项"}</b>
-                    <p>{editingItem.description.trim() || "（未填写说明）"}</p>
+                    <b>{editingItem.name.trim() || "未命名資料項"}</b>
+                    <p>{editingItem.description.trim() || "（未填寫說明）"}</p>
                   </div>
                   <button type="button" className="rb-btn ghost" disabled={dataSnapshotBusy || !ready}
                     onClick={() => void checkDataSnapshot()}>
-                    {dataSnapshotBusy ? "正在读取…" : "已上传过数据？读取看看"}
+                    {dataSnapshotBusy ? "正在讀取…" : "已上傳過資料？讀取看看"}
                   </button>
                   {dataSnapshot === "none" ? (
-                    <p className="rb-hint">还没读到数据。运行一次上一步的自动化后再试；刚上传的话等几秒。</p>
+                    <p className="rb-hint">還沒讀到資料。執行一次上一步的自動化後再試；剛上傳的話等幾秒。</p>
                   ) : dataSnapshot ? (
                     <div className="rb-wiz-snapshot">
-                      <small>{dataSnapshot.updatedAt ? `更新于 ${fmtTime(dataSnapshot.updatedAt)}` : "已读到数据"}</small>
+                      <small>{dataSnapshot.updatedAt ? `更新於 ${fmtTime(dataSnapshot.updatedAt)}` : "已讀到資料"}</small>
                       <code>{dataSnapshot.text.slice(0, 400)}</code>
                     </div>
                   ) : null}
-                  <p className="rb-hint">保存后角色即可通过工具查询这项数据（需在「工具箱 → 内置能力」启用「现实桥」）。</p>
+                  <p className="rb-hint">儲存后角色即可通過工具查詢這項資料（需在「工具箱 → 內建能力」啟用「現實橋」）。</p>
                   {dataItems.some(item => item.id === editingItem.id) ? (
                     <button type="button" className="rb-del-link" onClick={() => {
                       persistDataItems(dataItems.filter(item => item.id !== editingItem.id));
                       setEditingItem(null);
-                      onNotice?.("数据项已删除");
-                    }}>删除这个数据项</button>
+                      onNotice?.("資料項已刪除");
+                    }}>刪除這個資料項</button>
                   ) : null}
                 </div>
               ) : null}
@@ -1972,7 +1972,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                   type="button"
                   className={`rb-wiz-next${dwizStep === 2 && (!editingItem.name.trim() || !sanitizeBridgeDataKey(editingItem.key)) ? " dim" : ""}`}
                   onClick={dwizNext}
-                  aria-label={dwizStep === 4 ? "保存数据项" : "下一步"}
+                  aria-label={dwizStep === 4 ? "儲存資料項" : "下一步"}
                 >{dwizStep === 4 ? RB_ICON_CHECK : RB_ICON_ARROW}</button>
               </div>
             </div>
@@ -1982,7 +1982,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         {editingScreenChat ? (
           <div className="rb-modal-mask" onClick={() => setEditingScreenChat(null)}>
             <div className="rb-modal rb-editor" onClick={event => event.stopPropagation()}>
-              <b className="rb-modal-title">配置屏幕速聊</b>
+              <b className="rb-modal-title">配置螢幕速聊</b>
 
               <div className="rb-wiz-steps">
                 {[1, 2, 3, 4].map(n => (
@@ -2002,114 +2002,114 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
               {screenWizStep === 1 ? (
                 <div className="rb-wiz-page">
-                  <p className="rb-wiz-intro">屏幕速聊会把当前屏幕交给角色，TA 的回复以系统弹窗直接出现，还能在弹窗里继续聊，全程不用打开小手机。</p>
+                  <p className="rb-wiz-intro">螢幕速聊會把當前螢幕交給角色，TA 的回覆以系統彈窗直接出現，還能在彈窗裡繼續聊，全程不用開啟小手機。</p>
                   {personalScreenChatReady ? (
-                    <div className="rb-wiz-ok">✓ 最新版个人云已连接，这一步自动完成</div>
+                    <div className="rb-wiz-ok">✓ 最新版個人雲已連線，這一步自動完成</div>
                   ) : (
                     <>
-                      <div className="rb-wiz-warn">{personalPushActive ? "个人云版本需要更新" : "尚未部署个人云"}</div>
-                      <p className="rb-help">前往「设置 → 云服务部署」{personalPushActive ? "重新部署最新版个人云" : "完成个人云部署"}，屏幕速聊接口会随部署一起创建。</p>
+                      <div className="rb-wiz-warn">{personalPushActive ? "個人雲版本需要更新" : "尚未部署個人雲"}</div>
+                      <p className="rb-help">前往「設定 → 雲服務部署」{personalPushActive ? "重新部署最新版個人雲" : "完成個人雲部署"}，螢幕速聊介面會隨部署一起建立。</p>
                     </>
                   )}
-                  <p className="rb-hint">截图只用于当前一次 AI 生成，不保存到 Supabase；云端仅暂存尚未同步回小手机的文字消息。</p>
+                  <p className="rb-hint">截圖只用於當前一次 AI 生成，不儲存到 Supabase；雲端僅暫存尚未同步回小手機的文字訊息。</p>
                 </div>
               ) : null}
 
               {screenWizStep === 2 ? (
                 <div className="rb-wiz-page">
                   {characters.length > 0 ? (
-                    <label>谁来接弹窗
+                    <label>誰來接彈窗
                       <select
                         value={editingScreenChat.characterId}
                         onChange={event => setEditingScreenChat({ ...editingScreenChat, characterId: event.target.value })}
                       >
-                        <option value="" disabled>请选择角色</option>
+                        <option value="" disabled>請選擇角色</option>
                         {characters.map(character => <option key={character.id} value={character.id}>{character.name}</option>)}
                       </select>
                     </label>
                   ) : (
-                    <div className="rb-wiz-warn">请先在小手机里创建一个角色</div>
+                    <div className="rb-wiz-warn">請先在小手機裡建立一個角色</div>
                   )}
-                  <p className="rb-hint">屏幕速聊始终接入这个角色原有的同一个聊天窗口。换 App、隔很久再双击也不会新开对话；打开小手机后，云端暂存的问答会按顺序进入原聊天记录。</p>
+                  <p className="rb-hint">螢幕速聊始終接入這個角色原有的同一個聊天視窗。換 App、隔很久再雙擊也不會新開對話；開啟小手機後，雲端暫存的問答會按順序進入原聊天記錄。</p>
                 </div>
               ) : null}
 
               {screenWizStep === 3 ? (
                 <div className="rb-wiz-page">
-                  <p className="rb-wiz-intro">推荐直接导入已经搭好的「屏幕速聊」，导入时按提示填写你的接口地址和令牌。</p>
+                  <p className="rb-wiz-intro">推薦直接匯入已經搭好的「螢幕速聊」，匯入時按提示填寫你的介面地址和令牌。</p>
                   <a
                     className="rb-btn rb-shortcut-import"
                     href={SCREEN_CHAT_SHORTCUT_URL}
                     target="_blank"
                     rel="noreferrer noopener"
-                    aria-label="打开 iCloud 导入屏幕速聊快捷指令"
-                  >一键导入屏幕速聊</a>
+                    aria-label="開啟 iCloud 匯入螢幕速聊快捷指令"
+                  >一鍵匯入螢幕速聊</a>
                   <div>
-                    <p className="rb-wiz-tip">问题 1 · 接口地址</p>
-                    <div className="rb-code" onClick={() => copy(screenChatUrl, "接口地址")}><code>{screenChatUrl}</code><span className="rb-copy">复制</span></div>
+                    <p className="rb-wiz-tip">問題 1 · 介面地址</p>
+                    <div className="rb-code" onClick={() => copy(screenChatUrl, "介面地址")}><code>{screenChatUrl}</code><span className="rb-copy">複製</span></div>
                   </div>
                   <div>
-                    <p className="rb-wiz-tip">问题 2 · 令牌</p>
+                    <p className="rb-wiz-tip">問題 2 · 令牌</p>
                     {bridgeToken ? (
-                      <div className="rb-code" onClick={() => copy(bridgeToken, "令牌")}><code>{bridgeToken}</code><span className="rb-copy">复制</span></div>
+                      <div className="rb-code" onClick={() => copy(bridgeToken, "令牌")}><code>{bridgeToken}</code><span className="rb-copy">複製</span></div>
                     ) : (
-                      <p className="rb-hint">个人云连通后这里会显示你的专属令牌。</p>
+                      <p className="rb-hint">個人雲連通後這裡會顯示你的專屬令牌。</p>
                     )}
                   </div>
-                  <p className="rb-hint rb-screen-chat-bind-hint">导入完成后，到系统「设置 → 辅助功能 → 触控 → 辅助触控」，把「轻点两下」设为这条快捷指令。</p>
+                  <p className="rb-hint rb-screen-chat-bind-hint">匯入完成後，到系統「設定 → 輔助功能 → 觸控 → 輔助觸控」，把「輕點兩下」設為這條快捷指令。</p>
 
                   <details className="rb-more rb-screen-chat-manual">
-                    <summary>需要手动搭建？展开完整步骤</summary>
+                    <summary>需要手動搭建？展開完整步驟</summary>
                     <div className="rb-more-body">
                       <div className="rb-substep">
                         <i>1</i>
                         <div className="rb-substep-body">
-                          <p><b>新建快捷指令</b>：新建一条快捷指令（不是自动化），起名如「屏幕速聊」。</p>
+                          <p><b>新建快捷指令</b>：新建一條快捷指令（不是自動化），起名如「螢幕速聊」。</p>
                         </div>
                       </div>
                       <div className="rb-substep">
                         <i>2</i>
                         <div className="rb-substep-body">
-                          <p><b>截屏并压缩</b>：依次添加「截屏」→「调整图像大小」（宽度 960，高度自动）→「转换图像」（JPEG）→「Base64 编码」。</p>
-                          <p className="rb-hint">再加「从图像中提取文本」，输入选择调整大小后的图像，作为图像识别不可用时的兜底。</p>
+                          <p><b>截圖並壓縮</b>：依次新增「截圖」→「調整影像大小」（寬度 960，高度自動）→「轉換影像」（JPEG）→「Base64 編碼」。</p>
+                          <p className="rb-hint">再加「從影像中提取文本」，輸入選擇調整大小後的影像，作為影像識別不可用時的兜底。</p>
                         </div>
                       </div>
                       <div className="rb-substep">
                         <i>3</i>
                         <div className="rb-substep-body">
-                          <p><b>发给角色</b>：添加「获取 URL 内容」，URL 填：</p>
-                          <div className="rb-code" onClick={() => copy(screenChatUrl, "接口地址")}><code>{screenChatUrl}</code><span className="rb-copy">复制</span></div>
-                          <p>方法选 <b>POST</b>，请求体选 <b>JSON</b>，添加 4 个文本字段：
-                            <button type="button" className="rb-copychip" onClick={() => copy("token", "字段名")}>token</button> 填下方令牌、
-                            <button type="button" className="rb-copychip" onClick={() => copy("image", "字段名")}>image</button> 插入 Base64 变量、
-                            <button type="button" className="rb-copychip" onClick={() => copy("imageType", "字段名")}>imageType</button> 填 <button type="button" className="rb-copychip" onClick={() => copy("image/jpeg", "字段值")}>image/jpeg</button>、
-                            <button type="button" className="rb-copychip" onClick={() => copy("ocr", "字段名")}>ocr</button> 插入图像文本变量。</p>
+                          <p><b>發給角色</b>：新增「獲取 URL 內容」，URL 填：</p>
+                          <div className="rb-code" onClick={() => copy(screenChatUrl, "介面地址")}><code>{screenChatUrl}</code><span className="rb-copy">複製</span></div>
+                          <p>方法選 <b>POST</b>，請求體選 <b>JSON</b>，新增 4 個文本欄位：
+                            <button type="button" className="rb-copychip" onClick={() => copy("token", "欄位名")}>token</button> 填下方令牌、
+                            <button type="button" className="rb-copychip" onClick={() => copy("image", "欄位名")}>image</button> 插入 Base64 變數、
+                            <button type="button" className="rb-copychip" onClick={() => copy("imageType", "欄位名")}>imageType</button> 填 <button type="button" className="rb-copychip" onClick={() => copy("image/jpeg", "欄位值")}>image/jpeg</button>、
+                            <button type="button" className="rb-copychip" onClick={() => copy("ocr", "欄位名")}>ocr</button> 插入影像文本變數。</p>
                           {bridgeToken ? (
-                            <div className="rb-code" onClick={() => copy(bridgeToken, "令牌")}><code>{bridgeToken}</code><span className="rb-copy">复制</span></div>
+                            <div className="rb-code" onClick={() => copy(bridgeToken, "令牌")}><code>{bridgeToken}</code><span className="rb-copy">複製</span></div>
                           ) : (
-                            <p className="rb-hint">个人云连通后这里会显示你的专属令牌。</p>
+                            <p className="rb-hint">個人雲連通後這裡會顯示你的專屬令牌。</p>
                           )}
                         </div>
                       </div>
                       <div className="rb-substep">
                         <i>4</i>
                         <div className="rb-substep-body">
-                          <p><b>弹出回复</b>：从「URL 内容」获取字典值 <button type="button" className="rb-copychip" onClick={() => copy("reply", "键名")}>reply</button>，再用「显示提醒」弹出它。</p>
-                          <p className="rb-hint">也可读取 <button type="button" className="rb-copychip" onClick={() => copy("error", "键名")}>error</button>，在请求失败时显示原因。</p>
+                          <p><b>彈出回覆</b>：從「URL 內容」獲取字典值 <button type="button" className="rb-copychip" onClick={() => copy("reply", "鍵名")}>reply</button>，再用「顯示提醒」彈出它。</p>
+                          <p className="rb-hint">也可讀取 <button type="button" className="rb-copychip" onClick={() => copy("error", "鍵名")}>error</button>，在請求失敗時顯示原因。</p>
                         </div>
                       </div>
                       <div className="rb-substep">
                         <i>5</i>
                         <div className="rb-substep-body">
-                          <p><b>续聊循环</b>：添加「重复」（15 次），内部放「要求输入」→ 再次 POST 同一地址（<button type="button" className="rb-copychip" onClick={() => copy("token", "字段名")}>token</button> 与 <button type="button" className="rb-copychip" onClick={() => copy("text", "字段名")}>text</button>）→ 获取 reply →「显示提醒」。</p>
-                          <p className="rb-hint">弹窗点「取消」即可结束本次对话。</p>
+                          <p><b>續聊迴圈</b>：新增「重複」（15 次），內部放「要求輸入」→ 再次 POST 同一地址（<button type="button" className="rb-copychip" onClick={() => copy("token", "欄位名")}>token</button> 與 <button type="button" className="rb-copychip" onClick={() => copy("text", "欄位名")}>text</button>）→ 獲取 reply →「顯示提醒」。</p>
+                          <p className="rb-hint">彈窗點「取消」即可結束本次對話。</p>
                         </div>
                       </div>
                       <div className="rb-substep">
                         <i>6</i>
                         <div className="rb-substep-body">
-                          <p><b>绑定悬浮球</b>：系统「设置 → 辅助功能 → 触控 → 辅助触控」，把「轻点两下」设为这条快捷指令。</p>
-                          <p className="rb-hint">首次运行请允许网络与截屏权限；每轮回复通常需要 3～8 秒。</p>
+                          <p><b>繫結懸浮球</b>：系統「設定 → 輔助功能 → 觸控 → 輔助觸控」，把「輕點兩下」設為這條快捷指令。</p>
+                          <p className="rb-hint">首次執行請允許網路與截圖許可權；每輪迴復通常需要 3～8 秒。</p>
                         </div>
                       </div>
                     </div>
@@ -2120,23 +2120,23 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               {screenWizStep === 4 ? (
                 <div className="rb-wiz-page">
                   <div className="rb-wiz-summary">
-                    <b>屏幕速聊</b>
-                    <p>{editingScreenChat.characterId ? `${charName(editingScreenChat.characterId)} 会接收屏幕并在原聊天窗口连续回复。` : "尚未选择角色"}</p>
+                    <b>螢幕速聊</b>
+                    <p>{editingScreenChat.characterId ? `${charName(editingScreenChat.characterId)} 會接收螢幕並在原聊天視窗連續回覆。` : "尚未選擇角色"}</p>
                   </div>
                   <div className="rb-main-row">
                     <span className="rb-icchip">{RB_ICON_CHAT}</span>
                     <div className="rb-main-text">
-                      <b>启用屏幕速聊</b>
-                      <p>保存后可随时在配置卡片上暂停或恢复</p>
+                      <b>啟用螢幕速聊</b>
+                      <p>儲存後可隨時在配置卡片上暫停或恢復</p>
                     </div>
                     <button
                       type="button"
                       className={`rb-switch ${editingScreenChat.enabled ? "on" : ""}`}
                       onClick={() => setEditingScreenChat({ ...editingScreenChat, enabled: !editingScreenChat.enabled })}
-                      aria-label={editingScreenChat.enabled ? "保存后停用屏幕速聊" : "保存后启用屏幕速聊"}
+                      aria-label={editingScreenChat.enabled ? "儲存後停用螢幕速聊" : "儲存後啟用螢幕速聊"}
                     />
                   </div>
-                  <p className="rb-hint">保存只更新小手机里的配置，不会重建个人云，也不会清空已有聊天或同步记录。</p>
+                  <p className="rb-hint">儲存只更新小手機裡的配置，不會重建個人雲，也不會清空已有聊天或同步記錄。</p>
                 </div>
               ) : null}
 
@@ -2148,16 +2148,16 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                   type="button"
                   className={`rb-wiz-next${(screenWizStep === 1 && !personalScreenChatReady) || (screenWizStep === 2 && !editingScreenChat.characterId) ? " dim" : ""}`}
                   onClick={screenWizNext}
-                  aria-label={screenWizStep === 4 ? "保存屏幕速聊" : "下一步"}
+                  aria-label={screenWizStep === 4 ? "儲存螢幕速聊" : "下一步"}
                 >{screenWizStep === 4 ? RB_ICON_CHECK : RB_ICON_ARROW}</button>
               </div>
             </div>
           </div>
         ) : null}
 
-        <nav className="rb-dock" aria-label="页面切换">
-          <button type="button" className={tab === "main" ? "active" : ""} onClick={() => setTab("main")} aria-label="设置与联动">{RB_ICON_GEAR}</button>
-          <button type="button" className={tab === "history" ? "active" : ""} onClick={() => setTab("history")} aria-label="接收历史">{RB_ICON_HISTORY}</button>
+        <nav className="rb-dock" aria-label="頁面切換">
+          <button type="button" className={tab === "main" ? "active" : ""} onClick={() => setTab("main")} aria-label="設定與聯動">{RB_ICON_GEAR}</button>
+          <button type="button" className={tab === "history" ? "active" : ""} onClick={() => setTab("history")} aria-label="接收歷史">{RB_ICON_HISTORY}</button>
         </nav>
       </div>
     </div>

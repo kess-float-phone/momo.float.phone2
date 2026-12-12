@@ -155,7 +155,7 @@
 
 /* ── Status bar ── */
 
-/* --status-bar-color 跟随全局文字色，自动适应明暗背景 */
+/* --status-bar-color 跟隨全域性文字色，自動適應明暗背景 */
 .phone-shell {
   --status-bar-color: var(--c-text-title, #1a1a1a);
 }
@@ -278,10 +278,10 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
-/* 仅桌面态外扩吃掉壳的 12px 内边距：图标/组件的投影原本渗入内边距区、
-   在工作区 overflow 裁剪边上被生硬截断，形成一条纵向"背景接缝"。外扩后
-   裁剪边与屏幕边重合，阴影自然淡出；网格列仍按屏幕居中，位置不变。
-   App 打开时（.app-open）必须保持原始宽度，否则所有 App 页面会被拓宽。 */
+/* 僅桌面態外擴吃掉殼的 12px 內邊距：圖示/元件的投影原本滲入內邊距區、
+   在工作區 overflow 裁剪邊上被生硬截斷，形成一條縱向"背景接縫"。外擴後
+   裁剪邊與螢幕邊重合，陰影自然淡出；網格列仍按螢幕居中，位置不變。
+   App 開啟時（.app-open）必須保持原始寬度，否則所有 App 頁面會被拓寬。 */
 .phone-workspace:not(.app-open) {
   margin-inline: -12px;
 }
@@ -316,8 +316,8 @@
   flex: 0 0 100%;
   width: 100%;
   -webkit-touch-callout: none;
-  /* 窄视口（系统显示大小调大，CSS 视口 330~370px）下格子收缩；
-     视口 ≥374px 算出值 ≥66 被钳回 66px——正常手机零变化。dock 用同一公式保持上下对齐。 */
+  /* 窄視口（系統顯示大小調大，CSS 視口 330~370px）下格子收縮；
+     視口 ≥374px 算出值 ≥66 被鉗回 66px——正常手機零變化。dock 用同一公式保持上下對齊。 */
   --slot-size: clamp(56px, calc((100vw - 108px) / 4), 66px);
   --slot-gap-x: 20px;
   --slot-gap-y: var(--home-row-gap-y);
@@ -336,8 +336,8 @@
   padding: 0 0 var(--home-grid-bottom-trim);
 }
 
-/* 三种网格模式统一使用 --home-grid-bottom-trim：此前这里硬编码 1px，
-   把变量在首页/组件页架空，导致底部留白只对纯图标翻页生效。 */
+/* 三種網格模式統一使用 --home-grid-bottom-trim：此前這裡硬編碼 1px，
+   把變數在首頁/元件頁架空，導致底部留白只對純圖示翻頁生效。 */
 .icon-grid-page1 {
   padding-bottom: var(--home-grid-bottom-trim);
 }
@@ -379,7 +379,7 @@
   height: calc(var(--slot-icon-height) + (2 * var(--slot-row-step)));
 }
 
-/* 扩展的大型网格公式 */
+/* 擴充套件的大型網格公式 */
 .icon-grid .widget-1x1 {
   width: var(--slot-icon-width);
   height: var(--slot-icon-height);
@@ -444,7 +444,7 @@
   padding: 0;
   cursor: pointer;
   box-shadow: none;
-  /* grid-row/grid-column 不可过渡（让位平滑由 JS FLIP 实现） */
+  /* grid-row/grid-column 不可過渡（讓位平滑由 JS FLIP 實現） */
   transition: transform 0.4s cubic-bezier(0.25, 1.25, 0.3, 1), opacity 0.3s ease;
 }
 
@@ -456,7 +456,7 @@
 }
 
 .icon-glyph-box {
-  /* 跟随格子收缩（无 --slot-size 上下文时回退 58px 原值） */
+  /* 跟隨格子收縮（無 --slot-size 上下文時回退 58px 原值） */
   width: min(58px, var(--slot-size, 58px));
   height: min(58px, var(--slot-size, 58px));
   border-radius: 16px;
@@ -470,7 +470,7 @@
 }
 
 /* Base Effects overrides for icon-glyph-box */
-/* 立体打光整体减淡：斜光层次保留，各层高光强度降约四成，凸面感变弱 */
+/* 立體打光整體減淡：斜光層次保留，各層高光強度降約四成，凸面感變弱 */
 .phone-shell[data-icon-effect="glass"] .icon-glyph-box {
   background:
     linear-gradient(135deg,
@@ -604,7 +604,7 @@
 .edit-mode .icon-item {
   animation: jiggle 0.22s ease-in-out infinite;
 }
-/* FLIP 让位动画进行中暂停抖动——CSS animation 的 transform 会覆盖行内 FLIP 位移 */
+/* FLIP 讓位動畫進行中暫停抖動——CSS animation 的 transform 會覆蓋行內 FLIP 位移 */
 .edit-mode .icon-item[data-flip-active] {
   animation: none;
 }
@@ -621,8 +621,8 @@
   opacity: 0.25;
   animation: none;
 }
-/* 编辑态下 DIY code 组件的 iframe 放弃指针事件：否则按在 iframe 上的
-   pointerdown 进不了宿主的拖拽处理，组件拖不动 */
+/* 編輯態下 DIY code 元件的 iframe 放棄指標事件：否則按在 iframe 上的
+   pointerdown 進不了宿主的拖拽處理，元件拖不動 */
 .edit-mode .widget-glass iframe {
   pointer-events: none;
 }
@@ -647,7 +647,7 @@
 }
 
 .icon-grid .widget-glass {
-  /* grid-row/grid-column 不可过渡（让位平滑由 JS FLIP 实现） */
+  /* grid-row/grid-column 不可過渡（讓位平滑由 JS FLIP 實現） */
   transition: transform 0.4s cubic-bezier(0.25, 1.25, 0.3, 1), opacity 0.3s ease;
 }
 
@@ -675,7 +675,7 @@
 
 .drop-indicator {
   border-radius: 14px;
-  /* 弱化存在感：去填充、细实线、低透明度 */
+  /* 弱化存在感：去填充、細實線、低透明度 */
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.22);
   pointer-events: none;
@@ -800,8 +800,8 @@
 /* ── Dock ── */
 
 .dock {
-  /* 宽度随图标数量自适应：只有 3 个时 dock 就窄一格，不再留空位。
-     --dock-count 由 JS 按当前 dock 图标数注入（缺省 4，保证首帧/SSR 观感不变）。 */
+  /* 寬度隨圖示數量自適應：只有 3 個時 dock 就窄一格，不再留空位。
+     --dock-count 由 JS 按當前 dock 圖示數注入（預設 4，保證首幀/SSR 觀感不變）。 */
   --dock-count: 4;
   --slot-size: clamp(56px, calc((100vw - 108px) / 4), 66px);
   --slot-gap-x: 20px;
@@ -809,14 +809,14 @@
   margin-bottom: var(--home-dock-lift);
   margin-inline: auto;
   width: min(calc((var(--dock-count) * var(--slot-size)) + ((var(--dock-count) - 1) * var(--slot-gap-x)) + 30px), calc(100% - 8px));
-  /* 默认圆角：9999px(全胶囊)显得太圆，收到 32px 圆角矩形；主题仍可用 --dock-radius 覆盖 */
+  /* 預設圓角：9999px(全膠囊)顯得太圓，收到 32px 圓角矩形；主題仍可用 --dock-radius 覆蓋 */
   border-radius: var(--dock-radius, 32px);
   border: var(--dock-border, none);
   background: var(--c-home-glass);
-  /* 底板高度：图标(58px)在此高度内垂直居中，上下留白 = (高度-58)/2。
-     78→92 让上下各约 10px 增至约 17px，不再挤。可由主题 --dock-height 覆盖。 */
+  /* 底板高度：圖示(58px)在此高度內垂直居中，上下留白 = (高度-58)/2。
+     78→92 讓上下各約 10px 增至約 17px，不再擠。可由主題 --dock-height 覆蓋。 */
   min-height: var(--dock-height, 92px);
-  /* 上下 0 内边距 + 网格居中：图标在胶囊内几何对称（旧值 10px/5px 造成图标偏下） */
+  /* 上下 0 內邊距 + 網格居中：圖示在膠囊內幾何對稱（舊值 10px/5px 造成圖示偏下） */
   padding: 0;
   display: grid;
   grid-template-columns: repeat(var(--dock-count), var(--slot-size));
@@ -841,7 +841,7 @@
   -webkit-backdrop-filter: blur(calc(var(--ui-blur-heavy) + 0.01px)) saturate(var(--ui-saturate));
 }
 
-/* 立体打光整体减淡：与图标同步降约四成 */
+/* 立體打光整體減淡：與圖示同步降約四成 */
 .phone-shell[data-icon-effect="glass"] .dock:not([data-skinned]) {
   background:
     linear-gradient(135deg,
@@ -1028,10 +1028,10 @@
   padding: 20px 0 36px;
 }
 
-/* 更窄视口（≤373px）：按 390px 设计稿整体等比缩放（格 66→16.92vw、
-   距 20→5.13vw、图标 58→14.87vw、dock 354→90.77vw），窄屏呈现与正常
-   手机完全相同的比例观感，无多余留白；网格/dock 同源，天然对齐。
-   ≥374px 不受影响。 */
+/* 更窄視口（≤373px）：按 390px 設計稿整體等比縮放（格 66→16.92vw、
+   距 20→5.13vw、圖示 58→14.87vw、dock 354→90.77vw），窄屏呈現與正常
+   手機完全相同的比例觀感，無多餘留白；網格/dock 同源，天然對齊。
+   ≥374px 不受影響。 */
 @media (max-width: 373px) and (hover: none) and (pointer: coarse) {
   .icon-grid,
   .dock {
@@ -1045,7 +1045,7 @@
     height: 14.87vw;
   }
   .dock {
-    /* 同样按数量自适应；count=4 时等于原 90.77vw。 */
+    /* 同樣按數量自適應；count=4 時等於原 90.77vw。 */
     width: min(calc((var(--dock-count) * var(--slot-size)) + ((var(--dock-count) - 1) * var(--slot-gap-x)) + 30px), calc(100% - 8px));
   }
   .dock .dock-glyph-box {
@@ -1058,10 +1058,10 @@
 
 @media (max-width: 500px) and (hover: none) and (pointer: coarse) {
 
-  /* 用户在设置里显式开启「显示系统状态栏」且运行时不在全屏时，控制器才会挂
-     data-pwa-display-mode 标记（见 pwa-manifest-injector）：此时所有 App 共用系统
-     安全区，不再重复预留 48px 虚拟状态栏。未开启开关的用户（含 iOS 装机用户，
-     iOS 永远报 standalone）不受影响，保持沉浸外观。 */
+  /* 使用者在設定裡顯式開啟「顯示系統狀態列」且執行時不在全屏時，控制器才會掛
+     data-pwa-display-mode 標記（見 pwa-manifest-injector）：此時所有 App 共用系統
+     安全區，不再重複預留 48px 虛擬狀態列。未開啟開關的使用者（含 iOS 裝機使用者，
+     iOS 永遠報 standalone）不受影響，保持沉浸外觀。 */
   html[data-pwa-display-mode="standalone"] .phone-shell,
   html[data-pwa-display-mode="minimal-ui"] .phone-shell,
   html[data-pwa-display-mode="browser"] .phone-shell {
@@ -1118,11 +1118,11 @@
     margin-inline: 0;
     gap: 0;
     transform-origin: top left;
-    /* 状态栏占位上移：部分安卓浏览器不允许网页绘制到真实状态栏，视口从状态栏下方开始；
-       而缩放仍按完整屏高算，844 设计稿被拉成整屏高、却只能从状态栏下方画起，底部被切。
-       用负上边距把整块画面上移 --status-bar-drop 像素：顶部那段（虚拟状态栏区域）超出
-       .app-root 被裁掉，底部栏随之顶回可视区。上移量可在「状态栏」弹窗里按设备调节，
-       让它约等于真实状态栏高度即可铺满。0 = 不上移（iOS 等能全屏的浏览器保持 0）。 */
+    /* 狀態列佔位上移：部分安卓瀏覽器不允許網頁繪製到真實狀態列，視口從狀態列下方開始；
+       而縮放仍按完整屏高算，844 設計稿被拉成整屏高、卻只能從狀態列下方畫起，底部被切。
+       用負上邊距把整塊畫面上移 --status-bar-drop 畫素：頂部那段（虛擬狀態列區域）超出
+       .app-root 被裁掉，底部欄隨之頂回可視區。上移量可在「狀態列」彈窗裡按裝置調節，
+       讓它約等於真實狀態列高度即可鋪滿。0 = 不上移（iOS 等能全屏的瀏覽器保持 0）。 */
     margin-top: calc(-1 * var(--status-bar-drop, 0px));
     transform: translate3d(0, calc(-1 * var(--mobile-keyboard-lift, 0px)), 0);
     transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1183,7 +1183,7 @@
 /* ══════════════════════════════════════════
    Global Visual Overrides (Shadows & Borders)
    ══════════════════════════════════════════ */
-/* 扁平态图标阴影：强度由变量控制 */
+/* 扁平態圖示陰影：強度由變數控制 */
 .phone-shell:not([data-icon-effect="glass"]) .icon-glyph-box {
   box-shadow: 0 4px 12px rgb(0 0 0 / calc(0.08 * var(--desktop-shadow-strength, 0)));
 }
@@ -1192,11 +1192,11 @@
   border: var(--desktop-outline-width, 1.5px) solid var(--desktop-outline-color, var(--user-border-color, #000)) !important;
 }
 
-/* ── 桌面文件夹 ──────────────────────────────────────── */
-/* tile 底板复用 .icon-glyph-box：扁平/毛玻璃、底色、阴影全部跟随
-   个性化装扮里的图标材质设定，文件夹永远和图标一个质感。 */
+/* ── 桌面資料夾 ──────────────────────────────────────── */
+/* tile 底板複用 .icon-glyph-box：扁平/毛玻璃、底色、陰影全部跟隨
+   個性化裝扮裡的圖示材質設定，資料夾永遠和圖示一個質感。 */
 
-/* 迷你格铺在玻璃打光层(z1)之上、描边(z3)之下；2×2 最多 4 个，够大够认 */
+/* 迷你格鋪在玻璃打光層(z1)之上、描邊(z3)之下；2×2 最多 4 個，夠大夠認 */
 .folder-mini-grid {
   position: absolute;
   inset: 15%;
@@ -1217,10 +1217,10 @@
   background: color-mix(in srgb, var(--c-desktop-icon-box, #ffffff) 46%, transparent);
 }
 
-/* 毛玻璃态：迷你格用与大图标同源的打光配方（斜向高光 + 底色透出 + 内描边）。
-   不用真 backdrop-filter——嵌在已有 backdrop-filter 的玻璃盒里采样不可靠，
-   而且每个文件夹 4 个迷你格的实时模糊太贵；身后本来就是 tile 模糊好的壁纸，
-   叠上高光就是"霜上加霜"的效果。 */
+/* 毛玻璃態：迷你格用與大圖示同源的打光配方（斜向高光 + 底色透出 + 內描邊）。
+   不用真 backdrop-filter——嵌在已有 backdrop-filter 的玻璃盒裡取樣不可靠，
+   而且每個資料夾 4 個迷你格的即時模糊太貴；身後本來就是 tile 模糊好的桌布，
+   疊上高光就是"霜上加霜"的效果。 */
 .phone-shell[data-icon-effect="glass"] .folder-mini {
   background:
     linear-gradient(135deg,
@@ -1246,7 +1246,7 @@
   color: var(--c-desktop-icon, #2f343b);
 }
 
-/* 拖拽悬停：即将合并成组的目标高亮（松手入组） */
+/* 拖拽懸停：即將合併成組的目標高亮（鬆手入組） */
 .icon-item.merge-target .icon-glyph-box {
   transform: scale(1.16);
   box-shadow:
@@ -1255,14 +1255,14 @@
   transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease;
 }
 .edit-mode .icon-item.merge-target {
-  animation: none; /* 高亮时停一下抖动，目标更醒目 */
+  animation: none; /* 高亮時停一下抖動，目標更醒目 */
 }
 
-/* ── 文件夹展开面板 ── */
+/* ── 資料夾展開面板 ── */
 .folder-overlay {
   position: absolute;
   inset: 0;
-  z-index: 700; /* 盖过 dock(300)/page-controls(400)，低于 drag-ghost(9999) */
+  z-index: 700; /* 蓋過 dock(300)/page-controls(400)，低於 drag-ghost(9999) */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1302,15 +1302,15 @@
 }
 
 .folder-panel {
-  /* 四边等距的账（以图标"盒"边缘计，标签算在留白里，和 iOS 一致）：
-     侧距 = (212 - 2×58) / 3 = 32；上距 = padding-top 32；
-     下距 = 行内标签区 26 + padding-bottom 6 = 32。改尺寸要一起改。 */
+  /* 四邊等距的賬（以圖示"盒"邊緣計，標籤算在留白裡，和 iOS 一致）：
+     側距 = (212 - 2×58) / 3 = 32；上距 = padding-top 32；
+     下距 = 行內標籤區 26 + padding-bottom 6 = 32。改尺寸要一起改。 */
   width: min(212px, 78%);
   border-radius: 30px;
   padding: 0;
-  /* 扁平材质：面板底色直接用图标底色本身——文件夹是"放大的图标盒"，
-     材质与颜色都跟图标走（不再垫组件卡面 --c-home-card，那是组件的颜色）；
-     图标底色半透明时配 backdrop 模糊，透出的壁纸和图标盒同一种朦胧 */
+  /* 扁平材質：面板底色直接用圖示底色本身——資料夾是"放大的圖示盒"，
+     材質與顏色都跟圖示走（不再墊元件卡面 --c-home-card，那是元件的顏色）；
+     圖示底色半透明時配 backdrop 模糊，透出的桌布和圖示盒同一種朦朧 */
   background: var(--c-desktop-icon-box, #ffffff);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
@@ -1319,7 +1319,7 @@
   overflow: hidden;
 }
 
-/* 面板即图标盒：成员标题用图标主色，与图标盒的对比关系天然成立 */
+/* 面板即圖示盒：成員標題用圖示主色，與圖示盒的對比關係天然成立 */
 .phone-shell[data-icon-effect="flat"] .folder-app .icon-label {
   color: var(--c-desktop-icon, #2f343b);
 }
@@ -1329,7 +1329,7 @@
   to { opacity: 1; transform: scale(1); }
 }
 
-/* 毛玻璃材质：配方与 icon-glyph-box 的 glass 效果同源（渐变打光 + 透出底色 + 高光描边） */
+/* 毛玻璃材質：配方與 icon-glyph-box 的 glass 效果同源（漸變打光 + 透出底色 + 高光描邊） */
 .phone-shell[data-icon-effect="glass"] .folder-panel {
   background:
     linear-gradient(135deg,
@@ -1381,7 +1381,7 @@
   flex: 0 0 100%;
   scroll-snap-align: center;
   display: grid;
-  /* 列宽定死为图标宽，space-evenly 让左边距=列间距=右边距，四向留白统一 */
+  /* 列寬定死為圖示寬，space-evenly 讓左邊距=列間距=右邊距，四向留白統一 */
   grid-template-columns: repeat(2, 58px);
   grid-template-rows: repeat(2, minmax(84px, auto));
   justify-content: space-evenly;
@@ -1409,10 +1409,10 @@
   transform: scale(0.92);
   transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-/* 面板里的图标盒尺寸固定，不吃桌面 --slot-size 收缩。
-   另外补一层"座位"底色：桌面上玻璃盒靠 backdrop 模糊壁纸显形、扁平盒
-   底色 token 默认近乎全透明，进了面板身后是均匀的面板底，两种材质都
-   会隐形成"光杆图标"。座位用文字色低透明度调出，深浅主题都有对比。 */
+/* 面板裡的圖示盒尺寸固定，不吃桌面 --slot-size 收縮。
+   另外補一層"座位"底色：桌面上玻璃盒靠 backdrop 模糊桌布顯形、扁平盒
+   底色 token 預設近乎全透明，進了面板身後是均勻的面板底，兩種材質都
+   會隱形成"光桿圖示"。座位用文字色低透明度調出，深淺主題都有對比。 */
 .folder-app .icon-glyph-box {
   width: 58px;
   height: 58px;
@@ -1435,7 +1435,7 @@
   color: var(--c-home-label, #2f343b);
 }
 
-/* 圆点浮在下边距里，不撑高面板——有没有第二页四向留白都一致 */
+/* 圓點浮在下邊距裡，不撐高面板——有沒有第二頁四向留白都一致 */
 .folder-dots {
   position: absolute;
   left: 0;

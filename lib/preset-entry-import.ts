@@ -1,16 +1,16 @@
 import type { Prompt, PresetConfig } from "./settings-types";
 
 /**
- * 预设「单条目」的解析与落位。
+ * 預設「單條目」的解析與落位。
  *
- * 顺序这件事在这个应用里有两份真相：`prompts` 数组和 `prompt_order`。
- * 界面显示、以及组装 prompt 时的先后，都以 `prompt_order` 为准、把不在其中的
- * 条目（孤儿）接在后面（见 preset-manager 的渲染与 llm-prompt-assembler 的
- * buildProcessingOrder）。所以插入/覆盖必须在"显示顺序"这份列表上做，
- * 再由它重建两份数据，否则用户看到的位置和实际生效的位置会对不上。
+ * 順序這件事在這個應用裡有兩份真相：`prompts` 陣列和 `prompt_order`。
+ * 介面顯示、以及組裝 prompt 時的先後，都以 `prompt_order` 為準、把不在其中的
+ * 條目（孤兒）接在後面（見 preset-manager 的渲染與 llm-prompt-assembler 的
+ * buildProcessingOrder）。所以插入/覆蓋必須在"顯示順序"這份列表上做，
+ * 再由它重建兩份資料，否則使用者看到的位置和實際生效的位置會對不上。
  */
 
-/** 还原成与界面一致的显示顺序：prompt_order 的次序 + 不在其中的孤儿条目。 */
+/** 還原成與介面一致的顯示順序：prompt_order 的次序 + 不在其中的孤兒條目。 */
 export function displayOrderPrompts(preset: PresetConfig): Prompt[] {
     const ordered = preset.prompt_order && preset.prompt_order.length > 0
         ? preset.prompt_order
@@ -21,7 +21,7 @@ export function displayOrderPrompts(preset: PresetConfig): Prompt[] {
     return [...ordered, ...(preset.prompts || []).filter(p => !seen.has(p.identifier))];
 }
 
-/** 按显示顺序重建两份数据，逐条沿用原有的启用状态。 */
+/** 按顯示順序重建兩份資料，逐條沿用原有的啟用狀態。 */
 function rebuild(preset: PresetConfig, displayed: Prompt[]): PresetConfig {
     return {
         ...preset,
@@ -33,7 +33,7 @@ function rebuild(preset: PresetConfig, displayed: Prompt[]): PresetConfig {
     };
 }
 
-/** 单条 prompt 的消毒（与预设管理页的条目导入同一套规则）。 */
+/** 單條 prompt 的消毒（與預設管理頁的條目匯入同一套規則）。 */
 export function sanitizePromptEntry(raw: unknown, fallbackIdentifier: string): Prompt | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const obj = raw as Record<string, unknown>;
@@ -59,14 +59,14 @@ export function sanitizePromptEntry(raw: unknown, fallbackIdentifier: string): P
 
 export type ParsedEntryFile =
     | { ok: true; prompt: Prompt }
-    /** 整份预设或多条条目：这条路只处理单条，让调用方去引导用户改用「预设」目的地 */
+    /** 整份預設或多條條目：這條路只處理單條，讓呼叫方去引導使用者改用「預設」目的地 */
     | { ok: false; reason: "multiple"; count: number }
     | { ok: false; reason: "invalid" };
 
 /**
- * 把文件解析成"一条"预设条目。
- * 接受：单条 prompt 对象、只含一条的数组。
- * 拒绝：整份预设、多条数组——那是「预设」目的地该干的事。
+ * 把檔案解析成"一條"預設條目。
+ * 接受：單條 prompt 物件、只含一條的陣列。
+ * 拒絕：整份預設、多條陣列——那是「預設」目的地該乾的事。
  */
 export function parseSinglePromptEntry(text: string): ParsedEntryFile {
     let raw: unknown;
@@ -82,7 +82,7 @@ export function parseSinglePromptEntry(text: string): ParsedEntryFile {
     }
     if (raw && typeof raw === "object") {
         const obj = raw as Record<string, unknown>;
-        // 整份预设有 prompts 数组：它有 name 字段，直接当条目消毒会得到一条空垃圾
+        // 整份預設有 prompts 陣列：它有 name 欄位，直接當條目消毒會得到一條空垃圾
         if (Array.isArray(obj.prompts)) {
             return obj.prompts.length === 1
                 ? (() => {
@@ -97,7 +97,7 @@ export function parseSinglePromptEntry(text: string): ParsedEntryFile {
     return { ok: false, reason: "invalid" };
 }
 
-/** identifier 撞车时加后缀，避免顶掉预设里已有的条目。 */
+/** identifier 撞車時加字尾，避免頂掉預設裡已有的條目。 */
 function uniqueIdentifier(preset: PresetConfig, wanted: string): string {
     const used = new Set((preset.prompts || []).map(p => p.identifier));
     if (!used.has(wanted)) return wanted;
@@ -108,8 +108,8 @@ function uniqueIdentifier(preset: PresetConfig, wanted: string): string {
 }
 
 /**
- * 插到 afterIdentifier 那一条之后；afterIdentifier 为 null 表示放到最前面。
- * 返回新的预设对象（不落盘，由调用方保存）。
+ * 插到 afterIdentifier 那一條之後；afterIdentifier 為 null 表示放到最前面。
+ * 返回新的預設物件（不落盤，由呼叫方儲存）。
  */
 export function insertPromptAfter(preset: PresetConfig, afterIdentifier: string | null, prompt: Prompt): PresetConfig {
     const entry = { ...prompt, identifier: uniqueIdentifier(preset, prompt.identifier) };
@@ -125,9 +125,9 @@ export function insertPromptAfter(preset: PresetConfig, afterIdentifier: string 
 }
 
 /**
- * 覆盖 targetIdentifier 那一条，位置不变。
- * 新条目的 identifier 若与预设里"别的"条目撞车，保留被覆盖条目的 identifier，
- * 否则会连带顶掉另一条。
+ * 覆蓋 targetIdentifier 那一條，位置不變。
+ * 新條目的 identifier 若與預設裡"別的"條目撞車，保留被覆蓋條目的 identifier，
+ * 否則會連帶頂掉另一條。
  */
 export function replacePromptEntry(preset: PresetConfig, targetIdentifier: string, prompt: Prompt): PresetConfig {
     const clashesElsewhere = prompt.identifier !== targetIdentifier

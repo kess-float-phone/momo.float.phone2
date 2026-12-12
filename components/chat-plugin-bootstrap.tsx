@@ -1,8 +1,8 @@
 "use client";
 
 // components/chat-plugin-bootstrap.tsx
-// 聊天插件运行时启动引导：应用挂载后加载全部启用插件。
-// 放在根布局，保证插件的 hook 在用户进入聊天前就已注册。
+// 聊天外掛執行時啟動引導：應用掛載後加載全部啟用外掛。
+// 放在根佈局，保證外掛的 hook 在使用者進入聊天前就已註冊。
 
 import { useEffect } from "react";
 import { hydrateKvDb } from "@/lib/kv-db";
@@ -20,11 +20,11 @@ const EMERGENCY_BLOCKED_PLUGIN_IDS = new Set([
 export function ChatPluginBootstrap() {
     useEffect(() => {
         void (async () => {
-            // 先读取 iOS 桌面 Web App 自己的本地数据库，再启动任何插件。
+            // 先讀取 iOS 桌面 Web App 自己的本地資料庫，再啟動任何外掛。
             await hydrateKvDb();
 
-            // 只要已确认会锁死触控的插件仍处于启用状态，就进入安全模式。
-            // 这里只改变插件启动状态，不删除角色、聊天、图片、API 或备份数据。
+            // 只要已確認會鎖死觸控的外掛仍處於啟用狀態，就進入安全模式。
+            // 這裡只改變外掛啟動狀態，不刪除角色、聊天、圖片、API 或備份資料。
             const hasBlockedPlugin = loadChatPlugins().some(
                 plugin => plugin.enabled && EMERGENCY_BLOCKED_PLUGIN_IDS.has(plugin.manifest.id),
             );

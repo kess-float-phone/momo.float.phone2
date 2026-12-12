@@ -86,10 +86,10 @@ function scoreDecodedTxt(text: string): number {
 }
 
 /**
- * 解码 TXT 字节流为文本。
- * @param preferredEncoding 用户手动指定的编码（auto 或 undefined = 自动探测）。
- *   指定时优先用该编码解码（BOM 仍优先，因为 BOM 是权威的）；用于用户遇到自动探测
- *   误判导致的乱码时，手动指定 TXT 的真实编码重新导入。
+ * 解碼 TXT 位元組流為文本。
+ * @param preferredEncoding 使用者手動指定的編碼（auto 或 undefined = 自動探測）。
+ *   指定時優先用該編碼解碼（BOM 仍優先，因為 BOM 是權威的）；用於使用者遇到自動探測
+ *   誤判導致的亂碼時，手動指定 TXT 的真實編碼重新匯入。
  */
 export function decodeTxtArrayBuffer(buffer: ArrayBuffer, preferredEncoding?: string): TxtDecodeResult {
     const bytes = new Uint8Array(buffer);
@@ -103,13 +103,13 @@ export function decodeTxtArrayBuffer(buffer: ArrayBuffer, preferredEncoding?: st
         bomCandidates.push(["utf-16be", true]);
     }
 
-    // BOM 优先：有 BOM 就以 BOM 声明的编码为准（BOM 比手选更权威）
+    // BOM 優先：有 BOM 就以 BOM 宣告的編碼為準（BOM 比手選更權威）
     for (const [encoding] of bomCandidates) {
         const text = decodeWithEncoding(buffer, encoding);
         if (text !== null) return { text, encoding };
     }
 
-    // 用户手动指定了编码：直接用指定编码解码，不再自动探测
+    // 使用者手動指定了編碼：直接用指定編碼解碼，不再自動探測
     if (preferredEncoding && preferredEncoding !== "auto") {
         const text = decodeWithEncoding(buffer, preferredEncoding);
         if (text !== null) return { text, encoding: preferredEncoding };
@@ -134,7 +134,7 @@ export function decodeTxtArrayBuffer(buffer: ArrayBuffer, preferredEncoding?: st
 
 // ── Chapter heading patterns ──
 const CHAPTER_PATTERNS = [
-    /^第[零一二三四五六七八九十百千\d]+[章节回卷集篇]/,       // 第X章, 第X节, 第X回...
+    /^第[零一二三四五六七八九十百千\d]+[章節回捲集篇]/,       // 第X章, 第X節, 第X回...
     /^Chapter\s+\d+/i,                                        // Chapter 1
     /^CHAPTER\s+[IVXLCDM\d]+/,                                // CHAPTER IV
     /^卷[零一二三四五六七八九十百千\d]+/,                       // 卷一
@@ -149,8 +149,8 @@ function isChapterHeading(line: string): boolean {
     return CHAPTER_PATTERNS.some(p => p.test(trimmed));
 }
 
-/** 剥离开头/结尾的空行：下载 TXT 常在章节标题前后插入分隔空行，
- *  它们不是作者段落空行，混入会污染 splitParagraphs 的空行占比检测。 */
+/** 剝離開頭/結尾的空行：下載 TXT 常在章節標題前後插入分隔空行，
+ *  它們不是作者段落空行，混入會汙染 splitParagraphs 的空行佔比檢測。 */
 function trimBlankEdges(arr: string[]): string[] {
     let s = 0;
     let e = arr.length;
@@ -162,13 +162,13 @@ function trimBlankEdges(arr: string[]): string[] {
 /**
  * Parse TXT content into chapters and paragraphs.
  * Splits by chapter headings, then by blank lines for paragraphs.
- * @param mode 段落划分方式：auto 自动探测 / blank 空行 / indent 段首缩进 / line 每行一段
+ * @param mode 段落劃分方式：auto 自動探測 / blank 空行 / indent 段首縮排 / line 每行一段
  */
 export function parseTxtContent(text: string, fileName?: string, mode: TxtParagraphMode = "auto"): ParsedBook {
     const lines = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
 
-    // auto 模式：对整本书探测一次段落格式，所有章节共用同一结论，
-    // 避免短章节里夹杂的空白行让个别章节误判成别的格式。
+    // auto 模式：對整本書探測一次段落格式，所有章節共用同一結論，
+    // 避免短章節裡夾雜的空白行讓個別章節誤判成別的格式。
     const resolvedMode = mode === "auto" ? detectParagraphMode(lines) : mode;
 
     // First pass: find chapter boundaries
@@ -222,30 +222,30 @@ export function parseTxtContent(text: string, fileName?: string, mode: TxtParagr
     return { title: bookTitle, chapters };
 }
 
-/** 判断一行是否以缩进开头（全角空格 / 2+ 半角空格 / Tab）→ 视为新段落起点。
- *  很多中文网文 TXT 段落之间没有空行，仅靠段首缩进区分段落；
- *  若只按空行分割会把整章合并成一段（批注/讨论时整章一起发给模型）。
+/** 判斷一行是否以縮排開頭（全形空格 / 2+ 半形空格 / Tab）→ 視為新段落起點。
+ *  很多中文網文 TXT 段落之間沒有空行，僅靠段首縮排區分段落；
+ *  若只按空行分割會把整章合併成一段（批註/討論時整章一起發給模型）。
  */
 function isIndentedParagraphStart(line: string): boolean {
-    return /^\u3000/.test(line)   // 全角空格缩进（中文网文最常见）
-        || /^ {2,}/.test(line)    // 2+ 半角空格缩进
-        || /^\t/.test(line);      // Tab 缩进
+    return /^\u3000/.test(line)   // 全形空格縮排（中文網文最常見）
+        || /^ {2,}/.test(line)    // 2+ 半形空格縮排
+        || /^\t/.test(line);      // Tab 縮排
 }
 
-/** 松散标题行检测：比 isChapterHeading 更宽泛，仅用于识别「章节分隔空行」。
- *  下载 TXT 常在章节标题前后插入分隔空行，这些不是作者段落空行，
- *  若混进空行占比会污染 splitParagraphs 的格式探测（章节很多但每章很短的小说
- *  空行占比轻松超过 2%，被误判成空行分段 → 整章变成一段）。 */
+/** 鬆散標題行檢測：比 isChapterHeading 更寬泛，僅用於識別「章節分隔空行」。
+ *  下載 TXT 常在章節標題前後插入分隔空行，這些不是作者段落空行，
+ *  若混進空行佔比會汙染 splitParagraphs 的格式探測（章節很多但每章很短的小說
+ *  空行佔比輕鬆超過 2%，被誤判成空行分段 → 整章變成一段）。 */
 const LENIENT_TITLE_PATTERNS = [
-    /^第[零一二三四五六七八九十百千\d]+[章节回卷集部篇]/,   // 第X章/节/回/卷/部/篇
+    /^第[零一二三四五六七八九十百千\d]+[章節回捲集部篇]/,   // 第X章/節/回/卷/部/篇
     /^[序楔]/,                                            // 序章 / 楔子
-    /^(?:终章|后记|前言|番外|尾声|外传|引子)/,            // 常见非数字标题
+    /^(?:終章|後記|前言|番外|尾聲|外傳|引子)/,            // 常見非數字標題
     /^[Cc]hapter\s+\d+/,
     /^[Pp]art\s+[IVXLCDM\d]+/,
     /^[零一二三四五六七八九十百千\d]+[、.．:：]/,           // 一、 / 1、 / 1.
     /^[（(][零一二三四五六七八九十百千\d]+[)）]/,           // （一）/（1）
-    /^《.+》$/,                                            // 《书名》式短行
-    /^[=#*\-]{3,}$/,                                      // 分隔线
+    /^《.+》$/,                                            // 《書名》式短行
+    /^[=#*\-]{3,}$/,                                      // 分隔線
 ];
 
 function isTitleLikeLine(line: string): boolean {
@@ -254,7 +254,7 @@ function isTitleLikeLine(line: string): boolean {
     return LENIENT_TITLE_PATTERNS.some((p) => p.test(trimmed));
 }
 
-/** 统计「作者段落空行」数量：连续空行块紧邻标题行（前或后）的视为章节分隔空行，不计数 */
+/** 統計「作者段落空行」數量：連續空行塊緊鄰標題行（前或後）的視為章節分隔空行，不計數 */
 function countAuthorBlankLines(lines: string[]): number {
     const titleLike = new Set<number>();
     lines.forEach((line, i) => {
@@ -276,7 +276,7 @@ function countAuthorBlankLines(lines: string[]): number {
     return count;
 }
 
-/** 按空行分段（标准网文导出格式；段内多行保持在同一段） */
+/** 按空行分段（標準網文匯出格式；段內多行保持在同一段） */
 function splitByBlankLines(lines: string[]): string[] {
     const paragraphs: string[] = [];
     let current: string[] = [];
@@ -298,7 +298,7 @@ function splitByBlankLines(lines: string[]): string[] {
     return paragraphs.filter(p => p.length > 0);
 }
 
-/** 按段首缩进分段（无空行的中文网文 TXT） */
+/** 按段首縮排分段（無空行的中文網文 TXT） */
 function splitByIndent(lines: string[]): string[] {
     const paragraphs: string[] = [];
     let current: string[] = [];
@@ -325,17 +325,17 @@ function splitByIndent(lines: string[]): string[] {
     return paragraphs.filter(p => p.length > 0);
 }
 
-/** 智能分段：先探测本书格式再选策略——
- *  1) 空行占比 ≥ 15%：空行分段（标准导出格式，段内多行保留）
- *  2) 缩进行占比 ≥ 20%：段首缩进分段（晋江/起点手排 TXT，无空行）
- *  3) 空行占比 ≥ 2%：空行分段（段内多行较长、空行稀疏的情况）
- *  4) 否则：纯换行格式，一行一段（很多网文连开头缩进都省了，纯靠回车换行分段落）
- *  空行占比统计时已剔除「章节分隔空行」（紧邻标题行的空行块），
- *  避免下载 TXT 在章节间插入的空行污染探测。
- *  mode 参数可强制指定划分方式（auto=自动探测）。 */
+/** 智慧分段：先探測本書格式再選策略——
+ *  1) 空行佔比 ≥ 15%：空行分段（標準匯出格式，段內多行保留）
+ *  2) 縮排行佔比 ≥ 20%：段首縮排分段（晉江/起點手排 TXT，無空行）
+ *  3) 空行佔比 ≥ 2%：空行分段（段內多行較長、空行稀疏的情況）
+ *  4) 否則：純換行格式，一行一段（很多網文連開頭縮排都省了，純靠回車換行分段落）
+ *  空行佔比統計時已剔除「章節分隔空行」（緊鄰標題行的空行塊），
+ *  避免下載 TXT 在章節間插入的空行汙染探測。
+ *  mode 引數可強制指定劃分方式（auto=自動探測）。 */
 export type TxtParagraphMode = "auto" | "blank" | "indent" | "line";
 
-/** 全局探测一本书的段落格式（对整本书的 lines 调用一次，保证各章节结论一致） */
+/** 全域性探測一本書的段落格式（對整本書的 lines 呼叫一次，保證各章節結論一致） */
 export function detectParagraphMode(lines: string[]): TxtParagraphMode {
     const nonEmpty = lines.filter((l) => l.trim() !== "");
     if (nonEmpty.length === 0) return "line";
@@ -585,7 +585,7 @@ export async function parseEpubFile(arrayBuffer: ArrayBuffer, fileName?: string)
     }
 
     if (chapters.length === 0) {
-        return { title: bookTitle, author, chapters: [{ title: "全文", paragraphs: ["（EPUB 解析失败，未找到文本内容）"] }] };
+        return { title: bookTitle, author, chapters: [{ title: "全文", paragraphs: ["（EPUB 解析失敗，未找到文本內容）"] }] };
     }
 
     return { title: bookTitle, author, chapters };
@@ -799,7 +799,7 @@ export type ParsedPdfChunk = ParsedChapter & {
 };
 
 function buildPdfChunkTitle(startPage: number, endPage: number): string {
-    return `第${startPage}-${endPage}页`;
+    return `第${startPage}-${endPage}頁`;
 }
 
 async function openPdfDocument(source: PdfSource): Promise<{ pdf: any; dispose: () => Promise<void> }> {

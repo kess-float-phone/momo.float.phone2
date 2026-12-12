@@ -46,7 +46,7 @@ function shortcutUrl(
 export async function GET(request: Request) {
   try {
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
     const requestUrl = new URL(request.url);
     const commandId = cleanAccountText(requestUrl.searchParams.get("command"), 100);
@@ -78,7 +78,7 @@ export async function GET(request: Request) {
       const update = command.result_mode === "none"
         ? {
             status: "succeeded",
-            result: { text: "快捷指令已启动。" },
+            result: { text: "快捷指令已啟動。" },
             claimed_at: now.toISOString(),
             completed_at: now.toISOString(),
             updated_at: now.toISOString(),

@@ -57,12 +57,12 @@ type OwnerOption = {
 };
 
 const CALENDAR_THEMES: Array<{ id: (typeof CALENDAR_THEME_IDS)[number]; name: string }> = [
-  { id: "light", name: "默认" },
+  { id: "light", name: "預設" },
   { id: "dark", name: "深色" },
   { id: "cream", name: "奶油" },
   { id: "mint", name: "薄荷" },
-  { id: "mist", name: "雾紫" },
-  { id: "sakura", name: "樱粉" },
+  { id: "mist", name: "霧紫" },
+  { id: "sakura", name: "櫻粉" },
 ];
 
 function buildOwnerOptions(): OwnerOption[] {
@@ -119,7 +119,7 @@ function buildPeriodCareCharacterOptions(): PeriodCareCharacterOption[] {
 }
 
 function formatSimpleDate(dateText: string | null): string {
-  if (!dateText) return "待记录";
+  if (!dateText) return "待記錄";
   const date = parseIsoDate(dateText);
   return `${date.getMonth() + 1}月${date.getDate()}日`;
 }
@@ -182,7 +182,7 @@ export function PhoneCalendarApp({
     setAppliedCalendarCss(trimmed);
     window.dispatchEvent(new CustomEvent("calendar-css-updated", { detail: trimmed }));
   };
-  // 小卷等外部来源实时更新日历自定义 CSS
+  // 小卷等外部來源即時更新日曆自定義 CSS
   useEffect(() => {
     const onCSSUpdate = (e: Event) => {
       const css = (e as CustomEvent).detail || "";
@@ -214,7 +214,7 @@ export function PhoneCalendarApp({
     return map;
   }, [ownerPlans]);
 
-  // 经期标注：覆盖月历页 ±1 年范围
+  // 經期標註：覆蓋月曆頁 ±1 年範圍
   const cycleMap = useMemo(() => {
     if (selectedOwner?.ownerType !== "user") return null;
     const today = parseIsoDate(todayIso);
@@ -246,7 +246,7 @@ export function PhoneCalendarApp({
     setOwnerPlans(loadOwnerCalendarPlans(selectedOwner.ownerType, selectedOwner.ownerId));
   }, [selectedOwner]);
 
-  // 聊天/工具调用改动日程后刷新
+  // 聊天/工具呼叫改動日程後重新整理
   useEffect(() => {
     const handler = () => {
       if (!selectedOwner) return;
@@ -256,7 +256,7 @@ export function PhoneCalendarApp({
     return () => window.removeEventListener("calendar-updated", handler);
   }, [selectedOwner]);
 
-  // 每周自动生成（仅角色）
+  // 每週自動生成（僅角色）
   useEffect(() => {
     if (!selectedOwner || !autoGenerateEnabled || selectedOwner.ownerType !== "character" || isGenerating) return;
     const autoKey = `${selectedOwner.ownerType}:${selectedOwner.ownerId}:${weekStart}`;
@@ -270,16 +270,16 @@ export function PhoneCalendarApp({
       const result = await generateWeeklyCalendarSchedule(selectedOwner.ownerType, selectedOwner.ownerId, weekStart);
       setIsGenerating(false);
       if (!result.success) {
-        onNotice?.(result.error || "自动生成失败");
+        onNotice?.(result.error || "自動生成失敗");
         return;
       }
       refreshPlans();
-      onNotice?.("已自动生成本周角色日程");
+      onNotice?.("已自動生成本週角色日程");
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoGenerateEnabled, isGenerating, selectedOwner, weekStart]);
 
-  // ── 事件编辑 ──
+  // ── 事件編輯 ──
   const openNewDraft = (date: string) => {
     const base = createDefaultScheduleDraft(date);
     setEditingItem({
@@ -317,23 +317,23 @@ export function PhoneCalendarApp({
     const startDate = editingItem.date;
     const endDate = editingItem.endDate || editingItem.date;
     if (endDate < startDate) {
-      onNotice?.("结束日期不能早于开始日期");
+      onNotice?.("結束日期不能早於開始日期");
       return;
     }
     const dayCount = Math.round((parseIsoDate(endDate).getTime() - parseIsoDate(startDate).getTime()) / 86400000) + 1;
     if (dayCount > 31) {
-      onNotice?.("一次最多创建 31 天的日程");
+      onNotice?.("一次最多建立 31 天的日程");
       return;
     }
     const firstWeekStart = getWeekStartIso(parseIsoDate(startDate));
-    // 跨周移动：先从原来的周删除
+    // 跨周移動：先從原來的周刪除
     if (editingItem.id && editingItem.originalDate) {
       const originalWeekStart = getWeekStartIso(parseIsoDate(editingItem.originalDate));
       if (originalWeekStart !== firstWeekStart) {
         deleteCalendarScheduleItem(selectedOwner.ownerType, selectedOwner.ownerId, originalWeekStart, editingItem.id);
       }
     }
-    // 多天：第一天沿用原 id（编辑场景），其余每天各生成一条独立日程
+    // 多天：第一天沿用原 id（編輯場景），其餘每天各生成一條獨立日程
     for (let offset = 0; offset < dayCount; offset++) {
       const day = parseIsoDate(startDate);
       day.setDate(day.getDate() + offset);
@@ -352,7 +352,7 @@ export function PhoneCalendarApp({
     }
     setEditingItem(null);
     refreshPlans();
-    onNotice?.(dayCount > 1 ? `已创建 ${dayCount} 天的日程` : "日程已保存");
+    onNotice?.(dayCount > 1 ? `已建立 ${dayCount} 天的日程` : "日程已儲存");
   };
 
   const handleDeleteItem = () => {
@@ -361,7 +361,7 @@ export function PhoneCalendarApp({
     deleteCalendarScheduleItem(selectedOwner.ownerType, selectedOwner.ownerId, targetWeekStart, editingItem.id);
     setEditingItem(null);
     refreshPlans();
-    onNotice?.("日程已删除");
+    onNotice?.("日程已刪除");
   };
 
   const handleGenerate = async () => {
@@ -371,14 +371,14 @@ export function PhoneCalendarApp({
     const result = await generateWeeklyCalendarSchedule(selectedOwner.ownerType, selectedOwner.ownerId, weekStart);
     setIsGenerating(false);
     if (!result.success) {
-      onNotice?.(result.error || "生成失败");
+      onNotice?.(result.error || "生成失敗");
       return;
     }
     refreshPlans();
-    onNotice?.("本周日程已生成");
+    onNotice?.("本週日程已生成");
   };
 
-  // ── 经期 ──
+  // ── 經期 ──
   const refreshMenstrual = () => {
     setMenstrualConfig(loadMenstrualConfig());
     setMenstrualRecords(loadMenstrualRecords());
@@ -415,7 +415,7 @@ export function PhoneCalendarApp({
     const availableCharacterIds = new Set(periodCareCharacterOptions.map(option => option.characterId));
     const periodCareCharacterIds = menstrualDraft.periodCareCharacterIds.filter(id => availableCharacterIds.has(id));
     if (menstrualDraft.periodCareEnabled && periodCareCharacterIds.length === 0) {
-      onNotice?.("请选择至少一个已有聊天角色");
+      onNotice?.("請選擇至少一個已有聊天角色");
       return;
     }
     const savedConfig = saveMenstrualConfig({
@@ -429,7 +429,7 @@ export function PhoneCalendarApp({
     setMenstrualConfig(savedConfig);
     window.dispatchEvent(new CustomEvent("menstrual-period-care-updated"));
     setShowMenstrualSettings(false);
-    onNotice?.("周期设置已保存");
+    onNotice?.("週期設定已儲存");
   };
 
   const canCancelSelectedStart = menstrualSummary.currentPeriodStartDate === selectedDate && !menstrualSummary.todayFinished;
@@ -443,53 +443,53 @@ export function PhoneCalendarApp({
 
   const cycleStateForSelected = cycleMap?.get(selectedDate) ?? null;
   const cycleSummaryLine = cycleStateForSelected
-    ? `周期 · ${cycleStateForSelected.label || cycleStateForSelected.shortLabel}`
+    ? `週期 · ${cycleStateForSelected.label || cycleStateForSelected.shortLabel}`
     : menstrualSummary.isPeriodActive && menstrualSummary.currentPeriodStartDate
-      ? `本次经期从 ${formatSimpleDate(menstrualSummary.currentPeriodStartDate)} 开始`
+      ? `本次經期從 ${formatSimpleDate(menstrualSummary.currentPeriodStartDate)} 開始`
       : menstrualSummary.latest
         ? null
-        : "点「经期来了」开始记录与预测";
+        : "點「經期來了」開始記錄與預測";
 
-  // 详情页经期打卡行（仅用户视图）
+  // 詳情頁經期打卡行（僅使用者檢視）
   const cyclePanel = selectedOwner?.ownerType === "user" ? (
     <div className="calendar-cycle-line">
       <i className="calendar-cycle-dot" data-type={cycleStateForSelected?.type ?? "period"} aria-hidden="true" />
-      <span className="calendar-cycle-line-text">{cycleSummaryLine ?? "周期记录"}</span>
+      <span className="calendar-cycle-line-text">{cycleSummaryLine ?? "週期記錄"}</span>
       {canCancelSelectedStart ? (
         <button type="button" className="calendar-mini-btn" data-variant="primary" onClick={() => {
           setMenstrualConfig(cancelCurrentPeriodStart(selectedDate));
           setMenstrualRecords(loadMenstrualRecords());
-          onNotice?.("已取消这一天的经期来了");
-        }}>撤销来了</button>
+          onNotice?.("已取消這一天的經期來了");
+        }}>撤銷來了</button>
       ) : (
         <button type="button" className="calendar-mini-btn" data-variant="primary" disabled={!canStartSelected} onClick={() => {
           setMenstrualConfig(startCurrentPeriod(selectedDate));
           setMenstrualRecords(loadMenstrualRecords());
-          onNotice?.("已记录经期来了");
-        }}>经期来了</button>
+          onNotice?.("已記錄經期來了");
+        }}>經期來了</button>
       )}
       {canCancelSelectedFinish ? (
         <button type="button" className="calendar-mini-btn" data-variant="primary" onClick={() => {
           const result = cancelFinishCurrentPeriod(selectedDate);
           if (!result.restored) {
-            onNotice?.("这一天还没有记录经期走了");
+            onNotice?.("這一天還沒有記錄經期走了");
             return;
           }
           setMenstrualConfig(result.config);
           setMenstrualRecords(result.records);
-          onNotice?.("已取消这一天的经期走了");
-        }}>撤销走了</button>
+          onNotice?.("已取消這一天的經期走了");
+        }}>撤銷走了</button>
       ) : (
         <button type="button" className="calendar-mini-btn" data-variant="ghost" disabled={!canFinishSelected} onClick={() => {
           const result = finishCurrentPeriod(selectedDate);
           if (!result.saved) {
-            onNotice?.("请先记录经期来了");
+            onNotice?.("請先記錄經期來了");
             return;
           }
           setMenstrualConfig(result.config);
           setMenstrualRecords(result.records);
-          onNotice?.("已记录经期走了");
-        }}>经期走了</button>
+          onNotice?.("已記錄經期走了");
+        }}>經期走了</button>
       )}
     </div>
   ) : null;
@@ -577,7 +577,7 @@ export function PhoneCalendarApp({
                 }}
               >
                 <Wand2 size={15} />
-                {isGenerating ? "生成中…" : "AI 生成本周"}
+                {isGenerating ? "生成中…" : "AI 生成本週"}
               </button>
               <button
                 type="button"
@@ -589,8 +589,8 @@ export function PhoneCalendarApp({
                 }}
               >
                 <Bot size={15} />
-                每周自动生成
-                <i className="calendar-fab-menu-state">{autoGenerateEnabled ? "已开" : "已关"}</i>
+                每週自動生成
+                <i className="calendar-fab-menu-state">{autoGenerateEnabled ? "已開" : "已關"}</i>
               </button>
             </div>
           ) : null}
@@ -605,7 +605,7 @@ export function PhoneCalendarApp({
                 openNewDraft(view === "detail" ? selectedDate : todayIso);
               }
             }}
-            aria-label={selectedOwner?.ownerType === "character" ? "日程操作菜单" : "新增事项"}
+            aria-label={selectedOwner?.ownerType === "character" ? "日程操作選單" : "新增事項"}
             aria-expanded={selectedOwner?.ownerType === "character" ? fabMenuOpen : undefined}
           >
             <Plus size={20} style={{ transform: fabMenuOpen ? "rotate(45deg)" : undefined, transition: "transform 0.2s" }} />
@@ -617,8 +617,8 @@ export function PhoneCalendarApp({
         <div className="modal-overlay calendar-edit-modal-overlay" onClick={() => setShowThemePanel(false)}>
           <div className="calendar-edit-modal calendar-theme-modal" onClick={e => e.stopPropagation()}>
             <div className="calendar-theme-modal-head">
-              <strong>主题</strong>
-              <button type="button" onClick={() => setShowThemePanel(false)} className="calendar-icon-btn" aria-label="关闭">
+              <strong>主題</strong>
+              <button type="button" onClick={() => setShowThemePanel(false)} className="calendar-icon-btn" aria-label="關閉">
                 <X size={16} />
               </button>
             </div>
@@ -641,12 +641,12 @@ export function PhoneCalendarApp({
               ))}
             </div>
 
-            <div className="calendar-theme-css-label">自定义 CSS</div>
+            <div className="calendar-theme-css-label">自定義 CSS</div>
             <textarea
               className="calendar-css-textarea"
               value={calendarCustomCss}
               onChange={e => setCalendarCustomCss(e.target.value)}
-              placeholder="/* 输入 CSS 覆盖日历样式... */"
+              placeholder="/* 輸入 CSS 覆蓋日曆樣式... */"
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
@@ -675,7 +675,7 @@ export function PhoneCalendarApp({
               />
               <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setCalendarCustomCss(CALENDAR_CSS_EXAMPLE)}>示例</button>
               <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setCalendarCustomCss("")}>清空</button>
-              <button type="button" className="calendar-block-btn" data-variant="primary" onClick={handleApplyCalendarCss}>应用</button>
+              <button type="button" className="calendar-block-btn" data-variant="primary" onClick={handleApplyCalendarCss}>應用</button>
             </div>
           </div>
         </div>
@@ -685,8 +685,8 @@ export function PhoneCalendarApp({
         <div className="modal-overlay calendar-edit-modal-overlay" onClick={() => setShowDaysPanel(false)}>
           <div className="calendar-edit-modal calendar-days-modal" onClick={e => e.stopPropagation()}>
             <div className="calendar-theme-modal-head">
-              <strong>每页天数</strong>
-              <button type="button" onClick={() => setShowDaysPanel(false)} className="calendar-icon-btn" aria-label="关闭">
+              <strong>每頁天數</strong>
+              <button type="button" onClick={() => setShowDaysPanel(false)} className="calendar-icon-btn" aria-label="關閉">
                 <X size={16} />
               </button>
             </div>
@@ -705,7 +705,7 @@ export function PhoneCalendarApp({
                   }}
                 >
                   <b>{n}</b>
-                  <span>{n === 1 ? "单日" : `${n} 天`}</span>
+                  <span>{n === 1 ? "單日" : `${n} 天`}</span>
                 </button>
               ))}
             </div>
@@ -730,8 +730,8 @@ export function PhoneCalendarApp({
               <button onClick={() => setShowMenstrualSettings(false)} className="modal-header-btn modal-header-btn-muted" aria-label="返回">
                 <ChevronLeft size={18} />
               </button>
-              <span className="modal-header-title">周期设置</span>
-              <button onClick={handleSaveMenstrualSettings} className="modal-header-btn modal-header-btn-action" aria-label="保存">
+              <span className="modal-header-title">週期設定</span>
+              <button onClick={handleSaveMenstrualSettings} className="modal-header-btn modal-header-btn-action" aria-label="儲存">
                 <Check size={18} />
               </button>
             </div>
@@ -739,7 +739,7 @@ export function PhoneCalendarApp({
             <div className="modal-body hide-scrollbar flex flex-col gap-3 pb-10" data-ui="modal-body">
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="menu-desc ml-1">周期长度</label>
+                  <label className="menu-desc ml-1">週期長度</label>
                   <Input
                     type="number"
                     min={21}
@@ -749,7 +749,7 @@ export function PhoneCalendarApp({
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="menu-desc ml-1">经期天数</label>
+                  <label className="menu-desc ml-1">經期天數</label>
                   <Input
                     type="number"
                     min={2}
@@ -771,8 +771,8 @@ export function PhoneCalendarApp({
                     <HeartPulse size={16} />
                   </span>
                   <span className="calendar-menstrual-care-toggle-copy">
-                    <strong>让TA关心我的经期</strong>
-                    <span>只显示已有聊天会话的角色</span>
+                    <strong>讓TA關心我的經期</strong>
+                    <span>只顯示已有聊天會話的角色</span>
                   </span>
                   <span className="calendar-menstrual-pill-switch" aria-hidden="true">
                     <span className="calendar-menstrual-pill-switch-thumb" />
@@ -782,7 +782,7 @@ export function PhoneCalendarApp({
                 {menstrualDraft.periodCareEnabled ? (
                   <div className="calendar-menstrual-care-body">
                     <div className="calendar-menstrual-care-section">
-                      <label className="menu-desc ml-1">提前多久关心</label>
+                      <label className="menu-desc ml-1">提前多久關心</label>
                       <div className="calendar-period-care-lead-row">
                         {(["1", "2", "3"] as const).map(value => (
                           <button
@@ -799,7 +799,7 @@ export function PhoneCalendarApp({
                     </div>
 
                     <div className="calendar-menstrual-care-section">
-                      <label className="menu-desc ml-1">选择角色</label>
+                      <label className="menu-desc ml-1">選擇角色</label>
                       {periodCareCharacterOptions.length > 0 ? (
                         <div className="calendar-period-care-avatars">
                           {periodCareCharacterOptions.map(option => {
@@ -819,7 +819,7 @@ export function PhoneCalendarApp({
                           })}
                         </div>
                       ) : (
-                        <div className="calendar-menstrual-empty">已有聊天会话的角色会显示在这里。</div>
+                        <div className="calendar-menstrual-empty">已有聊天會話的角色會顯示在這裡。</div>
                       )}
                     </div>
                   </div>
@@ -828,7 +828,7 @@ export function PhoneCalendarApp({
 
               {menstrualRecords.length > 0 ? (
                 <div className="calendar-menstrual-modal-history">
-                  <label className="menu-desc ml-1">最近完成的经期</label>
+                  <label className="menu-desc ml-1">最近完成的經期</label>
                   <div className="calendar-menstrual-modal-list">
                     {menstrualRecords.slice(0, 4).map(record => (
                       <div key={record.id} className="calendar-menstrual-modal-item">
@@ -842,9 +842,9 @@ export function PhoneCalendarApp({
                           onClick={() => {
                             setMenstrualRecords(deleteMenstrualRecord(record.id));
                             refreshMenstrual();
-                            onNotice?.("经期记录已删除");
+                            onNotice?.("經期記錄已刪除");
                           }}
-                          aria-label="删除记录"
+                          aria-label="刪除記錄"
                         >
                           <Trash2 size={14} />
                         </button>
@@ -853,7 +853,7 @@ export function PhoneCalendarApp({
                   </div>
                 </div>
               ) : (
-                <div className="calendar-menstrual-empty">还没有完成的经期记录。先在日程页点“经期来了”，结束时再点“经期走了”。</div>
+                <div className="calendar-menstrual-empty">還沒有完成的經期記錄。先在日程頁點“經期來了”，結束時再點“經期走了”。</div>
               )}
             </div>
           </div>
@@ -864,9 +864,9 @@ export function PhoneCalendarApp({
         <div className="modal-overlay calendar-edit-modal-overlay" onClick={() => setShowGenerateConfirm(false)}>
           <div className="calendar-edit-modal calendar-confirm-dialog" onClick={e => e.stopPropagation()}>
             <Wand2 size={26} className="calendar-confirm-icon" />
-            <div className="calendar-confirm-title">确认生成日程？</div>
+            <div className="calendar-confirm-title">確認生成日程？</div>
             <div className="calendar-confirm-desc">
-              将为 <strong>{selectedOwner.name}</strong> 生成一周日程并覆盖当前已有 AI 安排（手动添加的保留）
+              將為 <strong>{selectedOwner.name}</strong> 生成一週日程並覆蓋當前已有 AI 安排（手動新增的保留）
             </div>
             <div className="calendar-confirm-footer">
               <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setShowGenerateConfirm(false)}>取消</button>
@@ -879,7 +879,7 @@ export function PhoneCalendarApp({
                 disabled={isGenerating}
                 aria-busy={isGenerating}
               >
-                {isGenerating ? "生成中…" : "确认"}
+                {isGenerating ? "生成中…" : "確認"}
               </button>
             </div>
           </div>
@@ -891,12 +891,12 @@ export function PhoneCalendarApp({
           <div className="calendar-edit-modal calendar-confirm-dialog" onClick={e => e.stopPropagation()}>
             <Bot size={26} className="calendar-confirm-icon" />
             <div className="calendar-confirm-title">
-              {autoGenerateEnabled ? "关闭自动生成？" : "开启自动生成？"}
+              {autoGenerateEnabled ? "關閉自動生成？" : "開啟自動生成？"}
             </div>
             <div className="calendar-confirm-desc">
               {autoGenerateEnabled
-                ? "关闭后将不再自动为角色生成每周日程"
-                : <>每周将自动为 <strong>{selectedOwner.name}</strong> 生成日程安排</>}
+                ? "關閉後將不再自動為角色生成每週日程"
+                : <>每週將自動為 <strong>{selectedOwner.name}</strong> 生成日程安排</>}
             </div>
             <div className="calendar-confirm-footer">
               <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setShowAutoConfirm(false)}>取消</button>
@@ -910,10 +910,10 @@ export function PhoneCalendarApp({
                   setConfig(nextConfig);
                   saveCalendarConfig(nextConfig);
                   setShowAutoConfirm(false);
-                  onNotice?.(next ? "已开启每周自动生成" : "已关闭每周自动生成");
+                  onNotice?.(next ? "已開啟每週自動生成" : "已關閉每週自動生成");
                 }}
               >
-                确认
+                確認
               </button>
             </div>
           </div>

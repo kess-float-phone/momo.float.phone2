@@ -3,8 +3,8 @@
  *
  * Parse order:
  *   1. parseStateValues() → extract [好感度:72] etc.
- *   2. Extract [状态栏]...[/状态栏] display-only status panel
- *   3. Extract [内心]...[/内心] inner monologue
+ *   2. Extract [狀態列]...[/狀態列] display-only status panel
+ *   3. Extract [內心]...[/內心] inner monologue
  *   4. split(/\n\n+/) → split by double newlines
  *   5. Parse each segment for rich-media markers (direct matching, no placeholders)
  */
@@ -32,27 +32,27 @@ export interface ParsedMessagePart {
 
 export interface ParsedAIResponse {
     parts: ParsedMessagePart[];
-    /** 与历史合并后的完整状态快照（用于状态链传递与下一轮提示词） */
+    /** 與歷史合併後的完整狀態快照（用於狀態鏈傳遞與下一輪提示詞） */
     stateValues: StateValue[];
-    /** 本轮回复实际输出的状态值（未合并历史；漏输出时为空，内心卡片按此渲染） */
+    /** 本輪迴復實際輸出的狀態值（未合併歷史；漏輸出時為空，內心卡片按此渲染） */
     freshStateValues: StateValue[];
     statusPanel: string;
     innerMonologue: string;
-    /** 角色在回复中主动设置的“TA 给用户的备注”；控制标记本身不展示。 */
+    /** 角色在回覆中主動設定的“TA 給使用者的備註”；控制標記本身不展示。 */
     characterRemarkForUser?: string;
 }
 
 // ── Rich-media patterns (non-global, for single match with index) ──
 
-// 零宽空格/BOM 等不可见字符不属于 \s，trim() 删不掉；模型输出在媒体标记后夹带
-// 这类字符时，会被切成一个"非空但渲染不可见"的段落，最终显示成一个空气泡。
-// 不能直接从内容里删除这些字符——U+200D 是组合 emoji 的连接符，U+200C 在部分
-// 文字里有语义——所以只在"判空"时把它们视同空白。
+// 零寬空格/BOM 等不可見字元不屬於 \s，trim() 刪不掉；模型輸出在媒體標記後夾帶
+// 這類字元時，會被切成一個"非空但渲染不可見"的段落，最終顯示成一個空氣泡。
+// 不能直接從內容裡刪除這些字元——U+200D 是組合 emoji 的連線符，U+200C 在部分
+// 文字裡有語義——所以只在"判空"時把它們視同空白。
 const INVISIBLE_OR_WHITESPACE_ONLY_RE = new RegExp(
     "^[\\s\\u00AD\\u034F\\u180E\\u200B-\\u200F\\u2060-\\u2064\\uFEFF]*$",
 );
 
-/** 内容是否没有任何可见字符（空串、空白、零宽字符/BOM 等的任意组合） */
+/** 內容是否沒有任何可見字元（空串、空白、零寬字元/BOM 等的任意組合） */
 export function isInvisibleOrWhitespaceOnly(text: string): boolean {
     return INVISIBLE_OR_WHITESPACE_ONLY_RE.test(text);
 }
@@ -63,7 +63,7 @@ function parseMuteMinutes(num?: string, unit?: string): number {
     const n = parseInt(num || "", 10);
     if (!Number.isFinite(n) || n <= 0) return 10;
     if (unit === "天") return n * 1440;
-    if (unit === "小时") return n * 60;
+    if (unit === "小時") return n * 60;
     return n;
 }
 
@@ -72,32 +72,32 @@ const RICH_PATTERNS: {
     build: (m: RegExpMatchArray) => ParsedMessagePart;
 }[] = [
     {
-        // 3段格式：[红包:金额:个数:留言]
-        regex: new RegExp(`\\[红包${C}(\\d+(?:\\.\\d+)?)${C}(\\d+)${C}([^\\]]*)\\]`),
+        // 3段格式：[紅包:金額:個數:留言]
+        regex: new RegExp(`\\[紅包${C}(\\d+(?:\\.\\d+)?)${C}(\\d+)${C}([^\\]]*)\\]`),
         build: (m) => ({
             content: "",
             mediaType: "red_packet",
-            mediaData: { amount: parseFloat(m[1]), count: parseInt(m[2], 10), label: m[3] || "恭喜发财", status: "pending" },
+            mediaData: { amount: parseFloat(m[1]), count: parseInt(m[2], 10), label: m[3] || "恭喜發財", status: "pending" },
         }),
     },
     {
-        // 2段格式（向后兼容）：[红包:金额:留言]
-        regex: new RegExp(`\\[红包${C}(\\d+(?:\\.\\d+)?)${C}([^\\]]*)\\]`),
+        // 2段格式（向後相容）：[紅包:金額:留言]
+        regex: new RegExp(`\\[紅包${C}(\\d+(?:\\.\\d+)?)${C}([^\\]]*)\\]`),
         build: (m) => ({
             content: "",
             mediaType: "red_packet",
-            mediaData: { amount: parseFloat(m[1]), count: 1, label: m[2] || "恭喜发财", status: "pending" },
+            mediaData: { amount: parseFloat(m[1]), count: 1, label: m[2] || "恭喜發財", status: "pending" },
         }),
     },
     {
-        // 兼容两种格式：[转账:金额:留言] (1:1) 和 [转账:金额:留言:转账人:收款人] (群聊)
-        regex: /\[转账[：:](\d+(?:\.\d+)?)[：:]([^\]：:]*?)(?:[：:]([^\]：:]*?)[：:]([^\]]*?))?\]/,
+        // 相容兩種格式：[轉賬:金額:留言] (1:1) 和 [轉賬:金額:留言:轉賬人:收款人] (群聊)
+        regex: /\[轉賬[：:](\d+(?:\.\d+)?)[：:]([^\]：:]*?)(?:[：:]([^\]：:]*?)[：:]([^\]]*?))?\]/,
         build: (m) => ({
             content: "",
             mediaType: "transfer",
             mediaData: {
                 amount: parseFloat(m[1]),
-                label: m[2]?.trim() || "转账",
+                label: m[2]?.trim() || "轉賬",
                 status: "pending" as const,
                 senderName: m[3]?.trim() || "",
                 recipientName: m[4]?.trim() || "",
@@ -105,8 +105,8 @@ const RICH_PATTERNS: {
         }),
     },
     {
-        // [代付请求:总金额:商品名/详情/价格/数量; 商品名/详情/价格/数量]
-        regex: /\[代付请求[：:](\d+(?:\.\d+)?)[：:]([^\]]+)\]/,
+        // [代付請求:總金額:商品名/詳情/價格/數量; 商品名/詳情/價格/數量]
+        regex: /\[代付請求[：:](\d+(?:\.\d+)?)[：:]([^\]]+)\]/,
         build: (m) => ({
             content: "",
             mediaType: "payment_request" as const,
@@ -114,15 +114,15 @@ const RICH_PATTERNS: {
                 amount: parseFloat(m[1]),
                 paymentRequestAmountLabel: m[1],
                 paymentRequestItemsText: m[2].trim(),
-                label: "代付请求",
+                label: "代付請求",
                 status: "pending" as const,
                 paymentRequestedAt: new Date().toISOString(),
             },
         }),
     },
     {
-        // 群聊赠礼：[礼物:商品名:收礼人]，兼容旧格式：[礼物:商品名:送给收礼人]
-        regex: new RegExp(`\\[礼物${C}([^\\]：:]+)${C}(?:送给)?([^\\]]+)\\]`),
+        // 群聊贈禮：[禮物:商品名:收禮人]，相容舊格式：[禮物:商品名:送給收禮人]
+        regex: new RegExp(`\\[禮物${C}([^\\]：:]+)${C}(?:送給)?([^\\]]+)\\]`),
         build: (m) => {
             const giftName = m[1].trim();
             return {
@@ -132,16 +132,16 @@ const RICH_PATTERNS: {
                     giftName,
                     label: giftName,
                     recipientName: m[2].trim(),
-                    giftMerchantLabel: "角色赠礼",
-                    giftPriceLabel: "心意礼物",
+                    giftMerchantLabel: "角色贈禮",
+                    giftPriceLabel: "心意禮物",
                     giftSentAt: new Date().toISOString(),
                 },
             };
         },
     },
     {
-        // 私聊赠礼：[礼物:商品名]
-        regex: new RegExp(`\\[礼物${C}([^\\]]+)\\]`),
+        // 私聊贈禮：[禮物:商品名]
+        regex: new RegExp(`\\[禮物${C}([^\\]]+)\\]`),
         build: (m) => {
             const giftName = m[1].trim();
             return {
@@ -150,16 +150,16 @@ const RICH_PATTERNS: {
                 mediaData: {
                     giftName,
                     label: giftName,
-                    giftMerchantLabel: "角色赠礼",
-                    giftPriceLabel: "心意礼物",
+                    giftMerchantLabel: "角色贈禮",
+                    giftPriceLabel: "心意禮物",
                     giftSentAt: new Date().toISOString(),
                 },
             };
         },
     },
     {
-        // 推荐联系人名片：[名片:角色名]。名字在渲染时按推荐人同世界实时解析，
-        // 查无此人也放行成卡——点击后可现场生成该角色档案（幻觉转建档）。
+        // 推薦聯絡人名片：[名片:角色名]。名字在渲染時按推薦人同世界即時解析，
+        // 查無此人也放行成卡——點選後可現場生成該角色檔案（幻覺轉建檔）。
         regex: new RegExp(`\\[名片${C}([^\\]]+)\\]`),
         build: (m) => ({
             content: "",
@@ -168,11 +168,11 @@ const RICH_PATTERNS: {
         }),
     },
     {
-        regex: new RegExp(`\\[照片${C}(使用参考图|不使用参考图)${C}([^\\]]+)\\]`),
+        regex: new RegExp(`\\[照片${C}(使用參考圖|不使用參考圖)${C}([^\\]]+)\\]`),
         build: (m) => ({
             content: "",
             mediaType: "image",
-            mediaData: { label: m[2].trim(), useReferenceImage: m[1] === "使用参考图" },
+            mediaData: { label: m[2].trim(), useReferenceImage: m[1] === "使用參考圖" },
         }),
     },
     {
@@ -184,7 +184,7 @@ const RICH_PATTERNS: {
                 mediaType: "image",
                 mediaData: {
                     label,
-                    useReferenceImage: /(?:自拍|对镜拍|selfie)/i.test(label),
+                    useReferenceImage: /(?:自拍|對鏡拍|selfie)/i.test(label),
                 },
             };
         },
@@ -225,8 +225,8 @@ const RICH_PATTERNS: {
         }),
     },
     {
-        // [音乐:歌名-歌手] or [音乐:歌名]
-        regex: new RegExp(`\\[音乐${C}([^\\]]+)\\]`),
+        // [音樂:歌名-歌手] or [音樂:歌名]
+        regex: new RegExp(`\\[音樂${C}([^\\]]+)\\]`),
         build: (m) => {
             const raw = m[1].trim();
             const sep = raw.indexOf("-");
@@ -240,8 +240,8 @@ const RICH_PATTERNS: {
         },
     },
     {
-        // [音乐分享:歌名] — AI shares a song as a card
-        regex: new RegExp(`\\[音乐分享${C}([^\\]]+)\\]`),
+        // [音樂分享:歌名] — AI shares a song as a card
+        regex: new RegExp(`\\[音樂分享${C}([^\\]]+)\\]`),
         build: (m) => {
             const title = m[1].trim();
             return {
@@ -252,8 +252,8 @@ const RICH_PATTERNS: {
         },
     },
     {
-        // [语音条:文字内容] — voice message
-        regex: new RegExp(`\\[语音条${C}([^\\]]+)\\]`),
+        // [語音條:文字內容] — voice message
+        regex: new RegExp(`\\[語音條${C}([^\\]]+)\\]`),
         build: (m) => ({
             content: "",
             mediaType: "audio" as const,
@@ -261,37 +261,37 @@ const RICH_PATTERNS: {
         }),
     },
     {
-        regex: /\[我向[^\]]+发起了语音通话\]/,
+        regex: /\[我向[^\]]+發起了語音通話\]/,
         build: () => ({ content: "", mediaType: "voice_call" as const }),
     },
     {
-        regex: /\[我向[^\]]+发起了视频通话\]/,
+        regex: /\[我向[^\]]+發起了視訊通話\]/,
         build: () => ({ content: "", mediaType: "video_call" as const }),
     },
     {
-        // 私聊角色主动发起线下见面邀请。固定标记不展示，转为可交互卡片。
-        regex: /\[(?:线下见面邀请|邀请线下见面|邀请见面)\]/,
+        // 私聊角色主動發起線下見面邀請。固定標記不展示，轉為可互動卡片。
+        regex: /\[(?:線下見面邀請|邀請線下見面|邀請見面)\]/,
         build: () => ({
-            content: "他想邀请你见面，是否同意？",
+            content: "他想邀請你見面，是否同意？",
             mediaType: "meeting_invite" as const,
             mediaData: { meetingInviteStatus: "pending" as const },
         }),
     },
-    // 群聊带主语宾语的格式（优先匹配）
+    // 群聊帶主語賓語的格式（優先匹配）
     {
-        regex: /\[([^\]]+)领取了([^\]]+)的红包\]/,
+        regex: /\[([^\]]+)領取了([^\]]+)的紅包\]/,
         build: (m) => ({ content: "", mediaType: "accept_red_packet" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+)退回了([^\]]+)的红包\]/,
+        regex: /\[([^\]]+)退回了([^\]]+)的紅包\]/,
         build: (m) => ({ content: "", mediaType: "decline_red_packet" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+)(?:接受|领取)了([^\]]+)的转账\]/,
+        regex: /\[([^\]]+)(?:接受|領取)了([^\]]+)的轉賬\]/,
         build: (m) => ({ content: "", mediaType: "accept_transfer" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+)(?:拒收|退回)了([^\]]+)的转账\]/,
+        regex: /\[([^\]]+)(?:拒收|退回)了([^\]]+)的轉賬\]/,
         build: (m) => ({ content: "", mediaType: "decline_transfer" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
@@ -299,33 +299,33 @@ const RICH_PATTERNS: {
         build: (m) => ({ content: "", mediaType: "accept_payment_request" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+)(?:拒绝|拒收|退回)了([^\]]+)的代付\]/,
+        regex: /\[([^\]]+)(?:拒絕|拒收|退回)了([^\]]+)的代付\]/,
         build: (m) => ({ content: "", mediaType: "decline_payment_request" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
-    // 群管理操作（权限在 processGroupParts 校验，无权限的标签直接丢弃）
+    // 群管理操作（許可權在 processGroupParts 校驗，無許可權的標籤直接丟棄）
     {
-        regex: /\[([^\]]+?)将群主转让给了?([^\]]+?)\]/,
+        regex: /\[([^\]]+?)將群主轉讓給了?([^\]]+?)\]/,
         build: (m) => ({ content: "", mediaType: "group_admin_notice" as const, mediaData: { adminAction: "transfer_owner" as const, adminActorName: m[1]?.trim(), adminTargetName: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+?)将([^\]]+?)设为了?管理员\]/,
+        regex: /\[([^\]]+?)將([^\]]+?)設為了?管理員\]/,
         build: (m) => ({ content: "", mediaType: "group_admin_notice" as const, mediaData: { adminAction: "set_admin" as const, adminActorName: m[1]?.trim(), adminTargetName: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+?)取消了([^\]]+?)的管理员\]/,
+        regex: /\[([^\]]+?)取消了([^\]]+?)的管理員\]/,
         build: (m) => ({ content: "", mediaType: "group_admin_notice" as const, mediaData: { adminAction: "unset_admin" as const, adminActorName: m[1]?.trim(), adminTargetName: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+?)将([^\]]+?)移出了?群聊\]/,
+        regex: /\[([^\]]+?)將([^\]]+?)移出了?群聊\]/,
         build: (m) => ({ content: "", mediaType: "group_admin_notice" as const, mediaData: { adminAction: "kick" as const, adminActorName: m[1]?.trim(), adminTargetName: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+?)邀请([^\]]+?)加入了?群聊\]/,
+        regex: /\[([^\]]+?)邀請([^\]]+?)加入了?群聊\]/,
         build: (m) => ({ content: "", mediaType: "group_admin_notice" as const, mediaData: { adminAction: "invite" as const, adminActorName: m[1]?.trim(), adminTargetName: m[2]?.trim() } }),
     },
     {
-        // [A将B禁言30分钟]（必须先于下面的宽松模式，否则 "A将B禁言了1天" 会被错误拆分）
-        regex: /\[([^\]：:]+?)将([^\]：:]+?)禁言(?:了)?\s*(\d+)?\s*(分钟|小时|天)?\]/,
+        // [A將B禁言30分鐘]（必須先於下面的寬鬆模式，否則 "A將B禁言了1天" 會被錯誤拆分）
+        regex: /\[([^\]：:]+?)將([^\]：:]+?)禁言(?:了)?\s*(\d+)?\s*(分鐘|小時|天)?\]/,
         build: (m) => ({
             content: "",
             mediaType: "group_admin_notice" as const,
@@ -338,8 +338,8 @@ const RICH_PATTERNS: {
         }),
     },
     {
-        // [A禁言了B:30分钟] / [A禁言了B]（默认10分钟）
-        regex: /\[([^\]：:]+?)禁言了([^\]：:]+?)(?:[：:]\s*(\d+)\s*(分钟|小时|天))?\]/,
+        // [A禁言了B:30分鐘] / [A禁言了B]（預設10分鐘）
+        regex: /\[([^\]：:]+?)禁言了([^\]：:]+?)(?:[：:]\s*(\d+)\s*(分鐘|小時|天))?\]/,
         build: (m) => ({
             content: "",
             mediaType: "group_admin_notice" as const,
@@ -355,21 +355,21 @@ const RICH_PATTERNS: {
         regex: /\[([^\]]+?)解除了([^\]]+?)的禁言\]/,
         build: (m) => ({ content: "", mediaType: "group_admin_notice" as const, mediaData: { adminAction: "unmute" as const, adminActorName: m[1]?.trim(), adminTargetName: m[2]?.trim() } }),
     },
-    // 1:1 简单格式（兼容）
+    // 1:1 簡單格式（相容）
     {
-        regex: /\[领取红包\]/,
+        regex: /\[領取紅包\]/,
         build: () => ({ content: "", mediaType: "accept_red_packet" as const }),
     },
     {
-        regex: /\[拒收红包\]/,
+        regex: /\[拒收紅包\]/,
         build: () => ({ content: "", mediaType: "decline_red_packet" as const }),
     },
     {
-        regex: /\[(?:接受|领取)转账\]/,
+        regex: /\[(?:接受|領取)轉賬\]/,
         build: () => ({ content: "", mediaType: "accept_transfer" as const }),
     },
     {
-        regex: /\[拒收转账\]/,
+        regex: /\[拒收轉賬\]/,
         build: () => ({ content: "", mediaType: "decline_transfer" as const }),
     },
     {
@@ -377,7 +377,7 @@ const RICH_PATTERNS: {
         build: () => ({ content: "", mediaType: "accept_payment_request" as const }),
     },
     {
-        regex: /\[拒绝代付\]/,
+        regex: /\[拒絕代付\]/,
         build: () => ({ content: "", mediaType: "decline_payment_request" as const }),
     },
 ];
@@ -395,9 +395,9 @@ function syntaxArgLabels(syntax: string | undefined): string[] {
     return parts.slice(1).map((item, index) => (
         item
             .replace(/[<>{}\[\]【】]/g, "")
-            .replace(/^(参数|内容)$/, `参数${index + 1}`)
+            .replace(/^(引數|內容)$/, `引數${index + 1}`)
             .slice(0, 24)
-            || `参数${index + 1}`
+            || `引數${index + 1}`
     ));
 }
 
@@ -420,7 +420,7 @@ function buildDirectiveCardTokenMap(ctx: DirectiveCardInterpolationContext): Map
     ctx.args.forEach((arg, index) => {
         const oneBased = String(index + 1);
         tokens.set(`arg${oneBased}`, arg);
-        tokens.set(`参数${oneBased}`, arg);
+        tokens.set(`引數${oneBased}`, arg);
         tokens.set(oneBased, arg);
         const label = ctx.argLabels[index];
         if (label) tokens.set(label, arg);
@@ -469,17 +469,17 @@ function buildCustomAppDirectivePart(
         title,
         subtitle: "",
         body: "",
-        status: directive.status || "待确认",
+        status: directive.status || "待確認",
         accentColor: directive.accentColor || "",
         sections: args.length > 0 ? [{
             rows: args.map((arg, index) => ({
-                label: argLabels[index] || `参数${index + 1}`,
+                label: argLabels[index] || `引數${index + 1}`,
                 value: arg,
             })),
         }] : [],
         actions: directive.actions && directive.actions.length > 0
             ? directive.actions
-            : [{ label: "查看", style: "default" }],
+            : [{ label: "檢視", style: "default" }],
     };
     const customLayout = interpolateDirectiveCardLayout(directive.card, {
         args,
@@ -589,14 +589,14 @@ function parseMeetingInviteFields(raw: string): Record<string, string> {
 }
 
 /**
- * 邀请卡片与自定义状态栏一样保存“原始字段 → HTML 渲染”。
- * 自定义字段使用不可见的 [邀请见面] 包裹稳定识别；默认五字段格式也允许裸输出，
- * 兼容用户直接给模型看的示例，不要求把控制标签展示在聊天中。
+ * 邀請卡片與自定義狀態列一樣儲存“原始欄位 → HTML 渲染”。
+ * 自定義欄位使用不可見的 [邀請見面] 包裹穩定識別；預設五欄位格式也允許裸輸出，
+ * 相容使用者直接給模型看的示例，不要求把控制標籤展示在聊天中。
  */
 function extractMeetingInvite(text: string): MeetingInviteExtraction {
     let raw = "";
     let cleaned = text;
-    const wrapped = /\[(?:邀请见面|线下见面邀请)\]([\s\S]*?)\[\/(?:邀请见面|线下见面邀请)\]/i.exec(cleaned);
+    const wrapped = /\[(?:邀請見面|線下見面邀請)\]([\s\S]*?)\[\/(?:邀請見面|線下見面邀請)\]/i.exec(cleaned);
     if (wrapped) {
         raw = wrapped[1].trim();
         cleaned = `${cleaned.slice(0, wrapped.index)}${cleaned.slice(wrapped.index + wrapped[0].length)}`.trim();
@@ -604,7 +604,7 @@ function extractMeetingInvite(text: string): MeetingInviteExtraction {
     }
 
     const lines = cleaned.split(/\r?\n/);
-    const start = lines.findIndex(line => /^\s*邀请人\s*[=：:]/.test(line));
+    const start = lines.findIndex(line => /^\s*邀請人\s*[=：:]/.test(line));
     if (start < 0) return { cleaned, raw: "", fields: {} };
 
     let end = start;
@@ -622,8 +622,8 @@ function extractMeetingInvite(text: string): MeetingInviteExtraction {
     }
     raw = block.join("\n").trim();
     const fields = parseMeetingInviteFields(raw);
-    // 裸格式必须满足默认核心字段，避免把普通聊天里的“邀请人=”误判为卡片。
-    if (!fields["标题"] || !fields["说明"] || !fields["同意反应"] || !fields["拒绝反应"]) {
+    // 裸格式必須滿足預設核心欄位，避免把普通聊天裡的“邀請人=”誤判為卡片。
+    if (!fields["標題"] || !fields["說明"] || !fields["同意反應"] || !fields["拒絕反應"]) {
         return { cleaned, raw: "", fields: {} };
     }
     lines.splice(start, end - start);
@@ -666,9 +666,9 @@ function parseSegment(segment: string, parts: ParsedMessagePart[]) {
 // ── Main parser ──────────────────────────────────────────
 
 export function parseAIResponse(rawText: string, previousState: StateValue[]): ParsedAIResponse {
-    const acceptedAvatarRecommendation = /[\[【]\s*接受头像推荐\s*[\]】]/.test(rawText);
-    const declinedAvatarRecommendation = /[\[【]\s*拒绝头像推荐\s*[\]】]/.test(rawText);
-    const characterRemarkMatch = rawText.match(/[\[【]\s*(?:给用户备注|给你备注|用户备注)\s*[：:]\s*([^\]】\n]{1,40})\s*[\]】]/);
+    const acceptedAvatarRecommendation = /[\[【]\s*接受頭像推薦\s*[\]】]/.test(rawText);
+    const declinedAvatarRecommendation = /[\[【]\s*拒絕頭像推薦\s*[\]】]/.test(rawText);
+    const characterRemarkMatch = rawText.match(/[\[【]\s*(?:給使用者備註|給你備註|使用者備註)\s*[：:]\s*([^\]】\n]{1,40})\s*[\]】]/);
     const characterRemarkForUser = characterRemarkMatch?.[1]?.trim();
     // 0. FIRST: extract ```html blocks and <style>+HTML before any processing
     const htmlBlockPlaceholders: { placeholder: string; original: string }[] = [];
@@ -680,12 +680,12 @@ export function parseAIResponse(rawText: string, previousState: StateValue[]): P
         return placeholder;
     });
     // Protect <style>...</style> and following HTML until next double-newline + non-HTML,
-    // 或者撞上 [/状态栏]、[/内心] 的闭合标签。
-    // 闭合标签这一支不能省：AI 按契约在 [状态栏] 里直出 HTML 时，HTML 和闭合标签之间
-    // 通常只有单换行、没有空行可停，保护段就会一路吞到 $——把 [/状态栏] 连同它后面的
-    // 聊天正文一起卷进占位符。闭合标签在下面 extractBracketBlock 跑之前就没了，状态栏
-    // 提取不到，整块连标签带 HTML 全泄进气泡。（"要空一行才正常"就是撞的这里。）
-    protected_ = protected_.replace(/<style[\s\S]*?<\/style>[\s\S]*?(?=\n\n[^<\x00]|\s*\[\/(?:状态栏|内心)\]|$)/gi, (match) => {
+    // 或者撞上 [/狀態列]、[/內心] 的閉合標籤。
+    // 閉合標籤這一支不能省：AI 按契約在 [狀態列] 裡直出 HTML 時，HTML 和閉合標籤之間
+    // 通常只有單換行、沒有空行可停，保護段就會一路吞到 $——把 [/狀態列] 連同它後面的
+    // 聊天正文一起捲進佔位符。閉合標籤在下面 extractBracketBlock 跑之前就沒了，狀態列
+    // 提取不到，整塊連標籤帶 HTML 全洩進氣泡。（"要空一行才正常"就是撞的這裡。）
+    protected_ = protected_.replace(/<style[\s\S]*?<\/style>[\s\S]*?(?=\n\n[^<\x00]|\s*\[\/(?:狀態列|內心)\]|$)/gi, (match) => {
         const placeholder = `\x00HTML_BLOCK_${htmlBlockPlaceholders.length}\x00`;
         htmlBlockPlaceholders.push({ placeholder, original: match });
         return placeholder;
@@ -708,18 +708,18 @@ export function parseAIResponse(rawText: string, previousState: StateValue[]): P
 
     // 1.5. Strip AI hallucination XML/bracket action shells
     let actionCleaned = stripActionShells(meetingInvite.cleaned)
-        .replace(/[\[【]\s*(?:接受|拒绝)头像推荐\s*[\]】]/g, "")
-        .replace(/[\[【]\s*(?:给用户备注|给你备注|用户备注)\s*[：:]\s*[^\]】\n]{1,40}\s*[\]】]/g, "")
+        .replace(/[\[【]\s*(?:接受|拒絕)頭像推薦\s*[\]】]/g, "")
+        .replace(/[\[【]\s*(?:給使用者備註|給你備註|使用者備註)\s*[：:]\s*[^\]】\n]{1,40}\s*[\]】]/g, "")
         .trim();
-    // 模型只返回控制标记时也保留一条自然可见的答复；否则没有消息落库，
-    // 共享消息层便无法执行这次头像选择。
-    if (!actionCleaned && acceptedAvatarRecommendation) actionCleaned = "我换上了你推荐的头像。";
-    if (!actionCleaned && declinedAvatarRecommendation) actionCleaned = "我想继续使用现在的头像。";
-    if (!actionCleaned && characterRemarkForUser) actionCleaned = `以后我给你的备注就是“${characterRemarkForUser}”。`;
+    // 模型只返回控制標記時也保留一條自然可見的答覆；否則沒有訊息落庫，
+    // 共享訊息層便無法執行這次頭像選擇。
+    if (!actionCleaned && acceptedAvatarRecommendation) actionCleaned = "我換上了你推薦的頭像。";
+    if (!actionCleaned && declinedAvatarRecommendation) actionCleaned = "我想繼續使用現在的頭像。";
+    if (!actionCleaned && characterRemarkForUser) actionCleaned = `以後我給你的備註就是“${characterRemarkForUser}”。`;
 
     // 2. Extract display-only status panel, then inner monologue
-    const status = extractBracketBlock(actionCleaned, "状态栏");
-    const mono = extractBracketBlock(status.cleaned, "内心");
+    const status = extractBracketBlock(actionCleaned, "狀態列");
+    const mono = extractBracketBlock(status.cleaned, "內心");
 
     // 2.1. Collapse residual blank lines left by tag extraction
     const postCleaned = mono.cleaned.replace(/\n{3,}/g, "\n\n").trim();
@@ -742,22 +742,22 @@ export function parseAIResponse(rawText: string, previousState: StateValue[]): P
     }
     if (meetingInvite.raw) {
         parts.push({
-            content: meetingInvite.fields["标题"] || "线下见面邀请",
+            content: meetingInvite.fields["標題"] || "線下見面邀請",
             mediaType: "meeting_invite",
             mediaData: {
                 meetingInviteStatus: "pending",
                 meetingInviteRaw: meetingInvite.raw,
-                meetingInviteCharacterName: meetingInvite.fields["邀请人"],
-                meetingInviteTitle: meetingInvite.fields["标题"],
-                meetingInviteDescription: meetingInvite.fields["说明"],
-                meetingInviteAcceptResponse: meetingInvite.fields["同意反应"],
-                meetingInviteDeclineResponse: meetingInvite.fields["拒绝反应"],
+                meetingInviteCharacterName: meetingInvite.fields["邀請人"],
+                meetingInviteTitle: meetingInvite.fields["標題"],
+                meetingInviteDescription: meetingInvite.fields["說明"],
+                meetingInviteAcceptResponse: meetingInvite.fields["同意反應"],
+                meetingInviteDeclineResponse: meetingInvite.fields["拒絕反應"],
             },
         });
     }
 
     // 5. Restore HTML block placeholders and keep unknown bracket protocols as plain text.
-    //    Strip tool directives (获取指令/执行动作) from display content too: a
+    //    Strip tool directives (獲取指令/執行動作) from display content too: a
     //    directive-only segment would otherwise survive as a non-empty part, render
     //    as an empty bubble after the display layer strips it, and capture the inner
     //    monologue (which then has nowhere to attach). Stripping here makes such a

@@ -110,11 +110,11 @@ export async function runDiaryEntryTimerCheck(): Promise<void> {
       dispatchEntriesUpdated(createdCount, failedNames.length);
     }
     if (createdCount === 1 && failedNames.length === 0) {
-      dispatchGlobalNotice(`${createdNames[0] ?? "角色"} 写了一篇日记。`);
+      dispatchGlobalNotice(`${createdNames[0] ?? "角色"} 寫了一篇日記。`);
     } else if (createdCount > 0) {
-      dispatchGlobalNotice(`已生成 ${createdCount} 篇定时日记${failedNames.length ? `，${failedNames.length} 个失败` : ""}。`);
+      dispatchGlobalNotice(`已生成 ${createdCount} 篇定時日記${failedNames.length ? `，${failedNames.length} 個失敗` : ""}。`);
     } else if (failedNames.length > 0) {
-      dispatchGlobalNotice(`定时日记生成失败：${failedNames.join("、")}`);
+      dispatchGlobalNotice(`定時日記生成失敗：${failedNames.join("、")}`);
     }
   } finally {
     running = false;

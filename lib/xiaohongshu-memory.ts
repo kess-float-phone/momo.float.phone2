@@ -63,7 +63,7 @@ function formatAuthorLabel(
   fallback: string,
 ): string {
   const name = cleanEventText(value, 80) || fallback;
-  return authorType === "user" ? `“${name}”（用户的小红书账号）` : `“${name}”`;
+  return authorType === "user" ? `“${name}”（使用者的小紅書賬號）` : `“${name}”`;
 }
 
 function loadEventsByKey(key: string): XiaohongshuProjectionEntry[] {
@@ -110,14 +110,14 @@ function upsertEvent(characterId: string, entry: XiaohongshuProjectionEntry): vo
 }
 
 function noteTitle(note: XiaohongshuNote): string {
-  return cleanEventText(note.title || note.body.slice(0, 24) || "未命名笔记", 80);
+  return cleanEventText(note.title || note.body.slice(0, 24) || "未命名筆記", 80);
 }
 
 function imageText(note: XiaohongshuNote): string {
   if (note.imageDescription?.trim()) return cleanEventText(note.imageDescription, 160);
-  if (note.imageAssetId) return "真实图片";
+  if (note.imageAssetId) return "真實圖片";
   if (note.videoDescription?.trim()) return cleanEventText(note.videoDescription, 160);
-  return "无";
+  return "無";
 }
 
 function belongsToNote(entry: XiaohongshuProjectionEntry, noteId: string): boolean {
@@ -139,7 +139,7 @@ export function recordXiaohongshuPostEvent(input: RecordXiaohongshuPostEventInpu
     id: `xiaohongshu_post_${input.note.id}`,
     noteId: input.note.id,
     timestamp,
-    content: `[小红书 ${time}] ${characterName}在小红书发布了一篇笔记，标题：“${title}”。正文：“${body}”。图片：“${image}”。`,
+    content: `[小紅書 ${time}] ${characterName}在小紅書釋出了一篇筆記，標題：“${title}”。正文：“${body}”。圖片：“${image}”。`,
   });
 }
 
@@ -148,7 +148,7 @@ export function recordXiaohongshuCommentEvent(input: RecordXiaohongshuCommentEve
   const timestamp = input.comment.createdAt || new Date().toISOString();
   const time = formatChatTimestamp(timestamp);
   const characterName = cleanEventText(input.characterName, 80) || "角色";
-  const authorLabel = formatAuthorLabel(input.note.source, input.note.authorName, "小红书用户");
+  const authorLabel = formatAuthorLabel(input.note.source, input.note.authorName, "小紅書使用者");
   const title = noteTitle(input.note);
   const body = cleanEventText(input.comment.text, 360);
 
@@ -157,7 +157,7 @@ export function recordXiaohongshuCommentEvent(input: RecordXiaohongshuCommentEve
     noteId: input.note.id,
     commentId: input.comment.id,
     timestamp,
-    content: `[小红书 ${time}] ${characterName}在小红书评论了${authorLabel}的笔记《${title}》，评论：“${body}”。点赞：${input.liked ? "是" : "否"}，收藏：${input.saved ? "是" : "否"}。`,
+    content: `[小紅書 ${time}] ${characterName}在小紅書評論了${authorLabel}的筆記《${title}》，評論：“${body}”。點贊：${input.liked ? "是" : "否"}，收藏：${input.saved ? "是" : "否"}。`,
   });
 }
 
@@ -178,7 +178,7 @@ export function recordXiaohongshuReplyEvent(input: RecordXiaohongshuReplyEventIn
     noteId: input.note.id,
     commentId: input.comment.id,
     timestamp,
-    content: `[小红书 ${time}] ${characterName}在小红书回复了${targetLabel}在笔记《${title}》下的评论${targetBody ? `，${targetLabel}评论：“${targetBody}”` : ""}，回复：“${body}”。`,
+    content: `[小紅書 ${time}] ${characterName}在小紅書回覆了${targetLabel}在筆記《${title}》下的評論${targetBody ? `，${targetLabel}評論：“${targetBody}”` : ""}，回覆：“${body}”。`,
   });
 }
 
@@ -186,12 +186,12 @@ export function recordXiaohongshuFollowUserEvent(input: RecordXiaohongshuFollowU
   const timestamp = input.timestamp || new Date().toISOString();
   const time = formatChatTimestamp(timestamp);
   const characterName = cleanEventText(input.characterName, 80) || "角色";
-  const userDisplayName = cleanEventText(input.userDisplayName, 80) || "小红书用户";
+  const userDisplayName = cleanEventText(input.userDisplayName, 80) || "小紅書使用者";
 
   upsertEvent(input.characterId, {
     id: "xiaohongshu_follow_user",
     timestamp,
-    content: `[小红书 ${time}] ${characterName}关注了“${userDisplayName}”（用户的小红书账号）。`,
+    content: `[小紅書 ${time}] ${characterName}關注了“${userDisplayName}”（使用者的小紅書賬號）。`,
   });
 }
 

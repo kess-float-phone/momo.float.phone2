@@ -13,23 +13,23 @@ export type RegisteredCustomAppChatPlusAction = CustomAppChatPlusAction & {
 };
 
 const BUILTIN_DIRECTIVE_LABELS = new Set([
-  "红包",
-  "转账",
-  "代付请求",
-  "礼物",
+  "紅包",
+  "轉賬",
+  "代付請求",
+  "禮物",
   "照片",
   "位置",
   "表情包",
-  "语音条",
-  "音乐",
-  "音乐分享",
+  "語音條",
+  "音樂",
+  "音樂分享",
   "引用",
-  "领取红包",
-  "拒收红包",
-  "领取转账",
-  "拒收转账",
+  "領取紅包",
+  "拒收紅包",
+  "領取轉賬",
+  "拒收轉賬",
   "接受代付",
-  "拒绝代付",
+  "拒絕代付",
 ]);
 
 function cleanText(value: unknown, maxLength: number): string {
@@ -49,7 +49,7 @@ function plainRecord(value: unknown): Record<string, unknown> | undefined {
 function formatSyntax(label: string, syntax?: string): string {
   const text = cleanText(syntax, 160);
   if (text.startsWith("[") && text.endsWith("]")) return text;
-  return `[${label}:内容]`;
+  return `[${label}:內容]`;
 }
 
 export function getCustomAppDirectiveSyntaxHead(syntax: string | undefined): string {
@@ -193,10 +193,10 @@ export function formatCustomAppChatDirectivesForPrompt(options: { group?: boolea
   for (const directive of directives) {
     lines.push("");
     lines.push(`### ${directive.label}`);
-    const syntax = directive.syntax || `[${directive.label}:内容]`;
+    const syntax = directive.syntax || `[${directive.label}:內容]`;
     lines.push(`【格式】${options.group ? `[角色名]: ${syntax}` : syntax}`);
-    const description = directive.description || `触发「${directive.appName}」提供的${directive.label}功能。`;
-    lines.push(`【规则】${description}`);
+    const description = directive.description || `觸發「${directive.appName}」提供的${directive.label}功能。`;
+    lines.push(`【規則】${description}`);
   }
   return lines.join("\n");
 }

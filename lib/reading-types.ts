@@ -1,4 +1,4 @@
-// lib/reading-types.ts — Type definitions for the Reading (阅读) feature.
+// lib/reading-types.ts — Type definitions for the Reading (閱讀) feature.
 
 export type Book = {
     id: string;
@@ -9,7 +9,7 @@ export type Book = {
     createdAt: string;
 };
 
-/** EPUB 註腳/註釋：錨點在某段落的字元位置，點擊彈浮窗顯示 text */
+/** EPUB 註腳/註釋：錨點在某段落的字元位置，點選彈浮窗顯示 text */
 export type ChapterFootnote = {
     paragraphIndex: number;
     /** 錨點在該段落文字中的字元 offset（註釋標記應插入的位置） */
@@ -46,7 +46,7 @@ export type ReadingProgress = {
     progressCurrent?: number;
     progressTotal?: number;
     progressScope?: "book" | "chapter";
-    /** 保存进度时的阅读模式；滚动模式下 scrollPosition 存的是章节内滚动比例(0-1) */
+    /** 儲存進度時的閱讀模式；滾動模式下 scrollPosition 存的是章節內滾動比例(0-1) */
     readingMode?: "page" | "scroll";
     lastReadAt: string;
 };

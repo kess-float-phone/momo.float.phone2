@@ -3,10 +3,10 @@
 import { useRef, useState, type ReactNode } from "react";
 
 // ── 微信式左滑操作 ──
-// 横向快滑露出操作按钮；竖向滚动、长按拖动等手势不受影响。
-// 一个列表共享一个 controller，保证同时只有一行处于展开状态。
+// 橫向快滑露出操作按鈕；豎向滾動、長按拖動等手勢不受影響。
+// 一個列表共享一個 controller，保證同時只有一行處於展開狀態。
 
-const DEFAULT_ACTIONS_WIDTH = 248; // 四个 62px 按钮
+const DEFAULT_ACTIONS_WIDTH = 248; // 四個 62px 按鈕
 
 interface SwipeGesture {
     id: string;
@@ -55,13 +55,13 @@ export function useSwipeActions(width = DEFAULT_ACTIONS_WIDTH) {
         const dx = e.clientX - g.startX;
         const dy = e.clientY - g.startY;
         if (!g.locked) {
-            // 竖向意图（滚动/长按排序）时放弃手势；横向超过阈值才锁定
+            // 豎向意圖（滾動/長按排序）時放棄手勢；橫向超過閾值才鎖定
             if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
                 gestureRef.current = null;
                 return;
             }
             if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy)) return;
-            // 方向约束：左滑需该行允许左滑，右滑需该行允许右滑
+            // 方向約束：左滑需該行允許左滑，右滑需該行允許右滑
             if (dx < 0 && !g.left) return;
             if (dx > 0 && !g.right) return;
             g.locked = true;
@@ -72,7 +72,7 @@ export function useSwipeActions(width = DEFAULT_ACTIONS_WIDTH) {
         if (e.cancelable) e.preventDefault();
         const content = getContent(e.currentTarget);
         if (!content) return;
-        // 左滑露右侧操作；右滑向右位移（多选选中手势）
+        // 左滑露右側操作；右滑向右位移（多選選中手勢）
         g.offset = g.direction === "right"
             ? Math.min(width, Math.max(0, g.base + dx))
             : Math.min(0, Math.max(-width, g.base + dx));
@@ -87,7 +87,7 @@ export function useSwipeActions(width = DEFAULT_ACTIONS_WIDTH) {
         if (!g.locked) return;
         suppressClickRef.current = true;
         const content = getContent(e.currentTarget);
-        // 右滑超过阈值 → 触发右滑回调（多选选中），随后回弹
+        // 右滑超過閾值 → 觸發右滑回調（多選選中），隨後回彈
         if (g.direction === "right" && g.offset > width / 2) {
             const onRight = g.onSwipeRight;
             if (content) {
@@ -110,12 +110,12 @@ export function useSwipeActions(width = DEFAULT_ACTIONS_WIDTH) {
         } else {
             const id = g.id;
             setOpenId(null);
-            // 等回弹动画结束再卸载按钮，避免闪烁
+            // 等回彈動畫結束再解除安裝按鈕，避免閃爍
             window.setTimeout(() => setSwipingId(cur => (cur === id ? null : cur)), 220);
         }
     };
 
-    // 横滑结束后浏览器可能补发一次 click，交由行内 onClick 消费掉
+    // 橫滑結束後瀏覽器可能補發一次 click，交由行內 onClick 消費掉
     const consumeClickSuppression = () => {
         if (!suppressClickRef.current) return false;
         suppressClickRef.current = false;

@@ -4,8 +4,8 @@ export type TextToolDirectiveSpan = {
     raw: string;
 };
 
-const FETCH_DIRECTIVE_RE = /\[[^\]\r\n]*?(?:获取指令|获取工具)\s*[:：][^\]\r\n]*\]/g;
-const ACTION_HEADER_RE = /(?:执行动作|工具调用)\s*[:：]/;
+const FETCH_DIRECTIVE_RE = /\[[^\]\r\n]*?(?:獲取指令|獲取工具)\s*[:：][^\]\r\n]*\]/g;
+const ACTION_HEADER_RE = /(?:執行動作|工具呼叫)\s*[:：]/;
 
 function findActionDirectiveSpans(text: string): TextToolDirectiveSpan[] {
     const spans: TextToolDirectiveSpan[] = [];

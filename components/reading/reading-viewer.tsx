@@ -63,7 +63,7 @@ const DISCUSS_MAX_CHARS = 1600;
 const DISCUSS_MAX_PARAGRAPHS = 16;
 const MAX_MANUAL_PDF_PREFETCH_PAGES = 30;
 
-/** 聊天悬浮球/悬浮条/悬浮窗的位置记忆键 */
+/** 聊天懸浮球/懸浮條/懸浮窗的位置記憶鍵 */
 const CHAT_FLOAT_POS_KEY = "reading-chat-float-pos-v1";
 const CHAT_FLOAT_MARGIN = 12;
 
@@ -85,7 +85,7 @@ function getParagraphLength(text: string): number {
     return text.replace(/\s+/g, "").length || text.trim().length;
 }
 
-/** 静默重试：生成失败时按用户配置的次数重试，重试间隔逐渐加大，全部失败后抛出最后一次错误 */
+/** 靜默重試：生成失敗時按使用者配置的次數重試，重試間隔逐漸加大，全部失敗後丟擲最後一次錯誤 */
 async function withAnnotationRetry<T>(task: () => Promise<T>, retryCount: number): Promise<T> {
     const maxAttempts = Math.max(1, retryCount + 1);
     let lastError: unknown = null;
@@ -102,7 +102,7 @@ async function withAnnotationRetry<T>(task: () => Promise<T>, retryCount: number
 }
 
 function buildPdfChunkTitle(startPage: number, endPage: number): string {
-    return `第${startPage}-${endPage}页`;
+    return `第${startPage}-${endPage}頁`;
 }
 
 function buildParagraphRefsFromChapters(chapters: BookChapter[]): ParagraphRef[] {
@@ -237,7 +237,7 @@ type Props = {
 export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Props) {
     const isPdf = book.format === "pdf";
     const [readingConfig, setReadingConfig] = useState(() => loadReadingInteractionConfig());
-    // 阅读器保持挂载（返回书架不卸载），书架设置页保存后通过事件同步最新配置
+    // 閱讀器保持掛載（返回書架不解除安裝），書架設定頁儲存後通過事件同步最新配置
     useEffect(() => {
         const reload = () => setReadingConfig(loadReadingInteractionConfig());
         window.addEventListener("reading-interaction-config-changed", reload);
@@ -290,7 +290,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     }));
     const [showNavigationDialog, setShowNavigationDialog] = useState(false);
     const [pdfJumpPage, setPdfJumpPage] = useState<number | undefined>(undefined);
-    /** PDF 手动预批注对话框：自定义起始页/结束页，确认后立即预解析并预生成该范围批注 */
+    /** PDF 手動預批註對話方塊：自定義起始頁/結束頁，確認後立即預解析並預生成該範圍批註 */
     const [pdfPrefetchDialogOpen, setPdfPrefetchDialogOpen] = useState(false);
     const [pdfPrefetchStartInput, setPdfPrefetchStartInput] = useState("");
     const [pdfPrefetchEndInput, setPdfPrefetchEndInput] = useState("");
@@ -308,26 +308,26 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     const chatDragRef = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number } | null>(null);
     const chatMovedRef = useRef(false);
     const scrollRef = useRef<HTMLDivElement>(null);
-    const chatListRef = useRef<HTMLDivElement>(null); // 共读讨论悬浮窗消息列表（滚动容器）
+    const chatListRef = useRef<HTMLDivElement>(null); // 共讀討論懸浮窗訊息列表（滾動容器）
     const txtMeasureLineRef = useRef<HTMLParagraphElement>(null);
     const txtMeasureGapRef = useRef<HTMLDivElement>(null);
     const txtMeasureAnnotationRef = useRef<HTMLDivElement>(null);
     const generatedBatchesRef = useRef<Set<string>>(new Set());
-    /** 同步「生成中」锁：防止 auto/prefetch 竞态导致同一帧内并发发起多个批注生成任务 */
+    /** 同步「生成中」鎖：防止 auto/prefetch 競態導致同一幀內併發發起多個批註生成任務 */
     const annotationInFlightRef = useRef(false);
-    /** 正在生成中的批次 key：防止同一批在生成完成前被再次发起 */
+    /** 正在生成中的批次 key：防止同一批在生成完成前被再次發起 */
     const inFlightBatchesRef = useRef<Set<string>>(new Set());
     const pendingTxtPageFractionRef = useRef<number | null>(null);
     const lastTxtPaginationSignatureRef = useRef("");
-    // 滚动阅读模式：连续滚动（多章窗口无缝衔接）
+    // 滾動閱讀模式：連續滾動（多章視窗無縫銜接）
     const scrollFractionRef = useRef(0);
-    const initialScrollFractionRef = useRef<number | null>(null); // 打开书时保存的章节内比例
-    const pendingScrollFractionRef = useRef<number | null>(null); // 滑块跨章待定位比例
-    const scrollContentRef = useRef<HTMLDivElement>(null);        // 滚动内容容器（含多章块）
-    const chapterMetricsRef = useRef<Map<number, { top: number; height: number }>>(new Map()); // 各章块在滚动坐标系中的 top/height
+    const initialScrollFractionRef = useRef<number | null>(null); // 開啟書時儲存的章節內比例
+    const pendingScrollFractionRef = useRef<number | null>(null); // 滑塊跨章待定位比例
+    const scrollContentRef = useRef<HTMLDivElement>(null);        // 滾動內容容器（含多章塊）
+    const chapterMetricsRef = useRef<Map<number, { top: number; height: number }>>(new Map()); // 各章塊在滾動座標系中的 top/height
     const pendingScrollActionRef = useRef<{ kind: "shift-forward"; oldScrollTop: number; removedHeight: number } | { kind: "shift-backward"; oldScrollTop: number } | null>(null);
-    const shiftCooldownRef = useRef(false);                      // 窗口平移后的冷却期，防止边界来回抖动
-    const scrollPositionedKeyRef = useRef("");                   // 已做过初始定位的「书+模式」标识
+    const shiftCooldownRef = useRef(false);                      // 視窗平移後的冷卻期，防止邊界來回抖動
+    const scrollPositionedKeyRef = useRef("");                   // 已做過初始定位的「書+模式」標識
     const chapterIndexRef = useRef(0);
     const chaptersLenRef = useRef(0);
     const [txtLayoutVersion, setTxtLayoutVersion] = useState(0);
@@ -357,7 +357,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         void refreshCompanionOptions();
     }, [refreshCompanionOptions]);
 
-    // 清單晚到（hydrate 後）時補上預設陪讀角色，避免停在「选择陪读角色」
+    // 清單晚到（hydrate 後）時補上預設陪讀角色，避免停在「選擇陪讀角色」
     useEffect(() => {
         if (!companionId && enrichedContacts.length > 0) {
             setCompanionId(enrichedContacts[0].characterId);
@@ -382,10 +382,10 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     const isVertical = !isPdf && writingMode === "vertical";
     // 豎排走捲動渲染（分頁的逐行量測是橫排假設），橫向捲動閱讀
     const isScrollMode = !isPdf && (readingConfig.readingMode === "scroll" || isVertical);
-    // 保持 ref 与最新状态同步（供长生命周期滚动回调读取）
+    // 保持 ref 與最新狀態同步（供長生命週期滾動回撥讀取）
     chapterIndexRef.current = chapterIndex;
     chaptersLenRef.current = chapters.length;
-    // 滚动模式渲染的章节窗口：上一章 + 当前章 + 下一章（无缝衔接用）
+    // 滾動模式渲染的章節視窗：上一章 + 當前章 + 下一章（無縫銜接用）
     const windowChapters = useMemo(() => {
         if (chapters.length === 0) return [] as BookChapter[];
         // 豎排只渲染當前章，避免上一章出現在右側（閱讀起點側）
@@ -396,7 +396,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         for (let i = start; i <= end; i++) out.push(chapters[i]);
         return out;
     }, [chapters, chapterIndex, isVertical]);
-    // 滚动模式：将「章节内比例(0-1)」换算为具体滚动位置（窗口布局下按当前章块定位）
+    // 滾動模式：將「章節內比例(0-1)」換算為具體滾動位置（窗口布局下按當前章塊定位）
     const scrollToChapterFraction = useCallback((fraction: number, targetChapterIndex: number) => {
         const body = scrollRef.current;
         if (!body) return;
@@ -418,7 +418,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         (chaptersLoaded && chapters.length > 0 && Boolean(currentChapter) && !isScrollMode && !txtPagesReadyForCurrentChapter)
     );
 
-    // 註釋上標：把段落文字依註釋錨點切開，錨點處插入可點擊的上標標籤
+    // 註釋上標：把段落文字依註釋錨點切開，錨點處插入可點選的上標標籤
     const renderTextWithFootnotes = (
         chapterIdx: number,
         paragraphIndex: number,
@@ -473,7 +473,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         );
     };
 
-    // 批注块（翻页与滚动模式共用）：长按呼出 复制/删除 菜单
+    // 批註塊（翻頁與滾動模式共用）：長按撥出 複製/刪除 選單
     const renderAnnotationItem = (annotation: ReadingAnnotation) => (
         <div
             key={annotation.id}
@@ -509,13 +509,13 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                         }}
                         className="ctx-menu-btn"
                     >
-                        复制
+                        複製
                     </button>
                     <button
                         onClick={() => { void handleDeleteReadingAnnotation(annotation.id); }}
                         className="ctx-menu-btn ctx-menu-btn-danger"
                     >
-                        删除
+                        刪除
                     </button>
                 </div>
             )}
@@ -598,14 +598,14 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     // Find or create chat session for companion
     const getSession = useCallback((): ChatSession | null => {
         if (!companionId) return null;
-        // 找不到与角色的一对一会话时自动创建（否则发送会静默无响应）
+        // 找不到與角色的一對一會話時自動建立（否則傳送會靜默無響應）
         return createOrGetSession(companionId);
     }, [companionId]);
 
 
     // Load book data
     useEffect(() => {
-        // 清空上一本书遗留的滚动定位状态
+        // 清空上一本書遺留的滾動定位狀態
         initialScrollFractionRef.current = null;
         pendingScrollFractionRef.current = null;
         pendingScrollActionRef.current = null;
@@ -653,14 +653,14 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                 setChapterIndex(safeChapterIndex);
                 setCompanionId(progress.companionCharacterId || null);
                 if (isPdf) {
-                    // PDF 恢复：scrollPosition 存的是「当前页 - 1」。
-                    // 同时设置 pdfCurrentPage（避免跳转前保存逻辑把它覆盖回第 1 页）
-                    // 与 pdfJumpPage（让 PdfPageRenderer 渲染完成后滚到该页）。
+                    // PDF 恢復：scrollPosition 存的是「當前頁 - 1」。
+                    // 同時設定 pdfCurrentPage（避免跳轉前儲存邏輯把它覆蓋回第 1 頁）
+                    // 與 pdfJumpPage（讓 PdfPageRenderer 渲染完成後滾到該頁）。
                     const restoredPage = Math.max(1, Math.round((progress.scrollPosition ?? 0) + 1));
                     setPdfCurrentPage(restoredPage);
                     setPdfJumpPage(restoredPage);
                 } else if (progress.readingMode === "scroll") {
-                    // 滚动模式：scrollPosition 存的是章节内滚动比例(0-1)
+                    // 滾動模式：scrollPosition 存的是章節內滾動比例(0-1)
                     initialScrollFractionRef.current = Math.max(0, Math.min(1, progress.scrollPosition || 0));
                 } else {
                     setTxtPage(Math.max(0, progress.scrollPosition || 0));
@@ -726,8 +726,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                 setAnnotations(groups.flat());
                 return;
             }
-            // 滚动模式：加载窗口内所有章节（上一章+当前章+下一章）的批注，
-            // 否则交界处批注缺失，且窗口平移时整组替换导致批注「时有时无」
+            // 滾動模式：載入視窗內所有章節（上一章+當前章+下一章）的批註，
+            // 否則交界處批註缺失，且視窗平移時整組替換導致批註「時有時無」
             const chapterIndexes = isScrollMode
                 ? [...new Set(windowChapters.map((c) => c.index))]
                 : [chapterIndex];
@@ -772,7 +772,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
 
         const rawData = await loadRawFileBlob(book.id);
         if (!rawData || rawData.size === 0) {
-            throw new Error("PDF 文件未找到或为空");
+            throw new Error("PDF 檔案未找到或為空");
         }
 
         const parseStart = Math.min(...missing.map((chapter) => chapter.pageStart ?? (chapter.index * PDF_PAGES_PER_CHAPTER + 1)));
@@ -813,7 +813,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         let maxParagraphIndex: number;
 
         if (isScrollMode) {
-            // 滚动模式没有分页：以当前滚动比例估算「正在阅读」的段落窗口
+            // 滾動模式沒有分頁：以當前滾動比例估算「正在閱讀」的段落視窗
             const total = currentChapter?.paragraphs.length || 0;
             if (total === 0) return null;
             const center = Math.round(Math.max(0, Math.min(1, scrollFraction)) * (total - 1));
@@ -872,7 +872,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         const endPage = Math.min(maxPage, startPage + size - 1);
         return {
             key: `pdf:${startPage}:${size}`,
-            title: `第${startPage}-${endPage}页`,
+            title: `第${startPage}-${endPage}頁`,
             size,
             startPage,
             endPage,
@@ -908,10 +908,10 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         if (!companionId) return false;
         const batchKey = `${book.id}:${companionId}:${request.key}`;
         if (!options?.force && generatedBatchesRef.current.has(batchKey)) return false;
-        // 同步锁：同一时间只允许一个批注生成任务（auto/prefetch 竞态时后面的请求直接跳过，
-        // 避免闭包里的 generating 旧值放行并发请求，导致同一批被重复生成）
+        // 同步鎖：同一時間只允許一個批註生成任務（auto/prefetch 競態時後面的請求直接跳過，
+        // 避免閉包裡的 generating 舊值放行併發請求，導致同一批被重複生成）
         if (annotationInFlightRef.current) return false;
-        // 同一批已在生成中：跳过（生成完成前 generatedBatchesRef 尚未写入，需用 in-flight 集合兜底）
+        // 同一批已在生成中：跳過（生成完成前 generatedBatchesRef 尚未寫入，需用 in-flight 集合兜底）
         if (!options?.force && inFlightBatchesRef.current.has(batchKey)) return false;
         annotationInFlightRef.current = true;
         inFlightBatchesRef.current.add(batchKey);
@@ -919,9 +919,9 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         setAnnotationError(null);
 
         try {
-            // 历史已有批注仅作为生成参考传入（generateAnnotationBatch 接收 existingAnnotations），
-            // 不用于跳过：重新开启自动批注/重读书籍时，用户期望生成新的批注。
-            // 「本次阅读体验内不重复」由 generatedBatchesRef（内存）保证。
+            // 歷史已有批註僅作為生成參考傳入（generateAnnotationBatch 接收 existingAnnotations），
+            // 不用於跳過：重新開啟自動批註/重讀書籍時，使用者期望生成新的批註。
+            // 「本次閱讀體驗內不重複」由 generatedBatchesRef（記憶體）保證。
             const existing = await loadExistingAnnotationsForItems(request.items);
 
             const newAnnotations = await withAnnotationRetry(
@@ -949,12 +949,12 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                     return [...merged.values()];
                 });
             } else {
-                setAnnotationError("AI 没有返回批注（可能返回了[无批注]或API调用失败）");
+                setAnnotationError("AI 沒有返回批註（可能返回了[無批註]或API呼叫失敗）");
             }
             return true;
         } catch (err) {
             console.error("[Reading] Annotation error:", err);
-            setAnnotationError(`批注失败: ${err instanceof Error ? err.message : String(err)}`);
+            setAnnotationError(`批註失敗: ${err instanceof Error ? err.message : String(err)}`);
             return false;
         } finally {
             inFlightBatchesRef.current.delete(batchKey);
@@ -983,7 +983,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             }
             setAutoAnnotate(true);
             generatedBatchesRef.current.clear();
-            prefetchedBatchStartRef.current = -1; // 新的阅读体验：预生成触发标记一并重置
+            prefetchedBatchStartRef.current = -1; // 新的閱讀體驗：預生成觸發標記一併重置
             const request = await materializeBatchRequest(size, "auto-current");
             if (request) await executeBatchAnnotation(request);
             return;
@@ -996,7 +996,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         await executeBatchAnnotation(request, { force: true });
     };
 
-    /** 打开手动预批注对话框：默认预生成「当前页起一个批次」的范围 */
+    /** 開啟手動預批註對話方塊：預設預生成「當前頁起一個批次」的範圍 */
     const openPdfPrefetchDialog = () => {
         const start = Math.max(1, pdfCurrentPage || 1);
         const batch = Math.max(1, annotationBatchSize || 5);
@@ -1007,40 +1007,40 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         setPdfPrefetchDialogOpen(true);
     };
 
-    /** 手动预批注：按用户自定义的页码范围，预解析文本层并立即生成批注 */
+    /** 手動預批註：按使用者自定義的頁碼範圍，預解析文本層並立即生成批註 */
     const handlePdfManualPrefetch = async () => {
         if (!companionId) {
-            setAnnotationError("请先选择共读角色");
+            setAnnotationError("請先選擇共讀角色");
             return;
         }
         const total = Math.max(1, pdfTotalPages || 1);
         const start = Math.max(1, Math.min(total, Math.round(Number(pdfPrefetchStartInput) || 1)));
         const end = Math.max(start, Math.min(total, Math.round(Number(pdfPrefetchEndInput) || start)));
         if (end - start + 1 > MAX_MANUAL_PDF_PREFETCH_PAGES) {
-            setAnnotationError(`一次最多预批注 ${MAX_MANUAL_PDF_PREFETCH_PAGES} 页，请缩小页码范围`);
+            setAnnotationError(`一次最多預批註 ${MAX_MANUAL_PDF_PREFETCH_PAGES} 頁，請縮小頁碼範圍`);
             return;
         }
         setAnnotationError(null);
         setPdfPrefetchDialogOpen(false);
         try {
-            // 预解析指定范围的文本层（渲染已解耦，不会重建页面）
+            // 預解析指定範圍的文本層（渲染已解耦，不會重建頁面）
             const merged = await ensurePdfPageRangeParsed(start, end);
             const refs = buildParagraphRefsFromChapters(merged);
             const items = refs.filter((item) => (item.pageNum || 0) >= start && (item.pageNum || 0) <= end && item.text.trim());
             if (items.length === 0) {
-                setAnnotationError("所选范围没有可批注的文本");
+                setAnnotationError("所選範圍沒有可批註的文本");
                 return;
             }
             const request: AnnotationBatchRequest = {
                 key: `pdf:${start}:${end}:manual`,
-                title: `第${start}-${end}页`,
+                title: `第${start}-${end}頁`,
                 size: end - start + 1,
                 items,
             };
             await executeBatchAnnotation(request, { force: true });
         } catch (err) {
             console.error("[Reading] PDF manual prefetch error:", err);
-            setAnnotationError(`预批注失败: ${err instanceof Error ? err.message : String(err)}`);
+            setAnnotationError(`預批註失敗: ${err instanceof Error ? err.message : String(err)}`);
         }
     };
 
@@ -1142,8 +1142,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         }
     }, [showChat, chatExpanded]);
 
-    // 共读讨论悬浮窗展开时自动滚动到最新消息。
-    // 仅在「打开」时滚动一次、无持续吸附——用户随后自由滑动即可打断，不会被拉回。
+    // 共讀討論懸浮窗展開時自動滾動到最新訊息。
+    // 僅在「開啟」時滾動一次、無持續吸附——使用者隨後自由滑動即可打斷，不會被拉回。
     useEffect(() => {
         if (!showChat || !chatExpanded) return;
         if (readingConfig.chatAutoScrollOnOpen === false) return;
@@ -1151,7 +1151,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         if (!el) return;
         let raf1 = 0;
         let raf2 = 0;
-        // 等展开动画与内容渲染稳定后再滚到底
+        // 等展開動畫與內容渲染穩定後再滾到底
         raf1 = window.requestAnimationFrame(() => {
             raf2 = window.requestAnimationFrame(() => {
                 el.scrollTop = el.scrollHeight;
@@ -1235,9 +1235,9 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     };
 
     useEffect(() => {
-        // 自动批注：跟随阅读位置推进，为当前批生成批注。
-        // 与开启时的 bootstrap 并发时由 executeBatchAnnotation 的同步锁去重；
-        // 若 bootstrap 未拿到批次（书刚打开数据未就绪），本 effect 会随阅读位置变化持续兜底触发。
+        // 自動批註：跟隨閱讀位置推進，為當前批生成批註。
+        // 與開啟時的 bootstrap 併發時由 executeBatchAnnotation 的同步鎖去重；
+        // 若 bootstrap 未拿到批次（書剛開啟資料未就緒），本 effect 會隨閱讀位置變化持續兜底觸發。
         if (!autoAnnotate || generating || !companionId) return;
         void (async () => {
             const request = await materializeBatchRequest(annotationBatchSize, "auto");
@@ -1246,10 +1246,10 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         })();
     }, [annotationBatchSize, autoAnnotate, companionId, executeBatchAnnotation, generating, materializeBatchRequest]);
 
-    // 批注预生成：当前批注批读到用户设置的阈值时，提前生成下一批，
-    // 把生成时间差放在用户读上一批批注的时间里，避免用户读到下一批时批注还没生成完。不会重复批注（批次按 key 去重）。
-    // TXT 按「段落」分批次（autoAnnotatePrefetch 控制）；PDF 按「页数」分批次（autoAnnotatePrefetchPdf 控制），
-    // 两者各自独立开关，批次大小统一跟随自动批注的 annotationBatchSize。
+    // 批註預生成：當前批註批讀到使用者設定的閾值時，提前生成下一批，
+    // 把生成時間差放在使用者讀上一批批註的時間裡，避免使用者讀到下一批時批註還沒生成完。不會重複批註（批次按 key 去重）。
+    // TXT 按「段落」分批次（autoAnnotatePrefetch 控制）；PDF 按「頁數」分批次（autoAnnotatePrefetchPdf 控制），
+    // 兩者各自獨立開關，批次大小統一跟隨自動批註的 annotationBatchSize。
     const prefetchedBatchStartRef = useRef(-1);
     useEffect(() => {
         if (!autoAnnotate) { prefetchedBatchStartRef.current = -1; return; }
@@ -1258,13 +1258,13 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         const threshold = Math.max(0, Math.min(1, readingConfig.annotationPrefetchThreshold ?? 2 / 3));
 
         if (isPdf) {
-            // PDF 预批注开关：关闭时不预生成
+            // PDF 預批註開關：關閉時不預生成
             if (!readingConfig.autoAnnotatePrefetchPdf) { prefetchedBatchStartRef.current = -1; return; }
-            // PDF：按页分批次。当前页所在批次读到阈值时，预解析并预生成下一批批注。
+            // PDF：按頁分批次。當前頁所在批次讀到閾值時，預解析並預生成下一批批註。
             if (pdfTotalPages <= 0) return;
             const batchStartPage = Math.floor((pdfCurrentPage - 1) / size) * size + 1;
             const offsetInBatch = pdfCurrentPage - batchStartPage; // 0-based
-            if ((offsetInBatch + 1) / size < threshold) return; // 本批还没读到阈值
+            if ((offsetInBatch + 1) / size < threshold) return; // 本批還沒讀到閾值
             if (prefetchedBatchStartRef.current === batchStartPage) return;
             prefetchedBatchStartRef.current = batchStartPage;
 
@@ -1273,18 +1273,18 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             const nextEndPage = Math.min(nextStartPage + size - 1, pdfTotalPages);
             void (async () => {
                 try {
-                    // 预解析下一批文本层（解析后 setChapters，但渲染已与文本层解耦，不会重建页面）
+                    // 預解析下一批文本層（解析後 setChapters，但渲染已與文本層解耦，不會重建頁面）
                     const merged = await ensurePdfPageRangeParsed(nextStartPage, nextEndPage);
                     const refs = buildParagraphRefsFromChapters(merged);
                     const items = refs.filter((item) => (item.pageNum || 0) >= nextStartPage && (item.pageNum || 0) <= nextEndPage && item.text.trim());
                     if (items.length === 0) { prefetchedBatchStartRef.current = -1; return; }
                     const request: AnnotationBatchRequest = {
                         key: `pdf:${nextStartPage}:${size}`,
-                        title: `第${nextStartPage}-${nextEndPage}页`,
+                        title: `第${nextStartPage}-${nextEndPage}頁`,
                         size,
                         items,
                     };
-                    // 若被跳过，重置标记让下一轮滚动再试，避免预生成丢失
+                    // 若被跳過，重置標記讓下一輪滾動再試，避免預生成丟失
                     void executeBatchAnnotation(request).then((started) => {
                         if (!started) prefetchedBatchStartRef.current = -1;
                     });
@@ -1296,10 +1296,10 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             return;
         }
 
-        // TXT 预批注开关：关闭时不预生成
+        // TXT 預批註開關：關閉時不預生成
         if (!readingConfig.autoAnnotatePrefetch) { prefetchedBatchStartRef.current = -1; return; }
 
-        // TXT：当前阅读位置 → 全书记绝对段落索引
+        // TXT：當前閱讀位置 → 全書記絕對段落索引
         if (paragraphRefs.length === 0) return;
         let currentAbs = -1;
         if (isScrollMode) {
@@ -1319,8 +1319,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         if (currentAbs < 0) return;
 
         const batchStart = Math.floor(currentAbs / size) * size;
-        if ((currentAbs - batchStart + 1) / size < threshold) return; // 本批还没读到用户设置的阈值
-        if (prefetchedBatchStartRef.current === batchStart) return;       // 本批已触发过预生成
+        if ((currentAbs - batchStart + 1) / size < threshold) return; // 本批還沒讀到使用者設定的閾值
+        if (prefetchedBatchStartRef.current === batchStart) return;       // 本批已觸發過預生成
         prefetchedBatchStartRef.current = batchStart;
 
         const nextStart = batchStart + size;
@@ -1334,16 +1334,16 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             size,
             items,
         };
-        // 若被跳过（自动批注正在生成/该批已生成），重置标记让下一轮滚动再试，避免预生成丢失
+        // 若被跳過（自動批註正在生成/該批已生成），重置標記讓下一輪滾動再試，避免預生成丟失
         void executeBatchAnnotation(request).then((started) => {
             if (!started) prefetchedBatchStartRef.current = -1;
         });
     }, [annotationBatchSize, autoAnnotate, chapterIndex, companionId, ensurePdfPageRangeParsed, executeBatchAnnotation, generating, isPdf, isScrollMode, paragraphRefs, pdfCurrentPage, pdfTotalPages, readingConfig.autoAnnotatePrefetch, readingConfig.autoAnnotatePrefetchPdf, readingConfig.annotationPrefetchThreshold, scrollFraction, txtPage, txtPages]);
 
     useEffect(() => {
-        // 自动批注开启时，随滚动把当前 5 页的文本层预先解析好，让批注生成请求不用临时等待解析。
-        // 手动写批注 / 共读讨论内部会自行 ensurePdfPageRangeParsed，关闭自动批注时纯阅读不预解析。
-        // 渲染已与文本层解耦：此处 setChapters 只会触发批注钉局部更新，不会重建页面，无闪烁。
+        // 自動批註開啟時，隨滾動把當前 5 頁的文本層預先解析好，讓批註生成請求不用臨時等待解析。
+        // 手動寫批註 / 共讀討論內部會自行 ensurePdfPageRangeParsed，關閉自動批註時純閱讀不預解析。
+        // 渲染已與文本層解耦：此處 setChapters 只會觸發批註釘區域性更新，不會重建頁面，無閃爍。
         if (!isPdf || !autoAnnotate || pdfCurrentPage <= 0 || chapters.length === 0) return;
         const chunkStart = Math.floor((pdfCurrentPage - 1) / PDF_PAGES_PER_CHAPTER) * PDF_PAGES_PER_CHAPTER + 1;
         const chunkEnd = Math.min(chunkStart + PDF_PAGES_PER_CHAPTER - 1, pdfTotalPages || chunkStart + PDF_PAGES_PER_CHAPTER - 1);
@@ -1356,8 +1356,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     const goToChapter = (idx: number, startFromEnd = false) => {
         if (idx < 0 || idx >= chapters.length) return;
         pendingTxtPageFractionRef.current = startFromEnd ? 1 : null;
-        // 滚动模式：显式跳章后定位到新章节的起点（0）或终点（1），而非窗口顶部（可能是上一章）
-        // 实际滚动位置由渲染后的 useLayoutEffect 依据章节块度量换算
+        // 滾動模式：顯式跳章後定位到新章節的起點（0）或終點（1），而非視窗頂部（可能是上一章）
+        // 實際滾動位置由渲染後的 useLayoutEffect 依據章節塊度量換算
         pendingScrollFractionRef.current = startFromEnd ? 1 : 0;
         setChapterIndex(idx);
         setTxtPage(0);
@@ -1395,7 +1395,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                     .map((item) => item.paragraphIndex),
             )].sort((a, b) => a - b);
         } else if (isScrollMode) {
-            // 滚动模式没有分页：以当前滚动比例估算正在阅读的段落窗口
+            // 滾動模式沒有分頁：以當前滾動比例估算正在閱讀的段落視窗
             const chapterRefs0 = sourceParagraphRefs.filter((item) => item.chapterIndex === focusChapterIndex && item.text.trim());
             if (chapterRefs0.length === 0) return null;
             const center = Math.round(Math.max(0, Math.min(1, scrollFraction)) * (chapterRefs0.length - 1));
@@ -1456,8 +1456,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         );
         const chapterTitleText = chapters[focusChapterIndex]?.title || currentChapter?.title || book.title;
         const chapterContent = [
-            `当前阅读中心：${formatParagraphRangeLabel(focusStartParagraph, focusEndParagraph)}`,
-            `本次上下文范围：${formatParagraphRangeLabel(contextStartParagraph, contextEndParagraph)}`,
+            `當前閱讀中心：${formatParagraphRangeLabel(focusStartParagraph, focusEndParagraph)}`,
+            `本次上下文範圍：${formatParagraphRangeLabel(contextStartParagraph, contextEndParagraph)}`,
             "",
             contextRefs.map((item) => `[${item.paragraphIndex + 1}] ${item.text}`).join("\n\n"),
         ].join("\n");
@@ -1605,8 +1605,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
 
     const handleChatDragStart = (e: React.PointerEvent<HTMLElement>) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
-        // 悬浮球自身就是一个 button，点击与拖拽靠 chatMovedRef 区分，必须允许拖拽；
-        // 悬浮条/窗内部的交互元素（按钮/输入框/正文滚动区等）不参与拖拽，避免抢占点击。
+        // 懸浮球自身就是一個 button，點選與拖拽靠 chatMovedRef 區分，必須允許拖拽；
+        // 懸浮條/窗內部的互動元素（按鈕/輸入框/正文滾動區等）不參與拖拽，避免搶佔點選。
         const target = e.target as HTMLElement;
         if (!target.closest(".reading-chat-launch") && target.closest("button, input, textarea, select, a, .reading-chat-float-body, .reading-char-picker")) return;
         setIsDragging(true);
@@ -1631,28 +1631,28 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             chatMovedRef.current = true;
         }
         if (chatMovedRef.current) {
-            // 拖拽过程中就约束在屏幕内，悬浮元素永不滑出屏幕外
+            // 拖拽過程中就約束在螢幕內，懸浮元素永不滑出螢幕外
             setChatOffset(clampChatOffset({ x: nextX, y: nextY }));
         }
     };
 
-    // 悬浮元素尺寸（按当前形态估算，用于边界约束/贴边吸附）
+    // 懸浮元素尺寸（按當前形態估算，用於邊界約束/貼邊吸附）
     const getChatFloatSize = () => {
         const w = window.innerWidth;
         const h = window.innerHeight;
-        if (!showChat) return { width: 56, height: 56 };                                    // 悬浮球
-        if (!chatExpanded) return { width: Math.min(280, w - CHAT_FLOAT_MARGIN * 2), height: 56 }; // 悬浮条
-        return { width: Math.min(300, w - CHAT_FLOAT_MARGIN * 2), height: Math.min(380, h * 0.55) }; // 悬浮窗
+        if (!showChat) return { width: 56, height: 56 };                                    // 懸浮球
+        if (!chatExpanded) return { width: Math.min(280, w - CHAT_FLOAT_MARGIN * 2), height: 56 }; // 懸浮條
+        return { width: Math.min(300, w - CHAT_FLOAT_MARGIN * 2), height: Math.min(380, h * 0.55) }; // 懸浮窗
     };
 
-    // 把偏移量约束在可视范围内。CSS 基础位置为 left:12px / bottom:12px，
-    // 偏移是相对该基础位置的 translate3d，正 Y 向下。
+    // 把偏移量約束在可視範圍內。CSS 基礎位置為 left:12px / bottom:12px，
+    // 偏移是相對該基礎位置的 translate3d，正 Y 向下。
     const clampChatOffset = (offset: { x: number; y: number }): { x: number; y: number } => {
         const { width, height } = getChatFloatSize();
         const w = window.innerWidth;
         const h = window.innerHeight;
         const maxX = w - CHAT_FLOAT_MARGIN * 2 - width;
-        const maxY = height + CHAT_FLOAT_MARGIN * 2 - h; // 允许向上拖到接近顶边（负值表示可上移）
+        const maxY = height + CHAT_FLOAT_MARGIN * 2 - h; // 允許向上拖到接近頂邊（負值表示可上移）
         return {
             x: Math.max(0, Math.min(maxX, offset.x)),
             y: Math.max(maxY, Math.min(0, offset.y)),
@@ -1667,7 +1667,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         }
     };
 
-    // 悬浮形态切换（球→条→窗 / 收起）后把位置约束回可视范围，防止越界丢失
+    // 懸浮形態切換（球→條→窗 / 收起）後把位置約束回可視範圍，防止越界丟失
     useEffect(() => {
         setChatOffset((prev) => {
             const clamped = clampChatOffset(prev);
@@ -1676,11 +1676,11 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [showChat, chatExpanded]);
 
-    // 始终指向最新版本的 clampChatOffset（供一次性挂载的监听器使用）
+    // 始終指向最新版本的 clampChatOffset（供一次性掛載的監聽器使用）
     const clampChatOffsetRef = useRef(clampChatOffset);
     clampChatOffsetRef.current = clampChatOffset;
 
-    // 窗口尺寸变化（旋转/分屏）后把悬浮元素约束回屏幕内；书架设置里的「重置位置」事件
+    // 視窗尺寸變化（旋轉/分屏）後把懸浮元素約束回螢幕內；書架設定裡的「重置位置」事件
     useEffect(() => {
         const onResize = () => {
             setChatOffset((prev) => {
@@ -1711,7 +1711,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         e.currentTarget.releasePointerCapture?.(e.pointerId);
         setIsDragging(false);
 
-        // 纯点击（没拖动）不吸附、不改位置
+        // 純點選（沒拖動）不吸附、不改位置
         if (!chatMovedRef.current) {
             chatMovedRef.current = false;
             return;
@@ -1720,7 +1720,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
 
         let target = clampChatOffset({ x: chatOffset.x, y: chatOffset.y });
         if (!chatExpanded) {
-            // 悬浮球/悬浮条：横向吸附到最近的边缘（贴左或贴右）
+            // 懸浮球/懸浮條：橫向吸附到最近的邊緣（貼左或貼右）
             const { width } = getChatFloatSize();
             const maxX = window.innerWidth - CHAT_FLOAT_MARGIN * 2 - width;
             const leftDist = target.x;
@@ -1767,7 +1767,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     }, [annotations, chapterIndex, currentChapter, isPdf]);
 
     // TXT pagination — split by actual rendered width/height so each page fits one screen.
-    // 滚动模式下不参与分页，直接渲染整章内容。
+    // 滾動模式下不參與分頁，直接渲染整章內容。
     useEffect(() => {
         if (isPdf || isScrollMode || !currentChapter || !scrollRef.current || !txtMeasureLineRef.current || !txtMeasureGapRef.current || !txtMeasureAnnotationRef.current) {
             setTxtPages([]);
@@ -1996,15 +1996,15 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         setTxtPage((prev) => Math.min(prev, Math.max(0, txtTotalPages - 1)));
     }, [txtTotalPages]);
 
-    // Scroll to top when page changes (仅翻页模式；滚动模式的位置由 useLayoutEffect 统一管理)
+    // Scroll to top when page changes (僅翻頁模式；滾動模式的位置由 useLayoutEffect 統一管理)
     useEffect(() => {
         if (isScrollMode) return;
         scrollRef.current?.scrollTo(0, 0);
     }, [txtPage, isScrollMode]);
 
-    // 滚动模式：监听滚动 —— 更新章节内滚动比例；无缝衔接（多章窗口平移，保持视觉连续）
-    // 前向：当前章内容读完（章底滚到视口顶部/底部）→ 移除顶部章块 + 补偿滚动位置，自然过渡到下一章
-    // 后向：滚到窗口顶部 → 顶部前插上一章块 + 补偿滚动位置，自然回到上一章（无需「上一章」按钮）
+    // 滾動模式：監聽滾動 —— 更新章節內滾動比例；無縫銜接（多章視窗平移，保持視覺連續）
+    // 前向：當前章內容讀完（章底滾到視口頂部/底部）→ 移除頂部章塊 + 補償滾動位置，自然過渡到下一章
+    // 後向：滾到視窗頂部 → 頂部前插上一章塊 + 補償滾動位置，自然回到上一章（無需「上一章」按鈕）
     useEffect(() => {
         if (!isScrollMode || isVertical) return;
         const body = scrollRef.current;
@@ -2030,14 +2030,14 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                 setScrollFraction(fraction);
                 if (!metrics) return;
 
-                // 离开顶部后解除平移冷却
+                // 離開頂部後解除平移冷卻
                 if (body.scrollTop > 2) shiftCooldownRef.current = false;
 
                 const bottom = metrics.top + metrics.height;
-                // 高章节（超一屏）：章底滚到视口底部即衔接下一章，header 同步更新；
-                // 矮章节（不足一屏）：等章底滚到视口顶部再衔接，避免移除顶部章块后滚动位置为负导致跳动
+                // 高章節（超一屏）：章底滾到視口底部即銜接下一章，header 同步更新；
+                // 矮章節（不足一屏）：等章底滾到視口頂部再銜接，避免移除頂部章塊後滾動位置為負導致跳動
                 const triggerAt = metrics.height >= viewport ? bottom - viewport - 2 : bottom - 2;
-                // 前向：当前章已读完 → 移除顶部章块，窗口后移
+                // 前向：當前章已讀完 → 移除頂部章塊，視窗後移
                 if (!shiftCooldownRef.current && ci < len - 1 && body.scrollTop >= triggerAt) {
                     shiftCooldownRef.current = true;
                     const prevMetrics = chapterMetricsRef.current.get(ci - 1);
@@ -2049,7 +2049,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                     setChapterIndex(ci + 1);
                     return;
                 }
-                // 后向：已滚到窗口顶部 → 顶部前插上一章块，窗口前移
+                // 後向：已滾到視窗頂部 → 頂部前插上一章塊，視窗前移
                 if (!shiftCooldownRef.current && ci > 0 && body.scrollTop <= 2) {
                     shiftCooldownRef.current = true;
                     pendingScrollActionRef.current = { kind: "shift-backward", oldScrollTop: body.scrollTop };
@@ -2072,14 +2072,14 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         if (body) body.scrollLeft = body.scrollWidth;
     }, [isVertical, chapterIndex, chaptersLoaded, windowChapters]);
 
-    // 滚动模式：渲染后测量各章块位置，并应用窗口平移补偿 / 显式定位（useLayoutEffect 保证在绘制前执行，无闪跳）
+    // 滾動模式：渲染後測量各章塊位置，並應用視窗平移補償 / 顯式定位（useLayoutEffect 保證在繪製前執行，無閃跳）
     useLayoutEffect(() => {
         if (!isScrollMode || isVertical || !chaptersLoaded) return;
         const content = scrollContentRef.current;
         const body = scrollRef.current;
         if (!content || !body || windowChapters.length === 0) return;
 
-        // 1. 测量窗口内各章块在滚动坐标系中的位置（top 与 body.scrollTop 同坐标系）
+        // 1. 測量視窗內各章塊在滾動座標系中的位置（top 與 body.scrollTop 同坐標系）
         const bodyRect = body.getBoundingClientRect();
         const metrics = new Map<number, { top: number; height: number }>();
         for (const chunk of content.querySelectorAll<HTMLElement>("[data-chapter-index]")) {
@@ -2090,7 +2090,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         }
         chapterMetricsRef.current = metrics;
 
-        // 2. 窗口平移补偿（保持视觉位置不动，实现无缝衔接）
+        // 2. 視窗平移補償（保持視覺位置不動，實現無縫銜接）
         const action = pendingScrollActionRef.current;
         if (action) {
             pendingScrollActionRef.current = null;
@@ -2103,7 +2103,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             return;
         }
 
-        // 3. 显式跳章 / 打开恢复 / 默认定位到当前章起点
+        // 3. 顯式跳章 / 開啟恢復 / 預設定位到當前章起點
         const positionKey = `${book.id}:${isScrollMode}`;
         const pendingFraction = pendingScrollFractionRef.current;
         const initialFraction = initialScrollFractionRef.current;
@@ -2138,7 +2138,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         ? chatMessages.find((msg) => msg.id === readingMessageMenu.messageId) || null
         : null;
 
-    /** PDF 渲染设置先在弹窗内暂存，确认时只重建一次，避免拖动滑块期间连续重渲染整本 PDF。 */
+    /** PDF 渲染設定先在彈窗內暫存，確認時只重建一次，避免拖動滑塊期間連續重渲染整本 PDF。 */
     const openReadingSettings = () => {
         setPdfRenderDraft({
             pdfZoom: readingConfig.pdfZoom ?? 1,
@@ -2190,7 +2190,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             type="button"
                             className="page-back-btn"
                             onClick={openNavigationDialog}
-                            aria-label="目录"
+                            aria-label="目錄"
                         >
                             <Menu size={18} strokeWidth={1.7} />
                         </button>
@@ -2203,7 +2203,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
 
             {generating && (
                 <div className="reading-status-float" aria-live="polite">
-                    {companion?.name || "AI"} 正在批注中...
+                    {companion?.name || "AI"} 正在批註中...
                 </div>
             )}
 
@@ -2220,7 +2220,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                 >
                     <div className="chat-contact-list" style={{ padding: "4px 6px" }}>
                         {enrichedContacts.length === 0 && (
-                            <div className="ts-13" style={{ padding: "8px 4px", color: "var(--c-icon)" }}>暂无角色，请先在角色页添加</div>
+                            <div className="ts-13" style={{ padding: "8px 4px", color: "var(--c-icon)" }}>暫無角色，請先在角色頁新增</div>
                         )}
                         {enrichedContacts.map(c => (
                             <div
@@ -2271,21 +2271,21 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                     null
                 ) : chapters.length === 0 ? (
                     <div className="reading-debug-card">
-                        <div className="reading-debug-title">TXT 数据自检</div>
-                        <div className="reading-debug-line">本地章节数：0</div>
-                        <div className="reading-debug-line">总段落数：0</div>
-                        <div className="reading-debug-line">当前章节索引：{chapterIndex}</div>
-                        <div className="reading-debug-line">当前页进度：{txtPage + 1}</div>
-                        <div className="reading-debug-hint">这更像是这本书在本地 IndexedDB 里的章节数据已经空了，不是单纯分页卡住。</div>
+                        <div className="reading-debug-title">TXT 資料自檢</div>
+                        <div className="reading-debug-line">本地章節數：0</div>
+                        <div className="reading-debug-line">總段落數：0</div>
+                        <div className="reading-debug-line">當前章節索引：{chapterIndex}</div>
+                        <div className="reading-debug-line">當前頁進度：{txtPage + 1}</div>
+                        <div className="reading-debug-hint">這更像是這本書在本地 IndexedDB 裡的章節資料已經空了，不是單純分頁卡住。</div>
                     </div>
                 ) : !currentChapter ? (
                     <div className="reading-debug-card">
-                        <div className="reading-debug-title">TXT 数据自检</div>
-                        <div className="reading-debug-line">本地章节数：{chapters.length}</div>
-                        <div className="reading-debug-line">总段落数：{totalParagraphs}</div>
-                        <div className="reading-debug-line">当前章节索引：{chapterIndex}</div>
-                        <div className="reading-debug-line">当前页进度：{txtPage + 1}/{txtTotalPages}</div>
-                        <div className="reading-debug-hint">章节数据存在，但当前索引取不到正文。这个状态不是“正在加载”，而是本地章节数据和进度状态不一致。</div>
+                        <div className="reading-debug-title">TXT 資料自檢</div>
+                        <div className="reading-debug-line">本地章節數：{chapters.length}</div>
+                        <div className="reading-debug-line">總段落數：{totalParagraphs}</div>
+                        <div className="reading-debug-line">當前章節索引：{chapterIndex}</div>
+                        <div className="reading-debug-line">當前頁進度：{txtPage + 1}/{txtTotalPages}</div>
+                        <div className="reading-debug-hint">章節資料存在，但當前索引取不到正文。這個狀態不是“正在載入”，而是本地章節資料和進度狀態不一致。</div>
                     </div>
                 ) : isScrollMode ? (
                     <div ref={scrollContentRef} className="reading-scroll-content">
@@ -2333,18 +2333,18 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                         </div>
 
                         <div className="reading-page-measure" aria-hidden="true">
-                            <p ref={txtMeasureLineRef} className="reading-line">测</p>
+                            <p ref={txtMeasureLineRef} className="reading-line">測</p>
                             <div ref={txtMeasureGapRef} className="reading-line-gap" />
                             <div ref={txtMeasureAnnotationRef} className="reading-annotation">
                                 <span className="reading-annotation-name">角色</span>
-                                <span className="reading-annotation-text">批注内容</span>
+                                <span className="reading-annotation-text">批註內容</span>
                             </div>
                         </div>
                     </>
                 )}
 
                 {showTxtLoading && (
-                    <ReadingLoadingView title="正在打开书页" subtitle="正在读取并排版当前章节" overlay />
+                    <ReadingLoadingView title="正在開啟書頁" subtitle="正在讀取並排版當前章節" overlay />
                 )}
 
                 {isPdf && <div className="h-[88px]" />}
@@ -2355,7 +2355,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                 {isPdf ? `${pdfCurrentPage}/${pdfTotalPages || "?"}` : isScrollMode ? `${Math.round(Math.max(0, Math.min(1, scrollFraction)) * 100)}%` : `${txtDisplayedPage}/${txtTotalPages}`}
             </span>
 
-            {/* 註釋浮窗：點擊上標彈出，不跳頁 */}
+            {/* 註釋浮窗：點選上標彈出，不跳頁 */}
             {activeFootnote && (
                 <div
                     className="reading-footnote-overlay"
@@ -2404,7 +2404,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                         step={isPdf ? 1 : 0.001}
                                         value={currentVal}
                                         onChange={(e) => handleNavPageSlider(Number(e.target.value))}
-                                        aria-label={isPdf ? "跳转页码" : "跳转阅读进度"}
+                                        aria-label={isPdf ? "跳轉頁碼" : "跳轉閱讀進度"}
                                         style={{ '--slider-progress': `${progressPct}%` } as React.CSSProperties}
                                     />
                                 );
@@ -2425,7 +2425,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             onClick={() => openAnnotationDialog("auto")}
                         >
                             <Bot size={22} strokeWidth={1.7} />
-                            <span>自动批注</span>
+                            <span>自動批註</span>
                         </button>
                         <button
                             type="button"
@@ -2434,7 +2434,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             disabled={generating || !companionId}
                         >
                             <PenLine size={22} strokeWidth={1.7} />
-                            <span>写批注</span>
+                            <span>寫批註</span>
                         </button>
                         {isPdf && (
                             <button
@@ -2444,7 +2444,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                 disabled={generating || !companionId}
                             >
                                 <Rocket size={22} strokeWidth={1.7} />
-                                <span>预批注</span>
+                                <span>預批註</span>
                             </button>
                         )}
                         <button
@@ -2453,7 +2453,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             onClick={openReadingSettings}
                         >
                             <Languages size={22} strokeWidth={1.7} />
-                            <span>设置</span>
+                            <span>設定</span>
                         </button>
                     </div>
                 </div>
@@ -2463,8 +2463,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                 <button
                     onClick={handleChatLaunchClick}
                     className="reading-chat-launch"
-                    aria-label="打开聊天悬浮窗"
-                    title="打开聊天悬浮窗"
+                    aria-label="開啟聊天懸浮窗"
+                    title="開啟聊天懸浮窗"
                     style={chatFloatingStyle}
                     onPointerDown={handleChatDragStart}
                     onPointerMove={handleChatDragMove}
@@ -2499,7 +2499,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     setShowCharPicker(true);
                                 }}
                                 className="reading-bottom-avatar"
-                                aria-label="选择陪读角色"
+                                aria-label="選擇陪讀角色"
                             >
                                 {companion?.avatar ? (
                                     <img src={companion.avatar} alt="" className="w-full h-full object-cover rounded-full" />
@@ -2522,10 +2522,10 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     closeCharPicker();
                                 }}
                             >
-                                {companion ? `和${companion.name}讨论该章节...` : "选择陪读角色"}
+                                {companion ? `和${companion.name}討論該章節...` : "選擇陪讀角色"}
                                 {chatMessages.length > 0 && <span className="ml-1 ts-11 text-[var(--c-icon-active)]">({chatMessages.length})</span>}
                             </button>
-                            <button type="button" onClick={() => { if (shouldIgnoreChatAction()) return; handleCloseChat(); }} className="reading-chat-float-close" aria-label="关闭聊天悬浮窗"><ChevronRight size={16} strokeWidth={2} /></button>
+                            <button type="button" onClick={() => { if (shouldIgnoreChatAction()) return; handleCloseChat(); }} className="reading-chat-float-close" aria-label="關閉聊天懸浮窗"><ChevronRight size={16} strokeWidth={2} /></button>
                         </div>
                     ) : (
                         <>
@@ -2538,11 +2538,11 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     )}
                                 </div>
                                 <div className="reading-chat-float-header-copy">
-                                    <span className="reading-chat-float-title">和{companion?.name || "AI"}讨论该章节</span>
-                                    <span className="reading-chat-float-subtitle">拖拽任意位置移动</span>
+                                    <span className="reading-chat-float-title">和{companion?.name || "AI"}討論該章節</span>
+                                    <span className="reading-chat-float-subtitle">拖拽任意位置移動</span>
                                 </div>
-                                <button type="button" onClick={() => { if (shouldIgnoreChatAction()) return; setChatExpanded(false); }} className="reading-chat-float-close" aria-label="收起聊天窗口"><ChevronDown size={18} strokeWidth={2} /></button>
-                                <button type="button" onClick={() => { if (shouldIgnoreChatAction()) return; handleCloseChat(); }} className="reading-chat-float-close" aria-label="关闭聊天悬浮窗"><Minus size={18} strokeWidth={2} /></button>
+                                <button type="button" onClick={() => { if (shouldIgnoreChatAction()) return; setChatExpanded(false); }} className="reading-chat-float-close" aria-label="收起聊天視窗"><ChevronDown size={18} strokeWidth={2} /></button>
+                                <button type="button" onClick={() => { if (shouldIgnoreChatAction()) return; handleCloseChat(); }} className="reading-chat-float-close" aria-label="關閉聊天懸浮窗"><Minus size={18} strokeWidth={2} /></button>
                             </div>
                             <div ref={chatListRef} className="reading-chat-float-body" onClick={() => {
                                 if (activeMessageId || readingMessageMenu) closeReadingMessageMenu();
@@ -2551,7 +2551,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                 if (readingMessageMenu) closeReadingMessageMenu();
                             }}>
                                 {chatMessages.length === 0 && (
-                                    <div className="text-center ts-13 text-[var(--c-icon)] py-6">和{companion?.name}聊聊这章内容吧</div>
+                                    <div className="text-center ts-13 text-[var(--c-icon)] py-6">和{companion?.name}聊聊這章內容吧</div>
                                 )}
                                 {chatMessages.map(msg => (
                                     <div key={msg.id} className="chat-msg-wrapper" data-role={msg.role}
@@ -2594,7 +2594,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     value={chatInput}
                                     onChange={e => setChatInput(e.target.value)}
                                     onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-                                    placeholder="输入消息..."
+                                    placeholder="輸入訊息..."
                                     className="ui-input flex-1"
                                     disabled={chatting}
                                 />
@@ -2602,7 +2602,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     onClick={handleSend}
                                     disabled={!chatInput.trim() || chatting}
                                     className="reading-chat-send-btn"
-                                    aria-label="发送"
+                                    aria-label="傳送"
                                 ><SendHorizontal size={18} strokeWidth={1.8} /></button>
                             </div>
                         </>
@@ -2625,12 +2625,12 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             closeReadingMessageMenu();
                         }}
                         className="ctx-menu-btn"
-                    >复制</button>
+                    >複製</button>
                     <button
                         type="button"
                         onClick={() => handleEditDiscussMessageStart(activeReadingMenuMessage)}
                         className="ctx-menu-btn"
-                    >编辑</button>
+                    >編輯</button>
                     <button
                         type="button"
                         onClick={() => {
@@ -2639,14 +2639,14 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             closeReadingMessageMenu();
                         }}
                         className="ctx-menu-btn ctx-menu-btn-danger"
-                    >删除</button>
+                    >刪除</button>
                 </div>
             )}
 
             {editingDiscussMessage && (
                 <ContentDialog
-                    title="编辑共读消息"
-                    confirmLabel="保存"
+                    title="編輯共讀訊息"
+                    confirmLabel="儲存"
                     cancelLabel="取消"
                     onConfirm={handleSaveDiscussMessageEdit}
                     onCancel={() => {
@@ -2667,8 +2667,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
 
             {annotationDialogMode && (
                 <ContentDialog
-                    title={annotationDialogMode === "manual" ? "生成批注" : autoAnnotate ? "关闭自动批注" : "开启自动批注"}
-                    confirmLabel={annotationDialogMode === "manual" ? "生成" : autoAnnotate ? "关闭" : "开启"}
+                    title={annotationDialogMode === "manual" ? "生成批註" : autoAnnotate ? "關閉自動批註" : "開啟自動批註"}
+                    confirmLabel={annotationDialogMode === "manual" ? "生成" : autoAnnotate ? "關閉" : "開啟"}
                     cancelLabel="取消"
                     onConfirm={() => { void handleAnnotationDialogConfirm(); }}
                     onCancel={() => setAnnotationDialogMode(null)}
@@ -2677,12 +2677,12 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                         {annotationDialogMode === "auto" && autoAnnotate ? (
                             <>
                                 <div className="reading-settings-inline-note">
-                                    <span>当前状态</span>
-                                    <span>自动批注已开启</span>
+                                    <span>當前狀態</span>
+                                    <span>自動批註已開啟</span>
                                 </div>
                                 <div className="reading-settings-inline-note">
-                                    <span>批注单位</span>
-                                    <span>{annotationBatchSize}{isPdf ? " 页" : " 段"}</span>
+                                    <span>批註單位</span>
+                                    <span>{annotationBatchSize}{isPdf ? " 頁" : " 段"}</span>
                                 </div>
                             </>
                         ) : (
@@ -2691,11 +2691,11 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     <span>
                                         {annotationDialogMode === "manual"
                                             ? (isPdf
-                                                ? `确认让${companion?.name || "AI"}为接下来几页生成批注`
-                                                : `确认让${companion?.name || "AI"}为接下来几个段落生成批注`)
+                                                ? `確認讓${companion?.name || "AI"}為接下來幾頁生成批註`
+                                                : `確認讓${companion?.name || "AI"}為接下來幾個段落生成批註`)
                                             : (isPdf
-                                                ? `开启后，先生成当前页所在批次；之后翻到新批次第一页时自动生成批注`
-                                                : `开启后，先生成当前段落所在批次；之后翻到新批次第一页时自动生成批注`)}
+                                                ? `開啟後，先生成當前頁所在批次；之後翻到新批次第一頁時自動生成批註`
+                                                : `開啟後，先生成當前段落所在批次；之後翻到新批次第一頁時自動生成批註`)}
                                     </span>
                                     <input
                                         value={annotationBatchInput}
@@ -2705,8 +2705,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     />
                                 </label>
                                 <div className="reading-settings-inline-note">
-                                    <span>默认值</span>
-                                    <span>{isPdf ? "5 页" : "50 段"}</span>
+                                    <span>預設值</span>
+                                    <span>{isPdf ? "5 頁" : "50 段"}</span>
                                 </div>
                             </>
                         )}
@@ -2715,18 +2715,18 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             )}
             {pdfPrefetchDialogOpen && (
                 <ContentDialog
-                    title="PDF 预批注"
-                    confirmLabel="开始预批注"
+                    title="PDF 預批註"
+                    confirmLabel="開始預批註"
                     cancelLabel="取消"
                     onConfirm={() => { void handlePdfManualPrefetch(); }}
                     onCancel={() => setPdfPrefetchDialogOpen(false)}
                 >
                     <div className="reading-settings-grid">
                         <p className="reading-settings-inline-note">
-                            <span>为指定页码范围提前生成批注（先解析文本层再生成，翻到那里就是现成的）。</span>
+                            <span>為指定頁碼範圍提前生成批註（先解析文本層再生成，翻到那裡就是現成的）。</span>
                         </p>
                         <div className="reading-settings-inline-note">
-                            <span>起始页</span>
+                            <span>起始頁</span>
                             <input
                                 value={pdfPrefetchStartInput}
                                 onChange={(e) => setPdfPrefetchStartInput(e.target.value.replace(/[^\d]/g, ""))}
@@ -2735,7 +2735,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             />
                         </div>
                         <div className="reading-settings-inline-note">
-                            <span>结束页</span>
+                            <span>結束頁</span>
                             <input
                                 value={pdfPrefetchEndInput}
                                 onChange={(e) => setPdfPrefetchEndInput(e.target.value.replace(/[^\d]/g, ""))}
@@ -2744,7 +2744,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             />
                         </div>
                         <p className="reading-settings-inline-note">
-                            <span>当前第 {Math.max(1, pdfCurrentPage)} / {Math.max(1, pdfTotalPages)} 页。一次最多 {MAX_MANUAL_PDF_PREFETCH_PAGES} 页。</span>
+                            <span>當前第 {Math.max(1, pdfCurrentPage)} / {Math.max(1, pdfTotalPages)} 頁。一次最多 {MAX_MANUAL_PDF_PREFETCH_PAGES} 頁。</span>
                         </p>
                         {annotationError && (
                             <p className="reading-settings-inline-note" style={{ color: "var(--c-danger)" }}>
@@ -2756,15 +2756,15 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             )}
             {showReadingSettings && (
                 <ContentDialog
-                    title="阅读设置"
+                    title="閱讀設定"
                     confirmLabel="完成"
-                    cancelLabel="关闭"
+                    cancelLabel="關閉"
                     onConfirm={handleReadingSettingsConfirm}
                     onCancel={() => setShowReadingSettings(false)}
                 >
                     <div className="reading-settings-grid">
                         <div className="reading-settings-inline-note">
-                            <span>启用阅读双语翻译</span>
+                            <span>啟用閱讀雙語翻譯</span>
                             <Toggle
                                 checked={bilingualTranslationEnabled}
                                 onChange={(checked) => {
@@ -2775,7 +2775,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             />
                         </div>
                         <div className="reading-settings-inline-note">
-                            <span>折叠中文译文</span>
+                            <span>摺疊中文譯文</span>
                             <Toggle
                                 checked={readingConfig.collapseBilingualTranslation === true}
                                 onChange={(checked) => {
@@ -2786,13 +2786,13 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             />
                         </div>
                         <div className="reading-settings-inline-note">
-                            <span>说明</span>
-                            <span>只翻译 AI 讨论消息和 AI 批注，不翻书正文</span>
+                            <span>說明</span>
+                            <span>只翻譯 AI 討論訊息和 AI 批註，不翻書正文</span>
                         </div>
                         {bilingualTranslationEnabled && (
                             <div className="reading-settings-prompt">
                                 <div className="reading-settings-prompt-head">
-                                    <span>双语提示词</span>
+                                    <span>雙語提示詞</span>
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -2804,7 +2804,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                             saveReadingInteractionConfig(next);
                                         }}
                                     >
-                                        恢复默认
+                                        恢復預設
                                     </button>
                                 </div>
                                 <textarea
@@ -2827,17 +2827,17 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     <span>PDF 渲染</span>
                                 </div>
                                 <div className="reading-settings-toggle-row">
-                                    <span className="reading-settings-toggle-label">预加载后续页</span>
+                                    <span className="reading-settings-toggle-label">預載入後續頁</span>
                                     <Toggle
                                         checked={pdfRenderDraft.pdfPreloadEnabled}
                                         onChange={(next) => setPdfRenderDraft((prev) => ({ ...prev, pdfPreloadEnabled: next }))}
                                     />
                                 </div>
                                 <p className="reading-settings-inline-note">
-                                    <span>开启后阅读时会提前渲染当前页之后的页面，滚动更平滑；关闭则只渲染屏幕内的页。</span>
+                                    <span>開啟後閱讀時會提前渲染當前頁之後的頁面，滾動更平滑；關閉則只渲染螢幕內的頁。</span>
                                 </p>
                                 <div className="reading-settings-inline-note">
-                                    <span>页面缩放率</span>
+                                    <span>頁面縮放率</span>
                                     <span>{Math.round(pdfRenderDraft.pdfZoom * 100)}%</span>
                                 </div>
                                 <input
@@ -2850,8 +2850,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     onChange={(e) => setPdfRenderDraft((prev) => ({ ...prev, pdfZoom: Number(e.target.value) }))}
                                 />
                                 <div className="reading-settings-inline-note">
-                                    <span>一次渲染页数（当前页前后各几页）</span>
-                                    <span>{pdfRenderDraft.pdfPreloadRadius} 页</span>
+                                    <span>一次渲染頁數（當前頁前後各幾頁）</span>
+                                    <span>{pdfRenderDraft.pdfPreloadRadius} 頁</span>
                                 </div>
                                 <input
                                     type="range"
@@ -2863,7 +2863,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     onChange={(e) => setPdfRenderDraft((prev) => ({ ...prev, pdfPreloadRadius: Number(e.target.value) }))}
                                 />
                                 <p className="reading-settings-inline-note">
-                                    <span>提示：一次渲染页数过少时，滑动到未渲染的页会反复渲染，造成闪烁卡顿；调大并开启预加载可缓解。缩放率调大后一页更接近一屏。</span>
+                                    <span>提示：一次渲染頁數過少時，滑動到未渲染的頁會反覆渲染，造成閃爍卡頓；調大並開啟預載入可緩解。縮放率調大後一頁更接近一屏。</span>
                                 </p>
                             </section>
                         )}
@@ -2875,8 +2875,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                     <div className="reading-nav-backdrop" onClick={() => setShowNavigationDialog(false)} />
                     <aside className="reading-nav-drawer">
                         <header className="reading-nav-header">
-                            <span className="reading-nav-title">导航</span>
-                            <button type="button" className="reading-nav-close" onClick={() => setShowNavigationDialog(false)} aria-label="关闭">
+                            <span className="reading-nav-title">導航</span>
+                            <button type="button" className="reading-nav-close" onClick={() => setShowNavigationDialog(false)} aria-label="關閉">
                                 <X size={18} strokeWidth={2} />
                             </button>
                         </header>

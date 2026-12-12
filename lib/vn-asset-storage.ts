@@ -173,13 +173,13 @@ export function getVnSpriteLayout(key: string, characterId?: string): VnAssetLay
 
 export function getVnSceneNames(characterId: string): string {
   const scenes = loadVnScenes(characterId);
-  if (scenes.length === 0) return "暂无";
+  if (scenes.length === 0) return "暫無";
   return scenes.map((s) => s.name).join("，");
 }
 
 export function getVnSpriteNames(characterId: string): string {
   const sprites = loadVnSprites(characterId);
-  if (sprites.length === 0) return "暂无";
+  if (sprites.length === 0) return "暫無";
   return sprites.map((s) => s.key).join("，");
 }
 

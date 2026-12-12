@@ -27,7 +27,7 @@ export type NoteWallReplyCandidate = {
 
 function formatNoteWallTime(value: string): string {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value || "未知时间";
+  if (Number.isNaN(date.getTime())) return value || "未知時間";
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
@@ -45,14 +45,14 @@ function formatNoteWallNoteAuthor(note: NoteWallNote, options: NoteWallContextOp
   // is still recognized as the character's own — otherwise it reads its own
   // pen-named note as a stranger's.
   const isOwn = !!options.characterId && note.authorId === options.characterId;
-  if (note.isAnonymous) return isOwn ? "匿名（你自己匿名发布）" : "匿名";
-  return isOwn ? `${note.authorName}（你自己发布）` : note.authorName;
+  if (note.isAnonymous) return isOwn ? "匿名（你自己匿名釋出）" : "匿名";
+  return isOwn ? `${note.authorName}（你自己釋出）` : note.authorName;
 }
 
 function formatNoteWallCommentAuthor(comment: NoteWallComment, options: NoteWallContextOptions = {}): string {
   const isOwn = !!options.characterId && comment.authorId === options.characterId;
-  if (comment.isAnonymous) return isOwn ? "匿名（你自己匿名回复）" : "匿名";
-  return isOwn ? `${comment.authorName}（你自己回复）` : comment.authorName;
+  if (comment.isAnonymous) return isOwn ? "匿名（你自己匿名回覆）" : "匿名";
+  return isOwn ? `${comment.authorName}（你自己回覆）` : comment.authorName;
 }
 
 function formatNoteWallContext(notes: NoteWallNote[], options: NoteWallContextOptions = {}): string {
@@ -60,7 +60,7 @@ function formatNoteWallContext(notes: NoteWallNote[], options: NoteWallContextOp
     .filter(note => !note.deletedAt)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .slice(0, 30);
-  if (active.length === 0) return "暂无便签";
+  if (active.length === 0) return "暫無便籤";
 
   return active.map((note, index) => [
     `#${index + 1}`,
@@ -73,7 +73,7 @@ function formatNoteWallContext(notes: NoteWallNote[], options: NoteWallContextOp
 }
 
 function formatNoteWallReplyContext(candidates: NoteWallReplyCandidate[], options: NoteWallContextOptions = {}): string {
-  if (candidates.length === 0) return "暂无候选便签";
+  if (candidates.length === 0) return "暫無候選便籤";
 
   return candidates.map((candidate, index) => {
     const note = candidate.note;
@@ -104,12 +104,12 @@ async function resolveNoteWallGeneration(
   noteWallContext = "",
 ): Promise<ResolvedNoteWallGeneration> {
   const character = loadCharacters().find(entry => entry.id === characterId);
-  if (!character) throw new ChatEngineError("找不到要生成便签的角色。");
+  if (!character) throw new ChatEngineError("找不到要生成便籤的角色。");
 
   const bindings = loadBindingConfig();
   const slot = resolveBinding(bindings, character.id, "diary");
   if (!slot.apiConfigId) {
-    throw new ChatEngineError(`未给「日记」绑定 ${character.name} 的 API 配置。`);
+    throw new ChatEngineError(`未給「日記」繫結 ${character.name} 的 API 配置。`);
   }
 
   const apiConfig = loadApiConfigs().find(entry => entry.id === slot.apiConfigId);
@@ -130,7 +130,7 @@ async function resolveNoteWallGeneration(
     .filter(Boolean) as RegexConfig[];
 
   const userIdentity = resolveUserIdentity(character.id, "diary");
-  const userName = userIdentity?.name ?? "用户";
+  const userName = userIdentity?.name ?? "使用者";
   const memConfig = loadMemoryConfig();
   const prepared = prepareShortTermContext(character.id, "diary", { history: [] });
 
@@ -174,7 +174,7 @@ export async function generateNoteWallCharacterNote(
     resolved.preset,
     resolved.messages,
     resolved.regexes,
-    { characterName: `便签墙:${resolved.character.name}`, userName: resolved.userName },
+    { characterName: `便籤牆:${resolved.character.name}`, userName: resolved.userName },
     { appId: "diary", appTags: ["diary", "notewall"] },
   );
 
@@ -197,7 +197,7 @@ export async function generateNoteWallCharacterReplies(
     resolved.preset,
     resolved.messages,
     resolved.regexes,
-    { characterName: `便签墙:${resolved.character.name}`, userName: resolved.userName },
+    { characterName: `便籤牆:${resolved.character.name}`, userName: resolved.userName },
     { appId: "diary", appTags: ["diary", "notewall_reply"] },
   );
 
@@ -217,8 +217,8 @@ export async function previewNoteWallPromptPayload(
   );
   return {
     messages: previewMessagesForApi(resolved.apiConfig, resolved.preset, resolved.messages),
-    characterName: `便签墙:${resolved.character.name}`,
+    characterName: `便籤牆:${resolved.character.name}`,
     model: resolved.apiConfig.defaultModel,
-    presetName: resolved.preset?.name ?? "默认预设",
+    presetName: resolved.preset?.name ?? "內建預設",
   };
 }

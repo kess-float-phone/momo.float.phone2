@@ -28,15 +28,15 @@ import { deleteRawFile, hydrateReadingStorage, listRawFileSummaries, loadBooks }
 import { loadXiaohongshuState, saveXiaohongshuState } from "./xiaohongshu-storage";
 
 /**
- * 「存储空间」引擎：把本机占用按用户能看懂的内容类别统计出来，并支持
- * 逐类清理（聊天类可按时间保留最近 N 天）。
+ * 「儲存空間」引擎：把本機佔用按使用者能看懂的內容類別統計出來，並支援
+ * 逐類清理（聊天類可按時間保留最近 N 天）。
  *
- * 边界（产品约定）：
- * - 只统计/清理用户自己产生的数据。任何清了之后要从站点重新下载的内容
- *   （内置 3D 世界模型、内置素材等）一律不出现在这里——重新拉取烧的是
- *   站点的流量额度。
- * - 清理动作全部走各业务模块自己的写路径（同步内存缓存），清完不需要
- *   重启应用。
+ * 邊界（產品約定）：
+ * - 只統計/清理使用者自己產生的資料。任何清了之後要從站點重新下載的內容
+ *   （內建 3D 世界模型、內建素材等）一律不出現在這裡——重新拉取燒的是
+ *   站點的流量額度。
+ * - 清理動作全部走各業務模組自己的寫路徑（同步記憶體快取），清完不需要
+ *   重啟應用。
  */
 
 export type StorageCategoryId =
@@ -57,7 +57,7 @@ export type StorageCategoryStat = {
   description: string;
   bytes: number;
   count: number;
-  /** 支持「保留最近 N 天」粒度（按内容创建/最近使用时间） */
+  /** 支援「保留最近 N 天」粒度（按內容建立/最近使用時間） */
   supportsKeepDays: boolean;
 };
 
@@ -67,58 +67,58 @@ export type StorageClearResult = {
 };
 
 const MEDIA_CACHE_DB = "AiPhoneMediaCacheDB";
-// 刚写入还没被引用方保存的媒体（如生成中的图片）不能当孤儿删掉。
+// 剛寫入還沒被引用方儲存的媒體（如生成中的圖片）不能當孤兒刪掉。
 const ORPHAN_GRACE_MS = 24 * 60 * 60 * 1000;
 
 const CATEGORY_META: Record<StorageCategoryId, { label: string; description: string; supportsKeepDays: boolean }> = {
   chat_images: {
-    label: "聊天图片",
-    description: "聊天里收发和 AI 生成的图片。清理后聊天文字保留，图片显示为已清理。",
+    label: "聊天圖片",
+    description: "聊天裡收發和 AI 生成的圖片。清理後聊天文字保留，圖片顯示為已清理。",
     supportsKeepDays: true,
   },
   chat_voice: {
-    label: "语音消息",
-    description: "聊天里的语音条和音频文件。清理后气泡保留但无法再播放。",
+    label: "語音訊息",
+    description: "聊天裡的語音條和音訊檔案。清理後氣泡保留但無法再播放。",
     supportsKeepDays: true,
   },
   chat_media_files: {
-    label: "聊天视频与文件",
-    description: "聊天里收发的视频和其他文件。清理后无法再打开。",
+    label: "聊天影片與檔案",
+    description: "聊天裡收發的影片和其他檔案。清理後無法再開啟。",
     supportsKeepDays: true,
   },
   moments_images: {
-    label: "朋友圈图片",
-    description: "朋友圈帖子里的真实图片。清理后帖子和文字保留。",
+    label: "朋友圈圖片",
+    description: "朋友圈帖子裡的真實圖片。清理後帖子和文字保留。",
     supportsKeepDays: true,
   },
   xiaohongshu_images: {
-    label: "小红书图片",
-    description: "小红书笔记里的真实图片。清理后笔记文字保留。",
+    label: "小紅書圖片",
+    description: "小紅書筆記裡的真實圖片。清理後筆記文字保留。",
     supportsKeepDays: true,
   },
   local_music: {
-    label: "本地音乐",
-    description: "导入的本地音乐文件（不含在线音乐）。清理后需重新导入。",
+    label: "本地音樂",
+    description: "匯入的本地音樂檔案（不含線上音樂）。清理後需重新匯入。",
     supportsKeepDays: true,
   },
   dwelling_images: {
-    label: "栖所房间图",
-    description: "栖所生成的房间效果图。清理后可以在栖所里重新生成。",
+    label: "棲所房間圖",
+    description: "棲所生成的房間效果圖。清理後可以在棲所裡重新生成。",
     supportsKeepDays: false,
   },
   theme_assets: {
-    label: "主题素材",
-    description: "壁纸、字体、图标等素材总占用。清理只删除确定无引用的旧素材，正在使用的不受影响。",
+    label: "主題素材",
+    description: "桌布、字型、圖示等素材總佔用。清理只刪除確定無引用的舊素材，正在使用的不受影響。",
     supportsKeepDays: false,
   },
   reading_raw_files: {
-    label: "阅读原始文件",
-    description: "TXT/EPUB 导入后的原始文件（章节已单独入库，删除不影响阅读）。PDF 需要原文才能阅读，会自动保留。",
+    label: "閱讀原始檔案",
+    description: "TXT/EPUB 匯入後的原始檔案（章節已單獨入庫，刪除不影響閱讀）。PDF 需要原文才能閱讀，會自動保留。",
     supportsKeepDays: false,
   },
   orphan_media: {
-    label: "残留媒体",
-    description: "没有任何内容引用的遗留媒体文件，可以放心清理。",
+    label: "殘留媒體",
+    description: "沒有任何內容引用的遺留媒體檔案，可以放心清理。",
     supportsKeepDays: false,
   },
 };
@@ -127,7 +127,7 @@ function makeStat(id: StorageCategoryId, bytes: number, count: number): StorageC
   return { id, ...CATEGORY_META[id], bytes, count };
 }
 
-// ── 聊天媒体归类 ──
+// ── 聊天媒體歸類 ──
 
 type ChatMediaClass = "image" | "voice" | "file";
 
@@ -143,9 +143,9 @@ function chatMediaClass(message: ChatMessage): ChatMediaClass | null {
   return null;
 }
 
-/** 同步版媒体尺寸：media-store 引用查摘要表（不加载 blob），dataURL 按字符串估算。
- *  统计路径必须保持"游标逐条 + 零 blob 加载"，否则重度用户（消息表里带
- *  语音 dataURL 音频）会在进入数据管理时整页 OOM 闪退。 */
+/** 同步版媒體尺寸：media-store 引用查摘要表（不載入 blob），dataURL 按字串估算。
+ *  統計路徑必須保持"游標逐條 + 零 blob 載入"，否則重度使用者（訊息表裡帶
+ *  語音 dataURL 音訊）會在進入資料管理時整頁 OOM 閃退。 */
 function mediaRefBytes(ref: string | undefined, seen: Set<string>, mediaBytesById: Map<string, number>): number {
   if (!ref || seen.has(ref)) return 0;
   seen.add(ref);
@@ -170,7 +170,7 @@ function chatMessageMediaBytes(
   return bytes;
 }
 
-// ── 孤儿媒体判定（全存储引用扫描，安全性与「清理未引用主题素材」同构） ──
+// ── 孤兒媒體判定（全儲存引用掃描，安全性與「清理未引用主題素材」同構） ──
 
 const MEDIA_ID_RE = /mc_\d+_[a-z0-9]+/g;
 
@@ -194,17 +194,17 @@ async function collectOrphanMedia(): Promise<Array<{ id: string; bytes: number }
     .map((item) => ({ id: item.id, bytes: item.bytes }));
 }
 
-// ── 扫描 ──
+// ── 掃描 ──
 
 export async function scanStorageSpace(onProgress?: (detail: string) => void): Promise<StorageCategoryStat[]> {
   const stats: StorageCategoryStat[] = [];
 
-  onProgress?.("统计主题素材…");
+  onProgress?.("統計主題素材…");
   const themeSummaries = await listThemeAssetSummaries().catch(() => []);
   const themeBytesById = new Map(themeSummaries.map((item) => [item.id, item.bytes] as const));
   stats.push(makeStat("theme_assets", themeSummaries.reduce((sum, item) => sum + item.bytes, 0), themeSummaries.length));
 
-  onProgress?.("统计聊天媒体…");
+  onProgress?.("統計聊天媒體…");
   const mediaSummaries = await listMediaCacheSummaries().catch(() => []);
   const mediaBytesById = new Map(mediaSummaries.map((item) => [item.id, item.bytes] as const));
   const chatTotals: Record<ChatMediaClass, { bytes: number; count: number }> = {
@@ -212,8 +212,8 @@ export async function scanStorageSpace(onProgress?: (detail: string) => void): P
     voice: { bytes: 0, count: 0 },
     file: { bytes: 0, count: 0 },
   };
-  // 游标逐条：不再 toArray() 把整张消息表二次搬进内存（启动水合已有一份全量缓存，
-  // 语音条的 dataURL 音频动辄数 MB，重度用户曾因此进数据管理页即 OOM 闪退）
+  // 游標逐條：不再 toArray() 把整張訊息表二次搬進記憶體（啟動水合已有一份全量快取，
+  // 語音條的 dataURL 音訊動輒數 MB，重度使用者曾因此進資料管理頁即 OOM 閃退）
   await chatDb.messages.each((message) => {
     const kind = chatMediaClass(message);
     if (!kind) return;
@@ -226,11 +226,11 @@ export async function scanStorageSpace(onProgress?: (detail: string) => void): P
   stats.push(makeStat("chat_voice", chatTotals.voice.bytes, chatTotals.voice.count));
   stats.push(makeStat("chat_media_files", chatTotals.file.bytes, chatTotals.file.count));
 
-  onProgress?.("统计朋友圈图片…");
+  onProgress?.("統計朋友圈圖片…");
   await hydrateMomentsStorage().catch(() => undefined);
   let momentsBytes = 0;
   let momentsCount = 0;
-  // 同聊天：游标逐条，避免整表二次进内存
+  // 同聊天：游標逐條，避免整表二次進記憶體
   await momentsDb.posts.each((post) => {
     if (!post.photoUrl) return;
     const assetId = themeAssetIdFromUrl(post.photoUrl);
@@ -243,7 +243,7 @@ export async function scanStorageSpace(onProgress?: (detail: string) => void): P
   }).catch(() => undefined);
   stats.push(makeStat("moments_images", momentsBytes, momentsCount));
 
-  onProgress?.("统计小红书图片…");
+  onProgress?.("統計小紅書圖片…");
   const xhsState = loadXiaohongshuState();
   let xhsBytes = 0;
   let xhsCount = 0;
@@ -256,7 +256,7 @@ export async function scanStorageSpace(onProgress?: (detail: string) => void): P
   }
   stats.push(makeStat("xiaohongshu_images", xhsBytes, xhsCount));
 
-  onProgress?.("统计本地音乐…");
+  onProgress?.("統計本地音樂…");
   const tracks = await loadAllTracks().catch(() => []);
   let musicBytes = 0;
   let musicCount = 0;
@@ -269,7 +269,7 @@ export async function scanStorageSpace(onProgress?: (detail: string) => void): P
   }
   stats.push(makeStat("local_music", musicBytes, musicCount));
 
-  onProgress?.("统计栖所房间图…");
+  onProgress?.("統計棲所房間圖…");
   const layouts = await listDwellingLayouts();
   let dwellingBytes = 0;
   let dwellingCount = 0;
@@ -283,7 +283,7 @@ export async function scanStorageSpace(onProgress?: (detail: string) => void): P
   }
   stats.push(makeStat("dwelling_images", dwellingBytes, dwellingCount));
 
-  onProgress?.("统计阅读原始文件…");
+  onProgress?.("統計閱讀原始檔案…");
   const deletableRawFiles = await listDeletableRawFiles();
   stats.push(makeStat(
     "reading_raw_files",
@@ -291,7 +291,7 @@ export async function scanStorageSpace(onProgress?: (detail: string) => void): P
     deletableRawFiles.length,
   ));
 
-  onProgress?.("扫描残留媒体（全库引用检查，需要一点时间）…");
+  onProgress?.("掃描殘留媒體（全庫引用檢查，需要一點時間）…");
   const orphans = await collectOrphanMedia().catch(() => []);
   stats.push(makeStat("orphan_media", orphans.reduce((sum, item) => sum + item.bytes, 0), orphans.length));
 
@@ -312,12 +312,12 @@ function cutoffMs(keepDays?: number): number {
 
 function isBeforeCutoff(iso: string | undefined, cutoff: number): boolean {
   if (cutoff === Number.POSITIVE_INFINITY) return true;
-  if (!iso) return true; // 没有时间戳的按最旧算
+  if (!iso) return true; // 沒有時間戳的按最舊算
   const parsed = Date.parse(iso);
   return !Number.isFinite(parsed) || parsed < cutoff;
 }
 
-/** 语音/视频/文件消息：删掉媒体本体，保留气泡（时长、文件名等元信息不动）。 */
+/** 語音/影片/檔案訊息：刪掉媒體本體，保留氣泡（時長、檔名等元資訊不動）。 */
 async function cleanChatGenericMedia(message: ChatMessage, nowIso: string): Promise<number> {
   const seen = new Set<string>();
   let freedBytes = 0;
@@ -361,7 +361,7 @@ async function clearChatCategory(kind: ChatMediaClass, keepDays?: number): Promi
     }
     cleared += 1;
   }
-  // 小红书分享图存在主题素材库里，剥掉引用后立刻回收孤儿素材，让释放真实发生。
+  // 小紅書分享圖存在主題素材庫裡，剝掉引用後立刻回收孤兒素材，讓釋放真實發生。
   if (strippedThemeAssetRefs) {
     const orphan = await cleanupOrphanThemeAssets().catch(() => ({ deletedAssets: 0, freedBytes: 0 }));
     freedBytes += orphan.freedBytes;
@@ -463,8 +463,8 @@ async function clearDwellingImages(): Promise<StorageClearResult> {
   return { cleared, freedBytes };
 }
 
-/** 可删除的原始文件 = 非 PDF 书的原件（TXT/EPUB 章节已入库）+ 书已删除的孤儿原件。
- *  PDF 的正文渲染和章节懒解析都要现读原文件，删了书就打不开了，必须保留。 */
+/** 可刪除的原始檔案 = 非 PDF 書的原件（TXT/EPUB 章節已入庫）+ 書已刪除的孤兒原件。
+ *  PDF 的正文渲染和章節懶解析都要現讀原檔案，刪了書就打不開了，必須保留。 */
 async function listDeletableRawFiles(): Promise<Array<{ bookId: string; bytes: number }>> {
   const [summaries] = await Promise.all([
     listRawFileSummaries(),
@@ -496,7 +496,7 @@ async function clearOrphanMedia(): Promise<StorageClearResult> {
   let cleared = 0;
   let freedBytes = 0;
   for (const orphan of orphans) {
-    // 单个删除失败不中断整批，下次扫描还会看到它。
+    // 單個刪除失敗不中斷整批，下次掃描還會看到它。
     try {
       await deleteMediaRef(`media-store://${orphan.id}`);
     } catch {

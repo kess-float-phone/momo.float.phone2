@@ -1,8 +1,8 @@
 // lib/offline-prompt-builder.ts
-// 线下聊天历史构造：把「线下轮次」（ChatOfflineTurn）转成与线上同构的 ChatMessage[]。
-// assistant 消息内容用 <content> + 摘要 XML 包裹，与真实线下生成（generateOfflineChatCompletion
+// 線下聊天曆史構造：把「線下輪次」（ChatOfflineTurn）轉成與線上同構的 ChatMessage[]。
+// assistant 訊息內容用 <content> + 摘要 XML 包裹，與真實線下生成（generateOfflineChatCompletion
 // / generateGroupOfflineChatCompletion）完全一致。
-// chat-room（真实发送）与提示词查看器（预览）共用本模块，保证「预览 = 即将发出的提示词」。
+// chat-room（真實發送）與提示詞檢視器（預覽）共用本模組，保證「預覽 = 即將發出的提示詞」。
 
 import type { ChatSession, ChatMessage } from "./chat-storage";
 import type { ChatOfflineTurn } from "./chat-offline-storage";
@@ -10,8 +10,8 @@ import type { ChatOfflineTurn } from "./chat-offline-storage";
 export function formatOfflineTurnXml(turn: ChatOfflineTurn): string {
     if (turn.rawText?.trim()) return turn.rawText.trim();
     const summaryTag = turn.summaryTag?.trim() || "summary";
-    // rawText 缺失（旧数据）时重建完整 XML：思维链（thinkingText）存在则按原标签拼回，
-    // 保证历史上下文里保留这一轮的思考内容
+    // rawText 缺失（舊資料）時重建完整 XML：思維鏈（thinkingText）存在則按原標籤拼回，
+    // 保證歷史上下文裡保留這一輪的思考內容
     const thinkingTag = turn.thinkingTag?.trim() || "thinking";
     const thinkingBlock = turn.thinkingText?.trim()
         ? `<${thinkingTag}>\n${turn.thinkingText.trim()}\n</${thinkingTag}>`
@@ -54,7 +54,7 @@ export function buildOfflinePromptHistory(
             content: formatOfflineTurnXml(turn),
             status: "sent",
             createdAt: assistantAt,
-            ...(session.isGroup ? { senderName: session.groupName || "群聊线下" } : {}),
+            ...(session.isGroup ? { senderName: session.groupName || "群聊線下" } : {}),
         });
     }
     if (pendingUserContent.trim()) {

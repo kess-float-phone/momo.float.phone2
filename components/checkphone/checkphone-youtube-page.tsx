@@ -101,8 +101,8 @@ function parseYoutubeTimeSeconds(label: string): number | null {
     seconds += value * unitSeconds;
   };
 
-  addUnit(/(\d+(?:\.\d+)?)\s*(?:小时|hour|hours|hr|hrs|h)/i, 3600);
-  addUnit(/(\d+(?:\.\d+)?)\s*(?:分钟|分|min|mins|minute|minutes|m)/i, 60);
+  addUnit(/(\d+(?:\.\d+)?)\s*(?:小時|hour|hours|hr|hrs|h)/i, 3600);
+  addUnit(/(\d+(?:\.\d+)?)\s*(?:分鐘|分|min|mins|minute|minutes|m)/i, 60);
   addUnit(/(\d+(?:\.\d+)?)\s*(?:秒|sec|secs|second|seconds|s)/i, 1);
   return matched ? seconds : null;
 }
@@ -398,7 +398,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
 
         {error ? (
           <CheckPhoneDebugErrorCard
-            title="暂时无法解析 YouTube 内容。"
+            title="暫時無法解析 YouTube 內容。"
             error={error}
             debugParseMode={debugParseMode}
             debugParseError={debugParseError}
@@ -551,10 +551,10 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空 YouTube 内容？"
-          message="确认后会清空当前 YouTube 缓存。之后重新刷新时，不会再带入旧 YouTube 内容。"
+          title="清空 YouTube 內容？"
+          message="確認後會清空當前 YouTube 快取。之後重新重新整理時，不會再帶入舊 YouTube 內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

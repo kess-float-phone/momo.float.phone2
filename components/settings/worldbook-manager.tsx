@@ -51,7 +51,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
         if (viewMode === "detail" && activeBookId) {
             setOverrideBack(() => () => setViewMode("list"));
             const target = books.find(b => b.id === activeBookId);
-            setSubpageTitle(target?.name || "世界书详情");
+            setSubpageTitle(target?.name || "世界書詳情");
         } else {
             setOverrideBack(null);
             setSubpageTitle(null);
@@ -84,7 +84,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             const boundCharProfiles: string[] = [];
             // Check global defaults
             if (bindingConfig.globalDefaults.worldBookIds?.includes(activeBookId)) {
-                boundNames.push("全局默认");
+                boundNames.push("全域性預設");
             }
             // Check character bindings
             for (const cb of bindingConfig.characterBindings) {
@@ -105,7 +105,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             const fields: Record<string, string> = {
                 worldbookName: book.name,
                 worldbookDescription: book.description || "",
-                boundCharacters: boundNames.length > 0 ? boundNames.join("、") : "未绑定",
+                boundCharacters: boundNames.length > 0 ? boundNames.join("、") : "未繫結",
             };
             if (boundCharProfiles.length > 0) {
                 fields.characterProfiles = boundCharProfiles.join("\n\n");
@@ -122,14 +122,14 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             notifyMascotPageContext({
                 page: "worldbook",
                 mode: "editing",
-                label: `世界书 · ${book.name}`,
+                label: `世界書 · ${book.name}`,
                 fields,
             });
         } else if (viewMode === "list") {
             notifyMascotPageContext({
                 page: "worldbook",
                 mode: "viewing",
-                label: "世界书列表",
+                label: "世界書列表",
                 fields: {},
             });
         }
@@ -237,7 +237,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
 
     // --- Book Level Operations ---
     const addBook = useCallback(() => {
-        const newBook = createWorldBook("新世界书");
+        const newBook = createWorldBook("新世界書");
         persist([newBook, ...books]);
         setActiveBookId(newBook.id);
         setViewMode("detail");
@@ -256,7 +256,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                     className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
                 >
                     <Upload size={15} strokeWidth={1.8} />
-                    <span>导入世界书</span>
+                    <span>匯入世界書</span>
                 </button>
                 <button
                     type="button"
@@ -264,7 +264,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                     className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                 >
                     <Plus size={15} strokeWidth={1.8} />
-                    <span>新建世界书</span>
+                    <span>新建世界書</span>
                 </button>
             </div>
         );
@@ -299,13 +299,13 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                     persist([parsed, ...books]);
                     setActiveBookId(parsed.id);
                 } else {
-                    setImportError("无法解析世界书文件，格式不正确。");
+                    setImportError("無法解析世界書檔案，格式不正確。");
                 }
             } catch (e) {
                 if (e instanceof Error && e.message === UNSUPPORTED_IMPORT_FORMAT) {
-                    setImportError("不支持该世界书格式");
+                    setImportError("不支援該世界書格式");
                 } else {
-                    setImportError("无法解析世界书文件，格式不正确。");
+                    setImportError("無法解析世界書檔案，格式不正確。");
                 }
             }
         };
@@ -324,7 +324,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
 
     const visibleEntries = activeBook?.entries || [];
 
-    // ── 条目左滑操作（微信式：左滑露出「新增/删除」） ──
+    // ── 條目左滑操作（微信式：左滑露出「新增/刪除」） ──
     const swipe = useSwipeActions();
 
     const makeNewEntry = (): WorldBookEntry => ({
@@ -367,7 +367,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
         }, 80);
     };
 
-    // ── 条目级导入/导出（左滑「替换/导出」+ 底部「添加条目」菜单） ──
+    // ── 條目級匯入/匯出（左滑「替換/匯出」+ 底部「新增條目」選單） ──
     const [addEntryMenuOpen, setAddEntryMenuOpen] = useState(false);
     const entryFileInputRef = useRef<HTMLInputElement>(null);
     const entryImportModeRef = useRef<{ mode: "append" } | { mode: "replace"; uid: string } | null>(null);
@@ -376,7 +376,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
         const obj = raw as Record<string, unknown>;
         if (typeof obj.content !== "string" && typeof obj.comment !== "string" && typeof obj.key !== "string" && !Array.isArray(obj.key)) return null;
-        // 兼容酒馆世界书条目：key 可能是字符串数组
+        // 相容酒館世界書條目：key 可能是字串陣列
         const key = Array.isArray(obj.key)
             ? obj.key.filter((k): k is string => typeof k === "string").join(", ")
             : (typeof obj.key === "string" ? obj.key : "");
@@ -405,7 +405,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             .map((raw, i) => sanitizeEntryImport(raw, `wb-entry-${base + i}`))
             .filter((entry): entry is WorldBookEntry => !!entry);
         if (appended.length === 0) {
-            setImportError("JSON 里没有可识别的条目内容。");
+            setImportError("JSON 裡沒有可識別的條目內容。");
             return;
         }
         updateBook(book.id, { entries: [...(book.entries || []), ...appended] });
@@ -420,10 +420,10 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
     const replaceImportedEntry = (book: WorldBookConfig, targetUid: string, raw: unknown) => {
         const sanitized = sanitizeEntryImport(raw, targetUid);
         if (!sanitized) {
-            setImportError("JSON 里没有可识别的条目内容。");
+            setImportError("JSON 裡沒有可識別的條目內容。");
             return;
         }
-        // 保留原 uid，只替换内容
+        // 保留原 uid，只替換內容
         const finalEntry = { ...sanitized, uid: targetUid };
         updateBook(book.id, { entries: (book.entries || []).map(e => e.uid === targetUid ? finalEntry : e) });
     };
@@ -450,7 +450,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                 if (mode.mode === "replace") replaceImportedEntry(book, mode.uid, items[0]);
                 else appendImportedEntries(book, items);
             } catch {
-                setImportError("无法解析条目文件，格式不正确。");
+                setImportError("無法解析條目檔案，格式不正確。");
             }
         };
         reader.readAsText(file);
@@ -485,12 +485,12 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                             <div className="ui-icon-circle">
                                 <BookOpen size={24} />
                             </div>
-                            <span className="menu-label font-semibold">没有世界书</span>
+                            <span className="menu-label font-semibold">沒有世界書</span>
                             <span className="menu-desc text-center max-w-[240px] !mt-0">
-                                世界书用于为 AI 提供长期记忆和背景知识，当触发特定词汇时自动插入设定。
+                                世界書用於為 AI 提供長期記憶和背景知識，當觸發特定詞彙時自動插入設定。
                             </span>
                             <button onClick={addBook} className="ui-btn ui-btn-primary mt-2">
-                                <Plus size={16} /> 新建世界书
+                                <Plus size={16} /> 新建世界書
                             </button>
                         </div>
                     ) : (
@@ -502,7 +502,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                     style={{ aspectRatio: "3 / 2", padding: "12px", justifyContent: "space-between" }}
                                     role="button"
                                     tabIndex={0}
-                                    aria-label={`编辑 ${book.name || "世界书"}`}
+                                    aria-label={`編輯 ${book.name || "世界書"}`}
                                     onClick={() => { setActiveBookId(book.id); setViewMode("detail"); }}
                                     onKeyDown={(event) => {
                                         if (event.target !== event.currentTarget) return;
@@ -518,10 +518,10 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                             <BookOpen size={16} className="shrink-0" />
                                             <span className="truncate text-[calc(14.4px*var(--app-text-scale,1))] font-bold leading-tight text-[var(--c-text-title)]">{book.name}</span>
                                         </div>
-                                        <span className="menu-desc truncate">{book.description || `${book.entries?.length || 0} 个条目`}</span>
+                                        <span className="menu-desc truncate">{book.description || `${book.entries?.length || 0} 個條目`}</span>
                                     </div>
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="menu-desc ts-12">条目 {book.entries?.length || 0}</span>
+                                        <span className="menu-desc ts-12">條目 {book.entries?.length || 0}</span>
                                         <ChevronLeft size={16} className="opacity-40" style={{ transform: "rotate(180deg)" }} />
                                     </div>
                                 </div>
@@ -541,7 +541,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                     className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[20px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95"
                                 >
                                     <Download size={15} strokeWidth={1.8} />
-                                    <span>导出世界书</span>
+                                    <span>匯出世界書</span>
                                 </button>
                                 <button
                                     type="button"
@@ -549,29 +549,29 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                     className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-[var(--c-danger)] shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95"
                                 >
                                     <Trash2 size={15} strokeWidth={1.8} />
-                                    <span>删除世界书</span>
+                                    <span>刪除世界書</span>
                                 </button>
                             </div>
 
                             <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-black">Worldbook Info</h2>
                             <div className="ui-entry-card" style={{ cursor: "default" }}>
                                 <div className="flex flex-col gap-2">
-                                    <label className="menu-label ts-13 font-semibold ml-1">世界书名称</label>
+                                    <label className="menu-label ts-13 font-semibold ml-1">世界書名稱</label>
                                     <input
                                         type="text"
                                         value={activeBook.name}
                                         onChange={(e) => updateBook(activeBook.id, { name: e.target.value })}
-                                        placeholder="世界书名称..."
+                                        placeholder="世界書名稱..."
                                         className="ui-input font-medium"
                                     />
                                 </div>
 
                                 <div className="flex flex-col gap-2">
-                                    <label className="menu-label ts-13 font-semibold ml-1">简介描述</label>
+                                    <label className="menu-label ts-13 font-semibold ml-1">簡介描述</label>
                                     <textarea
                                         value={activeBook.description || ""}
                                         onChange={(e) => updateBook(activeBook.id, { description: e.target.value })}
-                                        placeholder="简介描述..."
+                                        placeholder="簡介描述..."
                                         rows={2}
                                         className="ui-textarea resize-none"
                                     />
@@ -586,7 +586,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                             <div className="flex flex-col gap-2">
                                 {visibleEntries.length === 0 ? (
                                     <div className="menu-desc text-center mt-10 ts-14">
-                                        没找到相关的世界书条目
+                                        沒找到相關的世界書條目
                                     </div>
                                 ) : (
                                     visibleEntries.map(entry => {
@@ -620,7 +620,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                             }}
                                                         >
                                                             <Replace size={18} strokeWidth={2} />
-                                                            <span>替换</span>
+                                                            <span>替換</span>
                                                         </button>
                                                         <button
                                                             type="button"
@@ -632,7 +632,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                             }}
                                                         >
                                                             <Download size={18} strokeWidth={2} />
-                                                            <span>导出</span>
+                                                            <span>匯出</span>
                                                         </button>
                                                         <button
                                                             type="button"
@@ -644,7 +644,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                             }}
                                                         >
                                                             <Trash2 size={18} strokeWidth={2} />
-                                                            <span>删除</span>
+                                                            <span>刪除</span>
                                                         </button>
                                                     </>
                                                 }
@@ -673,16 +673,16 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                         </div>
                                                         <div className="flex flex-col gap-1 flex-1">
                                                             <span className="menu-label font-semibold break-all ts-15">
-                                                                {entry.comment || "(未设置名称)"}
+                                                                {entry.comment || "(未設定名稱)"}
                                                             </span>
                                                             <div className="flex items-center gap-1.5 flex-wrap">
                                                                 <span className="ui-tag" data-variant="muted">
-                                                                    {entry.key || "(无触发词)"}
+                                                                    {entry.key || "(無觸發詞)"}
                                                                 </span>
-                                                                {entry.constant && <span className="ui-status-tag" data-variant="warning">常驻激活</span>}
-                                                                {entry.use_regex && !entry.constant && <span className="ui-status-tag" data-variant="action">正则触发</span>}
-                                                                {!entry.constant && !entry.use_regex && <span className="ui-status-tag" data-variant="success">关键词触发</span>}
-                                                                {entry.disable && <span className="ui-status-tag">已禁用</span>}
+                                                                {entry.constant && <span className="ui-status-tag" data-variant="warning">常駐啟用</span>}
+                                                                {entry.use_regex && !entry.constant && <span className="ui-status-tag" data-variant="action">正則觸發</span>}
+                                                                {!entry.constant && !entry.use_regex && <span className="ui-status-tag" data-variant="success">關鍵詞觸發</span>}
+                                                                {entry.disable && <span className="ui-status-tag">已停用</span>}
                                                             </div>
                                                         </div>
                                                     </button>
@@ -691,7 +691,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                         <label
                                                             className="ui-mini-toggle"
                                                             onClick={(e) => e.stopPropagation()}
-                                                            title={entry.disable ? "已禁用 (点击启用)" : "已启用 (点击禁用)"}
+                                                            title={entry.disable ? "已停用 (點選啟用)" : "已啟用 (點選停用)"}
                                                         >
                                                             <input
                                                                 type="checkbox"
@@ -710,15 +710,15 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
 
                                                         <div className="flex flex-col gap-1">
                                                             <div className="flex justify-between items-end">
-                                                                <label className="menu-desc">触发关键字 (Key)</label>
+                                                                <label className="menu-desc">觸發關鍵字 (Key)</label>
                                                                 <div className="flex items-center gap-3">
                                                                     <label className="ui-checkbox-label">
                                                                         <input type="checkbox" checked={entry.constant} onChange={(e) => updateEntry(entry.uid, { constant: e.target.checked })} />
-                                                                        常驻激活
+                                                                        常駐啟用
                                                                     </label>
                                                                     <label className="ui-checkbox-label" style={{ opacity: entry.constant ? 0.5 : 1 }}>
                                                                         <input type="checkbox" checked={entry.use_regex} onChange={(e) => updateEntry(entry.uid, { use_regex: e.target.checked })} disabled={entry.constant} />
-                                                                        使用正则
+                                                                        使用正則
                                                                     </label>
                                                                 </div>
                                                             </div>
@@ -726,7 +726,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                                 type="text"
                                                                 value={entry.key}
                                                                 onChange={(e) => updateEntry(entry.uid, { key: e.target.value })}
-                                                                placeholder={entry.constant ? "已全局常驻，此字段无效" : (entry.use_regex ? "/正则表达式/i" : "例如: 魔法, 设定, 人物")}
+                                                                placeholder={entry.constant ? "已全域性常駐，此欄位無效" : (entry.use_regex ? "/正規表示式/i" : "例如: 魔法, 設定, 人物")}
                                                                 disabled={entry.constant}
                                                                 className="ui-input ts-14"
                                                                 style={{ fontFamily: entry.use_regex && !entry.constant ? "monospace" : "inherit", opacity: entry.constant ? 0.5 : 1 }}
@@ -748,8 +748,8 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                                     }}
                                                                     className="ui-select ts-13"
                                                                 >
-                                                                    <option value="0">角色设定前</option>
-                                                                    <option value="1">角色设定后</option>
+                                                                    <option value="0">角色設定前</option>
+                                                                    <option value="1">角色設定後</option>
                                                                     <option value="4">按深度插入</option>
                                                                 </select>
                                                             </div>
@@ -767,7 +767,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                             </div>
 
                                                             <div className="flex flex-col gap-1">
-                                                                <label className="menu-desc">权重优先级 (Order)</label>
+                                                                <label className="menu-desc">權重優先順序 (Order)</label>
                                                                 <input
                                                                     type="number"
                                                                     value={entry.insertion_order ?? 50}
@@ -776,7 +776,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                                 />
                                                             </div>
                                                             <div className="flex flex-col gap-1">
-                                                                <label className="menu-desc">消息角色 (Role)</label>
+                                                                <label className="menu-desc">訊息角色 (Role)</label>
                                                                 <select
                                                                     value={entry.role ?? 0}
                                                                     onChange={(e) => updateEntry(entry.uid, { role: parseInt(e.target.value) || 0 })}
@@ -788,10 +788,10 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                                 </select>
                                                             </div>
                                                             <div className="col-span-full flex items-center gap-3">
-                                                                <span className="menu-desc !mt-0 shrink-0">触发概率 (Probability)</span>
+                                                                <span className="menu-desc !mt-0 shrink-0">觸發機率 (Probability)</span>
                                                                 <label className="ui-checkbox-label whitespace-nowrap">
                                                                     <input type="checkbox" checked={!!entry.useProbability} onChange={e => updateEntry(entry.uid, { useProbability: e.target.checked })} />
-                                                                    启用
+                                                                    啟用
                                                                 </label>
                                                                 <input
                                                                     type="number"
@@ -806,23 +806,23 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                         </div>
 
                                                         <div className="flex flex-col gap-1">
-                                                            <label className="menu-desc">备注 (Comment)</label>
+                                                            <label className="menu-desc">備註 (Comment)</label>
                                                             <input
                                                                 type="text"
                                                                 value={entry.comment}
                                                                 onChange={(e) => updateEntry(entry.uid, { comment: e.target.value })}
-                                                                placeholder="描述设定的作用..."
+                                                                placeholder="描述設定的作用..."
                                                                 className="ui-input ts-13"
                                                             />
                                                         </div>
 
                                                         <div className="flex flex-col gap-1">
-                                                            <label className="menu-desc">设定内容 (Content)</label>
+                                                            <label className="menu-desc">設定內容 (Content)</label>
                                                             <div className="relative">
                                                                 <textarea
                                                                     value={entry.content}
                                                                     onChange={(e) => updateEntry(entry.uid, { content: e.target.value })}
-                                                                    placeholder="当触发关键字时，会被作为背景信息输入给AI的内容..."
+                                                                    placeholder="當觸發關鍵字時，會被作為背景資訊輸入給AI的內容..."
                                                                     rows={6}
                                                                     className="ui-textarea ts-13"
                                                                 />
@@ -845,7 +845,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                 className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[20px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                             >
                                 <Plus size={15} strokeWidth={1.8} />
-                                添加条目
+                                新增條目
                             </button>
                             </div>
                         </div>
@@ -856,11 +856,11 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             {/* Delete Confirmation Dialog */}
             {confirmDeleteTarget && (
                 <ConfirmDialog
-                    title="确认删除？"
-                    message={confirmDeleteTarget.type === 'book' ? "删除世界书后无法恢复。是否继续？" : "删除条目后无法恢复。是否继续？"}
+                    title="確認刪除？"
+                    message={confirmDeleteTarget.type === 'book' ? "刪除世界書後無法恢復。是否繼續？" : "刪除條目後無法恢復。是否繼續？"}
                     icon={AlertCircle}
                     variant="danger"
-                    confirmLabel="确认删除"
+                    confirmLabel="確認刪除"
                     cancelLabel="取消"
                     onConfirm={() => {
                         if (confirmDeleteTarget.type === 'book') {
@@ -876,7 +876,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
 
             {importError && (
                 <ConfirmDialog
-                    title="导入失败"
+                    title="匯入失敗"
                     message={importError}
                     icon={AlertCircle}
                     variant="danger"
@@ -888,7 +888,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             )}
 
             {addEntryMenuOpen && activeBook && (
-                <BottomSheet title="添加条目" onClose={() => setAddEntryMenuOpen(false)}>
+                <BottomSheet title="新增條目" onClose={() => setAddEntryMenuOpen(false)}>
                     <div className="flex flex-col gap-2">
                         <button
                             type="button"
@@ -898,7 +898,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                 addEntry();
                             }}
                         >
-                            <Plus size={16} /> 直接创建
+                            <Plus size={16} /> 直接建立
                         </button>
                         <button
                             type="button"
@@ -909,7 +909,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                 entryFileInputRef.current?.click();
                             }}
                         >
-                            <Upload size={16} /> 从 JSON 文件导入
+                            <Upload size={16} /> 從 JSON 檔案匯入
                         </button>
                     </div>
                 </BottomSheet>
@@ -920,10 +920,10 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                 if (!entry) return null;
                 return (
                     <TextExpandModal
-                        title={entry.comment || "编辑设定内容"}
+                        title={entry.comment || "編輯設定內容"}
                         value={entry.content}
                         onChange={(v) => updateEntry(entry.uid, { content: v })}
-                        placeholder="当触发关键字时，会被作为背景信息输入给AI的内容..."
+                        placeholder="當觸發關鍵字時，會被作為背景資訊輸入給AI的內容..."
                         className="ts-13"
                         onClose={() => setExpandUid(null)}
                     />

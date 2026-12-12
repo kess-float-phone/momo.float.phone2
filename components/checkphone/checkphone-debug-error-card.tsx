@@ -37,7 +37,7 @@ export function CheckPhoneDebugErrorCard({
     const detail = detailParts.join("\n");
     const errorText = detail ? `${normalizedError}\n${detail}` : normalizedError;
 
-    return `错误信息：${errorText}\nAI原始输出：${rawOutput}`;
+    return `錯誤資訊：${errorText}\nAI原始輸出：${rawOutput}`;
   }, [debugNormalizeError, debugParseError, debugRawOutput, debugSanitizedOutput, error]);
 
   useEffect(() => {
@@ -90,27 +90,27 @@ export function CheckPhoneDebugErrorCard({
           type="button"
           className="modal-header-btn modal-header-btn-muted cp-sync-error-close"
           onClick={() => setOpen(false)}
-          aria-label="关闭"
+          aria-label="關閉"
         >
           <X size={17} />
         </button>
 
         <div className="modal-header cp-sync-error-header" data-ui="modal-header">
-          <h3 className="modal-title">{title || "哎呀，抱歉~同步数据失败了呢~"}</h3>
+          <h3 className="modal-title">{title || "哎呀，抱歉~同步資料失敗了呢~"}</h3>
         </div>
 
         <div className="modal-body cp-sync-error-body" data-ui="modal-body">
           {!showReason ? (
             <button type="button" className="ui-btn ui-btn-primary" onClick={() => setShowReason(true)}>
-              查看原因
+              檢視原因
             </button>
           ) : (
             <>
-              <div className="cp-sync-error-raw" role="region" aria-label="AI 原始输出">
+              <div className="cp-sync-error-raw" role="region" aria-label="AI 原始輸出">
                 <pre>{reasonText}</pre>
               </div>
               <button type="button" className="ui-btn ui-btn-outline cp-sync-error-copy" onClick={handleCopy}>
-                {copied ? "已复制" : "复制"}
+                {copied ? "已複製" : "複製"}
               </button>
             </>
           )}

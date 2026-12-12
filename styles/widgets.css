@@ -1,20 +1,20 @@
 @font-face {
   font-family: 'MiSans';
-  src: url('/fonts/字体/MISANS-REGULAR.woff2') format("woff2");
+  src: url('/fonts/字型/MISANS-REGULAR.woff2') format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'MiSans';
-  src: url('/fonts/字体/MISANS-MEDIUM.woff2') format("woff2");
+  src: url('/fonts/字型/MISANS-MEDIUM.woff2') format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'MiSans';
-  src: url('/fonts/字体/MISANS-SEMIBOLD.woff2') format("woff2");
+  src: url('/fonts/字型/MISANS-SEMIBOLD.woff2') format("woff2");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -63,19 +63,19 @@
   padding: 0 !important;
 }
 
-/* 移除了强行缩小宽高的错误代码 */
+/* 移除了強行縮小寬高的錯誤程式碼 */
 .widget-glass::before,
 .widget-glass::after {
   display: none;
 }
 
-/* 下放材质引擎：让内部具体的组件卡片本体决定自身的光学着色面积，而非强迫被外部网格撑满 */
+/* 下放材質引擎：讓內部具體的元件卡片本體決定自身的光學著色面積，而非強迫被外部網格撐滿 */
 .widget-glass:not(.widget-freestyle) > div:not(.wg-ios-menu):not(.wg-large-time):not(.wg-mood-pill) {
   background: var(--c-home-card);
   border-radius: 20px;
 }
 
-/* Base Effects overrides for widgets (应用到内部卡片实体) */
+/* Base Effects overrides for widgets (應用到內部卡片實體) */
 .phone-shell[data-widget-effect="glass"] .widget-glass:not(.widget-freestyle) > div:not(.wg-ios-menu):not(.wg-large-time):not(.wg-mood-pill) {
   background:
     linear-gradient(135deg,
@@ -150,8 +150,8 @@
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   will-change: auto !important;
-  /* 替代磨砂底：实时 blur 关闭期间用静态白雾渐变顶住观感（纯 background，
-     无滤镜无混合，GPU 成本≈0），不再"光秃秃"；松手约 360ms 后真玻璃回归。 */
+  /* 替代磨砂底：即時 blur 關閉期間用靜態白霧漸變頂住觀感（純 background，
+     無濾鏡無混合，GPU 成本≈0），不再"光禿禿"；鬆手約 360ms 後真玻璃迴歸。 */
   background: linear-gradient(135deg,
     rgba(255, 255, 255, 0.42),
     rgba(255, 255, 255, 0.24) 55%,
@@ -794,7 +794,7 @@
 }
 
 /* ══════════════════════════════════════════
-   Widget Manager (Appearance → 桌面组件)
+   Widget Manager (Appearance → 桌面元件)
    ══════════════════════════════════════════ */
 
 /* Page tabs */
@@ -1394,14 +1394,14 @@
 }
 
 /* ══════════════════════════════════════════
-   Theme Section Page (外观子页面通用容器)
+   Theme Section Page (外觀子頁面通用容器)
    ══════════════════════════════════════════ */
 
 .theme-section-page {
   flex: 1 1 auto;
-  /* iOS WebKit 在嵌套 flex 列里不给带 overflow 的子项隐式 min-height:0，
-     容器被内容撑到超出视口、自身滚动永远不触发——表现为下面有内容却拖不动。
-     记忆库（memory-detail-scroll）、查手机（cp-browser-*）、音乐三处都是这么修的。 */
+  /* iOS WebKit 在巢狀 flex 列裡不給帶 overflow 的子項隱式 min-height:0，
+     容器被內容撐到超出視口、自身滾動永遠不觸發——表現為下面有內容卻拖不動。
+     記憶庫（memory-detail-scroll）、查手機（cp-browser-*）、音樂三處都是這麼修的。 */
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
@@ -1414,11 +1414,11 @@
   display: none;
 }
 
-/* 底部预留：iOS 不把滚动容器自身的 padding-bottom 计入可滚动区域，超出量少时
-   末尾整段被安全区吞掉。改用 memory-detail-scroll::after 同款尾部占位块。
-   只给内容会超过一屏的子页开（data 属性 opt-in）——本类还被小卷/聊天设置里的
-   CSS、人格编辑页复用，那些是 flex-1 textarea 撑满、不靠滚动，无条件加占位块
-   会平白压掉一截输入框，也会和自带 padding 叠成双份（见音乐页那次善后）。 */
+/* 底部預留：iOS 不把滾動容器自身的 padding-bottom 計入可滾動區域，超出量少時
+   末尾整段被安全區吞掉。改用 memory-detail-scroll::after 同款尾部佔位塊。
+   只給內容會超過一屏的子頁開（data 屬性 opt-in）——本類還被小卷/聊天設定裡的
+   CSS、人格編輯頁複用，那些是 flex-1 textarea 撐滿、不靠滾動，無條件加佔位塊
+   會平白壓掉一截輸入框，也會和自帶 padding 疊成雙份（見音樂頁那次善後）。 */
 .theme-section-page[data-bottom-reserve] {
   padding-bottom: 0;
 }
@@ -1431,10 +1431,10 @@
   pointer-events: none;
 }
 
-/* 内容超出一屏时，flex 会先把子项压扁再让容器滚动。带 overflow:hidden 或
-   aspect-ratio 的块（DOCK 预览槽正是）自动最小高度算作 0，会被一路压成
-   一条线——看着就是「上传槽位不见了」。长内容子页里的东西一律不参与压缩，
-   超出多少就滚多少。同 e33adb6 给设置子页包裹层加 shrink-0 的思路。 */
+/* 內容超出一屏時，flex 會先把子項壓扁再讓容器滾動。帶 overflow:hidden 或
+   aspect-ratio 的塊（DOCK 預覽槽正是）自動最小高度算作 0，會被一路壓成
+   一條線——看著就是「上傳槽位不見了」。長內容子頁裡的東西一律不參與壓縮，
+   超出多少就滾多少。同 e33adb6 給設定子頁包裹層加 shrink-0 的思路。 */
 .theme-section-page[data-bottom-reserve] > * {
   flex-shrink: 0;
 }
@@ -1771,7 +1771,7 @@
   justify-content: center;
 }
 
-/* 关联全局开关：只有当用户开了组件阴影，才让这个异形菜单呈现正确的 drop-shadow */
+/* 關聯全域性開關：只有當用戶開了元件陰影，才讓這個異形選單呈現正確的 drop-shadow */
 .phone-shell[data-shadows="on"] .wg-ios-menu {
   filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.06));
 }
@@ -1861,9 +1861,9 @@
 
 
 
-/* SVG 强行缩放补丁由于新画布的完美裁切，已经正式退役 */
+/* SVG 強行縮放補丁由於新畫布的完美裁切，已經正式退役 */
 
-/* 使用纯粹的内建矢量路径解决异形菜单描边需求（已舍弃倒三角尾巴以换取完美外轮廓） */
+/* 使用純粹的內建向量路徑解決異形選單描邊需求（已捨棄倒三角尾巴以換取完美外輪廓） */
 .wg-ios-menu-stroke-layer {
   display: none;
   color: var(--desktop-outline-color, var(--user-border-color, #000));
@@ -1880,13 +1880,13 @@
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  /* 原本的自带高级轮廓光 */
+  /* 原本的自帶高階輪廓光 */
   
   font-family: inherit;
   box-sizing: border-box;
 }
 
-/* 顶部导航区 */
+/* 頂部導航區 */
 .wg-ms-top {
   display: flex;
   justify-content: space-between;
@@ -1916,7 +1916,7 @@
   opacity: 0.6;
 }
 
-/* 核心头像与名字区 */
+/* 核心頭像與名字區 */
 .wg-ms-center {
   flex: 1;
   display: flex;
@@ -1952,7 +1952,7 @@
   border-radius: 6px;
 }
 
-/* 底部数据流区 */
+/* 底部資料流區 */
 .wg-ms-bottom {
   display: flex;
   justify-content: space-between;
@@ -1982,10 +1982,10 @@
 }
 
 /* ══════════════════════════════════════════
-   14. Social Post 社交动态组件
+   14. Social Post 社交動態元件
    ══════════════════════════════════════════ */
 .wg-sp-card {
-  width: 90%; /* 核心：制造左右透空 */
+  width: 90%; /* 核心：製造左右透空 */
   max-width: 290px;
   height: calc(100% - 20px);
   margin: 0 auto;
@@ -1993,12 +1993,12 @@
   padding: 20px;
   display: flex;
   flex-direction: column;
-   /* 恢复深邃悬浮阴影 */
+   /* 恢復深邃懸浮陰影 */
   font-family: inherit;
   box-sizing: border-box;
 }
 
-/* 头部资料区 */
+/* 頭部資料區 */
 .wg-sp-header {
   display: flex;
   align-items: center;
@@ -2038,7 +2038,7 @@
   cursor: pointer;
 }
 
-/* 主图区 */
+/* 主圖區 */
 .wg-sp-post-image {
   flex: 1;
   width: 100%;
@@ -2049,7 +2049,7 @@
   margin-bottom: 12px;
 }
 
-/* 点赞数字区 */
+/* 點贊數字區 */
 .wg-sp-likes {
   display: flex;
   align-items: center;
@@ -2059,7 +2059,7 @@
   font-size: calc(14px*var(--app-text-scale,1));
 }
 
-/* 底部操作胶囊 */
+/* 底部操作膠囊 */
 .wg-sp-actions {
   display: flex;
   justify-content: space-between;
@@ -2082,7 +2082,7 @@
   color: var(--c-home-sub); }
 
 /* ══════════════════════════════════════════
-   15. Retro Menu 复古侧边栏组件 (3x4)
+   15. Retro Menu 復古側邊欄元件 (3x4)
    ══════════════════════════════════════════ */
 /* ══════════════════════════════════════════
    Global Overrides for Widgets (Shadows & Borders)
@@ -2192,7 +2192,7 @@
   box-shadow: none !important;
 }
 .phone-shell[data-borders="on"] .wg-chat-bubble {
-  /* 移除气泡描边，仅保留无描边状态下的原生阴影移除 */
+  /* 移除氣泡描邊，僅保留無描邊狀態下的原生陰影移除 */
 }
 
 .wg-ios-menu li:last-child { color: var(--c-home-sub); }
@@ -2201,9 +2201,9 @@
 /* ══════════════════════════════════════════
    Global Overrides for Widgets (Shadows & Borders)
    ══════════════════════════════════════════ */
-/* 剥离已作废的全局 filter: none */
+/* 剝離已作廢的全域性 filter: none */
 
-/* 扁平态组件阴影：强度由变量控制 */
+/* 扁平態元件陰影：強度由變數控制 */
 .phone-shell:not([data-widget-effect="glass"]) .widget-glass:not(.widget-kawaii):not(.widget-freestyle) > div:not(.wg-ios-menu):not(.wg-chat-bubble):not(.wg-large-time):not(.wg-mood-pill) {
   box-shadow: 0 4px 12px rgb(0 0 0 / calc(0.08 * var(--desktop-shadow-strength, 0)));
 }
@@ -2212,22 +2212,22 @@
   box-shadow: 0 4px 12px rgb(0 0 0 / calc(0.08 * var(--desktop-shadow-strength, 0)));
 }
 
-/* 让描边真正勾勒在具备圆角和物理背板的内层卡片本体上 */
+/* 讓描邊真正勾勒在具備圓角和物理背板的內層卡片本體上 */
 .phone-shell[data-borders="on"] .widget-glass:not(.widget-kawaii):not(.widget-freestyle) > div:not(.wg-ios-menu):not(.wg-large-time):not(.wg-mood-pill) {
   border: var(--desktop-outline-width, 1.5px) solid var(--desktop-outline-color, var(--user-border-color, #000)) !important;
 }
 
-/* 气泡本体跟随描边 */
+/* 氣泡本體跟隨描邊 */
 .phone-shell[data-borders="on"] .wg-mood-bubble {
   border: var(--desktop-outline-width, 1.5px) solid var(--desktop-outline-color, var(--user-border-color, #000)) !important;
 }
 
-/*气泡跟随系统描边后，由于主体有 1.5px 粗细的边框，使用 ::before 做额外的尖角边框*/
+/*氣泡跟隨系統描邊後，由於主體有 1.5px 粗細的邊框，使用 ::before 做額外的尖角邊框*/
 .phone-shell[data-borders="on"] .wg-mood-bubble::before {
   opacity: 1;
 }
 .phone-shell[data-borders="on"] .wg-mood-bubble::after {
-  margin-top: calc(-1 * var(--desktop-outline-width, 1.5px)); /* 让内层白色三角贴齐当前描边宽度 */
+  margin-top: calc(-1 * var(--desktop-outline-width, 1.5px)); /* 讓內層白色三角貼齊當前描邊寬度 */
 }
 
 /* ══════════════════════════════════════════
@@ -2239,7 +2239,7 @@
    ══════════════════════════════════════════ */
 
 /* ══════════════════════════════════════════
-   ⌚ Large Time (极简长跨度文本大时钟 4x2)
+   ⌚ Large Time (極簡長跨度文本大時鐘 4x2)
    ══════════════════════════════════════════ */
 .wg-large-time {
   width: 100%;
@@ -2249,7 +2249,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  /* 强制无背景、无边框、无阴影 */
+  /* 強制無背景、無邊框、無陰影 */
   background: transparent !important;
   box-shadow: none !important;
   border: none !important;
@@ -2273,7 +2273,7 @@
 }
 
 /* ══════════════════════════════════════════
-   ☁️ Mood Pill (悬浮气泡 4x1)
+   ☁️ Mood Pill (懸浮氣泡 4x1)
    ══════════════════════════════════════════ */
 .wg-mood-pill {
   width: 100%;
@@ -2281,13 +2281,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* 强制隐身剥离物理轮廓 */
+  /* 強制隱身剝離物理輪廓 */
   background: transparent !important;
   box-shadow: none !important;
   border: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  pointer-events: none; /* 让气泡本体不阻挡下方操作，仅文字带点击 */
+  pointer-events: none; /* 讓氣泡本體不阻擋下方操作，僅文字帶點選 */
 }
 
 .wg-mood-bubble {
@@ -2304,7 +2304,7 @@
   gap: 6px;
   pointer-events: auto;
   cursor: pointer;
-  /* 基础无阴影状态，等待全局 class 赋予 */
+  /* 基礎無陰影狀態，等待全域性 class 賦予 */
 }
 
 .phone-shell[data-widget-effect="glass"] .wg-mood-bubble {
@@ -2332,7 +2332,7 @@
   -webkit-backdrop-filter: blur(22.01px) saturate(140%);
 }
 
-/* 用作边框描边的底下大一圈的三角 */
+/* 用作邊框描邊的底下大一圈的三角 */
 .wg-mood-bubble::before {
   content: "";
   position: absolute;
@@ -2348,7 +2348,7 @@
   transition: opacity 0.2s;
 }
 
-/* 用作填充颜色的内部三角 */
+/* 用作填充顏色的內部三角 */
 .wg-mood-bubble::after {
   content: "";
   position: absolute;
@@ -2373,7 +2373,7 @@
 }
 
 /* ══════════════════════════════════════════
-   💿 Vinyl Record (极简黑胶 2x2)
+   💿 Vinyl Record (極簡黑膠 2x2)
    ══════════════════════════════════════════ */
 .wg-vinyl-record {
   width: 100%;
@@ -2491,7 +2491,7 @@
 }
 
 /* ══════════════════════════════════════════
-   🧾 Receipt (自由·购物小票 2x4)
+   🧾 Receipt (自由·購物小票 2x4)
    ══════════════════════════════════════════ */
 .wg-receipt-wrapper {
   width: 100%;
@@ -2508,7 +2508,7 @@
   color: #444; /* Faded Thermal Ink */
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
   font-size: calc(10px*var(--app-text-scale,1));
-  /* 撕纸孔效果 */
+  /* 撕紙孔效果 */
   -webkit-mask-image: 
     radial-gradient(circle at 50% -2px, transparent 4px, black 4.5px),
     radial-gradient(circle at 50% calc(100% + 2px), transparent 4px, black 4.5px);
@@ -2611,7 +2611,7 @@
 }
 
 /* ══════════════════════════════════════════
-   🎟️ Ticket Stub (自由·电影票根 4x2)
+   🎟️ Ticket Stub (自由·電影票根 4x2)
    ══════════════════════════════════════════ */
 .wg-ticket-paper {
   width: 100%;
@@ -3427,12 +3427,12 @@
 .wg-f90-s4 { top: 63.8%; right: 2.5%; width: 20%; height: 30%; }
 
 /* ----------------------------------------------------
-   Profile Card Widget (Freestyle 4x4 主页名片)
-   上层背景图与下层白卡各占一半、通宽平齐，头像圆环骑缝悬浮；
-   阴影跟随 --desktop-shadow-strength 主题开关，字号跟随 --app-text-scale。
+   Profile Card Widget (Freestyle 4x4 主頁名片)
+   上層背景圖與下層白卡各佔一半、通寬平齊，頭像圓環騎縫懸浮；
+   陰影跟隨 --desktop-shadow-strength 主題開關，字號跟隨 --app-text-scale。
 ---------------------------------------------------- */
-/* 占位仍按 4x4 整行，但卡片本体压到约 3.5 行高（整四行太高），
-   第四行剩余半行留白；比 4x4 公式多一个类名权重以覆盖通用高度 */
+/* 佔位仍按 4x4 整行，但卡片本體壓到約 3.5 行高（整四行太高），
+   第四行剩餘半行留白；比 4x4 公式多一個類名權重以覆蓋通用高度 */
 .icon-grid .widget-glass[data-widget-type="profileCard"] {
   height: calc(var(--slot-icon-height) + (2.5 * var(--slot-row-step)));
 }
@@ -3468,9 +3468,9 @@
   right: 0;
   bottom: 0;
   top: 50%;
-  /* 通宽铺到组件底边，与上层背景同宽；底部两角由容器 24px 圆角裁剪 */
+  /* 通寬鋪到元件底邊，與上層背景同寬；底部兩角由容器 24px 圓角裁剪 */
   border-radius: 18px 18px 0 0;
-  /* 半透明毛玻璃：透出上层背景图并模糊，白度保底文字可读性 */
+  /* 半透明毛玻璃：透出上層背景圖並模糊，白度保底文字可讀性 */
   background-color: rgba(255, 255, 255, 0.68);
   backdrop-filter: blur(14px) saturate(130%);
   -webkit-backdrop-filter: blur(14px) saturate(130%);
@@ -3491,7 +3491,7 @@
   text-align: center;
   overflow: hidden;
   cursor: pointer;
-  /* 日系圆体（复用游戏大厅字体资产），中文缺字时回退全局字体 */
+  /* 日系圓體（複用遊戲大廳字型資產），中文缺字時回退全域性字型 */
   font-family: "Game Hall Zen Maru Gothic", var(--app-font-family);
 }
 
@@ -3526,7 +3526,7 @@
   line-height: 1.5;
   color: #55555a;
   max-width: 100%;
-  /* 空间不足时先收缩签名（最多两行），位置行永远钉在卡底不被挤出 */
+  /* 空間不足時先收縮簽名（最多兩行），位置行永遠釘在卡底不被擠出 */
   flex: 0 1 auto;
   min-height: 0;
   display: -webkit-box;

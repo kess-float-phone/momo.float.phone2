@@ -202,7 +202,7 @@ export function CheckPhoneNotesPage({
           className="cp-refresh-indicator cp-refresh-indicator--floating"
           aria-live="polite"
         >
-          <span className="cp-refresh-indicator-text">正在刷新备忘录</span>
+          <span className="cp-refresh-indicator-text">正在重新整理備忘錄</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i>
             <i></i>
@@ -255,8 +255,8 @@ export function CheckPhoneNotesPage({
 
         {loaded && !payload && !loading && (
           <div className="cp-empty-copy">
-            <p>暂无备忘录内容</p>
-            <span>点刷新同步备忘录片段</span>
+            <p>暫無備忘錄內容</p>
+            <span>點重新整理同步備忘錄片段</span>
           </div>
         )}
 
@@ -353,7 +353,7 @@ export function CheckPhoneNotesPage({
                           fontWeight: 500,
                         }}
                       >
-                        ✓ 置顶
+                        ✓ 置頂
                       </div>
                     ) : note.tagLabel ? (
                       <div
@@ -443,10 +443,10 @@ export function CheckPhoneNotesPage({
       </div>
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空备忘录内容？"
-          message="确认后会清空当前备忘录缓存。之后重新刷新时，不会再带入旧备忘录内容。"
+          title="清空備忘錄內容？"
+          message="確認後會清空當前備忘錄快取。之後重新重新整理時，不會再帶入舊備忘錄內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

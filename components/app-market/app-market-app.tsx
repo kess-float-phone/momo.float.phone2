@@ -105,10 +105,10 @@ const EMPTY_MANUAL_FILES: ManualUploadFiles = {
 };
 
 const DECLARATION_FILES = [
-  { file: "presets.json", label: "预设", icon: Layers },
-  { file: "regex.json", label: "正则", icon: Sparkles },
-  { file: "worldbooks.json", label: "世界书", icon: FileJson },
-  { file: "bindings.json", label: "默认绑定", icon: CheckCircle2 },
+  { file: "presets.json", label: "預設", icon: Layers },
+  { file: "regex.json", label: "正則", icon: Sparkles },
+  { file: "worldbooks.json", label: "世界書", icon: FileJson },
+  { file: "bindings.json", label: "預設繫結", icon: CheckCircle2 },
 ] as const;
 
 function formatDate(value: string): string {
@@ -239,18 +239,18 @@ function existingOtherAssetPaths(app: InstalledCustomApp | null, manifest: Custo
 
 function fileSlotLabel(selected: File | null, existingPath: string, fallback: string, loading = false): string {
   if (selected) return selected.name;
-  if (existingPath) return `当前：${existingPath}`;
-  if (loading) return "正在读取线上文件…";
+  if (existingPath) return `當前：${existingPath}`;
+  if (loading) return "正在讀取線上檔案…";
   return fallback;
 }
 
 function assetSlotLabel(selected: File[], existingPaths: string[], fallback: string, loading = false): string {
-  if (selected.length > 0) return `${selected.length} 个文件`;
+  if (selected.length > 0) return `${selected.length} 個檔案`;
   if (existingPaths.length > 0) {
     const preview = existingPaths.slice(0, 2).join("、");
-    return existingPaths.length > 2 ? `当前：${existingPaths.length} 个资源 · ${preview}…` : `当前：${preview}`;
+    return existingPaths.length > 2 ? `當前：${existingPaths.length} 個資源 · ${preview}…` : `當前：${preview}`;
   }
-  if (loading) return "正在读取线上文件…";
+  if (loading) return "正在讀取線上檔案…";
   return fallback;
 }
 
@@ -265,7 +265,7 @@ async function createPackageFileFromApp(app: InstalledCustomApp): Promise<File> 
 
 function statusLabel(status: CustomAppMarketItem["reviewStatus"]): string {
   if (status === "approved") return "已上架";
-  if (status === "rejected") return "未通过";
+  if (status === "rejected") return "未通過";
   return "待上架";
 }
 
@@ -278,8 +278,8 @@ function declarationCount(app: InstalledCustomApp | null): number {
   return DECLARATION_FILES.filter(item => hasDeclaration(app, item.file)).length;
 }
 
-// 没传图标的 APP:按名字哈希稳定地选一个 mdi 字形——和桌面图标同一套形状体系,
-// 同一个 APP 在市场/桌面/已安装各处字形一致;颜色沿用市场页原来的统一蓝,不花哨。
+// 沒傳圖示的 APP:按名字雜湊穩定地選一個 mdi 字形——和桌面圖示同一套形狀體系,
+// 同一個 APP 在市場/桌面/已安裝各處字形一致;顏色沿用市場頁原來的統一藍,不花哨。
 function AppIcon({ iconDataUrl, seed = "", className = "" }: {
   iconDataUrl?: string;
   seed?: string;
@@ -310,20 +310,20 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
   const [apps, setApps] = useState<InstalledCustomApp[]>(() => loadInstalledCustomApps());
   const [marketApps, setMarketApps] = useState<CustomAppMarketItem[]>([]);
   const [myMarketApps, setMyMarketApps] = useState<CustomAppMarketItem[]>([]);
-  // 市场数据是否至少完成过一轮拉取:没完成前不能做"本地测试"归类——老版安装
-  // (无 marketItemId 标记)要靠市场数据排除,数据没到就归类会把别人发布的 APP
-  // 漏进本地测试,给非创作者暴露换包/编辑入口
+  // 市場資料是否至少完成過一輪拉取:沒完成前不能做"本地測試"歸類——老版安裝
+  // (無 marketItemId 標記)要靠市場資料排除,資料沒到就歸類會把別人釋出的 APP
+  // 漏進本地測試,給非創作者暴露換包/編輯入口
   const [marketReady, setMarketReady] = useState(false);
   const [pendingApp, setPendingApp] = useState<InstalledCustomApp | null>(null);
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [selectedMarketApp, setSelectedMarketApp] = useState<CustomAppMarketItem | null>(null);
   const [selectedInstalledApp, setSelectedInstalledApp] = useState<InstalledCustomApp | null>(null);
   const [marketEditTarget, setMarketEditTarget] = useState<CustomAppMarketItem | null>(null);
-  // 本地测试 APP 的"编辑"目标：保存时按它的运行时 id 原地替换（数据保留，仅本地）
+  // 本地測試 APP 的"編輯"目標：儲存時按它的執行時 id 原地替換（資料保留，僅本地）
   const [localEditTarget, setLocalEditTarget] = useState<InstalledCustomApp | null>(null);
-  // 本地测试「换包」目标：点按钮直接弹系统文件选择器（与已发布换包一致），选完即原地替换（仅本地，不影响市场版）
+  // 本地測試「換包」目標：點按鈕直接彈系統檔案選擇器（與已釋出換包一致），選完即原地替換（僅本地，不影響市場版）
   const [repackTarget, setRepackTarget] = useState<InstalledCustomApp | null>(null);
-  // 本地测试「发布」来源：置位时检查弹窗只有 取消+发布/提交更新 两键（内容已在本机，无需再选本机测试）
+  // 本地測試「釋出」來源：置位時檢查彈窗只有 取消+釋出/提交更新 兩鍵（內容已在本機，無需再選本機測試）
   const [localPublishSource, setLocalPublishSource] = useState<InstalledCustomApp | null>(null);
   const [confirmMarketDelete, setConfirmMarketDelete] = useState<CustomAppMarketItem | null>(null);
   const [publishVersion, setPublishVersion] = useState("");
@@ -355,19 +355,19 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     () => buildMarketItemByAppId(marketApps, myMarketApps),
     [marketApps, myMarketApps],
   );
-  // 归类与"自己条目"匹配逻辑统一收拢在 lib/custom-app-ownership（小坊版权护栏共用同一实现）
+  // 歸類與"自己條目"匹配邏輯統一收攏在 lib/custom-app-ownership（小坊版權護欄共用同一實現）
   function linkedMarketItemFor(app: InstalledCustomApp): CustomAppMarketItem | null {
     return linkedOwnMarketItem(app, myMarketApps);
   }
 
-  // "本地测试"= 创作者的工作副本：纯本地导入的 APP（未上架），加上和自己市场发布关联的副本（已上架，
-  // 含从市场安装回来的自己的 APP）。别人发布、从市场安装的绝不进来——不能对他人内容提供编辑/换包/发布。
+  // "本地測試"= 創作者的工作副本：純本地匯入的 APP（未上架），加上和自己市場釋出關聯的副本（已上架，
+  // 含從市場安裝回來的自己的 APP）。別人釋出、從市場安裝的絕不進來——不能對他人內容提供編輯/換包/釋出。
   const localTestEntries = useMemo(() => {
-    // 市场数据没到位前不归类:此时无法排除老版安装的别人 APP,宁可先空着
+    // 市場資料沒到位前不歸類:此時無法排除老版安裝的別人 APP,寧可先空著
     if (!marketReady) return [];
     const entries: Array<{ app: InstalledCustomApp; linkedItem: CustomAppMarketItem | null }> = [];
     for (const app of apps) {
-      // others（别人发布、从市场安装的副本）绝不进本地测试——不能对他人内容提供编辑/换包/发布
+      // others（別人釋出、從市場安裝的副本）絕不進本地測試——不能對他人內容提供編輯/換包/釋出
       if (classifyInstalledApp(app, { myItems: myMarketApps, itemByAppId: marketItemByAppId }) === "others") continue;
       entries.push({ app, linkedItem: linkedMarketItemFor(app) });
     }
@@ -375,9 +375,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apps, myMarketApps, marketItemByAppId, marketReady]);
 
-  // 老版安装的市场 APP 没有 marketItemId 标记,每次进场都得等市场数据才能归类。
-  // 首轮市场数据到位后把能对上号的安装记录回填标记,一次持久化,之后进场瞬间
-  // 就能本地判定(也顺带让老安装吃到市场更新检查)。
+  // 老版安裝的市場 APP 沒有 marketItemId 標記,每次進場都得等市場資料才能歸類。
+  // 首輪市場資料到位後把能對上號的安裝記錄回填標記,一次持久化,之後進場瞬間
+  // 就能本地判定(也順帶讓老安裝吃到市場更新檢查)。
   useEffect(() => {
     if (!marketReady || marketItemByAppId.size === 0) return;
     const current = loadInstalledCustomApps();
@@ -408,8 +408,8 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
   const refresh = () => setApps(loadInstalledCustomApps());
 
-  function showErrorDialog(message: unknown, title = "操作失败") {
-    const text = message instanceof Error ? message.message : String(message || "请稍后再试。");
+  function showErrorDialog(message: unknown, title = "操作失敗") {
+    const text = message instanceof Error ? message.message : String(message || "請稍後再試。");
     setErrorDialog({ title, message: text });
   }
 
@@ -436,7 +436,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       setMarketBusy(false);
       marketRefreshCountRef.current = Math.max(0, marketRefreshCountRef.current - 1);
       if (marketRefreshCountRef.current === 0) setMarketRefreshing(false);
-      // 失败也放行(回到旧行为),否则离线时创作者的本地测试区会被永远锁空
+      // 失敗也放行(回到舊行為),否則離線時創作者的本地測試區會被永遠鎖空
       setMarketReady(true);
     }
   }
@@ -451,12 +451,12 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     void refreshMarket();
   }, []);
 
-  // 云端市场同步失败改为一次性弹窗（同一条错误本次只弹一次），不再常驻横幅——自部署无云端时界面保持干净
+  // 雲端市場同步失敗改為一次性彈窗（同一條錯誤本次只彈一次），不再常駐橫幅——自部署無雲端時介面保持乾淨
   const dismissedMarketErrorRef = useRef("");
   useEffect(() => {
     if (marketError && dismissedMarketErrorRef.current !== marketError) {
       dismissedMarketErrorRef.current = marketError;
-      setErrorDialog({ title: "云端市场同步失败", message: marketError });
+      setErrorDialog({ title: "雲端市場同步失敗", message: marketError });
     }
   }, [marketError]);
 
@@ -464,7 +464,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     setInstalledActionError("");
   }, [selectedInstalledApp?.id]);
 
-  // 桌面图标样式编辑（详情弹窗图标下方入口）
+  // 桌面圖示樣式編輯（詳情彈窗圖示下方入口）
   const [iconStyleEditorOpen, setIconStyleEditorOpen] = useState(false);
   const [selectedIconStyle, setSelectedIconStyle] = useState<CustomAppIconStyle>("cover");
   useEffect(() => {
@@ -477,7 +477,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     setCustomAppIconStyle(selectedInstalledApp.id, style);
     setSelectedIconStyle(style);
     setIconStyleEditorOpen(false);
-    onNotice?.(style === "global" ? "桌面图标已改为跟随全局样式" : "桌面图标已恢复为上传图标");
+    onNotice?.(style === "global" ? "桌面圖示已改為跟隨全域性樣式" : "桌面圖示已恢復為上傳圖示");
   }
 
   useEffect(() => {
@@ -506,9 +506,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
   async function copyCreatorGuide() {
     try {
       await navigator.clipboard.writeText(CUSTOM_APP_CREATOR_GUIDE_MD);
-      onNotice?.("制作说明已复制");
+      onNotice?.("製作說明已複製");
     } catch {
-      onNotice?.("复制失败，请手动选择文本复制");
+      onNotice?.("複製失敗，請手動選擇文本複製");
     }
   }
 
@@ -533,33 +533,33 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     setManualExistingLoading(false);
   }
 
-  // 导出本地 APP 为市场同款 zip 包（blob 下载，不触发页面刷新），可发给别人从市场「上传导入」
+  // 匯出本地 APP 為市場同款 zip 包（blob 下載，不觸發頁面重新整理），可發給別人從市場「上傳匯入」
   async function exportLocalApp(app: InstalledCustomApp) {
     try {
       const file = await createCustomAppPackageFile(app);
       await downloadFile(file, file.name);
-      onNotice?.(`已导出「${app.name}」安装包`);
+      onNotice?.(`已匯出「${app.name}」安裝包`);
     } catch (err) {
-      showErrorDialog(err, "导出失败");
+      showErrorDialog(err, "匯出失敗");
     }
   }
 
-  // 已发布 APP 直接导出安装包：拉线上包还原后打包下载，不经过编辑器
+  // 已釋出 APP 直接匯出安裝包：拉線上包還原後打包下載，不經過編輯器
   async function exportMarketApp(item: CustomAppMarketItem) {
     setBusy(true);
     try {
       const app = await loadCustomAppMarketPackageApp(item);
       const file = await createCustomAppPackageFile(app);
       await downloadFile(file, file.name);
-      onNotice?.(`已导出「${item.name}」安装包`);
+      onNotice?.(`已匯出「${item.name}」安裝包`);
     } catch (err) {
-      showErrorDialog(err, "导出失败");
+      showErrorDialog(err, "匯出失敗");
     } finally {
       setBusy(false);
     }
   }
 
-  // 编辑本地测试 APP：直接以本机安装的包为底稿打开单文件编辑器，不用下载线上包
+  // 編輯本地測試 APP：直接以本機安裝的包為底稿開啟單檔案編輯器，不用下載線上包
   function openLocalManualBuilder(app: InstalledCustomApp) {
     manualLoadSeqRef.current += 1;
     setLocalEditTarget(app);
@@ -597,7 +597,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
         })
         .catch(err => {
           if (manualLoadSeqRef.current !== loadSeq) return;
-          showErrorDialog(err instanceof Error ? `读取线上包失败：${err.message}` : `读取线上包失败：${String(err)}`);
+          showErrorDialog(err instanceof Error ? `讀取線上包失敗：${err.message}` : `讀取線上包失敗：${String(err)}`);
         })
         .finally(() => {
           if (manualLoadSeqRef.current === loadSeq) setManualExistingLoading(false);
@@ -632,8 +632,8 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     return `${match[1]}${Number(match[2]) + 1}`;
   }
 
-  // 本地测试「发布」：无关联市场版 → 首次发布；有关联 → 提交更新（版本号自动 +1，可改）。
-  // 两种情况共用同一个检查弹窗，内容直接取本机副本，不用重新上传包。
+  // 本地測試「釋出」：無關聯市場版 → 首次釋出；有關聯 → 提交更新（版本號自動 +1，可改）。
+  // 兩種情況共用同一個檢查彈窗，內容直接取本機副本，不用重新上傳包。
   function startLocalPublish(app: InstalledCustomApp, linkedItem: CustomAppMarketItem | null) {
     setMarketEditTarget(linkedItem);
     setLocalEditTarget(null);
@@ -645,9 +645,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     setPendingApp(app);
   }
 
-  // 本地测试「换包」：与已发布换包一致，点按钮直接弹系统文件选择器，选完即按原
-  // 运行时 id 原地替换（数据、桌面图标都在，仅本地）——不走"新安装"那套 id 逻辑，
-  // 避免误替换别的同名 APP。
+  // 本地測試「換包」：與已釋出換包一致，點按鈕直接彈系統檔案選擇器，選完即按原
+  // 執行時 id 原地替換（資料、桌面圖示都在，僅本地）——不走"新安裝"那套 id 邏輯，
+  // 避免誤替換別的同名 APP。
   function startRepack(app: InstalledCustomApp) {
     setRepackTarget(app);
     repackInputRef.current?.click();
@@ -673,7 +673,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
         setSelectedInstalledApp(current => (current && current.id === installed.id ? installed : current));
       }
     } catch (err) {
-      showErrorDialog(err, "换包失败");
+      showErrorDialog(err, "換包失敗");
     } finally {
       setRepackTarget(null);
       setBusy(false);
@@ -684,13 +684,13 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     setBusy(true);
     try {
       const baseApp = manualExistingApp ?? (marketEditTarget ? await loadCustomAppMarketPackageApp(marketEditTarget) : null);
-      if (!manualFiles.entry && !baseApp) throw new Error("请选择入口 HTML 文件。");
+      if (!manualFiles.entry && !baseApp) throw new Error("請選擇入口 HTML 檔案。");
       const JSZip = (await import("jszip")).default;
       const zip = new JSZip();
       let manifestRecord: Record<string, unknown> = baseApp ? { ...baseApp.manifest } : {};
       if (manualFiles.manifest) {
         const parsed = JSON.parse(await manualFiles.manifest.text()) as unknown;
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("manifest.json 必须是 JSON 对象。");
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("manifest.json 必須是 JSON 物件。");
         manifestRecord = { ...manifestRecord, ...parsed as Record<string, unknown> };
       }
       const fallbackEntryPath = normalizePackagePath(baseApp?.manifest.entry || "index.html", "index.html");
@@ -748,7 +748,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       }
 
       const name = String(manifestRecord.name ?? baseApp?.name ?? "").trim() || appNameFromEntryPath(entryPath);
-      if (!name) throw new Error("manifest.json 需要 name 字段。");
+      if (!name) throw new Error("manifest.json 需要 name 欄位。");
       const version = String(manifestRecord.version ?? baseApp?.version ?? "").trim() || "1.0.0";
       const permissions = Array.isArray(manifestRecord.permissions)
         ? manifestRecord.permissions as CustomAppPermission[]
@@ -769,7 +769,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       const blob = await zip.generateAsync({ type: "blob", mimeType: "application/zip" });
       const packageFile = new File([blob], `${manifest.id}-${version}.zip`, { type: "application/zip" });
       if (localEditTarget) {
-        // 本地测试编辑：保存即原地更新本机副本（沿用运行时 id，数据保留，仅本地不发市场）
+        // 本地測試編輯：儲存即原地更新本機副本（沿用執行時 id，資料保留，僅本地不發市場）
         const loaded = await loadCustomAppPackage(packageFile);
         const linked = linkedMarketItemFor(localEditTarget);
         const replaced: InstalledCustomApp = {
@@ -812,7 +812,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       return true;
     } catch (err) {
       setSourceFile(null);
-      showErrorDialog(err, "导入失败");
+      showErrorDialog(err, "匯入失敗");
       return false;
     } finally {
       setBusy(false);
@@ -829,7 +829,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       onInstallToDesktop(installed);
       refresh();
       if (!options.silent) {
-        const head = wasInstalled ? `已更新「${installed.name}」（换包成功，原有数据保留）` : `已安装「${installed.name}」`;
+        const head = wasInstalled ? `已更新「${installed.name}」（換包成功，原有資料保留）` : `已安裝「${installed.name}」`;
         onNotice?.(registrationText ? `${head}，${registrationText}` : head);
       }
       return installed;
@@ -843,7 +843,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     if (!pendingApp) return;
     setBusy(true);
     const base = appWithVersion(pendingApp, publishVersion);
-    // 编辑本地测试 APP 后的"本机测试"是原地替换：沿用原运行时 id 和 installedAt，数据保留
+    // 編輯本地測試 APP 後的"本機測試"是原地替換：沿用原執行時 id 和 installedAt，資料保留
     const app = localEditTarget ? { ...base, id: localEditTarget.id, installedAt: localEditTarget.installedAt } : base;
     const installed = await installApp(app);
     if (installed) {
@@ -881,8 +881,8 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
         version: app.version,
         changelog: publishChangelog,
       });
-      // 显式关联：发布/更新来源若是本机副本（运行时 id 相同），回写 marketItemId + 版本号并
-      // 清掉「未发布改动」，之后归类与更新判定都走显式标记，不再靠名字猜
+      // 顯式關聯：釋出/更新來源若是本機副本（執行時 id 相同），回寫 marketItemId + 版本號並
+      // 清掉「未釋出改動」，之後歸類與更新判定都走顯式標記，不再靠名字猜
       const installedNow = loadInstalledCustomApps();
       if (installedNow.some(installed => installed.id === app.id)) {
         saveInstalledCustomApps(installedNow.map(installed =>
@@ -908,10 +908,10 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       await refreshMarket();
       setTab(marketEditTarget || localPublishSource ? "create" : "discover");
       onNotice?.(published.reviewStatus === "approved"
-        ? marketEditTarget ? `已更新「${published.name}」` : `已发布「${published.name}」`
+        ? marketEditTarget ? `已更新「${published.name}」` : `已釋出「${published.name}」`
         : marketEditTarget ? `已提交「${published.name}」更新，等待上架` : `已提交「${published.name}」，等待上架`);
     } catch (err) {
-      showErrorDialog(err, marketEditTarget ? "提交更新失败" : "发布失败");
+      showErrorDialog(err, marketEditTarget ? "提交更新失敗" : "釋出失敗");
     } finally {
       setPublishing(false);
     }
@@ -925,9 +925,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       setConfirmMarketDelete(null);
       setSelectedMarketApp(current => current?.id === item.id ? null : current);
       await refreshMarket();
-      onNotice?.(`已删除「${item.name}」的市场发布`);
+      onNotice?.(`已刪除「${item.name}」的市場釋出`);
     } catch (err) {
-      showErrorDialog(err, "删除失败");
+      showErrorDialog(err, "刪除失敗");
     } finally {
       setPublishing(false);
     }
@@ -948,9 +948,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       setReportedMarketAppIds(current => ({ ...current, [reportTarget.id]: true }));
       setReportTarget(null);
       setReportReason("");
-      onNotice?.("已举报，管理员会尽快处理");
+      onNotice?.("已舉報，管理員會盡快處理");
     } catch (err) {
-      onNotice?.(err instanceof Error ? err.message : "举报失败");
+      onNotice?.(err instanceof Error ? err.message : "舉報失敗");
     } finally {
       setReportSubmitting(false);
     }
@@ -1025,10 +1025,10 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       setConfirmDelete(null);
       setSelectedInstalledApp(null);
       refresh();
-      const base = deleteData ? `已卸载「${app.name}」并删除数据` : `已卸载「${app.name}」`;
+      const base = deleteData ? `已解除安裝「${app.name}」並刪除資料` : `已解除安裝「${app.name}」`;
       onNotice?.(removalText ? `${base}，${removalText}` : base);
     } catch (err) {
-      showErrorDialog(err, "卸载失败");
+      showErrorDialog(err, "解除安裝失敗");
     } finally {
       setBusy(false);
     }
@@ -1038,7 +1038,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     return installedById.get(item.appId) ?? null;
   }
 
-  const titleHint = tab === "discover" ? "探索新的可能" : tab === "installed" ? "我的应用" : "创作与发布";
+  const titleHint = tab === "discover" ? "探索新的可能" : tab === "installed" ? "我的應用" : "創作與釋出";
   const manualFileCount = [
     manualFiles.manifest,
     manualFiles.entry,
@@ -1069,7 +1069,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
           <ChevronLeft size={25} />
         </button>
         <div className="app-market-title">
-          <strong>应用市场</strong>
+          <strong>應用市場</strong>
           <span>{titleHint}</span>
         </div>
         <button
@@ -1077,7 +1077,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
           className="app-market-icon-btn"
           onClick={refreshCurrentView}
           disabled={marketBusy}
-          aria-label={marketRefreshing ? "正在刷新应用市场" : "刷新应用市场"}
+          aria-label={marketRefreshing ? "正在重新整理應用市場" : "重新整理應用市場"}
           aria-busy={marketRefreshing}
         >
           <RefreshCw size={20} className={marketRefreshing ? "am-spin" : undefined} />
@@ -1085,15 +1085,15 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       </header>
 
       <div className="app-market-tabbar">
-        <div className="app-market-tabs" role="tablist" aria-label="应用市场视图">
+        <div className="app-market-tabs" role="tablist" aria-label="應用市場檢視">
           <button type="button" role="tab" aria-selected={tab === "discover"} className="app-market-tab" data-active={tab === "discover"} onClick={() => setTab("discover")}>
-            <span>发现</span>
+            <span>發現</span>
           </button>
           <button type="button" role="tab" aria-selected={tab === "installed"} className="app-market-tab" data-active={tab === "installed"} onClick={() => setTab("installed")}>
-            <span>已安装</span>
+            <span>已安裝</span>
           </button>
           <button type="button" role="tab" aria-selected={tab === "create"} className="app-market-tab" data-active={tab === "create"} onClick={() => setTab("create")}>
-            <span>创作</span>
+            <span>創作</span>
           </button>
         </div>
       </div>
@@ -1122,14 +1122,14 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
           <>
             <label className="app-market-search">
               <Search size={16} />
-              <input aria-label="搜索 APP" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索应用或作者" />
+              <input aria-label="搜尋 APP" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜尋應用或作者" />
             </label>
 
             <section className="app-market-section">
               {filteredMarketApps.length === 0 ? (
                 <div className="app-market-empty">
                   <Store size={26} />
-                  <p>{marketBusy ? "正在加载…" : query ? "暂时没有找到匹配的应用" : "还没有上架的应用，来发布第一个吧"}</p>
+                  <p>{marketBusy ? "正在載入…" : query ? "暫時沒有找到匹配的應用" : "還沒有上架的應用，來發布第一個吧"}</p>
                 </div>
               ) : (
                 <div className="am-store-list">
@@ -1137,7 +1137,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                     const installed = installedForMarketItem(item);
                     return (
                       <article className="am-list-row" key={item.id}>
-                        <button type="button" className="am-list-icon-btn" onClick={() => setSelectedMarketApp(item)} aria-label={`${item.name} 详情`}>
+                        <button type="button" className="am-list-icon-btn" onClick={() => setSelectedMarketApp(item)} aria-label={`${item.name} 詳情`}>
                           <AppIcon iconDataUrl={item.iconDataUrl} seed={item.name} className="list" />
                         </button>
                         <div className="am-list-col">
@@ -1155,9 +1155,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                               disabled={marketBusy}
                               onClick={() => installed ? onOpenCustomApp(installed.id) : void installMarketApp(item)}
                             >
-                              {installed ? "打开" : "获取"}
+                              {installed ? "開啟" : "獲取"}
                             </button>
-                            <small>{item.installCount} 次安装</small>
+                            <small>{item.installCount} 次安裝</small>
                           </div>
                         </div>
                       </article>
@@ -1174,14 +1174,14 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
             {apps.length === 0 ? (
               <div className="app-market-empty">
                 <HardDrive size={26} />
-                <p>还没有安装应用，去发现页逛逛吧</p>
+                <p>還沒有安裝應用，去發現頁逛逛吧</p>
               </div>
             ) : (
               <section className="app-market-section">
                 <div className="am-store-list">
                   {apps.map(app => (
                     <article className="am-list-row" key={app.id}>
-                      <button type="button" className="am-list-icon-btn" onClick={() => onOpenCustomApp(app.id)} aria-label={`打开${app.name}`}>
+                      <button type="button" className="am-list-icon-btn" onClick={() => onOpenCustomApp(app.id)} aria-label={`開啟${app.name}`}>
                         <AppIcon iconDataUrl={app.iconDataUrl} seed={app.name} className="list" />
                       </button>
                       <div className="am-list-col">
@@ -1193,7 +1193,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                           {app.description ? <em>{app.description}</em> : null}
                         </button>
                         <div className="am-list-action">
-                          <button type="button" className="am-pill am-pill-get" onClick={() => onOpenCustomApp(app.id)}>打开</button>
+                          <button type="button" className="am-pill am-pill-get" onClick={() => onOpenCustomApp(app.id)}>開啟</button>
                           <button type="button" className="am-list-manage" onClick={() => setSelectedInstalledApp(app)} aria-label={`管理${app.name}`}>
                             <Info size={16} />
                           </button>
@@ -1212,27 +1212,27 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
             <div className="am-create-actions">
               <button type="button" className="am-create-action" onClick={openImporter} disabled={busy}>
                 <span className="am-create-action-icon"><CloudUpload size={23} /></span>
-                <strong>{busy ? "正在解析…" : "导入整包"}</strong>
+                <strong>{busy ? "正在解析…" : "匯入整包"}</strong>
                 <em>.zip · .html</em>
               </button>
 
               <button type="button" className="am-create-action" onClick={() => openManualBuilder()} disabled={busy}>
                 <span className="am-create-action-icon"><PackageCheck size={23} /></span>
-                <strong>单文件逐项上传</strong>
-                <em>逐项选择文件</em>
+                <strong>單檔案逐項上傳</strong>
+                <em>逐項選擇檔案</em>
               </button>
             </div>
 
             <button type="button" className="app-market-secondary am-guide-btn" onClick={() => setCreatorGuideOpen(true)}>
               <BookOpen size={17} />
-              <span>制作说明</span>
+              <span>製作說明</span>
             </button>
 
             {myMarketApps.length > 0 ? (
               <section className="app-market-section">
                 <div className="app-market-section-head">
-                  <h2>我的发布</h2>
-                  <span>{myMarketApps.length} 个</span>
+                  <h2>我的釋出</h2>
+                  <span>{myMarketApps.length} 個</span>
                 </div>
                 <div className="am-store-list">
                   {myMarketApps.map(item => (
@@ -1250,17 +1250,17 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                           {item.description ? <em>{item.description}</em> : null}
                         </div>
                         <div className="am-list-action am-publish-actions">
-                          <button type="button" className="am-action-chip" onClick={() => openManualBuilder(item)} aria-label={`编辑${item.name}`}>
+                          <button type="button" className="am-action-chip" onClick={() => openManualBuilder(item)} aria-label={`編輯${item.name}`}>
                             <Pencil size={14} />
-                            <span>编辑</span>
+                            <span>編輯</span>
                           </button>
-                          <button type="button" className="am-action-chip" onClick={() => startMarketPackageUpdate(item)} aria-label={`替换${item.name}应用包`}>
+                          <button type="button" className="am-action-chip" onClick={() => startMarketPackageUpdate(item)} aria-label={`替換${item.name}應用包`}>
                             <Upload size={16} />
-                            <span>换包</span>
+                            <span>換包</span>
                           </button>
-                          <button type="button" className="am-action-chip" onClick={() => setConfirmMarketDelete(item)} aria-label={`删除${item.name}`}>
+                          <button type="button" className="am-action-chip" onClick={() => setConfirmMarketDelete(item)} aria-label={`刪除${item.name}`}>
                             <Trash2 size={16} />
-                            <span>删除</span>
+                            <span>刪除</span>
                           </button>
                         </div>
                       </div>
@@ -1271,15 +1271,15 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
             ) : (
               <div className="app-market-empty compact">
                 <PackageCheck size={26} />
-                <p>还没有发布过 APP。导入整包后可以选择本机测试或发布到市场。</p>
+                <p>還沒有釋出過 APP。匯入整包後可以選擇本機測試或釋出到市場。</p>
               </div>
             )}
 
             {localTestEntries.length > 0 ? (
               <section className="app-market-section">
                 <div className="app-market-section-head">
-                  <h2>本地测试</h2>
-                  <span>{localTestEntries.length} 个</span>
+                  <h2>本地測試</h2>
+                  <span>{localTestEntries.length} 個</span>
                 </div>
                 <div className="am-store-list">
                   {localTestEntries.map(({ app, linkedItem }) => (
@@ -1292,7 +1292,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                           <span className="am-list-name-row">
                             <strong>{app.name}</strong>
                             <span className="am-list-author">v{app.version}</span>
-                            {linkedItem && app.hasUnpublishedChanges ? <i className="am-dirty-hint">有未发布改动</i> : null}
+                            {linkedItem && app.hasUnpublishedChanges ? <i className="am-dirty-hint">有未釋出改動</i> : null}
                             <b className="am-list-status am-list-status-corner" data-status={linkedItem ? "approved" : "offline"}>
                               {linkedItem ? "已上架" : "未上架"}
                             </b>
@@ -1300,17 +1300,17 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                           {app.description ? <em>{app.description}</em> : null}
                         </div>
                         <div className="am-list-action am-publish-actions">
-                          <button type="button" className="am-action-chip" onClick={() => openLocalManualBuilder(app)} disabled={busy} aria-label={`编辑${app.name}`}>
+                          <button type="button" className="am-action-chip" onClick={() => openLocalManualBuilder(app)} disabled={busy} aria-label={`編輯${app.name}`}>
                             <Pencil size={14} />
-                            <span>编辑</span>
+                            <span>編輯</span>
                           </button>
-                          <button type="button" className="am-action-chip" onClick={() => startRepack(app)} disabled={busy} aria-label={`换包更新${app.name}`}>
+                          <button type="button" className="am-action-chip" onClick={() => startRepack(app)} disabled={busy} aria-label={`換包更新${app.name}`}>
                             <Upload size={16} />
-                            <span>换包</span>
+                            <span>換包</span>
                           </button>
-                          <button type="button" className="am-action-chip" onClick={() => startLocalPublish(app, linkedItem)} disabled={busy || publishing} aria-label={linkedItem ? `更新市场版${app.name}` : `发布${app.name}`}>
+                          <button type="button" className="am-action-chip" onClick={() => startLocalPublish(app, linkedItem)} disabled={busy || publishing} aria-label={linkedItem ? `更新市場版${app.name}` : `釋出${app.name}`}>
                             <CloudUpload size={16} />
-                            <span>发布</span>
+                            <span>釋出</span>
                           </button>
                         </div>
                       </div>
@@ -1325,10 +1325,10 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
       {pendingApp ? (
         <div className="app-market-overlay app-market-drawer-overlay" role="presentation" onClick={closePendingSheet}>
-          <div className="app-market-sheet app-market-check-sheet" role="dialog" aria-modal="true" aria-label="发布前检查" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet app-market-check-sheet" role="dialog" aria-modal="true" aria-label="釋出前檢查" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>{marketEditTarget ? "更新前检查" : "发布前检查"}</strong>
-              <button type="button" onClick={closePendingSheet} aria-label="关闭" disabled={publishing}>
+              <strong>{marketEditTarget ? "更新前檢查" : "釋出前檢查"}</strong>
+              <button type="button" onClick={closePendingSheet} aria-label="關閉" disabled={publishing}>
                 <X size={20} />
               </button>
             </div>
@@ -1337,30 +1337,30 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 <AppIcon iconDataUrl={pendingApp.iconDataUrl} seed={pendingApp.name} className="large" />
                 <div>
                   <strong>{pendingApp.name}</strong>
-                  <p>{pendingApp.description || "本地自定义 APP"}</p>
+                  <p>{pendingApp.description || "本地自定義 APP"}</p>
                   <span>v{publishVersion || pendingApp.version} · {pendingApp.author || "本地作者"}</span>
                 </div>
               </div>
 
               <div className="am-publish-fields">
                 <label className="am-form-field">
-                  <span>版本号</span>
+                  <span>版本號</span>
                   <input value={publishVersion} onChange={event => setPublishVersion(event.target.value)} placeholder={pendingApp.version} spellCheck={false} />
                 </label>
                 <label className="am-form-field">
-                  <span>更新日志</span>
+                  <span>更新日誌</span>
                   <textarea
                     value={publishChangelog}
                     onChange={event => setPublishChangelog(event.target.value)}
-                    placeholder={marketEditTarget ? "这次更新改了什么" : "首次发布说明，可选"}
+                    placeholder={marketEditTarget ? "這次更新改了什麼" : "首次釋出說明，可選"}
                     rows={3}
                   />
                 </label>
               </div>
 
               <div className="app-market-inspection-grid">
-                <div><strong>{pendingApp.permissions.length}</strong><span>权限</span></div>
-                <div><strong>{declarationCount(pendingApp)}</strong><span>声明文件</span></div>
+                <div><strong>{pendingApp.permissions.length}</strong><span>許可權</span></div>
+                <div><strong>{declarationCount(pendingApp)}</strong><span>宣告檔案</span></div>
                 <div><strong>{sourceFile ? formatPackageSize(sourceFile.size) : "未知"}</strong><span>包大小</span></div>
               </div>
 
@@ -1378,9 +1378,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
               </div>
 
               <div className="app-market-permissions">
-                <span>请求权限</span>
+                <span>請求許可權</span>
                 {pendingApp.permissions.length === 0 ? (
-                  <p>未声明特殊权限，仅作为页面运行。</p>
+                  <p>未宣告特殊許可權，僅作為頁面執行。</p>
                 ) : (
                   <ul>
                     {pendingApp.permissions.map(permission => (
@@ -1390,20 +1390,20 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 )}
               </div>
 
-              {sourceFile ? <p className="app-market-upload-hint">文件：{sourceFile.name}</p> : null}
+              {sourceFile ? <p className="app-market-upload-hint">檔案：{sourceFile.name}</p> : null}
 
               {localPublishSource ? (
                 <>
                   <p className="app-market-upload-hint">
                     {marketEditTarget
-                      ? `将以本机测试版为内容更新市场版（当前市场版 v${marketEditTarget.version}）。`
-                      : "将以本机测试版为内容首次发布到应用广场。"}
+                      ? `將以本機測試版為內容更新市場版（當前市場版 v${marketEditTarget.version}）。`
+                      : "將以本機測試版為內容首次釋出到應用廣場。"}
                   </p>
                   <div className="app-market-sheet-actions">
                     <button type="button" className="app-market-secondary" onClick={closePendingSheet} disabled={publishing}>取消</button>
                     <button type="button" className="app-market-primary" onClick={() => void confirmPublish()} disabled={publishing}>
                       {publishing ? <LoaderCircle className="am-spin" size={18} /> : <CloudUpload size={18} />}
-                      <span>{publishing ? "提交中" : marketEditTarget ? "提交更新" : "发布市场"}</span>
+                      <span>{publishing ? "提交中" : marketEditTarget ? "提交更新" : "釋出市場"}</span>
                     </button>
                   </div>
                 </>
@@ -1412,11 +1412,11 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   <button type="button" className="app-market-secondary" onClick={closePendingSheet} disabled={publishing}>取消</button>
                   <button type="button" className="app-market-secondary" onClick={() => void confirmInstall()} disabled={publishing || busy}>
                     <HardDrive size={18} />
-                    <span>本机测试</span>
+                    <span>本機測試</span>
                   </button>
                   <button type="button" className="app-market-primary" onClick={() => void confirmPublish()} disabled={publishing}>
                     {publishing ? <LoaderCircle className="am-spin" size={18} /> : <CloudUpload size={18} />}
-                    <span>{publishing ? "提交中" : marketEditTarget ? "提交更新" : "发布市场"}</span>
+                    <span>{publishing ? "提交中" : marketEditTarget ? "提交更新" : "釋出市場"}</span>
                   </button>
                 </div>
               )}
@@ -1427,10 +1427,10 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
       {selectedMarketApp ? (
         <div className="app-market-overlay app-market-drawer-overlay" role="presentation" onClick={() => setSelectedMarketApp(null)}>
-          <div className="app-market-sheet app-market-detail-sheet" role="dialog" aria-modal="true" aria-label="APP 详情" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet app-market-detail-sheet" role="dialog" aria-modal="true" aria-label="APP 詳情" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>APP 详情</strong>
-              <button type="button" onClick={() => setSelectedMarketApp(null)} aria-label="关闭">
+              <strong>APP 詳情</strong>
+              <button type="button" onClick={() => setSelectedMarketApp(null)} aria-label="關閉">
                 <X size={20} />
               </button>
             </div>
@@ -1439,25 +1439,25 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 <AppIcon iconDataUrl={selectedMarketApp.iconDataUrl} seed={selectedMarketApp.name} className="large" />
                 <div>
                   <strong>{selectedMarketApp.name}</strong>
-                  <p>{selectedMarketApp.description || "这个 APP 暂未填写简介。"}</p>
+                  <p>{selectedMarketApp.description || "這個 APP 暫未填寫簡介。"}</p>
                   <span>{selectedMarketApp.authorName} · v{selectedMarketApp.version}</span>
                 </div>
               </div>
               <div className="app-market-info-grid">
-                <div><strong>{selectedMarketApp.installCount}</strong><span>安装</span></div>
+                <div><strong>{selectedMarketApp.installCount}</strong><span>安裝</span></div>
                 <div><strong>{formatPackageSize(selectedMarketApp.packageSize)}</strong><span>大小</span></div>
                 <div><strong>{selectedMarketApp.packageKind}</strong><span>格式</span></div>
               </div>
               {selectedMarketApp.changelog ? (
                 <div className="app-market-permissions">
-                  <span>更新日志</span>
+                  <span>更新日誌</span>
                   <p>{selectedMarketApp.changelog}</p>
                 </div>
               ) : null}
               <div className="app-market-permissions">
-                <span>权限说明</span>
+                <span>許可權說明</span>
                 {selectedMarketApp.permissions.length === 0 ? (
-                  <p>未声明特殊权限。</p>
+                  <p>未宣告特殊許可權。</p>
                 ) : (
                   <ul>
                     {selectedMarketApp.permissions.map(permission => (
@@ -1467,16 +1467,16 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 )}
               </div>
               <div className="app-market-sheet-actions with-report">
-                <button type="button" className="app-market-secondary" onClick={() => setSelectedMarketApp(null)}>关闭</button>
+                <button type="button" className="app-market-secondary" onClick={() => setSelectedMarketApp(null)}>關閉</button>
                 {installedForMarketItem(selectedMarketApp) ? (
                   <button type="button" className="app-market-primary" onClick={() => onOpenCustomApp(installedForMarketItem(selectedMarketApp)!.id)}>
                     <ExternalLink size={18} />
-                    <span>打开</span>
+                    <span>開啟</span>
                   </button>
                 ) : (
                   <button type="button" className="app-market-primary" disabled={marketBusy} onClick={() => void installMarketApp(selectedMarketApp)}>
                     <Download size={18} />
-                    <span>{marketBusy ? "安装中" : "安装"}</span>
+                    <span>{marketBusy ? "安裝中" : "安裝"}</span>
                   </button>
                 )}
                 <button
@@ -1488,7 +1488,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                     setReportTarget(selectedMarketApp);
                   }}
                 >
-                  {reportedMarketAppIds[selectedMarketApp.id] ? "已举报" : "举报"}
+                  {reportedMarketAppIds[selectedMarketApp.id] ? "已舉報" : "舉報"}
                 </button>
               </div>
             </div>
@@ -1502,20 +1502,20 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
           role="presentation"
           onClick={() => { if (!reportSubmitting) setReportTarget(null); }}
         >
-          <div className="app-market-sheet app-market-report-sheet" role="dialog" aria-modal="true" aria-label="举报 APP" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet app-market-report-sheet" role="dialog" aria-modal="true" aria-label="舉報 APP" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>举报「{reportTarget.name}」</strong>
-              <button type="button" onClick={() => setReportTarget(null)} aria-label="关闭" disabled={reportSubmitting}>
+              <strong>舉報「{reportTarget.name}」</strong>
+              <button type="button" onClick={() => setReportTarget(null)} aria-label="關閉" disabled={reportSubmitting}>
                 <X size={20} />
               </button>
             </div>
             <div className="app-market-sheet-body">
               <label className="am-form-field">
-                <span>举报理由（选填，最多 200 字）</span>
+                <span>舉報理由（選填，最多 200 字）</span>
                 <textarea
                   value={reportReason}
                   onChange={event => setReportReason(event.target.value.slice(0, 200))}
-                  placeholder="说明这个 APP 存在的问题，帮助管理员更快处理"
+                  placeholder="說明這個 APP 存在的問題，幫助管理員更快處理"
                   rows={4}
                 />
               </label>
@@ -1523,7 +1523,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 <button type="button" className="app-market-secondary" onClick={() => setReportTarget(null)} disabled={reportSubmitting}>取消</button>
                 <button type="button" className="app-market-danger" onClick={() => void submitMarketAppReport()} disabled={reportSubmitting}>
                   {reportSubmitting ? <LoaderCircle className="am-spin" size={18} /> : null}
-                  <span>{reportSubmitting ? "提交中" : "提交举报"}</span>
+                  <span>{reportSubmitting ? "提交中" : "提交舉報"}</span>
                 </button>
               </div>
             </div>
@@ -1533,10 +1533,10 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
       {selectedInstalledApp ? (
         <div className="app-market-overlay app-market-drawer-overlay" role="presentation" onClick={() => setSelectedInstalledApp(null)}>
-          <div className="app-market-sheet app-market-detail-sheet" role="dialog" aria-modal="true" aria-label="已安装 APP 详情" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet app-market-detail-sheet" role="dialog" aria-modal="true" aria-label="已安裝 APP 詳情" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>已安装 APP</strong>
-              <button type="button" onClick={() => setSelectedInstalledApp(null)} aria-label="关闭">
+              <strong>已安裝 APP</strong>
+              <button type="button" onClick={() => setSelectedInstalledApp(null)} aria-label="關閉">
                 <X size={20} />
               </button>
             </div>
@@ -1551,13 +1551,13 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   {selectedInstalledApp.iconDataUrl ? (
                     <button type="button" className="am-icon-style-edit" onClick={() => setIconStyleEditorOpen(true)}>
                       <Pencil size={11} />
-                      图标样式
+                      圖示樣式
                     </button>
                   ) : null}
                 </div>
                 <div>
                   <strong>{selectedInstalledApp.name}</strong>
-                  <p>{selectedInstalledApp.description || "本地自定义 APP"}</p>
+                  <p>{selectedInstalledApp.description || "本地自定義 APP"}</p>
                   <span>{selectedInstalledApp.author || "本地作者"} · v{selectedInstalledApp.version}</span>
                 </div>
               </div>
@@ -1574,9 +1574,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 })}
               </div>
               <div className="app-market-permissions">
-                <span>已授权能力</span>
+                <span>已授權能力</span>
                 {selectedInstalledApp.permissions.length === 0 ? (
-                  <p>未声明特殊权限。</p>
+                  <p>未宣告特殊許可權。</p>
                 ) : (
                   <ul>
                     {selectedInstalledApp.permissions.map(permission => (
@@ -1592,18 +1592,18 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   className="app-market-secondary"
                   onClick={() => void updateInstalledAppFromMarket(selectedInstalledApp)}
                   disabled={selectedInstalledUpdating}
-                  title={selectedInstalledMarketItem ? `市场版本 v${selectedInstalledMarketItem.version}` : "点击后会刷新市场并查找更新"}
+                  title={selectedInstalledMarketItem ? `市場版本 v${selectedInstalledMarketItem.version}` : "點選後會重新整理市場並查詢更新"}
                 >
                   {selectedInstalledUpdating ? <LoaderCircle className="am-spin" size={18} /> : <RefreshCw size={18} />}
                   <span>{selectedInstalledUpdating ? "更新中" : "更新"}</span>
                 </button>
                 <button type="button" className="app-market-danger" onClick={() => setConfirmDelete(selectedInstalledApp)} disabled={selectedInstalledUpdating}>
                   <Trash2 size={18} />
-                  <span>卸载</span>
+                  <span>解除安裝</span>
                 </button>
                 <button type="button" className="app-market-primary" onClick={() => onOpenCustomApp(selectedInstalledApp.id)} disabled={selectedInstalledUpdating}>
                   <ExternalLink size={18} />
-                  <span>打开</span>
+                  <span>開啟</span>
                 </button>
               </div>
             </div>
@@ -1613,11 +1613,11 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
       {manualBuilderOpen ? (
         <div className="app-market-overlay app-market-drawer-overlay" role="presentation" onClick={closeManualBuilder}>
-          <div className="app-market-sheet app-market-manual-sheet" role="dialog" aria-modal="true" aria-label="单文件逐项上传" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet app-market-manual-sheet" role="dialog" aria-modal="true" aria-label="單檔案逐項上傳" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>{marketEditTarget ? `编辑「${marketEditTarget.name}」` : localEditTarget ? `编辑「${localEditTarget.name}」（本地）` : "单文件逐项上传"}</strong>
+              <strong>{marketEditTarget ? `編輯「${marketEditTarget.name}」` : localEditTarget ? `編輯「${localEditTarget.name}」（本地）` : "單檔案逐項上傳"}</strong>
               {localEditTarget ? (
-                <button type="button" onClick={() => void exportLocalApp(localEditTarget)} aria-label={`导出${localEditTarget.name}安装包`} title="导出安装包（zip，可发给别人导入）" disabled={busy}>
+                <button type="button" onClick={() => void exportLocalApp(localEditTarget)} aria-label={`匯出${localEditTarget.name}安裝包`} title="匯出安裝包（zip，可發給別人匯入）" disabled={busy}>
                   <Download size={18} />
                 </button>
               ) : null}
@@ -1625,42 +1625,42 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 <button
                   type="button"
                   onClick={() => manualExistingApp ? void exportLocalApp(manualExistingApp) : void exportMarketApp(marketEditTarget)}
-                  aria-label={`导出${marketEditTarget.name}安装包`}
-                  title="导出安装包（zip，可发给别人导入）"
+                  aria-label={`匯出${marketEditTarget.name}安裝包`}
+                  title="匯出安裝包（zip，可發給別人匯入）"
                   disabled={busy || manualExistingLoading}
                 >
                   <Download size={18} />
                 </button>
               ) : null}
-              <button type="button" onClick={closeManualBuilder} aria-label="关闭" disabled={busy}>
+              <button type="button" onClick={closeManualBuilder} aria-label="關閉" disabled={busy}>
                 <X size={20} />
               </button>
             </div>
             <div className="app-market-sheet-body">
               {marketEditTarget ? (
-                <p className="app-market-upload-hint">{manualExistingLoading ? "正在读取当前线上包…" : "下方会显示当前线上包里的文件；只选择需要替换的文件，未选择的内容会沿用原文件。"}</p>
+                <p className="app-market-upload-hint">{manualExistingLoading ? "正在讀取當前線上包…" : "下方會顯示當前線上包裡的檔案；只選擇需要替換的檔案，未選擇的內容會沿用原檔案。"}</p>
               ) : localEditTarget ? (
-                <p className="app-market-upload-hint">下方是本机安装包里的文件；只选择需要替换的文件，未选择的沿用原文件。保存后原地更新本机版，数据保留（仅本地，不会发市场）。</p>
+                <p className="app-market-upload-hint">下方是本機安裝包裡的檔案；只選擇需要替換的檔案，未選擇的沿用原檔案。儲存後原地更新本機版，資料保留（僅本地，不會發市場）。</p>
               ) : (
-                <p className="app-market-upload-hint">基础信息从 manifest.json 读取；入口、图标、预设、正则、世界书、绑定和资源都用文件上传。</p>
+                <p className="app-market-upload-hint">基礎資訊從 manifest.json 讀取；入口、圖示、預設、正則、世界書、繫結和資源都用檔案上傳。</p>
               )}
               {marketEditTarget ? (
                 <label className="am-form-field">
-                  <span>更新日志</span>
+                  <span>更新日誌</span>
                   <textarea
                     value={publishChangelog}
                     onChange={event => setPublishChangelog(event.target.value)}
                     rows={2}
-                    placeholder="写给用户看的更新说明"
+                    placeholder="寫給使用者看的更新說明"
                   />
                 </label>
               ) : null}
               <div className="am-manual-file-stack" key={manualFileInputKey}>
                 <div className="am-file-section">
                   <div className="am-file-section-head">
-                    <strong>基础文件</strong>
+                    <strong>基礎檔案</strong>
                     {manualFileCount > 0 ? (
-                      <button type="button" onClick={resetManualFiles} disabled={busy}>清空已选</button>
+                      <button type="button" onClick={resetManualFiles} disabled={busy}>清空已選</button>
                     ) : null}
                   </div>
                   <div className="am-file-grid">
@@ -1668,64 +1668,64 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                       <FileJson size={18} />
                       <span>manifest.json</span>
                       <input type="file" accept=".json,application/json" onChange={event => updateManualFile("manifest", event.target.files)} />
-                      <em>{fileSlotLabel(manualFiles.manifest, marketEditTarget ? "manifest.json" : "", "建议必选", manualExistingLoading)}</em>
+                      <em>{fileSlotLabel(manualFiles.manifest, marketEditTarget ? "manifest.json" : "", "建議必選", manualExistingLoading)}</em>
                     </label>
                     <label className="am-file-pick" data-active={Boolean(manualFiles.entry || manualExistingEntryPath)}>
                       <FileCode2 size={18} />
                       <span>入口 HTML</span>
                       <input type="file" accept=".html,.htm,text/html" onChange={event => updateManualFile("entry", event.target.files)} />
-                      <em>{fileSlotLabel(manualFiles.entry, manualExistingEntryPath, "选择 index.html", manualExistingLoading)}</em>
+                      <em>{fileSlotLabel(manualFiles.entry, manualExistingEntryPath, "選擇 index.html", manualExistingLoading)}</em>
                     </label>
                     <label className="am-file-pick" data-active={Boolean(manualFiles.icon || manualExistingIconPath)}>
                       <ImageIcon size={18} />
-                      <span>图标文件</span>
+                      <span>圖示檔案</span>
                       <input type="file" accept="image/*" onChange={event => updateManualFile("icon", event.target.files)} />
-                      <em>{fileSlotLabel(manualFiles.icon, manualExistingIconPath, "可选上传", manualExistingLoading)}</em>
+                      <em>{fileSlotLabel(manualFiles.icon, manualExistingIconPath, "可選上傳", manualExistingLoading)}</em>
                     </label>
                   </div>
                 </div>
                 <div className="am-file-section">
                   <div className="am-file-section-head">
-                    <strong>声明文件</strong>
-                    <span>按槽位上传，不需要手写</span>
+                    <strong>宣告檔案</strong>
+                    <span>按槽位上傳，不需要手寫</span>
                   </div>
                   <div className="am-file-grid">
                     <label className="am-file-pick" data-active={Boolean(manualFiles.presets || manualExistingPresetsPath)}>
                       <Layers size={18} />
                       <span>presets.json</span>
                       <input type="file" accept=".json,application/json" onChange={event => updateManualFile("presets", event.target.files)} />
-                      <em>{fileSlotLabel(manualFiles.presets, manualExistingPresetsPath, "预设条目", manualExistingLoading)}</em>
+                      <em>{fileSlotLabel(manualFiles.presets, manualExistingPresetsPath, "預設條目", manualExistingLoading)}</em>
                     </label>
                     <label className="am-file-pick" data-active={Boolean(manualFiles.regex || manualExistingRegexPath)}>
                       <Sparkles size={18} />
                       <span>regex.json</span>
                       <input type="file" accept=".json,application/json" onChange={event => updateManualFile("regex", event.target.files)} />
-                      <em>{fileSlotLabel(manualFiles.regex, manualExistingRegexPath, "正则美化", manualExistingLoading)}</em>
+                      <em>{fileSlotLabel(manualFiles.regex, manualExistingRegexPath, "正則美化", manualExistingLoading)}</em>
                     </label>
                     <label className="am-file-pick" data-active={Boolean(manualFiles.worldBooks || manualExistingWorldBooksPath)}>
                       <FileJson size={18} />
                       <span>worldbooks.json</span>
                       <input type="file" accept=".json,application/json" onChange={event => updateManualFile("worldBooks", event.target.files)} />
-                      <em>{fileSlotLabel(manualFiles.worldBooks, manualExistingWorldBooksPath, "世界书资料", manualExistingLoading)}</em>
+                      <em>{fileSlotLabel(manualFiles.worldBooks, manualExistingWorldBooksPath, "世界書資料", manualExistingLoading)}</em>
                     </label>
                     <label className="am-file-pick" data-active={Boolean(manualFiles.bindings || manualExistingBindingsPath)}>
                       <CheckCircle2 size={18} />
                       <span>bindings.json</span>
                       <input type="file" accept=".json,application/json" onChange={event => updateManualFile("bindings", event.target.files)} />
-                      <em>{fileSlotLabel(manualFiles.bindings, manualExistingBindingsPath, "默认绑定", manualExistingLoading)}</em>
+                      <em>{fileSlotLabel(manualFiles.bindings, manualExistingBindingsPath, "預設繫結", manualExistingLoading)}</em>
                     </label>
                   </div>
                 </div>
                 <div className="am-file-section">
                   <div className="am-file-section-head">
-                    <strong>其他资源</strong>
-                    <span>图片、脚本、样式、字体等</span>
+                    <strong>其他資源</strong>
+                    <span>圖片、指令碼、樣式、字型等</span>
                   </div>
                   <label className="am-file-pick am-file-pick-wide" data-active={manualFiles.assets.length > 0 || manualExistingAssetPaths.length > 0}>
                     <Upload size={18} />
-                    <span>资源文件</span>
+                    <span>資原始檔</span>
                     <input type="file" multiple accept=".json,.js,.css,.png,.jpg,.jpeg,.webp,.svg,.woff,.woff2,text/*,image/*,application/json" onChange={event => updateManualFile("assets", event.target.files)} />
-                    <em>{assetSlotLabel(manualFiles.assets, manualExistingAssetPaths, "可多选，不包含上面的专用槽位", manualExistingLoading)}</em>
+                    <em>{assetSlotLabel(manualFiles.assets, manualExistingAssetPaths, "可多選，不包含上面的專用槽位", manualExistingLoading)}</em>
                   </label>
                 </div>
               </div>
@@ -1733,7 +1733,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 <button type="button" className="app-market-secondary" onClick={closeManualBuilder} disabled={busy}>取消</button>
                 <button type="button" className="app-market-primary" onClick={() => void buildManualPackage()} disabled={busy}>
                   {busy ? <LoaderCircle className="am-spin" size={18} /> : <PackageCheck size={18} />}
-                  <span>{busy ? (localEditTarget ? "保存中" : "组包中") : localEditTarget ? "保存" : marketEditTarget ? "保存并检查" : "生成并检查"}</span>
+                  <span>{busy ? (localEditTarget ? "儲存中" : "組包中") : localEditTarget ? "儲存" : marketEditTarget ? "儲存並檢查" : "生成並檢查"}</span>
                 </button>
               </div>
             </div>
@@ -1743,23 +1743,23 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
       {confirmDelete ? (
         <div className="app-market-overlay" role="presentation" onClick={() => setConfirmDelete(null)}>
-          <div className="app-market-sheet" role="dialog" aria-modal="true" aria-label="卸载 APP" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet" role="dialog" aria-modal="true" aria-label="解除安裝 APP" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>卸载「{confirmDelete.name}」？</strong>
-              <button type="button" onClick={() => setConfirmDelete(null)} aria-label="关闭">
+              <strong>解除安裝「{confirmDelete.name}」？</strong>
+              <button type="button" onClick={() => setConfirmDelete(null)} aria-label="關閉">
                 <X size={20} />
               </button>
             </div>
             <div className="app-market-sheet-body">
               <p className="app-market-delete-copy">
-                将移除桌面图标、权限授权和运行文件。聊天历史里的 APP 卡片会保留。
+                將移除桌面圖示、許可權授權和執行檔案。聊天曆史裡的 APP 卡片會保留。
               </p>
               <div className="app-market-sheet-actions stacked">
                 <button type="button" className="app-market-secondary" onClick={() => void deleteApp(confirmDelete, false)} disabled={busy}>
-                  卸载并保留数据
+                  解除安裝並保留資料
                 </button>
                 <button type="button" className="app-market-danger" onClick={() => void deleteApp(confirmDelete, true)} disabled={busy}>
-                  卸载并删除数据
+                  解除安裝並刪除資料
                 </button>
                 <button type="button" className="app-market-secondary" onClick={() => setConfirmDelete(null)}>
                   取消
@@ -1772,15 +1772,15 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
       {iconStyleEditorOpen && selectedInstalledApp ? (
         <div className="app-market-overlay app-market-center-overlay" role="presentation" onClick={() => setIconStyleEditorOpen(false)}>
-          <div className="app-market-sheet app-market-confirm-sheet am-icon-style-sheet" role="dialog" aria-modal="true" aria-label="桌面图标样式" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet app-market-confirm-sheet am-icon-style-sheet" role="dialog" aria-modal="true" aria-label="桌面圖示樣式" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>桌面图标样式</strong>
-              <button type="button" onClick={() => setIconStyleEditorOpen(false)} aria-label="关闭">
+              <strong>桌面圖示樣式</strong>
+              <button type="button" onClick={() => setIconStyleEditorOpen(false)} aria-label="關閉">
                 <X size={20} />
               </button>
             </div>
             <div className="app-market-sheet-body">
-              <p className="app-market-upload-hint">选择「{selectedInstalledApp.name}」在桌面上的图标显示方式，随时可以改回来。</p>
+              <p className="app-market-upload-hint">選擇「{selectedInstalledApp.name}」在桌面上的圖示顯示方式，隨時可以改回來。</p>
               <div className="am-icon-style-options">
                 <button
                   type="button"
@@ -1788,8 +1788,8 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   onClick={() => chooseIconStyle("cover")}
                 >
                   <AppIcon iconDataUrl={selectedInstalledApp.iconDataUrl} seed={selectedInstalledApp.name} className="large" />
-                  <strong>使用当前图标</strong>
-                  <span>上传的图标铺满图标格</span>
+                  <strong>使用當前圖示</strong>
+                  <span>上傳的圖示鋪滿圖示格</span>
                 </button>
                 <button
                   type="button"
@@ -1797,8 +1797,8 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   onClick={() => chooseIconStyle("global")}
                 >
                   <AppIcon seed={selectedInstalledApp.name} className="large" />
-                  <strong>跟随全局图标</strong>
-                  <span>生成字形，套用全局图标效果（毛玻璃等）</span>
+                  <strong>跟隨全域性圖示</strong>
+                  <span>生成字形，套用全域性圖示效果（毛玻璃等）</span>
                 </button>
               </div>
             </div>
@@ -1811,7 +1811,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
           <div className="app-market-sheet app-market-confirm-sheet app-market-error-dialog" role="alertdialog" aria-modal="true" aria-label={errorDialog.title} onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
               <strong>{errorDialog.title}</strong>
-              <button type="button" onClick={() => setErrorDialog(null)} aria-label="关闭">
+              <button type="button" onClick={() => setErrorDialog(null)} aria-label="關閉">
                 <X size={20} />
               </button>
             </div>
@@ -1827,22 +1827,22 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
       {confirmMarketDelete ? (
         <div className="app-market-overlay app-market-center-overlay" role="presentation" onClick={() => setConfirmMarketDelete(null)}>
-          <div className="app-market-sheet app-market-confirm-sheet" role="dialog" aria-modal="true" aria-label="删除市场发布" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet app-market-confirm-sheet" role="dialog" aria-modal="true" aria-label="刪除市場釋出" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>删除「{confirmMarketDelete.name}」的市场发布？</strong>
-              <button type="button" onClick={() => setConfirmMarketDelete(null)} aria-label="关闭" disabled={publishing}>
+              <strong>刪除「{confirmMarketDelete.name}」的市場釋出？</strong>
+              <button type="button" onClick={() => setConfirmMarketDelete(null)} aria-label="關閉" disabled={publishing}>
                 <X size={20} />
               </button>
             </div>
             <div className="app-market-sheet-body">
               <p className="app-market-delete-copy">
-                删除后它会从应用广场下架，已经安装到用户手机里的本地副本不会被自动移除。
+                刪除後它會從應用廣場下架，已經安裝到使用者手機裡的本地副本不會被自動移除。
               </p>
               <div className="app-market-sheet-actions">
                 <button type="button" className="app-market-secondary" onClick={() => setConfirmMarketDelete(null)} disabled={publishing}>取消</button>
                 <button type="button" className="app-market-danger" onClick={() => void deleteMarketItem(confirmMarketDelete)} disabled={publishing}>
                   <Trash2 size={18} />
-                  <span>{publishing ? "删除中" : "删除发布"}</span>
+                  <span>{publishing ? "刪除中" : "刪除釋出"}</span>
                 </button>
               </div>
             </div>
@@ -1852,16 +1852,16 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
       {creatorGuideOpen ? (
         <div className="app-market-overlay app-market-drawer-overlay" role="presentation" onClick={() => setCreatorGuideOpen(false)}>
-          <div className="app-market-sheet app-market-guide-sheet" role="dialog" aria-modal="true" aria-label="自定义 APP 制作说明" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet app-market-guide-sheet" role="dialog" aria-modal="true" aria-label="自定義 APP 製作說明" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>自定义 APP 制作说明</strong>
-              <button type="button" onClick={() => setCreatorGuideOpen(false)} aria-label="关闭">
+              <strong>自定義 APP 製作說明</strong>
+              <button type="button" onClick={() => setCreatorGuideOpen(false)} aria-label="關閉">
                 <X size={20} />
               </button>
             </div>
             <div className="app-market-sheet-body">
               <p className="app-market-guide-copy">
-                把这份说明和你的 APP 想法一起发给创作助手，让它按小手机当前 SDK 生成应用包文件。
+                把這份說明和你的 APP 想法一起發給創作助手，讓它按小手機當前 SDK 生成應用包檔案。
               </p>
               <textarea
                 className="app-market-guide-text"
@@ -1869,13 +1869,13 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 rows={18}
                 readOnly
                 spellCheck={false}
-                aria-label="自定义 APP 制作说明全文"
+                aria-label="自定義 APP 製作說明全文"
               />
               <div className="app-market-sheet-actions">
-                <button type="button" className="app-market-secondary" onClick={() => setCreatorGuideOpen(false)}>关闭</button>
+                <button type="button" className="app-market-secondary" onClick={() => setCreatorGuideOpen(false)}>關閉</button>
                 <button type="button" className="app-market-primary" onClick={() => void copyCreatorGuide()}>
                   <Copy size={18} />
-                  <span>复制全文</span>
+                  <span>複製全文</span>
                 </button>
               </div>
             </div>

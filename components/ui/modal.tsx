@@ -22,7 +22,7 @@ export function ConfirmDialog({
   title,
   message,
   icon: Icon,
-  confirmLabel = "确认",
+  confirmLabel = "確認",
   cancelLabel = "取消",
   variant = "default",
   overlayClassName,
@@ -97,9 +97,9 @@ export function BottomSheet({
   onDone,
   children,
 }: BottomSheetProps) {
-  // modal-overlay 默认垂直居中（那是给 modal-dialog 用的）；底部抽屉必须叠加
-  // modal-overlay-bottom 贴到底，否则 .modal-sheet 那套「只有上圆角 + 向上滑入」
-  // 的样式会浮在屏幕中间、下沿方角悬空，看着就像坏了。
+  // modal-overlay 預設垂直居中（那是給 modal-dialog 用的）；底部抽屜必須疊加
+  // modal-overlay-bottom 貼到底，否則 .modal-sheet 那套「只有上圓角 + 向上滑入」
+  // 的樣式會浮在螢幕中間、下沿方角懸空，看著就像壞了。
   return (
     <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={onClose}>
       <div className="modal-sheet" data-ui="modal-sheet" onClick={(e) => e.stopPropagation()}>

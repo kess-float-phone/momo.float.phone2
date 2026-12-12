@@ -748,7 +748,7 @@
   justify-content: center;
   text-align: center;
   color: rgba(45, 43, 39, 0.58);
-  /* 空状态与「定时写日记」弹窗同款手写体 */
+  /* 空狀態與「定時寫日記」彈窗同款手寫體 */
   font-family: "NoteWall Xiaozhitiao", var(--app-font-family);
 }
 
@@ -3629,7 +3629,7 @@
 
 }
 
-/* ---- 日记本书架（角色日记列表，双栏瀑布流） ---- */
+/* ---- 日記本書架（角色日記列表，雙欄瀑布流） ---- */
 
 .diary-shelf {
   display: grid;

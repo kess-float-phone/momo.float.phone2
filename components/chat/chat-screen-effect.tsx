@@ -1,18 +1,18 @@
 "use client";
 
-// 聊天室全屏特效层：表情雨 / 礼花 / 烟花 / 爱心 / 炸弹 / 骰子。
-// 盖在聊天室上层但不拦截任何操作，粒子只用 transform/opacity 动画，播完自动卸载。
+// 聊天室全屏特效層：表情雨 / 禮花 / 煙花 / 愛心 / 炸彈 / 骰子。
+// 蓋在聊天室上層但不攔截任何操作，粒子只用 transform/opacity 動畫，播完自動解除安裝。
 
 import { useEffect, useMemo, type CSSProperties } from "react";
 import type { ChatScreenEffectType } from "@/lib/chat-screen-effects";
 import { FireworksCanvas, FIREWORKS_DURATION_MS } from "./chat-screen-fireworks";
 
 export type ActiveScreenEffect = {
-    /** 每次触发唯一，作为 key 强制重建粒子 */
+    /** 每次觸發唯一，作為 key 強制重建粒子 */
     runId: string;
     effect: ChatScreenEffectType;
     emojis: string;
-    /** 骰子点数：由发送管线/特效钩子掷定并写入旁白，动画播放同一结果 */
+    /** 骰子點數：由傳送管線/特效鉤子擲定並寫入旁白，動畫播放同一結果 */
     diceFace?: number;
 };
 
@@ -32,7 +32,7 @@ const BOMB_SPARKS = 16;
 const CONFETTI_COLORS = ["#ff5f5f", "#ffb03a", "#ffe14d", "#5fd68a", "#4fa8ff", "#b28cff", "#ff8ad4"];
 const HEART_EMOJIS = ["💗", "💖", "❤️", "💕"];
 
-// 骰子点位：3x3 宫格（0-8）中每个点数要点亮的格子
+// 骰子點位：3x3 宮格（0-8）中每個點數要點亮的格子
 const DICE_PIPS: Record<number, number[]> = {
     1: [4],
     2: [0, 8],
@@ -42,7 +42,7 @@ const DICE_PIPS: Record<number, number[]> = {
     6: [0, 2, 3, 5, 6, 8],
 };
 
-// 3D 骰子：让指定点数朝向屏幕所需的立方体末态旋转（配合各面的摆放变换）
+// 3D 骰子：讓指定點數朝向螢幕所需的立方體末態旋轉（配合各面的擺放變換）
 const DICE_ORIENTATIONS: Record<number, [number, number]> = {
     1: [0, 0],
     2: [-90, 0],
@@ -77,7 +77,7 @@ function emojiRainParticles(emojis: string): { char: string; style: ParticleStyl
 
 function confettiParticles(): { color: string; style: ParticleStyle }[] {
     return Array.from({ length: CONFETTI_COUNT }, (_, i) => {
-        // 从底部中央向上喷发再散落；水平角度左右均匀分布
+        // 從底部中央向上噴發再散落；水平角度左右均勻分佈
         const spread = (i / (CONFETTI_COUNT - 1)) * 2 - 1;
         const jitter = (Math.random() - 0.5) * 0.3;
         const dx = (spread + jitter) * 46;
@@ -150,7 +150,7 @@ export function ChatScreenEffectOverlay({ active, onDone }: {
     active: ActiveScreenEffect | null;
     onDone: () => void;
 }) {
-    // 粒子随机参数在每次 runId 变化时生成一次，动画期间保持稳定
+    // 粒子隨機引數在每次 runId 變化時生成一次，動畫期間保持穩定
     const particles = useMemo(() => {
         if (!active) return null;
         return buildParticles(active.effect, active.emojis, active.diceFace);

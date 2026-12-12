@@ -8,11 +8,11 @@ import { formatIsoDate, parseIsoDate, timeToMinutes } from "@/lib/calendar-utils
 import { getLunarInfoByIso } from "@/lib/lunar";
 
 const WEEKDAY_CN = ["日", "一", "二", "三", "四", "五", "六"];
-const WEEK_LABEL = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const WEEK_LABEL = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
 const HOUR_H = 48;
 const DAY_MS = 86400000;
-const STRIP_RADIUS = 8;   // 周条 ±8 周
-const DAY_RADIUS = 21;    // 时间轴 ±21 天（7 天/页时也够滑三页，且整周对齐）
+const STRIP_RADIUS = 8;   // 周條 ±8 周
+const DAY_RADIUS = 21;    // 時間軸 ±21 天（7 天/頁時也夠滑三頁，且整週對齊）
 
 const addDaysIso = (iso: string, n: number) => formatIsoDate(new Date(parseIsoDate(iso).getTime() + n * DAY_MS));
 const sundayStartOf = (iso: string) => {
@@ -28,7 +28,7 @@ type PositionedEvent = {
   width: number;  // %
 };
 
-/** 重叠事件“列分配”布局 */
+/** 重疊事件“列分配”佈局 */
 function layoutDayEvents(items: CalendarScheduleItem[]): PositionedEvent[] {
   const sorted = [...items]
     .map(item => ({
@@ -95,13 +95,13 @@ export function CalendarDetailPage({
   todayIso: string;
   itemsByDate: Map<string, CalendarScheduleItem[]>;
   cycleMap: Map<string, MenstrualDayState> | null;
-  /** 经期打卡行（仅用户视图传入），渲染在周条下方 */
+  /** 經期打卡行（僅使用者檢視傳入），渲染在周條下方 */
   cyclePanel: ReactNode;
-  /** 时间轴一页显示的天数（1/2/3/5/7） */
+  /** 時間軸一頁顯示的天數（1/2/3/5/7） */
   daysPerPage: number;
-  /** 打开“每页天数”选择弹窗 */
+  /** 開啟“每頁天數”選擇彈窗 */
   onOpenDaysPicker: () => void;
-  /** 周期设置入口（仅用户视图传入），渲染在右上角 */
+  /** 週期設定入口（僅使用者檢視傳入），渲染在右上角 */
   onOpenCycleSettings: (() => void) | null;
   onBack: () => void;
   onSelectedChange: (iso: string) => void;
@@ -135,7 +135,7 @@ export function CalendarDetailPage({
   const dppRef = useRef(daysPerPage);
   dppRef.current = daysPerPage;
 
-  // ── 选中高亮（黑/红圆 + 双日灰胶囊），命令式定位 ──
+  // ── 選中高亮（黑/紅圓 + 雙日灰膠囊），命令式定位 ──
   const paintSelection = (animate: boolean, prevIso?: string) => {
     const strip = stripRef.current;
     if (!strip) return;
@@ -234,7 +234,7 @@ export function CalendarDetailPage({
     if (!opts?.fromTimeline) snapStripTo(iso, true);
   };
 
-  // 数据范围（weeks/days）变化后：重新定位所有滚动与高亮
+  // 資料範圍（weeks/days）變化後：重新定位所有滾動與高亮
   useEffect(() => {
     requestAnimationFrame(() => {
       const sel = selectedRef.current;
@@ -243,14 +243,14 @@ export function CalendarDetailPage({
       paintSelection(false);
       updateRangePill(daysRef.current.indexOf(sel));
       if (tlVRef.current && tlVRef.current.scrollTop === 0) {
-        // 默认视角从 08:00 开始，往上滚动可查看更早时间
+        // 預設視角從 08:00 開始，往上滾動可檢視更早時間
         tlVRef.current.scrollTop = 8 * HOUR_H;
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [center]);
 
-  // 每页天数变化后：按新列宽重新对齐选中日
+  // 每頁天數變化後：按新列寬重新對齊選中日
   const didMountDppRef = useRef(false);
   useEffect(() => {
     if (!didMountDppRef.current) {
@@ -264,7 +264,7 @@ export function CalendarDetailPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [daysPerPage]);
 
-  // 时间轴横向滚动：灰胶囊逐帧跟随；索引变化立即联动选中
+  // 時間軸橫向滾動：灰膠囊逐幀跟隨；索引變化立即聯動選中
   const handleTimelineScroll = () => {
     const tl = tlHRef.current;
     if (!tl) return;
@@ -286,7 +286,7 @@ export function CalendarDetailPage({
     }
   };
 
-  // 当前时间红线（每分钟刷新）
+  // 當前時間紅線（每分鐘重新整理）
   const [nowMinutes, setNowMinutes] = useState(() => {
     const now = new Date();
     return now.getHours() * 60 + now.getMinutes();
@@ -322,11 +322,11 @@ export function CalendarDetailPage({
           <span aria-hidden="true">‹</span> {backLabel}
         </button>
         <span className="calendar-topbar-space" />
-        <button type="button" className="calendar-icon-btn" onClick={onOpenDaysPicker} aria-label="每页天数">
+        <button type="button" className="calendar-icon-btn" onClick={onOpenDaysPicker} aria-label="每頁天數">
           <Columns2 size={17} />
         </button>
         {onOpenCycleSettings ? (
-          <button type="button" className="calendar-icon-btn" onClick={onOpenCycleSettings} aria-label="周期设置">
+          <button type="button" className="calendar-icon-btn" onClick={onOpenCycleSettings} aria-label="週期設定">
             <Settings2 size={17} />
           </button>
         ) : null}
@@ -370,7 +370,7 @@ export function CalendarDetailPage({
 
       {cyclePanel}
 
-      {/* 列头版头：固定在时间轴上方，横向随时间轴同步滚动 */}
+      {/* 列頭版頭：固定在時間軸上方，橫向隨時間軸同步滾動 */}
       <div className="calendar-tl-headrow">
         <div className="calendar-tl-headrow-gutter" aria-hidden="true" />
         <div

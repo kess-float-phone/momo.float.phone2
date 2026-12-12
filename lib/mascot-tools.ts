@@ -1,19 +1,19 @@
 // lib/mascot-tools.ts
-// 小卷工具系统：12 个套件，支持文本协议和原生协议双轨。
+// 小卷工具系統：12 個套件，支援文本協議和原生協議雙軌。
 //
-// 套件设计（默认只暴露 loader，按需展开）：
-//   - 角色卡套件 (character_pack)     — 3 个子工具
-//   - 世界书套件 (worldbook_pack)     — 5 个子工具
-//   - 预设套件 (preset_pack)          — 9 个子工具
-//   - 正则套件 (regex_pack)           — 5 个子工具
-//   - CSS套件 (css_pack)              — 3 个子工具
-//   - 图像处理套件 (image_pack)       — 10 个子工具
-//   - 线上聊天状态栏 (status_bar_pack) — 3 个子工具
-//   - 邀请见面卡片 (meeting_invite_pack) — 3 个子工具
-//   - 剧情方案套件 (story_scheme_pack) — 5 个子工具（剧情状态栏/小剧场方案）
-//   - 桌面组件套件 (widget_pack)      — 6 个子工具
-//   - 独家特调套件 (mixology_pack)    — 9 个子工具
-//   - 导航工具 (navigate)             — 1 个独立工具（直接暴露）
+// 套件設計（預設只暴露 loader，按需展開）：
+//   - 角色卡套件 (character_pack)     — 3 個子工具
+//   - 世界書套件 (worldbook_pack)     — 5 個子工具
+//   - 預設套件 (preset_pack)          — 9 個子工具
+//   - 正則套件 (regex_pack)           — 5 個子工具
+//   - CSS套件 (css_pack)              — 3 個子工具
+//   - 影像處理套件 (image_pack)       — 10 個子工具
+//   - 線上聊天狀態列 (status_bar_pack) — 3 個子工具
+//   - 邀請見面卡片 (meeting_invite_pack) — 3 個子工具
+//   - 劇情方案套件 (story_scheme_pack) — 5 個子工具（劇情狀態列/小劇場方案）
+//   - 桌面元件套件 (widget_pack)      — 6 個子工具
+//   - 獨家特調套件 (mixology_pack)    — 9 個子工具
+//   - 導航工具 (navigate)             — 1 個獨立工具（直接暴露）
 
 import type { LlmToolDefinition } from "./llm-provider-adapter";
 import type { ToolCall, ToolResult } from "./tool-executor";
@@ -35,7 +35,7 @@ import {
     type CssAssetUserImageHistoryMessage,
 } from "./css-asset-tools";
 
-// ── 通用类型 ────────────────────────────────────────────
+// ── 通用型別 ────────────────────────────────────────────
 
 export type MascotSubTool = {
     name: string;
@@ -48,20 +48,20 @@ export type MascotToolPackage = {
     label: string;
     description: string;
     subTools: MascotSubTool[];
-    usageGuide?: string; // 文本协议下，展开时额外的写作指南
+    usageGuide?: string; // 文本協議下，展開時額外的寫作指南
 };
 
-// ── 工具参数 Schema 定义 ────────────────────────────────
+// ── 工具引數 Schema 定義 ────────────────────────────────
 
 // ── CSS 工具 ──
 const CSS_LOCATION_ENUM = ["chat_app", "chat_session", "mascot_chat", "story", "music", "calendar"];
 
-const SESSION_NAME_DESC = "（仅 location=chat_session 或 story 时使用）会话名：聊天室填角色名/备注名/群名；剧情会话填角色名/标题。不传则用当前页面正在打开的会话；当前页面没打开会话时，工具会返回可选会话列表让你确认。mascot_chat 不需要传。";
+const SESSION_NAME_DESC = "（僅 location=chat_session 或 story 時使用）會話名：聊天室填角色名/備註名/群名；劇情會話填角色名/標題。不傳則用當前頁面正在開啟的會話；當前頁面沒開啟會話時，工具會返回可選會話列表讓你確認。mascot_chat 不需要傳。";
 
 const READ_CSS_SCHEMA = {
     type: "object",
     properties: {
-        location: { type: "string", enum: CSS_LOCATION_ENUM, description: "CSS 位置；不传则返回所有位置的状态概览" },
+        location: { type: "string", enum: CSS_LOCATION_ENUM, description: "CSS 位置；不傳則返回所有位置的狀態概覽" },
         sessionName: { type: "string", description: SESSION_NAME_DESC },
     },
     additionalProperties: false,
@@ -71,7 +71,7 @@ const OVERWRITE_CSS_SCHEMA = {
     type: "object",
     properties: {
         location: { type: "string", enum: CSS_LOCATION_ENUM, description: "CSS 位置" },
-        css: { type: "string", description: "新的完整 CSS 内容，会替换该位置的所有 CSS" },
+        css: { type: "string", description: "新的完整 CSS 內容，會替換該位置的所有 CSS" },
         sessionName: { type: "string", description: SESSION_NAME_DESC },
     },
     required: ["location", "css"],
@@ -88,17 +88,17 @@ const CLEAR_CSS_SCHEMA = {
     additionalProperties: false,
 };
 
-// ── 图像处理工具 ──
+// ── 影像處理工具 ──
 const IMAGE_ASSET_KIND_ENUM = ["bubble", "icon", "texture", "background", "misc"];
 
 const GENERATE_IMAGE_ASSET_SCHEMA = {
     type: "object",
     properties: {
-        description: { type: "string", description: "要生成的图片素材描述。用于 CSS 的素材应明确用途、颜色和尺寸倾向。制作气泡/图标时，不要要求透明背景；应要求纯白背景/solid white background、不要透明棋盘格/checkerboard、不要示例文字/水印、主体四周留白，生成后再用「去底透明」转透明。制作九宫格气泡时，重要装饰应靠四角或尾部，避开顶部/底部横向中间、左右竖向中间和中心拉伸区。" },
-        kind: { type: "string", enum: IMAGE_ASSET_KIND_ENUM, description: "素材类型：bubble=聊天气泡，icon=图标，texture=纹理，background=背景，misc=其他" },
-        label: { type: "string", description: "素材名称，便于后续读取/裁切/上传" },
-        characterId: { type: "string", description: "可选：使用某角色参考图时传角色 id" },
-        useReferenceImage: { type: "boolean", description: "是否使用角色参考图；不确定不要传 true" },
+        description: { type: "string", description: "要生成的圖片素材描述。用於 CSS 的素材應明確用途、顏色和尺寸傾向。製作氣泡/圖示時，不要要求透明背景；應要求純白背景/solid white background、不要透明棋盤格/checkerboard、不要示例文字/水印、主體四周留白，生成後再用「去底透明」轉透明。製作九宮格氣泡時，重要裝飾應靠四角或尾部，避開頂部/底部橫向中間、左右豎向中間和中心拉伸區。" },
+        kind: { type: "string", enum: IMAGE_ASSET_KIND_ENUM, description: "素材型別：bubble=聊天氣泡，icon=圖示，texture=紋理，background=背景，misc=其他" },
+        label: { type: "string", description: "素材名稱，便於後續讀取/裁切/上傳" },
+        characterId: { type: "string", description: "可選：使用某角色參考圖時傳角色 id" },
+        useReferenceImage: { type: "boolean", description: "是否使用角色參考圖；不確定不要傳 true" },
     },
     required: ["description"],
     additionalProperties: false,
@@ -107,7 +107,7 @@ const GENERATE_IMAGE_ASSET_SCHEMA = {
 const LIST_USER_IMAGES_SCHEMA = {
     type: "object",
     properties: {
-        limit: { type: "number", description: "最多返回多少张最近用户图片，默认 12，最大 20" },
+        limit: { type: "number", description: "最多返回多少張最近使用者圖片，預設 12，最大 20" },
     },
     additionalProperties: false,
 };
@@ -115,11 +115,11 @@ const LIST_USER_IMAGES_SCHEMA = {
 const IMPORT_USER_IMAGE_ASSET_SCHEMA = {
     type: "object",
     properties: {
-        sourceImageId: { type: "string", description: "用户图片 id，从「列出用户图片」获取；不传则默认导入 user_image_1" },
-        messageOffset: { type: "number", description: "可选：第几条带图用户消息，0=最近；传 sourceImageId 时忽略" },
-        imageIndex: { type: "number", description: "可选：同一条消息里的第几张图，0=第一张；传 sourceImageId 时忽略" },
-        kind: { type: "string", enum: IMAGE_ASSET_KIND_ENUM, description: "素材类型：bubble=聊天气泡，icon=图标，texture=纹理，background=背景，misc=其他" },
-        label: { type: "string", description: "导入后的素材名称" },
+        sourceImageId: { type: "string", description: "使用者圖片 id，從「列出使用者圖片」獲取；不傳則預設匯入 user_image_1" },
+        messageOffset: { type: "number", description: "可選：第幾條帶圖使用者訊息，0=最近；傳 sourceImageId 時忽略" },
+        imageIndex: { type: "number", description: "可選：同一條訊息裡的第幾張圖，0=第一張；傳 sourceImageId 時忽略" },
+        kind: { type: "string", enum: IMAGE_ASSET_KIND_ENUM, description: "素材型別：bubble=聊天氣泡，icon=圖示，texture=紋理，background=背景，misc=其他" },
+        label: { type: "string", description: "匯入後的素材名稱" },
     },
     additionalProperties: false,
 };
@@ -127,18 +127,18 @@ const IMPORT_USER_IMAGE_ASSET_SCHEMA = {
 const CROP_IMAGE_ASSET_SCHEMA = {
     type: "object",
     properties: {
-        assetId: { type: "string", description: "素材 id，从「生成图像素材」或「列出读取素材」结果获取" },
-        cropMode: { type: "string", enum: ["coordinates", "auto_trim"], description: "coordinates=按坐标裁切；auto_trim=自动裁掉透明/近似纯色边缘" },
-        unit: { type: "string", enum: ["pixel", "percent"], description: "坐标单位；默认 pixel。percent 表示 0-100 百分比" },
+        assetId: { type: "string", description: "素材 id，從「生成影像素材」或「列出讀取素材」結果獲取" },
+        cropMode: { type: "string", enum: ["coordinates", "auto_trim"], description: "coordinates=按座標裁切；auto_trim=自動裁掉透明/近似純色邊緣" },
+        unit: { type: "string", enum: ["pixel", "percent"], description: "座標單位；預設 pixel。percent 表示 0-100 百分比" },
         x: { type: "number", description: "裁切框左上角 x；coordinates 模式使用" },
         y: { type: "number", description: "裁切框左上角 y；coordinates 模式使用" },
-        width: { type: "number", description: "裁切框宽度；coordinates 模式使用" },
+        width: { type: "number", description: "裁切框寬度；coordinates 模式使用" },
         height: { type: "number", description: "裁切框高度；coordinates 模式使用" },
-        padding: { type: "number", description: "裁切框额外保留边距，单位像素；auto_trim 时常用 2-12" },
-        tolerance: { type: "number", description: "auto_trim 的边缘容差，0-255；默认 18，背景边缘不干净时可提高" },
-        outputWidth: { type: "number", description: "可选：输出宽度。不传则使用裁切宽度" },
-        outputHeight: { type: "number", description: "可选：输出高度。不传则使用裁切高度" },
-        label: { type: "string", description: "新素材名称" },
+        padding: { type: "number", description: "裁切框額外保留邊距，單位畫素；auto_trim 時常用 2-12" },
+        tolerance: { type: "number", description: "auto_trim 的邊緣容差，0-255；預設 18，背景邊緣不乾淨時可提高" },
+        outputWidth: { type: "number", description: "可選：輸出寬度。不傳則使用裁切寬度" },
+        outputHeight: { type: "number", description: "可選：輸出高度。不傳則使用裁切高度" },
+        label: { type: "string", description: "新素材名稱" },
     },
     required: ["assetId"],
     additionalProperties: false,
@@ -148,11 +148,11 @@ const REMOVE_IMAGE_BACKGROUND_SCHEMA = {
     type: "object",
     properties: {
         assetId: { type: "string", description: "素材 id" },
-        tolerance: { type: "number", description: "底色容差，0-255；白底/浅灰底默认 36，仍有白边可提高到 45-70" },
-        feather: { type: "number", description: "边缘羽化半径，0-4；默认 2，用来减轻白边锯齿" },
-        backgroundColor: { type: "string", description: "可选：指定要去掉的底色，例如 #ffffff；不传则自动取四角平均色" },
-        format: { type: "string", enum: ["png", "webp"], description: "输出格式；默认 png，保留透明度" },
-        label: { type: "string", description: "新素材名称" },
+        tolerance: { type: "number", description: "底色容差，0-255；白底/淺灰底預設 36，仍有白邊可提高到 45-70" },
+        feather: { type: "number", description: "邊緣羽化半徑，0-4；預設 2，用來減輕白邊鋸齒" },
+        backgroundColor: { type: "string", description: "可選：指定要去掉的底色，例如 #ffffff；不傳則自動取四角平均色" },
+        format: { type: "string", enum: ["png", "webp"], description: "輸出格式；預設 png，保留透明度" },
+        label: { type: "string", description: "新素材名稱" },
     },
     required: ["assetId"],
     additionalProperties: false,
@@ -162,11 +162,11 @@ const CONVERT_IMAGE_ASSET_SCHEMA = {
     type: "object",
     properties: {
         assetId: { type: "string", description: "素材 id" },
-        format: { type: "string", enum: ["webp", "png", "jpeg"], description: "输出格式；CSS 素材优先 webp" },
-        quality: { type: "number", description: "图片质量，0.1-1；webp/jpeg 有效，默认 0.82" },
-        maxWidth: { type: "number", description: "最大宽度；不传则不放大也不缩小" },
-        maxHeight: { type: "number", description: "最大高度；不传则不放大也不缩小" },
-        label: { type: "string", description: "新素材名称" },
+        format: { type: "string", enum: ["webp", "png", "jpeg"], description: "輸出格式；CSS 素材優先 webp" },
+        quality: { type: "number", description: "圖片質量，0.1-1；webp/jpeg 有效，預設 0.82" },
+        maxWidth: { type: "number", description: "最大寬度；不傳則不放大也不縮小" },
+        maxHeight: { type: "number", description: "最大高度；不傳則不放大也不縮小" },
+        label: { type: "string", description: "新素材名稱" },
     },
     required: ["assetId"],
     additionalProperties: false,
@@ -175,23 +175,23 @@ const CONVERT_IMAGE_ASSET_SCHEMA = {
 const NINE_SLICE_CSS_SCHEMA = {
     type: "object",
     properties: {
-        assetId: { type: "string", description: "素材 id；如果素材已上传图床，会自动使用 publicUrl" },
-        url: { type: "string", description: "可选：直接传图片 URL；传了 url 时可不传 assetId" },
-        selector: { type: "string", description: "要应用九宫格的 CSS 选择器，默认 .chat-bubble-role-assistant；用户气泡通常用 .chat-bubble-role-user" },
-        sliceTop: { type: "number", description: "九宫格上切片像素；必须使用「校准九宫格」返回值" },
-        sliceRight: { type: "number", description: "九宫格右切片像素；必须使用「校准九宫格」返回值" },
-        sliceBottom: { type: "number", description: "九宫格下切片像素；必须使用「校准九宫格」返回值" },
-        sliceLeft: { type: "number", description: "九宫格左切片像素；必须使用「校准九宫格」返回值" },
-        displayTop: { type: "number", description: "实际显示的上边区宽度，单位 CSS 像素；必须使用「校准九宫格」返回值，不是源图 slice" },
-        displayRight: { type: "number", description: "实际显示的右边区宽度，单位 CSS 像素；通常 12-48" },
-        displayBottom: { type: "number", description: "实际显示的下边区宽度，单位 CSS 像素；通常 14-56" },
-        displayLeft: { type: "number", description: "实际显示的左边区宽度，单位 CSS 像素；通常 12-48" },
-        paddingTop: { type: "number", description: "文字离气泡外框顶部的留白，独立于九宫格保护区；文字可以进入保护区，必须使用「校准九宫格」返回值" },
-        paddingRight: { type: "number", description: "文字离气泡外框右侧的留白，独立于九宫格保护区；文字可以进入保护区，必须使用「校准九宫格」返回值" },
-        paddingBottom: { type: "number", description: "文字离气泡外框底部的留白，独立于九宫格保护区；文字可以进入保护区，必须使用「校准九宫格」返回值" },
-        paddingLeft: { type: "number", description: "文字离气泡外框左侧的留白，独立于九宫格保护区；文字可以进入保护区，必须使用「校准九宫格」返回值" },
-        minWidth: { type: "number", description: "左右保护区最低宽度；有「校准九宫格」返回值时必须照传，用来防止左右保护区互相挤压" },
-        minHeight: { type: "number", description: "上下保护区最低高度；有「校准九宫格」返回值时必须照传，用来防止上下保护区互相挤压" },
+        assetId: { type: "string", description: "素材 id；如果素材已上傳圖床，會自動使用 publicUrl" },
+        url: { type: "string", description: "可選：直接傳圖片 URL；傳了 url 時可不傳 assetId" },
+        selector: { type: "string", description: "要應用九宮格的 CSS 選擇器，預設 .chat-bubble-role-assistant；使用者氣泡通常用 .chat-bubble-role-user" },
+        sliceTop: { type: "number", description: "九宮格上切片畫素；必須使用「校準九宮格」返回值" },
+        sliceRight: { type: "number", description: "九宮格右切片畫素；必須使用「校準九宮格」返回值" },
+        sliceBottom: { type: "number", description: "九宮格下切片畫素；必須使用「校準九宮格」返回值" },
+        sliceLeft: { type: "number", description: "九宮格左切片畫素；必須使用「校準九宮格」返回值" },
+        displayTop: { type: "number", description: "實際顯示的上邊區寬度，單位 CSS 畫素；必須使用「校準九宮格」返回值，不是源圖 slice" },
+        displayRight: { type: "number", description: "實際顯示的右邊區寬度，單位 CSS 畫素；通常 12-48" },
+        displayBottom: { type: "number", description: "實際顯示的下邊區寬度，單位 CSS 畫素；通常 14-56" },
+        displayLeft: { type: "number", description: "實際顯示的左邊區寬度，單位 CSS 畫素；通常 12-48" },
+        paddingTop: { type: "number", description: "文字離氣泡外框頂部的留白，獨立於九宮格保護區；文字可以進入保護區，必須使用「校準九宮格」返回值" },
+        paddingRight: { type: "number", description: "文字離氣泡外框右側的留白，獨立於九宮格保護區；文字可以進入保護區，必須使用「校準九宮格」返回值" },
+        paddingBottom: { type: "number", description: "文字離氣泡外框底部的留白，獨立於九宮格保護區；文字可以進入保護區，必須使用「校準九宮格」返回值" },
+        paddingLeft: { type: "number", description: "文字離氣泡外框左側的留白，獨立於九宮格保護區；文字可以進入保護區，必須使用「校準九宮格」返回值" },
+        minWidth: { type: "number", description: "左右保護區最低寬度；有「校準九宮格」返回值時必須照傳，用來防止左右保護區互相擠壓" },
+        minHeight: { type: "number", description: "上下保護區最低高度；有「校準九宮格」返回值時必須照傳，用來防止上下保護區互相擠壓" },
     },
     required: [
         "sliceTop",
@@ -213,8 +213,8 @@ const NINE_SLICE_CSS_SCHEMA = {
 const CALIBRATE_NINE_SLICE_SCHEMA = {
     type: "object",
     properties: {
-        assetId: { type: "string", description: "要校准九宫格切线的素材 id" },
-        selector: { type: "string", description: "要应用九宫格的 CSS 选择器，默认 .chat-bubble-role-assistant；用户气泡通常用 .chat-bubble-role-user" },
+        assetId: { type: "string", description: "要校準九宮格切線的素材 id" },
+        selector: { type: "string", description: "要應用九宮格的 CSS 選擇器，預設 .chat-bubble-role-assistant；使用者氣泡通常用 .chat-bubble-role-user" },
     },
     required: ["assetId"],
     additionalProperties: false,
@@ -223,7 +223,7 @@ const CALIBRATE_NINE_SLICE_SCHEMA = {
 const READ_IMAGE_ASSET_SCHEMA = {
     type: "object",
     properties: {
-        assetId: { type: "string", description: "可选：素材 id。不传则列出最近 20 个素材" },
+        assetId: { type: "string", description: "可選：素材 id。不傳則列出最近 20 個素材" },
     },
     additionalProperties: false,
 };
@@ -232,8 +232,8 @@ const UPLOAD_IMAGE_ASSET_SCHEMA = {
     type: "object",
     properties: {
         assetId: { type: "string", description: "素材 id" },
-        filename: { type: "string", description: "上传文件名，可选" },
-        expirationSeconds: { type: "number", description: "ImgBB 过期秒数；0=永久，60-15552000=定时过期。不传则用设置页默认值" },
+        filename: { type: "string", description: "上傳檔名，可選" },
+        expirationSeconds: { type: "number", description: "ImgBB 過期秒數；0=永久，60-15552000=定時過期。不傳則用設定頁預設值" },
     },
     required: ["assetId"],
     additionalProperties: false,
@@ -243,7 +243,7 @@ const UPLOAD_IMAGE_ASSET_SCHEMA = {
 const READ_CHARACTER_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "角色名；不传则列出所有角色" },
+        name: { type: "string", description: "角色名；不傳則列出所有角色" },
     },
     additionalProperties: false,
 };
@@ -252,9 +252,9 @@ const CREATE_CHARACTER_SCHEMA = {
     type: "object",
     properties: {
         name: { type: "string", description: "角色全名" },
-        persona: { type: "string", description: "完整人设（7 段式 markdown）" },
-        personality: { type: "string", description: "性格简介（80-200 字）" },
-        briefPersona: { type: "string", description: "简量版人设（可选，100-200 字）：写给同世界且与该角色有关联的其他角色看，让它们提到或与它互动时不 OOC" },
+        persona: { type: "string", description: "完整人設（7 段式 markdown）" },
+        personality: { type: "string", description: "性格簡介（80-200 字）" },
+        briefPersona: { type: "string", description: "簡量版人設（可選，100-200 字）：寫給同世界且與該角色有關聯的其他角色看，讓它們提到或與它互動時不 OOC" },
     },
     required: ["name", "persona", "personality"],
     additionalProperties: false,
@@ -264,7 +264,7 @@ const UPDATE_CHARACTER_FIELD_SCHEMA = {
     type: "object",
     properties: {
         name: { type: "string", description: "要修改的角色名" },
-        field: { type: "string", enum: ["name", "persona", "personality", "briefPersona"], description: "字段名" },
+        field: { type: "string", enum: ["name", "persona", "personality", "briefPersona"], description: "欄位名" },
         value: { type: "string", description: "新值" },
     },
     required: ["name", "field", "value"],
@@ -281,7 +281,7 @@ const LIST_CHARACTER_WORLDS_SCHEMA = {
 const CREATE_CHARACTER_WORLD_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "世界卷宗名称，例如：现代都市 / 仙侠界" },
+        name: { type: "string", description: "世界卷宗名稱，例如：現代都市 / 仙俠界" },
     },
     required: ["name"],
     additionalProperties: false,
@@ -290,8 +290,8 @@ const CREATE_CHARACTER_WORLD_SCHEMA = {
 const RENAME_CHARACTER_WORLD_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "世界卷宗名称" },
-        newName: { type: "string", description: "新的卷宗名称" },
+        name: { type: "string", description: "世界卷宗名稱" },
+        newName: { type: "string", description: "新的卷宗名稱" },
     },
     required: ["name", "newName"],
     additionalProperties: false,
@@ -300,8 +300,8 @@ const RENAME_CHARACTER_WORLD_SCHEMA = {
 const UPDATE_CHARACTER_WORLD_DESC_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "世界卷宗名称" },
-        description: { type: "string", description: "世界观描述（会注入该世界所有角色的上下文）" },
+        name: { type: "string", description: "世界卷宗名稱" },
+        description: { type: "string", description: "世界觀描述（會注入該世界所有角色的上下文）" },
     },
     required: ["name", "description"],
     additionalProperties: false,
@@ -310,7 +310,7 @@ const UPDATE_CHARACTER_WORLD_DESC_SCHEMA = {
 const DELETE_CHARACTER_WORLD_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "要删除的世界卷宗名称（默认世界不可删除）" },
+        name: { type: "string", description: "要刪除的世界卷宗名稱（預設世界不可刪除）" },
     },
     required: ["name"],
     additionalProperties: false,
@@ -319,8 +319,8 @@ const DELETE_CHARACTER_WORLD_SCHEMA = {
 const MOVE_CHARACTER_TO_WORLD_SCHEMA = {
     type: "object",
     properties: {
-        characterName: { type: "string", description: "角色名，用「读取角色」确认" },
-        worldName: { type: "string", description: "目标世界卷宗名称；角色会从原世界移出并加入这个世界" },
+        characterName: { type: "string", description: "角色名，用「讀取角色」確認" },
+        worldName: { type: "string", description: "目標世界卷宗名稱；角色會從原世界移出並加入這個世界" },
     },
     required: ["characterName", "worldName"],
     additionalProperties: false,
@@ -329,10 +329,10 @@ const MOVE_CHARACTER_TO_WORLD_SCHEMA = {
 const ADD_CHARACTER_RELATION_SCHEMA = {
     type: "object",
     properties: {
-        worldName: { type: "string", description: "世界卷宗名称（两个角色须已在同一世界，否则先用「移动角色到世界」）" },
-        fromCharacterName: { type: "string", description: "关系发起方角色名。例：「A 是 B 的哥哥」→ from=A" },
-        toCharacterName: { type: "string", description: "关系指向方角色名。例：「A 是 B 的哥哥」→ to=B" },
-        label: { type: "string", description: "关系标签，如：哥哥 / 宿敌 / 上司 / 恋人 / 发小" },
+        worldName: { type: "string", description: "世界卷宗名稱（兩個角色須已在同一世界，否則先用「移動角色到世界」）" },
+        fromCharacterName: { type: "string", description: "關係發起方角色名。例：「A 是 B 的哥哥」→ from=A" },
+        toCharacterName: { type: "string", description: "關係指向方角色名。例：「A 是 B 的哥哥」→ to=B" },
+        label: { type: "string", description: "關係標籤，如：哥哥 / 宿敵 / 上司 / 戀人 / 發小" },
     },
     required: ["worldName", "fromCharacterName", "toCharacterName", "label"],
     additionalProperties: false,
@@ -341,18 +341,18 @@ const ADD_CHARACTER_RELATION_SCHEMA = {
 const DELETE_CHARACTER_RELATION_SCHEMA = {
     type: "object",
     properties: {
-        worldName: { type: "string", description: "世界卷宗名称" },
-        relationId: { type: "string", description: "关系 id（从「列出世界卷宗」结果获取）" },
+        worldName: { type: "string", description: "世界卷宗名稱" },
+        relationId: { type: "string", description: "關係 id（從「列出世界卷宗」結果獲取）" },
     },
     required: ["worldName", "relationId"],
     additionalProperties: false,
 };
 
-// ── 世界书工具 ──
+// ── 世界書工具 ──
 const LIST_WORLDBOOKS_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "世界书名；不传则列出所有世界书" },
+        name: { type: "string", description: "世界書名；不傳則列出所有世界書" },
     },
     additionalProperties: false,
 };
@@ -360,8 +360,8 @@ const LIST_WORLDBOOKS_SCHEMA = {
 const READ_WORLDBOOK_ENTRY_SCHEMA = {
     type: "object",
     properties: {
-        worldbook: { type: "string", description: "世界书名" },
-        entryComment: { type: "string", description: "词条的 comment（备注名）" },
+        worldbook: { type: "string", description: "世界書名" },
+        entryComment: { type: "string", description: "詞條的 comment（備註名）" },
     },
     required: ["worldbook", "entryComment"],
     additionalProperties: false,
@@ -370,12 +370,12 @@ const READ_WORLDBOOK_ENTRY_SCHEMA = {
 const CREATE_WORLDBOOK_ENTRY_SCHEMA = {
     type: "object",
     properties: {
-        worldbook: { type: "string", description: "世界书名；如果不存在会自动创建" },
-        comment: { type: "string", description: "词条备注（用户可见的标签）" },
-        key: { type: "string", description: "触发关键词，多个用逗号分隔" },
-        content: { type: "string", description: "词条内容（推荐用 XML 标签包裹）" },
-        constant: { type: "boolean", description: "是否常驻（true=每次都注入，false=关键词触发）" },
-        position: { type: "string", enum: ["0", "1"], description: "0=角色描述前，1=角色描述后" },
+        worldbook: { type: "string", description: "世界書名；如果不存在會自動建立" },
+        comment: { type: "string", description: "詞條備註（使用者可見的標籤）" },
+        key: { type: "string", description: "觸發關鍵詞，多個用逗號分隔" },
+        content: { type: "string", description: "詞條內容（推薦用 XML 標籤包裹）" },
+        constant: { type: "boolean", description: "是否常駐（true=每次都注入，false=關鍵詞觸發）" },
+        position: { type: "string", enum: ["0", "1"], description: "0=角色描述前，1=角色描述後" },
     },
     required: ["worldbook", "comment", "key", "content"],
     additionalProperties: false,
@@ -384,10 +384,10 @@ const CREATE_WORLDBOOK_ENTRY_SCHEMA = {
 const UPDATE_WORLDBOOK_ENTRY_SCHEMA = {
     type: "object",
     properties: {
-        worldbook: { type: "string", description: "世界书名" },
-        entryUid: { type: "string", description: "词条 uid（从读取/列出结果里获取）" },
-        field: { type: "string", enum: ["key", "content", "comment", "constant", "position"], description: "要更新的字段" },
-        value: { type: "string", description: "新值（boolean 字段用 'true'/'false'，position 用 '0'/'1'）" },
+        worldbook: { type: "string", description: "世界書名" },
+        entryUid: { type: "string", description: "詞條 uid（從讀取/列出結果裡獲取）" },
+        field: { type: "string", enum: ["key", "content", "comment", "constant", "position"], description: "要更新的欄位" },
+        value: { type: "string", description: "新值（boolean 欄位用 'true'/'false'，position 用 '0'/'1'）" },
     },
     required: ["worldbook", "entryUid", "field", "value"],
     additionalProperties: false,
@@ -396,14 +396,14 @@ const UPDATE_WORLDBOOK_ENTRY_SCHEMA = {
 const DELETE_WORLDBOOK_ENTRY_SCHEMA = {
     type: "object",
     properties: {
-        worldbook: { type: "string", description: "世界书名" },
-        entryUid: { type: "string", description: "词条 uid" },
+        worldbook: { type: "string", description: "世界書名" },
+        entryUid: { type: "string", description: "詞條 uid" },
     },
     required: ["worldbook", "entryUid"],
     additionalProperties: false,
 };
 
-// ── 预设工具 ──
+// ── 預設工具 ──
 const LIST_PRESETS_SCHEMA = {
     type: "object",
     properties: {},
@@ -413,7 +413,7 @@ const LIST_PRESETS_SCHEMA = {
 const READ_PRESET_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "预设名" },
+        name: { type: "string", description: "預設名" },
     },
     required: ["name"],
     additionalProperties: false,
@@ -422,8 +422,8 @@ const READ_PRESET_SCHEMA = {
 const READ_PRESET_PROMPT_SCHEMA = {
     type: "object",
     properties: {
-        presetId: { type: "string", description: "预设 id（从读取预设结果获取）" },
-        promptIndex: { type: "number", description: "条目索引（从读取预设结果获取，从 0 开始）" },
+        presetId: { type: "string", description: "預設 id（從讀取預設結果獲取）" },
+        promptIndex: { type: "number", description: "條目索引（從讀取預設結果獲取，從 0 開始）" },
     },
     required: ["presetId", "promptIndex"],
     additionalProperties: false,
@@ -432,9 +432,9 @@ const READ_PRESET_PROMPT_SCHEMA = {
 const DUPLICATE_PRESET_SCHEMA = {
     type: "object",
     properties: {
-        sourceName: { type: "string", description: "要复制的源预设名" },
+        sourceName: { type: "string", description: "要複製的源預設名" },
         newName: { type: "string", description: "副本的新名字" },
-        newDescription: { type: "string", description: "副本描述（可选，默认沿用源预设的描述）" },
+        newDescription: { type: "string", description: "副本描述（可選，預設沿用源預設的描述）" },
     },
     required: ["sourceName", "newName"],
     additionalProperties: false,
@@ -443,17 +443,17 @@ const DUPLICATE_PRESET_SCHEMA = {
 const CREATE_STORY_PRESET_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "预设名" },
-        description: { type: "string", description: "预设描述" },
+        name: { type: "string", description: "預設名" },
+        description: { type: "string", description: "預設描述" },
         prompts: {
             type: "array",
-            description: "Prompt 列表，按板块顺序排列。每条至少有 name；marker 条目（◇ 开头）只需 name；普通条目传 name+content；assistant 角色额外加 role:'assistant'",
+            description: "Prompt 列表，按板塊順序排列。每條至少有 name；marker 條目（◇ 開頭）只需 name；普通條目傳 name+content；assistant 角色額外加 role:'assistant'",
             items: {
                 type: "object",
                 properties: {
-                    name: { type: "string", description: "Prompt 名（◇ 开头会被识别为 marker）" },
+                    name: { type: "string", description: "Prompt 名（◇ 開頭會被識別為 marker）" },
                     role: { type: "string", enum: ["system", "user", "assistant"] },
-                    content: { type: "string", description: "Prompt 内容；marker 无需 content" },
+                    content: { type: "string", description: "Prompt 內容；marker 無需 content" },
                 },
                 required: ["name"],
             },
@@ -466,8 +466,8 @@ const CREATE_STORY_PRESET_SCHEMA = {
 const CLONE_BUILTIN_PRESET_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "新预设名" },
-        description: { type: "string", description: "新预设描述（可选，默认空）" },
+        name: { type: "string", description: "新預設名" },
+        description: { type: "string", description: "新預設描述（可選，預設空）" },
     },
     required: ["name"],
     additionalProperties: false,
@@ -476,9 +476,9 @@ const CLONE_BUILTIN_PRESET_SCHEMA = {
 const UPDATE_PRESET_PROMPT_SCHEMA = {
     type: "object",
     properties: {
-        presetId: { type: "string", description: "预设 id" },
-        promptIndex: { type: "number", description: "Prompt 在数组中的索引（从 0 开始）" },
-        field: { type: "string", enum: ["name", "role", "content", "identifier"], description: "要更新的字段" },
+        presetId: { type: "string", description: "預設 id" },
+        promptIndex: { type: "number", description: "Prompt 在陣列中的索引（從 0 開始）" },
+        field: { type: "string", enum: ["name", "role", "content", "identifier"], description: "要更新的欄位" },
         value: { type: "string", description: "新值" },
     },
     required: ["presetId", "promptIndex", "field", "value"],
@@ -488,16 +488,16 @@ const UPDATE_PRESET_PROMPT_SCHEMA = {
 const ADD_PRESET_PROMPT_SCHEMA = {
     type: "object",
     properties: {
-        presetId: { type: "string", description: "预设 id（从读取预设结果获取）" },
-        name: { type: "string", description: "Prompt 名；◇ 开头会被识别为 marker 并清空 content" },
-        role: { type: "string", enum: ["system", "user", "assistant"], description: "角色，默认 system" },
-        content: { type: "string", description: "Prompt 内容；marker 条目可不传" },
-        identifier: { type: "string", description: "可选 identifier；不传则自动生成且避开重复" },
-        insertAfterIndex: { type: "number", description: "可选：插到该 promptIndex 后；不传则追加到末尾" },
-        enabled: { type: "boolean", description: "是否启用，默认 true" },
+        presetId: { type: "string", description: "預設 id（從讀取預設結果獲取）" },
+        name: { type: "string", description: "Prompt 名；◇ 開頭會被識別為 marker 並清空 content" },
+        role: { type: "string", enum: ["system", "user", "assistant"], description: "角色，預設 system" },
+        content: { type: "string", description: "Prompt 內容；marker 條目可不傳" },
+        identifier: { type: "string", description: "可選 identifier；不傳則自動生成且避開重複" },
+        insertAfterIndex: { type: "number", description: "可選：插到該 promptIndex 後；不傳則追加到末尾" },
+        enabled: { type: "boolean", description: "是否啟用，預設 true" },
         tags: {
             type: "array",
-            description: "可选：通用预设的适用标签数组；不确定不要传",
+            description: "可選：通用預設的適用標籤陣列；不確定不要傳",
             items: { type: "string" },
         },
     },
@@ -508,15 +508,15 @@ const ADD_PRESET_PROMPT_SCHEMA = {
 const UPDATE_PRESET_INFO_SCHEMA = {
     type: "object",
     properties: {
-        presetId: { type: "string", description: "预设 id" },
-        name: { type: "string", description: "新的预设名（可选）" },
-        description: { type: "string", description: "新的预设描述（可选）" },
+        presetId: { type: "string", description: "預設 id" },
+        name: { type: "string", description: "新的預設名（可選）" },
+        description: { type: "string", description: "新的預設描述（可選）" },
     },
     required: ["presetId"],
     additionalProperties: false,
 };
 
-// ── 正则工具 ──
+// ── 正則工具 ──
 const LIST_REGEX_GROUPS_SCHEMA = {
     type: "object",
     properties: {},
@@ -526,7 +526,7 @@ const LIST_REGEX_GROUPS_SCHEMA = {
 const READ_REGEX_GROUP_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "正则组名" },
+        name: { type: "string", description: "正則組名" },
     },
     required: ["name"],
     additionalProperties: false,
@@ -535,22 +535,22 @@ const READ_REGEX_GROUP_SCHEMA = {
 const REGEX_RULE_OBJ = {
     type: "object",
     properties: {
-        scriptName: { type: "string", description: "规则名" },
-        findRegex: { type: "string", description: "查找正则（/pattern/flags 格式）" },
-        replaceString: { type: "string", description: "替换字符串（支持 $0/$1 等捕获组）" },
+        scriptName: { type: "string", description: "規則名" },
+        findRegex: { type: "string", description: "查詢正則（/pattern/flags 格式）" },
+        replaceString: { type: "string", description: "替換字串（支援 $0/$1 等捕獲組）" },
         tags: {
             type: "array",
             items: { type: "string", enum: ["chat", "text", "group_chat", "story", "offline"] },
-            description: "必填适用范围，四选一：聊天=[\"chat\",\"text\"]；群聊=[\"group_chat\",\"text\"]；剧情/故事模式=[\"story\"]；线下=[\"offline\"]。不要留空。",
+            description: "必填適用範圍，四選一：聊天=[\"chat\",\"text\"]；群聊=[\"group_chat\",\"text\"]；劇情/故事模式=[\"story\"]；線下=[\"offline\"]。不要留空。",
         },
-        placement: { type: "array", items: { type: "number" }, description: "[1]=输入,[2]=输出(聊天/群聊/线下的状态栏·内心·状态值都在这),[5]=世界书,[6]=思维链/推理(仅剧情·漫卷模式获取,聊天等用不到)" },
+        placement: { type: "array", items: { type: "number" }, description: "[1]=輸入,[2]=輸出(聊天/群聊/線下的狀態列·內心·狀態值都在這),[5]=世界書,[6]=思維鏈/推理(僅劇情·漫卷模式獲取,聊天等用不到)" },
         disabled: { type: "boolean" },
-        markdownOnly: { type: "boolean", description: "仅显示层应用，不影响存储" },
-        promptOnly: { type: "boolean", description: "仅 prompt 应用，不影响显示" },
-        historyOnly: { type: "boolean", description: "仅历史消息（true=这条规则只作用于聊天历史消息，不碰系统提示词/预设/世界书）。与「用户输入」位置 + promptOnly 组合时，可精确剥离历史消息里的自定义标签（如 <thinking>/<pixel-console>），且不会误删系统提示词里的格式约束示例" },
-        substituteRegex: { type: "string", enum: ["0", "1", "2"], description: "0=不替换 1=原始替换 2=转义后替换宏（如{{user}}）" },
-        minDepth: { type: "number", description: "最小消息深度（可选）。最近一条消息 depth=0，越旧数字越大；-1=不限制最小深度，即只看最新一条往前的范围下界。不传=不限" },
-        maxDepth: { type: "number", description: "最大消息深度（可选）。0=只处理最新一条消息；不传=不限（含 ∞ 语义）。只处理最近几条时配合 minDepth 使用" },
+        markdownOnly: { type: "boolean", description: "僅顯示層應用，不影響儲存" },
+        promptOnly: { type: "boolean", description: "僅 prompt 應用，不影響顯示" },
+        historyOnly: { type: "boolean", description: "僅歷史訊息（true=這條規則只作用於聊天曆史訊息，不碰系統提示詞/預設/世界書）。與「使用者輸入」位置 + promptOnly 組合時，可精確剝離歷史訊息裡的自定義標籤（如 <thinking>/<pixel-console>），且不會誤刪系統提示詞裡的格式約束示例" },
+        substituteRegex: { type: "string", enum: ["0", "1", "2"], description: "0=不替換 1=原始替換 2=轉義後替換宏（如{{user}}）" },
+        minDepth: { type: "number", description: "最小訊息深度（可選）。最近一條訊息 depth=0，越舊數字越大；-1=不限制最小深度，即只看最新一條往前的範圍下界。不傳=不限" },
+        maxDepth: { type: "number", description: "最大訊息深度（可選）。0=只處理最新一條訊息；不傳=不限（含 ∞ 語義）。只處理最近幾條時配合 minDepth 使用" },
     },
     required: ["scriptName", "findRegex", "replaceString"],
 };
@@ -558,8 +558,8 @@ const REGEX_RULE_OBJ = {
 const CREATE_REGEX_GROUP_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "正则组名" },
-        rules: { type: "array", items: REGEX_RULE_OBJ, description: "规则列表" },
+        name: { type: "string", description: "正則組名" },
+        rules: { type: "array", items: REGEX_RULE_OBJ, description: "規則列表" },
     },
     required: ["name", "rules"],
     additionalProperties: false,
@@ -568,7 +568,7 @@ const CREATE_REGEX_GROUP_SCHEMA = {
 const ADD_REGEX_RULE_SCHEMA = {
     type: "object",
     properties: {
-        groupName: { type: "string", description: "正则组名" },
+        groupName: { type: "string", description: "正則組名" },
         rule: REGEX_RULE_OBJ,
     },
     required: ["groupName", "rule"],
@@ -578,15 +578,15 @@ const ADD_REGEX_RULE_SCHEMA = {
 const UPDATE_REGEX_RULE_SCHEMA = {
     type: "object",
     properties: {
-        groupName: { type: "string", description: "正则组名" },
-        ruleId: { type: "string", description: "规则 id" },
+        groupName: { type: "string", description: "正則組名" },
+        ruleId: { type: "string", description: "規則 id" },
         updates: { ...REGEX_RULE_OBJ, required: [] as string[] },
     },
     required: ["groupName", "ruleId", "updates"],
     additionalProperties: false,
 };
 
-// ── 桌面组件工具 ──
+// ── 桌面元件工具 ──
 const WIDGET_SIZE_ENUM = ["1x1", "1x2", "1x4", "2x1", "2x2", "2x3", "2x4", "3x2", "3x3", "3x4", "4x2", "4x3", "4x4", "5x4", "6x4"];
 
 const LIST_WIDGET_CATALOG_SCHEMA = {
@@ -598,7 +598,7 @@ const LIST_WIDGET_CATALOG_SCHEMA = {
 const READ_DESKTOP_LAYOUT_SCHEMA = {
     type: "object",
     properties: {
-        page: { type: "number", description: "桌面页码（1 起），默认 1" },
+        page: { type: "number", description: "桌面頁碼（1 起），預設 1" },
     },
     additionalProperties: false,
 };
@@ -606,11 +606,11 @@ const READ_DESKTOP_LAYOUT_SCHEMA = {
 const CREATE_DIY_WIDGET_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "组件名（显示在组件挑选器里）" },
+        name: { type: "string", description: "元件名（顯示在元件挑選器裡）" },
         size: { type: "string", enum: WIDGET_SIZE_ENUM, description: "尺寸，行x列" },
-        htmlString: { type: "string", description: "完整自包含 HTML 文档（内联全部 CSS/JS）" },
-        autoPlace: { type: "boolean", description: "创建后自动摆上桌面空位，默认 true" },
-        page: { type: "number", description: "自动摆放的目标页码（1 起），默认 1" },
+        htmlString: { type: "string", description: "完整自包含 HTML 文件（內聯全部 CSS/JS）" },
+        autoPlace: { type: "boolean", description: "建立後自動擺上桌面空位，預設 true" },
+        page: { type: "number", description: "自動擺放的目標頁碼（1 起），預設 1" },
     },
     required: ["name", "size", "htmlString"],
     additionalProperties: false,
@@ -619,10 +619,10 @@ const CREATE_DIY_WIDGET_SCHEMA = {
 const UPDATE_DIY_WIDGET_SCHEMA = {
     type: "object",
     properties: {
-        templateId: { type: "string", description: "DIY 模板 id（diy- 开头）" },
-        name: { type: "string", description: "新组件名" },
-        size: { type: "string", enum: WIDGET_SIZE_ENUM, description: "新尺寸；桌面实例位置放不下新尺寸时该实例会被移下桌面" },
-        htmlString: { type: "string", description: "新的完整 HTML 文档；桌面实例会实时热更新" },
+        templateId: { type: "string", description: "DIY 模板 id（diy- 開頭）" },
+        name: { type: "string", description: "新元件名" },
+        size: { type: "string", enum: WIDGET_SIZE_ENUM, description: "新尺寸；桌面例項位置放不下新尺寸時該例項會被移下桌面" },
+        htmlString: { type: "string", description: "新的完整 HTML 文件；桌面例項會即時熱更新" },
     },
     required: ["templateId"],
     additionalProperties: false,
@@ -631,7 +631,7 @@ const UPDATE_DIY_WIDGET_SCHEMA = {
 const PREVIEW_DIY_WIDGET_SCHEMA = {
     type: "object",
     properties: {
-        templateId: { type: "string", description: "要预览的 DIY 模板 id" },
+        templateId: { type: "string", description: "要預覽的 DIY 模板 id" },
     },
     required: ["templateId"],
     additionalProperties: false,
@@ -640,9 +640,9 @@ const PREVIEW_DIY_WIDGET_SCHEMA = {
 const PLACE_WIDGET_SCHEMA = {
     type: "object",
     properties: {
-        type: { type: "string", description: "组件类型：DIY 模板 id（diy- 开头）或内置组件类型名（见组件目录）" },
-        page: { type: "number", description: "目标页码（1 起），默认 1" },
-        row: { type: "number", description: "起始行（1-6）；和 col 一起传则精确摆放，否则自动找空位" },
+        type: { type: "string", description: "元件型別：DIY 模板 id（diy- 開頭）或內建元件型別名（見元件目錄）" },
+        page: { type: "number", description: "目標頁碼（1 起），預設 1" },
+        row: { type: "number", description: "起始行（1-6）；和 col 一起傳則精確擺放，否則自動找空位" },
         col: { type: "number", description: "起始列（1-4）" },
     },
     required: ["type"],
@@ -652,42 +652,42 @@ const PLACE_WIDGET_SCHEMA = {
 const REMOVE_DIY_WIDGET_SCHEMA = {
     type: "object",
     properties: {
-        widgetId: { type: "string", description: "要移下桌面的组件实例 id（查看桌面布局可得；仅限 DIY 实例）" },
-        templateId: { type: "string", description: "要删除的 DIY 模板 id；会连同它的所有桌面实例一起移除" },
+        widgetId: { type: "string", description: "要移下桌面的元件例項 id（檢視桌面佈局可得；僅限 DIY 例項）" },
+        templateId: { type: "string", description: "要刪除的 DIY 模板 id；會連同它的所有桌面例項一起移除" },
     },
     additionalProperties: false,
 };
 
-// ── 导航工具 ──
+// ── 導航工具 ──
 const NAVIGATE_SCHEMA = {
     type: "object",
     properties: {
-        page: { type: "string", enum: ["chat", "characters", "story", "vnmode", "moments", "calendar", "music", "resources", "settings"], description: "页面名" },
-        subpage: { type: "string", enum: ["presets", "worldbook", "regex", "api", "voice", "binding", "data", "identity"], description: "子页面（仅 settings 下有效）" },
+        page: { type: "string", enum: ["chat", "characters", "story", "vnmode", "moments", "calendar", "music", "resources", "settings"], description: "頁面名" },
+        subpage: { type: "string", enum: ["presets", "worldbook", "regex", "api", "voice", "binding", "data", "identity"], description: "子頁面（僅 settings 下有效）" },
     },
     required: ["page"],
     additionalProperties: false,
 };
 
 const IMAGE_ASSET_USAGE_GUIDE = [
-    "图像处理套件用于给 CSS 主题制作可复用素材。推荐工作流：",
-    "1. 先用「生成图像素材」得到素材 id 和预览。制作气泡/图标时，生图提示词里要写 plain solid white background / no checkerboard background / no sample text / no watermark / subject centered with margin，不要写 transparent background。",
-    "2. 制作九宫格气泡时，生图提示词必须要求 decorative elements only near corners or the speech-tail area / keep the center and middle edges clean / avoid decorations in the top-center, bottom-center, left-middle, right-middle, and center stretch areas。猫头、蝴蝶结、花、爪子等大装饰不要放在横向或竖向中间。",
-    "3. Image 2 这类模型常会把“透明背景”画成伪透明棋盘格：用白底生成后，再用「去底透明」把外缘连通的白底转透明，最后用「裁切素材」裁掉多余画布。",
-    "4. 如果用户上传了现成素材，先用「列出用户图片」确认 sourceImageId，再用「导入用户图片为素材」导入素材库。",
-    "5. 气泡/图标如果有多余边缘，优先用 cropMode=auto_trim 的「裁切素材」；结果不理想再按坐标微调。",
-    "6. 写入 CSS 前先用「压缩转换素材」转 WebP，并限制尺寸，减少主题加载负担。",
-    "7. 只有用户允许图床上传且设置了 ImgBB key 后，才用「上传图床」拿公开 URL。",
-    "8. 图片气泡不允许自动猜九宫格参数。需要图片气泡时，先调用「校准九宫格」让用户在弹窗里手动拖切线；校准结果会返回 slice/display/padding 和 CSS。",
-    "9. 「生成九宫格CSS」只接受已经校准好的完整参数；缺参数时会失败。不要用系统默认比例、不要自己瞎猜参数。",
-    "10. 不要用 background-size: 100% 100% 或 background-size: cover 直接拉伸整张气泡图。",
-    "11. 上传成功后只会得到图床URL；不要把 API Key 或 delete_url 写入 CSS。",
+    "影像處理套件用於給 CSS 主題製作可複用素材。推薦工作流：",
+    "1. 先用「生成影像素材」得到素材 id 和預覽。製作氣泡/圖示時，生圖提示詞裡要寫 plain solid white background / no checkerboard background / no sample text / no watermark / subject centered with margin，不要寫 transparent background。",
+    "2. 製作九宮格氣泡時，生圖提示詞必須要求 decorative elements only near corners or the speech-tail area / keep the center and middle edges clean / avoid decorations in the top-center, bottom-center, left-middle, right-middle, and center stretch areas。貓頭、蝴蝶結、花、爪子等大裝飾不要放在橫向或豎向中間。",
+    "3. Image 2 這類模型常會把“透明背景”畫成偽透明棋盤格：用白底生成後，再用「去底透明」把外緣連通的白底轉透明，最後用「裁切素材」裁掉多餘畫布。",
+    "4. 如果使用者上傳了現成素材，先用「列出使用者圖片」確認 sourceImageId，再用「匯入使用者圖片為素材」匯入素材庫。",
+    "5. 氣泡/圖示如果有多餘邊緣，優先用 cropMode=auto_trim 的「裁切素材」；結果不理想再按座標微調。",
+    "6. 寫入 CSS 前先用「壓縮轉換素材」轉 WebP，並限制尺寸，減少主題載入負擔。",
+    "7. 只有使用者允許圖床上傳且設定了 ImgBB key 後，才用「上傳圖床」拿公開 URL。",
+    "8. 圖片氣泡不允許自動猜九宮格引數。需要圖片氣泡時，先呼叫「校準九宮格」讓使用者在彈窗裡手動拖切線；校準結果會返回 slice/display/padding 和 CSS。",
+    "9. 「生成九宮格CSS」只接受已經校準好的完整引數；缺引數時會失敗。不要用系統預設比例、不要自己瞎猜引數。",
+    "10. 不要用 background-size: 100% 100% 或 background-size: cover 直接拉伸整張氣泡圖。",
+    "11. 上傳成功後只會得到圖床URL；不要把 API Key 或 delete_url 寫入 CSS。",
 ].join("\n");
 
-// ── 套件定义 ────────────────────────────────────────────
+// ── 套件定義 ────────────────────────────────────────────
 
-// ── 线上聊天状态栏（自定义状态栏）──────────────────────
-const STATUS_BAR_SESSION_DESC = "会话名：单聊填角色名/备注名，群聊填群名。不传则用当前页面正在打开的会话；没打开时工具会返回可选会话列表。";
+// ── 線上聊天狀態列（自定義狀態列）──────────────────────
+const STATUS_BAR_SESSION_DESC = "會話名：單聊填角色名/備註名，群聊填群名。不傳則用當前頁面正在開啟的會話；沒開啟時工具會返回可選會話列表。";
 
 const READ_STATUS_BAR_SCHEMA = {
     type: "object",
@@ -702,9 +702,9 @@ const WRITE_STATUS_BAR_SCHEMA = {
     type: "object",
     properties: {
         sessionName: { type: "string", description: STATUS_BAR_SESSION_DESC },
-        contract: { type: "string", description: "输出契约：提示词「状态栏」章节的整段正文。必须含【逻辑】【格式】，且明确要求把内容整块用 [状态栏]...[/状态栏] 包裹。禁止使用 {{char}} 宏。" },
-        renderHtml: { type: "string", description: "输出渲染：完整 HTML（可含 <style>/<script>），沙盒 iframe 执行。数据从 window.STATUS_RAW 取（原文字符串），或用 {{RAW}} 直插（已 HTML 转义）。" },
-        previewRaw: { type: "string", description: "示例数据：按契约格式编造的一份样例，供编辑弹窗预览。不给的话用户打开弹窗会看到与契约对不上的默认样例。" },
+        contract: { type: "string", description: "輸出契約：提示詞「狀態列」章節的整段正文。必須含【邏輯】【格式】，且明確要求把內容整塊用 [狀態列]...[/狀態列] 包裹。禁止使用 {{char}} 宏。" },
+        renderHtml: { type: "string", description: "輸出渲染：完整 HTML（可含 <style>/<script>），沙盒 iframe 執行。資料從 window.STATUS_RAW 取（原文字串），或用 {{RAW}} 直插（已 HTML 轉義）。" },
+        previewRaw: { type: "string", description: "示例資料：按契約格式編造的一份樣例，供編輯彈窗預覽。不給的話使用者開啟彈窗會看到與契約對不上的預設樣例。" },
     },
     required: ["contract", "renderHtml", "previewRaw"],
     additionalProperties: false,
@@ -719,56 +719,56 @@ const PREVIEW_STATUS_BAR_SCHEMA = {
     additionalProperties: false,
 };
 
-const STATUS_BAR_PROMPT = `线上聊天状态栏 = 让 AI 每轮在 [状态栏]...[/状态栏] 里吐一小段数据，
-再由一段固定的 HTML 把它画成卡片（微博主页、心情面板、随身物品……随意）。
-数据每轮变、画法不变，所以比"让 AI 每轮直接吐 HTML"省很多 token，长相也稳定。
+const STATUS_BAR_PROMPT = `線上聊天狀態列 = 讓 AI 每輪在 [狀態列]...[/狀態列] 裡吐一小段資料，
+再由一段固定的 HTML 把它畫成卡片（微博主頁、心情面板、隨身物品……隨意）。
+資料每輪變、畫法不變，所以比"讓 AI 每輪直接吐 HTML"省很多 token，長相也穩定。
 
-===== 适用范围（务必先确认）=====
-· 只适用于**线上聊天**：单聊 + 群聊，都支持。
-· **不适用**：线下模式、剧情/漫卷、语音视频通话、朋友圈、查手机、小红书等。
-  这些场景要做状态栏，只能用老办法（让 AI 输出 [状态栏]...[/状态栏]，再配 placement=[2] 的正则渲染）。
-· 用户说"聊天状态栏"通常就是指这个；说"剧情里的状态栏"要走正则那条路，别用本套件。
+===== 適用範圍（務必先確認）=====
+· 只適用於**線上聊天**：單聊 + 群聊，都支援。
+· **不適用**：線下模式、劇情/漫卷、語音視訊通話、朋友圈、查手機、小紅書等。
+  這些場景要做狀態列，只能用老辦法（讓 AI 輸出 [狀態列]...[/狀態列]，再配 placement=[2] 的正則渲染）。
+· 使用者說"聊天狀態列"通常就是指這個；說"劇情裡的狀態列"要走正則那條路，別用本套件。
 
-===== 工作流（3 个工具）=====
-1. 读取线上状态栏 —— 看该会话现在是什么模式、有没有已存在的契约/渲染。**改之前必读**，
-   已有内容要先问用户是覆盖还是在原基础上改。
-2. 写线上状态栏 —— 契约 + 渲染 + 示例数据一次写入，自动置为自定义模式并启用。
-3. 预览线上状态栏 —— 弹窗里用示例数据跑一遍给用户看。写完建议顺手预览。
+===== 工作流（3 個工具）=====
+1. 讀取線上狀態列 —— 看該會話現在是什麼模式、有沒有已存在的契約/渲染。**改之前必讀**，
+   已有內容要先問使用者是覆蓋還是在原基礎上改。
+2. 寫線上狀態列 —— 契約 + 渲染 + 示例資料一次寫入，自動置為自定義模式並啟用。
+3. 預覽線上狀態列 —— 彈窗裡用示例資料跑一遍給使用者看。寫完建議順手預覽。
 
-===== 契约怎么写（硬规则，违反会被工具拒绝）=====
-· **必须出现成对的 [状态栏] 与 [/状态栏]**：既要在【格式】里画出成对标签，也要用一句话
-  明确要求"按生成的内容整块用 [状态栏]...[/状态栏] 包裹输出"。
-  漏了这条，AI 会把字段当成普通聊天消息发出来——这是最常见的翻车方式。
-· **禁止使用 {{char}}**：群聊的输出格式条目是全群共享的，{{char}} 在那里会展开成
-  全体成员名字的拼接（如"甲、乙、丙"）。一律用第二人称"你"。
-· **只让 AI 吐数据，不要让它吐 HTML**。一行一个字段、用 = 分隔最稳，例如：
-  心情=有点烦躁
-  位置=公司楼下便利店
-  多值字段用 | 分隔，重复字段（如多条评论）就重复写同一个键。
-· 结构建议：【逻辑】说清这是什么场景、字段怎么取值、要不要跟着剧情变；
-  【格式】给出完整的 [状态栏]...[/状态栏] 样板，字段用 <尖括号说明> 占位。
-· 字段别贪多。群聊里每个发言角色都要各出一份，字段多了输出 token 会翻好几倍。
+===== 契約怎麼寫（硬規則，違反會被工具拒絕）=====
+· **必須出現成對的 [狀態列] 與 [/狀態列]**：既要在【格式】裡畫出成對標籤，也要用一句話
+  明確要求"按生成的內容整塊用 [狀態列]...[/狀態列] 包裹輸出"。
+  漏了這條，AI 會把欄位當成普通聊天訊息發出來——這是最常見的翻車方式。
+· **禁止使用 {{char}}**：群聊的輸出格式條目是全群共享的，{{char}} 在那裡會展開成
+  全體成員名字的拼接（如"甲、乙、丙"）。一律用第二人稱"你"。
+· **只讓 AI 吐資料，不要讓它吐 HTML**。一行一個欄位、用 = 分隔最穩，例如：
+  心情=有點煩躁
+  位置=公司樓下便利店
+  多值欄位用 | 分隔，重複欄位（如多條評論）就重複寫同一個鍵。
+· 結構建議：【邏輯】說清這是什麼場景、欄位怎麼取值、要不要跟著劇情變；
+  【格式】給出完整的 [狀態列]...[/狀態列] 樣板，欄位用 <尖括號說明> 佔位。
+· 欄位別貪多。群聊裡每個發言角色都要各出一份，欄位多了輸出 token 會翻好幾倍。
 
-===== 渲染怎么写 =====
-· 一段完整 HTML，可含 <style> 与 <script>，在沙盒 iframe 里跑（allow-scripts，无 same-origin，
-  访问不到宿主也发不了网络请求，一切自包含）。
-· 取数据两个口子：window.STATUS_RAW（原文字符串，JS 里 split 解析）；{{RAW}}（模板直插，
-  已 HTML 转义，只能当纯文本用）。想按行解析就用前者。
-· **不要用 100vh / 100dvh**：高度由外部自动测量，用视口单位会触发反馈环保护、把高度锁死。
-· 深浅色都要能看：用 prefers-color-scheme 或半透明叠色，别写死一种背景。
-· 解析要容错：字段缺失、顺序变化、数量不定都要不崩（AI 的输出不会每轮都完美）。
+===== 渲染怎麼寫 =====
+· 一段完整 HTML，可含 <style> 與 <script>，在沙盒 iframe 裡跑（allow-scripts，無 same-origin，
+  訪問不到宿主也發不了網路請求，一切自包含）。
+· 取資料兩個口子：window.STATUS_RAW（原文字串，JS 裡 split 解析）；{{RAW}}（模板直插，
+  已 HTML 轉義，只能當純文本用）。想按行解析就用前者。
+· **不要用 100vh / 100dvh**：高度由外部自動測量，用視口單位會觸發反饋環保護、把高度鎖死。
+· 深淺色都要能看：用 prefers-color-scheme 或半透明疊色，別寫死一種背景。
+· 解析要容錯：欄位缺失、順序變化、數量不定都要不崩（AI 的輸出不會每輪都完美）。
 
-===== 示例数据 =====
-· 必填。按自己写的契约格式编一份真实感的样例，字段要和契约完全对得上。
-· 不给的话，用户打开编辑弹窗看到的是内置的默认样例（微博字段），和新契约对不上，
-  预览会一片空白或错乱，用户会以为坏了。
+===== 示例資料 =====
+· 必填。按自己寫的契約格式編一份真實感的樣例，欄位要和契約完全對得上。
+· 不給的話，使用者開啟編輯彈窗看到的是內建的預設樣例（微博欄位），和新契約對不上，
+  預覽會一片空白或錯亂，使用者會以為壞了。
 
-===== 写完要告诉用户的 =====
-· 已写入哪个会话，可在 聊天信息 → 自定义状态栏 里看到并继续手改。
-· **启用后原生的好感度/占有欲/焦虑值会停止更新**（状态区整块被契约取代了）。
-· 如果该会话之前用正则渲染过状态栏，两套会互相竞争，让用户二选一。`;
+===== 寫完要告訴使用者的 =====
+· 已寫入哪個會話，可在 聊天資訊 → 自定義狀態列 裡看到並繼續手改。
+· **啟用後原生的好感度/佔有慾/焦慮值會停止更新**（狀態區整塊被契約取代了）。
+· 如果該會話之前用正則渲染過狀態列，兩套會互相競爭，讓使用者二選一。`;
 
-// ── 邀请见面卡片（全局私聊）──────────────────────────
+// ── 邀請見面卡片（全域性私聊）──────────────────────────
 const READ_MEETING_INVITE_SCHEMA = {
     type: "object",
     properties: {},
@@ -779,9 +779,9 @@ const READ_MEETING_INVITE_SCHEMA = {
 const WRITE_MEETING_INVITE_SCHEMA = {
     type: "object",
     properties: {
-        contract: { type: "string", description: "邀请触发与字段输出规则。应说明角色按语境自主邀请，并列出希望角色填写的 key=value 字段；系统会自动加不可见的 [邀请见面] 包裹。" },
-        renderHtml: { type: "string", description: "完整 HTML/CSS/JS。用 window.STATUS_RAW 或 {{RAW}} 读取示例数据；同意/拒绝按钮必须分别带 data-meeting-action=\"accept\" 和 data-meeting-action=\"decline\"。" },
-        previewRaw: { type: "string", description: "预览示例数据，字段必须和契约、HTML 一致；建议包含邀请人、标题、说明、同意反应、拒绝反应、状态=pending。" },
+        contract: { type: "string", description: "邀請觸發與欄位輸出規則。應說明角色按語境自主邀請，並列出希望角色填寫的 key=value 欄位；系統會自動加不可見的 [邀請見面] 包裹。" },
+        renderHtml: { type: "string", description: "完整 HTML/CSS/JS。用 window.STATUS_RAW 或 {{RAW}} 讀取示例資料；同意/拒絕按鈕必須分別帶 data-meeting-action=\"accept\" 和 data-meeting-action=\"decline\"。" },
+        previewRaw: { type: "string", description: "預覽示例資料，欄位必須和契約、HTML 一致；建議包含邀請人、標題、說明、同意反應、拒絕反應、狀態=pending。" },
     },
     required: ["contract", "renderHtml", "previewRaw"],
     additionalProperties: false,
@@ -794,28 +794,28 @@ const PREVIEW_MEETING_INVITE_SCHEMA = {
     additionalProperties: false,
 };
 
-const MEETING_INVITE_PROMPT = `邀请见面卡片是全局私聊功能。小卷可以直接制作并保存一份“触发契约 + HTML 渲染 + 示例数据”。
+const MEETING_INVITE_PROMPT = `邀請見面卡片是全域性私聊功能。小卷可以直接製作並儲存一份“觸發契約 + HTML 渲染 + 示例資料”。
 
 ===== 工作流 =====
-1. 先用「读取邀请见面卡片」查看现有方案；已有自定义内容时，应先确认是覆盖还是在原基础上改。
-2. 用「写邀请见面卡片」一次写入完整契约、完整 HTML/CSS/JS 与示例数据，写入后自动启用自定义卡片。
-3. 用「预览邀请见面卡片」弹出真实沙盒预览。
+1. 先用「讀取邀請見面卡片」檢視現有方案；已有自定義內容時，應先確認是覆蓋還是在原基礎上改。
+2. 用「寫邀請見面卡片」一次寫入完整契約、完整 HTML/CSS/JS 與示例資料，寫入後自動啟用自定義卡片。
+3. 用「預覽邀請見面卡片」彈出真實沙盒預覽。
 
-===== HTML 硬规则 =====
-· renderHtml 是完整 HTML，可包含 <style> 与 <script>，不是只能写 CSS。
-· 数据从 window.STATUS_RAW 读取；{{RAW}} 也可用于安全的纯文本直插。
-· 同意按钮必须有 data-meeting-action="accept"，拒绝按钮必须有 data-meeting-action="decline"，否则页面看起来有按钮但不能执行真实操作。
-· 不要写 100vh/100dvh；卡片高度由外层自动测量。
-· 沙盒不能访问宿主页面或发起网络请求，素材应使用可公开访问的 URL。
-· 示例数据必须与脚本解析的字段完全一致，默认建议：邀请人、标题、说明、同意反应、拒绝反应、状态=pending。
-· 契约只写卡片的触发逻辑和字段格式，不再要求旧的 [线下见面邀请] 单标记；系统会在发给角色时自动加 [邀请见面]...[/邀请见面] 包裹，包裹不会显示给用户。
+===== HTML 硬規則 =====
+· renderHtml 是完整 HTML，可包含 <style> 與 <script>，不是隻能寫 CSS。
+· 資料從 window.STATUS_RAW 讀取；{{RAW}} 也可用於安全的純文本直插。
+· 同意按鈕必須有 data-meeting-action="accept"，拒絕按鈕必須有 data-meeting-action="decline"，否則頁面看起來有按鈕但不能執行真實操作。
+· 不要寫 100vh/100dvh；卡片高度由外層自動測量。
+· 沙盒不能訪問宿主頁面或發起網路請求，素材應使用可公開訪問的 URL。
+· 示例資料必須與指令碼解析的欄位完全一致，預設建議：邀請人、標題、說明、同意反應、拒絕反應、狀態=pending。
+· 契約只寫卡片的觸發邏輯和欄位格式，不再要求舊的 [線下見面邀請] 單標記；系統會在發給角色時自動加 [邀請見面]...[/邀請見面] 包裹，包裹不會顯示給使用者。
 
-写完后告诉用户：可在“聊天 → 我的 → 全局聊天信息 → 邀请见面卡片 CSS 样式”继续修改。`;
+寫完後告訴使用者：可在“聊天 → 我的 → 全域性聊天資訊 → 邀請見面卡片 CSS 樣式”繼續修改。`;
 
 
-// ── 剧情 APP 尾部方案（状态栏方案 / 小剧场方案）────────
-const STORY_SCHEME_SESSION_DESC = "剧情会话名：填角色名或剧情标题。不传则用当前打开的剧情会话；没打开时返回可选列表。";
-const STORY_SCHEME_KIND_DESC = "方案类别：status=状态栏方案（内容进入下一轮上下文），theater=小剧场方案（默认仅展示、不进上下文）。";
+// ── 劇情 APP 尾部方案（狀態列方案 / 小劇場方案）────────
+const STORY_SCHEME_SESSION_DESC = "劇情會話名：填角色名或劇情標題。不傳則用當前開啟的劇情會話；沒開啟時返回可選列表。";
+const STORY_SCHEME_KIND_DESC = "方案類別：status=狀態列方案（內容進入下一輪上下文），theater=小劇場方案（預設僅展示、不進上下文）。";
 
 const LIST_STORY_SCHEMES_SCHEMA = {
     type: "object",
@@ -831,7 +831,7 @@ const READ_STORY_SCHEME_SCHEMA = {
     properties: {
         sessionName: { type: "string", description: STORY_SCHEME_SESSION_DESC },
         kind: { type: "string", enum: ["status", "theater"], description: STORY_SCHEME_KIND_DESC },
-        schemeName: { type: "string", description: "方案名。不传时读取当前启用的方案。" },
+        schemeName: { type: "string", description: "方案名。不傳時讀取當前啟用的方案。" },
     },
     required: ["kind"],
     additionalProperties: false,
@@ -842,11 +842,11 @@ const CREATE_STORY_SCHEME_SCHEMA = {
     properties: {
         sessionName: { type: "string", description: STORY_SCHEME_SESSION_DESC },
         kind: { type: "string", enum: ["status", "theater"], description: STORY_SCHEME_KIND_DESC },
-        name: { type: "string", description: "方案名（同类别内不能重名）" },
-        prompt: { type: "string", description: "输出契约：写给 AI 的整段要求，必须要求用 <story_status> 或 <story_theater> 标签输出（与 kind 对应）。状态栏写清字段与取值逻辑；小剧场写清出现时机与内容要求。" },
-        renderHtml: { type: "string", description: "输出渲染：完整 HTML（可含 <style>/<script>），沙盒 iframe 执行。数据从 window.STORY_RAW 取（原文字符串），或用 {{RAW}} 直插（已 HTML 转义）。" },
-        preview: { type: "string", description: "示例数据：按契约格式编造的一份样例，供设置页预览。" },
-        activate: { type: "boolean", description: "创建后是否立即启用为当前方案，默认 true" },
+        name: { type: "string", description: "方案名（同類別內不能重名）" },
+        prompt: { type: "string", description: "輸出契約：寫給 AI 的整段要求，必須要求用 <story_status> 或 <story_theater> 標籤輸出（與 kind 對應）。狀態列寫清欄位與取值邏輯；小劇場寫清出現時機與內容要求。" },
+        renderHtml: { type: "string", description: "輸出渲染：完整 HTML（可含 <style>/<script>），沙盒 iframe 執行。資料從 window.STORY_RAW 取（原文字串），或用 {{RAW}} 直插（已 HTML 轉義）。" },
+        preview: { type: "string", description: "示例資料：按契約格式編造的一份樣例，供設定頁預覽。" },
+        activate: { type: "boolean", description: "建立後是否立即啟用為當前方案，預設 true" },
     },
     required: ["kind", "name", "prompt", "renderHtml", "preview"],
     additionalProperties: false,
@@ -857,12 +857,12 @@ const UPDATE_STORY_SCHEME_SCHEMA = {
     properties: {
         sessionName: { type: "string", description: STORY_SCHEME_SESSION_DESC },
         kind: { type: "string", enum: ["status", "theater"], description: STORY_SCHEME_KIND_DESC },
-        schemeName: { type: "string", description: "要修改的方案名。不传时修改当前启用的方案。" },
-        name: { type: "string", description: "可选：方案改名" },
-        prompt: { type: "string", description: "可选：新的输出契约（整体替换，不是 diff）" },
-        renderHtml: { type: "string", description: "可选：新的渲染 HTML（整体替换）" },
-        preview: { type: "string", description: "可选：新的示例数据" },
-        activate: { type: "boolean", description: "可选：true 时把该方案设为当前启用方案" },
+        schemeName: { type: "string", description: "要修改的方案名。不傳時修改當前啟用的方案。" },
+        name: { type: "string", description: "可選：方案改名" },
+        prompt: { type: "string", description: "可選：新的輸出契約（整體替換，不是 diff）" },
+        renderHtml: { type: "string", description: "可選：新的渲染 HTML（整體替換）" },
+        preview: { type: "string", description: "可選：新的示例資料" },
+        activate: { type: "boolean", description: "可選：true 時把該方案設為當前啟用方案" },
     },
     required: ["kind"],
     additionalProperties: false,
@@ -873,131 +873,131 @@ const DELETE_STORY_SCHEME_SCHEMA = {
     properties: {
         sessionName: { type: "string", description: STORY_SCHEME_SESSION_DESC },
         kind: { type: "string", enum: ["status", "theater"], description: STORY_SCHEME_KIND_DESC },
-        schemeName: { type: "string", description: "要删除的方案名。不传时删除当前启用的方案；每个类别至少保留一个方案，删不掉。" },
+        schemeName: { type: "string", description: "要刪除的方案名。不傳時刪除當前啟用的方案；每個類別至少保留一個方案，刪不掉。" },
     },
     required: ["kind"],
     additionalProperties: false,
 };
 
-const STORY_SCHEME_PROMPT = `剧情尾部方案 = 剧情 APP 每轮生成的"正文之后"内容：
-状态栏方案让 AI 在 <story_status>...</story_status> 里吐结构化数据（时间/地点/关系温度……），
-小剧场方案让 AI 在 <story_theater>...</story_theater> 里写一段不影响主线的加演短文，
-再由一段固定的 HTML 把它们画成卡片。数据每轮变、画法不变。
+const STORY_SCHEME_PROMPT = `劇情尾部方案 = 劇情 APP 每輪生成的"正文之後"內容：
+狀態列方案讓 AI 在 <story_status>...</story_status> 裡吐結構化資料（時間/地點/關係溫度……），
+小劇場方案讓 AI 在 <story_theater>...</story_theater> 裡寫一段不影響主線的加演短文，
+再由一段固定的 HTML 把它們畫成卡片。資料每輪變、畫法不變。
 
-===== 适用范围（务必先分流）=====
-· 只适用于**剧情 APP**（方案统一存在公用仓库、所有角色共享；每个角色的剧情会话只记录"启用哪一个"）。
-· 线上聊天（单聊/群聊）的状态栏用「线上聊天状态栏套件」；线下/漫卷等场景仍走正则老办法。
-· 剧情设置页（剧情 → 右上角设置 → 剧情尾部）可手动查看和继续修改这些方案。
+===== 適用範圍（務必先分流）=====
+· 只適用於**劇情 APP**（方案統一存在公用倉庫、所有角色共享；每個角色的劇情會話只記錄"啟用哪一個"）。
+· 線上聊天（單聊/群聊）的狀態列用「線上聊天狀態列套件」；線下/漫卷等場景仍走正則老辦法。
+· 劇情設定頁（劇情 → 右上角設定 → 劇情尾部）可手動檢視和繼續修改這些方案。
 
-===== 两条类别的差异 =====
-· status 状态栏：输出默认**进入下一轮上下文**（AI 记得住上一轮的状态），字段要精简、适合长线追踪。
-· theater 小剧场：默认**仅展示、不进上下文**（靠"不进上下文标签"机制剔除），可以放开写，不影响主线。
+===== 兩條類別的差異 =====
+· status 狀態列：輸出預設**進入下一輪上下文**（AI 記得住上一輪的狀態），欄位要精簡、適合長線追蹤。
+· theater 小劇場：預設**僅展示、不進上下文**（靠"不進上下文標籤"機制剔除），可以放開寫，不影響主線。
 
-===== 工作流（5 个工具）=====
-1. 列出剧情方案 —— 看公用仓库里有哪些状态栏/小剧场方案、该角色当前启用哪个。**改之前先看**。
-2. 读取剧情方案 —— 看某方案的完整契约/渲染/示例。已有内容要先问用户是覆盖还是在原基础上改。
-3. 创建剧情方案 —— 新建一套方案（契约 + 渲染 + 示例一次写入）存进公用仓库，默认为该角色立即启用。
-4. 更新剧情方案 —— 改方案的名字/契约/渲染/示例（只传要改的字段），或切换启用方案。方案全角色共享，改动会影响所有启用它的角色。
-5. 删除剧情方案 —— 从公用仓库删掉某方案；每个类别至少保留一个，删不掉；启用它的角色会自动切换。
+===== 工作流（5 個工具）=====
+1. 列出劇情方案 —— 看公用倉庫裡有哪些狀態列/小劇場方案、該角色當前啟用哪個。**改之前先看**。
+2. 讀取劇情方案 —— 看某方案的完整契約/渲染/示例。已有內容要先問使用者是覆蓋還是在原基礎上改。
+3. 建立劇情方案 —— 新建一套方案（契約 + 渲染 + 示例一次寫入）存進公用倉庫，預設為該角色立即啟用。
+4. 更新劇情方案 —— 改方案的名字/契約/渲染/示例（只傳要改的欄位），或切換啟用方案。方案全形色共享，改動會影響所有啟用它的角色。
+5. 刪除劇情方案 —— 從公用倉庫刪掉某方案；每個類別至少保留一個，刪不掉；啟用它的角色會自動切換。
 
-===== 契约怎么写（硬规则，违反会被工具拒绝）=====
-· **必须出现与 kind 对应的标签**：status 要含 <story_status>，theater 要含 <story_theater>。
-  漏了标签，剧情解析不到块，方案等于没生效——这是最常见的翻车方式。
-· 只让 AI 吐数据/正文，不要让它吐 HTML。状态栏一行一个字段、用 ｜ 或 ：分隔最稳。
-· 状态栏字段别贪多：内容会进上下文，字段多了每轮 token 都在涨。
-· 小剧场契约写清"基于本轮剧情、不影响主线"，篇幅建议两三百字内。
+===== 契約怎麼寫（硬規則，違反會被工具拒絕）=====
+· **必須出現與 kind 對應的標籤**：status 要含 <story_status>，theater 要含 <story_theater>。
+  漏了標籤，劇情解析不到塊，方案等於沒生效——這是最常見的翻車方式。
+· 只讓 AI 吐資料/正文，不要讓它吐 HTML。狀態列一行一個欄位、用 ｜ 或 ：分隔最穩。
+· 狀態列欄位別貪多：內容會進上下文，欄位多了每輪 token 都在漲。
+· 小劇場契約寫清"基於本輪劇情、不影響主線"，篇幅建議兩三百字內。
 
-===== 渲染怎么写 =====
-· 一段完整 HTML，可含 <style> 与 <script>，在沙盒 iframe 里跑（allow-scripts，无 same-origin）。
-· 取数据两个口子：window.STORY_RAW（原文字符串，JS 里 split 解析）；{{RAW}}（模板直插，已 HTML 转义）。
-  小剧场额外有 window.THEATER_RAW；可用 window.STORY_TAIL_KIND 区分 "status"/"theater"。
-· **不要用 100vh / 100dvh**：高度由外部自动测量，视口单位会把高度锁死。
-· 深浅色都要能看：用 prefers-color-scheme 或半透明叠色。
-· 解析要容错：字段缺失、顺序变化都要不崩（AI 的输出不会每轮都完美）。
+===== 渲染怎麼寫 =====
+· 一段完整 HTML，可含 <style> 與 <script>，在沙盒 iframe 裡跑（allow-scripts，無 same-origin）。
+· 取資料兩個口子：window.STORY_RAW（原文字串，JS 裡 split 解析）；{{RAW}}（模板直插，已 HTML 轉義）。
+  小劇場額外有 window.THEATER_RAW；可用 window.STORY_TAIL_KIND 區分 "status"/"theater"。
+· **不要用 100vh / 100dvh**：高度由外部自動測量，視口單位會把高度鎖死。
+· 深淺色都要能看：用 prefers-color-scheme 或半透明疊色。
+· 解析要容錯：欄位缺失、順序變化都要不崩（AI 的輸出不會每輪都完美）。
 
-===== 示例数据 =====
-· 创建时必填。按自己写的契约编一份真实感样例，字段和契约完全对得上，
-  用户在设置页点开预览才能立刻看到效果。
+===== 示例資料 =====
+· 建立時必填。按自己寫的契約編一份真實感樣例，欄位和契約完全對得上，
+  使用者在設定頁點開預覽才能立刻看到效果。
 
-===== 写完要告诉用户的 =====
-· 方案已存入公用仓库（所有角色可用），已为哪个角色启用，可在 剧情 → 右上角设置 → 剧情尾部 里看到并继续手改。
-· 新方案默认已启用（activate=false 时只保存不启用）。`;
+===== 寫完要告訴使用者的 =====
+· 方案已存入公用倉庫（所有角色可用），已為哪個角色啟用，可在 劇情 → 右上角設定 → 劇情尾部 裡看到並繼續手改。
+· 新方案預設已啟用（activate=false 時只儲存不啟用）。`;
 
 
-// ── 独家特调工具 ──
+// ── 獨家特調工具 ──
 const MIX_KIND_ENUM = ["character", "persona", "preface", "base", "flavor", "glass", "strength", "ticket", "garnish", "encore", "checklist", "filter", "mechanism"];
 
 const MIX_LIST_CABINET_SCHEMA = {
     type: "object",
     properties: {
-        kind: { type: "string", enum: MIX_KIND_ENUM, description: "可选：只列这一类材料。不传列全部（含配方清单）。" },
+        kind: { type: "string", enum: MIX_KIND_ENUM, description: "可選：只列這一類材料。不傳列全部（含配方清單）。" },
     },
 };
 
 const MIX_READ_MATERIAL_SCHEMA = {
     type: "object",
     properties: {
-        id: { type: "string", description: "材料 id（优先用，列出酒柜可查）" },
-        name: { type: "string", description: "材料名（无 id 时用；重名会返回候选列表）" },
+        id: { type: "string", description: "材料 id（優先用，列出酒櫃可查）" },
+        name: { type: "string", description: "材料名（無 id 時用；重名會返回候選列表）" },
     },
 };
 
 const MIX_READ_CRAFT_SPEC_SCHEMA = {
     type: "object",
     properties: {
-        kind: { type: "string", enum: MIX_KIND_ENUM, description: "要读哪一类材料的制作规格" },
+        kind: { type: "string", enum: MIX_KIND_ENUM, description: "要讀哪一類材料的製作規格" },
     },
     required: ["kind"],
 };
 
-/** 创建/更新共用的字段说明（按 kind 取用，执行器会校验字段归属） */
+/** 建立/更新共用的欄位說明（按 kind 取用，執行器會校驗欄位歸屬） */
 const MIX_MATERIAL_FIELDS = {
-    hook: { type: "string", description: "一句话介绍（列表卡片上的钩子文案）" },
-    cover: { type: "string", description: "封面图地址，仅角色卡接受：http(s) URL（用户发图时可经图像处理套件「导入用户图片为素材→上传图床」取得）或 data:image/ dataURL；其余种类的列表封面由渲染效果自动生成，传了会被拒" },
-    tags: { type: "array", items: { type: "string" }, description: "标签数组，最多 8 个短词" },
-    charName: { type: "string", description: "character：角色名，不传默认与 name 相同" },
+    hook: { type: "string", description: "一句話介紹（列表卡片上的鉤子文案）" },
+    cover: { type: "string", description: "封面圖地址，僅角色卡接受：http(s) URL（使用者發圖時可經影像處理套件「匯入使用者圖片為素材→上傳圖床」取得）或 data:image/ dataURL；其餘種類的列表封面由渲染效果自動生成，傳了會被拒" },
+    tags: { type: "array", items: { type: "string" }, description: "標籤陣列，最多 8 個短詞" },
+    charName: { type: "string", description: "character：角色名，不傳預設與 name 相同" },
     content: { type: "string", description: "persona/base/flavor/glass/strength：正文" },
     userName: { type: "string", description: "persona：你的名字" },
-    baseInfo: { type: "string", description: "character：基础信息" },
+    baseInfo: { type: "string", description: "character：基礎資訊" },
     personality: { type: "string", description: "character：性格" },
     appearance: { type: "string", description: "character：外貌" },
     background: { type: "string", description: "character：背景" },
-    worldview: { type: "string", description: "character：世界观" },
-    cognition: { type: "string", description: "character：对{{user}}的初始认知" },
-    relations: { type: "string", description: "character：关系与身份" },
-    plot: { type: "string", description: "character：当前剧情" },
-    extra: { type: "string", description: "character：附加设定" },
-    openings: { type: "array", items: { type: "string" }, description: "character：开场白数组，每个元素一条完整开场白，至少一条" },
+    worldview: { type: "string", description: "character：世界觀" },
+    cognition: { type: "string", description: "character：對{{user}}的初始認知" },
+    relations: { type: "string", description: "character：關係與身份" },
+    plot: { type: "string", description: "character：當前劇情" },
+    extra: { type: "string", description: "character：附加設定" },
+    openings: { type: "array", items: { type: "string" }, description: "character：開場白陣列，每個元素一條完整開場白，至少一條" },
     examples: {
         type: "array",
         items: { type: "object", properties: { role: { type: "string", enum: ["user", "char"] }, text: { type: "string" } }, required: ["role", "text"] },
-        description: "character：示例对话",
+        description: "character：示例對話",
     },
-    canvas: { type: "string", description: "character：开场画布完整 HTML（规格见 读取制作说明）" },
-    contract: { type: "string", description: "ticket/encore：输出契约" },
-    renderHtml: { type: "string", description: "ticket/encore：渲染代码完整 HTML" },
-    previewRaw: { type: "string", description: "ticket/encore：预览示例数据（壳内原文，不带 [状态栏]/[小剧场] 标记）" },
-    historyFeed: { type: "string", enum: ["latest", "all", "none"], description: "ticket/encore 选填：往期轮次的壳内原文要不要回传给模型。latest（默认）只回传最近一轮，token 不随轮数涨；all 全部回传，契约需要引用往期内容时才用；none 完全不回传，纯展示、最省 token" },
+    canvas: { type: "string", description: "character：開場畫布完整 HTML（規格見 讀取製作說明）" },
+    contract: { type: "string", description: "ticket/encore：輸出契約" },
+    renderHtml: { type: "string", description: "ticket/encore：渲染程式碼完整 HTML" },
+    previewRaw: { type: "string", description: "ticket/encore：預覽示例資料（殼內原文，不帶 [狀態列]/[小劇場] 標記）" },
+    historyFeed: { type: "string", enum: ["latest", "all", "none"], description: "ticket/encore 選填：往期輪次的殼內原文要不要回傳給模型。latest（預設）只回傳最近一輪，token 不隨輪數漲；all 全部回傳，契約需要引用往期內容時才用；none 完全不回傳，純展示、最省 token" },
     vars: {
         type: "array",
         items: { type: "object", properties: { name: { type: "string" }, initial: { type: "string" } }, required: ["name"] },
-        description: "ticket：要跨轮记住的变量",
+        description: "ticket：要跨輪記住的變數",
     },
     css: { type: "string", description: "garnish：完整 CSS" },
     rules: {
         type: "array",
         items: { type: "object", properties: { find: { type: "string" }, replace: { type: "string" }, mode: { type: "string", enum: ["display", "context"] } }, required: ["find", "mode"] },
-        description: "filter：清洗规则数组",
+        description: "filter：清洗規則陣列",
     },
-    script: { type: "string", description: "mechanism：钩子逻辑纯 JS" },
+    script: { type: "string", description: "mechanism：鉤子邏輯純 JS" },
     layout: {
         type: "object",
-        description: "mechanism 选填：摆放对象。slot 挂点：float（默认自由悬浮）/header/inputbar-left/inputbar-right（宿主画图标按钮点击开合面板，配 icon 一两个 emoji）/flow-top/flow-bottom（作为内嵌卡进滚动流）/hidden（不画面板，只在后台跑）；x/y/w/h 为占画面的百分比，autoHeight 高度随内容",
+        description: "mechanism 選填：擺放物件。slot 掛點：float（預設自由懸浮）/header/inputbar-left/inputbar-right（宿主畫圖示按鈕點選開合面板，配 icon 一兩個 emoji）/flow-top/flow-bottom（作為內嵌卡進滾動流）/hidden（不畫面板，只在後臺跑）；x/y/w/h 為佔畫面的百分比，autoHeight 高度隨內容",
     },
-    panelHtml: { type: "string", description: "mechanism：常驻界面完整 HTML（信任模式下不用）" },
-    trusted: { type: "boolean", description: "mechanism 选填：true = 信任模式，script 直接在对局页面里执行（不进沙盒），用 mix.slot(坑位, (el, ctx)=>…) 拿裸 DOM 画进正文（坑位 turn/prose/float/bottom）、mix.on(时机, fn) 登记钩子；能自己 fetch。用户装入时会看到风险提示。只在用户明确要\"自由渲染进正文\"或需要联网时用，其余一律沙盒" },
-    dialogueButton: { type: "object", properties: { icon: { type: "string" }, title: { type: "string" } }, description: "mechanism 选填（旧写法，优先在界面代码里 window.mix.dialogueButton({icon,title}) 登记）：对白按钮 {icon, title}。icon 用内置名字 speaker/play/translate/note/bookmark/star/heart/quote/spark（画成特调同色系线性图标）。宿主在对局每句「对白」后画这颗图标，点击把这句递进界面 window.onMixDialogue({id, text, turnId})，界面可 mix.mark(id, 状态) 改图标、mix.play(id, 音频) 让宿主放、mix.toast(text) 提示。做「点一句念一句」这类玩法用它，需要有 panelHtml；不想画面板就 layout.slot 写 hidden" },
-    connectors: { type: "array", items: { type: "string" }, description: "mechanism 选填：界面要用的连接器名字，如 [\"tts\"]。只有声明过的名字 mix.call 才放行；连接器本身用 创建连接器 建，用户到酒柜「连接器」里填密钥" },
+    panelHtml: { type: "string", description: "mechanism：常駐介面完整 HTML（信任模式下不用）" },
+    trusted: { type: "boolean", description: "mechanism 選填：true = 信任模式，script 直接在對局頁面裡執行（不進沙盒），用 mix.slot(坑位, (el, ctx)=>…) 拿裸 DOM 畫進正文（坑位 turn/prose/float/bottom）、mix.on(時機, fn) 登記鉤子；能自己 fetch。使用者裝入時會看到風險提示。只在使用者明確要\"自由渲染進正文\"或需要聯網時用，其餘一律沙盒" },
+    dialogueButton: { type: "object", properties: { icon: { type: "string" }, title: { type: "string" } }, description: "mechanism 選填（舊寫法，優先在介面程式碼裡 window.mix.dialogueButton({icon,title}) 登記）：對白按鈕 {icon, title}。icon 用內建名字 speaker/play/translate/note/bookmark/star/heart/quote/spark（畫成特調同色系線性圖示）。宿主在對局每句「對白」後畫這顆圖示，點選把這句遞進介面 window.onMixDialogue({id, text, turnId})，介面可 mix.mark(id, 狀態) 改圖示、mix.play(id, 音訊) 讓宿主放、mix.toast(text) 提示。做「點一句念一句」這類玩法用它，需要有 panelHtml；不想畫面板就 layout.slot 寫 hidden" },
+    connectors: { type: "array", items: { type: "string" }, description: "mechanism 選填：介面要用的聯結器名字，如 [\"tts\"]。只有宣告過的名字 mix.call 才放行；聯結器本身用 建立聯結器 建，使用者到酒櫃「聯結器」裡填金鑰" },
 };
 
 const MIX_LIST_CONNECTORS_SCHEMA = { type: "object", properties: {} };
@@ -1005,29 +1005,29 @@ const MIX_LIST_CONNECTORS_SCHEMA = { type: "object", properties: {} };
 const MIX_SAVE_CONNECTOR_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "连接器名字，机括按它找（小写字母/数字/-/_，如 tts）。用预设时可不传，默认取预设的名字" },
-        preset: { type: "string", enum: ["minimax-cn", "minimax-global"], description: "一键预设：minimax-cn = MiniMax 语音国内版，minimax-global = 海外版。传了预设则 url/headers/body/response 自动填好，密钥留占位由用户自己填" },
-        url: { type: "string", description: "接口地址，可含 {{参数名}} 占位；用预设可不传" },
-        method: { type: "string", enum: ["POST", "GET"], description: "默认 POST" },
-        headers: { type: "object", description: "请求头对象。密钥写占位「你的密钥」，不要向用户索要真实密钥，让用户到酒柜「连接器」里自己填" },
-        body: { type: "string", description: "POST 请求体模板：{{参数名}} 会换成机括 mix.call 传的参数，可写 {{参数名|默认值}}；模板是 JSON 时替进去的字符串自动转义" },
-        response: { type: "string", enum: ["json", "text", "blob"], description: "响应交给机括的形式：json 解析成对象（默认）/ text 字符串 / blob 二进制转 data: URL（音频、图片）" },
-        note: { type: "string", description: "给用户看的一句说明" },
-        overwrite: { type: "boolean", description: "同名连接器已存在时是否覆盖，默认不覆盖" },
+        name: { type: "string", description: "聯結器名字，機括按它找（小寫字母/數字/-/_，如 tts）。用預設時可不傳，預設取預設的名字" },
+        preset: { type: "string", enum: ["minimax-cn", "minimax-global"], description: "一鍵預設：minimax-cn = MiniMax 語音國內版，minimax-global = 海外版。傳了預設則 url/headers/body/response 自動填好，金鑰留佔位由使用者自己填" },
+        url: { type: "string", description: "介面地址，可含 {{引數名}} 佔位；用預設可不傳" },
+        method: { type: "string", enum: ["POST", "GET"], description: "預設 POST" },
+        headers: { type: "object", description: "請求頭物件。金鑰寫佔位「你的金鑰」，不要向用戶索要真實金鑰，讓使用者到酒櫃「聯結器」裡自己填" },
+        body: { type: "string", description: "POST 請求體模板：{{引數名}} 會換成機括 mix.call 傳的引數，可寫 {{引數名|預設值}}；模板是 JSON 時替進去的字串自動轉義" },
+        response: { type: "string", enum: ["json", "text", "blob"], description: "響應交給機括的形式：json 解析成物件（預設）/ text 字串 / blob 二進位制轉 data: URL（音訊、圖片）" },
+        note: { type: "string", description: "給使用者看的一句說明" },
+        overwrite: { type: "boolean", description: "同名聯結器已存在時是否覆蓋，預設不覆蓋" },
     },
 };
 
 const MIX_DELETE_CONNECTOR_SCHEMA = {
     type: "object",
-    properties: { name: { type: "string", description: "要删除的连接器名字" } },
+    properties: { name: { type: "string", description: "要刪除的聯結器名字" } },
     required: ["name"],
 };
 
 const MIX_CREATE_MATERIAL_SCHEMA = {
     type: "object",
     properties: {
-        kind: { type: "string", enum: MIX_KIND_ENUM, description: "材料种类" },
-        name: { type: "string", description: "材料名（character 时同时作为角色名）" },
+        kind: { type: "string", enum: MIX_KIND_ENUM, description: "材料種類" },
+        name: { type: "string", description: "材料名（character 時同時作為角色名）" },
         ...MIX_MATERIAL_FIELDS,
     },
     required: ["kind", "name"],
@@ -1036,8 +1036,8 @@ const MIX_CREATE_MATERIAL_SCHEMA = {
 const MIX_UPDATE_MATERIAL_SCHEMA = {
     type: "object",
     properties: {
-        id: { type: "string", description: "要更新的材料 id（读取材料/列出酒柜可查）" },
-        name: { type: "string", description: "可选：新材料名" },
+        id: { type: "string", description: "要更新的材料 id（讀取材料/列出酒櫃可查）" },
+        name: { type: "string", description: "可選：新材料名" },
         ...MIX_MATERIAL_FIELDS,
     },
     required: ["id"],
@@ -1046,10 +1046,10 @@ const MIX_UPDATE_MATERIAL_SCHEMA = {
 const MIX_SAVE_RECIPE_SCHEMA = {
     type: "object",
     properties: {
-        name: { type: "string", description: "这杯特调的名字；与已有自建配方同名则覆盖更新" },
+        name: { type: "string", description: "這杯特調的名字；與已有自建配方同名則覆蓋更新" },
         slots: {
             type: "array",
-            description: "槽位清单。角色卡必有；character/persona 每类 1 件，其余每类最多 3 件。",
+            description: "槽位清單。角色卡必有；character/persona 每類 1 件，其餘每類最多 3 件。",
             items: {
                 type: "object",
                 properties: {
@@ -1057,7 +1057,7 @@ const MIX_SAVE_RECIPE_SCHEMA = {
                     material: { type: "string", description: "材料名或 id" },
                     when: {
                         type: "object",
-                        description: "可选生效条件（character/persona 不可设）：{type:'turn',after:N} / {type:'var',name,op,value} / {type:'keyword',words:[…],within?} / {type:'chance',percent:N}",
+                        description: "可選生效條件（character/persona 不可設）：{type:'turn',after:N} / {type:'var',name,op,value} / {type:'keyword',words:[…],within?} / {type:'chance',percent:N}",
                         properties: {
                             type: { type: "string", enum: ["turn", "var", "keyword", "chance"] },
                             after: { type: "number" }, name: { type: "string" }, op: { type: "string" },
@@ -1077,238 +1077,238 @@ const MIX_SAVE_RECIPE_SCHEMA = {
 export const MASCOT_TOOL_PACKAGES: MascotToolPackage[] = [
     {
         id: "css_pack",
-        label: "CSS样式套件",
-        description: "查看 / 覆写 / 清除 各页面的自定义 CSS。工作流：先 读取CSS 拿到当前内容和可用选择器，再把（要保留的旧内容 + 要修改的部分）拼成完整新内容，最后 覆写CSS 写回。",
+        label: "CSS樣式套件",
+        description: "檢視 / 覆寫 / 清除 各頁面的自定義 CSS。工作流：先 讀取CSS 拿到當前內容和可用選擇器，再把（要保留的舊內容 + 要修改的部分）拼成完整新內容，最後 覆寫CSS 寫回。",
         subTools: [
-            { name: "读取CSS", description: "读取指定位置的当前 CSS 内容 + 该位置可用的选择器/变量参考。修改前必读。不传 location 时返回 5 个位置的状态概览。", parameterSchema: READ_CSS_SCHEMA },
-            { name: "覆写CSS", description: "用新内容替换该位置的全部 CSS。需要小卷自己把（保留的旧规则 + 改动）拼成完整内容再写入。", parameterSchema: OVERWRITE_CSS_SCHEMA },
-            { name: "清除CSS", description: "清空指定位置的所有自定义 CSS。", parameterSchema: CLEAR_CSS_SCHEMA },
+            { name: "讀取CSS", description: "讀取指定位置的當前 CSS 內容 + 該位置可用的選擇器/變數參考。修改前必讀。不傳 location 時返回 5 個位置的狀態概覽。", parameterSchema: READ_CSS_SCHEMA },
+            { name: "覆寫CSS", description: "用新內容替換該位置的全部 CSS。需要小卷自己把（保留的舊規則 + 改動）拼成完整內容再寫入。", parameterSchema: OVERWRITE_CSS_SCHEMA },
+            { name: "清除CSS", description: "清空指定位置的所有自定義 CSS。", parameterSchema: CLEAR_CSS_SCHEMA },
         ],
         usageGuide: CSS_PROMPT,
     },
     {
         id: "image_pack",
-        label: "图像处理套件",
-        description: "生成、导入用户图、去底透明、裁切、压缩转换、列出读取、上传和生成九宫格 CSS。适合制作聊天气泡、图标、背景纹理等主题素材。",
+        label: "影像處理套件",
+        description: "生成、匯入使用者圖、去底透明、裁切、壓縮轉換、列出讀取、上傳和生成九宮格 CSS。適合製作聊天氣泡、圖示、背景紋理等主題素材。",
         subTools: [
-            { name: "生成图像素材", description: "调用已配置的图像生成接口，生成一张可用于 CSS 的素材并保存到本地素材库，返回素材 id 和预览。", parameterSchema: GENERATE_IMAGE_ASSET_SCHEMA },
-            { name: "列出用户图片", description: "列出最近小卷对话里用户上传的图片，返回 sourceImageId 和预览，用于选择要导入的素材。", parameterSchema: LIST_USER_IMAGES_SCHEMA },
-            { name: "导入用户图片为素材", description: "把用户上传给小卷的图片导入 CSS 素材库，返回 assetId，后续可继续裁切、去底、上传和写 CSS。", parameterSchema: IMPORT_USER_IMAGE_ASSET_SCHEMA },
-            { name: "去底透明", description: "把与图片外缘连通的白底/纯色底转成透明，适合处理 Image 2 生成的白底气泡/图标。", parameterSchema: REMOVE_IMAGE_BACKGROUND_SCHEMA },
-            { name: "裁切素材", description: "基于素材 id 生成裁切后的新素材。支持坐标裁切，也支持自动裁掉透明/近似纯色边缘。", parameterSchema: CROP_IMAGE_ASSET_SCHEMA },
-            { name: "压缩转换素材", description: "把素材转换成 WebP/PNG/JPEG，可限制最大宽高和压缩质量，生成新的素材 id。", parameterSchema: CONVERT_IMAGE_ASSET_SCHEMA },
-            { name: "列出读取素材", description: "不传 assetId 时列出最近素材；传 assetId 时读取该素材详情并返回预览。", parameterSchema: READ_IMAGE_ASSET_SCHEMA },
-            { name: "上传图床", description: "把素材上传到设置页配置的 ImgBB 图床，返回公开 URL 并保存到素材记录。", parameterSchema: UPLOAD_IMAGE_ASSET_SCHEMA },
-            { name: "校准九宫格", description: "打开弹窗让用户手动拖动九宫格切线，并返回精确 slice/display/padding 参数；复杂图片气泡必须先用它校准。", parameterSchema: CALIBRATE_NINE_SLICE_SCHEMA },
-            { name: "生成九宫格CSS", description: "根据已校准的完整 slice/display/padding 参数生成 border-image 九宫格 CSS；不会自动猜参数。", parameterSchema: NINE_SLICE_CSS_SCHEMA },
+            { name: "生成影像素材", description: "呼叫已配置的影像生成介面，生成一張可用於 CSS 的素材並儲存到本地素材庫，返回素材 id 和預覽。", parameterSchema: GENERATE_IMAGE_ASSET_SCHEMA },
+            { name: "列出使用者圖片", description: "列出最近小卷對話裡使用者上傳的圖片，返回 sourceImageId 和預覽，用於選擇要匯入的素材。", parameterSchema: LIST_USER_IMAGES_SCHEMA },
+            { name: "匯入使用者圖片為素材", description: "把使用者上傳給小卷的圖片匯入 CSS 素材庫，返回 assetId，後續可繼續裁切、去底、上傳和寫 CSS。", parameterSchema: IMPORT_USER_IMAGE_ASSET_SCHEMA },
+            { name: "去底透明", description: "把與圖片外緣連通的白底/純色底轉成透明，適合處理 Image 2 生成的白底氣泡/圖示。", parameterSchema: REMOVE_IMAGE_BACKGROUND_SCHEMA },
+            { name: "裁切素材", description: "基於素材 id 生成裁切後的新素材。支援座標裁切，也支援自動裁掉透明/近似純色邊緣。", parameterSchema: CROP_IMAGE_ASSET_SCHEMA },
+            { name: "壓縮轉換素材", description: "把素材轉換成 WebP/PNG/JPEG，可限制最大寬高和壓縮質量，生成新的素材 id。", parameterSchema: CONVERT_IMAGE_ASSET_SCHEMA },
+            { name: "列出讀取素材", description: "不傳 assetId 時列出最近素材；傳 assetId 時讀取該素材詳情並返回預覽。", parameterSchema: READ_IMAGE_ASSET_SCHEMA },
+            { name: "上傳圖床", description: "把素材上傳到設定頁配置的 ImgBB 圖床，返回公開 URL 並儲存到素材記錄。", parameterSchema: UPLOAD_IMAGE_ASSET_SCHEMA },
+            { name: "校準九宮格", description: "開啟彈窗讓使用者手動拖動九宮格切線，並返回精確 slice/display/padding 引數；複雜圖片氣泡必須先用它校準。", parameterSchema: CALIBRATE_NINE_SLICE_SCHEMA },
+            { name: "生成九宮格CSS", description: "根據已校準的完整 slice/display/padding 引數生成 border-image 九宮格 CSS；不會自動猜引數。", parameterSchema: NINE_SLICE_CSS_SCHEMA },
         ],
         usageGuide: IMAGE_ASSET_USAGE_GUIDE,
     },
     {
         id: "character_pack",
         label: "角色卡套件",
-        description: "创建 / 修改 / 查看 角色卡。角色由 name/persona/personality 三个字段组成，可另写简量人设 briefPersona（给同世界有关联的角色看，防 OOC）。",
+        description: "建立 / 修改 / 檢視 角色卡。角色由 name/persona/personality 三個欄位組成，可另寫簡量人設 briefPersona（給同世界有關聯的角色看，防 OOC）。",
         subTools: [
-            { name: "读取角色", description: "不传 name 时列出所有角色；传 name 时返回完整字段。", parameterSchema: READ_CHARACTER_SCHEMA },
-            { name: "创建角色", description: "新建一张角色卡。persona 必须包含 7 段式人设（基础信息/外貌/世界观/性格/补充信息/经历）。", parameterSchema: CREATE_CHARACTER_SCHEMA },
-            { name: "更新角色字段", description: "修改某角色的单个字段（name/persona/personality）。", parameterSchema: UPDATE_CHARACTER_FIELD_SCHEMA },
+            { name: "讀取角色", description: "不傳 name 時列出所有角色；傳 name 時返回完整欄位。", parameterSchema: READ_CHARACTER_SCHEMA },
+            { name: "建立角色", description: "新建一張角色卡。persona 必須包含 7 段式人設（基礎資訊/外貌/世界觀/性格/補充資訊/經歷）。", parameterSchema: CREATE_CHARACTER_SCHEMA },
+            { name: "更新角色欄位", description: "修改某角色的單個欄位（name/persona/personality）。", parameterSchema: UPDATE_CHARACTER_FIELD_SCHEMA },
         ],
         usageGuide: CHARACTER_CARD_PROMPT,
     },
     {
         id: "character_world_pack",
         label: "角色世界套件",
-        description: "管理「角色世界」的世界卷宗：创建/重命名/删除世界卷宗、把角色移入某个世界、在角色之间拉关系线（如 A 是 B 的哥哥）。关系线会注入相关角色上下文，同世界角色才能互见朋友圈。",
+        description: "管理「角色世界」的世界卷宗：建立/重新命名/刪除世界卷宗、把角色移入某個世界、在角色之間拉關係線（如 A 是 B 的哥哥）。關係線會注入相關角色上下文，同世界角色才能互見朋友圈。",
         subTools: [
-            { name: "列出世界卷宗", description: "列出所有世界卷宗，含成员名单、关系线（带 relationId）与世界观描述。操作前建议先看。", parameterSchema: LIST_CHARACTER_WORLDS_SCHEMA },
-            { name: "创建世界卷宗", description: "新建一个世界卷宗（如：现代都市 / 仙侠界），初始为空，之后用「移动角色到世界」把角色放进去。", parameterSchema: CREATE_CHARACTER_WORLD_SCHEMA },
-            { name: "重命名世界卷宗", description: "修改某个世界卷宗的名字（默认世界不可改名）。", parameterSchema: RENAME_CHARACTER_WORLD_SCHEMA },
-            { name: "更新世界描述", description: "写入或修改某个世界卷宗的世界观描述，会注入该世界所有角色的上下文。", parameterSchema: UPDATE_CHARACTER_WORLD_DESC_SCHEMA },
-            { name: "删除世界卷宗", description: "删除某个世界卷宗（默认世界不可删除），其成员自动并回默认世界。", parameterSchema: DELETE_CHARACTER_WORLD_SCHEMA },
-            { name: "移动角色到世界", description: "把某个角色移入目标世界卷宗；角色会自动从原世界移出。", parameterSchema: MOVE_CHARACTER_TO_WORLD_SCHEMA },
-            { name: "添加关系", description: "在同一世界的两个角色之间拉一条关系线（如：A 是 B 的哥哥 / 宿敌 / 上司）。两个角色必须已在同一世界。", parameterSchema: ADD_CHARACTER_RELATION_SCHEMA },
-            { name: "删除关系", description: "剪断某条关系线，relationId 从「列出世界卷宗」获取。", parameterSchema: DELETE_CHARACTER_RELATION_SCHEMA },
+            { name: "列出世界卷宗", description: "列出所有世界卷宗，含成員名單、關係線（帶 relationId）與世界觀描述。操作前建議先看。", parameterSchema: LIST_CHARACTER_WORLDS_SCHEMA },
+            { name: "建立世界卷宗", description: "新建一個世界卷宗（如：現代都市 / 仙俠界），初始為空，之後用「移動角色到世界」把角色放進去。", parameterSchema: CREATE_CHARACTER_WORLD_SCHEMA },
+            { name: "重新命名世界卷宗", description: "修改某個世界卷宗的名字（預設世界不可改名）。", parameterSchema: RENAME_CHARACTER_WORLD_SCHEMA },
+            { name: "更新世界描述", description: "寫入或修改某個世界卷宗的世界觀描述，會注入該世界所有角色的上下文。", parameterSchema: UPDATE_CHARACTER_WORLD_DESC_SCHEMA },
+            { name: "刪除世界卷宗", description: "刪除某個世界卷宗（預設世界不可刪除），其成員自動並回預設世界。", parameterSchema: DELETE_CHARACTER_WORLD_SCHEMA },
+            { name: "移動角色到世界", description: "把某個角色移入目標世界卷宗；角色會自動從原世界移出。", parameterSchema: MOVE_CHARACTER_TO_WORLD_SCHEMA },
+            { name: "新增關係", description: "在同一世界的兩個角色之間拉一條關係線（如：A 是 B 的哥哥 / 宿敵 / 上司）。兩個角色必須已在同一世界。", parameterSchema: ADD_CHARACTER_RELATION_SCHEMA },
+            { name: "刪除關係", description: "剪斷某條關係線，relationId 從「列出世界卷宗」獲取。", parameterSchema: DELETE_CHARACTER_RELATION_SCHEMA },
         ],
         usageGuide: CHARACTER_WORLD_PROMPT,
     },
     {
         id: "worldbook_pack",
-        label: "世界书套件",
-        description: "管理世界书及其词条。一个世界书包含多个词条，每个词条可以是常驻或关键词触发。",
+        label: "世界書套件",
+        description: "管理世界書及其詞條。一個世界書包含多個詞條，每個詞條可以是常駐或關鍵詞觸發。",
         subTools: [
-            { name: "列出世界书", description: "不传 name 时列出所有世界书；传 name 时返回该世界书的词条列表（含 uid）。", parameterSchema: LIST_WORLDBOOKS_SCHEMA },
-            { name: "读取词条", description: "读取某个词条的完整内容。", parameterSchema: READ_WORLDBOOK_ENTRY_SCHEMA },
-            { name: "创建词条", description: "在世界书里新建词条。如果指定的世界书不存在会自动创建。content 推荐用 XML 标签包裹增强结构性。", parameterSchema: CREATE_WORLDBOOK_ENTRY_SCHEMA },
-            { name: "更新词条", description: "修改词条的某个字段（key/content/comment/constant/position）。", parameterSchema: UPDATE_WORLDBOOK_ENTRY_SCHEMA },
-            { name: "删除词条", description: "删除世界书里的某个词条。", parameterSchema: DELETE_WORLDBOOK_ENTRY_SCHEMA },
+            { name: "列出世界書", description: "不傳 name 時列出所有世界書；傳 name 時返回該世界書的詞條列表（含 uid）。", parameterSchema: LIST_WORLDBOOKS_SCHEMA },
+            { name: "讀取詞條", description: "讀取某個詞條的完整內容。", parameterSchema: READ_WORLDBOOK_ENTRY_SCHEMA },
+            { name: "建立詞條", description: "在世界書裡新建詞條。如果指定的世界書不存在會自動建立。content 推薦用 XML 標籤包裹增強結構性。", parameterSchema: CREATE_WORLDBOOK_ENTRY_SCHEMA },
+            { name: "更新詞條", description: "修改詞條的某個欄位（key/content/comment/constant/position）。", parameterSchema: UPDATE_WORLDBOOK_ENTRY_SCHEMA },
+            { name: "刪除詞條", description: "刪除世界書裡的某個詞條。", parameterSchema: DELETE_WORLDBOOK_ENTRY_SCHEMA },
         ],
         usageGuide: WORLDBOOK_PROMPT,
     },
     {
         id: "preset_pack",
-        label: "预设套件",
-        description: "管理 LLM 预设。预设分为剧情型(story)和通用型(general)；通用型基于内置预设克隆。每个预设包含多条 prompt，按顺序拼接成系统提示词。",
+        label: "預設套件",
+        description: "管理 LLM 預設。預設分為劇情型(story)和通用型(general)；通用型基於內建預設克隆。每個預設包含多條 prompt，按順序拼接成系統提示詞。",
         subTools: [
-            { name: "列出预设", description: "列出所有预设（含类型和是否内置）。", parameterSchema: LIST_PRESETS_SCHEMA },
-            { name: "读取预设", description: "读取某预设的条目列表（含每条的 promptIndex/name/tag/role/content 摘要前 100 字）。不返回完整内容，全量条目可能有数十条，省 token。需要看某条详情用「读取预设条目」。", parameterSchema: READ_PRESET_SCHEMA },
-            { name: "读取预设条目", description: "读取某预设中单条 prompt 的完整内容（按 promptIndex 定位）。", parameterSchema: READ_PRESET_PROMPT_SCHEMA },
-            { name: "创建剧情预设", description: "创建空白剧情预设。剧情预设没有内置模板，prompts 必须自己按 8 板块顺序填写（主人格→标记位→剧情指导→文风→防崩→附加→输出格式→COT）。", parameterSchema: CREATE_STORY_PRESET_SCHEMA },
-            { name: "克隆内置预设", description: "基于系统内置的通用预设克隆一份新预设（含 70+ 条 prompt 覆盖所有 app 模式）。克隆后通常用「更新预设条目」按需改 1-5 条。", parameterSchema: CLONE_BUILTIN_PRESET_SCHEMA },
-            { name: "复制预设", description: "深拷贝用户已有的某个预设做副本（保留所有条目+顺序+tag）。适合「基于现有 XX 预设做个变体」场景，剧情/通用预设都能复制。", parameterSchema: DUPLICATE_PRESET_SCHEMA },
-            { name: "添加预设条目", description: "向已有预设追加或插入一条 prompt，并同步 prompt_order。", parameterSchema: ADD_PRESET_PROMPT_SCHEMA },
-            { name: "更新预设条目", description: "修改预设中某条 prompt 的单个字段。", parameterSchema: UPDATE_PRESET_PROMPT_SCHEMA },
-            { name: "更新预设信息", description: "修改预设的 name 或 description。", parameterSchema: UPDATE_PRESET_INFO_SCHEMA },
+            { name: "列出預設", description: "列出所有預設（含型別和是否內建）。", parameterSchema: LIST_PRESETS_SCHEMA },
+            { name: "讀取預設", description: "讀取某預設的條目列表（含每條的 promptIndex/name/tag/role/content 摘要前 100 字）。不返回完整內容，全量條目可能有數十條，省 token。需要看某條詳情用「讀取預設條目」。", parameterSchema: READ_PRESET_SCHEMA },
+            { name: "讀取預設條目", description: "讀取某預設中單條 prompt 的完整內容（按 promptIndex 定位）。", parameterSchema: READ_PRESET_PROMPT_SCHEMA },
+            { name: "建立劇情預設", description: "建立空白劇情預設。劇情預設沒有內建模板，prompts 必須自己按 8 板塊順序填寫（主人格→標記位→劇情指導→文風→防崩→附加→輸出格式→COT）。", parameterSchema: CREATE_STORY_PRESET_SCHEMA },
+            { name: "克隆內建預設", description: "基於系統內建的通用預設克隆一份新預設（含 70+ 條 prompt 覆蓋所有 app 模式）。克隆後通常用「更新預設條目」按需改 1-5 條。", parameterSchema: CLONE_BUILTIN_PRESET_SCHEMA },
+            { name: "複製預設", description: "深複製使用者已有的某個預設做副本（保留所有條目+順序+tag）。適合「基於現有 XX 預設做個變體」場景，劇情/通用預設都能複製。", parameterSchema: DUPLICATE_PRESET_SCHEMA },
+            { name: "新增預設條目", description: "向已有預設追加或插入一條 prompt，並同步 prompt_order。", parameterSchema: ADD_PRESET_PROMPT_SCHEMA },
+            { name: "更新預設條目", description: "修改預設中某條 prompt 的單個欄位。", parameterSchema: UPDATE_PRESET_PROMPT_SCHEMA },
+            { name: "更新預設資訊", description: "修改預設的 name 或 description。", parameterSchema: UPDATE_PRESET_INFO_SCHEMA },
         ],
-        usageGuide: `${PRESET_PROMPT}\n\n=== 通用型预设（type=general）补充规则 ===\n${GENERAL_PRESET_PROMPT}`,
+        usageGuide: `${PRESET_PROMPT}\n\n=== 通用型預設（type=general）補充規則 ===\n${GENERAL_PRESET_PROMPT}`,
     },
     {
         id: "regex_pack",
-        label: "正则套件",
-        description: "管理正则规则组。每个组包含多条规则，每条规则定义查找/替换模式和应用范围。",
+        label: "正則套件",
+        description: "管理正則規則組。每個組包含多條規則，每條規則定義查詢/替換模式和應用範圍。",
         subTools: [
-            { name: "列出正则组", description: "列出所有正则组及其规则数量。", parameterSchema: LIST_REGEX_GROUPS_SCHEMA },
-            { name: "读取正则组", description: "读取某组的所有规则（含 rule id）。", parameterSchema: READ_REGEX_GROUP_SCHEMA },
-            { name: "创建正则组", description: "新建正则组并填入规则。", parameterSchema: CREATE_REGEX_GROUP_SCHEMA },
-            { name: "添加正则规则", description: "向现有组追加一条规则。", parameterSchema: ADD_REGEX_RULE_SCHEMA },
-            { name: "更新正则规则", description: "修改某规则的字段（updates 里传部分字段即可）。", parameterSchema: UPDATE_REGEX_RULE_SCHEMA },
+            { name: "列出正則組", description: "列出所有正則組及其規則數量。", parameterSchema: LIST_REGEX_GROUPS_SCHEMA },
+            { name: "讀取正則組", description: "讀取某組的所有規則（含 rule id）。", parameterSchema: READ_REGEX_GROUP_SCHEMA },
+            { name: "建立正則組", description: "新建正則組並填入規則。", parameterSchema: CREATE_REGEX_GROUP_SCHEMA },
+            { name: "新增正則規則", description: "向現有組追加一條規則。", parameterSchema: ADD_REGEX_RULE_SCHEMA },
+            { name: "更新正則規則", description: "修改某規則的欄位（updates 裡傳部分欄位即可）。", parameterSchema: UPDATE_REGEX_RULE_SCHEMA },
         ],
         usageGuide: REGEX_PROMPT,
     },
     {
         id: "status_bar_pack",
-        label: "线上聊天状态栏套件",
-        description: "为**线上聊天**（单聊 + 群聊）配置自定义状态栏：写一份输出契约（AI 每轮吐什么数据）+ 一段输出渲染（怎么把数据画成卡片），直接写入指定会话并启用，用户可在聊天信息页继续手改。不适用于线下模式、剧情、通话、朋友圈——那些场景只能用 [状态栏] + 正则的老办法。",
+        label: "線上聊天狀態列套件",
+        description: "為**線上聊天**（單聊 + 群聊）配置自定義狀態列：寫一份輸出契約（AI 每輪吐什麼資料）+ 一段輸出渲染（怎麼把資料畫成卡片），直接寫入指定會話並啟用，使用者可在聊天資訊頁繼續手改。不適用於線下模式、劇情、通話、朋友圈——那些場景只能用 [狀態列] + 正則的老辦法。",
         subTools: [
-            { name: "读取线上状态栏", description: "读取某会话当前的状态栏模式、契约、渲染与示例数据。改之前必读。不传会话名时用当前打开的会话。", parameterSchema: READ_STATUS_BAR_SCHEMA },
-            { name: "写线上状态栏", description: "把契约 + 渲染 + 示例数据写入指定会话并启用（自动置为自定义模式）。契约必须含成对的 [状态栏]/[/状态栏] 且不能用 {{char}}，否则工具会拒绝。", parameterSchema: WRITE_STATUS_BAR_SCHEMA },
-            { name: "预览线上状态栏", description: "在对话里弹窗预览该会话已写入的状态栏效果（用示例数据渲染），不离开聊天。", parameterSchema: PREVIEW_STATUS_BAR_SCHEMA },
+            { name: "讀取線上狀態列", description: "讀取某會話當前的狀態列模式、契約、渲染與示例資料。改之前必讀。不傳會話名時用當前開啟的會話。", parameterSchema: READ_STATUS_BAR_SCHEMA },
+            { name: "寫線上狀態列", description: "把契約 + 渲染 + 示例資料寫入指定會話並啟用（自動置為自定義模式）。契約必須含成對的 [狀態列]/[/狀態列] 且不能用 {{char}}，否則工具會拒絕。", parameterSchema: WRITE_STATUS_BAR_SCHEMA },
+            { name: "預覽線上狀態列", description: "在對話裡彈窗預覽該會話已寫入的狀態列效果（用示例資料渲染），不離開聊天。", parameterSchema: PREVIEW_STATUS_BAR_SCHEMA },
         ],
         usageGuide: STATUS_BAR_PROMPT,
     },
     {
         id: "meeting_invite_pack",
-        label: "邀请见面卡片套件",
-        description: "让小卷为全局私聊制作邀请见面卡片：支持完整 HTML/CSS/JS、触发契约、示例数据与真实沙盒预览。保存后所有私聊共用，用户仍可在全局聊天信息里继续修改。",
+        label: "邀請見面卡片套件",
+        description: "讓小卷為全域性私聊製作邀請見面卡片：支援完整 HTML/CSS/JS、觸發契約、示例資料與真實沙盒預覽。儲存後所有私聊共用，使用者仍可在全域性聊天資訊裡繼續修改。",
         subTools: [
-            { name: "读取邀请见面卡片", description: "读取当前全局邀请见面卡片的模式、触发契约、完整 HTML 渲染与示例数据。修改前必读。", parameterSchema: READ_MEETING_INVITE_SCHEMA },
-            { name: "写邀请见面卡片", description: "写入触发契约 + 完整 HTML/CSS/JS + 示例数据并启用。HTML 中必须保留可交互的同意/拒绝 data-meeting-action。", parameterSchema: WRITE_MEETING_INVITE_SCHEMA },
-            { name: "预览邀请见面卡片", description: "在小卷对话中弹窗运行已保存的 HTML 邀请卡片，不离开当前页面。", parameterSchema: PREVIEW_MEETING_INVITE_SCHEMA },
+            { name: "讀取邀請見面卡片", description: "讀取當前全域性邀請見面卡片的模式、觸發契約、完整 HTML 渲染與示例資料。修改前必讀。", parameterSchema: READ_MEETING_INVITE_SCHEMA },
+            { name: "寫邀請見面卡片", description: "寫入觸發契約 + 完整 HTML/CSS/JS + 示例資料並啟用。HTML 中必須保留可互動的同意/拒絕 data-meeting-action。", parameterSchema: WRITE_MEETING_INVITE_SCHEMA },
+            { name: "預覽邀請見面卡片", description: "在小卷對話中彈窗執行已儲存的 HTML 邀請卡片，不離開當前頁面。", parameterSchema: PREVIEW_MEETING_INVITE_SCHEMA },
         ],
         usageGuide: MEETING_INVITE_PROMPT,
     },
     {
         id: "story_scheme_pack",
-        label: "剧情方案套件",
-        description: "管理**剧情 APP** 的「状态栏方案」与「小剧场方案」：方案保存在公用仓库（所有角色共享），每个角色可单独选择启用哪一套（输出契约 + HTML 渲染 + 示例数据）。状态栏内容进入下一轮上下文，小剧场默认仅展示。只覆盖剧情 APP；线上聊天的状态栏用「线上聊天状态栏套件」。",
+        label: "劇情方案套件",
+        description: "管理**劇情 APP** 的「狀態列方案」與「小劇場方案」：方案儲存在公用倉庫（所有角色共享），每個角色可單獨選擇啟用哪一套（輸出契約 + HTML 渲染 + 示例資料）。狀態列內容進入下一輪上下文，小劇場預設僅展示。只覆蓋劇情 APP；線上聊天的狀態列用「線上聊天狀態列套件」。",
         subTools: [
-            { name: "列出剧情方案", description: "列出公用仓库里的全部状态栏方案与小剧场方案（含方案名、该角色是否启用、契约摘要）。修改前先看。不传会话名时用当前打开的剧情会话。", parameterSchema: LIST_STORY_SCHEMES_SCHEMA },
-            { name: "读取剧情方案", description: "读取某方案的完整契约、渲染与示例数据。不传方案名时读当前启用的方案。", parameterSchema: READ_STORY_SCHEME_SCHEMA },
-            { name: "创建剧情方案", description: "在公用仓库新建一套状态栏或小剧场方案（所有角色可用），默认为该角色立即启用。契约必须含与类别对应的 <story_status>/<story_theater> 标签，否则工具会拒绝。", parameterSchema: CREATE_STORY_SCHEME_SCHEMA },
-            { name: "更新剧情方案", description: "修改公用仓库里某方案的名字/契约/渲染/示例（只传要改的字段；全角色共享，会影响所有启用它的角色），或把它设为该角色当前启用的方案。", parameterSchema: UPDATE_STORY_SCHEME_SCHEMA },
-            { name: "删除剧情方案", description: "从公用仓库删除某套方案；每个类别至少保留一个方案，最后一个不可删；原本启用它的角色会自动切换到剩余首个方案。", parameterSchema: DELETE_STORY_SCHEME_SCHEMA },
+            { name: "列出劇情方案", description: "列出公用倉庫裡的全部狀態列方案與小劇場方案（含方案名、該角色是否啟用、契約摘要）。修改前先看。不傳會話名時用當前開啟的劇情會話。", parameterSchema: LIST_STORY_SCHEMES_SCHEMA },
+            { name: "讀取劇情方案", description: "讀取某方案的完整契約、渲染與示例資料。不傳方案名時讀當前啟用的方案。", parameterSchema: READ_STORY_SCHEME_SCHEMA },
+            { name: "建立劇情方案", description: "在公用倉庫新建一套狀態列或小劇場方案（所有角色可用），預設為該角色立即啟用。契約必須含與類別對應的 <story_status>/<story_theater> 標籤，否則工具會拒絕。", parameterSchema: CREATE_STORY_SCHEME_SCHEMA },
+            { name: "更新劇情方案", description: "修改公用倉庫裡某方案的名字/契約/渲染/示例（只傳要改的欄位；全形色共享，會影響所有啟用它的角色），或把它設為該角色當前啟用的方案。", parameterSchema: UPDATE_STORY_SCHEME_SCHEMA },
+            { name: "刪除劇情方案", description: "從公用倉庫刪除某套方案；每個類別至少保留一個方案，最後一個不可刪；原本啟用它的角色會自動切換到剩餘首個方案。", parameterSchema: DELETE_STORY_SCHEME_SCHEMA },
         ],
         usageGuide: STORY_SCHEME_PROMPT,
     },
     {
         id: "widget_pack",
-        label: "桌面组件套件",
-        description: "创建 / 更新 / 预览 / 摆放 DIY 桌面组件（自包含 HTML，沙箱渲染）。更新后桌面实时热更新，适合小步迭代。",
+        label: "桌面元件套件",
+        description: "建立 / 更新 / 預覽 / 擺放 DIY 桌面元件（自包含 HTML，沙箱渲染）。更新後桌面即時熱更新，適合小步迭代。",
         subTools: [
-            { name: "列出组件目录", description: "列出内置组件与 DIY 组件模板（含 templateId、尺寸、模式）。", parameterSchema: LIST_WIDGET_CATALOG_SCHEMA },
-            { name: "查看桌面布局", description: "查看某一页 6x4 网格的占用情况和该页组件实例列表（含实例 id）。", parameterSchema: READ_DESKTOP_LAYOUT_SCHEMA },
-            { name: "创建DIY组件", description: "用完整 HTML 新建 DIY 组件模板，默认自动摆上桌面空位。", parameterSchema: CREATE_DIY_WIDGET_SCHEMA },
-            { name: "更新DIY组件", description: "修改 DIY 模板的名称/尺寸/HTML；桌面上的实例实时热更新。", parameterSchema: UPDATE_DIY_WIDGET_SCHEMA },
-            { name: "预览DIY组件", description: "在对话里弹窗预览某个 DIY 模板的当前效果，不离开聊天。", parameterSchema: PREVIEW_DIY_WIDGET_SCHEMA },
-            { name: "摆放组件", description: "把 DIY 模板或内置组件摆上桌面；不传行列时自动找空位。", parameterSchema: PLACE_WIDGET_SCHEMA },
-            { name: "移除DIY组件", description: "把 DIY 实例移下桌面，或删除 DIY 模板（连同其所有桌面实例）。", parameterSchema: REMOVE_DIY_WIDGET_SCHEMA },
+            { name: "列出元件目錄", description: "列出內建元件與 DIY 元件模板（含 templateId、尺寸、模式）。", parameterSchema: LIST_WIDGET_CATALOG_SCHEMA },
+            { name: "檢視桌面佈局", description: "檢視某一頁 6x4 網格的佔用情況和該頁元件例項列表（含例項 id）。", parameterSchema: READ_DESKTOP_LAYOUT_SCHEMA },
+            { name: "建立DIY元件", description: "用完整 HTML 新建 DIY 元件模板，預設自動擺上桌面空位。", parameterSchema: CREATE_DIY_WIDGET_SCHEMA },
+            { name: "更新DIY元件", description: "修改 DIY 模板的名稱/尺寸/HTML；桌面上的例項即時熱更新。", parameterSchema: UPDATE_DIY_WIDGET_SCHEMA },
+            { name: "預覽DIY元件", description: "在對話裡彈窗預覽某個 DIY 模板的當前效果，不離開聊天。", parameterSchema: PREVIEW_DIY_WIDGET_SCHEMA },
+            { name: "擺放元件", description: "把 DIY 模板或內建元件擺上桌面；不傳行列時自動找空位。", parameterSchema: PLACE_WIDGET_SCHEMA },
+            { name: "移除DIY元件", description: "把 DIY 例項移下桌面，或刪除 DIY 模板（連同其所有桌面例項）。", parameterSchema: REMOVE_DIY_WIDGET_SCHEMA },
         ],
         usageGuide: WIDGET_PROMPT,
     },
     {
         id: "mixology_pack",
-        label: "独家特调套件",
-        description: "管理「独家特调」App（调酒式角色扮演）的酒柜材料与配方：12 类材料（角色卡/面具/序言/基底/风味/杯型/苦精/小票/外观/尾调/滤网/机括）的创建修改、配方调制，以及机括调外部接口用的连接器。与聊天系统的角色卡完全无关。写代码类材料前必须先 读取制作说明。",
+        label: "獨家特調套件",
+        description: "管理「獨家特調」App（調酒式角色扮演）的酒櫃材料與配方：12 類材料（角色卡/面具/序言/基底/風味/杯型/苦精/小票/外觀/尾調/濾網/機括）的建立修改、配方調變，以及機括調外部介面用的聯結器。與聊天系統的角色卡完全無關。寫程式碼類材料前必須先 讀取製作說明。",
         subTools: [
-            { name: "列出酒柜", description: "列出酒柜材料与官方出厂件（含 id/种类/来源），不传 kind 时附配方清单。", parameterSchema: MIX_LIST_CABINET_SCHEMA },
-            { name: "读取材料", description: "按 id 或名字读取一件材料的完整字段。导入的他人角色卡正文封存，只回元信息。", parameterSchema: MIX_READ_MATERIAL_SCHEMA },
-            { name: "读取制作说明", description: "获取某类材料的完整制作规格（机制约束 + 质量要求 + 字段对照）。新建小票/尾调/机括/带画布的角色卡之前必读。", parameterSchema: MIX_READ_CRAFT_SPEC_SCHEMA },
-            { name: "创建材料", description: "新建一件材料入柜。字段按 kind 取用（见各字段说明），执行器会按类校验并给出精确报错。", parameterSchema: MIX_CREATE_MATERIAL_SCHEMA },
-            { name: "更新材料", description: "增量修改一件自建材料（只传要改的字段）。官方件与导入件不可改。", parameterSchema: MIX_UPDATE_MATERIAL_SCHEMA },
-            { name: "保存配方", description: "把酒柜/官方材料按槽位配成一杯特调（可设生效条件），用户在吧台即可选它开局。", parameterSchema: MIX_SAVE_RECIPE_SCHEMA },
-            { name: "列出连接器", description: "列出用户本机的连接器（机括 mix.call 用的外部接口：名字/地址/密钥是否已填）与可用预设。密钥值不会返回。", parameterSchema: MIX_LIST_CONNECTORS_SCHEMA },
-            { name: "创建连接器", description: "替用户建一个连接器：传 preset 一键生成（如 MiniMax 语音），或自己给 url/headers/body。密钥留占位，由用户到酒柜「连接器」里填。", parameterSchema: MIX_SAVE_CONNECTOR_SCHEMA },
-            { name: "删除连接器", description: "按名字删除一个连接器。", parameterSchema: MIX_DELETE_CONNECTOR_SCHEMA },
+            { name: "列出酒櫃", description: "列出酒櫃材料與官方出廠件（含 id/種類/來源），不傳 kind 時附配方清單。", parameterSchema: MIX_LIST_CABINET_SCHEMA },
+            { name: "讀取材料", description: "按 id 或名字讀取一件材料的完整欄位。匯入的他人角色卡正文封存，只回元資訊。", parameterSchema: MIX_READ_MATERIAL_SCHEMA },
+            { name: "讀取製作說明", description: "獲取某類材料的完整製作規格（機制約束 + 質量要求 + 欄位對照）。新建小票/尾調/機括/帶畫布的角色卡之前必讀。", parameterSchema: MIX_READ_CRAFT_SPEC_SCHEMA },
+            { name: "建立材料", description: "新建一件材料入櫃。欄位按 kind 取用（見各欄位說明），執行器會按類校驗並給出精確報錯。", parameterSchema: MIX_CREATE_MATERIAL_SCHEMA },
+            { name: "更新材料", description: "增量修改一件自建材料（只傳要改的欄位）。官方件與匯入件不可改。", parameterSchema: MIX_UPDATE_MATERIAL_SCHEMA },
+            { name: "儲存配方", description: "把酒櫃/官方材料按槽位配成一杯特調（可設生效條件），使用者在吧檯即可選它開局。", parameterSchema: MIX_SAVE_RECIPE_SCHEMA },
+            { name: "列出聯結器", description: "列出使用者本機的聯結器（機括 mix.call 用的外部介面：名字/地址/金鑰是否已填）與可用預設。金鑰值不會返回。", parameterSchema: MIX_LIST_CONNECTORS_SCHEMA },
+            { name: "建立聯結器", description: "替使用者建一個聯結器：傳 preset 一鍵生成（如 MiniMax 語音），或自己給 url/headers/body。金鑰留佔位，由使用者到酒櫃「聯結器」裡填。", parameterSchema: MIX_SAVE_CONNECTOR_SCHEMA },
+            { name: "刪除聯結器", description: "按名字刪除一個聯結器。", parameterSchema: MIX_DELETE_CONNECTOR_SCHEMA },
         ],
         usageGuide: MIXOLOGY_PROMPT,
     },
 ];
 
-// 导航是独立工具（不在套件里），直接暴露
+// 導航是獨立工具（不在套件裡），直接暴露
 export const MASCOT_NAVIGATE_TOOL: MascotSubTool = {
-    name: "导航",
-    description: "跳转到手机里指定页面。subpage 仅在 page=settings 时生效。",
+    name: "導航",
+    description: "跳轉到手機裡指定頁面。subpage 僅在 page=settings 時生效。",
     parameterSchema: NAVIGATE_SCHEMA,
 };
 
-// ── 文本协议下的工具列表渲染 ─────────────────────────────
+// ── 文本協議下的工具列表渲染 ─────────────────────────────
 
-/** 紧凑工具列表（每轮都注入到 system prompt） */
+/** 緊湊工具列表（每輪都注入到 system prompt） */
 export function buildMascotToolsListPrompt(): string {
     const lines: string[] = [];
     lines.push("===== 你的工具 =====");
-    lines.push("以下工具按套件分组。需要使用某套件时，先调用 `展开[套件名]套件` 获取详细动作说明，再执行具体动作。");
+    lines.push("以下工具按套件分組。需要使用某套件時，先呼叫 `展開[套件名]套件` 獲取詳細動作說明，再執行具體動作。");
     lines.push("");
     for (const pkg of MASCOT_TOOL_PACKAGES) {
         lines.push(`【${pkg.label}】${pkg.description}`);
     }
-    // 导航工具不在套件里，schema 直接在这里展开（只一个工具，省得用 [获取指令] 再加载）
-    lines.push("【独立工具】导航 — 跳转到指定页面，可直接调用。");
-    lines.push("  参数：");
-    lines.push("    · page (必填) — 页面名。可选值：chat / characters / story / vnmode / moments / calendar / music / resources / settings");
-    lines.push("    · subpage (可选) — 子页面（仅 page=settings 时有效）。可选值：presets / worldbook / regex / api / voice / binding / data / identity");
-    lines.push("  调用：[执行动作:导航({\"page\":\"chat\"})] 或 [执行动作:导航({\"page\":\"settings\",\"subpage\":\"presets\"})]");
+    // 導航工具不在套件裡，schema 直接在這裡展開（只一個工具，省得用 [獲取指令] 再載入）
+    lines.push("【獨立工具】導航 — 跳轉到指定頁面，可直接呼叫。");
+    lines.push("  引數：");
+    lines.push("    · page (必填) — 頁面名。可選值：chat / characters / story / vnmode / moments / calendar / music / resources / settings");
+    lines.push("    · subpage (可選) — 子頁面（僅 page=settings 時有效）。可選值：presets / worldbook / regex / api / voice / binding / data / identity");
+    lines.push("  呼叫：[執行動作:導航({\"page\":\"chat\"})] 或 [執行動作:導航({\"page\":\"settings\",\"subpage\":\"presets\"})]");
     lines.push("");
-    lines.push("===== 调用规则 =====");
-    lines.push("· 展开套件：使用 [获取指令:套件名] 格式，例如 [获取指令:CSS样式套件]");
-    lines.push("· 执行动作：使用 [执行动作:动作名({\"参数\":\"值\"})] 格式，例如 [执行动作:读取CSS({\"location\":\"chat_session\"})]");
-    lines.push("· 同时展开的套件最多 2 个，超过会自动淘汰最旧的");
-    lines.push("· 不需要工具时直接回复文字，正常聊天");
-    lines.push("· 重要：调用动作时，回复文本里**不要复述**动作参数的内容（比如不要把 persona 完整文本再写一遍），回复只用一两句话简短说明你在做什么");
+    lines.push("===== 呼叫規則 =====");
+    lines.push("· 展開套件：使用 [獲取指令:套件名] 格式，例如 [獲取指令:CSS樣式套件]");
+    lines.push("· 執行動作：使用 [執行動作:動作名({\"引數\":\"值\"})] 格式，例如 [執行動作:讀取CSS({\"location\":\"chat_session\"})]");
+    lines.push("· 同時展開的套件最多 2 個，超過會自動淘汰最舊的");
+    lines.push("· 不需要工具時直接回覆文字，正常聊天");
+    lines.push("· 重要：呼叫動作時，回覆文本里**不要複述**動作引數的內容（比如不要把 persona 完整文本再寫一遍），回覆只用一兩句話簡短說明你在做什麼");
     return lines.join("\n");
 }
 
-/** 套件展开后的详细 schema（用于 [获取指令] 响应） */
+/** 套件展開後的詳細 schema（用於 [獲取指令] 響應） */
 export function buildMascotPackageSchemaPrompt(packageLabel: string, protocol: "text" | "native" = "text"): string {
     const pkg = MASCOT_TOOL_PACKAGES.find(p => p.label === packageLabel || p.id === packageLabel);
     if (!pkg) return `（找不到套件：${packageLabel}）`;
 
     const lines: string[] = [];
-    lines.push(`【${pkg.label}】动作详解`);
+    lines.push(`【${pkg.label}】動作詳解`);
     lines.push(pkg.description);
     lines.push("");
     for (const tool of pkg.subTools) {
         lines.push(`◆ ${tool.name}`);
-        lines.push(`  说明：${tool.description}`);
+        lines.push(`  說明：${tool.description}`);
         const params = (tool.parameterSchema as Record<string, unknown>).properties as Record<string, Record<string, unknown>> | undefined;
         const required = (tool.parameterSchema as Record<string, unknown>).required as string[] | undefined;
         if (params && Object.keys(params).length > 0) {
-            lines.push(`  参数：`);
+            lines.push(`  引數：`);
             for (const [paramName, paramDef] of Object.entries(params)) {
-                const isRequired = required?.includes(paramName) ? "必填" : "可选";
-                const enumStr = paramDef.enum ? `（枚举：${(paramDef.enum as unknown[]).join("/")}）` : "";
+                const isRequired = required?.includes(paramName) ? "必填" : "可選";
+                const enumStr = paramDef.enum ? `（列舉：${(paramDef.enum as unknown[]).join("/")}）` : "";
                 lines.push(`    · ${paramName} (${paramDef.type}, ${isRequired})${enumStr} — ${paramDef.description || ""}`);
             }
         } else {
-            lines.push(`  参数：无`);
+            lines.push(`  引數：無`);
         }
-        // 文本协议下展示 [执行动作:...] 语法；原生协议下 LLM 已经能直接看 tool schema，不需要这一行
+        // 文本協議下展示 [執行動作:...] 語法；原生協議下 LLM 已經能直接看 tool schema，不需要這一行
         if (protocol === "text") {
-            lines.push(`  调用：[执行动作:${tool.name}(${formatExampleArgs(tool.parameterSchema)})]`);
+            lines.push(`  呼叫：[執行動作:${tool.name}(${formatExampleArgs(tool.parameterSchema)})]`);
         }
         lines.push("");
     }
     if (pkg.usageGuide) {
-        lines.push("===== 写作指南 =====");
+        lines.push("===== 寫作指南 =====");
         lines.push(pkg.usageGuide);
     }
     return lines.join("\n");
@@ -1339,80 +1339,80 @@ function numberOption(value: unknown, fallback: number): number {
 }
 
 
-// ── 原生协议下的工具定义 ─────────────────────────────────
+// ── 原生協議下的工具定義 ─────────────────────────────────
 
 const MASCOT_NATIVE_TOOL_NAMES: Record<string, string> = {
-    "导航": "mascot_navigate",
-    "读取CSS": "mascot_read_css",
-    "覆写CSS": "mascot_write_css",
+    "導航": "mascot_navigate",
+    "讀取CSS": "mascot_read_css",
+    "覆寫CSS": "mascot_write_css",
     "清除CSS": "mascot_clear_css",
-    "读取线上状态栏": "mascot_read_status_bar",
-    "写线上状态栏": "mascot_write_status_bar",
-    "预览线上状态栏": "mascot_preview_status_bar",
-    "读取邀请见面卡片": "mascot_read_meeting_invite_card",
-    "写邀请见面卡片": "mascot_write_meeting_invite_card",
-    "预览邀请见面卡片": "mascot_preview_meeting_invite_card",
-    "列出剧情方案": "mascot_list_story_schemes",
-    "读取剧情方案": "mascot_read_story_scheme",
-    "创建剧情方案": "mascot_create_story_scheme",
-    "更新剧情方案": "mascot_update_story_scheme",
-    "删除剧情方案": "mascot_delete_story_scheme",
-    "生成图像素材": "mascot_generate_css_asset",
-    "列出用户图片": "mascot_list_user_images",
-    "导入用户图片为素材": "mascot_import_user_image_asset",
+    "讀取線上狀態列": "mascot_read_status_bar",
+    "寫線上狀態列": "mascot_write_status_bar",
+    "預覽線上狀態列": "mascot_preview_status_bar",
+    "讀取邀請見面卡片": "mascot_read_meeting_invite_card",
+    "寫邀請見面卡片": "mascot_write_meeting_invite_card",
+    "預覽邀請見面卡片": "mascot_preview_meeting_invite_card",
+    "列出劇情方案": "mascot_list_story_schemes",
+    "讀取劇情方案": "mascot_read_story_scheme",
+    "建立劇情方案": "mascot_create_story_scheme",
+    "更新劇情方案": "mascot_update_story_scheme",
+    "刪除劇情方案": "mascot_delete_story_scheme",
+    "生成影像素材": "mascot_generate_css_asset",
+    "列出使用者圖片": "mascot_list_user_images",
+    "匯入使用者圖片為素材": "mascot_import_user_image_asset",
     "去底透明": "mascot_remove_css_asset_background",
     "裁切素材": "mascot_crop_css_asset",
-    "压缩转换素材": "mascot_convert_css_asset",
-    "列出读取素材": "mascot_read_css_asset",
-    "上传图床": "mascot_upload_css_asset",
-    "校准九宫格": "mascot_calibrate_nine_slice",
-    "列出酒柜": "mascot_mix_list_cabinet",
-    "读取材料": "mascot_mix_read_material",
-    "读取制作说明": "mascot_mix_read_craft_spec",
-    "创建材料": "mascot_mix_create_material",
+    "壓縮轉換素材": "mascot_convert_css_asset",
+    "列出讀取素材": "mascot_read_css_asset",
+    "上傳圖床": "mascot_upload_css_asset",
+    "校準九宮格": "mascot_calibrate_nine_slice",
+    "列出酒櫃": "mascot_mix_list_cabinet",
+    "讀取材料": "mascot_mix_read_material",
+    "讀取製作說明": "mascot_mix_read_craft_spec",
+    "建立材料": "mascot_mix_create_material",
     "更新材料": "mascot_mix_update_material",
-    "保存配方": "mascot_mix_save_recipe",
-    "列出连接器": "mascot_mix_list_connectors",
-    "创建连接器": "mascot_mix_save_connector",
-    "删除连接器": "mascot_mix_delete_connector",
-    "生成九宫格CSS": "mascot_build_nine_slice_css",
-    "读取角色": "mascot_read_character",
-    "创建角色": "mascot_create_character",
-    "更新角色字段": "mascot_update_character_field",
+    "儲存配方": "mascot_mix_save_recipe",
+    "列出聯結器": "mascot_mix_list_connectors",
+    "建立聯結器": "mascot_mix_save_connector",
+    "刪除聯結器": "mascot_mix_delete_connector",
+    "生成九宮格CSS": "mascot_build_nine_slice_css",
+    "讀取角色": "mascot_read_character",
+    "建立角色": "mascot_create_character",
+    "更新角色欄位": "mascot_update_character_field",
     "列出世界卷宗": "mascot_list_character_worlds",
-    "创建世界卷宗": "mascot_create_character_world",
-    "重命名世界卷宗": "mascot_rename_character_world",
+    "建立世界卷宗": "mascot_create_character_world",
+    "重新命名世界卷宗": "mascot_rename_character_world",
     "更新世界描述": "mascot_update_character_world_description",
-    "删除世界卷宗": "mascot_delete_character_world",
-    "移动角色到世界": "mascot_move_character_to_world",
-    "添加关系": "mascot_add_character_relation",
-    "删除关系": "mascot_delete_character_relation",
-    "列出世界书": "mascot_list_worldbooks",
-    "读取词条": "mascot_read_worldbook_entry",
-    "创建词条": "mascot_create_worldbook_entry",
-    "更新词条": "mascot_update_worldbook_entry",
-    "删除词条": "mascot_delete_worldbook_entry",
-    "列出预设": "mascot_list_presets",
-    "读取预设": "mascot_read_preset",
-    "读取预设条目": "mascot_read_preset_prompt",
-    "创建剧情预设": "mascot_create_story_preset",
-    "克隆内置预设": "mascot_clone_builtin_preset",
-    "复制预设": "mascot_duplicate_preset",
-    "添加预设条目": "mascot_add_preset_prompt",
-    "更新预设条目": "mascot_update_preset_prompt",
-    "更新预设信息": "mascot_update_preset_info",
-    "列出正则组": "mascot_list_regex_groups",
-    "读取正则组": "mascot_read_regex_group",
-    "创建正则组": "mascot_create_regex_group",
-    "添加正则规则": "mascot_add_regex_rule",
-    "更新正则规则": "mascot_update_regex_rule",
-    "列出组件目录": "mascot_list_widget_catalog",
-    "查看桌面布局": "mascot_read_desktop_layout",
-    "创建DIY组件": "mascot_create_diy_widget",
-    "更新DIY组件": "mascot_update_diy_widget",
-    "预览DIY组件": "mascot_preview_diy_widget",
-    "摆放组件": "mascot_place_widget",
-    "移除DIY组件": "mascot_remove_diy_widget",
+    "刪除世界卷宗": "mascot_delete_character_world",
+    "移動角色到世界": "mascot_move_character_to_world",
+    "新增關係": "mascot_add_character_relation",
+    "刪除關係": "mascot_delete_character_relation",
+    "列出世界書": "mascot_list_worldbooks",
+    "讀取詞條": "mascot_read_worldbook_entry",
+    "建立詞條": "mascot_create_worldbook_entry",
+    "更新詞條": "mascot_update_worldbook_entry",
+    "刪除詞條": "mascot_delete_worldbook_entry",
+    "列出預設": "mascot_list_presets",
+    "讀取預設": "mascot_read_preset",
+    "讀取預設條目": "mascot_read_preset_prompt",
+    "建立劇情預設": "mascot_create_story_preset",
+    "克隆內建預設": "mascot_clone_builtin_preset",
+    "複製預設": "mascot_duplicate_preset",
+    "新增預設條目": "mascot_add_preset_prompt",
+    "更新預設條目": "mascot_update_preset_prompt",
+    "更新預設資訊": "mascot_update_preset_info",
+    "列出正則組": "mascot_list_regex_groups",
+    "讀取正則組": "mascot_read_regex_group",
+    "建立正則組": "mascot_create_regex_group",
+    "新增正則規則": "mascot_add_regex_rule",
+    "更新正則規則": "mascot_update_regex_rule",
+    "列出元件目錄": "mascot_list_widget_catalog",
+    "檢視桌面佈局": "mascot_read_desktop_layout",
+    "建立DIY元件": "mascot_create_diy_widget",
+    "更新DIY元件": "mascot_update_diy_widget",
+    "預覽DIY元件": "mascot_preview_diy_widget",
+    "擺放元件": "mascot_place_widget",
+    "移除DIY元件": "mascot_remove_diy_widget",
 };
 
 const MASCOT_NATIVE_LOADER_NAMES: Record<string, string> = {
@@ -1442,22 +1442,22 @@ export function getMascotNativeLoaderName(packageId: string): string {
     return name;
 }
 
-/** 根据已展开的套件 id，构建原生 LLM 工具定义列表 */
+/** 根據已展開的套件 id，構建原生 LLM 工具定義列表 */
 export function getMascotNativeToolDefinitions(expandedPackageIds: string[] = []): LlmToolDefinition[] {
     const defs: LlmToolDefinition[] = [];
 
-    // 导航工具：始终暴露
+    // 導航工具：始終暴露
     defs.push({
         name: getMascotNativeToolName(MASCOT_NAVIGATE_TOOL.name),
         description: MASCOT_NAVIGATE_TOOL.description,
         parameters: MASCOT_NAVIGATE_TOOL.parameterSchema,
     });
 
-    // 每个套件先暴露一个 loader（除非已展开）
+    // 每個套件先暴露一個 loader（除非已展開）
     const expanded = new Set(expandedPackageIds);
     for (const pkg of MASCOT_TOOL_PACKAGES) {
         if (expanded.has(pkg.id)) {
-            // 已展开 → 暴露所有子工具
+            // 已展開 → 暴露所有子工具
             for (const tool of pkg.subTools) {
                 defs.push({
                     name: getMascotNativeToolName(tool.name),
@@ -1466,15 +1466,15 @@ export function getMascotNativeToolDefinitions(expandedPackageIds: string[] = []
                 });
             }
         } else {
-            // 未展开 → 暴露 loader
-            // 注：properties 故意带一个无意义可选字段，避免某些 provider（如 Gemini）把空 args 视为未初始化的 protobuf Struct 而拒绝。
+            // 未展開 → 暴露 loader
+            // 注：properties 故意帶一個無意義可選欄位，避免某些 provider（如 Gemini）把空 args 視為未初始化的 protobuf Struct 而拒絕。
             defs.push({
                 name: getMascotNativeLoaderName(pkg.id),
-                description: `展开「${pkg.label}」动作说明。${pkg.description}`,
+                description: `展開「${pkg.label}」動作說明。${pkg.description}`,
                 parameters: {
                     type: "object",
                     properties: {
-                        reason: { type: "string", description: "可选：为什么要展开这个套件" },
+                        reason: { type: "string", description: "可選：為什麼要展開這個套件" },
                     },
                     additionalProperties: false,
                 },
@@ -1484,7 +1484,7 @@ export function getMascotNativeToolDefinitions(expandedPackageIds: string[] = []
     return defs;
 }
 
-/** 原生工具名 → 中文工具名映射（用于将 LLM 调用转回中文工具名执行） */
+/** 原生工具名 → 中文工具名對映（用於將 LLM 呼叫轉回中文工具名執行） */
 export function buildMascotNativeNameMap(): Map<string, string> {
     const map = new Map<string, string>();
     map.set(getMascotNativeToolName(MASCOT_NAVIGATE_TOOL.name), MASCOT_NAVIGATE_TOOL.name);
@@ -1497,119 +1497,119 @@ export function buildMascotNativeNameMap(): Map<string, string> {
     return map;
 }
 
-// ── 工具执行器 ────────────────────────────────────────
+// ── 工具執行器 ────────────────────────────────────────
 
 export type MascotToolContext = {
     pageContext: MascotPageContext;
     history?: CssAssetUserImageHistoryMessage[];
-    /** 同一条用户消息触发的整轮任务共享，用于保证每个角色只备份一次。 */
+    /** 同一條使用者訊息觸發的整輪任務共享，用於保證每個角色只備份一次。 */
     characterBackupIds?: Set<string>;
 };
 
-/** 执行小卷工具调用 */
+/** 執行小卷工具呼叫 */
 export async function executeMascotToolCall(call: ToolCall, ctx: MascotToolContext): Promise<ToolResult> {
     try {
         switch (call.name) {
             // ─── CSS ───
-            case "读取CSS": return await handleReadCss(call.args, ctx);
-            case "覆写CSS": return await handleOverwriteCss(call.args, ctx);
+            case "讀取CSS": case "读取CSS": return await handleReadCss(call.args, ctx);
+            case "覆寫CSS": case "覆写CSS": return await handleOverwriteCss(call.args, ctx);
             case "清除CSS": return await handleClearCss(call.args, ctx);
-            // ─── 线上聊天状态栏 ───
-            case "读取线上状态栏": return await handleReadStatusBar(call.args, ctx);
-            case "写线上状态栏": return await handleWriteStatusBar(call.args, ctx);
-            case "预览线上状态栏": return await handlePreviewStatusBar(call.args, ctx);
-            // ─── 全局私聊邀请见面卡片 ───
-            case "读取邀请见面卡片": return await handleReadMeetingInviteCard();
-            case "写邀请见面卡片": return await handleWriteMeetingInviteCard(call.args);
-            case "预览邀请见面卡片": return await handlePreviewMeetingInviteCard();
+            // ─── 線上聊天狀態列 ───
+            case "讀取線上狀態列": case "读取线上状态栏": return await handleReadStatusBar(call.args, ctx);
+            case "寫線上狀態列": case "写线上状态栏": return await handleWriteStatusBar(call.args, ctx);
+            case "預覽線上狀態列": case "预览线上状态栏": return await handlePreviewStatusBar(call.args, ctx);
+            // ─── 全域性私聊邀請見面卡片 ───
+            case "讀取邀請見面卡片": case "读取邀请见面卡片": return await handleReadMeetingInviteCard();
+            case "寫邀請見面卡片": return await handleWriteMeetingInviteCard(call.args);
+            case "預覽邀請見面卡片": case "预览邀请见面卡片": return await handlePreviewMeetingInviteCard();
 
-            // ─── 剧情尾部方案（状态栏方案 / 小剧场方案）───
-            case "列出剧情方案": return await handleListStorySchemes(call.args, ctx);
-            case "读取剧情方案": return await handleReadStoryScheme(call.args, ctx);
-            case "创建剧情方案": return await handleCreateStoryScheme(call.args, ctx);
-            case "更新剧情方案": return await handleUpdateStoryScheme(call.args, ctx);
-            case "删除剧情方案": return await handleDeleteStoryScheme(call.args, ctx);
+            // ─── 劇情尾部方案（狀態列方案 / 小劇場方案）───
+            case "列出劇情方案": return await handleListStorySchemes(call.args, ctx);
+            case "讀取劇情方案": case "读取剧情方案": return await handleReadStoryScheme(call.args, ctx);
+            case "建立劇情方案": case "创建剧情方案": return await handleCreateStoryScheme(call.args, ctx);
+            case "更新劇情方案": return await handleUpdateStoryScheme(call.args, ctx);
+            case "刪除劇情方案": return await handleDeleteStoryScheme(call.args, ctx);
 
-            // ─── 图像处理 ───
-            case "生成图像素材": return await handleGenerateCssAsset(call.args);
-            case "列出用户图片": return await handleListUserImages(call.args, ctx);
-            case "导入用户图片为素材": return await handleImportUserImageAsAsset(call.args, ctx);
+            // ─── 影像處理 ───
+            case "生成影像素材": return await handleGenerateCssAsset(call.args);
+            case "列出使用者圖片": return await handleListUserImages(call.args, ctx);
+            case "匯入使用者圖片為素材": return await handleImportUserImageAsAsset(call.args, ctx);
             case "去底透明": return await handleRemoveCssAssetBackground(call.args);
             case "裁切素材": return await handleCropCssAsset(call.args);
-            case "压缩转换素材": return await handleConvertCssAsset(call.args);
-            case "列出读取素材": return await handleListOrReadCssAssets(call.args);
-            case "上传图床": return await handleUploadCssAsset(call.args);
-            case "校准九宫格": return await handleCalibrateNineSlice(call.args);
-            case "生成九宫格CSS": return await handleBuildNineSliceCss(call.args);
+            case "壓縮轉換素材": return await handleConvertCssAsset(call.args);
+            case "列出讀取素材": return await handleListOrReadCssAssets(call.args);
+            case "上傳圖床": return await handleUploadCssAsset(call.args);
+            case "校準九宮格": return await handleCalibrateNineSlice(call.args);
+            case "生成九宮格CSS": return await handleBuildNineSliceCss(call.args);
 
             // ─── 角色 ───
-            case "读取角色": return await handleReadCharacter(call.args);
-            case "创建角色": return await handleCreateCharacter(call.args);
-            case "更新角色字段": return await handleUpdateCharacterField(call.args, ctx);
+            case "讀取角色": return await handleReadCharacter(call.args);
+            case "建立角色": return await handleCreateCharacter(call.args);
+            case "更新角色欄位": return await handleUpdateCharacterField(call.args, ctx);
 
             // ─── 角色世界（世界卷宗）───
             case "列出世界卷宗": return await handleListCharacterWorlds();
-            case "创建世界卷宗": return await handleCreateCharacterWorld(call.args);
-            case "重命名世界卷宗": return await handleRenameCharacterWorld(call.args);
+            case "建立世界卷宗": return await handleCreateCharacterWorld(call.args);
+            case "重新命名世界卷宗": return await handleRenameCharacterWorld(call.args);
             case "更新世界描述": return await handleUpdateCharacterWorldDescription(call.args);
-            case "删除世界卷宗": return await handleDeleteCharacterWorld(call.args);
-            case "移动角色到世界": return await handleMoveCharacterToWorld(call.args);
-            case "添加关系": return await handleAddCharacterRelation(call.args);
-            case "删除关系": return await handleDeleteCharacterRelation(call.args);
+            case "刪除世界卷宗": return await handleDeleteCharacterWorld(call.args);
+            case "移動角色到世界": return await handleMoveCharacterToWorld(call.args);
+            case "新增關係": return await handleAddCharacterRelation(call.args);
+            case "刪除關係": return await handleDeleteCharacterRelation(call.args);
 
-            // ─── 世界书 ───
-            case "列出世界书": return await handleListWorldbooks(call.args);
-            case "读取词条": return await handleReadWorldbookEntry(call.args);
-            case "创建词条": return await handleCreateWorldbookEntry(call.args);
-            case "更新词条": return await handleUpdateWorldbookEntry(call.args);
-            case "删除词条": return await handleDeleteWorldbookEntry(call.args);
+            // ─── 世界書 ───
+            case "列出世界書": return await handleListWorldbooks(call.args);
+            case "讀取詞條": return await handleReadWorldbookEntry(call.args);
+            case "建立詞條": return await handleCreateWorldbookEntry(call.args);
+            case "更新詞條": return await handleUpdateWorldbookEntry(call.args);
+            case "刪除詞條": return await handleDeleteWorldbookEntry(call.args);
 
-            // ─── 预设 ───
-            case "列出预设": return await handleListPresets();
-            case "读取预设": return await handleReadPreset(call.args);
-            case "读取预设条目": return await handleReadPresetPrompt(call.args);
-            case "创建剧情预设": return await handleCreateStoryPreset(call.args);
-            case "克隆内置预设": return await handleCloneBuiltinPreset(call.args);
-            case "复制预设": return await handleDuplicatePreset(call.args);
-            case "添加预设条目": return await handleAddPresetPrompt(call.args);
-            case "更新预设条目": return await handleUpdatePresetPrompt(call.args);
-            case "更新预设信息": return await handleUpdatePresetInfo(call.args);
+            // ─── 預設 ───
+            case "列出預設": return await handleListPresets();
+            case "讀取預設": return await handleReadPreset(call.args);
+            case "讀取預設條目": return await handleReadPresetPrompt(call.args);
+            case "建立劇情預設": return await handleCreateStoryPreset(call.args);
+            case "克隆內建預設": return await handleCloneBuiltinPreset(call.args);
+            case "複製預設": return await handleDuplicatePreset(call.args);
+            case "新增預設條目": return await handleAddPresetPrompt(call.args);
+            case "更新預設條目": return await handleUpdatePresetPrompt(call.args);
+            case "更新預設資訊": return await handleUpdatePresetInfo(call.args);
 
-            // ─── 正则 ───
-            case "列出正则组": return await handleListRegexGroups();
-            case "读取正则组": return await handleReadRegexGroup(call.args);
-            case "创建正则组": return await handleCreateRegexGroup(call.args);
-            case "添加正则规则": return await handleAddRegexRule(call.args);
-            case "更新正则规则": return await handleUpdateRegexRule(call.args);
+            // ─── 正則 ───
+            case "列出正則組": return await handleListRegexGroups();
+            case "讀取正則組": return await handleReadRegexGroup(call.args);
+            case "建立正則組": return await handleCreateRegexGroup(call.args);
+            case "新增正則規則": return await handleAddRegexRule(call.args);
+            case "更新正則規則": return await handleUpdateRegexRule(call.args);
 
-            // ─── 桌面组件 ───
-            case "列出组件目录": return await handleListWidgetCatalog();
-            case "查看桌面布局": return await handleReadDesktopLayout(call.args);
-            case "创建DIY组件": return await handleCreateDiyWidget(call.args);
-            case "更新DIY组件": return await handleUpdateDiyWidget(call.args);
-            case "预览DIY组件": return await handlePreviewDiyWidget(call.args);
-            case "摆放组件": return await handlePlaceWidget(call.args);
-            case "移除DIY组件": return await handleRemoveDiyWidget(call.args);
+            // ─── 桌面元件 ───
+            case "列出元件目錄": return await handleListWidgetCatalog();
+            case "檢視桌面佈局": return await handleReadDesktopLayout(call.args);
+            case "建立DIY元件": return await handleCreateDiyWidget(call.args);
+            case "更新DIY元件": return await handleUpdateDiyWidget(call.args);
+            case "預覽DIY元件": return await handlePreviewDiyWidget(call.args);
+            case "擺放元件": return await handlePlaceWidget(call.args);
+            case "移除DIY元件": return await handleRemoveDiyWidget(call.args);
 
-            // ─── 独家特调 ───
-            case "列出酒柜": case "读取材料": case "读取制作说明": case "创建材料": case "更新材料": case "保存配方":
-            case "列出连接器": case "创建连接器": case "删除连接器": {
+            // ─── 獨家特調 ───
+            case "列出酒櫃": case "讀取材料": case "讀取製作說明": case "建立材料": case "更新材料": case "儲存配方":
+            case "列出聯結器": case "建立聯結器": case "刪除聯結器": {
                 const mix = await import("./mixology/mascot-tools");
                 switch (call.name) {
-                    case "列出酒柜": return mix.mixToolListCabinet(call.args);
-                    case "读取材料": return mix.mixToolReadMaterial(call.args);
-                    case "读取制作说明": return mix.mixToolReadCraftSpec(call.args);
-                    case "创建材料": return mix.mixToolCreateMaterial(call.args);
+                    case "列出酒櫃": return mix.mixToolListCabinet(call.args);
+                    case "讀取材料": return mix.mixToolReadMaterial(call.args);
+                    case "讀取製作說明": return mix.mixToolReadCraftSpec(call.args);
+                    case "建立材料": return mix.mixToolCreateMaterial(call.args);
                     case "更新材料": return mix.mixToolUpdateMaterial(call.args);
-                    case "列出连接器": return mix.mixToolListConnectors();
-                    case "创建连接器": return mix.mixToolSaveConnector(call.args);
-                    case "删除连接器": return mix.mixToolDeleteConnector(call.args);
+                    case "列出聯結器": return mix.mixToolListConnectors();
+                    case "建立聯結器": return mix.mixToolSaveConnector(call.args);
+                    case "刪除聯結器": return mix.mixToolDeleteConnector(call.args);
                     default: return mix.mixToolSaveRecipe(call.args);
                 }
             }
 
-            // ─── 导航 ───
-            case "导航": return await handleNavigate(call.args);
+            // ─── 導航 ───
+            case "導航": return await handleNavigate(call.args);
 
             default:
                 return { name: call.name, success: false, error: `未知工具：${call.name}` };
@@ -1734,12 +1734,12 @@ async function handleUploadCssAsset(args: Record<string, unknown>): Promise<Tool
 // ── CSS Handlers ────────────────────────────────
 
 const CSS_LOCATION_LABELS: Record<string, { label: string; storageKey?: string; needsSession?: "chat" | "story" }> = {
-    chat_app: { label: "聊天应用 CSS", storageKey: "chat-app-custom-css" },
-    chat_session: { label: "单独聊天室 CSS", needsSession: "chat" },
+    chat_app: { label: "聊天應用 CSS", storageKey: "chat-app-custom-css" },
+    chat_session: { label: "單獨聊天室 CSS", needsSession: "chat" },
     mascot_chat: { label: "AI助手聊天室 CSS" },
-    story: { label: "剧情模式 CSS", needsSession: "story" },
-    music: { label: "音乐 CSS", storageKey: "music-custom-css" },
-    calendar: { label: "日历 CSS", storageKey: "calendar-custom-css" },
+    story: { label: "劇情模式 CSS", needsSession: "story" },
+    music: { label: "音樂 CSS", storageKey: "music-custom-css" },
+    calendar: { label: "日曆 CSS", storageKey: "calendar-custom-css" },
 };
 
 async function handleListCssLocations(): Promise<ToolResult> {
@@ -1749,19 +1749,19 @@ async function handleListCssLocations(): Promise<ToolResult> {
     for (const [key, info] of Object.entries(CSS_LOCATION_LABELS)) {
         let status = "—";
         if (key === "mascot_chat") {
-            status = getMascotSettingsSnapshot().chatCustomCSS ? "已设置" : "空";
+            status = getMascotSettingsSnapshot().chatCustomCSS ? "已設定" : "空";
         } else if (info.storageKey) {
             const has = !!kvGet(info.storageKey);
-            status = has ? "已设置" : "空";
+            status = has ? "已設定" : "空";
         } else {
-            status = "需在对应会话中查看";
+            status = "需在對應會話中檢視";
         }
         lines.push(`· ${key} — ${info.label}：${status}`);
     }
     return { name: "列出CSS位置", success: true, data: lines.join("\n") };
 }
 
-/** 根据用户传入的 sessionName 或当前页面 context 解析出 chat session id。
+/** 根據使用者傳入的 sessionName 或當前頁面 context 解析出 chat session id。
  *  返回 { sessionId, displayName } 或 { error, choices } */
 async function resolveChatSession(sessionName: string | undefined, ctx: MascotToolContext): Promise<
     | { sessionId: string; displayName: string }
@@ -1770,7 +1770,7 @@ async function resolveChatSession(sessionName: string | undefined, ctx: MascotTo
     const { loadChatSessions } = await import("./chat-storage");
     const { loadCharacters } = await import("./character-storage");
     const sessions = loadChatSessions();
-    if (sessions.length === 0) return { error: "还没有任何聊天会话，先和角色发起聊天再来改 CSS" };
+    if (sessions.length === 0) return { error: "還沒有任何聊天會話，先和角色發起聊天再來改 CSS" };
     const chars = loadCharacters();
     const charNameById = new Map(chars.map((c) => [c.id, c.name || ""]));
 
@@ -1787,18 +1787,18 @@ async function resolveChatSession(sessionName: string | undefined, ctx: MascotTo
         });
         if (matched) return { sessionId: matched.id, displayName: buildDisplayName(matched) };
         const choices = sessions.map((s) => buildDisplayName(s));
-        return { error: `找不到匹配「${sessionName}」的聊天会话`, choices };
+        return { error: `找不到匹配「${sessionName}」的聊天會話`, choices };
     }
 
-    // 没传 sessionName：优先用当前页面的 sessionId
+    // 沒傳 sessionName：優先用當前頁面的 sessionId
     const ctxSessionId = ctx.pageContext.fields.sessionId;
     if (ctxSessionId) {
         const session = sessions.find((s) => s.id === ctxSessionId);
         if (session) return { sessionId: session.id, displayName: buildDisplayName(session) };
     }
-    // 没法定位 → 列出选项
+    // 沒法定位 → 列出選項
     const choices = sessions.map((s) => buildDisplayName(s));
-    return { error: "请用 sessionName 指定要操作哪个聊天会话", choices };
+    return { error: "請用 sessionName 指定要操作哪個聊天會話", choices };
 }
 
 async function resolveStorySession(sessionName: string | undefined, ctx: MascotToolContext): Promise<
@@ -1808,7 +1808,7 @@ async function resolveStorySession(sessionName: string | undefined, ctx: MascotT
     const { loadStorySessions } = await import("./story-storage");
     const { loadCharacters } = await import("./character-storage");
     const sessions = loadStorySessions();
-    if (sessions.length === 0) return { error: "还没有任何剧情会话" };
+    if (sessions.length === 0) return { error: "還沒有任何劇情會話" };
     const chars = loadCharacters();
     const charNameById = new Map(chars.map((c) => [c.id, c.name || ""]));
 
@@ -1821,7 +1821,7 @@ async function resolveStorySession(sessionName: string | undefined, ctx: MascotT
         const matched = sessions.find((s) => buildDisplayName(s).toLowerCase().includes(lowered));
         if (matched) return { sessionId: matched.id, displayName: buildDisplayName(matched) };
         const choices = sessions.map((s) => buildDisplayName(s));
-        return { error: `找不到匹配「${sessionName}」的剧情会话`, choices };
+        return { error: `找不到匹配「${sessionName}」的劇情會話`, choices };
     }
 
     const ctxSessionId = ctx.pageContext.fields.storySessionId || ctx.pageContext.fields.sessionId;
@@ -1830,7 +1830,7 @@ async function resolveStorySession(sessionName: string | undefined, ctx: MascotT
         if (session) return { sessionId: session.id, displayName: buildDisplayName(session) };
     }
     const choices = sessions.map((s) => buildDisplayName(s));
-    return { error: "请用 sessionName 指定要操作哪个剧情会话", choices };
+    return { error: "請用 sessionName 指定要操作哪個劇情會話", choices };
 }
 
 async function readCssAt(location: string, ctx: MascotToolContext, sessionName?: string): Promise<{ css: string; sessionId?: string; displayName?: string; note?: string; choices?: string[] }> {
@@ -1868,9 +1868,9 @@ async function handleReadCss(args: Record<string, unknown>, ctx: MascotToolConte
     const location = args.location as string;
     const sessionName = args.sessionName as string | undefined;
     if (!location) return await handleListCssLocations();
-    if (!CSS_LOCATION_LABELS[location]) return { name: "读取CSS", success: false, error: `未知位置：${location}` };
+    if (!CSS_LOCATION_LABELS[location]) return { name: "讀取CSS", success: false, error: `未知位置：${location}` };
 
-    // 对 chat_session / story：sessionName 未传 + 当前页面也没打开对应会话 → 改为"发现模式"，返回会话列表（成功状态）
+    // 對 chat_session / story：sessionName 未傳 + 當前頁面也沒開啟對應會話 → 改為"發現模式"，返回會話列表（成功狀態）
     if ((location === "chat_session" || location === "story") && !sessionName) {
         const ctxSessionId = location === "chat_session"
             ? ctx.pageContext.fields.sessionId
@@ -1882,26 +1882,26 @@ async function handleReadCss(args: Record<string, unknown>, ctx: MascotToolConte
             if ("error" in resolved && resolved.choices) {
                 const parts = [
                     `位置：${location}（${CSS_LOCATION_LABELS[location].label}）`,
-                    `当前没指定会话，下面是所有可改的会话：`,
+                    `當前沒指定會話，下面是所有可改的會話：`,
                     ...resolved.choices.map((c) => `· ${c}`),
                     "",
-                    `请向用户确认想改哪一个，然后用 sessionName 参数重新调用本工具读取。`,
+                    `請向使用者確認想改哪一個，然後用 sessionName 引數重新呼叫本工具讀取。`,
                 ];
-                return { name: "读取CSS", success: true, data: parts.join("\n") };
+                return { name: "讀取CSS", success: true, data: parts.join("\n") };
             }
             if ("error" in resolved) {
-                return { name: "读取CSS", success: false, error: resolved.error };
+                return { name: "讀取CSS", success: false, error: resolved.error };
             }
         }
     }
 
     const result = await readCssAt(location, ctx, sessionName);
-    // 传了 sessionName 但找不到匹配 → 真正的错误
+    // 傳了 sessionName 但找不到匹配 → 真正的錯誤
     if (result.note && result.choices) {
         return {
-            name: "读取CSS",
+            name: "讀取CSS",
             success: false,
-            error: `${result.note}。可选会话：${result.choices.map((c) => `「${c}」`).join("、")}`,
+            error: `${result.note}。可選會話：${result.choices.map((c) => `「${c}」`).join("、")}`,
         };
     }
 
@@ -1917,11 +1917,11 @@ async function handleReadCss(args: Record<string, unknown>, ctx: MascotToolConte
     const reference = refMap[location] || "";
     const parts: string[] = [];
     parts.push(`位置：${location}（${CSS_LOCATION_LABELS[location].label}）`);
-    if (result.displayName) parts.push(`会话：${result.displayName}`);
+    if (result.displayName) parts.push(`會話：${result.displayName}`);
     if (result.note) parts.push(`注意：${result.note}`);
-    parts.push(`\n=== 当前 CSS ===\n${result.css || "(空)"}`);
-    parts.push(`\n=== 可用选择器和变量参考 ===\n${reference}`);
-    return { name: "读取CSS", success: true, data: parts.join("\n") };
+    parts.push(`\n=== 當前 CSS ===\n${result.css || "(空)"}`);
+    parts.push(`\n=== 可用選擇器和變數參考 ===\n${reference}`);
+    return { name: "讀取CSS", success: true, data: parts.join("\n") };
 }
 
 async function writeCssAt(location: string, css: string, ctx: MascotToolContext, sessionName?: string): Promise<{ displayName?: string }> {
@@ -1950,13 +1950,13 @@ async function writeCssAt(location: string, css: string, ctx: MascotToolContext,
     if (location === "chat_session") {
         const resolved = await resolveChatSession(sessionName, ctx);
         if ("error" in resolved) {
-            const err = new Error(`${resolved.error}${resolved.choices ? `。可选会话：${resolved.choices.map((c) => `「${c}」`).join("、")}` : ""}`);
+            const err = new Error(`${resolved.error}${resolved.choices ? `。可選會話：${resolved.choices.map((c) => `「${c}」`).join("、")}` : ""}`);
             throw err;
         }
         const { loadChatSessions, saveChatSessions } = await import("./chat-storage");
         const sessions = loadChatSessions();
         const idx = sessions.findIndex((s) => s.id === resolved.sessionId);
-        if (idx < 0) throw new Error("找不到当前会话");
+        if (idx < 0) throw new Error("找不到當前會話");
         (sessions[idx] as Record<string, unknown>).customCSS = trimmed;
         saveChatSessions(sessions);
         if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("chat-session-css-updated", { detail: { sessionId: resolved.sessionId, css: trimmed } }));
@@ -1965,7 +1965,7 @@ async function writeCssAt(location: string, css: string, ctx: MascotToolContext,
     if (location === "story") {
         const resolved = await resolveStorySession(sessionName, ctx);
         if ("error" in resolved) {
-            const err = new Error(`${resolved.error}${resolved.choices ? `。可选会话：${resolved.choices.map((c) => `「${c}」`).join("、")}` : ""}`);
+            const err = new Error(`${resolved.error}${resolved.choices ? `。可選會話：${resolved.choices.map((c) => `「${c}」`).join("、")}` : ""}`);
             throw err;
         }
         const { updateStorySession } = await import("./story-storage");
@@ -1977,9 +1977,9 @@ async function writeCssAt(location: string, css: string, ctx: MascotToolContext,
 }
 
 
-// ── 线上聊天状态栏 handlers ───────────────────────────
-// 只覆盖「线上聊天」（单聊 + 群聊）。线下模式、剧情、通话、朋友圈都不走这套机制，
-// 那些场景仍然只能用 [状态栏] + 正则的老办法。
+// ── 線上聊天狀態列 handlers ───────────────────────────
+// 只覆蓋「線上聊天」（單聊 + 群聊）。線下模式、劇情、通話、朋友圈都不走這套機制，
+// 那些場景仍然只能用 [狀態列] + 正則的老辦法。
 
 async function statusBarSession(
     sessionName: string | undefined,
@@ -1988,14 +1988,14 @@ async function statusBarSession(
 ): Promise<{ err: ToolResult; ok?: undefined } | { ok: { sessionId: string; displayName: string }; err?: undefined }> {
     const resolved = await resolveChatSession(sessionName, ctx);
     if ("error" in resolved) {
-        const hint = resolved.choices?.length ? `。可选：${resolved.choices.join("、")}` : "";
+        const hint = resolved.choices?.length ? `。可選：${resolved.choices.join("、")}` : "";
         return { err: { name: toolName, success: false, error: resolved.error + hint } as ToolResult };
     }
     return { ok: resolved };
 }
 
 async function handleReadStatusBar(args: Record<string, unknown>, ctx: MascotToolContext): Promise<ToolResult> {
-    const NAME = "读取线上状态栏";
+    const NAME = "讀取線上狀態列";
     const r = await statusBarSession(args.sessionName as string | undefined, ctx, NAME);
     if (r.err) return r.err;
     const { sessionId, displayName } = r.ok;
@@ -2003,105 +2003,105 @@ async function handleReadStatusBar(args: Record<string, unknown>, ctx: MascotToo
     const cfg = getStatusRegionConfig(sessionId);
     const active = isCustomStatusRegionActive(cfg);
     const lines = [
-        `会话：${displayName}`,
-        `当前模式：${cfg.mode === "custom" ? (active ? "自定义（已生效）" : "自定义（未生效：契约或渲染为空）") : cfg.mode === "off" ? "已关闭状态区" : "原生状态栏"}`,
+        `會話：${displayName}`,
+        `當前模式：${cfg.mode === "custom" ? (active ? "自定義（已生效）" : "自定義（未生效：契約或渲染為空）") : cfg.mode === "off" ? "已關閉狀態區" : "原生狀態列"}`,
         "",
-        "【当前契约】",
+        "【當前契約】",
         cfg.contract.trim() || "（空）",
         "",
-        "【当前渲染】",
+        "【當前渲染】",
         cfg.renderHtml.trim() || "（空）",
         "",
-        "【当前示例数据】",
-        cfg.previewRaw?.trim() || "（空，编辑弹窗会用内置样例）",
+        "【當前示例資料】",
+        cfg.previewRaw?.trim() || "（空，編輯彈窗會用內建樣例）",
     ];
     return { name: NAME, success: true, data: lines.join("\n") };
 }
 
 async function handleWriteStatusBar(args: Record<string, unknown>, ctx: MascotToolContext): Promise<ToolResult> {
-    const NAME = "写线上状态栏";
+    const NAME = "寫線上狀態列";
     const contract = typeof args.contract === "string" ? args.contract.trim() : "";
     const renderHtml = typeof args.renderHtml === "string" ? args.renderHtml.trim() : "";
     const previewRaw = typeof args.previewRaw === "string" ? args.previewRaw.trim() : "";
-    if (!contract) return { name: NAME, success: false, error: "contract 不能为空" };
-    if (!renderHtml) return { name: NAME, success: false, error: "renderHtml 不能为空——契约与渲染缺一，自定义状态栏不会生效" };
-    // 最常见也最致命的写法错误：契约没写包裹要求，AI 会把字段当普通消息发出来
-    if (!contract.includes("[状态栏]") || !contract.includes("[/状态栏]")) {
-        return { name: NAME, success: false, error: "契约里必须出现 [状态栏] 与 [/状态栏]：既要在【格式】里给出成对标签，也要用一句话要求 AI 把内容整块包裹输出。缺了这条，AI 会把状态栏字段当成普通聊天消息发出来。" };
+    if (!contract) return { name: NAME, success: false, error: "contract 不能為空" };
+    if (!renderHtml) return { name: NAME, success: false, error: "renderHtml 不能為空——契約與渲染缺一，自定義狀態列不會生效" };
+    // 最常見也最致命的寫法錯誤：契約沒寫包裹要求，AI 會把欄位當普通訊息發出來
+    if (!contract.includes("[狀態列]") || !contract.includes("[/狀態列]")) {
+        return { name: NAME, success: false, error: "契約裡必須出現 [狀態列] 與 [/狀態列]：既要在【格式】裡給出成對標籤，也要用一句話要求 AI 把內容整塊包裹輸出。缺了這條，AI 會把狀態列欄位當成普通聊天訊息發出來。" };
     }
     if (contract.includes("{{char}}")) {
-        return { name: NAME, success: false, error: "契约里不能用 {{char}}：群聊的共享条目里它会展开成全体成员名字的拼接（如「甲、乙、丙」）。改用第二人称「你」。" };
+        return { name: NAME, success: false, error: "契約裡不能用 {{char}}：群聊的共享條目裡它會展開成全體成員名字的拼接（如「甲、乙、丙」）。改用第二人稱「你」。" };
     }
     const r = await statusBarSession(args.sessionName as string | undefined, ctx, NAME);
     if (r.err) return r.err;
     const { sessionId, displayName } = r.ok;
     const { saveStatusRegionConfig, STATUS_REGION_UPDATED_EVENT } = await import("./chat-status-region");
     saveStatusRegionConfig(sessionId, { mode: "custom", contract, renderHtml, previewRaw });
-    // 广播：聊天信息页开着时同步刷新，用户立刻能在输入框里看到并继续手改
+    // 廣播：聊天資訊頁開著時同步重新整理，使用者立刻能在輸入框裡看到並繼續手改
     if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent(STATUS_REGION_UPDATED_EVENT, { detail: { sessionId } }));
     }
     return {
         name: NAME,
         success: true,
-        data: `已写入「${displayName}」的线上状态栏并启用（契约 ${contract.length} 字符、渲染 ${renderHtml.length} 字符）。用户可在 聊天信息 → 自定义状态栏 里看到并修改。注意：启用后原生的好感度等状态值会停止更新。`,
+        data: `已寫入「${displayName}」的線上狀態列並啟用（契約 ${contract.length} 字元、渲染 ${renderHtml.length} 字元）。使用者可在 聊天資訊 → 自定義狀態列 裡看到並修改。注意：啟用後原生的好感度等狀態值會停止更新。`,
     };
 }
 
 async function handlePreviewStatusBar(args: Record<string, unknown>, ctx: MascotToolContext): Promise<ToolResult> {
-    const NAME = "预览线上状态栏";
+    const NAME = "預覽線上狀態列";
     const r = await statusBarSession(args.sessionName as string | undefined, ctx, NAME);
     if (r.err) return r.err;
     const { sessionId, displayName } = r.ok;
     const { getStatusRegionConfig } = await import("./chat-status-region");
     const cfg = getStatusRegionConfig(sessionId);
-    if (!cfg.renderHtml.trim()) return { name: NAME, success: false, error: `「${displayName}」还没有渲染代码，先用 写线上状态栏 写入` };
+    if (!cfg.renderHtml.trim()) return { name: NAME, success: false, error: `「${displayName}」還沒有渲染程式碼，先用 寫線上狀態列 寫入` };
     const { requestStatusBarPreview } = await import("./mascot-events");
     const handled = requestStatusBarPreview({
         displayName,
         renderHtml: cfg.renderHtml,
         previewRaw: cfg.previewRaw || "",
     });
-    if (!handled) return { name: NAME, success: false, error: "预览弹窗当前不可用（桌宠界面未挂载）" };
-    return { name: NAME, success: true, data: `已弹出「${displayName}」的状态栏预览，用户可直接查看效果。` };
+    if (!handled) return { name: NAME, success: false, error: "預覽彈窗當前不可用（桌寵介面未掛載）" };
+    return { name: NAME, success: true, data: `已彈出「${displayName}」的狀態列預覽，使用者可直接檢視效果。` };
 }
 
 
-// ── 全局私聊邀请见面卡片 handlers ────────────────────
+// ── 全域性私聊邀請見面卡片 handlers ────────────────────
 
 async function handleReadMeetingInviteCard(): Promise<ToolResult> {
-    const NAME = "读取邀请见面卡片";
+    const NAME = "讀取邀請見面卡片";
     const { loadChatAppSettings, resolveMeetingInviteCardConfig } = await import("./chat-storage");
     const cfg = resolveMeetingInviteCardConfig(loadChatAppSettings());
     return {
         name: NAME,
         success: true,
         data: [
-            `当前模式：${cfg.mode === "custom" ? "自定义 HTML（已启用）" : "Float 默认卡片"}`,
+            `當前模式：${cfg.mode === "custom" ? "自定義 HTML（已啟用）" : "Float 預設卡片"}`,
             "",
-            "【当前触发契约】",
+            "【當前觸發契約】",
             cfg.contract.trim() || "（空）",
             "",
-            "【当前 HTML 渲染】",
+            "【當前 HTML 渲染】",
             cfg.renderHtml.trim() || "（空）",
             "",
-            "【当前示例数据】",
+            "【當前示例資料】",
             cfg.previewRaw.trim() || "（空）",
         ].join("\n"),
     };
 }
 
 async function handleWriteMeetingInviteCard(args: Record<string, unknown>): Promise<ToolResult> {
-    const NAME = "写邀请见面卡片";
+    const NAME = "寫邀請見面卡片";
     const contract = typeof args.contract === "string" ? args.contract.trim() : "";
     const renderHtml = typeof args.renderHtml === "string" ? args.renderHtml.trim() : "";
     const previewRaw = typeof args.previewRaw === "string" ? args.previewRaw.trim() : "";
-    if (!contract) return { name: NAME, success: false, error: "contract 不能为空" };
-    if (!renderHtml) return { name: NAME, success: false, error: "renderHtml 不能为空；邀请卡片支持并需要完整 HTML/CSS/JS" };
-    if (!previewRaw) return { name: NAME, success: false, error: "previewRaw 不能为空，否则无法确认卡片渲染效果" };
+    if (!contract) return { name: NAME, success: false, error: "contract 不能為空" };
+    if (!renderHtml) return { name: NAME, success: false, error: "renderHtml 不能為空；邀請卡片支援並需要完整 HTML/CSS/JS" };
+    if (!previewRaw) return { name: NAME, success: false, error: "previewRaw 不能為空，否則無法確認卡片渲染效果" };
     if (!/data-meeting-action\s*=\s*["']accept["']/i.test(renderHtml)
         || !/data-meeting-action\s*=\s*["']decline["']/i.test(renderHtml)) {
-        return { name: NAME, success: false, error: "HTML 必须同时包含 data-meeting-action=\"accept\" 与 data-meeting-action=\"decline\"，否则同意/拒绝按钮无法执行" };
+        return { name: NAME, success: false, error: "HTML 必須同時包含 data-meeting-action=\"accept\" 與 data-meeting-action=\"decline\"，否則同意/拒絕按鈕無法執行" };
     }
     const { loadChatAppSettings, saveChatAppSettings } = await import("./chat-storage");
     saveChatAppSettings({
@@ -2111,29 +2111,29 @@ async function handleWriteMeetingInviteCard(args: Record<string, unknown>): Prom
     return {
         name: NAME,
         success: true,
-        data: `已保存并启用全局私聊邀请见面卡片（契约 ${contract.length} 字符、HTML 渲染 ${renderHtml.length} 字符）。可在“聊天 → 我的 → 全局聊天信息 → 邀请见面卡片 CSS 样式”继续修改。`,
+        data: `已儲存並啟用全域性私聊邀請見面卡片（契約 ${contract.length} 字元、HTML 渲染 ${renderHtml.length} 字元）。可在“聊天 → 我的 → 全域性聊天資訊 → 邀請見面卡片 CSS 樣式”繼續修改。`,
     };
 }
 
 async function handlePreviewMeetingInviteCard(): Promise<ToolResult> {
-    const NAME = "预览邀请见面卡片";
+    const NAME = "預覽邀請見面卡片";
     const { loadChatAppSettings, resolveMeetingInviteCardConfig } = await import("./chat-storage");
     const cfg = resolveMeetingInviteCardConfig(loadChatAppSettings());
-    if (!cfg.renderHtml.trim()) return { name: NAME, success: false, error: "当前没有邀请卡片 HTML，请先用 写邀请见面卡片 写入" };
+    if (!cfg.renderHtml.trim()) return { name: NAME, success: false, error: "當前沒有邀請卡片 HTML，請先用 寫邀請見面卡片 寫入" };
     const { requestMeetingInvitePreview } = await import("./mascot-events");
     const handled = requestMeetingInvitePreview({
-        displayName: cfg.mode === "custom" ? "当前自定义方案" : "Float 默认方案",
+        displayName: cfg.mode === "custom" ? "當前自定義方案" : "Float 預設方案",
         renderHtml: cfg.renderHtml,
         previewRaw: cfg.previewRaw,
     });
-    if (!handled) return { name: NAME, success: false, error: "预览弹窗当前不可用（桌宠界面未挂载）" };
-    return { name: NAME, success: true, data: "已弹出邀请见面卡片 HTML 预览，示例按钮仅展示样式，不会创建真实剧情。" };
+    if (!handled) return { name: NAME, success: false, error: "預覽彈窗當前不可用（桌寵介面未掛載）" };
+    return { name: NAME, success: true, data: "已彈出邀請見面卡片 HTML 預覽，示例按鈕僅展示樣式，不會建立真實劇情。" };
 }
 
 
-// ── 剧情尾部方案 handlers ──────────────────────────────
-// 剧情 APP 的「状态栏方案」与「小剧场方案」：每角色多套、可切换启用。
-// 状态栏输出进下一轮上下文；小剧场默认仅展示（靠"不进上下文标签"剔除）。
+// ── 劇情尾部方案 handlers ──────────────────────────────
+// 劇情 APP 的「狀態列方案」與「小劇場方案」：每角色多套、可切換啟用。
+// 狀態列輸出進下一輪上下文；小劇場預設僅展示（靠"不進上下文標籤"剔除）。
 
 const STORY_SCHEME_TAG: Record<"status" | "theater", string> = {
     status: "<story_status>",
@@ -2141,8 +2141,8 @@ const STORY_SCHEME_TAG: Record<"status" | "theater", string> = {
 };
 
 const STORY_SCHEME_KIND_LABEL: Record<"status" | "theater", string> = {
-    status: "状态栏方案",
-    theater: "小剧场方案",
+    status: "狀態列方案",
+    theater: "小劇場方案",
 };
 
 type StorySchemeTarget = {
@@ -2160,16 +2160,16 @@ async function storySchemeTarget(
     toolName: string,
 ): Promise<{ err: ToolResult; ok?: undefined } | { ok: StorySchemeTarget; err?: undefined }> {
     const kind = parseStorySchemeKind(args.kind);
-    if (!kind) return { err: { name: toolName, success: false, error: "kind 必须是 status（状态栏）或 theater（小剧场）" } as ToolResult };
+    if (!kind) return { err: { name: toolName, success: false, error: "kind 必須是 status（狀態列）或 theater（小劇場）" } as ToolResult };
     const resolved = await resolveStorySession(args.sessionName as string | undefined, ctx);
     if ("error" in resolved) {
-        const hint = resolved.choices?.length ? `。可选：${resolved.choices.join("、")}` : "";
+        const hint = resolved.choices?.length ? `。可選：${resolved.choices.join("、")}` : "";
         return { err: { name: toolName, success: false, error: resolved.error + hint } as ToolResult };
     }
-    // 方案定义统一存于公用仓库（所有角色共享）；会话设置里只保留“启用哪一个”
+    // 方案定義統一存於公用倉庫（所有角色共享）；會話設定裡只保留“啟用哪一個”
     const { loadStorySessions, loadStorySchemeRepository, STORY_DEFAULT_STATUS_SCHEME, STORY_DEFAULT_THEATER_SCHEME } = await import("./story-storage");
     const session = loadStorySessions().find((item) => item.id === resolved.sessionId);
-    if (!session) return { err: { name: toolName, success: false, error: "找不到该剧情会话" } as ToolResult };
+    if (!session) return { err: { name: toolName, success: false, error: "找不到該劇情會話" } as ToolResult };
     const settings = session.settings || {};
     const repo = loadStorySchemeRepository();
     const schemes = kind === "status" ? repo.statusSchemes : repo.theaterSchemes;
@@ -2182,13 +2182,13 @@ function parseStorySchemeKind(value: unknown): "status" | "theater" | null {
     return value === "status" || value === "theater" ? value : null;
 }
 
-/** 内置方案可能没存 renderHtml：读取时如实展示为空（剧情页渲染时对内置 id 会自动回退默认画布）。 */
+/** 內建方案可能沒存 renderHtml：讀取時如實展示為空（劇情頁渲染時對內建 id 會自動回退預設畫布）。 */
 function storySchemeRenderHtml(scheme: StoryTailScheme): string {
     if (scheme.renderHtml?.trim()) return scheme.renderHtml;
     return "";
 }
 
-/** 保存公用方案仓库；activateId 存在时同时把该角色的启用选择切过去。 */
+/** 儲存公用方案倉庫；activateId 存在時同時把該角色的啟用選擇切過去。 */
 async function persistStorySchemeRepo(
     sessionId: string,
     repo: import("./story-storage").StorySchemeRepository,
@@ -2205,7 +2205,7 @@ async function persistStorySchemeRepo(
             },
         });
     }
-    // 保存仓库会派发 story-scheme-repo-updated；会话设置变化单独广播
+    // 儲存倉庫會派發 story-scheme-repo-updated；會話設定變化單獨廣播
     saveStorySchemeRepository(repo);
     if (activateId && typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("story-session-settings-updated", { detail: { sessionId } }));
@@ -2221,89 +2221,89 @@ function findStorySchemeByName(schemes: StoryTailScheme[], name: string | undefi
 }
 
 async function handleListStorySchemes(args: Record<string, unknown>, ctx: MascotToolContext): Promise<ToolResult> {
-    const NAME = "列出剧情方案";
+    const NAME = "列出劇情方案";
     const resolved = await resolveStorySession(args.sessionName as string | undefined, ctx);
     if ("error" in resolved) {
-        const hint = resolved.choices?.length ? `。可选：${resolved.choices.join("、")}` : "";
+        const hint = resolved.choices?.length ? `。可選：${resolved.choices.join("、")}` : "";
         return { name: NAME, success: false, error: resolved.error + hint };
     }
     const { loadStorySessions, loadStorySchemeRepository, STORY_DEFAULT_STATUS_SCHEME, STORY_DEFAULT_THEATER_SCHEME } = await import("./story-storage");
     const session = loadStorySessions().find((item) => item.id === resolved.sessionId);
-    if (!session) return { name: NAME, success: false, error: "找不到该剧情会话" };
+    if (!session) return { name: NAME, success: false, error: "找不到該劇情會話" };
     const settings = session.settings || {};
     const repo = loadStorySchemeRepository();
     const activeStatusId = settings.activeStatusSchemeId || STORY_DEFAULT_STATUS_SCHEME.id;
     const activeTheaterId = settings.activeTheaterSchemeId || STORY_DEFAULT_THEATER_SCHEME.id;
     const fmt = (list: StoryTailScheme[], activeId: string) => list.map((item) => {
-        const mark = item.id === activeId ? "★启用" : "  ";
+        const mark = item.id === activeId ? "★啟用" : "  ";
         const summary = item.prompt.replace(/\s+/g, " ").trim().slice(0, 50);
         return `${mark} ${item.name} — ${summary}${item.prompt.replace(/\s+/g, " ").trim().length > 50 ? "…" : ""}`;
     });
     const lines = [
-        `剧情会话：${resolved.displayName}`,
+        `劇情會話：${resolved.displayName}`,
         "",
-        `【状态栏方案】（内容进入下一轮上下文）`,
+        `【狀態列方案】（內容進入下一輪上下文）`,
         ...fmt(repo.statusSchemes, activeStatusId),
         "",
-        `【小剧场方案】（默认仅展示、不进上下文）`,
+        `【小劇場方案】（預設僅展示、不進上下文）`,
         ...fmt(repo.theaterSchemes, activeTheaterId),
         "",
-        "提示：★ 是该角色当前启用的方案；全部方案保存在公用仓库、所有角色共享。看全文用 读取剧情方案；改内容用 更新剧情方案；换启用也用 更新剧情方案（activate=true）。",
+        "提示：★ 是該角色當前啟用的方案；全部方案儲存在公用倉庫、所有角色共享。看全文用 讀取劇情方案；改內容用 更新劇情方案；換啟用也用 更新劇情方案（activate=true）。",
     ];
     return { name: NAME, success: true, data: lines.join("\n") };
 }
 
 async function handleReadStoryScheme(args: Record<string, unknown>, ctx: MascotToolContext): Promise<ToolResult> {
-    const NAME = "读取剧情方案";
+    const NAME = "讀取劇情方案";
     const r = await storySchemeTarget(args, ctx, NAME);
     if (r.err) return r.err;
     const kind = parseStorySchemeKind(args.kind)!;
     const scheme = findStorySchemeByName(r.ok.schemes, args.schemeName as string | undefined, r.ok.activeId);
     if (!scheme) {
-        return { name: NAME, success: false, error: `找不到方案「${args.schemeName}」。可先用 列出剧情方案 查看现有方案名。` };
+        return { name: NAME, success: false, error: `找不到方案「${args.schemeName}」。可先用 列出劇情方案 檢視現有方案名。` };
     }
     const lines = [
-        `剧情会话：${r.ok.displayName}`,
-        `类别：${STORY_SCHEME_KIND_LABEL[kind]}${scheme.id === r.ok.activeId ? "（当前启用）" : ""}`,
+        `劇情會話：${r.ok.displayName}`,
+        `類別：${STORY_SCHEME_KIND_LABEL[kind]}${scheme.id === r.ok.activeId ? "（當前啟用）" : ""}`,
         `方案名：${scheme.name}`,
         "",
-        "【输出契约】",
+        "【輸出契約】",
         scheme.prompt.trim() || "（空）",
         "",
-        "【输出渲染】",
+        "【輸出渲染】",
         storySchemeRenderHtml(scheme) || "（空）",
         "",
-        "【示例数据】",
+        "【示例資料】",
         scheme.preview?.trim() || "（空）",
     ];
     return { name: NAME, success: true, data: lines.join("\n") };
 }
 
 async function handleCreateStoryScheme(args: Record<string, unknown>, ctx: MascotToolContext): Promise<ToolResult> {
-    const NAME = "创建剧情方案";
+    const NAME = "建立劇情方案";
     const kind = parseStorySchemeKind(args.kind);
-    if (!kind) return { name: NAME, success: false, error: "kind 必须是 status（状态栏）或 theater（小剧场）" };
+    if (!kind) return { name: NAME, success: false, error: "kind 必須是 status（狀態列）或 theater（小劇場）" };
     const name = typeof args.name === "string" ? args.name.trim() : "";
     const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
     const renderHtml = typeof args.renderHtml === "string" ? args.renderHtml.trim() : "";
     const preview = typeof args.preview === "string" ? args.preview.trim() : "";
-    if (!name) return { name: NAME, success: false, error: "name 不能为空" };
-    if (!prompt) return { name: NAME, success: false, error: "prompt 不能为空" };
-    if (!renderHtml) return { name: NAME, success: false, error: "renderHtml 不能为空——契约与渲染缺一，方案画不出卡片" };
-    if (!preview) return { name: NAME, success: false, error: "preview 不能为空——没有示例数据，用户在设置页预览会一片空白" };
+    if (!name) return { name: NAME, success: false, error: "name 不能為空" };
+    if (!prompt) return { name: NAME, success: false, error: "prompt 不能為空" };
+    if (!renderHtml) return { name: NAME, success: false, error: "renderHtml 不能為空——契約與渲染缺一，方案畫不出卡片" };
+    if (!preview) return { name: NAME, success: false, error: "preview 不能為空——沒有示例資料，使用者在設定頁預覽會一片空白" };
     const tag = STORY_SCHEME_TAG[kind];
     if (!prompt.includes(tag) || !prompt.includes(tag.replace("<", "</"))) {
-        return { name: NAME, success: false, error: `契约里必须出现成对的 ${tag} 与 ${tag.replace("<", "</")}：既要在契约里画出标签，也要明确要求 AI 把内容用这对标签包裹输出。缺了标签剧情解析不到块，方案等于没生效。` };
+        return { name: NAME, success: false, error: `契約裡必須出現成對的 ${tag} 與 ${tag.replace("<", "</")}：既要在契約裡畫出標籤，也要明確要求 AI 把內容用這對標籤包裹輸出。缺了標籤劇情解析不到塊，方案等於沒生效。` };
     }
     const r = await storySchemeTarget(args, ctx, NAME);
     if (r.err) return r.err;
     const { repo, schemes } = r.ok;
     if (schemes.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
-        return { name: NAME, success: false, error: `已存在同名方案「${name}」。想改内容请用 更新剧情方案；想另建一套请换个名字。` };
+        return { name: NAME, success: false, error: `已存在同名方案「${name}」。想改內容請用 更新劇情方案；想另建一套請換個名字。` };
     }
     const id = `${kind === "status" ? "story_status" : "story_theater"}-${Date.now()}`;
     const scheme: StoryTailScheme = { id, name, prompt, renderHtml, preview };
-    // 方案存入公用仓库（所有角色共享）；activate 只改这一个角色的启用选择
+    // 方案存入公用倉庫（所有角色共享）；activate 只改這一個角色的啟用選擇
     if (kind === "status") repo.statusSchemes = [...repo.statusSchemes, scheme];
     else repo.theaterSchemes = [...repo.theaterSchemes, scheme];
     const activate = args.activate !== false;
@@ -2311,73 +2311,73 @@ async function handleCreateStoryScheme(args: Record<string, unknown>, ctx: Masco
     return {
         name: NAME,
         success: true,
-        data: `已在公用仓库创建${STORY_SCHEME_KIND_LABEL[kind]}「${name}」（所有角色可用），并为「${r.ok.displayName}」${activate ? "启用" : "保存（未启用）"}。用户可在 剧情 → 右上角设置 → 剧情尾部 里看到并继续手改。`,
+        data: `已在公用倉庫建立${STORY_SCHEME_KIND_LABEL[kind]}「${name}」（所有角色可用），併為「${r.ok.displayName}」${activate ? "啟用" : "儲存（未啟用）"}。使用者可在 劇情 → 右上角設定 → 劇情尾部 裡看到並繼續手改。`,
     };
 }
 
 async function handleUpdateStoryScheme(args: Record<string, unknown>, ctx: MascotToolContext): Promise<ToolResult> {
-    const NAME = "更新剧情方案";
+    const NAME = "更新劇情方案";
     const kind = parseStorySchemeKind(args.kind);
-    if (!kind) return { name: NAME, success: false, error: "kind 必须是 status（状态栏）或 theater（小剧场）" };
+    if (!kind) return { name: NAME, success: false, error: "kind 必須是 status（狀態列）或 theater（小劇場）" };
     const r = await storySchemeTarget(args, ctx, NAME);
     if (r.err) return r.err;
     const { settings, repo, schemes, activeId } = r.ok;
     const target = findStorySchemeByName(schemes, args.schemeName as string | undefined, activeId);
     if (!target) {
-        return { name: NAME, success: false, error: `找不到方案「${args.schemeName || ""}」。可先用 列出剧情方案 查看现有方案名。` };
+        return { name: NAME, success: false, error: `找不到方案「${args.schemeName || ""}」。可先用 列出劇情方案 檢視現有方案名。` };
     }
     const updates: Partial<StoryTailScheme> = {};
     const newName = typeof args.name === "string" ? args.name.trim() : "";
     if (newName && newName !== target.name) {
         if (schemes.some((item) => item.id !== target.id && item.name.toLowerCase() === newName.toLowerCase())) {
-            return { name: NAME, success: false, error: `已存在同名方案「${newName}」，改名会撞名。` };
+            return { name: NAME, success: false, error: `已存在同名方案「${newName}」，改名會撞名。` };
         }
         updates.name = newName;
     }
     if (typeof args.prompt === "string" && args.prompt.trim()) {
         const tag = STORY_SCHEME_TAG[kind];
         if (!args.prompt.includes(tag) || !args.prompt.includes(tag.replace("<", "</"))) {
-            return { name: NAME, success: false, error: `新契约里必须出现成对的 ${tag} 与 ${tag.replace("<", "</")}，否则剧情解析不到块。` };
+            return { name: NAME, success: false, error: `新契約裡必須出現成對的 ${tag} 與 ${tag.replace("<", "</")}，否則劇情解析不到塊。` };
         }
         updates.prompt = args.prompt.trim();
     }
     if (typeof args.renderHtml === "string" && args.renderHtml.trim()) updates.renderHtml = args.renderHtml.trim();
     if (typeof args.preview === "string" && args.preview.trim()) updates.preview = args.preview.trim();
     if (!updates.name && !updates.prompt && !updates.renderHtml && !updates.preview && args.activate === undefined) {
-        return { name: NAME, success: false, error: "没有要改的字段：至少传 name/prompt/renderHtml/preview 之一，或传 activate 切换启用。" };
+        return { name: NAME, success: false, error: "沒有要改的欄位：至少傳 name/prompt/renderHtml/preview 之一，或傳 activate 切換啟用。" };
     }
     const nextSchemes = schemes.map((item) => item.id === target.id ? { ...item, ...updates } : item);
     if (kind === "status") repo.statusSchemes = nextSchemes;
     else repo.theaterSchemes = nextSchemes;
     const activate = args.activate === true || (updates.prompt || updates.renderHtml || updates.preview) && target.id === activeId;
     await persistStorySchemeRepo(r.ok.sessionId, repo, kind, activate ? target.id : undefined, settings);
-    const changed = Object.keys(updates).join("、") || "无字段改动";
+    const changed = Object.keys(updates).join("、") || "無欄位改動";
     return {
         name: NAME,
         success: true,
-        data: `已更新公用仓库里的${STORY_SCHEME_KIND_LABEL[kind]}「${target.name}」（改动：${changed}${activate ? `；已为「${r.ok.displayName}」设为启用方案` : ""}）。方案为所有角色共享，其他启用该方案的角色会一并生效。`,
+        data: `已更新公用倉庫裡的${STORY_SCHEME_KIND_LABEL[kind]}「${target.name}」（改動：${changed}${activate ? `；已為「${r.ok.displayName}」設為啟用方案` : ""}）。方案為所有角色共享，其他啟用該方案的角色會一併生效。`,
     };
 }
 
 async function handleDeleteStoryScheme(args: Record<string, unknown>, ctx: MascotToolContext): Promise<ToolResult> {
-    const NAME = "删除剧情方案";
+    const NAME = "刪除劇情方案";
     const kind = parseStorySchemeKind(args.kind);
-    if (!kind) return { name: NAME, success: false, error: "kind 必须是 status（状态栏）或 theater（小剧场）" };
+    if (!kind) return { name: NAME, success: false, error: "kind 必須是 status（狀態列）或 theater（小劇場）" };
     const r = await storySchemeTarget(args, ctx, NAME);
     if (r.err) return r.err;
     const { repo, schemes, activeId } = r.ok;
     if (schemes.length <= 1) {
-        return { name: NAME, success: false, error: `公用仓库里每个类别至少要保留一个方案；当前只有 1 个${STORY_SCHEME_KIND_LABEL[kind]}，不能删。` };
+        return { name: NAME, success: false, error: `公用倉庫裡每個類別至少要保留一個方案；當前只有 1 個${STORY_SCHEME_KIND_LABEL[kind]}，不能刪。` };
     }
     const target = findStorySchemeByName(schemes, args.schemeName as string | undefined, activeId);
     if (!target) {
-        return { name: NAME, success: false, error: `找不到方案「${args.schemeName || ""}」。可先用 列出剧情方案 查看现有方案名。` };
+        return { name: NAME, success: false, error: `找不到方案「${args.schemeName || ""}」。可先用 列出劇情方案 檢視現有方案名。` };
     }
     const nextSchemes = schemes.filter((item) => item.id !== target.id);
     if (kind === "status") repo.statusSchemes = nextSchemes;
     else repo.theaterSchemes = nextSchemes;
     const nextActiveId = nextSchemes[0].id;
-    // 公用方案被删后，所有还选着它的角色都回落到剩余首个方案
+    // 公用方案被刪後，所有還選著它的角色都回落到剩餘首個方案
     const { loadStorySessions, updateStorySession } = await import("./story-storage");
     for (const session of loadStorySessions()) {
         const currentId = kind === "status" ? session.settings?.activeStatusSchemeId : session.settings?.activeTheaterSchemeId;
@@ -2396,7 +2396,7 @@ async function handleDeleteStoryScheme(args: Record<string, unknown>, ctx: Masco
     return {
         name: NAME,
         success: true,
-        data: `已从公用仓库删除${STORY_SCHEME_KIND_LABEL[kind]}「${target.name}」；所有角色共享该仓库，原本启用它的角色已自动切换为「${nextSchemes[0].name}」。`,
+        data: `已從公用倉庫刪除${STORY_SCHEME_KIND_LABEL[kind]}「${target.name}」；所有角色共享該倉庫，原本啟用它的角色已自動切換為「${nextSchemes[0].name}」。`,
     };
 }
 
@@ -2404,9 +2404,9 @@ async function handleOverwriteCss(args: Record<string, unknown>, ctx: MascotTool
     const location = args.location as string;
     const css = args.css as string;
     const sessionName = args.sessionName as string | undefined;
-    if (!location || !CSS_LOCATION_LABELS[location]) return { name: "覆写CSS", success: false, error: `未知位置：${location}` };
+    if (!location || !CSS_LOCATION_LABELS[location]) return { name: "覆寫CSS", success: false, error: `未知位置：${location}` };
     const result = await writeCssAt(location, css, ctx, sessionName);
-    return { name: "覆写CSS", success: true, data: `已覆写 ${location}${result.displayName ? `（${result.displayName}）` : ""} 的 CSS，共 ${css.length} 字符` };
+    return { name: "覆寫CSS", success: true, data: `已覆寫 ${location}${result.displayName ? `（${result.displayName}）` : ""} 的 CSS，共 ${css.length} 字元` };
 }
 
 async function handleClearCss(args: Record<string, unknown>, ctx: MascotToolContext): Promise<ToolResult> {
@@ -2424,25 +2424,25 @@ async function handleReadCharacter(args: Record<string, unknown>): Promise<ToolR
     const chars = loadCharacters();
     const name = args.name as string | undefined;
     if (!name) {
-        if (chars.length === 0) return { name: "读取角色", success: true, data: "（没有角色）" };
+        if (chars.length === 0) return { name: "讀取角色", success: true, data: "（沒有角色）" };
         const lines = chars.map((c) => `· ${c.name || "(未命名)"} [id: ${c.id}]`);
-        return { name: "读取角色", success: true, data: `共 ${chars.length} 个角色：\n${lines.join("\n")}` };
+        return { name: "讀取角色", success: true, data: `共 ${chars.length} 個角色：\n${lines.join("\n")}` };
     }
     const char = chars.find((c) => c.name === name);
-    if (!char) return { name: "读取角色", success: false, error: `找不到角色：${name}` };
+    if (!char) return { name: "讀取角色", success: false, error: `找不到角色：${name}` };
     const parts: string[] = [];
     parts.push(`id: ${char.id}`);
     parts.push(`name: ${char.name || ""}`);
     parts.push(`personality: ${char.personality || ""}`);
-    parts.push(`briefPersona: ${char.briefPersona || "（未设置）"}`);
+    parts.push(`briefPersona: ${char.briefPersona || "（未設定）"}`);
     parts.push(`persona:\n${char.persona || ""}`);
-    return { name: "读取角色", success: true, data: parts.join("\n") };
+    return { name: "讀取角色", success: true, data: parts.join("\n") };
 }
 
 async function handleCreateCharacter(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadCharacters, saveCharacters } = await import("./character-storage");
     const chars = loadCharacters();
-    if (chars.find((c) => c.name === args.name)) return { name: "创建角色", success: false, error: "已存在同名角色" };
+    if (chars.find((c) => c.name === args.name)) return { name: "建立角色", success: false, error: "已存在同名角色" };
     const now = new Date().toISOString();
     const briefPersona = typeof args.briefPersona === "string" ? args.briefPersona.trim() : "";
     const newChar = {
@@ -2458,7 +2458,7 @@ async function handleCreateCharacter(args: Record<string, unknown>): Promise<Too
     };
     chars.push(newChar as typeof chars[number]);
     saveCharacters(chars);
-    return { name: "创建角色", success: true, data: `已创建角色 ${newChar.name} (${newChar.id})${briefPersona ? "，含简量人设" : ""}` };
+    return { name: "建立角色", success: true, data: `已建立角色 ${newChar.name} (${newChar.id})${briefPersona ? "，含簡量人設" : ""}` };
 }
 
 async function handleUpdateCharacterField(args: Record<string, unknown>, ctx: MascotToolContext): Promise<ToolResult> {
@@ -2466,7 +2466,7 @@ async function handleUpdateCharacterField(args: Record<string, unknown>, ctx: Ma
     const { backupCharacterVersion, getCharacterCurrentVersion } = await import("./character-version-storage");
     const chars = loadCharacters();
     const idx = chars.findIndex((c) => c.name === args.name);
-    if (idx < 0) return { name: "更新角色字段", success: false, error: `找不到角色：${args.name}` };
+    if (idx < 0) return { name: "更新角色欄位", success: false, error: `找不到角色：${args.name}` };
     const field = args.field as string;
     const value = args.value as string;
     const now = new Date().toISOString();
@@ -2477,13 +2477,13 @@ async function handleUpdateCharacterField(args: Record<string, unknown>, ctx: Ma
         char.briefPersona = value;
         char.briefPersonaUpdatedAt = now;
     } else {
-        return { name: "更新角色字段", success: false, error: `不支持的字段：${field}` };
+        return { name: "更新角色欄位", success: false, error: `不支援的欄位：${field}` };
     }
-    // 一条用户消息触发的整轮小卷任务中，同一角色只在第一次写入前备份。
+    // 一條使用者訊息觸發的整輪小卷任務中，同一角色只在第一次寫入前備份。
     const backupIds = ctx.characterBackupIds ?? (ctx.characterBackupIds = new Set<string>());
     const didBackup = !backupIds.has(chars[idx].id);
     const nextVersion = didBackup
-        ? backupCharacterVersion(chars[idx], "mascot", "小卷本次任务修改前自动备份")
+        ? backupCharacterVersion(chars[idx], "mascot", "小卷本次任務修改前自動備份")
         : getCharacterCurrentVersion(chars[idx].id);
     backupIds.add(chars[idx].id);
 
@@ -2491,9 +2491,9 @@ async function handleUpdateCharacterField(args: Record<string, unknown>, ctx: Ma
     chars[idx] = char as typeof chars[number];
     saveCharacters(chars);
     return {
-        name: "更新角色字段",
+        name: "更新角色欄位",
         success: true,
-        data: `${didBackup ? "已为本次任务自动备份旧卡，并" : "本次任务已备份，继续"}更新 ${args.name} 的 ${field}；当前版本 V${nextVersion}`,
+        data: `${didBackup ? "已為本次任務自動備份舊卡，並" : "本次任務已備份，繼續"}更新 ${args.name} 的 ${field}；當前版本 V${nextVersion}`,
     };
 }
 
@@ -2504,24 +2504,24 @@ async function handleListWorldbooks(args: Record<string, unknown>): Promise<Tool
     const books = loadWorldBooks();
     const name = args.name as string | undefined;
     if (!name) {
-        if (books.length === 0) return { name: "列出世界书", success: true, data: "（没有世界书）" };
-        const lines = books.map((b) => `· ${b.name}（${b.entries?.length || 0} 条词条）`);
-        return { name: "列出世界书", success: true, data: `共 ${books.length} 个世界书：\n${lines.join("\n")}` };
+        if (books.length === 0) return { name: "列出世界書", success: true, data: "（沒有世界書）" };
+        const lines = books.map((b) => `· ${b.name}（${b.entries?.length || 0} 條詞條）`);
+        return { name: "列出世界書", success: true, data: `共 ${books.length} 個世界書：\n${lines.join("\n")}` };
     }
     const book = books.find((b) => b.name === name);
-    if (!book) return { name: "列出世界书", success: false, error: `找不到世界书：${name}` };
-    if (!book.entries || book.entries.length === 0) return { name: "列出世界书", success: true, data: `世界书 ${name} 暂无词条` };
-    const lines = book.entries.map((e) => `· [${e.uid}] ${e.comment || "(无备注)"} — keys: ${e.key || "(无)"} ${e.constant ? "[常驻]" : ""} ${e.position === 0 ? "(前置)" : "(后置)"}`);
-    return { name: "列出世界书", success: true, data: `世界书 ${name} 共 ${book.entries.length} 条词条：\n${lines.join("\n")}` };
+    if (!book) return { name: "列出世界書", success: false, error: `找不到世界書：${name}` };
+    if (!book.entries || book.entries.length === 0) return { name: "列出世界書", success: true, data: `世界書 ${name} 暫無詞條` };
+    const lines = book.entries.map((e) => `· [${e.uid}] ${e.comment || "(無備註)"} — keys: ${e.key || "(無)"} ${e.constant ? "[常駐]" : ""} ${e.position === 0 ? "(前置)" : "(後置)"}`);
+    return { name: "列出世界書", success: true, data: `世界書 ${name} 共 ${book.entries.length} 條詞條：\n${lines.join("\n")}` };
 }
 
 async function handleReadWorldbookEntry(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadWorldBooks } = await import("./settings-storage");
     const books = loadWorldBooks();
     const book = books.find((b) => b.name === args.worldbook);
-    if (!book) return { name: "读取词条", success: false, error: `找不到世界书：${args.worldbook}` };
+    if (!book) return { name: "讀取詞條", success: false, error: `找不到世界書：${args.worldbook}` };
     const entry = book.entries?.find((e) => e.comment === args.entryComment || e.uid === args.entryComment);
-    if (!entry) return { name: "读取词条", success: false, error: `找不到词条：${args.entryComment}` };
+    if (!entry) return { name: "讀取詞條", success: false, error: `找不到詞條：${args.entryComment}` };
     const parts: string[] = [];
     parts.push(`uid: ${entry.uid}`);
     parts.push(`comment: ${entry.comment || ""}`);
@@ -2529,7 +2529,7 @@ async function handleReadWorldbookEntry(args: Record<string, unknown>): Promise<
     parts.push(`constant: ${entry.constant}`);
     parts.push(`position: ${entry.position}`);
     parts.push(`content:\n${entry.content || ""}`);
-    return { name: "读取词条", success: true, data: parts.join("\n") };
+    return { name: "讀取詞條", success: true, data: parts.join("\n") };
 }
 
 async function handleCreateWorldbookEntry(args: Record<string, unknown>): Promise<ToolResult> {
@@ -2558,18 +2558,18 @@ async function handleCreateWorldbookEntry(args: Record<string, unknown>): Promis
     book.updatedAt = Date.now();
     books[bookIdx] = book;
     saveWorldBooks(books);
-    return { name: "创建词条", success: true, data: `已在《${args.worldbook}》创建词条「${args.comment}」(uid: ${newEntry.uid})` };
+    return { name: "建立詞條", success: true, data: `已在《${args.worldbook}》建立詞條「${args.comment}」(uid: ${newEntry.uid})` };
 }
 
 async function handleUpdateWorldbookEntry(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadWorldBooks, saveWorldBooks } = await import("./settings-storage");
     const books = loadWorldBooks();
     const bookIdx = books.findIndex((b) => b.name === args.worldbook);
-    if (bookIdx < 0) return { name: "更新词条", success: false, error: `找不到世界书：${args.worldbook}` };
+    if (bookIdx < 0) return { name: "更新詞條", success: false, error: `找不到世界書：${args.worldbook}` };
     const book = { ...books[bookIdx] };
     const entries = [...(book.entries || [])];
     const entryIdx = entries.findIndex((e) => e.uid === args.entryUid);
-    if (entryIdx < 0) return { name: "更新词条", success: false, error: `找不到词条 uid：${args.entryUid}` };
+    if (entryIdx < 0) return { name: "更新詞條", success: false, error: `找不到詞條 uid：${args.entryUid}` };
     const entry = { ...entries[entryIdx] };
     const field = args.field as string;
     const value = args.value as string;
@@ -2578,28 +2578,28 @@ async function handleUpdateWorldbookEntry(args: Record<string, unknown>): Promis
     else if (field === "comment") entry.comment = value;
     else if (field === "constant") entry.constant = value === "true";
     else if (field === "position") entry.position = parseInt(value, 10) || 0;
-    else return { name: "更新词条", success: false, error: `不支持的字段：${field}` };
+    else return { name: "更新詞條", success: false, error: `不支援的欄位：${field}` };
     entries[entryIdx] = entry;
     book.entries = entries;
     book.updatedAt = Date.now();
     books[bookIdx] = book;
     saveWorldBooks(books);
-    return { name: "更新词条", success: true, data: `已更新词条 ${args.entryUid} 的 ${field}` };
+    return { name: "更新詞條", success: true, data: `已更新詞條 ${args.entryUid} 的 ${field}` };
 }
 
 async function handleDeleteWorldbookEntry(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadWorldBooks, saveWorldBooks } = await import("./settings-storage");
     const books = loadWorldBooks();
     const bookIdx = books.findIndex((b) => b.name === args.worldbook);
-    if (bookIdx < 0) return { name: "删除词条", success: false, error: `找不到世界书：${args.worldbook}` };
+    if (bookIdx < 0) return { name: "刪除詞條", success: false, error: `找不到世界書：${args.worldbook}` };
     const book = { ...books[bookIdx] };
     const before = book.entries?.length || 0;
     book.entries = (book.entries || []).filter((e) => e.uid !== args.entryUid);
-    if (book.entries.length === before) return { name: "删除词条", success: false, error: `找不到词条 uid：${args.entryUid}` };
+    if (book.entries.length === before) return { name: "刪除詞條", success: false, error: `找不到詞條 uid：${args.entryUid}` };
     book.updatedAt = Date.now();
     books[bookIdx] = book;
     saveWorldBooks(books);
-    return { name: "删除词条", success: true, data: `已删除词条 ${args.entryUid}` };
+    return { name: "刪除詞條", success: true, data: `已刪除詞條 ${args.entryUid}` };
 }
 
 // ── 角色世界（世界卷宗）Handlers ───────────────
@@ -2628,18 +2628,18 @@ async function handleListCharacterWorlds(): Promise<ToolResult> {
     const { loadCharacterWorldGroups, DEFAULT_CHARACTER_WORLD_ID } = await import("./character-world-storage");
     const { loadCharacters } = await import("./character-storage");
     const groups = loadCharacterWorldGroups();
-    if (groups.length === 0) return { name: "列出世界卷宗", success: true, data: "（还没有世界卷宗）" };
+    if (groups.length === 0) return { name: "列出世界卷宗", success: true, data: "（還沒有世界卷宗）" };
     const chars = loadCharacters();
     const nameById = new Map(chars.map((c) => [c.id, c.name || c.id]));
     const lines: string[] = [];
     for (const group of groups) {
-        lines.push(`· ${group.name} [id: ${group.id}]${group.id === DEFAULT_CHARACTER_WORLD_ID ? "（默认世界，不可改名/删除）" : ""}`);
+        lines.push(`· ${group.name} [id: ${group.id}]${group.id === DEFAULT_CHARACTER_WORLD_ID ? "（預設世界，不可改名/刪除）" : ""}`);
         if (group.description.trim()) lines.push(`  描述：${group.description.trim().replace(/\s+/g, " ").slice(0, 80)}`);
         const memberNames = group.memberIds.map((id) => nameById.get(id) || id);
-        lines.push(`  成员（${memberNames.length}）：${memberNames.join("、") || "（空）"}`);
+        lines.push(`  成員（${memberNames.length}）：${memberNames.join("、") || "（空）"}`);
         if (group.relations.length > 0) {
             for (const rel of group.relations) {
-                lines.push(`  关系：${nameById.get(rel.fromCharacterId) || rel.fromCharacterId} 是 ${nameById.get(rel.toCharacterId) || rel.toCharacterId} 的${rel.label} [relationId: ${rel.id}]`);
+                lines.push(`  關係：${nameById.get(rel.fromCharacterId) || rel.fromCharacterId} 是 ${nameById.get(rel.toCharacterId) || rel.toCharacterId} 的${rel.label} [relationId: ${rel.id}]`);
             }
         }
     }
@@ -2649,21 +2649,21 @@ async function handleListCharacterWorlds(): Promise<ToolResult> {
 async function handleCreateCharacterWorld(args: Record<string, unknown>): Promise<ToolResult> {
     const { createCharacterWorldGroup } = await import("./character-world-storage");
     const name = typeof args.name === "string" ? args.name.trim() : "";
-    if (!name) return { name: "创建世界卷宗", success: false, error: "name 不能为空" };
+    if (!name) return { name: "建立世界卷宗", success: false, error: "name 不能為空" };
     const group = createCharacterWorldGroup(name);
-    return { name: "创建世界卷宗", success: true, data: `已创建世界卷宗「${group.name}」(${group.id})` };
+    return { name: "建立世界卷宗", success: true, data: `已建立世界卷宗「${group.name}」(${group.id})` };
 }
 
 async function handleRenameCharacterWorld(args: Record<string, unknown>): Promise<ToolResult> {
     const { renameCharacterWorldGroup } = await import("./character-world-storage");
     const name = typeof args.name === "string" ? args.name : "";
     const newName = typeof args.newName === "string" ? args.newName.trim() : "";
-    if (!newName) return { name: "重命名世界卷宗", success: false, error: "newName 不能为空" };
+    if (!newName) return { name: "重新命名世界卷宗", success: false, error: "newName 不能為空" };
     const world = await resolveCharacterWorldIdByName(name);
-    if (!world) return { name: "重命名世界卷宗", success: false, error: `找不到世界卷宗：${name}。用「列出世界卷宗」确认名称。` };
-    if (world.isDefault) return { name: "重命名世界卷宗", success: false, error: "默认世界不可改名" };
+    if (!world) return { name: "重新命名世界卷宗", success: false, error: `找不到世界卷宗：${name}。用「列出世界卷宗」確認名稱。` };
+    if (world.isDefault) return { name: "重新命名世界卷宗", success: false, error: "預設世界不可改名" };
     renameCharacterWorldGroup(world.id, newName);
-    return { name: "重命名世界卷宗", success: true, data: `世界卷宗「${world.name}」已改名为「${newName}」` };
+    return { name: "重新命名世界卷宗", success: true, data: `世界卷宗「${world.name}」已改名為「${newName}」` };
 }
 
 async function handleUpdateCharacterWorldDescription(args: Record<string, unknown>): Promise<ToolResult> {
@@ -2671,19 +2671,19 @@ async function handleUpdateCharacterWorldDescription(args: Record<string, unknow
     const name = typeof args.name === "string" ? args.name : "";
     const description = typeof args.description === "string" ? args.description.trim() : "";
     const world = await resolveCharacterWorldIdByName(name);
-    if (!world) return { name: "更新世界描述", success: false, error: `找不到世界卷宗：${name}。用「列出世界卷宗」确认名称。` };
+    if (!world) return { name: "更新世界描述", success: false, error: `找不到世界卷宗：${name}。用「列出世界卷宗」確認名稱。` };
     updateCharacterWorldDescription(world.id, description);
-    return { name: "更新世界描述", success: true, data: `已更新世界卷宗「${world.name}」的世界观描述` };
+    return { name: "更新世界描述", success: true, data: `已更新世界卷宗「${world.name}」的世界觀描述` };
 }
 
 async function handleDeleteCharacterWorld(args: Record<string, unknown>): Promise<ToolResult> {
     const { deleteCharacterWorldGroup } = await import("./character-world-storage");
     const name = typeof args.name === "string" ? args.name : "";
     const world = await resolveCharacterWorldIdByName(name);
-    if (!world) return { name: "删除世界卷宗", success: false, error: `找不到世界卷宗：${name}` };
-    if (world.isDefault) return { name: "删除世界卷宗", success: false, error: "默认世界不可删除" };
+    if (!world) return { name: "刪除世界卷宗", success: false, error: `找不到世界卷宗：${name}` };
+    if (world.isDefault) return { name: "刪除世界卷宗", success: false, error: "預設世界不可刪除" };
     deleteCharacterWorldGroup(world.id);
-    return { name: "删除世界卷宗", success: true, data: `已删除世界卷宗「${world.name}」，其成员已并回默认世界` };
+    return { name: "刪除世界卷宗", success: true, data: `已刪除世界卷宗「${world.name}」，其成員已並回預設世界` };
 }
 
 async function handleMoveCharacterToWorld(args: Record<string, unknown>): Promise<ToolResult> {
@@ -2691,11 +2691,11 @@ async function handleMoveCharacterToWorld(args: Record<string, unknown>): Promis
     const characterName = typeof args.characterName === "string" ? args.characterName : "";
     const worldName = typeof args.worldName === "string" ? args.worldName : "";
     const character = await resolveCharacterIdByName(characterName);
-    if (!character) return { name: "移动角色到世界", success: false, error: `找不到角色：${characterName}。用「读取角色」确认名称。` };
+    if (!character) return { name: "移動角色到世界", success: false, error: `找不到角色：${characterName}。用「讀取角色」確認名稱。` };
     const world = await resolveCharacterWorldIdByName(worldName);
-    if (!world) return { name: "移动角色到世界", success: false, error: `找不到世界卷宗：${worldName}。用「列出世界卷宗」确认名称，或先「创建世界卷宗」。` };
+    if (!world) return { name: "移動角色到世界", success: false, error: `找不到世界卷宗：${worldName}。用「列出世界卷宗」確認名稱，或先「建立世界卷宗」。` };
     moveCharacterToWorld(character.id, world.id);
-    return { name: "移动角色到世界", success: true, data: `已将角色「${character.name}」移入世界「${world.name}」` };
+    return { name: "移動角色到世界", success: true, data: `已將角色「${character.name}」移入世界「${world.name}」` };
 }
 
 async function handleAddCharacterRelation(args: Record<string, unknown>): Promise<ToolResult> {
@@ -2704,45 +2704,45 @@ async function handleAddCharacterRelation(args: Record<string, unknown>): Promis
     const fromName = typeof args.fromCharacterName === "string" ? args.fromCharacterName : "";
     const toName = typeof args.toCharacterName === "string" ? args.toCharacterName : "";
     const label = typeof args.label === "string" ? args.label.trim() : "";
-    if (!label) return { name: "添加关系", success: false, error: "label 不能为空" };
+    if (!label) return { name: "新增關係", success: false, error: "label 不能為空" };
     const world = await resolveCharacterWorldIdByName(worldName);
-    if (!world) return { name: "添加关系", success: false, error: `找不到世界卷宗：${worldName}。用「列出世界卷宗」确认名称。` };
+    if (!world) return { name: "新增關係", success: false, error: `找不到世界卷宗：${worldName}。用「列出世界卷宗」確認名稱。` };
     const from = await resolveCharacterIdByName(fromName);
-    if (!from) return { name: "添加关系", success: false, error: `找不到角色：${fromName}。用「读取角色」确认名称。` };
+    if (!from) return { name: "新增關係", success: false, error: `找不到角色：${fromName}。用「讀取角色」確認名稱。` };
     const to = await resolveCharacterIdByName(toName);
-    if (!to) return { name: "添加关系", success: false, error: `找不到角色：${toName}。用「读取角色」确认名称。` };
-    if (from.id === to.id) return { name: "添加关系", success: false, error: "不能给角色自己建立关系" };
-    // 存储层对非成员会静默拒绝——先查成员资格，别报假成功
+    if (!to) return { name: "新增關係", success: false, error: `找不到角色：${toName}。用「讀取角色」確認名稱。` };
+    if (from.id === to.id) return { name: "新增關係", success: false, error: "不能給角色自己建立關係" };
+    // 儲存層對非成員會靜默拒絕——先查成員資格，別報假成功
     const { loadCharacterWorldGroups } = await import("./character-world-storage");
     const group = loadCharacterWorldGroups().find((g) => g.id === world.id);
     const memberSet = new Set(group?.memberIds ?? []);
     const missing = [from, to].filter((c) => !memberSet.has(c.id)).map((c) => c.name);
     if (missing.length > 0) {
-        return { name: "添加关系", success: false, error: `${missing.join("、")}不在世界「${world.name}」里。先用「移动角色到世界」把角色移进去。` };
+        return { name: "新增關係", success: false, error: `${missing.join("、")}不在世界「${world.name}」裡。先用「移動角色到世界」把角色移進去。` };
     }
     addCharacterWorldRelation(world.id, from.id, to.id, label);
-    return { name: "添加关系", success: true, data: `已添加关系：${from.name} 是 ${to.name} 的${label}（世界：${world.name}）` };
+    return { name: "新增關係", success: true, data: `已新增關係：${from.name} 是 ${to.name} 的${label}（世界：${world.name}）` };
 }
 
 async function handleDeleteCharacterRelation(args: Record<string, unknown>): Promise<ToolResult> {
     const { deleteCharacterWorldRelation } = await import("./character-world-storage");
     const worldName = typeof args.worldName === "string" ? args.worldName : "";
     const relationId = typeof args.relationId === "string" ? args.relationId : "";
-    if (!relationId) return { name: "删除关系", success: false, error: "缺少 relationId，先用「列出世界卷宗」获取" };
+    if (!relationId) return { name: "刪除關係", success: false, error: "缺少 relationId，先用「列出世界卷宗」獲取" };
     const world = await resolveCharacterWorldIdByName(worldName);
-    if (!world) return { name: "删除关系", success: false, error: `找不到世界卷宗：${worldName}` };
+    if (!world) return { name: "刪除關係", success: false, error: `找不到世界卷宗：${worldName}` };
     deleteCharacterWorldRelation(world.id, relationId);
-    return { name: "删除关系", success: true, data: `已删除世界「${world.name}」中的关系 ${relationId}` };
+    return { name: "刪除關係", success: true, data: `已刪除世界「${world.name}」中的關係 ${relationId}` };
 }
 
 // ── Preset Handlers ────────────────────────────
 
 const MARKER_NAMES: Record<string, string> = {
-    "◇ 用户人设": "personaDescription", "◇ 世界书（角色前）": "worldInfoBefore",
+    "◇ 使用者人設": "personaDescription", "◇ 世界書（角色前）": "worldInfoBefore",
     "◇ 角色描述": "charDescription", "◇ 角色性格": "charPersonality",
-    "◇ 角色关系": "characterRelations",
-    "◇ 世界书（角色后）": "worldInfoAfter", "◇ 日程": "calendarSchedule",
-    "◇ 核心记忆": "memoryCore", "◇ 长期记忆": "memoryLongTerm", "◇ [短期记忆]": "shortTermMemory",
+    "◇ 角色關係": "characterRelations",
+    "◇ 世界書（角色後）": "worldInfoAfter", "◇ 日程": "calendarSchedule",
+    "◇ 核心記憶": "memoryCore", "◇ 長期記憶": "memoryLongTerm", "◇ [短期記憶]": "shortTermMemory",
 };
 
 async function loadPresetStorage() {
@@ -2780,27 +2780,27 @@ function rebuildPresetPromptOrder(prompts: Prompt[], previousOrder: Array<{ iden
 async function handleListPresets(): Promise<ToolResult> {
     const { loadPresets } = await loadPresetStorage();
     const presets = loadPresets();
-    if (presets.length === 0) return { name: "列出预设", success: true, data: "（没有预设）" };
+    if (presets.length === 0) return { name: "列出預設", success: true, data: "（沒有預設）" };
     const lines = presets.map((p) => {
         const featureTag = (p.prompts || []).some((x) => (x as Record<string, unknown>).featureTag);
-        return `· ${p.name}${p.builtIn ? "（内置）" : ""} — ${featureTag ? "通用型" : "剧情型"} [id: ${p.id}]`;
+        return `· ${p.name}${p.builtIn ? "（內建）" : ""} — ${featureTag ? "通用型" : "劇情型"} [id: ${p.id}]`;
     });
-    return { name: "列出预设", success: true, data: `共 ${presets.length} 个预设：\n${lines.join("\n")}` };
+    return { name: "列出預設", success: true, data: `共 ${presets.length} 個預設：\n${lines.join("\n")}` };
 }
 
 async function handleReadPreset(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadPresets } = await loadPresetStorage();
     const presets = loadPresets();
     const preset = presets.find((p) => p.name === args.name || p.name.includes(args.name as string));
-    if (!preset) return { name: "读取预设", success: false, error: `找不到预设：${args.name}` };
+    if (!preset) return { name: "讀取預設", success: false, error: `找不到預設：${args.name}` };
     const parts: string[] = [];
     parts.push(`id: ${preset.id}`);
     parts.push(`name: ${preset.name}`);
     parts.push(`description: ${preset.description || ""}`);
     parts.push(`builtIn: ${preset.builtIn || false}`);
-    parts.push(`prompts (${preset.prompts?.length || 0} 条，仅显示摘要；查看完整内容请用「读取预设条目」)：`);
+    parts.push(`prompts (${preset.prompts?.length || 0} 條，僅顯示摘要；檢視完整內容請用「讀取預設條目」)：`);
     (preset.prompts || []).forEach((p, i) => {
-        const segs: string[] = [`[${i}] ${p.name || p.identifier || "(无名)"}`];
+        const segs: string[] = [`[${i}] ${p.name || p.identifier || "(無名)"}`];
         if (p.marker) segs.push("(marker)");
         const tags = (p as Record<string, unknown>).tags;
         const legacyTag = (p as Record<string, unknown>).featureTag;
@@ -2810,26 +2810,26 @@ async function handleReadPreset(args: Record<string, unknown>): Promise<ToolResu
             segs.push(`tag=${legacyTag}`);
         }
         if (p.role && p.role !== "system") segs.push(`role=${p.role}`);
-        // 摘要：仅前 100 字
+        // 摘要：僅前 100 字
         if (p.content) {
             const snippet = p.content.replace(/\s+/g, " ").slice(0, 100);
             segs.push(`— ${snippet}${p.content.length > 100 ? "..." : ""}`);
         } else if (!p.marker) {
-            segs.push("(无内容)");
+            segs.push("(無內容)");
         }
         parts.push(segs.join(" "));
     });
-    return { name: "读取预设", success: true, data: parts.join("\n") };
+    return { name: "讀取預設", success: true, data: parts.join("\n") };
 }
 
 async function handleReadPresetPrompt(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadPresets } = await loadPresetStorage();
     const presets = loadPresets();
     const preset = presets.find((p) => p.id === args.presetId);
-    if (!preset) return { name: "读取预设条目", success: false, error: `找不到预设 id：${args.presetId}` };
+    if (!preset) return { name: "讀取預設條目", success: false, error: `找不到預設 id：${args.presetId}` };
     const idx = args.promptIndex as number;
     const p = preset.prompts?.[idx];
-    if (!p) return { name: "读取预设条目", success: false, error: `promptIndex ${idx} 越界（共 ${preset.prompts?.length || 0} 条）` };
+    if (!p) return { name: "讀取預設條目", success: false, error: `promptIndex ${idx} 越界（共 ${preset.prompts?.length || 0} 條）` };
     const parts: string[] = [];
     parts.push(`promptIndex: ${idx}`);
     parts.push(`identifier: ${p.identifier}`);
@@ -2841,19 +2841,19 @@ async function handleReadPresetPrompt(args: Record<string, unknown>): Promise<To
     if (Array.isArray(tags) && tags.length > 0) {
         parts.push(`tags: [${tags.join(", ")}]`);
     } else if (legacyTag) {
-        parts.push(`featureTag: ${legacyTag}（旧字段）`);
+        parts.push(`featureTag: ${legacyTag}（舊欄位）`);
     }
     parts.push(`content:\n${p.content || "(空)"}`);
-    return { name: "读取预设条目", success: true, data: parts.join("\n") };
+    return { name: "讀取預設條目", success: true, data: parts.join("\n") };
 }
 
 async function handleCreateStoryPreset(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadPresets, savePresetsAsync, createPreset } = await loadPresetStorage();
     const presets = loadPresets();
-    if (presets.find((p) => p.name === args.name)) return { name: "创建剧情预设", success: false, error: "已存在同名预设" };
+    if (presets.find((p) => p.name === args.name)) return { name: "建立劇情預設", success: false, error: "已存在同名預設" };
 
     const promptInputs = (args.prompts as Array<Record<string, unknown>>) || [];
-    // 用现成的 createPreset 拿带默认采样参数（temperature/top_p 等）的骨架，避免缺字段
+    // 用現成的 createPreset 拿帶預設取樣引數（temperature/top_p 等）的骨架，避免缺欄位
     const newPreset = createPreset(args.name as string);
     newPreset.description = (args.description as string) || "";
 
@@ -2886,16 +2886,16 @@ async function handleCreateStoryPreset(args: Record<string, unknown>): Promise<T
 
     presets.push(newPreset);
     await savePresetsAsync(presets);
-    return { name: "创建剧情预设", success: true, data: `已创建剧情预设 ${newPreset.name} (${newPreset.id})，含 ${newPreset.prompts.length} 条 prompt` };
+    return { name: "建立劇情預設", success: true, data: `已建立劇情預設 ${newPreset.name} (${newPreset.id})，含 ${newPreset.prompts.length} 條 prompt` };
 }
 
 async function handleCloneBuiltinPreset(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadPresets, savePresetsAsync } = await loadPresetStorage();
     const presets = loadPresets();
-    if (presets.find((p) => p.name === args.name)) return { name: "克隆内置预设", success: false, error: "已存在同名预设" };
+    if (presets.find((p) => p.name === args.name)) return { name: "克隆內建預設", success: false, error: "已存在同名預設" };
 
     const builtIn = presets.find((p) => p.builtIn);
-    if (!builtIn) return { name: "克隆内置预设", success: false, error: "系统里没有内置预设，无法克隆" };
+    if (!builtIn) return { name: "克隆內建預設", success: false, error: "系統裡沒有內建預設，無法克隆" };
 
     const copy = JSON.parse(JSON.stringify(builtIn)) as typeof builtIn;
     copy.id = `preset_${Date.now()}`;
@@ -2907,16 +2907,16 @@ async function handleCloneBuiltinPreset(args: Record<string, unknown>): Promise<
     copy.updatedAt = Date.now();
     presets.push(copy);
     await savePresetsAsync(presets);
-    return { name: "克隆内置预设", success: true, data: `已克隆内置预设为「${copy.name}」(${copy.id})，含 ${copy.prompts.length} 条 prompt。后续按需用「更新预设条目」改` };
+    return { name: "克隆內建預設", success: true, data: `已克隆內建預設為「${copy.name}」(${copy.id})，含 ${copy.prompts.length} 條 prompt。後續按需用「更新預設條目」改` };
 }
 
 async function handleDuplicatePreset(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadPresets, savePresetsAsync } = await loadPresetStorage();
     const presets = loadPresets();
     const source = presets.find((p) => p.name === args.sourceName || p.name.includes(args.sourceName as string));
-    if (!source) return { name: "复制预设", success: false, error: `找不到源预设：${args.sourceName}` };
+    if (!source) return { name: "複製預設", success: false, error: `找不到源預設：${args.sourceName}` };
     const newName = args.newName as string;
-    if (presets.find((p) => p.name === newName)) return { name: "复制预设", success: false, error: `已存在同名预设：${newName}` };
+    if (presets.find((p) => p.name === newName)) return { name: "複製預設", success: false, error: `已存在同名預設：${newName}` };
     const copy = JSON.parse(JSON.stringify(source)) as typeof source;
     copy.id = `preset_${Date.now()}`;
     copy.name = newName;
@@ -2927,17 +2927,17 @@ async function handleDuplicatePreset(args: Record<string, unknown>): Promise<Too
     copy.updatedAt = Date.now();
     presets.push(copy);
     await savePresetsAsync(presets);
-    return { name: "复制预设", success: true, data: `已基于「${source.name}」创建副本「${copy.name}」(${copy.id})，含 ${copy.prompts.length} 条 prompt` };
+    return { name: "複製預設", success: true, data: `已基於「${source.name}」建立副本「${copy.name}」(${copy.id})，含 ${copy.prompts.length} 條 prompt` };
 }
 
 async function handleAddPresetPrompt(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadPresets, savePresetsAsync } = await loadPresetStorage();
     const presets = loadPresets();
     const idx = presets.findIndex((p) => p.id === args.presetId);
-    if (idx < 0) return { name: "添加预设条目", success: false, error: `找不到预设 id：${args.presetId}` };
+    if (idx < 0) return { name: "新增預設條目", success: false, error: `找不到預設 id：${args.presetId}` };
 
     const name = typeof args.name === "string" ? args.name.trim() : "";
-    if (!name) return { name: "添加预设条目", success: false, error: "name 不能为空" };
+    if (!name) return { name: "新增預設條目", success: false, error: "name 不能為空" };
 
     const preset = { ...presets[idx], prompts: [...(presets[idx].prompts || [])] };
     const existingIds = new Set(preset.prompts.map((prompt) => prompt.identifier).filter(Boolean));
@@ -2977,17 +2977,17 @@ async function handleAddPresetPrompt(args: Record<string, unknown>): Promise<Too
     await savePresetsAsync(presets);
 
     const promptIndex = preset.prompts.findIndex((item) => item.identifier === prompt.identifier);
-    return { name: "添加预设条目", success: true, data: `已添加 prompt[${promptIndex}]「${prompt.name}」(${prompt.identifier})` };
+    return { name: "新增預設條目", success: true, data: `已新增 prompt[${promptIndex}]「${prompt.name}」(${prompt.identifier})` };
 }
 
 async function handleUpdatePresetPrompt(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadPresets, savePresetsAsync } = await loadPresetStorage();
     const presets = loadPresets();
     const idx = presets.findIndex((p) => p.id === args.presetId);
-    if (idx < 0) return { name: "更新预设条目", success: false, error: `找不到预设 id：${args.presetId}` };
+    if (idx < 0) return { name: "更新預設條目", success: false, error: `找不到預設 id：${args.presetId}` };
     const preset = { ...presets[idx], prompts: [...presets[idx].prompts] };
     const promptIdx = args.promptIndex as number;
-    if (promptIdx < 0 || promptIdx >= preset.prompts.length) return { name: "更新预设条目", success: false, error: `promptIndex 越界（共 ${preset.prompts.length} 条）` };
+    if (promptIdx < 0 || promptIdx >= preset.prompts.length) return { name: "更新預設條目", success: false, error: `promptIndex 越界（共 ${preset.prompts.length} 條）` };
     const prompt = { ...preset.prompts[promptIdx] };
     const field = args.field as string;
     const value = args.value as string;
@@ -2995,26 +2995,26 @@ async function handleUpdatePresetPrompt(args: Record<string, unknown>): Promise<
     else if (field === "role") prompt.role = value as "system" | "user" | "assistant";
     else if (field === "content") prompt.content = value;
     else if (field === "identifier") prompt.identifier = value;
-    else return { name: "更新预设条目", success: false, error: `不支持的字段：${field}` };
+    else return { name: "更新預設條目", success: false, error: `不支援的欄位：${field}` };
     preset.prompts[promptIdx] = prompt;
     preset.updatedAt = Date.now();
     presets[idx] = preset;
     await savePresetsAsync(presets);
-    return { name: "更新预设条目", success: true, data: `已更新 prompt[${promptIdx}] 的 ${field}` };
+    return { name: "更新預設條目", success: true, data: `已更新 prompt[${promptIdx}] 的 ${field}` };
 }
 
 async function handleUpdatePresetInfo(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadPresets, savePresetsAsync } = await loadPresetStorage();
     const presets = loadPresets();
     const idx = presets.findIndex((p) => p.id === args.presetId);
-    if (idx < 0) return { name: "更新预设信息", success: false, error: `找不到预设 id：${args.presetId}` };
+    if (idx < 0) return { name: "更新預設資訊", success: false, error: `找不到預設 id：${args.presetId}` };
     const preset = { ...presets[idx] };
     if (args.name !== undefined) preset.name = args.name as string;
     if (args.description !== undefined) preset.description = args.description as string;
     preset.updatedAt = Date.now();
     presets[idx] = preset;
     await savePresetsAsync(presets);
-    return { name: "更新预设信息", success: true, data: `已更新预设 ${preset.name}` };
+    return { name: "更新預設資訊", success: true, data: `已更新預設 ${preset.name}` };
 }
 
 // ── Regex Handlers ────────────────────────────
@@ -3022,16 +3022,16 @@ async function handleUpdatePresetInfo(args: Record<string, unknown>): Promise<To
 async function handleListRegexGroups(): Promise<ToolResult> {
     const { loadRegexes } = await import("./settings-storage");
     const groups = loadRegexes();
-    if (groups.length === 0) return { name: "列出正则组", success: true, data: "（没有正则组）" };
-    const lines = groups.map((g) => `· ${g.name}（${g.rules?.length || 0} 条规则）[id: ${g.id}]`);
-    return { name: "列出正则组", success: true, data: `共 ${groups.length} 个正则组：\n${lines.join("\n")}` };
+    if (groups.length === 0) return { name: "列出正則組", success: true, data: "（沒有正則組）" };
+    const lines = groups.map((g) => `· ${g.name}（${g.rules?.length || 0} 條規則）[id: ${g.id}]`);
+    return { name: "列出正則組", success: true, data: `共 ${groups.length} 個正則組：\n${lines.join("\n")}` };
 }
 
 async function handleReadRegexGroup(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadRegexes } = await import("./settings-storage");
     const groups = loadRegexes();
     const group = groups.find((g) => g.name === args.name || g.name.includes(args.name as string));
-    if (!group) return { name: "读取正则组", success: false, error: `找不到正则组：${args.name}` };
+    if (!group) return { name: "讀取正則組", success: false, error: `找不到正則組：${args.name}` };
     const lines: string[] = [`id: ${group.id}`, `name: ${group.name}`, `rules:`];
     (group.rules || []).forEach((r) => {
         lines.push(`  [${r.id}] ${r.disabled ? "❌" : "✅"} ${r.scriptName}`);
@@ -3042,7 +3042,7 @@ async function handleReadRegexGroup(args: Record<string, unknown>): Promise<Tool
         lines.push(`    markdownOnly: ${r.markdownOnly ? "true" : "false"} / promptOnly: ${r.promptOnly ? "true" : "false"} / historyOnly: ${r.historyOnly ? "true" : "false"} / substituteRegex: ${r.substituteRegex ?? 0}`);
         lines.push(`    minDepth: ${r.minDepth != null ? r.minDepth : "不限"} / maxDepth: ${r.maxDepth != null ? r.maxDepth : "不限"}`);
     });
-    return { name: "读取正则组", success: true, data: lines.join("\n") };
+    return { name: "讀取正則組", success: true, data: lines.join("\n") };
 }
 
 function normalizeMascotRegexRuleTags(tags: unknown): string[] {
@@ -3054,8 +3054,8 @@ function normalizeMascotRegexRuleTags(tags: unknown): string[] {
     const has = (value: string) => values.includes(value);
 
     if (has("group_chat") || has("群聊")) return ["group_chat", "text"];
-    if (has("story") || has("剧情") || has("故事") || has("故事模式")) return ["story"];
-    if (has("offline") || has("线下")) return ["offline"];
+    if (has("story") || has("劇情") || has("故事") || has("故事模式")) return ["story"];
+    if (has("offline") || has("線下")) return ["offline"];
     return ["chat", "text"];
 }
 
@@ -3079,7 +3079,7 @@ function normalizeRule(r: Record<string, unknown>): Record<string, unknown> {
     };
 }
 
-/** 把深度字段规范化为合法值：合法数字保留，否则视为不限（undefined）。 */
+/** 把深度欄位規範化為合法值：合法數字保留，否則視為不限（undefined）。 */
 function normalizeRegexDepth(value: unknown): number | undefined {
     if (typeof value === "number" && Number.isFinite(value)) return value;
     if (typeof value === "string" && value.trim() !== "") {
@@ -3092,37 +3092,37 @@ function normalizeRegexDepth(value: unknown): number | undefined {
 async function handleCreateRegexGroup(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadRegexes, saveRegexes, createRegexGroup } = await import("./settings-storage");
     const groups = loadRegexes();
-    if (groups.find((g) => g.name === args.name)) return { name: "创建正则组", success: false, error: "已存在同名正则组" };
+    if (groups.find((g) => g.name === args.name)) return { name: "建立正則組", success: false, error: "已存在同名正則組" };
     const newGroup = createRegexGroup(args.name as string);
     const rules = (args.rules as Array<Record<string, unknown>>) || [];
     newGroup.rules = rules.map(normalizeRule) as typeof newGroup.rules;
     groups.push(newGroup);
     saveRegexes(groups);
-    return { name: "创建正则组", success: true, data: `已创建正则组 ${newGroup.name} (${newGroup.id})，含 ${newGroup.rules.length} 条规则` };
+    return { name: "建立正則組", success: true, data: `已建立正則組 ${newGroup.name} (${newGroup.id})，含 ${newGroup.rules.length} 條規則` };
 }
 
 async function handleAddRegexRule(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadRegexes, saveRegexes } = await import("./settings-storage");
     const groups = loadRegexes();
     const idx = groups.findIndex((g) => g.name === args.groupName);
-    if (idx < 0) return { name: "添加正则规则", success: false, error: `找不到正则组：${args.groupName}` };
+    if (idx < 0) return { name: "新增正則規則", success: false, error: `找不到正則組：${args.groupName}` };
     const group = { ...groups[idx], rules: [...(groups[idx].rules || [])] };
     const newRule = normalizeRule(args.rule as Record<string, unknown>);
     group.rules.push(newRule as typeof group.rules[number]);
     group.updatedAt = Date.now();
     groups[idx] = group;
     saveRegexes(groups);
-    return { name: "添加正则规则", success: true, data: `已向 ${args.groupName} 添加规则 ${newRule.id}` };
+    return { name: "新增正則規則", success: true, data: `已向 ${args.groupName} 新增規則 ${newRule.id}` };
 }
 
 async function handleUpdateRegexRule(args: Record<string, unknown>): Promise<ToolResult> {
     const { loadRegexes, saveRegexes } = await import("./settings-storage");
     const groups = loadRegexes();
     const idx = groups.findIndex((g) => g.name === args.groupName);
-    if (idx < 0) return { name: "更新正则规则", success: false, error: `找不到正则组：${args.groupName}` };
+    if (idx < 0) return { name: "更新正則規則", success: false, error: `找不到正則組：${args.groupName}` };
     const group = { ...groups[idx], rules: [...(groups[idx].rules || [])] };
     const ruleIdx = group.rules.findIndex((r) => r.id === args.ruleId);
-    if (ruleIdx < 0) return { name: "更新正则规则", success: false, error: `找不到规则 id：${args.ruleId}` };
+    if (ruleIdx < 0) return { name: "更新正則規則", success: false, error: `找不到規則 id：${args.ruleId}` };
     const updates = { ...(args.updates as Record<string, unknown>) };
     if ("substituteRegex" in updates) updates.substituteRegex = numberOption(updates.substituteRegex, 0);
     if ("tags" in updates) updates.tags = normalizeMascotRegexRuleTags(updates.tags);
@@ -3132,10 +3132,10 @@ async function handleUpdateRegexRule(args: Record<string, unknown>): Promise<Too
     group.updatedAt = Date.now();
     groups[idx] = group;
     saveRegexes(groups);
-    return { name: "更新正则规则", success: true, data: `已更新规则 ${args.ruleId}` };
+    return { name: "更新正則規則", success: true, data: `已更新規則 ${args.ruleId}` };
 }
 
-// ── 桌面组件 Handlers ─────────────────────────
+// ── 桌面元件 Handlers ─────────────────────────
 
 const DIY_HTML_MAX_LENGTH = 300_000;
 
@@ -3165,7 +3165,7 @@ function desktopPageIcons(deps: WidgetToolDeps, page: number) {
     return layout[pageKey] ?? [];
 }
 
-/** 在指定页为 size 找落点：给了 row/col 则校验，否则扫第一个空位 */
+/** 在指定頁為 size 找落點：給了 row/col 則校驗，否則掃第一個空位 */
 function resolveWidgetSpot(
     deps: WidgetToolDeps,
     size: string,
@@ -3179,7 +3179,7 @@ function resolveWidgetSpot(
     const sizeKey = size as keyof typeof deps.types.WIDGET_SIZE_CELLS;
     if (typeof row === "number" && typeof col === "number") {
         if (!deps.storage.canPlaceWidget(grid, sizeKey, row, col)) {
-            return { ok: false, error: `第 ${page} 页 行${row}列${col} 放不下 ${size}（越界或被占用）。可用「查看桌面布局」找空位。` };
+            return { ok: false, error: `第 ${page} 頁 行${row}列${col} 放不下 ${size}（越界或被佔用）。可用「檢視桌面佈局」找空位。` };
         }
         return { ok: true, row, col };
     }
@@ -3188,39 +3188,39 @@ function resolveWidgetSpot(
             if (deps.storage.canPlaceWidget(grid, sizeKey, r, c)) return { ok: true, row: r, col: c };
         }
     }
-    return { ok: false, error: `第 ${page} 页没有能放下 ${size} 的空位。可换一页，或先移除/挪动一些内容。` };
+    return { ok: false, error: `第 ${page} 頁沒有能放下 ${size} 的空位。可換一頁，或先移除/挪動一些內容。` };
 }
 
 function diyTemplateDisplay(t: { id: string; name: string; size: string; mode: string }): string {
-    return `· [DIY] ${t.name}（${t.size}，${t.mode === "code" ? "代码" : "图片"}模式）[templateId: ${t.id}]`;
+    return `· [DIY] ${t.name}（${t.size}，${t.mode === "code" ? "程式碼" : "圖片"}模式）[templateId: ${t.id}]`;
 }
 
 async function handleListWidgetCatalog(): Promise<ToolResult> {
     const deps = await widgetToolDeps();
     const lines: string[] = [];
-    lines.push("内置组件（type → 名称/尺寸）：");
+    lines.push("內建元件（type → 名稱/尺寸）：");
     for (const entry of deps.types.WIDGET_CATALOG) {
-        lines.push(`· ${entry.type} — ${entry.name}（${entry.size}${entry.track === "freestyle" ? "，自由艺术" : ""}）`);
+        lines.push(`· ${entry.type} — ${entry.name}（${entry.size}${entry.track === "freestyle" ? "，自由藝術" : ""}）`);
     }
     const templates = deps.storage.loadDIYTemplates();
     lines.push("");
     if (templates.length === 0) {
-        lines.push("DIY 组件模板：（暂无）");
+        lines.push("DIY 元件模板：（暫無）");
     } else {
-        lines.push("DIY 组件模板：");
+        lines.push("DIY 元件模板：");
         for (const t of templates) lines.push(diyTemplateDisplay(t));
     }
-    return { name: "列出组件目录", success: true, data: lines.join("\n") };
+    return { name: "列出元件目錄", success: true, data: lines.join("\n") };
 }
 
 async function handleReadDesktopLayout(args: Record<string, unknown>): Promise<ToolResult> {
     const deps = await widgetToolDeps();
     const page = numberOption(args.page, 1);
-    if (page < 1 || page > 9) return { name: "查看桌面布局", success: false, error: `页码不合法：${page}` };
+    if (page < 1 || page > 9) return { name: "檢視桌面佈局", success: false, error: `頁碼不合法：${page}` };
     const widgets = deps.storage.loadWidgets();
     const grid = deps.storage.buildOccupancyGrid(desktopPageIcons(deps, page), widgets, page);
     const lines: string[] = [];
-    lines.push(`第 ${page} 页 6x4 占用（W=组件 I=图标 ·=空）：`);
+    lines.push(`第 ${page} 頁 6x4 佔用（W=元件 I=圖示 ·=空）：`);
     grid.forEach((rowCells, r) => {
         const cells = rowCells.map((cell) => (cell === null ? "·" : cell.startsWith("widget:") ? "W" : "I"));
         lines.push(`行${r + 1}  ${cells.join(" ")}`);
@@ -3228,30 +3228,30 @@ async function handleReadDesktopLayout(args: Record<string, unknown>): Promise<T
     const pageWidgets = widgets.filter((w) => w.page === page);
     lines.push("");
     if (pageWidgets.length === 0) {
-        lines.push("本页组件实例：（无）");
+        lines.push("本頁元件例項：（無）");
     } else {
         const templates = deps.storage.loadDIYTemplates();
-        lines.push("本页组件实例：");
+        lines.push("本頁元件例項：");
         for (const w of pageWidgets) {
             const diy = templates.find((t) => t.id === w.type);
             const builtin = deps.types.WIDGET_CATALOG.find((e) => e.type === w.type);
             const label = diy ? `${diy.name}（DIY）` : builtin ? builtin.name : w.type;
-            lines.push(`· ${label} ${w.size} @行${w.row}列${w.col} [实例 id: ${w.id}]`);
+            lines.push(`· ${label} ${w.size} @行${w.row}列${w.col} [例項 id: ${w.id}]`);
         }
     }
     const otherPages = Array.from(new Set(widgets.map((w) => w.page))).filter((p) => p !== page).sort();
-    if (otherPages.length > 0) lines.push(`（其他页也有组件：第 ${otherPages.join("、")} 页）`);
-    return { name: "查看桌面布局", success: true, data: lines.join("\n") };
+    if (otherPages.length > 0) lines.push(`（其他頁也有元件：第 ${otherPages.join("、")} 頁）`);
+    return { name: "檢視桌面佈局", success: true, data: lines.join("\n") };
 }
 
 async function handleCreateDiyWidget(args: Record<string, unknown>): Promise<ToolResult> {
     const name = typeof args.name === "string" ? args.name.trim() : "";
     const size = typeof args.size === "string" ? args.size : "";
     const htmlString = typeof args.htmlString === "string" ? args.htmlString : "";
-    if (!name) return { name: "创建DIY组件", success: false, error: "name 不能为空" };
-    if (!WIDGET_SIZE_ENUM.includes(size)) return { name: "创建DIY组件", success: false, error: `尺寸不合法：${size}。可用：${WIDGET_SIZE_ENUM.join("/")}` };
-    if (!htmlString.trim()) return { name: "创建DIY组件", success: false, error: "htmlString 不能为空" };
-    if (htmlString.length > DIY_HTML_MAX_LENGTH) return { name: "创建DIY组件", success: false, error: `htmlString 过长（${htmlString.length} 字符，上限 ${DIY_HTML_MAX_LENGTH}）` };
+    if (!name) return { name: "建立DIY元件", success: false, error: "name 不能為空" };
+    if (!WIDGET_SIZE_ENUM.includes(size)) return { name: "建立DIY元件", success: false, error: `尺寸不合法：${size}。可用：${WIDGET_SIZE_ENUM.join("/")}` };
+    if (!htmlString.trim()) return { name: "建立DIY元件", success: false, error: "htmlString 不能為空" };
+    if (htmlString.length > DIY_HTML_MAX_LENGTH) return { name: "建立DIY元件", success: false, error: `htmlString 過長（${htmlString.length} 字元，上限 ${DIY_HTML_MAX_LENGTH}）` };
 
     const deps = await widgetToolDeps();
     const templates = deps.storage.loadDIYTemplates();
@@ -3260,7 +3260,7 @@ async function handleCreateDiyWidget(args: Record<string, unknown>): Promise<Too
     deps.storage.saveDIYTemplates(templates);
 
     const autoPlace = args.autoPlace !== false;
-    let placement = "未上桌（autoPlace=false）。之后可用「摆放组件」摆上桌面。";
+    let placement = "未上桌（autoPlace=false）。之後可用「擺放元件」擺上桌面。";
     if (autoPlace) {
         const page = numberOption(args.page, 1);
         const spot = resolveWidgetSpot(deps, size, page);
@@ -3269,36 +3269,36 @@ async function handleCreateDiyWidget(args: Record<string, unknown>): Promise<Too
                 type: id, size: size as never, page, row: spot.row, col: spot.col,
             });
             deps.storage.saveWidgets(widgets);
-            placement = `已自动摆到第 ${page} 页 行${spot.row}列${spot.col}，桌面已刷新。`;
+            placement = `已自動擺到第 ${page} 頁 行${spot.row}列${spot.col}，桌面已重新整理。`;
         } else {
-            placement = `模板已创建，但${spot.error}`;
+            placement = `模板已建立，但${spot.error}`;
         }
     }
     deps.events.notifyDesktopWidgetsChanged();
-    return { name: "创建DIY组件", success: true, data: `DIY 组件「${name}」已创建 [templateId: ${id}]。${placement}` };
+    return { name: "建立DIY元件", success: true, data: `DIY 元件「${name}」已建立 [templateId: ${id}]。${placement}` };
 }
 
 async function handleUpdateDiyWidget(args: Record<string, unknown>): Promise<ToolResult> {
     const templateId = typeof args.templateId === "string" ? args.templateId : "";
-    if (!templateId) return { name: "更新DIY组件", success: false, error: "缺少 templateId" };
+    if (!templateId) return { name: "更新DIY元件", success: false, error: "缺少 templateId" };
     const deps = await widgetToolDeps();
     const templates = deps.storage.loadDIYTemplates();
     const idx = templates.findIndex((t) => t.id === templateId);
-    if (idx < 0) return { name: "更新DIY组件", success: false, error: `找不到模板：${templateId}。用「列出组件目录」确认 id。` };
+    if (idx < 0) return { name: "更新DIY元件", success: false, error: `找不到模板：${templateId}。用「列出元件目錄」確認 id。` };
 
     const target = { ...templates[idx] };
     const changed: string[] = [];
-    if (typeof args.name === "string" && args.name.trim()) { target.name = args.name.trim(); changed.push("名称"); }
+    if (typeof args.name === "string" && args.name.trim()) { target.name = args.name.trim(); changed.push("名稱"); }
     if (typeof args.htmlString === "string" && args.htmlString.trim()) {
-        if (args.htmlString.length > DIY_HTML_MAX_LENGTH) return { name: "更新DIY组件", success: false, error: `htmlString 过长（上限 ${DIY_HTML_MAX_LENGTH}）` };
+        if (args.htmlString.length > DIY_HTML_MAX_LENGTH) return { name: "更新DIY元件", success: false, error: `htmlString 過長（上限 ${DIY_HTML_MAX_LENGTH}）` };
         target.htmlString = args.htmlString;
         changed.push("HTML");
     }
     const newSize = typeof args.size === "string" ? args.size : "";
     const sizeChanged = Boolean(newSize && newSize !== target.size);
-    if (newSize && !WIDGET_SIZE_ENUM.includes(newSize)) return { name: "更新DIY组件", success: false, error: `尺寸不合法：${newSize}` };
+    if (newSize && !WIDGET_SIZE_ENUM.includes(newSize)) return { name: "更新DIY元件", success: false, error: `尺寸不合法：${newSize}` };
     if (sizeChanged) { target.size = newSize as never; changed.push("尺寸"); }
-    if (changed.length === 0) return { name: "更新DIY组件", success: false, error: "没有可更新的字段（name/size/htmlString 至少传一个）" };
+    if (changed.length === 0) return { name: "更新DIY元件", success: false, error: "沒有可更新的欄位（name/size/htmlString 至少傳一個）" };
 
     templates[idx] = target;
     deps.storage.saveDIYTemplates(templates);
@@ -3320,45 +3320,45 @@ async function handleUpdateDiyWidget(args: Record<string, unknown>): Promise<Too
         }
         deps.storage.saveWidgets(kept);
         instanceNote = dropped > 0
-            ? ` 有 ${dropped} 个桌面实例原位置放不下新尺寸，已移下桌面（模板还在，可用「摆放组件」重新摆）。`
-            : " 桌面实例已按新尺寸原位更新。";
+            ? ` 有 ${dropped} 個桌面例項原位置放不下新尺寸，已移下桌面（模板還在，可用「擺放元件」重新擺）。`
+            : " 桌面例項已按新尺寸原位更新。";
     }
     deps.events.notifyDesktopWidgetsChanged();
-    return { name: "更新DIY组件", success: true, data: `模板「${target.name}」已更新（${changed.join("/")}），桌面实时生效。${instanceNote}` };
+    return { name: "更新DIY元件", success: true, data: `模板「${target.name}」已更新（${changed.join("/")}），桌面即時生效。${instanceNote}` };
 }
 
 async function handlePreviewDiyWidget(args: Record<string, unknown>): Promise<ToolResult> {
     const templateId = typeof args.templateId === "string" ? args.templateId : "";
-    if (!templateId) return { name: "预览DIY组件", success: false, error: "缺少 templateId" };
+    if (!templateId) return { name: "預覽DIY元件", success: false, error: "缺少 templateId" };
     const deps = await widgetToolDeps();
     const template = deps.storage.loadDIYTemplates().find((t) => t.id === templateId);
-    if (!template) return { name: "预览DIY组件", success: false, error: `找不到模板：${templateId}` };
-    if (template.mode !== "code" || !template.htmlString) return { name: "预览DIY组件", success: false, error: "该模板不是代码模式，暂不支持弹窗预览" };
+    if (!template) return { name: "預覽DIY元件", success: false, error: `找不到模板：${templateId}` };
+    if (template.mode !== "code" || !template.htmlString) return { name: "預覽DIY元件", success: false, error: "該模板不是程式碼模式，暫不支援彈窗預覽" };
     const handled = deps.events.requestDiyWidgetPreview({
         templateId: template.id,
         name: template.name,
         size: template.size,
         htmlString: template.htmlString,
     });
-    if (!handled) return { name: "预览DIY组件", success: false, error: "预览弹窗当前不可用（桌宠界面未挂载）" };
-    return { name: "预览DIY组件", success: true, data: `已弹出「${template.name}」的预览，用户可直接查看效果。` };
+    if (!handled) return { name: "預覽DIY元件", success: false, error: "預覽彈窗當前不可用（桌寵介面未掛載）" };
+    return { name: "預覽DIY元件", success: true, data: `已彈出「${template.name}」的預覽，使用者可直接檢視效果。` };
 }
 
 async function handlePlaceWidget(args: Record<string, unknown>): Promise<ToolResult> {
     const type = typeof args.type === "string" ? args.type.trim() : "";
-    if (!type) return { name: "摆放组件", success: false, error: "缺少 type" };
+    if (!type) return { name: "擺放元件", success: false, error: "缺少 type" };
     const deps = await widgetToolDeps();
 
     let size: string | null = null;
     let label = type;
     if (type.startsWith("diy-")) {
         const template = deps.storage.loadDIYTemplates().find((t) => t.id === type);
-        if (!template) return { name: "摆放组件", success: false, error: `找不到 DIY 模板：${type}` };
+        if (!template) return { name: "擺放元件", success: false, error: `找不到 DIY 模板：${type}` };
         size = template.size;
         label = template.name;
     } else {
         const entry = deps.types.WIDGET_CATALOG.find((e) => e.type === type);
-        if (!entry) return { name: "摆放组件", success: false, error: `未知组件类型：${type}。用「列出组件目录」查看可用类型。` };
+        if (!entry) return { name: "擺放元件", success: false, error: `未知元件型別：${type}。用「列出元件目錄」檢視可用型別。` };
         size = entry.size;
         label = entry.name;
     }
@@ -3367,36 +3367,36 @@ async function handlePlaceWidget(args: Record<string, unknown>): Promise<ToolRes
     const row = typeof args.row === "number" ? args.row : undefined;
     const col = typeof args.col === "number" ? args.col : undefined;
     const spot = resolveWidgetSpot(deps, size, page, row, col);
-    if (!spot.ok) return { name: "摆放组件", success: false, error: spot.error };
+    if (!spot.ok) return { name: "擺放元件", success: false, error: spot.error };
 
     const widgets = deps.storage.placeWidget(deps.storage.loadWidgets(), {
         type, size: size as never, page, row: spot.row, col: spot.col,
     });
     deps.storage.saveWidgets(widgets);
     deps.events.notifyDesktopWidgetsChanged();
-    return { name: "摆放组件", success: true, data: `「${label}」已摆到第 ${page} 页 行${spot.row}列${spot.col}，桌面已刷新。` };
+    return { name: "擺放元件", success: true, data: `「${label}」已擺到第 ${page} 頁 行${spot.row}列${spot.col}，桌面已重新整理。` };
 }
 
 async function handleRemoveDiyWidget(args: Record<string, unknown>): Promise<ToolResult> {
     const widgetId = typeof args.widgetId === "string" ? args.widgetId.trim() : "";
     const templateId = typeof args.templateId === "string" ? args.templateId.trim() : "";
-    if (!widgetId && !templateId) return { name: "移除DIY组件", success: false, error: "widgetId 和 templateId 至少传一个" };
+    if (!widgetId && !templateId) return { name: "移除DIY元件", success: false, error: "widgetId 和 templateId 至少傳一個" };
     const deps = await widgetToolDeps();
 
     if (widgetId) {
         const widgets = deps.storage.loadWidgets();
         const target = widgets.find((w) => w.id === widgetId);
-        if (!target) return { name: "移除DIY组件", success: false, error: `找不到组件实例：${widgetId}` };
-        if (!target.type.startsWith("diy-")) return { name: "移除DIY组件", success: false, error: "只允许移除 DIY 组件实例；内置组件请让用户自己长按整理。" };
+        if (!target) return { name: "移除DIY元件", success: false, error: `找不到元件例項：${widgetId}` };
+        if (!target.type.startsWith("diy-")) return { name: "移除DIY元件", success: false, error: "只允許移除 DIY 元件例項；內建元件請讓使用者自己長按整理。" };
         deps.storage.saveWidgets(deps.storage.removeWidget(widgets, widgetId));
         deps.events.notifyDesktopWidgetsChanged();
-        return { name: "移除DIY组件", success: true, data: `实例 ${widgetId} 已移下桌面（模板保留）。` };
+        return { name: "移除DIY元件", success: true, data: `例項 ${widgetId} 已移下桌面（模板保留）。` };
     }
 
-    if (!templateId.startsWith("diy-")) return { name: "移除DIY组件", success: false, error: "templateId 必须是 diy- 开头的 DIY 模板 id" };
+    if (!templateId.startsWith("diy-")) return { name: "移除DIY元件", success: false, error: "templateId 必須是 diy- 開頭的 DIY 模板 id" };
     const templates = deps.storage.loadDIYTemplates();
     const idx = templates.findIndex((t) => t.id === templateId);
-    if (idx < 0) return { name: "移除DIY组件", success: false, error: `找不到模板：${templateId}` };
+    if (idx < 0) return { name: "移除DIY元件", success: false, error: `找不到模板：${templateId}` };
     const [removed] = templates.splice(idx, 1);
     deps.storage.saveDIYTemplates(templates);
     const widgets = deps.storage.loadWidgets();
@@ -3404,7 +3404,7 @@ async function handleRemoveDiyWidget(args: Record<string, unknown>): Promise<Too
     const removedInstances = widgets.length - remaining.length;
     deps.storage.saveWidgets(remaining);
     deps.events.notifyDesktopWidgetsChanged();
-    return { name: "移除DIY组件", success: true, data: `模板「${removed.name}」已删除，同时移除了 ${removedInstances} 个桌面实例。` };
+    return { name: "移除DIY元件", success: true, data: `模板「${removed.name}」已刪除，同時移除了 ${removedInstances} 個桌面例項。` };
 }
 
 // ── Navigation ────────────────────────────────
@@ -3414,10 +3414,10 @@ async function handleNavigate(args: Record<string, unknown>): Promise<ToolResult
     const subpage = args.subpage as string | undefined;
     const { mascotNavigate } = await import("./mascot-events");
     mascotNavigate(page, subpage);
-    return { name: "导航", success: true, data: `已跳转到 ${page}${subpage ? `:${subpage}` : ""}` };
+    return { name: "導航", success: true, data: `已跳轉到 ${page}${subpage ? `:${subpage}` : ""}` };
 }
 
-// ── 套件展开管理 ─────────────────────────────
+// ── 套件展開管理 ─────────────────────────────
 
 const EXPANDED_STORAGE_KEY = "mascot_expanded_packages_v1";
 const MAX_EXPANDED = 2;

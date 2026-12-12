@@ -1,8 +1,8 @@
 "use client";
 
-// 独家特调 · 小票渲染画布：小票材料的 renderHtml 在沙盒 iframe 里执行，
-// AI 的 [状态栏] 壳内原文通过 window.TICKET_RAW（JS 取用）与 {{RAW}}（模板直插，已转义）注入。
-// 高度自适应桥与自定义状态栏同款；allow-scripts 无 same-origin，碰不到宿主页面与数据。
+// 獨家特調 · 小票渲染畫布：小票材料的 renderHtml 在沙盒 iframe 裡執行，
+// AI 的 [狀態列] 殼內原文通過 window.TICKET_RAW（JS 取用）與 {{RAW}}（模板直插，已轉義）注入。
+// 高度自適應橋與自定義狀態列同款；allow-scripts 無 same-origin，碰不到宿主頁面與資料。
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MixState } from "@/lib/mixology/types";
@@ -11,9 +11,9 @@ import { buildMixTicketDoc } from "@/lib/mixology/ticket-doc";
 
 const FRAME_MIN_HEIGHT = 36;
 /**
- * 小票与尾调也是 scrolling="no"，超出即截断。它们每轮插在对话流里，
- * 不该像开场画布那样动辄十几屏，所以余量给得小一档：原来 2000（约两屏），
- * 一个稍微复杂的小剧场就顶到头，放宽到 5000（约五屏半）。
+ * 小票與尾調也是 scrolling="no"，超出即截斷。它們每輪插在對話流裡，
+ * 不該像開場畫布那樣動輒十幾屏，所以餘量給得小一檔：原來 2000（約兩屏），
+ * 一個稍微複雜的小劇場就頂到頭，放寬到 5000（約五屏半）。
  */
 const FRAME_MAX_HEIGHT = 5000;
 
@@ -27,7 +27,7 @@ export function MixTicketFrame({ html, raw, state }: { html: string; raw: string
         const doc = buildMixTicketDoc(html, raw, state);
         const bridge = `<script>(function(){
   var frameId=${JSON.stringify(frameId)};
-  /* 只用内容包围盒测高（scrollHeight 会跟着 iframe 视口涨，会形成"越量越高"的回路） */
+  /* 只用內容包圍盒測高（scrollHeight 會跟著 iframe 視口漲，會形成"越量越高"的迴路） */
   function measure(){var b=document.body;if(!b)return ${FRAME_MIN_HEIGHT};
     var cs=window.getComputedStyle(b);var mt=parseFloat(cs.marginTop)||0;var mb=parseFloat(cs.marginBottom)||0;
     var h=b.getBoundingClientRect().height+mt+mb;

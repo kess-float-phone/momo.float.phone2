@@ -1,11 +1,11 @@
-// 默认网易云 API 地址由部署方通过环境变量提供；留空时在线音乐功能自动隐藏，
-// 用户也可在音乐 APP 设置里填自己的 API 地址。不要把具体实例地址写进源码。
+// 預設網易雲 API 地址由部署方通過環境變數提供；留空時線上音樂功能自動隱藏，
+// 使用者也可在音樂 APP 設定裡填自己的 API 地址。不要把具體例項地址寫進原始碼。
 export const DEFAULT_NETEASE_API_BASE =
     (process.env.NEXT_PUBLIC_DEFAULT_NETEASE_API_BASE || "").replace(/\/+$/, "");
 
 // Bases that used to be the built-in default. Treated as "default" so devices
 // that stored an old default get auto-migrated to the current upstream.
-// 逗号分隔，由部署方通过环境变量提供。
+// 逗號分隔，由部署方通過環境變數提供。
 const LEGACY_DEFAULT_NETEASE_API_BASES = new Set(
     (process.env.NEXT_PUBLIC_LEGACY_NETEASE_API_BASES || "")
         .split(",")

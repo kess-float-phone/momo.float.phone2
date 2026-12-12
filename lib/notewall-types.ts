@@ -108,7 +108,7 @@ export const NOTE_WALL_SIZE_PRESETS: Record<NoteWallSize, { width: number; heigh
 
 export const DEFAULT_NOTE_WALL_BOARD: NoteWallBoard = {
   id: NOTE_WALL_BOARD_ID,
-  title: "便签墙",
+  title: "便籤牆",
   width: 1600,
   height: 1200,
 };

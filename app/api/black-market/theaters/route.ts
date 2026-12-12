@@ -34,10 +34,10 @@ function formatSupabaseError(err: unknown): string {
   const cause = err instanceof Error && "cause" in err ? String((err as { cause?: unknown }).cause ?? "") : "";
   const details = `${message} ${cause}`;
   if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) {
-    return "Supabase 域名解析失败，请检查当前 Next 运行环境的网络/DNS。";
+    return "Supabase 域名解析失敗，請檢查當前 Next 執行環境的網路/DNS。";
   }
   if (/fetch failed/i.test(message)) {
-    return "无法连接 Supabase，请检查当前 Next 运行环境是否能访问 Supabase。";
+    return "無法連線 Supabase，請檢查當前 Next 執行環境是否能訪問 Supabase。";
   }
   return message;
 }
@@ -103,7 +103,7 @@ async function supabaseFetch<T>(
     if (isMissingBlackMarketTableError(message)) {
       return {
         ok: false,
-        error: "黑市共享表尚未创建或字段未更新：请先在 Supabase SQL Editor 执行 docs/black-market-supabase.sql。",
+        error: "黑市共享表尚未建立或欄位未更新：請先在 Supabase SQL Editor 執行 docs/black-market-supabase.sql。",
         status: response.status,
       };
     }
@@ -151,7 +151,7 @@ function normalizeRenderRule(value: unknown): BlackMarketRenderRule | null {
   if (!id || !pattern) return null;
   return {
     id,
-    name: cleanText(record.name, 80) || "渲染规则",
+    name: cleanText(record.name, 80) || "渲染規則",
     pattern,
     flags: cleanText(record.flags, 12) || "g",
     className: cleanText(record.className, 120) || "bm-render-rule",
@@ -193,7 +193,7 @@ function normalizeTheater(raw: unknown, options: { requireScenePackage?: boolean
     glyph: cleanText(record.glyph, 8) || "◆",
     price: clampNumber(record.price, 0, 500, 0),
     authorId: cleanText(record.author_id ?? record.authorId, 160) || "anonymous",
-    authorName: cleanText(record.author_name ?? record.authorName, 80) || "匿名卖家",
+    authorName: cleanText(record.author_name ?? record.authorName, 80) || "匿名賣家",
     source: "community",
     version: clampNumber(record.version, 1, 9999, 1),
     durationTurns: clampNumber(record.duration_turns ?? record.durationTurns, 1, 30, 8),
@@ -233,7 +233,7 @@ function buildInsertPayload(input: Record<string, unknown>): Record<string, unkn
     glyph: cleanText(input.glyph, 8) || "◆",
     price: clampNumber(input.price, 0, 500, 0),
     author_id: cleanText(input.authorId ?? input.author_id, 160) || "local_user",
-    author_name: cleanText(input.authorName ?? input.author_name, 80) || "匿名卖家",
+    author_name: cleanText(input.authorName ?? input.author_name, 80) || "匿名賣家",
     source: "community",
     version: clampNumber(input.version, 1, 9999, 1),
     duration_turns: clampNumber(input.durationTurns ?? input.duration_turns, 1, 30, 8),
@@ -275,7 +275,7 @@ function buildUpdatePayload(input: Record<string, unknown>): { id: string; autho
       rarity: normalizeRarity(input.rarity),
       glyph: cleanText(input.glyph, 8) || "◆",
       price: clampNumber(input.price, 0, 500, 0),
-      author_name: cleanText(input.authorName ?? input.author_name, 80) || "匿名卖家",
+      author_name: cleanText(input.authorName ?? input.author_name, 80) || "匿名賣家",
       source: "community",
       version: clampNumber(input.version, 1, 9999, 1),
       duration_turns: clampNumber(input.durationTurns ?? input.duration_turns, 1, 30, 8),
@@ -309,7 +309,7 @@ export async function GET(request: Request) {
       }
       const theater = normalizeTheater(result.data[0], { requireScenePackage: true });
       if (!theater) {
-        return NextResponse.json({ ok: false, error: "没有找到夜间档案。" }, { status: 404 });
+        return NextResponse.json({ ok: false, error: "沒有找到夜間檔案。" }, { status: 404 });
       }
       return NextResponse.json({ ok: true, theater });
     }
@@ -334,7 +334,7 @@ export async function POST(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -369,7 +369,7 @@ export async function PUT(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -393,7 +393,7 @@ export async function PUT(request: Request) {
     }
     const theater = normalizeTheater(result.data[0]);
     if (!theater) {
-      return NextResponse.json({ ok: false, error: "没有找到可修改的已发布档案。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "沒有找到可修改的已釋出檔案。" }, { status: 404 });
     }
     return NextResponse.json({ ok: true, theater });
   } catch (err) {
@@ -408,7 +408,7 @@ export async function DELETE(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const body = await request.json().catch(() => ({}));
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -432,7 +432,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     }
     if (!Array.isArray(result.data) || result.data.length === 0) {
-      return NextResponse.json({ ok: false, error: "没有找到可删除的已发布档案。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "沒有找到可刪除的已釋出檔案。" }, { status: 404 });
     }
     return NextResponse.json({ ok: true, id });
   } catch (err) {

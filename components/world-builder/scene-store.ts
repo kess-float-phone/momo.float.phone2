@@ -1,6 +1,6 @@
 /**
- * 筑境 — 场景状态管理
- * 纯 React state，不引入额外状态库
+ * 築境 — 場景狀態管理
+ * 純 React state，不引入額外狀態庫
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three-stdlib";
@@ -13,7 +13,7 @@ export interface SceneObject {
   rotation: [number, number, number];
   scale: [number, number, number];
   light?: LightData;
-  /** 角色化身：绑定的角色 id（头顶名牌 + 点击简介卡） */
+  /** 角色化身：繫結的角色 id（頭頂名牌 + 點選簡介卡） */
   characterId?: string;
 }
 
@@ -23,10 +23,10 @@ export interface LightData {
   type: LightType;
   color: string;
   intensity: number;
-  range: number;       // 点光源/射灯 照射范围
-  angle: number;       // 射灯 锥角 (弧度)
-  penumbra: number;    // 射灯 边缘柔和度 0-1
-  width: number;       // 面光源 宽
+  range: number;       // 點光源/射燈 照射範圍
+  angle: number;       // 射燈 錐角 (弧度)
+  penumbra: number;    // 射燈 邊緣柔和度 0-1
+  width: number;       // 面光源 寬
   height: number;      // 面光源 高
 }
 
@@ -46,50 +46,50 @@ export function createDefaultLight(type: LightType): LightData {
 export interface PresetModel {
   name: string;
   url: string;
-  category: "结构" | "家具" | "装饰" | "道具" | "地形" | "灯光";
+  category: "結構" | "傢俱" | "裝飾" | "道具" | "地形" | "燈光";
 }
 
 export const PRESET_MODELS: PresetModel[] = [
-  // 地形（待补充精致模型）
-  // 结构
-  { name: "红砖墙", url: "/models/tavern/lowpoly/红砖墙面板glb.glb", category: "结构" },
-  { name: "木地板", url: "/models/tavern/lowpoly/木地板面板第二版.glb", category: "结构" },
-  { name: "木墙板", url: "/models/tavern/lowpoly/单块木墙板.glb", category: "结构" },
-  { name: "木质横梁", url: "/models/tavern/lowpoly/木质横梁.glb", category: "结构" },
-  { name: "木质护墙板", url: "/models/tavern/lowpoly/木质护墙板.glb", category: "结构" },
-  { name: "砖柱", url: "/models/tavern/lowpoly/砖柱.glb", category: "结构" },
-  { name: "拱形砖门框", url: "/models/tavern/lowpoly/拱形砖门框.glb", category: "结构" },
-  { name: "木门板", url: "/models/tavern/lowpoly/古典木质门板.glb", category: "结构" },
-  // 家具
-  { name: "圆桌", url: "/models/tavern/lowpoly/圆形桌子.glb", category: "家具" },
-  { name: "吧台柜台", url: "/models/tavern/lowpoly/木制吧台柜台.glb", category: "家具" },
-  { name: "酒馆椅子", url: "/models/tavern/lowpoly/木制酒馆椅子.glb", category: "家具" },
-  { name: "吧台椅", url: "/models/tavern/lowpoly/吧台椅.glb", category: "家具" },
-  { name: "方椅子", url: "/models/tavern/lowpoly/带椅背方椅子.glb", category: "家具" },
-  { name: "竖式钢琴", url: "/models/tavern/lowpoly/竖式钢琴.glb", category: "家具" },
-  { name: "壁炉", url: "/models/tavern/lowpoly/壁炉.glb", category: "家具" },
-  { name: "酒瓶陈列架", url: "/models/tavern/lowpoly/酒瓶陈列架.glb", category: "家具" },
-  // 装饰
-  { name: "吊灯", url: "/models/tavern/lowpoly/工业风吊灯.glb", category: "装饰" },
-  { name: "蜡烛灯", url: "/models/tavern/lowpoly/立式蜡烛灯.glb", category: "装饰" },
-  { name: "招牌木板", url: "/models/tavern/lowpoly/酒馆招牌木板.glb", category: "装饰" },
-  { name: "装饰边框", url: "/models/tavern/lowpoly/装饰木质边框.glb", category: "装饰" },
-  { name: "装饰面板", url: "/models/tavern/lowpoly/木质复古装饰面板.glb", category: "装饰" },
-  { name: "酒桶", url: "/models/tavern/lowpoly/重叠的酒桶.glb", category: "装饰" },
+  // 地形（待補充精緻模型）
+  // 結構
+  { name: "紅磚牆", url: "/models/tavern/lowpoly/紅磚牆面板glb.glb", category: "結構" },
+  { name: "木地板", url: "/models/tavern/lowpoly/木地板面板第二版.glb", category: "結構" },
+  { name: "木牆板", url: "/models/tavern/lowpoly/單塊木牆板.glb", category: "結構" },
+  { name: "木質橫梁", url: "/models/tavern/lowpoly/木質橫梁.glb", category: "結構" },
+  { name: "木質護牆板", url: "/models/tavern/lowpoly/木質護牆板.glb", category: "結構" },
+  { name: "磚柱", url: "/models/tavern/lowpoly/磚柱.glb", category: "結構" },
+  { name: "拱形磚門框", url: "/models/tavern/lowpoly/拱形磚門框.glb", category: "結構" },
+  { name: "木門板", url: "/models/tavern/lowpoly/古典木質門板.glb", category: "結構" },
+  // 傢俱
+  { name: "圓桌", url: "/models/tavern/lowpoly/圓形桌子.glb", category: "傢俱" },
+  { name: "吧檯櫃檯", url: "/models/tavern/lowpoly/木製吧檯櫃檯.glb", category: "傢俱" },
+  { name: "酒館椅子", url: "/models/tavern/lowpoly/木製酒館椅子.glb", category: "傢俱" },
+  { name: "吧檯椅", url: "/models/tavern/lowpoly/吧檯椅.glb", category: "傢俱" },
+  { name: "方椅子", url: "/models/tavern/lowpoly/帶椅背方椅子.glb", category: "傢俱" },
+  { name: "豎式鋼琴", url: "/models/tavern/lowpoly/豎式鋼琴.glb", category: "傢俱" },
+  { name: "壁爐", url: "/models/tavern/lowpoly/壁爐.glb", category: "傢俱" },
+  { name: "酒瓶陳列架", url: "/models/tavern/lowpoly/酒瓶陳列架.glb", category: "傢俱" },
+  // 裝飾
+  { name: "吊燈", url: "/models/tavern/lowpoly/工業風吊燈.glb", category: "裝飾" },
+  { name: "蠟燭燈", url: "/models/tavern/lowpoly/立式蠟燭燈.glb", category: "裝飾" },
+  { name: "招牌木板", url: "/models/tavern/lowpoly/酒館招牌木板.glb", category: "裝飾" },
+  { name: "裝飾邊框", url: "/models/tavern/lowpoly/裝飾木質邊框.glb", category: "裝飾" },
+  { name: "裝飾面板", url: "/models/tavern/lowpoly/木質復古裝飾面板.glb", category: "裝飾" },
+  { name: "酒桶", url: "/models/tavern/lowpoly/重疊的酒桶.glb", category: "裝飾" },
   // 道具
-  { name: "左轮手枪", url: "/models/tavern/lowpoly/左轮手枪.glb", category: "道具" },
+  { name: "左輪手槍", url: "/models/tavern/lowpoly/左輪手槍.glb", category: "道具" },
   { name: "威士忌酒瓶", url: "/models/tavern/lowpoly/威士忌酒瓶.glb", category: "道具" },
-  { name: "扑克牌", url: "/models/tavern/lowpoly/扑克牌.glb", category: "道具" },
-  // 现代结构件
-  { name: "护墙板", url: "/models/modern/木质护墙板.glb", category: "结构" },
-  // 灯光
-  { name: "暖黄灯泡", url: "light://point-warm", category: "灯光" },
-  { name: "冷白灯泡", url: "light://point-cool", category: "灯光" },
-  { name: "聚光灯", url: "light://spot", category: "灯光" },
-  { name: "方向光", url: "light://directional", category: "灯光" },
+  { name: "撲克牌", url: "/models/tavern/lowpoly/撲克牌.glb", category: "道具" },
+  // 現代結構件
+  { name: "護牆板", url: "/models/modern/木質護牆板.glb", category: "結構" },
+  // 燈光
+  { name: "暖黃燈泡", url: "light://point-warm", category: "燈光" },
+  { name: "冷白燈泡", url: "light://point-cool", category: "燈光" },
+  { name: "聚光燈", url: "light://spot", category: "燈光" },
+  { name: "方向光", url: "light://directional", category: "燈光" },
 ];
 
-// 模型包围盒缓存
+// 模型包圍盒快取
 const boxCache = new Map<string, THREE.Vector3>();
 
 export async function getModelSize(url: string): Promise<[number, number, number]> {
@@ -128,7 +128,7 @@ export function createSceneObject(modelUrl: string, name: string, position?: [nu
     ...(characterId ? { characterId } : {}),
   };
 
-  // 灯光对象自动附带灯光数据
+  // 燈光物件自動附帶燈光資料
   if (modelUrl.startsWith("light://")) {
     const map: Record<string, LightType> = {
       "light://point-warm": "point",

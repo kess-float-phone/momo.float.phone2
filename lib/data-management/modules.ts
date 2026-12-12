@@ -15,10 +15,10 @@ const RESERVED_LOCAL_STORAGE_KEYS = [
 // backup change itself. Everything else in AiPhoneKvDB is caught by the
 // fallback source below, even when a feature forgot to register its key here.
 //
-// 本地导出的备份文件是另一回事：它就在用户自己手里，恢复时最需要的恰恰是这份
-// 连接信息（项目地址 + 密钥 + 专用项目标记）——没有它，导入备份后云服务显示
-// "未部署"，再粘 Access Token 又会走新建项目而连不回原来的桶。所以本地文件
-// 单独带上它（见 backup.ts 的 includeCloudCredentials），云端备份照旧不带。
+// 本地匯出的備份檔案是另一回事：它就在使用者自己手裡，恢復時最需要的恰恰是這份
+// 連線資訊（專案地址 + 金鑰 + 專用專案標記）——沒有它，匯入備份後雲服務顯示
+// "未部署"，再粘 Access Token 又會走新建專案而連不回原來的桶。所以本地檔案
+// 單獨帶上它（見 backup.ts 的 includeCloudCredentials），雲端備份照舊不帶。
 export const CLOUD_CREDENTIAL_KV_KEYS = ["ai_phone_cloud_backup_config_v1"];
 const KV_BACKUP_EXCLUDED_KEYS = [
   ...CLOUD_CREDENTIAL_KV_KEYS,
@@ -34,17 +34,17 @@ const KV_BACKUP_EXCLUDED_KEYS = [
 const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
   {
     id: "chat",
-    label: "聊天数据",
-    description: "会话、消息、联系人、聊天设置和待回复状态",
+    label: "聊天資料",
+    description: "會話、訊息、聯絡人、聊天設定和待回覆狀態",
     variant: "action",
     critical: true,
     sources: [
-      { type: "indexeddb", dbName: "AiPhoneChatDB", label: "聊天记录" },
-      { type: "indexeddb", dbName: "AiPhoneMediaCacheDB", label: "聊天与工具媒体缓存" },
-      { type: "indexeddb", dbName: "AiPhoneQaDB", label: "答疑助手会话" },
+      { type: "indexeddb", dbName: "AiPhoneChatDB", label: "聊天記錄" },
+      { type: "indexeddb", dbName: "AiPhoneMediaCacheDB", label: "聊天與工具媒體快取" },
+      { type: "indexeddb", dbName: "AiPhoneQaDB", label: "答疑助手會話" },
       {
         type: "kv",
-        label: "聊天设置与待处理状态",
+        label: "聊天設定與待處理狀態",
         keys: [
           "ai_phone_chat_settings_v1",
           "ai_phone_followup_schedules_v1",
@@ -69,22 +69,22 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
       },
       {
         type: "localStorage",
-        label: "聊天迁移标记",
+        label: "聊天遷移標記",
         keys: ["ai_phone_idb_migrated_v1"],
       },
     ],
   },
   {
     id: "settings",
-    label: "设置与规则",
-    description: "API、语音、绑定、预设、世界书、正则和工具配置",
+    label: "設定與規則",
+    description: "API、語音、繫結、預設、世界書、正則和工具配置",
     variant: "teal",
     critical: true,
     sources: [
-      { type: "indexeddb", dbName: "AiPhoneSettingsDB", label: "设置数据库" },
+      { type: "indexeddb", dbName: "AiPhoneSettingsDB", label: "設定資料庫" },
       {
         type: "kv",
-        label: "设置与规则键值",
+        label: "設定與規則鍵值",
         keys: [
           "ai_phone_api_configs_v1",
           "ai_phone_voice_configs_v1",
@@ -112,21 +112,21 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
       },
       {
         type: "localStorage",
-        label: "设置迁移标记",
+        label: "設定遷移標記",
         keys: ["ai_phone_settings_idb_migrated_v1"],
       },
     ],
   },
   {
     id: "characters",
-    label: "角色卡与素材",
-    description: "角色卡，以及角色卡编辑器里使用的身份/背景素材",
+    label: "角色卡與素材",
+    description: "角色卡，以及角色卡編輯器裡使用的身份/背景素材",
     variant: "success",
     critical: true,
     sources: [
       {
         type: "kv",
-        label: "角色卡与角色素材",
+        label: "角色卡與角色素材",
         keys: [
           "ai_phone_characters_v1",
           "ai_phone_bg_items_v1",
@@ -137,16 +137,16 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
   },
   {
     id: "desktop",
-    label: "桌面与主题",
-    description: "桌面布局、小组件、主题、图标、自定义 CSS 和社交展示资料",
+    label: "桌面與主題",
+    description: "桌面佈局、小元件、主題、圖示、自定義 CSS 和社交展示資料",
     variant: "success",
     critical: true,
     sources: [
-      { type: "indexeddb", dbName: "AiPhoneMascotDB", label: "桌宠聊天" },
-      { type: "indexeddb", dbName: "ai_phone_theme_db_v1", label: "主题素材库" },
+      { type: "indexeddb", dbName: "AiPhoneMascotDB", label: "桌寵聊天" },
+      { type: "indexeddb", dbName: "ai_phone_theme_db_v1", label: "主題素材庫" },
       {
         type: "kv",
-        label: "桌面与主题配置",
+        label: "桌面與主題配置",
         keys: [
           "ai_phone_icon_layout_v1",
           "ai_phone_icon_layout_v2",
@@ -174,15 +174,15 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
   },
   {
     id: "memory",
-    label: "记忆",
-    description: "长期记忆、核心记忆、事件计数与摘要时间戳",
+    label: "記憶",
+    description: "長期記憶、核心記憶、事件計數與摘要時間戳",
     variant: "warning",
     critical: true,
     sources: [
-      { type: "indexeddb", dbName: "ai_phone_memory_db_v1", label: "记忆数据库" },
+      { type: "indexeddb", dbName: "ai_phone_memory_db_v1", label: "記憶資料庫" },
       {
         type: "kv",
-        label: "记忆配置与计数",
+        label: "記憶配置與計數",
         keys: ["ai_phone_memory_config_v1"],
         prefixes: [
           "ai_phone_mem_evt_count_",
@@ -196,7 +196,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
       },
       {
         type: "localStorage",
-        label: "便签墙本地设置",
+        label: "便籤牆本地設定",
         keys: [
           "ai_phone_note_wall_timer_settings_v1",
           "ai_phone_note_wall_local_user_v1",
@@ -206,15 +206,15 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
   },
   {
     id: "social",
-    label: "社交内容",
-    description: "朋友圈、小红书、好友申请和社交互动状态",
+    label: "社交內容",
+    description: "朋友圈、小紅書、好友申請和社互動動狀態",
     variant: "action",
     sources: [
       // Moments posts & comments live in their own DB (per-record rows).
-      { type: "indexeddb", dbName: "AiPhoneMomentsDB", label: "朋友圈记录" },
+      { type: "indexeddb", dbName: "AiPhoneMomentsDB", label: "朋友圈記錄" },
       {
         type: "kv",
-        label: "社交状态与小红书",
+        label: "社交狀態與小紅書",
         keys: [
           "ai_phone_moments_ai_schedule_v1",
           "ai_phone_moments_pending_reactions_v1",
@@ -231,18 +231,18 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
   },
   {
     id: "apps",
-    label: "内容应用",
-    description: "日历、日记、购物、余额、阅读、音乐、经期记录与应用偏好",
+    label: "內容應用",
+    description: "日曆、日記、購物、餘額、閱讀、音樂、經期記錄與應用偏好",
     variant: "teal",
     large: true,
     sources: [
-      { type: "indexeddb", dbName: "reading-db", label: "阅读书架与章节" },
-      { type: "indexeddb", dbName: "reading-raw-files", label: "阅读原始文件" },
-      { type: "indexeddb", dbName: "reading-appearance-assets", label: "阅读外观素材" },
-      { type: "indexeddb", dbName: "ai_phone_music_db_v1", label: "本地音乐" },
+      { type: "indexeddb", dbName: "reading-db", label: "閱讀書架與章節" },
+      { type: "indexeddb", dbName: "reading-raw-files", label: "閱讀原始檔案" },
+      { type: "indexeddb", dbName: "reading-appearance-assets", label: "閱讀外觀素材" },
+      { type: "indexeddb", dbName: "ai_phone_music_db_v1", label: "本地音樂" },
       {
         type: "kv",
-        label: "内容应用配置与缓存",
+        label: "內容應用配置與快取",
         keys: [
           "ai_phone_calendar_plans_v1",
           "ai_phone_calendar_config_v1",
@@ -301,15 +301,15 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
   },
   {
     id: "resource_hub",
-    label: "资源集市",
-    description: "摊主钥匙（自己发布资源的所有权凭证）、昵称头像与集市设置",
+    label: "資源集市",
+    description: "攤主鑰匙（自己釋出資源的所有權憑證）、暱稱頭像與集市設定",
     variant: "teal",
     sources: [
       {
         type: "kv",
-        label: "摊主身份与集市设置",
+        label: "攤主身份與集市設定",
         keys: [
-          // 钥匙丢了就再也管不了自己发过的资源，必须跟着备份走
+          // 鑰匙丟了就再也管不了自己發過的資源，必須跟著備份走
           "ai_phone_resource_hub_identity_v1",
           "ai_phone_resource_hub_my_uploads_v1",
           "ai_phone_resource_hub_profile_v1",
@@ -324,25 +324,25 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
   },
   {
     id: "creative",
-    label: "创作与玩法",
-    description: "故事、漫卷、地图、住宅、黑市、查手机快照与世界构建素材",
+    label: "創作與玩法",
+    description: "故事、漫卷、地圖、住宅、黑市、查手機快照與世界構建素材",
     variant: "success",
     large: true,
     sources: [
       { type: "indexeddb", dbName: "AiPhoneStoryDB", label: "故事" },
       { type: "indexeddb", dbName: "AiPhoneVnDB", label: "漫卷" },
-      { type: "indexeddb", dbName: "AiPhoneMapDB", label: "地图冒险" },
+      { type: "indexeddb", dbName: "AiPhoneMapDB", label: "地圖冒險" },
       { type: "indexeddb", dbName: "AiPhoneDwellingDB", label: "住宅" },
-      { type: "indexeddb", dbName: "AiPhoneCheckPhoneDB", label: "查手机快照" },
-      { type: "indexeddb", dbName: "world-builder-scenes", label: "世界构建场景" },
-      { type: "indexeddb", dbName: "world-builder-models", label: "世界构建模型" },
+      { type: "indexeddb", dbName: "AiPhoneCheckPhoneDB", label: "查手機快照" },
+      { type: "indexeddb", dbName: "world-builder-scenes", label: "世界構建場景" },
+      { type: "indexeddb", dbName: "world-builder-models", label: "世界構建模型" },
       {
         type: "kv",
-        label: "创作玩法配置",
+        label: "創作玩法配置",
         keys: [
           "ai_phone_vn_scenes_v1",
           "ai_phone_vn_sprites_v1",
-          // 剧情公用方案仓库（文风/状态栏/小剧场/快捷输入方案），随创作模块备份
+          // 劇情公用方案倉庫（文風/狀態列/小劇場/快捷輸入方案），隨創作模組備份
           "ai_phone_story_scheme_repo_v1",
           "map_adventure_interaction_config_v1",
           "map_dm_prompts",
@@ -384,19 +384,19 @@ export const DATA_MODULES: DataModuleDefinition[] = [
   ...PRIMARY_DATA_MODULES,
   {
     id: "cache",
-    label: "缓存与未分类数据",
-    description: "浏览器遗留键、临时状态，以及尚未显式归类的键值数据",
+    label: "快取與未分類資料",
+    description: "瀏覽器遺留鍵、臨時狀態，以及尚未顯式歸類的鍵值資料",
     variant: "warning",
     large: true,
     sources: [
       {
         type: "kv",
-        label: "未分类键值数据",
+        label: "未分類鍵值資料",
         includeAll: true,
         excludeKeys: [...ownedKvKeys, ...KV_BACKUP_EXCLUDED_KEYS],
         excludePrefixes: ownedKvPrefixes,
       },
-      { type: "localStorage", label: "浏览器遗留缓存", includeAll: true, excludeKeys: RESERVED_LOCAL_STORAGE_KEYS },
+      { type: "localStorage", label: "瀏覽器遺留快取", includeAll: true, excludeKeys: RESERVED_LOCAL_STORAGE_KEYS },
     ],
   },
 ];

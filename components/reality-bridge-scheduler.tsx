@@ -17,7 +17,7 @@ async function pollOnce(force = false): Promise<number> {
   try {
     await hydrateKvDb();
     const settings = loadBridgeSettings();
-    /* force = 用户手动点刷新，是明确意图，不受自动接收开关限制 */
+    /* force = 使用者手動點重新整理，是明確意圖，不受自動接收開關限制 */
     if (!settings.enabled && !force) return 0;
     const { config, ready } = bridgeConnection();
     if (!ready) return 0;
@@ -30,19 +30,19 @@ async function pollOnce(force = false): Promise<number> {
     }
     return items.length;
   } catch (err) {
-    console.warn("[现实桥] 轮询失败", err);
+    console.warn("[現實橋] 輪詢失敗", err);
     return 0;
   } finally {
     pollRunning = false;
   }
 }
 
-/** 手动触发一次拉取（现实桥 APP 的「立即同步」按钮用），无视自动接收开关。 */
+/** 手動觸發一次拉取（現實橋 APP 的「立即同步」按鈕用），無視自動接收開關。 */
 export async function pollRealityBridgeNow(): Promise<number> {
   return pollOnce(true);
 }
 
-/** 隐形调度器：挂在 main-app 里，小手机打开期间按间隔轮询收件箱。 */
+/** 隱形排程器：掛在 main-app 裡，小手機開啟期間按間隔輪詢收件箱。 */
 export function RealityBridgeScheduler() {
   useEffect(() => {
     let cancelTimer: (() => void) | null = null;
@@ -51,8 +51,8 @@ export function RealityBridgeScheduler() {
     const schedule = () => {
       if (disposed) return;
       const seconds = loadBridgeSettings().pollSeconds;
-      // Worker 定时器：iOS 后台会冻结主线程 setTimeout（即使音频保活让进程活着），
-      // 与追问/日记/朋友圈等后台服务同款走 bg-timer，保活期间后台照常轮询
+      // Worker 定時器：iOS 後臺會凍結主執行緒 setTimeout（即使音訊保活讓程序活著），
+      // 與追問/日記/朋友圈等後臺服務同款走 bg-timer，保活期間後臺照常輪詢
       cancelTimer = bgSetTimeout(async () => {
         await pollOnce();
         schedule();
@@ -64,8 +64,8 @@ export function RealityBridgeScheduler() {
       schedule();
     }, 2000);
 
-    // iOS PWA 从后台恢复时 focus 不一定触发，visibilitychange/pageshow 兜底：
-    // 一回到小手机就立刻收取积压事件
+    // iOS PWA 從後臺恢復時 focus 不一定觸發，visibilitychange/pageshow 兜底：
+    // 一回到小手機就立刻收取積壓事件
     const onResume = () => { void pollOnce(); };
     const onVisible = () => { if (document.visibilityState === "visible") void pollOnce(); };
     window.addEventListener("focus", onResume);

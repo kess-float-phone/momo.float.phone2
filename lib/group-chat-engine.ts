@@ -86,10 +86,10 @@ import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
 
 function stripGroupFinancialActionsForMetadataRepair(text: string): string {
     return stripStateAndInnerForPrompt(text)
-        .replace(/\[[^\]\n]+领取了[^\]\n]+的红包\]/g, "")
-        .replace(/\[[^\]\n]+退回了[^\]\n]+的红包\]/g, "")
-        .replace(/\[[^\]\n]+(?:接受|领取)了[^\]\n]+的转账\]/g, "")
-        .replace(/\[[^\]\n]+(?:拒收|退回)了[^\]\n]+的转账\]/g, "")
+        .replace(/\[[^\]\n]+領取了[^\]\n]+的紅包\]/g, "")
+        .replace(/\[[^\]\n]+退回了[^\]\n]+的紅包\]/g, "")
+        .replace(/\[[^\]\n]+(?:接受|領取)了[^\]\n]+的轉賬\]/g, "")
+        .replace(/\[[^\]\n]+(?:拒收|退回)了[^\]\n]+的轉賬\]/g, "")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
 }
@@ -143,9 +143,9 @@ export function parseGroupChatResponse(
     nameToId: Map<string, string>,
 ): { characterId: string; characterName: string; responseText: string }[] {
     const names = [...nameToId.keys()];
-    // 通用切分：任何 [名字]: 行都开启新段落——包括被踢成员、冒用的用户名或
-    // 幻觉名字。未知名字的段落随后被 nameToId 校验整段丢弃，防止其内容以
-    // 字面文本粘进上一个合法角色的气泡（或经兜底逻辑错挂到第一个成员头上）。
+    // 通用切分：任何 [名字]: 行都開啟新段落——包括被踢成員、冒用的使用者名稱或
+    // 幻覺名字。未知名字的段落隨後被 nameToId 校驗整段丟棄，防止其內容以
+    // 字面文本粘進上一個合法角色的氣泡（或經兜底邏輯錯掛到第一個成員頭上）。
     const pattern = /^\[([^\]\n]{1,32})\]:\s*/;
 
     const segments: { name: string; lines: string[] }[] = [];
@@ -182,7 +182,7 @@ export function parseGroupChatResponse(
 
     // Preserve original segment order, but repair a common format slip:
     // [Name]: [state][inner] followed by another [Name]: actual message.
-    // The first block may include a handled financial action like [A领取了B的红包].
+    // The first block may include a handled financial action like [A領取了B的紅包].
     // Without this, the metadata block becomes a separate silent heart row.
     const results: { characterId: string; characterName: string; responseText: string }[] = [];
     for (let i = 0; i < rawResults.length; i += 1) {
@@ -207,8 +207,8 @@ export function parseGroupChatResponse(
 
 function stripToolTags(text: string): string {
     return text
-        .replace(/\[[^\]]*?(?:获取指令|获取工具)[:：][^\]]*\]/g, "")
-        .replace(/\[[^\]]*?(?:执行动作|工具调用)[:：][^\]]*?[（(][\s\S]*?[)）]\]/g, "")
+        .replace(/\[[^\]]*?(?:獲取指令|獲取工具)[:：][^\]]*\]/g, "")
+        .replace(/\[[^\]]*?(?:執行動作|工具呼叫)[:：][^\]]*?[（(][\s\S]*?[)）]\]/g, "")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
 }
@@ -219,11 +219,11 @@ function resolveGroupToolActor(
 ): { actorName: string; characterId: string } | { actorName: string; error: string } {
     const actorName = actor?.trim() || "";
     if (!actorName) {
-        return { actorName, error: "群聊动作必须标注执行角色，请使用当前群成员名。" };
+        return { actorName, error: "群聊動作必須標註執行角色，請使用當前群成員名。" };
     }
     const characterId = nameToId.get(actorName);
     if (!characterId) {
-        return { actorName, error: `群聊成员「${actorName}」不存在，请从当前群成员中选择。` };
+        return { actorName, error: `群聊成員「${actorName}」不存在，請從當前群成員中選擇。` };
     }
     return { actorName, characterId };
 }
@@ -320,10 +320,10 @@ async function buildGroupChatPromptMessages(
         : (activeSlot.regexIds || []).map(id => allRegexes.find(r => r.id === id)).filter(Boolean) as typeof allRegexes;
 
     const userIdentity = resolveUserIdentity(undefined, "group_chat");
-    const userName = userIdentity?.name ?? "用户";
+    const userName = userIdentity?.name ?? "使用者";
     const baseAppTags = options?.appTags ?? ["group_chat", "text"];
-    // 围观群：追加 spectator tag 激活围观语境条目（tags 子集过滤，老条目不受影响）。
-    // 只在宿主群聊链路追加——自定义 APP 的纯 appTags 生成（generateGroupRawCompletion）不掺宿主场景 tag。
+    // 圍觀群：追加 spectator tag 啟用圍觀語境條目（tags 子集過濾，老條目不受影響）。
+    // 只在宿主群聊鏈路追加——自定義 APP 的純 appTags 生成（generateGroupRawCompletion）不摻宿主場景 tag。
     const activeAppTags = session.isSpectator && baseAppTags.includes("group_chat") && !baseAppTags.includes("spectator")
         ? [...baseAppTags, "spectator"]
         : baseAppTags;
@@ -410,36 +410,36 @@ async function buildGroupChatPromptMessages(
 
     const stickerRows = members.map(m => {
         const names = loadCustomStickers(m.character.id).map(sticker => sticker.name).filter(Boolean);
-        return `${m.character.name}：${names.length > 0 ? names.join("，") : "无"}`;
+        return `${m.character.name}：${names.length > 0 ? names.join("，") : "無"}`;
     });
-    const hasAnySticker = stickerRows.some(row => !row.endsWith("：无"));
+    const hasAnySticker = stickerRows.some(row => !row.endsWith("：無"));
     const allStickerNames = hasAnySticker
-        ? `每个角色只能使用自己名下的表情包：\n${stickerRows.join("\n")}`
-        : "无可用表情包，该功能不可用";
+        ? `每個角色只能使用自己名下的表情包：\n${stickerRows.join("\n")}`
+        : "無可用表情包，該功能不可用";
     const firstExample = members.map(m => getCustomStickerExample(m.character.id)).find(Boolean) || "";
     const [musicLocal, musicCloud] = await Promise.all([buildMusicLocalMacro(), buildMusicCloudMacro()]);
     const activeMemberSchedules = members
         .map(m => ({ name: m.character.name, schedule: m.currentSchedule?.trim() || "" }))
-        .filter(item => item.schedule && item.schedule !== "无");
+        .filter(item => item.schedule && item.schedule !== "無");
     const currentSchedule = activeMemberSchedules.length > 0
         ? activeMemberSchedules.map(item => `${item.name}：${item.schedule}`).join("；")
-        : "无";
-    const musicOnlineHint = isNeteaseConfigured() ? "- 你可以推荐任何歌曲，系统会在线搜索并播放。不局限于用户本地音乐库。\n" : "\n";
+        : "無";
+    const musicOnlineHint = isNeteaseConfigured() ? "- 你可以推薦任何歌曲，系統會線上搜尋並播放。不侷限於使用者本地音樂庫。\n" : "\n";
     const pluginPrompt = await runChatPluginTransform("prompt.system", {
         sessionId: session.id,
         isGroup: true,
         hint: buildChatPluginPromptFragments(session.id),
     });
-    const pluginPromptHint = pluginPrompt.hint?.trim() ? `\n\n### 扩展插件\n${pluginPrompt.hint.trim()}\n` : "";
+    const pluginPromptHint = pluginPrompt.hint?.trim() ? `\n\n### 擴充套件外掛\n${pluginPrompt.hint.trim()}\n` : "";
     const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt({ group: true }) + buildScreenEffectPromptHint() + pluginPromptHint;
     const toolsPrompt = usesNativeActions
-        ? "需要动作时使用可用动作接口。"
+        ? "需要動作時使用可用動作介面。"
         : formatToolsForPrompt(enabledTools);
     const groupToolsPrompt = usesNativeActions
-        ? `需要动作时使用可用动作接口，并填写执行成员 actorName。可选成员：${memberNames.join("、")}`
+        ? `需要動作時使用可用動作介面，並填寫執行成員 actorName。可選成員：${memberNames.join("、")}`
         : formatGroupToolsForPrompt(enabledTools);
-    // 状态区（自定义状态栏）：群聊与单聊同一套配置，按会话存；群聊变体的 native 原文
-    // 与单聊不同，custom 挡还会补一条"每个发言角色各出一份"的群规则。
+    // 狀態區（自定義狀態列）：群聊與單聊同一套配置，按會話存；群聊變體的 native 原文
+    // 與單聊不同，custom 擋還會補一條"每個發言角色各出一份"的群規則。
     const statusRegionCfg = getStatusRegionConfig(session.id, false);
     const chatBilingualInstruction = buildChatBilingualInstruction(
         session.bilingualTranslationEnabled !== false,
@@ -496,12 +496,12 @@ async function buildGroupChatPromptMessages(
     if (promptProfile?.output === "plain_text") {
         llmMessages.push({
             role: "system",
-            content: "本次自定义 APP AI 任务只输出纯文本结果。每个角色的发言以 [角色名]: 开头，除此之外不要输出聊天富媒体指令、状态面板、内心想法、XML 包裹或 Markdown 代码块。",
+            content: "本次自定義 APP AI 任務只輸出純文本結果。每個角色的發言以 [角色名]: 開頭，除此之外不要輸出聊天富媒體指令、狀態面板、內心想法、XML 包裹或 Markdown 程式碼塊。",
         });
     } else if (promptProfile?.output === "json") {
         llmMessages.push({
             role: "system",
-            content: "本次自定义 APP AI 任务只输出严格 JSON。不要输出 Markdown 代码块、解释文字或聊天富媒体指令。",
+            content: "本次自定義 APP AI 任務只輸出嚴格 JSON。不要輸出 Markdown 程式碼塊、解釋文字或聊天富媒體指令。",
         });
     }
     appendEmptyGenerateGuardMessage(llmMessages, config, history);
@@ -545,7 +545,7 @@ async function appendNativeMediaContext(
             requestMessages.push({
                 role: "user",
                 content: [
-                    { type: "text", text: "系统记录：这是你刚才生成的图片。" },
+                    { type: "text", text: "系統記錄：這是你剛才生成的圖片。" },
                     { type: "image_url", image_url: { url: dataUrl, detail: "low" } },
                 ],
             });
@@ -599,8 +599,8 @@ async function runNativeGroupToolLoop(params: {
                     signal,
                 }, {
                     onDelta: (text) => callbacks?.onStreamDelta?.(text),
-                    // 流式下 onReasoningDelta 是单段增量：累积后再喂 onReasoning（保持整段请求语义）
-                    // 预设开启「线上标签解析」时不透传原生思维链（改由下方标签提取）
+                    // 流式下 onReasoningDelta 是單段增量：累積後再喂 onReasoning（保持整段請求語義）
+                    // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                     onReasoningDelta: onlineThinkingEnabled ? undefined : (text) => { streamReasoning += text; callbacks?.onReasoning?.(streamReasoning); },
                 });
             } else {
@@ -614,27 +614,27 @@ async function runNativeGroupToolLoop(params: {
         } catch (err) {
             if (finalRawOutput) {
                 throwIfAborted(signal);
-                callbacks?.onToolNotice?.(`⚠️ 回复生成失败: ${err instanceof Error ? err.message : String(err)}`);
+                callbacks?.onToolNotice?.(`⚠️ 回覆生成失敗: ${err instanceof Error ? err.message : String(err)}`);
                 break;
             }
             throw err;
         }
         throwIfAborted(signal);
 
-        // 线上思维链标签解析：开启时每轮从正文提取 <tag> 思维链（覆盖原生），并剥离标签后再做后续解析
+        // 線上思維鏈標籤解析：開啟時每輪從正文提取 <tag> 思維鏈（覆蓋原生），並剝離標籤後再做後續解析
         let displayContent = result.content;
         if (onlineThinkingEnabled) {
             const tagThinking = extractThinkingTag(displayContent, onlineThinkingTag);
             if (tagThinking) callbacks?.onReasoning?.(tagThinking);
             displayContent = stripOnlineThinkingTag(displayContent, onlineThinkingTag);
         }
-        // 剔除预设配置的文本片段（<思考结束> 等残留标签）
+        // 剔除預設配置的文本片段（<思考結束> 等殘留標籤）
         displayContent = stripPresetTexts(displayContent, preset);
         const assistantForToolContext = stripStateAndInnerForPrompt(displayContent);
         if (result.toolCalls.length === 0) {
             throwIfAborted(signal);
-            // 无工具调用的最终轮：把解析到的思维链交给回调（随后由 processGroupParts 挂到本轮首条气泡）
-            // 标签解析开启时已用标签思维链覆盖，此处不再重复喂原生
+            // 無工具呼叫的最終輪：把解析到的思維鏈交給回撥（隨後由 processGroupParts 掛到本輪首條氣泡）
+            // 標籤解析開啟時已用標籤思維鏈覆蓋，此處不再重複喂原生
             if (result.reasoning && !onlineThinkingEnabled) callbacks?.onReasoning?.(result.reasoning);
             finalRawOutput = displayContent;
             break;
@@ -657,9 +657,9 @@ async function runNativeGroupToolLoop(params: {
         const actorNames = [...new Set([
             ...loaderCalls.map(item => getNativeGroupActorName(item.call)),
             ...textCalls.map(call => call.actor),
-        ].map(name => name?.trim()).filter(Boolean))].join("、") || "未标注角色";
+        ].map(name => name?.trim()).filter(Boolean))].join("、") || "未標註角色";
         const displayedActionNames = [
-            ...loaderCalls.map(item => `展开「${item.loader.label}」动作说明`),
+            ...loaderCalls.map(item => `展開「${item.loader.label}」動作說明`),
             ...realNativeCalls.map(call => nativeBundle.displayNameMap.get(call.name) || nativeBundle.nameMap.get(call.name) || call.name),
         ];
         if (displayedActionNames.length > 0) callbacks?.onToolNotice?.(`${actorNames}正在${displayedActionNames.join("、")}...`);
@@ -684,7 +684,7 @@ async function runNativeGroupToolLoop(params: {
             }));
         } catch (err) {
             throwIfAborted(signal);
-            callbacks?.onToolNotice?.(`⚠️ 动作执行失败: ${err instanceof Error ? err.message : String(err)}`);
+            callbacks?.onToolNotice?.(`⚠️ 動作執行失敗: ${err instanceof Error ? err.message : String(err)}`);
             break;
         }
 
@@ -719,8 +719,8 @@ async function runNativeGroupToolLoop(params: {
             const realResult = realResults[realResultIndex] || {
                 name: nativeBundle.nameMap.get(nativeCall.name) || nativeCall.name,
                 success: false,
-                error: "动作结果缺失。",
-                userNotice: `✗ ${nativeBundle.nameMap.get(nativeCall.name) || nativeCall.name}: 动作结果缺失。`,
+                error: "動作結果缺失。",
+                userNotice: `✗ ${nativeBundle.nameMap.get(nativeCall.name) || nativeCall.name}: 動作結果缺失。`,
             };
             realResultIndex += 1;
             const sourceKey = nativeBundle.realToolSourceMap.get(nativeCall.name);
@@ -742,7 +742,7 @@ async function runNativeGroupToolLoop(params: {
         }
 
         const notices = outcomes.map(item => (
-            item.result.userNotice || (item.result.success ? `✓ ${item.result.name} 执行成功` : `✗ ${item.result.name}: ${item.result.error}`)
+            item.result.userNotice || (item.result.success ? `✓ ${item.result.name} 執行成功` : `✗ ${item.result.name}: ${item.result.error}`)
         )).filter(Boolean).join("；");
         throwIfAborted(signal);
         if (notices) callbacks?.onToolNotice?.(notices);
@@ -811,7 +811,7 @@ export async function generateGroupChatCompletion(
     const MAX_TOOL_ROUNDS = 5;
     const meta = { characterName: `群聊:${session.groupName || "群聊"}` };
     let finalRawOutput = "";
-    // 线上思维链标签解析：预设开启时从正文提取 <tag> 思维链（覆盖原生），并剥离标签后再做后续解析
+    // 線上思維鏈標籤解析：預設開啟時從正文提取 <tag> 思維鏈（覆蓋原生），並剝離標籤後再做後續解析
     const onlineThinkingEnabled = preset?.online_thinking_enabled === true;
     const onlineThinkingTag = preset?.online_thinking_tag?.trim() || "thinking";
 
@@ -851,8 +851,8 @@ export async function generateGroupChatCompletion(
                     signal: options?.signal,
                 }, {
                     onDelta: (text) => callbacks?.onStreamDelta?.(text),
-                    // 流式下 onReasoningDelta 是单段增量：累积后再喂 onReasoning（保持整段请求语义）
-                    // 预设开启「线上标签解析」时不透传原生思维链（改由下方标签提取）
+                    // 流式下 onReasoningDelta 是單段增量：累積後再喂 onReasoning（保持整段請求語義）
+                    // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                     onReasoningDelta: onlineThinkingEnabled ? undefined : (text) => { streamReasoning += text; callbacks?.onReasoning?.(streamReasoning); },
                 });
                 filteredOutput = streamResult.content;
@@ -862,27 +862,27 @@ export async function generateGroupChatCompletion(
                     appTags,
                     debugSessionId: session.id,
                     signal: options?.signal,
-                    // 预设开启「线上标签解析」时不透传原生思维链（改由下方标签提取）
+                    // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                     onReasoning: onlineThinkingEnabled ? undefined : callbacks?.onReasoning,
                 });
             }
         } catch (err) {
             if (finalRawOutput) {
                 throwIfAborted(options?.signal);
-                callbacks?.onToolNotice?.(`⚠️ 回复生成失败: ${err instanceof Error ? err.message : String(err)}`);
+                callbacks?.onToolNotice?.(`⚠️ 回覆生成失敗: ${err instanceof Error ? err.message : String(err)}`);
                 break;
             }
             throw err;
         }
         throwIfAborted(options?.signal);
 
-        // 线上思维链标签解析：开启时每轮从正文提取 <tag> 思维链（覆盖原生），并剥离标签后再做后续解析
+        // 線上思維鏈標籤解析：開啟時每輪從正文提取 <tag> 思維鏈（覆蓋原生），並剝離標籤後再做後續解析
         if (onlineThinkingEnabled) {
             const tagThinking = extractThinkingTag(filteredOutput, onlineThinkingTag);
             if (tagThinking) callbacks?.onReasoning?.(tagThinking);
             filteredOutput = stripOnlineThinkingTag(filteredOutput, onlineThinkingTag);
         }
-        // 剔除预设配置的文本片段（<思考结束> 等残留标签），不进入消息/提示词
+        // 剔除預設配置的文本片段（<思考結束> 等殘留標籤），不進入訊息/提示詞
         filteredOutput = stripPresetTexts(filteredOutput, preset);
 
         const toolFetches = parseToolFetches(filteredOutput);
@@ -927,17 +927,17 @@ export async function generateGroupChatCompletion(
             }
         }
 
-        // Handle [获取指令:xxx]
+        // Handle [獲取指令:xxx]
         if (toolFetches.length > 0) {
             for (const fetch of toolFetches) {
                 throwIfAborted(options?.signal);
                 const actor = resolveGroupToolActor(fetch.actor, nameToId);
-                const actorName = actor.actorName || "未标注角色";
-                callbacks?.onToolNotice?.(`${actorName}正在获取「${fetch.name}」指令...`);
+                const actorName = actor.actorName || "未標註角色";
+                callbacks?.onToolNotice?.(`${actorName}正在獲取「${fetch.name}」指令...`);
 
                 let schemaContent: string;
                 if ("error" in actor) {
-                    schemaContent = `以下是你获取指令的返回结果：\n${actor.error}`;
+                    schemaContent = `以下是你獲取指令的返回結果：\n${actor.error}`;
                 } else {
                     const tool = findEnabledToolForSchema(fetch.name, "group_chat", {
                         characterName: actorName,
@@ -948,7 +948,7 @@ export async function generateGroupChatCompletion(
                             characterName: actorName,
                             userName,
                         })
-                        : `以下是你获取指令的返回结果：\n动作类别「${fetch.name}」未找到。`;
+                        : `以下是你獲取指令的返回結果：\n動作類別「${fetch.name}」未找到。`;
                 }
 
                 throwIfAborted(options?.signal);
@@ -962,9 +962,9 @@ export async function generateGroupChatCompletion(
             continue;
         }
 
-        // Handle [执行动作:xxx({...})]
+        // Handle [執行動作:xxx({...})]
         if (toolCalls.length > 0) {
-            const actorNames = [...new Set(toolCalls.map(t => t.actor?.trim()).filter(Boolean))].join("、") || "未标注角色";
+            const actorNames = [...new Set(toolCalls.map(t => t.actor?.trim()).filter(Boolean))].join("、") || "未標註角色";
             callbacks?.onToolNotice?.(`${actorNames}正在${toolCalls.map(t => t.name).join("、")}...`);
 
             let results: Awaited<ReturnType<typeof executeToolCalls>>;
@@ -986,11 +986,11 @@ export async function generateGroupChatCompletion(
                     return attachGroupToolActor(result!, actor);
                 }));
                 throwIfAborted(options?.signal);
-                const notices = results.map(r => r.userNotice || (r.success ? `✓ ${r.name} 执行成功` : `✗ ${r.name}: ${r.error}`)).join("；");
+                const notices = results.map(r => r.userNotice || (r.success ? `✓ ${r.name} 執行成功` : `✗ ${r.name}: ${r.error}`)).join("；");
                 callbacks?.onToolNotice?.(notices);
             } catch (err) {
                 throwIfAborted(options?.signal);
-                callbacks?.onToolNotice?.(`⚠️ 动作执行失败: ${err instanceof Error ? err.message : String(err)}`);
+                callbacks?.onToolNotice?.(`⚠️ 動作執行失敗: ${err instanceof Error ? err.message : String(err)}`);
                 break;
             }
 
@@ -1026,8 +1026,8 @@ export async function generateGroupChatCompletion(
                             signal: options?.signal,
                         }, {
                             onDelta: (text) => callbacks?.onStreamDelta?.(text),
-                            // 流式下 onReasoningDelta 是单段增量：累积后再喂 onReasoning（保持整段请求语义）
-                            // 预设开启「线上标签解析」时不透传原生思维链（改由下方标签提取）
+                            // 流式下 onReasoningDelta 是單段增量：累積後再喂 onReasoning（保持整段請求語義）
+                            // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                             onReasoningDelta: onlineThinkingEnabled ? undefined : (text) => { streamReasoning += text; callbacks?.onReasoning?.(streamReasoning); },
                         });
                         finalRawOutput = streamFinal.content;
@@ -1037,18 +1037,18 @@ export async function generateGroupChatCompletion(
                             appTags,
                             debugSessionId: session.id,
                             signal: options?.signal,
-                            // 预设开启「线上标签解析」时不透传原生思维链（改由下方标签提取）
+                            // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                             onReasoning: onlineThinkingEnabled ? undefined : callbacks?.onReasoning,
                         });
                     }
                     throwIfAborted(options?.signal);
-                    // 线上思维链标签解析：开启时从正文提取 <tag> 思维链并剥离标签
+                    // 線上思維鏈標籤解析：開啟時從正文提取 <tag> 思維鏈並剝離標籤
                     if (onlineThinkingEnabled) {
                         const tagThinking = extractThinkingTag(finalRawOutput, onlineThinkingTag);
                         if (tagThinking) callbacks?.onReasoning?.(tagThinking);
                         finalRawOutput = stripOnlineThinkingTag(finalRawOutput, onlineThinkingTag);
                     }
-                    // 剔除预设配置的文本片段（<思考结束> 等残留标签）
+                    // 剔除預設配置的文本片段（<思考結束> 等殘留標籤）
                     finalRawOutput = stripPresetTexts(finalRawOutput, preset);
                 } catch {
                     throwIfAborted(options?.signal);
@@ -1088,11 +1088,11 @@ export async function generateGroupChatCompletion(
 }
 
 /**
- * 自定义 APP 的多角色"通用条目"补全：共用群聊的多人资料包组装（<member> 人设块、
- * 用户身份、记忆等结构化内容），但内容条目只按调用方给的 appTags 命中——不强塞
- * "text"/"offline" 等宿主内置场景 tag，APP 拿不到内置 APP 的格式条目。
- * 输出格式由 APP 自己的预设条目约定，返回原始文本，不经过群聊线上解析器
- * （parseGroupChatResponse）与动作标签剥离，由 APP 自行解析。
+ * 自定義 APP 的多角色"通用條目"補全：共用群聊的多人資料包組裝（<member> 人設塊、
+ * 使用者身份、記憶等結構化內容），但內容條目只按呼叫方給的 appTags 命中——不強塞
+ * "text"/"offline" 等宿主內建場景 tag，APP 拿不到內建 APP 的格式條目。
+ * 輸出格式由 APP 自己的預設條目約定，返回原始文本，不經過群聊線上解析器
+ * （parseGroupChatResponse）與動作標籤剝離，由 APP 自行解析。
  */
 export async function generateGroupRawCompletion(
     session: ChatSession,
@@ -1120,12 +1120,12 @@ export async function generateGroupRawCompletion(
     return {
         text: rawOutput,
         model: config.defaultModel,
-        presetName: preset?.name || "默认预设",
+        presetName: preset?.name || "內建預設",
     };
 }
 
 export type GroupOfflineChatCompletionResult = ParsedOfflineResponse & {
-    /** 模型思维链（reasoning）内容，供线下记录展示 */
+    /** 模型思維鏈（reasoning）內容，供線下記錄展示 */
     reasoning?: string;
     model: string;
     presetName: string;
@@ -1172,15 +1172,15 @@ export async function generateGroupOfflineChatCompletion(
     } else {
         rawOutput = await sendLLMRequest(config, preset, llmMessages, regexes, meta, requestOptions);
     }
-    // 剔除预设配置的文本片段（<思考结束> 等残留标签），不进入记录/提示词
+    // 剔除預設配置的文本片段（<思考結束> 等殘留標籤），不進入記錄/提示詞
     rawOutput = stripPresetTexts(rawOutput, preset);
     let parsed = parseOfflineResponse(rawOutput, summaryTag);
-    // 思维链：预设开启「线下标签解析」时从正文提取 <thinking> 标签；关闭时走模型原生 reasoning（官方默认行为）
+    // 思維鏈：預設開啟「線下標籤解析」時從正文提取 <thinking> 標籤；關閉時走模型原生 reasoning（官方預設行為）
     if (offlineTagEnabled) {
         const tagThinking = extractThinkingTag(rawOutput, thinkingTag);
         if (tagThinking) reasoning = tagThinking;
-        // 模型漏写 <content> 时 parseOfflineResponse 兜底把全文当正文，thinking 块会残留其中：
-        // 这里统一剥掉，避免思考过程既进思维链又出现在正文（默认标签 thinking 兼容 thought）
+        // 模型漏寫 <content> 時 parseOfflineResponse 兜底把全文當正文，thinking 塊會殘留其中：
+        // 這裡統一剝掉，避免思考過程既進思維鏈又出現在正文（預設標籤 thinking 相容 thought）
         let cleanedContent = parsed.content;
         for (const tag of (thinkingTag === "thinking" ? ["thinking", "thought", "think"] : [thinkingTag])) {
             cleanedContent = stripOnlineThinkingTag(cleanedContent, tag);
@@ -1188,26 +1188,26 @@ export async function generateGroupOfflineChatCompletion(
         parsed = { ...parsed, content: cleanedContent };
     }
 
-    // 摘要缺失时自动补提：只带最后一轮上下文（系统提示 + 最后一条用户消息 + 本次输出），
-    // 要求模型补一段摘要，避免「静默结束」导致该轮线下记录没有摘要、进不了短期记忆事件流。
-    // 不重发完整 llmMessages：长对话下 token/延迟成本高，且摘要本来就只针对本轮关键事件。
-    // 会话里关了「摘要自动补提」就不再多发这一次请求：漏了就漏了，只调一次 API
+    // 摘要缺失時自動補提：只帶最後一輪上下文（系統提示 + 最後一條使用者訊息 + 本次輸出），
+    // 要求模型補一段摘要，避免「靜默結束」導致該輪線下記錄沒有摘要、進不了短期記憶事件流。
+    // 不重發完整 llmMessages：長對話下 token/延遲成本高，且摘要本來就只針對本輪關鍵事件。
+    // 會話裡關了「摘要自動補提」就不再多發這一次請求：漏了就漏了，只調一次 API
     const MAX_SUMMARY_RETRY = session.offlineSummaryRetry === false ? 0 : 2;
     const lastUserMessage = [...llmMessages].reverse().find(m => m.role === "user");
     for (let attempt = 0; attempt < MAX_SUMMARY_RETRY; attempt += 1) {
         if (parsed.summary.trim()) break;
-        if (!parsed.content.trim() && !rawOutput.trim()) break; // 连正文都没有，补提没有意义
+        if (!parsed.content.trim() && !rawOutput.trim()) break; // 連正文都沒有，補提沒有意義
         const retryMessages: LLMMessage[] = [
             ...(llmMessages[0]?.role === "system" ? [llmMessages[0]] : []),
             ...(lastUserMessage ? [lastUserMessage] : []),
             { role: "assistant", content: rawOutput },
             {
                 role: "user",
-                content: `刚才的回复里没有输出 <${summaryTag}> 摘要。请只针对上面这段对话的关键事件补一段第三人称摘要，严格按以下格式输出，不要输出任何其他内容：\n<${summaryTag}>一句话摘要</${summaryTag}>`,
+                content: `剛才的回覆裡沒有輸出 <${summaryTag}> 摘要。請只針對上面這段對話的關鍵事件補一段第三人稱摘要，嚴格按以下格式輸出，不要輸出任何其他內容：\n<${summaryTag}>一句話摘要</${summaryTag}>`,
             },
         ];
         throwIfAborted(options?.signal);
-        // 补提请求不带 onReasoning：避免用补提请求的思维链覆盖主请求已累积的完整思维链
+        // 補提請求不帶 onReasoning：避免用補提請求的思維鏈覆蓋主請求已累積的完整思維鏈
         const retryRaw = stripPresetTexts(await sendLLMRequest(config, preset, retryMessages, regexes, meta, { ...requestOptions, onReasoning: undefined }), preset);
         const retried = parseOfflineResponse(retryRaw, summaryTag);
         if (retried.summary.trim()) {
@@ -1218,13 +1218,13 @@ export async function generateGroupOfflineChatCompletion(
 
     return {
         ...parsed,
-        // 标签解析开启时补 thinking/thinkingTag（供离线记录展示）；关闭时保持 undefined，思维链走 reasoning（模型原生）
+        // 標籤解析開啟時補 thinking/thinkingTag（供離線記錄展示）；關閉時保持 undefined，思維鏈走 reasoning（模型原生）
         ...(offlineTagEnabled ? {
             thinking: extractThinkingTag(rawOutput, thinkingTag) || undefined,
             thinkingTag,
         } : {}),
         model: config.defaultModel,
-        presetName: preset?.name || "默认预设",
+        presetName: preset?.name || "內建預設",
         reasoning: reasoning || undefined,
     };
 }
@@ -1245,7 +1245,7 @@ export async function previewGroupPromptPayload(
         messages: apiMessages,
         characterName: `群聊:${session.groupName || "群聊"}`,
         model: config.defaultModel,
-        presetName: preset?.name ?? "(无预设)",
+        presetName: preset?.name ?? "(無預設)",
     };
 }
 

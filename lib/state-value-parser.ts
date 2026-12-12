@@ -9,11 +9,11 @@ export type ParseStateResult = {
 
 /** Rich media tag names that should NOT be treated as state values */
 const RICH_MEDIA_NAMES = new Set([
-    "红包", "转账", "照片", "位置", "表情包", "引用", "语音", "音乐",
+    "紅包", "轉賬", "照片", "位置", "表情包", "引用", "語音", "音樂",
 ]);
 
 /**
- * Extract [名称:数值] tags from text.
+ * Extract [名稱:數值] tags from text.
  * Supports full-width colon (：) and half-width colon (:).
  * Values are clamped to 0-100. Duplicate names keep the last occurrence.
  */

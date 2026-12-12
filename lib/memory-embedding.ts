@@ -17,16 +17,16 @@ export function getEmbeddingModelForProvider(provider: string): string | null {
     }
 }
 
-/** 常见向量模型命名特征（embedding-3 / text-embedding-* / bge-* / m3e / gte 等） */
+/** 常見向量模型命名特徵（embedding-3 / text-embedding-* / bge-* / m3e / gte 等） */
 const EMBEDDING_MODEL_NAME_RE = /embed|bge-|m3e|text2vec|\be5\b|\bgte\b/i;
 
 export function isEmbeddingModelName(model: string | undefined): boolean {
     return Boolean(model && EMBEDDING_MODEL_NAME_RE.test(model));
 }
 
-/** 解析该配置应使用的向量模型：默认模型名看起来像向量模型就直接用
- *  （自定义服务商、以及智谱 embedding-3 等新模型因此可配），否则回退
- *  按服务商的内置映射（老用户绑普通对话配置的行为不变）。 */
+/** 解析該配置應使用的向量模型：預設模型名看起來像向量模型就直接用
+ *  （自定義服務商、以及智譜 embedding-3 等新模型因此可配），否則回退
+ *  按服務商的內建對映（老使用者綁普通對話配置的行為不變）。 */
 export function resolveEmbeddingModel(apiConfig: Pick<ApiConfig, "provider" | "defaultModel">): string | null {
     const model = apiConfig.defaultModel?.trim();
     if (model && isEmbeddingModelName(model)) return model;
@@ -47,7 +47,7 @@ export async function generateEmbedding(
     };
 
     const embeddingModel = resolveEmbeddingModel(apiConfig);
-    if (!embeddingModel) return fail("该配置无可用向量模型（默认模型名不像向量模型，服务商也无内置映射）");
+    if (!embeddingModel) return fail("該配置無可用向量模型（預設模型名不像向量模型，服務商也無內建對映）");
     if (!apiConfig.apiKey) return fail("缺少 API Key");
 
     const baseUrl = determineBaseUrl(apiConfig);
@@ -69,12 +69,12 @@ export async function generateEmbedding(
             }),
         });
         if (!res.ok) {
-            return fail(`API 错误 ${res.status}: ${await res.text()}`);
+            return fail(`API 錯誤 ${res.status}: ${await res.text()}`);
         }
         const data = await res.json();
         const embedding = data?.data?.[0]?.embedding;
         if (!Array.isArray(embedding) || embedding.length === 0) {
-            return fail("接口未返回向量数据");
+            return fail("介面未返回向量資料");
         }
         return embedding;
     } catch (err) {

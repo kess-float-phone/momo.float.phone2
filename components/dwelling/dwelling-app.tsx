@@ -36,9 +36,9 @@ type CharState = {
     itemHtmlCache: Record<string, string>;
     loadingItemKeys: Set<string>;
     lastItemError: string | null;
-    /** roomId → 生图失败原因（存在时不再自动重试，需手动重试） */
+    /** roomId → 生圖失敗原因（存在時不再自動重試，需手動重試） */
     imageErrors: Record<string, string>;
-    /** 正在生图的 roomId 集合 */
+    /** 正在生圖的 roomId 集合 */
     generatingImageRooms: Set<string>;
 };
 
@@ -64,10 +64,10 @@ function getCharState(charId: string): CharState {
 
 function itemKey(roomId: string, itemId: string) { return `${roomId}_${itemId}`; }
 
-/** mediaRef → object URL（会话级缓存，图不多，不主动 revoke） */
+/** mediaRef → object URL（會話級快取，圖不多，不主動 revoke） */
 const roomImageUrls = new Map<string, string>();
 
-/** 角色名 → 大写拼音（chip 下行幽灵字） */
+/** 角色名 → 大寫拼音（chip 下行幽靈字） */
 const charEnCache = new Map<string, string>();
 function charChipEn(name: string): string {
     let en = charEnCache.get(name);
@@ -98,7 +98,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
     }, []);
 
     useEffect(() => {
-        // 用户可能中途去设置里配置了生图，回到栖所时重新判定
+        // 使用者可能中途去設定裡配置了生圖，回到棲所時重新判定
         if (visible) setImageConfigured(getDwellingImageAvailability().configured);
     }, [visible]);
 
@@ -169,7 +169,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
         const { layout: newLayout, error: genError } = await generateDwellingLayout(charId, mode);
         cs.isGenerating = false;
         if (!newLayout) {
-            cs.error = genError || "生成失败";
+            cs.error = genError || "生成失敗";
             rerender();
             if (!visible && onIdle) onIdle();
             return;
@@ -226,7 +226,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
         rerender();
     }
 
-    // ── 房间生图 ──
+    // ── 房間生圖 ──
     const handleGenerateRoomImage = useCallback(async (charId: string, roomId: string) => {
         const cs = getCharState(charId);
         const layout = cs.layout;
@@ -242,7 +242,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
         const { assetId, error } = await generateDwellingRoomImage(charId, room);
         cs.generatingImageRooms.delete(roomId);
 
-        // 生成期间布局被重建/删除：丢弃这张图
+        // 生成期間佈局被重建/刪除：丟棄這張圖
         if (cs.layout !== layout) {
             if (assetId) void deleteMediaRef(assetId);
             rerender();
@@ -257,12 +257,12 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
             if (url) roomImageUrls.set(assetId, url);
             await saveDwellingLayout(charId, layout);
         } else {
-            cs.imageErrors[roomId] = error || "生成失败";
+            cs.imageErrors[roomId] = error || "生成失敗";
         }
         rerender();
     }, []);
 
-    // 进入房间：已有图则解析 URL；没有图且生图可用则自动生成
+    // 進入房間：已有圖則解析 URL；沒有圖且生圖可用則自動生成
     const csForImage = activeCharId ? getCharState(activeCharId) : null;
     const roomForImage = csForImage?.layout?.rooms[activeRoomIdx] ?? null;
     useEffect(() => {
@@ -281,7 +281,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                 if (url) {
                     roomImageUrls.set(ref, url);
                 } else if (cs.layout && cs.layout.rooms.includes(room)) {
-                    // 媒体已丢失：清掉引用，回氛围底并允许重新生成
+                    // 媒體已丟失：清掉引用，回氛圍底並允許重新生成
                     room.imageAssetId = undefined;
                     void saveDwellingLayout(activeCharId, cs.layout);
                 }
@@ -341,7 +341,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
         <div className="dwelling-app" data-haspicker={characters.length > 1 ? "true" : undefined}>
             <div className="dwelling-header">
                 <button className="dw-back" onClick={onClose}><ChevronLeft size={18} /></button>
-                <h1>栖 所<span className="dw-title-en">DWELLING</span></h1>
+                <h1>棲 所<span className="dw-title-en">DWELLING</span></h1>
             </div>
 
             {characters.length > 1 && (
@@ -361,22 +361,22 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
             )}
 
             {!activeCharId && characters.length > 1 && (
-                <div className="dwelling-empty"><span>选择一位角色，探索 ta 的栖所</span></div>
+                <div className="dwelling-empty"><span>選擇一位角色，探索 ta 的棲所</span></div>
             )}
             {characters.length === 0 && (
-                <div className="dwelling-empty"><span>还没有角色，去创建一个吧</span></div>
+                <div className="dwelling-empty"><span>還沒有角色，去建立一個吧</span></div>
             )}
             {cs?.isGenerating && !cs.layout && (
-                <div className="dwelling-loading"><div className="dwelling-spinner" /><span className="dwelling-loading-text">正在窥探房间…</span></div>
+                <div className="dwelling-loading"><div className="dwelling-spinner" /><span className="dwelling-loading-text">正在窺探房間…</span></div>
             )}
             {cs?.isGenerating && cs.layout && (
-                <div className="dwelling-loading-bar"><span className="dwelling-spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /><span>刷新中…</span></div>
+                <div className="dwelling-loading-bar"><span className="dwelling-spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /><span>重新整理中…</span></div>
             )}
             {cs && (cs.error || cs.lastItemError) && (
                 <div className="dw-confirm-overlay">
                     <div className="dw-confirm-shade" onClick={() => { cs.error = null; cs.lastItemError = null; rerender(); }} />
                     <div className="dw-confirm-card">
-                        <div className="dw-confirm-title">{cs.error ? "生成失败" : "探索失败"}</div>
+                        <div className="dw-confirm-title">{cs.error ? "生成失敗" : "探索失敗"}</div>
                         <div className="dw-confirm-msg dw-error-msg">{cs.error || cs.lastItemError}</div>
                         <div className="dw-confirm-actions">
                             <button className="dw-confirm-btn" onClick={() => { cs.error = null; cs.lastItemError = null; rerender(); }}>知道了</button>
@@ -386,9 +386,9 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
             )}
             {activeCharId && cs?.loaded && !cs.layout && !cs.isGenerating && (
                 <div className="dwelling-empty">
-                    <span>还未生成 ta 的房间</span>
+                    <span>還未生成 ta 的房間</span>
                     <button className="dwelling-generate-btn" onClick={() => doGenerate(activeCharId)}>
-                        <Wand2 size={16} />生成房间
+                        <Wand2 size={16} />生成房間
                     </button>
                 </div>
             )}
@@ -407,7 +407,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                         <button className="dw-tab-action" onClick={() => setShowRefreshConfirm(true)} disabled={cs.isGenerating} title="重新生成">
                             <RefreshCw size={13} />
                         </button>
-                        <button className="dw-tab-action dw-tab-action-danger" onClick={() => setShowDeleteConfirm(true)} disabled={cs.isGenerating} title="删除布局">
+                        <button className="dw-tab-action dw-tab-action-danger" onClick={() => setShowDeleteConfirm(true)} disabled={cs.isGenerating} title="刪除佈局">
                             <Trash2 size={13} />
                         </button>
                     </div>
@@ -432,7 +432,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                             if (!activeCharId || !cs.layout) return;
                             const roomIdx = cs.layout.rooms.indexOf(activeRoom);
                             if (roomIdx < 0) return;
-                            // 不可变更新：房间对象换新引用，RoomView 才会立即重算标注布局
+                            // 不可變更新：房間物件換新引用，RoomView 才會立即重算標註佈局
                             cs.layout.rooms[roomIdx] = {
                                 ...activeRoom,
                                 furniture: activeRoom.furniture.map(f => f.id === furnitureId ? { ...f, marker } : f),
@@ -449,7 +449,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                             const next = !imageEnabled;
                             setImageEnabled(next);
                             saveDwellingImageEnabled(next);
-                            // 重新打开开关视为想再试一次：清掉失败记录，让自动生成重新触发
+                            // 重新開啟開關視為想再試一次：清掉失敗記錄，讓自動生成重新觸發
                             if (next) cs.imageErrors = {};
                         }}
                         onRetryImage={() => { if (activeCharId) void handleGenerateRoomImage(activeCharId, activeRoom.id); }}
@@ -466,7 +466,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                                 <div className="dwelling-detail-name">{itemDetail.itemName}</div>
                                 <div className="dwelling-detail-location">{itemDetail.roomName} · {itemDetail.furnitureLabel}</div>
                             </div>
-                            <button className="dwelling-items-close" onClick={() => setItemDetail(null)} aria-label="关闭">
+                            <button className="dwelling-items-close" onClick={() => setItemDetail(null)} aria-label="關閉">
                                 <X size={13} />
                             </button>
                         </div>
@@ -486,19 +486,19 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                 <div className="dw-confirm-overlay">
                     <div className="dw-confirm-shade" onClick={() => setShowRefreshConfirm(false)} />
                     <div className="dw-confirm-card">
-                        <div className="dw-confirm-title">刷新房间</div>
-                        <div className="dw-confirm-msg">选择刷新方式</div>
+                        <div className="dw-confirm-title">重新整理房間</div>
+                        <div className="dw-confirm-msg">選擇重新整理方式</div>
                         <div className="dw-confirm-actions-col">
                             <button className="dw-confirm-option" onClick={() => { setShowRefreshConfirm(false); handleRefresh("items"); }}>
                                 <span className="dw-confirm-option-text">
-                                    <strong>刷新物品</strong>
-                                    <small>保留房间和家具，只更新物品</small>
+                                    <strong>重新整理物品</strong>
+                                    <small>保留房間和傢俱，只更新物品</small>
                                 </span>
                             </button>
                             <button className="dw-confirm-option" onClick={() => { setShowRefreshConfirm(false); handleRefresh("full"); }}>
                                 <span className="dw-confirm-option-text">
                                     <strong>完全重建</strong>
-                                    <small>重新生成所有房间、家具和物品</small>
+                                    <small>重新生成所有房間、傢俱和物品</small>
                                 </span>
                             </button>
                             <button className="dw-confirm-btn dw-confirm-btn-cancel" style={{ marginTop: 4 }} onClick={() => setShowRefreshConfirm(false)}>取消</button>
@@ -512,11 +512,11 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                 <div className="dw-confirm-overlay">
                     <div className="dw-confirm-shade" onClick={() => setShowDeleteConfirm(false)} />
                     <div className="dw-confirm-card">
-                        <div className="dw-confirm-title">要离开这里吗？</div>
-                        <div className="dw-confirm-msg">房间里的一切都会消失不见哦<br />包括已经探索过的物品</div>
+                        <div className="dw-confirm-title">要離開這裡嗎？</div>
+                        <div className="dw-confirm-msg">房間裡的一切都會消失不見哦<br />包括已經探索過的物品</div>
                         <div className="dw-confirm-actions">
                             <button className="dw-confirm-btn dw-confirm-btn-cancel" onClick={() => setShowDeleteConfirm(false)}>再想想</button>
-                            <button className="dw-confirm-btn dw-confirm-btn-danger" onClick={() => { setShowDeleteConfirm(false); handleDelete(); }}>挥手告别</button>
+                            <button className="dw-confirm-btn dw-confirm-btn-danger" onClick={() => { setShowDeleteConfirm(false); handleDelete(); }}>揮手告別</button>
                         </div>
                     </div>
                 </div>

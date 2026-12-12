@@ -1,7 +1,7 @@
 // lib/chat-plugin-hooks.ts
-// 聊天插件系统 · hook 总线：transform（瀑布式改写）与 event（只读广播）。
-// 铁律：任何插件的任何异常都不得打断宿主流程 —— 每次调用独立 try/catch、
-// 异步 transform 带超时、错误归因到插件并计数，连续失败自动禁用。
+// 聊天外掛系統 · hook 匯流排：transform（瀑布式改寫）與 event（只讀廣播）。
+// 鐵律：任何外掛的任何異常都不得打斷宿主流程 —— 每次呼叫獨立 try/catch、
+// 非同步 transform 帶超時、錯誤歸因到外掛並計數，連續失敗自動停用。
 
 import type {
     ChatPluginEventPayloadMap,
@@ -13,7 +13,7 @@ import type {
 import { recordChatPluginLog, setChatPluginEnabled } from "./chat-plugin-storage";
 
 const TRANSFORM_TIMEOUT_MS = 8000;
-/** 连续失败达到该次数自动禁用插件（成功一次即清零） */
+/** 連續失敗達到該次數自動停用外掛（成功一次即清零） */
 const AUTO_DISABLE_THRESHOLD = 5;
 
 type AnyFn = (payload: unknown) => unknown;
@@ -23,7 +23,7 @@ type HookHandler = {
     fn: AnyFn;
     priority: number;
     seq: number;
-    /** transform 专用：覆盖默认超时 */
+    /** transform 專用：覆蓋預設超時 */
     timeoutMs?: number;
 };
 
@@ -32,7 +32,7 @@ class ChatPluginHookBus {
     private events = new Map<string, HookHandler[]>();
     private failureCounts = new Map<string, number>();
     private seq = 0;
-    /** 运行时注入：自动禁用时同步反注册该插件（避免循环依赖） */
+    /** 執行時注入：自動停用時同步反註冊該外掛（避免迴圈依賴） */
     onAutoDisable: ((pluginId: string) => void) | null = null;
 
     private add(map: Map<string, HookHandler[]>, point: string, handler: HookHandler): Disposable {
@@ -56,7 +56,7 @@ class ChatPluginHookBus {
         return this.add(this.events, point, { pluginId, fn, priority, seq: ++this.seq });
     }
 
-    /** 反注册某插件的全部 hook（禁用/卸载时由运行时调用） */
+    /** 反註冊某外掛的全部 hook（停用/解除安裝時由執行時呼叫） */
     removePlugin(pluginId: string): void {
         for (const map of [this.transforms, this.events]) {
             for (const [point, list] of map) {
@@ -81,7 +81,7 @@ class ChatPluginHookBus {
             recordChatPluginLog({
                 pluginId,
                 where: "runtime",
-                message: `连续失败 ${AUTO_DISABLE_THRESHOLD} 次，已自动禁用该插件（可在插件管理页重新启用）`,
+                message: `連續失敗 ${AUTO_DISABLE_THRESHOLD} 次，已自動停用該外掛（可在外掛管理頁重新啟用）`,
                 level: "error",
             });
             setChatPluginEnabled(pluginId, false);
@@ -94,8 +94,8 @@ class ChatPluginHookBus {
     }
 
     /**
-     * 异步 transform：按 priority 串行，handler 返回新 payload（或原地修改后返回 undefined）。
-     * 单个 handler 超时/异常 → 跳过该插件，payload 保持上一步结果。
+     * 非同步 transform：按 priority 序列，handler 返回新 payload（或原地修改後返回 undefined）。
+     * 單個 handler 超時/異常 → 跳過該外掛，payload 保持上一步結果。
      */
     async runTransform<P extends ChatPluginTransformPoint>(
         point: P,
@@ -110,7 +110,7 @@ class ChatPluginHookBus {
                 const result = await withTimeout(
                     Promise.resolve(handler.fn(current)),
                     timeout,
-                    `${point} 处理超时（${Math.round(timeout / 1000)}s）`,
+                    `${point} 處理超時（${Math.round(timeout / 1000)}s）`,
                 );
                 if (result !== undefined && result !== null) {
                     current = result as ChatPluginTransformPayloadMap[P];
@@ -124,8 +124,8 @@ class ChatPluginHookBus {
     }
 
     /**
-     * 同步 transform（message.beforePersist 用）：handler 必须同步返回；
-     * 返回 Promise 视为无效并记警告（宿主同步路径等不了）。
+     * 同步 transform（message.beforePersist 用）：handler 必須同步返回；
+     * 返回 Promise 視為無效並記警告（宿主同步路徑等不了）。
      */
     runTransformSync<P extends ChatPluginTransformPoint>(
         point: P,
@@ -142,7 +142,7 @@ class ChatPluginHookBus {
                     recordChatPluginLog({
                         pluginId: handler.pluginId,
                         where: point,
-                        message: `${point} 是同步 transform 点，async handler 的返回值被忽略`,
+                        message: `${point} 是同步 transform 點，async handler 的返回值被忽略`,
                         level: "info",
                     });
                     continue;
@@ -158,7 +158,7 @@ class ChatPluginHookBus {
         return current;
     }
 
-    /** 事件广播：fire-and-forget，async handler 的 rejection 也会被归因记录 */
+    /** 事件廣播：fire-and-forget，async handler 的 rejection 也會被歸因記錄 */
     emitEvent<P extends ChatPluginEventPoint>(point: P, payload: ChatPluginEventPayloadMap[P]): void {
         const list = this.events.get(point);
         if (!list || list.length === 0) return;
@@ -185,8 +185,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
     });
 }
 
-// 单例存到 globalThis：见 chat-plugin-runtime.ts 同款说明。hook 总线若各 chunk
-// 各存一份，会导致 ctx.hooks 注册进 A 实例、管线 transform 读 B 实例（拦截静默失效）。
+// 單例存到 globalThis：見 chat-plugin-runtime.ts 同款說明。hook 匯流排若各 chunk
+// 各存一份，會導致 ctx.hooks 註冊進 A 例項、管線 transform 讀 B 例項（攔截靜默失效）。
 const HOOK_BUS_KEY = "__aiPhoneChatPluginHookBus";
 export function getChatPluginHookBus(): ChatPluginHookBus {
     const g = globalThis as unknown as Record<string, ChatPluginHookBus | undefined>;
@@ -194,9 +194,9 @@ export function getChatPluginHookBus(): ChatPluginHookBus {
     return g[HOOK_BUS_KEY]!;
 }
 
-// ── 织入点辅助（宿主管线调用；SSR/无插件时零开销直通）────────
-// 注意：本模块不依赖 chat-storage 的运行时代码，chat-storage 等底层模块
-// 可以安全 import 这些辅助函数而不形成循环依赖。
+// ── 織入點輔助（宿主管線呼叫；SSR/無外掛時零開銷直通）────────
+// 注意：本模組不依賴 chat-storage 的執行時程式碼，chat-storage 等底層模組
+// 可以安全 import 這些輔助函式而不形成迴圈依賴。
 
 export async function runChatPluginTransform<P extends ChatPluginTransformPoint>(
     point: P,

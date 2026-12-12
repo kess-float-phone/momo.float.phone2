@@ -20,7 +20,7 @@ function normalizeArray<T>(value: unknown, guard: (item: unknown) => T | null): 
 function normalizeRefreshPrompt(value: unknown): string {
   const prompt = cleanText(value, 12000);
   if (!prompt) return DEFAULT_SHOPPING_REFRESH_PROMPT;
-  if (prompt.includes("#最近浏览1") || prompt.includes("生成 8 到 12 条最近浏览")) {
+  if (prompt.includes("#最近瀏覽1") || prompt.includes("生成 8 到 12 條最近瀏覽")) {
     return DEFAULT_SHOPPING_REFRESH_PROMPT;
   }
   return prompt;
@@ -83,7 +83,7 @@ function normalizeCartItem(value: unknown): ShoppingState["cartItems"][number] |
   const record = value as Record<string, unknown>;
   return {
     ...product,
-    tagLabel: product.tagLabel || "购物车",
+    tagLabel: product.tagLabel || "購物車",
     quantityLabel: cleanText(record.quantityLabel, 40) || "x 1",
   };
 }
@@ -212,8 +212,8 @@ export function loadShoppingState(): ShoppingState {
           : legacyRecommendations.length > 0
             ? [{
               id: "featured",
-              title: "精选推荐",
-              subtitle: "历史首页推荐",
+              title: "精選推薦",
+              subtitle: "歷史首頁推薦",
               items: legacyRecommendations,
             }]
             : [],

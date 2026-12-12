@@ -23,7 +23,7 @@ export type LlmToolCall = {
     id: string;
     name: string;
     args: Record<string, unknown>;
-    /** Gemini 2.5+ multi-turn function calling 需要回传这个签名才能保持上下文一致性 */
+    /** Gemini 2.5+ multi-turn function calling 需要回傳這個簽名才能保持上下文一致性 */
     thoughtSignature?: string;
 };
 
@@ -39,7 +39,7 @@ export type LlmRequestPayload = {
     body: Record<string, unknown>;
     providerKind: LlmProviderKind;
     messagesForLog: { role: string; content: string | LLMContentPart[]; marker?: string }[];
-    /** 需要经本站 /api/llm-proxy 服务端转发（OpenCode 网关未开放浏览器 CORS 时置 true） */
+    /** 需要經本站 /api/llm-proxy 服務端轉發（OpenCode 閘道器未開放瀏覽器 CORS 時置 true） */
     serverProxy?: boolean;
 };
 
@@ -70,7 +70,7 @@ export type LlmToolCallDelta = {
 type ProviderRequestOptions = {
     stream?: boolean;
     tools?: LlmToolDefinition[];
-    /** 单次最大输出 token：按调用覆盖预设值（工坊输出护栏用）。不填则沿用预设/各家默认 */
+    /** 單次最大輸出 token：按呼叫覆蓋預設值（工坊輸出護欄用）。不填則沿用預設/各家預設 */
     maxTokens?: number;
 };
 
@@ -161,7 +161,7 @@ function normalizeNativeToolMessageAdjacency(messages: LlmRequestMessage[]): Llm
                 } else {
                     result.push({
                         role: "tool",
-                        content: "[工具结果不可用：历史中缺失]",
+                        content: "[工具結果不可用：歷史中缺失]",
                         name: call.name,
                         toolCallId: call.id,
                         marker: "protocol:synthesized-tool-result",
@@ -203,9 +203,9 @@ function ensureProviderHasUserMessage(messages: LlmRequestMessage[]): LlmRequest
 }
 
 /**
- * Anthropic/Gemini 的消息数组不接受 system 角色：开头连续的 system 提取为顶层
- * system / systemInstruction；插在历史中间的 system（@Depth 注入、系统指令等）
- * 原位转为 user 角色，保留位置语义，避免被整体挪到最前面。
+ * Anthropic/Gemini 的訊息陣列不接受 system 角色：開頭連續的 system 提取為頂層
+ * system / systemInstruction；插在歷史中間的 system（@Depth 注入、系統指令等）
+ * 原位轉為 user 角色，保留位置語義，避免被整體挪到最前面。
  */
 function splitLeadingSystemMessages(messages: LlmRequestMessage[]): { systemText: string; rest: LlmRequestMessage[] } {
     let leading = 0;
@@ -224,12 +224,12 @@ function splitLeadingSystemMessages(messages: LlmRequestMessage[]): { systemText
     return { systemText, rest };
 }
 
-/** 把 multipart content 里的图片 part 压平成文本占位（图像识别未启用时使用）。 */
+/** 把 multipart content 裡的圖片 part 壓平成文本佔位（影像識別未啟用時使用）。 */
 function stripVisionParts(messages: LlmRequestMessage[]): LlmRequestMessage[] {
     return messages.map((message) => {
         if (!Array.isArray(message.content)) return message;
         const text = message.content
-            .map((part) => part.type === "text" ? part.text : "[图片]")
+            .map((part) => part.type === "text" ? part.text : "[圖片]")
             .filter(Boolean)
             .join("\n");
         return { ...message, content: text };
@@ -243,18 +243,18 @@ export function buildProviderRequest(
     options: ProviderRequestOptions = {},
 ): LlmRequestPayload {
     const baseUrl = determineBaseUrl(config);
-    if (!baseUrl) throw new Error(`API 地址无效：provider=${config.provider}`);
-    if (!config.apiKey) throw new Error(`API Key 为空：provider=${config.provider}`);
+    if (!baseUrl) throw new Error(`API 地址無效：provider=${config.provider}`);
+    if (!config.apiKey) throw new Error(`API Key 為空：provider=${config.provider}`);
 
     const nativeToolProtocol = options.tools && options.tools.length > 0 ? nativeToolProtocolForConfig(config) : null;
     const providerKind = providerKindForConfig(config, { nativeToolProtocol });
 
     if (options.tools && options.tools.length > 0 && !nativeToolProtocol) {
-        throw new Error("当前 API 配置未启用原生工具调用。");
+        throw new Error("當前 API 配置未啟用原生工具呼叫。");
     }
 
-    // 图像识别关闭时的总闸：无论哪条路径塞入了 image_url part，一律降级为
-    // "[图片]" 文本，避免不支持视觉的模型（如 DeepSeek）收到 multipart 返回 400。
+    // 影像識別關閉時的總閘：無論哪條路徑塞入了 image_url part，一律降級為
+    // "[圖片]" 文本，避免不支援視覺的模型（如 DeepSeek）收到 multipart 返回 400。
     const guardedMessages = config.enableImageRecognition === true ? messages : stripVisionParts(messages);
     const providerMessages = ensureProviderHasUserMessage(normalizeNativeToolMessageAdjacency(guardedMessages));
 
@@ -267,8 +267,8 @@ export function buildProviderRequest(
     return buildOpenAICompatibleRequest(config, preset, baseUrl, providerMessages, options);
 }
 
-// 剥离逻辑收敛到 api-helpers（更底层，微信助手运行时也照抄同一份正则）；
-// 这里保留同名再导出，调用方无需改动。
+// 剝離邏輯收斂到 api-helpers（更底層，微信助手執行時也照抄同一份正則）；
+// 這裡保留同名再匯出，呼叫方無需改動。
 export { stripHallucinatedTimestamps };
 
 export function buildProviderDebugMessages(
@@ -356,8 +356,8 @@ function debugTextFromUnknownContent(content: unknown): string {
             const item = asRecord(part);
             if (typeof item.text === "string") return item.text;
             if (item.type === "text" && typeof item.text === "string") return item.text;
-            if (item.type === "image_url" || item.image_url) return "[图片]";
-            if (item.type === "image" || item.inlineData || item.inline_data) return "[图片]";
+            if (item.type === "image_url" || item.image_url) return "[圖片]";
+            if (item.type === "image" || item.inlineData || item.inline_data) return "[圖片]";
             if (item.type === "tool_result") return `[tool_result]\n${String(item.content ?? "")}`;
             if (item.type === "tool_use") return `[tool_use name="${String(item.name ?? "")}"] ${JSON.stringify(item.input ?? {})}`;
             if (item.functionCall) {
@@ -707,11 +707,11 @@ function geminiParts(message: LlmRequestMessage): unknown[] {
         }];
     }
     if (message.role === "assistant" && message.toolCalls?.length) {
-        // Gemini 2.5+ 多轮工具调用要求把模型原始的 turn 结构完整还原回去：
+        // Gemini 2.5+ 多輪工具呼叫要求把模型原始的 turn 結構完整還原回去：
         //   1. thought 部分（reasoning 文本，thought:true）
         //   2. 普通正文（content）
-        //   3. functionCall 部分（同 part 上挂 thoughtSignature）
-        // 缺一个上下文都会被 Gemini 当作不完整的 turn 丢弃，导致下一轮看不到任何历史。
+        //   3. functionCall 部分（同 part 上掛 thoughtSignature）
+        // 缺一個上下文都會被 Gemini 當作不完整的 turn 丟棄，導致下一輪看不到任何歷史。
         return [
             ...(message.reasoning ? [{ thought: true, text: message.reasoning }] : []),
             ...(message.content ? [{ text: message.content }] : []),
@@ -828,7 +828,7 @@ function parseGeminiResponse(data: unknown): LlmParsedResponse {
                 name: String(item.functionCall.name ?? ""),
                 args: objectArgs(item.functionCall.args),
             };
-            // Gemini 2.5+ 把 thoughtSignature 放在和 functionCall 同一个 part 里，必须保留，下一轮请求时回传
+            // Gemini 2.5+ 把 thoughtSignature 放在和 functionCall 同一個 part 裡，必須保留，下一輪請求時回傳
             if (item.thoughtSignature) call.thoughtSignature = item.thoughtSignature;
             toolCalls.push(call);
             continue;
@@ -951,7 +951,7 @@ function parseStrictArgs(value: string): Record<string, unknown> {
 
 function objectArgs(value: unknown): Record<string, unknown> {
     if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
-    throw new Error("工具参数必须是 JSON object。");
+    throw new Error("工具引數必須是 JSON object。");
 }
 
 function messageForLog(message: LlmRequestMessage): { role: string; content: string | LLMContentPart[]; marker?: string } {

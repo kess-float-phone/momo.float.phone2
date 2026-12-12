@@ -19,13 +19,13 @@ export const NOVELAI_MODEL_OPTIONS = [
 export const NOVELAI_COMMON_MODELS = NOVELAI_MODEL_OPTIONS.map(option => option.value);
 
 export const NOVELAI_RESOLUTION_OPTIONS = [
-  { value: "832x1216", label: "832x1216 (标准竖向 2:3)", width: 832, height: 1216 },
-  { value: "1216x832", label: "1216x832 (标准横向 3:2)", width: 1216, height: 832 },
+  { value: "832x1216", label: "832x1216 (標準豎向 2:3)", width: 832, height: 1216 },
+  { value: "1216x832", label: "1216x832 (標準橫向 3:2)", width: 1216, height: 832 },
   { value: "1024x1024", label: "1024x1024 (正方形 1:1)", width: 1024, height: 1024 },
-  { value: "1024x1536", label: "1024x1536 (大图竖向)", width: 1024, height: 1536 },
-  { value: "1536x1024", label: "1536x1024 (大图横向)", width: 1536, height: 1024 },
-  { value: "512x768", label: "512x768 (小图竖向)", width: 512, height: 768 },
-  { value: "768x512", label: "768x512 (小图横向)", width: 768, height: 512 },
+  { value: "1024x1536", label: "1024x1536 (大圖豎向)", width: 1024, height: 1536 },
+  { value: "1536x1024", label: "1536x1024 (大圖橫向)", width: 1536, height: 1024 },
+  { value: "512x768", label: "512x768 (小圖豎向)", width: 512, height: 768 },
+  { value: "768x512", label: "768x512 (小圖橫向)", width: 768, height: 512 },
 ] as const;
 
 export const NOVELAI_SAMPLER_OPTIONS = [

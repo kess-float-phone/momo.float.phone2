@@ -5968,8 +5968,8 @@
   inset: 0;
   z-index: 50;
   border-radius: var(--screen-radius);
-  background: #f5f5f5; /* 真实小红书瀑布流背景色 */
-  color: #333333; /* 真实小红书主文本色 */
+  background: #f5f5f5; /* 真實小紅書瀑布流背景色 */
+  color: #333333; /* 真實小紅書主文本色 */
 }
 
 .cp-xhs-appbar {
@@ -5979,8 +5979,8 @@
   justify-content: space-between;
   height: calc(var(--cp-appbar-safe-top) + 40px);
   padding: calc(var(--cp-appbar-safe-top) + 5px) 14px 0;
-  background: #ffffff; /* 真实小红书顶部导航栏背景色 */
-  border-bottom: none; /* 移除底部边框，或者用极细的阴影 */
+  background: #ffffff; /* 真實小紅書頂部導航欄背景色 */
+  border-bottom: none; /* 移除底部邊框，或者用極細的陰影 */
   z-index: 10;
 }
 
@@ -5989,16 +5989,16 @@
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  flex-direction: row; /* 改为横向排列，如“发现 关注 附近” */
+  flex-direction: row; /* 改為橫向排列，如“發現 關注 附近” */
   align-items: center;
   gap: 26px;
-  pointer-events: auto; /* 允许点击 */
+  pointer-events: auto; /* 允許點選 */
 }
 
 .cp-xhs-header-title {
   font-size: calc(15px*var(--app-text-scale,1));
   font-weight: 500;
-  color: #999999; /* 未选中状态颜色 */
+  color: #999999; /* 未選中狀態顏色 */
   line-height: 1;
   position: relative;
   cursor: pointer;
@@ -6008,7 +6008,7 @@
 .cp-xhs-header-title.is-active {
   font-size: calc(15px*var(--app-text-scale,1));
   font-weight: 650;
-  color: #333333; /* 选中状态颜色 */
+  color: #333333; /* 選中狀態顏色 */
 }
 
 .cp-xhs-header-title.is-active::after {
@@ -6020,11 +6020,11 @@
   width: 24px;
   height: 3px;
   border-radius: 2px;
-  background: #ff2442; /* 真实小红书红 */
+  background: #ff2442; /* 真實小紅書紅 */
 }
 
 .cp-xhs-header-subtitle {
-  display: none; /* 隐藏原有的副标题 */
+  display: none; /* 隱藏原有的副標題 */
 }
 
 .cp-xhs-body {
@@ -6153,9 +6153,9 @@
 .cp-xhs-waterfall-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px; /* 更贴近真实小红书 */
+  gap: 4px; /* 更貼近真實小紅書 */
   align-items: start;
-  padding: 0; /* 去掉额外边缘留白 */
+  padding: 0; /* 去掉額外邊緣留白 */
 }
 
 .cp-xhs-waterfall-column {
@@ -6207,22 +6207,22 @@
   border: none;
   padding: 0;
   margin: 0;
-  border-radius: 6px; /* 真实小红书卡片圆角很小 */
+  border-radius: 6px; /* 真實小紅書卡片圓角很小 */
   background: #ffffff;
   color: inherit;
   overflow: hidden;
   text-align: left;
-  box-shadow: none; /* 移除阴影 */
+  box-shadow: none; /* 移除陰影 */
   cursor: pointer;
 }
 
 .cp-xhs-cover {
   position: relative;
-  min-height: 160px; /* 基础高度 */
+  min-height: 160px; /* 基礎高度 */
   display: flex;
   align-items: center;
   justify-content: center;
-  border-bottom: none; /* 移除边框 */
+  border-bottom: none; /* 移除邊框 */
 }
 
 .cp-xhs-note-card--compact .cp-xhs-cover {
@@ -6238,8 +6238,8 @@
 }
 
 .cp-xhs-cover--large {
-  min-height: 400px; /* 详情页大图 */
-  border-radius: 0; /* 全屏无圆角 */
+  min-height: 400px; /* 詳情頁大圖 */
+  border-radius: 0; /* 全屏無圓角 */
 }
 
 .cp-xhs-cover--ivory {
@@ -6305,12 +6305,12 @@
 }
 
 .cp-xhs-note-body {
-  padding: 10px 8px 12px; /* 紧凑的内边距 */
+  padding: 10px 8px 12px; /* 緊湊的內邊距 */
 }
 
 .cp-xhs-note-body strong {
   display: -webkit-box;
-  -webkit-line-clamp: 2; /* 限制标题为两行 */
+  -webkit-line-clamp: 2; /* 限制標題為兩行 */
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: calc(13px*var(--app-text-scale,1));
@@ -6321,7 +6321,7 @@
 }
 
 .cp-xhs-note-body p {
-  display: none; /* 真实小红书瀑布流卡片不显示正文，只显示标题 */
+  display: none; /* 真實小紅書瀑布流卡片不顯示正文，只顯示標題 */
 }
 
 .cp-xhs-note-foot {
@@ -6336,7 +6336,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  overflow: hidden; /* 防止名字过长 */
+  overflow: hidden; /* 防止名字過長 */
 }
 
 .cp-xhs-note-author-avatar {
@@ -6356,7 +6356,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 70px; /* 限制名字长度 */
+  max-width: 70px; /* 限制名字長度 */
 }
 
 .cp-xhs-note-foot em {
@@ -7121,30 +7121,30 @@
 .cp-xhs-tabbar {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)); /* 改为5列，包含发布按钮 */
+  grid-template-columns: repeat(5, minmax(0, 1fr)); /* 改為5列，包含釋出按鈕 */
   gap: 0;
   padding: 0 0 max(12px, env(safe-area-inset-bottom, 12px));
-  border-top: 1px solid rgba(0, 0, 0, 0.05); /* 极细边框 */
-  background: #ffffff; /* 真实小红书底部白色 */
+  border-top: 1px solid rgba(0, 0, 0, 0.05); /* 極細邊框 */
+  background: #ffffff; /* 真實小紅書底部白色 */
 }
 
 .cp-xhs-tab {
   border: none;
   background: transparent;
-  color: #999999; /* 未选中灰色 */
+  color: #999999; /* 未選中灰色 */
   padding: 8px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: calc(14px*var(--app-text-scale,1)); /* 字体调大 */
+  font-size: calc(14px*var(--app-text-scale,1)); /* 字型調大 */
   font-weight: 500;
   cursor: pointer;
 }
 
 .cp-xhs-tab.is-active {
-  color: #333333; /* 选中深色 */
+  color: #333333; /* 選中深色 */
   font-weight: 600;
 }
 
@@ -7175,7 +7175,7 @@
   justify-content: center;
 }
 
-/* 发布按钮特异样式 */
+/* 釋出按鈕特異樣式 */
 .cp-xhs-tab-publish {
   border: none;
   background: transparent;
@@ -7189,8 +7189,8 @@
 .cp-xhs-tab-publish-inner {
   width: 44px;
   height: 32px;
-  background: #ff2442; /* 小红书红 */
-  border-radius: 10px; /* 圆角矩形 */
+  background: #ff2442; /* 小紅書紅 */
+  border-radius: 10px; /* 圓角矩形 */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7200,9 +7200,9 @@
 .cp-xhs-note-detail {
   display: flex;
   flex-direction: column;
-  background: #ffffff; /* 详情页全白背景 */
+  background: #ffffff; /* 詳情頁全白背景 */
   min-height: 100%;
-  padding-top: calc(56px + var(--cp-appbar-safe-top)); /* 只预留标题栏本身高度 */
+  padding-top: calc(56px + var(--cp-appbar-safe-top)); /* 只預留標題欄本身高度 */
 }
 
 .cp-xhs-note-detail-header {
@@ -7211,13 +7211,13 @@
   left: 0;
   right: 0;
   height: calc(56px + var(--cp-appbar-safe-top)); /* 增加下方留白 */
-  padding-top: calc(var(--cp-appbar-safe-top) + 5px); /* 顶部位置补偿，保持不变 */
+  padding-top: calc(var(--cp-appbar-safe-top) + 5px); /* 頂部位置補償，保持不變 */
   display: flex;
   align-items: center;
   padding-left: 16px;
   padding-right: 16px;
   z-index: 100;
-  background: #ffffff; /* 真实小红书详情页顶部是白色 */
+  background: #ffffff; /* 真實小紅書詳情頁頂部是白色 */
   color: #333333;
 }
 
@@ -7310,7 +7310,7 @@
 .cp-xhs-note-detail-tags em {
   font-style: normal;
   font-size: calc(15px*var(--app-text-scale,1));
-  color: #13227a; /* 真实小红书标签蓝 */
+  color: #13227a; /* 真實小紅書標籤藍 */
 }
 
 .cp-xhs-note-detail-time {
@@ -7396,12 +7396,12 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: calc(56px + env(safe-area-inset-bottom, 0px)); /* 明确指定高度 */
+  height: calc(56px + env(safe-area-inset-bottom, 0px)); /* 明確指定高度 */
   background: #ffffff;
   border-top: 1px solid rgba(0, 0, 0, 0.05);
   display: flex;
-  align-items: flex-start; /* 顶部对齐，然后用 padding 调整 */
-  padding: 10px 16px env(safe-area-inset-bottom, 0); /* 增加顶部 padding，使内容居中偏上 */
+  align-items: flex-start; /* 頂部對齊，然後用 padding 調整 */
+  padding: 10px 16px env(safe-area-inset-bottom, 0); /* 增加頂部 padding，使內容居中偏上 */
   gap: 16px;
   z-index: 100;
 }
@@ -7416,14 +7416,14 @@
   padding: 0 16px;
   font-size: calc(14px*var(--app-text-scale,1));
   color: #999999;
-  gap: 6px; /* 图标和文字间距 */
+  gap: 6px; /* 圖示和文字間距 */
 }
 
 .cp-xhs-action-icons {
   display: flex;
   align-items: center;
   gap: 16px;
-  height: 36px; /* 与输入框等高，确保垂直对齐 */
+  height: 36px; /* 與輸入框等高，確保垂直對齊 */
 }
 
 .cp-xhs-action-btn {
@@ -19787,7 +19787,7 @@
 }
 /* ---------------- UNIFIED CHECKPHONE APPBAR GEOMETRY END ---------------- */
 
-/* ── Access Log (查手机记录) ── */
+/* ── Access Log (查手機記錄) ── */
 .cp-history-btn {
   display: inline-flex;
   align-items: center;
@@ -19956,11 +19956,11 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* ── 滚动容器子项防压缩守护 ──
-   列式 flex 滚动容器的子项默认可被压缩（flex-shrink:1）：内容略超容器时
-   子项被压进容器（scrollHeight==clientHeight），页面卡住滚不动；超过子项
-   最小压缩极限后才恢复滚动。统一钉死：滚动列表子项保持自然高度，超出即滚。
-   组件内联样式的滚动容器请加 cp-scroll-guard 类。 */
+/* ── 滾動容器子項防壓縮守護 ──
+   列式 flex 滾動容器的子項預設可被壓縮（flex-shrink:1）：內容略超容器時
+   子項被壓進容器（scrollHeight==clientHeight），頁面卡住滾不動；超過子項
+   最小壓縮極限後才恢復滾動。統一釘死：滾動列表子項保持自然高度，超出即滾。
+   元件內聯樣式的滾動容器請加 cp-scroll-guard 類。 */
 .cp-roster-view > *,
 .cp-browser-scroll > *,
 .cp-phone-scroll > *,

@@ -47,7 +47,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
     const [hasRef, setHasRef] = useState(() => hasCharacterReferenceImage(characterId));
     const [photoUseReferenceDraft, setPhotoUseReferenceDraft] = useState(post.photoUseReferenceImage === true);
     const [showFallbackPreview, setShowFallbackPreview] = useState(false);
-    // photoRetryError 只用于提示词弹窗内的即时校验；生成失败改用一次性弹窗，不再挂红字
+    // photoRetryError 只用於提示詞彈窗內的即時校驗；生成失敗改用一次性彈窗，不再掛紅字
     const [photoRetryError, setPhotoRetryError] = useState("");
     const [photoFailureNotice, setPhotoFailureNotice] = useState("");
     const [showPostActions, setShowPostActions] = useState(false);
@@ -87,8 +87,8 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
         };
     }, [post.photoUrl]);
 
-    // 如果落库状态为 pending 但实际并没有任何异步任务在跑（比如被刷新/大退杀掉了），
-    // 且帖子本身已有正常 photoUrl，将残留的 pending 复位，防止变成僵尸任务。
+    // 如果落庫狀態為 pending 但實際並沒有任何非同步任務在跑（比如被重新整理/大退殺掉了），
+    // 且帖子本身已有正常 photoUrl，將殘留的 pending 復位，防止變成殭屍任務。
     useEffect(() => {
         if (post.photoUrl && post.photoGenerationStatus === "pending" && !photoRegenerating) {
             updateMomentPost(post.id, { photoGenerationStatus: "generated" });
@@ -96,7 +96,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
     }, [post.id, post.photoUrl, post.photoGenerationStatus, photoRegenerating]);
 
     const chars = loadCharacters();
-    // 朋友圈中的用户头像与主页、消息列表共用同一份用户资料头像。
+    // 朋友圈中的使用者頭像與主頁、訊息列表共用同一份使用者資料頭像。
     const userIdentity = resolveUserIdentity();
 
     const getCharName = (charId: string): string => {
@@ -225,9 +225,9 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
         dispatchMomentsUpdated();
     };
 
-    // 点击菜单外部收起「更多操作」。这里不能用 portal 到 body 的透明遮罩层：
-    // 手机壳 .phone-shell 是 isolate 层叠上下文，菜单被关在里面，body 上的遮罩
-    // 会盖住菜单，点击只会落在遮罩上（菜单收起、按钮不触发）。
+    // 點選選單外部收起「更多操作」。這裡不能用 portal 到 body 的透明遮罩層：
+    // 手機殼 .phone-shell 是 isolate 層疊上下文，選單被關在裡面，body 上的遮罩
+    // 會蓋住選單，點選只會落在遮罩上（選單收起、按鈕不觸發）。
     useEffect(() => {
         if (!showPostActions) return;
         const handlePointerDown = (event: PointerEvent) => {
@@ -269,7 +269,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
     const handleRegeneratePhotoWithPrompt = useCallback(() => {
         const nextDescription = photoPromptDraft.trim();
         if (!nextDescription) {
-            setPhotoRetryError("提示词不能为空");
+            setPhotoRetryError("提示詞不能為空");
             return;
         }
         const latestHasRef = hasCharacterReferenceImage(characterId);
@@ -334,7 +334,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                     <div ref={postActionsRef} className="feed-post-action-menu" onClick={event => event.stopPropagation()}>
                         <button type="button" onClick={openPostEditor}>
                             <Pencil size={14} strokeWidth={1.75} />
-                            <span>编辑动态</span>
+                            <span>編輯動態</span>
                         </button>
                         {onRequestDelete && (
                             <button
@@ -346,7 +346,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                 }}
                             >
                                 <Trash2 size={14} strokeWidth={1.75} />
-                                <span>删除动态</span>
+                                <span>刪除動態</span>
                             </button>
                         )}
                     </div>
@@ -370,9 +370,9 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                 </div>
             )}
 
-            {/* Photo area —— 四块内容全无时整个容器不渲染：空壳会照样吃掉自己的下边距
-                （flex 容器不会自塌陷），无配图的帖子正文和时间行之间就凭空多出一截，看着像空了一行。
-                间距用 mb-3 与卡片其余部分（头像行/正文/位置）对齐，media 原本的 mb-5 是全卡唯一的孤例。 */}
+            {/* Photo area —— 四塊內容全無時整個容器不渲染：空殼會照樣吃掉自己的下邊距
+                （flex 容器不會自塌陷），無配圖的帖子正文和時間行之間就憑空多出一截，看著像空了一行。
+                間距用 mb-3 與卡片其餘部分（頭像行/正文/位置）對齊，media 原本的 mb-5 是全卡唯一的孤例。 */}
             {(resolvedPhotoUrl || fallbackPhotoDescription) && (
             <div className="feed-post-media mb-3 w-full flex flex-col gap-2">
                 {resolvedPhotoUrl && (
@@ -388,7 +388,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                     />
                 )}
                 {resolvedPhotoUrl && photoRegenerating && (
-                    <div className="ts-12 text-[var(--c-icon)] opacity-80">图片重新生成中…</div>
+                    <div className="ts-12 text-[var(--c-icon)] opacity-80">圖片重新生成中…</div>
                 )}
                 {fallbackPhotoDescription && (
                     <div className="feed-post-photo-retry-stack">
@@ -402,7 +402,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                             </div>
                         </div>
                         {post.photoGenerationStatus === "pending" && (
-                            <div className="ts-12 text-[var(--c-icon)] opacity-80">图片生成中…</div>
+                            <div className="ts-12 text-[var(--c-icon)] opacity-80">圖片生成中…</div>
                         )}
                     </div>
                 )}
@@ -420,14 +420,14 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                 <div className="modal-overlay" data-ui="modal" onClick={() => setShowPhotoPromptEditor(false)}>
                     <div className="modal-dialog feed-post-photo-prompt-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
-                            <h3 className="modal-title">重新生成图片</h3>
+                            <h3 className="modal-title">重新生成圖片</h3>
                         </div>
                         <div className="modal-body feed-post-photo-prompt-body" data-ui="modal-body">
                             <textarea
                                 className="ui-textarea feed-post-photo-prompt-textarea"
                                 value={photoPromptDraft}
                                 onChange={e => setPhotoPromptDraft(e.target.value)}
-                                placeholder="输入图片提示词"
+                                placeholder="輸入圖片提示詞"
                                 disabled={photoRegenerating}
                             />
                             {hasRef ? (
@@ -438,10 +438,10 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                         disabled={photoRegenerating}
                                         onChange={e => setPhotoUseReferenceDraft(e.target.checked)}
                                     />
-                                    <span>使用角色参考图（角色出镜）</span>
+                                    <span>使用角色參考圖（角色出鏡）</span>
                                 </label>
                             ) : (
-                                <div className="chat-generated-image-prompt-empty-hint">该角色未配置参考图</div>
+                                <div className="chat-generated-image-prompt-empty-hint">該角色未配置參考圖</div>
                             )}
                             {photoRetryError && <div className="feed-post-photo-retry-error">{photoRetryError}</div>}
                         </div>
@@ -471,7 +471,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                 <div className="modal-overlay" data-ui="modal" onClick={() => setEditingPostOpen(false)}>
                     <div className="modal-dialog feed-post-edit-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
-                            <h3 className="modal-title">编辑动态</h3>
+                            <h3 className="modal-title">編輯動態</h3>
                         </div>
                         <div className="modal-body feed-post-edit-body" data-ui="modal-body">
                             <label className="feed-post-edit-field">
@@ -480,16 +480,16 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                     className="ui-textarea feed-post-edit-textarea"
                                     value={postContentDraft}
                                     onChange={e => setPostContentDraft(e.target.value)}
-                                    placeholder="输入动态正文"
+                                    placeholder="輸入動態正文"
                                 />
                             </label>
                             <label className="feed-post-edit-field">
-                                <span>图片描述</span>
+                                <span>圖片描述</span>
                                 <textarea
                                     className="ui-textarea feed-post-edit-textarea feed-post-edit-textarea-small"
                                     value={postPhotoDescDraft}
                                     onChange={e => setPostPhotoDescDraft(e.target.value)}
-                                    placeholder="不需要图片描述时留空"
+                                    placeholder="不需要圖片描述時留空"
                                 />
                             </label>
                             <label className="feed-post-edit-check">
@@ -499,21 +499,21 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                     disabled={!postPhotoDescDraft.trim()}
                                     onChange={e => setPostUseReferenceDraft(e.target.checked)}
                                 />
-                                <span>图片使用角色参考图</span>
+                                <span>圖片使用角色參考圖</span>
                             </label>
                             <label className="feed-post-edit-field">
-                                <span>地点</span>
+                                <span>地點</span>
                                 <input
                                     className="ui-input feed-post-edit-input"
                                     value={postLocationDraft}
                                     onChange={e => setPostLocationDraft(e.target.value)}
-                                    placeholder="不显示地点时留空"
+                                    placeholder="不顯示地點時留空"
                                 />
                             </label>
                         </div>
                         <div className="modal-footer" data-ui="modal-footer">
                             <button className="ui-btn ui-btn-ghost" onClick={() => setEditingPostOpen(false)}>取消</button>
-                            <button className="ui-btn ui-btn-action" disabled={!postContentDraft.trim()} onClick={handlePostEditSave}>保存</button>
+                            <button className="ui-btn ui-btn-action" disabled={!postContentDraft.trim()} onClick={handlePostEditSave}>儲存</button>
                         </div>
                     </div>
                 </div>,
@@ -524,16 +524,16 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                 <div className="modal-overlay" data-ui="modal" onClick={() => setEditingComment(null)}>
                     <div className="modal-dialog feed-post-edit-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
-                            <h3 className="modal-title">编辑评论</h3>
+                            <h3 className="modal-title">編輯評論</h3>
                         </div>
                         <div className="modal-body feed-post-edit-body" data-ui="modal-body">
                             <label className="feed-post-edit-field">
-                                <span>评论内容</span>
+                                <span>評論內容</span>
                                 <textarea
                                     className="ui-textarea feed-post-edit-textarea feed-post-edit-textarea-small"
                                     value={commentDraft}
                                     onChange={e => setCommentDraft(e.target.value)}
-                                    placeholder="输入评论内容"
+                                    placeholder="輸入評論內容"
                                 />
                             </label>
                         </div>
@@ -547,7 +547,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                             >
                                 取消
                             </button>
-                            <button className="ui-btn ui-btn-action" disabled={!commentDraft.trim()} onClick={handleCommentEditSave}>保存</button>
+                            <button className="ui-btn ui-btn-action" disabled={!commentDraft.trim()} onClick={handleCommentEditSave}>儲存</button>
                         </div>
                     </div>
                 </div>,
@@ -556,16 +556,16 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
 
             {deleteCommentTarget && (
                 <ConfirmDialog
-                    title="删除这条评论？"
+                    title="刪除這條評論？"
                     message={(() => {
                         const descendantCount = getCommentDescendantCount(deleteCommentTarget.id);
                         return descendantCount > 0
-                            ? `这条评论下还有 ${descendantCount} 条回复，删除后会一并删除。`
-                            : "删除后无法恢复。";
+                            ? `這條評論下還有 ${descendantCount} 條回覆，刪除後會一併刪除。`
+                            : "刪除後無法恢復。";
                     })()}
                     icon={Trash2}
                     variant="danger"
-                    confirmLabel="删除"
+                    confirmLabel="刪除"
                     cancelLabel="取消"
                     onConfirm={handleConfirmCommentDelete}
                     onCancel={() => setDeleteCommentTarget(null)}
@@ -605,7 +605,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                 <Heart size={15} strokeWidth={1.75} />
                             </span>
                             <span className="feed-like-summary-text opacity-90">
-                                {likeNames.join("、")}{likeNames.length > 0 ? " 赞了" : ""}
+                                {likeNames.join("、")}{likeNames.length > 0 ? " 讚了" : ""}
                             </span>
                         </div>
                     )}
@@ -641,7 +641,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                     <div className="feed-comment-body ts-15 leading-[1.55] text-[var(--c-text-title)]">
                                                         {rootReplyName && (
                                                             <>
-                                                                <span className="feed-comment-reply-prefix">回复 </span>
+                                                                <span className="feed-comment-reply-prefix">回覆 </span>
                                                                 <span className="feed-comment-reply-target ts-14 font-normal text-[var(--c-text)] opacity-70">{rootReplyName}</span>
                                                                 <span className="feed-comment-reply-colon">：</span>
                                                             </>
@@ -658,21 +658,21 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                     <span className="feed-comment-time whitespace-nowrap mr-4">{formatTimeAgo(root.createdAt)}</span>
                                                     <button
                                                         type="button"
-                                                        title="回复"
-                                                        aria-label="回复评论"
+                                                        title="回覆"
+                                                        aria-label="回覆評論"
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             handleReply(root);
                                                         }}
                                                         className="feed-comment-reply-btn"
                                                     >
-                                                        回复
+                                                        回覆
                                                     </button>
                                                     <div className="ml-auto flex items-center gap-1 -mr-[6px]">
                                                         <button
                                                             type="button"
-                                                            title="编辑"
-                                                            aria-label="编辑评论"
+                                                            title="編輯"
+                                                            aria-label="編輯評論"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 openCommentEditor(root);
@@ -683,8 +683,8 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            title="删除"
-                                                            aria-label="删除评论"
+                                                            title="刪除"
+                                                            aria-label="刪除評論"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 setDeleteCommentTarget(root);
@@ -726,7 +726,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                                     <div className="feed-comment-body ts-15 leading-[1.55] text-[var(--c-text-title)]">
                                                                         {replyTargetName && (
                                                                             <>
-                                                                                <span className="feed-comment-reply-prefix">回复 </span>
+                                                                                <span className="feed-comment-reply-prefix">回覆 </span>
                                                                                 <span className="feed-comment-reply-target ts-14 font-normal text-[var(--c-text)] opacity-70">{replyTargetName}</span>
                                                                                 <span className="feed-comment-reply-colon">：</span>
                                                                             </>
@@ -743,21 +743,21 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                                     <span className="feed-comment-time whitespace-nowrap mr-4">{formatTimeAgo(reply.createdAt)}</span>
                                                                     <button
                                                                         type="button"
-                                                                        title="回复"
-                                                                        aria-label="回复评论"
+                                                                        title="回覆"
+                                                                        aria-label="回覆評論"
                                                                         onClick={(e) => {
                                                                             e.stopPropagation();
                                                                             handleReply(reply);
                                                                         }}
                                                                         className="feed-comment-reply-btn"
                                                                     >
-                                                                        回复
+                                                                        回覆
                                                                     </button>
                                                                     <div className="ml-auto flex items-center gap-1 -mr-[6px]">
                                                                         <button
                                                                             type="button"
-                                                                            title="编辑"
-                                                                            aria-label="编辑评论"
+                                                                            title="編輯"
+                                                                            aria-label="編輯評論"
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
                                                                                 openCommentEditor(reply);
@@ -768,8 +768,8 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                                         </button>
                                                                         <button
                                                                             type="button"
-                                                                            title="删除"
-                                                                            aria-label="删除评论"
+                                                                            title="刪除"
+                                                                            aria-label="刪除評論"
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
                                                                                 setDeleteCommentTarget(reply);
@@ -852,9 +852,9 @@ function formatTimeAgo(isoStr: string): string {
     const then = new Date(isoStr).getTime();
     const diff = Math.floor((now - then) / 1000);
 
-    if (diff < 60) return "刚刚";
-    if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`;
+    if (diff < 60) return "剛剛";
+    if (diff < 3600) return `${Math.floor(diff / 60)}分鐘前`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}小時前`;
     if (diff < 172800) return "昨天";
     if (diff < 604800) return `${Math.floor(diff / 86400)}天前`;
 

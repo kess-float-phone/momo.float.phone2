@@ -6,9 +6,9 @@ import type { RegexConfig } from "./settings-types";
 import { isSelfHostedModeEnabled } from "./self-hosting";
 import { cleanupShortcutCommandMedia } from "./shortcut-command-media-client";
 
-/** 识图关着时代替截图进上下文的说明：不留这句话，模型面对的是空白，
- *  既不知道图回没回来，也不知道自己为什么看不见。云端三条通道用同一句。 */
-export const SHORTCUT_VISION_OFF_NOTE = "（系统记录：未配置或未启用图像识别，本轮回传的图片没有交给你；请结合上一条的文字内容回应。）";
+/** 識圖關著時代替截圖進上下文的說明：不留這句話，模型面對的是空白，
+ *  既不知道圖回沒回來，也不知道自己為什麼看不見。雲端三條通道用同一句。 */
+export const SHORTCUT_VISION_OFF_NOTE = "（系統記錄：未配置或未啟用影像識別，本輪迴傳的圖片沒有交給你；請結合上一條的文字內容回應。）";
 
 export type ShortcutContinuationStyle = "text" | "native";
 
@@ -39,7 +39,7 @@ export async function armShortcutContinuation(params: {
 
     const triggerKey = `shortcut:${params.commandId}`;
     const armAt = new Date().toISOString();
-    // 个人云启用时预约进用户自己的 push_jobs——结果回传函数的唤醒查询也在那张表
+    // 個人雲啟用時預約進使用者自己的 push_jobs——結果回傳函式的喚醒查詢也在那張表
     const response = await pushJobsFetch({
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -67,7 +67,7 @@ export async function armShortcutContinuation(params: {
                     sessionId: params.sessionId,
                     regexes: params.regexes,
                     characterName: params.characterName,
-                    userName: params.userName ?? "用户",
+                    userName: params.userName ?? "使用者",
                     appId: params.appId ?? "chat",
                     appTags: params.appTags ?? ["chat", "text"],
                     armAt,

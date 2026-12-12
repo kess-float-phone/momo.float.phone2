@@ -125,7 +125,7 @@ function normalizeBlocks(value: unknown, fallbackBody: string): DiaryEntryBlock[
 
   return paragraphs.length > 0
     ? paragraphs.map(text => ({ type: "paragraph", text }))
-    : [{ type: "paragraph", text: "今天也留下了一点痕迹。" }];
+    : [{ type: "paragraph", text: "今天也留下了一點痕跡。" }];
 }
 
 export function parseDiaryEntryContent(content: string): ParsedDiaryEntry {
@@ -133,9 +133,9 @@ export function parseDiaryEntryContent(content: string): ParsedDiaryEntry {
   const parsed = parseJsonLike(trimmed);
 
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    const body = cleanMultilineText(trimmed, 3000) || "今天也留下了一点痕迹。";
+    const body = cleanMultilineText(trimmed, 3000) || "今天也留下了一點痕跡。";
     return {
-      title: body.slice(0, 20) || "未命名日记",
+      title: body.slice(0, 20) || "未命名日記",
       dateLabel: "",
       mood: "",
       weather: "",
@@ -152,17 +152,17 @@ export function parseDiaryEntryContent(content: string): ParsedDiaryEntry {
     if (block.type === "paragraph" || block.type === "quote") return block.text;
     if (block.type === "correction") return block.replacement || block.text;
     if (block.type === "image") return block.description;
-    if (block.type === "todo") return block.items.map(item => `${item.done ? "完成" : "待办"}：${item.text}`).join("\n");
+    if (block.type === "todo") return block.items.map(item => `${item.done ? "完成" : "待辦"}：${item.text}`).join("\n");
     return "";
   }).filter(Boolean).join("\n\n");
 
   return {
-    title: cleanText(record.title ?? record.heading, 80) || combinedBody.slice(0, 20) || "未命名日记",
+    title: cleanText(record.title ?? record.heading, 80) || combinedBody.slice(0, 20) || "未命名日記",
     dateLabel: cleanText(record.dateLabel ?? record.date ?? record.date_label, 40),
     mood: cleanText(record.mood, 60),
     weather: cleanText(record.weather, 60),
     tags: normalizeTags(record.tags ?? record.labels),
-    body: combinedBody || "今天也留下了一点痕迹。",
+    body: combinedBody || "今天也留下了一點痕跡。",
     blocks,
   };
 }
@@ -180,7 +180,7 @@ export function formatDiaryEntryContext(entries: Array<{
   const active = [...entries]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 12);
-  if (active.length === 0) return "暂无日记";
+  if (active.length === 0) return "暫無日記";
 
   return active.map((entry, index) => [
     `#${index + 1}`,

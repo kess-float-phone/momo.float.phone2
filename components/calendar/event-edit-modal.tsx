@@ -8,7 +8,7 @@ import { CALENDAR_COLOR_KEYS } from "@/lib/calendar-utils";
 export type CalendarEventDraft = {
   id?: string;
   date: string;
-  /** 结束日期（含当天）；留空视为单天。跨多天时保存会按天生成日程 */
+  /** 結束日期（含當天）；留空視為單天。跨多天時儲存會按天生成日程 */
   endDate?: string;
   startTime: string;
   endTime: string;
@@ -25,8 +25,8 @@ const EMOJI_PRESETS = [
 ];
 
 const COLOR_LABELS: Record<CalendarColorKey, string> = {
-  blue: "蓝",
-  green: "绿",
+  blue: "藍",
+  green: "綠",
   amber: "橙",
   rose: "粉",
   violet: "紫",
@@ -55,8 +55,8 @@ export function CalendarEventEditModal({
           <button onClick={onClose} className="modal-header-btn modal-header-btn-muted" aria-label="返回">
             <ChevronLeft size={18} />
           </button>
-          <span className="modal-header-title">{draft.id ? "编辑日程" : "新增日程"}</span>
-          <button onClick={onSave} className="modal-header-btn modal-header-btn-action" aria-label="保存">
+          <span className="modal-header-title">{draft.id ? "編輯日程" : "新增日程"}</span>
+          <button onClick={onSave} className="modal-header-btn modal-header-btn-action" aria-label="儲存">
             <Check size={18} />
           </button>
         </div>
@@ -64,20 +64,20 @@ export function CalendarEventEditModal({
         <div className="modal-body hide-scrollbar flex flex-col gap-3 pb-10" data-ui="modal-body">
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="menu-desc ml-1">开始日期</label>
+              <label className="menu-desc ml-1">開始日期</label>
               <Input
                 type="date"
                 value={draft.date}
                 onChange={e => {
                   const nextDate = e.target.value;
                   const currentEnd = draft.endDate || draft.date;
-                  // 结束日期跟随开始日期，除非用户已把结束日期改到更晚
+                  // 結束日期跟隨開始日期，除非使用者已把結束日期改到更晚
                   onChange({ ...draft, date: nextDate, endDate: currentEnd > nextDate ? currentEnd : nextDate });
                 }}
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="menu-desc ml-1">结束日期</label>
+              <label className="menu-desc ml-1">結束日期</label>
               <Input
                 type="date"
                 value={draft.endDate || draft.date}
@@ -89,7 +89,7 @@ export function CalendarEventEditModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="menu-desc ml-1">开始时间</label>
+              <label className="menu-desc ml-1">開始時間</label>
               <Input
                 type="time"
                 value={draft.startTime}
@@ -97,7 +97,7 @@ export function CalendarEventEditModal({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="menu-desc ml-1">结束时间</label>
+              <label className="menu-desc ml-1">結束時間</label>
               <Input
                 type="time"
                 value={draft.endTime}
@@ -107,25 +107,25 @@ export function CalendarEventEditModal({
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="menu-desc ml-1">事项</label>
+            <label className="menu-desc ml-1">事項</label>
             <Input
               value={draft.title}
               onChange={e => onChange({ ...draft, title: e.target.value })}
-              placeholder="例如：部门周会"
+              placeholder="例如：部門週會"
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="menu-desc ml-1">地点</label>
+            <label className="menu-desc ml-1">地點</label>
             <Input
               value={draft.location}
               onChange={e => onChange({ ...draft, location: e.target.value })}
-              placeholder="例如：公司会议室 / 家里 / 商场"
+              placeholder="例如：公司會議室 / 家裡 / 商場"
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="menu-desc ml-1">图标（点选，再点一次取消）</label>
+            <label className="menu-desc ml-1">圖示（點選，再點一次取消）</label>
             <div className="calendar-emoji-row">
               {draft.emoji && !EMOJI_PRESETS.includes(draft.emoji) ? (
                 <button
@@ -154,7 +154,7 @@ export function CalendarEventEditModal({
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="menu-desc ml-1">颜色</label>
+            <label className="menu-desc ml-1">顏色</label>
             <div className="calendar-color-picker">
               <button
                 type="button"
@@ -162,7 +162,7 @@ export function CalendarEventEditModal({
                 data-active={!draft.colorKey ? "true" : undefined}
                 onClick={() => onChange({ ...draft, colorKey: undefined })}
               >
-                自动
+                自動
               </button>
               {CALENDAR_COLOR_KEYS.map(key => (
                 <button
@@ -172,7 +172,7 @@ export function CalendarEventEditModal({
                   data-color={key}
                   data-active={draft.colorKey === key ? "true" : undefined}
                   onClick={() => onChange({ ...draft, colorKey: key })}
-                  aria-label={`颜色：${COLOR_LABELS[key]}`}
+                  aria-label={`顏色：${COLOR_LABELS[key]}`}
                   title={COLOR_LABELS[key]}
                 />
               ))}
@@ -182,7 +182,7 @@ export function CalendarEventEditModal({
           {draft.id ? (
             <button type="button" className="ui-btn ui-btn-outline calendar-delete-btn" onClick={onDelete}>
               <Trash2 size={16} />
-              删除该事项
+              刪除該事項
             </button>
           ) : null}
         </div>

@@ -25,11 +25,11 @@ type CheckPhoneAssetsPageProps = {
 function getAccountKindLabel(kind: CheckPhoneAssetAccount["kind"]): string {
   switch (kind) {
     case "cash":
-      return "流动";
+      return "流動";
     case "savings":
-      return "储蓄";
+      return "儲蓄";
     case "investment":
-      return "投资";
+      return "投資";
     case "credit":
       return "信用";
     default:
@@ -255,7 +255,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
     ? selectedActivity.category
     : activeAccount
       ? activeAccount.title
-      : payload?.headerSubtitle || "账户与近期变动";
+      : payload?.headerSubtitle || "賬戶與近期變動";
 
   const backAction = selectedActivity
     ? () => {
@@ -363,7 +363,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">正在刷新资产</span>
+          <span className="cp-refresh-indicator-text">正在重新整理資產</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -375,8 +375,8 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
 
         {loaded && !payload && !loading && (
           <div className="cp-assets-status cp-empty-copy">
-            <p>暂无资产内容</p>
-            <span className="cp-assets-hint">点刷新同步资产记录</span>
+            <p>暫無資產內容</p>
+            <span className="cp-assets-hint">點重新整理同步資產記錄</span>
           </div>
         )}
 
@@ -388,13 +388,13 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
             {/* Minimalist Hero Integrated Title */}
             <section className="cp-premium-hero">
               <div className="cp-premium-hero-title-wrap">
-                <h1>{payload?.headerTitle || "资产"}</h1>
+                <h1>{payload?.headerTitle || "資產"}</h1>
                 <span>{subtitle}</span>
               </div>
               <div className="cp-premium-hero-kicker">{payload.headline.totalLabel}</div>
               <div className="cp-premium-hero-amount">{totalAssetsLabel}</div>
               <div className="cp-premium-hero-delta">
-                <span>今日变化</span>
+                <span>今日變化</span>
                 <b className={getActivityAmountClass(todayDeltaLabel)}>{todayDeltaLabel}</b>
                 <em>{payload.headline.periodLabel}</em>
               </div>
@@ -402,7 +402,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
 
             {/* Realistic Old Money Card Stack */}
             <section className="cp-premium-cards-section">
-              <div className="cp-premium-card-stack" role="tablist" aria-label="资产卡片" ref={cardStackRef}>
+              <div className="cp-premium-card-stack" role="tablist" aria-label="資產卡片" ref={cardStackRef}>
               {accounts.map((account) => (
                 <button
                   key={account.id}
@@ -487,7 +487,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
                   </button>
                   <button className="cp-ledger-btn">
                     <div className="cp-ledger-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg></div>
-                    <span>明细</span>
+                    <span>明細</span>
                   </button>
                   <button className="cp-ledger-btn">
                     <div className="cp-ledger-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
@@ -503,7 +503,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
 
             <section className="cp-premium-activities">
               <div className="cp-premium-section-title">
-                {activeAccount ? `${activeAccount.title} 流水` : "近期变动"}
+                {activeAccount ? `${activeAccount.title} 流水` : "近期變動"}
               </div>
               <div className="cp-premium-activity-list">
                 {(() => {
@@ -603,16 +603,16 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
               </div>
               <div className="cp-premium-detail-body">
                 <div className="cp-premium-detail-row">
-                  <span>关联账户</span>
-                  <b>{accounts.find((account) => account.id === selectedActivity.accountId)?.title ?? "账户"}</b>
+                  <span>關聯賬戶</span>
+                  <b>{accounts.find((account) => account.id === selectedActivity.accountId)?.title ?? "賬戶"}</b>
                 </div>
                 <div className="cp-premium-detail-row">
-                  <span>交易单号</span>
+                  <span>交易單號</span>
                   <b className="cp-mono-text">{generateTransactionNo(selectedActivity)}</b>
                 </div>
                 <div className="cp-premium-detail-divider"></div>
                 <div className="cp-premium-detail-row cp-col-row">
-                  <span>记录说明</span>
+                  <span>記錄說明</span>
                   <p><CheckPhoneBilingualText text={selectedActivity.detail} tone="assets" /></p>
                 </div>
               </div>
@@ -622,10 +622,10 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
       </div>
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空资产内容？"
-          message="确认后会清空当前资产缓存。之后重新刷新时，不会再带入旧资产内容。"
+          title="清空資產內容？"
+          message="確認後會清空當前資產快取。之後重新重新整理時，不會再帶入舊資產內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

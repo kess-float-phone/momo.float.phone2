@@ -28,7 +28,7 @@ import { formatSupabaseRestError, getSupabaseServerConfig } from "@/lib/server/s
 
 function authSetupError(message: string): string {
   if (/app_users|activation_codes|app_sessions|schema cache|does not exist|PGRST/i.test(message)) {
-    return "账号表尚未创建：请先在 Supabase SQL Editor 执行 docs/account-supabase.sql。";
+    return "賬號表尚未建立：請先在 Supabase SQL Editor 執行 docs/account-supabase.sql。";
   }
   return formatSupabaseRestError(message);
 }
@@ -36,7 +36,7 @@ function authSetupError(message: string): string {
 export async function POST(request: Request) {
   try {
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
 
     const body = await request.json().catch(() => ({}));
@@ -46,17 +46,17 @@ export async function POST(request: Request) {
     const activationCode = cleanAccountText(record.activationCode, 120);
 
     if (!isValidUsername(username)) {
-      return NextResponse.json({ ok: false, error: "账号需为 3-40 位字母、数字、下划线、邮箱符号、点或短横线。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "賬號需為 3-40 位字母、數字、下劃線、郵箱符號、點或短橫線。" }, { status: 400 });
     }
     if (password.length < 6) {
-      return NextResponse.json({ ok: false, error: "密码至少需要 6 位。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "密碼至少需要 6 位。" }, { status: 400 });
     }
 
     const clientIp = getLoginClientIp(request);
     const lockedMinutes = loginLockedMinutes(clientIp);
     if (lockedMinutes > 0) {
       return NextResponse.json(
-        { ok: false, error: `失败次数过多，请约 ${lockedMinutes} 分钟后再试。` },
+        { ok: false, error: `失敗次數過多，請約 ${lockedMinutes} 分鐘後再試。` },
         { status: 429 },
       );
     }
@@ -65,15 +65,15 @@ export async function POST(request: Request) {
 
     if (user) {
       if (user.status === "disabled") {
-        return NextResponse.json({ ok: false, error: "账号已被停用。" }, { status: 403 });
+        return NextResponse.json({ ok: false, error: "賬號已被停用。" }, { status: 403 });
       }
       if (!verifyPassword(password, cleanAccountText(user.password_hash, 300))) {
         recordLoginFailure(clientIp);
-        return NextResponse.json({ ok: false, error: "账号或密码错误。" }, { status: 401 });
+        return NextResponse.json({ ok: false, error: "賬號或密碼錯誤。" }, { status: 401 });
       }
     } else {
       if (!activationCode) {
-        return NextResponse.json({ ok: false, error: "首次使用该账号需要填写激活码。" }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "首次使用該賬號需要填寫啟用碼。" }, { status: 400 });
       }
       const displayName = cleanAccountText(record.displayName, 80) || username;
       try {
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         if (message !== ACTIVATION_RPC_MISSING) {
-          // 无效激活码也计入失败:防止拿注册接口枚举激活码
+          // 無效啟用碼也計入失敗:防止拿註冊介面列舉啟用碼
           recordLoginFailure(clientIp);
           return NextResponse.json({ ok: false, error: message }, { status: 400 });
         }
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
 
     const publicAccount = toPublicAccount(user);
     if (!publicAccount) {
-      return NextResponse.json({ ok: false, error: "账号数据异常。" }, { status: 500 });
+      return NextResponse.json({ ok: false, error: "賬號資料異常。" }, { status: 500 });
     }
     await touchUserLogin(publicAccount.id);
     const session = await createSession(publicAccount.id, request);

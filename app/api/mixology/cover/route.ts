@@ -66,8 +66,8 @@ export async function GET(request: Request) {
       });
     }
 
-    // 存量 base64 封面的惰性迁移：第一次被请求时顺手转存到公开桶并回写行，
-    // 之后（含本次）都 302 到桶的公共 URL；转存失败则照旧从函数下发字节。
+    // 存量 base64 封面的惰性遷移：第一次被請求時順手轉存到公開桶並回寫行，
+    // 之後（含本次）都 302 到桶的公共 URL；轉存失敗則照舊從函式下發位元組。
     const migratedUrl = await uploadMixologyCoverToStorage(type, id, cover);
     if (migratedUrl) {
       await mixologyRestFetch(

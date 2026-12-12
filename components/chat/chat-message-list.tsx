@@ -43,7 +43,7 @@ function parseTime(value?: string | null): number {
     return Number.isNaN(time) ? 0 : time;
 }
 
-/** 取两个时间里更晚的那个（空值视为最早） */
+/** 取兩個時間裡更晚的那個（空值視為最早） */
 function pickLaterTime(a?: string | null, b?: string | null): string {
     if (!a) return b || "";
     if (!b) return a;
@@ -51,14 +51,14 @@ function pickLaterTime(a?: string | null, b?: string | null): string {
 }
 
 /**
- * 会话在列表里是否有内容：线上可见消息、线下模式记录都算。
- * 只在线下聊过的会话（或线上记录被清空的会话）不该从列表里消失。
+ * 會話在列表裡是否有內容：線上可見訊息、線下模式記錄都算。
+ * 只在線下聊過的會話（或線上記錄被清空的會話）不該從列表裡消失。
  */
 function hasSessionListContent(sessionId: string): boolean {
     return Boolean(getLastVisibleSessionMessage(sessionId)) || Boolean(getLastChatOfflineTurn(sessionId));
 }
 
-/** 列表排序用的活跃时间：线上最后一条与线下最后一条里更晚的那个 */
+/** 列表排序用的活躍時間：線上最後一條與線下最後一條裡更晚的那個 */
 function getSessionListTime(session: ChatSession): string {
     const onlineTime = getLastVisibleSessionMessage(session.id)?.createdAt;
     const offlineTime = getLastChatOfflineTurn(session.id)?.createdAt;
@@ -76,7 +76,7 @@ function getLastNonEmptyPreview(sessionId: string): string {
         const offlinePreview = getChatOfflineTurnPreview(getLastChatOfflineTurn(sessionId));
         if (offlinePreview.trim()) return offlinePreview;
     } catch { /* ignore */ }
-    return "暂无消息...";
+    return "暫無訊息...";
 }
 
 type ChatMessageListProps = {
@@ -113,7 +113,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
     const [showUserProfile, setShowUserProfile] = useState(false);
     const [showContactPicker, setShowContactPicker] = useState(false);
     const [showGroupCreate, setShowGroupCreate] = useState(false);
-    // 重复会话合并弹窗：进列表时检测一次，用户按组勾选
+    // 重複會話合併彈窗：進列表時檢測一次，使用者按組勾選
     const [mergePrompt, setMergePrompt] = useState<DuplicateSessionGroup[] | null>(null);
     const [mergeSelected, setMergeSelected] = useState<Set<string>>(new Set());
     const [identity, setIdentity] = useState<UserIdentity | null>(null);
@@ -160,7 +160,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
         };
     }, []);
 
-    // 进列表时检测重复会话（同一角色的单聊 / 同一批成员的群聊），默认全选
+    // 進列表時檢測重複會話（同一角色的單聊 / 同一批成員的群聊），預設全選
     useEffect(() => {
         const groups = findPromptableDuplicateSessionGroups();
         if (groups.length === 0) return;
@@ -173,7 +173,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
         for (const group of mergePrompt) {
             if (mergeSelected.has(group.signature)) mergeDuplicateSessionGroup(group);
         }
-        // 没勾的按签名记账：这批会话不再提醒，新出现的重复照常提示
+        // 沒勾的按簽名記賬：這批會話不再提醒，新出現的重複照常提示
         dismissMergeSignatures(mergePrompt.filter(g => !mergeSelected.has(g.signature)).map(g => g.signature));
         setMergePrompt(null);
         setSessions(loadChatSessions());
@@ -202,10 +202,10 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                 )}
                             </div>
                             <div className="flex flex-col whitespace-nowrap">
-                                <span className="ts-16 font-bold text-[var(--c-text-title)] leading-tight">{identity?.name || "用户"}</span>
+                                <span className="ts-16 font-bold text-[var(--c-text-title)] leading-tight">{identity?.name || "使用者"}</span>
                                 <div className="flex items-center gap-1 mt-1">
                                     <span className="w-[8px] h-[8px] rounded-full bg-[#2dd36f]"></span>
-                                    <span className="ts-10 text-[var(--c-icon)] font-medium">在线</span>
+                                    <span className="ts-10 text-[var(--c-icon)] font-medium">線上</span>
                                 </div>
                             </div>
                         </div>
@@ -226,7 +226,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                             <div className="g-dropdown absolute top-[40px] right-0 py-2 px-0 w-[140px] z-[100]">
                                 <MenuOption
                                     icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>}
-                                    label="发起聊天"
+                                    label="發起聊天"
                                     onClick={() => {
                                         setShowPlusMenu(false);
                                         setShowContactPicker(true);
@@ -234,7 +234,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                 />
                                 <MenuOption
                                     icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>}
-                                    label="创建群聊"
+                                    label="建立群聊"
                                     onClick={() => {
                                         setShowPlusMenu(false);
                                         setShowGroupCreate(true);
@@ -242,7 +242,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                 />
                                 <MenuOption
                                     icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>}
-                                    label="添加好友"
+                                    label="新增好友"
                                     onClick={() => {
                                         setShowPlusMenu(false);
                                         setIsSearchModalOpen(true);
@@ -318,7 +318,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                             if (!showMascot && regularItems.length === 0) {
                                 return (
                                     <div className="px-5 py-10 text-center text-[var(--c-icon)] ts-14">
-                                        暂无聊天记录，点击右上角「+」发起聊天
+                                        暫無聊天記錄，點選右上角「+」發起聊天
                                     </div>
                                 );
                             }
@@ -344,7 +344,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
             {isSearchModalOpen && (
                 <div style={{ position: 'absolute', inset: 0, zIndex: 9999, background: '#ffffff' }}>
                 <div style={{ position: 'absolute', inset: 0, background: 'var(--c-page-body-bg)' }}>
-                <PageShell title="添加朋友" onBack={() => setIsSearchModalOpen(false)}>
+                <PageShell title="新增朋友" onBack={() => setIsSearchModalOpen(false)}>
 
                     {!searchResult && searchResult !== null && (
                         <div className="page-menu">
@@ -353,7 +353,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--c-icon)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                     <input
                                         autoFocus
-                                        placeholder="微信号/手机号"
+                                        placeholder="微訊號/手機號"
                                         value={searchQuery}
                                         onChange={(e) => {
                                             setSearchQuery(e.target.value);
@@ -381,13 +381,13 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--c-success)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                         </div>
                                         <div className="menu-label-group">
-                                            <span className="menu-label">搜索：<span className="text-[var(--c-success)]">{searchQuery}</span></span>
+                                            <span className="menu-label">搜尋：<span className="text-[var(--c-success)]">{searchQuery}</span></span>
                                         </div>
                                     </button>
                                 )}
                             </div>
 
-                            {/* 备选：已有角色卡但还不在联系人里，点击直接填入号码 */}
+                            {/* 備選：已有角色卡但還不在聯絡人裡，點選直接填入號碼 */}
                             {(() => {
                                 const contactIds = new Set(loadChatContacts().map(c => c.characterId));
                                 const candidates = loadCharacters().filter(c => !contactIds.has(c.id));
@@ -395,7 +395,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                 return (
                                     <div className="menu-group" style={{ marginTop: 12 }}>
                                         <div className="menu-item" style={{ pointerEvents: "none" }}>
-                                            <span className="menu-desc">还不是好友的角色（点击填入号码）</span>
+                                            <span className="menu-desc">還不是好友的角色（點選填入號碼）</span>
                                         </div>
                                         {!mascotSettings.chatEnabled && (
                                             <button
@@ -413,7 +413,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                                 </div>
                                                 <div className="menu-label-group" style={{ minWidth: 0 }}>
                                                     <span className="menu-label">AI助手</span>
-                                                    <span className="menu-desc">内置创作助手</span>
+                                                    <span className="menu-desc">內建創作助手</span>
                                                 </div>
                                             </button>
                                         )}
@@ -449,7 +449,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
 
                     {searchResult === null && (
                         <div className="ui-empty">
-                            <span className="menu-desc">该用户不存在</span>
+                            <span className="menu-desc">該使用者不存在</span>
                         </div>
                     )}
 
@@ -466,8 +466,8 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                     </div>
                                     <div className="menu-label-group">
                                         <div className="ts-18 font-bold text-[var(--c-text-title)] mb-1">{searchResult.name || "UNNAMED"}</div>
-                                        <div className="menu-desc">微信号: {searchResult.wechatID || "N/A"}</div>
-                                        <div className="menu-desc">个性签名: {searchResult.persona ? searchResult.persona.slice(0, 30) + (searchResult.persona.length > 30 ? "..." : "") : "暂无"}</div>
+                                        <div className="menu-desc">微訊號: {searchResult.wechatID || "N/A"}</div>
+                                        <div className="menu-desc">個性簽名: {searchResult.persona ? searchResult.persona.slice(0, 30) + (searchResult.persona.length > 30 ? "..." : "") : "暫無"}</div>
                                     </div>
                                 </div>
                             </div>
@@ -475,21 +475,21 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                 onClick={() => setIsSendingRequest(true)}
                                 className="ui-btn ui-btn-success w-full"
                             >
-                                添加到通讯录
+                                新增到通訊錄
                             </button>
                         </div>
                     )}
 
                     {isSendingRequest && searchResult && (
                         <div className="page-menu">
-                            <p className="menu-group-desc mx-0">发送添加朋友申请</p>
+                            <p className="menu-group-desc mx-0">傳送新增朋友申請</p>
                             <div className="menu-group">
                                 <div className="menu-item !items-start">
                                     <textarea
                                         autoFocus
                                         value={greetingText}
                                         onChange={e => setGreetingText(e.target.value)}
-                                        placeholder="输入打招呼信息..."
+                                        placeholder="輸入打招呼資訊..."
                                         className="ui-textarea ui-input-inline min-h-[60px]"
                                     />
                                     <button onClick={() => setGreetingText("")} className="ui-bare-btn text-[var(--c-icon)]">
@@ -517,11 +517,11 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                         // 3. Insert system message(s)
                                         if (isReAdd) {
                                             // Re-add: single message with both lines for memory
-                                            const charName = searchResult.name || "用户";
+                                            const charName = searchResult.name || "使用者";
                                             pushChatMessage({
                                                 sessionId: newSession.id,
                                                 role: "system",
-                                                content: `${userName}向${charName}发起了好友申请\n${charName}通过了好友申请`,
+                                                content: `${userName}向${charName}發起了好友申請\n${charName}通過了好友申請`,
                                                 status: "sent"
                                             });
                                             // Set flag to trigger AI reply on chat room mount
@@ -530,7 +530,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                             pushChatMessage({
                                                 sessionId: newSession.id,
                                                 role: "system",
-                                                content: `${userName}已添加了${searchResult.name || "用户"}，现在可以开始聊天了。`,
+                                                content: `${userName}已添加了${searchResult.name || "使用者"}，現在可以開始聊天了。`,
                                                 status: "sent"
                                             });
                                         }
@@ -555,7 +555,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                     }}
                                     className="ui-btn ui-btn-success w-full"
                                 >
-                                    发送
+                                    傳送
                                 </button>
                                 <button
                                     onClick={() => setIsSendingRequest(false)}
@@ -588,20 +588,20 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
             {mergePrompt && (
                 <div className="modal-overlay" onClick={() => setMergePrompt(null)}>
                     <div className="modal-dialog" onClick={e => e.stopPropagation()}>
-                        <span className="modal-header-title">检测到相同角色的重复会话</span>
+                        <span className="modal-header-title">檢測到相同角色的重複會話</span>
                         <p className="ts-13 text-[var(--c-text)] opacity-80 mb-3">
-                            勾选要合并的组：聊天记录（含线下）将并入最近活跃的会话，其余重复会话被删除；不勾选的组之后不再提醒。
+                            勾選要合併的組：聊天記錄（含線下）將併入最近活躍的會話，其餘重複會話被刪除；不勾選的組之後不再提醒。
                         </p>
                         <div className="flex flex-col gap-2 w-full max-h-[40vh] overflow-y-auto mb-3">
                             {mergePrompt.map(group => (
                                 <div key={group.signature} className="flex items-center gap-3 p-2 rounded-lg bg-[var(--c-input)]">
                                     <div className="flex-1 overflow-hidden">
                                         <div className="ts-14 font-medium text-[var(--c-text-title)] truncate">
-                                            {group.isGroup ? "群聊 " : "单聊 "}{group.label}
+                                            {group.isGroup ? "群聊 " : "單聊 "}{group.label}
                                         </div>
                                         <div className="ts-12 text-[var(--c-icon)] truncate">
-                                            {group.sessions.length} 个会话
-                                            {group.isGroup ? ` · 成员：${group.memberNames.join("、")}` : ""}
+                                            {group.sessions.length} 個會話
+                                            {group.isGroup ? ` · 成員：${group.memberNames.join("、")}` : ""}
                                         </div>
                                     </div>
                                     <Toggle
@@ -620,14 +620,14 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                         </div>
                         <div className="flex gap-2 w-full">
                             <button className="ui-btn ui-btn-ghost flex-1" onClick={handleMergeDismiss}>
-                                暂不合并
+                                暫不合並
                             </button>
                             <button
                                 className="ui-btn ui-btn-primary flex-1"
                                 disabled={mergeSelected.size === 0}
                                 onClick={handleMergeConfirm}
                             >
-                                合并所选
+                                合併所選
                             </button>
                         </div>
                     </div>
@@ -640,7 +640,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                     onClose={() => setShowGroupCreate(false)}
                     onCreate={(groupName, participantIds, isSpectator) => {
                         const newSession = createGroupSession(groupName, participantIds, { isSpectator });
-                        const userName = resolveUserIdentity()?.name ?? "用户";
+                        const userName = resolveUserIdentity()?.name ?? "使用者";
                         const allChars = loadCharacters();
                         const memberNames = participantIds
                             .map(id => allChars.find(c => c.id === id)?.name ?? "未知")
@@ -648,10 +648,10 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                         pushChatMessage({
                             sessionId: newSession.id,
                             role: "system",
-                            // 围观群：用户不在群里，开群消息不能提到用户
+                            // 圍觀群：使用者不在群裡，開群訊息不能提到使用者
                             content: isSpectator
                                 ? `${memberNames}加入了群聊`
-                                : `${userName}邀请${memberNames}加入群聊`,
+                                : `${userName}邀請${memberNames}加入群聊`,
                             status: "sent",
                         });
                         setSessions(loadChatSessions());
@@ -726,9 +726,9 @@ function ContactPicker({ onClose, onSelect }: { onClose: () => void; onSelect: (
     return (
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal-dialog" onClick={e => e.stopPropagation()}>
-                <span className="modal-header-title">选择联系人</span>
+                <span className="modal-header-title">選擇聯絡人</span>
                 {enrichedContacts.length === 0 ? (
-                    <span className="menu-desc">暂无联系人，请先添加好友</span>
+                    <span className="menu-desc">暫無聯絡人，請先新增好友</span>
                 ) : (
                     <div className="chat-contact-list">
                         {enrichedContacts.map(c => (
@@ -759,7 +759,7 @@ function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, on
     const character = chars.find(c => c.id === session.contactId);
     const lastVisibleMessage = getLastVisibleSessionMessage(session.id);
     const lastOfflineTurn = getLastChatOfflineTurn(session.id);
-    // 线下记录比线上消息新时（含只在线下聊过的会话），列表展示线下摘要
+    // 線下記錄比線上訊息新時（含只在線下聊過的會話），列表展示線下摘要
     const offlineIsNewer = Boolean(lastOfflineTurn)
         && parseTime(lastOfflineTurn?.createdAt) > parseTime(lastVisibleMessage?.createdAt);
     const onlinePreview = lastVisibleMessage ? (getChatMessagePreview(lastVisibleMessage) || lastVisibleMessage.content) : "";
@@ -825,7 +825,7 @@ function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, on
                     {session.unreadCount > 0 && (
                         <span
                             className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff3b30] text-white text-[10px] leading-[18px] text-center font-semibold shrink-0"
-                            aria-label={`${session.unreadCount} 条未读消息`}
+                            aria-label={`${session.unreadCount} 條未讀訊息`}
                         >
                             {session.unreadCount > 99 ? "99+" : session.unreadCount}
                         </span>

@@ -110,7 +110,7 @@ function normalizeRenderRule(value: unknown): BlackMarketRenderRule | null {
   if (!id || !pattern) return null;
   return {
     id,
-    name: cleanText(record.name, 80) || "渲染规则",
+    name: cleanText(record.name, 80) || "渲染規則",
     pattern,
     flags: cleanText(record.flags, 12) || "g",
     className: cleanText(record.className, 120) || "bm-render-rule",
@@ -139,7 +139,7 @@ export function normalizeBlackMarketTheaterTemplate(value: unknown): BlackMarket
     glyph: cleanText(record.glyph, 8) || "◆",
     price: normalizePrice(record.price),
     authorId: cleanText(record.authorId, 160) || "anonymous",
-    authorName: cleanText(record.authorName, 80) || "匿名卖家",
+    authorName: cleanText(record.authorName, 80) || "匿名賣家",
     source: normalizeSource(record.source),
     version: Math.max(1, clampCredits(record.version, 9999) || 1),
     durationTurns: Math.min(30, Math.max(1, clampCredits(record.durationTurns, 30) || 8)),
@@ -199,7 +199,7 @@ function normalizeSceneSession(value: unknown): BlackMarketSceneSession | null {
   const title = cleanText(record.title, 80);
   const characterId = cleanText(record.characterId, 160);
   const characterName = cleanText(record.characterName, 80);
-  const userName = cleanText(record.userName, 80) || "用户";
+  const userName = cleanText(record.userName, 80) || "使用者";
   if (!id || !localTheaterId || !templateId || !title || !characterId || !characterName) return null;
   return {
     id,
@@ -258,7 +258,7 @@ function normalizeTransaction(value: unknown): BlackMarketTransaction | null {
     id,
     type: normalizeTransactionType(record.type),
     amount: Number.isFinite(amount) ? Math.round(amount) : 0,
-    title: cleanText(record.title, 80) || "暗影信用点流水",
+    title: cleanText(record.title, 80) || "暗影信用點流水",
     detail: cleanText(record.detail, 300),
     theaterId: cleanText(record.theaterId, 160) || undefined,
     theaterTitle: cleanText(record.theaterTitle, 80) || undefined,
@@ -295,8 +295,8 @@ function createDefaultWalletState(): BlackMarketWalletState {
   const initial = createTransaction({
     type: "initial_grant",
     amount: BLACK_MARKET_INITIAL_CREDITS,
-    title: "初始额度",
-    detail: "黑市终端首次初始化。",
+    title: "初始額度",
+    detail: "黑市終端首次初始化。",
     balanceAfter: BLACK_MARKET_INITIAL_CREDITS,
   });
   return {
@@ -387,7 +387,7 @@ export function deleteBlackMarketOwnedTheater(localTheaterId: string): {
 } {
   const state = loadBlackMarketState();
   const deletedTheater = state.ownedTheaters.find(item => item.localId === localTheaterId);
-  if (!deletedTheater) return { ok: false, state, error: "暗柜中没有找到这份夜间档案。" };
+  if (!deletedTheater) return { ok: false, state, error: "暗櫃中沒有找到這份夜間檔案。" };
 
   saveBlackMarketSceneSessions(loadBlackMarketSceneSessions().filter(session => session.localTheaterId !== localTheaterId));
 
@@ -437,7 +437,7 @@ export function startBlackMarketSceneSession(input: {
 }): { ok: boolean; state: BlackMarketState; session?: BlackMarketSceneSession; error?: string } {
   const state = loadBlackMarketState();
   const owned = state.ownedTheaters.find(item => item.localId === input.localTheaterId);
-  if (!owned) return { ok: false, state, error: "暗柜中没有找到这份夜间档案。" };
+  if (!owned) return { ok: false, state, error: "暗櫃中沒有找到這份夜間檔案。" };
   const template = owned.templateSnapshot;
   const now = new Date().toISOString();
   const session: BlackMarketSceneSession = {
@@ -447,7 +447,7 @@ export function startBlackMarketSceneSession(input: {
     title: template.title,
     characterId: input.characterId,
     characterName: input.characterName,
-    userName: input.userName || "用户",
+    userName: input.userName || "使用者",
     startedAt: now,
     updatedAt: now,
     status: "active",
@@ -638,15 +638,15 @@ export function recordBlackMarketTheaterProjectionEvent(input: {
   const timestamp = input.timestamp || new Date().toISOString();
   const time = formatChatTimestamp(timestamp);
   const characterName = cleanText(input.characterName, 80) || "角色";
-  const userName = cleanText(input.userName, 80) || "用户";
-  const theaterTitle = cleanText(input.theaterTitle, 80) || "未命名小剧场";
+  const userName = cleanText(input.userName, 80) || "使用者";
+  const theaterTitle = cleanText(input.theaterTitle, 80) || "未命名小劇場";
   const entry: BlackMarketTheaterProjectionEntry = {
     id: `black_market_theater_${input.sessionId}`,
     sessionId: input.sessionId,
     characterId: input.characterId,
     timestamp,
     theaterTitle,
-    content: `[小剧场 ${time}] ${characterName}和${userName}经历了一段《${theaterTitle}》相关事件：${summary}`,
+    content: `[小劇場 ${time}] ${characterName}和${userName}經歷了一段《${theaterTitle}》相關事件：${summary}`,
   };
   const key = projectionStorageKey(input.characterId);
   const current = loadProjectionEventsByKey(key);
@@ -676,7 +676,7 @@ export function loadAllBlackMarketTheaterProjectionEntries(): BlackMarketTheater
 
 export function deleteBlackMarketTheaterProjectionEvent(eventId: string): { ok: boolean; error?: string } {
   const id = cleanText(eventId, 160);
-  if (!id || typeof window === "undefined") return { ok: false, error: "小剧场记录 ID 无效。" };
+  if (!id || typeof window === "undefined") return { ok: false, error: "小劇場記錄 ID 無效。" };
   for (const key of kvKeysWithPrefix(BLACK_MARKET_THEATER_EVENT_PREFIX)) {
     const events = loadProjectionEventsByKey(key);
     const next = events.filter(entry => entry.id !== id);
@@ -685,7 +685,7 @@ export function deleteBlackMarketTheaterProjectionEvent(eventId: string): { ok: 
       return { ok: true };
     }
   }
-  return { ok: false, error: "没有找到这条小剧场记录。" };
+  return { ok: false, error: "沒有找到這條小劇場記錄。" };
 }
 
 export function clearBlackMarketTheaterProjectionEventsForSession(sessionId: string): void {
@@ -701,14 +701,14 @@ export function checkInBlackMarket(): BlackMarketCheckinResult {
   const state = loadBlackMarketState();
   const today = localDateKey();
   if (state.wallet.lastCheckinDate === today) {
-    return { ok: false, state, error: "今天已经签到过了。" };
+    return { ok: false, state, error: "今天已經簽到過了。" };
   }
   const nextBalance = state.wallet.balance + BLACK_MARKET_DAILY_CHECKIN_CREDITS;
   const transaction = createTransaction({
     type: "daily_checkin",
     amount: BLACK_MARKET_DAILY_CHECKIN_CREDITS,
-    title: "每日签到",
-    detail: "黑市终端发放今日暗影信用点。",
+    title: "每日簽到",
+    detail: "黑市終端發放今日暗影信用點。",
     balanceAfter: nextBalance,
   });
   const next = saveBlackMarketState({
@@ -726,16 +726,16 @@ export function checkInBlackMarket(): BlackMarketCheckinResult {
 export function purchaseBlackMarketTheater(template: BlackMarketTheaterTemplate): BlackMarketPurchaseResult {
   const normalized = normalizeBlackMarketTheaterTemplate(template);
   const state = loadBlackMarketState();
-  if (!normalized) return { ok: false, state, error: "夜间档案无效。" };
+  if (!normalized) return { ok: false, state, error: "夜間檔案無效。" };
 
   const existing = state.ownedTheaters.find(item => item.remoteTemplateId === normalized.id);
   if (existing) {
-    return { ok: false, state, ownedTheater: existing, error: "已经收入暗柜。" };
+    return { ok: false, state, ownedTheater: existing, error: "已經收入暗櫃。" };
   }
 
   const price = normalizePrice(normalized.price);
   if (state.wallet.balance < price) {
-    return { ok: false, state, error: "暗影信用点不足。" };
+    return { ok: false, state, error: "暗影信用點不足。" };
   }
 
   const nextBalance = state.wallet.balance - price;
@@ -750,8 +750,8 @@ export function purchaseBlackMarketTheater(template: BlackMarketTheaterTemplate)
   const transaction = createTransaction({
     type: "purchase",
     amount: -price,
-    title: "购买夜间档案",
-    detail: `复制夜间档案指令：${normalized.title}`,
+    title: "購買夜間檔案",
+    detail: `複製夜間檔案指令：${normalized.title}`,
     theaterId: normalized.id,
     theaterTitle: normalized.title,
     counterpartyId: normalized.authorId,
@@ -773,7 +773,7 @@ export function purchaseBlackMarketTheater(template: BlackMarketTheaterTemplate)
 export function copyBlackMarketTheaterToVault(template: BlackMarketTheaterTemplate): BlackMarketPurchaseResult {
   const normalized = normalizeBlackMarketTheaterTemplate(template);
   const state = loadBlackMarketState();
-  if (!normalized) return { ok: false, state, error: "夜间档案无效。" };
+  if (!normalized) return { ok: false, state, error: "夜間檔案無效。" };
 
   const existing = state.ownedTheaters.find(item => item.remoteTemplateId === normalized.id);
   if (existing) {
@@ -795,23 +795,23 @@ export function copyBlackMarketTheaterToVault(template: BlackMarketTheaterTempla
   return { ok: true, state: next, ownedTheater };
 }
 
-// ── 本机测试剧场 ─────────────────────────────────────
-// 从草稿本地上架、不发布市场、不扣钱。与购买的剧场一样走完整 scene 运行时
-// （写记忆、进回传记录），区别只是 localId 前缀，用于在工作室单独归类。
+// ── 本機測試劇場 ─────────────────────────────────────
+// 從草稿本地上架、不釋出市場、不扣錢。與購買的劇場一樣走完整 scene 執行時
+// （寫記憶、進回傳記錄），區別只是 localId 字首，用於在工作室單獨歸類。
 export const BLACK_MARKET_LOCAL_TEST_PREFIX = "localtest_theater_";
 
 export function isLocalTestTheaterId(localId: string): boolean {
   return localId.startsWith(BLACK_MARKET_LOCAL_TEST_PREFIX);
 }
 
-/** 从草稿创建/更新一个本机测试剧场（按 draftId 幂等，重复测试更新 snapshot 而非重复上架）。 */
+/** 從草稿建立/更新一個本機測試劇場（按 draftId 冪等，重複測試更新 snapshot 而非重複上架）。 */
 export function upsertLocalTestTheater(
   draftId: string,
   template: BlackMarketTheaterTemplate,
 ): BlackMarketPurchaseResult {
   const normalized = normalizeBlackMarketTheaterTemplate(template);
   const state = loadBlackMarketState();
-  if (!normalized) return { ok: false, state, error: "夜间档案无效。" };
+  if (!normalized) return { ok: false, state, error: "夜間檔案無效。" };
   const localId = `${BLACK_MARKET_LOCAL_TEST_PREFIX}${draftId}`;
   const existing = state.ownedTheaters.find(item => item.localId === localId);
   const ownedTheater: BlackMarketOwnedTheater = existing
@@ -834,9 +834,9 @@ export function upsertLocalTestTheater(
 export function copyOwnBlackMarketTheater(template: BlackMarketTheaterTemplate): BlackMarketPurchaseResult {
   const normalized = normalizeBlackMarketTheaterTemplate(template);
   const state = loadBlackMarketState();
-  if (!normalized) return { ok: false, state, error: "夜间档案无效。" };
+  if (!normalized) return { ok: false, state, error: "夜間檔案無效。" };
   if (normalized.authorId !== state.wallet.userId && normalized.authorId !== "local_user") {
-    return { ok: false, state, error: "只能直接启封自己发布的夜间档案。" };
+    return { ok: false, state, error: "只能直接啟封自己釋出的夜間檔案。" };
   }
 
   return copyBlackMarketTheaterToVault(normalized);
@@ -852,7 +852,7 @@ export function syncOwnedBlackMarketTheaterSnapshot(template: BlackMarketTheater
   const normalized = normalizeBlackMarketTheaterTemplate(template);
   const state = loadBlackMarketState();
   if (!normalized) {
-    return { ok: false, state, updatedCount: 0, ownedTheaters: [], error: "夜间档案无效。" };
+    return { ok: false, state, updatedCount: 0, ownedTheaters: [], error: "夜間檔案無效。" };
   }
 
   const updatedOwnedTheaters: BlackMarketOwnedTheater[] = [];
@@ -882,14 +882,14 @@ export function syncOwnedBlackMarketTheaterSnapshot(template: BlackMarketTheater
   };
 }
 
-export function adjustBlackMarketCredits(amount: number, detail = "手动调整暗影信用点。"): BlackMarketState {
+export function adjustBlackMarketCredits(amount: number, detail = "手動調整暗影信用點。"): BlackMarketState {
   const state = loadBlackMarketState();
   const delta = Math.round(Number.isFinite(amount) ? amount : 0);
   const nextBalance = Math.max(0, state.wallet.balance + delta);
   const transaction = createTransaction({
     type: "manual_adjust",
     amount: nextBalance - state.wallet.balance,
-    title: "额度调整",
+    title: "額度調整",
     detail,
     balanceAfter: nextBalance,
   });
@@ -912,7 +912,7 @@ export function activateBlackMarketTheater(input: {
 }): { ok: boolean; state: BlackMarketState; activeTheater?: ActiveBlackMarketTheater; error?: string } {
   const state = loadBlackMarketState();
   const owned = state.ownedTheaters.find(item => item.localId === input.localTheaterId);
-  if (!owned) return { ok: false, state, error: "暗柜中没有找到这份夜间档案。" };
+  if (!owned) return { ok: false, state, error: "暗櫃中沒有找到這份夜間檔案。" };
   const template = owned.templateSnapshot;
   const activeTheater: ActiveBlackMarketTheater = {
     instanceId: createId("theater_run"),

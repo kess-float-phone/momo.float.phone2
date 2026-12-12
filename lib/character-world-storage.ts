@@ -44,7 +44,7 @@ function dispatchUpdated(): void {
 function createDefaultGroup(memberIds: string[], now = new Date().toISOString()): CharacterWorldGroup {
     return {
         id: DEFAULT_CHARACTER_WORLD_ID,
-        name: "默认世界",
+        name: "預設世界",
         description: "",
         memberIds,
         relations: [],
@@ -331,20 +331,20 @@ export function formatCharacterRelationsForPrompt(characterId: string): string {
 
     const characters = loadCharacters();
     const nameById = new Map(characters.map(character => [character.id, character.name]));
-    // 标注哪些同世界角色已是用户好友——供「推荐联系人」判断是否还需要发名片
+    // 標註哪些同世界角色已是使用者好友——供「推薦聯絡人」判斷是否還需要發名片
     const contactIds = new Set(loadChatContacts().map(contact => contact.characterId));
     const memberNames = group.memberIds
         .map(memberId => {
             const name = nameById.get(memberId);
             if (!name) return null;
-            return contactIds.has(memberId) ? `${name}（已是用户好友）` : name;
+            return contactIds.has(memberId) ? `${name}（已是使用者好友）` : name;
         })
         .filter((name): name is string => Boolean(name));
 
     const lines: string[] = [];
-    lines.push(`当前世界观：${group.name}。`);
+    lines.push(`當前世界觀：${group.name}。`);
     if (worldDescription) {
-        lines.push(`世界观描述：${worldDescription}`);
+        lines.push(`世界觀描述：${worldDescription}`);
     }
     if (memberNames.length > 0 && (groups.length > 1 || group.id !== DEFAULT_CHARACTER_WORLD_ID || worldDescription)) {
         lines.push(`同世界角色：${memberNames.join("、")}。`);
@@ -357,9 +357,9 @@ export function formatCharacterRelationsForPrompt(characterId: string): string {
         lines.push(`${fromName}是${toName}的${relation.label}。`);
     }
 
-    // 一跳视角简介：与 viewer 拉过线的角色，附上各自的简量人设，
-    // 让 viewer 生成时「知道对方是谁」，避免对方在其口中/笔下 OOC。
-    // 没有简介的角色自然跳过（未生成时行为与旧版一致）。
+    // 一跳視角簡介：與 viewer 拉過線的角色，附上各自的簡量人設，
+    // 讓 viewer 生成時「知道對方是誰」，避免對方在其口中/筆下 OOC。
+    // 沒有簡介的角色自然跳過（未生成時行為與舊版一致）。
     const characterById = new Map(characters.map(character => [character.id, character]));
     const counterpartIds = new Set<string>();
     for (const relation of group.relations) {
@@ -374,7 +374,7 @@ export function formatCharacterRelationsForPrompt(characterId: string): string {
         briefLines.push(`- ${counterpart.name}：${brief}`);
     }
     if (briefLines.length > 0) {
-        lines.push("与你有关系的角色简介（供你在提及、转述或与其互动时保持其人设一致）：");
+        lines.push("與你有關係的角色簡介（供你在提及、轉述或與其互動時保持其人設一致）：");
         lines.push(...briefLines);
     }
 

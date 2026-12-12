@@ -1,15 +1,15 @@
 import type { QaGithubConfig } from "./qa-github";
 
-// ── 工坊 GitHub 写入（P4）───────────────────────────
-// 浏览器端经 Git Data API 提交多文件到分支。所有写操作都需要 PAT 且
-// 由用户在 UI 确认后触发（确认模式），或用户显式开启全自动后由 agent 触发。
+// ── 工坊 GitHub 寫入（P4）───────────────────────────
+// 瀏覽器端經 Git Data API 提交多檔案到分支。所有寫操作都需要 PAT 且
+// 由使用者在 UI 確認後觸發（確認模式），或使用者顯式開啟全自動後由 agent 觸發。
 
 function apiBase(config: QaGithubConfig): string {
     return (config.apiBase || "https://api.github.com").replace(/\/+$/, "");
 }
 
 function writeHeaders(config: QaGithubConfig): Record<string, string> {
-    if (!config.token) throw new Error("写操作需要 PAT。请在工坊「仓库」里填入有 Contents: Read and write 权限的 fine-grained PAT。");
+    if (!config.token) throw new Error("寫操作需要 PAT。請在工坊「倉庫」裡填入有 Contents: Read and write 許可權的 fine-grained PAT。");
     return {
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
@@ -59,14 +59,14 @@ function isMissingRefError(error: unknown): boolean {
 
 export type QaBranchResult = { name: string; from: string; sha: string; created: boolean };
 
-/** 从指定分支（默认仓库配置分支/默认分支）创建新分支。已存在时返回 created: false。 */
+/** 從指定分支（預設倉庫配置分支/預設分支）建立新分支。已存在時返回 created: false。 */
 export async function createQaBranch(
     config: QaGithubConfig,
     input: { name: string; from?: string },
     signal?: AbortSignal,
 ): Promise<QaBranchResult> {
     const name = input.name.trim();
-    if (!name) throw new Error("分支名不能为空。");
+    if (!name) throw new Error("分支名不能為空。");
     const base = `/repos/${config.owner}/${config.repo}`;
     try {
         const existing = await getRef(config, name, signal);
@@ -76,7 +76,7 @@ export async function createQaBranch(
     }
     let from = input.from?.trim() || (await resolveBranch(config, signal));
     if (from === name) {
-        // 配置分支本身就是要建的分支：改从仓库默认分支切出
+        // 配置分支本身就是要建的分支：改從倉庫預設分支切出
         const repo = await ghJson<{ default_branch: string }>(config, base, { method: "GET" }, signal);
         from = repo.default_branch || "main";
     }
@@ -91,9 +91,9 @@ export async function createQaBranch(
 }
 
 /**
- * 提交多个文件到指定分支（默认目标分支）。走 Git Data API：
- * 为每个文件建 blob → 建 tree（base_tree 保留其它文件）→ 建 commit → 更新 ref。
- * 目标分支不存在时自动从配置分支/默认分支创建。
+ * 提交多個檔案到指定分支（預設目標分支）。走 Git Data API：
+ * 為每個檔案建 blob → 建 tree（base_tree 保留其它檔案）→ 建 commit → 更新 ref。
+ * 目標分支不存在時自動從配置分支/預設分支建立。
  */
 export async function commitQaFiles(
     config: QaGithubConfig,
@@ -101,7 +101,7 @@ export async function commitQaFiles(
     signal?: AbortSignal,
 ): Promise<QaCommitResult> {
     const deletes = (input.deletes ?? []).map((p) => p.replace(/^\/+/, "")).filter(Boolean);
-    if (!input.files.length && !deletes.length) throw new Error("没有要提交的文件。");
+    if (!input.files.length && !deletes.length) throw new Error("沒有要提交的檔案。");
     const branch = input.branch || (await resolveBranch(config, signal));
     const base = `/repos/${config.owner}/${config.repo}`;
 
@@ -110,7 +110,7 @@ export async function commitQaFiles(
         parentSha = await getRef(config, branch, signal);
     } catch (error) {
         if (!isMissingRefError(error) || !input.branch) throw error;
-        // 指定的目标分支不存在：从配置分支/默认分支自动创建
+        // 指定的目標分支不存在：從配置分支/預設分支自動建立
         parentSha = (await createQaBranch(config, { name: branch }, signal)).sha;
     }
     const parentCommit = await ghJson<{ tree: { sha: string } }>(config, `${base}/git/commits/${parentSha}`, { method: "GET" }, signal);
@@ -125,7 +125,7 @@ export async function commitQaFiles(
         );
         treeItems.push({ path: file.path.replace(/^\/+/, ""), mode: "100644", type: "blob", sha: blob.sha });
     }
-    // 删除：tree 条目 sha 为 null 即从 base_tree 中移除该文件
+    // 刪除：tree 條目 sha 為 null 即從 base_tree 中移除該檔案
     for (const path of deletes) {
         treeItems.push({ path, mode: "100644", type: "blob", sha: null });
     }
@@ -160,24 +160,24 @@ export async function commitQaFiles(
     };
 }
 
-/** 删除分支（默认分支与配置分支受保护，拒绝删除）。 */
+/** 刪除分支（預設分支與配置分支受保護，拒絕刪除）。 */
 export async function deleteQaBranch(config: QaGithubConfig, name: string, signal?: AbortSignal): Promise<void> {
     const branch = name.trim();
-    if (!branch) throw new Error("分支名不能为空。");
+    if (!branch) throw new Error("分支名不能為空。");
     const repo = await ghJson<{ default_branch: string }>(config, `/repos/${config.owner}/${config.repo}`, { method: "GET" }, signal);
-    if (branch === repo.default_branch) throw new Error(`「${branch}」是默认分支，拒绝删除。`);
-    if (config.branch && branch === config.branch) throw new Error(`「${branch}」是工坊当前配置的工作分支，先在仓库设置里切走再删。`);
+    if (branch === repo.default_branch) throw new Error(`「${branch}」是預設分支，拒絕刪除。`);
+    if (config.branch && branch === config.branch) throw new Error(`「${branch}」是工坊當前配置的工作分支，先在倉庫設定裡切走再刪。`);
     const response = await fetch(
         `${apiBase(config)}/repos/${config.owner}/${config.repo}/git/refs/heads/${encodeURIComponent(branch)}`,
         { method: "DELETE", headers: writeHeaders(config), signal },
     );
     if (response.status === 404 || response.status === 422) throw new Error(`分支「${branch}」不存在。`);
-    if (!response.ok) throw new Error(`删除分支失败：HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`刪除分支失敗：HTTP ${response.status}`);
 }
 
 export type QaPullResult = { number: number; htmlUrl: string };
 
-/** 创建 Pull Request。 */
+/** 建立 Pull Request。 */
 export async function createQaPullRequest(
     config: QaGithubConfig,
     input: { title: string; head: string; base?: string; body?: string },
@@ -196,7 +196,7 @@ export async function createQaPullRequest(
     };
 }
 
-/** 合并 Pull Request。 */
+/** 合併 Pull Request。 */
 export async function mergeQaPullRequest(
     config: QaGithubConfig,
     input: { number: number; method?: "merge" | "squash" | "rebase" },
@@ -211,8 +211,8 @@ export async function mergeQaPullRequest(
     return { merged: Boolean(result.merged), sha: result.sha, message: result.message || "" };
 }
 
-/** 同步官方更新：等同网页上的 Sync fork（merge-upstream）。
- *  返回 conflict=true 表示与上游改动冲突，GitHub 拒绝自动合并（fork 原样未动）。 */
+/** 同步官方更新：等同網頁上的 Sync fork（merge-upstream）。
+ *  返回 conflict=true 表示與上游改動衝突，GitHub 拒絕自動合併（fork 原樣未動）。 */
 export async function syncQaForkWithUpstream(
     config: QaGithubConfig,
     branch: string,
@@ -232,7 +232,7 @@ export async function syncQaForkWithUpstream(
     return { ok: false, conflict: false, message: `GitHub ${response.status}: ${(data.message || "").slice(0, 200)}` };
 }
 
-/** 更新 issue：追加评论和/或开关状态。 */
+/** 更新 issue：追加評論和/或開關狀態。 */
 export async function updateQaIssue(
     config: QaGithubConfig,
     input: { number: number; comment?: string; state?: "open" | "closed" },
@@ -249,7 +249,7 @@ export async function updateQaIssue(
 
 export type QaIssueResult = { number: number; htmlUrl: string };
 
-/** 创建 GitHub issue（反馈闭环用）。 */
+/** 建立 GitHub issue（反饋閉環用）。 */
 export async function createQaIssue(
     config: QaGithubConfig,
     input: { title: string; body: string; labels?: string[] },
@@ -268,14 +268,14 @@ export async function createQaIssue(
 }
 
 /**
- * 撤销一次提交：把分支强制回退到该提交的父提交。
- * 仅当分支 HEAD 仍是该提交时才安全（否则报错，避免覆盖后续提交）。
+ * 撤銷一次提交：把分支強制回退到該提交的父提交。
+ * 僅當分支 HEAD 仍是該提交時才安全（否則報錯，避免覆蓋後續提交）。
  */
 export async function revertQaCommit(config: QaGithubConfig, commit: QaCommitResult, signal?: AbortSignal): Promise<void> {
     const base = `/repos/${config.owner}/${config.repo}`;
     const currentHead = await getRef(config, commit.branch, signal);
     if (currentHead !== commit.sha) {
-        throw new Error("分支已有更新的提交，无法安全撤销这一次（避免覆盖后来的改动）。请到 GitHub 手动处理。");
+        throw new Error("分支已有更新的提交，無法安全撤銷這一次（避免覆蓋後來的改動）。請到 GitHub 手動處理。");
     }
     await ghJson(
         config,

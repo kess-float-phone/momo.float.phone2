@@ -42,17 +42,17 @@ function buildSyntheticUserCharacter(identity: UserIdentity | null): Character {
   const now = new Date().toISOString();
   const personaLines = [
     identity?.bio?.trim(),
-    identity?.occupation ? `职业：${identity.occupation}` : "",
-    identity?.age ? `年龄：${identity.age}` : "",
-    identity?.gender && identity.gender !== "保密" ? `性别：${identity.gender}` : "",
+    identity?.occupation ? `職業：${identity.occupation}` : "",
+    identity?.age ? `年齡：${identity.age}` : "",
+    identity?.gender && identity.gender !== "保密" ? `性別：${identity.gender}` : "",
     identity?.customSettings?.trim(),
   ].filter(Boolean);
 
   return {
     id: "__calendar_user__",
-    name: identity?.name?.trim() || "用户",
+    name: identity?.name?.trim() || "使用者",
     avatar: identity?.avatarUrl || null,
-    persona: personaLines.join("\n") || "这是用户本人。",
+    persona: personaLines.join("\n") || "這是使用者本人。",
     wechatID: "",
     createdAt: now,
     updatedAt: now,
@@ -61,10 +61,10 @@ function buildSyntheticUserCharacter(identity: UserIdentity | null): Character {
 
 function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[]): string {
   return [
-    `请为${ownerName}生成 ${weekDates[0]} 到 ${weekDates[6]} 这一周的日程安排。`,
-    "请参考已有日程，生成这一周的完整日程安排。",
-    "每行一条，格式：YYYY-MM-DD|周几|开始时间|结束时间|地点|emoji|事项。emoji 段填一个最贴合该事项的表情符号。",
-    "作息时间不受限制（早起、夜跑、通宵都可以安排），但每一天最多 5 条日程，宁缺毋滥。",
+    `請為${ownerName}生成 ${weekDates[0]} 到 ${weekDates[6]} 這一週的日程安排。`,
+    "請參考已有日程，生成這一週的完整日程安排。",
+    "每行一條，格式：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項。emoji 段填一個最貼合該事項的表情符號。",
+    "作息時間不受限制（早起、夜跑、通宵都可以安排），但每一天最多 5 條日程，寧缺毋濫。",
   ].join("\n");
 }
 
@@ -106,9 +106,9 @@ function parseScheduleLines(rawText: string, weekStart: string): CalendarSchedul
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !weekDates.has(date)) continue;
     if (!startTime || !endTime || !isCalendarTimeRangeAllowed(startTime, endTime)) continue;
 
-    const location = parts[4] === "无" ? "" : parts[4];
-    // 新格式第 6 段为 emoji（YYYY-MM-DD|周几|开始|结束|地点|emoji|事项）；
-    // 兼容旧格式（第 6 段直接是事项）：仅当该段确实是 emoji 时才按新格式取。
+    const location = parts[4] === "無" ? "" : parts[4];
+    // 新格式第 6 段為 emoji（YYYY-MM-DD|周幾|開始|結束|地點|emoji|事項）；
+    // 相容舊格式（第 6 段直接是事項）：僅當該段確實是 emoji 時才按新格式取。
     let emoji = "";
     let title: string;
     if (parts.length >= 7) {
@@ -146,13 +146,13 @@ async function resolveCalendarAssemblerInput(
   const activeSlot = resolveBinding(bindings, ownerType === "character" ? ownerId : undefined, "calendar");
 
   if (!activeSlot.apiConfigId) {
-    throw new Error("未绑定日历 API，请先在配置绑定中为日历设置 API。");
+    throw new Error("未繫結日曆 API，請先在配置繫結中為日曆設定 API。");
   }
 
   const apiConfigs = loadApiConfigs();
   const apiConfig = apiConfigs.find(entry => entry.id === activeSlot.apiConfigId);
   if (!apiConfig) {
-    throw new Error("日历 API 配置不存在。");
+    throw new Error("日曆 API 配置不存在。");
   }
 
   const presets = loadPresets();
@@ -176,7 +176,7 @@ async function resolveCalendarAssemblerInput(
       : buildSyntheticUserCharacter(resolveUserIdentity(undefined, "calendar"));
 
   if (!character) {
-    throw new Error("日历目标不存在。");
+    throw new Error("日曆目標不存在。");
   }
 
   const memConfig = loadMemoryConfig();
@@ -233,10 +233,10 @@ export async function generateWeeklyCalendarSchedule(
   weekStart: string,
 ): Promise<{ success: boolean; error?: string; items?: CalendarScheduleItem[] }> {
   if (ownerType !== "character") {
-    return { success: false, error: "用户日程不支持 AI 生成，请手动填写。" };
+    return { success: false, error: "使用者日程不支援 AI 生成，請手動填寫。" };
   }
-  // 先清掉本周旧的 AI 生成条目（保留手动条目），让随后的 marker 组装读不到旧结果——
-  // 否则旧日程会进提示词被模型原样照抄，"重新生成"永远一字不差。失败时恢复。
+  // 先清掉本週舊的 AI 生成條目（保留手動條目），讓隨後的 marker 組裝讀不到舊結果——
+  // 否則舊日程會進提示詞被模型原樣照抄，"重新生成"永遠一字不差。失敗時恢復。
   const removedGenerated = clearGeneratedWeekItems(ownerType, ownerId, weekStart);
   const restoreRemoved = () => restoreCalendarWeekItems(ownerType, ownerId, weekStart, removedGenerated);
   try {
@@ -258,14 +258,14 @@ export async function generateWeeklyCalendarSchedule(
       resolved.preset,
       messages,
       resolved.regexes,
-      { characterName: `日历:${resolved.ownerName}` },
+      { characterName: `日曆:${resolved.ownerName}` },
       { appId: "calendar", appTags: ["calendar"] },
     );
 
     const items = parseScheduleLines(rawText, weekStart);
     if (items.length === 0) {
       restoreRemoved();
-      return { success: false, error: "日历生成结果为空，或格式无法解析。" };
+      return { success: false, error: "日曆生成結果為空，或格式無法解析。" };
     }
 
     cloneWeekPlanWithManualEdits(ownerType, ownerId, weekStart, items);
@@ -273,7 +273,7 @@ export async function generateWeeklyCalendarSchedule(
   } catch (error) {
     restoreRemoved();
     const err = error as ChatEngineError | Error;
-    return { success: false, error: err?.message || "生成日历失败" };
+    return { success: false, error: err?.message || "生成日曆失敗" };
   }
 }
 
@@ -283,7 +283,7 @@ export async function previewCalendarPromptPayload(
   weekStart: string,
 ): Promise<{ messages: LLMMessage[]; characterName: string; model: string; presetName: string }> {
   if (ownerType !== "character") {
-    throw new Error("用户日程不支持 AI 生成预览。");
+    throw new Error("使用者日程不支援 AI 生成預覽。");
   }
   const resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart);
   const weekDates = getWeekDates(weekStart);
@@ -301,9 +301,9 @@ export async function previewCalendarPromptPayload(
   const apiMessages = previewMessagesForApi(resolved.apiConfig, resolved.preset, messages);
   return {
     messages: apiMessages,
-    characterName: `日历:${resolved.ownerName}`,
+    characterName: `日曆:${resolved.ownerName}`,
     model: resolved.apiConfig.defaultModel,
-    presetName: resolved.preset?.name ?? "(无预设)",
+    presetName: resolved.preset?.name ?? "(無預設)",
   };
 }
 

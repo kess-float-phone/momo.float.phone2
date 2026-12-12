@@ -113,7 +113,7 @@ function pollScheduledPosts() {
     if (isGenerating) return;
     const now = Date.now();
     const contacts = loadChatContacts();
-    // 用户关掉自动发帖的角色：跳过调度（评论/点赞/手动立即发帖不受此开关影响）
+    // 使用者關掉自動發帖的角色：跳過排程（評論/點贊/手動立即發帖不受此開關影響）
     const disabledIds = new Set(loadMomentsConfig().autoPostDisabledCharacterIds);
     for (const contact of contacts) {
         if (disabledIds.has(contact.characterId)) continue;
@@ -150,7 +150,7 @@ async function processImmediatePostQueue() {
     // Notify UI globally
     if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("moments-immediate-post-done"));
-        window.dispatchEvent(new CustomEvent("global-notice", { detail: "朋友圈发帖完成" }));
+        window.dispatchEvent(new CustomEvent("global-notice", { detail: "朋友圈發帖完成" }));
     }
 }
 
@@ -307,7 +307,7 @@ async function triggerAIPost(characterId: string): Promise<void> {
         // Append trigger instruction
         llmMessages.push({
             role: "user",
-            content: "请发一条朋友圈。",
+            content: "請發一條朋友圈。",
             _debugMeta: { marker: "moments_trigger" },
         });
 
@@ -332,7 +332,7 @@ async function triggerAIPost(characterId: string): Promise<void> {
         const parsed = parseMomentPostResponse(postText);
         if (!parsed) return;
 
-        // 内容去重：生图前先判重，命中直接丢弃（防止同一内容经多路径重复入库）
+        // 內容去重：生圖前先判重，命中直接丟棄（防止同一內容經多路徑重複入庫）
         if (findRecentDuplicateMomentPost({
             authorType: "character",
             authorId: characterId,
@@ -346,7 +346,7 @@ async function triggerAIPost(characterId: string): Promise<void> {
         const contacts = loadChatContacts();
         const visibility = contacts.map(c => c.characterId);
 
-        // 先入库再生图：帖子立即可见，生图慢/超时/页面被杀都不会丢帖
+        // 先入庫再生圖：帖子立即可見，生圖慢/超時/頁面被殺都不會丟帖
         const post = addMomentPost({
             authorType: "character",
             authorId: characterId,
@@ -510,7 +510,7 @@ async function generateNPCReactionsViaLLM(
     };
 
     // Parse NPC likes
-    const likeMatch = responseText.match(/\[NPC点赞\]\s*([\s\S]*?)\s*\[\/NPC点赞\]/);
+    const likeMatch = responseText.match(/\[NPC點贊\]\s*([\s\S]*?)\s*\[\/NPC點贊\]/);
     if (likeMatch) {
         const likeNames = likeMatch[1].split(/[,，]/).map(n => n.trim()).filter(Boolean);
         const posts = loadMomentPosts();
@@ -529,8 +529,8 @@ async function generateNPCReactionsViaLLM(
         }
     }
 
-    // Parse NPC comments (supports "昵称: 内容" and "昵称 回复 被回复者: 内容")
-    const commentMatch = responseText.match(/\[NPC评论\]\s*([\s\S]*?)\s*\[\/NPC评论\]/);
+    // Parse NPC comments (supports "暱稱: 內容" and "暱稱 回覆 被回覆者: 內容")
+    const commentMatch = responseText.match(/\[NPC評論\]\s*([\s\S]*?)\s*\[\/NPC評論\]/);
     const commentBlock = commentMatch ? commentMatch[1] : "";
 
     const npcCommentsCreated: MomentComment[] = [];
@@ -617,8 +617,8 @@ async function generateNPCReactionsViaLLM(
         let npcCommentBatchOffset = 0;
         const nextNpcCommentCreatedAt = () => new Date(npcCommentBatchStart + npcCommentBatchOffset++).toISOString();
         for (const line of lines) {
-            // Try "昵称 回复 被回复者: 内容" format first
-            const replyMatch = line.match(/^(.+?)\s+回复\s+(.+?)\s*[:：]\s*(.+)$/);
+            // Try "暱稱 回覆 被回覆者: 內容" format first
+            const replyMatch = line.match(/^(.+?)\s+回覆\s+(.+?)\s*[:：]\s*(.+)$/);
             if (replyMatch) {
                 const name = replyMatch[1].trim();
                 const replyToName = replyMatch[2].trim();
@@ -644,7 +644,7 @@ async function generateNPCReactionsViaLLM(
                 continue;
             }
 
-            // Standard "昵称: 内容" format
+            // Standard "暱稱: 內容" format
             const colonIdx = line.indexOf(":");
             const colonIdx2 = line.indexOf("：");
             const idx = colonIdx >= 0 && colonIdx2 >= 0
@@ -659,15 +659,15 @@ async function generateNPCReactionsViaLLM(
             const { actor, displayName } = resolveGeneratedMomentActor(name, "npc");
             if (!isGeneratedActorAllowed(actor)) continue;
 
-            // Check for inline [回复 xxx] tag
+            // Check for inline [回覆 xxx] tag
             let inlineReplyName: string | undefined;
-            const inlineMatch = content.match(/\[回复\s+(.+?)\]\s*/);
+            const inlineMatch = content.match(/\[回覆\s+(.+?)\]\s*/);
             if (inlineMatch) {
                 inlineReplyName = inlineMatch[1].trim();
-                content = content.replace(inlineMatch[0], "").replace(/\[\/回复[）)\]]*\]?/g, "").trim();
+                content = content.replace(inlineMatch[0], "").replace(/\[\/回覆[）)\]]*\]?/g, "").trim();
             }
 
-            // Build reply fields if [回复 xxx] was found
+            // Build reply fields if [回覆 xxx] was found
             const replyFields: Record<string, unknown> = {};
             if (inlineReplyName) {
                 const replyTarget = resolveNpcReplyTarget(inlineReplyName);
@@ -766,7 +766,7 @@ async function generateAIComment(post: MomentPost, character: Character): Promis
     }
 
     const cleaned = commentText
-        .replace(/\[评论\]|\[\/评论\]/g, "")
+        .replace(/\[評論\]|\[\/評論\]/g, "")
         .replace(/^["\s]+|["\s]+$/g, "")
         .trim();
 
@@ -776,11 +776,11 @@ async function generateAIComment(post: MomentPost, character: Character): Promis
     const chars = loadCharacters();
     const existingComments = getVisibleMomentCommentsForCharacter(post, character.id, loadMomentComments(post.id));
 
-    // Check if the AI wants to reply to a specific commenter: [回复 昵称] 内容
-    const replyMatch = /^\[回复\s*(.+?)\]\s*(.+)/s.exec(cleaned);
+    // Check if the AI wants to reply to a specific commenter: [回覆 暱稱] 內容
+    const replyMatch = /^\[回覆\s*(.+?)\]\s*(.+)/s.exec(cleaned);
     if (replyMatch) {
         const replyToName = replyMatch[1].trim();
-        const replyContent = replyMatch[2].replace(/\[\/回复[）)\]]*\]?/g, "").trim();
+        const replyContent = replyMatch[2].replace(/\[\/回覆[）)\]]*\]?/g, "").trim();
         if (replyContent) {
             let replyToAuthorType: "user" | "character" | "npc" = "npc";
             let replyToAuthorId = replyToName;
@@ -864,8 +864,8 @@ async function generateTargetedNPCReply(
     llmMessages.push(await buildMomentSnapshotMessage(post, character.id, apiConfig, "moments_npc_reply_data", {
         triggeringCommentIds: [triggeringComment.id],
         prefixLines: [
-            `当前扮演的NPC：${targetNpcName}`,
-            "以下是这条朋友圈当前在界面上的完整样子。你只需要判断这个NPC是否要回复“本次新互动”里直接回复自己的那条内容。",
+            `當前扮演的NPC：${targetNpcName}`,
+            "以下是這條朋友圈當前在介面上的完整樣子。你只需要判斷這個NPC是否要回復“本次新互動”裡直接回復自己的那條內容。",
             "",
         ],
     }));
@@ -891,7 +891,7 @@ async function generateTargetedNPCReply(
         .replace(/^["\s]+|["\s]+$/g, "")
         .trim();
 
-    if (!cleaned || cleaned.includes("[不回复]")) return false;
+    if (!cleaned || cleaned.includes("[不回覆]")) return false;
 
     const userName = getUserName(character.id);
     addMomentComment({
@@ -968,19 +968,19 @@ async function triggerCharacterReply(
     }
 
     // Parse response
-    if (replyText.includes("[不回复]")) {
+    if (replyText.includes("[不回覆]")) {
         return false;
     }
 
-    // Match [回复 "原文"] 内容 or [回复 昵称] 内容
-    const replyPattern = /\[回复\s+(.+?)\]\s*(.+?)(?=\[\/回复|\[回复|$)/g;
+    // Match [回覆 "原文"] 內容 or [回覆 暱稱] 內容
+    const replyPattern = /\[回覆\s+(.+?)\]\s*(.+?)(?=\[\/回覆|\[回覆|$)/g;
     let match: RegExpExecArray | null;
     let repliedAny = false;
     let repliedToUser = false;
 
     while ((match = replyPattern.exec(replyText)) !== null) {
         const replyToName = match[1].trim();
-        const content = match[2].replace(/\[\/回复[）)\]]*\]?/g, "").trim();
+        const content = match[2].replace(/\[\/回覆[）)\]]*\]?/g, "").trim();
         if (!content) continue;
 
         // Resolve replyTo fields
@@ -1153,19 +1153,19 @@ export function parseMomentPostResponse(rawText: string): {
     const blockMatch = rawText.match(/\[朋友圈\]\s*([\s\S]*?)\s*\[\/朋友圈\]/);
     const text = blockMatch ? blockMatch[1] : rawText;
 
-    const explicitPhotoMatch = text.match(/\[照片[:：]\s*(使用参考图|不使用参考图)\s*[:：]\s*([\s\S]*?)\]/);
+    const explicitPhotoMatch = text.match(/\[照片[:：]\s*(使用參考圖|不使用參考圖)\s*[:：]\s*([\s\S]*?)\]/);
     const legacyPhotoMatch = explicitPhotoMatch ? null : text.match(/\[照片[:：]\s*([\s\S]*?)\]/);
     const photoDescription = explicitPhotoMatch
         ? explicitPhotoMatch[2].trim()
         : legacyPhotoMatch ? legacyPhotoMatch[1].trim() : undefined;
     const photoUseReferenceImage = explicitPhotoMatch
-        ? explicitPhotoMatch[1] === "使用参考图"
+        ? explicitPhotoMatch[1] === "使用參考圖"
         : legacyPhotoMatch
-            ? /(?:自拍|对镜拍|selfie)/i.test(photoDescription || "")
+            ? /(?:自拍|對鏡拍|selfie)/i.test(photoDescription || "")
             : false;
 
     const content = text
-        .replace(/\[照片[:：]\s*(?:使用参考图|不使用参考图)\s*[:：]\s*[\s\S]*?\]/g, "")
+        .replace(/\[照片[:：]\s*(?:使用參考圖|不使用參考圖)\s*[:：]\s*[\s\S]*?\]/g, "")
         .replace(/\[照片[:：]\s*[\s\S]*?\]/g, "")
         .replace(/\[朋友圈\]|\[\/朋友圈\]/g, "")
         .trim();
@@ -1178,8 +1178,8 @@ export function parseMomentPostResponse(rawText: string): {
 // ── Helpers ──
 
 /**
- * 生图后台任务：帖子已先入库（photoGenerationStatus: "pending"），图片生成完再补挂。
- * 失败/超时/中断只把状态标为 failed（卡片上可手动重试），绝不影响帖子本身。
+ * 生圖後臺任務：帖子已先入庫（photoGenerationStatus: "pending"），圖片生成完再補掛。
+ * 失敗/超時/中斷只把狀態標為 failed（卡片上可手動重試），絕不影響帖子本身。
  */
 export function attachMomentPhotoInBackground(
     postId: string,
@@ -1198,12 +1198,12 @@ export function attachMomentPhotoInBackground(
             aborted = isAbortError(error);
             errorMessage = error instanceof Error ? error.message : String(error);
         }
-        const reason = errorMessage || "生图配置未启用或生成失败";
+        const reason = errorMessage || "生圖配置未啟用或生成失敗";
         updateMomentPost(postId, photoUrl
             ? { photoUrl, photoGenerationStatus: "generated", photoGenerationError: undefined }
             : { photoGenerationStatus: "failed", photoGenerationError: reason });
         dispatchMomentsUpdated();
-        // 失败时只在当下弹一次提示（卡片上不再挂红字），中断不算失败
+        // 失敗時只在當下彈一次提示（卡片上不再掛紅字），中斷不算失敗
         if (!photoUrl && !aborted) dispatchMomentPhotoGenerationFailed(reason);
     })();
 }
@@ -1288,7 +1288,7 @@ function formatMomentCommentLine(
             comment.replyToAuthorName,
         )
         : (comment.replyToAuthorName || "某人");
-    return `${authorName} 回复 ${replyTargetName}：${comment.content}`;
+    return `${authorName} 回覆 ${replyTargetName}：${comment.content}`;
 }
 
 function buildMomentUiSnapshot(
@@ -1318,12 +1318,12 @@ function buildMomentUiSnapshot(
         });
 
     const parts: string[] = [];
-    parts.push(options?.snapshotTitle || "<朋友圈界面快照>");
-    parts.push(`发帖人：${authorName}`);
+    parts.push(options?.snapshotTitle || "<朋友圈介面快照>");
+    parts.push(`發帖人：${authorName}`);
     parts.push(`正文：${post.content}`);
-    if (post.location) parts.push(`地点：${post.location}`);
-    if (post.photoUrl) parts.push("配图：见附图");
-    else if (post.photoDescription) parts.push(`配图：${post.photoDescription}`);
+    if (post.location) parts.push(`地點：${post.location}`);
+    if (post.photoUrl) parts.push("配圖：見附圖");
+    else if (post.photoDescription) parts.push(`配圖：${post.photoDescription}`);
     const likes = characterId
         ? getVisibleMomentLikesForCharacter(post, characterId, post.likes)
         : post.likes;
@@ -1331,13 +1331,13 @@ function buildMomentUiSnapshot(
         const likeNames = likes.map((like) =>
             resolveMomentAuthorName(like.authorType, like.authorId, userName, chars, like.authorName)
         );
-        parts.push(`点赞：${likeNames.join("，")}`);
+        parts.push(`點贊：${likeNames.join("，")}`);
     }
 
     parts.push("");
-    parts.push("评论区：");
+    parts.push("評論區：");
     if (commentThreads.length === 0) {
-        parts.push("- 暂无评论");
+        parts.push("- 暫無評論");
     } else {
         for (const { root, replies } of commentThreads) {
             const rootLabel = commentIndexMap.get(root.id) || root.id;
@@ -1354,7 +1354,7 @@ function buildMomentUiSnapshot(
         const triggeringComments = comments.filter(comment => triggeringSet.has(comment.id));
         if (triggeringComments.length > 0) {
             parts.push("");
-            parts.push("本次新互动：");
+            parts.push("本次新互動：");
             for (const comment of triggeringComments) {
                 const label = commentIndexMap.get(comment.id) || comment.id;
                 parts.push(`- [${label}] ${formatMomentCommentLine(comment, userName, chars)}`);
@@ -1362,7 +1362,7 @@ function buildMomentUiSnapshot(
         }
     }
 
-    parts.push("</朋友圈界面快照>");
+    parts.push("</朋友圈介面快照>");
     return parts.join("\n");
 }
 
@@ -1463,7 +1463,7 @@ async function executeReactionTask(task: PendingReaction) {
             const character = chars.find(c => c.id === task.characterId);
             if (!character) return;
             await generateNPCReactionsViaLLM(post, character);
-            if (isUserPost) sendBrowserNotification("朋友圈", { body: "有新的NPC互动" });
+            if (isUserPost) sendBrowserNotification("朋友圈", { body: "有新的NPC互動" });
             break;
         }
         case "ai_comment": {
@@ -1476,9 +1476,9 @@ async function executeReactionTask(task: PendingReaction) {
             }
             const didComment = await generateAIComment(post, character);
             if (isUserPost && didComment) {
-                sendBrowserNotification("朋友圈", { body: `${character.name} 评论了你的动态` });
+                sendBrowserNotification("朋友圈", { body: `${character.name} 評論了你的動態` });
             } else if (isUserPost && didLike) {
-                sendBrowserNotification("朋友圈", { body: `${character.name} 赞了你的朋友圈` });
+                sendBrowserNotification("朋友圈", { body: `${character.name} 讚了你的朋友圈` });
             }
             break;
         }
@@ -1491,7 +1491,7 @@ async function executeReactionTask(task: PendingReaction) {
             if (visibleTriggeringComments.length === 0) return;
             const replyChar = chars.find(c => c.id === task.characterId);
             const didReply = await triggerCharacterReply(post, task.characterId, visibleTriggeringComments);
-            if (didReply) sendBrowserNotification("朋友圈", { body: `${replyChar?.name || "角色"} 回复了你的评论` });
+            if (didReply) sendBrowserNotification("朋友圈", { body: `${replyChar?.name || "角色"} 回覆了你的評論` });
             break;
         }
         case "npc_reply": {
@@ -1503,7 +1503,7 @@ async function executeReactionTask(task: PendingReaction) {
                 : undefined;
             if (!triggeringComment) return;
             const didReply = await generateTargetedNPCReply(post, ownerChar, triggeringComment, task.targetNpcName);
-            if (didReply) sendBrowserNotification("朋友圈", { body: `${task.targetNpcName} 回复了你的评论` });
+            if (didReply) sendBrowserNotification("朋友圈", { body: `${task.targetNpcName} 回覆了你的評論` });
             break;
         }
     }
@@ -1534,15 +1534,15 @@ export async function previewMomentsPostPrompt(characterId: string): Promise<Mom
     // Append trigger instruction
     llmMessages.push({
         role: "user",
-        content: "请发一条朋友圈。",
+        content: "請發一條朋友圈。",
         _debugMeta: { marker: "moments_trigger" },
     });
 
     return {
         messages: apiConfig ? previewMessagesForApi(apiConfig, preset, llmMessages) : llmMessages,
         characterName: character.name,
-        model: apiConfig?.defaultModel ?? "(未绑定)",
-        presetName: preset?.name ?? "(无预设)",
+        model: apiConfig?.defaultModel ?? "(未繫結)",
+        presetName: preset?.name ?? "(無預設)",
     };
 }
 
@@ -1568,8 +1568,8 @@ export async function previewMomentsCommentPrompt(characterId: string, postId: s
     return {
         messages: apiConfig ? previewMessagesForApi(apiConfig, preset, llmMessages) : llmMessages,
         characterName: character.name,
-        model: apiConfig?.defaultModel ?? "(未绑定)",
-        presetName: preset?.name ?? "(无预设)",
+        model: apiConfig?.defaultModel ?? "(未繫結)",
+        presetName: preset?.name ?? "(無預設)",
     };
 }
 
@@ -1591,8 +1591,8 @@ export async function previewMomentsNPCPrompt(characterId: string, postId: strin
     return {
         messages: result.apiConfig ? previewMessagesForApi(result.apiConfig, result.preset, result.messages) : result.messages,
         characterName: character.name,
-        model: result.apiConfig?.defaultModel ?? "(未绑定)",
-        presetName: result.preset?.name ?? "(无预设)",
+        model: result.apiConfig?.defaultModel ?? "(未繫結)",
+        presetName: result.preset?.name ?? "(無預設)",
     };
 }
 
@@ -1623,7 +1623,7 @@ export async function previewMomentsReplyPrompt(characterId: string, postId: str
     return {
         messages: apiConfig ? previewMessagesForApi(apiConfig, preset, llmMessages) : llmMessages,
         characterName: character.name,
-        model: apiConfig?.defaultModel ?? "(未绑定)",
-        presetName: preset?.name ?? "(无预设)",
+        model: apiConfig?.defaultModel ?? "(未繫結)",
+        presetName: preset?.name ?? "(無預設)",
     };
 }

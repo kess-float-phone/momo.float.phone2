@@ -5,8 +5,8 @@ import { getCurrentAccount } from "@/lib/server/account-auth";
 import { encodeSupabaseFilter, formatSupabaseRestError, getSupabaseServerConfig, supabaseRestFetch } from "@/lib/server/supabase-rest";
 import { isSelfHostedModeEnabled } from "@/lib/self-hosting";
 
-// 联机房间：建房/加入/关房/踢人。消息本体不经过这里（浏览器直连
-// Supabase Realtime broadcast），本路由只管房间元数据与准入控制。
+// 聯機房間：建房/加入/關房/踢人。訊息本體不經過這裡（瀏覽器直連
+// Supabase Realtime broadcast），本路由只管房間後設資料與准入控制。
 
 type RoomRow = {
   id: string;
@@ -67,29 +67,29 @@ async function closeStaleRooms(): Promise<void> {
 export async function POST(request: NextRequest) {
   try {
     if (isSelfHostedModeEnabled()) {
-      return NextResponse.json({ ok: false, error: "联机房间需要账号系统（联机模式），单机模式暂不支持。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "聯機房間需要賬號系統（聯機模式），單機模式暫不支援。" }, { status: 400 });
     }
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "服务端未配置 Supabase。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "服務端未配置 Supabase。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号再使用联机功能。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號再使用聯機功能。" }, { status: 401 });
     }
     if (account.status === "disabled") {
-      return NextResponse.json({ ok: false, error: "当前账号已被停用。" }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "當前賬號已被停用。" }, { status: 403 });
     }
 
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
     const action = String(body.action ?? "").trim();
     const namespace = normalizeNamespace(body.namespace);
     if (!namespace) {
-      return NextResponse.json({ ok: false, error: "namespace 无效。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "namespace 無效。" }, { status: 400 });
     }
 
     if (action === "create") {
       await closeStaleRooms();
-      // 同命名空间下同一用户只保留一个开放房间：旧房自动关闭
+      // 同命名空間下同一使用者只保留一個開放房間：舊房自動關閉
       await supabaseRestFetch(
         `online_rooms?namespace=eq.${encodeSupabaseFilter(namespace)}&host_user_id=eq.${encodeSupabaseFilter(account.id)}&status=eq.open`,
         { method: "PATCH", body: JSON.stringify({ status: "closed", closed_at: new Date().toISOString(), updated_at: new Date().toISOString() }) },
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       const title = String(body.title ?? "").slice(0, 80);
       const meta = body.meta && typeof body.meta === "object" && !Array.isArray(body.meta) ? body.meta as Record<string, unknown> : {};
       if (JSON.stringify(meta).length > 4000) {
-        return NextResponse.json({ ok: false, error: "meta 过大（上限 4000 字符）。" }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "meta 過大（上限 4000 字元）。" }, { status: 400 });
       }
 
       for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -126,27 +126,27 @@ export async function POST(request: NextRequest) {
         if (insert.ok) {
           return NextResponse.json({ ok: true, room: publicRoom(insert.data[0] ?? row, account.id) });
         }
-        // 房号撞车（部分唯一索引冲突）才重试，其他错误直接抛
+        // 房號撞車（部分唯一索引衝突）才重試，其他錯誤直接拋
         if (!/duplicate|unique/i.test(insert.error)) {
           return NextResponse.json({ ok: false, error: insert.error }, { status: 500 });
         }
       }
-      return NextResponse.json({ ok: false, error: "房号分配失败，请重试。" }, { status: 500 });
+      return NextResponse.json({ ok: false, error: "房號分配失敗，請重試。" }, { status: 500 });
     }
 
     if (action === "join") {
       const code = String(body.code ?? "").trim().toUpperCase();
       if (!/^[A-Z0-9]{4}$/.test(code)) {
-        return NextResponse.json({ ok: false, error: "房号格式不对（4 位字母数字）。" }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "房號格式不對（4 位字母數字）。" }, { status: 400 });
       }
       const found = await supabaseRestFetch<RoomRow[]>(
         `online_rooms?namespace=eq.${encodeSupabaseFilter(namespace)}&code=eq.${encodeSupabaseFilter(code)}&status=eq.open&select=${ROOM_COLUMNS}&limit=1`,
       );
       if (!found.ok) return NextResponse.json({ ok: false, error: found.error }, { status: 500 });
       const room = found.data[0];
-      if (!room) return NextResponse.json({ ok: false, error: "房间不存在或已关闭。" }, { status: 404 });
+      if (!room) return NextResponse.json({ ok: false, error: "房間不存在或已關閉。" }, { status: 404 });
       if ((room.banned_user_ids ?? []).includes(account.id)) {
-        return NextResponse.json({ ok: false, error: "你已被房主移出该房间。" }, { status: 403 });
+        return NextResponse.json({ ok: false, error: "你已被房主移出該房間。" }, { status: 403 });
       }
       return NextResponse.json({ ok: true, room: publicRoom(room, account.id) });
     }
@@ -159,9 +159,9 @@ export async function POST(request: NextRequest) {
       );
       if (!found.ok) return NextResponse.json({ ok: false, error: found.error }, { status: 500 });
       const room = found.data[0];
-      if (!room) return NextResponse.json({ ok: false, error: "房间不存在。" }, { status: 404 });
+      if (!room) return NextResponse.json({ ok: false, error: "房間不存在。" }, { status: 404 });
       if (room.host_user_id !== account.id) {
-        return NextResponse.json({ ok: false, error: "只有房主可以执行该操作。" }, { status: 403 });
+        return NextResponse.json({ ok: false, error: "只有房主可以執行該操作。" }, { status: 403 });
       }
 
       if (action === "close") {
@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) {
 
       const targetId = String(body.userId ?? "").trim();
       if (!targetId || targetId === account.id) {
-        return NextResponse.json({ ok: false, error: "userId 无效。" }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "userId 無效。" }, { status: 400 });
       }
       const banned = Array.from(new Set([...(room.banned_user_ids ?? []), targetId])).slice(0, 200);
       await supabaseRestFetch(`online_rooms?id=eq.${encodeSupabaseFilter(roomId)}`, {

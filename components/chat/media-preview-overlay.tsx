@@ -16,8 +16,8 @@ const ACTION_BUTTON_STYLE: CSSProperties = {
 };
 
 /**
- * 全屏媒体预览层：图片（或未生成时的文字描述）+ 下方操作按钮排。
- * 聊天、朋友圈、小卷共用——聊天流里不放常驻小按钮，保存/重新生成都收在这里。
+ * 全屏媒體預覽層：圖片（或未生成時的文字描述）+ 下方操作按鈕排。
+ * 聊天、朋友圈、小卷共用——聊天流裡不放常駐小按鈕，儲存/重新生成都收在這裡。
  */
 export function MediaPreviewOverlay({
     imageUrl,
@@ -34,7 +34,7 @@ export function MediaPreviewOverlay({
     regenerating?: boolean;
     onClose: () => void;
 }) {
-    // 保存要重新拉一次图片，慢网络下会卡一下——按钮上给个状态
+    // 儲存要重新拉一次圖片，慢網路下會卡一下——按鈕上給個狀態
     const [saving, setSaving] = useState(false);
     if (typeof document === "undefined") return null;
     return createPortal(
@@ -70,7 +70,7 @@ export function MediaPreviewOverlay({
                         }}
                         style={ACTION_BUTTON_STYLE}
                     >
-                        {saving ? "保存中…" : "保存图片"}
+                        {saving ? "儲存中…" : "儲存圖片"}
                     </button>
                 )}
                 {onRegenerate && (

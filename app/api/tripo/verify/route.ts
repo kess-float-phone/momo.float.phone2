@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
     if (data.code === 0) {
       return NextResponse.json({ ok: true, balance: data.data?.balance });
     }
-    return NextResponse.json({ ok: false, error: data.message || "验证失败" });
+    return NextResponse.json({ ok: false, error: data.message || "驗證失敗" });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e.message });
   }

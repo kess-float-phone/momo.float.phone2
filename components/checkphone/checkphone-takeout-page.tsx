@@ -20,7 +20,7 @@ type CheckPhoneTakeoutPageProps = {
   onBack: () => void;
 };
 
-const TAKEOUT_TABS = ["美食", "饮品", "商超", "药品", "其他"] as const;
+const TAKEOUT_TABS = ["美食", "飲品", "商超", "藥品", "其他"] as const;
 const TAKEOUT_FILTERS = ["全部", ...TAKEOUT_TABS] as const;
 
 type TakeoutFilter = (typeof TAKEOUT_FILTERS)[number];
@@ -210,7 +210,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
           }}
         >
           <Search size={16} />
-          <span>{payload?.headerTitle || "搜索我的订单"}</span>
+          <span>{payload?.headerTitle || "搜尋我的訂單"}</span>
         </div>
         <div style={{ display: "flex", gap: "16px", marginLeft: "4px" }}>
           <button
@@ -231,7 +231,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
             }}
           >
             <RotateCcw size={18} strokeWidth={2} className={loading ? "cp-spin" : ""} />
-            <span>刷新</span>
+            <span>重新整理</span>
           </button>
           <button
             type="button"
@@ -258,7 +258,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">正在刷新外卖</span>
+          <span className="cp-refresh-indicator-text">正在重新整理外賣</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -266,18 +266,18 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
       )}
 
       <div className="cp-takeout-body" style={{ marginTop: 0 }}>
-        {!loaded && <div className="cp-takeout-status">正在同步订单...</div>}
+        {!loaded && <div className="cp-takeout-status">正在同步訂單...</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-takeout-status cp-empty-copy">
-            <p>暂无外卖内容</p>
-            <span className="cp-takeout-hint">点刷新同步最近订单</span>
+            <p>暫無外賣內容</p>
+            <span className="cp-takeout-hint">點重新整理同步最近訂單</span>
           </div>
         )}
 
         {error ? (
           <CheckPhoneDebugErrorCard
-            title="暂时无法解析外卖内容。"
+            title="暫時無法解析外賣內容。"
             error={error}
             debugParseMode={debugParseMode}
             debugParseError={debugParseError}
@@ -291,14 +291,14 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
           <>
             <section className="cp-takeout-hero">
               <div className="cp-takeout-hero-copy">
-                <h2>外卖</h2>
-                <p>生活的片段，藏在每一单里。</p>
+                <h2>外賣</h2>
+                <p>生活的片段，藏在每一單裡。</p>
               </div>
 
               <div
                 className="cp-takeout-tabs"
                 role="tablist"
-                aria-label="外卖分类"
+                aria-label="外賣分類"
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
@@ -328,8 +328,8 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
 
             {visibleOrders.length === 0 ? (
               <div className="cp-takeout-status">
-                <p>这个分类下暂时没有订单。</p>
-                <span className="cp-takeout-hint">切换上方分类，或刷新同步最近订单。</span>
+                <p>這個分類下暫時沒有訂單。</p>
+                <span className="cp-takeout-hint">切換上方分類，或重新整理同步最近訂單。</span>
               </div>
             ) : (
           <div className="cp-takeout-list">
@@ -353,10 +353,10 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
                   <div className="cp-takeout-order-price">{formatAmount(order.amount)}</div>
                 </div>
                 <div className="cp-takeout-order-footer">
-                  <div className="cp-takeout-order-time">下单: {formatTakeoutTime(order.createdAt)}</div>
+                  <div className="cp-takeout-order-time">下單: {formatTakeoutTime(order.createdAt)}</div>
                   <div className="cp-takeout-order-actions">
                     <div className="cp-takeout-btn">更多</div>
-                    <div className="cp-takeout-btn cp-takeout-btn-primary">再来一单</div>
+                    <div className="cp-takeout-btn cp-takeout-btn-primary">再來一單</div>
                   </div>
                 </div>
               </button>
@@ -374,24 +374,24 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
                   <ChevronLeft size={24} strokeWidth={2.5} />
                 </button>
                 <div style={{ display: 'flex', gap: '16px' }}>
-                  <button type="button" style={{ fontSize: 'calc(14px*var(--app-text-scale,1))', fontWeight: 500 }}>联系客服</button>
+                  <button type="button" style={{ fontSize: 'calc(14px*var(--app-text-scale,1))', fontWeight: 500 }}>聯絡客服</button>
                 </div>
               </div>
 
               <div className="cp-takeout-detail-status-header">
-                {activeOrder.status === "已完成" ? "订单已完成" :
-                 activeOrder.status === "已取消" ? "订单已取消" : activeOrder.status}
+                {activeOrder.status === "已完成" ? "訂單已完成" :
+                 activeOrder.status === "已取消" ? "訂單已取消" : activeOrder.status}
                 <div style={{ fontSize: 'calc(13px*var(--app-text-scale,1))', color: '#666', marginTop: '4px', fontWeight: 'normal' }}>
-                  感谢您对我们的信任，期待再次光临。
+                  感謝您對我們的信任，期待再次光臨。
                 </div>
               </div>
 
               <div className="cp-takeout-detail-actions">
                 <button type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>更多</button>
-                <button type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>申请售后</button>
-                <button type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>联系商家</button>
-                <button type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>致电骑手</button>
-                <button type="button" className="cp-takeout-btn cp-takeout-btn-primary" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>再来一单</button>
+                <button type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>申請售後</button>
+                <button type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>聯絡商家</button>
+                <button type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>致電騎手</button>
+                <button type="button" className="cp-takeout-btn cp-takeout-btn-primary" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>再來一單</button>
               </div>
 
               <div className="cp-takeout-detail-card">
@@ -417,16 +417,16 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
                 </div>
 
                 <div className="cp-takeout-detail-fee">
-                  <span>打包费</span>
+                  <span>打包費</span>
                   <span>¥1</span>
                 </div>
                 <div className="cp-takeout-detail-fee">
-                  <span>配送费</span>
-                  <span>免配送费</span>
+                  <span>配送費</span>
+                  <span>免配送費</span>
                 </div>
 
                 <div className="cp-takeout-detail-total">
-                  实付款 <strong>{formatAmount(activeOrder.amount)}</strong>
+                  實付款 <strong>{formatAmount(activeOrder.amount)}</strong>
                 </div>
               </div>
 
@@ -434,13 +434,13 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
                 <div className="cp-takeout-detail-section">
                   {activeOrder.scenario && (
                     <>
-                      <h4>情境记录</h4>
+                      <h4>情境記錄</h4>
                       <p style={{ marginBottom: '16px' }}><CheckPhoneBilingualText text={activeOrder.scenario} tone="takeout" /></p>
                     </>
                   )}
                   {activeOrder.innerVoice && (
                     <>
-                      <h4>心声</h4>
+                      <h4>心聲</h4>
                       <p><CheckPhoneBilingualText text={activeOrder.innerVoice} tone="takeout" /></p>
                     </>
                   )}
@@ -449,14 +449,14 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
 
               {activeOrder.note ? (
                 <div className="cp-takeout-detail-section">
-                  <h4>订单备注</h4>
+                  <h4>訂單備註</h4>
                   <p><CheckPhoneBilingualText text={activeOrder.note} tone="takeout" /></p>
                 </div>
               ) : null}
 
               {activeOrder.review ? (
                 <div className="cp-takeout-detail-section">
-                  <h4>评价</h4>
+                  <h4>評價</h4>
                   <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-start' }}>
                     <StickyNote size={14} style={{ marginTop: 2, flexShrink: 0, color: '#999' }} />
                     <p><CheckPhoneBilingualText text={activeOrder.review} tone="takeout" /></p>
@@ -470,10 +470,10 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空外卖内容？"
-          message="确认后会清空这位角色已生成的外卖缓存。之后重新刷新时，不会再带入旧内容。"
+          title="清空外賣內容？"
+          message="確認後會清空這位角色已生成的外賣快取。之後重新重新整理時，不會再帶入舊內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

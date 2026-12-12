@@ -11,7 +11,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/solid";
 
-/* 三条粗横条的实心菜单图标，与实心图标集的笔画粗细一致 */
+/* 三條粗橫條的實心選單圖示，與實心圖示集的筆畫粗細一致 */
 function SolidMenuIcon({ size = 17 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -22,7 +22,7 @@ function SolidMenuIcon({ size = 17 }: { size?: number }) {
   );
 }
 
-/* 粗笔画「‹」返回图标，笔画粗细与菜单横条一致 */
+/* 粗筆畫「‹」返回圖示，筆畫粗細與選單橫條一致 */
 function SolidBackIcon({ size = 17 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -205,9 +205,9 @@ function formatStoryTime(iso: string): string {
 
 const CSS_EXAMPLE = STORY_CSS_EXAMPLE;
 const STORY_THEMES = [
-  { id: "paper", color: "#94a3b8", name: "纸白" },
-  { id: "warm", color: "#b89870", name: "手账" },
-  { id: "night", color: "#3a4560", name: "夜读" },
+  { id: "paper", color: "#94a3b8", name: "紙白" },
+  { id: "warm", color: "#b89870", name: "手賬" },
+  { id: "night", color: "#3a4560", name: "夜讀" },
   { id: "ink", color: "#1a1a1a", name: "水墨" },
   { id: "rose", color: "#d4889a", name: "玫瑰" },
   { id: "sage", color: "#7a9a6a", name: "青苔" },
@@ -215,11 +215,11 @@ const STORY_THEMES = [
 
 function getStoryPreview(messages: StoryMessage[]): string {
   const last = messages[messages.length - 1];
-  if (!last) return "从这里开始新的剧情。";
+  if (!last) return "從這裡開始新的劇情。";
   const source = last.renderedContent || last.rawContent || "";
   // Strip HTML tags and collapse whitespace for preview text
   const text = source.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  return text.slice(0, 60) || "继续上次的场景。";
+  return text.slice(0, 60) || "繼續上次的場景。";
 }
 
 function resizeStoryComposerTextarea(el: HTMLTextAreaElement) {
@@ -232,7 +232,7 @@ type StoryComposerAppendRequest = {
   text: string;
 };
 
-const STORY_GENERATION_STATUS = ["整理场景", "续写剧情", "打磨对白", "写入故事"];
+const STORY_GENERATION_STATUS = ["整理場景", "續寫劇情", "打磨對白", "寫入故事"];
 const STORY_INITIAL_LOAD = 10;
 const STORY_LOAD_MORE_COUNT = 10;
 
@@ -265,7 +265,7 @@ function StoryGeneratingIndicator({
         </div>
       </div>
       <div className="story-bubble-wrap">
-        <div className="story-bubble story-generating-bubble" aria-label="正在生成剧情">
+        <div className="story-bubble story-generating-bubble" aria-label="正在生成劇情">
           <span className="story-generating-copy">{status}</span>
           <span className="story-generating-dots" aria-hidden="true">
             <i />
@@ -321,8 +321,8 @@ const StoryComposer = memo(function StoryComposer({
   const [quickPanelOpen, setQuickPanelOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const lastAppendIdRef = useRef<number | null>(null);
-  // 记录输入框最近一次选区/光标：点快捷选项时按钮会抢走焦点，
-  // 这时 selectionStart 已经不可靠，用这个 ref 兜底
+  // 記錄輸入框最近一次選區/游標：點快捷選項時按鈕會搶走焦點，
+  // 這時 selectionStart 已經不可靠，用這個 ref 兜底
   const lastSelectionRef = useRef<{ start: number; end: number } | null>(null);
 
   const rememberSelection = (el: HTMLTextAreaElement) => {
@@ -334,7 +334,7 @@ const StoryComposer = memo(function StoryComposer({
     const start = Math.min(sel ? sel.start : draft.length, draft.length);
     const end = Math.max(start, Math.min(sel ? sel.end : draft.length, draft.length));
     const nextDraft = draft.slice(0, start) + option + draft.slice(end);
-    // 光标落点：左边=插入内容之前；中间=成对符号正中（单字符视作末尾）；右边=插入内容之后
+    // 游標落點：左邊=插入內容之前；中間=成對符號正中（單字元視作末尾）；右邊=插入內容之後
     const caretOffset = quickInputCursor === "left"
       ? 0
       : quickInputCursor === "right"
@@ -382,7 +382,7 @@ const StoryComposer = memo(function StoryComposer({
   return (
     <div className="story-composer" data-quick-input={quickInputEnabled ? "true" : undefined}>
       {quickInputEnabled && quickPanelOpen && quickInputOptions.length > 0 ? (
-        <div className="story-quick-panel" role="toolbar" aria-label="快捷输入面板">
+        <div className="story-quick-panel" role="toolbar" aria-label="快捷輸入面板">
           {quickInputOptions.map((option, index) => (
             <button
               key={`${index}-${option}`}
@@ -402,7 +402,7 @@ const StoryComposer = memo(function StoryComposer({
         data-playing={voicePlaying ? "true" : undefined}
         onClick={onPlayNext}
         disabled={voicePlaying}
-        aria-label="播放下一句角色对白"
+        aria-label="播放下一句角色對白"
         title="播放下一句"
       >
         <span aria-hidden="true">{voicePlaying ? "…" : "▶"}</span>
@@ -416,7 +416,7 @@ const StoryComposer = memo(function StoryComposer({
         onClick={onContinue}
         disabled={isGenerating}
       >
-        续写
+        續寫
       </button>
       {quickInputEnabled ? (
         <button
@@ -425,9 +425,9 @@ const StoryComposer = memo(function StoryComposer({
           data-open={quickPanelOpen ? "true" : undefined}
           onClick={() => setQuickPanelOpen((open) => !open)}
           aria-expanded={quickPanelOpen}
-          aria-label={quickPanelOpen ? "收起快捷输入面板" : "展开快捷输入面板"}
+          aria-label={quickPanelOpen ? "收起快捷輸入面板" : "展開快捷輸入面板"}
         >
-          输入
+          輸入
         </button>
       ) : null}
       {autoReadingEnabled ? (
@@ -438,9 +438,9 @@ const StoryComposer = memo(function StoryComposer({
             data-reading={autoReading ? "true" : undefined}
             onClick={onToggleAutoReading}
             disabled={!autoReading && !canAutoRead}
-            aria-label={autoReading ? "停止自动阅读" : "从最新角色消息开始自动阅读"}
+            aria-label={autoReading ? "停止自動閱讀" : "從最新角色訊息開始自動閱讀"}
           >
-            {autoReading ? "停止" : "自动"}
+            {autoReading ? "停止" : "自動"}
           </button>
           <button
             type="button"
@@ -448,11 +448,11 @@ const StoryComposer = memo(function StoryComposer({
             data-expanded={currentReadExpanded ? "true" : undefined}
             onClick={onCurrentReadControl}
             disabled={!canAutoRead}
-            aria-label={currentReadExpanded ? "从当前位置开始自动阅读" : "展开当前位置阅读按钮"}
-            title="从当前位置开始阅读"
+            aria-label={currentReadExpanded ? "從當前位置開始自動閱讀" : "展開當前位置閱讀按鈕"}
+            title="從當前位置開始閱讀"
           >
             <BookOpenIcon width={14} height={14} aria-hidden="true" />
-            {currentReadExpanded ? <span>从当前位置开始阅读</span> : null}
+            {currentReadExpanded ? <span>從當前位置開始閱讀</span> : null}
           </button>
         </>
       ) : null}
@@ -474,13 +474,13 @@ const StoryComposer = memo(function StoryComposer({
             submit();
           }
         }}
-        placeholder="你该怎么回应"
+        placeholder="你該怎麼回應"
       />
       <button
         className={`story-send-btn${isGenerating ? " is-generating" : ""}`}
         onClick={submit}
-        aria-label={isGenerating ? "停止剧情生成" : "发送剧情输入"}
-        title={isGenerating ? "停止剧情生成" : "发送剧情输入"}
+        aria-label={isGenerating ? "停止劇情生成" : "傳送劇情輸入"}
+        title={isGenerating ? "停止劇情生成" : "傳送劇情輸入"}
         disabled={!isGenerating && !draft.trim()}
       >
         {isGenerating ? <StopIcon width={17} height={17} /> : <PaperAirplaneIcon width={17} height={17} className="story-send-icon" />}
@@ -492,7 +492,7 @@ const StoryComposer = memo(function StoryComposer({
 export function StoryApp({ onClose }: StoryAppProps) {
   const [ready, setReady] = useState(false);
   const [, setStorageVersion] = useState(0);
-  // 公用方案仓库版本：仓库内容变化（设置页/小卷工具写入）时刷新方案相关 UI
+  // 公用方案倉庫版本：倉庫內容變化（設定頁/小卷工具寫入）時重新整理方案相關 UI
   const [schemeRepoVersion, setSchemeRepoVersion] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [floatingPhoneOpen, setFloatingPhoneOpen] = useState(false);
@@ -509,11 +509,11 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const [customCssDraft, setCustomCssDraft] = useState("");
   const [foldTagsDraft, setFoldTagsDraft] = useState("");
   const [contextExcludedTagsDraft, setContextExcludedTagsDraft] = useState("");
-  // 生成状态按会话记录：避免在 A 会话生成时切到 B 会话也显示"正在生成"
+  // 生成狀態按會話記錄：避免在 A 會話生成時切到 B 會話也顯示"正在生成"
   const [generatingSessionIds, setGeneratingSessionIds] = useState<ReadonlySet<string>>(() => new Set());
-  // 抽屉滑动手势用 ref 而不是 state：手指按住时 touchmove 每帧都在触发，
-  // 逐帧 setState 会让整个剧情页以事件频率重渲染（iOS 上拉到顶/底按住不动时
-  // 表现为持续的重排/闪烁）
+  // 抽屜滑動手勢用 ref 而不是 state：手指按住時 touchmove 每幀都在觸發，
+  // 逐幀 setState 會讓整個劇情頁以事件頻率重渲染（iOS 上拉到頂/底按住不動時
+  // 表現為持續的重排/閃爍）
   const dragStartXRef = useRef<number | null>(null);
   const dragDeltaXRef = useRef(0);
   const [activeMessageId, setActiveMessageId] = useState<string | null>(null);
@@ -535,10 +535,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const cacheRefreshKeyRef = useRef<string | null>(null);
   const composerAppendIdRef = useRef(0);
   const loadMoreRestoreRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
-  // ── 设置页往返的滚动位置恢复 ──
-  // 设置页会整体卸载 story-stage（提前 return 渲染设置页），返回后是全新 DOM，
-  // scrollTop 归零表现为"一进设置再回来就跳回顶部"。这里在 onScroll 里持续记录
-  // 位置，返回时写回；设置期间切换角色或消息数量变化则放弃恢复、贴到底部。
+  // ── 設定頁往返的滾動位置恢復 ──
+  // 設定頁會整體解除安裝 story-stage（提前 return 渲染設定頁），返回後是全新 DOM，
+  // scrollTop 歸零表現為"一進設定再回來就跳回頂部"。這裡在 onScroll 裡持續記錄
+  // 位置，返回時寫回；設定期間切換角色或訊息數量變化則放棄恢復、貼到底部。
   const stageScrollMemoRef = useRef(0);
   const settingsOpenSnapshotRef = useRef<{ sessionId: string; messageCount: number } | null>(null);
   const messagesLengthRef = useRef(0);
@@ -572,7 +572,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     () => sessions.find((session) => session.id === activeSessionId) || null,
     [sessions, activeSessionId]
   );
-  const storyDisplayName = activeGroup?.name || currentCharacter?.name || "剧情";
+  const storyDisplayName = activeGroup?.name || currentCharacter?.name || "劇情";
   const storyAvatar = ownerMainSession?.storyAvatar || currentCharacter?.avatar || "";
   const uiPrefs = currentSession?.uiPrefs || {};
   const customFontSource = uiPrefs.customFontDataUrl || uiPrefs.customFontUrl || "";
@@ -583,7 +583,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     ? `@font-face{font-family:"StoryCustomFont";src:url(${JSON.stringify(customFontSource)});font-display:swap;}`
     : "";
   const storySettings: StoryCharacterSettings = currentSession?.settings || {};
-  // 方案定义统一来自公用仓库（所有角色共享），角色设置里只有“启用哪一个”
+  // 方案定義統一來自公用倉庫（所有角色共享），角色設定裡只有“啟用哪一個”
   const schemeRepo: StorySchemeRepository = useMemo(
     () => loadStorySchemeRepository(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -620,7 +620,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     ? loadChatMessages(floatingChatSession.id).filter((item) => item.role === "user" || item.role === "assistant").slice(-30)
     : [], [floatingChatSession, floatingChatVersion]);
   const floatingChatContext = useMemo(() => floatingChatMessages.map((message) => {
-    const name = message.role === "user" ? (userIdentity?.name || "用户") : (currentCharacter?.name || "角色");
+    const name = message.role === "user" ? (userIdentity?.name || "使用者") : (currentCharacter?.name || "角色");
     const text = message.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     return `${new Date(message.createdAt).toLocaleString()} ${name}：${text}`;
   }).join("\n"), [currentCharacter?.name, floatingChatMessages, userIdentity?.name]);
@@ -745,7 +745,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     return () => window.removeEventListener("story-session-css-updated", onCSSUpdate);
   }, [activeSessionId]);
 
-  // Listen for story tail scheme updates from 小卷 (剧情方案套件)
+  // Listen for story tail scheme updates from 小卷 (劇情方案套件)
   useEffect(() => {
     const onSettingsUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail;
@@ -757,7 +757,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     return () => window.removeEventListener("story-session-settings-updated", onSettingsUpdate);
   }, []);
 
-  // 公用方案仓库变化（设置页保存/小卷工具写入/迁移）时刷新方案相关 UI
+  // 公用方案倉庫變化（設定頁儲存/小卷工具寫入/遷移）時重新整理方案相關 UI
   useEffect(() => {
     const onRepoUpdate = () => {
       setSchemeRepoVersion((value) => value + 1);
@@ -769,24 +769,24 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
   const autoBottomLockRef = useRef(true);
   const foldToggleSuppressUntilRef = useRef(0);
-  // 段落编辑期间：贴底锁必须关掉，否则编辑框自适应高度每次变化都会被
-  // ResizeObserver 拽到底部（表现为"一打字就滚到底"）
+  // 段落編輯期間：貼底鎖必須關掉，否則編輯框自適應高度每次變化都會被
+  // ResizeObserver 拽到底部（表現為"一打字就滾到底"）
   const editingMessageIdRef = useRef<string | null>(null);
   useEffect(() => {
     editingMessageIdRef.current = editingMessageId;
     if (editingMessageId) autoBottomLockRef.current = false;
   }, [editingMessageId]);
-  // 编辑草稿放 ref、textarea 非受控：逐键 setState 会让 React 回写 value，
-  // 中文输入法下 iOS 会光标错位；逐键改 style.height 又会触发 iOS 自动滚动。
-  // 高度自适应改由纯 CSS 镜像（.story-grow-wrap::after）完成，打字零 JS 干预。
+  // 編輯草稿放 ref、textarea 非受控：逐鍵 setState 會讓 React 回寫 value，
+  // 中文輸入法下 iOS 會游標錯位；逐鍵改 style.height 又會觸發 iOS 自動滾動。
+  // 高度自適應改由純 CSS 映象（.story-grow-wrap::after）完成，打字零 JS 干預。
   const editingDraftRef = useRef("");
   const scrollStoryToBottom = useCallback(() => {
-    if (editingMessageIdRef.current) return; // 段落编辑期间任何路径都不允许自动贴底
+    if (editingMessageIdRef.current) return; // 段落編輯期間任何路徑都不允許自動貼底
     const node = scrollRef.current;
     if (!node) return;
-    // 已经贴底（或 iOS 橡皮筋回弹超出底部）时不再强写 scrollTop：
-    // 否则 ResizeObserver → 贴底 → scroll 事件 → 再贴底会形成每帧循环，
-    // 并和 iOS 的回弹动画互相打架
+    // 已經貼底（或 iOS 橡皮筋回彈超出底部）時不再強寫 scrollTop：
+    // 否則 ResizeObserver → 貼底 → scroll 事件 → 再貼底會形成每幀迴圈，
+    // 並和 iOS 的回彈動畫互相打架
     if (node.scrollHeight - node.scrollTop - node.clientHeight < 1) return;
     const prevBehavior = node.style.scrollBehavior;
     node.style.scrollBehavior = "auto";
@@ -828,7 +828,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     let frame = 0;
     const observer = new ResizeObserver(() => {
       if (performance.now() < foldToggleSuppressUntilRef.current) return;
-      if (editingMessageIdRef.current) return; // 编辑中不自动贴底
+      if (editingMessageIdRef.current) return; // 編輯中不自動貼底
       if (!autoBottomLockRef.current) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(scrollStoryToBottom);
@@ -894,12 +894,12 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const speed = Math.max(12, Math.min(120, uiPrefs.autoReadingSpeed ?? DEFAULT_AUTO_READING_SPEED));
     const previousScrollBehavior = node.style.getPropertyValue("scroll-behavior");
     const previousScrollBehaviorPriority = node.style.getPropertyPriority("scroll-behavior");
-    // iOS PWA 会让 CSS smooth scrolling 和逐帧 scrollTop 互相抢位置。
+    // iOS PWA 會讓 CSS smooth scrolling 和逐幀 scrollTop 互相搶位置。
     node.style.setProperty("scroll-behavior", "auto", "important");
     let frame = 0;
     let previousTime = performance.now();
-    // Safari 会把不足 1px 的 scrollTop 写入取整；单独累计目标位置后再写整数，
-    // 慢速（默认每帧约 0.6px）也能稳定前进。
+    // Safari 會把不足 1px 的 scrollTop 寫入取整；單獨累計目標位置後再寫整數，
+    // 慢速（預設每幀約 0.6px）也能穩定前進。
     let desiredScrollTop = node.scrollTop;
     const tick = (time: number) => {
       const maxScrollTop = Math.max(0, node.scrollHeight - node.clientHeight);
@@ -953,7 +953,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     messagesLengthRef.current = messages.length;
   }, [messages.length]);
 
-  // 从剧情设置页返回：把滚动位置恢复到进设置之前停留的地方
+  // 從劇情設定頁返回：把滾動位置恢復到進設定之前停留的地方
   useLayoutEffect(() => {
     if (settingsOpen) {
       settingsOpenSnapshotRef.current = {
@@ -969,8 +969,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const contentChanged = snapshot.sessionId !== activeSessionIdRef.current
       || snapshot.messageCount !== messagesLengthRef.current;
     if (contentChanged) {
-      // 设置期间切换了角色或有新消息：贴到底部看最新内容（贴底 effect 在设置
-      // 打开期间已按旧依赖跑过空转，返回时不会再触发，需要在这里补一次）
+      // 設定期間切換了角色或有新訊息：貼到底部看最新內容（貼底 effect 在設定
+      // 開啟期間已按舊依賴跑過空轉，返回時不會再觸發，需要在這裡補一次）
       autoBottomLockRef.current = true;
       scrollStoryToBottom();
       const stickTimers = [80, 300, 800].map((delay) => window.setTimeout(() => {
@@ -980,10 +980,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
     }
     const target = stageScrollMemoRef.current;
     if (target <= 0) return;
-    autoBottomLockRef.current = false; // 恢复期间不要被贴底逻辑拽走
-    // .story-stage 的 CSS scroll-behavior:smooth 会把 scrollTop 赋值变成
-    // 平滑滚动动画（表现为"返回后看着页面从顶部一路滑下来"，很晕）。
-    // 恢复期间用内联样式强制瞬时定位，全部校正结束后再交还给 CSS。
+    autoBottomLockRef.current = false; // 恢復期間不要被貼底邏輯拽走
+    // .story-stage 的 CSS scroll-behavior:smooth 會把 scrollTop 賦值變成
+    // 平滑滾動動畫（表現為"返回後看著頁面從頂部一路滑下來"，很暈）。
+    // 恢復期間用內聯樣式強制瞬時定位，全部校正結束後再交還給 CSS。
     node.style.scrollBehavior = "auto";
     let done = false;
     let cancelled = false;
@@ -999,11 +999,11 @@ export function StoryApp({ onClose }: StoryAppProps) {
       node.scrollTop = Math.min(target, max);
     };
     apply();
-    // iOS 上刚挂载的容器同帧写 scrollTop 偶发不生效；rAF 回调仍在首帧
-    // 绘制前执行，补写一次确保用户看到的第一帧就是目标位置
+    // iOS 上剛掛載的容器同幀寫 scrollTop 偶發不生效；rAF 回撥仍在首幀
+    // 繪製前執行，補寫一次確保使用者看到的第一幀就是目標位置
     requestAnimationFrame(apply);
-    // 状态栏/小剧场 iframe 高度异步确定，内容高度随后会变，补几次校正；
-    // 校正期间保持瞬时定位，最后一次校正结束后才还原平滑滚动
+    // 狀態列/小劇場 iframe 高度非同步確定，內容高度隨後會變，補幾次校正；
+    // 校正期間保持瞬時定位，最後一次校正結束後才還原平滑滾動
     [80, 300, 800].forEach((delay, index) => timers.push(window.setTimeout(() => {
       if (cancelled) return;
       apply();
@@ -1015,7 +1015,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       timers.forEach((id) => window.clearTimeout(id));
       restoreBehavior();
     };
-    // 用户一动手（触摸/滚轮）就停止校正，避免和手动滚动打架
+    // 使用者一動手（觸控/滾輪）就停止校正，避免和手動滾動打架
     node.addEventListener("pointerdown", cancel, { capture: true, once: true });
     node.addEventListener("wheel", cancel, { capture: true, once: true, passive: true });
     return () => {
@@ -1058,8 +1058,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const activeAssistantMessages = messages.filter((message) => message.role === "assistant");
     if (activeAssistantMessages.length === 0) return;
 
-    // 配置解析可能抛错（如绑定的 API 配置已被删除）；这里在渲染 effect 里，
-    // 抛出去会让整个剧情页白屏，所以失败时跳过缓存刷新，错误留到发送时提示
+    // 配置解析可能拋錯（如繫結的 API 配置已被刪除）；這裡在渲染 effect 裡，
+    // 丟擲去會讓整個劇情頁白屏，所以失敗時跳過快取重新整理，錯誤留到傳送時提示
     let signature: { regexSignature: string; parserVersion: number };
     try {
       signature = getStoryRenderSignature(activeCharacterId);
@@ -1119,8 +1119,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
         cacheRefreshKeyRef.current = null;
       }
     };
-    // 依赖用 id/foldTags 原始值而不是 session 对象：会话缓存归一化会更换对象
-    // 引用，按对象依赖会让本 effect 在无关渲染中反复重跑
+    // 依賴用 id/foldTags 原始值而不是 session 物件：會話快取歸一化會更換物件
+    // 引用，按物件依賴會讓本 effect 在無關渲染中反覆重跑
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, activeCharacterId, currentSession?.id, currentSession?.foldTags, messages, isGenerating]);
 
@@ -1233,8 +1233,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
   }
 
   function storyChapterTitle(session: StorySession, branchIndex: number): string {
-    if ((session.branchId || "main") === "main") return "主线";
-    return `分线${branchIndex}「${session.branchName || `分线剧情 ${branchIndex}`}」`;
+    if ((session.branchId || "main") === "main") return "主線";
+    return `分線${branchIndex}「${session.branchName || `分線劇情 ${branchIndex}`}」`;
   }
 
   function buildStoryTxt(session: StorySession, chapterTitle: string, includeBookTitle = true): string {
@@ -1250,7 +1250,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
   }
 
   function safeStoryFilename(value: string): string {
-    return value.replace(/[\\/:*?"<>|]/g, "-").slice(0, 60) || "剧情";
+    return value.replace(/[\\/:*?"<>|]/g, "-").slice(0, 60) || "劇情";
   }
 
   function handleExportStorySession(sessionId: string) {
@@ -1261,7 +1261,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const chapterTitle = storyChapterTitle(session, branchIndex);
     const blob = new Blob([buildStoryTxt(session, chapterTitle)], { type: "text/plain;charset=utf-8" });
     void downloadFile(blob, `${safeStoryFilename(storyDisplayName)}-${safeStoryFilename(chapterTitle)}.txt`)
-      .catch((error) => alert(error instanceof Error ? error.message : "导出失败"));
+      .catch((error) => alert(error instanceof Error ? error.message : "匯出失敗"));
   }
 
   function handleExportAllStories() {
@@ -1271,12 +1271,12 @@ export function StoryApp({ onClose }: StoryAppProps) {
       if ((session.branchId || "main") !== "main") branchIndex += 1;
       return { session, title: storyChapterTitle(session, Math.max(1, branchIndex)) };
     });
-    const directory = ["目录", ...chapters.map((chapter) => chapter.title)].join("\n");
+    const directory = ["目錄", ...chapters.map((chapter) => chapter.title)].join("\n");
     const sections = chapters.map((chapter) => buildStoryTxt(chapter.session, chapter.title, false));
     const text = [`《${storyDisplayName}》`, directory, ...sections].join("\n\n\n====================\n\n\n");
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    void downloadFile(blob, `${safeStoryFilename(storyDisplayName)}-全部剧情.txt`)
-      .catch((error) => alert(error instanceof Error ? error.message : "导出失败"));
+    void downloadFile(blob, `${safeStoryFilename(storyDisplayName)}-全部劇情.txt`)
+      .catch((error) => alert(error instanceof Error ? error.message : "匯出失敗"));
   }
 
   function handleQuickStoryCreate() {
@@ -1296,8 +1296,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
       baseSession,
     });
     const prompt = quickStoryIndependent
-      ? `这是一个独立的新剧情，不继承主线上下文。请由${storyDisplayName}自然开启一个全新的见面场景。`
-      : `当前剧情已经结束，请结合最近上下文，由${storyDisplayName}自然开启一段新的见面剧情。`;
+      ? `這是一個獨立的新劇情，不繼承主線上下文。請由${storyDisplayName}自然開啟一個全新的見面場景。`
+      : `當前劇情已經結束，請結合最近上下文，由${storyDisplayName}自然開啟一段新的見面劇情。`;
     const next = updateStorySession(session.id, { autoStartPrompt: prompt, autoStartRequestedAt: now.toISOString() }) || session;
     setQuickStoryOpen(false);
     setQuickStoryIndependent(false);
@@ -1314,7 +1314,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (!activeCharacterId || !segment.text.trim()) return false;
 
     if (!uiPrefs.voiceEnabled) {
-      showVoiceNotice("请先在剧情语音中开启语音");
+      showVoiceNotice("請先在劇情語音中開啟語音");
       return false;
     }
 
@@ -1328,7 +1328,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
     const voiceConfig = resolveVoiceConfig(activeCharacterId, "story");
     if (!voiceConfig || !voiceConfig.enableTTS) {
-      showVoiceNotice("请先在配置绑定中为剧情绑定可用的语音方案");
+      showVoiceNotice("請先在配置繫結中為劇情繫結可用的語音方案");
       return false;
     }
 
@@ -1347,7 +1347,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         if (blob) cacheStoryVoice(cacheKey, blob);
       }
       if (requestId !== voiceRequestIdRef.current) return false;
-      if (!blob) throw new Error("语音服务没有返回音频");
+      if (!blob) throw new Error("語音服務沒有返回音訊");
 
       const playback = playAudioBlobViaMediaElement(blob);
       voicePlaybackRef.current = playback;
@@ -1355,7 +1355,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       return requestId === voiceRequestIdRef.current;
     } catch (error) {
       if (requestId === voiceRequestIdRef.current) {
-        showVoiceNotice(error instanceof Error ? error.message : "语音播放失败，请检查语音配置");
+        showVoiceNotice(error instanceof Error ? error.message : "語音播放失敗，請檢查語音配置");
       }
       return false;
     } finally {
@@ -1392,19 +1392,19 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
   const handlePlayNextStoryVoice = useCallback(async () => {
     if (!uiPrefs.voiceEnabled) {
-      showVoiceNotice("请先在剧情语音中开启语音");
+      showVoiceNotice("請先在劇情語音中開啟語音");
       return;
     }
     if (playingVoiceSegmentId) return;
     const segments = collectStoryVoiceSegments();
     if (segments.length === 0) {
-      showVoiceNotice("当前页面还没有可播放的角色对白");
+      showVoiceNotice("當前頁面還沒有可播放的角色對白");
       return;
     }
 
     let index = voiceSequenceIndexRef.current;
     if (index >= segments.length) {
-      const restart = window.confirm("已经播放完，是否从头开始？");
+      const restart = window.confirm("已經播放完，是否從頭開始？");
       if (!restart) return;
       index = 0;
       voiceSequenceIndexRef.current = 0;
@@ -1467,7 +1467,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         parserVersion: result.parserVersion,
       });
       if (activeSessionIdRef.current === sessionId) {
-        setMessages(loadStoryMessages(sessionId)); // 按会话从存储重读，杜绝跨会话串消息
+        setMessages(loadStoryMessages(sessionId)); // 按會話從儲存重讀，杜絕跨會話串訊息
       }
       setStorageVersion((value) => value + 1);
 
@@ -1490,7 +1490,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       }
     } catch (error) {
       if (!isCurrentGeneration() || isAbortLikeError(error)) return;
-      const errText = error instanceof Error ? error.message : "剧情生成失败，请稍后再试。";
+      const errText = error instanceof Error ? error.message : "劇情生成失敗，請稍後再試。";
       const systemMessage = pushStoryMessage({
         sessionId,
         role: "system",
@@ -1508,7 +1508,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     }
   }
 
-  // 私聊邀请/快捷新分线进入后，由角色直接开场；提示只参与本次生成，不渲染成用户气泡。
+  // 私聊邀請/快捷新分線進入後，由角色直接開場；提示只參與本次生成，不渲染成使用者氣泡。
   useEffect(() => {
     const session = currentSession;
     const prompt = session?.autoStartPrompt?.trim();
@@ -1568,7 +1568,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       }
     }).catch((error) => {
       if (!isCurrentGeneration() || isAbortLikeError(error)) return;
-      const text = error instanceof Error ? error.message : "剧情自动开场失败，请点击续写重试。";
+      const text = error instanceof Error ? error.message : "劇情自動開場失敗，請點選續寫重試。";
       pushStoryMessage({ sessionId, role: "system", rawContent: text, renderedContent: text });
       if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
       setStorageVersion((value) => value + 1);
@@ -1583,13 +1583,13 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const storySessionId = activeSessionId;
     const characterId = activeCharacterId;
     const characterName = currentCharacter?.name || "角色";
-    const userName = userIdentity?.name || "用户";
+    const userName = userIdentity?.name || "使用者";
     setFloatingChatDraft("");
     setFloatingChatGenerating(true);
     try {
       await hydrateChatStorage();
       const chatSession = activeGroup ? floatingChatSession : createOrGetSession(characterId);
-      if (!chatSession) throw new Error("若没有群聊建议先建一个群聊");
+      if (!chatSession) throw new Error("若沒有群聊建議先建一個群聊");
       pushChatMessage({ sessionId: chatSession.id, role: "user", content: text, origin: "story_floating_phone" });
       setFloatingChatVersion((value) => value + 1);
 
@@ -1597,7 +1597,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       const replyLines: string[] = [];
       if (activeGroup) {
         const results = await generateGroupChatCompletion(chatSession, history, undefined, { appTags: ["group_chat", "text"] });
-        if (!results.length) throw new Error("群聊没有返回可显示的聊天内容");
+        if (!results.length) throw new Error("群聊沒有返回可顯示的聊天內容");
         results.forEach((result) => {
           const parsed = parseAIResponse(result.responseText, []);
           const parts = parsed.parts.length ? parsed.parts : [{ content: result.responseText }];
@@ -1619,7 +1619,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       } else {
         const completion = await generateChatCompletion(chatSession, history, { appTags: ["chat", "text"], appId: "chat" });
         const rawReply = flattenCompletionResult(completion).trim();
-        if (!rawReply) throw new Error("角色没有返回可显示的聊天内容");
+        if (!rawReply) throw new Error("角色沒有返回可顯示的聊天內容");
         const previousState = [...history].reverse().find((item) => item.stateValues?.length)?.stateValues || [];
         const parsed = parseAIResponse(rawReply, previousState);
         const parts = parsed.parts.length ? parsed.parts : [{ content: rawReply }];
@@ -1640,7 +1640,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
       const stamp = new Date().toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
       const transcript = [
-        `【线上聊天 · ${stamp}】`,
+        `【線上聊天 · ${stamp}】`,
         `${userName}：${text}`,
         ...replyLines,
       ].join("\n");
@@ -1648,11 +1648,11 @@ export function StoryApp({ onClose }: StoryAppProps) {
         pushStoryMessage({ sessionId: storySessionId, role: "system", rawContent: transcript, renderedContent: transcript });
         if (activeSessionIdRef.current === storySessionId) setMessages(loadStoryMessages(storySessionId));
       }
-      // 这轮聊天就在悬浮小手机里完成，用户已经看过，不在剧情 APP 外保留未读红点。
+      // 這輪聊天就在懸浮小手機裡完成，使用者已經看過，不在劇情 APP 外保留未讀紅點。
       markChatSessionRead(chatSession.id);
       setFloatingChatVersion((value) => value + 1);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "悬浮聊天发送失败";
+      const message = error instanceof Error ? error.message : "懸浮聊天傳送失敗";
       const chatSession = floatingChatSession || loadChatSessions().find((item) => item.contactId === characterId && !item.isGroup);
       if (chatSession) pushChatMessage({ sessionId: chatSession.id, role: "system", content: `⚠️ ${message}` });
       setFloatingChatVersion((value) => value + 1);
@@ -1683,7 +1683,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const dragStartX = dragStartXRef.current;
     const dragDeltaX = dragDeltaXRef.current;
     if (dragStartX == null) return;
-    // 从右边缘向左滑进入完整剧情设置页
+    // 從右邊緣向左滑進入完整劇情設定頁
     const screenW = typeof window !== "undefined" ? window.innerWidth : 400;
     if (dragStartX > screenW - 32 && dragDeltaX < -54) {
       setSettingsOpen(true);
@@ -1749,7 +1749,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
   }
   function handleStoryEditStart(msg: StoryMessage) {
     setEditingMessageId(msg.id);
-    setEditingContent(msg.rawContent); // 仅作为非受控 textarea 的初始值
+    setEditingContent(msg.rawContent); // 僅作為非受控 textarea 的初始值
     editingDraftRef.current = msg.rawContent;
     setActiveMessageId(null);
   }
@@ -1761,7 +1761,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     try {
       const { regexes } = getStoryRenderSignature(activeCharacterId);
       if (regexes.length > 0) {
-        const macroEngine = new MacroEngine(currentCharacter?.name ?? "", userIdentity?.name ?? "用户");
+        const macroEngine = new MacroEngine(currentCharacter?.name ?? "", userIdentity?.name ?? "使用者");
         newRawContent = applyEditOutputRegex(newRawContent, regexes, { macroEngine, activeTags: ["story"] });
       }
     } catch {
@@ -1806,8 +1806,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
     setMessages(contextMessages);
     setActiveMessageId(null);
     setStorageVersion(v => v + 1);
-    // 重试会截掉一条长消息，内容变矮时浏览器把滚动位置钳回新底部，
-    // 看起来像"页面跳到上面"；这里主动贴底，让视线落在生成指示器上
+    // 重試會截掉一條長訊息，內容變矮時瀏覽器把滾動位置鉗回新底部，
+    // 看起來像"頁面跳到上面"；這裡主動貼底，讓視線落在生成指示器上
     autoBottomLockRef.current = true;
     requestAnimationFrame(() => scrollStoryToBottom());
     markGenerating(sessionId, true);
@@ -1838,7 +1838,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       setStorageVersion(v => v + 1);
     } catch (error) {
       if (!isCurrentGeneration() || isAbortLikeError(error)) return;
-      const errText = error instanceof Error ? error.message : "重试失败，请稍后再试。";
+      const errText = error instanceof Error ? error.message : "重試失敗，請稍後再試。";
       const systemMessage = pushStoryMessage({ sessionId, role: "system", rawContent: errText, renderedContent: errText });
       if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
       setStorageVersion(v => v + 1);
@@ -1849,7 +1849,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     }
   }
 
-  // 快捷输入面板：选项与光标位置来自公用仓库中当前角色选中的方案；选项全空时回落默认符号
+  // 快捷輸入面板：選項與游標位置來自公用倉庫中當前角色選中的方案；選項全空時回落預設符號
   const activeQuickInputScheme = resolveActiveQuickInputScheme(uiPrefs, schemeRepo);
   const quickInputOptionsRaw = activeQuickInputScheme.options.filter((item) => item.trim());
   const quickInputOptions = quickInputOptionsRaw.length > 0 ? quickInputOptionsRaw : STORY_DEFAULT_QUICK_INPUT_OPTIONS;
@@ -1865,7 +1865,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
             <div className="story-header-safe-area" />
             <div className="story-header-content">
               <div className="story-header-left">
-                <button className="story-top-btn" onClick={onClose} aria-label="关闭剧情模式">
+                <button className="story-top-btn" onClick={onClose} aria-label="關閉劇情模式">
                   <SolidBackIcon size={16} />
                 </button>
               </div>
@@ -1879,8 +1879,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
               <div className="story-empty story-empty-panel">
                 <BookOpenIcon width={30} height={30} opacity={0.45} />
                 <div>
-                  <div className="story-empty-title">还没有角色卡</div>
-                  <div className="story-empty-desc">请先创建或导入角色卡，再进入剧情 APP 开始故事。</div>
+                  <div className="story-empty-title">還沒有角色卡</div>
+                  <div className="story-empty-desc">請先建立或匯入角色卡，再進入劇情 APP 開始故事。</div>
                 </div>
                 <button className="story-empty-action" onClick={onClose}>
                   返回
@@ -1908,7 +1908,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
           groups={storyGroups}
           ownerSessions={ownerSessions}
           activeSessionId={activeSessionId}
-          userName={userIdentity?.name || "用户"}
+          userName={userIdentity?.name || "使用者"}
           uiPrefs={uiPrefs}
           settings={storySettings}
           schemeRepo={schemeRepo}
@@ -1947,9 +1947,9 @@ export function StoryApp({ onClose }: StoryAppProps) {
               const rebuilt = rebuildStorySessionRenderCache(activeCharacterId, currentSession.id, { sessionFoldTags: currentSession.foldTags });
               setMessages(rebuilt);
               setStorageVersion((value) => value + 1);
-              alert(`缓存重建完成，${rebuilt.length} 条消息已更新`);
+              alert(`快取重建完成，${rebuilt.length} 條訊息已更新`);
             } catch (error) {
-              alert(error instanceof Error ? error.message : "缓存重建失败，请检查 API 绑定配置");
+              alert(error instanceof Error ? error.message : "快取重建失敗，請檢查 API 繫結配置");
             }
           }}
         />
@@ -1981,12 +1981,12 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
       <div className="story-shell-inner" ref={shellInnerRef}>
 
-        {/* ====== 固定顶部标题栏 ====== */}
+        {/* ====== 固定頂部標題欄 ====== */}
         <div className="story-header">
           <div className="story-header-safe-area" />
           <div className="story-header-content">
             <div className="story-header-left">
-              <button className="story-top-btn" onClick={onClose} aria-label="关闭剧情模式">
+              <button className="story-top-btn" onClick={onClose} aria-label="關閉劇情模式">
                 <SolidBackIcon size={16} />
               </button>
               <div className="story-header-person">
@@ -1996,13 +1996,13 @@ export function StoryApp({ onClose }: StoryAppProps) {
             </div>
             <div className="story-header-center" />
             <div className="story-header-right" style={{ gap: 8 }}>
-              <button className="story-top-btn" onClick={() => setQuickStoryOpen(true)} aria-label="快捷进入新剧情">
+              <button className="story-top-btn" onClick={() => setQuickStoryOpen(true)} aria-label="快捷進入新劇情">
                 <PlusIcon width={16} height={16} />
               </button>
-              <button className="story-top-btn" onClick={() => setCssModalOpen(true)} aria-label="页面样式">
+              <button className="story-top-btn" onClick={() => setCssModalOpen(true)} aria-label="頁面樣式">
                 <PaintBrushIcon width={16} height={16} />
               </button>
-              <button className="story-top-btn" onClick={() => setSettingsOpen(true)} aria-label="打开剧情设置">
+              <button className="story-top-btn" onClick={() => setSettingsOpen(true)} aria-label="開啟劇情設定">
                 <SolidMenuIcon size={16} />
               </button>
             </div>
@@ -2014,7 +2014,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
           ref={scrollRef}
           onScroll={(event) => {
             const node = event.currentTarget;
-            stageScrollMemoRef.current = node.scrollTop; // 持续记录，供设置页返回时恢复
+            stageScrollMemoRef.current = node.scrollTop; // 持續記錄，供設定頁返回時恢復
             if (performance.now() < foldToggleSuppressUntilRef.current) return;
             const distanceFromBottom = node.scrollHeight - node.scrollTop - node.clientHeight;
             autoBottomLockRef.current = distanceFromBottom <= 12;
@@ -2022,7 +2022,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         >
           <div className="story-stage-inner">
             
-            {/* ====== 顶部信息阅读卡片 ====== */}
+            {/* ====== 頂部資訊閱讀卡片 ====== */}
             <div className="story-meta">
               <div className="story-meta-layout">
                 <div className="story-meta-cover">
@@ -2030,20 +2030,20 @@ export function StoryApp({ onClose }: StoryAppProps) {
                     <img src={storyAvatar} alt="cover" />
                   ) : (
                     <div className="story-meta-cover-fallback" aria-hidden="true">
-                      <span className="story-meta-cover-char">{storyDisplayName.trim().charAt(0) || "书"}</span>
+                      <span className="story-meta-cover-char">{storyDisplayName.trim().charAt(0) || "書"}</span>
                       <span className="story-meta-cover-line" />
                       <span className="story-meta-cover-sub">STORY</span>
                     </div>
                   )}
                 </div>
                 <div className="story-meta-body">
-                  <div className="story-meta-title">本次阅读：《 {storyDisplayName} 》</div>
+                  <div className="story-meta-title">本次閱讀：《 {storyDisplayName} 》</div>
                   <div className="story-meta-tags">
                     {userIdentity?.name || "我"} x {storyDisplayName}
                   </div>
                   <div className="story-meta-desc">
                     {/* Character type might not have description, so we use a stylized default text */}
-                    “有些故事，在开始之前就已经写好了结局。”
+                    “有些故事，在開始之前就已經寫好了結局。”
                   </div>
                 </div>
               </div>
@@ -2053,8 +2053,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
               <div className="story-empty">
                 <BookOpenIcon width={28} height={28} opacity={0.45} />
                 <div>
-                  <div className="text-[calc(14px*var(--app-text-scale,1))] font-medium text-[var(--c-story-heading,#1e293b)] mb-1">故事从这里开始</div>
-                  <div className="text-[calc(12px*var(--app-text-scale,1))] opacity-70">从底部输入一段引导，剧情会继续展开。</div>
+                  <div className="text-[calc(14px*var(--app-text-scale,1))] font-medium text-[var(--c-story-heading,#1e293b)] mb-1">故事從這裡開始</div>
+                  <div className="text-[calc(12px*var(--app-text-scale,1))] opacity-70">從底部輸入一段引導，劇情會繼續展開。</div>
                 </div>
               </div>
             ) : (
@@ -2065,7 +2065,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                     className="story-load-more-btn"
                     onClick={loadMoreMessages}
                   >
-                    <span>查看更多消息</span>
+                    <span>檢視更多訊息</span>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <polyline points="18 15 12 9 6 15" />
                     </svg>
@@ -2076,7 +2076,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                     ? (userIdentity?.name?.trim() || "我")
                     : message.role === "assistant"
                       ? storyDisplayName
-                      : "系统";
+                      : "系統";
                   const avatarUrl = message.role === "user"
                     ? (userIdentity?.avatarUrl || undefined)
                     : message.role === "assistant"
@@ -2131,7 +2131,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                               </div>
                               <div className="story-inline-edit-actions">
                                 <button onClick={() => { setEditingMessageId(null); setEditingContent(""); }} className="story-inline-edit-btn">取消</button>
-                                <button onClick={handleStoryEditSave} className="story-inline-edit-btn story-inline-edit-btn-save">保存</button>
+                                <button onClick={handleStoryEditSave} className="story-inline-edit-btn story-inline-edit-btn-save">儲存</button>
                               </div>
                             </div>
                           ) : (
@@ -2155,15 +2155,15 @@ export function StoryApp({ onClose }: StoryAppProps) {
                               onPointerDown={(e) => e.stopPropagation()}
                             >
                               <div style={{ display: "flex" }}>
-                                <button onClick={() => handleStoryCopy(message.rawContent)} className="story-ctx-btn">复制</button>
-                                <button onClick={() => handleStoryEditStart(message)} className="story-ctx-btn">编辑</button>
+                                <button onClick={() => handleStoryCopy(message.rawContent)} className="story-ctx-btn">複製</button>
+                                <button onClick={() => handleStoryEditStart(message)} className="story-ctx-btn">編輯</button>
                                 {(message.role === "assistant" || message.role === "user") && (
-                                  <button onClick={() => { void handleStoryRetry(message.id); }} className="story-ctx-btn story-ctx-btn-danger">重试</button>
+                                  <button onClick={() => { void handleStoryRetry(message.id); }} className="story-ctx-btn story-ctx-btn-danger">重試</button>
                                 )}
                               </div>
                               <div style={{ display: "flex" }}>
-                                <button onClick={() => handleStoryDelete(message.id)} className="story-ctx-btn story-ctx-btn-danger">删除</button>
-                                <button onClick={() => handleStoryDeleteFrom(message.id)} className="story-ctx-btn story-ctx-btn-danger">删除以下</button>
+                                <button onClick={() => handleStoryDelete(message.id)} className="story-ctx-btn story-ctx-btn-danger">刪除</button>
+                                <button onClick={() => handleStoryDeleteFrom(message.id)} className="story-ctx-btn story-ctx-btn-danger">刪除以下</button>
                               </div>
                               <div className="story-ctx-triangle" />
                             </div>
@@ -2197,7 +2197,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         voicePlaying={Boolean(playingVoiceSegmentId)}
         voiceProgress={voiceSequenceProgress}
         onSend={(text) => { void handleSend(text); }}
-        onContinue={() => { void handleSend("继续"); }}
+        onContinue={() => { void handleSend("繼續"); }}
         autoReadingEnabled={Boolean(uiPrefs.autoReadingEnabled)}
         autoReading={autoReading}
         currentReadExpanded={currentReadExpanded}
@@ -2218,16 +2218,16 @@ export function StoryApp({ onClose }: StoryAppProps) {
       />
 
       {storySettings.floatingPhoneEnabled ? (
-        <button className="story-floating-phone-ball" type="button" onClick={() => { setFloatingChatVersion((value) => value + 1); setFloatingPhoneOpen(true); }} aria-label="打开悬浮小手机"><MiniPhoneIcon size={18} /></button>
+        <button className="story-floating-phone-ball" type="button" onClick={() => { setFloatingChatVersion((value) => value + 1); setFloatingPhoneOpen(true); }} aria-label="開啟懸浮小手機"><MiniPhoneIcon size={18} /></button>
       ) : null}
       {floatingPhoneOpen ? (
         <div className="story-mini-phone-overlay" onClick={() => setFloatingPhoneOpen(false)}>
           <section className="story-mini-phone" onClick={(event) => event.stopPropagation()}>
-            <header><button type="button" onClick={() => setFloatingPhoneOpen(false)}><XMarkIcon width={15} /></button><div><Avatar src={storyAvatar || undefined} name={storyDisplayName} size="sm" /><strong>{activeGroup ? (floatingChatSession?.groupName || "选择群聊") : currentCharacter.name}</strong></div><span /></header>
+            <header><button type="button" onClick={() => setFloatingPhoneOpen(false)}><XMarkIcon width={15} /></button><div><Avatar src={storyAvatar || undefined} name={storyDisplayName} size="sm" /><strong>{activeGroup ? (floatingChatSession?.groupName || "選擇群聊") : currentCharacter.name}</strong></div><span /></header>
             {activeGroup ? (
               floatingGroupChatCandidates.length ? (
-                <label className="story-mini-phone-group-select"><span>悬浮小手机群聊</span><select value={floatingChatSession?.id || ""} onChange={(event) => setFloatingGroupSessionId(event.target.value)}>{floatingGroupChatCandidates.map((item) => <option key={item.id} value={item.id}>{item.groupName || "未命名群聊"}</option>)}</select></label>
-              ) : <p className="story-mini-phone-group-empty">若没有群聊建议先建一个群聊</p>
+                <label className="story-mini-phone-group-select"><span>懸浮小手機群聊</span><select value={floatingChatSession?.id || ""} onChange={(event) => setFloatingGroupSessionId(event.target.value)}>{floatingGroupChatCandidates.map((item) => <option key={item.id} value={item.id}>{item.groupName || "未命名群聊"}</option>)}</select></label>
+              ) : <p className="story-mini-phone-group-empty">若沒有群聊建議先建一個群聊</p>
             ) : null}
             <div className="story-mini-phone-messages" ref={miniPhoneScrollRef}>
               {floatingChatMessages.length ? floatingChatMessages.map((message) => (
@@ -2235,7 +2235,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                   <small>{message.role === "user" ? (userIdentity?.name || "我") : (message.senderName || currentCharacter.name)} · {new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
                   <p>{message.content || message.mediaData?.label || (message.mediaType ? `[${message.mediaType}]` : "")}</p>
                 </div>
-              )) : <p className="story-mini-phone-empty">{activeGroup && !floatingChatSession ? "若没有群聊建议先建一个群聊" : "还没有线上聊天记录"}</p>}
+              )) : <p className="story-mini-phone-empty">{activeGroup && !floatingChatSession ? "若沒有群聊建議先建一個群聊" : "還沒有線上聊天記錄"}</p>}
               {floatingChatGenerating ? <div className="story-mini-phone-typing"><i /><i /><i /></div> : null}
             </div>
             <div className="story-mini-phone-composer">
@@ -2249,10 +2249,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
                     void handleFloatingChatSend();
                   }
                 }}
-                placeholder={activeGroup && !floatingChatSession ? "若没有群聊建议先建一个群聊" : "发消息…"}
+                placeholder={activeGroup && !floatingChatSession ? "若沒有群聊建議先建一個群聊" : "發訊息…"}
                 disabled={floatingChatGenerating || Boolean(activeGroup && !floatingChatSession)}
               />
-              <button type="button" onClick={() => { void handleFloatingChatSend(); }} disabled={!floatingChatDraft.trim() || floatingChatGenerating || Boolean(activeGroup && !floatingChatSession)} aria-label="发送消息">
+              <button type="button" onClick={() => { void handleFloatingChatSend(); }} disabled={!floatingChatDraft.trim() || floatingChatGenerating || Boolean(activeGroup && !floatingChatSession)} aria-label="傳送訊息">
                 {floatingChatGenerating ? <span>···</span> : <PaperAirplaneIcon width={14} />}
               </button>
             </div>
@@ -2264,15 +2264,15 @@ export function StoryApp({ onClose }: StoryAppProps) {
         <div className="story-dialog-backdrop story-quick-story-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setQuickStoryOpen(false);
         }}>
-          <section className="story-dialog story-quick-story-dialog" role="dialog" aria-modal="true" aria-label="快捷进入新剧情">
-            <header><strong>快捷进入新剧情</strong><button type="button" onClick={() => setQuickStoryOpen(false)}><XMarkIcon width={16} /></button></header>
-            <p className="story-quick-story-question">是否结束当前剧情，快捷进入新剧情？</p>
-            <p className="story-settings-note">新分线会按当前时间自动命名，之后可在剧情目录中修改。</p>
+          <section className="story-dialog story-quick-story-dialog" role="dialog" aria-modal="true" aria-label="快捷進入新劇情">
+            <header><strong>快捷進入新劇情</strong><button type="button" onClick={() => setQuickStoryOpen(false)}><XMarkIcon width={16} /></button></header>
+            <p className="story-quick-story-question">是否結束當前劇情，快捷進入新劇情？</p>
+            <p className="story-settings-note">新分線會按當前時間自動命名，之後可在劇情目錄中修改。</p>
             <label className="story-settings-toggle-row">
-              <span><strong>独立剧情分线</strong></span>
+              <span><strong>獨立劇情分線</strong></span>
               <input type="checkbox" checked={quickStoryIndependent} onChange={(event) => setQuickStoryIndependent(event.target.checked)} />
             </label>
-            <footer><button type="button" onClick={() => setQuickStoryOpen(false)}>取消</button><button type="button" className="story-settings-primary" onClick={handleQuickStoryCreate}>结束并新建</button></footer>
+            <footer><button type="button" onClick={() => setQuickStoryOpen(false)}>取消</button><button type="button" className="story-settings-primary" onClick={handleQuickStoryCreate}>結束並新建</button></footer>
           </section>
         </div>
       ) : null}
@@ -2290,7 +2290,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
             borderBottom: "1px solid rgba(0,0,0,0.04)",
           }}>
             <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.08em", textTransform: "uppercase" as const, fontWeight: 500, color: "var(--c-story-sub, #94a3b8)" }}>
-              页面样式
+              頁面樣式
             </span>
             <button className="story-top-btn" onClick={() => setCssModalOpen(false)}>
               <XMarkIcon width={17} height={17} />
@@ -2305,7 +2305,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                     <button
                       key={t.id}
                       type="button"
-                      aria-label={`切换到${t.name}主题`}
+                      aria-label={`切換到${t.name}主題`}
                       aria-pressed={active}
                       onClick={() => applySessionUpdates({ uiPrefs: { ...uiPrefs, theme: t.id } })}
                       style={{
@@ -2344,7 +2344,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
               className="story-css-box"
               value={customCssDraft}
               onChange={(event) => setCustomCssDraft(event.target.value)}
-              placeholder={`/* 这里写剧情模式的 session CSS */\n.story-bubble { border-radius: 30px; }\n.story-composer { backdrop-filter: blur(24px); }`}
+              placeholder={`/* 這裡寫劇情模式的 session CSS */\n.story-bubble { border-radius: 30px; }\n.story-composer { backdrop-filter: blur(24px); }`}
               style={{ flex: 1, minHeight: 280 }}
             />
             <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
@@ -2372,7 +2372,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                   fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
                 }}
               >
-                加载示例
+                載入示例
               </button>
               <button
                 onClick={() => setCustomCssDraft("")}
@@ -2393,7 +2393,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                   fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
                 }}
               >
-                应用
+                應用
               </button>
             </div>
           </div>

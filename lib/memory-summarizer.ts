@@ -59,7 +59,7 @@ export async function runSummarizationPipeline(
     characterName: string,
     options?: {
         force?: boolean;
-        /** 手动指定总结起点（覆盖进度水位线）；force 为真时忽略 */
+        /** 手動指定總結起點（覆蓋進度水位線）；force 為真時忽略 */
         sinceTimestamp?: string;
     }
 ): Promise<{ success: boolean; error?: string }> {
@@ -68,16 +68,16 @@ export async function runSummarizationPipeline(
     // Resolve API from auxiliary binding
     const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
     if (!apiConfig) {
-        return { success: false, error: "未配置记忆总结 API（请在绑定配置 → 辅助API绑定中设置）" };
+        return { success: false, error: "未配置記憶總結 API（請在繫結配置 → 輔助API繫結中設定）" };
     }
 
     // Read native app data (chat messages, moments) directly — no separate event log
     const afterTimestamp = options?.force
         ? undefined
         : options?.sinceTimestamp ?? (getLastSummarizedTimestamp(characterId) ?? undefined);
-    // 记忆来源开关同样作用于长期总结：被关掉的来源不进总结素材。
-    // 进度水位线取「过滤后」最后一条的时间，因此关掉的来源不会把水位线推过头，
-    // 但已被水位线越过的内容重新打开后也不会回补——这一点在设置里已注明。
+    // 記憶來源開關同樣作用於長期總結：被關掉的來源不進總結素材。
+    // 進度水位線取「過濾後」最後一條的時間，因此關掉的來源不會把水位線推過頭，
+    // 但已被水位線越過的內容重新開啟後也不會回補——這一點在設定裡已註明。
     const allEntries = filterTimelineByAllowedSources(
         loadNativeTimeline(characterId, afterTimestamp ? { afterTimestamp } : undefined),
         config.shortTermAllowedSources,
@@ -85,11 +85,11 @@ export async function runSummarizationPipeline(
 
     if (allEntries.length < 4) {
         if (!options?.force) resetEventCounter(characterId);
-        return { success: false, error: allEntries.length === 0 ? "没有可总结的事件" : "事件不足 4 条" };
+        return { success: false, error: allEntries.length === 0 ? "沒有可總結的事件" : "事件不足 4 條" };
     }
 
     const formatted = formatTimelineForSummarization(allEntries);
-    if (!formatted) return { success: false, error: "格式化事件数据失败" };
+    if (!formatted) return { success: false, error: "格式化事件資料失敗" };
 
     const { eventsText, earliest, latest } = formatted;
 
@@ -102,20 +102,20 @@ export async function runSummarizationPipeline(
         .replace(/\{\{events\}\}/gi, eventsText);
 
     // Call LLM for summarization — compatible with all providers
-    // label 用于在「底层调用大模型日志」中标识这是记忆总结调用
+    // label 用於在「底層呼叫大模型日誌」中標識這是記憶總結呼叫
     const result = await simpleLLMCall(
         apiConfig,
         [{ role: "user", content: summaryPrompt }],
-        { temperature: 0.3, label: `记忆总结·${characterName}` },
+        { temperature: 0.3, label: `記憶總結·${characterName}` },
     );
 
     if (!result.content) {
-        return { success: false, error: result.error || "LLM 返回了空内容" };
+        return { success: false, error: result.error || "LLM 返回了空內容" };
     }
 
     if (result.wasTruncated) {
         console.warn("[MemorySummarizer] Summary generation truncated:", result.finishReason);
-        return { success: false, error: "记忆总结结果疑似被截断，已取消入库，请稍后重试或提高模型输出上限" };
+        return { success: false, error: "記憶總結結果疑似被截斷，已取消入庫，請稍後重試或提高模型輸出上限" };
     }
 
     const summary = result.content;

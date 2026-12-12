@@ -11,11 +11,11 @@ type SubscribeBody = {
 export async function POST(request: Request) {
   try {
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "未登录。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "未登入。" }, { status: 401 });
     }
 
     const body = await request.json().catch(() => ({})) as SubscribeBody;
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     const p256dh = cleanAccountText(body.keys?.p256dh, 300);
     const auth = cleanAccountText(body.keys?.auth, 300);
     if (!endpoint || !p256dh || !auth) {
-      return NextResponse.json({ ok: false, error: "订阅数据不完整。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "訂閱資料不完整。" }, { status: 400 });
     }
 
     const result = await supabaseRestFetch("push_subscriptions", {
@@ -53,16 +53,16 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "未登录。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "未登入。" }, { status: 401 });
     }
     const body = await request.json().catch(() => ({})) as { endpoint?: unknown };
     const endpoint = cleanAccountText(body.endpoint, 1000);
     if (!endpoint) {
-      return NextResponse.json({ ok: false, error: "缺少订阅端点。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "缺少訂閱端點。" }, { status: 400 });
     }
     const result = await supabaseRestFetch(
       `push_subscriptions?endpoint=eq.${encodeSupabaseFilter(endpoint)}&user_id=eq.${encodeSupabaseFilter(account.id)}`,

@@ -1,22 +1,22 @@
 "use client";
 
-// 资源集市像素贴纸：16×16 手绘网格 → 锐边 SVG，标题/正文里用 [花] 这类标记引用。
-// 与 pixel-icons 同一渲染思路，但配色更丰富（贴纸要可爱）。
-// 注意：贴纸经常出现在白底上，不要画纯白的主体。
+// 資源集市畫素貼紙：16×16 手繪網格 → 銳邊 SVG，標題/正文裡用 [花] 這類標記引用。
+// 與 pixel-icons 同一渲染思路，但配色更豐富（貼紙要可愛）。
+// 注意：貼紙經常出現在白底上，不要畫純白的主體。
 
 const PALETTE: Record<string, string> = {
     k: "#1a1a1a", // 黑
     w: "#ffffff", // 白（只做高光）
-    l: "#c6c6c6", // 浅灰
+    l: "#c6c6c6", // 淺灰
     d: "#7a7a7a", // 深灰
-    r: "#d84848", // 红
+    r: "#d84848", // 紅
     p: "#f088b0", // 粉
     P: "#d84890", // 深粉
-    y: "#f8d838", // 黄
+    y: "#f8d838", // 黃
     o: "#e89028", // 橙
-    g: "#48a838", // 绿
-    b: "#4868d8", // 蓝
-    s: "#78b8e8", // 天蓝
+    g: "#48a838", // 綠
+    b: "#4868d8", // 藍
+    s: "#78b8e8", // 天藍
     t: "#e8c890", // 米
     n: "#8a5828", // 棕
 };
@@ -42,7 +42,7 @@ export const STICKERS: Record<string, PixelGrid> = {
         "................",
         "................",
     ],
-    爱心: [
+    愛心: [
         "................",
         "................",
         "................",
@@ -78,7 +78,7 @@ export const STICKERS: Record<string, PixelGrid> = {
         "................",
         "................",
     ],
-    笑脸: [
+    笑臉: [
         "................",
         "................",
         ".....yyyyyy.....",
@@ -96,7 +96,7 @@ export const STICKERS: Record<string, PixelGrid> = {
         "................",
         "................",
     ],
-    小猫: [
+    小貓: [
         "................",
         "................",
         "..oo........oo..",
@@ -132,7 +132,7 @@ export const STICKERS: Record<string, PixelGrid> = {
         "................",
         "................",
     ],
-    闪光: [
+    閃光: [
         "................",
         "................",
         ".......yy.......",
@@ -168,7 +168,7 @@ export const STICKERS: Record<string, PixelGrid> = {
         "................",
         "................",
     ],
-    蝴蝶结: [
+    蝴蝶結: [
         "................",
         "................",
         "................",
@@ -186,7 +186,7 @@ export const STICKERS: Record<string, PixelGrid> = {
         "................",
         "................",
     ],
-    樱桃: [
+    櫻桃: [
         "................",
         "................",
         ".......gg.......",
@@ -222,7 +222,7 @@ export const STICKERS: Record<string, PixelGrid> = {
         "................",
         "................",
     ],
-    太阳: [
+    太陽: [
         "................",
         ".......yy.......",
         "..y....yy....y..",
@@ -276,7 +276,7 @@ export const STICKERS: Record<string, PixelGrid> = {
         "................",
         "................",
     ],
-    幽灵: [
+    幽靈: [
         "................",
         "................",
         "................",
@@ -320,7 +320,7 @@ export function isStickerName(name: string): boolean {
     return Object.prototype.hasOwnProperty.call(STICKERS, name);
 }
 
-/** 同色连续像素合并成 rect 列表（SVG 元素与字符串两种输出共用） */
+/** 同色連續畫素合併成 rect 列表（SVG 元素與字串兩種輸出共用） */
 function gridRuns(grid: PixelGrid): Array<{ x: number; y: number; w: number; fill: string }> {
     const runs: Array<{ x: number; y: number; w: number; fill: string }> = [];
     grid.forEach((row, y) => {
@@ -337,7 +337,7 @@ function gridRuns(grid: PixelGrid): Array<{ x: number; y: number; w: number; fil
     return runs;
 }
 
-/** 贴纸的 data URL（富文本编辑器里当作一个整体字符插入 <img>） */
+/** 貼紙的 data URL（富文本編輯器裡當作一個整體字元插入 <img>） */
 export function stickerDataUrl(name: string): string {
     const grid = STICKERS[name];
     if (!grid) return "";
@@ -369,13 +369,13 @@ function renderGrid(grid: PixelGrid, size: number | string) {
     );
 }
 
-/** 独立贴纸（选择器等处用，size 为像素数） */
+/** 獨立貼紙（選擇器等處用，size 為畫素數） */
 export function StickerPixelIcon({ name, size = 24 }: { name: string; size?: number }) {
     const grid = STICKERS[name];
     return grid ? renderGrid(grid, size) : null;
 }
 
-/** 行内贴纸（跟随文字大小） */
+/** 行內貼紙（跟隨文字大小） */
 export function StickerInline({ name, scale = 1.25 }: { name: string; scale?: number }) {
     const grid = STICKERS[name];
     return grid ? renderGrid(grid, `${scale}em`) : null;

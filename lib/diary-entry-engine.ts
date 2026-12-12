@@ -26,12 +26,12 @@ async function resolveDiaryEntryGeneration(
   entries: DiaryEntry[],
 ): Promise<ResolvedDiaryEntryGeneration> {
   const character = loadCharacters().find(entry => entry.id === characterId);
-  if (!character) throw new ChatEngineError("找不到要写日记的角色。");
+  if (!character) throw new ChatEngineError("找不到要寫日記的角色。");
 
   const bindings = loadBindingConfig();
   const slot = resolveBinding(bindings, character.id, "diary");
   if (!slot.apiConfigId) {
-    throw new ChatEngineError(`未给「日记」绑定 ${character.name} 的 API 配置。`);
+    throw new ChatEngineError(`未給「日記」繫結 ${character.name} 的 API 配置。`);
   }
 
   const apiConfig = loadApiConfigs().find(entry => entry.id === slot.apiConfigId);
@@ -52,7 +52,7 @@ async function resolveDiaryEntryGeneration(
     .filter(Boolean) as RegexConfig[];
 
   const userIdentity = resolveUserIdentity(character.id, "diary");
-  const userName = userIdentity?.name ?? "用户";
+  const userName = userIdentity?.name ?? "使用者";
   const memConfig = loadMemoryConfig();
   const prepared = prepareShortTermContext(character.id, "diary", { history: [] });
 
@@ -96,7 +96,7 @@ export async function generateDiaryEntryForCharacter(
       resolved.preset,
       resolved.messages,
       resolved.regexes,
-      { characterName: `日记:${resolved.character.name}`, userName: resolved.userName },
+      { characterName: `日記:${resolved.character.name}`, userName: resolved.userName },
       { appId: "diary", appTags: ["diary", "entries"] },
     );
     return parseDiaryEntryContent(raw);
@@ -112,8 +112,8 @@ export async function previewDiaryEntryPromptPayload(
   const resolved = await resolveDiaryEntryGeneration(characterId, entries);
   return {
     messages: previewMessagesForApi(resolved.apiConfig, resolved.preset, resolved.messages),
-    characterName: `日记:${resolved.character.name}`,
+    characterName: `日記:${resolved.character.name}`,
     model: resolved.apiConfig.defaultModel,
-    presetName: resolved.preset?.name ?? "默认预设",
+    presetName: resolved.preset?.name ?? "內建預設",
   };
 }

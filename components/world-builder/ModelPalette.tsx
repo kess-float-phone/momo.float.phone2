@@ -12,8 +12,8 @@ interface ModelItem {
   characterId?: string;
 }
 
-// 预设 .glb 用预生成的静态缩略图（scripts/gen-model-thumbnails.mjs，命名规则需与脚本一致）。
-// 打开素材库只下这些几 KB 的小图，完整模型仅在「放置」时才加载——避免"开库即下全部模型"。
+// 預設 .glb 用預生成的靜態縮圖（scripts/gen-model-thumbnails.mjs，命名規則需與指令碼一致）。
+// 開啟素材庫只下這些幾 KB 的小圖，完整模型僅在「放置」時才載入——避免"開庫即下全部模型"。
 const isPresetGlb = (url: string) => url.startsWith("/models/");
 const presetThumbUrl = (url: string) =>
   "/models/_thumbs/" +
@@ -29,8 +29,8 @@ export default function ModelPalette({ userModels, onPlace }: Props) {
   const [category, setCategory] = useState<string>("全部");
   const [thumbs, setThumbs] = useState<Map<string, string>>(new Map());
 
-  // 仅为灯光/基础块这类无 .glb 的预设动态生成缩略图（程序生成的小球小方块，不走网络）；
-  // .glb 预设走静态 webp，不在此加载模型。
+  // 僅為燈光/基礎塊這類無 .glb 的預設動態生成縮圖（程式生成的小球小方塊，不走網路）；
+  // .glb 預設走靜態 webp，不在此載入模型。
   useEffect(() => {
     PRESET_MODELS.filter((m) => !isPresetGlb(m.url)).forEach(async (m) => {
       try {
@@ -40,7 +40,7 @@ export default function ModelPalette({ userModels, onPlace }: Props) {
     });
   }, []);
 
-  // 生成用户模型缩略图
+  // 生成使用者模型縮圖
   useEffect(() => {
     userModels.forEach(async (m) => {
       const key = m.blobUrl || m.id;
@@ -52,13 +52,13 @@ export default function ModelPalette({ userModels, onPlace }: Props) {
     });
   }, [userModels]);
 
-  // 合并预设 + 用户模型
+  // 合併預設 + 使用者模型
   const allModels: ModelItem[] = [
     ...PRESET_MODELS.map((m) => ({ url: m.url, name: m.name, category: m.category })),
     ...userModels.map((m) => ({ url: m.blobUrl || m.id, name: m.name, category: m.category, characterId: m.characterId })),
   ];
 
-  // 收集所有分类
+  // 收集所有分類
   const allCategories = [...new Set(allModels.map((m) => m.category))];
 
   const filtered = category === "全部"

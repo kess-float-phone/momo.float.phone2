@@ -1,10 +1,10 @@
-/** 现实桥：iPhone 快捷指令 ↔ 小手机 的双向数据管道。 */
+/** 現實橋：iPhone 快捷指令 ↔ 小手機 的雙向資料管道。 */
 
 export type BridgeItem = {
   id: string;
-  /** 用户在快捷指令里自定的类型名，规则按它匹配 */
+  /** 使用者在快捷指令裡自定的型別名，規則按它匹配 */
   type: string;
-  /** 原始数据（文本或任意 JSON 序列化后的字符串） */
+  /** 原始資料（文本或任意 JSON 序列化後的字串） */
   payload: string;
   createdAt: string;
 };
@@ -12,50 +12,50 @@ export type BridgeItem = {
 export type BridgeProcessMode = "raw" | "template" | "ai";
 
 export type BridgeRuleActions = {
-  /** 写进与某角色的聊天：role 决定聊天室里怎么显示；
-   *  historyRole 可选，决定在角色记忆（prompt 历史）里算谁说的，缺省跟随 role */
+  /** 寫進與某角色的聊天：role 決定聊天室裡怎麼顯示；
+   *  historyRole 可選，決定在角色記憶（prompt 歷史）裡算誰說的，預設跟隨 role */
   chat?: {
     characterId: string;
     role: "user" | "assistant" | "system";
     historyRole?: "user" | "assistant" | "system";
     requestReply: boolean;
   };
-  /** 写入角色记忆 */
+  /** 寫入角色記憶 */
   memory?: { characterId: string; type: "long_term" | "core" };
-  /** 写入角色时间线 */
+  /** 寫入角色時間線 */
   timeline?: { characterId: string };
-  /** 浏览器系统通知 */
+  /** 瀏覽器系統通知 */
   notify?: boolean;
-  /** 写入用户日历（今天，标题=加工结果）。
-   *  新版：以触发时刻为锚点，direction=past 记录刚过去的 durationMinutes 分钟，future 记录接下来的；
-   *  旧版规则仍带 startTime/endTime 固定时段，引擎兼容执行。 */
+  /** 寫入使用者日曆（今天，標題=加工結果）。
+   *  新版：以觸發時刻為錨點，direction=past 記錄剛過去的 durationMinutes 分鐘，future 記錄接下來的；
+   *  舊版規則仍帶 startTime/endTime 固定時段，引擎相容執行。 */
   calendar?: { startTime?: string; endTime?: string; direction?: "past" | "future"; durationMinutes?: number };
-  /** 以卡片形式发进聊天 */
+  /** 以卡片形式發進聊天 */
   card?: { characterId: string };
-  /** 执行一个已配置的快捷动作：创建命令并推送运行通知，点通知即执行；
-   *  App 被杀时由个人云的联动执行器代发（仅推送模式的快捷动作） */
+  /** 執行一個已配置的快捷動作：建立命令並推送執行通知，點通知即執行；
+   *  App 被殺時由個人雲的聯動執行器代發（僅推送模式的快捷動作） */
   shortcut?: { actionId: string };
-  /** 回传 iPhone 发件箱 */
+  /** 回傳 iPhone 發件箱 */
   outbox?: { type: string };
-  /** 广播 bridge.data 事件给已订阅的自定义 APP */
+  /** 廣播 bridge.data 事件給已訂閱的自定義 APP */
   broadcast?: boolean;
 };
 
 export type BridgeRule = {
   id: string;
   name: string;
-  /** 匹配的数据类型；"*" 匹配全部 */
+  /** 匹配的資料型別；"*" 匹配全部 */
   matchType: string;
   enabled: boolean;
   process: {
     mode: BridgeProcessMode;
-    /** template 模式：{payload} / {type} 占位 */
+    /** template 模式：{payload} / {type} 佔位 */
     template?: string;
-    /** ai 模式：加工提示词，{payload} / {type} 占位 */
+    /** ai 模式：加工提示詞，{payload} / {type} 佔位 */
     prompt?: string;
   };
   actions: BridgeRuleActions;
-  /** 触发间隔（分钟）：间隔内再次收到同信号只存档不执行；0/缺省 = 每次都触发 */
+  /** 觸發間隔（分鐘）：間隔內再次收到同訊號只存檔不執行；0/預設 = 每次都觸發 */
   cooldownMinutes?: number;
   createdAt: string;
 };
@@ -64,11 +64,11 @@ export type BridgeFeedEntry = {
   id: string;
   type: string;
   payload: string;
-  /** 加工后的文本（未加工时等于 payload） */
+  /** 加工後的文本（未加工時等於 payload） */
   processed?: string;
-  /** 命中的规则名列表 */
+  /** 命中的規則名列表 */
   rules: string[];
-  /** 执行的动作摘要 */
+  /** 執行的動作摘要 */
   actions: string[];
   error?: string;
   receivedAt: string;
@@ -79,13 +79,13 @@ export type BridgeOutboxEntry = {
   type: string;
   payload: string;
   createdAt: string;
-  /** 来源：rule=规则回传 / tool=角色工具 / manual=手动测试 / app=自定义APP */
+  /** 來源：rule=規則回傳 / tool=角色工具 / manual=手動測試 / app=自定義APP */
   source: "rule" | "tool" | "manual" | "app";
 };
 
 export const BRIDGE_INBOX_PREFIX = "bridge-inbox/";
 export const BRIDGE_OUTBOX_QUEUE_PATH = "bridge-outbox/queue.json";
-/** 状态快照目录：快捷指令覆盖写 bridge-state/<key>.json，角色工具按需读取 */
+/** 狀態快照目錄：快捷指令覆蓋寫 bridge-state/<key>.json，角色工具按需讀取 */
 export const BRIDGE_STATE_PREFIX = "bridge-state/";
 export const REALITY_BRIDGE_DATA_EVENT = "reality-bridge-data";
 export const REALITY_BRIDGE_APP_EVENT_NAME = "bridge.data";

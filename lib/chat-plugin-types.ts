@@ -1,24 +1,24 @@
 // lib/chat-plugin-types.ts
-// 聊天插件系统 · 契约层（apiVersion 1）
+// 聊天外掛系統 · 契約層（apiVersion 1）
 //
-// 插件 = 一段 ES Module 源码（方案 B：与宿主同环境直接执行，无沙箱），形如：
+// 外掛 = 一段 ES Module 原始碼（方案 B：與宿主同環境直接執行，無沙箱），形如：
 //
 //   export default {
-//     manifest: { id: "my-plugin", name: "我的插件", apiVersion: 1 },
+//     manifest: { id: "my-plugin", name: "我的外掛", apiVersion: 1 },
 //     setup(ctx) {
 //       const off = ctx.hooks.transform("llm.response", async (p) => { ...; return p; });
-//       return () => off();   // 可选：返回额外清理函数
+//       return () => off();   // 可選：返回額外清理函式
 //     },
 //   };
 //
-// 契约稳定性承诺：本文件里出现的 API 形状即 apiVersion 1 的全部承诺面，
-// 只加不改；破坏性变更必须升 apiVersion 并保留旧版本兼容分发。
-// 所有注册型 API 一律返回 Disposable —— 宿主据此实现免刷新启停插件。
+// 契約穩定性承諾：本檔案裡出現的 API 形狀即 apiVersion 1 的全部承諾面，
+// 只加不改；破壞性變更必須升 apiVersion 並保留舊版本相容分發。
+// 所有註冊型 API 一律返回 Disposable —— 宿主據此實現免重新整理啟停外掛。
 
 import type { ChatMessage, ChatSession, ChatContact } from "./chat-storage";
 import type { Character } from "./character-types";
 
-/** 反注册函数：撤销对应的注册动作 */
+/** 反註冊函式：撤銷對應的註冊動作 */
 export type Disposable = () => void;
 
 export const CHAT_PLUGIN_API_VERSION = 1;
@@ -30,45 +30,45 @@ export type ChatPluginSettingField = {
     label: string;
     type: "text" | "number" | "boolean" | "select";
     default?: string | number | boolean;
-    /** type === "select" 时的选项 */
+    /** type === "select" 時的選項 */
     options?: { value: string; label: string }[];
     description?: string;
 };
 
 export type ChatPluginManifest = {
-    /** 2~64 位字母/数字/横线/下划线/点，全局唯一 */
+    /** 2~64 位字母/數字/橫線/下劃線/點，全域性唯一 */
     id: string;
     name: string;
-    /** 插件面向的契约版本，当前宿主为 1；不兼容时拒绝加载并明确报错 */
+    /** 外掛面向的契約版本，當前宿主為 1；不相容時拒絕載入並明確報錯 */
     apiVersion: number;
     version?: string;
     author?: string;
     description?: string;
     /**
-     * 诚信披露用途声明（方案 B 下无技术强制力，管理页展示给用户）。
-     * 约定值示例："chat.read" "chat.write" "ai" "network" "ui" "storage"
+     * 誠信披露用途宣告（方案 B 下無技術強制力，管理頁展示給使用者）。
+     * 約定值示例："chat.read" "chat.write" "ai" "network" "ui" "storage"
      */
     permissions?: string[];
-    /** 声明后宿主在管理页自动渲染设置表单，插件经 ctx.system.settings 读取 */
+    /** 聲明後宿主在管理頁自動渲染設定表單，外掛經 ctx.system.settings 讀取 */
     settings?: ChatPluginSettingField[];
 };
 
 export type ChatPluginModule = {
     manifest: ChatPluginManifest;
-    /** 启用时调用；返回的函数会在禁用/卸载时执行（与各 Disposable 一并清理） */
+    /** 啟用時呼叫；返回的函式會在停用/解除安裝時執行（與各 Disposable 一併清理） */
     setup: (ctx: ChatPluginContext) => void | Disposable | Promise<void | Disposable>;
 };
 
-// ── 管线：transform（瀑布式，可修改）与 event（只读广播） ──
+// ── 管線：transform（瀑布式，可修改）與 event（只讀廣播） ──
 
 /**
- * 异步 transform 点（handler 可为 async，按 priority 升序串行，前一个的返回值是后一个的输入）：
- *   user.beforeSend   用户消息落库前。payload.text 可改写；cancelled=true 则取消发送
- *   prompt.system     单聊/群聊系统提示词组装时。payload.hint 追加/改写扩展提示词区
- *   llm.request       每次请求体发出前（含流式/工具通道）。可改 messages/model/temperature
- *   llm.response      模型原始回复文本落地前（正则式改写在这里做）
- * 同步 transform 点（handler 必须同步返回，返回 Promise 会被忽略并记一次警告）：
- *   message.beforePersist  任何消息写入存储前（用户/角色/系统/群聊全路径）
+ * 非同步 transform 點（handler 可為 async，按 priority 升序序列，前一個的返回值是後一個的輸入）：
+ *   user.beforeSend   使用者訊息落庫前。payload.text 可改寫；cancelled=true 則取消傳送
+ *   prompt.system     單聊/群聊系統提示片語裝時。payload.hint 追加/改寫擴充套件提示詞區
+ *   llm.request       每次請求體發出前（含流式/工具通道）。可改 messages/model/temperature
+ *   llm.response      模型原始回覆文本落地前（正則式改寫在這裡做）
+ * 同步 transform 點（handler 必須同步返回，返回 Promise 會被忽略並記一次警告）：
+ *   message.beforePersist  任何訊息寫入儲存前（使用者/角色/系統/群聊全路徑）
  */
 export type ChatPluginTransformPoint =
     | "user.beforeSend"
@@ -81,7 +81,7 @@ export type UserBeforeSendPayload = {
     text: string;
     sessionId: string;
     isGroup: boolean;
-    /** 置为 true 取消这次发送 */
+    /** 置為 true 取消這次傳送 */
     cancelled: boolean;
 };
 
@@ -89,23 +89,23 @@ export type PromptSystemPayload = {
     sessionId: string;
     isGroup: boolean;
     characterId?: string;
-    /** 扩展提示词区：初值为各插件持久片段（ctx.prompts）聚合，可继续追加/改写 */
+    /** 擴充套件提示詞區：初值為各外掛持久片段（ctx.prompts）聚合，可繼續追加/改寫 */
     hint: string;
 };
 
 export type LlmRequestPayload = {
-    /** 即将发送的完整 messages 数组（OpenAI 形状 {role, content}），可增删改 */
+    /** 即將傳送的完整 messages 陣列（OpenAI 形狀 {role, content}），可增刪改 */
     messages: { role: string; content: unknown;[k: string]: unknown }[];
-    /** 请求用途：appId（"chat" 单聊等）；群聊等场景可结合 sessionId 自查 session.isGroup */
+    /** 請求用途：appId（"chat" 單聊等）；群聊等場景可結合 sessionId 自查 session.isGroup */
     purpose: string;
     sessionId?: string;
-    /** 采样参数改写（留空则用用户配置；仅在该次请求带预设时生效） */
+    /** 取樣引數改寫（留空則用使用者配置；僅在該次請求帶預設時生效） */
     temperature?: number;
     maxTokens?: number;
 };
 
 export type LlmResponsePayload = {
-    /** 模型原始回复文本（内置正则处理之前），可改写 */
+    /** 模型原始回覆文本（內建正則處理之前），可改寫 */
     text: string;
     sessionId?: string;
     purpose: string;
@@ -124,14 +124,14 @@ export type ChatPluginTransformPayloadMap = {
 };
 
 /**
- * 事件点（只读广播，handler 可为 async，异常不影响宿主与其他插件）：
- *   app.ready          插件全部加载完成（每次运行时构建后触发一次）
- *   session.opened     进入聊天界面
- *   message.persisted  消息已落库（含用户/角色/系统全路径）
- *   message.updated    消息被修改
- *   message.deleted    消息被删除
- *   llm.streamChunk    流式分片（高频，勿做重活）
- *   plugins.changed    插件列表/启停状态变化
+ * 事件點（只讀廣播，handler 可為 async，異常不影響宿主與其他外掛）：
+ *   app.ready          外掛全部載入完成（每次執行時構建後觸發一次）
+ *   session.opened     進入聊天介面
+ *   message.persisted  訊息已落庫（含使用者/角色/系統全路徑）
+ *   message.updated    訊息被修改
+ *   message.deleted    訊息被刪除
+ *   llm.streamChunk    流式分片（高頻，勿做重活）
+ *   plugins.changed    外掛列表/啟停狀態變化
  */
 export type ChatPluginEventPoint =
     | "app.ready"
@@ -155,11 +155,11 @@ export type ChatPluginEventPayloadMap = {
 // ── UI 坑位 ────────────────────────────────────────────────
 
 /**
- * DOM 坑位：宿主把一个 React 不管辖的裸 HTMLElement 交给插件，插件自由渲染。
- *   chat.header        聊天室标题栏下方（每会话一个）
- *   chat.inputToolbar  输入栏"+"扩展面板内（插件工具按钮区）
- *   message.footer     每条文本消息气泡下方
- *   settings.section   插件管理页内该插件的自定义设置区
+ * DOM 坑位：宿主把一個 React 不管轄的裸 HTMLElement 交給外掛，外掛自由渲染。
+ *   chat.header        聊天室標題欄下方（每會話一個）
+ *   chat.inputToolbar  輸入欄"+"擴充套件面板內（外掛工具按鈕區）
+ *   message.footer     每條文本訊息氣泡下方
+ *   settings.section   外掛管理頁內該外掛的自定義設定區
  */
 export type ChatPluginSlotName =
     | "chat.header"
@@ -170,7 +170,7 @@ export type ChatPluginSlotName =
 export type ChatPluginSlotProps = {
     sessionId?: string;
     isGroup?: boolean;
-    /** message.footer 坑位携带当前消息 */
+    /** message.footer 坑位攜帶當前訊息 */
     message?: ChatMessage;
 };
 
@@ -179,11 +179,11 @@ export type ChatPluginSlotMount = (
     props: ChatPluginSlotProps,
 ) => Disposable | void;
 
-/** 消息长按/操作菜单的插件菜单项 */
+/** 訊息長按/操作選單的外掛選單項 */
 export type ChatPluginMessageAction = {
     id: string;
     label: string;
-    /** 仅对满足条件的消息显示（缺省全部显示） */
+    /** 僅對滿足條件的訊息顯示（預設全部顯示） */
     filter?: (msg: ChatMessage) => boolean;
     onSelect: (msg: ChatMessage, helpers: {
         updateMessage: (patch: Partial<ChatMessage>) => void;
@@ -191,24 +191,24 @@ export type ChatPluginMessageAction = {
     }) => void | Promise<void>;
 };
 
-/** 自定义消息类型渲染器：消息 mediaType === `plugin:<kind>` 时由该插件渲染气泡 */
+/** 自定義訊息型別渲染器：訊息 mediaType === `plugin:<kind>` 時由該外掛渲染氣泡 */
 export type ChatPluginMessageKindRenderer = (
     el: HTMLElement,
     msg: ChatMessage,
 ) => Disposable | void;
 
-// ── 变量（跨插件共享的世界状态；插件私有数据请用 ctx.system.storage） ──
+// ── 變數（跨外掛共享的世界狀態；外掛私有資料請用 ctx.system.storage） ──
 
 export type ChatPluginVarScope = "session" | "character" | "global";
 
-// ── ctx：注入给 setup 的完整宿主 API ─────────────────────────
+// ── ctx：注入給 setup 的完整宿主 API ─────────────────────────
 
 export type ChatPluginContext = {
     meta: {
         id: string;
         name: string;
         version?: string;
-        /** 宿主契约版本 */
+        /** 宿主契約版本 */
         hostApiVersion: number;
     };
 
@@ -217,7 +217,7 @@ export type ChatPluginContext = {
             point: P,
             fn: (payload: ChatPluginTransformPayloadMap[P]) =>
                 ChatPluginTransformPayloadMap[P] | Promise<ChatPluginTransformPayloadMap[P]> | void | Promise<void>,
-            /** timeoutMs 覆盖该 transform 的超时（默认 8000）；做 OCR/联网等慢活时调大 */
+            /** timeoutMs 覆蓋該 transform 的超時（預設 8000）；做 OCR/聯網等慢活時調大 */
             opts?: { priority?: number; timeoutMs?: number },
         ): Disposable;
         on<P extends ChatPluginEventPoint>(
@@ -232,9 +232,9 @@ export type ChatPluginContext = {
             push(input: { sessionId: string; role: "user" | "assistant" | "system"; content: string;[k: string]: unknown }): ChatMessage;
             update(id: string, patch: Partial<ChatMessage>): void;
             /**
-             * 把消息的二进制媒体（图片/语音/视频/文件）解析成真实字节。
-             * 聊天里的媒体存的是 mediastore:// 引用，无法直接使用；本方法统一解析。
-             * 无媒体或解析失败返回 null。category：image/audio/video/file。
+             * 把訊息的二進位制媒體（圖片/語音/影片/檔案）解析成真實位元組。
+             * 聊天裡的媒體存的是 mediastore:// 引用，無法直接使用；本方法統一解析。
+             * 無媒體或解析失敗返回 null。category：image/audio/video/file。
              */
             resolveMedia(msg: ChatMessage): Promise<{
                 dataURL: string;
@@ -252,7 +252,7 @@ export type ChatPluginContext = {
             list(): Character[];
             get(id: string): Character | null;
         };
-        /** 跨插件共享变量池（好感度、心情这类"世界状态"），按作用域隔离 */
+        /** 跨外掛共享變數池（好感度、心情這類"世界狀態"），按作用域隔離 */
         variables: {
             get(name: string, scope?: ChatPluginVarScope, targetId?: string): unknown;
             set(name: string, value: unknown, scope?: ChatPluginVarScope, targetId?: string): void;
@@ -263,8 +263,8 @@ export type ChatPluginContext = {
 
     ai: {
         /**
-         * 裸通道 LLM 调用：直连用户配置的 API，不挂角色、不进聊天记录、不写记忆。
-         * 走辅助 API 配置（若用户配置了）否则主配置。
+         * 裸通道 LLM 呼叫：直連使用者配置的 API，不掛角色、不進聊天記錄、不寫記憶。
+         * 走輔助 API 配置（若使用者配置了）否則主配置。
          */
         chat(opts: {
             prompt: string;
@@ -274,84 +274,84 @@ export type ChatPluginContext = {
         }): Promise<string>;
     };
 
-    /** 持久提示词片段：无需每次事件重设，聚合后注入 prompt.system 的 hint 初值 */
+    /** 持久提示詞片段：無需每次事件重設，聚合後注入 prompt.system 的 hint 初值 */
     prompts: {
-        /** text 传空串等于清除；sessionId 缺省为全局片段 */
+        /** text 傳空串等於清除；sessionId 預設為全域性片段 */
         set(text: string, opts?: { sessionId?: string }): void;
         clear(opts?: { sessionId?: string }): void;
     };
 
     ui: {
         /**
-         * 顶部轻提示。默认约 2.4s 自动消失。
-         * 做"进行中/加载"指示时传 { durationMs: 0 } 让它常驻，用返回的 close() 手动关闭。
+         * 頂部輕提示。預設約 2.4s 自動消失。
+         * 做"進行中/載入"指示時傳 { durationMs: 0 } 讓它常駐，用返回的 close() 手動關閉。
          */
         toast(text: string, opts?: { durationMs?: number }): { close: () => void };
-        /** 认领一个 DOM 坑位 */
+        /** 認領一個 DOM 坑位 */
         slot(name: ChatPluginSlotName, mount: ChatPluginSlotMount): Disposable;
-        /** 注册消息操作菜单项 */
+        /** 註冊訊息操作選單項 */
         messageAction(action: ChatPluginMessageAction): Disposable;
-        /** 注册自定义消息类型渲染器（mediaType = `plugin:<kind>`） */
+        /** 註冊自定義訊息型別渲染器（mediaType = `plugin:<kind>`） */
         messageKind(kind: string, renderer: ChatPluginMessageKindRenderer): Disposable;
-        /** 注入全局 CSS（禁用时自动移除） */
+        /** 注入全域性 CSS（停用時自動移除） */
         injectCSS(css: string): Disposable;
         /**
-         * 打开一个插件完全掌控的浮层：宿主提供全屏遮罩 + 一块居中的裸容器（默认卡片样式，
-         * 可自行覆盖），插件在里面自由渲染任意界面。点遮罩空白处或调 api.close() 关闭；
-         * 插件被禁用时自动关闭。mount 可返回清理函数。
+         * 開啟一個外掛完全掌控的浮層：宿主提供全屏遮罩 + 一塊居中的裸容器（預設卡片樣式，
+         * 可自行覆蓋），外掛在裡面自由渲染任意介面。點遮罩空白處或調 api.close() 關閉；
+         * 外掛被停用時自動關閉。mount 可返回清理函式。
          */
         openModal(mount: (el: HTMLElement, api: { close: () => void }) => Disposable | void): { close: () => void };
     };
 
     system: {
-        /** 插件私有 KV 存储（按插件 id 分桶，卸载时随插件清除） */
+        /** 外掛私有 KV 儲存（按外掛 id 分桶，解除安裝時隨外掛清除） */
         storage: {
             get<T = unknown>(key: string): T | null;
             set(key: string, value: unknown): void;
             remove(key: string): void;
             keys(): string[];
         };
-        /** 定时器：禁用插件时自动清除 */
+        /** 定時器：停用外掛時自動清除 */
         timers: {
             setTimeout(fn: () => void, ms: number): Disposable;
             setInterval(fn: () => void, ms: number): Disposable;
         };
-        /** 插件间通信总线 */
+        /** 外掛間通訊匯流排 */
         bus: {
             emit(topic: string, data?: unknown): void;
             on(topic: string, fn: (data: unknown) => void): Disposable;
         };
-        /** 网络请求（显式提供，便于将来统计与代理） */
+        /** 網路請求（顯式提供，便於將來統計與代理） */
         fetch: typeof fetch;
-        /** manifest.settings 声明的用户设置 */
+        /** manifest.settings 宣告的使用者設定 */
         settings: {
             get<T = unknown>(key: string): T | undefined;
             all(): Record<string, unknown>;
-            /** 写回自己的设置（如"拉取模型"后把选中的模型填进 model 字段） */
+            /** 寫回自己的設定（如"拉取模型"後把選中的模型填進 model 欄位） */
             set(key: string, value: unknown): void;
             onChange(fn: (settings: Record<string, unknown>) => void): Disposable;
         };
-        /** 带插件 id 前缀的日志（也进管理页错误日志的 info 级） */
+        /** 帶外掛 id 字首的日誌（也進管理頁錯誤日誌的 info 級） */
         log(...args: unknown[]): void;
     };
 };
 
-// ── 安装态 ────────────────────────────────────────────────
+// ── 安裝態 ────────────────────────────────────────────────
 
 export type InstalledChatPlugin = {
     manifest: ChatPluginManifest;
-    /** 插件 ES Module 源码全文 */
+    /** 外掛 ES Module 原始碼全文 */
     code: string;
     enabled: boolean;
     installedAt: string;
     updatedAt: string;
-    /** manifest.settings 对应的用户配置值 */
+    /** manifest.settings 對應的使用者配置值 */
     settings: Record<string, unknown>;
 };
 
 export type ChatPluginErrorEntry = {
     pluginId: string;
-    /** 出错位置："setup" | transform/event 点名 | "slot:<name>" 等 */
+    /** 出錯位置："setup" | transform/event 點名 | "slot:<name>" 等 */
     where: string;
     message: string;
     level: "error" | "info";

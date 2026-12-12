@@ -1,6 +1,6 @@
 // lib/resource-hub-client.ts
-// 资源集市客户端：CDN 多镜像拉取 + 目录索引 + 各目的地的导入落库。
-// 浏览走 jsDelivr（国内可达、免限流），失败逐级回退，全程不经过自家服务端。
+// 資源集市客戶端：CDN 多映象拉取 + 目錄索引 + 各目的地的匯入落庫。
+// 瀏覽走 jsDelivr（國內可達、免限流），失敗逐級回退，全程不經過自家服務端。
 
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import {
@@ -50,14 +50,14 @@ export function saveResourceHubSource(source: ResourceHubSource): void {
     kvSet(SOURCE_KEY, JSON.stringify(source));
 }
 
-// ── CDN 拉取（多镜像回退）──
+// ── CDN 拉取（多映象回退）──
 
 function encodePath(path: string): string {
     return path.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
 }
 
-// 已解析的最新 commit：@main 的 CDN 缓存可能滞后数小时，@commit 则永远精确。
-// 每次拉目录时先问 GitHub 拿 main 的最新 commit 号，之后所有文件都按 commit 定位。
+// 已解析的最新 commit：@main 的 CDN 快取可能滯後數小時，@commit 則永遠精確。
+// 每次拉目錄時先問 GitHub 拿 main 的最新 commit 號，之後所有檔案都按 commit 定位。
 let _resolvedRef: { key: string; sha: string } | null = null;
 
 function sourceKey(source: ResourceHubSource): string {
@@ -68,13 +68,13 @@ function effectiveRef(source: ResourceHubSource): string {
     return _resolvedRef?.key === sourceKey(source) ? _resolvedRef.sha : source.branch;
 }
 
-// 中转站 endpoint（与上传/送花同一个;不能 import resource-hub-upload,会循环依赖,直接读同一份配置）
+// 中轉站 endpoint（與上傳/送花同一個;不能 import resource-hub-upload,會迴圈依賴,直接讀同一份配置）
 const RELAY_ENDPOINT_FALLBACK = "https://floatshare.netlify.app/.netlify/functions/upload";
 function relayEndpoint(): string {
     try {
         const parsed = JSON.parse(kvGet("ai_phone_resource_hub_upload_cfg_v1") || "{}") as { endpoint?: string };
         if (parsed && typeof parsed.endpoint === "string" && parsed.endpoint.trim()) return parsed.endpoint.trim();
-    } catch { /* 用默认 */ }
+    } catch { /* 用預設 */ }
     return RELAY_ENDPOINT_FALLBACK;
 }
 
@@ -88,9 +88,9 @@ async function resolveLatestSha(source: ResourceHubSource): Promise<string | nul
             const sha = (await res.text()).trim();
             if (/^[0-9a-f]{40}$/i.test(sha)) return sha;
         }
-    } catch { /* 走中转站兜底 */ }
-    // GitHub API 匿名配额（60 次/小时）耗尽时,请中转站代查——否则退回分支名,
-    // jsDelivr 对分支的缓存可滞后数小时,刚上传/更新的资源会一直显示旧版
+    } catch { /* 走中轉站兜底 */ }
+    // GitHub API 匿名配額（60 次/小時）耗盡時,請中轉站代查——否則退回分支名,
+    // jsDelivr 對分支的快取可滯後數小時,剛上傳/更新的資源會一直顯示舊版
     try {
         const res = await fetchWithTimeout(relayEndpoint(), {
             method: "POST",
@@ -103,7 +103,7 @@ async function resolveLatestSha(source: ResourceHubSource): Promise<string | nul
                 return (data.sha as string);
             }
         }
-    } catch { /* 兜底也失败就退回分支名 */ }
+    } catch { /* 兜底也失敗就退回分支名 */ }
     return null;
 }
 
@@ -129,7 +129,7 @@ async function fetchWithTimeout(url: string, init?: RequestInit): Promise<Respon
 }
 
 async function fetchMirrored(source: ResourceHubSource, path: string): Promise<Response> {
-    let lastError: Error = new Error("无可用镜像");
+    let lastError: Error = new Error("無可用映象");
     for (const url of buildMirrorUrls(source, path)) {
         try {
             const res = await fetchWithTimeout(url);
@@ -142,28 +142,28 @@ async function fetchMirrored(source: ResourceHubSource, path: string): Promise<R
     throw lastError;
 }
 
-/** 逐镜像尝试拉取文本；全部失败抛最后一个错误。 */
+/** 逐映象嘗試拉取文本；全部失敗拋最後一個錯誤。 */
 export async function fetchResourceHubText(source: ResourceHubSource, path: string): Promise<string> {
     return (await fetchMirrored(source, path)).text();
 }
 
-/** 二进制拉取（角色卡 PNG、应用 zip）。 */
+/** 二進位制拉取（角色卡 PNG、應用 zip）。 */
 export async function fetchResourceHubBinary(source: ResourceHubSource, path: string): Promise<ArrayBuffer> {
     return (await fetchMirrored(source, path)).arrayBuffer();
 }
 
-/** 图片等资源的展示 URL（仓库相对路径转 CDN 主镜像）。 */
+/** 圖片等資源的展示 URL（倉庫相對路徑轉 CDN 主映象）。 */
 export function resolveResourceHubAssetUrl(source: ResourceHubSource, pathOrUrl: string): string {
     if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
     return buildMirrorUrls(source, pathOrUrl)[0];
 }
 
-// ── 目录索引 ──
+// ── 目錄索引 ──
 
 function normalizeIndex(raw: unknown): ShareIndex {
     const record = (raw ?? {}) as Record<string, unknown>;
     if (record.schema !== "ai_phone_share_index" || !Array.isArray(record.entries) || !Array.isArray(record.folders)) {
-        throw new Error("索引格式不正确");
+        throw new Error("索引格式不正確");
     }
     const folders: ShareIndexFolder[] = [];
     for (const f of record.folders) {
@@ -198,9 +198,9 @@ function normalizeIndex(raw: unknown): ShareIndex {
     };
 }
 
-const DESC_NAME_RE = /^(说明\.txt|readme\.(md|txt))$/i;
-// 基建目录（上传服务/索引脚本等），不是资源，不进市场。
-// 索引脚本同样会跳过它们；这里再过滤一层，防御旧索引缓存。
+const DESC_NAME_RE = /^(說明\.txt|readme\.(md|txt))$/i;
+// 基建目錄（上傳服務/索引指令碼等），不是資源，不進市場。
+// 索引指令碼同樣會跳過它們；這裡再過濾一層，防禦舊索引快取。
 const HIDDEN_FOLDERS = new Set(["netlify", "scripts", "node_modules", ".github", ".git"]);
 
 function stripHiddenFolders(index: ShareIndex): ShareIndex {
@@ -211,16 +211,16 @@ function stripHiddenFolders(index: ShareIndex): ShareIndex {
     };
 }
 
-/** 资源统一存放的仓库根目录 */
-export const RESOURCE_ROOT = "资源";
+/** 資源統一存放的倉庫根目錄 */
+export const RESOURCE_ROOT = "資源";
 
-/** 兜底：_index.json 不可用时，用 jsDelivr data API 的文件树现场构建索引（无时间与说明）。 */
+/** 兜底：_index.json 不可用時，用 jsDelivr data API 的檔案樹現場構建索引（無時間與說明）。 */
 async function buildIndexFromTree(source: ResourceHubSource): Promise<ShareIndex> {
     const { owner, repo, branch } = source;
     const res = await fetchWithTimeout(`https://data.jsdelivr.com/v1/packages/gh/${owner}/${repo}@${branch}?structure=flat`);
-    if (!res.ok) throw new Error(`文件树获取失败（HTTP ${res.status}）`);
+    if (!res.ok) throw new Error(`檔案樹獲取失敗（HTTP ${res.status}）`);
     const data = await res.json() as { files?: Array<{ name?: string }> };
-    // 只认 资源/ 下的内容：资源/<分类>/<资源子文件夹或孤立文件>
+    // 只認 資源/ 下的內容：資源/<分類>/<資源子資料夾或孤立檔案>
     const paths = (data.files ?? [])
         .map(f => (f.name || "").replace(/^\/+/, ""))
         .filter(p => p.startsWith(`${RESOURCE_ROOT}/`));
@@ -228,15 +228,15 @@ async function buildIndexFromTree(source: ResourceHubSource): Promise<ShareIndex
     const folderMap = new Map<string, Map<string, ShareIndexEntry>>();
     for (const p of paths) {
         const segments = p.split("/");
-        if (segments.length < 3) continue; // 资源/ 下的孤立文件不算资源
+        if (segments.length < 3) continue; // 資源/ 下的孤立檔案不算資源
         const folder = segments[1];
         if (!folder || folder.startsWith(".") || HIDDEN_FOLDERS.has(folder)) continue;
         const base = segments[segments.length - 1];
-        if (base.startsWith(".")) continue; // .owner 等隐藏文件
+        if (base.startsWith(".")) continue; // .owner 等隱藏檔案
         if (!folderMap.has(folder)) folderMap.set(folder, new Map());
         const entryMap = folderMap.get(folder)!;
         if (segments.length === 3) {
-            // 孤立文件式资源
+            // 孤立檔案式資源
             const key = `file:${p}`;
             entryMap.set(key, {
                 folder,
@@ -249,7 +249,7 @@ async function buildIndexFromTree(source: ResourceHubSource): Promise<ShareIndex
                 updatedAt: null,
             });
         } else {
-            // 子文件夹式资源（取第三层为资源名，深层文件归并进来）
+            // 子資料夾式資源（取第三層為資源名，深層檔案歸併進來）
             const entryPath = `${segments[0]}/${segments[1]}/${segments[2]}`;
             const key = `dir:${entryPath}`;
             if (!entryMap.has(key)) {
@@ -265,7 +265,7 @@ async function buildIndexFromTree(source: ResourceHubSource): Promise<ShareIndex
                 });
             }
             const entry = entryMap.get(key)!;
-            // 带 .asset 标记的图片是资源本体（PNG 角色卡等），要进可下载的 files
+            // 帶 .asset 標記的圖片是資源本體（PNG 角色卡等），要進可下載的 files
             if (isPreviewImagePath(base)) entry.images.push(p);
             else if (!DESC_NAME_RE.test(base)) entry.files.push(p);
         }
@@ -280,27 +280,27 @@ async function buildIndexFromTree(source: ResourceHubSource): Promise<ShareIndex
     return { schema: "ai_phone_share_index", schemaVersion: 0, folders, entries };
 }
 
-/** 强刷 CDN 缓存（fire-and-forget；no-cors 下拿不到响应但清缓存已生效）。 */
+/** 強刷 CDN 快取（fire-and-forget；no-cors 下拿不到響應但清快取已生效）。 */
 export function purgeShareIndexCache(source: ResourceHubSource): void {
     if (typeof fetch === "undefined") return;
     const url = `https://purge.jsdelivr.net/gh/${source.owner}/${source.repo}@${source.branch}/_index.json`;
-    fetch(url, { mode: "no-cors" }).catch(() => { /* 尽力而为 */ });
+    fetch(url, { mode: "no-cors" }).catch(() => { /* 盡力而為 */ });
 }
 
 export async function fetchShareIndex(source: ResourceHubSource): Promise<ShareIndex> {
-    // 先解析最新 commit，命中后本次会话的所有文件都按 commit 定位（免疫 CDN 缓存滞后）
+    // 先解析最新 commit，命中後本次會話的所有檔案都按 commit 定位（免疫 CDN 快取滯後）
     const sha = await resolveLatestSha(source);
     _resolvedRef = sha ? { key: sourceKey(source), sha } : null;
     try {
         const text = await fetchResourceHubText(source, "_index.json");
         return stripHiddenFolders(normalizeIndex(JSON.parse(text)));
     } catch {
-        // 索引缺失/坏掉时退化为现场扫树（无时间排序与说明摘要）
+        // 索引缺失/壞掉時退化為現場掃樹（無時間排序與說明摘要）
         return stripHiddenFolders(await buildIndexFromTree(source));
     }
 }
 
-// ── 下载 ──
+// ── 下載 ──
 
 export async function downloadResourceHubFile(source: ResourceHubSource, path: string): Promise<void> {
     const buffer = await fetchResourceHubBinary(source, path);
@@ -309,7 +309,7 @@ export async function downloadResourceHubFile(source: ResourceHubSource, path: s
     await downloadFile(new Blob([buffer]), filename);
 }
 
-// ── 导入 ──
+// ── 匯入 ──
 
 const CHAT_APP_CSS_KEY = "chat-app-custom-css";
 
@@ -318,7 +318,7 @@ function fileBaseName(path: string): string {
     return name.replace(/\.[^.]+$/, "");
 }
 
-/** 目的地对文件类型的基本校验；返回错误文案或 null。 */
+/** 目的地對檔案型別的基本校驗；返回錯誤文案或 null。 */
 export function checkImportFileForDestination(destination: ImportDestination, path: string): string | null {
     const lower = path.toLowerCase();
     const isJson = lower.endsWith(".json");
@@ -329,32 +329,32 @@ export function checkImportFileForDestination(destination: ImportDestination, pa
         case "game":
         case "theater":
         case "status_bar":
-            return isJson ? null : "该目的地需要 JSON 文件";
+            return isJson ? null : "該目的地需要 JSON 檔案";
         case "character":
-            return isJson || lower.endsWith(".png") ? null : "角色卡需要 JSON 或 PNG 文件";
+            return isJson || lower.endsWith(".png") ? null : "角色卡需要 JSON 或 PNG 檔案";
         case "chat_session_css":
         case "chat_app_css":
         case "global_css":
-            return lower.endsWith(".css") || lower.endsWith(".txt") ? null : "CSS 目的地需要 .css 或 .txt 文件";
+            return lower.endsWith(".css") || lower.endsWith(".txt") ? null : "CSS 目的地需要 .css 或 .txt 檔案";
         case "custom_app":
-            return lower.endsWith(".zip") || lower.endsWith(".html") || lower.endsWith(".htm") ? null : "应用需要 zip 安装包或单 HTML 文件";
+            return lower.endsWith(".zip") || lower.endsWith(".html") || lower.endsWith(".htm") ? null : "應用需要 zip 安裝包或單 HTML 檔案";
         case "plugin":
-            return lower.endsWith(".js") || lower.endsWith(".mjs") || lower.endsWith(".txt") ? null : "插件需要 JS 源码文件";
+            return lower.endsWith(".js") || lower.endsWith(".mjs") || lower.endsWith(".txt") ? null : "外掛需要 JS 原始碼檔案";
         case "preset_entry":
-            return isJson ? null : "预设条目需要 JSON 文件";
+            return isJson ? null : "預設條目需要 JSON 檔案";
         case "theme":
-            // 现在导出的就是 .zip；.ai-theme 是旧版后缀，留作兼容。
-            // 真正的校验在 installThemePackageFile 里按包内 manifest.json 做，
-            // 这里只是个便宜的前置过滤。
-            return lower.endsWith(".zip") || lower.endsWith(".ai-theme") ? null : "主题包需要 zip 文件（旧版 .ai-theme 也可以）";
+            // 現在匯出的就是 .zip；.ai-theme 是舊版字尾，留作相容。
+            // 真正的校驗在 installThemePackageFile 裡按包內 manifest.json 做，
+            // 這裡只是個便宜的前置過濾。
+            return lower.endsWith(".zip") || lower.endsWith(".ai-theme") ? null : "主題包需要 zip 檔案（舊版 .ai-theme 也可以）";
         case "mixology":
-            return isJson || lower.endsWith(".png") ? null : "特调材料需要 JSON 或 PNG 文件（独家特调的导出格式）";
+            return isJson || lower.endsWith(".png") ? null : "特調材料需要 JSON 或 PNG 檔案（獨家特調的匯出格式）";
     }
 }
 
 /**
- * 取一条预设条目（供集市的「预设条目」流程用）。
- * 单独暴露是因为这条路要先让用户选预设和位置，不能一步到底。
+ * 取一條預設條目（供集市的「預設條目」流程用）。
+ * 單獨暴露是因為這條路要先讓使用者選預設和位置，不能一步到底。
  */
 export async function fetchPresetEntry(source: ResourceHubSource, path: string): Promise<Prompt> {
     const { ensureSettingsStorageHydrated } = await import("./settings-storage");
@@ -363,12 +363,12 @@ export async function fetchPresetEntry(source: ResourceHubSource, path: string):
     const parsed = parseSinglePromptEntry(await fetchResourceHubText(source, path));
     if (parsed.ok) return parsed.prompt;
     if (parsed.reason === "multiple") {
-        throw new Error(`这个文件里有 ${parsed.count} 条条目，不是单条。整份预设请改用「预设」目的地导入。`);
+        throw new Error(`這個檔案裡有 ${parsed.count} 條條目，不是單條。整份預設請改用「預設」目的地匯入。`);
     }
-    throw new Error("解析失败，请确认这是预设条目左滑「导出」生成的 JSON");
+    throw new Error("解析失敗，請確認這是預設條目左滑「匯出」生成的 JSON");
 }
 
-/** 把取到的条目插入/覆盖进指定预设，落盘并返回给用户看的说明。 */
+/** 把取到的條目插入/覆蓋進指定預設，落盤並返回給使用者看的說明。 */
 export async function applyPresetEntry(
     prompt: Prompt,
     presetId: string,
@@ -380,7 +380,7 @@ export async function applyPresetEntry(
     const { insertPromptAfter, replacePromptEntry } = await import("./preset-entry-import");
     const presets = loadPresets();
     const target = presets.find(p => p.id === presetId);
-    if (!target) throw new Error("目标预设不存在，可能已被删除");
+    if (!target) throw new Error("目標預設不存在，可能已被刪除");
     const next = mode === "replace" && anchorIdentifier
         ? replacePromptEntry(target, anchorIdentifier, prompt)
         : insertPromptAfter(target, anchorIdentifier, prompt);
@@ -388,8 +388,8 @@ export async function applyPresetEntry(
     dispatch("settings-presets-updated");
     const label = prompt.name || prompt.identifier;
     return mode === "replace"
-        ? `已覆盖预设「${target.name}」里的一条条目为「${label}」`
-        : `条目「${label}」已插入预设「${target.name}」`;
+        ? `已覆蓋預設「${target.name}」裡的一條條目為「${label}」`
+        : `條目「${label}」已插入預設「${target.name}」`;
 }
 
 function dispatch(eventName: string): void {
@@ -400,7 +400,7 @@ function dispatchWith(eventName: string, detail: unknown): void {
     if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(eventName, { detail }));
 }
 
-/** PNG 字节 → data URL（角色卡的画像就是这张图本身）。 */
+/** PNG 位元組 → data URL（角色卡的畫像就是這張圖本身）。 */
 function bytesToPngDataUrl(buffer: ArrayBuffer): string {
     const bytes = new Uint8Array(buffer);
     let binary = "";
@@ -409,24 +409,24 @@ function bytesToPngDataUrl(buffer: ArrayBuffer): string {
 }
 
 /**
- * 解析器抛的是内部哨兵串（UNSUPPORTED_IMPORT_FORMAT / CHAR_BLOCKED_FIELDS），
- * 各管理页都会翻译成人话，集市原本直接甩给用户看，会显示成
- * 「导入失败：UNSUPPORTED_IMPORT_FORMAT」。
+ * 解析器拋的是內部哨兵串（UNSUPPORTED_IMPORT_FORMAT / CHAR_BLOCKED_FIELDS），
+ * 各管理頁都會翻譯成人話，集市原本直接甩給使用者看，會顯示成
+ * 「匯入失敗：UNSUPPORTED_IMPORT_FORMAT」。
  */
 function translateParseError<T>(run: () => T): T {
     try {
         return run();
     } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        if (message === "UNSUPPORTED_IMPORT_FORMAT") throw new Error("不支持该文件的格式，请确认它是本应用导出的");
-        if (message === "CHAR_BLOCKED_FIELDS") throw new Error("不支持包含开场白、场景或示例对话的角色卡");
+        if (message === "UNSUPPORTED_IMPORT_FORMAT") throw new Error("不支援該檔案的格式，請確認它是本應用匯出的");
+        if (message === "CHAR_BLOCKED_FIELDS") throw new Error("不支援包含開場白、場景或示例對話的角色卡");
         throw err;
     }
 }
 
 /**
- * 把资源文件导入到指定目的地。chat_session_css 必须传 contactId（选中的角色会话）。
- * 返回给用户看的结果说明。
+ * 把資原始檔匯入到指定目的地。chat_session_css 必須傳 contactId（選中的角色會話）。
+ * 返回給使用者看的結果說明。
  */
 export async function importResourceHubFile(
     source: ResourceHubSource,
@@ -436,15 +436,15 @@ export async function importResourceHubFile(
         contactId?: string;
         authorName?: string;
         /**
-         * 特调材料里夹着信任模式机括（不进沙盒、直接在页面里跑）时，落库前先问用户。
-         * 收到名单，返回 true 才继续；没传这个回调就一律拒绝，别静默放行。
+         * 特調材料裡夾著信任模式機括（不進沙盒、直接在頁面裡跑）時，落庫前先問使用者。
+         * 收到名單，返回 true 才繼續；沒傳這個回撥就一律拒絕，別靜默放行。
          */
         confirmTrusted?: (names: string[]) => Promise<boolean>;
     },
 ): Promise<string> {
-    // 下面全是"读出来 → 加一条 → 整份写回"。kv 的 kvSet 是无条件覆盖、kvGet 在
-    // 水合前一律返回 null，抢在加载完成前写会把整份旧数据（角色库/主题/草稿/插件）
-    // 抹掉。settings 与 chat 两层自带增量兜底，kv 没有，所以这里统一先等齐。
+    // 下面全是"讀出來 → 加一條 → 整份寫回"。kv 的 kvSet 是無條件覆蓋、kvGet 在
+    // 水合前一律返回 null，搶在載入完成前寫會把整份舊資料（角色庫/主題/草稿/外掛）
+    // 抹掉。settings 與 chat 兩層自帶增量兜底，kv 沒有，所以這裡統一先等齊。
     const { hydrateKvDb } = await import("./kv-db");
     const { hydrateChatStorage } = await import("./chat-storage");
     const { ensureSettingsStorageHydrated } = await import("./settings-storage");
@@ -456,38 +456,38 @@ export async function importResourceHubFile(
         case "preset": {
             const presetText = await fetchResourceHubText(source, path);
             const preset = translateParseError(() => parsePresetFromJson(presetText, displayName));
-            if (!preset) throw new Error("预设解析失败，请确认文件是预设管理页导出的 JSON");
-            // 与各管理页一致：新导入的排在最前，别沉到长列表底部
+            if (!preset) throw new Error("預設解析失敗，請確認檔案是預設管理頁匯出的 JSON");
+            // 與各管理頁一致：新匯入的排在最前，別沉到長列表底部
             savePresets([preset, ...loadPresets()]);
             dispatch("settings-presets-updated");
-            return `预设「${preset.name}」已导入`;
+            return `預設「${preset.name}」已匯入`;
         }
         case "status_bar": {
             const statusText = await fetchResourceHubText(source, path);
             let statusParsed: Record<string, unknown>;
             try { statusParsed = JSON.parse(statusText) as Record<string, unknown>; }
-            catch { throw new Error("状态栏解析失败，请确认文件是聊天信息页导出的 JSON"); }
+            catch { throw new Error("狀態列解析失敗，請確認檔案是聊天資訊頁匯出的 JSON"); }
             const statusContract = typeof statusParsed.contract === "string" ? statusParsed.contract : "";
             const statusRender = typeof statusParsed.renderHtml === "string" ? statusParsed.renderHtml : "";
-            if (!statusContract.trim() || !statusRender.trim()) throw new Error("状态栏解析失败，缺少输出契约或渲染代码");
+            if (!statusContract.trim() || !statusRender.trim()) throw new Error("狀態列解析失敗，缺少輸出契約或渲染程式碼");
             const statusPreview = typeof statusParsed.previewRaw === "string" ? statusParsed.previewRaw : "";
             saveScheme(STATUS_REGION_SCHEME_TARGET, displayName, JSON.stringify({ contract: statusContract, renderHtml: statusRender, previewRaw: statusPreview }));
-            return `状态栏方案「${displayName}」已存入方案库，在聊天信息 → 自定义状态栏中应用`;
+            return `狀態列方案「${displayName}」已存入方案庫，在聊天資訊 → 自定義狀態列中應用`;
         }
         case "regex": {
             const regexText = await fetchResourceHubText(source, path);
             const regex = translateParseError(() => parseRegexFromJson(regexText, displayName));
-            if (!regex) throw new Error("正则解析失败，请确认文件是正则管理页导出的 JSON");
-            saveRegexes([regex, ...loadRegexes()]);  // saveRegexes 自带事件派发
-            return `正则组「${regex.name}」已导入`;
+            if (!regex) throw new Error("正則解析失敗，請確認檔案是正則管理頁匯出的 JSON");
+            saveRegexes([regex, ...loadRegexes()]);  // saveRegexes 自帶事件派發
+            return `正則組「${regex.name}」已匯入`;
         }
         case "worldbook": {
             const bookText = await fetchResourceHubText(source, path);
             const book = translateParseError(() => parseWorldBookFromJson(bookText));
-            if (!book) throw new Error("世界书解析失败，请确认文件是世界书管理页导出的 JSON");
+            if (!book) throw new Error("世界書解析失敗，請確認檔案是世界書管理頁匯出的 JSON");
             saveWorldBooks([book, ...loadWorldBooks()]);
             dispatch("settings-worldbooks-updated");
-            return `世界书「${book.name}」已导入`;
+            return `世界書「${book.name}」已匯入`;
         }
         case "character": {
             let avatar = "";
@@ -495,43 +495,43 @@ export async function importResourceHubFile(
             if (lower.endsWith(".png")) {
                 const buffer = await fetchResourceHubBinary(source, path);
                 data = translateParseError(() => parseCharacterFromPng(buffer));
-                // PNG 角色卡的画就是这张图本身，导出时 avatar 被有意写成 "none"，
-                // 不把图片补回去，导进来的角色就是个空白头像。
+                // PNG 角色卡的畫就是這張圖本身，匯出時 avatar 被有意寫成 "none"，
+                // 不把圖片補回去，導進來的角色就是個空白頭像。
                 avatar = bytesToPngDataUrl(buffer);
             } else {
                 const charText = await fetchResourceHubText(source, path);
                 data = translateParseError(() => parseCharacterFromJson(charText));
             }
-            if (!data) throw new Error("角色卡解析失败");
+            if (!data) throw new Error("角色卡解析失敗");
             if (!avatar && typeof data.avatar === "string" && data.avatar.trim()) avatar = data.avatar;
             const character = createCharacter(avatar ? { ...data, avatar } : data);
             saveCharacters([character, ...loadCharacters()]);
-            return `角色「${character.name}」已加入角色库`;
+            return `角色「${character.name}」已加入角色庫`;
         }
         case "chat_session_css": {
             const contactId = options?.contactId;
-            if (!contactId) throw new Error("请选择要应用的角色");
+            if (!contactId) throw new Error("請選擇要應用的角色");
             const css = await fetchResourceHubText(source, path);
             const session = createOrGetSession(contactId);
             const sessions = loadChatSessions().map(s => s.id === session.id ? { ...s, customCSS: css } : s);
             saveChatSessions(sessions);
             window.dispatchEvent(new CustomEvent("chat-session-css-updated", { detail: { sessionId: session.id, css } }));
             saveScheme("chat_session", displayName, css);
-            return `聊天室 CSS 已应用，并存入方案库「${displayName}」`;
+            return `聊天室 CSS 已應用，並存入方案庫「${displayName}」`;
         }
         case "chat_app_css": {
             const css = await fetchResourceHubText(source, path);
             kvSet(CHAT_APP_CSS_KEY, css);
             window.dispatchEvent(new CustomEvent("chat-app-css-updated"));
             saveScheme("chat_app", displayName, css);
-            return `聊天主页 CSS 已应用，并存入方案库「${displayName}」`;
+            return `聊天主頁 CSS 已應用，並存入方案庫「${displayName}」`;
         }
         case "global_css": {
             const css = await fetchResourceHubText(source, path);
             writeThemeProfile({ ...readThemeProfile(), globalCustomCSS: css });
             window.dispatchEvent(new CustomEvent("theme-css-updated"));
             saveScheme("global", displayName, css);
-            return `全局 CSS 已应用（外观页可调整），并存入方案库「${displayName}」`;
+            return `全域性 CSS 已應用（外觀頁可調整），並存入方案庫「${displayName}」`;
         }
         case "custom_app": {
             const buffer = await fetchResourceHubBinary(source, path);
@@ -540,11 +540,11 @@ export async function importResourceHubFile(
             const { loadCustomAppPackage, loadSingleHtmlCustomApp, installCustomAppAsync, CUSTOM_APP_PLACE_DESKTOP_EVENT } = await import("./custom-app-storage");
             const { applyCustomAppRegistrationsAsync } = await import("./custom-app-registration");
             const app = lower.endsWith(".zip") ? await loadCustomAppPackage(file) : await loadSingleHtmlCustomApp(file);
-            // 打来源标记：别人的作品，本机能玩，但不进本地测试、不能再发布到应用广场
+            // 打來源標記：別人的作品，本機能玩，但不進本地測試、不能再發布到應用廣場
             const tagged = { ...app, resourceHubPath: path };
-            // 重复导入（作者更新了资源）：包每次都会拿到新的随机运行时 id，直接装必然
-            // 撞名报错，而报错文案指向的「换包」入口对集市应用是关着的。这里比照小坊
-            // 的做法原地更新，保住 id 与安装时间，应用数据不丢。
+            // 重複匯入（作者更新了資源）：包每次都會拿到新的隨機執行時 id，直接裝必然
+            // 撞名報錯，而報錯文案指向的「換包」入口對集市應用是關著的。這裡比照小坊
+            // 的做法原地更新，保住 id 與安裝時間，應用資料不丟。
             const { loadInstalledCustomApps, saveInstalledCustomAppsAsync } = await import("./custom-app-storage");
             const apps = loadInstalledCustomApps();
             const existing = apps.find(a =>
@@ -557,31 +557,31 @@ export async function importResourceHubFile(
             } else {
                 installed = await installCustomAppAsync(tagged);
             }
-            // 注册（预设/正则等附带声明）失败不阻塞安装：应用已经装上了，
-            // 抛出去会显示成「导入失败」，还会顺带跳过下面的摆图标。
+            // 註冊（預設/正則等附帶宣告）失敗不阻塞安裝：應用已經裝上了，
+            // 丟擲去會顯示成「匯入失敗」，還會順帶跳過下面的擺圖示。
             let registerWarning = "";
             try {
                 await applyCustomAppRegistrationsAsync(installed);
             } catch (err) {
-                registerWarning = `（附带内容注册失败：${err instanceof Error ? err.message : String(err)}）`;
+                registerWarning = `（附帶內容註冊失敗：${err instanceof Error ? err.message : String(err)}）`;
             }
-            // 请桌面摆图标：应用广场走 onInstallToDesktop 回调，我们够不着它，
-            // 改派同一套事件（小坊装应用也是这么做的）。漏了这步图标不会出现在桌面。
+            // 請桌面擺圖示：應用廣場走 onInstallToDesktop 回撥，我們夠不著它，
+            // 改派同一套事件（小坊裝應用也是這麼做的）。漏了這步圖示不會出現在桌面。
             if (typeof window !== "undefined") {
                 window.dispatchEvent(new CustomEvent(CUSTOM_APP_PLACE_DESKTOP_EVENT, { detail: { appId: installed.id } }));
             }
             return existing
-                ? `应用「${installed.name}」已更新（原有数据保留）${registerWarning}`
-                : `应用「${installed.name}」已安装，桌面可找到图标（集市来的作品仅供本机使用，不能再发布）${registerWarning}`;
+                ? `應用「${installed.name}」已更新（原有資料保留）${registerWarning}`
+                : `應用「${installed.name}」已安裝，桌面可找到圖示（集市來的作品僅供本機使用，不能再發布）${registerWarning}`;
         }
         case "game": {
             const payload = JSON.parse(await fetchResourceHubText(source, path)) as { type?: string; title?: string; draft?: unknown };
             if (payload?.type !== "ai-phone-game-draft" || !payload.draft || typeof payload.draft !== "object") {
-                throw new Error("不是有效的游戏草稿文件（需要游戏草稿箱「导出文件」生成）");
+                throw new Error("不是有效的遊戲草稿檔案（需要遊戲草稿箱「匯出檔案」生成）");
             }
-            // 别人的作品直接进「我的柜子」当成品玩，不进草稿箱——草稿是可编辑
-            // 可发布的，落草稿等于开了二次编辑与转发布的口子。
-            // 字段逐个安全取值：文件是外来的，任何字段都可能不是字符串
+            // 別人的作品直接進「我的櫃子」當成品玩，不進草稿箱——草稿是可編輯
+            // 可釋出的，落草稿等於開了二次編輯與轉發布的口子。
+            // 欄位逐個安全取值：檔案是外來的，任何欄位都可能不是字串
             const gameDraft = payload.draft as Record<string, unknown>;
             const gstr = (key: string): string => (typeof gameDraft[key] === "string" ? (gameDraft[key] as string).trim() : "");
             const { parseGameRoleSlots, upsertLocalTestGame } = await import("./game-storage");
@@ -589,7 +589,7 @@ export async function importResourceHubFile(
             const title = (typeof payload.title === "string" && payload.title.trim()) || gstr("title") || displayName;
             const roleSlots = parseGameRoleSlots(gstr("roleSlotsText"));
             const now = new Date().toISOString();
-            // 稳定 key 来自集市路径：作者更新资源后重复导入，原地更新同一件
+            // 穩定 key 來自集市路徑：作者更新資源後重復匯入，原地更新同一件
             const hubSlug = `hub_${path.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(-80)}`;
             const gameResult = upsertLocalTestGame(hubSlug, {
                 id: hubSlug,
@@ -617,22 +617,22 @@ export async function importResourceHubFile(
                 createdAt: now,
                 updatedAt: now,
             });
-            if (!gameResult.ok) throw new Error(gameResult.error || "游戏包无效");
-            return `游戏「${title}」已进我的柜子，直接可玩（集市来的作品不能编辑，也不能发布到大厅）`;
+            if (!gameResult.ok) throw new Error(gameResult.error || "遊戲包無效");
+            return `遊戲「${title}」已進我的櫃子，直接可玩（集市來的作品不能編輯，也不能釋出到大廳）`;
         }
         case "theater": {
             const payload = JSON.parse(await fetchResourceHubText(source, path)) as { type?: string; title?: string; draft?: unknown };
             if (payload?.type !== "ai-phone-theater-draft" || !payload.draft || typeof payload.draft !== "object") {
-                throw new Error("不是有效的剧场草稿文件（需要剧场草稿箱「导出文件」生成）");
+                throw new Error("不是有效的劇場草稿檔案（需要劇場草稿箱「匯出檔案」生成）");
             }
-            // 别人的作品直接进「本地暗柜」当成品演，不进草稿箱——理由同游戏：
-            // 草稿可编辑可上架，落草稿等于开了二次编辑与转发布的口子。
+            // 別人的作品直接進「本地暗櫃」當成品演，不進草稿箱——理由同遊戲：
+            // 草稿可編輯可上架，落草稿等於開了二次編輯與轉發布的口子。
             const theaterDraft = payload.draft as Record<string, unknown>;
             const str = (key: string): string => (typeof theaterDraft[key] === "string" ? (theaterDraft[key] as string).trim() : "");
             const theaterTitle = (typeof payload.title === "string" && payload.title.trim()) || str("title") || displayName;
             const aiInstruction = str("aiInstruction");
             const openingHtml = str("openingHtml");
-            if (!aiInstruction || !openingHtml) throw new Error("剧场草稿缺少演出指令或开场画面");
+            if (!aiInstruction || !openingHtml) throw new Error("劇場草稿缺少演出指令或開場畫面");
             let renderRules: unknown[] = [];
             try {
                 const parsedRules = JSON.parse(str("renderRulesText") || "[]");
@@ -669,40 +669,40 @@ export async function importResourceHubFile(
                 createdAt: theaterNow,
                 updatedAt: theaterNow,
             });
-            if (!theaterResult.ok) throw new Error(theaterResult.error || "夜间档案无效");
-            return `剧场「${theaterTitle}」已进本地暗柜，可直接开演（集市来的作品不能编辑，也不能上架）`;
+            if (!theaterResult.ok) throw new Error(theaterResult.error || "夜間檔案無效");
+            return `劇場「${theaterTitle}」已進本地暗櫃，可直接開演（集市來的作品不能編輯，也不能上架）`;
         }
         case "theme": {
             const buffer = await fetchResourceHubBinary(source, path);
             const filename = path.split("/").pop() || "theme.zip";
             const { installThemePackageFile, THEME_PACKAGE_INSTALLED_EVENT } = await import("./theme-package");
-            // installThemePackageFile 自己就把资源/主题档案/组件/布局都落盘了，
-            // 但桌面上那些 React 状态还是旧的，得派事件让 shell 重新落地一次。
+            // installThemePackageFile 自己就把資源/主題檔案/元件/佈局都落盤了，
+            // 但桌面上那些 React 狀態還是舊的，得派事件讓 shell 重新落地一次。
             const result = await installThemePackageFile(new File([buffer], filename));
             dispatchWith(THEME_PACKAGE_INSTALLED_EVENT, result);
-            return `主题包已应用：${result.summary.assetCount} 个资源，${result.summary.widgetCount} 个桌面组件`;
+            return `主題包已應用：${result.summary.assetCount} 個資源，${result.summary.widgetCount} 個桌面元件`;
         }
         case "preset_entry":
-            // 这条目的地要先选预设和位置，走 fetchPresetEntry + applyPresetEntry 两步，
-            // 不经过这里。留个明确的兜底，免得以后有人直接调进来静默什么都不做。
-            throw new Error("预设条目需要先选择目标预设与位置");
+            // 這條目的地要先選預設和位置，走 fetchPresetEntry + applyPresetEntry 兩步，
+            // 不經過這裡。留個明確的兜底，免得以後有人直接調進來靜默什麼都不做。
+            throw new Error("預設條目需要先選擇目標預設與位置");
         case "mixology": {
             const { importMixRecipePack, mixTrustedMechanismNames, parseMixMaterialsFromJson, parseMixMaterialsFromPng, parseMixRecipeFile } = await import("./mixology/transfer");
             const { loadMixCabinet, saveMixMaterial, MIX_CABINET_UPDATED_EVENT } = await import("./mixology/storage");
             const { MIX_KIND_LABELS } = await import("./mixology/types");
-            // 信任模式机括与聊天插件同权限：集市来的必然是陌生人写的代码，落库前必须问过
+            // 信任模式機括與聊天外掛同許可權：集市來的必然是陌生人寫的程式碼，落庫前必須問過
             const gateTrusted = async (list: MixMaterial[]): Promise<void> => {
                 const names = mixTrustedMechanismNames(list);
                 if (!names.length) return;
                 const ok = options?.confirmTrusted ? await options.confirmTrusted(names) : false;
-                if (!ok) throw new Error("已取消：这份资源里有信任模式的机括，未入柜");
+                if (!ok) throw new Error("已取消：這份資源裡有信任模式的機括，未入櫃");
             };
             let materials;
             if (lower.endsWith(".png")) {
                 materials = parseMixMaterialsFromPng(await fetchResourceHubBinary(source, path));
             } else {
                 const text = await fetchResourceHubText(source, path);
-                // 配方文件（整杯打包）：配方与材料一起落库，规矩同下
+                // 配方檔案（整杯打包）：配方與材料一起落庫，規矩同下
                 const pack = parseMixRecipeFile(text);
                 if (pack) {
                     await gateTrusted(pack.materials);
@@ -710,12 +710,12 @@ export async function importResourceHubFile(
                 }
                 materials = parseMixMaterialsFromJson(text);
             }
-            if (!materials.length) throw new Error("没有解析到特调材料，请确认文件是独家特调导出的 JSON 或 PNG");
+            if (!materials.length) throw new Error("沒有解析到特調材料，請確認檔案是獨家特調匯出的 JSON 或 PNG");
             await gateTrusted(materials);
-            // 种类与件数文件自带，全部自动入柜，用户不用选。集市来源打 imported 标记，
-            // 与酒材大厅入柜同一套规矩：不能发布、不能编辑，角色卡正文封存，小卷工具拒改。
-            // 同名同类的旧导入件就地更新（作者更新资源再导，不堆一柜副本）；
-            // 自己的原件 id 不同，永远不会被动到。
+            // 種類與件數檔案自帶，全部自動入櫃，使用者不用選。集市來源打 imported 標記，
+            // 與酒材大廳入櫃同一套規矩：不能釋出、不能編輯，角色卡正文封存，小卷工具拒改。
+            // 同名同類的舊匯入件就地更新（作者更新資源再導，不堆一櫃副本）；
+            // 自己的原件 id 不同，永遠不會被動到。
             let updated = 0;
             for (const material of materials) {
                 const prior = loadMixCabinet().find(
@@ -733,19 +733,19 @@ export async function importResourceHubFile(
             dispatch(MIX_CABINET_UPDATED_EVENT);
             const listed = materials.slice(0, 4).map((m) => `${MIX_KIND_LABELS[m.kind]}「${m.name}」`).join("、");
             const more = materials.length > 4 ? ` 等 ${materials.length} 件` : "";
-            const updatedNote = updated ? `，其中 ${updated} 件是柜中导入件的更新` : "";
-            return `${listed}${more}已入柜${updatedNote}（集市来的作品不能发布，角色卡不可编辑）`;
+            const updatedNote = updated ? `，其中 ${updated} 件是櫃中匯入件的更新` : "";
+            return `${listed}${more}已入櫃${updatedNote}（集市來的作品不能釋出，角色卡不可編輯）`;
         }
         case "plugin": {
             const code = await fetchResourceHubText(source, path);
             const { installChatPluginFromCode } = await import("./chat-plugin-loader");
-            // 装插件即执行代码（模块顶层在校验阶段就会跑），与插件管理页同样的告知不能省
+            // 裝外掛即執行程式碼（模組頂層在校驗階段就會跑），與外掛管理頁同樣的告知不能省
             const result = await installChatPluginFromCode(code);
-            if (!result.ok) throw new Error(result.error || "插件安装失败");
-            // persistChatPlugin 对新插件直接 enabled: true，装完就已经在跑了
+            if (!result.ok) throw new Error(result.error || "外掛安裝失敗");
+            // persistChatPlugin 對新外掛直接 enabled: true，裝完就已經在跑了
             return result.upgraded
-                ? `插件「${result.name}」已升级（${result.fromVersion} → ${result.toVersion}）`
-                : `插件「${result.name}」已安装并启用，可在聊天设置的插件管理里关闭`;
+                ? `外掛「${result.name}」已升級（${result.fromVersion} → ${result.toVersion}）`
+                : `外掛「${result.name}」已安裝並啟用，可在聊天設定的外掛管理裡關閉`;
         }
     }
 }

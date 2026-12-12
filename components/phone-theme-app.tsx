@@ -153,23 +153,23 @@ function IconReset() {
 const MENU_ITEMS: Array<{
   section: ThemeMenuItemSection;
   icon: () => React.JSX.Element;
-  /** 菜单里用的玻璃图标名，见 assets/glass-icons/ */
+  /** 選單裡用的玻璃圖示名，見 assets/glass-icons/ */
   glass: string;
   label: string;
   desc?: string;
   color?: string;
   glow?: string;
 }> = [
-  { section: "palette", icon: IconPalette, label: "主题色", desc: "调色板预设", color: BINDING_ACCENTS.preset, glow: `color-mix(in srgb, ${BINDING_ACCENTS.preset} 35%, transparent)`, glass: "palette" },
-  { section: "wallpaper", icon: IconWallpaper, label: "壁纸", desc: "桌面背景", color: BINDING_ACCENTS.api, glow: `color-mix(in srgb, ${BINDING_ACCENTS.api} 35%, transparent)`, glass: "wallpaper" },
-  { section: "icons", icon: IconGrid, label: "图标", desc: "应用图标", color: BINDING_ACCENTS.regex, glow: `color-mix(in srgb, ${BINDING_ACCENTS.regex} 35%, transparent)`, glass: "icons" },
-  { section: "widgets", icon: IconWidgets, label: "桌面组件", desc: "小组件", color: BINDING_ACCENTS.voice, glow: `color-mix(in srgb, ${BINDING_ACCENTS.voice} 35%, transparent)`, glass: "widgets" },
-  { section: "case", icon: IconCase, label: "状态栏", color: BINDING_ACCENTS.memory, glass: "status-bar" },
+  { section: "palette", icon: IconPalette, label: "主題色", desc: "調色盤預設", color: BINDING_ACCENTS.preset, glow: `color-mix(in srgb, ${BINDING_ACCENTS.preset} 35%, transparent)`, glass: "palette" },
+  { section: "wallpaper", icon: IconWallpaper, label: "桌布", desc: "桌面背景", color: BINDING_ACCENTS.api, glow: `color-mix(in srgb, ${BINDING_ACCENTS.api} 35%, transparent)`, glass: "wallpaper" },
+  { section: "icons", icon: IconGrid, label: "圖示", desc: "應用圖示", color: BINDING_ACCENTS.regex, glow: `color-mix(in srgb, ${BINDING_ACCENTS.regex} 35%, transparent)`, glass: "icons" },
+  { section: "widgets", icon: IconWidgets, label: "桌面元件", desc: "小元件", color: BINDING_ACCENTS.voice, glow: `color-mix(in srgb, ${BINDING_ACCENTS.voice} 35%, transparent)`, glass: "widgets" },
+  { section: "case", icon: IconCase, label: "狀態列", color: BINDING_ACCENTS.memory, glass: "status-bar" },
   { section: "text", icon: IconText, label: "文字", color: BINDING_ACCENTS.identity, glow: `color-mix(in srgb, ${BINDING_ACCENTS.identity} 35%, transparent)`, glass: "text" },
-  { section: "css", icon: IconCode, label: "CSS 变量", desc: "自定义全局样式变量", color: BINDING_ACCENTS.embedding, glow: `color-mix(in srgb, ${BINDING_ACCENTS.embedding} 35%, transparent)`, glass: "css" },
-  { section: "presets", icon: IconPresets, label: "主题预设", desc: "保存、切换与管理", color: BINDING_ACCENTS.preset, glow: `color-mix(in srgb, ${BINDING_ACCENTS.preset} 35%, transparent)`, glass: "theme-transfer" },
-  { section: "transfer", icon: IconTransfer, label: "主题导入 / 导出", desc: "备份与迁移", color: BINDING_ACCENTS.api, glow: `color-mix(in srgb, ${BINDING_ACCENTS.api} 35%, transparent)`, glass: "theme-transfer" },
-  { section: "reset", icon: IconReset, label: "恢复默认", desc: "重置外观", color: BINDING_ACCENTS.regex, glow: `color-mix(in srgb, ${BINDING_ACCENTS.regex} 30%, transparent)`, glass: "theme-reset" },
+  { section: "css", icon: IconCode, label: "CSS 變數", desc: "自定義全域性樣式變數", color: BINDING_ACCENTS.embedding, glow: `color-mix(in srgb, ${BINDING_ACCENTS.embedding} 35%, transparent)`, glass: "css" },
+  { section: "presets", icon: IconPresets, label: "主題預設", desc: "儲存、切換與管理", color: BINDING_ACCENTS.preset, glow: `color-mix(in srgb, ${BINDING_ACCENTS.preset} 35%, transparent)`, glass: "theme-transfer" },
+  { section: "transfer", icon: IconTransfer, label: "主題匯入 / 匯出", desc: "備份與遷移", color: BINDING_ACCENTS.api, glow: `color-mix(in srgb, ${BINDING_ACCENTS.api} 35%, transparent)`, glass: "theme-transfer" },
+  { section: "reset", icon: IconReset, label: "恢復預設", desc: "重置外觀", color: BINDING_ACCENTS.regex, glow: `color-mix(in srgb, ${BINDING_ACCENTS.regex} 30%, transparent)`, glass: "theme-reset" },
 ];
 
 const menuIconStyle = (color?: string): CSSProperties => ({
@@ -232,7 +232,7 @@ export function PhoneThemeApp({
 
   const openThemePresets = useCallback(() => {
     setThemePresets(readThemePresets());
-    setPresetName(draft.name === "默认主题" ? "" : draft.name);
+    setPresetName(draft.name === "預設主題" ? "" : draft.name);
     setShowThemePresets(true);
   }, [draft.name]);
 
@@ -245,9 +245,9 @@ export function PhoneThemeApp({
       });
       setThemePresets(readThemePresets());
       setPresetName(saved.name);
-      onNotice(`已保存主题预设「${saved.name}」`);
+      onNotice(`已儲存主題預設「${saved.name}」`);
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : "主题预设保存失败");
+      onNotice(error instanceof Error ? error.message : "主題預設儲存失敗");
     }
   }, [draft, onNotice, pageIcons, presetName, widgets]);
 
@@ -256,7 +256,7 @@ export function PhoneThemeApp({
     try {
       const nextThemeProfile = normalizeThemeProfile({
         ...preset.themeProfile,
-        // 壁纸库是用户的公共素材库，不应因为切换预设而丢掉其他已上传壁纸。
+        // 桌布庫是使用者的公共素材庫，不應因為切換預設而丟掉其他已上傳桌布。
         wallpaperLibrary: Array.from(new Set([
           ...draft.wallpaperLibrary,
           ...preset.themeProfile.wallpaperLibrary,
@@ -271,10 +271,10 @@ export function PhoneThemeApp({
       await onApply(nextThemeProfile);
       onDraftChange(nextThemeProfile);
       setShowThemePresets(false);
-      onNotice(`已切换到主题预设「${preset.name}」`);
+      onNotice(`已切換到主題預設「${preset.name}」`);
     } catch (error) {
       console.error(error);
-      onNotice(error instanceof Error ? error.message : "主题预设应用失败");
+      onNotice(error instanceof Error ? error.message : "主題預設應用失敗");
     } finally {
       setPresetBusyId(null);
     }
@@ -284,7 +284,7 @@ export function PhoneThemeApp({
     if (!presetPendingDelete) return;
     deleteThemePreset(presetPendingDelete.id);
     setThemePresets(readThemePresets());
-    onNotice(`已删除主题预设「${presetPendingDelete.name}」，当前外观不受影响`);
+    onNotice(`已刪除主題預設「${presetPendingDelete.name}」，當前外觀不受影響`);
     setPresetPendingDelete(null);
   }, [onNotice, presetPendingDelete]);
 
@@ -299,10 +299,10 @@ export function PhoneThemeApp({
       const { downloadFile } = await import("@/lib/download-utils");
       await downloadFile(result.blob, result.fileName);
       setShowThemeTransfer(false);
-      onNotice(`已导出主题包：${result.summary.assetCount} 个资源，${result.summary.widgetCount} 个桌面组件。`);
+      onNotice(`已匯出主題包：${result.summary.assetCount} 個資源，${result.summary.widgetCount} 個桌面元件。`);
     } catch (error) {
       console.error(error);
-      onNotice(error instanceof Error ? error.message : "主题导出失败");
+      onNotice(error instanceof Error ? error.message : "主題匯出失敗");
     } finally {
       setThemeTransferBusy(false);
     }
@@ -322,10 +322,10 @@ export function PhoneThemeApp({
       await onApply(result.themeProfile);
       onDraftChange(result.themeProfile);
       setShowThemeTransfer(false);
-      onNotice(`已导入主题包：${result.summary.assetCount} 个资源，${result.summary.widgetCount} 个桌面组件。`);
+      onNotice(`已匯入主題包：${result.summary.assetCount} 個資源，${result.summary.widgetCount} 個桌面元件。`);
     } catch (error) {
       console.error(error);
-      onNotice(error instanceof Error ? error.message : "主题导入失败");
+      onNotice(error instanceof Error ? error.message : "主題匯入失敗");
     } finally {
       setThemeTransferBusy(false);
     }
@@ -339,10 +339,10 @@ export function PhoneThemeApp({
       await onApply(result.themeProfile);
       onDraftChange(result.themeProfile);
       setConfirmThemeReset(false);
-      onNotice("已恢复默认外观，壁纸库、自定义组件和自定义 App 已保留。");
+      onNotice("已恢復預設外觀，桌布庫、自定義元件和自定義 App 已保留。");
     } catch (error) {
       console.error(error);
-      onNotice(error instanceof Error ? error.message : "恢复默认失败");
+      onNotice(error instanceof Error ? error.message : "恢復預設失敗");
     } finally {
       setThemeTransferBusy(false);
     }
@@ -362,7 +362,7 @@ export function PhoneThemeApp({
     <PageShell title={title} onBack={handleBack}>
         {section === "menu" ? (
           <div className="page-menu appearance-main-menu">
-            {/* Section 1: 外观定制 — 2x2 card grid */}
+            {/* Section 1: 外觀定製 — 2x2 card grid */}
             <div>
               <h3 className="appearance-menu-section-title">Appearance</h3>
               <div className="card-grid mt-2.5">
@@ -390,11 +390,11 @@ export function PhoneThemeApp({
               </div>
             </div>
 
-            {/* Section 2: 系统设置 — Glass list group (has toggle) */}
+            {/* Section 2: 系統設定 — Glass list group (has toggle) */}
             <div>
               <h3 className="appearance-menu-section-title">System Settings</h3>
               <div className="menu-group mt-2.5">
-                {/* 状态栏开关 + 位置调节 */}
+                {/* 狀態列開關 + 位置調節 */}
                 {(() => {
                   const caseItem = MENU_ITEMS.find(i => i.section === "case")!;
                   return (
@@ -444,7 +444,7 @@ export function PhoneThemeApp({
               </div>
             </div>
 
-            {/* Section 3: 高级 — Featured card for CSS */}
+            {/* Section 3: 高階 — Featured card for CSS */}
             {(() => {
               const presetItem = MENU_ITEMS.find(i => i.section === "presets")!;
               return (
@@ -468,7 +468,7 @@ export function PhoneThemeApp({
               );
             })()}
 
-            {/* Section 4: 高级 — Featured card for CSS */}
+            {/* Section 4: 高階 — Featured card for CSS */}
             {(() => {
               const cssItem = MENU_ITEMS.find(i => i.section === "css")!;
               return (
@@ -492,7 +492,7 @@ export function PhoneThemeApp({
               );
             })()}
 
-            {/* Section 5: 系统 — 2-column card grid */}
+            {/* Section 5: 系統 — 2-column card grid */}
             <div>
               <h3 className="appearance-menu-section-title">System</h3>
               <div className="card-grid mt-2.5">
@@ -548,9 +548,9 @@ export function PhoneThemeApp({
             <p className="ts-14 text-[var(--c-icon)]">{"\u300C"}{SECTION_TITLES[section]}{"\u300D\u529F\u80FD\u5F00\u53D1\u4E2D\u2026"}</p>
           </div>
         )}
-      {/* 不限定 accept：.ai-theme 是自定义后缀，iOS「文件」选择器会把
-          没有注册 UTI 的类型置灰导致选不中。放开后由 installThemePackageFile
-          校验包内 manifest.json，非法文件照样会被拒。 */}
+      {/* 不限定 accept：.ai-theme 是自定義字尾，iOS「檔案」選擇器會把
+          沒有註冊 UTI 的型別置灰導致選不中。放開後由 installThemePackageFile
+          校驗包內 manifest.json，非法檔案照樣會被拒。 */}
       <input
         ref={importFileRef}
         type="file"
@@ -559,9 +559,9 @@ export function PhoneThemeApp({
       />
       {showThemeTransfer && createPortal(
         <ContentDialog
-          title="主题导入 / 导出"
+          title="主題匯入 / 匯出"
           confirmLabel={undefined}
-          cancelLabel="关闭"
+          cancelLabel="關閉"
           onConfirm={() => setShowThemeTransfer(false)}
           onCancel={() => {
             if (!themeTransferBusy) setShowThemeTransfer(false);
@@ -569,7 +569,7 @@ export function PhoneThemeApp({
         >
           <div className="flex flex-col gap-4">
             <p className="ts-13 leading-relaxed text-[var(--c-text)]">
-              主题包会包含主题色、壁纸、图标、桌面组件、自定义组件，以及桌面图标和组件位置。
+              主題包會包含主題色、桌布、圖示、桌面元件、自定義元件，以及桌面圖示和元件位置。
             </p>
             <div className="grid grid-cols-2 gap-8 py-1">
               <button
@@ -581,7 +581,7 @@ export function PhoneThemeApp({
                 <span className="card-icon" style={menuIconStyle(BINDING_ACCENTS.api)}>
                   <Upload size={20} strokeWidth={1.75} />
                 </span>
-                <span>导入</span>
+                <span>匯入</span>
               </button>
               <button
                 type="button"
@@ -592,7 +592,7 @@ export function PhoneThemeApp({
                 <span className="card-icon" style={menuIconStyle(BINDING_ACCENTS.embedding)}>
                   <Download size={20} strokeWidth={1.75} />
                 </span>
-                <span>导出</span>
+                <span>匯出</span>
               </button>
             </div>
           </div>
@@ -601,9 +601,9 @@ export function PhoneThemeApp({
       )}
       {showThemePresets && createPortal(
         <ContentDialog
-          title="主题预设"
+          title="主題預設"
           confirmLabel={undefined}
-          cancelLabel="关闭"
+          cancelLabel="關閉"
           onConfirm={() => setShowThemePresets(false)}
           onCancel={() => {
             if (!presetBusyId) setShowThemePresets(false);
@@ -615,7 +615,7 @@ export function PhoneThemeApp({
                 className="ui-input min-w-0 flex-1"
                 value={presetName}
                 maxLength={24}
-                placeholder="输入预设名称"
+                placeholder="輸入預設名稱"
                 onChange={(event) => setPresetName(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") handleSaveThemePreset();
@@ -627,16 +627,16 @@ export function PhoneThemeApp({
                 onClick={handleSaveThemePreset}
               >
                 <Save size={16} />
-                保存
+                儲存
               </button>
             </div>
             <p className="ts-11 leading-relaxed text-[var(--c-icon)]">
-              保存当前主题色、壁纸、图标、桌面组件、文字与 CSS；同名保存会更新原预设。最多 {THEME_PRESET_LIMIT} 个。
+              儲存當前主題色、桌布、圖示、桌面元件、文字與 CSS；同名儲存會更新原預設。最多 {THEME_PRESET_LIMIT} 個。
             </p>
             <div className="flex max-h-[46vh] flex-col gap-2 overflow-y-auto pr-1">
               {themePresets.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[var(--c-card-border)] px-4 py-8 text-center ts-13 text-[var(--c-icon)]">
-                  还没有保存主题预设
+                  還沒有儲存主題預設
                 </div>
               ) : themePresets.map((preset) => (
                 <div
@@ -662,11 +662,11 @@ export function PhoneThemeApp({
                     onClick={() => void handleApplyThemePreset(preset)}
                   >
                     <CheckCircle2 size={15} />
-                    {presetBusyId === preset.id ? "切换中" : "使用"}
+                    {presetBusyId === preset.id ? "切換中" : "使用"}
                   </button>
                   <button
                     type="button"
-                    aria-label={`删除${preset.name}`}
+                    aria-label={`刪除${preset.name}`}
                     className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--c-danger)] transition active:scale-90 disabled:opacity-40"
                     disabled={Boolean(presetBusyId)}
                     onClick={() => setPresetPendingDelete(preset)}
@@ -677,7 +677,7 @@ export function PhoneThemeApp({
               ))}
             </div>
             <p className="ts-11 leading-relaxed text-[var(--c-icon)]">
-              删除预设不会删除当前正在使用的外观，也不会删除壁纸库中的图片。
+              刪除預設不會刪除當前正在使用的外觀，也不會刪除桌布庫中的圖片。
             </p>
           </div>
         </ContentDialog>,
@@ -685,11 +685,11 @@ export function PhoneThemeApp({
       )}
       {presetPendingDelete && (
         <ConfirmDialog
-          title="删除主题预设？"
-          message={`将删除「${presetPendingDelete.name}」。当前正在使用的外观不会改变。`}
+          title="刪除主題預設？"
+          message={`將刪除「${presetPendingDelete.name}」。當前正在使用的外觀不會改變。`}
           icon={Trash2}
           variant="danger"
-          confirmLabel="删除"
+          confirmLabel="刪除"
           cancelLabel="取消"
           onConfirm={handleDeleteThemePreset}
           onCancel={() => setPresetPendingDelete(null)}
@@ -697,11 +697,11 @@ export function PhoneThemeApp({
       )}
       {confirmThemeReset && (
         <ConfirmDialog
-          title="恢复默认外观？"
-          message="将恢复默认主题色、当前壁纸、图标、桌面组件和桌面位置；已导入的壁纸库和自定义组件会保留，但不会继续应用在桌面上。已安装的自定义 App 图标会自动排回桌面空位。"
+          title="恢復預設外觀？"
+          message="將恢復預設主題色、當前桌布、圖示、桌面元件和桌面位置；已匯入的桌布庫和自定義元件會保留，但不會繼續應用在桌面上。已安裝的自定義 App 圖示會自動排回桌面空位。"
           icon={AlertCircle}
           variant="danger"
-          confirmLabel={themeTransferBusy ? "恢复中" : "恢复默认"}
+          confirmLabel={themeTransferBusy ? "恢復中" : "恢復預設"}
           cancelLabel="取消"
           onConfirm={themeTransferBusy ? () => {} : handleResetTheme}
           onCancel={() => {
@@ -711,8 +711,8 @@ export function PhoneThemeApp({
       )}
       {showStatusBarAdjust && createPortal(
         <ContentDialog
-          title={"状态栏"}
-          confirmLabel={"确定"}
+          title={"狀態列"}
+          confirmLabel={"確定"}
           cancelLabel={"重置"}
           onConfirm={() => setShowStatusBarAdjust(false)}
           onCancel={() => {
@@ -725,7 +725,7 @@ export function PhoneThemeApp({
         >
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{"显示系统状态栏"}</span>
+              <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{"顯示系統狀態列"}</span>
               <label className="block w-10 h-[22px] cursor-pointer relative shrink-0" onClick={(e) => e.stopPropagation()}>
                 <input
                   type="checkbox"
@@ -735,7 +735,7 @@ export function PhoneThemeApp({
                     setSystemBarShown(shown);
                     writePwaDisplayPreference(shown ? "standalone" : "fullscreen");
                     if (shown && document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
-                    onNotice(shown ? "已开启系统状态栏，重新添加到桌面后完全生效" : "已恢复沉浸全屏，重新添加到桌面后完全生效");
+                    onNotice(shown ? "已開啟系統狀態列，重新新增到桌面後完全生效" : "已恢復沉浸全屏，重新新增到桌面後完全生效");
                   }}
                   className="w-full h-full rounded-[11px] m-0 outline-none"
                   style={{ appearance: "none", backgroundColor: systemBarShown ? "var(--c-success)" : "var(--c-page-body-bg)", border: systemBarShown ? "none" : "1px solid var(--c-input-border)", transition: "0.2s" }}
@@ -744,10 +744,10 @@ export function PhoneThemeApp({
               </label>
             </div>
             <p style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-icon)", lineHeight: 1.4 }}>
-              {"显示手机系统自己的状态栏（时间/电量/通知），退出沉浸全屏，安卓不再反复弹全屏提示。开启后本页的虚拟状态栏不再显示；已装到桌面的需删除后重新「添加到主屏幕」才完全生效。"}
+              {"顯示手機系統自己的狀態列（時間/電量/通知），退出沉浸全屏，安卓不再反覆彈全屏提示。開啟後本頁的虛擬狀態列不再顯示；已裝到桌面的需刪除後重新「新增到主螢幕」才完全生效。"}
             </p>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{"顶部偏移"}</span>
+              <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{"頂部偏移"}</span>
               <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 600 }}>{statusBarTop}px</span>
             </div>
             <input
@@ -766,10 +766,10 @@ export function PhoneThemeApp({
               data-ui="slider"
             />
             <p style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-icon)", lineHeight: 1.4 }}>
-              {"调节状态栏文字和图标的垂直位置，适配不同设备。可设为负值上移（顶部空间偏大的浏览器如 Edge 适用）。点「重置」恢复默认值。"}
+              {"調節狀態列文字和圖示的垂直位置，適配不同裝置。可設為負值上移（頂部空間偏大的瀏覽器如 Edge 適用）。點「重置」恢復預設值。"}
             </p>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-              <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{"隐藏灵动岛"}</span>
+              <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{"隱藏靈動島"}</span>
               <label
                 className="block w-10 h-[22px] cursor-pointer relative shrink-0"
                 onClick={(e) => e.stopPropagation()}
@@ -789,7 +789,7 @@ export function PhoneThemeApp({
               </label>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-              <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{"状态栏占位上移"}</span>
+              <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{"狀態列佔位上移"}</span>
               <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 600 }}>{draft.statusBarDropPx ?? 0}px</span>
             </div>
             <input
@@ -807,7 +807,7 @@ export function PhoneThemeApp({
               data-ui="slider"
             />
             <p style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-icon)", lineHeight: 1.4 }}>
-              {"安卓部分浏览器不能全屏（底部被真实状态栏顶出屏幕）时调大：把整块画面上移、裁掉顶部状态栏占位，让底部栏回到屏幕内。调到刚好铺满即可（约等于真实状态栏高度）。iOS 能正常全屏，保持 0。"}
+              {"安卓部分瀏覽器不能全屏（底部被真實狀態列頂出螢幕）時調大：把整塊畫面上移、裁掉頂部狀態列佔位，讓底部欄回到螢幕內。調到剛好鋪滿即可（約等於真實狀態列高度）。iOS 能正常全屏，保持 0。"}
             </p>
           </div>
         </ContentDialog>,
@@ -816,7 +816,7 @@ export function PhoneThemeApp({
       {showTextAdjust && createPortal(
         <ContentDialog
           title={"文字"}
-          confirmLabel={"确定"}
+          confirmLabel={"確定"}
           cancelLabel={undefined}
           onConfirm={() => setShowTextAdjust(false)}
           onCancel={() => setShowTextAdjust(false)}
@@ -841,14 +841,14 @@ export function PhoneThemeApp({
 
 type ColorItem = { key: string; label: string; defaultValue: string };
 const COLOR_ITEMS: ColorItem[] = [
-  { key: "--c-header-bg", label: "标题栏", defaultValue: "#FFFFFF" },
-  { key: "--c-page-body-bg", label: "内容区", defaultValue: "#F1F2F6" },
+  { key: "--c-header-bg", label: "標題欄", defaultValue: "#FFFFFF" },
+  { key: "--c-page-body-bg", label: "內容區", defaultValue: "#F1F2F6" },
   { key: "--c-card", label: "卡片", defaultValue: "rgba(255, 255, 255, 0.7)" },
-  { key: "--c-card-border", label: "卡片边框", defaultValue: "#E0E0E0" },
+  { key: "--c-card-border", label: "卡片邊框", defaultValue: "#E0E0E0" },
   { key: "--c-panel", label: "面板", defaultValue: "#FFFFFF" },
-  { key: "--c-panel-border", label: "面板边框", defaultValue: "#D9DADB" },
-  { key: "--c-input", label: "输入框", defaultValue: "#F2F3F5" },
-  { key: "--c-input-border", label: "输入框边框", defaultValue: "rgba(224, 226, 229, 0)" },
+  { key: "--c-panel-border", label: "面板邊框", defaultValue: "#D9DADB" },
+  { key: "--c-input", label: "輸入框", defaultValue: "#F2F3F5" },
+  { key: "--c-input-border", label: "輸入框邊框", defaultValue: "rgba(224, 226, 229, 0)" },
 ];
 
 /** Parse any CSS color string into { hex, alpha } */
@@ -903,7 +903,7 @@ function PalettePresetPage({
 
   function handleApplyAll() {
     onApply(draft);
-    onNotice("主题色已应用");
+    onNotice("主題色已應用");
   }
 
   function handleReset() {
@@ -914,7 +914,7 @@ function PalettePresetPage({
     const next = normalizeThemeProfile({ ...draft, cssOverrides: newOverrides });
     onDraftChange(next);
     onApply(next);
-    onNotice("已恢复默认颜色");
+    onNotice("已恢復預設顏色");
   }
 
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -990,7 +990,7 @@ function PalettePresetPage({
           onClick={handleApplyAll}
         >
           <PaintBucket size={15} strokeWidth={1.8} />
-          <span>应用</span>
+          <span>應用</span>
         </button>
       </div>
     </div>
@@ -1038,10 +1038,10 @@ function TextScalePage({
       }
       onDraftChange(next);
       await onApply(next);
-      onNotice(cleanupFailed ? "已清除上传字体，资源稍后可再清理" : "已清除上传字体");
+      onNotice(cleanupFailed ? "已清除上傳字型，資源稍後可再清理" : "已清除上傳字型");
     } catch (err) {
       console.error("[Font] clear failed:", err);
-      onNotice("清除失败：" + String(err));
+      onNotice("清除失敗：" + String(err));
     }
   }, [draft, onDraftChange, onApply, onNotice]);
   const handleFontUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1057,18 +1057,18 @@ function TextScalePage({
       console.log("[Font] applying theme, fontAssetId:", next.fontAssetId, "fontFamily:", next.fontFamily);
       onDraftChange(next);
       await onApply(next);
-      onNotice("字体已上传：" + file.name);
+      onNotice("字型已上傳：" + file.name);
     } catch (err) {
       console.error("[Font] upload failed:", err);
-      onNotice("上传失败：" + String(err));
+      onNotice("上傳失敗：" + String(err));
     }
   }, [draft, onDraftChange, onApply, onNotice]);
   return (
     <div className="theme-section-page" style={{ padding: compact ? 0 : "16px 28px 24px" }}>
-      {/* 文字缩放 */}
+      {/* 文字縮放 */}
       <div className="wp-sliders">
         <div className="wp-slider-row">
-          <label>{"文字缩放"}</label>
+          <label>{"文字縮放"}</label>
           <input
             className="ui-slider"
             type="range"
@@ -1082,19 +1082,19 @@ function TextScalePage({
         </div>
       </div>
 
-      {/* 字体选择 */}
+      {/* 字型選擇 */}
       <div className="mt-4">
-        <p className="ts-13 font-medium mb-8" style={{ color: "var(--c-text-title)" }}>{"字体"}</p>
+        <p className="ts-13 font-medium mb-8" style={{ color: "var(--c-text-title)" }}>{"字型"}</p>
         {draft.fontAssetId && (
           <div className="mb-2 flex justify-end">
             <button
               type="button"
               className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-black/10 bg-white/70 px-3 ts-11 font-medium text-[var(--c-text)] shadow-sm transition-all hover:bg-white active:scale-95 focus:outline-none"
               onClick={handleFontClear}
-              title="清除上传字体"
+              title="清除上傳字型"
             >
               <RotateCcw size={12} strokeWidth={1.8} />
-              <span>清除字体</span>
+              <span>清除字型</span>
             </button>
           </div>
         )}
@@ -1105,7 +1105,7 @@ function TextScalePage({
             onClick={() => fontFileRef.current?.click()}
           >
             <Type size={15} strokeWidth={1.8} />
-            <span>上传字体</span>
+            <span>上傳字型</span>
           </button>
         </div>
         <input
@@ -1118,9 +1118,9 @@ function TextScalePage({
       </div>
 
       <p className="ts-11 text-[var(--c-icon)] leading-relaxed mt-12">
-        {"文字缩放：以当前设计字号为 100%，范围 75% ~ 150%。"}
+        {"文字縮放：以當前設計字號為 100%，範圍 75% ~ 150%。"}
         <br />
-        {"字体：上传 .ttf / .otf / .woff2 文件。"}
+        {"字型：上傳 .ttf / .otf / .woff2 檔案。"}
       </p>
     </div>
   );
@@ -1150,13 +1150,13 @@ function GlobalCSSPage({
     onDraftChange(next);
     onApply(next);
     console.log("[GlobalCSS] Applied CSS length:", localCSS.length, "| preview:", localCSS.slice(0, 80));
-    onNotice("自定义 CSS 已应用");
+    onNotice("自定義 CSS 已應用");
   }
 
   return (
     <div className="theme-section-page">
       <p className="ts-13 text-[var(--c-text)] mb-3 leading-relaxed">
-        {"编写自定义 CSS，覆盖 :root 变量或为任意元素添加样式。修改后点击「应用」生效。"}
+        {"編寫自定義 CSS，覆蓋 :root 變數或為任意元素新增樣式。修改後點選「應用」生效。"}
       </p>
       <textarea
         className="ui-textarea font-mono ts-13 leading-relaxed flex-1"
@@ -1169,7 +1169,7 @@ function GlobalCSSPage({
       <div className="flex gap-2 mt-3 items-center">
         <CSSSchemeBar target="global" currentCSS={localCSS} onLoad={setLocalCSS} />
         <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={() => setLocalCSS("")}>清除</button>
-        <button type="button" className="ui-btn ui-btn-soft-action flex-1" onClick={handleApply}>应用</button>
+        <button type="button" className="ui-btn ui-btn-soft-action flex-1" onClick={handleApply}>應用</button>
       </div>
     </div>
   );
@@ -1179,8 +1179,8 @@ function GlobalCSSPage({
    Icon Skin Page
    ══════════════════════════════════════════ */
 
-// 三页桌面 + DOCK 的默认图标全收进来。漏了第三页时，筑境/工坊/资源集市/独家特调
-// 这四个图标在外观里根本没有格子，换不了皮肤。
+// 三頁桌面 + DOCK 的預設圖示全收進來。漏了第三頁時，築境/工坊/資源集市/獨家特調
+// 這四個圖示在外觀里根本沒有格子，換不了皮膚。
 const BUILTIN_ICON_SKIN_IDS: IconId[] = [...PAGE_1_DEFAULT, ...PAGE_2_DEFAULT, ...PAGE_3_DEFAULT, ...DOCK_DEFAULT];
 
 type IconSkinItem = {
@@ -1310,20 +1310,20 @@ function IconSkinPage({
     setIconUrlDrafts(current => ({ ...current, [iconId]: "" }));
     onDraftChange(next);
     await onApply(next);
-    onNotice("已还原默认图标");
+    onNotice("已還原預設圖示");
   }, [confirmDeleteId, draft, onDraftChange, onApply, onNotice]);
 
   const handleApplyIconUrl = useCallback(async (iconId: DesktopIconId) => {
     const value = (iconUrlDrafts[iconId] || "").trim();
     if (value && !/^https?:\/\//i.test(value)) {
-      onNotice("图标 URL 必须以 http:// 或 https:// 开头");
+      onNotice("圖示 URL 必須以 http:// 或 https:// 開頭");
       return;
     }
     const next = updateIconSkin(draft, iconId, value || null);
     onDraftChange(next);
     await onApply(next);
     if (value) setThumbs(current => ({ ...current, [value]: value }));
-    onNotice(value ? "已应用图床图标" : "已还原默认图标");
+    onNotice(value ? "已應用圖床圖示" : "已還原預設圖示");
   }, [draft, iconUrlDrafts, onDraftChange, onApply, onNotice]);
 
   const triggerDockUpload = useCallback(() => {
@@ -1360,7 +1360,7 @@ function IconSkinPage({
     onDraftChange(next);
     await onApply(next);
     setDockThumbUrl(null);
-    onNotice("已还原 DOCK 栏背景");
+    onNotice("已還原 DOCK 欄背景");
   }, [draft, onDraftChange, onApply, onNotice]);
 
   const handleResetAll = useCallback(async () => {
@@ -1383,7 +1383,7 @@ function IconSkinPage({
     setThumbs({});
     setIconUrlDrafts({});
     setDockThumbUrl(null);
-    onNotice("已还原全部图标");
+    onNotice("已還原全部圖示");
   }, [activeSkins, draft, onDraftChange, onApply, onNotice]);
 
   return (
@@ -1414,8 +1414,8 @@ function IconSkinPage({
                   type="url"
                   inputMode="url"
                   value={iconUrlDrafts[item.id] ?? (/^https?:\/\//i.test(skinAssetId || "") ? skinAssetId : "")}
-                  placeholder="图床 URL"
-                  aria-label={`${item.label}图标 URL`}
+                  placeholder="圖床 URL"
+                  aria-label={`${item.label}圖示 URL`}
                   onChange={(event) => setIconUrlDrafts(current => ({ ...current, [item.id]: event.target.value }))}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
@@ -1430,7 +1430,7 @@ function IconSkinPage({
                   onClick={() => void handleApplyIconUrl(item.id)}
                   style={{ width: "100%", height: 24, border: 0, borderRadius: 7, background: "rgba(100,116,139,.11)", color: "inherit", fontSize: 9, fontWeight: 600 }}
                 >
-                  应用 URL
+                  應用 URL
                 </button>
               </div>
             </div>
@@ -1438,7 +1438,7 @@ function IconSkinPage({
         })}
       </div>
 
-      <p className="is-empty-hint">点击图标可上传图片，也可以在每个图标下粘贴图床直链</p>
+      <p className="is-empty-hint">點選圖示可上傳圖片，也可以在每個圖示下貼上圖床直鏈</p>
 
       <h3 className="appearance-menu-section-title">Dock</h3>
       <div
@@ -1452,7 +1452,7 @@ function IconSkinPage({
             <button className="ui-card-delete" onClick={handleDockDeleteClick}>×</button>
           </>
         ) : (
-          <span className="is-empty-hint">点击上传 DOCK 栏背景</span>
+          <span className="is-empty-hint">點選上傳 DOCK 欄背景</span>
         )}
       </div>
 
@@ -1463,7 +1463,7 @@ function IconSkinPage({
           onClick={handleResetAll}
         >
           <RotateCcw size={15} strokeWidth={1.8} />
-          <span>全部还原</span>
+          <span>全部還原</span>
         </button>
       )}
 
@@ -1472,11 +1472,11 @@ function IconSkinPage({
 
       {confirmDeleteId && (
         <ConfirmDialog
-          title="确定要还原这个图标吗？"
-          message="将恢复为默认图标样式。"
+          title="確定要還原這個圖示嗎？"
+          message="將恢復為預設圖示樣式。"
           icon={AlertCircle}
           variant="danger"
-          confirmLabel="还原"
+          confirmLabel="還原"
           cancelLabel="取消"
           onConfirm={handleDeleteConfirm}
           onCancel={() => setConfirmDeleteId(null)}
@@ -1485,11 +1485,11 @@ function IconSkinPage({
 
       {confirmDeleteDock && (
         <ConfirmDialog
-          title="确定要还原 DOCK 栏背景吗？"
-          message="将恢复为默认毛玻璃效果。"
+          title="確定要還原 DOCK 欄背景嗎？"
+          message="將恢復為預設毛玻璃效果。"
           icon={AlertCircle}
           variant="danger"
-          confirmLabel="还原"
+          confirmLabel="還原"
           cancelLabel="取消"
           onConfirm={handleDockDeleteConfirm}
           onCancel={() => setConfirmDeleteDock(false)}
@@ -1665,7 +1665,7 @@ function WallpaperPage({
           <Plus size={15} strokeWidth={1.8} />
           {"\u6DFB\u52A0\u58C1\u7EB8"}
         </button>
-        <p className="mt-3 text-[calc(11px*var(--app-text-scale,1))] font-medium text-gray-400">上传并管理个性化桌面壁纸</p>
+        <p className="mt-3 text-[calc(11px*var(--app-text-scale,1))] font-medium text-gray-400">上傳並管理個性化桌面桌布</p>
       </div>
       <input
         ref={fileRef}
@@ -1798,11 +1798,11 @@ function WallpaperPage({
       {/* Delete confirmation dialog */}
       {confirmDeleteId && (
         <ConfirmDialog
-          title="确定要删除这张壁纸吗？"
-          message="删除壁纸后无法恢复。是否继续？"
+          title="確定要刪除這張桌布嗎？"
+          message="刪除桌布後無法恢復。是否繼續？"
           icon={AlertCircle}
           variant="danger"
-          confirmLabel="删除"
+          confirmLabel="刪除"
           cancelLabel="取消"
           onConfirm={handleDeleteConfirm}
           onCancel={handleDeleteCancel}
@@ -1840,8 +1840,8 @@ function WidgetManagerPage({
   const mergedCatalog = useMemo(() => {
     const diyEntries = diyTemplates.map(t => ({
       type: t.id as WidgetType,
-      name: t.name || "DIY组件",
-      desc: t.mode === "image" ? "图片贴纸" : "自定义代码",
+      name: t.name || "DIY元件",
+      desc: t.mode === "image" ? "圖片貼紙" : "自定義程式碼",
       size: t.size,
       track: "freestyle" as const
     }));
@@ -1865,12 +1865,12 @@ function WidgetManagerPage({
                }
              }}
           >
-            {(showStudio && !editingTemplate) ? "收起面板" : "➕ 创建新组件"}
+            {(showStudio && !editingTemplate) ? "收起面板" : "➕ 建立新元件"}
           </button>
-          <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-400 font-medium mt-3">创建和管理个性化桌面组件</p>
+          <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-400 font-medium mt-3">建立和管理個性化桌面元件</p>
         </div>
         
-        {/* 新建面板（顶部）。编辑已有组件改为在该组件下方就地展开。 */}
+        {/* 新建面板（頂部）。編輯已有元件改為在該元件下方就地展開。 */}
         {showStudio && !editingTemplate && (
           <div className="rounded-[32px] w-full">
              <DIYWidgetEditor
@@ -1891,7 +1891,7 @@ function WidgetManagerPage({
       <div className="wm-catalog" style={{ marginTop: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <h3 className="wm-catalog-title" style={{ margin: 0 }}>{"\u7EC4\u4EF6\u4ED3\u5E93"}</h3>
-          <span className="text-[calc(11px*var(--app-text-scale,1))] text-gray-400 font-medium">长按手机桌面的空白处即可将组件添加到主屏幕</span>
+          <span className="text-[calc(11px*var(--app-text-scale,1))] text-gray-400 font-medium">長按手機桌面的空白處即可將元件新增到主螢幕</span>
         </div>
         <div className="wm-catalog-list">
           {mergedCatalog.map((entry) => {
@@ -1915,10 +1915,10 @@ function WidgetManagerPage({
                 {isDIY && (
                   <button
                     className="absolute top-0 right-0 translate-x-1/4 -translate-y-1/4 z-20 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow-md border-2 border-white transition-transform active:scale-95"
-                    title="删除自制组件"
+                    title="刪除自制元件"
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (window.confirm("确定要删除这个自制组件吗？桌面上已添加的相关组件可能也会丢失界面。")) {
+                      if (window.confirm("確定要刪除這個自制元件嗎？桌面上已新增的相關元件可能也會丟失介面。")) {
                          const updated = diyTemplates.filter(t => t.id !== entry.type);
                          saveDIYTemplates(updated);
                          setDiyTemplates(updated);

@@ -1,14 +1,14 @@
 // lib/mixology/hall-parts.ts
-// 独家特调 · 配方槽位引用的服务端校验。
+// 獨家特調 · 配方槽位引用的服務端校驗。
 //
-// 配方分享出去的是「引用 + 顺序 + 生效条件」，材料本体在酒材页各自成条目。
-// 这里的输入是别人写的、且会原样发给每一个下载者的数据，所以一律按白名单
-// 逐字段重建，不做透传：形状不对、超长、越界的一概丢掉。
-// 抽成独立模块是为了能脱离路由单测——这段错了不会报错，只会让所有人的配方悄悄变形。
+// 配方分享出去的是「引用 + 順序 + 生效條件」，材料本體在酒材頁各自成條目。
+// 這裡的輸入是別人寫的、且會原樣發給每一個下載者的資料，所以一律按白名單
+// 逐欄位重建，不做透傳：形狀不對、超長、越界的一概丟掉。
+// 抽成獨立模組是為了能脫離路由單測——這段錯了不會報錯，只會讓所有人的配方悄悄變形。
 
-/** 只能放一件的格：叠了也没意义，直接判非法，免得别人下载下来一脸问号 */
+/** 只能放一件的格：疊了也沒意義，直接判非法，免得別人下載下來一臉問號 */
 export const SINGLE_PART_KINDS: readonly string[] = ["character", "persona", "preface"];
-/** 整份引用数组的条数上限：纯防滥用的护栏（正常配方远碰不到），不是玩法限制 */
+/** 整份引用陣列的條數上限：純防濫用的護欄（正常配方遠碰不到），不是玩法限制 */
 export const MAX_RECIPE_PARTS = 200;
 
 const COMPARE_OPS: readonly string[] = [">", ">=", "<", "<=", "=", "!="];
@@ -32,8 +32,8 @@ function cleanText(value: unknown, maxLength: number): string {
 }
 
 /**
- * 生效条件：按白名单重建。任何一项不合法就返回 undefined——
- * 宁可这一件变成「一直出现」，也不让来路不明的结构进到别人的配方里。
+ * 生效條件：按白名單重建。任何一項不合法就返回 undefined——
+ * 寧可這一件變成「一直出現」，也不讓來路不明的結構進到別人的配方里。
  */
 export function normalizePartCondition(value: unknown): PartCondition | undefined {
     if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
@@ -68,17 +68,17 @@ export function normalizePartCondition(value: unknown): PartCondition | undefine
 }
 
 /**
- * 机括是唯一一类「下载下来会在别人设备上按轮执行、还能改写对话」的材料，
- * 所以除了通用的 payload 体积上限，再单独卡一道：代码写不了那么长，
- * 界面摆放必须是一份认得出的数据。卡紧一点也让混淆塞大段东西变得更难。
+ * 機括是唯一一類「下載下來會在別人裝置上按輪執行、還能改寫對話」的材料，
+ * 所以除了通用的 payload 體積上限，再單獨卡一道：程式碼寫不了那麼長，
+ * 介面擺放必須是一份認得出的資料。卡緊一點也讓混淆塞大段東西變得更難。
  */
 const MAX_MECHANISM_SCRIPT = 40_000;
 const MAX_MECHANISM_PANEL = 200_000;
 const MECHANISM_DOCKS: readonly string[] = ["left", "right", "bottom", "float"];
 
 /**
- * 界面摆放：只看形状，不夹边界。数值越界交给下载方的 normalizeMixPanelLayout
- * 去夹——这一段刻意不 import 应用侧模块，好脱离运行时单测。
+ * 介面擺放：只看形狀，不夾邊界。數值越界交給下載方的 normalizeMixPanelLayout
+ * 去夾——這一段刻意不 import 應用側模組，好脫離執行時單測。
  */
 function isPanelLayout(value: unknown): boolean {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -96,24 +96,24 @@ export function validateMechanismPayload(payload: unknown): string | null {
     const record = payload as Record<string, unknown>;
     const script = typeof record.script === "string" ? record.script : "";
     const panel = typeof record.panelHtml === "string" ? record.panelHtml : "";
-    if (script.length > MAX_MECHANISM_SCRIPT) return "机括的逻辑代码太长了。";
-    if (panel.length > MAX_MECHANISM_PANEL) return "机括的界面代码太长了。";
-    if (!script.trim() && !panel.trim()) return "这件机括是空的：逻辑和界面至少要写一样。";
+    if (script.length > MAX_MECHANISM_SCRIPT) return "機括的邏輯程式碼太長了。";
+    if (panel.length > MAX_MECHANISM_PANEL) return "機括的介面程式碼太長了。";
+    if (!script.trim() && !panel.trim()) return "這件機括是空的：邏輯和介面至少要寫一樣。";
     if (record.dock !== undefined && record.dock !== null && !MECHANISM_DOCKS.includes(String(record.dock))) {
         return "invalid_dock";
     }
-    // 摆放是纯数据（百分比坐标与几个开关），下载方拿到后还会自己夹一遍边界；
-    // 这里只挡住"根本不是一份摆放"的东西。
+    // 擺放是純資料（百分比座標與幾個開關），下載方拿到後還會自己夾一遍邊界；
+    // 這裡只擋住"根本不是一份擺放"的東西。
     if (record.layout !== undefined && record.layout !== null && !isPanelLayout(record.layout)) {
         return "invalid_layout";
     }
-    // 不再要求"配了界面就得声明画在哪"。摆放已经收进界面代码里（mix.move / mix.size /
-    // mix.chrome …），新材料本来就没有 layout 与 dock 字段；下载方拿到后给一个中性起始值，
-    // 第一帧之后由界面代码自己挪走。这里再拦一道，等于把新写法全挡在门外。
+    // 不再要求"配了介面就得宣告畫在哪"。擺放已經收進介面程式碼裡（mix.move / mix.size /
+    // mix.chrome …），新材料本來就沒有 layout 與 dock 欄位；下載方拿到後給一箇中性起始值，
+    // 第一幀之後由介面程式碼自己挪走。這裡再攔一道，等於把新寫法全擋在門外。
     return null;
 }
 
-/** 校验并清洗配方槽位引用；不合法返回错误码 */
+/** 校驗並清洗配方槽位引用；不合法返回錯誤碼 */
 export function normalizeRecipeParts(
     value: unknown,
     options: { materialKinds: readonly string[]; maxPayload: number },
@@ -121,7 +121,7 @@ export function normalizeRecipeParts(
     if (!Array.isArray(value) || value.length === 0) return { error: "missing_parts" };
     if (value.length > MAX_RECIPE_PARTS) return { error: "too_many_parts" };
     const parts: RecipePartRef[] = [];
-    // 一格可以叠多件，所以记的是每格已经收了几件，不再是「这格出现过没有」
+    // 一格可以疊多件，所以記的是每格已經收了幾件，不再是「這格出現過沒有」
     const kindCount = new Map<string, number>();
     for (const item of value) {
         if (!item || typeof item !== "object") return { error: "invalid_part" };
@@ -135,12 +135,12 @@ export function normalizeRecipeParts(
         const used = kindCount.get(kind) ?? 0;
         if (SINGLE_PART_KINDS.includes(kind) && used >= 1) return { error: "too_many_parts_in_kind" };
         kindCount.set(kind, used + 1);
-        // 角色卡与面具不设条件；其余按白名单重建，非法就当没条件
+        // 角色卡與面具不設條件；其餘按白名單重建，非法就當沒條件
         const when = SINGLE_PART_KINDS.includes(kind) ? undefined : normalizePartCondition(record.when);
         const base: RecipePartRef = builtin ? { id, kind, name, builtin: true } : { id, kind, name };
         parts.push(when ? { ...base, when } : base);
     }
-    if (!kindCount.has("character")) return { error: "配方缺角色卡，没法分享。" };
-    if (JSON.stringify(parts).length > options.maxPayload) return { error: "配方引用数据过大。" };
+    if (!kindCount.has("character")) return { error: "配方缺角色卡，沒法分享。" };
+    if (JSON.stringify(parts).length > options.maxPayload) return { error: "配方引用資料過大。" };
     return { parts };
 }

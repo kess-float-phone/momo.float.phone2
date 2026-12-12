@@ -45,10 +45,10 @@ export async function POST(request: Request) {
     try {
         const form = await request.formData();
         const file = form.get("file");
-        if (!(file instanceof File)) return jsonError("缺少图片文件。");
-        if (!ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase())) return jsonError(`不支持的图片类型：${file.type || "unknown"}`);
-        if (file.size <= 0) return jsonError("图片文件为空。");
-        if (file.size > MAX_SERVER_UPLOAD_BYTES) return jsonError("图片超过 ImgBB 32MB 限制。", 413);
+        if (!(file instanceof File)) return jsonError("缺少圖片檔案。");
+        if (!ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase())) return jsonError(`不支援的圖片型別：${file.type || "unknown"}`);
+        if (file.size <= 0) return jsonError("圖片檔案為空。");
+        if (file.size > MAX_SERVER_UPLOAD_BYTES) return jsonError("圖片超過 ImgBB 32MB 限制。", 413);
 
         const apiKey = process.env.IMGBB_API_KEY || (typeof form.get("apiKey") === "string" ? String(form.get("apiKey")) : "");
         if (!apiKey.trim()) return jsonError("缺少 ImgBB API Key。");
@@ -75,13 +75,13 @@ export async function POST(request: Request) {
         if (!response.ok || data.success === false) {
             const error = data.error && typeof data.error === "object" ? data.error as Record<string, unknown> : {};
             const message = typeof error.message === "string" ? error.message : text.slice(0, 400);
-            return jsonError(`ImgBB 上传失败：${message || response.status}`, response.status || 502);
+            return jsonError(`ImgBB 上傳失敗：${message || response.status}`, response.status || 502);
         }
 
         const imageData = data.data && typeof data.data === "object" ? data.data as Record<string, unknown> : {};
         const url = typeof imageData.url === "string" ? imageData.url : "";
         const displayUrl = typeof imageData.display_url === "string" ? imageData.display_url : url;
-        if (!url) return jsonError("ImgBB 返回里没有图片 URL。", 502);
+        if (!url) return jsonError("ImgBB 返回裡沒有圖片 URL。", 502);
 
         return NextResponse.json({
             url,
@@ -99,6 +99,6 @@ export async function POST(request: Request) {
         });
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        return jsonError(`ImgBB 上传请求失败：${message}`, 500);
+        return jsonError(`ImgBB 上傳請求失敗：${message}`, 500);
     }
 }

@@ -7,11 +7,11 @@ import { formatSupabaseRestError, getSupabaseServerConfig } from "@/lib/server/s
 export async function POST(request: Request) {
   try {
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const wallet = await checkInBlackMarketCloud(account);
     return NextResponse.json({ ok: true, wallet });

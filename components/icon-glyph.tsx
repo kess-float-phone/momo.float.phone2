@@ -95,8 +95,8 @@ export function IconGlyph({ id, className }: IconGlyphProps) {
   );
 }
 
-// ===== 无图标自定义 APP 的兜底字形 =====
-// 与内置图标同一套 mdi 风格,按名字哈希稳定选取,只有图形不同、配色跟随桌面主题。
+// ===== 無圖示自定義 APP 的兜底字形 =====
+// 與內建圖示同一套 mdi 風格,按名字雜湊穩定選取,只有圖形不同、配色跟隨桌面主題。
 const CUSTOM_APP_FALLBACK_PATHS = [
   mdiPuzzle,
   mdiHeart,

@@ -1,7 +1,7 @@
 "use client";
 
-// 工坊文件卡：小坊用「电脑文件 op=send」交付文件时，工具行下方出现的卡片。
-// 内容按需从角色电脑 Worker 拉取（不占本地存储），支持预览（文本/图片）与保存。
+// 工坊檔案卡：小坊用「電腦檔案 op=send」交付檔案時，工具行下方出現的卡片。
+// 內容按需從角色電腦 Worker 拉取（不佔本地儲存），支援預覽（文本/圖片）與儲存。
 
 import { useState } from "react";
 import { Download, Eye, FileText, Loader2 } from "lucide-react";
@@ -26,11 +26,11 @@ function mimeFor(name: string): string {
 export function QaFileCard({ file }: { file: QaFileCardInfo }) {
     const [busy, setBusy] = useState<"" | "view" | "save">("");
     const [error, setError] = useState("");
-    // 大文件拉取耗时可能超过 iOS 分享卡的用户激活窗口：失败时攥住 blob，
-    // 让用户再点一次（新激活）直接弹分享——与数据导出的两段式同一思路
+    // 大檔案拉取耗時可能超過 iOS 分享卡的使用者啟用視窗：失敗時攥住 blob，
+    // 讓使用者再點一次（新啟用）直接彈分享——與資料匯出的兩段式同一思路
     const [ready, setReady] = useState<{ blob: Blob; name: string } | null>(null);
     const [preview, setPreview] = useState<{ kind: "text" | "image" | "html"; content: string; truncated?: boolean } | null>(null);
-    // HTML 预览默认渲染网页，可切到源码
+    // HTML 預覽預設渲染網頁，可切到原始碼
     const [htmlSourceView, setHtmlSourceView] = useState(false);
     const previewable = IMAGE_EXT.test(file.name) || TEXT_EXT.test(file.name);
 
@@ -42,7 +42,7 @@ export function QaFileCard({ file }: { file: QaFileCardInfo }) {
             const data = await agentComputerRequest<{ base64: string }>("read_base64", file.workspace, { path: file.path });
             const bytes = Uint8Array.from(atob(data.base64), c => c.charCodeAt(0));
             blob = new Blob([bytes], { type: mimeFor(file.name) });
-            // iOS 走系统分享卡、其余平台走常规下载，统一交给家里的下载工具
+            // iOS 走系統分享卡、其餘平臺走常規下載，統一交給家裡的下載工具
             await downloadFile(blob, file.name);
             setReady(null);
         } catch (err) {
@@ -75,7 +75,7 @@ export function QaFileCard({ file }: { file: QaFileCardInfo }) {
                 const data = await agentComputerRequest<{ base64: string }>("read_base64", file.workspace, { path: file.path });
                 setPreview({ kind: "image", content: `data:${mimeFor(file.name)};base64,${data.base64}` });
             } else if (HTML_EXT.test(file.name)) {
-                // 走 base64 拿完整内容再解码：文本接口有截断，HTML 截断会渲染成残页
+                // 走 base64 拿完整內容再解碼：文本介面有截斷，HTML 截斷會渲染成殘頁
                 const data = await agentComputerRequest<{ base64: string }>("read_base64", file.workspace, { path: file.path });
                 const bytes = Uint8Array.from(atob(data.base64), c => c.charCodeAt(0));
                 setHtmlSourceView(false);
@@ -99,17 +99,17 @@ export function QaFileCard({ file }: { file: QaFileCardInfo }) {
             </button>
             <div className="qa-file-card-actions">
                 {previewable && (
-                    <button type="button" className="qa-file-card-btn" aria-label="查看" onClick={() => void view()}>
+                    <button type="button" className="qa-file-card-btn" aria-label="檢視" onClick={() => void view()}>
                         {busy === "view" ? <Loader2 size={15} className="qa-spin" /> : <Eye size={15} />}
                     </button>
                 )}
-                <button type="button" className="qa-file-card-btn" aria-label="保存" onClick={() => void save()}>
+                <button type="button" className="qa-file-card-btn" aria-label="儲存" onClick={() => void save()}>
                     {busy === "save" ? <Loader2 size={15} className="qa-spin" /> : <Download size={15} />}
                 </button>
             </div>
             {ready && (
                 <button type="button" className="qa-file-card-ready" onClick={() => void saveReady()}>
-                    文件已就绪 · 点此保存
+                    檔案已就緒 · 點此儲存
                 </button>
             )}
             {error && <div className="qa-file-card-error">{error}</div>}
@@ -134,18 +134,18 @@ export function QaFileCard({ file }: { file: QaFileCardInfo }) {
                                 />
                             ) : (
                                 <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", fontFamily: "inherit", fontSize: 14, lineHeight: 1.8, margin: 0 }}>
-                                    {preview.content}{preview.truncated ? "\n…（文件较长，完整内容请保存后查看）" : ""}
+                                    {preview.content}{preview.truncated ? "\n…（檔案較長，完整內容請儲存後檢視）" : ""}
                                 </pre>
                             )}
                         </div>
                         <div className="modal-footer" data-ui="modal-footer">
                             {preview.kind === "html" && (
                                 <button className="ui-btn" onClick={() => setHtmlSourceView(v => !v)}>
-                                    {htmlSourceView ? "预览网页" : "查看源码"}
+                                    {htmlSourceView ? "預覽網頁" : "檢視原始碼"}
                                 </button>
                             )}
-                            <button className="ui-btn" onClick={() => setPreview(null)}>关闭</button>
-                            <button className="ui-btn ui-btn-primary" onClick={() => void save()}>保存</button>
+                            <button className="ui-btn" onClick={() => setPreview(null)}>關閉</button>
+                            <button className="ui-btn ui-btn-primary" onClick={() => void save()}>儲存</button>
                         </div>
                     </div>
                 </div>

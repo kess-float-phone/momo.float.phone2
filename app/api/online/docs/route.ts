@@ -5,8 +5,8 @@ import { getCurrentAccount } from "@/lib/server/account-auth";
 import { encodeSupabaseFilter, formatSupabaseRestError, getSupabaseServerConfig, supabaseRestFetch } from "@/lib/server/supabase-rest";
 import { isSelfHostedModeEnabled } from "@/lib/self-hosting";
 
-// 异步共享文档：漂流瓶、排行榜、留言板、串门数据……
-// 按 namespace（APP/游戏）+ collection（APP 自定义）隔离，全部走 service key。
+// 非同步共享文件：漂流瓶、排行榜、留言板、串門資料……
+// 按 namespace（APP/遊戲）+ collection（APP 自定義）隔離，全部走 service key。
 
 type DocRow = {
   id: string;
@@ -56,11 +56,11 @@ function publicDoc(row: DocRow, viewerId: string) {
 
 function parseData(value: unknown): { ok: true; data: Record<string, unknown> } | { ok: false; error: string } {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return { ok: false, error: "data 必须是对象。" };
+    return { ok: false, error: "data 必須是物件。" };
   }
   const serialized = JSON.stringify(value);
   if (serialized.length > MAX_DATA_CHARS) {
-    return { ok: false, error: `data 过大（上限 ${MAX_DATA_CHARS} 字符）。` };
+    return { ok: false, error: `data 過大（上限 ${MAX_DATA_CHARS} 字元）。` };
   }
   return { ok: true, data: value as Record<string, unknown> };
 }
@@ -68,26 +68,26 @@ function parseData(value: unknown): { ok: true; data: Record<string, unknown> } 
 export async function POST(request: NextRequest) {
   try {
     if (isSelfHostedModeEnabled()) {
-      return NextResponse.json({ ok: false, error: "云端共享数据需要账号系统（联机模式），单机模式暂不支持。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "雲端共享資料需要賬號系統（聯機模式），單機模式暫不支援。" }, { status: 400 });
     }
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "服务端未配置 Supabase。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "服務端未配置 Supabase。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号再使用联机功能。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號再使用聯機功能。" }, { status: 401 });
     }
     if (account.status === "disabled") {
-      return NextResponse.json({ ok: false, error: "当前账号已被停用。" }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "當前賬號已被停用。" }, { status: 403 });
     }
 
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
     const action = String(body.action ?? "").trim();
     const namespace = normalizeNamespace(body.namespace);
     const collection = normalizeCollection(body.collection);
-    if (!namespace) return NextResponse.json({ ok: false, error: "namespace 无效。" }, { status: 400 });
+    if (!namespace) return NextResponse.json({ ok: false, error: "namespace 無效。" }, { status: 400 });
     if (action !== "get" && action !== "delete" && action !== "update" && !collection) {
-      return NextResponse.json({ ok: false, error: "collection 无效（1-60 位字母数字._-）。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "collection 無效（1-60 位字母數字._-）。" }, { status: 400 });
     }
 
     const nsFilter = `namespace=eq.${encodeSupabaseFilter(namespace)}`;
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       );
       if (!countCheck.ok) return NextResponse.json({ ok: false, error: countCheck.error }, { status: 500 });
       if (countCheck.data.length >= MAX_DOCS_PER_OWNER) {
-        return NextResponse.json({ ok: false, error: `每个账号在本 APP 最多保存 ${MAX_DOCS_PER_OWNER} 条云端数据，请先清理。` }, { status: 429 });
+        return NextResponse.json({ ok: false, error: `每個賬號在本 APP 最多儲存 ${MAX_DOCS_PER_OWNER} 條雲端資料，請先清理。` }, { status: 429 });
       }
       const sortKeyRaw = Number(body.sortKey);
       const row = {
@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
     if (action === "update" || action === "delete") {
       const id = String(body.id ?? "").trim();
       if (!id) return NextResponse.json({ ok: false, error: "缺少 id。" }, { status: 400 });
-      // 只能动自己的文档
+      // 只能動自己的文件
       const ownFilter = `online_cloud_docs?id=eq.${encodeSupabaseFilter(id)}&${nsFilter}&owner_id=eq.${encodeSupabaseFilter(account.id)}&deleted_at=is.null`;
       if (action === "delete") {
         const del = await supabaseRestFetch<DocRow[]>(`${ownFilter}&select=id`, {
@@ -172,13 +172,13 @@ export async function POST(request: NextRequest) {
       });
       if (!updated.ok) return NextResponse.json({ ok: false, error: updated.error }, { status: 500 });
       const doc = updated.data[0];
-      if (!doc) return NextResponse.json({ ok: false, error: "文档不存在或不属于你。" }, { status: 404 });
+      if (!doc) return NextResponse.json({ ok: false, error: "文件不存在或不屬於你。" }, { status: 404 });
       return NextResponse.json({ ok: true, doc: publicDoc(doc, account.id) });
     }
 
     if (action === "takeRandom") {
-      // 漂流瓶语义：随机捞一条"不是自己扔的、还没被捞走"的文档并独占标记。
-      // 条件 PATCH（taken_by=is.null）保证并发下同一条只会被一个人捞到。
+      // 漂流瓶語義：隨機撈一條"不是自己扔的、還沒被撈走"的文件並獨佔標記。
+      // 條件 PATCH（taken_by=is.null）保證併發下同一條只會被一個人撈到。
       const candidates = await supabaseRestFetch<{ id: string }[]>(
         `online_cloud_docs?${nsFilter}&collection=eq.${encodeSupabaseFilter(collection)}`
         + `&owner_id=neq.${encodeSupabaseFilter(account.id)}&taken_by=is.null&deleted_at=is.null&select=id&limit=40`,

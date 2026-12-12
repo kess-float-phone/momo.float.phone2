@@ -1,15 +1,15 @@
-// 现实桥服务端联动：客户端与 Netlify 执行函数共享的纯常量/类型/小函数。
-// 保持零浏览器、零存储依赖。
+// 現實橋服務端聯動：客戶端與 Netlify 執行函式共享的純常量/型別/小函式。
+// 保持零瀏覽器、零儲存依賴。
 
-/** prompt 快照里预留的事件文本占位哨兵（私有区字符，正常文本不会出现） */
+/** prompt 快照裡預留的事件文本佔位哨兵（私有區字元，正常文本不會出現） */
 export const BRIDGE_EVENT_SENTINEL = "BRIDGE_EVENT_TEXT";
 
-/** 屏幕速聊：快照在 push_bridge_snapshots 里的保留 rule_id（不会与联动规则撞名） */
+/** 螢幕速聊：快照在 push_bridge_snapshots 裡的保留 rule_id（不會與聯動規則撞名） */
 export const SCREEN_CHAT_SNAPSHOT_ID = "screen-chat";
-/** 屏幕速聊快照请求体里的对话占位哨兵（screen-chat 函数替换成会话文本） */
+/** 螢幕速聊快照請求體裡的對話佔位哨兵（screen-chat 函式替換成會話文本） */
 export const SCREEN_CHAT_SENTINEL = "SCREEN_CHAT_TURNS_TEXT";
 
-/** 服务端可执行的精简规则形态（客户端从 BridgeRule 裁剪同步上来） */
+/** 服務端可執行的精簡規則形態（客戶端從 BridgeRule 裁剪同步上來） */
 export type ServerBridgeRule = {
     id: string;
     name: string;
@@ -28,8 +28,8 @@ export type ServerBridgeRule = {
         characterName: string;
     };
     notify?: boolean;
-    /** 出站快捷动作快照（从本机快捷动作解析）：规则命中时服务端直接创建
-     *  快捷命令并推送运行通知，不等回端补账 */
+    /** 出站快捷動作快照（從本機快捷動作解析）：規則命中時服務端直接建立
+     *  快捷命令並推送執行通知，不等回端補賬 */
     shortcut?: {
         actionId: string;
         name: string;
@@ -37,18 +37,18 @@ export type ServerBridgeRule = {
         resultMode: "none" | "text" | "image";
         expiresInSeconds?: number;
     };
-    /** 除 chat/notify/shortcut 外还有哪些动作（memory/timeline/...）——服务端不执行，回端补账 */
+    /** 除 chat/notify/shortcut 外還有哪些動作（memory/timeline/...）——服務端不執行，回端補賬 */
     deferredActions: string[];
 };
 
-/** template 模式的占位替换（与 engine.fillTemplate 同规则） */
+/** template 模式的佔位替換（與 engine.fillTemplate 同規則） */
 export function fillBridgeTemplate(template: string, item: { type: string; payload: string }): string {
     return template
         .replace(/\{payload\}/g, item.payload)
         .replace(/\{type\}/g, item.type);
 }
 
-/** 把处理后的事件文本安全替换进序列化后的请求体 JSON（JSON 转义后再替换哨兵）。 */
+/** 把處理後的事件文本安全替換進序列化後的請求體 JSON（JSON 轉義後再替換哨兵）。 */
 export function substituteSentinelInRequestBody(bodyJson: string, text: string): string {
     const escaped = JSON.stringify(text).slice(1, -1);
     return bodyJson.split(BRIDGE_EVENT_SENTINEL).join(escaped);

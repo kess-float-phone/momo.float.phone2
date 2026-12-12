@@ -20,7 +20,7 @@ export function PromptModal({
     initialValue = "",
     onConfirm,
     onCancel,
-    confirmText = "确定",
+    confirmText = "確定",
     cancelText = "取消"
 }: PromptModalProps) {
     const [value, setValue] = useState(initialValue);

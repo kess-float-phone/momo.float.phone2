@@ -182,12 +182,12 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
               >
                 <ChevronLeft size={24} strokeWidth={2.5} color="#444746" />
               </button>
-              <input type="text" placeholder="搜索邮件" className="cp-email-search-input" readOnly />
+              <input type="text" placeholder="搜尋郵件" className="cp-email-search-input" readOnly />
               <button
                  className="cp-email-icon-btn"
                  onClick={handleRefresh}
                  disabled={loading}
-                 title="刷新邮件"
+                 title="重新整理郵件"
                  style={{ transform: "translateX(8px)" }}
               >
                 <RefreshCw size={20} className={loading ? "cp-spin" : ""} color="#444746" />
@@ -195,7 +195,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
               <button
                  className="cp-email-icon-btn"
                  onClick={() => setConfirmClearOpen(true)}
-                 title="清空缓存"
+                 title="清空快取"
               >
                 <Trash2 size={20} color="#444746" />
               </button>
@@ -209,13 +209,13 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
             {payload ? <div className="cp-email-list-label">主要</div> : null}
 
             {loading && (
-              <div className="cp-email-status">正在刷新...</div>
+              <div className="cp-email-status">正在重新整理...</div>
             )}
             
             {loaded && !payload && !loading && (
               <div className="cp-email-status cp-empty-copy">
-                <p>暂无邮件内容</p>
-                <span>点刷新同步收件箱和邮件记录</span>
+                <p>暫無郵件內容</p>
+                <span>點重新整理同步收件箱和郵件記錄</span>
               </div>
             )}
 
@@ -264,7 +264,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
 
           <button className="cp-email-fab" type="button">
             <Edit2 size={20} strokeWidth={2.5} color="#001d35" />
-            <span style={{ color: "#001d35", fontWeight: 500 }}>写邮件</span>
+            <span style={{ color: "#001d35", fontWeight: 500 }}>寫郵件</span>
           </button>
 
           <nav className="cp-email-bottom-nav">
@@ -319,7 +319,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
                   <span className="cp-email-detail-time">{activeEmail.displayTimeLabel}</span>
                 </div>
                 <div className="cp-email-detail-to">
-                  发给 me <ChevronDown size={14} />
+                  發給 me <ChevronDown size={14} />
                 </div>
               </div>
               <div className="cp-email-detail-sender-actions">
@@ -341,8 +341,8 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
           </div>
 
           <div className="cp-email-detail-bottom-actions">
-             <button className="cp-email-action-pill"><CornerUpLeft size={16}/> 回复</button>
-             <button className="cp-email-action-pill"><CornerUpRight size={16}/> 转发</button>
+             <button className="cp-email-action-pill"><CornerUpLeft size={16}/> 回覆</button>
+             <button className="cp-email-action-pill"><CornerUpRight size={16}/> 轉發</button>
              <button className="cp-email-action-circle"><Smile size={18}/></button>
           </div>
         </div>
@@ -350,10 +350,10 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空邮箱内容？"
-          message="确认后会清空当前邮箱缓存。之后重新刷新时，不会再带入旧邮箱内容。"
+          title="清空郵箱內容？"
+          message="確認後會清空當前郵箱快取。之後重新重新整理時，不會再帶入舊郵箱內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

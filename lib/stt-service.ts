@@ -1,11 +1,11 @@
-// lib/stt-service.ts — 语音识别服务（浏览器 Web Speech API）
+// lib/stt-service.ts — 語音識別服務（瀏覽器 Web Speech API）
 
 export type STTCallbacks = {
     onInterim: (text: string) => void;
     onFinal: (text: string) => void;
     onError: (error: string) => void;
-    onEnd: () => void;         // 没有识别到任何内容就结束了
-    onNoSpeech: () => void;    // 没检测到语音（用于自动重试）
+    onEnd: () => void;         // 沒有識別到任何內容就結束了
+    onNoSpeech: () => void;    // 沒檢測到語音（用於自動重試）
 };
 
 export type STTSession = {
@@ -27,7 +27,7 @@ export function createSTTSession(
 
     if (!SpeechRecognition) {
         return {
-            start: () => callbacks.onError("浏览器不支持语音识别"),
+            start: () => callbacks.onError("瀏覽器不支援語音識別"),
             stop: () => {},
             abort: () => {},
             isSupported: false,
@@ -71,11 +71,11 @@ export function createSTTSession(
         }
 
         const errorMap: Record<string, string> = {
-            "audio-capture": "无法访问麦克风",
-            "not-allowed": "麦克风权限被拒绝",
-            "network": "网络错误",
+            "audio-capture": "無法訪問麥克風",
+            "not-allowed": "麥克風許可權被拒絕",
+            "network": "網路錯誤",
         };
-        callbacks.onError(errorMap[event.error] || `语音识别错误: ${event.error}`);
+        callbacks.onError(errorMap[event.error] || `語音識別錯誤: ${event.error}`);
     };
 
     recognition.onend = () => {

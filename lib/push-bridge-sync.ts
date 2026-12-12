@@ -1,7 +1,7 @@
-// 现实桥离线联动·客户端同步器：
-// 把规则/云配置/触发状态 + 每条「让TA回话」规则的 prompt 快照（带占位哨兵）
-// 同步到服务端。快照用前台同一条组装链路构建，服务端只做占位符替换。
-// 触发时机：规则变更、App 切后台、启动后延迟一次。内容没变则跳过上传。
+// 現實橋離線聯動·客戶端同步器：
+// 把規則/雲配置/觸發狀態 + 每條「讓TA回話」規則的 prompt 快照（帶佔位哨兵）
+// 同步到服務端。快照用前臺同一條組裝鏈路構建，服務端只做佔位符替換。
+// 觸發時機：規則變更、App 切後臺、啟動後延遲一次。內容沒變則跳過上傳。
 
 import { buildChatPromptMessages } from "./chat-engine";
 import { buildProviderRequest, toLlmRequestMessages } from "./llm-provider-adapter";
@@ -69,7 +69,7 @@ function toServerRule(rule: BridgeRule): (ServerBridgeRule & { actions: BridgeRu
     let chatMeta: ServerBridgeRule["chat"];
     if (chat?.characterId) {
         const session = ensureSessionFor(chat.characterId);
-        const characterName = loadCharacters().find(c => c.id === chat.characterId)?.name ?? "小手机";
+        const characterName = loadCharacters().find(c => c.id === chat.characterId)?.name ?? "小手機";
         chatMeta = {
             characterId: chat.characterId,
             sessionId: session.id,
@@ -79,7 +79,7 @@ function toServerRule(rule: BridgeRule): (ServerBridgeRule & { actions: BridgeRu
             characterName,
         };
     }
-    // 出站快捷动作：把本机配置解析成服务端可直接执行的快照（仅推送模式）
+    // 出站快捷動作：把本機配置解析成服務端可直接執行的快照（僅推送模式）
     const shortcutAction = rule.actions?.shortcut?.actionId
         ? loadBridgeShortcutActions().find(entry =>
             entry.id === rule.actions?.shortcut?.actionId && entry.enabled && entry.deliveryMode !== "email")
@@ -110,7 +110,7 @@ function toServerRule(rule: BridgeRule): (ServerBridgeRule & { actions: BridgeRu
     };
 }
 
-/** 为一条「让TA回话」规则构建 prompt 快照：正文=聊天上下文+占位哨兵消息。 */
+/** 為一條「讓TA回話」規則構建 prompt 快照：正文=聊天上下文+佔位哨兵訊息。 */
 async function buildRuleSnapshot(rule: BridgeRule): Promise<Record<string, unknown> | null> {
     const chat = rule.actions?.chat;
     if (!chat?.characterId || !chat.requestReply) return null;
@@ -140,17 +140,17 @@ async function buildRuleSnapshot(rule: BridgeRule): Promise<Record<string, unkno
             return { url: req.url, headers: req.headers, body: req.body, providerKind: req.providerKind };
         }, config.enableImageRecognition === true);
 
-        // ai 加工模式：预挂一个轻量加工请求（提示词里的 {payload} 也换成哨兵）
+        // ai 加工模式：預掛一個輕量加工請求（提示詞裡的 {payload} 也換成哨兵）
         let processRequest: Record<string, unknown> | undefined;
         if (rule.process?.mode === "ai" && rule.process.prompt) {
             const auxConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId") ?? loadApiConfigs()[0];
             if (auxConfig) {
                 const promptWithSentinel = rule.process.prompt
                     .replace(/\{payload\}/g, BRIDGE_EVENT_SENTINEL)
-                    .replace(/\{type\}/g, rule.matchType === "*" ? "数据" : rule.matchType);
+                    .replace(/\{type\}/g, rule.matchType === "*" ? "資料" : rule.matchType);
                 const processReq = buildProviderRequest(auxConfig, null, [
-                    { role: "system", content: "你是「现实桥」的数据加工器。按用户指令处理数据，只输出处理结果本身，不要解释。" },
-                    { role: "user", content: `${promptWithSentinel}\n\n数据内容：${BRIDGE_EVENT_SENTINEL}` },
+                    { role: "system", content: "你是「現實橋」的資料加工器。按使用者指令處理資料，只輸出處理結果本身，不要解釋。" },
+                    { role: "user", content: `${promptWithSentinel}\n\n資料內容：${BRIDGE_EVENT_SENTINEL}` },
                 ]);
                 processRequest = {
                     url: processReq.url,
@@ -175,7 +175,7 @@ async function buildRuleSnapshot(rule: BridgeRule): Promise<Record<string, unkno
                 sessionId: session.id,
                 regexes,
                 characterName: character.name,
-                userName: userIdentity?.name ?? "用户",
+                userName: userIdentity?.name ?? "使用者",
                 appId: "chat",
                 appTags: ["chat", "text"],
             },
@@ -187,11 +187,11 @@ async function buildRuleSnapshot(rule: BridgeRule): Promise<Record<string, unkno
 }
 
 /**
- * 建立「个人云 ↔ 站点」的邮件代发关联，返回站点的桥令牌（失败返回空串）。
+ * 建立「個人雲 ↔ 站點」的郵件代發關聯，返回站點的橋令牌（失敗返回空串）。
  *
- * 站点侧登记个人云源站：云端请站点代发信时，信里的结果回传地址必须落在这个
- * 源站上，否则站点拒发——令牌万一泄露也没法把快捷指令的输出引去别处。
- * 只登记源站，不传密钥；个人云的 service key 始终不出用户自己的项目。
+ * 站點側登記個人雲源站：雲端請站點代發信時，信裡的結果回傳地址必須落在這個
+ * 源站上，否則站點拒發——令牌萬一洩露也沒法把快捷指令的輸出引去別處。
+ * 只登記源站，不傳金鑰；個人雲的 service key 始終不出使用者自己的專案。
  */
 async function registerSiteEmailRelay(cloudUrl: string, emailActionIds: string[]): Promise<string> {
     try {
@@ -208,8 +208,8 @@ async function registerSiteEmailRelay(cloudUrl: string, emailActionIds: string[]
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
-            // 只带 cloudOrigin 与邮件动作白名单：规则与触发状态留在个人云，
-            // 别被这次调用洗掉
+            // 只帶 cloudOrigin 與郵件動作白名單：規則與觸發狀態留在個人雲，
+            // 別被這次呼叫洗掉
             body: JSON.stringify({ cloudOrigin: cloudUrl, emailActionIds }),
         }).catch(() => null);
         return registered?.ok ? bridgeToken : "";
@@ -219,11 +219,11 @@ async function registerSiteEmailRelay(cloudUrl: string, emailActionIds: string[]
 }
 
 /**
- * 续期「邮件通道是否可用」的就绪缓存（到期才打接口）。
+ * 續期「郵件通道是否可用」的就緒快取（到期才打介面）。
  *
- * 放在桥同步里而不是只靠现实桥页面：页面不是每台设备都会进，缓存会长期停在
- * 旧结论上——用户取消了邮箱验证，角色还在承诺自动执行；或者换了台设备，
- * 明明配好了却一个邮件动作都拿不到。同步是每台设备都会跑的。
+ * 放在橋同步裡而不是隻靠現實橋頁面：頁面不是每臺裝置都會進，快取會長期停在
+ * 舊結論上——使用者取消了郵箱驗證，角色還在承諾自動執行；或者換了臺裝置，
+ * 明明配好了卻一個郵件動作都拿不到。同步是每臺裝置都會跑的。
  */
 async function refreshShortcutEmailReady(): Promise<void> {
     if (!shortcutEmailReadyNeedsRefresh()) return;
@@ -232,7 +232,7 @@ async function refreshShortcutEmailReady(): Promise<void> {
             credentials: "include",
             cache: "no-store",
         }).catch(() => null);
-        if (!response?.ok) return; // 拿不到就维持原状，别把网络抖动记成"不可用"
+        if (!response?.ok) return; // 拿不到就維持原狀，別把網路抖動記成"不可用"
         const data = await response.json().catch(() => ({})) as {
             ok?: boolean;
             providerConfigured?: boolean;
@@ -240,10 +240,10 @@ async function refreshShortcutEmailReady(): Promise<void> {
         };
         if (data.ok === false) return;
         saveShortcutEmailReady(data.providerConfigured === true && data.verified === true);
-    } catch { /* 续期失败维持原状 */ }
+    } catch { /* 續期失敗維持原狀 */ }
 }
 
-/** 邮件动作全没了：把站点白名单清空并丢掉本地登记缓存。没登记过就什么都不做。 */
+/** 郵件動作全沒了：把站點白名單清空並丟掉本地登記快取。沒登記過就什麼都不做。 */
 async function clearSiteEmailRelay(): Promise<void> {
     try {
         if (!kvGet(SITE_EMAIL_RELAY_KV)) return;
@@ -253,20 +253,20 @@ async function clearSiteEmailRelay(): Promise<void> {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ emailActionIds: [] }),
         }).catch(() => null);
-        // 清不掉就留着缓存，下一轮再试；这时站点白名单仍是旧的，但代发要用的
-        // 令牌本来也已经不再同步，实际打不进来。
+        // 清不掉就留著快取，下一輪再試；這時站點白名單仍是舊的，但代發要用的
+        // 令牌本來也已經不再同步，實際打不進來。
         if (cleared?.ok) kvRemove(SITE_EMAIL_RELAY_KV);
-    } catch { /* 清理失败不影响本轮同步 */ }
+    } catch { /* 清理失敗不影響本輪同步 */ }
 }
 
 /**
- * 取站点桥令牌，登记结果按云地址缓存。
- * 这一步跑在同步指纹短路之前，不缓存的话每个同步周期都会白打两次站点请求。
+ * 取站點橋令牌，登記結果按雲地址快取。
+ * 這一步跑在同步指紋短路之前，不快取的話每個同步週期都會白打兩次站點請求。
  */
 async function resolveSiteEmailRelayToken(cloudUrl: string, emailActionIds: string[]): Promise<string> {
     try {
         const accountId = loadActiveAccountId();
-        // 白名单变了就必须重登记，否则新加的邮件动作会被站点按"表外动作"拒掉
+        // 白名單變了就必須重登記，否則新加的郵件動作會被站點按"表外動作"拒掉
         const actionSignature = [...emailActionIds].sort().join(",");
         const raw = kvGet(SITE_EMAIL_RELAY_KV);
         const cached = raw ? JSON.parse(raw) as {
@@ -275,8 +275,8 @@ async function resolveSiteEmailRelayToken(cloudUrl: string, emailActionIds: stri
             accountId?: string;
             actionSignature?: string;
         } : null;
-        // 必须带账号维度：同一台设备换了站点账号、个人云地址又没变时，复用上一个
-        // 账号的令牌会让云端请站点代发时被解析成上一个账号——邮件发进别人的收件箱。
+        // 必須帶賬號維度：同一臺裝置換了站點賬號、個人雲地址又沒變時，複用上一個
+        // 賬號的令牌會讓雲端請站點代發時被解析成上一個賬號——郵件發進別人的收件箱。
         if (cached?.token
             && cached.cloudUrl === cloudUrl
             && (cached.accountId || "") === accountId
@@ -284,7 +284,7 @@ async function resolveSiteEmailRelayToken(cloudUrl: string, emailActionIds: stri
             return cached.token;
         }
         const token = await registerSiteEmailRelay(cloudUrl, emailActionIds);
-        // 失败不写缓存：下个周期再试，别把一次网络抖动记成"这个账号没有令牌"
+        // 失敗不寫快取：下個週期再試，別把一次網路抖動記成"這個賬號沒有令牌"
         if (token) {
             kvSet(SITE_EMAIL_RELAY_KV, JSON.stringify({ token, cloudUrl, accountId, actionSignature }));
         }
@@ -294,8 +294,8 @@ async function resolveSiteEmailRelayToken(cloudUrl: string, emailActionIds: stri
     }
 }
 
-/** 屏幕速聊 prompt 快照：与联动规则快照同链路（rule_id 固定为 screen-chat），
- *  正文 = 所选角色的完整聊天上下文 + 对话占位哨兵；screen-chat 函数只做替换与注图。 */
+/** 螢幕速聊 prompt 快照：與聯動規則快照同鏈路（rule_id 固定為 screen-chat），
+ *  正文 = 所選角色的完整聊天上下文 + 對話佔位哨兵；screen-chat 函式只做替換與注圖。 */
 async function buildScreenChatSnapshot(): Promise<Record<string, unknown> | null> {
     const screen = loadScreenChatSettings();
     if (!screen.enabled || !screen.characterId) return null;
@@ -323,19 +323,19 @@ async function buildScreenChatSnapshot(): Promise<Record<string, unknown> | null
                 body: request.body,
                 providerKind: request.providerKind,
             },
-            // 图像识别开关跟随该角色绑定的 API 配置：开 = 服务端注入截图，关 = 代入 OCR 文字
+            // 影像識別開關跟隨該角色繫結的 API 配置：開 = 服務端注入截圖，關 = 代入 OCR 文字
             enableVision: config.enableImageRecognition === true,
-            // 每日上限已取消。新函数不读这个字段；还没重新部署的旧函数会把它钳到 500——
-            // 传 500 让老部署立刻从默认 120 提到它能达到的最大值，重新部署后彻底无限
+            // 每日上限已取消。新函式不讀這個欄位；還沒重新部署的舊函式會把它鉗到 500——
+            // 傳 500 讓老部署立刻從預設 120 提到它能達到的最大值，重新部署後徹底無限
             dailyCap: 500,
-            // 云端只保留尚未回端的增量；已合并轮次由该水位裁掉，避免和完整本地历史重复。
+            // 雲端只保留尚未回端的增量；已合併輪次由該水位裁掉，避免和完整本地歷史重複。
             ackSequence: loadScreenChatAck(screen.characterId),
             chat: { characterId: screen.characterId, sessionId: session.id, characterName: character.name },
             reply: {
                 sessionId: session.id,
                 regexes,
                 characterName: character.name,
-                userName: userIdentity?.name ?? "用户",
+                userName: userIdentity?.name ?? "使用者",
                 appId: "chat",
                 appTags: ["chat", "text"],
             },
@@ -347,11 +347,11 @@ async function buildScreenChatSnapshot(): Promise<Record<string, unknown> | null
 }
 
 /**
- * 解除旧版个人云 push-bridge 的每日回话上限：新函数已无上限，但没重新部署的
- * 旧函数还在读 push_bridge_config.daily_cap（默认 20 且无 UI 可调）。同步链路
- * 手里本来就有用户自己项目的 service key，直接把这一列改成够不着的大数，
- * 老部署不用重新部署也立刻解除。宽容执行：列不存在（更老的库）或网络失败
- * 都不致命——那类部署迟早要重装，重装后本就无上限。成功一次后不再重复。
+ * 解除舊版個人雲 push-bridge 的每日回話上限：新函式已無上限，但沒重新部署的
+ * 舊函式還在讀 push_bridge_config.daily_cap（預設 20 且無 UI 可調）。同步鏈路
+ * 手裡本來就有使用者自己專案的 service key，直接把這一列改成夠不著的大數，
+ * 老部署不用重新部署也立刻解除。寬容執行：列不存在（更老的庫）或網路失敗
+ * 都不致命——那類部署遲早要重灌，重灌後本就無上限。成功一次後不再重複。
  */
 const BRIDGE_CAP_LIFTED_KV = "bridge_daily_cap_lifted_v1";
 
@@ -359,7 +359,7 @@ async function liftPersonalBridgeDailyCap(cloudConfig: { url: string; key: strin
     if (kvGet(BRIDGE_CAP_LIFTED_KV) === "done") return;
     try {
         const base = cloudConfig.url.replace(/\/+$/, "");
-        // 个人云的 push_bridge_config 只有拥有者一行，not.is.null 过滤只为满足语义
+        // 個人雲的 push_bridge_config 只有擁有者一行，not.is.null 過濾只為滿足語義
         const response = await fetch(`${base}/rest/v1/push_bridge_config?user_id=not.is.null`, {
             method: "PATCH",
             headers: {
@@ -371,7 +371,7 @@ async function liftPersonalBridgeDailyCap(cloudConfig: { url: string; key: strin
             body: JSON.stringify({ daily_cap: 1_000_000_000 }),
         });
         if (response.ok) kvSet(BRIDGE_CAP_LIFTED_KV, "done");
-    } catch { /* 尽力而为 */ }
+    } catch { /* 盡力而為 */ }
 }
 
 async function runSync(): Promise<void> {
@@ -384,38 +384,38 @@ async function runSync(): Promise<void> {
         const usePersonal = isPersonalPushCloudActive();
         const screenCloudReady = isPersonalScreenChatCloudReady();
         if ((!settings.enabled && !screenSettings.enabled) || !ready) return;
-        // 自部署站点没有共享回传身份，但配置好个人云后应完整支持规则和屏幕速聊。
+        // 自部署站點沒有共享回傳身份，但配置好個人云後應完整支援規則和螢幕速聊。
         if (isSelfHostedModeEnabled() && !usePersonal) return;
-        // 屏幕速聊不依赖推送订阅（快捷指令直连 screen-chat 函数），启用时照常同步快照
+        // 螢幕速聊不依賴推送訂閱（快捷指令直連 screen-chat 函式），啟用時照常同步快照
         if (!screenSettings.enabled && !(await hasAccountPushSubscription())) return;
 
         const rules = settings.enabled ? loadBridgeRules().filter(rule => rule.enabled) : [];
         const serverRules = rules.map(toServerRule).filter(Boolean);
         const ruleRuns = getBridgeRuleRunsMap();
 
-        // 离线快捷动作目录：角色离线回复里的【快捷动作：名称】按它匹配执行
+        // 離線快捷動作目錄：角色離線回覆裡的【快捷動作：名稱】按它匹配執行
         const shortcutActions = listOfflineShortcutActions();
-        // 邮件送达的动作个人云自己发不了信，要请站点代发。为此两边各登记一次：
-        // 站点侧存个人云源站（校验结果回传地址），个人云侧存站点桥令牌（认账号）。
-        // 只在确实有邮件动作时才建立这层关联，纯推送用户不会平白多几次请求。
+        // 郵件送達的動作個人雲自己發不了信，要請站點代發。為此兩邊各登記一次：
+        // 站點側存個人雲源站（校驗結果回傳地址），個人雲側存站點橋令牌（認賬號）。
+        // 只在確實有郵件動作時才建立這層關聯，純推送使用者不會平白多幾次請求。
         //
-        // 判定用 hasConfiguredEmailShortcutActions 而不是上面筛过的 shortcutActions：
-        // 后者会被就绪缓存过滤掉，缓存为假时这里就永远进不来，缓存也就永远续不上。
+        // 判定用 hasConfiguredEmailShortcutActions 而不是上面篩過的 shortcutActions：
+        // 後者會被就緒快取過濾掉，快取為假時這裡就永遠進不來，快取也就永遠續不上。
         const needsSiteEmailRelay = usePersonal && hasConfiguredEmailShortcutActions();
         if (needsSiteEmailRelay) await refreshShortcutEmailReady();
         const emailActionIds = needsSiteEmailRelay ? listEmailShortcutActionIds() : [];
         const siteBridgeToken = needsSiteEmailRelay
             ? await resolveSiteEmailRelayToken(cloudConfig.url, emailActionIds)
             : "";
-        // 最后一个邮件动作被删/禁用后 needsSiteEmailRelay 直接变 false，登记流程
-        // 不再走，站点里的旧白名单就会残留。既然做了白名单，这条边界要收干净：
-        // 有过登记记录才去清一次，清完丢掉缓存，避免每轮都白打一次请求。
+        // 最後一個郵件動作被刪/停用後 needsSiteEmailRelay 直接變 false，登記流程
+        // 不再走，站點裡的舊白名單就會殘留。既然做了白名單，這條邊界要收乾淨：
+        // 有過登記記錄才去清一次，清完丟掉快取，避免每輪都白打一次請求。
         if (!needsSiteEmailRelay && usePersonal) await clearSiteEmailRelay();
-        // 就绪状态可能刚被刷新（例如用户去站点验完邮箱），重取一次目录，
-        // 否则这一轮同步上去的目录还是缺邮件动作，要等下一轮才生效。
+        // 就緒狀態可能剛被重新整理（例如使用者去站點驗完郵箱），重取一次目錄，
+        // 否則這一輪同步上去的目錄還是缺郵件動作，要等下一輪才生效。
         const syncedShortcutActions = needsSiteEmailRelay ? listOfflineShortcutActions() : shortcutActions;
 
-        // 内容指纹：触发状态也必须参与，否则本地刚执行过的规则不会刷新服务端冷却。
+        // 內容指紋：觸發狀態也必須參與，否則本地剛執行過的規則不會重新整理服務端冷卻。
         const configFingerprint = JSON.stringify({
             serverRules,
             cloud: { url: cloudConfig.url, key: cloudConfig.key },
@@ -430,19 +430,19 @@ async function runSync(): Promise<void> {
             const payload = await buildRuleSnapshot(rule);
             if (payload) snapshots.push({ ruleId: rule.id, payload });
         }
-        // 屏幕截图和包含 API 密钥的生成快照绝不允许回退到站点主项目。
+        // 螢幕截圖和包含 API 金鑰的生成快照絕不允許回退到站點主專案。
         const screenSnapshot = usePersonal && screenCloudReady ? await buildScreenChatSnapshot() : null;
         if (screenSnapshot) snapshots.push({ ruleId: SCREEN_CHAT_SNAPSHOT_ID, payload: screenSnapshot });
-        // 个人云激活时规则/快照落到用户自己的库（push-bridge 也部署在那边）；
-        // 指纹带上通道标记，切换通道后必然重传一次。
+        // 個人雲啟用時規則/快照落到使用者自己的庫（push-bridge 也部署在那邊）；
+        // 指紋帶上通道標記，切換通道後必然重傳一次。
         const fullFingerprint = `${usePersonal ? "p" : "s"}:${hashString(configFingerprint)}:${hashString(JSON.stringify(snapshots))}`;
         if (kvGet(SYNC_HASH_KV) === fullFingerprint) return;
 
         const knownIds = new Set(snapshotRules.map(rule => rule.id));
         const allRuleIds = loadBridgeRules().map(rule => rule.id);
         const deleteRuleIds = allRuleIds.filter(id => !knownIds.has(id));
-        // 屏幕速聊被关闭（或角色未选）时删除服务端快照，令 screen-chat 入口随之失效
-        // 只在个人云上管理保留的屏幕快照；共享站点从不收发这项数据。
+        // 螢幕速聊被關閉（或角色未選）時刪除服務端快照，令 screen-chat 入口隨之失效
+        // 只在個人雲上管理保留的螢幕快照；共享站點從不收發這項資料。
         if (usePersonal && !screenSnapshot) deleteRuleIds.push(SCREEN_CHAT_SNAPSHOT_ID);
 
         if (usePersonal) {
@@ -505,11 +505,11 @@ function scheduleSync(delayMs: number): void {
     }, delayMs);
 }
 
-/** 安装同步钩子：规则变更 / 切后台 / 启动后一次。 */
+/** 安裝同步鉤子：規則變更 / 切後臺 / 啟動後一次。 */
 export function installBridgeServerSync(): void {
     if (typeof window === "undefined") return;
     window.addEventListener("reality-bridge-rules-updated", () => scheduleSync(3_000));
-    // 唯一聊天窗口一有新增/删除/外部合并就刷新基础快照，云端始终接着本地最新上下文。
+    // 唯一聊天視窗一有新增/刪除/外部合併就重新整理基礎快照，雲端始終接著本地最新上下文。
     window.addEventListener(CHAT_MESSAGE_PUSHED_EVENT, () => scheduleSync(3_000));
     window.addEventListener(CHAT_MESSAGES_DELETED_EVENT, () => scheduleSync(3_000));
     window.addEventListener("chat-messages-updated", () => scheduleSync(3_000));

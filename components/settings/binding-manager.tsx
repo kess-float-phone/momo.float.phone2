@@ -217,7 +217,7 @@ export function BindingManager() {
             let dirty = false;
             const [gd, gChanged] = cleanSlot(prev.globalDefaults);
             if (gChanged) dirty = true;
-            // 全局基础项「所见即所得」：缺省/悬空清理后落位为实际兜底值。
+            // 全域性基礎項「所見即所得」：預設/懸空清理後落位為實際兜底值。
             if (apiConfigs.length > 0 && !gd.apiConfigId) { gd.apiConfigId = apiConfigs[0].id; dirty = true; }
             const activeImageBindingId = imageSettings ? getActiveImageGenerationBindingId(imageSettings) : undefined;
             if (activeImageBindingId && !gd.imageConfigId) { gd.imageConfigId = activeImageBindingId; dirty = true; }
@@ -273,11 +273,11 @@ export function BindingManager() {
             setOverrideBack(null);
             setSubpageTitle(null);
         } else if (level === "app-list") {
-            setSubpageTitle("全局APP绑定");
+            setSubpageTitle("全域性APP繫結");
             setOverrideBack(() => () => setLevel("global"));
         } else if (level === "character") {
             const charName = characters.find(c => c.id === selectedCharId)?.name || "角色";
-            setSubpageTitle(`${charName} 的绑定`);
+            setSubpageTitle(`${charName} 的繫結`);
             setOverrideBack(() => () => {
                 setLevel("global");
                 setSelectedCharId("");
@@ -285,7 +285,7 @@ export function BindingManager() {
         } else if (level === "app") {
             const appLabel = selectedAppId ? getAppLabel(selectedAppId) : "";
             const charName = characters.find(c => c.id === selectedCharId)?.name || "角色";
-            setSubpageTitle(appBindingScope === "global" ? `${appLabel} · APP绑定` : `${appLabel} · ${charName}`);
+            setSubpageTitle(appBindingScope === "global" ? `${appLabel} · APP繫結` : `${appLabel} · ${charName}`);
             setOverrideBack(() => () => {
                 setLevel(appBindingScope === "global" ? "app-list" : "character");
                 setSelectedAppId(null);
@@ -374,7 +374,7 @@ export function BindingManager() {
         if (level === "app" && selectedAppId && appBindingScope === "global") return inherited;
         const binding = getCharacterBinding(config, selectedCharId);
         if (level === "character") return inherited;
-        // APP 默认先于角色默认；角色绑定优先级更高。
+        // APP 預設先於角色預設；角色繫結優先順序更高。
         if (level === "app" && selectedAppId) {
             mergeSlotInto(inherited, config.appDefaults?.[selectedAppId]);
         }
@@ -383,8 +383,8 @@ export function BindingManager() {
     };
 
     const getInheritLabel = (): string => {
-        if (level === "character") return "继承全局";
-        if (level === "app") return appBindingScope === "global" ? "继承全局绑定" : "继承APP/全局绑定";
+        if (level === "character") return "繼承全域性";
+        if (level === "app") return appBindingScope === "global" ? "繼承全域性繫結" : "繼承APP/全域性繫結";
         return "";
     };
 
@@ -461,43 +461,43 @@ export function BindingManager() {
     const getBindingFieldLabel = (field: BindingField): string => {
         switch (field) {
             case "apiConfigId": return "文本 API";
-            case "imageConfigId": return "生图 API";
-            case "voiceConfigId": return "语音 API";
-            case "presetId": return "预设";
-            case "userIdentityId": return "用户身份";
-            case "worldBookIds": return "世界书";
-            case "regexIds": return "正则规则";
+            case "imageConfigId": return "生圖 API";
+            case "voiceConfigId": return "語音 API";
+            case "presetId": return "預設";
+            case "userIdentityId": return "使用者身份";
+            case "worldBookIds": return "世界書";
+            case "regexIds": return "正則規則";
         }
     };
 
     const getBindingFieldDescription = (field: BindingField): string => {
         switch (field) {
             case "apiConfigId": return "文本生成 API 方案";
-            case "imageConfigId": return "图片生成 API 方案";
-            case "voiceConfigId": return "语音合成 API 方案";
-            case "presetId": return "提示词预设";
-            case "userIdentityId": return "用户身份";
-            case "worldBookIds": return "启用的世界书";
-            case "regexIds": return "启用的正则规则";
+            case "imageConfigId": return "圖片生成 API 方案";
+            case "voiceConfigId": return "語音合成 API 方案";
+            case "presetId": return "提示詞預設";
+            case "userIdentityId": return "使用者身份";
+            case "worldBookIds": return "啟用的世界書";
+            case "regexIds": return "啟用的正則規則";
         }
     };
 
     const getAuxFieldDescription = (field: AuxBindingField): string => {
         switch (field) {
-            case "memorySummaryApiConfigId": return "用于聊天记忆压缩";
-            case "embeddingApiConfigId": return "用于语义向量召回";
-            case "mascotApiConfigId": return "用于小卷对话与工具调用";
-            case "reasoningTranslateApiConfigId": return "用于翻译思考过程（思维链）内容";
-            case "qaApiConfigId": return "用于工坊答疑、诊断与内容开发";
+            case "memorySummaryApiConfigId": return "用於聊天記憶壓縮";
+            case "embeddingApiConfigId": return "用於語義向量召回";
+            case "mascotApiConfigId": return "用於小卷對話與工具呼叫";
+            case "reasoningTranslateApiConfigId": return "用於翻譯思考過程（思維鏈）內容";
+            case "qaApiConfigId": return "用於工坊答疑、診斷與內容開發";
         }
     };
 
     const getAuxFieldLabel = (field: AuxBindingField): string => {
         switch (field) {
-            case "memorySummaryApiConfigId": return "记忆总结 API";
+            case "memorySummaryApiConfigId": return "記憶總結 API";
             case "embeddingApiConfigId": return "向量召回 API";
             case "mascotApiConfigId": return "小卷助手 API";
-            case "reasoningTranslateApiConfigId": return "思维链翻译 API";
+            case "reasoningTranslateApiConfigId": return "思維鏈翻譯 API";
             case "qaApiConfigId": return "工坊 API";
         }
     };
@@ -527,9 +527,9 @@ export function BindingManager() {
             const selectedIds = (slot[field] || []).filter(id => options.some(item => item.id === id));
             if (selectedIds.length === 0) return { text: "", isEmpty: true };
             if (selectedIds.length === 1) {
-                return { text: options.find(item => item.id === selectedIds[0])?.name || "1 项已选", isEmpty: false };
+                return { text: options.find(item => item.id === selectedIds[0])?.name || "1 項已選", isEmpty: false };
             }
-            return { text: `${selectedIds.length} 项已选`, isEmpty: false };
+            return { text: `${selectedIds.length} 項已選`, isEmpty: false };
         }
         const value = slot[field];
         const selected = options.find(item => item.id === value);
@@ -538,14 +538,14 @@ export function BindingManager() {
 
     const getInheritedFieldLabel = (field: BindingField, fallback: string): string => {
         const inherited = getSlotFieldValueDisplay(inheritedSlot, field);
-        return inherited.isEmpty ? fallback : `继承：${inherited.text}`;
+        return inherited.isEmpty ? fallback : `繼承：${inherited.text}`;
     };
 
     const getSlotFieldDisplay = (slot: BindingSlot, field: BindingField, emptyText: string): { text: string; isEmpty: boolean; isInherited: boolean } => {
         const current = getSlotFieldValueDisplay(slot, field);
         if (!current.isEmpty) return { ...current, isInherited: false };
         const inherited = getSlotFieldValueDisplay(inheritedSlot, field);
-        if (!inherited.isEmpty) return { text: `继承：${inherited.text}`, isEmpty: false, isInherited: true };
+        if (!inherited.isEmpty) return { text: `繼承：${inherited.text}`, isEmpty: false, isInherited: true };
         return { text: emptyText, isEmpty: true, isInherited: false };
     };
 
@@ -580,7 +580,7 @@ export function BindingManager() {
         const currentValue = config[field];
         const options = apiConfigs.map(c => ({ id: c.id, name: c.name || c.provider }));
         const selectedOption = options.find(o => o.id === currentValue);
-        const displayValue = selectedOption ? selectedOption.name : "继承全局";
+        const displayValue = selectedOption ? selectedOption.name : "繼承全域性";
 
         return (
             <div key={field} className="binding-aux-select">
@@ -669,15 +669,15 @@ export function BindingManager() {
     };
 
     const renderGlobalSlotCards = () => (
-        renderBindingSlotCards(config.globalDefaults, "未设置", setActiveGlobalSheetField)
+        renderBindingSlotCards(config.globalDefaults, "未設定", setActiveGlobalSheetField)
     );
 
     const renderCharacterSlotCards = () => (
         renderBindingSlotCards(currentSlot, inheritLabel, setActiveSlotSheetField)
     );
 
-    // 全局层不允许"未设置"的四项（文本/生图/预设/身份）：留空只会触发静默兜底，
-    // 直接把兜底值落进存储并去掉未设置选项，所见即所得
+    // 全域性層不允許"未設定"的四項（文本/生圖/預設/身份）：留空只會觸發靜默兜底，
+    // 直接把兜底值落進儲存並去掉未設定選項，所見即所得
     const isRequiredGlobalField = (field: BindingField): boolean =>
         field === "apiConfigId" || field === "imageConfigId" || field === "presetId" || field === "userIdentityId";
 
@@ -710,7 +710,7 @@ export function BindingManager() {
                     className="binding-picker-dialog"
                     role="dialog"
                     aria-modal="true"
-                    aria-label={`选择${label}`}
+                    aria-label={`選擇${label}`}
                     onClick={(event) => event.stopPropagation()}
                 >
                     <div className="binding-picker-header">
@@ -718,11 +718,11 @@ export function BindingManager() {
                             type="button"
                             className="binding-picker-icon-btn"
                             onClick={() => setActiveGlobalSheetField(null)}
-                            aria-label="关闭"
+                            aria-label="關閉"
                         >
                             <X size={17} />
                         </button>
-                        <h3 className="binding-picker-title">选择{label}</h3>
+                        <h3 className="binding-picker-title">選擇{label}</h3>
                         {isMulti ? (
                             <button
                                 type="button"
@@ -745,11 +745,11 @@ export function BindingManager() {
                                     onClick={clearSelection}
                                 >
                                     <span className="binding-sheet-check">{(isMulti ? selectedIds.length === 0 : !selectedValue) && <Check size={15} />}</span>
-                                    <span className="binding-sheet-option-text">未设置</span>
+                                    <span className="binding-sheet-option-text">未設定</span>
                                 </button>
                             )}
                             {options.length === 0 ? (
-                                <div className="binding-sheet-empty">暂无可选{label}，请先在对应设置页面创建。</div>
+                                <div className="binding-sheet-empty">暫無可選{label}，請先在對應設定頁面建立。</div>
                             ) : (
                                 options.map(option => {
                                     const selected = isMulti ? selectedIds.includes(option.id) : selectedValue === option.id;
@@ -790,7 +790,7 @@ export function BindingManager() {
         const isMulti = isMultiBindingField(field);
         const selectedIds = isMulti ? ((currentSlot[field as MultiBindingField] || []).filter(id => options.some(item => item.id === id))) : [];
         const selectedValue = !isMulti ? currentSlot[field as SingleBindingField] : undefined;
-        const emptyLabel = level === "global" ? "未设置" : getInheritedFieldLabel(field, inheritLabel);
+        const emptyLabel = level === "global" ? "未設定" : getInheritedFieldLabel(field, inheritLabel);
 
         const clearSelection = () => {
             handleUpdate(field, undefined);
@@ -811,7 +811,7 @@ export function BindingManager() {
                     className="binding-picker-dialog"
                     role="dialog"
                     aria-modal="true"
-                    aria-label={`选择${label}`}
+                    aria-label={`選擇${label}`}
                     onClick={(event) => event.stopPropagation()}
                 >
                     <div className="binding-picker-header">
@@ -819,11 +819,11 @@ export function BindingManager() {
                             type="button"
                             className="binding-picker-icon-btn"
                             onClick={() => setActiveSlotSheetField(null)}
-                            aria-label="关闭"
+                            aria-label="關閉"
                         >
                             <X size={17} />
                         </button>
-                        <h3 className="binding-picker-title">选择{label}</h3>
+                        <h3 className="binding-picker-title">選擇{label}</h3>
                         {isMulti ? (
                             <button
                                 type="button"
@@ -838,7 +838,7 @@ export function BindingManager() {
                     </div>
                     <div className="binding-picker-body">
                         <div className="binding-sheet-list">
-                            {/* 全局层的 API/预设/身份不提供"未设置"（角色/应用层保留"跟随上级"） */}
+                            {/* 全域性層的 API/預設/身份不提供"未設定"（角色/應用層保留"跟隨上級"） */}
                             {!(level === "global" && isRequiredGlobalField(field)) && (
                                 <button
                                     type="button"
@@ -851,7 +851,7 @@ export function BindingManager() {
                                 </button>
                             )}
                             {options.length === 0 ? (
-                                <div className="binding-sheet-empty">暂无可选{label}，请先在对应设置页面创建。</div>
+                                <div className="binding-sheet-empty">暫無可選{label}，請先在對應設定頁面建立。</div>
                             ) : (
                                 options.map(option => {
                                     const selected = isMulti ? selectedIds.includes(option.id) : selectedValue === option.id;
@@ -897,7 +897,7 @@ export function BindingManager() {
                     className="binding-picker-dialog"
                     role="dialog"
                     aria-modal="true"
-                    aria-label={`选择${label}`}
+                    aria-label={`選擇${label}`}
                     onClick={(event) => event.stopPropagation()}
                 >
                     <div className="binding-picker-header">
@@ -905,11 +905,11 @@ export function BindingManager() {
                             type="button"
                             className="binding-picker-icon-btn"
                             onClick={() => setActiveAuxSheetField(null)}
-                            aria-label="关闭"
+                            aria-label="關閉"
                         >
                             <X size={17} />
                         </button>
-                        <h3 className="binding-picker-title">选择{label}</h3>
+                        <h3 className="binding-picker-title">選擇{label}</h3>
                         <span className="binding-picker-header-spacer" />
                     </div>
                     <div className="binding-picker-body">
@@ -924,10 +924,10 @@ export function BindingManager() {
                                 }}
                             >
                                 <span className="binding-sheet-check">{!selectedValue && <Check size={15} />}</span>
-                                <span className="binding-sheet-option-text">继承全局</span>
+                                <span className="binding-sheet-option-text">繼承全域性</span>
                             </button>
                             {options.length === 0 ? (
-                                <div className="binding-sheet-empty">暂无可选 API 配置，请先在 API 设置页面创建。</div>
+                                <div className="binding-sheet-empty">暫無可選 API 配置，請先在 API 設定頁面建立。</div>
                             ) : (
                                 options.map(option => {
                                     const selected = selectedValue === option.id;
@@ -964,12 +964,12 @@ export function BindingManager() {
                     className="modal-dialog"
                     role="dialog"
                     aria-modal="true"
-                    aria-label="选择角色"
+                    aria-label="選擇角色"
                     onClick={(event) => event.stopPropagation()}
                 >
-                    <span className="modal-header-title">选择角色</span>
+                    <span className="modal-header-title">選擇角色</span>
                     {characters.length === 0 ? (
-                        <span className="menu-desc">暂无角色，请先在角色库中创建角色。</span>
+                        <span className="menu-desc">暫無角色，請先在角色庫中建立角色。</span>
                     ) : (
                         <div className="chat-contact-list">
                             {characters.map(char => {
@@ -1017,7 +1017,7 @@ export function BindingManager() {
                                 className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[18px] bg-black px-3 text-[calc(11px*var(--app-text-scale,1))] font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                             >
                                 <UserPlus size={14} strokeWidth={1.8} />
-                                为角色配置专属绑定
+                                為角色配置專屬繫結
                             </button>
                         </div>
                         {renderGlobalSlotCards()}
@@ -1041,14 +1041,14 @@ export function BindingManager() {
                                     <Layers size={22} strokeWidth={1.8} />
                                 </span>
                                 <span className="binding-card-copy">
-                                    <span className="binding-choice-label">全局APP绑定</span>
-                                    <span className="binding-choice-desc">分别设置各 APP 的文本与生图方案</span>
+                                    <span className="binding-choice-label">全域性APP繫結</span>
+                                    <span className="binding-choice-desc">分別設定各 APP 的文本與生圖方案</span>
                                 </span>
                                 <span className="binding-choice-row">
                                     <span className="binding-choice-value">
                                         {(() => {
                                             const count = appOverrideEntries.filter(app => countOverrides(config.appDefaults?.[app.id], app.id) > 0).length;
-                                            return count > 0 ? `${count} 个` : "未设置";
+                                            return count > 0 ? `${count} 個` : "未設定";
                                         })()}
                                     </span>
                                     <ChevronRight size={15} strokeWidth={1.7} className="binding-choice-chevron" />
@@ -1060,11 +1060,11 @@ export function BindingManager() {
                     <section className="flex flex-col gap-3">
                         <p className="settings-menu-section-title">Auxiliary API</p>
                         <div className="flex flex-col gap-3">
-                            {renderAuxSelect("memorySummaryApiConfigId", "记忆总结 API")}
+                            {renderAuxSelect("memorySummaryApiConfigId", "記憶總結 API")}
                             {renderAuxSelect("embeddingApiConfigId", "向量召回 API")}
                             {renderAuxSelect("mascotApiConfigId", "小卷助手 API")}
                             {renderAuxSelect("qaApiConfigId", "工坊 API")}
-                            {renderAuxSelect("reasoningTranslateApiConfigId", "思维链翻译 API")}
+                            {renderAuxSelect("reasoningTranslateApiConfigId", "思維鏈翻譯 API")}
                         </div>
                     </section>
                 </>
@@ -1077,7 +1077,7 @@ export function BindingManager() {
             {/* Level 2: Global APP list */}
             {level === "app-list" && (
                 <section className="flex flex-col gap-3">
-                    <p className="binding-priority-note">调用优先级：角色绑定 ＞ APP绑定 ＞ 全局绑定</p>
+                    <p className="binding-priority-note">呼叫優先順序：角色繫結 ＞ APP繫結 ＞ 全域性繫結</p>
                     <div className="binding-app-grid">
                         {appOverrideEntries.map(app => {
                             const overrideCount = countOverrides(config.appDefaults?.[app.id], app.id);
@@ -1094,7 +1094,7 @@ export function BindingManager() {
                                     }}
                                     className="g-card binding-app-card"
                                     style={bindingAccentStyle(app.color)}
-                                    aria-label={`${app.label}全局应用绑定`}
+                                    aria-label={`${app.label}全域性應用繫結`}
                                 >
                                     <span className="binding-app-icon">
                                         {app.iconDataUrl ? (
@@ -1138,7 +1138,7 @@ export function BindingManager() {
                                         }}
                                         className="g-card binding-app-card"
                                         style={bindingAccentStyle(app.color)}
-                                        aria-label={`${app.label}应用绑定`}
+                                        aria-label={`${app.label}應用繫結`}
                                     >
                                         <span className="binding-app-icon">
                                             {app.iconDataUrl ? (
@@ -1169,7 +1169,7 @@ export function BindingManager() {
                     <section className="flex flex-col gap-3">
                         <div className="flex flex-col gap-1">
                             <p className="settings-menu-section-title">App Binding</p>
-                            <p className="binding-priority-note">调用优先级：角色绑定 ＞ APP绑定 ＞ 全局绑定</p>
+                            <p className="binding-priority-note">呼叫優先順序：角色繫結 ＞ APP繫結 ＞ 全域性繫結</p>
                         </div>
                         {renderBindingSlotCards(currentSlot, inheritLabel, setActiveSlotSheetField, {
                             includeRegex: canBindRegexInApp(selectedAppId),
@@ -1181,7 +1181,7 @@ export function BindingManager() {
                         onClick={resetAppBinding}
                         className="ui-btn ui-btn-soft-danger flex justify-center"
                     >
-                        <RotateCcw size={16} /> {appBindingScope === "global" ? "重置此APP绑定" : "重置此角色的APP绑定"}
+                        <RotateCcw size={16} /> {appBindingScope === "global" ? "重置此APP繫結" : "重置此角色的APP繫結"}
                     </button>
                 </>
             )}

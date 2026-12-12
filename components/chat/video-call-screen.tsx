@@ -46,11 +46,11 @@ type VideoCallScreenProps = {
     onEnd: () => void;
     onConnect?: () => void;
     initiator?: "user" | "character";
-    /** 通话是否处于缩小的悬浮窗状态：暂停麦克风监听/计时/语音播放，仅显示背景+名字 */
+    /** 通話是否處於縮小的懸浮窗狀態：暫停麥克風監聽/計時/語音播放，僅顯示背景+名字 */
     minimized?: boolean;
-    /** 点击左上角返回键：请求缩小为悬浮窗（通话逻辑冻结，不挂断） */
+    /** 點選左上角返回鍵：請求縮小為懸浮窗（通話邏輯凍結，不掛斷） */
     onMinimize?: () => void;
-    /** 点击悬浮窗：请求恢复为全屏通话界面 */
+    /** 點選懸浮窗：請求恢復為全屏通話介面 */
     onRestore?: () => void;
 };
 
@@ -64,8 +64,8 @@ function stripBilingualForSpeech(text: string): string {
 // ── Component ───────────────────────────────────────
 
 export function VideoCallScreen({ session, character, onEnd, onConnect, initiator = "user", minimized = false, onMinimize, onRestore }: VideoCallScreenProps) {
-    // 同 voice-call-screen：iOS 保留 Web Speech 免提 + Web Audio 播放；
-    // 其余设备改按住说话 + 云端转写，播放走媒体元素。没配识别时回落旧行为。
+    // 同 voice-call-screen：iOS 保留 Web Speech 擴音 + Web Audio 播放；
+    // 其餘裝置改按住說話 + 雲端轉寫，播放走媒體元素。沒配識別時回落舊行為。
     const iosDeviceRef = useRef(isIOSDevice());
     const iosDevice = iosDeviceRef.current;
     const holdToTalkRef = useRef(
@@ -114,7 +114,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
     useEffect(() => { stateRef.current = callState; }, [callState]);
     useEffect(() => { minimizedRef.current = minimized; }, [minimized]);
 
-    // 缩小为悬浮窗：冻结通话——停止监听、打断在播放的语音（摄像头继续保留，方便恢复时不用重新申请权限）
+    // 縮小為懸浮窗：凍結通話——停止監聽、打斷在播放的語音（攝像頭繼續保留，方便恢復時不用重新申請許可權）
     useEffect(() => {
         if (!minimized) return;
         if (sttRef.current) { sttRef.current.abort(); sttRef.current = null; }
@@ -123,8 +123,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
         if (window.speechSynthesis) window.speechSynthesis.cancel();
     }, [minimized]);
 
-    // 来电等待接听：循环振动（开关在聊天主页，iOS 网页不支持自动无效果）
-    // + 来电/致电铃声与挂断音（角色专属提示音优先，其余在"全局聊天信息 → 提示音"）
+    // 來電等待接聽：迴圈振動（開關在聊天主頁，iOS 網頁不支援自動無效果）
+    // + 來電/致電鈴聲與結束通話音（角色專屬提示音優先，其餘在"全域性聊天資訊 → 提示音"）
     useCallScreenSounds({ initiator, callState, session });
     useEffect(() => {
         if (initiator !== "character" || callState !== "CONNECTING") return;
@@ -190,16 +190,16 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
 
     const startCameraStream = useCallback(async (facingMode: "user" | "environment") => {
         if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-            setCameraError("当前环境不支持摄像头");
+            setCameraError("當前環境不支援攝像頭");
             return false;
         }
-        // 安卓必须先释放旧流：摄像头被旧 track 占用时，请求另一颗摄像头会失败，
-        // 或在 ideal 模式下被静默降级回前置（看起来"切不动"）。
+        // 安卓必須先釋放舊流：攝像頭被舊 track 佔用時，請求另一顆攝像頭會失敗，
+        // 或在 ideal 模式下被靜默降級回前置（看起來"切不動"）。
         stopCameraStream();
         try {
             let stream: MediaStream;
             try {
-                // exact 优先：切换语义明确，拿不到目标摄像头时真正报错而非静默回退
+                // exact 優先：切換語義明確，拿不到目標攝像頭時真正報錯而非靜默回退
                 stream = await navigator.mediaDevices.getUserMedia({
                     video: { facingMode: { exact: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } },
                     audio: false,
@@ -218,7 +218,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
             return true;
         } catch (err) {
             console.warn("[VideoCall] getUserMedia failed:", err);
-            setCameraError("无法访问摄像头");
+            setCameraError("無法訪問攝像頭");
             return false;
         }
     }, [stopCameraStream]);
@@ -235,14 +235,14 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
 
     const handleSwitchFacing = useCallback(async () => {
         if (!cameraEnabled) {
-            setCameraError("请先打开摄像头");
+            setCameraError("請先開啟攝像頭");
             return;
         }
         const next: "user" | "environment" = cameraFacingMode === "user" ? "environment" : "user";
         const ok = await startCameraStream(next);
         if (ok) setCameraFacingMode(next);
         else {
-            setCameraError("无法切换摄像头");
+            setCameraError("無法切換攝像頭");
             await startCameraStream(cameraFacingMode);
         }
     }, [cameraEnabled, cameraFacingMode, startCameraStream]);
@@ -290,13 +290,13 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
         if (callState === "CONNECTING" || callState === "ENDED") return;
         if (!callStartRef.current) callStartRef.current = Date.now();
 
-        // 缩小为悬浮窗：冻结计时显示，不再推进
+        // 縮小為懸浮窗：凍結計時顯示，不再推進
         if (minimized) {
             if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
             if (pausedAtRef.current === null) pausedAtRef.current = Date.now();
             return;
         }
-        // 从悬浮窗恢复：把冻结期间流逝的时间补回起点，避免时长跳变
+        // 從懸浮窗恢復：把凍結期間流逝的時間補回起點，避免時長跳變
         if (pausedAtRef.current !== null) {
             callStartRef.current += Date.now() - pausedAtRef.current;
             pausedAtRef.current = null;
@@ -322,10 +322,10 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
 
         const lastMsg = messagesRef.current[messagesRef.current.length - 1];
         const initRole = initiator === "character" ? "assistant" : "user";
-        if (!lastMsg || !(lastMsg.content.includes("发起了视频通话"))) {
+        if (!lastMsg || !(lastMsg.content.includes("發起了視訊通話") || lastMsg.content.includes("发起了视频通话"))) {
             const callMsg = initiator === "character"
-                ? `[我向${userNameRef.current}发起了视频通话]`
-                : `[我向${character.name}发起了视频通话]`;
+                ? `[我向${userNameRef.current}發起了視訊通話]`
+                : `[我向${character.name}發起了視訊通話]`;
             const sysMsg = pushChatMessage({
                 sessionId: session.id,
                 role: initRole,
@@ -364,12 +364,12 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
 
     const stateLabel = (): string => {
         switch (callState) {
-            case "CONNECTING": return initiator === "character" ? "来电..." : "正在呼叫...";
-            case "IDLE": return isMuted ? "已静音" : "视频通话中";
-            case "USER_SPEAKING": return "正在聆听...";
-            case "PROCESSING": return "对方正在思考...";
-            case "AI_SPEAKING": return "对方正在说话...";
-            case "ENDED": return "通话已结束";
+            case "CONNECTING": return initiator === "character" ? "來電..." : "正在呼叫...";
+            case "IDLE": return isMuted ? "已靜音" : "視訊通話中";
+            case "USER_SPEAKING": return "正在聆聽...";
+            case "PROCESSING": return "對方正在思考...";
+            case "AI_SPEAKING": return "對方正在說話...";
+            case "ENDED": return "通話已結束";
         }
     };
 
@@ -380,7 +380,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
 
         const { parts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(aiResponseText, previousState);
 
-        // 自定义状态栏渲染戳：不盖的话 custom 模式下 [状态栏] 原文按 markdown 渲染，看着像掉格式
+        // 自定義狀態列渲染戳：不蓋的話 custom 模式下 [狀態列] 原文按 markdown 渲染，看著像掉格式
         const statusRegionMode = statusPanel && isCustomStatusRegionActive(getStatusRegionConfig(session.id))
             ? ("custom" as const)
             : undefined;
@@ -449,7 +449,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
 
             setSubtitles(prev => [...prev, { id: `ai-${Date.now()}`, role: "assistant", text: displayText }]);
 
-            // 缩小为悬浮窗期间收到的回复：只静默记录文字，不播放语音
+            // 縮小為懸浮窗期間收到的回覆：只靜默記錄文字，不播放語音
             if (minimizedRef.current) {
                 setCallState("IDLE");
                 return;
@@ -474,7 +474,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
             if (stateRef.current !== "ENDED") setCallState("IDLE");
         } catch (error: any) {
             if (stateRef.current !== "ENDED") {
-                setSubtitles(prev => [...prev, { id: `err-${Date.now()}`, role: "assistant", text: `⚠️ ${error?.message || "发送失败"}` }]);
+                setSubtitles(prev => [...prev, { id: `err-${Date.now()}`, role: "assistant", text: `⚠️ ${error?.message || "傳送失敗"}` }]);
                 setCallState("IDLE");
             }
         }
@@ -483,7 +483,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
     // ── Auto-listen ────────────────────────────────
 
     const startListening = useCallback(() => {
-        if (holdToTalk) return; // 按住说话模式不用 Web Speech 自动监听
+        if (holdToTalk) return; // 按住說話模式不用 Web Speech 自動監聽
         if (androidTextInputOnly) {
             setInputMode("text");
             return;
@@ -532,7 +532,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
     }, [androidTextInputOnly, holdToTalk, runConversationTurn, session.contactId, showSttCompatibilityWarning]);
 
     useEffect(() => {
-        if (holdToTalk) return; // 按住说话模式无自动监听
+        if (holdToTalk) return; // 按住說話模式無自動監聽
         if (inputMode === "text" && sttRef.current) {
             sttRef.current.abort();
             sttRef.current = null;
@@ -571,14 +571,14 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
         runConversationTurn(text);
     }, [typedText, callState, runConversationTurn]);
 
-    // 输入框左侧的"重回"键：不发送新内容，直接让对方基于当前上下文重新回复一次
+    // 輸入框左側的"重回"鍵：不傳送新內容，直接讓對方基於當前上下文重新回覆一次
     const handleRegenerate = useCallback(() => {
         if (callState !== "IDLE") return;
         if (sttRef.current) { sttRef.current.abort(); sttRef.current = null; }
         runConversationTurn();
     }, [callState, runConversationTurn]);
 
-    // 按住说话（非 iOS）：按下录音，松开转写后走对话轮
+    // 按住說話（非 iOS）：按下錄音，鬆開轉寫後走對話輪
     const holdInput = useHoldToTalk({
         characterId: session.contactId,
         canStart: () => stateRef.current === "IDLE",
@@ -608,15 +608,15 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
 
         const endMsg = pushChatMessage({
             sessionId: session.id, role: "user",
-            content: `[我挂断了视频通话]`,
+            content: `[我結束通話了視訊通話]`,
             mediaData: { callDuration: formatTime(callDuration) },
         });
         messagesRef.current = [...messagesRef.current, endMsg];
         setTimeout(() => onEnd(), 1500);
     }, [session.id, callDuration, onEnd, stopCameraStream]);
 
-    // 通话音频会话 + 卸载兜底：不经挂断键退出时释放识别与在途播放，
-    // 防止识别自动重启循环在后台无限自我重启、麦克风永不归还（详见 voice-call-screen）。
+    // 通話音訊會話 + 解除安裝兜底：不經結束通話鍵退出時釋放識別與在途播放，
+    // 防止識別自動重啟迴圈在後臺無限自我重啟、麥克風永不歸還（詳見 voice-call-screen）。
     useEffect(() => {
         setCallAudioSessionActive(true);
         return () => {
@@ -636,8 +636,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                 className="call-mini-window"
                 style={{ backgroundImage: `url(${bgImageResolved || character.avatar || ""})` }}
                 onClick={onRestore}
-                aria-label={`返回与${character.name}的视频通话`}
-                title="点击返回通话"
+                aria-label={`返回與${character.name}的視訊通話`}
+                title="點選返回通話"
             >
                 <span className="call-mini-window-overlay" />
                 <span className="call-mini-window-name">{character.name}</span>
@@ -654,8 +654,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                     type="button"
                     className="call-back-btn"
                     onClick={onMinimize}
-                    aria-label="缩小通话"
-                    title="缩小通话"
+                    aria-label="縮小通話"
+                    title="縮小通話"
                 >
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M15 18l-6-6 6-6" />
@@ -719,8 +719,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                 type="button"
                 className="videocall-self-cam"
                 onClick={() => setPipSwapped((v) => !v)}
-                aria-label="切换大小画面"
-                title="点击切换大小画面"
+                aria-label="切換大小畫面"
+                title="點選切換大小畫面"
             >
                 {pipSwapped ? (
                     character.avatar ? (
@@ -801,8 +801,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                         onClick={handleRegenerate}
                         className="call-regenerate-btn"
                         disabled={callState !== "IDLE"}
-                        aria-label="让对方重新回复"
-                        title="让对方重新回复"
+                        aria-label="讓對方重新回覆"
+                        title="讓對方重新回覆"
                     >
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M23 4v6h-6" />
@@ -815,14 +815,14 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             value={typedText}
                             onChange={e => setTypedText(e.target.value)}
                             className="call-text-input"
-                            placeholder={callState === "IDLE" ? "输入你想说的话..." : "稍等对方说完..."}
+                            placeholder={callState === "IDLE" ? "輸入你想說的話..." : "稍等對方說完..."}
                             disabled={callState !== "IDLE"}
                         />
                         <button
                             type="submit"
                             className="call-text-send-btn"
                             disabled={!typedText.trim() || callState !== "IDLE"}
-                            aria-label="发送"
+                            aria-label="傳送"
                         >
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M12 19V5" />
@@ -833,27 +833,27 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                 </form>
             )}
 
-            {/* 按住说话提示/错误行 */}
+            {/* 按住說話提示/錯誤行 */}
             {holdToTalk && inputMode === "voice" && callState !== "CONNECTING" && callState !== "ENDED" && (
                 <div className="text-center ts-12 opacity-80 px-5 relative z-[1]">
-                    {holdInput.recState === "recording" ? "松开发送"
-                        : holdInput.recState === "transcribing" ? "识别中…"
-                        : holdInput.error || "按住麦克风说话"}
+                    {holdInput.recState === "recording" ? "鬆開傳送"
+                        : holdInput.recState === "transcribing" ? "識別中…"
+                        : holdInput.error || "按住麥克風說話"}
                 </div>
             )}
 
             {/* Bottom controls */}
             <div className={callState !== "ENDED" && callState !== "CONNECTING" && !androidTextInputOnly ? "videocall-controls-gradient videocall-controls-grid" : "videocall-controls-gradient"}>
                 {callState !== "ENDED" && callState !== "CONNECTING" ? androidTextInputOnly ? (
-                    /* 安卓纯文字模式：去掉的只有依赖语音识别的按钮（麦克风静音、语音/文字切换）；
-                       摄像头开关、切换前后摄像头、扬声器静音在安卓完全可用，保留。 */
+                    /* 安卓純文字模式：去掉的只有依賴語音識別的按鈕（麥克風靜音、語音/文字切換）；
+                       攝像頭開關、切換前後攝像頭、揚聲器靜音在安卓完全可用，保留。 */
                     <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 26, width: "100%" }}>
                         <button
                             onClick={handleCameraToggle}
                             className="ui-call-btn ui-call-btn-sm ui-call-btn-muted"
                             {...(cameraEnabled ? { "data-checked": "" } : {})}
-                            aria-label={cameraEnabled ? "关闭摄像头" : "打开摄像头"}
-                            title={cameraEnabled ? "摄像头开启" : "摄像头关闭"}
+                            aria-label={cameraEnabled ? "關閉攝像頭" : "開啟攝像頭"}
+                            title={cameraEnabled ? "攝像頭開啟" : "攝像頭關閉"}
                         >
                             {cameraEnabled ? (
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -872,7 +872,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                         <button
                             onClick={handleHangup}
                             className="ui-call-btn ui-call-btn-sm ui-call-btn-danger"
-                            aria-label="挂断"
+                            aria-label="結束通話"
                         >
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
@@ -883,8 +883,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             onClick={handleSwitchFacing}
                             className="ui-call-btn ui-call-btn-sm ui-call-btn-muted"
                             disabled={!cameraEnabled}
-                            aria-label="切换前后摄像头"
-                            title={cameraEnabled ? "切换前后摄像头" : "需先开启摄像头"}
+                            aria-label="切換前後攝像頭"
+                            title={cameraEnabled ? "切換前後攝像頭" : "需先開啟攝像頭"}
                         >
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M23 4v6h-6" />
@@ -895,12 +895,12 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                     </div>
                 ) : (
                     <>
-                        {/* Row 1: mic mute (按住说话模式下改为 Aa 切换) / mic interrupt / camera toggle */}
+                        {/* Row 1: mic mute (按住說話模式下改為 Aa 切換) / mic interrupt / camera toggle */}
                         {holdToTalk ? (
                             <button
                                 onClick={handleInputModeToggle}
                                 className="ui-call-btn ui-call-btn-sm ui-call-btn-muted"
-                                aria-label={inputMode === "voice" ? "切换到文字输入" : "切换到语音输入"}
+                                aria-label={inputMode === "voice" ? "切換到文字輸入" : "切換到語音輸入"}
                             >
                                 {inputMode === "voice" ? (
                                     <span className="ui-call-input-text-icon">Aa</span>
@@ -917,8 +917,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                                 onClick={() => setIsMuted(!isMuted)}
                                 className="ui-call-btn ui-call-btn-sm ui-call-btn-muted"
                                 {...(isMuted ? { "data-checked": "" } : {})}
-                                aria-label={isMuted ? "取消静音麦克风" : "静音麦克风"}
-                                title={isMuted ? "麦克风已静音" : "麦克风开启"}
+                                aria-label={isMuted ? "取消靜音麥克風" : "靜音麥克風"}
+                                title={isMuted ? "麥克風已靜音" : "麥克風開啟"}
                             >
                                 {isMuted ? (
                                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -950,13 +950,13 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             }
                             aria-label={
                                 holdToTalk
-                                    ? (inputMode === "text" ? "切换到语音输入" : "按住说话")
-                                    : androidTextInputOnly ? "文字输入" : inputMode === "voice" ? "切换到文字输入" : "切换到语音输入"
+                                    ? (inputMode === "text" ? "切換到語音輸入" : "按住說話")
+                                    : androidTextInputOnly ? "文字輸入" : inputMode === "voice" ? "切換到文字輸入" : "切換到語音輸入"
                             }
                             title={
                                 holdToTalk
-                                    ? (inputMode === "text" ? "切换到语音输入" : "按住说话")
-                                    : androidTextInputOnly ? "安卓浏览器使用文字输入" : inputMode === "voice" ? "切换到文字输入" : "切换到语音输入"
+                                    ? (inputMode === "text" ? "切換到語音輸入" : "按住說話")
+                                    : androidTextInputOnly ? "安卓瀏覽器使用文字輸入" : inputMode === "voice" ? "切換到文字輸入" : "切換到語音輸入"
                             }
                             {...(holdToTalk && inputMode === "voice"
                                 ? holdInput.pressHandlers
@@ -977,8 +977,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             onClick={handleCameraToggle}
                             className="ui-call-btn ui-call-btn-sm ui-call-btn-muted"
                             {...(cameraEnabled ? { "data-checked": "" } : {})}
-                            aria-label={cameraEnabled ? "关闭摄像头" : "打开摄像头"}
-                            title={cameraEnabled ? "摄像头开启" : "摄像头关闭"}
+                            aria-label={cameraEnabled ? "關閉攝像頭" : "開啟攝像頭"}
+                            title={cameraEnabled ? "攝像頭開啟" : "攝像頭關閉"}
                         >
                             {cameraEnabled ? (
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1000,8 +1000,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             onClick={() => setIsSpeakerMuted((v) => !v)}
                             className="ui-call-btn ui-call-btn-sm ui-call-btn-muted"
                             {...(isSpeakerMuted ? { "data-checked": "" } : {})}
-                            aria-label={isSpeakerMuted ? "取消扬声器静音" : "静音扬声器"}
-                            title={isSpeakerMuted ? "扬声器已静音" : "扬声器开启"}
+                            aria-label={isSpeakerMuted ? "取消揚聲器靜音" : "靜音揚聲器"}
+                            title={isSpeakerMuted ? "揚聲器已靜音" : "揚聲器開啟"}
                         >
                             {isSpeakerMuted ? (
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1020,7 +1020,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                         <button
                             onClick={handleHangup}
                             className="ui-call-btn ui-call-btn-sm ui-call-btn-danger"
-                            aria-label="挂断"
+                            aria-label="結束通話"
                         >
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
@@ -1032,8 +1032,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             onClick={handleSwitchFacing}
                             className="ui-call-btn ui-call-btn-sm ui-call-btn-muted"
                             disabled={!cameraEnabled}
-                            aria-label="切换前后摄像头"
-                            title={cameraEnabled ? "切换前后摄像头" : "需先开启摄像头"}
+                            aria-label="切換前後攝像頭"
+                            title={cameraEnabled ? "切換前後攝像頭" : "需先開啟攝像頭"}
                         >
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M23 4v6h-6" />
@@ -1047,7 +1047,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                     <>
                         <button
                             onClick={() => {
-                                pushChatMessage({ sessionId: session.id, role: "user", content: `[我拒绝了视频通话]` });
+                                pushChatMessage({ sessionId: session.id, role: "user", content: `[我拒絕了視訊通話]` });
                                 onEnd();
                             }}
                             className="ui-call-btn ui-call-btn-danger"
@@ -1070,7 +1070,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                     /* User-initiated: show cancel only */
                     <button
                         onClick={() => {
-                            pushChatMessage({ sessionId: session.id, role: "user", content: `[我取消了视频通话]` });
+                            pushChatMessage({ sessionId: session.id, role: "user", content: `[我取消了視訊通話]` });
                             onEnd();
                         }}
                         className="ui-call-btn ui-call-btn-danger"
@@ -1081,7 +1081,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                         </svg>
                     </button>
                 ) : (
-                    <div className="ts-14 opacity-70">通话已结束</div>
+                    <div className="ts-14 opacity-70">通話已結束</div>
                 )}
             </div>
 

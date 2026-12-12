@@ -1,5 +1,5 @@
-// 离线推送（Web Push）客户端：订阅/退订/状态查询。
-// 前提：主屏幕 PWA（iOS 16.4+）或支持 Push API 的浏览器，且已登录账号。
+// 離線推送（Web Push）客戶端：訂閱/退訂/狀態查詢。
+// 前提：主螢幕 PWA（iOS 16.4+）或支援 Push API 的瀏覽器，且已登入賬號。
 
 import { requestNotificationPermission } from "./browser-notification";
 import { kvGet, kvRemove, kvSet } from "./kv-db";
@@ -11,20 +11,20 @@ import {
 
 export type OfflinePushState = "unsupported" | "off" | "on";
 
-// ── 订阅门控：账号没有任何推送订阅时，兜底预约/心跳完全不发起，不产生任何请求 ──
+// ── 訂閱門控：賬號沒有任何推送訂閱時，兜底預約/心跳完全不發起，不產生任何請求 ──
 
 const PUSH_GATE_KV = "push_account_subscribed_v1";
 const PUSH_GATE_TTL_MS = 24 * 60 * 60 * 1000;
 
-/** 手动刷新门控缓存（开启推送 → true；关闭 → null 强制下次重查，因为其他设备可能还订着）。 */
+/** 手動重新整理門控快取（開啟推送 → true；關閉 → null 強制下次重查，因為其他裝置可能還訂著）。 */
 export function markAccountPushSubscribed(value: boolean | null): void {
     if (typeof window === "undefined") return;
     if (value === null) kvRemove(PUSH_GATE_KV);
     else kvSet(PUSH_GATE_KV, JSON.stringify({ subscribed: value, checkedAt: Date.now() }));
 }
 
-// ── 推送安静时段：时段内不挂"角色主动"类兜底（追问/定时唤醒/经期关怀），
-//    不影响"回复你消息"的兜底。格式 "23:00-08:00"，空 = 不启用 ──
+// ── 推送安靜時段：時段內不掛"角色主動"類兜底（追問/定時喚醒/經期關懷），
+//    不影響"回覆你訊息"的兜底。格式 "23:00-08:00"，空 = 不啟用 ──
 
 const QUIET_HOURS_KV = "push_quiet_hours_v1";
 
@@ -40,7 +40,7 @@ export function savePushQuietHours(value: string): void {
     else kvRemove(QUIET_HOURS_KV);
 }
 
-/** 某个时间点是否落在安静时段内（支持跨零点，如 23:00-08:00）。格式非法视为未启用。 */
+/** 某個時間點是否落在安靜時段內（支援跨零點，如 23:00-08:00）。格式非法視為未啟用。 */
 export function isWithinPushQuietHours(atMs: number): boolean {
     const setting = loadPushQuietHours();
     const match = setting.match(/^(\d{1,2}):(\d{2})\s*[-~—]\s*(\d{1,2}):(\d{2})$/);
@@ -55,7 +55,7 @@ export function isWithinPushQuietHours(atMs: number): boolean {
         : nowMinutes >= startMinutes || nowMinutes < endMinutes;
 }
 
-/** 同步读门控缓存：true/false=有效缓存值，null=未知（未查过或已过期）。 */
+/** 同步讀門控快取：true/false=有效快取值，null=未知（未查過或已過期）。 */
 export function peekAccountPushSubscribed(): boolean | null {
     if (typeof window === "undefined") return false;
     try {
@@ -70,7 +70,7 @@ export function peekAccountPushSubscribed(): boolean | null {
     }
 }
 
-/** 当前账号（任意设备）是否有推送订阅。结果缓存 24 小时。 */
+/** 當前賬號（任意裝置）是否有推送訂閱。結果快取 24 小時。 */
 export async function hasAccountPushSubscription(): Promise<boolean> {
     if (typeof window === "undefined") return false;
     try {
@@ -98,7 +98,7 @@ export async function hasAccountPushSubscription(): Promise<boolean> {
     }
 }
 
-/** 是否运行在安卓壳（FloatShell App）的 WebView 里。壳自带长连接推送通道，不走 Web Push。 */
+/** 是否執行在安卓殼（FloatShell App）的 WebView 裡。殼自帶長連線推送通道，不走 Web Push。 */
 export function isShellEnvironment(): boolean {
     return typeof navigator !== "undefined" && navigator.userAgent.includes("FloatShell/");
 }
@@ -121,7 +121,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
     return output;
 }
 
-/** `navigator.serviceWorker.ready` 在 SW 未注册时（开发环境）会永远挂起——加超时。 */
+/** `navigator.serviceWorker.ready` 在 SW 未註冊時（開發環境）會永遠掛起——加超時。 */
 async function getReadyRegistration(timeoutMs: number): Promise<ServiceWorkerRegistration | null> {
     if (!("serviceWorker" in navigator)) return null;
     const timeout = new Promise<null>(resolve => window.setTimeout(() => resolve(null), timeoutMs));
@@ -136,8 +136,8 @@ async function getPersonalPushRegistration(create: boolean): Promise<ServiceWork
     if (!("serviceWorker" in navigator)) return null;
     try {
         const existing = await navigator.serviceWorker.getRegistration(PERSONAL_PUSH_SW_SCOPE);
-        // 这个 scope 下没有任何页面，浏览器不会自发做 SW 更新检查；不主动 update
-        // 的话，已部署用户的通知点击逻辑会永远停在旧版脚本上。
+        // 這個 scope 下沒有任何頁面，瀏覽器不會自發做 SW 更新檢查；不主動 update
+        // 的話，已部署使用者的通知點選邏輯會永遠停在舊版指令碼上。
         if (existing) await existing.update().catch(() => undefined);
         const registration = existing || (create
             ? await navigator.serviceWorker.register("/personal-push-sw.js", { scope: PERSONAL_PUSH_SW_SCOPE })
@@ -183,29 +183,29 @@ async function subscribeRegistration(
     return subscription;
 }
 
-/** 给个人 Supabase 建立独立 SW 订阅；主 PWA 订阅保留给现实桥/快捷指令，互不覆盖。 */
+/** 給個人 Supabase 建立獨立 SW 訂閱；主 PWA 訂閱保留給現實橋/快捷指令，互不覆蓋。 */
 export async function ensurePersonalPushSubscription(): Promise<{ ok: boolean; error?: string }> {
-    if (!isPersonalPushCloudActive()) return { ok: false, error: "个人离线推送尚未启用。" };
+    if (!isPersonalPushCloudActive()) return { ok: false, error: "個人離線推送尚未啟用。" };
     const registration = await getPersonalPushRegistration(true);
-    if (!registration) return { ok: false, error: "个人推送 Service Worker 注册失败。" };
+    if (!registration) return { ok: false, error: "個人推送 Service Worker 註冊失敗。" };
     try {
         const keyResponse = await personalPushFetch("public-key");
         const keyData = await keyResponse.json().catch(() => ({})) as { ok?: boolean; publicKey?: string; error?: string };
         if (!keyResponse.ok || !keyData.ok || !keyData.publicKey) {
-            return { ok: false, error: keyData.error || "个人推送公钥获取失败。" };
+            return { ok: false, error: keyData.error || "個人推送公鑰獲取失敗。" };
         }
         const subscription = await subscribeRegistration(registration, keyData.publicKey);
-        if (!subscription) return { ok: false, error: "个人推送订阅创建失败。" };
+        if (!subscription) return { ok: false, error: "個人推送訂閱建立失敗。" };
         const saveResponse = await personalPushFetch("subscribe", {
             method: "POST",
             body: JSON.stringify(subscription.toJSON()),
         });
         const saveData = await saveResponse.json().catch(() => ({})) as { ok?: boolean; error?: string };
-        if (!saveResponse.ok || !saveData.ok) return { ok: false, error: saveData.error || "个人推送订阅保存失败。" };
+        if (!saveResponse.ok || !saveData.ok) return { ok: false, error: saveData.error || "個人推送訂閱儲存失敗。" };
         markAccountPushSubscribed(true);
         return { ok: true };
     } catch (error) {
-        return { ok: false, error: error instanceof Error ? error.message : "个人推送订阅失败。" };
+        return { ok: false, error: error instanceof Error ? error.message : "個人推送訂閱失敗。" };
     }
 }
 
@@ -229,34 +229,34 @@ export async function getOfflinePushState(): Promise<OfflinePushState> {
 
 export async function enableOfflinePush(): Promise<{ ok: boolean; error?: string }> {
     if (isShellEnvironment()) {
-        return { ok: false, error: "App 版自带推送通道，无需在此开启；保持系统通知权限开启即可收到离线消息。" };
+        return { ok: false, error: "App 版自帶推送通道，無需在此開啟；保持系統通知許可權開啟即可收到離線訊息。" };
     }
     if (!isPushSupported()) {
-        return { ok: false, error: "当前环境不支持系统推送。iOS 请先「添加到主屏幕」，再从主屏幕图标打开开启。" };
+        return { ok: false, error: "當前環境不支援系統推送。iOS 請先「新增到主螢幕」，再從主螢幕圖示開啟開啟。" };
     }
     const granted = await requestNotificationPermission();
     if (!granted) {
-        return { ok: false, error: "通知权限未授予。请在系统设置中允许通知后重试。" };
+        return { ok: false, error: "通知許可權未授予。請在系統設定中允許通知後重試。" };
     }
     if (isPersonalPushCloudActive()) {
         return ensurePersonalPushSubscription();
     }
     const registration = await getReadyRegistration(4000);
     if (!registration) {
-        return { ok: false, error: "Service Worker 未就绪，请刷新页面后重试（开发环境不可用）。" };
+        return { ok: false, error: "Service Worker 未就緒，請重新整理頁面後重試（開發環境不可用）。" };
     }
 
     const keyResponse = await fetch("/api/push/public-key", { credentials: "include" }).catch(() => null);
     const keyData = keyResponse ? await keyResponse.json().catch(() => ({})) as { ok?: boolean; publicKey?: string; error?: string } : null;
     if (!keyData?.ok || !keyData.publicKey) {
-        return { ok: false, error: keyData?.error || "推送服务连接失败。" };
+        return { ok: false, error: keyData?.error || "推送服務連線失敗。" };
     }
     const applicationServerKey = urlBase64ToUint8Array(keyData.publicKey);
 
     let subscription: PushSubscription | null = null;
     try {
         subscription = await registration.pushManager.getSubscription();
-        // 老订阅可能绑着不同的服务器公钥（会导致推送服务 403 拒收）——比对后重订阅
+        // 老訂閱可能綁著不同的伺服器公鑰（會導致推送服務 403 拒收）——比對後重訂閱
         if (subscription) {
             const boundKey = subscription.options?.applicationServerKey;
             const bound = boundKey ? new Uint8Array(boundKey as ArrayBuffer) : null;
@@ -272,17 +272,17 @@ export async function enableOfflinePush(): Promise<{ ok: boolean; error?: string
             subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
         }
     } catch {
-        // 旧订阅可能绑定了不同的服务器密钥——退订后重试一次。
+        // 舊訂閱可能綁定了不同的伺服器金鑰——退訂後重試一次。
         try {
             const stale = await registration.pushManager.getSubscription();
             if (stale) await stale.unsubscribe();
             subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
         } catch (err) {
             void err;
-            return { ok: false, error: "离线推送失败，可能是设备或浏览器不支持。" };
+            return { ok: false, error: "離線推送失敗，可能是裝置或瀏覽器不支援。" };
         }
     }
-    if (!subscription) return { ok: false, error: "离线推送失败，可能是设备或浏览器不支持。" };
+    if (!subscription) return { ok: false, error: "離線推送失敗，可能是裝置或瀏覽器不支援。" };
 
     const saveResponse = await fetch("/api/push/subscribe", {
         method: "POST",
@@ -292,7 +292,7 @@ export async function enableOfflinePush(): Promise<{ ok: boolean; error?: string
     }).catch(() => null);
     const saveData = saveResponse ? await saveResponse.json().catch(() => ({})) as { ok?: boolean; error?: string } : null;
     if (!saveData?.ok) {
-        return { ok: false, error: saveData?.error || "订阅保存失败。" };
+        return { ok: false, error: saveData?.error || "訂閱儲存失敗。" };
     }
     markAccountPushSubscribed(true);
     return { ok: true };
@@ -332,8 +332,8 @@ export async function sendTestOfflinePush(): Promise<{ ok: boolean; error?: stri
         ? personalPushFetch("test", { method: "POST" })
         : fetch("/api/push/test", { method: "POST", credentials: "include"}))
         .catch(() => null);
-    if (!response) return { ok: false, error: "网络异常。" };
+    if (!response) return { ok: false, error: "網路異常。" };
     const data = await response.json().catch(() => ({})) as { ok?: boolean; error?: string };
-    if (!data.ok) return { ok: false, error: data.error || "发送失败。" };
+    if (!data.ok) return { ok: false, error: data.error || "傳送失敗。" };
     return { ok: true };
 }

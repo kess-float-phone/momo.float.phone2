@@ -8,10 +8,10 @@ import { encodeSupabaseFilter, formatSupabaseRestError, getSupabaseServerConfig,
 export async function POST(request: Request) {
     try {
         if (!getSupabaseServerConfig()) {
-            return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+            return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
         }
         const account = await getCurrentAccount(request);
-        if (!account) return NextResponse.json({ ok: false, error: "未登录。" }, { status: 401 });
+        if (!account) return NextResponse.json({ ok: false, error: "未登入。" }, { status: 401 });
         const body = await request.json().catch(() => ({})) as Record<string, unknown>;
         const commandId = cleanAccountText(body.commandId, 100);
         if (!commandId) return NextResponse.json({ ok: false, error: "缺少命令 ID。" }, { status: 400 });
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
         const command = selected.data[0];
         if (!command) return NextResponse.json({ ok: false, error: "命令不存在。" }, { status: 404 });
         if (command.status !== "pending" && command.status !== "claimed") {
-            return NextResponse.json({ ok: false, error: command.error || `命令状态：${command.status}` }, { status: 409 });
+            return NextResponse.json({ ok: false, error: command.error || `命令狀態：${command.status}` }, { status: 409 });
         }
 
         const delivery = await deliverShortcutCommand(request.url, command);

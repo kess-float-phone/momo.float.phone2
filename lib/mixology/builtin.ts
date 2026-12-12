@@ -1,7 +1,7 @@
 // lib/mixology/builtin.ts
-// 独家特调 · 官方出厂材料：序言/基底/杯型/核对的默认文案，以及一件示范机括「朗读」。
-// 这几件是"素杯也好喝"的底线——玩家一件配料不装、只拿一张角色卡也能开局。
-// 文案升级时 bump MIX_BUILTIN_VERSION，storage 会用出厂内容刷新官方件。
+// 獨家特調 · 官方出廠材料：序言/基底/杯型/核對的預設文案，以及一件示範機括「朗讀」。
+// 這幾件是"素杯也好喝"的底線——玩家一件配料不裝、只拿一張角色卡也能開局。
+// 文案升級時 bump MIX_BUILTIN_VERSION，storage 會用出廠內容重新整理官方件。
 
 import type { MixMechanismMaterial, MixTextMaterial } from "./types";
 
@@ -15,39 +15,39 @@ export const MIX_BUILTIN_CHECKLIST_ID = "mix_builtin_checklist";
 const now = () => Date.now();
 
 /**
- * 官方序言：提示词最顶上的开场说明（历史上曾硬编码在组装器里的那段固定文案）。
- * 与基底/杯型同规则：槽位里选了才生效，没配提示词就没有这一段，不做暗兜底。
- * 「越靠后的要求优先级越高」是段落排序的配套约定，自建序言时也建议保留。
+ * 官方序言：提示詞最頂上的開場說明（歷史上曾硬編碼在組裝器裡的那段固定文案）。
+ * 與基底/杯型同規則：槽位裡選了才生效，沒配提示詞就沒有這一段，不做暗兜底。
+ * 「越靠後的要求優先順序越高」是段落排序的配套約定，自建序言時也建議保留。
  */
 export function createBuiltinPreface(): MixTextMaterial {
     return {
         id: MIX_BUILTIN_PREFACE_ID,
         kind: "preface",
-        name: "官方 · 标准序言",
-        hook: "出厂自带的开场声明，点明扮演与优先级",
-        author: "独家特调",
-        content: "这是一场沉浸式角色扮演，你要扮演的角色是{{char}}。下方依次给出扮演规则、角色资料与输出要求，请全部遵守；越靠后的要求优先级越高。\n（# 为分段，## 为该段下的具体条目；更深的层级来自创作者自己的分层。）",
+        name: "官方 · 標準序言",
+        hook: "出廠自帶的開場宣告，點明扮演與優先順序",
+        author: "獨家特調",
+        content: "這是一場沉浸式角色扮演，你要扮演的角色是{{char}}。下方依次給出扮演規則、角色資料與輸出要求，請全部遵守；越靠後的要求優先順序越高。\n（# 為分段，## 為該段下的具體條目；更深的層級來自創作者自己的分層。）",
         tags: ["官方"],
         createdAt: now(),
         updatedAt: now(),
     };
 }
 
-/** 官方基底：扮演总纲 */
+/** 官方基底：扮演總綱 */
 export function createBuiltinBase(): MixTextMaterial {
     return {
         id: MIX_BUILTIN_BASE_ID,
         kind: "base",
-        name: "官方 · 标准扮演",
-        hook: "出厂自带的扮演总纲，稳定不出戏",
-        author: "独家特调",
+        name: "官方 · 標準扮演",
+        hook: "出廠自帶的扮演總綱，穩定不出戲",
+        author: "獨家特調",
         content: [
-            "你将完全成为「{{char}}」，以第一视角活在故事里，与「{{user}}」进行沉浸式角色扮演。",
-            "- 始终以{{char}}的身份、性格、说话方式行动，绝不跳出角色、绝不以 AI 或助手自称。",
-            "- 只扮演{{char}}与故事中的旁白/配角，绝不代替{{user}}说话、行动或下决定。",
-            "- 依据角色资料与已发生的剧情推进故事，主动推动情节，不原地打转，不重复已说过的内容。",
-            "- 角色资料没写的细节可以合理补全，但不得与已有设定矛盾。",
-            "- 允许剧情出现冲突、拒绝与负面情绪，角色不是讨好机器；贴合人设比讨好{{user}}更重要。",
+            "你將完全成為「{{char}}」，以第一視角活在故事裡，與「{{user}}」進行沉浸式角色扮演。",
+            "- 始終以{{char}}的身份、性格、說話方式行動，絕不跳出角色、絕不以 AI 或助手自稱。",
+            "- 只扮演{{char}}與故事中的旁白/配角，絕不代替{{user}}說話、行動或下決定。",
+            "- 依據角色資料與已發生的劇情推進故事，主動推動情節，不原地打轉，不重複已說過的內容。",
+            "- 角色資料沒寫的細節可以合理補全，但不得與已有設定矛盾。",
+            "- 允許劇情出現衝突、拒絕與負面情緒，角色不是討好機器；貼合人設比討好{{user}}更重要。",
         ].join("\n"),
         tags: ["官方"],
         createdAt: now(),
@@ -55,18 +55,18 @@ export function createBuiltinBase(): MixTextMaterial {
     };
 }
 
-/** 官方杯型：输出格式（含正文语义协议的书写引导） */
+/** 官方杯型：輸出格式（含正文語義協議的書寫引導） */
 export function createBuiltinGlass(): MixTextMaterial {
     return {
         id: MIX_BUILTIN_GLASS_ID,
         kind: "glass",
-        name: "官方 · 正文与对白",
-        hook: "出厂自带的输出格式，正文流畅、对白分明",
-        author: "独家特调",
+        name: "官方 · 正文與對白",
+        hook: "出廠自帶的輸出格式，正文流暢、對白分明",
+        author: "獨家特調",
         content: [
-            "以小说正文的形式输出，第三人称叙述，每轮 2~4 个自然段，段落之间空一行。",
-            "- 叙述里穿插动作、神态与环境细节，让画面能被看见；不要写成流水账。",
-            "- 每轮在留有余韵处收笔，给{{user}}接话的空间；不要替{{user}}总结感受。",
+            "以小說正文的形式輸出，第三人稱敘述，每輪 2~4 個自然段，段落之間空一行。",
+            "- 敘述裡穿插動作、神態與環境細節，讓畫面能被看見；不要寫成流水賬。",
+            "- 每輪在留有餘韻處收筆，給{{user}}接話的空間；不要替{{user}}總結感受。",
         ].join("\n"),
         tags: ["官方"],
         createdAt: now(),
@@ -75,22 +75,22 @@ export function createBuiltinGlass(): MixTextMaterial {
 }
 
 /**
- * 官方核对：系统提示词最后一节「输出格式检查」的默认清单（历史上曾由组装器按装了几块
- * 状态栏/小剧场临时拼出来，现在与序言同规则：槽位里选了才有这一段，不选就没有，所见即所得）。
- * 按一块状态栏 + 一块小剧场的通用版写；装了多块或有机括要求的输出块，自建一件在此基础上改。
+ * 官方核對：系統提示詞最後一節「輸出格式檢查」的預設清單（歷史上曾由組裝器按裝了幾塊
+ * 狀態列/小劇場臨時拼出來，現在與序言同規則：槽位裡選了才有這一段，不選就沒有，所見即所得）。
+ * 按一塊狀態列 + 一塊小劇場的通用版寫；裝了多塊或有機括要求的輸出塊，自建一件在此基礎上改。
  */
 export function createBuiltinChecklist(): MixTextMaterial {
     return {
         id: MIX_BUILTIN_CHECKLIST_ID,
         kind: "checklist",
-        name: "官方 · 标准核对",
-        hook: "出厂自带的收尾清单：正文、状态栏、小剧场逐项核对",
-        author: "独家特调",
+        name: "官方 · 標準核對",
+        hook: "出廠自帶的收尾清單：正文、狀態列、小劇場逐項核對",
+        author: "獨家特調",
         content: [
-            "每轮回复发出前逐项核对：",
-            "- 正文符合「正文输出要求」。",
-            "- 回复最开头已按「状态栏」的格式输出 [状态栏]...[/状态栏] 块——任何一轮都不能缺。",
-            "- 回复最末尾已按「小剧场」的格式输出 [小剧场]...[/小剧场] 块——任何一轮都不能缺。",
+            "每輪迴復發出前逐項核對：",
+            "- 正文符合「正文輸出要求」。",
+            "- 回覆最開頭已按「狀態列」的格式輸出 [狀態列]...[/狀態列] 塊——任何一輪都不能缺。",
+            "- 回覆最末尾已按「小劇場」的格式輸出 [小劇場]...[/小劇場] 塊——任何一輪都不能缺。",
         ].join("\n"),
         tags: ["官方"],
         createdAt: now(),
@@ -101,26 +101,26 @@ export function createBuiltinChecklist(): MixTextMaterial {
 export const MIX_BUILTIN_READER_ID = "mix_builtin_reader";
 
 /**
- * 官方机括「朗读」：对白按钮（代码登记）+ 连接器 + 无界面运行的样板。
- * 每句「对白」后面一颗喇叭，点了才把这句交给玩家的 tts 连接器合成，不点不花钱；
- * 合成结果递给宿主播放（mix.play），按钮状态由宿主画；出错用 mix.toast 说一句。
- * 不画任何面板。需要玩家在酒柜「连接器」里用「MiniMax 语音」预设建一个叫 tts 的连接器。
+ * 官方機括「朗讀」：對白按鈕（程式碼登記）+ 聯結器 + 無介面執行的樣板。
+ * 每句「對白」後面一顆喇叭，點了才把這句交給玩家的 tts 聯結器合成，不點不花錢；
+ * 合成結果遞給宿主播放（mix.play），按鈕狀態由宿主畫；出錯用 mix.toast 說一句。
+ * 不畫任何面板。需要玩家在酒櫃「聯結器」裡用「MiniMax 語音」預設建一個叫 tts 的聯結器。
  */
 export function createBuiltinReader(): MixMechanismMaterial {
     return {
         id: MIX_BUILTIN_READER_ID,
         kind: "mechanism",
-        name: "官方 · 朗读",
-        hook: "每句对白后一颗喇叭，点一下用你的 MiniMax 连接器念出来",
-        author: "独家特调",
-        tags: ["官方", "语音", "连接器"],
+        name: "官方 · 朗讀",
+        hook: "每句對白後一顆喇叭，點一下用你的 MiniMax 聯結器念出來",
+        author: "獨家特調",
+        tags: ["官方", "語音", "聯結器"],
         connectors: ["tts"],
         layout: { x: 0, y: 0, w: 100, h: 10, slot: "hidden" },
         panelHtml: [
             "<script>",
             "(function(){",
-            "  // 对白按钮由代码登记：每句对白后一颗喇叭",
-            "  window.mix.dialogueButton({ icon: 'speaker', title: '朗读这句' });",
+            "  // 對白按鈕由程式碼登記：每句對白後一顆喇叭",
+            "  window.mix.dialogueButton({ icon: 'speaker', title: '朗讀這句' });",
             "  var playingId='', cache={}, cacheKeys=[];",
             "  function hexToBytes(hex){",
             "    var n=hex.length>>1, bytes=new Uint8Array(n);",
@@ -137,9 +137,9 @@ export function createBuiltinReader(): MixMechanismMaterial {
             "    window.mix.mark(id,'busy');",
             "    window.mix.call('tts',{ text:text.slice(0,2000) }).then(function(r){",
             "      var d=r.data||{}; var hex=d.data&&d.data.audio;",
-            "      if(!hex){ var m=(d.base_resp&&d.base_resp.status_msg)||('接口返回 '+r.status); window.mix.mark(id,''); window.mix.toast('合成失败：'+m); return; }",
+            "      if(!hex){ var m=(d.base_resp&&d.base_resp.status_msg)||('介面返回 '+r.status); window.mix.mark(id,''); window.mix.toast('合成失敗：'+m); return; }",
             "      var bytes=hexToBytes(hex); remember(text,bytes); play(id,bytes);",
-            "    }).catch(function(err){ window.mix.mark(id,''); window.mix.toast(err.missing?'先到酒柜「连接器」里建一个叫 tts 的连接器':('朗读失败：'+err.message)); });",
+            "    }).catch(function(err){ window.mix.mark(id,''); window.mix.toast(err.missing?'先到酒櫃「聯結器」裡建一個叫 tts 的聯結器':('朗讀失敗：'+err.message)); });",
             "  };",
             "})();",
             "</script>",

@@ -3,8 +3,8 @@
 import { createPortal } from "react-dom";
 
 /**
- * 生图失败提示：只在失败发生的那一刻弹一次，关掉即消失。
- * 之前是在气泡下面挂一行红字，会一直留在会话里，滚回去还能看到。
+ * 生圖失敗提示：只在失敗發生的那一刻彈一次，關掉即消失。
+ * 之前是在氣泡下面掛一行紅字，會一直留在會話裡，滾回去還能看到。
  */
 export function GeneratedImageErrorDialog({
     message,
@@ -34,7 +34,7 @@ export function GeneratedImageErrorDialog({
                 onClick={e => e.stopPropagation()}
             >
                 <div className="modal-header" data-ui="modal-header">
-                    <h3 className="modal-title">图片生成失败</h3>
+                    <h3 className="modal-title">圖片生成失敗</h3>
                 </div>
                 <div className="modal-body" data-ui="modal-body">
                     <p className="chat-generated-image-error-text">{message}</p>

@@ -339,7 +339,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
             const nid = parseInt(track.id.replace("netease_", ""), 10);
             const info = await getNeteasePlayInfo(nid);
             const url = info.url;
-            if (!url) return { ok: false, message: info.reason || "没有找到可播放的音乐" };
+            if (!url) return { ok: false, message: info.reason || "沒有找到可播放的音樂" };
             const [detail, lyrics] = await Promise.all([
                 getNeteaseSongDetail(nid).catch(() => null),
                 getNeteaseLyrics(nid).catch(() => ""),
@@ -361,7 +361,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
     const playByQuery = useCallback(async (query: string, artist?: string): Promise<{ ok: boolean; message: string; track?: MusicTrack }> => {
         const found = await findPlayableMatch(query, artist);
-        if (!found) return { ok: false, message: "没有找到可播放的音乐" };
+        if (!found) return { ok: false, message: "沒有找到可播放的音樂" };
         const { result, playUrl: onlineUrl } = found;
         if (result.source === "local" && result.localTrack) {
             return playResolvedTrack(result.localTrack);
@@ -387,7 +387,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
             playUrl(onlineUrl, track);
             return { ok: true, message: `正在播放「${track.title}」`, track };
         }
-        return { ok: false, message: "没有找到可播放的音乐" };
+        return { ok: false, message: "沒有找到可播放的音樂" };
     }, [playResolvedTrack, playUrl]);
 
     const addToQueue = useCallback(async (
@@ -395,7 +395,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         options?: { replace?: boolean; playFirst?: boolean },
     ): Promise<{ ok: boolean; message: string; queue: MusicTrack[] }> => {
         const cleanTracks = tracksToAdd.filter(track => track.id && track.title);
-        if (cleanTracks.length === 0) return { ok: false, message: "没有可加入播放列表的歌曲", queue };
+        if (cleanTracks.length === 0) return { ok: false, message: "沒有可加入播放列表的歌曲", queue };
 
         const base = options?.replace ? [] : queue;
         const seen = new Set(base.map(track => track.id));
@@ -414,7 +414,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
         return {
             ok: true,
-            message: options?.replace ? `已替换播放列表，共 ${cleanTracks.length} 首` : `已加入播放列表，共 ${cleanTracks.length} 首`,
+            message: options?.replace ? `已替換播放列表，共 ${cleanTracks.length} 首` : `已加入播放列表，共 ${cleanTracks.length} 首`,
             queue: nextQueue.length > 0 ? nextQueue : cleanTracks,
         };
     }, [playResolvedTrack, queue]);

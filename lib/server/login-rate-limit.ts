@@ -1,11 +1,11 @@
-// 登录暴力破解限速：只按来源 IP 做内存滑动窗计数,阈值放得很宽。
-// 账号本身没有敏感资产(API 密钥都在用户本地),不做按账号锁定,避免误伤
-// 手滑输错的正常用户;这道防线针对的是单 IP 大规模撞库和激活码枚举。
+// 登入暴力破解限速：只按來源 IP 做記憶體滑動窗計數,閾值放得很寬。
+// 賬號本身沒有敏感資產(API 金鑰都在使用者本地),不做按賬號鎖定,避免誤傷
+// 手滑輸錯的正常使用者;這道防線針對的是單 IP 大規模撞庫和啟用碼列舉。
 //
-// 注意这是"实例内"记忆——Netlify/Lambda 每个热实例各有一份计数,冷启动清零,
-// 并发多实例时攻击者可能拿到数倍配额。但持续暴破恰恰会把同一实例保持热态,
-// 配合 21 万次 PBKDF2 的单次验证成本,足以把在线爆破压到不可行;
-// 若将来要求严格全局一致,再迁到 Supabase 计数表。
+// 注意這是"例項內"記憶——Netlify/Lambda 每個熱例項各有一份計數,冷啟動清零,
+// 併發多例項時攻擊者可能拿到數倍配額。但持續暴破恰恰會把同一例項保持熱態,
+// 配合 21 萬次 PBKDF2 的單次驗證成本,足以把線上爆破壓到不可行;
+// 若將來要求嚴格全域性一致,再遷到 Supabase 計數表。
 
 type AttemptEntry = {
   count: number;
@@ -42,7 +42,7 @@ export function getLoginClientIp(request: Request): string {
   return first || request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-/** 已被锁定时返回剩余分钟数,否则返回 0。 */
+/** 已被鎖定時返回剩餘分鐘數,否則返回 0。 */
 export function loginLockedMinutes(ip: string): number {
   const now = Date.now();
   const lockedUntil = attempts.get(`ip:${ip}`)?.lockedUntil ?? 0;

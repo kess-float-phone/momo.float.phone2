@@ -43,12 +43,12 @@ type StoryPaginationManagerProps = {
 
 function AvatarCollage({ characters, large = false, customAvatar }: { characters: Character[]; large?: boolean; customAvatar?: string }) {
   if (customAvatar) {
-    return <span className={`story-custom-avatar${large ? " is-large" : ""}`}><img src={customAvatar} alt="剧情头像" /></span>;
+    return <span className={`story-custom-avatar${large ? " is-large" : ""}`}><img src={customAvatar} alt="劇情頭像" /></span>;
   }
   const visible = characters.slice(0, 4);
   if (visible.length <= 1) {
     const character = visible[0];
-    return <Avatar src={character?.avatar || undefined} name={character?.name || "剧情"} size="lg" />;
+    return <Avatar src={character?.avatar || undefined} name={character?.name || "劇情"} size="lg" />;
   }
   return (
     <div className={`story-group-avatar-grid${large ? " is-large" : ""}`} data-count={Math.min(visible.length, 4)}>
@@ -79,7 +79,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
   }, [activeGroup, props.activeCharacterId, props.characters]);
   const mainSession = props.sessions.find((session) => (session.branchId || "main") === "main") || props.sessions[0] || null;
   const activeSession = props.sessions.find((session) => session.id === props.activeSessionId) || mainSession;
-  const title = activeGroup?.name || activeOwnerCharacters[0]?.name || "剧情";
+  const title = activeGroup?.name || activeOwnerCharacters[0]?.name || "劇情";
   const pairText = activeGroup
     ? `${activeOwnerCharacters.map((character) => character.name).join(" × ")} × ${props.userName}`
     : `${activeOwnerCharacters[0]?.name || "char"} × ${props.userName}`;
@@ -101,7 +101,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
       .map((id) => props.characters.find((character) => character.id === id)?.name)
       .filter(Boolean)
       .join("、");
-    props.onGroupCreate(selectedCharacterIds, groupName.trim() || fallbackName || "多人剧情");
+    props.onGroupCreate(selectedCharacterIds, groupName.trim() || fallbackName || "多人劇情");
     setGroupModalOpen(false);
   };
 
@@ -132,7 +132,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
       const avatar = await fileToUserAvatarDataUrl(file);
       props.onSessionUpdate(mainSession.id, { storyAvatar: avatar });
     } catch {
-      window.alert("剧情头像处理失败，请换一张图片重试");
+      window.alert("劇情頭像處理失敗，請換一張圖片重試");
     }
   };
 
@@ -140,7 +140,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
     <>
       <section className="story-settings-card">
         <div className="story-settings-card-head">
-          <div><h2>选择见面对象</h2><p>点击角色后进入该角色上次停留的剧情分页</p></div>
+          <div><h2>選擇見面物件</h2><p>點選角色後進入該角色上次停留的劇情分頁</p></div>
         </div>
         <div className="story-meeting-characters">
           {props.characters.map((character) => (
@@ -159,7 +159,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
 
       <section className="story-settings-card">
         <button type="button" className="story-group-heading" onClick={openGroupModal}>
-          <span><strong>选择多人见面对象</strong><small>多选角色，建立独立的多人剧情与分页</small></span>
+          <span><strong>選擇多人見面物件</strong><small>多選角色，建立獨立的多人劇情與分頁</small></span>
           <ChevronRightIcon width={17} />
         </button>
         {props.groups.length ? (
@@ -176,11 +176,11 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                   </button>
                   <div className="story-group-card-actions">
                     <button type="button" onClick={() => {
-                      const next = window.prompt("修改多人组名称", group.name)?.trim();
+                      const next = window.prompt("修改多人組名稱", group.name)?.trim();
                       if (next) props.onGroupRename(group.id, next);
                     }}>改名</button>
-                    <button type="button" aria-label={`删除${group.name}`} onClick={() => {
-                      if (window.confirm(`删除“${group.name}”及其全部剧情分页？此操作不可恢复。`)) props.onGroupDelete(group.id);
+                    <button type="button" aria-label={`刪除${group.name}`} onClick={() => {
+                      if (window.confirm(`刪除“${group.name}”及其全部劇情分頁？此操作不可恢復。`)) props.onGroupDelete(group.id);
                     }}><TrashIcon width={13} /></button>
                   </div>
                 </div>
@@ -195,10 +195,10 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
           <AvatarCollage characters={activeOwnerCharacters} customAvatar={mainSession?.storyAvatar} />
         </div>
         <button type="button" className="story-owner-avatar-pick" onClick={() => storyAvatarInputRef.current?.click()}>
-          <span><strong>为当前{activeGroup ? "多人组" : "角色"}设置单独头像</strong><small>从相册选取，只用于当前剧情对象</small></span>
+          <span><strong>為當前{activeGroup ? "多人組" : "角色"}設定單獨頭像</strong><small>從相簿選取，只用於當前劇情物件</small></span>
           <ChevronRightIcon width={17} />
         </button>
-        {mainSession?.storyAvatar ? <button type="button" className="story-owner-avatar-reset" onClick={() => props.onSessionUpdate(mainSession.id, { storyAvatar: undefined })}>恢复默认</button> : null}
+        {mainSession?.storyAvatar ? <button type="button" className="story-owner-avatar-reset" onClick={() => props.onSessionUpdate(mainSession.id, { storyAvatar: undefined })}>恢復預設</button> : null}
         <input ref={storyAvatarInputRef} type="file" accept="image/*" className="hidden" onChange={(event) => {
           void changeStoryAvatar(event.target.files?.[0]);
           event.target.value = "";
@@ -207,7 +207,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
 
       <section className="story-settings-card">
         <div className="story-settings-card-head">
-          <div><h2>剧情分页设置</h2><p>主线固定为第一节；分线拥有各自独立的消息进度</p></div>
+          <div><h2>劇情分頁設定</h2><p>主線固定為第一節；分線擁有各自獨立的訊息進度</p></div>
         </div>
         <div className="story-pagination-summary">
           <button
@@ -215,11 +215,11 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
             data-active={(activeSession?.branchId || "main") === "main" ? "true" : undefined}
             onClick={() => mainSession && props.onSessionSelect(mainSession.id)}
           >
-            <span><strong>主线剧情</strong><small>默认 · 不可删除</small></span>
+            <span><strong>主線劇情</strong><small>預設 · 不可刪除</small></span>
             <ChevronRightIcon width={16} />
           </button>
           <button type="button" onClick={() => setCatalogOpen(true)}>
-            <span><strong>分线剧情</strong><small>{Math.max(0, props.sessions.length - 1)} 条分线 · 打开目录管理</small></span>
+            <span><strong>分線劇情</strong><small>{Math.max(0, props.sessions.length - 1)} 條分線 · 開啟目錄管理</small></span>
             <ChevronRightIcon width={16} />
           </button>
         </div>
@@ -228,16 +228,16 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
       {catalogOpen ? (
         <div className="story-catalog-overlay">
           <header className="story-settings-header">
-            <button type="button" onClick={() => setCatalogOpen(false)} aria-label="返回剧情设置"><ChevronLeftIcon width={19} /></button>
-            <strong>剧情目录</strong>
-            <button type="button" onClick={() => setCatalogOpen(false)} aria-label="关闭目录"><XMarkIcon width={17} /></button>
+            <button type="button" onClick={() => setCatalogOpen(false)} aria-label="返回劇情設定"><ChevronLeftIcon width={19} /></button>
+            <strong>劇情目錄</strong>
+            <button type="button" onClick={() => setCatalogOpen(false)} aria-label="關閉目錄"><XMarkIcon width={17} /></button>
           </header>
           <main className="story-catalog-scroll">
             <section className="story-book-hero">
               <div className="story-book-cover"><AvatarCollage characters={activeOwnerCharacters} large customAvatar={mainSession?.storyAvatar} /></div>
               <div className="story-book-meta">
                 <h1>{title}</h1>
-                <p>共 {props.sessions.length} 节</p>
+                <p>共 {props.sessions.length} 節</p>
                 <p>{pairText}</p>
                 <div className="story-book-tags">
                   {tags.map((tag) => (
@@ -245,7 +245,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                       {tag}<XMarkIcon width={10} />
                     </button>
                   ))}
-                  <label><input value={tagDraft} maxLength={12} placeholder="添加标签" onChange={(event) => setTagDraft(event.target.value)} onKeyDown={(event) => {
+                  <label><input value={tagDraft} maxLength={12} placeholder="新增標籤" onChange={(event) => setTagDraft(event.target.value)} onKeyDown={(event) => {
                     if (event.key === "Enter") { event.preventDefault(); addTag(); }
                   }} /><PlusIcon width={12} /></label>
                 </div>
@@ -254,21 +254,21 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
 
             <section className="story-directory">
               <div className="story-directory-head">
-                <h2>目录</h2>
+                <h2>目錄</h2>
                 <div>
-                  <button type="button" onClick={props.onExportAll}><ArrowDownTrayIcon width={14} />导出全部</button>
-                  <button type="button" onClick={() => setBranchModalOpen(true)}><PlusIcon width={14} />增加分线</button>
+                  <button type="button" onClick={props.onExportAll}><ArrowDownTrayIcon width={14} />匯出全部</button>
+                  <button type="button" onClick={() => setBranchModalOpen(true)}><PlusIcon width={14} />增加分線</button>
                   <button
                     type="button"
                     disabled={!deleteSelection.length}
                     onClick={() => {
                       if (!deleteSelection.length) return;
-                      if (window.confirm(`删除选中的 ${deleteSelection.length} 条分线？消息也会一并删除。`)) {
+                      if (window.confirm(`刪除選中的 ${deleteSelection.length} 條分線？訊息也會一併刪除。`)) {
                         props.onBranchDelete(deleteSelection);
                         setDeleteSelection([]);
                       }
                     }}
-                  ><TrashIcon width={14} />删除</button>
+                  ><TrashIcon width={14} />刪除</button>
                 </div>
               </div>
               <div className="story-directory-list">
@@ -295,36 +295,36 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                           setCatalogOpen(false);
                         }
                       }}>
-                        <span className="story-directory-number">第 {index + 1} 节</span>
+                        <span className="story-directory-number">第 {index + 1} 節</span>
                         <span>
-                          {isMain ? <strong>主线剧情</strong> : (
+                          {isMain ? <strong>主線劇情</strong> : (
                             <input
-                              value={session.branchName || "分线剧情"}
-                              aria-label="分线名称"
+                              value={session.branchName || "分線劇情"}
+                              aria-label="分線名稱"
                               onClick={(event) => event.stopPropagation()}
                               onKeyDown={(event) => event.stopPropagation()}
                               onChange={(event) => props.onSessionUpdate(session.id, { branchName: event.target.value })}
                             />
                           )}
                           <small>
-                            {isMain ? "默认主线 · 不可更名删除" : [
-                              session.independentStory ? "独立剧情" : "角色记忆",
-                              session.inheritRecentMemory ? "已继承最近记忆" : "从创建时开始",
+                            {isMain ? "預設主線 · 不可更名刪除" : [
+                              session.independentStory ? "獨立劇情" : "角色記憶",
+                              session.inheritRecentMemory ? "已繼承最近記憶" : "從建立時開始",
                             ].join(" · ")}
                           </small>
-                          <small className="story-directory-date">最近聊天：{session.lastMessageAt || session.lastMessageId ? new Date(session.lastMessageAt || session.updatedAt).toLocaleString() : "还没有聊天"}</small>
+                          <small className="story-directory-date">最近聊天：{session.lastMessageAt || session.lastMessageId ? new Date(session.lastMessageAt || session.updatedAt).toLocaleString() : "還沒有聊天"}</small>
                         </span>
                       </div>
                       <div className="story-directory-actions">
                         {!isMain && session.independentStory && !session.includedInMemoryAt ? (
                           <button type="button" className="story-branch-memory" onClick={() => {
-                            if (window.confirm("结束这条独立剧情并把剧情摘要加入角色记忆？")) {
+                            if (window.confirm("結束這條獨立劇情並把劇情摘要加入角色記憶？")) {
                               const now = new Date().toISOString();
                               props.onSessionUpdate(session.id, { endedAt: now, includedInMemoryAt: now });
                             }
-                          }}>结束并加入记忆</button>
+                          }}>結束並加入記憶</button>
                         ) : null}
-                        <button type="button" className="story-branch-export" aria-label={`导出${session.branchName || "剧情"}`} onClick={() => props.onExportSession(session.id)}><ArrowDownTrayIcon width={14} /></button>
+                        <button type="button" className="story-branch-export" aria-label={`匯出${session.branchName || "劇情"}`} onClick={() => props.onExportSession(session.id)}><ArrowDownTrayIcon width={14} /></button>
                       </div>
                     </div>
                   );
@@ -339,9 +339,9 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
         <div className="story-dialog-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setGroupModalOpen(false);
         }}>
-          <section className="story-dialog" role="dialog" aria-modal="true" aria-label="选择多人见面对象">
-            <header><strong>选择多人见面对象</strong><button type="button" onClick={() => setGroupModalOpen(false)}><XMarkIcon width={16} /></button></header>
-            <label className="story-settings-field"><span>多人组名称</span><input value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="例如：周末小队" /></label>
+          <section className="story-dialog" role="dialog" aria-modal="true" aria-label="選擇多人見面物件">
+            <header><strong>選擇多人見面物件</strong><button type="button" onClick={() => setGroupModalOpen(false)}><XMarkIcon width={16} /></button></header>
+            <label className="story-settings-field"><span>多人組名稱</span><input value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="例如：週末小隊" /></label>
             <div className="story-group-picker">
               {props.characters.map((character) => {
                 const checked = selectedCharacterIds.includes(character.id);
@@ -354,8 +354,8 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                 );
               })}
             </div>
-            <p className="story-settings-note">至少选择两个角色。多人组会保存自己的主线、分线与消息，不会和单人剧情混在一起。</p>
-            <footer><button type="button" onClick={() => setGroupModalOpen(false)}>取消</button><button type="button" className="story-settings-primary" disabled={selectedCharacterIds.length < 2} onClick={createGroup}>创建多人组</button></footer>
+            <p className="story-settings-note">至少選擇兩個角色。多人組會儲存自己的主線、分線與訊息，不會和單人劇情混在一起。</p>
+            <footer><button type="button" onClick={() => setGroupModalOpen(false)}>取消</button><button type="button" className="story-settings-primary" disabled={selectedCharacterIds.length < 2} onClick={createGroup}>建立多人組</button></footer>
           </section>
         </div>
       ) : null}
@@ -364,21 +364,21 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
         <div className="story-dialog-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setBranchModalOpen(false);
         }}>
-          <section className="story-dialog" role="dialog" aria-modal="true" aria-label="增加分线">
-            <header><strong>增加分线</strong><button type="button" onClick={() => setBranchModalOpen(false)}><XMarkIcon width={16} /></button></header>
-            <label className="story-settings-field"><span>分线命名</span><input autoFocus value={branchName} onChange={(event) => setBranchName(event.target.value)} placeholder="例如：雨夜之后" /></label>
+          <section className="story-dialog" role="dialog" aria-modal="true" aria-label="增加分線">
+            <header><strong>增加分線</strong><button type="button" onClick={() => setBranchModalOpen(false)}><XMarkIcon width={16} /></button></header>
+            <label className="story-settings-field"><span>分線命名</span><input autoFocus value={branchName} onChange={(event) => setBranchName(event.target.value)} placeholder="例如：雨夜之後" /></label>
             <label className="story-settings-toggle-row">
-              <span><strong>接入最近记忆</strong><small>继承创建分线前的短期记忆；选择后不可逆</small></span>
+              <span><strong>接入最近記憶</strong><small>繼承建立分線前的短期記憶；選擇後不可逆</small></span>
               <input type="checkbox" checked={inheritRecentMemory} disabled={independentStory} onChange={(event) => setInheritRecentMemory(event.target.checked)} />
             </label>
             <label className="story-settings-toggle-row">
-              <span><strong>独立剧情</strong><small>默认关闭；开启后不参考角色记忆，结束时可手动加入记忆</small></span>
+              <span><strong>獨立劇情</strong><small>預設關閉；開啟後不參考角色記憶，結束時可手動加入記憶</small></span>
               <input type="checkbox" checked={independentStory} onChange={(event) => {
                 setIndependentStory(event.target.checked);
                 if (event.target.checked) setInheritRecentMemory(false);
               }} />
             </label>
-            <footer><button type="button" onClick={() => setBranchModalOpen(false)}>取消</button><button type="button" className="story-settings-primary" disabled={!branchName.trim()} onClick={createBranch}>创建分线</button></footer>
+            <footer><button type="button" onClick={() => setBranchModalOpen(false)}>取消</button><button type="button" className="story-settings-primary" disabled={!branchName.trim()} onClick={createBranch}>建立分線</button></footer>
           </section>
         </div>
       ) : null}

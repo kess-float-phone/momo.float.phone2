@@ -25,22 +25,22 @@ import { MacroEngine } from "./macro-engine";
 
 const DEFAULT_STORY_FOLD_TAGS = "think,thinking,summary,story_status,story_theater";
 const DEFAULT_STORY_CONTEXT_EXCLUDED_TAGS = "think,thinking,story_theater";
-const STORY_VOICE_FORMAT_PROMPT = `# 剧情正文格式
-请使用与“独家特调”一致的正文语义格式：
-- 「对白」：仅包裹角色真正说出口的人声；每次说话分别包裹，不要在括号内重复角色名。
-- *心声*：包裹角色没有说出口的内心想法。
-- 【场景】：单独一行，用于地点、时间或场景过场。
-- ~强调~：只强调需要突出的短语。
-- “……”：只用于物品、动作、环境等非人声发出的声音，不作为角色对白。
-- 对白标点唯一格式：无论用户或历史消息里的对话使用什么标点形式（“”、""、『』、''等），你输出的角色对白一律使用「」，不要模仿用户的标点。
-旁白、动作以及用户的话不得写进「」；不要解释这些格式，也不要输出额外的语音清单。`;
+const STORY_VOICE_FORMAT_PROMPT = `# 劇情正文格式
+請使用與“獨家特調”一致的正文語義格式：
+- 「對白」：僅包裹角色真正說出口的人聲；每次說話分別包裹，不要在括號內重複角色名。
+- *心聲*：包裹角色沒有說出口的內心想法。
+- 【場景】：單獨一行，用於地點、時間或場景過場。
+- ~強調~：只強調需要突出的短語。
+- “……”：只用於物品、動作、環境等非人聲發出的聲音，不作為角色對白。
+- 對白標點唯一格式：無論使用者或歷史訊息裡的對話使用什麼標點形式（“”、""、『』、''等），你輸出的角色對白一律使用「」，不要模仿使用者的標點。
+旁白、動作以及使用者的話不得寫進「」；不要解釋這些格式，也不要輸出額外的語音清單。`;
 
 export type StoryGenerationOptions = {
   sessionFoldTags?: string;
   sessionContextExcludedTags?: string;
   settings?: StoryCharacterSettings;
   floatingChatContext?: string;
-  /** 多人剧情角色列表；第一个角色仍作为 API、预设和语音绑定的主角色。 */
+  /** 多人劇情角色列表；第一個角色仍作為 API、預設和語音繫結的主角色。 */
   participantIds?: string[];
   storyMemory?: {
     independent?: boolean;
@@ -62,25 +62,25 @@ function selectStoryPresetPrompts(preset: PresetConfig | null, selectedIds?: str
 
 function buildStorySettingsPrompt(settings: StoryCharacterSettings | undefined, userName: string): string {
   if (!settings) return "";
-  // 字数收敛到 50–10000：用户存 0/负数按 50 生效，超过 10000 按 10000 生效
+  // 字數收斂到 50–10000：使用者存 0/負數按 50 生效，超過 10000 按 10000 生效
   const minChars = Math.max(50, Math.min(10000, settings.minChars ?? 800));
   const maxChars = Math.max(minChars, Math.min(10000, settings.maxChars ?? 1500));
   const perspective = settings.userPerspective === "third"
-    ? "使用第三人称“TA”称呼用户"
+    ? "使用第三人稱“TA”稱呼使用者"
     : settings.userPerspective === "username"
-      ? `使用用户名“${userName}”称呼用户`
-      : "使用第二人称“你”称呼用户";
-  // 方案定义统一存于公用仓库，角色设置只带“启用哪一个”的 id
+      ? `使用使用者名稱“${userName}”稱呼使用者`
+      : "使用第二人稱“你”稱呼使用者";
+  // 方案定義統一存於公用倉庫，角色設定只帶“啟用哪一個”的 id
   const { proseStyle, status, theater } = resolveActiveStorySchemes(settings);
   return [
-    "# 当前剧情 APP 专属生成设置",
-    `正文长度以 ${minChars}—${maxChars} 字为目标；不得为了凑字数重复内容。`,
+    "# 當前劇情 APP 專屬生成設定",
+    `正文長度以 ${minChars}—${maxChars} 字為目標；不得為了湊字數重複內容。`,
     perspective + "。",
-    // 新建方案 prompt 留空时不注入（避免出现“文风方案【xxx】：”这样的空行）
-    proseStyle?.prompt?.trim() ? `正文文风方案【${proseStyle.name}】（仅约束写作风格，不是尾部输出格式）：${proseStyle.prompt.trim()}` : (settings.proseStyle ? `文风：${settings.proseStyle}。` : ""),
+    // 新建方案 prompt 留空時不注入（避免出現“文風方案【xxx】：”這樣的空行）
+    proseStyle?.prompt?.trim() ? `正文文風方案【${proseStyle.name}】（僅約束寫作風格，不是尾部輸出格式）：${proseStyle.prompt.trim()}` : (settings.proseStyle ? `文風：${settings.proseStyle}。` : ""),
     proseStyle?.prompt?.trim() ? "" : (settings.proseStylePrompt?.trim() || ""),
     settings.extraPrompt?.trim() || "",
-    ...(settings.customPromptEntries || []).filter((item) => item.enabled && item.content.trim()).map((item) => `专属条目【${item.name || "未命名"}】：${item.content.trim()}`),
+    ...(settings.customPromptEntries || []).filter((item) => item.enabled && item.content.trim()).map((item) => `專屬條目【${item.name || "未命名"}】：${item.content.trim()}`),
     status?.prompt?.trim() || "",
     theater?.prompt?.trim() || "",
   ].filter(Boolean).join("\n");
@@ -144,7 +144,7 @@ function resolveStoryConfigs(characterId: string): {
   const bindings = loadBindingConfig();
   const activeSlot = resolveBinding(bindings, characterId, "story");
   if (!activeSlot.apiConfigId) {
-    throw new ChatEngineError(`No API Configuration bound for ${character.name}. Please go to Settings -> 绑定管理 -> 剧情 to assign one.`);
+    throw new ChatEngineError(`No API Configuration bound for ${character.name}. Please go to Settings -> 繫結管理 -> 劇情 to assign one.`);
   }
 
   const apiConfig = loadApiConfigs().find((config) => config.id === activeSlot.apiConfigId);
@@ -221,7 +221,7 @@ export async function generateStoryCompletion(
   );
 
   const userIdentity = resolveUserIdentity(characterId, "story");
-  const macroEngine = new MacroEngine(character.name, userIdentity?.name ?? "用户");
+  const macroEngine = new MacroEngine(character.name, userIdentity?.name ?? "使用者");
 
   const rawOutput = await sendLLMRequest(apiConfig, preset, llmMessages, regexes, {
     characterName: character.name,
@@ -241,7 +241,7 @@ export async function generateStoryCompletion(
     parserVersion: STORY_PARSER_VERSION,
     promptMessages: llmMessages,
     model: apiConfig.defaultModel,
-    presetName: preset?.name || "默认预设",
+    presetName: preset?.name || "內建預設",
   };
 }
 
@@ -274,7 +274,7 @@ async function buildStoryPromptMessages(
       unifiedRecentItems: [],
     }
     : prepareShortTermContext(characterId, "story", {
-      userName: userIdentity?.name ?? "用户",
+      userName: userIdentity?.name ?? "使用者",
       history: historyMessages,
       afterTimestamp: storyMemory?.inheritRecentMemory === false ? storyMemory.startedAt : undefined,
     });
@@ -307,7 +307,7 @@ async function buildStoryPromptMessages(
     recentBlocks,
     unifiedRecentItems,
   });
-  const settingsPrompt = buildStorySettingsPrompt(settings, userIdentity?.name ?? "用户");
+  const settingsPrompt = buildStorySettingsPrompt(settings, userIdentity?.name ?? "使用者");
   const participantCharacters = Array.from(new Set(participantIds || []))
     .map((id) => loadCharacters().find((item) => item.id === id))
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
@@ -318,15 +318,15 @@ async function buildStoryPromptMessages(
     }).join("\n");
     messages.push({
       role: "system",
-      content: `# 多人见面剧情\n当前场景共有以下角色：\n${roster}\n请让每个角色保持各自人设、称呼和行动逻辑，按场景自然分配对白与反应；不要把多人合并成同一个说话者，也不要代替用户决定行动。`,
+      content: `# 多人見面劇情\n當前場景共有以下角色：\n${roster}\n請讓每個角色保持各自人設、稱呼和行動邏輯，按場景自然分配對白與反應；不要把多人合併成同一個說話者，也不要代替使用者決定行動。`,
     });
   }
   if (independent) {
-    messages.push({ role: "system", content: "# 独立剧情\n本分线不参考角色既有短期、核心或长期记忆，只根据角色设定和本分线已经发生的内容继续。" });
+    messages.push({ role: "system", content: "# 獨立劇情\n本分線不參考角色既有短期、核心或長期記憶，只根據角色設定和本分線已經發生的內容繼續。" });
   }
   if (settingsPrompt) messages.push({ role: "system", content: settingsPrompt });
   if (settings?.floatingPhoneInContext && floatingChatContext?.trim()) {
-    messages.push({ role: "system", content: `# 悬浮小手机最近线上聊天\n以下记录用于衔接线上与线下剧情，不要逐字复述：\n${floatingChatContext.trim()}` });
+    messages.push({ role: "system", content: `# 懸浮小手機最近線上聊天\n以下記錄用於銜接線上與線下劇情，不要逐字複述：\n${floatingChatContext.trim()}` });
   }
   messages.push({ role: "system", content: STORY_VOICE_FORMAT_PROMPT });
   return messages;
@@ -348,7 +348,7 @@ export async function previewStoryPromptPayload(
     messages: previewMessagesForApi(apiConfig, preset, llmMessages),
     characterName: character.name,
     model: apiConfig.defaultModel,
-    presetName: preset?.name || "默认预设",
+    presetName: preset?.name || "內建預設",
   };
 }
 
@@ -359,7 +359,7 @@ export function rebuildStorySessionRenderCache(characterId: string, sessionId: s
 
   const character = loadCharacters().find((c) => c.id === characterId);
   const userIdentity = resolveUserIdentity(characterId, "story");
-  const macroEngine = new MacroEngine(character?.name ?? "", userIdentity?.name ?? "用户");
+  const macroEngine = new MacroEngine(character?.name ?? "", userIdentity?.name ?? "使用者");
 
   const rebuilt = loadStoryMessages(sessionId).map((message) => {
     if (message.role !== "assistant") {

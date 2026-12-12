@@ -431,7 +431,7 @@ function normalizePageV2(raw: unknown, pageWidgets: WidgetInstance[], folderIds:
     if (!item || typeof item !== "object") continue;
     const { id, row, col } = item as { id: string; row: number; col: number };
     if (typeof id !== "string" || typeof row !== "number" || typeof col !== "number") continue;
-    // 文件夹 tile：只认内容表里真实存在的文件夹，防止幽灵 tile
+    // 資料夾 tile：只認內容表裡真實存在的資料夾，防止幽靈 tile
     const iconId = isFolderIconId(id)
       ? (folderIds.has(id) ? id : null)
       : migrateLegacyDesktopIconId(id, customIconIds);
@@ -507,10 +507,10 @@ function normalizeLayout(raw: unknown, widgets: WidgetInstance[], dockIds: Set<D
   }
 
   // Ensure all default icons exist somewhere across desktop pages (but not ones
-  // the user has moved into the dock). DOCK_DEFAULT 也纳入兜底：若某默认 dock
-  // 图标（如设置）既不在任何页面也不在 dock（如恢复默认/导入主题后 dock 未含它），
-  // 就近放回页面，防止图标彻底丢失。
-  // 「已放置」包括藏在文件夹里的图标，否则重启后文件夹成员会被兜底复制一份铺回桌面。
+  // the user has moved into the dock). DOCK_DEFAULT 也納入兜底：若某預設 dock
+  // 圖示（如設定）既不在任何頁面也不在 dock（如恢復預設/匯入主題後 dock 未含它），
+  // 就近放回頁面，防止圖示徹底丟失。
+  // 「已放置」包括藏在資料夾裡的圖示，否則重啟後文件夾成員會被兜底複製一份鋪回桌面。
   const allPlaced = new Set<DesktopIconId>(getDesktopIconLayoutItems(layout).map(ic => ic.id));
   for (const folder of Object.values(folders)) {
     for (const memberId of folder.icons) allPlaced.add(memberId);
@@ -520,9 +520,9 @@ function normalizeLayout(raw: unknown, widgets: WidgetInstance[], dockIds: Set<D
   for (const id of allDefaults) {
     if (allPlaced.has(id) || dockIds.has(id)) continue;
     const primaryPage = PAGE_1_DEFAULT.includes(id) ? 1 : PAGE_2_DEFAULT.includes(id) ? 2 : PAGE_3_DEFAULT.includes(id) ? 3 : 1;
-    // placeIconOnAvailablePage 页满会顺延到下一页乃至新开一页——
-    // 曾经这里只在现有页里找空格，页面被图标和组件占满时就静默放弃，
-    // 图标（如外观）从此永久丢失且每次重启都救不回
+    // placeIconOnAvailablePage 頁滿會順延到下一頁乃至新開一頁——
+    // 曾經這裡只在現有頁裡找空格，頁面被圖示和元件佔滿時就靜默放棄，
+    // 圖示（如外觀）從此永久丟失且每次重啟都救不回
     placeIconOnAvailablePage(layout, widgets, { id, row: 1, col: 1 }, primaryPage);
     allPlaced.add(id);
   }
@@ -531,12 +531,12 @@ function normalizeLayout(raw: unknown, widgets: WidgetInstance[], dockIds: Set<D
 }
 
 /**
- * 文件夹与布局的一致性收拾：
- * - 成员若已经出现在页面/dock 上（以摆出来的为准），从文件夹里摘除；
- * - 卸载掉的自定义 APP 成员摘除（normalizeDesktopFolders 已管，这里兜底运行时变化）；
- * - 只剩 ≤1 个成员的文件夹解散：剩下的图标顶回 tile 原来的格子；
- * - 布局里指向不存在文件夹的 tile 由 normalizeLayout 过滤，这里不重复。
- * 返回新对象；changed=false 时引用原样返回，调用方可以跳过持久化。
+ * 資料夾與佈局的一致性收拾：
+ * - 成員若已經出現在頁面/dock 上（以擺出來的為準），從資料夾裡摘除；
+ * - 解除安裝掉的自定義 APP 成員摘除（normalizeDesktopFolders 已管，這裡兜底執行時變化）；
+ * - 只剩 ≤1 個成員的資料夾解散：剩下的圖示頂回 tile 原來的格子；
+ * - 佈局裡指向不存在資料夾的 tile 由 normalizeLayout 過濾，這裡不重複。
+ * 返回新物件；changed=false 時引用原樣返回，呼叫方可以跳過持久化。
  */
 function sanitizeDesktopFolders(
   folders: DesktopFolderMap,
@@ -571,7 +571,7 @@ function sanitizeDesktopFolders(
       && (id in ICONS || customIconIds.has(id)));
     if (members.length !== folder.icons.length) changed = true;
     if (members.length <= 1) {
-      // 解散：tile 换成剩下的那个图标（若有）
+      // 解散：tile 換成剩下的那個圖示（若有）
       changed = true;
       const spot = removeTile(folderId);
       const remaining = members[0];
@@ -586,9 +586,9 @@ function sanitizeDesktopFolders(
       continue;
     }
     nextFolders[folderId] = members.length === folder.icons.length ? folder : { ...folder, icons: members };
-    // 崩溃等意外可能造成"文件夹记录在、格子却不在任何页面"：成员被文件夹托管着，
-    // 桌面上却什么都不渲染，默认图标兜底又把成员算作"已放置"——图标就永久隐身了
-    //（用户表现：某图标凭空消失，恢复默认布局才回来）。这里把格子就近放回页面自愈。
+    // 崩潰等意外可能造成"資料夾記錄在、格子卻不在任何頁面"：成員被資料夾託管著，
+    // 桌面上卻什麼都不渲染，預設圖示兜底又把成員算作"已放置"——圖示就永久隱身了
+    //（使用者表現：某圖示憑空消失，恢復預設佈局才回來）。這裡把格子就近放回頁面自愈。
     const tilePlaced = getDesktopIconLayoutItems(nextLayout).some(ic => ic.id === folderId);
     if (!tilePlaced) {
       if (nextLayout === layout) nextLayout = cloneDesktopLayout(layout, widgets);
@@ -744,8 +744,8 @@ function placeIconOnAvailablePage(
   }
 }
 
-/** 网格几何：格子原点/步距/内容尺寸（屏幕像素）。指针→格子换算和
- *  图标矩形碰撞检测共用同一份，保证两套判定不会各说各话。 */
+/** 網格幾何：格子原點/步距/內容尺寸（螢幕畫素）。指標→格子換算和
+ *  圖示矩形碰撞檢測共用同一份，保證兩套判定不會各說各話。 */
 type GridGeometry = {
   originX: number;
   originY: number;
@@ -762,7 +762,7 @@ function getGridGeometry(gridEl: HTMLElement): GridGeometry {
   const colWidth = colWidths[0] || 66;
   const colGap = parseFloat(computed.columnGap) || 20;
   const rowGap = parseFloat(computed.rowGap) || 0;
-  /* rect 高度是 border-box（含 padding），网格行轨道只占内容盒。 */
+  /* rect 高度是 border-box（含 padding），網格行軌道只佔內容盒。 */
   const padY = (parseFloat(computed.paddingTop) || 0) + (parseFloat(computed.paddingBottom) || 0);
   const contentWidth = colWidths.length * colWidth + (colWidths.length - 1) * colGap;
   const originX = rect.left + (rect.width - contentWidth) / 2;
@@ -1050,18 +1050,18 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const [layout, setLayout] = useState<DesktopLayout>(DEFAULT_LAYOUT);
   // Dock is an ordered icon-id list (max DOCK_MAX), kept disjoint from `layout`.
   const [dock, setDock] = useState<DesktopIconId[]>(DOCK_DEFAULT);
-  // 桌面文件夹：tile 在 layout 里占格子，这张表管名字和成员
+  // 桌面資料夾：tile 在 layout 裡佔格子，這張表管名字和成員
   const [folders, setFolders] = useState<DesktopFolderMap>({});
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
   const [folderPageIndex, setFolderPageIndex] = useState(0);
-  // 拖拽悬停到某图标中心足够久 → 该图标高亮为“松手成组”目标
+  // 拖拽懸停到某圖示中心足夠久 → 該圖示高亮為“鬆手成組”目標
   const [mergeTargetId, setMergeTargetId] = useState<string | null>(null);
   const [desktopReady, setDesktopReady] = useState(false);
   const [glassPaintPass, setGlassPaintPass] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [activeApp, setActiveApp] = useState<DesktopIconId | null>(null);
   const [customApps, setCustomApps] = useState<InstalledCustomApp[]>([]);
-  // 自定义 APP 桌面图标样式偏好（global = 忽略上传图标走全局效果）
+  // 自定義 APP 桌面圖示樣式偏好（global = 忽略上傳圖示走全域性效果）
   const [customAppIconStyles, setCustomAppIconStyles] = useState<Record<string, CustomAppIconStyle>>({});
   useEffect(() => {
     const syncIconStyles = () => setCustomAppIconStyles(loadCustomAppIconStyles());
@@ -1091,15 +1091,15 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const [incomingCall, setIncomingCall] = useState<{
     sessionId: string; type: "voice" | "video"; charName: string; charAvatar: string | null; isGroup?: boolean;
   } | null>(null);
-  // 桌面来电横幅显示期间循环振动（开关在聊天主页"语音/视频来电振动"）
-  // + 循环来电铃声（角色专属提示音优先，其余在"全局聊天信息 → 提示音"）
+  // 桌面來電橫幅顯示期間迴圈振動（開關在聊天主頁"語音/影片來電振動"）
+  // + 迴圈來電鈴聲（角色專屬提示音優先，其餘在"全域性聊天資訊 → 提示音"）
   useEffect(() => {
     if (!incomingCall) return;
     const stopRingtone = startChatSoundLoop("incomingCall", findChatSessionById(incomingCall.sessionId));
     const stopVibration = startIncomingCallVibration();
     return () => { stopRingtone(); stopVibration(); };
   }, [incomingCall]);
-  // 全局聊天提示音（新消息/发送消息）：监听消息落库事件，按各会话配置播放（角色专属优先于全局）
+  // 全域性聊天提示音（新訊息/傳送訊息）：監聽訊息落庫事件，按各會話配置播放（角色專屬優先於全域性）
   useEffect(() => installChatSoundListener(), []);
   const [chatMessageNotice, setChatMessageNotice] = useState<{
     sessionId: string;
@@ -1183,8 +1183,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const mergedCatalog = useMemo(() => {
     const diyEntries = diyTemplates.map(t => ({
       type: t.id as WidgetType,
-      name: t.name || "DIY组件",
-      desc: t.mode === "image" ? "图片贴纸" : "自定义代码",
+      name: t.name || "DIY元件",
+      desc: t.mode === "image" ? "圖片貼紙" : "自定義程式碼",
       size: t.size,
       track: "freestyle" as const
     }));
@@ -1210,8 +1210,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const dockElRef = useRef<HTMLElement | null>(null);
   const gridRefs = useRef<Record<string, HTMLElement | null>>({ page1: null, page2: null });
 
-  // ── FLIP：编辑/拖拽中，图标与组件"让位"时平滑滑动到新格（grid 行列本身不可过渡）──
-  // 坐标取相对所在 icon-grid 的局部值，整页横滑平移不会误触发动画。
+  // ── FLIP：編輯/拖拽中，圖示與元件"讓位"時平滑滑動到新格（grid 行列本身不可過渡）──
+  // 座標取相對所在 icon-grid 的區域性值，整頁橫滑平移不會誤觸發動畫。
   const flipRectsRef = useRef<Map<string, { x: number; y: number }>>(new Map());
   useLayoutEffect(() => {
     const editing = editMode || dragItem !== null;
@@ -1225,7 +1225,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     for (const pageKey of pageKeys) {
       const grid = gridRefs.current[pageKey];
       if (!grid) continue;
-      // 测量前清掉上一轮 FLIP 残留的 transform，避免量到动画中间值（同步无重绘，安全）
+      // 測量前清掉上一輪 FLIP 殘留的 transform，避免量到動畫中間值（同步無重繪，安全）
       const els = grid.querySelectorAll<HTMLElement>("[data-flip-id]");
       els.forEach((el) => {
         if (el.dataset.flipActive) {
@@ -1260,7 +1260,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       moved.push(item.el);
     }
     if (moved.length) {
-      // 强制一次 reflow，让起始 transform 先生效
+      // 強制一次 reflow，讓起始 transform 先生效
       void moved[0].offsetWidth;
       for (const el of moved) {
         el.style.transition = "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -1318,16 +1318,16 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     initialLayout: DesktopLayout;
     initialWidgets: WidgetInstance[];
     initialDock: DesktopIconId[];
-    // ── 文件夹 ──
-    // 从打开的文件夹里拖出来时：记来源文件夹（取消时把成员放回去）
+    // ── 資料夾 ──
+    // 從開啟的資料夾裡拖出來時：記來原始檔夾（取消時把成員放回去）
     sourceFolderId: string | null;
     initialFolders: DesktopFolderMap;
-    // ── 碰撞裁决（iOS 手感）──
-    // 悬浮图标矩形和目标图标矩形从分开变为相交的那一刻裁决一次：
-    // 任一边重叠过半 = 合并，否则 = 换位；相交期间不改判，分开后重置。
+    // ── 碰撞裁決（iOS 手感）──
+    // 懸浮圖示矩形和目標圖示矩形從分開變為相交的那一刻裁決一次：
+    // 任一邊重疊過半 = 合併，否則 = 換位；相交期間不改判，分開後重置。
     contactId: DesktopIconId | null;
     contactIntent: "merge" | "swap" | null;
-    // 合并目标接触约 0.2s 后亮圈并"武装"；未武装时松手只弹回，防路过误进组
+    // 合併目標接觸約 0.2s 後亮圈並"武裝"；未武裝時鬆手只彈回，防路過誤進組
     mergeTimer: ReturnType<typeof setTimeout> | null;
     mergeArmed: boolean;
     mergeTargetIconId: DesktopIconId | null;
@@ -1454,9 +1454,9 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       backgroundImage: `linear-gradient(rgba(255, 255, 255, ${whiteMaskAlpha}), rgba(255, 255, 255, ${whiteMaskAlpha})), url("${wallpaperDataUrl}")`,
       opacity: 1,
       filter: draftTheme.wallpaperBlur ? `blur(${draftTheme.wallpaperBlur}px)` : undefined,
-      // blur 会向元素边界外采样、边界外无像素 → 边缘晕开变透。把壁纸层向四周外扩
-      // 2×模糊半径，让晕开的边缘落到 .phone-shell 的 overflow:hidden 之外被裁掉，
-      // 可视区内始终是实色（边缘不再模糊）。
+      // blur 會向元素邊界外取樣、邊界外無畫素 → 邊緣暈開變透。把桌布層向四周外擴
+      // 2×模糊半徑，讓暈開的邊緣落到 .phone-shell 的 overflow:hidden 之外被裁掉，
+      // 可視區內始終是實色（邊緣不再模糊）。
       inset: draftTheme.wallpaperBlur ? `${-2 * draftTheme.wallpaperBlur}px` : undefined,
       backgroundSize: draftTheme.wallpaperScale !== 100 ? `${draftTheme.wallpaperScale}%` : "cover",
       backgroundPosition: `${draftTheme.wallpaperX}% ${draftTheme.wallpaperY}%`
@@ -1534,7 +1534,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       const dockIds = new Set<DesktopIconId>(nextDock);
       setLayout(prev => {
         const normalized = normalizeLayout(prev, widgetsRef.current, dockIds, foldersRef.current);
-        // 成员被卸载的文件夹要摘人/解散（sanitize 内会连带调整布局）
+        // 成員被解除安裝的資料夾要摘人/解散（sanitize 內會連帶調整佈局）
         const sane = sanitizeDesktopFolders(foldersRef.current, normalized, nextDock, widgetsRef.current);
         if (sane.changed) {
           setFolders(sane.folders);
@@ -1552,7 +1552,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     return () => window.removeEventListener(CUSTOM_APPS_UPDATED_EVENT, refreshCustomApps);
   }, []);
 
-  // 其他模块（如工坊 agent 装应用）请求把已安装应用的图标摆上桌面
+  // 其他模組（如工坊 agent 裝應用）請求把已安裝應用的圖示擺上桌面
   const handleInstallCustomAppToDesktopRef = useRef<((app: InstalledCustomApp) => void) | null>(null);
   const handleThemeDesktopChangeRef = useRef<((next: { widgets: WidgetInstance[]; iconLayout: DesktopLayout; dock?: DesktopIconId[]; folders?: DesktopFolderMap }) => void) | null>(null);
   const applyThemeRef = useRef<((next: ThemeProfile) => Promise<void>) | null>(null);
@@ -1567,8 +1567,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     return () => window.removeEventListener(CUSTOM_APP_PLACE_DESKTOP_EVENT, placeHandler);
   }, []);
 
-  // 资源集市在 lib 里装完主题包后请桌面刷新。走的落地路径与外观页导入完全一致
-  // （handleThemeDesktopChange + applyTheme），只是入口从 React 回调换成了事件。
+  // 資源集市在 lib 裡裝完主題包後請桌面重新整理。走的落地路徑與外觀頁匯入完全一致
+  // （handleThemeDesktopChange + applyTheme），只是入口從 React 回撥換成了事件。
   useEffect(() => {
     const onThemePackage = (e: Event) => {
       const detail = (e as CustomEvent).detail as
@@ -1597,7 +1597,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
         const timeoutId = window.setTimeout(() => {
           pendingCustomAppBackgroundToolsRef.current.delete(id);
           setCustomAppBackgroundToolRuns(prev => prev.filter(run => run.id !== id));
-          reject(new Error(`APP handler 执行超时：${payload.tool.name}`));
+          reject(new Error(`APP handler 執行超時：${payload.tool.name}`));
         }, timeoutMs + 5000);
         pendingCustomAppBackgroundToolsRef.current.set(id, { resolve, reject, timeoutId });
         setCustomAppBackgroundToolRuns(prev => [
@@ -1686,7 +1686,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     return () => window.removeEventListener(CHAT_MESSAGE_PUSHED_EVENT, handleCustomAppBackgroundChatEvent);
   }, [activeApp, customApps]);
 
-  // 现实桥数据事件：广播给声明订阅了 bridge.data 的自定义 APP（含后台拉起）
+  // 現實橋資料事件：廣播給宣告訂閱了 bridge.data 的自定義 APP（含後臺拉起）
   useEffect(() => {
     const handleBridgeDataEvent = (event: Event) => {
       try {
@@ -1795,8 +1795,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       // (if the user closed the browser while AI was generating, the flag would be stuck forever)
       kvKeysWithPrefix("chat-generating:").forEach(k => kvRemove(k));
 
-      // 全局绑定「所见即所得」归一化：API/预设/身份未设置或悬空时落位为实际兜底值，
-      // 绑定界面显示的即实际生效的，消灭静默兜底
+      // 全域性繫結「所見即所得」歸一化：API/預設/身份未設定或懸空時落位為實際兜底值，
+      // 繫結介面顯示的即實際生效的，消滅靜默兜底
       ensureGlobalBindingDefaults();
 
       // One-time cleanup of the orphaned folder-backup handle DB. The removed
@@ -1814,11 +1814,11 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       const stopWeixinCloudRealtimeSync = startWeixinCloudRealtimeSync();
       servicesStarted = true;
       cleanupWeixinCloudRealtimeSync = stopWeixinCloudRealtimeSync;
-      // 离线推送回端合并：拉取服务端兜底生成的消息并落进聊天记录
+      // 離線推送回端合併：拉取服務端兜底生成的訊息並落進聊天記錄
       void import("@/lib/push-outbox-client").then(m => m.installServerOutboxConsumer()).catch(() => undefined);
-      // 现实桥离线联动：规则/快照同步器（规则变更、切后台时刷新服务端快照）
+      // 現實橋離線聯動：規則/快照同步器（規則變更、切後臺時重新整理服務端快照）
       void import("@/lib/push-bridge-sync").then(m => m.installBridgeServerSync()).catch(() => undefined);
-      // 定时唤醒/经期关怀兜底：切后台时刷新快照预约
+      // 定時喚醒/經期關懷兜底：切後臺時重新整理快照預約
       void import("@/lib/push-bailout-client").then(m => m.installScheduledBailoutRefresher()).catch(() => undefined);
     })();
 
@@ -1883,12 +1883,12 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
         ? (detail.characterName || session.groupName || "群聊")
         : (session.alias || char?.name || "未知");
       // Write call initiation system message
-      const callLabel = detail.type === "voice" ? "语音通话" : "视频通话";
+      const callLabel = detail.type === "voice" ? "語音通話" : "視訊通話";
       if (isGroup) {
         pushChatMessage({
           sessionId: detail.sessionId,
           role: "assistant",
-          content: `[我向群聊发起了${callLabel}]`,
+          content: `[我向群聊發起了${callLabel}]`,
           ...(char ? { senderCharacterId: char.id, senderName: detail.characterName || charName } : {}),
         });
       } else {
@@ -1896,7 +1896,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
         pushChatMessage({
           sessionId: detail.sessionId,
           role: "assistant",
-          content: `[我向${userName}发起了${callLabel}]`,
+          content: `[我向${userName}發起了${callLabel}]`,
         });
       }
       setIncomingCall({
@@ -1906,8 +1906,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
         charAvatar: char?.avatar || null,
         isGroup,
       });
-      sendBrowserNotification("来电", {
-        body: `${charName} ${isGroup ? "群" : ""}${detail.type === "voice" ? "语音通话" : "视频通话"}`,
+      sendBrowserNotification("來電", {
+        body: `${charName} ${isGroup ? "群" : ""}${detail.type === "voice" ? "語音通話" : "視訊通話"}`,
         icon: char?.avatar || undefined,
       });
     };
@@ -1921,10 +1921,10 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     };
   }, []);
 
-  // ── 离线来电（AI 在离线消息里输出【拨打电话】）──
-  // 三个入口汇到同一处：SW 转发的来电推送、通知点击冷启动的 ?ring= 参数、
-  // 安卓壳全屏来电接听后的 #incoming-call=（answered=1 直接进通话）。
-  // 超过有效期视为未接：不振铃，正文已照常合并进聊天。
+  // ── 離線來電（AI 在離線訊息裡輸出【撥打電話】）──
+  // 三個入口匯到同一處：SW 轉發的來電推送、通知點選冷啟動的 ?ring= 引數、
+  // 安卓殼全屏來電接聽後的 #incoming-call=（answered=1 直接進通話）。
+  // 超過有效期視為未接：不振鈴，正文已照常合併進聊天。
   useEffect(() => {
     if (!desktopReady) return;
     const CALL_VALID_MS = 120_000;
@@ -1932,7 +1932,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       if (!sessionId) return;
       if (callTs > 0 && Date.now() - callTs > CALL_VALID_MS) return;
       if (answered) {
-        // 壳上已经按过接听：跳过横幅，直接开聊天进通话屏（同横幅接听键的路径）
+        // 殼上已經按過接聽：跳過橫幅，直接開聊天進通話屏（同橫幅接聽鍵的路徑）
         setActiveApp("chat" as IconId);
         setChatInitSessionId(sessionId);
         window.setTimeout(() => {
@@ -1949,7 +1949,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       if (!data || data.type !== "incoming_call_push") return;
       trigger(String(data.sessionId || ""), Number(data.callTs) || 0, false);
     };
-    try { navigator.serviceWorker?.addEventListener("message", onSwMessage); } catch { /* 无 SW 环境 */ }
+    try { navigator.serviceWorker?.addEventListener("message", onSwMessage); } catch { /* 無 SW 環境 */ }
     const consumeCallHash = () => {
       const hashMatch = window.location.hash.match(/incoming-call=([^&]+)(?:&rt=(\d+))?(?:&answered=(1))?/);
       if (!hashMatch) return;
@@ -1957,7 +1957,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       window.history.replaceState(null, "", url.pathname + url.search);
       trigger(decodeURIComponent(hashMatch[1]), Number(hashMatch[2]) || 0, hashMatch[3] === "1");
     };
-    // 冷启动参数：等聊天数据水合后再触发（找不到会话时 onTrigger 自会静默放弃）
+    // 冷啟動引數：等聊天資料水合後再觸發（找不到會話時 onTrigger 自會靜默放棄）
     const bootTimer = window.setTimeout(() => {
       try {
         const url = new URL(window.location.href);
@@ -1971,9 +1971,9 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
         } else {
           consumeCallHash();
         }
-      } catch { /* 参数解析失败按无来电处理 */ }
+      } catch { /* 引數解析失敗按無來電處理 */ }
     }, 1200);
-    // 热启动：壳 App 已在运行时接听 → loadUrl 只改 hash，走 hashchange
+    // 熱啟動：殼 App 已在執行時接聽 → loadUrl 只改 hash，走 hashchange
     const onHashChange = () => { try { consumeCallHash(); } catch { /* ignore */ } };
     window.addEventListener("hashchange", onHashChange);
     return () => {
@@ -2130,9 +2130,9 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     void completePendingMcpOAuthCallback().then((result) => {
       if (cancelled || !result.completed) return;
       if (result.success) {
-        setNotice(result.serverName ? `${result.serverName} 授权成功` : "MCP 授权成功");
+        setNotice(result.serverName ? `${result.serverName} 授權成功` : "MCP 授權成功");
       } else {
-        setNotice(`MCP 授权失败：${result.error || "未知错误"}`);
+        setNotice(`MCP 授權失敗：${result.error || "未知錯誤"}`);
       }
     });
     return () => {
@@ -2189,8 +2189,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
 
   const activeIcon = activeApp ? getDesktopIconMeta(activeApp) : null;
 
-  // 文件夹 tile 里的迷你图标：皮肤/自定义图标优先，否则画小号 glyph。
-  // 底板样式全靠 CSS 变量，跟随图标材质调节。
+  // 資料夾 tile 裡的迷你圖示：皮膚/自定義圖示優先，否則畫小號 glyph。
+  // 底板樣式全靠 CSS 變數，跟隨圖示材質調節。
   const renderFolderMini = (memberId: DesktopIconId) => {
     const meta = getDesktopIconMeta(memberId);
     if (!meta) return null;
@@ -2222,7 +2222,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#121110" />
-<title>筑境</title>
+<title>築境</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgba(255,248,232,.92);color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}
@@ -2245,10 +2245,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     <div class="wb-initial-mark" aria-hidden="true"><span></span></div>
     <div class="wb-initial-copy">
       <span>World Builder</span>
-      <h1>正在搭建筑境</h1>
-      <p>场景出现后会自动进入。</p>
+      <h1>正在搭建築境</h1>
+      <p>場景出現後會自動進入。</p>
     </div>
-    <button class="wb-initial-back" type="button" onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close();}else{window.location.replace('/')}">返回小手机</button>
+    <button class="wb-initial-back" type="button" onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close();}else{window.location.replace('/')}">返回小手機</button>
   </div>
 </main>
 <script>setTimeout(function(){window.location.replace(${escapedTargetUrl});},80);</script>
@@ -2302,7 +2302,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
           });
         }
       } catch {
-        // 本地导入、离线或市场不可用时不打扰用户。
+        // 本地匯入、離線或市場不可用時不打擾使用者。
       } finally {
         customAppUpdateCheckingRef.current.delete(app.id);
       }
@@ -2317,7 +2317,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     if (!appId) return;
     const app = getFreshInstalledCustomApp(appId);
     if (!app) {
-      setNotice("这个 APP 已被卸载或不存在。");
+      setNotice("這個 APP 已被解除安裝或不存在。");
       return;
     }
     activateCustomApp(app.id, launchContext);
@@ -2325,7 +2325,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
   }
 
   function openApp(iconId: DesktopIconId): void {
-    if (isFolderIconId(iconId)) return; // 文件夹 tile 由点击处打开面板，不走这里
+    if (isFolderIconId(iconId)) return; // 資料夾 tile 由點選處打開面板，不走這裡
     if (customAppIdFromIconId(iconId)) {
       openCustomAppWithBackgroundUpdateCheck(iconId);
       return;
@@ -2423,11 +2423,11 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
   const miniSessionRef = useRef<ChatSession | null>(null);
   const handleMiniChatClose = useCallback(() => {
     setShowMiniChat(false);
-    setMiniChatSoundSessionId(null); // 小窗关闭后该会话不再算"实时聊天"
+    setMiniChatSoundSessionId(null); // 小窗關閉後該會話不再算"即時聊天"
   }, []);
   const handleMiniChatSessionChange = useCallback((session: ChatSession | null) => {
     miniSessionRef.current = session;
-    setMiniChatSoundSessionId(session?.id ?? null); // 小窗正打开的会话视为实时聊天
+    setMiniChatSoundSessionId(session?.id ?? null); // 小窗正開啟的會話視為即時聊天
   }, []);
   const handleMiniShareDone = useCallback(() => setMiniSharePayload(null), []);
   const handleMiniChatExpand = useCallback(() => {
@@ -2543,7 +2543,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
 
       const isCurrentMainChat = activeApp === "chat" && activeChatSession?.id === detail.sessionId;
       const isCurrentMiniChat = showMiniChat && miniSessionRef.current?.id === detail.sessionId;
-      // 测试弹窗（提示音设置里触发）不受“正在实时聊天则不弹横幅”限制
+      // 測試彈窗（提示音設定裡觸發）不受“正在即時聊天則不彈橫幅”限制
       if (!detail.isTest && (isCurrentMainChat || isCurrentMiniChat)) return;
 
       const sessions = loadChatSessions();
@@ -2554,9 +2554,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       const isGroup = detail.isGroup ?? !!session.isGroup;
       const char = !isGroup ? chars.find(c => c.id === session.contactId) : null;
       const detailSenderName = detail.senderName?.trim();
-      const title = detailSenderName && detailSenderName !== "对方"
+      const title = detailSenderName && detailSenderName !== "對方"
         ? detailSenderName
-        : (isGroup ? session.groupName || "群聊" : session.alias || char?.name || "新消息");
+        : (isGroup ? session.groupName || "群聊" : session.alias || char?.name || "新訊息");
 
       if (chatMessageNoticeTimerRef.current !== null) {
         window.clearTimeout(chatMessageNoticeTimerRef.current);
@@ -2613,7 +2613,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     saveWidgets(widgetsRef.current);
   }
 
-  /** 文件夹只剩 ≤1 个成员就地解散：剩下的图标顶回 tile 的格子 */
+  /** 資料夾只剩 ≤1 個成員就地解散：剩下的圖示頂回 tile 的格子 */
   function dissolveFolderIfTiny(folderId: string) {
     const folder = foldersRef.current[folderId];
     if (!folder || folder.icons.length > 1) return;
@@ -2660,7 +2660,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
         const colW = parseFloat(cs.gridTemplateColumns.split(/\s+/)[0] || "66");
         const colGap = parseFloat(cs.columnGap) || 20;
         const rowGap = parseFloat(cs.rowGap) || 0;
-        /* rect 高度是 border-box（含 padding），网格行轨道只占内容盒。 */
+        /* rect 高度是 border-box（含 padding），網格行軌道只佔內容盒。 */
         const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
         const rowH = (gridEl.getBoundingClientRect().height - padY - (GRID_ROWS - 1) * rowGap) / GRID_ROWS;
         grabCellCol = Math.floor((clientX - rect.left) / (colW + colGap));
@@ -2707,10 +2707,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     swipeRef.current.pointerId = null;
   }
 
-  // 安卓：长按激活拖拽后若不松手继续移动，浏览器会把这串触摸判定为滚动手势
-  // 并发出 pointercancel（表现为"拖到一半弹回去，必须松手重按"）。touch-action
-  // 在触摸开始时已快照，事后改无效——唯一可靠的办法是在拖拽激活期间用
-  // non-passive touchmove 阻止默认行为，浏览器就无法启动滚动接管。iOS 不受影响。
+  // 安卓：長按啟用拖拽後若不鬆手繼續移動，瀏覽器會把這串觸控判定為滾動手勢
+  // 併發出 pointercancel（表現為"拖到一半彈回去，必須鬆手重按"）。touch-action
+  // 在觸控開始時已快照，事後改無效——唯一可靠的辦法是在拖拽啟用期間用
+  // non-passive touchmove 阻止預設行為，瀏覽器就無法啟動滾動接管。iOS 不受影響。
   useEffect(() => {
     const blockScrollWhileDragging = (event: TouchEvent) => {
       if (editDragRef.current?.active && event.cancelable) event.preventDefault();
@@ -2723,8 +2723,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     activateDragAt(e.pointerId, e.clientX, e.clientY);
   }
 
-  // 文件夹面板里长按拖出时面板会立刻卸载，没有 React 事件可传，
-  // 所以激活逻辑用裸坐标实现，两个入口共用。
+  // 資料夾面板里長按拖出時面板會立刻解除安裝，沒有 React 事件可傳，
+  // 所以啟用邏輯用裸座標實現，兩個入口共用。
   function activateDragAt(pointerId: number, clientX: number, clientY: number) {
     const drag = editDragRef.current;
     if (!drag) return;
@@ -2743,7 +2743,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       clone.style.height = `${drag.ghostH}px`;
       clone.style.minHeight = "";
       clone.style.boxSizing = "border-box";
-      // 拿起手感：克隆体轻微放大 + 投影
+      // 拿起手感：克隆體輕微放大 + 投影
       clone.style.transition = "transform 0.16s ease, filter 0.16s ease";
       ghost.appendChild(clone);
       requestAnimationFrame(() => {
@@ -2796,7 +2796,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     setDock(drag.initialDock);
   }
 
-  /** 取消“成组”意图：停表 + 熄灭高亮 + 解除武装 */
+  /** 取消“成組”意圖：停表 + 熄滅高亮 + 解除武裝 */
   function clearMergeIntent(drag: NonNullable<typeof editDragRef.current>) {
     if (drag.mergeTimer) { clearTimeout(drag.mergeTimer); drag.mergeTimer = null; }
     if (drag.mergeTargetIconId) setMergeTargetId(null);
@@ -2805,7 +2805,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     drag.mergeTargetPage = null;
   }
 
-  /** 接触结束（矩形完全分开/离开网格/进 dock）：重置裁决，下次相交重新算 */
+  /** 接觸結束（矩形完全分開/離開網格/進 dock）：重置裁決，下次相交重新算 */
   function clearContact(drag: NonNullable<typeof editDragRef.current>) {
     drag.contactId = null;
     drag.contactIntent = null;
@@ -2822,7 +2822,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       const fromDock = drag.sourcePage === DOCK_PAGE_KEY;
       const baseLen = drag.initialDock.filter((id) => id !== drag.itemId).length;
       // Dock full and the icon comes from a page → not allowed. Behave as no-target.
-      // 文件夹 tile 不允许进 dock，一律按无目标处理。
+      // 資料夾 tile 不允許進 dock，一律按無目標處理。
       if ((!fromDock && baseLen >= DOCK_MAX) || isFolderIconId(drag.itemId)) {
         if (drag.targetPage !== null) resetDragPreview(drag);
         drag.targetPage = null;
@@ -2851,12 +2851,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     const ws = widgetsRef.current;
 
     if (drag.itemType === "icon") {
-      // ── 矩形碰撞裁决（iOS 手感）──
-      // 悬浮图标矩形 vs 目标图标矩形（位置取拖起时的原始布局）。两矩形从
-      // 分开变为相交的那一刻裁决一次：任一边重叠过半 = 合并（目标原地不动，
-      // ~0.2s 后亮圈武装，松手成组）；两边都不过半 = 换位（目标让位，照旧）。
-      // 相交期间不改判——边对边推进去永远是合并，切着角进去永远是换位；
-      // 想改判把图标拉开重新进即可。文件夹 tile 只换位不合并（不嵌套）。
+      // ── 矩形碰撞裁決（iOS 手感）──
+      // 懸浮圖示矩形 vs 目標圖示矩形（位置取拖起時的原始佈局）。兩矩形從
+      // 分開變為相交的那一刻裁決一次：任一邊重疊過半 = 合併（目標原地不動，
+      // ~0.2s 後亮圈武裝，鬆手成組）；兩邊都不過半 = 換位（目標讓位，照舊）。
+      // 相交期間不改判——邊對邊推進去永遠是合併，切著角進去永遠是換位；
+      // 想改判把圖示拉開重新進即可。資料夾 tile 只換位不合並（不巢狀）。
       const geom = getGridGeometry(gridEl);
       const dragBoxW = Math.min(58, drag.ghostW);
       const dragLeft = x - drag.offsetX + (drag.ghostW - dragBoxW) / 2;
@@ -2875,14 +2875,14 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       }
 
       if (best && best.id === drag.contactId) {
-        // 同一次接触持续中：维持裁决。合并=冻结中无事可做；换位=目标已锁定。
+        // 同一次接觸持續中：維持裁決。合併=凍結中無事可做；換位=目標已鎖定。
         return;
       }
       if (best) {
-        // 新接触：只在此刻裁决一次
+        // 新接觸：只在此刻裁決一次
         clearMergeIntent(drag);
         drag.contactId = best.id;
-        // 合并阈值：接触瞬间任一边重叠超过边长的 60%（50% 手感偏灵，容易误判成组）
+        // 合併閾值：接觸瞬間任一邊重疊超過邊長的 60%（50% 手感偏靈，容易誤判成組）
         const mergeEdge = Math.min(dragBoxW, targetBoxW) * 0.6;
         const merge = !isFolderIconId(drag.itemId) && (best.ox > mergeEdge || best.oy > mergeEdge);
         drag.contactIntent = merge ? "merge" : "swap";
@@ -2890,7 +2890,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
           const targetId = best.id;
           drag.mergeTargetIconId = targetId;
           drag.mergeTargetPage = pageKey;
-          // 冻结让位预览：合并目标原地不动
+          // 凍結讓位預覽：合併目標原地不動
           resetDragPreview(drag);
           drag.targetPage = null;
           drag.lastTargetKey = `merge:${pageKey}:${targetId}`;
@@ -2901,11 +2901,11 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
             drag.mergeTimer = null;
             drag.mergeArmed = true;
             setMergeTargetId(targetId);
-            try { navigator.vibrate?.(10); } catch { /* 不支持就算了 */ }
+            try { navigator.vibrate?.(10); } catch { /* 不支援就算了 */ }
           }, 180);
           return;
         }
-        // 换位：目标锁定为对方的格子
+        // 換位：目標鎖定為對方的格子
         const key = `${pageKey}:${best.row - 1}:${best.col - 1}`;
         if (key === drag.lastTargetKey) return;
         drag.lastTargetKey = key;
@@ -2917,7 +2917,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
         return;
       }
 
-      // ── 无接触：空格/缝隙落点，用悬浮图标盒中心所在格 ──
+      // ── 無接觸：空格/縫隙落點，用懸浮圖示盒中心所在格 ──
       if (drag.contactId) clearContact(drag);
       const probeX = x - drag.offsetX + drag.ghostW / 2;
       const probeY = y - drag.offsetY + dragBoxW / 2;
@@ -2994,7 +2994,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     if (drag.itemType === "icon") {
       const iconId = drag.itemId as DesktopIconId;
       const fromDock = drag.sourcePage === DOCK_PAGE_KEY;
-      // 从文件夹拖出的图标不在任何页面上，和"从 dock 进入页面"走同一条外来路径
+      // 從資料夾拖出的圖示不在任何頁面上，和"從 dock 進入頁面"走同一條外來路徑
       const fromOutside = fromDock || drag.sourceFolderId !== null;
       const targetPageWidgets = drag.initialWidgets.filter((w) => w.page === targetPageNum);
       const occ = buildWidgetOccupancy(targetPageWidgets);
@@ -3182,9 +3182,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
   }
 
   /**
-   * 松手在“合并目标”上：拖着的图标进组。目标是普通图标就俩人组新文件夹
-   * （占目标的格子），目标已是文件夹就并入。基于 initial 状态重建，
-   * 不依赖中途的让位预览。返回 false 表示目标已失效，按取消处理。
+   * 鬆手在“合併目標”上：拖著的圖示進組。目標是普通圖示就倆人組新資料夾
+   * （佔目標的格子），目標已是資料夾就併入。基於 initial 狀態重建，
+   * 不依賴中途的讓位預覽。返回 false 表示目標已失效，按取消處理。
    */
   function commitMergeDrop(drag: NonNullable<typeof editDragRef.current>): boolean {
     const draggedId = drag.itemId as DesktopIconId;
@@ -3193,7 +3193,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     const nextLayout = cloneDesktopLayout(drag.initialLayout, drag.initialWidgets);
     let nextDock = drag.initialDock;
 
-    // 把拖着的图标从来源摘掉（文件夹来源在拖起时已从表里预移除）
+    // 把拖著的圖示從來源摘掉（資料夾來源在拖起時已從表裡預移除）
     if (drag.sourcePage === DOCK_PAGE_KEY) {
       nextDock = nextDock.filter(id => id !== draggedId);
     } else if (!drag.sourceFolderId) {
@@ -3214,12 +3214,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       }
     } else {
       const folderId = createFolderIconId();
-      nextFolders[folderId] = { name: "文件夹", icons: [targetId, draggedId] };
+      nextFolders[folderId] = { name: "資料夾", icons: [targetId, draggedId] };
       nextLayout[tPage] = (nextLayout[tPage] ?? []).map(ic =>
         ic.id === targetId ? { ...ic, id: folderId } : ic);
     }
 
-    // 来源文件夹被掏得只剩 ≤1 人 → 就地解散
+    // 來原始檔夾被掏得只剩 ≤1 人 → 就地解散
     const srcFolderId = drag.sourceFolderId;
     if (srcFolderId && nextFolders[srcFolderId] && nextFolders[srcFolderId].icons.length <= 1) {
       const remaining = nextFolders[srcFolderId].icons[0] ?? null;
@@ -3249,20 +3249,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     if (!drag) return;
 
     // Read target from ref (NOT React state — avoids stale closure)
-    // 成组必须已"武装"（圈亮了才算数）：快速滑过图标时松手只弹回，不误进组
+    // 成組必須已"武裝"（圈亮了才算數）：快速滑過圖示時鬆手只彈回，不誤進組
     const isMergeDrop = Boolean(drag.active && drag.itemType === "icon"
       && drag.mergeArmed && drag.mergeTargetIconId && drag.mergeTargetPage);
     const hasTarget = drag.active && (drag.targetPage || isMergeDrop);
-    // 入组落库若抛异常，绝不能让拖拽预览态（dock 已被摘掉图标）成为终局——
-    // 按取消处理整体还原，图标回到原位而不是凭空消失
+    // 入組落庫若拋異常，絕不能讓拖拽預覽態（dock 已被摘掉圖示）成為終局——
+    // 按取消處理整體還原，圖示回到原位而不是憑空消失
     let mergeCommitted = false;
     if (isMergeDrop) {
       try { mergeCommitted = commitMergeDrop(drag); } catch { mergeCommitted = false; }
     }
     if (mergeCommitted) {
-      // 已合并入组 — 状态在 commitMergeDrop 里整体写好
+      // 已合併入組 — 狀態在 commitMergeDrop 裡整體寫好
     } else if (!hasTarget || isMergeDrop) {
-      // 无落点，或合并目标中途失效 → 全部还原（含文件夹成员）
+      // 無落點，或合併目標中途失效 → 全部還原（含資料夾成員）
       setLayout(drag.initialLayout);
       setWidgets(drag.initialWidgets);
       setDock(drag.initialDock);
@@ -3274,7 +3274,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
         const trimmedPageCount = getDesktopPageKeysForState(trimmedLayout, widgetsRef.current).length;
         setLayout(trimmedLayout);
         setCurrentPageIndex((index) => Math.min(index, Math.max(0, trimmedPageCount - 1)));
-        // 从文件夹拖出成功落位：来源文件夹可能只剩一个人，解散
+        // 從資料夾拖出成功落位：來原始檔夾可能只剩一個人，解散
         if (srcFolderId) dissolveFolderIfTiny(srcFolderId);
       }, 0);
     }
@@ -3304,7 +3304,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       finalize();
       return;
     }
-    // 落位动画：ghost 平滑飞到最终格位（布局已实时写入/恢复，元素就位）
+    // 落位動畫：ghost 平滑飛到最終格位（佈局已即時寫入/恢復，元素就位）
     requestAnimationFrame(() => {
       let el: HTMLElement | null = null;
       try {
@@ -3320,7 +3320,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     });
   }
 
-  // ── 文件夹面板：长按成员图标 → 拖出到桌面 ──
+  // ── 資料夾面板：長按成員圖示 → 拖出到桌面 ──
   const folderPressRef = useRef<{
     timer: ReturnType<typeof setTimeout>;
     pointerId: number;
@@ -3356,13 +3356,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     if (!press || press.pointerId !== e.pointerId) return;
     const dx = e.clientX - press.startX;
     const dy = e.clientY - press.startY;
-    // 移动超过阈值当作翻页/滚动手势，放弃长按
+    // 移動超過閾值當作翻頁/滾動手勢，放棄長按
     if (dx * dx + dy * dy > 100) cancelFolderIconPress();
   }
 
   /**
-   * 面板成员被拖起：预先从文件夹里摘出（取消会还原），关面板，
-   * 无缝移交给桌面拖拽引擎 —— 之后的移动/落格和普通图标一模一样。
+   * 面板成員被拖起：預先從資料夾裡摘出（取消會還原），關面板，
+   * 無縫移交給桌面拖拽引擎 —— 之後的移動/落格和普通圖示一模一樣。
    */
   function beginDragOutOfFolder(
     pointerId: number,
@@ -3375,10 +3375,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     const folder = foldersRef.current[folderId];
     if (!folder || !folder.icons.includes(iconId)) return;
     setEditMode(true);
-    try { navigator.vibrate?.(30); } catch { /* 不支持就算了 */ }
+    try { navigator.vibrate?.(30); } catch { /* 不支援就算了 */ }
     const activePageKeys = getDesktopPageKeysForState(layoutRef.current, widgetsRef.current);
     const pageKey = activePageKeys[Math.min(currentPageIndexRef.current, activePageKeys.length - 1)] ?? "page1";
-    // sourcePage 挂在当前页上只是占位；fromOutside 逻辑靠 sourceFolderId 分流
+    // sourcePage 掛在當前頁上只是佔位；fromOutside 邏輯靠 sourceFolderId 分流
     startDragPending(pointerId, x, y, "icon", iconId, pageKey, element);
     const drag = editDragRef.current;
     if (!drag) return;
@@ -3394,7 +3394,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
   function renameFolder(folderId: string, name: string) {
     const folder = foldersRef.current[folderId];
     if (!folder) return;
-    const trimmed = name.trim().slice(0, 24) || "文件夹";
+    const trimmed = name.trim().slice(0, 24) || "資料夾";
     if (trimmed === folder.name) return;
     const next = { ...foldersRef.current, [folderId]: { ...folder, name: trimmed } };
     setFolders(next);
@@ -3494,26 +3494,26 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
 
   function handleThemeDesktopChange(next: { widgets: WidgetInstance[]; iconLayout: DesktopLayout; dock?: DesktopIconId[]; folders?: DesktopFolderMap }): void {
     const normalizedWidgets = sanitizeWidgetsForLayout(next.iconLayout, next.widgets);
-    // 对账快照：用户此刻拥有的全部图标（页面 ∪ dock ∪ 文件夹成员）。
-    // 导入/恢复默认是整桌替换，替换完谁没了着落就补回页面——
-    // 图标只许挪位置，不许凭空消失（曾经的坑：包里没带 dock/文件夹，
-    // 被拖出 dock 的图标和折进文件夹的成员一导入就没了）。
+    // 對賬快照：使用者此刻擁有的全部圖示（頁面 ∪ dock ∪ 資料夾成員）。
+    // 匯入/恢復預設是整桌替換，替換完誰沒了著落就補回頁面——
+    // 圖示只許挪位置，不許憑空消失（曾經的坑：包裡沒帶 dock/資料夾，
+    // 被拖出 dock 的圖示和折進資料夾的成員一匯入就沒了）。
     const ownedBefore = new Set<DesktopIconId>([
       ...getDesktopIconLayoutItems(layoutRef.current).map(ic => ic.id).filter(id => !isFolderIconId(id)),
       ...dockRef.current,
       ...Object.values(foldersRef.current).flatMap(f => f.icons),
     ]);
-    // 新主题带文件夹表就用它（成员已按本机安装过滤）；旧包没有 = 无文件夹
+    // 新主題帶資料夾表就用它（成員已按本機安裝過濾）；舊包沒有 = 無資料夾
     const nextFolders: DesktopFolderMap = next.folders ?? {};
     const folderMemberIds = new Set<DesktopIconId>(Object.values(nextFolders).flatMap(f => f.icons));
-    // dock：恢复默认/新包传入的优先；旧包保留当前。新布局里明确摆放的
-    // 和收进文件夹的图标从 dock 去重（一个图标只能存在于一处）。
+    // dock：恢復預設/新包傳入的優先；舊包保留當前。新佈局裡明確擺放的
+    // 和收進資料夾的圖示從 dock 去重（一個圖示只能存在於一處）。
     const placedIds = new Set<DesktopIconId>(getDesktopIconLayoutItems(next.iconLayout).map(ic => ic.id));
     const nextDock = normalizeDock(next.dock ?? dockRef.current).filter(id => !placedIds.has(id) && !folderMemberIds.has(id));
     const normalizedLayout = normalizeLayout(next.iconLayout, normalizedWidgets, new Set(nextDock), nextFolders);
-    // 文件夹一致性收拾（空夹解散、成员与页面/dock 去重、无 tile 的夹补 tile）
+    // 資料夾一致性收拾（空夾解散、成員與頁面/dock 去重、無 tile 的夾補 tile）
     const sane = sanitizeDesktopFolders(nextFolders, normalizedLayout, nextDock, normalizedWidgets);
-    // 损失对账：导入前拥有、导入后哪儿都不在的已知图标，就近铺回页面
+    // 損失對賬：匯入前擁有、匯入後哪兒都不在的已知圖示，就近鋪回頁面
     const customIconIds = getInstalledCustomIconIds();
     const placedAfter = new Set<DesktopIconId>([
       ...getDesktopIconLayoutItems(sane.layout).map(ic => ic.id),
@@ -3550,8 +3550,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     });
   }
 
-  // 小卷（内置助手）写入组件/DIY 模板后通知桌面重新水合，实现实时热更新。
-  // 拖拽进行中不能换底层数组（会打断 FLIP 和落点计算），先挂起，退出编辑模式后补一次。
+  // 小卷（內建助手）寫入元件/DIY 模板後通知桌面重新水合，實現即時熱更新。
+  // 拖拽進行中不能換底層陣列（會打斷 FLIP 和落點計算），先掛起，退出編輯模式後補一次。
   const mascotWidgetsDirtyRef = useRef(false);
   useEffect(() => {
     const reload = () => {
@@ -3571,9 +3571,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     }
   }, [editMode]);
 
-  // DIY code 组件的长按发生在沙箱 iframe 里，宿主收不到指针事件；
-  // 桥接脚本检测到长按后 postMessage，这里代为进入编辑态。
-  // 进入编辑态后 iframe 会放弃指针事件（CSS），后续拖拽走宿主正常链路。
+  // DIY code 元件的長按發生在沙箱 iframe 裡，宿主收不到指標事件；
+  // 橋接指令碼檢測到長按後 postMessage，這裡代為進入編輯態。
+  // 進入編輯態後 iframe 會放棄指標事件（CSS），後續拖拽走宿主正常鏈路。
   useEffect(() => {
     function handleDiyLongPress(event: MessageEvent) {
       const data = event.data as { source?: unknown; type?: unknown; widgetId?: unknown } | null;
@@ -3638,9 +3638,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
 
       const computed = window.getComputedStyle(gridEl);
       const rowGap = Number.parseFloat(computed.rowGap || "0");
-      /* rect 高度是 border-box（含 padding），网格行轨道只占内容盒；
-         padding-bottom（--home-grid-bottom-trim）不减掉会让 --slot-row-step
-         虚高 padding/6，跨行组件随之比图标行低。 */
+      /* rect 高度是 border-box（含 padding），網格行軌道只佔內容盒；
+         padding-bottom（--home-grid-bottom-trim）不減掉會讓 --slot-row-step
+         虛高 padding/6，跨行元件隨之比圖示行低。 */
       const padY =
         (Number.parseFloat(computed.paddingTop || "0") || 0) +
         (Number.parseFloat(computed.paddingBottom || "0") || 0);
@@ -3708,7 +3708,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     swipeLayerRef.current?.classList.add("phone-swipe-dragging");
   }, [activeApp, editMode]);
 
-  // ── 状态栏颜色自适应：检测当前背景亮度 ──
+  // ── 狀態列顏色自適應：檢測當前背景亮度 ──
   useEffect(() => {
     const shell = shellRef.current;
     if (!shell) return;
@@ -3719,11 +3719,11 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       debounceTimer = setTimeout(() => updateStatusBarTone(shell, activeApp), 120);
     };
 
-    // 初始检测（延迟让 app 渲染完毕）
+    // 初始檢測（延遲讓 app 渲染完畢）
     detect();
 
-    // 监听 workspace 内 DOM 变化（如：进入聊天室、切换子页面）
-    // 修复：仅当进入 App 时才监听，防止桌面组件（如时钟秒针更新）疯狂触发画布亮度计算导致严重发烫
+    // 監聽 workspace 內 DOM 變化（如：進入聊天室、切換子頁面）
+    // 修復：僅當進入 App 時才監聽，防止桌面元件（如時鐘秒針更新）瘋狂觸發畫布亮度計算導致嚴重發燙
     let observer: MutationObserver | null = null;
     if (activeApp !== null) {
       const workspace = shell.querySelector(".phone-workspace");
@@ -3872,7 +3872,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     const shouldKeepMounted = isBusy ?? xiaohongshuBusy;
     setActiveApp(null);
     if (shouldKeepMounted) {
-      setNotice("小红书正在后台生成，完成后会自动更新。");
+      setNotice("小紅書正在後臺生成，完成後會自動更新。");
       return;
     }
     setXiaohongshuBusy(false);
@@ -3883,7 +3883,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     const shouldKeepMounted = isBusy ?? shoppingBusy;
     setActiveApp(null);
     if (shouldKeepMounted) {
-      setNotice("购物正在后台生成，完成后会自动更新。");
+      setNotice("購物正在後臺生成，完成後會自動更新。");
       return;
     }
     setShoppingBusy(false);
@@ -3927,7 +3927,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
         : `已更新「${result.installed.name}」到 v${result.installed.version}`);
       activateCustomApp(result.installed.id, pending.launchContext);
     } catch (err) {
-      setNotice(`更新失败：${err instanceof Error ? err.message : String(err)}`);
+      setNotice(`更新失敗：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setCustomAppUpdateBusy(false);
     }
@@ -4222,16 +4222,16 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                       <div className="ui-icon-circle" data-variant="action">
                         {customAppUpdateBusy ? <LoaderCircle className="am-spin" size={20} /> : <RefreshCw size={20} />}
                       </div>
-                      <h3 className="modal-title">发现新版本</h3>
+                      <h3 className="modal-title">發現新版本</h3>
                     </div>
                     <div className="modal-body" data-ui="modal-body">
                       <p>
-                        「{customAppUpdatePrompt.app.name}」当前为 v{customAppUpdatePrompt.app.version}，
-                        市场版本为 v{customAppUpdatePrompt.item.version}。是否立即更新？
+                        「{customAppUpdatePrompt.app.name}」當前為 v{customAppUpdatePrompt.app.version}，
+                        市場版本為 v{customAppUpdatePrompt.item.version}。是否立即更新？
                       </p>
                       {customAppUpdatePrompt.item.changelog?.trim() ? (
                         <p style={{ marginTop: 8, whiteSpace: "pre-wrap" }}>
-                          更新日志：{customAppUpdatePrompt.item.changelog.trim()}
+                          更新日誌：{customAppUpdatePrompt.item.changelog.trim()}
                         </p>
                       ) : null}
                     </div>
@@ -4242,7 +4242,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                         onClick={dismissPendingCustomAppUpdate}
                         disabled={customAppUpdateBusy}
                       >
-                        稍后
+                        稍後
                       </button>
                       <button
                         type="button"
@@ -4313,7 +4313,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                         onClose={() => handleCustomAppBackgroundToolComplete(run.id, {
                           ok: false,
                           reason: "closed",
-                          error: "APP handler 在工具执行完成前关闭。",
+                          error: "APP handler 在工具執行完成前關閉。",
                         })}
                         onNotice={setNotice}
                         onBackgroundToolComplete={handleCustomAppBackgroundToolComplete}
@@ -4337,7 +4337,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                     <div className="incoming-call-bar-text">
                       <span className="incoming-call-bar-name">{incomingCall.charName}</span>
                       <span className="incoming-call-bar-type">
-                        {incomingCall.isGroup ? "群" : ""}{incomingCall.type === "voice" ? "语音通话" : "视频通话"}
+                        {incomingCall.isGroup ? "群" : ""}{incomingCall.type === "voice" ? "語音通話" : "視訊通話"}
                       </span>
                     </div>
                   </div>
@@ -4346,12 +4346,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                       className="incoming-call-bar-btn incoming-call-bar-decline"
                       onClick={() => {
                         const call = incomingCall;
-                        const callLabel = call.type === "voice" ? "语音通话" : "视频通话";
-                        playChatSoundOnce("hangup", findChatSessionById(call.sessionId)); // 拒接也是结束通话：播挂断音
+                        const callLabel = call.type === "voice" ? "語音通話" : "視訊通話";
+                        playChatSoundOnce("hangup", findChatSessionById(call.sessionId)); // 拒接也是結束通話：播結束通話音
                         pushChatMessage({
                           sessionId: call.sessionId,
                           role: "user",
-                          content: `[我拒绝了${callLabel}]`,
+                          content: `[我拒絕了${callLabel}]`,
                         });
                         setIncomingCall(null);
                         // Trigger AI reply after declining — fire event for chat-room, plus background fallback
@@ -4420,7 +4420,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                   onPointerUp={handleNoticePointerUp}
                   onPointerCancel={handleNoticePointerUp}
                   onClick={handleNoticeClick}
-                  aria-label={`查看 ${chatMessageNotice.title} 的新消息`}
+                  aria-label={`檢視 ${chatMessageNotice.title} 的新訊息`}
                 >
                   <div className="chat-message-notice-info">
                     {chatMessageNotice.avatar ? (
@@ -4435,7 +4435,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                       <span className="chat-message-notice-body">{chatMessageNotice.body}</span>
                     </div>
                   </div>
-                  <span className="chat-message-notice-action">查看</span>
+                  <span className="chat-message-notice-action">檢視</span>
                 </button>
               ) : null}
 
@@ -4485,10 +4485,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 {editMode && !activeApp && (
                   <>
                     <button type="button" className="edit-mode-edit" style={{ left: 16 }} onPointerDown={e => e.stopPropagation()} onClick={() => { setShowWidgetPicker(true); setShowDesktopCustomizer(false); }}>
-                      添加
+                      新增
                     </button>
                     <button type="button" className="edit-mode-edit" style={{ left: "50%", transform: "translateX(-50%)" }} onPointerDown={e => e.stopPropagation()} onClick={() => { setShowDesktopCustomizer(true); setShowWidgetPicker(false); }}>
-                      装扮
+                      裝扮
                     </button>
                     <button type="button" className="edit-mode-done" onClick={exitEditMode}>
                       完成
@@ -4552,7 +4552,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                         e.stopPropagation();
                                         handleWidgetsChange(widgetsRef.current.filter((w) => w.id !== widget.id));
                                       }}
-                                      aria-label="删除组件"
+                                      aria-label="刪除元件"
                                     >
                                       ×
                                     </button>
@@ -4599,7 +4599,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                               if (isFolderIconId(iconId)) {
                                 const folder = folders[iconId];
                                 if (!folder) return null;
-                                // 聊天图标不再聚合未读红点：未读提醒只保留在聊天会话列表内
+                                // 聊天圖示不再聚合未讀紅點：未讀提醒只保留在聊天會話列表內
                                 const folderBadge = folder.icons.reduce((sum, memberId) => {
                                   const appId = customAppIdFromIconId(memberId);
                                   if (appId) return sum + (customAppBadges[appId] ?? 0);
@@ -4619,7 +4619,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                         {folder.icons.slice(0, 4).map(memberId => renderFolderMini(memberId))}
                                       </span>
                                       {folderBadge > 0 ? (
-                                        <span className="desktop-icon-badge" aria-label={`${folderBadge} 条未读`}>
+                                        <span className="desktop-icon-badge" aria-label={`${folderBadge} 條未讀`}>
                                           {folderBadge > 99 ? "99+" : folderBadge}
                                         </span>
                                       ) : null}
@@ -4639,7 +4639,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                 : null;
                               const iconImageUrl = iconSkinUrl || customIconUrl;
                               const hasImageIcon = Boolean(iconImageUrl);
-                              // 聊天图标右上角不显示未读红点（用户偏好）：未读只在聊天会话列表内以红点展示
+                              // 聊天圖示右上角不顯示未讀紅點（使用者偏好）：未讀只在聊天會話列表內以紅點展示
                               const badgeCount = customApp ? customAppBadges[customApp.id] ?? 0 : 0;
                               return (
                                 <button
@@ -4678,7 +4678,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                       <CustomAppGlyph seed={customApp?.name || icon.label} className="icon-glyph" />
                                     )}
                                     {badgeCount > 0 ? (
-                                      <span className="desktop-icon-badge" aria-label={`${badgeCount} 条未读`}>
+                                      <span className="desktop-icon-badge" aria-label={`${badgeCount} 條未讀`}>
                                         {badgeCount > 99 ? "99+" : badgeCount}
                                       </span>
                                     ) : null}
@@ -4698,7 +4698,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                           key={pageKey}
                           type="button"
                           className={boundedCurrentPageIndex === pageIndex ? "dot active dot-btn" : "dot dot-btn"}
-                          aria-label={`第${pageIndex + 1}页`}
+                          aria-label={`第${pageIndex + 1}頁`}
                           onClick={() => setCurrentPageIndex(pageIndex)}
                         />
                       ))}
@@ -4827,7 +4827,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
               <DebugPromptPanel />
               <QuickActionFloat />
               <MascotFloat />
-              {/* 预览弹窗宿主：独立于桌宠的展开/收起状态，否则桌宠收成小球时弹不出来 */}
+              {/* 預覽彈窗宿主：獨立於桌寵的展開/收起狀態，否則桌寵收成小球時彈不出來 */}
               <MascotPreviewHost />
 
               {/* Widget Picker Bottom Sheet */}
@@ -4835,15 +4835,15 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 <div className="widget-picker-sheet" onClick={e => e.stopPropagation()}>
                   <div className="wm-header" style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span className="ts-16 font-medium text-[var(--c-text-title)] flex items-center gap-2">
-                      <LayoutGrid size={18} /> 添加组件
+                      <LayoutGrid size={18} /> 新增元件
                     </span>
                     <button className="ui-bare-btn text-[var(--c-icon)]" onClick={() => setShowWidgetPicker(false)}>✕</button>
                   </div>
 
                   <div className="px-4 py-3 flex gap-2 w-full">
                     {[
-                      { id: "standard", label: "全局套件" },
-                      { id: "freestyle", label: "自由艺术" },
+                      { id: "standard", label: "全域性套件" },
+                      { id: "freestyle", label: "自由藝術" },
                     ].map(tab => (
                       <button
                         key={tab.id}
@@ -4879,7 +4879,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                 }
                               }
                             }
-                            if (!placed) setNotice("当前页面没有足够空间");
+                            if (!placed) setNotice("當前頁面沒有足夠空間");
                             setShowWidgetPicker(false);
                           }}
                         >
@@ -4918,7 +4918,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                 }
                               }
                             }
-                            if (!placed) setNotice("当前页面没有足够空间");
+                            if (!placed) setNotice("當前頁面沒有足夠空間");
                             setShowWidgetPicker(false);
                           }}
                         >
@@ -4940,7 +4940,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 />
               )}
 
-              {/* 文件夹面板：整屏压暗 + 毛玻璃，材质随 data-icon-effect 和图标底色走 */}
+              {/* 資料夾面板：整屏壓暗 + 毛玻璃，材質隨 data-icon-effect 和圖示底色走 */}
               {!activeApp && openFolderId && folders[openFolderId] && (() => {
                 const folder = folders[openFolderId];
                 const memberPages: DesktopIconId[][] = [];
@@ -4956,7 +4956,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                       className="folder-name-input"
                       defaultValue={folder.name}
                       maxLength={24}
-                      aria-label="文件夹名称"
+                      aria-label="資料夾名稱"
                       onClick={(e) => e.stopPropagation()}
                       onPointerDown={(e) => e.stopPropagation()}
                       onBlur={(e) => renameFolder(openFolderId, e.target.value)}
@@ -5015,7 +5015,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                       <CustomAppGlyph seed={memberCustomApp?.name || ""} className="icon-glyph" />
                                     )}
                                     {memberBadge > 0 ? (
-                                      <span className="desktop-icon-badge" aria-label={`${memberBadge} 条未读`}>
+                                      <span className="desktop-icon-badge" aria-label={`${memberBadge} 條未讀`}>
                                         {memberBadge > 99 ? "99+" : memberBadge}
                                       </span>
                                     ) : null}
@@ -5047,7 +5047,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
           </div>
         </div>
       </section>
-      {/* 微信云同步过程可视化：拉取/上传/运行包同步与失败都在这里冒 toast */}
+      {/* 微信雲同步過程視覺化：拉取/上傳/執行包同步與失敗都在這裡冒 toast */}
       <WeixinSyncToast />
     </>
   );

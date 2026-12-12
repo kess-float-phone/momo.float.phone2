@@ -49,7 +49,7 @@ function isOrderDelivered(order: ShoppingOrder, nowMs: number): boolean {
     const deliveredMs = parseTimestamp(deliveredEvent.timestamp);
     return deliveredMs > 0 && deliveredMs <= nowMs;
   }
-  return /已到货|已签收|已完成/.test(order.statusLabel);
+  return /已到貨|已簽收|已完成/.test(order.statusLabel);
 }
 
 export function loadSentShoppingGiftIds(): Set<string> {

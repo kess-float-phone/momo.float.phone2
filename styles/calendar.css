@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════
-   日历 App v3 · 仿苹果整页月历 + 双日时间轴详情页
-   结构：月历页（±1 年纵向滚动）→ 点日期进入详情页
-        （周条 + 双日时间轴，滑动切周/切天，联动高亮动画）
-   风格：无卡片平铺、发丝分隔线、糖果色事件块（左色条）
-   色彩全部来自 --c-calendar-* token（tokens.css），
-   自定义 CSS 可在 .calendar-app-shell 上覆盖任意变量。
+   日曆 App v3 · 仿蘋果整頁月曆 + 雙日時間軸詳情頁
+   結構：月曆頁（±1 年縱向滾動）→ 點日期進入詳情頁
+        （周條 + 雙日時間軸，滑動切周/切天，聯動高亮動畫）
+   風格：無卡片平鋪、髮絲分隔線、糖果色事件塊（左色條）
+   色彩全部來自 --c-calendar-* token（tokens.css），
+   自定義 CSS 可在 .calendar-app-shell 上覆蓋任意變數。
    ═══════════════════════════════════════════════════════════ */
 
 .calendar-app-shell {
@@ -35,7 +35,7 @@
   position: relative;
 }
 
-/* ── 顶栏 ── */
+/* ── 頂欄 ── */
 .calendar-apple-topbar {
   flex-shrink: 0;
   display: flex;
@@ -50,7 +50,7 @@
   flex: 1;
 }
 
-/* 液态玻璃按钮（参考现实桥/工坊：磨砂底 + 高光描边 + 弹性按压） */
+/* 液態玻璃按鈕（參考現實橋/工坊：磨砂底 + 高光描邊 + 彈性按壓） */
 .calendar-icon-btn {
   min-width: 38px;
   height: 38px;
@@ -118,7 +118,7 @@
   transform: translateY(-1px);
 }
 
-/* ── 主人条（大圆头像横向滑动） ── */
+/* ── 主人條（大圓頭像橫向滑動） ── */
 .calendar-owner-strip {
   flex-shrink: 0;
   display: flex;
@@ -173,7 +173,7 @@
   transform: scale(1.04);
 }
 
-/* ── 月历页：顶部玻璃悬浮层（周几及以上） ── */
+/* ── 月曆頁：頂部玻璃懸浮層（周幾及以上） ── */
 .calendar-month-header {
   position: absolute;
   top: 0;
@@ -187,7 +187,7 @@
   backdrop-filter: blur(18px) saturate(1.4);
 }
 
-/* ── 月历页：标题 + 星期表头 ── */
+/* ── 月曆頁：標題 + 星期表頭 ── */
 .calendar-month-title {
   flex-shrink: 0;
   display: flex;
@@ -220,7 +220,7 @@
   border-bottom: 1px solid var(--c-calendar-hair);
 }
 
-/* ── 月历页：±1 年滚动 ── */
+/* ── 月曆頁：±1 年滾動 ── */
 .calendar-month-scroll {
   position: relative;
   flex: 1;
@@ -235,8 +235,8 @@
   padding-top: 2px;
 }
 
-/* 每月行内标签：对齐当月 1 号所在列；
-   下方一条发丝线：左起文字左缘，右至行末（与周分隔线右端对齐） */
+/* 每月行內標籤：對齊當月 1 號所在列；
+   下方一條髮絲線：左起文字左緣，右至行末（與周分隔線右端對齊） */
 .calendar-month-label {
   position: relative;
   padding: 16px 6px 4px;
@@ -359,7 +359,7 @@
   opacity: 1;
 }
 
-/* ── 底部渐隐模糊 ── */
+/* ── 底部漸隱模糊 ── */
 .calendar-bottom-fade {
   position: absolute;
   left: 0;
@@ -375,7 +375,7 @@
   background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--c-calendar-bg) 62%, transparent) 88%);
 }
 
-/* ── 悬浮「今天」（左下角） ── */
+/* ── 懸浮「今天」（左下角） ── */
 .calendar-float-bar {
   position: absolute;
   left: 0;
@@ -392,7 +392,7 @@
   pointer-events: auto;
 }
 
-/* ── 详情页：周条 ── */
+/* ── 詳情頁：周條 ── */
 .calendar-strip-head {
   border-bottom: none;
   padding-bottom: 2px;
@@ -462,7 +462,7 @@
   margin-left: -2.5px;
 }
 
-/* 双日范围灰色胶囊（最底层） */
+/* 雙日範圍灰色膠囊（最底層） */
 .calendar-strip-range {
   position: absolute;
   z-index: 0;
@@ -475,7 +475,7 @@
   pointer-events: none;
 }
 
-/* 选中黑/红圆（胶囊之上、文字之下） */
+/* 選中黑/紅圓（膠囊之上、文字之下） */
 .calendar-strip-bubble {
   position: absolute;
   z-index: 1;
@@ -493,7 +493,7 @@
   background: var(--c-calendar-today);
 }
 
-/* ── 详情页：经期打卡行 ── */
+/* ── 詳情頁：經期打卡行 ── */
 .calendar-cycle-line {
   flex-shrink: 0;
   display: flex;
@@ -547,7 +547,7 @@
   cursor: default;
 }
 
-/* ── 详情页：双日时间轴 ── */
+/* ── 詳情頁：雙日時間軸 ── */
 .calendar-tl-vscroll {
   flex: 1;
   min-height: 0;
@@ -611,7 +611,7 @@
   position: relative;
 }
 
-/* 列头版头行：固定在时间轴上方不随纵向滚动，横向与时间轴同步 */
+/* 列頭版頭行：固定在時間軸上方不隨縱向滾動，橫向與時間軸同步 */
 .calendar-tl-headrow {
   flex-shrink: 0;
   display: flex;
@@ -673,7 +673,7 @@
 
 .calendar-tl-body {
   position: relative;
-  height: 1152px; /* 24 小时 × 48px */
+  height: 1152px; /* 24 小時 × 48px */
   background: repeating-linear-gradient(
     to bottom,
     var(--c-calendar-hair) 0,
@@ -683,7 +683,7 @@
   );
 }
 
-/* 事件块：浅底 + 饱和左色条 + 同色标题 + 灰描述 */
+/* 事件塊：淺底 + 飽和左色條 + 同色標題 + 灰描述 */
 .calendar-tl-event {
   position: absolute;
   border: none;
@@ -702,7 +702,7 @@
   justify-content: flex-start;
 }
 
-/* 空间不足时优先保标题：标题不收缩（超出由块裁掉），时间行让位 */
+/* 空間不足時優先保標題：標題不收縮（超出由塊裁掉），時間行讓位 */
 .calendar-tl-event b {
   flex-shrink: 0;
 }
@@ -732,7 +732,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── 事件色映射（月历圆点 / 事件块 / 色板共用） ── */
+/* ── 事件色對映（月曆圓點 / 事件塊 / 色板共用） ── */
 .calendar-app-shell [data-color="blue"] {
   --ev-bg: var(--c-calendar-ev-blue-bg);
   --ev-fg: var(--c-calendar-ev-blue-fg);
@@ -773,7 +773,7 @@
   --ev-fg: var(--c-calendar-ev-lilac-fg);
 }
 
-/* ── FAB + 菜单 ── */
+/* ── FAB + 選單 ── */
 .calendar-fab-stack {
   position: absolute;
   right: 16px;
@@ -902,7 +902,7 @@
   color: var(--c-calendar-ev-green-fg);
 }
 
-/* ── 色块按钮（弹窗通用） ── */
+/* ── 色塊按鈕（彈窗通用） ── */
 .calendar-block-btn {
   flex: 1;
   min-width: 0;
@@ -944,7 +944,7 @@
   animation: calendarPulse 1.2s ease-in-out infinite;
 }
 
-/* ── 弹窗容器（编辑/主题/周期/确认共用） ── */
+/* ── 彈窗容器（編輯/主題/週期/確認共用） ── */
 .calendar-edit-modal-overlay {
   z-index: 60;
 }
@@ -989,7 +989,7 @@
   color: var(--c-calendar-ink);
 }
 
-/* iOS WebKit 的 date/time 原生输入框有固有宽度，不重置会撑破弹窗 */
+/* iOS WebKit 的 date/time 原生輸入框有固有寬度，不重置會撐破彈窗 */
 .calendar-edit-modal .ui-input[type="date"],
 .calendar-edit-modal .ui-input[type="time"] {
   -webkit-appearance: none;
@@ -1010,7 +1010,7 @@
   background: var(--c-calendar-surface);
 }
 
-/* ── emoji 选择 ── */
+/* ── emoji 選擇 ── */
 .calendar-emoji-row {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
@@ -1039,7 +1039,7 @@
   background: var(--c-calendar-sel-bg);
 }
 
-/* ── 颜色选择 ── */
+/* ── 顏色選擇 ── */
 .calendar-color-picker {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
@@ -1097,7 +1097,7 @@
   color: var(--c-calendar-sel-fg);
 }
 
-/* ── 主题弹窗 ── */
+/* ── 主題彈窗 ── */
 .calendar-theme-modal {
   padding: 18px;
   gap: 10px;
@@ -1114,7 +1114,7 @@
   font-weight: 700;
 }
 
-/* ── 每页天数选择弹窗 ── */
+/* ── 每頁天數選擇彈窗 ── */
 .calendar-days-modal {
   max-width: 320px;
   padding: 18px;
@@ -1199,7 +1199,7 @@
   box-shadow: inset 0 0 0 2px var(--c-calendar-ink);
 }
 
-/* 主题缩略色：上半 = 页面底，下半点缀事件糖果色 */
+/* 主題縮略色：上半 = 頁面底，下半點綴事件糖果色 */
 .calendar-theme-swatch[data-theme-id="light"] {
   background: linear-gradient(180deg, #FFFFFF 55%, #CFE8FF 55%, #CFE8FF 70%, #FFD9E8 70%, #FFD9E8 85%, #D9F2D0 85%);
 }
@@ -1260,7 +1260,7 @@
   font-size: calc(11.5px * var(--app-text-scale, 1));
 }
 
-/* ── 确认弹窗 ── */
+/* ── 確認彈窗 ── */
 .calendar-confirm-dialog {
   max-width: 300px;
   padding: 22px 18px 18px;
@@ -1295,7 +1295,7 @@
   margin-top: 10px;
 }
 
-/* ── 周期设置弹窗 ── */
+/* ── 週期設定彈窗 ── */
 .calendar-menstrual-care-panel {
   border-radius: 14px;
   background: var(--c-calendar-surface);
@@ -1506,7 +1506,7 @@
   background: var(--c-calendar-surface-2);
 }
 
-/* ── 动效降级 ── */
+/* ── 動效降級 ── */
 @media (prefers-reduced-motion: reduce) {
   .calendar-icon-btn:active,
   .calendar-pill-btn:active {

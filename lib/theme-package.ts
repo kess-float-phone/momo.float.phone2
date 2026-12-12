@@ -58,7 +58,7 @@ type ThemePackageManifest = {
     iconLayout: DesktopIconLayout;
     widgets: WidgetInstance[];
     diyTemplates: DIYWidgetTemplate[];
-    /** v1 后补的可选字段（旧包没有）：dock 与文件夹随包走，导入不再丢 */
+    /** v1 後補的可選欄位（舊包沒有）：dock 與資料夾隨包走，匯入不再丟 */
     dock?: DesktopIconId[];
     folders?: DesktopFolderMap;
   };
@@ -80,9 +80,9 @@ export type InstalledThemePackage = {
   widgets: WidgetInstance[];
   diyTemplates: DIYWidgetTemplate[];
   summary: ThemePackageSummary;
-  /** 恢复默认时重置后的 dock；旧主题包不含 dock（保留用户当前 dock）时为 undefined */
+  /** 恢復預設時重置後的 dock；舊主題包不含 dock（保留使用者當前 dock）時為 undefined */
   dock?: DesktopIconId[];
-  /** 包里带的文件夹表；旧包没有时为 undefined（桌面按无文件夹处理） */
+  /** 包裡帶的資料夾表；舊包沒有時為 undefined（桌面按無資料夾處理） */
   folders?: DesktopFolderMap;
 };
 
@@ -102,7 +102,7 @@ function safeJsonParse(raw: string): unknown {
   try {
     return JSON.parse(raw);
   } catch {
-    throw new Error("主题包清单格式无效");
+    throw new Error("主題包清單格式無效");
   }
 }
 
@@ -273,19 +273,19 @@ function normalizeDIYTemplates(raw: unknown): DIYWidgetTemplate[] {
 
 function normalizeManifest(raw: unknown): ThemePackageManifest {
   if (!raw || typeof raw !== "object") {
-    throw new Error("主题包清单缺失");
+    throw new Error("主題包清單缺失");
   }
 
   const candidate = raw as Record<string, unknown>;
   if (candidate.schema !== PACKAGE_SCHEMA || candidate.version !== PACKAGE_VERSION) {
-    throw new Error("不支持的主题包版本");
+    throw new Error("不支援的主題包版本");
   }
 
   const desktop = candidate.desktop && typeof candidate.desktop === "object"
     ? (candidate.desktop as Record<string, unknown>)
     : {};
-  // 文件夹先归一（成员按本机已装过滤），布局归一时放行它们的 tile——
-  // 否则 folder tile 会被当成不认识的图标丢掉，整夹内容随之蒸发
+  // 資料夾先歸一（成員按本機已裝過濾），佈局歸一時放行它們的 tile——
+  // 否則 folder tile 會被當成不認識的圖示丟掉，整夾內容隨之蒸發
   const folders = desktop.folders !== undefined ? normalizeDesktopFolders(desktop.folders) : undefined;
   const iconLayout = normalizeDesktopIconLayout(desktop.iconLayout, folders ? new Set(Object.keys(folders)) : undefined);
   const dock = desktop.dock !== undefined ? normalizeDock(desktop.dock) : undefined;
@@ -375,8 +375,8 @@ function makeSummary(manifest: ThemePackageManifest): ThemePackageSummary {
 function packageFileName(themeProfile: ThemeProfile): string {
   const name = (themeProfile.name || "theme").replace(/[\\/:*?"<>|]+/g, "-").trim() || "theme";
   const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
-  // 用标准 .zip 后缀：iOS/桌面都原生识别，选择器不置灰。导入端按包内
-  // manifest.json 校验内容，旧的 .ai-theme 文件仍可正常导入。
+  // 用標準 .zip 字尾：iOS/桌面都原生識別，選擇器不置灰。匯入端按包內
+  // manifest.json 校驗內容，舊的 .ai-theme 檔案仍可正常匯入。
   return `${name}-${stamp}.zip`;
 }
 
@@ -385,7 +385,7 @@ async function loadZip(file: File) {
   const zip = await JSZip.loadAsync(await file.arrayBuffer());
   const manifestFile = zip.file("manifest.json");
   if (!manifestFile) {
-    throw new Error("主题包缺少 manifest.json");
+    throw new Error("主題包缺少 manifest.json");
   }
 
   const rawManifest = safeJsonParse(await manifestFile.async("text"));
@@ -410,8 +410,8 @@ export async function createThemePackageBlob(input: CreateThemePackageInput): Pr
     zip.file(assets[index].path, dataUrlBase64(record.dataUrl), { base64: true });
   });
 
-  // dock 与文件夹随包走：布局里的 folder tile 要靠文件夹表才放得行，
-  // 不带的话导出即丢（tile 被归一化过滤、成员没处可查）
+  // dock 與資料夾隨包走：佈局裡的 folder tile 要靠資料夾表才放得行，
+  // 不帶的話匯出即丟（tile 被歸一化過濾、成員沒處可查）
   const exportFolders = loadDesktopFolders();
   const manifest: ThemePackageManifest = {
     schema: PACKAGE_SCHEMA,
@@ -448,9 +448,9 @@ export async function inspectThemePackageFile(file: File): Promise<ThemePackageS
 }
 
 /**
- * 主题包已装好、请桌面刷新（detail 带 installThemePackageFile 的返回值）。
- * 资源集市在 lib 里够不着外观页那两个 React 回调，改派这个事件，
- * 桌面 shell 走与外观页导入完全相同的落地路径。
+ * 主題包已裝好、請桌面重新整理（detail 帶 installThemePackageFile 的返回值）。
+ * 資源集市在 lib 裡夠不著外觀頁那兩個 React 回撥，改派這個事件，
+ * 桌面 shell 走與外觀頁匯入完全相同的落地路徑。
  */
 export const THEME_PACKAGE_INSTALLED_EVENT = "ai-phone-theme-package-installed";
 
@@ -461,7 +461,7 @@ export async function installThemePackageFile(file: File): Promise<InstalledThem
   for (const asset of manifest.assets) {
     const assetFile = zip.file(asset.path);
     if (!assetFile) {
-      throw new Error(`主题包缺少资源：${asset.path}`);
+      throw new Error(`主題包缺少資源：${asset.path}`);
     }
     const base64 = await assetFile.async("base64");
     records.push({
@@ -477,10 +477,10 @@ export async function installThemePackageFile(file: File): Promise<InstalledThem
   const themeProfile = writeThemeProfile(manifest.themeProfile);
   saveDIYTemplates(manifest.desktop.diyTemplates);
   saveWidgets(manifest.desktop.widgets);
-  // 主题包布局不含本机安装的自定义 app 图标，补回空位，避免导入后 app 从桌面消失
+  // 主題包佈局不含本機安裝的自定義 app 圖示，補回空位，避免匯入後 app 從桌面消失
   const packageDock = manifest.desktop.dock ?? loadDockLayout();
   const packageFolderIds = manifest.desktop.folders ? new Set(Object.keys(manifest.desktop.folders)) : undefined;
-  // 补自定义 app 图标时，藏在包内文件夹里的成员也算"已在桌面"，别铺重复的
+  // 補自定義 app 圖示時，藏在包內資料夾裡的成員也算"已在桌面"，別鋪重複的
   const folderMembers = Object.values(manifest.desktop.folders ?? {}).flatMap((f) => f.icons);
   const iconLayout = writeDesktopIconLayout(
     appendMissingCustomAppIcons(manifest.desktop.iconLayout, manifest.desktop.widgets, [...packageDock, ...folderMembers]),
@@ -510,9 +510,9 @@ export async function resetThemePackageState(): Promise<InstalledThemePackage> {
     wallpaperLibrary: previousProfile.wallpaperLibrary
   });
   const widgets = createDefaultWidgets();
-  // dock 一并恢复出厂，否则被拖出 dock 的默认图标（如设置）会在重置后彻底丢失
+  // dock 一併恢復出廠，否則被拖出 dock 的預設圖示（如設定）會在重置後徹底丟失
   const dock = writeDockLayout([...DOCK_DEFAULT]);
-  // 出厂布局只含内置图标，把已安装的自定义 app 图标补回空位，避免重置后 app 从桌面消失
+  // 出廠佈局只含內建圖示，把已安裝的自定義 app 圖示補回空位，避免重置後 app 從桌面消失
   const iconLayout = writeDesktopIconLayout(
     appendMissingCustomAppIcons(createDefaultDesktopIconLayout(widgets), widgets, dock)
   );

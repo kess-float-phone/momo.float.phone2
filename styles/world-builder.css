@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════
-   筑境 — Frosted Glass UI
+   築境 — Frosted Glass UI
    ═══════════════════════════════════════ */
 
 .wb-layout {
@@ -12,7 +12,7 @@
   overflow: hidden;
 }
 
-/* ── 顶部工具栏 ── */
+/* ── 頂部工具欄 ── */
 .wb-topbar {
   position: absolute;
   top: env(safe-area-inset-top, 0px);
@@ -54,7 +54,7 @@
   cursor: not-allowed;
 }
 
-/* ── 3D 视口（全屏铺底） ── */
+/* ── 3D 視口（全屏鋪底） ── */
 .wb-viewport {
   position: absolute;
   inset: 0;
@@ -271,7 +271,7 @@
   -webkit-backdrop-filter: blur(18px);
 }
 
-/* ── 底部工具栏 ── */
+/* ── 底部工具欄 ── */
 .wb-bottom-bar {
   position: absolute;
   bottom: 0;
@@ -515,7 +515,7 @@
   color: rgba(255, 255, 255, 0.4);
 }
 
-/* ── 浮动属性面板（冰透毛玻璃） ── */
+/* ── 浮動屬性面板（冰透毛玻璃） ── */
 .wb-float-panel {
   position: fixed;
   top: 120px;
@@ -755,7 +755,7 @@
   color: rgba(255, 120, 100, 1);
 }
 
-/* ── 弹窗（毛玻璃） ── */
+/* ── 彈窗（毛玻璃） ── */
 .wb-modal-overlay {
   position: fixed;
   inset: 0;
@@ -970,7 +970,7 @@
   margin-top: 6px;
 }
 
-/* ── 设置开关 ── */
+/* ── 設定開關 ── */
 .wb-setting-row {
   display: flex;
   align-items: center;
@@ -1036,7 +1036,7 @@
   border-color: rgba(255, 255, 255, 0.4);
 }
 
-/* ── 浅色主题覆盖 ── */
+/* ── 淺色主題覆蓋 ── */
 .wb-light .wb-topbar-btn {
   background: rgba(0, 0, 0, 0.06);
   color: rgba(82, 68, 58, 0.88);
@@ -1166,7 +1166,7 @@
   accent-color: rgba(0, 0, 0, 0.3);
 }
 
-/* ── 场景存档列表 ── */
+/* ── 場景存檔列表 ── */
 .wb-scene-list {
   display: flex;
   flex-direction: column;
@@ -1232,7 +1232,7 @@
   border-color: rgba(255, 100, 80, 0.1);
 }
 
-/* ── 角色化身：头顶名牌 + 简介卡 ── */
+/* ── 角色化身：頭頂名牌 + 簡介卡 ── */
 
 .wb-avatar-tag {
   padding: 3px 10px;

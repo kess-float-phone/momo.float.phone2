@@ -46,7 +46,7 @@ function clampFloatingPosition(value: number, max: number): number {
 
 function itemName<T extends { id: string; name?: string }>(items: T[], id?: string): string {
     if (!id) return "";
-    return items.find(item => item.id === id)?.name || "已删除的配置";
+    return items.find(item => item.id === id)?.name || "已刪除的配置";
 }
 
 function getStatusSafeTop(element: HTMLElement): number {
@@ -152,7 +152,7 @@ export function QuickActionFloat() {
         };
     }, [floatingDockEnabled, dockState.isExpanded, open]);
 
-    // 贴边坐标是按像素持久化的，换了视口尺寸要先夹回屏幕内，否则球可能落在屏幕外碰不到
+    // 貼邊座標是按畫素持久化的，換了視口尺寸要先夾回螢幕內，否則球可能落在螢幕外碰不到
     useLayoutEffect(() => {
         if (!floatingDockEnabled) return;
         const layer = layerRef.current;
@@ -259,7 +259,7 @@ export function QuickActionFloat() {
             width: window.innerWidth,
             height: window.innerHeight,
         };
-        // 始终使用未变换的纯净布局坐标：优先使用 state 中的位置，若初始未拖拽则取 offsetLeft / offsetTop（不受 CSS transform 影响）
+        // 始終使用未變換的純淨佈局座標：優先使用 state 中的位置，若初始未拖拽則取 offsetLeft / offsetTop（不受 CSS transform 影響）
         const left = currentPos ? currentPos.left : button.offsetLeft;
         const top = currentPos ? currentPos.top : button.offsetTop;
         return {
@@ -276,7 +276,7 @@ export function QuickActionFloat() {
         const isDual = floatingDockEnabled && promptViewerEnabled && enabled;
         const isQuickPrimary = !isDual || dockState.primaryTool === "quick-action";
         if (dockState.isExpanded || (isDual && !isQuickPrimary)) {
-            // 展开挑选模式、或并非当前停靠的主球时，不接受拖拽
+            // 展開挑選模式、或並非當前停靠的主球時，不接受拖拽
             return;
         }
         event.stopPropagation();
@@ -293,7 +293,7 @@ export function QuickActionFloat() {
             maxTop: bounds.maxTop,
             moved: false,
         };
-        // 不在 pointerDown 立即 setDraggingFloatingButton(true)，避免普通点击时瞬间取消 is-docked 产生动画抖动
+        // 不在 pointerDown 立即 setDraggingFloatingButton(true)，避免普通點選時瞬間取消 is-docked 產生動畫抖動
         button.setPointerCapture(event.pointerId);
     }
 
@@ -304,7 +304,7 @@ export function QuickActionFloat() {
         const deltaX = event.clientX - drag.startClientX;
         const deltaY = event.clientY - drag.startClientY;
         if (!drag.moved) {
-            // 超过 3px 移动阈值才判定为拖拽，杜绝手指/鼠标微小震颤把贴边位移写入 floatingPosition
+            // 超過 3px 移動閾值才判定為拖拽，杜絕手指/滑鼠微小震顫把貼邊位移寫入 floatingPosition
             if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) {
                 drag.moved = true;
                 setDraggingFloatingButton(true);
@@ -381,15 +381,15 @@ export function QuickActionFloat() {
 
     const characterDisabled = scope === "character" && characters.length === 0;
     const inheritApiLabel = scope === "global"
-        ? "未设置"
+        ? "未設定"
         : inheritedApiName
-            ? `继承全局：${inheritedApiName}`
-            : "继承全局";
+            ? `繼承全域性：${inheritedApiName}`
+            : "繼承全域性";
     const inheritWorldBookLabel = scope === "global"
-        ? "未设置"
+        ? "未設定"
         : inheritedWorldBookNames.length > 0
-            ? `继承全局：${inheritedWorldBookNames.join("、")}`
-            : "继承全局";
+            ? `繼承全域性：${inheritedWorldBookNames.join("、")}`
+            : "繼承全域性";
     const popoverStyle: CSSProperties | undefined = popoverPosition
         ? { left: popoverPosition.left, top: popoverPosition.top }
         : undefined;
@@ -438,7 +438,7 @@ export function QuickActionFloat() {
                 ref={floatingButtonRef}
                 type="button"
                 className={buttonClass}
-                aria-label="打开快捷操作"
+                aria-label="開啟快捷操作"
                 data-positioned={(isDual ? !!anchor : !!floatingPosition) ? "" : undefined}
                 data-dragging={draggingFloatingButton ? "" : undefined}
                 data-dock-side={floatingDockEnabled ? dockSide : undefined}
@@ -466,22 +466,22 @@ export function QuickActionFloat() {
                             <span className="quick-action-title-icon"><SlidersHorizontal size={18} /></span>
                             <div>
                                 <h3>快捷操作</h3>
-                                <p>{scope === "global" ? "全局默认" : selectedCharacter?.name || "角色默认"}</p>
+                                <p>{scope === "global" ? "全域性預設" : selectedCharacter?.name || "角色預設"}</p>
                             </div>
                         </div>
-                        <button type="button" className="quick-action-icon-btn" onClick={handleClose} aria-label="关闭快捷操作">
+                        <button type="button" className="quick-action-icon-btn" onClick={handleClose} aria-label="關閉快捷操作">
                             <X size={18} />
                         </button>
                     </div>
 
                     <div className="quick-action-body">
-                        <div className="quick-action-tabs" role="tablist" aria-label="绑定范围">
+                        <div className="quick-action-tabs" role="tablist" aria-label="綁定範圍">
                             <button
                                 type="button"
                                 data-active={scope === "global"}
                                 onClick={() => setScope("global")}
                             >
-                                全局
+                                全域性
                             </button>
                             <button
                                 type="button"
@@ -502,7 +502,7 @@ export function QuickActionFloat() {
                                         disabled={characters.length === 0}
                                     >
                                         {characters.length === 0 ? (
-                                            <option value="">暂无角色</option>
+                                            <option value="">暫無角色</option>
                                         ) : characters.map(character => (
                                             <option key={character.id} value={character.id}>{character.name}</option>
                                         ))}
@@ -515,7 +515,7 @@ export function QuickActionFloat() {
                         <section className="quick-action-section" data-disabled={characterDisabled ? "" : undefined}>
                             <div className="quick-action-section-heading">
                                 <span><Code2 size={16} />API</span>
-                                {currentSlot.apiConfigId ? <small>{itemName(apiConfigs, currentSlot.apiConfigId)}</small> : <small>{scope === "global" ? "未设置" : "继承"}</small>}
+                                {currentSlot.apiConfigId ? <small>{itemName(apiConfigs, currentSlot.apiConfigId)}</small> : <small>{scope === "global" ? "未設定" : "繼承"}</small>}
                             </div>
                             <div className="quick-action-option-list">
                                 <button
@@ -529,7 +529,7 @@ export function QuickActionFloat() {
                                     {!currentSlot.apiConfigId ? <Check size={15} /> : null}
                                 </button>
                                 {apiConfigs.length === 0 ? (
-                                    <div className="quick-action-empty">暂无 API 配置</div>
+                                    <div className="quick-action-empty">暫無 API 配置</div>
                                 ) : apiConfigs.map(api => (
                                     <button
                                         type="button"
@@ -548,7 +548,7 @@ export function QuickActionFloat() {
 
                         <section className="quick-action-section" data-disabled={characterDisabled ? "" : undefined}>
                             <div className="quick-action-section-heading">
-                                <span><BookOpen size={16} />世界书</span>
+                                <span><BookOpen size={16} />世界書</span>
                                 <button
                                     type="button"
                                     className="quick-action-clear-btn"
@@ -569,7 +569,7 @@ export function QuickActionFloat() {
                                 {selectedWorldBookIds.length === 0 ? <Check size={15} /> : null}
                             </button>
                             {worldBooks.length === 0 ? (
-                                <div className="quick-action-empty">暂无世界书</div>
+                                <div className="quick-action-empty">暫無世界書</div>
                             ) : (
                                 <div className="quick-action-chip-grid">
                                     {worldBooks.map(book => {

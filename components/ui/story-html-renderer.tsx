@@ -31,7 +31,7 @@ const STANDARD_TAGS = new Set([
     "center","font","marquee","strike","tt","big",
 ]);
 
-// 允许以 story_ 开头的自定义标签
+// 允許以 story_ 開頭的自定義標籤
 function isSafeTag(tag: string) {
     const lower = tag.toLowerCase();
     return STANDARD_TAGS.has(lower) || lower.startsWith("story_");
@@ -44,7 +44,7 @@ type Segment =
     | { type: "html-page"; content: string }
     | { type: "fold"; label: string; content: string };
 
-/** 折叠块：think/thinking（思维链）带「翻译」按钮与 中文/原文/对照 切换；其余折叠标签（summary、自定义等）不带 */
+/** 摺疊塊：think/thinking（思維鏈）帶「翻譯」按鈕與 中文/原文/對照 切換；其餘摺疊標籤（summary、自定義等）不帶 */
 function StoryFoldBlock({ label, content, scopeClass, children }: {
     label: string;
     content: string;
@@ -56,8 +56,8 @@ function StoryFoldBlock({ label, content, scopeClass, children }: {
     const [translating, setTranslating] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<"both" | "zh" | "orig">("both");
-    // 折叠内容懒挂载：收起状态下 iframe 宽度为 0，高度桥会测出垃圾值并触发
-    // vh 反馈环高度锁（表现为展开后一大段空白）。展开后才渲染内容即可避免。
+    // 摺疊內容懶掛載：收起狀態下 iframe 寬度為 0，高度橋會測出垃圾值並觸發
+    // vh 反饋環高度鎖（表現為展開後一大段空白）。展開後才渲染內容即可避免。
     const [hasOpened, setHasOpened] = useState(false);
     const handleTranslate = async (e: { preventDefault(): void; stopPropagation(): void }) => {
         e.preventDefault();
@@ -68,9 +68,9 @@ function StoryFoldBlock({ label, content, scopeClass, children }: {
         try {
             const result = await translateReasoningText(content);
             if (result.content) { setTranslation(result.content); setViewMode("both"); }
-            else setError(result.error || "翻译失败，请重试");
+            else setError(result.error || "翻譯失敗，請重試");
         } catch {
-            setError("翻译失败，请重试");
+            setError("翻譯失敗，請重試");
         } finally {
             setTranslating(false);
         }
@@ -93,8 +93,8 @@ function StoryFoldBlock({ label, content, scopeClass, children }: {
                         type="button"
                         className="story-fold-translate-btn story-fold-translate-icon"
                         onClick={handleTranslate}
-                        aria-label={translating ? "翻译中" : "翻译"}
-                        title={translating ? "翻译中" : "翻译"}
+                        aria-label={translating ? "翻譯中" : "翻譯"}
+                        title={translating ? "翻譯中" : "翻譯"}
                     >
                         {translating
                             ? <Loader2 size={13} className="story-fold-icon-spin" aria-hidden="true" />
@@ -103,7 +103,7 @@ function StoryFoldBlock({ label, content, scopeClass, children }: {
                 )}
                 {canTranslate && translation && (
                     <span className="story-fold-view-switch">
-                        {([["zh", "中文"], ["orig", "原文"], ["both", "对照"]] as const).map(([mode, text]) => (
+                        {([["zh", "中文"], ["orig", "原文"], ["both", "對照"]] as const).map(([mode, text]) => (
                             <button
                                 key={mode}
                                 type="button"
@@ -147,8 +147,8 @@ function splitContent(text: string): Segment[] {
 
 function splitNonFoldContent(text: string): Segment[] {
     const whole = text.trim();
-    // 带脚本的生成页必须放进可执行脚本的隔离 iframe；Markdown 路径会为安全
-    // 删除 script，正是剧情页 HTML 看起来“不能交互”的原因。
+    // 帶指令碼的生成頁必須放進可執行指令碼的隔離 iframe；Markdown 路徑會為安全
+    // 刪除 script，正是劇情頁 HTML 看起來“不能互動”的原因。
     if (whole && /<script\b/i.test(whole)) {
         return [{ type: "html-page", content: whole }];
     }
@@ -234,8 +234,8 @@ function MarkdownSegment({
         let voiceIndex = 0;
         const voicePrepared = voiceIdPrefix
             ? content.replace(/「([^」\n]+)」|⌈([^⌈⌋]+)⌋|“([^“”\n]+)”/g, (_whole, standardInner: string | undefined, legacyInner: string | undefined, curlyInner: string | undefined) => {
-                // “……”按剧情格式约定是环境音效（非人声），不配语音按钮；
-                // 其余“……”对白作为兼容识别，同样可点按朗读
+                // “……”按劇情格式約定是環境音效（非人聲），不配語音按鈕；
+                // 其餘“……”對白作為相容識別，同樣可點按朗讀
                 if (curlyInner != null && /^[…．.。・~～！!？?\s]+$/.test(curlyInner)) return _whole;
                 const parsed = legacyInner == null
                     ? { text: (standardInner ?? curlyInner ?? "").trim(), speaker: undefined }
@@ -246,11 +246,11 @@ function MarkdownSegment({
                 const speakerAttr = parsed.speaker
                     ? ` data-story-voice-speaker="${escapeHtmlAttribute(encodeURIComponent(parsed.speaker))}"`
                     : "";
-                // 播放态不参与 HTML 生成（高亮与按钮状态由下方 DOM effect 切换）：
-                // 朗读逐句切换时不再重跑整条 markdown/regex 管线，万字正文也不会卡死
+                // 播放態不參與 HTML 生成（高亮與按鈕狀態由下方 DOM effect 切換）：
+                // 朗讀逐句切換時不再重跑整條 markdown/regex 管線，萬字正文也不會卡死
                 voicePlaceholders.push({
                     token,
-                    html: `<span class="story-voice-segment" data-story-voice-segment="${escapeHtmlAttribute(id)}" data-story-voice-text="${escapeHtmlAttribute(encodeURIComponent(parsed.text))}"${speakerAttr}>「${escapeHtmlAttribute(parsed.text)}」<button type="button" class="story-voice-play" data-story-voice-play="${escapeHtmlAttribute(id)}" aria-label="朗读这句对白" title="播放"><span aria-hidden="true">▶</span></button></span>`,
+                    html: `<span class="story-voice-segment" data-story-voice-segment="${escapeHtmlAttribute(id)}" data-story-voice-text="${escapeHtmlAttribute(encodeURIComponent(parsed.text))}"${speakerAttr}>「${escapeHtmlAttribute(parsed.text)}」<button type="button" class="story-voice-play" data-story-voice-play="${escapeHtmlAttribute(id)}" aria-label="朗讀這句對白" title="播放"><span aria-hidden="true">▶</span></button></span>`,
                 });
                 return token;
             })
@@ -265,16 +265,16 @@ function MarkdownSegment({
             return token;
         });
 
-        // 允许直接渲染用户定义的任意 <story_xxxx> 标签并支持其内部的 HTML
-        // 此处不再强制转义替换，而是让它们作为合法的 HTML 标签保留下来。
-        // 为了防止它们在后续被 sanitize 掉，我们需要把它们暂时替换为特殊占位符，
-        // 等 sanitize 完毕后再还原。
+        // 允許直接渲染使用者定義的任意 <story_xxxx> 標籤並支援其內部的 HTML
+        // 此處不再強制轉義替換，而是讓它們作為合法的 HTML 標籤保留下來。
+        // 為了防止它們在後續被 sanitize 掉，我們需要把它們暫時替換為特殊佔位符，
+        // 等 sanitize 完畢後再還原。
         let customTagsPrepared = scenePrepared;
         const customTagPlaceholders: Array<{ token: string; html: string }> = [];
         
         customTagsPrepared = customTagsPrepared.replace(/<(story_[a-zA-Z0-9_-]+)([^>]*)>([\s\S]*?)<\/\1>/g, (wholeMatch, tagName, attrs, innerHTML) => {
             const token = `STORYCUSTOMTAGPLACEHOLDER${customTagPlaceholders.length}END`;
-            // 不转义 innerHTML，允许用户在方案里直接写 <div class="..."> 等 HTML
+            // 不轉義 innerHTML，允許使用者在方案裡直接寫 <div class="..."> 等 HTML
             customTagPlaceholders.push({
                 token,
                 html: `<${tagName}${attrs}>${innerHTML}</${tagName}>`,
@@ -306,9 +306,9 @@ function MarkdownSegment({
         //    No DOMPurify — regex-processed HTML is user-configured and trusted
         let clean = rawHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
 
-        // 2.5 单换行(<br>)后的行也做首行缩进：CSS text-indent 只作用于段落首行，
-        //     标准的 each-line 关键字浏览器均未实现，这里在每个 <br> 后插入
-        //     2em 占位符模拟；折叠块/系统消息内由 CSS 把占位符宽度归零
+        // 2.5 單換行(<br>)後的行也做首行縮排：CSS text-indent 只作用於段落首行，
+        //     標準的 each-line 關鍵字瀏覽器均未實現，這裡在每個 <br> 後插入
+        //     2em 佔位符模擬；摺疊塊/系統訊息內由 CSS 把佔位符寬度歸零
         clean = clean.replace(/<br\s*\/?>/gi, '<br><span class="story-br-indent"></span>');
 
         // 3. Scope <style> blocks to prevent CSS leaking
@@ -335,8 +335,8 @@ function MarkdownSegment({
         return trimmed;
     }, [content, scopeClass, voiceIdPrefix]);
 
-    // 朗读高亮：直接改 DOM，播放状态变化不再重建整段 innerHTML；
-    // 长正文连续朗读时避免反复重排导致页面卡死
+    // 朗讀高亮：直接改 DOM，播放狀態變化不再重建整段 innerHTML；
+    // 長正文連續朗讀時避免反覆重排導致頁面卡死
     const rootRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const root = rootRef.current;
@@ -345,7 +345,7 @@ function MarkdownSegment({
             element.classList.remove("is-playing");
             const button = element.querySelector<HTMLElement>(".story-voice-play");
             if (button) {
-                button.setAttribute("aria-label", "朗读这句对白");
+                button.setAttribute("aria-label", "朗讀這句對白");
                 button.setAttribute("title", "播放");
                 const label = button.querySelector("span");
                 if (label) label.textContent = "▶";
@@ -358,7 +358,7 @@ function MarkdownSegment({
         active.classList.add("is-playing");
         const button = active.querySelector<HTMLElement>(".story-voice-play");
         if (button) {
-            button.setAttribute("aria-label", "停止朗读");
+            button.setAttribute("aria-label", "停止朗讀");
             button.setAttribute("title", "停止");
             const label = button.querySelector("span");
             if (label) label.textContent = "■";
@@ -432,24 +432,24 @@ function HtmlPageSegment({ html, onOptionSelect, htmlPageMode, serifIframeFallba
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const [height, setHeight] = useState(0);
     const contained = htmlPageMode === "contained";
-    // 高度反馈环检测：生成页里的 100vh/calc(100vh±x) 元素会随 iframe 高度一起
-    // 变高（vh 以 iframe 视口为基准），测量→加高→再测量会无限增长，页面被
-    // 每帧重排（拉到底时贴底逻辑还会跟着每帧强制滚动）。连续多次等步幅递增
-    // 视为反馈环，锁住当前高度；内容真正变矮时解锁。
+    // 高度反饋環檢測：生成頁裡的 100vh/calc(100vh±x) 元素會隨 iframe 高度一起
+    // 變高（vh 以 iframe 視口為基準），測量→加高→再測量會無限增長，頁面被
+    // 每幀重排（拉到底時貼底邏輯還會跟著每幀強制滾動）。連續多次等步幅遞增
+    // 視為反饋環，鎖住當前高度；內容真正變矮時解鎖。
     const recentHeightsRef = useRef<{ h: number; t: number }[]>([]);
     const feedbackLockRef = useRef<number | null>(null);
 
     const srcDoc = useMemo(() => {
-        // 高度桥接：照搬黑市剧场那套"按构造稳定"的做法——getBoundingClientRect 测真实
-        // 内容、能缩回去；MutationObserver + 一堆事件捕捉任何变化(自定义按钮也行)；
-        // body 高=内容高，父层改 iframe 高不反馈到内容 → 测出不变 → 天然不循环。
-        // iframe 内部永远不滚（iOS 对 iframe 内部文档滚动的手势支持不可靠，生成页里的
-        // fixed/100vh 元素会让整页划不动）；contained 模式改由外层同文档 div 滚动。
-        // height:auto 把生成页常见的 height:100vh 压回内容高，保证测量与手势链正确。
+        // 高度橋接：照搬黑市劇場那套"按構造穩定"的做法——getBoundingClientRect 測真實
+        // 內容、能縮回去；MutationObserver + 一堆事件捕捉任何變化(自定義按鈕也行)；
+        // body 高=內容高，父層改 iframe 高不反饋到內容 → 測出不變 → 天然不迴圈。
+        // iframe 內部永遠不滾（iOS 對 iframe 內部文件滾動的手勢支援不可靠，生成頁裡的
+        // fixed/100vh 元素會讓整頁劃不動）；contained 模式改由外層同文檔 div 滾動。
+        // height:auto 把生成頁常見的 height:100vh 壓回內容高，保證測量與手勢鏈正確。
         const bridge = `<style>html,body{overflow:hidden!important;height:auto!important;min-height:0!important}</style><script>(function(){function measure(){var b=document.body;if(!b)return 0;if(window.innerWidth<50)return 0;var br=b.getBoundingClientRect();var h=Math.max(br.height,b.scrollHeight||0);for(var i=0;i<b.children.length;i++){var c=b.children[i];var r=c.getBoundingClientRect();if(r.width||r.height)h=Math.max(h,r.bottom-br.top,c.scrollHeight||0)}return Math.ceil(h)}var animCount=0,animUntil=0;function isAnim(){return animCount>0&&Date.now()<animUntil}function animStart(){animCount++;animUntil=Date.now()+2000;schedule()}function animStop(){if(animCount>0)animCount--;schedule()}function send(){var h=measure();if(!h)return;window.parent.postMessage({type:"_rhr",h:h,anim:isAnim()},"*")}function schedule(){requestAnimationFrame(function(){send();requestAnimationFrame(send)})}window.addEventListener("load",schedule);window.addEventListener("resize",schedule);document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&e.target.closest("[data-action]");if(t){var a=t.getAttribute("data-action");if(a){e.preventDefault();e.stopPropagation();window.parent.postMessage({type:"_rhr_opt",text:a},"*")}}window.parent.postMessage({type:"_rhr_act"},"*");schedule()},true);document.addEventListener("toggle",function(){window.parent.postMessage({type:"_rhr_act"},"*");schedule()},true);document.addEventListener("transitionrun",animStart,true);document.addEventListener("transitionend",animStop,true);document.addEventListener("transitioncancel",animStop,true);document.addEventListener("animationstart",animStart,true);document.addEventListener("animationend",animStop,true);document.addEventListener("animationcancel",animStop,true);if(window.MutationObserver)new MutationObserver(schedule).observe(document.documentElement,{attributes:true,childList:true,subtree:true,characterData:true});if(window.ResizeObserver){var ro=new ResizeObserver(schedule);ro.observe(document.documentElement);if(document.body)ro.observe(document.body)}setTimeout(send,80);setTimeout(send,500);setTimeout(send,1600)})();<\/script>`;
-        // 默认字体兜底：iframe 是独立文档，继承不到剧情页的宋体（--story-font），
-        // UA 默认是无衬线（iOS 苹方）。把宋体默认值注入到文档最前面——生成页
-        // 自己声明的 font-family 在后面，仍会覆盖这里，只兜底不强制。
+        // 預設字型兜底：iframe 是獨立文件，繼承不到劇情頁的宋體（--story-font），
+        // UA 預設是無襯線（iOS 蘋方）。把宋體預設值注入到文件最前面——生成頁
+        // 自己宣告的 font-family 在後面，仍會覆蓋這裡，只兜底不強制。
         const fontFallback = `<style>@font-face{font-family:"Noto Serif SC";src:url("/fonts/interview/noto-serif-sc.woff2") format("woff2");font-weight:300 900;font-display:swap}body{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif}</style>`;
         let h = html;
         // Convert basic markdown inside hidden data divs
@@ -462,7 +462,7 @@ function HtmlPageSegment({ html, onOptionSelect, htmlPageMode, serifIframeFallba
         );
         // Patch template JS: .textContent → .innerHTML so <strong>/<em> tags are preserved
         h = h.replace(/\.textContent\.trim\(\)/g, ".innerHTML.trim()");
-        // 字体兜底放到文档最前，保证生成页自己的样式能覆盖它（仅剧情模式启用）
+        // 字型兜底放到文件最前，保證生成頁自己的樣式能覆蓋它（僅劇情模式啟用）
         if (serifIframeFallback) h = fontFallback + h;
         if (h.includes("</body>")) h = h.replace("</body>", bridge + "</body>");
         else h = h + bridge;
@@ -473,8 +473,8 @@ function HtmlPageSegment({ html, onOptionSelect, htmlPageMode, serifIframeFallba
         const handler = (e: MessageEvent) => {
             if (!e.data || typeof e.data !== "object") return;
             if (iframeRef.current && e.source !== iframeRef.current.contentWindow) return;
-            // 用户在生成页里点了一下：手风琴展开、折叠这类高度暴涨是人主动触发的，
-            // 不可能是 vh 自激（那个跟交互无关）。清掉锁与采样窗口，让随后的增高照常生效。
+            // 使用者在生成頁裡點了一下：手風琴展開、摺疊這類高度暴漲是人主動觸發的，
+            // 不可能是 vh 自激（那個跟互動無關）。清掉鎖與取樣視窗，讓隨後的增高照常生效。
             if (e.data.type === "_rhr_act") {
                 feedbackLockRef.current = null;
                 recentHeightsRef.current = [];
@@ -488,26 +488,26 @@ function HtmlPageSegment({ html, onOptionSelect, htmlPageMode, serifIframeFallba
                         feedbackLockRef.current = null;
                         recentHeightsRef.current = [];
                     } else {
-                        return; // 锁定期间忽略继续增高的测量
+                        return; // 鎖定期間忽略繼續增高的測量
                     }
                 }
-                // CSS 过渡/动画进行中：内容每帧变高，形状和 vh 自激一模一样（连续小步递增），
-                // 但它会随缓动曲线收敛。拿这些帧去做 runaway 判定必然误伤——一个 0.55s 的
-                // max-height 过渡刚跑 6 帧（约 100ms）就会被判失控并锁死高度。
-                // 直接跟随测量值，并清空窗口，免得过渡前后的样本被拼成一次假阳性。
+                // CSS 過渡/動畫進行中：內容每幀變高，形狀和 vh 自激一模一樣（連續小步遞增），
+                // 但它會隨緩動曲線收斂。拿這些幀去做 runaway 判定必然誤傷——一個 0.55s 的
+                // max-height 過渡剛跑 6 幀（約 100ms）就會被判失控並鎖死高度。
+                // 直接跟隨測量值，並清空視窗，免得過渡前後的樣本被拼成一次假陽性。
                 if (e.data.anim === true) {
                     recentHeightsRef.current = [];
                     setHeight(next);
                     return;
                 }
                 const recent = recentHeightsRef.current;
-                // 桥每次变化会连发多条相同高度的消息，去重后再进窗口
+                // 橋每次變化會連發多條相同高度的訊息，去重後再進視窗
                 if (recent.length === 0 || recent[recent.length - 1].h !== next) {
                     recent.push({ h: next, t: Date.now() });
                     if (recent.length > 6) recent.shift();
                 }
-                // 1.2s 内连续 6 次小步幅递增 → 判定为 vh 反馈环（图片逐张加载等
-                // 正常增高没有这么高的频率）
+                // 1.2s 內連續 6 次小步幅遞增 → 判定為 vh 反饋環（圖片逐張載入等
+                // 正常增高沒有這麼高的頻率）
                 const isRunaway = recent.length === 6
                     && recent[5].t - recent[0].t < 1200
                     && recent.every((v, i) => {
@@ -516,9 +516,9 @@ function HtmlPageSegment({ html, onOptionSelect, htmlPageMode, serifIframeFallba
                         return step > 0 && step < 400;
                     });
                 if (isRunaway) {
-                    // vh 内容想占满视口，锁一个接近整屏的稳定高度而不是初始小值。
-                    // .story-stage 只有剧情模式有；栖所等场景退到外层滚动容器，
-                    // 再退到整屏——拿整屏当视口会锁出一个比容器还高的值。
+                    // vh 內容想佔滿視口，鎖一個接近整屏的穩定高度而不是初始小值。
+                    // .story-stage 只有劇情模式有；棲所等場景退到外層滾動容器，
+                    // 再退到整屏——拿整屏當視口會鎖出一個比容器還高的值。
                     const viewport = iframeRef.current?.closest(".story-stage")?.clientHeight
                         || iframeRef.current?.parentElement?.clientHeight
                         || (typeof window !== "undefined" ? window.innerHeight : 600);
@@ -555,8 +555,8 @@ function HtmlPageSegment({ html, onOptionSelect, htmlPageMode, serifIframeFallba
 
     if (!contained) return frame;
 
-    // contained：iframe 按内容全高撑开，滚动交给这个同文档的外层容器
-    // （iOS 上 iframe 内部滚动手势不可靠，同文档滚动器则始终可靠）
+    // contained：iframe 按內容全高撐開，滾動交給這個同文檔的外層容器
+    // （iOS 上 iframe 內部滾動手勢不可靠，同文檔滾動器則始終可靠）
     return (
         <div style={{
             maxHeight: "min(68dvh, 560px)",
@@ -577,7 +577,7 @@ export interface StoryHtmlRendererProps {
     messageId: string;
     onOptionSelect?: (text: string) => void;
     htmlPageMode?: "auto" | "contained";
-    /** 剧情模式：给 iframe 生成页注入宋体默认字体兜底 */
+    /** 劇情模式：給 iframe 生成頁注入宋體預設字型兜底 */
     serifIframeFallback?: boolean;
     onVoicePlay?: (segment: StoryVoiceSegment) => void;
     playingVoiceSegmentId?: string | null;
@@ -607,13 +607,13 @@ function StoryHtmlRendererInner({ content, messageId, onOptionSelect, htmlPageMo
                             : null;
                     const tailRenderHtml = tailKind === "status" ? statusRenderHtml : tailKind === "theater" ? theaterRenderHtml : "";
                     return (
-                        <StoryFoldBlock key={`fold-${i}`} label={tailKind === "status" ? "状态栏" : tailKind === "theater" ? "小剧场" : seg.label} content={seg.content} scopeClass={scopeClass}>
+                        <StoryFoldBlock key={`fold-${i}`} label={tailKind === "status" ? "狀態列" : tailKind === "theater" ? "小劇場" : seg.label} content={seg.content} scopeClass={scopeClass}>
                             {tailKind && tailRenderHtml ? (
                                 <CustomStatusFrame
                                     html={tailRenderHtml}
                                     raw={seg.content}
                                     kind={tailKind}
-                                    title={tailKind === "status" ? "剧情状态栏" : "剧情小剧场"}
+                                    title={tailKind === "status" ? "劇情狀態列" : "劇情小劇場"}
                                 />
                             ) : splitContent(seg.content).map((innerSeg, innerIndex) => {
                                 if (innerSeg.type === "html-page") {

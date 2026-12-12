@@ -1,7 +1,7 @@
 "use client";
 
-// 管理中心（仅管理员可见）：举报队列 / 应用审核 / 用户管理。
-// 依赖 docs/moderation-supabase.sql（role 列 + content_reports 表）。
+// 管理中心（僅管理員可見）：舉報佇列 / 應用稽核 / 使用者管理。
+// 依賴 docs/moderation-supabase.sql（role 列 + content_reports 表）。
 
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, RefreshCw, Search, ShieldCheck } from "lucide-react";
@@ -27,11 +27,11 @@ import {
 } from "@/lib/resource-hub-review";
 
 const TYPE_LABELS: Record<string, string> = {
-  market_app: "市场APP",
-  game: "游戏",
-  game_comment: "游戏评论",
-  online_doc: "联机云内容",
-  online_room: "联机房间",
+  market_app: "市場APP",
+  game: "遊戲",
+  game_comment: "遊戲評論",
+  online_doc: "聯機雲內容",
+  online_room: "聯機房間",
 };
 
 type Tab = "reports" | "review" | "share" | "users";
@@ -42,7 +42,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
   const [tab, setTab] = useState<Tab>("reports");
   const notice = useCallback((msg: string) => onNotice?.(msg), [onNotice]);
 
-  // ── 举报队列 ──
+  // ── 舉報佇列 ──
   const [reportStatus, setReportStatus] = useState<"pending" | "resolved" | "dismissed">("pending");
   const [reports, setReports] = useState<ContentReport[]>([]);
   const [reportsLoading, setReportsLoading] = useState(false);
@@ -54,7 +54,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     try {
       setReports(await fetchReports(status));
     } catch (err) {
-      notice(err instanceof Error ? err.message : "举报列表加载失败");
+      notice(err instanceof Error ? err.message : "舉報列表載入失敗");
     } finally {
       setReportsLoading(false);
     }
@@ -71,7 +71,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
       notice(successText);
       await loadReports(reportStatus);
     } catch (err) {
-      notice(err instanceof Error ? err.message : "操作失败");
+      notice(err instanceof Error ? err.message : "操作失敗");
     } finally {
       setBusyIds(current => {
         const next = { ...current };
@@ -81,7 +81,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     }
   };
 
-  // ── 应用审核 ──
+  // ── 應用稽核 ──
   const [reviewItems, setReviewItems] = useState<CustomAppMarketItem[]>([]);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewBusyIds, setReviewBusyIds] = useState<Record<string, boolean>>({});
@@ -91,7 +91,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     try {
       setReviewItems(await fetchCustomAppMarketAdminItems({ adminKey: "", view: "pending" }));
     } catch (err) {
-      notice(err instanceof Error ? err.message : "审核列表加载失败（未开启先审后发时通常为空）");
+      notice(err instanceof Error ? err.message : "稽核列表載入失敗（未開啟先審後發時通常為空）");
       setReviewItems([]);
     } finally {
       setReviewLoading(false);
@@ -106,10 +106,10 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     setReviewBusyIds(current => ({ ...current, [item.id]: true }));
     try {
       await reviewCustomAppMarketItem({ adminKey: "", id: item.id, action });
-      notice(action === "approve" ? `已通过「${item.name}」` : `已驳回「${item.name}」`);
+      notice(action === "approve" ? `已通過「${item.name}」` : `已駁回「${item.name}」`);
       await loadReviewItems();
     } catch (err) {
-      notice(err instanceof Error ? err.message : "审核操作失败");
+      notice(err instanceof Error ? err.message : "稽核操作失敗");
     } finally {
       setReviewBusyIds(current => {
         const next = { ...current };
@@ -119,16 +119,16 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     }
   };
 
-  // ── 集市审核（share 仓库待审投稿；权限由 GitHub 服务端裁决）──
+  // ── 集市稽核（share 倉庫待審投稿；許可權由 GitHub 服務端裁決）──
   const [shareItems, setShareItems] = useState<ShareSubmission[]>([]);
   const [shareLoading, setShareLoading] = useState(false);
-  // 记录正在进行的动作，按钮上好显示「上架中…/拒绝中…」
+  // 記錄正在進行的動作，按鈕上好顯示「上架中…/拒絕中…」
   const [shareBusy, setShareBusy] = useState<Record<number, "approve" | "reject">>({});
   const [shareExpanded, setShareExpanded] = useState<number | null>(null);
   const [shareFiles, setShareFiles] = useState<Record<number, ShareSubmissionFile[] | "loading">>({});
   const [shareRejectFor, setShareRejectFor] = useState<number | null>(null);
   const [shareRejectReason, setShareRejectReason] = useState("");
-  // 自动审核：开关存在资源仓库里，只有对仓库有写权限的人才改得动
+  // 自動稽核：開關存在資源倉庫裡，只有對倉庫有寫許可權的人才改得動
   const [autoApprove, setAutoApproveState] = useState(false);
   const [canManageRepo, setCanManageRepo] = useState(false);
   const [autoApproveBusy, setAutoApproveBusy] = useState(false);
@@ -138,7 +138,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     try {
       setShareItems(await listShareSubmissions());
     } catch (err) {
-      notice(err instanceof Error ? err.message : "投稿列表加载失败");
+      notice(err instanceof Error ? err.message : "投稿列表載入失敗");
       setShareItems([]);
     } finally {
       setShareLoading(false);
@@ -169,9 +169,9 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     try {
       await setAutoApprove(next);
       setAutoApproveState(next);
-      onNotice?.(next ? "已开启自动审核：新投稿会直接上架" : "已关闭自动审核：新投稿重新排队等人工");
+      onNotice?.(next ? "已開啟自動稽核：新投稿會直接上架" : "已關閉自動稽核：新投稿重新排隊等人工");
     } catch (error) {
-      onNotice?.(error instanceof Error ? error.message : "改不动这个开关（需要资源仓库的写权限）");
+      onNotice?.(error instanceof Error ? error.message : "改不動這個開關（需要資源倉庫的寫許可權）");
     } finally {
       setAutoApproveBusy(false);
     }
@@ -183,14 +183,14 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     if (!shareFiles[item.number]) {
       setShareFiles(current => ({ ...current, [item.number]: "loading" }));
       try {
-        // 找回申请的证明材料在私有保管库里，走专用读取；普通投稿读 PR 文件
+        // 找回申請的證明材料在私有保管庫裡，走專用讀取；普通投稿讀 PR 檔案
         const claim = parseShareClaim(item);
         const files = claim
           ? await fetchClaimProofFiles(item.number, claim)
           : await fetchShareSubmissionFiles(item.number);
         setShareFiles(current => ({ ...current, [item.number]: files }));
       } catch (err) {
-        notice(err instanceof Error ? err.message : "内容加载失败");
+        notice(err instanceof Error ? err.message : "內容載入失敗");
         setShareFiles(current => { const next = { ...current }; delete next[item.number]; return next; });
       }
     }
@@ -200,31 +200,31 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     setShareBusy(current => ({ ...current, [item.number]: action }));
     try {
       if (action === "approve") {
-        // 找回申请是特殊 PR：通过=改写 .owner 并关闭，绝不合并（证明材料不进仓库）
+        // 找回申請是特殊 PR：通過=改寫 .owner 並關閉，絕不合並（證明材料不進倉庫）
         const claim = parseShareClaim(item);
         if (claim) {
           await approveShareClaim(item.number, claim);
-          notice(`已通过找回申请，「${claim.entryPath.split("/").pop()}」的所有权已重绑给 ${claim.nickname}`);
+          notice(`已通過找回申請，「${claim.entryPath.split("/").pop()}」的所有權已重綁給 ${claim.nickname}`);
         } else {
           await approveShareSubmission(item.number);
-          notice(`已上架「${item.title}」（CDN 缓存刷新后集市可见）`);
+          notice(`已上架「${item.title}」（CDN 快取重新整理後集市可見）`);
         }
       } else {
         await rejectShareSubmission(item.number, reason);
-        notice(`已拒绝「${item.title}」`);
+        notice(`已拒絕「${item.title}」`);
       }
       setShareExpanded(null);
       setShareRejectFor(null);
       setShareRejectReason("");
       await loadShareItems();
     } catch (err) {
-      notice(err instanceof Error ? err.message : "操作失败");
+      notice(err instanceof Error ? err.message : "操作失敗");
     } finally {
       setShareBusy(current => { const next = { ...current }; delete next[item.number]; return next; });
     }
   };
 
-  // ── 用户管理 ──
+  // ── 使用者管理 ──
   const [userQuery, setUserQuery] = useState("");
   const [foundUser, setFoundUser] = useState<FoundUser | null>(null);
   const [userSearched, setUserSearched] = useState(false);
@@ -239,7 +239,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
       setFoundUser((data.user as FoundUser | null) ?? null);
       setUserSearched(true);
     } catch (err) {
-      notice(err instanceof Error ? err.message : "查询失败");
+      notice(err instanceof Error ? err.message : "查詢失敗");
     } finally {
       setUserBusy(false);
     }
@@ -250,10 +250,10 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     try {
       const banning = user.status !== "disabled";
       await moderationApi({ action: banning ? "banUser" : "unbanUser", userId: user.id });
-      notice(banning ? `已封禁 @${user.username}（无法再登录）` : `已解封 @${user.username}`);
+      notice(banning ? `已封禁 @${user.username}（無法再登入）` : `已解封 @${user.username}`);
       setFoundUser({ ...user, status: banning ? "disabled" : "active" });
     } catch (err) {
-      notice(err instanceof Error ? err.message : "操作失败");
+      notice(err instanceof Error ? err.message : "操作失敗");
     } finally {
       setUserBusy(false);
     }
@@ -290,10 +290,10 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
   return (
     <div style={{ padding: "4px 2px 24px" }}>
       <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-        <button type="button" style={segStyle(tab === "reports")} onClick={() => setTab("reports")}>举报队列</button>
-        <button type="button" style={segStyle(tab === "review")} onClick={() => setTab("review")}>应用审核</button>
-        <button type="button" style={segStyle(tab === "share")} onClick={() => setTab("share")}>集市审核</button>
-        <button type="button" style={segStyle(tab === "users")} onClick={() => setTab("users")}>用户管理</button>
+        <button type="button" style={segStyle(tab === "reports")} onClick={() => setTab("reports")}>舉報佇列</button>
+        <button type="button" style={segStyle(tab === "review")} onClick={() => setTab("review")}>應用稽核</button>
+        <button type="button" style={segStyle(tab === "share")} onClick={() => setTab("share")}>集市稽核</button>
+        <button type="button" style={segStyle(tab === "users")} onClick={() => setTab("users")}>使用者管理</button>
       </div>
 
       {tab === "reports" ? (
@@ -301,26 +301,26 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
           <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 12 }}>
             {(["pending", "resolved", "dismissed"] as const).map(status => (
               <button key={status} type="button" style={segStyle(reportStatus === status)} onClick={() => setReportStatus(status)}>
-                {status === "pending" ? "待处理" : status === "resolved" ? "已处理" : "已驳回"}
+                {status === "pending" ? "待處理" : status === "resolved" ? "已處理" : "已駁回"}
               </button>
             ))}
             <button type="button" style={{ ...btnStyle, marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 4 }} onClick={() => void loadReports(reportStatus)}>
-              <RefreshCw size={12} />刷新
+              <RefreshCw size={12} />重新整理
             </button>
           </div>
-          {reportsLoading ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 加载中…</p> : null}
-          {!reportsLoading && reports.length === 0 ? <p style={subStyle}>没有{reportStatus === "pending" ? "待处理的" : ""}举报。</p> : null}
+          {reportsLoading ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 載入中…</p> : null}
+          {!reportsLoading && reports.length === 0 ? <p style={subStyle}>沒有{reportStatus === "pending" ? "待處理的" : ""}舉報。</p> : null}
           {reports.map(report => (
             <div key={report.id} style={cardStyle}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                 <strong style={{ fontSize: 12.5 }}>[{TYPE_LABELS[report.contentType] ?? report.contentType}] {report.contentOwnerName || "未知作者"}</strong>
                 <span style={subStyle}>{new Date(report.createdAt).toLocaleString()}</span>
               </div>
-              <div style={{ margin: "4px 0", wordBreak: "break-all" }}>{report.contentPreview || "（无内容摘要）"}</div>
-              <div style={subStyle}>举报人：{report.reporterName}{report.reason ? ` · 理由：${report.reason}` : ""}</div>
+              <div style={{ margin: "4px 0", wordBreak: "break-all" }}>{report.contentPreview || "（無內容摘要）"}</div>
+              <div style={subStyle}>舉報人：{report.reporterName}{report.reason ? ` · 理由：${report.reason}` : ""}</div>
               {report.status === "pending" ? (
                 <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                  <button type="button" style={dangerBtn} disabled={busyIds[report.id]} onClick={() => setConfirmAction({ kind: "takedown", report })}>下架内容</button>
+                  <button type="button" style={dangerBtn} disabled={busyIds[report.id]} onClick={() => setConfirmAction({ kind: "takedown", report })}>下架內容</button>
                   {report.contentOwnerId ? (
                     <button type="button" style={dangerBtn} disabled={busyIds[report.id]} onClick={() => setConfirmAction({ kind: "ban", report })}>封禁作者</button>
                   ) : null}
@@ -328,8 +328,8 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
                     type="button"
                     style={btnStyle}
                     disabled={busyIds[report.id]}
-                    onClick={() => void runReportAction(report, { action: "dismiss", reportId: report.id }, "已驳回举报")}
-                  >驳回</button>
+                    onClick={() => void runReportAction(report, { action: "dismiss", reportId: report.id }, "已駁回舉報")}
+                  >駁回</button>
                 </div>
               ) : (
                 <div style={{ ...subStyle, marginTop: 6 }}>
@@ -344,22 +344,22 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
       {tab === "review" ? (
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <span style={subStyle}>待审核的市场 APP（需环境变量 APP_MARKET_REVIEW_ENABLED=true 开启先审后发）</span>
-            <button type="button" style={{ ...btnStyle, display: "inline-flex", alignItems: "center", gap: 4 }} onClick={() => void loadReviewItems()}><RefreshCw size={12} />刷新</button>
+            <span style={subStyle}>待稽核的市場 APP（需環境變數 APP_MARKET_REVIEW_ENABLED=true 開啟先審後發）</span>
+            <button type="button" style={{ ...btnStyle, display: "inline-flex", alignItems: "center", gap: 4 }} onClick={() => void loadReviewItems()}><RefreshCw size={12} />重新整理</button>
           </div>
-          {reviewLoading ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 加载中…</p> : null}
-          {!reviewLoading && reviewItems.length === 0 ? <p style={subStyle}>没有待审核的 APP。</p> : null}
+          {reviewLoading ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 載入中…</p> : null}
+          {!reviewLoading && reviewItems.length === 0 ? <p style={subStyle}>沒有待稽核的 APP。</p> : null}
           {reviewItems.map(item => (
             <div key={item.id} style={cardStyle}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                 <strong>{item.name} <span style={subStyle}>v{item.version}</span></strong>
                 <span style={subStyle}>{item.authorName}</span>
               </div>
-              <div style={{ margin: "4px 0" }}>{item.description || "（无简介）"}</div>
-              <div style={subStyle}>权限：{item.permissions.length > 0 ? item.permissions.join(", ") : "无"}</div>
+              <div style={{ margin: "4px 0" }}>{item.description || "（無簡介）"}</div>
+              <div style={subStyle}>許可權：{item.permissions.length > 0 ? item.permissions.join(", ") : "無"}</div>
               <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                <button type="button" style={btnStyle} disabled={reviewBusyIds[item.id]} onClick={() => void reviewApp(item, "approve")}>通过</button>
-                <button type="button" style={dangerBtn} disabled={reviewBusyIds[item.id]} onClick={() => void reviewApp(item, "reject")}>驳回</button>
+                <button type="button" style={btnStyle} disabled={reviewBusyIds[item.id]} onClick={() => void reviewApp(item, "approve")}>通過</button>
+                <button type="button" style={dangerBtn} disabled={reviewBusyIds[item.id]} onClick={() => void reviewApp(item, "reject")}>駁回</button>
               </div>
             </div>
           ))}
@@ -369,15 +369,15 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
       {tab === "share" ? (
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <span style={subStyle}>待审投稿（通过=上架）与找回申请（通过=所有权重绑，证明材料在「查看内容」里）</span>
-            <button type="button" style={{ ...btnStyle, display: "inline-flex", alignItems: "center", gap: 4 }} onClick={() => void loadShareItems()}><RefreshCw size={12} />刷新</button>
+            <span style={subStyle}>待審投稿（通過=上架）與找回申請（通過=所有權重綁，證明材料在「檢視內容」裡）</span>
+            <button type="button" style={{ ...btnStyle, display: "inline-flex", alignItems: "center", gap: 4 }} onClick={() => void loadShareItems()}><RefreshCw size={12} />重新整理</button>
           </div>
           {canManageRepo ? (
             <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", marginBottom: 12, borderRadius: 12, background: "var(--surface-inset, rgba(0,0,0,.03))" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>自动审核</div>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>自動稽核</div>
                 <div style={{ ...subStyle, marginTop: 2 }}>
-                  开启后新投稿直接上架、不再排队。任何人传的东西都会立刻公开，只能事后下架。
+                  開啟後新投稿直接上架、不再排隊。任何人傳的東西都會立刻公開，只能事後下架。
                 </div>
               </div>
               {autoApproveBusy
@@ -385,8 +385,8 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
                 : <Toggle checked={autoApprove} onChange={next => void toggleAutoApprove(next)} />}
             </div>
           ) : null}
-          {shareLoading ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 加载中…</p> : null}
-          {!shareLoading && shareItems.length === 0 ? <p style={subStyle}>没有待审核的投稿。</p> : null}
+          {shareLoading ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 載入中…</p> : null}
+          {!shareLoading && shareItems.length === 0 ? <p style={subStyle}>沒有待稽核的投稿。</p> : null}
           {shareItems.map(item => {
             const files = shareFiles[item.number];
             const expanded = shareExpanded === item.number;
@@ -396,10 +396,10 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
                   <strong style={{ fontSize: 12.5 }}>{item.title}</strong>
                   <span style={subStyle}>{new Date(item.createdAt).toLocaleString()}</span>
                 </div>
-                <div style={subStyle}>提交账号：{item.author}</div>
+                <div style={subStyle}>提交賬號：{item.author}</div>
                 {item.body ? <div style={{ margin: "4px 0", whiteSpace: "pre-wrap", wordBreak: "break-all", fontSize: 12 }}>{item.body}</div> : null}
 
-                {expanded && files === "loading" ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 内容加载中…</p> : null}
+                {expanded && files === "loading" ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 內容載入中…</p> : null}
                 {expanded && Array.isArray(files) ? (
                   <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 6 }}>
                     {files.map(file => (
@@ -423,33 +423,33 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
                     <input
                       value={shareRejectReason}
                       onChange={event => setShareRejectReason(event.target.value)}
-                      placeholder="拒绝理由（可选，投稿人可见）"
+                      placeholder="拒絕理由（可選，投稿人可見）"
                       style={{ flex: 1, minWidth: 0, border: "1px solid var(--border-soft, rgba(0,0,0,.1))", borderRadius: 10, padding: "6px 10px", fontSize: 12, background: "var(--surface-inset, rgba(0,0,0,.03))", color: "inherit", outline: "none" }}
                     />
                     <button type="button" style={dangerBtn} disabled={!!shareBusy[item.number]} onClick={() => void runShareAction(item, "reject", shareRejectReason)}>
                       {shareBusy[item.number] === "reject"
-                        ? <><Loader2 size={12} className="animate-spin" style={{ verticalAlign: -2 }} /> 拒绝中…</>
-                        : "确认拒绝"}
+                        ? <><Loader2 size={12} className="animate-spin" style={{ verticalAlign: -2 }} /> 拒絕中…</>
+                        : "確認拒絕"}
                     </button>
                     <button type="button" style={btnStyle} onClick={() => { setShareRejectFor(null); setShareRejectReason(""); }}>取消</button>
                   </div>
                 ) : (
                   <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                     <button type="button" style={btnStyle} disabled={!!shareBusy[item.number]} onClick={() => void toggleShareDetail(item)}>
-                      {expanded ? "收起内容" : "查看内容"}
+                      {expanded ? "收起內容" : "檢視內容"}
                     </button>
                     <button type="button" style={btnStyle} disabled={!!shareBusy[item.number]} onClick={() => void runShareAction(item, "approve")}>
                       {shareBusy[item.number] === "approve"
-                        ? <><Loader2 size={12} className="animate-spin" style={{ verticalAlign: -2 }} /> 处理中…</>
-                        : parseShareClaim(item) ? "通过找回" : "通过并上架"}
+                        ? <><Loader2 size={12} className="animate-spin" style={{ verticalAlign: -2 }} /> 處理中…</>
+                        : parseShareClaim(item) ? "通過找回" : "通過並上架"}
                     </button>
-                    <button type="button" style={dangerBtn} disabled={!!shareBusy[item.number]} onClick={() => setShareRejectFor(item.number)}>拒绝</button>
+                    <button type="button" style={dangerBtn} disabled={!!shareBusy[item.number]} onClick={() => setShareRejectFor(item.number)}>拒絕</button>
                   </div>
                 )}
               </div>
             );
           })}
-          <p style={{ ...subStyle, marginTop: 8 }}>需在资源集市设置（标题栏 ⚙）配置有仓库写权限的 GitHub Token；权限由 GitHub 服务端校验。</p>
+          <p style={{ ...subStyle, marginTop: 8 }}>需在資源集市設定（標題欄 ⚙）配置有倉庫寫許可權的 GitHub Token；許可權由 GitHub 服務端校驗。</p>
         </div>
       ) : null}
 
@@ -460,14 +460,14 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
               value={userQuery}
               onChange={event => setUserQuery(event.target.value)}
               onKeyDown={event => { if (event.key === "Enter") void searchUser(); }}
-              placeholder="输入用户名精确查找"
+              placeholder="輸入使用者名稱精確查詢"
               style={{ flex: 1, minWidth: 0, border: "1px solid var(--border-soft, rgba(0,0,0,.1))", borderRadius: 12, padding: "8px 12px", fontSize: 13, background: "var(--surface-inset, rgba(0,0,0,.03))", color: "inherit", outline: "none" }}
             />
             <button type="button" style={{ ...btnStyle, display: "inline-flex", alignItems: "center", gap: 4 }} disabled={userBusy} onClick={() => void searchUser()}>
-              <Search size={13} />查找
+              <Search size={13} />查詢
             </button>
           </div>
-          {userSearched && !foundUser ? <p style={subStyle}>没有找到该用户名。</p> : null}
+          {userSearched && !foundUser ? <p style={subStyle}>沒有找到該使用者名稱。</p> : null}
           {foundUser ? (
             <div style={cardStyle}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
@@ -481,24 +481,24 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
               </div>
             </div>
           ) : null}
-          <p style={{ ...subStyle, marginTop: 8 }}>封禁后该账号无法登录，发布与联机随之失效；解封即恢复。管理员账号不可被封禁。</p>
+          <p style={{ ...subStyle, marginTop: 8 }}>封禁後該賬號無法登入，釋出與聯機隨之失效；解封即恢復。管理員賬號不可被封禁。</p>
         </div>
       ) : null}
 
       {confirmAction ? (
         <ConfirmDialog
-          title={confirmAction.kind === "takedown" ? "下架内容" : "封禁作者"}
+          title={confirmAction.kind === "takedown" ? "下架內容" : "封禁作者"}
           message={confirmAction.kind === "takedown"
-            ? `确认下架该${TYPE_LABELS[confirmAction.report.contentType] ?? "内容"}？此操作会对所有用户生效。`
-            : `确认封禁作者「${confirmAction.report.contentOwnerName || confirmAction.report.contentOwnerId}」？该账号将无法登录。`}
+            ? `確認下架該${TYPE_LABELS[confirmAction.report.contentType] ?? "內容"}？此操作會對所有使用者生效。`
+            : `確認封禁作者「${confirmAction.report.contentOwnerName || confirmAction.report.contentOwnerId}」？該賬號將無法登入。`}
           variant="danger"
           onConfirm={() => {
             const target = confirmAction;
             setConfirmAction(null);
             if (target.kind === "takedown") {
-              void runReportAction(target.report, { action: "takedown", reportId: target.report.id }, "已下架并结案");
+              void runReportAction(target.report, { action: "takedown", reportId: target.report.id }, "已下架並結案");
             } else {
-              void runReportAction(target.report, { action: "banUser", userId: target.report.contentOwnerId }, `已封禁 ${target.report.contentOwnerName || "该作者"}`);
+              void runReportAction(target.report, { action: "banUser", userId: target.report.contentOwnerId }, `已封禁 ${target.report.contentOwnerName || "該作者"}`);
             }
           }}
           onCancel={() => setConfirmAction(null)}

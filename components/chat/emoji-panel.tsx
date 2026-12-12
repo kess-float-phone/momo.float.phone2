@@ -27,7 +27,7 @@ const EMOJI_CATEGORIES: { name: string; emojis: string[] }[] = [
         ],
     },
     {
-        name: "手势",
+        name: "手勢",
         emojis: [
             "👋", "🤚", "✋", "🖖", "👌", "🤌", "🤏", "✌️", "🤞", "🫰",
             "🤟", "🤘", "🤙", "👈", "👉", "👆", "👇", "☝️", "👍", "👎",
@@ -36,14 +36,14 @@ const EMOJI_CATEGORIES: { name: string; emojis: string[] }[] = [
         ],
     },
     {
-        name: "爱心",
+        name: "愛心",
         emojis: [
             "❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "🤎", "💕",
             "💞", "💓", "💗", "💖", "💘", "💝", "💔", "❤️‍🔥", "💋", "🫀",
         ],
     },
     {
-        name: "动物",
+        name: "動物",
         emojis: [
             "🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐨", "🐯",
             "🦁", "🐮", "🐷", "🐸", "🐵", "🐔", "🐧", "🐦", "🦄", "🐝",
@@ -64,13 +64,13 @@ const EMOJI_CATEGORIES: { name: string; emojis: string[] }[] = [
 
 interface EmojiPanelProps {
     onSelect: (emoji: string) => void;
-    /** 点击「特效」栏的特效表情：以该文本为消息内容直接发送并播放全屏特效 */
+    /** 點選「特效」欄的特效表情：以該文本為訊息內容直接傳送並播放全屏特效 */
     onEffectSend?: (text: string) => void;
 }
 
 export function EmojiPanel({ onSelect, onEffectSend }: EmojiPanelProps) {
     const [emojiCategory, setEmojiCategory] = useState(0);
-    // 特效栏只显示启用中的内置特效；面板挂载时读取一次即可
+    // 特效欄只顯示啟用中的內建特效；面板掛載時讀取一次即可
     const [enabledEffects] = useState(() => {
         if (!onEffectSend) return [];
         const settings = loadBuiltinScreenEffectSettings();
@@ -186,7 +186,7 @@ export function StickerPanel({ onSend, characterId, characterIds }: StickerPanel
             <div className="flex-1 overflow-auto p-2 grid grid-cols-5 gap-1 content-start hide-scrollbar">
                 {!activePack && (
                     <div className="col-span-5 flex items-center justify-center text-[var(--c-text-muted)] ts-12 py-8">
-                        暂无表情包，请在角色设置里上传或绑定。
+                        暫無表情包，請在角色設定裡上傳或繫結。
                     </div>
                 )}
                 {activePack?.stickers.map(sticker => {

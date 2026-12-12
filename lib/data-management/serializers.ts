@@ -224,18 +224,18 @@ export async function deserializeStorageString(value: string, resolver?: MediaRe
   }
 }
 
-// 纯算术估算 UTF-8 字节数：逐字符累加，零内存分配。
-// 旧实现对每条字符串做 JSON.stringify + new Blob 两次全量复制——大库（几百 MB 的
-// base64 媒体串）统计时瞬时内存冲到数据本身的 2~3 倍，移动端 Chrome 直接 OOM 杀页。
-// 统计用途不需要字节级精确，省掉引号/转义的出入无所谓。
-// 导出侧也用它量模块 JSON 的大小——那里同样不能为了一个数字再复制一份几百 MB。
+// 純算術估算 UTF-8 位元組數：逐字元累加，零記憶體分配。
+// 舊實現對每條字串做 JSON.stringify + new Blob 兩次全量複製——大庫（幾百 MB 的
+// base64 媒體串）統計時瞬時記憶體衝到資料本身的 2~3 倍，移動端 Chrome 直接 OOM 殺頁。
+// 統計用途不需要位元組級精確，省掉引號/轉義的出入無所謂。
+// 匯出側也用它量模組 JSON 的大小——那裡同樣不能為了一個數字再複製一份幾百 MB。
 export function utf8Bytes(text: string): number {
   let bytes = 0;
   for (let i = 0; i < text.length; i += 1) {
     const code = text.charCodeAt(i);
     if (code < 0x80) bytes += 1;
     else if (code < 0x800) bytes += 2;
-    else if (code >= 0xd800 && code <= 0xdbff) { bytes += 4; i += 1; } // 代理对 = 4 字节，跳过低位
+    else if (code >= 0xd800 && code <= 0xdbff) { bytes += 4; i += 1; } // 代理對 = 4 位元組，跳過低位
     else bytes += 3;
   }
   return bytes;
@@ -248,7 +248,7 @@ export function estimateValueBytes(value: unknown): number {
   if (value === undefined) return 0;
   if (value === null) return 4;
 
-  if (typeof value === "string") return utf8Bytes(value) + 2; // + 引号
+  if (typeof value === "string") return utf8Bytes(value) + 2; // + 引號
   if (typeof value === "number" || typeof value === "boolean") return String(value).length;
 
   if (Array.isArray(value)) {
@@ -260,11 +260,11 @@ export function estimateValueBytes(value: unknown): number {
     const entries = Object.entries(value);
     if (entries.length === 0) return 2;
     return 2 + Math.max(0, entries.length - 1) + entries.reduce((sum, [key, child]) => {
-      return sum + utf8Bytes(key) + 3 + estimateValueBytes(child); // 键的引号 + 冒号
+      return sum + utf8Bytes(key) + 3 + estimateValueBytes(child); // 鍵的引號 + 冒號
     }, 0);
   }
 
-  // Date/Map 等少数结构：退回 stringify（个头小，代价可忽略）
+  // Date/Map 等少數結構：退回 stringify（個頭小，代價可忽略）
   try {
     return utf8Bytes(JSON.stringify(value) ?? "");
   } catch {

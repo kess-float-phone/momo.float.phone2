@@ -4,7 +4,7 @@
 export type MascotPageContext = {
   page: string;       // "character" | "worldbook" | "regex" | "preset" | "chat" | "vn" | "desktop"
   mode: string;       // "idle" | "viewing" | "editing" | "chatting"
-  label: string;      // e.g. "角色编辑 · 叶思恒"
+  label: string;      // e.g. "角色編輯 · 葉思恆"
   fields: Record<string, string>;  // current editable field values
 };
 

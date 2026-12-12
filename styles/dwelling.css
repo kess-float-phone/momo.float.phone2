@@ -1,4 +1,4 @@
-/* ── Dwelling (栖所) — dark cinematic annotated-stage exploration ── */
+/* ── Dwelling (棲所) — dark cinematic annotated-stage exploration ── */
 
 .dwelling-app *::-webkit-scrollbar { display: none; }
 .dwelling-app * { scrollbar-width: none; }
@@ -27,7 +27,7 @@
   color: var(--dw-ink);
 }
 
-/* ── Header（半透明玻璃，浮在全屏底图上） ── */
+/* ── Header（半透明玻璃，浮在全屏底圖上） ── */
 .dwelling-header {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 28px;
@@ -271,7 +271,7 @@
 .dw-tab-action:disabled { opacity: 0.35; cursor: default; }
 .dw-tab-action-danger { color: #c98a8e; border-color: rgba(180, 90, 95, 0.45); }
 
-/* ══ Stage view（全屏铺底，玻璃栏浮在其上） ══ */
+/* ══ Stage view（全屏鋪底，玻璃欄浮在其上） ══ */
 .dw2-stage {
   position: absolute;
   inset: 0;
@@ -360,7 +360,7 @@
   z-index: 5;
 }
 
-/* 生成中悬浮条（tab 栏下方） */
+/* 生成中懸浮條（tab 欄下方） */
 .dw2-genbar {
   position: absolute;
   left: 50%;
@@ -402,7 +402,7 @@
   cursor: pointer;
 }
 
-/* status badge（位于玻璃栏之下） */
+/* status badge（位於玻璃欄之下） */
 .dw2-badge {
   position: absolute;
   right: 16px;
@@ -443,7 +443,7 @@
   -webkit-user-select: none;
   user-select: none;
 }
-/* 长按拖动中：星位放大提亮 */
+/* 長按拖動中：星位放大提亮 */
 .dw2-mk[data-drag="true"] { z-index: 30; }
 .dw2-mk[data-drag="true"] .dw2-pt::before {
   border-color: #fff;
@@ -470,7 +470,7 @@
   border-radius: 50%;
   background: #fff;
 }
-/* 引线：从标注点水平引出一条直线，标签在末端 */
+/* 引線：從標註點水平引出一條直線，標籤在末端 */
 .dw2-hln { position: absolute; background: var(--dw-line-strong); pointer-events: none; height: 1px; width: var(--mklen, 38px); top: -0.5px; }
 .dw2-mk[data-h="right"] .dw2-hln { left: 14px; }
 .dw2-mk[data-h="left"] .dw2-hln { right: 14px; }

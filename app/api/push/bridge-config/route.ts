@@ -11,7 +11,7 @@ type ConfigRow = {
   updated_at: string;
 };
 
-/** 只收 https 源站，其余一律判无效——它要用来给回传地址做同源校验。 */
+/** 只收 https 源站，其餘一律判無效——它要用來給回傳地址做同源校驗。 */
 function normalizeCloudOrigin(value: unknown): string {
   const raw = String(value ?? "").trim();
   if (!raw) return "";
@@ -23,15 +23,15 @@ function normalizeCloudOrigin(value: unknown): string {
   }
 }
 
-/** 读取（必要时创建）本账号的桥唤醒令牌。 */
+/** 讀取（必要時建立）本賬號的橋喚醒令牌。 */
 export async function GET(request: Request) {
   try {
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "未登录。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "未登入。" }, { status: 401 });
     }
     const existing = await supabaseRestFetch<ConfigRow[]>(
       `push_bridge_config?user_id=eq.${encodeSupabaseFilter(account.id)}&select=bridge_token,updated_at&limit=1`,
@@ -60,34 +60,34 @@ export async function GET(request: Request) {
   }
 }
 
-/** 同步规则/云配置/触发状态快照。 */
+/** 同步規則/雲配置/觸發狀態快照。 */
 export async function POST(request: Request) {
   try {
     const supabase = getSupabaseServerConfig();
     if (!supabase) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "未登录。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "未登入。" }, { status: 401 });
     }
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
-    // 缺省即「不改这一项」：个人云模式下客户端只来登记 cloudOrigin，规则和触发
-    // 状态留在用户自己的项目里，不能被这次调用洗成空。
+    // 預設即「不改這一項」：個人雲模式下客戶端只來登記 cloudOrigin，規則和觸發
+    // 狀態留在使用者自己的專案裡，不能被這次呼叫洗成空。
     const rules = Array.isArray(body.rules) ? body.rules : null;
     if (rules && JSON.stringify(rules).length > 200_000) {
-      return NextResponse.json({ ok: false, error: "规则快照过大。" }, { status: 413 });
+      return NextResponse.json({ ok: false, error: "規則快照過大。" }, { status: 413 });
     }
     const cloudConfig = body.cloudConfig && typeof body.cloudConfig === "object"
       ? encryptPushJobPayload(JSON.stringify(body.cloudConfig), await getOrCreatePushPayloadKey())
       : null;
     const ruleRuns = body.ruleRuns && typeof body.ruleRuns === "object" ? body.ruleRuns : null;
-    // 个人云 Supabase 源站（明文，非密钥）：云端代发邮件时用来校验结果回传地址。
+    // 個人雲 Supabase 源站（明文，非金鑰）：雲端代發郵件時用來校驗結果回傳地址。
     const cloudOrigin = normalizeCloudOrigin(body.cloudOrigin);
     if (body.cloudOrigin !== undefined && !cloudOrigin) {
-      return NextResponse.json({ ok: false, error: "个人云地址无效。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "個人雲地址無效。" }, { status: 400 });
     }
-    // 允许云端代发的邮件动作白名单：只收 actionId，代发路由据此拒绝表外动作。
+    // 允許雲端代發的郵件動作白名單：只收 actionId，代發路由據此拒絕表外動作。
     const emailActionIds = Array.isArray(body.emailActionIds)
       ? Array.from(new Set(body.emailActionIds
         .map(item => String(item ?? "").trim().slice(0, 100))
@@ -111,7 +111,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: patch.error }, { status: 500 });
     }
     if (Array.isArray(patch.data) && patch.data.length === 0) {
-      // 行还不存在（用户没先 GET 过）——先建行再重试一次
+      // 行還不存在（使用者沒先 GET 過）——先建行再重試一次
       const token = randomBytes(18).toString("hex");
       await supabaseRestFetch("push_bridge_config", {
         method: "POST",

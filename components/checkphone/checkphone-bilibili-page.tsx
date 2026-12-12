@@ -56,7 +56,7 @@ function formatBilibiliPlayCount(value: number): string {
   if (value >= 10000) {
     const wan = value / 10000;
     const text = wan >= 10 ? Math.round(wan).toString() : wan.toFixed(1).replace(/\.0$/, "");
-    return `${text}万播放`;
+    return `${text}萬播放`;
   }
   return `${value}播放`;
 }
@@ -76,7 +76,7 @@ function parseBilibiliDurationToSeconds(value: string): number {
 
 function calculateBilibiliProgress(progressLabel: string, durationLabel: string): number {
   if (progressLabel.includes("看完")) return 100;
-  if (progressLabel.includes("刚开始")) return 2;
+  if (progressLabel.includes("剛開始")) return 2;
 
   const percentMatch = progressLabel.match(/(\d+(?:\.\d+)?)%/);
   if (percentMatch) return Math.min(100, Math.max(0, Number(percentMatch[1])));
@@ -212,7 +212,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
         {!activeEntry ? (
           <div style={{ flex: 1, display: "flex", justifyContent: "center", gap: "28px", alignItems: "center" }}>
              <button type="button" onClick={() => setSelectedTab("history")} style={{ fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: selectedTab === "history" ? 500 : 400, color: selectedTab === "history" ? "#fb7299" : "#666", position: "relative", border: "none", background: "transparent", padding: 0 }}>
-                历史记录
+                歷史記錄
                 {selectedTab === "history" && <div style={{ position: "absolute", bottom: "-6px", left: "50%", transform: "translateX(-50%)", width: "16px", height: "3px", background: "#fb7299", borderRadius: "2px" }} />}
              </button>
              <button type="button" onClick={() => setSelectedTab("favorites")} style={{ fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: selectedTab === "favorites" ? 500 : 400, color: selectedTab === "favorites" ? "#fb7299" : "#666", position: "relative", border: "none", background: "transparent", padding: 0 }}>
@@ -222,7 +222,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
           </div>
         ) : (
           <div className="cp-bilibili-header-stack" style={{ position: "static", transform: "none", flex: 1, alignItems: "center" }}>
-            <div className="cp-bilibili-header-title" style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "#333", fontWeight: 500 }}>{activeEntry.section === "history" ? "历史记录" : "收藏"}</div>
+            <div className="cp-bilibili-header-title" style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "#333", fontWeight: 500 }}>{activeEntry.section === "history" ? "歷史記錄" : "收藏"}</div>
           </div>
         )}
         <div className="cp-appbar-actions" style={{ gap: "12px", position: "static" }}>
@@ -237,7 +237,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">正在刷新 B站</span>
+          <span className="cp-refresh-indicator-text">正在重新整理 B站</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -245,18 +245,18 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
       )}
 
       <div className="cp-bilibili-body" style={{ background: "#fff", padding: 0, gap: 0 }}>
-        {!loaded && <div className="cp-bilibili-status">正在同步 B站痕迹...</div>}
+        {!loaded && <div className="cp-bilibili-status">正在同步 B站痕跡...</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-bilibili-status cp-empty-copy">
-            <p>暂无B站内容</p>
-            <span className="cp-bilibili-hint">点刷新同步观看记录和收藏</span>
+            <p>暫無B站內容</p>
+            <span className="cp-bilibili-hint">點重新整理同步觀看記錄和收藏</span>
           </div>
         )}
 
         {error ? (
           <CheckPhoneDebugErrorCard
-            title="暂时无法解析 B站 内容。"
+            title="暫時無法解析 B站 內容。"
             error={error}
             debugParseMode={debugParseMode}
             debugParseError={debugParseError}
@@ -345,11 +345,11 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
                   </div>
                   <div style={{ display: "flex", flexDirection: "column" }}>
                     <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 500, color: "#fb7299" }}>{activeEntry.upName}</div>
-                    <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999" }}>10.1万粉丝  240视频</div>
+                    <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999" }}>10.1萬粉絲  240影片</div>
                   </div>
                 </div>
                 <button style={{ background: "#fb7299", color: "#fff", border: "none", borderRadius: "14px", padding: "4px 16px", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 500, display: "flex", alignItems: "center", gap: "4px" }}>
-                  <span>+</span> 关注
+                  <span>+</span> 關注
                 </button>
               </div>
 
@@ -367,7 +367,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "calc(13px*var(--app-text-scale,1))", color: "#999", marginBottom: "4px" }}>
                       <span style={{ width: "3px", height: "12px", borderRadius: "999px", background: "rgba(251, 114, 153, 0.58)" }} />
-                      当时状态
+                      當時狀態
                     </div>
                     <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "#333", lineHeight: 1.5 }}><CheckPhoneBilingualText text={activeEntry.stateNote} tone="bilibili" /></div>
                   </div>
@@ -385,7 +385,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "calc(13px*var(--app-text-scale,1))", color: "#999", marginBottom: "4px" }}>
                       <span style={{ width: "3px", height: "12px", borderRadius: "999px", background: "rgba(251, 114, 153, 0.58)" }} />
-                      内心感受
+                      內心感受
                     </div>
                     <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "#333", lineHeight: 1.5 }}><CheckPhoneBilingualText text={activeEntry.feeling} tone="bilibili" /></div>
                   </div>
@@ -398,10 +398,10 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空 B站 内容？"
-          message="确认后会清空当前 B站 缓存。之后重新刷新时，不会再带入旧 B站 内容。"
+          title="清空 B站 內容？"
+          message="確認後會清空當前 B站 快取。之後重新重新整理時，不會再帶入舊 B站 內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

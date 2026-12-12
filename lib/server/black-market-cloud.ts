@@ -90,7 +90,7 @@ function normalizeRenderRule(value: unknown): BlackMarketRenderRule | null {
   if (!id || !pattern) return null;
   return {
     id,
-    name: cleanText(record.name, 80) || "渲染规则",
+    name: cleanText(record.name, 80) || "渲染規則",
     pattern,
     flags: cleanText(record.flags, 12) || "g",
     className: cleanText(record.className, 120) || "bm-render-rule",
@@ -142,7 +142,7 @@ function normalizePurchasedTheater(record: PurchasedTheaterRecord): BlackMarketT
     glyph: cleanText(value.glyph, 8) || "◆",
     price: clampCredits(value.price),
     authorId: cleanText(value.author_id ?? value.authorId, 160) || "anonymous",
-    authorName: cleanText(value.author_name ?? value.authorName, 80) || "匿名卖家",
+    authorName: cleanText(value.author_name ?? value.authorName, 80) || "匿名賣家",
     source: "community",
     version: Math.max(1, clampCredits(value.version) || 1),
     durationTurns: Math.min(30, Math.max(1, clampCredits(value.duration_turns ?? value.durationTurns) || 8)),
@@ -178,13 +178,13 @@ function rpcRecord<T>(data: unknown): T {
 
 export function mapBlackMarketCloudError(error: string): string {
   if (/black_market_wallets|black_market_purchases|black_market_wallet_transactions|black_market_purchase_theater|black_market_checkin|schema cache|does not exist|PGRST/i.test(error)) {
-    return `黑市钱包表尚未创建或函数未更新：请先在 Supabase SQL Editor 执行 docs/black-market-supabase.sql。（原始错误：${error.slice(0, 300)}）`;
+    return `黑市錢包表尚未建立或函式未更新：請先在 Supabase SQL Editor 執行 docs/black-market-supabase.sql。（原始錯誤：${error.slice(0, 300)}）`;
   }
-  if (/already_checked_in/i.test(error)) return "今天已经签到过了。";
-  if (/theater_not_found/i.test(error)) return "夜间档案不存在或已下架。";
-  if (/cannot_purchase_own_theater/i.test(error)) return "不能购买自己发布的夜间档案。";
-  if (/already_purchased|duplicate key/i.test(error)) return "已经收入暗柜。";
-  if (/insufficient_shadow_credits/i.test(error)) return "暗影信用点不足。";
+  if (/already_checked_in/i.test(error)) return "今天已經簽到過了。";
+  if (/theater_not_found/i.test(error)) return "夜間檔案不存在或已下架。";
+  if (/cannot_purchase_own_theater/i.test(error)) return "不能購買自己釋出的夜間檔案。";
+  if (/already_purchased|duplicate key/i.test(error)) return "已經收入暗櫃。";
+  if (/insufficient_shadow_credits/i.test(error)) return "暗影信用點不足。";
   return error;
 }
 

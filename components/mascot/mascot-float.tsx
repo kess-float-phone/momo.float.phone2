@@ -58,14 +58,14 @@ function isLikelyImageFile(file: File): boolean {
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("图片读取失败"));
+    reader.onerror = () => reject(new Error("圖片讀取失敗"));
     reader.onload = () => resolve(String(reader.result || ""));
     reader.readAsDataURL(blob);
   });
 }
 
 function isHiddenMascotPlaceholder(msg: MascotMsg): boolean {
-  return msg.role === "mascot" && !!msg.displayText && /^（(调用工具中|无内容)/.test(msg.displayText);
+  return msg.role === "mascot" && !!msg.displayText && /^（(呼叫工具中|無內容)/.test(msg.displayText);
 }
 
 function getMascotMessageText(msg: MascotMsg): string {
@@ -95,7 +95,7 @@ function clampNumber(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-/** 从既有 display/slice 反推一个统一缩放比（百分比），作为滑块初值。 */
+/** 從既有 display/slice 反推一個統一縮放比（百分比），作為滑塊初值。 */
 function initialScalePct(v: NineSliceValues): number {
   const ratios = [
     v.displayTop / v.sliceTop,
@@ -108,7 +108,7 @@ function initialScalePct(v: NineSliceValues): number {
   return clampNumber(avg * 100, 1, 100);
 }
 
-/** 把初值的 display 归一化成统一缩放，避免一打开就显示成四边不同倍率的变形效果。 */
+/** 把初值的 display 歸一化成統一縮放，避免一開啟就顯示成四邊不同倍率的變形效果。 */
 function normalizeInitial(v: NineSliceValues): NineSliceValues {
   const pctValue = initialScalePct(v);
   const apply = (slice: number) => clampNumber((slice * pctValue) / 100, 1, 140);
@@ -133,7 +133,7 @@ type NineSliceSliderKey =
 
 type NineSliceStep = 1 | 2 | 3;
 
-/** DIY 组件预览尺寸（与组件挑选器 preview 像素一致） */
+/** DIY 元件預覽尺寸（與元件挑選器 preview 畫素一致） */
 const DIY_PREVIEW_SIZE_PX: Record<string, [number, number]> = {
   "1x1": [70, 62], "1x2": [148, 62], "1x4": [320, 58],
   "2x1": [70, 160], "2x2": [148, 160], "2x3": [234, 160], "2x4": [320, 160],
@@ -157,14 +157,14 @@ function DiyWidgetPreviewDialog({ request, onClose }: { request: DiyWidgetPrevie
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10, gap: 12 }}>
           <span style={{ color: "#f2f2f5", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            组件预览 · {request.name}（{request.size}）
+            元件預覽 · {request.name}（{request.size}）
           </span>
           <button
             type="button"
             onClick={onClose}
             style={{ border: 0, background: "rgba(255,255,255,0.12)", color: "#fff", borderRadius: 10, padding: "4px 12px", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", flex: "0 0 auto" }}
           >
-            关闭
+            關閉
           </button>
         </div>
         <div style={{ width: w * scale, height: h * scale, margin: "0 auto", borderRadius: 18, overflow: "hidden", background: "rgba(255,255,255,0.06)" }}>
@@ -173,12 +173,12 @@ function DiyWidgetPreviewDialog({ request, onClose }: { request: DiyWidgetPrevie
               srcDoc={DIY_WIDGET_GUARD_STYLE + request.htmlString}
               sandbox="allow-scripts"
               style={{ width: "100%", height: "100%", border: "none", display: "block", background: "transparent" }}
-              title="DIY 组件预览"
+              title="DIY 元件預覽"
             />
           </div>
         </div>
         <div style={{ color: "rgba(255,255,255,0.45)", fontSize: "calc(10.5px*var(--app-text-scale,1))", textAlign: "center", marginTop: 8 }}>
-          预览为沙箱渲染，配置不会保存
+          預覽為沙箱渲染，配置不會儲存
         </div>
       </div>
     </div>
@@ -200,7 +200,7 @@ function NineSliceCalibrationDialog({
   const [sampleText, setSampleText] = useState("一行文字");
   const [step, setStep] = useState<NineSliceStep>(1);
   const editableTextRef = useRef<HTMLSpanElement | null>(null);
-  // 统一缩放比：display = slice × scale（四边同一倍率，装饰不变形）。
+  // 統一縮放比：display = slice × scale（四邊同一倍率，裝飾不變形）。
   const [scalePct, setScalePct] = useState(() => initialScalePct(request.initial));
 
   const pct = (value: number, total: number) =>
@@ -222,7 +222,7 @@ function NineSliceCalibrationDialog({
   const setValue = (key: NineSliceSliderKey, raw: number) => {
     setValues((prev) => {
       const next = { ...prev };
-      // 调整裁切线时，按统一缩放比同步该边的装饰显示宽度。
+      // 調整裁切線時，按統一縮放比同步該邊的裝飾顯示寬度。
       if (key === "sliceTop") {
         next.sliceTop = clampNumber(raw, 1, height - prev.sliceBottom - 1);
         next.displayTop = displayFor(next.sliceTop);
@@ -257,7 +257,7 @@ function NineSliceCalibrationDialog({
   };
 
   const cancel = () => {
-    detail.reject(new Error("用户取消了九宫格校准。"));
+    detail.reject(new Error("使用者取消了九宮格校準。"));
     onClose();
   };
 
@@ -327,16 +327,16 @@ function NineSliceCalibrationDialog({
     </div>
   );
 
-  // 底图按缩放真实放大缩小（1 源像素 = scale 屏幕像素），预览额外等比放大，便于看清和操作。
+  // 底圖按縮放真實放大縮小（1 源畫素 = scale 螢幕畫素），預覽額外等比放大，便於看清和操作。
   const baseImgWidth = Math.max(1, Math.round((width * scalePct) / 100));
   const previewZoom = 3.4;
   const previewImgWidth = Math.max(1, Math.round(baseImgWidth * previewZoom));
-  const stepTitle = step === 1 ? "整体缩放" : step === 2 ? "裁剪四角" : "文字留白";
+  const stepTitle = step === 1 ? "整體縮放" : step === 2 ? "裁剪四角" : "文字留白";
   const stepHint = step === 1
-    ? "只看一个字和底图的比例。先把整张气泡缩到和聊天字号匹配。"
+    ? "只看一個字和底圖的比例。先把整張氣泡縮到和聊天字號匹配。"
     : step === 2
-      ? "把圆角、尾巴、云朵等装饰放到虚线外侧；中间拉伸区尽量保持无装饰。"
-      : "这里看最终效果。文字留白可以进入裁剪保护区，只要别压到装饰即可。";
+      ? "把圓角、尾巴、雲朵等裝飾放到虛線外側；中間拉伸區儘量保持無裝飾。"
+      : "這裡看最終效果。文字留白可以進入裁剪保護區，只要別壓到裝飾即可。";
   const previousStep = () => {
     if (step === 1) {
       cancel();
@@ -376,7 +376,7 @@ function NineSliceCalibrationDialog({
                   right: `${pct(values.sliceRight, width)}%`,
                 }}
               >
-                <span className="mascot-nine-region-label">中间无装饰</span>
+                <span className="mascot-nine-region-label">中間無裝飾</span>
               </span>
               <span className="mascot-nine-line mascot-nine-line-h" style={{ top: `${pct(values.sliceTop, height)}%` }} />
               <span className="mascot-nine-line mascot-nine-line-h" style={{ top: `${100 - pct(values.sliceBottom, height)}%` }} />
@@ -386,7 +386,7 @@ function NineSliceCalibrationDialog({
           )}
         </div>
       ) : (
-        <div className="mascot-nine-loading">加载图片…</div>
+        <div className="mascot-nine-loading">載入圖片…</div>
       )}
     </div>
   );
@@ -401,7 +401,7 @@ function NineSliceCalibrationDialog({
             suppressContentEditableWarning
             spellCheck={false}
             role="textbox"
-            aria-label="气泡预览文字"
+            aria-label="氣泡預覽文字"
             onInput={(event) => setSampleText(event.currentTarget.textContent || "")}
             onFocus={(event) => {
               if (event.currentTarget.textContent === "一行文字") {
@@ -429,14 +429,14 @@ function NineSliceCalibrationDialog({
       <div className="mascot-nine-dialog">
         <div className="mascot-nine-head">
           <div>
-            <div className="mascot-nine-title">校准九宫格气泡</div>
+            <div className="mascot-nine-title">校準九宮格氣泡</div>
             <div className="mascot-nine-sub">{request.label} · {width}×{height}</div>
           </div>
-          <button type="button" onClick={cancel} className="mascot-nine-close" aria-label="关闭">×</button>
+          <button type="button" onClick={cancel} className="mascot-nine-close" aria-label="關閉">×</button>
         </div>
 
-        <div className="mascot-nine-progress" aria-label="校准步骤">
-          <button type="button" className={`mascot-nine-chip ${step === 1 ? "is-active" : ""}`} onClick={() => setStep(1)}>1 缩放</button>
+        <div className="mascot-nine-progress" aria-label="校準步驟">
+          <button type="button" className={`mascot-nine-chip ${step === 1 ? "is-active" : ""}`} onClick={() => setStep(1)}>1 縮放</button>
           <button type="button" className={`mascot-nine-chip ${step === 2 ? "is-active" : ""}`} onClick={() => setStep(2)}>2 裁剪</button>
           <button type="button" className={`mascot-nine-chip ${step === 3 ? "is-active" : ""}`} onClick={() => setStep(3)}>3 留白</button>
         </div>
@@ -481,7 +481,7 @@ function NineSliceCalibrationDialog({
 
         <div className="mascot-nine-actions">
           <button type="button" className="mascot-nine-btn" onClick={previousStep}>{step === 1 ? "取消" : "上一步"}</button>
-          <button type="button" className="mascot-nine-btn mascot-nine-btn-primary" onClick={nextStep}>{step === 3 ? "确认校准" : "下一步"}</button>
+          <button type="button" className="mascot-nine-btn mascot-nine-btn-primary" onClick={nextStep}>{step === 3 ? "確認校準" : "下一步"}</button>
         </div>
       </div>
     </div>
@@ -610,9 +610,9 @@ export function MascotFloat() {
   const isThinking = mascotChat.isThinking;
   const [mascotAvatarUrl, setMascotAvatarUrl] = useState(mascotSettings.avatarImage || "/mascot.png");
   const [moduleDrawerOpen, setModuleDrawerOpen] = useState(false);
-  // 待发送图片（media-store:// 引用列表）
+  // 待發送圖片（media-store:// 引用列表）
   const [pendingImages, setPendingImages] = useState<string[]>([]);
-  // ref → blob object URL 缓存，渲染预览用
+  // ref → blob object URL 快取，渲染預覽用
   const [imagePreviewCache, setImagePreviewCache] = useState<Record<string, string>>({});
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [nineSliceCalibration, setNineSliceCalibration] = useState<NineSliceCalibrationEventDetail | null>(null);
@@ -637,7 +637,7 @@ export function MascotFloat() {
     return () => { cancelled = true; };
   }, [mascotSettings.avatarImage]);
 
-  /** 把 File 准备成小卷可读图片：最长边 1280；PNG/WebP 保留透明通道，JPEG 才转 JPEG。 */
+  /** 把 File 準備成小卷可讀圖片：最長邊 1280；PNG/WebP 保留透明通道，JPEG 才轉 JPEG。 */
   const compressImageToBlob = useCallback(async (file: File): Promise<Blob> => {
     const lowerName = file.name.toLowerCase();
     const sourceMime = file.type.toLowerCase()
@@ -646,10 +646,10 @@ export function MascotFloat() {
 
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error("读取失败"));
+      reader.onerror = () => reject(new Error("讀取失敗"));
       reader.onload = () => {
         const img = new Image();
-        img.onerror = () => reject(new Error("解码失败"));
+        img.onerror = () => reject(new Error("解碼失敗"));
         img.onload = () => {
           const maxSide = 1280;
           let { width, height } = img;
@@ -668,7 +668,7 @@ export function MascotFloat() {
           const quality = outputMime === "image/webp" ? 0.9 : outputMime === "image/jpeg" ? 0.82 : undefined;
           canvas.toBlob((blob) => {
             if (blob) resolve(blob);
-            else reject(new Error("canvas 转 blob 失败"));
+            else reject(new Error("canvas 轉 blob 失敗"));
           }, outputMime, quality);
         };
         img.src = reader.result as string;
@@ -684,20 +684,20 @@ export function MascotFloat() {
     const previews: Record<string, string> = {};
     for (const file of pickedFiles) {
       if (!isLikelyImageFile(file)) {
-        console.warn("[Mascot] 文件 MIME 不像图片，仍按图片尝试处理:", file.type || "(empty)", file.name);
+        console.warn("[Mascot] 檔案 MIME 不像圖片，仍按圖片嘗試處理:", file.type || "(empty)", file.name);
       }
       try {
         let blob: Blob = file;
         try {
           blob = await compressImageToBlob(file);
         } catch (e) {
-          console.warn("[Mascot] 图片压缩失败，使用原图:", e);
+          console.warn("[Mascot] 圖片壓縮失敗，使用原圖:", e);
         }
         const ref = await blobToDataUrl(blob);
         refs.push(ref);
         previews[ref] = ref;
       } catch (e) {
-        console.warn("[Mascot] 图片处理失败:", e);
+        console.warn("[Mascot] 圖片處理失敗:", e);
       }
     }
     if (refs.length > 0) {
@@ -706,7 +706,7 @@ export function MascotFloat() {
     }
   }, [compressImageToBlob]);
 
-  // 缺失的预览懒加载：发现没缓存的 ref → 加载 blob → 生成 object URL
+  // 缺失的預覽懶載入：發現沒快取的 ref → 載入 blob → 生成 object URL
   useEffect(() => {
     const allRefs = new Set<string>();
     for (const m of mascotMessages) {
@@ -743,7 +743,7 @@ export function MascotFloat() {
       if (!detail?.request || typeof detail.resolve !== "function" || typeof detail.reject !== "function") return;
       detail.handled = true;
       setNineSliceCalibration((current) => {
-        if (current) current.reject(new Error("新的九宫格校准请求已打开，上一轮已取消。"));
+        if (current) current.reject(new Error("新的九宮格校準請求已開啟，上一輪已取消。"));
         return detail;
       });
       if (!isMascotPanelOpen()) toggleMascotPanel();
@@ -768,11 +768,11 @@ export function MascotFloat() {
   // Selected module from grid (shows teleport button before navigating)
   const MODULES = [
     { id: "characters", icon: "🎭", label: "角色卡" },
-    { id: "worldbook", icon: "📖", label: "世界书" },
-    { id: "regex", icon: "✨", label: "正则" },
-    { id: "presets", icon: "🎨", label: "预设" },
+    { id: "worldbook", icon: "📖", label: "世界書" },
+    { id: "regex", icon: "✨", label: "正則" },
+    { id: "presets", icon: "🎨", label: "預設" },
     { id: "css", icon: "🖌️", label: "CSS" },
-    { id: "new_session", icon: "🔄", label: "新会话" },
+    { id: "new_session", icon: "🔄", label: "新會話" },
   ] as const;
   const [selectedModule, setSelectedModule] = useState<string | null>(null);
 
@@ -810,22 +810,22 @@ export function MascotFloat() {
 
   const handleClearMascotToolHistory = useCallback(() => {
     if (isThinking) {
-      window.dispatchEvent(new CustomEvent("global-notice", { detail: `${mascotDisplayName}正在执行，完成后再清理。` }));
+      window.dispatchEvent(new CustomEvent("global-notice", { detail: `${mascotDisplayName}正在執行，完成後再清理。` }));
       return;
     }
     if (!hasMascotToolHistory) {
-      window.dispatchEvent(new CustomEvent("global-notice", { detail: "没有可清理的工具调用历史。" }));
+      window.dispatchEvent(new CustomEvent("global-notice", { detail: "沒有可清理的工具呼叫歷史。" }));
       return;
     }
-    const confirmed = window.confirm(`将移除${mascotDisplayName}会话中的工具调用记录、工具结果记录，并清除消息里的原生工具调用元数据。普通对话内容不会删除。`);
+    const confirmed = window.confirm(`將移除${mascotDisplayName}會話中的工具呼叫記錄、工具結果記錄，並清除訊息裡的原生工具呼叫後設資料。普通對話內容不會刪除。`);
     if (!confirmed) return;
 
     const result = clearMascotToolHistoryMessages(mascotMessages);
     setMascotMessages(result.messages);
     window.dispatchEvent(new CustomEvent("global-notice", {
       detail: result.deletedMessages + result.cleanedMessages > 0
-        ? `已清理 ${result.deletedMessages} 条工具记录，整理 ${result.cleanedMessages} 条消息。`
-        : "没有可清理的工具调用历史。",
+        ? `已清理 ${result.deletedMessages} 條工具記錄，整理 ${result.cleanedMessages} 條訊息。`
+        : "沒有可清理的工具呼叫歷史。",
     }));
   }, [hasMascotToolHistory, isThinking, mascotDisplayName, mascotMessages]);
 
@@ -885,14 +885,14 @@ export function MascotFloat() {
   const handleCopyMascotMessage = useCallback((rawIndex: number) => {
     const msg = mascotMessages[rawIndex];
     if (!msg) return;
-    const text = getMascotMessageText(msg).trim() || (msg.images?.length ? "[图片]" : "");
+    const text = getMascotMessageText(msg).trim() || (msg.images?.length ? "[圖片]" : "");
     if (text) copyTextToClipboard(text);
     closeMascotMessageMenu();
   }, [closeMascotMessageMenu, mascotMessages]);
 
   const handleDeleteMascotMessage = useCallback((rawIndex: number) => {
     if (isThinking) {
-      window.dispatchEvent(new CustomEvent("global-notice", { detail: `${mascotDisplayName}正在回复，完成后再删除消息。` }));
+      window.dispatchEvent(new CustomEvent("global-notice", { detail: `${mascotDisplayName}正在回覆，完成後再刪除訊息。` }));
       closeMascotMessageMenu();
       return;
     }
@@ -907,8 +907,8 @@ export function MascotFloat() {
     if (activeMascotMessageIndex !== rawIndex) return null;
     return (
       <div className="mascot-msg-context-menu" onPointerDown={(event) => event.stopPropagation()}>
-        <button type="button" onClick={() => handleCopyMascotMessage(rawIndex)}>复制</button>
-        <button type="button" data-danger="true" onClick={() => handleDeleteMascotMessage(rawIndex)}>删除</button>
+        <button type="button" onClick={() => handleCopyMascotMessage(rawIndex)}>複製</button>
+        <button type="button" data-danger="true" onClick={() => handleDeleteMascotMessage(rawIndex)}>刪除</button>
       </div>
     );
   };
@@ -967,20 +967,20 @@ export function MascotFloat() {
 
   // Scroll only the mascot chat container; scrollIntoView can move the mobile viewport.
   useEffect(() => { scrollMascotChatToBottom("smooth"); }, [mascotMessages, scrollMascotChatToBottom]);
-  // 面板打开时立刻跳到底部（不平滑），保证用户每次打开看到的都是最新消息
+  // 面板開啟時立刻跳到底部（不平滑），保證使用者每次開啟看到的都是最新訊息
   useEffect(() => {
     if (!panelOpen) return;
-    // 等下一帧 DOM 渲染完
+    // 等下一幀 DOM 渲染完
     requestAnimationFrame(() => {
       scrollMascotChatToBottom("auto");
     });
   }, [panelOpen, scrollMascotChatToBottom]);
 
-  // 渲染单条消息（聊天气泡 / 工具步骤卡片）
+  // 渲染單條訊息（聊天氣泡 / 工具步驟卡片）
   const renderMascotMsg = ({ msg, rawIndex }: { msg: MascotMsg; rawIndex: number }) => {
-    // 工具消息：渲染为紧凑步骤卡片
+    // 工具訊息：渲染為緊湊步驟卡片
     if (msg.role === "tool") {
-      // toolSuccess 没设置 → 还在运行
+      // toolSuccess 沒設定 → 還在執行
       const running = msg.toolSuccess === undefined;
       const success = msg.toolSuccess === true;
       const label = msg.displayText || msg.text || msg.toolDisplayName || msg.toolName || "工具";
@@ -1036,7 +1036,7 @@ export function MascotFloat() {
         </article>
       );
     }
-    // 跳过纯占位的 mascot 消息（如 "（调用工具中...）"），它们只是过渡，没有实际内容
+    // 跳過純佔位的 mascot 訊息（如 "（呼叫工具中...）"），它們只是過渡，沒有實際內容
     if (isHiddenMascotPlaceholder(msg)) {
       return null;
     }
@@ -1663,7 +1663,7 @@ export function MascotFloat() {
           font-size: calc(10px*var(--app-text-scale,1));
         }
         .mascot-pending-image-item::before {
-          content: "图片";
+          content: "圖片";
         }
         .mascot-pending-image-item img {
           position: absolute;
@@ -1964,7 +1964,7 @@ export function MascotFloat() {
           font-size: calc(12px*var(--app-text-scale,1));
           line-height: 1.5;
           white-space: pre-wrap;
-          /* 长 URL / 错误堆栈这类不可断字串能强制换行，不再溢出气泡 */
+          /* 長 URL / 錯誤堆疊這類不可斷字串能強制換行，不再溢位氣泡 */
           overflow-wrap: anywhere;
           word-break: break-word;
           min-width: 0;
@@ -2124,7 +2124,7 @@ export function MascotFloat() {
       {previewImageUrl && (
         <MediaPreviewOverlay
           imageUrl={previewImageUrl}
-          saveFilename="小卷图片.png"
+          saveFilename="小卷圖片.png"
           onClose={() => setPreviewImageUrl(null)}
         />
       )}
@@ -2181,7 +2181,7 @@ export function MascotFloat() {
                   type="button"
                   className="mascot-drawer-handle"
                   onClick={() => setModuleDrawerOpen((v) => !v)}
-                  aria-label={moduleDrawerOpen ? "收起" : "展开"}
+                  aria-label={moduleDrawerOpen ? "收起" : "展開"}
                 >
                   <span className="mascot-drawer-handle-bar" />
                 </button>
@@ -2195,7 +2195,7 @@ export function MascotFloat() {
                           data-selected={selectedModule === m.id ? "true" : undefined}
                           onClick={() => {
                             if (m.id === "new_session") {
-                              if (window.confirm("确定要开始新会话吗？当前 AI助手聊天记录会被清空。")) {
+                              if (window.confirm("確定要開始新會話嗎？當前 AI助手聊天記錄會被清空。")) {
                                 resetMascotConversation();
                               }
                               setSelectedModule(null);
@@ -2211,7 +2211,7 @@ export function MascotFloat() {
                     {selectedModule && (
                       <div style={{ textAlign: "center", marginBottom: 10 }}>
                         <button className="mascot-teleport-btn" onClick={handleTeleport}>
-                          ✦ 传送到{MODULES.find((m) => m.id === selectedModule)?.label} →
+                          ✦ 傳送到{MODULES.find((m) => m.id === selectedModule)?.label} →
                         </button>
                       </div>
                     )}
@@ -2221,7 +2221,7 @@ export function MascotFloat() {
                       onClick={handleClearMascotToolHistory}
                       disabled={isThinking || !hasMascotToolHistory}
                     >
-                      清理原生tool调用历史——防报错
+                      清理原生tool呼叫歷史——防報錯
                     </button>
                   </>
                 )}
@@ -2235,7 +2235,7 @@ export function MascotFloat() {
                 if (activeMascotMessageIndex !== null) closeMascotMessageMenu();
               }}
             >
-              {/* 模块抽屉 — 任何页面都显示，作为统一的顶部把手 */}
+              {/* 模組抽屜 — 任何頁面都顯示，作為統一的頂部把手 */}
               {moduleDrawer}
               {isDesktop ? (
                 <>
@@ -2261,7 +2261,7 @@ export function MascotFloat() {
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img src={previewUrl} alt="" />
                               )}
-                              <button type="button" onClick={() => setPendingImages((arr) => arr.filter((_, i) => i !== idx))} aria-label="删除">✕</button>
+                              <button type="button" onClick={() => setPendingImages((arr) => arr.filter((_, i) => i !== idx))} aria-label="刪除">✕</button>
                             </div>
                           );
                         })}
@@ -2271,7 +2271,7 @@ export function MascotFloat() {
 	                      <label
 	                        className="mascot-chat-attach"
 	                        aria-disabled={isThinking || pendingImages.length >= 4}
-	                        title={pendingImages.length >= 4 ? "最多 4 张图" : "添加图片"}
+	                        title={pendingImages.length >= 4 ? "最多 4 張圖" : "新增圖片"}
 	                        onClick={(e) => {
 	                          if (isThinking || pendingImages.length >= 4) { e.preventDefault(); return; }
 	                        }}
@@ -2295,7 +2295,7 @@ export function MascotFloat() {
                         value={chatInput}
                         onChange={(e) => setChatInput(e.target.value)}
                         onKeyDown={(event) => {
-                          // 悬浮面板是单行输入框（装不下换行），回车始终发送；只挡输入法候选确认
+                          // 懸浮面板是單行輸入框（裝不下換行），回車始終傳送；只擋輸入法候選確認
                           if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
                           event.preventDefault();
                           void handleSend();
@@ -2310,7 +2310,7 @@ export function MascotFloat() {
                     </div>
                   </div>
                   <div className="mascot-return-hint">
-                    长按悬浮球可收回桌面
+                    長按懸浮球可收回桌面
                   </div>
                 </>
               ) : (
@@ -2318,22 +2318,22 @@ export function MascotFloat() {
                   {/* Non-desktop: context header + chat */}
                   <div className="mascot-ctx-header">
                     <button className="mascot-ctx-home" onClick={() => mascotNavigate("desktop")} title="回到桌面">🏠</button>
-                    <span>📍 {context.label}{context.mode === "editing" ? " (编辑中)" : ""}</span>
+                    <span>📍 {context.label}{context.mode === "editing" ? " (編輯中)" : ""}</span>
                   </div>
 
                   {/* Worldbook editing: show confirmation before entering chat */}
                   {context.page === "worldbook" && context.mode === "editing" && !wbConfirmed ? (
                     <div className="mascot-confirm">
-                      <div className="mascot-confirm-label">当前世界书</div>
+                      <div className="mascot-confirm-label">當前世界書</div>
                       <div className="mascot-confirm-value">{context.fields.worldbookName || "未知"}</div>
-                      <div className="mascot-confirm-label">绑定角色</div>
-                      <div className="mascot-confirm-chars">{context.fields.boundCharacters || "未绑定"}</div>
+                      <div className="mascot-confirm-label">繫結角色</div>
+                      <div className="mascot-confirm-chars">{context.fields.boundCharacters || "未繫結"}</div>
                       <div className="mascot-confirm-btns">
                         <button className="mascot-confirm-btn" onClick={() => {
                           window.dispatchEvent(new CustomEvent("settings-navigate", { detail: { page: "binding" } }));
                           closeMascotPanel();
                         }}>
-                          修改绑定 →
+                          修改繫結 →
                         </button>
                         <button className="mascot-confirm-btn" data-primary="true" onClick={() => {
                           // If on binding page (came from worldbook), navigate back first
@@ -2341,7 +2341,7 @@ export function MascotFloat() {
                           window.dispatchEvent(new CustomEvent("worldbook-refresh-context"));
                           setWbConfirmed(true);
                         }}>
-                          确认
+                          確認
                         </button>
                       </div>
                     </div>
@@ -2369,7 +2369,7 @@ export function MascotFloat() {
 	                                ) : (
 	                                  <div className="mascot-msg-image-loading" />
 	                                )}
-	                                <button type="button" onClick={() => setPendingImages((arr) => arr.filter((_, i) => i !== idx))} aria-label="删除">✕</button>
+	                                <button type="button" onClick={() => setPendingImages((arr) => arr.filter((_, i) => i !== idx))} aria-label="刪除">✕</button>
 	                              </div>
 	                            );
 	                          })}
@@ -2379,7 +2379,7 @@ export function MascotFloat() {
 	                        <label
 	                          className="mascot-chat-attach"
 	                          aria-disabled={isThinking || pendingImages.length >= 4}
-	                          title={pendingImages.length >= 4 ? "最多 4 张图" : "添加图片"}
+	                          title={pendingImages.length >= 4 ? "最多 4 張圖" : "新增圖片"}
 	                          onClick={(e) => {
 	                            if (isThinking || pendingImages.length >= 4) { e.preventDefault(); return; }
 	                          }}
@@ -2399,7 +2399,7 @@ export function MascotFloat() {
 	                        </label>
                         <input
                           className="mascot-chat-input"
-                          placeholder={context.mode === "editing" ? `告诉${mascotDisplayName}你想改什么...` : `跟${mascotDisplayName}聊聊...`}
+                          placeholder={context.mode === "editing" ? `告訴${mascotDisplayName}你想改什麼...` : `跟${mascotDisplayName}聊聊...`}
                           value={chatInput}
                           onChange={(e) => setChatInput(e.target.value)}
                           onKeyDown={(event) => {

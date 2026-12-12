@@ -1,7 +1,7 @@
 "use client";
 
-// 「角色电脑」设置：一键部署（用户自己的 Cloudflare 账号）+ 地址/密钥 + 连接测试。
-// 可插拔模块：不配置就等于不存在。
+// 「角色電腦」設定：一鍵部署（使用者自己的 Cloudflare 賬號）+ 地址/金鑰 + 連線測試。
+// 可插拔模組：不配置就等於不存在。
 
 import { useState } from "react";
 import { Laptop, Loader2, Rocket } from "lucide-react";
@@ -25,9 +25,9 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
     const [config, setConfig] = useState(() => loadAgentComputerConfig());
     const [testing, setTesting] = useState(false);
     const [status, setStatus] = useState<AgentComputerStatus | null>(null);
-    // 部署按钮的目标：开 = 容器版（container 分支，配置已内置），关 = 普通版
+    // 部署按鈕的目標：開 = 容器版（container 分支，配置已內建），關 = 普通版
     const [containerDeploy, setContainerDeploy] = useState(false);
-    // 电脑归谁用的两个开关：小坊存在连接配置里，角色走内置能力（与旧工具箱开关同一份数据）
+    // 電腦歸誰用的兩個開關：小坊存在連線配置裡，角色走內建能力（與舊工具箱開關同一份資料）
     const [connected, setConnected] = useState(() => {
         const saved = loadAgentComputerConfig();
         return Boolean(saved.endpoint && saved.token);
@@ -56,7 +56,7 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
     const handleTest = async () => {
         const draft = { ...config, endpoint: config.endpoint.trim().replace(/\/+$/, ""), token: config.token.trim() };
         if (!draft.endpoint || !draft.token) {
-            onNotice?.("请先填写 Worker 地址和连接密钥");
+            onNotice?.("請先填寫 Worker 地址和連線金鑰");
             return;
         }
         setTesting(true);
@@ -70,8 +70,8 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                 setConfig(saved);
                 setConnected(true);
                 onNotice?.(result.mode === "container"
-                    ? "已连接：容器模式（真 Linux）"
-                    : result.mode === "shell" ? "已连接：完整模式（硬盘 + shell）" : "已连接：基础模式（硬盘）");
+                    ? "已連線：容器模式（真 Linux）"
+                    : result.mode === "shell" ? "已連線：完整模式（硬碟 + shell）" : "已連線：基礎模式（硬碟）");
             }
         } finally {
             setTesting(false);
@@ -83,7 +83,7 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
         setConfig({ endpoint: "", token: "", workshopEnabled: workshopOn });
         setStatus(null);
         setConnected(false);
-        onNotice?.("已断开角色电脑（云端数据仍在你的 Cloudflare 账号里）");
+        onNotice?.("已斷開角色電腦（雲端資料仍在你的 Cloudflare 賬號裡）");
     };
 
     return (
@@ -92,10 +92,10 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                 <div className="flex items-start gap-3">
                     <div className="ui-icon-circle shrink-0"><Laptop size={20} /></div>
                     <div className="flex-1 flex flex-col gap-1">
-                        <span className="menu-label font-medium">角色电脑</span>
+                        <span className="menu-label font-medium">角色電腦</span>
                         <span className="menu-desc !mt-0">
-                            给角色和小坊各配一台云端小电脑：持久硬盘 + 常用命令。
-                            部署在你自己的 Cloudflare 账号里（免费计划即可），数据只属于你。
+                            給角色和小坊各配一臺雲端小電腦：持久硬碟 + 常用命令。
+                            部署在你自己的 Cloudflare 賬號裡（免費計劃即可），資料只屬於你。
                         </span>
                     </div>
                 </div>
@@ -103,7 +103,7 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                     <div className="flex items-center gap-3">
                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                             <span className="menu-label">容器版（真 Linux）</span>
-                            <span className="menu-desc !mt-0">可装软件、全功能联网；需 Cloudflare 付费计划（$5/月起）</span>
+                            <span className="menu-desc !mt-0">可裝軟體、全功能聯網；需 Cloudflare 付費計劃（$5/月起）</span>
                         </div>
                         <Toggle checked={containerDeploy} onChange={setContainerDeploy} />
                     </div>
@@ -112,19 +112,19 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                         className="ui-btn ui-btn-primary w-full justify-center"
                         onClick={() => window.open(containerDeploy ? AGENT_COMPUTER_CONTAINER_DEPLOY_URL : AGENT_COMPUTER_DEPLOY_URL, "_blank", "noopener")}
                     >
-                        <Rocket size={16} /> {containerDeploy ? "一键部署（容器版）到 Cloudflare" : "一键部署到 Cloudflare"}
+                        <Rocket size={16} /> {containerDeploy ? "一鍵部署（容器版）到 Cloudflare" : "一鍵部署到 Cloudflare"}
                     </button>
                     <span className="menu-desc !mt-0 text-center">
                         {containerDeploy
-                            ? "容器版配置已内置，流程与普通部署相同、无需改任何文件；部署时同样需要自定「AGENT_TOKEN」密钥。"
-                            : "部署时需要自定一段「AGENT_TOKEN」连接密钥；完成后把 Worker 地址和密钥填到下面。"}
+                            ? "容器版配置已內建，流程與普通部署相同、無需改任何檔案；部署時同樣需要自定「AGENT_TOKEN」金鑰。"
+                            : "部署時需要自定一段「AGENT_TOKEN」連線金鑰；完成後把 Worker 地址和金鑰填到下面。"}
                     </span>
                     <button
                         type="button"
                         className="menu-desc !mt-0 text-center underline bg-transparent border-none cursor-pointer"
-                        onClick={() => window.open("https://github.com/xiaolongbao0709/agent-computer#部署按钮失败--想删掉重新部署", "_blank", "noopener")}
+                        onClick={() => window.open("https://github.com/xiaolongbao0709/agent-computer#部署按鈕失敗--想刪掉重新部署", "_blank", "noopener")}
                     >
-                        一键部署失败？这里有另一条路
+                        一鍵部署失敗？這裡有另一條路
                     </button>
                 </div>
             </div>
@@ -140,11 +140,11 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                         />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <span className="menu-label font-medium">连接密钥（AGENT_TOKEN）</span>
+                        <span className="menu-label font-medium">連線金鑰（AGENT_TOKEN）</span>
                         <Input
                             type="password"
                             value={config.token}
-                            placeholder="部署时自定的那串密钥"
+                            placeholder="部署時自定的那串金鑰"
                             onChange={e => setConfig(current => ({ ...current, token: e.target.value }))}
                         />
                     </div>
@@ -154,22 +154,22 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                         disabled={testing}
                         onClick={() => void handleTest()}
                     >
-                        {testing ? <><Loader2 size={16} className="animate-spin" /> 测试中…</> : "连接测试并保存"}
+                        {testing ? <><Loader2 size={16} className="animate-spin" /> 測試中…</> : "連線測試並儲存"}
                     </button>
                     {status && (
                         <span className="menu-desc !mt-0 text-center">
                             {status.ok
                                 ? status.mode === "container"
-                                    ? "✓ 已连接：容器模式（真 Linux，可 npm/pip、全功能网络）"
+                                    ? "✓ 已連線：容器模式（真 Linux，可 npm/pip、全功能網路）"
                                     : status.mode === "shell"
-                                        ? "✓ 已连接：完整模式（硬盘 + shell 命令）"
-                                        : "✓ 已连接：基础模式（硬盘可用；shell 暂不可用，见部署说明）"
-                                : `✗ 连接失败：${status.error}`}
+                                        ? "✓ 已連線：完整模式（硬碟 + shell 命令）"
+                                        : "✓ 已連線：基礎模式（硬碟可用；shell 暫不可用，見部署說明）"
+                                : `✗ 連線失敗：${status.error}`}
                         </span>
                     )}
                     {config.endpoint.trim() !== "" && (
                         <button type="button" className="ui-btn w-full justify-center text-[var(--c-danger)]" onClick={handleDisconnect}>
-                            断开连接
+                            斷開連線
                         </button>
                     )}
                 </div>
@@ -177,18 +177,18 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
 
             {connected && (
                 <div className="ui-group-card !items-stretch">
-                    <span className="menu-label font-medium">谁在用这台电脑</span>
+                    <span className="menu-label font-medium">誰在用這臺電腦</span>
                     <div className="flex items-center gap-3 mt-3">
                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                             <span className="menu-label">角色</span>
-                            <span className="menu-desc !mt-0">每个角色一台独立电脑：写日记、翻旧文件、发文件、跑命令</span>
+                            <span className="menu-desc !mt-0">每個角色一臺獨立電腦：寫日記、翻舊檔案、發文件、跑命令</span>
                         </div>
                         <Toggle checked={characterOn} onChange={handleCharacterToggle} />
                     </div>
                     <div className="flex items-center gap-3 mt-3">
                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                             <span className="menu-label">小坊（工坊）</span>
-                            <span className="menu-desc !mt-0">给小坊一台工作机：读写文件、执行命令，产出文件交付给你</span>
+                            <span className="menu-desc !mt-0">給小坊一臺工作機：讀寫檔案、執行命令，產出檔案交付給你</span>
                         </div>
                         <Toggle checked={workshopOn} onChange={handleWorkshopToggle} />
                     </div>

@@ -99,7 +99,7 @@ export function recordNoteWallNoteEvent(input: RecordNoteWallNoteEventInput): vo
     id: `notewall_note_${input.note.id}`,
     noteId: input.note.id,
     timestamp,
-    content: `[便签墙 ${time}] ${characterName}在便签墙发布了一张便签，落款为${byline}，标题：“${title}”。正文：“${body}”`,
+    content: `[便籤牆 ${time}] ${characterName}在便籤牆釋出了一張便籤，落款為${byline}，標題：“${title}”。正文：“${body}”`,
   });
 }
 
@@ -115,7 +115,7 @@ export function recordNoteWallCommentEvent(input: RecordNoteWallCommentEventInpu
     noteId: input.comment.noteId,
     commentId: input.comment.id,
     timestamp,
-    content: `[便签墙 ${time}] ${characterName}在便签墙回复了一张便签，落款为${byline}，noteId：${input.comment.noteId}。评论：“${body}”`,
+    content: `[便籤牆 ${time}] ${characterName}在便籤牆回覆了一張便籤，落款為${byline}，noteId：${input.comment.noteId}。評論：“${body}”`,
   });
 }
 

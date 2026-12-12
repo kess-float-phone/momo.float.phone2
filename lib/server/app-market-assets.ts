@@ -1,8 +1,8 @@
-// 应用市场图标资产：从「base64 塞 custom_app_market_apps 行」迁到 Storage 公开桶。
-// 浏览器直连桶的公共 URL 拉图标，函数与 PostgREST 不再背图标字节，应用详情行
-// 随之瘦身。桶复用应用包所在的 custom-app-market-packages（该桶本就是 public，
-// 免去自部署用户建新桶），路径前缀 icons/ 隔离。写入走发布路径的转存 +
-// icon 路由的惰性迁移，两边共用这里的上传工具。
+// 應用市場圖示資產：從「base64 塞 custom_app_market_apps 行」遷到 Storage 公開桶。
+// 瀏覽器直連桶的公共 URL 拉圖示，函式與 PostgREST 不再背圖示位元組，應用詳情行
+// 隨之瘦身。桶複用應用包所在的 custom-app-market-packages（該桶本就是 public，
+// 免去自部署使用者建新桶），路徑字首 icons/ 隔離。寫入走釋出路徑的轉存 +
+// icon 路由的惰性遷移，兩邊共用這裡的上傳工具。
 import nodeCrypto from "crypto";
 
 import { getSupabaseServerConfig } from "./supabase-rest";
@@ -17,7 +17,7 @@ function iconExtension(mime: string): string {
   return "jpg";
 }
 
-/** 解析 data:image/... 图标；非法或超限返回 null（上限与图标字段一致）。 */
+/** 解析 data:image/... 圖示；非法或超限返回 null（上限與圖示欄位一致）。 */
 export function decodeIconDataUrl(value: string): { mime: string; bytes: Buffer } | null {
   if (!value.startsWith("data:image/")) return null;
   const comma = value.indexOf(",");
@@ -38,9 +38,9 @@ export function decodeIconDataUrl(value: string): { mime: string; bytes: Buffer 
 }
 
 /**
- * 把 base64 图标转存到公开桶，返回公共 URL；任何失败返回 null（调用方回落到
- * 原 base64，绝不能因转存失败丢图标）。路径带内容哈希：图标变更得到新 URL，
- * 旧 URL 可长期 immutable 缓存。
+ * 把 base64 圖示轉存到公開桶，返回公共 URL；任何失敗返回 null（呼叫方回落到
+ * 原 base64，絕不能因轉存失敗丟圖示）。路徑帶內容雜湊：圖示變更得到新 URL，
+ * 舊 URL 可長期 immutable 快取。
  */
 export async function uploadAppIconToStorage(appRowId: string, iconDataUrl: string): Promise<string | null> {
   const config = getSupabaseServerConfig();

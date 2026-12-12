@@ -48,9 +48,9 @@ export function GroupCreateModal({ onClose, onCreate }: GroupCreateModalProps) {
             <div className="modal-dialog" onClick={e => e.stopPropagation()}>
                 {step === "pick" ? (
                     <>
-                        <span className="modal-header-title">选择群成员</span>
+                        <span className="modal-header-title">選擇群成員</span>
                         {enriched.length === 0 ? (
-                            <span className="menu-desc">暂无联系人，请先添加好友</span>
+                            <span className="menu-desc">暫無聯絡人，請先新增好友</span>
                         ) : (
                             <div className="chat-contact-list">
                                 {enriched.map(c => {
@@ -83,18 +83,18 @@ export function GroupCreateModal({ onClose, onCreate }: GroupCreateModalProps) {
                             </button>
                         )}
                         {selectedIds.size === 1 && (
-                            <p className="ts-12 text-[var(--c-icon)] text-center m-0">至少选择 2 位成员</p>
+                            <p className="ts-12 text-[var(--c-icon)] text-center m-0">至少選擇 2 位成員</p>
                         )}
                     </>
                 ) : (
                     <>
-                        <span className="modal-header-title">群聊名称</span>
+                        <span className="modal-header-title">群聊名稱</span>
                         <div className="w-full">
                             <Input
                                 autoFocus
                                 value={groupName}
                                 onChange={e => setGroupName(e.target.value)}
-                                placeholder={defaultName || "请输入群名"}
+                                placeholder={defaultName || "請輸入群名"}
                                 className="ui-input w-full"
                             />
                         </div>
@@ -123,8 +123,8 @@ export function GroupCreateModal({ onClose, onCreate }: GroupCreateModalProps) {
                                 className="mt-[3px] shrink-0"
                             />
                             <span className="ts-13 text-[var(--c-text)]">
-                                围观模式：我不加入群聊
-                                <span className="block ts-12 text-[var(--c-icon)]">只围观他们自己聊天，你不能发言，群主是第一位成员</span>
+                                圍觀模式：我不加入群聊
+                                <span className="block ts-12 text-[var(--c-icon)]">只圍觀他們自己聊天，你不能發言，群主是第一位成員</span>
                             </span>
                         </label>
                         <div className="flex gap-2 w-full">
@@ -138,7 +138,7 @@ export function GroupCreateModal({ onClose, onCreate }: GroupCreateModalProps) {
                                 onClick={() => onCreate(groupName.trim() || defaultName, [...selectedIds], isSpectator)}
                                 className="ui-btn ui-btn-success flex-1"
                             >
-                                创建
+                                建立
                             </button>
                         </div>
                     </>

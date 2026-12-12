@@ -61,12 +61,12 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
     const [cloudHeartbeat, setCloudHeartbeat] = useState<WeixinCloudAssistantHeartbeat | null>(null);
     const [cloudHeartbeatCheckedAt, setCloudHeartbeatCheckedAt] = useState<string | null>(null);
 
-    // 添加流程
+    // 新增流程
     const [addStep, setAddStep] = useState<AddStep | null>(null);
     const [newCharacterId, setNewCharacterId] = useState("");
     const [addError, setAddError] = useState("");
 
-    // QR 码状态
+    // QR 碼狀態
     const [qrImgUrl, setQrImgUrl] = useState("");
     const [qrStatus, setQrStatus] = useState<QrLoginStatus | "loading">("loading");
     const qrAbort = useRef<AbortController | null>(null);
@@ -90,7 +90,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
         };
     }, []);
 
-    // 清理 QR 轮询
+    // 清理 QR 輪詢
     useEffect(() => {
         return () => { qrAbort.current?.abort(); };
     }, []);
@@ -108,7 +108,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
             setCloudSyncConfig(loadWeixinCloudSyncConfig());
             setCloudSyncNotice({
                 ok: true,
-                text: `已同步「${result.snapshot.character.name}」运行包：${result.snapshot.stats.messageCount} 条消息，${formatCloudSyncBytes(result.bytes)}。`,
+                text: `已同步「${result.snapshot.character.name}」執行包：${result.snapshot.stats.messageCount} 條訊息，${formatCloudSyncBytes(result.bytes)}。`,
             });
         } catch (err) {
             setCloudSyncNotice({ ok: false, text: err instanceof Error ? err.message : String(err) });
@@ -134,8 +134,8 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
             setCloudAssistantNotice({
                 ok: true,
                 text: result.error
-                    ? `云函数已运行，但轮询报错：${result.error}`
-                    : "云端测试成功！云函数已正常轮询微信消息。定时 SQL 执行后即可 24 小时自动回复。",
+                    ? `雲函式已執行，但輪詢報錯：${result.error}`
+                    : "雲端測試成功！雲函式已正常輪詢微信訊息。定時 SQL 執行後即可 24 小時自動回覆。",
             });
         } catch (err) {
             setCloudAssistantNotice({ ok: false, text: err instanceof Error ? err.message : String(err) });
@@ -152,7 +152,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
             if (enabled) {
                 const results = await syncAllWeixinBotRuntimesToCloud();
                 if (results.length === 0) {
-                    setCloudAssistantNotice({ ok: false, text: "没有可同步的已启用微信 Bot，请先添加并启用微信 Bot。" });
+                    setCloudAssistantNotice({ ok: false, text: "沒有可同步的已啟用微信 Bot，請先新增並啟用微信 Bot。" });
                     return;
                 }
                 setCloudSyncConfig(loadWeixinCloudSyncConfig());
@@ -163,8 +163,8 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
             setCloudAssistantNotice({
                 ok: true,
                 text: enabled
-                    ? "云端轮询已开启，每 10 秒一次。刚开启时微信恢复在线可能需要几分钟，之后回复稳定在 10～60 秒。"
-                    : "云端轮询已停用，不再消耗任何配额，随时可再打开，无需重新部署。",
+                    ? "雲端輪詢已開啟，每 10 秒一次。剛開啟時微信恢復線上可能需要幾分鐘，之後回覆穩定在 10～60 秒。"
+                    : "雲端輪詢已停用，不再消耗任何配額，隨時可再開啟，無需重新部署。",
             });
         } catch (err) {
             setCloudAssistantNotice({ ok: false, text: err instanceof Error ? err.message : String(err) });
@@ -180,7 +180,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
         try {
             const heartbeat = await refreshCloudHeartbeat();
             if (!heartbeat) {
-                setCloudAssistantNotice({ ok: false, text: "还没有读到云端心跳。请确认云函数已部署、定时 SQL 已执行，稍等半分钟再刷新。" });
+                setCloudAssistantNotice({ ok: false, text: "還沒有讀到雲端心跳。請確認雲函式已部署、定時 SQL 已執行，稍等半分鐘再重新整理。" });
             }
         } catch (err) {
             setCloudAssistantNotice({ ok: false, text: err instanceof Error ? err.message : String(err) });
@@ -210,20 +210,20 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
         setQrStatus("loading");
     };
 
-    // 将 qrcode_img_content 转为可显示的 data URL
+    // 將 qrcode_img_content 轉為可顯示的 data URL
     const resolveQrImage = async (raw: string): Promise<string> => {
-        // 已经是 data URI
+        // 已經是 data URI
         if (raw.startsWith("data:")) return raw;
-        // 是 base64 图片数据（无前缀）
+        // 是 base64 圖片資料（無字首）
         if (!raw.startsWith("http") && raw.length > 100) return `data:image/png;base64,${raw}`;
-        // 是 URL：需要生成二维码图片（用户用微信扫这个 URL）
+        // 是 URL：需要生成二維碼圖片（使用者用微信掃這個 URL）
         return QRCode.toDataURL(raw, { width: 280, margin: 2 });
     };
 
-    // 开始扫码流程
+    // 開始掃碼流程
     const startQrLogin = async () => {
         setAddError("");
-        if (!newCharacterId) { setAddError("请选择角色"); return; }
+        if (!newCharacterId) { setAddError("請選擇角色"); return; }
 
         setAddStep("scanning");
         setQrStatus("loading");
@@ -231,13 +231,13 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
         try {
             const qr = await getLoginQrCode();
             if (!qr.qrcode || !qr.qrcode_img_content) {
-                throw new Error("获取二维码失败");
+                throw new Error("獲取二維碼失敗");
             }
             const imgUrl = await resolveQrImage(qr.qrcode_img_content);
             setQrImgUrl(imgUrl);
             setQrStatus("wait");
 
-            // 开始轮询扫码状态
+            // 開始輪詢掃碼狀態
             qrAbort.current?.abort();
             const ctrl = new AbortController();
             qrAbort.current = ctrl;
@@ -251,7 +251,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                     setQrStatus(status.status);
 
                     if (status.status === "confirmed" && status.bot_token) {
-                        // 登录成功！保存 bot 配置
+                        // 登入成功！儲存 bot 配置
                         const char = characters.find(c => c.id === newCharacterId);
                         addExclusiveWeixinBot({
                             characterId: newCharacterId,
@@ -266,17 +266,17 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                     }
 
                     if (status.status === "expired") {
-                        setAddError("二维码已过期，请重试");
+                        setAddError("二維碼已過期，請重試");
                         setAddStep("select-character");
                         return;
                     }
                 } catch {
-                    // 单次轮询失败，继续
+                    // 單次輪詢失敗，繼續
                 }
             }
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : String(err);
-            setAddError(`登录失败: ${msg}`);
+            setAddError(`登入失敗: ${msg}`);
             setAddStep("select-character");
         }
     };
@@ -292,10 +292,10 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
     const statusLabel = (id: string) => {
         void statusTick;
         const bot = bots.find(item => item.id === id);
-        if (cloudSyncConfig.enabled && bot?.enabled) return "本地助手同步：小手机负责同步消息，本地电脑负责自动回复";
+        if (cloudSyncConfig.enabled && bot?.enabled) return "本地助手同步：小手機負責同步訊息，本地電腦負責自動回覆";
         const s = getWeixinBotStatus(id);
-        if (s.status === "running") return "运行中";
-        if (s.status === "error") return s.message ?? "错误";
+        if (s.status === "running") return "執行中";
+        if (s.status === "error") return s.message ?? "錯誤";
         return "已停止";
     };
 
@@ -307,11 +307,11 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
     const weixinCloudDeployed = Boolean(getWeixinCloudDeployedAt()) || Boolean(cloudHeartbeat?.lastRunAt);
 
     const qrStatusText: Record<string, string> = {
-        loading: "正在获取二维码…",
-        wait: "请用微信扫描二维码",
-        scaned: "已扫描，请在微信上确认登录",
-        confirmed: "登录成功！",
-        expired: "二维码已过期",
+        loading: "正在獲取二維碼…",
+        wait: "請用微信掃描二維碼",
+        scaned: "已掃描，請在微信上確認登入",
+        confirmed: "登入成功！",
+        expired: "二維碼已過期",
     };
 
     return (
@@ -324,7 +324,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                         onClick={() => { setAddStep("select-character"); setAddError(""); }}
                     >
                         <Plus size={14} strokeWidth={1.8} />
-                        添加微信 Bot
+                        新增微信 Bot
                     </button>
                 )}
             </div>
@@ -333,14 +333,14 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                 <Alert variant={cloudSyncNotice.ok ? "success" : "danger"}>{cloudSyncNotice.text}</Alert>
             )}
 
-            {/* 微信云端助手 */}
+            {/* 微信雲端助手 */}
             <div className="ui-group-card !items-stretch">
                 <div className="flex items-start gap-3">
                     <div className="ui-icon-circle shrink-0"><Cloud size={20} /></div>
                     <div className="flex-1 flex flex-col gap-1">
-                        <span className="menu-label font-medium">微信云端助手</span>
+                        <span className="menu-label font-medium">微信雲端助手</span>
                         <span className="menu-desc !mt-0">
-                            部署到你自己的 Supabase，无需电脑常开，云端每 10 秒自动回复。
+                            部署到你自己的 Supabase，無需電腦常開，雲端每 10 秒自動回覆。
                         </span>
                     </div>
                 </div>
@@ -360,8 +360,8 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
 
                     <div className="flex items-center gap-3">
                         <div className="flex-1 flex flex-col">
-                            <span className="menu-label">云端轮询</span>
-                            <span className="menu-desc !mt-0">开着才会自动回复；关掉零配额消耗</span>
+                            <span className="menu-label">雲端輪詢</span>
+                            <span className="menu-desc !mt-0">開著才會自動回覆；關掉零配額消耗</span>
                         </div>
                         {cloudAssistantBusy === "enable" || cloudAssistantBusy === "disable"
                             ? <Loader2 size={18} className="animate-spin shrink-0" />
@@ -381,11 +381,11 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                         onClick={() => void handleTestCloudAssistant()}
                     >
                         {cloudAssistantBusy === "test"
-                            ? <><Loader2 size={15} className="animate-spin" /> 测试中…</>
-                            : <><PlayCircle size={15} /> 云端测试一次</>}
+                            ? <><Loader2 size={15} className="animate-spin" /> 測試中…</>
+                            : <><PlayCircle size={15} /> 雲端測試一次</>}
                     </button>
 
-                    {/* 云端心跳状态行 */}
+                    {/* 雲端心跳狀態行 */}
                     <div className="flex items-center gap-2">
                         <span
                             className={`h-2 w-2 shrink-0 rounded-full ${
@@ -398,10 +398,10 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                         />
                         <span className="menu-desc !mt-0 flex-1">
                             {cloudHeartbeat?.lastRunAt
-                                ? `云端最近轮询：${formatCloudSyncTime(cloudHeartbeat.lastRunAt)}${cloudHeartbeat.lastError ? `（错误：${cloudHeartbeat.lastError}）` : ""}`
+                                ? `雲端最近輪詢：${formatCloudSyncTime(cloudHeartbeat.lastRunAt)}${cloudHeartbeat.lastError ? `（錯誤：${cloudHeartbeat.lastError}）` : ""}`
                                 : cloudHeartbeatCheckedAt
-                                    ? "未读到云端心跳"
-                                    : "云端心跳：尚未检查"}
+                                    ? "未讀到雲端心跳"
+                                    : "雲端心跳：尚未檢查"}
                         </span>
                         <button
                             type="button"
@@ -409,7 +409,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                             data-variant="muted"
                             disabled={!cloudSupabaseReady || Boolean(cloudAssistantBusy)}
                             onClick={() => void handleRefreshCloudHeartbeat()}
-                            title="刷新云端心跳"
+                            title="重新整理雲端心跳"
                         >
                             {cloudAssistantBusy === "heartbeat" ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
                         </button>
@@ -425,7 +425,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                         onClick={() => setShowCloudAssistantNotes(v => !v)}
                         aria-expanded={showCloudAssistantNotes}
                     >
-                        <span>{showCloudAssistantNotes ? "收起使用说明" : "展开使用说明"}</span>
+                        <span>{showCloudAssistantNotes ? "收起使用說明" : "展開使用說明"}</span>
                         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 shadow-sm">
                             <ChevronDown
                                 size={17}
@@ -435,13 +435,13 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                     </button>
                     {showCloudAssistantNotes && (
                         <div className="flex flex-col gap-2 rounded-[18px] bg-black/[0.03] p-3">
-                            <span className="menu-desc !mt-0">· 冷启动：刚部署或停用较久后重新开启时，微信侧要几分钟才把 Bot 恢复为在线，期间回复慢、可能显示「暂无法连接」；停用期间收到的消息不会补发。让定时任务一直跑着就不会再遇到。</span>
-                            <span className="menu-desc !mt-0">· 与本地助手共用同一套逻辑和防重复锁，可同时开启互为备份。</span>
-                            <span className="menu-desc !mt-0">· 对方发来的图片：在 API 设置开启「图像识别」后角色可以看到并回应（遵循聊天信息页的传入图片数），图片也会同步回小手机显示；语音和文件暂以文字占位提示。</span>
-                            <span className="menu-desc !mt-0">· 角色发出的媒体：支持生图照片（遵循小手机「图像生成」设置）、表情包与语音（遵循语音配置），与本地助手一致。</span>
-                            <span className="menu-desc !mt-0">· 微信 token 过期后仍需回到小手机重新扫码。</span>
-                            <span className="menu-desc !mt-0">· 角色、API、预设等变更后，记得重新同步运行包。</span>
-                            <span className="menu-desc !mt-0">· 停用：关掉上方「云端轮询」开关即可，停用后零配额消耗。</span>
+                            <span className="menu-desc !mt-0">· 冷啟動：剛部署或停用較久後重新開啟時，微信側要幾分鐘才把 Bot 恢復為線上，期間回覆慢、可能顯示「暫無法連線」；停用期間收到的訊息不會補發。讓定時任務一直跑著就不會再遇到。</span>
+                            <span className="menu-desc !mt-0">· 與本地助手共用同一套邏輯和防重複鎖，可同時開啟互為備份。</span>
+                            <span className="menu-desc !mt-0">· 對方發來的圖片：在 API 設定開啟「影像識別」后角色可以看到並回應（遵循聊天資訊頁的傳入圖片數），圖片也會同步回小手機顯示；語音和檔案暫以文字佔位提示。</span>
+                            <span className="menu-desc !mt-0">· 角色發出的媒體：支援生圖照片（遵循小手機「影像生成」設定）、表情包與語音（遵循語音配置），與本地助手一致。</span>
+                            <span className="menu-desc !mt-0">· 微信 token 過期後仍需回到小手機重新掃碼。</span>
+                            <span className="menu-desc !mt-0">· 角色、API、預設等變更後，記得重新同步執行包。</span>
+                            <span className="menu-desc !mt-0">· 停用：關掉上方「雲端輪詢」開關即可，停用後零配額消耗。</span>
                         </div>
                     )}
                 </div>
@@ -470,7 +470,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                                         data-variant="muted"
                                         onClick={() => void handleSyncRuntime(bot.id)}
                                         disabled={!cloudSupabaseReady || Boolean(cloudSyncingId)}
-                                        title="同步本地助手运行包"
+                                        title="同步本地助手執行包"
                                     >
                                         {cloudSyncingId === bot.id ? <Loader2 size={14} className="animate-spin" /> : <CloudUpload size={14} />}
                                     </button>
@@ -485,23 +485,23 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                 </div>
             )}
 
-            {/* 空状态 */}
+            {/* 空狀態 */}
             {bots.length === 0 && !addStep && (
                 <div className="ui-empty mt-2">
                     <div className="ui-icon-circle"><MessageSquare size={24} /></div>
-                    <span className="menu-label font-semibold">暂无微信 Bot</span>
-                    <span className="menu-desc max-w-[240px]">通过 iLink 协议让 AI 角色以真实微信号回复消息。</span>
+                    <span className="menu-label font-semibold">暫無微信 Bot</span>
+                    <span className="menu-desc max-w-[240px]">通過 iLink 協議讓 AI 角色以真實微訊號回覆訊息。</span>
                     <button className="ui-btn ui-btn-primary" onClick={() => { setAddStep("select-character"); setAddError(""); }}>
-                        <Plus size={16} /> 添加 Bot
+                        <Plus size={16} /> 新增 Bot
                     </button>
                 </div>
             )}
 
-            {/* 添加弹窗 */}
+            {/* 新增彈窗 */}
             {addStep && (
                 <ContentDialog
-                    title={addStep === "done" ? "添加成功" : "添加微信 Bot"}
-                    confirmLabel={addStep === "select-character" ? "扫码登录" : addStep === "done" ? "完成" : ""}
+                    title={addStep === "done" ? "新增成功" : "新增微信 Bot"}
+                    confirmLabel={addStep === "select-character" ? "掃碼登入" : addStep === "done" ? "完成" : ""}
                     cancelLabel={addStep === "done" ? "" : "取消"}
                     onConfirm={() => {
                         if (addStep === "select-character") startQrLogin();
@@ -512,9 +512,9 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                     {addStep === "select-character" && (
                         <div className="flex flex-col gap-3">
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">选择角色</label>
+                                <label className="menu-desc ml-1">選擇角色</label>
                                 <Select value={newCharacterId} onChange={e => setNewCharacterId(e.target.value)}>
-                                    <option value="">请选择…</option>
+                                    <option value="">請選擇…</option>
                                     {availableCharacters.map(c => (<option key={c.id} value={c.id}>{c.name}</option>))}
                                 </Select>
                             </div>
@@ -526,7 +526,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                             <span className="menu-label font-semibold">{characters.find(c => c.id === newCharacterId)?.name}</span>
                             <div className="w-48 h-48 rounded-lg bg-white flex items-center justify-center overflow-hidden">
                                 {qrImgUrl ? (
-                                    <img src={qrImgUrl} alt="微信登录二维码" className="w-full h-full object-contain" />
+                                    <img src={qrImgUrl} alt="微信登入二維碼" className="w-full h-full object-contain" />
                                 ) : (
                                     <Loader2 size={28} className="animate-spin opacity-30" />
                                 )}
@@ -536,15 +536,15 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                             </span>
                             {qrStatus === "expired" && (
                                 <button className="ui-btn flex items-center gap-1" onClick={startQrLogin}>
-                                    <RefreshCw size={12} /> 刷新二维码
+                                    <RefreshCw size={12} /> 重新整理二維碼
                                 </button>
                             )}
                         </div>
                     )}
                     {addStep === "done" && (
                         <div className="flex flex-col items-center gap-2">
-                            <span className="menu-label font-semibold text-green-500">登录成功！</span>
-                            <span className="menu-desc">{characters.find(c => c.id === newCharacterId)?.name} 的微信 Bot 已启用</span>
+                            <span className="menu-label font-semibold text-green-500">登入成功！</span>
+                            <span className="menu-desc">{characters.find(c => c.id === newCharacterId)?.name} 的微信 Bot 已啟用</span>
                         </div>
                     )}
                 </ContentDialog>
@@ -552,9 +552,9 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
 
             {confirmDeleteId && (
                 <ConfirmDialog
-                    title="确认删除？"
-                    message="删除此 Bot 配置？聊天记录不会删除。"
-                    confirmLabel="确认删除"
+                    title="確認刪除？"
+                    message="刪除此 Bot 配置？聊天記錄不會刪除。"
+                    confirmLabel="確認刪除"
                     icon={AlertCircle}
                     variant="danger"
                     onConfirm={() => { handleDelete(confirmDeleteId); setConfirmDeleteId(null); }}

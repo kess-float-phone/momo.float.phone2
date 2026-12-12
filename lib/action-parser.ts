@@ -24,7 +24,7 @@ import { isAbortError, throwIfAborted } from "./abort-utils";
 // ── Types ──
 
 export type ActionTag = {
-    type: string;      // "朋友圈" | "评论" | "回复" | "消息" | "私信" | "群消息"
+    type: string;      // "朋友圈" | "評論" | "回覆" | "訊息" | "私信" | "群訊息"
     actor?: string;    // character name performing the action (group chat multi-role)
     target?: string;   // quoted keyword (for content matching / group name)
     content: string;   // action body
@@ -40,7 +40,7 @@ export type ActionContext = {
 
 // ── Parser ──
 
-const ACTION_TAGS = ["朋友圈", "群消息", "评论", "回复", "消息", "私信"] as const;
+const ACTION_TAGS = ["朋友圈", "群訊息", "評論", "回覆", "訊息", "私信"] as const;
 
 function normalizeActionQuotes(text: string): string {
     return text.replace(/[\u201C\u201D\u2018\u2019\u300C\u300D]/g, "\"");
@@ -131,15 +131,15 @@ function collectActionBlocks(text: string, requireClosingTag: boolean): {
  * Returns the clean text (with all action tags stripped) and an array of parsed actions.
  *
  * Supported formats:
- *   [朋友圈]内容[/朋友圈]                     — single-person
- *   ["角色名"朋友圈]内容[/朋友圈]              — group (actor)
- *   [评论 "关键词"]内容[/评论]                  — single-person
- *   ["角色名"评论 "关键词"]内容[/评论]          — group (actor + target)
- *   [回复 "关键词"]内容[/回复]                  — single-person
- *   ["角色名"回复 "关键词"]内容[/回复]          — group (actor + target)
- *   [消息]内容[/消息]                          — single-person
- *   ["角色名"私信]内容[/私信]                  — group (actor)
- *   [群消息 "群名"]内容[/群消息]                — cross-context
+ *   [朋友圈]內容[/朋友圈]                     — single-person
+ *   ["角色名"朋友圈]內容[/朋友圈]              — group (actor)
+ *   [評論 "關鍵詞"]內容[/評論]                  — single-person
+ *   ["角色名"評論 "關鍵詞"]內容[/評論]          — group (actor + target)
+ *   [回覆 "關鍵詞"]內容[/回覆]                  — single-person
+ *   ["角色名"回覆 "關鍵詞"]內容[/回覆]          — group (actor + target)
+ *   [訊息]內容[/訊息]                          — single-person
+ *   ["角色名"私信]內容[/私信]                  — group (actor)
+ *   [群訊息 "群名"]內容[/群訊息]                — cross-context
  */
 export function parseActionTags(text: string): {
     cleanText: string;
@@ -177,19 +177,19 @@ export function parseActionTags(text: string): {
  * Add new action tag names here as features are added.
  */
 const KNOWN_ACTION_TAGS = [
-    // 中文方括号格式
-    "朋友圈", "评论", "回复", "消息", "群消息", "私信",
-    // XML 格式 (AI 偶尔幻觉输出)
+    // 中文方括號格式
+    "朋友圈", "評論", "回覆", "訊息", "群訊息", "私信",
+    // XML 格式 (AI 偶爾幻覺輸出)
     "action_chat_message", "action_moments_post",
     "action_comment", "action_reply",
     "optional_actions",
-    // 群聊 XML 格式幻觉
+    // 群聊 XML 格式幻覺
     "group_chat_context", "group_chat_format",
     "group_chat_rich_actions", "action_group_chat_message",
-    // 合并前旧标签名
+    // 合併前舊標籤名
     "chat_context", "chat_format", "chat_rich_actions", "chat_output_format",
     // 加好友
-    "add_friend_prompt", "添加好友",
+    "add_friend_prompt", "新增好友",
 ];
 
 /**
@@ -232,18 +232,22 @@ export async function dispatchActions(
                 case "朋友圈":
                     await dispatchMomentsPost(action, effectiveCtx);
                     break;
+                case "評論":
                 case "评论":
                     dispatchMomentsComment(action, effectiveCtx);
                     break;
+                case "回覆":
                 case "回复":
                     dispatchMomentsReply(action, effectiveCtx);
                     break;
+                case "訊息":
                 case "消息":
                     await dispatchChatMessage(action, effectiveCtx);
                     break;
                 case "私信":
                     await dispatchPrivateMessage(action, effectiveCtx);
                     break;
+                case "群訊息":
                 case "群消息":
                     await dispatchGroupChatMessage(action, effectiveCtx);
                     break;
@@ -295,7 +299,7 @@ async function dispatchMomentsPost(action: ActionTag, context: ActionContext): P
         return;
     }
 
-    // 内容去重：生图前先判重，命中直接丢弃（同一 [朋友圈] 块被多路径重复派发时兜底）
+    // 內容去重：生圖前先判重，命中直接丟棄（同一 [朋友圈] 塊被多路徑重複派發時兜底）
     if (findRecentDuplicateMomentPost({
         authorType: "character",
         authorId: context.characterId,
@@ -309,7 +313,7 @@ async function dispatchMomentsPost(action: ActionTag, context: ActionContext): P
     const contacts = loadChatContacts();
     const visibility = contacts.map(c => c.characterId);
 
-    // 先入库再生图：帖子立即可见，生图慢/超时/页面被杀都不会丢帖
+    // 先入庫再生圖：帖子立即可見，生圖慢/超時/頁面被殺都不會丟帖
     const post = addMomentPost({
         authorType: "character",
         authorId: context.characterId,
@@ -344,7 +348,7 @@ async function dispatchMomentsPost(action: ActionTag, context: ActionContext): P
 
 function dispatchMomentsComment(action: ActionTag, context: ActionContext): void {
     if (!action.target) {
-        console.warn("[ActionParser] 评论 action missing target keyword");
+        console.warn("[ActionParser] 評論 action missing target keyword");
         return;
     }
 
@@ -364,13 +368,13 @@ function dispatchMomentsComment(action: ActionTag, context: ActionContext): void
     console.log(`[ActionParser] Created comment on post "${post.content.slice(0, 20)}..." from ${context.sourceEngine}`);
     dispatchMomentsUpdated();
     if (post.authorType === "user") {
-        sendBrowserNotification("朋友圈", { body: `${resolveActionCharacterName(action, context)} 评论了你的动态` });
+        sendBrowserNotification("朋友圈", { body: `${resolveActionCharacterName(action, context)} 評論了你的動態` });
     }
 }
 
 function dispatchMomentsReply(action: ActionTag, context: ActionContext): void {
     if (!action.target) {
-        console.warn("[ActionParser] 回复 action missing target keyword");
+        console.warn("[ActionParser] 回覆 action missing target keyword");
         return;
     }
 
@@ -396,7 +400,7 @@ function dispatchMomentsReply(action: ActionTag, context: ActionContext): void {
     console.log(`[ActionParser] Created reply to comment "${comment.content.slice(0, 20)}..." from ${context.sourceEngine}`);
     dispatchMomentsUpdated();
     if (comment.authorType === "user") {
-        sendBrowserNotification("朋友圈", { body: `${resolveActionCharacterName(action, context)} 回复了你的评论` });
+        sendBrowserNotification("朋友圈", { body: `${resolveActionCharacterName(action, context)} 回覆了你的評論` });
     }
 }
 
@@ -405,7 +409,7 @@ async function dispatchChatMessage(action: ActionTag, context: ActionContext): P
 
     ensureCharacterChatContact(context.characterId);
     const session = createOrGetSession(context.characterId);
-    // 统一后台保存流程：分条、拍一拍、状态栏、生图、横幅+系统弹窗全与聊天一致
+    // 統一後臺儲存流程：分條、拍一拍、狀態列、生圖、橫幅+系統彈窗全與聊天一致
     await parseAndSaveResponse(action.content, session.id, 0, undefined, loadChatMessages(session.id));
 
     console.log(`[ActionParser] Sent chat message from ${context.sourceEngine} engine`);
@@ -428,7 +432,7 @@ async function dispatchPrivateMessage(action: ActionTag, context: ActionContext)
 }
 
 async function dispatchGroupChatMessage(action: ActionTag, context: ActionContext): Promise<void> {
-    console.log("[ActionParser]", `群消息: target="${action.target}" content="${action.content.slice(0, 60)}"`);
+    console.log("[ActionParser]", `群訊息: target="${action.target}" content="${action.content.slice(0, 60)}"`);
     if (!action.content) { console.log("[ActionParser]", "SKIP: empty content"); return; }
     if (!action.target) { console.log("[ActionParser]", "SKIP: no target group name"); return; }
 

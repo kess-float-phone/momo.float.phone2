@@ -19,18 +19,18 @@ type Props = {
     onJumpComplete?: () => void;
     onCopyAnnotation?: (text: string) => void;
     onDeleteAnnotation?: (annotationId: string) => void;
-    /** 页面缩放率：1=按容器宽度原样，>1 放大（如 1.5 一页近似一屏） */
+    /** 頁面縮放率：1=按容器寬度原樣，>1 放大（如 1.5 一頁近似一屏） */
     zoom?: number;
-    /** 当前页前后各预渲染几页（懒加载粒度） */
+    /** 當前頁前後各預渲染幾頁（懶載入粒度） */
     preloadRadius?: number;
-    /** 是否预加载后续页（阅读时提前渲染视口之外的页，滚动更平滑） */
+    /** 是否預載入後續頁（閱讀時提前渲染視口之外的頁，滾動更平滑） */
     preloadEnabled?: boolean;
 };
 
 const PDFJS_VERSION = "3.11.174";
 const PDFJS_CDN = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}`;
 const PRELOAD_ROOT_MARGIN = "1800px 0px";
-/** 渲染并发上限：预加载页多时限制同时光栅化的页数，避免一次把主线程塞满导致卡顿 */
+/** 渲染併發上限：預載入頁多時限制同時光柵化的頁數，避免一次把主執行緒塞滿導致卡頓 */
 const MAX_CONCURRENT_RENDERS = 2;
 let _pdfjsPromise: Promise<any> | null = null;
 
@@ -75,12 +75,12 @@ export function PdfPageRenderer({
     const pdfDocRef = useRef<any | null>(null);
     const observerRef = useRef<IntersectionObserver | null>(null);
     const renderSeqRef = useRef(0);
-    /** 正在光栅化的页数（并发限流用） */
+    /** 正在光柵化的頁數（併發限流用） */
     const activeRendersRef = useRef(0);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [docVersion, setDocVersion] = useState(0);
-    /** 上一次完成渲染的 pdf 文档对象：换书（docVersion 变化）时旧 canvas 一律不复用，防止串书 */
+    /** 上一次完成渲染的 pdf 文件物件：換書（docVersion 變化）時舊 canvas 一律不復用，防止串書 */
     const renderedPdfRef = useRef<any | null>(null);
     const scaleRef = useRef(1);
     const [scale, setScale] = useState(1);
@@ -101,22 +101,22 @@ export function PdfPageRenderer({
     const getRenderMetrics = () => {
         const scrollParent = canvasContainerRef.current?.closest("[data-ui='body']") as HTMLElement | null;
         const cssWidth = wrapperRef.current?.clientWidth || scrollParent?.clientWidth || 350;
-        // 页面有效宽度 = 容器宽度 × 用户缩放率（zoom 可调，放大后一页接近一屏）
+        // 頁面有效寬度 = 容器寬度 × 使用者縮放率（zoom 可調，放大後一頁接近一屏）
         const effectiveWidth = Math.max(1, cssWidth * zoom);
-        // 渲染分辨率封顶 2 倍：@3x 设备上 3 倍 canvas 像素量是 2 倍的 2.25 倍，
-        // PDF.js 光栅化与 canvas 上传都明显变慢，是滚动卡顿的重要放大器；
-        // 手机上 2x 已足够清晰（4 倍像素），降到 2x 渲染速度大幅提升。
+        // 渲染解析度封頂 2 倍：@3x 裝置上 3 倍 canvas 畫素量是 2 倍的 2.25 倍，
+        // PDF.js 光柵化與 canvas 上傳都明顯變慢，是滾動卡頓的重要放大器；
+        // 手機上 2x 已足夠清晰（4 倍畫素），降到 2x 渲染速度大幅提升。
         const renderDpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
         return { cssWidth, effectiveWidth, scrollParent, renderDpr };
     };
 
-    /** 渲染完成版本号：渲染 effect 每完成一轮全量渲染 +1，驱动待处理的跳页定位 */
+    /** 渲染完成版本號：渲染 effect 每完成一輪全量渲染 +1，驅動待處理的跳頁定位 */
     const [renderDone, setRenderDone] = useState(0);
 
     /**
-     * 批注钉与页面渲染解耦：页面 canvas 渲染只依赖文档与渲染参数；
-     * 文本层解析（chapter 变化）或批注增删时，仅通过本函数局部重建批注钉，
-     * 不再触发整本页面重建（开自动批注/生成批注也不闪烁）。
+     * 批註釘與頁面渲染解耦：頁面 canvas 渲染只依賴文件與渲染引數；
+     * 文本層解析（chapter 變化）或批註增刪時，僅通過本函式區域性重建批註釘，
+     * 不再觸發整本頁面重建（開自動批註/生成批註也不閃爍）。
      */
     const createAnnotationPin = useCallback((pageNum: number) => {
         if (!chapter?.paragraphPages || !annotations?.length) return [] as HTMLDivElement[];
@@ -178,7 +178,7 @@ export function PdfPageRenderer({
 
             const copyBtn = document.createElement("button");
             copyBtn.className = "ctx-menu-btn";
-            copyBtn.textContent = "复制";
+            copyBtn.textContent = "複製";
             copyBtn.onclick = (e) => {
                 e.stopPropagation();
                 onCopyAnnotation?.(ann.content);
@@ -187,7 +187,7 @@ export function PdfPageRenderer({
 
             const deleteBtn = document.createElement("button");
             deleteBtn.className = "ctx-menu-btn ctx-menu-btn-danger";
-            deleteBtn.textContent = "删除";
+            deleteBtn.textContent = "刪除";
             deleteBtn.onclick = (e) => {
                 e.stopPropagation();
                 onDeleteAnnotation?.(ann.id);
@@ -236,8 +236,8 @@ export function PdfPageRenderer({
         return elements;
     }, [annotations, bilingualTranslationEnabled, chapter, collapseBilingualTranslation, onCopyAnnotation, onDeleteAnnotation]);
 
-    // 懒加载页可能在批注同步 effect 之后才完成渲染；始终从 ref 读取最新的批注工厂，
-    // 避免 canvas 替换占位内容时把已经生成的批注钉永久丢掉。
+    // 懶載入頁可能在批註同步 effect 之後才完成渲染；始終從 ref 讀取最新的批註工廠，
+    // 避免 canvas 替換佔位內容時把已經生成的批註釘永久丟掉。
     const annotationPinFactoryRef = useRef(createAnnotationPin);
     useEffect(() => {
         annotationPinFactoryRef.current = createAnnotationPin;
@@ -259,7 +259,7 @@ export function PdfPageRenderer({
                 const rawData = await loadRawFileBlob(bookId);
                 if (cancelled) return;
                 if (!rawData || rawData.size === 0) {
-                    setError("PDF 文件未找到或为空");
+                    setError("PDF 檔案未找到或為空");
                     setLoading(false);
                     return;
                 }
@@ -273,7 +273,7 @@ export function PdfPageRenderer({
                 onTotalPages?.(pdf.numPages);
                 setDocVersion((v) => v + 1);
             } catch (err) {
-                if (!cancelled) setError(`PDF 加载失败: ${err instanceof Error ? err.message : String(err)}`);
+                if (!cancelled) setError(`PDF 載入失敗: ${err instanceof Error ? err.message : String(err)}`);
                 if (!cancelled) setLoading(false);
             } finally {
                 if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -297,7 +297,7 @@ export function PdfPageRenderer({
 
         (async () => {
             try {
-                // 记录重建前正在看的页：缩放率/预渲染设置变化导致重建后仍停留在该页，避免跳位
+                // 記錄重建前正在看的頁：縮放率/預渲染設定變化導致重建後仍停留在該頁，避免跳位
                 const prevReportedPage = reportedPageRef.current;
                 observerRef.current?.disconnect();
                 renderedPagesRef.current.clear();
@@ -311,8 +311,8 @@ export function PdfPageRenderer({
                 const defaultCssHeight = effectiveWidth * (firstViewport.height / firstViewport.width);
                 firstPage.cleanup?.();
 
-                // 换书（pdf 对象变化）时旧 canvas 一律丢弃重渲；同书重建（缩放/预渲染设置变化）时尽量复用已渲染的 canvas，
-                // 避免整本闪回米黄色占位块。
+                // 換書（pdf 物件變化）時舊 canvas 一律丟棄重渲；同書重建（縮放/預渲染設定變化）時儘量複用已渲染的 canvas，
+                // 避免整本閃回米黃色佔位塊。
                 const isNewPdf = renderedPdfRef.current !== pdf;
                 if (isNewPdf) renderedPdfRef.current = pdf;
                 const reusableCanvases = new Map<number, HTMLCanvasElement>();
@@ -338,7 +338,7 @@ export function PdfPageRenderer({
                 };
 
                 const preloadNeighborhood = (centerPage: number) => {
-                    if (!preloadEnabled) return; // 关闭预加载：只渲染进入视口的页
+                    if (!preloadEnabled) return; // 關閉預載入：只渲染進入視口的頁
                     for (const pageNum of buildRenderOrder(centerPage)) {
                         void renderPage(pageNum);
                     }
@@ -356,8 +356,8 @@ export function PdfPageRenderer({
                     const pageWrapper = pageWrappers.get(pageNum);
                     if (!pageWrapper) return;
                     const renderTask = (async () => {
-                        // 并发限流：同时最多光栅化 MAX_CONCURRENT_RENDERS 页，
-                        // 预加载页多时不把主线程一次性塞满（轮询等待，16ms 一拍）
+                        // 併發限流：同時最多光柵化 MAX_CONCURRENT_RENDERS 頁，
+                        // 預載入頁多時不把主執行緒一次性塞滿（輪詢等待，16ms 一拍）
                         while (activeRendersRef.current >= MAX_CONCURRENT_RENDERS) {
                             if (cancelled || renderSeq !== renderSeqRef.current) return;
                             await new Promise<void>((resolve) => setTimeout(resolve, 16));
@@ -409,10 +409,10 @@ export function PdfPageRenderer({
                     pageWrapper.style.width = `${effectiveWidth}px`;
                     pageWrapper.style.height = `${defaultCssHeight}px`;
                     pageWrapper.dataset.page = String(i);
-                    // 注意：页面容器不能标 data-no-nav，否则点击页面唤不出沉浸菜单
-                    // （底部翻页/批注/设置按钮）。批注钉与「点击恢复原始大小」自身仍保留 noNav。
+                    // 注意：頁面容器不能標 data-no-nav，否則點選頁面喚不出沉浸選單
+                    // （底部翻頁/批註/設定按鈕）。批註釘與「點選恢復原始大小」自身仍保留 noNav。
 
-                    // 同书重建且缩放率未变：复用已渲染的 canvas，不闪回米黄占位
+                    // 同書重建且縮放率未變：複用已渲染的 canvas，不閃回米黃佔位
                     const reused = reusableCanvases.get(i);
                     if (reused && Math.abs(parseFloat(reused.style.width || "0") - effectiveWidth) < 1) {
                         pageWrapper.style.height = reused.style.height || `${defaultCssHeight}px`;
@@ -487,11 +487,11 @@ export function PdfPageRenderer({
                     observerRef.current.observe(child);
                 }
 
-                // 优先跳转目标页；没有跳转目标时停留在重建前正在读的页（缩放/预渲染设置调整后不跳位）
+                // 優先跳轉目標頁；沒有跳轉目標時停留在重建前正在讀的頁（縮放/預渲染設定調整後不跳位）
                 const initialPage = Math.min(Math.max(jumpToPage || prevReportedPage || 1, 1), pdf.numPages);
                 await renderPage(initialPage);
                 preloadNeighborhood(initialPage);
-                // 恢复进度：渲染完目标页后把滚动容器滚到目标页，确保打开即停在上次读的页（而非开头）
+                // 恢復進度：渲染完目標頁後把滾動容器滾到目標頁，確保開啟即停在上次讀的頁（而非開頭）
                 if (jumpToPage) {
                     const targetEl = pageWrappers.get(initialPage);
                     const sc = canvasContainerRef.current?.closest("[data-ui='body']") as HTMLElement | null;
@@ -508,7 +508,7 @@ export function PdfPageRenderer({
 
                 if (!cancelled && renderSeq === renderSeqRef.current) {
                     setLoading(false);
-                    // 通知批注钉同步 effect：整页渲染完成，可以重放批注钉
+                    // 通知批註釘同步 effect：整頁渲染完成，可以重放批註釘
                     setRenderDone((v) => v + 1);
                 }
 
@@ -520,7 +520,7 @@ export function PdfPageRenderer({
                 };
             } catch (err) {
                 if (!cancelled && renderSeq === renderSeqRef.current) {
-                    setError(`PDF 渲染失败: ${err instanceof Error ? err.message : String(err)}`);
+                    setError(`PDF 渲染失敗: ${err instanceof Error ? err.message : String(err)}`);
                     setLoading(false);
                 }
             }
@@ -537,11 +537,11 @@ export function PdfPageRenderer({
             cleanupRef.current?.();
             cleanupRef.current = null;
         };
-    // 渲染 effect 只依赖文档与渲染参数；chapter（文本层数据）/annotations（批注）变化不再触发整本重建。
+    // 渲染 effect 只依賴文件與渲染引數；chapter（文本層資料）/annotations（批註）變化不再觸發整本重建。
     }, [docVersion, onCurrentPage, onJumpComplete, preloadEnabled, preloadRadius, scale, zoom]);
 
-    // 批注钉同步：文本层更新（chapter 变化）/批注增删/双语开关变化时，只重放批注钉，不重建页面。
-    // 与渲染 effect 解耦——渲染 effect 不再依赖 chapter/annotations，开自动批注/生成批注也不闪烁。
+    // 批註釘同步：文本層更新（chapter 變化）/批註增刪/雙語開關變化時，只重放批註釘，不重建頁面。
+    // 與渲染 effect 解耦——渲染 effect 不再依賴 chapter/annotations，開自動批註/生成批註也不閃爍。
     useEffect(() => {
         const container = canvasContainerRef.current;
         if (!container) return;
@@ -638,10 +638,10 @@ export function PdfPageRenderer({
                     </div>
                     <div className="reading-loading-copy">
                         <span className="reading-loading-title">
-                            正在打开 PDF
+                            正在開啟 PDF
                             <span className="reading-loading-dots" aria-hidden="true"><i /><i /><i /></span>
                         </span>
-                        <span className="reading-loading-subtitle">正在准备页面渲染</span>
+                        <span className="reading-loading-subtitle">正在準備頁面渲染</span>
                     </div>
                     <div className="reading-loading-lines" aria-hidden="true">
                         <span />
@@ -667,7 +667,7 @@ export function PdfPageRenderer({
                     data-no-nav="true"
                     onClick={() => { scaleRef.current = 1; setScale(1); }}
                 >
-                    点击恢复原始大小
+                    點選恢復原始大小
                 </div>
             )}
         </div>

@@ -4,13 +4,13 @@ import { getCurrentAccount } from "@/lib/server/account-auth";
 import { getMixologySupabaseConfig, mixologyRestFetch, uploadMixologyCoverToStorage } from "@/lib/server/mixology-supabase";
 import { normalizeRecipeParts as normalizeParts, validateMechanismPayload, type RecipePartRef } from "@/lib/mixology/hall-parts";
 
-// 独家特调 · 酒材/配方 API：材料（mixology_items）与配方（mixology_recipes）共用一套路由，
-// type=material|recipe 区分。全部经 service key 直连 Supabase REST，anon 无直读。
+// 獨家特調 · 酒材/配方 API：材料（mixology_items）與配方（mixology_recipes）共用一套路由，
+// type=material|recipe 區分。全部經 service key 直連 Supabase REST，anon 無直讀。
 //
-// 配方条目的 materials 列只存"槽位引用"数组 [{id,kind,name,builtin?,when?}]：
-// builtin 指官方出厂件（客户端本地解析）；其余 id 指向 mixology_items 条目；
-// when 是这一件的生效条件。同一 kind 可以出现多条（一格叠多件），数组顺序即叠放顺序。
-// 详情接口现场联表把引用换成完整材料内容；已下架的标 gone。
+// 配方條目的 materials 列只存"槽位引用"陣列 [{id,kind,name,builtin?,when?}]：
+// builtin 指官方出廠件（客戶端本地解析）；其餘 id 指向 mixology_items 條目；
+// when 是這一件的生效條件。同一 kind 可以出現多條（一格疊多件），陣列順序即疊放順序。
+// 詳情介面現場聯表把引用換成完整材料內容；已下架的標 gone。
 
 const MATERIAL_KINDS = ["character", "persona", "preface", "base", "flavor", "glass", "strength", "ticket", "garnish", "encore", "checklist", "filter", "mechanism"] as const;
 
@@ -20,7 +20,7 @@ const RECIPE_SUMMARY_COLUMNS = "id,name,intro,cover,char_name,part_names,author_
 const RECIPE_COLUMNS = `${RECIPE_SUMMARY_COLUMNS},materials`;
 
 const MAX_MATERIAL_PAYLOAD = 900_000;
-// 配方只存引用，不再内嵌材料内容，尺寸上限相应收紧
+// 配方只存引用，不再內嵌材料內容，尺寸上限相應收緊
 const MAX_RECIPE_PARTS_PAYLOAD = 20_000;
 
 type HallType = "material" | "recipe";
@@ -31,13 +31,13 @@ const TABLES: Record<HallType, string> = {
 };
 
 /**
- * 列表（非"我的发布"）的 CDN 缓存头：列表不含任何按用户注入的字段
- *（likedByMe/savedByMe 只在详情里给），响应对所有人相同，让 Netlify 边缘
- * 挡掉重复回源——列表带封面 base64，是特调这边 Supabase 出站的大头。
+ * 列表（非"我的釋出"）的 CDN 快取頭：列表不含任何按使用者注入的欄位
+ *（likedByMe/savedByMe 只在詳情裡給），響應對所有人相同，讓 Netlify 邊緣
+ * 擋掉重複回源——列表帶封面 base64，是特調這邊 Supabase 出站的大頭。
  */
-// 发布/更新时把 base64 封面转存到 Storage 公开桶，DB 只存公共 URL：
-// 浏览器直连桶拉图，函数与 PostgREST 都不再背封面字节。转存失败回落
-// 原 base64（老链路照常工作），空值或已是 URL 的原样保留。
+// 釋出/更新時把 base64 封面轉存到 Storage 公開桶，DB 只存公共 URL：
+// 瀏覽器直連桶拉圖，函式與 PostgREST 都不再背封面位元組。轉存失敗回落
+// 原 base64（老鏈路照常工作），空值或已是 URL 的原樣保留。
 async function resolveCoverForWrite(type: HallType, id: string, rawCover: unknown): Promise<string> {
   const cover = cleanText(rawCover, 2_000_000);
   if (!cover.startsWith("data:image/")) return cover;
@@ -48,8 +48,8 @@ async function resolveCoverForWrite(type: HallType, id: string, rawCover: unknow
 const CDN_LIST_CACHE_HEADERS = {
   "Cache-Control": "public, max-age=0, must-revalidate",
   "Netlify-CDN-Cache-Control": "public, durable, s-maxage=60, stale-while-revalidate=300",
-  // 必须显式让缓存键包含查询参数：Netlify 对函数响应默认忽略 query，
-  // 不加这行，第一份缓存会顶掉所有 type/kind/mine/id 组合的响应
+  // 必須顯式讓快取鍵包含查詢引數：Netlify 對函式響應預設忽略 query，
+  // 不加這行，第一份快取會頂掉所有 type/kind/mine/id 組合的響應
   "Netlify-Vary": "query",
 } as const;
 
@@ -80,8 +80,8 @@ function formatSupabaseError(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err);
   const cause = err instanceof Error && "cause" in err ? String((err as { cause?: unknown }).cause ?? "") : "";
   const details = `${message} ${cause}`;
-  if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) return "Supabase 域名解析失败，请检查当前 Next 运行环境的网络/DNS。";
-  if (/fetch failed/i.test(message)) return "无法连接 Supabase，请检查当前 Next 运行环境是否能访问 Supabase。";
+  if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) return "Supabase 域名解析失敗，請檢查當前 Next 執行環境的網路/DNS。";
+  if (/fetch failed/i.test(message)) return "無法連線 Supabase，請檢查當前 Next 執行環境是否能訪問 Supabase。";
   return message;
 }
 
@@ -94,12 +94,12 @@ async function supabaseFetch<T>(
   path: string,
   init?: RequestInit,
 ): Promise<{ ok: true; data: T; status: number } | { ok: false; error: string; status: number }> {
-  // 特调只走特调库：mixologyRestFetch 里没有主库 fallback
+  // 特調只走特調庫：mixologyRestFetch 裡沒有主庫 fallback
   const result = await mixologyRestFetch<T>(path, init);
   if (!result.ok && isMissingTableError(result.error)) {
     return {
       ok: false,
-      error: "独家特调共享表尚未创建：请先在特调 Supabase 项目的 SQL Editor 执行 docs/mixology-supabase.sql。",
+      error: "獨家特調共享表尚未建立：請先在特調 Supabase 專案的 SQL Editor 執行 docs/mixology-supabase.sql。",
       status: result.status,
     };
   }
@@ -110,14 +110,14 @@ function parseType(value: unknown): HallType | null {
   return value === "material" || value === "recipe" ? value : null;
 }
 
-/** 校验配方槽位引用（实现在 lib/mixology/hall-parts.ts，那边可脱离路由单测） */
+/** 校驗配方槽位引用（實現在 lib/mixology/hall-parts.ts，那邊可脫離路由單測） */
 function normalizeRecipeParts(value: unknown): { parts: RecipePartRef[] } | { error: string } {
   return normalizeParts(value, { materialKinds: MATERIAL_KINDS, maxPayload: MAX_RECIPE_PARTS_PAYLOAD });
 }
 
-/** 分享/更新配方前确认云端引用的酒材条目都还在架上 */
+/** 分享/更新配方前確認雲端引用的酒材條目都還在架上 */
 async function verifyPartsOnShelf(parts: RecipePartRef[]): Promise<string | null> {
-  // 一格叠多件时同一个 id 可能出现多次，去重免得白拉长查询串
+  // 一格疊多件時同一個 id 可能出現多次，去重免得白拉長查詢串
   const cloudIds = [...new Set(parts.filter(p => !p.builtin).map(p => p.id))];
   if (cloudIds.length === 0) return null;
   const result = await supabaseFetch<Array<{ id?: string }>>(
@@ -126,7 +126,7 @@ async function verifyPartsOnShelf(parts: RecipePartRef[]): Promise<string | null
   if (!result.ok) return result.error;
   const found = new Set(result.data.map(item => cleanText(item.id, 160)));
   const missing = parts.filter(p => !p.builtin && !found.has(p.id)).map(p => p.name);
-  if (missing.length > 0) return `这些材料不在酒材页上（未上架或已下架）：${missing.join("、")}`;
+  if (missing.length > 0) return `這些材料不在酒材頁上（未上架或已下架）：${missing.join("、")}`;
   return null;
 }
 
@@ -140,7 +140,7 @@ function normalizeEntry(type: HallType, value: unknown, options: { withPayload?:
     id,
     name,
     authorId: cleanText(record.author_id, 160) || "anonymous",
-    authorName: cleanText(record.author_name, 80) || "匿名调酒师",
+    authorName: cleanText(record.author_name, 80) || "匿名調酒師",
     authorAvatar: cleanText(record.author_avatar, 300_000),
     cover: cleanText(record.cover, 2_000_000),
     likeCount: clampCount(record.like_count),
@@ -180,7 +180,7 @@ function normalizeEntry(type: HallType, value: unknown, options: { withPayload?:
   };
 }
 
-/** 配方详情联表：把云端引用换成酒材条目的完整内容，下架的标 gone */
+/** 配方詳情聯表：把雲端引用換成酒材條目的完整內容，下架的標 gone */
 async function hydrateRecipeParts(entry: Record<string, unknown>): Promise<void> {
   const parts = Array.isArray(entry.parts) ? entry.parts as Array<Record<string, unknown>> : [];
   const cloudIds = [...new Set(parts.filter(p => p.builtin !== true).map(p => String(p.id)))];
@@ -240,18 +240,18 @@ export async function GET(request: Request) {
     const requestedId = cleanText(url.searchParams.get("id"), 160);
 
     if (requestedId) {
-      // 完整 payload 只发给登录用户：创作者的整卡源数据不做匿名裸发
-      if (!account) return NextResponse.json({ ok: false, error: "请先登录账号再查看详情。" }, { status: 401 });
+      // 完整 payload 只發給登入使用者：創作者的整卡源資料不做匿名裸發
+      if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號再檢視詳情。" }, { status: 401 });
       const columns = type === "material" ? ITEM_COLUMNS : RECIPE_COLUMNS;
       const result = await supabaseFetch<unknown[]>(
         `${table}?id=eq.${encodeFilter(requestedId)}&deleted_at=is.null&select=${columns}&limit=1`,
       );
       if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
       const entry = normalizeEntry(type, result.data[0], { withPayload: true });
-      if (!entry) return NextResponse.json({ ok: false, error: "没有找到这份内容。" }, { status: 404 });
+      if (!entry) return NextResponse.json({ ok: false, error: "沒有找到這份內容。" }, { status: 404 });
       if (type === "recipe") await hydrateRecipeParts(entry);
       await annotateMine(type, [entry], userId);
-      // 浏览量 +1（尽力而为，不阻塞返回）
+      // 瀏覽量 +1（盡力而為，不阻塞返回）
       void supabaseFetch<unknown[]>(
         `${table}?id=eq.${encodeFilter(requestedId)}&deleted_at=is.null&select=id`,
         {
@@ -284,8 +284,8 @@ export async function GET(request: Request) {
     const entries = result.data
       .map(item => normalizeEntry(type, item))
       .filter(Boolean) as Record<string, unknown>[];
-    // 列表不做按用户标注（likedByMe/savedByMe 只在详情用得到）：响应因此对所有人相同，
-    // 公共列表可整体进 CDN 缓存；「我的发布」按账号过滤，不缓存
+    // 列表不做按使用者標註（likedByMe/savedByMe 只在詳情用得到）：響應因此對所有人相同，
+    // 公共列表可整體進 CDN 快取；「我的釋出」按賬號過濾，不快取
     return NextResponse.json({ ok: true, entries }, isMine ? undefined : { headers: CDN_LIST_CACHE_HEADERS });
   } catch (err) {
     return NextResponse.json({ ok: false, error: formatSupabaseError(err), entries: [] }, { status: getMixologySupabaseConfig() ? 500 : 503 });
@@ -295,7 +295,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     const type = parseType(record.type);
@@ -314,7 +314,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, error: "missing_payload" }, { status: 400 });
       }
       if (JSON.stringify(payload).length > MAX_MATERIAL_PAYLOAD) {
-        return NextResponse.json({ ok: false, error: "材料太大了（封面图请压小一点）。" }, { status: 413 });
+        return NextResponse.json({ ok: false, error: "材料太大了（封面圖請壓小一點）。" }, { status: 413 });
       }
       if (kind === "mechanism") {
         const invalid = validateMechanismPayload(payload);
@@ -384,7 +384,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     const type = parseType(record.type);
@@ -393,7 +393,7 @@ export async function PUT(request: Request) {
     const name = cleanText(record.name, 80);
     if (!name) return NextResponse.json({ ok: false, error: "missing_name" }, { status: 400 });
 
-    // 只改内容，不动 like/save/view/comment 计数与 created_at——更新不该清零社交数据
+    // 只改內容，不動 like/save/view/comment 計數與 created_at——更新不該清零社交資料
     let payload: Record<string, unknown>;
     if (type === "material") {
       const kind = cleanText(record.kind, 20);
@@ -405,7 +405,7 @@ export async function PUT(request: Request) {
         return NextResponse.json({ ok: false, error: "missing_payload" }, { status: 400 });
       }
       if (JSON.stringify(materialPayload).length > MAX_MATERIAL_PAYLOAD) {
-        return NextResponse.json({ ok: false, error: "材料太大了（封面图请压小一点）。" }, { status: 413 });
+        return NextResponse.json({ ok: false, error: "材料太大了（封面圖請壓小一點）。" }, { status: 413 });
       }
       if (kind === "mechanism") {
         const invalid = validateMechanismPayload(materialPayload);
@@ -418,7 +418,7 @@ export async function PUT(request: Request) {
         cover: await resolveCoverForWrite(type, id, record.cover),
         tags: normalizeTags(record.tags),
         payload: materialPayload,
-        // 更新时同步刷新署名与头像：发布身份以创作者资料当前值为准
+        // 更新時同步重新整理署名與頭像：釋出身份以創作者資料當前值為準
         author_name: cleanText(record.authorName, 80) || account.displayName,
         author_avatar: cleanText(record.authorAvatar, 300_000),
         updated_at: new Date().toISOString(),
@@ -454,8 +454,8 @@ export async function PUT(request: Request) {
     );
     if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     if (!Array.isArray(result.data) || result.data.length === 0) {
-      // 已被自己下架、或根本不是自己的——让客户端清掉本地的发布标记，改走重新发布
-      return NextResponse.json({ ok: false, error: "没有找到可更新的发布内容，它可能已经下架了。", gone: true }, { status: 404 });
+      // 已被自己下架、或根本不是自己的——讓客戶端清掉本地的釋出標記，改走重新發布
+      return NextResponse.json({ ok: false, error: "沒有找到可更新的釋出內容，它可能已經下架了。", gone: true }, { status: 404 });
     }
     return NextResponse.json({ ok: true, entry: normalizeEntry(type, result.data[0], { withPayload: true }) });
   } catch (err) {
@@ -466,7 +466,7 @@ export async function PUT(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     const type = parseType(record.type);
@@ -481,11 +481,11 @@ export async function PATCH(request: Request) {
     );
     if (!currentResult.ok) return NextResponse.json({ ok: false, error: currentResult.error }, { status: currentResult.status });
     const current = currentResult.data[0] as Record<string, unknown> | undefined;
-    if (!current) return NextResponse.json({ ok: false, error: "没有找到这份内容。" }, { status: 404 });
+    if (!current) return NextResponse.json({ ok: false, error: "沒有找到這份內容。" }, { status: 404 });
 
-    // 补封面：存量条目上架时还没有"拍缩略图"这回事，坐在大厅里等不到封面。
-    // 作者这边本地有整份材料，拍一张补上来即可。只写 cover 这一列，不动
-    // updated_at——补个封面不该把老条目全顶到大厅最前面。
+    // 補封面：存量條目上架時還沒有"拍縮圖"這回事，坐在大廳裡等不到封面。
+    // 作者這邊本地有整份材料，拍一張補上來即可。只寫 cover 這一列，不動
+    // updated_at——補個封面不該把老條目全頂到大廳最前面。
     if (action === "thumb") {
       if (type !== "material") return NextResponse.json({ ok: false, error: "unsupported_target" }, { status: 400 });
       const owner = await supabaseFetch<unknown[]>(
@@ -494,14 +494,14 @@ export async function PATCH(request: Request) {
       if (!owner.ok) return NextResponse.json({ ok: false, error: owner.error }, { status: owner.status });
       const row = owner.data[0] as Record<string, unknown> | undefined;
       if (!row || cleanText(row.author_id, 160) !== userId) {
-        return NextResponse.json({ ok: false, error: "只能给自己发布的内容补封面。" }, { status: 403 });
+        return NextResponse.json({ ok: false, error: "只能給自己釋出的內容補封面。" }, { status: 403 });
       }
       const cover = await resolveCoverForWrite("material", id, record.cover);
       const patch: Record<string, unknown> = { cover };
-      // 替换已有封面（拍图管线升版后的重拍）时把 updated_at 悄悄 +1 秒：
-      // 列表封面走 /api/mixology/cover?v=updated_at 且 CDN 按年 immutable 缓存，
-      // v 不变的话新图永远被旧缓存挡住；+1 秒不足以改变列表排序。
-      // 首次补空封面仍只写 cover，一如既往不把老条目顶到大厅最前面。
+      // 替換已有封面（拍圖管線升版後的重拍）時把 updated_at 悄悄 +1 秒：
+      // 列表封面走 /api/mixology/cover?v=updated_at 且 CDN 按年 immutable 快取，
+      // v 不變的話新圖永遠被舊快取擋住；+1 秒不足以改變列表排序。
+      // 首次補空封面仍只寫 cover，一如既往不把老條目頂到大廳最前面。
       const previous = cleanText(row.cover, 2_000_000);
       if (previous && previous !== cover) {
         const stamp = Date.parse(cleanText(row.updated_at, 80));
@@ -586,7 +586,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     const body = await request.json().catch(() => ({}));
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     const type = parseType(record.type);
@@ -602,7 +602,7 @@ export async function DELETE(request: Request) {
     );
     if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     if (!Array.isArray(result.data) || result.data.length === 0) {
-      return NextResponse.json({ ok: false, error: "没有找到可下架的内容。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "沒有找到可下架的內容。" }, { status: 404 });
     }
     return NextResponse.json({ ok: true, id });
   } catch (err) {

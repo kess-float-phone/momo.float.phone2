@@ -87,7 +87,7 @@ export function StickerManager({ onBack }: { onBack: () => void }) {
                                 
                                 <div className="flex flex-col w-full gap-0.5">
                                     <span className="ts-16 text-[var(--c-text-title)] font-bold truncate max-w-full leading-tight">{pack.name}</span>
-                                    <span className="ts-12 text-[var(--c-text)] opacity-70">{pack.stickers.length === 0 ? "空相册" : `${pack.stickers.length} 个表情`}</span>
+                                    <span className="ts-12 text-[var(--c-text)] opacity-70">{pack.stickers.length === 0 ? "空相簿" : `${pack.stickers.length} 個表情`}</span>
                                     {pack.note?.trim() && (
                                         <span className="ts-11 text-[var(--c-text)] opacity-50 truncate mt-1">{pack.note.trim()}</span>
                                     )}
@@ -106,7 +106,7 @@ export function StickerManager({ onBack }: { onBack: () => void }) {
                             </button>
                             <button
                                 type="button"
-                                aria-label={`删除表情包组 ${pack.name}`}
+                                aria-label={`刪除表情包組 ${pack.name}`}
                                 onClick={() => setDeletingPackId(pack.id)}
                                 className="absolute top-2 right-2 w-7 h-7 bg-white/60 dark:bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center text-[var(--c-danger)] opacity-100 transition-opacity z-10 shadow-sm"
                             ><Trash2 size={14} /></button>
@@ -122,7 +122,7 @@ export function StickerManager({ onBack }: { onBack: () => void }) {
                         <div className="w-[46px] h-[46px] rounded-full bg-[var(--c-card)] shadow-sm flex items-center justify-center text-[var(--c-icon)]">
                             <Plus size={24} />
                         </div>
-                        <span className="ts-14 font-medium text-[var(--c-text)]">新建图集</span>
+                        <span className="ts-14 font-medium text-[var(--c-text)]">新建圖集</span>
                     </button>
                 </div>
             </div>
@@ -142,10 +142,10 @@ export function StickerManager({ onBack }: { onBack: () => void }) {
 
             {deletingPackId && createPortal(
                 <ConfirmDialog
-                    title="删除表情包组"
-                    message="删除后所有表情将被清除，确定要删除吗？"
+                    title="刪除表情包組"
+                    message="刪除後所有表情將被清除，確定要刪除嗎？"
                     variant="danger"
-                    confirmLabel="删除"
+                    confirmLabel="刪除"
                     onConfirm={handleConfirmDeletePack}
                     onCancel={() => setDeletingPackId(null)}
                 />,
@@ -190,28 +190,28 @@ function CreatePackDialog({
         <div className="modal-overlay" data-ui="modal" onClick={onCancel}>
             <div className="modal-dialog" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h3 className="modal-title">创建表情包组</h3>
+                    <h3 className="modal-title">建立表情包組</h3>
                 </div>
 
                 <div className="modal-body">
                     <div className="flex flex-col gap-4 text-left w-full">
                         <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">名称</label>
+                            <label className="menu-desc ml-1">名稱</label>
                             <input
                                 type="text"
                                 value={name}
                                 onChange={e => setName(e.target.value)}
-                                placeholder="例如：可爱猫猫"
+                                placeholder="例如：可愛貓貓"
                                 className="ui-input"
                             />
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">备注（可选）</label>
+                            <label className="menu-desc ml-1">備註（可選）</label>
                             <textarea
                                 value={note}
                                 onChange={e => setNote(e.target.value)}
-                                placeholder="例如：由某某老师整理分享，目前还差 20 个表情待整理"
+                                placeholder="例如：由某某老師整理分享，目前還差 20 個表情待整理"
                                 className="ui-input min-h-[88px] resize-y"
                                 maxLength={STICKER_PACK_NOTE_MAX}
                                 rows={3}
@@ -220,7 +220,7 @@ function CreatePackDialog({
 
                         {characters.length > 0 && (
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">应用角色</label>
+                                <label className="menu-desc ml-1">應用角色</label>
                                 <div className="flex flex-wrap gap-2">
                                     {characters.map(c => (
                                         <button
@@ -245,7 +245,7 @@ function CreatePackDialog({
                         onClick={handleCreate}
                         disabled={!name.trim()}
                     >
-                        创建
+                        建立
                     </button>
                 </div>
             </div>
@@ -298,7 +298,7 @@ const StickerCard = memo(function StickerCard({
                 )}
                 <button
                     type="button"
-                    aria-label={`删除表情 ${sticker.name}`}
+                    aria-label={`刪除表情 ${sticker.name}`}
                     onClick={(e) => { e.stopPropagation(); setShowDeleteConfirm(true); }}
                     className="absolute top-1.5 right-1.5 w-6 h-6 bg-white/60 dark:bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center text-[var(--c-danger)] opacity-100 transition-opacity z-10 shadow-sm"
                 ><Trash2 size={12} /></button>
@@ -324,10 +324,10 @@ const StickerCard = memo(function StickerCard({
 
             {showDeleteConfirm && createPortal(
                 <ConfirmDialog
-                    title="删除表情"
-                    message="确定要删除这个表情吗？"
+                    title="刪除表情"
+                    message="確定要刪除這個表情嗎？"
                     variant="danger"
-                    confirmLabel={removing ? "删除中" : "删除"}
+                    confirmLabel={removing ? "刪除中" : "刪除"}
                     overlayClassName="sticker-delete-confirm-overlay"
                     dialogClassName="sticker-delete-confirm-dialog"
                     onConfirm={handleConfirmRemove}
@@ -350,8 +350,8 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
     const [showBatchDialog, setShowBatchDialog] = useState(false);
     const [packNameDraft, setPackNameDraft] = useState(pack.name);
     const [packNoteDraft, setPackNoteDraft] = useState(pack.note ?? "");
-    // 改名进标题栏、备注默认折叠：把两块常驻编辑区收起来，别挤表情格子。
-    // 交互设计来自社区 #149（V2），实现按当前存储层（updateStickerPackInfo）重接
+    // 改名進標題欄、備註預設摺疊：把兩塊常駐編輯區收起來，別擠表情格子。
+    // 互動設計來自社群 #149（V2），實現按當前儲存層（updateStickerPackInfo）重接
     const [isEditingPackName, setIsEditingPackName] = useState(false);
     const [isNoteExpanded, setIsNoteExpanded] = useState(false);
     const [showNoteInfo, setShowNoteInfo] = useState(false);
@@ -460,7 +460,7 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
                         }
                     }}
                     className="ui-input h-9 w-full min-w-0 px-2 text-center font-bold"
-                    aria-label="图集名称"
+                    aria-label="圖集名稱"
                 />
             ) : currentPack.name}
             onBack={onBack}
@@ -468,7 +468,7 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
                 <button
                     type="button"
                     onClick={isEditingPackName ? handlePackNameSave : () => { setPackNameDraft(currentPack.name); setIsEditingPackName(true); }}
-                    aria-label={isEditingPackName ? "保存图集名称" : "编辑图集名称"}
+                    aria-label={isEditingPackName ? "儲存圖集名稱" : "編輯圖集名稱"}
                     className="w-10 h-10 flex items-center justify-center rounded-full text-[var(--c-icon)] active:scale-95 transition-transform bg-transparent border-none cursor-pointer"
                 >
                     {isEditingPackName ? <Check size={20} /> : <Pencil size={18} />}
@@ -477,7 +477,7 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
             className="absolute inset-0 z-[100]"
         >
             <div className="flex flex-col h-full bg-[var(--c-page-body-bg)]">
-                {/* 备注：默认折叠成一行，点开才出编辑区（改名挪去了标题栏的铅笔按钮） */}
+                {/* 備註：預設摺疊成一行，點開才出編輯區（改名挪去了標題欄的鉛筆按鈕） */}
                 <div className="px-6 pt-4 pb-1 shrink-0">
                     <button
                         type="button"
@@ -486,14 +486,14 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
                         className="w-full flex items-center justify-between px-1 py-1.5 text-left text-[var(--c-text)] bg-transparent border-none cursor-pointer"
                     >
                         <span className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[calc(12px*var(--app-text-scale,1))] font-bold opacity-60 uppercase tracking-[0.1em] shrink-0">备注</span>
+                            <span className="text-[calc(12px*var(--app-text-scale,1))] font-bold opacity-60 uppercase tracking-[0.1em] shrink-0">備註</span>
                             <span
                                 role="button"
                                 tabIndex={0}
                                 onClick={(e) => { e.stopPropagation(); setShowNoteInfo(true); }}
                                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setShowNoteInfo(true); } }}
                                 className="flex items-center justify-center text-[var(--c-icon)] opacity-50 active:opacity-100 transition-opacity shrink-0"
-                                aria-label="备注说明"
+                                aria-label="備註說明"
                             >
                                 <Info size={14} />
                             </span>
@@ -509,13 +509,13 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
                                 value={packNoteDraft}
                                 maxLength={STICKER_PACK_NOTE_MAX}
                                 onChange={e => setPackNoteDraft(e.target.value)}
-                                placeholder="备注这套表情包的来源、整理进度等（可选）"
+                                placeholder="備註這套表情包的來源、整理進度等（可選）"
                                 className="ui-input min-h-[72px] resize-y"
                                 rows={2}
                             />
                             <div className="flex items-center justify-between">
                                 <span className="ts-11 text-[var(--c-text)] opacity-50">{packNoteDraft.length}/{STICKER_PACK_NOTE_MAX}</span>
-                                <button type="button" onClick={handleNoteSave} disabled={!noteChanged} className="ui-btn ui-btn-primary ts-12">保存</button>
+                                <button type="button" onClick={handleNoteSave} disabled={!noteChanged} className="ui-btn ui-btn-primary ts-12">儲存</button>
                             </div>
                         </div>
                     )}
@@ -523,7 +523,7 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
 
                 {/* Character assignment section */}
                 <div className="px-6 pt-4 pb-2 shrink-0">
-                    <div className="text-[calc(12px*var(--app-text-scale,1))] font-bold text-[var(--c-text)] opacity-60 uppercase mb-3 px-1 tracking-[0.1em]">智能角色绑定</div>
+                    <div className="text-[calc(12px*var(--app-text-scale,1))] font-bold text-[var(--c-text)] opacity-60 uppercase mb-3 px-1 tracking-[0.1em]">智慧角色繫結</div>
                     <div className="flex flex-wrap gap-2.5 px-1">
                         {characters.map(c => {
                             const active = assignedCharIds.includes(c.id);
@@ -544,14 +544,14 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
                 {/* Sticker grid canvas */}
                 <div className="flex-1 mt-4 bg-[var(--c-card)] rounded-t-[32px] p-6 shadow-[0_-8px_32px_rgba(0,0,0,0.02)] border-t border-[var(--c-card-border)]/30 min-h-0 overflow-y-auto">
                     <div className="flex items-center justify-between mb-5 px-1">
-                        <div className="text-[calc(18px*var(--app-text-scale,1))] font-bold text-[var(--c-text-title)]">表情库 <span className="text-[var(--c-text)] opacity-50 font-medium ml-1 text-base">{currentPack.stickers.length}</span></div>
+                        <div className="text-[calc(18px*var(--app-text-scale,1))] font-bold text-[var(--c-text-title)]">表情庫 <span className="text-[var(--c-text)] opacity-50 font-medium ml-1 text-base">{currentPack.stickers.length}</span></div>
                         <button
                             type="button"
                             onClick={() => setShowBatchDialog(true)}
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full ts-12 font-semibold active:scale-95 transition-transform"
                             style={{ background: "color-mix(in srgb, var(--c-icon-active) 12%, transparent)", color: "var(--c-icon-active)" }}
                         >
-                            <Layers size={14} /> 批量导入
+                            <Layers size={14} /> 批次匯入
                         </button>
                     </div>
                     
@@ -576,7 +576,7 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
                                 className="w-full aspect-square rounded-[20px] bg-transparent border-[1.5px] border-dashed border-[var(--c-icon)]/30 flex flex-col items-center justify-center gap-1.5 text-[var(--c-icon)] cursor-pointer opacity-80 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-95"
                             >
                                 <Plus size={26} strokeWidth={2}/>
-                                <span className="ts-11 font-medium">添加</span>
+                                <span className="ts-11 font-medium">新增</span>
                             </button>
                         </div>
                     </div>
@@ -603,8 +603,8 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
 
             {showNoteInfo && createPortal(
                 <ConfirmDialog
-                    title="备注说明"
-                    message="备注仅供自己整理使用，不会进入提示词——角色和助手小卷都看不到。"
+                    title="備註說明"
+                    message="備註僅供自己整理使用，不會進入提示詞——角色和助手小卷都看不到。"
                     confirmLabel="我知道了"
                     cancelLabel=""
                     onConfirm={() => setShowNoteInfo(false)}
@@ -674,7 +674,7 @@ function AddStickerDialog({
             try {
                 await addStickerToPack(packId, name.trim(), selectedFile.current);
             } catch {
-                setFileError("添加失败，请换一张图片重试");
+                setFileError("新增失敗，請換一張圖片重試");
                 setAdding(false);
                 return;
             }
@@ -688,30 +688,30 @@ function AddStickerDialog({
         <div className="modal-overlay" data-ui="modal" onClick={onCancel}>
             <div className="modal-dialog" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h3 className="modal-title">添加表情</h3>
+                    <h3 className="modal-title">新增表情</h3>
                 </div>
 
                 <div className="modal-body">
                     <div className="flex flex-col gap-4 text-left w-full">
                         <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">名称</label>
+                            <label className="menu-desc ml-1">名稱</label>
                             <input
                                 type="text"
                                 value={name}
                                 onChange={e => setName(e.target.value)}
-                                placeholder="AI会用此名称发送表情"
+                                placeholder="AI會用此名稱傳送表情"
                                 className="ui-input"
                             />
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">图片URL</label>
+                            <label className="menu-desc ml-1">圖片URL</label>
                             <input
                                 type="text"
                                 value={url}
                                 onChange={e => setUrl(e.target.value)}
                                 onBlur={handleUrlBlur}
-                                placeholder="输入图片URL"
+                                placeholder="輸入圖片URL"
                                 className="ui-input"
                             />
                         </div>
@@ -737,7 +737,7 @@ function AddStickerDialog({
                                     className="w-full h-[120px] rounded-[var(--ui-radius)] border border-dashed border-[var(--c-input-border)] bg-[var(--c-input)] flex flex-col items-center justify-center gap-2 text-[var(--c-icon)] cursor-pointer"
                                 >
                                     <ImagePlus size={28} />
-                                    <span className="ts-13">选择图片</span>
+                                    <span className="ts-13">選擇圖片</span>
                                 </button>
                             )}
                             {fileError && <span className="ts-11 ml-1" style={{ color: "var(--c-danger)" }}>{fileError}</span>}
@@ -752,7 +752,7 @@ function AddStickerDialog({
                         onClick={handleAdd}
                         disabled={!canSubmit || adding}
                     >
-                        添加
+                        新增
                     </button>
                 </div>
             </div>
@@ -760,7 +760,7 @@ function AddStickerDialog({
     );
 }
 
-// ── Batch Add Sticker Dialog（一屏列表 + 逐个改名 + 查重）──
+// ── Batch Add Sticker Dialog（一屏列表 + 逐個改名 + 查重）──
 
 type BatchRow = {
     id: string;
@@ -832,7 +832,7 @@ function BatchAddStickerDialog({
     const [adding, setAdding] = useState(false);
     const [progress, setProgress] = useState(0);
 
-    // 该组已有的表情名（用于查重），与已创建的 objectURL（卸载时统一释放）
+    // 該組已有的表情名（用於查重），與已建立的 objectURL（解除安裝時統一釋放）
     const existingNames = useRef<Set<string>>(new Set());
     const urlsRef = useRef<string[]>([]);
     useEffect(() => {
@@ -862,7 +862,7 @@ function BatchAddStickerDialog({
     const addUrls = () => {
         const parsed = parseBatchStickerUrlRows(urlText);
         if (parsed.length === 0) {
-            setUrlError("没有识别到可用的图片URL");
+            setUrlError("沒有識別到可用的圖片URL");
             return;
         }
         setRows(prev => [
@@ -886,7 +886,7 @@ function BatchAddStickerDialog({
     })));
     const numberNames = () => setRows(prev => prev.map((r, i) => ({ ...r, name: `表情${i + 1}` })));
 
-    // 名称查重：本批内 + 与已有表情
+    // 名稱查重：本批內 + 與已有表情
     const nameCounts = useMemo(() => {
         const m = new Map<string, number>();
         rows.forEach(r => { const k = r.name.trim().toLowerCase(); if (k) m.set(k, (m.get(k) ?? 0) + 1); });
@@ -895,9 +895,9 @@ function BatchAddStickerDialog({
 
     const rowError = (r: BatchRow): string | null => {
         const t = r.name.trim();
-        if (!t) return "名称不能为空";
+        if (!t) return "名稱不能為空";
         const k = t.toLowerCase();
-        if (existingNames.current.has(k)) return "与已有表情重名";
+        if (existingNames.current.has(k)) return "與已有表情重名";
         if ((nameCounts.get(k) ?? 0) > 1) return "本批重名";
         if (r.file) return checkStickerBlob(r.file);
         return null;
@@ -932,7 +932,7 @@ function BatchAddStickerDialog({
         <div className="modal-overlay sticker-batch-import-overlay" data-ui="modal" onClick={adding ? undefined : onCancel}>
             <div className="modal-dialog sticker-batch-import-dialog" onClick={e => e.stopPropagation()} style={{ width: "min(440px, 92vw)" }}>
                 <div className="modal-header">
-                    <h3 className="modal-title">批量添加表情{rows.length > 0 ? ` · ${rows.length}` : ""}</h3>
+                    <h3 className="modal-title">批次新增表情{rows.length > 0 ? ` · ${rows.length}` : ""}</h3>
                 </div>
 
                 <div className="modal-body">
@@ -952,30 +952,30 @@ function BatchAddStickerDialog({
                                 className="w-full h-[118px] rounded-[var(--ui-radius)] border border-dashed border-[var(--c-input-border)] bg-[var(--c-input)] flex flex-col items-center justify-center gap-2 text-[var(--c-icon)] cursor-pointer"
                             >
                                 <ImagePlus size={30} />
-                                <span className="ts-13 font-medium">选择多张图片</span>
-                                <span className="ts-11 opacity-60">或在下方粘贴URL列表</span>
+                                <span className="ts-13 font-medium">選擇多張圖片</span>
+                                <span className="ts-11 opacity-60">或在下方貼上URL列表</span>
                             </button>
                         ) : (
                             <div className="flex items-center flex-wrap gap-2">
-                                <button className="ui-chip" onClick={() => fileInputRef.current?.click()}>+ 继续选择</button>
-                                <button className="ui-chip" onClick={resetToFilenames}>用来源命名</button>
-                                <button className="ui-chip" onClick={numberNames}>按序号</button>
+                                <button className="ui-chip" onClick={() => fileInputRef.current?.click()}>+ 繼續選擇</button>
+                                <button className="ui-chip" onClick={resetToFilenames}>用來源命名</button>
+                                <button className="ui-chip" onClick={numberNames}>按序號</button>
                             </div>
                         )}
 
                         <div className="flex flex-col gap-1.5">
-                            <label className="menu-desc ml-1">批量URL</label>
+                            <label className="menu-desc ml-1">批次URL</label>
                             <textarea
                                 value={urlText}
                                 onChange={e => { setUrlText(e.target.value); setUrlError(null); }}
-                                placeholder={"贴贴：https://example.com/a.jpg\n可爱 https://example.com/b.gif"}
+                                placeholder={"貼貼：https://example.com/a.jpg\n可愛 https://example.com/b.gif"}
                                 className="ui-input"
                                 rows={4}
                                 style={{ resize: "vertical", minHeight: 88 }}
                             />
                             <div className="flex items-center justify-between gap-2">
-                                <span className="ts-11 opacity-60">每行一个，支持“名称：URL”或“名称 URL”</span>
-                                <button type="button" className="ui-chip" onClick={addUrls} disabled={adding || !urlText.trim()}>添加URL</button>
+                                <span className="ts-11 opacity-60">每行一個，支援“名稱：URL”或“名稱 URL”</span>
+                                <button type="button" className="ui-chip" onClick={addUrls} disabled={adding || !urlText.trim()}>新增URL</button>
                             </div>
                             {urlError && <span className="ts-11 ml-1" style={{ color: "var(--c-danger)" }}>{urlError}</span>}
                         </div>
@@ -996,11 +996,11 @@ function BatchAddStickerDialog({
                                                     value={r.name}
                                                     onChange={e => setRowName(r.id, e.target.value)}
                                                     onFocus={e => e.currentTarget.scrollIntoView({ block: "center", behavior: "smooth" })}
-                                                    placeholder="表情名称"
+                                                    placeholder="表情名稱"
                                                     autoComplete="off"
                                                 />
                                                 <span className="ts-11 ml-1" style={{ color: err ? "var(--c-danger)" : "var(--c-text)" }}>
-                                                    {err || (r.source === "url" ? "URL图片" : "本地图片")}
+                                                    {err || (r.source === "url" ? "URL圖片" : "本地圖片")}
                                                 </span>
                                             </div>
                                             <button
@@ -1024,7 +1024,7 @@ function BatchAddStickerDialog({
                         onClick={handleSubmit}
                         disabled={!allValid || adding}
                     >
-                        {adding ? `添加中 ${progress}%` : rows.length > 0 ? `全部添加 (${readyCount}/${rows.length})` : "全部添加"}
+                        {adding ? `新增中 ${progress}%` : rows.length > 0 ? `全部新增 (${readyCount}/${rows.length})` : "全部新增"}
                     </button>
                 </div>
             </div>

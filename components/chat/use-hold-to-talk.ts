@@ -1,8 +1,8 @@
 "use client";
 
-// 通话「按住说话」共享逻辑（非 iOS 通话输入方案，三个通话界面共用）。
-// 按下开始录音，松开停止并送云端转写，太短视为误触直接丢弃。
-// 卸载时自动取消录音并释放麦克风。
+// 通話「按住說話」共享邏輯（非 iOS 通話輸入方案，三個通話介面共用）。
+// 按下開始錄音，鬆開停止並送雲端轉寫，太短視為誤觸直接丟棄。
+// 解除安裝時自動取消錄音並釋放麥克風。
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -17,24 +17,24 @@ export type HoldToTalkRecState = "idle" | "recording" | "transcribing";
 const MIN_RECORDING_MS = 400;
 
 export type HoldToTalkOptions = {
-    /** 用于按角色绑定解析识别配置 */
+    /** 用於按角色繫結解析識別配置 */
     characterId?: string;
-    /** 当前是否允许开始录音（如通话状态是否 IDLE） */
+    /** 當前是否允許開始錄音（如通話狀態是否 IDLE） */
     canStart: () => boolean;
-    /** 录音真正开始（麦克风已打开） */
+    /** 錄音真正開始（麥克風已開啟） */
     onRecordingStart?: () => void;
-    /** 松手后进入转写阶段 */
+    /** 鬆手後進入轉寫階段 */
     onTranscribeStart?: () => void;
-    /** 转写成功，text 非空 */
+    /** 轉寫成功，text 非空 */
     onTranscript: (text: string) => void;
-    /** 录音/转写失败或被丢弃（太短、没声音）。UI 应回到待命态 */
+    /** 錄音/轉寫失敗或被丟棄（太短、沒聲音）。UI 應回到待命態 */
     onError?: (message: string) => void;
 };
 
 export type HoldToTalkHandle = {
     recState: HoldToTalkRecState;
     error: string;
-    /** 铺到按钮上的指针事件（含防止长按弹菜单） */
+    /** 鋪到按鈕上的指標事件（含防止長按彈選單） */
     pressHandlers: {
         onPointerDown: (e: React.PointerEvent) => void;
         onPointerUp: (e: React.PointerEvent) => void;
@@ -96,7 +96,7 @@ export function useHoldToTalk(options: HoldToTalkOptions): HoldToTalkHandle {
         const heldMs = Date.now() - startedAtRef.current;
         if (heldMs < MIN_RECORDING_MS) {
             recording.cancel();
-            fail("说话时间太短，请按住说完再松开");
+            fail("說話時間太短，請按住說完再鬆開");
             return;
         }
 
@@ -104,13 +104,13 @@ export function useHoldToTalk(options: HoldToTalkOptions): HoldToTalkHandle {
         optionsRef.current.onTranscribeStart?.();
         try {
             const blob = await recording.stop();
-            if (!blob) { fail("没有录到声音"); return; }
+            if (!blob) { fail("沒有錄到聲音"); return; }
             const config = resolveCloudSttConfig(optionsRef.current.characterId);
-            if (!config) { fail("未找到可用的语音识别配置"); return; }
+            if (!config) { fail("未找到可用的語音識別配置"); return; }
             const text = await transcribeAudioBlob(blob, config);
             if (!mountedRef.current) return;
             setRecState("idle");
-            if (!text.trim()) { fail("没有识别到内容"); return; }
+            if (!text.trim()) { fail("沒有識別到內容"); return; }
             setError("");
             optionsRef.current.onTranscript(text.trim());
         } catch (e) {

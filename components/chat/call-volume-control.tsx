@@ -14,9 +14,9 @@ export function CallVolumeControl() {
   const [open, setOpen] = useState(false);
   const [volume, setVolume] = useState(1);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // 上次通话把音量拖到 0 会被永久记忆，控件又默认折叠，用户往往不知道
-  // 通话为什么无声。不强制改用户的设置：进通话时若记忆是静音，把滑杆
-  // 主动弹出来让用户看到、自己调，首次展示多停留几秒再收起。
+  // 上次通話把音量拖到 0 會被永久記憶，控制元件又預設摺疊，使用者往往不知道
+  // 通話為什麼無聲。不強制改使用者的設定：進通話時若記憶是靜音，把滑桿
+  // 主動彈出來讓使用者看到、自己調，首次展示多停留幾秒再收起。
   const mutedIntroRef = useRef(false);
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export function CallVolumeControl() {
       <button
         type="button"
         className="call-volume-btn"
-        aria-label="角色语音音量"
+        aria-label="角色語音音量"
         onClick={() => setOpen((v) => !v)}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

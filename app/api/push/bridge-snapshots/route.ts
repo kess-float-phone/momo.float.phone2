@@ -7,16 +7,16 @@ import { encodeSupabaseFilter, formatSupabaseRestError, getSupabaseServerConfig,
 
 const MAX_SNAPSHOT_BYTES = 900_000;
 
-/** 批量覆盖上传规则的 prompt 快照；delete 列表用于清掉已删除/关闭回话的规则。 */
+/** 批次覆蓋上傳規則的 prompt 快照；delete 列表用於清掉已刪除/關閉回話的規則。 */
 export async function POST(request: Request) {
   try {
     const supabase = getSupabaseServerConfig();
     if (!supabase) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "未登录。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "未登入。" }, { status: 401 });
     }
     const body = await request.json().catch(() => ({})) as {
       snapshots?: { ruleId?: unknown; payload?: unknown }[];

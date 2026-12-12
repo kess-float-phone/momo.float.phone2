@@ -84,13 +84,13 @@ export function recordCoCreateProjectionEvent(input: RecordCoCreateProjectionInp
   if (!characterId || !sessionId || !memory) return null;
 
   const timestamp = input.timestamp || new Date().toISOString();
-  const title = cleanText(input.title, 80) || "未命名共创";
-  const partnerName = cleanText(input.partnerName, 80) || "共创搭档";
-  const userName = cleanText(input.userName, 80) || "用户";
+  const title = cleanText(input.title, 80) || "未命名共創";
+  const partnerName = cleanText(input.partnerName, 80) || "共創搭檔";
+  const userName = cleanText(input.userName, 80) || "使用者";
   const chapterId = cleanText(input.chapterId, 160);
   const chapterNum = cleanText(input.chapterNum, 20);
   const chapterTitle = cleanText(input.chapterTitle, 80);
-  const content = `[共创 ${formatChatTimestamp(timestamp)}] ${userName}和${partnerName}结束了一个共创章节。${memory}`;
+  const content = `[共創 ${formatChatTimestamp(timestamp)}] ${userName}和${partnerName}結束了一個共創章節。${memory}`;
 
   const versionSuffix = typeof input.chapterVersion === "number" && input.chapterVersion > 1
     ? `_v${input.chapterVersion}`

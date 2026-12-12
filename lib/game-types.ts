@@ -123,13 +123,13 @@ export type GameHallDraft = {
   id: string;
   title: string;
   draft: GameTemplateDraft;
-  /** 显式关联：本草稿发布对应的共享大厅条目 id。有值时「发布」= 同步更新该条目。 */
+  /** 顯式關聯：本草稿釋出對應的共享大廳條目 id。有值時「釋出」= 同步更新該條目。 */
   publishedTemplateId?: string;
-  /** 关联发布条目后,本机又存过草稿但还没提交更新时为 true;更新发布成功后清除 */
+  /** 關聯釋出條目後,本機又存過草稿但還沒提交更新時為 true;更新發布成功後清除 */
   hasUnpublishedChanges?: boolean;
   /**
-   * 来源标记:从资源集市导入时记录集市里的文件路径。别人的作品,本机可试玩,
-   * 但不能发布到共享大厅。存草稿、导出再导入都会带着它,防止洗掉来源。
+   * 來源標記:從資源集市匯入時記錄集市裡的檔案路徑。別人的作品,本機可試玩,
+   * 但不能釋出到共享大廳。存草稿、匯出再匯入都會帶著它,防止洗掉來源。
    */
   importedFrom?: string;
   createdAt: string;

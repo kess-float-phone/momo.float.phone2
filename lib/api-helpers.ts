@@ -84,9 +84,9 @@ export function isNativeAnthropicApi(config: ApiConfig): boolean {
  * OpenAI-compatible endpoints should use Custom provider + baseUrl.
  */
 export function isNativeGoogleApi(config: ApiConfig): boolean {
-    // 之前要求 baseUrl 必须为空才认为是原生 Gemini，这导致中转站（如 dzzi.ai 暴露的 /v1beta 端点）
-    // 没法被识别成原生 Gemini，只能走 OpenAI 兼容路径，进而 thoughtSignature 丢失、多轮工具调用失败。
-    // 现在只要 provider=Google 就走原生 Gemini 协议；用户填的 baseUrl 由 determineBaseUrl 处理。
+    // 之前要求 baseUrl 必須為空才認為是原生 Gemini，這導致中轉站（如 dzzi.ai 暴露的 /v1beta 端點）
+    // 沒法被識別成原生 Gemini，只能走 OpenAI 相容路徑，進而 thoughtSignature 丟失、多輪工具呼叫失敗。
+    // 現在只要 provider=Google 就走原生 Gemini 協議；使用者填的 baseUrl 由 determineBaseUrl 處理。
     return config.provider === "Google";
 }
 
@@ -102,7 +102,7 @@ export async function simpleLLMCall(
 ): Promise<{ content: string | null; error?: string; finishReason?: string; wasTruncated?: boolean }> {
     const baseUrl = determineBaseUrl(config);
     if (!baseUrl || !config.apiKey) {
-        return { content: null, error: "API 地址或密钥无效" };
+        return { content: null, error: "API 地址或金鑰無效" };
     }
 
     const headers = buildRequestHeaders(config, baseUrl);
@@ -170,9 +170,9 @@ export async function simpleLLMCall(
                 source: "background",
                 model: config.defaultModel,
                 messages: messages.map(m => ({ role: m.role, content: m.content })),
-                rawResponse: `[API 错误 ${res.status}] ${errText.slice(0, 2000)}`,
+                rawResponse: `[API 錯誤 ${res.status}] ${errText.slice(0, 2000)}`,
             });
-            return { content: null, error: `API 错误 ${res.status}: ${errText.slice(0, 200)}` };
+            return { content: null, error: `API 錯誤 ${res.status}: ${errText.slice(0, 200)}` };
         }
 
         const data = await res.json();
@@ -203,9 +203,9 @@ export async function simpleLLMCall(
             source: "background",
             model: config.defaultModel,
             messages: messages.map(m => ({ role: m.role, content: m.content })),
-            rawResponse: `[请求失败] ${err instanceof Error ? err.message : String(err)}`,
+            rawResponse: `[請求失敗] ${err instanceof Error ? err.message : String(err)}`,
         });
-        return { content: null, error: `请求失败: ${err instanceof Error ? err.message : String(err)}` };
+        return { content: null, error: `請求失敗: ${err instanceof Error ? err.message : String(err)}` };
     }
 }
 
@@ -275,23 +275,23 @@ function describeEmptyLLMResponse(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const d = data as any;
     const parts = [
-        "LLM 返回了空内容",
+        "LLM 返回了空內容",
         config?.provider ? `provider=${config.provider}` : "",
         config?.defaultModel ? `model=${config.defaultModel}` : "",
         finishReason ? `finishReason=${finishReason}` : "finishReason=未返回",
     ].filter(Boolean);
 
-    if (wasTruncated) parts.push("原因判断=输出被长度上限截断，模型可能把输出额度耗尽后没有留下正文");
-    if (isSafetyFinishReason(finishReason)) parts.push("原因判断=供应商安全过滤或策略拦截导致正文为空");
+    if (wasTruncated) parts.push("原因判斷=輸出被長度上限截斷，模型可能把輸出額度耗盡後沒有留下正文");
+    if (isSafetyFinishReason(finishReason)) parts.push("原因判斷=供應商安全過濾或策略攔截導致正文為空");
 
     const choice = d?.choices?.[0];
     if (choice) {
         const message = choice.message ?? {};
         const messageKeys = message && typeof message === "object" ? Object.keys(message) : [];
-        if (messageKeys.length) parts.push(`message字段=${messageKeys.join(",")}`);
-        if (typeof message?.content === "string") parts.push(`content长度=${message.content.length}`);
-        if (typeof message?.reasoning_content === "string") parts.push(`reasoning长度=${message.reasoning_content.length}`);
-        if (typeof message?.reasoning === "string") parts.push(`reasoning长度=${message.reasoning.length}`);
+        if (messageKeys.length) parts.push(`message欄位=${messageKeys.join(",")}`);
+        if (typeof message?.content === "string") parts.push(`content長度=${message.content.length}`);
+        if (typeof message?.reasoning_content === "string") parts.push(`reasoning長度=${message.reasoning_content.length}`);
+        if (typeof message?.reasoning === "string") parts.push(`reasoning長度=${message.reasoning.length}`);
         if (message?.refusal) parts.push(`refusal=${shortDebugText(message.refusal)}`);
         if (choice.finish_reason && !finishReason) parts.push(`choice.finish_reason=${choice.finish_reason}`);
     }
@@ -313,7 +313,7 @@ function describeEmptyLLMResponse(
     const promptFeedback = d?.promptFeedback ?? d?.prompt_feedback;
     if (promptFeedback) parts.push(`promptFeedback=${shortDebugText(promptFeedback)}`);
     if (d?.error) parts.push(`providerError=${shortDebugText(d.error)}`);
-    parts.push(`返回顶层字段=${JSON.stringify(Object.keys(data || {}))}`);
+    parts.push(`返回頂層欄位=${JSON.stringify(Object.keys(data || {}))}`);
     return parts.join("；");
 }
 
@@ -326,8 +326,8 @@ function describeEmptyLLMResponse(
  * re-exports this one, and the WeChat assistant runtime keeps a byte-identical copy
  * (tools/weixin-local-assistant/assistant-core.mjs · cleanReplyText).
  *
- * 括号内以完整日期时间开头的一律剥掉：兼容带秒、时区（Europe/Madrid、UTC+2）、
- * 星期等尾巴与全角括号——prompt 给历史消息标注的时间带时区时，AI 会照格式模仿。
+ * 括號內以完整日期時間開頭的一律剝掉：相容帶秒、時區（Europe/Madrid、UTC+2）、
+ * 星期等尾巴與全形括號——prompt 給歷史訊息標註的時間帶時區時，AI 會照格式模仿。
  */
 export function stripHallucinatedTimestamps(text: string): string {
     return text

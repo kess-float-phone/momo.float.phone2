@@ -446,10 +446,10 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空 Telegram 内容？"
-          message="确认后会清空当前 Telegram 缓存。之后重新刷新时，不会再带入旧 Telegram 内容。"
+          title="清空 Telegram 內容？"
+          message="確認後會清空當前 Telegram 快取。之後重新重新整理時，不會再帶入舊 Telegram 內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

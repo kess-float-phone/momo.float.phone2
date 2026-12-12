@@ -19,8 +19,8 @@ type Props = {
 
 function formatFans(value?: number): string {
     if (!value || !Number.isFinite(value)) return "";
-    if (value >= 100000000) return `${Math.round(value / 10000000) / 10}亿`;
-    if (value >= 10000) return `${Math.round(value / 1000) / 10}万`;
+    if (value >= 100000000) return `${Math.round(value / 10000000) / 10}億`;
+    if (value >= 10000) return `${Math.round(value / 1000) / 10}萬`;
     return String(value);
 }
 
@@ -70,7 +70,7 @@ export default function MusicArtistPage({ artistId, artistName, onClose }: Props
         const info = await getNeteasePlayInfo(song.id);
         if (!info.url) {
             setPendingSongId(null);
-            setToast(info.reason || "这首歌暂时无法播放");
+            setToast(info.reason || "這首歌暫時無法播放");
             return;
         }
         const url = info.url;
@@ -98,8 +98,8 @@ export default function MusicArtistPage({ artistId, artistName, onClose }: Props
     const stats = artist
         ? [
             artist.musicSize ? `歌曲 ${artist.musicSize}` : "",
-            artist.albumSize ? `专辑 ${artist.albumSize}` : "",
-            artist.fansCount ? `粉丝 ${formatFans(artist.fansCount)}` : "",
+            artist.albumSize ? `專輯 ${artist.albumSize}` : "",
+            artist.fansCount ? `粉絲 ${formatFans(artist.fansCount)}` : "",
         ].filter(Boolean).join(" · ")
         : "";
 
@@ -124,7 +124,7 @@ export default function MusicArtistPage({ artistId, artistName, onClose }: Props
 
             <div className="mart-body">
                 {loading ? (
-                    <div className="mcmt-hint">加载歌手信息...</div>
+                    <div className="mcmt-hint">載入歌手資訊...</div>
                 ) : (
                     <>
                         {artist?.briefDesc && (
@@ -134,7 +134,7 @@ export default function MusicArtistPage({ artistId, artistName, onClose }: Props
                         {topSongs.length > 0 && (
                             <>
                                 <div className="mart-sec-head">
-                                    <h4>热门歌曲</h4>
+                                    <h4>熱門歌曲</h4>
                                     <span>{topSongs.length} 首</span>
                                 </div>
                                 <div className="mart-songs">
@@ -167,8 +167,8 @@ export default function MusicArtistPage({ artistId, artistName, onClose }: Props
                         {albums.length > 0 && (
                             <>
                                 <div className="mart-sec-head">
-                                    <h4>专辑</h4>
-                                    <span>{albums.length} 张</span>
+                                    <h4>專輯</h4>
+                                    <span>{albums.length} 張</span>
                                 </div>
                                 <div className="mart-albums">
                                     {albums.map(album => (
@@ -185,7 +185,7 @@ export default function MusicArtistPage({ artistId, artistName, onClose }: Props
                         )}
 
                         {topSongs.length === 0 && albums.length === 0 && (
-                            <div className="mcmt-hint">没有获取到歌手作品</div>
+                            <div className="mcmt-hint">沒有獲取到歌手作品</div>
                         )}
                     </>
                 )}

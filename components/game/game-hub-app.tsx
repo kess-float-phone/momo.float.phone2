@@ -129,7 +129,7 @@ type CommentDeleteTarget = { template: GameTemplate; comment: GameComment };
 const GAME_PREVIEW_LOCAL_ID_PREFIX = "preview_game_";
 const GAME_HALL_COMMENTS_ENABLED = false;
 const GAME_DECORATIVE_CODE = "✦";
-const GAME_ALLOWED_TAGS = ["推荐", "休闲", "剧情", "解谜", "互动", "经营"];
+const GAME_ALLOWED_TAGS = ["推薦", "休閒", "劇情", "解謎", "互動", "經營"];
 const GAME_CATEGORY_FILTERS = GAME_ALLOWED_TAGS;
 const GAME_COLLECTION_COLORS = [
   ["#a78bfa", "#fb7185"],
@@ -153,8 +153,8 @@ const DEFAULT_RUNTIME_TITLE_BAR: RuntimeTitleBarConfig = {
 };
 
 const GAME_MAIN_TABS: Array<{ id: GameMainView; label: string; icon: typeof Gamepad2 }> = [
-  { id: "hall", label: "游戏大厅", icon: Gamepad2 },
-  { id: "studio", label: "创作工坊", icon: Wand2 },
+  { id: "hall", label: "遊戲大廳", icon: Gamepad2 },
+  { id: "studio", label: "創作工坊", icon: Wand2 },
   { id: "library", label: "我的", icon: Library },
 ];
 
@@ -217,8 +217,8 @@ function formatGameRelativeTime(value: string, now: number | null): string {
   if (Number.isNaN(date.getTime())) return value;
   if (now === null) return formatGameDate(value);
   const diffMinutes = Math.max(1, Math.round((now - date.getTime()) / 60000));
-  if (diffMinutes < 60) return `${diffMinutes}分钟前`;
-  if (diffMinutes < 1440) return `${Math.round(diffMinutes / 60)}小时前`;
+  if (diffMinutes < 60) return `${diffMinutes}分鐘前`;
+  if (diffMinutes < 1440) return `${Math.round(diffMinutes / 60)}小時前`;
   if (diffMinutes < 43200) return `${Math.round(diffMinutes / 1440)}天前`;
   const sameYear = new Date(now).getFullYear() === date.getFullYear();
   return date.toLocaleDateString("zh-CN", sameYear
@@ -241,7 +241,7 @@ function initials(name: string): string {
 
 function displayGameAuthorName(value: string): string {
   const trimmed = value.replace(/^@+/, "").trim();
-  if (!trimmed || trimmed === "本机玩家" || trimmed === "匿名作者" || trimmed === "匿名玩家") {
+  if (!trimmed || trimmed === "本機玩家" || trimmed === "匿名作者" || trimmed === "匿名玩家") {
     return "匿名";
   }
   return trimmed;
@@ -318,11 +318,11 @@ function gameDisplayDescription(template: GameTemplate): string {
 
 function gameDisplayTags(template: GameTemplate): string[] {
   const allowed = parseAllowedGameTags(template.tags.join(" "));
-  return allowed.length > 0 ? allowed : ["互动"];
+  return allowed.length > 0 ? allowed : ["互動"];
 }
 
 function gameMatchesCategory(template: GameTemplate, category: string): boolean {
-  if (category === "推荐") return true;
+  if (category === "推薦") return true;
   return gameDisplayTags(template).includes(category);
 }
 
@@ -343,13 +343,13 @@ function latestInstalledGameTime(items: GameInstalledItem[]): string | undefined
 }
 
 async function compressImageFile(file: File, options: { width: number; height: number; quality: number; fit?: "cover" | "contain" }): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error("请选择图片文件。");
+  if (!file.type.startsWith("image/")) throw new Error("請選擇圖片檔案。");
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
   canvas.width = options.width;
   canvas.height = options.height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("当前浏览器无法处理图片。");
+  if (!ctx) throw new Error("當前瀏覽器無法處理圖片。");
   if (options.fit === "contain") {
     const scale = Math.min(options.width / bitmap.width, options.height / bitmap.height);
     const dw = bitmap.width * scale;
@@ -470,7 +470,7 @@ ${body}
   var api = {
     on: function(eventName, handler){
       var key = String(eventName || '').trim();
-      if (!key || typeof handler !== 'function') throw new Error('AiPhoneGame.on 需要事件名和回调函数');
+      if (!key || typeof handler !== 'function') throw new Error('AiPhoneGame.on 需要事件名和回撥函式');
       (eventHandlers[key] = eventHandlers[key] || []).push(handler);
       return function(){
         eventHandlers[key] = (eventHandlers[key] || []).filter(function(item){ return item !== handler; });
@@ -546,9 +546,9 @@ function GameIframe({
   const syncHostedSafeArea = useCallback(() => {
     const frame = iframeRef.current;
     if (!frame) return;
-    // 实测悬浮返回钮几何：top 取其下沿（整体让位），bar* 取整行位置和左侧
-    // 水平占位（供想与返回钮同排摆按钮的游戏贴行对齐）；找不到时退回估算值。
-    // 下沿之后只留 4px，与按钮自身的 top 偏移各占一半，两处都留 8px 会叠成一整条。
+    // 實測懸浮返回鈕幾何：top 取其下沿（整體讓位），bar* 取整行位置和左側
+    // 水平佔位（供想與返回鈕同排擺按鈕的遊戲貼行對齊）；找不到時退回估算值。
+    // 下沿之後只留 4px，與按鈕自身的 top 偏移各佔一半，兩處都留 8px 會疊成一整條。
     let measured;
     const backBtn = document.querySelector(".game-runtime-floating-back");
     if (backBtn) {
@@ -647,14 +647,14 @@ function GameIframe({
 }
 
 function parseBridgeMessages(value: unknown): LLMMessage[] {
-  if (!Array.isArray(value)) throw new Error("messages 必须是数组。");
+  if (!Array.isArray(value)) throw new Error("messages 必須是陣列。");
   return value.slice(0, 160).map((item): LLMMessage => {
-    if (!item || typeof item !== "object") throw new Error("messages 内存在无效条目。");
+    if (!item || typeof item !== "object") throw new Error("messages 記憶體在無效條目。");
     const record = item as Record<string, unknown>;
     const role = record.role === "assistant" || record.role === "user" || record.role === "system"
       ? record.role
       : "user";
-    if (typeof record.content !== "string") throw new Error("当前游戏桥接只允许文本 messages。");
+    if (typeof record.content !== "string") throw new Error("當前遊戲橋接只允許文本 messages。");
     return {
       role,
       content: record.content.slice(0, 120000),
@@ -668,7 +668,7 @@ function assignmentMap(assignments: GameRoleAssignment[]): Map<string, string[]>
 }
 
 function normalizeAssignmentPayload(payload: unknown, slots: GameRoleSlot[], characters: Character[]): GameRoleAssignment[] {
-  if (!payload || typeof payload !== "object") throw new Error("角色选择结果无效。");
+  if (!payload || typeof payload !== "object") throw new Error("角色選擇結果無效。");
   const record = payload as Record<string, unknown>;
   const rawSlots = record.slots && typeof record.slots === "object" ? record.slots as Record<string, unknown> : record;
   const characterIds = new Set(characters.map(item => item.id));
@@ -679,7 +679,7 @@ function normalizeAssignmentPayload(payload: unknown, slots: GameRoleSlot[], cha
     const list = Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : [];
     const selected = Array.from(new Set(list.map(item => String(item)).filter(id => characterIds.has(id)))).slice(0, slot.max);
     if (selected.length < slot.min) {
-      throw new Error(`${slot.label} 至少需要选择 ${slot.min} 个角色。`);
+      throw new Error(`${slot.label} 至少需要選擇 ${slot.min} 個角色。`);
     }
     result.push({ slotId: slot.id, characterIds: selected });
   }
@@ -701,11 +701,11 @@ function createTemplateFromDraft(
   const gameHtml = sanitizeHtml(draft.gameHtml);
   const roleSlots = parseGameRoleSlots(draft.roleSlotsText);
   const pickerHtml = roleSlots.length > 0 ? sanitizeHtml(draft.pickerHtml) : GAME_EMPTY_PICKER_HTML;
-  if (!title) throw new Error("游戏标题不能为空。");
-  if (roleSlots.length > 0 && !pickerHtml) throw new Error("启用角色槽位时，角色选择 HTML 不能为空。");
-  if (!gameHtml) throw new Error("游戏 HTML 不能为空。");
+  if (!title) throw new Error("遊戲標題不能為空。");
+  if (roleSlots.length > 0 && !pickerHtml) throw new Error("啟用角色槽位時，角色選擇 HTML 不能為空。");
+  if (!gameHtml) throw new Error("遊戲 HTML 不能為空。");
   const tags = parseAllowedGameTags(draft.tagsText);
-  if (tags.length === 0) throw new Error("请至少选择一个游戏标签。");
+  if (tags.length === 0) throw new Error("請至少選擇一個遊戲標籤。");
   const now = new Date().toISOString();
   return {
     id: existing?.id || `game_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
@@ -745,7 +745,7 @@ function draftFromTemplate(template: GameTemplate): GameTemplateDraft {
     synopsis: "",
     playNote: gameDisplayDescription(template),
     coverImage: template.coverImage,
-    tagsText: tags.length > 0 ? tags.join(" ") : "互动",
+    tagsText: tags.length > 0 ? tags.join(" ") : "互動",
     authorName: template.authorName,
     roleSlotsText: JSON.stringify(template.roleSlots, null, 2),
     pickerHtml: template.pickerHtml,
@@ -764,7 +764,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   const [communityError, setCommunityError] = useState<string | null>(null);
   const [communityErrorDialog, setCommunityErrorDialog] = useState<string | null>(null);
   const dismissedCommunityErrorRef = useRef<string | null>(null);
-  // 云端同步失败改为一次性弹窗（同一条错误只弹一次），不再常驻横幅——自部署无云端时界面保持干净
+  // 雲端同步失敗改為一次性彈窗（同一條錯誤只彈一次），不再常駐橫幅——自部署無雲端時介面保持乾淨
   useEffect(() => {
     if (communityError && dismissedCommunityErrorRef.current !== communityError) {
       dismissedCommunityErrorRef.current = communityError;
@@ -778,7 +778,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   const [drafts, setDrafts] = useState<GameHallDraft[]>(() => loadGameDrafts());
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
-  // 当前编辑的草稿来自资源集市时是集市路径，否则 null。别人的作品只能本机试玩，不能发布到大厅。
+  // 當前編輯的草稿來自資源集市時是集市路徑，否則 null。別人的作品只能本機試玩，不能釋出到大廳。
   const [editingImportedFrom, setEditingImportedFrom] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [publishAnonymously, setPublishAnonymously] = useState(false);
@@ -804,7 +804,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   const postGameEvent = useCallback((event: string, payload: unknown) => {
     gameEventSenderRef.current?.(event, payload);
   }, []);
-  // 组件卸载兜底：退房（房主退房 = 关房）
+  // 元件解除安裝兜底：退房（房主退房 = 關房）
   useEffect(() => () => {
     gameRoomRef.current?.leave();
     gameRoomRef.current = null;
@@ -815,7 +815,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   const [commentsLoadingId, setCommentsLoadingId] = useState<string | null>(null);
   const [expandedCommentsGameId, setExpandedCommentsGameId] = useState<string | null>(null);
   const [hallSearch, setHallSearch] = useState("");
-  const [hallCategory, setHallCategory] = useState("推荐");
+  const [hallCategory, setHallCategory] = useState("推薦");
   const [activeCollectionId, setActiveCollectionId] = useState(DEFAULT_GAME_COLLECTION_ID);
   const [newCollectionOpen, setNewCollectionOpen] = useState(false);
   const [newCollectionName, setNewCollectionName] = useState("");
@@ -868,7 +868,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       return {
         id: folder.id,
         name: folder.name,
-        description: folder.description || "自定义收藏夹",
+        description: folder.description || "自定義收藏夾",
         colorA: folder.colorA,
         colorB: folder.colorB,
         count: games.length,
@@ -879,8 +879,8 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     return [
       ...(defaultCollectionHidden ? [] : [{
         id: DEFAULT_GAME_COLLECTION_ID,
-        name: "角色互动",
-        description: "加入小柜的游戏会先显示在这里",
+        name: "角色互動",
+        description: "加入小櫃的遊戲會先顯示在這裡",
         colorA: "#c4b5fd",
         colorB: "#f9a8d4",
         count: sortedInstalled.length,
@@ -903,7 +903,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     () => editingTemplateId ? communityGames.find(item => item.id === editingTemplateId) ?? null : null,
     [communityGames, editingTemplateId],
   );
-  // 正在编辑的草稿是否已关联发布条目：关联时发布按钮显示「更新发布」（发布=同步更新原条目）
+  // 正在編輯的草稿是否已關聯釋出條目：關聯時釋出按鈕顯示「更新發布」（釋出=同步更新原條目）
   const editingDraftLinked = useMemo(
     () => editingDraftId ? Boolean(drafts.find(item => item.id === editingDraftId)?.publishedTemplateId) : false,
     [drafts, editingDraftId],
@@ -1028,11 +1028,11 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   function createCollectionFolder(): void {
     const name = newCollectionName.trim();
     if (!name) {
-      showNotice("error", "先给收藏夹起个名字");
+      showNotice("error", "先給收藏夾起個名字");
       return;
     }
     if (state.collectionFolders.some(folder => folder.name === name)) {
-      showNotice("info", "已经有同名收藏夹了");
+      showNotice("info", "已經有同名收藏夾了");
       return;
     }
     const now = new Date().toISOString();
@@ -1040,7 +1040,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     const folder: GameCollectionFolder = {
       id: `collection_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
       name,
-      description: "自定义收藏夹",
+      description: "自定義收藏夾",
       colorA: colors[0],
       colorB: colors[1],
       gameIds: [],
@@ -1051,7 +1051,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     setActiveCollectionId(folder.id);
     setNewCollectionName("");
     setNewCollectionOpen(false);
-    showNotice("success", "收藏夹已创建");
+    showNotice("success", "收藏夾已建立");
   }
 
   function requestDeleteCollectionFolder(collection: GameLibraryCollection): void {
@@ -1077,7 +1077,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       if (!deletingDefaultCollection) {
         setCollectionMenuId(null);
         setDeleteCollectionTarget(null);
-        showNotice("error", "没有找到这个分类");
+        showNotice("error", "沒有找到這個分類");
         return;
       }
     }
@@ -1109,7 +1109,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     });
     setCollectionMenuId(null);
     setDeleteCollectionTarget(null);
-    showNotice("info", removedGames.length > 0 ? "分类和其中游戏已删除" : "分类已删除");
+    showNotice("info", removedGames.length > 0 ? "分類和其中游戲已刪除" : "分類已刪除");
   }
 
   async function loadCommunityGames(showResult = false): Promise<void> {
@@ -1129,13 +1129,13 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         favoritedByMe: game.favoritedByMe || installedTemplateIds.has(game.id),
       })));
       if (restored.added > 0 && !showResult) {
-        showNotice("success", `已恢复 ${restored.added} 个云端小柜游戏`);
+        showNotice("success", `已恢復 ${restored.added} 個雲端小櫃遊戲`);
       } else if (showResult) {
-        const suffix = restored.added > 0 ? `，恢复 ${restored.added} 个小柜游戏` : "";
-        showNotice("success", games.length > 0 ? `同步 ${games.length} 个共享游戏${suffix}` : "共享大厅暂时为空");
+        const suffix = restored.added > 0 ? `，恢復 ${restored.added} 個小櫃遊戲` : "";
+        showNotice("success", games.length > 0 ? `同步 ${games.length} 個共享遊戲${suffix}` : "共享大廳暫時為空");
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "共享大厅暂时不可用";
+      const message = err instanceof Error ? err.message : "共享大廳暫時不可用";
       setCommunityError(message);
       if (showResult) showNotice("error", message);
     } finally {
@@ -1163,13 +1163,13 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       return existing;
     }
     if (!isFullGameTemplate(template)) {
-      showNotice("error", "游戏包还没有加载完成，请稍后再试");
+      showNotice("error", "遊戲包還沒有載入完成，請稍後再試");
       return null;
     }
     const result = installGameTemplate(template);
     setState(result.state);
     if (!result.ok || !result.installedGame) {
-      showNotice(result.error === "已经安装过这个游戏。" ? "info" : "error", result.error || "安装失败");
+      showNotice(result.error === "已經安裝過這個遊戲。" ? "info" : "error", result.error || "安裝失敗");
       return result.installedGame ?? null;
     }
     if (options.countFavorite) void syncFavoriteCount(template, true);
@@ -1189,7 +1189,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     try {
       fullTemplate = await ensureFullGameTemplate(template);
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "游戏详情加载失败");
+      showNotice("error", err instanceof Error ? err.message : "遊戲詳情載入失敗");
       return;
     }
     const wasInstalled = state.installedGames.some(item => item.remoteTemplateId === template.id);
@@ -1198,7 +1198,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
 
     const collection = libraryCollections.find(item => item.id === collectionId);
     if (!collection) {
-      showNotice("error", "没有找到这个分类");
+      showNotice("error", "沒有找到這個分類");
       return;
     }
 
@@ -1230,11 +1230,11 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     const result = deleteInstalledGame(existing.localId);
     setState(result.state);
     if (!result.ok) {
-      showNotice("error", result.error || "移除失败");
+      showNotice("error", result.error || "移除失敗");
       return;
     }
     void syncFavoriteCount(template, false);
-    showNotice("info", "已从收藏柜移除");
+    showNotice("info", "已從收藏櫃移除");
   }
 
   function deleteGameRecord(eventId: string): void {
@@ -1242,10 +1242,10 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     setState(result.state);
     setRecordMenuId(null);
     if (!result.ok) {
-      showNotice("error", result.error || "删除失败");
+      showNotice("error", result.error || "刪除失敗");
       return;
     }
-    showNotice("info", "已删除该条游玩记录");
+    showNotice("info", "已刪除該條遊玩記錄");
   }
 
   async function handleTemplatePrimaryAction(template: GameTemplate): Promise<void> {
@@ -1257,7 +1257,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     try {
       openCollectionPicker(await ensureFullGameTemplate(template));
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "游戏详情加载失败");
+      showNotice("error", err instanceof Error ? err.message : "遊戲詳情載入失敗");
     }
   }
 
@@ -1274,7 +1274,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     setSelectedTemplate(null);
   }
 
-  // 工坊预览等场景：带 autoOpenLocalId 打开时，挂载后直接进入该游戏运行时
+  // 工坊預覽等場景：帶 autoOpenLocalId 開啟時，掛載後直接進入該遊戲執行時
   const autoOpenedRef = useRef(false);
   useEffect(() => {
     if (!autoOpenLocalId || autoOpenedRef.current) return;
@@ -1350,13 +1350,13 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   function saveDraft(): void {
     const now = new Date().toISOString();
     const id = editingDraftId || createDraftId();
-    const title = draft.title.trim() || "未命名游戏";
+    const title = draft.title.trim() || "未命名遊戲";
     const tags = parseAllowedGameTags(draft.tagsText);
-    const normalizedDraft = { ...draft, tagsText: (tags.length > 0 ? tags : ["互动"]).join(" ") };
+    const normalizedDraft = { ...draft, tagsText: (tags.length > 0 ? tags : ["互動"]).join(" ") };
     setDraft(normalizedDraft);
     setDrafts(current => {
       const existing = current.find(item => item.id === id);
-      // 编辑已发布游戏时存草稿：写入关联，草稿标签显示「已发布」，之后发布即同步更新原条目
+      // 編輯已釋出遊戲時存草稿：寫入關聯，草稿標籤顯示「已釋出」，之後釋出即同步更新原條目
       const publishedTemplateId = editingTemplate?.id || existing?.publishedTemplateId;
       return saveGameDrafts([
         {
@@ -1364,9 +1364,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           title,
           draft: normalizedDraft,
           publishedTemplateId,
-          // 关联草稿存了新内容但还没提交更新：卡片在「已发布」旁提示有未发布改动
+          // 關聯草稿存了新內容但還沒提交更新：卡片在「已釋出」旁提示有未釋出改動
           hasUnpublishedChanges: publishedTemplateId ? true : undefined,
-          // 来源标记跟着草稿走：改了内容再存也洗不掉，否则禁发布形同虚设
+          // 來源標記跟著草稿走：改了內容再存也洗不掉，否則禁釋出形同虛設
           importedFrom: editingImportedFrom || existing?.importedFrom,
           createdAt: existing?.createdAt || now,
           updatedAt: now,
@@ -1374,12 +1374,12 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         ...current.filter(item => item.id !== id),
       ]);
     });
-    // 从「修改已发布」进入的存草稿：转入草稿编辑模式，后续发布走草稿关联（同步更新原条目）
+    // 從「修改已釋出」進入的存草稿：轉入草稿編輯模式，後續釋出走草稿關聯（同步更新原條目）
     if (editingTemplate?.id) {
       setEditingTemplateId(null);
       setEditingDraftId(id);
     }
-    showNotice("success", "草稿已保存");
+    showNotice("success", "草稿已儲存");
   }
 
   function editDraft(item: GameHallDraft): void {
@@ -1398,11 +1398,11 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     setStudioMenuId(null);
     setDrafts(current => saveGameDrafts(current.filter(item => item.id !== id)));
     if (editingDraftId === id) setEditingDraftId(null);
-    showNotice("info", "草稿已删除");
+    showNotice("info", "草稿已刪除");
   }
 
-  // 导出草稿为 JSON 文件（blob 下载，不触发页面刷新），可发给别人从草稿箱「从文件导入」
-  // 已发布游戏直接导出为草稿文件（拉全量模板转换，不经过创建表单）
+  // 匯出草稿為 JSON 檔案（blob 下載，不觸發頁面重新整理），可發給別人從草稿箱「從檔案匯入」
+  // 已釋出遊戲直接匯出為草稿檔案（拉全量模板轉換，不經過建立表單）
   async function exportPublishedGameFile(template: GameTemplate): Promise<void> {
     try {
       const fullTemplate = await ensureFullGameTemplate(template);
@@ -1413,36 +1413,36 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         draft: draftFromTemplate(fullTemplate),
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      await downloadFile(blob, `${fullTemplate.title.trim() || "游戏草稿"}.json`);
-      showNotice("success", "已导出为草稿文件");
+      await downloadFile(blob, `${fullTemplate.title.trim() || "遊戲草稿"}.json`);
+      showNotice("success", "已匯出為草稿檔案");
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "导出失败");
+      showNotice("error", err instanceof Error ? err.message : "匯出失敗");
     }
   }
 
   async function exportDraftFile(item: GameHallDraft): Promise<void> {
     try {
-      // 带上来源标记：集市来的作品导出再导入依然禁发布，不能靠转一手洗掉出处
+      // 帶上來源標記：集市來的作品匯出再匯入依然禁釋出，不能靠轉一手洗掉出處
       const payload = { type: "ai-phone-game-draft", version: 1, title: item.title, draft: item.draft, importedFrom: item.importedFrom };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      await downloadFile(blob, `${item.title.trim() || "游戏草稿"}.json`);
-      showNotice("success", "草稿已导出为文件");
+      await downloadFile(blob, `${item.title.trim() || "遊戲草稿"}.json`);
+      showNotice("success", "草稿已匯出為檔案");
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "导出失败");
+      showNotice("error", err instanceof Error ? err.message : "匯出失敗");
     }
   }
 
-  // 导入草稿 JSON：整张创建表单自动填好（与「上传 HTML」共用一个入口，按扩展名分流）
+  // 匯入草稿 JSON：整張建立表單自動填好（與「上傳 HTML」共用一個入口，按副檔名分流）
   async function importDraftIntoForm(file: File): Promise<void> {
     try {
       const payload = JSON.parse(await file.text()) as { type?: string; draft?: Record<string, unknown>; title?: string; importedFrom?: unknown };
       if (payload?.type !== "ai-phone-game-draft" || !payload.draft || typeof payload.draft !== "object") {
-        throw new Error("不是有效的游戏草稿文件（需要从草稿箱「导出文件」生成）");
+        throw new Error("不是有效的遊戲草稿檔案（需要從草稿箱「匯出檔案」生成）");
       }
       const importedFrom = typeof payload.importedFrom === "string" && payload.importedFrom.trim()
         ? payload.importedFrom.trim().slice(0, 400)
         : null;
-      // 只吸收与默认草稿同名同类型的字段，忽略其余内容
+      // 只吸收與預設草稿同名同類型的欄位，忽略其餘內容
       const base = createDefaultGameDraft();
       const incoming = payload.draft;
       const importedDraft = { ...base } as Record<string, unknown>;
@@ -1456,12 +1456,12 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       setEditingTemplateId(null);
       setDraft(nextDraft);
       setAdvancedStudioOpen(parseGameRoleSlots(nextDraft.roleSlotsText).length > 0);
-      const title = (typeof payload.title === "string" && payload.title.trim()) || nextDraft.title.trim() || "导入的游戏";
+      const title = (typeof payload.title === "string" && payload.title.trim()) || nextDraft.title.trim() || "匯入的遊戲";
       showNotice("success", importedFrom
-        ? `已导入草稿「${title}」，这是集市来的作品，可本机试玩但不能发布到大厅`
-        : `已导入草稿「${title}」，检查后可存草稿或发布`);
+        ? `已匯入草稿「${title}」，這是集市來的作品，可本機試玩但不能釋出到大廳`
+        : `已匯入草稿「${title}」，檢查後可存草稿或釋出`);
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "导入失败");
+      showNotice("error", err instanceof Error ? err.message : "匯入失敗");
     }
   }
 
@@ -1470,7 +1470,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     try {
       fullTemplate = await ensureFullGameTemplate(template);
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "游戏详情加载失败");
+      showNotice("error", err instanceof Error ? err.message : "遊戲詳情載入失敗");
       return;
     }
     setStudioMenuId(null);
@@ -1487,9 +1487,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   async function copyCreatorGuide(): Promise<void> {
     try {
       await navigator.clipboard.writeText(GAME_CREATOR_GUIDE_MD);
-      showNotice("success", "制作说明已复制");
+      showNotice("success", "製作說明已複製");
     } catch {
-      showNotice("error", "复制失败，请手动选择文本复制");
+      showNotice("error", "複製失敗，請手動選擇文本複製");
     }
   }
 
@@ -1501,20 +1501,20 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     }
     const isHtmlFile = /\.(html?|xhtml)$/i.test(file.name) || file.type === "text/html";
     if (!isHtmlFile) {
-      showNotice("error", "请选择 HTML 或草稿 JSON 文件");
+      showNotice("error", "請選擇 HTML 或草稿 JSON 檔案");
       return;
     }
     try {
       const text = await file.text();
       const html = text.replace(/^\uFEFF/, "");
       if (!html.trim()) {
-        showNotice("error", "HTML 文件为空");
+        showNotice("error", "HTML 檔案為空");
         return;
       }
       updateDraft("gameHtml", html);
-      showNotice("success", `已导入 ${file.name}`);
+      showNotice("success", `已匯入 ${file.name}`);
     } catch {
-      showNotice("error", "读取 HTML 文件失败");
+      showNotice("error", "讀取 HTML 檔案失敗");
     }
   }
 
@@ -1523,16 +1523,16 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     try {
       const image = await compressImageFile(file, { width: 704, height: 640, quality: 0.84 });
       updateDraft("coverImage", image);
-      showNotice("success", "封面已载入");
+      showNotice("success", "封面已載入");
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "封面读取失败");
+      showNotice("error", err instanceof Error ? err.message : "封面讀取失敗");
     }
   }
 
   function confirmDeleteCoverImage(): void {
     updateDraft("coverImage", "");
     setCoverDeleteConfirmOpen(false);
-    showNotice("success", "封面已删除");
+    showNotice("success", "封面已刪除");
   }
 
   function openProfileEditor(): void {
@@ -1550,16 +1550,16 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     try {
       const image = await compressImageFile(file, { width: 256, height: 256, quality: 0.84, fit: "contain" });
       setProfileDraftAvatar(image);
-      showNotice("success", "头像已载入");
+      showNotice("success", "頭像已載入");
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "头像读取失败");
+      showNotice("error", err instanceof Error ? err.message : "頭像讀取失敗");
     }
   }
 
   async function saveProfileEditor(): Promise<void> {
     if (profileSaving) return;
     setProfileSaving(true);
-    const displayName = profileDraftName.trim() || "本机玩家";
+    const displayName = profileDraftName.trim() || "本機玩家";
     try {
       const avatarUrl = await uploadInlineAsset(profileDraftAvatar, "avatar", `${account.id}-avatar.webp`);
       const next = saveGameHallProfile({ displayName, avatarUrl });
@@ -1567,9 +1567,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       setProfileDraftAvatar(avatarUrl);
       setDraft(current => ({ ...current, authorName: next.displayName }));
       setProfileEditorOpen(false);
-      showNotice("success", "资料已保存");
+      showNotice("success", "資料已儲存");
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "头像保存失败");
+      showNotice("error", err instanceof Error ? err.message : "頭像儲存失敗");
     } finally {
       setProfileSaving(false);
     }
@@ -1612,35 +1612,35 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     try {
       const now = new Date().toISOString();
       const template = { ...createTemplateFromDraft(draft, state, editingTemplate), source: "local" as const, updatedAt: now };
-      // 稳定 key：优先用草稿 id；若是未保存的新草稿，先存草稿再测，保证重复测试幂等
+      // 穩定 key：優先用草稿 id；若是未儲存的新草稿，先存草稿再測，保證重複測試冪等
       let draftId = editingDraftId;
       if (!draftId) {
         draftId = createDraftId();
-        const title = draft.title.trim() || "未命名游戏";
+        const title = draft.title.trim() || "未命名遊戲";
         setEditingDraftId(draftId);
         setDrafts(current => saveGameDrafts([{ id: draftId as string, title, draft, importedFrom: editingImportedFrom || undefined, createdAt: now, updatedAt: now }, ...current]));
       }
       const result = upsertLocalTestGame(draftId, template);
       if (!result.ok || !result.installedGame) {
-        showNotice("error", result.error || "当前草稿无法测试");
+        showNotice("error", result.error || "當前草稿無法測試");
         return;
       }
       setState(result.state);
       openRuntime(result.installedGame);
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "当前草稿无法测试");
+      showNotice("error", err instanceof Error ? err.message : "當前草稿無法測試");
     }
   }
 
   async function publishDraft(): Promise<void> {
-    // 集市导入的是别人的作品：本机随便玩，但不能借道这里发到共享大厅
+    // 集市匯入的是別人的作品：本機隨便玩，但不能借道這裡發到共享大廳
     if (editingImportedFrom) {
-      showNotice("error", "这是从资源集市导入的作品，只能本机试玩，不能发布到共享大厅");
+      showNotice("error", "這是從資源集市匯入的作品，只能本機試玩，不能釋出到共享大廳");
       return;
     }
     setPublishing(true);
     try {
-      // 关联发布：修改已发布模式用该模板；否则草稿带关联时解析出已发布条目 → 同步更新同一条目
+      // 關聯釋出：修改已釋出模式用該模板；否則草稿帶關聯時解析出已釋出條目 → 同步更新同一條目
       let existingPublished = editingTemplate;
       const linkedId = !existingPublished && editingDraftId
         ? drafts.find(item => item.id === editingDraftId)?.publishedTemplateId
@@ -1650,7 +1650,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           const known = publishedGames.find(item => item.id === linkedId);
           existingPublished = known ? await ensureFullGameTemplate(known) : await fetchGameHallTemplate(linkedId);
         } catch {
-          existingPublished = null; // 大厅条目已不存在：退化为发布新条目，成功后改写关联
+          existingPublished = null; // 大廳條目已不存在：退化為釋出新條目，成功後改寫關聯
         }
       }
       const template = await prepareTemplateForPublish(createTemplateFromDraft(draft, state, existingPublished, {
@@ -1663,7 +1663,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         ? await updateGameTemplate(template)
         : await publishGameTemplate(template);
       setCommunityGames(current => mergeTemplate(current, published));
-      // 发布后保留草稿并写入关联：草稿标签变「已发布」，下次发布即同步更新，不产生新条目
+      // 釋出後保留草稿並寫入關聯：草稿標籤變「已釋出」，下次釋出即同步更新，不產生新條目
       if (editingDraftId) {
         const now = new Date().toISOString();
         setDrafts(current => saveGameDrafts(current.map(item =>
@@ -1678,9 +1678,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       setCreatorPageOpen(false);
       setCreatorGuideOpen(false);
       setMainView("studio");
-      showNotice("success", existingPublished ? "游戏已同步修改" : "游戏已发布到共享大厅");
+      showNotice("success", existingPublished ? "遊戲已同步修改" : "遊戲已釋出到共享大廳");
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "发布失败");
+      showNotice("error", err instanceof Error ? err.message : "釋出失敗");
     } finally {
       setPublishing(false);
     }
@@ -1690,15 +1690,15 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     try {
       await deleteGameTemplate({ id: template.id, authorId: template.authorId });
       setCommunityGames(current => current.filter(item => item.id !== template.id));
-      // 清掉指向该条目的草稿关联：标签回到「未发布」，之后发布会作为新条目
+      // 清掉指向該條目的草稿關聯：標籤回到「未釋出」，之後釋出會作為新條目
       setDrafts(current => current.some(item => item.publishedTemplateId === template.id)
         ? saveGameDrafts(current.map(item => item.publishedTemplateId === template.id
           ? { ...item, publishedTemplateId: undefined, hasUnpublishedChanges: undefined }
           : item))
         : current);
-      showNotice("success", "已从共享大厅删除");
+      showNotice("success", "已從共享大廳刪除");
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "删除失败");
+      showNotice("error", err instanceof Error ? err.message : "刪除失敗");
     }
   }
 
@@ -1709,7 +1709,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
 
   async function toggleLike(template: GameTemplate): Promise<void> {
     if (template.source !== "community") {
-      showNotice("info", "内置游戏暂不支持点赞");
+      showNotice("info", "內建遊戲暫不支援點贊");
       return;
     }
     const wasLiked = Boolean(template.likedByMe || state.likedGameIds.includes(template.id));
@@ -1729,7 +1729,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     } catch (err) {
       setState(saveLikedGameIds(state.likedGameIds));
       patchTemplateLocal(template.id, { likedByMe: wasLiked, likeCount: template.likeCount });
-      showNotice("error", err instanceof Error ? err.message : "点赞失败");
+      showNotice("error", err instanceof Error ? err.message : "點贊失敗");
     }
   }
 
@@ -1741,7 +1741,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       const comments = await fetchGameComments(template.id);
       setCommentsByGame(current => ({ ...current, [template.id]: comments }));
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "评论加载失败");
+      showNotice("error", err instanceof Error ? err.message : "評論載入失敗");
     } finally {
       setCommentsLoadingId(null);
     }
@@ -1753,7 +1753,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     if (GAME_HALL_COMMENTS_ENABLED && template.source === "community") void ensureCommentsLoaded(template);
     if (template.source === "community" && !isFullGameTemplate(template)) {
       void ensureFullGameTemplate(template).catch(err => {
-        showNotice("error", err instanceof Error ? err.message : "游戏详情加载失败");
+        showNotice("error", err instanceof Error ? err.message : "遊戲詳情載入失敗");
       });
     }
   }
@@ -1809,7 +1809,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       setExpandedCommentsGameId(template.id);
       patchTemplateLocal(template.id, { commentCount: result.commentCount });
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "评论发布失败");
+      showNotice("error", err instanceof Error ? err.message : "評論釋出失敗");
     } finally {
       setSubmittingCommentIds(current => {
         const next = { ...current };
@@ -1868,9 +1868,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     setCommentMenu(null);
     try {
       await navigator.clipboard.writeText(comment.content);
-      showNotice("success", "评论已复制");
+      showNotice("success", "評論已複製");
     } catch {
-      showNotice("error", "复制失败");
+      showNotice("error", "複製失敗");
     }
   }
 
@@ -1895,9 +1895,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       });
       patchTemplateLocal(target.template.id, { commentCount: result.commentCount });
       setCommentDeleteTarget(null);
-      showNotice("success", deletedIds.length > 1 ? "评论和回复已删除" : "评论已删除");
+      showNotice("success", deletedIds.length > 1 ? "評論和回覆已刪除" : "評論已刪除");
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "评论删除失败");
+      showNotice("error", err instanceof Error ? err.message : "評論刪除失敗");
     } finally {
       setDeletingCommentIds(current => {
         const next = { ...current };
@@ -1908,7 +1908,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   }
 
   async function handleBridgeRequest(action: string, payload: unknown): Promise<unknown> {
-    if (!runtimeGame) throw new Error("游戏未启动。");
+    if (!runtimeGame) throw new Error("遊戲未啟動。");
     const template = runtimeGame.templateSnapshot;
     const characters = loadCharacters();
     const characterById = new Map(characters.map(character => [character.id, character]));
@@ -1916,7 +1916,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     const map = assignmentMap(assignments);
     const ensureAdvancedAccess = () => {
       if (!template.allowExternalControl || !advancedAllowed) {
-        throw new Error("该游戏未获得高级游戏权限，不能读取角色包、调用模型或写入游戏记忆。");
+        throw new Error("該遊戲未獲得高階遊戲許可權，不能讀取角色包、呼叫模型或寫入遊戲記憶。");
       }
     };
 
@@ -1937,7 +1937,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           return true;
         }
         if (!["put", "get", "list", "update", "delete", "takeRandom"].includes(cloudAction)) {
-          throw new Error(`未知云端动作：${action}`);
+          throw new Error(`未知雲端動作：${action}`);
         }
         const response = await onlineCloudApi({
           action: cloudAction,
@@ -2011,7 +2011,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         }
         return { ok: true };
       }
-      if (!current) throw new Error("当前没有已连接的联机房间，请先 room.create 或 room.join。");
+      if (!current) throw new Error("當前沒有已連線的聯機房間，請先 room.create 或 room.join。");
       if (action === "room.report") {
         await submitContentReport({
           contentType: "online_room",
@@ -2026,7 +2026,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       }
       if (action === "room.setState") {
         const roomState = record.state ?? record.data;
-        if (!roomState || typeof roomState !== "object" || Array.isArray(roomState)) throw new Error("room.setState 需要对象 state。");
+        if (!roomState || typeof roomState !== "object" || Array.isArray(roomState)) throw new Error("room.setState 需要物件 state。");
         await current.setState(roomState as Record<string, unknown>);
         return { ok: true };
       }
@@ -2041,7 +2041,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         gameRoomRef.current = null;
         return { ok: true };
       }
-      throw new Error(`未知联机动作：${action}`);
+      throw new Error(`未知聯機動作：${action}`);
     }
 
     if (action === "listAvailableCharacters") {
@@ -2097,7 +2097,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       } else if (characters.some(character => character.id === target)) {
         ids = [target];
       }
-      if (ids.length === 0) throw new Error(`没有找到角色槽位或角色：${target}`);
+      if (ids.length === 0) throw new Error(`沒有找到角色槽位或角色：${target}`);
       const packages = await Promise.all(ids.map(characterId => buildGameRolePackage({
         characterId,
         slotId: fromSlot ? target : undefined,
@@ -2138,7 +2138,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           ? [record.characterId]
           : [];
       const characterIds = [...new Set(rawCharacterIds.map(id => String(id || "").trim()).filter(Boolean))];
-      if (characterIds.length === 0) throw new Error("recordGameEvent 至少需要一个角色 ID。");
+      if (characterIds.length === 0) throw new Error("recordGameEvent 至少需要一個角色 ID。");
       const unknownIds = characterIds.filter(id => !characterById.has(id));
       if (unknownIds.length > 0) throw new Error(`recordGameEvent 找不到角色：${unknownIds.join(", ")}`);
       const playerIdentity = resolveUserIdentity(undefined, "game");
@@ -2151,7 +2151,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         const result = recordGameProjectionEvent({
           localGameId: runtimeGame.localId,
           remoteTemplateId: runtimeGame.remoteTemplateId,
-          templateTitle: String(record.title || template.title || "未命名游戏"),
+          templateTitle: String(record.title || template.title || "未命名遊戲"),
           characterId,
           characterName: character.name,
           playerName,
@@ -2187,7 +2187,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       ? previewGameSaveRef.current
       : loadGameSave(runtimeGame.localId);
 
-    throw new Error(`未知游戏桥接动作：${action}`);
+    throw new Error(`未知遊戲橋接動作：${action}`);
   }
 
   function openInstalledGameDetails(item: GameInstalledItem): void {
@@ -2210,7 +2210,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         </div>
         <div>
           <strong>{template.title}</strong>
-          <span>{compact ? `@${displayGameAuthorName(template.authorName)}` : `${item.playCount > 0 ? `玩过 ${item.playCount} 次` : "还没启动"}`}</span>
+          <span>{compact ? `@${displayGameAuthorName(template.authorName)}` : `${item.playCount > 0 ? `玩過 ${item.playCount} 次` : "還沒啟動"}`}</span>
         </div>
       </button>
     );
@@ -2220,7 +2220,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     const item = state.installedGames.find(game => game.localId === entry.localGameId)
       ?? state.installedGames.find(game => game.remoteTemplateId === entry.remoteTemplateId);
     const template = item?.templateSnapshot;
-    const title = template?.title || entry.templateTitle || "未命名游戏";
+    const title = template?.title || entry.templateTitle || "未命名遊戲";
     const hasCover = Boolean(template?.coverImage);
     const menuOpen = recordMenuId === entry.id;
     return (
@@ -2234,7 +2234,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               openInstalledGameDetails(item);
               return;
             }
-            showNotice("info", "这个游戏已不在柜子里");
+            showNotice("info", "這個遊戲已不在櫃子裡");
           }}
         >
           <div className={`game-play-record-cover ${hasCover ? "has-image" : ""}`}>
@@ -2249,7 +2249,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         <div className="game-collection-menu game-play-record-menu">
           <button
             type="button"
-            aria-label={`${title} 记录操作`}
+            aria-label={`${title} 記錄操作`}
             onClick={() => {
               setCollectionMenuId(null);
               setStudioMenuId(null);
@@ -2265,7 +2265,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                 className="is-danger"
                 onClick={() => deleteGameRecord(entry.id)}
               >
-                删除
+                刪除
               </button>
             </div>
           ) : null}
@@ -2277,7 +2277,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   function renderLibraryCollection(collection: GameLibraryCollection, index: number) {
     const open = activeCollectionId === collection.id;
     const menuOpen = collectionMenuId === collection.id;
-    const updatedText = collection.updatedAt ? `更新 ${formatGameDate(collection.updatedAt)}` : "还没有游戏";
+    const updatedText = collection.updatedAt ? `更新 ${formatGameDate(collection.updatedAt)}` : "還沒有遊戲";
     return (
       <div key={collection.id} className={`game-collection-item ${menuOpen ? "is-menu-open" : ""}`} style={{ animationDelay: `${index * 0.04}s` }}>
         <div className={`game-collection-folder ${open ? "is-open" : ""}`}>
@@ -2287,7 +2287,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             onClick={() => {
               setCollectionMenuId(null);
               if (collection.games.length === 0) {
-                showNotice("info", "该柜子里没有游戏噢~");
+                showNotice("info", "該櫃子裡沒有遊戲噢~");
                 return;
               }
               setActiveCollectionId(open ? "" : collection.id);
@@ -2302,7 +2302,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             </div>
             <div>
               <strong>{collection.name}</strong>
-              <p>{collection.count} 个收藏 · {updatedText}</p>
+              <p>{collection.count} 個收藏 · {updatedText}</p>
             </div>
           </button>
           <div className="game-collection-menu">
@@ -2320,7 +2320,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   className="is-danger"
                   onClick={() => requestDeleteCollectionFolder(collection)}
                 >
-                  删除
+                  刪除
                 </button>
               </div>
             ) : null}
@@ -2372,7 +2372,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         <button
           type="button"
           className={`game-discover-favorite ${installed ? "is-installed" : ""}`}
-          aria-label={installed ? "从收藏柜移除" : "加入小柜"}
+          aria-label={installed ? "從收藏櫃移除" : "加入小櫃"}
           aria-pressed={installed}
           onClick={() => toggleTemplateLibrary(template)}
         >
@@ -2389,19 +2389,19 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           className="game-modal-card game-modal-card--collection-picker"
           role="dialog"
           aria-modal="true"
-          aria-label="选择收藏分类"
+          aria-label="選擇收藏分類"
           onClick={event => event.stopPropagation()}
         >
           <div className="game-modal-head">
             <div>
               <span>COLLECTION</span>
-              <strong>加入哪个分类？</strong>
+              <strong>加入哪個分類？</strong>
             </div>
-            <button type="button" aria-label="关闭" onClick={closeCollectionPicker}>
+            <button type="button" aria-label="關閉" onClick={closeCollectionPicker}>
               <X size={18} />
             </button>
           </div>
-          <div className="game-collection-picker-list" aria-label="收藏分类列表">
+          <div className="game-collection-picker-list" aria-label="收藏分類列表">
             {libraryCollections.map(collection => {
               const included = collectionHasTemplate(collection, template.id);
               return (
@@ -2416,7 +2416,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   </span>
                   <div>
                     <strong>{collection.name}</strong>
-                    <p>{included ? "已在此分类" : `${collection.count} 个收藏`}</p>
+                    <p>{included ? "已在此分類" : `${collection.count} 個收藏`}</p>
                   </div>
                 </button>
               );
@@ -2452,14 +2452,14 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         <div className="game-studio-list-copy">
           <div>
             <strong>{template.title}</strong>
-            <span>已发布</span>
+            <span>已釋出</span>
           </div>
           <time>{formatGameDate(template.updatedAt)}</time>
         </div>
         <div className="game-studio-card-menu">
           <button
             type="button"
-            aria-label="打开操作菜单"
+            aria-label="開啟操作選單"
             onClick={event => {
               event.stopPropagation();
               setStudioMenuId(current => current === menuId ? null : menuId);
@@ -2469,10 +2469,10 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           </button>
           {menuOpen ? (
             <div className="game-studio-card-menu-pop" onClick={event => event.stopPropagation()}>
-              <button type="button" onClick={() => { setStudioMenuId(null); void editPublished(template); }}>编辑</button>
-              <button type="button" onClick={() => { setStudioMenuId(null); openTemplateDetails(template); }}>查看详情</button>
-              <button type="button" onClick={() => { setStudioMenuId(null); void exportPublishedGameFile(template); }}>导出文件</button>
-              <button type="button" className="is-danger" onClick={() => { setStudioMenuId(null); void deletePublished(template); }}>删除</button>
+              <button type="button" onClick={() => { setStudioMenuId(null); void editPublished(template); }}>編輯</button>
+              <button type="button" onClick={() => { setStudioMenuId(null); openTemplateDetails(template); }}>檢視詳情</button>
+              <button type="button" onClick={() => { setStudioMenuId(null); void exportPublishedGameFile(template); }}>匯出檔案</button>
+              <button type="button" className="is-danger" onClick={() => { setStudioMenuId(null); void deletePublished(template); }}>刪除</button>
             </div>
           ) : null}
         </div>
@@ -2500,16 +2500,16 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           <div>
             <strong>{item.title}</strong>
             {item.importedFrom
-              ? <span data-pub="no">集市作品·不可发布</span>
-              : <span data-pub={item.publishedTemplateId ? "yes" : "no"}>{item.publishedTemplateId ? "已发布" : "未发布"}</span>}
-            {item.publishedTemplateId && item.hasUnpublishedChanges ? <i className="game-dirty-hint">有未发布改动</i> : null}
+              ? <span data-pub="no">集市作品·不可釋出</span>
+              : <span data-pub={item.publishedTemplateId ? "yes" : "no"}>{item.publishedTemplateId ? "已釋出" : "未釋出"}</span>}
+            {item.publishedTemplateId && item.hasUnpublishedChanges ? <i className="game-dirty-hint">有未釋出改動</i> : null}
           </div>
           <time>{formatGameDate(item.updatedAt)}</time>
         </div>
         <div className="game-studio-card-menu">
           <button
             type="button"
-            aria-label="打开操作菜单"
+            aria-label="開啟操作選單"
             onClick={event => {
               event.stopPropagation();
               setStudioMenuId(current => current === menuId ? null : menuId);
@@ -2519,9 +2519,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           </button>
           {menuOpen ? (
             <div className="game-studio-card-menu-pop" onClick={event => event.stopPropagation()}>
-              <button type="button" onClick={() => { setStudioMenuId(null); editDraft(item); }}>编辑</button>
-              <button type="button" onClick={() => { setStudioMenuId(null); void exportDraftFile(item); }}>导出文件</button>
-              <button type="button" className="is-danger" onClick={() => { setStudioMenuId(null); deleteDraft(item.id); }}>删除</button>
+              <button type="button" onClick={() => { setStudioMenuId(null); editDraft(item); }}>編輯</button>
+              <button type="button" onClick={() => { setStudioMenuId(null); void exportDraftFile(item); }}>匯出檔案</button>
+              <button type="button" className="is-danger" onClick={() => { setStudioMenuId(null); deleteDraft(item.id); }}>刪除</button>
             </div>
           ) : null}
         </div>
@@ -2545,7 +2545,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             className="game-comment-body"
             role="button"
             tabIndex={0}
-            aria-label={`回复 ${comment.authorName} 的评论`}
+            aria-label={`回覆 ${comment.authorName} 的評論`}
             onPointerDown={event => handleCommentPointerDown(event, template, comment)}
             onPointerMove={handleCommentPointerMove}
             onPointerUp={handleCommentPointerEnd}
@@ -2568,7 +2568,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               <strong>{comment.authorName}</strong>
               {replyTargetName ? (
                 <>
-                  <span className="game-comment-reply-label">回复</span>
+                  <span className="game-comment-reply-label">回覆</span>
                   <strong className="game-comment-reply-target">{replyTargetName}</strong>
                 </>
               ) : null}
@@ -2579,13 +2579,13 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               <button
                 type="button"
                 className="game-comment-reply-btn"
-                aria-label={`回复 ${comment.authorName}`}
+                aria-label={`回覆 ${comment.authorName}`}
                 onClick={event => {
                   event.stopPropagation();
                   replyToComment();
                 }}
               >
-                回复
+                回覆
               </button>
             </div>
           </div>
@@ -2603,7 +2603,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     const authorName = displayGameAuthorName(template.authorName);
     const displayTags = gameDisplayTags(template);
     return (
-      <section className="game-detail-page" aria-label="游戏详情">
+      <section className="game-detail-page" aria-label="遊戲詳情">
         <article className="game-detail-card game-modal-card--detail">
           <div className="game-modal-author">
             <div className="game-avatar">
@@ -2621,7 +2621,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             <div className="game-modal-title-row">
               <strong>{template.title}</strong>
               <button type="button" className={`game-modal-title-action ${installed ? "is-primary" : ""}`} onClick={() => void handleTemplatePrimaryAction(template)}>
-                {installed ? <><Play size={12} fill="currentColor" strokeWidth={2.4} />启动游戏</> : <><Plus size={12} strokeWidth={2.6} />加入小柜</>}
+                {installed ? <><Play size={12} fill="currentColor" strokeWidth={2.4} />啟動遊戲</> : <><Plus size={12} strokeWidth={2.6} />加入小櫃</>}
               </button>
             </div>
           </div>
@@ -2647,26 +2647,26 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   ownerId: template.authorId || "",
                   ownerName: template.authorName || "",
                 })
-                  .then(() => showNotice("success", "已举报，管理员会尽快处理"))
-                  .catch(err => showNotice("error", err instanceof Error ? err.message : "举报失败"));
+                  .then(() => showNotice("success", "已舉報，管理員會盡快處理"))
+                  .catch(err => showNotice("error", err instanceof Error ? err.message : "舉報失敗"));
               }}
             >
-              举报该游戏
+              舉報該遊戲
             </button>
           ) : null}
           {GAME_HALL_COMMENTS_ENABLED ? (
             <div className={`game-comments game-comments--modal ${commentsExpanded ? "is-open" : ""}`}>
               <div className="game-modal-subhead">
-                <strong>评论</strong>
+                <strong>評論</strong>
                 <button type="button" onClick={() => toggleTemplateComments(template)} disabled={!canComment}>
-                  <span>{canComment ? `${template.commentCount} 条` : "内置游戏暂不支持评论"}</span>
+                  <span>{canComment ? `${template.commentCount} 條` : "內建遊戲暫不支援評論"}</span>
                   {canComment ? <ChevronDown size={14} /> : null}
                 </button>
               </div>
               {commentsExpanded ? (
                 <>
-                  {canComment && commentsLoadingId === template.id ? <div className="game-comments-empty">评论加载中…</div> : null}
-                  {canComment && commentsLoadingId !== template.id && comments.length === 0 ? <div className="game-comments-empty">还没有评论。</div> : null}
+                  {canComment && commentsLoadingId === template.id ? <div className="game-comments-empty">評論載入中…</div> : null}
+                  {canComment && commentsLoadingId !== template.id && comments.length === 0 ? <div className="game-comments-empty">還沒有評論。</div> : null}
                   {commentItems.map(item => renderGameCommentItem(template, item))}
                 </>
               ) : null}
@@ -2693,21 +2693,21 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                 <button
                   type="button"
                   className="game-reply-target-pill"
-                  aria-label="取消回复"
+                  aria-label="取消回覆"
                   onClick={() => setCommentReplyTargets(current => {
                     const next = { ...current };
                     delete next[template.id];
                     return next;
                   })}
                 >
-                  <span>回复 @{replyTarget.authorName}</span>
+                  <span>回覆 @{replyTarget.authorName}</span>
                   <X size={12} strokeWidth={2.6} />
                 </button>
               ) : null}
               <input
                 value={commentDrafts[template.id] || ""}
                 maxLength={300}
-                placeholder={replyTarget ? `回复 @${replyTarget.authorName}...` : "写评论..."}
+                placeholder={replyTarget ? `回覆 @${replyTarget.authorName}...` : "寫評論..."}
                 onChange={event => setCommentDrafts(current => ({ ...current, [template.id]: event.target.value }))}
                 onKeyDown={event => {
                   if (event.key === "Enter" && !submittingComment) void submitComment(template);
@@ -2719,19 +2719,19 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   className={submittingComment ? "is-loading" : ""}
                   disabled={submittingComment}
                   aria-busy={submittingComment}
-                  aria-label={submittingComment ? "评论发送中" : "发送评论"}
+                  aria-label={submittingComment ? "評論傳送中" : "傳送評論"}
                   onClick={() => void submitComment(template)}
                 >
-                  {submittingComment ? <span className="game-comment-send-spinner" aria-hidden="true" /> : "发送"}
+                  {submittingComment ? <span className="game-comment-send-spinner" aria-hidden="true" /> : "傳送"}
                 </button>
               ) : null}
             </div>
           ) : (
-            <div className="game-detail-bottom-input is-disabled" aria-disabled="true">内置游戏暂不支持评论</div>
+            <div className="game-detail-bottom-input is-disabled" aria-disabled="true">內建遊戲暫不支援評論</div>
           )
         ) : null}
-        <div className="game-detail-bottom-actions" aria-label="互动数据">
-          <button type="button" className={liked ? "is-active" : ""} onClick={() => void toggleLike(template)} aria-label="点赞">
+        <div className="game-detail-bottom-actions" aria-label="互動資料">
+          <button type="button" className={liked ? "is-active" : ""} onClick={() => void toggleLike(template)} aria-label="點贊">
             <Heart size={21} strokeWidth={1.8} fill={liked ? "currentColor" : "none"} />
             <span>{template.likeCount}</span>
           </button>
@@ -2740,7 +2740,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             <span>{template.favoriteCount}</span>
           </button>
           {GAME_HALL_COMMENTS_ENABLED ? (
-            <button type="button" className={commentsExpanded ? "is-active" : ""} onClick={() => toggleTemplateComments(template)} disabled={!canComment} aria-label="评论">
+            <button type="button" className={commentsExpanded ? "is-active" : ""} onClick={() => toggleTemplateComments(template)} disabled={!canComment} aria-label="評論">
               <MessageCircle size={21} strokeWidth={1.8} />
               <span>{template.commentCount}</span>
             </button>
@@ -2752,18 +2752,18 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
 
   const runtimeAllowExternal = Boolean(runtimeGame?.templateSnapshot.allowExternalControl && advancedAllowed);
   const headerTitle = selectedTemplate
-    ? "游戏 · 游戏详情"
+    ? "遊戲 · 遊戲詳情"
     : creatorPageOpen
     ? editingTemplate
-      ? "游戏 · 编辑游戏"
+      ? "遊戲 · 編輯遊戲"
       : editingDraftId
-        ? "游戏 · 编辑草稿"
-        : "游戏 · 开始一个故事"
+        ? "遊戲 · 編輯草稿"
+        : "遊戲 · 開始一個故事"
     : mainView === "studio"
-      ? "游戏 · 创作工坊"
+      ? "遊戲 · 創作工坊"
       : mainView === "library"
-        ? "游戏 · 我的"
-        : "游戏 · 游戏大厅";
+        ? "遊戲 · 我的"
+        : "遊戲 · 遊戲大廳";
   const runtimeBackButtonStyle: CSSProperties = {
     background: runtimeTitleBar.buttonBackground,
     color: runtimeTitleBar.buttonColor,
@@ -2778,7 +2778,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       <header className="game-hub-header">
         <button
           type="button"
-          aria-label={selectedTemplate ? "返回上一页" : creatorPageOpen ? "返回创作工坊" : "返回桌面"}
+          aria-label={selectedTemplate ? "返回上一頁" : creatorPageOpen ? "返回創作工坊" : "返回桌面"}
           onClick={selectedTemplate ? closeTemplateDetails : creatorPageOpen ? closeCreatorPage : onClose}
         >
           <ChevronLeft size={22} strokeWidth={2.5} />
@@ -2792,7 +2792,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           <button
             type="button"
             className={communityLoading ? "is-spinning" : ""}
-            aria-label={selectedTemplate ? "刷新游戏详情" : "刷新游戏大厅"}
+            aria-label={selectedTemplate ? "重新整理遊戲詳情" : "重新整理遊戲大廳"}
             onClick={() => void loadCommunityGames(true)}
             disabled={communityLoading}
           >
@@ -2809,16 +2809,16 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             <div className="game-search">
               <input
                 value={hallSearch}
-                placeholder="搜索游戏、作者或标签"
+                placeholder="搜尋遊戲、作者或標籤"
                 onChange={event => setHallSearch(event.target.value)}
               />
-              <button type="button" aria-label="搜索游戏" onClick={() => void loadCommunityGames(true)}>
+              <button type="button" aria-label="搜尋遊戲" onClick={() => void loadCommunityGames(true)}>
                 <Search size={16} />
               </button>
             </div>
             <div
               className="game-category-row"
-              aria-label="游戏分类"
+              aria-label="遊戲分類"
               data-active-index={Math.max(0, GAME_CATEGORY_FILTERS.indexOf(hallCategory))}
             >
               {GAME_CATEGORY_FILTERS.map(category => (
@@ -2839,11 +2839,11 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           <section className="game-grid">
             <div className="game-section-head">
               <Gamepad2 size={16} />
-              <span>今日推荐</span>
+              <span>今日推薦</span>
               <b>{filteredCatalog.length}</b>
             </div>
             {filteredCatalog.length === 0 ? (
-              <div className="game-empty">游戏大厅暂时空空哒～</div>
+              <div className="game-empty">遊戲大廳暫時空空噠～</div>
             ) : filteredCatalog.map((template, index) => renderGameCard(template, index))}
           </section>
         ) : null}
@@ -2851,7 +2851,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         {!selectedTemplate && mainView === "library" ? (
           <section className="game-list">
             <div className="game-library-head">
-              <h2>我的柜子</h2>
+              <h2>我的櫃子</h2>
               <button
                 type="button"
                 className="game-soft-pill-button"
@@ -2861,19 +2861,19 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                 }}
               >
                 <Plus size={13} />
-                新建分类
+                新建分類
               </button>
             </div>
-            <div className="game-collection-list" aria-label="收藏夹列表">
+            <div className="game-collection-list" aria-label="收藏夾列表">
               {libraryCollections.map(renderLibraryCollection)}
             </div>
             <div className="game-recent-played">
               <div className="game-recent-head">
-                <h2><Clock size={14} />最近玩过</h2>
-                <span>{recentPlayedGames.length} 个</span>
+                <h2><Clock size={14} />最近玩過</h2>
+                <span>{recentPlayedGames.length} 個</span>
               </div>
               {recentPlayedGames.length === 0 ? (
-                <div className="game-empty">还没有启动过收藏柜里的游戏。</div>
+                <div className="game-empty">還沒有啟動過收藏櫃裡的遊戲。</div>
               ) : (
                 <div className="game-recent-row">
                   {recentPlayedGames.slice(0, 8).map(item => renderCollectionGame(item))}
@@ -2882,13 +2882,13 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             </div>
             <div className="game-play-records">
               <div className="game-recent-head">
-                <h2><FileText size={14} />最近记录</h2>
-                <span>{recentGameEvents.length} 条</span>
+                <h2><FileText size={14} />最近記錄</h2>
+                <span>{recentGameEvents.length} 條</span>
               </div>
               {recentGameEvents.length === 0 ? (
-                <div className="game-empty">还没有小游戏回传记录</div>
+                <div className="game-empty">還沒有小遊戲回傳記錄</div>
               ) : (
-                <div className="game-play-record-list" aria-label="最近游戏记录">
+                <div className="game-play-record-list" aria-label="最近遊戲記錄">
                   {recentGameEvents.map(renderGameRecord)}
                 </div>
               )}
@@ -2900,7 +2900,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           <section className="game-studio">
             {!creatorPageOpen ? (
               <>
-              <section className="game-workshop-profilebar" aria-label="创作工坊资料">
+              <section className="game-workshop-profilebar" aria-label="創作工坊資料">
                 <div className="game-workshop-profile-avatar">
                   {state.avatarUrl ? <img src={state.avatarUrl} alt="" /> : <span>{initials(state.displayName)}</span>}
                 </div>
@@ -2909,27 +2909,27 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                     <strong>{state.displayName}</strong>
                     <button type="button" className="game-soft-pill-button game-profile-edit-pill" onClick={openProfileEditor}>
                       <Pencil size={13} />
-                      编辑资料
+                      編輯資料
                     </button>
                   </div>
-                  <div className="game-workshop-profile-stats" aria-label="创作数据">
+                  <div className="game-workshop-profile-stats" aria-label="創作資料">
                     <span>草稿 <b>{drafts.length}</b></span>
                     <i aria-hidden="true" />
-                    <span>已发布 <b>{publishedGames.length}</b></span>
+                    <span>已釋出 <b>{publishedGames.length}</b></span>
                     <i aria-hidden="true" />
                     <span>收藏 <b>{publishedFavoriteTotal}</b></span>
                   </div>
                 </div>
               </section>
 
-              <div className="game-studio-tabs" role="tablist" aria-label="游戏发布管理" data-active-index={studioMode === "drafts" ? 0 : 1}>
+              <div className="game-studio-tabs" role="tablist" aria-label="遊戲釋出管理" data-active-index={studioMode === "drafts" ? 0 : 1}>
                 <button type="button" className={studioMode === "drafts" ? "is-active" : ""} onClick={() => setStudioMode("drafts")}>草稿箱</button>
-                <button type="button" className={studioMode === "published" ? "is-active" : ""} onClick={() => setStudioMode("published")}>已发布</button>
+                <button type="button" className={studioMode === "published" ? "is-active" : ""} onClick={() => setStudioMode("published")}>已釋出</button>
               </div>
 
               {studioMode === "published" ? (
                 publishedGames.length === 0 ? (
-                  <div className="game-empty">还没有发布过游戏。</div>
+                  <div className="game-empty">還沒有釋出過遊戲。</div>
                 ) : (
                   <div className="game-published-list">
                     {publishedGames.map(renderPublishedStudioCard)}
@@ -2939,7 +2939,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
 
               {studioMode === "drafts" ? (
                 drafts.length === 0 ? (
-                  <div className="game-empty">还没有保存过草稿。</div>
+                  <div className="game-empty">還沒有儲存過草稿。</div>
                 ) : (
                   <div className="game-published-list">
                     {drafts.map(renderDraftStudioCard)}
@@ -2966,30 +2966,30 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   </div>
                 ) : null}
                 <div className="game-studio-panel">
-                  <h3>制作说明</h3>
-                  <p className="game-studio-hint">查看说明全文，把它和你的游戏想法一起交给创作助手。生成一份完整 HTML 后，上传或粘贴到下方即可发布。</p>
+                  <h3>製作說明</h3>
+                  <p className="game-studio-hint">檢視說明全文，把它和你的遊戲想法一起交給創作助手。生成一份完整 HTML 後，上傳或貼上到下方即可釋出。</p>
                   <div className="game-studio-actions">
                     <button type="button" className="game-soft-wide-button" onClick={() => setCreatorGuideOpen(open => !open)}>
                       <FileText size={14} />
-                      {creatorGuideOpen ? "收起制作说明" : "查看制作说明"}
+                      {creatorGuideOpen ? "收起製作說明" : "檢視製作說明"}
                     </button>
                   </div>
                   {creatorGuideOpen ? (
                     <div className="game-guide-box">
                       <textarea className="game-guide-text" value={GAME_CREATOR_GUIDE_MD} rows={16} readOnly spellCheck={false} />
                       <div className="game-studio-actions game-guide-actions">
-                        <button type="button" className="game-soft-wide-button" onClick={() => void copyCreatorGuide()}><Copy size={14} /> 复制全文</button>
+                        <button type="button" className="game-soft-wide-button" onClick={() => void copyCreatorGuide()}><Copy size={14} /> 複製全文</button>
                       </div>
                     </div>
                   ) : null}
                 </div>
                 <div className="game-studio-panel">
-                  <h3>游戏档案</h3>
-                  <label>游戏标题<input value={draft.title} onChange={event => updateDraft("title", event.target.value)} /></label>
+                  <h3>遊戲檔案</h3>
+                  <label>遊戲標題<input value={draft.title} onChange={event => updateDraft("title", event.target.value)} /></label>
                   <div className="game-meta-row">
-                    <label className="game-play-note-field">食用须知<textarea value={draft.playNote} rows={6} placeholder="像发帖一样写给玩家看的说明、推荐玩法、注意事项。它会显示在列表卡片和游戏详情里。" onChange={event => updateDraft("playNote", event.target.value)} /></label>
+                    <label className="game-play-note-field">食用須知<textarea value={draft.playNote} rows={6} placeholder="像發帖一樣寫給玩家看的說明、推薦玩法、注意事項。它會顯示在列表卡片和遊戲詳情裡。" onChange={event => updateDraft("playNote", event.target.value)} /></label>
                     <div className="game-cover-field">
-                      <span>游戏封面</span>
+                      <span>遊戲封面</span>
                       <div className={`game-cover-frame ${draft.coverImage ? "has-image" : ""}`}>
                         <div className="game-cover-preview-window">
                           {draft.coverImage ? (
@@ -3001,7 +3001,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                               onClick={() => coverFileInputRef.current?.click()}
                             >
                               <Upload size={14} />
-                              上传封面
+                              上傳封面
                             </button>
                           )}
                         </div>
@@ -3009,7 +3009,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                           <button
                             type="button"
                             className="game-cover-remove"
-                            aria-label="删除游戏封面"
+                            aria-label="刪除遊戲封面"
                             onClick={() => setCoverDeleteConfirmOpen(true)}
                           >
                             <X size={15} strokeWidth={3} />
@@ -3021,7 +3021,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                         className="game-file-input"
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
-                        aria-label="上传游戏封面"
+                        aria-label="上傳遊戲封面"
                         onChange={event => {
                           const file = event.currentTarget.files?.[0] ?? null;
                           event.currentTarget.value = "";
@@ -3030,8 +3030,8 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                       />
                     </div>
                   </div>
-                  <div className="game-tag-picker" role="group" aria-label="游戏标签">
-                    <span>标签</span>
+                  <div className="game-tag-picker" role="group" aria-label="遊戲標籤">
+                    <span>標籤</span>
                     <div>
                       {GAME_ALLOWED_TAGS.map(tag => {
                         const active = parseAllowedGameTags(draft.tagsText).includes(tag);
@@ -3051,14 +3051,14 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   </div>
                 </div>
                 <div className="game-studio-panel">
-                  <h3>单文件 HTML</h3>
-                  <p className="game-studio-hint">可以直接上传完整 HTML，也可以手动粘贴。</p>
+                  <h3>單檔案 HTML</h3>
+                  <p className="game-studio-hint">可以直接上傳完整 HTML，也可以手動貼上。</p>
                   <input
                     ref={htmlFileInputRef}
                     className="game-file-input"
                     type="file"
                     accept=".html,.htm,.json,text/html,application/json"
-                    aria-label="上传 HTML 或草稿文件"
+                    aria-label="上傳 HTML 或草稿檔案"
                     onChange={event => {
                       const file = event.currentTarget.files?.[0] ?? null;
                       event.currentTarget.value = "";
@@ -3066,12 +3066,12 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                     }}
                   />
                   <div className="game-html-import">
-                    <button type="button" className="game-soft-wide-button" onClick={() => htmlFileInputRef.current?.click()}><Upload size={14} /> 上传 HTML / 草稿</button>
+                    <button type="button" className="game-soft-wide-button" onClick={() => htmlFileInputRef.current?.click()}><Upload size={14} /> 上傳 HTML / 草稿</button>
                   </div>
                   <textarea value={draft.gameHtml} rows={18} spellCheck={false} onChange={event => updateDraft("gameHtml", event.target.value)} />
                 </div>
                 <div className="game-studio-panel game-anonymous-section">
-                  <h3>匿名发布</h3>
+                  <h3>匿名釋出</h3>
                   <label className="game-studio-check game-studio-switch game-anonymous-publish">
                     <input
                       type="checkbox"
@@ -3079,49 +3079,49 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                       onChange={event => setPublishAnonymously(event.target.checked)}
                     />
                     <span>
-                      <strong>匿名发布</strong>
-                      <em>勾选后，本次发布会显示为匿名，不使用创作工坊设置的昵称和头像。</em>
+                      <strong>匿名釋出</strong>
+                      <em>勾選後，本次釋出會顯示為匿名，不使用創作工坊設定的暱稱和頭像。</em>
                     </span>
                   </label>
                 </div>
                 <div className="game-studio-panel">
-                  <h3>高级游戏权限</h3>
+                  <h3>高階遊戲許可權</h3>
                   <label className="game-studio-check game-studio-switch game-advanced-permission-switch">
                     <input type="checkbox" checked={draft.allowExternalControl} onChange={event => updateDraft("allowExternalControl", event.target.checked)} />
                     <span>
-                      <strong>启用高级游戏权限</strong>
-                      <em>如果 HTML 需要读取角色包、调用模型或写入游戏记忆，请开启。接收方每次启动前都会看到风险确认。</em>
+                      <strong>啟用高階遊戲許可權</strong>
+                      <em>如果 HTML 需要讀取角色包、呼叫模型或寫入遊戲記憶，請開啟。接收方每次啟動前都會看到風險確認。</em>
                     </span>
                   </label>
                 </div>
                 <div className="game-studio-panel game-publish-actions-panel">
                   <div className="game-studio-actions">
-                    <button type="button" onClick={localTestDraft}><Play size={14} /> 本机测试</button>
+                    <button type="button" onClick={localTestDraft}><Play size={14} /> 本機測試</button>
                     <button type="button" onClick={saveDraft}><Archive size={14} /> 存草稿</button>
                     <button type="button" className="is-primary" disabled={publishing || Boolean(editingImportedFrom)}
-                      title={editingImportedFrom ? "集市导入的作品只能本机试玩" : undefined}
+                      title={editingImportedFrom ? "集市匯入的作品只能本機試玩" : undefined}
                       onClick={() => void publishDraft()}>
                       <Send size={14} />
-                      {editingImportedFrom ? "集市作品·不可发布" : publishing ? "同步中" : editingTemplate ? "保存修改" : editingDraftLinked ? "更新发布" : "发布共享"}
+                      {editingImportedFrom ? "集市作品·不可釋出" : publishing ? "同步中" : editingTemplate ? "儲存修改" : editingDraftLinked ? "更新發布" : "釋出共享"}
                     </button>
                   </div>
                   {editingImportedFrom && (
-                    <p className="game-studio-hint">这是从资源集市导入的作品，可以本机试玩、改着自己用，但不能发布到共享大厅。</p>
+                    <p className="game-studio-hint">這是從資源集市匯入的作品，可以本機試玩、改著自己用，但不能釋出到共享大廳。</p>
                   )}
                 </div>
-                {/* 角色槽位属于旧的模板级选人通路（现行做法是游戏 HTML 内自行选人），
-                    入口不再对新草稿开放；仅在编辑已带槽位的存量作品时显示以保持兼容。 */}
+                {/* 角色槽位屬於舊的模板級選人通路（現行做法是遊戲 HTML 內自行選人），
+                    入口不再對新草稿開放；僅在編輯已帶槽位的存量作品時顯示以保持相容。 */}
                 {parseGameRoleSlots(draft.roleSlotsText).length > 0 ? (
                   <details className="game-advanced-details" open={advancedStudioOpen} onToggle={event => setAdvancedStudioOpen(event.currentTarget.open)}>
-                    <summary>高级设置：角色槽位与独立选择页（旧版兼容）</summary>
+                    <summary>進階設定：角色槽位與獨立選擇頁（舊版相容）</summary>
                     <div className="game-studio-panel">
                       <h3>角色槽位 JSON</h3>
-                      <p className="game-studio-hint">该作品使用了旧版角色槽位机制，此处保留编辑能力。清空为 [] 后将改为游戏内自行选人。</p>
+                      <p className="game-studio-hint">該作品使用了舊版角色槽位機制，此處保留編輯能力。清空為 [] 後將改為遊戲內自行選人。</p>
                       <textarea value={draft.roleSlotsText} rows={10} spellCheck={false} onChange={event => updateDraft("roleSlotsText", event.target.value)} />
                     </div>
                     <div className="game-studio-panel">
-                      <h3>独立角色选择 HTML</h3>
-                      <p className="game-studio-hint">只有上方角色槽位不为空时才会使用。</p>
+                      <h3>獨立角色選擇 HTML</h3>
+                      <p className="game-studio-hint">只有上方角色槽位不為空時才會使用。</p>
                       <textarea value={draft.pickerHtml} rows={12} spellCheck={false} onChange={event => updateDraft("pickerHtml", event.target.value)} />
                     </div>
                   </details>
@@ -3133,13 +3133,13 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       </main>
 
       {!selectedTemplate && !creatorPageOpen && mainView === "studio" ? (
-        <button type="button" className="game-studio-fab" aria-label="新建游戏" onClick={openCreatorPage}>
+        <button type="button" className="game-studio-fab" aria-label="新建遊戲" onClick={openCreatorPage}>
           <Plus size={26} strokeWidth={2.6} />
         </button>
       ) : null}
 
       {!selectedTemplate && !creatorPageOpen ? (
-        <nav className="game-bottom-nav" aria-label="游戏导航">
+        <nav className="game-bottom-nav" aria-label="遊戲導航">
           <div className="game-bottom-tabs" data-active-index={Math.max(0, GAME_MAIN_TABS.findIndex(tab => tab.id === mainView))}>
             {GAME_MAIN_TABS.map(tab => {
               const Icon = tab.icon;
@@ -3176,14 +3176,14 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             className="game-modal-card game-modal-card--profile-editor"
             role="dialog"
             aria-modal="true"
-            aria-label="编辑资料"
+            aria-label="編輯資料"
             onClick={event => event.stopPropagation()}
           >
             <div className="game-modal-head">
               <div>
                 <span>PROFILE</span>
               </div>
-              <button type="button" aria-label="关闭" disabled={profileSaving} onClick={closeProfileEditor}>
+              <button type="button" aria-label="關閉" disabled={profileSaving} onClick={closeProfileEditor}>
                 <X size={18} />
               </button>
             </div>
@@ -3193,7 +3193,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                 className="game-file-input"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                aria-label="上传头像"
+                aria-label="上傳頭像"
                 onChange={event => {
                   const file = event.currentTarget.files?.[0] ?? null;
                   event.currentTarget.value = "";
@@ -3206,14 +3206,14 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                 onClick={() => avatarFileInputRef.current?.click()}
               >
                 {profileDraftAvatar ? <img src={profileDraftAvatar} alt="" /> : <span>{initials(profileDraftName || state.displayName)}</span>}
-                <em>上传头像</em>
+                <em>上傳頭像</em>
               </button>
               <label>
-                <span>昵称</span>
+                <span>暱稱</span>
                 <input
                   value={profileDraftName}
                   maxLength={40}
-                  placeholder="输入游戏大厅昵称"
+                  placeholder="輸入遊戲大廳暱稱"
                   onChange={event => setProfileDraftName(event.target.value)}
                   onKeyDown={event => {
                     if (event.key === "Enter") void saveProfileEditor();
@@ -3224,7 +3224,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             <div className="game-modal-actions">
               <button type="button" disabled={profileSaving} onClick={closeProfileEditor}>取消</button>
               <button type="button" className="is-primary" disabled={profileSaving} onClick={() => void saveProfileEditor()}>
-                {profileSaving ? "保存中" : "保存"}
+                {profileSaving ? "儲存中" : "儲存"}
               </button>
             </div>
           </section>
@@ -3241,22 +3241,22 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             className="game-modal-card game-modal-card--cover-delete"
             role="dialog"
             aria-modal="true"
-            aria-label="删除游戏封面"
+            aria-label="刪除遊戲封面"
             onClick={event => event.stopPropagation()}
           >
             <div className="game-modal-head">
               <div>
                 <span>DELETE</span>
-                <strong>是否删除该图片</strong>
+                <strong>是否刪除該圖片</strong>
               </div>
-              <button type="button" aria-label="关闭" onClick={() => setCoverDeleteConfirmOpen(false)}>
+              <button type="button" aria-label="關閉" onClick={() => setCoverDeleteConfirmOpen(false)}>
                 <X size={18} />
               </button>
             </div>
-            <p className="game-delete-copy">删除后会恢复为默认封面展示。</p>
+            <p className="game-delete-copy">刪除後會恢復為預設封面展示。</p>
             <div className="game-modal-actions">
               <button type="button" onClick={() => setCoverDeleteConfirmOpen(false)}>取消</button>
-              <button type="button" className="is-danger" onClick={confirmDeleteCoverImage}>确认删除</button>
+              <button type="button" className="is-danger" onClick={confirmDeleteCoverImage}>確認刪除</button>
             </div>
           </section>
         </div>
@@ -3268,20 +3268,20 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             className="game-modal-card"
             role="alertdialog"
             aria-modal="true"
-            aria-label="云端同步失败"
+            aria-label="雲端同步失敗"
             onClick={event => event.stopPropagation()}
           >
             <div className="game-modal-head">
               <div>
                 <span>SYNC</span>
-                <strong>云端同步失败</strong>
+                <strong>雲端同步失敗</strong>
               </div>
-              <button type="button" aria-label="关闭" onClick={() => setCommunityErrorDialog(null)}>
+              <button type="button" aria-label="關閉" onClick={() => setCommunityErrorDialog(null)}>
                 <X size={18} />
               </button>
             </div>
             <p className="game-delete-copy">{communityErrorDialog}</p>
-            <p className="game-delete-copy">本地草稿、已装内容和本机测试不受影响；自部署未配置云端市场时可通过「导入文件」使用本地内容。</p>
+            <p className="game-delete-copy">本地草稿、已裝內容和本機測試不受影響；自部署未配置雲端市場時可通過「匯入檔案」使用本地內容。</p>
             <div className="game-modal-actions">
               <button type="button" onClick={() => setCommunityErrorDialog(null)}>知道了</button>
             </div>
@@ -3307,7 +3307,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               className="game-comment-menu-btn"
               onClick={() => void handleCopyGameComment(commentMenu.comment)}
             >
-              复制
+              複製
             </button>
             {canDeleteGameComment(commentMenu.template, commentMenu.comment) ? (
               <button
@@ -3320,7 +3320,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   requestDeleteGameComment(template, comment);
                 }}
               >
-                删除
+                刪除
               </button>
             ) : null}
             <button
@@ -3337,11 +3337,11 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   ownerId: comment.authorId || "",
                   ownerName: comment.authorName || "",
                 })
-                  .then(() => showNotice("success", "已举报，管理员会尽快处理"))
-                  .catch(err => showNotice("error", err instanceof Error ? err.message : "举报失败"));
+                  .then(() => showNotice("success", "已舉報，管理員會盡快處理"))
+                  .catch(err => showNotice("error", err instanceof Error ? err.message : "舉報失敗"));
               }}
             >
-              举报
+              舉報
             </button>
           </div>
         </div>
@@ -3357,22 +3357,22 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             className="game-modal-card game-modal-card--comment-delete"
             role="dialog"
             aria-modal="true"
-            aria-label="删除评论"
+            aria-label="刪除評論"
             onClick={event => event.stopPropagation()}
           >
             <div className="game-modal-head">
               <div>
                 <span>DELETE</span>
-                <strong>删除这条评论？</strong>
+                <strong>刪除這條評論？</strong>
               </div>
-              <button type="button" aria-label="关闭" onClick={() => setCommentDeleteTarget(null)}>
+              <button type="button" aria-label="關閉" onClick={() => setCommentDeleteTarget(null)}>
                 <X size={18} />
               </button>
             </div>
             <p className="game-delete-copy">
-              删除后不会再显示在这个游戏下面。
+              刪除後不會再顯示在這個遊戲下面。
               {(commentsByGame[commentDeleteTarget.template.id] ?? []).some(item => item.parentId === commentDeleteTarget.comment.id)
-                ? " 这条评论下的回复也会一起删除。"
+                ? " 這條評論下的回覆也會一起刪除。"
                 : ""}
             </p>
             <div className="game-modal-actions">
@@ -3383,7 +3383,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                 disabled={Boolean(deletingCommentIds[commentDeleteTarget.comment.id])}
                 onClick={() => void confirmDeleteGameComment()}
               >
-                {deletingCommentIds[commentDeleteTarget.comment.id] ? "删除中" : "确认删除"}
+                {deletingCommentIds[commentDeleteTarget.comment.id] ? "刪除中" : "確認刪除"}
               </button>
             </div>
           </section>
@@ -3400,25 +3400,25 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             className="game-modal-card game-modal-card--delete-collection"
             role="dialog"
             aria-modal="true"
-            aria-label="删除收藏夹分类"
+            aria-label="刪除收藏夾分類"
             onClick={event => event.stopPropagation()}
           >
             <div className="game-modal-head">
               <div>
                 <span>DELETE</span>
-                <strong>删除收藏夹分类？</strong>
+                <strong>刪除收藏夾分類？</strong>
               </div>
-              <button type="button" aria-label="关闭" onClick={() => setDeleteCollectionTarget(null)}>
+              <button type="button" aria-label="關閉" onClick={() => setDeleteCollectionTarget(null)}>
                 <X size={18} />
               </button>
             </div>
             <p className="game-delete-copy">
-              是否删除“{deleteCollectionTarget.name}”收藏夹分类及里面的游戏？
-              {deleteCollectionTarget.games.length > 0 ? ` 确定后会一并从收藏柜中删除 ${deleteCollectionTarget.games.length} 个游戏。` : ""}
+              是否刪除“{deleteCollectionTarget.name}”收藏夾分類及裡面的遊戲？
+              {deleteCollectionTarget.games.length > 0 ? ` 確定後會一併從收藏櫃中刪除 ${deleteCollectionTarget.games.length} 個遊戲。` : ""}
             </p>
             <div className="game-modal-actions">
               <button type="button" onClick={() => setDeleteCollectionTarget(null)}>取消</button>
-              <button type="button" className="is-danger" onClick={confirmDeleteCollectionFolder}>确定删除</button>
+              <button type="button" className="is-danger" onClick={confirmDeleteCollectionFolder}>確定刪除</button>
             </div>
           </section>
         </div>
@@ -3434,19 +3434,19 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             className="game-modal-card game-modal-card--delete-collection"
             role="dialog"
             aria-modal="true"
-            aria-label="不能删除收藏夹分类"
+            aria-label="不能刪除收藏夾分類"
             onClick={event => event.stopPropagation()}
           >
             <div className="game-modal-head">
               <div>
                 <span>NOTICE</span>
-                <strong>不能删除这个柜子</strong>
+                <strong>不能刪除這個櫃子</strong>
               </div>
-              <button type="button" aria-label="关闭" onClick={() => setCollectionDeleteBlockedOpen(false)}>
+              <button type="button" aria-label="關閉" onClick={() => setCollectionDeleteBlockedOpen(false)}>
                 <X size={18} />
               </button>
             </div>
-            <p className="game-delete-copy">这个柜子不能删除，因为只剩下一个柜子了噢~</p>
+            <p className="game-delete-copy">這個櫃子不能刪除，因為只剩下一個櫃子了噢~</p>
             <div className="game-modal-actions">
               <button type="button" className="is-primary" onClick={() => setCollectionDeleteBlockedOpen(false)}>我知道了</button>
             </div>
@@ -3467,7 +3467,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             className="game-modal-card game-modal-card--collection"
             role="dialog"
             aria-modal="true"
-            aria-label="新建柜子"
+            aria-label="新建櫃子"
             onClick={event => event.stopPropagation()}
           >
             <div className="game-modal-head">
@@ -3476,7 +3476,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               </div>
               <button
                 type="button"
-                aria-label="关闭"
+                aria-label="關閉"
                 onClick={() => {
                   setNewCollectionOpen(false);
                   setNewCollectionName("");
@@ -3487,18 +3487,18 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             </div>
             <div className="game-collection-create">
               <label>
-                <span>柜子名称</span>
+                <span>櫃子名稱</span>
                 <input
                   value={newCollectionName}
                   maxLength={40}
-                  placeholder="比如：约会小游戏"
+                  placeholder="比如：約會小遊戲"
                   onChange={event => setNewCollectionName(event.target.value)}
                   onKeyDown={event => {
                     if (event.key === "Enter") createCollectionFolder();
                   }}
                 />
               </label>
-              <p>创建后会出现在柜子列表里，之后可以把喜欢的游戏整理进去。</p>
+              <p>建立後會出現在櫃子列表裡，之後可以把喜歡的遊戲整理進去。</p>
             </div>
             <div className="game-modal-actions">
               <button
@@ -3510,7 +3510,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               >
                 取消
               </button>
-              <button type="button" className="is-primary" onClick={createCollectionFolder}>创建柜子</button>
+              <button type="button" className="is-primary" onClick={createCollectionFolder}>建立櫃子</button>
             </div>
           </section>
         </div>
@@ -3540,12 +3540,12 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             {runtimeStage === "permission" ? (
               <div className="game-permission">
                 <ShieldAlert size={34} />
-                <h2>高级游戏权限确认</h2>
-                <p>该游戏使用高级游戏权限，可能控制当前页面显示、播放音频、访问本地页面数据、读取你选择角色的提示词包，并把关键游戏结果写入角色记忆。请仅运行可信作者的游戏。</p>
-                <span>本次授权只对当前打开的游戏生效；关闭后再次打开仍会重新询问。</span>
+                <h2>高階遊戲許可權確認</h2>
+                <p>該遊戲使用高階遊戲許可權，可能控制當前頁面顯示、播放音訊、訪問本地頁面資料、讀取你選擇角色的提示詞包，並把關鍵遊戲結果寫入角色記憶。請僅執行可信作者的遊戲。</p>
+                <span>本次授權只對當前開啟的遊戲生效；關閉後再次開啟仍會重新詢問。</span>
                 <div className="game-permission-actions">
                   <button type="button" onClick={closeRuntime}>取消</button>
-                  <button type="button" className="is-primary" onClick={confirmAdvancedPermission}>允许并继续</button>
+                  <button type="button" className="is-primary" onClick={confirmAdvancedPermission}>允許並繼續</button>
                 </div>
               </div>
             ) : null}
@@ -3553,7 +3553,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             {runtimeStage === "picker" ? (
               <GameIframe
                 key={`${runtimeGame.localId}-picker-${advancedAllowed ? "advanced" : "safe"}`}
-                title={`${runtimeGame.templateSnapshot.title} 角色选择`}
+                title={`${runtimeGame.templateSnapshot.title} 角色選擇`}
                 html={runtimeGame.templateSnapshot.pickerHtml}
                 allowExternalControl={runtimeAllowExternal}
                 onBridgeRequest={handleBridgeRequest}
@@ -3563,7 +3563,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             {runtimeStage === "game" ? (
               <GameIframe
                 key={`${runtimeGame.localId}-game-${advancedAllowed ? "advanced" : "safe"}`}
-                title={`${runtimeGame.templateSnapshot.title} 游戏`}
+                title={`${runtimeGame.templateSnapshot.title} 遊戲`}
                 html={runtimeGame.templateSnapshot.gameHtml}
                 allowExternalControl={runtimeAllowExternal}
                 onBridgeRequest={handleBridgeRequest}

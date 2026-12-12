@@ -119,11 +119,11 @@ export function ApiSettings() {
             if (!baseUrl) throw new Error("缺少 Base URL");
             if (!config.apiKey) throw new Error("缺少 API Key");
 
-            // Gemini 原生协议（/v1beta）：URL 用 ?key= 鉴权，响应是 { models: [{ name }] }
-            // OpenAI 兼容（/v1）：Authorization: Bearer + 响应是 { data: [{ id }] }
+            // Gemini 原生協議（/v1beta）：URL 用 ?key= 鑑權，響應是 { models: [{ name }] }
+            // OpenAI 相容（/v1）：Authorization: Bearer + 響應是 { data: [{ id }] }
             const isGoogleNative = config.provider === "Google";
-            // 用户常把完整端点填进 Base URL（如 .../v1/embeddings、.../v1/chat/completions），
-            // 拼 /models 前剥掉这类端点后缀；已以 /models 结尾则原样使用。
+            // 使用者常把完整端點填進 Base URL（如 .../v1/embeddings、.../v1/chat/completions），
+            // 拼 /models 前剝掉這類端點字尾；已以 /models 結尾則原樣使用。
             const modelsBase = baseUrl
                 .replace(/\/$/, "")
                 .replace(/\/(chat\/completions|completions|embeddings|messages)$/i, "");
@@ -144,18 +144,18 @@ export function ApiSettings() {
             const data = await response.json();
             let modelNames: string[] = [];
             if (isGoogleNative && Array.isArray(data?.models)) {
-                // Gemini 原生：name 可能是 "models/gemini-2.5-pro" 或纯名字
+                // Gemini 原生：name 可能是 "models/gemini-2.5-pro" 或純名字
                 modelNames = data.models.map((m: { name: string }) => (m.name || "").replace(/^models\//, ""));
             } else if (Array.isArray(data?.data)) {
                 modelNames = data.data.map((m: { id: string }) => m.id);
             } else {
-                throw new Error("返回数据格式不符合预期");
+                throw new Error("返回資料格式不符合預期");
             }
             setFetchedModels(prev => ({ ...prev, [config.id]: modelNames }));
-            setTestResult(prev => ({ ...prev, [config.id]: { success: true, message: `成功获取 ${modelNames.length} 个模型` } }));
+            setTestResult(prev => ({ ...prev, [config.id]: { success: true, message: `成功獲取 ${modelNames.length} 個模型` } }));
         } catch (error: unknown) {
             const msg = error instanceof Error ? error.message : String(error);
-            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: `拉取失败: ${msg}` } }));
+            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: `拉取失敗: ${msg}` } }));
             setFetchedModels(prev => ({ ...prev, [config.id]: [] }));
         } finally {
             setIsFetching(prev => ({ ...prev, [config.id]: false }));
@@ -164,7 +164,7 @@ export function ApiSettings() {
 
     const testConnection = async (config: ApiConfig) => {
         if (!config.defaultModel) {
-            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: "请先输入或选择默认模型" } }));
+            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: "請先輸入或選擇預設模型" } }));
             return;
         }
 
@@ -172,14 +172,14 @@ export function ApiSettings() {
         setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: "" } }));
 
         try {
-            // 向量模型配置：测 /embeddings 端点。原来一律测 /chat/completions，
-            // 导致 embedding 配置永远 404「测试失败」。
+            // 向量模型配置：測 /embeddings 端點。原來一律測 /chat/completions，
+            // 導致 embedding 配置永遠 404「測試失敗」。
             if (isEmbeddingModelName(config.defaultModel)) {
                 const embedding = await generateEmbedding("你好", config, { throwOnError: true });
-                if (!embedding) throw new Error("接口未返回向量数据");
+                if (!embedding) throw new Error("介面未返回向量資料");
                 setTestResult(prev => ({
                     ...prev,
-                    [config.id]: { success: true, message: `测试成功! 向量模型可用，维度 ${embedding.length}` },
+                    [config.id]: { success: true, message: `測試成功! 向量模型可用，維度 ${embedding.length}` },
                 }));
                 return;
             }
@@ -193,17 +193,17 @@ export function ApiSettings() {
                 { temperature: 0.2, max_tokens: 4096 },
             );
             if (result.error || !result.content) {
-                throw new Error(result.error || "模型返回了空内容");
+                throw new Error(result.error || "模型返回了空內容");
             }
             const reply = result.content.replace(/\s+/g, " ").trim();
             const preview = reply.length > 80 ? `${reply.slice(0, 80)}...` : reply;
             setTestResult(prev => ({
                 ...prev,
-                [config.id]: { success: true, message: `测试成功! 模型回复: ${preview}` },
+                [config.id]: { success: true, message: `測試成功! 模型回覆: ${preview}` },
             }));
         } catch (error: unknown) {
             const msg = error instanceof Error ? error.message : String(error);
-            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: `测试失败: ${msg}` } }));
+            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: `測試失敗: ${msg}` } }));
         } finally {
             setIsTesting(prev => ({ ...prev, [config.id]: false }));
         }
@@ -222,12 +222,12 @@ export function ApiSettings() {
                     <div className="ui-icon-circle">
                         <AlertCircle size={24} />
                     </div>
-                    <span className="menu-label font-semibold">没有 API 配置</span>
+                    <span className="menu-label font-semibold">沒有 API 配置</span>
                     <span className="menu-desc max-w-[240px]">
-                        配置 API 密钥和模型以连接到 AI 服务。
+                        配置 API 金鑰和模型以連線到 AI 服務。
                     </span>
                     <button onClick={addConfig} className="ui-btn ui-btn-primary rounded-[20px] mt-2">
-                        <Plus size={16} /> 添加配置
+                        <Plus size={16} /> 新增配置
                     </button>
                 </div>
             ) : (
@@ -239,7 +239,7 @@ export function ApiSettings() {
                             style={{ aspectRatio: "3 / 2", padding: "12px", justifyContent: "space-between" }}
                             role="button"
                             tabIndex={0}
-                            aria-label={`编辑 ${config.name || config.provider}`}
+                            aria-label={`編輯 ${config.name || config.provider}`}
                             onClick={() => setEditingId(config.id)}
                             onKeyDown={(event) => {
                                 if (event.target !== event.currentTarget) return;
@@ -251,7 +251,7 @@ export function ApiSettings() {
                         >
                             <div className="min-w-0 flex flex-col gap-1">
                                 <span className="truncate text-[calc(14.4px*var(--app-text-scale,1))] font-bold leading-tight text-[var(--c-text-title)]">{config.name || config.provider}</span>
-                                <span className="menu-desc truncate">{config.defaultModel || config.provider || "未设置模型"}</span>
+                                <span className="menu-desc truncate">{config.defaultModel || config.provider || "未設定模型"}</span>
                             </div>
                             <div className="flex gap-2 shrink-0 items-center justify-end">
                                 <button
@@ -286,7 +286,7 @@ export function ApiSettings() {
                     <div className="modal-sheet" data-ui="modal-sheet">
                         <div className="modal-header" data-ui="modal-header">
                             <button onClick={() => { if (isNewConfig && editingId) removeConfig(editingId); setIsNewConfig(false); setEditingId(null); }} className="modal-header-btn modal-header-btn-muted"><X size={18} /></button>
-                            <span className="modal-header-title">{isNewConfig ? "添加配置" : "编辑配置"}</span>
+                            <span className="modal-header-title">{isNewConfig ? "新增配置" : "編輯配置"}</span>
                             <button onClick={() => { setIsNewConfig(false); setEditingId(null); }} className="modal-header-btn modal-header-btn-action"><Check size={18} /></button>
                         </div>
 
@@ -297,7 +297,7 @@ export function ApiSettings() {
                                 return (
                                     <>
                                         <div className="flex flex-col gap-1">
-                                            <label className="menu-desc ml-1">配置名称 (Name)</label>
+                                            <label className="menu-desc ml-1">配置名稱 (Name)</label>
                                             <Input
                                                 type="text"
                                                 value={config.name || ""}
@@ -306,7 +306,7 @@ export function ApiSettings() {
                                             />
                                         </div>
                                         <div className="flex flex-col gap-1">
-                                            <label className="menu-desc ml-1">服务商 (Provider)</label>
+                                            <label className="menu-desc ml-1">服務商 (Provider)</label>
                                             <select
                                                 value={config.provider}
                                                 onChange={(e) => updateConfig(config.id, { provider: e.target.value })}
@@ -322,17 +322,17 @@ export function ApiSettings() {
                                                 <option value="Zhipu">Zhipu (GLM)</option>
                                                 <option value="SiliconFlow">SiliconFlow</option>
                                                 <option value="TogetherAI">Together AI</option>
-                                                <option value="Custom">自定义 (Custom)</option>
+                                                <option value="Custom">自定義 (Custom)</option>
                                             </select>
                                         </div>
 
-                                        {/* Custom 必填 Base URL；其他 provider 可选填中转站地址 */}
+                                        {/* Custom 必填 Base URL；其他 provider 可選填中轉站地址 */}
                                         <div className="flex flex-col gap-1">
                                             <label className="menu-desc ml-1">
-                                                Base URL {config.provider === "Custom" ? "（必填）" : "（可选，留空用官方端点）"}
+                                                Base URL {config.provider === "Custom" ? "（必填）" : "（可選，留空用官方端點）"}
                                                 {config.provider === "Google" && (
                                                     <span style={{ color: "#888", marginLeft: 6, fontSize: "0.85em" }}>
-                                                        中转站填 https://xxx/v1beta 走原生协议
+                                                        中轉站填 https://xxx/v1beta 走原生協議
                                                     </span>
                                                 )}
                                             </label>
@@ -345,7 +345,7 @@ export function ApiSettings() {
                                                         ? "https://api.example.com/v1"
                                                         : config.provider === "Google"
                                                             ? "https://your-proxy.example.com/v1beta"
-                                                            : "默认用官方端点，留空即可"
+                                                            : "預設用官方端點，留空即可"
                                                 }
                                             />
                                         </div>
@@ -361,7 +361,7 @@ export function ApiSettings() {
                                         </div>
 
                                         <div className="flex flex-col gap-1">
-                                            <label className="menu-desc ml-1">默认模型 (Default Model)</label>
+                                            <label className="menu-desc ml-1">預設模型 (Default Model)</label>
                                             <div className="flex gap-2">
                                                 {fetchedModels[config.id] && fetchedModels[config.id].length > 0 ? (
                                                     <select
@@ -369,7 +369,7 @@ export function ApiSettings() {
                                                         onChange={(e) => updateConfig(config.id, { defaultModel: e.target.value })}
                                                         className="ui-select flex-1"
                                                     >
-                                                        <option value="">请选择模型...</option>
+                                                        <option value="">請選擇模型...</option>
                                                         {fetchedModels[config.id].map(m => (
                                                             <option key={m} value={m}>{m}</option>
                                                         ))}
@@ -402,7 +402,7 @@ export function ApiSettings() {
                                                 className="ui-btn ui-btn ui-btn-success flex-1"
                                             >
                                                 <Rss size={16} className={isTesting[config.id] ? "animate-spin" : ""} />
-                                                {isTesting[config.id] ? "测试中..." : "测试连接"}
+                                                {isTesting[config.id] ? "測試中..." : "測試連線"}
                                             </button>
                                         </div>
 
@@ -417,9 +417,9 @@ export function ApiSettings() {
                                             className="ui-toggle-row mt-2 overflow-visible"
                                             style={{ display: "block", position: "relative", height: "auto", flexShrink: 0, padding: "14px 76px 14px 16px" }}
                                         >
-                                            <span className="menu-label font-medium">启用原生工具调用</span>
+                                            <span className="menu-label font-medium">啟用原生工具呼叫</span>
                                             <span className="menu-desc whitespace-normal break-words leading-[1.45]">
-                                                开启后自动选择该服务商可用的原生工具格式（当前：{getNativeToolProtocolLabel(config)}）；关闭后使用文本动作协议。
+                                                開啟後自動選擇該服務商可用的原生工具格式（當前：{getNativeToolProtocolLabel(config)}）；關閉後使用文本動作協議。
                                             </span>
                                             <span style={{ position: "absolute", top: 0, bottom: 0, right: 16, display: "flex", alignItems: "center" }}>
                                                 <Toggle
@@ -430,14 +430,14 @@ export function ApiSettings() {
                                         </div>
 
                                         <div className="ui-toggle-row mt-2">
-                                            <span className="menu-label font-medium">启用图像识别</span>
+                                            <span className="menu-label font-medium">啟用影像識別</span>
                                             <Toggle checked={config.enableImageRecognition} onChange={(v) => updateConfig(config.id, { enableImageRecognition: v })} />
                                         </div>
 
                                         <div className="ui-toggle-row mt-2">
                                             <span className="flex min-w-0 flex-col">
-                                                <span className="menu-label font-medium">防胡言乱语</span>
-                                                <span className="menu-desc">防止没有用户输入时胡言乱语</span>
+                                                <span className="menu-label font-medium">防胡言亂語</span>
+                                                <span className="menu-desc">防止沒有使用者輸入時胡言亂語</span>
                                             </span>
                                             <Toggle
                                                 checked={config.preventEmptyGenerateRambling === true}
@@ -455,11 +455,11 @@ export function ApiSettings() {
 
             {confirmDeleteId && (
                 <ConfirmDialog
-                    title="确认删除？"
-                    message="删除配置后无法恢复。是否继续？"
+                    title="確認刪除？"
+                    message="刪除配置後無法恢復。是否繼續？"
                     icon={AlertCircle}
                     variant="danger"
-                    confirmLabel="确认删除"
+                    confirmLabel="確認刪除"
                     cancelLabel="取消"
                     onConfirm={() => {
                         removeConfig(confirmDeleteId);

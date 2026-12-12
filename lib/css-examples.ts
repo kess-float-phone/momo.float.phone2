@@ -2,20 +2,20 @@
 // Shared CSS examples — used by CSS editors AND 小卷's CSS skill.
 // Curated top 30-50 most impactful selectors per location, with clear comments.
 
-export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例 ═══ */
-/* 作用范围：只影响当前聊天室，不影响其他页面。 */
+export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例 ═══ */
+/* 作用範圍：隻影響當前聊天室，不影響其他頁面。 */
 
-/* ── 颜色变量 ── */
+/* ── 顏色變數 ── */
 :root {
-  --c-header-bg: #FFFFFF;         /* 标题栏底色 */
-  --c-page-body-bg: #FAFAFA;      /* 消息区底色 */
+  --c-header-bg: #FFFFFF;         /* 標題欄底色 */
+  --c-page-body-bg: #FAFAFA;      /* 訊息區底色 */
 
-  --c-bubble-self: var(--c-action-blue, #246bfd); /* 我的气泡 */
-  --c-bubble-other: #FFFFFF;      /* 对方气泡 */
+  --c-bubble-self: var(--c-action-blue, #246bfd); /* 我的氣泡 */
+  --c-bubble-other: #FFFFFF;      /* 對方氣泡 */
   --c-text-title: #2C3440;        /* 主要文字 */
   --c-text: #797E85;              /* 次要文字 */
-  --c-icon: #A0A3A8;              /* 普通图标 */
-  --c-icon-active: #4A4A4A;       /* 强调色 */
+  --c-icon: #A0A3A8;              /* 普通圖示 */
+  --c-icon-active: #4A4A4A;       /* 強調色 */
 
   --c-input: #EBEBEB;
   --c-input-border: #DADBDF;
@@ -26,16 +26,16 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
 /* ── 聊天室背景 ── */
 .chat-room-wrapper {
   background: var(--c-page-body-bg);
-  /* background: url("图片链接") center/cover no-repeat; */
+  /* background: url("圖片連結") center/cover no-repeat; */
 }
 
-/* ── 标题栏 ── */
-/* .page-header = 整个标题栏（含安全区），改背景/毛玻璃用这个 */
-/* .page-header-content = 按钮+标题那一行，改 padding/布局用这个 */
+/* ── 標題欄 ── */
+/* .page-header = 整個標題欄（含安全區），改背景/毛玻璃用這個 */
+/* .page-header-content = 按鈕+標題那一行，改 padding/佈局用這個 */
 .page-header {
   background: color-mix(in srgb, var(--c-header-bg) 75%, transparent);
   backdrop-filter: blur(20px);
-  /* 关闭毛玻璃：backdrop-filter: none; background: var(--c-header-bg); */
+  /* 關閉毛玻璃：backdrop-filter: none; background: var(--c-header-bg); */
 }
 
 .page-header-content {
@@ -48,7 +48,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   color: var(--c-text-title);
 }
 
-/* ── 消息列表 ── */
+/* ── 訊息列表 ── */
 .chat-scroll-anchored {
   padding: 16px 16px 24px;
 }
@@ -61,7 +61,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   color: var(--c-text);
 }
 
-/* 系统指令注入卡片 */
+/* 系統指令注入卡片 */
 .chat-system-instruction-card {
   background: var(--c-card);
   border: 1px solid var(--c-card-border);
@@ -79,13 +79,13 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   text-indent: 2em;
 }
 
-/* 连续同一人发言：收紧间距（可选项） */
+/* 連續同一人發言：收緊間距（可選項） */
 /*
 .chat-msg-wrapper[data-consecutive] {
   margin-top: -12px !important;
 }
 */
-/* 连续同一人发言：隐藏头像（可选项） */
+/* 連續同一人發言：隱藏頭像（可選項） */
 /*
 .chat-msg-wrapper[data-consecutive] .chat-msg-avatar {
   opacity: 0;
@@ -93,7 +93,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
 }
 */
 
-/* ── 气泡 ── */
+/* ── 氣泡 ── */
 .chat-bubble-role-user {
   background: var(--c-bubble-self);
   color: #fff;
@@ -114,7 +114,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   line-height: 1.7;
 }
 
-/* 控制段落间距离 */
+/* 控制段落間距離 */
 .chat-markdown p + p,
 .chat-markdown-paragraph + .chat-markdown-paragraph {
   margin-top: 6px;
@@ -125,7 +125,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   overflow: visible;
 }
 
-/* ── 引用、编辑、长按菜单 ── */
+/* ── 引用、編輯、長按選單 ── */
 .chat-quote-bar,
 .chat-inline-edit-textarea {
   background: var(--c-input);
@@ -151,7 +151,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   color: #ff6b6b;
 }
 
-/* ── 输入栏 ── */
+/* ── 輸入欄 ── */
 .chat-input-bar {
   background: color-mix(in srgb, var(--c-input) 55%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
@@ -170,7 +170,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   justify-content: center;
 }
 
-/* ── 线下模式 ── */
+/* ── 線下模式 ── */
 .chat-offline-toggle.chat-offline-active {
   color: var(--c-text-title);
 }
@@ -255,15 +255,15 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   line-height: 1.8;
 }
 
-/* ── + 号菜单和表情面板（现在作为内部悬浮层） ── */
+/* ── + 號選單和表情面板（現在作為內部懸浮層） ── */
 /* 
 .chat-plus-menu,
 .chat-emoji-panel-wrap {
-  内联控制，如需调节高度可直接去调整。
+  內聯控制，如需調節高度可直接去調整。
 }
 */
 
-/* ── 语音条 ── */
+/* ── 語音條 ── */
 .voice-msg-bubble {
   border-radius: 12px;
 }
@@ -284,7 +284,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   color: var(--c-text);
 }
 
-/* ── 内心独白 ── */
+/* ── 內心獨白 ── */
 .chat-thought-card {
   background: linear-gradient(135deg, #fef9ef, #fdf3e0);
   border: 1px solid rgba(222,184,135,0.30);
@@ -304,7 +304,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   color: #e74c5e;
 }
 
-/* ── 卡片消息 ── */
+/* ── 卡片訊息 ── */
 .chat-red-packet-card,
 .chat-transfer-card,
 .chat-html-inline,
@@ -341,7 +341,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
 }
 
 .chat-msg-content-wrap[data-html="true"] {
-  /* 需要让 HTML 消息更宽时可改为：max-width: 100% !important; */
+  /* 需要讓 HTML 訊息更寬時可改為：max-width: 100% !important; */
 }
 
 .chat-music-share-title {
@@ -382,14 +382,14 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   color: var(--c-text);
 }
 
-/* 引用消息 */
+/* 引用訊息 */
 .chat-quote-preview {
   background: color-mix(in srgb, var(--c-icon) 10%, transparent);
   border-left-color: color-mix(in srgb, var(--c-icon) 35%, transparent);
   color: var(--c-icon);
 }
 
-/* 文件、图片、音频、视频附件 */
+/* 檔案、圖片、音訊、影片附件 */
 .chat-media-file-card {
   background: var(--c-card);
   border: 1px solid var(--c-card-border);
@@ -410,13 +410,13 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   background: var(--c-icon-active);
 }
 
-/* 礼物卡片 */
+/* 禮物卡片 */
 .chat-gift-card {
   background: #ffffff;
   border: none;
   border-radius: 0;
   overflow: visible;
-  /* 不需要阴影可改为：box-shadow: none; */
+  /* 不需要陰影可改為：box-shadow: none; */
   box-shadow: 0 1px 4px rgba(0,0,0,0.025);
   margin: 2px 0 4px;
 }
@@ -462,7 +462,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   border: none;
   border-radius: 0;
   overflow: visible;
-  /* 不需要阴影可改为：box-shadow: none; */
+  /* 不需要陰影可改為：box-shadow: none; */
   box-shadow: 0 1px 4px rgba(0,0,0,0.025);
   margin: 2px 0 4px;
 }
@@ -484,8 +484,8 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   background: #ffffff;
 }
 
-/* 真实用户上传的图片走 .chat-photo-card--image 修饰类，
-   容器自适应图片大小，图片保持原比例不裁切 */
+/* 真實使用者上傳的圖片走 .chat-photo-card--image 修飾類，
+   容器自適應圖片大小，圖片保持原比例不裁切 */
 .chat-photo-card--image {
   background: transparent;
   box-shadow: none;
@@ -495,7 +495,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   object-fit: contain;
 }
 
-/* 小红书分享卡片 */
+/* 小紅書分享卡片 */
 .chat-xhs-share-card {
   background: #ffffff;
   border: none;
@@ -527,7 +527,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   background: #fff0f3;
 }
 
-/* 支付卡片（微信扫码付 / 支付宝等） */
+/* 支付卡片（微信掃碼付 / 支付寶等） */
 .scan-pay-card {
   background: var(--c-card);
   border: 1px solid var(--c-card-border);
@@ -546,27 +546,27 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   border-radius: 999px;
 }
 .scan-pay-btn-primary {
-  background: #07c160; /* 打开微信按钮（默认微信绿） */
+  background: #07c160; /* 開啟微信按鈕（預設微信綠） */
   color: #ffffff;
 }
 
-/* 自定义 App 卡片（角色用富媒体指令生成的卡片，黑白档案风） */
-/* 想整体换个墨色：只改 --cac-ink 一处，标题/数值/黑标签/主按钮会一起变 */
+/* 自定義 App 卡片（角色用富媒體指令生成的卡片，黑白檔案風） */
+/* 想整體換個墨色：只改 --cac-ink 一處，標題/數值/黑標籤/主按鈕會一起變 */
 .chat-app-card {
-  --cac-ink: #141414;             /* 主墨色：标题 / 数值 / 黑标签 / 主按钮 */
-  --cac-ink-soft: #3b3b3b;        /* 正文、过程块文字 */
-  --cac-ink-mute: #8c8c8c;        /* App名、副标题等弱化文字 */
-  --cac-line: rgba(0,0,0,0.12);   /* 分隔线 / 小标签边框 */
-  --cac-dash: rgba(0,0,0,0.30);   /* 区块之间的虚线 */
+  --cac-ink: #141414;             /* 主墨色：標題 / 數值 / 黑標籤 / 主按鈕 */
+  --cac-ink-soft: #3b3b3b;        /* 正文、過程塊文字 */
+  --cac-ink-mute: #8c8c8c;        /* App名、副標題等弱化文字 */
+  --cac-line: rgba(0,0,0,0.12);   /* 分隔線 / 小標籤邊框 */
+  --cac-dash: rgba(0,0,0,0.30);   /* 區塊之間的虛線 */
   background: #ffffff;            /* 卡片底色 */
-  border-color: rgba(0,0,0,0.06); /* 卡片描边（想更清晰就把 0.06 调大） */
-  /* 想要圆角：加 border-radius: 12px; */
+  border-color: rgba(0,0,0,0.06); /* 卡片描邊（想更清晰就把 0.06 調大） */
+  /* 想要圓角：加 border-radius: 12px; */
 }
-/* 标题默认居中大写；不想大写就解开下面这行 */
+/* 標題預設居中大寫；不想大寫就解開下面這行 */
 .chat-app-card-title {
   /* text-transform: none; */
 }
-/* 只想给「黑标签 + 主按钮」单独换个彩色（正文仍保持墨色）就改这两处 */
+/* 只想給「黑標籤 + 主按鈕」單獨換個彩色（正文仍保持墨色）就改這兩處 */
 .chat-app-card-section-title {
   background: var(--cac-ink);
   color: #ffffff;
@@ -576,7 +576,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   color: #ffffff;
 }
 
-/* ── 状态值面板 ── */
+/* ── 狀態值面板 ── */
 .state-panel {
   background: color-mix(in srgb, var(--c-card) 70%, transparent);
   border-radius: 6px;
@@ -587,45 +587,45 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 单独聊天室 CSS 示例
   border-radius: 3px;
 }
 
-/* ── 高级：自定义字体 ── */
+/* ── 高階：自定義字型 ── */
 /* @import url("https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap"); */
 /* * { font-family: "ZCOOL KuaiLe", sans-serif; } */
 `;
 
-export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ═══ */
-/* 作用范围：聊天 app 所有页面（消息、联系人、动态、个人主页、聊天室）。 */
-/* 单独聊天室 CSS 优先级更高，可覆盖这里的样式。 */
+export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ═══ */
+/* 作用範圍：聊天 app 所有頁面（訊息、聯絡人、動態、個人主頁、聊天室）。 */
+/* 單獨聊天室 CSS 優先順序更高，可覆蓋這裡的樣式。 */
 
 
 /* ══════════════════════════
-   1. 颜色变量
+   1. 顏色變數
    ══════════════════════════ */
 .chat-app {
-  --c-header-bg: #FFFFFF;         /* 标题栏底色 */
-  --c-page-body-bg: #FAFAFA;      /* 内容区底色 */
+  --c-header-bg: #FFFFFF;         /* 標題欄底色 */
+  --c-page-body-bg: #FAFAFA;      /* 內容區底色 */
 
-  --c-bubble-self: var(--c-action-blue, #246bfd); /* 我的气泡 */
-  --c-bubble-other: #FFFFFF;      /* 对方气泡 */
+  --c-bubble-self: var(--c-action-blue, #246bfd); /* 我的氣泡 */
+  --c-bubble-other: #FFFFFF;      /* 對方氣泡 */
   --c-card: #FFFFFF;              /* 卡片底色 */
-  --c-card-border: #E0E0E0;       /* 卡片边框/分割线 */
-  --c-input: #EBEBEB;             /* 输入框底色 */
-  --c-input-border: #DADBDF;      /* 输入框边框 */
+  --c-card-border: #E0E0E0;       /* 卡片邊框/分割線 */
+  --c-input: #EBEBEB;             /* 輸入框底色 */
+  --c-input-border: #DADBDF;      /* 輸入框邊框 */
   --c-text-title: #2C3440;        /* 主要文字 */
   --c-text: #797E85;              /* 次要文字 */
-  --c-icon: #A0A3A8;              /* 普通图标 */
-  --c-icon-active: #4A4A4A;       /* 强调色 */
+  --c-icon: #A0A3A8;              /* 普通圖示 */
+  --c-icon-active: #4A4A4A;       /* 強調色 */
 }
 
 
 /* ══════════════════════════
-   2. 标题栏（所有页面共享，默认毛玻璃）
+   2. 標題欄（所有頁面共享，預設毛玻璃）
    ══════════════════════════ */
-/* .page-header = 整个标题栏（含安全区），改背景/毛玻璃用这个 */
-/* .page-header-content = 按钮+标题那一行，改 padding/布局用这个 */
+/* .page-header = 整個標題欄（含安全區），改背景/毛玻璃用這個 */
+/* .page-header-content = 按鈕+標題那一行，改 padding/佈局用這個 */
 .page-header {
   background: color-mix(in srgb, var(--c-header-bg) 75%, transparent);
   backdrop-filter: blur(20px);
-  /* 关闭毛玻璃：backdrop-filter: none; background: var(--c-header-bg); */
+  /* 關閉毛玻璃：backdrop-filter: none; background: var(--c-header-bg); */
 }
 
 .page-header-content {
@@ -644,7 +644,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
 
 
 /* ══════════════════════════
-   3. 消息列表页
+   3. 訊息列表頁
    ══════════════════════════ */
 .chat-search-bar {
   background: var(--c-input);
@@ -665,14 +665,14 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
   font-weight: 600;
 }
 
-/* 消息列表现已采用无边界结构，可调整联系人/对话项 */
+/* 訊息列表現已採用無邊界結構，可調整聯絡人/對話項 */
 .contact-item {
   border-bottom: 0.5px solid var(--c-card-border);
 }
 
 
 /* ══════════════════════════
-   4. 联系人页
+   4. 聯絡人頁
    ══════════════════════════ */
 .chat-contact-name,
 .contact-name {
@@ -689,19 +689,19 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
 
 
 /* ══════════════════════════
-   5. 全局交互元件 (按钮、胶囊、卡片)
+   5. 全域性互動元件 (按鈕、膠囊、卡片)
    ══════════════════════════ */
 .ui-btn {
   /* box-shadow: 0 4px 14px ...; */
   /* border-radius: 12px; */
 }
 
-/* 无边框胶囊 */
+/* 無邊框膠囊 */
 .ui-chip {
   /* background: color-mix(in srgb, var(--c-icon) 15%, transparent); */
 }
 
-/* 底部标签栏 */
+/* 底部標籤欄 */
 .chat-tab-bar {
   background: color-mix(in srgb, var(--c-card) 55%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
@@ -726,25 +726,25 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
 
 
 /* ══════════════════════════
-   6. 聊天室（默认样式，可被单独聊天室 CSS 覆盖）
+   6. 聊天室（預設樣式，可被單獨聊天室 CSS 覆蓋）
    ══════════════════════════ */
 .chat-room-wrapper {
   background: var(--c-page-body-bg);
 }
 
-/* 只改聊天室的标题栏（不影响消息列表、联系人等页面） */
+/* 只改聊天室的標題欄（不影響訊息列表、聯絡人等頁面） */
 .chat-room-wrapper .page-header {
   /* background: rgba(0,0,0,0.3); */
   /* backdrop-filter: blur(30px); */
 }
 
-/* 连续同一人发言：收紧间距（可选项） */
+/* 連續同一人發言：收緊間距（可選項） */
 /*
 .chat-msg-wrapper[data-consecutive] {
   margin-top: -12px !important;
 }
 */
-/* 连续同一人发言：隐藏头像（可选项） */
+/* 連續同一人發言：隱藏頭像（可選項） */
 /*
 .chat-msg-wrapper[data-consecutive] .chat-msg-avatar {
   opacity: 0;
@@ -768,7 +768,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
   overflow: visible;
 }
 
-/* 系统指令注入卡片 */
+/* 系統指令注入卡片 */
 .chat-system-instruction-card {
   background: var(--c-card);
   border: 1px solid var(--c-card-border);
@@ -836,7 +836,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
 
 
 /* ══════════════════════════
-   7. 聊天卡片消息
+   7. 聊天卡片訊息
    ══════════════════════════ */
 .chat-html-inline,
 .chat-music-share-card {
@@ -854,13 +854,13 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
   max-height: min(52vh, 420px);
 }
 
-/* 礼物卡片 */
+/* 禮物卡片 */
 .chat-gift-card {
   background: #ffffff;
   border: none;
   border-radius: 0;
   overflow: visible;
-  /* 不需要阴影可改为：box-shadow: none; */
+  /* 不需要陰影可改為：box-shadow: none; */
   box-shadow: 0 1px 4px rgba(0,0,0,0.025);
   margin: 2px 0 4px;
 }
@@ -906,7 +906,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
   border: none;
   border-radius: 0;
   overflow: visible;
-  /* 不需要阴影可改为：box-shadow: none; */
+  /* 不需要陰影可改為：box-shadow: none; */
   box-shadow: 0 1px 4px rgba(0,0,0,0.025);
   margin: 2px 0 4px;
 }
@@ -928,8 +928,8 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
   background: #ffffff;
 }
 
-/* 真实用户上传的图片走 .chat-photo-card--image 修饰类，
-   容器自适应图片大小，图片保持原比例不裁切 */
+/* 真實使用者上傳的圖片走 .chat-photo-card--image 修飾類，
+   容器自適應圖片大小，圖片保持原比例不裁切 */
 .chat-photo-card--image {
   background: transparent;
   box-shadow: none;
@@ -939,7 +939,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
   object-fit: contain;
 }
 
-/* 小红书分享卡片 */
+/* 小紅書分享卡片 */
 .chat-xhs-share-card {
   background: #ffffff;
   border: none;
@@ -971,7 +971,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
   background: #fff0f3;
 }
 
-/* 支付卡片（微信扫码付 / 支付宝等） */
+/* 支付卡片（微信掃碼付 / 支付寶等） */
 .scan-pay-card {
   background: var(--c-card);
   border: 1px solid var(--c-card-border);
@@ -990,27 +990,27 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
   border-radius: 999px;
 }
 .scan-pay-btn-primary {
-  background: #07c160; /* 打开微信按钮（默认微信绿） */
+  background: #07c160; /* 開啟微信按鈕（預設微信綠） */
   color: #ffffff;
 }
 
-/* 自定义 App 卡片（角色用富媒体指令生成的卡片，黑白档案风） */
-/* 想整体换个墨色：只改 --cac-ink 一处，标题/数值/黑标签/主按钮会一起变 */
+/* 自定義 App 卡片（角色用富媒體指令生成的卡片，黑白檔案風） */
+/* 想整體換個墨色：只改 --cac-ink 一處，標題/數值/黑標籤/主按鈕會一起變 */
 .chat-app-card {
-  --cac-ink: #141414;             /* 主墨色：标题 / 数值 / 黑标签 / 主按钮 */
-  --cac-ink-soft: #3b3b3b;        /* 正文、过程块文字 */
-  --cac-ink-mute: #8c8c8c;        /* App名、副标题等弱化文字 */
-  --cac-line: rgba(0,0,0,0.12);   /* 分隔线 / 小标签边框 */
-  --cac-dash: rgba(0,0,0,0.30);   /* 区块之间的虚线 */
+  --cac-ink: #141414;             /* 主墨色：標題 / 數值 / 黑標籤 / 主按鈕 */
+  --cac-ink-soft: #3b3b3b;        /* 正文、過程塊文字 */
+  --cac-ink-mute: #8c8c8c;        /* App名、副標題等弱化文字 */
+  --cac-line: rgba(0,0,0,0.12);   /* 分隔線 / 小標籤邊框 */
+  --cac-dash: rgba(0,0,0,0.30);   /* 區塊之間的虛線 */
   background: #ffffff;            /* 卡片底色 */
-  border-color: rgba(0,0,0,0.06); /* 卡片描边（想更清晰就把 0.06 调大） */
-  /* 想要圆角：加 border-radius: 12px; */
+  border-color: rgba(0,0,0,0.06); /* 卡片描邊（想更清晰就把 0.06 調大） */
+  /* 想要圓角：加 border-radius: 12px; */
 }
-/* 标题默认居中大写；不想大写就解开下面这行 */
+/* 標題預設居中大寫；不想大寫就解開下面這行 */
 .chat-app-card-title {
   /* text-transform: none; */
 }
-/* 只想给「黑标签 + 主按钮」单独换个彩色（正文仍保持墨色）就改这两处 */
+/* 只想給「黑標籤 + 主按鈕」單獨換個彩色（正文仍保持墨色）就改這兩處 */
 .chat-app-card-section-title {
   background: var(--cac-ink);
   color: #ffffff;
@@ -1022,7 +1022,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
 
 
 /* ══════════════════════════
-   8. 动态页（朋友圈）
+   8. 動態頁（朋友圈）
    ══════════════════════════ */
 .chat-app .moments-feed-page > .page-body {
   background: var(--c-page-body-bg);
@@ -1047,7 +1047,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
 }
 
 .feed-profile {
-  /* padding-top 控制头像与封面顶部距离，通常需要保留标题栏安全区 */
+  /* padding-top 控制頭像與封面頂部距離，通常需要保留標題欄安全區 */
 }
 
 .feed-profile-avatar {
@@ -1158,93 +1158,93 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天应用 CSS 示例 ══
 
 
 /* ══════════════════════════
-   9. 高级：自定义字体
+   9. 高階：自定義字型
    ══════════════════════════ */
 /* @import url("https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap"); */
 /* .chat-app { font-family: "ZCOOL KuaiLe", sans-serif; } */
 `;
 
-export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ═══ */
-/* 此 CSS 仅作用于当前剧情会话 */
+export const STORY_CSS_EXAMPLE = `/* ═══ 劇情模式樣式示例 ═══ */
+/* 此 CSS 僅作用於當前劇情會話 */
 
-/* ══ 颜色变量 ══ */
+/* ══ 顏色變數 ══ */
 :root {
-  /* ── 页面背景 ── */
-  --c-story-bg-top: #fafafa;         /* 顶部渐变色 */
-  --c-story-bg-mid: #f5f5f5;         /* 中间渐变色 */
-  --c-story-bg-bottom: #f0f0f0;      /* 底部渐变色 */
-  --c-story-text: #3a3b3c;           /* 正文颜色 */
+  /* ── 頁面背景 ── */
+  --c-story-bg-top: #fafafa;         /* 頂部漸變色 */
+  --c-story-bg-mid: #f5f5f5;         /* 中間漸變色 */
+  --c-story-bg-bottom: #f0f0f0;      /* 底部漸變色 */
+  --c-story-text: #3a3b3c;           /* 正文顏色 */
   --c-story-text-light: #64748b;     /* 次要文字 */
-  --c-story-heading: #1e293b;        /* 标题颜色 */
-  --c-story-sub: #94a3b8;            /* 辅助文字 */
+  --c-story-heading: #1e293b;        /* 標題顏色 */
+  --c-story-sub: #94a3b8;            /* 輔助文字 */
 
-  /* ── 气泡 ── */
-  --c-story-bubble-bg: rgba(255,255,255,0.8);   /* AI气泡背景 */
-  --c-story-bubble-border: rgba(0,0,0,0.06);    /* AI气泡边框 */
-  --c-story-bubble-user: rgba(0,0,0,0.04);      /* 用户气泡背景 */
-  --c-story-text-user: #1e293b;                  /* 用户气泡文字 */
+  /* ── 氣泡 ── */
+  --c-story-bubble-bg: rgba(255,255,255,0.8);   /* AI氣泡背景 */
+  --c-story-bubble-border: rgba(0,0,0,0.06);    /* AI氣泡邊框 */
+  --c-story-bubble-user: rgba(0,0,0,0.04);      /* 使用者氣泡背景 */
+  --c-story-text-user: #1e293b;                  /* 使用者氣泡文字 */
 
-  /* ── 装饰 ── */
-  --c-story-ornament: rgba(148,163,184,0.15);    /* 装饰元素 */
+  /* ── 裝飾 ── */
+  --c-story-ornament: rgba(148,163,184,0.15);    /* 裝飾元素 */
   --c-story-ornament-soft: rgba(148,163,184,0.08);
-  --c-story-accent: #64748b;                     /* 强调色 */
-  --c-story-accent-light: #e2e8f0;               /* 浅强调色 */
+  --c-story-accent: #64748b;                     /* 強調色 */
+  --c-story-accent-light: #e2e8f0;               /* 淺強調色 */
 
-  /* ── 输入区 ── */
-  --c-story-input-bar: rgba(255,255,255,0.9);    /* 输入栏背景 */
+  /* ── 輸入區 ── */
+  --c-story-input-bar: rgba(255,255,255,0.9);    /* 輸入欄背景 */
   --c-story-input-bar-focus: rgba(255,255,255,0.95);
-  --c-story-input-border: rgba(0,0,0,0.08);      /* 输入栏外框边缘 */
-  --c-story-input-inner: rgba(248,250,252,0.78); /* 内层文字输入框 */
+  --c-story-input-border: rgba(0,0,0,0.08);      /* 輸入欄外框邊緣 */
+  --c-story-input-inner: rgba(248,250,252,0.78); /* 內層文字輸入框 */
   --c-story-input-inner-focus: rgba(248,250,252,0.94);
-  --c-story-send-bg-active: #0f172a;              /* 发送按钮激活 */
-  --c-story-send-color: #64748b;                  /* 发送按钮颜色 */
+  --c-story-send-bg-active: #0f172a;              /* 傳送按鈕啟用 */
+  --c-story-send-color: #64748b;                  /* 傳送按鈕顏色 */
 
-  /* ── 按钮/面板 ── */
-  --c-story-btn-bg: rgba(255,255,255,0.5);       /* 按钮背景 */
-  --c-story-btn-border: rgba(0,0,0,0.08);        /* 按钮边框 */
+  /* ── 按鈕/面板 ── */
+  --c-story-btn-bg: rgba(255,255,255,0.5);       /* 按鈕背景 */
+  --c-story-btn-border: rgba(0,0,0,0.08);        /* 按鈕邊框 */
   --c-story-panel: rgba(248,250,252,0.95);        /* 面板背景 */
   --c-story-panel-active: rgba(241,245,249,0.8);
   --c-story-panel-border: rgba(0,0,0,0.06);
 
-  /* ── 抽屉/侧栏 ── */
-  --c-story-drawer-top: #f8fafc;                  /* 抽屉顶部 */
-  --c-story-drawer-bottom: #f1f5f9;               /* 抽屉底部 */
+  /* ── 抽屜/側欄 ── */
+  --c-story-drawer-top: #f8fafc;                  /* 抽屜頂部 */
+  --c-story-drawer-bottom: #f1f5f9;               /* 抽屜底部 */
   --c-story-drawer-border: rgba(0,0,0,0.06);
 
-  /* ── 代码块 ── */
+  /* ── 程式碼塊 ── */
   --c-story-code-bg: rgba(248,250,252,0.8);
   --c-story-code-color: #334155;
 
   /* ── 其他 ── */
-  --c-story-fold-bg: rgba(248,250,252,0.6);       /* 折叠块背景 */
-  --c-story-meta-bg: rgba(255,255,255,0.8);       /* 元数据卡片背景 */
+  --c-story-fold-bg: rgba(248,250,252,0.6);       /* 摺疊塊背景 */
+  --c-story-meta-bg: rgba(255,255,255,0.8);       /* 後設資料卡片背景 */
   --c-story-meta-border: rgba(0,0,0,0.06);
   --c-story-cover-bg: #f1f5f9;                    /* 封面背景 */
-  --c-story-cover-border: #fff;                   /* 封面边框 */
-  --c-story-placeholder: #94a3b8;                 /* 占位符颜色 */
-  --c-story-quote: #475569;                       /* 引用颜色 */
+  --c-story-cover-border: #fff;                   /* 封面邊框 */
+  --c-story-placeholder: #94a3b8;                 /* 佔位符顏色 */
+  --c-story-quote: #475569;                       /* 引用顏色 */
   --c-story-quote-bg: rgba(248,250,252,0.5);      /* 引用背景 */
-  --c-story-table-header-bg: rgba(248,250,252,0.8); /* 表头背景 */
-  --c-story-bold-highlight: rgba(148,163,184,0.2);  /* 加粗下划高亮 */
-  --c-story-overlay: rgba(0,0,0,0.2);             /* 遮罩层 */
-  --c-story-css-box-bg: rgba(248,250,252,0.6);    /* CSS编辑框背景 */
-  --story-font: serif;                            /* 剧情字体 */
+  --c-story-table-header-bg: rgba(248,250,252,0.8); /* 表頭背景 */
+  --c-story-bold-highlight: rgba(148,163,184,0.2);  /* 加粗下劃高亮 */
+  --c-story-overlay: rgba(0,0,0,0.2);             /* 遮罩層 */
+  --c-story-css-box-bg: rgba(248,250,252,0.6);    /* CSS編輯框背景 */
+  --story-font: serif;                            /* 劇情字型 */
 }
 
-/* ══ 页面整体 ══ */
+/* ══ 頁面整體 ══ */
 .story-app-shell {
   /* background: linear-gradient(160deg, var(--c-story-bg-top), var(--c-story-bg-mid), var(--c-story-bg-bottom)); */
   /* color: var(--c-story-text); */
 }
 .story-app-shell::before,
 .story-app-shell::after {
-  /* 装饰光晕 */
+  /* 裝飾光暈 */
   /* background: radial-gradient(circle, rgba(139,92,246,0.15) 0%, transparent 70%); */
 }
 
-/* ══ 顶部标题栏 ══ */
-/* .story-header = 整个标题栏（含安全区），改背景用这个 */
-/* .story-header-content = 按钮+标题那一行，改 padding/布局用这个 */
+/* ══ 頂部標題欄 ══ */
+/* .story-header = 整個標題欄（含安全區），改背景用這個 */
+/* .story-header-content = 按鈕+標題那一行，改 padding/佈局用這個 */
 .story-header {
   /* background: linear-gradient(180deg, var(--c-story-bg-top) 60%, transparent); */
 }
@@ -1262,8 +1262,8 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
   /* border-radius: 10px; */
 }
 
-/* ══ 可选：悬浮透明标题栏模板 ══ */
-/* 使用时取消下面整段注释。不要覆盖 .story-app-shell 的 position。 */
+/* ══ 可選：懸浮透明標題欄模板 ══ */
+/* 使用時取消下面整段註釋。不要覆蓋 .story-app-shell 的 position。 */
 /*
 :root {
   --story-floating-header-height: 102px;
@@ -1308,7 +1308,7 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
 }
 */
 
-/* ══ 消息行 ══ */
+/* ══ 訊息行 ══ */
 .story-row {
   /* padding: 4px 16px; */
 }
@@ -1323,19 +1323,19 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
   /* color: var(--c-story-text-user); */
 }
 
-/* ══ 气泡头部 (角色名 + 时间) ══ */
+/* ══ 氣泡頭部 (角色名 + 時間) ══ */
 .story-bubble-head {
   /* font-size: calc(11px*var(--app-text-scale,1)); */
   /* color: var(--c-story-sub); */
 }
 
-/* ══ 头像 ══ */
+/* ══ 頭像 ══ */
 .story-avatar-wrap {
   /* width: 36px; height: 36px; */
   /* border-radius: 50%; */
 }
 
-/* ══ 富文本内容 ══ */
+/* ══ 富文本內容 ══ */
 .story-richtext {
   /* font-family: var(--story-font); */
   /* font-size: calc(15px*var(--app-text-scale,1)); */
@@ -1360,7 +1360,7 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
   /* color: var(--c-story-heading); */
 }
 .story-richtext h2 {
-  /* text-align: center; */  /* 章节标题居中 */
+  /* text-align: center; */  /* 章節標題居中 */
 }
 .story-richtext hr {
   /* border-color: var(--c-story-ornament); */
@@ -1381,7 +1381,7 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
   /* border-color: var(--c-story-ornament); */
 }
 
-/* ══ 折叠块 (thinking/summary) ══ */
+/* ══ 摺疊塊 (thinking/summary) ══ */
 .story-fold-block {
   /* background: var(--c-story-fold-bg); */
   /* border-radius: 8px; */
@@ -1391,16 +1391,16 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
   /* border-radius: 8px; */
 }
 
-/* ══ 底部输入区：外框 + 内层输入框 + 发送按钮 ══ */
+/* ══ 底部輸入區：外框 + 內層輸入框 + 傳送按鈕 ══ */
 .story-composer {
-  /* background: var(--c-story-input-bar); */       /* 外层框背景 */
-  /* border-color: var(--c-story-input-border); */  /* 外层框边缘 */
+  /* background: var(--c-story-input-bar); */       /* 外層框背景 */
+  /* border-color: var(--c-story-input-border); */  /* 外層框邊緣 */
   /* border-radius: 18px; */
   /* padding: 6px; */
   /* box-shadow: 0 3px 8px rgba(0,0,0,0.02); */
 }
 .story-composer textarea {
-  /* background: var(--c-story-input-inner); */      /* 内层文字框背景 */
+  /* background: var(--c-story-input-inner); */      /* 內層文字框背景 */
   /* color: var(--c-story-text); */
   /* border-radius: 13px; */
   /* box-shadow: none; */
@@ -1414,7 +1414,7 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
   /* border-radius: 12px; */
 }
 
-/* ══ 侧栏抽屉 (角色选择/设置) ══ */
+/* ══ 側欄抽屜 (角色選擇/設定) ══ */
 .story-drawer {
   /* background: linear-gradient(var(--c-story-drawer-top), var(--c-story-drawer-bottom)); */
 }
@@ -1433,7 +1433,7 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
   /* background: var(--c-story-panel); */
 }
 
-/* ══ 元数据卡片 (封面/简介) ══ */
+/* ══ 後設資料卡片 (封面/簡介) ══ */
 .story-meta {
   /* background: var(--c-story-meta-bg); */
   /* border: 1px solid var(--c-story-meta-border); */
@@ -1455,12 +1455,12 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
   /* gap: 6px; */
 }
 
-/* ══ 空状态 ══ */
+/* ══ 空狀態 ══ */
 .story-empty {
   /* color: var(--c-story-placeholder); */
 }
 
-/* ══ 右键菜单 ══ */
+/* ══ 右鍵選單 ══ */
 .story-ctx-menu {
   /* background: var(--c-story-panel); */
   /* border-radius: 10px; */
@@ -1472,7 +1472,7 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
   /* color: var(--c-danger); */
 }
 
-/* ══ 内联编辑 ══ */
+/* ══ 內聯編輯 ══ */
 .story-inline-edit {
   /* background: var(--c-story-input-bar); */
   /* border-radius: 8px; */
@@ -1482,12 +1482,12 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
   /* color: white; */
 }
 
-/* ══ 设置行 ══ */
+/* ══ 設定行 ══ */
 .story-pref-row {
   /* padding: 10px 0; */
 }
 
-/* ══ CSS 编辑框 ══ */
+/* ══ CSS 編輯框 ══ */
 .story-css-box {
   /* font-family: monospace; */
   /* background: var(--c-story-code-bg); */
@@ -1495,65 +1495,65 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 剧情模式样式示例 ══�
 `;
 
 
-export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ═══ */
-/* 所有颜色已变量化，改变量即可全局换色 */
-/* 变量定义在 [data-vn-theme] 中，这里覆盖即可 */
+export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)樣式示例 ═══ */
+/* 所有顏色已變數化，改變數即可全域性換色 */
+/* 變數定義在 [data-vn-theme] 中，這裡覆蓋即可 */
 
-/* ══ 全部颜色变量（覆盖当前主题） ══ */
+/* ══ 全部顏色變數（覆蓋當前主題） ══ */
 [data-vn-theme] {
-  /* ── 页面 ── */
-  /* --vn-bg: #08060e; */                          /* 页面背景 */
-  /* --vn-font: "PingFang SC", system-ui; */       /* 字体 */
+  /* ── 頁面 ── */
+  /* --vn-bg: #08060e; */                          /* 頁面背景 */
+  /* --vn-font: "PingFang SC", system-ui; */       /* 字型 */
 
-  /* ── 对话框 ── */
-  /* --vn-box-bg: rgba(10, 8, 20, 0.75); */       /* 对话框背景 */
-  /* --vn-box-border: rgba(255, 255, 255, 0.15); */ /* 对话框边框 */
-  /* --vn-box-radius: 2px; */                      /* 对话框圆角 */
-  /* --vn-box-glow: 0 0 20px rgba(180,160,220,0.1); */ /* 对话框光晕 */
+  /* ── 對話方塊 ── */
+  /* --vn-box-bg: rgba(10, 8, 20, 0.75); */       /* 對話方塊背景 */
+  /* --vn-box-border: rgba(255, 255, 255, 0.15); */ /* 對話方塊邊框 */
+  /* --vn-box-radius: 2px; */                      /* 對話方塊圓角 */
+  /* --vn-box-glow: 0 0 20px rgba(180,160,220,0.1); */ /* 對話方塊光暈 */
 
   /* ── 名牌 ── */
   /* --vn-name-bg: rgba(10, 8, 20, 0.75); */      /* 名牌背景 */
   /* --vn-name-color: #ddd6e8; */                  /* 名牌文字 */
-  /* --vn-name-border: rgba(255, 255, 255, 0.1); */ /* 名牌边框 */
+  /* --vn-name-border: rgba(255, 255, 255, 0.1); */ /* 名牌邊框 */
 
-  /* ── 对话文字 ── */
-  /* --vn-text-color: rgba(255, 255, 255, 0.9); */ /* 对话文字 */
-  /* --vn-text-shadow: 0 1px 3px rgba(0,0,0,0.5); */ /* 文字阴影 */
-  /* --vn-text-size: 15px; */                      /* 对话字号 */
+  /* ── 對話文字 ── */
+  /* --vn-text-color: rgba(255, 255, 255, 0.9); */ /* 對話文字 */
+  /* --vn-text-shadow: 0 1px 3px rgba(0,0,0,0.5); */ /* 文字陰影 */
+  /* --vn-text-size: 15px; */                      /* 對話字號 */
   /* --vn-narration-color: rgba(200,190,220,0.8); */ /* 旁白色 */
 
-  /* ── 控制按钮 ── */
-  /* --vn-control-bg: rgba(0, 0, 0, 0.3); */      /* 按钮背景 */
-  /* --vn-control-color: rgba(255,255,255,0.6); */ /* 按钮图标 */
-  /* --vn-control-active: rgba(255,255,255,0.9); */ /* 按钮激活 */
+  /* ── 控制按鈕 ── */
+  /* --vn-control-bg: rgba(0, 0, 0, 0.3); */      /* 按鈕背景 */
+  /* --vn-control-color: rgba(255,255,255,0.6); */ /* 按鈕圖示 */
+  /* --vn-control-active: rgba(255,255,255,0.9); */ /* 按鈕啟用 */
 
-  /* ── UI面板/弹窗 ── */
+  /* ── UI面板/彈窗 ── */
   /* --vn-ui-panel: rgba(10, 8, 20, 0.88); */     /* 面板背景 */
-  /* --vn-ui-border: rgba(255,255,255,0.08); */    /* 边框 */
+  /* --vn-ui-border: rgba(255,255,255,0.08); */    /* 邊框 */
   /* --vn-ui-text: rgba(255,255,255,0.65); */      /* 主文字 */
   /* --vn-ui-text-dim: rgba(255,255,255,0.3); */   /* 次要文字 */
   /* --vn-ui-text-bright: rgba(255,255,255,0.85); */ /* 高亮文字 */
-  /* --vn-ui-accent: rgba(180,165,220,0.85); */    /* 强调色 */
-  /* --vn-ui-accent-dim: rgba(180,165,220,0.25); */ /* 淡强调 */
-  /* --vn-ui-accent-bg: rgba(180,165,220,0.06); */ /* 强调背景 */
-  /* --vn-ui-input: rgba(255,255,255,0.04); */     /* 输入框背景 */
-  /* --vn-ui-input-border: rgba(255,255,255,0.1); */ /* 输入框边框 */
-  /* --vn-ui-input-text: rgba(255,255,255,0.8); */ /* 输入框文字 */
+  /* --vn-ui-accent: rgba(180,165,220,0.85); */    /* 強調色 */
+  /* --vn-ui-accent-dim: rgba(180,165,220,0.25); */ /* 淡強調 */
+  /* --vn-ui-accent-bg: rgba(180,165,220,0.06); */ /* 強調背景 */
+  /* --vn-ui-input: rgba(255,255,255,0.04); */     /* 輸入框背景 */
+  /* --vn-ui-input-border: rgba(255,255,255,0.1); */ /* 輸入框邊框 */
+  /* --vn-ui-input-text: rgba(255,255,255,0.8); */ /* 輸入框文字 */
   /* --vn-ui-overlay: rgba(0, 0, 0, 0.35); */     /* 遮罩 */
-  /* --vn-ui-danger: rgba(220,90,75,0.8); */       /* 危险色 */
+  /* --vn-ui-danger: rgba(220,90,75,0.8); */       /* 危險色 */
   /* --vn-ui-success: rgba(90,180,130,0.7); */     /* 成功色 */
 
-  /* ── 标签 ── */
-  /* --vn-tag-dialogue: rgba(130,190,160,0.65); */ /* 对话标签 */
-  /* --vn-tag-narration: rgba(180,165,220,0.65); */ /* 旁白标签 */
-  /* --vn-tag-scene: rgba(150,175,210,0.65); */    /* 场景标签 */
+  /* ── 標籤 ── */
+  /* --vn-tag-dialogue: rgba(130,190,160,0.65); */ /* 對話標籤 */
+  /* --vn-tag-narration: rgba(180,165,220,0.65); */ /* 旁白標籤 */
+  /* --vn-tag-scene: rgba(150,175,210,0.65); */    /* 場景標籤 */
 
-  /* ── 滑动条 ── */
-  /* --vn-slider-track: rgba(255,255,255,0.12); */ /* 滑轨 */
-  /* --vn-slider-thumb: rgba(180,165,220,0.85); */ /* 滑块 */
+  /* ── 滑動條 ── */
+  /* --vn-slider-track: rgba(255,255,255,0.12); */ /* 滑軌 */
+  /* --vn-slider-thumb: rgba(180,165,220,0.85); */ /* 滑塊 */
 }
 
-/* ══ 对话框 ══ */
+/* ══ 對話方塊 ══ */
 .vn-dialogue-inner {
   /* background: var(--vn-box-bg); */
   /* border: 1px solid var(--vn-box-border); */
@@ -1568,7 +1568,7 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* letter-spacing: 0.1em; */
 }
 
-/* ══ 对话文字 ══ */
+/* ══ 對話文字 ══ */
 .vn-text {
   /* font-size: var(--vn-text-size); */
   /* color: var(--vn-text-color); */
@@ -1578,7 +1578,7 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* color: var(--vn-narration-color); */
 }
 
-/* ══ 控制按钮 ══ */
+/* ══ 控制按鈕 ══ */
 .vn-ctrl-btn {
   /* background: var(--vn-control-bg); */
   /* color: var(--vn-control-color); */
@@ -1587,7 +1587,7 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* color: var(--vn-control-color); */
 }
 
-/* ══ 输入区 ══ */
+/* ══ 輸入區 ══ */
 .vn-input-field {
   /* background: var(--vn-ui-input); */
   /* border: 1px solid var(--vn-ui-input-border); */
@@ -1602,14 +1602,14 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* color: var(--vn-ui-text-dim); */
 }
 
-/* ══ 选项（选择肢） ══ */
+/* ══ 選項（選擇肢） ══ */
 .vn-option-btn {
   /* border: 1px solid var(--vn-ui-input-border); */
   /* background: var(--vn-ui-input); */
   /* color: var(--vn-text-color); */
 }
 
-/* ══ 面板（历史/节拍/场景） ══ */
+/* ══ 面板（歷史/節拍/場景） ══ */
 .vn-history-panel,
 .vn-beats-panel,
 .vn-scene-picker {
@@ -1619,7 +1619,7 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
 .vn-history-speaker { /* color: var(--vn-ui-accent); */ }
 .vn-history-text { /* color: var(--vn-ui-text); */ }
 
-/* ══ 节拍 ══ */
+/* ══ 節拍 ══ */
 .vn-beat-item {
   /* border: 1px solid var(--vn-ui-input); */
 }
@@ -1629,14 +1629,14 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
 }
 .vn-beat-name { /* color: var(--vn-ui-text); */ }
 
-/* ══ 右键菜单 ══ */
+/* ══ 右鍵選單 ══ */
 .vn-ctx-menu {
   /* background: var(--vn-ui-panel); */
 }
 .vn-ctx-btn { /* color: var(--vn-ui-text); */ }
 .vn-ctx-btn-danger { /* color: var(--vn-ui-danger); */ }
 
-/* ══ 结局画面 ══ */
+/* ══ 結局畫面 ══ */
 .vn-end {
   /* background: var(--vn-ui-overlay); */
 }
@@ -1646,7 +1646,7 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* color: var(--vn-ui-text); */
 }
 
-/* ══ 滑动条（布局面板中） ══ */
+/* ══ 滑動條（佈局面板中） ══ */
 .vn-shell .ui-slider {
   /* background: var(--vn-slider-track); */
 }
@@ -1661,15 +1661,15 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
 }
 
 /* ═══════════════════════════════
-   选人页面 (.vns-*)
+   選人頁面 (.vns-*)
    ═══════════════════════════════ */
 
-/* ══ 选人页整体 ══ */
+/* ══ 選人頁整體 ══ */
 .vns-shell {
   /* background: var(--vn-bg); */
 }
 
-/* ══ 顶栏 ══ */
+/* ══ 頂欄 ══ */
 .vns-topbar {
   /* padding: 52px 16px 12px; */
 }
@@ -1681,7 +1681,7 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* letter-spacing: 0.25em; */
 }
 
-/* ══ 角色卡片条 ══ */
+/* ══ 角色卡片條 ══ */
 .vns-strips {
   /* gap: 4px; */
   /* padding: 80px 16px 20px; */
@@ -1697,17 +1697,17 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* box-shadow: 0 0 20px var(--vn-ui-accent-bg); */
 }
 
-/* ══ 角色卡片背景滤镜 ══ */
+/* ══ 角色卡片背景濾鏡 ══ */
 .vns-strip:not([data-active="true"]) .vns-strip-bg {
-  /* filter: brightness(0.4) saturate(0.6); */  /* 深色主题 */
-  /* filter: brightness(0.85) saturate(0.8); */ /* 浅色主题 */
+  /* filter: brightness(0.4) saturate(0.6); */  /* 深色主題 */
+  /* filter: brightness(0.85) saturate(0.8); */ /* 淺色主題 */
 }
 .vns-strip[data-active="true"] .vns-strip-bg {
-  /* filter: brightness(0.7) saturate(0.9); */  /* 深色主题 */
-  /* filter: brightness(1) saturate(1); */      /* 浅色主题 */
+  /* filter: brightness(0.7) saturate(0.9); */  /* 深色主題 */
+  /* filter: brightness(1) saturate(1); */      /* 淺色主題 */
 }
 
-/* ══ 角色名/副标题 ══ */
+/* ══ 角色名/副標題 ══ */
 .vns-strip-name {
   /* color: rgba(255,255,255,0.9); */
   /* font-size: calc(16px*var(--app-text-scale,1)); */
@@ -1716,7 +1716,7 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* color: rgba(255,255,255,0.45); */
 }
 
-/* ══ 进入按钮 ══ */
+/* ══ 進入按鈕 ══ */
 .vns-enter {
   /* border: 1px solid var(--vn-ui-accent-dim); */
   /* background: var(--vn-ui-accent-bg); */
@@ -1724,27 +1724,27 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* border-radius: 24px; */
 }
 
-/* ══ 空状态 ══ */
+/* ══ 空狀態 ══ */
 .vns-empty {
   /* color: var(--vn-ui-text-dim); */
 }
 
-/* ══ 装饰光晕 ══ */
+/* ══ 裝飾光暈 ══ */
 .vns-shell::before,
 .vns-shell::after {
-  /* opacity: 0; */  /* 隐藏装饰 */
+  /* opacity: 0; */  /* 隱藏裝飾 */
 }
 
 /* ═══════════════════════════════
-   星图页面 (.vnc-*)
+   星圖頁面 (.vnc-*)
    ═══════════════════════════════ */
 
-/* ══ 星图页整体 ══ */
+/* ══ 星圖頁整體 ══ */
 .vnc-shell {
   /* background: var(--vn-bg); */
 }
 
-/* ══ 顶栏 ══ */
+/* ══ 頂欄 ══ */
 .vnc-btn {
   /* color: var(--vn-control-color); */
 }
@@ -1756,7 +1756,7 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* color: var(--vn-ui-text-dim); */
 }
 
-/* ══ 星图路径 ══ */
+/* ══ 星圖路徑 ══ */
 .vnc-path {
   /* stroke: var(--vn-ui-accent-dim); */
 }
@@ -1764,7 +1764,7 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* stroke: var(--vn-ui-border); */
 }
 
-/* ══ 星点节点 ══ */
+/* ══ 星點節點 ══ */
 .vnc-star-ring {
   /* border: 1px solid var(--vn-ui-border); */
 }
@@ -1772,7 +1772,7 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* background: linear-gradient(90deg, transparent, var(--vn-ui-accent-dim), transparent); */
 }
 
-/* ══ 章节标题 ══ */
+/* ══ 章節標題 ══ */
 .vnc-chapter-title {
   /* color: var(--vn-ui-text-bright); */
   /* letter-spacing: 0.1em; */
@@ -1781,14 +1781,14 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* color: var(--vn-ui-text-dim); */
 }
 
-/* ══ 操作按钮（播放/归档） ══ */
+/* ══ 操作按鈕（播放/歸檔） ══ */
 .vnc-action-btn {
   /* border: 1px solid var(--vn-ui-border); */
   /* background: var(--vn-ui-input); */
   /* color: var(--vn-ui-text-dim); */
 }
 
-/* ══ 新建章节 ══ */
+/* ══ 新建章節 ══ */
 .vnc-new {
   /* color: var(--vn-ui-text-dim); */
 }
@@ -1796,39 +1796,39 @@ export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)样式示例 ══�
   /* border: 1px dashed var(--vn-ui-border); */
 }
 
-/* ══ 星图装饰（星空粒子/星云） ══ */
+/* ══ 星圖裝飾（星空粒子/星雲） ══ */
 .vnc-shell::before,
 .vnc-shell::after {
-  /* opacity: 0; */  /* 隐藏星空装饰 */
+  /* opacity: 0; */  /* 隱藏星空裝飾 */
 }
 `;
 
 export const CALENDAR_CSS_EXAMPLE = `/* ══════════════════════════════════════════
-   日历页面自定义样式 — 焦糖奶茶主题
-   修改后点击「应用」即刻生效
-   清空全部内容应用即恢复默认
+   日曆頁面自定義樣式 — 焦糖奶茶主題
+   修改後點選「應用」即刻生效
+   清空全部內容應用即恢復預設
    ══════════════════════════════════════════ */
 
-/* ━━ 全部色彩变量 ━━ */
+/* ━━ 全部色彩變數 ━━ */
 .calendar-app-shell {
-  /* 页面底色 / 灰色块 / 弹层底色 */
+  /* 頁面底色 / 灰色塊 / 彈層底色 */
   --c-calendar-bg: #F7F0E6;
   --c-calendar-surface: #EDE2D2;
   --c-calendar-surface-2: #E2D4BF;
   --c-calendar-sheet: #FFFBF4;
-  /* 文字三级 */
+  /* 文字三級 */
   --c-calendar-ink: #453425;
   --c-calendar-sub: #94816C;
   --c-calendar-faint: #C8B8A2;
-  /* 今天强调色 */
+  /* 今天強調色 */
   --c-calendar-today: #C96F2E;
-  /* 选中态色块 */
+  /* 選中態色塊 */
   --c-calendar-sel-bg: #453425;
   --c-calendar-sel-fg: #FFF9F0;
-  /* 弹层遮罩 */
+  /* 彈層遮罩 */
   --c-calendar-scrim: rgba(69, 52, 37, 0.35);
 
-  /* 事件色板（每色一对：浅底 bg + 深字 fg） */
+  /* 事件色板（每色一對：淺底 bg + 深字 fg） */
   --c-calendar-ev-blue-bg: #D8E6EE;   --c-calendar-ev-blue-fg: #35617C;
   --c-calendar-ev-green-bg: #DEEBD2;  --c-calendar-ev-green-fg: #4C6B35;
   --c-calendar-ev-amber-bg: #F6E3C5;  --c-calendar-ev-amber-fg: #96601C;
@@ -1839,7 +1839,7 @@ export const CALENDAR_CSS_EXAMPLE = `/* ═════════════�
   --c-calendar-ev-lilac-bg: #EEDFEC;  --c-calendar-ev-lilac-fg: #8A4E80;
 }
 
-/* ━━ 顶栏 / 悬浮按钮 ━━ */
+/* ━━ 頂欄 / 懸浮按鈕 ━━ */
 .calendar-pill-btn,
 .calendar-icon-btn {
   /* border-radius: 12px; */
@@ -1848,12 +1848,12 @@ export const CALENDAR_CSS_EXAMPLE = `/* ═════════════�
   /* background: var(--c-calendar-today); */
 }
 
-/* ━━ 主人切换条 ━━ */
+/* ━━ 主人切換條 ━━ */
 .calendar-owner-chip {
   /* border-radius: 12px; */
 }
 
-/* ━━ 整页月历 ━━ */
+/* ━━ 整頁月曆 ━━ */
 .calendar-month-title strong {
   /* font-family: Georgia, "Songti SC", serif; */
 }
@@ -1861,36 +1861,36 @@ export const CALENDAR_CSS_EXAMPLE = `/* ═════════════�
   /* font-weight: 700; */
 }
 .calendar-month-lunar {
-  /* display: none; */  /* 隐藏农历小字 */
+  /* display: none; */  /* 隱藏農曆小字 */
 }
 .calendar-month-week {
-  /* border-top: none; */  /* 去掉周分隔线 */
+  /* border-top: none; */  /* 去掉周分隔線 */
 }
 
-/* ━━ 详情页周条 ━━ */
+/* ━━ 詳情頁周條 ━━ */
 .calendar-strip-bubble {
-  /* border-radius: 14px; */  /* 方圆选中块 */
+  /* border-radius: 14px; */  /* 方圓選中塊 */
 }
 .calendar-strip-range {
   /* background: var(--c-calendar-ev-blue-bg); */
 }
 
-/* ━━ 双日时间轴 ━━ */
+/* ━━ 雙日時間軸 ━━ */
 .calendar-tl-event {
   /* border-radius: 10px; */
   /* border-left-width: 5px; */
 }
 .calendar-tl-event span {
-  /* display: none; */  /* 只显示标题行 */
+  /* display: none; */  /* 只顯示標題行 */
 }
 .calendar-tl-headrow {
-  /* background: var(--c-calendar-surface); */  /* 列头版头行底色 */
+  /* background: var(--c-calendar-surface); */  /* 列頭版頭行底色 */
 }
 .calendar-tl-day-head b {
-  /* color: var(--c-calendar-sub); */  /* 列头日期文字 */
+  /* color: var(--c-calendar-sub); */  /* 列頭日期文字 */
 }
 
-/* ━━ 经期打卡行 ━━ */
+/* ━━ 經期打卡行 ━━ */
 .calendar-cycle-line {
   /* border-bottom: none; */
 }
@@ -1898,26 +1898,26 @@ export const CALENDAR_CSS_EXAMPLE = `/* ═════════════�
   /* background: var(--c-calendar-ev-violet-bg); color: var(--c-calendar-ev-violet-fg); */
 }
 
-/* ━━ 弹窗 ━━ */
+/* ━━ 彈窗 ━━ */
 .calendar-edit-modal {
   /* border-radius: 24px; */
 }`;
 
 export const MUSIC_CSS_EXAMPLE = `/* ══════════════════════════════════════════
-   音乐页面自定义样式 — 极光紫夜主题
-   （适配「夜光 Lumen」新版界面）
-   修改后点击「保存」即刻生效
-   清空全部内容保存即恢复默认
+   音樂頁面自定義樣式 — 極光紫夜主題
+   （適配「夜光 Lumen」新版介面）
+   修改後點選「儲存」即刻生效
+   清空全部內容儲存即恢復預設
    ══════════════════════════════════════════ */
 
-/* ━━ 全部色彩变量 ━━
-   注：桌面悬浮球(.music-float)与聊天小窗(.mini-app-window)
-   已独立为浅色配色，不受这里的变量影响 */
+/* ━━ 全部色彩變數 ━━
+   注：桌面懸浮球(.music-float)與聊天小窗(.mini-app-window)
+   已獨立為淺色配色，不受這裡的變數影響 */
 .music-app,
 .music-player {
-  /* 页面底色 */
+  /* 頁面底色 */
   --c-music-bg: #0c0a1a;
-  /* 背景渐变 · 5 层 */
+  /* 背景漸變 · 5 層 */
   --c-music-bg-mint: rgba(100, 60, 220, 0.35);
   --c-music-bg-cream: rgba(180, 80, 200, 0.2);
   --c-music-bg-lime: rgba(60, 120, 255, 0.2);
@@ -1926,34 +1926,34 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   /* 全屏播放器背景光 */
   --c-music-bg-glow: rgba(140, 80, 255, 0.15);
   --c-music-bg-mist: rgba(80, 40, 160, 0.15);
-  /* 玻璃面板 / 边框 / 不透明弹窗 / 极淡装饰 */
+  /* 玻璃面板 / 邊框 / 不透明彈窗 / 極淡裝飾 */
   --c-music-surface: rgba(255, 255, 255, 0.06);
   --c-music-surface-solid: rgba(255, 255, 255, 0.12);
   --c-music-panel: rgba(26, 20, 46, 0.96);
   --c-music-glass-dim: rgba(255, 255, 255, 0.06);
-  /* 文字 / 次级文字 / 纯白 */
+  /* 文字 / 次級文字 / 純白 */
   --c-music-white: #ffffff;
   --c-music-text: #e0d8f0;
   --c-music-accent: #b49de8;
   --c-music-accent-dim: rgba(180, 157, 232, 0.12);
-  /* 主强调色（红心/播放全部/榜单序号） */
+  /* 主強調色（紅心/播放全部/榜單序號） */
   --c-music-primary: #c86bff;
   --c-music-primary-dim: rgba(200, 107, 255, 0.14);
-  /* 发光歌词月光色 / 光晕 / 遮罩 / 红心 */
+  /* 發光歌詞月光色 / 光暈 / 遮罩 / 紅心 */
   --c-music-glowtext: #ead8ff;
   --c-music-gold: rgba(210, 170, 255, 0.4);
   --c-music-overlay: rgba(0, 0, 0, 0.5);
   --c-music-liked: #ff5c8a;
 }
 
-/* ━━ 页面整体 ━━ */
+/* ━━ 頁面整體 ━━ */
 .music-app {
-  /* 提示：想换背景图请优先用「设置→App页面背景」，
-     也可在这里强行覆盖： */
+  /* 提示：想換背景圖請優先用「設定→App頁面背景」，
+     也可在這裡強行覆蓋： */
   /* background-image: linear-gradient(135deg, #0c0a1a, #1a1030) !important; */
 }
 
-/* ━━ 底部区域（Tab栏+播放条 同一块玻璃） ━━ */
+/* ━━ 底部區域（Tab欄+播放條 同一塊玻璃） ━━ */
 .music-bottom-dock {
   background: rgba(16, 10, 30, 0.45);
   backdrop-filter: blur(28px) saturate(160%);
@@ -1962,20 +1962,20 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   font-size: calc(9.9px*var(--app-text-scale,1));
 }
 .music-tabbar-item[data-active] svg {
-  /* 选中Tab图标发光色 */
+  /* 選中Tab圖示發光色 */
   color: var(--c-music-primary);
   filter: drop-shadow(0 0 6px rgba(200, 107, 255, 0.5));
 }
 .music-now-bar-title {
   font-size: calc(11.7px*var(--app-text-scale,1));
 }
-/* 小鸟装饰 */
+/* 小鳥裝飾 */
 .music-bird {
-  /* opacity: 0; */ /* 隐藏小鸟 */
-  /* filter: hue-rotate(180deg); */ /* 变色 */
+  /* opacity: 0; */ /* 隱藏小鳥 */
+  /* filter: hue-rotate(180deg); */ /* 變色 */
 }
 
-/* ━━ 首页 ━━ */
+/* ━━ 首頁 ━━ */
 .music-greet-hello {
   font-size: calc(19.8px*var(--app-text-scale,1));
   letter-spacing: 0.02em;
@@ -1994,7 +1994,7 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   border-radius: 14px;
 }
 .music-rail-count {
-  /* 播放量角标 */
+  /* 播放量角標 */
   background: rgba(20, 8, 40, 0.5);
 }
 .music-chart-card {
@@ -2003,7 +2003,7 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   border: 1px solid var(--c-music-surface-solid);
 }
 .music-chart-track em {
-  /* 榜单前三序号颜色 */
+  /* 榜單前三序號顏色 */
   color: var(--c-music-primary);
 }
 .music-hot-rank[data-top] {
@@ -2030,7 +2030,7 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   color: var(--c-music-primary);
 }
 
-/* ━━ 歌单详情 ━━ */
+/* ━━ 歌單詳情 ━━ */
 .music-pl-hero-cover {
   border-radius: 16px;
 }
@@ -2038,20 +2038,20 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   font-size: calc(14.4px*var(--app-text-scale,1));
 }
 .music-pl-hero-tags span {
-  /* 标签胶囊 */
+  /* 標籤膠囊 */
 }
 .music-playlist-play-all {
-  /* 播放全部按钮渐变 */
+  /* 播放全部按鈕漸變 */
   background: linear-gradient(120deg, #a44bff, #ff5cd0);
   box-shadow: 0 8px 20px rgba(180, 80, 255, 0.3);
 }
 .music-pl-chip {
-  /* 收藏/评论胶囊 */
+  /* 收藏/評論膠囊 */
   border-radius: 999px;
 }
 
-/* ━━ 全屏播放页（现代封面态） ━━ */
-/* 封面取色光斑：想固定颜色可强制覆盖 */
+/* ━━ 全屏播放頁（現代封面態） ━━ */
+/* 封面取色光斑：想固定顏色可強制覆蓋 */
 .mp-blob-1 { /* background: rgba(140, 80, 255, 0.5) !important; */ }
 .mp-blob-2 { /* background: rgba(255, 92, 208, 0.35) !important; */ }
 .mp-blob-3 { /* background: rgba(60, 120, 255, 0.3) !important; */ }
@@ -2063,24 +2063,24 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   font-size: calc(17px*var(--app-text-scale,1));
 }
 .mp-lyric-peek {
-  /* 封面态底部歌词预览行 */
+  /* 封面態底部歌詞預覽行 */
 }
 
-/* ━━ 发光歌词 ━━ */
+/* ━━ 發光歌詞 ━━ */
 .mp-lyric-line {
   font-size: calc(15.3px*var(--app-text-scale,1));
   letter-spacing: 0.08em;
 }
 .mp-lyric-line[data-active] {
   font-size: calc(18.9px*var(--app-text-scale,1));
-  /* 发光颜色（三层光晕） */
+  /* 發光顏色（三層光暈） */
   text-shadow:
     0 0 10px rgba(240, 220, 255, 0.9),
     0 0 30px rgba(200, 140, 255, 0.6),
     0 0 66px rgba(160, 80, 255, 0.35);
 }
 
-/* ━━ 波形进度条 ━━ */
+/* ━━ 波形進度條 ━━ */
 .mp-wave i {
   /* 未播放波形 */
   background: rgba(200, 170, 255, 0.18);
@@ -2091,7 +2091,7 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   box-shadow: 0 0 6px rgba(220, 180, 255, 0.7);
 }
 .mp-wave i[data-head] {
-  /* 播放头 */
+  /* 播放頭 */
   box-shadow: 0 0 10px rgba(240, 220, 255, 0.95), 0 0 20px rgba(200, 120, 255, 0.7);
 }
 
@@ -2103,19 +2103,19 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   box-shadow: 0 10px 30px rgba(200, 140, 255, 0.2);
 }
 .mp-social-btn {
-  /* 喜欢/评论/分享胶囊 */
+  /* 喜歡/評論/分享膠囊 */
   border-radius: 999px;
 }
 .mp-social-btn[data-liked] {
   color: var(--c-music-liked);
 }
 
-/* ━━ 黑胶模式（右上角圆盘按钮切换） ━━ */
+/* ━━ 黑膠模式（右上角圓盤按鈕切換） ━━ */
 .music-player-vinyl {
   /* width: 240px; height: 240px; */
 }
 .music-player-vinyl-glow {
-  /* 唱片背后的光晕 */
+  /* 唱片背後的光暈 */
   background: radial-gradient(circle,
     rgba(180, 120, 255, 0.35) 0%, transparent 60%);
 }
@@ -2123,7 +2123,7 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   /* transform: rotate(-25deg); */ /* 休息角度 */
 }
 
-/* ━━ 评论区 ━━ */
+/* ━━ 評論區 ━━ */
 .mcmt-song {
   border-radius: 14px;
 }
@@ -2138,7 +2138,7 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   background: var(--c-music-primary);
 }
 
-/* ━━ 歌手主页 ━━ */
+/* ━━ 歌手主頁 ━━ */
 .mart-name {
   font-size: calc(21.6px*var(--app-text-scale,1));
 }
@@ -2146,9 +2146,9 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   color: var(--c-music-primary);
 }
 
-/* ━━ 我的页 · 头部 ━━ */
+/* ━━ 我的頁 · 頭部 ━━ */
 .music-mine-ava {
-  /* 头像光环（双层描边+投影） */
+  /* 頭像光環（雙層描邊+投影） */
   box-shadow: 0 0 0 2px rgba(220, 180, 255, 0.4), 0 0 0 6px rgba(180, 120, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35);
   /* width: 76px; height: 76px; */
 }
@@ -2156,35 +2156,35 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   font-size: calc(16.2px*var(--app-text-scale,1));
 }
 .music-mine-sig {
-  /* 签名 */
+  /* 簽名 */
   /* font-style: italic; */
 }
 .music-mine-stats b {
-  /* 关注/粉丝/等级 数字 */
+  /* 關注/粉絲/等級 數字 */
   color: var(--c-music-white);
 }
 .music-mine-chips button {
-  /* 最近/本地/歌单/设置 快捷块 */
+  /* 最近/本地/歌單/設定 快捷塊 */
   border-radius: 12px;
   background: var(--c-music-surface-solid);
 }
 
-/* ━━ 我的页 · 歌单横滑卡 ━━ */
+/* ━━ 我的頁 · 歌單橫滑卡 ━━ */
 .music-mine-cover-card {
   border-radius: 14px;
   /* flex-basis: 104px; height: 104px; */
 }
 
-/* ━━ 我的页 · 音乐/播客/笔记 tabs ━━ */
+/* ━━ 我的頁 · 音樂/播客/筆記 tabs ━━ */
 .music-mine-tabs button[data-active]::after {
-  /* 选中下划线颜色 */
+  /* 選中下劃線顏色 */
   background: var(--c-music-primary);
 }
 .music-mine-subtabs button[data-active] {
   color: var(--c-music-white);
 }
 
-/* ━━ 我的页 · 歌单/专辑/播客行 ━━ */
+/* ━━ 我的頁 · 歌單/專輯/播客行 ━━ */
 .music-mine-pl-row:active {
   background: var(--c-music-surface);
 }
@@ -2192,35 +2192,35 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   border-radius: 10px;
 }
 .music-mine-like-heart {
-  /* 我喜欢封面上的红心 */
+  /* 我喜歡封面上的紅心 */
   color: var(--c-music-liked);
 }
 .music-heart-btn {
-  /* 心动模式按钮 */
+  /* 心動模式按鈕 */
   background: linear-gradient(135deg, #c86bff, #ff5c8a);
 }
 
-/* ━━ 我的页 · 笔记（动态卡） ━━ */
+/* ━━ 我的頁 · 筆記（動態卡） ━━ */
 .music-mine-event-card {
   border-radius: 14px;
   background: var(--c-music-surface);
 }
 .music-mine-event-song {
-  /* 动态附带的歌曲行 */
+  /* 動態附帶的歌曲行 */
   background: var(--c-music-surface-solid);
 }
 
-/* ━━ 我的页 · 听歌周报卡 ━━ */
+/* ━━ 我的頁 · 聽歌週報卡 ━━ */
 .music-week-card {
   border-radius: 18px;
   /* background: linear-gradient(140deg, #241a3d, #16102a 70%); */
 }
 .music-week-bar i {
-  /* 柱状图颜色 */
+  /* 柱狀圖顏色 */
   background: linear-gradient(180deg, rgba(230, 210, 255, 0.9), rgba(180, 130, 255, 0.45));
 }
 
-/* ━━ 搜索页 ━━ */
+/* ━━ 搜尋頁 ━━ */
 .music-search-bar {
   border-radius: 20px;
 }
@@ -2228,7 +2228,7 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   font-size: calc(14px*var(--app-text-scale,1));
 }
 
-/* ━━ 空状态 / 浮动按钮 ━━ */
+/* ━━ 空狀態 / 浮動按鈕 ━━ */
 .music-empty {
   opacity: 0.4;
 }
@@ -2237,7 +2237,7 @@ export const MUSIC_CSS_EXAMPLE = `/* ══════════════�
   box-shadow: 0 4px 20px rgba(140, 80, 255, 0.3);
 }
 
-/* ━━ 弹窗 / 抽屉（底色由 --c-music-panel 控制） ━━ */
+/* ━━ 彈窗 / 抽屜（底色由 --c-music-panel 控制） ━━ */
 .music-settings-modal-dialog {
   border-radius: 24px;
 }

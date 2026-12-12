@@ -1,7 +1,7 @@
 // lib/mixology/storage.ts
-// 独家特调 · 本地存取：酒柜（材料）/ 特调方案 / 对局，全部走 kv-db。
-// 官方出厂件（基底/杯型）不落酒柜：按 id 从出厂工厂直读（人人可用、永远最新），
-// 在酒材页作为官方条目展示，吧台槽位选择时与酒柜材料并排可选。
+// 獨家特調 · 本地存取：酒櫃（材料）/ 特調方案 / 對局，全部走 kv-db。
+// 官方出廠件（基底/杯型）不落酒櫃：按 id 從出廠工廠直讀（人人可用、永遠最新），
+// 在酒材頁作為官方條目展示，吧檯槽位選擇時與酒櫃材料並排可選。
 
 import { kvGet, kvSet, registerKvMigration } from "../kv-db";
 import type {
@@ -41,12 +41,12 @@ registerKvMigration(PROFILE_KEY);
 registerKvMigration(CONNECTORS_KEY);
 
 /**
- * 酒柜被外部改写（小卷工具）后的广播事件：已打开的特调 App 据此重读列表。
- * App 自己的操作不用它——那些路径本来就会调 refresh。
+ * 酒櫃被外部改寫（小卷工具）後的廣播事件：已開啟的特調 App 據此重讀列表。
+ * App 自己的操作不用它——那些路徑本來就會調 refresh。
  */
 export const MIX_CABINET_UPDATED_EVENT = "mix-cabinet-updated";
 
-/** 官方件不可删除、不可改名（内容永远是当前出厂版） */
+/** 官方件不可刪除、不可改名（內容永遠是當前出廠版） */
 export const MIX_BUILTIN_IDS: readonly string[] = [
     MIX_BUILTIN_PREFACE_ID,
     MIX_BUILTIN_BASE_ID,
@@ -59,7 +59,7 @@ export function isMixBuiltinId(id: string): boolean {
     return MIX_BUILTIN_IDS.includes(id);
 }
 
-/** 出厂件工厂直读：不落库，每次现造，天然随版本更新 */
+/** 出廠件工廠直讀：不落庫，每次現造，天然隨版本更新 */
 export function listMixBuiltins(kind?: MixMaterialKind): MixMaterial[] {
     const factory: MixMaterial[] = [createBuiltinPreface(), createBuiltinBase(), createBuiltinGlass(), createBuiltinChecklist(), createBuiltinReader()];
     return kind ? factory.filter((m) => m.kind === kind) : factory;
@@ -85,12 +85,12 @@ function writeJson(key: string, value: unknown): void {
     kvSet(key, JSON.stringify(value));
 }
 
-// ---------- 创作者资料 ----------
+// ---------- 創作者資料 ----------
 
-/** 发布到酒材/配方页时用的署名与头像（都选填；名字留空时线上回退到账号昵称） */
+/** 釋出到酒材/配方頁時用的署名與頭像（都選填；名字留空時線上回退到賬號暱稱） */
 export type MixProfile = {
     name?: string;
-    /** 头像 dataURL（压缩后的小图） */
+    /** 頭像 dataURL（壓縮後的小圖） */
     avatar?: string;
 };
 
@@ -110,8 +110,8 @@ export function saveMixProfile(profile: MixProfile): void {
     });
 }
 
-// ---------- 连接器 ----------
-// 玩家自己的外部接口配置（地址与密钥）。不是材料：不进酒柜列表、不导出、不上大厅。
+// ---------- 聯結器 ----------
+// 玩家自己的外部介面配置（地址與金鑰）。不是材料：不進酒櫃列表、不匯出、不上大廳。
 
 export const MIX_CONNECTORS_UPDATED_EVENT = "mix-connectors-updated";
 
@@ -133,7 +133,7 @@ export function loadMixConnectors(): MixConnector[] {
         .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** 机括按名字找连接器；同名只会有一件（保存时按名字去重） */
+/** 機括按名字找聯結器；同名只會有一件（儲存時按名字去重） */
 export function findMixConnector(name: string): MixConnector | null {
     const key = name.trim().toLowerCase();
     return loadMixConnectors().find((c) => c.name === key) ?? null;
@@ -143,7 +143,7 @@ function broadcastConnectors(): void {
     if (typeof window !== "undefined") window.dispatchEvent(new Event(MIX_CONNECTORS_UPDATED_EVENT));
 }
 
-/** 新增或覆盖（id 相同即覆盖；改成已有的名字会顶掉同名那件） */
+/** 新增或覆蓋（id 相同即覆蓋；改成已有的名字會頂掉同名那件） */
 export function saveMixConnector(connector: MixConnector): void {
     const name = connector.name.trim().toLowerCase();
     const list = loadMixConnectors().filter((c) => c.id !== connector.id && c.name !== name);
@@ -157,12 +157,12 @@ export function deleteMixConnector(id: string): void {
     broadcastConnectors();
 }
 
-// ---------- 酒柜（材料） ----------
+// ---------- 酒櫃（材料） ----------
 
 export function loadMixCabinet(): MixMaterial[] {
     const stored = readJson<MixMaterial[]>(CABINET_KEY, []);
     const list = Array.isArray(stored) ? stored : [];
-    // 迁移：老版本把出厂件种进了酒柜——现在出厂件工厂直读、酒材页展示，从柜里剔掉
+    // 遷移：老版本把出廠件種進了酒櫃——現在出廠件工廠直讀、酒材頁展示，從櫃裡剔掉
     const next = list.filter((m) => !isMixBuiltinId(m.id));
     if (next.length !== list.length) writeJson(CABINET_KEY, next);
     return next;
@@ -174,7 +174,7 @@ export function listMixMaterials(kind: MixMaterialKind): MixMaterial[] {
         .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-/** 吧台/对局的槽位候选：官方出厂件在前 + 酒柜材料在后 */
+/** 吧檯/對局的槽位候選：官方出廠件在前 + 酒櫃材料在後 */
 export function listMixPickables(kind: MixMaterialKind): MixMaterial[] {
     return [...listMixBuiltins(kind), ...listMixMaterials(kind)];
 }
@@ -183,13 +183,13 @@ export function getMixMaterial(id: string): MixMaterial | null {
     return getMixBuiltin(id) ?? loadMixCabinet().find((m) => m.id === id) ?? null;
 }
 
-/** 新增或整体覆盖一件材料（id 相同即覆盖） */
+/** 新增或整體覆蓋一件材料（id 相同即覆蓋） */
 export function saveMixMaterial(material: MixMaterial): void {
     const list = loadMixCabinet();
     const idx = list.findIndex((m) => m.id === material.id);
     const stamped = { ...material, updatedAt: Date.now() };
-    // 只有角色卡收封面：其余种类的列表海报由渲染缩样自动生成，
-    // 老材料/导入文件残留的 cover 在落库这道总闸口洗掉，不再跟着材料到处走
+    // 只有角色卡收封面：其餘種類的列表海報由渲染縮樣自動生成，
+    // 老材料/匯入檔案殘留的 cover 在落庫這道總閘口洗掉，不再跟著材料到處走
     if (stamped.kind !== "character") delete (stamped as { cover?: string }).cover;
     if (idx >= 0) list[idx] = stamped;
     else list.push(stamped);
@@ -197,8 +197,8 @@ export function saveMixMaterial(material: MixMaterial): void {
 }
 
 /**
- * 云端同步成功后的记账：写 publishedId 并把 publishedAt 对齐当前 updatedAt。
- * 不能走 saveMixMaterial（它会重打 updatedAt，材料就永远显示"有未上架修改"）。
+ * 雲端同步成功後的記賬：寫 publishedId 並把 publishedAt 對齊當前 updatedAt。
+ * 不能走 saveMixMaterial（它會重打 updatedAt，材料就永遠顯示"有未上架修改"）。
  */
 export function markMixMaterialSynced(id: string, publishedId: string): void {
     const list = loadMixCabinet();
@@ -209,15 +209,15 @@ export function markMixMaterialSynced(id: string, publishedId: string): void {
 }
 
 /**
- * 按云端条目 id 反查本地件。
- * 用在「把自己发布的作品拉回本地」：柜里已经有关联着这条云端条目的原件时，
- * 直接用那一件，不要再拉一份出来变成两件同名材料。
+ * 按雲端條目 id 反查本地件。
+ * 用在「把自己釋出的作品拉回本地」：櫃裡已經有關聯著這條雲端條目的原件時，
+ * 直接用那一件，不要再拉一份出來變成兩件同名材料。
  */
 export function findMixMaterialByPublishedId(cloudId: string): MixMaterial | null {
     return loadMixCabinet().find((m) => m.publishedId === cloudId) ?? null;
 }
 
-/** 云端条目已下架/丢失时清掉本地的发布关联，回到"未上架"态 */
+/** 雲端條目已下架/丟失時清掉本地的釋出關聯，回到"未上架"態 */
 export function clearMixMaterialPublished(id: string): void {
     const list = loadMixCabinet();
     const idx = list.findIndex((m) => m.id === id);
@@ -227,7 +227,7 @@ export function clearMixMaterialPublished(id: string): void {
     writeJson(CABINET_KEY, list);
 }
 
-/** 删除材料（官方件拒删）。返回是否真的删了。 */
+/** 刪除材料（官方件拒刪）。返回是否真的刪了。 */
 export function deleteMixMaterial(id: string): boolean {
     if (isMixBuiltinId(id)) return false;
     const list = loadMixCabinet();
@@ -237,9 +237,9 @@ export function deleteMixMaterial(id: string): boolean {
     return true;
 }
 
-// ---------- 特调方案 ----------
+// ---------- 特調方案 ----------
 
-/** 早期一格只放一件、槽位存的是材料 id 字符串；读盘时统一成新形状（有序清单） */
+/** 早期一格只放一件、槽位存的是材料 id 字串；讀盤時統一成新形狀（有序清單） */
 function migrateRecipeSlots<T extends { slots?: unknown }>(item: T): T {
     return { ...item, slots: normalizeMixSlots(item.slots as never) };
 }
@@ -269,7 +269,7 @@ export function deleteMixRecipe(id: string): void {
     writeJson(RECIPES_KEY, list.filter((r) => r.id !== id));
 }
 
-/** 同 markMixMaterialSynced：配方云端同步成功后的记账 */
+/** 同 markMixMaterialSynced：配方雲端同步成功後的記賬 */
 export function markMixRecipeSynced(id: string, publishedId: string): void {
     const list = readJson<MixRecipe[]>(RECIPES_KEY, []);
     const idx = list.findIndex((r) => r.id === id);
@@ -278,12 +278,12 @@ export function markMixRecipeSynced(id: string, publishedId: string): void {
     writeJson(RECIPES_KEY, list);
 }
 
-/** 同 findMixMaterialByPublishedId：按云端条目 id 反查本地配方 */
+/** 同 findMixMaterialByPublishedId：按雲端條目 id 反查本地配方 */
 export function findMixRecipeByPublishedId(cloudId: string): MixRecipe | null {
     return loadMixRecipes().find((r) => r.publishedId === cloudId) ?? null;
 }
 
-/** 云端配方条目已下架/丢失时清掉本地发布关联 */
+/** 雲端配方條目已下架/丟失時清掉本地釋出關聯 */
 export function clearMixRecipePublished(id: string): void {
     const list = readJson<MixRecipe[]>(RECIPES_KEY, []);
     const idx = list.findIndex((r) => r.id === id);
@@ -294,8 +294,8 @@ export function clearMixRecipePublished(id: string): void {
 }
 
 /**
- * 按云端条目 id 反查本地件并清掉发布关联——在「我的发布」里下架成功后调用，
- * 让酒柜/配方列表的「已上架」徽章立刻消失，而不是等下次更新时撞 404。
+ * 按雲端條目 id 反查本地件並清掉髮布關聯——在「我的釋出」裡下架成功後呼叫，
+ * 讓酒櫃/配方列表的「已上架」徽章立刻消失，而不是等下次更新時撞 404。
  */
 export function clearMixPublishedByCloudId(type: "material" | "recipe", cloudId: string): void {
     if (type === "material") {
@@ -307,12 +307,12 @@ export function clearMixPublishedByCloudId(type: "material" | "recipe", cloudId:
     }
 }
 
-// ---------- 对局 ----------
+// ---------- 對局 ----------
 
 export function loadMixSessions(): MixSession[] {
     const stored = readJson<MixSession[]>(SESSIONS_KEY, []);
     return (Array.isArray(stored) ? stored : [])
-        // 对局里存的是开局时的方案快照，同样要迁
+        // 對局裡存的是開局時的方案快照，同樣要遷
         .map((session) => ({ ...session, recipe: migrateRecipeSlots(session.recipe) }))
         .sort((a, b) => b.updatedAt - a.updatedAt);
 }
@@ -336,9 +336,9 @@ export function deleteMixSession(id: string): void {
 }
 
 /**
- * 按方案槽位取材料实体（出厂件走工厂直读）。一格可能叠了多件，按顺序全部取出；
- * 取不到的（材料被删）静默跳过并记进 missing。这里不判生效条件——条件要看对局现场，
- * 由引擎在装配前逐条判定。
+ * 按方案槽位取材料實體（出廠件走工廠直讀）。一格可能疊了多件，按順序全部取出；
+ * 取不到的（材料被刪）靜默跳過並記進 missing。這裡不判生效條件——條件要看對局現場，
+ * 由引擎在裝配前逐條判定。
  */
 export function resolveMixRecipeMaterials(
     recipe: MixRecipe,

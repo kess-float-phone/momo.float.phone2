@@ -37,7 +37,7 @@ export async function triggerDeleteFriendReaction(characterId: string): Promise<
     const char = chars.find(c => c.id === characterId);
     if (!char) return;
 
-    const userName = resolveUserIdentity(characterId, "chat")?.name ?? "用户";
+    const userName = resolveUserIdentity(characterId, "chat")?.name ?? "使用者";
 
     // Find the session (still exists after contact removal)
     const sessions = loadChatSessions();
@@ -48,7 +48,7 @@ export async function triggerDeleteFriendReaction(characterId: string): Promise<
     pushChatMessage({
         sessionId: session.id,
         role: "system",
-        content: `${char.name}已被${userName}删除好友`,
+        content: `${char.name}已被${userName}刪除好友`,
     });
 
     // Call LLM for AI reaction
@@ -64,7 +64,7 @@ export async function triggerRejectReaction(characterId: string): Promise<void> 
     const char = chars.find(c => c.id === characterId);
     if (!char) return;
 
-    const userName = resolveUserIdentity(characterId, "chat")?.name ?? "用户";
+    const userName = resolveUserIdentity(characterId, "chat")?.name ?? "使用者";
     const latest = getLatestRequestForCharacter(characterId);
     const currentRound = latest?.round ?? 1;
 
@@ -78,7 +78,7 @@ export async function triggerRejectReaction(characterId: string): Promise<void> 
     pushChatMessage({
         sessionId: session.id,
         role: "system",
-        content: `${userName}拒绝了${char.name}的好友申请`,
+        content: `${userName}拒絕了${char.name}的好友申請`,
     });
 
     // Call LLM for next round
@@ -95,7 +95,7 @@ export async function handleAcceptFriendRequest(
 ): Promise<ChatSession> {
     const chars = loadCharacters();
     const char = chars.find(c => c.id === characterId);
-    const userName = resolveUserIdentity(characterId, "chat")?.name ?? "用户";
+    const userName = resolveUserIdentity(characterId, "chat")?.name ?? "使用者";
 
     // Re-add to contacts
     addChatContact(characterId);
@@ -107,7 +107,7 @@ export async function handleAcceptFriendRequest(
     pushChatMessage({
         sessionId: session.id,
         role: "system",
-        content: `${userName}通过了${char?.name ?? "角色"}的好友申请`,
+        content: `${userName}通過了${char?.name ?? "角色"}的好友申請`,
     });
 
     // Clean up friend requests for this character
@@ -145,7 +145,7 @@ async function generateAndStoreFriendRequest(
             id: "virtual_round_hint",
             sessionId: session.id,
             role: "system" as const,
-            content: `这是你第${round}次做出反应，你最多有${MAX_ROUNDS}次机会。`,
+            content: `這是你第${round}次做出反應，你最多有${MAX_ROUNDS}次機會。`,
             status: "sent" as const,
             createdAt: new Date().toISOString(),
         }];
@@ -156,7 +156,7 @@ async function generateAndStoreFriendRequest(
             { appId: "add_friend" as ContentAppId },
         ));
 
-        // Parse AI response: look for [添加好友]message or 放弃
+        // Parse AI response: look for [新增好友]message or 放棄
         const parsed = parseAddFriendResponse(aiResponse);
 
         if (parsed.action === "abandon") {
@@ -168,13 +168,13 @@ async function generateAndStoreFriendRequest(
         if (parsed.action === "add" && parsed.message) {
             const chars = loadCharacters();
             const char = chars.find(c => c.id === characterId);
-            const userName = resolveUserIdentity(characterId, "chat")?.name ?? "用户";
+            const userName = resolveUserIdentity(characterId, "chat")?.name ?? "使用者";
 
             // Record the friend request in chat history (enters short-term memory)
             pushChatMessage({
                 sessionId: session.id,
                 role: "system",
-                content: `${char?.name ?? "角色"}向${userName}发起了好友申请，备注：${parsed.message}`,
+                content: `${char?.name ?? "角色"}向${userName}發起了好友申請，備註：${parsed.message}`,
             });
 
             // Store the friend request
@@ -188,21 +188,21 @@ async function generateAndStoreFriendRequest(
 }
 
 function parseAddFriendResponse(text: string): { action: "add" | "abandon"; message?: string } {
-    // Match [添加好友]message content
-    const addMatch = text.match(/\[添加好友\]([\s\S]*?)(?:\[\/添加好友\]|$)/);
+    // Match [新增好友]message content
+    const addMatch = text.match(/\[新增好友\]([\s\S]*?)(?:\[\/新增好友\]|$)/);
     if (addMatch) {
         return { action: "add", message: addMatch[1].trim() };
     }
 
-    // Check for 放弃 keyword
-    if (text.includes("放弃")) {
+    // Check for 放棄 keyword
+    if (text.includes("放棄")) {
         return { action: "abandon" };
     }
 
     // Fallback: if the response doesn't match either format, treat entire response as friend request
     // (AI didn't follow format strictly)
     const cleaned = text
-        .replace(/\[内心\][\s\S]*?\[\/内心\]/g, "")
+        .replace(/\[內心\][\s\S]*?\[\/內心\]/g, "")
         .replace(/\[好感度[^\]]*\]/g, "")
         .replace(/\[[^\]]*值[^\]]*\]/g, "")
         .trim();

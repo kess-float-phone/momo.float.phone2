@@ -113,14 +113,14 @@ export default function MiniAppWindow({
                 {title && <span className="mini-app-title">{title}</span>}
                 <div className="mini-app-titlebar-btns">
                     {onExpand && (
-                        <button className="mini-app-btn" onClick={onExpand} title="展开">
+                        <button className="mini-app-btn" onClick={onExpand} title="展開">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                                 <polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" />
                                 <line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" />
                             </svg>
                         </button>
                     )}
-                    <button className="mini-app-btn" onClick={onClose} title="关闭">
+                    <button className="mini-app-btn" onClick={onClose} title="關閉">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                             <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
                         </svg>

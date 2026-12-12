@@ -1,8 +1,8 @@
 "use client";
 
-// 聊天插件管理页：安装（粘贴/选文件）/ 启停 / 设置 / 卸载 / 错误日志 / 安全模式。
-// 入口：聊天设置 →「扩展插件」。UI 使用 app 统一的 page-menu / menu-group / menu-item 设计语言。
-// 方案 B（无沙箱直接执行）：安装非官方来源插件前给一次明确的风险确认。
+// 聊天外掛管理頁：安裝（貼上/選檔案）/ 啟停 / 設定 / 解除安裝 / 錯誤日誌 / 安全模式。
+// 入口：聊天設定 →「擴充套件外掛」。UI 使用 app 統一的 page-menu / menu-group / menu-item 設計語言。
+// 方案 B（無沙箱直接執行）：安裝非官方來源外掛前給一次明確的風險確認。
 
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight, ChevronUp, FileText, Puzzle, ScrollText, Settings2, Download } from "lucide-react";
@@ -24,7 +24,7 @@ import { getChatPluginRuntime, isChatPluginSafeMode, setChatPluginSafeMode } fro
 import { ChatPluginSlot } from "@/components/chat/chat-plugin-slot";
 import { CHAT_PLUGIN_FULL_DOC } from "@/lib/chat-plugin-docs";
 
-const INSTALL_WARNING = "插件将与应用本身拥有相同的能力（包括访问你的 API 配置与全部聊天数据）。只安装你信任来源的插件。确认安装吗？";
+const INSTALL_WARNING = "外掛將與應用本身擁有相同的能力（包括訪問你的 API 配置與全部聊天資料）。只安裝你信任來源的外掛。確認安裝嗎？";
 
 function iconWrap(color: string) {
     return { background: `color-mix(in srgb, ${color} 15%, transparent)`, color } as const;
@@ -41,7 +41,7 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [updateHint, setUpdateHint] = useState<{ id: string; ok: boolean; text: string } | null>(null);
     const [updating, setUpdating] = useState(false);
-    /** 隐藏文件选择框当前服务的目标："import"（导入面板）或某个插件 id（更新） */
+    /** 隱藏檔案選擇框當前服務的目標："import"（匯入面板）或某個外掛 id（更新） */
     const fileTargetRef = useRef<string>("import");
     const [settingsOpenId, setSettingsOpenId] = useState<string | null>(null);
     const [docCopied, setDocCopied] = useState(false);
@@ -91,11 +91,11 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                 setHint({
                     ok: true,
                     text: result.upgraded
-                        ? `已升级「${result.name}」${vers}，配置与数据已保留`
-                        : `已安装「${result.name}」`,
+                        ? `已升級「${result.name}」${vers}，配置與資料已保留`
+                        : `已安裝「${result.name}」`,
                 });
             } else {
-                setHint({ ok: false, text: result.error || "安装失败" });
+                setHint({ ok: false, text: result.error || "安裝失敗" });
             }
         } finally {
             setInstalling(false);
@@ -115,7 +115,7 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
         if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
-    /** 就地更新：同 id 覆盖安装（配置与数据保留），并校验源码 id 与本插件一致 */
+    /** 就地更新：同 id 覆蓋安裝（配置與資料保留），並校驗原始碼 id 與本外掛一致 */
     const handleUpdate = async (id: string, code: string) => {
         if (!code.trim()) return;
         if (!window.confirm(INSTALL_WARNING)) return;
@@ -126,10 +126,10 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                 const vers = result.fromVersion && result.toVersion && result.fromVersion !== result.toVersion
                     ? ` v${result.fromVersion} → v${result.toVersion}`
                     : "";
-                setUpdateHint({ id, ok: true, text: `已更新${vers}，配置与数据已保留` });
+                setUpdateHint({ id, ok: true, text: `已更新${vers}，配置與資料已保留` });
                 window.setTimeout(() => setUpdateHint(cur => (cur?.id === id && cur.ok ? null : cur)), 5000);
             } else {
-                setUpdateHint({ id, ok: false, text: result.error || "更新失败" });
+                setUpdateHint({ id, ok: false, text: result.error || "更新失敗" });
             }
         } finally {
             setUpdating(false);
@@ -147,14 +147,14 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
 
     const pluginErrors = (pluginId: string) => errors.filter(e => e.pluginId === pluginId && e.level === "error").length;
     const statusText = safeMode
-        ? "安全模式 · 插件全部未加载"
+        ? "安全模式 · 外掛全部未載入"
         : runtimeState.started
-            ? `运行时已启动 · ${runtimeState.activeIds.length} 个插件运行中`
-            : "运行时启动中…";
+            ? `執行時已啟動 · ${runtimeState.activeIds.length} 個外掛執行中`
+            : "執行時啟動中…";
     const statusColor = safeMode ? "#f59e0b" : runtimeState.started ? "var(--c-success)" : "var(--c-icon)";
 
     return (
-        <PageShell title="扩展插件" onBack={onBack} className="absolute inset-0 z-[100]">
+        <PageShell title="擴充套件外掛" onBack={onBack} className="absolute inset-0 z-[100]">
             <div className="page-menu" style={{ paddingBottom: 40 }}>
 
                 {/* 安全模式 */}
@@ -165,23 +165,23 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                 <AlertTriangle size={17} strokeWidth={1.8} />
                             </div>
                             <div className="menu-label-group">
-                                <span className="menu-label">安全模式已开启</span>
-                                <span className="menu-desc">所有插件已跳过加载。先禁用有问题的插件，再退出安全模式。</span>
+                                <span className="menu-label">安全模式已開啟</span>
+                                <span className="menu-desc">所有外掛已跳過載入。先停用有問題的外掛，再退出安全模式。</span>
                             </div>
                         </div>
                         <button
                             className="menu-item"
-                            onClick={() => { setChatPluginSafeMode(false); setSafeMode(false); setHint({ ok: true, text: "已退出安全模式，刷新页面后插件恢复加载" }); }}
+                            onClick={() => { setChatPluginSafeMode(false); setSafeMode(false); setHint({ ok: true, text: "已退出安全模式，重新整理頁面後外掛恢復載入" }); }}
                         >
-                            <div className="menu-label-group"><span className="menu-label" style={{ color: "#f59e0b" }}>退出安全模式（刷新后生效）</span></div>
+                            <div className="menu-label-group"><span className="menu-label" style={{ color: "#f59e0b" }}>退出安全模式（重新整理後生效）</span></div>
                             <div className="menu-right"><ChevronRight size={16} /></div>
                         </button>
                     </div>
                 )}
 
-                {/* 已安装插件 */}
+                {/* 已安裝外掛 */}
                 <div>
-                    <div className="settings-menu-section-title">已安装插件</div>
+                    <div className="settings-menu-section-title">已安裝外掛</div>
                     <span className="menu-desc" style={{ margin: "6px 8px 12px", display: "flex", alignItems: "center", gap: 6 }}>
                         <span style={{ width: 7, height: 7, borderRadius: 999, background: statusColor, flex: "0 0 auto" }} />
                         {statusText}
@@ -192,8 +192,8 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                             <div className="ui-empty">
                                 <Puzzle size={30} strokeWidth={1.2} />
                                 <div>
-                                    <div style={{ color: "var(--c-text-title)" }}>还没有安装插件</div>
-                                    <div style={{ marginTop: 4, opacity: 0.8 }}>插件可以拦截聊天管线、注入提示词、自由渲染界面——玩法由你创造</div>
+                                    <div style={{ color: "var(--c-text-title)" }}>還沒有安裝外掛</div>
+                                    <div style={{ marginTop: 4, opacity: 0.8 }}>外掛可以攔截聊天管線、注入提示詞、自由渲染介面——玩法由你創造</div>
                                 </div>
                             </div>
                         </div>
@@ -207,7 +207,7 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                 const notRunning = p.enabled && !safeMode && !running;
                                 return (
                                     <div className="menu-group" key={p.manifest.id}>
-                                        {/* 头部 */}
+                                        {/* 頭部 */}
                                         <div className="menu-item" style={{ cursor: "default", alignItems: "flex-start" }}>
                                             <div className="menu-icon" style={iconWrap("#8b5cf6")}>
                                                 <Puzzle size={17} strokeWidth={1.6} />
@@ -217,10 +217,10 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                                     {p.manifest.name}
                                                     {p.manifest.version && <span style={{ opacity: 0.5, fontWeight: 400, marginLeft: 6 }}>v{p.manifest.version}</span>}
                                                     {p.manifest.author && <span style={{ opacity: 0.5, fontWeight: 400, marginLeft: 6 }}>{p.manifest.author}</span>}
-                                                    {notRunning && <span style={{ color: "var(--c-danger)", fontWeight: 400, marginLeft: 6 }}>未运行</span>}
+                                                    {notRunning && <span style={{ color: "var(--c-danger)", fontWeight: 400, marginLeft: 6 }}>未執行</span>}
                                                 </span>
                                                 {p.manifest.description && <span className="menu-desc">{p.manifest.description}</span>}
-                                                {!!p.manifest.permissions?.length && <span className="menu-desc" style={{ opacity: 0.6 }}>声明用途：{p.manifest.permissions.join("、")}</span>}
+                                                {!!p.manifest.permissions?.length && <span className="menu-desc" style={{ opacity: 0.6 }}>宣告用途：{p.manifest.permissions.join("、")}</span>}
                                             </div>
                                             <div className="menu-right" style={{ gap: 8 }}>
                                                 {hasSettings && (
@@ -228,7 +228,7 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                                         className="ui-btn ui-btn-ghost"
                                                         style={{ padding: 6 }}
                                                         onClick={() => setSettingsOpenId(settingsOpen ? null : p.manifest.id)}
-                                                        aria-label="插件设置"
+                                                        aria-label="外掛設定"
                                                     >
                                                         <Settings2 size={17} strokeWidth={1.6} />
                                                     </button>
@@ -237,7 +237,7 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                             </div>
                                         </div>
 
-                                        {/* 静态设置表单 */}
+                                        {/* 靜態設定表單 */}
                                         {settingsOpen && hasSettings && (
                                             <div style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: 14, borderTop: "1px solid color-mix(in srgb, var(--c-card-border) 20%, transparent)" }}>
                                                 {p.manifest.settings!.map(field => (
@@ -251,14 +251,14 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                             </div>
                                         )}
 
-                                        {/* 插件自绘设置区（settings.section 坑位）——归属到本插件卡片 */}
+                                        {/* 外掛自繪設定區（settings.section 坑位）——歸屬到本外掛卡片 */}
                                         <ChatPluginSlot
                                             name="settings.section"
                                             pluginId={p.manifest.id}
                                             className="chat-plugin-settings-section"
                                         />
 
-                                        {/* 更新/卸载的行内提示 */}
+                                        {/* 更新/解除安裝的行內提示 */}
                                         {updateHint?.id === p.manifest.id && (
                                             <div style={{ padding: "10px 16px 0" }}>
                                                 <span className="menu-desc" style={{ color: updateHint.ok ? "var(--c-success)" : "var(--c-danger)" }}>{updateHint.text}</span>
@@ -266,11 +266,11 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                         )}
                                         {confirmDeleteId === p.manifest.id && (
                                             <div style={{ padding: "10px 16px 0" }}>
-                                                <span className="menu-desc" style={{ color: "var(--c-danger)" }}>卸载将清除该插件的配置与数据；只是升级请点「更新」，配置会保留</span>
+                                                <span className="menu-desc" style={{ color: "var(--c-danger)" }}>解除安裝將清除該外掛的配置與資料；只是升級請點「更新」，配置會保留</span>
                                             </div>
                                         )}
 
-                                        {/* 底部：更新 + 卸载，双按钮撑满一排。更新 = 直接选新版 .js 文件 */}
+                                        {/* 底部：更新 + 解除安裝，雙按鈕撐滿一排。更新 = 直接選新版 .js 檔案 */}
                                         <div style={{ display: "flex", gap: 10, padding: "12px 16px 14px" }}>
                                             <button
                                                 className="ui-btn ui-btn-outline"
@@ -290,7 +290,7 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                                 onClick={() => handleDelete(p.manifest.id)}
                                                 onBlur={() => setConfirmDeleteId(null)}
                                             >
-                                                {confirmDeleteId === p.manifest.id ? "确认卸载" : "卸载"}
+                                                {confirmDeleteId === p.manifest.id ? "確認解除安裝" : "解除安裝"}
                                             </button>
                                         </div>
                                     </div>
@@ -300,15 +300,15 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                     )}
                 </div>
 
-                {/* 安装 */}
+                {/* 安裝 */}
                 <div>
-                    <div className="settings-menu-section-title">安装插件</div>
+                    <div className="settings-menu-section-title">安裝外掛</div>
                     <div className="menu-group" style={{ marginTop: 10 }}>
                         <button className="menu-item" disabled={installing} onClick={() => { setHint(null); handlePickFile(); }}>
                             <div className="menu-icon" style={iconWrap("#38bdf8")}>
                                 <Download size={17} strokeWidth={1.6} />
                             </div>
-                            <div className="menu-label-group"><span className="menu-label">{installing ? "安装中…" : "导入插件"}</span><span className="menu-desc">选择 .js 插件文件</span></div>
+                            <div className="menu-label-group"><span className="menu-label">{installing ? "安裝中…" : "匯入外掛"}</span><span className="menu-desc">選擇 .js 外掛檔案</span></div>
                             <div className="menu-right"><ChevronRight size={16} /></div>
                         </button>
                         {hint && (
@@ -320,24 +320,24 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                     </div>
                 </div>
 
-                {/* 运行日志 */}
+                {/* 執行日誌 */}
                 <div>
-                    <div className="settings-menu-section-title">运行日志</div>
+                    <div className="settings-menu-section-title">執行日誌</div>
                     <div className="menu-group" style={{ marginTop: 10 }}>
                         <button className="menu-item" onClick={() => setShowErrors(v => !v)}>
                             <div className="menu-icon" style={iconWrap("#94a3b8")}>
                                 <ScrollText size={17} strokeWidth={1.6} />
                             </div>
-                            <div className="menu-label-group"><span className="menu-label">运行日志</span></div>
+                            <div className="menu-label-group"><span className="menu-label">執行日誌</span></div>
                             <div className="menu-right">
-                                {errors.length > 0 && <span className="menu-desc mr-1">{errors.length} 条</span>}
+                                {errors.length > 0 && <span className="menu-desc mr-1">{errors.length} 條</span>}
                                 {showErrors ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                             </div>
                         </button>
                         {showErrors && (
                             <div style={{ padding: "0 16px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
                                 {errors.length === 0 ? (
-                                    <span className="menu-desc">暂无日志</span>
+                                    <span className="menu-desc">暫無日誌</span>
                                 ) : (
                                     <>
                                         <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 256, overflowY: "auto" }}>
@@ -348,7 +348,7 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                                 </div>
                                             ))}
                                         </div>
-                                        <button className="ui-btn ui-btn-ghost" style={{ alignSelf: "flex-start", padding: "6px 12px" }} onClick={() => clearChatPluginErrors()}>清空日志</button>
+                                        <button className="ui-btn ui-btn-ghost" style={{ alignSelf: "flex-start", padding: "6px 12px" }} onClick={() => clearChatPluginErrors()}>清空日誌</button>
                                     </>
                                 )}
                             </div>
@@ -356,22 +356,22 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                     </div>
                 </div>
 
-                {/* 制作说明 */}
+                {/* 製作說明 */}
                 <div>
-                    <div className="settings-menu-section-title">制作说明</div>
+                    <div className="settings-menu-section-title">製作說明</div>
                     <div className="menu-group" style={{ marginTop: 10 }}>
                         <button className="menu-item" onClick={() => setShowGuide(v => !v)}>
                             <div className="menu-icon" style={iconWrap("#f472b6")}>
                                 <FileText size={17} strokeWidth={1.6} />
                             </div>
-                            <div className="menu-label-group"><span className="menu-label">开发文档</span><span className="menu-desc">复制给 AI 代写插件</span></div>
+                            <div className="menu-label-group"><span className="menu-label">開發文件</span><span className="menu-desc">複製給 AI 代寫外掛</span></div>
                             <div className="menu-right">{showGuide ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</div>
                         </button>
                         {showGuide && (
                             <div style={{ padding: "0 16px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
                                 <p className="menu-desc" style={{ lineHeight: 1.6 }}>
-                                    不会写代码？把下面这份完整文档发给任意 AI，描述你想要的玩法，让它生成插件代码回来安装。
-                                    同 id 重复安装视为升级覆盖（保留设置）；插件报错自动记入运行日志，连续失败 5 次自动禁用。
+                                    不會寫程式碼？把下面這份完整文件發給任意 AI，描述你想要的玩法，讓它生成外掛程式碼回來安裝。
+                                    同 id 重複安裝視為升級覆蓋（保留設定）；外掛報錯自動記入執行日誌，連續失敗 5 次自動停用。
                                 </p>
                                 <textarea
                                     className="ui-textarea"
@@ -379,10 +379,10 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                     rows={18}
                                     readOnly
                                     spellCheck={false}
-                                    aria-label="插件开发文档全文"
+                                    aria-label="外掛開發文件全文"
                                     style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11.5, lineHeight: 1.55 }}
                                 />
-                                <button className="ui-btn ui-btn-primary" onClick={handleCopyDoc}>{docCopied ? "已复制 ✓" : "复制全文"}</button>
+                                <button className="ui-btn ui-btn-primary" onClick={handleCopyDoc}>{docCopied ? "已複製 ✓" : "複製全文"}</button>
                             </div>
                         )}
                     </div>

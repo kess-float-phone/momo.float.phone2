@@ -7,11 +7,11 @@ import { applyImageGenerationBinding } from "./image-generation-binding";
 // ── Availability ──────────────────────────────
 
 export type DwellingImageAvailability = {
-    /** 全局生图配置齐全且已开启 */
+    /** 全域性生圖配置齊全且已開啟 */
     configured: boolean;
-    /** 栖所独立生图开关 */
+    /** 棲所獨立生圖開關 */
     dwellingEnabled: boolean;
-    /** 二者同时满足才真正生图 */
+    /** 二者同時滿足才真正生圖 */
     available: boolean;
 };
 
@@ -29,16 +29,16 @@ export function getDwellingImageAvailability(characterId?: string): DwellingImag
 
 // ── Room image generation ─────────────────────
 
-/** 统一风格后缀：保证各房间图色调一致、匹配栖所暗色 UI */
+/** 統一風格字尾：保證各房間圖色調一致、匹配棲所暗色 UI */
 const DWELLING_IMAGE_STYLE_SUFFIX =
-    "电影感室内空间摄影，广角镜头拍摄整个房间，低照度暗调，光影层次丰富，氛围沉静高级，构图简洁干净，画面中没有任何人物、动物和文字，真实材质细节";
+    "電影感室內空間攝影，廣角鏡頭拍攝整個房間，低照度暗調，光影層次豐富，氛圍沉靜高階，構圖簡潔乾淨，畫面中沒有任何人物、動物和文字，真實材質細節";
 
 function buildRoomImagePrompt(room: DwellingRoom): string {
     const labels = (room.furniture || []).map(f => f.label).filter(Boolean);
     const base = room.imagePrompt?.trim()
-        || `${room.name}的室内场景，${labels.join("、")}自然分布在画面中`;
+        || `${room.name}的室內場景，${labels.join("、")}自然分佈在畫面中`;
     const mustLine = labels.length
-        ? `画面中必须同时出现以下家具，缺一不可：${labels.join("、")}；采用能看到整个房间的广角视角，禁止只拍某件家具的局部特写。`
+        ? `畫面中必須同時出現以下傢俱，缺一不可：${labels.join("、")}；採用能看到整個房間的廣角視角，禁止只拍某件傢俱的區域性特寫。`
         : "";
     const details = (room.furniture || [])
         .map(f => {
@@ -48,7 +48,7 @@ function buildRoomImagePrompt(room: DwellingRoom): string {
         .filter(Boolean)
         .join("；");
     const detailLine = details
-        ? `画面细节参考（从中挑选有画面感的自然呈现，小物件只需模糊暗示，画面中不要出现任何可读的文字、字母或数字）：${details}。`
+        ? `畫面細節參考（從中挑選有畫面感的自然呈現，小物件只需模糊暗示，畫面中不要出現任何可讀的文字、字母或數字）：${details}。`
         : "";
     return `${base}。${mustLine}${detailLine}${DWELLING_IMAGE_STYLE_SUFFIX}`;
 }
@@ -63,15 +63,15 @@ export function isDwellingRoomImageGenerating(characterId: string, roomId: strin
     return inflightByRoom.has(roomKey(characterId, roomId));
 }
 
-/** 生图请求硬超时兜底：网络切换/切后台可能让请求永远挂起（用户随时可手动停止） */
+/** 生圖請求硬超時兜底：網路切換/切後臺可能讓請求永遠掛起（使用者隨時可手動停止） */
 const ROOM_IMAGE_TIMEOUT_MS = 600_000;
 
-/** 用户主动停止时的错误标记（UI 据此显示"已停止"而非"失败"） */
+/** 使用者主動停止時的錯誤標記（UI 據此顯示"已停止"而非"失敗"） */
 export const DWELLING_IMAGE_CANCELED_ERROR = "已停止生成";
 
 const inflightControllers = new Map<string, { controller: AbortController; userCanceled: boolean }>();
 
-/** 手动停止某个房间的生图请求 */
+/** 手動停止某個房間的生圖請求 */
 export function cancelDwellingRoomImage(characterId: string, roomId: string): void {
     const entry = inflightControllers.get(roomKey(characterId, roomId));
     if (entry) {
@@ -81,9 +81,9 @@ export function cancelDwellingRoomImage(characterId: string, roomId: string): vo
 }
 
 /**
- * 为房间生成主视觉图。图像 blob 由 generateImageFromConfiguredApi 存入媒体库，
- * 返回 mediaRef（assetId）；把它写回布局并保存由调用方负责。
- * 同一房间的并发调用会合并到同一次请求。
+ * 為房間生成主視覺圖。影像 blob 由 generateImageFromConfiguredApi 存入媒體庫，
+ * 返回 mediaRef（assetId）；把它寫回佈局並儲存由呼叫方負責。
+ * 同一房間的併發呼叫會合併到同一次請求。
  */
 export async function generateDwellingRoomImage(
     characterId: string,
@@ -100,20 +100,20 @@ export async function generateDwellingRoomImage(
         const timer = setTimeout(() => controller.abort(), ROOM_IMAGE_TIMEOUT_MS);
         try {
             const availability = getDwellingImageAvailability(characterId);
-            if (!availability.available) return { assetId: null, error: "生图未开启" };
+            if (!availability.available) return { assetId: null, error: "生圖未開啟" };
             const result = await generateImageFromConfiguredApi({
                 description: buildRoomImagePrompt(room),
                 characterId,
                 appId: "dwelling",
                 signal: controller.signal,
             });
-            if (!result) return { assetId: null, error: "生图未配置或已关闭" };
+            if (!result) return { assetId: null, error: "生圖未配置或已關閉" };
             return { assetId: result.mediaRef };
         } catch (e) {
             if (controller.signal.aborted) {
-                return { assetId: null, error: entry.userCanceled ? DWELLING_IMAGE_CANCELED_ERROR : "生成超时，请重试" };
+                return { assetId: null, error: entry.userCanceled ? DWELLING_IMAGE_CANCELED_ERROR : "生成超時，請重試" };
             }
-            const msg = e instanceof Error ? e.message : "生成失败";
+            const msg = e instanceof Error ? e.message : "生成失敗";
             return { assetId: null, error: msg };
         } finally {
             clearTimeout(timer);

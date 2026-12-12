@@ -69,7 +69,7 @@ export interface AssemblerInput {
     recentBlocks?: RecentBlock[];          // per-feature recent data blocks; last block wraps history
     unifiedRecentItems?: UnifiedRecentItem[]; // chronological short-term timeline mixing events and surviving history
     customStickerNames?: string;           // comma-separated custom sticker names for {{customStickers}} macro
-    customStickerExample?: string;         // e.g. [表情包:小猫疑惑] for {{stickerExample}} macro
+    customStickerExample?: string;         // e.g. [表情包:小貓疑惑] for {{stickerExample}} macro
     musicLocal?: string;                   // local music titles for {{musicLocal}} macro
     musicCloud?: string;                   // netease playlist summary for {{musicCloud}} macro
     musicOnlineHint?: string;              // online search hint for {{musicOnlineHint}} macro
@@ -88,10 +88,10 @@ export interface AssemblerInput {
     groupTools?: string;                     // formatted tool definitions for {{groupTools}} macro (group chat)
     customAppRichMediaDirectives?: string;   // formatted custom app rich-media directives
     chatBilingualInstruction?: string;       // session-specific bilingual output rule for {{chatBilingualInstruction}}
-    statusRegionSection?: string;            // {{statusRegionSection}} — 状态区章节（native 原文 / 空 / 自定义契约）
-    statusRegionExampleLine?: string;        // {{statusRegionExampleLine}} — 主动消息输出示例中的状态区行
-    statusRegionComposition?: string;        // {{statusRegionComposition}} — 文字聊天模式【输出构成】行
-    statusRegionFullExample?: string;        // {{statusRegionFullExample}} — 完整示例中的状态值+内心行
+    statusRegionSection?: string;            // {{statusRegionSection}} — 狀態區章節（native 原文 / 空 / 自定義契約）
+    statusRegionExampleLine?: string;        // {{statusRegionExampleLine}} — 主動訊息輸出示例中的狀態區行
+    statusRegionComposition?: string;        // {{statusRegionComposition}} — 文字聊天模式【輸出構成】行
+    statusRegionFullExample?: string;        // {{statusRegionFullExample}} — 完整示例中的狀態值+內心行
     offlineBilingualInstruction?: string;    // offline-mode bilingual output rule for {{offlineBilingualInstruction}}
     offlineSummaryTag?: string;              // XML tag used for offline-mode summary output
     checkPhoneBilingualInstruction?: string; // checkphone bilingual output rule for {{checkPhoneBilingualInstruction}}
@@ -153,7 +153,7 @@ type PromptBlock = {
 
 
 function resolveHistoryPromptRole(msg: ChatMessage): Exclude<LLMMessageRole, "tool"> {
-    // appHistoryRole：显示身份与记忆身份分离（自定义APP卡片与现实桥文本消息都在用）
+    // appHistoryRole：顯示身份與記憶身份分離（自定義APP卡片與現實橋文本訊息都在用）
     const appHistoryRole = msg.mediaData?.appHistoryRole;
     if (appHistoryRole === "system" || appHistoryRole === "assistant" || appHistoryRole === "user") {
         return appHistoryRole;
@@ -171,12 +171,12 @@ function isImageGenerationMediaMessage(msg: ChatMessage): boolean {
 function formatPhotoDirective(msg: ChatMessage, prefix = ""): string {
     if (msg.mediaData?.avatarRecommendationForCharacterId) {
         const status = msg.mediaData.avatarRecommendationStatus;
-        if (status === "accepted") return `${prefix}[头像推荐:你已接受并使用这张头像]`;
-        if (status === "declined") return `${prefix}[头像推荐:你已拒绝这张头像]`;
-        return `${prefix}[头像推荐] 用户向你推荐这张图片作为你的新头像。请根据人设自主决定：愿意采用就在本次回复末尾输出[接受头像推荐]；不采用则输出[拒绝头像推荐]。两个控制标记不会展示给用户。`;
+        if (status === "accepted") return `${prefix}[頭像推薦:你已接受並使用這張頭像]`;
+        if (status === "declined") return `${prefix}[頭像推薦:你已拒絕這張頭像]`;
+        return `${prefix}[頭像推薦] 使用者向你推薦這張圖片作為你的新頭像。請根據人設自主決定：願意採用就在本次回覆末尾輸出[接受頭像推薦]；不採用則輸出[拒絕頭像推薦]。兩個控制標記不會展示給使用者。`;
     }
-    const description = msg.mediaData?.label?.trim() || "图片";
-    const mode = msg.mediaData?.useReferenceImage === true ? "使用参考图" : "不使用参考图";
+    const description = msg.mediaData?.label?.trim() || "圖片";
+    const mode = msg.mediaData?.useReferenceImage === true ? "使用參考圖" : "不使用參考圖";
     return `${prefix}[照片:${mode}:${description}]`;
 }
 
@@ -220,10 +220,10 @@ function formatAnnotatedVisionBody(msg: ChatMessage, body: string): string {
 function formatAssistantImageHistoryText(msg: ChatMessage, body: string, showTs: boolean, ts: string): string {
     if (isImageGenerationMediaMessage(msg)) {
         const originalOutput = body.trim() || formatImageGenerationDirective(msg);
-        const text = `系统记录：这是你上一轮发送给用户的图片。\n原始输出：${originalOutput}`;
+        const text = `系統記錄：這是你上一輪發送給使用者的圖片。\n原始輸出：${originalOutput}`;
         return showTs ? `${ts}\n${text}` : text;
     }
-    return "系统记录：这是你上一轮发送给用户的图片，请作为历史图片参考。";
+    return "系統記錄：這是你上一輪發送給使用者的圖片，請作為歷史圖片參考。";
 }
 
 function getValidNativeToolCalls(msg: ChatMessage, nativeResultIds: Set<string>): LLMToolCallPayload[] {
@@ -570,7 +570,7 @@ function pushChronologicalShortTermBlocks(params: {
 
         if (msg.isRetracted) {
             const who = msg.role === "user" ? resolvedUserName : (msg.role === "assistant" ? characterName : "");
-            const notice = who ? `${who}撤回了上面这条消息` : "上面这条消息已被撤回";
+            const notice = who ? `${who}撤回了上面這條訊息` : "上面這條訊息已被撤回";
             blocks.push({
                 text: notice,
                 role: "system",
@@ -606,9 +606,9 @@ function isWBAtDepthPosition(entry: WorldBookEntry): boolean {
 
 /**
  * Core Engine: Assembles the final LLM payload array using Depth and Order injection rules.
- * 完全由预设驱动：宏展开、prompt_order（缺失时按 prompts 数组顺序）、
- * RELATIVE/ABSOLUTE injection_position 分类、标记条目定位。
- * 预设里没有的东西一律不注入——不存在人设/世界书/记忆的硬编码兜底。
+ * 完全由預設驅動：巨集展開、prompt_order（缺失時按 prompts 陣列順序）、
+ * RELATIVE/ABSOLUTE injection_position 分類、標記條目定位。
+ * 預設裡沒有的東西一律不注入——不存在人設/世界書/記憶的硬編碼兜底。
  */
 export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
     const { character, history, preset, worldBooks, regexes, userIdentity, userName = "User",
@@ -650,10 +650,10 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
 
     if (preset) {
         // ════════════════════════════════════════════════════════
-        // PRESET DRIVEN PATH —— 所设即所得
-        // 预设里有什么条目就注入什么，没有 prompt_order 时按 prompts
-        // 数组顺序处理（与预设管理界面看到的顺序一致）。这里不做任何
-        // 人设/世界书/记忆的硬编码兜底。
+        // PRESET DRIVEN PATH —— 所設即所得
+        // 預設裡有什麼條目就注入什麼，沒有 prompt_order 時按 prompts
+        // 陣列順序處理（與預設管理介面看到的順序一致）。這裡不做任何
+        // 人設/世界書/記憶的硬編碼兜底。
         // ════════════════════════════════════════════════════════
 
         const engine = new MacroEngine(character.name, resolvedUserName);
@@ -750,7 +750,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
             const p = processingOrder[promptIndex];
 
             // shortTermMemory (or legacy chatHistory) marker: entries after this go to depth 0.
-            // 分界作用不受开关影响（关掉也不改变其余条目的排序）；开关只控制历史/短期记忆是否注入，见 CHAT HISTORY 段。
+            // 分界作用不受開關影響（關掉也不改變其餘條目的排序）；開關只控制歷史/短期記憶是否注入，見 CHAT HISTORY 段。
             if (p.marker && (p.identifier === "shortTermMemory" || p.identifier === "chatHistory")) {
                 afterChatHistory = true;
                 continue;
@@ -880,19 +880,19 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
     }
 
     // --- CHAT HISTORY / SHORT-TERM MEMORY ---
-    // shortTermMemory/chatHistory 标记条目被关闭时，跳过聊天历史与短期记忆注入
-    // （标记的分界作用不受开关影响，见 prompt_order 循环）
+    // shortTermMemory/chatHistory 標記條目被關閉時，跳過聊天曆史與短期記憶注入
+    // （標記的分界作用不受開關影響，見 prompt_order 迴圈）
     const historyMarkerPrompt = preset
         ? preset.prompts.find(p => p.marker && (p.identifier === "shortTermMemory" || p.identifier === "chatHistory"))
         : undefined;
-    // 条目存在且开启才注入；条目被关闭或预设中没有该条目都不注入（没有就没有）。
-    // 仅在完全未选择预设时保持注入兜底。
+    // 條目存在且開啟才注入；條目被關閉或預設中沒有該條目都不注入（沒有就沒有）。
+    // 僅在完全未選擇預設時保持注入兜底。
     const historyInjectionEnabled = !preset
         || (historyMarkerPrompt ? isPromptEnabled(historyMarkerPrompt, preset.prompt_order) : false);
     const useChronologicalShortTerm = Boolean(input.unifiedRecentItems && input.unifiedRecentItems.length > 0);
 
     if (!historyInjectionEnabled) {
-        // 历史注入被关闭：不输出 <shortTermMemory>、近期动态与聊天记录
+        // 歷史注入被關閉：不輸出 <shortTermMemory>、近期動態與聊天記錄
     } else if (useChronologicalShortTerm) {
         pushChronologicalShortTermBlocks({
             blocks,
@@ -1006,17 +1006,17 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
             if (msg.mediaType) {
                 const visionImageUrl = visionEnabled ? getPromptVisionImageUrl(msg) : undefined;
                 if (visionImageUrl) {
-                    body = formatDirectVisionBody(msg, resolvedUserName, character?.name || "对方");
+                    body = formatDirectVisionBody(msg, resolvedUserName, character?.name || "對方");
                     imageUrl = visionImageUrl;
                 } else {
-                    body = formatRichMediaForHistory(msg, resolvedUserName, character?.name || "对方");
+                    body = formatRichMediaForHistory(msg, resolvedUserName, character?.name || "對方");
                 }
             }
 
-            // 仿真拉黑：被用户拒收的角色消息在提示词历史里显式标注，
-            // 模型每轮都能看到自己消息被拒收的直接证据，持续保持被拉黑的知情状态
+            // 模擬拉黑：被使用者拒收的角色訊息在提示詞歷史裡顯式標註，
+            // 模型每輪都能看到自己訊息被拒收的直接證據，持續保持被拉黑的知情狀態
             if (msg.role === "assistant" && msg.status === "rejected") {
-                const rejectedMark = "[系统标注：这条消息已发出，但被对方拒收了]";
+                const rejectedMark = "[系統標註：這條訊息已發出，但被對方拒收了]";
                 body = body.trim() ? `${body}\n${rejectedMark}` : rejectedMark;
             }
 
@@ -1038,7 +1038,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
             // Retracted: keep the original message above, then append a system notice
             if (msg.isRetracted) {
                 const who = msg.role === "user" ? resolvedUserName : (msg.role === "assistant" ? character.name : "");
-                const notice = who ? `${who}撤回了上面这条消息` : "上面这条消息已被撤回";
+                const notice = who ? `${who}撤回了上面這條訊息` : "上面這條訊息已被撤回";
                 blocks.push({
                     text: notice,
                     role: "system",
@@ -1058,7 +1058,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
     });
 
     // --- Aggregate into final LLM messages ---
-    // 走预设时只合并相邻的历史消息：预设条目本来就靠 role 交替表达结构，不能合。
+    // 走預設時只合並相鄰的歷史訊息：預設條目本來就靠 role 交替表達結構，不能合。
     const finalPayload: LLMMessage[] = [];
     blocks.forEach(b => {
         const inputCtx: RegexContext = b.fromHistory
@@ -1150,21 +1150,21 @@ export function formatRichMediaForHistory(msg: ChatMessage, userName: string, ch
         case "red_packet": {
             const cnt = d?.count;
             return isGroup && cnt && cnt > 1
-                ? `[红包:${d?.amount ?? 0}:${cnt}:${d?.label ?? "恭喜发财"}]`
-                : `[红包:${d?.amount ?? 0}:${d?.label ?? "恭喜发财"}]`;
+                ? `[紅包:${d?.amount ?? 0}:${cnt}:${d?.label ?? "恭喜發財"}]`
+                : `[紅包:${d?.amount ?? 0}:${d?.label ?? "恭喜發財"}]`;
         }
         case "transfer": {
             const sn = d?.senderName;
             const rn = d?.recipientName;
             return isGroup && sn && rn
-                ? `[转账:${d?.amount ?? 0}:${d?.label ?? "转账"}:${sn}:${rn}]`
-                : `[转账:${d?.amount ?? 0}:${d?.label ?? "转账"}]`;
+                ? `[轉賬:${d?.amount ?? 0}:${d?.label ?? "轉賬"}:${sn}:${rn}]`
+                : `[轉賬:${d?.amount ?? 0}:${d?.label ?? "轉賬"}]`;
         }
         case "gift": {
-            const giftName = d?.giftName || d?.label || "礼物";
+            const giftName = d?.giftName || d?.label || "禮物";
             return isGroup && d?.recipientName
-                ? `[礼物:${giftName}:${d.recipientName}]`
-                : `[礼物:${giftName}]`;
+                ? `[禮物:${giftName}:${d.recipientName}]`
+                : `[禮物:${giftName}]`;
         }
         case "payment_request":
             return formatShoppingPaymentRequestHistory({
@@ -1174,12 +1174,12 @@ export function formatRichMediaForHistory(msg: ChatMessage, userName: string, ch
                 itemsText: d?.paymentRequestItemsText,
             });
         case "contact_card":
-            return `[名片:${d?.contactCardName || d?.label || "联系人"}]`;
+            return `[名片:${d?.contactCardName || d?.label || "聯絡人"}]`;
         case "app_card": {
             const historyText = d?.appHistoryText?.trim();
             if (historyText) return historyText;
             const appName = d?.appName || "APP";
-            const title = d?.appCardTitle || d?.label || "应用卡片";
+            const title = d?.appCardTitle || d?.label || "應用卡片";
             const body = d?.appCardBody || d?.appCardSummary || msg.content;
             return body ? `[${appName}卡片:${title}]${body}` : `[${appName}卡片:${title}]`;
         }
@@ -1191,7 +1191,7 @@ export function formatRichMediaForHistory(msg: ChatMessage, userName: string, ch
             }
             return msg.content;
         case "audio":
-            return `[语音条:${d?.label ?? "语音消息"}]`;
+            return `[語音條:${d?.label ?? "語音訊息"}]`;
         case "location":
             return `[位置:${d?.label ?? "位置"}]`;
         case "group_admin_notice":
@@ -1211,11 +1211,11 @@ export function formatRichMediaForHistory(msg: ChatMessage, userName: string, ch
             return `[引用:${d?.quotePreview ?? ""}]${msg.content}`;
         case "music": {
             const artist = d?.musicArtist ? `-${d.musicArtist}` : "";
-            return `[音乐:${d?.musicTitle ?? d?.label ?? "未知歌曲"}${artist}]`;
+            return `[音樂:${d?.musicTitle ?? d?.label ?? "未知歌曲"}${artist}]`;
         }
         case "music_share": {
             const mTitle = d?.musicTitle || "未知歌曲";
-            return `[音乐分享:${mTitle}]`;
+            return `[音樂分享:${mTitle}]`;
         }
         case "xiaohongshu_note_share":
             return formatXiaohongshuShareForPrompt({
@@ -1225,23 +1225,23 @@ export function formatRichMediaForHistory(msg: ChatMessage, userName: string, ch
                 description: d?.xiaohongshuDescription,
             });
         case "accept_red_packet":
-            if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}领取了${d.owner}的红包]`;
-            return "[领取红包]";
+            if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}領取了${d.owner}的紅包]`;
+            return "[領取紅包]";
         case "decline_red_packet":
-            if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}退回了${d.owner}的红包]`;
-            return "[拒收红包]";
+            if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}退回了${d.owner}的紅包]`;
+            return "[拒收紅包]";
         case "accept_transfer":
-            if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}领取了${d.owner}的转账]`;
-            return "[领取转账]";
+            if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}領取了${d.owner}的轉賬]`;
+            return "[領取轉賬]";
         case "decline_transfer":
-            if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}退回了${d.owner}的转账]`;
-            return "[拒收转账]";
+            if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}退回了${d.owner}的轉賬]`;
+            return "[拒收轉賬]";
         case "accept_payment_request":
             if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}接受了${d.owner}的代付]`;
             return "[接受代付]";
         case "decline_payment_request":
-            if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}拒绝了${d.owner}的代付]`;
-            return "[拒绝代付]";
+            if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}拒絕了${d.owner}的代付]`;
+            return "[拒絕代付]";
         default:
             return msg.content;
     }
@@ -1268,7 +1268,7 @@ function findLatestStateValues(history: ChatMessage[]): StateValue[] | null {
 function formatStateValuesForPrompt(stateValues: StateValue[] | null | undefined): string {
     return stateValues && stateValues.length > 0
         ? stateValues.map(sv => `[${sv.name}:${sv.value}]`).join("")
-        : "无（首次对话）";
+        : "無（首次對話）";
 }
 
 // ── World Book Logic ──────────────────────────────
@@ -1358,9 +1358,9 @@ export type RegexContext = {
 };
 
 /**
- * 编译缓存：同一 findRegex 字符串复用编译结果。
- * 显示层每条消息每次渲染都会命中相同规则，之前每次都 new RegExp 重新编译，
- * 匹配替换走慢路径的会话（如含 <思考结束> 残留标签）会明显卡顿。
+ * 編譯快取：同一 findRegex 字串複用編譯結果。
+ * 顯示層每條訊息每次渲染都會命中相同規則，之前每次都 new RegExp 重新編譯，
+ * 匹配替換走慢路徑的會話（如含 <思考結束> 殘留標籤）會明顯示卡頓。
  */
 const _regexFromStringCache = new Map<string, RegExp | null>();
 
@@ -1368,9 +1368,9 @@ const _regexFromStringCache = new Map<string, RegExp | null>();
  * Parse a regex string like `/pattern/flags` into a RegExp.
  * Returns null if invalid. Does NOT force any flags — uses exactly what the user wrote.
  *
- * 注意：缓存返回的是共享 RegExp 实例。带 g/y 标志的实例会携带 lastIndex 状态，
- * 调用方若自行驱动匹配（exec/test 循环等），需在每次使用前 reset lastIndex 或复制实例；
- * 直接用 replace/matchAll 等一次性 API 则无需处理。
+ * 注意：快取返回的是共享 RegExp 例項。帶 g/y 標誌的例項會攜帶 lastIndex 狀態，
+ * 呼叫方若自行驅動匹配（exec/test 迴圈等），需在每次使用前 reset lastIndex 或複製例項；
+ * 直接用 replace/matchAll 等一次性 API 則無需處理。
  */
 function regexFromString(input: string): RegExp | null {
     if (_regexFromStringCache.has(input)) return _regexFromStringCache.get(input)!;
@@ -1550,7 +1550,7 @@ export function testRegexRule(
     if (!rule.findRegex?.trim() || !input) return { output: input, matchCount: 0 };
     try {
         // Create a test MacroEngine so substituteRegex and macro replacement work in preview
-        const testMacro = new MacroEngine("角色名", "用户名");
+        const testMacro = new MacroEngine("角色名", "使用者名稱");
 
         // Resolve findRegex with macro substitution if enabled
         let resolvedFindRegex = rule.findRegex;
@@ -1569,7 +1569,7 @@ export function testRegexRule(
 
         const findRegex = regexFromString(resolvedFindRegex);
         if (!findRegex) {
-            return { output: input, matchCount: 0, error: "无法解析正则表达式" };
+            return { output: input, matchCount: 0, error: "無法解析正規表示式" };
         }
         // Count matches first (need a global copy for matchAll)
         const globalCopy = new RegExp(findRegex.source, findRegex.flags.includes("g") ? findRegex.flags : findRegex.flags + "g");
@@ -1578,7 +1578,7 @@ export function testRegexRule(
         const output = runRegexRule(rule, input, testMacro);
         return { output, matchCount };
     } catch (e) {
-        return { output: input, matchCount: 0, error: `正则语法错误：${(e as Error).message}` };
+        return { output: input, matchCount: 0, error: `正則語法錯誤：${(e as Error).message}` };
     }
 }
 
@@ -1790,15 +1790,15 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         marker: "personaDescription",
     });
 
-    // 1.5 跨成员世界书去重(多人资料包全局规则):
-    //  - 独享书(仅 1 个成员绑定):维持现状——前/后条目进该成员的 <member> 块,
-    //    at-depth 条目按深度插入聊天历史({{char}}=该成员)。
-    //  - 共享书(≥2 个成员绑定):只注入一份——"角色设定前"在全部成员块之前、
-    //    "角色设定后"在全部成员块之后、at-depth 按深度插入;
-    //    {{char}}=绑定了这本书的成员名单(不是全员名单)。
-    //  - at-depth 条目此前在群组装里被静默丢弃(只在单聊生效),本次一并修复:
-    //    插入位置与成员无关,独享/共享的区别只是去重。
-    // 绑定计数按角色 id(同名角色不合并,同一成员重复绑定只算一次);名字仅用于 {{char}} 展示
+    // 1.5 跨成員世界書去重(多人資料包全域性規則):
+    //  - 獨享書(僅 1 個成員繫結):維持現狀——前/後條目進該成員的 <member> 塊,
+    //    at-depth 條目按深度插入聊天曆史({{char}}=該成員)。
+    //  - 共享書(≥2 個成員繫結):只注入一份——"角色設定前"在全部成員塊之前、
+    //    "角色設定後"在全部成員塊之後、at-depth 按深度插入;
+    //    {{char}}=綁定了這本書的成員名單(不是全員名單)。
+    //  - at-depth 條目此前在群組裝裡被靜默丟棄(只在單聊生效),本次一併修復:
+    //    插入位置與成員無關,獨享/共享的區別只是去重。
+    // 繫結計數按角色 id(同名角色不合並,同一成員重複繫結只算一次);名字僅用於 {{char}} 展示
     const bookBinderIds = new Map<string, Set<string>>();
     const bookBinderNames = new Map<string, string[]>();
     for (const m of members) {
@@ -1890,7 +1890,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         engine.checkPhoneBilingualInstruction = input.checkPhoneBilingualInstruction ?? "";
         engine.xiaohongshuBilingualInstruction = input.xiaohongshuBilingualInstruction ?? "";
 
-        // Activate world book entries for this member(共享书已提升到组级注入,这里只处理独享书)
+        // Activate world book entries for this member(共享書已提升到組級注入,這裡只處理獨享書)
         const activatedEntries: WorldBookEntry[] = [];
         m.worldBooks.forEach(wb => {
             if (isSharedBook(wb.id)) return;
@@ -1901,7 +1901,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
                 }
             });
         });
-        // 独享书的 at-depth 条目:按深度插入聊天历史({{char}}=该成员),不进成员块
+        // 獨享書的 at-depth 條目:按深度插入聊天曆史({{char}}=該成員),不進成員塊
         activatedEntries.filter(e => isWBAtDepthPosition(e)).forEach(entry => {
             atDepthInjections.push({ entry, engine });
         });
@@ -1946,7 +1946,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
 
         const stateSection = [
             "<current_state>",
-            `当前该角色状态值：${formatStateValuesForPrompt(m.currentStateValues)}`,
+            `當前該角色狀態值：${formatStateValuesForPrompt(m.currentStateValues)}`,
             "</current_state>",
         ].join("\n");
         const memberContent = postProcessTrim([stateSection, ...sections].filter(Boolean).join("\n\n")).trim();
@@ -1961,7 +1961,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         }
     }
 
-    // 2.5 共享书"角色设定后"条目:全部成员块之后,每本书一份
+    // 2.5 共享書"角色設定後"條目:全部成員塊之後,每本書一份
     for (const b of sharedAfterBlocks) {
         blocks.push({
             text: b.text,
@@ -1971,7 +1971,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             marker: b.marker,
         });
     }
-    // 2.6 at-depth 世界书条目(独享+共享,均已去重):照单聊规则插入聊天历史对应深度
+    // 2.6 at-depth 世界書條目(獨享+共享,均已去重):照單聊規則插入聊天曆史對應深度
     for (const inj of atDepthInjections) {
         let content = inj.engine.expand(inj.entry.content);
         content = postProcessTrim(content).trim();
@@ -2013,8 +2013,8 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         groupEngine.groupRoster = input.groupRoster ?? "";
         groupEngine.customAppRichMediaDirectives = input.customAppRichMediaDirectives ?? "";
         groupEngine.chatBilingualInstruction = input.chatBilingualInstruction ?? "";
-        // 状态区四宏：群聊的输出格式条目是全群共享的，之前只给了 <member> 块内的引擎，
-        // 共享条目里的 {{statusRegionSection}} 会解析成空串——群聊的状态值/内心章节整段消失。
+        // 狀態區四宏：群聊的輸出格式條目是全群共享的，之前只給了 <member> 塊內的引擎，
+        // 共享條目裡的 {{statusRegionSection}} 會解析成空串——群聊的狀態值/內心章節整段消失。
         groupEngine.statusRegionSection = input.statusRegionSection ?? "";
         groupEngine.statusRegionExampleLine = input.statusRegionExampleLine ?? "";
         groupEngine.statusRegionComposition = input.statusRegionComposition ?? "";
@@ -2028,7 +2028,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         for (let promptIndex = 0; promptIndex < processingOrder.length; promptIndex += 1) {
             const p = processingOrder[promptIndex];
 
-            // 分界作用不受开关影响；开关只控制历史/短期记忆是否注入，见下方 Short-term memory 段
+            // 分界作用不受開關影響；開關只控制歷史/短期記憶是否注入，見下方 Short-term memory 段
             if (p.marker && (p.identifier === "shortTermMemory" || p.identifier === "chatHistory")) {
                 afterChatHistory = true;
                 continue;
@@ -2082,18 +2082,18 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
     }
 
     const useChronologicalShortTerm = Boolean(unifiedRecentItems && unifiedRecentItems.length > 0);
-    // shortTermMemory/chatHistory 标记条目被关闭时，跳过聊天历史与短期记忆注入
+    // shortTermMemory/chatHistory 標記條目被關閉時，跳過聊天曆史與短期記憶注入
     const groupHistoryMarkerPrompt = preset
         ? preset.prompts.find(p => p.marker && (p.identifier === "shortTermMemory" || p.identifier === "chatHistory"))
         : undefined;
-    // 条目存在且开启才注入；条目被关闭或预设中没有该条目都不注入（没有就没有）。
-    // 仅在完全未选择预设时保持注入兜底。
+    // 條目存在且開啟才注入；條目被關閉或預設中沒有該條目都不注入（沒有就沒有）。
+    // 僅在完全未選擇預設時保持注入兜底。
     const historyInjectionEnabled = !preset
         || (groupHistoryMarkerPrompt ? isPromptEnabled(groupHistoryMarkerPrompt, preset.prompt_order) : false);
 
     // 4. Short-term memory / chat history
     if (!historyInjectionEnabled) {
-        // 历史注入被关闭：不输出 <shortTermMemory>、近期动态与聊天记录
+        // 歷史注入被關閉：不輸出 <shortTermMemory>、近期動態與聊天記錄
     } else if (useChronologicalShortTerm) {
         pushGroupChronologicalShortTermBlocks({
             blocks,

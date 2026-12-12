@@ -236,8 +236,8 @@ async function proxyFetch(
     }
 }
 
-// 直连模式：浏览器直接请求 MCP（本机/局域网地址服务端代理天然不可达且被 SSRF 防线拦截）。
-// 需要 MCP 服务器允许 CORS；仅支持 Streamable HTTP（POST）。
+// 直連模式：瀏覽器直接請求 MCP（本機/區域網地址服務端代理天然不可達且被 SSRF 防線攔截）。
+// 需要 MCP 伺服器允許 CORS；僅支援 Streamable HTTP（POST）。
 async function directMcpFetch(
     url: string,
     options: { headers?: Record<string, string>; body?: unknown; signal?: AbortSignal },
@@ -253,8 +253,8 @@ async function directMcpFetch(
         });
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") throw err;
-        throw new Error("直连请求失败：无法连接 MCP 服务器，或被浏览器 CORS 拦截。"
-            + "请确认服务器已启动、地址端口正确，且允许了跨域（Access-Control-Allow-Origin）。");
+        throw new Error("直連請求失敗：無法連線 MCP 伺服器，或被瀏覽器 CORS 攔截。"
+            + "請確認伺服器已啟動、地址埠正確，且允許了跨域（Access-Control-Allow-Origin）。");
     }
     const text = await res.text();
     const headers: Record<string, string> = {};
@@ -275,13 +275,13 @@ function truncate(text: string): string {
 export type ToolFetch = { actor?: string; name: string };
 
 /**
- * Parse ["角色名"获取指令:动作类别名] or [获取指令:动作类别名] tags.
- * Backward compatible with the old 获取工具 wording.
+ * Parse ["角色名"獲取指令:動作類別名] or [獲取指令:動作類別名] tags.
+ * Backward compatible with the old 獲取工具 wording.
  * Does NOT strip tags from text (raw text preserved in history).
  */
 export function parseToolFetches(text: string): ToolFetch[] {
     const results: ToolFetch[] = [];
-    const pattern = /\[[""\u201C]?([^""\u201D\]]*?)[""\u201D]?\s*(?:获取指令|获取工具)[:：]\s*([^\]]+?)\s*\]/g;
+    const pattern = /\[[""\u201C]?([^""\u201D\]]*?)[""\u201D]?\s*(?:獲取指令|獲取工具)[:：]\s*([^\]]+?)\s*\]/g;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(text)) !== null) {
         results.push({ actor: match[1]?.trim() || undefined, name: match[2].trim() });
@@ -337,7 +337,7 @@ function parseToolCallAt(text: string, start: number): ParsedToolCallSpan | null
     if (opener < 0) return null;
 
     const header = text.slice(start + 1, opener).trim();
-    const actionMatch = /^(.*?)\s*(?:执行动作|工具调用)\s*[:：]\s*(.+)$/.exec(header);
+    const actionMatch = /^(.*?)\s*(?:執行動作|工具呼叫)\s*[:：]\s*(.+)$/.exec(header);
     if (!actionMatch) return null;
 
     const actor = cleanToolActor(actionMatch[1] || "");
@@ -459,7 +459,7 @@ function buildToolNameMacroContext(context?: ToolExecutionContext) {
     const userName =
         resolveUserIdentity(context?.characterId, context?.appId)?.name
         || resolveUserIdentity(undefined, context?.appId)?.name
-        || "用户";
+        || "使用者";
     return { characterName, userName };
 }
 
@@ -522,11 +522,11 @@ async function executeSingleToolCall(
 
     if (preferredType === "internal") {
         const result = await tryInternal();
-        return result || { name: call.name, success: false, error: "动作未找到" };
+        return result || { name: call.name, success: false, error: "動作未找到" };
     }
-    if (preferredType === "rest") return tryRest() || { name: call.name, success: false, error: "动作未找到" };
-    if (preferredType === "mcp") return tryMcp() || { name: call.name, success: false, error: "动作未找到" };
-    if (preferredType === "composite") return tryComposite() || { name: call.name, success: false, error: "动作未找到" };
+    if (preferredType === "rest") return tryRest() || { name: call.name, success: false, error: "動作未找到" };
+    if (preferredType === "mcp") return tryMcp() || { name: call.name, success: false, error: "動作未找到" };
+    if (preferredType === "composite") return tryComposite() || { name: call.name, success: false, error: "動作未找到" };
 
     const internalResult = await tryInternal();
     throwIfAborted(context?.signal);
@@ -545,7 +545,7 @@ async function executeSingleToolCall(
     throwIfAborted(context?.signal);
     if (customAppResult) return customAppResult;
 
-    return { name: call.name, success: false, error: "动作未找到" };
+    return { name: call.name, success: false, error: "動作未找到" };
 }
 
 type CompositeStepResult = {
@@ -613,19 +613,19 @@ function renderCompositeArgs(template: string | undefined, scope: Record<string,
     try {
         parsed = JSON.parse(template);
     } catch {
-        throw new Error("组合步骤 argsTemplate 必须是合法 JSON");
+        throw new Error("組合步驟 argsTemplate 必須是合法 JSON");
     }
     const rendered = renderCompositeValue(parsed, scope);
     if (!rendered || typeof rendered !== "object" || Array.isArray(rendered)) {
-        throw new Error("组合步骤 argsTemplate 渲染后必须是对象");
+        throw new Error("組合步驟 argsTemplate 渲染後必須是物件");
     }
     return rendered as Record<string, unknown>;
 }
 
 function formatCompositeDefaultOutput(stepResults: CompositeStepResult[]): string {
     return stepResults.map((result, index) => {
-        const body = result.success ? (result.data || result.userNotice || "执行成功") : (result.error || result.userNotice || "执行失败");
-        return `步骤 ${index + 1}「${result.name}」${result.success ? "成功" : "失败"}：${body}`;
+        const body = result.success ? (result.data || result.userNotice || "執行成功") : (result.error || result.userNotice || "執行失敗");
+        return `步驟 ${index + 1}「${result.name}」${result.success ? "成功" : "失敗"}：${body}`;
     }).join("\n\n");
 }
 
@@ -647,7 +647,7 @@ async function executeCompositeScriptStep(
 ): Promise<ToolResult> {
     const script = step.script?.trim();
     if (!script) {
-        return { name: step.name || step.saveAs || "脚本步骤", success: false, error: "script 不能为空" };
+        return { name: step.name || step.saveAs || "指令碼步驟", success: false, error: "script 不能為空" };
     }
 
     try {
@@ -664,19 +664,19 @@ async function executeCompositeScriptStep(
                 toolId: tool.id,
                 toolName: tool.name,
                 stepId: step.id,
-                stepName: step.name || step.saveAs || "脚本步骤",
+                stepName: step.name || step.saveAs || "指令碼步驟",
                 saveAs: step.saveAs,
             },
         );
         return {
-            name: step.name || step.saveAs || "脚本步骤",
+            name: step.name || step.saveAs || "指令碼步驟",
             success: true,
             data: truncate(stringifyCompositeScriptReturn(value)),
         };
     } catch (err) {
         const error = err instanceof Error ? (err.stack || err.message) : String(err);
         return {
-            name: step.name || step.saveAs || "脚本步骤",
+            name: step.name || step.saveAs || "指令碼步驟",
             success: false,
             error,
         };
@@ -692,10 +692,10 @@ async function executeCompositeTool(
     throwIfAborted(context?.signal);
     const toolDisplayName = expandToolNameMacros(tool.name, buildToolNameMacroContext(context));
     if (depth >= MAX_COMPOSITE_DEPTH) {
-        return { name: toolDisplayName, success: false, error: "组合工具嵌套层级过深" };
+        return { name: toolDisplayName, success: false, error: "組合工具巢狀層級過深" };
     }
     if (!Array.isArray(tool.steps) || tool.steps.length === 0) {
-        return { name: toolDisplayName, success: false, error: "组合工具没有配置步骤" };
+        return { name: toolDisplayName, success: false, error: "組合工具沒有配置步驟" };
     }
 
     const steps: Record<string, CompositeStepResult> = {};
@@ -713,7 +713,7 @@ async function executeCompositeTool(
             if (step.toolType === "script") {
                 result = await executeCompositeScriptStep(tool, step, stepArgs, scope);
             } else {
-                if (!step.toolName?.trim()) throw new Error(`步骤 ${index + 1} 缺少 toolName`);
+                if (!step.toolName?.trim()) throw new Error(`步驟 ${index + 1} 缺少 toolName`);
                 result = await executeSingleToolCall(
                     { name: step.toolName.trim(), args: stepArgs },
                     context,
@@ -743,7 +743,7 @@ async function executeCompositeTool(
                 return {
                     name: toolDisplayName,
                     success: false,
-                    error: `步骤 ${index + 1}「${step.toolType === "script" ? (step.name || step.saveAs || "脚本步骤") : step.toolName}」失败：${result.error || result.userNotice || "未知错误"}`,
+                    error: `步驟 ${index + 1}「${step.toolType === "script" ? (step.name || step.saveAs || "指令碼步驟") : step.toolName}」失敗：${result.error || result.userNotice || "未知錯誤"}`,
                     mediaAttachments: mediaAttachments.length > 0 ? mediaAttachments : undefined,
                 };
             }
@@ -788,22 +788,22 @@ async function executeInternalTool(call: ToolCall, context?: ToolExecutionContex
     if (isCalendarToolName(call.name)) return executeCalendarTool(call, context);
     if (isLocalDataToolName(call.name)) return executeLocalDataTool(call);
     if (isToolboxManagementToolName(call.name)) return executeToolboxManagementTool(call);
-    if (call.name === "发送文件") return executeSendFileTool(call);
-    if (call.name === "角色电脑") return executeAgentComputerTool(call, context);
+    if (call.name === "傳送檔案") return executeSendFileTool(call);
+    if (call.name === "角色電腦") return executeAgentComputerTool(call, context);
     if (isRealityBridgeToolName(call.name)) return executeRealityBridgeTool(call, context);
-    if (call.name === "稍后主动联系" || call.name === "设置定时醒来") return executeTimedWakeTool(call, context);
+    if (call.name === "稍後主動聯絡" || call.name === "設定定時醒來") return executeTimedWakeTool(call, context);
 
-    if (call.name !== "写入记忆") return null;
+    if (call.name !== "寫入記憶") return null;
 
     const capability = getInternalCapability(MEMORY_WRITE_CAPABILITY_ID);
     if (!capability || !capability.enabled || capability.mode === "off") {
         return {
             name: call.name,
             success: false,
-            error: "写入记忆能力未启用",
+            error: "寫入記憶能力未啟用",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "写入记忆能力未启用",
+            userNotice: "寫入記憶能力未啟用",
         };
     }
 
@@ -811,7 +811,7 @@ async function executeInternalTool(call: ToolCall, context?: ToolExecutionContex
 }
 
 function isRealityBridgeToolName(name: string): boolean {
-    return name === "查看全部手机数据"
+    return name === "檢視全部手機資料"
         || loadBridgeShortcutActions().some(item => item.enabled && item.name === name)
         || loadBridgeDataItems().some(item => item.name === name);
 }
@@ -821,11 +821,11 @@ function formatSnapshotAge(iso?: string): string {
     const ms = Date.now() - new Date(iso).getTime();
     if (!Number.isFinite(ms) || ms < 0) return "";
     const min = Math.round(ms / 60_000);
-    const label = min < 1 ? "刚刚"
-        : min < 60 ? `${min} 分钟前`
-        : min < 1440 ? `${Math.round(min / 60)} 小时前`
+    const label = min < 1 ? "剛剛"
+        : min < 60 ? `${min} 分鐘前`
+        : min < 1440 ? `${Math.round(min / 60)} 小時前`
         : `${Math.round(min / 1440)} 天前`;
-    return `（更新于${label}）`;
+    return `（更新於${label}）`;
 }
 
 function shortcutResultText(value: unknown): string {
@@ -863,19 +863,19 @@ async function shortcutResultMedia(
                 const blob = await response.blob();
                 const mime = response.headers.get("content-type") || blob.type || "image/jpeg";
                 if (!mime.toLowerCase().startsWith("image/") || blob.size === 0) {
-                    throw new Error("图片响应内容无效。");
+                    throw new Error("圖片響應內容無效。");
                 }
                 attachmentUrl = await storeMediaBlob(blob, mime, type);
                 if (retainRemote) registerShortcutCommandMediaCleanup(commandId, url);
                 else deleteShortcutCommandMediaUrl(url);
             } else {
-                throw new Error(`图片下载返回 ${response.status}。`);
+                throw new Error(`圖片下載返回 ${response.status}。`);
             }
         }
     } catch (error) {
         if (managedImage) {
             const detail = error instanceof Error ? error.message : String(error);
-            throw new Error(`快捷指令图片读取失败：${detail}`);
+            throw new Error(`快捷指令圖片讀取失敗：${detail}`);
         }
     }
     return [{ type, url: attachmentUrl, title: typeof record.title === "string" ? record.title.slice(0, 120) : undefined }];
@@ -884,7 +884,7 @@ async function shortcutResultMedia(
 async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionContext): Promise<ToolResult> {
     const capability = getInternalCapability(REALITY_BRIDGE_CAPABILITY_ID);
     if (!capability || !capability.enabled || capability.mode === "off") {
-        return { name: call.name, success: false, error: "「现实桥」能力未启用（工具箱 → 内置能力）" };
+        return { name: call.name, success: false, error: "「現實橋」能力未啟用（工具箱 → 內建能力）" };
     }
 
     const shortcutAction = loadBridgeShortcutActions().find(item => item.enabled && item.name === call.name);
@@ -902,20 +902,20 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
                         name: call.name,
                         success: false,
                         error: shortcutAction.deliveryMode === "email"
-                            ? "快捷动作邮件未能送达。"
-                            : "当前账号没有可用的 Web Push 订阅，无法启动 iPhone 快捷指令。",
-                        userNotice: "快捷动作未送达 iPhone",
+                            ? "快捷動作郵件未能送達。"
+                            : "當前賬號沒有可用的 Web Push 訂閱，無法啟動 iPhone 快捷指令。",
+                        userNotice: "快捷動作未送達 iPhone",
                     };
                 }
                 return {
                     name: call.name,
                     success: true,
                     data: shortcutAction.deliveryMode === "email"
-                        ? `已发送“${shortcutAction.shortcutName}”自动化触发邮件（命令 ${created.command.id}）。`
-                        : `已向 iPhone 发送“${shortcutAction.shortcutName}”运行通知，等待用户点击执行（命令 ${created.command.id}）。`,
+                        ? `已傳送“${shortcutAction.shortcutName}”自動化觸發郵件（命令 ${created.command.id}）。`
+                        : `已向 iPhone 傳送“${shortcutAction.shortcutName}”執行通知，等待使用者點選執行（命令 ${created.command.id}）。`,
                     userNotice: shortcutAction.deliveryMode === "email"
-                        ? `已发送「${shortcutAction.name}」触发邮件`
-                        : `已发送「${shortcutAction.name}」到 iPhone`,
+                        ? `已傳送「${shortcutAction.name}」觸發郵件`
+                        : `已傳送「${shortcutAction.name}」到 iPhone`,
                 };
             }
 
@@ -939,18 +939,18 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
                     name: call.name,
                     success: false,
                     error: shortcutAction.deliveryMode === "email"
-                        ? "快捷动作邮件未能送达。"
-                        : "当前账号没有可用的 Web Push 订阅，无法启动 iPhone 快捷指令。",
-                    userNotice: "快捷动作未送达 iPhone",
+                        ? "快捷動作郵件未能送達。"
+                        : "當前賬號沒有可用的 Web Push 訂閱，無法啟動 iPhone 快捷指令。",
+                    userNotice: "快捷動作未送達 iPhone",
                 };
             }
 
             const completed = await waitForShortcutCommand(created.command.id, created.command.expiresAt, context?.signal);
             if (completed.status !== "succeeded") {
-                const reason = completed.error || (completed.status === "expired" ? "等待手机执行超时" : `命令状态：${completed.status}`);
+                const reason = completed.error || (completed.status === "expired" ? "等待手機執行超時" : `命令狀態：${completed.status}`);
                 return { name: call.name, success: false, error: reason, userNotice: `「${shortcutAction.name}」未完成` };
             }
-            const text = shortcutResultText(completed.result) || "快捷指令已执行成功。";
+            const text = shortcutResultText(completed.result) || "快捷指令已執行成功。";
             return {
                 name: call.name,
                 success: true,
@@ -966,14 +966,14 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
 
     const { config, ready } = bridgeConnection();
     if (!ready) {
-        return { name: call.name, success: false, error: "现实桥未连接（需要先在数据管理里配置云端备份的 Supabase）" };
+        return { name: call.name, success: false, error: "現實橋未連線（需要先在資料管理裡配置雲端備份的 Supabase）" };
     }
 
-    if (call.name === "查看全部手机数据") {
+    if (call.name === "檢視全部手機資料") {
         try {
             const snapshots = await readAllBridgeStateSnapshots(config);
             if (snapshots.length === 0) {
-                return { name: call.name, success: true, data: "手机还没有上传过任何状态快照（需要先配置上传快捷指令）" };
+                return { name: call.name, success: true, data: "手機還沒有上傳過任何狀態快照（需要先配置上傳快捷指令）" };
             }
             const items = loadBridgeDataItems();
             const lines = snapshots.map(snapshot => {
@@ -986,10 +986,10 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
         }
     }
 
-    // 用户自定义数据项：按工具名找到对应快照读取
+    // 使用者自定義資料項：按工具名找到對應快照讀取
     const item = loadBridgeDataItems().find(entry => entry.name === call.name);
     if (!item) {
-        return { name: call.name, success: false, error: "未找到该数据项（可能已被删除）" };
+        return { name: call.name, success: false, error: "未找到該資料項（可能已被刪除）" };
     }
     try {
         const snapshot = await readBridgeStateSnapshot(config, item.key);
@@ -997,7 +997,7 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
             return {
                 name: call.name,
                 success: true,
-                data: `「${item.name}」还没有数据：手机尚未上传过 ${item.key}.json（请检查对应的上传快捷指令是否已配置并运行过）`,
+                data: `「${item.name}」還沒有資料：手機尚未上傳過 ${item.key}.json（請檢查對應的上傳快捷指令是否已配置並執行過）`,
             };
         }
         return { name: call.name, success: true, data: `${snapshot.text}${formatSnapshotAge(snapshot.updatedAt)}` };
@@ -1007,54 +1007,54 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
 }
 
 function isNoteWallToolName(name: string): boolean {
-    return name === "查看便签列表"
-        || name === "查看便签详情及评论"
-        || name === "发送便签"
-        || name === "发送便签评论";
+    return name === "檢視便籤列表"
+        || name === "檢視便籤詳情及評論"
+        || name === "傳送便籤"
+        || name === "傳送便籤評論";
 }
 
 function isMusicControlToolName(name: string): boolean {
-    return name === "查看音乐状态"
-        || name === "查看音乐库概览"
-        || name === "查看歌单歌曲"
-        || name === "搜索音乐"
-        || name === "播放音乐"
+    return name === "檢視音樂狀態"
+        || name === "檢視音樂庫概覽"
+        || name === "檢視歌單歌曲"
+        || name === "搜尋音樂"
+        || name === "播放音樂"
         || name === "加入播放列表"
-        || name === "切换音乐";
+        || name === "切換音樂";
 }
 
 function isCalendarToolName(name: string): boolean {
-    return name === "查看日程"
-        || name === "添加日程"
+    return name === "檢視日程"
+        || name === "新增日程"
         || name === "修改日程"
         || name === "取消日程";
 }
 
 function isLocalDataToolName(name: string): boolean {
-    return name === "列出资料目录"
-        || name === "读取资料文件"
-        || name === "查看资料字段"
-        || name === "搜索资料记录"
-        || name === "读取资料记录";
+    return name === "列出資料目錄"
+        || name === "讀取資料檔案"
+        || name === "檢視資料欄位"
+        || name === "搜尋資料記錄"
+        || name === "讀取資料記錄";
 }
 
 function isToolboxManagementToolName(name: string): boolean {
-    return name === "添加REST套件"
+    return name === "新增REST套件"
         || name === "更新REST套件"
-        || name === "设置REST套件启用"
-        || name === "删除REST套件"
-        || name === "添加REST工具"
+        || name === "設定REST套件啟用"
+        || name === "刪除REST套件"
+        || name === "新增REST工具"
         || name === "更新REST工具"
-        || name === "设置REST工具启用"
-        || name === "删除REST工具"
-        || name === "添加组合工具套件"
-        || name === "更新组合工具套件"
-        || name === "设置组合工具套件启用"
-        || name === "删除组合工具套件"
-        || name === "添加组合工具"
-        || name === "更新组合工具"
-        || name === "设置组合工具启用"
-        || name === "删除组合工具";
+        || name === "設定REST工具啟用"
+        || name === "刪除REST工具"
+        || name === "新增組合工具套件"
+        || name === "更新組合工具套件"
+        || name === "設定組合工具套件啟用"
+        || name === "刪除組合工具套件"
+        || name === "新增組合工具"
+        || name === "更新組合工具"
+        || name === "設定組合工具啟用"
+        || name === "刪除組合工具";
 }
 
 const MAX_LOCAL_DATA_RESULT_LENGTH = 12000;
@@ -1077,7 +1077,7 @@ function optionalStringArg(args: Record<string, unknown>, key: string): string |
 
 function requiredStringArg(args: Record<string, unknown>, key: string): string {
     const value = optionalStringArg(args, key)?.trim();
-    if (!value) throw new Error(`缺少参数：${key}`);
+    if (!value) throw new Error(`缺少引數：${key}`);
     return value;
 }
 
@@ -1094,20 +1094,20 @@ async function executeLocalDataTool(call: ToolCall): Promise<ToolResult> {
         return {
             name: call.name,
             success: false,
-            error: "本地资料库能力未启用",
-            userNotice: "本地资料库能力未启用",
+            error: "本地資料庫能力未啟用",
+            userNotice: "本地資料庫能力未啟用",
         };
     }
 
     try {
         let data: unknown;
-        if (call.name === "列出资料目录") {
+        if (call.name === "列出資料目錄") {
             data = await listLocalDataDirectory({
                 path: optionalStringArg(call.args, "path"),
                 limit: Number(call.args.limit),
                 offset: Number(call.args.offset),
             });
-        } else if (call.name === "读取资料文件") {
+        } else if (call.name === "讀取資料檔案") {
             data = await readLocalDataFile({
                 path: requiredStringArg(call.args, "path"),
                 limit: Number(call.args.limit),
@@ -1115,12 +1115,12 @@ async function executeLocalDataTool(call: ToolCall): Promise<ToolResult> {
                 fields: stringArrayArg(call.args, "fields"),
                 select: stringArrayArg(call.args, "select"),
             });
-        } else if (call.name === "查看资料字段") {
+        } else if (call.name === "檢視資料欄位") {
             data = await inspectLocalDataFields({
                 path: requiredStringArg(call.args, "path"),
                 sample: Number(call.args.sample),
             });
-        } else if (call.name === "搜索资料记录") {
+        } else if (call.name === "搜尋資料記錄") {
             data = await searchLocalDataRecords({
                 path: optionalStringArg(call.args, "path"),
                 query: typeof call.args.query === "string" ? call.args.query : "",
@@ -1150,14 +1150,14 @@ async function executeLocalDataTool(call: ToolCall): Promise<ToolResult> {
             name: call.name,
             success: false,
             error: message,
-            userNotice: `${call.name}失败：${message}`,
+            userNotice: `${call.name}失敗：${message}`,
         };
     }
 }
 
 function objectStringMapArg(value: unknown, fieldName: string): Record<string, string> | undefined {
     if (value === undefined || value === null) return undefined;
-    if (typeof value !== "object" || Array.isArray(value)) throw new Error(`${fieldName} 必须是对象`);
+    if (typeof value !== "object" || Array.isArray(value)) throw new Error(`${fieldName} 必須是物件`);
     const result: Record<string, string> = {};
     for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
         if (child === undefined || child === null) continue;
@@ -1175,7 +1175,7 @@ function validateHttpEndpoint(endpoint: string): void {
         const url = new URL(endpoint);
         if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error();
     } catch {
-        throw new Error("endpoint 必须是有效的 http/https 地址");
+        throw new Error("endpoint 必須是有效的 http/https 地址");
     }
 }
 
@@ -1183,7 +1183,7 @@ function validateJsonString(text: string, fieldName: string): void {
     try {
         JSON.parse(text);
     } catch {
-        throw new Error(`${fieldName} 必须是合法 JSON 字符串`);
+        throw new Error(`${fieldName} 必須是合法 JSON 字串`);
     }
 }
 
@@ -1192,7 +1192,7 @@ function normalizeRestToolPatch(raw: Record<string, unknown>, existing?: RestToo
 
     if ("name" in raw) {
         const name = String(raw.name || "").trim();
-        if (!name) throw new Error("工具名称不能为空");
+        if (!name) throw new Error("工具名稱不能為空");
         patch.name = name;
     }
     if ("description" in raw) patch.description = String(raw.description || "").trim();
@@ -1215,7 +1215,7 @@ function normalizeRestToolPatch(raw: Record<string, unknown>, existing?: RestToo
     }
     if ("parameterSchema" in raw) {
         const parameterSchema = String(raw.parameterSchema || "").trim();
-        if (!parameterSchema) throw new Error("parameterSchema 不能为空");
+        if (!parameterSchema) throw new Error("parameterSchema 不能為空");
         validateJsonString(parameterSchema, "parameterSchema");
         patch.parameterSchema = parameterSchema;
     }
@@ -1223,11 +1223,11 @@ function normalizeRestToolPatch(raw: Record<string, unknown>, existing?: RestToo
     if ("directFetch" in raw) patch.directFetch = optionalBooleanArg(raw.directFetch);
 
     const next = { ...existing, ...patch } as Partial<RestToolConfig>;
-    if (!next.name?.trim()) throw new Error("工具名称不能为空");
-    if (!next.endpoint?.trim()) throw new Error("endpoint 不能为空");
+    if (!next.name?.trim()) throw new Error("工具名稱不能為空");
+    if (!next.endpoint?.trim()) throw new Error("endpoint 不能為空");
     validateHttpEndpoint(next.endpoint);
     if (next.method !== "GET" && next.method !== "POST") throw new Error("method 只能是 GET 或 POST");
-    if (!next.parameterSchema?.trim()) throw new Error("parameterSchema 不能为空");
+    if (!next.parameterSchema?.trim()) throw new Error("parameterSchema 不能為空");
     validateJsonString(next.parameterSchema, "parameterSchema");
     if (next.bodyTemplate?.trim()) validateJsonString(next.bodyTemplate, "bodyTemplate");
 
@@ -1260,7 +1260,7 @@ function findRestToolByIdOrName(tools: RestToolConfig[], args: Record<string, un
 
 function assertAiOwnedRestTool(tool: RestToolConfig | undefined): RestToolConfig {
     if (!tool) throw new Error("工具不存在");
-    if (tool.builtIn || tool.createdBy !== "ai") throw new Error("只能修改 AI 自己创建的 REST 工具");
+    if (tool.builtIn || tool.createdBy !== "ai") throw new Error("只能修改 AI 自己建立的 REST 工具");
     return tool;
 }
 
@@ -1274,7 +1274,7 @@ function findRestPackageByIdOrName(packages: RestToolPackageConfig[], args: Reco
 
 function assertAiOwnedRestPackage(pkg: RestToolPackageConfig | undefined): RestToolPackageConfig {
     if (!pkg) throw new Error("REST 套件不存在");
-    if (pkg.builtIn || pkg.createdBy !== "ai") throw new Error("只能修改 AI 自己创建的 REST 套件");
+    if (pkg.builtIn || pkg.createdBy !== "ai") throw new Error("只能修改 AI 自己建立的 REST 套件");
     return pkg;
 }
 
@@ -1316,13 +1316,13 @@ function normalizeRestPackagePatch(raw: Record<string, unknown>, existing?: Rest
     const patch: Partial<RestToolPackageConfig> = {};
     if ("name" in raw) {
         const name = String(raw.name || "").trim();
-        if (!name) throw new Error("套件名称不能为空");
+        if (!name) throw new Error("套件名稱不能為空");
         patch.name = name;
     }
     if ("description" in raw) patch.description = String(raw.description || "").trim();
     if ("enabled" in raw) patch.enabled = optionalBooleanArg(raw.enabled) ?? Boolean(raw.enabled);
     const next = { ...existing, ...patch } as Partial<RestToolPackageConfig>;
-    if (!next.name?.trim()) throw new Error("套件名称不能为空");
+    if (!next.name?.trim()) throw new Error("套件名稱不能為空");
     return patch;
 }
 
@@ -1335,8 +1335,8 @@ function findCompositeToolByIdOrName(tools: CompositeToolConfig[], args: Record<
 }
 
 function assertAiOwnedCompositeTool(tool: CompositeToolConfig | undefined): CompositeToolConfig {
-    if (!tool) throw new Error("组合工具不存在");
-    if (tool.builtIn || tool.createdBy !== "ai") throw new Error("只能修改 AI 自己创建的组合工具");
+    if (!tool) throw new Error("組合工具不存在");
+    if (tool.builtIn || tool.createdBy !== "ai") throw new Error("只能修改 AI 自己建立的組合工具");
     return tool;
 }
 
@@ -1349,8 +1349,8 @@ function findCompositePackageByIdOrName(packages: CompositeToolPackageConfig[], 
 }
 
 function assertAiOwnedCompositePackage(pkg: CompositeToolPackageConfig | undefined): CompositeToolPackageConfig {
-    if (!pkg) throw new Error("组合工具套件不存在");
-    if (pkg.builtIn || pkg.createdBy !== "ai") throw new Error("只能修改 AI 自己创建的组合工具套件");
+    if (!pkg) throw new Error("組合工具套件不存在");
+    if (pkg.builtIn || pkg.createdBy !== "ai") throw new Error("只能修改 AI 自己建立的組合工具套件");
     return pkg;
 }
 
@@ -1365,14 +1365,14 @@ function resolveOptionalAiCompositePackageId(args: Record<string, unknown>, pack
 }
 
 function normalizeCompositeStep(raw: unknown, index: number): CompositeToolStep {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(`steps[${index}] 必须是对象`);
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(`steps[${index}] 必須是物件`);
     const item = raw as Record<string, unknown>;
     const rawToolType = String(item.toolType || "auto").trim();
     const toolType = ["auto", "rest", "internal", "mcp", "composite", "script"].includes(rawToolType)
         ? rawToolType as CompositeToolStep["toolType"]
         : "auto";
     const toolName = String(item.toolName || item.name || "").trim();
-    if (toolType !== "script" && !toolName) throw new Error(`steps[${index}].toolName 不能为空`);
+    if (toolType !== "script" && !toolName) throw new Error(`steps[${index}].toolName 不能為空`);
     let argsTemplate: string | undefined;
     if ("argsTemplate" in item) {
         if (typeof item.argsTemplate === "string") {
@@ -1380,7 +1380,7 @@ function normalizeCompositeStep(raw: unknown, index: number): CompositeToolStep 
         } else if (item.argsTemplate && typeof item.argsTemplate === "object" && !Array.isArray(item.argsTemplate)) {
             argsTemplate = JSON.stringify(item.argsTemplate);
         } else {
-            throw new Error(`steps[${index}].argsTemplate 必须是对象或 JSON 字符串`);
+            throw new Error(`steps[${index}].argsTemplate 必須是物件或 JSON 字串`);
         }
         if (argsTemplate) validateJsonString(argsTemplate, `steps[${index}].argsTemplate`);
     }
@@ -1398,7 +1398,7 @@ function normalizeCompositeStep(raw: unknown, index: number): CompositeToolStep 
 }
 
 function normalizeCompositeSteps(value: unknown): CompositeToolStep[] {
-    if (!Array.isArray(value)) throw new Error("steps 必须是数组");
+    if (!Array.isArray(value)) throw new Error("steps 必須是陣列");
     return value.map((item, index) => normalizeCompositeStep(item, index));
 }
 
@@ -1406,13 +1406,13 @@ function normalizeCompositeToolPatch(raw: Record<string, unknown>, existing?: Co
     const patch: Partial<CompositeToolConfig> = {};
     if ("name" in raw) {
         const name = String(raw.name || "").trim();
-        if (!name) throw new Error("组合工具名称不能为空");
+        if (!name) throw new Error("組合工具名稱不能為空");
         patch.name = name;
     }
     if ("description" in raw) patch.description = String(raw.description || "").trim();
     if ("parameterSchema" in raw) {
         const parameterSchema = String(raw.parameterSchema || "").trim();
-        if (!parameterSchema) throw new Error("parameterSchema 不能为空");
+        if (!parameterSchema) throw new Error("parameterSchema 不能為空");
         validateJsonString(parameterSchema, "parameterSchema");
         patch.parameterSchema = parameterSchema;
     }
@@ -1421,10 +1421,10 @@ function normalizeCompositeToolPatch(raw: Record<string, unknown>, existing?: Co
     if ("enabled" in raw) patch.enabled = optionalBooleanArg(raw.enabled) ?? Boolean(raw.enabled);
 
     const next = { ...existing, ...patch } as Partial<CompositeToolConfig>;
-    if (!next.name?.trim()) throw new Error("组合工具名称不能为空");
-    if (!next.parameterSchema?.trim()) throw new Error("parameterSchema 不能为空");
+    if (!next.name?.trim()) throw new Error("組合工具名稱不能為空");
+    if (!next.parameterSchema?.trim()) throw new Error("parameterSchema 不能為空");
     validateJsonString(next.parameterSchema, "parameterSchema");
-    if (!Array.isArray(next.steps)) throw new Error("steps 必须是数组");
+    if (!Array.isArray(next.steps)) throw new Error("steps 必須是陣列");
     return patch;
 }
 
@@ -1432,13 +1432,13 @@ function normalizeCompositePackagePatch(raw: Record<string, unknown>, existing?:
     const patch: Partial<CompositeToolPackageConfig> = {};
     if ("name" in raw) {
         const name = String(raw.name || "").trim();
-        if (!name) throw new Error("组合工具套件名称不能为空");
+        if (!name) throw new Error("組合工具套件名稱不能為空");
         patch.name = name;
     }
     if ("description" in raw) patch.description = String(raw.description || "").trim();
     if ("enabled" in raw) patch.enabled = optionalBooleanArg(raw.enabled) ?? Boolean(raw.enabled);
     const next = { ...existing, ...patch } as Partial<CompositeToolPackageConfig>;
-    if (!next.name?.trim()) throw new Error("组合工具套件名称不能为空");
+    if (!next.name?.trim()) throw new Error("組合工具套件名稱不能為空");
     return patch;
 }
 
@@ -1470,8 +1470,8 @@ async function executeToolboxManagementTool(call: ToolCall): Promise<ToolResult>
         return {
             name: call.name,
             success: false,
-            error: "工具箱管理能力未启用",
-            userNotice: "工具箱管理能力未启用",
+            error: "工具箱管理能力未啟用",
+            userNotice: "工具箱管理能力未啟用",
         };
     }
 
@@ -1482,9 +1482,9 @@ async function executeToolboxManagementTool(call: ToolCall): Promise<ToolResult>
         const compositePackages = loadCompositeToolPackages();
         const now = Date.now();
 
-        if (call.name === "添加组合工具套件") {
+        if (call.name === "新增組合工具套件") {
             const patch = normalizeCompositePackagePatch(call.args);
-            if (compositePackages.some(pkg => pkg.name === patch.name)) throw new Error(`已存在同名组合工具套件：${patch.name}`);
+            if (compositePackages.some(pkg => pkg.name === patch.name)) throw new Error(`已存在同名組合工具套件：${patch.name}`);
             const nextPackage: CompositeToolPackageConfig = {
                 id: generateToolboxCompositePackageId(),
                 name: patch.name!,
@@ -1498,62 +1498,62 @@ async function executeToolboxManagementTool(call: ToolCall): Promise<ToolResult>
             return {
                 name: call.name,
                 success: true,
-                data: `已添加 AI 组合工具套件：\n${summarizeCompositePackage(nextPackage)}`,
-                userNotice: `已添加组合套件：${nextPackage.name}`,
+                data: `已新增 AI 組合工具套件：\n${summarizeCompositePackage(nextPackage)}`,
+                userNotice: `已新增組合套件：${nextPackage.name}`,
             };
         }
 
-        if (call.name === "更新组合工具套件") {
+        if (call.name === "更新組合工具套件") {
             const target = assertAiOwnedCompositePackage(findCompositePackageByIdOrName(compositePackages, call.args));
             const rawUpdates = call.args.updates;
-            if (!rawUpdates || typeof rawUpdates !== "object" || Array.isArray(rawUpdates)) throw new Error("updates 必须是对象");
+            if (!rawUpdates || typeof rawUpdates !== "object" || Array.isArray(rawUpdates)) throw new Error("updates 必須是物件");
             const patch = normalizeCompositePackagePatch(rawUpdates as Record<string, unknown>, target);
             if (patch.name && compositePackages.some(pkg => pkg.id !== target.id && pkg.name === patch.name)) {
-                throw new Error(`已存在同名组合工具套件：${patch.name}`);
+                throw new Error(`已存在同名組合工具套件：${patch.name}`);
             }
             const updated: CompositeToolPackageConfig = { ...target, ...patch, createdBy: "ai", updatedAt: now };
             saveCompositeToolPackages(compositePackages.map(pkg => pkg.id === target.id ? updated : pkg));
             return {
                 name: call.name,
                 success: true,
-                data: `已更新 AI 组合工具套件：\n${summarizeCompositePackage(updated)}`,
-                userNotice: `已更新组合套件：${updated.name}`,
+                data: `已更新 AI 組合工具套件：\n${summarizeCompositePackage(updated)}`,
+                userNotice: `已更新組合套件：${updated.name}`,
             };
         }
 
-        if (call.name === "设置组合工具套件启用") {
+        if (call.name === "設定組合工具套件啟用") {
             const target = assertAiOwnedCompositePackage(findCompositePackageByIdOrName(compositePackages, call.args));
             const enabled = optionalBooleanArg(call.args.enabled);
-            if (enabled === undefined) throw new Error("enabled 必须是 boolean");
+            if (enabled === undefined) throw new Error("enabled 必須是 boolean");
             const updated: CompositeToolPackageConfig = { ...target, enabled, updatedAt: now };
             saveCompositeToolPackages(compositePackages.map(pkg => pkg.id === target.id ? updated : pkg));
             return {
                 name: call.name,
                 success: true,
-                data: `已${enabled ? "启用" : "停用"} AI 组合工具套件：\n${summarizeCompositePackage(updated)}`,
-                userNotice: `已${enabled ? "启用" : "停用"}组合套件：${updated.name}`,
+                data: `已${enabled ? "啟用" : "停用"} AI 組合工具套件：\n${summarizeCompositePackage(updated)}`,
+                userNotice: `已${enabled ? "啟用" : "停用"}組合套件：${updated.name}`,
             };
         }
 
-        if (call.name === "删除组合工具套件") {
+        if (call.name === "刪除組合工具套件") {
             const target = assertAiOwnedCompositePackage(findCompositePackageByIdOrName(compositePackages, call.args));
             const childTools = compositeTools.filter(tool => tool.packageId === target.id);
             const lockedChild = childTools.find(tool => tool.builtIn || tool.createdBy !== "ai");
-            if (lockedChild) throw new Error(`套件中包含非 AI 组合工具，不能删除：${lockedChild.name}`);
+            if (lockedChild) throw new Error(`套件中包含非 AI 組合工具，不能刪除：${lockedChild.name}`);
             saveCompositeToolPackages(compositePackages.filter(pkg => pkg.id !== target.id));
             saveCompositeTools(compositeTools.filter(tool => tool.packageId !== target.id));
             return {
                 name: call.name,
                 success: true,
-                data: `已删除 AI 组合工具套件：${target.name} (${target.id})，同时删除 ${childTools.length} 个组合工具。`,
-                userNotice: `已删除组合套件：${target.name}`,
+                data: `已刪除 AI 組合工具套件：${target.name} (${target.id})，同時刪除 ${childTools.length} 個組合工具。`,
+                userNotice: `已刪除組合套件：${target.name}`,
             };
         }
 
-        if (call.name === "添加组合工具") {
+        if (call.name === "新增組合工具") {
             const packageId = resolveOptionalAiCompositePackageId(call.args, compositePackages);
             const patch = normalizeCompositeToolPatch(call.args);
-            if (compositeTools.some(tool => tool.name === patch.name)) throw new Error(`已存在同名组合工具：${patch.name}`);
+            if (compositeTools.some(tool => tool.name === patch.name)) throw new Error(`已存在同名組合工具：${patch.name}`);
             const nextTool: CompositeToolConfig = {
                 id: generateToolboxCompositeId(),
                 packageId,
@@ -1571,58 +1571,58 @@ async function executeToolboxManagementTool(call: ToolCall): Promise<ToolResult>
             return {
                 name: call.name,
                 success: true,
-                data: `已添加 AI 组合工具：\n${summarizeCompositeTool(nextTool)}`,
-                userNotice: `已添加组合工具：${nextTool.name}`,
+                data: `已新增 AI 組合工具：\n${summarizeCompositeTool(nextTool)}`,
+                userNotice: `已新增組合工具：${nextTool.name}`,
             };
         }
 
-        if (call.name === "更新组合工具") {
+        if (call.name === "更新組合工具") {
             const target = assertAiOwnedCompositeTool(findCompositeToolByIdOrName(compositeTools, call.args));
             const rawUpdates = call.args.updates;
-            if (!rawUpdates || typeof rawUpdates !== "object" || Array.isArray(rawUpdates)) throw new Error("updates 必须是对象");
+            if (!rawUpdates || typeof rawUpdates !== "object" || Array.isArray(rawUpdates)) throw new Error("updates 必須是物件");
             const patch = normalizeCompositeToolPatch(rawUpdates as Record<string, unknown>, target);
             if ("packageId" in rawUpdates || "packageName" in rawUpdates) {
                 patch.packageId = resolveOptionalAiCompositePackageId(rawUpdates as Record<string, unknown>, compositePackages);
             }
             if (patch.name && compositeTools.some(tool => tool.id !== target.id && tool.name === patch.name)) {
-                throw new Error(`已存在同名组合工具：${patch.name}`);
+                throw new Error(`已存在同名組合工具：${patch.name}`);
             }
             const updated: CompositeToolConfig = { ...target, ...patch, createdBy: "ai", updatedAt: now };
             saveCompositeTools(compositeTools.map(tool => tool.id === target.id ? updated : tool));
             return {
                 name: call.name,
                 success: true,
-                data: `已更新 AI 组合工具：\n${summarizeCompositeTool(updated)}`,
-                userNotice: `已更新组合工具：${updated.name}`,
+                data: `已更新 AI 組合工具：\n${summarizeCompositeTool(updated)}`,
+                userNotice: `已更新組合工具：${updated.name}`,
             };
         }
 
-        if (call.name === "设置组合工具启用") {
+        if (call.name === "設定組合工具啟用") {
             const target = assertAiOwnedCompositeTool(findCompositeToolByIdOrName(compositeTools, call.args));
             const enabled = optionalBooleanArg(call.args.enabled);
-            if (enabled === undefined) throw new Error("enabled 必须是 boolean");
+            if (enabled === undefined) throw new Error("enabled 必須是 boolean");
             const updated: CompositeToolConfig = { ...target, enabled, updatedAt: now };
             saveCompositeTools(compositeTools.map(tool => tool.id === target.id ? updated : tool));
             return {
                 name: call.name,
                 success: true,
-                data: `已${enabled ? "启用" : "停用"} AI 组合工具：\n${summarizeCompositeTool(updated)}`,
-                userNotice: `已${enabled ? "启用" : "停用"}组合工具：${updated.name}`,
+                data: `已${enabled ? "啟用" : "停用"} AI 組合工具：\n${summarizeCompositeTool(updated)}`,
+                userNotice: `已${enabled ? "啟用" : "停用"}組合工具：${updated.name}`,
             };
         }
 
-        if (call.name === "删除组合工具") {
+        if (call.name === "刪除組合工具") {
             const target = assertAiOwnedCompositeTool(findCompositeToolByIdOrName(compositeTools, call.args));
             saveCompositeTools(compositeTools.filter(tool => tool.id !== target.id));
             return {
                 name: call.name,
                 success: true,
-                data: `已删除 AI 组合工具：${target.name} (${target.id})`,
-                userNotice: `已删除组合工具：${target.name}`,
+                data: `已刪除 AI 組合工具：${target.name} (${target.id})`,
+                userNotice: `已刪除組合工具：${target.name}`,
             };
         }
 
-        if (call.name === "添加REST套件") {
+        if (call.name === "新增REST套件") {
             const patch = normalizeRestPackagePatch(call.args);
             if (packages.some(pkg => pkg.name === patch.name)) throw new Error(`已存在同名 REST 套件：${patch.name}`);
             const nextPackage: RestToolPackageConfig = {
@@ -1638,15 +1638,15 @@ async function executeToolboxManagementTool(call: ToolCall): Promise<ToolResult>
             return {
                 name: call.name,
                 success: true,
-                data: `已添加 AI REST 套件：\n${summarizeRestPackage(nextPackage)}`,
-                userNotice: `已添加套件：${nextPackage.name}`,
+                data: `已新增 AI REST 套件：\n${summarizeRestPackage(nextPackage)}`,
+                userNotice: `已新增套件：${nextPackage.name}`,
             };
         }
 
         if (call.name === "更新REST套件") {
             const target = assertAiOwnedRestPackage(findRestPackageByIdOrName(packages, call.args));
             const rawUpdates = call.args.updates;
-            if (!rawUpdates || typeof rawUpdates !== "object" || Array.isArray(rawUpdates)) throw new Error("updates 必须是对象");
+            if (!rawUpdates || typeof rawUpdates !== "object" || Array.isArray(rawUpdates)) throw new Error("updates 必須是物件");
             const patch = normalizeRestPackagePatch(rawUpdates as Record<string, unknown>, target);
             if (patch.name && packages.some(pkg => pkg.id !== target.id && pkg.name === patch.name)) {
                 throw new Error(`已存在同名 REST 套件：${patch.name}`);
@@ -1661,36 +1661,36 @@ async function executeToolboxManagementTool(call: ToolCall): Promise<ToolResult>
             };
         }
 
-        if (call.name === "设置REST套件启用") {
+        if (call.name === "設定REST套件啟用") {
             const target = assertAiOwnedRestPackage(findRestPackageByIdOrName(packages, call.args));
             const enabled = optionalBooleanArg(call.args.enabled);
-            if (enabled === undefined) throw new Error("enabled 必须是 boolean");
+            if (enabled === undefined) throw new Error("enabled 必須是 boolean");
             const updated: RestToolPackageConfig = { ...target, enabled, updatedAt: now };
             saveRestToolPackages(packages.map(pkg => pkg.id === target.id ? updated : pkg));
             return {
                 name: call.name,
                 success: true,
-                data: `已${enabled ? "启用" : "停用"} AI REST 套件：\n${summarizeRestPackage(updated)}`,
-                userNotice: `已${enabled ? "启用" : "停用"}套件：${updated.name}`,
+                data: `已${enabled ? "啟用" : "停用"} AI REST 套件：\n${summarizeRestPackage(updated)}`,
+                userNotice: `已${enabled ? "啟用" : "停用"}套件：${updated.name}`,
             };
         }
 
-        if (call.name === "删除REST套件") {
+        if (call.name === "刪除REST套件") {
             const target = assertAiOwnedRestPackage(findRestPackageByIdOrName(packages, call.args));
             const childTools = tools.filter(tool => tool.packageId === target.id);
             const lockedChild = childTools.find(tool => tool.builtIn || tool.createdBy !== "ai");
-            if (lockedChild) throw new Error(`套件中包含非 AI 工具，不能删除：${lockedChild.name}`);
+            if (lockedChild) throw new Error(`套件中包含非 AI 工具，不能刪除：${lockedChild.name}`);
             saveRestToolPackages(packages.filter(pkg => pkg.id !== target.id));
             saveRestTools(tools.filter(tool => tool.packageId !== target.id));
             return {
                 name: call.name,
                 success: true,
-                data: `已删除 AI REST 套件：${target.name} (${target.id})，同时删除 ${childTools.length} 个子工具。`,
-                userNotice: `已删除套件：${target.name}`,
+                data: `已刪除 AI REST 套件：${target.name} (${target.id})，同時刪除 ${childTools.length} 個子工具。`,
+                userNotice: `已刪除套件：${target.name}`,
             };
         }
 
-        if (call.name === "添加REST工具") {
+        if (call.name === "新增REST工具") {
             const packageId = resolveOptionalAiRestPackageId(call.args, packages);
             const patch = normalizeRestToolPatch(call.args);
             if (tools.some(tool => tool.name === patch.name)) throw new Error(`已存在同名工具：${patch.name}`);
@@ -1715,15 +1715,15 @@ async function executeToolboxManagementTool(call: ToolCall): Promise<ToolResult>
             return {
                 name: call.name,
                 success: true,
-                data: `已添加 AI REST 工具：\n${summarizeRestTool(nextTool)}`,
-                userNotice: `已添加工具：${nextTool.name}`,
+                data: `已新增 AI REST 工具：\n${summarizeRestTool(nextTool)}`,
+                userNotice: `已新增工具：${nextTool.name}`,
             };
         }
 
         if (call.name === "更新REST工具") {
             const target = assertAiOwnedRestTool(findRestToolByIdOrName(tools, call.args));
             const rawUpdates = call.args.updates;
-            if (!rawUpdates || typeof rawUpdates !== "object" || Array.isArray(rawUpdates)) throw new Error("updates 必须是对象");
+            if (!rawUpdates || typeof rawUpdates !== "object" || Array.isArray(rawUpdates)) throw new Error("updates 必須是物件");
             const patch = normalizeRestToolPatch(rawUpdates as Record<string, unknown>, target);
             if ("packageId" in rawUpdates || "packageName" in rawUpdates) {
                 patch.packageId = resolveOptionalAiRestPackageId(rawUpdates as Record<string, unknown>, packages);
@@ -1741,17 +1741,17 @@ async function executeToolboxManagementTool(call: ToolCall): Promise<ToolResult>
             };
         }
 
-        if (call.name === "设置REST工具启用") {
+        if (call.name === "設定REST工具啟用") {
             const target = assertAiOwnedRestTool(findRestToolByIdOrName(tools, call.args));
             const enabled = optionalBooleanArg(call.args.enabled);
-            if (enabled === undefined) throw new Error("enabled 必须是 boolean");
+            if (enabled === undefined) throw new Error("enabled 必須是 boolean");
             const updated: RestToolConfig = { ...target, enabled, updatedAt: now };
             saveRestTools(tools.map(tool => tool.id === target.id ? updated : tool));
             return {
                 name: call.name,
                 success: true,
-                data: `已${enabled ? "启用" : "停用"} AI REST 工具：\n${summarizeRestTool(updated)}`,
-                userNotice: `已${enabled ? "启用" : "停用"}工具：${updated.name}`,
+                data: `已${enabled ? "啟用" : "停用"} AI REST 工具：\n${summarizeRestTool(updated)}`,
+                userNotice: `已${enabled ? "啟用" : "停用"}工具：${updated.name}`,
             };
         }
 
@@ -1760,8 +1760,8 @@ async function executeToolboxManagementTool(call: ToolCall): Promise<ToolResult>
         return {
             name: call.name,
             success: true,
-            data: `已删除 AI REST 工具：${target.name} (${target.id})`,
-            userNotice: `已删除工具：${target.name}`,
+            data: `已刪除 AI REST 工具：${target.name} (${target.id})`,
+            userNotice: `已刪除工具：${target.name}`,
         };
     } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
@@ -1769,7 +1769,7 @@ async function executeToolboxManagementTool(call: ToolCall): Promise<ToolResult>
             name: call.name,
             success: false,
             error: message,
-            userNotice: `${call.name}失败：${message}`,
+            userNotice: `${call.name}失敗：${message}`,
         };
     }
 }
@@ -1780,10 +1780,10 @@ async function executeNoteWallTool(call: ToolCall, context?: ToolExecutionContex
         return {
             name: call.name,
             success: false,
-            error: "便签墙能力未启用",
+            error: "便籤牆能力未啟用",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "便签墙能力未启用",
+            userNotice: "便籤牆能力未啟用",
         };
     }
 
@@ -1791,22 +1791,22 @@ async function executeNoteWallTool(call: ToolCall, context?: ToolExecutionContex
         return {
             name: call.name,
             success: false,
-            error: "当前场景暂不支持便签墙动作",
+            error: "當前場景暫不支援便籤牆動作",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "当前场景暂不支持便签墙动作",
+            userNotice: "當前場景暫不支援便籤牆動作",
         };
     }
 
     try {
         switch (call.name) {
-            case "查看便签列表":
+            case "檢視便籤列表":
                 return await executeNoteWallListTool(call.args);
-            case "查看便签详情及评论":
+            case "檢視便籤詳情及評論":
                 return await executeNoteWallDetailTool(call.args);
-            case "发送便签":
+            case "傳送便籤":
                 return await executeNoteWallCreateNoteTool(call.args, context.characterId);
-            case "发送便签评论":
+            case "傳送便籤評論":
                 return await executeNoteWallCreateCommentTool(call.args, context.characterId);
         }
     } catch (err) {
@@ -1817,17 +1817,17 @@ async function executeNoteWallTool(call: ToolCall, context?: ToolExecutionContex
             error: message,
             continueConversation: false,
             persistToHistory: false,
-            userNotice: `${call.name}失败：${message}`,
+            userNotice: `${call.name}失敗：${message}`,
         };
     }
 
     return {
         name: call.name,
         success: false,
-        error: "未知便签墙动作",
+        error: "未知便籤牆動作",
         continueConversation: false,
         persistToHistory: false,
-        userNotice: "未知便签墙动作",
+        userNotice: "未知便籤牆動作",
     };
 }
 
@@ -1837,10 +1837,10 @@ async function executeMusicControlTool(call: ToolCall, context?: ToolExecutionCo
         return {
             name: call.name,
             success: false,
-            error: "网易云音乐能力未启用",
+            error: "網易雲音樂能力未啟用",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "网易云音乐能力未启用",
+            userNotice: "網易雲音樂能力未啟用",
         };
     }
 
@@ -1848,28 +1848,28 @@ async function executeMusicControlTool(call: ToolCall, context?: ToolExecutionCo
         return {
             name: call.name,
             success: false,
-            error: "当前场景暂不支持网易云音乐动作",
+            error: "當前場景暫不支援網易雲音樂動作",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "当前场景暂不支持网易云音乐动作",
+            userNotice: "當前場景暫不支援網易雲音樂動作",
         };
     }
 
     try {
         switch (call.name) {
-            case "查看音乐状态":
+            case "檢視音樂狀態":
                 return executeMusicStatusTool(call.name);
-            case "查看音乐库概览":
+            case "檢視音樂庫概覽":
                 return await executeMusicOverviewTool(call.args);
-            case "查看歌单歌曲":
+            case "檢視歌單歌曲":
                 return await executeMusicPlaylistTracksTool(call.args);
-            case "搜索音乐":
+            case "搜尋音樂":
                 return await executeMusicSearchTool(call.args);
-            case "播放音乐":
+            case "播放音樂":
                 return await executeMusicPlayTool(call.args);
             case "加入播放列表":
                 return await executeMusicQueueTool(call.args);
-            case "切换音乐":
+            case "切換音樂":
                 return executeMusicSwitchTool(call.args);
         }
     } catch (err) {
@@ -1880,17 +1880,17 @@ async function executeMusicControlTool(call: ToolCall, context?: ToolExecutionCo
             error: message,
             continueConversation: false,
             persistToHistory: false,
-            userNotice: `${call.name}失败：${message}`,
+            userNotice: `${call.name}失敗：${message}`,
         };
     }
 
     return {
         name: call.name,
         success: false,
-        error: "未知网易云音乐动作",
+        error: "未知網易雲音樂動作",
         continueConversation: false,
         persistToHistory: false,
-        userNotice: "未知网易云音乐动作",
+        userNotice: "未知網易雲音樂動作",
     };
 }
 
@@ -1900,10 +1900,10 @@ async function executeCalendarTool(call: ToolCall, context?: ToolExecutionContex
         return {
             name: call.name,
             success: false,
-            error: "日历管理能力未启用",
+            error: "日曆管理能力未啟用",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "日历管理能力未启用",
+            userNotice: "日曆管理能力未啟用",
         };
     }
 
@@ -1911,18 +1911,18 @@ async function executeCalendarTool(call: ToolCall, context?: ToolExecutionContex
         return {
             name: call.name,
             success: false,
-            error: "当前场景暂不支持日历管理动作",
+            error: "當前場景暫不支援日曆管理動作",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "当前场景暂不支持日历管理动作",
+            userNotice: "當前場景暫不支援日曆管理動作",
         };
     }
 
     try {
         switch (call.name) {
-            case "查看日程":
+            case "檢視日程":
                 return executeCalendarListTool(call.args, context.characterId);
-            case "添加日程":
+            case "新增日程":
                 return executeCalendarAddTool(call.args, context.characterId);
             case "修改日程":
                 return executeCalendarUpdateTool(call.args, context.characterId);
@@ -1937,27 +1937,27 @@ async function executeCalendarTool(call: ToolCall, context?: ToolExecutionContex
             error: message,
             continueConversation: false,
             persistToHistory: false,
-            userNotice: `${call.name}失败：${message}`,
+            userNotice: `${call.name}失敗：${message}`,
         };
     }
 
     return {
         name: call.name,
         success: false,
-        error: "未知日历管理动作",
+        error: "未知日曆管理動作",
         continueConversation: false,
         persistToHistory: false,
-        userNotice: "未知日历管理动作",
+        userNotice: "未知日曆管理動作",
     };
 }
 
 function executeCalendarListTool(args: Record<string, unknown>, characterId: string): ToolResult {
     const date = normalizeCalendarDate(args.date ?? args.weekDate ?? args.week_date, { fallbackToToday: true });
-    if (!date) return calendarToolFailure("查看日程", "日期格式无效，请使用 YYYY-MM-DD", "日期格式无效");
+    if (!date) return calendarToolFailure("檢視日程", "日期格式無效，請使用 YYYY-MM-DD", "日期格式無效");
     const weekStart = getWeekStartIso(parseIsoDate(date));
     const plan = loadCalendarWeekPlan("character", characterId, weekStart);
     return {
-        name: "查看日程",
+        name: "檢視日程",
         success: true,
         data: truncate(JSON.stringify({
             ownerType: "character",
@@ -1968,25 +1968,25 @@ function executeCalendarListTool(args: Record<string, unknown>, characterId: str
         })),
         continueConversation: true,
         persistToHistory: true,
-        userNotice: "已查看日程",
+        userNotice: "已檢視日程",
     };
 }
 
 function executeCalendarAddTool(args: Record<string, unknown>, characterId: string): ToolResult {
     const parsed = parseCalendarDraft(args);
-    if (!parsed.ok) return calendarToolFailure("添加日程", parsed.error, parsed.notice);
+    if (!parsed.ok) return calendarToolFailure("新增日程", parsed.error, parsed.notice);
 
     const weekStart = getWeekStartIso(parseIsoDate(parsed.item.date));
     const plan = upsertCalendarScheduleItem("character", characterId, weekStart, parsed.item);
     const saved = plan.items.find(item => item.title === parsed.item.title && item.date === parsed.item.date && item.startTime === parsed.item.startTime);
     dispatchCalendarUpdated();
     return {
-        name: "添加日程",
+        name: "新增日程",
         success: true,
-        data: `日程添加成功：${formatCalendarItemSummary(saved ?? parsed.item)}`,
+        data: `日程新增成功：${formatCalendarItemSummary(saved ?? parsed.item)}`,
         continueConversation: false,
         persistToHistory: false,
-        userNotice: "已添加日程",
+        userNotice: "已新增日程",
     };
 }
 
@@ -2039,18 +2039,18 @@ type CalendarDraftParseResult =
 
 function parseCalendarDraft(args: Record<string, unknown>): CalendarDraftParseResult {
     const date = normalizeCalendarDate(args.date, { fallbackToToday: false });
-    if (!date) return { ok: false, error: "缺少有效日期，请使用 YYYY-MM-DD", notice: "日期格式无效" };
+    if (!date) return { ok: false, error: "缺少有效日期，請使用 YYYY-MM-DD", notice: "日期格式無效" };
 
     const startTime = normalizeTime(cleanToolString(args.startTime ?? args.start_time ?? args.start, 16));
     const endTime = normalizeTime(cleanToolString(args.endTime ?? args.end_time ?? args.end, 16));
     if (!startTime || !endTime || !isCalendarTimeRangeAllowed(startTime, endTime)) {
-        return { ok: false, error: "时间无效，需使用 HH:MM 且开始时间早于结束时间", notice: "日程时间无效" };
+        return { ok: false, error: "時間無效，需使用 HH:MM 且開始時間早於結束時間", notice: "日程時間無效" };
     }
 
     const title = cleanToolString(args.title ?? args.task ?? args.content, 120);
-    if (!title) return { ok: false, error: "缺少 title 参数", notice: "日程事项为空" };
+    if (!title) return { ok: false, error: "缺少 title 引數", notice: "日程事項為空" };
 
-    const location = cleanToolString(args.location ?? args.place, 80) || "无";
+    const location = cleanToolString(args.location ?? args.place, 80) || "無";
     const emoji = sanitizeScheduleEmoji(cleanToolString(args.emoji ?? args.icon, 16));
     return {
         ok: true,
@@ -2119,7 +2119,7 @@ function calendarKeywordMatch(keyword: string, title: string, location?: string)
     const t = title.replace(/\s+/g, "");
     if (!kw || !t) return false;
     if (t.includes(kw) || kw.includes(t)) return true;
-    if (location && location !== "无") {
+    if (location && location !== "無") {
         const loc = location.replace(/\s+/g, "");
         const combined1 = loc + t;
         const combined2 = t + loc;
@@ -2144,7 +2144,7 @@ function formatCalendarItemForTool(item: CalendarScheduleItem): Record<string, u
 }
 
 function formatCalendarItemSummary(item: Pick<CalendarScheduleItem, "date" | "startTime" | "endTime" | "location" | "title">): string {
-    return `${item.date} ${item.startTime}-${item.endTime} @${item.location || "无"} ${item.title}`;
+    return `${item.date} ${item.startTime}-${item.endTime} @${item.location || "無"} ${item.title}`;
 }
 
 function calendarToolFailure(name: string, error: string, userNotice: string): ToolResult {
@@ -2164,7 +2164,7 @@ function dispatchCalendarUpdated(): void {
     }
 }
 
-// ── 角色电脑（角色自己的云端小电脑）───────────────
+// ── 角色電腦（角色自己的雲端小電腦）───────────────
 
 function agentComputerMimeFor(path: string): string {
     const ext = path.split(".").pop()?.toLowerCase() || "";
@@ -2182,9 +2182,9 @@ async function executeAgentComputerTool(call: ToolCall, context?: ToolExecutionC
         name: call.name, success: false, error, continueConversation: false, persistToHistory: false, userNotice,
     });
     const capability = getInternalCapability(AGENT_COMPUTER_CAPABILITY_ID);
-    if (!capability || !capability.enabled || capability.mode === "off") return failed("角色电脑能力未启用");
-    if (!isAgentComputerConfigured()) return failed("角色电脑尚未连接（设置 → 角色电脑）");
-    if (!isSupportedChatToolContext(context)) return failed("当前场景暂不支持角色电脑");
+    if (!capability || !capability.enabled || capability.mode === "off") return failed("角色電腦能力未啟用");
+    if (!isAgentComputerConfigured()) return failed("角色電腦尚未連線（設定 → 角色電腦）");
+    if (!isSupportedChatToolContext(context)) return failed("當前場景暫不支援角色電腦");
 
     const workspace = characterWorkspace(context.characterId);
     const args = call.args || {};
@@ -2200,9 +2200,9 @@ async function executeAgentComputerTool(call: ToolCall, context?: ToolExecutionC
             await agentComputerRequest("write", workspace, { path, content });
             return {
                 name: call.name, success: true,
-                data: `已写入自己电脑：${path}（${content.length} 字符）`,
+                data: `已寫入自己電腦：${path}（${content.length} 字元）`,
                 continueConversation: true, persistToHistory: false,
-                userNotice: `📂 在自己的电脑上写下了《${baseName}》`,
+                userNotice: `📂 在自己的電腦上寫下了《${baseName}》`,
             };
         }
         if (op === "read") {
@@ -2210,15 +2210,15 @@ async function executeAgentComputerTool(call: ToolCall, context?: ToolExecutionC
             const data = await agentComputerRequest<{ content: string; truncated: boolean }>("read", workspace, { path, maxChars: 20000 });
             return {
                 name: call.name, success: true,
-                data: `${path} 的内容：\n${data.content}${data.truncated ? "\n…（已截断）" : ""}`,
+                data: `${path} 的內容：\n${data.content}${data.truncated ? "\n…（已截斷）" : ""}`,
                 continueConversation: true, persistToHistory: false,
             };
         }
         if (op === "list") {
             const data = await agentComputerRequest<{ entries: Array<{ name: string; dir: boolean }> }>("list", workspace, { path: path || "/" });
             const listing = data.entries.length
-                ? data.entries.map(entry => `${entry.dir ? "[目录]" : "[文件]"} ${entry.name}`).join("\n")
-                : "（空目录）";
+                ? data.entries.map(entry => `${entry.dir ? "[目錄]" : "[檔案]"} ${entry.name}`).join("\n")
+                : "（空目錄）";
             return {
                 name: call.name, success: true,
                 data: `${path || "/"} 下：\n${listing}`,
@@ -2234,7 +2234,7 @@ async function executeAgentComputerTool(call: ToolCall, context?: ToolExecutionC
             const url = await storeMediaBlob(new Blob([bytes], { type: mime }), mime, type);
             return {
                 name: call.name, success: true,
-                data: `文件已发送：${baseName}`,
+                data: `檔案已傳送：${baseName}`,
                 continueConversation: true, persistToHistory: false,
                 mediaAttachments: [{ type, url, title: baseName }],
             };
@@ -2245,28 +2245,28 @@ async function executeAgentComputerTool(call: ToolCall, context?: ToolExecutionC
             try {
                 const data = await agentComputerRequest<{ exitCode: number; stdout: string; stderr: string }>(
                     "exec", workspace, { command });
-                const parts = [`$ ${command}`, `退出码：${data.exitCode}`];
+                const parts = [`$ ${command}`, `退出碼：${data.exitCode}`];
                 if (data.stdout) parts.push(`stdout：\n${data.stdout}`);
                 if (data.stderr) parts.push(`stderr：\n${data.stderr}`);
-                if (!data.stdout && !data.stderr) parts.push("（无输出）");
+                if (!data.stdout && !data.stderr) parts.push("（無輸出）");
                 return {
                     name: call.name, success: true,
                     data: parts.join("\n"),
                     continueConversation: true, persistToHistory: false,
-                    userNotice: `💻 在自己的电脑上运行了一条命令`,
+                    userNotice: `💻 在自己的電腦上運行了一條命令`,
                 };
             } catch (err) {
                 const message = err instanceof Error ? err.message : String(err);
                 if (/shell 不可用|execution backend/i.test(message)) {
-                    return failed("这台电脑是基础模式（没有 shell），改用 write / read / list 完成吧");
+                    return failed("這臺電腦是基礎模式（沒有 shell），改用 write / read / list 完成吧");
                 }
                 throw err;
             }
         }
-        return failed("op 需为 write / read / list / send / exec 之一");
+        return failed("op 需為 write / read / list / send / exec 之一");
     } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        return failed(`角色电脑操作失败：${message}`);
+        return failed(`角色電腦操作失敗：${message}`);
     }
 }
 
@@ -2275,7 +2275,7 @@ async function executeAgentComputerTool(call: ToolCall, context?: ToolExecutionC
 async function executeSendFileTool(call: ToolCall): Promise<ToolResult> {
     const capability = getInternalCapability(SEND_FILE_CAPABILITY_ID);
     if (!capability || !capability.enabled || capability.mode === "off") {
-        return { name: call.name, success: false, error: "发送文件能力未启用", continueConversation: false, persistToHistory: false };
+        return { name: call.name, success: false, error: "傳送檔案能力未啟用", continueConversation: false, persistToHistory: false };
     }
 
     const args = call.args || {};
@@ -2284,7 +2284,7 @@ async function executeSendFileTool(call: ToolCall): Promise<ToolResult> {
     const title = typeof args.title === "string" ? args.title.trim() : "";
 
     if (!rawUrl) {
-        return { name: call.name, success: false, error: "缺少文件 URL", continueConversation: false };
+        return { name: call.name, success: false, error: "缺少檔案 URL", continueConversation: false };
     }
 
     const validTypes = ["audio", "image", "video", "file"] as const;
@@ -2318,7 +2318,7 @@ async function executeSendFileTool(call: ToolCall): Promise<ToolResult> {
     return {
         name: call.name,
         success: true,
-        data: `文件已发送：${title || rawUrl}`,
+        data: `檔案已傳送：${title || rawUrl}`,
         continueConversation: true,
         persistToHistory: false,
         mediaAttachments: [{ type: resolvedType, url: finalUrl, title: title || undefined }],
@@ -2351,10 +2351,10 @@ function getMusicBridgeResult(toolName: string) {
             result: {
                 name: toolName,
                 success: false,
-                error: "音乐播放器未就绪",
+                error: "音樂播放器未就緒",
                 continueConversation: false,
                 persistToHistory: false,
-                userNotice: "音乐播放器未就绪",
+                userNotice: "音樂播放器未就緒",
             } as ToolResult,
             bridge: null,
         };
@@ -2387,7 +2387,7 @@ async function executeMusicOverviewTool(args: Record<string, unknown>): Promise<
         getMusicLoginSummary(),
     ]);
 
-    return musicToolSuccess("查看音乐库概览", {
+    return musicToolSuccess("檢視音樂庫概覽", {
         netease: login,
         localTracks: localTracks.slice(0, localLimit).map(formatMusicTrackForTool),
         localTrackCount: localTracks.length,
@@ -2405,12 +2405,12 @@ async function executeMusicOverviewTool(args: Record<string, unknown>): Promise<
 async function executeMusicPlaylistTracksTool(args: Record<string, unknown>): Promise<ToolResult> {
     const playlistId = Number(args.playlistId ?? args.playlist_id ?? args.id);
     if (!Number.isFinite(playlistId) || playlistId <= 0) {
-        return { name: "查看歌单歌曲", success: false, error: "缺少有效 playlistId" };
+        return { name: "檢視歌單歌曲", success: false, error: "缺少有效 playlistId" };
     }
     const offset = clampToolInteger(args.offset, 0, 10000, 0);
     const limit = clampToolInteger(args.limit, 1, 50, 30);
     const tracks = await getPlaylistTracks(playlistId);
-    return musicToolSuccess("查看歌单歌曲", {
+    return musicToolSuccess("檢視歌單歌曲", {
         playlistId,
         offset,
         limit,
@@ -2421,10 +2421,10 @@ async function executeMusicPlaylistTracksTool(args: Record<string, unknown>): Pr
 
 async function executeMusicSearchTool(args: Record<string, unknown>): Promise<ToolResult> {
     const query = cleanToolString(args.query ?? args.keyword ?? args.q, 120);
-    if (!query) return { name: "搜索音乐", success: false, error: "缺少搜索关键词 query" };
+    if (!query) return { name: "搜尋音樂", success: false, error: "缺少搜尋關鍵詞 query" };
     const limit = clampToolInteger(args.limit, 1, 20, 10);
     const results = await unifiedSearch(query);
-    return musicToolSuccess("搜索音乐", {
+    return musicToolSuccess("搜尋音樂", {
         query,
         results: results.slice(0, limit).map(result => ({
             source: result.source,
@@ -2436,7 +2436,7 @@ async function executeMusicSearchTool(args: Record<string, unknown>): Promise<To
 }
 
 async function executeMusicPlayTool(args: Record<string, unknown>): Promise<ToolResult> {
-    const { result, bridge } = getMusicBridgeResult("播放音乐");
+    const { result, bridge } = getMusicBridgeResult("播放音樂");
     if (result || !bridge) return result!;
 
     const source = cleanToolString(args.source, 20);
@@ -2445,18 +2445,18 @@ async function executeMusicPlayTool(args: Record<string, unknown>): Promise<Tool
 
     if (songId !== undefined && songId !== null && String(songId).trim()) {
         const track = await resolveMusicTrackById(source, songId);
-        if (!track) return { name: "播放音乐", success: false, error: "没有找到指定歌曲" };
+        if (!track) return { name: "播放音樂", success: false, error: "沒有找到指定歌曲" };
         const played = await bridge.playTrack(track);
-        return musicToolSuccess("播放音乐", played, {
+        return musicToolSuccess("播放音樂", played, {
             continueConversation: false,
             persistToHistory: false,
             userNotice: played.message,
         });
     }
 
-    if (!query) return { name: "播放音乐", success: false, error: "缺少 query 或 songId" };
+    if (!query) return { name: "播放音樂", success: false, error: "缺少 query 或 songId" };
     const played = await bridge.playByQuery(query);
-    return musicToolSuccess("播放音乐", played, {
+    return musicToolSuccess("播放音樂", played, {
         continueConversation: false,
         persistToHistory: false,
         userNotice: played.message,
@@ -2478,7 +2478,7 @@ async function executeMusicQueueTool(args: Record<string, unknown>): Promise<Too
     let tracks: MusicTrack[] = [];
     if (playlistId !== undefined && playlistId !== null && String(playlistId).trim()) {
         const pid = Number(playlistId);
-        if (!Number.isFinite(pid) || pid <= 0) return { name: "加入播放列表", success: false, error: "playlistId 无效" };
+        if (!Number.isFinite(pid) || pid <= 0) return { name: "加入播放列表", success: false, error: "playlistId 無效" };
         tracks = (await getPlaylistTracks(pid)).slice(0, limit).map(neteaseResultToTrack);
     } else if (songId !== undefined && songId !== null && String(songId).trim()) {
         const track = await resolveMusicTrackById(source, songId);
@@ -2488,7 +2488,7 @@ async function executeMusicQueueTool(args: Record<string, unknown>): Promise<Too
         tracks = results.slice(0, limit).map(result => result.source === "local" && result.localTrack ? result.localTrack : result.neteaseResult ? neteaseResultToTrack(result.neteaseResult) : null).filter(Boolean) as MusicTrack[];
     }
 
-    if (tracks.length === 0) return { name: "加入播放列表", success: false, error: "没有找到可加入播放列表的歌曲" };
+    if (tracks.length === 0) return { name: "加入播放列表", success: false, error: "沒有找到可加入播放列表的歌曲" };
     const queued = await bridge.addToQueue(tracks, { replace, playFirst });
     return musicToolSuccess("加入播放列表", {
         ...queued,
@@ -2502,15 +2502,15 @@ async function executeMusicQueueTool(args: Record<string, unknown>): Promise<Too
 }
 
 function executeMusicSwitchTool(args: Record<string, unknown>): ToolResult {
-    const { result, bridge } = getMusicBridgeResult("切换音乐");
+    const { result, bridge } = getMusicBridgeResult("切換音樂");
     if (result || !bridge) return result!;
     const action = cleanToolString(args.action ?? args.type, 20);
     const normalizedAction = action === "previous" ? "prev" : action === "play" ? "resume" : action;
     const labels: Record<string, string> = {
         next: "已切到下一首",
         prev: "已切到上一首",
-        pause: "已暂停音乐",
-        resume: "已继续播放",
+        pause: "已暫停音樂",
+        resume: "已繼續播放",
         stop: "已停止播放",
     };
     switch (normalizedAction) {
@@ -2532,12 +2532,12 @@ function executeMusicSwitchTool(args: Record<string, unknown>): ToolResult {
             bridge.stop();
             break;
         default:
-            return { name: "切换音乐", success: false, error: "action 必须是 next、prev、pause、resume 或 stop" };
+            return { name: "切換音樂", success: false, error: "action 必須是 next、prev、pause、resume 或 stop" };
     }
-    return musicToolSuccess("切换音乐", labels[normalizedAction] || "已执行网易云音乐操作", {
+    return musicToolSuccess("切換音樂", labels[normalizedAction] || "已執行網易雲音樂操作", {
         continueConversation: false,
         persistToHistory: false,
-        userNotice: labels[normalizedAction] || "已执行网易云音乐操作",
+        userNotice: labels[normalizedAction] || "已執行網易雲音樂操作",
     });
 }
 
@@ -2565,7 +2565,7 @@ async function resolveMusicTrackById(source: string, songId: unknown): Promise<M
     ]);
     return {
         id: `netease_${numericId}`,
-        title: detail?.name || `网易云歌曲 ${numericId}`,
+        title: detail?.name || `網易雲歌曲 ${numericId}`,
         artist: detail?.artists || "未知歌手",
         duration: 0,
         coverUrl: detail?.coverUrl,
@@ -2654,7 +2654,7 @@ async function noteWallFetchJson<T>(input: RequestInfo | URL, init?: RequestInit
 
 async function loadNoteWall(): Promise<{ board: NoteWallBoard; notes: NoteWallNote[] }> {
     const data = await noteWallFetchJson<NoteWallListResponse>("/api/notewall/notes", { cache: "no-store" });
-    if (!data.board || !data.notes) throw new Error(data.error || "便签墙数据为空");
+    if (!data.board || !data.notes) throw new Error(data.error || "便籤牆資料為空");
     return { board: data.board, notes: data.notes };
 }
 
@@ -2721,12 +2721,12 @@ async function executeNoteWallListTool(args: Record<string, unknown>): Promise<T
     const normalizedSort = sort === "hot" || sort === "all" ? sort : "latest";
     const { notes } = await loadNoteWall();
     return {
-        name: "查看便签列表",
+        name: "檢視便籤列表",
         success: true,
         data: truncate(serializeNoteList(notes, limit, normalizedSort)),
         continueConversation: true,
         persistToHistory: true,
-        userNotice: "已查看便签列表",
+        userNotice: "已檢視便籤列表",
     };
 }
 
@@ -2734,12 +2734,12 @@ async function executeNoteWallDetailTool(args: Record<string, unknown>): Promise
     const noteId = cleanToolString(args.noteId ?? args.note_id ?? args.id, 120);
     if (!noteId) {
         return {
-            name: "查看便签详情及评论",
+            name: "檢視便籤詳情及評論",
             success: false,
-            error: "缺少 noteId 参数",
+            error: "缺少 noteId 引數",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "缺少便签 noteId",
+            userNotice: "缺少便籤 noteId",
         };
     }
 
@@ -2748,12 +2748,12 @@ async function executeNoteWallDetailTool(args: Record<string, unknown>): Promise
     const note = notes.find(item => item.id === noteId && !item.deletedAt);
     if (!note) {
         return {
-            name: "查看便签详情及评论",
+            name: "檢視便籤詳情及評論",
             success: false,
-            error: "未找到这张便签",
+            error: "未找到這張便籤",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "未找到这张便签",
+            userNotice: "未找到這張便籤",
         };
     }
 
@@ -2763,7 +2763,7 @@ async function executeNoteWallDetailTool(args: Record<string, unknown>): Promise
     );
     const comments = (commentData.comments ?? []).filter(comment => !comment.deletedAt).slice(-commentLimit);
     return {
-        name: "查看便签详情及评论",
+        name: "檢視便籤詳情及評論",
         success: true,
         data: truncate(JSON.stringify({
             note: {
@@ -2783,7 +2783,7 @@ async function executeNoteWallDetailTool(args: Record<string, unknown>): Promise
         })),
         continueConversation: true,
         persistToHistory: true,
-        userNotice: "已查看便签详情",
+        userNotice: "已檢視便籤詳情",
     };
 }
 
@@ -2793,12 +2793,12 @@ async function executeNoteWallCreateNoteTool(args: Record<string, unknown>, char
     const summary = cleanToolString(args.summary ?? args.title ?? args.heading ?? body.slice(0, 48), 80);
     if (!body && !summary) {
         return {
-            name: "发送便签",
+            name: "傳送便籤",
             success: false,
-            error: "缺少 body 或 summary 参数",
+            error: "缺少 body 或 summary 引數",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "便签内容为空，未发送",
+            userNotice: "便籤內容為空，未傳送",
         };
     }
 
@@ -2825,7 +2825,7 @@ async function executeNoteWallCreateNoteTool(args: Record<string, unknown>, char
             isAnonymous: boolArg(args.isAnonymous ?? args.is_anonymous ?? args.anonymous),
         }),
     });
-    if (!data.note) throw new Error(data.error || "便签创建失败");
+    if (!data.note) throw new Error(data.error || "便籤建立失敗");
     recordNoteWallNoteEvent({
         characterId: character.id,
         characterName: character.name,
@@ -2833,12 +2833,12 @@ async function executeNoteWallCreateNoteTool(args: Record<string, unknown>, char
     });
 
     return {
-        name: "发送便签",
+        name: "傳送便籤",
         success: true,
-        data: `便签发送成功：noteId=${data.note.id}`,
+        data: `便籤傳送成功：noteId=${data.note.id}`,
         continueConversation: false,
         persistToHistory: false,
-        userNotice: "已发送便签",
+        userNotice: "已傳送便籤",
     };
 }
 
@@ -2848,12 +2848,12 @@ async function executeNoteWallCreateCommentTool(args: Record<string, unknown>, c
     const body = cleanToolMultiline(args.body ?? args.comment ?? args.text, 1200);
     if (!noteId || !body) {
         return {
-            name: "发送便签评论",
+            name: "傳送便籤評論",
             success: false,
-            error: "缺少 noteId 或 body 参数",
+            error: "缺少 noteId 或 body 引數",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "评论参数不完整，未发送",
+            userNotice: "評論引數不完整，未傳送",
         };
     }
 
@@ -2869,7 +2869,7 @@ async function executeNoteWallCreateCommentTool(args: Record<string, unknown>, c
             isAnonymous: boolArg(args.isAnonymous ?? args.is_anonymous ?? args.anonymous),
         }),
     });
-    if (!data.comment) throw new Error(data.error || "评论创建失败");
+    if (!data.comment) throw new Error(data.error || "評論建立失敗");
     recordNoteWallCommentEvent({
         characterId: character.id,
         characterName: character.name,
@@ -2877,12 +2877,12 @@ async function executeNoteWallCreateCommentTool(args: Record<string, unknown>, c
     });
 
     return {
-        name: "发送便签评论",
+        name: "傳送便籤評論",
         success: true,
-        data: `评论发送成功：commentId=${data.comment.id}`,
+        data: `評論傳送成功：commentId=${data.comment.id}`,
         continueConversation: false,
         persistToHistory: false,
-        userNotice: "已发送便签评论",
+        userNotice: "已傳送便籤評論",
     };
 }
 
@@ -2893,34 +2893,34 @@ async function executeMemoryWriteTool(
 ): Promise<ToolResult> {
     if (!isSupportedChatToolContext(context) || !context.sessionId) {
         return {
-            name: "写入记忆",
+            name: "寫入記憶",
             success: false,
-            error: "当前场景暂不支持写入记忆",
+            error: "當前場景暫不支援寫入記憶",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "当前场景暂不支持写入记忆",
+            userNotice: "當前場景暫不支援寫入記憶",
         };
     }
 
     const content = String(args.content ?? "").trim();
     if (!content) {
         return {
-            name: "写入记忆",
+            name: "寫入記憶",
             success: false,
-            error: "缺少 content 参数",
+            error: "缺少 content 引數",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "记忆内容为空，未写入",
+            userNotice: "記憶內容為空，未寫入",
         };
     }
     if (content.length > 240) {
         return {
-            name: "写入记忆",
+            name: "寫入記憶",
             success: false,
-            error: "记忆内容过长，请精简后再写入",
+            error: "記憶內容過長，請精簡後再寫入",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "记忆内容过长，未写入",
+            userNotice: "記憶內容過長，未寫入",
         };
     }
 
@@ -2930,12 +2930,12 @@ async function executeMemoryWriteTool(
     const duplicate = await isDuplicateLongTermMemory(context.characterId, content);
     if (duplicate) {
         return {
-            name: "写入记忆",
+            name: "寫入記憶",
             success: true,
-            data: "这条长期记忆已存在，未重复写入。",
+            data: "這條長期記憶已存在，未重複寫入。",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "这条记忆已存在，未重复写入",
+            userNotice: "這條記憶已存在，未重複寫入",
         };
     }
 
@@ -2950,14 +2950,14 @@ async function executeMemoryWriteTool(
 
     if (capability.mode === "confirm") {
         return {
-            name: "写入记忆",
+            name: "寫入記憶",
             success: true,
-            data: "这条记忆需要用户确认后才会写入。",
+            data: "這條記憶需要使用者確認後才會寫入。",
             continueConversation: false,
             persistToHistory: false,
             pendingApproval: true,
             pendingRequest: request,
-            userNotice: "对方想记住一件事，等待你确认",
+            userNotice: "對方想記住一件事，等待你確認",
         };
     }
 
@@ -2966,7 +2966,7 @@ async function executeMemoryWriteTool(
 
     return {
         ...saved,
-        userNotice: saved.userNotice || "已写入长期记忆",
+        userNotice: saved.userNotice || "已寫入長期記憶",
         continueConversation: false,
         persistToHistory: false,
     };
@@ -2976,29 +2976,29 @@ async function executeTimedWakeTool(call: ToolCall, context?: ToolExecutionConte
     const capability = getInternalCapability(TIMED_WAKE_CAPABILITY_ID);
     if (!capability || !capability.enabled || capability.mode === "off") {
         return {
-            name: "稍后主动联系",
+            name: "稍後主動聯絡",
             success: false,
-            error: "稍后主动联系能力未启用",
-            userNotice: "稍后主动联系能力未启用",
+            error: "稍後主動聯絡能力未啟用",
+            userNotice: "稍後主動聯絡能力未啟用",
         };
     }
 
     if (!context?.sessionId || !context.characterId || context.appId !== "chat" || context.sourceEngine !== "chat") {
         return {
-            name: "稍后主动联系",
+            name: "稍後主動聯絡",
             success: false,
-            error: "当前场景暂不支持稍后主动联系",
-            userNotice: "当前场景暂不支持稍后主动联系",
+            error: "當前場景暫不支援稍後主動聯絡",
+            userNotice: "當前場景暫不支援稍後主動聯絡",
         };
     }
 
     const intent = cleanToolString(call.args.intent, 300);
     if (!intent) {
         return {
-            name: "稍后主动联系",
+            name: "稍後主動聯絡",
             success: false,
-            error: "缺少 intent 参数",
-            userNotice: "缺少主动联系的目的",
+            error: "缺少 intent 引數",
+            userNotice: "缺少主動聯絡的目的",
         };
     }
 
@@ -3014,14 +3014,14 @@ async function executeTimedWakeTool(call: ToolCall, context?: ToolExecutionConte
         intent,
     };
     saveTimedWakeSchedule(schedule);
-    // 离线推送兜底：到点时 App 被杀也能由服务端接管生成（动态引入避免模块环）
+    // 離線推送兜底：到點時 App 被殺也能由服務端接管生成（動態引入避免模組環）
     void import("./push-bailout-client").then(m => m.armTimedWakeBailout(schedule)).catch(() => undefined);
 
     return {
-        name: "稍后主动联系",
+        name: "稍後主動聯絡",
         success: true,
-        data: `已设置稍后主动联系：约 ${delayMinutes} 分钟后到点。\n目的：${intent}`,
-        userNotice: `已设置 ${delayMinutes} 分钟后主动联系`,
+        data: `已設定稍後主動聯絡：約 ${delayMinutes} 分鐘後到點。\n目的：${intent}`,
+        userNotice: `已設定 ${delayMinutes} 分鐘後主動聯絡`,
     };
 }
 
@@ -3052,12 +3052,12 @@ async function persistMemoryWriteRequest(
     const duplicate = await isDuplicateLongTermMemory(request.characterId, request.content);
     if (duplicate) {
         return {
-            name: "写入记忆",
+            name: "寫入記憶",
             success: true,
-            data: "这条长期记忆已存在，未重复写入。",
+            data: "這條長期記憶已存在，未重複寫入。",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "这条记忆已存在，未重复写入",
+            userNotice: "這條記憶已存在，未重複寫入",
         };
     }
 
@@ -3082,12 +3082,12 @@ async function persistMemoryWriteRequest(
     await saveMemoryEntry(entry);
 
     return {
-        name: "写入记忆",
+        name: "寫入記憶",
         success: true,
-        data: `记忆写入成功：${request.content}`,
+        data: `記憶寫入成功：${request.content}`,
         continueConversation: false,
         persistToHistory: false,
-        userNotice: options?.approvedByUser ? "已写入长期记忆" : "已自动写入长期记忆",
+        userNotice: options?.approvedByUser ? "已寫入長期記憶" : "已自動寫入長期記憶",
     };
 }
 
@@ -3212,7 +3212,7 @@ function renderTemplateString(
     return template.replace(TEMPLATE_PLACEHOLDER_RE, (_match, rawKey: string | undefined, encodedKey: string | undefined) => {
         const key = (rawKey || encodedKey || "").trim();
         const resolved = resolveTemplateValue(values, key);
-        if (!resolved.found) throw new Error(`工具模板缺少参数：${key}`);
+        if (!resolved.found) throw new Error(`工具模板缺少引數：${key}`);
         if (resolved.consumedKey) consumedKeys.add(resolved.consumedKey);
         return stringifyTemplateValue(resolved.value, rawKey ? false : options?.encodeForUrl);
     });
@@ -3228,7 +3228,7 @@ function renderBodyTemplateValue(
         if (whole) {
             const key = (whole[1] || whole[2] || "").trim();
             const resolved = resolveTemplateValue(values, key);
-            if (!resolved.found) throw new Error(`请求体模板缺少参数：${key}`);
+            if (!resolved.found) throw new Error(`請求體模板缺少引數：${key}`);
             if (resolved.consumedKey) consumedKeys.add(resolved.consumedKey);
             return resolved.value;
         }
@@ -3259,7 +3259,7 @@ function renderRestBodyTemplate(
     try {
         parsed = JSON.parse(template);
     } catch {
-        throw new Error("请求体模板不是有效 JSON");
+        throw new Error("請求體模板不是有效 JSON");
     }
     return renderBodyTemplateValue(parsed, values, consumedKeys);
 }
@@ -3421,11 +3421,11 @@ async function executeRestTool(tool: RestToolConfig, args: Record<string, unknow
         }
 
         if (binaryAttachments?.length) {
-            const labels = binaryAttachments.map(a => ({ audio: "音频", image: "图片", video: "视频", file: "文件" })[a.type] || "文件");
+            const labels = binaryAttachments.map(a => ({ audio: "音訊", image: "圖片", video: "影片", file: "檔案" })[a.type] || "檔案");
             const unique = [...new Set(labels)];
             return {
                 name: tool.name, success: true,
-                data: `${unique.join("/")}已自动发送给用户（共 ${binaryAttachments.length} 个）。不要再用文字标签描述或重复发送。`,
+                data: `${unique.join("/")}已自動傳送給使用者（共 ${binaryAttachments.length} 個）。不要再用文字標籤描述或重複傳送。`,
                 mediaAttachments: binaryAttachments,
             };
         }
@@ -3435,17 +3435,17 @@ async function executeRestTool(tool: RestToolConfig, args: Record<string, unknow
         const result: ToolResult = { name: tool.name, success: true, data: truncate(processed) };
         if (attachments.length > 0) {
             result.mediaAttachments = attachments;
-            const labels = attachments.map(a => ({ audio: "音频", image: "图片", video: "视频", file: "文件" })[a.type] || "文件");
+            const labels = attachments.map(a => ({ audio: "音訊", image: "圖片", video: "影片", file: "檔案" })[a.type] || "檔案");
             const unique = [...new Set(labels)];
             result.data = attachments.length === 1
-                ? `${unique[0]}已自动发送给用户。不要再用文字标签描述或重复发送。`
-                : `${unique.join("/")}已自动发送给用户（共 ${attachments.length} 个）。不要再用文字标签描述或重复发送。`;
+                ? `${unique[0]}已自動傳送給使用者。不要再用文字標籤描述或重複傳送。`
+                : `${unique.join("/")}已自動傳送給使用者（共 ${attachments.length} 個）。不要再用文字標籤描述或重複傳送。`;
         }
         return result;
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
             if (signal?.aborted) throw err;
-            return { name: tool.name, success: false, error: "REST 工具请求超时（120秒）" };
+            return { name: tool.name, success: false, error: "REST 工具請求超時（120秒）" };
         }
         return { name: tool.name, success: false, error: err instanceof Error ? err.message : String(err) };
     }
@@ -3559,7 +3559,7 @@ async function discoverSseEndpoint(serverUrl: string, serverId: string, signal?:
 
     if (!endpointPath) {
         const debug = data.debug || "";
-        throw new Error(`SSE 服务器未返回 endpoint 路径。收到: ${debug.slice(0, 200)}`);
+        throw new Error(`SSE 伺服器未返回 endpoint 路徑。收到: ${debug.slice(0, 200)}`);
     }
 
     // Resolve relative path against server URL, preserving original query params (like key=xxx)
@@ -3679,7 +3679,7 @@ async function mcpRequest(
     let res: { status: number; text: string; headers: Record<string, string> };
     if (directFetch) {
         if (useSse) {
-            return { error: { code: -1, message: "直连模式暂不支持 SSE 传输的 MCP。请改用 Streamable HTTP 地址（通常以 /mcp 结尾），或关闭该服务器的直连模式。" }, headers: {} };
+            return { error: { code: -1, message: "直連模式暫不支援 SSE 傳輸的 MCP。請改用 Streamable HTTP 地址（通常以 /mcp 結尾），或關閉該伺服器的直連模式。" }, headers: {} };
         }
         res = await directMcpFetch(serverUrl, { headers, body, signal });
     } else {
@@ -3692,8 +3692,8 @@ async function mcpRequest(
     }
 
     if (res.status === 401) {
-        // 把响应体带回去：401 可能来自应用登录网关、隧道/反代或 MCP 服务器本身，
-        // 上层靠 body + WWW-Authenticate 头才能区分并给出正确指引。
+        // 把響應體帶回去：401 可能來自應用登入閘道器、隧道/反代或 MCP 伺服器本身，
+        // 上層靠 body + WWW-Authenticate 頭才能區分並給出正確指引。
         return { error: { code: 401, message: res.text.slice(0, 300) || "Unauthorized" }, headers: res.headers };
     }
 
@@ -3719,20 +3719,20 @@ async function mcpRequest(
 // ── MCP Initialize Handshake ──────────────────
 
 /**
- * 401 分流：同一个状态码可能来自三个完全不同的地方，指错路会让用户在
- * 「OAuth 授权」按钮上打转（服务器不支持 OAuth 时那条路是死胡同）。
+ * 401 分流：同一個狀態碼可能來自三個完全不同的地方，指錯路會讓使用者在
+ * 「OAuth 授權」按鈕上打轉（伺服器不支援 OAuth 時那條路是死衚衕）。
  */
 function describeMcpUnauthorized(wwwAuthenticate: string | undefined, bodyText: string): string {
-    // 托管部署下 middleware 对 /api/tool-proxy 的登录拦截——和 MCP 服务器无关
-    if (bodyText.includes("请先登录")) {
-        return "鉴权失败（401）：应用登录已过期，请刷新页面重新登录后再试（与 MCP 服务器配置无关）。";
+    // 託管部署下 middleware 對 /api/tool-proxy 的登入攔截——和 MCP 伺服器無關
+    if ((bodyText.includes("請先登入") || bodyText.includes("请先登录"))) {
+        return "鑑權失敗（401）：應用登入已過期，請重新整理頁面重新登入後再試（與 MCP 伺服器配置無關）。";
     }
-    // 标准 MCP OAuth 服务器会带 WWW-Authenticate 头，此时点授权按钮才是正解
+    // 標準 MCP OAuth 伺服器會帶 WWW-Authenticate 頭，此時點授權按鈕才是正解
     if (wwwAuthenticate) {
-        return "需要 OAuth 授权。请在设置中点击「授权」按钮。";
+        return "需要 OAuth 授權。請在設定中點選「授權」按鈕。";
     }
-    return "鉴权失败（401）：Token 可能无效或已过期。本地工具类 MCP 通常不支持 OAuth，"
-        + "请在设置中检查「访问 Token」是否为最新值（这类工具重启后 token 会变化），不必点击授权按钮。";
+    return "鑑權失敗（401）：Token 可能無效或已過期。本地工具類 MCP 通常不支援 OAuth，"
+        + "請在設定中檢查「訪問 Token」是否為最新值（這類工具重啟後 token 會變化），不必點選授權按鈕。";
 }
 
 async function mcpInitialize(server: McpServerConfig, signal?: AbortSignal): Promise<{ success: boolean; error?: string }> {
@@ -3762,7 +3762,7 @@ async function mcpInitialize(server: McpServerConfig, signal?: AbortSignal): Pro
         clientInfo: MCP_CLIENT_INFO,
     }, authHeaders, false, useSse, signal, server.directFetch);
 
-    // Handle 401 — 按来源分流：应用登录网关 / 真 OAuth 服务器 / Token 失效
+    // Handle 401 — 按來源分流：應用登入閘道器 / 真 OAuth 伺服器 / Token 失效
     if (initRes.error?.code === 401) {
         return { success: false, error: describeMcpUnauthorized(initRes.headers["www-authenticate"], initRes.error.message) };
     }
@@ -3839,7 +3839,7 @@ async function ensureTokenFresh(server: McpServerConfig, signal?: AbortSignal): 
     }
 }
 
-/** 用户常把 "Bearer xxx" 整段粘进 Token 栏，发出去会变成 "Bearer Bearer xxx"——这里兜底剥掉前缀。 */
+/** 使用者常把 "Bearer xxx" 整段粘進 Token 欄，發出去會變成 "Bearer Bearer xxx"——這裡兜底剝掉字首。 */
 function bearerAuthValue(accessToken: string): string {
     return `Bearer ${accessToken.replace(/^bearer\s+/i, "")}`;
 }
@@ -3994,7 +3994,7 @@ async function resolveMcpOAuthMetadata(
         }
     }
 
-    throw new Error("无法发现 OAuth 授权端点——该服务器可能不支持 OAuth。若已有 Token，直接填入「访问 Token」即可，无需授权。");
+    throw new Error("無法發現 OAuth 授權端點——該伺服器可能不支援 OAuth。若已有 Token，直接填入「訪問 Token」即可，無需授權。");
 }
 
 function persistMcpOAuthState(server: McpServerConfig): void {
@@ -4070,7 +4070,7 @@ export async function completePendingMcpOAuthCallback(): Promise<{ completed: bo
 
     if (Date.now() - pending.createdAt > MCP_OAUTH_MAX_AGE_MS) {
         clearMcpOAuthFlow();
-        return { completed: true, success: false, error: "OAuth 授权已过期，请重新授权。", serverName: pending.serverName };
+        return { completed: true, success: false, error: "OAuth 授權已過期，請重新授權。", serverName: pending.serverName };
     }
 
     if (callback.error) {
@@ -4080,7 +4080,7 @@ export async function completePendingMcpOAuthCallback(): Promise<{ completed: bo
 
     if (!callback.code) {
         clearMcpOAuthFlow();
-        return { completed: true, success: false, error: "OAuth 回调没有返回授权码。", serverName: pending.serverName };
+        return { completed: true, success: false, error: "OAuth 回撥沒有返回授權碼。", serverName: pending.serverName };
     }
 
     try {
@@ -4101,7 +4101,7 @@ export async function completePendingMcpOAuthCallback(): Promise<{ completed: bo
 
         if (tokenRes.status !== 200) {
             clearMcpOAuthFlow();
-            return { completed: true, success: false, error: `Token 请求失败: ${tokenRes.text.slice(0, 200)}`, serverName: pending.serverName };
+            return { completed: true, success: false, error: `Token 請求失敗: ${tokenRes.text.slice(0, 200)}`, serverName: pending.serverName };
         }
 
         const tokenData = JSON.parse(tokenRes.text);
@@ -4158,7 +4158,7 @@ async function executeMcpTool(server: McpServerConfig, toolName: string, args: R
         // Ensure initialized
         const init = await mcpInitialize(server, signal);
         if (!init.success) {
-            return { name: toolName, success: false, error: init.error || "MCP 初始化失败" };
+            return { name: toolName, success: false, error: init.error || "MCP 初始化失敗" };
         }
 
         const useSse = isSseUrl(server.url);
@@ -4175,7 +4175,7 @@ async function executeMcpTool(server: McpServerConfig, toolName: string, args: R
             _mcpSseEndpoints.delete(server.id);
             const reinit = await mcpInitialize(server, signal);
             if (!reinit.success) {
-                return { name: toolName, success: false, error: reinit.error || "MCP 重新初始化失败" };
+                return { name: toolName, success: false, error: reinit.error || "MCP 重新初始化失敗" };
             }
             const retry = await mcpRequest(server.url, "tools/call", {
                 name: toolName,
@@ -4227,11 +4227,11 @@ async function extractMcpToolResult(toolName: string, result: unknown, signal?: 
     const toolResult: ToolResult = { name: toolName, success: true, data: truncate(processed) };
     if (allAttachments.length > 0) {
         toolResult.mediaAttachments = allAttachments;
-        const labels = allAttachments.map(a => ({ audio: "音频", image: "图片", video: "视频", file: "文件" })[a.type] || "文件");
+        const labels = allAttachments.map(a => ({ audio: "音訊", image: "圖片", video: "影片", file: "檔案" })[a.type] || "檔案");
         const unique = [...new Set(labels)];
         toolResult.data = allAttachments.length === 1
-            ? `${unique[0]}已自动发送给用户。不要再用文字标签描述或重复发送。`
-            : `${unique.join("/")}已自动发送给用户（共 ${allAttachments.length} 个）。不要再用文字标签描述或重复发送。`;
+            ? `${unique[0]}已自動傳送給使用者。不要再用文字標籤描述或重複傳送。`
+            : `${unique.join("/")}已自動傳送給使用者（共 ${allAttachments.length} 個）。不要再用文字標籤描述或重複傳送。`;
     }
     return toolResult;
 }
@@ -4242,7 +4242,7 @@ export async function discoverMcpTools(serverUrl: string, server?: McpServerConf
     // Initialize if server object provided
     if (server) {
         const init = await mcpInitialize(server);
-        if (!init.success) throw new Error(init.error || "初始化失败");
+        if (!init.success) throw new Error(init.error || "初始化失敗");
     }
 
     const headers = server ? getMcpSessionHeaders(server) : { "MCP-Protocol-Version": MCP_PROTOCOL_VERSION };
@@ -4286,7 +4286,7 @@ async function generateCodeChallenge(verifier: string): Promise<string> {
  */
 function renderMcpOAuthPopupLoading(popup: Window, server: McpServerConfig): void {
     const targetName = /notion/i.test(`${server.name} ${server.url}`) ? "Notion" : "MCP";
-    const title = `正在连接 ${targetName}`;
+    const title = `正在連線 ${targetName}`;
     const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -4343,7 +4343,7 @@ function renderMcpOAuthPopupLoading(popup: Window, server: McpServerConfig): voi
   <main class="wrap">
     <div class="mark" aria-hidden="true"></div>
     <h1><span id="label">${title}</span><span id="dots">...</span></h1>
-    <p>正在准备授权页面，请不要关闭这个窗口。</p>
+    <p>正在準備授權頁面，請不要關閉這個視窗。</p>
   </main>
   <script>
     var dots = document.getElementById("dots");
@@ -4367,7 +4367,7 @@ export async function startMcpOAuth(server: McpServerConfig): Promise<{ success:
     // Open popup IMMEDIATELY (synchronous, from user click context) to avoid browser blocking
     const popup = window.open("about:blank", "mcp_oauth", "width=600,height=700,left=200,top=100");
     if (!popup) {
-        return { success: false, error: "浏览器阻止了弹窗，请允许弹窗后重试" };
+        return { success: false, error: "瀏覽器阻止了彈窗，請允許彈窗後重試" };
     }
     renderMcpOAuthPopupLoading(popup, server);
 
@@ -4392,7 +4392,7 @@ export async function startMcpOAuth(server: McpServerConfig): Promise<{ success:
             resolvedMetadata = await resolveMcpOAuthMetadata(server.url, probe.headers["www-authenticate"] || "");
         } catch (err) {
             popup.close();
-            return { success: false, error: err instanceof Error ? err.message : "无法获取 OAuth 元数据" };
+            return { success: false, error: err instanceof Error ? err.message : "無法獲取 OAuth 後設資料" };
         }
 
         const metadata = resolvedMetadata.metadata;
@@ -4402,7 +4402,7 @@ export async function startMcpOAuth(server: McpServerConfig): Promise<{ success:
 
         if (!authEndpoint || !tokenEndpoint) {
             popup.close();
-            return { success: false, error: "OAuth 元数据缺少必要端点" };
+            return { success: false, error: "OAuth 後設資料缺少必要端點" };
         }
 
         // Step 4: Dynamic client registration (if endpoint available)
@@ -4429,7 +4429,7 @@ export async function startMcpOAuth(server: McpServerConfig): Promise<{ success:
                 clientSecret = regData.client_secret;
             } else {
                 popup.close();
-                return { success: false, error: `OAuth 动态客户端注册失败: ${regRes.text.slice(0, 200)}` };
+                return { success: false, error: `OAuth 動態客戶端註冊失敗: ${regRes.text.slice(0, 200)}` };
             }
         }
 
@@ -4472,7 +4472,7 @@ export async function startMcpOAuth(server: McpServerConfig): Promise<{ success:
         popup.location.href = authUrl.toString();
         const authCode = await waitForAuthCallback(popup, state);
         if (!authCode) {
-            return { success: false, error: "授权被取消，或等待超过 10 分钟仍未完成。" };
+            return { success: false, error: "授權被取消，或等待超過 10 分鐘仍未完成。" };
         }
 
         // Step 7: Exchange code for token
@@ -4493,7 +4493,7 @@ export async function startMcpOAuth(server: McpServerConfig): Promise<{ success:
 
         if (tokenRes.status !== 200) {
             clearMcpOAuthFlow();
-            return { success: false, error: `Token 请求失败: ${tokenRes.text.slice(0, 200)}` };
+            return { success: false, error: `Token 請求失敗: ${tokenRes.text.slice(0, 200)}` };
         }
 
         const tokenData = JSON.parse(tokenRes.text);
@@ -4591,7 +4591,7 @@ export function formatToolResults(results: ToolResult[]): string {
         if (r.success && r.data) {
             return `<action_result name="${r.name}">${r.data}</action_result>`;
         }
-        return `<action_result name="${r.name}" error="${r.error || "未知错误"}"></action_result>`;
+        return `<action_result name="${r.name}" error="${r.error || "未知錯誤"}"></action_result>`;
     }).join("\n");
-    return `以下是系统处理结果：\n${items}\n请基于以上结果，继续以角色身份回复用户。不要重复你之前已经说过的内容，不要再次执行相同的动作。`;
+    return `以下是系統處理結果：\n${items}\n請基於以上結果，繼續以角色身份回覆使用者。不要重複你之前已經說過的內容，不要再次執行相同的動作。`;
 }

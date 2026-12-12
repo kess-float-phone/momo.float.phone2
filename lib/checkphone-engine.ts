@@ -126,7 +126,7 @@ async function buildCheckPhoneManifestMessages(
   const settings = loadCheckPhoneSettings();
   const memConfig = loadMemoryConfig();
   const { recentBlocks, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(characterId, "checkphone", {
-    userName: userIdentity?.name ?? "用户",
+    userName: userIdentity?.name ?? "使用者",
     history: [],
   });
 
@@ -235,7 +235,7 @@ function sanitizeReadingJsonCandidate(text: string): string {
   // "quote": ""xxx""
   source = source.replace(/(:\s*)""([^"\n]+)""/g, '$1"$2"');
 
-  // Fix cases like: "quote": "上号":广义上...
+  // Fix cases like: "quote": "上號":廣義上...
   source = source.replace(/(:\s*)"([^"\n]+)"\s*:\s*([^"\n]+)"/g, (_m, prefix, head, tail) => {
     return `${prefix}"${head}: ${tail}"`;
   });
@@ -248,7 +248,7 @@ function sanitizeReadingJsonCandidate(text: string): string {
   );
 
   // Fix text fields that start with an extra quoted phrase:
-  // "body": ""轻轻松松"。好难……
+  // "body": ""輕輕鬆鬆"。好難……
   source = source.replace(
     /("(?:headerSubtitle|summary|quote|note|body|progressLabel|title)"\s*:\s*)""([^"\n]+)"([^"\n]*?)",/g,
     (_m, prefix, head, tail) => `${prefix}"${head}${tail}",`,
@@ -256,7 +256,7 @@ function sanitizeReadingJsonCandidate(text: string): string {
 
   // Fix missing title key lines inside book objects:
   // "id": "book_2",
-  // "夜航西飞",
+  // "夜航西飛",
   // "author": "..."
   source = source.replace(
     /(\n\s*"id"\s*:\s*"[^"]+"\s*,\n)(\s*)"([^"\n]+)"\s*,(\n\s*"author"\s*:)/g,
@@ -376,15 +376,15 @@ export async function generateCheckPhoneManifest(
       { skipOutputRegex: true, appId: "checkphone_manifest" },
     );
 
-    if (!rawOutput?.trim()) return { manifest: null, error: "LLM 返回为空", debugRawOutput: rawOutput ?? "" };
+    if (!rawOutput?.trim()) return { manifest: null, error: "LLM 返回為空", debugRawOutput: rawOutput ?? "" };
     const { parsed } = parseCheckPhoneJson(rawOutput);
     const manifest = normalizeManifest(characterId, parsed);
     if (!manifest) {
-      return { manifest: null, error: "无法解析桌面安装清单", debugRawOutput: rawOutput };
+      return { manifest: null, error: "無法解析桌面安裝清單", debugRawOutput: rawOutput };
     }
     return { manifest, debugRawOutput: rawOutput };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { manifest: null, error: message, debugRawOutput: "" };
   }
 }
@@ -415,9 +415,9 @@ export async function previewCheckPhonePromptPayload(
       });
   return {
     messages: previewMessagesForApi(apiConfig, preset, messages),
-    characterName: `查手机:${character?.name ?? characterId}`,
+    characterName: `查手機:${character?.name ?? characterId}`,
     model: apiConfig.defaultModel,
-    presetName: preset?.name ?? "默认预设",
+    presetName: preset?.name ?? "內建預設",
   };
 }
 
@@ -427,8 +427,8 @@ export function formatCheckPhoneManifestSummary(manifest: CheckPhoneManifest): s
   return [
     `DOCK：${CHECKPHONE_DOCK_APP_IDS.map((id) => CHECKPHONE_APP_SPECS[id].label).join("、")}`,
     `上方固定：${CHECKPHONE_FIXED_APP_IDS.map((id) => CHECKPHONE_APP_SPECS[id].label).join("、")}`,
-    `可选安装：${optionalLabels}`,
-    `桌面顺序：${topLabels}`,
+    `可選安裝：${optionalLabels}`,
+    `桌面順序：${topLabels}`,
   ].join("\n");
 }
 
@@ -792,8 +792,8 @@ function formatSnapshotSummary(payload: unknown): string {
     const stats = record.stats && typeof record.stats === "object" ? record.stats as Record<string, unknown> : null;
     const statsBits = stats
       ? [
-          typeof stats.pendingCount === "number" ? `待收货 ${stats.pendingCount}` : "",
-          typeof stats.cartCount === "number" ? `购物车 ${stats.cartCount}` : "",
+          typeof stats.pendingCount === "number" ? `待收貨 ${stats.pendingCount}` : "",
+          typeof stats.cartCount === "number" ? `購物車 ${stats.cartCount}` : "",
           typeof stats.savedCount === "number" ? `收藏 ${stats.savedCount}` : "",
         ].filter(Boolean).join(" / ")
       : "";
@@ -913,7 +913,7 @@ function resolveCheckPhoneDisplayName(
   if (authorType === "user") return userName;
   if (authorType === "npc") return authorId;
   if (authorId === activeCharacterId) {
-    return loadCharacters().find((item) => item.id === activeCharacterId)?.name ?? "对方";
+    return loadCharacters().find((item) => item.id === activeCharacterId)?.name ?? "對方";
   }
   return loadCharacters().find((item) => item.id === authorId)?.name ?? authorId;
 }
@@ -954,12 +954,12 @@ function extractDirectConversation(
   return [
     {
       id: `real_conv_${session.id}`,
-      name: userName || "用户",
+      name: userName || "使用者",
       preview: getCheckPhoneRealChatText(latest),
       timeLabel: formatChatUiTime(latest.createdAt),
       muted: session.isMuted === true,
       pinned: session.isPinned === true,
-      tagLabel: "真实会话",
+      tagLabel: "真實會話",
       messages: visibleMessages.slice(-10).map((msg) => ({
         id: msg.id,
         text: getCheckPhoneRealChatText(msg),
@@ -996,8 +996,8 @@ function extractRealGroups(
             msg.role === "user"
               ? userName
               : msg.senderCharacterId
-                ? chars.find((item) => item.id === msg.senderCharacterId)?.name ?? msg.senderName ?? "成员"
-                : msg.senderName ?? chars.find((item) => item.id === characterId)?.name ?? "成员";
+                ? chars.find((item) => item.id === msg.senderCharacterId)?.name ?? msg.senderName ?? "成員"
+                : msg.senderName ?? chars.find((item) => item.id === characterId)?.name ?? "成員";
           const outgoing = msg.role === "assistant" && (!msg.senderCharacterId || msg.senderCharacterId === characterId);
           return {
             id: msg.id,
@@ -1029,15 +1029,15 @@ function extractRealMoments(characterId: string, userName: string): CheckPhoneCh
       authorLabel,
       authorAccent:
         post.authorType === "user"
-          ? "真实动态"
+          ? "真實動態"
           : "朋友圈",
       timeLabel: formatChatUiTime(post.createdAt),
       body: post.content.trim(),
-      mediaLabel: post.photoUrl || post.photoDescription ? "有图" : "文字",
+      mediaLabel: post.photoUrl || post.photoDescription ? "有圖" : "文字",
       photoUrl: post.photoUrl,
       photoDescription: post.photoDescription,
-      likeCountLabel: `${likes.length} 赞`,
-      commentCountLabel: `${comments.length} 评论`,
+      likeCountLabel: `${likes.length} 贊`,
+      commentCountLabel: `${comments.length} 評論`,
       comments: comments.slice(0, 8).map((comment) => ({
         id: comment.id,
         authorLabel: resolveCheckPhoneDisplayName(
@@ -1059,14 +1059,14 @@ function extractRealMoments(characterId: string, userName: string): CheckPhoneCh
 
 function buildRealCheckPhoneChatPayload(characterId: string): CheckPhoneChatPayload {
   const sessions = loadChatSessions();
-  const userName = resolveUserIdentity(characterId, "checkphone")?.name ?? "用户";
+  const userName = resolveUserIdentity(characterId, "checkphone")?.name ?? "使用者";
   const directSession = sessions.find((session) => !session.isGroup && session.contactId === characterId);
   const conversations = extractDirectConversation(directSession, characterId, userName);
   const groups = extractRealGroups(sessions, characterId, userName);
   const momentsFeed = extractRealMoments(characterId, userName);
   return {
     headerTitle: "聊天",
-    headerSubtitle: "真实互动与补充内容",
+    headerSubtitle: "真實互動與補充內容",
     conversations,
     groups,
     momentsFeed,
@@ -1075,22 +1075,22 @@ function buildRealCheckPhoneChatPayload(characterId: string): CheckPhoneChatPayl
 }
 
 function formatRealChatSnapshotForPrompt(realPayload: CheckPhoneChatPayload): string {
-  const conversationLines = realPayload.conversations.map((item) => `- 会话 ${item.name}｜${item.preview}`);
+  const conversationLines = realPayload.conversations.map((item) => `- 會話 ${item.name}｜${item.preview}`);
   const groupLines = realPayload.groups.map((item) => `- 群聊 ${item.name}｜${item.preview}`);
   const momentLines = realPayload.momentsFeed.map((item) => `- 朋友圈 ${item.authorLabel}｜${item.body}`);
-  const contactLines = realPayload.contacts.map((item) => `- 联系人 ${item.name}｜${item.tagLabel}｜${item.note}`);
+  const contactLines = realPayload.contacts.map((item) => `- 聯絡人 ${item.name}｜${item.tagLabel}｜${item.note}`);
   return [
-    "[真实会话]",
-    conversationLines.length > 0 ? conversationLines.join("\n") : "- 无",
+    "[真實會話]",
+    conversationLines.length > 0 ? conversationLines.join("\n") : "- 無",
     "",
-    "[真实群聊]",
-    groupLines.length > 0 ? groupLines.join("\n") : "- 无",
+    "[真實群聊]",
+    groupLines.length > 0 ? groupLines.join("\n") : "- 無",
     "",
-    "[真实朋友圈]",
-    momentLines.length > 0 ? momentLines.join("\n") : "- 无",
+    "[真實朋友圈]",
+    momentLines.length > 0 ? momentLines.join("\n") : "- 無",
     "",
-    "[真实联系人]",
-    contactLines.length > 0 ? contactLines.join("\n") : "- 无",
+    "[真實聯絡人]",
+    contactLines.length > 0 ? contactLines.join("\n") : "- 無",
   ].join("\n");
 }
 
@@ -1101,9 +1101,9 @@ function mergeChatPayload(
 ): CheckPhoneChatPayload {
   const characters = loadCharacters();
   const characterName = characters.find((item) => item.id === characterId)?.name ?? "";
-  const userName = resolveUserIdentity(characterId, "checkphone")?.name ?? "用户";
-  // 只拦用户名（防伪造）和角色自己的名字（防自聊）；其他角色卡不再一刀切拉黑，
-  // 否则生成的同世界配角（也是角色卡）永远进不了补充会话/动态/联系人
+  const userName = resolveUserIdentity(characterId, "checkphone")?.name ?? "使用者";
+  // 只攔使用者名稱（防偽造）和角色自己的名字（防自聊）；其他角色卡不再一刀切拉黑，
+  // 否則生成的同世界配角（也是角色卡）永遠進不了補充會話/動態/聯絡人
   const blockedNpcOnlyNames = new Set<string>(
     [normalizeEntityName(userName), normalizeEntityName(characterName)].filter(Boolean),
   );
@@ -1183,7 +1183,7 @@ async function buildCheckPhoneAppMessages(
   const settings = loadCheckPhoneSettings();
   const memConfig = loadMemoryConfig();
   const { recentBlocks, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(characterId, "checkphone", {
-    userName: userIdentity?.name ?? "用户",
+    userName: userIdentity?.name ?? "使用者",
     history: [],
   });
 
@@ -1225,12 +1225,12 @@ async function buildCheckPhoneAppMessages(
     messages.push({
       role: "system",
       content: [
-        `本轮要一次生成 ${batchAppIds.length} 个查手机应用：${batchAppIds.map((id) => `${id}（${CHECKPHONE_APP_SPECS[id].label}）`).join("、")}。`,
-        "上文已经给出每个应用各自的输出契约。请依次完成全部应用；每段内部严格沿用该应用原契约，不要互相混合。",
-        "必须使用以下纯文本边界包裹每个应用，边界之外不要输出任何文字，也不要使用 Markdown 代码块：",
+        `本輪要一次生成 ${batchAppIds.length} 個查手機應用：${batchAppIds.map((id) => `${id}（${CHECKPHONE_APP_SPECS[id].label}）`).join("、")}。`,
+        "上文已經給出每個應用各自的輸出契約。請依次完成全部應用；每段內部嚴格沿用該應用原契約，不要互相混合。",
+        "必須使用以下純文本邊界包裹每個應用，邊界之外不要輸出任何文字，也不要使用 Markdown 程式碼塊：",
         ...batchAppIds.flatMap((id) => [
           `<<<APP:${id}>>>`,
-          "（这里放该应用原契约要求的完整输出）",
+          "（這裡放該應用原契約要求的完整輸出）",
           "<<<END_APP>>>",
         ]),
       ].join("\n"),
@@ -1261,8 +1261,8 @@ function normalizeNotesPayload(payload: unknown): CheckPhoneNotesPayload | null 
     .filter(Boolean) as CheckPhoneNotesPayload["notes"];
 
   return {
-    headerTitle: "备忘录",
-    headerSubtitle: "最近写下的碎片",
+    headerTitle: "備忘錄",
+    headerSubtitle: "最近寫下的碎片",
     notes: notes.slice(0, 9),
   };
 }
@@ -1281,11 +1281,11 @@ function parseNotesPinned(value: string | undefined): boolean {
 
 function parseNotesBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const matches = [...source.matchAll(/^#\s*备忘录(\d+)\s*$/gm)];
+  const matches = [...source.matchAll(/^#\s*備忘錄(\d+)\s*$/gm)];
   if (matches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #备忘录N 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #備忘錄N 分割槽" };
   }
 
   const notes = matches.map((current, index) => {
@@ -1296,11 +1296,11 @@ function parseNotesBlockPayload(text: string): PhoneBlockParseResult {
     const order = String(index + 1);
     return {
       id: `note_${order}`,
-      title: fields["标题"] || "",
-      updatedLabel: fields["时间"] || "",
-      pinned: parseNotesPinned(fields["置顶"]),
-      tagLabel: fields["标签"] || "",
-      imageDescription: fields["图片描述"] || "",
+      title: fields["標題"] || "",
+      updatedLabel: fields["時間"] || "",
+      pinned: parseNotesPinned(fields["置頂"]),
+      tagLabel: fields["標籤"] || "",
+      imageDescription: fields["圖片描述"] || "",
       body: fields["正文"] || "",
     };
   });
@@ -1354,7 +1354,7 @@ function normalizeEmailPayload(payload: unknown): CheckPhoneEmailPayload | null 
     .filter(Boolean) as CheckPhoneEmailPayload["emails"];
 
   return {
-    headerTitle: "邮箱",
+    headerTitle: "郵箱",
     headerSubtitle: "最近的收件箱",
     emails: emails.slice(0, 18),
   };
@@ -1362,11 +1362,11 @@ function normalizeEmailPayload(payload: unknown): CheckPhoneEmailPayload | null 
 
 function parseEmailBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const matches = [...source.matchAll(/^#\s*邮件(\d+)\s*$/gm)];
+  const matches = [...source.matchAll(/^#\s*郵件(\d+)\s*$/gm)];
   if (matches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #邮件N 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #郵件N 分割槽" };
   }
 
   const emails = matches.map((current, index) => {
@@ -1377,14 +1377,14 @@ function parseEmailBlockPayload(text: string): PhoneBlockParseResult {
     const order = String(index + 1);
     return {
       id: `mail_${order}`,
-      senderName: fields["发件人"] || "",
-      senderAddress: fields["邮箱"] || "",
-      subject: fields["主题"] || "",
-      timeLabel: fields["时间"] || "",
+      senderName: fields["發件人"] || "",
+      senderAddress: fields["郵箱"] || "",
+      subject: fields["主題"] || "",
+      timeLabel: fields["時間"] || "",
       body: fields["正文"] || "",
       recipientLabel: fields["收件人"] || "",
-      unread: parseBlockBoolean(fields["未读"]),
-      starred: parseBlockBoolean(fields["星标"]),
+      unread: parseBlockBoolean(fields["未讀"]),
+      starred: parseBlockBoolean(fields["星標"]),
       attachmentLabel: fields["附件"] || undefined,
     };
   });
@@ -1398,21 +1398,21 @@ function parseEmailBlockPayload(text: string): PhoneBlockParseResult {
 
 const CHECKPHONE_TAKEOUT_CATEGORIES: CheckPhoneTakeoutCategory[] = [
   "美食",
-  "饮品",
+  "飲品",
   "商超",
-  "药品",
+  "藥品",
   "其他",
 ];
 
 const CHECKPHONE_METRIC_UNIT_MULTIPLIERS: Array<[string, number]> = [
-  ["万亿", 1_000_000_000_000],
+  ["萬億", 1_000_000_000_000],
   ["兆", 1_000_000_000_000],
-  ["十亿", 1_000_000_000],
-  ["千万", 10_000_000],
-  ["百万", 1_000_000],
-  ["亿", 100_000_000],
+  ["十億", 1_000_000_000],
+  ["千萬", 10_000_000],
+  ["百萬", 1_000_000],
   ["億", 100_000_000],
-  ["万", 10_000],
+  ["億", 100_000_000],
+  ["萬", 10_000],
   ["萬", 10_000],
   ["千", 1_000],
   ["k", 1_000],
@@ -1425,7 +1425,7 @@ const CHECKPHONE_METRIC_UNIT_MULTIPLIERS: Array<[string, number]> = [
   ["B", 1_000_000_000],
 ];
 
-const CHECKPHONE_METRIC_UNIT_PATTERN = /(-?\d+(?:\.\d+)?)(万亿|兆|十亿|千万|百万|亿|億|万|萬|千|[kKwWmMbB])?/;
+const CHECKPHONE_METRIC_UNIT_PATTERN = /(-?\d+(?:\.\d+)?)(萬億|兆|十億|千萬|百萬|億|億|萬|萬|千|[kKwWmMbB])?/;
 
 const CHECKPHONE_METRIC_WORD_ALIASES: Array<[RegExp, string]> = [
   [/thousands?/gi, "k"],
@@ -1434,9 +1434,9 @@ const CHECKPHONE_METRIC_WORD_ALIASES: Array<[RegExp, string]> = [
 ];
 
 /**
- * 查手机各 APP 通用的数值解析：容忍 LLM 写出的各种计数单位与噪声。
- * 支持 1234 / 1,234 / 1.2k / 28w / 2.3M / 1.5B / 3.4千 / 5.6万 / 1.2亿 / 2.3 million 等写法，
- * 也容忍全角数字、前后缀文字（如「约」「+」「次播放」）。无法识别时返回 NaN。
+ * 查手機各 APP 通用的數值解析：容忍 LLM 寫出的各種計數單位與噪聲。
+ * 支援 1234 / 1,234 / 1.2k / 28w / 2.3M / 1.5B / 3.4千 / 5.6萬 / 1.2億 / 2.3 million 等寫法，
+ * 也容忍全形數字、前後綴文字（如「約」「+」「次播放」）。無法識別時返回 NaN。
  */
 function parseCheckPhoneMetricValue(value: unknown, stripPattern?: RegExp): number {
   if (typeof value === "number") return Number.isFinite(value) ? value : Number.NaN;
@@ -1466,7 +1466,7 @@ function parseCheckPhoneMetricInteger(value: unknown, stripPattern?: RegExp): nu
 }
 
 function parseTakeoutAmount(value: string | undefined): number {
-  return parseCheckPhoneMetricValue(value, /[¥￥$＄元块钱]/g);
+  return parseCheckPhoneMetricValue(value, /[¥￥$＄元塊錢]/g);
 }
 
 function parseTakeoutTaggedFields(block: string): Record<string, string> {
@@ -1534,16 +1534,16 @@ function parseTakeoutBlockPayload(text: string): {
 } {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
   if (!source) {
-    return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+    return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
   }
 
-  const sectionMatches = [...source.matchAll(/^#\s*(美食|饮品|商超|药品|其他)\s*$/gm)];
+  const sectionMatches = [...source.matchAll(/^#\s*(美食|飲品|商超|藥品|其他)\s*$/gm)];
   if (sectionMatches.length === 0) {
     return {
       parsed: null,
       sanitizedCandidate: source,
       parseMode: "failed",
-      parseError: "未找到外卖分类分区",
+      parseError: "未找到外賣分類分割槽",
     };
   }
   const orders = sectionMatches.flatMap((sectionMatch, sectionIndex) => {
@@ -1551,7 +1551,7 @@ function parseTakeoutBlockPayload(text: string): {
     const sectionStart = (sectionMatch.index ?? 0) + sectionMatch[0].length;
     const sectionEnd = sectionMatches[sectionIndex + 1]?.index ?? source.length;
     const sectionBody = source.slice(sectionStart, sectionEnd).trim();
-    const postMatches = [...sectionBody.matchAll(/^##\s*订单(\d+)\s*$/gm)];
+    const postMatches = [...sectionBody.matchAll(/^##\s*訂單(\d+)\s*$/gm)];
     return postMatches.map((current, index) => {
       const next = postMatches[index + 1];
       const start = (current.index ?? 0) + current[0].length;
@@ -1561,7 +1561,7 @@ function parseTakeoutBlockPayload(text: string): {
 
       const itemIndexes = [...new Set(
         Object.keys(fields)
-          .map((key) => key.match(/^商品(\d+)(?:图标)?$/)?.[1] ?? "")
+          .map((key) => key.match(/^商品(\d+)(?:圖示)?$/)?.[1] ?? "")
           .filter(Boolean),
       )]
         .map((value) => Number(value))
@@ -1571,7 +1571,7 @@ function parseTakeoutBlockPayload(text: string): {
       const items = itemIndexes
         .map((itemIndex) => {
           const name = fields[`商品${itemIndex}`]?.trim() || "";
-          const icon = fields[`商品${itemIndex}图标`]?.trim() || "";
+          const icon = fields[`商品${itemIndex}圖示`]?.trim() || "";
           if (!name || !icon) return null;
           return { name, icon };
         })
@@ -1579,17 +1579,17 @@ function parseTakeoutBlockPayload(text: string): {
 
       return {
         id: `takeout_${category}_${current[1] || index + 1}`,
-        shopName: fields["店铺"] || "",
+        shopName: fields["店鋪"] || "",
         category,
-        createdAt: fields["时间"] || "",
-        icon: fields["图标"] || "",
-        status: fields["状态"] || "",
-        amount: parseTakeoutAmount(fields["金额"]),
+        createdAt: fields["時間"] || "",
+        icon: fields["圖示"] || "",
+        status: fields["狀態"] || "",
+        amount: parseTakeoutAmount(fields["金額"]),
         items,
-        note: fields["备注"] || undefined,
+        note: fields["備註"] || undefined,
         scenario: fields["情境"] || "",
-        innerVoice: fields["心声"] || "",
-        review: fields["评价"] || undefined,
+        innerVoice: fields["心聲"] || "",
+        review: fields["評價"] || undefined,
       };
     });
   });
@@ -1599,13 +1599,13 @@ function parseTakeoutBlockPayload(text: string): {
       parsed: null,
       sanitizedCandidate: source,
       parseMode: "failed",
-      parseError: "未找到 ##订单 编号块",
+      parseError: "未找到 ##訂單 編號塊",
     };
   }
 
   const parsed = {
-    headerTitle: "外卖",
-    headerSubtitle: "最近吃了什么",
+    headerTitle: "外賣",
+    headerSubtitle: "最近吃了什麼",
     orders,
   };
 
@@ -1693,26 +1693,26 @@ function normalizeTakeoutPayload(payload: unknown): CheckPhoneTakeoutPayload | n
 
   return {
     headerTitle:
-      typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "外卖",
+      typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "外賣",
     headerSubtitle:
-      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "最近点了什么",
+      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "最近點了什麼",
     orders: orders.slice().sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 24),
   };
 }
 
 function diagnoseTakeoutNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
-  if (!Array.isArray(record.orders)) return "orders 不是数组";
+  if (!Array.isArray(record.orders)) return "orders 不是陣列";
   const isIsoTimestamp = (value: string) => !Number.isNaN(Date.parse(value));
   const seen = new Set<string>();
   for (let index = 0; index < record.orders.length; index += 1) {
     const entry = record.orders[index];
-    if (!entry || typeof entry !== "object") return `orders[${index}] 不是对象`;
+    if (!entry || typeof entry !== "object") return `orders[${index}] 不是物件`;
     const item = entry as Record<string, unknown>;
     const id = typeof item.id === "string" ? item.id.trim() : "";
     if (!id) return `orders[${index}].id 缺失`;
-    if (seen.has(id)) return `orders 存在重复 id: ${id}`;
+    if (seen.has(id)) return `orders 存在重複 id: ${id}`;
     seen.add(id);
     if (typeof item.shopName !== "string" || !item.shopName.trim()) return `orders[${index}].shopName 缺失`;
     if (typeof item.category !== "string" || !CHECKPHONE_TAKEOUT_CATEGORIES.includes(item.category as CheckPhoneTakeoutCategory)) {
@@ -1722,7 +1722,7 @@ function diagnoseTakeoutNormalizeFailure(payload: unknown): string {
     if (typeof item.icon !== "string" || !item.icon.trim()) return `orders[${index}].icon 缺失`;
     if (typeof item.status !== "string" || !item.status.trim()) return `orders[${index}].status 缺失`;
     if (!Number.isFinite(parseCheckPhoneMetricValue(item.amount))) return `orders[${index}].amount 非法`;
-    if (!Array.isArray(item.items) || item.items.length === 0) return `orders[${index}].items 为空`;
+    if (!Array.isArray(item.items) || item.items.length === 0) return `orders[${index}].items 為空`;
     for (let itemIndex = 0; itemIndex < item.items.length; itemIndex += 1) {
       const orderItem = item.items[itemIndex];
       if (typeof orderItem === "string" && orderItem.trim()) continue;
@@ -1738,11 +1738,11 @@ function diagnoseTakeoutNormalizeFailure(payload: unknown): string {
     if (typeof item.scenario !== "string" || !item.scenario.trim()) return `orders[${index}].scenario 缺失`;
     if (typeof item.innerVoice !== "string" || !item.innerVoice.trim()) return `orders[${index}].innerVoice 缺失`;
   }
-  return "结构存在字段缺失、枚举非法或重复id";
+  return "結構存在欄位缺失、列舉非法或重複id";
 }
 
 function parseSteamNumericField(value: string | undefined): number {
-  return parseCheckPhoneMetricValue(value, /[¥￥$＄元块钱小时時]/g);
+  return parseCheckPhoneMetricValue(value, /[¥￥$＄元塊錢小時時]/g);
 }
 
 function parseSteamProgressField(value: unknown): number {
@@ -1763,26 +1763,26 @@ function parseSteamBlockPayload(text: string): {
 } {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
   if (!source) {
-    return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+    return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
   }
 
-  const sections = [...source.matchAll(/^#\s*(最近在玩|愿望单|游戏库)\s*$/gm)];
+  const sections = [...source.matchAll(/^#\s*(最近在玩|願望單|遊戲庫)\s*$/gm)];
   if (sections.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到游戏库分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到遊戲庫分割槽" };
   }
 
   const firstSectionIndex = sections[0]?.index ?? 0;
   const profileBlock = source.slice(0, firstSectionIndex).trim();
   const profileFields = parseTakeoutTaggedFields(profileBlock);
 
-  const parseSectionGames = (sectionName: "最近在玩" | "愿望单" | "游戏库") => {
+  const parseSectionGames = (sectionName: "最近在玩" | "願望單" | "遊戲庫") => {
     const sectionIndex = sections.findIndex((match) => (match[1] || "").trim() === sectionName);
     if (sectionIndex < 0) return [];
     const current = sections[sectionIndex];
     const start = (current.index ?? 0) + current[0].length;
     const end = sections[sectionIndex + 1]?.index ?? source.length;
     const body = source.slice(start, end).trim();
-    const gameMatches = [...body.matchAll(/^##\s*游戏(\d+)\s*$/gm)];
+    const gameMatches = [...body.matchAll(/^##\s*遊戲(\d+)\s*$/gm)];
     return gameMatches.map((gameMatch, index) => {
       const next = gameMatches[index + 1];
       const blockStart = (gameMatch.index ?? 0) + gameMatch[0].length;
@@ -1792,51 +1792,51 @@ function parseSteamBlockPayload(text: string): {
       if (sectionName === "最近在玩") {
         return {
           id: gameId,
-          title: fields["游戏名"] || "",
-          icon: fields["图标"] || "",
-          genre: fields["类型"] || "",
-          totalHours: parseSteamNumericField(fields["总时长"]),
-          recentHours: parseSteamNumericField(fields["近两周时长"]),
-          progressPercent: parseSteamProgressField(fields["进度"]),
-          lastPlayedAt: fields["上次游玩"] || "",
-          status: fields["状态"] || "",
+          title: fields["遊戲名"] || "",
+          icon: fields["圖示"] || "",
+          genre: fields["型別"] || "",
+          totalHours: parseSteamNumericField(fields["總時長"]),
+          recentHours: parseSteamNumericField(fields["近兩週時長"]),
+          progressPercent: parseSteamProgressField(fields["進度"]),
+          lastPlayedAt: fields["上次遊玩"] || "",
+          status: fields["狀態"] || "",
           note: fields["感想"] || "",
         };
       }
-      if (sectionName === "愿望单") {
+      if (sectionName === "願望單") {
         return {
           id: gameId,
-          title: fields["游戏名"] || "",
-          icon: fields["图标"] || "",
-          genre: fields["类型"] || "",
-          price: parseSteamNumericField(fields["价格"]),
+          title: fields["遊戲名"] || "",
+          icon: fields["圖示"] || "",
+          genre: fields["型別"] || "",
+          price: parseSteamNumericField(fields["價格"]),
           reason: fields["想玩原因"] || "",
         };
       }
       return {
         id: gameId,
-        title: fields["游戏名"] || "",
-        icon: fields["图标"] || "",
-        genre: fields["类型"] || "",
-        totalHours: parseSteamNumericField(fields["总时长"]),
-        progressPercent: parseSteamProgressField(fields["进度"]),
-        lastPlayedAt: fields["上次游玩"] || "",
-        status: fields["状态"] || "",
+        title: fields["遊戲名"] || "",
+        icon: fields["圖示"] || "",
+        genre: fields["型別"] || "",
+        totalHours: parseSteamNumericField(fields["總時長"]),
+        progressPercent: parseSteamProgressField(fields["進度"]),
+        lastPlayedAt: fields["上次遊玩"] || "",
+        status: fields["狀態"] || "",
         note: fields["感想"] || "",
       };
     });
   };
 
   const parsed = {
-    headerTitle: "游戏库",
+    headerTitle: "遊戲庫",
     profile: {
-      name: profileFields["昵称"] || "",
-      handle: profileFields["账号"] || "",
-      bio: profileFields["简介"] || "",
+      name: profileFields["暱稱"] || "",
+      handle: profileFields["賬號"] || "",
+      bio: profileFields["簡介"] || "",
     },
     recentlyPlayed: parseSectionGames("最近在玩"),
-    wishlist: parseSectionGames("愿望单"),
-    library: parseSectionGames("游戏库"),
+    wishlist: parseSectionGames("願望單"),
+    library: parseSectionGames("遊戲庫"),
   };
 
   return {
@@ -1943,7 +1943,7 @@ function normalizeSteamPayload(payload: unknown): CheckPhoneSteamPayload | null 
     headerTitle:
       typeof record.headerTitle === "string" && record.headerTitle.trim() && record.headerTitle.trim() !== "Steam"
         ? record.headerTitle.trim()
-        : "游戏库",
+        : "遊戲庫",
     profile,
     recentlyPlayed: recentlyPlayed.sort((a, b) => Date.parse(b.lastPlayedAt) - Date.parse(a.lastPlayedAt)),
     wishlist: wishlist.slice(0, 12),
@@ -1952,23 +1952,23 @@ function normalizeSteamPayload(payload: unknown): CheckPhoneSteamPayload | null 
 }
 
 function diagnoseSteamNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
   if (!record.profile || typeof record.profile !== "object") return "profile 缺失";
   const profile = record.profile as Record<string, unknown>;
   if (typeof profile.name !== "string" || !profile.name.trim()) return "profile.name 缺失";
   if (typeof profile.handle !== "string" || !profile.handle.trim()) return "profile.handle 缺失";
   if (typeof profile.bio !== "string" || !profile.bio.trim()) return "profile.bio 缺失";
-  if (!Array.isArray(record.recentlyPlayed)) return "recentlyPlayed 不是数组";
-  if (!Array.isArray(record.wishlist)) return "wishlist 不是数组";
-  if (!Array.isArray(record.library)) return "library 不是数组";
+  if (!Array.isArray(record.recentlyPlayed)) return "recentlyPlayed 不是陣列";
+  if (!Array.isArray(record.wishlist)) return "wishlist 不是陣列";
+  if (!Array.isArray(record.library)) return "library 不是陣列";
   const seen = new Set<string>();
   for (let index = 0; index < record.recentlyPlayed.length; index += 1) {
     const item = record.recentlyPlayed[index] as Record<string, unknown>;
-    if (!item || typeof item !== "object") return `recentlyPlayed[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `recentlyPlayed[${index}] 不是物件`;
     const id = typeof item.id === "string" ? item.id.trim() : "";
     if (!id) return `recentlyPlayed[${index}].id 缺失`;
-    if (seen.has(id)) return `存在重复 id: ${id}`;
+    if (seen.has(id)) return `存在重複 id: ${id}`;
     seen.add(id);
     if (!Number.isFinite(parseCheckPhoneMetricValue(item.totalHours))) return `recentlyPlayed[${index}].totalHours 非法`;
     if (!Number.isFinite(parseCheckPhoneMetricValue(item.recentHours))) return `recentlyPlayed[${index}].recentHours 非法`;
@@ -1976,28 +1976,28 @@ function diagnoseSteamNormalizeFailure(payload: unknown): string {
   }
   for (let index = 0; index < record.wishlist.length; index += 1) {
     const item = record.wishlist[index] as Record<string, unknown>;
-    if (!item || typeof item !== "object") return `wishlist[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `wishlist[${index}] 不是物件`;
     const id = typeof item.id === "string" ? item.id.trim() : "";
     if (!id) return `wishlist[${index}].id 缺失`;
-    if (seen.has(id)) return `存在重复 id: ${id}`;
+    if (seen.has(id)) return `存在重複 id: ${id}`;
     seen.add(id);
     if (!Number.isFinite(parseCheckPhoneMetricValue(item.price))) return `wishlist[${index}].price 非法`;
   }
   for (let index = 0; index < record.library.length; index += 1) {
     const item = record.library[index] as Record<string, unknown>;
-    if (!item || typeof item !== "object") return `library[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `library[${index}] 不是物件`;
     const id = typeof item.id === "string" ? item.id.trim() : "";
     if (!id) return `library[${index}].id 缺失`;
-    if (seen.has(id)) return `存在重复 id: ${id}`;
+    if (seen.has(id)) return `存在重複 id: ${id}`;
     seen.add(id);
     if (!Number.isFinite(parseCheckPhoneMetricValue(item.totalHours))) return `library[${index}].totalHours 非法`;
     if (!Number.isFinite(parseCheckPhoneMetricValue(item.progressPercent))) return `library[${index}].progressPercent 非法`;
   }
-  return "结构存在字段缺失、时间非法或重复id";
+  return "結構存在欄位缺失、時間非法或重複id";
 }
 
 function parseBilibiliNumericField(value: string | undefined): number {
-  return parseCheckPhoneMetricValue(value, /[次播放弹幕观看条个人]/g);
+  return parseCheckPhoneMetricValue(value, /[次播放彈幕觀看條個人]/g);
 }
 
 function parseBilibiliBlockPayload(text: string): {
@@ -2007,50 +2007,50 @@ function parseBilibiliBlockPayload(text: string): {
   parseError?: string;
 } {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const sections = [...source.matchAll(/^#\s*(观看记录|收藏)\s*$/gm)];
+  const sections = [...source.matchAll(/^#\s*(觀看記錄|收藏)\s*$/gm)];
   if (sections.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 B站分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 B站分割槽" };
   }
 
-  const parseSectionVideos = (sectionName: "观看记录" | "收藏") => {
+  const parseSectionVideos = (sectionName: "觀看記錄" | "收藏") => {
     const sectionIndex = sections.findIndex((match) => (match[1] || "").trim() === sectionName);
     if (sectionIndex < 0) return [];
     const current = sections[sectionIndex];
     const start = (current.index ?? 0) + current[0].length;
     const end = sections[sectionIndex + 1]?.index ?? source.length;
     const body = source.slice(start, end).trim();
-    const matches = [...body.matchAll(/^##\s*视频(\d+)\s*$/gm)];
+    const matches = [...body.matchAll(/^##\s*影片(\d+)\s*$/gm)];
     return matches.map((currentMatch, index) => {
       const next = matches[index + 1];
       const blockStart = (currentMatch.index ?? 0) + currentMatch[0].length;
       const blockEnd = next?.index ?? body.length;
       const fields = parseTakeoutTaggedFields(body.slice(blockStart, blockEnd).trim());
       const id = `bili_${sectionName}_${currentMatch[1] || index + 1}`;
-      if (sectionName === "观看记录") {
+      if (sectionName === "觀看記錄") {
         return {
           id,
-          title: fields["标题"] || "",
+          title: fields["標題"] || "",
           upName: fields["UP主"] || "",
-          icon: fields["图标"] || "",
-          visualDescription: fields["画面描述"] || "",
-          createdAt: fields["时间"] || "",
-          durationLabel: fields["时长"] || "",
+          icon: fields["圖示"] || "",
+          visualDescription: fields["畫面描述"] || "",
+          createdAt: fields["時間"] || "",
+          durationLabel: fields["時長"] || "",
           playCount: parseBilibiliNumericField(fields["播放量"]),
           progressLabel: fields["看到哪了"] || "",
-          stateNote: fields["当时状态"] || "",
+          stateNote: fields["當時狀態"] || "",
           feeling: fields["感受"] || "",
         };
       }
       return {
         id,
-        title: fields["标题"] || "",
+        title: fields["標題"] || "",
         upName: fields["UP主"] || "",
-        icon: fields["图标"] || "",
-        visualDescription: fields["画面描述"] || "",
-        createdAt: fields["时间"] || "",
-        durationLabel: fields["时长"] || "",
+        icon: fields["圖示"] || "",
+        visualDescription: fields["畫面描述"] || "",
+        createdAt: fields["時間"] || "",
+        durationLabel: fields["時長"] || "",
         playCount: parseBilibiliNumericField(fields["播放量"]),
         saveReason: fields["收藏原因"] || "",
         feeling: fields["感受"] || "",
@@ -2060,8 +2060,8 @@ function parseBilibiliBlockPayload(text: string): {
 
   const parsed = {
     headerTitle: "B站",
-    headerSubtitle: "最近看了什么，为什么留下它们",
-    watchHistory: parseSectionVideos("观看记录"),
+    headerSubtitle: "最近看了什麼，為什麼留下它們",
+    watchHistory: parseSectionVideos("觀看記錄"),
     favorites: parseSectionVideos("收藏"),
   };
 
@@ -2125,39 +2125,39 @@ function normalizeBilibiliPayload(payload: unknown): CheckPhoneBilibiliPayload |
   return {
     headerTitle: typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "B站",
     headerSubtitle:
-      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "最近看了什么，为什么留下它们",
+      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "最近看了什麼，為什麼留下它們",
     watchHistory: watchHistory.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
     favorites: favorites.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
   };
 }
 
 function diagnoseBilibiliNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
-  if (!Array.isArray(record.watchHistory)) return "watchHistory 不是数组";
-  if (!Array.isArray(record.favorites)) return "favorites 不是数组";
+  if (!Array.isArray(record.watchHistory)) return "watchHistory 不是陣列";
+  if (!Array.isArray(record.favorites)) return "favorites 不是陣列";
   const seen = new Set<string>();
   for (let index = 0; index < record.watchHistory.length; index += 1) {
     const item = record.watchHistory[index] as Record<string, unknown>;
-    if (!item || typeof item !== "object") return `watchHistory[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `watchHistory[${index}] 不是物件`;
     const id = typeof item.id === "string" ? item.id.trim() : "";
     if (!id) return `watchHistory[${index}].id 缺失`;
-    if (seen.has(id)) return `存在重复 id: ${id}`;
+    if (seen.has(id)) return `存在重複 id: ${id}`;
     seen.add(id);
     if (typeof item.visualDescription !== "string" || !item.visualDescription.trim()) return `watchHistory[${index}].visualDescription 缺失`;
     if (!Number.isFinite(parseCheckPhoneMetricValue(item.playCount))) return `watchHistory[${index}].playCount 非法`;
   }
   for (let index = 0; index < record.favorites.length; index += 1) {
     const item = record.favorites[index] as Record<string, unknown>;
-    if (!item || typeof item !== "object") return `favorites[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `favorites[${index}] 不是物件`;
     const id = typeof item.id === "string" ? item.id.trim() : "";
     if (!id) return `favorites[${index}].id 缺失`;
-    if (seen.has(id)) return `存在重复 id: ${id}`;
+    if (seen.has(id)) return `存在重複 id: ${id}`;
     seen.add(id);
     if (typeof item.visualDescription !== "string" || !item.visualDescription.trim()) return `favorites[${index}].visualDescription 缺失`;
     if (!Number.isFinite(parseCheckPhoneMetricValue(item.playCount))) return `favorites[${index}].playCount 非法`;
   }
-  return "结构存在字段缺失、时间非法或重复id";
+  return "結構存在欄位缺失、時間非法或重複id";
 }
 
 type RedditBlockParseResult = {
@@ -2175,7 +2175,7 @@ function normalizeRedditMultilineText(value: string): string {
   return value.replace(/\\r\\n|\\n|\\r/g, "\n").trim();
 }
 
-function parseRedditSectionBlocks(source: string, sectionMatches: RegExpMatchArray[], sectionNames: string[], blockLabel: "帖子" | "评论") {
+function parseRedditSectionBlocks(source: string, sectionMatches: RegExpMatchArray[], sectionNames: string[], blockLabel: "帖子" | "評論") {
   const sectionIndex = sectionMatches.findIndex((match) => sectionNames.includes((match[1] || "").trim()));
   if (sectionIndex < 0) return [];
   const current = sectionMatches[sectionIndex];
@@ -2196,46 +2196,46 @@ function parseRedditSectionBlocks(source: string, sectionMatches: RegExpMatchArr
 
 function parseRedditBlockPayload(text: string): RedditBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const sectionMatches = [...source.matchAll(/^#\s*(Posts|Comments|发帖|评论)\s*$/gm)];
+  const sectionMatches = [...source.matchAll(/^#\s*(Posts|Comments|發帖|評論)\s*$/gm)];
   if (sectionMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #Posts / #Comments 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #Posts / #Comments 分割槽" };
   }
 
   const firstSectionIndex = sectionMatches[0]?.index ?? 0;
   const profileFields = parseTakeoutTaggedFields(source.slice(0, firstSectionIndex).trim());
   const profile = {
-    name: normalizeRedditMultilineText(profileFields["昵称"] || ""),
-    handle: normalizeRedditMultilineText(profileFields["用户名"] || ""),
-    bio: normalizeRedditMultilineText(profileFields["简介"] || ""),
-    followers: parseRedditNumericField(profileFields["粉丝"]),
+    name: normalizeRedditMultilineText(profileFields["暱稱"] || ""),
+    handle: normalizeRedditMultilineText(profileFields["使用者名稱"] || ""),
+    bio: normalizeRedditMultilineText(profileFields["簡介"] || ""),
+    followers: parseRedditNumericField(profileFields["粉絲"]),
     postKarma: parseRedditNumericField(profileFields["Post Karma"] || profileFields["帖子 Karma"] || profileFields["Karma"]),
-    commentKarma: parseRedditNumericField(profileFields["Comment Karma"] || profileFields["评论 Karma"]),
+    commentKarma: parseRedditNumericField(profileFields["Comment Karma"] || profileFields["評論 Karma"]),
     cakeDay: profileFields["Cake Day"] || "",
   };
 
-  const posts = parseRedditSectionBlocks(source, sectionMatches, ["Posts", "发帖"], "帖子").map((entry) => ({
+  const posts = parseRedditSectionBlocks(source, sectionMatches, ["Posts", "發帖"], "帖子").map((entry) => ({
     id: `reddit_post_${entry.number}`,
-    communityName: normalizeRedditMultilineText(entry.fields["社区"] || ""),
-    title: normalizeRedditMultilineText(entry.fields["标题"] || ""),
+    communityName: normalizeRedditMultilineText(entry.fields["社群"] || ""),
+    title: normalizeRedditMultilineText(entry.fields["標題"] || ""),
     body: normalizeRedditMultilineText(entry.fields["正文"] || ""),
-    createdAt: entry.fields["时间"] || "",
-    upvoteCount: parseRedditNumericField(entry.fields["赞同量"]),
-    commentCount: parseRedditNumericField(entry.fields["评论量"]),
-    viewCount: parseRedditNumericField(entry.fields["浏览量"]),
-    innerThought: normalizeRedditMultilineText(entry.fields["内心想法"] || entry.fields["Innerthought"] || entry.fields["InnerThought"] || entry.fields["感受"] || ""),
+    createdAt: entry.fields["時間"] || "",
+    upvoteCount: parseRedditNumericField(entry.fields["贊同量"]),
+    commentCount: parseRedditNumericField(entry.fields["評論量"]),
+    viewCount: parseRedditNumericField(entry.fields["瀏覽量"]),
+    innerThought: normalizeRedditMultilineText(entry.fields["內心想法"] || entry.fields["Innerthought"] || entry.fields["InnerThought"] || entry.fields["感受"] || ""),
   }));
 
-  const comments = parseRedditSectionBlocks(source, sectionMatches, ["Comments", "评论"], "评论").map((entry) => ({
+  const comments = parseRedditSectionBlocks(source, sectionMatches, ["Comments", "評論"], "評論").map((entry) => ({
     id: `reddit_comment_${entry.number}`,
-    communityName: normalizeRedditMultilineText(entry.fields["社区"] || ""),
-    postTitle: normalizeRedditMultilineText(entry.fields["原帖标题"] || entry.fields["标题"] || ""),
+    communityName: normalizeRedditMultilineText(entry.fields["社群"] || ""),
+    postTitle: normalizeRedditMultilineText(entry.fields["原帖標題"] || entry.fields["標題"] || ""),
     body: normalizeRedditMultilineText(entry.fields["正文"] || ""),
-    createdAt: entry.fields["时间"] || "",
-    upvoteCount: parseRedditNumericField(entry.fields["赞同量"]),
-    viewCount: parseRedditNumericField(entry.fields["浏览量"]),
-    innerThought: normalizeRedditMultilineText(entry.fields["内心想法"] || entry.fields["Innerthought"] || entry.fields["InnerThought"] || entry.fields["感受"] || ""),
+    createdAt: entry.fields["時間"] || "",
+    upvoteCount: parseRedditNumericField(entry.fields["贊同量"]),
+    viewCount: parseRedditNumericField(entry.fields["瀏覽量"]),
+    innerThought: normalizeRedditMultilineText(entry.fields["內心想法"] || entry.fields["Innerthought"] || entry.fields["InnerThought"] || entry.fields["感受"] || ""),
   }));
 
   const parsed = {
@@ -2349,7 +2349,7 @@ function normalizeRedditPayload(payload: unknown): CheckPhoneRedditPayload | nul
 }
 
 function diagnoseRedditNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
   const isIsoTimestamp = (value: string) => !Number.isNaN(Date.parse(value));
   if (!record.profile || typeof record.profile !== "object") return "profile 缺失";
@@ -2361,15 +2361,15 @@ function diagnoseRedditNormalizeFailure(payload: unknown): string {
   if (!Number.isFinite(parseCheckPhoneMetricValue(profile.postKarma))) return "profile.postKarma 非法";
   if (!Number.isFinite(parseCheckPhoneMetricValue(profile.commentKarma))) return "profile.commentKarma 非法";
   if (typeof profile.cakeDay !== "string" || !isIsoTimestamp(profile.cakeDay.trim())) return "profile.cakeDay 非法";
-  if (!Array.isArray(record.posts)) return "posts 不是数组";
-  if (!Array.isArray(record.comments)) return "comments 不是数组";
+  if (!Array.isArray(record.posts)) return "posts 不是陣列";
+  if (!Array.isArray(record.comments)) return "comments 不是陣列";
   const seen = new Set<string>();
   for (let index = 0; index < record.posts.length; index += 1) {
     const item = record.posts[index] as Record<string, unknown>;
-    if (!item || typeof item !== "object") return `posts[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `posts[${index}] 不是物件`;
     const id = typeof item.id === "string" ? item.id.trim() : "";
     if (!id) return `posts[${index}].id 缺失`;
-    if (seen.has(id)) return `存在重复 id: ${id}`;
+    if (seen.has(id)) return `存在重複 id: ${id}`;
     seen.add(id);
     if (typeof item.communityName !== "string" || !item.communityName.trim()) return `posts[${index}].communityName 缺失`;
     if (typeof item.title !== "string" || !item.title.trim()) return `posts[${index}].title 缺失`;
@@ -2382,10 +2382,10 @@ function diagnoseRedditNormalizeFailure(payload: unknown): string {
   }
   for (let index = 0; index < record.comments.length; index += 1) {
     const item = record.comments[index] as Record<string, unknown>;
-    if (!item || typeof item !== "object") return `comments[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `comments[${index}] 不是物件`;
     const id = typeof item.id === "string" ? item.id.trim() : "";
     if (!id) return `comments[${index}].id 缺失`;
-    if (seen.has(id)) return `存在重复 id: ${id}`;
+    if (seen.has(id)) return `存在重複 id: ${id}`;
     seen.add(id);
     if (typeof item.communityName !== "string" || !item.communityName.trim()) return `comments[${index}].communityName 缺失`;
     if (typeof item.postTitle !== "string" || !item.postTitle.trim()) return `comments[${index}].postTitle 缺失`;
@@ -2395,7 +2395,7 @@ function diagnoseRedditNormalizeFailure(payload: unknown): string {
     if (!Number.isFinite(parseCheckPhoneMetricValue(item.viewCount))) return `comments[${index}].viewCount 非法`;
     if (typeof item.innerThought !== "string" || !item.innerThought.trim()) return `comments[${index}].innerThought 缺失`;
   }
-  return "结构存在字段缺失、时间非法或重复id";
+  return "結構存在欄位缺失、時間非法或重複id";
 }
 
 type XBlockParseResult = {
@@ -2421,7 +2421,7 @@ const X_EXAMPLE_HANDLES = new Set([
 ]);
 
 function isXExampleHandle(handle: string): boolean {
-  return X_EXAMPLE_HANDLES.has(handle.toLowerCase()) || /根据角色|示例|专属账号/.test(handle);
+  return X_EXAMPLE_HANDLES.has(handle.toLowerCase()) || /根據角色|示例|專屬賬號/.test(handle);
 }
 
 function deriveXHandleFromName(name: string): string {
@@ -2457,33 +2457,33 @@ function normalizeXExternalHandle(rawHandle: string, displayName: string): strin
 
 function parseXBlockPayload(text: string): XBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const sectionMatches = [...source.matchAll(/^#\s*(帖子|回复|媒体|喜欢)\s*$/gm)];
+  const sectionMatches = [...source.matchAll(/^#\s*(帖子|回覆|媒體|喜歡)\s*$/gm)];
   if (sectionMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #帖子 / #回复 / #喜欢 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #帖子 / #回覆 / #喜歡 分割槽" };
   }
 
   const firstSectionIndex = sectionMatches[0]?.index ?? 0;
   const profileFields = parseTakeoutTaggedFields(source.slice(0, firstSectionIndex).trim());
   const profile = {
-    name: profileFields["昵称"] || "",
-    handle: profileFields["用户名"] || "",
-    bio: profileFields["简介"] || "",
-    location: profileFields["地点"] || undefined,
-    joinedAt: profileFields["加入时间"] || profileFields["加入"] || undefined,
-    followingCount: parseXNumericField(profileFields["关注"]),
-    followerCount: parseXNumericField(profileFields["粉丝"]),
+    name: profileFields["暱稱"] || "",
+    handle: profileFields["使用者名稱"] || "",
+    bio: profileFields["簡介"] || "",
+    location: profileFields["地點"] || undefined,
+    joinedAt: profileFields["加入時間"] || profileFields["加入"] || undefined,
+    followingCount: parseXNumericField(profileFields["關注"]),
+    followerCount: parseXNumericField(profileFields["粉絲"]),
   };
 
-  const parseSectionBlocks = (sectionName: "帖子" | "回复" | "媒体" | "喜欢") => {
+  const parseSectionBlocks = (sectionName: "帖子" | "回覆" | "媒體" | "喜歡") => {
     const sectionIndex = sectionMatches.findIndex((match) => (match[1] || "").trim() === sectionName);
     if (sectionIndex < 0) return [];
     const current = sectionMatches[sectionIndex];
     const start = (current.index ?? 0) + current[0].length;
     const end = sectionMatches[sectionIndex + 1]?.index ?? source.length;
     const body = source.slice(start, end).trim();
-    const matches = [...body.matchAll(/^##\s*(帖子|回复|媒体|喜欢)(\d+)\s*$/gm)];
+    const matches = [...body.matchAll(/^##\s*(帖子|回覆|媒體|喜歡)(\d+)\s*$/gm)];
     return matches.map((currentMatch, index) => {
       const next = matches[index + 1];
       const blockStart = (currentMatch.index ?? 0) + currentMatch[0].length;
@@ -2498,57 +2498,57 @@ function parseXBlockPayload(text: string): XBlockParseResult {
   const posts = parseSectionBlocks("帖子").map((entry) => ({
     id: `x_post_${entry.number}`,
     body: entry.fields["正文"] || "",
-    mediaDescription: entry.fields["媒体描述"] || undefined,
-    createdAt: entry.fields["时间"] || "",
-    replyCount: parseXNumericField(entry.fields["回复量"]),
-    repostCount: parseXNumericField(entry.fields["转发量"]),
-    likeCount: parseXNumericField(entry.fields["点赞量"]),
-    viewCount: parseXNumericField(entry.fields["浏览量"]),
+    mediaDescription: entry.fields["媒體描述"] || undefined,
+    createdAt: entry.fields["時間"] || "",
+    replyCount: parseXNumericField(entry.fields["回覆量"]),
+    repostCount: parseXNumericField(entry.fields["轉發量"]),
+    likeCount: parseXNumericField(entry.fields["點贊量"]),
+    viewCount: parseXNumericField(entry.fields["瀏覽量"]),
     note: entry.fields["感受"] || "",
   }));
 
-  const replies = parseSectionBlocks("回复").map((entry) => ({
+  const replies = parseSectionBlocks("回覆").map((entry) => ({
     id: `x_reply_${entry.number}`,
-    targetName: entry.fields["回复对象"] || "",
+    targetName: entry.fields["回覆物件"] || "",
     targetSnippet: entry.fields["原帖摘要"] || "",
     body: entry.fields["正文"] || "",
-    createdAt: entry.fields["时间"] || "",
-    replyCount: parseXNumericField(entry.fields["回复量"]),
-    repostCount: parseXNumericField(entry.fields["转发量"]),
-    likeCount: parseXNumericField(entry.fields["点赞量"]),
-    viewCount: parseXNumericField(entry.fields["浏览量"]),
+    createdAt: entry.fields["時間"] || "",
+    replyCount: parseXNumericField(entry.fields["回覆量"]),
+    repostCount: parseXNumericField(entry.fields["轉發量"]),
+    likeCount: parseXNumericField(entry.fields["點贊量"]),
+    viewCount: parseXNumericField(entry.fields["瀏覽量"]),
     note: entry.fields["感受"] || "",
   }));
 
-  const media = parseSectionBlocks("媒体").map((entry) => ({
+  const media = parseSectionBlocks("媒體").map((entry) => ({
     id: `x_media_${entry.number}`,
     body: entry.fields["正文"] || "",
-    mediaDescription: entry.fields["媒体描述"] || "",
-    createdAt: entry.fields["时间"] || "",
-    replyCount: parseXNumericField(entry.fields["回复量"]),
-    repostCount: parseXNumericField(entry.fields["转发量"]),
-    likeCount: parseXNumericField(entry.fields["点赞量"]),
-    viewCount: parseXNumericField(entry.fields["浏览量"]),
+    mediaDescription: entry.fields["媒體描述"] || "",
+    createdAt: entry.fields["時間"] || "",
+    replyCount: parseXNumericField(entry.fields["回覆量"]),
+    repostCount: parseXNumericField(entry.fields["轉發量"]),
+    likeCount: parseXNumericField(entry.fields["點贊量"]),
+    viewCount: parseXNumericField(entry.fields["瀏覽量"]),
     note: entry.fields["感受"] || "",
   }));
 
-  const likes = parseSectionBlocks("喜欢").map((entry) => ({
+  const likes = parseSectionBlocks("喜歡").map((entry) => ({
     id: `x_like_${entry.number}`,
     authorName: entry.fields["作者"] || "",
-    authorHandle: entry.fields["作者用户名"] || entry.fields["作者账号"] || "",
+    authorHandle: entry.fields["作者使用者名稱"] || entry.fields["作者賬號"] || "",
     body: entry.fields["正文"] || "",
-    mediaDescription: entry.fields["媒体描述"] || undefined,
-    createdAt: entry.fields["时间"] || "",
-    replyCount: parseXNumericField(entry.fields["回复量"]),
-    repostCount: parseXNumericField(entry.fields["转发量"]),
-    likeCount: parseXNumericField(entry.fields["点赞量"]),
-    viewCount: parseXNumericField(entry.fields["浏览量"]),
-    likeReason: entry.fields["喜欢原因"] || "",
+    mediaDescription: entry.fields["媒體描述"] || undefined,
+    createdAt: entry.fields["時間"] || "",
+    replyCount: parseXNumericField(entry.fields["回覆量"]),
+    repostCount: parseXNumericField(entry.fields["轉發量"]),
+    likeCount: parseXNumericField(entry.fields["點贊量"]),
+    viewCount: parseXNumericField(entry.fields["瀏覽量"]),
+    likeReason: entry.fields["喜歡原因"] || "",
   }));
 
   const parsed = {
     headerTitle: "X",
-    headerSubtitle: "帖子、回复与喜欢",
+    headerSubtitle: "帖子、回覆與喜歡",
     profile,
     posts,
     replies,
@@ -2677,7 +2677,7 @@ function normalizeXPayload(payload: unknown, characterName = ""): CheckPhoneXPay
   return {
     headerTitle: typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "X",
     headerSubtitle:
-      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "帖子、回复与喜欢",
+      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "帖子、回覆與喜歡",
     profile: {
       ...profile,
       followingCount: Math.max(0, Math.round(profile.followingCount)),
@@ -2691,7 +2691,7 @@ function normalizeXPayload(payload: unknown, characterName = ""): CheckPhoneXPay
 }
 
 function diagnoseXNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
   const isIsoTimestamp = (value: string) => !Number.isNaN(Date.parse(value));
   if (!record.profile || typeof record.profile !== "object") return "profile 缺失";
@@ -2701,10 +2701,10 @@ function diagnoseXNormalizeFailure(payload: unknown): string {
   if (typeof profile.bio !== "string" || !profile.bio.trim()) return "profile.bio 缺失";
   if (!Number.isFinite(parseCheckPhoneMetricValue(profile.followingCount))) return "profile.followingCount 非法";
   if (!Number.isFinite(parseCheckPhoneMetricValue(profile.followerCount))) return "profile.followerCount 非法";
-  if (!Array.isArray(record.posts)) return "posts 不是数组";
-  if (!Array.isArray(record.replies)) return "replies 不是数组";
-  if ("media" in record && !Array.isArray(record.media)) return "media 不是数组";
-  if (!Array.isArray(record.likes)) return "likes 不是数组";
+  if (!Array.isArray(record.posts)) return "posts 不是陣列";
+  if (!Array.isArray(record.replies)) return "replies 不是陣列";
+  if ("media" in record && !Array.isArray(record.media)) return "media 不是陣列";
+  if (!Array.isArray(record.likes)) return "likes 不是陣列";
   const seen = new Set<string>();
   for (const [sectionName, entries] of [
     ["posts", record.posts],
@@ -2714,10 +2714,10 @@ function diagnoseXNormalizeFailure(payload: unknown): string {
   ] as const) {
     for (let index = 0; index < entries.length; index += 1) {
       const item = entries[index] as Record<string, unknown>;
-      if (!item || typeof item !== "object") return `${sectionName}[${index}] 不是对象`;
+      if (!item || typeof item !== "object") return `${sectionName}[${index}] 不是物件`;
       const id = typeof item.id === "string" ? item.id.trim() : "";
       if (!id) return `${sectionName}[${index}].id 缺失`;
-      if (seen.has(id)) return `存在重复 id: ${id}`;
+      if (seen.has(id)) return `存在重複 id: ${id}`;
       seen.add(id);
       if (typeof item.createdAt !== "string" || !isIsoTimestamp(item.createdAt.trim())) return `${sectionName}[${index}].createdAt 非法`;
       if (!Number.isFinite(parseCheckPhoneMetricValue(item.replyCount))) return `${sectionName}[${index}].replyCount 非法`;
@@ -2729,7 +2729,7 @@ function diagnoseXNormalizeFailure(payload: unknown): string {
       }
     }
   }
-  return "结构存在字段缺失、时间非法或重复id";
+  return "結構存在欄位缺失、時間非法或重複id";
 }
 
 type YoutubeBlockParseResult = {
@@ -2740,17 +2740,17 @@ type YoutubeBlockParseResult = {
 };
 
 function parseYoutubeNumericField(value: string | undefined): number {
-  return parseCheckPhoneMetricValue(value, /[次播放订阅者观看位]/g);
+  return parseCheckPhoneMetricValue(value, /[次播放訂閱者觀看位]/g);
 }
 
 function parseYoutubeSectionEntries(sectionBody: string) {
-  const matches = [...sectionBody.matchAll(/^##\s*(视频|频道)(\d+)\s*$/gm)];
+  const matches = [...sectionBody.matchAll(/^##\s*(影片|頻道)(\d+)\s*$/gm)];
   return matches.map((currentMatch, index) => {
     const next = matches[index + 1];
     const blockStart = (currentMatch.index ?? 0) + currentMatch[0].length;
     const blockEnd = next?.index ?? sectionBody.length;
     return {
-      kind: currentMatch[1] === "频道" ? "channel" : "video",
+      kind: currentMatch[1] === "頻道" ? "channel" : "video",
       number: Number(currentMatch[2] || index + 1),
       fields: parseTakeoutTaggedFields(sectionBody.slice(blockStart, blockEnd).trim()),
     };
@@ -2759,11 +2759,11 @@ function parseYoutubeSectionEntries(sectionBody: string) {
 
 function parseYoutubeBlockPayload(text: string): YoutubeBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const sections = [...source.matchAll(/^#\s*(观看记录|稍后观看|赞过的视频|赞过视频|订阅)\s*$/gm)];
+  const sections = [...source.matchAll(/^#\s*(觀看記錄|稍後觀看|贊過的影片|贊過影片|訂閱)\s*$/gm)];
   if (sections.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 YouTube 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 YouTube 分割槽" };
   }
 
   const parseSectionBlocks = (...sectionNames: string[]) => {
@@ -2775,46 +2775,46 @@ function parseYoutubeBlockPayload(text: string): YoutubeBlockParseResult {
     return parseYoutubeSectionEntries(source.slice(start, end).trim());
   };
 
-  const watchHistory = parseSectionBlocks("观看记录")
+  const watchHistory = parseSectionBlocks("觀看記錄")
     .filter((entry) => entry.kind === "video")
     .map((entry) => ({
       id: `youtube_history_${entry.number}`,
-      title: entry.fields["标题"] || "",
-      channelName: entry.fields["频道"] || "",
-      icon: entry.fields["图标"] || "",
-      createdAt: entry.fields["时间"] || "",
-      durationLabel: entry.fields["时长"] || "",
+      title: entry.fields["標題"] || "",
+      channelName: entry.fields["頻道"] || "",
+      icon: entry.fields["圖示"] || "",
+      createdAt: entry.fields["時間"] || "",
+      durationLabel: entry.fields["時長"] || "",
       playCount: parseYoutubeNumericField(entry.fields["播放量"]),
       progressLabel: entry.fields["看到哪了"] || "",
-      stateNote: entry.fields["当时状态"] || "",
+      stateNote: entry.fields["當時狀態"] || "",
       feeling: entry.fields["感受"] || "",
     }));
 
-  const watchLater = parseSectionBlocks("稍后观看")
+  const watchLater = parseSectionBlocks("稍後觀看")
     .filter((entry) => entry.kind === "video")
     .map((entry) => ({
       id: `youtube_watch_later_${entry.number}`,
-      title: entry.fields["标题"] || "",
-      channelName: entry.fields["频道"] || "",
-      icon: entry.fields["图标"] || "",
-      createdAt: entry.fields["时间"] || "",
-      durationLabel: entry.fields["时长"] || "",
+      title: entry.fields["標題"] || "",
+      channelName: entry.fields["頻道"] || "",
+      icon: entry.fields["圖示"] || "",
+      createdAt: entry.fields["時間"] || "",
+      durationLabel: entry.fields["時長"] || "",
       playCount: parseYoutubeNumericField(entry.fields["播放量"]),
-      stateNote: entry.fields["当时状态"] || entry.fields["稍后原因"] || "",
+      stateNote: entry.fields["當時狀態"] || entry.fields["稍後原因"] || "",
       feeling: entry.fields["感受"] || "",
     }));
 
-  const likedVideos = parseSectionBlocks("赞过的视频", "赞过视频")
+  const likedVideos = parseSectionBlocks("贊過的影片", "贊過影片")
     .filter((entry) => entry.kind === "video")
     .map((entry) => ({
       id: `youtube_liked_${entry.number}`,
-      title: entry.fields["标题"] || "",
-      channelName: entry.fields["频道"] || "",
-      icon: entry.fields["图标"] || "",
-      createdAt: entry.fields["时间"] || "",
-      durationLabel: entry.fields["时长"] || "",
+      title: entry.fields["標題"] || "",
+      channelName: entry.fields["頻道"] || "",
+      icon: entry.fields["圖示"] || "",
+      createdAt: entry.fields["時間"] || "",
+      durationLabel: entry.fields["時長"] || "",
       playCount: parseYoutubeNumericField(entry.fields["播放量"]),
-      stateNote: entry.fields["当时状态"] || entry.fields["喜欢原因"] || "",
+      stateNote: entry.fields["當時狀態"] || entry.fields["喜歡原因"] || "",
       feeling: entry.fields["感受"] || "",
     }));
 
@@ -2912,12 +2912,12 @@ function normalizeYoutubePayload(payload: unknown): CheckPhoneYoutubePayload | n
 }
 
 function diagnoseYoutubeNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
   const isIsoTimestamp = (value: string) => !Number.isNaN(Date.parse(value));
-  if (!Array.isArray(record.watchHistory)) return "watchHistory 不是数组";
-  if (!Array.isArray(record.watchLater)) return "watchLater 不是数组";
-  if (!Array.isArray(record.likedVideos)) return "likedVideos 不是数组";
+  if (!Array.isArray(record.watchHistory)) return "watchHistory 不是陣列";
+  if (!Array.isArray(record.watchLater)) return "watchLater 不是陣列";
+  if (!Array.isArray(record.likedVideos)) return "likedVideos 不是陣列";
 
   const diagnoseVideo = (item: Record<string, unknown>, label: string) => {
     const id = typeof item.id === "string" ? item.id.trim() : "";
@@ -2935,33 +2935,33 @@ function diagnoseYoutubeNormalizeFailure(payload: unknown): string {
   const seen = new Set<string>();
   for (let index = 0; index < record.watchHistory.length; index += 1) {
     const item = record.watchHistory[index] as Record<string, unknown>;
-    if (!item || typeof item !== "object") return `watchHistory[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `watchHistory[${index}] 不是物件`;
     const issue = diagnoseVideo(item, `watchHistory[${index}]`);
     if (issue) return issue;
     const id = (item.id as string).trim();
-    if (seen.has(id)) return `存在重复 id: ${id}`;
+    if (seen.has(id)) return `存在重複 id: ${id}`;
     seen.add(id);
     if (typeof item.progressLabel !== "string" || !item.progressLabel.trim()) return `watchHistory[${index}].progressLabel 缺失`;
   }
   for (let index = 0; index < record.watchLater.length; index += 1) {
     const item = record.watchLater[index] as Record<string, unknown>;
-    if (!item || typeof item !== "object") return `watchLater[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `watchLater[${index}] 不是物件`;
     const issue = diagnoseVideo(item, `watchLater[${index}]`);
     if (issue) return issue;
     const id = (item.id as string).trim();
-    if (seen.has(id)) return `存在重复 id: ${id}`;
+    if (seen.has(id)) return `存在重複 id: ${id}`;
     seen.add(id);
   }
   for (let index = 0; index < record.likedVideos.length; index += 1) {
     const item = record.likedVideos[index] as Record<string, unknown>;
-    if (!item || typeof item !== "object") return `likedVideos[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `likedVideos[${index}] 不是物件`;
     const issue = diagnoseVideo(item, `likedVideos[${index}]`);
     if (issue) return issue;
     const id = (item.id as string).trim();
-    if (seen.has(id)) return `存在重复 id: ${id}`;
+    if (seen.has(id)) return `存在重複 id: ${id}`;
     seen.add(id);
   }
-  return "结构存在字段缺失、时间非法或重复id";
+  return "結構存在欄位缺失、時間非法或重複id";
 }
 
 type InstagramBlockParseResult = {
@@ -2981,7 +2981,7 @@ function parseInstagramComments(
 ): CheckPhoneInstagramPayload["posts"][number]["comments"] {
   const indexes = [...new Set(
     Object.keys(fields)
-      .map((key) => key.match(/^评论(\d+)(用户名|内容|时间)$/)?.[1] ?? "")
+      .map((key) => key.match(/^評論(\d+)(使用者名稱|內容|時間)$/)?.[1] ?? "")
       .filter(Boolean),
   )]
     .map((value) => Number(value))
@@ -2990,23 +2990,23 @@ function parseInstagramComments(
 
   const comments: CheckPhoneInstagramPayload["posts"][number]["comments"] = [];
   for (const index of indexes) {
-    const authorName = fields[`评论${index}用户名`]?.trim() || "";
-    const text = fields[`评论${index}内容`]?.trim() || "";
-    const createdAt = fields[`评论${index}时间`]?.trim() || "";
+    const authorName = fields[`評論${index}使用者名稱`]?.trim() || "";
+    const text = fields[`評論${index}內容`]?.trim() || "";
+    const createdAt = fields[`評論${index}時間`]?.trim() || "";
     if (!authorName || !text || !createdAt) continue;
     comments.push({
       id: `ig_post_${postNumber}_comment_${index}`,
       authorName,
       text,
       createdAt,
-      likeCount: parseInstagramNumericField(fields[`评论${index}点赞量`]),
+      likeCount: parseInstagramNumericField(fields[`評論${index}點贊量`]),
     });
   }
   return comments;
 }
 
 function parseInstagramHighlights(sectionBody: string): CheckPhoneInstagramPayload["highlights"] {
-  const highlightMatches = [...sectionBody.matchAll(/^##\s*精选(?:动态)?(\d+)\s*$/gm)];
+  const highlightMatches = [...sectionBody.matchAll(/^##\s*精選(?:動態)?(\d+)\s*$/gm)];
   const highlights: CheckPhoneInstagramPayload["highlights"] = [];
 
   for (let index = 0; index < highlightMatches.length; index += 1) {
@@ -3017,9 +3017,9 @@ function parseInstagramHighlights(sectionBody: string): CheckPhoneInstagramPaylo
     const start = current.index + current[0].length;
     const end = next?.index ?? sectionBody.length;
     const fields = parseDouyinTaggedFields(sectionBody.slice(start, end).trim());
-    const title = fields["标题"]?.trim() || "";
-    const coverIcon = fields["图标"]?.trim() || "";
-    const description = fields["内容"]?.trim() || fields["描述"]?.trim() || "";
+    const title = fields["標題"]?.trim() || "";
+    const coverIcon = fields["圖示"]?.trim() || "";
+    const description = fields["內容"]?.trim() || fields["描述"]?.trim() || "";
     if (!title || !coverIcon || !description) continue;
     highlights.push({
       id: `ig_highlight_${number}`,
@@ -3034,13 +3034,13 @@ function parseInstagramHighlights(sectionBody: string): CheckPhoneInstagramPaylo
 
 function parseInstagramBlockPayload(text: string): InstagramBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const postSectionMatches = [...source.matchAll(/^#\s*帖子\s*$/gm)];
   if (postSectionMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #帖子 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #帖子 分割槽" };
   }
-  const highlightSectionMatches = [...source.matchAll(/^#\s*精选动态\s*$/gm)];
+  const highlightSectionMatches = [...source.matchAll(/^#\s*精選動態\s*$/gm)];
 
   const postSectionIndex = postSectionMatches[0]?.index ?? 0;
   const highlightSection = highlightSectionMatches[0];
@@ -3048,11 +3048,11 @@ function parseInstagramBlockPayload(text: string): InstagramBlockParseResult {
   const firstSectionIndex = Math.min(postSectionIndex, highlightSectionIndex ?? postSectionIndex);
   const profileFields = parseDouyinTaggedFields(source.slice(0, firstSectionIndex).trim());
   const profile = {
-    name: profileFields["昵称"] || "",
-    username: profileFields["用户名"] || "",
-    bio: profileFields["简介"] || "",
-    followingCount: parseInstagramNumericField(profileFields["关注"]),
-    followerCount: parseInstagramNumericField(profileFields["粉丝"]),
+    name: profileFields["暱稱"] || "",
+    username: profileFields["使用者名稱"] || "",
+    bio: profileFields["簡介"] || "",
+    followingCount: parseInstagramNumericField(profileFields["關注"]),
+    followerCount: parseInstagramNumericField(profileFields["粉絲"]),
   };
 
   const highlights = highlightSectionIndex === undefined
@@ -3076,13 +3076,13 @@ function parseInstagramBlockPayload(text: string): InstagramBlockParseResult {
     const fields = parseDouyinTaggedFields(sectionBody.slice(start, end).trim());
     posts.push({
       id: `ig_post_${number}`,
-      coverIcon: fields["图标"] || "",
-      imageDescription: fields["画面描述"] || undefined,
-      createdAt: fields["发帖时间"] || fields["时间"] || "",
-      location: fields["地点"] || undefined,
+      coverIcon: fields["圖示"] || "",
+      imageDescription: fields["畫面描述"] || undefined,
+      createdAt: fields["發帖時間"] || fields["時間"] || "",
+      location: fields["地點"] || undefined,
       caption: fields["正文"] || "",
-      likeCount: parseInstagramNumericField(fields["点赞量"]),
-      commentCount: parseInstagramNumericField(fields["评论量"]),
+      likeCount: parseInstagramNumericField(fields["點贊量"]),
+      commentCount: parseInstagramNumericField(fields["評論量"]),
       shareCount: parseInstagramNumericField(fields["分享量"]),
       comments: parseInstagramComments(fields, number),
     });
@@ -3090,7 +3090,7 @@ function parseInstagramBlockPayload(text: string): InstagramBlockParseResult {
 
   const parsed = {
     headerTitle: "Instagram",
-    headerSubtitle: "主页与帖子",
+    headerSubtitle: "主頁與帖子",
     profile,
     highlights,
     posts,
@@ -3204,7 +3204,7 @@ function normalizeInstagramPayload(payload: unknown): CheckPhoneInstagramPayload
 
   return {
     headerTitle: typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "Instagram",
-    headerSubtitle: typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "主页与帖子",
+    headerSubtitle: typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "主頁與帖子",
     profile,
     highlights: (explicitHighlights.length ? explicitHighlights : fallbackHighlights).slice(0, 5),
     posts: posts.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
@@ -3212,7 +3212,7 @@ function normalizeInstagramPayload(payload: unknown): CheckPhoneInstagramPayload
 }
 
 function diagnoseInstagramNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
   const isIsoTimestamp = (value: string) => !Number.isNaN(Date.parse(value));
   if (!record.profile || typeof record.profile !== "object") return "profile 缺失";
@@ -3222,22 +3222,22 @@ function diagnoseInstagramNormalizeFailure(payload: unknown): string {
   if (typeof profile.bio !== "string" || !profile.bio.trim()) return "profile.bio 缺失";
   if (!Number.isFinite(parseCheckPhoneMetricValue(profile.followingCount))) return "profile.followingCount 非法";
   if (!Number.isFinite(parseCheckPhoneMetricValue(profile.followerCount))) return "profile.followerCount 非法";
-  if (!Array.isArray(record.posts)) return "posts 不是数组";
+  if (!Array.isArray(record.posts)) return "posts 不是陣列";
   const seen = new Set<string>();
   for (let index = 0; index < record.posts.length; index += 1) {
     const item = record.posts[index] as Record<string, unknown>;
-    if (!item || typeof item !== "object") return `posts[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `posts[${index}] 不是物件`;
     const id = typeof item.id === "string" ? item.id.trim() : "";
     if (!id) return `posts[${index}].id 缺失`;
-    if (seen.has(id)) return `存在重复 id: ${id}`;
+    if (seen.has(id)) return `存在重複 id: ${id}`;
     seen.add(id);
     if (typeof item.coverIcon !== "string" || !item.coverIcon.trim()) return `posts[${index}].coverIcon 缺失`;
     if (typeof item.createdAt !== "string" || !isIsoTimestamp(item.createdAt.trim())) return `posts[${index}].createdAt 非法`;
     if (typeof item.caption !== "string" || !item.caption.trim()) return `posts[${index}].caption 缺失`;
     if (!Number.isFinite(parseCheckPhoneMetricValue(item.likeCount))) return `posts[${index}].likeCount 非法`;
-    if (!Array.isArray(item.comments)) return `posts[${index}].comments 不是数组`;
+    if (!Array.isArray(item.comments)) return `posts[${index}].comments 不是陣列`;
   }
-  return "结构存在字段缺失、时间非法或重复id";
+  return "結構存在欄位缺失、時間非法或重複id";
 }
 
 function buildEmailPreview(body: string): string {
@@ -3384,7 +3384,7 @@ function normalizeDouyinPayload(payload: unknown, characterName = ""): CheckPhon
   return {
     headerTitle: typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "抖音",
     headerSubtitle:
-      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "作品、收藏与喜欢",
+      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "作品、收藏與喜歡",
     profile: {
       name: profileName,
       handle,
@@ -3423,17 +3423,17 @@ function parseDouyinBlockPayload(text: string): DouyinBlockParseResult {
       parsed: null,
       sanitizedCandidate: "",
       parseMode: "failed",
-      parseError: "LLM 返回为空",
+      parseError: "LLM 返回為空",
     };
   }
 
-  const sectionMatches = [...source.matchAll(/^#\s*(作品|喜欢|收藏)\s*$/gm)];
+  const sectionMatches = [...source.matchAll(/^#\s*(作品|喜歡|收藏)\s*$/gm)];
   if (sectionMatches.length === 0) {
     return {
       parsed: null,
       sanitizedCandidate: source,
       parseMode: "failed",
-      parseError: "未找到 #作品 / #喜欢 / #收藏 分区",
+      parseError: "未找到 #作品 / #喜歡 / #收藏 分割槽",
     };
   }
 
@@ -3442,24 +3442,25 @@ function parseDouyinBlockPayload(text: string): DouyinBlockParseResult {
   const profileFields = parseDouyinTaggedFields(profileBlock);
 
   const profile = {
-    name: profileFields["昵称"] || "",
-    handle: profileFields["抖音号"] || "",
-    bio: profileFields["简介"] || "",
-    likesTotal: parseDouyinNumericField(profileFields["获赞"]),
-    mutualFollowCount: parseDouyinNumericField(profileFields["互关"]),
-    followingCount: parseDouyinNumericField(profileFields["关注"]),
-    followerCount: parseDouyinNumericField(profileFields["粉丝"]),
+    name: profileFields["暱稱"] || "",
+    handle: profileFields["抖音號"] || "",
+    bio: profileFields["簡介"] || "",
+    likesTotal: parseDouyinNumericField(profileFields["獲贊"]),
+    mutualFollowCount: parseDouyinNumericField(profileFields["互關"]),
+    followingCount: parseDouyinNumericField(profileFields["關注"]),
+    followerCount: parseDouyinNumericField(profileFields["粉絲"]),
   };
 
   const sectionMap: Record<string, "works" | "likedVideos" | "savedVideos"> = {
     作品: "works",
-    喜欢: "likedVideos",
+    喜歡: "likedVideos",
     收藏: "savedVideos",
+    喜欢: "likedVideos",
   };
 
   const result: Record<string, unknown> = {
     headerTitle: "抖音",
-    headerSubtitle: "作品、收藏与喜欢",
+    headerSubtitle: "作品、收藏與喜歡",
     profile,
     works: [],
     likedVideos: [],
@@ -3555,14 +3556,14 @@ function parseDouyinSectionPosts(
     const block = sectionBody.slice(start, end).trim();
     const fields = parseDouyinTaggedFields(block);
     const authorName = fields["博主"] || fields["作者"] || "";
-    const title = fields["帖子标题"] || "";
+    const title = fields["帖子標題"] || "";
     const caption = fields["帖子正文"] || "";
-    const videoDescription = fields["视频描述"] || "";
-    const coverIcon = fields["图标"] || "";
-    const createdAt = fields["发帖时间"] || fields["时间"] || "";
+    const videoDescription = fields["影片描述"] || "";
+    const coverIcon = fields["圖示"] || "";
+    const createdAt = fields["發帖時間"] || fields["時間"] || "";
     const playCount = parseDouyinNumericField(fields["播放量"]);
-    const likeCount = parseDouyinNumericField(fields["点赞量"]);
-    const commentCount = parseDouyinNumericField(fields["评论量"]);
+    const likeCount = parseDouyinNumericField(fields["點贊量"]);
+    const commentCount = parseDouyinNumericField(fields["評論量"]);
     const saveCount = parseDouyinNumericField(fields["收藏量"]);
 
     const comments = parseDouyinBlockComments(fields, `${targetKey}_${number}`);
@@ -3592,26 +3593,26 @@ function parseDouyinBlockComments(
 ): CheckPhoneDouyinComment[] {
   const commentIndexes = [...new Set(
     Object.keys(fields)
-      .map((key) => key.match(/^评论(\d+)(用户名|内容|时间)$/)?.[1] ?? "")
+      .map((key) => key.match(/^評論(\d+)(使用者名稱|內容|時間)$/)?.[1] ?? "")
       .filter(Boolean),
   )]
     .map((value) => Number(value))
     .filter((value) => Number.isFinite(value))
     .sort((a, b) => a - b);
   const authorByIndex = new Map(
-    commentIndexes.map((index) => [index, fields[`评论${index}用户名`]?.trim() || ""]),
+    commentIndexes.map((index) => [index, fields[`評論${index}使用者名稱`]?.trim() || ""]),
   );
   const availableIndexes = new Set(commentIndexes);
 
   const comments: CheckPhoneDouyinComment[] = [];
   for (const index of commentIndexes) {
-    const authorName = fields[`评论${index}用户名`]?.trim() || "";
-    const text = fields[`评论${index}内容`]?.trim() || "";
-    const createdAt = fields[`评论${index}时间`]?.trim() || "";
+    const authorName = fields[`評論${index}使用者名稱`]?.trim() || "";
+    const text = fields[`評論${index}內容`]?.trim() || "";
+    const createdAt = fields[`評論${index}時間`]?.trim() || "";
     if (!authorName || !text || !createdAt) continue;
-    const replyTarget = fields[`评论${index}回复对象`]?.trim() || "";
+    const replyTarget = fields[`評論${index}回覆物件`]?.trim() || "";
     const replyTargetIndex = Number(
-      replyTarget.match(/^评论\s*(\d+)$/)?.[1] ?? replyTarget.match(/^(\d+)$/)?.[1] ?? NaN,
+      replyTarget.match(/^評論\s*(\d+)$/)?.[1] ?? replyTarget.match(/^(\d+)$/)?.[1] ?? NaN,
     );
     const replyToCommentId =
       Number.isFinite(replyTargetIndex) &&
@@ -3659,14 +3660,14 @@ export async function generateCheckPhoneDouyin(
       { skipOutputRegex: true, appId: "checkphone_douyin" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parseDouyinBlockPayload(rawOutput);
     const payload = normalizeDouyinPayload(parsed, characterName);
     if (!payload) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析抖音内容",
+        error: "無法解析抖音內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -3681,7 +3682,7 @@ export async function generateCheckPhoneDouyin(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -3717,14 +3718,14 @@ export async function generateCheckPhoneInstagram(
       { skipOutputRegex: true, appId: "checkphone_instagram" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parseInstagramBlockPayload(rawOutput);
     const payload = normalizeInstagramPayload(parsed);
     if (!payload) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析 Instagram 内容",
+        error: "無法解析 Instagram 內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -3740,16 +3741,16 @@ export async function generateCheckPhoneInstagram(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
 
 function diagnoseDouyinNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
   const profile = record.profile && typeof record.profile === "object" ? (record.profile as Record<string, unknown>) : null;
-  if (!profile) return "缺少 profile 对象";
+  if (!profile) return "缺少 profile 物件";
   if (typeof profile.name !== "string" || !profile.name.trim()) return "profile.name 缺失";
 
   const validTone = (value: unknown) =>
@@ -3757,10 +3758,10 @@ function diagnoseDouyinNormalizeFailure(payload: unknown): string {
   const isIsoTimestamp = (value: string) => !Number.isNaN(Date.parse(value));
 
   const diagnoseVideoList = (label: string, input: unknown): string | null => {
-    if (!Array.isArray(input)) return `${label} 不是数组`;
+    if (!Array.isArray(input)) return `${label} 不是陣列`;
     for (let index = 0; index < input.length; index += 1) {
       const entry = input[index];
-      if (!entry || typeof entry !== "object") return `${label}[${index}] 不是对象`;
+      if (!entry || typeof entry !== "object") return `${label}[${index}] 不是物件`;
       const item = entry as Record<string, unknown>;
       const id = typeof item.id === "string" ? item.id.trim() : "";
       if (!id) return `${label}[${index}].id 缺失`;
@@ -3768,10 +3769,10 @@ function diagnoseDouyinNormalizeFailure(payload: unknown): string {
       if (typeof item.caption !== "string" || !item.caption.trim()) return `${label}[${index}].caption 缺失`;
       if (!validTone(item.tone)) return `${label}[${index}].tone 非法`;
       if (typeof item.createdAt !== "string" || !isIsoTimestamp(item.createdAt.trim())) return `${label}[${index}].createdAt 非法`;
-      if (!Array.isArray(item.comments)) return `${label}[${index}].comments 不是数组`;
+      if (!Array.isArray(item.comments)) return `${label}[${index}].comments 不是陣列`;
       for (let commentIndex = 0; commentIndex < item.comments.length; commentIndex += 1) {
         const comment = item.comments[commentIndex];
-        if (!comment || typeof comment !== "object") return `${label}[${index}].comments[${commentIndex}] 不是对象`;
+        if (!comment || typeof comment !== "object") return `${label}[${index}].comments[${commentIndex}] 不是物件`;
         const commentRecord = comment as Record<string, unknown>;
         const commentId = typeof commentRecord.id === "string" ? commentRecord.id.trim() : "";
         if (!commentId) return `${label}[${index}].comments[${commentIndex}].id 缺失`;
@@ -3793,7 +3794,7 @@ function diagnoseDouyinNormalizeFailure(payload: unknown): string {
     diagnoseVideoList("works", record.works) ||
     diagnoseVideoList("savedVideos", record.savedVideos) ||
     diagnoseVideoList("likedVideos", record.likedVideos) ||
-    "没有可展示的有效帖子"
+    "沒有可展示的有效帖子"
   );
 }
 
@@ -3901,11 +3902,11 @@ function parseTelegramDirection(value: string | undefined): CheckPhoneTelegramPa
 
 function parseTelegramBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const matches = [...source.matchAll(/^#\s*会话(\d+)\s*$/gm)];
+  const matches = [...source.matchAll(/^#\s*會話(\d+)\s*$/gm)];
   if (matches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #会话N 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #會話N 分割槽" };
   }
 
   const threads = matches.map((current, index) => {
@@ -3914,36 +3915,36 @@ function parseTelegramBlockPayload(text: string): PhoneBlockParseResult {
     const end = next?.index ?? source.length;
     const fields = parseTakeoutTaggedFields(source.slice(start, end).trim());
     const messageNumbers = Object.keys(fields)
-      .map((key) => key.match(/^消息(\d+)正文$/)?.[1])
+      .map((key) => key.match(/^訊息(\d+)正文$/)?.[1])
       .filter(Boolean)
       .map(Number)
       .sort((a, b) => a - b);
     const threadId = `tg_thread_${index + 1}`;
     return {
       id: threadId,
-      title: fields["标题"] || "",
-      kind: parseTelegramKind(fields["类型"]) || "direct",
-      handle: fields["账号"] || undefined,
-      about: fields["简介"] || undefined,
-      avatarLabel: fields["头像"] || undefined,
-      verified: parseBlockBoolean(fields["认证"]),
-      online: parseBlockBoolean(fields["在线"]),
-      isBot: parseBlockBoolean(fields["机器人"]),
-      lastStatus: parseTelegramLastStatus(fields["已读状态"]),
-      unreadCount: parseCheckPhoneMetricInteger(fields["未读"] ?? 0),
-      pinned: parseBlockBoolean(fields["置顶"]),
-      muted: parseBlockBoolean(fields["静音"]),
+      title: fields["標題"] || "",
+      kind: parseTelegramKind(fields["型別"]) || "direct",
+      handle: fields["賬號"] || undefined,
+      about: fields["簡介"] || undefined,
+      avatarLabel: fields["頭像"] || undefined,
+      verified: parseBlockBoolean(fields["認證"]),
+      online: parseBlockBoolean(fields["線上"]),
+      isBot: parseBlockBoolean(fields["機器人"]),
+      lastStatus: parseTelegramLastStatus(fields["已讀狀態"]),
+      unreadCount: parseCheckPhoneMetricInteger(fields["未讀"] ?? 0),
+      pinned: parseBlockBoolean(fields["置頂"]),
+      muted: parseBlockBoolean(fields["靜音"]),
       messages: messageNumbers.map((number) => ({
         id: `${threadId}_msg_${number}`,
-        authorName: fields[`消息${number}作者`] || "",
-        messageType: parseTelegramMessageType(fields[`消息${number}类型`]),
-        direction: parseTelegramDirection(fields[`消息${number}方向`]),
-        createdAt: fields[`消息${number}时间`] || "",
-        text: fields[`消息${number}正文`] || "",
-        replyTitle: fields[`消息${number}引用标题`] || undefined,
-        replyText: fields[`消息${number}引用正文`] || undefined,
-        voiceDuration: fields[`消息${number}语音时长`] || undefined,
-        voiceTranscript: fields[`消息${number}语音转写`] || undefined,
+        authorName: fields[`訊息${number}作者`] || "",
+        messageType: parseTelegramMessageType(fields[`訊息${number}型別`]),
+        direction: parseTelegramDirection(fields[`訊息${number}方向`]),
+        createdAt: fields[`訊息${number}時間`] || "",
+        text: fields[`訊息${number}正文`] || "",
+        replyTitle: fields[`訊息${number}引用標題`] || undefined,
+        replyText: fields[`訊息${number}引用正文`] || undefined,
+        voiceDuration: fields[`訊息${number}語音時長`] || undefined,
+        voiceTranscript: fields[`訊息${number}語音轉寫`] || undefined,
       })),
     };
   });
@@ -3977,17 +3978,17 @@ export async function generateCheckPhoneNotes(
       { skipOutputRegex: true, appId: "checkphone_notes" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "" };
     const { parsed } = parseNotesBlockPayload(rawOutput);
     const payload = normalizeNotesPayload(parsed);
-    if (!payload) return { payload: null, summary: "", error: "无法解析备忘录内容", debugRawOutput: rawOutput };
+    if (!payload) return { payload: null, summary: "", error: "無法解析備忘錄內容", debugRawOutput: rawOutput };
     return {
       payload,
       summary: formatSnapshotSummary(payload),
       debugRawOutput: rawOutput,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "" };
   }
 }
@@ -4014,17 +4015,17 @@ export async function generateCheckPhoneEmail(
       { skipOutputRegex: true, appId: "checkphone_email" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "" };
     const { parsed } = parseEmailBlockPayload(rawOutput);
     const payload = normalizeEmailPayload(parsed);
-    if (!payload) return { payload: null, summary: "", error: "无法解析邮箱内容", debugRawOutput: rawOutput };
+    if (!payload) return { payload: null, summary: "", error: "無法解析郵箱內容", debugRawOutput: rawOutput };
     return {
       payload,
       summary: formatSnapshotSummary(payload),
       debugRawOutput: rawOutput,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "" };
   }
 }
@@ -4060,14 +4061,14 @@ export async function generateCheckPhoneTakeout(
       { skipOutputRegex: true, appId: "checkphone_takeout" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parseTakeoutBlockPayload(rawOutput);
     const payload = normalizeTakeoutPayload(parsed);
     if (!payload) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析外卖内容",
+        error: "無法解析外賣內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -4082,7 +4083,7 @@ export async function generateCheckPhoneTakeout(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -4109,17 +4110,17 @@ export async function generateCheckPhoneTelegram(
       { skipOutputRegex: true, appId: "checkphone_telegram" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "" };
     const { parsed } = parseTelegramBlockPayload(rawOutput);
     const payload = normalizeTelegramPayload(parsed);
-    if (!payload) return { payload: null, summary: "", error: "无法解析 Telegram 内容", debugRawOutput: rawOutput };
+    if (!payload) return { payload: null, summary: "", error: "無法解析 Telegram 內容", debugRawOutput: rawOutput };
     return {
       payload,
       summary: formatSnapshotSummary(payload),
       debugRawOutput: rawOutput,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "" };
   }
 }
@@ -4155,14 +4156,14 @@ export async function generateCheckPhoneSteam(
       { skipOutputRegex: true, appId: "checkphone_steam" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parseSteamBlockPayload(rawOutput);
     const payload = normalizeSteamPayload(parsed);
     if (!payload) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析游戏库内容",
+        error: "無法解析遊戲庫內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -4178,7 +4179,7 @@ export async function generateCheckPhoneSteam(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -4214,14 +4215,14 @@ export async function generateCheckPhoneReddit(
       { skipOutputRegex: true, appId: "checkphone_reddit" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parseRedditBlockPayload(rawOutput);
     const payload = normalizeRedditPayload(parsed);
     if (!payload) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析 Reddit 内容",
+        error: "無法解析 Reddit 內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -4237,7 +4238,7 @@ export async function generateCheckPhoneReddit(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -4274,14 +4275,14 @@ export async function generateCheckPhoneX(
       { skipOutputRegex: true, appId: "checkphone_x" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parseXBlockPayload(rawOutput);
     const payload = normalizeXPayload(parsed, characterName);
     if (!payload) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析 X 内容",
+        error: "無法解析 X 內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -4297,7 +4298,7 @@ export async function generateCheckPhoneX(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -4333,14 +4334,14 @@ export async function generateCheckPhoneYoutube(
       { skipOutputRegex: true, appId: "checkphone_youtube" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parseYoutubeBlockPayload(rawOutput);
     const payload = normalizeYoutubePayload(parsed);
     if (!payload) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析 YouTube 内容",
+        error: "無法解析 YouTube 內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -4356,7 +4357,7 @@ export async function generateCheckPhoneYoutube(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -4392,14 +4393,14 @@ export async function generateCheckPhoneBilibili(
       { skipOutputRegex: true, appId: "checkphone_bilibili" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parseBilibiliBlockPayload(rawOutput);
     const payload = normalizeBilibiliPayload(parsed);
     if (!payload) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析 B站 内容",
+        error: "無法解析 B站 內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -4415,7 +4416,7 @@ export async function generateCheckPhoneBilibili(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -4461,32 +4462,32 @@ function normalizeMessagesPayload(payload: unknown): CheckPhoneMessagesPayload |
       : threads[0]?.id;
 
   return {
-    headerTitle: typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "信息",
+    headerTitle: typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "資訊",
     headerSubtitle:
-      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "通知与短信",
+      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "通知與簡訊",
     featuredThreadId,
     threads,
   };
 }
 
 function diagnoseMessagesNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
   const threads = Array.isArray(record.threads) ? record.threads : [];
-  if (threads.length < 1) return `threads 数量不足: ${threads.length}`;
+  if (threads.length < 1) return `threads 數量不足: ${threads.length}`;
 
   for (let index = 0; index < threads.length; index += 1) {
     const item = threads[index];
-    if (!item || typeof item !== "object") return `threads[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `threads[${index}] 不是物件`;
     const thread = item as Record<string, unknown>;
     if (typeof thread.id !== "string" || !thread.id.trim()) return `threads[${index}].id 缺失`;
     if (typeof thread.sender !== "string" || !thread.sender.trim()) return `threads[${index}].sender 缺失`;
     if (typeof thread.timeLabel !== "string" || !thread.timeLabel.trim()) return `threads[${index}].timeLabel 缺失`;
     const messages = Array.isArray(thread.messages) ? thread.messages : [];
-    if (messages.length < 1) return `threads[${index}].messages 数量不足: ${messages.length}`;
+    if (messages.length < 1) return `threads[${index}].messages 數量不足: ${messages.length}`;
     for (let messageIndex = 0; messageIndex < messages.length; messageIndex += 1) {
       const message = messages[messageIndex];
-      if (!message || typeof message !== "object") return `threads[${index}].messages[${messageIndex}] 不是对象`;
+      if (!message || typeof message !== "object") return `threads[${index}].messages[${messageIndex}] 不是物件`;
       const entry = message as Record<string, unknown>;
       if (typeof entry.text !== "string" || !entry.text.trim()) return `threads[${index}].messages[${messageIndex}].text 缺失`;
       if (typeof entry.timeLabel !== "string" || !entry.timeLabel.trim()) return `threads[${index}].messages[${messageIndex}].timeLabel 缺失`;
@@ -4494,7 +4495,7 @@ function diagnoseMessagesNormalizeFailure(payload: unknown): string {
     }
   }
 
-  return "结构存在字段缺失或方向非法";
+  return "結構存在欄位缺失或方向非法";
 }
 
 export async function generateCheckPhoneMessages(
@@ -4519,14 +4520,14 @@ export async function generateCheckPhoneMessages(
       { skipOutputRegex: true, appId: "checkphone_messages" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parseMessagesBlockPayload(rawOutput);
     const payload = normalizeMessagesPayload(parsed);
     if (!payload) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析信息内容",
+        error: "無法解析資訊內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -4539,7 +4540,7 @@ export async function generateCheckPhoneMessages(
       summary: formatSnapshotSummary(payload),
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -4584,9 +4585,9 @@ function normalizeBrowserPayload(payload: unknown): CheckPhoneBrowserPayload | n
   if (history.length === 0 && bookmarks.length === 0) return null;
 
   return {
-    headerTitle: typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "浏览器",
+    headerTitle: typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "瀏覽器",
     headerSubtitle:
-      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "历史记录与收藏夹",
+      typeof record.headerSubtitle === "string" && record.headerSubtitle.trim() ? record.headerSubtitle.trim() : "歷史記錄與收藏夾",
     history: history.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
     bookmarks,
   };
@@ -4617,36 +4618,36 @@ function parseBrowserEntryBlocks(section: string, label: string): Array<{ order:
 
 function parseBrowserBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
-  const historySection = extractBrowserSection(source, "历史记录");
-  const bookmarksSection = extractBrowserSection(source, "收藏夹");
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
+  const historySection = extractBrowserSection(source, "歷史記錄");
+  const bookmarksSection = extractBrowserSection(source, "收藏夾");
   if (!historySection && !bookmarksSection) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #历史记录 或 #收藏夹 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #歷史記錄 或 #收藏夾 分割槽" };
   }
-  const history = parseBrowserEntryBlocks(historySection, "记录")
+  const history = parseBrowserEntryBlocks(historySection, "記錄")
     .map(({ order, fields }) => ({
       id: `history${order}`,
-      title: fields["标题"] || "",
-      urlLabel: fields["网址"] || "",
-      createdAt: fields["时间"] || new Date().toISOString(),
-      content: fields["内容"] || "",
+      title: fields["標題"] || "",
+      urlLabel: fields["網址"] || "",
+      createdAt: fields["時間"] || new Date().toISOString(),
+      content: fields["內容"] || "",
       context: fields["情境"] || "",
-      innerThought: fields["内心"] || "",
+      innerThought: fields["內心"] || "",
     }))
     .filter((item) => item.title && item.urlLabel);
   const bookmarks = parseBrowserEntryBlocks(bookmarksSection, "收藏")
     .map(({ order, fields }) => ({
       id: `bookmark${order}`,
-      title: fields["标题"] || "",
-      urlLabel: fields["网址"] || "",
-      categoryLabel: fields["分类"] || "收藏",
-      content: fields["内容"] || "",
+      title: fields["標題"] || "",
+      urlLabel: fields["網址"] || "",
+      categoryLabel: fields["分類"] || "收藏",
+      content: fields["內容"] || "",
       reason: fields["收藏原因"] || "",
     }))
     .filter((item) => item.title && item.urlLabel);
   const parsed = {
-    headerTitle: "浏览器",
-    headerSubtitle: "历史记录与收藏夹",
+    headerTitle: "瀏覽器",
+    headerSubtitle: "歷史記錄與收藏夾",
     history,
     bookmarks,
   };
@@ -4684,14 +4685,14 @@ export async function generateCheckPhoneBrowser(
       { skipOutputRegex: true, appId: "checkphone_browser" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parseBrowserBlockPayload(rawOutput);
     const payload = normalizeBrowserPayload(parsed);
     if (!payload) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析浏览器内容",
+        error: "無法解析瀏覽器內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -4705,7 +4706,7 @@ export async function generateCheckPhoneBrowser(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -4735,7 +4736,7 @@ function createUniqueCheckPhoneId(base: string, used: Set<string>, fallback: str
 function parsePhotosBoolean(value: string | undefined): boolean {
   if (!value) return false;
   const normalized = value.trim().toLowerCase();
-  return normalized === "true" || normalized === "yes" || normalized === "是" || normalized === "精选";
+  return normalized === "true" || normalized === "yes" || normalized === "是" || normalized === "精選";
 }
 
 function derivePhotoTone(
@@ -4746,8 +4747,8 @@ function derivePhotoTone(
   photoIndex: number,
 ): CheckPhonePhotoItem["tone"] {
   const source = `${title} ${locationLabel} ${description}`;
-  if (/(夜|黑|暗|影|深|雨夜|车窗|霓虹|隧道)/.test(source)) return photoIndex % 2 === 0 ? "shadow" : "graphite";
-  if (/(雪|白|雾|纸|晨|窗纱|玻璃|月光|云)/.test(source)) return photoIndex % 2 === 0 ? "mist" : "silver";
+  if (/(夜|黑|暗|影|深|雨夜|車窗|霓虹|隧道)/.test(source)) return photoIndex % 2 === 0 ? "shadow" : "graphite";
+  if (/(雪|白|霧|紙|晨|窗紗|玻璃|月光|雲)/.test(source)) return photoIndex % 2 === 0 ? "mist" : "silver";
   const cycle: CheckPhonePhotoItem["tone"][] = ["mist", "silver", "graphite", "shadow"];
   return cycle[(albumIndex + photoIndex) % cycle.length];
 }
@@ -4787,7 +4788,7 @@ function parsePhotoAlbumBlocks(section: string): Array<{ order: string; fields: 
 
 function parsePhotosBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
   let albumEntries = parsePhotoAlbumBlocks(source);
 
   // Backward compatibility for the previous nested format:
@@ -4815,27 +4816,27 @@ function parsePhotosBlockPayload(text: string): PhoneBlockParseResult {
   }
 
   if (albumEntries.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #相簿N 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #相簿N 分割槽" };
   }
 
   const albums = albumEntries.map((entry) => ({
     order: entry.order,
-    title: entry.fields["名称"] || "",
-    moodLabel: entry.fields["说明"] || "",
+    title: entry.fields["名稱"] || "",
+    moodLabel: entry.fields["說明"] || "",
     photos: entry.photos.map((photo) => ({
       order: photo.order,
-      title: photo.fields["标题"] || "",
-      shotAtLabel: photo.fields["时间"] || "",
-      locationLabel: photo.fields["地点"] || "",
+      title: photo.fields["標題"] || "",
+      shotAtLabel: photo.fields["時間"] || "",
+      locationLabel: photo.fields["地點"] || "",
       description: photo.fields["描述"] || "",
-      previewIcon: photo.fields["预览符号"] || "",
-      featured: parsePhotosBoolean(photo.fields["精选"]),
+      previewIcon: photo.fields["預覽符號"] || "",
+      featured: parsePhotosBoolean(photo.fields["精選"]),
     })),
   }));
 
   return {
     parsed: {
-      headerTitle: "相册",
+      headerTitle: "相簿",
       albums,
     },
     sanitizedCandidate: source,
@@ -4906,7 +4907,7 @@ function normalizePhotosPayload(payload: unknown): CheckPhonePhotosPayload | nul
   if (!featuredPhotoId) featuredPhotoId = photos[0]?.id ?? "";
 
   return {
-    headerTitle: "相册",
+    headerTitle: "相簿",
     headerSubtitle: "最近的碎片",
     featuredPhotoId: featuredPhotoId || undefined,
     albums: albums.slice(0, 6),
@@ -4936,17 +4937,17 @@ export async function generateCheckPhonePhotos(
       { skipOutputRegex: true, appId: "checkphone_photos" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "" };
     const { parsed } = parsePhotosBlockPayload(rawOutput);
     const payload = normalizePhotosPayload(parsed);
-    if (!payload) return { payload: null, summary: "", error: "无法解析相册内容", debugRawOutput: rawOutput };
+    if (!payload) return { payload: null, summary: "", error: "無法解析相簿內容", debugRawOutput: rawOutput };
     return {
       payload,
       summary: formatSnapshotSummary(payload),
       debugRawOutput: rawOutput,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "" };
   }
 }
@@ -4957,17 +4958,17 @@ function parseChatSupplementalMessages(
   allowAuthor: boolean,
 ): Array<{ id: string; text: string; timeLabel: string; direction: "incoming" | "outgoing"; authorLabel?: string }> {
   return Object.keys(fields)
-    .map((key) => key.match(/^消息(\d+)正文$/)?.[1])
+    .map((key) => key.match(/^訊息(\d+)正文$/)?.[1])
     .filter(Boolean)
     .map(Number)
     .sort((a, b) => a - b)
     .map((number) => {
-      const direction = fields[`消息${number}方向`] === "outgoing" ? "outgoing" : "incoming";
-      const authorLabel = allowAuthor ? fields[`消息${number}作者`] || undefined : undefined;
+      const direction = fields[`訊息${number}方向`] === "outgoing" ? "outgoing" : "incoming";
+      const authorLabel = allowAuthor ? fields[`訊息${number}作者`] || undefined : undefined;
       return {
         id: `${prefix}_message_${number}`,
-        text: fields[`消息${number}正文`] || "",
-        timeLabel: fields[`消息${number}时间`] || "",
+        text: fields[`訊息${number}正文`] || "",
+        timeLabel: fields[`訊息${number}時間`] || "",
         direction,
         authorLabel,
       };
@@ -4979,17 +4980,17 @@ function parseChatMomentComments(
   prefix: string,
 ): CheckPhoneChatPayload["momentsFeed"][number]["comments"] {
   const commentNumbers = Object.keys(fields)
-    .map((key) => key.match(/^评论(\d+)作者$/)?.[1])
+    .map((key) => key.match(/^評論(\d+)作者$/)?.[1])
     .filter(Boolean)
     .map(Number)
     .sort((a, b) => a - b);
   const authorByNumber = new Map(
-    commentNumbers.map((number) => [number, fields[`评论${number}作者`] || ""]),
+    commentNumbers.map((number) => [number, fields[`評論${number}作者`] || ""]),
   );
 
   return commentNumbers.map((number) => {
-    const replyTarget = fields[`评论${number}回复对象`]?.trim() || "";
-    const replyTargetNumber = Number(replyTarget.match(/^评论(\d+)$/)?.[1] || 0);
+    const replyTarget = fields[`評論${number}回覆物件`]?.trim() || "";
+    const replyTargetNumber = Number(replyTarget.match(/^評論(\d+)$/)?.[1] || 0);
     const replyToLabel =
       replyTargetNumber > 0 && replyTargetNumber < number
         ? authorByNumber.get(replyTargetNumber) || undefined
@@ -4997,9 +4998,9 @@ function parseChatMomentComments(
 
     return {
       id: `${prefix}_comment_${number}`,
-      authorLabel: fields[`评论${number}作者`] || "",
-      timeLabel: fields[`评论${number}时间`] || "",
-      text: fields[`评论${number}内容`] || "",
+      authorLabel: fields[`評論${number}作者`] || "",
+      timeLabel: fields[`評論${number}時間`] || "",
+      text: fields[`評論${number}內容`] || "",
       replyToLabel,
     };
   });
@@ -5007,47 +5008,47 @@ function parseChatMomentComments(
 
 function parseChatBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const supplementalConversations = extractTopLevelTaggedBlocks(source, "补充会话").map((entry) => ({
+  const supplementalConversations = extractTopLevelTaggedBlocks(source, "補充會話").map((entry) => ({
     id: `supp_conv_${entry.order}`,
-    name: entry.fields["名称"] || "",
-    muted: parseBlockBoolean(entry.fields["静音"]),
-    pinned: parseBlockBoolean(entry.fields["置顶"]),
-    tagLabel: entry.fields["标签"] || "补充会话",
+    name: entry.fields["名稱"] || "",
+    muted: parseBlockBoolean(entry.fields["靜音"]),
+    pinned: parseBlockBoolean(entry.fields["置頂"]),
+    tagLabel: entry.fields["標籤"] || "補充會話",
     messages: parseChatSupplementalMessages(entry.fields, `supp_conv_${entry.order}`, false),
   }));
-  const supplementalGroups = extractTopLevelTaggedBlocks(source, "补充群聊").map((entry) => ({
+  const supplementalGroups = extractTopLevelTaggedBlocks(source, "補充群聊").map((entry) => ({
     id: `supp_group_${entry.order}`,
-    name: entry.fields["名称"] || "",
-    muted: parseBlockBoolean(entry.fields["静音"]),
-    memberCountLabel: entry.fields["人数"] || "多人",
-    activityLabel: entry.fields["活跃"] || "最近活跃",
+    name: entry.fields["名稱"] || "",
+    muted: parseBlockBoolean(entry.fields["靜音"]),
+    memberCountLabel: entry.fields["人數"] || "多人",
+    activityLabel: entry.fields["活躍"] || "最近活躍",
     messages: parseChatSupplementalMessages(entry.fields, `supp_group_${entry.order}`, true),
   }));
-  const supplementalMoments = extractTopLevelTaggedBlocks(source, "补充动态").map((entry) => ({
+  const supplementalMoments = extractTopLevelTaggedBlocks(source, "補充動態").map((entry) => ({
     id: `supp_moment_${entry.order}`,
     authorLabel: entry.fields["作者"] || "",
-    authorAccent: entry.fields["标记"] || "最近动态",
-    timeLabel: entry.fields["时间"] || "",
+    authorAccent: entry.fields["標記"] || "最近動態",
+    timeLabel: entry.fields["時間"] || "",
     body: entry.fields["正文"] || "",
-    mediaLabel: entry.fields["媒体"] || "动态",
-    photoDescription: entry.fields["媒体"] || undefined,
-    likeCountLabel: entry.fields["点赞"] || "0 赞",
-    commentCountLabel: entry.fields["评论数"] || "0 评论",
+    mediaLabel: entry.fields["媒體"] || "動態",
+    photoDescription: entry.fields["媒體"] || undefined,
+    likeCountLabel: entry.fields["點贊"] || "0 贊",
+    commentCountLabel: entry.fields["評論數"] || "0 評論",
     comments: parseChatMomentComments(entry.fields, `supp_moment_${entry.order}`),
   }));
-  const supplementalContacts = extractTopLevelTaggedBlocks(source, "补充联系人").map((entry) => ({
+  const supplementalContacts = extractTopLevelTaggedBlocks(source, "補充聯絡人").map((entry) => ({
     id: `supp_contact_${entry.order}`,
-    name: entry.fields["名称"] || "",
-    tagLabel: entry.fields["标签"] || "联系人",
-    relationLabel: entry.fields["关系"] || "关系",
+    name: entry.fields["名稱"] || "",
+    tagLabel: entry.fields["標籤"] || "聯絡人",
+    relationLabel: entry.fields["關係"] || "關係",
     recentLabel: entry.fields["最近"] || "",
-    note: entry.fields["备注"] || "",
+    note: entry.fields["備註"] || "",
   }));
 
   if (supplementalConversations.length + supplementalGroups.length + supplementalMoments.length + supplementalContacts.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到聊天补充块" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到聊天補充塊" };
   }
 
   return {
@@ -5105,7 +5106,7 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
       const thread = item as Record<string, unknown>;
       const id = typeof thread.id === "string" && thread.id.trim() ? thread.id.trim() : "";
       const name = typeof thread.name === "string" ? thread.name.trim() : "";
-      const tagLabel = typeof thread.tagLabel === "string" && thread.tagLabel.trim() ? thread.tagLabel.trim() : "会话";
+      const tagLabel = typeof thread.tagLabel === "string" && thread.tagLabel.trim() ? thread.tagLabel.trim() : "會話";
       const muted = thread.muted === true;
       const pinned = thread.pinned === true;
       const messages = (Array.isArray(thread.messages) ? thread.messages : [])
@@ -5136,7 +5137,7 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
       const memberCountLabel =
         typeof group.memberCountLabel === "string" && group.memberCountLabel.trim() ? group.memberCountLabel.trim() : "多人";
       const activityLabel =
-        typeof group.activityLabel === "string" && group.activityLabel.trim() ? group.activityLabel.trim() : "最近活跃";
+        typeof group.activityLabel === "string" && group.activityLabel.trim() ? group.activityLabel.trim() : "最近活躍";
       const muted = group.muted === true;
       const messages = (Array.isArray(group.messages) ? group.messages : [])
         .map((entry) => normalizeBubble(entry, true))
@@ -5163,15 +5164,15 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
       const post = item as Record<string, unknown>;
       const id = typeof post.id === "string" && post.id.trim() ? post.id.trim() : "";
       const authorLabel = typeof post.authorLabel === "string" ? post.authorLabel.trim() : "";
-      const authorAccent = typeof post.authorAccent === "string" && post.authorAccent.trim() ? post.authorAccent.trim() : "最近动态";
+      const authorAccent = typeof post.authorAccent === "string" && post.authorAccent.trim() ? post.authorAccent.trim() : "最近動態";
       const timeLabel = typeof post.timeLabel === "string" ? post.timeLabel.trim() : "";
       const body = typeof post.body === "string" ? post.body.trim() : "";
-      const mediaLabel = typeof post.mediaLabel === "string" && post.mediaLabel.trim() ? post.mediaLabel.trim() : "动态";
+      const mediaLabel = typeof post.mediaLabel === "string" && post.mediaLabel.trim() ? post.mediaLabel.trim() : "動態";
       const photoUrl = typeof post.photoUrl === "string" && post.photoUrl.trim() ? post.photoUrl.trim() : undefined;
       const photoDescription =
         typeof post.photoDescription === "string" && post.photoDescription.trim() ? post.photoDescription.trim() : undefined;
-      const likeCountLabel = typeof post.likeCountLabel === "string" && post.likeCountLabel.trim() ? post.likeCountLabel.trim() : "0 赞";
-      const commentCountLabel = typeof post.commentCountLabel === "string" && post.commentCountLabel.trim() ? post.commentCountLabel.trim() : "0 评论";
+      const likeCountLabel = typeof post.likeCountLabel === "string" && post.likeCountLabel.trim() ? post.likeCountLabel.trim() : "0 贊";
+      const commentCountLabel = typeof post.commentCountLabel === "string" && post.commentCountLabel.trim() ? post.commentCountLabel.trim() : "0 評論";
       const comments = (Array.isArray(post.comments) ? post.comments : [])
         .map((entry) => {
           if (!entry || typeof entry !== "object") return null;
@@ -5209,9 +5210,9 @@ function normalizeChatPayload(payload: unknown): Partial<CheckPhoneChatPayload> 
       const contact = item as Record<string, unknown>;
       const id = typeof contact.id === "string" && contact.id.trim() ? contact.id.trim() : "";
       const name = typeof contact.name === "string" ? contact.name.trim() : "";
-      const tagLabel = typeof contact.tagLabel === "string" && contact.tagLabel.trim() ? contact.tagLabel.trim() : "联系人";
+      const tagLabel = typeof contact.tagLabel === "string" && contact.tagLabel.trim() ? contact.tagLabel.trim() : "聯絡人";
       const relationLabel =
-        typeof contact.relationLabel === "string" && contact.relationLabel.trim() ? contact.relationLabel.trim() : "关系";
+        typeof contact.relationLabel === "string" && contact.relationLabel.trim() ? contact.relationLabel.trim() : "關係";
       const recentLabel = typeof contact.recentLabel === "string" && contact.recentLabel.trim() ? contact.recentLabel.trim() : "";
       const note = typeof contact.note === "string" ? contact.note.trim() : "";
       if (!id || !name || !tagLabel || !relationLabel || !recentLabel || !note) return null;
@@ -5271,7 +5272,7 @@ export async function generateCheckPhoneChat(
       return {
         payload: realPayload,
         summary: formatSnapshotSummary(realPayload),
-        error: "LLM 返回为空，已回退为真实数据",
+        error: "LLM 返回為空，已回退為真實資料",
         debugRawOutput: rawOutput ?? "",
       };
     }
@@ -5281,7 +5282,7 @@ export async function generateCheckPhoneChat(
       return {
         payload: realPayload,
         summary: formatSnapshotSummary(realPayload),
-        error: "无法解析补充聊天内容，已回退为真实数据",
+        error: "無法解析補充聊天內容，已回退為真實資料",
         debugRawOutput: rawOutput,
       };
     }
@@ -5291,7 +5292,7 @@ export async function generateCheckPhoneChat(
       summary: formatSnapshotSummary(merged),
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     const realPayload = buildRealCheckPhoneChatPayload(characterId);
     return { payload: realPayload, summary: formatSnapshotSummary(realPayload), error: message, debugRawOutput: "" };
   }
@@ -5304,11 +5305,11 @@ function normalizeAssetsPayload(payload: unknown): CheckPhoneAssetsPayload | nul
   const totalLabel =
     headlineRaw && typeof headlineRaw.totalLabel === "string" && headlineRaw.totalLabel.trim()
       ? headlineRaw.totalLabel.trim()
-      : "总资产";
+      : "總資產";
   const periodLabel =
     headlineRaw && typeof headlineRaw.periodLabel === "string" && headlineRaw.periodLabel.trim()
       ? headlineRaw.periodLabel.trim()
-      : "账户与近期流水";
+      : "賬戶與近期流水";
 
   const accountsRaw = Array.isArray(record.accounts) ? record.accounts : [];
   const activitiesRaw = Array.isArray(record.activities) ? record.activities : [];
@@ -5336,8 +5337,8 @@ function normalizeAssetsPayload(payload: unknown): CheckPhoneAssetsPayload | nul
       const accentLabelRaw = typeof account.accentLabel === "string" ? account.accentLabel.trim() : "";
       const accentLabel =
         accentLabelRaw === "常用" ||
-        accentLabelRaw === "备用" ||
-        accentLabelRaw === "储备" ||
+        accentLabelRaw === "備用" ||
+        accentLabelRaw === "儲備" ||
         accentLabelRaw === "增值" ||
         accentLabelRaw === "信用"
           ? accentLabelRaw
@@ -5378,8 +5379,8 @@ function normalizeAssetsPayload(payload: unknown): CheckPhoneAssetsPayload | nul
   }
 
   return {
-    headerTitle: "资产",
-    headerSubtitle: "账户与近期变动",
+    headerTitle: "資產",
+    headerSubtitle: "賬戶與近期變動",
     headline: { totalLabel, periodLabel },
     accounts: accounts.slice(0, 6),
     activities: activities
@@ -5391,9 +5392,9 @@ function normalizeAssetsPayload(payload: unknown): CheckPhoneAssetsPayload | nul
 
 function parseAssetAccountKind(value: string | undefined): CheckPhoneAssetsPayload["accounts"][number]["kind"] | "" {
   const normalized = value?.trim();
-  if (normalized === "流动" || normalized === "现金" || normalized === "日常" || normalized === "cash") return "cash";
-  if (normalized === "储蓄" || normalized === "储备" || normalized === "savings") return "savings";
-  if (normalized === "投资" || normalized === "增值" || normalized === "investment") return "investment";
+  if (normalized === "流動" || normalized === "現金" || normalized === "日常" || normalized === "cash") return "cash";
+  if (normalized === "儲蓄" || normalized === "儲備" || normalized === "savings") return "savings";
+  if (normalized === "投資" || normalized === "增值" || normalized === "investment") return "investment";
   if (normalized === "信用" || normalized === "credit") return "credit";
   return "";
 }
@@ -5408,20 +5409,20 @@ function deriveAssetCardStyle(
 
 function normalizeAssetAccentLabel(value: string | undefined): CheckPhoneAssetsPayload["accounts"][number]["accentLabel"] {
   const normalized = value?.trim();
-  if (normalized === "常用" || normalized === "备用" || normalized === "储备" || normalized === "增值" || normalized === "信用") {
+  if (normalized === "常用" || normalized === "備用" || normalized === "儲備" || normalized === "增值" || normalized === "信用") {
     return normalized;
   }
-  return "备用";
+  return "備用";
 }
 
 function parseAssetsBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const accountMatches = [...source.matchAll(/^#\s*账户(\d+)\s*$/gm)];
+  const accountMatches = [...source.matchAll(/^#\s*賬戶(\d+)\s*$/gm)];
   const activityMatches = [...source.matchAll(/^#\s*流水(\d+)\s*$/gm)];
   if (accountMatches.length === 0 && activityMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #账户N 或 #流水N 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #賬戶N 或 #流水N 分割槽" };
   }
 
   const blockEnd = (currentIndex: number, allMatches: RegExpMatchArray[]) => {
@@ -5435,20 +5436,20 @@ function parseAssetsBlockPayload(text: string): PhoneBlockParseResult {
     const start = (current.index ?? 0) + current[0].length;
     const fields = parseTakeoutTaggedFields(source.slice(start, blockEnd(current.index ?? 0, allMatches)).trim());
     const order = String(index + 1);
-    const kind = parseAssetAccountKind(fields["类型"]) || "cash";
-    const title = fields["名称"] || "";
+    const kind = parseAssetAccountKind(fields["型別"]) || "cash";
+    const title = fields["名稱"] || "";
     const id = `asset_account_${order}`;
     if (title) accountNameToId.set(title, id);
     return {
       id,
       title,
       kind,
-      bankLabel: fields["机构"] || "",
-      maskedNumber: fields["尾号"] ? `•••• ${fields["尾号"].replace(/\D/g, "").slice(-4)}` : "",
+      bankLabel: fields["機構"] || "",
+      maskedNumber: fields["尾號"] ? `•••• ${fields["尾號"].replace(/\D/g, "").slice(-4)}` : "",
       cardStyle: deriveAssetCardStyle(kind),
-      balance: fields["余额"] || "",
-      note: fields["备注"] || "",
-      accentLabel: normalizeAssetAccentLabel(fields["标记"]),
+      balance: fields["餘額"] || "",
+      note: fields["備註"] || "",
+      accentLabel: normalizeAssetAccentLabel(fields["標記"]),
     };
   });
 
@@ -5457,21 +5458,21 @@ function parseAssetsBlockPayload(text: string): PhoneBlockParseResult {
     const start = (current.index ?? 0) + current[0].length;
     const fields = parseTakeoutTaggedFields(source.slice(start, blockEnd(current.index ?? 0, allMatches)).trim());
     const order = String(index + 1);
-    const accountName = fields["账户"] || "";
+    const accountName = fields["賬戶"] || "";
     return {
       id: `asset_activity_${order}`,
-      title: fields["标题"] || "",
-      amount: fields["金额"] || "",
-      category: fields["分类"] || "",
-      createdAt: fields["时间"] || "",
+      title: fields["標題"] || "",
+      amount: fields["金額"] || "",
+      category: fields["分類"] || "",
+      createdAt: fields["時間"] || "",
       accountId: accountNameToId.get(accountName) || firstAccountId,
-      detail: fields["详情"] || "",
+      detail: fields["詳情"] || "",
     };
   });
 
   return {
     parsed: {
-      headline: { totalLabel: "总资产", periodLabel: "账户与近期流水" },
+      headline: { totalLabel: "總資產", periodLabel: "賬戶與近期流水" },
       accounts,
       activities,
     },
@@ -5502,17 +5503,17 @@ export async function generateCheckPhoneAssets(
       { skipOutputRegex: true, appId: "checkphone_assets" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "" };
     const { parsed } = parseAssetsBlockPayload(rawOutput);
     const payload = normalizeAssetsPayload(parsed);
-    if (!payload) return { payload: null, summary: "", error: "无法解析资产内容", debugRawOutput: rawOutput };
+    if (!payload) return { payload: null, summary: "", error: "無法解析資產內容", debugRawOutput: rawOutput };
     return {
       payload,
       summary: formatSnapshotSummary(payload),
       debugRawOutput: rawOutput,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "" };
   }
 }
@@ -5591,11 +5592,11 @@ function normalizePhonePayload(payload: unknown): CheckPhonePhonePayload | null 
   if (recents.length < 1 && contacts.length < 1 && voicemails.length < 1) return null;
 
   return {
-    headerTitle: typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "电话",
+    headerTitle: typeof record.headerTitle === "string" && record.headerTitle.trim() ? record.headerTitle.trim() : "電話",
     headerSubtitle:
       typeof record.headerSubtitle === "string" && record.headerSubtitle.trim()
         ? record.headerSubtitle.trim()
-        : "最近联络与未接来电",
+        : "最近聯絡與未接來電",
     recents: recents
       .slice()
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
@@ -5617,27 +5618,27 @@ export type PhoneBlockParseResult = {
 
 function parsePhoneDirection(value: string): CheckPhonePhonePayload["recents"][number]["direction"] | "" {
   const trimmed = value.trim();
-  if (trimmed === "来电" || trimmed.toLowerCase() === "incoming") return "incoming";
-  if (trimmed === "去电" || trimmed.toLowerCase() === "outgoing") return "outgoing";
-  if (trimmed === "未接" || trimmed === "未接来电" || trimmed.toLowerCase() === "missed") return "missed";
+  if (trimmed === "來電" || trimmed.toLowerCase() === "incoming") return "incoming";
+  if (trimmed === "去電" || trimmed.toLowerCase() === "outgoing") return "outgoing";
+  if (trimmed === "未接" || trimmed === "未接來電" || trimmed.toLowerCase() === "missed") return "missed";
   return "";
 }
 
 function parsePhoneSectionBlocks(
   source: string,
   sectionMatches: RegExpMatchArray[],
-  sectionName: "最近通话" | "联系人" | "语音信箱",
+  sectionName: "最近通話" | "聯絡人" | "語音信箱",
 ) {
   const sectionIndex = sectionMatches.findIndex((match) => {
     const name = (match[1] || "").trim();
-    return name === sectionName || (sectionName === "联系人" && name === "常用联系人");
+    return name === sectionName || (sectionName === "聯絡人" && name === "常用聯絡人");
   });
   if (sectionIndex < 0) return [];
   const current = sectionMatches[sectionIndex];
   const start = (current.index ?? 0) + current[0].length;
   const end = sectionMatches[sectionIndex + 1]?.index ?? source.length;
   const body = source.slice(start, end).trim();
-  const label = sectionName === "最近通话" ? "通话" : sectionName === "联系人" ? "联系人" : "留言";
+  const label = sectionName === "最近通話" ? "通話" : sectionName === "聯絡人" ? "聯絡人" : "留言";
   const matches = [...body.matchAll(new RegExp(`^##\\s*${label}(\\d+)\\s*$`, "gm"))];
   return matches.map((currentMatch, index) => {
     const next = matches[index + 1];
@@ -5652,42 +5653,42 @@ function parsePhoneSectionBlocks(
 
 function parsePhoneBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const sectionMatches = [...source.matchAll(/^#\s*(最近通话|联系人|常用联系人|语音信箱)\s*$/gm)];
+  const sectionMatches = [...source.matchAll(/^#\s*(最近通話|聯絡人|常用聯絡人|語音信箱)\s*$/gm)];
   if (sectionMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #最近通话 / #联系人 / #语音信箱 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #最近通話 / #聯絡人 / #語音信箱 分割槽" };
   }
 
-  const recents = parsePhoneSectionBlocks(source, sectionMatches, "最近通话").map((entry) => ({
+  const recents = parsePhoneSectionBlocks(source, sectionMatches, "最近通話").map((entry) => ({
     id: `call_${entry.number}`,
     name: entry.fields["姓名"] || "",
-    createdAt: entry.fields["时间"] || "",
-    durationLabel: entry.fields["时长"] || "",
+    createdAt: entry.fields["時間"] || "",
+    durationLabel: entry.fields["時長"] || "",
     direction: parsePhoneDirection(entry.fields["方向"] || ""),
-    summary: entry.fields["内容"] || "",
-    innerThought: entry.fields["内心"] || "",
+    summary: entry.fields["內容"] || "",
+    innerThought: entry.fields["內心"] || "",
   }));
 
-  const contacts = parsePhoneSectionBlocks(source, sectionMatches, "联系人").map((entry) => ({
+  const contacts = parsePhoneSectionBlocks(source, sectionMatches, "聯絡人").map((entry) => ({
     id: `contact_${entry.number}`,
     name: entry.fields["姓名"] || "",
-    tagLabel: entry.fields["标签"] || "",
-    note: entry.fields["备注"] || "",
-    accentLabel: entry.fields["标记"] || "",
+    tagLabel: entry.fields["標籤"] || "",
+    note: entry.fields["備註"] || "",
+    accentLabel: entry.fields["標記"] || "",
   }));
 
-  const voicemails = parsePhoneSectionBlocks(source, sectionMatches, "语音信箱").map((entry) => ({
+  const voicemails = parsePhoneSectionBlocks(source, sectionMatches, "語音信箱").map((entry) => ({
     id: `vm_${entry.number}`,
     name: entry.fields["姓名"] || "",
-    createdAt: entry.fields["时间"] || "",
-    durationLabel: entry.fields["时长"] || "",
-    transcript: entry.fields["转写"] || "",
+    createdAt: entry.fields["時間"] || "",
+    durationLabel: entry.fields["時長"] || "",
+    transcript: entry.fields["轉寫"] || "",
   }));
 
   const parsed = {
-    headerTitle: "电话",
-    headerSubtitle: "最近联络与未接来电",
+    headerTitle: "電話",
+    headerSubtitle: "最近聯絡與未接來電",
     recents,
     contacts,
     voicemails,
@@ -5704,18 +5705,18 @@ function parseMessagesBoolean(value: string | undefined): boolean {
 function parseMessagesDirection(value: string | undefined): "incoming" | "outgoing" | null {
   if (!value) return null;
   const normalized = value.trim().toLowerCase();
-  if (["incoming", "来电", "对方", "对面", "发送人"].includes(normalized)) return "incoming";
-  if (["outgoing", "outcoming", "去电", "自己", "本人", "我"].includes(normalized)) return "outgoing";
+  if (["incoming", "來電", "對方", "對面", "傳送人"].includes(normalized)) return "incoming";
+  if (["outgoing", "outcoming", "去電", "自己", "本人", "我"].includes(normalized)) return "outgoing";
   return null;
 }
 
 function parseMessagesBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
-  const body = source.replace(/^#\s*线程\s*$/m, "").trim();
-  const threadMatches = [...body.matchAll(/^##\s*线程(\d+)\s*$/gm)];
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
+  const body = source.replace(/^#\s*執行緒\s*$/m, "").trim();
+  const threadMatches = [...body.matchAll(/^##\s*執行緒(\d+)\s*$/gm)];
   if (threadMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 ##线程 分区" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 ##執行緒 分割槽" };
   }
   const threads = threadMatches.map((currentMatch, index) => {
     const next = threadMatches[index + 1];
@@ -5724,7 +5725,7 @@ function parseMessagesBlockPayload(text: string): PhoneBlockParseResult {
     const fields = parseTakeoutTaggedFields(body.slice(start, end).trim());
     const messageEntries: Record<number, Record<string, string>> = {};
     for (const key of Object.keys(fields)) {
-      const match = key.match(/^消息(\d+)(.+)$/);
+      const match = key.match(/^訊息(\d+)(.+)$/);
       if (!match) continue;
       const idx = Number(match[1]);
       const fieldName = match[2];
@@ -5735,8 +5736,8 @@ function parseMessagesBlockPayload(text: string): PhoneBlockParseResult {
       .sort(([a], [b]) => Number(a) - Number(b))
       .map(([idx, entry]) => {
         const text = entry["正文"] || entry["text"] || "";
-        const timeLabel = entry["时间"] || "";
-        const direction = parseMessagesDirection(entry["发送方"] || entry["方向"] || entry["direction"]) ?? "incoming";
+        const timeLabel = entry["時間"] || "";
+        const direction = parseMessagesDirection(entry["傳送方"] || entry["方向"] || entry["direction"]) ?? "incoming";
         return {
           id: `${currentMatch[1] || index + 1}-msg${idx}`,
           text,
@@ -5746,19 +5747,19 @@ function parseMessagesBlockPayload(text: string): PhoneBlockParseResult {
       })
       .filter((item) => item.text);
     return {
-      id: fields["线程ID"] || `thread${currentMatch[1] || index + 1}`,
-      sender: fields["发送人"] || "",
+      id: fields["執行緒ID"] || `thread${currentMatch[1] || index + 1}`,
+      sender: fields["傳送人"] || "",
       preview: messages[messages.length - 1]?.text || "",
-      timeLabel: fields["时间"] || "",
-      kind: typeof fields["类型"] === "string" && fields["类型"].trim() ? fields["类型"].trim() : "service",
-      unread: parseMessagesBoolean(fields["未读"]),
-      muted: parseMessagesBoolean(fields["静音"]),
+      timeLabel: fields["時間"] || "",
+      kind: typeof fields["型別"] === "string" && fields["型別"].trim() ? fields["型別"].trim() : "service",
+      unread: parseMessagesBoolean(fields["未讀"]),
+      muted: parseMessagesBoolean(fields["靜音"]),
       messages,
     };
   }).filter((thread) => thread.sender && thread.messages.length > 0);
   const parsed = {
-    headerTitle: "信息",
-    headerSubtitle: "通知与短信",
+    headerTitle: "資訊",
+    headerSubtitle: "通知與簡訊",
     featuredThreadId: threads[0]?.id ?? "",
     threads,
   };
@@ -5787,14 +5788,14 @@ export async function generateCheckPhonePhone(
       { skipOutputRegex: true, appId: "checkphone_phone" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parsePhoneBlockPayload(rawOutput);
     const normalized = normalizePhonePayload(parsed);
     if (!normalized) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析电话内容",
+        error: "無法解析電話內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -5809,28 +5810,28 @@ export async function generateCheckPhonePhone(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
 
 function diagnosePhoneNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
   const contacts = Array.isArray(record.contacts) ? record.contacts : [];
   const recents = Array.isArray(record.recents) ? record.recents : Array.isArray(record.calls) ? record.calls : [];
   const voicemails = Array.isArray(record.voicemails) ? record.voicemails : Array.isArray(record.voiceMails) ? record.voiceMails : [];
 
-  if (contacts.length + recents.length + voicemails.length < 1) return "没有解析到任何电话内容";
+  if (contacts.length + recents.length + voicemails.length < 1) return "沒有解析到任何電話內容";
 
   const contactIds = new Set<string>();
   for (let index = 0; index < contacts.length; index += 1) {
     const item = contacts[index];
-    if (!item || typeof item !== "object") return `contacts[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `contacts[${index}] 不是物件`;
     const recordItem = item as Record<string, unknown>;
     const id = typeof recordItem.id === "string" ? recordItem.id.trim() : "";
     if (!id) return `contacts[${index}].id 缺失`;
-    if (contactIds.has(id)) return `contacts 存在重复 id: ${id}`;
+    if (contactIds.has(id)) return `contacts 存在重複 id: ${id}`;
     contactIds.add(id);
     if (typeof recordItem.name !== "string" || !recordItem.name.trim()) return `contacts[${index}].name 缺失`;
     if (typeof recordItem.tagLabel !== "string" || !recordItem.tagLabel.trim()) return `contacts[${index}].tagLabel 缺失`;
@@ -5842,11 +5843,11 @@ function diagnosePhoneNormalizeFailure(payload: unknown): string {
   const recentIds = new Set<string>();
   for (let index = 0; index < recents.length; index += 1) {
     const item = recents[index];
-    if (!item || typeof item !== "object") return `recents[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `recents[${index}] 不是物件`;
     const recordItem = item as Record<string, unknown>;
     const id = typeof recordItem.id === "string" ? recordItem.id.trim() : "";
     if (!id) return `recents[${index}].id 缺失`;
-    if (recentIds.has(id)) return `recents 存在重复 id: ${id}`;
+    if (recentIds.has(id)) return `recents 存在重複 id: ${id}`;
     recentIds.add(id);
     if (typeof recordItem.name !== "string" || !recordItem.name.trim()) return `recents[${index}].name 缺失`;
     if (typeof recordItem.createdAt !== "string" || !isIsoTimestamp(recordItem.createdAt.trim())) return `recents[${index}].createdAt 非法`;
@@ -5859,11 +5860,11 @@ function diagnosePhoneNormalizeFailure(payload: unknown): string {
   const voicemailIds = new Set<string>();
   for (let index = 0; index < voicemails.length; index += 1) {
     const item = voicemails[index];
-    if (!item || typeof item !== "object") return `voicemails[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `voicemails[${index}] 不是物件`;
     const recordItem = item as Record<string, unknown>;
     const id = typeof recordItem.id === "string" ? recordItem.id.trim() : "";
     if (!id) return `voicemails[${index}].id 缺失`;
-    if (voicemailIds.has(id)) return `voicemails 存在重复 id: ${id}`;
+    if (voicemailIds.has(id)) return `voicemails 存在重複 id: ${id}`;
     voicemailIds.add(id);
     if (typeof recordItem.name !== "string" || !recordItem.name.trim()) return `voicemails[${index}].name 缺失`;
     if (typeof recordItem.createdAt !== "string" || !isIsoTimestamp(recordItem.createdAt.trim())) return `voicemails[${index}].createdAt 非法`;
@@ -5871,7 +5872,7 @@ function diagnosePhoneNormalizeFailure(payload: unknown): string {
     if (typeof recordItem.transcript !== "string" || !recordItem.transcript.trim()) return `voicemails[${index}].transcript 缺失`;
   }
 
-  return "结构存在字段缺失、枚举非法或重复id";
+  return "結構存在欄位缺失、列舉非法或重複id";
 }
 
 function normalizeShoppingProduct(
@@ -5928,16 +5929,16 @@ function parseShoppingProductFields(
   tagLabel: string,
   index: number,
 ): CheckPhoneShoppingPayload["recentlyViewed"][number] {
-  const subtitle = fields["说明"] || fields["详情"] || fields["名称"] || "";
+  const subtitle = fields["說明"] || fields["詳情"] || fields["名稱"] || "";
   return {
     id,
-    title: fields["名称"] || "",
-    merchantLabel: fields["店铺"] || "",
-    priceLabel: fields["价格"] || "",
+    title: fields["名稱"] || "",
+    merchantLabel: fields["店鋪"] || "",
+    priceLabel: fields["價格"] || "",
     tagLabel,
     subtitle,
-    detail: fields["详情"] || subtitle,
-    previewIcon: fields["图标"] || "",
+    detail: fields["詳情"] || subtitle,
+    previewIcon: fields["圖示"] || "",
     tone: deriveShoppingTone(index),
   };
 }
@@ -5963,24 +5964,24 @@ function parseShoppingOrderItems(
   statusLabel: string,
 ): CheckPhoneShoppingPayload["orders"][number]["items"] {
   const itemNumbers = Object.keys(fields)
-    .map((key) => key.match(/^商品(\d+)名称$/)?.[1])
+    .map((key) => key.match(/^商品(\d+)名稱$/)?.[1])
     .filter(Boolean)
     .map(Number)
     .sort((a, b) => a - b);
 
   return itemNumbers.map((number, index) => {
     const prefix = `商品${number}`;
-    const title = fields[`${prefix}名称`] || "";
-    const subtitle = fields[`${prefix}说明`] || fields[`${prefix}详情`] || title;
+    const title = fields[`${prefix}名稱`] || "";
+    const subtitle = fields[`${prefix}說明`] || fields[`${prefix}詳情`] || title;
     return {
       id: `${orderId}_item_${number}`,
       title,
       merchantLabel,
-      priceLabel: fields[`${prefix}价格`] || "",
-      quantityLabel: fields[`${prefix}数量`] || "× 1",
+      priceLabel: fields[`${prefix}價格`] || "",
+      quantityLabel: fields[`${prefix}數量`] || "× 1",
       subtitle,
-      detail: fields[`${prefix}详情`] || subtitle,
-      previewIcon: fields[`${prefix}图标`] || "",
+      detail: fields[`${prefix}詳情`] || subtitle,
+      previewIcon: fields[`${prefix}圖示`] || "",
       tone: deriveShoppingTone(index),
     };
   });
@@ -5988,39 +5989,39 @@ function parseShoppingOrderItems(
 
 export function parseShoppingBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const recentlyViewed = extractShoppingTopLevelBlocks(source, "最近浏览").map((entry, index) =>
-    parseShoppingProductFields(entry.fields, `view_${entry.order}`, "最近浏览", index),
+  const recentlyViewed = extractShoppingTopLevelBlocks(source, "最近瀏覽").map((entry, index) =>
+    parseShoppingProductFields(entry.fields, `view_${entry.order}`, "最近瀏覽", index),
   );
-  const recommendations = extractShoppingTopLevelBlocks(source, "推荐").map((entry, index) =>
-    parseShoppingProductFields(entry.fields, `rec_${entry.order}`, "为你推荐", index),
+  const recommendations = extractShoppingTopLevelBlocks(source, "推薦").map((entry, index) =>
+    parseShoppingProductFields(entry.fields, `rec_${entry.order}`, "為你推薦", index),
   );
   const savedItems = extractShoppingTopLevelBlocks(source, "收藏").map((entry, index) =>
     parseShoppingProductFields(entry.fields, `saved_${entry.order}`, "收藏", index),
   );
-  const cartItems = extractShoppingTopLevelBlocks(source, "购物车").map((entry, index) => ({
-    ...parseShoppingProductFields(entry.fields, `cart_${entry.order}`, "购物车", index),
-    quantityLabel: entry.fields["数量"] || "× 1",
+  const cartItems = extractShoppingTopLevelBlocks(source, "購物車").map((entry, index) => ({
+    ...parseShoppingProductFields(entry.fields, `cart_${entry.order}`, "購物車", index),
+    quantityLabel: entry.fields["數量"] || "× 1",
   }));
-  const orders = extractShoppingTopLevelBlocks(source, "订单").map((entry) => {
+  const orders = extractShoppingTopLevelBlocks(source, "訂單").map((entry) => {
     const id = `order_${entry.order}`;
-    const statusLabel = entry.fields["状态"] || "";
-    const merchantLabel = entry.fields["店铺"] || "";
+    const statusLabel = entry.fields["狀態"] || "";
+    const merchantLabel = entry.fields["店鋪"] || "";
     return {
       id,
       statusLabel,
-      timeLabel: entry.fields["时间"] || "",
-      totalLabel: entry.fields["总价"] || "",
+      timeLabel: entry.fields["時間"] || "",
+      totalLabel: entry.fields["總價"] || "",
       merchantLabel,
       summary: entry.fields["摘要"] || "",
-      note: entry.fields["备注"] || entry.fields["摘要"] || "",
+      note: entry.fields["備註"] || entry.fields["摘要"] || "",
       items: parseShoppingOrderItems(entry.fields, id, merchantLabel, statusLabel),
     };
   });
 
   if (recentlyViewed.length + recommendations.length + savedItems.length + cartItems.length + orders.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到购物块" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到購物塊" };
   }
 
   return {
@@ -6038,14 +6039,14 @@ export function normalizeShoppingPayload(payload: unknown): CheckPhoneShoppingPa
     .map((item) => normalizeShoppingProduct(item))
     .filter(Boolean) as CheckPhoneShoppingPayload["recentlyViewed"];
   const recommendations = (Array.isArray(record.recommendations) ? record.recommendations : Array.isArray(record.recommendedItems) ? record.recommendedItems : [])
-    .map((item) => normalizeShoppingProduct(item, { tagLabel: "为你推荐" }))
+    .map((item) => normalizeShoppingProduct(item, { tagLabel: "為你推薦" }))
     .filter(Boolean) as CheckPhoneShoppingPayload["recommendations"];
   const savedItems = (Array.isArray(record.savedItems) ? record.savedItems : Array.isArray(record.favorites) ? record.favorites : [])
     .map((item) => normalizeShoppingProduct(item, { tagLabel: "收藏" }))
     .filter(Boolean) as CheckPhoneShoppingPayload["savedItems"];
   const cartItems = (Array.isArray(record.cartItems) ? record.cartItems : Array.isArray(record.cart) ? record.cart : [])
     .map((item) => {
-      const normalized = normalizeShoppingProduct(item, { tagLabel: "购物车" });
+      const normalized = normalizeShoppingProduct(item, { tagLabel: "購物車" });
       if (!normalized || !item || typeof item !== "object") return null;
       const product = item as Record<string, unknown>;
       const quantityLabel =
@@ -6079,7 +6080,7 @@ export function normalizeShoppingPayload(payload: unknown): CheckPhoneShoppingPa
         .map((entry) => {
           const normalized = normalizeShoppingProduct(entry, {
             merchantLabel: merchantLabel || "STORE",
-            tagLabel: statusLabel || "订单商品",
+            tagLabel: statusLabel || "訂單商品",
             detail: note || summary,
           });
           if (!normalized || !entry || typeof entry !== "object") return null;
@@ -6140,7 +6141,7 @@ export function normalizeShoppingPayload(payload: unknown): CheckPhoneShoppingPa
     : NaN;
   const pendingCount = Number.isFinite(pendingCountRaw)
     ? Math.max(0, Math.round(pendingCountRaw))
-    : effectiveOrders.filter((order) => /待|配送|运输|收货/.test(order.statusLabel)).length;
+    : effectiveOrders.filter((order) => /待|配送|運輸|收貨/.test(order.statusLabel)).length;
   const cartCount = Number.isFinite(cartCountRaw)
     ? Math.max(0, Math.round(cartCountRaw))
     : cartItems.length;
@@ -6149,9 +6150,9 @@ export function normalizeShoppingPayload(payload: unknown): CheckPhoneShoppingPa
     : savedItems.length;
 
   return {
-    headerTitle: "购物",
-    headerSubtitle: "最近的订单与心动",
-    searchHint: "搜索商品",
+    headerTitle: "購物",
+    headerSubtitle: "最近的訂單與心動",
+    searchHint: "搜尋商品",
     stats: {
       pendingCount,
       cartCount,
@@ -6187,17 +6188,17 @@ export async function generateCheckPhoneShopping(
       { skipOutputRegex: true, appId: "checkphone_shopping" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", rawOutput: rawOutput ?? "" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", rawOutput: rawOutput ?? "" };
     const { parsed } = parseShoppingBlockPayload(rawOutput);
     const normalized = normalizeShoppingPayload(parsed);
-    if (!normalized) return { payload: null, summary: "", error: "无法解析购物内容", rawOutput };
+    if (!normalized) return { payload: null, summary: "", error: "無法解析購物內容", rawOutput };
     return {
       payload: normalized,
       summary: formatSnapshotSummary(normalized),
       rawOutput,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, rawOutput: "" };
   }
 }
@@ -6231,18 +6232,18 @@ function parseMusicTrackFields(
     id,
     title: fields["歌名"] || "",
     artist: fields["歌手"] || "",
-    albumTitle: fields["专辑"] || "",
-    coverIcon: fields["图标"] || "",
+    albumTitle: fields["專輯"] || "",
+    coverIcon: fields["圖示"] || "",
     tone: deriveMusicTone(index),
-    durationLabel: fields["时长"] || "",
-    note: fields["内心"] || fields["备注"] || "",
-    liked: liked || parseBlockBoolean(fields["喜欢"]),
+    durationLabel: fields["時長"] || "",
+    note: fields["內心"] || fields["備註"] || "",
+    liked: liked || parseBlockBoolean(fields["喜歡"]),
   };
 }
 
 function parseMusicBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const firstSection = source.search(/^#\s*\S.*$/m);
   const profileFields = parseTakeoutTaggedFields(firstSection >= 0 ? source.slice(0, firstSection).trim() : source);
@@ -6256,7 +6257,7 @@ function parseMusicBlockPayload(text: string): PhoneBlockParseResult {
   for (const track of [...recentTracks, ...likedTracks]) {
     if (track.title && !trackTitleToId.has(track.title)) trackTitleToId.set(track.title, track.id);
   }
-  const playlists = extractMusicBlocks(source, "歌单").map((entry, index) => {
+  const playlists = extractMusicBlocks(source, "歌單").map((entry, index) => {
     const trackIds = Object.keys(entry.fields)
       .map((key) => key.match(/^歌曲(\d+)$/)?.[1])
       .filter(Boolean)
@@ -6266,27 +6267,27 @@ function parseMusicBlockPayload(text: string): PhoneBlockParseResult {
       .filter(Boolean) as string[];
     return {
       id: `playlist_${entry.order}`,
-      title: entry.fields["名称"] || "",
-      subtitle: entry.fields["副标题"] || "",
-      coverIcon: entry.fields["图标"] || "",
+      title: entry.fields["名稱"] || "",
+      subtitle: entry.fields["副標題"] || "",
+      coverIcon: entry.fields["圖示"] || "",
       tone: deriveMusicTone(index + recentTracks.length + likedTracks.length),
       trackIds,
       saved: parseBlockBoolean(entry.fields["收藏"]),
-      curatorNote: entry.fields["内心"] || entry.fields["说明"] || "",
+      curatorNote: entry.fields["內心"] || entry.fields["說明"] || "",
     };
   });
 
   if (recentTracks.length + likedTracks.length + playlists.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到音乐块" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到音樂塊" };
   }
 
   return {
     parsed: {
       profile: {
-        nickname: profileFields["昵称"] || "",
-        listeningMood: profileFields["听歌状态"] || "最近的循环方式",
-        monthlyMinutesLabel: profileFields["本月时长"] || "本月听歌",
-        topArtistLabel: profileFields["偏爱歌手"] || "最近偏爱",
+        nickname: profileFields["暱稱"] || "",
+        listeningMood: profileFields["聽歌狀態"] || "最近的迴圈方式",
+        monthlyMinutesLabel: profileFields["本月時長"] || "本月聽歌",
+        topArtistLabel: profileFields["偏愛歌手"] || "最近偏愛",
       },
       nowPlayingTrackId: recentTracks[0]?.id || likedTracks[0]?.id || "",
       recentTracks,
@@ -6371,9 +6372,9 @@ function normalizeMusicPayload(payload: unknown): CheckPhoneMusicPayload | null 
 
   const profileRaw = record.profile && typeof record.profile === "object" ? record.profile as Record<string, unknown> : null;
   const nickname = typeof profileRaw?.nickname === "string" ? profileRaw.nickname.trim() : "";
-  const listeningMood = typeof profileRaw?.listeningMood === "string" && profileRaw.listeningMood.trim() ? profileRaw.listeningMood.trim() : "最近的循环方式";
-  const monthlyMinutesLabel = typeof profileRaw?.monthlyMinutesLabel === "string" && profileRaw.monthlyMinutesLabel.trim() ? profileRaw.monthlyMinutesLabel.trim() : "本月听歌";
-  const topArtistLabel = typeof profileRaw?.topArtistLabel === "string" && profileRaw.topArtistLabel.trim() ? profileRaw.topArtistLabel.trim() : "最近偏爱";
+  const listeningMood = typeof profileRaw?.listeningMood === "string" && profileRaw.listeningMood.trim() ? profileRaw.listeningMood.trim() : "最近的迴圈方式";
+  const monthlyMinutesLabel = typeof profileRaw?.monthlyMinutesLabel === "string" && profileRaw.monthlyMinutesLabel.trim() ? profileRaw.monthlyMinutesLabel.trim() : "本月聽歌";
+  const topArtistLabel = typeof profileRaw?.topArtistLabel === "string" && profileRaw.topArtistLabel.trim() ? profileRaw.topArtistLabel.trim() : "最近偏愛";
 
   const recentTracks = (Array.isArray(record.recentTracks) ? record.recentTracks : Array.isArray(record.historyTracks) ? record.historyTracks : [])
     .map(normalizeTrack)
@@ -6409,7 +6410,7 @@ function normalizeMusicPayload(payload: unknown): CheckPhoneMusicPayload | null 
   }));
 
   return {
-    headerTitle: "音乐",
+    headerTitle: "音樂",
     profile: {
       nickname,
       listeningMood,
@@ -6445,14 +6446,14 @@ export async function generateCheckPhoneMusic(
       { skipOutputRegex: true, appId: "checkphone_music" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, parseMode, parseError } = parseMusicBlockPayload(rawOutput);
     const normalized = normalizeMusicPayload(parsed);
     if (!normalized) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析音乐内容",
+        error: "無法解析音樂內容",
         debugRawOutput: rawOutput,
         debugParseMode: parseMode,
         debugParseError: parseError || undefined,
@@ -6464,7 +6465,7 @@ export async function generateCheckPhoneMusic(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -6475,28 +6476,28 @@ function deriveDoubanTone(index: number) {
 }
 
 const DOUBAN_ACTIVITY_TYPE_MAP: Record<string, CheckPhoneDoubanActivityType> = {
-  "发帖": "post",
-  "广播": "post",
-  "影评": "movie_review",
-  "短评": "movie_review",
-  "电影": "movie_review",
-  "书评": "book_review",
-  "图书": "book_review",
-  "日记": "diary",
-  "听过": "listened",
-  "音乐": "listened",
+  "發帖": "post",
+  "廣播": "post",
+  "影評": "movie_review",
+  "短評": "movie_review",
+  "電影": "movie_review",
+  "書評": "book_review",
+  "圖書": "book_review",
+  "日記": "diary",
+  "聽過": "listened",
+  "音樂": "listened",
   "想看": "want_watch",
-  "想读": "want_read",
+  "想讀": "want_read",
 };
 
 const DOUBAN_ACTIVITY_LABELS: Record<CheckPhoneDoubanActivityType, { action: string; category: string }> = {
-  post: { action: "发帖", category: "广播" },
-  movie_review: { action: "影评", category: "电影" },
-  book_review: { action: "书评", category: "图书" },
-  diary: { action: "日记", category: "日记" },
-  listened: { action: "听过", category: "音乐" },
-  want_watch: { action: "想看", category: "电影" },
-  want_read: { action: "想读", category: "图书" },
+  post: { action: "發帖", category: "廣播" },
+  movie_review: { action: "影評", category: "電影" },
+  book_review: { action: "書評", category: "圖書" },
+  diary: { action: "日記", category: "日記" },
+  listened: { action: "聽過", category: "音樂" },
+  want_watch: { action: "想看", category: "電影" },
+  want_read: { action: "想讀", category: "圖書" },
 };
 
 function normalizeDoubanActivityType(value: string | undefined): CheckPhoneDoubanActivityType {
@@ -6508,16 +6509,16 @@ function parseDoubanTopicComments(
   topicId: string,
 ): NonNullable<CheckPhoneDoubanPayload["repliedTopics"]>[number]["comments"] {
   return Object.keys(fields)
-    .map((key) => key.match(/^评论(\d+)作者$/)?.[1])
+    .map((key) => key.match(/^評論(\d+)作者$/)?.[1])
     .filter(Boolean)
     .map(Number)
     .sort((a, b) => a - b)
     .map((number) => ({
       id: `${topicId}_comment_${number}`,
-      authorName: fields[`评论${number}作者`] || "",
-      text: fields[`评论${number}内容`] || "",
-      createdAt: fields[`评论${number}时间`] || "",
-      replyTo: fields[`评论${number}回复`] || undefined,
+      authorName: fields[`評論${number}作者`] || "",
+      text: fields[`評論${number}內容`] || "",
+      createdAt: fields[`評論${number}時間`] || "",
+      replyTo: fields[`評論${number}回覆`] || undefined,
     }));
 }
 
@@ -6527,14 +6528,14 @@ function parseDoubanTopicFields(
 ): NonNullable<CheckPhoneDoubanPayload["repliedTopics"]>[number] {
   return {
     id,
-    groupName: fields["小组"] || "",
-    title: fields["标题"] || "",
+    groupName: fields["小組"] || "",
+    title: fields["標題"] || "",
     authorName: fields["作者"] || "",
     body: fields["正文"] || "",
-    createdAt: fields["时间"] || "",
-    likeCount: parseBlockInteger(fields["点赞"]),
+    createdAt: fields["時間"] || "",
+    likeCount: parseBlockInteger(fields["點贊"]),
     saveCount: parseBlockInteger(fields["收藏"]),
-    repostCount: parseBlockInteger(fields["转发"]),
+    repostCount: parseBlockInteger(fields["轉發"]),
     comments: parseDoubanTopicComments(fields, id),
   };
 }
@@ -6543,43 +6544,43 @@ function parseDoubanActivityFields(
   fields: Record<string, string>,
   id: string,
 ): CheckPhoneDoubanPayload["activities"][number] {
-  const type = normalizeDoubanActivityType(fields["类型"]);
+  const type = normalizeDoubanActivityType(fields["型別"]);
   const fallback = DOUBAN_ACTIVITY_LABELS[type];
-  const rating = parseBlockInteger(fields["评分"]);
+  const rating = parseBlockInteger(fields["評分"]);
   return {
     id,
     type,
-    actionLabel: fields["动作"] || fallback.action,
-    categoryLabel: fields["分类"] || fallback.category,
-    title: fields["标题"] || fields["条目"] || "",
+    actionLabel: fields["動作"] || fallback.action,
+    categoryLabel: fields["分類"] || fallback.category,
+    title: fields["標題"] || fields["條目"] || "",
     body: fields["正文"] || "",
-    createdAt: fields["时间"] || "",
-    subjectName: fields["条目"] || undefined,
-    subjectMeta: fields["条目信息"] || undefined,
-    coverIcon: fields["图标"] || undefined,
+    createdAt: fields["時間"] || "",
+    subjectName: fields["條目"] || undefined,
+    subjectMeta: fields["條目資訊"] || undefined,
+    coverIcon: fields["圖示"] || undefined,
     rating: Number.isFinite(rating) ? rating : undefined,
-    reactionCount: parseBlockInteger(fields["回应"]),
-    commentCount: parseBlockInteger(fields["评论"]),
+    reactionCount: parseBlockInteger(fields["回應"]),
+    commentCount: parseBlockInteger(fields["評論"]),
   };
 }
 
 function parseDoubanBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const activityBlocks = extractTopLevelTaggedBlocks(source, "动态");
+  const activityBlocks = extractTopLevelTaggedBlocks(source, "動態");
   if (activityBlocks.length > 0) {
-    const firstActivityIndex = source.search(/^#动态\d+/m);
+    const firstActivityIndex = source.search(/^#動態\d+/m);
     const profileFields = parseDouyinTaggedFields(firstActivityIndex >= 0 ? source.slice(0, firstActivityIndex).trim() : source);
     const profile = {
-      name: profileFields["昵称"] || "",
-      bio: profileFields["简介"] || "",
+      name: profileFields["暱稱"] || "",
+      bio: profileFields["簡介"] || "",
       location: profileFields["城市"] || undefined,
-      joinedAt: profileFields["加入时间"] || undefined,
-      followingCount: parseBlockInteger(profileFields["关注"]),
-      followerCount: parseBlockInteger(profileFields["被关注"]),
+      joinedAt: profileFields["加入時間"] || undefined,
+      followingCount: parseBlockInteger(profileFields["關注"]),
+      followerCount: parseBlockInteger(profileFields["被關注"]),
       wantWatchCount: parseBlockInteger(profileFields["想看"]),
-      wantReadCount: parseBlockInteger(profileFields["想读"]),
+      wantReadCount: parseBlockInteger(profileFields["想讀"]),
     };
     const activities = activityBlocks.map((entry) => parseDoubanActivityFields(entry.fields, `douban_activity_${entry.order}`));
     return {
@@ -6589,24 +6590,24 @@ function parseDoubanBlockPayload(text: string): PhoneBlockParseResult {
     };
   }
 
-  const myGroups = extractTopLevelTaggedBlocks(source, "小组").map((entry, index) => ({
+  const myGroups = extractTopLevelTaggedBlocks(source, "小組").map((entry, index) => ({
     id: `group_${entry.order}`,
-    name: entry.fields["名称"] || "",
-    coverIcon: entry.fields["图标"] || "",
+    name: entry.fields["名稱"] || "",
+    coverIcon: entry.fields["圖示"] || "",
     tone: deriveDoubanTone(index),
-    memberCount: parseBlockInteger(entry.fields["成员数"]),
+    memberCount: parseBlockInteger(entry.fields["成員數"]),
     latestUpdate: entry.fields["最近更新"] || "",
-    updatedAt: entry.fields["更新时间"] || "",
+    updatedAt: entry.fields["更新時間"] || "",
   }));
-  const repliedTopics = extractTopLevelTaggedBlocks(source, "回复帖子").map((entry) =>
+  const repliedTopics = extractTopLevelTaggedBlocks(source, "回覆帖子").map((entry) =>
     parseDoubanTopicFields(entry.fields, `replied_topic_${entry.order}`),
   );
-  const publishedTopics = extractTopLevelTaggedBlocks(source, "发布帖子").map((entry) =>
+  const publishedTopics = extractTopLevelTaggedBlocks(source, "釋出帖子").map((entry) =>
     parseDoubanTopicFields(entry.fields, `published_topic_${entry.order}`),
   );
 
   if (myGroups.length + repliedTopics.length + publishedTopics.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到豆瓣块" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到豆瓣塊" };
   }
 
   return {
@@ -6753,8 +6754,8 @@ function normalizeDoubanPayload(payload: unknown): CheckPhoneDoubanPayload | nul
     ...publishedTopics.map((item) => ({
       id: `legacy_${item.id}`,
       type: "post" as CheckPhoneDoubanActivityType,
-      actionLabel: "发帖",
-      categoryLabel: "小组",
+      actionLabel: "發帖",
+      categoryLabel: "小組",
       title: item.title,
       body: item.body,
       createdAt: item.createdAt,
@@ -6767,7 +6768,7 @@ function normalizeDoubanPayload(payload: unknown): CheckPhoneDoubanPayload | nul
       id: `legacy_${item.id}`,
       type: "post" as CheckPhoneDoubanActivityType,
       actionLabel: "回帖",
-      categoryLabel: "小组",
+      categoryLabel: "小組",
       title: item.title,
       body: item.body,
       createdAt: item.createdAt,
@@ -6779,8 +6780,8 @@ function normalizeDoubanPayload(payload: unknown): CheckPhoneDoubanPayload | nul
     ...myGroups.map((item) => ({
       id: `legacy_${item.id}`,
       type: "post" as CheckPhoneDoubanActivityType,
-      actionLabel: "关注小组",
-      categoryLabel: "小组",
+      actionLabel: "關注小組",
+      categoryLabel: "小組",
       title: item.name,
       body: item.latestUpdate,
       createdAt: item.updatedAt,
@@ -6809,7 +6810,7 @@ function normalizeDoubanPayload(payload: unknown): CheckPhoneDoubanPayload | nul
 
   const profile = {
     name: profileName || "豆友",
-    bio: profileBio || "生活、电影和书籍。",
+    bio: profileBio || "生活、電影和書籍。",
     location: profileRecord && typeof profileRecord.location === "string" && profileRecord.location.trim() ? profileRecord.location.trim() : undefined,
     joinedAt: joinedAt && isIsoTimestamp(joinedAt) ? joinedAt : undefined,
     followingCount: Number.isFinite(followingCount) ? Math.max(0, Math.round(followingCount)) : 0,
@@ -6840,7 +6841,7 @@ function normalizeDoubanPayload(payload: unknown): CheckPhoneDoubanPayload | nul
 
   return {
     headerTitle: "我的",
-    headerSubtitle: "动态",
+    headerSubtitle: "動態",
     profile,
     activities: normalizedActivities,
     myGroups: myGroups.slice(0, 10),
@@ -6871,14 +6872,14 @@ export async function generateCheckPhoneDouban(
       { skipOutputRegex: true, appId: "checkphone_douban" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, parseMode, parseError } = parseDoubanBlockPayload(rawOutput);
     const normalized = normalizeDoubanPayload(parsed);
     if (!normalized) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析豆瓣内容",
+        error: "無法解析豆瓣內容",
         debugRawOutput: rawOutput,
         debugParseMode: parseMode,
         debugParseError: parseError || undefined,
@@ -6891,13 +6892,13 @@ export async function generateCheckPhoneDouban(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
 
 function diagnoseDoubanNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
 
   const myGroups = Array.isArray(record.myGroups) ? record.myGroups : Array.isArray(record.groups) ? record.groups : [];
@@ -6922,18 +6923,18 @@ function diagnoseDoubanNormalizeFailure(payload: unknown): string {
   };
 
   const duplicateGroupId = findDuplicateId(myGroups);
-  if (duplicateGroupId) return `myGroups 存在重复 id: ${duplicateGroupId}`;
+  if (duplicateGroupId) return `myGroups 存在重複 id: ${duplicateGroupId}`;
   const duplicateRepliedId = findDuplicateId(repliedTopics);
-  if (duplicateRepliedId) return `repliedTopics 存在重复 id: ${duplicateRepliedId}`;
+  if (duplicateRepliedId) return `repliedTopics 存在重複 id: ${duplicateRepliedId}`;
   const duplicatePublishedId = findDuplicateId(publishedTopics);
-  if (duplicatePublishedId) return `publishedTopics 存在重复 id: ${duplicatePublishedId}`;
+  if (duplicatePublishedId) return `publishedTopics 存在重複 id: ${duplicatePublishedId}`;
   const duplicateActivityId = findDuplicateId(activities);
-  if (duplicateActivityId) return `activities 存在重复 id: ${duplicateActivityId}`;
+  if (duplicateActivityId) return `activities 存在重複 id: ${duplicateActivityId}`;
 
   if (activities.length > 0) {
     for (let index = 0; index < activities.length; index += 1) {
       const item = activities[index];
-      if (!item || typeof item !== "object") return `activities[${index}] 不是对象`;
+      if (!item || typeof item !== "object") return `activities[${index}] 不是物件`;
       const entry = item as Record<string, unknown>;
       if (typeof entry.id !== "string" || !entry.id.trim()) return `activities[${index}].id 缺失`;
       if (typeof entry.title !== "string" || !entry.title.trim()) return `activities[${index}].title 缺失`;
@@ -6952,7 +6953,7 @@ function diagnoseDoubanNormalizeFailure(payload: unknown): string {
 
   for (let index = 0; index < myGroups.length; index += 1) {
     const item = myGroups[index];
-    if (!item || typeof item !== "object") return `myGroups[${index}] 不是对象`;
+    if (!item || typeof item !== "object") return `myGroups[${index}] 不是物件`;
     const entry = item as Record<string, unknown>;
     if (typeof entry.id !== "string" || !entry.id.trim()) return `myGroups[${index}].id 缺失`;
     if (typeof entry.name !== "string" || !entry.name.trim()) return `myGroups[${index}].name 缺失`;
@@ -6970,7 +6971,7 @@ function diagnoseDoubanNormalizeFailure(payload: unknown): string {
   const inspectTopic = (items: unknown[], label: "repliedTopics" | "publishedTopics") => {
     for (let index = 0; index < items.length; index += 1) {
       const item = items[index];
-      if (!item || typeof item !== "object") return `${label}[${index}] 不是对象`;
+      if (!item || typeof item !== "object") return `${label}[${index}] 不是物件`;
       const entry = item as Record<string, unknown>;
       if (typeof entry.id !== "string" || !entry.id.trim()) return `${label}[${index}].id 缺失`;
       if (typeof entry.groupName !== "string" || !entry.groupName.trim()) return `${label}[${index}].groupName 缺失`;
@@ -6993,11 +6994,11 @@ function diagnoseDoubanNormalizeFailure(payload: unknown): string {
       const commentIds = new Set<string>();
       for (let commentIndex = 0; commentIndex < entry.comments.length; commentIndex += 1) {
         const comment = entry.comments[commentIndex];
-        if (!comment || typeof comment !== "object") return `${label}[${index}].comments[${commentIndex}] 不是对象`;
+        if (!comment || typeof comment !== "object") return `${label}[${index}].comments[${commentIndex}] 不是物件`;
         const commentEntry = comment as Record<string, unknown>;
         const commentId = typeof commentEntry.id === "string" ? commentEntry.id.trim() : "";
         if (!commentId) return `${label}[${index}].comments[${commentIndex}].id 缺失`;
-        if (commentIds.has(commentId)) return `${label}[${index}].comments 存在重复 id: ${commentId}`;
+        if (commentIds.has(commentId)) return `${label}[${index}].comments 存在重複 id: ${commentId}`;
         commentIds.add(commentId);
         if (typeof commentEntry.authorName !== "string" || !commentEntry.authorName.trim()) {
           return `${label}[${index}].comments[${commentIndex}].authorName 缺失`;
@@ -7024,7 +7025,7 @@ function diagnoseDoubanNormalizeFailure(payload: unknown): string {
   const publishedIssue = inspectTopic(publishedTopics, "publishedTopics");
   if (publishedIssue) return publishedIssue;
 
-  return "结构存在字段缺失、枚举非法或重复 id";
+  return "結構存在欄位缺失、列舉非法或重複 id";
 }
 
 function deriveXiaohongshuTone(index: number): CheckPhoneXiaohongshuPayload["homeNotes"][number]["tone"] {
@@ -7034,23 +7035,23 @@ function deriveXiaohongshuTone(index: number): CheckPhoneXiaohongshuPayload["hom
 
 function parseSocialComments(fields: Record<string, string>, itemId: string): Array<{ id: string; authorName: string; text: string; replyTo?: string; replyToCommentId?: string }> {
   const commentNumbers = Object.keys(fields)
-    .map((key) => key.match(/^评论(\d+)作者$/)?.[1])
+    .map((key) => key.match(/^評論(\d+)作者$/)?.[1])
     .filter(Boolean)
     .map(Number)
     .sort((a, b) => a - b);
   const availableNumbers = new Set(commentNumbers);
   return commentNumbers.map((number) => {
-    const replyTarget = (fields[`评论${number}回复对象`] || "").trim();
-    const replyTargetNumber = Number(replyTarget.match(/^评论\s*(\d+)$/)?.[1] ?? replyTarget.match(/^(\d+)$/)?.[1] ?? NaN);
+    const replyTarget = (fields[`評論${number}回覆物件`] || "").trim();
+    const replyTargetNumber = Number(replyTarget.match(/^評論\s*(\d+)$/)?.[1] ?? replyTarget.match(/^(\d+)$/)?.[1] ?? NaN);
     const replyToCommentId =
       Number.isFinite(replyTargetNumber) && replyTargetNumber > 0 && replyTargetNumber < number && availableNumbers.has(replyTargetNumber)
         ? `${itemId}_comment_${replyTargetNumber}`
         : undefined;
     return {
       id: `${itemId}_comment_${number}`,
-      authorName: fields[`评论${number}作者`] || "",
-      text: fields[`评论${number}内容`] || "",
-      replyTo: fields[`评论${number}回复`] || undefined,
+      authorName: fields[`評論${number}作者`] || "",
+      text: fields[`評論${number}內容`] || "",
+      replyTo: fields[`評論${number}回覆`] || undefined,
       replyToCommentId,
     };
   });
@@ -7061,17 +7062,17 @@ function parseSocialThreadMessages(
   threadId: string,
 ): Array<{ id: string; authorName: string; text: string; timeLabel: string; direction: "incoming" | "outgoing" }> {
   return Object.keys(fields)
-    .map((key) => key.match(/^消息(\d+)作者$/)?.[1])
+    .map((key) => key.match(/^訊息(\d+)作者$/)?.[1])
     .filter(Boolean)
     .map(Number)
     .sort((a, b) => a - b)
     .map((number) => {
-      const direction = fields[`消息${number}方向`] === "outgoing" ? "outgoing" : "incoming";
+      const direction = fields[`訊息${number}方向`] === "outgoing" ? "outgoing" : "incoming";
       return {
         id: `${threadId}_message_${number}`,
-        authorName: fields[`消息${number}作者`] || "",
-        text: fields[`消息${number}正文`] || "",
-        timeLabel: fields[`消息${number}时间`] || "",
+        authorName: fields[`訊息${number}作者`] || "",
+        text: fields[`訊息${number}正文`] || "",
+        timeLabel: fields[`訊息${number}時間`] || "",
         direction,
       };
     });
@@ -7085,74 +7086,74 @@ function parseXiaohongshuNoteFields(
   return {
     id,
     authorName: fields["作者"] || "",
-    title: fields["标题"] || "",
+    title: fields["標題"] || "",
     body: fields["正文"] || "",
-    ...(fields["视频描述"] ? { videoDescription: fields["视频描述"] } : {}),
-    coverIcon: fields["图标"] || "",
+    ...(fields["影片描述"] ? { videoDescription: fields["影片描述"] } : {}),
+    coverIcon: fields["圖示"] || "",
     tone: deriveXiaohongshuTone(index),
-    likeCount: parseXiaohongshuMetric(fields["点赞"]),
-    commentCount: parseXiaohongshuMetric(fields["评论数"]),
+    likeCount: parseXiaohongshuMetric(fields["點贊"]),
+    commentCount: parseXiaohongshuMetric(fields["評論數"]),
     saveCount: parseXiaohongshuMetric(fields["收藏"]),
-    liked: parseBlockBoolean(fields["已赞"]),
+    liked: parseBlockBoolean(fields["已贊"]),
     saved: parseBlockBoolean(fields["已收藏"]),
-    tags: parseBlockList(fields["标签"]).slice(0, 4),
+    tags: parseBlockList(fields["標籤"]).slice(0, 4),
     comments: parseSocialComments(fields, id),
   };
 }
 
 function parseXiaohongshuThreadType(typeValue?: string, tagLabel?: string): CheckPhoneXiaohongshuPayload["messageThreads"][number]["type"] {
   const raw = (typeValue || "").trim().toLowerCase();
-  if (raw === "group" || raw === "群聊" || raw === "群" || raw === "小组" || raw.includes("group")) return "group";
-  if (raw === "direct" || raw === "私信" || raw === "单聊" || raw.includes("direct")) return "direct";
+  if (raw === "group" || raw === "群聊" || raw === "群" || raw === "小組" || raw.includes("group")) return "group";
+  if (raw === "direct" || raw === "私信" || raw === "單聊" || raw.includes("direct")) return "direct";
   return (tagLabel || "").includes("群") ? "group" : "direct";
 }
 
 function parseXiaohongshuBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const firstSection = source.search(/^#\s*\S.*$/m);
   const profileFields = parseTakeoutTaggedFields(firstSection >= 0 ? source.slice(0, firstSection).trim() : source);
-  const homeNotes = extractTopLevelTaggedBlocks(source, "首页笔记").map((entry, index) =>
+  const homeNotes = extractTopLevelTaggedBlocks(source, "首頁筆記").map((entry, index) =>
     parseXiaohongshuNoteFields(entry.fields, `home_note_${entry.order}`, index),
   );
-  const videoNotes = extractTopLevelTaggedBlocks(source, "视频笔记").map((entry, index) =>
+  const videoNotes = extractTopLevelTaggedBlocks(source, "影片筆記").map((entry, index) =>
     parseXiaohongshuNoteFields(entry.fields, `video_note_${entry.order}`, index + homeNotes.length),
   );
-  const myNotes = extractTopLevelTaggedBlocks(source, "我的笔记").map((entry, index) =>
+  const myNotes = extractTopLevelTaggedBlocks(source, "我的筆記").map((entry, index) =>
     parseXiaohongshuNoteFields(entry.fields, `my_note_${entry.order}`, index + homeNotes.length + videoNotes.length),
   );
-  const messageThreads = extractTopLevelTaggedBlocks(source, "消息").map((entry) => {
-    const type = parseXiaohongshuThreadType(entry.fields["类型"], entry.fields["标签"]);
+  const messageThreads = extractTopLevelTaggedBlocks(source, "訊息").map((entry) => {
+    const type = parseXiaohongshuThreadType(entry.fields["型別"], entry.fields["標籤"]);
     const messages = parseSocialThreadMessages(entry.fields, `xhs_thread_${entry.order}`);
     const lastMessage = messages[messages.length - 1];
     return {
       id: `xhs_thread_${entry.order}`,
-      name: entry.fields["名称"] || "",
+      name: entry.fields["名稱"] || "",
       type,
       unread: lastMessage?.direction === "incoming",
-      tagLabel: entry.fields["标签"] || (type === "group" ? "群聊" : "私信"),
+      tagLabel: entry.fields["標籤"] || (type === "group" ? "群聊" : "私信"),
       messages,
     };
   });
 
   if (homeNotes.length + videoNotes.length + myNotes.length + messageThreads.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到小红书块" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到小紅書塊" };
   }
 
   return {
     parsed: {
       profile: {
-        name: profileFields["昵称"] || "",
-        bio: profileFields["简介"] || "",
-        followingCount: parseXiaohongshuMetric(profileFields["关注"]),
-        followerCount: parseXiaohongshuMetric(profileFields["粉丝"]),
-        likedAndSavedCount: parseXiaohongshuMetric(profileFields["赞藏"]),
+        name: profileFields["暱稱"] || "",
+        bio: profileFields["簡介"] || "",
+        followingCount: parseXiaohongshuMetric(profileFields["關注"]),
+        followerCount: parseXiaohongshuMetric(profileFields["粉絲"]),
+        likedAndSavedCount: parseXiaohongshuMetric(profileFields["贊藏"]),
       },
       messageOverview: {
-        likesAndSavesCount: parseBlockInteger(profileFields["赞藏通知"]),
-        newFollowersCount: parseBlockInteger(profileFields["新增关注"]),
-        commentsAndMentionsCount: parseBlockInteger(profileFields["评论提及"]),
+        likesAndSavesCount: parseBlockInteger(profileFields["贊藏通知"]),
+        newFollowersCount: parseBlockInteger(profileFields["新增關注"]),
+        commentsAndMentionsCount: parseBlockInteger(profileFields["評論提及"]),
       },
       homeNotes,
       videoNotes,
@@ -7418,8 +7419,8 @@ function normalizeXiaohongshuPayload(payload: unknown, characterName = ""): Chec
     }));
 
   return {
-    headerTitle: "小红书",
-    headerSubtitle: "发现今日灵感",
+    headerTitle: "小紅書",
+    headerSubtitle: "發現今日靈感",
     profile: {
       name: profileName,
       ...(handle ? { handle } : {}),
@@ -7455,39 +7456,39 @@ function parseWeiboPostFields(
     authorName: fields["作者"] || "",
     authorBadge: fields["身份"] || "",
     body: fields["正文"] || "",
-    mediaIcon: fields["图标"] || "",
+    mediaIcon: fields["圖示"] || "",
     tone: deriveWeiboTone(index),
-    repostCount: parseBlockInteger(fields["转发"]),
-    commentCount: parseBlockInteger(fields["评论数"]),
-    likeCount: parseBlockInteger(fields["点赞"]),
+    repostCount: parseBlockInteger(fields["轉發"]),
+    commentCount: parseBlockInteger(fields["評論數"]),
+    likeCount: parseBlockInteger(fields["點贊"]),
     comments: parseSocialComments(fields, id),
   };
 }
 
 function parseWeiboBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const firstSection = source.search(/^#\s*\S.*$/m);
   const profileFields = parseTakeoutTaggedFields(firstSection >= 0 ? source.slice(0, firstSection).trim() : source);
-  const homePosts = extractTopLevelTaggedBlocks(source, "首页微博").map((entry, index) =>
+  const homePosts = extractTopLevelTaggedBlocks(source, "首頁微博").map((entry, index) =>
     parseWeiboPostFields(entry.fields, `home_post_${entry.order}`, index),
   );
-  const trendingTopics = extractTopLevelTaggedBlocks(source, "热搜").map((entry) => ({
+  const trendingTopics = extractTopLevelTaggedBlocks(source, "熱搜").map((entry) => ({
     id: `trend_${entry.order}`,
-    title: entry.fields["标题"] || "",
-    heatLabel: entry.fields["热度"] || "",
+    title: entry.fields["標題"] || "",
+    heatLabel: entry.fields["熱度"] || "",
     summary: entry.fields["摘要"] || "",
     relatedPostIds: [],
   }));
-  const messageThreads = extractTopLevelTaggedBlocks(source, "消息").map((entry) => {
-    const type = entry.fields["类型"] === "group" ? "group" : "direct";
+  const messageThreads = extractTopLevelTaggedBlocks(source, "訊息").map((entry) => {
+    const type = entry.fields["型別"] === "group" ? "group" : "direct";
     return {
       id: `weibo_thread_${entry.order}`,
-      name: entry.fields["名称"] || "",
+      name: entry.fields["名稱"] || "",
       type,
-      unread: parseBlockBoolean(entry.fields["未读"]),
-      tagLabel: entry.fields["标签"] || (type === "group" ? "群聊" : "私信"),
+      unread: parseBlockBoolean(entry.fields["未讀"]),
+      tagLabel: entry.fields["標籤"] || (type === "group" ? "群聊" : "私信"),
       messages: parseSocialThreadMessages(entry.fields, `weibo_thread_${entry.order}`),
     };
   });
@@ -7496,22 +7497,22 @@ function parseWeiboBlockPayload(text: string): PhoneBlockParseResult {
   );
 
   if (homePosts.length + trendingTopics.length + messageThreads.length + myPosts.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到微博块" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到微博塊" };
   }
 
   const mentionsCount = parseBlockInteger(profileFields["提及通知"]);
-  const commentsCount = parseBlockInteger(profileFields["评论通知"]);
-  const likesCount = parseBlockInteger(profileFields["点赞通知"]);
+  const commentsCount = parseBlockInteger(profileFields["評論通知"]);
+  const likesCount = parseBlockInteger(profileFields["點贊通知"]);
 
   return {
     parsed: {
       profile: {
-        name: profileFields["昵称"] || "",
-        handle: profileFields["账号"] || "",
-        bio: profileFields["简介"] || "",
-        followingCount: parseBlockInteger(profileFields["关注"]),
-        followerCount: parseBlockInteger(profileFields["粉丝"]),
-        likedTotal: parseBlockInteger(profileFields["获赞"]),
+        name: profileFields["暱稱"] || "",
+        handle: profileFields["賬號"] || "",
+        bio: profileFields["簡介"] || "",
+        followingCount: parseBlockInteger(profileFields["關注"]),
+        followerCount: parseBlockInteger(profileFields["粉絲"]),
+        likedTotal: parseBlockInteger(profileFields["獲贊"]),
       },
       messageOverview: {
         mentionsCount: Number.isFinite(mentionsCount) ? mentionsCount : 0,
@@ -7713,7 +7714,7 @@ function normalizeWeiboPayload(payload: unknown, characterName?: string): CheckP
 
   return {
     headerTitle: "微博",
-    headerSubtitle: "今天也在刷新的话题",
+    headerSubtitle: "今天也在重新整理的話題",
     profile: {
       name,
       handle,
@@ -7745,31 +7746,31 @@ function parseReadingBookFields(
   id: string,
   index: number,
 ): CheckPhoneReadingPayload["currentBooks"][number] {
-  const title = fields["书名"] || "";
+  const title = fields["書名"] || "";
   const author = fields["作者"] || "";
   return {
     id,
     title,
     author,
-    coverIcon: fields["图标"] || "",
+    coverIcon: fields["圖示"] || "",
     tone: deriveReadingTone(`${id}:${title}:${author}:${index}`),
-    status: fields["状态"] as CheckPhoneReadingPayload["currentBooks"][number]["status"],
-    progressLabel: fields["进度"] || "",
-    summary: fields["简介"] || "",
-    tags: parseBlockList(fields["标签"]).slice(0, 4),
+    status: fields["狀態"] as CheckPhoneReadingPayload["currentBooks"][number]["status"],
+    progressLabel: fields["進度"] || "",
+    summary: fields["簡介"] || "",
+    tags: parseBlockList(fields["標籤"]).slice(0, 4),
   };
 }
 
 function parseReadingBlockPayload(text: string): PhoneBlockParseResult {
   const source = stripJsonWrapperNoise(text).replace(/\r/g, "").trim();
-  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回为空" };
+  if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
   const firstSection = source.search(/^#\s*\S.*$/m);
   const profileFields = parseTakeoutTaggedFields(firstSection >= 0 ? source.slice(0, firstSection).trim() : source);
-  const currentBooks = extractTopLevelTaggedBlocks(source, "在读").map((entry, index) =>
+  const currentBooks = extractTopLevelTaggedBlocks(source, "在讀").map((entry, index) =>
     parseReadingBookFields(entry.fields, `current_book_${entry.order}`, index),
   );
-  const libraryBooks = extractTopLevelTaggedBlocks(source, "书架").map((entry, index) =>
+  const libraryBooks = extractTopLevelTaggedBlocks(source, "書架").map((entry, index) =>
     parseReadingBookFields(entry.fields, `library_book_${entry.order}`, index + currentBooks.length),
   );
 
@@ -7778,30 +7779,30 @@ function parseReadingBlockPayload(text: string): PhoneBlockParseResult {
     if (book.title && !bookTitleToId.has(book.title)) bookTitleToId.set(book.title, book.id);
   }
 
-  const highlights = extractTopLevelTaggedBlocks(source, "书摘").map((entry) => ({
+  const highlights = extractTopLevelTaggedBlocks(source, "書摘").map((entry) => ({
     id: `highlight_${entry.order}`,
-    bookId: bookTitleToId.get(entry.fields["书名"] || "") || "",
-    quote: entry.fields["摘录"] || "",
-    chapterLabel: entry.fields["章节"] || "",
-    note: entry.fields["注记"] || "",
+    bookId: bookTitleToId.get(entry.fields["書名"] || "") || "",
+    quote: entry.fields["摘錄"] || "",
+    chapterLabel: entry.fields["章節"] || "",
+    note: entry.fields["註記"] || "",
   }));
-  const notes = extractTopLevelTaggedBlocks(source, "笔记").map((entry) => ({
+  const notes = extractTopLevelTaggedBlocks(source, "筆記").map((entry) => ({
     id: `reading_note_${entry.order}`,
-    bookId: bookTitleToId.get(entry.fields["书名"] || "") || "",
-    title: entry.fields["标题"] || "",
+    bookId: bookTitleToId.get(entry.fields["書名"] || "") || "",
+    title: entry.fields["標題"] || "",
     body: entry.fields["正文"] || "",
-    updatedLabel: entry.fields["时间"] || "",
+    updatedLabel: entry.fields["時間"] || "",
   }));
 
   if (currentBooks.length + libraryBooks.length + highlights.length + notes.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到阅读块" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到閱讀塊" };
   }
 
   return {
     parsed: {
       profile: {
-        status: profileFields["阅读状态"] || "最近的阅读痕迹",
-        updatedLabel: profileFields["落款时间"] || profileFields["时间"] || "",
+        status: profileFields["閱讀狀態"] || "最近的閱讀痕跡",
+        updatedLabel: profileFields["落款時間"] || profileFields["時間"] || "",
       },
       currentBooks,
       libraryBooks,
@@ -7823,7 +7824,7 @@ function normalizeReadingPayload(payload: unknown): CheckPhoneReadingPayload | n
       ? profileRaw.status.trim()
       : typeof profileRaw?.summary === "string" && profileRaw.summary.trim()
         ? profileRaw.summary.trim()
-        : "最近的阅读痕迹";
+        : "最近的閱讀痕跡";
   const profileUpdatedLabel =
     typeof profileRaw?.updatedLabel === "string" && profileRaw.updatedLabel.trim()
       ? profileRaw.updatedLabel.trim()
@@ -7905,8 +7906,8 @@ function normalizeReadingPayload(payload: unknown): CheckPhoneReadingPayload | n
   }
 
   return {
-    headerTitle: "阅读",
-    headerSubtitle: "慢一点，读进去",
+    headerTitle: "閱讀",
+    headerSubtitle: "慢一點，讀進去",
     profile: {
       status: profileStatus,
       updatedLabel: profileUpdatedLabel,
@@ -7949,18 +7950,18 @@ export async function generateCheckPhoneXiaohongshu(
       { skipOutputRegex: true, appId: "checkphone_xiaohongshu" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, parseMode, parseError } = parseXiaohongshuBlockPayload(rawOutput);
     const normalized = normalizeXiaohongshuPayload(parsed, characterName);
     if (!normalized) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析小红书内容",
+        error: "無法解析小紅書內容",
         debugRawOutput: rawOutput,
         debugParseMode: parseMode,
         debugParseError: parseError || undefined,
-        debugNormalizeError: parsed ? "结构存在字段缺失或格式非法" : undefined,
+        debugNormalizeError: parsed ? "結構存在欄位缺失或格式非法" : undefined,
       };
     }
     return {
@@ -7969,7 +7970,7 @@ export async function generateCheckPhoneXiaohongshu(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -7996,7 +7997,7 @@ export async function generateCheckPhoneWeibo(
       { skipOutputRegex: true, appId: "checkphone_weibo" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, parseMode, parseError } = parseWeiboBlockPayload(rawOutput);
     const characterName = loadCharacters().find((item) => item.id === characterId)?.name;
     const normalized = normalizeWeiboPayload(parsed, characterName);
@@ -8005,7 +8006,7 @@ export async function generateCheckPhoneWeibo(
       return {
         payload: null,
         summary: "",
-        error: "无法解析微博内容",
+        error: "無法解析微博內容",
         debugRawOutput: rawOutput,
         debugParseMode: parseMode,
         debugParseError: parseError || undefined,
@@ -8018,17 +8019,17 @@ export async function generateCheckPhoneWeibo(
       debugParseMode: parseMode,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
 
 function diagnoseWeiboNormalizeFailure(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "顶层不是对象";
+  if (!payload || typeof payload !== "object") return "頂層不是物件";
   const record = payload as Record<string, unknown>;
 
   const profileRaw = record.profile && typeof record.profile === "object" ? (record.profile as Record<string, unknown>) : null;
-  if (!profileRaw) return "缺少 profile 对象";
+  if (!profileRaw) return "缺少 profile 物件";
   if (typeof profileRaw.name !== "string" || !profileRaw.name.trim()) return "profile.name 缺失";
   if (typeof profileRaw.handle !== "string" || !profileRaw.handle.trim()) return "profile.handle 缺失";
   if (typeof profileRaw.bio !== "string" || !profileRaw.bio.trim()) return "profile.bio 缺失";
@@ -8059,7 +8060,7 @@ function diagnoseWeiboNormalizeFailure(payload: unknown): string {
     return "messageOverview.likesCount 非法";
   }
 
-  return "结构存在字段缺失、枚举非法或重复 id";
+  return "結構存在欄位缺失、列舉非法或重複 id";
 }
 
 export async function generateCheckPhoneReading(
@@ -8084,14 +8085,14 @@ export async function generateCheckPhoneReading(
       { skipOutputRegex: true, appId: "checkphone_reading" },
     );
 
-    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回为空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
+    if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "", debugParseMode: "failed" };
     const { parsed, sanitizedCandidate, parseMode, parseError } = parseReadingBlockPayload(rawOutput);
     const normalized = normalizeReadingPayload(parsed);
     if (!normalized) {
       return {
         payload: null,
         summary: "",
-        error: "无法解析阅读内容",
+        error: "無法解析閱讀內容",
         debugRawOutput: rawOutput ?? "",
         debugSanitizedOutput: parseMode === "failed" ? sanitizedCandidate : undefined,
         debugParseMode: parseMode,
@@ -8106,7 +8107,7 @@ export async function generateCheckPhoneReading(
       debugParseError: parseError || undefined,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "生成失败";
+    const message = error instanceof Error ? error.message : "生成失敗";
     return { payload: null, summary: "", error: message, debugRawOutput: "", debugParseMode: "failed", debugParseError: message };
   }
 }
@@ -8228,7 +8229,7 @@ function parseCheckPhoneBatchAppOutput(
 
   return payload
     ? { appId, payload, summary: formatSnapshotSummary(payload) }
-    : { appId, payload: null, summary: "", error: `无法解析${CHECKPHONE_APP_SPECS[appId].label}内容` };
+    : { appId, payload: null, summary: "", error: `無法解析${CHECKPHONE_APP_SPECS[appId].label}內容` };
 }
 
 /**
@@ -8240,7 +8241,7 @@ export async function generateCheckPhoneAppBatch(
   requestedAppIds: CheckPhoneAppId[],
 ): Promise<{ items: CheckPhoneBatchItem[]; error?: string; debugRawOutput?: string }> {
   const appIds = uniqueAppIds(requestedAppIds).slice(0, 4);
-  if (appIds.length === 0) return { items: [], error: "请至少选择一个应用" };
+  if (appIds.length === 0) return { items: [], error: "請至少選擇一個應用" };
 
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
   if (!apiConfig) return { items: [], error: "未找到可用的 API 配置" };
@@ -8267,7 +8268,7 @@ export async function generateCheckPhoneAppBatch(
       { characterName },
       { skipOutputRegex: true, appId: "checkphone_batch" },
     );
-    if (!rawOutput?.trim()) return { items: [], error: "LLM 返回为空", debugRawOutput: rawOutput ?? "" };
+    if (!rawOutput?.trim()) return { items: [], error: "LLM 返回為空", debugRawOutput: rawOutput ?? "" };
 
     if (appIds.length === 1) {
       return {
@@ -8286,11 +8287,11 @@ export async function generateCheckPhoneAppBatch(
       const section = sections.get(appId);
       return section
         ? parseCheckPhoneBatchAppOutput(appId, section, characterId, characterName)
-        : { appId, payload: null, summary: "", error: `返回中缺少${CHECKPHONE_APP_SPECS[appId].label}分区` };
+        : { appId, payload: null, summary: "", error: `返回中缺少${CHECKPHONE_APP_SPECS[appId].label}分割槽` };
     });
     return { items, debugRawOutput: rawOutput };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "批量生成失败";
+    const message = error instanceof Error ? error.message : "批次生成失敗";
     return { items: [], error: message, debugRawOutput: "" };
   }
 }

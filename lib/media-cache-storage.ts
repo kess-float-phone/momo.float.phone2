@@ -135,7 +135,7 @@ export type MediaCacheSummary = {
     createdAt: number;
 };
 
-/** 逐条流式读取 id/大小/类别——blob.size 只读元数据，不会把媒体内容载入内存。 */
+/** 逐條流式讀取 id/大小/類別——blob.size 只讀後設資料，不會把媒體內容載入記憶體。 */
 export async function listMediaCacheSummaries(): Promise<MediaCacheSummary[]> {
     const out: MediaCacheSummary[] = [];
     await getDb().entries.each((entry) => {

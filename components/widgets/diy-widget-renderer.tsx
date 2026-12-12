@@ -11,9 +11,9 @@ type Props = {
 
 const CODE_WIDGET_BRIDGE_SOURCE = "ai-phone-diy-widget";
 
-/** 注入 iframe 文档的守护样式：iframe 是独立文档，宿主工作区的 user-select:none
- *  管不进来——不禁掉的话长按组件文字会选中并呼出系统菜单，打断长按拖拽。
- *  需要可选文本的元素用 input/textarea/[contenteditable]/[data-selectable] 豁免。 */
+/** 注入 iframe 文件的守護樣式：iframe 是獨立文件，宿主工作區的 user-select:none
+ *  管不進來——不禁掉的話長按元件文字會選中並撥出系統選單，打斷長按拖拽。
+ *  需要可選文本的元素用 input/textarea/[contenteditable]/[data-selectable] 豁免。 */
 export const DIY_WIDGET_GUARD_STYLE = `<style>
 :root { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable], [data-selectable] {
@@ -284,16 +284,16 @@ function injectCodeWidgetBridge(html: string, widgetId: string, config: Record<s
     setTimeout(autoWireImageUploads, 1000);
   }
 
-  // 安卓长按会走 contextmenu 呼出系统菜单，同样会打断宿主的长按拖拽
+  // 安卓長按會走 contextmenu 撥出系統選單，同樣會打斷宿主的長按拖拽
   document.addEventListener("contextmenu", function(event) {
     var target = event.target;
     if (target && target.closest && target.closest("input, textarea, [contenteditable], [data-selectable]")) return;
     event.preventDefault();
   }, true);
 
-  // 长按进入桌面编辑态：指针事件被本 iframe 吃掉、宿主检测不到长按，
-  // 这里代为检测（500ms 内位移 <10px），命中后通知宿主。
-  // 输入/可选中元素与标了 data-no-longpress 的交互区不参与。
+  // 長按進入桌面編輯態：指標事件被本 iframe 吃掉、宿主檢測不到長按，
+  // 這裡代為檢測（500ms 內位移 <10px），命中後通知宿主。
+  // 輸入/可選中元素與標了 data-no-longpress 的互動區不參與。
   var lpTimer = null;
   var lpX = 0;
   var lpY = 0;

@@ -36,7 +36,7 @@ registerKvMigration(BRIDGE_EMAIL_READY_KEY);
 export type BridgeSettings = {
   enabled: boolean;
   pollSeconds: number;
-  /** 总开关：收到的每条桥数据都广播 bridge.data 事件给已订阅的自定义 APP（无需逐条规则勾选） */
+  /** 總開關：收到的每條橋資料都廣播 bridge.data 事件給已訂閱的自定義 APP（無需逐條規則勾選） */
   broadcastToApps: boolean;
 };
 
@@ -48,7 +48,7 @@ export function loadBridgeSettings(): BridgeSettings {
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw) as Partial<BridgeSettings>;
     return {
-      /* 缺失键视为开启（默认开），仅显式 false 视为用户关闭 */
+      /* 缺失鍵視為開啟（預設開），僅顯式 false 視為使用者關閉 */
       enabled: parsed.enabled !== false,
       pollSeconds: Math.max(10, Math.min(300, Number(parsed.pollSeconds) || 20)),
       broadcastToApps: parsed.broadcastToApps !== false,
@@ -67,7 +67,7 @@ export function bridgeConnection(): { config: CloudBackupConfig; ready: boolean 
   return { config, ready: isCloudBackupConfigured(config) };
 }
 
-/* ---------- 规则 ---------- */
+/* ---------- 規則 ---------- */
 
 export function loadBridgeRules(): BridgeRule[] {
   try {
@@ -81,17 +81,17 @@ export function loadBridgeRules(): BridgeRule[] {
 
 export function saveBridgeRules(rules: BridgeRule[]): void {
   kvSet(BRIDGE_RULES_KEY, JSON.stringify(rules.slice(0, 100)));
-  // 离线联动：规则变了通知同步器刷新服务端快照
+  // 離線聯動：規則變了通知同步器重新整理服務端快照
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("reality-bridge-rules-updated"));
   }
 }
 
-/* ---------- 屏幕速聊（悬浮球截屏 → 同步弹窗对话） ---------- */
+/* ---------- 螢幕速聊（懸浮球截圖 → 同步彈窗對話） ---------- */
 
 export type ScreenChatSettings = {
   enabled: boolean;
-  /** 弹窗里回话的角色 */
+  /** 彈窗裡回話的角色 */
   characterId: string;
 };
 
@@ -112,7 +112,7 @@ export function loadScreenChatSettings(): ScreenChatSettings {
   }
 }
 
-/** 最近已经完整合并进小手机聊天记录的云端屏幕速聊轮次。 */
+/** 最近已經完整合並進小手機聊天記錄的雲端螢幕速聊輪次。 */
 export function loadScreenChatAck(characterId: string): number {
   const value = Number(kvGet(`${SCREEN_CHAT_ACK_PREFIX}${characterId}`));
   return Number.isSafeInteger(value) && value > 0 ? value : 0;
@@ -122,28 +122,28 @@ export function saveScreenChatAck(characterId: string, sequence: number): void {
   if (!characterId || !Number.isSafeInteger(sequence) || sequence <= loadScreenChatAck(characterId)) return;
   kvSet(`${SCREEN_CHAT_ACK_PREFIX}${characterId}`, String(sequence));
   if (typeof window !== "undefined") {
-    // 立即重传带确认序号的新快照；下一次云端请求便会裁掉已回端的增量，避免上下文重复。
+    // 立即重傳帶確認序號的新快照；下一次雲端請求便會裁掉已回端的增量，避免上下文重複。
     window.dispatchEvent(new CustomEvent("reality-bridge-rules-updated"));
   }
 }
 
 export function saveScreenChatSettings(settings: ScreenChatSettings): void {
   kvSet(BRIDGE_SCREEN_CHAT_KEY, JSON.stringify(settings));
-  // 快照走离线联动同一条同步链路：设置变了通知同步器重传
+  // 快照走離線聯動同一條同步鏈路：設定變了通知同步器重傳
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("reality-bridge-rules-updated"));
   }
 }
 
-/* ---------- 手机数据项（用户自定义的状态快照，映射为「现实桥」套装子工具） ---------- */
+/* ---------- 手機資料項（使用者自定義的狀態快照，對映為「現實橋」套裝子工具） ---------- */
 
 export type BridgeDataItem = {
   id: string;
-  /** 角色看到的工具名，如「查看健康数据」 */
+  /** 角色看到的工具名，如「檢視健康資料」 */
   name: string;
-  /** 云端路径标识：bridge-state/<key>.json */
+  /** 雲端路徑標識：bridge-state/<key>.json */
   key: string;
-  /** 写给角色的说明（这是什么数据、大概格式） */
+  /** 寫給角色的說明（這是什麼資料、大概格式） */
   description: string;
   createdAt: string;
 };
@@ -168,26 +168,26 @@ export function sanitizeBridgeDataKey(value: string): string {
   return value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
 }
 
-/* ---------- 快捷动作（用户登记后映射为「现实桥」套装子工具） ---------- */
+/* ---------- 快捷動作（使用者登記後對映為「現實橋」套裝子工具） ---------- */
 
 export type BridgeShortcutResultMode = "none" | "text" | "image";
 export type BridgeShortcutDeliveryMode = "push" | "email";
 
 export type BridgeShortcutAction = {
   id: string;
-  /** 角色看到的工具名，如「打开微信并截图」 */
+  /** 角色看到的工具名，如「開啟微信並截圖」 */
   name: string;
-  /** iPhone「快捷指令」App 中的准确名称 */
+  /** iPhone「快捷指令」App 中的準確名稱 */
   shortcutName: string;
-  /** 点击 Web Push 运行，或由 iOS 邮件自动化无确认运行 */
+  /** 點選 Web Push 執行，或由 iOS 郵件自動化無確認執行 */
   deliveryMode: BridgeShortcutDeliveryMode;
-  /** 告诉角色何时使用该动作 */
+  /** 告訴角色何時使用該動作 */
   description: string;
-  /** 角色调用参数的 JSON Schema；空对象表示无参数 */
+  /** 角色呼叫引數的 JSON Schema；空物件表示無引數 */
   parameterSchema: string;
-  /** 是否等待快捷指令把文本或图片回传给当前一轮角色 */
+  /** 是否等待快捷指令把文本或圖片回傳給當前一輪角色 */
   resultMode: BridgeShortcutResultMode;
-  /** 命令过期时间，也是等待结果的最长时间 */
+  /** 命令過期時間，也是等待結果的最長時間 */
   expiresInSeconds: number;
   enabled: boolean;
   createdAt: string;
@@ -233,14 +233,14 @@ export function saveBridgeShortcutActions(actions: BridgeShortcutAction[]): void
   kvSet(BRIDGE_SHORTCUT_ACTIONS_KEY, JSON.stringify(actions.slice(0, 30)));
 }
 
-/* ---------- 邮件通道就绪缓存 ----------
- * 「站点已配好发信服务 + 收件人已验证」这件事只有接口知道，而提示词组装
- * （availableActions）是同步的，取不了接口，所以把结论缓存下来。
- * 读不到就当没就绪——宁可少给一个动作，也不让角色请求一个发不出去的动作。
+/* ---------- 郵件通道就緒快取 ----------
+ * 「站點已配好發信服務 + 收件人已驗證」這件事只有介面知道，而提示片語裝
+ * （availableActions）是同步的，取不了介面，所以把結論快取下來。
+ * 讀不到就當沒就緒——寧可少給一個動作，也不讓角色請求一個發不出去的動作。
  *
- * 带过期时间：用户取消邮箱验证、或站点把发信服务撤了，缓存不会一直停在
- * 「可用」上让角色白白承诺。过期后由桥同步（push-bridge-sync）自动续期，
- * 不依赖用户主动进现实桥页面，也不会让不同设备长期给出不同答案。 */
+ * 帶過期時間：使用者取消郵箱驗證、或站點把發信服務撤了，快取不會一直停在
+ * 「可用」上讓角色白白承諾。過期後由橋同步（push-bridge-sync）自動續期，
+ * 不依賴使用者主動進現實橋頁面，也不會讓不同裝置長期給出不同答案。 */
 const SHORTCUT_EMAIL_READY_TTL_MS = 12 * 60 * 60 * 1000;
 
 type ShortcutEmailReadyCache = { ready: boolean; at: number; accountId: string };
@@ -249,11 +249,11 @@ function readShortcutEmailReadyCache(): ShortcutEmailReadyCache | null {
   try {
     const raw = kvGet(BRIDGE_EMAIL_READY_KEY);
     if (!raw) return null;
-    // 旧版写的是裸 "1"/"0"（无时间戳）：一律当作已过期，走一次续期即可。
+    // 舊版寫的是裸 "1"/"0"（無時間戳）：一律當作已過期，走一次續期即可。
     if (raw === "1" || raw === "0") return null;
     const parsed = JSON.parse(raw) as Partial<ShortcutEmailReadyCache>;
     if (typeof parsed?.ready !== "boolean" || typeof parsed?.at !== "number") return null;
-    // 换账号后不复用上一个账号的结论（缓存无账号维度会导致跨账号误判）
+    // 換賬號後不復用上一個賬號的結論（快取無賬號維度會導致跨賬號誤判）
     if ((parsed.accountId || "") !== loadActiveAccountId()) return null;
     return { ready: parsed.ready, at: parsed.at, accountId: parsed.accountId || "" };
   } catch {
@@ -267,7 +267,7 @@ export function loadShortcutEmailReady(): boolean {
   return cache.ready && Date.now() - cache.at < SHORTCUT_EMAIL_READY_TTL_MS;
 }
 
-/** 缓存是否需要续期（不存在、已过期、或曾经写坏）。 */
+/** 快取是否需要續期（不存在、已過期、或曾經寫壞）。 */
 export function shortcutEmailReadyNeedsRefresh(): boolean {
   const cache = readShortcutEmailReadyCache();
   return !cache || Date.now() - cache.at >= SHORTCUT_EMAIL_READY_TTL_MS;
@@ -280,7 +280,7 @@ export function saveShortcutEmailReady(ready: boolean): void {
       at: Date.now(),
       accountId: loadActiveAccountId(),
     } satisfies ShortcutEmailReadyCache));
-  } catch { /* 缓存写失败只是少给一个动作，不影响主流程 */ }
+  } catch { /* 快取寫失敗只是少給一個動作，不影響主流程 */ }
 }
 
 export function parseBridgeActionParameterSchema(value: string): Record<string, unknown> | null {
@@ -299,7 +299,7 @@ export function parseBridgeActionParameterSchema(value: string): Record<string, 
   }
 }
 
-/** 读取单个状态快照：内容 + 云端更新时间（来自存储元数据，快捷指令无需自带时间戳） */
+/** 讀取單個狀態快照：內容 + 雲端更新時間（來自儲存後設資料，快捷指令無需自帶時間戳） */
 export async function readBridgeStateSnapshot(
   config: CloudBackupConfig,
   key: string,
@@ -311,11 +311,11 @@ export async function readBridgeStateSnapshot(
   try {
     const objects = await listObjects(config, BRIDGE_STATE_PREFIX, 100);
     updatedAt = objects.find(obj => obj.name === `${key}.json`)?.updatedAt;
-  } catch { /* 拿不到更新时间就不带 */ }
+  } catch { /* 拿不到更新時間就不帶 */ }
   return { text, updatedAt };
 }
 
-/** 读取全部状态快照（「查看全部手机数据」用） */
+/** 讀取全部狀態快照（「檢視全部手機資料」用） */
 export async function readAllBridgeStateSnapshots(
   config: CloudBackupConfig,
   limit = 12,
@@ -333,12 +333,12 @@ export async function readAllBridgeStateSnapshots(
         text: (await blob.text()).slice(0, 800),
         updatedAt: obj.updatedAt,
       });
-    } catch { /* 单个快照读失败不影响其余 */ }
+    } catch { /* 單個快照讀失敗不影響其餘 */ }
   }
   return out;
 }
 
-/* ---------- 触发间隔（记录每条联动的上次触发时间） ---------- */
+/* ---------- 觸發間隔（記錄每條聯動的上次觸發時間） ---------- */
 
 function loadRuleRuns(): Record<string, string> {
   try {
@@ -352,12 +352,12 @@ function loadRuleRuns(): Record<string, string> {
   }
 }
 
-/** 全部触发记录（ruleId → ISO 时间）：离线联动同步给服务端做冷却判断。 */
+/** 全部觸發記錄（ruleId → ISO 時間）：離線聯動同步給服務端做冷卻判斷。 */
 export function getBridgeRuleRunsMap(): Record<string, string> {
   return loadRuleRuns();
 }
 
-/** 合并服务端的触发记录（服务端处理期间的冷却状态回灌本地）。 */
+/** 合併服務端的觸發記錄（服務端處理期間的冷卻狀態回灌本地）。 */
 export function mergeBridgeRuleRuns(serverRuns: Record<string, string>): void {
   const runs = loadRuleRuns();
   let changed = false;
@@ -373,7 +373,7 @@ export function mergeBridgeRuleRuns(serverRuns: Record<string, string>): void {
   if (changed) kvSet(BRIDGE_RULE_RUNS_KEY, JSON.stringify(runs));
 }
 
-/** 该联动上次触发的时间戳（毫秒）；从未触发返回 0。 */
+/** 該聯動上次觸發的時間戳（毫秒）；從未觸發返回 0。 */
 export function getBridgeRuleLastRunAt(ruleId: string): number {
   const iso = loadRuleRuns()[ruleId];
   const time = iso ? new Date(iso).getTime() : Number.NaN;
@@ -385,7 +385,7 @@ export function markBridgeRuleRun(ruleId: string): void {
   runs[ruleId] = new Date().toISOString();
   const keys = Object.keys(runs);
   if (keys.length > 200) {
-    // 防止已删除规则的记录无限堆积：只保留最近 100 条
+    // 防止已刪除規則的記錄無限堆積：只保留最近 100 條
     keys.sort((a, b) => (runs[a] < runs[b] ? -1 : 1))
       .slice(0, keys.length - 100)
       .forEach(key => delete runs[key]);
@@ -414,7 +414,7 @@ export function clearBridgeFeed(): void {
   kvSet(BRIDGE_FEED_KEY, "[]");
 }
 
-/* ---------- 收件箱（用户自己的 Supabase Storage） ---------- */
+/* ---------- 收件箱（使用者自己的 Supabase Storage） ---------- */
 
 function parseBridgeItem(name: string, text: string): BridgeItem | null {
   try {
@@ -436,10 +436,10 @@ function parseBridgeItem(name: string, text: string): BridgeItem | null {
   }
 }
 
-/** 拉取并清空收件箱，返回解析成功的条目。
- *  删除即认领：只处理真正由本次删除取走的文件——删除失败（如 key 无删除权限）
- *  则跳过留给下次，绝不「处理了却删不掉」导致每轮轮询重复触发；
- *  404 表示服务端扫描或其他标签页已抢先取走，同样跳过。 */
+/** 拉取並清空收件箱，返回解析成功的條目。
+ *  刪除即認領：只處理真正由本次刪除取走的檔案——刪除失敗（如 key 無刪除許可權）
+ *  則跳過留給下次，絕不「處理了卻刪不掉」導致每輪輪詢重複觸發；
+ *  404 表示服務端掃描或其他標籤頁已搶先取走，同樣跳過。 */
 export async function pullBridgeInbox(config: CloudBackupConfig, limit = 30): Promise<BridgeItem[]> {
   const objects = await listObjects(config, BRIDGE_INBOX_PREFIX, limit);
   const items: BridgeItem[] = [];
@@ -454,14 +454,14 @@ export async function pullBridgeInbox(config: CloudBackupConfig, limit = 30): Pr
       const item = parseBridgeItem(obj.name, text);
       if (item) items.push(item);
     } catch (err) {
-      console.warn("[现实桥] 收件箱条目认领失败，留待下次", path, err);
+      console.warn("[現實橋] 收件箱條目認領失敗，留待下次", path, err);
     }
   }
   items.sort((a, b) => a.id.localeCompare(b.id));
   return items;
 }
 
-/* ---------- 发件箱（单一 queue.json，iPhone 执行器取走后删除） ---------- */
+/* ---------- 發件箱（單一 queue.json，iPhone 執行器取走後刪除） ---------- */
 
 let bridgeOutboxMutationQueue: Promise<void> = Promise.resolve();
 const BRIDGE_OUTBOX_LOCK_NAME = "ai-phone-reality-bridge-outbox";
@@ -506,7 +506,7 @@ export async function appendBridgeOutbox(
       if (confirmed.some(item => item.id === full.id)) return full;
       queue = confirmed;
     }
-    throw new Error("现实桥发件箱写入后校验失败。");
+    throw new Error("現實橋發件箱寫入後校驗失敗。");
   });
 }
 

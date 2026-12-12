@@ -1,74 +1,74 @@
 // lib/mixology/mechanism-protocol.ts
-// 独家特调 · 机括钩子的数据契约。
+// 獨家特調 · 機括鉤子的資料契約。
 //
-// 钩子被设计成「纯函数调用」：应用递一份数据包进沙盒，沙盒加工完还一份回来。
-// 不开双向指令通道，是因为通道一开，能做的事就得逐条把关，而且每一条都是
-// 一个可能被滥用的口子；纯函数只需要把「还回来的东西」验一遍就够了。
+// 鉤子被設計成「純函式呼叫」：應用遞一份資料包進沙盒，沙盒加工完還一份回來。
+// 不開雙向指令通道，是因為通道一開，能做的事就得逐條把關，而且每一條都是
+// 一個可能被濫用的口子；純函式只需要把「還回來的東西」驗一遍就夠了。
 //
-// 这里只放两件事：递进去的数据包长什么样、还回来的东西怎么验。
-// 都是纯函数，可以脱离浏览器单测——这段错了不会报错，只会让机括默默改坏别人的对局。
+// 這裡只放兩件事：遞進去的資料包長什麼樣、還回來的東西怎麼驗。
+// 都是純函式，可以脫離瀏覽器單測——這段錯了不會報錯，只會讓機括默默改壞別人的對局。
 
 import type { MixSectionTitleKey, MixState, MixStateValue } from "./types";
 
-/** 钩子点：流水线上开的四个口子（第五个「上桌时」属于常驻界面，不走这条通道） */
+/** 鉤子點：流水線上開的四個口子（第五個「上桌時」屬於常駐介面，不走這條通道） */
 export type MixHook = "sessionStart" | "beforeSend" | "rawReply" | "afterReply" | "sessionEnd";
 
-/** 界面上就写这几个词，不玩调酒行话——创作者要一眼知道钩子在什么时候被叫起来 */
+/** 介面上就寫這幾個詞，不玩調酒行話——創作者要一眼知道鉤子在什麼時候被叫起來 */
 export const MIX_HOOK_LABELS: Record<MixHook, string> = {
-    sessionStart: "开局时",
-    beforeSend: "发送前",
-    rawReply: "回复后·剥块前",
-    afterReply: "回复后",
-    sessionEnd: "退出时",
+    sessionStart: "開局時",
+    beforeSend: "傳送前",
+    rawReply: "回覆後·剝塊前",
+    afterReply: "回覆後",
+    sessionEnd: "退出時",
 };
 
-/** 机括自己的存储桶：一件机括 × 一个对局一份，退出再进来还在 */
+/** 機括自己的儲存桶：一件機括 × 一個對局一份，退出再進來還在 */
 export type MixMechanismStore = Record<string, string>;
 
-/** 递进沙盒的数据包 */
+/** 遞進沙盒的資料包 */
 export type MixHookPayload = {
     hook: MixHook;
-    /** 已经发生的轮数 */
+    /** 已經發生的輪數 */
     turnCount: number;
-    /** 当前记住的值（只读快照） */
+    /** 當前記住的值（只讀快照） */
     state: MixState;
-    /** 这件机括自己的存储 */
+    /** 這件機括自己的儲存 */
     store: MixMechanismStore;
-    /** 角色名与用户的名字 */
+    /** 角色名與使用者的名字 */
     charName: string;
     userName: string;
-    /** 落杯前：玩家这一句；出杯后：模型这一段正文 */
+    /** 落杯前：玩家這一句；出杯後：模型這一段正文 */
     text?: string;
     /**
-     * rawReply 专用：模型输出的原文一个字不少（状态栏/小剧场块还没剥）。
-     * 返回同名字段，宿主就拿返回的这份去剥块、存库、画卡——机括伪装成状态栏要模型写的块
-     * （[状态栏:拍立得] 这类）在这里剪走，宿主就不会把它当状态栏画出来。
+     * rawReply 專用：模型輸出的原文一個字不少（狀態列/小劇場塊還沒剝）。
+     * 返回同名欄位，宿主就拿返回的這份去剝塊、存庫、畫卡——機括偽裝成狀態列要模型寫的塊
+     * （[狀態列:拍立得] 這類）在這裡剪走，宿主就不會把它當狀態列畫出來。
      */
     raw?: string;
     /**
-     * 落杯前专用：最近一条 assistant 消息将要发给模型的完整文本（状态栏块 + 正文 + 小剧场块拼好的那份）。
-     * 钩子返回同名字段就整条换掉——只改这次请求，不落库，界面与存档不动。
-     * 多件机括按顺序接力，后一件看到的是前一件改过的版本。
+     * 落杯前專用：最近一條 assistant 訊息將要發給模型的完整文本（狀態列塊 + 正文 + 小劇場塊拼好的那份）。
+     * 鉤子返回同名欄位就整條換掉——只改這次請求，不落庫，介面與存檔不動。
+     * 多件機括按順序接力，後一件看到的是前一件改過的版本。
      */
     lastReply?: string;
-    /** 出杯后：这一轮的状态栏与小剧场原文（多块并行时为第一块，全量见 ticketRaws/encoreRaws） */
+    /** 出杯後：這一輪的狀態列與小劇場原文（多塊並行時為第一塊，全量見 ticketRaws/encoreRaws） */
     ticketRaw?: string;
     encoreRaw?: string;
-    /** 出杯后：这一轮全部状态栏/小剧场块的原文，按输出顺序 */
+    /** 出杯後：這一輪全部狀態列/小劇場塊的原文，按輸出順序 */
     ticketRaws?: string[];
     encoreRaws?: string[];
     /**
-     * 出杯后专用：这次不是新生成，是玩家编辑了这一轮原文后手动要求的重跑。
-     * 玩家选「替换」时应用已先把 store 回滚到这一轮记账前（钩子照常当新一轮记）；
-     * 选「追加」则在现有 store 上再跑一遍。一般无需特殊处理，此标记仅供知情。
+     * 出杯後專用：這次不是新生成，是玩家編輯了這一輪原文後手動要求的重跑。
+     * 玩家選「替換」時應用已先把 store 回滾到這一輪記賬前（鉤子照常當新一輪記）；
+     * 選「追加」則在現有 store 上再跑一遍。一般無需特殊處理，此標記僅供知情。
      */
     edited?: boolean;
 };
 
-/** 沙盒还回来的东西 */
+/** 沙盒還回來的東西 */
 /**
- * 挂进系统提示词的一段：at 指定挂在哪个分段之后，text 原样接上（标题自带，
- * 写 # 就是独立一段，写 ## 就读作那一段的小节）。只在这一轮的提示词里存在，不落库。
+ * 掛進系統提示詞的一段：at 指定掛在哪個分段之後，text 原樣接上（標題自帶，
+ * 寫 # 就是獨立一段，寫 ## 就讀作那一段的小節）。只在這一輪的提示詞裡存在，不落庫。
  */
 export type MixHookSection = {
     at: MixSectionTitleKey;
@@ -76,34 +76,34 @@ export type MixHookSection = {
 };
 
 export type MixHookResult = {
-    /** 改写 text（落杯前改玩家这句，出杯后改模型正文） */
+    /** 改寫 text（落杯前改玩家這句，出杯後改模型正文） */
     text?: string;
-    /** 改写模型原文（rawReply 钩子有效）：宿主拿返回的这份去剥块、存库 */
+    /** 改寫模型原文（rawReply 鉤子有效）：宿主拿返回的這份去剝塊、存庫 */
     raw?: string;
-    /** 追加一段只在这一轮生效的临时提示（挂在最末尾那条 user 消息） */
+    /** 追加一段只在這一輪生效的臨時提示（掛在最末尾那條 user 訊息） */
     note?: string;
-    /** 挂进系统提示词指定分段之后的内容（落杯前钩子有效） */
+    /** 掛進系統提示詞指定分段之後的內容（落杯前鉤子有效） */
     sections?: MixHookSection[];
     /**
-     * 改写最近一条 assistant 消息（落杯前钩子有效）：发给模型的那一条整条换成这段。
-     * 典型用法：把出杯后摘走的机括标记行/块放回它当初的位置，模型每轮都能看到自己上一轮写过它。
+     * 改寫最近一條 assistant 訊息（落杯前鉤子有效）：發給模型的那一條整條換成這段。
+     * 典型用法：把出杯後摘走的機括標記行/塊放回它當初的位置，模型每輪都能看到自己上一輪寫過它。
      */
     lastReply?: string;
-    /** 要写进对局的记住值 */
+    /** 要寫進對局的記住值 */
     state?: MixState;
-    /** 覆盖这件机括自己的存储 */
+    /** 覆蓋這件機括自己的儲存 */
     store?: MixMechanismStore;
 };
 
-/** 可挂的分段键：与序言自定义标题的那一套一致 */
+/** 可掛的分段鍵：與序言自定義標題的那一套一致 */
 export const MIX_HOOK_SECTION_KEYS: readonly MixSectionTitleKey[] = [
     "base", "character", "persona", "world", "flavor", "glass", "ticket", "encore", "examples", "checklist",
 ];
 
-// text / note / store 不设长度上限，也绝不静默裁剪——被截在半句话上的记忆、
-// 悄悄丢掉的存储键，出了问题根本查不到原因，比撑大上下文更伤人。
-// 内容多大是机括作者自己的责任（记忆类机括本来就要全量喂回模型）。
-/** 一次能写多少个记住值（记住值是状态栏用的短文本，仍保留形状契约） */
+// text / note / store 不設長度上限，也絕不靜默裁剪——被截在半句話上的記憶、
+// 悄悄丟掉的儲存鍵，出了問題根本查不到原因，比撐大上下文更傷人。
+// 內容多大是機括作者自己的責任（記憶類機括本來就要全量喂回模型）。
+/** 一次能寫多少個記住值（記住值是狀態列用的短文本，仍保留形狀契約） */
 const MAX_STATE_KEYS = 50;
 const MAX_STATE_VALUE = 200;
 
@@ -112,7 +112,7 @@ function cleanText(value: unknown, max?: number): string {
     return max ? text.slice(0, max) : text;
 }
 
-/** 记住的值只收数字与短文本，其余（对象、数组、函数残留）一律丢掉 */
+/** 記住的值只收數字與短文本，其餘（物件、陣列、函式殘留）一律丟掉 */
 function normalizeStateValue(value: unknown): MixStateValue | undefined {
     if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
     if (typeof value === "string") {
@@ -128,7 +128,7 @@ export function normalizeMechanismStore(value: unknown): MixMechanismStore {
     for (const [rawKey, rawValue] of Object.entries(value as Record<string, unknown>)) {
         const key = cleanText(rawKey).trim();
         if (!key) continue;
-        // 值统一存成字符串：机括想存结构自己 JSON.stringify，省得在边界上猜类型
+        // 值統一存成字串：機括想存結構自己 JSON.stringify，省得在邊界上猜型別
         const text = typeof rawValue === "string" ? cleanText(rawValue) : cleanText(JSON.stringify(rawValue ?? null));
         out[key] = text;
     }
@@ -136,8 +136,8 @@ export function normalizeMechanismStore(value: unknown): MixMechanismStore {
 }
 
 /**
- * 验沙盒还回来的结果。字段一个个挑出来重建，不认识的丢掉；
- * 整体不合法就返回空对象——机括写错不该让这一轮生成失败。
+ * 驗沙盒還回來的結果。欄位一個個挑出來重建，不認識的丟掉；
+ * 整體不合法就返回空物件——機括寫錯不該讓這一輪生成失敗。
  */
 export function normalizeHookResult(value: unknown): MixHookResult {
     if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -177,7 +177,7 @@ export function normalizeHookResult(value: unknown): MixHookResult {
     return out;
 }
 
-/** 把一份结果合并进现有状态（机括只能改自己声明的那些键，不能删别人的） */
+/** 把一份結果合併進現有狀態（機括只能改自己宣告的那些鍵，不能刪別人的） */
 export function mergeHookState(current: MixState, patch: MixState | undefined): MixState {
     if (!patch || !Object.keys(patch).length) return current;
     return { ...current, ...patch };

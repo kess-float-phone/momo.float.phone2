@@ -2,22 +2,22 @@ export type Character = {
   id: string;
   name: string;
   avatar: string | null; // data URL 或外部 URL
-  persona: string;       // 人设
-  briefPersona?: string; // 简量版人设：注入到同世界有关系角色的「角色关系」marker，供对方了解 TA（防 OOC）
-  briefPersonaUpdatedAt?: string; // 简介生成时间；早于 updatedAt 时编辑器提示「设定已更新，建议重新生成」
-  wechatID?: string;     // 手机号格式的微信号
+  persona: string;       // 人設
+  briefPersona?: string; // 簡量版人設：注入到同世界有關係角色的「角色關係」marker，供對方瞭解 TA（防 OOC）
+  briefPersonaUpdatedAt?: string; // 簡介生成時間；早於 updatedAt 時編輯器提示「設定已更新，建議重新生成」
+  wechatID?: string;     // 手機號格式的微訊號
   personality?: string;    // 角色性格
-  timeZone?: string;       // IANA 时区，例如 America/New_York；空值表示跟随系统时间
+  timeZone?: string;       // IANA 時區，例如 America/New_York；空值表示跟隨系統時間
   tags?: string[];
   createdAt: string;
   updatedAt: string;
 
-  // 画布坐标与渲染属性
+  // 畫布座標與渲染屬性
   canvasX?: number;
   canvasY?: number;
   canvasRot?: number;
   canvasZIndex?: number;
-  polaroidStyle?: number; // 用户选择的拍立得样式索引
+  polaroidStyle?: number; // 使用者選擇的拍立得樣式索引
   polaroidSize?: "random" | "small" | "medium" | "large";
   polaroidImageX?: number;
   polaroidImageY?: number;
@@ -31,5 +31,5 @@ export type CanvasBgItem = {
   y: number;
   rot: number;
   zIndex: number;
-  worldId?: string; // 所属世界画布；缺省 = 默认世界（存量数据零迁移）
+  worldId?: string; // 所屬世界畫布；預設 = 預設世界（存量資料零遷移）
 };

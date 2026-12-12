@@ -6,13 +6,13 @@
 
   /* ── 核心 16 色 ── */
   --c-header-bg: #FFFFFF;
-  /* 标题栏底色 */
+  /* 標題欄底色 */
   --c-page-body-bg: #F1F2F6;
-  /* 页面内容区底色 */
+  /* 頁面內容區底色 */
   --c-card: rgba(255, 255, 255, 0.7);
-  /* 选项卡片底色 */
+  /* 選項卡片底色 */
   --c-card-border: #E0E0E0;
-  /* 选项卡片边框 */
+  /* 選項卡片邊框 */
   --c-polaroid: #FEFEFE;
   /* 拍立得正面 */
   --c-polaroid-back: #F0F0F0;
@@ -20,30 +20,30 @@
   --c-panel: #FFFFFF;
   /* 操作面板底色 */
   --c-panel-border: #D9DADB;
-  /* 操作面板边框 */
+  /* 操作面板邊框 */
   --c-text-title: #2C3440;
-  /* 强调文字 */
+  /* 強調文字 */
   --c-text: #797E85;
   /* 普通文字 */
   --c-icon-active: #4A4A4A;
-  /* 强调图标/品牌色 */
+  /* 強調圖示/品牌色 */
   --c-icon: #A0A3A8;
-  /* 普通图标/占位符 */
+  /* 普通圖示/佔位符 */
   --c-input: #F2F3F5;
-  /* 输入框底色 */
+  /* 輸入框底色 */
   --c-input-border: rgba(224, 226, 229, 0);
-  /* 输入框边框 */
+  /* 輸入框邊框 */
   --c-bubble-self: #95EC69;
-  /* 己方气泡 */
+  /* 己方氣泡 */
   --c-bubble-other: #FFFFFF;
-  /* 对方气泡 */
+  /* 對方氣泡 */
 
   /* ── 功能色 3 ── */
   --c-success: #34C759;
   --c-danger: #FF3B30;
   --c-warning: #FF9500;
 
-  /* ── 业务色 7 ── */
+  /* ── 業務色 7 ── */
   --c-redpacket: #e8602c;
   --c-redpacket-gold: #fa9d3b;
   --c-transfer: #f09c41;
@@ -52,12 +52,12 @@
   --c-transfer-text: #96610a;
   --c-overlay: rgba(0, 0, 0, 0.35);
 
-  /* ── 桌面系统图标专属配色（实心） ── */
+  /* ── 桌面系統圖示專屬配色（實心） ── */
   --c-desktop-icon: #ffffff;
   --c-desktop-icon-bg: #c7b8ff;
   --c-desktop-icon-box: rgba(255, 255, 255, 0.01);
 
-  /* ── 图标色板 9（全部 flat hex） ── */
+  /* ── 圖示色板 9（全部 flat hex） ── */
   --c-icon-blue: #5B8FB966;
   --c-icon-green: #5DA87A66;
   --c-icon-violet: #7B6BB866;
@@ -69,83 +69,83 @@
   --c-icon-lilac: #9580B066;
   --c-icon-story: #8B6F5266;
 
-  /* ── 音乐色 (夜光 Lumen · 黑灰中性暗色) ── */
+  /* ── 音樂色 (夜光 Lumen · 黑灰中性暗色) ── */
   --c-music-bg: #0a0a0b;
-  /* 页面底色（碳黑） */
+  /* 頁面底色（碳黑） */
   --c-music-bg-mint: rgba(150, 150, 158, 0.1);
-  /* 背景渐变·浅灰光 */
+  /* 背景漸變·淺灰光 */
   --c-music-bg-cream: rgba(120, 120, 128, 0.08);
-  /* 背景渐变·中灰光 */
+  /* 背景漸變·中灰光 */
   --c-music-bg-lime: rgba(90, 90, 96, 0.08);
-  /* 背景渐变·暗灰光 */
+  /* 背景漸變·暗灰光 */
   --c-music-bg-mint-dim: rgba(150, 150, 158, 0.06);
-  /* 背景渐变·浅灰淡 */
+  /* 背景漸變·淺灰淡 */
   --c-music-bg-center: rgba(16, 16, 18, 0.85);
-  /* 背景渐变·中心深灰 */
+  /* 背景漸變·中心深灰 */
   --c-music-bg-glow: rgba(160, 190, 255, 0.14);
   /* 全屏播放器·月光 */
   --c-music-bg-mist: rgba(90, 120, 200, 0.1);
-  /* 全屏播放器·蓝雾 */
+  /* 全屏播放器·藍霧 */
   --c-music-surface: rgba(255, 255, 255, 0.06);
   /* 玻璃面板/唱片底 */
   --c-music-surface-solid: rgba(255, 255, 255, 0.13);
-  /* 边框/高光 */
+  /* 邊框/高光 */
   --c-music-panel: rgba(24, 24, 28, 0.96);
-  /* 不透明面板（弹窗/抽屉） */
+  /* 不透明面板（彈窗/抽屜） */
   --c-music-glass-dim: rgba(255, 255, 255, 0.09);
-  /* 极淡装饰（沟槽/纹路） */
+  /* 極淡裝飾（溝槽/紋路） */
   --c-music-white: #ffffff;
-  /* 纯白（文字/圆钮） */
+  /* 純白（文字/圓鈕） */
   --c-music-text: #eef0f7;
   /* 月白主文字 */
   --c-music-accent: #9aa6c0;
-  /* 月灰蓝次级文字/图标 */
+  /* 月灰藍次級文字/圖示 */
   --c-music-accent-dim: rgba(150, 170, 220, 0.14);
-  /* 淡蓝（阴影/投影/进度条） */
+  /* 淡藍（陰影/投影/進度條） */
   --c-music-primary: #ff5468;
-  /* 珊瑚红主强调（红心/CTA） */
+  /* 珊瑚紅主強調（紅心/CTA） */
   --c-music-primary-dim: rgba(255, 84, 104, 0.14);
-  /* 珊瑚红淡底 */
+  /* 珊瑚紅淡底 */
   --c-music-glowtext: #dcebff;
-  /* 发光歌词月光色 */
+  /* 發光歌詞月光色 */
   --c-music-gold: rgba(220, 235, 255, 0.4);
-  /* 月光（唱片中心/光晕） */
+  /* 月光（唱片中心/光暈） */
   --c-music-overlay: rgba(0, 0, 0, 0.55);
   /* 遮罩/投影 */
   --c-music-liked: #ff5468;
-  /* 已点赞红心 */
+  /* 已點贊紅心 */
 
-  /* ── 日历色（v2 · 黑白灰色块 + 糖果事件色，默认 = light 主题） ── */
+  /* ── 日曆色（v2 · 黑白灰色塊 + 糖果事件色，預設 = light 主題） ── */
   --c-calendar-bg: #FFFFFF;
-  /* 页面底色 */
+  /* 頁面底色 */
   --c-calendar-surface: #F1F0EC;
-  /* 灰色块（按钮/胶囊/次级底） */
+  /* 灰色塊（按鈕/膠囊/次級底） */
   --c-calendar-surface-2: #E8E7E2;
-  /* 更深一档灰色块（hover/分层） */
+  /* 更深一檔灰色塊（hover/分層） */
   --c-calendar-sheet: #FFFFFF;
-  /* 弹层/弹窗底色 */
+  /* 彈層/彈窗底色 */
   --c-calendar-ink: #1F1E1B;
   /* 主文字 */
   --c-calendar-sub: #85827C;
-  /* 次级文字 */
+  /* 次級文字 */
   --c-calendar-faint: #C0BDB6;
-  /* 弱文字（非当月/占位） */
+  /* 弱文字（非當月/佔位） */
   --c-calendar-today: #FF3B30;
-  /* 今天强调色 */
+  /* 今天強調色 */
   --c-calendar-sel-bg: #1F1E1B;
-  /* 选中态色块 */
+  /* 選中態色塊 */
   --c-calendar-sel-fg: #FFFFFF;
   --c-calendar-scrim: rgba(0, 0, 0, 0.32);
-  /* 弹层遮罩 */
+  /* 彈層遮罩 */
   --c-calendar-hair: rgba(60, 60, 67, 0.10);
-  /* 发丝分隔线（课表整点线等） */
+  /* 髮絲分隔線（課表整點線等） */
   --c-calendar-glass: rgba(255, 255, 255, 0.68);
-  /* 液态玻璃按钮底 */
+  /* 液態玻璃按鈕底 */
   --c-calendar-glass-edge: rgba(255, 255, 255, 0.95);
-  /* 液态玻璃描边高光 */
+  /* 液態玻璃描邊高光 */
   --c-calendar-glass-hi: rgba(255, 255, 255, 1);
-  /* 液态玻璃内嵌高光 */
-  /* 事件色（糖果色三元组：浅底 bg + 同色系深字 fg） */
+  /* 液態玻璃內嵌高光 */
+  /* 事件色（糖果色三元組：淺底 bg + 同色系深字 fg） */
   --c-calendar-ev-blue-bg: #CFE8FF;
   --c-calendar-ev-blue-fg: #2263AE;
   --c-calendar-ev-green-bg: #D9F2D0;
@@ -165,19 +165,19 @@
 
   /* ── 桌面文字 ── */
   --c-home-label: #4A4A4A;
-  /* 桌面图标标签文字 */
+  /* 桌面圖示標籤文字 */
   --c-home-text: rgba(0, 0, 0, 0.65);
-  /* 组件主文字（大号数字/正文） */
+  /* 元件主文字（大號數字/正文） */
   --c-home-sub: rgba(0, 0, 0, 0.35);
-  /* 组件辅文字（日期/标签/提示） */
+  /* 元件輔文字（日期/標籤/提示） */
   --c-home-card: rgba(255, 255, 255, 0.01);
-  /* 组件底色 */
+  /* 元件底色 */
   --c-home-glass: rgba(255, 255, 255, 0.3);
-  /* 组件毛玻璃底色 */
+  /* 元件毛玻璃底色 */
   --c-home-border: rgba(0, 0, 0, 0.06);
-  /* 组件分割线/边框 */
+  /* 元件分割線/邊框 */
   --c-home-pink: rgba(255, 160, 175, 0.5);
-  /* 组件装饰粉（心形/引号/符号） */
+  /* 元件裝飾粉（心形/引號/符號） */
 
   /* ═══ Phone Shell ═══ */
   --phone-screen-width: 390px;
@@ -195,13 +195,13 @@
   --phone-case-highlight: rgba(255, 255, 255, 0.5);
   --app-font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "SF Pro Text", "Inter", "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla";
   --app-text-scale: 1;
-  /* 主屏顶部外边距：收紧顶部留白（仅容器外边距，不影响图标/组件格子定位）。 */
+  /* 主屏頂部外邊距：收緊頂部留白（僅容器外邊距，不影響圖示/元件格子定位）。 */
   --home-grid-top-offset: 64px;
   --home-row-gap-y: 3px;
-  /* 底部抬升：dock 有意下探安全区 14px（横条恰落在 dock 下沿留白里，视觉更贴底），
-     6px 为无安全区设备的保底，避免贴死屏幕边。 */
+  /* 底部抬升：dock 有意下探安全區 14px（橫條恰落在 dock 下沿留白裡，視覺更貼底），
+     6px 為無安全區裝置的保底，避免貼死螢幕邊。 */
   --home-dock-lift: max(calc(env(safe-area-inset-bottom, 0px) - 14px), 6px);
-  /* 网格底部留白：越大 = 六行越紧凑、第六排离 dock 越远。三种网格模式统一走这里。 */
+  /* 網格底部留白：越大 = 六行越緊湊、第六排離 dock 越遠。三種網格模式統一走這裡。 */
   --home-grid-bottom-trim: 50px;
   --safe-area-top: 48px;
   --status-bar-height: 36px;
@@ -209,12 +209,12 @@
     calc(var(--status-bar-top, 12px) + var(--status-bar-height, 36px)),
     env(safe-area-inset-top, 0px)
   );
-  /* PageShell / 阅读书架共用页头基线：
-     标题行贴着手机状态栏底边；刘海机按系统安全区增大。 */
+  /* PageShell / 閱讀書架共用頁頭基線：
+     標題行貼著手機狀態列底邊；劉海機按系統安全區增大。 */
   --page-header-safe-top: var(--phone-titlebar-safe-top);
   --page-header-content-height: 42px;
 
-  /* ── 全局 UI 控制变量 ── */
+  /* ── 全域性 UI 控制變數 ── */
   --ui-radius: 10px;
   --ui-radius-card: 16px;
   --ui-radius-panel: 20px;
@@ -228,7 +228,7 @@
   --ui-blur-icon: 4px;
   --ui-saturate: 140%;
 
-  /* ── 用户自定义钩子（通过 globalCustomCSS 设置） ── */
+  /* ── 使用者自定義鉤子（通過 globalCustomCSS 設定） ── */
   --user-glass-tint: transparent;
   --user-border-width: 0.5px;
   --user-shadow: none;
@@ -243,9 +243,9 @@
 }
 
 /* ═══════════════════════════════════════════
-   聊天 App 独立色板 (.chat-app)
-   与全局主题隔离，修改全局色不影响聊天页面
-   用户可通过聊天页面 CSS 编辑器覆盖
+   聊天 App 獨立色板 (.chat-app)
+   與全域性主題隔離，修改全域性色不影響聊天頁面
+   使用者可通過聊天頁面 CSS 編輯器覆蓋
    ═══════════════════════════════════════════ */
 .chat-app {
   --c-header-bg: #FFFFFF;
@@ -277,7 +277,7 @@
 }
 
 /* ── Calendar Themes（v2）──
-   light 为默认值（:root），其余主题按需覆盖。 */
+   light 為預設值（:root），其餘主題按需覆蓋。 */
 [data-calendar-theme="dark"] {
   --c-calendar-bg: #171717;
   --c-calendar-surface: #262626;
@@ -294,7 +294,7 @@
   --c-calendar-glass: rgba(48, 48, 48, 0.62);
   --c-calendar-glass-edge: rgba(255, 255, 255, 0.25);
   --c-calendar-glass-hi: rgba(255, 255, 255, 0.18);
-  /* 深色下事件色整体压暗（同色相、降饱和、提字亮度） */
+  /* 深色下事件色整體壓暗（同色相、降飽和、提字亮度） */
   --c-calendar-ev-blue-bg: #1E3A57;
   --c-calendar-ev-blue-fg: #9CC9FF;
   --c-calendar-ev-green-bg: #24401F;
@@ -408,7 +408,7 @@
 }
 
 [data-adventure-theme="1"] {
-  /* 可爱粉彩 */
+  /* 可愛粉彩 */
   --c-adv-bg: #fff5fa;
   --c-adv-stream-bg: rgba(255,245,250,0.9);
   --c-adv-bar-bg: rgba(255,240,248,0.95);
@@ -456,7 +456,7 @@
 }
 
 [data-adventure-theme="2"] {
-  /* 文艺书卷 */
+  /* 文藝書卷 */
   --c-adv-bg: #f8f0dc;
   --c-adv-stream-bg: rgba(248,240,220,0.9);
   --c-adv-bar-bg: rgba(245,235,210,0.95);
@@ -504,7 +504,7 @@
 }
 
 [data-adventure-theme="3"] {
-  /* 青苹果 — 清新黄绿，像咬一口青苹果 */
+  /* 青蘋果 — 清新黃綠，像咬一口青蘋果 */
   --c-adv-bg: #f4f9ee;
   --c-adv-stream-bg: rgba(240,248,230,0.92);
   --c-adv-bar-bg: rgba(235,245,220,0.95);
@@ -552,7 +552,7 @@
 }
 
 [data-adventure-theme="4"] {
-  /* 清水蓝天 — 清爽水蓝 */
+  /* 清水藍天 — 清爽水藍 */
   --c-adv-bg: #e8f2f8;
   --c-adv-stream-bg: rgba(225,240,250,0.95);
   --c-adv-bar-bg: rgba(215,235,248,0.96);
@@ -600,7 +600,7 @@
 }
 
 [data-adventure-theme="5"] {
-  /* 卡通风 — 明亮鲜艳、大圆角、活泼配色 */
+  /* 卡通風 — 明亮鮮豔、大圓角、活潑配色 */
   --c-adv-bg: #fff8e8;
   --c-adv-stream-bg: rgba(255,250,235,0.92);
   --c-adv-bar-bg: rgba(255,245,225,0.95);
@@ -898,7 +898,7 @@
    Each named theme overrides the FULL set for clean switching.
    3 dark + 3 light themes. */
 
-/* ━━ DARK: 默认 (紫夜) ━━ */
+/* ━━ DARK: 預設 (紫夜) ━━ */
 [data-vn-theme="default"] {
   --vn-bg: #08060e;
   --vn-font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
@@ -978,7 +978,7 @@
   --vn-slider-thumb-border: rgba(0, 0, 0, 0.9);
 }
 
-/* ━━ DARK: 深蓝 (azure) ━━ */
+/* ━━ DARK: 深藍 (azure) ━━ */
 [data-vn-theme="azure"] {
   --vn-bg: #080c18;
   --vn-font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
@@ -1061,7 +1061,7 @@
   --vn-slider-thumb-border: rgba(250, 245, 235, 0.9);
 }
 
-/* ━━ LIGHT: 樱 (sakura) ━━ */
+/* ━━ LIGHT: 櫻 (sakura) ━━ */
 [data-vn-theme="sakura"] {
   --vn-bg: #f8f0f3;
   --vns-strip-filter: brightness(0.85) saturate(0.8);

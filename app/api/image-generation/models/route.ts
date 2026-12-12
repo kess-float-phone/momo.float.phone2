@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
     });
     const text = await res.text();
     if (!res.ok) {
-      return NextResponse.json({ error: `模型列表 API 错误 ${res.status}: ${text.slice(0, 400)}` }, { status: 502 });
+      return NextResponse.json({ error: `模型列表 API 錯誤 ${res.status}: ${text.slice(0, 400)}` }, { status: 502 });
     }
 
     const parsed = JSON.parse(text);

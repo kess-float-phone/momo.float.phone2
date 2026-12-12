@@ -449,7 +449,7 @@ async function runXiaohongshuImageMaintenance(result: MediaMaintenanceResult, no
   let changed = false;
 
   for (const note of state.notes) {
-    // 多图帖子把全部图片一起清理/压缩；旧单图帖子只有 imageAssetId
+    // 多圖帖子把全部圖片一起清理/壓縮；舊單圖帖子只有 imageAssetId
     const assetIds = note.imageAssetIds?.length
       ? note.imageAssetIds
       : (note.imageAssetId ? [note.imageAssetId] : []);
@@ -534,8 +534,8 @@ async function openExistingDb(name: string): Promise<IDBDatabase | null> {
 
 export type ThemeAssetSummary = { id: string; bytes: number };
 
-/** 用游标逐条读取，只保留 id 和字节数——getAll() 会把所有素材的完整
- *  dataUrl（壁纸/VN 场景可达数百 MB）一次性载入内存，手机上会 OOM 假死。 */
+/** 用游標逐條讀取，只保留 id 和位元組數——getAll() 會把所有素材的完整
+ *  dataUrl（桌布/VN 場景可達數百 MB）一次性載入記憶體，手機上會 OOM 假死。 */
 export async function listThemeAssetSummaries(): Promise<ThemeAssetSummary[]> {
   if (!hasBrowserApi()) return [];
   const db = await openIndexedDbAtLeast(THEME_DB_NAME, THEME_DB_VERSION, (database) => {
@@ -573,9 +573,9 @@ export async function listThemeAssetSummaries(): Promise<ThemeAssetSummary[]> {
 const THEME_ASSET_ID_RE = /(?:wallpaper|icon_skin|dock_skin|font|bg|chat_bg|sticker|vn_scene|vn_sprite)_[A-Za-z0-9_-]+/g;
 const ASSET_URL_RE = /asset:\/\/([A-Za-z0-9_-]+)/g;
 
-/** base64 载荷（字符集 A-Za-z0-9+/=）不可能含 "_" 或 ":"，上面两个正则永远
- *  不会在其中命中。聊天/素材里的 data URL 动辄数 MB，跳过载荷只扫头部，
- *  是「清理未引用素材」从分钟级假死降到秒级的关键。 */
+/** base64 載荷（字元集 A-Za-z0-9+/=）不可能含 "_" 或 ":"，上面兩個正則永遠
+ *  不會在其中命中。聊天/素材裡的 data URL 動輒數 MB，跳過載荷只掃頭部，
+ *  是「清理未引用素材」從分鐘級假死降到秒級的關鍵。 */
 export function scannableSlice(value: string): string {
   if (!value.startsWith("data:")) return value;
   const marker = value.indexOf(";base64,");
@@ -601,7 +601,7 @@ function scanStringForAssetIds(rawValue: string, knownIds: Set<string>, referenc
   }
 }
 
-/** 深扫任意结构里的每个字符串叶子。scan 回调自己决定匹配什么 id。 */
+/** 深掃任意結構裡的每個字串葉子。scan 回撥自己決定匹配什麼 id。 */
 export type StorageStringScanner = (value: string) => void;
 
 function scanValueWithScanner(value: unknown, scan: StorageStringScanner, seen = new WeakSet<object>()): void {
@@ -626,8 +626,8 @@ async function scanIndexedDbSourceWithScanner(dbName: string, scan: StorageStrin
   if (!db) return;
   try {
     for (const storeName of Array.from(db.objectStoreNames)) {
-      // 每个 store 之间让出事件循环：游标回调里的扫描是同步的，
-      // 连续跑多个大 store 会长时间冻结 UI，看起来像按钮卡死。
+      // 每個 store 之間讓出事件迴圈：游標回撥裡的掃描是同步的，
+      // 連續跑多個大 store 會長時間凍結 UI，看起來像按鈕卡死。
       await new Promise(resolve => setTimeout(resolve, 0));
       const tx = db.transaction(storeName, "readonly");
       const store = tx.objectStore(storeName);
@@ -652,15 +652,15 @@ async function scanIndexedDbSourceWithScanner(dbName: string, scan: StorageStrin
   }
 }
 
-/** 扫描整个应用存储（kv、localStorage、所有已注册模块的 IndexedDB）里的
- *  每个字符串，供「谁还引用这个资源」类的孤儿判定使用。孤儿清理的安全性
- *  完全依赖这里覆盖到所有可能藏引用的地方——新增存储位置时必须登记进
- *  data-management/modules.ts（本函数按那份契约遍历）。 */
+/** 掃描整個應用儲存（kv、localStorage、所有已註冊模組的 IndexedDB）裡的
+ *  每個字串，供「誰還引用這個資源」類的孤兒判定使用。孤兒清理的安全性
+ *  完全依賴這裡覆蓋到所有可能藏引用的地方——新增儲存位置時必須登記進
+ *  data-management/modules.ts（本函式按那份契約遍歷）。 */
 export async function scanAllStorageStrings(scan: StorageStringScanner, excludeDbNames: string[] = []): Promise<void> {
   for (const { key, value } of kvEntries()) {
     scan(key);
-    // JSON 值走结构化深扫（每个字符串叶子都会被扫到），不再对原始 JSON 串
-    // 整体重扫一遍——大值双重扫描是清理假死的帮凶之一。
+    // JSON 值走結構化深掃（每個字串葉子都會被掃到），不再對原始 JSON 串
+    // 整體重掃一遍——大值雙重掃描是清理假死的幫兇之一。
     try {
       scanValueWithScanner(JSON.parse(value), scan);
     } catch {
@@ -706,10 +706,10 @@ async function collectReferencedThemeAssetIds(knownIds: Set<string>): Promise<Se
 export async function cleanupOrphanThemeAssets(): Promise<OrphanThemeCleanupResult> {
   if (!hasBrowserApi()) return { deletedAssets: 0, freedBytes: 0 };
 
-  // 孤儿判定的安全性完全依赖"扫到了所有引用"。表情包/壁纸/字体等的引用都记在
-  // kv 里，而 kvEntries() 读的是内存缓存——自动维护在启动 45 秒后就会跑，慢设备
-  // 上 kv 可能还没水合完，此时扫描是空的，全部素材都会被误判成孤儿一波删光
-  // （用户实报：133 个表情包名字都在、图全没了）。未水合宁可跳过本次清理。
+  // 孤兒判定的安全性完全依賴"掃到了所有引用"。表情包/桌布/字型等的引用都記在
+  // kv 裡，而 kvEntries() 讀的是記憶體快取——自動維護在啟動 45 秒後就會跑，慢裝置
+  // 上 kv 可能還沒水合完，此時掃描是空的，全部素材都會被誤判成孤兒一波刪光
+  // （使用者實報：133 個表情包名字都在、圖全沒了）。未水合寧可跳過本次清理。
   await hydrateKvDb().catch(() => {});
   if (!isKvHydrated()) return { deletedAssets: 0, freedBytes: 0 };
 
@@ -718,9 +718,9 @@ export async function cleanupOrphanThemeAssets(): Promise<OrphanThemeCleanupResu
   const knownIds = new Set(summaries.map(summary => summary.id));
   const referenced = await collectReferencedThemeAssetIds(knownIds);
 
-  // 理智检查：素材库非空但一条引用都没扫到，几乎必然是扫描侧出了问题
-  // （存储读取异常、缓存为空等），而不是用户真把所有主题内容都删了。
-  // 误删不可恢复，这种情况放弃本次清理。
+  // 理智檢查：素材庫非空但一條引用都沒掃到，幾乎必然是掃描側出了問題
+  // （儲存讀取異常、快取為空等），而不是使用者真把所有主題內容都刪了。
+  // 誤刪不可恢復，這種情況放棄本次清理。
   if (referenced.size === 0) return { deletedAssets: 0, freedBytes: 0 };
 
   let deletedAssets = 0;
@@ -728,7 +728,7 @@ export async function cleanupOrphanThemeAssets(): Promise<OrphanThemeCleanupResu
 
   for (const summary of summaries) {
     if (referenced.has(summary.id)) continue;
-    // 单个删除失败不中断整批，跳过即可（下次清理还会再见到它）
+    // 單個刪除失敗不中斷整批，跳過即可（下次清理還會再見到它）
     try {
       await deleteThemeAsset(summary.id);
     } catch {
@@ -778,14 +778,14 @@ export function formatMediaMaintenanceResult(result: MediaMaintenanceResult): st
     + result.xiaohongshuImagesCleaned
     + result.musicTracksCleaned
     + result.deletedAssets;
-  if (dynamicChanged === 0) return "没有发现需要清理的过期媒体或孤儿主题素材。";
+  if (dynamicChanged === 0) return "沒有發現需要清理的過期媒體或孤兒主題素材。";
   return [
-    `聊天图片：压缩 ${result.chatImagesCompressed}，清理 ${result.chatImagesCleaned}`,
-    `朋友圈图片：压缩 ${result.momentImagesCompressed}，清理 ${result.momentImagesCleaned}`,
-    `小红书图片：压缩 ${result.xiaohongshuImagesCompressed}，清理 ${result.xiaohongshuImagesCleaned}`,
-    `本地音乐：清理 ${result.musicTracksCleaned}`,
-    `孤儿主题素材：删除 ${result.deletedAssets}`,
-    `预计释放 ${formatStorageBytes(result.freedBytes)}`,
+    `聊天圖片：壓縮 ${result.chatImagesCompressed}，清理 ${result.chatImagesCleaned}`,
+    `朋友圈圖片：壓縮 ${result.momentImagesCompressed}，清理 ${result.momentImagesCleaned}`,
+    `小紅書圖片：壓縮 ${result.xiaohongshuImagesCompressed}，清理 ${result.xiaohongshuImagesCleaned}`,
+    `本地音樂：清理 ${result.musicTracksCleaned}`,
+    `孤兒主題素材：刪除 ${result.deletedAssets}`,
+    `預計釋放 ${formatStorageBytes(result.freedBytes)}`,
   ].join("；");
 }
 

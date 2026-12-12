@@ -97,10 +97,10 @@ export function buildShoppingShippingTimeline(
   const shippedOffset = Math.max(1, Math.floor(totalMinutes * 0.18));
   const deliveringOffset = Math.max(shippedOffset, Math.floor(totalMinutes * 0.55));
   const timeline = [
-    { status: "ordered" as const, label: "已下单", date: orderedAt },
-    { status: "shipped" as const, label: "已发货", date: addShoppingMinutes(orderedAt, Math.min(shippedOffset, totalMinutes)) },
+    { status: "ordered" as const, label: "已下單", date: orderedAt },
+    { status: "shipped" as const, label: "已發貨", date: addShoppingMinutes(orderedAt, Math.min(shippedOffset, totalMinutes)) },
     { status: "delivering" as const, label: "配送中", date: addShoppingMinutes(orderedAt, Math.min(deliveringOffset, totalMinutes)) },
-    { status: "delivered" as const, label: "已到货", date: addShoppingMinutes(orderedAt, totalMinutes) },
+    { status: "delivered" as const, label: "已到貨", date: addShoppingMinutes(orderedAt, totalMinutes) },
   ];
   return timeline.map(event => ({
     status: event.status,
@@ -117,7 +117,7 @@ export function createShoppingPaymentRequestId(): string {
 export function buildShoppingPaymentRequestItems(items: PaymentRequestOrderItem[]): ShoppingPaymentRequestItem[] {
   return items.map(item => ({
     title: cleanPaymentSegment(item.title) || "商品",
-    detail: cleanPaymentSegment(item.detail || item.subtitle || item.title) || "商品详情",
+    detail: cleanPaymentSegment(item.detail || item.subtitle || item.title) || "商品詳情",
     priceLabel: cleanPaymentSegment(item.priceLabel) || "¥0",
     quantityLabel: `x${parseShoppingQuantity(item.quantityLabel)}`,
   }));
@@ -127,7 +127,7 @@ export function formatShoppingPaymentRequestItems(items: ShoppingPaymentRequestI
   return items
     .map(item => [
       cleanPaymentSegment(item.title) || "商品",
-      cleanPaymentSegment(item.detail) || "商品详情",
+      cleanPaymentSegment(item.detail) || "商品詳情",
       cleanPaymentSegment(item.priceLabel) || "¥0",
       cleanPaymentSegment(item.quantityLabel) || "x1",
     ].join("/"))
@@ -150,7 +150,7 @@ export function formatShoppingPaymentRequestHistory(input: {
   const itemsText = input.items && input.items.length > 0
     ? formatShoppingPaymentRequestItems(input.items)
     : cleanPaymentItemsText(input.itemsText) || "商品";
-  return `[代付请求:${amount}:${itemsText}]`;
+  return `[代付請求:${amount}:${itemsText}]`;
 }
 
 export function settleShoppingPaymentRequest(input: {
@@ -172,7 +172,7 @@ export function settleShoppingPaymentRequest(input: {
     if (input.accepted) {
       const paidOrder: ShoppingOrder = {
         ...order,
-        statusLabel: "待发货",
+        statusLabel: "待發貨",
         paymentStatus: "paid_by_character",
         payerCharacterId: input.payerCharacterId || order.payerCharacterId,
         payerCharacterName: input.payerCharacterName || order.payerCharacterName,
@@ -187,7 +187,7 @@ export function settleShoppingPaymentRequest(input: {
 
     const declinedOrder: ShoppingOrder = {
       ...order,
-      statusLabel: "已拒绝代付",
+      statusLabel: "已拒絕代付",
       paymentStatus: "payment_declined",
       paymentDeclinedAt: now.toISOString(),
     };

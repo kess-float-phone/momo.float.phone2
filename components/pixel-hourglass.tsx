@@ -2,9 +2,9 @@
 
 import { useEffect } from "react";
 
-// 像素沙漏：复古 Windows 风的"正在忙"指示，用在资源集市那类联网按钮里。
-// 四帧 16×16 网格（上室沙子减少 → 颈部落沙 → 下室堆积），纯 CSS 轮播，
-// 不用 JS 定时器，所以不会引起重渲染。
+// 畫素沙漏：復古 Windows 風的"正在忙"指示，用在資源集市那類聯網按鈕裡。
+// 四幀 16×16 網格（上室沙子減少 → 頸部落沙 → 下室堆積），純 CSS 輪播，
+// 不用 JS 定時器，所以不會引起重渲染。
 
 const PALETTE: Record<string, string> = {
     k: "#1a1a1a", // 外框
@@ -103,8 +103,8 @@ function frameRects(grid: string[]) {
     return rects;
 }
 
-// 关键帧只往文档里注入一次：写在 SVG 里的话每个实例都带一份，
-// 还会混进元素的 textContent。
+// 關鍵幀只往文件裡注入一次：寫在 SVG 裡的話每個例項都帶一份，
+// 還會混進元素的 textContent。
 const STYLE_ID = "aivp-hourglass-style";
 
 function ensureKeyframes(): void {
@@ -119,7 +119,7 @@ function ensureKeyframes(): void {
     document.head.appendChild(style);
 }
 
-/** 正在忙的像素沙漏（size 为像素边长） */
+/** 正在忙的畫素沙漏（size 為畫素邊長） */
 export function PixelHourglass({ size = 14 }: { size?: number }) {
     useEffect(ensureKeyframes, []);
     return (
@@ -129,11 +129,11 @@ export function PixelHourglass({ size = 14 }: { size?: number }) {
             height={size}
             shapeRendering="crispEdges"
             role="img"
-            aria-label="处理中"
+            aria-label="處理中"
             style={{ display: "inline-block", verticalAlign: "-0.15em", flexShrink: 0 }}
         >
-            {/* 四帧各显示 1/4 周期，靠 animation-delay 错开——同一时刻只有一帧可见。
-                行内 opacity 是关键帧就位前（以及降低动效偏好下）的兜底：只显示第一帧。 */}
+            {/* 四幀各顯示 1/4 週期，靠 animation-delay 錯開——同一時刻只有一幀可見。
+                行內 opacity 是關鍵幀就位前（以及降低動效偏好下）的兜底：只顯示第一幀。 */}
             {FRAMES.map((grid, index) => (
                 <g
                     key={index}

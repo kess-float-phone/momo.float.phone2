@@ -1,5 +1,5 @@
-// lib/server/verification.ts — 成年审核激活码申请：服务端共享工具。
-// 表/桶见 docs/verify-supabase.sql；管理密钥来自环境变量 VERIFY_ADMIN_KEY。
+// lib/server/verification.ts — 成年稽核啟用碼申請：服務端共享工具。
+// 表/桶見 docs/verify-supabase.sql；管理金鑰來自環境變數 VERIFY_ADMIN_KEY。
 
 import nodeCrypto from "crypto";
 
@@ -23,7 +23,7 @@ export function cleanText(value: unknown, maxLength: number): string {
   return String(value ?? "").replace(/\u0000/g, "").trim().slice(0, maxLength);
 }
 
-// 去掉易混淆字符（0O1IL）的查询码，形如 VR-7XK2M9QA。
+// 去掉易混淆字元（0O1IL）的查詢碼，形如 VR-7XK2M9QA。
 export function generateQueryCode(): string {
   const alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
   const bytes = new Uint8Array(8);
@@ -37,7 +37,7 @@ export function isValidQueryCode(value: string): boolean {
   return /^VR-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/.test(value);
 }
 
-// 只收 header 不收查询参数(?key= 会原文进访问日志);sha256 后比较避免时序侧信道
+// 只收 header 不收查詢引數(?key= 會原文進訪問日誌);sha256 後比較避免時序側通道
 export function requireAdminKey(request: Request): boolean {
   const expected = (process.env.VERIFY_ADMIN_KEY || "").trim();
   if (!expected) return false;
@@ -56,6 +56,6 @@ export async function deleteVerificationImage(imagePath: string): Promise<void> 
       headers: { apikey: config.key, Authorization: `Bearer ${config.key}` },
     });
   } catch {
-    // 删图失败不阻塞审核流程
+    // 刪圖失敗不阻塞稽核流程
   }
 }

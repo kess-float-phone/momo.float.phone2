@@ -30,7 +30,7 @@ export type IconSkinScheme = {
 export type ThemeProfile = {
   version: 2;
   name: string;
-  // 壁纸
+  // 桌布
   wallpaperAssetId: string | null;
   wallpaperBlur: number;
   wallpaperOpacity: number;
@@ -38,25 +38,25 @@ export type ThemeProfile = {
   wallpaperX: number;
   wallpaperY: number;
   wallpaperLibrary: string[];
-  // 图标皮肤（扁平化）
+  // 圖示皮膚（扁平化）
   iconSkins: Partial<Record<DesktopIconId, string>>;
   iconSchemes: IconSkinScheme[];
   activeIconSchemeId: string;
-  // DOCK 栏背景皮肤
+  // DOCK 欄背景皮膚
   dockSkinAssetId: string | null;
   // 排版
   fontAssetId: string | null;
   fontFamily: string;
-  // 手机外观
+  // 手機外觀
   hideTopBar: boolean;
-  // 移动端：手机画面整体上移的像素数，用于裁掉顶部状态栏占位、把底部栏顶回可视区。
-  // 0 = 不上移（iOS 等能全屏的浏览器保持 0）；安卓按真实状态栏高度调到刚好铺满。
+  // 移動端：手機畫面整體上移的畫素數，用於裁掉頂部狀態列佔位、把底部欄頂回可視區。
+  // 0 = 不上移（iOS 等能全屏的瀏覽器保持 0）；安卓按真實狀態列高度調到剛好鋪滿。
   statusBarDropPx: number;
-  // CSS 变量覆盖
+  // CSS 變數覆蓋
   cssOverrides: Record<string, string>;
-  // 自定义 CSS
+  // 自定義 CSS
   globalCustomCSS: string;
-  // 桌面特效开关
+  // 桌面特效開關
   enableGlobalShadows: boolean;
   enableGlobalBorder: boolean;
   globalBorderColor: string;
@@ -81,27 +81,27 @@ export type ThemeProfile = {
    .chat-html-inline-frame — inline HTML iframe
    .chat-html-inline-expand — fullscreen button for inline HTML
 
-   ── 核心 16 色（通过 cssOverrides 或 globalCustomCSS 覆盖） ──
-   --c-header-bg     : 标题栏底色 (#FFFFFF)
-   --c-page-body-bg  : 页面内容区底色 (#F1F2F6)
-   --c-card          : 选项卡片底色 (rgba(255, 255, 255, 0.7))
-   --c-card-border   : 选项卡片边框 (#E0E0E0)
+   ── 核心 16 色（通過 cssOverrides 或 globalCustomCSS 覆蓋） ──
+   --c-header-bg     : 標題欄底色 (#FFFFFF)
+   --c-page-body-bg  : 頁面內容區底色 (#F1F2F6)
+   --c-card          : 選項卡片底色 (rgba(255, 255, 255, 0.7))
+   --c-card-border   : 選項卡片邊框 (#E0E0E0)
    --c-polaroid      : 拍立得正面 (#FEFEFE)
    --c-polaroid-back : 拍立得背面 (#F0F0F0)
    --c-panel         : 操作面板底色 (#FFFFFF)
-   --c-panel-border  : 操作面板边框 (#D9DADB)
-   --c-text-title    : 强调文字 (#2C3440)
+   --c-panel-border  : 操作面板邊框 (#D9DADB)
+   --c-text-title    : 強調文字 (#2C3440)
    --c-text          : 普通文字 (#797E85)
-   --c-icon-active   : 强调图标/品牌色 (#5B8FB9)
-   --c-icon          : 普通图标/占位符 (#A0A3A8)
-   --c-input         : 输入框底色 (#F2F3F5)
-   --c-input-border  : 输入框边框 (rgba(224, 226, 229, 0))
-   --c-bubble-self   : 己方消息气泡 (#95EC69)
-   --c-bubble-other  : 对方消息气泡 (#FFFFFF)
-   --c-success       : 成功/确认 (#34C759)
-   --c-danger        : 警示/删除 (#FF3B30)
+   --c-icon-active   : 強調圖示/品牌色 (#5B8FB9)
+   --c-icon          : 普通圖示/佔位符 (#A0A3A8)
+   --c-input         : 輸入框底色 (#F2F3F5)
+   --c-input-border  : 輸入框邊框 (rgba(224, 226, 229, 0))
+   --c-bubble-self   : 己方訊息氣泡 (#95EC69)
+   --c-bubble-other  : 對方訊息氣泡 (#FFFFFF)
+   --c-success       : 成功/確認 (#34C759)
+   --c-danger        : 警示/刪除 (#FF3B30)
    --c-warning       : 警告 (#FF9500)
-   --ctx-menu-bg     : 右键菜单背景 (#2c2c2c)
+   --ctx-menu-bg     : 右鍵選單背景 (#2c2c2c)
 
    ── Context menu classes ──
    .ctx-menu              — popup action menu container
@@ -109,25 +109,25 @@ export type ThemeProfile = {
    .ctx-menu-btn-danger   — danger-colored menu button
    .ctx-menu-triangle     — CSS triangle indicator
 
-   ── data-ui 语义属性（稳定选择器，用于 globalCustomCSS） ──
-   [data-ui="phone-screen"]  — 手机屏幕容器
-   [data-ui="header"]        — 所有页面头部（PageShell / chat header）
-   [data-ui="body"]          — 滚动内容区
-   [data-ui="nav"]           — 底部导航栏
-   [data-ui="input"]         — 聊天输入区
-   [data-ui="bubble-user"]   — 用户消息气泡
-   [data-ui="bubble-bot"]    — AI 消息气泡
+   ── data-ui 語義屬性（穩定選擇器，用於 globalCustomCSS） ──
+   [data-ui="phone-screen"]  — 手機螢幕容器
+   [data-ui="header"]        — 所有頁面頭部（PageShell / chat header）
+   [data-ui="body"]          — 滾動內容區
+   [data-ui="nav"]           — 底部導航欄
+   [data-ui="input"]         — 聊天輸入區
+   [data-ui="bubble-user"]   — 使用者訊息氣泡
+   [data-ui="bubble-bot"]    — AI 訊息氣泡
    [data-ui="card"]          — 毛玻璃卡片（GlassCard）
-   [data-ui="menu"]          — 菜单组（MenuGroup）
-   [data-ui="modal"]         — 模态框遮罩
-   [data-ui="slider"]        — 滑块控件
-   [data-ui="toggle"]        — 开关控件
-   [data-ui="progress"]      — 进度条
+   [data-ui="menu"]          — 選單組（MenuGroup）
+   [data-ui="modal"]         — 模態框遮罩
+   [data-ui="slider"]        — 滑塊控制元件
+   [data-ui="toggle"]        — 開關控制元件
+   [data-ui="progress"]      — 進度條
 
-   ── 用户自定义变量钩子 ──
+   ── 使用者自定義變數鉤子 ──
    --user-glass-tint     : transparent  — 混入毛玻璃背景色
-   --user-border-width   : 0.5px        — 毛玻璃边框宽度
-   --user-shadow         : none         — 额外全局阴影
+   --user-border-width   : 0.5px        — 毛玻璃邊框寬度
+   --user-shadow         : none         — 額外全域性陰影
 
    Note: `body`, `html`, `:root` selectors in session CSS
    are rewritten to the scope selector by css-scoper.ts.
@@ -153,7 +153,7 @@ function makeSchemeId(prefix: string): string {
 export function createDefaultIconScheme(): IconSkinScheme {
   return {
     id: "icon_scheme_default",
-    name: "默认图标方案",
+    name: "預設圖示方案",
     iconSkins: {},
     updatedAt: new Date().toISOString()
   };
@@ -164,7 +164,7 @@ export function createDefaultIconScheme(): IconSkinScheme {
    ═══════════════════════════════════════════ */
 export const DEFAULT_THEME_PROFILE: ThemeProfile = {
   version: 2,
-  name: "默认主题",
+  name: "預設主題",
   wallpaperAssetId: null,
   wallpaperBlur: 0,
   wallpaperOpacity: 0.9,
@@ -246,7 +246,7 @@ function normalizeIconScheme(raw: unknown): IconSkinScheme | null {
     id: typeof source.id === "string" && source.id.trim() ? source.id.trim() : makeSchemeId("icon_scheme"),
     name: typeof source.name === "string" && source.name.trim()
       ? decodeEscapedUnicode(source.name.trim())
-      : "图标方案",
+      : "圖示方案",
     iconSkins: normalizeIconSkins(source.iconSkins),
     updatedAt: typeof source.updatedAt === "string" ? source.updatedAt : new Date().toISOString()
   };

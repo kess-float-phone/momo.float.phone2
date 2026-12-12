@@ -236,15 +236,15 @@ export function MainApp() {
   useEffect(() => {
     let cancelled = false;
 
-    // 申请持久化存储：批准后 iOS/安卓不会再因存储压力擅自回收 IndexedDB
-    // （摊主钥匙、聊天记录等都存在里面）。静默尽力而为，被拒也无碍。
+    // 申請持久化儲存：批准後 iOS/安卓不會再因儲存壓力擅自回收 IndexedDB
+    // （攤主鑰匙、聊天記錄等都存在裡面）。靜默盡力而為，被拒也無礙。
     void navigator.storage?.persist?.().catch(() => {});
 
     void (async () => {
       await hydrateKvDb();
       if (cancelled) return;
-      // 水合失败绝不放行：此时所有 KV 数据（设置/绑定/线下记录等）在内存里都是
-      // 空的，进入后任何一次保存都会拿空数据整包覆盖 IndexedDB 里的真实历史。
+      // 水合失敗絕不放行：此時所有 KV 資料（設定/繫結/線下記錄等）在記憶體裡都是
+      // 空的，進入後任何一次儲存都會拿空資料整包覆蓋 IndexedDB 裡的真實歷史。
       if (!isKvHydrated()) {
         setKvHydrateFailed(true);
         return;
@@ -266,7 +266,7 @@ export function MainApp() {
       }
     })();
 
-    // 安卓全屏兜底。是否请求全屏在每次点击时读取，设置切换后无需重载。
+    // 安卓全屏兜底。是否請求全屏在每次點選時讀取，設定切換後無需過載。
     const isMobile = window.matchMedia("(max-width: 500px) and (hover: none) and (pointer: coarse)").matches;
     if (!isMobile) return () => {
       cancelled = true;
@@ -289,17 +289,17 @@ export function MainApp() {
     return (
       <main className="app-root" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100dvh", padding: "0 28px", background: "#0c0c12", color: "#e8e8ef" }}>
         <div style={{ maxWidth: 340, textAlign: "center" }}>
-          <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 12 }}>本机数据暂时读取失败</div>
+          <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 12 }}>本機資料暫時讀取失敗</div>
           <div style={{ fontSize: 13, lineHeight: 1.8, opacity: 0.75, marginBottom: 20 }}>
-            浏览器的本地数据库（IndexedDB）没能打开。数据本身还在，为了避免在读不到数据的状态下继续使用把历史记录覆盖掉，应用先暂停进入。
-            <br />可以先重试；仍然不行的话，试试关掉本站的其他标签页、重启浏览器，或确认没有开无痕/隐私模式。
+            瀏覽器的本地資料庫（IndexedDB）沒能開啟。資料本身還在，為了避免在讀不到資料的狀態下繼續使用把歷史記錄覆蓋掉，應用先暫停進入。
+            <br />可以先重試；仍然不行的話，試試關掉本站的其他標籤頁、重啟瀏覽器，或確認沒有開無痕/隱私模式。
           </div>
           <button
             type="button"
             onClick={() => { setKvHydrateFailed(false); setInitAttempt((n) => n + 1); }}
             style={{ padding: "10px 32px", borderRadius: 20, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 14, cursor: "pointer" }}
           >
-            重试
+            重試
           </button>
         </div>
       </main>

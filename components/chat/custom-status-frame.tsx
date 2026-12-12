@@ -1,8 +1,8 @@
 "use client";
 
-// 自定义状态栏渲染画布：用户在聊天信息页写的「输出渲染」HTML 在沙盒 iframe 里执行，
-// AI 的 [状态栏] 壳内原文通过 window.STATUS_RAW（JS 取用）与 {{RAW}}（模板直插，已转义）注入。
-// 高度自适应桥与剧场画布同款；allow-scripts 无 same-origin，碰不到宿主页面与数据。
+// 自定義狀態列渲染畫布：使用者在聊天資訊頁寫的「輸出渲染」HTML 在沙盒 iframe 裡執行，
+// AI 的 [狀態列] 殼內原文通過 window.STATUS_RAW（JS 取用）與 {{RAW}}（模板直插，已轉義）注入。
+// 高度自適應橋與劇場畫布同款；allow-scripts 無 same-origin，碰不到宿主頁面與資料。
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -29,7 +29,7 @@ function buildSrcDoc(html: string, raw: string, frameId: string, kind: "status" 
         : inject + base;
 }
 
-export function CustomStatusFrame({ html, raw, kind = "status", title = "自定义状态栏", onAction }: { html: string; raw: string; kind?: "status" | "theater" | "meeting"; title?: string; onAction?: (action: "accept" | "decline") => void }) {
+export function CustomStatusFrame({ html, raw, kind = "status", title = "自定義狀態列", onAction }: { html: string; raw: string; kind?: "status" | "theater" | "meeting"; title?: string; onAction?: (action: "accept" | "decline") => void }) {
     const iframeRef = useRef<HTMLIFrameElement | null>(null);
     const [frameId] = useState(() => `csf_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
     const [height, setHeight] = useState(FRAME_MIN_HEIGHT);
@@ -56,7 +56,7 @@ export function CustomStatusFrame({ html, raw, kind = "status", title = "自定�
     }, [html, raw, frameId, kind]);
 
     useEffect(() => {
-        // 切换方案/示例时先释放旧高度，避免较高的旧预览把新卡片撑出大片空白。
+        // 切換方案/示例時先釋放舊高度，避免較高的舊預覽把新卡片撐出大片空白。
         setHeight(FRAME_MIN_HEIGHT);
     }, [html, raw, kind]);
 

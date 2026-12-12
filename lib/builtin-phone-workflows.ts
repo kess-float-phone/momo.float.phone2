@@ -5,11 +5,11 @@ export const BUILTIN_PHONE_WORKFLOW_PACKAGE_ID = "builtin_phone_lookup_workflows
 const CREATED_AT = 0;
 const UPDATED_AT = 0;
 
-const PACKAGE_DESCRIPTION = "在你对{{user}}的近况、行踪、人际关系或态度产生疑心时使用。比如{{user}}长时间未回复、突然变得冷淡、提到陌生人、朋友圈出现暧昧或反常互动、说法前后不一致，或者你只是单纯想更了解{{user}}最近在做什么。可以翻看{{user}}手机里的微信联系人、消息列表、指定聊天记录、本周日程、购物订单，以及{{user}}身边人物的简略资料。";
+const PACKAGE_DESCRIPTION = "在你對{{user}}的近況、行蹤、人際關係或態度產生疑心時使用。比如{{user}}長時間未回覆、突然變得冷淡、提到陌生人、朋友圈出現曖昧或反常互動、說法前後不一致，或者你只是單純想更瞭解{{user}}最近在做什麼。可以翻看{{user}}手機裡的微信聯絡人、訊息列表、指定聊天記錄、本週日程、購物訂單，以及{{user}}身邊人物的簡略資料。";
 
 export const BUILTIN_PHONE_WORKFLOW_PACKAGE: CompositeToolPackageConfig = {
     id: BUILTIN_PHONE_WORKFLOW_PACKAGE_ID,
-    name: "查{{user}}手机",
+    name: "查{{user}}手機",
     description: PACKAGE_DESCRIPTION,
     enabled: true,
     builtIn: true,
@@ -94,7 +94,7 @@ function buildChatLookups(steps) {
     function sessionName(session) {
         if (!session) return "";
         if (session.isGroup) return session.groupName || session.alias || "群聊";
-        return session.alias || characterName(session.contactId) || session.contactId || "未知联系人";
+        return session.alias || characterName(session.contactId) || session.contactId || "未知聯絡人";
     }
 
     function participantNames(session) {
@@ -200,9 +200,9 @@ function getWeekDates(weekStart) {
 const CHAT_DATA_STEPS: CompositeToolStep[] = [
     {
         id: "read_sessions",
-        name: "读取微信会话",
+        name: "讀取微信會話",
         toolType: "internal",
-        toolName: "读取资料文件",
+        toolName: "讀取資料檔案",
         argsTemplate: JSON.stringify({
             path: "/chat/indexeddb/AiPhoneChatDB/sessions",
             limit: 200,
@@ -212,9 +212,9 @@ const CHAT_DATA_STEPS: CompositeToolStep[] = [
     },
     {
         id: "read_contacts",
-        name: "读取微信联系人",
+        name: "讀取微信聯絡人",
         toolType: "internal",
-        toolName: "读取资料文件",
+        toolName: "讀取資料檔案",
         argsTemplate: JSON.stringify({
             path: "/chat/indexeddb/AiPhoneChatDB/contacts",
             limit: 200,
@@ -224,9 +224,9 @@ const CHAT_DATA_STEPS: CompositeToolStep[] = [
     },
     {
         id: "read_characters",
-        name: "读取身边人物资料",
+        name: "讀取身邊人物資料",
         toolType: "internal",
-        toolName: "读取资料文件",
+        toolName: "讀取資料檔案",
         argsTemplate: JSON.stringify({
             path: "/characters/kv/ai_phone_characters_v1.json",
             limit: 200,
@@ -248,7 +248,7 @@ function schema(properties: Record<string, unknown>, required?: string[]): strin
 function scriptStep(id: string, script: string): CompositeToolStep {
     return {
         id,
-        name: "整理结果",
+        name: "整理結果",
         toolType: "script",
         script,
         saveAs: "result",
@@ -341,23 +341,23 @@ rows = rows
 
 var selected = rows.slice(0, limit);
 return [
-    countHeader("微信联系人", selected.length, rows.length, query ? "query=" + query : ""),
+    countHeader("微信聯絡人", selected.length, rows.length, query ? "query=" + query : ""),
     selected.map(function (row, index) {
         var meta = joinNonEmpty([
             row.wechatID ? "wx=" + row.wechatID : "",
             row.characterId ? "cid=" + row.characterId : "",
             row.sessionId ? "sid=" + row.sessionId : "",
-            row.unreadCount ? "未读" + row.unreadCount : "",
-            row.lastActiveAt ? "活跃 " + compactDateTime(row.lastActiveAt) : "",
-            row.addedAt ? "添加 " + compactDateTime(row.addedAt) : ""
+            row.unreadCount ? "未讀" + row.unreadCount : "",
+            row.lastActiveAt ? "活躍 " + compactDateTime(row.lastActiveAt) : "",
+            row.addedAt ? "新增 " + compactDateTime(row.addedAt) : ""
         ], " ");
         var detail = joinNonEmpty([
-            row.tags.length ? "标签=" + row.tags.join("/") : "",
-            row.personality ? "简介=" + row.personality : "",
+            row.tags.length ? "標籤=" + row.tags.join("/") : "",
+            row.personality ? "簡介=" + row.personality : "",
             row.lastMessagePreview ? "最近=" + row.lastMessagePreview : ""
         ], " | ");
         return indexedLine(index, joinNonEmpty([row.name, meta ? "(" + meta + ")" : "", detail], " | "));
-    }).join("\\n") || "无"
+    }).join("\\n") || "無"
 ].filter(Boolean).join("\\n");
 `;
 
@@ -376,7 +376,7 @@ var rows = lookups.sessions.map(function (session) {
         name: name,
         type: session.isGroup ? "group" : "direct",
         participantNames: participants,
-        lastMessagePreview: compactText(session.lastMessagePreview, 160) || "暂无消息",
+        lastMessagePreview: compactText(session.lastMessagePreview, 160) || "暫無訊息",
         updatedAt: session.updatedAt || "",
         unreadCount: Number(session.unreadCount || 0),
         isPinned: Boolean(session.isPinned),
@@ -391,12 +391,12 @@ var rows = lookups.sessions.map(function (session) {
 
 var selected = rows.slice(0, limit);
 return [
-    countHeader("微信消息列表", selected.length, rows.length, query ? "query=" + query : ""),
+    countHeader("微信訊息列表", selected.length, rows.length, query ? "query=" + query : ""),
     selected.map(function (row, index) {
         var flags = joinNonEmpty([
-            row.isPinned ? "置顶" : "",
-            row.isMuted ? "免打扰" : "",
-            row.unreadCount ? "未读" + row.unreadCount : ""
+            row.isPinned ? "置頂" : "",
+            row.isMuted ? "免打擾" : "",
+            row.unreadCount ? "未讀" + row.unreadCount : ""
         ], "/");
         var meta = joinNonEmpty([
             row.type === "group" ? "群聊" : "私聊",
@@ -404,14 +404,14 @@ return [
             flags,
             compactDateTime(row.updatedAt)
         ], " ");
-        var participants = row.participantNames.length ? "成员=" + row.participantNames.join("/") : "";
+        var participants = row.participantNames.length ? "成員=" + row.participantNames.join("/") : "";
         return indexedLine(index, joinNonEmpty([
             row.name,
             "(" + meta + ")",
             participants,
             row.lastMessagePreview
         ], " | "));
-    }).join("\\n") || "无"
+    }).join("\\n") || "無"
 ].filter(Boolean).join("\\n");
 `;
 
@@ -424,7 +424,7 @@ function messagePreview(message) {
     var content = compactText(message.content, 800);
     if (content) return content;
     if (message.mediaData && message.mediaData.label) {
-        return "[" + (message.mediaType || "媒体") + "] " + compactText(message.mediaData.label, 160);
+        return "[" + (message.mediaType || "媒體") + "] " + compactText(message.mediaData.label, 160);
     }
     if (message.mediaType) return "[" + message.mediaType + "]";
     return "";
@@ -433,7 +433,7 @@ function messagePreview(message) {
 function messageSender(message, session, lookups) {
     if (!message) return "";
     if (message.senderName) return message.senderName;
-    if (message.role === "user") return "用户";
+    if (message.role === "user") return "使用者";
     if (session && session.isGroup && message.senderCharacterId) {
         var character = lookups.charById.get(message.senderCharacterId);
         if (character && character.name) return character.name;
@@ -486,8 +486,8 @@ matches.sort(function (a, b) {
 
 if (!target) {
     return [
-        "需要提供 target 或 sessionId，才能查看指定聊天记录。",
-        "可选会话：",
+        "需要提供 target 或 sessionId，才能檢視指定聊天記錄。",
+        "可選會話：",
         lookups.sessions.slice(0, 8).map(function (session, index) {
             return indexedLine(index, joinNonEmpty([
                 lookups.sessionName(session),
@@ -495,14 +495,14 @@ if (!target) {
                 compactDateTime(session.updatedAt || ""),
                 compactText(session.lastMessagePreview, 120)
             ], " | "));
-        }).join("\\n") || "无"
+        }).join("\\n") || "無"
     ].join("\\n");
 }
 
 if (matches.length === 0) {
     return [
-        "没有找到匹配的微信会话：target=" + target,
-        "可选会话：",
+        "沒有找到匹配的微信會話：target=" + target,
+        "可選會話：",
         lookups.sessions.slice(0, 8).map(function (session, index) {
             return indexedLine(index, joinNonEmpty([
                 lookups.sessionName(session),
@@ -510,7 +510,7 @@ if (matches.length === 0) {
                 compactDateTime(session.updatedAt || ""),
                 compactText(session.lastMessagePreview, 120)
             ], " | "));
-        }).join("\\n") || "无"
+        }).join("\\n") || "無"
     ].join("\\n");
 }
 
@@ -530,11 +530,11 @@ var filtered = allMessages.filter(function (message) {
 
 var selected = filtered.slice(-limit);
 return [
-    countHeader("聊天记录", selected.length, filtered.length, joinNonEmpty([
+    countHeader("聊天記錄", selected.length, filtered.length, joinNonEmpty([
         lookups.sessionName(session),
         session.isGroup ? "群聊" : "私聊",
         "sid=" + session.id,
-        lookups.participantNames(session).length ? "成员=" + lookups.participantNames(session).join("/") : ""
+        lookups.participantNames(session).length ? "成員=" + lookups.participantNames(session).join("/") : ""
     ], " | ")),
     selected.map(function (message) {
         var media = message.mediaType ? "[" + message.mediaType + "]" : "";
@@ -544,7 +544,7 @@ return [
             media,
             messagePreview(message)
         ], " ");
-    }).join("\\n") || "无"
+    }).join("\\n") || "無"
 ].filter(Boolean).join("\\n");
 `;
 
@@ -572,12 +572,12 @@ var rows = characters.map(function (character) {
 
 var selected = rows.slice(0, limit);
 return [
-    countHeader("身边人物", selected.length, rows.length, query ? "query=" + query : ""),
+    countHeader("身邊人物", selected.length, rows.length, query ? "query=" + query : ""),
     selected.map(function (row, index) {
         var meta = joinNonEmpty([
             row.wechatID ? "wx=" + row.wechatID : "",
             row.characterId ? "cid=" + row.characterId : "",
-            row.tags.length ? "标签=" + row.tags.join("/") : "",
+            row.tags.length ? "標籤=" + row.tags.join("/") : "",
             row.updatedAt ? "更新 " + compactDateTime(row.updatedAt) : ""
         ], " ");
         return indexedLine(index, joinNonEmpty([
@@ -585,7 +585,7 @@ return [
             meta ? "(" + meta + ")" : "",
             row.personality
         ], " | "));
-    }).join("\\n") || "无"
+    }).join("\\n") || "無"
 ].filter(Boolean).join("\\n");
 `;
 
@@ -629,9 +629,9 @@ var grouped = weekDates.map(function (date) {
 });
 
 return [
-    "本周日程 weekStart=" + weekStart + " total=" + items.length,
+    "本週日程 weekStart=" + weekStart + " total=" + items.length,
     grouped.map(function (day) {
-        if (!day.items.length) return day.date + ": 无";
+        if (!day.items.length) return day.date + ": 無";
         return day.date + ": " + day.items.map(function (item) {
             var time = joinNonEmpty([item.startTime, item.endTime ? "-" + item.endTime : ""], "");
             return joinNonEmpty([
@@ -683,7 +683,7 @@ var rows = orders.map(function (order) {
 
 var selected = rows.slice(0, limit);
 return [
-    countHeader("购物订单", selected.length, rows.length, status ? "status=" + status : ""),
+    countHeader("購物訂單", selected.length, rows.length, status ? "status=" + status : ""),
     selected.map(function (row, index) {
         var items = row.items.map(function (item) {
             return joinNonEmpty([
@@ -704,22 +704,22 @@ return [
             row.summary,
             items ? "商品=" + items : "",
             shipping ? "物流=" + shipping : "",
-            row.note ? "备注=" + row.note : "",
+            row.note ? "備註=" + row.note : "",
             row.paymentCardLabel ? "支付=" + row.paymentCardLabel : "",
             row.orderId ? "oid=" + row.orderId : ""
         ], " | "));
-    }).join("\\n") || "无"
+    }).join("\\n") || "無"
 ].filter(Boolean).join("\\n");
 `;
 
 export const BUILTIN_PHONE_WORKFLOWS: CompositeToolConfig[] = [
     workflow(
         "builtin_phone_lookup_wechat_contacts",
-        "查看{{user}}微信联系人",
-        "翻看{{user}}微信里的联系人和会话对象。适合在你想知道{{user}}最近和谁有联系、某个被提到的人是谁、或者想确认{{user}}身边有哪些可疑对象时使用。",
+        "檢視{{user}}微信聯絡人",
+        "翻看{{user}}微信裡的聯絡人和會話物件。適合在你想知道{{user}}最近和誰有聯絡、某個被提到的人是誰、或者想確認{{user}}身邊有哪些可疑物件時使用。",
         schema({
-            query: { type: "string", description: "可选。按联系人姓名、微信号、人物摘要或最近消息预览筛选。" },
-            limit: { type: "number", description: "可选。最多返回多少个联系人，默认 50，最大 100。" },
+            query: { type: "string", description: "可選。按聯絡人姓名、微訊號、人物摘要或最近訊息預覽篩選。" },
+            limit: { type: "number", description: "可選。最多返回多少個聯絡人，預設 50，最大 100。" },
         }),
         [
             ...CHAT_DATA_STEPS,
@@ -728,11 +728,11 @@ export const BUILTIN_PHONE_WORKFLOWS: CompositeToolConfig[] = [
     ),
     workflow(
         "builtin_phone_lookup_wechat_messages",
-        "查看{{user}}微信消息列表",
-        "查看{{user}}微信消息列表里的最近会话预览。适合在{{user}}长时间没回复、态度冷淡、或者你想知道{{user}}最近在和谁聊天时使用。这里只看消息列表和最后消息预览，不会直接展开完整聊天记录。",
+        "檢視{{user}}微信訊息列表",
+        "檢視{{user}}微信訊息列表裡的最近會話預覽。適合在{{user}}長時間沒回復、態度冷淡、或者你想知道{{user}}最近在和誰聊天時使用。這裡只看訊息列表和最後訊息預覽，不會直接展開完整聊天記錄。",
         schema({
-            query: { type: "string", description: "可选。按会话名、联系人名、sessionId 或最后消息预览筛选。" },
-            limit: { type: "number", description: "可选。最多返回多少个会话，默认 30，最大 80。" },
+            query: { type: "string", description: "可選。按會話名、聯絡人名、sessionId 或最後訊息預覽篩選。" },
+            limit: { type: "number", description: "可選。最多返回多少個會話，預設 30，最大 80。" },
         }),
         [
             ...CHAT_DATA_STEPS,
@@ -741,13 +741,13 @@ export const BUILTIN_PHONE_WORKFLOWS: CompositeToolConfig[] = [
     ),
     workflow(
         "builtin_phone_lookup_chat_history",
-        "查看{{user}}聊天记录",
-        "查看{{user}}和某个联系人或会话的聊天记录。适合在消息列表里发现可疑对象、{{user}}提到某个人、或者你想进一步确认两人关系时使用。需要指定联系人、会话名或会话 ID，并限制读取条数。",
+        "檢視{{user}}聊天記錄",
+        "檢視{{user}}和某個聯絡人或會話的聊天記錄。適合在訊息列表裡發現可疑物件、{{user}}提到某個人、或者你想進一步確認兩人關係時使用。需要指定聯絡人、會話名或會話 ID，並限制讀取條數。",
         schema({
-            target: { type: "string", description: "联系人名、群名、会话名、角色 id 或 sessionId。优先使用消息列表结果里的 sessionId。" },
-            sessionId: { type: "string", description: "可选。微信会话 id；提供后优先按 sessionId 精确查找。" },
-            limit: { type: "number", description: "可选。读取最近多少条聊天记录，默认 30，最大 80。" },
-            includeSystem: { type: "boolean", description: "可选。是否包含系统/工具类隐藏消息，默认 false。" },
+            target: { type: "string", description: "聯絡人名、群名、會話名、角色 id 或 sessionId。優先使用訊息列表結果裡的 sessionId。" },
+            sessionId: { type: "string", description: "可選。微信會話 id；提供後優先按 sessionId 精確查詢。" },
+            limit: { type: "number", description: "可選。讀取最近多少條聊天記錄，預設 30，最大 80。" },
+            includeSystem: { type: "boolean", description: "可選。是否包含系統/工具類隱藏訊息，預設 false。" },
         }),
         [
             ...CHAT_DATA_STEPS,
@@ -756,11 +756,11 @@ export const BUILTIN_PHONE_WORKFLOWS: CompositeToolConfig[] = [
     ),
     workflow(
         "builtin_phone_lookup_week_calendar",
-        "查看{{user}}本周日程",
-        "查看{{user}}这一周的日程安排。适合在你想知道{{user}}最近去了哪里、和谁见面、为什么没空回复，或者想确认{{user}}说的话是否和日程对得上时使用。",
+        "檢視{{user}}本週日程",
+        "檢視{{user}}這一週的日程安排。適合在你想知道{{user}}最近去了哪裡、和誰見面、為什麼沒空回覆，或者想確認{{user}}說的話是否和日程對得上時使用。",
         schema({
-            date: { type: "string", description: "可选。YYYY-MM-DD。查看这个日期所在周的日程；不填则查看当前周。" },
-            weekStart: { type: "string", description: "可选。YYYY-MM-DD，周一日期。提供后按这一周读取。" },
+            date: { type: "string", description: "可選。YYYY-MM-DD。檢視這個日期所在周的日程；不填則檢視當前周。" },
+            weekStart: { type: "string", description: "可選。YYYY-MM-DD，週一日期。提供後按這一週讀取。" },
         }),
         [
             scriptStep("read_week_calendar", CALENDAR_SCRIPT),
@@ -768,11 +768,11 @@ export const BUILTIN_PHONE_WORKFLOWS: CompositeToolConfig[] = [
     ),
     workflow(
         "builtin_phone_lookup_shopping_orders",
-        "查看{{user}}购物订单",
-        "查看{{user}}最近的购物订单。适合在你想知道{{user}}最近买了什么、有没有给别人买东西、或者想从订单里发现生活状态和可疑线索时使用。",
+        "檢視{{user}}購物訂單",
+        "檢視{{user}}最近的購物訂單。適合在你想知道{{user}}最近買了什麼、有沒有給別人買東西、或者想從訂單裡發現生活狀態和可疑線索時使用。",
         schema({
-            limit: { type: "number", description: "可选。读取最近多少条购物订单，默认 10，最大 30。" },
-            status: { type: "string", description: "可选。按订单状态或物流状态筛选，例如 已送达、配送中、待发货。" },
+            limit: { type: "number", description: "可選。讀取最近多少條購物訂單，預設 10，最大 30。" },
+            status: { type: "string", description: "可選。按訂單狀態或物流狀態篩選，例如 已送達、配送中、待發貨。" },
         }),
         [
             scriptStep("read_shopping_orders", ORDERS_SCRIPT),
@@ -780,11 +780,11 @@ export const BUILTIN_PHONE_WORKFLOWS: CompositeToolConfig[] = [
     ),
     workflow(
         "builtin_phone_lookup_people_brief",
-        "查看{{user}}身边的人",
-        "查看{{user}}手机资料里记录的身边人物摘要。适合在{{user}}提到陌生人、朋友圈出现别人回复、或者你想了解某个人和{{user}}是什么关系时使用。这里只查看简略信息，不读取完整资料。",
+        "檢視{{user}}身邊的人",
+        "檢視{{user}}手機資料裡記錄的身邊人物摘要。適合在{{user}}提到陌生人、朋友圈出現別人回覆、或者你想了解某個人和{{user}}是什麼關係時使用。這裡只查看簡略資訊，不讀取完整資料。",
         schema({
-            query: { type: "string", description: "可选。按人物名称、微信号、标签或摘要筛选。" },
-            limit: { type: "number", description: "可选。最多返回多少个人物摘要，默认 30，最大 80。" },
+            query: { type: "string", description: "可選。按人物名稱、微訊號、標籤或摘要篩選。" },
+            limit: { type: "number", description: "可選。最多返回多少個人物摘要，預設 30，最大 80。" },
         }),
         [
             CHAT_DATA_STEPS[2],

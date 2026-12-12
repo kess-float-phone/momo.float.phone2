@@ -1,31 +1,31 @@
 "use client";
 
-// 资源集市像素图标：16×16 像素网格手绘，渲染为锐边 SVG。
-// 零图片资源，Win98 经典配色，缩放不糊。
-// 网格字符 → 颜色见 PALETTE；"." 为透明。
+// 資源集市畫素圖示：16×16 畫素網格手繪，渲染為銳邊 SVG。
+// 零圖片資源，Win98 經典配色，縮放不糊。
+// 網格字元 → 顏色見 PALETTE；"." 為透明。
 
 import type { ImportDestination } from "@/lib/resource-hub-types";
 
 const PALETTE: Record<string, string> = {
-    k: "#1a1a1a", // 黑（描边）
+    k: "#1a1a1a", // 黑（描邊）
     w: "#ffffff", // 白
-    g: "#c6c6c6", // 浅灰
+    g: "#c6c6c6", // 淺灰
     d: "#7a7a7a", // 深灰
-    y: "#f8d838", // 黄
-    r: "#d84848", // 红
-    b: "#4868d8", // 蓝
-    B: "#203890", // 深蓝
+    y: "#f8d838", // 黃
+    r: "#d84848", // 紅
+    b: "#4868d8", // 藍
+    B: "#203890", // 深藍
     c: "#38a8a0", // 青
-    t: "#e8c890", // 皮肤/纸箱
+    t: "#e8c890", // 皮膚/紙箱
     n: "#000080", // 藏青
     p: "#b868d0", // 紫
-    o: "#c88030", // 橙（纸箱）
+    o: "#c88030", // 橙（紙箱）
 };
 
 type PixelGrid = string[];
 
 const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
-    // 调音台滑杆
+    // 調音臺滑桿
     preset: [
         "................",
         "....bb..........",
@@ -63,7 +63,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 打开的书
+    // 開啟的書
     worldbook: [
         "................",
         "................",
@@ -101,7 +101,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 对话气泡
+    // 對話氣泡
     chat_session_css: [
         "................",
         "................",
@@ -120,7 +120,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 手机
+    // 手機
     chat_app_css: [
         "................",
         "....kkkkkkkk....",
@@ -139,7 +139,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 调色盘
+    // 調色盤
     global_css: [
         "................",
         "................",
@@ -158,7 +158,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 纸箱
+    // 紙箱
     custom_app: [
         "................",
         "................",
@@ -177,7 +177,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 街机摇杆
+    // 街機搖桿
     game: [
         "................",
         "......rrrr......",
@@ -196,7 +196,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 剧场（幕布 + 星）
+    // 劇場（幕布 + 星）
     theater: [
         "................",
         ".kkkkkkkkkkkkkk.",
@@ -215,7 +215,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 拼图块
+    // 拼圖塊
     plugin: [
         "................",
         "......kkkk......",
@@ -234,7 +234,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 调色板（主题包）
+    // 調色盤（主題包）
     theme: [
         "................",
         "................",
@@ -253,7 +253,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 列表卡片 + 加号徽标（单条预设条目）
+    // 列表卡片 + 加號徽標（單條預設條目）
     preset_entry: [
         "................",
         "................",
@@ -272,7 +272,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 主页卡片：头部条 + 头像 + 文字行 + 评论区（自定义状态栏）
+    // 主頁卡片：頭部條 + 頭像 + 文字行 + 評論區（自定義狀態列）
     status_bar: [
         "................",
         "..kkkkkkkkkkkk..",
@@ -291,7 +291,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
         "................",
         "................",
     ],
-    // 马天尼杯：独家特调
+    // 馬天尼杯：獨家特調
     mixology: [
         "................",
         ".kkkkkkkkkkkkkk.",
@@ -315,7 +315,7 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
 function renderGrid(grid: PixelGrid, size: number, className?: string) {
     const rects: React.ReactNode[] = [];
     grid.forEach((row, y) => {
-        // 同色连续像素合并成一个 rect，减少节点数
+        // 同色連續畫素合併成一個 rect，減少節點數
         let x = 0;
         while (x < row.length) {
             const ch = row[x];
@@ -337,8 +337,8 @@ export function DestPixelIcon({ dest, size = 34 }: { dest: ImportDestination; si
     return renderGrid(DEST_ICONS[dest], size);
 }
 
-// ── 按扩展名生成的文件图标（详情页文件条用）──
-// 统一的"折角文档"底版，"a" 为类型强调色（内容线条区）。
+// ── 按副檔名生成的檔案圖示（詳情頁檔案條用）──
+// 統一的"折角文件"底版，"a" 為型別強調色（內容線條區）。
 
 const FILE_DOC_TEMPLATE: PixelGrid = [
     "................",

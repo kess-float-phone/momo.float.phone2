@@ -1,23 +1,23 @@
 // lib/mixology/prose.ts
-// 独家特调 · 正文语义协议：App 自有解析器，创作者零正则。
+// 獨家特調 · 正文語義協議：App 自有解析器，創作者零正則。
 //
-// 五种标记（由官方杯型引导 AI 书写，装饰 CSS 只管上色）：
-//   「对白」   → dialogue    *心声*   → thought（整句斜体）
-//   【场景】   → scene（独占一行，渲染成 — 场景 — 的过场行）
-//   ~强调~    → accent      其余     → narration（普通叙述）
-// 状态栏块 [状态栏]...[/状态栏] 在解析正文前剥离，交给沙盒 iframe 渲染。
-// 另外两种"块"：独立成段、从 < 开头的 HTML 片段，以及 ``` 围起来的代码块——
-// HTML（含 ```html）交给沙盒框就地渲染，其他代码按等宽块显示；块内不做标记解析。
+// 五種標記（由官方杯型引導 AI 書寫，裝飾 CSS 只管上色）：
+//   「對白」   → dialogue    *心聲*   → thought（整句斜體）
+//   【場景】   → scene（獨佔一行，渲染成 — 場景 — 的過場行）
+//   ~強調~    → accent      其餘     → narration（普通敘述）
+// 狀態列塊 [狀態列]...[/狀態列] 在解析正文前剝離，交給沙盒 iframe 渲染。
+// 另外兩種"塊"：獨立成段、從 < 開頭的 HTML 片段，以及 ``` 圍起來的程式碼塊——
+// HTML（含 ```html）交給沙盒框就地渲染，其他程式碼按等寬塊顯示；塊內不做標記解析。
 
 import type { MixFilterRule } from "./types";
 
 export type MixProseSegmentType = "dialogue" | "thought" | "accent" | "narration";
 
 /**
- * 按滤网规则清洗正文。只在拆完状态栏/小剧场块之后调用（规则碰不到块数据）：
- * - mode="context"：回复入库前清洗一次（引擎调用）
- * - mode="display"：渲染前清洗（界面调用，不改存储）
- * 单条正则编译失败就跳过那条，绝不因为规则写错拦住整轮。
+ * 按濾網規則清洗正文。只在拆完狀態列/小劇場塊之後呼叫（規則碰不到塊資料）：
+ * - mode="context"：回覆入庫前清洗一次（引擎呼叫）
+ * - mode="display"：渲染前清洗（介面呼叫，不改儲存）
+ * 單條正則編譯失敗就跳過那條，絕不因為規則寫錯攔住整輪。
  */
 export function applyMixFilterRules(
     text: string,
@@ -31,13 +31,13 @@ export function applyMixFilterRules(
         try {
             out = out.replace(new RegExp(rule.find, "g"), rule.replace ?? "");
         } catch {
-            // 正则写错：这条作废，其余照跑
+            // 正則寫錯：這條作廢，其餘照跑
         }
     }
     return out;
 }
 
-/** 对白/心声内部的强调子段：~强调~ 可以嵌在「」与 *…* 里面 */
+/** 對白/心聲內部的強調子段：~強調~ 可以嵌在「」與 *…* 裡面 */
 export type MixProseInner = {
     type: "plain" | "accent";
     text: string;
@@ -45,27 +45,27 @@ export type MixProseInner = {
 
 export type MixProseSegment = {
     type: MixProseSegmentType;
-    /** 原文（对白含「」引号本体），无嵌套时直接整段渲染 */
+    /** 原文（對白含「」引號本體），無巢狀時直接整段渲染 */
     text: string;
-    /** 对白/心声里嵌了 ~强调~ 时的子段序列（不含对白引号）；没嵌套则缺省 */
+    /** 對白/心聲裡嵌了 ~強調~ 時的子段序列（不含對白引號）；沒巢狀則預設 */
     inner?: MixProseInner[];
 };
 
 export type MixProseParagraph =
     | { type: "scene"; text: string }
     | { type: "text"; segments: MixProseSegment[] }
-    /** HTML 片段（模型直接写的标签，或 ```html 代码块）：沙盒框就地渲染 */
+    /** HTML 片段（模型直接寫的標籤，或 ```html 程式碼塊）：沙盒框就地渲染 */
     | { type: "html"; html: string }
-    /** 其他代码块：等宽显示，lang 是 ``` 后面写的语言名（可空） */
+    /** 其他程式碼塊：等寬顯示，lang 是 ``` 後面寫的語言名（可空） */
     | { type: "code"; lang: string; code: string };
 
 export type MixProseParseOptions = {
-    /** 流式过程中：没闭合的 HTML/代码块先按原文显示，闭合了再渲染，免得半截 HTML 闪来闪去 */
+    /** 流式過程中：沒閉合的 HTML/程式碼塊先按原文顯示，閉合了再渲染，免得半截 HTML 閃來閃去 */
     streaming?: boolean;
 };
 
-// 兼容旧标签（[小票]/[尾调]）、全角括号与标签内空格——模型输出没那么规矩。
-// 开标签可带块名（[状态栏:心情卡]，冒号认全半角与间隔号）——一轮多块时靠名字对号入座。
+// 相容舊標籤（[小票]/[尾調]）、全形括號與標籤內空格——模型輸出沒那麼規矩。
+// 開標籤可帶塊名（[狀態列:心情卡]，冒號認全半形與間隔號）——一輪多塊時靠名字對號入座。
 type TagFamily = { open: RegExp; close: RegExp; openLine: RegExp };
 
 const TAG_NAME = "(?:[:：·・]\\s*([^\\]】]*?))?";
@@ -74,13 +74,13 @@ function makeFamily(names: string): TagFamily {
     return {
         open: new RegExp(`[\\[【]\\s*(?:${names})\\s*${TAG_NAME}\\s*[\\]】]`, "g"),
         close: new RegExp(`[\\[【]\\s*\\/\\s*(?:${names})\\s*[\\]】]`, "g"),
-        // 截断兜底只认"行首"的开标签，避免误伤正文里顺嘴提到的标签字样
+        // 截斷兜底只認"行首"的開標籤，避免誤傷正文裡順嘴提到的標籤字樣
         openLine: new RegExp(`(?:^|\\n)\\s*[\\[【]\\s*(?:${names})\\s*${TAG_NAME}\\s*[\\]】]`, "g"),
     };
 }
 
-const TICKET_TAGS = makeFamily("状态栏|小票");
-const ENCORE_TAGS = makeFamily("小剧场|尾调");
+const TICKET_TAGS = makeFamily("狀態列|小票");
+const ENCORE_TAGS = makeFamily("小劇場|尾調");
 
 function lastMatch(re: RegExp, text: string): RegExpExecArray | null {
     re.lastIndex = 0;
@@ -89,13 +89,13 @@ function lastMatch(re: RegExp, text: string): RegExpExecArray | null {
     return last;
 }
 
-/** 剥出来的一块：name 来自开标签里的块名（[状态栏:心情卡]），旧格式没有 */
+/** 剝出來的一塊：name 來自開標籤裡的塊名（[狀態列:心情卡]），舊格式沒有 */
 export type MixExtractedBlock = {
     name?: string;
     raw: string;
 };
 
-/** 配对策略「最后闭合 + 它前面最近的开标签」，正文提及标签字样不会吞正文；块按原文顺序返回 */
+/** 配對策略「最後閉合 + 它前面最近的開標籤」，正文提及標籤字樣不會吞正文；塊按原文順序返回 */
 function pullFamily(text: string, tags: TagFamily): { text: string; blocks: MixExtractedBlock[] } {
     const blocks: MixExtractedBlock[] = [];
     for (;;) {
@@ -106,7 +106,7 @@ function pullFamily(text: string, tags: TagFamily): { text: string; blocks: MixE
         const inner = text.slice(open.index + open[0].length, close.index).trim();
         if (inner) {
             const name = open[1]?.trim();
-            // 从后往前剥，往队首塞才是原文顺序
+            // 從後往前剝，往隊首塞才是原文順序
             blocks.unshift(name ? { name, raw: inner } : { raw: inner });
         }
         text = (text.slice(0, open.index) + text.slice(close.index + close[0].length)).trim();
@@ -115,12 +115,12 @@ function pullFamily(text: string, tags: TagFamily): { text: string; blocks: MixE
 }
 
 /**
- * 流式过程中显示的内容：原文一字不扣，照流。
- * 状态栏/小剧场块、机括的标记行（〔选项〕〔记〕这类）全都原样流出来——
- * 模型写到哪用户看到哪，任何扣留都会让画面在那几秒定格、看起来像卡死
- * （机括标记行通常是回复最后一行，扣末尾行等于把整段收尾都藏了）。
- * 落库那一刻块换成正式壳渲染、标记行被钩子摘走变成面板内容，
- * 短暂的"变身"就是流式与成品之间该有的交接，不必藏。
+ * 流式過程中顯示的內容：原文一字不扣，照流。
+ * 狀態列/小劇場塊、機括的標記行（〔選項〕〔記〕這類）全都原樣流出來——
+ * 模型寫到哪使用者看到哪，任何扣留都會讓畫面在那幾秒定格、看起來像卡死
+ * （機括標記行通常是回覆最後一行，扣末尾行等於把整段收尾都藏了）。
+ * 落庫那一刻塊換成正式殼渲染、標記行被鉤子摘走變成面板內容，
+ * 短暫的"變身"就是流式與成品之間該有的交接，不必藏。
  */
 export function mixStreamText(partial: string): string {
     return String(partial ?? "");
@@ -128,10 +128,10 @@ export function mixStreamText(partial: string): string {
 
 export function extractMixBlocks(rawInput: string): {
     text: string;
-    /** 第一块（多数对局仍是单块，也是旧调用方要的那份） */
+    /** 第一塊（多數對局仍是單塊，也是舊呼叫方要的那份） */
     ticketRaw?: string;
     encoreRaw?: string;
-    /** 全部块，按原文顺序；一轮多个状态栏/小剧场时靠它对号入座 */
+    /** 全部塊，按原文順序；一輪多個狀態列/小劇場時靠它對號入座 */
     tickets: MixExtractedBlock[];
     encores: MixExtractedBlock[];
 } {
@@ -141,8 +141,8 @@ export function extractMixBlocks(rawInput: string): {
     const tickets = afterTicket.blocks;
     const encores = afterEncore.blocks;
     {
-        // 漏写闭合（生成截断/流式半途）的兜底：还残留在正文里的行首开标签，
-        // 其后的一切算进这一块。多块并行时前面几块已闭合剥走，这里兜的是最后那半块。
+        // 漏寫閉合（生成截斷/流式半途）的兜底：還殘留在正文裡的行首開標籤，
+        // 其後的一切算進這一塊。多塊並行時前面幾塊已閉合剝走，這裡兜的是最後那半塊。
         const tOpen = lastMatch(TICKET_TAGS.openLine, text);
         const eOpen = lastMatch(ENCORE_TAGS.openLine, text);
         const pick = tOpen && eOpen ? (tOpen.index > eOpen.index ? "t" : "e") : tOpen ? "t" : eOpen ? "e" : null;
@@ -161,21 +161,21 @@ export function extractMixBlocks(rawInput: string): {
     return { text, ticketRaw: tickets[0]?.raw, encoreRaw: encores[0]?.raw, tickets, encores };
 }
 
-/** 兼容旧调用：只关心状态栏 */
+/** 相容舊呼叫：只關心狀態列 */
 export function extractMixTicket(raw: string): { text: string; ticketRaw?: string } {
     const result = extractMixBlocks(raw);
     return { text: result.text, ticketRaw: result.ticketRaw };
 }
 
-// 强调认全半角波浪号（模型两种都写）；对白同理兼容双引号——模型在长篇里经常
-// 滑回 “” / ""，认下来照样当对白渲染。只认这一层：存储一个字不改，正文永远是
-// 模型写的原样，回传给模型的历史也照旧。只吃单行、非空、不过长的一段，
-// 免得把跨段落的引号并成一大坨。
-// 对白/心声先整段匹配，强调再进去嵌套解析
+// 強調認全半形波浪號（模型兩種都寫）；對白同理相容雙引號——模型在長篇裡經常
+// 滑回 “” / ""，認下來照樣當對白渲染。只認這一層：儲存一個字不改，正文永遠是
+// 模型寫的原樣，回傳給模型的歷史也照舊。只吃單行、非空、不過長的一段，
+// 免得把跨段落的引號併成一大坨。
+// 對白/心聲先整段匹配，強調再進去巢狀解析
 const INLINE_RE = /「([^」]*)」|[“"]([^”"\n]{1,200})[”"]|\*([^*\n]+)\*|[~～]([^~～\n]+)[~～]/g;
 const ACCENT_RE = /[~～]([^~～\n]+)[~～]/g;
 
-/** 把一段文字按 ~强调~ 拆成子段；没有强调返回 undefined（走整段渲染的旧路） */
+/** 把一段文字按 ~強調~ 拆成子段；沒有強調返回 undefined（走整段渲染的舊路） */
 function parseAccentRuns(text: string): MixProseInner[] | undefined {
     ACCENT_RE.lastIndex = 0;
     if (!ACCENT_RE.test(text)) return undefined;
@@ -199,7 +199,7 @@ function parseInline(line: string): MixProseSegment[] {
         if (match.index > cursor) {
             segments.push({ type: "narration", text: line.slice(cursor, match.index) });
         }
-        // 「」与双引号都是对白，一律按「」渲染，看不出模型当时掉没掉格式
+        // 「」與雙引號都是對白，一律按「」渲染，看不出模型當時掉沒掉格式
         const said = match[1] ?? match[2];
         if (said !== undefined) segments.push({ type: "dialogue", text: `「${said}」`, inner: parseAccentRuns(said) });
         else if (match[3] !== undefined) segments.push({ type: "thought", text: match[3], inner: parseAccentRuns(match[3]) });
@@ -212,15 +212,15 @@ function parseInline(line: string): MixProseSegment[] {
     return segments;
 }
 
-// ── HTML / 代码块 ─────────────────────────────────────
-// 只认"行首就是标签"的行作为 HTML 块的开头：叙述里偶尔夹一个 <b> 不算。
-// 用开/闭标签配平来找块尾（自闭合与 void 元素不计深度），配平到 0 的那一行结束。
+// ── HTML / 程式碼塊 ─────────────────────────────────────
+// 只認"行首就是標籤"的行作為 HTML 塊的開頭：敘述裡偶爾夾一個 <b> 不算。
+// 用開/閉標籤配平來找塊尾（自閉合與 void 元素不計深度），配平到 0 的那一行結束。
 const HTML_BLOCK_START_RE = /^<([a-zA-Z][\w-]*)(?:\s[^<>]*)?\/?>/;
 const HTML_TAG_RE = /<(\/?)([a-zA-Z][\w-]*)[^<>]*?(\/?)>/g;
 const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 const HTML_LANGS = new Set(["html", "htm", "xml", "svg"]);
 
-/** 这一行让标签深度变化了多少 */
+/** 這一行讓標籤深度變化了多少 */
 function tagDepthDelta(line: string): number {
     let delta = 0;
     HTML_TAG_RE.lastIndex = 0;
@@ -257,8 +257,8 @@ function closeBlock(paragraphs: MixProseParagraph[], block: OpenBlock): void {
 
 /**
  * 把 AI 正文解析成段落序列。
- * 段落按行切分；整行被【】包裹的行视为场景过场，行首是标签的 HTML 片段与 ``` 代码块
- * 整块成段（块内不做标记解析），其余走内联解析。
+ * 段落按行切分；整行被【】包裹的行視為場景過場，行首是標籤的 HTML 片段與 ``` 程式碼塊
+ * 整塊成段（塊內不做標記解析），其餘走內聯解析。
  */
 export function parseMixProse(text: string, options: MixProseParseOptions = {}): MixProseParagraph[] {
     const paragraphs: MixProseParagraph[] = [];
@@ -291,7 +291,7 @@ export function parseMixProse(text: string, options: MixProseParseOptions = {}):
         pushTextLine(paragraphs, rawLine);
     }
     if (block) {
-        // 没闭合：流式中先按原文一行行显示；成品里模型忘了闭合也照渲染，浏览器兜得住
+        // 沒閉合：流式中先按原文一行行顯示；成品裡模型忘了閉合也照渲染，瀏覽器兜得住
         if (options.streaming) for (const l of block.lines) pushTextLine(paragraphs, l);
         else closeBlock(paragraphs, block);
     }

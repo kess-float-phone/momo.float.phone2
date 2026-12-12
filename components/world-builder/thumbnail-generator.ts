@@ -31,7 +31,7 @@ export async function getThumbnail(url: string): Promise<string> {
   let isPrimitive = false;
 
   if (url.startsWith("light://")) {
-    // 灯光缩略图：彩色小球
+    // 燈光縮圖：彩色小球
     const colors: Record<string, number> = {
       "light://point-warm": 0xffcc66,
       "light://point-cool": 0xffffff,
@@ -73,7 +73,7 @@ export async function getThumbnail(url: string): Promise<string> {
     const loader = new GLTFLoader();
     let gltf: any;
     if (url.startsWith("blob:")) {
-      // blob URL → fetch 二进制 → parse
+      // blob URL → fetch 二進位制 → parse
       const res = await fetch(url);
       const buffer = await res.arrayBuffer();
       gltf = await new Promise((resolve, reject) => {

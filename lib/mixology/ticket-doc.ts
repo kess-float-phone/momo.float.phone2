@@ -1,7 +1,7 @@
 // lib/mixology/ticket-doc.ts
-// 小票 / 小剧场渲染文档的装配：renderHtml + 这一轮的壳内原文 → 一份完整 HTML。
-// 对局里的实时渲染（ticket-frame）与发布前的缩略图抓拍（mat-thumb）共用同一份，
-// 免得两边各拼各的，出来的东西对不上。
+// 小票 / 小劇場渲染文件的裝配：renderHtml + 這一輪的殼內原文 → 一份完整 HTML。
+// 對局裡的即時渲染（ticket-frame）與釋出前的縮圖抓拍（mat-thumb）共用同一份，
+// 免得兩邊各拼各的，出來的東西對不上。
 
 import type { MixState } from "./types";
 
@@ -10,8 +10,8 @@ function escapeHtmlText(value: string): string {
 }
 
 /**
- * raw 经 {{RAW}} 模板直插（已转义）与 window.TICKET_RAW（JS 取用）两条路注入；
- * MIX_STATE 是这一局记住的值，渲染代码可以据此画血条、换配色。
+ * raw 經 {{RAW}} 模板直插（已轉義）與 window.TICKET_RAW（JS 取用）兩條路注入；
+ * MIX_STATE 是這一局記住的值，渲染程式碼可以據此畫血條、換配色。
  */
 export function buildMixTicketDoc(html: string, raw: string, state?: MixState): string {
     const withRaw = html.split("{{RAW}}").join(escapeHtmlText(raw));

@@ -57,13 +57,13 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                             <Gift size={19} strokeWidth={1.8} />
                         </div>
                         <div className="min-w-0">
-                            <div className="ts-16 font-semibold">送出礼物</div>
-                            <div className="ts-11 text-[var(--c-icon)] truncate">来自已到货购物订单</div>
+                            <div className="ts-16 font-semibold">送出禮物</div>
+                            <div className="ts-11 text-[var(--c-icon)] truncate">來自已到貨購物訂單</div>
                         </div>
                     </div>
                     <button
                         type="button"
-                        aria-label="关闭"
+                        aria-label="關閉"
                         onClick={onClose}
                         className="w-9 h-9 rounded-full bg-[var(--c-input)] flex items-center justify-center"
                     >
@@ -74,7 +74,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                 <div className="p-4 flex flex-col gap-3 overflow-hidden">
                     {isGroup && (
                         <div className="flex flex-col gap-2">
-                            <div className="ts-12 text-[var(--c-icon)]">送给</div>
+                            <div className="ts-12 text-[var(--c-icon)]">送給</div>
                             <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
                                 {recipients.map(recipient => {
                                     const selected = recipient.id === selectedRecipientId;
@@ -107,7 +107,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                         <input
                             value={query}
                             onChange={event => setQuery(event.target.value)}
-                            placeholder="搜索已到货商品"
+                            placeholder="搜尋已到貨商品"
                             className="flex-1 min-w-0 bg-transparent border-none outline-none ts-13 text-[var(--c-text)]"
                         />
                     </div>
@@ -116,9 +116,9 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                         {filteredGifts.length === 0 ? (
                             <div className="rounded-2xl bg-[var(--c-input)]/70 px-4 py-8 text-center">
                                 <PackageCheck size={28} className="mx-auto mb-2 text-[var(--c-icon)]" />
-                                <div className="ts-13 font-medium">暂无可送礼物</div>
+                                <div className="ts-13 font-medium">暫無可送禮物</div>
                                 <div className="ts-12 text-[var(--c-icon)] mt-1 leading-5">
-                                    购物订单到货后会出现在这里。
+                                    購物訂單到貨後會出現在這裡。
                                 </div>
                             </div>
                         ) : filteredGifts.map(gift => {
@@ -149,7 +149,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                                         </div>
                                         <div className="ts-12 mt-2 flex items-center justify-between gap-2">
                                             <span className="font-semibold text-[var(--c-success)]">{gift.priceLabel}</span>
-                                            <span className="text-[var(--c-icon)] truncate">{gift.deliveredTimeLabel || "已到货"}</span>
+                                            <span className="text-[var(--c-icon)] truncate">{gift.deliveredTimeLabel || "已到貨"}</span>
                                         </div>
                                     </div>
                                 </button>

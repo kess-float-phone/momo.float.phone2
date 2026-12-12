@@ -60,20 +60,20 @@ type DouyinTabId = "works" | "saved" | "liked";
 const DOUYIN_TABS: Array<{ id: DouyinTabId; label: string }> = [
   { id: "works", label: "作品" },
   { id: "saved", label: "收藏" },
-  { id: "liked", label: "喜欢" },
+  { id: "liked", label: "喜歡" },
 ];
 
 const DOUYIN_PROFILE_SHORTCUTS = [
-  { label: "我的订单", icon: ShoppingCart },
-  { label: "我的预约", icon: Bell },
-  { label: "观看历史", icon: Clock3 },
-  { label: "创作者中心", icon: RotateCcw },
+  { label: "我的訂單", icon: ShoppingCart },
+  { label: "我的預約", icon: Bell },
+  { label: "觀看歷史", icon: Clock3 },
+  { label: "創作者中心", icon: RotateCcw },
   { label: "全部功能", icon: LayoutGrid },
 ];
 
 function formatCount(count: number): string {
   if (count >= 10000)
-    return `${(count / 10000).toFixed(count >= 100000 ? 0 : 1).replace(/\.0$/, "")}万`;
+    return `${(count / 10000).toFixed(count >= 100000 ? 0 : 1).replace(/\.0$/, "")}萬`;
   if (count >= 1000) return `${(count / 1000).toFixed(1).replace(/\.0$/, "")}k`;
   return String(count);
 }
@@ -87,7 +87,7 @@ function getDouyinVideoText(video: CheckPhoneDouyinVideo): string {
 }
 
 function formatProfileHandle(handle: string): string {
-  return handle.startsWith("抖音号") ? handle : `抖音号：${handle}`;
+  return handle.startsWith("抖音號") ? handle : `抖音號：${handle}`;
 }
 
 function formatVideoTime(createdAt: string): string {
@@ -392,7 +392,7 @@ export function CheckPhoneDouyinPage({
       while (left <= right) {
         const middle = Math.floor((left + right) / 2);
         const candidate = caption.slice(0, middle).trimEnd();
-        measureNode.textContent = `${candidate}...  展开`;
+        measureNode.textContent = `${candidate}...  展開`;
         if (measureNode.scrollHeight <= maxHeight) {
           best = candidate;
           left = middle + 1;
@@ -742,7 +742,7 @@ export function CheckPhoneDouyinPage({
                       fontWeight: 650,
                     }}
                   >
-                    {captionExpanded ? "收起" : "展开"}
+                    {captionExpanded ? "收起" : "展開"}
                   </button>
                 </>
               ) : null}
@@ -759,7 +759,7 @@ export function CheckPhoneDouyinPage({
                 width: "200px",
               }}
             >
-              {videoAuthor} 创作的原声
+              {videoAuthor} 創作的原聲
             </span>
           </div>
         </div>
@@ -802,7 +802,7 @@ export function CheckPhoneDouyinPage({
             </button>
             <div className="cp-douyin-header-stack">
               <div className="cp-douyin-header-title">抖音</div>
-              <div className="cp-douyin-header-subtitle">作品、收藏与喜欢</div>
+              <div className="cp-douyin-header-subtitle">作品、收藏與喜歡</div>
             </div>
             <div className="cp-appbar-actions">
               <button type="button" className="cp-float-refresh" onClick={handleRefresh} disabled={loading} aria-label="Refresh">
@@ -816,7 +816,7 @@ export function CheckPhoneDouyinPage({
 
           {loading && (
             <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-              <span className="cp-refresh-indicator-text">正在刷新抖音</span>
+              <span className="cp-refresh-indicator-text">正在重新整理抖音</span>
               <span className="cp-refresh-indicator-dots" aria-hidden="true">
                 <i></i><i></i><i></i>
               </span>
@@ -824,11 +824,11 @@ export function CheckPhoneDouyinPage({
           )}
 
           <div className="cp-douyin-body">
-            {!loaded && <div className="cp-douyin-status">正在同步主页...</div>}
+            {!loaded && <div className="cp-douyin-status">正在同步主頁...</div>}
             {loaded && !loading && (
               <div className="cp-douyin-status cp-empty-copy">
-                <p>暂无抖音内容</p>
-                <span className="cp-douyin-hint">点刷新同步主页作品收藏和喜欢</span>
+                <p>暫無抖音內容</p>
+                <span className="cp-douyin-hint">點重新整理同步主頁作品收藏和喜歡</span>
               </div>
             )}
           </div>
@@ -1028,10 +1028,10 @@ export function CheckPhoneDouyinPage({
             >
               <div style={{ display: "flex", gap: "24px" }}>
                 {([
-                  ["获赞", payload.profile.likesTotal],
-                  ["互关", payload.profile.mutualFollowCount],
-                  ["关注", payload.profile.followingCount],
-                  ["粉丝", payload.profile.followerCount],
+                  ["獲贊", payload.profile.likesTotal],
+                  ["互關", payload.profile.mutualFollowCount],
+                  ["關注", payload.profile.followingCount],
+                  ["粉絲", payload.profile.followerCount],
                 ] satisfies Array<[string, number | undefined]>).map(([label, value]) =>
                   hasCount(value) ? (
                   <div
@@ -1061,7 +1061,7 @@ export function CheckPhoneDouyinPage({
                   fontWeight: 500,
                 }}
               >
-                编辑主页
+                編輯主頁
               </button>
             </div>
 
@@ -1258,7 +1258,7 @@ export function CheckPhoneDouyinPage({
                   fontSize: "calc(14px*var(--app-text-scale,1))",
                 }}
               >
-                暂无内容
+                暫無內容
               </div>
             )}
           </div>
@@ -1335,44 +1335,44 @@ export function CheckPhoneDouyinPage({
             {isOwnWorkDetail ? (
               <>
                 <button type="button" className="cp-douyin-video-owner-action cp-douyin-video-owner-action--views">
-                  <span>{hasCount(ownerViewCount) ? `${formatCount(ownerViewCount)}人浏览` : "浏览"}</span>
+                  <span>{hasCount(ownerViewCount) ? `${formatCount(ownerViewCount)}人瀏覽` : "瀏覽"}</span>
                   <ChevronLeft className="cp-douyin-video-owner-action-icon" size={13} strokeWidth={2.6} />
                 </button>
                 <button type="button" className="cp-douyin-video-owner-action cp-douyin-video-owner-action--analysis">
-                  <span>视频分析</span>
+                  <span>影片分析</span>
                   <ChevronLeft className="cp-douyin-video-owner-action-icon" size={13} strokeWidth={2.6} />
                 </button>
                 <button type="button" className="cp-douyin-video-owner-action cp-douyin-video-owner-action--public">
-                  <span>公开</span>
+                  <span>公開</span>
                 </button>
               </>
             ) : (
               <>
               <button type="button" className="cp-douyin-video-comment-input" onClick={() => setCommentsOpen(true)}>
-                <span>期待你的评论</span>
+                <span>期待你的評論</span>
                 <ImageIcon size={19} strokeWidth={2.4} />
                 <AtSign size={20} strokeWidth={2.4} />
                 <Smile size={20} strokeWidth={2.4} />
               </button>
               <button type="button" className="cp-douyin-video-share-daily">
-                转发到日常
+                轉發到日常
               </button>
               </>
             )}
           </div>
 
           {commentsOpen && (
-            <div className="cp-douyin-comment-sheet" role="dialog" aria-modal="true" aria-label="评论">
+            <div className="cp-douyin-comment-sheet" role="dialog" aria-modal="true" aria-label="評論">
               <div className="cp-douyin-comment-sheet-actions">
-                <button type="button" aria-label="全屏评论">
+                <button type="button" aria-label="全屏評論">
                   <Maximize2 size={18} strokeWidth={2.2} />
                 </button>
-                <button type="button" aria-label="关闭评论" onClick={() => setCommentsOpen(false)}>
+                <button type="button" aria-label="關閉評論" onClick={() => setCommentsOpen(false)}>
                   <X size={24} strokeWidth={2.2} />
                 </button>
               </div>
               <div className="cp-douyin-comment-sheet-title">
-                {formatCount(activeVideo.commentCount ?? activeVideo.comments.length)} 条评论
+                {formatCount(activeVideo.commentCount ?? activeVideo.comments.length)} 條評論
               </div>
               <div className="cp-douyin-comment-sheet-list">
                 {activeVideoComments.length > 0 ? (
@@ -1391,15 +1391,15 @@ export function CheckPhoneDouyinPage({
                       <div className="cp-douyin-sheet-comment-main">
                         <strong>
                           {commentAuthor}
-                          {replyTo ? <span>回复 {replyTo}</span> : null}
+                          {replyTo ? <span>回覆 {replyTo}</span> : null}
                         </strong>
                         <p><CheckPhoneBilingualText text={comment.text} tone="douyin" variant="inline" /></p>
                         <div>
                           <span>{formatVideoTime(comment.createdAt)}</span>
-                          <button type="button">回复</button>
+                          <button type="button">回覆</button>
                         </div>
                       </div>
-                      <button type="button" className="cp-douyin-sheet-like" aria-label="喜欢评论">
+                      <button type="button" className="cp-douyin-sheet-like" aria-label="喜歡評論">
                         <Heart size={22} strokeWidth={2.1} />
                         {index % 3 === 0 ? <span>{index + 2}</span> : null}
                       </button>
@@ -1407,12 +1407,12 @@ export function CheckPhoneDouyinPage({
                     );
                   })
                 ) : (
-                  <div className="cp-douyin-comment-empty">还没有评论</div>
+                  <div className="cp-douyin-comment-empty">還沒有評論</div>
                 )}
               </div>
               <div className="cp-douyin-sheet-inputbar">
                 <button type="button">
-                  <span>期待你的评论</span>
+                  <span>期待你的評論</span>
                   <ImageIcon size={19} strokeWidth={2.4} />
                   <AtSign size={20} strokeWidth={2.4} />
                   <Smile size={20} strokeWidth={2.4} />
@@ -1436,10 +1436,10 @@ export function CheckPhoneDouyinPage({
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空抖音内容？"
-          message="确认后会清空当前抖音缓存。之后重新刷新时，不会再带入旧抖音内容。"
+          title="清空抖音內容？"
+          message="確認後會清空當前抖音快取。之後重新重新整理時，不會再帶入舊抖音內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

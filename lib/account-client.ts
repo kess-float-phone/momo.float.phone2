@@ -1,20 +1,20 @@
 import { kvGet, kvRemove, kvSet, registerKvMigration } from "./kv-db";
 
-// 当前登录账号 ID 的本地副本。有些同步代码（提示词组装、桥同步的缓存判定）取不到
-// React context 也等不了 /api/auth/me，但又必须按账号隔离缓存——同一台设备换账号
-// 后若继续复用上一个账号的凭据缓存，会把邮件发到上一个账号的收件箱。
+// 當前登入賬號 ID 的本地副本。有些同步程式碼（提示片語裝、橋同步的快取判定）取不到
+// React context 也等不了 /api/auth/me，但又必須按賬號隔離快取——同一臺裝置換賬號
+// 後若繼續複用上一個賬號的憑據快取，會把郵件發到上一個賬號的收件箱。
 const ACTIVE_ACCOUNT_ID_KEY = "ai_phone_active_account_id_v1";
 registerKvMigration(ACTIVE_ACCOUNT_ID_KEY);
 
-/** 账号解析成功/登出时由 account-gate 维护；自部署模式下固定是 local_user。 */
+/** 賬號解析成功/登出時由 account-gate 維護；自部署模式下固定是 local_user。 */
 export function saveActiveAccountId(accountId: string): void {
   try {
     if (accountId) kvSet(ACTIVE_ACCOUNT_ID_KEY, accountId);
     else kvRemove(ACTIVE_ACCOUNT_ID_KEY);
-  } catch { /* 写不进去只会让按账号隔离的缓存失效，不影响主流程 */ }
+  } catch { /* 寫不進去只會讓按賬號隔離的快取失效，不影響主流程 */ }
 }
 
-/** 读不到就返回空串——调用方一律按「与缓存不匹配」处理，宁可多取一次也不复用。 */
+/** 讀不到就返回空串——呼叫方一律按「與快取不匹配」處理，寧可多取一次也不復用。 */
 export function loadActiveAccountId(): string {
   try {
     return kvGet(ACTIVE_ACCOUNT_ID_KEY) || "";
@@ -38,11 +38,11 @@ type AccountResponse = {
   error?: string;
 };
 
-/** 网络层失败（超时/断连）时返回的哨兵错误码——调用方据此走"重试"而非"登出"。 */
+/** 網路層失敗（超時/斷連）時返回的哨兵錯誤碼——呼叫方據此走"重試"而非"登出"。 */
 export const ACCOUNT_NETWORK_ERROR = "__network__";
 
-// 切换网络（WiFi↔流量）后浏览器可能复用已死的旧连接，无超时的 fetch 会挂起
-// 几十秒以上，页面卡在"正在校验账号"。统一加超时。
+// 切換網路（WiFi↔流量）後瀏覽器可能複用已死的舊連線，無超時的 fetch 會掛起
+// 幾十秒以上，頁面卡在"正在校驗賬號"。統一加超時。
 async function fetchWithTimeout(input: RequestInfo, init: RequestInit, timeoutMs: number): Promise<Response> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -65,7 +65,7 @@ export async function fetchCurrentAccount(): Promise<AccountResponse> {
     return { ok: false, account: null, error: ACCOUNT_NETWORK_ERROR };
   }
   const data = await response.json().catch(() => ({})) as AccountResponse;
-  if (!response.ok) return { ok: false, account: null, error: data.error || "账号状态读取失败。" };
+  if (!response.ok) return { ok: false, account: null, error: data.error || "賬號狀態讀取失敗。" };
   return { ok: true, account: data.account ?? null };
 }
 
@@ -81,7 +81,7 @@ export async function loginAccount(input: {
     body: JSON.stringify(input),
   });
   const data = await response.json().catch(() => ({})) as AccountResponse;
-  if (!response.ok || !data.ok) return { ok: false, account: null, error: data.error || "登录失败。" };
+  if (!response.ok || !data.ok) return { ok: false, account: null, error: data.error || "登入失敗。" };
   return { ok: true, account: data.account ?? null };
 }
 
@@ -95,15 +95,15 @@ export async function changeAccountPassword(input: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   }).catch(() => null);
-  if (!response) return { ok: false, error: "网络异常，请稍后再试。" };
+  if (!response) return { ok: false, error: "網路異常，請稍後再試。" };
   const data = await response.json().catch(() => ({})) as { ok?: boolean; error?: string };
-  if (!response.ok || !data.ok) return { ok: false, error: data.error || "修改失败。" };
+  if (!response.ok || !data.ok) return { ok: false, error: data.error || "修改失敗。" };
   return { ok: true };
 }
 
 export async function logoutAccount(): Promise<void> {
-  // 先清账号标识：按账号隔离的缓存（桥代发令牌、邮件通道就绪）据此失效，
-  // 换账号后不会复用上一个账号的凭据。
+  // 先清賬號標識：按賬號隔離的快取（橋代發令牌、郵件通道就緒）據此失效，
+  // 換賬號後不會複用上一個賬號的憑據。
   saveActiveAccountId("");
   await fetch("/api/auth/logout", {
     method: "POST",

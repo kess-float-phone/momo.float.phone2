@@ -1,7 +1,7 @@
 "use client";
 
-// 提示音设置的共用 UI：音效种类列表 + 音频来源编辑器（文件 / URL / 试听 / 清除）。
-// 两个设置页共用：全局聊天信息（全局提示音）与私聊聊天信息（角色专属提示音）。
+// 提示音設定的共用 UI：音效種類列表 + 音訊來源編輯器（檔案 / URL / 試聽 / 清除）。
+// 兩個設定頁共用：全域性聊天資訊（全域性提示音）與私聊聊天資訊（角色專屬提示音）。
 
 import { useRef, useState } from "react";
 import { AudioLines, MessageSquare, PhoneIncoming, PhoneOff, PhoneOutgoing, Play, Send, X, type LucideIcon } from "lucide-react";
@@ -14,22 +14,22 @@ export const SOUND_ITEMS: {
     label: string;
     desc: string;
 }[] = [
-    { kind: "newMessage", icon: MessageSquare, label: "新消息音效", desc: "角色发来新消息时播放" },
-    { kind: "sendMessage", icon: Send, label: "发送消息音效", desc: "发出消息时播放" },
-    { kind: "incomingCall", icon: PhoneIncoming, label: "来电音效", desc: "来电等待接听时循环播放" },
-    { kind: "outgoingCall", icon: PhoneOutgoing, label: "致电音效", desc: "呼叫等待接通时循环播放" },
-    { kind: "hangup", icon: PhoneOff, label: "挂断音效", desc: "通话结束或挂断时播放" },
+    { kind: "newMessage", icon: MessageSquare, label: "新訊息音效", desc: "角色發來新訊息時播放" },
+    { kind: "sendMessage", icon: Send, label: "傳送訊息音效", desc: "發出訊息時播放" },
+    { kind: "incomingCall", icon: PhoneIncoming, label: "來電音效", desc: "來電等待接聽時迴圈播放" },
+    { kind: "outgoingCall", icon: PhoneOutgoing, label: "致電音效", desc: "呼叫等待接通時迴圈播放" },
+    { kind: "hangup", icon: PhoneOff, label: "結束通話音效", desc: "通話結束或結束通話時播放" },
 ];
 
 /**
- * 音频来源编辑器：选择音频文件 / 填音频 URL / 试听 / 清除。
- * 只负责编辑传入的 config，不关心它存在全局还是会话里。
+ * 音訊來源編輯器：選擇音訊檔案 / 填音訊 URL / 試聽 / 清除。
+ * 只負責編輯傳入的 config，不關心它存在全域性還是會話裡。
  */
 export function ChatSoundSourceEditor({ config, emptyHint, canPreview, onPatch, onPreview }: {
     config: ChatSoundConfig;
-    /** 没有音频时的提示文案（默认“未设置音频”；会话页全局配了音频时提示沿用全局） */
+    /** 沒有音訊時的提示文案（預設“未設定音訊”；會話頁全域性配了音訊時提示沿用全域性） */
     emptyHint?: string;
-    /** 试听按钮是否可用（默认按 config.value 判断；会话页全局也配了音频时允许试听） */
+    /** 試聽按鈕是否可用（預設按 config.value 判斷；會話頁全域性也配了音訊時允許試聽） */
     canPreview?: boolean;
     onPatch: (patch: Partial<ChatSoundConfig>) => void;
     onPreview: () => void;
@@ -39,17 +39,17 @@ export function ChatSoundSourceEditor({ config, emptyHint, canPreview, onPatch, 
 
     const changeFile = async (file?: File) => {
         if (!file) return;
-        if (file.size > 8 * 1024 * 1024) { alert("音频文件过大，请控制在 8MB 以内"); return; }
+        if (file.size > 8 * 1024 * 1024) { alert("音訊檔案過大，請控制在 8MB 以內"); return; }
         try {
             const id = await saveChatAudioToIndexedDB(file);
             onPatch({ sourceType: "file", value: id });
-        } catch { alert("音频文件保存失败，请换一个文件重试"); }
+        } catch { alert("音訊檔案儲存失敗，請換一個檔案重試"); }
     };
 
     const applyUrl = () => {
         const url = urlDraft.trim();
         if (!url) return;
-        if (!/^(https?:\/\/|data:audio)/i.test(url)) { alert("请输入 http(s) 开头的音频链接"); return; }
+        if (!/^(https?:\/\/|data:audio)/i.test(url)) { alert("請輸入 http(s) 開頭的音訊連結"); return; }
         onPatch({ sourceType: "url", value: url });
     };
 
@@ -66,15 +66,15 @@ export function ChatSoundSourceEditor({ config, emptyHint, canPreview, onPatch, 
             />
             <div className="chat-sound-editor-row">
                 <button className="ui-btn ui-btn-outline chat-sound-file-btn" onClick={() => fileInputRef.current?.click()}>
-                    <AudioLines size={14} /> 选择音频文件
+                    <AudioLines size={14} /> 選擇音訊檔案
                 </button>
                 <span className="chat-sound-source">
-                    {config.sourceType === "file" ? "已用音频文件" : config.sourceType === "url" ? "已用音频 URL" : (emptyHint || "未设置音频")}
+                    {config.sourceType === "file" ? "已用音訊檔案" : config.sourceType === "url" ? "已用音訊 URL" : (emptyHint || "未設定音訊")}
                 </span>
                 <div className="chat-sound-editor-actions">
-                    <button className="ui-btn ui-btn-ghost h-8 w-8 p-0" disabled={!previewEnabled} onClick={onPreview} aria-label="试听" title="试听"><Play size={14} /></button>
+                    <button className="ui-btn ui-btn-ghost h-8 w-8 p-0" disabled={!previewEnabled} onClick={onPreview} aria-label="試聽" title="試聽"><Play size={14} /></button>
                     {hasSource ? (
-                        <button className="ui-btn ui-btn-ghost h-8 w-8 p-0" onClick={() => onPatch({ sourceType: undefined, value: undefined })} aria-label="清除音频" title="清除音频"><X size={14} /></button>
+                        <button className="ui-btn ui-btn-ghost h-8 w-8 p-0" onClick={() => onPatch({ sourceType: undefined, value: undefined })} aria-label="清除音訊" title="清除音訊"><X size={14} /></button>
                     ) : null}
                 </div>
             </div>
@@ -82,7 +82,7 @@ export function ChatSoundSourceEditor({ config, emptyHint, canPreview, onPatch, 
                 <span className="chat-sound-or">或</span>
                 <input
                     className="ui-input flex-1 h-8 ts-12"
-                    placeholder="输入音频 URL（mp3 / wav 等）"
+                    placeholder="輸入音訊 URL（mp3 / wav 等）"
                     value={urlDraft || (config.sourceType === "url" ? config.value || "" : "")}
                     onChange={event => setUrlDraft(event.target.value)}
                     inputMode="url"

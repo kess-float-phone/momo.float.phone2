@@ -190,8 +190,8 @@ export function validateMenstrualSettings(input: {
   cycleLength: number;
   periodLength: number;
 }): string | null {
-  if (input.cycleLength < 21 || input.cycleLength > 60) return "周期长度建议在 21 到 60 天之间";
-  if (input.periodLength < 2 || input.periodLength > 10) return "经期天数建议在 2 到 10 天之间";
+  if (input.cycleLength < 21 || input.cycleLength > 60) return "週期長度建議在 21 到 60 天之間";
+  if (input.periodLength < 2 || input.periodLength > 10) return "經期天數建議在 2 到 10 天之間";
   return null;
 }
 
@@ -334,7 +334,7 @@ export function buildMenstrualDayMap(
   for (const record of records) {
     for (const date of eachDateInclusive(record.startDate, record.endDate)) {
       if (date < rangeStart || date > rangeEnd) continue;
-      result.set(date, { type: "period", label: "经期中", shortLabel: "经期" });
+      result.set(date, { type: "period", label: "經期中", shortLabel: "經期" });
     }
   }
 
@@ -345,7 +345,7 @@ export function buildMenstrualDayMap(
     if (config.currentPeriodStartDate <= currentActiveEnd) {
       for (const date of eachDateInclusive(config.currentPeriodStartDate, currentActiveEnd)) {
         if (date < rangeStart || date > rangeEnd) continue;
-        result.set(date, { type: "period", label: "经期中", shortLabel: "经期" });
+        result.set(date, { type: "period", label: "經期中", shortLabel: "經期" });
       }
     }
 
@@ -355,7 +355,7 @@ export function buildMenstrualDayMap(
       if (predictedFollowStart <= predictedFollowEnd) {
         for (const date of eachDateInclusive(predictedFollowStart, predictedFollowEnd)) {
           if (date < rangeStart || date > rangeEnd) continue;
-          setDayState(result, date, { type: "predicted_period", label: "预计经期", shortLabel: "预计" });
+          setDayState(result, date, { type: "predicted_period", label: "預計經期", shortLabel: "預計" });
         }
       }
     }
@@ -375,12 +375,12 @@ export function buildMenstrualDayMap(
     for (let offset = 0; offset < config.periodLength; offset += 1) {
       const date = addDays(predictedStart, offset);
       if (date < rangeStart || date > rangeEnd) continue;
-      setDayState(result, date, { type: "predicted_period", label: "预计经期", shortLabel: "预计" });
+      setDayState(result, date, { type: "predicted_period", label: "預計經期", shortLabel: "預計" });
     }
 
     const ovulationDate = addDays(predictedStart, -14);
     if (ovulationDate >= rangeStart && ovulationDate <= rangeEnd) {
-      setDayState(result, ovulationDate, { type: "ovulation", label: "预计排卵", shortLabel: "排卵" });
+      setDayState(result, ovulationDate, { type: "ovulation", label: "預計排卵", shortLabel: "排卵" });
     }
     for (let offset = -5; offset <= 1; offset += 1) {
       const date = addDays(ovulationDate, offset);
@@ -425,7 +425,7 @@ export function getMenstrualPeriodCareEvent(
       return {
         cycleKey,
         phase: "active",
-        context: `{{user}}已记录经期从${startDate}开始，现在可能处于第${dayIndex}天。`,
+        context: `{{user}}已記錄經期從${startDate}開始，現在可能處於第${dayIndex}天。`,
       };
     }
 
@@ -434,7 +434,7 @@ export function getMenstrualPeriodCareEvent(
       return {
         cycleKey,
         phase: "ended",
-        context: `{{user}}已记录经期从${startDate}开始；按周期长度推算，可能已经结束${daysAfterPredictedEnd}天，但用户尚未记录结束。`,
+        context: `{{user}}已記錄經期從${startDate}開始；按週期長度推算，可能已經結束${daysAfterPredictedEnd}天，但使用者尚未記錄結束。`,
       };
     }
     return null;
@@ -447,7 +447,7 @@ export function getMenstrualPeriodCareEvent(
       return {
         cycleKey: getCycleKeyForActualStart(records, config, latest.startDate),
         phase: "ended",
-        context: `{{user}}已记录经期已于${latest.endDate}结束，是${formatEndedDistance(daysAfterActualEnd)}结束的。`,
+        context: `{{user}}已記錄經期已於${latest.endDate}結束，是${formatEndedDistance(daysAfterActualEnd)}結束的。`,
       };
     }
   }
@@ -466,7 +466,7 @@ export function getMenstrualPeriodCareEvent(
       return {
         cycleKey: predictedStart,
         phase: "before",
-        context: `按预测，{{user}}的经期预计还有${daysUntil}天到来，预计开始日期为${predictedStart}。`,
+        context: `按預測，{{user}}的經期預計還有${daysUntil}天到來，預計開始日期為${predictedStart}。`,
       };
     }
     return null;
@@ -478,7 +478,7 @@ export function getMenstrualPeriodCareEvent(
     return {
       cycleKey: predictedStart,
       phase: "active",
-      context: `按预测，{{user}}的经期可能已经来了，现在约第${dayIndex}天，预计开始日期为${predictedStart}。`,
+      context: `按預測，{{user}}的經期可能已經來了，現在約第${dayIndex}天，預計開始日期為${predictedStart}。`,
     };
   }
 
@@ -487,7 +487,7 @@ export function getMenstrualPeriodCareEvent(
     return {
       cycleKey: predictedStart,
       phase: "ended",
-      context: `按预测，{{user}}的经期可能已经走了${daysAfterPredictedEnd}天，预计结束日期为${predictedEndDate}。`,
+      context: `按預測，{{user}}的經期可能已經走了${daysAfterPredictedEnd}天，預計結束日期為${predictedEndDate}。`,
     };
   }
 

@@ -46,11 +46,11 @@ type VoiceCallScreenProps = {
     onEnd: () => void;
     onConnect?: () => void;
     initiator?: "user" | "character";
-    /** 通话是否处于缩小的悬浮窗状态：暂停麦克风监听/计时/语音播放，仅显示背景+名字 */
+    /** 通話是否處於縮小的懸浮窗狀態：暫停麥克風監聽/計時/語音播放，僅顯示背景+名字 */
     minimized?: boolean;
-    /** 点击左上角返回键：请求缩小为悬浮窗（通话逻辑冻结，不挂断） */
+    /** 點選左上角返回鍵：請求縮小為懸浮窗（通話邏輯凍結，不掛斷） */
     onMinimize?: () => void;
-    /** 点击悬浮窗：请求恢复为全屏通话界面 */
+    /** 點選懸浮窗：請求恢復為全屏通話介面 */
     onRestore?: () => void;
 };
 
@@ -64,9 +64,9 @@ function stripBilingualForSpeech(text: string): string {
 // ── Component ───────────────────────────────────────
 
 export function VoiceCallScreen({ session, character, onEnd, onConnect, initiator = "user", minimized = false, onMinimize, onRestore }: VoiceCallScreenProps) {
-    // iOS 保留 Web Speech 免提 + Web Audio 播放（麦克风会话共存的老方案）；
-    // 其余设备改「按住说话 + 云端转写」，播放走媒体元素（音量键可控、无静音拨键坑）。
-    // 没配 OpenAI 兼容识别时回落旧行为（安卓=文字输入）。
+    // iOS 保留 Web Speech 擴音 + Web Audio 播放（麥克風會話共存的老方案）；
+    // 其餘裝置改「按住說話 + 雲端轉寫」，播放走媒體元素（音量鍵可控、無靜音撥鍵坑）。
+    // 沒配 OpenAI 相容識別時回落舊行為（安卓=文字輸入）。
     const iosDeviceRef = useRef(isIOSDevice());
     const iosDevice = iosDeviceRef.current;
     const holdToTalkRef = useRef(
@@ -95,7 +95,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
     const pausedAtRef = useRef<number | null>(null);
     const minimizedRef = useRef(false);
     const stateRef = useRef<string>("CONNECTING");
-    const interimTextRef = useRef<string>("");  // ref 版本，闭包安全
+    const interimTextRef = useRef<string>("");  // ref 版本，閉包安全
     const sttWarningShownRef = useRef(false);
     const subtitleScrollRef = useRef<HTMLDivElement>(null);
     const messagesRef = useRef<ChatMessage[]>([]);
@@ -106,7 +106,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
     useEffect(() => { stateRef.current = callState; }, [callState]);
     useEffect(() => { minimizedRef.current = minimized; }, [minimized]);
 
-    // 缩小为悬浮窗：冻结通话——停止监听、打断在播放的语音
+    // 縮小為懸浮窗：凍結通話——停止監聽、打斷在播放的語音
     useEffect(() => {
         if (!minimized) return;
         if (sttRef.current) { sttRef.current.abort(); sttRef.current = null; }
@@ -115,8 +115,8 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
         if (window.speechSynthesis) window.speechSynthesis.cancel();
     }, [minimized]);
 
-    // 来电等待接听：循环振动（开关在聊天主页，iOS 网页不支持自动无效果）
-    // + 来电/致电铃声与挂断音（角色专属提示音优先，其余在"全局聊天信息 → 提示音"）
+    // 來電等待接聽：迴圈振動（開關在聊天主頁，iOS 網頁不支援自動無效果）
+    // + 來電/致電鈴聲與結束通話音（角色專屬提示音優先，其餘在"全域性聊天資訊 → 提示音"）
     useCallScreenSounds({ initiator, callState, session });
     useEffect(() => {
         if (initiator !== "character" || callState !== "CONNECTING") return;
@@ -130,10 +130,10 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
         return () => { resumeKeepAliveAfterCall(); };
     }, []);
 
-    // 通话音频会话 + 卸载兜底：不经挂断键退出（返回聊天页/切会话/组件被销毁）时，
-    // 把识别、在途播放与音频会话全部释放。此前识别的自动重启循环在卸载后条件
-    // 恒成立（stateRef 停在 IDLE），会在后台无限自我重启，麦克风永不归还，
-    // 整页音频被钉在通话模式（语音条/试听音量巨大且音量键失灵）。
+    // 通話音訊會話 + 解除安裝兜底：不經結束通話鍵退出（返回聊天頁/切會話/元件被銷燬）時，
+    // 把識別、在途播放與音訊會話全部釋放。此前識別的自動重啟迴圈在解除安裝後條件
+    // 恆成立（stateRef 停在 IDLE），會在後臺無限自我重啟，麥克風永不歸還，
+    // 整頁音訊被釘在通話模式（語音條/試聽音量巨大且音量鍵失靈）。
     useEffect(() => {
         setCallAudioSessionActive(true);
         return () => {
@@ -195,13 +195,13 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
             callStartRef.current = Date.now();
         }
 
-        // 缩小为悬浮窗：冻结计时显示，不再推进
+        // 縮小為懸浮窗：凍結計時顯示，不再推進
         if (minimized) {
             if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
             if (pausedAtRef.current === null) pausedAtRef.current = Date.now();
             return;
         }
-        // 从悬浮窗恢复：把冻结期间流逝的时间补回起点，避免时长跳变
+        // 從懸浮窗恢復：把凍結期間流逝的時間補回起點，避免時長跳變
         if (pausedAtRef.current !== null) {
             callStartRef.current += Date.now() - pausedAtRef.current;
             pausedAtRef.current = null;
@@ -231,10 +231,10 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
         // Insert system message (skip if already exists from strict mode remount)
         const lastMsg = messagesRef.current[messagesRef.current.length - 1];
         const initRole = initiator === "character" ? "assistant" : "user";
-        if (!lastMsg || !(lastMsg.content.includes("发起了语音通话"))) {
+        if (!lastMsg || !(lastMsg.content.includes("發起了語音通話") || lastMsg.content.includes("发起了语音通话"))) {
             const callMsg = initiator === "character"
-                ? `[我向${userNameRef.current}发起了语音通话]`
-                : `[我向${character.name}发起了语音通话]`;
+                ? `[我向${userNameRef.current}發起了語音通話]`
+                : `[我向${character.name}發起了語音通話]`;
             const sysMsg = pushChatMessage({
                 sessionId: session.id,
                 role: initRole,
@@ -278,12 +278,12 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
 
     const stateLabel = (): string => {
         switch (callState) {
-            case "CONNECTING": return initiator === "character" ? "来电..." : "正在呼叫...";
-            case "IDLE": return isMuted ? "已静音" : "通话中";
-            case "USER_SPEAKING": return "正在聆听...";
-            case "PROCESSING": return "对方正在思考...";
-            case "AI_SPEAKING": return "对方正在说话...";
-            case "ENDED": return "通话已结束";
+            case "CONNECTING": return initiator === "character" ? "來電..." : "正在呼叫...";
+            case "IDLE": return isMuted ? "已靜音" : "通話中";
+            case "USER_SPEAKING": return "正在聆聽...";
+            case "PROCESSING": return "對方正在思考...";
+            case "AI_SPEAKING": return "對方正在說話...";
+            case "ENDED": return "通話已結束";
         }
     };
 
@@ -295,7 +295,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
 
         const { parts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(aiResponseText, previousState);
 
-        // 自定义状态栏渲染戳：不盖的话 custom 模式下 [状态栏] 原文按 markdown 渲染，看着像掉格式
+        // 自定義狀態列渲染戳：不蓋的話 custom 模式下 [狀態列] 原文按 markdown 渲染，看著像掉格式
         const statusRegionMode = statusPanel && isCustomStatusRegionActive(getStatusRegionConfig(session.id))
             ? ("custom" as const)
             : undefined;
@@ -387,7 +387,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
             const subtitleId = `ai-${Date.now()}`;
             setSubtitles(prev => [...prev, { id: subtitleId, role: "assistant", text: displayText }]);
 
-            // 缩小为悬浮窗期间收到的回复：只静默记录文字，不播放语音
+            // 縮小為懸浮窗期間收到的回覆：只靜默記錄文字，不播放語音
             if (minimizedRef.current) {
                 setCallState("IDLE");
                 return;
@@ -422,17 +422,17 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                 setSubtitles(prev => [...prev, {
                     id: `err-${Date.now()}`,
                     role: "assistant",
-                    text: `⚠️ ${error?.message || "发送失败"}`,
+                    text: `⚠️ ${error?.message || "傳送失敗"}`,
                 }]);
                 setCallState("IDLE");
             }
         }
     }, [session, processAIResponse, playCallAudio]);
 
-    // ── Auto-listen: 进入 IDLE 自动开始监听 ────────
+    // ── Auto-listen: 進入 IDLE 自動開始監聽 ────────
 
     const startListening = useCallback(() => {
-        if (holdToTalk) return; // 按住说话模式不用 Web Speech 自动监听
+        if (holdToTalk) return; // 按住說話模式不用 Web Speech 自動監聽
         if (androidTextInputOnly) {
             setInputMode("text");
             return;
@@ -448,7 +448,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
             onInterim: (text) => {
                 setInterimText(text);
                 interimTextRef.current = text;
-                // 有中间结果 → 切到 USER_SPEAKING
+                // 有中間結果 → 切到 USER_SPEAKING
                 if (stateRef.current === "IDLE") {
                     setCallState("USER_SPEAKING");
                 }
@@ -467,17 +467,17 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                 sttRef.current = null;
                 setInterimText("");
                 showSttCompatibilityWarning();
-                // 严重错误，回到 IDLE（会触发重新监听）
+                // 嚴重錯誤，回到 IDLE（會觸發重新監聽）
                 if (stateRef.current === "USER_SPEAKING" || stateRef.current === "IDLE") {
                     setCallState("IDLE");
                 }
             },
             onNoSpeech: () => {
-                // 没检测到语音 → 静默重新开始监听
+                // 沒檢測到語音 → 靜默重新開始監聽
                 sttRef.current = null;
                 showSttCompatibilityWarning();
                 if (stateRef.current === "IDLE" || stateRef.current === "USER_SPEAKING") {
-                    // 短暂延迟后重启，避免快速循环
+                    // 短暫延遲後重啟，避免快速迴圈
                     setTimeout(() => {
                         if (stateRef.current === "IDLE") {
                             startListening();
@@ -486,7 +486,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                 }
             },
             onEnd: () => {
-                // 没有 finalText 也没有 no-speech → 用 interimRef 兜底
+                // 沒有 finalText 也沒有 no-speech → 用 interimRef 兜底
                 sttRef.current = null;
                 if (stateRef.current === "USER_SPEAKING" || stateRef.current === "IDLE") {
                     const fallback = interimTextRef.current;
@@ -510,7 +510,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
         }
     }, [androidTextInputOnly, holdToTalk, runConversationTurn, session.contactId, showSttCompatibilityWarning]);
 
-    // IDLE 时自动开启监听（按住说话模式无自动监听，识别只在按住期间发生）
+    // IDLE 時自動開啟監聽（按住說話模式無自動監聽，識別只在按住期間發生）
     useEffect(() => {
         if (holdToTalk) return;
         if (inputMode === "text" && sttRef.current) {
@@ -519,7 +519,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
             setInterimText("");
         }
         if (!androidTextInputOnly && inputMode === "voice" && callState === "IDLE" && !isMuted && !minimized) {
-            // 短暂延迟让 UI 过渡完成
+            // 短暫延遲讓 UI 過渡完成
             const timer = setTimeout(() => {
                 if (stateRef.current === "IDLE" && !minimizedRef.current) {
                     startListening();
@@ -527,7 +527,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
             }, 500);
             return () => clearTimeout(timer);
         }
-        // 静音时停止监听
+        // 靜音時停止監聽
         if (isMuted && sttRef.current) {
             sttRef.current.abort();
             sttRef.current = null;
@@ -569,7 +569,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
         runConversationTurn(text);
     }, [typedText, callState, runConversationTurn]);
 
-    // 输入框左侧的"重回"键：不发送新内容，直接让对方基于当前上下文重新回复一次
+    // 輸入框左側的"重回"鍵：不傳送新內容，直接讓對方基於當前上下文重新回覆一次
     const handleRegenerate = useCallback(() => {
         if (callState !== "IDLE") return;
         if (sttRef.current) {
@@ -579,7 +579,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
         runConversationTurn();
     }, [callState, runConversationTurn]);
 
-    // 按住说话（非 iOS）：按下录音，松开转写后走对话轮
+    // 按住說話（非 iOS）：按下錄音，鬆開轉寫後走對話輪
     const holdInput = useHoldToTalk({
         characterId: session.contactId,
         canStart: () => stateRef.current === "IDLE",
@@ -623,7 +623,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
         const endMsg = pushChatMessage({
             sessionId: session.id,
             role: "user",
-            content: `[我挂断了语音通话]`,
+            content: `[我結束通話了語音通話]`,
             mediaData: { callDuration: formatTime(callDuration) },
         });
         messagesRef.current = [...messagesRef.current, endMsg];
@@ -641,8 +641,8 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                 className="call-mini-window"
                 style={{ backgroundImage: `url(${bgImageResolved || character.avatar || ""})` }}
                 onClick={onRestore}
-                aria-label={`返回与${character.name}的语音通话`}
-                title="点击返回通话"
+                aria-label={`返回與${character.name}的語音通話`}
+                title="點選返回通話"
             >
                 <span className="call-mini-window-overlay" />
                 <span className="call-mini-window-name">{character.name}</span>
@@ -668,8 +668,8 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                     type="button"
                     className="call-back-btn"
                     onClick={onMinimize}
-                    aria-label="缩小通话"
-                    title="缩小通话"
+                    aria-label="縮小通話"
+                    title="縮小通話"
                 >
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M15 18l-6-6 6-6" />
@@ -774,8 +774,8 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                             onClick={handleRegenerate}
                             className="call-regenerate-btn"
                             disabled={callState !== "IDLE"}
-                            aria-label="让对方重新回复"
-                            title="让对方重新回复"
+                            aria-label="讓對方重新回覆"
+                            title="讓對方重新回覆"
                         >
                             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M23 4v6h-6" />
@@ -788,14 +788,14 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                                 value={typedText}
                                 onChange={e => setTypedText(e.target.value)}
                                 className="call-text-input"
-                                placeholder={callState === "IDLE" ? "输入你想说的话..." : "稍等对方说完..."}
+                                placeholder={callState === "IDLE" ? "輸入你想說的話..." : "稍等對方說完..."}
                                 disabled={callState !== "IDLE"}
                             />
                             <button
                                 type="submit"
                                 className="call-text-send-btn"
                                 disabled={!typedText.trim() || callState !== "IDLE"}
-                                aria-label="发送"
+                                aria-label="傳送"
                             >
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M12 19V5" />
@@ -806,12 +806,12 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                     </form>
                 )}
 
-                {/* 按住说话提示/错误行 */}
+                {/* 按住說話提示/錯誤行 */}
                 {holdToTalk && inputMode === "voice" && callState !== "CONNECTING" && callState !== "ENDED" && (
                     <div className="text-center ts-12 opacity-80 px-5">
-                        {holdInput.recState === "recording" ? "松开发送"
-                            : holdInput.recState === "transcribing" ? "识别中…"
-                            : holdInput.error || "按住下方麦克风说话"}
+                        {holdInput.recState === "recording" ? "鬆開傳送"
+                            : holdInput.recState === "transcribing" ? "識別中…"
+                            : holdInput.error || "按住下方麥克風說話"}
                     </div>
                 )}
 
@@ -822,11 +822,11 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                 >
                     {callState !== "ENDED" && callState !== "CONNECTING" ? holdToTalk ? (
                         <>
-                            {/* 输入方式切换（按住说话模式不需要持续开麦，静音位改放 Aa 切换） */}
+                            {/* 輸入方式切換（按住說話模式不需要持續開麥，靜音位改放 Aa 切換） */}
                             <button
                                 onClick={handleInputModeToggle}
                                 className="ui-call-btn ui-call-btn-muted"
-                                aria-label={inputMode === "voice" ? "切换到文字输入" : "切换到语音输入"}
+                                aria-label={inputMode === "voice" ? "切換到文字輸入" : "切換到語音輸入"}
                             >
                                 {inputMode === "voice" ? (
                                     <span className="ui-call-input-text-icon">Aa</span>
@@ -839,7 +839,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                                 )}
                             </button>
 
-                            {/* 按住说话主按钮（文字模式下点按切回语音） */}
+                            {/* 按住說話主按鈕（文字模式下點按切回語音） */}
                             <button
                                 className="ui-call-mic ui-call-mic-lg"
                                 style={{ touchAction: "none" }}
@@ -849,8 +849,8 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                                         : callState === "IDLE" ? "idle"
                                         : "busy"
                                 }
-                                aria-label={inputMode === "text" ? "切换到语音输入" : "按住说话"}
-                                title={inputMode === "text" ? "切换到语音输入" : "按住说话"}
+                                aria-label={inputMode === "text" ? "切換到語音輸入" : "按住說話"}
+                                title={inputMode === "text" ? "切換到語音輸入" : "按住說話"}
                                 {...(inputMode === "voice" ? holdInput.pressHandlers : { onClick: handleInputModeToggle })}
                             >
                                 {inputMode === "text" ? (
@@ -868,7 +868,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                             <button
                                 onClick={handleHangup}
                                 className="ui-call-btn ui-call-btn-danger"
-                                aria-label="挂断"
+                                aria-label="結束通話"
                             >
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
@@ -880,7 +880,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                         <button
                             onClick={handleHangup}
                             className="ui-call-btn ui-call-btn-danger"
-                            aria-label="挂断"
+                            aria-label="結束通話"
                         >
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
@@ -923,8 +923,8 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                                         : callState === "IDLE" ? (isMuted ? "idle-muted" : "idle")
                                         : "busy"
                                 }
-                                aria-label={androidTextInputOnly ? "文字输入" : inputMode === "voice" ? "切换到文字输入" : "切换到语音输入"}
-                                title={androidTextInputOnly ? "安卓浏览器使用文字输入" : inputMode === "voice" ? "切换到文字输入" : "切换到语音输入"}
+                                aria-label={androidTextInputOnly ? "文字輸入" : inputMode === "voice" ? "切換到文字輸入" : "切換到語音輸入"}
+                                title={androidTextInputOnly ? "安卓瀏覽器使用文字輸入" : inputMode === "voice" ? "切換到文字輸入" : "切換到語音輸入"}
                             >
                                 {inputMode === "text" ? (
                                     <span className="ui-call-input-text-icon">Aa</span>
@@ -956,7 +956,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                                     pushChatMessage({
                                         sessionId: session.id,
                                         role: "user",
-                                        content: `[我拒绝了语音通话]`,
+                                        content: `[我拒絕了語音通話]`,
                                     });
                                     onEnd();
                                 }}
@@ -984,7 +984,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                                 pushChatMessage({
                                     sessionId: session.id,
                                     role: "user",
-                                    content: `[我取消了语音通话]`,
+                                    content: `[我取消了語音通話]`,
                                 });
                                 onEnd();
                             }}
@@ -997,7 +997,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                         </button>
                     ) : (
                         /* ENDED state: show nothing, will auto-close */
-                        <div className="ts-14 opacity-70">通话已结束</div>
+                        <div className="ts-14 opacity-70">通話已結束</div>
                     )}
                 </div>
             </div>

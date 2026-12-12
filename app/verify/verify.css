@@ -1,6 +1,6 @@
-/* 成年审核 · 激活码申请页（Float 奶油暖色调，独立于手机壳） */
+/* 成年稽核 · 啟用碼申請頁（Float 奶油暖色調，獨立於手機殼） */
 .vr-root {
-  /* 自己当滚动容器：固定视口高 + 内部滚动，不依赖外层 html/body 的滚动设置 */
+  /* 自己當滾動容器：固定視口高 + 內部滾動，不依賴外層 html/body 的滾動設定 */
   position: fixed;
   inset: 0;
   height: 100dvh;
@@ -165,7 +165,7 @@
 .vr-status.rejected { background: #fbeae3; color: #a2452f; border: 1px solid #ecc9ba; }
 .vr-footer { margin-top: 26px; font-size: 11.5px; color: #b3a684; letter-spacing: 0.1em; }
 
-/* ── 管理审核页 ── */
+/* ── 管理稽核頁 ── */
 .vr-admin-list { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; }
 .vr-admin-item {
   border: 1px solid #e4d9bf;

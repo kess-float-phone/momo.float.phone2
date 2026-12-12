@@ -1,6 +1,6 @@
 /* ========================= */
 /* PALETTE — iOS Blue        */
-/* 自包含色板，不随全局主题漂移  */
+/* 自包含色板，不隨全域性主題漂移  */
 /* ========================= */
 
 .app-market-app,
@@ -60,7 +60,7 @@
 /* HEADER                   */
 /* ========================= */
 
-/* 市场页用三段式布局：标题栏 / TAB 栏固定，只有 body 滚动（runner 不受影响） */
+/* 市場頁用三段式佈局：標題欄 / TAB 欄固定，只有 body 滾動（runner 不受影響） */
 .app-market-app {
   display: flex;
   flex-direction: column;
@@ -303,7 +303,7 @@
 
 /* ========================= */
 /* STORE LIST (DISCOVER)    */
-/* App Store 风格竖向列表      */
+/* App Store 風格豎向列表      */
 /* ========================= */
 
 .am-store-list {
@@ -958,13 +958,13 @@
   background: rgba(196, 92, 110, 0.12);
 }
 
-/* 本地测试：未上架（没有关联的市场版） */
+/* 本地測試：未上架（沒有關聯的市場版） */
 .am-list-status[data-status="offline"] {
   color: #7a8494;
   background: rgba(120, 132, 150, 0.12);
 }
 
-/* 本地测试：关联市场版后本机改过还没提交更新（与「已上架」徽标同款同色） */
+/* 本地測試：關聯市場版後本機改過還沒提交更新（與「已上架」徽標同款同色） */
 .am-dirty-hint {
   flex: 0 0 auto;
   padding: 5px 11px;
@@ -1033,7 +1033,7 @@
   max-height: min(82%, 420px);
 }
 
-/* ── 已安装详情：桌面图标样式编辑 ── */
+/* ── 已安裝詳情：桌面圖示樣式編輯 ── */
 .am-installed-icon-col {
   display: flex;
   flex-direction: column;
@@ -1121,7 +1121,7 @@
 }
 
 .app-market-sheet-head strong {
-  /* 标题吃掉剩余宽度：右侧多个按钮（导出/关闭）才会贴在一起，而不是被 space-between 摊开 */
+  /* 標題吃掉剩餘寬度：右側多個按鈕（匯出/關閉）才會貼在一起，而不是被 space-between 攤開 */
   flex: 1 1 auto;
   min-width: 0;
   color: var(--am-text);
@@ -1376,7 +1376,7 @@
   grid-template-columns: 1fr;
 }
 
-/* 详情页操作行带举报按钮：关闭/打开等宽，举报按内容收窄靠右 */
+/* 詳情頁操作行帶舉報按鈕：關閉/開啟等寬，舉報按內容收窄靠右 */
 .app-market-sheet-actions.with-report {
   grid-template-columns: 1fr 1fr auto;
 }
@@ -1410,9 +1410,9 @@
 .custom-app-runner-capsule {
   position: absolute;
   z-index: 5;
-  /* 4px 而非 8px：注入给沙盒 APP 的 safe-top = 本胶囊下沿 + 间隙，这里每多 1px，
-     吃 safe-top 的存量 APP 顶部就整体下移 1px。--page-header-safe-top 本身已经
-     把胶囊推到系统状态栏/灵动岛之下，不需要再留一整段。 */
+  /* 4px 而非 8px：注入給沙盒 APP 的 safe-top = 本膠囊下沿 + 間隙，這裡每多 1px，
+     吃 safe-top 的存量 APP 頂部就整體下移 1px。--page-header-safe-top 本身已經
+     把膠囊推到系統狀態列/靈動島之下，不需要再留一整段。 */
   top: calc(var(--page-header-safe-top, 48px) + 4px);
   right: 12px;
   height: 30px;
@@ -1463,7 +1463,7 @@
 /* CUSTOM APP FAILURE PANEL  */
 /* ========================= */
 
-/* 应用首屏空白 / 宿主 runner 崩溃时盖在 iframe 之上，给出错误摘要与出口。 */
+/* 應用首屏空白 / 宿主 runner 崩潰時蓋在 iframe 之上，給出錯誤摘要與出口。 */
 .custom-app-failure {
   position: absolute;
   inset: 0;

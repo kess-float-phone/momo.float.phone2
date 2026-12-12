@@ -6,14 +6,14 @@ import { cleanText, deleteVerificationImage, requireAdminKey, type VerificationR
 type ActivationCodeRow = { code: string; expires_at: string | null };
 
 function unauthorized() {
-  return NextResponse.json({ ok: false, error: "管理密钥不正确（需配置 VERIFY_ADMIN_KEY 环境变量并携带）。" }, { status: 401 });
+  return NextResponse.json({ ok: false, error: "管理金鑰不正確（需配置 VERIFY_ADMIN_KEY 環境變數並攜帶）。" }, { status: 401 });
 }
 
-// GET ?key=...&view=pending|all → 申请列表
+// GET ?key=...&view=pending|all → 申請列表
 export async function GET(request: Request) {
   try {
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "服务端 Supabase 未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "服務端 Supabase 未配置。" }, { status: 503 });
     }
     if (!requireAdminKey(request)) return unauthorized();
 
@@ -58,15 +58,15 @@ async function pickAvailableActivationCode(): Promise<{ code?: string; error?: s
   const now = Date.now();
   const pick = candidates.data.find(item =>
     !taken.has(item.code) && (!item.expires_at || Date.parse(item.expires_at) > now));
-  if (!pick) return { error: "没有可发放的激活码了：请先在 Supabase 的 activation_codes 表添加新的未用激活码。" };
+  if (!pick) return { error: "沒有可發放的啟用碼了：請先在 Supabase 的 activation_codes 表新增新的未用啟用碼。" };
   return { code: pick.code };
 }
 
-// POST {id, action: "approve"|"reject", note?} → 裁决；通过自动绑一个未用激活码；两种结果都会删除审核图片。
+// POST {id, action: "approve"|"reject", note?} → 裁決；通過自動綁一個未用啟用碼；兩種結果都會刪除稽核圖片。
 export async function POST(request: Request) {
   try {
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "服务端 Supabase 未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "服務端 Supabase 未配置。" }, { status: 503 });
     }
     if (!requireAdminKey(request)) return unauthorized();
 
@@ -86,9 +86,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: formatSupabaseRestError(existing.error) }, { status: 502 });
     }
     const row = existing.data[0];
-    if (!row) return NextResponse.json({ ok: false, error: "申请不存在。" }, { status: 404 });
+    if (!row) return NextResponse.json({ ok: false, error: "申請不存在。" }, { status: 404 });
     if (row.status !== "pending") {
-      return NextResponse.json({ ok: false, error: "这条申请已经处理过了。" }, { status: 409 });
+      return NextResponse.json({ ok: false, error: "這條申請已經處理過了。" }, { status: 409 });
     }
 
     let activationCode: string | null = null;
@@ -116,7 +116,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: formatSupabaseRestError(updated.error) }, { status: 502 });
     }
 
-    // 审核完成即删图，最小化敏感图片留存。
+    // 稽核完成即刪圖，最小化敏感圖片留存。
     if (row.image_path) await deleteVerificationImage(row.image_path);
 
     return NextResponse.json({ ok: true, status: action === "approve" ? "approved" : "rejected", activationCode });

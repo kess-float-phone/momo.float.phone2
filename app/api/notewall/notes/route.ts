@@ -39,10 +39,10 @@ function formatSupabaseError(err: unknown): string {
   const cause = err instanceof Error && "cause" in err ? String((err as { cause?: unknown }).cause ?? "") : "";
   const details = `${message} ${cause}`;
   if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) {
-    return "Supabase 域名解析失败，请检查当前 Next 运行环境的网络/DNS。";
+    return "Supabase 域名解析失敗，請檢查當前 Next 執行環境的網路/DNS。";
   }
   if (/fetch failed/i.test(message)) {
-    return "无法连接 Supabase，请检查当前 Next 运行环境是否能访问 Supabase。";
+    return "無法連線 Supabase，請檢查當前 Next 執行環境是否能訪問 Supabase。";
   }
   return message;
 }
@@ -190,7 +190,7 @@ export async function POST(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const board = await ensureBoard();
     const body = await request.json();
@@ -231,7 +231,7 @@ export async function PATCH(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const body = await request.json();
     const id = typeof body?.id === "string" ? body.id : "";
@@ -253,7 +253,7 @@ export async function PATCH(request: Request) {
     }
 
     const note = normalizeNoteWallNote(result.data[0]);
-    if (!note) return NextResponse.json({ ok: false, error: "没有找到可修改的便签。" }, { status: 404 });
+    if (!note) return NextResponse.json({ ok: false, error: "沒有找到可修改的便籤。" }, { status: 404 });
     const { board } = await loadNotesAndBoard();
     const nextBoard = note ? await updateBoardSize(board, [note]) : board;
     return NextResponse.json({ ok: true, board: nextBoard, note });
@@ -269,7 +269,7 @@ export async function DELETE(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const url = new URL(request.url);
     let id = url.searchParams.get("id") ?? "";
@@ -297,7 +297,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     }
     const note = normalizeNoteWallNote(result.data[0]);
-    if (!note) return NextResponse.json({ ok: false, error: "没有找到可删除的便签。" }, { status: 404 });
+    if (!note) return NextResponse.json({ ok: false, error: "沒有找到可刪除的便籤。" }, { status: 404 });
     return NextResponse.json({ ok: true, note });
   } catch (err) {
     return NextResponse.json(

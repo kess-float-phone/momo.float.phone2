@@ -5,7 +5,7 @@
 export type StatKey = "str" | "con" | "dex" | "int" | "per" | "cha" | "lck";
 export type CharStats = Record<StatKey, number>;
 export const STAT_LABELS: Record<StatKey, string> = {
-  str: "力量", con: "体质", dex: "敏捷", int: "智力", per: "感知", cha: "魅力", lck: "运气",
+  str: "力量", con: "體質", dex: "敏捷", int: "智力", per: "感知", cha: "魅力", lck: "運氣",
 };
 export const ALL_STATS: StatKey[] = ["str", "con", "dex", "int", "per", "cha", "lck"];
 
@@ -244,8 +244,8 @@ export type AgentDecision = {
 // ── Event Scene (LLM-expanded dialogue) ──
 export type EventChoice = {
   label: string;
-  statCheck?: { stat: StatKey; who?: string };  // who: "你"/角色名 = 指定掷骰人; 省略 = 随机
-  requires?: string;           // item name required (e.g. "古老钥匙")
+  statCheck?: { stat: StatKey; who?: string };  // who: "你"/角色名 = 指定擲骰人; 省略 = 隨機
+  requires?: string;           // item name required (e.g. "古老鑰匙")
   consequence?: string;        // brief hint for journal
 };
 

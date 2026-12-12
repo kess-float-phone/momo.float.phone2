@@ -62,7 +62,7 @@ export function parseVnResponse(rawText: string): VnParsedResponse {
       continue;
     }
 
-    // Parse lines: "角色名|\"台词\"" = dialogue, other = narration
+    // Parse lines: "角色名|\"臺詞\"" = dialogue, other = narration
     const lines = content.split("\n").map((l) => l.trim()).filter(Boolean);
     for (const line of lines) {
       const dialogueMatch = line.match(/^(.+?)\|["\u201c\u300c](.+)["\u201d\u300d]$/);

@@ -170,7 +170,7 @@
   }
 }
 
-/* 聊天室全屏特效：表情雨/礼花/烟花/爱心/炸弹/骰子（触发词命中时播放，不拦截交互） */
+/* 聊天室全屏特效：表情雨/禮花/煙花/愛心/炸彈/骰子（觸發詞命中時播放，不攔截互動） */
 .chat-screen-fx {
   position: absolute;
   inset: 0;
@@ -238,7 +238,7 @@
   }
 }
 
-/* 仿真烟花：夜空压暗层 + Canvas 粒子（升空/炸开/拖尾在 chat-screen-fireworks 中模拟） */
+/* 模擬煙花：夜空壓暗層 + Canvas 粒子（升空/炸開/拖尾在 chat-screen-fireworks 中模擬） */
 .chat-screen-fx-night {
   position: absolute;
   inset: 0;
@@ -267,7 +267,7 @@
   100% { opacity: 0; }
 }
 
-/* 炸弹火花沿用的径向飞散动画 */
+/* 炸彈火花沿用的徑向飛散動畫 */
 
 @keyframes chatScreenFxSpark {
   0% {
@@ -287,7 +287,7 @@
   }
 }
 
-/* 爱心：从底部飘升，左右摇摆放大再淡出 */
+/* 愛心：從底部飄升，左右搖擺放大再淡出 */
 .chat-screen-fx-heart {
   position: absolute;
   bottom: -50px;
@@ -310,7 +310,7 @@
   }
 }
 
-/* 炸弹：落到屏幕中央 → 闪光 → 火花四射 + 画面震动 */
+/* 炸彈：落到螢幕中央 → 閃光 → 火花四射 + 畫面震動 */
 .chat-screen-fx-bomb {
   position: absolute;
   left: 50%;
@@ -366,7 +366,7 @@
   will-change: transform;
 }
 
-/* 3D 骰子：从上方翻滚砸落、弹跳落定随机点数，停顿后淡出 */
+/* 3D 骰子：從上方翻滾砸落、彈跳落定隨機點數，停頓後淡出 */
 .chat-screen-fx-dice-stage {
   position: absolute;
   left: 50%;
@@ -446,7 +446,7 @@
   box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45);
 }
 
-/* 中式骰子：1、4 点红色，1 点更大 */
+/* 中式骰子：1、4 點紅色，1 點更大 */
 .chat-screen-fx-dice-face[data-face="1"] .chat-screen-fx-dice-pip[data-on],
 .chat-screen-fx-dice-face[data-face="4"] .chat-screen-fx-dice-pip[data-on] {
   background: #d64545;

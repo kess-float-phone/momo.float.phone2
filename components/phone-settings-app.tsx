@@ -60,20 +60,20 @@ type SubPage =
     | "about";
 
 const SETTINGS_MENU = [
-    { id: "api", icon: HardDrive, label: "API 设置", desc: "大模型接口", iconColor: BINDING_ACCENTS.api , glass: "api" },
-    { id: "voice", icon: Mic, label: "语音 API", desc: "语音合成", iconColor: BINDING_ACCENTS.voice , glass: "voice" },
-    { id: "imageGeneration", icon: Image, label: "图像生成 API", desc: "模型、参考图与提示词", iconColor: CONTENT_APP_ACCENTS.moments , glass: "image-generation" },
-    { id: "presets", icon: Fingerprint, label: "预设", desc: "角色预设", iconColor: BINDING_ACCENTS.preset , glass: "presets" },
-    { id: "worldbook", icon: Globe, label: "世界书", desc: "世界观设定", iconColor: BINDING_ACCENTS.worldBook , glass: "worldbook" },
-    { id: "regex", icon: Database, label: "正则规则", desc: "文本替换", iconColor: BINDING_ACCENTS.regex , glass: "regex" },
-    { id: "data", icon: Layers, label: "数据管理", desc: "导入导出", iconColor: BINDING_ACCENTS.api , glass: "data" },
-    { id: "binding", icon: Link2, label: "配置绑定", desc: "管理全局默认、角色与应用的配置绑定关系", iconColor: BINDING_ACCENTS.identity , glass: "binding" },
-    { id: "cloud", icon: CloudUpload, label: "云服务部署", desc: "备份 / 微信 / 推送一站配置", iconColor: BINDING_ACCENTS.api , glass: "" },
+    { id: "api", icon: HardDrive, label: "API 設定", desc: "大模型介面", iconColor: BINDING_ACCENTS.api , glass: "api" },
+    { id: "voice", icon: Mic, label: "語音 API", desc: "語音合成", iconColor: BINDING_ACCENTS.voice , glass: "voice" },
+    { id: "imageGeneration", icon: Image, label: "影像生成 API", desc: "模型、參考圖與提示詞", iconColor: CONTENT_APP_ACCENTS.moments , glass: "image-generation" },
+    { id: "presets", icon: Fingerprint, label: "預設", desc: "角色預設", iconColor: BINDING_ACCENTS.preset , glass: "presets" },
+    { id: "worldbook", icon: Globe, label: "世界書", desc: "世界觀設定", iconColor: BINDING_ACCENTS.worldBook , glass: "worldbook" },
+    { id: "regex", icon: Database, label: "正則規則", desc: "文本替換", iconColor: BINDING_ACCENTS.regex , glass: "regex" },
+    { id: "data", icon: Layers, label: "資料管理", desc: "匯入匯出", iconColor: BINDING_ACCENTS.api , glass: "data" },
+    { id: "binding", icon: Link2, label: "配置繫結", desc: "管理全域性預設、角色與應用的配置繫結關係", iconColor: BINDING_ACCENTS.identity , glass: "binding" },
+    { id: "cloud", icon: CloudUpload, label: "雲服務部署", desc: "備份 / 微信 / 推送一站配置", iconColor: BINDING_ACCENTS.api , glass: "" },
     { id: "weixin", icon: MessageSquare, label: "微信接入", desc: "iLink Bot", iconColor: CONTENT_APP_ACCENTS.chat , glass: "weixin" },
-    { id: "toolbox", icon: Wrench, label: "聊天工具箱", desc: "外部工具调用", iconColor: BINDING_ACCENTS.voice , glass: "toolbox" },
-    { id: "agentComputer", icon: Laptop, label: "角色电脑", desc: "云端小电脑（自部署）", iconColor: BINDING_ACCENTS.memory , glass: "agent-computer" },
-    { id: "identity", icon: UserCircle, label: "用户身份", desc: "个人信息", iconColor: BINDING_ACCENTS.identity , glass: "identity" },
-    { id: "about", icon: Info, label: "关于与声明", desc: "版本与协议", iconColor: BINDING_ACCENTS.memory , glass: "about" },
+    { id: "toolbox", icon: Wrench, label: "聊天工具箱", desc: "外部工具呼叫", iconColor: BINDING_ACCENTS.voice , glass: "toolbox" },
+    { id: "agentComputer", icon: Laptop, label: "角色電腦", desc: "雲端小電腦（自部署）", iconColor: BINDING_ACCENTS.memory , glass: "agent-computer" },
+    { id: "identity", icon: UserCircle, label: "使用者身份", desc: "個人資訊", iconColor: BINDING_ACCENTS.identity , glass: "identity" },
+    { id: "about", icon: Info, label: "關於與宣告", desc: "版本與協議", iconColor: BINDING_ACCENTS.memory , glass: "about" },
 ] as const;
 
 const realtimeIconStyle = {
@@ -115,10 +115,10 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     const [floatingDockEnabled, setFloatingDockEnabled] = useState(false);
     const [floatingDockSheetOpen, setFloatingDockSheetOpen] = useState(false);
     const [keepAlive, setKeepAlive] = useState(false);
-    // 角色电脑：施工中弹窗（返回 / 仍要看看）
+    // 角色電腦：施工中彈窗（返回 / 仍要看看）
     const pageBodyRef = useRef<HTMLDivElement | null>(null);
 
-    // ── 账号：显示当前登录 / 修改密码 / 退出登录 ──
+    // ── 賬號：顯示當前登入 / 修改密碼 / 退出登入 ──
     const selfHostedMode = isSelfHostedModeEnabled();
     const { account, logout } = useAccount();
     const [pwdModalOpen, setPwdModalOpen] = useState(false);
@@ -130,7 +130,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     const [confirmLogout, setConfirmLogout] = useState(false);
     const [accountSheetOpen, setAccountSheetOpen] = useState(false);
 
-    // ── 管理中心入口：仅 role=admin 的账号可见 ──
+    // ── 管理中心入口：僅 role=admin 的賬號可見 ──
     const [isAdmin, setIsAdmin] = useState(false);
     useEffect(() => {
         if (selfHostedMode || !account) return;
@@ -150,19 +150,19 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
 
     const handleChangePassword = async () => {
         if (pwdBusy) return;
-        if (!oldPwd || !newPwd) { setPwdError("请填写当前密码和新密码。"); return; }
-        if (newPwd.length < 6) { setPwdError("新密码至少需要 6 位。"); return; }
-        if (newPwd !== confirmPwd) { setPwdError("两次输入的新密码不一致。"); return; }
+        if (!oldPwd || !newPwd) { setPwdError("請填寫當前密碼和新密碼。"); return; }
+        if (newPwd.length < 6) { setPwdError("新密碼至少需要 6 位。"); return; }
+        if (newPwd !== confirmPwd) { setPwdError("兩次輸入的新密碼不一致。"); return; }
         setPwdBusy(true);
         setPwdError("");
         try {
             const result = await changeAccountPassword({ oldPassword: oldPwd, newPassword: newPwd });
-            if (!result.ok) { setPwdError(result.error || "修改失败。"); return; }
+            if (!result.ok) { setPwdError(result.error || "修改失敗。"); return; }
             setPwdModalOpen(false);
             setOldPwd("");
             setNewPwd("");
             setConfirmPwd("");
-            onNotice("密码已修改");
+            onNotice("密碼已修改");
         } finally {
             setPwdBusy(false);
         }
@@ -170,19 +170,19 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
 
     const handleCopyUsername = () => {
         if (navigator.clipboard?.writeText) {
-            void navigator.clipboard.writeText(account.username).then(() => onNotice("用户名已复制"));
+            void navigator.clipboard.writeText(account.username).then(() => onNotice("使用者名稱已複製"));
         } else {
-            onNotice(`用户名：${account.username}`);
+            onNotice(`使用者名稱：${account.username}`);
         }
     };
 
     const defaultTitle = currentPage === "main"
-        ? "设置"
+        ? "設定"
         : currentPage === "api" || currentPage === "voice" || currentPage === "imageGeneration" || currentPage === "presets" || currentPage === "worldbook" || currentPage === "regex" || currentPage === "identity"
             ? ""
             : currentPage === "moderation"
                 ? "管理中心"
-                : SETTINGS_MENU.find(m => m.id === currentPage)?.label || "设置";
+                : SETTINGS_MENU.find(m => m.id === currentPage)?.label || "設定";
     const title = subpageTitle || defaultTitle;
 
     const setSubpageRightAction = useCallback((page: string, action: ReactNode | null) => {
@@ -216,7 +216,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         iconColor: item.iconColor,
         glassIcon: item.glass,
         onClick: () => {
-            // 施工中：角色电脑先弹提示，可选择仍要看看
+            // 施工中：角色電腦先彈提示，可選擇仍要看看
             setCurrentPage(item.id as SubPage);
         },
     });
@@ -224,33 +224,33 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     const handleTimeAwareChange = useCallback((next: boolean) => {
         setTimeAware(next);
         saveChatAppSettings({ ...loadChatAppSettings(), timeAware: next });
-        onNotice(next ? "已开启全局真实时间感知" : "已关闭全局真实时间感知");
+        onNotice(next ? "已開啟全域性真即時間感知" : "已關閉全域性真即時間感知");
     }, [onNotice]);
 
     const handlePromptViewerChange = useCallback((next: boolean) => {
         setPromptViewerEnabled(next);
         saveChatAppSettings({ ...loadChatAppSettings(), promptViewerEnabled: next });
-        onNotice(next ? "已开启提示词查看器" : "已关闭提示词查看器");
+        onNotice(next ? "已開啟提示詞檢視器" : "已關閉提示詞檢視器");
     }, [onNotice]);
 
     const handleQuickActionChange = useCallback((next: boolean) => {
         setQuickActionEnabled(next);
         saveChatAppSettings({ ...loadChatAppSettings(), quickActionEnabled: next });
-        onNotice(next ? "已开启快捷操作" : "已关闭快捷操作");
+        onNotice(next ? "已開啟快捷操作" : "已關閉快捷操作");
     }, [onNotice]);
 
     const handleFloatingDockChange = useCallback((next: boolean) => {
         setFloatingDockEnabled(next);
         saveChatAppSettings({ ...loadChatAppSettings(), floatingDockEnabled: next });
-        onNotice(next ? "已开启悬浮球贴边收拢" : "已关闭悬浮球贴边收拢");
+        onNotice(next ? "已開啟懸浮球貼邊收攏" : "已關閉懸浮球貼邊收攏");
     }, [onNotice]);
 
     const handleKeepAliveChange = useCallback((next: boolean) => {
         setKeepAlive(next);
         saveKeepAlive(next);
-        // use-weixin-bridge 监听这个事件来起停保活（与微信 Bot 的启用状态无关）
+        // use-weixin-bridge 監聽這個事件來起停保活（與微信 Bot 的啟用狀態無關）
         window.dispatchEvent(new CustomEvent("weixin-config-changed"));
-        onNotice(next ? "已开启后台保活" : "已关闭后台保活");
+        onNotice(next ? "已開啟後臺保活" : "已關閉後臺保活");
     }, [onNotice]);
 
     const imageGenerationItem = SETTINGS_MENU.find(i => i.id === "imageGeneration")!;
@@ -369,7 +369,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         return () => window.removeEventListener("mascot-navigate-mode", onMode);
     }, []);
 
-    // Listen for internal settings tab navigation (e.g. mascot "修改绑定" button)
+    // Listen for internal settings tab navigation (e.g. mascot "修改繫結" button)
     useEffect(() => {
         const onNav = (e: Event) => {
             const { page } = (e as CustomEvent).detail ?? {};
@@ -389,7 +389,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 <span className="settings-account-avatar"><GlassIcon name="account" /></span>
                                 <span className="settings-account-copy">
                                     <span className="settings-account-name">{account.displayName || account.username}</span>
-                                    <span className="settings-account-sub">账号、密码与登录</span>
+                                    <span className="settings-account-sub">賬號、密碼與登入</span>
                                 </span>
                                 <ChevronRight size={18} className="settings-account-chevron" />
                             </button>
@@ -435,8 +435,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                     <GlassIcon name="time-aware" />
                                 </span>
                                 <div className="card-featured-body">
-                                    <div className="card-featured-label">真实时间感知</div>
-                                    <div className="card-featured-desc">控制全局历史事件流中是否注入时间戳</div>
+                                    <div className="card-featured-label">真即時間感知</div>
+                                    <div className="card-featured-desc">控制全域性歷史事件流中是否注入時間戳</div>
                                 </div>
                                 <Toggle checked={timeAware} onChange={handleTimeAwareChange} className="settings-toggle-control" />
                             </div>
@@ -445,8 +445,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                     <GlassIcon name="keep-alive" />
                                 </span>
                                 <div className="card-featured-body">
-                                    <div className="card-featured-label">后台保活</div>
-                                    <div className="card-featured-desc">切到后台时尽量保持网页运行，主动消息与轮询不中断</div>
+                                    <div className="card-featured-label">後臺保活</div>
+                                    <div className="card-featured-desc">切到後臺時儘量保持網頁執行，主動訊息與輪詢不中斷</div>
                                 </div>
                                 <Toggle checked={keepAlive} onChange={handleKeepAliveChange} className="settings-toggle-control" />
                             </div>
@@ -460,7 +460,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                     </span>
                                     <div className="card-featured-body">
                                         <div className="card-featured-label">管理中心</div>
-                                        <div className="card-featured-desc">举报队列、应用审核与用户封禁</div>
+                                        <div className="card-featured-desc">舉報佇列、應用稽核與使用者封禁</div>
                                     </div>
                                     <ChevronRight size={18} className="settings-account-chevron" />
                                 </div>
@@ -474,8 +474,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                         type="button"
                                         className="settings-tools-info-btn"
                                         onClick={() => setFloatingDockSheetOpen(true)}
-                                        aria-label="悬浮球偏好设置"
-                                        title="悬浮球偏好设置"
+                                        aria-label="懸浮球偏好設定"
+                                        title="懸浮球偏好設定"
                                     >
                                         <span className="settings-tools-info-circle">
                                             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -491,8 +491,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                         <GlassIcon name="prompt-viewer" />
                                     </span>
                                     <span className="settings-tools-menu-copy">
-                                        <span className="menu-label appearance-menu-item-label">提示词查看器</span>
-                                        <span className="menu-desc settings-tools-menu-desc">开启后显示悬浮按钮，可查看当前提示词</span>
+                                        <span className="menu-label appearance-menu-item-label">提示詞檢視器</span>
+                                        <span className="menu-desc settings-tools-menu-desc">開啟後顯示懸浮按鈕，可檢視當前提示詞</span>
                                     </span>
                                     <span className="menu-right settings-tools-menu-toggle">
                                         <Toggle checked={promptViewerEnabled} onChange={handlePromptViewerChange} className="settings-toggle-control" />
@@ -504,7 +504,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                     </span>
                                     <span className="settings-tools-menu-copy">
                                         <span className="menu-label appearance-menu-item-label">快捷操作</span>
-                                        <span className="menu-desc settings-tools-menu-desc">快速切换 API 与世界书</span>
+                                        <span className="menu-desc settings-tools-menu-desc">快速切換 API 與世界書</span>
                                     </span>
                                     <span className="menu-right settings-tools-menu-toggle">
                                         <Toggle checked={quickActionEnabled} onChange={handleQuickActionChange} className="settings-toggle-control" />
@@ -522,8 +522,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 <div className="modal-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
                                     <div className="modal-header" data-ui="modal-header">
                                         <span style={{ width: 44 }} />
-                                        <h3 className="modal-title">悬浮球设置</h3>
-                                        <button className="modal-header-btn modal-header-btn-muted" onClick={() => setFloatingDockSheetOpen(false)} aria-label="关闭"><X size={18} /></button>
+                                        <h3 className="modal-title">懸浮球設定</h3>
+                                        <button className="modal-header-btn modal-header-btn-muted" onClick={() => setFloatingDockSheetOpen(false)} aria-label="關閉"><X size={18} /></button>
                                     </div>
                                     <div className="modal-body modal-body-tight" data-ui="modal-body">
                                         <div className="menu-group">
@@ -532,7 +532,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                                     <SlidersHorizontal size={20} strokeWidth={1.8} />
                                                 </span>
                                                 <span className="settings-tools-menu-copy">
-                                                    <span className="menu-label appearance-menu-item-label">贴边半透明收拢模式</span>
+                                                    <span className="menu-label appearance-menu-item-label">貼邊半透明收攏模式</span>
                                                 </span>
                                                 <span className="menu-right settings-tools-menu-toggle">
                                                     <Toggle checked={floatingDockEnabled} onChange={handleFloatingDockChange} className="settings-toggle-control" />
@@ -548,7 +548,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 <div className="modal-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
                                     <div className="modal-header" data-ui="modal-header">
                                         <button className="modal-header-btn modal-header-btn-muted" onClick={() => setAccountSheetOpen(false)}><X size={18} /></button>
-                                        <h3 className="modal-title">账号</h3>
+                                        <h3 className="modal-title">賬號</h3>
                                         <span style={{ width: 44 }} />
                                     </div>
                                     <div className="modal-body modal-body-tight" data-ui="modal-body">
@@ -558,11 +558,11 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                                     <UserCircle size={22} strokeWidth={1.75} />
                                                 </span>
                                                 <span className="settings-tools-menu-copy">
-                                                    <span className="menu-label appearance-menu-item-label">当前账号</span>
+                                                    <span className="menu-label appearance-menu-item-label">當前賬號</span>
                                                     <span className="menu-desc settings-tools-menu-desc">@{account.username}</span>
                                                 </span>
                                                 <span className="menu-right">
-                                                    <button className="ui-btn ui-btn-outline py-1 px-3 ts-12" style={{ whiteSpace: "nowrap" }} onClick={handleCopyUsername}>复制</button>
+                                                    <button className="ui-btn ui-btn-outline py-1 px-3 ts-12" style={{ whiteSpace: "nowrap" }} onClick={handleCopyUsername}>複製</button>
                                                 </span>
                                             </div>
                                             <button type="button" className="menu-item settings-tools-menu-item w-full text-left" onClick={() => { setAccountSheetOpen(false); setPwdModalOpen(true); }}>
@@ -570,8 +570,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                                     <KeyRound size={22} strokeWidth={1.75} />
                                                 </span>
                                                 <span className="settings-tools-menu-copy">
-                                                    <span className="menu-label appearance-menu-item-label">修改密码</span>
-                                                    <span className="menu-desc settings-tools-menu-desc">需验证当前密码</span>
+                                                    <span className="menu-label appearance-menu-item-label">修改密碼</span>
+                                                    <span className="menu-desc settings-tools-menu-desc">需驗證當前密碼</span>
                                                 </span>
                                                 <span className="menu-right"><ChevronRight size={17} className="settings-account-chevron" /></span>
                                             </button>
@@ -580,8 +580,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                                     <LogOut size={22} strokeWidth={1.75} />
                                                 </span>
                                                 <span className="settings-tools-menu-copy">
-                                                    <span className="menu-label appearance-menu-item-label" style={{ color: "var(--c-danger)" }}>退出登录</span>
-                                                    <span className="menu-desc settings-tools-menu-desc">退出后需重新输入用户名和密码</span>
+                                                    <span className="menu-label appearance-menu-item-label" style={{ color: "var(--c-danger)" }}>退出登入</span>
+                                                    <span className="menu-desc settings-tools-menu-desc">退出後需重新輸入使用者名稱和密碼</span>
                                                 </span>
                                                 <span className="menu-right"><ChevronRight size={17} className="settings-account-chevron" /></span>
                                             </button>
@@ -596,18 +596,18 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 <div className="modal-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
                                     <div className="modal-header" data-ui="modal-header">
                                         <button className="modal-header-btn modal-header-btn-muted" onClick={closePwdModal} disabled={pwdBusy}><X size={18} /></button>
-                                        <h3 className="modal-title">修改密码</h3>
+                                        <h3 className="modal-title">修改密碼</h3>
                                         <button className="modal-header-btn modal-header-btn-action" onClick={() => void handleChangePassword()} disabled={pwdBusy}>
                                             {pwdBusy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
                                         </button>
                                     </div>
                                     <div className="modal-body" data-ui="modal-body">
                                         <div className="flex flex-col gap-3 px-1">
-                                            <input type="password" className="ui-input" placeholder="当前密码" autoComplete="current-password"
+                                            <input type="password" className="ui-input" placeholder="當前密碼" autoComplete="current-password"
                                                 value={oldPwd} onChange={event => setOldPwd(event.target.value)} />
-                                            <input type="password" className="ui-input" placeholder="新密码（至少 6 位）" autoComplete="new-password"
+                                            <input type="password" className="ui-input" placeholder="新密碼（至少 6 位）" autoComplete="new-password"
                                                 value={newPwd} onChange={event => setNewPwd(event.target.value)} />
-                                            <input type="password" className="ui-input" placeholder="确认新密码" autoComplete="new-password"
+                                            <input type="password" className="ui-input" placeholder="確認新密碼" autoComplete="new-password"
                                                 value={confirmPwd} onChange={event => setConfirmPwd(event.target.value)} />
                                             {pwdError ? <p className="ts-12" style={{ color: "var(--c-danger)" }}>{pwdError}</p> : null}
                                         </div>
@@ -618,11 +618,11 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
 
                         {confirmLogout && (
                             <ConfirmDialog
-                                title="退出登录"
-                                message={`当前账号 @${account.username}。退出后需要重新输入用户名和密码才能登录，密码无法找回，请确认已牢记。`}
+                                title="退出登入"
+                                message={`當前賬號 @${account.username}。退出後需要重新輸入使用者名稱和密碼才能登入，密碼無法找回，請確認已牢記。`}
                                 icon={LogOut}
                                 variant="danger"
-                                confirmLabel="退出登录"
+                                confirmLabel="退出登入"
                                 onConfirm={() => { setConfirmLogout(false); void logout(); }}
                                 onCancel={() => setConfirmLogout(false)}
                             />
@@ -631,9 +631,9 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                 )}
 
                 {currentPage !== "main" && (
-                    // shrink-0：page-body 是 flex 容器，包裹层默认可压缩——内容超一屏时会被压到
-                    // 恰好一屏高、卡片从中溢出，底部 padding 落不到内容末尾，最后一张卡贴死滚动边界
-                    //（iOS 底部工具栏/安全区一盖就"没放下又滚不动"）。尾部留白 = 原 pb-8 + 安全区。
+                    // shrink-0：page-body 是 flex 容器，包裹層預設可壓縮——內容超一屏時會被壓到
+                    // 恰好一屏高、卡片從中溢位，底部 padding 落不到內容末尾，最後一張卡貼死滾動邊界
+                    //（iOS 底部工具欄/安全區一蓋就"沒放下又滾不動"）。尾部留白 = 原 pb-8 + 安全區。
                     <div className="block min-h-full shrink-0 p-4 box-border" style={{ paddingBottom: "calc(32px + env(safe-area-inset-bottom, 0px))" }}>
                         {renderSubPage()}
                     </div>

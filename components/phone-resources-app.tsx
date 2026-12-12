@@ -16,16 +16,16 @@ const RESOURCE_MENU: Omit<FeaturedCardItem, "onClick">[] = [
     {
         id: "memory",
         icon: Brain,
-        label: "记忆库",
-        desc: "角色记忆档案",
+        label: "記憶庫",
+        desc: "角色記憶檔案",
         iconColor: BINDING_ACCENTS.memory,
         glassIcon: "memory",
     },
     {
         id: "vn_assets",
         icon: Sparkles,
-        label: "漫卷资源",
-        desc: "场景与角色立绘",
+        label: "漫卷資源",
+        desc: "場景與角色立繪",
         iconColor: CONTENT_APP_ACCENTS.vn,
         glassIcon: "vn-assets",
     },
@@ -82,13 +82,13 @@ export function PhoneResourcesApp({ onClose, onNotice, initialPage }: { onClose:
         setMemoryView("detail");
     };
 
-    const title = currentPage === "main" ? "资源库"
+    const title = currentPage === "main" ? "資源庫"
         : currentPage === "memory"
-            ? (memoryView === "settings" ? "记忆设置"
-                : memoryView === "detail" ? (memoryCharName || "记忆详情")
-                    : "记忆库")
-            : currentPage === "vn_assets" ? "漫卷资源"
-                : "资源库";
+            ? (memoryView === "settings" ? "記憶設定"
+                : memoryView === "detail" ? (memoryCharName || "記憶詳情")
+                    : "記憶庫")
+            : currentPage === "vn_assets" ? "漫卷資源"
+                : "資源庫";
 
     const showSettingsIcon = currentPage === "memory" && memoryView !== "settings";
     const showMemoryFilterIcon = currentPage === "memory" && memoryView === "detail" && memoryFilterState.visible;
@@ -105,8 +105,8 @@ export function PhoneResourcesApp({ onClose, onNotice, initialPage }: { onClose:
                             onClick={() => setMemoryFilterOpen(true)}
                             className="page-back-btn memory-header-filter-btn"
                             type="button"
-                            aria-label="筛选记忆来源"
-                            title="筛选记忆来源"
+                            aria-label="篩選記憶來源"
+                            title="篩選記憶來源"
                         >
                             <Filter size={20} strokeWidth={1.6} />
                             {memoryFilterState.activeCount > 0 ? (

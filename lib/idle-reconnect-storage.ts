@@ -1,28 +1,28 @@
-// 冷场重连：用户超过 X 时间没有发消息时，角色主动发一次消息。
-// 计时锚定"用户最后一条消息"；角色的重连消息不重置计时，用连发计数控制；
-// 用户回复后计数清零，周期重新开始。每个角色一条规则。
+// 冷場重連：使用者超過 X 時間沒有發訊息時，角色主動發一次訊息。
+// 計時錨定"使用者最後一條訊息"；角色的重連訊息不重置計時，用連發計數控制；
+// 使用者回覆後計數清零，週期重新開始。每個角色一條規則。
 
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 
 export const IDLE_RECONNECT_RULES_KEY = "ai_phone_idle_reconnect_rules_v1";
 registerKvMigration(IDLE_RECONNECT_RULES_KEY);
 
-/** 连发上限：用户不回复时最多主动发这么多次，回复后清零 */
+/** 連發上限：使用者不回覆時最多主動發這麼多次，回覆後清零 */
 export const IDLE_RECONNECT_MAX_CONSECUTIVE = 3;
 
 export type IdleReconnectRule = {
     id: string;
     characterId: string;
     sessionId: string;
-    /** 沉默阈值（分钟），1 分钟 ~ 72 小时 */
+    /** 沉默閾值（分鐘），1 分鐘 ~ 72 小時 */
     intervalMinutes: number;
-    /** 用户附加意图（可空） */
+    /** 使用者附加意圖（可空） */
     intent: string;
-    /** 自上次用户消息以来已连发次数 */
+    /** 自上次使用者訊息以來已連發次數 */
     consecutiveCount: number;
-    /** 上次触发时刻（毫秒） */
+    /** 上次觸發時刻（毫秒） */
     lastFiredAt?: number;
-    /** 当前这次主动生成被用户停止后，短时间内不再重试 */
+    /** 當前這次主動生成被使用者停止後，短時間內不再重試 */
     suppressedUntil?: number;
     createdAt: number;
 };
@@ -55,7 +55,7 @@ function saveRules(rules: IdleReconnectRule[]): void {
     kvSet(IDLE_RECONNECT_RULES_KEY, JSON.stringify(rules.slice(0, 100)));
 }
 
-/** 每角色一条：同角色再建即替换。 */
+/** 每角色一條：同角色再建即替換。 */
 export function upsertIdleReconnectRule(rule: IdleReconnectRule): void {
     const rest = loadIdleReconnectRules().filter(item => item.characterId !== rule.characterId);
     saveRules([...rest, rule]);
@@ -65,7 +65,7 @@ export function removeIdleReconnectRule(id: string): void {
     saveRules(loadIdleReconnectRules().filter(item => item.id !== id));
 }
 
-/** 记一次触发（本地触发或服务端触发回端合并时都调用）。 */
+/** 記一次觸發（本地觸發或服務端觸發回端合併時都呼叫）。 */
 export function markIdleReconnectFired(id: string, firedAtMs: number): void {
     const rules = loadIdleReconnectRules();
     const rule = rules.find(item => item.id === id);
@@ -77,7 +77,7 @@ export function markIdleReconnectFired(id: string, firedAtMs: number): void {
     }
 }
 
-/** 用户停止了当前这次冷场生成：不计入连发，只推迟下一次尝试。 */
+/** 使用者停止了當前這次冷場生成：不計入連發，只推遲下一次嘗試。 */
 export function suppressIdleReconnectUntil(id: string, untilMs: number): IdleReconnectRule | null {
     const rules = loadIdleReconnectRules();
     const rule = rules.find(item => item.id === id);
@@ -87,7 +87,7 @@ export function suppressIdleReconnectUntil(id: string, untilMs: number): IdleRec
     return rule;
 }
 
-/** 用户在该会话发了消息：连发计数清零。返回被重置的规则（用于重挂预约）。 */
+/** 使用者在該會話發了訊息：連發計數清零。返回被重置的規則（用於重掛預約）。 */
 export function resetIdleReconnectForSession(sessionId: string): IdleReconnectRule | null {
     const rules = loadIdleReconnectRules();
     const rule = rules.find(item => item.sessionId === sessionId);

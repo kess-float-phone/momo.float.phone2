@@ -86,8 +86,8 @@ function removeLegacyLocalStorageKeyIfValue(key: string, value: string): void {
     }
 }
 
-// localStorage 配额只有 ~5MB,超过这个量级的 value(如自定义APP的整批
-// 音频/封面 dataURL)镜像必失败,setItem 前还得整份拷贝一次内存——直接跳过。
+// localStorage 配額只有 ~5MB,超過這個量級的 value(如自定義APP的整批
+// 音訊/封面 dataURL)映象必失敗,setItem 前還得整份複製一次記憶體——直接跳過。
 const LOCAL_STORAGE_MIRROR_MAX_LENGTH = 400_000;
 
 function writeFallbackLocalStorage(key: string, value: string): void {
@@ -111,10 +111,10 @@ function isAbortLikeError(err: unknown): boolean {
 }
 
 // ── Hydration (call once at app startup) ──
-// 语义与 chat-storage 对齐：成功才置 _hydrated，失败清掉在途 promise 允许下次重试。
-// 此前失败也置 _hydrated=true：IndexedDB 一次临时读不出来，缓存就是空的，kvGet
-// 全部返回 null，「读取失败」和「本来就没有」无法区分——下一次任何整包
-// 读改写（如线下记录追加）都会拿空数据把 IndexedDB 里的真实历史覆盖掉。
+// 語義與 chat-storage 對齊：成功才置 _hydrated，失敗清掉在途 promise 允許下次重試。
+// 此前失敗也置 _hydrated=true：IndexedDB 一次臨時讀不出來，快取就是空的，kvGet
+// 全部返回 null，「讀取失敗」和「本來就沒有」無法區分——下一次任何整包
+// 讀改寫（如線下記錄追加）都會拿空資料把 IndexedDB 裡的真實歷史覆蓋掉。
 export function hydrateKvDb(): Promise<void> {
     if (_hydrated || typeof window === "undefined") return Promise.resolve();
     if (_hydratePromise) return _hydratePromise;
@@ -161,8 +161,8 @@ export function hydrateKvDb(): Promise<void> {
         _hydrateError = null;
         _hydratePromise = null;
     }).catch(err => {
-        // 不向上抛：既有调用方大多不接 catch。失败状态通过 isKvHydrated() /
-        // getKvHydrationError() 暴露，入口（MainApp）负责拦住用户并提供重试。
+        // 不向上拋：既有呼叫方大多不接 catch。失敗狀態通過 isKvHydrated() /
+        // getKvHydrationError() 暴露，入口（MainApp）負責攔住使用者並提供重試。
         console.warn("[KvDB] hydration failed, will retry on next call:", err);
         _hydrateError = err;
         _hydratePromise = null;
@@ -170,14 +170,14 @@ export function hydrateKvDb(): Promise<void> {
     return _hydratePromise;
 }
 
-/** 最近一次水合失败的错误（成功后清空）。配合 isKvHydrated() 判断失败态。 */
+/** 最近一次水合失敗的錯誤（成功後清空）。配合 isKvHydrated() 判斷失敗態。 */
 export function getKvHydrationError(): unknown {
     return _hydrateError;
 }
 
 // ── Synchronous read (IndexedDB-backed in-memory cache only) ──
-/** kv 是否已从 IndexedDB 水合完成。孤儿素材清理等「以 kv 内容为安全依据」的
- *  流程必须先确认此状态：未水合时 kvEntries() 是空的，扫不到引用会导致误删。 */
+/** kv 是否已從 IndexedDB 水合完成。孤兒素材清理等「以 kv 內容為安全依據」的
+ *  流程必須先確認此狀態：未水合時 kvEntries() 是空的，掃不到引用會導致誤刪。 */
 export function isKvHydrated(): boolean {
     return _hydrated;
 }

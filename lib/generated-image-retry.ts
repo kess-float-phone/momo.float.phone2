@@ -44,7 +44,7 @@ export async function generateAndApplyChatGeneratedImage(
 ): Promise<ChatMessage> {
     const previousDescription = message.mediaData?.label?.trim() || "";
     const description = (options?.description ?? previousDescription).trim();
-    if (!description) throw new Error("缺少图片描述，无法重新生成");
+    if (!description) throw new Error("缺少圖片描述，無法重新生成");
 
     const effectiveUseReference = options?.useReferenceImage !== undefined
         ? options.useReferenceImage
@@ -57,8 +57,8 @@ export async function generateAndApplyChatGeneratedImage(
         syncChatGeneratedImagePromptText(message.id, previousDescription, description, options?.useReferenceImage);
     }
 
-    // 重试路径：先落库为 pending 并广播，气泡立刻切到"生成中"态（首次生图本来就是 pending，无需重写）。
-    // 之后无论成功/失败都会再写一次状态，不会卡在 pending。
+    // 重試路徑：先落庫為 pending 並廣播，氣泡立刻切到"生成中"態（首次生圖本來就是 pending，無需重寫）。
+    // 之後無論成功/失敗都會再寫一次狀態，不會卡在 pending。
     if (message.mediaData?.imageGenerationStatus !== "pending") {
         const marked = updateChatMessage(message.id, {
             mediaData: {
@@ -80,7 +80,7 @@ export async function generateAndApplyChatGeneratedImage(
             useReferenceImage: effectiveUseReference,
             signal: options?.signal,
         });
-        if (!generated) throw new Error("生图配置未启用或不完整");
+        if (!generated) throw new Error("生圖配置未啟用或不完整");
 
         const fileName = generatedImageFilename(description, generated.mimeType);
         const previousData = message.mediaData ?? {};
@@ -102,7 +102,7 @@ export async function generateAndApplyChatGeneratedImage(
             mediaUrl: generated.dataUrl,
             mediaData: nextData,
         });
-        if (!updated) throw new Error("原消息不存在，无法替换图片");
+        if (!updated) throw new Error("原訊息不存在，無法替換圖片");
         dispatchChatMessagesUpdated(updated.sessionId, updated);
         return updated;
     } catch (error) {
@@ -138,13 +138,13 @@ export async function retryMomentGeneratedPhoto(
     useReferenceImage?: boolean,
 ): Promise<MomentPost> {
     const description = (nextDescription ?? post.photoDescription)?.trim();
-    if (!description) throw new Error("缺少图片描述，无法重新生成");
+    if (!description) throw new Error("缺少圖片描述，無法重新生成");
 
     const effectiveUseReference = useReferenceImage !== undefined
         ? useReferenceImage
         : (post.photoUseReferenceImage === true);
 
-    // 同聊天：重试先置 pending 并广播，卡片立刻显示"图片生成中…"；成功/失败都会再写状态。
+    // 同聊天：重試先置 pending 並廣播，卡片立刻顯示"圖片生成中…"；成功/失敗都會再寫狀態。
     updateMomentPost(post.id, {
         photoDescription: description,
         photoUseReferenceImage: effectiveUseReference,
@@ -160,7 +160,7 @@ export async function retryMomentGeneratedPhoto(
             appId: "moments",
             useReferenceImage: effectiveUseReference,
         });
-        if (!generated) throw new Error("生图配置未启用或不完整");
+        if (!generated) throw new Error("生圖配置未啟用或不完整");
 
         const assetId = await saveChatImageToIndexedDB(generated.blob);
         const updated = updateMomentPost(post.id, {
@@ -171,7 +171,7 @@ export async function retryMomentGeneratedPhoto(
             photoGenerationPrompt: generated.prompt,
             photoGenerationError: undefined,
         });
-        if (!updated) throw new Error("原朋友圈不存在，无法替换图片");
+        if (!updated) throw new Error("原朋友圈不存在，無法替換圖片");
         dispatchMomentsUpdated();
         return updated;
     } catch (error) {

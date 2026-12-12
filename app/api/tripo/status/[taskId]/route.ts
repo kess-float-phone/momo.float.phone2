@@ -5,12 +5,12 @@ const API_KEY = process.env.TRIPO_API_KEY || "";
 const BASE = "https://api.tripo3d.ai/v2/openapi";
 
 /**
- * 任务状态查询：纯 JSON 转发，成功时附带 Tripo 的模型下载直链。
+ * 任務狀態查詢：純 JSON 轉發，成功時附帶 Tripo 的模型下載直鏈。
  *
- * 刻意不做服务端下载/减面：serverless 函数磁盘只读、没有 CLI、响应上限
- * 6MB，旧的「下载落盘 + npx gltf-transform」只在本地 dev 可用，线上必挂。
- * 现在模型由浏览器直连 Tripo 下载，减面/缩贴图在浏览器完成
- * （components/world-builder/model-optimize.ts）——Netlify 只承担轻量转发。
+ * 刻意不做服務端下載/減面：serverless 函式磁碟只讀、沒有 CLI、響應上限
+ * 6MB，舊的「下載落盤 + npx gltf-transform」只在本地 dev 可用，線上必掛。
+ * 現在模型由瀏覽器直連 Tripo 下載，減面/縮貼圖在瀏覽器完成
+ * （components/world-builder/model-optimize.ts）——Netlify 只承擔輕量轉發。
  */
 export async function POST(
   req: NextRequest,
@@ -31,7 +31,7 @@ export async function POST(
     const task = data.data;
 
     if (!task) {
-      return NextResponse.json({ error: "任务不存在", detail: data }, { status: 404 });
+      return NextResponse.json({ error: "任務不存在", detail: data }, { status: 404 });
     }
 
     const result: { status: string; progress: number; modelUrl?: string; error?: string } = {

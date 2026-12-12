@@ -74,7 +74,7 @@ export function loadStickerPacks(): StickerPack[] {
     return readPacks();
 }
 
-/** 图集名称/备注的长度上限：两者都会随备份与云同步走，不设限的话一次粘贴就能把整份索引撑大。 */
+/** 圖集名稱/備註的長度上限：兩者都會隨備份與雲同步走，不設限的話一次貼上就能把整份索引撐大。 */
 export const STICKER_PACK_NAME_MAX = 40;
 export const STICKER_PACK_NOTE_MAX = 500;
 
@@ -91,7 +91,7 @@ export function createStickerPack(name: string, note = ""): StickerPack {
     const pack: StickerPack = {
         id: `pack_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         name: cleanPackName(name),
-        // 空备注不落字段，保持与 note?: string 的可选语义一致
+        // 空備註不落欄位，保持與 note?: string 的可選語義一致
         ...(cleanedNote ? { note: cleanedNote } : {}),
         stickers: [],
         createdAt: new Date().toISOString(),
@@ -122,14 +122,14 @@ export function renameStickerPack(packId: string, newName: string): void {
     updateStickerPackInfo(packId, { name: newName });
 }
 
-/** 一次写完名称与备注：分两次读改写会在中途失败时留下「名字改了、备注没改」的半更新状态。 */
+/** 一次寫完名稱與備註：分兩次讀改寫會在中途失敗時留下「名字改了、備註沒改」的半更新狀態。 */
 export function updateStickerPackInfo(packId: string, info: { name?: string; note?: string }): void {
     const packs = readPacks();
     const pack = packs.find(p => p.id === packId);
     if (!pack) return;
     if (typeof info.name === "string") {
         const name = cleanPackName(info.name);
-        if (!name) return; // 空名字不接受，避免把图集改成无名
+        if (!name) return; // 空名字不接受，避免把圖集改成無名
         pack.name = name;
     }
     if (typeof info.note === "string") {
@@ -142,7 +142,7 @@ export function updateStickerPackInfo(packId: string, info: { name?: string; not
 
 // ── Sticker items within a pack ──
 
-/** GIF 原样保留(不经 canvas 重编码,避免动图变静帧);其余图片走压缩。 */
+/** GIF 原樣保留(不經 canvas 重編碼,避免動圖變靜幀);其餘圖片走壓縮。 */
 export async function addStickerToPack(packId: string, name: string, imageBlob: Blob): Promise<StickerItem | null> {
     const packs = readPacks();
     const pack = packs.find(p => p.id === packId);
@@ -160,9 +160,9 @@ export async function addStickerToPack(packId: string, name: string, imageBlob: 
 }
 
 /**
- * 批量添加表情：一次性写入(只触发一次保存),按张回调进度。
- * GIF 原样保留(不经 canvas 重编码,避免动图变静帧);其余图片走压缩。
- * 单张失败只跳过该张,不影响其余。
+ * 批次新增表情：一次性寫入(只觸發一次儲存),按張回撥進度。
+ * GIF 原樣保留(不經 canvas 重編碼,避免動圖變靜幀);其餘圖片走壓縮。
+ * 單張失敗只跳過該張,不影響其餘。
  */
 export async function addStickersToPack(
     packId: string,
@@ -194,7 +194,7 @@ export async function addStickersToPack(
     return { added, failed };
 }
 
-/** 上传前预检：通过返回 null，否则返回给用户看的错误文案（目前只有动图体积限制）。 */
+/** 上傳前預檢：通過返回 null，否則返回給使用者看的錯誤文案（目前只有動圖體積限制）。 */
 export function checkStickerBlob(blob: Blob): string | null {
     return checkAnimatedAssetSize(blob);
 }
@@ -293,7 +293,7 @@ export function loadCustomStickers(characterId: string): StickerItem[] {
 /** Get sticker names for prompt injection. */
 export function getCustomStickerNames(characterId: string): string {
     const stickers = loadCustomStickers(characterId);
-    if (stickers.length === 0) return "无可用表情包，该功能不可用";
+    if (stickers.length === 0) return "無可用表情包，該功能不可用";
     return stickers.map(s => s.name).join("，");
 }
 

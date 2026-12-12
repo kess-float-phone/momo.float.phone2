@@ -89,7 +89,7 @@ function padChapterNumber(value: number): string {
 
 function createChapterTitle(num: string): Pick<CoCreateChapter, "title" | "titleEn"> {
   return {
-    title: "未命名章节",
+    title: "未命名章節",
     titleEn: `CHAPTER ${num}`,
   };
 }
@@ -151,7 +151,7 @@ export function createCoCreateMessage(
 
 export function createDefaultCoCreateSession(
   partnerCharacterId = "",
-  title = "未命名共创",
+  title = "未命名共創",
   settings: CoCreateSettings = createDefaultCoCreateSettings(),
 ): CoCreateSession {
   const now = nowIso();
@@ -362,7 +362,7 @@ export function loadCoCreateSession(fallbackPartnerId = ""): CoCreateSession {
   const library = loadCoCreateLibrary(fallbackPartnerId);
   return library.sessions.find((session) => session.id === library.activeSessionId)
     || library.sessions[0]
-    || createDefaultCoCreateSession(fallbackPartnerId, "未命名共创", library.settings);
+    || createDefaultCoCreateSession(fallbackPartnerId, "未命名共創", library.settings);
 }
 
 export function saveCoCreateSession(session: CoCreateSession): CoCreateSession {
@@ -381,7 +381,7 @@ export function saveCoCreateSession(session: CoCreateSession): CoCreateSession {
 
 export function createCoCreateSession(title: string, partnerCharacterId = ""): CoCreateSession {
   const library = loadCoCreateLibrary(partnerCharacterId);
-  const session = createDefaultCoCreateSession(partnerCharacterId, title.trim() || "未命名共创", library.settings);
+  const session = createDefaultCoCreateSession(partnerCharacterId, title.trim() || "未命名共創", library.settings);
   saveCoCreateLibrary({
     activeSessionId: session.id,
     sessions: [session, ...library.sessions],

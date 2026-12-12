@@ -18,11 +18,11 @@ const DELIVERY_MODES = new Set(["push", "email"]);
 export async function POST(request: Request) {
   try {
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "未登录。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "未登入。" }, { status: 401 });
     }
 
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
@@ -36,19 +36,19 @@ export async function POST(request: Request) {
       : {};
     const argsJson = JSON.stringify(args);
     const deferDelivery = body.deferDelivery === true && resultMode !== "none";
-    // 上限 15 分钟：邮件模式的送达依赖收件方拉取节奏（如 Mail 抓取 Gmail 是 15 分钟一轮），5 分钟常常不够
+    // 上限 15 分鐘：郵件模式的送達依賴收件方拉取節奏（如 Mail 抓取 Gmail 是 15 分鐘一輪），5 分鐘常常不夠
     const expiresInSeconds = Math.max(30, Math.min(900, Number(body.expiresInSeconds) || 120));
     if (!actionId || !actionName || !shortcutName || !RESULT_MODES.has(resultMode) || !DELIVERY_MODES.has(deliveryMode)) {
-      return NextResponse.json({ ok: false, error: "快捷动作参数不完整。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "快捷動作引數不完整。" }, { status: 400 });
     }
     if (argsJson.length > SHORTCUT_COMMAND_MAX_ARGS_BYTES) {
-      return NextResponse.json({ ok: false, error: "快捷动作参数过大。" }, { status: 413 });
+      return NextResponse.json({ ok: false, error: "快捷動作引數過大。" }, { status: 413 });
     }
     const emailRecipient = deliveryMode === "email"
       ? await getVerifiedShortcutEmailRecipient(account.id)
       : "";
     if (deliveryMode === "email" && !emailRecipient) {
-      return NextResponse.json({ ok: false, error: "请先在 iOS 现实桥教程中验证接收邮箱。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "請先在 iOS 現實橋教程中驗證接收郵箱。" }, { status: 400 });
     }
 
     await expireShortcutCommands(account.id);
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     );
     if (!pending.ok) return NextResponse.json({ ok: false, error: pending.error }, { status: 500 });
     if (pending.data.length >= 10) {
-      return NextResponse.json({ ok: false, error: "待执行快捷命令过多，请先处理或等待过期。" }, { status: 429 });
+      return NextResponse.json({ ok: false, error: "待執行快捷命令過多，請先處理或等待過期。" }, { status: 429 });
     }
     const minuteStart = new Date(Date.now() - 60_000).toISOString();
     const recent = await supabaseRestFetch<{ id: string }[]>(
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
     );
     if (!recent.ok) return NextResponse.json({ ok: false, error: recent.error }, { status: 500 });
     if (recent.data.length >= 6) {
-      return NextResponse.json({ ok: false, error: "快捷动作触发过于频繁，请稍后再试。" }, { status: 429 });
+      return NextResponse.json({ ok: false, error: "快捷動作觸發過於頻繁，請稍後再試。" }, { status: 429 });
     }
     const id = `cmd_${crypto.randomUUID()}`;
     const callbackToken = crypto.randomUUID().replace(/-/g, "");
@@ -89,14 +89,14 @@ export async function POST(request: Request) {
       }]),
     });
     if (!inserted.ok || !inserted.data[0]) {
-      return NextResponse.json({ ok: false, error: inserted.ok ? "命令创建失败。" : inserted.error }, { status: 500 });
+      return NextResponse.json({ ok: false, error: inserted.ok ? "命令建立失敗。" : inserted.error }, { status: 500 });
     }
 
     const delivery = deferDelivery
       ? { delivered: false, deliveryMode: deliveryMode as "push" | "email" }
       : await deliverShortcutCommand(request.url, inserted.data[0]);
     if (!deferDelivery && deliveryMode === "email" && !delivery.delivered) {
-      return NextResponse.json({ ok: false, error: `邮件发送失败：${delivery.error || "未知错误"}` }, { status: 502 });
+      return NextResponse.json({ ok: false, error: `郵件傳送失敗：${delivery.error || "未知錯誤"}` }, { status: 502 });
     }
 
     const runUrl = (() => {
@@ -127,11 +127,11 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   try {
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "未登录。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "未登入。" }, { status: 401 });
     }
     const url = new URL(request.url);
     const id = cleanAccountText(url.searchParams.get("id"), 100);
@@ -162,11 +162,11 @@ export async function GET(request: Request) {
 export async function DELETE(request: Request) {
   try {
     if (!getSupabaseServerConfig()) {
-      return NextResponse.json({ ok: false, error: "Supabase 环境变量未配置。" }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Supabase 環境變數未配置。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "未登录。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "未登入。" }, { status: 401 });
     }
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
     const id = cleanAccountText(body.id, 100);

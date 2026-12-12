@@ -45,7 +45,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
     const [posts, setPosts] = useState<MomentPost[]>([]);
     const [showCompose, setShowCompose] = useState(false);
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-    // 后台生图失败：弹一次弹窗提示，关掉即消失（同时多条失败只提示第一条）
+    // 後臺生圖失敗：彈一次彈窗提示，關掉即消失（同時多條失敗只提示第一條）
     const [photoFailureNotice, setPhotoFailureNotice] = useState<string | null>(null);
     const [coverUrl, setCoverUrl] = useState<string | null>(null);
     const coverInputRef = useRef<HTMLInputElement>(null);
@@ -301,7 +301,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
 
         const photoFailureHandler = (event: Event) => {
             const reason = (event as CustomEvent<{ message?: string }>).detail?.message;
-            setPhotoFailureNotice(prev => prev ?? (reason || "生图配置未启用或生成失败"));
+            setPhotoFailureNotice(prev => prev ?? (reason || "生圖配置未啟用或生成失敗"));
         };
         window.addEventListener(MOMENT_PHOTO_GENERATION_FAILED_EVENT, photoFailureHandler);
 
@@ -386,15 +386,15 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
             />
         )}
         <PageShell
-            title="动态"
+            title="動態"
             onBack={onCloseApp}
             rightAction={
                 <button
                     onClick={() => setShowCompose(true)}
                     className="page-back-btn"
-                    title="发布朋友圈"
+                    title="釋出朋友圈"
                     type="button"
-                    aria-label="发布朋友圈"
+                    aria-label="釋出朋友圈"
                 >
                     <svg width={22} height={22} viewBox="0 0 24 24" fill="none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" stroke="currentColor">
                         <rect x="2" y="6" width="20" height="14" rx="2" />
@@ -415,7 +415,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                     <button
                         type="button"
                         className="feed-comment-modal-backdrop"
-                        aria-label="关闭评论输入"
+                        aria-label="關閉評論輸入"
                         onClick={closeComposer}
                     />
                     <div
@@ -423,10 +423,10 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         data-ui="modal-dialog"
                         role="dialog"
                         aria-modal="true"
-                        aria-label={activeComposer.replyTo ? `回复 ${activeComposer.replyTo.name}` : "发表评论"}
+                        aria-label={activeComposer.replyTo ? `回覆 ${activeComposer.replyTo.name}` : "發表評論"}
                     >
                         <div className="feed-comment-modal-title">
-                            {activeComposer.replyTo ? `回复 ${activeComposer.replyTo.name}` : "发表评论"}
+                            {activeComposer.replyTo ? `回覆 ${activeComposer.replyTo.name}` : "發表評論"}
                         </div>
                         <textarea
                             ref={composerInputRef}
@@ -440,7 +440,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                                     closeComposer();
                                 }
                             }}
-                            placeholder={activeComposer.replyTo ? `回复 ${activeComposer.replyTo.name}` : "说点什么吧"}
+                            placeholder={activeComposer.replyTo ? `回覆 ${activeComposer.replyTo.name}` : "說點什麼吧"}
                             className="feed-comment-modal-input"
                         />
                         <div className="feed-comment-modal-actions">
@@ -457,7 +457,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                                 disabled={!composerText.trim()}
                                 onClick={submitComposer}
                             >
-                                发送
+                                傳送
                             </button>
                         </div>
                     </div>
@@ -510,9 +510,9 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         <div className="feed-profile-info flex flex-col gap-1 mt-3 ml-[6px] pointer-events-auto">
                             <span className="feed-profile-name ts-20 font-bold text-[var(--c-text-title)]">{userIdentity?.name ?? "我"}</span>
                             <div className="feed-profile-stats flex gap-4 ts-13 text-[var(--c-icon)] font-medium mt-[2px]">
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">128</strong> 关注</span>
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">12.4K</strong> 粉丝</span>
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">8.2M</strong> 获赞与收藏</span>
+                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">128</strong> 關注</span>
+                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">12.4K</strong> 粉絲</span>
+                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">8.2M</strong> 獲贊與收藏</span>
                             </div>
                             
                             {/* Signature */}
@@ -528,7 +528,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                                     />
                                 ) : (
                                     <span className="feed-profile-signature-text cursor-pointer ts-14 opacity-90 leading-[1.6]" onClick={() => setEditingSignature(true)}>
-                                        {signature || "编写你的个性签名..."}
+                                        {signature || "編寫你的個性簽名..."}
                                     </span>
                                 )}
                             </div>
@@ -542,14 +542,14 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         className="feed-notif-banner"
                         onClick={() => setShowNotifModal(true)}
                     >
-                        {unreadNotifs.length}条新评论/回复/点赞
+                        {unreadNotifs.length}條新評論/回覆/點贊
                     </button>
                 )}
 
                 {/* Posts list */}
                 {posts.length === 0 ? (
                     <div className="feed-empty-state py-10 text-center text-[var(--c-icon)] ts-14">
-                        还没有动态，发一条吧
+                        還沒有動態，發一條吧
                     </div>
                 ) : (
                     visiblePosts.map(post => (
@@ -570,7 +570,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                             className="chat-sys-msg chat-load-more-button"
                             onClick={handleLoadMorePosts}
                         >
-                            <span>查看更多动态</span>
+                            <span>檢視更多動態</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                 <polyline points="18 15 12 9 6 15" />
                             </svg>
@@ -582,11 +582,11 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
             {/* Delete confirm dialog */}
             {confirmDeleteId && (
                 <ConfirmDialog
-                    title="确定删除这条朋友圈吗？"
-                    message="删除后无法恢复，评论也会一并删除。"
+                    title="確定刪除這條朋友圈嗎？"
+                    message="刪除後無法恢復，評論也會一併刪除。"
                     icon={AlertCircle}
                     variant="danger"
-                    confirmLabel="删除"
+                    confirmLabel="刪除"
                     cancelLabel="取消"
                     onConfirm={handleDeleteConfirm}
                     onCancel={() => setConfirmDeleteId(null)}
@@ -597,16 +597,16 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
             {showNotifModal && (
                 <div className="modal-overlay" onClick={() => { setShowNotifModal(false); saveMomentsLastSeen(); setUnreadNotifs([]); }}>
                     <div className="modal-dialog" onClick={e => e.stopPropagation()} style={{ maxHeight: "60vh", overflow: "auto" }}>
-                        <div className="ts-16 font-semibold text-center text-[var(--c-text)] mb-3">新消息</div>
+                        <div className="ts-16 font-semibold text-center text-[var(--c-text)] mb-3">新訊息</div>
                         {unreadNotifs.length === 0 ? (
-                            <div className="ts-14 text-[var(--c-icon)] text-center py-4">暂无新消息</div>
+                            <div className="ts-14 text-[var(--c-icon)] text-center py-4">暫無新訊息</div>
                         ) : (
                             <div className="flex flex-col gap-3">
                                 {unreadNotifs.map((n, i) => (
                                     <div key={i} className="flex flex-col gap-1 px-1">
                                         <span className="ts-13 text-[var(--c-text)]">
                                             <span className="font-semibold">{n.authorName}</span>
-                                            {n.type === "comment" ? " 评论了你：" : n.type === "reply" ? " 回复了你：" : " 赞了你的朋友圈"}
+                                            {n.type === "comment" ? " 評論了你：" : n.type === "reply" ? " 回覆了你：" : " 讚了你的朋友圈"}
                                         </span>
                                         {n.content && <span className="ts-13 text-[var(--c-icon)] leading-relaxed">{n.content.slice(0, 100)}{n.content.length > 100 ? "..." : ""}</span>}
                                     </div>

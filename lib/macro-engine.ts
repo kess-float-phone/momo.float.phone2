@@ -166,12 +166,12 @@ export class MacroEngine {
         if (body === "characterWeekday") return this.characterWeekday || "\x00TRIM\x00";
         if (body === "customStickers") return this.customStickerNames || "\x00TRIM\x00";
         if (body === "stickerExample") return this.customStickerExample || "\x00TRIM\x00";
-        if (body === "musicLocal") return this.musicLocal || "无";
-        if (body === "musicCloud") return this.musicCloud || "无";
+        if (body === "musicLocal") return this.musicLocal || "無";
+        if (body === "musicCloud") return this.musicCloud || "無";
         if (body === "musicOnlineHint") return this.musicOnlineHint;
-        if (body === "currentSchedule" || body === "当前日程") return this.currentSchedule || "无";
-        if (body === "vnScenes") return this.vnScenes || "暂无";
-        if (body === "vnSprites") return this.vnSprites || "暂无";
+        if (body === "currentSchedule" || body === "當前日程") return this.currentSchedule || "無";
+        if (body === "vnScenes") return this.vnScenes || "暫無";
+        if (body === "vnSprites") return this.vnSprites || "暫無";
         if (body === "vnBeats") return this.vnBeats || "\x00TRIM\x00";
         if (body === "vnCurrentBeat") return this.vnCurrentBeat || "\x00TRIM\x00";
 
@@ -183,7 +183,7 @@ export class MacroEngine {
         if (body === "groupRoster") return this.groupRoster || "\x00TRIM\x00";
         if (body === "customAppRichMediaDirectives" || body === "customAppChatCapabilities") return this.customAppRichMediaDirectives || "\x00TRIM\x00";
         if (body === "chatBilingualInstruction") return this.chatBilingualInstruction || "\x00TRIM\x00";
-        // 状态区宏：空值直返空串而非 TRIM——TRIM 会吞掉相邻换行把上下行粘死，off 挡留空行更安全
+        // 狀態區宏：空值直返空串而非 TRIM——TRIM 會吞掉相鄰換行把上下行粘死，off 擋留空行更安全
         if (body === "statusRegionSection") return this.statusRegionSection;
         if (body === "statusRegionExampleLine") return this.statusRegionExampleLine;
         if (body === "statusRegionComposition") return this.statusRegionComposition;
@@ -206,43 +206,43 @@ export class MacroEngine {
         if (body === "chapterTitle") return this.chapterTitle || "\x00TRIM\x00";
         if (body === "chapterContent") return this.chapterContent || "\x00TRIM\x00";
         if (body === "annotationHistory") return this.annotationHistory || "\x00TRIM\x00";
-        if (body === "noteWallContext") return this.noteWallContext || "暂无便签";
-        if (body === "diaryEntryContext") return this.diaryEntryContext || "暂无日记";
-        if (body === "xiaohongshuFeedContext") return this.xiaohongshuFeedContext || "暂无小红书笔记";
-        if (body === "xiaohongshuUserPostContext") return this.xiaohongshuUserPostContext || "暂无用户小红书笔记";
-        if (body === "xiaohongshuCommentContext") return this.xiaohongshuCommentContext || "暂无小红书评论上下文";
-        if (body === "xiaohongshuMentionContext") return this.xiaohongshuMentionContext || "暂无小红书@上下文";
+        if (body === "noteWallContext") return this.noteWallContext || "暫無便籤";
+        if (body === "diaryEntryContext") return this.diaryEntryContext || "暫無日記";
+        if (body === "xiaohongshuFeedContext") return this.xiaohongshuFeedContext || "暫無小紅書筆記";
+        if (body === "xiaohongshuUserPostContext") return this.xiaohongshuUserPostContext || "暫無使用者小紅書筆記";
+        if (body === "xiaohongshuCommentContext") return this.xiaohongshuCommentContext || "暫無小紅書評論上下文";
+        if (body === "xiaohongshuMentionContext") return this.xiaohongshuMentionContext || "暫無小紅書@上下文";
         if (body === "interviewTheme") return this.interviewTheme || "\x00TRIM\x00";
         if (body === "interviewHostName") return this.interviewHostName || "主持人";
         if (body === "interviewGuests") return this.interviewGuests || this.charName || "\x00TRIM\x00";
         if (body === "interviewGuestCount") return this.interviewGuestCount || "1";
         if (body === "interviewCurrentGuest") return this.interviewCurrentGuest || this.charName || "\x00TRIM\x00";
-        if (body === "interviewOtherGuests") return this.interviewOtherGuests || "无";
+        if (body === "interviewOtherGuests") return this.interviewOtherGuests || "無";
         if (body === "interviewQuestion") return this.interviewQuestion || "\x00TRIM\x00";
-        if (body === "interviewTranscript") return this.interviewTranscript || "（暂无采访实录）";
+        if (body === "interviewTranscript") return this.interviewTranscript || "（暫無採訪實錄）";
         if (body === "interviewPhase") return this.interviewPhase || "\x00TRIM\x00";
         if (body === "interviewRound") return this.interviewRound || "1";
         if (body === "interviewUserAnswer") return this.interviewUserAnswer || "\x00TRIM\x00";
-        if (body === "interviewCharacterAnswerHistory") return this.interviewCharacterAnswerHistory || "（暂无）";
+        if (body === "interviewCharacterAnswerHistory") return this.interviewCharacterAnswerHistory || "（暫無）";
         if (body === "cocreateProjectContext") return this.cocreateProjectContext || "\x00TRIM\x00";
         if (body === "cocreateCurrentMode") return this.cocreateCurrentMode || "\x00TRIM\x00";
         if (body === "cocreateCurrentChapter") return this.cocreateCurrentChapter || "\x00TRIM\x00";
-        if (body === "cocreateChapterIndex") return this.cocreateChapterIndex || "暂无章节目录。";
-        if (body === "cocreateArchivedChapterContext") return this.cocreateArchivedChapterContext || "暂无已结束章节。";
-        if (body === "cocreateWriterNotebook") return this.cocreateWriterNotebook || "暂无笔记。";
+        if (body === "cocreateChapterIndex") return this.cocreateChapterIndex || "暫無章節目錄。";
+        if (body === "cocreateArchivedChapterContext") return this.cocreateArchivedChapterContext || "暫無已結束章節。";
+        if (body === "cocreateWriterNotebook") return this.cocreateWriterNotebook || "暫無筆記。";
 
-        // realCharacterList — 用户创建的其他角色名单（不含当前角色），供朋友圈等场景做"真实角色"判定
+        // realCharacterList — 使用者建立的其他角色名單（不含當前角色），供朋友圈等場景做"真實角色"判定
         if (body === "realCharacterList") {
             try {
-                // 延迟 require，避免模块加载期的存储访问与潜在循环依赖
+                // 延遲 require，避免模組載入期的儲存訪問與潛在迴圈依賴
                 // eslint-disable-next-line @typescript-eslint/no-require-imports
                 const { loadCharacters } = require("./character-storage") as typeof import("./character-storage");
                 const names = loadCharacters()
                     .map(c => (c.name || "").trim())
                     .filter(n => n && n !== this.charName);
-                return names.length ? names.join("、") : "（无）";
+                return names.length ? names.join("、") : "（無）";
             } catch {
-                return "（无）";
+                return "（無）";
             }
         }
 

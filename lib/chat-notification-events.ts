@@ -7,7 +7,7 @@ export type ChatMessageNoticeDetail = {
   senderName?: string;
   avatar?: string | null;
   isGroup?: boolean;
-  /** 提示音设置的“测试弹窗”：即使正在查看该会话也照样弹出横幅 */
+  /** 提示音設定的“測試彈窗”：即使正在檢視該會話也照樣彈出橫幅 */
   isTest?: boolean;
 };
 
@@ -20,7 +20,7 @@ export function dispatchChatMessageNotice(detail: ChatMessageNoticeDetail): void
   }));
 }
 
-// 打开联系人 tab 的「添加朋友」页并预载指定角色资料（名片点击添加）
+// 開啟聯絡人 tab 的「新增朋友」頁並預載指定角色資料（名片點選新增）
 export const CHAT_OPEN_ADD_CONTACT_EVENT = "ai-chat-open-add-contact";
 
 export function dispatchOpenAddContact(characterId: string): void {

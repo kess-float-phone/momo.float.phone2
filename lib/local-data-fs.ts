@@ -161,12 +161,12 @@ function parseSourcePath(path?: string): SourcePath | { kind: "missing"; message
     if (segments.length === 0) return { kind: "root" };
 
     const module = getModule(segments[0]);
-    if (!module) return { kind: "missing", message: `资料模块不存在：/${segments[0]}` };
+    if (!module) return { kind: "missing", message: `資料模組不存在：/${segments[0]}` };
     if (segments.length === 1) return { kind: "module", module };
 
     const sourceType = segments[1];
     if (sourceType !== "indexeddb" && sourceType !== "kv" && sourceType !== "localStorage") {
-        return { kind: "missing", message: `资料源不存在：/${segments[0]}/${sourceType}` };
+        return { kind: "missing", message: `資料源不存在：/${segments[0]}/${sourceType}` };
     }
     if (segments.length === 2) return { kind: "sourceRoot", module, sourceType };
 
@@ -175,7 +175,7 @@ function parseSourcePath(path?: string): SourcePath | { kind: "missing"; message
         const source = module.sources.find((item): item is IndexedDbSource =>
             item.type === "indexeddb" && item.dbName === dbName
         );
-        if (!source) return { kind: "missing", message: `IndexedDB 不在该模块中：${dbName}` };
+        if (!source) return { kind: "missing", message: `IndexedDB 不在該模組中：${dbName}` };
         if (segments.length === 3) return { kind: "indexeddb", module, source, dbName };
         return { kind: "indexeddbStore", module, source, dbName, storeName: segments[3] };
     }
@@ -184,12 +184,12 @@ function parseSourcePath(path?: string): SourcePath | { kind: "missing"; message
     const key = keyFromJsonFileName(fileName);
     if (sourceType === "kv") {
         const source = module.sources.find((item): item is KvSource => item.type === "kv" && matchesKey(key, item));
-        if (!source) return { kind: "missing", message: `KV 文件不在该模块中：${key}` };
+        if (!source) return { kind: "missing", message: `KV 檔案不在該模組中：${key}` };
         return { kind: "kvFile", module, source, key };
     }
 
     const source = module.sources.find((item): item is LocalStorageSource => item.type === "localStorage" && matchesKey(key, item));
-    if (!source) return { kind: "missing", message: `localStorage 文件不在该模块中：${key}` };
+    if (!source) return { kind: "missing", message: `localStorage 檔案不在該模組中：${key}` };
     return { kind: "localStorageFile", module, source, key };
 }
 
@@ -414,10 +414,10 @@ function formatFieldStats(
 
 async function readIndexedDbSample(path: Extract<SourcePath, { kind: "indexeddbStore" }>, sample: number): Promise<unknown[]> {
     const db = await openDb(path.dbName);
-    if (!db) throw new Error(`无法打开 IndexedDB：${path.dbName}`);
+    if (!db) throw new Error(`無法開啟 IndexedDB：${path.dbName}`);
     if (!Array.from(db.objectStoreNames).includes(path.storeName)) {
         db.close();
-        throw new Error(`对象仓库不存在：${path.storeName}`);
+        throw new Error(`物件倉庫不存在：${path.storeName}`);
     }
     try {
         const transaction = db.transaction(path.storeName, "readonly");
@@ -447,10 +447,10 @@ async function readIndexedDbStore(path: Extract<SourcePath, { kind: "indexeddbSt
     const offset = normalizeOffset(input.offset);
     const fields = normalizeFields(input);
     const db = await openDb(path.dbName);
-    if (!db) throw new Error(`无法打开 IndexedDB：${path.dbName}`);
+    if (!db) throw new Error(`無法開啟 IndexedDB：${path.dbName}`);
     if (!Array.from(db.objectStoreNames).includes(path.storeName)) {
         db.close();
-        throw new Error(`对象仓库不存在：${path.storeName}`);
+        throw new Error(`物件倉庫不存在：${path.storeName}`);
     }
 
     try {
@@ -505,7 +505,7 @@ function paginateArray(items: unknown[], limit: number, offset: number, fields: 
 }
 
 async function readKeyValueFile(kind: "kv" | "localStorage", key: string, raw: string | null, input: LocalDataReadInput) {
-    if (raw === null) throw new Error(`${kind} 文件不存在：${key}`);
+    if (raw === null) throw new Error(`${kind} 檔案不存在：${key}`);
     const parsed = tryParseJson(raw);
     const limit = normalizeLimit(input.limit);
     const offset = normalizeOffset(input.offset);
@@ -709,7 +709,7 @@ export async function listLocalDataDirectory(input: LocalDataListInput = {}): Pr
 
     if (path.kind === "indexeddb") {
         const db = await openDb(path.dbName);
-        if (!db) throw new Error(`无法打开 IndexedDB：${path.dbName}`);
+        if (!db) throw new Error(`無法開啟 IndexedDB：${path.dbName}`);
         try {
             const sourceStores = path.source.stores;
             const storeNames = Array.from(db.objectStoreNames)
@@ -772,19 +772,19 @@ export async function readLocalDataRecord(input: LocalDataRecordInput): Promise<
     const path = parseSourcePath(input.path);
     if (path.kind === "missing") throw new Error(path.message);
     if (path.kind !== "indexeddbStore") {
-        throw new Error("读取单条记录只支持 IndexedDB store 路径；KV/localStorage 请用读取资料文件。");
+        throw new Error("讀取單條記錄只支援 IndexedDB store 路徑；KV/localStorage 請用讀取資料檔案。");
     }
     const db = await openDb(path.dbName);
-    if (!db) throw new Error(`无法打开 IndexedDB：${path.dbName}`);
+    if (!db) throw new Error(`無法開啟 IndexedDB：${path.dbName}`);
     if (!Array.from(db.objectStoreNames).includes(path.storeName)) {
         db.close();
-        throw new Error(`对象仓库不存在：${path.storeName}`);
+        throw new Error(`物件倉庫不存在：${path.storeName}`);
     }
     const fields = normalizeFields(input);
     try {
         const transaction = db.transaction(path.storeName, "readonly");
         const value = await runRequest(transaction.objectStore(path.storeName).get(parseRecordKey(input.key)));
-        if (value === undefined) throw new Error(`记录不存在：${input.key}`);
+        if (value === undefined) throw new Error(`記錄不存在：${input.key}`);
         return {
             path: normalizePath(input.path),
             key: input.key,
@@ -808,16 +808,16 @@ export async function inspectLocalDataFields(input: LocalDataFieldsInput): Promi
     } else if (path.kind === "kvFile") {
         const records = await readKvRecords(path.source);
         const record = records.find(item => item.key === path.key);
-        if (!record) throw new Error(`KV 文件不存在：${path.key}`);
+        if (!record) throw new Error(`KV 檔案不存在：${path.key}`);
         const parsed = tryParseJson(record.value);
         sampleValues = Array.isArray(parsed) ? parsed.slice(0, sample) : [parsed];
     } else if (path.kind === "localStorageFile") {
         const raw = hasLocalStorage() ? window.localStorage.getItem(path.key) : null;
-        if (raw === null) throw new Error(`localStorage 文件不存在：${path.key}`);
+        if (raw === null) throw new Error(`localStorage 檔案不存在：${path.key}`);
         const parsed = tryParseJson(raw);
         sampleValues = Array.isArray(parsed) ? parsed.slice(0, sample) : [parsed];
     } else {
-        throw new Error("查看资料字段需要指定 KV/localStorage JSON 文件或 IndexedDB store 路径。");
+        throw new Error("檢視資料欄位需要指定 KV/localStorage JSON 檔案或 IndexedDB store 路徑。");
     }
 
     for (const value of sampleValues) collectFieldStats(value, stats);

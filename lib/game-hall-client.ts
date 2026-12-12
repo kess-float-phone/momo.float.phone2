@@ -21,7 +21,7 @@ async function fetchJson<T>(input: RequestInfo | URL, init?: RequestInit): Promi
     const response = await fetch(input, { ...init, credentials: "include", signal: controller.signal });
     return await readJson<T>(response);
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") throw new Error("请求超时，请检查 Supabase 网络连接。");
+    if (err instanceof DOMException && err.name === "AbortError") throw new Error("請求超時，請檢查 Supabase 網路連線。");
     throw err;
   } finally { window.clearTimeout(timeout); }
 }
@@ -39,7 +39,7 @@ export async function fetchGameHallTemplates(_userId?: string): Promise<GameTemp
 
 export async function fetchGameHallTemplate(gameId: string): Promise<GameTemplate> {
   const data = await fetchJson<GameHallMutationResponse>(`/api/game-hall/games?id=${encodeURIComponent(gameId)}`, { cache: "no-store" });
-  if (!data.game) throw new Error(data.error || "游戏详情加载失败");
+  if (!data.game) throw new Error(data.error || "遊戲詳情載入失敗");
   return data.game;
 }
 
@@ -50,12 +50,12 @@ export async function fetchInstalledGameHallTemplates(): Promise<GameTemplate[]>
 
 export async function publishGameTemplate(input: GameTemplate): Promise<GameTemplate> {
   const data = await fetchJson<GameHallMutationResponse>("/api/game-hall/games", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
-  if (!data.game) throw new Error(data.error || "游戏发布失败");
+  if (!data.game) throw new Error(data.error || "遊戲釋出失敗");
   return data.game;
 }
 export async function updateGameTemplate(input: GameTemplate): Promise<GameTemplate> {
   const data = await fetchJson<GameHallMutationResponse>("/api/game-hall/games", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
-  if (!data.game) throw new Error(data.error || "游戏修改失败");
+  if (!data.game) throw new Error(data.error || "遊戲修改失敗");
   return data.game;
 }
 export async function deleteGameTemplate(input: { id: string; authorId: string }): Promise<string> {
@@ -76,7 +76,7 @@ export async function fetchGameComments(gameId: string): Promise<GameComment[]> 
 }
 export async function postGameComment(input: { gameId: string; parentId?: string; authorId: string; authorName: string; authorAvatar: string; content: string }): Promise<{ comment: GameComment; commentCount: number }> {
   const data = await fetchJson<GameHallCommentsResponse>("/api/game-hall/comments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
-  if (!data.comment) throw new Error(data.error || "评论发布失败");
+  if (!data.comment) throw new Error(data.error || "評論釋出失敗");
   return { comment: data.comment, commentCount: Number(data.commentCount ?? 0) };
 }
 export async function deleteGameComment(input: { commentId: string }): Promise<{ gameId: string; deletedIds: string[]; commentCount: number }> {
@@ -86,6 +86,6 @@ export async function deleteGameComment(input: { commentId: string }): Promise<{
 export async function uploadGameHallAsset(input: { file: Blob; filename: string; kind: "cover" | "avatar" }): Promise<{ url: string; path: string }> {
   const formData = new FormData(); formData.append("file", input.file, input.filename); formData.append("kind", input.kind);
   const data = await fetchJson<GameHallAssetResponse>("/api/game-hall/assets", { method: "POST", body: formData });
-  if (!data.url) throw new Error(data.error || "图片上传失败");
+  if (!data.url) throw new Error(data.error || "圖片上傳失敗");
   return { url: data.url, path: data.path || "" };
 }

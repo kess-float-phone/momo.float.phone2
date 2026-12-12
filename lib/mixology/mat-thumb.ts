@@ -1,40 +1,40 @@
 "use client";
 
 // lib/mixology/mat-thumb.ts
-// 上架前把材料的自动封面拍成一张很小的 WebP 缩略图。
+// 上架前把材料的自動封面拍成一張很小的 WebP 縮圖。
 //
-// 为什么要拍图：大厅列表是全网共享一份 CDN 缓存的摘要，不下发 payload
-// （创作者的整卡源数据不做匿名裸发），所以列表里渲染不出小票/尾调的样子，
-// 只能退回图标占位。拍一张几 KB 的缩略图随条目上架，列表就有得看了——
-// 它随发布走 Storage 公开桶（哈希文件名 + 一年不可变），浏览器直连拉图，
-// 列表接口与 PostgREST 都不背这几个字节。
+// 為什麼要拍圖：大廳列表是全網共享一份 CDN 快取的摘要，不下發 payload
+// （創作者的整卡源資料不做匿名裸發），所以列表裡渲染不出小票/尾調的樣子，
+// 只能退回圖標占位。拍一張幾 KB 的縮圖隨條目上架，列表就有得看了——
+// 它隨釋出走 Storage 公開桶（雜湊檔名 + 一年不可變），瀏覽器直連拉圖，
+// 列表介面與 PostgREST 都不背這幾個位元組。
 //
-// 怎么拍：渲染代码本来就跑在无 same-origin 的沙盒 iframe 里，宿主读不到它的 DOM，
-// 所以让沙盒自己拍——把自己渲染完的 DOM 序列化进 SVG 的 foreignObject，
-// 画到 canvas 上再导出。整个过程在沙盒内部完成，宿主只收一张 dataURL。
+// 怎麼拍：渲染程式碼本來就跑在無 same-origin 的沙盒 iframe 裡，宿主讀不到它的 DOM，
+// 所以讓沙盒自己拍——把自己渲染完的 DOM 序列化進 SVG 的 foreignObject，
+// 畫到 canvas 上再匯出。整個過程在沙盒內部完成，宿主只收一張 dataURL。
 //
-// 拍不成就返回空串，条目照旧没有封面、列表退回图标——绝不因为拍图失败拦住上架。
+// 拍不成就返回空串，條目照舊沒有封面、列表退回圖示——絕不因為拍圖失敗攔住上架。
 
 import { buildMixTicketDoc } from "./ticket-doc";
 import { mixEncoreRenderHtml, type MixMaterial } from "./types";
 
 /**
- * 按手机宽度排版再降采样输出：直接用小宽度渲染会让排版和对局里看到的不一样。
- * 保留透明底（卡片自己的背景透上来更整体），代价是 WebP 只能走无损——
- * 实测带 alpha 时 quality 参数完全不起作用，所以省体积只能靠缩尺寸。
- * quality 留着给退化到 JPEG 的那条路用。
+ * 按手機寬度排版再降取樣輸出：直接用小寬度渲染會讓排版和對局裡看到的不一樣。
+ * 保留透明底（卡片自己的背景透上來更整體），代價是 WebP 只能走無損——
+ * 實測帶 alpha 時 quality 引數完全不起作用，所以省體積只能靠縮尺寸。
+ * quality 留著給退化到 JPEG 的那條路用。
  */
 const RENDER_W = 360;
 const MAX_W = 300;
 const MAX_H = 420;
 const QUALITY = 0.72;
-/** 拍出来大得离谱就不要了（渲染代码里塞了大图之类），别把这种东西传上去 */
+/** 拍出來大得離譜就不要了（渲染程式碼裡塞了大圖之類），別把這種東西傳上去 */
 const MAX_BYTES = 300 * 1024;
-/** 等渲染代码跑完再拍；到点还没回话就放弃 */
+/** 等渲染程式碼跑完再拍；到點還沒回話就放棄 */
 const SETTLE_MS = 420;
 const TIMEOUT_MS = 6_000;
 
-/** 这件材料有没有可拍的自动封面（与 mixMatHasAutoCover 的小票/尾调分支同口径） */
+/** 這件材料有沒有可拍的自動封面（與 mixMatHasAutoCover 的小票/尾調分支同口徑） */
 function thumbSource(material: MixMaterial): { html: string; raw: string } | null {
     if (material.kind === "ticket") {
         const html = material.renderHtml?.trim() ?? "";
@@ -45,14 +45,14 @@ function thumbSource(material: MixMaterial): { html: string; raw: string } | nul
         const html = mixEncoreRenderHtml(material).trim();
         if (!html) return null;
         const raw = material.previewRaw?.trim() ?? "";
-        // AI 供稿型没留示例数据就渲染不出内容，别拍一张空壳
+        // AI 供稿型沒留示例資料就渲染不出內容，別拍一張空殼
         if (material.contract?.trim() && !raw) return null;
         return { html, raw };
     }
     return null;
 }
 
-/** 沙盒内部的抓拍脚本：序列化自己 → SVG foreignObject → canvas → WebP */
+/** 沙盒內部的抓拍指令碼：序列化自己 → SVG foreignObject → canvas → WebP */
 function shotBridge(token: string): string {
     return `<script>(function(){
   var TOKEN=${JSON.stringify(token)};
@@ -66,11 +66,11 @@ function shotBridge(token: string): string {
   }
   function shoot(){
     try{
-      /* 折叠件保持收起状态原样拍：酒柜卡的实时缩样就是自然状态，两边长一个样。
-         自定义 JS 折叠（非 details）本来也展不开，干脆统一所见即渲染 */
+      /* 摺疊件保持收起狀態原樣拍：酒櫃卡的即時縮樣就是自然狀態，兩邊長一個樣。
+         自定義 JS 摺疊（非 details）本來也展不開，乾脆統一所見即渲染 */
       var w=Math.max(1,Math.ceil(document.documentElement.getBoundingClientRect().width||${RENDER_W}));
       var h=measure();
-      /* 脚本标签不必带进图里，去掉省体积（SVG 里本来也不执行） */
+      /* 指令碼標籤不必帶進圖裡，去掉省體積（SVG 裡本來也不執行） */
       var clone=document.documentElement.cloneNode(true);
       var s=clone.querySelectorAll("script");
       for(var i=0;i<s.length;i++){if(s[i].parentNode)s[i].parentNode.removeChild(s[i]);}
@@ -80,7 +80,7 @@ function shotBridge(token: string): string {
       var img=new Image();
       img.onload=function(){
         try{
-          /* 只按宽度缩放；太高的渲染裁掉下半截，不整体压成一根细条 */
+          /* 只按寬度縮放；太高的渲染裁掉下半截，不整體壓成一根細條 */
           var k=Math.min(1,${MAX_W}/w);
           var fullH=Math.max(1,Math.round(h*k));
           var cv=document.createElement("canvas");
@@ -88,7 +88,7 @@ function shotBridge(token: string): string {
           var cx=cv.getContext("2d");
           if(!cx){send("");return;}
           cx.drawImage(img,0,0,cv.width,fullH);
-          /* 外链图片会污染画布，导出这一步直接抛错——兜住，当作没拍成 */
+          /* 外鏈圖片會汙染畫布，匯出這一步直接拋錯——兜住，當作沒拍成 */
           var url=cv.toDataURL("image/webp",${QUALITY});
           if(url.indexOf("data:image/webp")!==0)url=cv.toDataURL("image/jpeg",${QUALITY});
           send(url);
@@ -98,15 +98,15 @@ function shotBridge(token: string): string {
       img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
     }catch(e){send("");}
   }
-  /* 等渲染代码把 DOM 画完（它可能在 load 之后才填内容），再多给一拍 */
+  /* 等渲染程式碼把 DOM 畫完（它可能在 load 之後才填內容），再多給一拍 */
   function go(){setTimeout(shoot,${SETTLE_MS});}
   if(document.readyState==="complete")go();else window.addEventListener("load",go);
 })();</` + `script>`;
 }
 
 /**
- * 拍一张缩略图。拿不到就返回空串（不是错误：调用方照常上架，只是没有封面）。
- * 只在浏览器里有意义；服务端渲染时直接返回空串。
+ * 拍一張縮圖。拿不到就返回空串（不是錯誤：呼叫方照常上架，只是沒有封面）。
+ * 只在瀏覽器裡有意義；服務端渲染時直接返回空串。
  */
 export async function captureMixMatThumb(material: MixMaterial): Promise<string> {
     if (typeof window === "undefined" || typeof document === "undefined") return "";
@@ -119,7 +119,7 @@ export async function captureMixMatThumb(material: MixMaterial): Promise<string>
         : doc + shotBridge(token);
 
     const frame = document.createElement("iframe");
-    // 离屏但不能 display:none —— 隐藏元素量不出尺寸，也画不出内容
+    // 離屏但不能 display:none —— 隱藏元素量不出尺寸，也畫不出內容
     frame.setAttribute("sandbox", "allow-scripts");
     frame.setAttribute("aria-hidden", "true");
     frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${RENDER_W}px;height:${MAX_H}px;border:0;opacity:0;pointer-events:none`;
@@ -140,7 +140,7 @@ export async function captureMixMatThumb(material: MixMaterial): Promise<string>
             const data = event.data as Record<string, unknown> | null;
             if (!data || data.source !== "mix-mat-thumb" || data.token !== token) return;
             const url = typeof data.url === "string" ? data.url : "";
-            // dataURL 的 base64 大约是原始字节的 4/3
+            // dataURL 的 base64 大約是原始位元組的 4/3
             finish(url.length * 3 / 4 > MAX_BYTES ? "" : url);
         };
         const timer = window.setTimeout(() => finish(""), TIMEOUT_MS);

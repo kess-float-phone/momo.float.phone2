@@ -4,11 +4,11 @@ import { tripoFetch } from "../proxy-fetch";
 const BASE = "https://api.tripo3d.ai/v2/openapi";
 
 /**
- * 角色化身动画链：rig（自动绑骨）→ retarget（套预置动画）。
- * 两步各自是一个 Tripo 任务，客户端分别轮询 status 路由。
+ * 角色化身動畫鏈：rig（自動綁骨）→ retarget（套預置動畫）。
+ * 兩步各自是一個 Tripo 任務，客戶端分別輪詢 status 路由。
  * body: { mode: "rig" | "retarget", taskId, apiKey, animation? }
- *  - rig:      taskId = 基础模型的生成任务 id
- *  - retarget: taskId = rig 任务 id，animation 如 "preset:walk"
+ *  - rig:      taskId = 基礎模型的生成任務 id
+ *  - retarget: taskId = rig 任務 id，animation 如 "preset:walk"
  */
 export async function POST(req: NextRequest) {
   try {
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     const data = await res.json();
     if (!data.data?.task_id) {
       return NextResponse.json(
-        { error: data.message ? `动画任务创建失败：${data.message}` : "动画任务创建失败", detail: data },
+        { error: data.message ? `動畫任務建立失敗：${data.message}` : "動畫任務建立失敗", detail: data },
         { status: 502 },
       );
     }

@@ -3,13 +3,13 @@
 import { GLASS_ICONS } from "./glass-icon-data";
 
 /**
- * 玻璃图标（Nucleo glass 套装，授权见 NOTICE）。
+ * 玻璃圖示（Nucleo glass 套裝，授權見 NOTICE）。
  *
- * SVG 直接内联，不走 /public 静态资源：原先 29 个图标是 29 个独立请求，进页面那一刻才开始下载，
- * 于是图标一个个往外蹦；内联后跟页面代码一起到，零额外请求。
- * 颜色已按各入口的强调色烘进 SVG 渐变里，不需要 currentColor。
+ * SVG 直接內聯，不走 /public 靜態資源：原先 29 個圖示是 29 個獨立請求，進頁面那一刻才開始下載，
+ * 於是圖示一個個往外蹦；內聯後跟頁面程式碼一起到，零額外請求。
+ * 顏色已按各入口的強調色烘進 SVG 漸變裡，不需要 currentColor。
  *
- * 内容来自构建期生成的常量表（scripts/build-glass-icons.mjs），非用户输入，故 innerHTML 安全。
+ * 內容來自構建期生成的常量表（scripts/build-glass-icons.mjs），非使用者輸入，故 innerHTML 安全。
  */
 export function GlassIcon({ name, className }: { name: string; className?: string }) {
   const markup = GLASS_ICONS[name];

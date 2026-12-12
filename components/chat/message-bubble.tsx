@@ -16,8 +16,8 @@ import { isInvisibleOrWhitespaceOnly } from "@/lib/rich-message-parser";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
-// CommonMark 的 flanking 规则会让 **「加粗」** 这类紧贴全角标点的写法解析失败
-// （** 后跟标点时要求前面是空格/标点，中文里前面通常是汉字），中文消息大量中招。
+// CommonMark 的 flanking 規則會讓 **「加粗」** 這類緊貼全形標點的寫法解析失敗
+// （** 後跟標點時要求前面是空格/標點，中文裡前面通常是漢字），中文訊息大量中招。
 import remarkCjkFriendly from "remark-cjk-friendly";
 import remarkBreaks from "remark-breaks";
 import { createPortal } from "react-dom";
@@ -49,7 +49,7 @@ interface MessageBubbleProps {
     defaultTranslationExpanded?: boolean;
 }
 
-/** 聊天插件自定义消息气泡：把裸 DOM 容器交给注册了该 kind 的插件渲染 */
+/** 聊天外掛自定義訊息氣泡：把裸 DOM 容器交給註冊了該 kind 的外掛渲染 */
 function PluginKindBubble({ msg, kind }: { msg: ChatMessage; kind: string }) {
     const containerRef = useRef<HTMLDivElement>(null);
     const [slotVersion, setSlotVersion] = useState(0);
@@ -68,7 +68,7 @@ function PluginKindBubble({ msg, kind }: { msg: ChatMessage; kind: string }) {
         let cleanup: (() => void) | void;
         try {
             cleanup = registration.renderer(el, msg);
-        } catch { /* 渲染失败按占位处理 */ }
+        } catch { /* 渲染失敗按佔位處理 */ }
         return () => {
             try { if (typeof cleanup === "function") cleanup(); } catch { /* ignore */ }
             el.replaceChildren();
@@ -79,7 +79,7 @@ function PluginKindBubble({ msg, kind }: { msg: ChatMessage; kind: string }) {
     if (!registration) {
         return (
             <div className="bubble bubble-text opacity-60">
-                <span className="ts-12">[插件消息：{kind}]（对应插件未启用）</span>
+                <span className="ts-12">[外掛訊息：{kind}]（對應外掛未啟用）</span>
             </div>
         );
     }
@@ -127,7 +127,7 @@ export const MessageBubble = memo(function MessageBubble({ msg, onUpdate, charNa
         case "meeting_invite":
             return <MeetingInviteBubble msg={msg} charName={charName} onAction={onMeetingInviteAction} />;
         default: {
-            // 聊天插件自定义消息类型：mediaType = "plugin:<kind>"，由注册插件渲染
+            // 聊天外掛自定義訊息型別：mediaType = "plugin:<kind>"，由註冊外掛渲染
             if (msg.mediaType?.startsWith("plugin:")) {
                 return <PluginKindBubble msg={msg} kind={msg.mediaType.slice("plugin:".length)} />;
             }
@@ -182,22 +182,22 @@ function MeetingInviteBubble({
     const status = msg.mediaData?.meetingInviteStatus || "pending";
     const config = resolveMeetingInviteCardConfig(loadChatAppSettings());
     const inviter = msg.mediaData?.meetingInviteCharacterName || charName || "他";
-    const title = msg.mediaData?.meetingInviteTitle || `${inviter}想邀请你见面，是否同意？`;
-    const description = msg.mediaData?.meetingInviteDescription || "同意后会自动建立新的剧情分线，并从这次见面开始。";
-    const acceptResponse = msg.mediaData?.meetingInviteAcceptResponse || "已同意，正在进入见面剧情";
-    const declineResponse = msg.mediaData?.meetingInviteDeclineResponse || "已选择不见面";
+    const title = msg.mediaData?.meetingInviteTitle || `${inviter}想邀請你見面，是否同意？`;
+    const description = msg.mediaData?.meetingInviteDescription || "同意後會自動建立新的劇情分線，並從這次見面開始。";
+    const acceptResponse = msg.mediaData?.meetingInviteAcceptResponse || "已同意，正在進入見面劇情";
+    const declineResponse = msg.mediaData?.meetingInviteDeclineResponse || "已選擇不見面";
     const resolvedLabel = status === "accepted" ? acceptResponse : declineResponse;
     const storedRaw = msg.mediaData?.meetingInviteRaw?.trim();
     const raw = [
         storedRaw || [
-            `邀请人=${inviter}`,
-            `标题=${title}`,
-            `说明=${description}`,
-            `同意反应=${acceptResponse}`,
-            `拒绝反应=${declineResponse}`,
+            `邀請人=${inviter}`,
+            `標題=${title}`,
+            `說明=${description}`,
+            `同意反應=${acceptResponse}`,
+            `拒絕反應=${declineResponse}`,
         ].join("\n"),
-        `状态=${status}`,
-    ].join("\n").replace(/^状态\s*[=：:].*$/gm, "").replace(/\n{2,}/g, "\n").trim() + `\n状态=${status}`;
+        `狀態=${status}`,
+    ].join("\n").replace(/^狀態\s*[=：:].*$/gm, "").replace(/\n{2,}/g, "\n").trim() + `\n狀態=${status}`;
     if (config.mode === "custom" && config.renderHtml.trim()) {
         return (
             <section className="meeting-invite-custom-card" style={{ width: 250, maxWidth: "72vw" }}>
@@ -205,7 +205,7 @@ function MeetingInviteBubble({
                     html={config.renderHtml}
                     raw={raw}
                     kind="meeting"
-                    title="邀请见面卡片"
+                    title="邀請見面卡片"
                     onAction={(action) => onAction?.(msg, action)}
                 />
             </section>
@@ -219,7 +219,7 @@ function MeetingInviteBubble({
             <p className="meeting-invite-desc">{description}</p>
             {status === "pending" ? (
                 <div className="meeting-invite-actions">
-                    <button type="button" className="meeting-invite-decline" onClick={() => onAction?.(msg, "decline")}>不同意（不要见面）</button>
+                    <button type="button" className="meeting-invite-decline" onClick={() => onAction?.(msg, "decline")}>不同意（不要見面）</button>
                     <button type="button" className="meeting-invite-accept" onClick={() => onAction?.(msg, "accept")}>同意</button>
                 </div>
             ) : (
@@ -260,14 +260,14 @@ function splitChatContent(text: string): { type: "md" | "html"; content: string 
 
 export function normalizeTextBubbleContent(content: string): string {
     const cleaned = content
-        .replace(/\[音乐(?:分享)?(?:[：:][^\]]*)?\]/g, "")
+        .replace(/\[音樂(?:分享)?(?:[：:][^\]]*)?\]/g, "")
         .replace(/\[[^\]]+拍了拍[^\]]+\]/g, "")
-        .replace(/\[[^\]]*?(?:获取指令|获取工具)[:：][^\]]*\]/g, "")
-        .replace(/\[[^\]]*?(?:执行动作|工具调用)[:：][^\]]*?[（(][\s\S]*?[)）]\]/g, "")
+        .replace(/\[[^\]]*?(?:獲取指令|獲取工具)[:：][^\]]*\]/g, "")
+        .replace(/\[[^\]]*?(?:執行動作|工具呼叫)[:：][^\]]*?[（(][\s\S]*?[)）]\]/g, "")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
-    // 只剩零宽字符/BOM 等不可见内容时按空处理，否则会渲染出一个空气泡
-    //（也让历史脏数据在显示层直接被隐藏）
+    // 只剩零寬字元/BOM 等不可見內容時按空處理，否則會渲染出一個空氣泡
+    //（也讓歷史髒資料在顯示層直接被隱藏）
     return isInvisibleOrWhitespaceOnly(cleaned) ? "" : cleaned;
 }
 
@@ -350,9 +350,9 @@ function buildChatHtmlDocument(html: string, inline = false): string {
                 var t=e.target.closest("[data-action]");
                 if(t){e.preventDefault();window.parent.postMessage({type:"_chat_action",text:t.getAttribute("data-action")},"*")}
             },true);`;
-    // 只量 body，绝不掺 documentElement.scrollHeight：后者至少等于 iframe 视口高，
-    // 而视口高就是父层刚设下去的 iframe 高度——量到的是自己，于是高度只涨不缩，
-    // 内容收起后卡片底下会留一大片空白。body 的高度是内容撑出来的，可涨可缩。
+    // 只量 body，絕不摻 documentElement.scrollHeight：後者至少等於 iframe 視口高，
+    // 而視口高就是父層剛設下去的 iframe 高度——量到的是自己，於是高度只漲不縮，
+    // 內容收起後卡片底下會留一大片空白。body 的高度是內容撐出來的，可漲可縮。
     const resize = inline ? `
             var n=0;
             var send=function(){
@@ -416,7 +416,7 @@ function ChatHtmlInlineFrame({
                 ref={iframeRef}
                 className="chat-html-inline-frame"
                 srcDoc={srcDoc}
-                title="AI 生成互动内容"
+                title="AI 生成互動內容"
                 style={{ height }}
             />
             {allowFullscreen ? (
@@ -428,8 +428,8 @@ function ChatHtmlInlineFrame({
                         e.stopPropagation();
                         setExpanded(true);
                     }}
-                    aria-label="全屏查看"
-                    title="全屏查看"
+                    aria-label="全屏檢視"
+                    title="全屏檢視"
                 >
                     <Maximize2 size={14} aria-hidden="true" />
                 </button>
@@ -464,8 +464,8 @@ function mapMarkdownOutsideCode(text: string, mapper: (segment: string) => strin
 }
 
 /**
- * 浏览器无法直接打开的支付类 scheme（微信 Native 扫码付、支付宝等）。
- * 命中后在气泡里渲染 ScanPayCard（二维码 + 在钱包中打开 + 复制），并从正文里剥掉这串。
+ * 瀏覽器無法直接開啟的支付類 scheme（微信 Native 掃碼付、支付寶等）。
+ * 命中後在氣泡裡渲染 ScanPayCard（二維碼 + 在錢包中開啟 + 複製），並從正文裡剝掉這串。
  */
 const PAY_SCHEME_RE = /(?:weixin|wechat|alipays|alipay):\/\/[^\s<>"'`)\]，。！？、；]+/gi;
 
@@ -479,19 +479,19 @@ function extractPaySchemeUrls(text: string): string[] {
 }
 
 function stripPaySchemeUrls(text: string): string {
-    // 连同包裹的反引号（行内代码）一起剥掉，避免残留 ``
+    // 連同包裹的反引號（行內程式碼）一起剝掉，避免殘留 ``
     return text
         .replace(/`*\s*(?:weixin|wechat|alipays|alipay):\/\/[^\s<>"'`)\]，。！？、；]+\s*`*/gi, "")
         .replace(/[ \t]{2,}/g, " ");
 }
 
 /**
- * 台词包裹：渲染前把引号内的对话包进 <q> 标签，
- * 让自定义 CSS 可以用 `q { ... }` 单独给台词上样式。
- * - 只处理代码块/行内代码之外的文本
- * - 跳过 HTML 标签内部，避免命中属性里的引号
- * - 支持中文弯引号 “…”、直角引号 「…」、英文直引号 "…"（同一行内成对才包）
- * - 默认无视觉变化（chat.css 已关掉 q 的浏览器默认引号），仅当用户 CSS 写了 q {} 才生效
+ * 臺詞包裹：渲染前把引號內的對話包進 <q> 標籤，
+ * 讓自定義 CSS 可以用 `q { ... }` 單獨給臺詞上樣式。
+ * - 只處理程式碼塊/行內程式碼之外的文本
+ * - 跳過 HTML 標籤內部，避免命中屬性裡的引號
+ * - 支援中文彎引號 “…”、直角引號 「…」、英文直引號 "…"（同一行內成對才包）
+ * - 預設無視覺變化（chat.css 已關掉 q 的瀏覽器預設引號），僅當用戶 CSS 寫了 q {} 才生效
  */
 function wrapQuotedDialogue(text: string): string {
     return mapMarkdownOutsideCode(text, segment =>
@@ -573,11 +573,11 @@ function MarkdownTextContent({
         return () => el.removeEventListener("click", handler, true);
     }, [onActionSelect]);
 
-    // Strip [音乐:xxx] and tool tags, collapse newlines
+    // Strip [音樂:xxx] and tool tags, collapse newlines
     const cleaned = normalizeTextBubbleContent(content);
     if (!cleaned) return null;
 
-    // 支付类 scheme（微信扫码付 / 支付宝等）→ 渲染成支付卡片，从正文剥离原始串
+    // 支付類 scheme（微信掃碼付 / 支付寶等）→ 渲染成支付卡片，從正文剝離原始串
     const payUrls = extractPaySchemeUrls(cleaned);
 
     // Auto-detect rich HTML (with <script> + <style>) that wasn't wrapped in ```html
@@ -740,7 +740,7 @@ function RedPacketBubble({ msg, charName, userName, groupSize, onShowDetail }: {
                 <div className="ts-32 shrink-0">🧧</div>
                 <div className="flex-1 min-w-0">
                     <div className="text-white ts-15 font-medium">
-                        {d?.label || "恭喜发财，大吉大利"}
+                        {d?.label || "恭喜發財，大吉大利"}
                     </div>
                     {userShare != null && (
                         <div className="ts-20 font-bold mt-1 ui-text-white-85">¥{userShare.toFixed(2)}</div>
@@ -749,9 +749,9 @@ function RedPacketBubble({ msg, charName, userName, groupSize, onShowDetail }: {
                 </div>
             </div>
             <div className="ui-media-footer px-4 py-1.5 ts-11" {...(isDeclined ? { "data-status": "declined" } : {})}>
-                <span>微信红包</span>
+                <span>微信紅包</span>
                 {totalRecipients > 1 && claimedBy.length > 0 && (
-                    <span className="ml-1 opacity-70">· {claimedBy.length}/{totalRecipients}已领取</span>
+                    <span className="ml-1 opacity-70">· {claimedBy.length}/{totalRecipients}已領取</span>
                 )}
             </div>
         </div>
@@ -781,17 +781,17 @@ function TransferBubble({ msg, charName, userName, onShowDetail }: {
                 <div className="ts-28 shrink-0">💰</div>
                 <div className="flex-1">
                     <div className="text-white ts-24 font-bold">¥{d?.amount?.toFixed(2)}</div>
-                    <div className="ts-13 mt-0.5 ui-text-white-85">{d?.label || "转账"}</div>
+                    <div className="ts-13 mt-0.5 ui-text-white-85">{d?.label || "轉賬"}</div>
                 </div>
             </div>
             {d?.recipientName && (
-                <div className={`px-4 py-1 ts-12 ui-text-white-70 ${bgClass}`}>转给 {d.recipientName}</div>
+                <div className={`px-4 py-1 ts-12 ui-text-white-70 ${bgClass}`}>轉給 {d.recipientName}</div>
             )}
             <div
                 className="ui-media-footer px-4 py-2 ts-12 flex justify-between items-center"
                 {...(isDeclined ? { "data-status": "declined" } : {})}
             >
-                <span>微信转账</span>
+                <span>微信轉賬</span>
                 {isReceived && <span>已收款</span>}
                 {isDeclined && <span>已退回</span>}
             </div>
@@ -809,12 +809,12 @@ function PaymentRequestBubble({ msg, charName, userName, onShowDetail }: {
     const status = d?.status;
     const isPaid = status === "paid";
     const isDeclined = status === "declined";
-    const requester = msg.role === "user" ? (userName || "你") : (msg.senderName || charName || "对方");
+    const requester = msg.role === "user" ? (userName || "你") : (msg.senderName || charName || "對方");
     const amount = typeof d?.amount === "number" ? d.amount.toFixed(2) : d?.paymentRequestAmountLabel || "0.00";
     const itemsText = d?.paymentRequestItemsText || (d?.paymentRequestItems || [])
         .map(item => `${item.title}/${item.detail}/${item.priceLabel}/${item.quantityLabel}`)
         .join("; ");
-    const statusText = isPaid ? "已代付" : isDeclined ? "已拒绝" : "待代付";
+    const statusText = isPaid ? "已代付" : isDeclined ? "已拒絕" : "待代付";
 
     return (
         <div
@@ -826,16 +826,16 @@ function PaymentRequestBubble({ msg, charName, userName, onShowDetail }: {
                     <ReceiptText size={22} strokeWidth={2.2} />
                 </div>
                 <div className="flex-1 min-w-0">
-                    <div className="text-white ts-12 ui-text-white-85">{requester}发起代付请求</div>
+                    <div className="text-white ts-12 ui-text-white-85">{requester}發起代付請求</div>
                     <div className="text-white ts-24 font-bold mt-1">¥{amount}</div>
-                    <div className="ts-12 mt-1 ui-text-white-85 line-clamp-2">{itemsText || "商品订单"}</div>
+                    <div className="ts-12 mt-1 ui-text-white-85 line-clamp-2">{itemsText || "商品訂單"}</div>
                 </div>
             </div>
             <div
                 className="ui-media-footer px-4 py-2 ts-12 flex justify-between items-center"
                 {...(isDeclined ? { "data-status": "declined" } : {})}
             >
-                <span>代付请求</span>
+                <span>代付請求</span>
                 <span>{statusText}</span>
             </div>
         </div>
@@ -1073,10 +1073,10 @@ function normalizeAppCardLayout(value: unknown): NormalizedAppCardLayout {
     };
 }
 
-// ── Contact card（推荐联系人名片） ─────────────────────────────
-// 三态：已好友（角标，点击开会话）/ 已建档未添加（点击跳添加页）/
-// 未建档（点击进入现场生成档案流程——AI 幻觉转建档）。
-// 名字实时按推荐人同世界解析，建档后所有同名旧名片自动可添加。
+// ── Contact card（推薦聯絡人名片） ─────────────────────────────
+// 三態：已好友（角標，點選開會話）/ 已建檔未新增（點選跳新增頁）/
+// 未建檔（點選進入現場生成檔案流程——AI 幻覺轉建檔）。
+// 名字即時按推薦人同世界解析，建檔後所有同名舊名片自動可新增。
 
 function ContactCardBubble({ msg, characterId }: { msg: ChatMessage; characterId?: string }) {
     const contactName = msg.mediaData?.contactCardName || msg.mediaData?.label || "";
@@ -1085,12 +1085,12 @@ function ContactCardBubble({ msg, characterId }: { msg: ChatMessage; characterId
 
     const resolved = useMemo(
         () => (characterId && contactName ? resolveContactCard(characterId, contactName) : { character: null, isContact: false }),
-        // resolveTick：建档完成后强制重新解析
+        // resolveTick：建檔完成後強制重新解析
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [characterId, contactName, resolveTick],
     );
     const recommenderName = useMemo(
-        () => loadCharacters().find(c => c.id === characterId)?.name || "对方",
+        () => loadCharacters().find(c => c.id === characterId)?.name || "對方",
         [characterId],
     );
 
@@ -1098,13 +1098,13 @@ function ContactCardBubble({ msg, characterId }: { msg: ChatMessage; characterId
         e.stopPropagation();
         if (!contactName) return;
         if (resolved.character && resolved.isContact) {
-            // 已是好友：直接打开与 TA 的会话
+            // 已是好友：直接開啟與 TA 的會話
             const session = createOrGetSession(resolved.character.id);
             window.dispatchEvent(new CustomEvent(CHAT_OPEN_SESSION_EVENT, { detail: { sessionId: session.id } }));
             return;
         }
         if (resolved.character) {
-            // 已建档未添加：跳「添加朋友」页并预载资料
+            // 已建檔未新增：跳「新增朋友」頁並預載資料
             dispatchOpenAddContact(resolved.character.id);
             return;
         }
@@ -1121,16 +1121,16 @@ function ContactCardBubble({ msg, characterId }: { msg: ChatMessage; characterId
                             : <CharAvatarFallbackInline name={contactName} />}
                     </div>
                     <div className="chat-contact-card-info">
-                        <div className="chat-contact-card-name">{contactName || "联系人"}</div>
+                        <div className="chat-contact-card-name">{contactName || "聯絡人"}</div>
                         <div className="chat-contact-card-sub">
                             {resolved.character
-                                ? `微信号: ${resolved.character.wechatID || resolved.character.id.slice(0, 10)}`
-                                : "点击查看"}
+                                ? `微訊號: ${resolved.character.wechatID || resolved.character.id.slice(0, 10)}`
+                                : "點選檢視"}
                         </div>
                     </div>
-                    {resolved.isContact && <span className="chat-contact-card-badge">已添加</span>}
+                    {resolved.isContact && <span className="chat-contact-card-badge">已新增</span>}
                 </div>
-                <div className="chat-contact-card-footer">个人名片</div>
+                <div className="chat-contact-card-footer">個人名片</div>
             </div>
             {showGenerateFlow && characterId && typeof document !== "undefined" && createPortal(
                 <ContactCardGenerateFlow
@@ -1148,7 +1148,7 @@ function ContactCardBubble({ msg, characterId }: { msg: ChatMessage; characterId
     );
 }
 
-/** 无头像时的首字占位（名片专用，避免依赖其它气泡的 fallback 组件） */
+/** 無頭像時的首字佔位（名片專用，避免依賴其它氣泡的 fallback 元件） */
 function CharAvatarFallbackInline({ name }: { name: string }) {
     return (
         <div className="chat-contact-card-avatar-fallback">
@@ -1161,9 +1161,9 @@ function CharAvatarFallbackInline({ name }: { name: string }) {
 
 function GiftBubble({ msg }: { msg: ChatMessage }) {
     const d = msg.mediaData;
-    const title = d?.giftName || d?.label || "礼物";
+    const title = d?.giftName || d?.label || "禮物";
     const recipient = d?.recipientName;
-    const merchant = d?.giftMerchantLabel || "购物订单";
+    const merchant = d?.giftMerchantLabel || "購物訂單";
     const serial = (d?.shoppingGiftId || d?.giftOrderId || msg.id || "gift")
         .replace(/[^a-z0-9]/gi, "")
         .slice(-6)
@@ -1203,11 +1203,11 @@ function GiftBubble({ msg }: { msg: ChatMessage }) {
 
                     <div className="chat-gift-card-grid mt-5 grid grid-cols-2 gap-x-4 gap-y-3">
                         {recipient && (
-                            <GiftInfoCell label="收礼人" value={recipient} strong />
+                            <GiftInfoCell label="收禮人" value={recipient} strong />
                         )}
-                        <GiftInfoCell label="编号" value={`G-${serial}`} />
-                        <GiftInfoCell label="来源" value={merchant} />
-                        <GiftInfoCell label="礼物值" value={d?.giftPriceLabel || "心意礼物"} />
+                        <GiftInfoCell label="編號" value={`G-${serial}`} />
+                        <GiftInfoCell label="來源" value={merchant} />
+                        <GiftInfoCell label="禮物值" value={d?.giftPriceLabel || "心意禮物"} />
                         {sentLabel && <GiftInfoCell label="送出" value={sentLabel} />}
                     </div>
 
@@ -1273,14 +1273,14 @@ function GeneratedImagePromptDialog({
         >
             <div className="modal-dialog chat-generated-image-prompt-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                 <div className="modal-header" data-ui="modal-header">
-                    <h3 className="modal-title">重新生成图片</h3>
+                    <h3 className="modal-title">重新生成圖片</h3>
                 </div>
                 <div className="modal-body chat-generated-image-prompt-body" data-ui="modal-body">
                     <textarea
                         className="ui-textarea chat-generated-image-prompt-textarea"
                         value={value}
                         onChange={e => onChange(e.target.value)}
-                        placeholder="输入图片提示词"
+                        placeholder="輸入圖片提示詞"
                         disabled={busy}
                     />
                     {hasReferenceImage ? (
@@ -1291,10 +1291,10 @@ function GeneratedImagePromptDialog({
                                 disabled={busy}
                             onChange={e => onUseReferenceImageChange(e.target.checked)}
                             />
-                            <span>使用角色参考图（角色出镜）</span>
+                            <span>使用角色參考圖（角色出鏡）</span>
                         </label>
                     ) : (
-                        <div className="chat-generated-image-prompt-empty-hint">该角色未配置参考图</div>
+                        <div className="chat-generated-image-prompt-empty-hint">該角色未配置參考圖</div>
                     )}
                     {error && <div className="chat-generated-image-retry-error">{error}</div>}
                 </div>
@@ -1325,14 +1325,14 @@ function ImageBubble({
     const d = msg.mediaData;
     const label = d?.label || "照片";
     const rawUrl = msg.mediaUrl || "";
-    // 媒体维护压缩后 mediaUrl 是 media-store:// 引用，直接当 <img src> 会裂图，
-    // 与 MediaFileBubble 相同：先解析为 object URL 再渲染。
+    // 媒體維護壓縮後 mediaUrl 是 media-store:// 引用，直接當 <img src> 會裂圖，
+    // 與 MediaFileBubble 相同：先解析為 object URL 再渲染。
     const [resolvedUrl, setResolvedUrl] = useState<string>(isMediaStoreRef(rawUrl) ? "" : rawUrl);
     const [refExpired, setRefExpired] = useState(false);
     const [showPromptEditor, setShowPromptEditor] = useState(false);
     const [promptDraft, setPromptDraft] = useState("");
     const [regenerating, setRegenerating] = useState(false);
-    // retryError 只用于提示词弹窗内的即时校验；生成失败改用一次性弹窗，不再挂红字
+    // retryError 只用於提示詞彈窗內的即時校驗；生成失敗改用一次性彈窗，不再掛紅字
     const [retryError, setRetryError] = useState("");
     const [failureNotice, setFailureNotice] = useState("");
     const isPending = regenerating || (!resolvedUrl && d?.imageGenerationStatus === "pending");
@@ -1368,7 +1368,7 @@ function ImageBubble({
     const handleRetry = useCallback(() => {
         const nextDescription = promptDraft.trim();
         if (!nextDescription) {
-            setRetryError("提示词不能为空");
+            setRetryError("提示詞不能為空");
             return;
         }
         const latestHasRef = hasCharacterReferenceImage(characterId);
@@ -1396,7 +1396,7 @@ function ImageBubble({
             });
     }, [characterId, msg, onUpdate, promptDraft, useReferenceDraft]);
 
-    // 预览层与提示词对话框：图片正常/失败占位两种形态共用（操作按钮统一收在点开后的预览层里）
+    // 預覽層與提示詞對話方塊：圖片正常/失敗佔位兩種形態共用（操作按鈕統一收在點開後的預覽層裡）
     const previewAndDialog = (
         <>
             {showPreview && (
@@ -1447,7 +1447,7 @@ function ImageBubble({
             </>
         );
     }
-    // media-store 引用解析中：占个位，避免闪一下重试卡
+    // media-store 引用解析中：佔個位，避免閃一下重試卡
     if (isMediaStoreRef(rawUrl) && !refExpired) {
         return <div className="chat-photo-card w-[180px] aspect-square rounded-none" />;
     }
@@ -1459,7 +1459,7 @@ function ImageBubble({
                         <span className="chat-photo-card-loader-orbit" />
                         <span className="chat-photo-card-loader-core" />
                     </div>
-                    <div className="chat-photo-card-pending-text">图片接收中...</div>
+                    <div className="chat-photo-card-pending-text">圖片接收中...</div>
                 </div>
             </div>
         );
@@ -1512,7 +1512,7 @@ function LocationBubble({ msg }: { msg: ChatMessage }) {
 
 // ── Poke ─────────────────────────────
 
-// 骰子点位：3x3 宫格（0-8）中每个点数要点亮的格子
+// 骰子點位：3x3 宮格（0-8）中每個點數要點亮的格子
 const DICE_BUBBLE_PIPS: Record<number, number[]> = {
     1: [4],
     2: [0, 8],
@@ -1522,7 +1522,7 @@ const DICE_BUBBLE_PIPS: Record<number, number[]> = {
     6: [0, 2, 3, 5, 6, 8],
 };
 
-// 让指定点数朝向屏幕所需的立方体末态旋转（配合各面的摆放变换）
+// 讓指定點數朝向螢幕所需的立方體末態旋轉（配合各面的擺放變換）
 const DICE_BUBBLE_ORIENTATIONS: Record<number, [number, number]> = {
     1: [0, 0],
     2: [-90, 0],
@@ -1532,15 +1532,15 @@ const DICE_BUBBLE_ORIENTATIONS: Record<number, [number, number]> = {
     6: [0, 180],
 };
 
-/** 骰子消息：3D 实骰。新消息立方体翻滚约 1.4 秒后定格在掷出的点数；历史消息直接定格 */
+/** 骰子訊息：3D 實骰。新訊息立方體翻滾約 1.4 秒後定格在擲出的點數；歷史訊息直接定格 */
 function DiceBubble({ msg }: { msg: ChatMessage }) {
     const face = Math.min(6, Math.max(1, Number(msg.mediaData?.diceFace) || 1));
-    // 挂载瞬间判定一次：只有刚发出的消息播翻滚动画
+    // 掛載瞬間判定一次：只有剛發出的訊息播翻滾動畫
     const rollingRef = useRef(Date.now() - new Date(msg.createdAt).getTime() < 6000);
     const [rx, ry] = DICE_BUBBLE_ORIENTATIONS[face];
 
     return (
-        <div className="dice-bubble3d" aria-label={`骰子 ${face} 点`}>
+        <div className="dice-bubble3d" aria-label={`骰子 ${face} 點`}>
             <div className="dice-bubble3d-tilt">
                 <div
                     className="dice-bubble3d-cube"
@@ -1566,8 +1566,8 @@ function DiceBubble({ msg }: { msg: ChatMessage }) {
 
 function PokeBubble({ msg, charName, userName }: { msg: ChatMessage; charName?: string; userName?: string }) {
     // Prefer mediaData fields (group chat aware), fallback to old role-based logic
-    const sender = msg.mediaData?.pokeSender || (msg.role === "user" ? (userName || "你") : (charName || "对方"));
-    const target = msg.mediaData?.pokeTarget || (msg.role === "user" ? (charName || "对方") : (userName || "你"));
+    const sender = msg.mediaData?.pokeSender || (msg.role === "user" ? (userName || "你") : (charName || "對方"));
+    const target = msg.mediaData?.pokeTarget || (msg.role === "user" ? (charName || "對方") : (userName || "你"));
     // Replace user's own name with "你" for display
     const displaySender = sender === userName ? "你" : sender;
     const displayTarget = target === userName ? "你" : target;
@@ -1693,7 +1693,7 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
     if (!isRedPacket && !isTransfer && !isPaymentRequest) return null;
 
     const isFromUser = msg.role === "user";
-    const senderDisplay = isFromUser ? userName : (d?.senderName || msg.senderName || "对方");
+    const senderDisplay = isFromUser ? userName : (d?.senderName || msg.senderName || "對方");
 
     // ── Red packet state ──
     const claimedBy = d?.claimedBy || [];
@@ -1716,7 +1716,7 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
     const canActTransfer = isTransfer && !isFromUser && !transferDone && isRecipient;
     const canActPaymentRequest = isPaymentRequest && !isFromUser && !paymentDone;
 
-    // 拼手气：随机分配（二倍均值法）
+    // 拼手氣：隨機分配（二倍均值法）
     const calcShare = (): number => {
         const total = d?.amount || 0;
         const claimedTotal = Object.values(claimedAmounts).reduce((s, v) => s + v, 0);
@@ -1736,32 +1736,32 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
         const newStatus = newAllClaimed ? "opened" as const : "pending" as const;
         const updatedData = { ...d, status: newStatus, claimedBy: newClaimedBy, claimedAmounts: newClaimedAmounts };
         updateMessageMediaData(msg.id, updatedData);
-        onAccept({ ...msg, mediaData: updatedData }, `${userName}领取了${senderDisplay}的红包，金额:${share}元`, "accept_red_packet");
+        onAccept({ ...msg, mediaData: updatedData }, `${userName}領取了${senderDisplay}的紅包，金額:${share}元`, "accept_red_packet");
     };
 
     const handleRedPacketDecline = () => {
         const updatedData = { ...d, status: "declined" as const };
         updateMessageMediaStatus(msg.id, "declined");
-        onAccept({ ...msg, mediaData: updatedData }, `${userName}退回了${senderDisplay}的红包`, "decline_red_packet");
+        onAccept({ ...msg, mediaData: updatedData }, `${userName}退回了${senderDisplay}的紅包`, "decline_red_packet");
     };
 
     const handleTransferAccept = () => {
         updateMessageMediaStatus(msg.id, "received");
         const updatedData = { ...d, status: "received" as const };
-        onAccept({ ...msg, mediaData: updatedData }, `${userName}领取了${senderDisplay}的转账`, "accept_transfer");
+        onAccept({ ...msg, mediaData: updatedData }, `${userName}領取了${senderDisplay}的轉賬`, "accept_transfer");
     };
 
     const handleTransferDecline = () => {
         updateMessageMediaStatus(msg.id, "declined");
         const updatedData = { ...d, status: "declined" as const };
-        onAccept({ ...msg, mediaData: updatedData }, `${userName}拒收了${senderDisplay}的转账`, "decline_transfer");
+        onAccept({ ...msg, mediaData: updatedData }, `${userName}拒收了${senderDisplay}的轉賬`, "decline_transfer");
     };
 
     const handlePaymentRequestAccept = () => {
         const amount = Number(d?.amount ?? d?.paymentRequestAmountLabel ?? 0);
         const safeAmount = Number.isFinite(amount) ? Math.max(0, Math.round(amount * 100) / 100) : 0;
         if (safeAmount <= 0) {
-            setPaymentError("金额无效，无法代付。");
+            setPaymentError("金額無效，無法代付。");
             return;
         }
         const result = payWithWalletBalance({
@@ -1777,7 +1777,7 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
             relatedOrderId: d?.shoppingOrderId,
         });
         if (!result.ok || !result.transaction) {
-            setPaymentError(result.error ?? "余额不足，无法代付。");
+            setPaymentError(result.error ?? "餘額不足，無法代付。");
             return;
         }
         const updatedData = {
@@ -1788,7 +1788,7 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
             paymentWalletTransactionId: result.transaction.id,
         };
         updateMessageMediaData(msg.id, updatedData);
-        onAccept({ ...msg, mediaData: updatedData }, `${userName}接受了${senderDisplay}的代付请求`, "accept_payment_request");
+        onAccept({ ...msg, mediaData: updatedData }, `${userName}接受了${senderDisplay}的代付請求`, "accept_payment_request");
     };
 
     const handlePaymentRequestDecline = () => {
@@ -1799,7 +1799,7 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
             paymentPayerName: userName,
         };
         updateMessageMediaData(msg.id, updatedData);
-        onAccept({ ...msg, mediaData: updatedData }, `${userName}拒绝了${senderDisplay}的代付请求`, "decline_payment_request");
+        onAccept({ ...msg, mediaData: updatedData }, `${userName}拒絕了${senderDisplay}的代付請求`, "decline_payment_request");
     };
 
     // Gradient class
@@ -1809,19 +1809,19 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
     let statusText = "";
     if (isRedPacket) {
         if (isDeclined) statusText = "已退回";
-        else if (alreadyClaimed && userShare != null) statusText = `你领取了 ¥${userShare.toFixed(2)}`;
-        else if (allClaimed) statusText = "红包已领完";
-        else if (isFromUser) statusText = "你发出的红包";
+        else if (alreadyClaimed && userShare != null) statusText = `你領取了 ¥${userShare.toFixed(2)}`;
+        else if (allClaimed) statusText = "紅包已領完";
+        else if (isFromUser) statusText = "你發出的紅包";
     } else {
         if (isTransfer) {
             if (isReceived) statusText = "已收款";
             else if (isDeclined) statusText = "已退回";
-            else if (isFromUser) statusText = "你发出的转账";
-            else if (!isRecipient) statusText = `转给 ${d?.recipientName}`;
+            else if (isFromUser) statusText = "你發出的轉賬";
+            else if (!isRecipient) statusText = `轉給 ${d?.recipientName}`;
         } else if (isPaymentRequest) {
             if (isPaid) statusText = "已代付";
-            else if (isDeclined) statusText = "已拒绝";
-            else if (isFromUser) statusText = "你发出的代付请求";
+            else if (isDeclined) statusText = "已拒絕";
+            else if (isFromUser) statusText = "你發出的代付請求";
         }
     }
 
@@ -1840,14 +1840,14 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
                     <div className="media-modal-emoji">{isRedPacket ? "🧧" : isTransfer ? "💰" : "🧾"}</div>
                     <div className="media-modal-amount">¥{modalAmountText}</div>
                     <div className="media-modal-label">
-                        {isRedPacket ? (d?.label || "恭喜发财，大吉大利") : isTransfer ? (d?.label || "转账") : "代付请求"}
+                        {isRedPacket ? (d?.label || "恭喜發財，大吉大利") : isTransfer ? (d?.label || "轉賬") : "代付請求"}
                     </div>
-                    <div className="media-modal-sub">来自 {senderDisplay}</div>
+                    <div className="media-modal-sub">來自 {senderDisplay}</div>
                     {isTransfer && d?.recipientName && (
-                        <div className="media-modal-sub">转给 {d.recipientName}</div>
+                        <div className="media-modal-sub">轉給 {d.recipientName}</div>
                     )}
                     {isRedPacket && totalRecipients > 1 && (
-                        <div className="media-modal-sub">共{totalRecipients}个 · 拼手气红包 · {claimedBy.length}/{totalRecipients}已领取</div>
+                        <div className="media-modal-sub">共{totalRecipients}個 · 拼手氣紅包 · {claimedBy.length}/{totalRecipients}已領取</div>
                     )}
                 </div>
 
@@ -1877,7 +1877,7 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
                     {/* Action buttons or status */}
                     {canClaimRedPacket ? (
                         <div className="media-modal-actions">
-                            <button onClick={handleRedPacketAccept} className="ui-btn ui-btn-redpacket">领取</button>
+                            <button onClick={handleRedPacketAccept} className="ui-btn ui-btn-redpacket">領取</button>
                             <button onClick={handleRedPacketDecline} className="ui-btn ui-btn-outline">退回</button>
                         </div>
                     ) : canActTransfer ? (
@@ -1887,8 +1887,8 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
                         </div>
                     ) : canActPaymentRequest ? (
                         <div className="media-modal-actions">
-                            <button onClick={handlePaymentRequestAccept} className="ui-btn ui-btn-transfer">帮TA代付</button>
-                            <button onClick={handlePaymentRequestDecline} className="ui-btn ui-btn-outline">拒绝</button>
+                            <button onClick={handlePaymentRequestAccept} className="ui-btn ui-btn-transfer">幫TA代付</button>
+                            <button onClick={handlePaymentRequestDecline} className="ui-btn ui-btn-outline">拒絕</button>
                         </div>
                     ) : statusText ? (
                         <div className="media-modal-status">{statusText}</div>
@@ -1945,7 +1945,7 @@ function MediaSaveButton({ url, filename }: { url: string; filename: string }) {
     return (
         <button
             className="chat-media-file-save"
-            aria-label="保存文件"
+            aria-label="儲存檔案"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={async (e) => {
                 e.stopPropagation();
@@ -1988,7 +1988,7 @@ function MediaFileBubble({
     const [showImagePromptEditor, setShowImagePromptEditor] = useState(false);
     const [imagePromptDraft, setImagePromptDraft] = useState("");
     const [imageRegenerating, setImageRegenerating] = useState(false);
-    // 同 ImageBubble：弹窗内校验用 imageRetryError，生成失败走一次性弹窗
+    // 同 ImageBubble：彈窗內校驗用 imageRetryError，生成失敗走一次性彈窗
     const [imageRetryError, setImageRetryError] = useState("");
     const [imageFailureNotice, setImageFailureNotice] = useState("");
 
@@ -2038,7 +2038,7 @@ function MediaFileBubble({
     const handleRegenerateImage = useCallback(() => {
         const nextDescription = imagePromptDraft.trim();
         if (!nextDescription) {
-            setImageRetryError("提示词不能为空");
+            setImageRetryError("提示詞不能為空");
             return;
         }
         const latestHasRef = hasCharacterReferenceImage(characterId);
@@ -2080,16 +2080,16 @@ function MediaFileBubble({
     if (expired) {
         return (
             <div className="chat-media-file-card chat-media-file-generic">
-                <span className="chat-media-file-title" style={{ opacity: 0.5 }}>文件已过期</span>
+                <span className="chat-media-file-title" style={{ opacity: 0.5 }}>檔案已過期</span>
             </div>
         );
     }
 
-    // 存储空间清理会置空 mediaUrl 并打上 mediaCleanedAt：占位说明而不是一张点不动的文件卡。
+    // 儲存空間清理會置空 mediaUrl 並打上 mediaCleanedAt：佔位說明而不是一張點不動的檔案卡。
     if (!rawUrl && msg.mediaData?.mediaCleanedAt) {
         return (
             <div className="chat-media-file-card chat-media-file-generic">
-                <span className="chat-media-file-title" style={{ opacity: 0.5 }}>{title ? `${title} · 已清理` : "文件已清理"}</span>
+                <span className="chat-media-file-title" style={{ opacity: 0.5 }}>{title ? `${title} · 已清理` : "檔案已清理"}</span>
             </div>
         );
     }
@@ -2097,13 +2097,13 @@ function MediaFileBubble({
     if (!url && isMediaStoreRef(rawUrl)) {
         return (
             <div className="chat-media-file-card chat-media-file-generic">
-                <span className="chat-media-file-title" style={{ opacity: 0.5 }}>加载中...</span>
+                <span className="chat-media-file-title" style={{ opacity: 0.5 }}>載入中...</span>
             </div>
         );
     }
 
     if (fileType === "image" && !url) {
-        const fallbackTitle = msg.mediaData?.label?.trim() || title || "图片";
+        const fallbackTitle = msg.mediaData?.label?.trim() || title || "圖片";
         return (
             <div className="chat-media-file-card chat-media-file-generic">
                 <span className="chat-media-file-title">{fallbackTitle}</span>
@@ -2142,7 +2142,7 @@ function MediaFileBubble({
                         <div className="chat-media-file-info">
                             <div className="chat-media-file-title">{title}</div>
                             <div className="chat-media-file-time">
-                                {duration > 0 ? `${formatTime(progress * duration)} / ${formatTime(duration)}` : "加载中..."}
+                                {duration > 0 ? `${formatTime(progress * duration)} / ${formatTime(duration)}` : "載入中..."}
                             </div>
                         </div>
                     </div>
@@ -2157,8 +2157,8 @@ function MediaFileBubble({
 
     if (fileType === "image" && url) {
         const displayTitle = msg.mediaData?.imageGenerationPrompt ? "" : title;
-        // 重试把状态落库为 pending（见 generated-image-retry.ts），角标据此显示——
-        // 比组件内的 imageRegenerating 可靠：滚远了卸载再回来，角标还在。
+        // 重試把狀態落庫為 pending（見 generated-image-retry.ts），角標據此顯示——
+        // 比元件內的 imageRegenerating 可靠：滾遠了解除安裝再回來，角標還在。
         const imageRegenPending = imageRegenerating;
         const canRegenerateImage = Boolean(msg.mediaData?.label?.trim());
         return (
@@ -2219,7 +2219,7 @@ function MediaFileBubble({
             <div className="chat-media-file-card chat-media-file-generic" onClick={(e) => {
                 e.stopPropagation();
                 if (!url) return;
-                // 与右侧保存按钮同路：iOS 走系统分享卡，其余平台常规下载（window.open 在 iOS 上会跳浏览器）
+                // 與右側儲存按鈕同路：iOS 走系統分享卡，其餘平臺常規下載（window.open 在 iOS 上會跳瀏覽器）
                 void (async () => {
                     const { downloadUrl } = await import("@/lib/download-utils");
                     await downloadUrl(url, ensureExtension(title, "file"));
@@ -2257,7 +2257,7 @@ function MusicShareBubble({ msg, onPlay }: { msg: ChatMessage; onPlay?: (title: 
             </div>
             <div className="chat-music-share-footer">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-                <span>音乐</span>
+                <span>音樂</span>
             </div>
         </div>
     );
@@ -2267,8 +2267,8 @@ function MusicShareBubble({ msg, onPlay }: { msg: ChatMessage; onPlay?: (title: 
 
 function XiaohongshuShareBubble({ msg }: { msg: ChatMessage }) {
     const data = msg.mediaData;
-    const title = data?.xiaohongshuTitle || "小红书帖子";
-    const author = data?.xiaohongshuAuthor || "小红书用户";
+    const title = data?.xiaohongshuTitle || "小紅書帖子";
+    const author = data?.xiaohongshuAuthor || "小紅書使用者";
     const body = data?.xiaohongshuBody || "";
     const description = data?.xiaohongshuDescription || "";
     const tags = data?.xiaohongshuTags || [];
@@ -2298,7 +2298,7 @@ function XiaohongshuShareBubble({ msg }: { msg: ChatMessage }) {
         <div className="chat-xhs-share-card">
             <div className="chat-xhs-share-head">
                 <span className="chat-xhs-share-mark">RED</span>
-                <span>{data?.xiaohongshuNoteType === "video" ? "视频帖子" : "小红书帖子"}</span>
+                <span>{data?.xiaohongshuNoteType === "video" ? "影片帖子" : "小紅書帖子"}</span>
             </div>
             <div className="chat-xhs-share-body">
                 <div className={`chat-xhs-share-cover chat-xhs-share-cover--${data?.xiaohongshuTone || "blush"}`}>
@@ -2321,9 +2321,9 @@ function XiaohongshuShareBubble({ msg }: { msg: ChatMessage }) {
 
 // ── Voice Message ───────────────────────────────
 
-// 模块级在途表：同一条消息全局只允许一个合成请求。组件重渲染/卸载重挂都
-// 复用同一个 Promise——之前"挂载即合成 + 取消竞态"会把同一条语音反复送去
-// 计费还留下点不动的死气泡（用户实报），点击触发 + 全局去重从根上断掉。
+// 模組級在途表：同一條訊息全域性只允許一個合成請求。元件重渲染/解除安裝重掛都
+// 複用同一個 Promise——之前"掛載即合成 + 取消競態"會把同一條語音反覆送去
+// 計費還留下點不動的死氣泡（使用者實報），點選觸發 + 全域性去重從根上斷掉。
 const _voiceSynthInFlight = new Map<string, Promise<string>>();
 
 function synthesizeVoiceForMessage(msgId: string, characterId: string, speechText: string): Promise<string> {
@@ -2332,16 +2332,16 @@ function synthesizeVoiceForMessage(msgId: string, characterId: string, speechTex
     const task = (async () => {
         const { resolveVoiceConfig, synthesizeSpeech } = await import("@/lib/tts-service");
         const vc = resolveVoiceConfig(characterId);
-        if (!vc) throw new Error("未绑定语音配置");
+        if (!vc) throw new Error("未繫結語音配置");
         const blob = await synthesizeSpeech(speechText, vc);
-        if (!blob) throw new Error("合成失败");
+        if (!blob) throw new Error("合成失敗");
         const dataUrl = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => resolve(reader.result as string);
-            reader.onerror = () => reject(new Error("音频编码失败"));
+            reader.onerror = () => reject(new Error("音訊編碼失敗"));
             reader.readAsDataURL(blob);
         });
-        // 直接落库（不依赖会话缓存）——合成一次的音频永久保存，绝不重复计费
+        // 直接落庫（不依賴會話快取）——合成一次的音訊永久儲存，絕不重複計費
         const { persistMessageVoiceAudio } = await import("@/lib/chat-storage");
         await persistMessageVoiceAudio(msgId, dataUrl, speechText);
         return dataUrl;
@@ -2358,7 +2358,7 @@ function VoiceMessageBubble({ msg, characterId, onUpdate, defaultTranslationExpa
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const mountedRef = useRef(true);
     useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
-    const text = msg.mediaData?.label || "语音消息";
+    const text = msg.mediaData?.label || "語音訊息";
     const bilingual = splitBilingualText(text);
     const speechText = bilingual?.original || text;
     const synthesizedFromText = msg.mediaData?.synthesizedFromText;
@@ -2366,9 +2366,9 @@ function VoiceMessageBubble({ msg, characterId, onUpdate, defaultTranslationExpa
     const duration = msg.mediaData?.voiceDuration || Math.max(2, Math.ceil(speechText.length / 4));
 
     const playSrc = (src: string) => {
-        // 必须用 <audio> 元素:iOS 静音拨键会掐掉 Web Audio 的输出(表现为全线
-        // 无声),媒体元素不受影响。元素属于宿主页面,锁屏媒体卡片指向站点本身,
-        // 点了只会回到 App;播完清 src 让卡片立即撤下。
+        // 必須用 <audio> 元素:iOS 靜音撥鍵會掐掉 Web Audio 的輸出(表現為全線
+        // 無聲),媒體元素不受影響。元素屬於宿主頁面,鎖屏媒體卡片指向站點本身,
+        // 點了只會回到 App;播完清 src 讓卡片立即撤下。
         const audio = new Audio(src);
         audioRef.current = audio;
         setPlaying(true);
@@ -2382,8 +2382,8 @@ function VoiceMessageBubble({ msg, characterId, onUpdate, defaultTranslationExpa
         audio.play().catch(finalize);
     };
 
-    // 点击才合成（不再挂载即合成）：已有音频直接播；没有就现场合成一次，
-    // 合成结果已在任务内落库，之后任何时候点都是直接播放，不再消耗额度。
+    // 點選才合成（不再掛載即合成）：已有音訊直接播；沒有就現場合成一次，
+    // 合成結果已在任務內落庫，之後任何時候點都是直接播放，不再消耗額度。
     const handlePlay = () => {
         if (synthesizing) return;
         if (playing && audioRef.current) {
@@ -2451,7 +2451,7 @@ function VoiceMessageBubble({ msg, characterId, onUpdate, defaultTranslationExpa
                     />
                 ))}
             </div>
-            <span className="voice-msg-dur">{synthFailed ? "合成失败·点击重试" : `${duration}"`}</span>
+            <span className="voice-msg-dur">{synthFailed ? "合成失敗·點選重試" : `${duration}"`}</span>
         </div>
     );
 }

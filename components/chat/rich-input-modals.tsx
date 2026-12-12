@@ -34,7 +34,7 @@ export function PhotoInputModal({ onSend, onClose }: PhotoInputModalProps) {
                 onClick={e => e.stopPropagation()}
                 className="modal-dialog"
             >
-                <div className="ts-16 font-semibold text-center text-[var(--c-text)]">发送照片</div>
+                <div className="ts-16 font-semibold text-center text-[var(--c-text)]">傳送照片</div>
                 <div
                     className="w-full rounded-xl flex items-center justify-center ui-placeholder-gradient overflow-hidden cursor-pointer relative"
                     style={{ minHeight: imageDataUrl ? "auto" : "120px" }}
@@ -53,7 +53,7 @@ export function PhotoInputModal({ onSend, onClose }: PhotoInputModalProps) {
                                 <line x1="12" y1="5" x2="12" y2="19" />
                                 <line x1="5" y1="12" x2="19" y2="12" />
                             </svg>
-                            <span className="ts-12 text-[var(--c-icon)]">点击上传图片</span>
+                            <span className="ts-12 text-[var(--c-icon)]">點選上傳圖片</span>
                         </div>
                     )}
                     <input
@@ -73,7 +73,7 @@ export function PhotoInputModal({ onSend, onClose }: PhotoInputModalProps) {
                         onClick={() => { if (canSend) onSend(desc.trim(), imageDataUrl!); }}
                         disabled={!canSend}
                         className="ui-btn ui-btn-success flex-1"
-                    >发送</button>
+                    >傳送</button>
                 </div>
             </div>
         </div>
@@ -95,8 +95,8 @@ export function RedPacketModal({ mode, isGroup, onSend, onClose }: RedPacketModa
     const [count, setCount] = useState("1");
 
     const isRedPacket = mode === "red_packet";
-    const title = isRedPacket ? "发红包" : "转账";
-    const defaultLabel = isRedPacket ? "恭喜发财，大吉大利" : "";
+    const title = isRedPacket ? "發紅包" : "轉賬";
+    const defaultLabel = isRedPacket ? "恭喜發財，大吉大利" : "";
     // Brand-specific colors: WeChat red packet / transfer (CSS variables)
     const color = isRedPacket ? "var(--c-redpacket)" : "var(--c-transfer)";
 
@@ -123,7 +123,7 @@ export function RedPacketModal({ mode, isGroup, onSend, onClose }: RedPacketModa
                 </div>
                 <div className="p-5 flex flex-col gap-3.5">
                     <div>
-                        <div className="ts-12 text-[var(--c-icon)] mb-1.5">金额</div>
+                        <div className="ts-12 text-[var(--c-icon)] mb-1.5">金額</div>
                         <div className="flex items-center gap-2">
                             <span
                                 className="ts-24 font-bold"
@@ -142,7 +142,7 @@ export function RedPacketModal({ mode, isGroup, onSend, onClose }: RedPacketModa
                     </div>
                     {isRedPacket && isGroup && (
                         <div>
-                            <div className="ts-12 text-[var(--c-icon)] mb-1.5">个数</div>
+                            <div className="ts-12 text-[var(--c-icon)] mb-1.5">個數</div>
                             <input
                                 value={count}
                                 onChange={e => setCount(e.target.value.replace(/[^0-9]/g, ""))}
@@ -155,12 +155,12 @@ export function RedPacketModal({ mode, isGroup, onSend, onClose }: RedPacketModa
                     )}
                     <div>
                         <div className="ts-12 text-[var(--c-icon)] mb-1.5">
-                            {isRedPacket ? "留言" : "备注"}
+                            {isRedPacket ? "留言" : "備註"}
                         </div>
                         <input
                             value={label}
                             onChange={e => setLabel(e.target.value)}
-                            placeholder={defaultLabel || "添加备注"}
+                            placeholder={defaultLabel || "新增備註"}
                             className="ui-input w-full"
                         />
                     </div>
@@ -177,7 +177,7 @@ export function RedPacketModal({ mode, isGroup, onSend, onClose }: RedPacketModa
                                 background: parseFloat(amount) ? color : "var(--c-icon)",
                                 cursor: parseFloat(amount) ? "pointer" : "default",
                             }}
-                        >{isRedPacket ? "塞入红包" : "确认转账"}</button>
+                        >{isRedPacket ? "塞入紅包" : "確認轉賬"}</button>
                     </div>
                 </div>
             </div>
@@ -211,7 +211,7 @@ export function LocationInputModal({ onSend, onClose }: LocationInputModalProps)
                 <input
                     value={loc}
                     onChange={e => setLoc(e.target.value)}
-                    placeholder="输入地点名称..."
+                    placeholder="輸入地點名稱..."
                     className="ui-input w-full"
                     onKeyDown={e => { if (e.key === "Enter" && loc.trim()) onSend(loc.trim()); }}
                 />
@@ -224,7 +224,7 @@ export function LocationInputModal({ onSend, onClose }: LocationInputModalProps)
                         onClick={() => { if (loc.trim()) onSend(loc.trim()); }}
                         disabled={!loc.trim()}
                         className="ui-btn ui-btn-success flex-1"
-                    >发送</button>
+                    >傳送</button>
                 </div>
             </div>
         </div>
@@ -244,16 +244,16 @@ export function TextPhotoModal({ onSend, onClose }: TextPhotoModalProps) {
     return (
         <div className="modal-overlay" onClick={onClose}>
             <div onClick={e => e.stopPropagation()} className="modal-dialog">
-                <div className="ts-16 font-semibold text-center text-[var(--c-text)]">文字图片</div>
+                <div className="ts-16 font-semibold text-center text-[var(--c-text)]">文字圖片</div>
                 <div className="w-full h-[100px] rounded-xl flex items-center justify-center ui-placeholder-gradient">
                     <span className="ts-13 text-[var(--c-text)] opacity-60 px-4 text-center leading-relaxed">
-                        {text.trim() || "输入文字，生成图片"}
+                        {text.trim() || "輸入文字，生成圖片"}
                     </span>
                 </div>
                 <textarea
                     value={text}
                     onChange={e => setText(e.target.value)}
-                    placeholder="描述图片内容..."
+                    placeholder="描述圖片內容..."
                     className="ui-input w-full"
                     rows={3}
                     style={{ resize: "none" }}
@@ -264,7 +264,7 @@ export function TextPhotoModal({ onSend, onClose }: TextPhotoModalProps) {
                         onClick={() => { if (text.trim()) onSend(text.trim()); }}
                         disabled={!text.trim()}
                         className="ui-btn ui-btn-success flex-1"
-                    >发送</button>
+                    >傳送</button>
                 </div>
             </div>
         </div>
@@ -290,9 +290,9 @@ export function SystemInstructionModal({ onSend, onClose }: SystemInstructionMod
     return (
         <div className="modal-overlay" onClick={onClose}>
             <div onClick={e => e.stopPropagation()} className="modal-dialog">
-                <div className="ts-16 font-semibold text-center text-[var(--c-text)]">系统指令注入</div>
+                <div className="ts-16 font-semibold text-center text-[var(--c-text)]">系統指令注入</div>
                 <label className="w-full flex flex-col gap-2">
-                    <span className="menu-label">指令内容</span>
+                    <span className="menu-label">指令內容</span>
                     <textarea
                         value={text}
                         onChange={e => setText(e.target.value)}
@@ -302,7 +302,7 @@ export function SystemInstructionModal({ onSend, onClose }: SystemInstructionMod
                                 submit();
                             }
                         }}
-                        aria-label="系统指令内容"
+                        aria-label="系統指令內容"
                         className="ui-input w-full min-h-[160px]"
                         rows={6}
                         style={{ resize: "vertical" }}
@@ -383,7 +383,7 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
             onFinal: (t) => { gotFinalRef.current = true; setFinalText(t); setState("done"); recorderRef.current?.stop(); },
             onError: (e) => { setInterim(e); setState("idle"); recorderRef.current?.stop(); showSttCompatibilityWarning(); },
             onEnd: () => { if (!gotFinalRef.current) { setState("idle"); recorderRef.current?.stop(); } },
-            onNoSpeech: () => { setInterim("未检测到语音"); setState("idle"); recorderRef.current?.stop(); showSttCompatibilityWarning(); },
+            onNoSpeech: () => { setInterim("未檢測到語音"); setState("idle"); recorderRef.current?.stop(); showSttCompatibilityWarning(); },
         }, "zh-CN");
 
         if (!stt.isSupported) {
@@ -392,7 +392,7 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
         }
 
         if (!navigator.mediaDevices?.getUserMedia) {
-            setInterim("无法访问麦克风");
+            setInterim("無法訪問麥克風");
             showSttCompatibilityWarning();
             return;
         }
@@ -401,7 +401,7 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
         try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         } catch {
-            setInterim("无法访问麦克风");
+            setInterim("無法訪問麥克風");
             showSttCompatibilityWarning();
             return;
         }
@@ -424,7 +424,7 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
 
         sttRef.current = stt;
         setState("recording");
-        setInterim("🎙️ 正在听...");
+        setInterim("🎙️ 正在聽...");
         stt.start();
     }, [androidTextInputOnly, characterId, showSttCompatibilityWarning]);
 
@@ -432,7 +432,7 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
         sttRef.current?.stop();
         recorderRef.current?.stop();
         setState("processing");
-        setInterim("识别中...");
+        setInterim("識別中...");
     };
 
     useEffect(() => () => { sttRef.current?.abort(); recorderRef.current?.stop(); streamRef.current?.getTracks().forEach(t => t.stop()); }, []);
@@ -466,8 +466,8 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
                         type="button"
                         className="voice-input-mode-toggle"
                         onClick={switchInputMode}
-                        aria-label={inputMode === "voice" ? "切换到文字输入" : "切换到语音输入"}
-                        title={inputMode === "voice" ? "文字输入" : "语音输入"}
+                        aria-label={inputMode === "voice" ? "切換到文字輸入" : "切換到語音輸入"}
+                        title={inputMode === "voice" ? "文字輸入" : "語音輸入"}
                     >
                         {inputMode === "voice" ? "Aa" : (
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -478,14 +478,14 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
                         )}
                     </button>
                 )}
-                <div className="ts-16 font-semibold text-center text-[var(--c-text)]">语音消息</div>
+                <div className="ts-16 font-semibold text-center text-[var(--c-text)]">語音訊息</div>
                 <div className="w-full min-h-[80px] flex flex-col items-center justify-center gap-3 py-4">
                     {inputMode === "text" ? (
                         <textarea
                             value={manualText}
                             onChange={e => setManualText(e.target.value)}
                             className="voice-text-mode-input"
-                            placeholder="输入语音条内容..."
+                            placeholder="輸入語音條內容..."
                             rows={3}
                         />
                     ) : state === "idle" && (
@@ -509,7 +509,7 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
                         <div className="ts-14 text-[var(--c-text)] text-center px-4 leading-relaxed">{finalText}</div>
                     )}
                     {(state === "recording" || state === "processing") && (
-                        <span className="ts-13 text-[var(--c-icon)]">{interim || "点击停止录音"}</span>
+                        <span className="ts-13 text-[var(--c-icon)]">{interim || "點選停止錄音"}</span>
                     )}
                 </div>
                 <div className="flex gap-3 w-full">
@@ -522,12 +522,12 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
                         }}
                         disabled={!canSend}
                         className="ui-btn ui-btn-success flex-1"
-                    >发送</button>
+                    >傳送</button>
                 </div>
                 {!androidTextInputOnly && showSttWarning && (
                     <CallSttWarningDialog
-                        title="语音消息提示"
-                        message="当前浏览器可能不支持语音识别、系统麦克风权限未开启，或麦克风没有输入。你可以点击右上角 Aa，改用文字输入来发送语音条内容。"
+                        title="語音訊息提示"
+                        message="當前瀏覽器可能不支援語音識別、系統麥克風許可權未開啟，或麥克風沒有輸入。你可以點選右上角 Aa，改用文字輸入來發送語音條內容。"
                         onClose={() => setShowSttWarning(false)}
                         onNeverShow={handleNeverShowSttWarning}
                     />

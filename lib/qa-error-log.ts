@@ -1,5 +1,5 @@
-// ── 工坊：全局报错收集（轻量 ring buffer）────────────
-// 由 desktop-shell 导入安装，供工坊「最近报错」诊断工具读取。
+// ── 工坊：全域性報錯收集（輕量 ring buffer）────────────
+// 由 desktop-shell 匯入安裝，供工坊「最近報錯」診斷工具讀取。
 
 export type QaErrorEntry = {
     ts: number;
@@ -24,7 +24,7 @@ export function installQaErrorLog(): void {
         push({
             ts: Date.now(),
             kind: "error",
-            message: String(event.message || event.error || "未知错误").slice(0, 400),
+            message: String(event.message || event.error || "未知錯誤").slice(0, 400),
             source: event.filename ? `${event.filename.split("/").pop()}:${event.lineno}` : undefined,
         });
     });
@@ -35,7 +35,7 @@ export function installQaErrorLog(): void {
         else message = typeof reason === "string" ? reason : JSON.stringify(reason ?? "未知");
         push({ ts: Date.now(), kind: "unhandledrejection", message: message.slice(0, 400) });
     });
-    // 收集来自游戏/剧场 iframe 的运行时报错（见 qa-iframe-error-bridge）
+    // 收集來自遊戲/劇場 iframe 的執行時報錯（見 qa-iframe-error-bridge）
     window.addEventListener("message", (event) => {
         const data = event.data;
         if (!data || typeof data !== "object" || data.source !== "ai-phone-iframe-error") return;
@@ -54,5 +54,5 @@ export function getQaErrorEntries(): QaErrorEntry[] {
     return [...entries];
 }
 
-// 浏览器端导入即安装
+// 瀏覽器端匯入即安裝
 installQaErrorLog();

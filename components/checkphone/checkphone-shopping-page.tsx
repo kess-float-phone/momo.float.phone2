@@ -231,7 +231,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
     ? selectedProduct.tagLabel
     : activeOrder
       ? activeOrder.statusLabel
-      : payload?.headerSubtitle || "最近的订单与心动";
+      : payload?.headerSubtitle || "最近的訂單與心動";
 
   const backAction = selectedProduct
     ? () => {
@@ -317,7 +317,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">正在刷新购物</span>
+          <span className="cp-refresh-indicator-text">正在重新整理購物</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -329,8 +329,8 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
 
         {loaded && !payload && !loading && (
           <div className="cp-shopping-status cp-empty-copy">
-            <p>暂无购物内容</p>
-            <span className="cp-shopping-hint">点刷新同步最近浏览收藏购物车和订单</span>
+            <p>暫無購物內容</p>
+            <span className="cp-shopping-hint">點重新整理同步最近瀏覽收藏購物車和訂單</span>
           </div>
         )}
 
@@ -675,11 +675,11 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
             className="cp-shopping-translation-sheet"
             role="dialog"
             aria-modal="true"
-            aria-label="中文翻译"
+            aria-label="中文翻譯"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="cp-shopping-translation-head">
-              <span>中文翻译</span>
+              <span>中文翻譯</span>
               <button type="button" onClick={() => setTranslationPreview(null)}>
                 Close
               </button>
@@ -692,10 +692,10 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
       )}
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空购物内容？"
-          message="确认后会清空当前购物缓存。之后重新刷新时，不会再带入旧购物内容。"
+          title="清空購物內容？"
+          message="確認後會清空當前購物快取。之後重新重新整理時，不會再帶入舊購物內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

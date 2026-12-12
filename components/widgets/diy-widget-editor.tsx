@@ -15,7 +15,7 @@ const SIZES: WidgetSize[] = ["2x2", "2x4", "4x4"];
 export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorProps) {
   const [mode, setMode] = useState<"image" | "code">(template?.mode === "code" ? "code" : "image");
   const [size, setSize] = useState<WidgetSize>(template?.size || "2x2");
-  const [name, setName] = useState(template?.name || "DIY组件");
+  const [name, setName] = useState(template?.name || "DIY元件");
   
   // Image Mode State
   const [bgAssetId, setBgAssetId] = useState<string | undefined>(template?.bgAssetId);
@@ -43,7 +43,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
     } else {
        setMode("image");
        setSize("2x2");
-       setName("DIY组件");
+       setName("DIY元件");
        setBgAssetId(undefined);
        setSlots([]);
     }
@@ -67,7 +67,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
       setBgAssetId(id);
     } catch (e) {
       console.error(e);
-      window.alert("上传失败");
+      window.alert("上傳失敗");
     }
   }
 
@@ -132,13 +132,13 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
               className={`py-1.5 rounded-full text-[calc(13px*var(--app-text-scale,1))] font-bold transition-all relative z-10 w-[96px] flex justify-center ${mode === "image" ? 'text-black' : 'text-gray-500 hover:text-gray-700'}`}
               onClick={() => setMode("image")}
             >
-              🖼️ 图形挖图
+              🖼️ 圖形挖圖
             </button>
             <button 
               className={`py-1.5 rounded-full text-[calc(13px*var(--app-text-scale,1))] font-bold transition-all relative z-10 w-[96px] flex justify-center ${mode === "code" ? 'text-black' : 'text-gray-500 hover:text-gray-700'}`}
               onClick={() => setMode("code")}
             >
-              💻 代码沙盒
+              💻 程式碼沙盒
             </button>
             {/* Absolute positioning animated active background block */}
             <div 
@@ -155,7 +155,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
             className="flex-1 bg-transparent text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-800 placeholder-gray-400 outline-none"
             value={name} 
             onChange={e => setName(e.target.value)} 
-            placeholder="组件名称" 
+            placeholder="元件名稱" 
           />
           <div className="w-[1px] h-6 bg-black/10" />
           <select 
@@ -168,7 +168,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
             ))}
           </select>
           <button className="ml-2 bg-gradient-to-r from-blue-500 to-indigo-500 text-white font-bold text-[calc(13px*var(--app-text-scale,1))] px-6 py-1.5 rounded-xl shadow-md cursor-pointer hover:opacity-90 hover:shadow-lg active:scale-95 transition-all" onClick={handleSave}>
-            保存
+            儲存
           </button>
         </div>
       </div>
@@ -201,7 +201,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
               />
             ) : (
               <div className="w-full h-full relative rounded-[20px] overflow-hidden" style={{ backgroundColor: bgPreviewUrl ? 'transparent' : '#e5e7eb' }}>
-                {!bgPreviewUrl && <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-gray-400">尚未上传底图</div>}
+                {!bgPreviewUrl && <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-gray-400">尚未上傳底圖</div>}
                 
                 {/* Background overlay on bottom or just as base */}
                 <div 
@@ -236,11 +236,11 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
               <div className="bg-white/60 backdrop-blur-md rounded-2xl p-5 border border-white flex flex-col gap-4 shadow-sm">
                  <div className="flex justify-between items-center gap-4">
                    <div className="flex-1">
-                     <h4 className="text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-800">1. 上传绝美底图</h4>
-                     <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-500 mt-1 font-medium leading-snug">推荐使用带透明镂空的 PNG 作为相框</p>
+                     <h4 className="text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-800">1. 上傳絕美底圖</h4>
+                     <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-500 mt-1 font-medium leading-snug">推薦使用帶透明鏤空的 PNG 作為相框</p>
                    </div>
                    <button className="shrink-0 bg-white text-blue-600 font-bold border border-blue-100 shadow-sm px-4 py-2 rounded-xl text-[calc(12px*var(--app-text-scale,1))] hover:bg-blue-50 hover:shadow-md active:scale-95 transition-all" onClick={() => fileInputRef.current?.click()}>
-                     选择图片
+                     選擇圖片
                    </button>
                    <input type="file" ref={fileInputRef} className="hidden" accept="image/png,image/jpeg" onChange={handleImageUpload} />
                  </div>
@@ -250,8 +250,8 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
               <div className="bg-white/60 backdrop-blur-md rounded-2xl p-5 border border-white flex flex-col gap-4 shadow-sm transition-all duration-300">
                  <div className="flex justify-between items-center gap-4">
                    <div className="flex-1">
-                     <h4 className="text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-800">2. 预留相册槽位</h4>
-                     <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-500 mt-1 font-medium leading-snug">在底图下方预留出的图片显示区域</p>
+                     <h4 className="text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-800">2. 預留相簿槽位</h4>
+                     <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-500 mt-1 font-medium leading-snug">在底圖下方預留出的圖片顯示區域</p>
                    </div>
                    <button className="shrink-0 bg-[#1c1c1e] text-white font-bold shadow-md px-4 py-2 rounded-xl text-[calc(12px*var(--app-text-scale,1))] flex items-center justify-center gap-1 hover:shadow-lg active:scale-95 transition-all" onClick={addSlot}>
                      <span>+</span> 新增槽位
@@ -277,12 +277,12 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
                        <button className="text-xs font-bold text-red-500 bg-red-50/80 w-fit px-4 py-2 rounded-lg ml-auto hover:bg-red-100 hover:shadow-sm transition-all" onClick={() => {
                          setSlots(slots.filter(s => s.id !== activeSlotId));
                          setActiveSlotId(null);
-                       }}>删除当前槽位</button>
+                       }}>刪除當前槽位</button>
                      </div>
                    );
                  })() : (
                    <div className="mt-2 py-6 border-2 border-dashed border-gray-300 rounded-2xl flex items-center justify-center bg-white/30">
-                     <p className="text-[calc(12px*var(--app-text-scale,1))] font-bold text-gray-400 tracking-wide">在上方蓝图中点击刚添加的槽位进行编辑</p>
+                     <p className="text-[calc(12px*var(--app-text-scale,1))] font-bold text-gray-400 tracking-wide">在上方藍圖中點選剛新增的槽位進行編輯</p>
                    </div>
                  )}
               </div>
@@ -291,8 +291,8 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
             <div className="flex flex-col gap-3 h-full pb-4">
               <div className="flex justify-between items-center px-1">
                 <div>
-                  <h4 className="text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-800">沙盒源代码</h4>
-                  <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-500 leading-snug mt-1 font-medium">支持纯净的 HTML/CSS/JS。<br/>使用 <code className="bg-red-50 border border-red-100 px-1 rounded text-red-500 font-mono text-[calc(10px*var(--app-text-scale,1))]">window.parent.postMessage</code> 触发系统指令。</p>
+                  <h4 className="text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-800">沙盒原始碼</h4>
+                  <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-500 leading-snug mt-1 font-medium">支援純淨的 HTML/CSS/JS。<br/>使用 <code className="bg-red-50 border border-red-100 px-1 rounded text-red-500 font-mono text-[calc(10px*var(--app-text-scale,1))]">window.parent.postMessage</code> 觸發系統指令。</p>
                 </div>
               </div>
               

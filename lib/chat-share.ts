@@ -31,8 +31,8 @@ export function formatXiaohongshuShareForPrompt(input: {
     description?: string;
 }): string {
     const author = compactShareText(input.author, "未知作者");
-    const title = compactShareText(input.title, "无标题");
-    const body = compactShareText(input.body, "无正文内容");
+    const title = compactShareText(input.title, "無標題");
+    const body = compactShareText(input.body, "無正文內容");
     const description = compactShareText(input.description, "");
-    return `分享了一条小红书帖子，作者：${author}, 标题：${title}, 正文内容：${body}，图片/视频描述：${description || "无"}`;
+    return `分享了一條小紅書帖子，作者：${author}, 標題：${title}, 正文內容：${body}，圖片/影片描述：${description || "無"}`;
 }

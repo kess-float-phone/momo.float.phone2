@@ -12,8 +12,8 @@ export function PWAManifestInjector() {
     ));
 
     const syncRuntimeDisplayMode = () => {
-      // 只有用户显式选了「显示系统状态栏」才挂运行时标记。iOS 装到桌面的 PWA 永远
-      // 报 standalone（不支持 fullscreen），无门控会让所有 iOS 用户静默丢失虚拟状态栏。
+      // 只有使用者顯式選了「顯示系統狀態列」才掛執行時標記。iOS 裝到桌面的 PWA 永遠
+      // 報 standalone（不支援 fullscreen），無門控會讓所有 iOS 使用者靜默丟失虛擬狀態列。
       if (readPwaDisplayPreference(document.cookie) === "standalone") {
         root.dataset.pwaDisplayMode = getRuntimePwaDisplayMode();
       } else {

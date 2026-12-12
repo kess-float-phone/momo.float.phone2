@@ -1,6 +1,6 @@
 // app/api/weixin/route.ts
-// 代理转发 WeChat iLink API 请求，解决浏览器 CORS 限制。
-// 浏览器调用 POST /api/weixin，本路由将请求转发到 ilinkai.weixin.qq.com。
+// 代理轉發 WeChat iLink API 請求，解決瀏覽器 CORS 限制。
+// 瀏覽器呼叫 POST /api/weixin，本路由將請求轉發到 ilinkai.weixin.qq.com。
 
 import { NextResponse } from "next/server";
 import { createCipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
@@ -10,12 +10,12 @@ import tls from "node:tls";
 
 export const runtime = "nodejs";
 
-// Netlify Functions 默认 10s 超时，Pro 26s。设置略低于平台限制以避免被截断。
+// Netlify Functions 預設 10s 超時，Pro 26s。設定略低於平臺限制以避免被截斷。
 export const maxDuration = 25;
 
-// ⏸ 服务端止血开关：暂停 getupdates 长轮询（每次挂最长 25s，持续烧 Netlify compute）。
-// 直接秒回错误——客户端轮询循环连续 5 次错误后会自我停止，连"没刷新的后台老会话"
-// 也能被掐断（客户端开关只对刷新后的新会话生效）。恢复功能：改回 false 重新部署。
+// ⏸ 服務端止血開關：暫停 getupdates 長輪詢（每次掛最長 25s，持續燒 Netlify compute）。
+// 直接秒回錯誤——客戶端輪詢迴圈連續 5 次錯誤後會自我停止，連"沒重新整理的後臺老會話"
+// 也能被掐斷（客戶端開關只對重新整理後的新會話生效）。恢復功能：改回 false 重新部署。
 const WEIXIN_POLL_PAUSED = true;
 
 const ILINK_BASE = "https://ilinkai.weixin.qq.com";
@@ -23,10 +23,10 @@ const CDN_BASE_URL = "https://novac2c.cdn.weixin.qq.com/c2c";
 const BASE_INFO = { channel_version: "1.0.2" };
 
 type ProxyRequest = {
-    path: string;                        // iLink 路径，如 "/ilink/bot/getupdates"
+    path: string;                        // iLink 路徑，如 "/ilink/bot/getupdates"
     method?: "GET" | "POST";
-    botToken?: string;                   // Bearer token（登录接口不需要）
-    body?: unknown;                      // 转发给 iLink 的请求体
+    botToken?: string;                   // Bearer token（登入介面不需要）
+    body?: unknown;                      // 轉發給 iLink 的請求體
 };
 
 type SendImageRequest = {
@@ -418,7 +418,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "invalid_json" }, { status: 400 });
     }
 
-    // ⏸ 暂停长轮询：getupdates 秒回 503，不再挂起占用函数时长。
+    // ⏸ 暫停長輪詢：getupdates 秒回 503，不再掛起佔用函式時長。
     if (
         WEIXIN_POLL_PAUSED &&
         "path" in payload &&

@@ -29,10 +29,10 @@ function formatSupabaseError(err: unknown): string {
   const cause = err instanceof Error && "cause" in err ? String((err as { cause?: unknown }).cause ?? "") : "";
   const details = `${message} ${cause}`;
   if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) {
-    return "Supabase 域名解析失败，请检查当前 Next 运行环境的网络/DNS。";
+    return "Supabase 域名解析失敗，請檢查當前 Next 執行環境的網路/DNS。";
   }
   if (/fetch failed/i.test(message)) {
-    return "无法连接 Supabase，请检查当前 Next 运行环境是否能访问 Supabase。";
+    return "無法連線 Supabase，請檢查當前 Next 執行環境是否能訪問 Supabase。";
   }
   return message;
 }
@@ -109,7 +109,7 @@ export async function GET(request: Request) {
     if (mine) {
       const account = await getCurrentAccount(request);
       if (!account) {
-        return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+        return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
       }
       query = `note_wall_comments?created_by=eq.${encodeURIComponent(account.id)}&deleted_at=is.null&order=created_at.desc&${REST_SELECT_COMMENTS}`;
     }
@@ -133,7 +133,7 @@ export async function POST(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -174,7 +174,7 @@ export async function DELETE(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "请先登录账号。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
     }
     const url = new URL(request.url);
     let id = url.searchParams.get("id") ?? "";
@@ -202,7 +202,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     }
     const comment = normalizeNoteWallComment(result.data[0]);
-    if (!comment) return NextResponse.json({ ok: false, error: "没有找到可删除的评论。" }, { status: 404 });
+    if (!comment) return NextResponse.json({ ok: false, error: "沒有找到可刪除的評論。" }, { status: 404 });
     return NextResponse.json({ ok: true, comment });
   } catch (err) {
     return NextResponse.json(

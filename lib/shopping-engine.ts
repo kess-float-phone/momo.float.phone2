@@ -6,91 +6,91 @@ import type { ShoppingCatalog, ShoppingCategory, ShoppingRefreshResult, Shopping
 import type { LLMMessage } from "./llm-prompt-assembler";
 
 export const SHOPPING_RECOMMENDATION_CATEGORIES: Array<Pick<ShoppingCategory, "id" | "title" | "subtitle">> = [
-  { id: "digital", title: "数码好物", subtitle: "小设备、桌面装备、智能配件" },
-  { id: "home", title: "生活家居", subtitle: "收纳、香氛、餐厨与居家质感" },
-  { id: "style", title: "穿搭配饰", subtitle: "服饰、包袋、鞋履和日常搭配" },
-  { id: "beauty", title: "美妆个护", subtitle: "护肤、彩妆、身体护理和仪容工具" },
-  { id: "food", title: "食品饮品", subtitle: "零食、咖啡、茶饮和轻食补给" },
-  { id: "hobby", title: "文具兴趣", subtitle: "纸品、手作、阅读、运动和旅行小物" },
+  { id: "digital", title: "數碼好物", subtitle: "小裝置、桌面裝備、智慧配件" },
+  { id: "home", title: "生活家居", subtitle: "收納、香氛、餐廚與居家質感" },
+  { id: "style", title: "穿搭配飾", subtitle: "服飾、包袋、鞋履和日常搭配" },
+  { id: "beauty", title: "美妝個護", subtitle: "護膚、彩妝、身體護理和儀容工具" },
+  { id: "food", title: "食品飲品", subtitle: "零食、咖啡、茶飲和輕食補給" },
+  { id: "hobby", title: "文具興趣", subtitle: "紙品、手作、閱讀、運動和旅行小物" },
 ];
 
 export const DEFAULT_SHOPPING_REFRESH_PROMPT = [
   "<shopping_refresh_instruction>",
-  "你正在为一个独立购物 App 生成首页分类推荐商品流。",
+  "你正在為一個獨立購物 App 生成首頁分類推薦商品流。",
   "",
   "要求：",
-  "- 只生成可以浏览和购买的首页推荐商品，不要生成最近浏览、收藏、购物车或订单。",
-  "- 不要写角色、人设、记忆、剧情或旁白。",
-  "- 必须按以下 6 个分类推荐，每个分类 5 到 7 条商品：",
+  "- 只生成可以瀏覽和購買的首頁推薦商品，不要生成最近瀏覽、收藏、購物車或訂單。",
+  "- 不要寫角色、人設、記憶、劇情或旁白。",
+  "- 必須按以下 6 個分類推薦，每個分類 5 到 7 條商品：",
   ...SHOPPING_RECOMMENDATION_CATEGORIES.map(category => `  - ${category.title}：${category.subtitle}`),
-  "- 商品名称、店铺、价格、说明和详情都要具体，像真实可购买的商品。",
-  "- [详情] 写商品本身的材质、规格、用途、质感、适用场景，不要写推荐理由或系统解释。",
-  "- [图标] 用单个直观、美观、和商品强相关的 emoji 或符号。",
+  "- 商品名稱、店鋪、價格、說明和詳情都要具體，像真實可購買的商品。",
+  "- [詳情] 寫商品本身的材質、規格、用途、質感、適用場景，不要寫推薦理由或系統解釋。",
+  "- [圖示] 用單個直觀、美觀、和商品強相關的 emoji 或符號。",
   "",
-  "输出格式：",
-  "#推荐1",
-  "[分类]数码好物",
-  "[名称]商品名称",
-  "[店铺]店铺名称",
-  "[价格]价格",
-  "[说明]列表短说明",
-  "[详情]商品详情文本",
-  "[图标]商品图标",
+  "輸出格式：",
+  "#推薦1",
+  "[分類]數碼好物",
+  "[名稱]商品名稱",
+  "[店鋪]店鋪名稱",
+  "[價格]價格",
+  "[說明]列表短說明",
+  "[詳情]商品詳情文本",
+  "[圖示]商品圖示",
   "",
-  "#推荐2",
-  "[分类]数码好物",
-  "[名称]商品名称",
-  "[店铺]店铺名称",
-  "[价格]价格",
-  "[说明]列表短说明",
-  "[详情]商品详情文本",
-  "[图标]商品图标",
+  "#推薦2",
+  "[分類]數碼好物",
+  "[名稱]商品名稱",
+  "[店鋪]店鋪名稱",
+  "[價格]價格",
+  "[說明]列表短說明",
+  "[詳情]商品詳情文本",
+  "[圖示]商品圖示",
   "",
-  "规则：",
-  "- 每条商品都必须有 [分类]，且分类名只能使用上面 6 个分类名。",
-  "- 每个分类连续输出 5 到 7 条商品，所有商品使用连续编号，例如 #推荐1、#推荐2、#推荐3。",
-  "- 不要输出 #最近浏览、#收藏、#购物车、#订单；这些由用户交互产生。",
-  "- 示例字段值都是占位说明，实际输出必须替换成真实商品内容。",
-  "- 只输出上述块格式内容，不要输出 Markdown、解释、代码块或 JSON。",
+  "規則：",
+  "- 每條商品都必須有 [分類]，且分類名只能使用上面 6 個分類名。",
+  "- 每個分類連續輸出 5 到 7 條商品，所有商品使用連續編號，例如 #推薦1、#推薦2、#推薦3。",
+  "- 不要輸出 #最近瀏覽、#收藏、#購物車、#訂單；這些由使用者互動產生。",
+  "- 示例欄位值都是佔位說明，實際輸出必須替換成真實商品內容。",
+  "- 只輸出上述塊格式內容，不要輸出 Markdown、解釋、程式碼塊或 JSON。",
   "</shopping_refresh_instruction>",
 ].join("\n");
 
 export const DEFAULT_SHOPPING_SEARCH_PROMPT = [
   "<shopping_search_instruction>",
-  "你正在为一个独立购物 App 的搜索词“{{query}}”生成搜索结果商品流。",
+  "你正在為一個獨立購物 App 的搜尋詞“{{query}}”生成搜尋結果商品流。",
   "",
   "要求：",
-  "- 只生成与搜索词“{{query}}”高度相关、可以浏览和购买的商品。",
-  "- 不要生成首页分类推荐、最近浏览、收藏、购物车或订单。",
-  "- 不要写角色、人设、记忆、剧情或旁白。",
-  "- 商品要覆盖不同价位、不同风格和不同使用场景，但都必须围绕搜索词。",
-  "- 商品名称、店铺、价格、说明和详情都要具体，像真实可购买的商品。",
-  "- [详情] 写商品本身的材质、规格、用途、质感、适用场景，不要写推荐理由或系统解释。",
-  "- [图标] 用单个直观、美观、和商品强相关的 emoji 或符号。",
+  "- 只生成與搜尋詞“{{query}}”高度相關、可以瀏覽和購買的商品。",
+  "- 不要生成首頁分類推薦、最近瀏覽、收藏、購物車或訂單。",
+  "- 不要寫角色、人設、記憶、劇情或旁白。",
+  "- 商品要覆蓋不同價位、不同風格和不同使用場景，但都必須圍繞搜尋詞。",
+  "- 商品名稱、店鋪、價格、說明和詳情都要具體，像真實可購買的商品。",
+  "- [詳情] 寫商品本身的材質、規格、用途、質感、適用場景，不要寫推薦理由或系統解釋。",
+  "- [圖示] 用單個直觀、美觀、和商品強相關的 emoji 或符號。",
   "",
-  "输出格式：",
-  "#搜索结果1",
-  "[名称]商品名称",
-  "[店铺]店铺名称",
-  "[价格]价格",
-  "[说明]列表短说明",
-  "[详情]商品详情文本",
-  "[图标]商品图标",
+  "輸出格式：",
+  "#搜尋結果1",
+  "[名稱]商品名稱",
+  "[店鋪]店鋪名稱",
+  "[價格]價格",
+  "[說明]列表短說明",
+  "[詳情]商品詳情文本",
+  "[圖示]商品圖示",
   "",
-  "#搜索结果2",
-  "[名称]商品名称",
-  "[店铺]店铺名称",
-  "[价格]价格",
-  "[说明]列表短说明",
-  "[详情]商品详情文本",
-  "[图标]商品图标",
+  "#搜尋結果2",
+  "[名稱]商品名稱",
+  "[店鋪]店鋪名稱",
+  "[價格]價格",
+  "[說明]列表短說明",
+  "[詳情]商品詳情文本",
+  "[圖示]商品圖示",
   "",
-  "规则：",
-  "- 生成 12 到 18 条搜索结果。",
-  "- 所有商品使用连续编号，例如 #搜索结果1、#搜索结果2、#搜索结果3。",
-  "- 不要输出 #推荐、#最近浏览、#收藏、#购物车、#订单；这些由其他功能或用户交互产生。",
-  "- 示例字段值都是占位说明，实际输出必须替换成真实商品内容。",
-  "- 只输出上述块格式内容，不要输出 Markdown、解释、代码块或 JSON。",
+  "規則：",
+  "- 生成 12 到 18 條搜尋結果。",
+  "- 所有商品使用連續編號，例如 #搜尋結果1、#搜尋結果2、#搜尋結果3。",
+  "- 不要輸出 #推薦、#最近瀏覽、#收藏、#購物車、#訂單；這些由其他功能或使用者互動產生。",
+  "- 示例欄位值都是佔位說明，實際輸出必須替換成真實商品內容。",
+  "- 只輸出上述塊格式內容，不要輸出 Markdown、解釋、程式碼塊或 JSON。",
   "</shopping_search_instruction>",
 ].join("\n");
 
@@ -178,13 +178,13 @@ function resolveCategory(value: string): Pick<ShoppingCategory, "id" | "title" |
 
 function parseProduct(block: ParsedRecommendationBlock, index: number): { category: Pick<ShoppingCategory, "id" | "title" | "subtitle">; product: CheckPhoneShoppingProduct | null } {
   const fields = block.fields;
-  const category = resolveCategory(fields["分类"]);
-  const title = cleanText(fields["名称"], 200);
-  const merchantLabel = cleanText(fields["店铺"], 120);
-  const priceLabel = cleanText(fields["价格"], 80);
-  const subtitle = cleanText(fields["说明"] || fields["详情"] || fields["名称"], 400);
-  const detail = cleanText(fields["详情"] || subtitle, 1200);
-  const previewIcon = cleanText(fields["图标"], 8);
+  const category = resolveCategory(fields["分類"]);
+  const title = cleanText(fields["名稱"], 200);
+  const merchantLabel = cleanText(fields["店鋪"], 120);
+  const priceLabel = cleanText(fields["價格"], 80);
+  const subtitle = cleanText(fields["說明"] || fields["詳情"] || fields["名稱"], 400);
+  const detail = cleanText(fields["詳情"] || subtitle, 1200);
+  const previewIcon = cleanText(fields["圖示"], 8);
 
   if (!title || !merchantLabel || !priceLabel || !subtitle || !detail || !previewIcon) {
     return { category, product: null };
@@ -209,13 +209,13 @@ function parseProduct(block: ParsedRecommendationBlock, index: number): { catego
 
 function parseSearchProduct(block: ParsedRecommendationBlock, query: string, index: number): CheckPhoneShoppingProduct | null {
   const fields = block.fields;
-  const title = cleanText(fields["名称"], 200);
-  const merchantLabel = cleanText(fields["店铺"], 120);
-  const priceLabel = cleanText(fields["价格"], 80);
-  const subtitle = cleanText(fields["说明"] || fields["详情"] || fields["名称"], 400);
-  const detail = cleanText(fields["详情"] || subtitle, 1200);
-  const previewIcon = cleanText(fields["图标"], 8);
-  const tagLabel = cleanText(fields["分类"], 80) || `搜索：${query}`;
+  const title = cleanText(fields["名稱"], 200);
+  const merchantLabel = cleanText(fields["店鋪"], 120);
+  const priceLabel = cleanText(fields["價格"], 80);
+  const subtitle = cleanText(fields["說明"] || fields["詳情"] || fields["名稱"], 400);
+  const detail = cleanText(fields["詳情"] || subtitle, 1200);
+  const previewIcon = cleanText(fields["圖示"], 8);
+  const tagLabel = cleanText(fields["分類"], 80) || `搜尋：${query}`;
 
   if (!title || !merchantLabel || !priceLabel || !subtitle || !detail || !previewIcon) {
     return null;
@@ -241,7 +241,7 @@ function parseShoppingCatalog(rawOutput: string): ShoppingCatalog | null {
     grouped.set(category.id, { ...category, items: [] });
   }
 
-  const products = extractProductBlocks(rawOutput, ["推荐"])
+  const products = extractProductBlocks(rawOutput, ["推薦"])
     .sort((a, b) => a.order - b.order)
     .map(parseProduct)
     .filter((entry): entry is { category: Pick<ShoppingCategory, "id" | "title" | "subtitle">; product: CheckPhoneShoppingProduct } => Boolean(entry.product));
@@ -265,7 +265,7 @@ function parseShoppingCatalog(rawOutput: string): ShoppingCatalog | null {
 function parseShoppingSearchResult(rawOutput: string, query: string): CheckPhoneShoppingProduct[] {
   const seen = new Set<string>();
   const results: CheckPhoneShoppingProduct[] = [];
-  const products = extractProductBlocks(rawOutput, ["搜索结果", "推荐"])
+  const products = extractProductBlocks(rawOutput, ["搜尋結果", "推薦"])
     .sort((a, b) => a.order - b.order)
     .map((block, index) => parseSearchProduct(block, query, index))
     .filter((item): item is CheckPhoneShoppingProduct => Boolean(item));
@@ -283,11 +283,11 @@ function applySearchPromptTemplate(prompt: string, query: string): string {
   const template = prompt || DEFAULT_SHOPPING_SEARCH_PROMPT;
   const filled = template
     .replaceAll("{{query}}", query)
-    .replaceAll("{{搜索词}}", query)
+    .replaceAll("{{搜尋詞}}", query)
     .replaceAll("{{keyword}}", query);
   return filled.includes(query)
     ? filled
-    : `${filled}\n\n当前搜索词：${query}`;
+    : `${filled}\n\n當前搜尋詞：${query}`;
 }
 
 export async function generateShoppingCatalog(refreshPrompt: string): Promise<ShoppingRefreshResult> {
@@ -302,24 +302,24 @@ export async function generateShoppingCatalog(refreshPrompt: string): Promise<Sh
       null,
       [{ role: "user", content: refreshPrompt || DEFAULT_SHOPPING_REFRESH_PROMPT }],
       [],
-      { characterName: "购物App" },
+      { characterName: "購物App" },
       { skipOutputRegex: true, appId: "shopping" },
     );
 
     if (!rawOutput.trim()) {
-      return { catalog: null, error: "LLM 返回为空", rawOutput };
+      return { catalog: null, error: "LLM 返回為空", rawOutput };
     }
 
     const catalog = parseShoppingCatalog(rawOutput);
     if (!catalog) {
-      return { catalog: null, error: "未找到有效的分类推荐商品块", rawOutput };
+      return { catalog: null, error: "未找到有效的分類推薦商品塊", rawOutput };
     }
 
     return { catalog, rawOutput };
   } catch (error) {
     return {
       catalog: null,
-      error: error instanceof Error ? error.message : "生成失败",
+      error: error instanceof Error ? error.message : "生成失敗",
       rawOutput: "",
     };
   }
@@ -328,7 +328,7 @@ export async function generateShoppingCatalog(refreshPrompt: string): Promise<Sh
 export async function generateShoppingSearchResults(query: string, searchPrompt: string): Promise<ShoppingSearchResponse> {
   const normalizedQuery = cleanText(query, 80);
   if (!normalizedQuery) {
-    return { result: null, error: "请输入搜索词", rawOutput: "" };
+    return { result: null, error: "請輸入搜尋詞", rawOutput: "" };
   }
 
   const apiConfig = resolveShoppingApiConfig();
@@ -342,17 +342,17 @@ export async function generateShoppingSearchResults(query: string, searchPrompt:
       null,
       [{ role: "user", content: applySearchPromptTemplate(searchPrompt, normalizedQuery) }],
       [],
-      { characterName: "购物App" },
+      { characterName: "購物App" },
       { skipOutputRegex: true, appId: "shopping_search" },
     );
 
     if (!rawOutput.trim()) {
-      return { result: null, error: "LLM 返回为空", rawOutput };
+      return { result: null, error: "LLM 返回為空", rawOutput };
     }
 
     const items = parseShoppingSearchResult(rawOutput, normalizedQuery);
     if (items.length === 0) {
-      return { result: null, error: "未找到有效的搜索结果商品块", rawOutput };
+      return { result: null, error: "未找到有效的搜尋結果商品塊", rawOutput };
     }
 
     return {
@@ -366,7 +366,7 @@ export async function generateShoppingSearchResults(query: string, searchPrompt:
   } catch (error) {
     return {
       result: null,
-      error: error instanceof Error ? error.message : "搜索失败",
+      error: error instanceof Error ? error.message : "搜尋失敗",
       rawOutput: "",
     };
   }
@@ -379,13 +379,13 @@ export async function previewShoppingPromptPayload(
   const apiConfig = resolveShoppingApiConfig();
   if (!apiConfig) throw new Error("未找到可用的 API 配置");
   const prompt = mode === "search"
-    ? applySearchPromptTemplate(params?.searchPrompt || DEFAULT_SHOPPING_SEARCH_PROMPT, params?.query?.trim() || "礼物")
+    ? applySearchPromptTemplate(params?.searchPrompt || DEFAULT_SHOPPING_SEARCH_PROMPT, params?.query?.trim() || "禮物")
     : (params?.refreshPrompt || DEFAULT_SHOPPING_REFRESH_PROMPT);
   const messages = [{ role: "user" as const, content: prompt, _debugMeta: { marker: mode === "search" ? "shopping_search" : "shopping_catalog" } }];
   return {
     messages: previewMessagesForApi(apiConfig, null, messages),
-    characterName: mode === "search" ? "购物搜索" : "购物App",
+    characterName: mode === "search" ? "購物搜尋" : "購物App",
     model: apiConfig.defaultModel,
-    presetName: "(无预设)",
+    presetName: "(無預設)",
   };
 }

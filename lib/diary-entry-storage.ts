@@ -178,7 +178,7 @@ export function normalizeDiaryEntry(raw: unknown): DiaryEntry | null {
       : new Date().toISOString();
   const body = cleanMultilineText(record.body ?? record.content ?? record.text, 6000);
   const blocks = normalizeBlocks(record.blocks, body);
-  const title = cleanText(record.title, 80) || body.slice(0, 20) || "未命名日记";
+  const title = cleanText(record.title, 80) || body.slice(0, 20) || "未命名日記";
 
   return {
     id,
@@ -234,7 +234,7 @@ export function createDiaryEntry(input: DiaryEntryInput): DiaryEntry {
     id: generateId("diary_entry"),
     characterId: cleanText(input.characterId, 120),
     characterName: cleanText(input.characterName, 80) || "角色",
-    title: cleanText(input.title, 80) || body.slice(0, 20) || "未命名日记",
+    title: cleanText(input.title, 80) || body.slice(0, 20) || "未命名日記",
     dateLabel: cleanText(input.dateLabel, 40) || formatDateLabel(now),
     mood: cleanText(input.mood, 60),
     weather: cleanText(input.weather, 60),

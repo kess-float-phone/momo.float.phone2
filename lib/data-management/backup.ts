@@ -75,9 +75,9 @@ async function parseManifestFile(file: JSZip.JSZipObject): Promise<BackupManifes
   try {
     value = JSON.parse(await file.async("string"));
   } catch {
-    throw new Error("备份文件的 manifest.json 无法解析");
+    throw new Error("備份檔案的 manifest.json 無法解析");
   }
-  if (!isBackupManifest(value)) throw new Error("备份文件格式不受支持或清单已损坏");
+  if (!isBackupManifest(value)) throw new Error("備份檔案格式不受支援或清單已損壞");
   return value;
 }
 
@@ -156,17 +156,17 @@ export type BackupOptions = {
   /** Keep only recent dynamic images; avatars and desktop/theme assets stay complete. */
   dynamicImageDays?: 3 | 7;
   /**
-   * 把云服务连接信息（项目地址 + 密钥 + 专用项目标记）一并写进备份。
-   * 只给本地导出的文件用——文件在用户自己手里，恢复时靠它直接连回原来的云项目；
-   * 云端备份不传这个（连接云的凭据不该躺在那个云里）。
+   * 把雲服務連線資訊（專案地址 + 金鑰 + 專用專案標記）一併寫進備份。
+   * 只給本地匯出的檔案用——檔案在使用者自己手裡，恢復時靠它直接連回原來的雲專案；
+   * 雲端備份不傳這個（連線雲的憑據不該躺在那個雲裡）。
    */
   includeCloudCredentials?: boolean;
 };
 
-/** 云服务连接信息的附加数据源：挂在「设置与规则」模块下，导入时按普通键值写回 */
-const CLOUD_CREDENTIAL_SOURCE: DataSource = { type: "kv", label: "云服务连接信息", keys: CLOUD_CREDENTIAL_KV_KEYS };
+/** 雲服務連線資訊的附加資料來源：掛在「設定與規則」模組下，匯入時按普通鍵值寫回 */
+const CLOUD_CREDENTIAL_SOURCE: DataSource = { type: "kv", label: "雲服務連線資訊", keys: CLOUD_CREDENTIAL_KV_KEYS };
 const CLOUD_CREDENTIAL_MODULE: DataModuleId = "settings";
-/** 文件名里的序号远离正常数据源的下标，导入时与它们互不冲突 */
+/** 檔名裡的序號遠離正常資料來源的下標，匯入時與它們互不衝突 */
 const CLOUD_CREDENTIAL_SOURCE_INDEX = 900;
 
 // Modules whose media is kept even in "exclude media" mode (avatars are identity).
@@ -224,7 +224,7 @@ function countSourceRecords(sourcePayload: SourceBackup): number {
 
 /**
  * Build one source instead of one whole UI module. Large modules such as
- * “内容应用” group several unrelated databases; treating that group as the
+ * “內容應用” group several unrelated databases; treating that group as the
  * streaming unit still lets all of them pile up in memory at once.
  */
 export async function buildSingleSourcePayload(
@@ -234,7 +234,7 @@ export async function buildSingleSourcePayload(
   collector?: MediaCollector,
 ): Promise<{ payload: ModulePayload; records: number; warnings: string[] }> {
   const source = dataModule.sources[sourceIndex];
-  if (!source) throw new Error(`找不到 ${dataModule.label} 的第 ${sourceIndex + 1} 个数据源`);
+  if (!source) throw new Error(`找不到 ${dataModule.label} 的第 ${sourceIndex + 1} 個數據源`);
   const stripping = Boolean(options.excludeMedia) && !MEDIA_KEEP_MODULE_IDS.has(dataModule.id);
   const moduleCollector = stripping ? undefined : collector;
   const imageCutoffMs = options.dynamicImageDays
@@ -282,14 +282,14 @@ export async function buildSingleModulePayload(
   }
   const payload: ModulePayload = { moduleId: dataModule.id, sources };
   if (dataModule.critical && records === 0) {
-    warnings.push(`「${dataModule.label}」导出了 0 条记录——如果这台设备上有过这类数据，说明备份不完整，请勿依赖。`);
+    warnings.push(`「${dataModule.label}」匯出了 0 條記錄——如果這臺裝置上有過這類資料，說明備份不完整，請勿依賴。`);
   }
   return { payload, records, warnings };
 }
 
 async function buildEnvelope(moduleIds?: DataModuleId[], options: BackupOptions = {}, collector?: MediaCollector): Promise<BackupEnvelope> {
-  // 这里刻意不再调 inspectData()：它会把所有库完整读第二遍，只为拿几个统计数字。
-  // 记录数从 payload 自己数，字节数用零分配的 estimateValueBytes 量。
+  // 這裡刻意不再調 inspectData()：它會把所有庫完整讀第二遍，只為拿幾個統計數字。
+  // 記錄數從 payload 自己數，位元組數用零分配的 estimateValueBytes 量。
   const selectedModules = getSelectedModules(moduleIds);
   const modulePayloads: ModulePayload[] = [];
   const manifestModules: BackupManifest["modules"] = [];
@@ -322,16 +322,16 @@ async function buildEnvelope(moduleIds?: DataModuleId[], options: BackupOptions 
 }
 
 /**
- * 逐模块流式导出：读一个模块 → 序列化 → 立刻释放对象树 → 转成 Blob 交给 zip →
- * 释放字符串 → 媒体随模块写进 zip → 下一个。云备份（cloud-backup/engine）早就是
- * 这么走的，本地导出此前还是"全部模块读完再一起 stringify 再一起压"，峰值内存能到
- * 数据本身的四五倍——大库用户点导出就闪退（移动端 WebKit 超限直接杀页，不报错）。
+ * 逐模組流式匯出：讀一個模組 → 序列化 → 立刻釋放物件樹 → 轉成 Blob 交給 zip →
+ * 釋放字串 → 媒體隨模組寫進 zip → 下一個。雲備份（cloud-backup/engine）早就是
+ * 這麼走的，本地匯出此前還是"全部模組讀完再一起 stringify 再一起壓"，峰值記憶體能到
+ * 資料本身的四五倍——大庫使用者點匯出就閃退（移動端 WebKit 超限直接殺頁，不報錯）。
  *
- * 关键在于每一步都不让两份大数据同时活着：
- *  - payload 置空后，JSON 字符串是唯一的一份；
- *  - 字符串转成 Blob 后立刻丢掉引用：Blob 由浏览器托管（通常落盘），不占 JS 堆，
- *    否则所有模块的 JSON 会一直堆在堆里直到 generateAsync；
- *  - 媒体每模块写完即从 collector 里松手（zip 自己持有引用），不攒到最后。
+ * 關鍵在於每一步都不讓兩份大數據同時活著：
+ *  - payload 置空後，JSON 字串是唯一的一份；
+ *  - 字串轉成 Blob 後立刻丟掉引用：Blob 由瀏覽器託管（通常落盤），不佔 JS 堆，
+ *    否則所有模組的 JSON 會一直堆在堆裡直到 generateAsync；
+ *  - 媒體每模組寫完即從 collector 裡鬆手（zip 自己持有引用），不攢到最後。
  */
 export async function createBackupBlob(moduleIds?: DataModuleId[], options: BackupOptions = {}): Promise<{ blob: Blob; manifest: BackupManifest; warnings: string[] }> {
   const zip = new JSZip();
@@ -372,7 +372,7 @@ export async function createBackupBlob(moduleIds?: DataModuleId[], options: Back
     }
 
     if (dataModule.critical && moduleRecords === 0) {
-      warnings.push(`「${dataModule.label}」导出了 0 条记录——如果这台设备上有过这类数据，说明备份不完整，请勿依赖。`);
+      warnings.push(`「${dataModule.label}」匯出了 0 條記錄——如果這臺裝置上有過這類資料，說明備份不完整，請勿依賴。`);
     }
 
     manifestModules.push({
@@ -385,7 +385,7 @@ export async function createBackupBlob(moduleIds?: DataModuleId[], options: Back
     totalBytes += moduleBytes;
   }
 
-  // 云服务连接信息：不在任何模块的常规数据源里（云端备份要排除它），本地文件单独补一份
+  // 雲服務連線資訊：不在任何模組的常規資料來源裡（雲端備份要排除它），本地檔案單獨補一份
   if (options.includeCloudCredentials && selectedModules.some((m) => m.id === CLOUD_CREDENTIAL_MODULE)) {
     const sourcePayload = await exportSource(CLOUD_CREDENTIAL_SOURCE);
     const records = countSourceRecords(sourcePayload);
@@ -418,18 +418,18 @@ export async function createBackupBlob(moduleIds?: DataModuleId[], options: Back
   return { blob, manifest, warnings };
 }
 
-/** 攒到这个量就把已压好的字节交给浏览器托管，JS 堆立刻还回去。 */
+/** 攢到這個量就把已壓好的位元組交給瀏覽器託管，JS 堆立刻還回去。 */
 const ZIP_FLUSH_BYTES = 8 * 1024 * 1024;
 
 /**
- * 流式收 zip 输出。generateAsync({type:"blob"}) 会把整个压缩结果先在 JS 堆里攒成
- * 一片，几百 MB 的备份到这一步仍可能被系统杀页——前面省下来的全白省。改成边压边把
- * 分片封进 Blob（浏览器通常落盘），堆里任何时刻只留最后不到 8MB。
+ * 流式收 zip 輸出。generateAsync({type:"blob"}) 會把整個壓縮結果先在 JS 堆裡攢成
+ * 一片，幾百 MB 的備份到這一步仍可能被系統殺頁——前面省下來的全白省。改成邊壓邊把
+ * 分片封進 Blob（瀏覽器通常落盤），堆裡任何時刻只留最後不到 8MB。
  */
 function generateZipBlob(zip: JSZip): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const parts: Blob[] = [];
-    // Cast 同 serializers.bytesToBlob：TS 5.7 把 Uint8Array 标成 <ArrayBufferLike>，
+    // Cast 同 serializers.bytesToBlob：TS 5.7 把 Uint8Array 標成 <ArrayBufferLike>，
     // BlobPart 要的是 <ArrayBuffer>。
     let pending: BlobPart[] = [];
     let pendingBytes = 0;
@@ -455,8 +455,8 @@ function generateZipBlob(zip: JSZip): Promise<Blob> {
         })
         .resume();
     } catch (error) {
-      // 老版本 JSZip 没有 generateInternalStream 时退回一次性生成——慢且吃内存，
-      // 但总比导不出来强。
+      // 老版本 JSZip 沒有 generateInternalStream 時退回一次性生成——慢且吃記憶體，
+      // 但總比導不出來強。
       zip.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/zip" })
         .then(resolve)
         .catch(() => reject(error));
@@ -467,7 +467,7 @@ function generateZipBlob(zip: JSZip): Promise<Blob> {
 export async function readBackupBlob(blob: Blob): Promise<BackupEnvelope> {
   const zip = await JSZip.loadAsync(blob);
   const manifestFile = zip.file("manifest.json");
-  if (!manifestFile) throw new Error("备份文件缺少 manifest.json");
+  if (!manifestFile) throw new Error("備份檔案缺少 manifest.json");
   const manifest = await parseManifestFile(manifestFile);
 
   const modules: ModulePayload[] = [];
@@ -479,7 +479,7 @@ export async function readBackupBlob(blob: Blob): Promise<BackupEnvelope> {
     const file = zip.file(fileName);
     if (!file) continue;
     const payload = JSON.parse(await file.async("string")) as unknown;
-    if (!isModulePayload(payload)) throw new Error(`${fileName}: 数据结构损坏`);
+    if (!isModulePayload(payload)) throw new Error(`${fileName}: 資料結構損壞`);
     modules.push(payload);
   }
 
@@ -490,7 +490,7 @@ export async function readBackupBlob(blob: Blob): Promise<BackupEnvelope> {
 export async function readBackupManifest(blob: Blob): Promise<BackupManifest> {
   const zip = await JSZip.loadAsync(blob);
   const manifestFile = zip.file("manifest.json");
-  if (!manifestFile) throw new Error("备份文件缺少 manifest.json");
+  if (!manifestFile) throw new Error("備份檔案缺少 manifest.json");
   return parseManifestFile(manifestFile);
 }
 
@@ -507,7 +507,7 @@ export async function downloadBackupBlob(blob: Blob, manifest: BackupManifest, o
 export async function importBackupBlob(blob: Blob, moduleIds?: DataModuleId[], options: ImportOptions = {}): Promise<ImportResult> {
   const zip = await JSZip.loadAsync(blob);
   const manifestFile = zip.file("manifest.json");
-  if (!manifestFile) throw new Error("备份文件缺少 manifest.json");
+  if (!manifestFile) throw new Error("備份檔案缺少 manifest.json");
   await parseManifestFile(manifestFile);
 
   const selected = moduleIds && moduleIds.length > 0 ? new Set(moduleIds) : null;
@@ -536,10 +536,10 @@ export async function importBackupBlob(blob: Blob, moduleIds?: DataModuleId[], o
     let modulePayload: ModulePayload;
     try {
       const parsed = JSON.parse(await file.async("string")) as unknown;
-      if (!isModulePayload(parsed)) throw new Error("数据结构损坏");
+      if (!isModulePayload(parsed)) throw new Error("資料結構損壞");
       modulePayload = parsed;
     } catch {
-      total.errors.push(`${fileName}: 解析失败`);
+      total.errors.push(`${fileName}: 解析失敗`);
       continue;
     }
     if (selected && !selected.has(modulePayload.moduleId)) continue;
@@ -553,7 +553,7 @@ export async function importBackupBlob(blob: Blob, moduleIds?: DataModuleId[], o
   }
 
   if (invalidMedia.size > 0) {
-    total.errors.push(`${invalidMedia.size} 个媒体对象缺失或损坏，部分图片/文件可能丢失`);
+    total.errors.push(`${invalidMedia.size} 個媒體物件缺失或損壞，部分圖片/檔案可能丟失`);
   }
 
   return total;

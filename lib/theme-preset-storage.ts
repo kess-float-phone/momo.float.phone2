@@ -150,12 +150,12 @@ export function readThemePresets(): ThemePreset[] {
 
 export function saveThemePreset(name: string, snapshot: ThemePresetSnapshot): ThemePreset {
   const normalizedName = normalizePresetName(name);
-  if (!normalizedName) throw new Error("请输入预设名称");
+  if (!normalizedName) throw new Error("請輸入預設名稱");
 
   const current = readThemePresets();
   const existing = current.find((item) => item.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase());
   if (!existing && current.length >= THEME_PRESET_LIMIT) {
-    throw new Error(`最多保存 ${THEME_PRESET_LIMIT} 个主题预设，请先删除不需要的预设`);
+    throw new Error(`最多儲存 ${THEME_PRESET_LIMIT} 個主題預設，請先刪除不需要的預設`);
   }
 
   const now = new Date().toISOString();
@@ -167,7 +167,7 @@ export function saveThemePreset(name: string, snapshot: ThemePresetSnapshot): Th
     themeProfile: {
       ...snapshot.themeProfile,
       name: normalizedName,
-      // 预设只记录当前选中的壁纸；壁纸库是跨预设共享的用户素材库。
+      // 預設只記錄當前選中的桌布；桌布庫是跨預設共享的使用者素材庫。
       wallpaperLibrary: snapshot.themeProfile.wallpaperAssetId
         ? [snapshot.themeProfile.wallpaperAssetId]
         : [],
@@ -179,7 +179,7 @@ export function saveThemePreset(name: string, snapshot: ThemePresetSnapshot): Th
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   });
-  if (!preset) throw new Error("主题预设保存失败");
+  if (!preset) throw new Error("主題預設儲存失敗");
 
   writeThemePresets([preset, ...current.filter((item) => item.id !== preset.id)]);
   return preset;

@@ -45,7 +45,7 @@
   padding-bottom: 30px;
 }
 
-/* ── 聊天室：page-body 自己滚动，header absolute 浮在上方，输入栏在滚动区外 ── */
+/* ── 聊天室：page-body 自己滾動，header absolute 浮在上方，輸入欄在滾動區外 ── */
 .chat-app .chat-room-wrapper.page-shell {
   overflow: hidden;
   --chat-bottom-reserve: 120px;
@@ -59,8 +59,8 @@
   z-index: 10;
 }
 
-/* 聊天插件 chat.header 坑位：头部与消息区都是 absolute 浮层，坑位必须自己定位，
-   贴在固定头部正下方。消息区 padding-top 额外加了插件条高度变量，避免遮住首条消息。 */
+/* 聊天外掛 chat.header 坑位：頭部與訊息區都是 absolute 浮層，坑位必須自己定位，
+   貼在固定頭部正下方。訊息區 padding-top 額外加了外掛條高度變數，避免遮住首條訊息。 */
 .chat-app .chat-room-wrapper .chat-plugin-header {
   position: absolute;
   top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px));
@@ -73,7 +73,7 @@
   display: none;
 }
 
-/* 插件自绘设置区（settings.section 坑位）在插件管理卡片内的内边距 */
+/* 外掛自繪設定區（settings.section 坑位）在外掛管理卡片內的內邊距 */
 .chat-plugin-settings-section {
   padding: 12px 16px 4px;
   display: flex;
@@ -1216,7 +1216,7 @@
   white-space: normal;
 }
 
-/* ── 仿真拉黑：角色消息被拒收的仿微信红色感叹号 + 拒收提示灰字 ── */
+/* ── 模擬拉黑：角色訊息被拒收的仿微信紅色感嘆號 + 拒收提示灰字 ── */
 .chat-msg-rejected-mark {
   flex: 0 0 auto;
   align-self: center;
@@ -1228,7 +1228,7 @@
 }
 .chat-msg-rejected-note {
   align-self: flex-start;
-  margin-left: 46px; /* 对齐角色头像右缘（头像 40px + gap） */
+  margin-left: 46px; /* 對齊角色頭像右緣（頭像 40px + gap） */
   margin-top: -6px;
   color: var(--c-icon);
   opacity: 0.72;
@@ -1401,7 +1401,7 @@
   white-space: nowrap;
 }
 
-/* ── QQ-style group role badges (群主/管理员) ── */
+/* ── QQ-style group role badges (群主/管理員) ── */
 .chat-role-badge {
   display: inline-block;
   margin-left: 4px;
@@ -1640,7 +1640,7 @@
   animation: chat-generated-image-spin 0.8s linear infinite;
 }
 
-/* 重新生成中的角标：状态落库在消息上（pending），滚走再回来角标还在 */
+/* 重新生成中的角標：狀態落庫在訊息上（pending），滾走再回來角標還在 */
 .chat-generated-image-regen-wrap {
   position: relative;
 }
@@ -1681,9 +1681,9 @@
   overflow-wrap: anywhere;
 }
 
-/* 文字描述占位块要铺满整行：三层默认都是收缩到内容宽（stack 的 flex-start、
-   row 的 inline-flex、描述块自己的 inline-block），描述短时灰底只包住那几个字，
-   一列帖子看下来宽窄参差。这里让 stack 与 row 都撑满，描述块在 JSX 里配 w-full。 */
+/* 文字描述佔位塊要鋪滿整行：三層預設都是收縮到內容寬（stack 的 flex-start、
+   row 的 inline-flex、描述塊自己的 inline-block），描述短時灰底只包住那幾個字，
+   一列帖子看下來寬窄參差。這裡讓 stack 與 row 都撐滿，描述塊在 JSX 裡配 w-full。 */
 .feed-post-photo-retry-stack {
   display: flex;
   flex-direction: column;
@@ -1712,7 +1712,7 @@
   bottom: 8px;
 }
 
-/* 生图失败弹窗：一次性提示，关掉就没了，不在气泡下留红字 */
+/* 生圖失敗彈窗：一次性提示，關掉就沒了，不在氣泡下留紅字 */
 .chat-generated-image-error-dialog {
   width: 82%;
   max-width: 320px;
@@ -2131,13 +2131,13 @@
 
 /* ── Music Share Card (uses --c-music-* tokens) ── */
 
-/* 聊天里的音乐/文件卡片沿用聊天自己的配色。tokens.css 的全局月光暗色板是给
-   全屏播放器的，2026-08-09 提取全局变量后意外漏进聊天卡片（白字浅底看不清）；
-   这里按提取前的兜底值把聊天卡片锁回原样，音乐 App 不受影响。 */
+/* 聊天裡的音樂/檔案卡片沿用聊天自己的配色。tokens.css 的全域性月光暗色板是給
+   全屏播放器的，2026-08-09 提取全域性變數後意外漏進聊天卡片（白字淺底看不清）；
+   這裡按提取前的兜底值把聊天卡片鎖回原樣，音樂 App 不受影響。 */
 .chat-music-share-card,
 .chat-media-file-wrap,
 .chat-media-file-card {
-  /* 值 = 2026-07-09 首发版 tokens.css 的"龙井绿"浅色板（8/9 播放器改月光暗色板前的原样） */
+  /* 值 = 2026-07-09 首發版 tokens.css 的"龍井綠"淺色板（8/9 播放器改月光暗色板前的原樣） */
   --c-music-surface: rgba(255, 255, 255, 0.3);
   --c-music-surface-solid: rgba(255, 255, 255, 0.55);
   --c-music-text: #2b3d31;
@@ -2631,8 +2631,8 @@
 }
 
 /* ── Status bar area (bare: no sticky-note frame) ──
-   [状态栏] 的内容自己就是卡片（AI 直出的 HTML / 正则渲染的排版 / 自定义渲染代码），
-   这里只负责对齐到气泡左缘，不加任何背景、边框与标题。 */
+   [狀態列] 的內容自己就是卡片（AI 直出的 HTML / 正則渲染的排版 / 自定義渲染程式碼），
+   這裡只負責對齊到氣泡左緣，不加任何背景、邊框與標題。 */
 .chat-status-bare {
   margin-left: 52px;
   margin-top: -8px;
@@ -2640,13 +2640,13 @@
   animation: thoughtCardIn 0.3s ease-out;
 }
 
-/* 纯文字状态栏（没被正则/HTML 接管时）沿用折叠区原来的小字号，颜色跟随主题 */
+/* 純文字狀態列（沒被正則/HTML 接管時）沿用摺疊區原來的小字號，顏色跟隨主題 */
 .chat-status-bare .chat-markdown {
   font-size: calc(11.7px*var(--app-text-scale,1));
   line-height: 1.7;
 }
 
-/* 状态栏和内心便利贴同时出现时，便利贴的负上边距会压到状态栏上，这里收回来 */
+/* 狀態列和內心便利貼同時出現時，便利貼的負上邊距會壓到狀態列上，這裡收回來 */
 .chat-status-bare + .chat-thought-card {
   margin-top: 8px;
 }
@@ -4139,7 +4139,7 @@
   position: absolute;
   left: 12px;
   bottom: max(12px, env(safe-area-inset-bottom));
-  /* 高于顶栏(46)/底栏(35)，避免拖到顶部时被顶栏遮挡、无法继续拖动 */
+  /* 高於頂欄(46)/底欄(35)，避免拖到頂部時被頂欄遮擋、無法繼續拖動 */
   z-index: 48;
   width: 56px;
   height: 56px;
@@ -4165,7 +4165,7 @@
   position: absolute;
   left: 12px;
   bottom: max(12px, env(safe-area-inset-bottom));
-  /* 高于顶栏(46)/底栏(35)，拖到顶部时不被顶栏遮挡 */
+  /* 高於頂欄(46)/底欄(35)，拖到頂部時不被頂欄遮擋 */
   z-index: 48;
   width: min(280px, calc(100% - 24px));
   border-radius: 14px;
@@ -4786,7 +4786,7 @@
   gap: 6px;
 }
 
-/* 阅读设置：选项卡片 */
+/* 閱讀設定：選項卡片 */
 .reading-option-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -4827,7 +4827,7 @@
   color: var(--reading-warm-ink-tertiary, #999);
 }
 
-/* 阅读设置：批注重试次数步进器 */
+/* 閱讀設定：批註重試次數步進器 */
 .reading-retry-row {
   display: flex;
   align-items: center;
@@ -4869,7 +4869,7 @@
   margin-left: 2px;
 }
 
-/* 阅读设置：重置悬浮球位置 */
+/* 閱讀設定：重置懸浮球位置 */
 .reading-reset-float-btn {
   display: inline-flex;
   align-items: center;
@@ -4889,7 +4889,7 @@
   background: rgba(237, 227, 207, 0.6);
 }
 
-/* 滚动阅读模式 */
+/* 滾動閱讀模式 */
 .reading-scroll-content {
   min-height: 100%;
   padding: 6px 0 12px;
@@ -5201,7 +5201,7 @@
   cursor: default;
 }
 
-/* ── 左上角返回键（缩小通话为悬浮窗） ── */
+/* ── 左上角返回鍵（縮小通話為懸浮窗） ── */
 .call-back-btn {
   position: absolute;
   top: max(14px, env(safe-area-inset-top));
@@ -5225,7 +5225,7 @@
   background: rgba(0, 0, 0, 0.42);
 }
 
-/* ── 缩小后的悬浮通话窗口（左侧，仅背景+名字） ── */
+/* ── 縮小後的懸浮通話視窗（左側，僅背景+名字） ── */
 .call-mini-window {
   position: absolute;
   left: 12px;
@@ -5285,7 +5285,7 @@
   bottom: calc(max(30px, env(safe-area-inset-bottom, 0px)) + 96px);
 }
 
-/* 安卓单聊视频只有一排按钮（iOS 是两排），输入框相应放低 */
+/* 安卓單聊影片只有一排按鈕（iOS 是兩排），輸入框相應放低 */
 .videocall-text-input-panel-android {
   bottom: calc(max(30px, env(safe-area-inset-bottom, 0px)) + 92px);
 }
@@ -6499,8 +6499,8 @@
 */
 
 /* ── In-call volume control (top-left, self-positioned, glass) ──
-   往下让出一截给左上角的缩小/返回键（.call-back-btn 占了同样的左上角位），
-   避免两者在通话界面里重叠。 */
+   往下讓出一截給左上角的縮小/返回鍵（.call-back-btn 佔了同樣的左上角位），
+   避免兩者在通話介面裡重疊。 */
 .call-volume {
   position: absolute;
   top: calc(max(14px, env(safe-area-inset-top, 0px)) + 46px);
@@ -6546,7 +6546,7 @@
   height: 15px;
 }
 
-/* ── 支付卡片（微信扫码付 / 支付宝 等无法直接打开的 scheme）── */
+/* ── 支付卡片（微信掃碼付 / 支付寶 等無法直接開啟的 scheme）── */
 .scan-pay-card {
   margin-top: 8px;
   padding: 14px;
@@ -6614,7 +6614,7 @@
   color: #fff;
 }
 
-/* ── 推荐联系人名片（contact_card） ── */
+/* ── 推薦聯絡人名片（contact_card） ── */
 
 .chat-contact-card {
   width: 220px;
@@ -6699,7 +6699,7 @@
   color: var(--c-icon, #aaa);
 }
 
-/* 名片建档流程弹窗 */
+/* 名片建檔流程彈窗 */
 .contact-card-flow-dialog {
   max-height: 80vh;
   overflow-y: auto;
@@ -6726,13 +6726,13 @@
   font-size: calc(12.5px * var(--app-text-scale, 1));
 }
 
-/* ── 思维链（Claude app 风格：触发条 + 底部弹窗） ── */
+/* ── 思維鏈（Claude app 風格：觸發條 + 底部彈窗） ── */
 
 .chat-reasoning-trigger {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  /* 与消息气泡的宽度上限（max-w-[70%]）一致，避免触发条比气泡还长 */
+  /* 與訊息氣泡的寬度上限（max-w-[70%]）一致，避免觸發條比氣泡還長 */
   max-width: 70%;
   min-width: 0;
   padding: 2px 0;
@@ -6810,7 +6810,7 @@
   padding: 4px 18px 12px;
   font-size: calc(14px * var(--app-text-scale, 1));
   line-height: 1.75;
-  /* 正文颜色加深：跟标题色一致，避免大段浅灰难读 */
+  /* 正文顏色加深：跟標題色一致，避免大段淺灰難讀 */
   color: var(--c-text-title, var(--c-text));
   overflow-wrap: break-word;
 }
@@ -6844,7 +6844,7 @@
   color: var(--c-danger, #e5484d);
 }
 
-/* ── 底层调用日志：「查看原始」按钮 + 思维链 / 真实原始响应 ── */
+/* ── 底層呼叫日誌：「檢視原始」按鈕 + 思維鏈 / 真實原始響應 ── */
 .api-log-reasoning {
   padding: 8px;
   border-radius: 6px;
@@ -6855,7 +6855,7 @@
   border-left: 3px solid var(--c-warning);
 }
 
-/* ── 全屏特效设置弹窗（底部全宽弹层）── */
+/* ── 全屏特效設定彈窗（底部全寬彈層）── */
 .screen-fx-sheet {
   background: var(--c-page-body-bg);
   border-top-left-radius: 24px;
@@ -7076,7 +7076,7 @@
   box-shadow: 0 6px 18px color-mix(in srgb, var(--c-success) 35%, transparent);
 }
 
-/* ── 表情面板「特效」栏 ── */
+/* ── 表情面板「特效」欄 ── */
 .emoji-effect-tile {
   border: none;
   background: var(--c-input);
@@ -7105,7 +7105,7 @@
   opacity: 0.75;
 }
 
-/* ── 骰子消息气泡：3D 实骰翻滚后定格点数（中式骰，1/4 红点） ── */
+/* ── 骰子訊息氣泡：3D 實骰翻滾後定格點數（中式骰，1/4 紅點） ── */
 .dice-bubble3d {
   width: 32px;
   height: 32px;
@@ -7117,7 +7117,7 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  /* 俯视斜角：定格后能看到侧面，立体感来源 */
+  /* 俯視斜角：定格後能看到側面，立體感來源 */
   transform: rotateX(-16deg) rotateY(18deg);
 }
 
@@ -7181,7 +7181,7 @@
   height: 9px;
 }
 
-/* ── 骰子旁白：等骰子落定后再淡入，避免提前剧透点数 ── */
+/* ── 骰子旁白：等骰子落定後再淡入，避擴音前劇透點數 ── */
 .dice-aside-reveal {
   opacity: 0;
   animation: diceAsideReveal 0.35s ease 1.6s forwards;
@@ -7191,10 +7191,10 @@
   to { opacity: 1; }
 }
 
-/* ── 台词 <q> 标签 ──
-   消息渲染时会自动把引号内对话包进 <q>（见 message-bubble.tsx 的 wrapQuotedDialogue）。
-   这里关掉浏览器默认附加的引号，保证默认无视觉变化；
-   用户可在自定义 CSS 里用 q { ... } 单独给台词上样式。 */
+/* ── 臺詞 <q> 標籤 ──
+   訊息渲染時會自動把引號內對話包進 <q>（見 message-bubble.tsx 的 wrapQuotedDialogue）。
+   這裡關掉瀏覽器預設附加的引號，保證預設無視覺變化；
+   使用者可在自定義 CSS 裡用 q { ... } 單獨給臺詞上樣式。 */
 .chat-markdown q,
 .chat-offline-text q {
   quotes: none;
@@ -7207,9 +7207,9 @@
   content: none;
 }
 
-/* ── 线下模式头像占位 ──
-   每条 .chat-offline-entry 的第一个子元素，默认隐藏、零布局占用。
-   自定义 CSS 里写 .chat-offline-avatar { display: block; ... } 即可显示。 */
+/* ── 線下模式頭像佔位 ──
+   每條 .chat-offline-entry 的第一個子元素，預設隱藏、零布局佔用。
+   自定義 CSS 裡寫 .chat-offline-avatar { display: block; ... } 即可顯示。 */
 .chat-offline-avatar {
   display: none;
 }
@@ -7220,9 +7220,9 @@
   display: block;
 }
 
-/* ── 流式生成预览 ──
-   开启「流式生成」后，线上/线下、单聊/群聊回复在生成过程中实时显示。
-   预览气泡复用普通气泡底色，末尾带闪烁光标提示仍在生成。 */
+/* ── 流式生成預覽 ──
+   開啟「流式生成」後，線上/線下、單聊/群聊回覆在生成過程中即時顯示。
+   預覽氣泡複用普通氣泡底色，末尾帶閃爍游標提示仍在生成。 */
 .chat-stream-preview {
   display: flex;
   flex-direction: column;
@@ -7236,8 +7236,8 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-/* 流式预览正文：轻量渲染，避免每帧 markdown/双语解析导致闪烁卡顿。
-   保留换行与基础间距观感，与正式气泡（BilingualTextBlock）视觉接近。 */
+/* 流式預覽正文：輕量渲染，避免每幀 markdown/雙語解析導致閃爍卡頓。
+   保留換行與基礎間距觀感，與正式氣泡（BilingualTextBlock）視覺接近。 */
 .chat-stream-text {
   font-size: calc(14px * var(--app-text-scale, 1));
   line-height: 1.7;
@@ -7261,7 +7261,7 @@
   50% { opacity: 0; }
 }
 
-/* 线下模式生成中的实时正文预览：比普通文案稍浅，区分「未落库」 */
+/* 線下模式生成中的即時正文預覽：比普通文案稍淺，區分「未落庫」 */
 .chat-offline-stream-preview {
   margin-top: 8px;
   max-height: 40vh;

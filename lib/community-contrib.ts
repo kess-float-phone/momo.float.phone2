@@ -1,12 +1,12 @@
-// 共同建设：自部署用户把自己 fork 里的改动贡献回官方仓库。
-// 读侧全部走 GitHub 公共接口（compare API 直接给出"相对合并基准的差异"，
-// 换文件清单和逐行 patch 都不用自己算）；写侧走资源集市的上传中转函数
-// （action=contribute），由它持机器人 token 在官方仓库开 community PR。
-// 本模块零密钥：任何自部署站点开箱即用。
+// 共同建設：自部署使用者把自己 fork 裡的改動貢獻回官方倉庫。
+// 讀側全部走 GitHub 公共介面（compare API 直接給出"相對合並基準的差異"，
+// 換檔案清單和逐行 patch 都不用自己算）；寫側走資源集市的上傳中轉函式
+// （action=contribute），由它持機器人 token 在官方倉庫開 community PR。
+// 本模組零金鑰：任何自部署站點開箱即用。
 
 export const UPSTREAM_REPO = "xiaolongbao0709/ai-virtual-phone";
 
-// 与中转函数的白名单保持一致（netlify/functions/upload.mjs CONTRIB_PATH_RE）
+// 與中轉函式的白名單保持一致（netlify/functions/upload.mjs CONTRIB_PATH_RE）
 export const CONTRIB_PATH_RE = /^(components|lib|styles|docs|hooks)\/[A-Za-z0-9_\-./一-鿿]+\.(ts|tsx|css|md|js|mjs)$/;
 
 const FORK_STORE_KEY = "ai_phone_contrib_fork_v1";
@@ -25,7 +25,7 @@ export function saveContribFork(repo: string): void {
     } catch { /* 忽略 */ }
 }
 
-/** 把用户随手粘的 fork 地址清洗成 owner/repo（支持完整 URL / owner/repo / 带 .git） */
+/** 把使用者隨手粘的 fork 地址清洗成 owner/repo（支援完整 URL / owner/repo / 帶 .git） */
 export function normalizeForkRepo(input: string): string | null {
     const trimmed = String(input || "").trim()
         .replace(/^https?:\/\/(www\.)?github\.com\//i, "")
@@ -40,7 +40,7 @@ export type ContribChangedFile = {
     inAllowlist: boolean;
     additions: number;
     deletions: number;
-    patch?: string;           // GitHub 给的 unified diff（大文件可能缺省）
+    patch?: string;           // GitHub 給的 unified diff（大檔案可能預設）
 };
 
 export type ContribCompareResult = {
@@ -59,15 +59,15 @@ async function ghPublic(path: string, token?: string): Promise<Record<string, un
         },
     });
     if (!res.ok) {
-        if (res.status === 403) throw new Error("GitHub 接口触发临时频率限制，请一小时后再试");
-        if (res.status === 404) throw new Error("仓库或分支不存在（fork 地址对吗？私有 fork 需先在工坊「连接仓库」里连接它）");
-        throw new Error(`GitHub 接口错误 ${res.status}`);
+        if (res.status === 403) throw new Error("GitHub 介面觸發臨時頻率限制，請一小時後再試");
+        if (res.status === 404) throw new Error("倉庫或分支不存在（fork 地址對嗎？私有 fork 需先在工坊「連線倉庫」裡連線它）");
+        throw new Error(`GitHub 介面錯誤 ${res.status}`);
     }
     return await res.json() as Record<string, unknown>;
 }
 
-/** fork 与官方 main 的差异（GitHub compare API，按合并基准算，天然处理 fork 落后的情况）。
- *  branch 缺省用 fork 的默认分支；私有 fork 传 token（能读该 fork 即可）。 */
+/** fork 與官方 main 的差異（GitHub compare API，按合併基準算，天然處理 fork 落後的情況）。
+ *  branch 預設用 fork 的預設分支；私有 fork 傳 token（能讀該 fork 即可）。 */
 export async function compareForkWithUpstream(forkRepo: string, branch?: string, token?: string): Promise<ContribCompareResult> {
     const forkInfo = await ghPublic(`/repos/${forkRepo}`, token);
     const forkBranch = String(branch || "").trim() || String(forkInfo.default_branch || "main");
@@ -96,8 +96,8 @@ export async function compareForkWithUpstream(forkRepo: string, branch?: string,
     };
 }
 
-/** contents API 的 JSON 元数据信封：有些镜像/代理会无视 raw 媒体类型原样返回它。
- *  若命中就解出真正的文件内容——否则"信封"会被当成源码一路走到 PR（社区 #103 事故）。 */
+/** contents API 的 JSON 後設資料信封：有些映象/代理會無視 raw 媒體型別原樣返回它。
+ *  若命中就解出真正的檔案內容——否則"信封"會被當成原始碼一路走到 PR（社群 #103 事故）。 */
 export function unwrapContentsApiEnvelope(text: string): string {
     const trimmed = text.trim();
     if (!trimmed.startsWith("{") || !trimmed.includes('"content"')) return text;
@@ -111,12 +111,12 @@ export function unwrapContentsApiEnvelope(text: string): string {
                 return binary;
             }
         }
-    } catch { /* 不是 JSON 或不是信封 → 原样返回 */ }
+    } catch { /* 不是 JSON 或不是信封 → 原樣返回 */ }
     return text;
 }
 
-/** 读 fork 里某个文件的当前内容。公开 fork 走 raw 域名（带 CORS 可直连）；
- *  私有 fork 带 token 走 contents API 的 raw 媒体类型（api 域名对带鉴权的跨域请求友好）。 */
+/** 讀 fork 裡某個檔案的當前內容。公開 fork 走 raw 域名（帶 CORS 可直連）；
+ *  私有 fork 帶 token 走 contents API 的 raw 媒體型別（api 域名對帶鑑權的跨域請求友好）。 */
 export async function fetchForkFileText(forkRepo: string, branch: string, path: string, token?: string): Promise<string> {
     const encodedPath = path.split("/").map(encodeURIComponent).join("/");
     const res = token
@@ -124,14 +124,14 @@ export async function fetchForkFileText(forkRepo: string, branch: string, path: 
             headers: { Accept: "application/vnd.github.raw+json", Authorization: `Bearer ${token}` },
         })
         : await fetch(`https://raw.githubusercontent.com/${forkRepo}/${encodeURIComponent(branch)}/${encodedPath}`);
-    if (!res.ok) throw new Error(`读取 fork 文件失败 ${res.status}（${path}）`);
+    if (!res.ok) throw new Error(`讀取 fork 檔案失敗 ${res.status}（${path}）`);
     return unwrapContentsApiEnvelope(await res.text());
 }
 
-/** 读官方 main 某个文件的当前内容 */
+/** 讀官方 main 某個檔案的當前內容 */
 export async function fetchUpstreamFileText(path: string): Promise<string> {
     const res = await fetch(`https://raw.githubusercontent.com/${UPSTREAM_REPO}/main/${path.split("/").map(encodeURIComponent).join("/")}`);
-    if (!res.ok) throw new Error(`读取官方文件失败 ${res.status}（${path}）`);
+    if (!res.ok) throw new Error(`讀取官方檔案失敗 ${res.status}（${path}）`);
     return await res.text();
 }
 
@@ -146,7 +146,7 @@ function toBase64Utf8(text: string): string {
 }
 
 export type ContribSubmitInput = {
-    endpoint: string;         // 集市上传服务地址（loadUploadConfig().endpoint）
+    endpoint: string;         // 集市上傳服務地址（loadUploadConfig().endpoint）
     title: string;
     summary: string;
     contributor?: string;
@@ -154,8 +154,8 @@ export type ContribSubmitInput = {
     files: Array<{ path: string; content: string }>;
 };
 
-/** 提交贡献：中转函数在官方仓库开 community PR，返回 PR 链接 */
-/** 内容像 contents API 信封 → 说明读取环节拿错了层，绝不能进 PR */
+/** 提交貢獻：中轉函式在官方倉庫開 community PR，返回 PR 連結 */
+/** 內容像 contents API 信封 → 說明讀取環節拿錯了層，絕不能進 PR */
 function looksLikeContentsEnvelope(content: string): boolean {
     const trimmed = content.trim();
     if (!trimmed.startsWith("{")) return false;
@@ -171,7 +171,7 @@ function looksLikeContentsEnvelope(content: string): boolean {
 export async function submitContribution(input: ContribSubmitInput): Promise<{ prNumber: number; prUrl: string }> {
     for (const file of input.files) {
         if (looksLikeContentsEnvelope(file.content)) {
-            throw new Error(`${file.path} 的内容是 GitHub API 元数据而不是源码——通常是读取文件时镜像源返回了 JSON 信封。请重新用「读取文件」获取该文件的真实内容后再提交。`);
+            throw new Error(`${file.path} 的內容是 GitHub API 後設資料而不是原始碼——通常是讀取檔案時映象源返回了 JSON 信封。請重新用「讀取檔案」獲取該檔案的真實內容後再提交。`);
         }
     }
     const res = await fetch(input.endpoint, {
@@ -187,11 +187,11 @@ export async function submitContribution(input: ContribSubmitInput): Promise<{ p
         }),
     });
     const data = await res.json().catch(() => ({})) as { ok?: boolean; error?: string; prNumber?: number; prUrl?: string };
-    if (!res.ok || !data.ok) throw new Error(data.error || `提交失败（${res.status}）`);
+    if (!res.ok || !data.ok) throw new Error(data.error || `提交失敗（${res.status}）`);
     return { prNumber: data.prNumber || 0, prUrl: data.prUrl || "" };
 }
 
-// ── 贡献墙：官方仓库已合并的 community PR ──
+// ── 貢獻牆：官方倉庫已合併的 community PR ──
 
 export type MergedContribution = {
     number: number;
@@ -201,12 +201,12 @@ export type MergedContribution = {
     url: string;
 };
 
-/** 贡献墙静态快照在 share 仓库里的路径（GitHub Action 定时生成，见 share 仓
- *  .github/workflows/contrib-wall.yml）。客户端优先经集市三镜像读它——国内可达、
- *  免限流、零函数额度；读不到或格式不对再退回下方的直连 search 兜底。 */
+/** 貢獻牆靜態快照在 share 倉庫裡的路徑（GitHub Action 定時生成，見 share 倉
+ *  .github/workflows/contrib-wall.yml）。客戶端優先經集市三映象讀它——國內可達、
+ *  免限流、零函式額度；讀不到或格式不對再退回下方的直連 search 兜底。 */
 export const CONTRIB_WALL_PATH = "_wall.json";
 
-/** 解析 _wall.json 快照；形状不对返回 null（调用方退回直连兜底） */
+/** 解析 _wall.json 快照；形狀不對返回 null（呼叫方退回直連兜底） */
 export function parseContribWallJson(text: string): MergedContribution[] | null {
     try {
         const data = JSON.parse(text) as { items?: unknown };
@@ -232,14 +232,14 @@ export function parseContribWallJson(text: string): MergedContribution[] | null 
     }
 }
 
-/** 已采纳的社区贡献（只取已合并；审核中/未采纳一律不展示） */
+/** 已採納的社群貢獻（只取已合併；稽核中/未採納一律不展示） */
 export async function fetchMergedContributions(): Promise<MergedContribution[]> {
-    // 上墙的两类：① 已合并的社区 PR；② 「设计被采纳、代码由维护侧移植」的 PR——
-    // 这类因分支基座过期没法直接合并，维护者按其设计在 main 重新实现后关闭原 PR
-    // 并打上「已采纳」标签。功劳同样算贡献者的，日期用关闭时间兜底（下方已有该回退）。
+    // 上牆的兩類：① 已合併的社群 PR；② 「設計被採納、程式碼由維護側移植」的 PR——
+    // 這類因分支基座過期沒法直接合並，維護者按其設計在 main 重新實現後關閉原 PR
+    // 並打上「已採納」標籤。功勞同樣算貢獻者的，日期用關閉時間兜底（下方已有該回退）。
     const searches = [
         `repo:${UPSTREAM_REPO} is:pr is:merged label:community`,
-        `repo:${UPSTREAM_REPO} is:pr is:closed is:unmerged label:已采纳`,
+        `repo:${UPSTREAM_REPO} is:pr is:closed is:unmerged label:已採納`,
     ];
     const results = await Promise.all(searches.map(q =>
         ghPublic(`/search/issues?q=${encodeURIComponent(q)}&sort=updated&order=desc&per_page=50`),
@@ -256,7 +256,7 @@ export async function fetchMergedContributions(): Promise<MergedContribution[]> 
     }
     return items.map(item => {
         const body = String(item.body || "");
-        const match = body.match(/^贡献者[:：]\s*([^\n（(]+)/m);
+        const match = body.match(/^貢獻者[:：]\s*([^\n（(]+)/m);
         const user = item.user as Record<string, unknown> | undefined;
         return {
             number: Number(item.number) || 0,

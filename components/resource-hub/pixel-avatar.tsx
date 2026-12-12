@@ -1,14 +1,14 @@
 "use client";
 
-// 资源集市默认头像：16×16 像素风女孩，矩形构图（和复古窗口一个调性）。
-// 用户没设头像时到处都用它——我的货摊资料卡、详情页作者行。
+// 資源集市預設頭像：16×16 畫素風女孩，矩形構圖（和復古視窗一個調性）。
+// 使用者沒設頭像時到處都用它——我的貨攤資料卡、詳情頁作者行。
 
 const PALETTE: Record<string, string> = {
-    h: "#5a3a2a", // 头发
-    H: "#43291d", // 双马尾（暗一档）
-    s: "#f2d0b3", // 皮肤
+    h: "#5a3a2a", // 頭髮
+    H: "#43291d", // 雙馬尾（暗一檔）
+    s: "#f2d0b3", // 皮膚
     k: "#1a1a1a", // 眼睛
-    p: "#e0708a", // 腮红/嘴
+    p: "#e0708a", // 腮紅/嘴
     c: "#4868d8", // 衣服
 };
 
@@ -31,7 +31,7 @@ const GRID: string[] = [
     "..cccccccccccc..",
 ];
 
-/** 默认头像（size 为像素边长；矩形，不裁圆） */
+/** 預設頭像（size 為畫素邊長；矩形，不裁圓） */
 export function DefaultPixelAvatar({ size = 48 }: { size?: number }) {
     const rects: React.ReactNode[] = [];
     GRID.forEach((row, y) => {

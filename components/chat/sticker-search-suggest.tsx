@@ -1,8 +1,8 @@
 "use client";
 
-// 表情包搜索联想：输入时按名称模糊匹配本地表情包，横向列表浮在输入框正上方，
-// 点击直接发送（复用 onSendSticker 的 sticker 消息通道），发送后由父组件清空输入。
-// 数据源 = 内置表情包（sticker-data，emoji 兜底）+ 当前会话角色绑定的自定义贴纸包（IndexedDB 解析出 url）。
+// 表情包搜尋聯想：輸入時按名稱模糊匹配本地表情包，橫向列表浮在輸入框正上方，
+// 點選直接傳送（複用 onSendSticker 的 sticker 訊息通道），傳送後由父元件清空輸入。
+// 資料來源 = 內建表情包（sticker-data，emoji 兜底）+ 當前會話角色繫結的自定義貼紙包（IndexedDB 解析出 url）。
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { STICKER_PACKS } from "@/lib/sticker-data";
@@ -11,20 +11,20 @@ import { loadStickerPacksForCharacters, resolvePackStickerMap } from "@/lib/cust
 export type StickerSearchItem = {
   key: string;
   name: string;
-  /** 自定义贴纸解析出的图片地址（dataUrl / externalUrl） */
+  /** 自定義貼紙解析出的圖片地址（dataUrl / externalUrl） */
   url?: string;
-  /** 内置表情的 emoji 兜底显示 */
+  /** 內建表情的 emoji 兜底顯示 */
   emoji?: string;
 };
 
 type StickerSearchSuggestProps = {
-  /** 当前输入框的原始文本 */
+  /** 當前輸入框的原始文本 */
   query: string;
-  /** 会话相关的角色 id（单聊=[contactId]，群聊=participantIds） */
+  /** 會話相關的角色 id（單聊=[contactId]，群聊=participantIds） */
   characterIds: string[];
-  /** 发送：与 ChatTextInputBar 的 onSendSticker 一致（name, url?） */
+  /** 傳送：與 ChatTextInputBar 的 onSendSticker 一致（name, url?） */
   onSend: (name: string, url?: string) => void;
-  /** 关闭联想（发送后 / ESC / 失焦由父组件控制，这里只负责发送后收起） */
+  /** 關閉聯想（傳送後 / ESC / 失焦由父元件控制，這裡只負責傳送後收起） */
   onClose: () => void;
 };
 
@@ -32,14 +32,14 @@ const DEBOUNCE_MS = 300;
 const MAX_RESULTS = 12;
 
 export function StickerSearchSuggest({ query, characterIds, onSend, onClose }: StickerSearchSuggestProps) {
-  // ── 防抖：输入停止 300ms 后再匹配 ──
+  // ── 防抖：輸入停止 300ms 後再匹配 ──
   const [debouncedQuery, setDebouncedQuery] = useState("");
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  // ── 加载自定义贴纸（按会话角色绑定的包），解析出 name → url ──
+  // ── 載入自定義貼紙（按會話角色繫結的包），解析出 name → url ──
   const [customItems, setCustomItems] = useState<StickerSearchItem[]>([]);
   const loadSeqRef = useRef(0);
   useEffect(() => {
@@ -65,12 +65,12 @@ export function StickerSearchSuggest({ query, characterIds, onSend, onClose }: S
     })();
     return () => {
       cancelled = true;
-      // 只清理最后一次加载，避免竞态时旧结果覆盖新结果
+      // 只清理最後一次載入，避免競態時舊結果覆蓋新結果
       if (loadSeqRef.current === seq) setCustomItems([]);
     };
   }, [characterIds]);
 
-  // ── 内置表情包（emoji 兜底） ──
+  // ── 內建表情包（emoji 兜底） ──
   const builtinItems = useMemo<StickerSearchItem[]>(
     () =>
       STICKER_PACKS.flatMap((pack) =>
@@ -79,7 +79,7 @@ export function StickerSearchSuggest({ query, characterIds, onSend, onClose }: S
     [],
   );
 
-  // ── 模糊匹配 + 排序（前缀优先，再包含；同名去重，自定义优先） ──
+  // ── 模糊匹配 + 排序（字首優先，再包含；同名去重，自定義優先） ──
   const results = useMemo(() => {
     const q = debouncedQuery.toLowerCase();
     if (!q) return [];
@@ -111,7 +111,7 @@ export function StickerSearchSuggest({ query, characterIds, onSend, onClose }: S
     <div
       className="sticker-search-suggest"
       style={{ position: "absolute", left: 0, right: 0, bottom: "100%", zIndex: 60, marginBottom: 6 }}
-      // 阻止 mousedown 默认行为：点击列表项时不触发 textarea 失焦，避免列表在 click 前被 blur 关掉
+      // 阻止 mousedown 預設行為：點選列表項時不觸發 textarea 失焦，避免列表在 click 前被 blur 關掉
       onMouseDown={(event) => event.preventDefault()}
     >
       <div

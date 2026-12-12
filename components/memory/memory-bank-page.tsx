@@ -45,17 +45,17 @@ const MEMORY_TOKEN_BUDGET_STEP: Record<MemoryBudgetKey, number> = {
     longTermTokenBudget: 1000,
 };
 const MANUAL_MEMORY_CONTENT_LIMIT = 3000;
-// 详情页时间线最多解析渲染的条数：全量历史可能有几万条，
-// 一次性解析+渲染会把 iOS Safari 的单页内存顶爆（灰屏杀页）
+// 詳情頁時間線最多解析渲染的條數：全量歷史可能有幾萬條，
+// 一次性解析+渲染會把 iOS Safari 的單頁記憶體頂爆（灰屏殺頁）
 const MEMORY_TIMELINE_ENTRY_CAP = 2000;
 
-/** 详情页兜底：时间线渲染抛错时显示提示，而不是整页白屏 */
+/** 詳情頁兜底：時間線渲染拋錯時顯示提示，而不是整頁白屏 */
 class MemoryDetailBoundary extends Component<{ children?: ReactNode }, { failed: boolean }> {
     state = { failed: false };
     static getDerivedStateFromError() { return { failed: true }; }
     render() {
         if (this.state.failed) {
-            return <p className="text-center ts-14 mt-10 text-secondary">这一页加载出错了，返回上一页再试一次。</p>;
+            return <p className="text-center ts-14 mt-10 text-secondary">這一頁加載出錯了，返回上一頁再試一次。</p>;
         }
         return this.props.children;
     }
@@ -64,32 +64,32 @@ class MemoryDetailBoundary extends Component<{ children?: ReactNode }, { failed:
 type SummarizeRange = "auto" | "all" | number;
 
 const SUMMARIZE_RANGE_OPTIONS: Array<{ value: SummarizeRange; label: string; desc?: string }> = [
-    { value: "auto", label: "接着上次总结", desc: "默认方式，从上次进度继续" },
+    { value: "auto", label: "接著上次總結", desc: "預設方式，從上次進度繼續" },
     { value: 1, label: "最近 1 天" },
     { value: 3, label: "最近 3 天" },
     { value: 7, label: "最近 7 天" },
     { value: 14, label: "最近 14 天" },
     { value: 30, label: "最近 30 天" },
-    { value: "all", label: "全部历史" },
+    { value: "all", label: "全部歷史" },
 ];
 
 type MemorySourceKey = keyof NonNullable<MemoryConfig["shortTermAllowedSources"]>;
 
-/** 记忆来源开关：同时作用于短期上下文与长期总结 */
+/** 記憶來源開關：同時作用於短期上下文與長期總結 */
 const MEMORY_SOURCE_OPTIONS: Array<{ key: MemorySourceKey; label: string }> = [
     { key: "chat", label: "私聊上下文" },
     { key: "group_chat", label: "群聊上下文" },
     { key: "moments", label: "朋友圈" },
-    { key: "checkphone", label: "查手机" },
-    { key: "diary", label: "手记便签" },
-    { key: "xiaohongshu", label: "小红书" },
-    { key: "interview_magazine", label: "在场访谈" },
-    { key: "cocreate", label: "共创" },
-    { key: "game", label: "内置小游戏" },
-    { key: "story", label: "剧情小剧场" },
+    { key: "checkphone", label: "查手機" },
+    { key: "diary", label: "手記便籤" },
+    { key: "xiaohongshu", label: "小紅書" },
+    { key: "interview_magazine", label: "在場訪談" },
+    { key: "cocreate", label: "共創" },
+    { key: "game", label: "內建小遊戲" },
+    { key: "story", label: "劇情小劇場" },
     { key: "vn", label: "漫卷" },
-    { key: "adventure", label: "地图冒险" },
-    { key: "custom_app", label: "自定义应用" },
+    { key: "adventure", label: "地圖冒險" },
+    { key: "custom_app", label: "自定義應用" },
 ];
 
 type MemoryEditorState = {
@@ -158,15 +158,15 @@ function MemorySettingsSliderItem({
 function relativeTime(isoStr: string): string {
     const diff = Date.now() - new Date(isoStr).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return "刚刚";
-    if (mins < 60) return `${mins}分钟前`;
+    if (mins < 1) return "剛剛";
+    if (mins < 60) return `${mins}分鐘前`;
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}小时前`;
+    if (hours < 24) return `${hours}小時前`;
     const days = Math.floor(hours / 24);
     if (days < 7) return `${days}天前`;
     const weeks = Math.floor(days / 7);
     if (weeks < 4) return `${weeks}周前`;
-    return `${Math.floor(days / 30)}个月前`;
+    return `${Math.floor(days / 30)}個月前`;
 }
 
 type CharacterMemoryInfo = {
@@ -282,8 +282,8 @@ export function MemoryBankPage({
         if (isCancelled?.()) return;
         setCharacters(infos);
 
-        // 短期计数逐个异步补齐：loadNativeTimeline 是全量组装，重数据账号
-        // 在循环里同步跑完会长时间卡死主线程、瞬时吃掉大量内存
+        // 短期計數逐個非同步補齊：loadNativeTimeline 是全量組裝，重資料賬號
+        // 在迴圈裡同步跑完會長時間卡死主執行緒、瞬時吃掉大量記憶體
         for (const info of infos) {
             await new Promise(resolve => setTimeout(resolve, 0));
             if (isCancelled?.()) return;
@@ -317,7 +317,7 @@ export function MemoryBankPage({
             setLongTermEntries([]);
         }
         // Native timeline is sync (localStorage) — no await needed.
-        // 只取最近一段（全量可能几万条），防止解析+渲染把 iOS Safari 内存顶爆
+        // 只取最近一段（全量可能幾萬條），防止解析+渲染把 iOS Safari 記憶體頂爆
         const timeline = loadNativeTimeline(charId).slice(-MEMORY_TIMELINE_ENTRY_CAP);
         setShortTermEvents(timeline.filter(e =>
             !(e.sourceApp === "moments" && e.postAuthorType === "user")
@@ -388,7 +388,7 @@ export function MemoryBankPage({
                 afterTimestamp ? { afterTimestamp } : undefined,
             ).length;
             if (timelineCount < 4) {
-                showNotice("所选范围内事件不足 4 条");
+                showNotice("所選範圍內事件不足 4 條");
                 return;
             }
 
@@ -398,15 +398,15 @@ export function MemoryBankPage({
                 range === "all" ? { force: true } : sinceTimestamp ? { sinceTimestamp } : undefined,
             );
             if (result.success) {
-                showNotice("总结完成");
+                showNotice("總結完成");
                 loadDetailData(selectedCharId);
                 loadCharacterList();
             } else {
-                showNotice(result.error || "总结失败");
+                showNotice(result.error || "總結失敗");
             }
         } catch (err) {
             console.error("[MemoryBank] Manual summarize failed:", err);
-            showNotice("总结失败: " + String(err));
+            showNotice("總結失敗: " + String(err));
         } finally {
             setSummarizing(false);
         }
@@ -422,21 +422,21 @@ export function MemoryBankPage({
                 !lastCoreSummarizedAt || entry.createdAt > lastCoreSummarizedAt
             ).length;
             if (pendingLongTermCount === 0) {
-                showNotice(lastCoreSummarizedAt ? "没有新的长期记忆需要总结" : "没有可用于总结核心记忆的长期记忆");
+                showNotice(lastCoreSummarizedAt ? "沒有新的長期記憶需要總結" : "沒有可用於總結核心記憶的長期記憶");
                 return;
             }
 
             const result = await runCoreMemoryPipeline(selectedCharId, selectedChar?.name ?? "");
             if (result.success) {
-                showNotice(result.rebuiltCount ? `核心记忆已重建（${result.rebuiltCount}条）` : "核心记忆已重建");
+                showNotice(result.rebuiltCount ? `核心記憶已重建（${result.rebuiltCount}條）` : "核心記憶已重建");
                 loadDetailData(selectedCharId);
                 loadCharacterList();
             } else {
-                showNotice(result.error || "核心记忆重建失败");
+                showNotice(result.error || "核心記憶重建失敗");
             }
         } catch (err) {
             console.error("[MemoryBank] Manual core rebuild failed:", err);
-            showNotice("核心记忆重建失败: " + String(err));
+            showNotice("核心記憶重建失敗: " + String(err));
         } finally {
             setRebuildingCore(false);
         }
@@ -473,7 +473,7 @@ export function MemoryBankPage({
         const next = { ...config, summarizationPrompt: editingPrompt };
         setConfig(next);
         saveMemoryConfig(next);
-        showNotice("提示词已保存");
+        showNotice("提示詞已儲存");
     };
 
     const handleResetPrompt = () => {
@@ -481,7 +481,7 @@ export function MemoryBankPage({
         const next = { ...config, summarizationPrompt: DEFAULT_SUMMARIZATION_PROMPT };
         setConfig(next);
         saveMemoryConfig(next);
-        showNotice("已恢复默认提示词");
+        showNotice("已恢復預設提示詞");
     };
 
     const handleSaveCorePrompt = () => {
@@ -489,7 +489,7 @@ export function MemoryBankPage({
         const next = { ...config, coreMemoryPrompt: editingCorePrompt };
         setConfig(next);
         saveMemoryConfig(next);
-        showNotice("核心记忆提示词已保存");
+        showNotice("核心記憶提示詞已儲存");
     };
 
     const handleResetCorePrompt = () => {
@@ -497,7 +497,7 @@ export function MemoryBankPage({
         const next = { ...config, coreMemoryPrompt: DEFAULT_CORE_MEMORY_PROMPT };
         setConfig(next);
         saveMemoryConfig(next);
-        showNotice("核心记忆提示词已恢复默认");
+        showNotice("核心記憶提示詞已恢復預設");
     };
 
     const createManualMemoryId = (type: MemoryEntry["type"]) => (
@@ -534,11 +534,11 @@ export function MemoryBankPage({
         if (!selectedCharId || !memoryEditor || savingMemory) return;
         const content = memoryEditor.content.trim();
         if (!content) {
-            showNotice("记忆内容不能为空");
+            showNotice("記憶內容不能為空");
             return;
         }
         if (content.length > MANUAL_MEMORY_CONTENT_LIMIT) {
-            showNotice(`记忆内容过长，请控制在 ${MANUAL_MEMORY_CONTENT_LIMIT} 字以内`);
+            showNotice(`記憶內容過長，請控制在 ${MANUAL_MEMORY_CONTENT_LIMIT} 字以內`);
             return;
         }
 
@@ -587,17 +587,17 @@ export function MemoryBankPage({
             setMemoryEditor(null);
             setExpandedId(entry.id);
             loadCharacterList();
-            showNotice(type === "core" ? "核心记忆已保存" : "长期记忆已保存");
+            showNotice(type === "core" ? "核心記憶已儲存" : "長期記憶已儲存");
         } catch (error) {
             console.error("[MemoryBank] Save manual memory failed:", error);
-            showNotice("记忆保存失败: " + String(error));
+            showNotice("記憶儲存失敗: " + String(error));
         } finally {
             setSavingMemory(false);
         }
     };
 
     const renderMemoryEntries = (type: MemoryEntry["type"], entries: MemoryEntry[], emptyText: string) => {
-        const label = type === "core" ? "核心记忆" : "长期记忆";
+        const label = type === "core" ? "核心記憶" : "長期記憶";
         return (
             <>
                 {entries.length > 0 && (
@@ -621,7 +621,7 @@ export function MemoryBankPage({
                 {entryMenuId && (
                     <button
                         className="mem-entry-menu-backdrop"
-                        aria-label="关闭菜单"
+                        aria-label="關閉選單"
                         onClick={() => setEntryMenuId(null)}
                     />
                 )}
@@ -667,7 +667,7 @@ export function MemoryBankPage({
                                             <div className="mem-entry-menu" onClick={event => event.stopPropagation()}>
                                                 <button onClick={() => openEditMemoryEditor(entry)}>
                                                     <Edit3 size={13} />
-                                                    <span>编辑</span>
+                                                    <span>編輯</span>
                                                 </button>
                                                 <button
                                                     className="is-danger"
@@ -677,7 +677,7 @@ export function MemoryBankPage({
                                                     }}
                                                 >
                                                     <Trash2 size={13} />
-                                                    <span>删除</span>
+                                                    <span>刪除</span>
                                                 </button>
                                             </div>
                                         )}
@@ -709,14 +709,14 @@ export function MemoryBankPage({
                     <MemoryDetailBoundary>
                     {loading ? (
                         <p className="text-center ts-14 mt-10 text-secondary">
-                            加载中...
+                            載入中...
                         </p>
                     ) : activeTab === "short" ? (
                         /* ── Short-term: card view ── */
                         <>
                             <MemoryTimeline
                                 events={shortTermEvents}
-                                userName={resolveUserIdentity(selectedCharId!)?.name || "用户"}
+                                userName={resolveUserIdentity(selectedCharId!)?.name || "使用者"}
                                 activeTags={activeTimelineTags}
                             />
                         </>
@@ -724,20 +724,20 @@ export function MemoryBankPage({
                         /* ── Shared events: card view ── */
                         sharedEvents.length === 0 ? (
                             <p className="text-center ts-14 mt-10 text-secondary">
-                                暂无共享事件。用户发朋友圈或参与群聊后会自动显示。
+                                暫無共享事件。使用者發朋友圈或參與群聊後會自動顯示。
                             </p>
                         ) : (
                             <MemoryTimeline
                                 events={sharedEvents}
-                                userName={resolveUserIdentity(selectedCharId!)?.name || "用户"}
+                                userName={resolveUserIdentity(selectedCharId!)?.name || "使用者"}
                                 activeTags={activeTimelineTags}
                             />
                         )
                     ) : activeTab === "core" ? (
-                        renderMemoryEntries("core", coreEntries, "暂无核心记忆。长期记忆累计到设定条数后会自动提炼，也可以手动新增。")
+                        renderMemoryEntries("core", coreEntries, "暫無核心記憶。長期記憶累計到設定條數後會自動提煉，也可以手動新增。")
                     ) : (
                         /* ── Long-term: Summarized Memories ── */
-                        renderMemoryEntries("long_term", longTermEntries, "暂无长期记忆。点击设置页的手动总结，或直接新增一条记忆。")
+                        renderMemoryEntries("long_term", longTermEntries, "暫無長期記憶。點選設定頁的手動總結，或直接新增一條記憶。")
                     )}
                     </MemoryDetailBoundary>
                 </div>
@@ -747,7 +747,7 @@ export function MemoryBankPage({
                     {([
                         { key: "short" as const, icon: Clock, label: "短期" },
                         { key: "shared" as const, icon: Users, label: "共享事件" },
-                        { key: "long" as const, icon: Archive, label: "长期" },
+                        { key: "long" as const, icon: Archive, label: "長期" },
                         { key: "core" as const, icon: Archive, label: "核心" },
                     ]).map(tab => (
                         <button
@@ -769,8 +769,8 @@ export function MemoryBankPage({
                         <div className="modal-sheet memory-timeline-filter-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
                             <div className="modal-header" data-ui="modal-header">
                                 <span style={{ width: 28 }} />
-                                <h3 className="modal-title">筛选记忆来源</h3>
-                                <button className="modal-header-btn modal-header-btn-muted" onClick={() => onFilterOpenChange?.(false)} aria-label="关闭筛选">
+                                <h3 className="modal-title">篩選記憶來源</h3>
+                                <button className="modal-header-btn modal-header-btn-muted" onClick={() => onFilterOpenChange?.(false)} aria-label="關閉篩選">
                                     <X size={18} />
                                 </button>
                             </div>
@@ -813,7 +813,7 @@ export function MemoryBankPage({
                                         );
                                     })}
                                     {timelineTagCounts.length === 0 ? (
-                                        <p className="memory-timeline-filter-empty">当前页面暂无可筛选的记忆事件</p>
+                                        <p className="memory-timeline-filter-empty">當前頁面暫無可篩選的記憶事件</p>
                                     ) : null}
                                 </div>
                             </div>
@@ -825,10 +825,10 @@ export function MemoryBankPage({
                 {memoryEditor && (() => {
                     const isCore = memoryEditor.type === "core";
                     const isEdit = Boolean(memoryEditor.entry);
-                    const title = `${isEdit ? "编辑" : "新增"}${isCore ? "核心记忆" : "长期记忆"}`;
+                    const title = `${isEdit ? "編輯" : "新增"}${isCore ? "核心記憶" : "長期記憶"}`;
                     const placeholder = isCore
-                        ? "记录稳定、长期影响角色判断的事实，例如关系身份、重大约定、长期设定。"
-                        : "记录一次重要事件、承诺、偏好、关系变化，后续对话会参考。";
+                        ? "記錄穩定、長期影響角色判斷的事實，例如關係身份、重大約定、長期設定。"
+                        : "記錄一次重要事件、承諾、偏好、關係變化，後續對話會參考。";
                     const contentLength = memoryEditor.content.trim().length;
                     const overLimit = contentLength > MANUAL_MEMORY_CONTENT_LIMIT;
                     return (
@@ -868,7 +868,7 @@ export function MemoryBankPage({
                                         onClick={handleSaveManualMemory}
                                         disabled={savingMemory || !contentLength || overLimit}
                                     >
-                                        {savingMemory ? "保存中..." : "保存记忆"}
+                                        {savingMemory ? "儲存中..." : "儲存記憶"}
                                     </button>
                                 </div>
                             </div>
@@ -879,11 +879,11 @@ export function MemoryBankPage({
                 {/* Confirm delete single entry */}
                 {confirmDeleteEntryId && (
                     <ConfirmDialog
-                        title="确认删除？"
-                        message="删除记忆条目后无法恢复。是否继续？"
+                        title="確認刪除？"
+                        message="刪除記憶條目後無法恢復。是否繼續？"
                         icon={AlertCircle}
                         variant="danger"
-                        confirmLabel="确认删除"
+                        confirmLabel="確認刪除"
                         onConfirm={() => {
                             handleDeleteEntry(confirmDeleteEntryId);
                             setConfirmDeleteEntryId(null);
@@ -895,11 +895,11 @@ export function MemoryBankPage({
                 {/* Confirm clear all long-term entries */}
                 {confirmClearAll && (
                     <ConfirmDialog
-                        title="确认清除？"
-                        message={activeTab === "core" ? "将清除该角色所有核心记忆，此操作无法恢复。" : "将清除该角色所有长期记忆，此操作无法恢复。"}
+                        title="確認清除？"
+                        message={activeTab === "core" ? "將清除該角色所有核心記憶，此操作無法恢復。" : "將清除該角色所有長期記憶，此操作無法恢復。"}
                         icon={AlertCircle}
                         variant="danger"
-                        confirmLabel="确认清除"
+                        confirmLabel="確認清除"
                         onConfirm={() => {
                             handleClearEntries(activeTab === "core" ? "core" : "long_term");
                             setConfirmClearAll(false);
@@ -925,13 +925,13 @@ export function MemoryBankPage({
                 {/* Manual summarize */}
                 {selectedCharId && (
                     <>
-                        <p className="menu-group-desc mx-2">手动操作</p>
+                        <p className="menu-group-desc mx-2">手動操作</p>
                         <div className="menu-group">
                             <div className="menu-item">
                                 <MemorySettingsIcon icon={Zap} color={BINDING_ACCENTS.memory} />
                                 <div className="menu-label-group">
-                                    <span className="menu-label">长期记忆手动总结</span>
-                                    <span className="menu-desc">将新产生的事件整理为长期记忆</span>
+                                    <span className="menu-label">長期記憶手動總結</span>
+                                    <span className="menu-desc">將新產生的事件整理為長期記憶</span>
                                 </div>
                                 <div className="menu-right">
                                     <button
@@ -940,15 +940,15 @@ export function MemoryBankPage({
                                         disabled={summarizing}
                                     >
                                         <Zap size={12} className="mr-1" />
-                                        {summarizing ? "处理中..." : "总结"}
+                                        {summarizing ? "處理中..." : "總結"}
                                     </button>
                                 </div>
                             </div>
                             <div className="menu-item">
                                 <MemorySettingsIcon icon={Brain} color={BINDING_ACCENTS.embedding} />
                                 <div className="menu-label-group">
-                                    <span className="menu-label">核心记忆手动总结</span>
-                                    <span className="menu-desc">将长期记忆整理为核心记忆</span>
+                                    <span className="menu-label">核心記憶手動總結</span>
+                                    <span className="menu-desc">將長期記憶整理為核心記憶</span>
                                 </div>
                                 <div className="menu-right">
                                     <button
@@ -957,7 +957,7 @@ export function MemoryBankPage({
                                         disabled={rebuildingCore}
                                     >
                                         <Archive size={12} className="mr-1" />
-                                        {rebuildingCore ? "处理中..." : "重建"}
+                                        {rebuildingCore ? "處理中..." : "重建"}
                                     </button>
                                 </div>
                             </div>
@@ -968,7 +968,7 @@ export function MemoryBankPage({
                                 <div className="modal-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
                                     <div className="modal-header" data-ui="modal-header">
                                         <button className="modal-header-btn modal-header-btn-muted" onClick={() => setSummarizeRangeOpen(false)}><X size={18} /></button>
-                                        <h3 className="modal-title">选择总结范围</h3>
+                                        <h3 className="modal-title">選擇總結範圍</h3>
                                         <span style={{ width: 44 }} />
                                     </div>
                                     <div className="modal-body modal-body-tight" data-ui="modal-body">
@@ -995,16 +995,16 @@ export function MemoryBankPage({
                 )}
 
                 {/* Memory source filter — one entry row, full picker lives in a bottom sheet */}
-                <p className="menu-group-desc mx-2">记忆来源</p>
+                <p className="menu-group-desc mx-2">記憶來源</p>
                 <div className="menu-group">
                     <button type="button" className="menu-item" onClick={() => setSourcePickerOpen(true)}>
                         <MemorySettingsIcon icon={Filter} color={BINDING_ACCENTS.memory} />
                         <div className="menu-label-group">
-                            <span className="menu-label">记忆来源</span>
-                            <span className="menu-desc">选择哪些内容参与记忆</span>
+                            <span className="menu-label">記憶來源</span>
+                            <span className="menu-desc">選擇哪些內容參與記憶</span>
                         </div>
                         <div className="menu-right">
-                            <span className="menu-desc mr-1">{disabledSourceCount === 0 ? "全部开启" : `已关闭 ${disabledSourceCount} 项`}</span>
+                            <span className="menu-desc mr-1">{disabledSourceCount === 0 ? "全部開啟" : `已關閉 ${disabledSourceCount} 項`}</span>
                             <ChevronRight size={16} />
                         </div>
                     </button>
@@ -1015,7 +1015,7 @@ export function MemoryBankPage({
                         <div className="modal-sheet memory-source-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
                             <div className="modal-header" data-ui="modal-header">
                                 <span style={{ width: 28 }} />
-                                <h3 className="modal-title">记忆来源</h3>
+                                <h3 className="modal-title">記憶來源</h3>
                                 <button className="modal-header-btn modal-header-btn-muted" onClick={() => setSourcePickerOpen(false)}><X size={18} /></button>
                             </div>
                             <div className="modal-body modal-body-tight" data-ui="modal-body">
@@ -1050,13 +1050,13 @@ export function MemoryBankPage({
                 ) : null}
 
                 {/* Feature toggles */}
-                <p className="menu-group-desc mx-2">自动化</p>
+                <p className="menu-group-desc mx-2">自動化</p>
                 <div className="menu-group">
                     <div className="menu-item">
                         <MemorySettingsIcon icon={Clock} color={BINDING_ACCENTS.memory} />
                         <div className="menu-label-group">
-                            <span className="menu-label">长期记忆自动总结</span>
-                            <span className="menu-desc">每隔一定条数自动将新事件整理为长期记忆</span>
+                            <span className="menu-label">長期記憶自動總結</span>
+                            <span className="menu-desc">每隔一定條數自動將新事件整理為長期記憶</span>
                         </div>
                         <div className="menu-right">
                             <Toggle checked={config.autoSummarizeEnabled ?? true} onChange={(v) => {
@@ -1069,8 +1069,8 @@ export function MemoryBankPage({
                     <div className="menu-item">
                         <MemorySettingsIcon icon={Brain} color={BINDING_ACCENTS.embedding} />
                         <div className="menu-label-group">
-                            <span className="menu-label">核心记忆自动总结</span>
-                            <span className="menu-desc">每隔一定条数长期记忆，自动整理为核心记忆</span>
+                            <span className="menu-label">核心記憶自動總結</span>
+                            <span className="menu-desc">每隔一定條數長期記憶，自動整理為核心記憶</span>
                         </div>
                         <div className="menu-right">
                             <Toggle checked={config.autoBuildCoreEnabled ?? true} onChange={(v) => {
@@ -1084,7 +1084,7 @@ export function MemoryBankPage({
                         <MemorySettingsIcon icon={Search} color={BINDING_ACCENTS.embedding} />
                         <div className="menu-label-group">
                             <span className="menu-label">向量召回</span>
-                            <span className="menu-desc">长期记忆超出预算时，通过 embedding 按相关性检索</span>
+                            <span className="menu-desc">長期記憶超出預算時，通過 embedding 按相關性檢索</span>
                         </div>
                         <div className="menu-right">
                             <Toggle checked={config.vectorRecallEnabled ?? true} onChange={(v) => {
@@ -1097,13 +1097,13 @@ export function MemoryBankPage({
                 </div>
 
                 {/* Token budget sliders */}
-                <p className="menu-group-desc mx-2">控制截断量</p>
+                <p className="menu-group-desc mx-2">控制截斷量</p>
                 <div className="menu-group">
                     <MemorySettingsSliderItem
                         icon={Users}
                         color={BINDING_ACCENTS.voice}
-                        label="短期记忆+最近上下文"
-                        desc="聊天历史、朋友圈、群聊与跨应用近期事件截断量"
+                        label="短期記憶+最近上下文"
+                        desc="聊天曆史、朋友圈、群聊與跨應用近期事件截斷量"
                         value={config.shortTermTokenBudget}
                         min={MEMORY_TOKEN_BUDGET_MIN.shortTermTokenBudget}
                         max={MEMORY_TOKEN_BUDGET_MAX}
@@ -1113,8 +1113,8 @@ export function MemoryBankPage({
                     <MemorySettingsSliderItem
                         icon={Archive}
                         color={BINDING_ACCENTS.memory}
-                        label="长期记忆"
-                        desc="总结记忆注入量"
+                        label="長期記憶"
+                        desc="總結記憶注入量"
                         value={config.longTermTokenBudget}
                         min={MEMORY_TOKEN_BUDGET_MIN.longTermTokenBudget}
                         max={MEMORY_TOKEN_BUDGET_MAX}
@@ -1124,8 +1124,8 @@ export function MemoryBankPage({
                     <MemorySettingsSliderItem
                         icon={Brain}
                         color={BINDING_ACCENTS.embedding}
-                        label="核心记忆"
-                        desc="高优先级里程碑注入量"
+                        label="核心記憶"
+                        desc="高優先順序里程碑注入量"
                         value={config.coreMemoryTokenBudget}
                         min={MEMORY_TOKEN_BUDGET_MIN.coreMemoryTokenBudget}
                         max={MEMORY_TOKEN_BUDGET_MAX}
@@ -1135,13 +1135,13 @@ export function MemoryBankPage({
                 </div>
 
                 {/* Summarization interval */}
-                <p className="menu-group-desc mx-2">自动总结间隔</p>
+                <p className="menu-group-desc mx-2">自動總結間隔</p>
                 <div className="menu-group">
                     <MemorySettingsSliderItem
                         icon={Clock}
                         color={BINDING_ACCENTS.api}
-                        label="总结间隔"
-                        desc="每 N 条事件自动触发总结"
+                        label="總結間隔"
+                        desc="每 N 條事件自動觸發總結"
                         value={config.summarizationEventInterval ?? 50}
                         min={10}
                         max={200}
@@ -1151,8 +1151,8 @@ export function MemoryBankPage({
                     <MemorySettingsSliderItem
                         icon={Brain}
                         color={BINDING_ACCENTS.embedding}
-                        label="核心记忆总结间隔"
-                        desc="每 N 条长期记忆自动触发核心记忆总结"
+                        label="核心記憶總結間隔"
+                        desc="每 N 條長期記憶自動觸發核心記憶總結"
                         value={config.coreSummarizationInterval ?? 5}
                         min={1}
                         max={20}
@@ -1162,20 +1162,20 @@ export function MemoryBankPage({
                 </div>
 
                 {/* Summarization Prompt Editor */}
-                <p className="menu-group-desc mx-2">长期记忆提示词</p>
+                <p className="menu-group-desc mx-2">長期記憶提示詞</p>
                 <div className="menu-group">
                     <div className="menu-item">
                         <MemorySettingsIcon icon={FileText} color={BINDING_ACCENTS.preset} />
                         <div className="menu-label-group">
-                            <span className="menu-label">长期记忆总结提示词</span>
+                            <span className="menu-label">長期記憶總結提示詞</span>
                             <span className="menu-desc">
-                                变量：{"{{char}}"} 角色、{"{{earliest}}"} 起始时间、{"{{latest}}"} 结束时间、{"{{events}}"} 记录集合
+                                變數：{"{{char}}"} 角色、{"{{earliest}}"} 起始時間、{"{{latest}}"} 結束時間、{"{{events}}"} 記錄集合
                             </span>
                         </div>
                         {!isDefault && (
                             <div className="menu-right">
                                 <button onClick={handleResetPrompt} className="menu-label menu-label-danger ts-12 underline">
-                                    恢复默认
+                                    恢復預設
                                 </button>
                             </div>
                         )}
@@ -1191,26 +1191,26 @@ export function MemoryBankPage({
                                 onClick={handleSavePrompt}
                                 className="ui-btn ui-btn-primary p-2.5 w-full"
                             >
-                                <Zap size={14} className="mr-1.5" /> 保存提词配置
+                                <Zap size={14} className="mr-1.5" /> 儲存提詞配置
                             </button>
                         )}
                     </div>
                 </div>
 
-                <p className="menu-group-desc mx-2">核心记忆提示词</p>
+                <p className="menu-group-desc mx-2">核心記憶提示詞</p>
                 <div className="menu-group">
                     <div className="menu-item">
                         <MemorySettingsIcon icon={FileText} color={BINDING_ACCENTS.embedding} />
                         <div className="menu-label-group">
-                            <span className="menu-label">核心记忆总结提示词</span>
+                            <span className="menu-label">核心記憶總結提示詞</span>
                             <span className="menu-desc">
-                                变量：{"{{char}}"} 角色、{"{{earliest}}"} 起始时间、{"{{latest}}"} 结束时间、{"{{events}}"} 长期记忆集合
+                                變數：{"{{char}}"} 角色、{"{{earliest}}"} 起始時間、{"{{latest}}"} 結束時間、{"{{events}}"} 長期記憶集合
                             </span>
                         </div>
                         {!isCoreDefault && (
                             <div className="menu-right">
                                 <button onClick={handleResetCorePrompt} className="menu-label menu-label-danger ts-12 underline">
-                                    恢复默认
+                                    恢復預設
                                 </button>
                             </div>
                         )}
@@ -1226,7 +1226,7 @@ export function MemoryBankPage({
                                 onClick={handleSaveCorePrompt}
                                 className="ui-btn ui-btn-primary p-2.5 w-full"
                             >
-                                <Archive size={14} className="mr-1.5" /> 保存核心记忆提词配置
+                                <Archive size={14} className="mr-1.5" /> 儲存核心記憶提詞配置
                             </button>
                         )}
                     </div>
@@ -1265,8 +1265,8 @@ export function MemoryBankPage({
 
                 <div className="mem-picker-body">
                     <p className="mem-picker-prompt">
-                        你想查看谁的记忆呢？<br />
-                        <span className="mem-picker-hint">点击TA的卡片查看吧</span>
+                        你想檢視誰的記憶呢？<br />
+                        <span className="mem-picker-hint">點選TA的卡片檢視吧</span>
                     </p>
 
                     <div className="mem-picker-chips">
@@ -1292,12 +1292,12 @@ export function MemoryBankPage({
                             {...(pickedCharId ? { "data-selected": "" } : {})}
                             onClick={() => pickedCharId && handleSelectChar(loadCharacters().find(c => c.id === pickedCharId)!)}
                         >
-                            查看TA的记忆
+                            檢視TA的記憶
                         </button>
                     </div>
 
                     <div className="mem-picker-footer">
-                        <span>OBSERVER · 记忆观察员</span>
+                        <span>OBSERVER · 記憶觀察員</span>
                         <span>{characters.length} PROFILES · {characters.reduce((s, c) => s + c.shortTermCount + c.coreCount + c.longTermCount, 0)} RECORDS</span>
                         <span>{new Date().toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" })}</span>
                     </div>

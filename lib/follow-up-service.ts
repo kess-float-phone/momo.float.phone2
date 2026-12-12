@@ -90,12 +90,12 @@ const cancelledWhileFiring = new Set<string>(); // cancelled during in-flight AP
 const timedWakeFiringSet = new Set<string>();
 const periodCareFiringSet = new Set<string>();
 const backgroundReplyFiringSet = new Set<string>();
-// 正在后台生成回复的会话（追问/定时唤醒/经期关心/统一后台回复）。
-// 聊天室挂载时查询它：中途进入也能立刻显示「正在输入」，补上事件错过的缝
+// 正在後臺生成回覆的會話（追問/定時喚醒/經期關心/統一後臺回覆）。
+// 聊天室掛載時查詢它：中途進入也能立刻顯示「正在輸入」，補上事件錯過的縫
 const backgroundGeneratingSessions = new Set<string>();
 const cancelledBackgroundSessions = new Set<string>();
 
-/** 该会话是否正有后台回复在生成（聊天室中途挂载时用来恢复输入中状态）。 */
+/** 該會話是否正有後臺回覆在生成（聊天室中途掛載時用來恢復輸入中狀態）。 */
 export function isBackgroundReplyGenerating(sessionId: string): boolean {
     return backgroundGeneratingSessions.has(sessionId);
 }
@@ -200,7 +200,7 @@ export function scheduleFollowUp(sessionId: string, count: number, stateValues?:
     const fireAt = Date.now() + delaySec * 1000;
     console.log(`[FollowUp] Anxiety-driven: value=${anxietyEntry.value}, delay=${delaySec}s, session=${sessionId}, count=${count}`);
     saveFollowUpSchedule({ sessionId, fireAt, count, delaySec });
-    // 离线推送兜底：把本轮追问的完整请求快照预约到服务端，App 被杀时由服务端接管
+    // 離線推送兜底：把本輪追問的完整請求快照預約到服務端，App 被殺時由服務端接管
     void armFollowUpBailout(sessionId, count, delaySec, fireAt);
 }
 
@@ -235,7 +235,7 @@ export async function requestBackgroundChatReply(sessionId: string): Promise<{ o
         pushChatMessage({
             sessionId,
             role: "system",
-            content: `⚠️ 后台回复失败: ${error?.message || String(error)}`,
+            content: `⚠️ 後臺回覆失敗: ${error?.message || String(error)}`,
         });
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId } }));
         return { ok: false };
@@ -250,7 +250,7 @@ export async function requestBackgroundChatReply(sessionId: string): Promise<{ o
 export function cancelFollowUp(sessionId: string) {
     clearFollowUpSchedule(sessionId);
     cancelFollowUpBailout(sessionId);
-    // 用户发了消息：冷场重连计数清零，按新周期重挂服务端预约
+    // 使用者發了訊息：冷場重連計數清零，按新週期重掛服務端預約
     const idleRule = resetIdleReconnectForSession(sessionId);
     if (idleRule) void armIdleReconnectBailout({ ...idleRule, consecutiveCount: 0 });
     // If an API call is already in-flight, mark it for cancellation
@@ -262,8 +262,8 @@ export function cancelFollowUp(sessionId: string) {
 // ── Internals ──────────────────────────────────────────────
 
 function delay(ms: number): Promise<void> {
-    // Worker 定时器：iOS 后台会冻结主线程 setTimeout，逐条弹出的间隔若用它，
-    // 多气泡回复的保存流程会卡在后台直到回前台
+    // Worker 定時器：iOS 後臺會凍結主執行緒 setTimeout，逐條彈出的間隔若用它，
+    // 多氣泡回覆的儲存流程會卡在後臺直到回前臺
     return new Promise<void>(resolve => { bgSetTimeout(resolve, ms); });
 }
 
@@ -289,7 +289,7 @@ async function generateBackgroundCompletionRounds(
     options: Parameters<typeof generateChatCompletion>[2],
 ): Promise<BackgroundCompletionRound[]> {
     const rounds: BackgroundCompletionRound[] = [];
-    // 每轮 LLM 调用的思维链：onReasoning 先于该轮 onTextPart 触发，挂到该轮文本上
+    // 每輪 LLM 呼叫的思維鏈：onReasoning 先於該輪 onTextPart 觸發，掛到該輪文本上
     let pendingReasoning: string | undefined;
     const result = await generateChatCompletion(session, messages, options, {
         onReasoning: (t) => { pendingReasoning = t; },
@@ -455,7 +455,7 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
                     id: `_marker_${currentRound}_${Date.now()}`,
                     sessionId: session.id,
                     role: "user",
-                    content: `[对方没有回复你的消息，距上次回复已过约${silenceSec}秒]`,
+                    content: `[對方沒有回覆你的訊息，距上次回覆已過約${silenceSec}秒]`,
                     status: "sent",
                     createdAt: msg.createdAt,
                 });
@@ -471,7 +471,7 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
                 id: `_silence_${nowMs}`,
                 sessionId: session.id,
                 role: "system",
-                content: `[对方没有回复你的消息，距上次回复已过约${finalSilenceSec}秒]`,
+                content: `[對方沒有回覆你的訊息，距上次回覆已過約${finalSilenceSec}秒]`,
                 status: "sent",
                 createdAt: new Date().toISOString(),
             },
@@ -482,7 +482,7 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
         backgroundGeneratingSessions.add(session.id);
         window.dispatchEvent(new CustomEvent("followup-started", { detail: { sessionId: session.id } }));
 
-        // 本地生成期间给本轮兜底预约续命：慢生成不会被服务端误判为"客户端已死"
+        // 本地生成期間給本輪兜底預約續命：慢生成不會被服務端誤判為"客戶端已死"
         const stopBailoutHeartbeat = startBailoutHeartbeat(`followup:${session.id}:${count}`);
         let rounds: BackgroundCompletionRound[];
         try {
@@ -505,8 +505,8 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
         const { hasVisible, newCount, stateValues } = await saveBackgroundCompletionRounds(rounds, session.id, sched.count, count, latestMessages);
         console.log(`[FollowUp] Result: hasVisible=${hasVisible}, newCount=${newCount}`);
 
-        // 本地已完成这一轮，撤销服务端对应的兜底预约（只撤本轮的精确键，
-        // 不用前缀删，避免误删 scheduleFollowUp 马上要挂的下一轮）
+        // 本地已完成這一輪，撤銷服務端對應的兜底預約（只撤本輪的精確鍵，
+        // 不用字首刪，避免誤刪 scheduleFollowUp 馬上要掛的下一輪）
         cancelFollowUpBailout(session.id, count);
 
         if (hasVisible && newCount < MAX_FOLLOW_UPS) {
@@ -521,7 +521,7 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
         pushChatMessage({
             sessionId: sched.sessionId,
             role: "system",
-            content: `⚠️ 追发失败: ${error?.message || String(error)}`,
+            content: `⚠️ 追發失敗: ${error?.message || String(error)}`,
         });
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: sched.sessionId } }));
     } finally {
@@ -532,7 +532,7 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
     }
 }
 
-// ── 冷场重连：用户长时间没消息 → 角色主动发一次（连发上限内可重复） ──
+// ── 冷場重連：使用者長時間沒訊息 → 角色主動發一次（連發上限內可重複） ──
 
 const idleReconnectFiringSet = new Set<string>();
 let lastIdleReconnectPollAt = 0;
@@ -545,7 +545,7 @@ function pollIdleReconnect(now: number) {
     for (const rule of loadIdleReconnectRules()) {
         if (idleReconnectFiringSet.has(rule.id)) continue;
         if (firingSet.has(rule.sessionId)) continue;
-        // 追问链正在管这个会话时不叠加打扰
+        // 追問鏈正在管這個會話時不疊加打擾
         if (loadAllFollowUpSchedules().some(sched => sched.sessionId === rule.sessionId)) continue;
 
         const messages = loadChatMessages(rule.sessionId);
@@ -564,7 +564,7 @@ function pollIdleReconnect(now: number) {
         );
         if (now < nextDueAt) continue;
         if (now < scheduledOutboxGraceUntil) continue;
-        if (isWithinPushQuietHours(now)) continue; // 安静时段本地也不打扰，出时段后自然触发
+        if (isWithinPushQuietHours(now)) continue; // 安靜時段本地也不打擾，出時段後自然觸發
 
         console.log(`[IdleReconnect] Firing for session=${rule.sessionId}, idle=${Math.round((now - lastUserAt) / 60000)}min`);
         void fireIdleReconnect(rule, lastUserAt);
@@ -577,7 +577,7 @@ async function fireIdleReconnect(rule: IdleReconnectRule, lastUserAt: number) {
         const session = loadChatSessions().find(s => s.id === rule.sessionId);
         if (!session || session.isGroup || session.contactId !== rule.characterId) return;
 
-        // 本地接手当前这次生成，先撤销服务端同规则排队任务；生成成功后才记连发次数。
+        // 本地接手當前這次生成，先撤銷服務端同規則排隊任務；生成成功後才記連發次數。
         void cancelBailoutPrefix(`idle:${rule.id}:`);
 
         const latestMessages = loadChatMessages(session.id);
@@ -614,7 +614,7 @@ async function fireIdleReconnect(rule: IdleReconnectRule, lastUserAt: number) {
         if (hasVisible) scheduleFollowUp(session.id, 0, stateValues);
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
 
-        // 下一发（连发上限内）重新挂到服务端
+        // 下一發（連發上限內）重新掛到服務端
         const refreshed = loadIdleReconnectRules().find(item => item.id === rule.id);
         if (refreshed) void armIdleReconnectBailout(refreshed);
     } catch (error: unknown) {
@@ -630,7 +630,7 @@ async function fireIdleReconnect(rule: IdleReconnectRule, lastUserAt: number) {
 async function fireTimedWake(sched: TimedWakeSchedule) {
     timedWakeFiringSet.add(sched.id);
     removeTimedWakeSchedule(sched.id);
-    // 本地接手触发：撤销服务端兜底预约（生成中被杀由发送保险单接管）
+    // 本地接手觸發：撤銷服務端兜底預約（生成中被殺由傳送保險單接管）
     cancelBailoutKey(`timedwake:${sched.id}`);
 
     try {
@@ -645,7 +645,7 @@ async function fireTimedWake(sched: TimedWakeSchedule) {
         backgroundGeneratingSessions.add(session.id);
         window.dispatchEvent(new CustomEvent("followup-started", { detail: { sessionId: session.id } }));
 
-        // 用户创建的定时只提供沉默时长语境；角色工具约的保留"你当时想着"视角。
+        // 使用者建立的定時只提供沉默時長語境；角色工具約的保留"你當時想著"視角。
         const wakeTag = sched.source === "user" ? "user_timed_wake" : "timed_wake";
         const rounds = await generateBackgroundCompletionRounds(
             session,
@@ -678,11 +678,11 @@ async function fireTimedWake(sched: TimedWakeSchedule) {
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
     } catch (error: any) {
         console.error("[TimedWake] Error:", error);
-        const failureLabel = sched.source === "user" ? "定时主动消息" : "稍后主动联系";
+        const failureLabel = sched.source === "user" ? "定時主動訊息" : "稍後主動聯絡";
         pushChatMessage({
             sessionId: sched.sessionId,
             role: "system",
-            content: `⚠️ ${failureLabel}失败: ${error?.message || String(error)}`,
+            content: `⚠️ ${failureLabel}失敗: ${error?.message || String(error)}`,
         });
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: sched.sessionId } }));
     } finally {
@@ -751,7 +751,7 @@ async function fireMenstrualPeriodCare(input: {
         pushChatMessage({
             sessionId: input.sessionId,
             role: "system",
-            content: `⚠️ 经期关心失败: ${error?.message || String(error)}`,
+            content: `⚠️ 經期關心失敗: ${error?.message || String(error)}`,
         });
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: input.sessionId } }));
     } finally {
@@ -762,7 +762,7 @@ async function fireMenstrualPeriodCare(input: {
 }
 
 // ── AI media action handler for follow-up context ──
-// （现实桥的后台生成也复用它：收红包/收转账/收代付在后台同样真执行）
+// （現實橋的後臺生成也複用它：收紅包/收轉賬/收代付在後臺同樣真執行）
 
 export function handleFollowUpMediaAction(
     actionType: string,
@@ -786,19 +786,19 @@ export function handleFollowUpMediaAction(
     let rawResponseText: string;
     if (actionType === "accept_red_packet") {
         newStatus = "opened";
-        sysText = `${charName}领取了${userName}的红包`;
-        rawResponseText = `[${charName}领取了${userName}的红包]`;
+        sysText = `${charName}領取了${userName}的紅包`;
+        rawResponseText = `[${charName}領取了${userName}的紅包]`;
     } else if (actionType === "decline_red_packet") {
         newStatus = "declined";
-        sysText = `${charName}退回了${userName}的红包`;
-        rawResponseText = `[${charName}退回了${userName}的红包]`;
+        sysText = `${charName}退回了${userName}的紅包`;
+        rawResponseText = `[${charName}退回了${userName}的紅包]`;
     } else if (actionType === "accept_transfer") {
         newStatus = "received";
         sysText = `${charName}已收款`;
-        rawResponseText = `[${charName}领取了${userName}的转账]`;
+        rawResponseText = `[${charName}領取了${userName}的轉賬]`;
     } else if (actionType === "accept_payment_request") {
         newStatus = "paid";
-        sysText = `${charName}接受了${userName}的代付请求`;
+        sysText = `${charName}接受了${userName}的代付請求`;
         rawResponseText = `[${charName}接受了${userName}的代付]`;
         settleShoppingPaymentRequest({
             orderId: targetMsg.mediaData?.shoppingOrderId,
@@ -808,8 +808,8 @@ export function handleFollowUpMediaAction(
         });
     } else if (actionType === "decline_payment_request") {
         newStatus = "declined";
-        sysText = `${charName}拒绝了${userName}的代付请求`;
-        rawResponseText = `[${charName}拒绝了${userName}的代付]`;
+        sysText = `${charName}拒絕了${userName}的代付請求`;
+        rawResponseText = `[${charName}拒絕了${userName}的代付]`;
         settleShoppingPaymentRequest({
             orderId: targetMsg.mediaData?.shoppingOrderId,
             requestId: targetMsg.mediaData?.paymentRequestId,
@@ -818,8 +818,8 @@ export function handleFollowUpMediaAction(
         });
     } else {
         newStatus = "declined";
-        sysText = `${charName}退回了${userName}的转账`;
-        rawResponseText = `[${charName}退回了${userName}的转账]`;
+        sysText = `${charName}退回了${userName}的轉賬`;
+        rawResponseText = `[${charName}退回了${userName}的轉賬]`;
     }
 
     if (targetMediaType === "payment_request") {
@@ -866,12 +866,12 @@ function canCarryFollowUpPanel(part: ParsedMessagePart): boolean {
     return part.mediaType !== "poke" && part.mediaType !== "group_admin_notice";
 }
 
-// 后台保存 AI 回复的统一实现：分条、状态栏/独白、拍一拍、来电、收红包类动作、
-// 生图占位、横幅+系统弹窗、逐条弹出。追问/定时唤醒/经期关心/自定义APP/现实桥/
-// 朋友圈动作标签都走这里；聊天室前台有自己的原生实现。
-// options.senderCharacterId/senderName：群聊消息的发言角色（单聊不传）。
-// options.silent：静默落账（离线推送回端合并用）——立即写入全部消息、立即派发事件，
-// 不弹横幅/系统通知（推送在设备上已经弹过一遍了）。
+// 後臺儲存 AI 回覆的統一實現：分條、狀態列/獨白、拍一拍、來電、收紅包類動作、
+// 生圖佔位、橫幅+系統彈窗、逐條彈出。追問/定時喚醒/經期關心/自定義APP/現實橋/
+// 朋友圈動作標籤都走這裡；聊天室前臺有自己的原生實現。
+// options.senderCharacterId/senderName：群聊訊息的發言角色（單聊不傳）。
+// options.silent：靜默落賬（離線推送回端合併用）——立即寫入全部訊息、立即派發事件，
+// 不彈橫幅/系統通知（推送在裝置上已經彈過一遍了）。
 export async function parseAndSaveResponse(
     rawText: string,
     sessionId: string,
@@ -883,13 +883,13 @@ export async function parseAndSaveResponse(
         senderName?: string;
         silent?: boolean;
         responseBatchId?: string;
-        /** 离线回端时沿用云端生成时间，避免多轮补账被“当前时间”打乱因果顺序。 */
+        /** 離線回端時沿用雲端生成時間，避免多輪補賬被“當前時間”打亂因果順序。 */
         createdAt?: string;
         rawResponseText?: string;
         reasoningText?: string;
-        /** 这轮回复实际触发过的快捷动作标记：按 insertAt 在原始位置落一对
-         *  tool_call（标记原文，组装器原样进上下文、气泡隐藏）+ tool_notice
-         *  （可见灰条），与小手机内直接调用快捷动作的显示一致 */
+        /** 這輪迴復實際觸發過的快捷動作標記：按 insertAt 在原始位置落一對
+         *  tool_call（標記原文，組裝器原樣進上下文、氣泡隱藏）+ tool_notice
+         *  （可見灰條），與小手機內直接呼叫快捷動作的顯示一致 */
         shortcutMarker?: { text: string; insertAt: number; name: string };
     },
 ): Promise<{ hasVisible: boolean; newCount: number; stateValues: StateValue[] }> {
@@ -903,9 +903,9 @@ export async function parseAndSaveResponse(
 
     const { parts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(rawText, previousState);
 
-    // 自定义状态栏渲染戳：追发/屏幕速聊/离线回传落库的消息此前从不盖
-    // statusRegionMode，custom 模式下 [状态栏] 原文被当 markdown 渲染成一坨
-    // "掉格式"（只有正常聊天路径盖了戳）。与 chat-room 一致：按当前会话配置盖。
+    // 自定義狀態列渲染戳：追發/螢幕速聊/離線回傳落庫的訊息此前從不蓋
+    // statusRegionMode，custom 模式下 [狀態列] 原文被當 markdown 渲染成一坨
+    // "掉格式"（只有正常聊天路徑蓋了戳）。與 chat-room 一致：按當前會話配置蓋。
     const statusRegionMode = statusPanel && isCustomStatusRegionActive(getStatusRegionConfig(sessionId))
         ? ("custom" as const)
         : undefined;
@@ -914,9 +914,9 @@ export async function parseAndSaveResponse(
     let triggerCall: "voice" | "video" | undefined;
     const charName = resolveFollowUpSenderName(sessionId);
 
-    // 快捷动作配对消息：tool_call 存标记原文（组装器不跳过，历史上下文与模型当初
-    // 的输出一致），tool_notice 是用户可见的灰条。按 insertAt 用游标扫描把配对
-    // 插回标记原来所在的分条位置，不挪到末尾；找不到对应位置时兜底放在最后。
+    // 快捷動作配對訊息：tool_call 存標記原文（組裝器不跳過，歷史上下文與模型當初
+    // 的輸出一致），tool_notice 是使用者可見的灰條。按 insertAt 用游標掃描把配對
+    // 插回標記原來所在的分條位置，不挪到末尾；找不到對應位置時兜底放在最後。
     const shortcutMarker = options?.shortcutMarker;
     const findShortcutMarkerPartIdx = (parts: ParsedMessagePart[]): number => {
         if (!shortcutMarker) return -1;
@@ -936,7 +936,7 @@ export async function parseAndSaveResponse(
     for (const p of parts) {
         if (p.mediaType === "voice_call") { triggerCall = "voice"; continue; }
         if (p.mediaType === "video_call") { triggerCall = "video"; continue; }
-        // 「丢弃角色输出的无效表情包」开关（主动消息路径）
+        // 「丟棄角色輸出的無效表情包」開關（主動訊息路徑）
         if (p.mediaType === "sticker" && sess?.discardInvalidStickers === true) {
             const senderIds = sess.isGroup ? (sess.participantIds ?? []) : [sess.contactId];
             if (!isKnownStickerLabel(p.mediaData?.label || "", senderIds)) continue;
@@ -962,14 +962,14 @@ export async function parseAndSaveResponse(
 
     // Save call trigger as system message (persists even when user is not in chat room)
     if (triggerCall) {
-        const callLabel = triggerCall === "voice" ? "语音通话" : "视频通话";
+        const callLabel = triggerCall === "voice" ? "語音通話" : "視訊通話";
         pushChatMessage({
             sessionId,
             role: "system",
-            content: `[我发起了${callLabel}]`,
+            content: `[我發起了${callLabel}]`,
             createdAt: options?.createdAt,
             responseBatchId: createResponseBatchId(),
-            rawResponseText: `[我发起了${callLabel}]`,
+            rawResponseText: `[我發起了${callLabel}]`,
         });
     }
 
@@ -1006,7 +1006,7 @@ export async function parseAndSaveResponse(
             pushChatMessage({
                 sessionId,
                 role: "system",
-                content: `发出快捷动作「${shortcutMarker.name}」`,
+                content: `發出快捷動作「${shortcutMarker.name}」`,
                 createdAt: Number.isFinite(baseMs) ? new Date(baseMs + 2).toISOString() : undefined,
                 mediaType: "tool_notice",
             });
@@ -1026,7 +1026,7 @@ export async function parseAndSaveResponse(
         metaIdx = filteredParts.length - 1;
     }
     const markerPartIdx = findShortcutMarkerPartIdx(filteredParts);
-    // 时间戳按落库顺序递增（配对消息插在中间时也保持因果顺序）
+    // 時間戳按落庫順序遞增（配對訊息插在中間時也保持因果順序）
     let timeSeq = 0;
     const nextCreatedAt = (): string | undefined => {
         const sourceCreatedAt = options?.createdAt ? Date.parse(options.createdAt) : NaN;
@@ -1048,7 +1048,7 @@ export async function parseAndSaveResponse(
         savedMessages.push(pushChatMessage({
             sessionId,
             role: "system",
-            content: `发出快捷动作「${shortcutMarker.name}」`,
+            content: `發出快捷動作「${shortcutMarker.name}」`,
             createdAt: nextCreatedAt(),
             mediaType: "tool_notice",
         }));
@@ -1095,9 +1095,9 @@ export async function parseAndSaveResponse(
         await Promise.allSettled(imageReplacementTasks);
     }
 
-    // 与聊天室前台切后台时同节奏的双通道提醒：横幅 + 系统弹窗成对、
-    // 按 800ms 逐条发（与气泡逐条弹出同拍；Worker 定时器保证后台锁屏也按节奏到达）
-    // 静默模式（回端合并）不再重复提醒——系统推送已经弹过了
+    // 與聊天室前臺切後臺時同節奏的雙通道提醒：橫幅 + 系統彈窗成對、
+    // 按 800ms 逐條發（與氣泡逐條彈出同拍；Worker 定時器保證後臺鎖屏也按節奏到達）
+    // 靜默模式（回端合併）不再重複提醒——系統推送已經彈過了
     if (filteredParts.length > 0 && options?.silent !== true) {
         const isGroup = sess?.isGroup === true;
         const avatar = isGroup
@@ -1107,7 +1107,7 @@ export async function parseAndSaveResponse(
             : (sess ? loadCharacters().find(c => c.id === sess.contactId)?.avatar || null : null);
         const bodyPrefix = isGroup && options?.senderName ? `${options.senderName}: ` : "";
         const partBody = (part: ParsedMessagePart) => bodyPrefix + ((part.content || "").trim()
-            || (part.mediaType === "image" && part.mediaData?.label ? `发了一张照片: ${part.mediaData.label}` : "发来一条消息"));
+            || (part.mediaType === "image" && part.mediaData?.label ? `發了一張照片: ${part.mediaData.label}` : "發來一條訊息"));
         const { sendBrowserNotification } = await import("./browser-notification");
         filteredParts.forEach((part, index) => {
             bgSetTimeout(() => {

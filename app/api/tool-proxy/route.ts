@@ -17,8 +17,8 @@ type ProxyErrorPayload = {
     url?: string;
 };
 
-// 服务端 SSRF 防线：客户端 network.fetch 有同款校验，但绕过客户端直接 POST
-// 本路由时必须在这里再拦一次，禁止代理探测本机/内网/云元数据地址。
+// 服務端 SSRF 防線：客戶端 network.fetch 有同款校驗，但繞過客戶端直接 POST
+// 本路由時必須在這裡再攔一次，禁止代理探測本機/內網/雲後設資料地址。
 function isPrivateIpv4(host: string): boolean {
     const parts = host.split(".").map(part => Number(part));
     if (parts.length !== 4 || parts.some(part => !Number.isInteger(part) || part < 0 || part > 255)) return false;
@@ -40,7 +40,7 @@ function blockedProxyUrlReason(rawUrl: string): string | null {
         return "URL 格式不合法";
     }
     if (url.protocol !== "https:" && url.protocol !== "http:") {
-        return "只允许 http/https URL";
+        return "只允許 http/https URL";
     }
     const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
     const isIpv6Literal = host.includes(":");
@@ -52,7 +52,7 @@ function blockedProxyUrlReason(rawUrl: string): string | null {
         || host === "0:0:0:0:0:0:0:1"
         || (isIpv6Literal && (host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80") || host.startsWith("::ffff:")))
         || isPrivateIpv4(host);
-    return blocked ? "不允许代理访问本机或内网地址" : null;
+    return blocked ? "不允許代理訪問本機或內網地址" : null;
 }
 
 /**
@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
                 for (const [k, v] of baseUrl.searchParams.entries()) {
                     if (!msgUrl.searchParams.has(k)) msgUrl.searchParams.set(k, v);
                 }
-                // endpointPath 来自远端响应,可能是指向内网的绝对 URL,再拦一次
+                // endpointPath 來自遠端響應,可能是指向內網的絕對 URL,再攔一次
                 const msgBlockedReason = blockedProxyUrlReason(msgUrl.toString());
                 if (msgBlockedReason) {
                     reader.cancel().catch(() => {});
@@ -212,10 +212,10 @@ export async function POST(req: NextRequest) {
                     reader.cancel().catch(() => {});
                 }
 
-                return NextResponse.json({ error: `SSE 流未返回响应。缓冲: ${sseBuffer.slice(0, 300)}` }, { status: 504 });
+                return NextResponse.json({ error: `SSE 流未返回響應。緩衝: ${sseBuffer.slice(0, 300)}` }, { status: 504 });
             } catch (sseErr) {
                 const msg = sseErr instanceof Error ? sseErr.message : String(sseErr);
-                return NextResponse.json({ error: `SSE 请求异常: ${msg}` }, { status: 502 });
+                return NextResponse.json({ error: `SSE 請求異常: ${msg}` }, { status: 502 });
             }
         }
 
@@ -244,7 +244,7 @@ export async function POST(req: NextRequest) {
         });
     } catch (err) {
         const payload = buildProxyErrorPayload(err, fetchUrlForDebug || requestUrlForDebug);
-        const status = payload.error.includes("超时") ? 504 : 502;
+        const status = payload.error.includes("超時") ? 504 : 502;
         return NextResponse.json(payload, { status });
     }
 }
@@ -257,17 +257,17 @@ function buildProxyErrorPayload(err: unknown, rawUrl: string): ProxyErrorPayload
     const hostname = safeHostname(rawUrl);
     const combined = `${errorName || ""} ${message} ${cause}`.toLowerCase();
 
-    let error = `工具代理请求失败：${cause || message}`;
+    let error = `工具代理請求失敗：${cause || message}`;
     if (combined.includes("abort")) {
-        error = "工具代理请求超时（120秒）";
+        error = "工具代理請求超時（120秒）";
     } else if (combined.includes("eai_again") || combined.includes("enotfound") || combined.includes("getaddrinfo")) {
-        error = `DNS 解析失败${hostname ? `（${hostname}）` : ""}：${cause || message}`;
+        error = `DNS 解析失敗${hostname ? `（${hostname}）` : ""}：${cause || message}`;
     } else if (combined.includes("etimedout")) {
-        error = `连接超时${hostname ? `（${hostname}）` : ""}：${cause || message}`;
+        error = `連線超時${hostname ? `（${hostname}）` : ""}：${cause || message}`;
     } else if (combined.includes("econnrefused")) {
-        error = `连接被拒绝${hostname ? `（${hostname}）` : ""}：${cause || message}`;
+        error = `連線被拒絕${hostname ? `（${hostname}）` : ""}：${cause || message}`;
     } else if (combined.includes("econnreset")) {
-        error = `连接被重置${hostname ? `（${hostname}）` : ""}：${cause || message}`;
+        error = `連線被重置${hostname ? `（${hostname}）` : ""}：${cause || message}`;
     }
 
     return {

@@ -5,12 +5,12 @@ import type { StateValue } from "@/lib/chat-storage";
 // Muted, warm palette to match the sticky-note / journal aesthetic
 const KNOWN_COLORS: Record<string, string> = {
     "好感度": "var(--c-icon-rose)",
-    "占有欲": "var(--c-icon-violet)",
-    "焦虑值": "var(--c-icon-amber)",
+    "佔有慾": "var(--c-icon-violet)",
+    "焦慮值": "var(--c-icon-amber)",
     "信任":   "var(--c-icon-blue)",
-    "愤怒":   "var(--c-icon-coral)",
+    "憤怒":   "var(--c-icon-coral)",
     "嫉妒":   "var(--c-icon-green)",
-    "依赖":   "var(--c-icon-lilac)",
+    "依賴":   "var(--c-icon-lilac)",
     "安全感": "var(--c-icon-teal)",
 };
 

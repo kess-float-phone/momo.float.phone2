@@ -1560,8 +1560,8 @@
 
 .game-runtime-floating-back {
   position: absolute;
-  /* env 分支取 4px：注入给沙盒游戏的 safe-top = 本按钮下沿 + 间隙，这里每多 1px，
-     吃 safe-top 的存量游戏画面就整体下移 1px。38px 下限保持不变。 */
+  /* env 分支取 4px：注入給沙盒遊戲的 safe-top = 本按鈕下沿 + 間隙，這裡每多 1px，
+     吃 safe-top 的存量遊戲畫面就整體下移 1px。38px 下限保持不變。 */
   top: max(38px, calc(env(safe-area-inset-top, 0px) + 4px));
   left: max(14px, calc(env(safe-area-inset-left, 0px) + 14px));
   z-index: 8;
@@ -4194,7 +4194,7 @@
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
-/* first comment sits right under the 评论 header */
+/* first comment sits right under the 評論 header */
 .game-comments--modal > .game-comment-thread:nth-child(2) {
   margin-top: 16px;
 }
@@ -4521,7 +4521,7 @@
   transform: scale(0.98);
 }
 
-/* 草稿卡片发布状态标签：已发布(绿) / 未发布(灰)，关联共享大厅条目后翻绿 */
+/* 草稿卡片釋出狀態標籤：已釋出(綠) / 未釋出(灰)，關聯共享大廳條目後翻綠 */
 .game-studio-list-copy span[data-pub="yes"] {
   background: #dcfce7;
   color: #15803d;
@@ -4531,7 +4531,7 @@
   color: #64748b;
 }
 
-/* 关联草稿在上次发布后又存过草稿：提示有未提交的本机改动（与「已发布」标签同款同色） */
+/* 關聯草稿在上次釋出後又存過草稿：提示有未提交的本機改動（與「已釋出」標籤同款同色） */
 .game-studio-list-copy .game-dirty-hint {
   flex: 0 0 auto;
   padding: 2px 7px;

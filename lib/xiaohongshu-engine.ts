@@ -113,7 +113,7 @@ function collectXiaohongshuReservedNames(context: XiaohongshuNpcMacroContext = {
 
 function formatXiaohongshuReservedNames(context: XiaohongshuNpcMacroContext = {}): string {
   const names = collectXiaohongshuReservedNames(context);
-  return names.length > 0 ? names.map(name => `- ${name}`).join("\n") : "- 暂无";
+  return names.length > 0 ? names.map(name => `- ${name}`).join("\n") : "- 暫無";
 }
 
 function buildDefaultXiaohongshuNpcIdentityGuard(context: XiaohongshuNpcMacroContext = {}): string {
@@ -140,9 +140,9 @@ function buildXiaohongshuNpcPrompt(
   return [guard, body].filter(Boolean).join("\n\n");
 }
 
-// 解析层剪枝：保留名单守卫只是提示词约束，模型不听话时仍会产出冒用
-// 用户名的"路人"评论（实报）。朋友圈引擎早有同类剪枝，这里对齐口径：
-// 命中用户名的生成评论整条丢弃，挂在它下面的楼中楼一并丢弃。
+// 解析層剪枝：保留名單守衛只是提示詞約束，模型不聽話時仍會產出冒用
+// 使用者名稱的"路人"評論（實報）。朋友圈引擎早有同類剪枝，這裡對齊口徑：
+// 命中使用者名稱的生成評論整條丟棄，掛在它下面的樓中樓一併丟棄。
 function normalizeXiaohongshuAuthorName(value: unknown): string {
   return cleanReservedName(value).toLowerCase();
 }
@@ -222,7 +222,7 @@ function parseMetric(value: unknown): number {
     .trim()
     .replace(/[,，\s]/g, "");
   if (!text) return 0;
-  const tenThousandMatch = /^(-?\d+(?:\.\d+)?)[wW万](?:(\d+(?:\.\d+)?)(?:[kK千])?)?$/.exec(text);
+  const tenThousandMatch = /^(-?\d+(?:\.\d+)?)[wW萬](?:(\d+(?:\.\d+)?)(?:[kK千])?)?$/.exec(text);
   if (tenThousandMatch) {
     const main = Number(tenThousandMatch[1]);
     const tail = tenThousandMatch[2] ? Number(tenThousandMatch[2]) : 0;
@@ -240,7 +240,7 @@ function parseMetric(value: unknown): number {
   }
   const numeric = Number(text.replace(/[^\d.-]/g, ""));
   if (!Number.isFinite(numeric)) return 0;
-  if (/[wW万]/.test(text)) return Math.max(0, Math.round(numeric * 10000));
+  if (/[wW萬]/.test(text)) return Math.max(0, Math.round(numeric * 10000));
   if (/[kK千]/.test(text)) return Math.max(0, Math.round(numeric * 1000));
   return Math.max(0, Math.round(numeric));
 }
@@ -260,7 +260,7 @@ function parseMetricField(fields: Record<string, string> | undefined, names: str
 
 function parseBoolean(value: unknown): boolean {
   const text = String(value ?? "").trim().toLowerCase();
-  return ["是", "yes", "true", "1", "y", "喜欢", "收藏"].includes(text);
+  return ["是", "yes", "true", "1", "y", "喜歡", "收藏"].includes(text);
 }
 
 function parseTags(value: unknown): string[] {
@@ -295,7 +295,7 @@ function parseBlocks(text: string): ParsedBlock[] {
       continue;
     }
     if (!current) {
-      current = { title: "全局", number: 1, fields: {} };
+      current = { title: "全域性", number: 1, fields: {} };
     }
     const fieldMatch = /^\[([^\]]+)]\s*(.*)$/.exec(line);
     if (fieldMatch) {
@@ -308,7 +308,7 @@ function parseBlocks(text: string): ParsedBlock[] {
 
 function parseBlockComments(fields: Record<string, string>, noteId: string, source: "npc" | "character" = "npc"): XiaohongshuComment[] {
   const numbers = Object.keys(fields)
-    .map(key => /^评论(\d+)作者$/.exec(key)?.[1])
+    .map(key => /^評論(\d+)作者$/.exec(key)?.[1])
     .filter((value): value is string => Boolean(value))
     .map(Number)
     .sort((a, b) => a - b);
@@ -316,11 +316,11 @@ function parseBlockComments(fields: Record<string, string>, noteId: string, sour
   const prunedNumbers = new Set<number>();
   const comments: XiaohongshuComment[] = [];
   for (const number of numbers) {
-    const authorName = cleanText(fields[`评论${number}作者`], 60) || "小红书用户";
-    const replyTarget = cleanText(fields[`评论${number}回复对象`], 40);
-    const replyNumber = /^评论(\d+)$/.exec(replyTarget)?.[1];
+    const authorName = cleanText(fields[`評論${number}作者`], 60) || "小紅書使用者";
+    const replyTarget = cleanText(fields[`評論${number}回覆物件`], 40);
+    const replyNumber = /^評論(\d+)$/.exec(replyTarget)?.[1];
     if (isXiaohongshuUserAuthorName(authorName, userNames)) {
-      console.warn(`[Xiaohongshu] 剪掉冒用用户名的生成评论: "${authorName}"`);
+      console.warn(`[Xiaohongshu] 剪掉冒用使用者名稱的生成評論: "${authorName}"`);
       prunedNumbers.add(number);
       continue;
     }
@@ -328,7 +328,7 @@ function parseBlockComments(fields: Record<string, string>, noteId: string, sour
       prunedNumbers.add(number);
       continue;
     }
-    const text = cleanMultiline(fields[`评论${number}内容`], 600);
+    const text = cleanMultiline(fields[`評論${number}內容`], 600);
     if (!text) continue;
     comments.push(makeXiaohongshuComment({
       noteId,
@@ -345,9 +345,9 @@ function parseBlockComments(fields: Record<string, string>, noteId: string, sour
 }
 
 /**
- * 解析 [延伸N作者/回复对象/内容] 字段族为角色侧 thread 数组。
- * - 字段名兼容 "延伸N作者"/"延伸N回复对象"/"延伸N内容"
- * - 没有任何延伸字段时返回空数组（apply 端据此回退到"只保留主评论"）
+ * 解析 [延伸N作者/回覆物件/內容] 欄位族為角色側 thread 陣列。
+ * - 欄位名相容 "延伸N作者"/"延伸N回覆物件"/"延伸N內容"
+ * - 沒有任何延伸欄位時返回空陣列（apply 端據此回退到"只保留主評論"）
  */
 function parseCharacterThreadFields(fields: Record<string, string>): ParsedXiaohongshuCharacterThreadItem[] {
   const numbers = Object.keys(fields)
@@ -357,11 +357,11 @@ function parseCharacterThreadFields(fields: Record<string, string>): ParsedXiaoh
     .sort((a, b) => a - b);
   return numbers.map((number) => {
     const authorName = cleanText(fields[`延伸${number}作者`], 60);
-    const replyTo = cleanText(fields[`延伸${number}回复对象`], 60);
+    const replyTo = cleanText(fields[`延伸${number}回覆物件`], 60);
     return {
       number,
       authorName,
-      text: cleanMultiline(fields[`延伸${number}内容`], 600),
+      text: cleanMultiline(fields[`延伸${number}內容`], 600),
       replyTo: replyTo || undefined,
     };
   }).filter(item => item.text && item.authorName).slice(0, 8);
@@ -374,10 +374,10 @@ function isCharacterXiaohongshuAuthor(authorName: string, characterDisplayName: 
 }
 
 /**
- * 把角色侧 thread 评论按顺序追加到 note 上：
- * - "主评论" 或缺省 → replyToCommentId = mainCommentId
+ * 把角色側 thread 評論按順序追加到 note 上：
+ * - "主評論" 或預設 → replyToCommentId = mainCommentId
  * - "延伸N" → replyToCommentId 指向前面已生成的 thread comment
- * - 作者名匹配 character.name 或小红书显示名 → authorType="character"，否则 "npc"
+ * - 作者名匹配 character.name 或小紅書顯示名 → authorType="character"，否則 "npc"
  */
 function appendCharacterThreadToNote(args: {
   note: XiaohongshuNote;
@@ -402,7 +402,7 @@ function appendCharacterThreadToNote(args: {
     const replyTarget = (item.replyTo || "").trim();
     const referenceMatch = /^延伸(\d+)$/.exec(replyTarget);
     if (!isCharacter && isXiaohongshuUserAuthorName(item.authorName, userNames)) {
-      console.warn(`[Xiaohongshu] 剪掉冒用用户名的楼中楼评论: "${item.authorName}"`);
+      console.warn(`[Xiaohongshu] 剪掉冒用使用者名稱的樓中樓評論: "${item.authorName}"`);
       prunedNumbers.add(item.number);
       return;
     }
@@ -410,7 +410,7 @@ function appendCharacterThreadToNote(args: {
       prunedNumbers.add(item.number);
       return;
     }
-    const isMainReply = !replyTarget || /^主评论$/.test(replyTarget);
+    const isMainReply = !replyTarget || /^主評論$/.test(replyTarget);
     const replyToCommentId = isMainReply
       ? mainCommentId
       : referenceMatch
@@ -461,11 +461,11 @@ function parseNoteBlock(
   feedScope: XiaohongshuNote["feedScope"] = "discover",
 ): XiaohongshuNote | null {
   const noteId = makeId(type === "video" ? "xhs_video" : "xhs_note");
-  const body = cleanMultiline(block.fields["正文"] ?? block.fields["内容"], 3000);
-  const title = cleanText(block.fields["标题"], 80) || body.slice(0, 24);
+  const body = cleanMultiline(block.fields["正文"] ?? block.fields["內容"], 3000);
+  const title = cleanText(block.fields["標題"], 80) || body.slice(0, 24);
   if (!title && !body) return null;
   const comments = parseBlockComments(block.fields, noteId, source);
-  const authorName = cleanText(block.fields["作者"] ?? block.fields["落款"], 60) || "小红书用户";
+  const authorName = cleanText(block.fields["作者"] ?? block.fields["落款"], 60) || "小紅書使用者";
   return {
     id: noteId,
     type,
@@ -473,21 +473,21 @@ function parseNoteBlock(
     source,
     authorId: source === "npc" && authorId === "npc" ? makeXiaohongshuNpcId(authorName) : authorId,
     authorName,
-    title: title || "未命名笔记",
+    title: title || "未命名筆記",
     body,
-    videoDescription: cleanMultiline(block.fields["视频描述"] ?? block.fields["画面描述"], 500) || undefined,
-    coverIcon: cleanText(block.fields["图标"], 8) || (type === "video" ? "▶" : "✦"),
+    videoDescription: cleanMultiline(block.fields["影片描述"] ?? block.fields["畫面描述"], 500) || undefined,
+    coverIcon: cleanText(block.fields["圖示"], 8) || (type === "video" ? "▶" : "✦"),
     tone: index % 4 === 1 ? "mist" : index % 4 === 2 ? "blush" : index % 4 === 3 ? "graphite" : "ivory",
-    tags: parseTags(block.fields["标签"] ?? block.fields["TAG"]),
-    likeCount: parseMetricField(block.fields, ["点赞", "点赞数", "赞"]),
-    saveCount: parseMetricField(block.fields, ["收藏", "收藏数"]),
-    commentCount: parseMetricField(block.fields, ["评论数", "评论量", "评论"], comments.length),
-    liked: parseBoolean(block.fields["已赞"]),
+    tags: parseTags(block.fields["標籤"] ?? block.fields["TAG"]),
+    likeCount: parseMetricField(block.fields, ["點贊", "點贊數", "贊"]),
+    saveCount: parseMetricField(block.fields, ["收藏", "收藏數"]),
+    commentCount: parseMetricField(block.fields, ["評論數", "評論量", "評論"], comments.length),
+    liked: parseBoolean(block.fields["已贊"]),
     saved: parseBoolean(block.fields["已收藏"]),
-    recentLikeNames: [block.fields["点赞用户1"], block.fields["点赞用户2"]].map(name => cleanText(name, 24)).filter(Boolean),
-    recentSaveNames: [block.fields["收藏用户1"], block.fields["收藏用户2"]].map(name => cleanText(name, 24)).filter(Boolean),
+    recentLikeNames: [block.fields["點贊使用者1"], block.fields["點贊使用者2"]].map(name => cleanText(name, 24)).filter(Boolean),
+    recentSaveNames: [block.fields["收藏使用者1"], block.fields["收藏使用者2"]].map(name => cleanText(name, 24)).filter(Boolean),
     comments: comments.map((comment, idx) => ({ ...comment, id: `${noteId}_comment_${idx + 1}` })),
-    imageDescription: cleanMultiline(block.fields["图片描述"] ?? block.fields["配图"], 500) || undefined,
+    imageDescription: cleanMultiline(block.fields["圖片描述"] ?? block.fields["配圖"], 500) || undefined,
     createdAt: new Date(Date.now() - index * 1000 * 60 * 5).toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -496,17 +496,17 @@ function parseNoteBlock(
 export function parseXiaohongshuNpcFeed(raw: string): ParsedXiaohongshuNpcFeed {
   const blocks = parseBlocks(raw);
   const nearbyNotes = blocks
-    .filter(block => /附近笔记|同城笔记|附近/.test(block.title) && !/视频/.test(block.title))
+    .filter(block => /附近筆記|同城筆記|附近/.test(block.title) && !/影片/.test(block.title))
     .slice(0, 4)
     .map((block, index) => parseNoteBlock(block, "post", index + 12, "npc", "npc", "nearby"))
     .filter((note): note is XiaohongshuNote => Boolean(note));
   const homeNotes = blocks
-    .filter(block => /首页笔记|图文笔记|笔记/.test(block.title) && !/视频|附近|同城/.test(block.title))
+    .filter(block => /首頁筆記|圖文筆記|筆記/.test(block.title) && !/影片|附近|同城/.test(block.title))
     .slice(0, 6)
     .map((block, index) => parseNoteBlock(block, "post", index, "npc"))
     .filter((note): note is XiaohongshuNote => Boolean(note));
   const videoNotes = blocks
-    .filter(block => /视频/.test(block.title))
+    .filter(block => /影片/.test(block.title))
     .slice(0, 6)
     .map((block, index) => parseNoteBlock(block, "video", index + homeNotes.length, "npc"))
     .filter((note): note is XiaohongshuNote => Boolean(note));
@@ -515,7 +515,7 @@ export function parseXiaohongshuNpcFeed(raw: string): ParsedXiaohongshuNpcFeed {
 
 export function parseXiaohongshuNpcReaction(raw: string, noteId: string): ParsedXiaohongshuNpcReaction {
   const blocks = parseBlocks(raw);
-  const interaction = blocks.find(block => /用户笔记互动|互动/.test(block.title)) ?? blocks[0];
+  const interaction = blocks.find(block => /使用者筆記互動|互動/.test(block.title)) ?? blocks[0];
   const commentFields = blocks.reduce<Record<string, string>>((acc, block) => ({ ...acc, ...block.fields }), {});
   const comments = parseBlockComments(commentFields, noteId, "npc").map((comment) => ({
     authorName: comment.authorName,
@@ -524,25 +524,25 @@ export function parseXiaohongshuNpcReaction(raw: string, noteId: string): Parsed
     replyToCommentId: comment.replyToCommentId,
   }));
   const directMessages = blocks
-    .filter(block => /私信|消息/.test(block.title))
+    .filter(block => /私信|訊息/.test(block.title))
     .map(block => ({
-      name: cleanText(block.fields["名称"] ?? block.fields["作者"], 60) || "小红书用户",
-      text: cleanMultiline(block.fields["正文"] ?? block.fields["内容"], 600),
+      name: cleanText(block.fields["名稱"] ?? block.fields["作者"], 60) || "小紅書使用者",
+      text: cleanMultiline(block.fields["正文"] ?? block.fields["內容"], 600),
     }))
     .filter(item => item.text)
     .slice(0, 6);
-  const followerCount = parseMetric(metricField(interaction?.fields, ["新增关注", "关注", "粉丝"]));
+  const followerCount = parseMetric(metricField(interaction?.fields, ["新增關注", "關注", "粉絲"]));
   const followerNames = Array.from(new Set([
-    interaction?.fields["关注用户1"],
-    interaction?.fields["关注用户2"],
-    interaction?.fields["关注用户3"],
-    ...Array.from({ length: Math.min(12, followerCount) }, (_, index) => interaction?.fields[`关注用户${index + 1}`]),
+    interaction?.fields["關注使用者1"],
+    interaction?.fields["關注使用者2"],
+    interaction?.fields["關注使用者3"],
+    ...Array.from({ length: Math.min(12, followerCount) }, (_, index) => interaction?.fields[`關注使用者${index + 1}`]),
   ].map(name => cleanText(name, 60)).filter(Boolean))).slice(0, Math.max(2, followerCount || 0));
   return {
-    likeCount: parseMetric(metricField(interaction?.fields, ["点赞", "点赞数", "赞"])),
-    saveCount: parseMetric(metricField(interaction?.fields, ["收藏", "收藏数"])),
-    recentLikeNames: [interaction?.fields["点赞用户1"], interaction?.fields["点赞用户2"]].map(name => cleanText(name, 24)).filter(Boolean),
-    recentSaveNames: [interaction?.fields["收藏用户1"], interaction?.fields["收藏用户2"]].map(name => cleanText(name, 24)).filter(Boolean),
+    likeCount: parseMetric(metricField(interaction?.fields, ["點贊", "點贊數", "贊"])),
+    saveCount: parseMetric(metricField(interaction?.fields, ["收藏", "收藏數"])),
+    recentLikeNames: [interaction?.fields["點贊使用者1"], interaction?.fields["點贊使用者2"]].map(name => cleanText(name, 24)).filter(Boolean),
+    recentSaveNames: [interaction?.fields["收藏使用者1"], interaction?.fields["收藏使用者2"]].map(name => cleanText(name, 24)).filter(Boolean),
     comments,
     directMessages,
     followerNames,
@@ -553,7 +553,7 @@ export function parseXiaohongshuNpcCommentReply(raw: string, noteId: string, fal
   const blocks = parseBlocks(raw);
   const fields = blocks.reduce<Record<string, string>>((acc, block) => ({ ...acc, ...block.fields }), {});
   const numbers = Object.keys(fields)
-    .map(key => /^评论(\d+)作者$/.exec(key)?.[1])
+    .map(key => /^評論(\d+)作者$/.exec(key)?.[1])
     .filter((value): value is string => Boolean(value))
     .map(Number)
     .sort((a, b) => a - b);
@@ -562,11 +562,11 @@ export function parseXiaohongshuNpcCommentReply(raw: string, noteId: string, fal
   const comments: ParsedXiaohongshuNpcCommentReply["comments"] = [];
   for (const number of numbers) {
     if (comments.length >= 4) break;
-    const authorName = cleanText(fields[`评论${number}作者`], 60) || "小红书用户";
-    const replyValue = cleanText(fields[`评论${number}回复评论ID`] ?? fields[`评论${number}回复对象`], 180);
-    const replyNumber = /^评论(\d+)$/.exec(replyValue)?.[1];
+    const authorName = cleanText(fields[`評論${number}作者`], 60) || "小紅書使用者";
+    const replyValue = cleanText(fields[`評論${number}回覆評論ID`] ?? fields[`評論${number}回覆物件`], 180);
+    const replyNumber = /^評論(\d+)$/.exec(replyValue)?.[1];
     if (isXiaohongshuUserAuthorName(authorName, userNames)) {
-      console.warn(`[Xiaohongshu] 剪掉冒用用户名的生成评论: "${authorName}"`);
+      console.warn(`[Xiaohongshu] 剪掉冒用使用者名稱的生成評論: "${authorName}"`);
       prunedNumbers.add(number);
       continue;
     }
@@ -574,13 +574,13 @@ export function parseXiaohongshuNpcCommentReply(raw: string, noteId: string, fal
       prunedNumbers.add(number);
       continue;
     }
-    const isEmptyReply = !replyValue || /^(无|none|null|-)$/.test(replyValue.toLowerCase()) || /被回复|候选|评论id/i.test(replyValue);
+    const isEmptyReply = !replyValue || /^(無|none|null|-)$/.test(replyValue.toLowerCase()) || /被回覆|候選|評論id/i.test(replyValue);
     const replyToCommentId = replyNumber
       ? `${noteId}_comment_${replyNumber}`
       : !isEmptyReply
         ? replyValue
         : fallbackReplyToCommentId;
-    const text = cleanMultiline(fields[`评论${number}内容`], 600);
+    const text = cleanMultiline(fields[`評論${number}內容`], 600);
     if (!text) continue;
     comments.push({ authorName, text, replyToCommentId });
   }
@@ -591,7 +591,7 @@ export function parseXiaohongshuNpcMoreComments(raw: string): ParsedXiaohongshuN
   const blocks = parseBlocks(raw);
   const fields = blocks.reduce<Record<string, string>>((acc, block) => ({ ...acc, ...block.fields }), {});
   const numbers = Object.keys(fields)
-    .map(key => /^评论(\d+)作者$/.exec(key)?.[1])
+    .map(key => /^評論(\d+)作者$/.exec(key)?.[1])
     .filter((value): value is string => Boolean(value))
     .map(Number)
     .sort((a, b) => a - b);
@@ -600,12 +600,12 @@ export function parseXiaohongshuNpcMoreComments(raw: string): ParsedXiaohongshuN
   const comments: ParsedXiaohongshuNpcCommentReply["comments"] = [];
   for (const number of numbers) {
     if (comments.length >= 8) break;
-    const authorName = cleanText(fields[`评论${number}作者`], 60) || "小红书用户";
-    const replyId = cleanText(fields[`评论${number}回复评论ID`], 180);
-    const replyTarget = cleanText(fields[`评论${number}回复对象`], 80);
-    const replyNumber = /^评论(\d+)$/.exec(replyTarget)?.[1];
+    const authorName = cleanText(fields[`評論${number}作者`], 60) || "小紅書使用者";
+    const replyId = cleanText(fields[`評論${number}回覆評論ID`], 180);
+    const replyTarget = cleanText(fields[`評論${number}回覆物件`], 80);
+    const replyNumber = /^評論(\d+)$/.exec(replyTarget)?.[1];
     if (isXiaohongshuUserAuthorName(authorName, userNames)) {
-      console.warn(`[Xiaohongshu] 剪掉冒用用户名的生成评论: "${authorName}"`);
+      console.warn(`[Xiaohongshu] 剪掉冒用使用者名稱的生成評論: "${authorName}"`);
       prunedNumbers.add(number);
       continue;
     }
@@ -613,8 +613,8 @@ export function parseXiaohongshuNpcMoreComments(raw: string): ParsedXiaohongshuN
       prunedNumbers.add(number);
       continue;
     }
-    const isEmptyReplyId = !replyId || /^(无|none|null|-)$/.test(replyId.toLowerCase()) || /从上下文|真实评论id|被回复|候选|评论id/i.test(replyId);
-    const text = cleanMultiline(fields[`评论${number}内容`], 600);
+    const isEmptyReplyId = !replyId || /^(無|none|null|-)$/.test(replyId.toLowerCase()) || /從上下文|真實評論id|被回覆|候選|評論id/i.test(replyId);
+    const text = cleanMultiline(fields[`評論${number}內容`], 600);
     if (!text) continue;
     comments.push({
       authorName,
@@ -631,9 +631,9 @@ export function parseXiaohongshuNpcMoreComments(raw: string): ParsedXiaohongshuN
 }
 
 export function parseXiaohongshuNpcDmReply(raw: string): ParsedXiaohongshuNpcDmReply {
-  const blocks = parseBlocks(raw).filter(block => /私信|回复|消息/.test(block.title));
+  const blocks = parseBlocks(raw).filter(block => /私信|回覆|訊息/.test(block.title));
   const messages = blocks
-    .map(block => cleanMultiline(block.fields["正文"] ?? block.fields["内容"] ?? block.fields["回复"], 600))
+    .map(block => cleanMultiline(block.fields["正文"] ?? block.fields["內容"] ?? block.fields["回覆"], 600))
     .filter(Boolean)
     .slice(0, 4);
   if (messages.length > 0) return { messages };
@@ -644,37 +644,37 @@ export function parseXiaohongshuNpcDmReply(raw: string): ParsedXiaohongshuNpcDmR
 export function parseXiaohongshuCharacterActivity(raw: string, allowedNoteIds: string[]): ParsedXiaohongshuCharacterActivity {
   const blocks = parseBlocks(raw);
   const comments = blocks
-    .filter(block => /评论/.test(block.title))
+    .filter(block => /評論/.test(block.title))
     .map(block => {
       const thread = parseCharacterThreadFields(block.fields);
       return {
-        noteId: cleanText(block.fields["笔记ID"] ?? block.fields["noteId"], 180),
-        text: cleanMultiline(block.fields["内容"] ?? block.fields["评论"], 600),
-        liked: parseBoolean(block.fields["点赞"]),
+        noteId: cleanText(block.fields["筆記ID"] ?? block.fields["noteId"], 180),
+        text: cleanMultiline(block.fields["內容"] ?? block.fields["評論"], 600),
+        liked: parseBoolean(block.fields["點贊"]),
         saved: parseBoolean(block.fields["收藏"]),
         thread: thread.length > 0 ? thread : undefined,
       };
     })
     .filter(item => item.noteId && item.text && allowedNoteIds.includes(item.noteId))
     .slice(0, 3);
-  const postBlock = blocks.find(block => /发帖|笔记|视频/.test(block.title) && !/评论/.test(block.title));
-  const rawPostType = cleanText(postBlock?.fields["类型"] ?? postBlock?.fields["格式"] ?? postBlock?.title, 40).toLowerCase();
-  const postType: XiaohongshuNoteType = /视频|video/.test(rawPostType) ? "video" : "post";
+  const postBlock = blocks.find(block => /發帖|筆記|影片/.test(block.title) && !/評論/.test(block.title));
+  const rawPostType = cleanText(postBlock?.fields["型別"] ?? postBlock?.fields["格式"] ?? postBlock?.title, 40).toLowerCase();
+  const postType: XiaohongshuNoteType = /影片|video/.test(rawPostType) ? "video" : "post";
   const post = postBlock
     ? {
         type: postType,
-        title: cleanText(postBlock.fields["标题"], 80),
-        body: cleanMultiline(postBlock.fields["正文"] ?? postBlock.fields["内容"], 3000),
-        coverIcon: cleanText(postBlock.fields["图标"], 8) || (postType === "video" ? "▶" : "✦"),
-        tags: parseTags(postBlock.fields["标签"] ?? postBlock.fields["TAG"]),
-        likeCount: parseMetricField(postBlock.fields, ["点赞", "点赞数", "赞"]),
-        saveCount: parseMetricField(postBlock.fields, ["收藏", "收藏数"]),
-        commentCount: parseMetricField(postBlock.fields, ["评论数", "评论量", "评论"], parseBlockComments(postBlock.fields, "__character_post__", "npc").length),
-        recentLikeNames: [postBlock.fields["点赞用户1"], postBlock.fields["点赞用户2"]].map(name => cleanText(name, 24)).filter(Boolean),
-        recentSaveNames: [postBlock.fields["收藏用户1"], postBlock.fields["收藏用户2"]].map(name => cleanText(name, 24)).filter(Boolean),
-        imageDescription: postType === "post" ? cleanMultiline(postBlock.fields["图片描述"] ?? postBlock.fields["配图"], 500) || undefined : undefined,
+        title: cleanText(postBlock.fields["標題"], 80),
+        body: cleanMultiline(postBlock.fields["正文"] ?? postBlock.fields["內容"], 3000),
+        coverIcon: cleanText(postBlock.fields["圖示"], 8) || (postType === "video" ? "▶" : "✦"),
+        tags: parseTags(postBlock.fields["標籤"] ?? postBlock.fields["TAG"]),
+        likeCount: parseMetricField(postBlock.fields, ["點贊", "點贊數", "贊"]),
+        saveCount: parseMetricField(postBlock.fields, ["收藏", "收藏數"]),
+        commentCount: parseMetricField(postBlock.fields, ["評論數", "評論量", "評論"], parseBlockComments(postBlock.fields, "__character_post__", "npc").length),
+        recentLikeNames: [postBlock.fields["點贊使用者1"], postBlock.fields["點贊使用者2"]].map(name => cleanText(name, 24)).filter(Boolean),
+        recentSaveNames: [postBlock.fields["收藏使用者1"], postBlock.fields["收藏使用者2"]].map(name => cleanText(name, 24)).filter(Boolean),
+        imageDescription: postType === "post" ? cleanMultiline(postBlock.fields["圖片描述"] ?? postBlock.fields["配圖"], 500) || undefined : undefined,
         videoDescription: postType === "video"
-          ? cleanMultiline(postBlock.fields["视频描述"] ?? postBlock.fields["视频画面"] ?? postBlock.fields["图片描述"] ?? postBlock.fields["配图"], 500) || undefined
+          ? cleanMultiline(postBlock.fields["影片描述"] ?? postBlock.fields["影片畫面"] ?? postBlock.fields["圖片描述"] ?? postBlock.fields["配圖"], 500) || undefined
           : undefined,
         comments: parseBlockComments(postBlock.fields, "__character_post__", "npc")
           .map((comment) => ({
@@ -691,23 +691,23 @@ export function parseXiaohongshuCharacterActivity(raw: string, allowedNoteIds: s
 
 export function parseXiaohongshuCharacterReaction(raw: string): ParsedXiaohongshuCharacterReaction {
   const blocks = parseBlocks(raw);
-  const block = blocks.find(item => /角色互动|互动|评论|回复/.test(item.title)) ?? blocks[0];
+  const block = blocks.find(item => /角色互動|互動|評論|回覆/.test(item.title)) ?? blocks[0];
   const thread = block ? parseCharacterThreadFields(block.fields) : [];
   return {
-    comment: cleanMultiline(block?.fields["评论"] ?? block?.fields["内容"], 600),
-    liked: parseBoolean(block?.fields["点赞"]),
+    comment: cleanMultiline(block?.fields["評論"] ?? block?.fields["內容"], 600),
+    liked: parseBoolean(block?.fields["點贊"]),
     saved: parseBoolean(block?.fields["收藏"]),
-    followedAuthor: parseBoolean(block?.fields["关注作者"] ?? block?.fields["关注"]),
+    followedAuthor: parseBoolean(block?.fields["關注作者"] ?? block?.fields["關注"]),
     thread: thread.length > 0 ? thread : undefined,
   };
 }
 
 export function parseXiaohongshuCharacterMentionReply(raw: string): ParsedXiaohongshuCharacterMentionReply {
   const blocks = parseBlocks(raw);
-  const block = blocks.find(item => /角色回复|回复|评论/.test(item.title)) ?? blocks[0];
+  const block = blocks.find(item => /角色回覆|回覆|評論/.test(item.title)) ?? blocks[0];
   const thread = block ? parseCharacterThreadFields(block.fields) : [];
   return {
-    comment: cleanMultiline(block?.fields["内容"] ?? block?.fields["评论"], 600),
+    comment: cleanMultiline(block?.fields["內容"] ?? block?.fields["評論"], 600),
     thread: thread.length > 0 ? thread : undefined,
   };
 }
@@ -720,17 +720,17 @@ function formatFollowedAccountsForPrompt(accounts: XiaohongshuAccount[] = []): s
     .slice(0, 12);
   if (names.length === 0) return "";
   return [
-    "用户当前关注的小红书账号：",
+    "使用者當前關注的小紅書賬號：",
     ...names.map(name => `- ${name}`),
-    "生成内容流时，可以适当提高这些账号再次出现的概率，但不要强行全部出现。",
+    "生成內容流時，可以適當提高這些賬號再次出現的機率，但不要強行全部出現。",
   ].join("\n");
 }
 
 function formatNpcFeedUserContext(userIpLocation?: string): string {
   const ipLocation = cleanText(userIpLocation, 60) || "未知";
   return [
-    "用户资料上下文：",
-    `[用户IP属地]${ipLocation}`,
+    "使用者資料上下文：",
+    `[使用者IP屬地]${ipLocation}`,
   ].join("\n");
 }
 
@@ -748,7 +748,7 @@ function getXiaohongshuUserProfileName(): string {
   return cleanText(state.profile.nickname, 80)
     || cleanText(resolveUserIdentity(undefined, "xiaohongshu")?.name, 80)
     || cleanText(resolveUserIdentity()?.name, 80)
-    || "小红书用户";
+    || "小紅書使用者";
 }
 
 function hasCharacterFollowedUser(characterId: string): boolean {
@@ -766,7 +766,7 @@ function buildXiaohongshuUserIdentityHint(input: {
   const userName = cleanText(input.userName, 80)
     || cleanText(resolveUserIdentity(input.characterId, "chat")?.name, 80)
     || cleanText(resolveUserIdentity()?.name, 80)
-    || "用户";
+    || "使用者";
   const names = collectCleanNames([
     ...(input.xiaohongshuNames ?? []),
     getXiaohongshuUserProfileName(),
@@ -775,15 +775,15 @@ function buildXiaohongshuUserIdentityHint(input: {
   const followed = hasCharacterFollowedUser(input.characterId);
   const body = followed
     ? [
-        "你已关注用户的小红书账号，可以明确识别该账号与用户本人的关系。",
-        `用户真实身份：${userName}`,
-        `用户小红书昵称/马甲：${xiaohongshuNameText}`,
-        "当作者或评论者显示为上述昵称时，按用户本人处理；回复时保持自然，不要生硬暴露系统说明。",
+        "你已關注使用者的小紅書賬號，可以明確識別該賬號與使用者本人的關係。",
+        `使用者真實身份：${userName}`,
+        `使用者小紅書暱稱/馬甲：${xiaohongshuNameText}`,
+        "當作者或評論者顯示為上述暱稱時，按使用者本人處理；回覆時保持自然，不要生硬暴露系統說明。",
       ]
     : [
-        "你当前没有关注该小红书账号。",
-        "当前作者或评论者只对你显示为公开小红书昵称；可以根据公开内容、语气、昵称、图片和已有记忆自行判断作者是否熟悉。",
-        "不要直接断定对方的现实身份；如果判断不出熟悉关系，就按陌生小红书用户自然回应。",
+        "你當前沒有關注該小紅書賬號。",
+        "當前作者或評論者只對你顯示為公開小紅書暱稱；可以根據公開內容、語氣、暱稱、圖片和已有記憶自行判斷作者是否熟悉。",
+        "不要直接斷定對方的現實身份；如果判斷不出熟悉關係，就按陌生小紅書使用者自然回應。",
       ];
   return [
     "<xiaohongshu_user_identity_hint>",
@@ -817,7 +817,7 @@ function stripVisionParts(messages: LLMMessage[]): LLMMessage[] {
       .map(part => part.text)
       .filter(Boolean)
       .join("\n\n");
-    return { ...message, content: text || "[图片已省略：当前模型不支持多模态输入]" };
+    return { ...message, content: text || "[圖片已省略：當前模型不支援多模態輸入]" };
   });
 }
 
@@ -826,7 +826,7 @@ function isVisionUnsupportedError(error: unknown): boolean {
   const lower = message.toLowerCase();
   const statusLooksRelevant = /api error\s+(400|413|415|422)/i.test(message)
     || /invalid_request|invalid request|invalid_argument|invalid parameters|invalid format|request_too_large|unsupported/i.test(lower)
-    || /参数|格式|不支持|请求体/.test(message);
+    || /引數|格式|不支援|請求體/.test(message);
   if (!statusLooksRelevant) return false;
   return [
     "image_url",
@@ -861,17 +861,17 @@ function isVisionUnsupportedError(error: unknown): boolean {
     "only supports text",
     "text only",
     "request_too_large",
-    "图片",
-    "图像",
-    "视觉",
-    "多模态",
-    "不支持图片",
-    "不支持图像",
-    "不支持多模态",
-    "参数非法",
-    "参数有误",
-    "请求体格式错误",
-    "当前模型不支持",
+    "圖片",
+    "影像",
+    "視覺",
+    "多模態",
+    "不支援圖片",
+    "不支援影像",
+    "不支援多模態",
+    "引數非法",
+    "引數有誤",
+    "請求體格式錯誤",
+    "當前模型不支援",
   ].some(keyword => lower.includes(keyword.toLowerCase()) || message.includes(keyword));
 }
 
@@ -915,32 +915,32 @@ async function resolveNoteImageDataUrl(note: XiaohongshuNote): Promise<string | 
 }
 
 export function formatXiaohongshuFeedContext(notes: XiaohongshuNote[]): string {
-  if (notes.length === 0) return "暂无小红书笔记。";
+  if (notes.length === 0) return "暫無小紅書筆記。";
   return notes
     .slice(0, 30)
     .map((note) => {
       const comments = note.comments.slice(0, 8).map((comment, index) => {
         const reply = comment.replyToCommentId
-          ? ` 回复${comment.replyToCommentId.replace(/^.*_comment_/, "评论")}`
+          ? ` 回覆${comment.replyToCommentId.replace(/^.*_comment_/, "評論")}`
           : comment.replyTo
-            ? ` 回复${comment.replyTo}`
+            ? ` 回覆${comment.replyTo}`
             : "";
-        return `  [评论${index + 1}] ${comment.authorName}${reply}：${comment.text}`;
+        return `  [評論${index + 1}] ${comment.authorName}${reply}：${comment.text}`;
       });
       return [
-        `#笔记`,
-        `[笔记ID]${note.id}`,
-        `[类型]${note.type === "video" ? "视频" : "图文"}`,
+        `#筆記`,
+        `[筆記ID]${note.id}`,
+        `[型別]${note.type === "video" ? "影片" : "圖文"}`,
         `[作者]${note.authorName}`,
-        `[标题]${note.title}`,
+        `[標題]${note.title}`,
         `[正文]${note.body}`,
-        note.imageDescription ? `[图片内容]${note.imageDescription}` : note.imageAssetId ? "[图片内容]有真实图片" : "",
-        `[TAG]${note.tags.join("、") || "无"}`,
-        `[点赞]${note.likeCount}`,
+        note.imageDescription ? `[圖片內容]${note.imageDescription}` : note.imageAssetId ? "[圖片內容]有真實圖片" : "",
+        `[TAG]${note.tags.join("、") || "無"}`,
+        `[點贊]${note.likeCount}`,
         `[收藏]${note.saveCount}`,
-        `[评论数]${note.commentCount}`,
-        "已有评论：",
-        comments.length ? comments.join("\n") : "  暂无评论",
+        `[評論數]${note.commentCount}`,
+        "已有評論：",
+        comments.length ? comments.join("\n") : "  暫無評論",
       ].filter(Boolean).join("\n");
     })
     .join("\n\n");
@@ -954,8 +954,8 @@ function formatCommentLine(comment: XiaohongshuComment, comments: XiaohongshuCom
   const targetName = comment.replyToCommentId
     ? comments.find(item => item.id === comment.replyToCommentId)?.authorName
     : comment.replyTo;
-  const reply = targetName ? ` 回复${targetName}` : "";
-  return `[评论ID]${comment.id} [作者]${comment.authorName}${reply}：[内容]${comment.text}`;
+  const reply = targetName ? ` 回覆${targetName}` : "";
+  return `[評論ID]${comment.id} [作者]${comment.authorName}${reply}：[內容]${comment.text}`;
 }
 
 export function formatXiaohongshuCommentContext(
@@ -967,26 +967,26 @@ export function formatXiaohongshuCommentContext(
     .slice(-16)
     .map(comment => formatCommentLine(comment, note.comments));
   return [
-    "#笔记",
-    `[笔记ID]${note.id}`,
-    `[类型]${note.type === "video" ? "视频" : "图文"}`,
+    "#筆記",
+    `[筆記ID]${note.id}`,
+    `[型別]${note.type === "video" ? "影片" : "圖文"}`,
     `[作者]${note.authorName}`,
-    `[标题]${note.title}`,
+    `[標題]${note.title}`,
     `[正文]${note.body}`,
-    note.imageDescription ? `[图片内容]${note.imageDescription}` : note.imageAssetId ? "[图片内容]有真实图片" : "",
-    `[TAG]${note.tags.join("、") || "无"}`,
-    `[点赞]${note.likeCount}`,
+    note.imageDescription ? `[圖片內容]${note.imageDescription}` : note.imageAssetId ? "[圖片內容]有真實圖片" : "",
+    `[TAG]${note.tags.join("、") || "無"}`,
+    `[點贊]${note.likeCount}`,
     `[收藏]${note.saveCount}`,
-    `[评论数]${note.commentCount}`,
+    `[評論數]${note.commentCount}`,
     "",
-    targetComment ? "#被回复评论" : "",
+    targetComment ? "#被回覆評論" : "",
     targetComment ? formatCommentLine(targetComment, note.comments) : "",
     "",
-    "#当前触发的评论",
+    "#當前觸發的評論",
     formatCommentLine(userComment, note.comments),
     "",
-    "#已有评论",
-    recentComments.length ? recentComments.join("\n") : "暂无评论",
+    "#已有評論",
+    recentComments.length ? recentComments.join("\n") : "暫無評論",
   ].filter(Boolean).join("\n");
 }
 
@@ -1008,22 +1008,22 @@ export function formatXiaohongshuNoteCommentContext(note: XiaohongshuNote): stri
     .slice(-30)
     .map(comment => formatCommentLine(comment, note.comments));
   return [
-    "#笔记",
-    `[笔记ID]${note.id}`,
-    `[类型]${note.type === "video" ? "视频" : "图文"}`,
-    `[来源]${note.source === "user" ? "用户笔记" : note.source === "character" ? "角色笔记" : "NPC笔记"}`,
+    "#筆記",
+    `[筆記ID]${note.id}`,
+    `[型別]${note.type === "video" ? "影片" : "圖文"}`,
+    `[來源]${note.source === "user" ? "使用者筆記" : note.source === "character" ? "角色筆記" : "NPC筆記"}`,
     `[作者]${note.authorName}`,
-    `[标题]${note.title}`,
+    `[標題]${note.title}`,
     `[正文]${note.body}`,
-    note.videoDescription ? `[视频内容]${note.videoDescription}` : "",
-    note.imageDescription ? `[图片内容]${note.imageDescription}` : note.imageAssetId ? "[图片内容]有真实图片" : "",
-    `[TAG]${note.tags.join("、") || "无"}`,
-    `[点赞]${note.likeCount}`,
+    note.videoDescription ? `[影片內容]${note.videoDescription}` : "",
+    note.imageDescription ? `[圖片內容]${note.imageDescription}` : note.imageAssetId ? "[圖片內容]有真實圖片" : "",
+    `[TAG]${note.tags.join("、") || "無"}`,
+    `[點贊]${note.likeCount}`,
     `[收藏]${note.saveCount}`,
-    `[评论数]${note.commentCount}`,
+    `[評論數]${note.commentCount}`,
     "",
-    "#已有评论",
-    comments.length ? comments.join("\n") : "暂无评论",
+    "#已有評論",
+    comments.length ? comments.join("\n") : "暫無評論",
   ].filter(Boolean).join("\n");
 }
 
@@ -1040,14 +1040,14 @@ export function formatXiaohongshuDmContext(input: {
       return `[${speaker}] ${message.text}`;
     });
   return [
-    `[对话对象]${input.threadName}`,
-    `[用户昵称]${input.userName}`,
+    `[對話物件]${input.threadName}`,
+    `[使用者暱稱]${input.userName}`,
     "",
-    "#用户刚发送的私信",
+    "#使用者剛傳送的私信",
     input.latestUserText,
     "",
-    "#历史私信",
-    history.length ? history.join("\n") : "暂无历史私信",
+    "#歷史私信",
+    history.length ? history.join("\n") : "暫無歷史私信",
   ].join("\n");
 }
 
@@ -1115,7 +1115,7 @@ export async function generateXiaohongshuNpcFeed(
   userXiaohongshuName = "",
 ): Promise<XiaohongshuNote[]> {
   const apiConfig = resolveGlobalApiConfig();
-  if (!apiConfig) throw new ChatEngineError("未配置全局默认 API。");
+  if (!apiConfig) throw new ChatEngineError("未配置全域性預設 API。");
   const prompt = [
     buildXiaohongshuNpcPrompt(
       settings,
@@ -1130,12 +1130,12 @@ export async function generateXiaohongshuNpcFeed(
     null,
     [{ role: "user", content: prompt, _debugMeta: { marker: "xiaohongshu_npc_feed" } }],
     [],
-    { characterName: "小红书NPC内容流" },
+    { characterName: "小紅書NPC內容流" },
     { appId: "xiaohongshu", appTags: ["xiaohongshu", "npc_feed"], skipOutputRegex: true },
   );
-  const parsed = parseWithDebug(raw, parseXiaohongshuNpcFeed, "无法解析小红书内容");
+  const parsed = parseWithDebug(raw, parseXiaohongshuNpcFeed, "無法解析小紅書內容");
   const notes = [...parsed.homeNotes, ...parsed.videoNotes, ...parsed.nearbyNotes];
-  if (notes.length === 0) throw new XiaohongshuGenerationError("没有解析到小红书笔记。", raw);
+  if (notes.length === 0) throw new XiaohongshuGenerationError("沒有解析到小紅書筆記。", raw);
   return notes;
 }
 
@@ -1144,7 +1144,7 @@ export async function generateXiaohongshuNpcReactionForUserPost(
   settings: XiaohongshuSettings,
 ): Promise<ParsedXiaohongshuNpcReaction> {
   const apiConfig = resolveGlobalApiConfig();
-  if (!apiConfig) throw new ChatEngineError("未配置全局默认 API。");
+  if (!apiConfig) throw new ChatEngineError("未配置全域性預設 API。");
   const userNames = getUserXiaohongshuNamesFromNote(note);
   const context = [
     buildXiaohongshuNpcPrompt(
@@ -1156,7 +1156,7 @@ export async function generateXiaohongshuNpcReactionForUserPost(
     "<user_xiaohongshu_post>",
     formatXiaohongshuUserPostContext(note),
     "</user_xiaohongshu_post>",
-    note.imageAssetId && !note.imageDescription ? "该笔记有真实图片；如果你无法看到图片，请只根据标题、正文、TAG 与已有评论生成互动。" : "",
+    note.imageAssetId && !note.imageDescription ? "該筆記有真實圖片；如果你無法看到圖片，請只根據標題、正文、TAG 與已有評論生成互動。" : "",
   ].filter(Boolean).join("\n");
   const imageDataUrl = apiConfig.enableImageRecognition ? await resolveNoteImageDataUrl(note) : null;
   const raw = await sendWithOptionalVisionFallback(
@@ -1164,10 +1164,10 @@ export async function generateXiaohongshuNpcReactionForUserPost(
     null,
     [makeVisionMessage(context, imageDataUrl)],
     [],
-    { characterName: "小红书NPC互动" },
+    { characterName: "小紅書NPC互動" },
     { appId: "xiaohongshu", appTags: ["xiaohongshu", "npc_user_post"], skipOutputRegex: true },
   );
-  return parseWithDebug(raw, output => parseXiaohongshuNpcReaction(output, note.id), "无法解析小红书互动内容");
+  return parseWithDebug(raw, output => parseXiaohongshuNpcReaction(output, note.id), "無法解析小紅書互動內容");
 }
 
 export async function generateXiaohongshuCharacterActivity(
@@ -1192,10 +1192,10 @@ export async function generateXiaohongshuCharacterActivity(
     resolved.preset,
     messages,
     resolved.regexes,
-    { characterName: `小红书:${resolved.character.name}`, userName: resolved.input.userIdentity?.name },
+    { characterName: `小紅書:${resolved.character.name}`, userName: resolved.input.userIdentity?.name },
     { appId: "xiaohongshu", appTags: ["xiaohongshu", "activity"] },
   );
-  return parseWithDebug(raw, output => parseXiaohongshuCharacterActivity(output, notes.map(note => note.id)), "无法解析小红书角色互动内容");
+  return parseWithDebug(raw, output => parseXiaohongshuCharacterActivity(output, notes.map(note => note.id)), "無法解析小紅書角色互動內容");
 }
 
 export async function generateXiaohongshuCharacterReactionToUserPost(
@@ -1214,17 +1214,17 @@ export async function generateXiaohongshuCharacterReactionToUserPost(
   const messages = assemblePromptPayload(resolved.input);
   const imageDataUrl = resolved.apiConfig.enableImageRecognition ? await resolveNoteImageDataUrl(note) : null;
   if (imageDataUrl) {
-    messages.push(makeVisionMessage("这是当前小红书笔记配图。请结合预设中的 {{xiaohongshuUserPostContext}} 判断如何评论。", imageDataUrl));
+    messages.push(makeVisionMessage("這是當前小紅書筆記配圖。請結合預設中的 {{xiaohongshuUserPostContext}} 判斷如何評論。", imageDataUrl));
   }
   const raw = await sendWithOptionalVisionFallback(
     resolved.apiConfig,
     resolved.preset,
     messages,
     resolved.regexes,
-    { characterName: `小红书:${resolved.character.name}`, userName: resolved.input.userIdentity?.name },
+    { characterName: `小紅書:${resolved.character.name}`, userName: resolved.input.userIdentity?.name },
     { appId: "xiaohongshu", appTags: ["xiaohongshu", "reaction"] },
   );
-  return parseWithDebug(raw, parseXiaohongshuCharacterReaction, "无法解析小红书角色互动内容");
+  return parseWithDebug(raw, parseXiaohongshuCharacterReaction, "無法解析小紅書角色互動內容");
 }
 
 export async function generateXiaohongshuNpcReplyToUserComment(
@@ -1234,7 +1234,7 @@ export async function generateXiaohongshuNpcReplyToUserComment(
   targetComment?: XiaohongshuComment,
 ): Promise<ParsedXiaohongshuNpcCommentReply> {
   const apiConfig = resolveGlobalApiConfig();
-  if (!apiConfig) throw new ChatEngineError("未配置全局默认 API。");
+  if (!apiConfig) throw new ChatEngineError("未配置全域性預設 API。");
   const commentContext = formatXiaohongshuCommentContext(note, userComment, targetComment);
   const userNames = Array.from(new Set([
     ...getUserXiaohongshuNamesFromNote(note),
@@ -1251,7 +1251,7 @@ export async function generateXiaohongshuNpcReplyToUserComment(
     "<xiaohongshu_comment_context>",
     commentContext,
     "</xiaohongshu_comment_context>",
-    note.imageAssetId && !note.imageDescription ? "该笔记有真实图片；如果你无法看到图片，请只根据标题、正文、TAG 与评论区上下文生成回复。" : "",
+    note.imageAssetId && !note.imageDescription ? "該筆記有真實圖片；如果你無法看到圖片，請只根據標題、正文、TAG 與評論區上下文生成回覆。" : "",
   ].filter(Boolean).join("\n");
   const imageDataUrl = apiConfig.enableImageRecognition ? await resolveNoteImageDataUrl(note) : null;
   const raw = await sendWithOptionalVisionFallback(
@@ -1259,10 +1259,10 @@ export async function generateXiaohongshuNpcReplyToUserComment(
     null,
     [makeVisionMessage(prompt, imageDataUrl)],
     [],
-    { characterName: "小红书NPC评论回复" },
+    { characterName: "小紅書NPC評論回覆" },
     { appId: "xiaohongshu", appTags: ["xiaohongshu", "npc_comment_reply"], skipOutputRegex: true },
   );
-  return parseWithDebug(raw, output => parseXiaohongshuNpcCommentReply(output, note.id, userComment.id), "无法解析小红书评论回复");
+  return parseWithDebug(raw, output => parseXiaohongshuNpcCommentReply(output, note.id, userComment.id), "無法解析小紅書評論回覆");
 }
 
 export async function generateXiaohongshuNpcMoreComments(
@@ -1270,7 +1270,7 @@ export async function generateXiaohongshuNpcMoreComments(
   settings: XiaohongshuSettings,
 ): Promise<ParsedXiaohongshuNpcCommentReply> {
   const apiConfig = resolveGlobalApiConfig();
-  if (!apiConfig) throw new ChatEngineError("未配置全局默认 API。");
+  if (!apiConfig) throw new ChatEngineError("未配置全域性預設 API。");
   const commentContext = formatXiaohongshuNoteCommentContext(note);
   const userNames = getUserXiaohongshuNamesFromNote(note);
   const prompt = [
@@ -1283,7 +1283,7 @@ export async function generateXiaohongshuNpcMoreComments(
     "<xiaohongshu_note_comment_context>",
     commentContext,
     "</xiaohongshu_note_comment_context>",
-    note.imageAssetId && !note.imageDescription ? "该笔记有真实图片；如果你无法看到图片，请只根据标题、正文、TAG 与评论区上下文生成更多评论。" : "",
+    note.imageAssetId && !note.imageDescription ? "該筆記有真實圖片；如果你無法看到圖片，請只根據標題、正文、TAG 與評論區上下文生成更多評論。" : "",
   ].filter(Boolean).join("\n");
   const imageDataUrl = apiConfig.enableImageRecognition ? await resolveNoteImageDataUrl(note) : null;
   const raw = await sendWithOptionalVisionFallback(
@@ -1291,10 +1291,10 @@ export async function generateXiaohongshuNpcMoreComments(
     null,
     [makeVisionMessage(prompt, imageDataUrl)],
     [],
-    { characterName: "小红书NPC更多评论" },
+    { characterName: "小紅書NPC更多評論" },
     { appId: "xiaohongshu", appTags: ["xiaohongshu", "npc_more_comments"], skipOutputRegex: true },
   );
-  return parseWithDebug(raw, parseXiaohongshuNpcMoreComments, "无法解析小红书评论内容");
+  return parseWithDebug(raw, parseXiaohongshuNpcMoreComments, "無法解析小紅書評論內容");
 }
 
 export async function generateXiaohongshuNpcDmReply(input: {
@@ -1305,7 +1305,7 @@ export async function generateXiaohongshuNpcDmReply(input: {
   settings: XiaohongshuSettings;
 }): Promise<ParsedXiaohongshuNpcDmReply> {
   const apiConfig = resolveGlobalApiConfig();
-  if (!apiConfig) throw new ChatEngineError("未配置全局默认 API。");
+  if (!apiConfig) throw new ChatEngineError("未配置全域性預設 API。");
   const prompt = [
     buildXiaohongshuNpcPrompt(
       input.settings,
@@ -1322,10 +1322,10 @@ export async function generateXiaohongshuNpcDmReply(input: {
     null,
     [{ role: "user", content: prompt, _debugMeta: { marker: "xiaohongshu_npc_dm_reply" } }],
     [],
-    { characterName: "小红书NPC私信回复", userName: input.userName },
+    { characterName: "小紅書NPC私信回覆", userName: input.userName },
     { appId: "xiaohongshu", appTags: ["xiaohongshu", "npc_dm_reply"], skipOutputRegex: true },
   );
-  return parseWithDebug(raw, parseXiaohongshuNpcDmReply, "无法解析小红书私信回复");
+  return parseWithDebug(raw, parseXiaohongshuNpcDmReply, "無法解析小紅書私信回覆");
 }
 
 export async function generateXiaohongshuCharacterReplyToUserComment(
@@ -1351,17 +1351,17 @@ export async function generateXiaohongshuCharacterReplyToUserComment(
   const messages = assemblePromptPayload(resolved.input);
   const imageDataUrl = resolved.apiConfig.enableImageRecognition ? await resolveNoteImageDataUrl(note) : null;
   if (imageDataUrl) {
-    messages.push(makeVisionMessage("这是当前小红书笔记的配图。请结合预设中的 {{xiaohongshuCommentContext}} 回复用户评论。", imageDataUrl));
+    messages.push(makeVisionMessage("這是當前小紅書筆記的配圖。請結合預設中的 {{xiaohongshuCommentContext}} 回覆使用者評論。", imageDataUrl));
   }
   const raw = await sendWithOptionalVisionFallback(
     resolved.apiConfig,
     resolved.preset,
     messages,
     resolved.regexes,
-    { characterName: `小红书:${resolved.character.name}`, userName: resolved.input.userIdentity?.name },
+    { characterName: `小紅書:${resolved.character.name}`, userName: resolved.input.userIdentity?.name },
     { appId: "xiaohongshu", appTags: ["xiaohongshu", "comment"] },
   );
-  return parseWithDebug(raw, parseXiaohongshuCharacterReaction, "无法解析小红书角色回复");
+  return parseWithDebug(raw, parseXiaohongshuCharacterReaction, "無法解析小紅書角色回覆");
 }
 
 export async function generateXiaohongshuCharacterMentionReply(
@@ -1389,17 +1389,17 @@ export async function generateXiaohongshuCharacterMentionReply(
   const messages = assemblePromptPayload(resolved.input);
   const imageDataUrl = resolved.apiConfig.enableImageRecognition ? await resolveNoteImageDataUrl(note) : null;
   if (imageDataUrl) {
-    messages.push(makeVisionMessage("这是当前小红书笔记的配图。请结合预设中的 {{xiaohongshuMentionContext}} 回复 @ 评论。", imageDataUrl));
+    messages.push(makeVisionMessage("這是當前小紅書筆記的配圖。請結合預設中的 {{xiaohongshuMentionContext}} 回覆 @ 評論。", imageDataUrl));
   }
   const raw = await sendWithOptionalVisionFallback(
     resolved.apiConfig,
     resolved.preset,
     messages,
     resolved.regexes,
-    { characterName: `小红书:${resolved.character.name}`, userName: resolved.input.userIdentity?.name },
+    { characterName: `小紅書:${resolved.character.name}`, userName: resolved.input.userIdentity?.name },
     { appId: "xiaohongshu", appTags: ["xiaohongshu", "mention"] },
   );
-  return parseWithDebug(raw, parseXiaohongshuCharacterMentionReply, "无法解析小红书@回复");
+  return parseWithDebug(raw, parseXiaohongshuCharacterMentionReply, "無法解析小紅書@回覆");
 }
 
 export async function previewXiaohongshuPromptPayload(
@@ -1422,7 +1422,7 @@ export async function previewXiaohongshuPromptPayload(
           : formatXiaohongshuFeedContext(notes),
       }
     : mode === "reaction"
-      ? { userPostContext: firstNote ? withIdentityHint(formatXiaohongshuUserPostContext(firstNote), getUserXiaohongshuNamesFromNote(firstNote)) : "暂无小红书笔记。" }
+      ? { userPostContext: firstNote ? withIdentityHint(formatXiaohongshuUserPostContext(firstNote), getUserXiaohongshuNamesFromNote(firstNote)) : "暫無小紅書筆記。" }
       : mode === "mention"
         ? {
             mentionContext: firstNote && latestComment && character
@@ -1430,7 +1430,7 @@ export async function previewXiaohongshuPromptPayload(
                   ...getUserXiaohongshuNamesFromNote(firstNote),
                   latestComment.authorType === "user" ? latestComment.authorName : "",
                 ]))
-              : "暂无可回复的 @ 评论。",
+              : "暫無可回覆的 @ 評論。",
           }
         : {
             commentContext: firstNote && latestComment
@@ -1438,7 +1438,7 @@ export async function previewXiaohongshuPromptPayload(
                   ...getUserXiaohongshuNamesFromNote(firstNote),
                   latestComment.authorType === "user" ? latestComment.authorName : "",
                 ]))
-              : "暂无可回复的小红书评论。",
+              : "暫無可回覆的小紅書評論。",
           };
   const resolved = await resolveCharacterAssemblerInput(
     characterId,
@@ -1446,19 +1446,19 @@ export async function previewXiaohongshuPromptPayload(
     context,
     settings,
   );
-  if (!resolved?.apiConfig) throw new ChatEngineError("未配置小红书 API。");
+  if (!resolved?.apiConfig) throw new ChatEngineError("未配置小紅書 API。");
   const messages = assemblePromptPayload(resolved.input);
   if (firstNote && mode !== "activity") {
     const imageDataUrl = resolved.apiConfig.enableImageRecognition ? await resolveNoteImageDataUrl(firstNote) : null;
     if (imageDataUrl) {
-      messages.push(makeVisionMessage("这是当前小红书笔记配图。请结合预设中的小红书上下文判断如何回应。", imageDataUrl));
+      messages.push(makeVisionMessage("這是當前小紅書筆記配圖。請結合預設中的小紅書上下文判斷如何回應。", imageDataUrl));
     }
   }
   return {
     messages: previewMessagesForApi(resolved.apiConfig, resolved.preset, messages),
-    characterName: `小红书:${resolved.character.name}`,
+    characterName: `小紅書:${resolved.character.name}`,
     model: resolved.apiConfig.defaultModel,
-    presetName: resolved.preset?.name ?? "默认预设",
+    presetName: resolved.preset?.name ?? "內建預設",
   };
 }
 
@@ -1503,8 +1503,8 @@ export function applyNpcReaction(note: XiaohongshuNote, reaction: ParsedXiaohong
     reaction.likeCount > 0 ? makeXiaohongshuNotification({
       type: "like",
       noteId: note.id,
-      actorName: reaction.recentLikeNames[0] || "小红书用户",
-      text: `${reaction.recentLikeNames.join("、") || "有人"}等${reaction.likeCount}人赞了你的笔记`,
+      actorName: reaction.recentLikeNames[0] || "小紅書使用者",
+      text: `${reaction.recentLikeNames.join("、") || "有人"}等${reaction.likeCount}人讚了你的筆記`,
       count: reaction.likeCount,
       thumbnailText: note.title,
       unread: true,
@@ -1512,8 +1512,8 @@ export function applyNpcReaction(note: XiaohongshuNote, reaction: ParsedXiaohong
     reaction.saveCount > 0 ? makeXiaohongshuNotification({
       type: "save",
       noteId: note.id,
-      actorName: reaction.recentSaveNames[0] || "小红书用户",
-      text: `${reaction.recentSaveNames.join("、") || "有人"}等${reaction.saveCount}人收藏了你的笔记`,
+      actorName: reaction.recentSaveNames[0] || "小紅書使用者",
+      text: `${reaction.recentSaveNames.join("、") || "有人"}等${reaction.saveCount}人收藏了你的筆記`,
       count: reaction.saveCount,
       thumbnailText: note.title,
       unread: true,
@@ -1590,7 +1590,7 @@ export function applyCharacterReaction(note: XiaohongshuNote, character: Charact
       type: "like",
       noteId: note.id,
       actorName: displayName,
-      text: `${displayName} 赞了你的笔记`,
+      text: `${displayName} 讚了你的筆記`,
       count: 1,
       thumbnailText: note.title,
       unread: true,
@@ -1599,7 +1599,7 @@ export function applyCharacterReaction(note: XiaohongshuNote, character: Charact
       type: "save",
       noteId: note.id,
       actorName: displayName,
-      text: `${displayName} 收藏了你的笔记`,
+      text: `${displayName} 收藏了你的筆記`,
       count: 1,
       thumbnailText: note.title,
       unread: true,
@@ -1729,7 +1729,7 @@ export function applyCharacterCommentReply(note: XiaohongshuNote, character: Cha
       type: "like",
       noteId: note.id,
       actorName: displayName,
-      text: `${displayName} 赞了这篇笔记`,
+      text: `${displayName} 讚了這篇筆記`,
       count: 1,
       thumbnailText: note.title,
       unread: true,
@@ -1738,7 +1738,7 @@ export function applyCharacterCommentReply(note: XiaohongshuNote, character: Cha
       type: "save",
       noteId: note.id,
       actorName: displayName,
-      text: `${displayName} 收藏了这篇笔记`,
+      text: `${displayName} 收藏了這篇筆記`,
       count: 1,
       thumbnailText: note.title,
       unread: true,
@@ -1756,10 +1756,10 @@ export function applyCharacterCommentReply(note: XiaohongshuNote, character: Cha
 }
 
 /**
- * 应用 Activity 里"角色评论别人帖子"的单条评论 + 可选延伸 thread。
- * - 主评论永远是角色本人评论
- * - 如果 thread 存在，把延伸评论按楼中楼关系挂在主评论下
- * - 返回新增的所有评论（主评论 + thread 评论）供调用方记录记忆/通知
+ * 應用 Activity 裡"角色評論別人帖子"的單條評論 + 可選延伸 thread。
+ * - 主評論永遠是角色本人評論
+ * - 如果 thread 存在，把延伸評論按樓中樓關係掛在主評論下
+ * - 返回新增的所有評論（主評論 + thread 評論）供呼叫方記錄記憶/通知
  */
 export function applyCharacterActivityComment(args: {
   note: XiaohongshuNote;
@@ -1816,7 +1816,7 @@ export function applyCharacterActivityComment(args: {
       type: "like" as const,
       noteId: note.id,
       actorName: displayName,
-      text: `${displayName} 赞了你的笔记`,
+      text: `${displayName} 讚了你的筆記`,
       count: 1,
       thumbnailText: note.title,
       unread: true,
@@ -1825,7 +1825,7 @@ export function applyCharacterActivityComment(args: {
       type: "save" as const,
       noteId: note.id,
       actorName: displayName,
-      text: `${displayName} 收藏了你的笔记`,
+      text: `${displayName} 收藏了你的筆記`,
       count: 1,
       thumbnailText: note.title,
       unread: true,

@@ -103,7 +103,7 @@ async function resolveReadingInput(
     // Short-term context
     const { recentBlocks, truncatedHistory, unifiedRecentItems } = prepareShortTermContext(characterId, "chat", {
         history: options.history,
-        userName: userIdentity?.name ?? "用户",
+        userName: userIdentity?.name ?? "使用者",
     });
     const readingConfig = loadReadingInteractionConfig();
 
@@ -159,8 +159,8 @@ function formatChapterContent(paragraphs: string[]): string {
 }
 
 function formatAnnotationHistory(annotations: ReadingAnnotation[]): string {
-    if (annotations.length === 0) return "（暂无批注）";
-    return annotations.map(a => `[批注:${a.paragraphIndex + 1}] ${a.content}`).join("\n");
+    if (annotations.length === 0) return "（暫無批註）";
+    return annotations.map(a => `[批註:${a.paragraphIndex + 1}] ${a.content}`).join("\n");
 }
 
 function formatBatchChapterContent(targets: AnnotationTarget[]): string {
@@ -168,7 +168,7 @@ function formatBatchChapterContent(targets: AnnotationTarget[]): string {
 }
 
 function formatBatchAnnotationHistory(annotations: ReadingAnnotation[], targets: AnnotationTarget[]): string {
-    if (annotations.length === 0) return "（暂无批注）";
+    if (annotations.length === 0) return "（暫無批註）";
 
     const targetIndexMap = new Map<string, number>();
     targets.forEach((target, index) => {
@@ -178,21 +178,21 @@ function formatBatchAnnotationHistory(annotations: ReadingAnnotation[], targets:
     const lines = annotations.flatMap((annotation) => {
         const relativeIndex = targetIndexMap.get(`${annotation.chapterIndex}:${annotation.paragraphIndex}`);
         if (!relativeIndex) return [];
-        return [`[批注:${relativeIndex}][角色:${annotation.characterName}] ${annotation.content}`];
+        return [`[批註:${relativeIndex}][角色:${annotation.characterName}] ${annotation.content}`];
     });
 
-    return lines.length > 0 ? lines.join("\n") : "（暂无批注）";
+    return lines.length > 0 ? lines.join("\n") : "（暫無批註）";
 }
 
 function formatAnnotationActionContext(annotations: ReadingAnnotation[]): string {
-    if (annotations.length === 0) return "（当前范围暂无批注）";
+    if (annotations.length === 0) return "（當前範圍暫無批註）";
     return annotations
-        .map((annotation) => `- ID=${annotation.id} | 段落=${annotation.paragraphIndex + 1} | 角色=${annotation.characterName} | 内容=${annotation.content}`)
+        .map((annotation) => `- ID=${annotation.id} | 段落=${annotation.paragraphIndex + 1} | 角色=${annotation.characterName} | 內容=${annotation.content}`)
         .join("\n");
 }
 
 function isDiscussActionLine(line: string): boolean {
-    return /^【(?:新增批注\s+段落\s*=\s*\d+|删除批注\s+ID\s*=\s*[^\s】]+|修改批注\s+ID\s*=\s*[^\s】]+)】/.test(line);
+    return /^【(?:新增批註\s+段落\s*=\s*\d+|刪除批註\s+ID\s*=\s*[^\s】]+|修改批註\s+ID\s*=\s*[^\s】]+)】/.test(line);
 }
 
 export function parseReadingDiscussResponse(raw: string): {
@@ -231,7 +231,7 @@ export function parseReadingDiscussResponse(raw: string): {
 
     const actions: ReadingDiscussAction[] = [];
     for (const line of actionLines) {
-        let match = line.match(/^【新增批注\s+段落\s*=\s*(\d+)】([\s\S]+)$/);
+        let match = line.match(/^【新增批註\s+段落\s*=\s*(\d+)】([\s\S]+)$/);
         if (match) {
             const paragraphIndex = Number(match[1]) - 1;
             const content = match[2].trim();
@@ -241,13 +241,13 @@ export function parseReadingDiscussResponse(raw: string): {
             continue;
         }
 
-        match = line.match(/^【删除批注\s+ID\s*=\s*([^\s】]+)】$/);
+        match = line.match(/^【刪除批註\s+ID\s*=\s*([^\s】]+)】$/);
         if (match) {
             actions.push({ type: "delete_annotation", annotationId: match[1] });
             continue;
         }
 
-        match = line.match(/^【修改批注\s+ID\s*=\s*([^\s】]+)】([\s\S]+)$/);
+        match = line.match(/^【修改批註\s+ID\s*=\s*([^\s】]+)】([\s\S]+)$/);
         if (match) {
             const content = match[2].trim();
             if (content) {
@@ -299,7 +299,7 @@ export async function generateAnnotationBatch(
         chapterContent: formatBatchChapterContent(targets),
         annotationHistory: formatBatchAnnotationHistory(existingAnnotations, targets),
     });
-    if (!resolved) throw new Error("未找到 API 配置，请在设置中绑定 API");
+    if (!resolved) throw new Error("未找到 API 配置，請在設定中繫結 API");
 
     const { input, apiConfig, preset } = resolved;
     const llmMessages = assemblePromptPayload(input);
@@ -312,11 +312,11 @@ export async function generateAnnotationBatch(
         input.appTags,
         input.userIdentity?.name,
     );
-    if (!responseText) throw new Error("API 返回空内容");
-    if (responseText.includes("[无批注]")) return [];
+    if (!responseText) throw new Error("API 返回空內容");
+    if (responseText.includes("[無批註]")) return [];
 
-    // Parse [批注:N]...[/批注]
-    const pattern = /\[批注[:：](\d+)\]([\s\S]*?)\[\/批注\]/g;
+    // Parse [批註:N]...[/批註]
+    const pattern = /\[批註[:：](\d+)\]([\s\S]*?)\[\/批註\]/g;
     const results: ReadingAnnotation[] = [];
     let match;
     while ((match = pattern.exec(responseText)) !== null) {
@@ -359,14 +359,14 @@ export async function previewReadingAnnotationPrompt(
         chapterContent: formatBatchChapterContent(targets),
         annotationHistory: formatBatchAnnotationHistory(existingAnnotations, targets),
     });
-    if (!resolved?.apiConfig) throw new Error("未找到 API 配置，请在设置中绑定 API");
+    if (!resolved?.apiConfig) throw new Error("未找到 API 配置，請在設定中繫結 API");
 
     const llmMessages = assemblePromptPayload(resolved.input);
     return {
         messages: previewMessagesForApi(resolved.apiConfig, resolved.preset, llmMessages),
-        characterName: `阅读:${character.name}`,
+        characterName: `閱讀:${character.name}`,
         model: resolved.apiConfig.defaultModel,
-        presetName: resolved.preset?.name ?? "默认预设",
+        presetName: resolved.preset?.name ?? "內建預設",
     };
 }
 
@@ -387,14 +387,14 @@ export async function previewReadingDiscussPrompt(
         annotationHistory: formatAnnotationActionContext(context.annotations),
         history,
     });
-    if (!resolved?.apiConfig) throw new Error("未找到 API 配置，请在设置中绑定 API");
+    if (!resolved?.apiConfig) throw new Error("未找到 API 配置，請在設定中繫結 API");
 
     const llmMessages = assemblePromptPayload(resolved.input);
     return {
         messages: previewMessagesForApi(resolved.apiConfig, resolved.preset, llmMessages),
-        characterName: `阅读对话:${character.name}`,
+        characterName: `閱讀對話:${character.name}`,
         model: resolved.apiConfig.defaultModel,
-        presetName: resolved.preset?.name ?? "默认预设",
+        presetName: resolved.preset?.name ?? "內建預設",
     };
 }
 

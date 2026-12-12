@@ -1,5 +1,5 @@
 // lib/mascot-engine.ts
-// 小卷 LLM 引擎：双协议（原生工具 + 文本协议），agent 循环由 UI 层驱动。
+// 小卷 LLM 引擎：雙協議（原生工具 + 文本協議），agent 迴圈由 UI 層驅動。
 
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { getMascotPersonaPrompt } from "./mascot-settings";
@@ -28,11 +28,11 @@ import { sendLLMToolStreamRequest, type LLMToolRequestResult } from "./chat-engi
 
 function requireMascotApiConfig() {
     const apiConfig = resolveAuxiliaryApiConfig("mascotApiConfigId");
-    if (!apiConfig) throw new Error("请先在设置 → 绑定配置 → 全局配置中设置 API，或在辅助 API 中设置小卷助手 API");
+    if (!apiConfig) throw new Error("請先在設定 → 繫結配置 → 全域性配置中設定 API，或在輔助 API 中設定小卷助手 API");
     return apiConfig;
 }
 
-// ── 类型 ─────────────────────────────────────────────
+// ── 型別 ─────────────────────────────────────────────
 
 export type MascotMsg = {
     role: "user" | "mascot" | "tool";
@@ -40,39 +40,39 @@ export type MascotMsg = {
     createdAt?: string;
     hidden?: boolean;
     displayText?: string;
-    /** 用户附带的图片，base64 data URL 数组（仅原生协议会真正发给 LLM，文本协议会忽略） */
+    /** 使用者附帶的圖片，base64 data URL 陣列（僅原生協議會真正發給 LLM，文本協議會忽略） */
     images?: string[];
-    // 当 role=mascot 且使用原生协议时，存 LLM 返回的 toolCalls（用于下一轮请求重建上下文）
+    // 當 role=mascot 且使用原生協議時，存 LLM 返回的 toolCalls（用於下一輪請求重建上下文）
     toolCalls?: LlmToolCall[];
-    // 当 role=mascot 时，存 LLM 返回的 reasoning 文本（Gemini 多轮工具调用需要把这段 thought 也回传，否则上下文会被丢）
+    // 當 role=mascot 時，存 LLM 返回的 reasoning 文本（Gemini 多輪工具呼叫需要把這段 thought 也回傳，否則上下文會被丟）
     reasoning?: string;
-    // OpenRouter Gemini 工具调用需要把 reasoning_details 原样回传
+    // OpenRouter Gemini 工具呼叫需要把 reasoning_details 原樣回傳
     openRouterReasoningDetails?: unknown[];
-    // 当 role=tool 时，存 tool result 元信息
+    // 當 role=tool 時，存 tool result 元資訊
     toolCallId?: string;
-    /** 协议层用的工具名：原生协议下是稳定英文 native name（必须和 functionCall.name 一致才能正确回传）*/
+    /** 協議層用的工具名：原生協議下是穩定英文 native name（必須和 functionCall.name 一致才能正確回傳）*/
     toolName?: string;
-    /** UI 展示用的工具名（中文，如"读取CSS"）。无值时回退到 toolName */
+    /** UI 展示用的工具名（中文，如"讀取CSS"）。無值時回退到 toolName */
     toolDisplayName?: string;
     toolSuccess?: boolean;
 };
 
 export type MascotToolResponse = {
-    /** 显示给用户的回复（剥离工具标签后） */
+    /** 顯示給使用者的回覆（剝離工具標籤後） */
     reply: string[];
-    /** 原始 assistant 文本（含工具标签，用于下一轮历史） */
+    /** 原始 assistant 文本（含工具標籤，用於下一輪歷史） */
     rawAssistant: string;
-    /** 文本协议：要展开的套件名（label） */
+    /** 文本協議：要展開的套件名（label） */
     toolFetches: ToolFetch[];
-    /** 要执行的工具调用 */
+    /** 要執行的工具呼叫 */
     toolCalls: ToolCall[];
-    /** 原生协议下，原始的 LlmToolCall（包含 id，用于回传） */
+    /** 原生協議下，原始的 LlmToolCall（包含 id，用於回傳） */
     nativeToolCalls?: LlmToolCall[];
-    /** LLM 返回的 reasoning 文本（Gemini 多轮工具调用需要把这段也存到历史） */
+    /** LLM 返回的 reasoning 文本（Gemini 多輪工具呼叫需要把這段也存到歷史） */
     reasoning?: string;
-    /** OpenRouter provider-private reasoning state，用于多轮工具调用回传 */
+    /** OpenRouter provider-private reasoning state，用於多輪工具呼叫回傳 */
     openRouterReasoningDetails?: unknown[];
-    /** 当前使用的协议 */
+    /** 當前使用的協議 */
     protocol: "native" | "text";
 };
 
@@ -85,11 +85,11 @@ export type MascotChatStreamCallbacks = {
 
 const MAX_TOOL_CONTEXT_IMAGES = 4;
 
-// ── 消息构造 ──────────────────────────────────────────
+// ── 訊息構造 ──────────────────────────────────────────
 
 type TextHistoryMessage = { role: string; content: string; images?: string[] };
 
-/** 历史里是否含图片 */
+/** 歷史裡是否含圖片 */
 function historyHasImages(history: MascotMsg[]): boolean {
     return history.some((m) => m.images && m.images.length > 0);
 }
@@ -112,9 +112,9 @@ function collectToolImageRefs(messages: MascotMsg[]): string[] {
     return limitedImageRefs(refs);
 }
 
-/** 将小卷的历史消息转为 LLM 请求消息（文本协议）。
- * tool 消息以 user 形式回传，连续的 tool 消息会合并成一个 <action_result> 集合，
- * 末尾附加引导文本（和 chat-engine 的 formatToolResults 风格一致） */
+/** 將小卷的歷史訊息轉為 LLM 請求訊息（文本協議）。
+ * tool 訊息以 user 形式回傳，連續的 tool 訊息會合併成一個 <action_result> 集合，
+ * 末尾附加引導文本（和 chat-engine 的 formatToolResults 風格一致） */
 function historyToTextMessages(history: MascotMsg[]): TextHistoryMessage[] {
     const recent = history.slice(-40);
     const out: TextHistoryMessage[] = [];
@@ -126,13 +126,13 @@ function historyToTextMessages(history: MascotMsg[]): TextHistoryMessage[] {
         const items = toolBuffer.map((m) => {
             const name = m.toolName || "未知";
             if (m.toolSuccess === false) {
-                return `<action_result name="${name}" error="${(m.text || "未知错误").replace(/"/g, "&quot;")}"></action_result>`;
+                return `<action_result name="${name}" error="${(m.text || "未知錯誤").replace(/"/g, "&quot;")}"></action_result>`;
             }
             return `<action_result name="${name}">${m.text}</action_result>`;
         }).join("\n");
         out.push({
             role: "user",
-            content: `以下是系统处理结果：\n${items}\n请基于以上结果继续回复用户，不要重复你之前说过的内容，不要再次执行相同的动作。`,
+            content: `以下是系統處理結果：\n${items}\n請基於以上結果繼續回覆使用者，不要重複你之前說過的內容，不要再次執行相同的動作。`,
             images: images.length > 0 ? images : undefined,
         });
         toolBuffer = [];
@@ -166,7 +166,7 @@ function historyToTextRequestMessages(history: MascotMsg[]): LlmRequestMessage[]
     }));
 }
 
-/** 把 media-store:// ref 加载成 data URL（image_url part 用） */
+/** 把 media-store:// ref 載入成 data URL（image_url part 用） */
 async function refToDataUrl(ref: string): Promise<string | null> {
     try {
         const { loadMediaBlob } = await import("./media-cache-storage");
@@ -184,7 +184,7 @@ async function refToDataUrl(ref: string): Promise<string | null> {
 async function resolveImageRefs(refs: string[]): Promise<string[]> {
     const out: string[] = [];
     for (const ref of refs) {
-        // 兼容已经是 data URL 的情况（防御性）
+        // 相容已經是 data URL 的情況（防禦性）
         if (ref.startsWith("data:")) { out.push(ref); continue; }
         const url = await refToDataUrl(ref);
         if (url) out.push(url);
@@ -192,13 +192,13 @@ async function resolveImageRefs(refs: string[]): Promise<string[]> {
     return out;
 }
 
-/** 文本协议带图版：把 historyToTextMessages 的字符串结果转成 LlmRequestMessage[]，
- * 对应位置的 user 消息如果有图片，会把 content 升级成 multipart text+image_url 数组 */
+/** 文本協議帶圖版：把 historyToTextMessages 的字串結果轉成 LlmRequestMessage[]，
+ * 對應位置的 user 訊息如果有圖片，會把 content 升級成 multipart text+image_url 陣列 */
 async function historyToTextMessagesMultipart(history: MascotMsg[]): Promise<LlmRequestMessage[]> {
     const textMessages = historyToTextMessages(history);
-    // 找出对应的原始 user 消息里有图片的 → 升级 content 为 multipart
-    // 注意：historyToTextMessages 会合并连续 tool 消息为单条 user，所以索引不一一对应；
-    // 这里用顺序匹配 — 取最近 40 条非 tool 的 user 消息的 images
+    // 找出對應的原始 user 訊息裡有圖片的 → 升級 content 為 multipart
+    // 注意：historyToTextMessages 會合並連續 tool 訊息為單條 user，所以索引不一一對應；
+    // 這裡用順序匹配 — 取最近 40 條非 tool 的 user 訊息的 images
     const recent = history.slice(-40);
     const userImagesQueue: string[][] = [];
     for (const m of recent) {
@@ -211,11 +211,11 @@ async function historyToTextMessagesMultipart(history: MascotMsg[]): Promise<Llm
             out.push({ role: m.role as "system" | "assistant", content: m.content } as LlmRequestMessage);
             continue;
         }
-        const isToolResultSynth = m.content.startsWith("以下是系统处理结果：");
+        const isToolResultSynth = m.content.startsWith("以下是系統處理結果：");
         if (isToolResultSynth) {
             if (m.images && m.images.length > 0) {
                 out.push(await buildImageContextMessage(
-                    `${m.content}\n\n系统记录：上面的工具结果包含图片预览，请结合图片判断后续是否需要继续处理。`,
+                    `${m.content}\n\n系統記錄：上面的工具結果包含圖片預覽，請結合圖片判斷後續是否需要繼續處理。`,
                     m.images,
                 ));
             } else {
@@ -234,13 +234,13 @@ async function historyToTextMessagesMultipart(history: MascotMsg[]): Promise<Llm
     return out;
 }
 
-/** 将小卷的历史消息转为 LlmRequestMessage（原生协议，含 tool call/result 还原） */
+/** 將小卷的歷史訊息轉為 LlmRequestMessage（原生協議，含 tool call/result 還原） */
 async function historyToNativeMessages(history: MascotMsg[]): Promise<LlmRequestMessage[]> {
     const out: LlmRequestMessage[] = [];
     const recent = history.slice(-40);
     for (const m of recent) {
         if (m.role === "user") {
-            // 用户消息：含图片时构造多模态 content 数组（text + image_url parts）
+            // 使用者訊息：含圖片時構造多模態 content 陣列（text + image_url parts）
             if (m.images && m.images.length > 0) {
                 const dataUrls = await resolveImageRefs(m.images);
                 const parts: Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string; detail?: "low" | "high" | "auto" } }> = [];
@@ -259,12 +259,12 @@ async function historyToNativeMessages(history: MascotMsg[]): Promise<LlmRequest
             });
             if (m.images && m.images.length > 0) {
                 out.push(await buildImageContextMessage(
-                    `系统记录：这是工具「${m.toolDisplayName || m.toolName || "工具"}」刚才返回的图片。请结合图片判断后续是否需要继续裁切、去底、转换、上传或写 CSS。`,
+                    `系統記錄：這是工具「${m.toolDisplayName || m.toolName || "工具"}」剛才返回的圖片。請結合圖片判斷後續是否需要繼續裁切、去底、轉換、上傳或寫 CSS。`,
                     m.images,
                 ));
             }
         } else {
-            // mascot 消息
+            // mascot 訊息
             const msg: LlmRequestMessage = m.toolCalls && m.toolCalls.length > 0
                 ? { role: "assistant", content: m.text, toolCalls: m.toolCalls, reasoning: m.reasoning, openRouterReasoningDetails: m.openRouterReasoningDetails }
                 : { role: "assistant", content: m.text, reasoning: m.reasoning, openRouterReasoningDetails: m.openRouterReasoningDetails };
@@ -288,7 +288,7 @@ function parseSseEvents(buffer: string): { events: string[]; rest: string } {
 }
 
 function findMascotProtocolStart(text: string, fromIndex: number): number {
-    const toolPattern = /\[[^\[\]]{0,160}?(?:获取指令|获取工具|执行动作|工具调用)/g;
+    const toolPattern = /\[[^\[\]]{0,160}?(?:獲取指令|獲取工具|執行動作|工具呼叫)/g;
     toolPattern.lastIndex = fromIndex;
     const toolMatch = toolPattern.exec(text);
 
@@ -319,12 +319,12 @@ function getMascotProtocolEnd(text: string, startIndex: number): number | null {
 
 function peekMascotProtocolToolName(text: string, startIndex: number): string | null {
     const slice = text.slice(startIndex);
-    const match = /^\[[""\u201C]?([^""\u201D\]]*?)[""\u201D]?\s*(获取指令|获取工具|执行动作|工具调用)\s*[:：]\s*([^(（\]\n]+)/.exec(slice);
+    const match = /^\[[""\u201C]?([^""\u201D\]]*?)[""\u201D]?\s*(獲取指令|獲取工具|執行動作|工具呼叫)\s*[:：]\s*([^(（\]\n]+)/.exec(slice);
     if (!match) return null;
     const kind = match[2];
     const name = match[3].trim();
     if (!name) return null;
-    return kind === "获取指令" || kind === "获取工具" ? `展开${name}` : name;
+    return kind === "獲取指令" || kind === "獲取工具" ? `展開${name}` : name;
 }
 
 function createMascotTextDisplayFilter(
@@ -426,7 +426,7 @@ async function streamMascotProviderRequest(
             signal: llmAbort.signal,
         });
         if (!response.ok) throw new Error(`API Stream ${response.status}: ${await response.text()}`);
-        if (!response.body) throw new Error("流式响应没有 body。");
+        if (!response.body) throw new Error("流式響應沒有 body。");
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
@@ -483,7 +483,7 @@ function buildMascotTextResponse(raw: string): Pick<MascotToolResponse, "reply" 
     const toolFetches = parseToolFetches(raw);
     const { cleanText, toolCalls } = parseToolCalls(raw);
     let displayText = cleanText;
-    displayText = displayText.replace(/\[获取指令:[^\]]+\]/g, "").trim();
+    displayText = displayText.replace(/\[獲取指令:[^\]]+\]/g, "").trim();
     displayText = displayText.replace(/<(?:think|thinking)>[\s\S]*?<\/(?:think|thinking)>/gi, "").trim();
     const reply = displayText ? displayText.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean) : [];
     return {
@@ -514,7 +514,7 @@ function mapMascotNativeCalls(
     return { toolFetches, toolCalls };
 }
 
-// ── 文本协议：发送请求 ────────────────────────────────
+// ── 文本協議：傳送請求 ────────────────────────────────
 
 async function callMascotText(
     context: MascotPageContext,
@@ -523,18 +523,18 @@ async function callMascotText(
 ): Promise<MascotToolResponse> {
     const apiConfig = requireMascotApiConfig();
 
-    // 构造系统提示词。
-    // 套件详细说明（usageGuide）不在这里注入：当 LLM 调用 [获取指令:套件名] 时
-    // 由 agent loop 作为 tool 消息加入到 history，自然驻留在上下文里。
+    // 構造系統提示詞。
+    // 套件詳細說明（usageGuide）不在這裡注入：當 LLM 呼叫 [獲取指令:套件名] 時
+    // 由 agent loop 作為 tool 訊息加入到 history，自然駐留在上下文裡。
     const systemPrompt = [
         getMascotPersonaPrompt(),
         await loadMascotFeatureKnowledgePrompt(),
-        `当前页面：${context.label}（${context.mode}）`,
+        `當前頁面：${context.label}（${context.mode}）`,
         buildMascotToolsListPrompt(),
     ].join("\n\n");
 
-    // 仅在该 API 配置开启"图像识别"时才构造 multipart 图片消息；
-    // 关闭时走纯文本（适配器另有总闸兜底，双保险）。
+    // 僅在該 API 配置開啟"影像識別"時才構造 multipart 圖片訊息；
+    // 關閉時走純文本（介面卡另有總閘兜底，雙保險）。
     const hasImages = apiConfig.enableImageRecognition === true && historyHasImages(history);
     const messages: LlmRequestMessage[] = [
         { role: "system", content: systemPrompt },
@@ -580,7 +580,7 @@ async function callMascotText(
     }
 
     if (!raw) {
-        throw new Error("LLM 返回了空内容");
+        throw new Error("LLM 返回了空內容");
     }
 
     const parsedText = buildMascotTextResponse(raw);
@@ -588,7 +588,7 @@ async function callMascotText(
     return parsedText;
 }
 
-// ── 原生协议：发送请求 ────────────────────────────────
+// ── 原生協議：傳送請求 ────────────────────────────────
 
 async function callMascotNative(
     context: MascotPageContext,
@@ -604,9 +604,9 @@ async function callMascotNative(
     const systemPrompt = [
         getMascotPersonaPrompt(),
         await loadMascotFeatureKnowledgePrompt(),
-        `当前页面：${context.label}（${context.mode}）`,
-        "你有工具可调。每个套件需要先展开才能看到详细动作；导航工具直接可用。同时最多展开 2 个套件。",
-        "重要：调用工具时，回复文本里**不要复述**工具参数的内容（比如不要把 persona 完整文本再写一遍）。回复文本只用一两句话简短说明你在做什么即可，详细内容通过工具参数传递。",
+        `當前頁面：${context.label}（${context.mode}）`,
+        "你有工具可調。每個套件需要先展開才能看到詳細動作；導航工具直接可用。同時最多展開 2 個套件。",
+        "重要：呼叫工具時，回覆文本里**不要複述**工具引數的內容（比如不要把 persona 完整文本再寫一遍）。回覆文本只用一兩句話簡短說明你在做什麼即可，詳細內容通過工具引數傳遞。",
     ].join("\n\n");
 
     const messages: LlmRequestMessage[] = [
@@ -623,7 +623,7 @@ async function callMascotNative(
                 messages,
                 tools,
                 [],
-                { characterName: "小卷", userName: "用户" },
+                { characterName: "小卷", userName: "使用者" },
                 { appId: "mascot", signal: options?.signal },
                 {
                     async onDelta(delta) {
@@ -635,7 +635,7 @@ async function callMascotNative(
                     async onToolCallStart(info) {
                         const mappedName = nameMap.get(info.name) || info.name;
                         const shownName = mappedName.startsWith("_loader:")
-                            ? `展开${MASCOT_TOOL_PACKAGES.find((pkg) => pkg.id === mappedName.slice("_loader:".length))?.label || "工具集"}`
+                            ? `展開${MASCOT_TOOL_PACKAGES.find((pkg) => pkg.id === mappedName.slice("_loader:".length))?.label || "工具集"}`
                             : mappedName;
                         await options?.callbacks?.onToolCallStart?.({
                             id: info.id,
@@ -695,11 +695,11 @@ async function callMascotNative(
 // ── 主入口 ────────────────────────────────────────────
 
 /**
- * 小卷一次 LLM 调用，agent 循环由 UI 层驱动。
- * 根据 API 配置自动选择原生工具协议或文本协议。
+ * 小卷一次 LLM 呼叫，agent 迴圈由 UI 層驅動。
+ * 根據 API 配置自動選擇原生工具協議或文本協議。
  *
- * 所有上下文（用户消息、assistant 回复、tool 结果）都通过 history 传递，
- * 调用方负责把每一轮的事件按顺序追加到 history。
+ * 所有上下文（使用者訊息、assistant 回覆、tool 結果）都通過 history 傳遞，
+ * 呼叫方負責把每一輪的事件按順序追加到 history。
  */
 export async function mascotChatWithTools(
     context: MascotPageContext,

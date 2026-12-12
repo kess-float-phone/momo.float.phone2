@@ -22,20 +22,20 @@ const DEFAULT_IDENTITIES: UserIdentity[] = [
     {
         id: "identity-1",
         name: "李斯特",
-        bio: "一个普通的上班族，喜欢在周末去咖啡馆看书。",
+        bio: "一個普通的上班族，喜歡在週末去咖啡館看書。",
         gender: "男",
         age: "26",
-        occupation: "程序员",
-        customSettings: "性格温和，说话带有一点理性逻辑。",
+        occupation: "程式設計師",
+        customSettings: "性格溫和，說話帶有一點理性邏輯。",
     },
     {
         id: "identity-2",
-        name: "匿名用户",
-        bio: "神秘的过客。",
+        name: "匿名使用者",
+        bio: "神秘的過客。",
         gender: "保密",
         age: "未知",
-        occupation: "自由职业者",
-        customSettings: "说话简短，带有神秘色彩。",
+        occupation: "自由職業者",
+        customSettings: "說話簡短，帶有神秘色彩。",
     }
 ];
 
@@ -136,12 +136,12 @@ export function UserIdentitySettings() {
                     <div className="ui-icon-circle">
                         <User size={24} />
                     </div>
-                    <span className="menu-label font-semibold">没有身份卡片</span>
+                    <span className="menu-label font-semibold">沒有身份卡片</span>
                     <span className="menu-desc max-w-[240px]">
-                        在此管理您的个人身份信息，以便 AI 能够更好地了解您。
+                        在此管理您的個人身份資訊，以便 AI 能夠更好地瞭解您。
                     </span>
                     <button onClick={addIdentity} className="ui-btn ui-btn-primary rounded-[20px] mt-2">
-                        <Plus size={16} /> 添加身份
+                        <Plus size={16} /> 新增身份
                     </button>
                 </div>
             ) : (
@@ -153,7 +153,7 @@ export function UserIdentitySettings() {
                             style={{ aspectRatio: "3 / 2", padding: "12px", justifyContent: "space-between" }}
                             role="button"
                             tabIndex={0}
-                            aria-label={`编辑 ${identity.name || "身份"}`}
+                            aria-label={`編輯 ${identity.name || "身份"}`}
                             onClick={() => setEditingId(identity.id)}
                             onKeyDown={(event) => {
                                 if (event.target !== event.currentTarget) return;
@@ -165,7 +165,7 @@ export function UserIdentitySettings() {
                         >
                             <div className="min-w-0 flex flex-col gap-1">
                                 <span className="truncate text-[calc(14.4px*var(--app-text-scale,1))] font-bold leading-tight text-[var(--c-text-title)]">{identity.name || "未命名身份"}</span>
-                                <span className="menu-desc truncate">{identity.occupation || identity.bio || identity.gender || "未填写身份信息"}</span>
+                                <span className="menu-desc truncate">{identity.occupation || identity.bio || identity.gender || "未填寫身份資訊"}</span>
                             </div>
                             <div className="flex items-end justify-between gap-2">
                                 {identity.avatarUrl ? (
@@ -210,7 +210,7 @@ export function UserIdentitySettings() {
                     <div className="modal-sheet" data-ui="modal-sheet">
                         <div className="modal-header" data-ui="modal-header">
                             <button onClick={() => { if (isNewIdentity && editingId) removeIdentity(editingId); setIsNewIdentity(false); setEditingId(null); }} className="modal-header-btn modal-header-btn-muted"><X size={18} /></button>
-                            <span className="modal-header-title">{isNewIdentity ? "添加身份" : "编辑身份"}</span>
+                            <span className="modal-header-title">{isNewIdentity ? "新增身份" : "編輯身份"}</span>
                             <button onClick={() => { setIsNewIdentity(false); setEditingId(null); }} className="modal-header-btn modal-header-btn-action"><Check size={18} /></button>
                         </div>
 
@@ -249,7 +249,7 @@ export function UserIdentitySettings() {
                                                 ) : (
                                                     <>
                                                         <User size={28} className="text-[var(--c-icon-active)]" />
-                                                        <span className="ts-10 mt-[2px] text-[var(--c-icon-active)]">点击上传</span>
+                                                        <span className="ts-10 mt-[2px] text-[var(--c-icon-active)]">點選上傳</span>
                                                     </>
                                                 )}
                                             </div>
@@ -259,7 +259,7 @@ export function UserIdentitySettings() {
                                                     type="text"
                                                     value={identity.avatarUrl?.startsWith("data:") ? "" : (identity.avatarUrl || "")}
                                                     onChange={(e) => updateIdentity(identity.id, { avatarUrl: e.target.value })}
-                                                    placeholder="或粘贴图片URL..."
+                                                    placeholder="或貼上圖片URL..."
                                                     className="flex-1 ts-12 px-[10px] py-[6px]"
                                                 />
                                             </div>
@@ -272,12 +272,12 @@ export function UserIdentitySettings() {
                                                     type="text"
                                                     value={identity.name}
                                                     onChange={(e) => updateIdentity(identity.id, { name: e.target.value })}
-                                                    placeholder="您希望AI怎么称呼您..."
+                                                    placeholder="您希望AI怎麼稱呼您..."
                                                     className="font-medium"
                                                 />
                                             </div>
                                             <div className="flex flex-col gap-1 w-[90px] shrink-0">
-                                                <label className="menu-desc ml-1">性别</label>
+                                                <label className="menu-desc ml-1">性別</label>
                                                 <select
                                                     value={identity.gender}
                                                     onChange={(e) => updateIdentity(identity.id, { gender: e.target.value })}
@@ -293,7 +293,7 @@ export function UserIdentitySettings() {
 
                                         <div className="flex gap-3">
                                             <div className="flex flex-col gap-1 flex-1 min-w-0">
-                                                <label className="menu-desc ml-1">年龄 (Age)</label>
+                                                <label className="menu-desc ml-1">年齡 (Age)</label>
                                                 <input
                                                     type="text"
                                                     value={identity.age}
@@ -303,34 +303,34 @@ export function UserIdentitySettings() {
                                                 />
                                             </div>
                                             <div className="flex flex-col gap-1 flex-1 min-w-0">
-                                                <label className="menu-desc ml-1">职业 (Occupation)</label>
+                                                <label className="menu-desc ml-1">職業 (Occupation)</label>
                                                 <input
                                                     type="text"
                                                     value={identity.occupation}
                                                     onChange={(e) => updateIdentity(identity.id, { occupation: e.target.value })}
-                                                    placeholder="例如: 学生, 自由职业"
+                                                    placeholder="例如: 學生, 自由職業"
                                                     className="ui-input"
                                                 />
                                             </div>
                                         </div>
 
                                         <div className="flex flex-col gap-1">
-                                            <label className="menu-desc ml-1">简介 (Bio)</label>
+                                            <label className="menu-desc ml-1">簡介 (Bio)</label>
                                             <textarea
                                                 value={identity.bio}
                                                 onChange={(e) => updateIdentity(identity.id, { bio: e.target.value })}
-                                                placeholder="简单描述一下自己，这会作为AI了解您的基础背景..."
+                                                placeholder="簡單描述一下自己，這會作為AI瞭解您的基礎背景..."
                                                 rows={3}
                                                 className="ui-textarea"
                                             />
                                         </div>
 
                                         <div className="flex flex-col gap-1">
-                                            <label className="menu-desc ml-1">自定义设定 (Custom Settings)</label>
+                                            <label className="menu-desc ml-1">自定義設定 (Custom Settings)</label>
                                             <textarea
                                                 value={identity.customSettings}
                                                 onChange={(e) => updateIdentity(identity.id, { customSettings: e.target.value })}
-                                                placeholder="更深度的性格爱好描述，对话的特殊要求等..."
+                                                placeholder="更深度的性格愛好描述，對話的特殊要求等..."
                                                 rows={4}
                                                 className="ui-textarea"
                                             />
@@ -345,11 +345,11 @@ export function UserIdentitySettings() {
 
             {confirmDeleteId && (
                 <ConfirmDialog
-                    title="确认删除？"
-                    message="删除身份卡片后无法恢复。是否继续？"
+                    title="確認刪除？"
+                    message="刪除身份卡片後無法恢復。是否繼續？"
                     icon={AlertCircle}
                     variant="danger"
-                    confirmLabel="确认删除"
+                    confirmLabel="確認刪除"
                     cancelLabel="取消"
                     onConfirm={() => {
                         removeIdentity(confirmDeleteId);

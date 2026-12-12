@@ -1,10 +1,10 @@
-// lib/stt-cloud.ts — 云端语音识别（按住说话）
+// lib/stt-cloud.ts — 雲端語音識別（按住說話）
 //
-// 非 iOS 设备的通话不再依赖浏览器 Web Speech API（国内安卓基本不可用，且持续
-// 开麦会把整页音频会话钉在通话模式）。改为微信式按住说话：按住用 MediaRecorder
-// 录一段音，松手后发给 OpenAI 兼容的 /audio/transcriptions 转文字。麦克风只在
-// 按住的几秒内打开，松手立刻释放，不再有音频会话残留问题。
-// iOS 保持原有 Web Speech 免提方案（见 tts-service.ts 的会话说明）。
+// 非 iOS 裝置的通話不再依賴瀏覽器 Web Speech API（國內安卓基本不可用，且持續
+// 開麥會把整頁音訊會話釘在通話模式）。改為微信式按住說話：按住用 MediaRecorder
+// 錄一段音，鬆手後發給 OpenAI 相容的 /audio/transcriptions 轉文字。麥克風只在
+// 按住的幾秒內開啟，鬆手立刻釋放，不再有音訊會話殘留問題。
+// iOS 保持原有 Web Speech 擴音方案（見 tts-service.ts 的會話說明）。
 
 import { loadBindingConfig, loadVoiceConfigs, resolveBinding } from "./settings-storage";
 import type { VoiceApiConfig } from "./settings-types";
@@ -17,7 +17,7 @@ export type CloudSttConfig = {
 
 const DEFAULT_STT_MODEL = "whisper-1";
 const TRANSCRIBE_TIMEOUT_MS = 60_000;
-// 录音兜底上限：忘记松手/指针事件丢失时自动停，避免无限占用麦克风
+// 錄音兜底上限：忘記鬆手/指標事件丟失時自動停，避免無限佔用麥克風
 const MAX_RECORDING_MS = 60_000;
 
 function toCloudSttConfig(config: VoiceApiConfig | undefined | null): CloudSttConfig | null {
@@ -32,8 +32,8 @@ function toCloudSttConfig(config: VoiceApiConfig | undefined | null): CloudSttCo
 }
 
 /**
- * 解析可用的云端识别配置：优先角色绑定的语音配置（须为 OpenAI 兼容且启用 STT），
- * 否则取第一个满足条件的语音配置。没有则返回 null（通话回落到旧输入方式）。
+ * 解析可用的雲端識別配置：優先角色繫結的語音配置（須為 OpenAI 相容且啟用 STT），
+ * 否則取第一個滿足條件的語音配置。沒有則返回 null（通話回落到舊輸入方式）。
  */
 export function resolveCloudSttConfig(characterId?: string): CloudSttConfig | null {
     const configs = loadVoiceConfigs();
@@ -58,21 +58,21 @@ export function isCallRecordingSupported(): boolean {
 }
 
 export type ActiveCallRecording = {
-    /** 松手：停止录音并返回音频（没录到内容返回 null）。 */
+    /** 鬆手：停止錄音並返回音訊（沒錄到內容返回 null）。 */
     stop: () => Promise<Blob | null>;
-    /** 取消：丢弃已录内容，立即释放麦克风。 */
+    /** 取消：丟棄已錄內容，立即釋放麥克風。 */
     cancel: () => void;
 };
 
-/** 按下开始录音。resolve 时麦克风已经在录；权限被拒等失败会 reject。 */
+/** 按下開始錄音。resolve 時麥克風已經在錄；許可權被拒等失敗會 reject。 */
 export async function startCallRecording(): Promise<ActiveCallRecording> {
-    if (!isCallRecordingSupported()) throw new Error("当前环境不支持录音");
+    if (!isCallRecordingSupported()) throw new Error("當前環境不支援錄音");
 
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => {
-        throw new Error("麦克风权限被拒绝或不可用");
+        throw new Error("麥克風許可權被拒絕或不可用");
     });
 
-    // 优先 opus：体积小、转写接口普遍支持
+    // 優先 opus：體積小、轉寫介面普遍支援
     const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"]
         .find(m => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } });
     const recorder = mime
@@ -132,7 +132,7 @@ export async function startCallRecording(): Promise<ActiveCallRecording> {
     };
 }
 
-/** 调 OpenAI 兼容 /audio/transcriptions 把录音转文字。 */
+/** 調 OpenAI 相容 /audio/transcriptions 把錄音轉文字。 */
 export async function transcribeAudioBlob(blob: Blob, config: CloudSttConfig): Promise<string> {
     const type = (blob.type || "").toLowerCase();
     const ext = type.includes("mp4") ? "mp4"
@@ -154,18 +154,18 @@ export async function transcribeAudioBlob(blob: Blob, config: CloudSttConfig): P
         });
         if (!res.ok) {
             const text = await res.text().catch(() => "");
-            throw new Error(`语音识别 API 错误 ${res.status}: ${text.slice(0, 200)}`);
+            throw new Error(`語音識別 API 錯誤 ${res.status}: ${text.slice(0, 200)}`);
         }
         const contentType = (res.headers.get("content-type") || "").toLowerCase();
         if (contentType.includes("json")) {
             const data = await res.json() as { text?: unknown };
             return typeof data.text === "string" ? data.text.trim() : "";
         }
-        // response_format=text 风格的中转直接回纯文本
+        // response_format=text 風格的中轉直接回純文本
         return (await res.text()).trim();
     } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") {
-            throw new Error(`语音识别超时（超过 ${Math.round(TRANSCRIBE_TIMEOUT_MS / 1000)} 秒无响应）`);
+            throw new Error(`語音識別超時（超過 ${Math.round(TRANSCRIBE_TIMEOUT_MS / 1000)} 秒無響應）`);
         }
         throw e;
     } finally {

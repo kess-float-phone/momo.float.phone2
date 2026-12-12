@@ -1,8 +1,8 @@
 import { kvGet, kvSet, kvRemove, registerKvMigration } from "./kv-db";
 
-// ── 工坊 GitHub 接入（P3：只读）─────────────────────
-// 浏览器端直连 GitHub REST API（支持 CORS）。配置（含 PAT）只存本地 kv，
-// 绝不进 NEXT_PUBLIC、绝不上传。公开仓库可不填 PAT（有速率限制）。
+// ── 工坊 GitHub 接入（P3：只讀）─────────────────────
+// 瀏覽器端直連 GitHub REST API（支援 CORS）。配置（含 PAT）只存本地 kv，
+// 絕不進 NEXT_PUBLIC、絕不上傳。公開倉庫可不填 PAT（有速率限制）。
 
 const QA_GITHUB_CONFIG_KEY = "ai_phone_qa_github_v1";
 registerKvMigration(QA_GITHUB_CONFIG_KEY);
@@ -11,11 +11,11 @@ export type QaGithubConfig = {
     owner: string;
     repo: string;
     branch?: string;
-    /** fine-grained PAT，仅私有仓库或提高速率需要。只存本地。 */
+    /** fine-grained PAT，僅私有倉庫或提高速率需要。只存本地。 */
     token?: string;
-    /** 默认 https://api.github.com；GitHub Enterprise 或测试可覆盖。 */
+    /** 預設 https://api.github.com；GitHub Enterprise 或測試可覆蓋。 */
     apiBase?: string;
-    /** 写入模式：confirm=改前需用户确认（默认）；auto=说完直接改直接推。 */
+    /** 寫入模式：confirm=改前需使用者確認（預設）；auto=說完直接改直接推。 */
     writeMode?: "confirm" | "auto";
 };
 
@@ -67,24 +67,24 @@ export type QaGithubValidation = {
     error?: string;
 };
 
-/** 校验配置：能否访问该仓库，返回默认分支与可见性。 */
+/** 校驗配置：能否訪問該倉庫，返回預設分支與可見性。 */
 export async function validateQaGithubConfig(config: QaGithubConfig, signal?: AbortSignal): Promise<QaGithubValidation> {
     try {
         const response = await ghFetch(config, `/repos/${config.owner}/${config.repo}`, signal);
         if (response.status === 404) {
-            return { ok: false, error: "仓库不存在，或是私有仓库但 PAT 无权限。检查 owner/repo 拼写，或填入有该仓库权限的 fine-grained PAT。" };
+            return { ok: false, error: "倉庫不存在，或是私有倉庫但 PAT 無許可權。檢查 owner/repo 拼寫，或填入有該倉庫許可權的 fine-grained PAT。" };
         }
-        if (response.status === 401) return { ok: false, error: "PAT 无效或已过期。" };
+        if (response.status === 401) return { ok: false, error: "PAT 無效或已過期。" };
         if (response.status === 403) {
             const remaining = response.headers.get("x-ratelimit-remaining");
-            if (remaining === "0") return { ok: false, error: "GitHub API 速率超限（未登录每小时 60 次）。填入 PAT 可提升到每小时 5000 次。" };
-            return { ok: false, error: "访问被拒绝（403）。" };
+            if (remaining === "0") return { ok: false, error: "GitHub API 速率超限（未登入每小時 60 次）。填入 PAT 可提升到每小時 5000 次。" };
+            return { ok: false, error: "訪問被拒絕（403）。" };
         }
         if (!response.ok) return { ok: false, error: `GitHub 返回 ${response.status}` };
         const data = (await response.json()) as { private?: boolean; default_branch?: string; full_name?: string };
         return { ok: true, private: data.private, defaultBranch: data.default_branch, fullName: data.full_name };
     } catch (error) {
-        return { ok: false, error: `连接失败：${error instanceof Error ? error.message : String(error)}（浏览器直连 GitHub，检查网络）` };
+        return { ok: false, error: `連線失敗：${error instanceof Error ? error.message : String(error)}（瀏覽器直連 GitHub，檢查網路）` };
     }
 }
 
@@ -96,11 +96,11 @@ async function resolveBranch(config: QaGithubConfig, signal?: AbortSignal): Prom
 
 export type QaGithubTreeEntry = { path: string; type: "blob" | "tree"; size?: number };
 
-/** 拉取整棵文件树（recursive）。返回 blob（文件）与 tree（目录）路径。 */
+/** 拉取整棵檔案樹（recursive）。返回 blob（檔案）與 tree（目錄）路徑。 */
 export async function getQaGithubTree(config: QaGithubConfig, signal?: AbortSignal): Promise<{ entries: QaGithubTreeEntry[]; truncated: boolean }> {
     const branch = await resolveBranch(config, signal);
     const response = await ghFetch(config, `/repos/${config.owner}/${config.repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`, signal);
-    if (!response.ok) throw new Error(`获取文件树失败：HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`獲取檔案樹失敗：HTTP ${response.status}`);
     const data = (await response.json()) as { tree?: Array<{ path: string; type: string; size?: number }>; truncated?: boolean };
     const entries: QaGithubTreeEntry[] = (data.tree || [])
         .filter((e) => e.type === "blob" || e.type === "tree")
@@ -110,9 +110,9 @@ export async function getQaGithubTree(config: QaGithubConfig, signal?: AbortSign
 
 export type QaGithubFile = { path: string; text: string; size: number; truncated: boolean };
 
-/** 读取单个文件内容（base64 解码）。
- *  兼容两种响应形态：标准 contents API（JSON，content 为 base64）与 raw 媒体类型（直接返回源码）。
- *  一律先按文本收下再尝试解包 JSON，绝不直接 response.json()——否则 raw 源码会被当成 JSON 解析而崩溃。 */
+/** 讀取單個檔案內容（base64 解碼）。
+ *  相容兩種響應形態：標準 contents API（JSON，content 為 base64）與 raw 媒體型別（直接返回原始碼）。
+ *  一律先按文本收下再嘗試解包 JSON，絕不直接 response.json()——否則 raw 原始碼會被當成 JSON 解析而崩潰。 */
 export async function readQaGithubFile(config: QaGithubConfig, path: string, signal?: AbortSignal): Promise<QaGithubFile> {
     const branch = await resolveBranch(config, signal);
     const cleanPath = path.replace(/^\/+/, "");
@@ -121,23 +121,23 @@ export async function readQaGithubFile(config: QaGithubConfig, path: string, sig
         `/repos/${config.owner}/${config.repo}/contents/${cleanPath.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`,
         signal,
     );
-    if (response.status === 404) throw new Error(`文件不存在：${cleanPath}`);
-    if (!response.ok) throw new Error(`读取文件失败：HTTP ${response.status}`);
+    if (response.status === 404) throw new Error(`檔案不存在：${cleanPath}`);
+    if (!response.ok) throw new Error(`讀取檔案失敗：HTTP ${response.status}`);
     const text = await response.text();
-    // 解析放在独立 try 里：目录报错要能穿透出去，不能被"非 JSON→当原文"的兜底吞掉
+    // 解析放在獨立 try 裡：目錄報錯要能穿透出去，不能被"非 JSON→當原文"的兜底吞掉
     let parsed: unknown = null;
     let isJson = false;
     try {
         parsed = JSON.parse(text);
         isJson = true;
     } catch {
-        // 响应不是 JSON（raw 源码 / 代理返回原文）→ 直接作为文件内容返回
+        // 響應不是 JSON（raw 原始碼 / 代理返回原文）→ 直接作為檔案內容返回
     }
     if (isJson) {
-        // contents API 对目录返回数组：保留明确报错，别把 JSON 数组当文件内容
-        if (Array.isArray(parsed)) throw new Error(`${cleanPath} 不是文件（可能是目录）`);
+        // contents API 對目錄返回陣列：保留明確報錯，別把 JSON 陣列當檔案內容
+        if (Array.isArray(parsed)) throw new Error(`${cleanPath} 不是檔案（可能是目錄）`);
         const data = parsed as { content?: string; encoding?: string; size?: number; type?: string };
-        if (data && typeof data === "object" && data.type === "dir") throw new Error(`${cleanPath} 不是文件（可能是目录）`);
+        if (data && typeof data === "object" && data.type === "dir") throw new Error(`${cleanPath} 不是檔案（可能是目錄）`);
         if (data && typeof data === "object" && data.type === "file" && data.encoding === "base64" && typeof data.content === "string") {
             const binary = atob(data.content.replace(/\n/g, ""));
             let decoded: string;
@@ -157,7 +157,7 @@ export async function readQaGithubFile(config: QaGithubConfig, path: string, sig
 
 export type QaGithubCommitSummary = { sha: string; message: string; author: string; date: string };
 
-/** 提交历史（可按分支/文件路径过滤）。 */
+/** 提交歷史（可按分支/檔案路徑過濾）。 */
 export async function listQaGithubCommits(
     config: QaGithubConfig,
     opts: { branch?: string; path?: string; limit?: number },
@@ -167,7 +167,7 @@ export async function listQaGithubCommits(
     const params = new URLSearchParams({ sha: branch, per_page: String(Math.min(30, Math.max(1, opts.limit ?? 10))) });
     if (opts.path) params.set("path", opts.path.replace(/^\/+/, ""));
     const response = await ghFetch(config, `/repos/${config.owner}/${config.repo}/commits?${params}`, signal);
-    if (!response.ok) throw new Error(`获取提交历史失败：HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`獲取提交歷史失敗：HTTP ${response.status}`);
     const data = (await response.json()) as Array<{ sha: string; commit: { message: string; author?: { name?: string; date?: string } } }>;
     return data.map((c) => ({
         sha: c.sha,
@@ -183,11 +183,11 @@ export type QaGithubCommitDetail = {
     files: Array<{ filename: string; status: string; additions: number; deletions: number; patch?: string }>;
 };
 
-/** 单个提交的改动详情（含每个文件的 diff patch）。 */
+/** 單個提交的改動詳情（含每個檔案的 diff patch）。 */
 export async function getQaGithubCommit(config: QaGithubConfig, sha: string, signal?: AbortSignal): Promise<QaGithubCommitDetail> {
     const response = await ghFetch(config, `/repos/${config.owner}/${config.repo}/commits/${encodeURIComponent(sha)}`, signal);
     if (response.status === 404) throw new Error(`提交不存在：${sha}`);
-    if (!response.ok) throw new Error(`获取提交详情失败：HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`獲取提交詳情失敗：HTTP ${response.status}`);
     const data = (await response.json()) as {
         sha: string;
         commit: { message: string };
@@ -206,14 +206,14 @@ export async function getQaGithubCommit(config: QaGithubConfig, sha: string, sig
     };
 }
 
-/** 分支列表（含各分支头 sha 与默认分支标记）。 */
+/** 分支列表（含各分支頭 sha 與預設分支標記）。 */
 export async function listQaGithubBranches(
     config: QaGithubConfig,
     signal?: AbortSignal,
 ): Promise<{ branches: Array<{ name: string; sha: string }>; defaultBranch: string }> {
     const validation = await validateQaGithubConfig(config, signal);
     const response = await ghFetch(config, `/repos/${config.owner}/${config.repo}/branches?per_page=100`, signal);
-    if (!response.ok) throw new Error(`获取分支列表失败：HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`獲取分支列表失敗：HTTP ${response.status}`);
     const data = (await response.json()) as Array<{ name: string; commit: { sha: string } }>;
     return {
         branches: data.map((b) => ({ name: b.name, sha: b.commit.sha })),
@@ -230,7 +230,7 @@ export async function listQaGithubPulls(
     signal?: AbortSignal,
 ): Promise<QaGithubPullSummary[]> {
     const response = await ghFetch(config, `/repos/${config.owner}/${config.repo}/pulls?state=${state}&per_page=20`, signal);
-    if (!response.ok) throw new Error(`获取 PR 列表失败：HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`獲取 PR 列表失敗：HTTP ${response.status}`);
     const data = (await response.json()) as Array<{
         number: number; title: string; state: string; html_url?: string;
         head: { ref: string }; base: { ref: string };
@@ -249,12 +249,12 @@ export type QaGithubPullDetail = QaGithubPullSummary & {
     files: Array<{ filename: string; status: string; additions: number; deletions: number }>;
 };
 
-/** PR 详情 + 改动文件列表。 */
+/** PR 詳情 + 改動檔案列表。 */
 export async function getQaGithubPull(config: QaGithubConfig, number: number, signal?: AbortSignal): Promise<QaGithubPullDetail> {
     const base = `/repos/${config.owner}/${config.repo}/pulls/${number}`;
     const response = await ghFetch(config, base, signal);
     if (response.status === 404) throw new Error(`PR #${number} 不存在。`);
-    if (!response.ok) throw new Error(`获取 PR 详情失败：HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`獲取 PR 詳情失敗：HTTP ${response.status}`);
     const p = (await response.json()) as {
         number: number; title: string; state: string; body?: string; html_url?: string;
         mergeable?: boolean | null; merged?: boolean;
@@ -268,7 +268,7 @@ export async function getQaGithubPull(config: QaGithubConfig, number: number, si
             files = list.map((f) => ({ filename: f.filename, status: f.status, additions: f.additions ?? 0, deletions: f.deletions ?? 0 }));
         }
     } catch {
-        // 文件列表拿不到不阻塞详情
+        // 檔案列表拿不到不阻塞詳情
     }
     return {
         number: p.number, title: p.title, state: p.state,
@@ -287,7 +287,7 @@ export async function listQaGithubIssues(
     signal?: AbortSignal,
 ): Promise<QaGithubIssueSummary[]> {
     const response = await ghFetch(config, `/repos/${config.owner}/${config.repo}/issues?state=${state}&per_page=20`, signal);
-    if (!response.ok) throw new Error(`获取 issue 列表失败：HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`獲取 issue 列表失敗：HTTP ${response.status}`);
     const data = (await response.json()) as Array<{ number: number; title: string; state: string; html_url?: string; pull_request?: unknown }>;
     return data
         .filter((i) => !i.pull_request)
@@ -302,12 +302,12 @@ export type QaGithubIssueDetail = QaGithubIssueSummary & {
     comments: Array<{ author: string; body: string }>;
 };
 
-/** Issue 详情 + 评论。 */
+/** Issue 詳情 + 評論。 */
 export async function getQaGithubIssue(config: QaGithubConfig, number: number, signal?: AbortSignal): Promise<QaGithubIssueDetail> {
     const base = `/repos/${config.owner}/${config.repo}/issues/${number}`;
     const response = await ghFetch(config, base, signal);
     if (response.status === 404) throw new Error(`Issue #${number} 不存在。`);
-    if (!response.ok) throw new Error(`获取 issue 详情失败：HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`獲取 issue 詳情失敗：HTTP ${response.status}`);
     const issue = (await response.json()) as { number: number; title: string; state: string; body?: string; html_url?: string };
     let comments: QaGithubIssueDetail["comments"] = [];
     try {
@@ -317,7 +317,7 @@ export async function getQaGithubIssue(config: QaGithubConfig, number: number, s
             comments = list.map((c) => ({ author: c.user?.login ?? "?", body: c.body ?? "" }));
         }
     } catch {
-        // 评论拿不到不阻塞详情
+        // 評論拿不到不阻塞詳情
     }
     return {
         number: issue.number, title: issue.title, state: issue.state,
@@ -328,9 +328,9 @@ export async function getQaGithubIssue(config: QaGithubConfig, number: number, s
 
 export type QaGithubSearchHit = { path: string; snippet?: string };
 
-/** 代码搜索。优先 GitHub 搜索 API；失败或无 PAT 时退化为文件树路径匹配。 */
+/** 程式碼搜尋。優先 GitHub 搜尋 API；失敗或無 PAT 時退化為檔案樹路徑匹配。 */
 export async function searchQaGithubCode(config: QaGithubConfig, query: string, signal?: AbortSignal): Promise<{ hits: QaGithubSearchHit[]; mode: "code-search" | "path-fallback" }> {
-    // GitHub 代码搜索 API 需要认证
+    // GitHub 程式碼搜尋 API 需要認證
     if (config.token) {
         try {
             const q = encodeURIComponent(`${query} repo:${config.owner}/${config.repo}`);
@@ -340,7 +340,7 @@ export async function searchQaGithubCode(config: QaGithubConfig, query: string, 
                 return { hits: (data.items || []).map((i) => ({ path: i.path })), mode: "code-search" };
             }
         } catch {
-            // 落到路径匹配
+            // 落到路徑匹配
         }
     }
     const { entries } = await getQaGithubTree(config, signal);

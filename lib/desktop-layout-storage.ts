@@ -103,13 +103,13 @@ export function createDefaultDesktopIconLayout(_widgets: WidgetInstance[] = []):
       row: 5 + Math.floor(i / GRID_COLS),
       col: (i % GRID_COLS) + 1,
     })),
-    // 第二页：第 4 行留给 iOS 操作菜单组件，图标从第 5 行开始
+    // 第二頁：第 4 行留給 iOS 操作選單元件，圖示從第 5 行開始
     page2: PAGE_2_DEFAULT.map((id, i) => ({
       id,
       row: 5 + Math.floor(i / GRID_COLS),
       col: (i % GRID_COLS) + 1,
     })),
-    // 第三页：右半边 2×2（第 4~5 行、第 3~4 列），左半边留给日历组件
+    // 第三頁：右半邊 2×2（第 4~5 行、第 3~4 列），左半邊留給日曆元件
     page3: PAGE_3_DEFAULT.map((id, i) => ({
       id,
       row: 4 + Math.floor(i / 2),
@@ -138,8 +138,8 @@ function normalizePage(raw: unknown, folderIds?: Set<string>): IconPosition[] {
     if (typeof id !== "string" || typeof row !== "number" || typeof col !== "number") {
       continue;
     }
-    // 文件夹 tile：随附文件夹表的调用方（主题包导出/导入）显式放行，
-    // 否则照旧丢弃——没有成员表的 folder tile 是空壳
+    // 資料夾 tile：隨附資料夾表的呼叫方（主題包匯出/匯入）顯式放行，
+    // 否則照舊丟棄——沒有成員表的 folder tile 是空殼
     const migratedId = folderIds?.has(id) ? (id as DesktopIconId) : migrateLegacyDesktopIconId(id, customIconIds);
     if (
       !migratedId
@@ -186,9 +186,9 @@ export function writeDesktopIconLayout(layout: DesktopIconLayout, folderIds?: Se
 }
 
 /**
- * 把已安装但没出现在布局或 dock 里的自定义 app 图标补回桌面空位。
- * 恢复默认外观、导入主题包时图标布局会被整体覆盖，若不补回，
- * 已安装的自定义 app 会从桌面上消失（app 本体仍在，只是没有图标可点）。
+ * 把已安裝但沒出現在佈局或 dock 裡的自定義 app 圖示補回桌面空位。
+ * 恢復預設外觀、匯入主題包時圖示佈局會被整體覆蓋，若不補回，
+ * 已安裝的自定義 app 會從桌面上消失（app 本體仍在，只是沒有圖示可點）。
  */
 export function appendMissingCustomAppIcons(
   layout: DesktopIconLayout,
@@ -206,7 +206,7 @@ export function appendMissingCustomAppIcons(
 
   const next = { ...layout } as DesktopIconLayout;
   let index = 0;
-  // 页面满（含组件占位）就顺延到下一页；上限只是防御性兜底，不会实际触达。
+  // 頁面滿（含元件佔位）就順延到下一頁；上限只是防禦性兜底，不會實際觸達。
   for (let page = 1; index < missing.length && page <= 50; page++) {
     const pageKey = getDesktopPageKey(page);
     const icons = next[pageKey] ?? [];
@@ -234,13 +234,13 @@ export function appendMissingCustomAppIcons(
 }
 
 // ── Desktop folders ───────────────────────────────────
-// 文件夹内容表：folder:xxx → { name, icons }。tile 本身作为普通图标
-// 存在分页布局里；这张表只管"里面装了什么、叫什么"。
+// 資料夾內容表：folder:xxx → { name, icons }。tile 本身作為普通圖示
+// 存在分頁佈局裡；這張表只管"裡面裝了什麼、叫什麼"。
 
 export type DesktopFolder = { name: string; icons: DesktopIconId[] };
 export type DesktopFolderMap = Record<string, DesktopFolder>;
 
-/** 校验并去重文件夹表：只保留已知/已安装的成员图标（文件夹不可嵌套） */
+/** 校驗並去重資料夾表：只保留已知/已安裝的成員圖示（資料夾不可巢狀） */
 export function normalizeDesktopFolders(raw: unknown): DesktopFolderMap {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const knownIcons = new Set<string>(Object.keys(ICONS));
@@ -261,7 +261,7 @@ export function normalizeDesktopFolders(raw: unknown): DesktopFolderMap {
       members.push(migratedId);
     }
     result[folderId] = {
-      name: typeof name === "string" && name.trim() ? name.trim().slice(0, 24) : "文件夹",
+      name: typeof name === "string" && name.trim() ? name.trim().slice(0, 24) : "資料夾",
       icons: members,
     };
   }

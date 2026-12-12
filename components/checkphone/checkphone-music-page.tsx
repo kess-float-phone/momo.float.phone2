@@ -39,13 +39,13 @@ type MusicInnerFloat = {
 };
 
 const MUSIC_TABS: Array<{ id: MusicTabId; label: string; icon: typeof House }> = [
-  { id: "home", label: "首页", icon: House },
+  { id: "home", label: "首頁", icon: House },
   { id: "recent", label: "最近播放", icon: Music2 },
-  { id: "playlists", label: "歌单", icon: Disc3 },
+  { id: "playlists", label: "歌單", icon: Disc3 },
   { id: "profile", label: "我的", icon: UserRound },
 ];
 
-const MUSIC_HEADER_SUBTITLE = "播放记录、收藏歌曲与歌单概览";
+const MUSIC_HEADER_SUBTITLE = "播放記錄、收藏歌曲與歌單概覽";
 const MUSIC_INNER_FLOAT_LAYOUTS = [
   { left: 44, top: 28 },
   { left: 55, top: 39 },
@@ -130,12 +130,12 @@ function getMusicMonthlyMinutes(label: string): { value: string; suffix: string 
   const normalized = label.trim();
   const match = normalized.match(/([\d,，.]+)/);
   if (!match) return { value: normalized, suffix: "" };
-  const suffix = normalized.slice((match.index ?? 0) + match[0].length).replace(/^分钟?/, "分钟").trim();
-  return { value: match[0].replace(/，/g, ","), suffix: suffix || "分钟" };
+  const suffix = normalized.slice((match.index ?? 0) + match[0].length).replace(/^分鐘?/, "分鐘").trim();
+  return { value: match[0].replace(/，/g, ","), suffix: suffix || "分鐘" };
 }
 
 function getMusicTopArtistName(label: string): string {
-  return label.replace(/^最近偏爱[:：]?\s*/, "").trim();
+  return label.replace(/^最近偏愛[:：]?\s*/, "").trim();
 }
 
 function getTrackProgress(track: CheckPhoneMusicTrack): number {
@@ -199,7 +199,7 @@ function MusicTrackRow({
       type="button"
       className={`cp-music-track-row ${active ? "is-active" : ""}`}
       onClick={onReveal}
-      aria-label={`显示《${track.title}》的内心`}
+      aria-label={`顯示《${track.title}》的內心`}
     >
       <MusicCover icon={track.coverIcon} tone={track.tone} />
       <div className="cp-music-track-meta">
@@ -396,7 +396,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
           <ChevronLeft size={22} strokeWidth={2.5} />
         </button>
         <div className="cp-music-header-stack">
-          <div className="cp-music-header-title">{payload?.headerTitle || "音乐"}</div>
+          <div className="cp-music-header-title">{payload?.headerTitle || "音樂"}</div>
           <div className="cp-music-header-subtitle">{subtitle}</div>
         </div>
         <div className="cp-appbar-actions">
@@ -417,7 +417,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">正在刷新音乐</span>
+          <span className="cp-refresh-indicator-text">正在重新整理音樂</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -429,8 +429,8 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
 
         {loaded && !payload && !loading && (
           <div className="cp-music-status cp-empty-copy">
-            <p>暂无音乐内容</p>
-            <span className="cp-music-hint">点刷新同步最近播放歌单和个人听歌页</span>
+            <p>暫無音樂內容</p>
+            <span className="cp-music-hint">點重新整理同步最近播放歌單和個人聽歌頁</span>
           </div>
         )}
 
@@ -452,7 +452,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                       type="button"
                       className="cp-music-now-card"
                       onClick={() => revealMusicInner(nowPlayingTrack.note, nowPlayingTrack.tone)}
-                      aria-label={`显示《${nowPlayingTrack.title}》的内心`}
+                      aria-label={`顯示《${nowPlayingTrack.title}》的內心`}
                     >
                       <div className="cp-music-now-visual" aria-hidden="true">
                         <span className="cp-music-now-glow" />
@@ -492,7 +492,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                   </section>
                   <section className="cp-music-section">
                     <div className="cp-music-section-head">
-                      <h3>精选歌单</h3>
+                      <h3>精選歌單</h3>
                       <span>{payload.playlists.length}</span>
                     </div>
                     <div className="cp-music-playlist-grid">
@@ -533,7 +533,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
               {selectedTab === "playlists" && (
                 <section className="cp-music-section">
                   <div className="cp-music-section-head">
-                    <h3>歌单</h3>
+                    <h3>歌單</h3>
                     <span>{payload.playlists.length}</span>
                   </div>
                   <div className="cp-music-playlist-grid cp-music-playlist-grid--stacked">
@@ -561,15 +561,15 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                     <p><CheckPhoneBilingualText text={payload.profile.listeningMood} tone="music" /></p>
                     <div className="cp-music-profile-stats">
                       <span>
-                        本月听了 <strong>{profileMonthly.value}</strong>{profileMonthly.suffix}
+                        本月聽了 <strong>{profileMonthly.value}</strong>{profileMonthly.suffix}
                         <i aria-hidden="true">·</i>
-                        最近偏爱：<strong>{profileTopArtistName}</strong>
+                        最近偏愛：<strong>{profileTopArtistName}</strong>
                       </span>
                     </div>
                   </div>
                   <section className="cp-music-section">
                     <div className="cp-music-section-head">
-                      <h3>我喜欢的</h3>
+                      <h3>我喜歡的</h3>
                       <span>{payload.likedTracks.length}</span>
                     </div>
                     <div className="cp-music-track-list">
@@ -586,7 +586,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
               )}
             </div>
 
-            <nav className="cp-music-tabbar" aria-label="音乐导航">
+            <nav className="cp-music-tabbar" aria-label="音樂導航">
               <span
                 className="cp-music-tab-glow"
                 style={{ transform: `translateX(calc(${activeTabIndex * 100}% + ${activeTabIndex * 4}px))` }}
@@ -619,7 +619,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                 <div className="cp-music-playlist-hero-meta">
                   <div className="cp-music-detail-kicker"><CheckPhoneBilingualText text={activePlaylist.subtitle} tone="music" /></div>
                   <h3><CheckPhoneBilingualText text={activePlaylist.title} tone="music" /></h3>
-                  <span>{activePlaylist.trackIds.length} 首 · {activePlaylist.saved ? "已收藏" : "精选歌单"}</span>
+                  <span>{activePlaylist.trackIds.length} 首 · {activePlaylist.saved ? "已收藏" : "精選歌單"}</span>
                 </div>
               </div>
               <div className="cp-music-track-list">
@@ -655,7 +655,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                 zIndex: item.zIndex,
               } as CSSProperties}
               onClick={() => dismissMusicInner(item.id)}
-              aria-label="关闭内心文字"
+              aria-label="關閉內心文字"
             >
               <CheckPhoneBilingualText text={item.text} tone="light" />
             </button>
@@ -665,10 +665,10 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空音乐内容？"
-          message="确认后会清空当前音乐缓存。之后重新刷新时，不会再带入旧音乐内容。"
+          title="清空音樂內容？"
+          message="確認後會清空當前音樂快取。之後重新重新整理時，不會再帶入舊音樂內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

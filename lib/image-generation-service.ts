@@ -90,7 +90,7 @@ function loadDataUrlImage(dataUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("参考图解码失败"));
+    image.onerror = () => reject(new Error("參考圖解碼失敗"));
     image.src = dataUrl;
   });
 }
@@ -244,7 +244,7 @@ async function fetchImageUrlAsBase64(url: string, signal?: AbortSignal): Promise
   const res = await fetch(url, { signal });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`图片 URL 下载失败 ${res.status}: ${text.slice(0, 160)}`);
+    throw new Error(`圖片 URL 下載失敗 ${res.status}: ${text.slice(0, 160)}`);
   }
   const blob = await res.blob();
   const dataUrl = await blobToDataUrl(blob);
@@ -257,7 +257,7 @@ async function parseImageGenerationResponse(res: Response, signal?: AbortSignal)
   const contentType = (res.headers.get("content-type") || "").toLowerCase();
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`生图 API 错误 ${res.status}: ${text.slice(0, 600)}`);
+    throw new Error(`生圖 API 錯誤 ${res.status}: ${text.slice(0, 600)}`);
   }
 
   if (contentType.startsWith("image/")) {
@@ -272,7 +272,7 @@ async function parseImageGenerationResponse(res: Response, signal?: AbortSignal)
   throwIfAborted(signal);
   const extracted = extractFromObject(json);
   if (!extracted) {
-    throw new Error(`生图 API 返回中没有找到图片字段：${JSON.stringify(Object.keys(json || {})).slice(0, 200)}`);
+    throw new Error(`生圖 API 返回中沒有找到圖片欄位：${JSON.stringify(Object.keys(json || {})).slice(0, 200)}`);
   }
 
   if (extracted.kind === "url") {
@@ -304,12 +304,12 @@ export async function fetchImageGenerationModels(settings: Pick<ImageGenerationS
       });
       const text = await res.text();
       if (!res.ok) {
-        throw new Error(`模型列表 API 错误 ${res.status}: ${text.slice(0, 400)}`);
+        throw new Error(`模型列表 API 錯誤 ${res.status}: ${text.slice(0, 400)}`);
       }
       return extractModels(JSON.parse(text));
     } catch (error) {
       if (error instanceof TypeError) {
-        throw new Error("浏览器直连失败：该 API 可能未允许跨域请求。");
+        throw new Error("瀏覽器直連失敗：該 API 可能未允許跨域請求。");
       }
       throw error;
     }
@@ -325,15 +325,15 @@ export async function fetchImageGenerationModels(settings: Pick<ImageGenerationS
   });
   const data = await res.json().catch(() => ({})) as { models?: string[]; error?: string };
   if (!res.ok || data.error) {
-    throw new Error(data.error || `模型列表请求失败 ${res.status}`);
+    throw new Error(data.error || `模型列表請求失敗 ${res.status}`);
   }
   return Array.isArray(data.models) ? data.models : [];
 }
 
-// 通用生图代理(Cloudflare Worker)。配置后,「服务端中转」模式改为:
-// 浏览器 → 本代理(带CORS、等待无时长限制) → 用户自己的生图API,
-// 不再经过 Netlify 函数(其流式响应有 60s 硬上限,慢生图必死且中转站照样计费)。
-// 留空 = 关闭,沿用 Netlify 心跳流式路由。自部署请配置自己的代理地址。
+// 通用生圖代理(Cloudflare Worker)。配置後,「服務端中轉」模式改為:
+// 瀏覽器 → 本代理(帶CORS、等待無時長限制) → 使用者自己的生圖API,
+// 不再經過 Netlify 函式(其流式響應有 60s 硬上限,慢生圖必死且中轉站照樣計費)。
+// 留空 = 關閉,沿用 Netlify 心跳流式路由。自部署請配置自己的代理地址。
 export const IMAGE_GEN_PROXY_URL = (process.env.NEXT_PUBLIC_IMAGE_GEN_PROXY_URL || "").trim().replace(/\/+$/, "");
 
 async function generateImageDirect(params: {
@@ -341,7 +341,7 @@ async function generateImageDirect(params: {
   prompt: string;
   referenceImageDataUrl: string | null;
   signal?: AbortSignal;
-  /** 走通用代理:请求发往代理地址,真实上游放进 x-upstream-base-url 头 */
+  /** 走通用代理:請求發往代理地址,真實上游放進 x-upstream-base-url 頭 */
   proxyBaseUrl?: string;
 }): Promise<ImageGenerationApiResponse> {
   const { settings, prompt, referenceImageDataUrl, signal, proxyBaseUrl } = params;
@@ -354,7 +354,7 @@ async function generateImageDirect(params: {
 
   if (hasReference) {
     const converted = dataUrlToBlob(referenceImageDataUrl || "");
-    if (!converted) throw new Error("参考图格式无效");
+    if (!converted) throw new Error("參考圖格式無效");
     const form = new FormData();
     form.set("model", settings.model);
     form.set("prompt", prompt);
@@ -372,8 +372,8 @@ async function generateImageDirect(params: {
     });
   }
 
-  // 总超时 360s,外部 signal 联动;防止上游悬挂导致界面永久转圈。
-  // 部分中转的按次生图（如 gpt-image 系）单张实测 3~5 分钟,180s 会在完成前掐断(钱照扣图丢失)。
+  // 總超時 360s,外部 signal 聯動;防止上游懸掛導致介面永久轉圈。
+  // 部分中轉的按次生圖（如 gpt-image 系）單張實測 3~5 分鐘,180s 會在完成前掐斷(錢照扣圖丟失)。
   const controller = new AbortController();
   const onOuterAbort = () => controller.abort();
   if (signal) signal.addEventListener("abort", onOuterAbort, { once: true });
@@ -382,10 +382,10 @@ async function generateImageDirect(params: {
     return await parseImageGenerationResponse(await fetch(url, { method: "POST", headers, body, signal: controller.signal }), signal);
   } catch (error) {
     if (controller.signal.aborted && !signal?.aborted) {
-      throw new Error(proxyBaseUrl ? "生图代理超时（360 秒未返回）" : "生图请求超时（360 秒未返回）");
+      throw new Error(proxyBaseUrl ? "生圖代理超時（360 秒未返回）" : "生圖請求超時（360 秒未返回）");
     }
     if (error instanceof TypeError) {
-      throw new Error(proxyBaseUrl ? "生图代理连接失败" : "浏览器直连失败：该 API 可能未允许跨域请求。");
+      throw new Error(proxyBaseUrl ? "生圖代理連線失敗" : "瀏覽器直連失敗：該 API 可能未允許跨域請求。");
     }
     throw error;
   } finally {
@@ -394,14 +394,14 @@ async function generateImageDirect(params: {
   }
 }
 
-// 「代理中转」模式:配置了通用代理(CF Worker)就只走它——用户选择什么模式就走什么链路,
-// 不做隐藏回落(不再兜底到 Netlify 函数,那会消耗站点额度且有 60s 上限)。
-// 常量未配置时保留旧的 Netlify 心跳流式路由(自部署无 Worker 的场景)。
+// 「代理中轉」模式:配置了通用代理(CF Worker)就只走它——使用者選擇什麼模式就走什麼鏈路,
+// 不做隱藏回落(不再兜底到 Netlify 函式,那會消耗站點額度且有 60s 上限)。
+// 常量未配置時保留舊的 Netlify 心跳流式路由(自部署無 Worker 的場景)。
 //
-// Netlify 心跳路由是站点额度的最大计算开销之一(每张图占用函数 30~120s),而不少
-// 选了「服务端转发」的用户,其生图 API 其实允许跨域。因此走 Netlify 前先试一次
-// 浏览器直连:直连因 CORS 失败(预检被拒,真实请求未发出,上游不会计费)才回落
-// 到服务端,并按 baseUrl 记住失败结果,本次会话内不再重复探测。
+// Netlify 心跳路由是站點額度的最大計算開銷之一(每張圖佔用函式 30~120s),而不少
+// 選了「服務端轉發」的使用者,其生圖 API 其實允許跨域。因此走 Netlify 前先試一次
+// 瀏覽器直連:直連因 CORS 失敗(預檢被拒,真實請求未發出,上游不會計費)才回落
+// 到服務端,並按 baseUrl 記住失敗結果,本次會話內不再重複探測。
 const directCorsFailedBaseUrls = new Set<string>();
 
 async function generateImageViaServerOrProxy(params: {
@@ -415,8 +415,8 @@ async function generateImageViaServerOrProxy(params: {
       return await generateImageDirect({ ...params, proxyBaseUrl: IMAGE_GEN_PROXY_URL });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (message.includes("生图代理连接失败")) {
-        throw new Error("生图代理连接失败:当前网络可能无法访问代理服务器(部分地区需开启代理),或稍后重试。");
+      if (message.includes("生圖代理連線失敗")) {
+        throw new Error("生圖代理連線失敗:當前網路可能無法訪問代理伺服器(部分地區需開啟代理),或稍後重試。");
       }
       throw error;
     }
@@ -427,9 +427,9 @@ async function generateImageViaServerOrProxy(params: {
       return await generateImageDirect(params);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      // 只有连接层失败(CORS/断网)才回落;API 自身的错误(密钥无效、余额不足等)
-      // 说明直连是通的,换服务端转发也会得到同样错误,直接抛出避免重复计费。
-      if (!message.includes("浏览器直连失败")) throw error;
+      // 只有連線層失敗(CORS/斷網)才回落;API 自身的錯誤(金鑰無效、餘額不足等)
+      // 說明直連是通的,換服務端轉發也會得到同樣錯誤,直接丟擲避免重複計費。
+      if (!message.includes("瀏覽器直連失敗")) throw error;
       throwIfAborted(params.signal);
       directCorsFailedBaseUrls.add(baseUrlKey);
     }
@@ -445,15 +445,15 @@ async function generateImageViaServer(params: {
 }): Promise<ImageGenerationApiResponse> {
   const { settings, prompt, referenceImageDataUrl, signal } = params;
   throwIfAborted(signal);
-  // 防"无限卡住":函数被平台中途击杀时流可能既不关闭也不报错。
-  // 总超时 180s + 断流检测(心跳每 3s 一个字节,超过 25s 没有任何字节视为断流)。
+  // 防"無限卡住":函式被平臺中途擊殺時流可能既不關閉也不報錯。
+  // 總超時 180s + 斷流檢測(心跳每 3s 一個位元組,超過 25s 沒有任何位元組視為斷流)。
   const controller = new AbortController();
   const onOuterAbort = () => controller.abort();
   if (signal) signal.addEventListener("abort", onOuterAbort, { once: true });
   const totalTimer = setTimeout(() => controller.abort(), 180_000);
   try {
-    // x-stream-heartbeat:服务端以心跳流响应,真正的结果附在流末尾的 @@RESULT@@ 标记后。
-    // 避免托管平台对缓冲响应的 10~26s 超时把慢生图(30~120s)掐成 504。
+    // x-stream-heartbeat:服務端以心跳流響應,真正的結果附在流末尾的 @@RESULT@@ 標記後。
+    // 避免託管平臺對緩衝響應的 10~26s 超時把慢生圖(30~120s)掐成 504。
     const res = await fetch("/api/image-generation", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-stream-heartbeat": "1" },
@@ -491,7 +491,7 @@ async function generateImageViaServer(params: {
         } catch (err) {
           clearTimeout(idleTimer);
           if (controller.signal.aborted && !signal?.aborted) {
-            throw new Error("生图请求失败（服务器连接中断,超过 25 秒没有响应）");
+            throw new Error("生圖請求失敗（伺服器連線中斷,超過 25 秒沒有響應）");
           }
           throw err;
         }
@@ -500,22 +500,22 @@ async function generateImageViaServer(params: {
       }
       const marker = "@@RESULT@@";
       const idx = text.lastIndexOf(marker);
-      if (idx < 0) throw new Error(`生图请求失败 ${res.status}（流式响应中断,未收到结果）`);
+      if (idx < 0) throw new Error(`生圖請求失敗 ${res.status}（流式響應中斷,未收到結果）`);
       try {
         data = JSON.parse(text.slice(idx + marker.length)) as ServerImagePayload;
       } catch {
-        throw new Error("生图请求失败（流式结果解析出错）");
+        throw new Error("生圖請求失敗（流式結果解析出錯）");
       }
       throwIfAborted(signal);
       if (data.error || !data.b64) {
-        throw new Error(data.error || `生图请求失败 ${data.httpStatus ?? res.status}`);
+        throw new Error(data.error || `生圖請求失敗 ${data.httpStatus ?? res.status}`);
       }
     } else {
-      // 非流式回退(旧服务端等)
+      // 非流式回退(舊服務端等)
       data = await res.json().catch(() => ({})) as ServerImagePayload;
       throwIfAborted(signal);
       if (!res.ok || data.error || !data.b64) {
-        throw new Error(data.error || `生图请求失败 ${res.status}`);
+        throw new Error(data.error || `生圖請求失敗 ${res.status}`);
       }
     }
     return { b64: data.b64, mimeType: data.mimeType, revisedPrompt: data.revisedPrompt };
@@ -577,7 +577,7 @@ async function generateNovelAiDirect(params: {
     const res = await fetch(url, { method: "POST", headers, body, signal: controller.signal });
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
-      throw new Error(`NovelAI 接口报错 ${res.status}: ${errText.slice(0, 200)}`);
+      throw new Error(`NovelAI 介面報錯 ${res.status}: ${errText.slice(0, 200)}`);
     }
 
     const arrayBuf = await res.arrayBuffer();
@@ -589,7 +589,7 @@ async function generateNovelAiDirect(params: {
       const zip = await JSZip.loadAsync(arrayBuf);
       const files = Object.keys(zip.files);
       const pngFile = files.find(f => f.endsWith(".png")) || files[0];
-      if (!pngFile) throw new Error("NovelAI 返回的压缩包内未找到图片");
+      if (!pngFile) throw new Error("NovelAI 返回的壓縮包內未找到圖片");
       const b64 = await zip.files[pngFile].async("base64");
       return { b64, mimeType: "image/png" };
     }
@@ -601,10 +601,10 @@ async function generateNovelAiDirect(params: {
     return { b64: btoa(binary), mimeType: res.headers.get("content-type") || "image/png" };
   } catch (error) {
     if (controller.signal.aborted && !signal?.aborted) {
-      throw new Error("NovelAI 直连请求超时（180 秒未返回）");
+      throw new Error("NovelAI 直連請求超時（180 秒未返回）");
     }
     if (error instanceof TypeError) {
-      throw new Error("NovelAI 浏览器直连失败：可能受到浏览器跨域 (CORS) 限制，请在生图设置中将请求方式切换为「服务端转发」。");
+      throw new Error("NovelAI 瀏覽器直連失敗：可能受到瀏覽器跨域 (CORS) 限制，請在生圖設定中將請求方式切換為「服務端轉發」。");
     }
     throw error;
   } finally {
@@ -673,7 +673,7 @@ async function generateNovelAiViaServer(params: {
         } catch (err) {
           clearTimeout(idleTimer);
           if (controller.signal.aborted && !signal?.aborted) {
-            throw new Error("NovelAI 请求失败（服务器连接中断，超过 25 秒没有响应）");
+            throw new Error("NovelAI 請求失敗（伺服器連線中斷，超過 25 秒沒有響應）");
           }
           throw err;
         }
@@ -682,21 +682,21 @@ async function generateNovelAiViaServer(params: {
       }
       const marker = "@@RESULT@@";
       const idx = text.lastIndexOf(marker);
-      if (idx < 0) throw new Error(`NovelAI 请求失败 ${res.status}（流式响应中断，未收到结果）`);
+      if (idx < 0) throw new Error(`NovelAI 請求失敗 ${res.status}（流式響應中斷，未收到結果）`);
       try {
         data = JSON.parse(text.slice(idx + marker.length)) as ServerImagePayload;
       } catch {
-        throw new Error("NovelAI 请求失败（流式结果解析出错）");
+        throw new Error("NovelAI 請求失敗（流式結果解析出錯）");
       }
       throwIfAborted(signal);
       if (data.error || !data.b64) {
-        throw new Error(data.error || `NovelAI 请求失败 ${data.httpStatus ?? res.status}`);
+        throw new Error(data.error || `NovelAI 請求失敗 ${data.httpStatus ?? res.status}`);
       }
     } else {
       data = await res.json().catch(() => ({})) as ServerImagePayload;
       throwIfAborted(signal);
       if (!res.ok || data.error || !data.b64) {
-        throw new Error(data.error || `NovelAI 请求失败 ${res.status}`);
+        throw new Error(data.error || `NovelAI 請求失敗 ${res.status}`);
       }
     }
     return { b64: data.b64, mimeType: data.mimeType, revisedPrompt: data.revisedPrompt };
@@ -708,7 +708,7 @@ async function generateNovelAiViaServer(params: {
 
 export async function fetchNovelAiModels(apiKey: string): Promise<string[]> {
   const token = apiKey.trim();
-  if (!token) throw new Error("请先填写 NovelAI API Token。");
+  if (!token) throw new Error("請先填寫 NovelAI API Token。");
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15_000);
@@ -721,20 +721,20 @@ export async function fetchNovelAiModels(apiKey: string): Promise<string[]> {
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
       if (res.status === 401 || res.status === 403) {
-        throw new Error("NovelAI API Token 无效或已失效，请重新获取后再试。");
+        throw new Error("NovelAI API Token 無效或已失效，請重新獲取後再試。");
       }
-      throw new Error(`NovelAI Token 验证失败 ${res.status}${detail ? `: ${detail.slice(0, 160)}` : ""}`);
+      throw new Error(`NovelAI Token 驗證失敗 ${res.status}${detail ? `: ${detail.slice(0, 160)}` : ""}`);
     }
     return [...NOVELAI_COMMON_MODELS];
   } catch (error) {
     if (controller.signal.aborted) {
-      throw new Error("NovelAI Token 验证超时，请检查网络后重试。");
+      throw new Error("NovelAI Token 驗證超時，請檢查網路後重試。");
     }
     if (error instanceof TypeError) {
-      throw new Error("无法连接 NovelAI，请检查网络后重试。");
+      throw new Error("無法連線 NovelAI，請檢查網路後重試。");
     }
     if (error instanceof Error) throw error;
-    throw new Error("NovelAI Token 验证失败，请检查网络后重试。");
+    throw new Error("NovelAI Token 驗證失敗，請檢查網路後重試。");
   } finally {
     clearTimeout(timeout);
   }
@@ -743,14 +743,14 @@ export async function fetchNovelAiModels(apiKey: string): Promise<string[]> {
 export async function generateImageFromConfiguredApi(params: {
   description: string;
   characterId?: string;
-  /** 内容所属 APP；用于按“角色 > APP > 全局”解析生图方案。 */
+  /** 內容所屬 APP；用於按“角色 > APP > 全域性”解析生圖方案。 */
   appId?: string;
   useReferenceImage?: boolean;
   settings?: ImageGenerationSettings;
   signal?: AbortSignal;
 }): Promise<ImageGenerationResult | null> {
   const storedSettings = params.settings ?? loadImageGenerationSettings();
-  // 显式传入 settings 的配置测试/工具调用保持原样；正常业务调用才读取绑定。
+  // 顯式傳入 settings 的配置測試/工具呼叫保持原樣；正常業務呼叫才讀取繫結。
   const settings = params.settings
     ? storedSettings
     : applyImageGenerationBinding(
@@ -806,14 +806,14 @@ export async function generateImageFromConfiguredApi(params: {
     };
   }
 
-  // OpenAI 兼容模式：使用当前激活预设（旧配置由存储层迁移后仍保持兼容）
+  // OpenAI 相容模式：使用當前啟用預設（舊配置由儲存層遷移後仍保持相容）
   const openaiPreset = settings.openaiPresets?.find(preset => preset.id === settings.activeOpenAiPresetId)
     || settings.openaiPresets?.[0];
   const openaiSettings = openaiPreset ? { ...settings, ...openaiPreset } : settings;
   if (!openaiSettings.apiKey.trim() || !openaiSettings.baseUrl.trim() || !openaiSettings.model.trim()) return null;
 
   const reference = params.characterId ? settings.characterReferences?.[params.characterId] : undefined;
-  // 「非自拍不使用参考图」开关已从生图设置页删除：参考图启用后始终参与生成
+  // 「非自拍不使用參考圖」開關已從生圖設定頁刪除：參考圖啟用後始終參與生成
   const shouldUseReference = Boolean(
     params.useReferenceImage
     && reference?.assetId
@@ -829,7 +829,7 @@ export async function generateImageFromConfiguredApi(params: {
   throwIfAborted(params.signal);
   const characterPrompt = reference?.featurePrompt?.trim() || "";
   const prompt = mergePrompt(
-    characterPrompt ? `${description}\n\n【角色固定外观】${characterPrompt}` : description,
+    characterPrompt ? `${description}\n\n【角色固定外觀】${characterPrompt}` : description,
     openaiSettings.extraPrompt,
   );
 

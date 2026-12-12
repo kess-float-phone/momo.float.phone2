@@ -1,8 +1,8 @@
 // lib/resource-hub-flowers.ts
-// 资源集市送花：下载成功自动送一朵，详情页也可手动送。
-// 计数存在资源仓库根目录 _flowers.json（由上传服务的机器人维护），
-// 数量只在「我的货摊」里展示给作者本人。
-// 去重双保险：服务端按 IP+资源+天限 1 朵；本机也记录当天已送过的资源。
+// 資源集市送花：下載成功自動送一朵，詳情頁也可手動送。
+// 計數存在資源倉庫根目錄 _flowers.json（由上傳服務的機器人維護），
+// 數量只在「我的貨攤」裡展示給作者本人。
+// 去重雙保險：服務端按 IP+資源+天限 1 朵；本機也記錄當天已送過的資源。
 
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { fetchResourceHubText } from "./resource-hub-client";
@@ -26,7 +26,7 @@ function loadSentMap(): Record<string, string> {
     } catch { return {}; }
 }
 
-/** 今天是否已给该资源送过花（本机记录） */
+/** 今天是否已給該資源送過花（本機記錄） */
 export function hasSentFlowerToday(path: string): boolean {
     return loadSentMap()[path] === today();
 }
@@ -34,7 +34,7 @@ export function hasSentFlowerToday(path: string): boolean {
 function recordFlowerSent(path: string): void {
     const map = loadSentMap();
     const day = today();
-    // 只保留今天的记录，表不会无限膨胀
+    // 只保留今天的記錄，表不會無限膨脹
     const next: Record<string, string> = {};
     for (const [key, value] of Object.entries(map)) {
         if (value === day) next[key] = value;
@@ -44,8 +44,8 @@ function recordFlowerSent(path: string): void {
 }
 
 /**
- * 送一朵花。返回 true 表示这朵真的送出去了（今天第一次）。
- * 网络失败静默返回 false —— 送花永远不该打断下载主流程。
+ * 送一朵花。返回 true 表示這朵真的送出去了（今天第一次）。
+ * 網路失敗靜默返回 false —— 送花永遠不該打斷下載主流程。
  */
 export async function sendFlower(endpoint: string, path: string): Promise<boolean> {
     if (hasSentFlowerToday(path)) return false;
@@ -64,9 +64,9 @@ export async function sendFlower(endpoint: string, path: string): Promise<boolea
     }
 }
 
-// 见过的最高花数（本机）：服务端计数只增不减，取 max 可以抹平 CDN 缓存的"时光倒流"
-//（GitHub API 限流时 CDN 退回按分支名拉，jsDelivr 对分支的缓存可滞后数小时，
-//  表现为花数忽然变少几朵，稍后又涨回来——纯显示问题，仓库账本是单调递增的）。
+// 見過的最高花數（本機）：服務端計數只增不減，取 max 可以抹平 CDN 快取的"時光倒流"
+//（GitHub API 限流時 CDN 退回按分支名拉，jsDelivr 對分支的快取可滯後數小時，
+//  表現為花數忽然變少幾朵，稍後又漲回來——純顯示問題，倉庫賬本是單調遞增的）。
 const FLOWERS_SEEN_KEY = "ai_phone_resource_hub_flowers_seen_v1";
 registerKvMigration(FLOWERS_SEEN_KEY);
 
@@ -87,8 +87,8 @@ function mergeMonotonic(fetched: FlowerCounts): FlowerCounts {
     return merged;
 }
 
-/** 读取全部资源的花数。优先走 raw 源（缓存仅数分钟，比 jsDelivr 的分支缓存新鲜得多），
- *  失败退回镜像链；再叠加"本机见过的最高值"保证显示单调。文件不存在时返回空表。 */
+/** 讀取全部資源的花數。優先走 raw 源（快取僅數分鐘，比 jsDelivr 的分支快取新鮮得多），
+ *  失敗退回映象鏈；再疊加"本機見過的最高值"保證顯示單調。檔案不存在時返回空表。 */
 export async function fetchFlowerCounts(source: ResourceHubSource): Promise<FlowerCounts> {
     let fetched: FlowerCounts | null = null;
     try {
@@ -100,12 +100,12 @@ export async function fetchFlowerCounts(source: ResourceHubSource): Promise<Flow
             const parsed = JSON.parse(await res.text()) as FlowerCounts;
             if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) fetched = parsed;
         }
-    } catch { /* raw 不可达（部分地区被墙），走镜像链 */ }
+    } catch { /* raw 不可達（部分地區被牆），走映象鏈 */ }
     if (!fetched) {
         try {
             const parsed = JSON.parse(await fetchResourceHubText(source, FLOWERS_FILE)) as FlowerCounts;
             if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) fetched = parsed;
-        } catch { /* 没有人送过花或网络失败 */ }
+        } catch { /* 沒有人送過花或網路失敗 */ }
     }
     return mergeMonotonic(fetched || {});
 }

@@ -1,10 +1,10 @@
-// 语音/视频来电振动：来电等待接听期间循环振动，替代铃声（App 全程不出声）。
-// 开关在聊天主页「语音/视频来电振动」，默认开。iOS Safari 不支持
-// Vibration API，此模块自动降级为 no-op，调用方不用关心平台。
+// 語音/影片來電振動：來電等待接聽期間迴圈振動，替代鈴聲（App 全程不出聲）。
+// 開關在聊天主頁「語音/影片來電振動」，預設開。iOS Safari 不支援
+// Vibration API，此模組自動降級為 no-op，呼叫方不用關心平臺。
 
 import { loadChatAppSettings } from "@/lib/chat-storage";
 
-// 一轮"嗡—嗡"仿来电节奏；间隔后重复，直到 stop
+// 一輪"嗡—嗡"仿來電節奏；間隔後重復，直到 stop
 const PULSE_PATTERN = [500, 250, 500, 1400];
 const PULSE_TOTAL = PULSE_PATTERN.reduce((sum, ms) => sum + ms, 0);
 
@@ -17,8 +17,8 @@ function vibrationSupported(): boolean {
 }
 
 /**
- * 开始来电振动循环，返回停止函数。开关关闭或平台不支持时返回 no-op。
- * 调用方在「等待接听」态启动，接听/挂断/卸载时调用返回的函数停止。
+ * 開始來電振動迴圈，返回停止函式。開關關閉或平臺不支援時返回 no-op。
+ * 呼叫方在「等待接聽」態啟動，接聽/結束通話/解除安裝時呼叫返回的函式停止。
  */
 export function startIncomingCallVibration(): () => void {
     if (!vibrationSupported() || !isCallVibrationEnabled()) return () => {};

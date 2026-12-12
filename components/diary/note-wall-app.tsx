@@ -64,27 +64,27 @@ const EMPTY_DRAFT: NoteDraft = {
 
 const PAPER_OPTIONS = ["plain", "cream", "pink", "blue", "kraft"];
 const TAPE_OPTIONS = ["none", "masking", "stripe", "flower"];
-// 字体ID huangyou/shangshangqian 是历史遗留标识（已写入用户便签数据和LLM工具协议，改名会破坏兼容）。
-// 实际字体早已换为可商用字体：喜脉=「字制区喜脉喜欢体」(OFL 1.1)，小纸条=「鸿雷小纸条青春体」，见 NOTICE。
+// 字型ID huangyou/shangshangqian 是歷史遺留標識（已寫入使用者便籤資料和LLM工具協議，改名會破壞相容）。
+// 實際字型早已換為可商用字型：喜脈=「字制區喜脈喜歡體」(OFL 1.1)，小紙條=「鴻雷小紙條青春體」，見 NOTICE。
 const FONT_OPTIONS = ["default", "huangyou", "shangshangqian", "huiwen"];
 const PAPER_LABELS: Record<string, string> = {
   plain: "原色",
   cream: "米色",
   pink: "粉色",
-  blue: "蓝色",
+  blue: "藍色",
   kraft: "牛皮",
 };
 const TAPE_LABELS: Record<string, string> = {
   none: "透明",
-  masking: "和纸",
-  stripe: "条纹",
+  masking: "和紙",
+  stripe: "條紋",
   flower: "小花",
 };
 const FONT_LABELS: Record<string, string> = {
-  default: "默认",
-  huangyou: "喜脉",
-  shangshangqian: "小纸条",
-  huiwen: "汇文",
+  default: "預設",
+  huangyou: "喜脈",
+  shangshangqian: "小紙條",
+  huiwen: "匯文",
 };
 const FONT_FAMILIES: Record<string, string> = {
   huangyou: '"NoteWall Ximai", var(--app-font-family)',
@@ -94,7 +94,7 @@ const FONT_FAMILIES: Record<string, string> = {
 const FILTERS = [
   { id: "all", label: "全部" },
   { id: "latest", label: "最新" },
-  { id: "hot", label: "热门" },
+  { id: "hot", label: "熱門" },
   { id: "my", label: "我的" },
 ] as const;
 
@@ -148,7 +148,7 @@ function selectReplyCandidateNotes(notes: NoteWallNote[]): NoteWallNote[] {
 }
 
 function estimateNoteCardHeight(note: NoteWallNote): number {
-  const text = note.summary || note.body || "便签";
+  const text = note.summary || note.body || "便籤";
   const charsPerLine = note.font === "shangshangqian" ? 7 : 8;
   const lines = text
     .split(/\n+/)
@@ -170,7 +170,7 @@ function buildNoteColumns(notes: NoteWallNote[]): [NoteWallNote[], NoteWallNote[
 
 function formatCharacterTimerStatus(settings: NoteWallTimerSettings, characterId: string): string {
   const stamp = settings.lastRunAtByCharacter[characterId];
-  return stamp ? `上次 ${formatTime(stamp)}` : "未运行";
+  return stamp ? `上次 ${formatTime(stamp)}` : "未執行";
 }
 
 function formatTime(value: string): string {
@@ -349,7 +349,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       const list = await fetchMyNoteWallComments();
       setMyComments(list);
     } catch (err) {
-      onNotice?.(err instanceof Error ? err.message : "评论加载失败。");
+      onNotice?.(err instanceof Error ? err.message : "評論載入失敗。");
     } finally {
       if (showIndicator) setMyCommentsLoading(false);
     }
@@ -379,8 +379,8 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
       refreshTimerRef.current = window.setTimeout(refresh, 250);
     });
-    // 轮询只是 Realtime 推送的兜底：60 秒一次足够，页面不在前台时不拉
-    //（整面墙全量下发，这里是 Supabase 出站流量的常客）
+    // 輪詢只是 Realtime 推送的兜底：60 秒一次足夠，頁面不在前臺時不拉
+    //（整面牆全量下發，這裡是 Supabase 出站流量的常客）
     const poll = window.setInterval(() => {
       if (!document.hidden) refresh();
     }, 60000);
@@ -413,7 +413,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
   const handleSubmitDraft = async () => {
     if (submittingDraft) return;
     if (!draft.summary.trim() && !draft.body.trim()) {
-      notify("便签需要摘要或全文。");
+      notify("便籤需要摘要或全文。");
       return;
     }
     setSubmittingDraft(true);
@@ -423,9 +423,9 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
         setNotes(prev => prev.map(note => note.id === updated.id ? updated : note));
         setActiveNote(updated);
         setComposerOpen(false);
-        notify("便签已更新。");
+        notify("便籤已更新。");
       } catch (err) {
-        notify(err instanceof Error ? err.message : "更新失败。");
+        notify(err instanceof Error ? err.message : "更新失敗。");
       } finally {
         setSubmittingDraft(false);
       }
@@ -453,9 +453,9 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       setNotes(prev => [...prev, created]);
       setComposerOpen(false);
       refresh();
-      notify("便签已写入。");
+      notify("便籤已寫入。");
     } catch (err) {
-      notify(err instanceof Error ? err.message : "便签创建失败。");
+      notify(err instanceof Error ? err.message : "便籤建立失敗。");
     } finally {
       setSubmittingDraft(false);
     }
@@ -469,9 +469,9 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       setNotes(prev => prev.filter(item => item.id !== note.id));
       setActiveNote(null);
       setDeleteCandidateNote(null);
-      notify("便签已删除。");
+      notify("便籤已刪除。");
     } catch (err) {
-      notify(err instanceof Error ? err.message : "删除失败。");
+      notify(err instanceof Error ? err.message : "刪除失敗。");
     } finally {
       setDeletingNoteId(null);
     }
@@ -484,10 +484,10 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       await deleteNoteWallComment(comment.id, actorId);
       setMyComments(prev => prev.filter(item => item.id !== comment.id));
       setDeleteCandidateComment(null);
-      notify("评论已删除。");
+      notify("評論已刪除。");
       void refresh();
     } catch (err) {
-      notify(err instanceof Error ? err.message : "删除失败。");
+      notify(err instanceof Error ? err.message : "刪除失敗。");
     } finally {
       setDeletingCommentId(null);
     }
@@ -805,11 +805,11 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
 
       if (createdNotes.length === 1 && failedNames.length === 0) {
         const characterName = targets.find(character => character.id === createdNotes[0]?.authorId)?.name ?? createdNotes[0]?.authorName ?? "角色";
-        notify(`${characterName} 已写入便签。`);
+        notify(`${characterName} 已寫入便籤。`);
       } else if (createdNotes.length > 0) {
-        notify(`已让 ${createdNotes.length} 个角色写入便签${failedNames.length ? `，${failedNames.length} 个失败` : ""}。`);
+        notify(`已讓 ${createdNotes.length} 個角色寫入便籤${failedNames.length ? `，${failedNames.length} 個失敗` : ""}。`);
       } else {
-        notify(failedNames.length ? `角色便签生成失败：${failedNames.join("、")}` : "角色便签生成失败。");
+        notify(failedNames.length ? `角色便籤生成失敗：${failedNames.join("、")}` : "角色便籤生成失敗。");
       }
     } finally {
       setGeneratingCharacterIds(prev => prev.filter(id => !targetIds.includes(id)));
@@ -837,7 +837,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       const latest = await fetchNoteWall().catch(() => ({ board, notes }));
       const candidateNotes = selectReplyCandidateNotes(latest.notes);
       if (candidateNotes.length === 0) {
-        notify("暂无可回复的便签。");
+        notify("暫無可回覆的便籤。");
         return;
       }
       const candidates = await Promise.all(candidateNotes.map(async note => ({
@@ -895,13 +895,13 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       if (createdCommentCount > 0) await refresh();
 
       if (targets.length === 1 && createdCommentCount > 0 && failedNames.length === 0) {
-        notify(`${targets[0].name} 已回复 ${createdCommentCount} 条便签。`);
+        notify(`${targets[0].name} 已回覆 ${createdCommentCount} 條便籤。`);
       } else if (createdCommentCount > 0) {
-        notify(`已让 ${repliedCharacterCount} 个角色回复 ${createdCommentCount} 条便签${failedNames.length ? `，${failedNames.length} 个失败` : ""}。`);
+        notify(`已讓 ${repliedCharacterCount} 個角色回覆 ${createdCommentCount} 條便籤${failedNames.length ? `，${failedNames.length} 個失敗` : ""}。`);
       } else if (failedNames.length > 0) {
-        notify(`角色回复生成失败：${failedNames.join("、")}`);
+        notify(`角色回覆生成失敗：${failedNames.join("、")}`);
       } else {
-        notify("这次没有生成可发布的评论。");
+        notify("這次沒有生成可釋出的評論。");
       }
     } finally {
       setReplyingCharacterIds(prev => prev.filter(id => !targetIds.includes(id)));
@@ -952,10 +952,10 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
           <ChevronLeft size={24} strokeWidth={1.5} />
         </button>
         <div className="note-wall-title">
-          <h1>便签墙</h1>
+          <h1>便籤牆</h1>
         </div>
         <div className="note-wall-actions">
-          <button type="button" className="note-wall-menu-btn" onClick={() => setSettingsOpen(true)} aria-label="设置">
+          <button type="button" className="note-wall-menu-btn" onClick={() => setSettingsOpen(true)} aria-label="設定">
             <DotsThree size={28} weight="bold" />
           </button>
         </div>
@@ -963,8 +963,8 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
 
       {error ? (
         <div className="note-wall-error">
-          <strong>便签墙暂不可用</strong>
-          <p>{error === "missing_supabase_env" ? "需要配置 Supabase 环境变量并执行建表 SQL。" : error}</p>
+          <strong>便籤牆暫不可用</strong>
+          <p>{error === "missing_supabase_env" ? "需要配置 Supabase 環境變數並執行建表 SQL。" : error}</p>
         </div>
       ) : null}
 
@@ -984,7 +984,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
           <span><RotateCw size={18} strokeWidth={1.8} /></span>
         </div>
         {noteFilter === "my" ? (
-          <div className="note-wall-my-toggle" role="tablist" aria-label="我的内容" data-active-index={mySection === "comments" ? 1 : 0}>
+          <div className="note-wall-my-toggle" role="tablist" aria-label="我的內容" data-active-index={mySection === "comments" ? 1 : 0}>
             <button
               type="button"
               role="tab"
@@ -992,7 +992,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
               className={mySection === "notes" ? "is-active" : ""}
               onClick={() => setMySection("notes")}
             >
-              便签
+              便籤
             </button>
             <button
               type="button"
@@ -1001,7 +1001,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
               className={mySection === "comments" ? "is-active" : ""}
               onClick={() => setMySection("comments")}
             >
-              评论
+              評論
             </button>
           </div>
         ) : null}
@@ -1010,10 +1010,10 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
             {myCommentsLoading ? (
               <div className="note-card-loading" role="status" aria-live="polite">
                 <span className="note-card-loading-spinner" aria-hidden="true" />
-                <span>评论加载中</span>
+                <span>評論載入中</span>
               </div>
             ) : null}
-            {!myCommentsLoading && myCommentGroups.length === 0 ? <div className="note-card-empty">暂无我的评论</div> : null}
+            {!myCommentsLoading && myCommentGroups.length === 0 ? <div className="note-card-empty">暫無我的評論</div> : null}
             <div className="nw-my-comments" aria-live="polite">
               {myCommentGroups.map(group => (
                 <section className="nw-my-comment-group" key={group.key}>
@@ -1033,7 +1033,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
                             onClick={() => setActiveNote(sourceNote)}
                           >
                             <p>{comment.body}</p>
-                            <span className="nw-my-comment-source">来自便签：{sourceNote.summary || sourceNote.body || "便签"}</span>
+                            <span className="nw-my-comment-source">來自便籤：{sourceNote.summary || sourceNote.body || "便籤"}</span>
                             <span className="nw-my-comment-meta">
                               {comment.isAnonymous ? <em>匿名</em> : null}
                               <time>{formatTime(comment.createdAt)}</time>
@@ -1042,7 +1042,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
                           <button
                             type="button"
                             className="nw-my-comment-delete"
-                            aria-label="删除评论"
+                            aria-label="刪除評論"
                             onClick={() => setDeleteCandidateComment(comment)}
                           >
                             <Trash2 size={16} strokeWidth={1.8} />
@@ -1060,7 +1060,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
             {loading ? (
               <div className="note-card-loading" role="status" aria-live="polite">
                 <span className="note-card-loading-spinner" aria-hidden="true" />
-                <span>便签墙加载中</span>
+                <span>便籤牆載入中</span>
                 <span className="note-card-loading-dots" aria-hidden="true">
                   <span />
                   <span />
@@ -1068,7 +1068,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
                 </span>
               </div>
             ) : null}
-            {!loading && visibleNotes.length === 0 ? <div className="note-card-empty">{noteFilter === "my" ? "暂无我的便签" : "暂无便签"}</div> : null}
+            {!loading && visibleNotes.length === 0 ? <div className="note-card-empty">{noteFilter === "my" ? "暫無我的便籤" : "暫無便籤"}</div> : null}
             <div className="note-card-grid" aria-live="polite">
               {noteColumns.map((column, columnIndex) => (
                 <div className="note-card-column" key={columnIndex}>
@@ -1134,13 +1134,13 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
         </div>
       ) : null}
 
-      <button type="button" className="note-wall-compose-fab" onClick={handleOpenComposer} aria-label="写便签">
+      <button type="button" className="note-wall-compose-fab" onClick={handleOpenComposer} aria-label="寫便籤">
         <PenLine size={22} strokeWidth={1.8} />
       </button>
 
       <nav
         className="note-wall-tabbar"
-        aria-label="便签筛选"
+        aria-label="便籤篩選"
         data-active-index={Math.max(0, FILTERS.findIndex(item => item.id === noteFilter))}
       >
         {FILTERS.map(item => (
@@ -1196,8 +1196,8 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
             <div className="nw-delete-confirm-icon">
               <Trash2 size={24} strokeWidth={1.8} />
             </div>
-            <h2>删除便签</h2>
-            <p>这张便签会从便签墙移除。</p>
+            <h2>刪除便籤</h2>
+            <p>這張便籤會從便籤牆移除。</p>
             <div>
               <button type="button" className="nw-secondary-btn" disabled={!!deletingNoteId} onClick={() => setDeleteCandidateNote(null)}>取消</button>
               <button
@@ -1209,7 +1209,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
               >
                 <span className="note-wall-primary-content">
                   {deletingNoteId === deleteCandidateNote.id ? <span className="note-wall-primary-spinner" aria-hidden="true" /> : null}
-                  <span>{deletingNoteId === deleteCandidateNote.id ? "删除中" : "删除"}</span>
+                  <span>{deletingNoteId === deleteCandidateNote.id ? "刪除中" : "刪除"}</span>
                 </span>
               </button>
             </div>
@@ -1230,8 +1230,8 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
             <div className="nw-delete-confirm-icon">
               <Trash2 size={24} strokeWidth={1.8} />
             </div>
-            <h2>删除评论</h2>
-            <p>这条评论会从便签下移除。</p>
+            <h2>刪除評論</h2>
+            <p>這條評論會從便籤下移除。</p>
             <div>
               <button type="button" className="nw-secondary-btn" disabled={!!deletingCommentId} onClick={() => setDeleteCandidateComment(null)}>取消</button>
               <button
@@ -1243,7 +1243,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
               >
                 <span className="note-wall-primary-content">
                   {deletingCommentId === deleteCandidateComment.id ? <span className="note-wall-primary-spinner" aria-hidden="true" /> : null}
-                  <span>{deletingCommentId === deleteCandidateComment.id ? "删除中" : "删除"}</span>
+                  <span>{deletingCommentId === deleteCandidateComment.id ? "刪除中" : "刪除"}</span>
                 </span>
               </button>
             </div>
@@ -1361,15 +1361,15 @@ function NoteComposer({ draft, userName, submitting, onChange, onClose, onSubmit
     <div className="nw-modal-backdrop" role="dialog" aria-modal="true">
       <section className="nw-composer">
         <header>
-          <h2>{draft.id ? "编辑便签" : "写新便签"}</h2>
-          <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="关闭">
+          <h2>{draft.id ? "編輯便籤" : "寫新便籤"}</h2>
+          <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="關閉">
             <X size={18} />
           </button>
         </header>
         <div className="nw-composer-body">
           <div className="nw-form">
             <label className="nw-field nw-text-field">
-              <span>标题</span>
+              <span>標題</span>
               <AutoResizeTextarea
                 className="nw-summary-input"
                 value={draft.summary}
@@ -1403,7 +1403,7 @@ function NoteComposer({ draft, userName, submitting, onChange, onClose, onSubmit
                   />
                 </label>
                 <label className="nw-switch-row nw-signature-switch">
-                  <span>匿名发布</span>
+                  <span>匿名釋出</span>
                   <input
                     type="checkbox"
                     checked={draft.isAnonymous}
@@ -1415,11 +1415,11 @@ function NoteComposer({ draft, userName, submitting, onChange, onClose, onSubmit
                 </label>
               </div>
             ) : null}
-            <SegmentedOptions label="纸张" value={draft.paper} options={PAPER_OPTIONS} labels={PAPER_LABELS} onChange={value => onChange({ ...draft, paper: value })} />
-            <SegmentedOptions label="胶带" value={draft.tape} options={TAPE_OPTIONS} labels={TAPE_LABELS} onChange={value => onChange({ ...draft, tape: value })} />
-            <SegmentedOptions label="字体" value={draft.font} options={FONT_OPTIONS} labels={FONT_LABELS} onChange={value => onChange({ ...draft, font: value })} />
+            <SegmentedOptions label="紙張" value={draft.paper} options={PAPER_OPTIONS} labels={PAPER_LABELS} onChange={value => onChange({ ...draft, paper: value })} />
+            <SegmentedOptions label="膠帶" value={draft.tape} options={TAPE_OPTIONS} labels={TAPE_LABELS} onChange={value => onChange({ ...draft, tape: value })} />
+            <SegmentedOptions label="字型" value={draft.font} options={FONT_OPTIONS} labels={FONT_LABELS} onChange={value => onChange({ ...draft, font: value })} />
             <label className="nw-field nw-text-field">
-              <span>自定义 CSS</span>
+              <span>自定義 CSS</span>
               <AutoResizeTextarea
                 className="nw-css-input"
                 value={draft.rawCss}
@@ -1441,7 +1441,7 @@ function NoteComposer({ draft, userName, submitting, onChange, onClose, onSubmit
             >
               <span className="note-card-pin" />
               <span className="note-card-copy" style={{ ...previewStyle, ...fontStyle(draft.font) }}>
-                <strong>{draft.summary || "标题"}</strong>
+                <strong>{draft.summary || "標題"}</strong>
                 <span>{draft.body || "正文"}</span>
               </span>
               <span className="note-card-meta">
@@ -1462,7 +1462,7 @@ function NoteComposer({ draft, userName, submitting, onChange, onClose, onSubmit
           >
             <span className="note-wall-primary-content">
               {submitting ? <span className="note-wall-primary-spinner" aria-hidden="true" /> : null}
-              <span>{submitting ? "写入中" : draft.id ? "保存" : "写入便签墙"}</span>
+              <span>{submitting ? "寫入中" : draft.id ? "儲存" : "寫入便籤牆"}</span>
             </span>
           </button>
         </footer>
@@ -1489,7 +1489,7 @@ function NoteDetail({ note, actorId, userName, onNotice, onClose }: {
       const nextComments = await fetchNoteWallComments(note.id);
       setComments(nextComments);
     } catch (err) {
-      onNotice(err instanceof Error ? err.message : "评论加载失败。");
+      onNotice(err instanceof Error ? err.message : "評論載入失敗。");
     }
   }, [note.id, onNotice]);
 
@@ -1525,9 +1525,9 @@ function NoteDetail({ note, actorId, userName, onNotice, onClose }: {
       });
       setComments(prev => prev.some(comment => comment.id === created.id) ? prev : [...prev, created]);
       setCommentBody("");
-      onNotice("评论已发送。");
+      onNotice("評論已傳送。");
     } catch (err) {
-      onNotice(err instanceof Error ? err.message : "评论发送失败。");
+      onNotice(err instanceof Error ? err.message : "評論傳送失敗。");
     } finally {
       setSubmittingComment(false);
     }
@@ -1538,8 +1538,8 @@ function NoteDetail({ note, actorId, userName, onNotice, onClose }: {
     <div className="nw-modal-backdrop nw-detail-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
       <article className="nw-detail" data-font={note.font} style={fontStyle(note.font)} onClick={event => event.stopPropagation()}>
         <header>
-          <span>{note.authorType === "character" ? "角色便签" : "用户便签"}</span>
-          <button type="button" className="nw-detail-close-btn" onClick={onClose}>关闭</button>
+          <span>{note.authorType === "character" ? "角色便籤" : "使用者便籤"}</span>
+          <button type="button" className="nw-detail-close-btn" onClick={onClose}>關閉</button>
         </header>
         <div className="nw-detail-content">
           <section className="nw-letter-paper" style={fontStyle(note.font)}>
@@ -1553,11 +1553,11 @@ function NoteDetail({ note, actorId, userName, onNotice, onClose }: {
             </footer>
           </section>
 
-          <section className={`nw-comments ${hasComments ? "has-comments" : "is-empty"}`} aria-label="评论">
+          <section className={`nw-comments ${hasComments ? "has-comments" : "is-empty"}`} aria-label="評論">
             {hasComments ? (
               <>
                 <div className="nw-comments-header">
-                  <strong>评论</strong>
+                  <strong>評論</strong>
                   <span>{comments.length}</span>
                 </div>
                 <div className="nw-comment-list">
@@ -1577,7 +1577,7 @@ function NoteDetail({ note, actorId, userName, onNotice, onClose }: {
               <input
                 value={commentBody}
                 maxLength={500}
-                placeholder="写评论"
+                placeholder="寫評論"
                 onChange={event => setCommentBody(event.target.value)}
               />
               <label>
@@ -1589,7 +1589,7 @@ function NoteDetail({ note, actorId, userName, onNotice, onClose }: {
                 匿名
               </label>
               <button type="submit" disabled={submittingComment || !commentBody.trim()}>
-                {submittingComment ? "发送中" : "发送"}
+                {submittingComment ? "傳送中" : "傳送"}
               </button>
             </form>
           </section>
@@ -1664,10 +1664,10 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
       <section className="nw-timer-panel" onClick={event => event.stopPropagation()}>
         <header>
           <div>
-            <h2>角色便签设置</h2>
-            <p>开启后，角色会按同一间隔写便签并回复便签。</p>
+            <h2>角色便籤設定</h2>
+            <p>開啟後，角色會按同一間隔寫便籤並回復便籤。</p>
           </div>
-          <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="关闭">
+          <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="關閉">
             <X size={18} />
           </button>
         </header>
@@ -1676,7 +1676,7 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
             <label className="nw-toggle-row">
               <span>
                 <Clock3 size={17} />
-                定时生成
+                定時生成
               </span>
               <input
                 type="checkbox"
@@ -1685,7 +1685,7 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
               />
             </label>
             <label className="nw-field nw-interval-field">
-              <span>间隔分钟</span>
+              <span>間隔分鐘</span>
               <input
                 type="number"
                 min={5}
@@ -1695,7 +1695,7 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
               />
             </label>
           </div>
-          <p className="nw-timer-hint">到点后会先写便签，再查看候选便签并选择 5 条回复。</p>
+          <p className="nw-timer-hint">到點後會先寫便籤，再檢視候選便籤並選擇 5 條回覆。</p>
         </div>
         <div className="nw-character-action-panel">
           <div className="nw-character-action-buttons">
@@ -1705,7 +1705,7 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
               onClick={() => setOpenAction(openAction === "post" ? null : "post")}
             >
               <WandSparkles size={17} />
-              让TA发帖
+              讓TA發帖
             </button>
             <button
               type="button"
@@ -1713,12 +1713,12 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
               onClick={() => setOpenAction(openAction === "comment" ? null : "comment")}
             >
               <MessageCircle size={17} />
-              让TA评论
+              讓TA評論
             </button>
           </div>
           {openAction ? (
             <div className="nw-character-picker">
-              {characters.length === 0 ? <p className="nw-empty">暂无角色。</p> : null}
+              {characters.length === 0 ? <p className="nw-empty">暫無角色。</p> : null}
               {characters.map(character => {
                 const isGenerating = generatingCharacterIds.includes(character.id);
                 const isReplying = replyingCharacterIds.includes(character.id);
@@ -1744,7 +1744,7 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
                     </span>
                     <span>
                       <strong>{character.name}</strong>
-                      {isGenerating || isReplying ? <em>{isGenerating ? "发帖中" : "评论中"}</em> : null}
+                      {isGenerating || isReplying ? <em>{isGenerating ? "發帖中" : "評論中"}</em> : null}
                     </span>
                   </button>
                 );
@@ -1758,7 +1758,7 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
               disabled={busy}
               onClick={handleConfirmPosts}
             >
-              {confirmingPosts ? "发帖中" : `确认让 ${selectedPostCharacterIds.length} 个角色发帖`}
+              {confirmingPosts ? "發帖中" : `確認讓 ${selectedPostCharacterIds.length} 個角色發帖`}
             </button>
           ) : null}
           {openAction === "comment" && selectedCommentCharacterIds.length > 0 ? (
@@ -1768,7 +1768,7 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
               disabled={busy}
               onClick={handleConfirmComments}
             >
-              {confirmingComments ? "评论中" : `确认让 ${selectedCommentCharacterIds.length} 个角色评论`}
+              {confirmingComments ? "評論中" : `確認讓 ${selectedCommentCharacterIds.length} 個角色評論`}
             </button>
           ) : null}
         </div>

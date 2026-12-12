@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 
-// Supabase 管理 API 代理：api.supabase.com 不对第三方站点返回 CORS 放行头，
-// 浏览器直连会被拦，与微信/推送的一键部署走服务端转发是同一原因。
-// Access Token 与取回的 service_role key 均只在本次请求中透传，不存储、不记录。
+// Supabase 管理 API 代理：api.supabase.com 不對第三方站點返回 CORS 放行頭，
+// 瀏覽器直連會被攔，與微信/推送的一鍵部署走服務端轉發是同一原因。
+// Access Token 與取回的 service_role key 均只在本次請求中透傳，不儲存、不記錄。
 
 export const runtime = "nodejs";
 
@@ -42,9 +42,9 @@ function safeErrorText(value: string): string {
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
-    .replace(/\bsbp_[a-z0-9_-]{8,}\b/gi, "sbp_[已隐藏]")
-    .replace(/\bsb_secret_[a-z0-9_-]{8,}\b/gi, "sb_secret_[已隐藏]")
-    .replace(/\beyJ[a-z0-9_-]*\.[a-z0-9_-]+\.[a-z0-9_-]+\b/gi, "[JWT 已隐藏]")
+    .replace(/\bsbp_[a-z0-9_-]{8,}\b/gi, "sbp_[已隱藏]")
+    .replace(/\bsb_secret_[a-z0-9_-]{8,}\b/gi, "sb_secret_[已隱藏]")
+    .replace(/\beyJ[a-z0-9_-]*\.[a-z0-9_-]+\.[a-z0-9_-]+\b/gi, "[JWT 已隱藏]")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, MAX_ERROR_DETAIL_LENGTH);
@@ -75,21 +75,21 @@ async function upstreamMessage(response: Response, operation: string): Promise<s
 
   let guidance: string;
   if (response.status === 401) {
-    guidance = "Supabase 未接受这个 Access Token。请确认粘贴的是令牌页生成的完整 Token，且令牌尚未过期。";
+    guidance = "Supabase 未接受這個 Access Token。請確認貼上的是令牌頁生成的完整 Token，且令牌尚未過期。";
   } else if (response.status === 403) {
-    guidance = `Access Token 已被识别，但缺少“${operation}”所需权限。请检查令牌的组织/项目范围与授权权限。`;
+    guidance = `Access Token 已被識別，但缺少“${operation}”所需許可權。請檢查令牌的組織/專案範圍與授權許可權。`;
   } else if (response.status === 429) {
-    guidance = "Supabase 请求过于频繁，请稍候一分钟再试。";
+    guidance = "Supabase 請求過於頻繁，請稍候一分鐘再試。";
   } else if (response.status >= 500) {
-    guidance = "Supabase 管理服务暂时异常，请稍后再试。";
+    guidance = "Supabase 管理服務暫時異常，請稍後再試。";
   } else {
     guidance = `Supabase 未能完成“${operation}”。`;
   }
 
   return [
     guidance,
-    `失败步骤：${operation}（HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}）`,
-    detail ? `Supabase 原始提示：${detail}` : "Supabase 没有返回更多错误信息。",
+    `失敗步驟：${operation}（HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}）`,
+    detail ? `Supabase 原始提示：${detail}` : "Supabase 沒有返回更多錯誤資訊。",
   ].join("\n");
 }
 
@@ -107,7 +107,7 @@ async function managementFetch(token: string, path: string, init?: RequestInit):
 async function handleOrganizations(token: string): Promise<NextResponse> {
   const response = await managementFetch(token, "/organizations");
   if (!response.ok) {
-    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "读取组织列表") }, { status: response.status });
+    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "讀取組織列表") }, { status: response.status });
   }
   const data = await response.json() as Array<{ id?: unknown; slug?: unknown; name?: unknown }>;
   const organizations = (Array.isArray(data) ? data : [])
@@ -125,8 +125,8 @@ async function handleCreateProject(
   organizationSlug: string,
   regionCode: "americas" | "emea" | "apac",
 ): Promise<NextResponse> {
-  // 只为创建请求生成一次，既不返回浏览器也不持久化。应用后续通过项目密钥工作，
-  // 用户若需要直连数据库，可在自己的 Supabase Dashboard 中重设数据库密码。
+  // 只為建立請求生成一次，既不返回瀏覽器也不持久化。應用後續通過專案金鑰工作，
+  // 使用者若需要直連資料庫，可在自己的 Supabase Dashboard 中重設資料庫密碼。
   const dbPass = `${randomBytes(36).toString("base64url")}Aa1!`;
   const response = await managementFetch(token, "/projects", {
     method: "POST",
@@ -138,12 +138,12 @@ async function handleCreateProject(
     }),
   });
   if (!response.ok) {
-    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "创建个人云项目") }, { status: response.status });
+    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "建立個人雲專案") }, { status: response.status });
   }
   const data = await response.json() as { id?: unknown; ref?: unknown; status?: unknown };
   const projectRef = typeof data.ref === "string" ? data.ref : typeof data.id === "string" ? data.id : "";
   if (!cleanProjectRef(projectRef)) {
-    return NextResponse.json({ ok: false, error: "Supabase 已创建项目，但没有返回有效的项目标识。" }, { status: 502 });
+    return NextResponse.json({ ok: false, error: "Supabase 已建立專案，但沒有返回有效的專案標識。" }, { status: 502 });
   }
   return NextResponse.json({
     ok: true,
@@ -155,7 +155,7 @@ async function handleCreateProject(
 async function handleProjectStatus(token: string, projectRef: string): Promise<NextResponse> {
   const response = await managementFetch(token, `/projects/${projectRef}`);
   if (!response.ok) {
-    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "查询个人云项目状态") }, { status: response.status });
+    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "查詢個人雲專案狀態") }, { status: response.status });
   }
   const data = await response.json() as { status?: unknown };
   return NextResponse.json({ ok: true, status: typeof data.status === "string" ? data.status : "" });
@@ -183,7 +183,7 @@ async function handleAssertDedicatedProject(token: string, projectRef: string): 
     }),
   });
   if (!response.ok) {
-    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "检查目标数据库") }, { status: response.status });
+    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "檢查目標資料庫") }, { status: response.status });
   }
   const rows = await response.json().catch(() => null) as Array<{ deployment_guard?: unknown }> | null;
   const guard = Array.isArray(rows) && typeof rows[0]?.deployment_guard === "string"
@@ -191,12 +191,12 @@ async function handleAssertDedicatedProject(token: string, projectRef: string): 
     : "";
   if (guard === "shared-project-blocked") {
     return NextResponse.json(
-      { ok: false, error: "检测到该项目包含其他业务表，已中止个人云部署。请使用新建的独立 Supabase 项目。" },
+      { ok: false, error: "檢測到該專案包含其他業務表，已中止個人雲部署。請使用新建的獨立 Supabase 專案。" },
       { status: 409 },
     );
   }
   if (guard !== "personal-cloud-safe-v2") {
-    return NextResponse.json({ ok: false, error: "无法确认目标项目为独立个人云，已中止部署。" }, { status: 502 });
+    return NextResponse.json({ ok: false, error: "無法確認目標專案為獨立個人雲，已中止部署。" }, { status: 502 });
   }
   return NextResponse.json({ ok: true });
 }
@@ -204,7 +204,7 @@ async function handleAssertDedicatedProject(token: string, projectRef: string): 
 async function handleApiKeys(token: string, projectRef: string): Promise<NextResponse> {
   const response = await managementFetch(token, `/projects/${projectRef}/api-keys?reveal=true`);
   if (!response.ok) {
-    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "读取项目密钥") }, { status: response.status });
+    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "讀取專案金鑰") }, { status: response.status });
   }
   const data = await response.json() as Array<{ name?: unknown; api_key?: unknown; type?: unknown }>;
   const rows = Array.isArray(data) ? data : [];
@@ -212,11 +212,11 @@ async function handleApiKeys(token: string, projectRef: string): Promise<NextRes
     const row = rows.find((item) => predicate(item) && typeof item.api_key === "string" && item.api_key.trim());
     return row && typeof row.api_key === "string" ? row.api_key.trim() : "";
   };
-  // 旧版项目返回 name=service_role 的 JWT key；新版密钥体系是 type=secret 的 sb_secret_ key。
+  // 舊版專案返回 name=service_role 的 JWT key；新版金鑰體系是 type=secret 的 sb_secret_ key。
   const serviceRoleKey = pick((row) => row.name === "service_role") || pick((row) => row.type === "secret");
   if (!serviceRoleKey) {
     return NextResponse.json(
-      { ok: false, error: "该项目没有可用的 service_role/secret key，请改用手动填写。" },
+      { ok: false, error: "該專案沒有可用的 service_role/secret key，請改用手動填寫。" },
       { status: 404 },
     );
   }
@@ -229,7 +229,7 @@ async function handleRunSql(token: string, projectRef: string, sql: string): Pro
     body: JSON.stringify({ query: sql, read_only: false }),
   });
   if (!response.ok) {
-    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "执行个人云初始化 SQL") }, { status: response.status });
+    return NextResponse.json({ ok: false, error: await upstreamMessage(response, "執行個人雲初始化 SQL") }, { status: response.status });
   }
   return NextResponse.json({ ok: true });
 }
@@ -239,7 +239,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     payload = await request.json() as AdminPayload;
   } catch {
-    return NextResponse.json({ ok: false, error: "请求体不是合法 JSON。" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "請求體不是合法 JSON。" }, { status: 400 });
   }
 
   const token = cleanToken(payload.token);
@@ -249,20 +249,20 @@ export async function POST(request: Request): Promise<NextResponse> {
     if (payload.action === "organizations") return await handleOrganizations(token);
     if (payload.action === "create_project") {
       const organizationSlug = cleanOrganizationSlug(payload.organizationSlug);
-      if (!organizationSlug) return NextResponse.json({ ok: false, error: "组织标识不合法。" }, { status: 400 });
+      if (!organizationSlug) return NextResponse.json({ ok: false, error: "組織標識不合法。" }, { status: 400 });
       return await handleCreateProject(token, organizationSlug, cleanRegionCode(payload.regionCode));
     }
 
     const projectRef = cleanProjectRef(payload.projectRef);
-    if (!projectRef) return NextResponse.json({ ok: false, error: "项目标识不合法。" }, { status: 400 });
+    if (!projectRef) return NextResponse.json({ ok: false, error: "專案標識不合法。" }, { status: 400 });
 
     if (payload.action === "project_status") return await handleProjectStatus(token, projectRef);
     if (payload.action === "assert_dedicated_project") return await handleAssertDedicatedProject(token, projectRef);
     if (payload.action === "api_keys") return await handleApiKeys(token, projectRef);
     if (payload.action === "run_sql") {
       const sql = typeof payload.sql === "string" ? payload.sql : "";
-      if (!sql.trim()) return NextResponse.json({ ok: false, error: "缺少要执行的 SQL。" }, { status: 400 });
-      if (sql.length > 100_000) return NextResponse.json({ ok: false, error: "SQL 过长。" }, { status: 400 });
+      if (!sql.trim()) return NextResponse.json({ ok: false, error: "缺少要執行的 SQL。" }, { status: 400 });
+      if (sql.length > 100_000) return NextResponse.json({ ok: false, error: "SQL 過長。" }, { status: 400 });
       return await handleRunSql(token, projectRef, sql);
     }
     return NextResponse.json({ ok: false, error: "未知操作。" }, { status: 400 });
@@ -271,8 +271,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({
       ok: false,
       error: [
-        "暂时无法连接 Supabase 管理接口，请检查网络后重试。",
-        detail ? `本地连接提示：${detail}` : "没有可用的连接错误详情。",
+        "暫時無法連線 Supabase 管理介面，請檢查網路後重試。",
+        detail ? `本地連線提示：${detail}` : "沒有可用的連線錯誤詳情。",
       ].join("\n"),
     }, { status: 502 });
   }

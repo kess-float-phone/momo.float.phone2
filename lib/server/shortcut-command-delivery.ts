@@ -36,8 +36,8 @@ export async function deliverShortcutCommand(
         try {
             const push = await sendPushToUser(command.user_id, {
                 type: "shortcut_command",
-                title: `运行「${command.action_name}」`,
-                body: "角色请求执行一条已授权的快捷动作，轻点开始。",
+                title: `執行「${command.action_name}」`,
+                body: "角色請求執行一條已授權的快捷動作，輕點開始。",
                 tag: command.id,
                 url: commandTicketUrl("/shortcut-run", requestUrl, command.id, command.callback_token),
                 commandId: command.id,
@@ -61,13 +61,13 @@ export async function deliverShortcutCommand(
             delivered,
             deliveryMode: "push",
             push: { sent, total, error: pushError || undefined },
-            error: delivered ? undefined : pushError || "当前账号没有可用的 Web Push 订阅。",
+            error: delivered ? undefined : pushError || "當前賬號沒有可用的 Web Push 訂閱。",
         };
     }
 
     const recipient = await getVerifiedShortcutEmailRecipient(command.user_id);
     if (!recipient) {
-        return { delivered: false, deliveryMode: "email", error: "请先验证接收邮箱。" };
+        return { delivered: false, deliveryMode: "email", error: "請先驗證接收郵箱。" };
     }
     const subject = `${shortcutEmailSubjectTag(command.action_id)} ${command.action_name}`;
     let emailError = "";
@@ -93,13 +93,13 @@ export async function deliverShortcutCommand(
             method: "PATCH",
             body: JSON.stringify(delivered
                 ? { notified_at: now, updated_at: now }
-                : { status: "failed", error: emailError || "邮件发送失败。", completed_at: now, updated_at: now }),
+                : { status: "failed", error: emailError || "郵件傳送失敗。", completed_at: now, updated_at: now }),
         },
     ).catch(() => undefined);
     return {
         delivered,
         deliveryMode: "email",
         email: { sent: delivered, subject, error: emailError || undefined },
-        error: delivered ? undefined : emailError || "邮件发送失败。",
+        error: delivered ? undefined : emailError || "郵件傳送失敗。",
     };
 }

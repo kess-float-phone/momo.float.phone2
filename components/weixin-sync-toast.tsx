@@ -1,9 +1,9 @@
 "use client";
 
-// 微信云同步 toast：weixin-cloud-sync 广播的同步事件在这里可视化。
-// 现在只有失败会广播（进度/成功提示按用户反馈撤掉了），同 id 的后续事件
-// 原地替换、text 为 null 时无声撤下。挂在桌面壳根部，停在哪个 App 都看得见。
-// 挂在顶部（状态栏下方）：常驻条放底部会挡住聊天输入栏。
+// 微信雲同步 toast：weixin-cloud-sync 廣播的同步事件在這裡視覺化。
+// 現在只有失敗會廣播（進度/成功提示按使用者反饋撤掉了），同 id 的後續事件
+// 原地替換、text 為 null 時無聲撤下。掛在桌面殼根部，停在哪個 App 都看得見。
+// 掛在頂部（狀態列下方）：常駐條放底部會擋住聊天輸入欄。
 
 import { useEffect, useRef, useState } from "react";
 import { WEIXIN_SYNC_TOAST_EVENT } from "@/lib/weixin-cloud-sync";
@@ -40,7 +40,7 @@ export function WeixinSyncToast() {
                 return [...rest, entry];
             });
             clearTimer(id);
-            // sticky 常驻到被同 id 的后续事件替换/撤下；结果条到点自动消隐
+            // sticky 常駐到被同 id 的後續事件替換/撤下；結果條到點自動消隱
             if (!entry.sticky) {
                 timersMap.set(id, setTimeout(() => remove(id), Math.max(1200, Number(detail.duration) || 2200)));
             }
@@ -70,7 +70,7 @@ export function WeixinSyncToast() {
             }}
         >
             {entries.map(entry => (
-                // wp-toast 本身是 sticky（为 App 内布局设计），此处在固定容器里改回常规流
+                // wp-toast 本身是 sticky（為 App 內佈局設計），此處在固定容器裡改回常規流
                 <div className="wp-toast" style={{ position: "static" }} key={entry.id}>
                     {entry.text}
                 </div>

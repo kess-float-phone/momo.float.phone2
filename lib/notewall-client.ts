@@ -56,7 +56,7 @@ async function fetchJson<T>(input: RequestInfo | URL, init?: RequestInit): Promi
     return await readJson<T>(response);
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
-      throw new Error("请求超时，请检查 Supabase 网络连接。");
+      throw new Error("請求超時，請檢查 Supabase 網路連線。");
     }
     throw err;
   } finally {
@@ -66,7 +66,7 @@ async function fetchJson<T>(input: RequestInfo | URL, init?: RequestInit): Promi
 
 export async function fetchNoteWall(): Promise<{ board: NoteWallBoard; notes: NoteWallNote[] }> {
   const data = await fetchJson<NoteWallListResponse>("/api/notewall/notes", { cache: "no-store" });
-  if (!data.board || !data.notes) throw new Error(data.error || "便签墙数据为空");
+  if (!data.board || !data.notes) throw new Error(data.error || "便籤牆資料為空");
   return { board: data.board, notes: data.notes };
 }
 
@@ -76,7 +76,7 @@ export async function createNoteWallNote(input: NoteWallNoteInput): Promise<Note
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  if (!data.note) throw new Error(data.error || "便签创建失败");
+  if (!data.note) throw new Error(data.error || "便籤建立失敗");
   return data.note;
 }
 
@@ -86,7 +86,7 @@ export async function updateNoteWallNote(input: NoteWallNotePatch): Promise<Note
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  if (!data.note) throw new Error(data.error || "便签更新失败");
+  if (!data.note) throw new Error(data.error || "便籤更新失敗");
   return data.note;
 }
 
@@ -121,7 +121,7 @@ export async function createNoteWallComment(input: NoteWallCommentInput): Promis
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  if (!data.comment) throw new Error(data.error || "评论创建失败");
+  if (!data.comment) throw new Error(data.error || "評論建立失敗");
   return data.comment;
 }
 

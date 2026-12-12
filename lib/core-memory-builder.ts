@@ -43,12 +43,12 @@ export async function runCoreMemoryPipeline(
     const allLongTermEntries = await loadMemoryEntriesByType(characterId, "long_term");
 
     if (allLongTermEntries.length === 0) {
-        return { success: false, error: "没有可用于总结核心记忆的长期记忆" };
+        return { success: false, error: "沒有可用於總結核心記憶的長期記憶" };
     }
 
     const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
     if (!apiConfig) {
-        return { success: false, error: "未配置记忆总结 API（请在绑定配置 → 辅助API绑定中设置）" };
+        return { success: false, error: "未配置記憶總結 API（請在繫結配置 → 輔助API繫結中設定）" };
     }
 
     const afterTimestamp = options?.force ? undefined : (getLastCoreSummarizedTimestamp(characterId) ?? undefined);
@@ -67,11 +67,11 @@ export async function runCoreMemoryPipeline(
 
     if (entries.length === 0) {
         if (!options?.force) resetCoreMemoryCounter(characterId);
-        return { success: false, error: "没有新的长期记忆需要总结" };
+        return { success: false, error: "沒有新的長期記憶需要總結" };
     }
 
     const formatted = formatCoreTimelineForSummarization(entries);
-    if (!formatted) return { success: false, error: "格式化核心记忆数据失败" };
+    if (!formatted) return { success: false, error: "格式化核心記憶資料失敗" };
 
     const { eventsText, earliest, latest } = formatted;
     const promptTemplate = config.coreMemoryPrompt?.trim() || DEFAULT_CORE_MEMORY_PROMPT;
@@ -89,15 +89,15 @@ export async function runCoreMemoryPipeline(
     );
 
     if (!result.content) {
-        return { success: false, error: result.error || "核心记忆总结失败" };
+        return { success: false, error: result.error || "核心記憶總結失敗" };
     }
     if (result.wasTruncated) {
-        return { success: false, error: "核心记忆总结结果疑似被截断，已取消入库，请稍后重试" };
+        return { success: false, error: "核心記憶總結結果疑似被截斷，已取消入庫，請稍後重試" };
     }
 
     const summary = result.content.trim();
     if (!summary) {
-        return { success: false, error: "核心记忆总结结果为空" };
+        return { success: false, error: "核心記憶總結結果為空" };
     }
 
     const now = new Date().toISOString();

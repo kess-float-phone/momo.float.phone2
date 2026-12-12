@@ -4,15 +4,15 @@ import { useMemo } from "react";
 import { extractCssImports, scopeSessionCSS } from "@/lib/css-scoper";
 
 /**
- * 会话自定义 CSS 注入器。
+ * 會話自定義 CSS 注入器。
  *
- * 把用户 CSS 里的 @import（多为 Google Fonts）抽成独立的 <link rel="stylesheet">，
- * 其余规则加作用域后走内联 <style>。@import 若留在 <style> 里，iOS WebKit 在其
- * 加载/重试期间会挂起整张样式表，网络不通时页面会在有 CSS/无 CSS 之间反复闪烁
- * （剧情模式拉到顶/底时最明显）。
+ * 把使用者 CSS 裡的 @import（多為 Google Fonts）抽成獨立的 <link rel="stylesheet">，
+ * 其餘規則加作用域後走內聯 <style>。@import 若留在 <style> 裡，iOS WebKit 在其
+ * 載入/重試期間會掛起整張樣式表，網路不通時頁面會在有 CSS/無 CSS 之間反覆閃爍
+ * （劇情模式拉到頂/底時最明顯）。
  *
- * <link> 带 precedence 属性由 React 19 提升进 <head> 并按 href 去重，跨重渲染
- * 保持稳定；字体加载失败只缺字体，不影响其余自定义样式。
+ * <link> 帶 precedence 屬性由 React 19 提升進 <head> 並按 href 去重，跨重渲染
+ * 保持穩定；字型載入失敗只缺字型，不影響其餘自定義樣式。
  */
 export function SessionCustomCSS({ css, scope }: { css: string; scope: string }) {
     const { imports, body } = useMemo(() => {

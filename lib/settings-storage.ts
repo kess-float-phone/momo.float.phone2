@@ -225,7 +225,7 @@ export function resetBuiltinPreset(): void {
     savePresets(presets);
 }
 
-/** 把采样参数规整到 2 位小数，保留 undefined（泛型保持原字段的可选性）。 */
+/** 把取樣引數規整到 2 位小數，保留 undefined（泛型保持原欄位的可選性）。 */
 function round2<T extends number | undefined>(value: T): T {
     return (typeof value === "number" && Number.isFinite(value) ? Math.round(value * 100) / 100 : value) as T;
 }
@@ -234,8 +234,8 @@ function stripDeprecatedPresetFields(preset: PresetConfig & { fold_tags?: unknow
     const { fold_tags: _foldTags, ...rest } = preset;
     return {
         ...rest,
-        // 采样浮点参数规整为 2 位小数：滑块 step="any" 会产生 1.7000000000000002 这类长浮点，
-        // 这里在加载时一并清洗老数据（loadPresets 的 shouldPersistCleanup 会自动回写）。
+        // 取樣浮點引數規整為 2 位小數：滑塊 step="any" 會產生 1.7000000000000002 這類長浮點，
+        // 這裡在載入時一併清洗老資料（loadPresets 的 shouldPersistCleanup 會自動回寫）。
         temperature: round2(rest.temperature),
         top_p: round2(rest.top_p),
         min_p: round2(rest.min_p),
@@ -244,8 +244,8 @@ function stripDeprecatedPresetFields(preset: PresetConfig & { fold_tags?: unknow
         frequency_penalty: round2(rest.frequency_penalty),
         presence_penalty: round2(rest.presence_penalty),
         prompts: rest.prompts.map(({ injection_order: _injectionOrder, ...prompt }) => normalizePresetPromptScope(prompt)),
-        // 老数据里可能只有 prompts 没有 prompt_order（早期新建/导入的预设）。
-        // 这里按数组顺序补齐：界面和组装器从此读的是同一份顺序表。
+        // 老資料裡可能只有 prompts 沒有 prompt_order（早期新建/匯入的預設）。
+        // 這裡按陣列順序補齊：介面和組裝器從此讀的是同一份順序表。
         prompt_order: rest.prompt_order?.length
             ? rest.prompt_order
             : rest.prompts.map(p => ({ identifier: p.identifier, enabled: p.enabled })),
@@ -271,8 +271,8 @@ function normalizePresetPromptScope(prompt: Prompt): Prompt {
 export function savePresets(presets: PresetConfig[]): void {
     if (typeof window === "undefined") return;
     writePresetsCache(presets.map(stripDeprecatedPresetFields));
-    // 统一变更通知：预设管理器直接编辑保存此前不发事件，挂载中的聊天页（流式预览
-    // 标签配置等）拿不到新配置，最终清洗按新预设、预览按旧预设。监听方刷新是幂等的。
+    // 統一變更通知：預設管理器直接編輯儲存此前不發事件，掛載中的聊天頁（流式預覽
+    // 標籤配置等）拿不到新配置，最終清洗按新預設、預覽按舊預設。監聽方重新整理是冪等的。
     window.dispatchEvent(new CustomEvent("settings-presets-updated"));
 }
 
@@ -304,12 +304,12 @@ export function createPreset(name: string): PresetConfig {
         openai_max_context: 100000,
         story_summary_tag: "summary",
         prompts: [],
-        // 新建预设从第一天起就带上顺序表，避免出现「有条目但没有 order」的中间态
+        // 新建預設從第一天起就帶上順序表，避免出現「有條目但沒有 order」的中間態
         prompt_order: [],
     };
 }
 
-export function parsePresetFromJson(text: string, fallbackName: string = "导入的预设"): PresetConfig | null {
+export function parsePresetFromJson(text: string, fallbackName: string = "匯入的預設"): PresetConfig | null {
     try {
         const obj = JSON.parse(text);
         if (!obj || typeof obj !== "object") return null;
@@ -350,7 +350,7 @@ export function parsePresetFromJson(text: string, fallbackName: string = "导入
         if (typeof obj.scenario_format === "string") preset.scenario_format = obj.scenario_format;
         if (typeof obj.personality_format === "string") preset.personality_format = obj.personality_format;
         if (typeof obj.story_summary_tag === "string") preset.story_summary_tag = obj.story_summary_tag;
-        // 思维链标签解析与剔除文本（导出走整对象展开，导入这里必须逐项接住，否则配置静默丢失）
+        // 思維鏈標籤解析與剔除文本（匯出走整物件展開，匯入這裡必須逐項接住，否則配置靜默丟失）
         if (typeof obj.thinking_tag === "string") preset.thinking_tag = obj.thinking_tag;
         if (typeof obj.online_thinking_tag === "string") preset.online_thinking_tag = obj.online_thinking_tag;
         if (typeof obj.online_thinking_enabled === "boolean") preset.online_thinking_enabled = obj.online_thinking_enabled;
@@ -395,8 +395,8 @@ export function parsePresetFromJson(text: string, fallbackName: string = "导入
             }
         }
 
-        // 导入的 JSON 没带顺序表时，按 prompts 数组顺序补一份，
-        // 保证界面看到的顺序和组装时用的顺序永远是同一份。
+        // 匯入的 JSON 沒帶順序表時，按 prompts 陣列順序補一份，
+        // 保證介面看到的順序和組裝時用的順序永遠是同一份。
         if (!preset.prompt_order?.length && preset.prompts.length > 0) {
             preset.prompt_order = preset.prompts.map(p => ({ identifier: p.identifier, enabled: p.enabled }));
         }
@@ -467,7 +467,7 @@ export function parseWorldBookFromJson(text: string): WorldBookConfig | null {
 
         if (isUnsupportedWorldBookFormat(obj)) throw new Error(UNSUPPORTED_IMPORT_FORMAT);
 
-        const wb = createWorldBook(obj.name || "导入的世界书");
+        const wb = createWorldBook(obj.name || "匯入的世界書");
         if (Array.isArray(obj.entries)) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const parsedEntries = obj.entries.map((e: any) => parseWorldBookEntry(e));
@@ -544,7 +544,7 @@ export function createRegexGroup(name: string): RegexConfig {
     };
 }
 
-export function parseRegexFromJson(text: string, fallbackName: string = "导入的正则组"): RegexConfig | null {
+export function parseRegexFromJson(text: string, fallbackName: string = "匯入的正則組"): RegexConfig | null {
     try {
         const obj = JSON.parse(text);
         if (!obj) return null;
@@ -565,7 +565,7 @@ export function parseRegexFromJson(text: string, fallbackName: string = "导入�
 
         // Determine group name: JSON name > filename > first rule's scriptName > default
         const groupName = obj.name || obj.scriptName || fallbackName
-            || (rulesArray[0]?.scriptName ? String(rulesArray[0].scriptName) : "导入的正则组");
+            || (rulesArray[0]?.scriptName ? String(rulesArray[0].scriptName) : "匯入的正則組");
 
         const group = createRegexGroup(groupName);
         if (obj.description) group.description = String(obj.description);
@@ -588,7 +588,7 @@ export function parseRegexFromJson(text: string, fallbackName: string = "导入�
 
             return {
                 id: r.id || generateId("regex-rule"),
-                scriptName: String(r.scriptName || r.name || "未命名规则"),
+                scriptName: String(r.scriptName || r.name || "未命名規則"),
                 findRegex: String(r.findRegex || r.regex || ""),
                 replaceString: String(r.replaceString || r.replace || ""),
                 tags: normalizeRegexRuleTags(r.tags),
@@ -670,7 +670,7 @@ export function saveVoiceConfigs(configs: VoiceApiConfig[]): void {
 
 export const DEFAULT_NOVELAI_PRESET: import("./settings-types").NovelAiPreset = {
     id: "preset_default_anime",
-    name: "默认动漫预设",
+    name: "預設動漫預設",
     model: NOVELAI_DEFAULT_MODEL,
     resolution: NOVELAI_DEFAULT_RESOLUTION,
     steps: NOVELAI_DEFAULT_STEPS,
@@ -714,7 +714,7 @@ export const DEFAULT_IMAGE_GENERATION_SETTINGS: ImageGenerationSettings = {
 function normalizeNovelAiPreset(preset: Partial<import("./settings-types").NovelAiPreset> | null | undefined, index: number): import("./settings-types").NovelAiPreset {
     return {
         id: typeof preset?.id === "string" && preset.id.trim() ? preset.id.trim() : `preset_nai_${Date.now()}_${index}`,
-        name: typeof preset?.name === "string" && preset.name.trim() ? preset.name.trim() : `预设 ${index + 1}`,
+        name: typeof preset?.name === "string" && preset.name.trim() ? preset.name.trim() : `預設 ${index + 1}`,
         model: normalizeNovelAiModel(preset?.model),
         resolution: normalizeNovelAiResolution(preset?.resolution),
         steps: normalizeNovelAiSteps(preset?.steps),
@@ -732,7 +732,7 @@ function normalizeNovelAiPreset(preset: Partial<import("./settings-types").Novel
 function normalizeOpenAiPreset(preset: Partial<OpenAiImagePreset> | null | undefined, index: number): OpenAiImagePreset {
     return {
         id: typeof preset?.id === "string" && preset.id.trim() ? preset.id.trim() : `preset_openai_${Date.now()}_${index}`,
-        name: typeof preset?.name === "string" && preset.name.trim() ? preset.name.trim() : "默认方案",
+        name: typeof preset?.name === "string" && preset.name.trim() ? preset.name.trim() : "預設方案",
         requestMode: preset?.requestMode === "server" || preset?.requestMode === "direct" ? preset.requestMode : DEFAULT_IMAGE_GENERATION_SETTINGS.requestMode,
         apiKey: typeof preset?.apiKey === "string" ? preset.apiKey : "",
         baseUrl: typeof preset?.baseUrl === "string" ? preset.baseUrl : DEFAULT_IMAGE_GENERATION_SETTINGS.baseUrl,
@@ -787,7 +787,7 @@ function normalizeImageGenerationSettings(settings: Partial<ImageGenerationSetti
         ? rawOpenAiPresets.map((preset, index) => normalizeOpenAiPreset(preset, index))
         : [normalizeOpenAiPreset({
             id: "preset_openai_default",
-            name: "默认方案",
+            name: "預設方案",
             requestMode,
             apiKey: settings?.apiKey,
             baseUrl: settings?.baseUrl,
@@ -932,11 +932,11 @@ export function saveBindingConfig(config: BindingConfig, notify: boolean = true)
 }
 
 /**
- * 全局默认绑定「所见即所得」：文本、生图、预设、用户身份不再有"未设置"态。
- * 未设置（或指向已删除对象）时，把实际兜底值写进存储——API=第一个配置、
- * 预设=内置预设、身份=列表第一条——让绑定界面显示的就是实际生效的，
- * 消灭"没绑却悄悄用了第一个"的静默兜底（多身份用户曾因此身份错乱进记忆）。
- * 列表为空的项保持缺省。应用启动和绑定界面加载时各跑一次即可，不在热路径调用。
+ * 全域性預設繫結「所見即所得」：文本、生圖、預設、使用者身份不再有"未設定"態。
+ * 未設定（或指向已刪除物件）時，把實際兜底值寫進儲存——API=第一個配置、
+ * 預設=內建預設、身份=列表第一條——讓繫結介面顯示的就是實際生效的，
+ * 消滅"沒綁卻悄悄用了第一個"的靜默兜底（多身份使用者曾因此身份錯亂進記憶）。
+ * 列表為空的項保持預設。應用啟動和繫結介面載入時各跑一次即可，不在熱路徑呼叫。
  */
 export function ensureGlobalBindingDefaults(): void {
     if (typeof window === "undefined") return;
@@ -970,8 +970,8 @@ export function ensureGlobalBindingDefaults(): void {
 }
 
 /**
- * 删除 API 配置后清理绑定里的悬空引用。
- * 不清理的话，指向已删除配置的绑定会让配置解析抛错（剧情模式曾因此整页白屏）。
+ * 刪除 API 配置後清理繫結裡的懸空引用。
+ * 不清理的話，指向已刪除配置的繫結會讓配置解析拋錯（劇情模式曾因此整頁白屏）。
  */
 export function removeApiConfigReferences(apiConfigId: string): void {
     const config = loadBindingConfig();
@@ -1065,7 +1065,7 @@ export function resolveBinding(
         if (slot.regexIds && slot.regexIds.length > 0) resolved.regexIds = [...slot.regexIds];
     };
 
-    // APP 默认高于全局默认；即使没有角色（例如群聊），也必须生效。
+    // APP 預設高於全域性預設；即使沒有角色（例如群聊），也必須生效。
     if (appId && config.appDefaults?.[appId]) {
         applySlot(config.appDefaults[appId]!, false);
     }
@@ -1078,7 +1078,7 @@ export function resolveBinding(
         applySlot(charBinding.defaults);
     }
 
-    // 角色的专属 APP 覆盖是最精确的一层，优先级最高。
+    // 角色的專屬 APP 覆蓋是最精確的一層，優先順序最高。
     if (appId && charBinding?.appOverrides[appId]) {
         applySlot(charBinding.appOverrides[appId]!, false);
     }
@@ -1119,27 +1119,27 @@ type LegacyOverride = {
 // --- Follow-up Config ──────────────────────────────────────────
 
 export type FollowUpConfig = {
-    prompt: string;              // 追发提示词，支持 {{count}} {{delay}} 占位符
-    anxietyThreshold: number;    // 触发阈值（默认 50，0-100）
-    anxietyFieldName: string;    // 状态值字段名（默认 "焦虑值"）
-    anxietyMinDelay: number;     // 最短延迟 秒（焦虑=100 时，默认 15）
-    anxietyMaxDelay: number;     // 最长延迟 秒（焦虑=阈值时，默认 180）
+    prompt: string;              // 追發提示詞，支援 {{count}} {{delay}} 佔位符
+    anxietyThreshold: number;    // 觸發閾值（預設 50，0-100）
+    anxietyFieldName: string;    // 狀態值欄位名（預設 "焦慮值"）
+    anxietyMinDelay: number;     // 最短延遲 秒（焦慮=100 時，預設 15）
+    anxietyMaxDelay: number;     // 最長延遲 秒（焦慮=閾值時，預設 180）
 };
 
 export type ChatSendConfig = {
-    multiSendGapMs: number;      // 连续多发消息间隙（毫秒）
+    multiSendGapMs: number;      // 連續多發訊息間隙（毫秒）
 };
 
-const DEFAULT_FOLLOW_UP_PROMPT = `你已经在未收到{{user}}回复的情况下主动发送了{{count}}条消息。距你上次发消息已过{{delay}}秒。请根据{{char}}的性格决定是静默还是继续发消息。
-如果继续发消息，内容应该自然，遵循chat_output_format的格式，不要重复之前说过的话。
-如果决定静默，只输出状态值和内心想法，不输出任何聊天消息。`;
+const DEFAULT_FOLLOW_UP_PROMPT = `你已經在未收到{{user}}回覆的情況下主動傳送了{{count}}條訊息。距你上次發訊息已過{{delay}}秒。請根據{{char}}的性格決定是靜默還是繼續發訊息。
+如果繼續發訊息，內容應該自然，遵循chat_output_format的格式，不要重複之前說過的話。
+如果決定靜默，只輸出狀態值和內心想法，不輸出任何聊天訊息。`;
 
 
 export function getDefaultFollowUpConfig(): FollowUpConfig {
     return {
         prompt: DEFAULT_FOLLOW_UP_PROMPT,
         anxietyThreshold: 50,
-        anxietyFieldName: "焦虑值",
+        anxietyFieldName: "焦慮值",
         anxietyMinDelay: 15,
         anxietyMaxDelay: 180,
     };

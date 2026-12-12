@@ -1,8 +1,8 @@
 "use client";
 
-// 画布拉线的两个纸片风弹窗：
-// RelationLinkDialog —— 点照片A→照片B后输入关系标签
-// RelationPairSheet —— 点线上标签，逐条查看/删除两人之间的关系
+// 畫布拉線的兩個紙片風彈窗：
+// RelationLinkDialog —— 點照片A→照片B後輸入關係標籤
+// RelationPairSheet —— 點線上標籤，逐條檢視/刪除兩人之間的關係
 
 import { useState } from "react";
 import type { CharacterWorldRelation } from "@/lib/character-world-storage";
@@ -39,12 +39,12 @@ export function RelationLinkDialog({
           value={label}
           onChange={e => setLabel(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter") submit(); }}
-          placeholder="如：哥哥 / 宿敌 / 上司"
+          placeholder="如：哥哥 / 宿敵 / 上司"
         />
         <div className="wt-paper-actions">
           <button type="button" className="wt-btn" onClick={onCancel}>取消</button>
           <span className="wt-paper-spacer" />
-          <button type="button" className="wt-btn wt-btn-primary" disabled={!label.trim()} onClick={submit}>牵线</button>
+          <button type="button" className="wt-btn wt-btn-primary" disabled={!label.trim()} onClick={submit}>牽線</button>
         </div>
       </div>
     </div>
@@ -57,7 +57,7 @@ export function RelationPairSheet({
   onDelete,
   onClose,
 }: {
-  /** 这对角色之间的全部关系（两个方向都算） */
+  /** 這對角色之間的全部關係（兩個方向都算） */
   relations: CharacterWorldRelation[];
   nameById: Map<string, string>;
   onDelete: (relationId: string) => void;
@@ -69,7 +69,7 @@ export function RelationPairSheet({
         <div className="wt-paper-tape" aria-hidden />
         <div className="wt-paper-kicker">RELATIONS</div>
         {relations.length === 0 ? (
-          <p className="wt-paper-hint">这两人之间已经没有关系线了。</p>
+          <p className="wt-paper-hint">這兩人之間已經沒有關係線了。</p>
         ) : (
           <ul className="wt-relation-list">
             {relations.map(relation => (
@@ -83,9 +83,9 @@ export function RelationPairSheet({
                   type="button"
                   className="wt-btn wt-btn-danger wt-btn-small"
                   onClick={() => onDelete(relation.id)}
-                  aria-label="删除这条关系"
+                  aria-label="刪除這條關係"
                 >
-                  剪断
+                  剪斷
                 </button>
               </li>
             ))}

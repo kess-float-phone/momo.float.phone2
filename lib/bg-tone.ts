@@ -84,7 +84,7 @@ function firstGradientColor(backgroundImage: string): CssColor | null {
   return gradient ? parseCssColor(gradient) : null;
 }
 
-/** 采样图片上部 40% 区域（状态栏所在位置）的平均颜色。 */
+/** 取樣圖片上部 40% 區域（狀態列所在位置）的平均顏色。 */
 function sampleImageColor(url: string): Promise<RgbColor | null> {
   return new Promise((resolve) => {
     const img = new Image();
@@ -123,15 +123,15 @@ function sampleImageColor(url: string): Promise<RgbColor | null> {
   });
 }
 
-/** 保留亮度检测 API，供旧调用方使用。 */
+/** 保留亮度檢測 API，供舊呼叫方使用。 */
 export async function detectImageBrightness(url: string): Promise<"light" | "dark"> {
   const color = await sampleImageColor(url);
   return colorBrightness(color || { r: 248, g: 247, b: 242 }) < 128 ? "dark" : "light";
 }
 
 /**
- * 检测任意 DOM 元素的视觉背景颜色。
- * 依次检查 background-image（URL）和 background-color。
+ * 檢測任意 DOM 元素的視覺背景顏色。
+ * 依次檢查 background-image（URL）和 background-color。
  */
 async function detectElementColor(el: HTMLElement): Promise<RgbColor | null> {
   const style = getComputedStyle(el);
@@ -140,55 +140,55 @@ async function detectElementColor(el: HTMLElement): Promise<RgbColor | null> {
     ? composite(backgroundColor, { r: 255, g: 255, b: 255 })
     : null;
 
-  // 1. 优先检测背景图片
+  // 1. 優先檢測背景圖片
   const bgImage = style.backgroundImage;
   const imageUrl = firstBackgroundImageUrl(bgImage);
   if (imageUrl) {
     const sampled = await sampleImageColor(imageUrl);
     if (sampled) {
-      // 主题壁纸使用白色 linear-gradient 作为透明度蒙层，合成后才是屏幕实际颜色。
+      // 主題桌布使用白色 linear-gradient 作為透明度蒙層，合成後才是螢幕實際顏色。
       const overlay = firstGradientColor(bgImage);
       return overlay ? composite(overlay, sampled) : sampled;
     }
   }
 
-  // 2. 纯 CSS 渐变没有 URL，用首个渐变色与底色合成近似顶部主色。
+  // 2. 純 CSS 漸變沒有 URL，用首個漸變色與底色合成近似頂部主色。
   const gradient = firstGradientColor(bgImage);
   if (gradient) return composite(gradient, solidBackground || { r: 255, g: 255, b: 255 });
 
-  // 3. 检测背景色
+  // 3. 檢測背景色
   if (solidBackground) return solidBackground;
 
   return null;
 }
 
-/** 检测任意 DOM 元素的视觉背景亮度。 */
+/** 檢測任意 DOM 元素的視覺背景亮度。 */
 export async function detectElementTone(el: HTMLElement): Promise<"light" | "dark"> {
   const color = await detectElementColor(el);
   return colorBrightness(color || { r: 248, g: 247, b: 242 }) < 128 ? "dark" : "light";
 }
 
 /**
- * 按优先级查找当前可见的背景元素。
- * 更具体的（如聊天室）优先于更通用的（如 app 外壳）。
+ * 按優先順序查詢當前可見的背景元素。
+ * 更具體的（如聊天室）優先於更通用的（如 app 外殼）。
  */
 function findBgElements(shell: HTMLElement, activeApp: string | null): HTMLElement[] {
   if (!activeApp) {
-    // 主页 → 壁纸
+    // 主頁 → 桌布
     const wallpaper = shell.querySelector(".phone-wallpaper") as HTMLElement | null;
     return wallpaper ? [wallpaper] : [];
   }
 
-  // 按优先级：具体子页面 > app 容器 > workspace 兜底
+  // 按優先順序：具體子頁面 > app 容器 > workspace 兜底
   const selectors = [
-    '[class*="session-"]',        // 聊天室（z-20，最上层）
+    '[class*="session-"]',        // 聊天室（z-20，最上層）
     '.qa-app-shell',               // 工坊
-    '.reading-app-surface',        // 阅读书架/阅读器（暖黄色背景）
-    '.page-body',                  // 页面内容底色（page-shell 自身通常透明）
-    '.page-shell',                // 设置/外观/资源库
+    '.reading-app-surface',        // 閱讀書架/閱讀器（暖黃色背景）
+    '.page-body',                  // 頁面內容底色（page-shell 自身通常透明）
+    '.page-shell',                // 設定/外觀/資源庫
     '[class*="char-page"]',       // 角色管理
-    '.chat-app',                  // 聊天 app 容器（联系人/会话列表）
-    '.phone-app-pane > *',        // 任何 app 最外层容器（改进 fallback）
+    '.chat-app',                  // 聊天 app 容器（聯絡人/會話列表）
+    '.phone-app-pane > *',        // 任何 app 最外層容器（改進 fallback）
   ];
 
   const found: HTMLElement[] = [];
@@ -206,8 +206,8 @@ function findBgElements(shell: HTMLElement, activeApp: string | null): HTMLEleme
 let latestToneUpdate = 0;
 
 /**
- * 检测当前可见背景的亮度并设置 --status-bar-color。
- * 由 desktop-shell 在 app 切换和 DOM 变化时调用。
+ * 檢測當前可見背景的亮度並設定 --status-bar-color。
+ * 由 desktop-shell 在 app 切換和 DOM 變化時呼叫。
  */
 export async function updateStatusBarTone(shell: HTMLElement, activeApp: string | null) {
   const updateId = ++latestToneUpdate;

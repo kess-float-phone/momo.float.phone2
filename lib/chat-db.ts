@@ -47,14 +47,14 @@ export async function initChatDb(): Promise<{
     const alreadyMigrated = window.localStorage.getItem(LS_MIGRATED_FLAG);
 
     if (!alreadyMigrated) {
-        // ── 防误清防线 ──────────────────────────────────────────
-        // 迁移标记在易失的 localStorage，真实数据在更持久的 IndexedDB。标记可能
-        // 单独消失（清「缓存」、隐私工具、配额逐出）。这里任何一步出错（包括
-        // localStorage 配额满导致 setItem 抛错）都绝不允许落入下方「全新安装」的
-        // 迁移分支——那个分支会把空的 localStorage 当成真数据返回并删掉旧键，
-        // 水合后的第一次全量保存（dbReplaceSessions = clear + put）就会把
-        // IndexedDB 里的真实会话/联系人整表清掉，也就是「小手机全部变成初始
-        // 状态」的事故。
+        // ── 防誤清防線 ──────────────────────────────────────────
+        // 遷移標記在易失的 localStorage，真實資料在更持久的 IndexedDB。標記可能
+        // 單獨消失（清「快取」、隱私工具、配額逐出）。這裡任何一步出錯（包括
+        // localStorage 配額滿導致 setItem 拋錯）都絕不允許落入下方「全新安裝」的
+        // 遷移分支——那個分支會把空的 localStorage 當成真資料返回並刪掉舊鍵，
+        // 水合後的第一次全量儲存（dbReplaceSessions = clear + put）就會把
+        // IndexedDB 裡的真實會話/聯絡人整表清掉，也就是「小手機全部變成初始
+        // 狀態」的事故。
         let indexedDbHasData = false;
         try {
             const existingCount =
@@ -63,18 +63,18 @@ export async function initChatDb(): Promise<{
                 (await chatDb.contacts.count());
             indexedDbHasData = existingCount > 0;
         } catch (err) {
-            // 探测失败（被占用/配额/瞬时错误）≠ 空库：改走带重试的 IndexedDB
-            // 直读；仍失败就抛错保持「未水合」状态——所有写路径会自动退化为
-            // 只增不改（见 chat-storage.ts），宁可见空也不能用空数据覆盖真库。
+            // 探測失敗（被佔用/配額/瞬時錯誤）≠ 空庫：改走帶重試的 IndexedDB
+            // 直讀；仍失敗就拋錯保持「未水合」狀態——所有寫路徑會自動退化為
+            // 只增不改（見 chat-storage.ts），寧可見空也不能用空資料覆蓋真庫。
             console.warn("[ChatDB] Pre-migration IndexedDB check failed; recovering directly:", err);
             const recovered = await loadFromIndexedDbWithRetries();
             if (recovered) {
                 markMigrated();
                 return recovered;
             }
-            throw new Error(`[ChatDB] 无法读取本地聊天数据库（${
+            throw new Error(`[ChatDB] 無法讀取本地聊天資料庫（${
                 err instanceof Error ? err.message : String(err)
-            }），已保持未水合状态以避免覆盖真实数据`);
+            }），已保持未水合狀態以避免覆蓋真實資料`);
         }
 
         if (indexedDbHasData) {
@@ -83,8 +83,8 @@ export async function initChatDb(): Promise<{
                 chatDb.sessions.toArray(),
                 chatDb.contacts.toArray(),
             ]);
-            // 标记写失败（localStorage 配额满）只是性能问题，绝不能连带
-            // 丢弃已读出的 IndexedDB 数据。
+            // 標記寫失敗（localStorage 配額滿）只是效能問題，絕不能連帶
+            // 丟棄已讀出的 IndexedDB 資料。
             markMigrated();
             console.log(`[ChatDB] Migration flag missing but IndexedDB has data; reusing it: ${messages.length} messages, ${sessions.length} sessions, ${contacts.length} contacts`);
             return { messages, sessions, contacts };
@@ -137,7 +137,7 @@ export async function initChatDb(): Promise<{
     return loaded;
 }
 
-/** 写迁移标记；失败（如 localStorage 配额满）只是性能问题，不应升级成数据事故。 */
+/** 寫遷移標記；失敗（如 localStorage 配額滿）只是效能問題，不應升級成資料事故。 */
 function markMigrated(): void {
     try {
         window.localStorage.setItem(LS_MIGRATED_FLAG, "1");
@@ -146,7 +146,7 @@ function markMigrated(): void {
     }
 }
 
-/** 从 IndexedDB 读取全部数据，失败重试最多 3 次；全部失败返回 null（由调用方决定是否抛错）。 */
+/** 從 IndexedDB 讀取全部資料，失敗重試最多 3 次；全部失敗返回 null（由呼叫方決定是否拋錯）。 */
 async function loadFromIndexedDbWithRetries(): Promise<{
     messages: ChatMessage[];
     sessions: ChatSession[];
@@ -189,9 +189,9 @@ export function dbPutMessages(msgs: ChatMessage[]): void {
     chatDb.messages.bulkPut(msgs).catch(err => console.warn("[ChatDB] bulkPut messages failed:", err));
 }
 
-// 可等待、错误上抛、分块提交的批量写入。导入聊天记录这类大批量落库必须
-// 感知真实结果（配额满/写入失败要能反馈给用户），且分块避免巨型单事务
-// 卡死主线程；每块之间自然让出事件循环，页面保持可响应。
+// 可等待、錯誤上拋、分塊提交的批次寫入。匯入聊天記錄這類大批次落庫必須
+// 感知真實結果（配額滿/寫入失敗要能反饋給使用者），且分塊避免巨型單事務
+// 卡死主執行緒；每塊之間自然讓出事件迴圈，頁面保持可響應。
 const DB_BULK_PUT_CHUNK = 2000;
 export async function dbBulkPutMessages(msgs: ChatMessage[]): Promise<void> {
     if (msgs.length === 0) return;

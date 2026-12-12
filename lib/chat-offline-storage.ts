@@ -13,9 +13,9 @@ export type ChatOfflineTurn = {
     summary: string;
     summaryTag: string;
     rawText?: string;
-    reasoningText?: string; // 模型思维链（reasoning/CoT）内容
-    thinkingText?: string; // 预设格式 <thinking> 标签解析出的思维链（展示优先于 reasoningText）
-    thinkingTag?: string; // 实际用于提取思维链的标签名（preset.thinking_tag 或默认 thinking）
+    reasoningText?: string; // 模型思維鏈（reasoning/CoT）內容
+    thinkingText?: string; // 預設格式 <thinking> 標籤解析出的思維鏈（展示優先於 reasoningText）
+    thinkingTag?: string; // 實際用於提取思維鏈的標籤名（preset.thinking_tag 或預設 thinking）
     createdAt: string;
 };
 
@@ -32,8 +32,8 @@ export type ParsedOfflineResponse = {
     content: string;
     summary: string;
     summaryTag: string;
-    thinking?: string; // 预设格式 <thinking> 标签内容（与模型 API 原生 reasoning 无关）
-    thinkingTag?: string; // 实际用于提取思维链的标签名
+    thinking?: string; // 預設格式 <thinking> 標籤內容（與模型 API 原生 reasoning 無關）
+    thinkingTag?: string; // 實際用於提取思維鏈的標籤名
 };
 
 function storageKey(sessionId: string): string {
@@ -218,8 +218,8 @@ function stripXmlField(rawText: string, tag: string): string {
     return rawText.replace(new RegExp(`<${escaped}>[\\s\\S]*?</${escaped}>`, "gi"), "").trim();
 }
 
-/** 从原始输出中提取指定标签包裹的思维链（仅当预设开启标签解析时调用）。
- *  默认标签 thinking 时兼容 thought / think（DeepSeek R1 系模型输出 <think>）。 */
+/** 從原始輸出中提取指定標籤包裹的思維鏈（僅當預設開啟標籤解析時呼叫）。
+ *  預設標籤 thinking 時相容 thought / think（DeepSeek R1 系模型輸出 <think>）。 */
 export function extractThinkingTag(rawText: string, tag?: string): string {
     const effective = (tag || "thinking").trim() || "thinking";
     const tags = effective === "thinking" ? ["thinking", "thought", "think"] : [effective];
@@ -232,7 +232,7 @@ export function parseOfflineResponse(rawText: string, summaryTag: string): Parse
     const summary = extractXmlField(trimmed, [effectiveSummaryTag, "summary"]);
     let content = extractXmlField(trimmed, ["content"]);
     if (!content) {
-        // 无 <content> 标签时回退到剥掉摘要标签后的全文
+        // 無 <content> 標籤時回退到剝掉摘要標籤後的全文
         content = stripXmlField(stripXmlField(trimmed, effectiveSummaryTag), "summary");
     }
     return {
@@ -243,9 +243,9 @@ export function parseOfflineResponse(rawText: string, summaryTag: string): Parse
     };
 }
 
-// ── 聊天列表用：最后一条线下记录 ─────────────────────────────
-// 聊天列表在每次渲染时都会逐会话读取，这里按原始 JSON 串缓存解析结果，
-// 避免把整段线下记录反复 parse。
+// ── 聊天列表用：最後一條線下記錄 ─────────────────────────────
+// 聊天列表在每次渲染時都會逐會話讀取，這裡按原始 JSON 串快取解析結果，
+// 避免把整段線下記錄反覆 parse。
 const lastTurnCache = new Map<string, { raw: string; turn: ChatOfflineTurn | null }>();
 
 export function getLastChatOfflineTurn(sessionId: string): ChatOfflineTurn | null {
@@ -263,11 +263,11 @@ export function getLastChatOfflineTurn(sessionId: string): ChatOfflineTurn | nul
     return turn;
 }
 
-// 线下记录没有普通消息那样的 preview 字段，这里从摘要/正文里压一条出来，
-// 并带上「线下」标记，方便在列表里跟线上消息区分。
+// 線下記錄沒有普通訊息那樣的 preview 欄位，這裡從摘要/正文裡壓一條出來，
+// 並帶上「線下」標記，方便在列表裡跟線上訊息區分。
 export function getChatOfflineTurnPreview(turn: ChatOfflineTurn | null): string {
     if (!turn) return "";
     const source = turn.summary.trim() || turn.assistantContent.trim() || turn.userContent.trim();
     const text = compactProjectionText(source, 60);
-    return text ? `[线下] ${text}` : "";
+    return text ? `[線下] ${text}` : "";
 }

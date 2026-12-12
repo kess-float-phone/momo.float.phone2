@@ -17,7 +17,7 @@ function proxyDisabled() {
         {
             code: 410,
             error: "netease_proxy_disabled",
-            message: "网易云音乐代理已关闭，请刷新页面使用浏览器直连。",
+            message: "網易雲音樂代理已關閉，請重新整理頁面使用瀏覽器直連。",
         },
         { status: 410, headers: corsHeaders() },
     );

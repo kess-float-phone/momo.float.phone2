@@ -13,20 +13,20 @@ const WEEKDAY_CN = ["日", "一", "二", "三", "四", "五", "六"];
 type MonthCell = {
   iso: string;
   day: number;
-  weekday: number;      // 0 = 周日
+  weekday: number;      // 0 = 週日
   lunarLabel: string;
   lunarFirst: boolean;
 };
 
 type MonthBlock = {
-  ym: string;           // "2026-7"（月份为 0 基）
+  ym: string;           // "2026-7"（月份為 0 基）
   year: number;
   month: number;        // 0 基
   firstWeekday: number;
   weeks: MonthCell[][];
 };
 
-/** 构建 today ±12 个月的月历数据（农历只算一次） */
+/** 構建 today ±12 個月的月曆資料（農曆只算一次） */
 function buildMonths(todayIso: string): MonthBlock[] {
   const today = new Date(`${todayIso}T00:00:00`);
   const blocks: MonthBlock[] = [];
@@ -88,7 +88,7 @@ export function CalendarMonthPage({
   headerHRef.current = headerH;
   const tickingRef = useRef(false);
 
-  // 顶部玻璃悬浮层高度 → 滚动区 padding-top
+  // 頂部玻璃懸浮層高度 → 滾動區 padding-top
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
@@ -108,7 +108,7 @@ export function CalendarMonthPage({
     setTitleYm(ym);
   };
 
-  // 首次定位到当前月（等 header 量高后）
+  // 首次定位到當前月（等 header 量高後）
   const didInitRef = useRef(false);
   useEffect(() => {
     if (didInitRef.current || headerH === 0) return;
@@ -161,7 +161,7 @@ export function CalendarMonthPage({
                       className="calendar-month-cell"
                       data-today={cell.iso === todayIso ? "true" : undefined}
                       style={{ gridColumnStart: cell.weekday + 1 }}
-                      aria-label={`${block.month + 1}月${cell.day}日${items?.length ? `，${items.length}个日程` : ""}`}
+                      aria-label={`${block.month + 1}月${cell.day}日${items?.length ? `，${items.length}個日程` : ""}`}
                       onClick={() => onPickDay(cell.iso)}
                     >
                       <span className="calendar-month-num">{cell.day}</span>
@@ -179,7 +179,7 @@ export function CalendarMonthPage({
         ))}
       </div>
 
-      {/* 顶部玻璃悬浮层：周几及以上区域，日历内容从下方透出 */}
+      {/* 頂部玻璃懸浮層：周幾及以上區域，日曆內容從下方透出 */}
       <div className="calendar-month-header" ref={headerRef}>
         <div className="calendar-apple-topbar">
           <button type="button" className="calendar-pill-btn calendar-back-btn" onClick={onClose} aria-label="返回桌面">
@@ -187,7 +187,7 @@ export function CalendarMonthPage({
             {titleYear}年
           </button>
           <span className="calendar-topbar-space" />
-          <button type="button" className="calendar-icon-btn" onClick={onOpenTheme} aria-label="主题与自定义">
+          <button type="button" className="calendar-icon-btn" onClick={onOpenTheme} aria-label="主題與自定義">
             <Palette size={17} />
           </button>
         </div>
@@ -204,7 +204,7 @@ export function CalendarMonthPage({
         </div>
       </div>
 
-      {/* 底部渐隐模糊 */}
+      {/* 底部漸隱模糊 */}
       <div className="calendar-bottom-fade" aria-hidden="true" />
 
       <div className="calendar-float-bar">

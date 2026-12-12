@@ -43,15 +43,15 @@ export type ChatSession = {
     updatedAt: string; // ISO date
     isPinned: boolean;
     backgroundImage?: string; // Add support for custom background
-    /** 仅当前私聊里展示的用户头像；不修改用户身份、主页或其他会话 */
+    /** 僅當前私聊裡展示的使用者頭像；不修改使用者身份、主頁或其他會話 */
     userAvatarOverride?: string;
-    /** 用户更换当前会话头像后是否通知角色。未设置时默认开启 */
+    /** 使用者更換當前會話頭像後是否通知角色。未設定時預設開啟 */
     notifyCharacterOnUserAvatarChange?: boolean;
-    /** 角色给用户设置的私聊备注；会显示在“查手机”的真实私聊列表中。 */
+    /** 角色給使用者設定的私聊備註；會顯示在“查手機”的真實私聊列表中。 */
     characterRemarkForUser?: string;
-    /** 角色给用户备注的最后更新时间。 */
+    /** 角色給使用者備註的最後更新時間。 */
     characterRemarkForUserUpdatedAt?: string;
-    /** 用户修改“给TA备注”后是否立即通知角色并触发回应；默认关闭。 */
+    /** 使用者修改“給TA備註”後是否立即通知角色並觸發回應；預設關閉。 */
     notifyCharacterOnAliasChange?: boolean;
     autoReplied?: boolean; // Whether the initial greeting auto-reply has been triggered
     alias?: string;
@@ -62,26 +62,26 @@ export type ChatSession = {
     isMuted?: boolean;
     bilingualTranslationEnabled?: boolean;
     collapseBilingualTranslation?: boolean;
-    /** 丢弃角色输出的无效表情包（名称不在角色表情包与内置表情中时直接滤除该消息） */
+    /** 丟棄角色輸出的無效表情包（名稱不在角色表情包與內建表情中時直接濾除該訊息） */
     discardInvalidStickers?: boolean;
     bilingualTranslationPrompt?: string;
     offlineBilingualTranslationPrompt?: string;
     nativeExpandedToolSourceIds?: string[];
     visionImagePromptLimit?: number;
-    /** false 表示当前私聊明确覆盖全局最近图片数量；旧会话默认跟随已设置的全局值 */
+    /** false 表示當前私聊明確覆蓋全域性最近圖片數量；舊會話預設跟隨已設定的全域性值 */
     visionImagePromptLimitUsesGlobal?: boolean;
-    /** 流式生成（线上）：开启后该会话的线上 AI 回复边生成边显示（默认关，保持原整段请求行为） */
+    /** 流式生成（線上）：開啟後該會話的線上 AI 回覆邊生成邊顯示（預設關，保持原整段請求行為） */
     streamOnline?: boolean;
-    /** 流式生成（线下）：开启后该会话的线下 AI 回复边生成边显示（默认关，保持原整段请求行为） */
+    /** 流式生成（線下）：開啟後該會話的線下 AI 回覆邊生成邊顯示（預設關，保持原整段請求行為） */
     streamOffline?: boolean;
     /**
-     * 线下摘要自动补提：模型没写 <summary> 时再发一次小请求让它补。默认开；
-     * 关掉就只调一次 API，那一轮没摘要（不进短期记忆的事件流）。按次计费的接口想省一半调用时关它。
+     * 線下摘要自動補提：模型沒寫 <summary> 時再發一次小請求讓它補。預設開；
+     * 關掉就只調一次 API，那一輪沒摘要（不進短期記憶的事件流）。按次計費的介面想省一半呼叫時關它。
      */
     offlineSummaryRetry?: boolean;
     /**
-     * 角色专属提示音（私聊聊天信息里设置）。按种类覆盖全局聊天信息里的同名配置：
-     * 会话里显式设置的字段优先，其余（音频来源、子开关等）继承全局；群聊暂无设置入口。
+     * 角色專屬提示音（私聊聊天資訊裡設定）。按種類覆蓋全域性聊天資訊裡的同名配置：
+     * 會話裡顯式設定的欄位優先，其餘（音訊來源、子開關等）繼承全域性；群聊暫無設定入口。
      */
     sounds?: ChatSoundsConfig;
     // Group chat fields
@@ -94,7 +94,7 @@ export type ChatSession = {
     groupAdminIds?: string[]; // characterId | "self"
     groupMutes?: Record<string, string>; // (characterId | "self") → mute expiry ISO
     allowAdminActionsOnUser?: boolean; // characters may kick/mute the user (default off)
-    isSpectator?: boolean; // 围观群：用户不在群内，只能生成/线下
+    isSpectator?: boolean; // 圍觀群：使用者不在群內，只能生成/線下
 };
 
 export type ChatMessageStatus = "sending" | "sent" | "read" | "failed" | "rejected";
@@ -138,44 +138,44 @@ export type ChatMessage = {
         | "system_instruction"
         | "group_admin_notice"
         | "media_file"
-        | `plugin:${string}`; // 聊天插件自定义消息类型（由注册该 kind 的插件渲染气泡）
+        | `plugin:${string}`; // 聊天外掛自定義訊息型別（由註冊該 kind 的外掛渲染氣泡）
     origin?: "chat" | "reading_discuss" | "custom_app" | "custom_app_background" | "story_floating_phone";
     mediaUrl?: string;
     mediaData?: {
-        amount?: number;          // 红包/转账金额
-        count?: number;           // 红包个数
-        label?: string;           // 红包留言/转账备注/照片描述/位置名/表情名
-        status?: "pending" | "opened" | "received" | "declined" | "paid" | "canceled";  // 红包/转账/代付状态
-        quoteMessageId?: string;  // 引用消息 ID
-        quotePreview?: string;    // 引用消息预览文本
-        quoteRole?: ChatMessageRole; // 引用消息的 role
-        stickerUrl?: string;      // 表情包图片路径
-        diceFace?: number;        // 骰子点数（1-6），气泡翻滚后定格并与全屏动效一致
-        pokeSender?: string;      // 拍一拍发起人名字
-        pokeTarget?: string;      // 拍一拍目标名字
-        contactCardName?: string; // 名片被推荐人名字（渲染时按推荐人同世界实时解析，未建档也可成卡）
-        senderName?: string;      // 转账发起人显示名（群聊）
-        recipientId?: string;     // 转账收款人角色 ID
-        recipientName?: string;   // 转账收款人显示名
-        claimedBy?: string[];     // 群红包已领取人名列表
-        claimedAmounts?: Record<string, number>; // 拼手气红包：每人领取金额
-        walletTransactionId?: string; // 发送红包/转账时扣款流水
-        walletRefundTransactionId?: string; // 被拒收/退回时退款流水
-        walletDepositTransactionId?: string; // 领取红包/转账时入账流水
-        shoppingGiftId?: string; // 购物订单中的可送礼物实例 ID
-        giftOrderId?: string;    // 礼物来源订单 ID
-        giftItemId?: string;     // 礼物来源商品 ID
-        giftName?: string;       // 礼物商品名
-        giftMerchantLabel?: string; // 礼物来源商家
-        giftPriceLabel?: string; // 礼物商品价格
-        giftPreviewIcon?: string;// 礼物展示图标
+        amount?: number;          // 紅包/轉賬金額
+        count?: number;           // 紅包個數
+        label?: string;           // 紅包留言/轉賬備註/照片描述/位置名/表情名
+        status?: "pending" | "opened" | "received" | "declined" | "paid" | "canceled";  // 紅包/轉賬/代付狀態
+        quoteMessageId?: string;  // 引用訊息 ID
+        quotePreview?: string;    // 引用訊息預覽文本
+        quoteRole?: ChatMessageRole; // 引用訊息的 role
+        stickerUrl?: string;      // 表情包圖片路徑
+        diceFace?: number;        // 骰子點數（1-6），氣泡翻滾後定格並與全屏動效一致
+        pokeSender?: string;      // 拍一拍發起人名字
+        pokeTarget?: string;      // 拍一拍目標名字
+        contactCardName?: string; // 名片被推薦人名字（渲染時按推薦人同世界即時解析，未建檔也可成卡）
+        senderName?: string;      // 轉賬發起人顯示名（群聊）
+        recipientId?: string;     // 轉賬收款人角色 ID
+        recipientName?: string;   // 轉賬收款人顯示名
+        claimedBy?: string[];     // 群紅包已領取人名列表
+        claimedAmounts?: Record<string, number>; // 拼手氣紅包：每人領取金額
+        walletTransactionId?: string; // 傳送紅包/轉賬時扣款流水
+        walletRefundTransactionId?: string; // 被拒收/退回時退款流水
+        walletDepositTransactionId?: string; // 領取紅包/轉賬時入賬流水
+        shoppingGiftId?: string; // 購物訂單中的可送禮物例項 ID
+        giftOrderId?: string;    // 禮物來源訂單 ID
+        giftItemId?: string;     // 禮物來源商品 ID
+        giftName?: string;       // 禮物商品名
+        giftMerchantLabel?: string; // 禮物來源商家
+        giftPriceLabel?: string; // 禮物商品價格
+        giftPreviewIcon?: string;// 禮物展示圖示
         giftTone?: "ivory" | "mist" | "blush" | "graphite";
-        giftDeliveredAt?: string;// 到货时间
-        giftSentAt?: string;     // 送出时间
-        paymentRequestId?: string; // 代付请求 ID
-        shoppingOrderId?: string;  // 代付关联购物订单 ID
-        paymentRequestAmountLabel?: string; // 代付金额展示
-        paymentRequestItemsText?: string;   // AI 输出的代付商品文本
+        giftDeliveredAt?: string;// 到貨時間
+        giftSentAt?: string;     // 送出時間
+        paymentRequestId?: string; // 代付請求 ID
+        shoppingOrderId?: string;  // 代付關聯購物訂單 ID
+        paymentRequestAmountLabel?: string; // 代付金額展示
+        paymentRequestItemsText?: string;   // AI 輸出的代付商品文本
         paymentRequestItems?: Array<{
             title: string;
             detail: string;
@@ -198,38 +198,38 @@ export type ChatMessage = {
         blackMarketTheaterSynopsis?: string;
         blackMarketTheaterGlyph?: string;
         blackMarketTheaterStartedAt?: string;
-        claimer?: string;         // 领取/接受动作的执行人名
-        owner?: string;           // 领取/接受动作的目标人名（谁发的红包/转账）
-        adminAction?: "transfer_owner" | "set_admin" | "unset_admin" | "kick" | "invite" | "mute" | "unmute"; // 群管理操作类型
-        adminActorName?: string;  // 群管理操作执行人显示名
-        adminTargetName?: string; // 群管理操作目标显示名
-        adminMuteMinutes?: number;// 禁言时长（分钟）
-        blacklistEvent?: "block" | "unblock"; // 仿真拉黑系统事件类型（私聊：用户拉黑/解除拉黑角色）
-        blacklistCharacterName?: string; // 拉黑事件发生时的角色名（用于事件详情与上下文）
-        blacklistUserName?: string;      // 拉黑事件发生时的用户名（用于事件详情与上下文）
-        musicTitle?: string;      // 音乐标题
-        musicArtist?: string;     // 音乐歌手
-        xiaohongshuAuthor?: string;       // 小红书分享作者
-        xiaohongshuTitle?: string;        // 小红书分享标题
-        xiaohongshuBody?: string;         // 小红书分享正文
-        xiaohongshuDescription?: string;  // 小红书分享图片/视频描述
+        claimer?: string;         // 領取/接受動作的執行人名
+        owner?: string;           // 領取/接受動作的目標人名（誰發的紅包/轉賬）
+        adminAction?: "transfer_owner" | "set_admin" | "unset_admin" | "kick" | "invite" | "mute" | "unmute"; // 群管理操作型別
+        adminActorName?: string;  // 群管理操作執行人顯示名
+        adminTargetName?: string; // 群管理操作目標顯示名
+        adminMuteMinutes?: number;// 禁言時長（分鐘）
+        blacklistEvent?: "block" | "unblock"; // 模擬拉黑系統事件型別（私聊：使用者拉黑/解除拉黑角色）
+        blacklistCharacterName?: string; // 拉黑事件發生時的角色名（用於事件詳情與上下文）
+        blacklistUserName?: string;      // 拉黑事件發生時的使用者名稱（用於事件詳情與上下文）
+        musicTitle?: string;      // 音樂標題
+        musicArtist?: string;     // 音樂歌手
+        xiaohongshuAuthor?: string;       // 小紅書分享作者
+        xiaohongshuTitle?: string;        // 小紅書分享標題
+        xiaohongshuBody?: string;         // 小紅書分享正文
+        xiaohongshuDescription?: string;  // 小紅書分享圖片/影片描述
         xiaohongshuNoteType?: "post" | "video";
         xiaohongshuTags?: string[];
         xiaohongshuImageAssetId?: string;
         xiaohongshuCoverIcon?: string;
         xiaohongshuTone?: string;
-        callDuration?: string;    // 通话时长（如 05:23）
-        voiceDuration?: number;   // 语音条时长（秒）
-        synthesizedFromText?: string; // 语音条当前音频对应的合成文本
-        memoryContent?: string;   // 记忆写入内容
-        memoryReason?: string;    // 记忆写入原因
-        memoryImportance?: number;// 记忆写入重要性
+        callDuration?: string;    // 通話時長（如 05:23）
+        voiceDuration?: number;   // 語音條時長（秒）
+        synthesizedFromText?: string; // 語音條當前音訊對應的合成文本
+        memoryContent?: string;   // 記憶寫入內容
+        memoryReason?: string;    // 記憶寫入原因
+        memoryImportance?: number;// 記憶寫入重要性
         memoryRequestStatus?: "pending" | "approved" | "ignored";
-        /** 角色发起的线下见面邀请。 */
+        /** 角色發起的線下見面邀請。 */
         meetingInviteStatus?: "pending" | "accepted" | "declined";
         meetingInviteCharacterId?: string;
         meetingInviteCharacterName?: string;
-        /** 角色本轮输出的邀请卡片原始字段，交给自定义 HTML 灵活渲染。 */
+        /** 角色本輪輸出的邀請卡片原始欄位，交給自定義 HTML 靈活渲染。 */
         meetingInviteRaw?: string;
         meetingInviteTitle?: string;
         meetingInviteDescription?: string;
@@ -248,7 +248,7 @@ export type ChatMessage = {
         imageGenerationError?: string;
         mediaCompressedAt?: string;
         mediaCleanedAt?: string;
-        readingBookTitle?: string; // 阅读讨论所属书名，用于 prompt 短期记忆边界
+        readingBookTitle?: string; // 閱讀討論所屬書名，用於 prompt 短期記憶邊界
         appId?: string;
         appName?: string;
         appCardTitle?: string;
@@ -267,19 +267,19 @@ export type ChatMessage = {
         appHistoryRole?: ChatMessageRole;
         avatarRecommendationForCharacterId?: string;
         avatarRecommendationStatus?: "pending" | "accepted" | "declined";
-        /** 内部系统事件只在聊天流里显示一条小横条，不展示完整系统指令卡片。 */
+        /** 內部系統事件只在聊天流裡顯示一條小橫條，不展示完整系統指令卡片。 */
         compactSystemInstruction?: boolean;
-        /** 该内部系统事件需要作为私聊短期事件进入统一记忆时间线。 */
+        /** 該內部系統事件需要作為私聊短期事件進入統一記憶時間線。 */
         shortTermMemoryEvent?: boolean;
     };
     isTyping?: boolean; // temporary flag for UI rendering
-    statusPanel?: string; // AI display-only status content from [状态栏] tags
-    statusRegionMode?: "custom"; // 该消息生成时会话处于自定义状态栏模式（缺省=原生渲染）
-    innerMonologue?: string; // AI inner monologue content from [内心] tags
-    reasoningText?: string; // 模型思维链（reasoning/CoT）内容，挂在回复批次的第一条气泡上
+    statusPanel?: string; // AI display-only status content from [狀態列] tags
+    statusRegionMode?: "custom"; // 該訊息生成時會話處於自定義狀態列模式（預設=原生渲染）
+    innerMonologue?: string; // AI inner monologue content from [內心] tags
+    reasoningText?: string; // 模型思維鏈（reasoning/CoT）內容，掛在回覆批次的第一條氣泡上
     stateValues?: StateValue[]; // parsed character state values from inner monologue
-    // 本轮回复实际输出的状态值（未合并历史）。undefined = 旧数据（渲染时回退到 stateValues）；
-    // [] = 本轮明确没输出（内心卡片不显示状态面板）。stateValues 仍存合并快照供状态链读取。
+    // 本輪迴復實際輸出的狀態值（未合併歷史）。undefined = 舊資料（渲染時回退到 stateValues）；
+    // [] = 本輪明確沒輸出（內心卡片不顯示狀態面板）。stateValues 仍存合併快照供狀態鏈讀取。
     freshStateValues?: StateValue[];
     followUpIndex?: number; // which follow-up round produced this message (1 = first follow-up)
     nativeToolCalls?: NativeToolCallRecord[]; // assistant native function/tool calls for prompt replay
@@ -292,7 +292,7 @@ export type ChatMessage = {
         externalId?: string;
         direction?: "inbound" | "outbound" | "local";
         syncedAt?: string;
-        /** 云端主动回复对应的本地触发消息，用于跨时钟因果排序。 */
+        /** 雲端主動回覆對應的本地觸發訊息，用於跨時鐘因果排序。 */
         replyAfterLocalMessageId?: string;
     };
     // Group chat fields
@@ -302,32 +302,32 @@ export type ChatMessage = {
 
 export type MeetingInviteCardConfig = {
     mode: "native" | "custom";
-    /** 附加到私聊提示词中的邀请输出约定；固定控制标记仍由系统兜底。 */
+    /** 附加到私聊提示詞中的邀請輸出約定；固定控制標記仍由系統兜底。 */
     contract: string;
-    /** 沙盒中运行的 HTML/CSS/JS；可用 window.STATUS_RAW / {{RAW}} 读取卡片数据。 */
+    /** 沙盒中執行的 HTML/CSS/JS；可用 window.STATUS_RAW / {{RAW}} 讀取卡片資料。 */
     renderHtml: string;
     previewRaw: string;
 };
 
 export const DEFAULT_MEETING_INVITE_CONTRACT = [
-    "当你确实希望与用户线下见面时，才输出一张邀请卡片；不要机械邀请，不要频繁邀请，每轮最多一次。",
-    "卡片内容必须结合当前语境与人设填写，按下面格式逐行输出：",
-    "邀请人=<你的名字>",
-    "标题=<你给用户的邀请标题>",
-    "说明=<本次见面的具体说明>",
-    "同意反应=<用户同意后你会说的话>",
-    "拒绝反应=<用户拒绝后你会说的话>",
+    "當你確實希望與使用者線下見面時，才輸出一張邀請卡片；不要機械邀請，不要頻繁邀請，每輪最多一次。",
+    "卡片內容必須結合當前語境與人設填寫，按下面格式逐行輸出：",
+    "邀請人=<你的名字>",
+    "標題=<你給使用者的邀請標題>",
+    "說明=<本次見面的具體說明>",
+    "同意反應=<使用者同意後你會說的話>",
+    "拒絕反應=<使用者拒絕後你會說的話>",
 ].join("\n");
 
-export const DEFAULT_MEETING_INVITE_PREVIEW = "邀请人=江来汛\n标题=江来汛给你递来了一张心动邀请函💌\n说明=就在楼下车里，暖气打好了，想抱抱你、亲亲你，顺便带你吃宵夜\n同意反应=算你有良心！赶紧套好外套下楼，副驾驶已经给你留好了，抱不到五分钟谁也别想走！\n拒绝反应=宝宝你耍我呢……小狗真要在车里冻死了，你真忍心看我一个人在这受冻啊？\n状态=pending";
+export const DEFAULT_MEETING_INVITE_PREVIEW = "邀請人=江來汛\n標題=江來汛給你遞來了一張心動邀請函💌\n說明=就在樓下車裡，暖氣打好了，想抱抱你、親親你，順便帶你吃宵夜\n同意反應=算你有良心！趕緊套好外套下樓，副駕駛已經給你留好了，抱不到五分鐘誰也別想走！\n拒絕反應=寶寶你耍我呢……小狗真要在車裡凍死了，你真忍心看我一個人在這受凍啊？\n狀態=pending";
 
 export const DEFAULT_MEETING_INVITE_RENDER = `<style>
 *{box-sizing:border-box}body{margin:0;background:transparent;color:#47382d;font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}.card{padding:16px;border-radius:16px;background:linear-gradient(145deg,#fffaf2,#fff);border:1px solid rgba(160,120,76,.18);box-shadow:0 8px 24px rgba(82,58,34,.10)}.eyebrow{font-size:10px;letter-spacing:.16em;opacity:.56;margin-bottom:8px}.title{display:block;font-size:15px;line-height:1.45}.desc{margin:7px 0 14px;font-size:12px;opacity:.65}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions button{border-radius:10px;padding:9px 8px;font:inherit}.decline{border:1px solid rgba(71,56,45,.16);background:rgba(255,255,255,.72);color:inherit}.accept{border:0;background:#4b4038;color:#fff}.result{font-size:12px;opacity:.72}
 </style>
-<section class="card"><div class="eyebrow">OFFLINE INVITATION</div><strong id="title" class="title"></strong><p id="desc" class="desc"></p><div id="actions" class="actions"><button class="decline" data-meeting-action="decline">不同意（不要见面）</button><button class="accept" data-meeting-action="accept">同意</button></div><div id="result" class="result" hidden></div></section>
+<section class="card"><div class="eyebrow">OFFLINE INVITATION</div><strong id="title" class="title"></strong><p id="desc" class="desc"></p><div id="actions" class="actions"><button class="decline" data-meeting-action="decline">不同意（不要見面）</button><button class="accept" data-meeting-action="accept">同意</button></div><div id="result" class="result" hidden></div></section>
 <script>
 const data={};for(const line of (window.STATUS_RAW||'').split(/\\n+/)){const i=line.indexOf('=');if(i>0)data[line.slice(0,i).trim()]=line.slice(i+1).trim()}
-document.getElementById('title').textContent=data['标题']||((data['邀请人']||'他')+'想邀请你见面，是否同意？');document.getElementById('desc').textContent=data['说明']||'';const status=data['状态']||'pending';if(status!=='pending'){document.getElementById('actions').hidden=true;const result=document.getElementById('result');result.hidden=false;result.textContent=status==='accepted'?(data['同意反应']||'已同意，正在进入见面剧情'):(data['拒绝反应']||'已选择不见面')}
+document.getElementById('title').textContent=data['標題']||((data['邀請人']||'他')+'想邀請你見面，是否同意？');document.getElementById('desc').textContent=data['說明']||'';const status=data['狀態']||'pending';if(status!=='pending'){document.getElementById('actions').hidden=true;const result=document.getElementById('result');result.hidden=false;result.textContent=status==='accepted'?(data['同意反應']||'已同意，正在進入見面劇情'):(data['拒絕反應']||'已選擇不見面')}
 </script>`;
 
 export function resolveMeetingInviteCardConfig(settings?: ChatAppSettings): MeetingInviteCardConfig {
@@ -342,26 +342,26 @@ export function resolveMeetingInviteCardConfig(settings?: ChatAppSettings): Meet
 
 export type ChatAppSettings = {
     globalAppBackground?: string; // base64 or URL
-    /** 私聊内“我的头像”默认值；单独会话头像优先 */
+    /** 私聊內“我的頭像”預設值；單獨會話頭像優先 */
     globalChatUserAvatar?: string;
-    /** 私聊背景默认值；单独会话背景优先 */
+    /** 私聊背景預設值；單獨會話背景優先 */
     globalChatBackgroundImage?: string;
-    /** 聊天室 CSS 默认值；单独会话 CSS 优先，主页外观 CSS 优先级最低 */
+    /** 聊天室 CSS 預設值；單獨會話 CSS 優先，主頁外觀 CSS 優先順序最低 */
     globalChatCustomCSS?: string;
-    /** 全局私聊的邀请见面卡片输出契约与沙盒渲染。 */
+    /** 全域性私聊的邀請見面卡片輸出契約與沙盒渲染。 */
     meetingInviteCard?: MeetingInviteCardConfig;
-    /** 私聊默认传入的最近图片数量；单独会话设置优先 */
+    /** 私聊預設傳入的最近圖片數量；單獨會話設定優先 */
     globalVisionImagePromptLimit?: number;
     timeAware?: boolean; // When true, inject timestamps into prompt so AI knows message timing (default: true)
     promptViewerEnabled?: boolean; // When true, show the floating prompt viewer entry
     quickActionEnabled?: boolean; // When true, show the floating quick action entry
     browserNotificationsEnabled?: boolean; // When true, send browser Notification API alerts when page is hidden
     enterToSendEnabled?: boolean; // When true, Enter sends chat input and Shift+Enter inserts a newline
-    callVibrationEnabled?: boolean; // 语音/视频来电等待接听时循环振动（默认开；iOS 网页不支持振动则无效果）
-    maxToolRounds?: number; // 单条消息的工具循环轮数上限（默认 5；每轮=一次模型请求，轮内调用条数不限）
-    /** 全局聊天提示音配置（新消息/发送消息/来电/致电/挂断），在“全局聊天信息”里设置 */
+    callVibrationEnabled?: boolean; // 語音/影片來電等待接聽時迴圈振動（預設開；iOS 網頁不支援振動則無效果）
+    maxToolRounds?: number; // 單條訊息的工具迴圈輪數上限（預設 5；每輪=一次模型請求，輪內呼叫條數不限）
+    /** 全域性聊天提示音配置（新訊息/傳送訊息/來電/致電/結束通話），在“全域性聊天資訊”裡設定 */
     globalChatSounds?: ChatSoundsConfig;
-    floatingDockEnabled?: boolean; // 悬浮球贴边半隐藏收拢模式（默认关）
+    floatingDockEnabled?: boolean; // 懸浮球貼邊半隱藏收攏模式（預設關）
 };
 
 // ── 聊天提示音配置 ────────────────────────────────────────────────
@@ -369,15 +369,15 @@ export type ChatAppSettings = {
 export type ChatSoundKind = "newMessage" | "sendMessage" | "incomingCall" | "outgoingCall" | "hangup";
 
 export type ChatSoundConfig = {
-    /** 是否开启该提示音 */
+    /** 是否開啟該提示音 */
     enabled?: boolean;
-    /** 音频来源："file"=用户上传的音频文件（IndexedDB 资产 id）；"url"=音频 URL */
+    /** 音訊來源："file"=使用者上傳的音訊檔案（IndexedDB 資產 id）；"url"=音訊 URL */
     sourceType?: "file" | "url";
-    /** sourceType="file" 时为资产 id；sourceType="url" 时为音频地址 */
+    /** sourceType="file" 時為資產 id；sourceType="url" 時為音訊地址 */
     value?: string;
-    /** （仅新消息音效）开启后当前正打开该聊天时，角色新消息不播放音效 */
+    /** （僅新訊息音效）開啟後當前正開啟該聊天時，角色新訊息不播放音效 */
     muteActiveChat?: boolean;
-    /** （仅新消息音效）开启后同一角色连续多条消息只播一次音效 */
+    /** （僅新訊息音效）開啟後同一角色連續多條訊息只播一次音效 */
     notifyOncePerBurst?: boolean;
 };
 
@@ -390,9 +390,9 @@ export type ChatSoundsConfig = {
 };
 
 /**
- * 提示音配置解析：私聊角色专属（单独会话 sounds）＞ 全局聊天信息（globalChatSounds）。
- * 会话里显式设置的字段（开关 / 音频来源 / 子开关）覆盖全局，其余字段继承全局；
- * “专属开启但没配音频”时沿用全局音频，“专属关闭”则该角色不播这个音。
+ * 提示音配置解析：私聊角色專屬（單獨會話 sounds）＞ 全域性聊天資訊（globalChatSounds）。
+ * 會話裡顯式設定的欄位（開關 / 音訊來源 / 子開關）覆蓋全域性，其餘欄位繼承全域性；
+ * “專屬開啟但沒配音訊”時沿用全域性音訊，“專屬關閉”則該角色不播這個音。
  */
 export function resolveChatSoundConfig(
     kind: ChatSoundKind,
@@ -401,7 +401,7 @@ export function resolveChatSoundConfig(
     const merged: ChatSoundConfig = { ...(loadChatAppSettings().globalChatSounds?.[kind] ?? {}) };
     const own = session?.sounds?.[kind];
     if (own) {
-        // 只覆盖会话里显式设置的字段；undefined（如“清除音频”后的残留键）不参与覆盖
+        // 只覆蓋會話裡顯式設定的欄位；undefined（如“清除音訊”後的殘留鍵）不參與覆蓋
         for (const [key, value] of Object.entries(own)) {
             if (value !== undefined) (merged as Record<string, unknown>)[key] = value;
         }
@@ -409,19 +409,19 @@ export function resolveChatSoundConfig(
     return merged;
 }
 
-/** 按 id 从会话缓存取会话（提示音等同步读取路径用；找不到时返回 null）。 */
+/** 按 id 從會話快取取會話（提示音等同步讀取路徑用；找不到時返回 null）。 */
 export function findChatSessionById(sessionId: string): ChatSession | null {
     return loadChatSessions().find(s => s.id === sessionId) ?? null;
 }
 
-/** 单条消息工具循环轮数上限（默认 5，夹在 1–20 之间） */
+/** 單條訊息工具迴圈輪數上限（預設 5，夾在 1–20 之間） */
 export function getMaxToolRounds(): number {
     const raw = loadChatAppSettings().maxToolRounds;
     if (typeof raw !== "number" || !Number.isFinite(raw)) return 5;
     return Math.max(1, Math.min(20, Math.round(raw)));
 }
 
-/** 视觉上下文数量：单独会话 > 全局聊天信息 > 内置默认值，私聊与群聊通用。 */
+/** 視覺上下文數量：單獨會話 > 全域性聊天資訊 > 內建預設值，私聊與群聊通用。 */
 export function resolveVisionImagePromptLimit(session: Pick<ChatSession, "visionImagePromptLimit" | "visionImagePromptLimitUsesGlobal" | "isGroup"> | null | undefined): number {
     const globalValue = loadChatAppSettings().globalVisionImagePromptLimit;
     if (session?.visionImagePromptLimitUsesGlobal === false) {
@@ -430,7 +430,7 @@ export function resolveVisionImagePromptLimit(session: Pick<ChatSession, "vision
     return normalizeVisionImagePromptLimit(globalValue ?? session?.visionImagePromptLimit);
 }
 
-/** 聊天内用户头像：单独会话 > 全局聊天信息 > 用户资料头像，私聊与群聊通用。 */
+/** 聊天內使用者頭像：單獨會話 > 全域性聊天資訊 > 使用者資料頭像，私聊與群聊通用。 */
 export function resolveChatUserAvatar(
     session: Pick<ChatSession, "userAvatarOverride" | "isGroup"> | null | undefined,
     identityAvatar?: string | null,
@@ -438,13 +438,13 @@ export function resolveChatUserAvatar(
     return session?.userAvatarOverride || loadChatAppSettings().globalChatUserAvatar || identityAvatar || "";
 }
 
-/** 聊天背景：单独会话 > 全局聊天信息，私聊与群聊通用。 */
+/** 聊天背景：單獨會話 > 全域性聊天資訊，私聊與群聊通用。 */
 export function resolveChatBackgroundImage(session: Pick<ChatSession, "backgroundImage" | "isGroup"> | null | undefined): string {
     if (session?.backgroundImage) return session.backgroundImage;
     return loadChatAppSettings().globalChatBackgroundImage || "";
 }
 
-/** 会话是否开启线上流式生成（默认关；按会话独立控制，单聊/群聊都生效） */
+/** 會話是否開啟線上流式生成（預設關；按會話獨立控制，單聊/群聊都生效） */
 export function isSessionStreamingEnabled(session: Pick<ChatSession, "streamOnline" | "streamOffline"> | null | undefined, online: boolean): boolean {
     if (!session) return false;
     return online ? session.streamOnline === true : session.streamOffline === true;
@@ -454,17 +454,17 @@ export const CHAT_APP_SETTINGS_UPDATED_EVENT = "chat-app-settings-updated";
 export const CHAT_MESSAGE_PUSHED_EVENT = "chat-message-pushed";
 export const CHAT_MESSAGES_DELETED_EVENT = "chat-messages-deleted";
 export const CHAT_REQUEST_REPLY_EVENT = "chat-request-reply";
-/** 长按编辑整批回复后重建消息：携带新消息与编辑后的原文，供云同步回写。 */
+/** 長按編輯整批迴復後重建訊息：攜帶新訊息與編輯後的原文，供雲同步回寫。 */
 export const CHAT_RESPONSE_BATCH_REPLACED_EVENT = "chat-response-batch-replaced";
 
 let _activeChatSessionId: string | null = null;
 
-/** 告诉共享消息层当前真正显示在前台的聊天室，供未读计数统一判断。 */
+/** 告訴共享訊息層當前真正顯示在前臺的聊天室，供未讀計數統一判斷。 */
 export function setActiveChatSessionId(sessionId: string | null): void {
     _activeChatSessionId = sessionId;
 }
 
-/** 当前显示在前台的聊天室 id（没有打开任何聊天室时为 null）。 */
+/** 當前顯示在前臺的聊天室 id（沒有開啟任何聊天室時為 null）。 */
 export function getActiveChatSessionId(): string | null {
     return _activeChatSessionId;
 }
@@ -479,8 +479,8 @@ export function markChatSessionRead(sessionId: string): void {
     }
 }
 
-const AVATAR_ACCEPT_RE = /[\[【]\s*接受头像推荐\s*[\]】]/;
-const AVATAR_DECLINE_RE = /[\[【]\s*拒绝头像推荐\s*[\]】]/;
+const AVATAR_ACCEPT_RE = /[\[【]\s*接受頭像推薦\s*[\]】]/;
+const AVATAR_DECLINE_RE = /[\[【]\s*拒絕頭像推薦\s*[\]】]/;
 
 function resolvePendingAvatarRecommendation(message: ChatMessage): void {
     if (message.role !== "assistant" || !message.rawResponseText) return;
@@ -537,19 +537,19 @@ function resolvePendingAvatarRecommendation(message: ChatMessage): void {
 
 // ── Media Preview Map ─────────────────────────
 const MEDIA_PREVIEW_MAP: Record<string, string> = {
-    image: "[图片]", audio: "[语音]", video: "[视频]",
-    red_packet: "[红包]", transfer: "[转账]", location: "[位置]",
-    poke: "[拍了拍你]", sticker: "[表情]", quote: "[引用]", dice: "[掷骰子]",
-    gift: "[礼物]",
+    image: "[圖片]", audio: "[語音]", video: "[影片]",
+    red_packet: "[紅包]", transfer: "[轉賬]", location: "[位置]",
+    poke: "[拍了拍你]", sticker: "[表情]", quote: "[引用]", dice: "[擲骰子]",
+    gift: "[禮物]",
     contact_card: "[名片]",
-    payment_request: "[代付请求]",
-    music: "[音乐]",
-    music_share: "[音乐分享]",
-    xiaohongshu_note_share: "[小红书分享]",
-    app_card: "[应用卡片]",
-    tool_notice: "[执行动作]",
-    system_instruction: "[系统指令]",
-    media_file: "[文件]",
+    payment_request: "[代付請求]",
+    music: "[音樂]",
+    music_share: "[音樂分享]",
+    xiaohongshu_note_share: "[小紅書分享]",
+    app_card: "[應用卡片]",
+    tool_notice: "[執行動作]",
+    system_instruction: "[系統指令]",
+    media_file: "[檔案]",
 };
 
 export function isReadingDiscussMessage(msg: Pick<ChatMessage, "origin" | "mediaType">): boolean {
@@ -562,12 +562,12 @@ export function isSystemInstructionMessage(msg: Pick<ChatMessage, "role" | "medi
 
 const HIDDEN_SYSTEM_INSTRUCTION_RE = /<hidden-system>([\s\S]*?)<\/hidden-system>/gi;
 
-/** 系统事件在聊天界面中可见的小横条文案；隐藏标签中的提示词绝不渲染。 */
+/** 系統事件在聊天介面中可見的小橫條文案；隱藏標籤中的提示詞絕不渲染。 */
 export function getSystemInstructionDisplayContent(content: string): string {
     return content.replace(HIDDEN_SYSTEM_INSTRUCTION_RE, "").replace(/\n{2,}/g, "\n").trim();
 }
 
-/** 取出供角色与短期记忆读取的详细内容；有隐藏标签时不重复带上外层展示文案。 */
+/** 取出供角色與短期記憶讀取的詳細內容；有隱藏標籤時不重複帶上外層展示文案。 */
 export function getSystemInstructionPromptContent(content: string): string {
     const hidden: string[] = [];
     content.replace(HIDDEN_SYSTEM_INSTRUCTION_RE, (_full, body: string) => {
@@ -584,22 +584,22 @@ export function getChatMessagePreview(msg: ChatMessage): string {
     const userName = (() => { try { return resolveUserIdentity()?.name; } catch { return undefined; } })();
     const toYou = (text: string) => userName ? text.replace(new RegExp(userName, "g"), "你") : text;
 
-    // Retracted: "你/对方撤回了一条消息"
-    if (msg.isRetracted) return (msg.role === "user" ? "你" : "对方") + "撤回了一条消息";
+    // Retracted: "你/對方撤回了一條訊息"
+    if (msg.isRetracted) return (msg.role === "user" ? "你" : "對方") + "撤回了一條訊息";
 
     if (msg.mediaType === "tool_result" || msg.mediaType === "tool_call") return "";
     if (msg.mediaType === "quote" && msg.content) return msg.content;
     if (msg.mediaType === "music_notify") return msg.content;
     if (msg.mediaType === "memory_write_request") {
         const status = msg.mediaData?.memoryRequestStatus;
-        if (status === "approved") return "[已写入长期记忆]";
-        if (status === "ignored") return "[已忽略记忆写入]";
-        return "[记忆写入申请]";
+        if (status === "approved") return "[已寫入長期記憶]";
+        if (status === "ignored") return "[已忽略記憶寫入]";
+        return "[記憶寫入申請]";
     }
     if (isSystemInstructionMessage(msg)) {
         const content = getSystemInstructionDisplayContent(msg.content);
         if (msg.mediaData?.compactSystemInstruction) return content;
-        return content ? `[系统指令] ${content}` : "[系统指令]";
+        return content ? `[系統指令] ${content}` : "[系統指令]";
     }
 
     // Action notifications: show natural language with user name → "你"
@@ -611,42 +611,42 @@ export function getChatMessagePreview(msg: ChatMessage): string {
     }
 
     // Call messages: stored as assistant/user role, detect by content
-    const callInit = msg.content?.match(/\[我向(.+?)发起了((?:语音|视频)通话)\]/);
+    const callInit = msg.content?.match(/\[我向(.+?)發起了((?:語音|影片)通話)\]/);
     if (callInit) {
-        if (msg.role === "user") return `你向${callInit[1]}发起了${callInit[2]}`;
+        if (msg.role === "user") return `你向${callInit[1]}發起了${callInit[2]}`;
         const sess = _sessionsCache.find(s => s.id === msg.sessionId);
         const charName = msg.senderName || (!sess?.isGroup
             ? loadCharacters().find(c => c.id === sess?.contactId)?.name
             : undefined);
         if (sess?.isGroup || callInit[1] === "群聊") {
-            return `${charName || "对方"}向群聊发起了${callInit[2]}`;
+            return `${charName || "對方"}向群聊發起了${callInit[2]}`;
         }
-        return `${charName || "对方"}向你发起了${callInit[2]}`;
+        return `${charName || "對方"}向你發起了${callInit[2]}`;
     }
-    const callHangup = msg.content?.match(/\[我挂断了((?:群?(?:语音|视频))通话)\]/);
+    const callHangup = msg.content?.match(/\[我結束通話了((?:群?(?:語音|影片))通話)\]/);
     if (callHangup) {
         const dur = msg.mediaData?.callDuration;
         return dur ? `${callHangup[1]} ${dur}` : callHangup[1];
     }
-    const callReject = msg.content?.match(/\[我拒绝了((?:群?(?:语音|视频))通话)\]/);
-    if (callReject) return `你拒绝了${callReject[1]}`;
-    const callCancel = msg.content?.match(/\[我取消了((?:群?(?:语音|视频))通话)\]/);
+    const callReject = msg.content?.match(/\[我拒絕了((?:群?(?:語音|影片))通話)\]/);
+    if (callReject) return `你拒絕了${callReject[1]}`;
+    const callCancel = msg.content?.match(/\[我取消了((?:群?(?:語音|影片))通話)\]/);
     if (callCancel) return `你取消了${callCancel[1]}`;
 
     // Poke: "你 拍了拍 XX" / "XX 拍了拍 你" (no brackets, user name → "你")
     if (msg.mediaType === "poke") {
-        const sender = msg.mediaData?.pokeSender || (msg.role === "user" ? "你" : "对方");
-        const target = msg.mediaData?.pokeTarget || (msg.role === "user" ? "对方" : "你");
+        const sender = msg.mediaData?.pokeSender || (msg.role === "user" ? "你" : "對方");
+        const target = msg.mediaData?.pokeTarget || (msg.role === "user" ? "對方" : "你");
         const dSender = (userName && sender === userName) ? "你" : sender;
         const dTarget = (userName && target === userName) ? "你" : target;
         return `${dSender} 拍了拍 ${dTarget}`;
     }
     if (msg.mediaType === "media_file" && msg.mediaData?.fileType === "image") {
-        return msg.mediaData.label ? `[图片] ${msg.mediaData.label}` : "[图片]";
+        return msg.mediaData.label ? `[圖片] ${msg.mediaData.label}` : "[圖片]";
     }
     if (msg.mediaType === "image") {
         const label = msg.mediaData?.label?.trim();
-        return label ? `[图片] ${label}` : "[图片]";
+        return label ? `[圖片] ${label}` : "[圖片]";
     }
     if (msg.mediaType === "app_card") {
         const appName = msg.mediaData?.appName || "APP";
@@ -662,27 +662,27 @@ export function getChatMessagePreview(msg: ChatMessage): string {
     // System messages: call messages → clean format, others → user name → "你"
     if (msg.role === "system") {
         const c = msg.content;
-        // Call initiation: [我向XX发起了语音通话] → 你/对方发起了语音通话
-        const initiate = c.match(/\[我向(.+?)发起了((?:语音|视频)通话)\]/);
+        // Call initiation: [我向XX發起了語音通話] → 你/對方發起了語音通話
+        const initiate = c.match(/\[我向(.+?)發起了((?:語音|影片)通話)\]/);
         if (initiate) {
             const target = initiate[1];
-            if (userName && target === userName) return `对方发起了${initiate[2]}`;
-            return `你发起了${initiate[2]}`;
+            if (userName && target === userName) return `對方發起了${initiate[2]}`;
+            return `你發起了${initiate[2]}`;
         }
-        // Follow-up AI initiated: [我发起了语音通话] → 对方发起了语音通话
-        const initNoTarget = c.match(/\[我发起了((?:语音|视频)通话)\]/);
-        if (initNoTarget) return `对方发起了${initNoTarget[1]}`;
-        // Hangup: [我挂断了语音通话] → 语音通话 05:23 (duration from mediaData or legacy content)
-        const hangup = c.match(/\[我挂断了(群?(?:语音|视频)通话)\](?:\(时长\s*(\d+:\d+)\))?/);
+        // Follow-up AI initiated: [我發起了語音通話] → 對方發起了語音通話
+        const initNoTarget = c.match(/\[我發起了((?:語音|影片)通話)\]/);
+        if (initNoTarget) return `對方發起了${initNoTarget[1]}`;
+        // Hangup: [我結束通話了語音通話] → 語音通話 05:23 (duration from mediaData or legacy content)
+        const hangup = c.match(/\[我結束通話了(群?(?:語音|影片)通話)\](?:\(時長\s*(\d+:\d+)\))?/);
         if (hangup) {
             const dur = msg.mediaData?.callDuration || hangup[2];
             return dur ? `${hangup[1]} ${dur}` : hangup[1];
         }
-        // Reject: [我拒绝了语音通话] → 你拒绝了语音通话
-        const reject = c.match(/\[我拒绝了(群?(?:语音|视频)通话)\]/);
-        if (reject) return `你拒绝了${reject[1]}`;
-        // Cancel: [我取消了语音通话] → 你取消了语音通话
-        const cancel = c.match(/\[我取消了(群?(?:语音|视频)通话)\]/);
+        // Reject: [我拒絕了語音通話] → 你拒絕了語音通話
+        const reject = c.match(/\[我拒絕了(群?(?:語音|影片)通話)\]/);
+        if (reject) return `你拒絕了${reject[1]}`;
+        // Cancel: [我取消了語音通話] → 你取消了語音通話
+        const cancel = c.match(/\[我取消了(群?(?:語音|影片)通話)\]/);
         if (cancel) return `你取消了${cancel[1]}`;
         // Other system messages: user name → "你"
         return toYou(c);
@@ -946,12 +946,12 @@ function normalizeChatSessions(sessions: ChatSession[]): NormalizedSessionList {
     return { items: normalized, changed, redirects };
 }
 
-// ── 用户主动删除的好友（墓碑）────────────────────────
-// 删好友是「删联系人、留会话」——会话留着，重新加回来才能接上历史记录。
-// 但下面的 restoreContactsForPrivateSessions 是条数据抢救逻辑：它看到
-// 「有会话却没联系人」就认定联系人表丢了，照着会话把联系人重建回来，
-// 于是刚删掉的好友立刻复活。这里把用户的主动删除记一笔，让抢救逻辑跳过
-// 它们；重新加好友时 addChatContact 会自动销掉墓碑。
+// ── 使用者主動刪除的好友（墓碑）────────────────────────
+// 刪好友是「刪聯絡人、留會話」——會話留著，重新加回來才能接上歷史記錄。
+// 但下面的 restoreContactsForPrivateSessions 是條資料搶救邏輯：它看到
+// 「有會話卻沒聯絡人」就認定聯絡人表丟了，照著會話把聯絡人重建回來，
+// 於是剛刪掉的好友立刻復活。這裡把使用者的主動刪除記一筆，讓搶救邏輯跳過
+// 它們；重新加好友時 addChatContact 會自動銷掉墓碑。
 const REMOVED_CONTACTS_KEY = "ai_phone_removed_contacts_v1";
 registerKvMigration(REMOVED_CONTACTS_KEY);
 
@@ -1273,8 +1273,8 @@ export function saveChatContacts(contacts: ChatContact[]) {
 }
 
 export function addChatContact(characterId: string): ChatContact | null {
-    // 任何一条"重新加上好友"的路径都会走到这里（通过好友申请、搜索添加、
-    // 后台引擎重新建联系），统一在这里解除删除状态，不会漏。
+    // 任何一條"重新加上好友"的路徑都會走到這裡（通過好友申請、搜尋新增、
+    // 後臺引擎重新建聯絡），統一在這裡解除刪除狀態，不會漏。
     unmarkContactRemoved(characterId);
     const contacts = loadChatContacts();
     if (contacts.find(c => c.characterId === characterId)) return null; // already exists
@@ -1353,7 +1353,7 @@ export function createGroupSession(groupName: string, participantIds: string[], 
         isGroup: true,
         groupName,
         participantIds,
-        // 围观群用户不在群内，群主落在第一位成员头上
+        // 圍觀群使用者不在群內，群主落在第一位成員頭上
         groupOwnerId: isSpectator ? participantIds[0] : "self",
         ...(isSpectator ? { isSpectator: true } : {}),
     };
@@ -1369,8 +1369,8 @@ export function deleteChatSession(sessionId: string) {
     clearChatSessionMessages(sessionId); // Cleanup associated messages
 }
 
-// 把一个会话的全部消息挪到另一个会话名下（重复会话合并用）。
-// 两边的 order 序号各自从 0 起，直接混排会串位，挪完后按时间重排目标会话。
+// 把一個會話的全部訊息挪到另一個會話名下（重複會話合併用）。
+// 兩邊的 order 序號各自從 0 起，直接混排會串位，挪完後按時間重排目標會話。
 export function reassignChatSessionMessages(fromSessionId: string, toSessionId: string): number {
     if (fromSessionId === toSessionId) return 0;
     const changed: ChatMessage[] = [];
@@ -1421,16 +1421,16 @@ export function pushChatMessage(msg: Omit<ChatMessage, "id" | "createdAt" | "sta
         status: msg.status || "sent"
     };
 
-    // 聊天插件织入点：消息落库前同步改写（全部消息路径都会经过这里）
+    // 聊天外掛織入點：訊息落庫前同步改寫（全部訊息路徑都會經過這裡）
     const pluginResult = runChatPluginTransformSync("message.beforePersist", { message: newMsg });
     if (pluginResult.message && typeof pluginResult.message === "object" && pluginResult.message.id === newMsg.id) {
         newMsg = pluginResult.message;
     }
 
-    // 仿真拉黑（私聊）：用户把角色拉黑后，角色发出去的消息会被用户拒收——
-    // 角色消息标记 rejected（界面上显示仿微信红色感叹号 + 拒收提示）；
-    // 用户自己发的消息正常送达，不带任何标记。统一在这里处理，
-    // 聊天页生成、后台兜底回复、follow-up 等所有落库路径全覆盖。
+    // 模擬拉黑（私聊）：使用者把角色拉黑後，角色發出去的訊息會被使用者拒收——
+    // 角色訊息標記 rejected（介面上顯示仿微信紅色感嘆號 + 拒收提示）；
+    // 使用者自己發的訊息正常送達，不帶任何標記。統一在這裡處理，
+    // 聊天頁生成、後臺兜底回覆、follow-up 等所有落庫路徑全覆蓋。
     if (newMsg.role === "assistant") {
         const sessionForBlock = _sessionsCache.find(s => s.id === newMsg.sessionId);
         if (sessionForBlock && !sessionForBlock.isGroup && sessionForBlock.isBlacklisted) {
@@ -1443,8 +1443,8 @@ export function pushChatMessage(msg: Omit<ChatMessage, "id" | "createdAt" | "sta
     resolvePendingAvatarRecommendation(newMsg);
 
     // Auto update session last message only for records that can produce a list preview.
-    // 优化：直接增量更新内存会话缓存并异步写单条，避免每次发送都走 loadChatSessions +
-    // saveChatSessions 触发全量会话预览重算（会话/消息多了以后会明显卡顿）。
+    // 最佳化：直接增量更新記憶體會話快取並非同步寫單條，避免每次傳送都走 loadChatSessions +
+    // saveChatSessions 觸發全量會話預覽重算（會話/訊息多了以後會明顯示卡頓）。
     const preview = getChatMessagePreview(newMsg);
     const sessIdx = _sessionsCache.findIndex(s => s.id === msg.sessionId);
     if (sessIdx !== -1 && isSessionPreviewCandidate(newMsg)) {
@@ -1461,7 +1461,7 @@ export function pushChatMessage(msg: Omit<ChatMessage, "id" | "createdAt" | "sta
         }
         dbPutSessions([target]);
     } else if (sessIdx === -1) {
-        // 缓存未命中（极端情况）：回退全量路径，保证列表预览仍会刷新
+        // 快取未命中（極端情況）：回退全量路徑，保證列表預覽仍會重新整理
         const sessions = loadChatSessions();
         const idx2 = sessions.findIndex(s => s.id === msg.sessionId);
         if (idx2 !== -1 && isSessionPreviewCandidate(newMsg)) {
@@ -1501,9 +1501,9 @@ export function upsertImportedChatMessage(msg: ChatMessage): { message: ChatMess
     _messagesCache.push(newMsg);
     dbPutMessage(newMsg);
 
-    // 只有真正可能成为「最后一条可见消息」时才做全量预览刷新：
-    // loadChatSessions() 会遍历全部会话并对整张消息缓存排序，逐条导入
-    // （云同步拉取等循环调用）时会退化成 O(条数 × 会话数 × 消息数 log 消息数)。
+    // 只有真正可能成為「最後一條可見訊息」時才做全量預覽重新整理：
+    // loadChatSessions() 會遍歷全部會話並對整張訊息快取排序，逐條匯入
+    // （雲同步拉取等迴圈呼叫）時會退化成 O(條數 × 會話數 × 訊息數 log 訊息數)。
     if (isSessionPreviewCandidate(newMsg)) {
         const preview = getChatMessagePreview(newMsg);
         const sessions = loadChatSessions();
@@ -1522,14 +1522,14 @@ export function upsertImportedChatMessage(msg: ChatMessage): { message: ChatMess
     return { message: newMsg, inserted: true };
 }
 
-// 批量导入（聊天记录迁移专用）。旧的逐条 upsert 路径每条消息都会触发
-// loadChatSessions() 的全量预览重算（每个会话都对整张消息缓存做一次
-// filter+sort），并且目标会话 updatedAt 变化会让 sessions 表排队一次
-// clear+bulkPut 事务——几千条记录就能把主线程冻结数分钟、堆积上千个清表
-// 事务，中途任何一次失败/杀进程/配额满都可能把会话表写坏（「导入后数据
-// 被清空、小手机回到初始状态」事故的直接来源）。
-// 这里改为：一次性去重、一次分块等待落库（失败上抛）、最后只刷新一次
-// 受影响会话的预览，不再触碰其余会话。
+// 批次匯入（聊天記錄遷移專用）。舊的逐條 upsert 路徑每條訊息都會觸發
+// loadChatSessions() 的全量預覽重算（每個會話都對整張訊息快取做一次
+// filter+sort），並且目標會話 updatedAt 變化會讓 sessions 表排隊一次
+// clear+bulkPut 事務——幾千條記錄就能把主執行緒凍結數分鐘、堆積上千個清表
+// 事務，中途任何一次失敗/殺程序/配額滿都可能把會話表寫壞（「匯入後資料
+// 被清空、小手機回到初始狀態」事故的直接來源）。
+// 這裡改為：一次性去重、一次分塊等待落庫（失敗上拋）、最後只重新整理一次
+// 受影響會話的預覽，不再觸碰其餘會話。
 export async function bulkUpsertImportedMessages(
     messages: ChatMessage[],
 ): Promise<{ insertedCount: number; skippedCount: number }> {
@@ -1564,13 +1564,13 @@ export async function bulkUpsertImportedMessages(
 
     if (inserted.length === 0) return { insertedCount: 0, skippedCount };
 
-    // concat 而不是 push(...arr)：超大数组（数万条）展开会触发 RangeError。
+    // concat 而不是 push(...arr)：超大陣列（數萬條）展開會觸發 RangeError。
     _messagesCache = _messagesCache.concat(inserted);
-    // 可等待、分块、错误上抛的真实落库；失败时调用方能感知并提示用户，
-    // 而不是内存里「导入成功」、重启后数据消失。
+    // 可等待、分塊、錯誤上拋的真實落庫；失敗時呼叫方能感知並提示使用者，
+    // 而不是記憶體裡「匯入成功」、重啟後資料消失。
     await dbBulkPutMessages(inserted);
 
-    // 会话预览 / updatedAt 只在全部落库后统一刷新一次。
+    // 會話預覽 / updatedAt 只在全部落庫後統一重新整理一次。
     const affectedSessionIds = new Set(inserted.map(msg => msg.sessionId));
     const sessions = loadChatSessions();
     let sessionsChanged = false;
@@ -1638,8 +1638,8 @@ function rebuildEditableRawFromRemainingBatch(messages: ChatMessage[]): string {
     );
     const headerParts = [
         formatStateValuesForRaw(metaCarrier?.stateValues),
-        metaCarrier?.statusPanel ? `[状态栏]${metaCarrier.statusPanel}[/状态栏]` : "",
-        metaCarrier?.innerMonologue ? `[内心]${metaCarrier.innerMonologue}[/内心]` : "",
+        metaCarrier?.statusPanel ? `[狀態列]${metaCarrier.statusPanel}[/狀態列]` : "",
+        metaCarrier?.innerMonologue ? `[內心]${metaCarrier.innerMonologue}[/內心]` : "",
     ].filter(Boolean);
     const bodyParts = sorted
         .map(messageToEditableRawPart)
@@ -1922,7 +1922,7 @@ export function retractChatMessage(messageId: string) {
         const sessions = loadChatSessions();
         const sessIdx = sessions.findIndex(s => s.id === sessionId);
         if (sessIdx !== -1 && lastMsg && sessions[sessIdx].lastMessageId === lastMsg.id) {
-            sessions[sessIdx].lastMessagePreview = "撤回了一条消息";
+            sessions[sessIdx].lastMessagePreview = "撤回了一條訊息";
             saveChatSessions(sessions);
         }
     }
@@ -2128,9 +2128,9 @@ export function updateMessageMediaUrl(messageId: string, mediaUrl: string) {
 }
 
 /**
- * 语音合成结果落库：优先走内存缓存（当前会话可见时同步生效）；缓存里没有
- * （合成期间用户已切走会话）就直接读库改库——合成一次的音频绝不能丢，
- * 丢了就是下一次白花钱的重新合成。
+ * 語音合成結果落庫：優先走記憶體快取（當前會話可見時同步生效）；快取裡沒有
+ * （合成期間使用者已切走會話）就直接讀庫改庫——合成一次的音訊絕不能丟，
+ * 丟了就是下一次白花錢的重新合成。
  */
 export async function persistMessageVoiceAudio(
     messageId: string,
@@ -2194,15 +2194,15 @@ function replacePhotoDirectiveDescription(
 ): string | undefined {
     const oldDesc = oldDescription.trim();
     const nextDesc = nextDescription.trim();
-    // 原描述必须匹配到具体那一条照片标签才改：一条回复里可能有多张照片，
-    // 放宽成"原描述为空也改"会把其它照片的描述一并覆盖。
+    // 原描述必須匹配到具體那一條照片標籤才改：一條回覆裡可能有多張照片，
+    // 放寬成"原描述為空也改"會把其它照片的描述一併覆蓋。
     if (!text || !oldDesc || !nextDesc) return text;
 
     let changed = false;
-    const withExplicitMode = text.replace(/\[照片[:：]\s*(使用参考图|不使用参考图)\s*[:：]\s*([^\]]+?)\]/g, (full, mode: string, desc: string) => {
+    const withExplicitMode = text.replace(/\[照片[:：]\s*(使用參考圖|不使用參考圖)\s*[:：]\s*([^\]]+?)\]/g, (full, mode: string, desc: string) => {
         if (desc.trim() !== oldDesc) return full;
         const targetMode = nextUseReferenceImage !== undefined
-            ? (nextUseReferenceImage ? "使用参考图" : "不使用参考图")
+            ? (nextUseReferenceImage ? "使用參考圖" : "不使用參考圖")
             : mode;
         if (targetMode === mode && desc.trim() === nextDesc) return full;
         changed = true;
@@ -2213,7 +2213,7 @@ function replacePhotoDirectiveDescription(
     return text.replace(/\[照片[:：]\s*([^\]]+?)\]/g, (full, desc: string) => {
         if (desc.trim() !== oldDesc) return full;
         const targetMode = nextUseReferenceImage !== undefined
-            ? (nextUseReferenceImage ? "使用参考图" : "不使用参考图")
+            ? (nextUseReferenceImage ? "使用參考圖" : "不使用參考圖")
             : undefined;
         const replacement = targetMode ? `[照片:${targetMode}:${nextDesc}]` : `[照片:${nextDesc}]`;
         if (replacement === full) return full;
@@ -2333,7 +2333,7 @@ export function replaceResponseBatchWithParts(
         reasoningText?: string;
         stateValues?: StateValue[];
         freshStateValues?: StateValue[];
-        /** 面板挂在第几条（缺省第 0 条；调用方跳过拍一拍/通话留痕这类不显示面板的消息） */
+        /** 面板掛在第幾條（預設第 0 條；呼叫方跳過拍一拍/通話留痕這類不顯示面板的訊息） */
         metaPartIndex?: number;
         toolCallContent?: string;
     },
@@ -2370,8 +2370,8 @@ export function replaceResponseBatchWithParts(
         rawResponseText,
         responseRoundId: firstMessage.responseRoundId,
         editableResponseText: firstMessage.editableResponseText,
-        // 云消息身份必须跟着走：丢了它，微信云同步下一轮会把原文当成「还没导入过」
-        // 再导一遍，编辑后的版本和原文并存（编辑一次多一条）。
+        // 雲訊息身份必須跟著走：丟了它，微信雲同步下一輪會把原文當成「還沒匯入過」
+        // 再導一遍，編輯後的版本和原文並存（編輯一次多一條）。
         cloudSync: firstMessage.cloudSync,
         statusPanel: index === (options?.metaPartIndex ?? 0) ? options?.statusPanel : undefined,
         statusRegionMode: index === (options?.metaPartIndex ?? 0) && options?.statusPanel ? options?.statusRegionMode : undefined,
@@ -2429,9 +2429,9 @@ export function replaceResponseBatchWithParts(
 }
 
 /**
- * 整批回复被编辑重建：这里不能走 CHAT_MESSAGE_PUSHED / CHAT_MESSAGES_DELETED
- * （前者会被当成新消息新建云端对象，后者会把云端原件删掉），所以单独发一个事件，
- * 由云同步侧「就地覆盖同一条云消息」。
+ * 整批迴復被編輯重建：這裡不能走 CHAT_MESSAGE_PUSHED / CHAT_MESSAGES_DELETED
+ * （前者會被當成新訊息新建雲端物件，後者會把雲端原件刪掉），所以單獨發一個事件，
+ * 由雲同步側「就地覆蓋同一條雲訊息」。
  */
 function dispatchResponseBatchReplaced(sessionId: string, messages: ChatMessage[], rawResponseText: string): void {
     if (typeof window === "undefined" || messages.length === 0) return;

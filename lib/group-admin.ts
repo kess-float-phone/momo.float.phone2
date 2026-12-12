@@ -56,15 +56,15 @@ export function isGroupMuted(session: ChatSession, key: string, now?: number): b
 
 export function formatMuteDurationLabel(minutes: number): string {
     if (minutes % 1440 === 0 && minutes >= 1440) return `${minutes / 1440}天`;
-    if (minutes % 60 === 0 && minutes >= 60) return `${minutes / 60}小时`;
-    return `${minutes}分钟`;
+    if (minutes % 60 === 0 && minutes >= 60) return `${minutes / 60}小時`;
+    return `${minutes}分鐘`;
 }
 
 export function formatMuteRemainingLabel(ms: number): string {
     const totalMinutes = Math.ceil(ms / 60000);
     if (totalMinutes >= 1440) return `${Math.ceil(totalMinutes / 1440)}天`;
-    if (totalMinutes >= 60) return `${Math.ceil(totalMinutes / 60)}小时`;
-    return `${Math.max(totalMinutes, 1)}分钟`;
+    if (totalMinutes >= 60) return `${Math.ceil(totalMinutes / 60)}小時`;
+    return `${Math.max(totalMinutes, 1)}分鐘`;
 }
 
 // ── Permission matrix ──────────────────────────────────
@@ -173,12 +173,12 @@ export function buildGroupAdminNoticeText(
     switch (action) {
         case "transfer_owner":
             if (actorName === targetName) return `${actorName}收回了群主身份`;
-            return `${actorName}将群主转让给了${targetName}`;
-        case "set_admin": return `${actorName}将${targetName}设为了管理员`;
-        case "unset_admin": return `${actorName}取消了${targetName}的管理员`;
-        case "kick": return `${actorName}将${targetName}移出了群聊`;
-        case "invite": return `${actorName}邀请${targetName}加入了群聊`;
-        case "mute": return `${actorName}将${targetName}禁言${formatMuteDurationLabel(muteMinutes || 10)}`;
+            return `${actorName}將群主轉讓給了${targetName}`;
+        case "set_admin": return `${actorName}將${targetName}設為了管理員`;
+        case "unset_admin": return `${actorName}取消了${targetName}的管理員`;
+        case "kick": return `${actorName}將${targetName}移出了群聊`;
+        case "invite": return `${actorName}邀請${targetName}加入了群聊`;
+        case "mute": return `${actorName}將${targetName}禁言${formatMuteDurationLabel(muteMinutes || 10)}`;
         case "unmute": return `${actorName}解除了${targetName}的禁言`;
     }
 }
@@ -186,7 +186,7 @@ export function buildGroupAdminNoticeText(
 /**
  * Canonical protocol tag for prompt history — same bracket format the AI is
  * taught to output, so user actions and AI actions read identically in context
- * (mirrors how [A领取了B的红包] / call tags replay through history).
+ * (mirrors how [A領取了B的紅包] / call tags replay through history).
  */
 export function buildGroupAdminBracketText(
     action: GroupAdminAction,
@@ -196,13 +196,13 @@ export function buildGroupAdminBracketText(
 ): string {
     switch (action) {
         case "transfer_owner":
-            // 上帝按钮收回群主：非协议动作，写成事实陈述即可
+            // 上帝按鈕收回群主：非協議動作，寫成事實陳述即可
             if (actorName === targetName) return `[${actorName}收回了群主身份]`;
-            return `[${actorName}将群主转让给了${targetName}]`;
-        case "set_admin": return `[${actorName}将${targetName}设为了管理员]`;
-        case "unset_admin": return `[${actorName}取消了${targetName}的管理员]`;
-        case "kick": return `[${actorName}将${targetName}移出了群聊]`;
-        case "invite": return `[${actorName}邀请${targetName}加入了群聊]`;
+            return `[${actorName}將群主轉讓給了${targetName}]`;
+        case "set_admin": return `[${actorName}將${targetName}設為了管理員]`;
+        case "unset_admin": return `[${actorName}取消了${targetName}的管理員]`;
+        case "kick": return `[${actorName}將${targetName}移出了群聊]`;
+        case "invite": return `[${actorName}邀請${targetName}加入了群聊]`;
         case "mute": return `[${actorName}禁言了${targetName}:${formatMuteDurationLabel(muteMinutes || 10)}]`;
         case "unmute": return `[${actorName}解除了${targetName}的禁言]`;
     }
@@ -315,7 +315,7 @@ export function buildGroupRosterMacro(
 ): string {
     pruneExpiredGroupMutes(session);
     const nameOf = (key: string): string => {
-        if (key === GROUP_SELF_KEY) return `${userName}（用户本人）`;
+        if (key === GROUP_SELF_KEY) return `${userName}（使用者本人）`;
         return memberNames.find(m => m.id === key)?.name || "未知";
     };
     const ownerKey = getGroupOwnerKey(session);
@@ -328,17 +328,17 @@ export function buildGroupRosterMacro(
 
     const lines: string[] = ["<group_roster>"];
     lines.push(`群主：${nameOf(ownerKey)}`);
-    if (adminKeys.length > 0) lines.push(`管理员：${adminKeys.map(nameOf).join("、")}`);
-    if (plainKeys.length > 0) lines.push(`普通成员：${plainKeys.map(nameOf).join("、")}`);
+    if (adminKeys.length > 0) lines.push(`管理員：${adminKeys.map(nameOf).join("、")}`);
+    if (plainKeys.length > 0) lines.push(`普通成員：${plainKeys.map(nameOf).join("、")}`);
     const mutedEntries = Object.keys(session.groupMutes || {})
         .filter(key => isGroupMemberKey(session, key))
         .map(key => {
             const ms = getGroupMuteRemainingMs(session, key);
-            return ms > 0 ? `${nameOf(key)}（剩余${formatMuteRemainingLabel(ms)}）` : "";
+            return ms > 0 ? `${nameOf(key)}（剩餘${formatMuteRemainingLabel(ms)}）` : "";
         })
         .filter(Boolean);
     if (mutedEntries.length > 0) {
-        lines.push(`禁言中：${mutedEntries.join("、")}（被禁言者在解除前不得发出任何群消息，线下场景不受影响）`);
+        lines.push(`禁言中：${mutedEntries.join("、")}（被禁言者在解除前不得發出任何群訊息，線下場景不受影響）`);
     }
     lines.push("</group_roster>");
     return lines.join("\n");

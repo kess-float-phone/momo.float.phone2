@@ -1,6 +1,6 @@
-// 兜底预约 payload 的静态加密（含用户 LLM API Key，不能明文落库）。
-// AES-256-GCM，密钥由 Supabase service key 派生——Next 路由（加密）和
-// Netlify Function（解密）从同一个环境变量各自推导，无需额外配置。
+// 兜底預約 payload 的靜態加密（含使用者 LLM API Key，不能明文落庫）。
+// AES-256-GCM，金鑰由 Supabase service key 派生——Next 路由（加密）和
+// Netlify Function（解密）從同一個環境變數各自推導，無需額外配置。
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 

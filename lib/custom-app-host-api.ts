@@ -203,13 +203,13 @@ function cleanId(value: unknown, fallbackPrefix = "id"): string {
 
 function collectionName(value: unknown): string {
   const text = cleanText(value, 80).replace(/[^\w.-]+/g, "_");
-  if (!text) throw new Error("collection 不能为空。");
+  if (!text) throw new Error("collection 不能為空。");
   return text;
 }
 
 function recordId(value: unknown): string {
   const text = cleanText(value, 120);
-  if (!text) throw new Error("id 不能为空。");
+  if (!text) throw new Error("id 不能為空。");
   return text;
 }
 
@@ -251,7 +251,7 @@ function dataUrlToBlob(dataUrl: string): Blob {
   const match = /^data:([^;,]+)?(?:;charset=[^;,]+)?;base64,(.*)$/i.exec(dataUrl);
   if (!match) {
     const plain = /^data:([^;,]+)?,(.*)$/i.exec(dataUrl);
-    if (!plain) throw new Error("无效的 dataUrl。");
+    if (!plain) throw new Error("無效的 dataUrl。");
     return new Blob([decodeURIComponent(plain[2])], { type: plain[1] || "application/octet-stream" });
   }
   const mimeType = match[1] || "application/octet-stream";
@@ -362,7 +362,7 @@ function normalizeCalendarItem(record: Record<string, unknown>, index = 0): Omit
   const startTime = normalizeTime(cleanText(record.startTime ?? record.start, 20)) ?? "";
   const endTime = normalizeTime(cleanText(record.endTime ?? record.end, 20)) ?? "";
   const title = cleanText(record.title ?? record.name, 120);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("calendar item date 必须是 YYYY-MM-DD。");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("calendar item date 必須是 YYYY-MM-DD。");
   if (!startTime || !endTime) throw new Error("calendar item 需要 startTime/endTime。");
   if (!title) throw new Error("calendar item 需要 title。");
   return {
@@ -542,8 +542,8 @@ function normalizeCustomAppGenerateMessages(record: Record<string, unknown>, ses
       ? record.messages
       : null;
   if (!raw) return null;
-  // APP 可在消息上带 image（data:image dataURL）走视觉通道；限量限大小防上下文爆炸。
-  // 用户模型不支持/关闭图像识别时，下游 provider-adapter 会自动降级为 [图片] 文本。
+  // APP 可在訊息上帶 image（data:image dataURL）走視覺通道；限量限大小防上下文爆炸。
+  // 使用者模型不支援/關閉影像識別時，下游 provider-adapter 會自動降級為 [圖片] 文本。
   let imageCount = 0;
   const MAX_IMAGES_PER_CALL = 4;
   const MAX_IMAGE_DATAURL_LENGTH = 2_000_000;
@@ -643,11 +643,11 @@ function serializeUserProfile(identity: NonNullable<ReturnType<typeof resolveUse
 function formatUserPersona(identity: NonNullable<ReturnType<typeof resolveUserIdentity>>): string {
   return [
     identity.name ? `姓名：${identity.name}` : "",
-    identity.gender ? `性别：${identity.gender}` : "",
-    identity.age ? `年龄：${identity.age}` : "",
-    identity.occupation ? `职业：${identity.occupation}` : "",
-    identity.bio ? `简介：${identity.bio}` : "",
-    identity.customSettings ? `补充设定：${identity.customSettings}` : "",
+    identity.gender ? `性別：${identity.gender}` : "",
+    identity.age ? `年齡：${identity.age}` : "",
+    identity.occupation ? `職業：${identity.occupation}` : "",
+    identity.bio ? `簡介：${identity.bio}` : "",
+    identity.customSettings ? `補充設定：${identity.customSettings}` : "",
   ].filter(Boolean).join("\n");
 }
 
@@ -685,7 +685,7 @@ function requireHostActionPermission(app: InstalledCustomApp, actionType: string
   const permissions = HOST_ACTION_PERMISSIONS[actionType];
   if (!permissions?.length) return;
   if (permissions.some(permission => hasPermission(app, permission))) return;
-  throw new Error(`应用未声明权限：${permissions.join(" 或 ")}`);
+  throw new Error(`應用未宣告許可權：${permissions.join(" 或 ")}`);
 }
 
 function numberAmount(value: unknown): number {
@@ -775,7 +775,7 @@ function sanitizeNetworkHeaders(value: unknown): Record<string, string> {
     const lowerName = name.toLowerCase();
     if (!name || !/^[!#$%&'*+\-.^_`|~0-9a-z]+$/i.test(name)) continue;
     if (FORBIDDEN_NETWORK_HEADERS.has(lowerName) || lowerName.startsWith("sec-") || lowerName.startsWith("proxy-")) {
-      throw new Error(`network.fetch 不允许设置请求头：${name}`);
+      throw new Error(`network.fetch 不允許設定請求頭：${name}`);
     }
     if (rawValue === undefined || rawValue === null) continue;
     result[name] = cleanText(rawValue, 2000);
@@ -787,7 +787,7 @@ function normalizeNetworkBody(value: unknown): string | undefined {
   if (value === undefined || value === null) return undefined;
   const body = typeof value === "string" ? value : JSON.stringify(value);
   if (body.length > NETWORK_BODY_LIMIT) {
-    throw new Error(`network.fetch 请求体不能超过 ${NETWORK_BODY_LIMIT} 字符。`);
+    throw new Error(`network.fetch 請求體不能超過 ${NETWORK_BODY_LIMIT} 字元。`);
   }
   return body;
 }
@@ -809,12 +809,12 @@ async function withOptionalCustomAppTimeout<T>(
   try {
     const result = await task(controller.signal);
     if (controller.signal.aborted) {
-      throw new Error(`${label} 超时（超过 ${Math.ceil(timeoutMs / 1000)} 秒）`);
+      throw new Error(`${label} 超時（超過 ${Math.ceil(timeoutMs / 1000)} 秒）`);
     }
     return result;
   } catch (err) {
     if (controller.signal.aborted) {
-      throw new Error(`${label} 超时（超过 ${Math.ceil(timeoutMs / 1000)} 秒）`);
+      throw new Error(`${label} 超時（超過 ${Math.ceil(timeoutMs / 1000)} 秒）`);
     }
     throw err;
   } finally {
@@ -1022,13 +1022,13 @@ export async function synthesizeCustomAppSpeech(app: InstalledCustomApp, record:
   const text = cleanText(record.text ?? record.input, 5000);
   if (!text) throw new Error("voice.tts 需要 text。");
   const config = resolveCustomAppVoiceConfig(app, record);
-  if (!config) throw new Error("未找到可用语音配置。");
-  if (config.enableTTS === false) throw new Error("当前语音配置未启用 TTS。");
+  if (!config) throw new Error("未找到可用語音配置。");
+  if (config.enableTTS === false) throw new Error("當前語音配置未啟用 TTS。");
   const overrideVoice = cleanText(record.voiceId ?? record.voice, 160);
   const voiceConfig = overrideVoice ? { ...config, defaultVoice: overrideVoice } : config;
   const emotion = cleanText(record.emotion, 30) || undefined;
   const blob = await synthesizeSpeech(text, voiceConfig, { emotion });
-  if (!blob) throw new Error("语音合成未返回音频。");
+  if (!blob) throw new Error("語音合成未返回音訊。");
   return {
     ok: true,
     configId: config.id,
@@ -1042,7 +1042,7 @@ export async function synthesizeCustomAppSpeech(app: InstalledCustomApp, record:
 
 export function recognizeCustomAppSpeech(app: InstalledCustomApp, record: Record<string, unknown>): Promise<Record<string, unknown>> {
   const config = resolveCustomAppVoiceConfig(app, record);
-  if (config && config.enableSTT === false) throw new Error("当前语音配置未启用 STT。");
+  if (config && config.enableSTT === false) throw new Error("當前語音配置未啟用 STT。");
   const lang = cleanText(record.lang ?? record.language, 20) || "zh-CN";
   const timeoutMs = Math.max(1000, Math.min(60_000, Number(record.timeoutMs ?? 15_000) || 15_000));
   return new Promise((resolve, reject) => {
@@ -1068,7 +1068,7 @@ export function recognizeCustomAppSpeech(app: InstalledCustomApp, record: Record
       onNoSpeech: () => finish({ ok: false, text: "", reason: "no-speech" }),
     }, lang);
     if (!session.isSupported) {
-      finish({}, new Error("浏览器不支持语音识别。"));
+      finish({}, new Error("瀏覽器不支援語音識別。"));
       return;
     }
     session.start();
@@ -1076,13 +1076,13 @@ export function recognizeCustomAppSpeech(app: InstalledCustomApp, record: Record
 }
 
 /**
- * voice.record —— 在宿主页录一段麦克风音频,回传 dataUrl。
+ * voice.record —— 在宿主頁錄一段麥克風音訊,回傳 dataUrl。
  *
- * 为什么不在 APP 的 iframe 里直接 getUserMedia:那个 iframe 是
- * sandbox="allow-scripts"(空源)且 allow 里没有 microphone,权限策略会直接拒绝。
- * 宿主页本来就持有麦克风权限(STT 走的就是这条路),所以录音也放在这里。
+ * 為什麼不在 APP 的 iframe 裡直接 getUserMedia:那個 iframe 是
+ * sandbox="allow-scripts"(空源)且 allow 裡沒有 microphone,許可權策略會直接拒絕。
+ * 宿主頁本來就持有麥克風許可權(STT 走的就是這條路),所以錄音也放在這裡。
  *
- * 与 voice.stt 互不影响:两者可以并行——识别拿文字给 AI 读,录音拿音频给别人听。
+ * 與 voice.stt 互不影響:兩者可以並行——識別拿文字給 AI 讀,錄音拿音訊給別人聽。
  */
 let activeCustomAppRecorder: { stop: () => void } | null = null;
 
@@ -1090,11 +1090,11 @@ export function recordCustomAppSpeech(record: Record<string, unknown>): Promise<
   const maxMs = Math.max(1000, Math.min(60_000, Number(record.maxMs ?? 20_000) || 20_000));
   return new Promise((resolve, reject) => {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      reject(new Error("当前环境不支持录音。"));
+      reject(new Error("當前環境不支援錄音。"));
       return;
     }
     if (activeCustomAppRecorder) {
-      reject(new Error("已有录音在进行中。"));
+      reject(new Error("已有錄音在進行中。"));
       return;
     }
     let settled = false;
@@ -1115,32 +1115,32 @@ export function recordCustomAppSpeech(record: Record<string, unknown>): Promise<
     };
     navigator.mediaDevices.getUserMedia({ audio: true }).then(got => {
       stream = got;
-      // 优先 opus:同样时长体积最小,分片传输时省带宽
+      // 優先 opus:同樣時長體積最小,分片傳輸時省頻寬
       const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"]
         .find(m => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } });
       recorder = mime ? new MediaRecorder(got, { mimeType: mime, audioBitsPerSecond: 24_000 })
                       : new MediaRecorder(got);
       const chunks: Blob[] = [];
       recorder.ondataavailable = event => { if (event.data && event.data.size) chunks.push(event.data); };
-      recorder.onerror = () => fail(new Error("录音失败。"));
+      recorder.onerror = () => fail(new Error("錄音失敗。"));
       recorder.onstop = () => {
         if (settled) return;
         settled = true;
         cleanup();
         const blob = new Blob(chunks, { type: recorder?.mimeType || "audio/webm" });
-        if (!blob.size) { reject(new Error("没有录到声音。")); return; }
+        if (!blob.size) { reject(new Error("沒有錄到聲音。")); return; }
         blobToDataUrl(blob).then(dataUrl => resolve({
           ok: true,
           dataUrl,
           mimeType: blob.type,
           size: blob.size,
           ms: Date.now() - startedAt,
-        })).catch(() => reject(new Error("录音编码失败。")));
+        })).catch(() => reject(new Error("錄音編碼失敗。")));
       };
       activeCustomAppRecorder = { stop: () => { try { recorder?.stop(); } catch { /* ignore */ } } };
       recorder.start();
       timer = window.setTimeout(() => { try { recorder?.stop(); } catch { /* ignore */ } }, maxMs);
-    }).catch(() => fail(new Error("麦克风权限被拒绝或不可用。")));
+    }).catch(() => fail(new Error("麥克風許可權被拒絕或不可用。")));
   });
 }
 
@@ -1152,8 +1152,8 @@ export function stopCustomAppRecording(): Record<string, unknown> {
 
 export async function cloneCustomAppVoice(app: InstalledCustomApp, record: Record<string, unknown>): Promise<Record<string, unknown>> {
   const config = resolveCustomAppVoiceConfig(app, record);
-  if (!config) throw new Error("未找到可用语音配置。");
-  if (config.provider !== "Minimax") throw new Error("voice.clone 当前仅支持 Minimax 语音配置。");
+  if (!config) throw new Error("未找到可用語音配置。");
+  if (config.provider !== "Minimax") throw new Error("voice.clone 當前僅支援 Minimax 語音配置。");
   if (!config.apiKey) throw new Error("Minimax API Key 未配置。");
   const voiceId = cleanText(record.voiceId, 64);
   if (!voiceId || !/^[A-Za-z0-9_-]{4,64}$/.test(voiceId)) throw new Error("voice.clone 需要合法 voiceId。");
@@ -1168,7 +1168,7 @@ export async function cloneCustomAppVoice(app: InstalledCustomApp, record: Recor
   const response = await fetch("/api/voice/minimax-clone", { method: "POST", body: form });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data?.ok === false) {
-    throw new Error(cleanText(data?.message ?? data?.error, 500) || `voice.clone 失败 (${response.status})`);
+    throw new Error(cleanText(data?.message ?? data?.error, 500) || `voice.clone 失敗 (${response.status})`);
   }
   const clonedVoice = {
     id: voiceId,
@@ -1250,7 +1250,7 @@ export function writeCustomAppWorld(app: InstalledCustomApp, record: Record<stri
   }
   const id = cleanText(record.id ?? record.worldBookId, 160);
   const existing = id ? books.find(book => book.id === id || book.name === id) : null;
-  const book = existing ? { ...existing } : createWorldBook(cleanText(record.name, 120) || `${app.name} 世界书`);
+  const book = existing ? { ...existing } : createWorldBook(cleanText(record.name, 120) || `${app.name} 世界書`);
   book.name = cleanText(record.name, 120) || book.name;
   book.description = cleanText(record.description, 1000) || book.description;
   if (Array.isArray(record.entries)) {
@@ -1277,7 +1277,7 @@ export function activateCustomAppWorld(app: InstalledCustomApp, record: Record<s
   const validIds = ids
     .map(id => books.find(book => book.id === id || book.name === id)?.id)
     .filter(Boolean) as string[];
-  if (validIds.length === 0) throw new Error("world.activate 未找到可用世界书。");
+  if (validIds.length === 0) throw new Error("world.activate 未找到可用世界書。");
   const ttlMs = Math.max(0, Math.min(1000 * 60 * 60 * 24, Number(record.ttlMs ?? 1000 * 60 * 30) || 0));
   const activation: CustomAppWorldActivation = {
     id: cleanText(record.activationId ?? record.id, 120) || `world_activation_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
@@ -1323,7 +1323,7 @@ export async function runCustomAppAiChat(app: InstalledCustomApp, record: Record
     }).filter(item => item.content.trim())
     : [
       String(record.system ?? "").trim() ? { role: "system", content: String(record.system ?? "") } : null,
-      { role: "user", content: String(record.prompt ?? record.input ?? record.content ?? "").trim() || "请继续。" },
+      { role: "user", content: String(record.prompt ?? record.input ?? record.content ?? "").trim() || "請繼續。" },
     ].filter(Boolean) as { role: string; content: string }[];
   const timeoutMs = optionalCustomAppTimeoutMs(record.timeoutMs);
   const result = await withOptionalCustomAppTimeout(timeoutMs, "ai.chat", signal => (
@@ -1345,7 +1345,7 @@ export async function runCustomAppAiEmbed(app: InstalledCustomApp, record: Recor
     : resolveAuxiliaryApiConfig("embeddingApiConfigId") ?? resolveCustomAppApiConfig(app, record);
   if (!config) throw new Error("未找到可用 embedding API 配置。");
   const embedding = await generateEmbedding(text, config);
-  if (!embedding) throw new Error("当前 API 配置不支持 embedding 或请求失败。");
+  if (!embedding) throw new Error("當前 API 配置不支援 embedding 或請求失敗。");
   return { embedding, dimensions: embedding.length, provider: config.provider };
 }
 
@@ -1357,7 +1357,7 @@ export async function runCustomAppAiClassify(app: InstalledCustomApp, record: Re
     ...record,
     temperature: typeof record.temperature === "number" ? record.temperature : 0,
     messages: [
-      { role: "system", content: `你是分类器。只能从以下标签中选择一个并输出标签原文：${labels.join(" / ")}` },
+      { role: "system", content: `你是分類器。只能從以下標籤中選擇一個並輸出標籤原文：${labels.join(" / ")}` },
       { role: "user", content: text },
     ],
   });
@@ -1381,7 +1381,7 @@ export async function generateCustomAppImage(app: InstalledCustomApp, record: Re
       signal,
     })
   ));
-  if (!result) throw new Error("生图功能未配置或未启用，请先在小手机设置里配置生图 API。");
+  if (!result) throw new Error("生圖功能未配置或未啟用，請先在小手機設定裡配置生圖 API。");
   return {
     ok: true,
     dataUrl: result.dataUrl,
@@ -1426,7 +1426,7 @@ export function writeCustomAppCharacterState(app: InstalledCustomApp, record: Re
   const message = pushChatMessage({
     sessionId: session.id,
     role: "system",
-    content: cleanText(record.content, 500) || `[${app.name}] 更新角色状态`,
+    content: cleanText(record.content, 500) || `[${app.name}] 更新角色狀態`,
     stateValues,
   });
   window.dispatchEvent(new CustomEvent("chat-messages-updated", { detail: { sessionId: session.id } }));
@@ -1484,14 +1484,14 @@ export async function fetchCustomAppNetwork(app: InstalledCustomApp, record: Rec
   if (!rawUrl) throw new Error("network.fetch 缺少 url。");
   const url = new URL(rawUrl);
   if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new Error("network.fetch 只允许 http/https URL。");
+    throw new Error("network.fetch 只允許 http/https URL。");
   }
   if (isBlockedNetworkHost(url.hostname)) {
-    throw new Error("network.fetch 不允许访问本机或内网地址。");
+    throw new Error("network.fetch 不允許訪問本機或內網地址。");
   }
   const allowedDomains = app.manifest.network?.allowedDomains ?? [];
   if (!allowedDomains.length || !isAllowedNetworkUrl(url, allowedDomains)) {
-    throw new Error(`network.fetch 未在 manifest.network.allowedDomains 声明域名：${url.hostname}`);
+    throw new Error(`network.fetch 未在 manifest.network.allowedDomains 宣告域名：${url.hostname}`);
   }
 
   for (const [key, value] of Object.entries(asRecord(record.query ?? record.params))) {
@@ -1500,7 +1500,7 @@ export async function fetchCustomAppNetwork(app: InstalledCustomApp, record: Rec
 
   const method = cleanText(record.method, 12).toUpperCase() || "GET";
   if (!NETWORK_FETCH_METHODS.has(method)) {
-    throw new Error(`network.fetch 不支持请求方法：${method}`);
+    throw new Error(`network.fetch 不支援請求方法：${method}`);
   }
   const headers = sanitizeNetworkHeaders(record.headers);
   const rawBody = record.body ?? record.data;
@@ -1528,7 +1528,7 @@ export async function fetchCustomAppNetwork(app: InstalledCustomApp, record: Rec
         return await serializeNetworkResponse(response);
       } catch (err) {
         throw new Error(
-          `network.fetch 直连失败，可能是目标接口未开放 CORS 或被浏览器拦截。确实需要服务端代理时请传 proxy: true。原始错误：${err instanceof Error ? err.message : String(err)}`,
+          `network.fetch 直連失敗，可能是目標介面未開放 CORS 或被瀏覽器攔截。確實需要服務端代理時請傳 proxy: true。原始錯誤：${err instanceof Error ? err.message : String(err)}`,
         );
       }
     });
@@ -1771,7 +1771,7 @@ export function updateCustomAppCard(app: InstalledCustomApp, record: Record<stri
   const patch: Partial<Pick<ChatMessage, "content" | "mediaData">> = { mediaData: nextMediaData };
   if (historyText) patch.content = historyText;
   const updated = updateChatMessage(message.id, patch);
-  if (!updated) throw new Error("chat.updateCard 更新失败。");
+  if (!updated) throw new Error("chat.updateCard 更新失敗。");
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("chat-messages-updated", {
       detail: { sessionId: message.sessionId, messageId: message.id },
@@ -1839,7 +1839,7 @@ export function readCustomAppChatHistory(record: Record<string, unknown>): {
   messages: Record<string, unknown>[];
 } {
   const session = findReadableSession(record);
-  if (!session) throw new Error("chat.readHistory 找不到会话。");
+  if (!session) throw new Error("chat.readHistory 找不到會話。");
   const limit = Math.max(1, Math.min(200, Number(record.limit ?? 50) || 50));
   const before = cleanText(record.before, 80);
   let messages = loadChatMessages(session.id);
@@ -1908,14 +1908,14 @@ export async function generateCustomAppText(app: InstalledCustomApp, record: Rec
   if (!characterId) throw new Error("ai.generate 缺少 characterId。");
   const enableTools = record.tools === true || record.enableTools === true;
   if (enableTools && !hasPermission(app, "chat.tools")) {
-    throw new Error("应用未声明权限：chat.tools");
+    throw new Error("應用未宣告許可權：chat.tools");
   }
   const toolsAllowed = hasPermission(app, "chat.tools");
   const session = ensureCharacterSession(characterId);
   const profile = resolvePromptProfile(app, record);
   const instruction = [
-    cleanUnboundedText(record.instruction ?? record.context) || "请根据当前 APP 任务生成回复。",
-    record.input && typeof record.input === "object" ? `\n\n输入：${JSON.stringify(record.input, null, 2)}` : "",
+    cleanUnboundedText(record.instruction ?? record.context) || "請根據當前 APP 任務生成回覆。",
+    record.input && typeof record.input === "object" ? `\n\n輸入：${JSON.stringify(record.input, null, 2)}` : "",
   ].join("").trim();
   const taskMessage: ChatMessage = {
     id: `custom-app-task-${Date.now()}`,
@@ -2023,17 +2023,17 @@ export function isCustomAppGroupGenerateRecord(record: Record<string, unknown>):
   return loadChatSessions().some(session => session.id === sessionId && session.isGroup === true);
 }
 
-// 多角色生成:和单聊 ai.generate 完全同构——宿主组装"多人资料包"(全部参演
-// 角色的 <member> 人设块、用户身份、记忆等通用条目),内容条目只按 APP 自己的
-// appTags 命中(不塞 "text"/"offline" 等宿主内置场景 tag,APP 拿不到内置 APP
-// 的格式条目),单次补全返回原始文本,输出格式由 APP 的预设条目约定、APP 自行解析。
+// 多角色生成:和單聊 ai.generate 完全同構——宿主組裝"多人資料包"(全部參演
+// 角色的 <member> 人設塊、使用者身份、記憶等通用條目),內容條目只按 APP 自己的
+// appTags 命中(不塞 "text"/"offline" 等宿主內建場景 tag,APP 拿不到內建 APP
+// 的格式條目),單次補全返回原始文本,輸出格式由 APP 的預設條目約定、APP 自行解析。
 export async function generateCustomAppGroupText(app: InstalledCustomApp, record: Record<string, unknown>): Promise<{
   text: string;
   appendMessages: Record<string, unknown>[];
   messages: Record<string, unknown>[];
 }> {
   if (record.tools === true || record.enableTools === true) {
-    throw new Error("ai.generate 多角色模式暂不支持工具调用。");
+    throw new Error("ai.generate 多角色模式暫不支援工具呼叫。");
   }
   const sessionId = cleanText(record.sessionId ?? record.groupSessionId, 160);
   const groupSession = sessionId
@@ -2063,8 +2063,8 @@ export async function generateCustomAppGroupText(app: InstalledCustomApp, record
   }
   const profile = resolvePromptProfile(app, record);
   const instruction = [
-    cleanUnboundedText(record.instruction ?? record.context) || "请根据当前 APP 任务生成回复。",
-    record.input && typeof record.input === "object" ? `\n\n输入：${JSON.stringify(record.input, null, 2)}` : "",
+    cleanUnboundedText(record.instruction ?? record.context) || "請根據當前 APP 任務生成回覆。",
+    record.input && typeof record.input === "object" ? `\n\n輸入：${JSON.stringify(record.input, null, 2)}` : "",
   ].join("").trim();
   const taskMessage: ChatMessage = {
     id: `custom-app-task-${Date.now()}`,
@@ -2085,7 +2085,7 @@ export async function generateCustomAppGroupText(app: InstalledCustomApp, record
         : existingHistory),
     taskMessage,
   ];
-  // 纯 APP tags(与单聊路径一致):资料包结构化组装照进,宿主内置条目不命中
+  // 純 APP tags(與單聊路徑一致):資料包結構化組裝照進,宿主內建條目不命中
   const appTags = buildCustomAppChatTags(app, record);
   const completion = await generateGroupRawCompletion(session, history, {
     appTags,
@@ -2258,7 +2258,7 @@ export function getWalletSnapshot(): Record<string, unknown> {
     totalBalanceLabel: formatWalletAmount(getWalletTotalBalance(state)),
     defaultAccountId: state.defaultCardId || WALLET_BALANCE_ACCOUNT_ID,
     accounts: [
-      { id: WALLET_BALANCE_ACCOUNT_ID, type: "balance", title: "余额", balance: state.balance, balanceLabel: formatWalletAmount(state.balance) },
+      { id: WALLET_BALANCE_ACCOUNT_ID, type: "balance", title: "餘額", balance: state.balance, balanceLabel: formatWalletAmount(state.balance) },
       ...state.cards.map(card => ({
         id: card.id,
         type: "card",
@@ -2278,7 +2278,7 @@ export function payCustomAppWallet(app: InstalledCustomApp, record: Record<strin
     accountId: cleanText(record.accountId ?? record.cardId, 120) || WALLET_BALANCE_ACCOUNT_ID,
     amount,
     title: cleanText(record.title, 120) || app.name,
-    detail: cleanText(record.detail ?? record.description, 400) || `来自「${app.name}」的付款`,
+    detail: cleanText(record.detail ?? record.description, 400) || `來自「${app.name}」的付款`,
     category: cleanText(record.category, 80) || app.name,
     relatedOrderId: cleanText(record.relatedOrderId ?? record.orderId, 120) || undefined,
   });
@@ -2304,18 +2304,18 @@ export function updateCustomAppDataRecord(app: InstalledCustomApp, record: Recor
   return updated;
 }
 
-/* ---------- 现实桥（自定义 APP 出站通道） ---------- */
+/* ---------- 現實橋（自定義 APP 出站通道） ---------- */
 
-/** APP 向现实桥发件箱回传数据：iPhone 快捷指令的「检查回传」会取走并按信号名执行 */
+/** APP 向現實橋發件箱回傳資料：iPhone 快捷指令的「檢查回傳」會取走並按訊號名執行 */
 export async function sendCustomAppBridgeOutbox(
   record: Record<string, unknown>,
 ): Promise<{ ok: true; id: string; type: string }> {
   const type = cleanText(record.type, 60);
-  if (!type) throw new Error("bridge.send 缺少 type（信号名）。");
+  if (!type) throw new Error("bridge.send 缺少 type（訊號名）。");
   const rawPayload = record.payload ?? record.text ?? record.data ?? "";
   const payload = typeof rawPayload === "string" ? rawPayload : JSON.stringify(rawPayload);
   const { config, ready } = bridgeConnection();
-  if (!ready) throw new Error("现实桥云端存储未配置，无法回传。请先在现实桥 APP 里完成配置。");
+  if (!ready) throw new Error("現實橋雲端儲存未配置，無法回傳。請先在現實橋 APP 裡完成配置。");
   const entry = await appendBridgeOutbox(config, {
     type,
     payload: payload.replace(/\u0000/g, "").slice(0, 2000),
@@ -2324,10 +2324,10 @@ export async function sendCustomAppBridgeOutbox(
   return { ok: true, id: entry.id, type: entry.type };
 }
 
-/** APP 读取现实桥手机状态快照（bridge-state/<key>.json，由快捷指令自动化覆盖写入） */
+/** APP 讀取現實橋手機狀態快照（bridge-state/<key>.json，由快捷指令自動化覆蓋寫入） */
 export async function readCustomAppBridgeState(record: Record<string, unknown>): Promise<unknown> {
   const { config, ready } = bridgeConnection();
-  if (!ready) throw new Error("现实桥云端存储未配置，无法读取。请先在现实桥 APP 里完成配置。");
+  if (!ready) throw new Error("現實橋雲端儲存未配置，無法讀取。請先在現實橋 APP 裡完成配置。");
   const key = sanitizeBridgeDataKey(cleanText(record.key, 40));
   if (key) {
     const snapshot = await readBridgeStateSnapshot(config, key);
@@ -2397,7 +2397,7 @@ export async function executeCustomAppHostAction(
     case "bridge.send":
       return sendCustomAppBridgeOutbox(payload);
     default:
-      throw new Error(`未知后台动作：${actionType}`);
+      throw new Error(`未知後臺動作：${actionType}`);
   }
 }
 
@@ -2434,7 +2434,7 @@ export async function runDueCustomAppTasks(onNotice?: HostNotice): Promise<numbe
       : item);
     saveTasks(tasks);
     try {
-      if (!app) throw new Error("应用已卸载。");
+      if (!app) throw new Error("應用已解除安裝。");
       for (const action of taskActionList(task.action)) {
         await executeCustomAppHostAction(app, action, onNotice);
       }
@@ -2456,7 +2456,7 @@ export async function runDueCustomAppTasks(onNotice?: HostNotice): Promise<numbe
           }
         } catch (callbackErr) {
           const callbackMessage = callbackErr instanceof Error ? callbackErr.message : String(callbackErr);
-          message = `${message}；失败回调也失败：${callbackMessage}`;
+          message = `${message}；失敗回撥也失敗：${callbackMessage}`;
         }
       }
       tasks = loadCustomAppTasks().map(item => item.id === task.id && item.appId === task.appId

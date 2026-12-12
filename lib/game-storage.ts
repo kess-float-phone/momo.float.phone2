@@ -189,13 +189,13 @@ function normalizeDraft(value: unknown): GameTemplateDraft | null {
   const record = value as Record<string, unknown>;
   const playNote = cleanText(record.playNote, 3000) || cleanText(record.synopsis, 3000);
   return {
-    title: cleanText(record.title, 80) || "自定义游戏",
+    title: cleanText(record.title, 80) || "自定義遊戲",
     codeName: "✦",
     subtitle: "",
     synopsis: "",
     playNote,
     coverImage: cleanText(record.coverImage, 300000),
-    tagsText: cleanText(record.tagsText, 300) || "互动",
+    tagsText: cleanText(record.tagsText, 300) || "互動",
     authorName: cleanText(record.authorName, 80),
     roleSlotsText: cleanText(record.roleSlotsText, 12000) || "[]",
     pickerHtml: cleanHtml(record.pickerHtml),
@@ -234,7 +234,7 @@ function normalizeGameProjectionEntry(value: unknown): GameProjectionEntry | nul
 function createDefaultGameState(): GameState {
   return {
     userId: `game_user_${Math.random().toString(36).slice(2, 10)}`,
-    displayName: "本机玩家",
+    displayName: "本機玩家",
     avatarUrl: "",
     likedGameIds: [],
     installedGames: [],
@@ -253,7 +253,7 @@ export function loadGameState(): GameState {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     return {
       userId: cleanText(parsed.userId, 160) || createDefaultGameState().userId,
-      displayName: cleanText(parsed.displayName, 80) || "本机玩家",
+      displayName: cleanText(parsed.displayName, 80) || "本機玩家",
       avatarUrl: cleanText(parsed.avatarUrl, 120000),
       likedGameIds: Array.isArray(parsed.likedGameIds)
         ? parsed.likedGameIds.map(id => cleanText(id, 160)).filter(Boolean).slice(0, 2000)
@@ -283,7 +283,7 @@ export function loadGameState(): GameState {
 export function saveGameState(state: GameState): GameState {
   const next: GameState = {
     ...state,
-    displayName: cleanText(state.displayName, 80) || "本机玩家",
+    displayName: cleanText(state.displayName, 80) || "本機玩家",
     avatarUrl: cleanText(state.avatarUrl, 120000),
     likedGameIds: [...new Set((state.likedGameIds ?? []).map(id => cleanText(id, 160)).filter(Boolean))].slice(0, 2000),
     installedGames: state.installedGames.slice(0, 200),
@@ -310,9 +310,9 @@ export function getGameCatalog(): GameTemplate[] {
 export function installGameTemplate(template: GameTemplate): GameInstallResult {
   const normalized = normalizeGameTemplate(template);
   const state = loadGameState();
-  if (!normalized) return { ok: false, state, error: "游戏包无效。" };
+  if (!normalized) return { ok: false, state, error: "遊戲包無效。" };
   const existing = state.installedGames.find(item => item.remoteTemplateId === normalized.id);
-  if (existing) return { ok: false, state, installedGame: existing, error: "已经安装过这个游戏。" };
+  if (existing) return { ok: false, state, installedGame: existing, error: "已經安裝過這個遊戲。" };
   const installedGame: GameInstalledItem = {
     localId: createId("installed_game"),
     remoteTemplateId: normalized.id,
@@ -333,7 +333,7 @@ export function saveGameHallProfile(input: { displayName: string; avatarUrl: str
   const state = loadGameState();
   return saveGameState({
     ...state,
-    displayName: cleanText(input.displayName, 80) || "本机玩家",
+    displayName: cleanText(input.displayName, 80) || "本機玩家",
     avatarUrl: cleanText(input.avatarUrl, 120000),
   });
 }
@@ -354,23 +354,23 @@ export function saveGameCollectionFolders(collectionFolders: GameCollectionFolde
   });
 }
 
-// ── 本机测试游戏 ─────────────────────────────────────
-// 从草稿本地安装、但不发布到市场。与市场安装的游戏一样走完整运行时
-// （写记忆、进回传记录），区别只是 localId 前缀，用于在创作工坊单独归类。
+// ── 本機測試遊戲 ─────────────────────────────────────
+// 從草稿本地安裝、但不釋出到市場。與市場安裝的遊戲一樣走完整執行時
+// （寫記憶、進回傳記錄），區別只是 localId 字首，用於在創作工坊單獨歸類。
 export const GAME_LOCAL_TEST_PREFIX = "localtest_game_";
 
 export function isLocalTestGameId(localId: string): boolean {
   return localId.startsWith(GAME_LOCAL_TEST_PREFIX);
 }
 
-/** 从草稿创建/更新一个本机测试游戏（按 draftId 幂等，重复测试更新而非重复安装）。 */
+/** 從草稿建立/更新一個本機測試遊戲（按 draftId 冪等，重複測試更新而非重複安裝）。 */
 export function upsertLocalTestGame(
   draftId: string,
   template: GameTemplate,
 ): { ok: boolean; state: GameState; installedGame?: GameInstalledItem; error?: string } {
   const normalized = normalizeGameTemplate(template);
   const state = loadGameState();
-  if (!normalized) return { ok: false, state, error: "游戏包无效。" };
+  if (!normalized) return { ok: false, state, error: "遊戲包無效。" };
   const localId = `${GAME_LOCAL_TEST_PREFIX}${draftId}`;
   const existing = state.installedGames.find(item => item.localId === localId);
   const installedGame: GameInstalledItem = existing
@@ -394,7 +394,7 @@ export function upsertLocalTestGame(
 export function deleteInstalledGame(localId: string): { ok: boolean; state: GameState; error?: string } {
   const state = loadGameState();
   const existing = state.installedGames.find(item => item.localId === localId);
-  if (!existing) return { ok: false, state, error: "没有找到本地游戏。" };
+  if (!existing) return { ok: false, state, error: "沒有找到本地遊戲。" };
   return {
     ok: true,
     state: saveGameState({
@@ -475,7 +475,7 @@ export function recordGameProjectionEvent(input: {
     id: cleanText(input.eventId, 160) || createId("game_event"),
     localGameId,
     remoteTemplateId,
-    templateTitle: cleanText(input.templateTitle, 80) || "未命名游戏",
+    templateTitle: cleanText(input.templateTitle, 80) || "未命名遊戲",
     characterId,
     characterName: cleanText(input.characterName, 80) || "角色",
     playerName: cleanText(input.playerName, 80) || "玩家",
@@ -492,9 +492,9 @@ export function recordGameProjectionEvent(input: {
 export function deleteGameProjectionEvent(eventId: string): { ok: boolean; state: GameState; error?: string } {
   const state = loadGameState();
   const id = cleanText(eventId, 160);
-  if (!id) return { ok: false, state, error: "游戏记录 ID 无效。" };
+  if (!id) return { ok: false, state, error: "遊戲記錄 ID 無效。" };
   const existing = state.gameEvents.find(item => item.id === id);
-  if (!existing) return { ok: false, state, error: "没有找到这条游戏记录。" };
+  if (!existing) return { ok: false, state, error: "沒有找到這條遊戲記錄。" };
   return {
     ok: true,
     state: saveGameState({
@@ -529,13 +529,13 @@ export function parseGameRoleSlots(text: string): GameRoleSlot[] {
 
 export function createDefaultGameDraft(): GameTemplateDraft {
   return {
-    title: "自定义游戏",
+    title: "自定義遊戲",
     codeName: "✦",
     subtitle: "",
     synopsis: "",
-    playNote: "写给玩家看的玩法说明、推荐体验方式和注意事项。",
+    playNote: "寫給玩家看的玩法說明、推薦體驗方式和注意事項。",
     coverImage: "",
-    tagsText: "互动",
+    tagsText: "互動",
     authorName: "匿名",
     roleSlotsText: "[]",
     pickerHtml: GAME_BUILTIN_TEMPLATES[0]?.pickerHtml || "",
@@ -558,7 +558,7 @@ export function loadGameDrafts(): GameHallDraft[] {
       if (!id || !draft) return null;
       return {
         id,
-        title: cleanText(record.title, 80) || draft.title || "未命名游戏",
+        title: cleanText(record.title, 80) || draft.title || "未命名遊戲",
         draft,
         publishedTemplateId: cleanText(record.publishedTemplateId, 160) || undefined,
         hasUnpublishedChanges: record.hasUnpublishedChanges === true ? true : undefined,

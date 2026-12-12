@@ -96,7 +96,7 @@ function getInitial(name: string): string {
 }
 
 function isRealDirectConversation(item: Pick<CheckPhoneChatConversation, "id" | "tagLabel">): boolean {
-  return item.id.startsWith("real_conv_") || item.tagLabel === "真实会话";
+  return item.id.startsWith("real_conv_") || item.tagLabel === "真實會話";
 }
 
 function parseCheckPhoneChatText(text: string): ChatTextPart[] {
@@ -158,7 +158,7 @@ function formatGroupMemberCountWithUnit(label: string): string {
 }
 
 function formatMomentCountLabel(label: string): string {
-  return label.trim().replace(/\s*(?:赞|评论)\s*$/, "");
+  return label.trim().replace(/\s*(?:贊|評論)\s*$/, "");
 }
 
 const CHECKPHONE_BUBBLE_MERGE_THRESHOLD_MS = 5 * 60_000;
@@ -199,13 +199,13 @@ function parseCheckPhoneTimeRank(timeLabel: string): number {
 
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const minuteAgo = label.match(/^(\d+)\s*(?:分钟|分)前$/);
+  const minuteAgo = label.match(/^(\d+)\s*(?:分鐘|分)前$/);
   if (minuteAgo) return now.getTime() - Number(minuteAgo[1]) * 60_000;
-  const hourAgo = label.match(/^(\d+)\s*小时前$/);
+  const hourAgo = label.match(/^(\d+)\s*小時前$/);
   if (hourAgo) return now.getTime() - Number(hourAgo[1]) * 3_600_000;
   const dayAgo = label.match(/^(\d+)\s*天前$/);
   if (dayAgo) return now.getTime() - Number(dayAgo[1]) * 86_400_000;
-  if (/^(刚刚|现在)$/.test(label)) return now.getTime();
+  if (/^(剛剛|現在)$/.test(label)) return now.getTime();
   if (label === "今天") return todayStart.getTime();
   if (label === "昨天") return todayStart.getTime() - 86_400_000;
   if (label === "前天") return todayStart.getTime() - 2 * 86_400_000;
@@ -304,7 +304,7 @@ function formatCheckPhoneDisplayTime(timeLabel: string): string {
 }
 
 function formatCheckPhoneRelativeTime(timeLabel: string): string {
-  const label = timeLabel.trim().replace(/^最近活跃\s*/, "");
+  const label = timeLabel.trim().replace(/^最近活躍\s*/, "");
   if (!label) return "";
 
   const timestamp = parseCheckPhoneTimeRank(label);
@@ -317,10 +317,10 @@ function formatCheckPhoneRelativeTime(timeLabel: string): string {
   const dayMs = 86_400_000;
 
   if (diffMs < hourMs) {
-    return `${Math.max(1, Math.floor(diffMs / minuteMs))}分钟前`;
+    return `${Math.max(1, Math.floor(diffMs / minuteMs))}分鐘前`;
   }
   if (diffMs < dayMs) {
-    return `${Math.floor(diffMs / hourMs)}小时前`;
+    return `${Math.floor(diffMs / hourMs)}小時前`;
   }
 
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -333,7 +333,7 @@ function formatCheckPhoneRelativeTime(timeLabel: string): string {
 
 function formatCheckPhoneGroupActivityLabel(activityLabel: string): string {
   const relativeTime = formatCheckPhoneRelativeTime(activityLabel);
-  return relativeTime ? `最近活跃 ${relativeTime}` : "最近活跃";
+  return relativeTime ? `最近活躍 ${relativeTime}` : "最近活躍";
 }
 
 function formatCheckPhoneDisplayDate(dateLabel: string): string {
@@ -497,7 +497,7 @@ function getMomentMediaDescription(item: CheckPhoneChatMomentItem): string {
   const mediaLabel = item.mediaLabel.trim();
   if (
     !mediaLabel ||
-    /^(文字|动态|有图|无图|图片|配图|照片|\d+\s*张图?)$/.test(mediaLabel)
+    /^(文字|動態|有圖|無圖|圖片|配圖|照片|\d+\s*張圖?)$/.test(mediaLabel)
   ) {
     return "";
   }
@@ -505,7 +505,7 @@ function getMomentMediaDescription(item: CheckPhoneChatMomentItem): string {
   const bracketDescription = mediaLabel.match(/^[^（(]*[（(]([\s\S]+)[）)]$/)?.[1]?.trim();
   if (bracketDescription) return bracketDescription;
 
-  const colonDescription = mediaLabel.match(/^(?:一张图|图片|配图|照片|文字图片|图像|画面)[：:]\s*([\s\S]+)$/)?.[1]?.trim();
+  const colonDescription = mediaLabel.match(/^(?:一張圖|圖片|配圖|照片|文字圖片|影像|畫面)[：:]\s*([\s\S]+)$/)?.[1]?.trim();
   if (colonDescription) return colonDescription;
 
   return mediaLabel.length > 8 ? mediaLabel : "";
@@ -802,7 +802,7 @@ export function CheckPhoneChatPage({
     const characterRemark = loadChatSessions()
       .find(item => !item.isGroup && item.contactId === character.id)
       ?.characterRemarkForUser?.trim();
-    return characterRemark || resolveUserIdentity(character.id, "checkphone")?.name?.trim() || "用户";
+    return characterRemark || resolveUserIdentity(character.id, "checkphone")?.name?.trim() || "使用者";
   }, [character.id, characterRemarkRevision]);
   const getConversationDisplayName = (item: CheckPhoneChatConversation | null | undefined): string => {
     if (!item) return "";
@@ -835,7 +835,7 @@ export function CheckPhoneChatPage({
 
   const subtitle = activeGroup
     ? formatCheckPhoneGroupActivityLabel(activeGroup.activityLabel)
-    : payload?.headerSubtitle || "会话、群聊与朋友圈";
+    : payload?.headerSubtitle || "會話、群聊與朋友圈";
   const homeTitle =
     CHAT_TABS.find((tab) => tab.id === selectedTab)?.title ?? "Chats";
   const homeDescription =
@@ -1058,7 +1058,7 @@ export function CheckPhoneChatPage({
           className="cp-refresh-indicator cp-refresh-indicator--floating"
           aria-live="polite"
         >
-          <span className="cp-refresh-indicator-text">正在刷新聊天</span>
+          <span className="cp-refresh-indicator-text">正在重新整理聊天</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i>
             <i></i>
@@ -1074,8 +1074,8 @@ export function CheckPhoneChatPage({
 
         {loaded && !payload && !loading && (
           <div className="cp-chat-status cp-empty-copy">
-            <p>暂无聊天内容</p>
-            <span className="cp-chat-hint">点刷新同步会话群聊朋友圈与联系人</span>
+            <p>暫無聊天內容</p>
+            <span className="cp-chat-hint">點重新整理同步會話群聊朋友圈與聯絡人</span>
           </div>
         )}
 
@@ -1278,7 +1278,7 @@ export function CheckPhoneChatPage({
                                   flexShrink: 0,
                                 }}
                               >
-                                置顶
+                                置頂
                               </span>
                             ) : null}
                             {item.muted ? (
@@ -1293,7 +1293,7 @@ export function CheckPhoneChatPage({
                                   flexShrink: 0,
                                 }}
                               >
-                                静音
+                                靜音
                               </span>
                             ) : null}
                           </div>
@@ -2197,10 +2197,10 @@ export function CheckPhoneChatPage({
       </div>
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空聊天内容？"
-          message="确认后会清空当前聊天缓存。之后重新刷新时，不会再带入旧聊天内容。"
+          title="清空聊天內容？"
+          message="確認後會清空當前聊天快取。之後重新重新整理時，不會再帶入舊聊天內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}

@@ -18,7 +18,7 @@ export type CustomAppMarketItem = {
   permissions: CustomAppPermission[];
   manifest: CustomAppManifest;
   packageUrl: string;
-  /** 包内容 SHA-256（服务端计算，用于防原样重传倒卖；旧数据可能为空） */
+  /** 包內容 SHA-256（服務端計算，用於防原樣重傳倒賣；舊資料可能為空） */
   packageHash?: string;
   packagePath: string;
   packageKind: CustomAppPackageKind;

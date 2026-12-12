@@ -34,10 +34,10 @@ type CheckPhoneDoubanPageProps = {
   onBack: () => void;
 };
 
-const DOUBAN_TOP_TABS = ["主页", "动态", "书影音", "相册"];
+const DOUBAN_TOP_TABS = ["主頁", "動態", "書影音", "相簿"];
 
 function formatCount(count: number): string {
-  if (count >= 10000) return `${(count / 10000).toFixed(count >= 100000 ? 0 : 1).replace(/\.0$/, "")}万`;
+  if (count >= 10000) return `${(count / 10000).toFixed(count >= 100000 ? 0 : 1).replace(/\.0$/, "")}萬`;
   if (count >= 1000) return `${(count / 1000).toFixed(1).replace(/\.0$/, "")}k`;
   return String(Math.max(0, Math.round(count)));
 }
@@ -138,8 +138,8 @@ function ActivityCard({ item }: { item: CheckPhoneDoubanActivityItem }) {
         <p className="cp-douban-activity-body"><CheckPhoneBilingualText text={item.body} tone="douban" /></p>
 
         <div className="cp-douban-activity-foot">
-          <span>{formatCount(item.reactionCount)} 回应</span>
-          <span>{formatCount(item.commentCount)} 评论</span>
+          <span>{formatCount(item.reactionCount)} 回應</span>
+          <span>{formatCount(item.commentCount)} 評論</span>
         </div>
       </div>
     </article>
@@ -264,7 +264,7 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">正在刷新豆瓣</span>
+          <span className="cp-refresh-indicator-text">正在重新整理豆瓣</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -276,14 +276,14 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
 
         {loaded && !payload && !loading && (
           <div className="cp-douban-status cp-empty-copy">
-            <p>暂无豆瓣内容</p>
-            <span className="cp-douban-hint">点刷新同步个人主页和动态</span>
+            <p>暫無豆瓣內容</p>
+            <span className="cp-douban-hint">點重新整理同步個人主頁和動態</span>
           </div>
         )}
 
         {error ? (
           <CheckPhoneDebugErrorCard
-            title="暂时无法解析豆瓣内容。"
+            title="暫時無法解析豆瓣內容。"
             error={error}
             debugParseMode={debugParseMode}
             debugParseError={debugParseError}
@@ -309,21 +309,21 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
                       />
                     </p>
                     <span>
-                      {[profile.location, profile.joinedAt ? `注册时间 ${formatJoinedAt(profile.joinedAt)}` : ""].filter(Boolean).join("  |  ")}
+                      {[profile.location, profile.joinedAt ? `註冊時間 ${formatJoinedAt(profile.joinedAt)}` : ""].filter(Boolean).join("  |  ")}
                     </span>
                   </div>
                 </div>
                 <div className="cp-douban-profile-stats">
-                  <div><span>关注</span><strong>{formatCount(profile.followingCount)}</strong></div>
-                  <div><span>被关注</span><strong>{formatCount(profile.followerCount)}</strong></div>
+                  <div><span>關注</span><strong>{formatCount(profile.followingCount)}</strong></div>
+                  <div><span>被關注</span><strong>{formatCount(profile.followerCount)}</strong></div>
                   <div><span>想看</span><strong>{formatCount(profile.wantWatchCount)}</strong></div>
-                  <div><span>想读</span><strong>{formatCount(profile.wantReadCount)}</strong></div>
+                  <div><span>想讀</span><strong>{formatCount(profile.wantReadCount)}</strong></div>
                 </div>
               </section>
 
               <nav className="cp-douban-top-tabs" aria-label="Douban profile tabs">
                 {DOUBAN_TOP_TABS.map((tab) => (
-                  <span key={tab} className={tab === "动态" ? "is-active" : ""}>{tab}</span>
+                  <span key={tab} className={tab === "動態" ? "is-active" : ""}>{tab}</span>
                 ))}
               </nav>
 
@@ -333,9 +333,9 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
             </div>
 
             <nav className="cp-douban-bottom-nav" aria-label="Douban navigation">
-              <span><Home size={18} strokeWidth={1.8} />首页</span>
-              <span><BookOpen size={18} strokeWidth={1.8} />书影音</span>
-              <span><UsersRound size={18} strokeWidth={1.8} />小组</span>
+              <span><Home size={18} strokeWidth={1.8} />首頁</span>
+              <span><BookOpen size={18} strokeWidth={1.8} />書影音</span>
+              <span><UsersRound size={18} strokeWidth={1.8} />小組</span>
               <span><Store size={18} strokeWidth={1.8} />市集</span>
               <span className="is-active"><UserRound size={18} strokeWidth={1.8} />我的</span>
             </nav>
@@ -345,10 +345,10 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空豆瓣内容？"
-          message="确认后会清空当前豆瓣缓存。之后重新刷新时，不会再带入旧豆瓣内容。"
+          title="清空豆瓣內容？"
+          message="確認後會清空當前豆瓣快取。之後重新重新整理時，不會再帶入舊豆瓣內容。"
           variant="danger"
-          confirmLabel="确认清空"
+          confirmLabel="確認清空"
           cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}
