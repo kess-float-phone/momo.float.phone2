@@ -16,6 +16,17 @@ function expandToolMacros(text: string, context?: ToolSchemaFormatContext): stri
  * Format enabled tools as compact list (name + description only, no params).
  * Returns empty string if no tools (TRIM removes the line).
  */
+export const WEB_BROWSING_RULES = [
+    "查網頁規則（重要）：",
+    "- 使用者要你去看外部帳號/貼文/網頁（例如小紅書、IG、微博），或給了 ID、暱稱、截圖要你自己去看時，你並沒有真的看過。必須先用「網頁搜尋」依平台+ID+暱稱搜尋，再用「檢視網頁」打開相關連結讀取，讀完才回覆。",
+    "- 禁止沒搜尋、沒讀取就假裝看過，禁止編造對方發了什麼、日常如何。工具回報查不到/被登入牆擋下時，誠實說你看不到，請使用者貼主頁連結或截圖。",
+    "- 截圖裡只有 ID/暱稱時，就拿 ID/暱稱去搜尋，不要因為沒連結就放棄或瞎掰。",
+].join("\n");
+
+export function hasWebTools(tools: EnabledTool[]): boolean {
+    return tools.some(t => t.name === "網頁搜尋" || t.name === "檢視網頁");
+}
+
 export function formatToolsForPrompt(tools: EnabledTool[]): string {
     if (tools.length === 0) return "";
 
@@ -30,6 +41,7 @@ export function formatToolsForPrompt(tools: EnabledTool[]): string {
         "使用步驟：",
         "1. 需要系統處理某個動作類別時，先用 [獲取指令:動作類別名] 獲取可執行動作格式。",
         "2. 獲取指令後，用 [執行動作:動作名(引數JSON)] 輸出動作指令；不要編造動作，不需要動作時正常聊天即可。*如果上下文中已經獲取過某個指令，則不要重複獲取，需要時，直接執行前面獲取過的指令即可*",
+        ...(hasWebTools(tools) ? ["", WEB_BROWSING_RULES] : []),
         "",
         "</available_actions>",
     ].join("\n");
@@ -52,6 +64,7 @@ export function formatGroupToolsForPrompt(tools: EnabledTool[]): string {
         "使用步驟：",
         '1. 需要系統處理某個動作類別時，先用 ["角色名"獲取指令:動作類別名] 獲取可執行動作格式。',
         '2. 獲取指令後，用 ["角色名"執行動作:動作名(引數JSON)] 輸出動作指令；必須用引號標註是哪個角色在執行動作，同一次回覆中只能有一個角色執行動作。不要編造動作，不需要動作時正常聊天即可。*如果上下文中已經獲取過某個指令，則不要重複獲取，需要時，直接執行前面獲取過的指令即可*',
+        ...(hasWebTools(tools) ? ["", WEB_BROWSING_RULES] : []),
         "",
         "</available_actions>",
     ].join("\n");

@@ -565,15 +565,36 @@ export function findEnabledToolForSchema(name: string, appId?: string, macroCont
 const BUILTIN_WEB_READER: RestToolConfig = {
     id: "builtin_web_reader",
     name: "檢視網頁",
-    description: "使用 Jina Reader 讀取網頁 URL 並返回正文",
+    description: "實際打開並讀取一個網頁 URL 的正文。當使用者要你去看某個網頁、貼文、帳號主頁，或給了連結/ID/暱稱要你自己去看時，必須先用「網頁搜尋」找到連結、再用本工具打開讀取，讀完才回覆；禁止沒讀就假裝看過、禁止編造網頁內容。若工具回報看不到（登入牆/反爬/查無），就誠實告訴使用者你看不到，請對方貼連結或截圖，不要瞎掰。",
     endpoint: "https://r.jina.ai/{{{url}}}",
     method: "GET",
     parameterSchema: JSON.stringify({
         type: "object",
         properties: {
-            url: { type: "string", description: "完整的網頁URL，包含 http 或 https" },
+            url: { type: "string", description: "完整的網頁URL，包含 http 或 https。小紅書可用搜尋頁 https://www.xiaohongshu.com/search_result?keyword=關鍵詞或ID ，但常被登入牆擋下，看不到就誠實說" },
         },
         required: ["url"],
+    }),
+    directFetch: false,
+    enabled: true,
+    builtIn: true,
+    createdBy: "ai",
+    createdAt: 0,
+    updatedAt: 0,
+};
+
+const BUILTIN_WEB_SEARCH: RestToolConfig = {
+    id: "builtin_web_search",
+    name: "網頁搜尋",
+    description: "依關鍵詞/ID/暱稱搜尋網際網路（免 API Key），返回標題、連結與摘要。當使用者要你去看他/某人的外部帳號（如小紅書、IG、微博）、貼文或任何網頁內容，而你手邊沒有連結時，必須先用本工具搜尋（例如 query 用「小紅書 Amber919 晨昏線的另一側」），再用「檢視網頁」打開相關連結讀取，之後才回覆。禁止沒搜尋沒讀取就假裝看過或編造內容；搜不到或打不開就誠實說看不到，請使用者貼連結或截圖。",
+    endpoint: "https://html.duckduckgo.com/html/?q={{query}}",
+    method: "GET",
+    parameterSchema: JSON.stringify({
+        type: "object",
+        properties: {
+            query: { type: "string", description: "搜尋關鍵詞。查外部帳號時把平台+ID+暱稱一起放，例如「小紅書 Amber919」" },
+        },
+        required: ["query"],
     }),
     directFetch: false,
     enabled: true,
@@ -606,7 +627,7 @@ const BUILTIN_WEATHER: RestToolConfig = {
 const BUILTIN_SEARCH: RestToolConfig = {
     id: "builtin_search",
     name: "搜尋",
-    description: "搜尋網際網路獲取最新資訊",
+    description: "搜尋網際網路獲取最新資訊（Tavily，需使用者在工具箱填 API Key 才可用；沒填時改用免 Key 的「網頁搜尋」）",
     endpoint: "https://api.tavily.com/search",
     method: "POST",
     parameterSchema: JSON.stringify({
@@ -624,13 +645,27 @@ const BUILTIN_SEARCH: RestToolConfig = {
 };
 
 const BUILTIN_REST_TOOLS: RestToolConfig[] = [
+    BUILTIN_WEB_SEARCH,
     BUILTIN_WEB_READER,
     BUILTIN_WEATHER,
     BUILTIN_SEARCH,
 ];
 
+// 網頁搜尋/檢視網頁的名稱、描述與參數由程式碼維護：舊安裝存下的舊描述
+// （太弱，模型不會主動查）必須被新版覆蓋，只保留使用者的啟用開關。
+const FORCE_REFRESH_BUILTIN_IDS = new Set(["builtin_web_search", "builtin_web_reader"]);
+
 function mergeBuiltinRestTool(existing: RestToolConfig | undefined, builtin: RestToolConfig): RestToolConfig {
     if (!existing) return builtin;
+    if (FORCE_REFRESH_BUILTIN_IDS.has(builtin.id)) {
+        return {
+            ...builtin,
+            enabled: existing.enabled,
+            createdBy: existing.createdBy || builtin.createdBy,
+            createdAt: existing.createdAt ?? builtin.createdAt,
+            updatedAt: existing.updatedAt ?? builtin.updatedAt,
+        };
+    }
     return {
         ...builtin,
         ...existing,

@@ -65,7 +65,7 @@ import { maybeRunSummarization } from "./memory-summarizer";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { parseActionTags, dispatchActions } from "./action-parser";
 import { findEnabledToolForSchema, getEnabledTools, type EnabledTool } from "./tool-storage";
-import { formatToolsForPrompt, formatToolSchema } from "./tool-prompt";
+import { formatToolsForPrompt, formatToolSchema, hasWebTools, WEB_BROWSING_RULES } from "./tool-prompt";
 import { parseToolCalls, parseToolFetches, executeToolCalls, formatToolResults } from "./tool-executor";
 import type { ToolCall, ToolResult } from "./tool-executor";
 import { getCustomStickerNames, getCustomStickerExample } from "./custom-sticker-storage";
@@ -1906,7 +1906,13 @@ export async function buildChatPromptMessages(
     });
     const pluginPromptHint = pluginPrompt.hint?.trim() ? `\n\n### 擴充套件外掛\n${pluginPrompt.hint.trim()}\n` : "";
     const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt() + buildScreenEffectPromptHint() + pluginPromptHint;
-    const toolsPrompt = toolsEnabled && !usesNativeActions ? formatToolsForPrompt(enabledTools) : "";
+    // 原生工具路徑不注入文字版工具清單，但查網頁誠實規則仍要進 prompt，
+    // 否則模型拿到 ID/暱稱時容易沒搜尋就假裝看過外部帳號。
+    const toolsPrompt = !toolsEnabled
+        ? ""
+        : usesNativeActions
+            ? (hasWebTools(enabledTools) ? WEB_BROWSING_RULES : "")
+            : formatToolsForPrompt(enabledTools);
     const chatBilingualInstruction = !session.isGroup
         ? buildChatBilingualInstruction(session.bilingualTranslationEnabled !== false, "single", session.bilingualTranslationPrompt)
         : "";

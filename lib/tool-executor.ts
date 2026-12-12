@@ -3276,7 +3276,233 @@ function renderRestHeaders(
     return rendered;
 }
 
+// ── Built-in web search / web reader ──────────
+// 免 Key 搜尋（DuckDuckGo / Bing HTML 經伺服器代理）＋ Jina Reader 讀頁。
+// 設計原則：查得到就給真內容；被登入牆/反爬擋下或查無結果時明確回報失敗，
+// 並在結果裡要求模型誠實說看不到，禁止編造沒看過的內容。
+
+const WEB_HONESTY_NOTE = "只能根據上面實際抓到的內容回答；上面沒寫的不要編造。若內容不足以回答，就誠實告訴使用者你看不到/查不到，請對方貼連結或截圖，禁止假裝看過。";
+
+const WEB_FETCH_HEADERS: Record<string, string> = {
+    "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+    "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8",
+};
+
+function decodeHtmlEntities(text: string): string {
+    return text
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#0?39;|&apos;/g, "'")
+        .replace(/&nbsp;/g, " ")
+        .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+        .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)));
+}
+
+function stripHtmlTags(html: string): string {
+    return decodeHtmlEntities(html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " "))
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+type WebSearchHit = { title: string; url: string; snippet: string };
+
+function resolveSearchResultUrl(rawHref: string): string {
+    const href = decodeHtmlEntities(rawHref.trim());
+    try {
+        const parsed = new URL(href, "https://html.duckduckgo.com");
+        // DuckDuckGo 跳轉連結：//duckduckgo.com/l/?uddg=<encoded real url>
+        const uddg = parsed.searchParams.get("uddg");
+        if (uddg) return uddg;
+        // Bing 跳轉連結：/ck/a?...&u=a1<base64url>
+        const u = parsed.searchParams.get("u");
+        if (parsed.hostname.endsWith("bing.com") && u && u.startsWith("a1")) {
+            try {
+                const b64 = u.slice(2).replace(/-/g, "+").replace(/_/g, "/");
+                return atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+            } catch { /* fall through */ }
+        }
+        return parsed.toString();
+    } catch {
+        return href;
+    }
+}
+
+function parseDuckDuckGoResults(html: string): WebSearchHit[] {
+    const hits: WebSearchHit[] = [];
+    const linkPattern = /<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const snippetPattern = /class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/(?:a|td|div)>/gi;
+    const snippets: string[] = [];
+    let snippetMatch: RegExpExecArray | null;
+    while ((snippetMatch = snippetPattern.exec(html)) !== null) {
+        snippets.push(stripHtmlTags(snippetMatch[1]));
+    }
+    let match: RegExpExecArray | null;
+    while ((match = linkPattern.exec(html)) !== null && hits.length < 8) {
+        const title = stripHtmlTags(match[2]);
+        const url = resolveSearchResultUrl(match[1]);
+        if (!title || !url.startsWith("http")) continue;
+        hits.push({ title, url, snippet: snippets[hits.length] || "" });
+    }
+    // lite 版面：<a rel="nofollow" href="..." class='result-link'>
+    if (hits.length === 0) {
+        const litePattern = /<a[^>]+href="([^"]+)"[^>]+class=['"]result-link['"][^>]*>([\s\S]*?)<\/a>/gi;
+        while ((match = litePattern.exec(html)) !== null && hits.length < 8) {
+            const title = stripHtmlTags(match[2]);
+            const url = resolveSearchResultUrl(match[1]);
+            if (!title || !url.startsWith("http")) continue;
+            hits.push({ title, url, snippet: "" });
+        }
+    }
+    return hits;
+}
+
+function parseBingResults(html: string): WebSearchHit[] {
+    const hits: WebSearchHit[] = [];
+    const blocks = html.split(/<li class="b_algo"/i).slice(1);
+    for (const block of blocks) {
+        if (hits.length >= 8) break;
+        const linkMatch = /<h2[^>]*>\s*<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i.exec(block);
+        if (!linkMatch) continue;
+        const title = stripHtmlTags(linkMatch[2]);
+        const url = resolveSearchResultUrl(linkMatch[1]);
+        if (!title || !url.startsWith("http")) continue;
+        const snippetMatch = /<p[^>]*>([\s\S]*?)<\/p>/i.exec(block);
+        hits.push({ title, url, snippet: snippetMatch ? stripHtmlTags(snippetMatch[1]) : "" });
+    }
+    return hits;
+}
+
+async function executeWebSearchTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
+    const rawQuery = String(args.query ?? args.q ?? args.keyword ?? "").trim();
+    if (!rawQuery) {
+        return { name: tool.name, success: false, error: "缺少搜尋關鍵詞 query。請用平台+ID+暱稱再搜一次；不要在沒搜尋的情況下假裝看過對方帳號。" };
+    }
+    const mentionsXiaohongshu = /小紅書|小红书|xiaohongshu|rednote/i.test(rawQuery);
+    const queries = mentionsXiaohongshu && !/site:/i.test(rawQuery)
+        ? [`${rawQuery} site:xiaohongshu.com`, rawQuery]
+        : [rawQuery];
+
+    const sources: Array<{ label: string; buildUrl: (q: string) => string; parse: (html: string) => WebSearchHit[] }> = [
+        { label: "DuckDuckGo", buildUrl: q => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, parse: parseDuckDuckGoResults },
+        { label: "Bing", buildUrl: q => `https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=zh-Hant`, parse: parseBingResults },
+        { label: "DuckDuckGo Lite", buildUrl: q => `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(q)}`, parse: parseDuckDuckGoResults },
+    ];
+
+    let lastError = "";
+    for (const query of queries) {
+        for (const source of sources) {
+            try {
+                throwIfAborted(signal);
+                const res = await proxyFetch(source.buildUrl(query), { method: "GET", headers: WEB_FETCH_HEADERS, signal, timeoutMs: 30_000 });
+                if (res.status < 200 || res.status >= 300) {
+                    lastError = `${source.label} HTTP ${res.status}`;
+                    continue;
+                }
+                const hits = source.parse(res.text);
+                if (hits.length === 0) {
+                    lastError = `${source.label} 無結果（可能被反爬擋下）`;
+                    continue;
+                }
+                const lines = hits.map((hit, index) => [
+                    `${index + 1}. ${hit.title}`,
+                    `   連結：${hit.url}`,
+                    hit.snippet ? `   摘要：${hit.snippet.slice(0, 300)}` : "",
+                ].filter(Boolean).join("\n"));
+                return {
+                    name: tool.name,
+                    success: true,
+                    data: [
+                        `以下是「${query}」的實際搜尋結果（來源：${source.label}）：`,
+                        ...lines,
+                        "",
+                        "下一步：用「檢視網頁」打開最相關的連結讀取正文後再回覆使用者，不要只憑標題猜內容。",
+                        WEB_HONESTY_NOTE,
+                    ].join("\n"),
+                };
+            } catch (err) {
+                if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+                lastError = err instanceof Error ? err.message : String(err);
+            }
+        }
+    }
+
+    return {
+        name: tool.name,
+        success: false,
+        error: `搜尋「${rawQuery}」失敗或查無結果（${lastError || "搜尋引擎無回應"}）。你並沒有看到對方帳號/網頁內容，必須誠實告訴使用者你查不到、看不到，請對方貼主頁連結或截圖；禁止編造貼文、日常或任何沒實際看到的內容。`,
+    };
+}
+
+function detectBlockedPage(url: string, text: string): string | null {
+    const trimmed = text.trim();
+    if (trimmed.length < 120) return "抓到的內容太少，頁面可能需要登入或被擋下";
+    const head = trimmed.slice(0, 4000);
+    const strongPatterns: Array<[RegExp, string]> = [
+        [/just a moment|attention required|cloudflare|verify you are human|captcha|安全驗證|安全验证|人機驗證|人机验证/i, "頁面要求人機驗證"],
+        [/access denied|403 forbidden|request blocked|訪問被拒|访问被拒绝/i, "頁面拒絕存取"],
+        [/page not found|頁面不存在|页面不存在|內容不存在|内容不存在|該頁面無法顯示|该页面无法显示/i, "頁面不存在"],
+    ];
+    for (const [pattern, reason] of strongPatterns) {
+        if (pattern.test(head)) return reason;
+    }
+    const isXiaohongshu = /xiaohongshu\.com/i.test(url);
+    const loginWall = /登入後查看|登录后查看|請先登入|请先登录|登入查看更多|登录查看更多|掃碼登入|扫码登录|login to view|sign in to continue/i.test(head);
+    if (loginWall && (isXiaohongshu || trimmed.length < 1500)) {
+        return "頁面被登入牆擋下（小紅書等平台常要求登入才能看）";
+    }
+    return null;
+}
+
+async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
+    let url = String(args.url ?? args.link ?? "").trim();
+    if (!url) {
+        return { name: tool.name, success: false, error: "缺少網頁 URL。沒有連結時先用「網頁搜尋」依 ID/暱稱搜尋，不要假裝看過。" };
+    }
+    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+    try {
+        throwIfAborted(signal);
+        const res = await proxyFetch(`https://r.jina.ai/${url}`, {
+            method: "GET",
+            headers: { ...WEB_FETCH_HEADERS, "Accept": "text/plain" },
+            signal,
+            timeoutMs: 60_000,
+        });
+        if (res.status < 200 || res.status >= 300) {
+            return {
+                name: tool.name,
+                success: false,
+                error: `打開 ${url} 失敗（HTTP ${res.status}），你沒有看到這個頁面。必須誠實告訴使用者你看不到，請對方貼連結或截圖；禁止編造頁面內容。`,
+            };
+        }
+        const blockedReason = detectBlockedPage(url, res.text);
+        if (blockedReason) {
+            return {
+                name: tool.name,
+                success: false,
+                error: `${url} ${blockedReason}，你沒有看到實際內容。必須誠實告訴使用者你看不到（可以自然地說被登入牆/驗證擋住了），請對方貼主頁連結、貼文連結或截圖；禁止編造貼文、日常或任何沒實際看到的內容。`,
+            };
+        }
+        const body = res.text.trim().slice(0, 8000);
+        return {
+            name: tool.name,
+            success: true,
+            data: `以下是實際打開 ${url} 抓到的內容：\n\n${body}\n\n${WEB_HONESTY_NOTE}`,
+        };
+    } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
+        return {
+            name: tool.name,
+            success: false,
+            error: `打開 ${url} 失敗（${err instanceof Error ? err.message : String(err)}），你沒有看到這個頁面。必須誠實告訴使用者你看不到，請對方貼連結或截圖；禁止編造頁面內容。`,
+        };
+    }
+}
+
 async function executeRestTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
+    if (tool.id === "builtin_web_search") return executeWebSearchTool(tool, args, signal);
+    if (tool.id === "builtin_web_reader") return executeWebReaderTool(tool, args, signal);
     try {
         throwIfAborted(signal);
         const typedFixed: Record<string, unknown> = {};
