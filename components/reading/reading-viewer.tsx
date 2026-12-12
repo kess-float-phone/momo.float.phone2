@@ -18,9 +18,10 @@ import {
     DEFAULT_READING_INTERACTION_CONFIG,
 } from "@/lib/reading-storage";
 import { generateAnnotationBatch, generateReadingChat, parseReadingDiscussResponse, type ReadingDiscussAction, type ReadingDiscussContext } from "@/lib/reading-engine";
-import { loadChatMessages, pushChatMessage, deleteChatMessage, editChatMessage, loadChatContacts, createOrGetSession, isReadingDiscussMessage } from "@/lib/chat-storage";
+import { loadChatMessages, pushChatMessage, deleteChatMessage, editChatMessage, loadChatContacts, createOrGetSession, isReadingDiscussMessage, hydrateChatStorage } from "@/lib/chat-storage";
 import type { ChatMessage, ChatSession } from "@/lib/chat-storage";
 import { loadCharacters } from "@/lib/character-storage";
+import { hydrateKvDb } from "@/lib/kv-db";
 import { parseAIResponse } from "@/lib/rich-message-parser";
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { ContentDialog } from "@/components/ui/modal";
@@ -336,14 +337,32 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
 
     const [enrichedContacts, setEnrichedContacts] = useState<(ReturnType<typeof loadChatContacts>[number] & { char: Character })[]>([]);
 
-    useEffect(() => {
+    // 陪讀選角清單：storage 可能尚未 hydrate，mount 時讀到空清單不能就此定案。
+    // 每次開啟 picker 前重新載入；contacts 為空時 fallback 列出全部角色。
+    const refreshCompanionOptions = useCallback(async () => {
+        await Promise.allSettled([hydrateKvDb(), hydrateChatStorage()]);
         const chars = loadCharacters();
         const contacts = loadChatContacts();
-        const enriched = contacts
+        let enriched = contacts
             .map(c => ({ ...c, char: chars.find(ch => ch.id === c.characterId) }))
             .filter(c => c.char) as (typeof contacts[number] & { char: Character })[];
+        if (enriched.length === 0 && chars.length > 0) {
+            enriched = chars.map(char => ({ characterId: char.id, char })) as typeof enriched;
+        }
         setEnrichedContacts(enriched);
+        return enriched;
     }, []);
+
+    useEffect(() => {
+        void refreshCompanionOptions();
+    }, [refreshCompanionOptions]);
+
+    // 清單晚到（hydrate 後）時補上預設陪讀角色，避免停在「选择陪读角色」
+    useEffect(() => {
+        if (!companionId && enrichedContacts.length > 0) {
+            setCompanionId(enrichedContacts[0].characterId);
+        }
+    }, [companionId, enrichedContacts]);
 
     useEffect(() => {
         const nextSize = isPdf ? 5 : 50;
@@ -2200,6 +2219,9 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                     onClick={(e) => e.stopPropagation()}
                 >
                     <div className="chat-contact-list" style={{ padding: "4px 6px" }}>
+                        {enrichedContacts.length === 0 && (
+                            <div className="ts-13" style={{ padding: "8px 4px", color: "var(--c-icon)" }}>暂无角色，请先在角色页添加</div>
+                        )}
                         {enrichedContacts.map(c => (
                             <div
                                 key={c.characterId}
@@ -2470,8 +2492,14 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                         <div className="reading-chat-float-compact">
                             <button
                                 type="button"
-                                onClick={() => { if (shouldIgnoreChatAction()) return; setShowCharPicker(!showCharPicker); }}
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={() => {
+                                    if (showCharPicker) { closeCharPicker(); return; }
+                                    void refreshCompanionOptions();
+                                    setShowCharPicker(true);
+                                }}
                                 className="reading-bottom-avatar"
+                                aria-label="选择陪读角色"
                             >
                                 {companion?.avatar ? (
                                     <img src={companion.avatar} alt="" className="w-full h-full object-cover rounded-full" />
@@ -2482,8 +2510,17 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             <button
                                 type="button"
                                 className="reading-chat-float-trigger"
-                                onClick={() => { if (shouldIgnoreChatAction()) return; setChatExpanded(true); closeCharPicker(); }}
-                                disabled={!companionId}
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={() => {
+                                    if (!companionId) {
+                                        void refreshCompanionOptions();
+                                        setShowCharPicker(true);
+                                        return;
+                                    }
+                                    if (shouldIgnoreChatAction()) return;
+                                    setChatExpanded(true);
+                                    closeCharPicker();
+                                }}
                             >
                                 {companion ? `和${companion.name}讨论该章节...` : "选择陪读角色"}
                                 {chatMessages.length > 0 && <span className="ml-1 ts-11 text-[var(--c-icon-active)]">({chatMessages.length})</span>}
