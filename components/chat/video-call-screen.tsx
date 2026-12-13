@@ -17,7 +17,7 @@ import { suspendKeepAliveForCall, resumeKeepAliveAfterCall } from "@/lib/use-wei
 import { BilingualTextBlock } from "./message-bubble";
 import { splitBilingualText } from "@/lib/bilingual-text";
 import type { Character } from "@/lib/character-types";
-import { useCallKeyboardOffsetStyle } from "./use-call-keyboard-offset";
+import { useCallViewportBoxStyle } from "./use-call-keyboard-offset";
 import { CallSttWarningDialog, hideCallSttWarningPermanently, isCallSttWarningHidden } from "./call-stt-warning-dialog";
 import { isAndroidBrowser, isIOSDevice } from "./voice-input-platform";
 import { CallVolumeControl } from "./call-volume-control";
@@ -75,7 +75,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
     const androidTextInputOnlyRef = useRef(isAndroidBrowser() && !holdToTalkRef.current);
     const androidTextInputOnly = androidTextInputOnlyRef.current;
     const playCallAudio = iosDevice ? playAudioBlob : playAudioBlobViaMediaElement;
-    const keyboardOffsetStyle = useCallKeyboardOffsetStyle();
+    const viewportBoxStyle = useCallViewportBoxStyle();
     const [callState, setCallState] = useState<CallState>("CONNECTING");
     const hasConnectedRef = useRef(false);
     const [callDuration, setCallDuration] = useState(0);
@@ -646,7 +646,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
     }
 
     return (
-        <div className="absolute inset-0 z-[100] flex flex-col bg-black text-white overflow-hidden call-keyboard-shift" style={keyboardOffsetStyle}>
+        <div className="absolute inset-0 z-[100] flex flex-col bg-black text-white overflow-hidden" style={viewportBoxStyle}>
             <CallVolumeControl />
 
             {onMinimize && callState !== "ENDED" && (
