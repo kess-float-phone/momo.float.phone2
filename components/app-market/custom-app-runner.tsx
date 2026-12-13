@@ -525,6 +525,106 @@ html, body { min-height: 100%; }
       suggest: function(payload){ return request('memory.suggest', payload || {}); }
     }
   };
+  // ── 頂部顏色上報（#51）──
+  // 宿主要給 iOS 狀態列一個跟 App 頂部一致的實色，但宿主看不到沙盒 iframe 裡面
+  // 的 DOM（srcdoc、opaque origin），iframe 元素本身又只有 CSS 預設白底
+  //（.custom-app-runner-frame background #ffffff），所以深色 App（天氣、信箱）
+  // 的狀態列會被取樣成白色。由 App 自己讀自己文件頂部的顏色、報給宿主；宿主
+  // 寫到 iframe 元素的 background-color 上（並標記 data-top-color-reported），
+  // iOS 邊緣取樣（lib/ios-status-bar-edge.ts）就會讀到它。
+  // 只處理實色與漸層首色標（天氣／信箱頂部都是實色）；頂部若是圖片則回 null，
+  // 宿主維持上一頁的顏色，不會拉白。
+  var lastTopColor = null;
+  function normalizeTopColor(value){
+    var v = String(value || '').trim();
+    var hex = v.match(/^#([\da-f]{3,8})$/i);
+    if (hex) {
+      var h = hex[1];
+      if (h.length === 3) h = h.split('').map(function(c){ return c + c; }).join('');
+      if (h.length === 6) {
+        var r = parseInt(h.slice(0,2), 16), g = parseInt(h.slice(2,4), 16), b = parseInt(h.slice(4,6), 16);
+        return 'rgb(' + r + ', ' + g + ', ' + b + ')';
+      }
+      return null;
+    }
+    var m = v.match(/^rgba?\(([^)]+)\)$/);
+    if (!m) return null;
+    var parts = m[1].split(',').map(function(s){ return parseFloat(s); });
+    if (parts.length < 3 || parts.some(function(n){ return !isFinite(n); })) return null;
+    var a = parts.length >= 4 ? parts[3] : 1;
+    if (a === 0) return null;
+    // 半透明色：與白色底混合（iframe 元素預設白底），報混合後的實色。
+    var r2 = Math.round(parts[0] * a + 255 * (1 - a));
+    var g2 = Math.round(parts[1] * a + 255 * (1 - a));
+    var b2 = Math.round(parts[2] * a + 255 * (1 - a));
+    return 'rgb(' + r2 + ', ' + g2 + ', ' + b2 + ')';
+  }
+  function readOwnTopColor(){
+    if (!document.body) return null;
+    var els = [];
+    try { els = document.elementsFromPoint(Math.round(window.innerWidth / 2), 1) || []; } catch (e) { els = []; }
+    var list = els.length ? els : [document.body, document.documentElement];
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (!el || typeof getComputedStyle !== 'function') continue;
+      var cs;
+      try { cs = getComputedStyle(el); } catch (e) { continue; }
+      if (!cs || cs.visibility === 'hidden' || cs.display === 'none' || cs.opacity === '0') continue;
+      var bg = String(cs.backgroundColor || '');
+      var m = bg.match(/rgba?\(([^)]+)\)/);
+      if (m) {
+        var parts = m[1].split(',').map(function(s){ return parseFloat(s); });
+        var alpha = parts.length >= 4 ? parts[3] : 1;
+        if (alpha !== 0) return normalizeTopColor(bg);
+        // 透明底：若有漸層，取首色標；若是圖片，取不到，繼續往下一層。
+        var img = String(cs.backgroundImage || '');
+        if (img && img.indexOf('gradient(') >= 0) {
+          var stop = img.match(/rgba?\([^)]+\)|#[\da-f]{3,8}/i);
+          if (stop) return normalizeTopColor(stop[0]);
+        }
+        continue;
+      }
+      var img2 = String(cs.backgroundImage || '');
+      if (img2 && img2.indexOf('gradient(') >= 0) {
+        var stop2 = img2.match(/rgba?\([^)]+\)|#[\da-f]{3,8}/i);
+        if (stop2) return normalizeTopColor(stop2[0]);
+      }
+    }
+    return null;
+  }
+  function reportTopColor(){
+    var color = null;
+    try { color = readOwnTopColor(); } catch (e) { color = null; }
+    if (color && color !== lastTopColor) {
+      lastTopColor = color;
+      try { parent.postMessage({ source:'ai-phone-custom-app-frame', type:'app.top-color', frameId:frameId, appId:appId, color:color }, '*'); } catch (e) {}
+    }
+  }
+  var topColorTimer = null;
+  function scheduleTopColorReport(){
+    if (topColorTimer !== null) return;
+    topColorTimer = setTimeout(function(){ topColorTimer = null; reportTopColor(); }, 300);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function(){ reportTopColor(); });
+  } else {
+    reportTopColor();
+  }
+  window.addEventListener('load', function(){ reportTopColor(); });
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') reportTopColor(); });
+  // App 內換主題／換頁可能改變頂色；頂部附近有變動時重報（節流 300ms、只在變色時才發）。
+  try {
+    var topObserver = new MutationObserver(function(records){
+      for (var i = 0; i < records.length; i++) {
+        var t = records[i].target;
+        if (t === document.documentElement || t === document.body || (t instanceof Element && t.getBoundingClientRect && t.getBoundingClientRect().top <= 1)) {
+          scheduleTopColorReport();
+          return;
+        }
+      }
+    });
+    topObserver.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
+  } catch (e) {}
   window.AiPhone = Object.assign({}, window.AiPhone || {}, api);
   window.AiPhoneApp = window.AiPhone;
 })();
@@ -1968,6 +2068,21 @@ export function CustomAppRunner({
         else pending.reject(new Error(String(record.error ?? "AiPhone tool failed")));
         return;
       }
+      if (record.type === "app.top-color") {
+        // #51：沙盒 iframe 內的 App 上報自己的頂部實色（見注入腳本里的 reporter）。
+        // 寫到 iframe 元素的 background-color 上，讓 iOS 邊緣取樣（
+        // lib/ios-status-bar-edge.ts）讀到它；同時標記 data-top-color-reported，
+        // 取樣器才會採用這個 iframe（未上報的 iframe 只有 CSS 預設白底，會被跳過）。
+        const color = String(record.color ?? "");
+        if (/^rgb\(\d{1,3}, \d{1,3}, \d{1,3}\)$/.test(color) || /^#[0-9a-f]{6}$/i.test(color)) {
+          const frame = iframeRef.current;
+          if (frame) {
+            frame.style.setProperty("background-color", color);
+            frame.setAttribute("data-top-color-reported", "true");
+          }
+        }
+        return;
+      }
       if (record.type !== "request") return;
       const requestId = String(record.requestId ?? "");
       const action = String(record.action ?? "");
@@ -1983,8 +2098,16 @@ export function CustomAppRunner({
     };
   }, [app, backgroundEvent, completeBackgroundEvent, frameId, handleBridgeRequest, isBackgroundRunner, postResponse]);
 
-  // 換應用/重開 iframe 時清掉上一次的失敗態
-  useEffect(() => { setFrameFailure(null); }, [srcDoc]);
+  // 換應用/重開 iframe 時清掉上一次的失敗態與頂色（#51）：新 App 尚未上報前，
+  // 狀態列維持上一頁的顏色（取樣器會跳過未上報的 iframe），不要殘留舊 App 的色。
+  useEffect(() => {
+    setFrameFailure(null);
+    const frame = iframeRef.current;
+    if (frame) {
+      frame.style.removeProperty("background-color");
+      frame.removeAttribute("data-top-color-reported");
+    }
+  }, [srcDoc]);
 
   return (
     <div className={`custom-app-runner${embedded ? " custom-app-runner-embedded" : ""}`}>

@@ -37,6 +37,16 @@
  * 優先讀 Version/，因 Safari 27 可能仍報 CPU iPhone OS 18_7）＋standalone
  * 安裝；舊系統不動，直到有該系統的實機證據。裝不上時本包等於沒動，
  * 霧會留在舊系統上，屆時走 Plan B（GPT：default＋12px 白條，需重加 PWA）。
+ *
+ * #51（桌面滿版＋各 App 頂部去白條）：Plan A 上線後霧清了，但桌面／天氣／信箱
+ * 頂部出現白條——原因不是 contain，而是取樣沒讀到真正的頂色：(a) 桌面桌布的
+ * backgroundImage 是多圖層（白色遮罩漸層＋url(桌布)），舊寫法只認整串等於一個
+ * url()，桌布圖片從來沒被取樣，狀態列永遠純白；(b) 沙盒 App iframe 只有 CSS
+ * 預設白底，宿主看不到 iframe 裡面，深色 App 也被取白。修法：update() 逐層
+ * 解析 backgroundImage（splitBackgroundLayers），readTopSurfaces() 跳過未上報
+ * 頂色的 iframe（等 App 透過 custom-app-runner 的 `app.top-color` 上報後再
+ * 採用）。仍是 contain 模式、不回 cover，霧不回來；狀態列區是取自各介面頂部
+ * 的實色，不是字面上的圖片像素。
  */
 
 import { isStandaloneDisplayMode } from "./ios-standalone";
@@ -124,6 +134,13 @@ const readTopSurfaces = (edge: HTMLElement): Surface[] => {
   const surfaces: Surface[] = [];
   for (const element of [...new Set([...elements, document.body, document.documentElement])]) {
     if (element === edge) continue;
+    // #51：未上報頂色的沙盒 App iframe 只有 CSS 預設白底
+    //（.custom-app-runner-frame background #ffffff），不是 App 真正的頂色；
+    // 宿主看不到 iframe 文件裡面（srcdoc 沙盒、opaque origin），白底會把深色
+    // App（天氣、信箱）的狀態列拉白。跳過它：顏色維持上一頁的取樣（殼底色），
+    // 等 App 自己上報頂色（custom-app-runner `app.top-color`，iframe 元素被寫
+    // 上 background-color＋data-top-color-reported="true"）後再採用。
+    if (element instanceof HTMLIFrameElement && element.getAttribute("data-top-color-reported") !== "true") continue;
     const style = getComputedStyle(element);
     if (style.visibility === "hidden" || style.display === "none" || style.opacity === "0") continue;
     const color = parseStatusBarColor(style.backgroundColor) ?? [0, 0, 0, 0];
@@ -195,6 +212,25 @@ const sampleImageTop = (url: string, width: number, height: number): Promise<Col
     image.onerror = () => finish(null);
     image.src = url;
   });
+
+/** #51：把 backgroundImage 按頂層逗號拆成圖層（逗號在括號裡的不算，例如 rgba() 裡的逗號）。CSS 背景圖層第一個在最上面。 */
+export const splitBackgroundLayers = (value: string): string[] => {
+  const layers: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const char of value) {
+    if (char === "(") depth++;
+    else if (char === ")") depth = Math.max(0, depth - 1);
+    if (char === "," && depth === 0) {
+      if (current.trim()) layers.push(current.trim());
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  if (current.trim()) layers.push(current.trim());
+  return layers;
+};
 
 export const installIOSStatusBarEdge = (): (() => void) => {
   const noop = () => {};
@@ -282,23 +318,40 @@ export const installIOSStatusBarEdge = (): (() => void) => {
 
   const update = async (currentRevision: number) => {
     const layers: Color[] = [];
-    for (const surface of readTopSurfaces(edge)) {
-      let imageColor: Color | null = null;
-      const url = surface.image.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
-      if (url) {
-        const key = `${url}|${surface.width}|${surface.height}`;
-        if (!imageColors.has(key)) {
-          if (imageColors.size >= 12) imageColors.delete(imageColors.keys().next().value!);
-          imageColors.set(key, sampleImageTop(url, surface.width, surface.height));
+    outer: for (const surface of readTopSurfaces(edge)) {
+      // #51：背景可以是多圖層（桌面桌布就是
+      // `linear-gradient(白色遮罩), url(桌布)`）。舊寫法只認整串剛好等於一個
+      // url()，多圖層時正則失敗、只取漸層首色標（白色遮罩），再被不透明的白底
+      // backgroundColor 擋住——桌布圖片從來沒被取樣，桌面狀態列永遠是純白。
+      // 現在按圖層順序（第一層在最上面）逐層解析：url() 取樣圖片、漸層取首色
+      // 標；不透明圖層出現就停止（底下的圖層看不見），最後再補 backgroundColor。
+      for (const layer of splitBackgroundLayers(surface.image)) {
+        const url = layer.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
+        if (url) {
+          const key = `${url}|${surface.width}|${surface.height}`;
+          if (!imageColors.has(key)) {
+            if (imageColors.size >= 12) imageColors.delete(imageColors.keys().next().value!);
+            imageColors.set(key, sampleImageTop(url, surface.width, surface.height));
+          }
+          const imageColor = await imageColors.get(key)!;
+          if (imageColor) {
+            const alpha = imageColor[3] * surface.opacity;
+            layers.push([imageColor[0], imageColor[1], imageColor[2], alpha]);
+            if (alpha >= 1) break outer;
+          }
+          continue;
         }
-        imageColor = await imageColors.get(key)!;
-      } else if (surface.image.includes("gradient(")) {
-        // A gradient cannot be reproduced by a solid native status bar.
-        // Use its first computed stop as a stable representative color.
-        const firstStop = surface.image.match(/rgba?\([^)]+\)|#[\da-f]{3,8}/i)?.[0];
-        imageColor = firstStop ? parseStatusBarColor(firstStop) : null;
+        if (layer.includes("gradient(")) {
+          // 漸層無法被實色狀態列重現，取首色標當代表色。
+          const firstStop = layer.match(/rgba?\([^)]+\)|#[\da-f]{3,8}/i)?.[0];
+          const stopColor = firstStop ? parseStatusBarColor(firstStop) : null;
+          if (stopColor) {
+            const alpha = stopColor[3] * surface.opacity;
+            layers.push([stopColor[0], stopColor[1], stopColor[2], alpha]);
+            if (alpha >= 1) break outer;
+          }
+        }
       }
-      if (imageColor) layers.push([imageColor[0], imageColor[1], imageColor[2], imageColor[3] * surface.opacity]);
       layers.push([surface.color[0], surface.color[1], surface.color[2], surface.color[3] * surface.opacity]);
       if (layers.some((color) => color[3] === 1)) break;
     }

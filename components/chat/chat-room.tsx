@@ -25,7 +25,6 @@ import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
 import { CHAT_VIEWPORT_DEFAULT_MODE, resolveChatViewportMode, useChatPortalTarget, useChatViewport, type ChatViewportMode } from "./use-chat-viewport";
 import { useCallViewportBoxStyle } from "./use-call-keyboard-offset";
-import { ChatViewportBuildLabel } from "./chat-viewport-build-label";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
@@ -5823,7 +5822,6 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         )}
                     </span>
                     <span className="page-header-right">
-                        <ChatViewportBuildLabel viewportRef={wrapperRef} mode={chatViewportMode} />
                         <button className="page-back-btn" type="button" onClick={() => setShowSettings(true)} aria-label="更多">
                             <MoreHorizontal size={22} strokeWidth={1.5} />
                         </button>
