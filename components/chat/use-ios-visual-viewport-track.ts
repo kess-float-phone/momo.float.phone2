@@ -2,7 +2,25 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
-// ── iOS 鍵盤：聊天室跟著 visual viewport 走（deploy #24 修復版）──
+// ── #27 回歸（2026-12-13 07:42 實測）與 Fix B（deploy #28）──
+//
+// #27 的 top 夾限把輸入列往上推了：實測輸入列底緣 377、鍵盤頂 482、螢幕 874，
+// 空隙 105 CSS px（#24 前 126px、#24 後 123px，#27 後約 315px，約 2.5 倍）。
+// 反推：wrapper 高度實際約 377 而不是 vv.height 482。top = min(offsetTop, 392) = 392
+// 時 wrapper = [392, 874]，輸入列在 layout 874、畫面位置 = 874 − offsetTop = 377，
+// 所以 offsetTop = 497——iOS 把 visual viewport 多平移了 105px（只要 392 就夠，
+// 卻移了 497；#24 時多移 435）。輸入列要貼鍵盤頂需要在 layout 979
+// （= offsetTop + vv.height），在 874 的殼之外，殼內任何擺放都到不了。
+//
+// 修法（Fix B）：
+//   1. 拿掉 top 夾限：top = max(0, offsetTop)、height = vv.height，
+//      wrapper 底緣 = visual viewport 底緣 = 鍵盤頂緣，輸入列畫面位置恆為 vv.height，
+//      offsetTop 多移多少都不影響。
+//   2. 同時放開三層祖先的 overflow:hidden（.chat-app / .phone-shell / .app-root，
+//      只在 data-vv-keyboard 掛著時，用 :has() 限定），否則超出殼底的輸入列會被裁掉。
+//   3. 安全閥：只在瀏覽器支援 :has() 時才用不夾限的 top（CSS.supports("selector(:has(*))")），
+//      舊瀏覽器走回夾限版——輸入列看得到、留空隙，絕不被裁到看不見。
+//   4. window.__floatVvDebug 加 unclamped 旗標，下次直接讀得到走的是哪條路。
 //
 // #24 的 hook 在 Kess 手機上沒有生效（07:07 實測，完全重開後仍有約 41px 空隙，
 // 輸入列浮在鍵盤上方）。接線、CSS、wrapperRef、textarea 聚焦、isIOS 全部逐一驗證過
@@ -53,12 +71,16 @@ const KEYBOARD_OPEN_THRESHOLD_PX = 100;
 /** 輪詢間隔：補沒有事件的路徑（部分收鍵盤路徑不發 visualViewport resize）。 */
 const POLL_INTERVAL_MS = 500;
 
-/** 純函數：算這次聊天室要不要跟著 visual viewport、跟到哪（可單元測試）。 */
+/** 純函數：算這次聊天室要不要跟著 visual viewport、跟到哪（可單元測試）。
+ *  allowUnclampedTop：瀏覽器支援 :has()（祖先裁切已放開）時為 true，
+ *  top 不夾限，直接用 offsetTop；不支援時為 false，走回 #27 的夾限版
+ *  （輸入列看得到、留空隙，絕不被裁到看不見）。 */
 export function computeVisualViewportTrack(
   baselineHeight: number,
   visualViewportHeight: number,
   visualViewportOffsetTop: number,
   hasEditableFocus: boolean,
+  allowUnclampedTop = false,
 ): { active: boolean; top: number; height: number } {
   // 沒有聚焦的可編輯元素就不可能有鍵盤：這是確定性兜底，
   // 收鍵盤不發 visualViewport resize 的路徑也靠它把狀態清掉
@@ -75,12 +97,23 @@ export function computeVisualViewportTrack(
   if (!keyboardOpen) return { active: false, top: 0, height: 0 };
   // wrapper 在畫面上剛好蓋住 visual viewport：
   // 頂緣 = offsetTop（可視區頂緣），高度 = vv.height（底緣 = 鍵盤頂緣）。
-  // 但底緣不能超出殼的 layout 底緣（.chat-app overflow:hidden 會裁掉，
-  // 輸入列會被切掉），所以 top 夾限在 baseline − vv.height 以內。
-  const maxTop = Math.max(0, baselineHeight - visualViewportHeight);
+  // #27 在這裡把 top 夾限在 baseline − vv.height 以內，怕底緣超出殼被裁掉；
+  // 但 iOS 會把 visual viewport 多平移（實測 offsetTop 497、只要 392），
+  // 夾限後 wrapper 底緣停在殼底 874，輸入列畫面位置 = 874 − 497 = 377，
+  // 離鍵盤頂 482 差 105px——夾限本身就是空隙的來源。
+  // Fix B：不夾限，top 直接用 offsetTop，wrapper 底緣 = offsetTop + vv.height
+  // = visual viewport 底緣 = 鍵盤頂緣；超出殼底的部分靠 :has() 放開祖先裁切
+  //（styles/chat.css、styles/phone-shell.css），不再被裁掉。
+  // 舊瀏覽器（不支援 :has()、祖先裁切放不開）才走回夾限版。
+  const top = allowUnclampedTop
+    ? Math.max(0, Math.round(visualViewportOffsetTop))
+    : Math.min(
+        Math.max(0, Math.round(visualViewportOffsetTop)),
+        Math.max(0, baselineHeight - visualViewportHeight),
+      );
   return {
     active: true,
-    top: Math.min(Math.max(0, Math.round(visualViewportOffsetTop)), maxTop),
+    top,
     height: Math.max(0, Math.round(visualViewportHeight)),
   };
 }
@@ -121,6 +154,8 @@ type VvDebug = {
   active: boolean;
   top: number;
   height: number;
+  /** true = 不夾限版（:has() 支援、祖先裁切已放開）；false = #27 夾限版。 */
+  unclamped: boolean;
   updatedAt: number;
 };
 
@@ -157,7 +192,13 @@ export function useIosVisualViewportTrack<TWrapper extends HTMLElement>(
       // wrapper 還沒掛上時也照樣維護，掛上後第一次 apply 就有正確基準。
       baselineRef.current = computeNextBaseline(baselineRef.current, innerHeight, vvHeight);
       const baseline = baselineRef.current;
-      const track = computeVisualViewportTrack(baseline, vvHeight, vvOffsetTop, focused);
+      // Fix B 安全閥：只有瀏覽器支援 :has()（祖先裁切放得開）才用不夾限的 top；
+      // 不支援時走回夾限版，輸入列看得到、留空隙，絕不被裁到看不見。
+      const allowUnclampedTop =
+        typeof CSS !== "undefined" &&
+        typeof CSS.supports === "function" &&
+        CSS.supports("selector(:has(*))");
+      const track = computeVisualViewportTrack(baseline, vvHeight, vvOffsetTop, focused, allowUnclampedTop);
       // 除錯：把實機量測值留在 window 上，下次不用猜模型。
       try {
         (window as unknown as { __floatVvDebug?: VvDebug }).__floatVvDebug = {
@@ -169,6 +210,7 @@ export function useIosVisualViewportTrack<TWrapper extends HTMLElement>(
           active: track.active,
           top: track.top,
           height: track.height,
+          unclamped: allowUnclampedTop,
           updatedAt: Date.now(),
         };
       } catch {

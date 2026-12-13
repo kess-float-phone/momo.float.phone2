@@ -691,6 +691,19 @@
   transform: none;
 }
 
+/* ── iOS 鍵盤：wrapper 跟著 visual viewport 時，祖先不能再裁切（deploy #28 Fix B）──
+   #27 的 top 夾限（top = min(offsetTop, baseline − vv.height)）把輸入列往上推了
+   105px：iOS 會把 visual viewport 多平移（實測 offsetTop 497、只要 392），
+   夾限後 wrapper 底緣停在殼底 874，輸入列畫面位置 = 874 − 497 = 377，
+   離鍵盤頂 482 差 105px。Fix B 拿掉夾限，top 直接用 offsetTop，
+   wrapper 底緣 = offsetTop + vv.height = 鍵盤頂緣（可達約 979，超出 874 的殼），
+   所以鍵盤開著時要放開 .chat-app 的 overflow:hidden，否則超出殼底的輸入列
+   會被裁掉。只在 iOS 鍵盤彈起時生效（data-vv-keyboard 只有 iOS hook 會掛），
+   桌機圓角裁切不受影響；hook 另有 :has() 支援檢測，舊瀏覽器走回夾限版。 */
+.chat-app:has(.chat-room-wrapper[data-vv-keyboard]) {
+  overflow: visible;
+}
+
 
 .chat-input-bar .chat-input-textarea {
   width: 100%;
