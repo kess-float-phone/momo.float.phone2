@@ -22,7 +22,7 @@ import { sendBrowserNotification } from "@/lib/browser-notification";
 import { dispatchChatMessageNotice } from "@/lib/chat-notification-events";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
-import { resolveChatViewportMode, useChatPortalTarget, useChatViewport, type ChatViewportMode } from "./use-chat-viewport";
+import { CHAT_VIEWPORT_DEFAULT_MODE, resolveChatViewportMode, useChatPortalTarget, useChatViewport, type ChatViewportMode } from "./use-chat-viewport";
 import { ChatViewportBuildLabel } from "./chat-viewport-build-label";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
@@ -1450,11 +1450,12 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         `${session.id}:${offlineMode}:${isMultiSelectMode}:${showEmojiPanel}:${showStickerPanel}:${showPlusMenu}:${theaterMode}:${!!quotingMessage}`,
     );
 
-    // Fix D（deploy #30）：聊天室 portal 到 document.body，容器本身就是 visual viewport。
-    // 模式 A 預設（fixed inset:0，零 vv 補償）；模式 B（完整 vv hook）由 ?kbd=b 或
-    // localStorage float.chatViewportMode 切換，兩種模式絕不同時混用。
+    // Fix E（deploy #31）：聊天室 portal 到 document.body，容器本身就是 visual viewport。
+    // 模式 B 預設（完整 vv hook，容器跟著 visual viewport 走）；模式 A（fixed inset:0，
+    // 零 vv 補償）只在出問題時由 ?kbd=a 或 localStorage float.chatViewportMode 切回，
+    // 兩種模式絕不同時混用。初始狀態直接用預設常數，不再先 A 後翻 B。
     const isActive = active ?? true;
-    const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>("a");
+    const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>(CHAT_VIEWPORT_DEFAULT_MODE);
     useEffect(() => { setChatViewportMode(resolveChatViewportMode()); }, []);
     const chatPortalTarget = useChatPortalTarget();
     useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, enabled: isActive, portalReady: chatPortalTarget });

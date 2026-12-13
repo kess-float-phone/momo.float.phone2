@@ -3,36 +3,50 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 
 /**
- * Fix D（deploy #30）：聊天室 visual viewport 容器。
+ * Fix E（deploy #31）：聊天室 visual viewport 容器。
  *
  * 取代 #24–#29 的所有鍵盤補償（整包 wrapper 縮放、dock 平移、header 平移、
  * 輪詢、安全閥）。新架構是 portal＋fixed 容器：聊天室掛到 document.body，
  * 容器本身就是 visual viewport，header／訊息列表／輸入列不再各自平移。
  *
- * 座標目標（GPT 追問修正）：composer 底緣＝visual viewport 底緣
+ * 座標目標：composer 底緣＝visual viewport 底緣
  * targetBottom ＝ vv.offsetTop ＋ vv.height，也就是原生附屬列（^ v ✓ 藥丸列，
  * WKFormAccessoryView）的上緣。絕對不要再加減 43px——那 43px 很可能就是
  * 原生列本身佔的空間，舊量測把原生列上緣當成鍵盤頂在量。
  *
- * 兩種模式（不要同時混用）：
- *   模式 A（預設）：容器純 position:fixed inset:0，零 vv 補償。layout viewport
- *     隨鍵盤縮小（iOS PWA resize 模型，innerHeight 約 480）時，容器底緣自然
- *     貼住附屬列上緣。
- *   模式 B（備案）：hook 把容器定位到 visual viewport（--chat-x／--chat-y／
- *     --chat-width／--chat-height），處理 fixed layout viewport 與可見 viewport
- *     不一致的情況。由 ?kbd=b 或 localStorage float.chatViewportMode 切換。
+ * Fix D（#30）實測結果（Kess 09:29 截圖，1206×2622，螢幕 874 CSS px）：
+ * 輸入列其實已經貼住（白輸入區底緣 472 CSS px、鍵盤區頂緣 472、空隙 0），
+ * 唯一的問題是標題列：鍵盤開啟時標題列完全消失、桌布被往上推 340 CSS px。
+ * 原因是她的手機是 pan 模型：鍵盤開時 layout viewport 只縮到 812、
+ * visual viewport 平移 offsetTop＝340（340＋472＝812），模式 A（零補償）
+ * 的容器頂留在 layout 0，標題與桌布一起被推出可視區。
+ * 所以 Fix E 把模式 B 改為預設：容器跟著 visual viewport 走
+ * （y＝offsetTop、height＝vv.height），標題留在可視區頂部，輸入列維持貼住。
  *
- * 注意：getBoundingClientRect 的座標系在 WebKit 上有歧義（layout vs visual），
- * 模式 B 的 probe 公式假設 rect 與 fixed 定位共用 layout 原點；若裝置實測
- * composer 誤差接近 offsetTop，就是這個假設不成立，診斷快照會直接顯示
- * （見 chat-viewport-diagnostics.ts 的 composerError）。
+ * 兩種模式（不要同時混用）：
+ *   模式 B（預設）：hook 把容器定位到 visual viewport（--chat-x／--chat-y／
+ *     --chat-width／--chat-height），處理 fixed layout viewport 與可見 viewport
+ *     不一致的情況（pan 模型與 resize 模型都適用；resize 模型 offsetTop＝0，
+ *     結果與模式 A 相同）。
+ *   模式 A（覆寫）：容器純 position:fixed inset:0，零 vv 補償。只在模式 B
+ *     出問題時由 ?kbd=a 或 localStorage float.chatViewportMode 切回。
+ *
+ * Probe 座標系自校準（Fix E 關鍵）：getBoundingClientRect 在 WebKit 上可能是
+ * layout 座標也可能是 visual 座標；舊公式 y＝offsetTop－probeRect.top 只在
+ * layout 座標下正確，visual 座標下會把 offsetTop 算兩次（y＝2·offsetTop，
+ * 輸入列被鍵盤蓋住）。detectRectCoordSystem() 用 fixed probe（top:0）的 rect
+ * 在執行時判定：probeRect.top ≈ 0 → layout；≈ −offsetTop → visual；
+ * 兩者都不是 → ambiguous（暫用 layout 公式＋把 y 夾在 [0, offsetTop]，
+ * 下一輪更新再判定）。診斷快照（chat-viewport-diagnostics.ts）用同一判定
+ * 算 headerError／composerError／wallpaperError。
  */
 
 export type ChatViewportMode = "a" | "b";
 
-export const CHAT_VIEWPORT_DEFAULT_MODE: ChatViewportMode = "a";
+/** Fix E：模式 B 改為預設（Kess 的手機是 pan 模型，模式 A 修不了）。 */
+export const CHAT_VIEWPORT_DEFAULT_MODE: ChatViewportMode = "b";
 
-/** 模式覆寫：網址 ?kbd=a|b 優先，其次 localStorage，預設 A。 */
+/** 模式覆寫：網址 ?kbd=a|b 優先，其次 localStorage，預設 B。 */
 const MODE_STORAGE_KEY = "float.chatViewportMode";
 
 export function resolveChatViewportMode(): ChatViewportMode {
@@ -69,6 +83,43 @@ export function useChatPortalTarget(): boolean {
     return matches;
 }
 
+export type RectCoordSystem = "layout" | "visual" | "ambiguous";
+
+/**
+ * 判定 getBoundingClientRect() 的座標系（Fix E 關鍵，純函式，harness 直接測）。
+ *
+ * probe 是 position:fixed;top:0;left:0 的元素，它的 rect 應該是：
+ *   layout 座標：probeRect.top ≈ fixed 原點（通常 0）
+ *   visual 座標：probeRect.top ≈ fixed 原點 − offsetTop（通常 −offsetTop）
+ * offsetTop 很小時兩者無法區分也不需要區分（兩種公式結果相同）。
+ * 優先用垂直軸判定（鍵盤是垂直平移）；垂直軸無法判定（offsetTop≈0 或
+ * 數值落在兩者之間）時再看水平軸；都無法判定回 "layout"（與 Fix D 相同）。
+ */
+export function detectRectCoordSystem(
+    probeTop: number,
+    offsetTop: number,
+    probeLeft = 0,
+    offsetLeft = 0,
+): RectCoordSystem {
+    const decide = (probe: number, offset: number): RectCoordSystem | null => {
+        if (Math.abs(offset) <= 2) return null;
+        const tol = Math.max(2, Math.abs(offset) * 0.02);
+        if (Math.abs(probe) <= tol) return "layout";
+        if (Math.abs(probe + offset) <= tol) return "visual";
+        return "ambiguous";
+    };
+    const vertical = decide(probeTop, offsetTop);
+    if (vertical !== null && vertical !== "ambiguous") return vertical;
+    const horizontal = decide(probeLeft, offsetLeft);
+    if (horizontal !== null && horizontal !== "ambiguous") return horizontal;
+    if (vertical === "ambiguous" || horizontal === "ambiguous") return "ambiguous";
+    return "layout";
+}
+
+function clamp(value: number, lo: number, hi: number): number {
+    return value < lo ? lo : value > hi ? hi : value;
+}
+
 export type ChatViewportGeometryInput = {
     innerHeight: number;
     vvHeight: number;
@@ -93,12 +144,24 @@ export type ChatViewportGeometry = {
     keyboardOpen: boolean;
     /** 幾何指紋：相同就不重寫 DOM。 */
     key: string;
+    /** probe 座標系判定結果（Fix E）。 */
+    coordSystem: RectCoordSystem;
+    /** 桌布頂部在螢幕上的位置：0 表示桌布頂部貼住螢幕頂部（開／關不動）。 */
+    wallpaperScreenTop: number;
 };
 
 /**
  * 純函式：由實測幾何算出容器位置與鍵盤開合狀態（harness 直接測這個，不測 hook 本體）。
  * 容器底緣（layout 座標）＝ y ＋ height ＝ offsetTop ＋ vvHeight ＝ targetBottom，
  * 也就是原生附屬列上緣；這裡沒有任何 43px 補償。
+ *
+ * Fix E：y／x 由 probe 座標系自校準算出。容器頂的 CSS top ＝ layout 座標 offsetTop
+ * 減掉 fixed 原點；原點由 probe rect 與判定結果推出（layout：原點＝probeRect；
+ * visual：原點＝probeRect＋offset）。再把 y／x 夾在 [0, offset] 內當安全網：
+ * 座標系誤判時 offsetTop 會被算兩次（y＝2·offsetTop），夾住後最多只錯一個
+ * 原點偏移，不會把輸入列推到鍵盤底下。
+ * 桌布錨在容器頂部（.chat-wallpaper top:0）：桌布的 layout 頂＝原點＋y，
+ * 螢幕位置＝layout 頂 − offsetTop；校準正確時恆為 0（開／關不動）。
  */
 export function computeChatViewportGeometry(input: ChatViewportGeometryInput): ChatViewportGeometry {
     const height = input.vvHeight;
@@ -118,15 +181,32 @@ export function computeChatViewportGeometry(input: ChatViewportGeometryInput): C
     if (!input.editing && !keyboardOpen) {
         baseline = Math.max(input.innerHeight, height);
     }
-    // visual viewport 原點相對於實際 fixed 原點。
-    const x = offsetLeft - input.fixedOriginLeft;
-    const y = offsetTop - input.fixedOriginTop;
+    // Fix E：probe 座標系自校準。
+    const coordSystem = detectRectCoordSystem(
+        input.fixedOriginTop,
+        offsetTop,
+        input.fixedOriginLeft,
+        offsetLeft,
+    );
+    const originTop =
+        coordSystem === "visual" ? input.fixedOriginTop + offsetTop : input.fixedOriginTop;
+    const originLeft =
+        coordSystem === "visual" ? input.fixedOriginLeft + offsetLeft : input.fixedOriginLeft;
+    // visual 座標系下 −probeTop 就是 offsetTop − origin，與 layout 公式同值。
+    let y = offsetTop - originTop;
+    let x = offsetLeft - originLeft;
+    // 安全網：容器頂不得超出可視區頂。
+    y = clamp(y, Math.min(0, offsetTop), Math.max(0, offsetTop));
+    x = clamp(x, Math.min(0, offsetLeft), Math.max(0, offsetLeft));
+    // 桌布螢幕位置（校準正確時恆為 0；診斷快照用實際 rect 再驗一次）。
+    const wallpaperScreenTop = originTop + y - offsetTop;
     const key = [x, y, width, height, baseline, keyboardOpen].join("|");
-    return { x, y, width, height, baseline, keyboardOpen, key };
+    return { x, y, width, height, baseline, keyboardOpen, key, coordSystem, wallpaperScreenTop };
 }
 
 export type UseChatViewportOptions = {
-    /** 模式 A（預設）：不寫 x／y／width／height，只寫 baseline＋data-keyboard＋捲到底。 */
+    /** 模式 B（預設）：寫 x／y／width／height，把容器定位到 visual viewport。
+        模式 A（覆寫）：不寫 x／y／width／height，只寫 baseline＋data-keyboard＋捲到底。 */
     mode?: ChatViewportMode;
     /** 快取中未顯示的聊天室傳 false：不掛監聽、不寫 DOM。 */
     enabled?: boolean;

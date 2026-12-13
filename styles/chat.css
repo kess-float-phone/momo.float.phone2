@@ -7460,7 +7460,7 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   Fix D（deploy #30）：iOS 鍵盤 — portal＋fixed 容器，取代 #24–#29
+   Fix E（deploy #31），沿用 Fix D（#30）的 portal＋fixed 容器，取代 #24–#29
    的全部補償（dock 平移、header 平移、wrapper 縮放、輪詢、安全閥）。
 
    架構：手機版聊天室 portal 到 document.body（見 chat-room.tsx /
@@ -7469,14 +7469,18 @@
    （^ v ✓ 藥丸列，WKFormAccessoryView）的上緣。絕對不要再加減 43px——
    那 43px 很可能就是原生列本身佔的空間，舊量測把原生列上緣當成鍵盤頂。
 
-   模式 A（預設）：容器純 position:fixed inset:0，零 vv 補償；layout
-   viewport 隨鍵盤縮小（iOS PWA resize 模型）時底緣自然貼住附屬列上緣。
-   模式 B（備案，?kbd=b 或 localStorage float.chatViewportMode）：hook
-   把容器定位到 visual viewport（--chat-x／--chat-y／--chat-width／
-   --chat-height）。兩種模式絕不同時混用。
+   模式 B（預設，Fix E #31）：hook 把容器定位到 visual viewport（--chat-x／
+   --chat-y／--chat-width／--chat-height）。Kess 的手機是 pan 模型（offsetTop
+   340），模式 A 的容器頂留在 layout 0，標題與桌布被推出可視區；模式 B
+   讓容器跟著 visual viewport 走（y＝offsetTop、height＝vv.height）。
+   模式 A（覆寫，?kbd=a 或 localStorage float.chatViewportMode）：容器純
+   position:fixed inset:0，零 vv 補償。兩種模式絕不同時混用。
+   模式 B 的 bottom／right 明確寫 auto，取消 inset:0 的對邊（top＋height＋
+   bottom 三者並存時按 CSS 規則忽略 bottom，但這裡寫死更保險）。
 
-   桌布：.chat-wallpaper 貼 baseline 高度（100lvh），鍵盤開合位置不動。
-   絕對定位版面（header／page-body／chat-input-bar）維持原樣不動——
+   桌布：.chat-wallpaper 貼 baseline 高度（100lvh），錨在容器頂部（top:0）；
+   模式 B 容器頂＝offsetTop（layout）＝螢幕 0，所以桌布在螢幕上的位置開／關
+   完全相同。絕對定位版面（header／page-body／chat-input-bar）維持原樣不動——
    容器縮放時三層自然跟著走，不需要各自平移。
    ══════════════════════════════════════════════════════════════════ */
 html.chat-active {
@@ -7499,12 +7503,15 @@ html.chat-active {
   height: 100%;
 }
 
-/* 模式 B：hook 寫入的 visual viewport 位置與尺寸。 */
+/* 模式 B：hook 寫入的 visual viewport 位置與尺寸。bottom／right 寫 auto，
+   取消 .chat-viewport[data-portal] inset:0 的對邊，避免三邊並存的歧義。 */
 .chat-viewport[data-portal][data-kbd-mode="b"] {
   top: var(--chat-y, 0px);
   left: var(--chat-x, 0px);
   width: var(--chat-width, 100%);
   height: var(--chat-height, 100%);
+  bottom: auto;
+  right: auto;
 }
 
 /* 桌布：與互動版面分離，高度貼 baseline（100lvh），鍵盤開合不動。 */

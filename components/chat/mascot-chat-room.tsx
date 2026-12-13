@@ -45,7 +45,7 @@ import { ChatFallbackAvatar } from "./chat-fallback-avatar";
 import { CHAT_APP_SETTINGS_UPDATED_EVENT, loadChatAppSettings } from "@/lib/chat-storage";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
-import { resolveChatViewportMode, useChatPortalTarget, useChatViewport, type ChatViewportMode } from "./use-chat-viewport";
+import { CHAT_VIEWPORT_DEFAULT_MODE, resolveChatViewportMode, useChatPortalTarget, useChatViewport, type ChatViewportMode } from "./use-chat-viewport";
 import { ChatViewportBuildLabel } from "./chat-viewport-build-label";
 
 type MascotChatRoomProps = {
@@ -487,10 +487,10 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
     const longPressTriggeredRef = useRef(false);
     const identity = useMemo(() => resolveUserIdentity(), []);
     useChatBottomReserve(wrapperRef, scrollRef, `${showEmojiPanel}:${pendingImages.length}`);
-    // Fix D（deploy #30）：聊天室 portal 到 document.body，容器本身就是 visual viewport。
-    // 模式 A 預設（fixed inset:0，零 vv 補償）；模式 B 由 ?kbd=b 或 localStorage 切換。
+    // Fix E（deploy #31）：聊天室 portal 到 document.body，容器本身就是 visual viewport。
+    // 模式 B 預設（完整 vv hook）；模式 A 由 ?kbd=a 或 localStorage 切回。
     // Mascot 聊天室只在 activeMascot 時掛載，不需要 active prop。
-    const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>("a");
+    const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>(CHAT_VIEWPORT_DEFAULT_MODE);
     useEffect(() => { setChatViewportMode(resolveChatViewportMode()); }, []);
     const chatPortalTarget = useChatPortalTarget();
     useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, portalReady: chatPortalTarget });
