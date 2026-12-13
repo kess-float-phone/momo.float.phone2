@@ -263,15 +263,17 @@ a {
   .xl\:text-5xl { font-size: calc(48px*var(--app-text-scale,1)); }
   .xl\:text-6xl { font-size: calc(60px*var(--app-text-scale,1)); }
 }
-/* ── #46：black-translucent 滿版時代的開場黑紗（2026-12-14）──
-   恢復 #42 之前的滿版後，狀態列回到半透明黑紗（black-translucent），它會把淺色
-   開場頂部約 68px 壓暗成霧階（現象 A：暗區 alpha 0.59、階梯 68px、模糊 sigma 17px；
-   23:58 實測頂部 L=96）。深色桌布／聊天背景上黑紗看不見，只有淺色開場會顯形。
-   解法（只動開場，不動其他介面）：把開場頂部本來就畫深——黑紗蓋在深色上等於隱形，
-   階梯不再顯形。頂部 0–77px 實色深（蓋住黑紗的階梯與模糊帶），77–110px 平滑淡出，
-   無斷層所以看起來是自然的暗角，不是霧帶。角落標籤下移到 112px，落在淺色紙面上，
-   保持原本的藍字可讀。只在 standalone PWA 生效（黑紗只存在於 PWA）；瀏覽器模式
-   開場維持原樣。 */
+/* ── #47：開場頂部黑帶修正（2026-12-14，取代 #46 的漸層）──
+   #46 的漸層（110px、0–77px 實色 #0a0a0c、70% 處硬轉淡出）在真機上失控：
+   實機兩張同版本截圖量測不同——01:47 殼被往下推約 62pt（iOS 啟動時版面視窗
+   未定，見 DIFF-REPORT），漸層跟著殼下移到 62–172pt，暗區拉到約 170pt；
+   01:49 殼回到 y=0，頂部卻是灰谷（145→78pt 最暗 63→110pt 回淺色），最暗點
+   正好落在漸層 70% 的硬轉點——實色黑＋硬轉點是黑帶的成因，不是解法。
+   #47 改成短、淡、無硬轉的連續淡出：72px 高（剛蓋住黑紗 68px 的階梯，淡出
+   點與黑紗收尾重合、併成一道平滑過渡，不再是兩段）；頂部 alpha 0.45（深灰
+   不是純黑，黑紗再疊上去也不會全黑）；全程線性淡出、無轉點。角落標籤維持
+   112px（在 72px 淡出區之外的淺色紙面上，可讀）。只在 standalone PWA 生效；
+   瀏覽器模式開場維持原樣。 */
 @media (max-width: 500px) and (hover: none) and (pointer: coarse) and (display-mode: standalone) {
   .phone-shell.splash-phone-screen::before {
     display: block;
@@ -279,9 +281,9 @@ a {
     left: 0;
     right: 0;
     bottom: auto;
-    height: 110px;
+    height: 72px;
     z-index: 2;
-    background: linear-gradient(to bottom, #0a0a0c 0%, #0a0a0c 70%, rgba(10, 10, 12, 0) 100%);
+    background: linear-gradient(to bottom, rgba(10, 10, 12, 0.45) 0%, rgba(10, 10, 12, 0) 100%);
   }
 
   .splash-animation-corner {
