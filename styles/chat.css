@@ -7619,16 +7619,17 @@ html.chat-active {
    .mascot-chat-session），外掛只鎖了標題顏色，沒鎖 filter／opacity／
    text-shadow；(2) iOS WKWebView 圖層光柵化。
    這裡用高權重 !important 把標題列內容強制不透明、無濾鏡、無陰影
-   （權重 (0,3,1)／(0,4,0)，贏過作用域自訂 CSS 的 (0,2,0)），並用
-   translateZ(0) 讓標題列獨立成層重新光柵化。只動標題列內容，不動
-   位置、不動背景、不動桌布、不動美化選擇器。 */
+   （權重 (0,3,1)／(0,4,0)，贏過作用域自訂 CSS 的 (0,2,0)）。只動標題列內容，不動位置、不動背景、不動桌布、不動美化選擇器。
+   （2026-12-13 霧 round 3：這裡原本的 translateZ(0) 已拿掉——iOS WKWebView 會把 3D
+   變換層的文字改用灰階抗鋸齒（實機量測：標題峰值 204、邊緣無次像素色散；氣泡文字
+   峰值 255、有次像素色散），translateZ 是霧的成因之一，不是解藥。不要再把
+   translateZ(0) 加回 .page-header。） */
 .chat-viewport[data-portal] .page-header,
 .chat-app .chat-room-wrapper .page-header {
   filter: none !important;
   opacity: 1 !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  transform: translateZ(0);
 }
 .chat-viewport[data-portal] .page-header .page-title,
 .chat-viewport[data-portal] .page-header .page-back-btn,
