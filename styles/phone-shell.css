@@ -1174,6 +1174,38 @@
   }
 }
 
+
+/* ── #44：#42（default 狀態列）的副作用修正（固定值版）──
+   #42 把 apple-mobile-web-app-status-bar-style 改為 default 後，iOS PWA 的
+   版面視窗從狀態列下方開始（扣掉約 59px 狀態列高），但殼仍按 100lvh（整屏高）
+   排版，整個殼被往下推約 59px、底部溢出：開場進入箭頭中心落在屏底下約 1px、
+   主畫面 dock／輸入列同樣被裁。
+   #43 用 env(safe-area-inset-top) 扣，被實機否決（底部仍被截，iOS 在此 PWA
+   內回報該值為 0）；改用實測的固定值 59px（harness＋Kess 截圖雙重核對：
+   箭頭中心 875＝屏底 874＋1px，可見 21px）。
+   只在 standalone PWA 內生效；仍用 lvh 作基底（#22：鍵盤彈起時 dvh 會縮，
+   殼高必須用 lvh），只扣靜態偏移。
+   注意：此修正與 default 狀態列耦合——若日後改回 black-translucent，
+   需同步還原本段，否則殼底會留約 59px 空隙。 */
+@media (max-width: 500px) and (hover: none) and (pointer: coarse) and (display-mode: standalone) {
+  :root {
+    --phone-screen-height: calc(100lvh - 59px);
+  }
+
+  html,
+  body {
+    height: calc(100lvh - 59px);
+  }
+
+  .app-root {
+    height: calc(100lvh - 59px);
+  }
+
+  .app-root.splash-root {
+    height: calc(100lvh - 59px);
+  }
+}
+
 .settings-main-menu,
 .appearance-main-menu {
   padding-bottom: calc(var(--safe-area-bottom, 0px) + 28px);
