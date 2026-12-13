@@ -2121,6 +2121,11 @@
   max-height: 520px;
   border: 0;
   background: transparent;
+  /* 卡片 iframe 畫布去白：外層 html 宣告 color-scheme: dark（深色美化外掛）
+     時，sandboxed srcdoc iframe 的畫布會被瀏覽器以不透明白色填底，
+     蓋掉這裡的 transparent；把 iframe 自身的 color-scheme 鎖為 light，
+     畫布回到透明，缺口與圓角處顯示氣泡／背景色。見 DIFF-REPORT。 */
+  color-scheme: light;
 }
 
 .chat-plus-custom-app-icon {
