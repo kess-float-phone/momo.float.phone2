@@ -1278,6 +1278,25 @@
 .moments-feed-page:not(.is-scrolled) .page-title {
   opacity: 0 !important;
 }
+/* ── Round 2 全介面頂部列去霧（#35 之後仍霧，Kess 21:09 A/B：美化插件已拿掉仍霧）──
+   實測定案（見 DIFF-REPORT）：出貨 CSS 渲染的標題是清楚的（headless 實測，
+   computed 全乾淨、邊緣 1px 陡邊）；Kess 實機上所有 .page-header 內容都是
+   ~3 CSS px 慢坡邊緣、峰值發灰，內文卻是 1px 陡邊——霧只在頂部列，不在內文。
+   出貨 CSS 裡沒有任何規則能對標題加 filter／opacity／text-shadow（#35 的鎖已
+   在碼裡且權重 (0,3,0)），自訂 CSS 頁乾淨、美化插件已排除，所以霧不在樣式
+   層：它是 iOS WKWebView 對 absolute 頂部列圖層的光柵化問題（#33 註解已列為
+   剩餘嫌疑；同檔 180 行 data-import-modal 註解：iOS WebKit 重繪殘影靠
+   translateZ(0)＋backface-visibility 提升成獨立 GPU 層解決）。
+   #33 只把這招用在聊天室標題（.chat-room-wrapper .page-header），其他
+   PageShell 頁（Chats 列表、擴充套件外掛、主題 App）都沒吃到——正是 21:03／
+   21:09 截圖裡仍霧的那幾頁。這裡把同一招擴到全部 .page-header。
+   只加 transform／backface-visibility，不動顏色／位置／尺寸／背景／透明度；
+   translateZ(0) 幾何上是 no-op，不影響排版。 */
+.phone-shell .page-header,
+.phone-shell .page-shell > .page-header {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
 
 .page-header-safe-area {
   height: var(--page-header-safe-top, 48px);
