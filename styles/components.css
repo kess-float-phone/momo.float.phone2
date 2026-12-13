@@ -1167,6 +1167,23 @@
   -webkit-backdrop-filter: none;
 }
 
+/* ââ #32 round 2ï¼å¨ä»é¢é é¨åãæå­ãå»é§ï¼å±ç¨å±¤ï¼ ââââââââââââââââ
+   Kess 19:26ï¼æ´åå°ææ©ãæ¯åä»é¢é ç«¯é½é§ãèæ¯å¯¦è²å #32 å·²å¨åé 
+   èçï¼éè£¡åªéæå­æ¬èº«ï¼æ¨é¡ï¼è¿åéµï¼å³å´æéå¼·å¶ä¸éæãç¡æ¿¾é¡ã
+   ç¡é°å½±ãåæé æªæ²åææ¨é¡æ¬ä¾å°±æ¯é±èçï¼è¨­è¨ï¼ï¼ä¸ä¸æ¢è¦åæå®
+   çä½ï¼é¿åéæ¢æå®å«åºä¾ã */
+.page-header .page-title,
+.page-header .page-back-btn,
+.page-header .page-header-right {
+  filter: none !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+/* åæé æªæ²åï¼æ¨é¡ç¶­æé±èï¼chat.css:6487 çè¨­è¨ï¼æ¬éé«æ¼ä¸ä¸æ¢ï¼ã */
+.moments-feed-page:not(.is-scrolled) .page-title {
+  opacity: 0 !important;
+}
+
 .page-header-safe-area {
   height: var(--page-header-safe-top, 48px);
   flex-shrink: 0;

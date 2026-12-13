@@ -48,7 +48,7 @@
 /* ── 聊天室：page-body 自己滾動，header absolute 浮在上方，輸入欄在滾動區外 ── */
 .chat-app .chat-room-wrapper.page-shell {
   overflow: hidden;
-  --chat-bottom-reserve: 120px;
+  --chat-bottom-reserve: calc(54px + max(8px, env(safe-area-inset-bottom, 0px) - 8px));
 }
 
 .chat-app .chat-room-wrapper .page-header {
@@ -97,12 +97,12 @@
   padding-left: 16px;
   padding-right: 16px;
   padding-bottom: 18px;
-  scroll-padding-bottom: calc(var(--chat-bottom-reserve, 120px) + 18px);
+  scroll-padding-bottom: calc(var(--chat-bottom-reserve, calc(54px + max(8px, env(safe-area-inset-bottom, 0px) - 8px))) + 18px);
 }
 
 .chat-app .chat-room-wrapper > .page-body::after {
   content: "";
-  flex: 0 0 var(--chat-bottom-reserve, 120px);
+  flex: 0 0 var(--chat-bottom-reserve, calc(54px + max(8px, env(safe-area-inset-bottom, 0px) - 8px)));
   width: 1px;
   min-height: 0;
   pointer-events: none;
@@ -7563,16 +7563,27 @@ html.chat-active {
    限制），標題列的 absolute 也是那裡來的——所以這裡只補間隔條，
    不動定位、不動標題列、不動桌布。
    --chat-bottom-reserve 由 useChatBottomReserve 量輸入列高度寫入，
-   沒量到時 fallback 120px 也蓋得住輸入列。
+   沒量到時 fallback 是算出來的輸入列實高（見 #32 round 2）。
+   （#32 round 2：120px fallback 太大——實機量到最後一句離輸入列 62px；
+   原因是 useChatPortalTarget 首次渲染回 false，房間先 inline 渲染、
+   再 portal 重掛，--chat-bottom-reserve 寫在被拆掉的舊節點上失效，
+   只有鍵盤開合／面板開關才會重算；剛開房間、鍵盤沒開過時就是 fallback。
+   新 fallback＝輸入列內容高 54px（實測 53.4px）＋同款底墊
+   max(8px, env(safe-area-inset-bottom) - 8px)，在她手機上＝80px，
+   捲到底時最新訊息底離輸入列頂約 21px（跟 hook 量到時一致），
+   鍵盤開著時約 13px；安全區不同裝置也自動跟著走。
+   同值也寫進 .chat-app 內聯房間的預設變數與 fallback（chat.css:51／100／105），
+   桌機內聯房間同步受益。）
    美化外掛的 ::after margin-top: -30px（v1.0.4 已驗收的微調）照樣吃，
-   捲到底時最新訊息底離輸入列頂約 21px（量到列高時）或約 54px（fallback）。
+   捲到底時最新訊息底離輸入列頂約 21px（量到列高時）或約 21px（fallback，round 2 改）。
+   （舊 fallback 120px 時實測 62px，見 round 2 報告。）
    不動 hook、不動桌布、不動美化選擇器、不改六個受保護名稱。 */
 .chat-viewport[data-portal] > .page-body {
-  scroll-padding-bottom: calc(var(--chat-bottom-reserve, 120px) + 18px);
+  scroll-padding-bottom: calc(var(--chat-bottom-reserve, calc(54px + max(8px, env(safe-area-inset-bottom, 0px) - 8px))) + 18px);
 }
 .chat-viewport[data-portal] > .page-body::after {
   content: "";
-  flex: 0 0 var(--chat-bottom-reserve, 120px);
+  flex: 0 0 var(--chat-bottom-reserve, calc(54px + max(8px, env(safe-area-inset-bottom, 0px) - 8px)));
   width: 1px;
   min-height: 0;
   pointer-events: none;
@@ -7585,4 +7596,40 @@ html.chat-active {
    最後一句仍完整顯示在輸入列上方。 */
 .chat-viewport[data-keyboard="closed"] .chat-input-bar {
   padding-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 8px));
+}
+
+/* ── #32 round 2：聊天室頂部列「文字」去霧 ──────────────────────────
+   實機 19:57 截圖：頂部列背景已是實黑 (0,0,0)，但標題「夏以晝」、
+   返回鍵、更多鍵、build 標籤的文字本身發霧——峰值亮度只有 203（氣泡
+   文字 252、狀態列 255），邊緣是約 3 CSS px 的慢坡（氣泡文字是 1px
+   陡邊）。27 張樣式表＋美化外掛裡沒有任何規則會對標題加 filter／
+   opacity／text-shadow（已全表掃過；harness 用真實 CSS 渲染的標題是
+   清楚的，峰值 245、單步邊緣），所以霧不在出貨的 CSS 裡。
+   剩下的可能來源：(1) 執行期注入的自訂 CSS——globalChatCustomCSS／
+   session.customCSS 以行內 <style> 注入房間（作用域 .session-<id>／
+   .mascot-chat-session），外掛只鎖了標題顏色，沒鎖 filter／opacity／
+   text-shadow；(2) iOS WKWebView 圖層光柵化。
+   這裡用高權重 !important 把標題列內容強制不透明、無濾鏡、無陰影
+   （權重 (0,3,1)／(0,4,0)，贏過作用域自訂 CSS 的 (0,2,0)），並用
+   translateZ(0) 讓標題列獨立成層重新光柵化。只動標題列內容，不動
+   位置、不動背景、不動桌布、不動美化選擇器。 */
+.chat-viewport[data-portal] .page-header,
+.chat-app .chat-room-wrapper .page-header {
+  filter: none !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: translateZ(0);
+}
+.chat-viewport[data-portal] .page-header .page-title,
+.chat-viewport[data-portal] .page-header .page-back-btn,
+.chat-viewport[data-portal] .page-header .page-header-right,
+.chat-viewport[data-portal] .page-header .chat-build-label,
+.chat-app .chat-room-wrapper .page-header .page-title,
+.chat-app .chat-room-wrapper .page-header .page-back-btn,
+.chat-app .chat-room-wrapper .page-header .page-header-right,
+.chat-app .chat-room-wrapper .page-header .chat-build-label {
+  filter: none !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
 }
