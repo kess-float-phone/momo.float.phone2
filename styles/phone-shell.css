@@ -1206,6 +1206,53 @@
   }
 }
 
+/* ── #45：default 狀態列時代的頂部白條＋雙狀態列（2026-12-14）──
+   根因：48px／64px 的「虛擬狀態列預留」在 black-translucent 滿版時代是正確的——
+   殼從屏頂（y=0）開始，假狀態列（top 12px＋高 36px＝底邊 48px）疊在真狀態列上，
+   各頁用 48px 間隔（.page-header-safe-area＝--page-header-safe-top＝
+   --phone-titlebar-safe-top＝max(48px, env)，見 tokens.css）＋桌面用 64px
+   （--home-grid-top-offset）把內容放到假狀態列正下方，頂部看到的是桌布／
+   標題列底色，沒有白條。
+   改 default 後版面視窗改從真狀態列下方（約 59px）開始，殼整體下移，同一套預留
+   變成在真狀態列之下又空出 48–64px：每頁頂部都是「白狀態列＋淺色標題列」的大白條
+   （.page-header 90px：48px 空隔＋42px 標題行），假狀態列掉下來變成第二條狀態列，
+   比例全錯。Kess 00:41：「所有介面現在上面都空一個白條，比例不對」。
+   實測對照：#43（00:18）與 #44（00:34）兩張實機截圖頂部逐像素相同，白條不是 #44
+   新造成的，是黑紗拿掉後露出的舊預留。
+   修法（只在 standalone PWA 生效；瀏覽器模式仍需假狀態列＋預留，不動）：
+   (1) 藏起假狀態列（.phone-shell > .phone-status-bar）——真狀態列已是不透明，只留一條；
+   (2) 把頂部預留歸零——版面視窗已從真狀態列下方開始，不必再預留：
+       --safe-area-top、--phone-titlebar-safe-top、--page-header-safe-top → 0，
+       --home-grid-top-offset 64px → 16px（留一點呼吸空間，跟既有
+       data-pwa-display-mode 規則的 env()+16px 意圖一致）。
+       連帶效果（皆為同一預留的下游，同步上移 48px，比例不變）：
+       .page-body padding-top 90px → 42px；聊天 .chat-plugin-header top 102px → 54px
+       （相對 wrapper，聊天標題行 54px 見 chat.css:8）；聊天 .page-body padding-top
+       138px → 90px；.reading-shelf-header 頂部 48px → 0。
+   固定值 0／16px，不用 env(safe-area-inset-top)：#43 已證實 iOS 在此 PWA 內回報該值為 0，
+   且版面視窗本就從狀態列下方起算，安全區頂部就是 0。
+   不動 layout.tsx（default 不變、黑霧不回來）、不動 #44 的高度鏈（底部 dock／輸入列不變）。
+   注意：此修正與 default 狀態列耦合——若日後改回 black-translucent，
+   需同步還原本段，否則內容會頂到真狀態列底下。
+   另：iOS 真狀態列本身的不透明白底（0–59px）是系統鉻，網頁蓋不住；修復目標是內容
+   從真狀態列正下方開始、頂部不再有第二段空白，不是把桌布畫進狀態列裡。 */
+@media (max-width: 500px) and (hover: none) and (pointer: coarse) and (display-mode: standalone) {
+  .phone-shell {
+    --safe-area-top: 0px;
+    --phone-titlebar-safe-top: 0px;
+    --page-header-safe-top: 0px;
+    --home-grid-top-offset: 16px;
+  }
+
+  .phone-shell > .phone-status-bar {
+    display: none;
+  }
+
+  .phone-shell-wrap {
+    margin-top: 0;
+  }
+}
+
 .settings-main-menu,
 .appearance-main-menu {
   padding-bottom: calc(var(--safe-area-bottom, 0px) + 28px);
