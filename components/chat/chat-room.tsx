@@ -22,7 +22,6 @@ import { sendBrowserNotification } from "@/lib/browser-notification";
 import { dispatchChatMessageNotice } from "@/lib/chat-notification-events";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
-import { useIosKeyboardDockStyle } from "./use-ios-keyboard-dock";
 import { useIosVisualViewportTrack } from "./use-ios-visual-viewport-track";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
@@ -1386,11 +1385,8 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
         `${session.id}:${offlineMode}:${isMultiSelectMode}:${showEmojiPanel}:${showStickerPanel}:${showPlusMenu}:${theaterMode}:${!!quotingMessage}`,
     );
 
-    // iOS 鍵盤貼合：鍵盤彈起時把輸入列往下貼到 ^ v ✓ 橫條正上方（見 use-ios-keyboard-dock.ts）。
-    const iosKeyboardDockStyle = useIosKeyboardDockStyle(wrapperRef);
-
-    // iOS 鍵盤：聊天室跟著 visual viewport 走（見 use-ios-visual-viewport-track.ts）。
-    // dock 只補間隙，修不了標題列跟訊息區變黑；這個 hook 把 wrapper 縮成可視區。
+    // iOS 鍵盤 Fix C（deploy #29）：只動輸入列＋訊息列表＋標題列，不動 wrapper。
+    // 見 use-ios-visual-viewport-track.ts：輸入列貼鍵盤頂、標題列回畫面頂、背景不動。
     useIosVisualViewportTrack(wrapperRef);
 
     const selectStoredMessageWindow = useCallback((allMsgs: ChatMessage[]) => {
@@ -5604,7 +5600,7 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
     } : undefined;
 
     return (
-        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper page-shell inset-0 flex flex-col z-20`} style={{ ...chatRoomBackgroundStyle, ...iosKeyboardDockStyle }} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})}>
+        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper page-shell inset-0 flex flex-col z-20`} style={{ ...chatRoomBackgroundStyle }} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})}>
             {/* CSS priority: session > global chat info > homepage appearance CSS. */}
             {globalChatCSS && (
                 <SessionCustomCSS css={globalChatCSS} scope={`.session-${session.id}`} />

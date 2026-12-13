@@ -668,42 +668,29 @@
 .chat-room-wrapper > .page-body.chat-room-main-pane {
   transform: translateY(var(--ios-keyboard-dock, 0px));
 }
-/* ── iOS 鍵盤：聊天室跟著 visual viewport 走（deploy #24）──
-   鍵盤彈起時 Safari 不縮 layout viewport、只平移 visual viewport，
-   而且平移會多移約 50px：輸入列浮在鍵盤上方、標題列被移出可視區、
-   訊息列表看到的是被平移的切片（會整片黑）。dock 只量間隙往下移，
-   修不了標題列跟列表。做法是把 wrapper 縮成剛好等於 visual viewport：
-   margin-top = offsetTop、height = vv.height（由 use-ios-visual-viewport-track
-   寫在 wrapper 上）；畫面上 wrapper 頂緣 = 0、底緣 = 鍵盤頂緣，
-   header / 訊息列表 / 輸入列一次到位。鍵盤收起就清掉，版面回到整殼。
-   生效時 dock 的 translateY 必須停用，否則兩個機制疊加會把輸入列
-   頂到鍵盤下面去。只在 iOS、鍵盤彈起時生效；將來 Safari 27.3 後
-   layout viewport 開始縮了，hook 自己停用，不疊加。 */
-.chat-room-wrapper[data-vv-keyboard] {
-  height: var(--vv-room-height, 100%);
-  margin-top: var(--vv-room-top, 0px);
-  flex: none;
-  min-height: 0;
+/* ── iOS 鍵盤 Fix C（deploy #29）：只動輸入列＋訊息列表＋標題列，不動 wrapper ──
+   wrapper 不再縮放（--vv-room-top / --vv-room-height 已廢棄，舊的 transform: none
+   覆寫也一併移除），背景與標題列的原始版面一動不動。輸入列＋訊息列表沿用
+   dock 機制 translateY(var(--ios-keyboard-dock))（見上方 .chat-input-bar /
+   .page-body 規則）；標題列是 wrapper 的絕對定位子元素（top: 0），鍵盤彈起時
+   visual viewport 平移 offsetTop 會把它帶出可視區，補
+   translateY(var(--vv-header-shift)) 把它拉回畫面頂部。 */
+.chat-room-wrapper[data-vv-keyboard] .page-header {
+  transform: translateY(var(--vv-header-shift, 0px));
 }
 
-.chat-room-wrapper[data-vv-keyboard] .chat-input-bar,
-.chat-room-wrapper[data-vv-keyboard] > .page-body.chat-room-main-pane {
-  transform: none;
-}
-
-/* ── iOS 鍵盤：wrapper 跟著 visual viewport 時，祖先不能再裁切（deploy #28 Fix B）──
-   #27 的 top 夾限（top = min(offsetTop, baseline − vv.height)）把輸入列往上推了
-   105px：iOS 會把 visual viewport 多平移（實測 offsetTop 497、只要 392），
-   夾限後 wrapper 底緣停在殼底 874，輸入列畫面位置 = 874 − 497 = 377，
-   離鍵盤頂 482 差 105px。Fix B 拿掉夾限，top 直接用 offsetTop，
-   wrapper 底緣 = offsetTop + vv.height = 鍵盤頂緣（可達約 979，超出 874 的殼），
-   所以鍵盤開著時要放開 .chat-app 的 overflow:hidden，否則超出殼底的輸入列
-   會被裁掉。只在 iOS 鍵盤彈起時生效（data-vv-keyboard 只有 iOS hook 會掛），
-   桌機圓角裁切不受影響；hook 另有 :has() 支援檢測，舊瀏覽器走回夾限版。 */
-.chat-app:has(.chat-room-wrapper[data-vv-keyboard]) {
+/* 輸入列下移後會超出 874px 的殼（layout 底緣 874 → 917），需放開祖先的
+   overflow: hidden，否則被裁掉。class 由 hook 在 <html> 上開關
+   （documentElement.classList "vv-keyboard-open"），不用 :has()、
+   不用 CSS.supports 偵測（#28 的安全閥與巢狀 :has() 無效問題不再存在）。
+   注意：.chat-app 的 overflow-hidden 是 Tailwind 工具類（分層），
+   這裡的未分層規則權重更高，必定覆蓋。 */
+html.vv-keyboard-open .chat-app {
   overflow: visible;
 }
-
+html.vv-keyboard-open .chat-app .chat-room-wrapper.page-shell {
+  overflow: visible;
+}
 
 .chat-input-bar .chat-input-textarea {
   width: 100%;

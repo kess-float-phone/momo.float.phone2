@@ -131,13 +131,10 @@
   isolation: isolate;
 }
 
-/* ── iOS 鍵盤：聊天室跟著 visual viewport 走時放開殼的裁切（deploy #28 Fix B）──
-   同 styles/chat.css 的 .chat-app 覆寫：Fix B 拿掉 hook 的 top 夾限後，
-   wrapper 底緣 = 鍵盤頂緣（可達約 979，超出 874 的殼），.phone-shell 的
-   overflow:hidden 會把超出殼底的輸入列裁掉，所以鍵盤開著時放開。
-   只在 iOS 鍵盤彈起時生效（data-vv-keyboard 只有 iOS hook 會掛），
-   桌機圓角裁切不受影響；hook 另有 :has() 支援檢測，舊瀏覽器走回夾限版。 */
-.phone-shell:has(.chat-app:has(.chat-room-wrapper[data-vv-keyboard])) {
+/* ── iOS 鍵盤 Fix C（deploy #29）：鍵盤彈起時放開 .phone-shell 的 overflow:hidden ──
+   class 由 hook 在 <html> 上開關（vv-keyboard-open）。舊的巢狀 :has() 是無效
+   CSS（:has() 不能巢狀），瀏覽器整條丟掉，已移除。 */
+html.vv-keyboard-open .phone-shell {
   overflow: visible;
 }
 
@@ -1116,12 +1113,14 @@
     overflow: hidden;
     background: var(--c-page-body-bg);
   }
-
-  /* ── iOS 鍵盤：聊天室跟著 visual viewport 走時放開根容器的裁切（deploy #28 Fix B）──
-     同上：Fix B 拿掉 hook 的 top 夾限後，wrapper 底緣 = 鍵盤頂緣（可達約 979，
-     超出 874 的殼），.app-root 的 overflow:hidden 也會把超出殼底的輸入列裁掉，
-     所以鍵盤開著時放開。只在 iOS 鍵盤彈起時生效，桌機不受影響。 */
-  .app-root:has(.chat-app:has(.chat-room-wrapper[data-vv-keyboard])) {
+  /* ── iOS 鍵盤 Fix C（deploy #29）：鍵盤彈起時放開 .app-root 與 html/body
+     的 overflow:hidden ── class 由 hook 在 <html> 上開關
+     （vv-keyboard-open）。舊的巢狀 :has() 是無效 CSS，已移除。 */
+  html.vv-keyboard-open,
+  html.vv-keyboard-open body {
+    overflow: visible;
+  }
+  html.vv-keyboard-open .app-root {
     overflow: visible;
   }
 
