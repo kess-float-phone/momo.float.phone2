@@ -263,29 +263,19 @@ a {
   .xl\:text-5xl { font-size: calc(48px*var(--app-text-scale,1)); }
   .xl\:text-6xl { font-size: calc(60px*var(--app-text-scale,1)); }
 }
-/* ── #47：開場頂部黑帶修正（2026-12-14，取代 #46 的漸層）──
-   #46 的漸層（110px、0–77px 實色 #0a0a0c、70% 處硬轉淡出）在真機上失控：
-   實機兩張同版本截圖量測不同——01:47 殼被往下推約 62pt（iOS 啟動時版面視窗
-   未定，見 DIFF-REPORT），漸層跟著殼下移到 62–172pt，暗區拉到約 170pt；
-   01:49 殼回到 y=0，頂部卻是灰谷（145→78pt 最暗 63→110pt 回淺色），最暗點
-   正好落在漸層 70% 的硬轉點——實色黑＋硬轉點是黑帶的成因，不是解法。
-   #47 改成短、淡、無硬轉的連續淡出：72px 高（剛蓋住黑紗 68px 的階梯，淡出
-   點與黑紗收尾重合、併成一道平滑過渡，不再是兩段）；頂部 alpha 0.45（深灰
-   不是純黑，黑紗再疊上去也不會全黑）；全程線性淡出、無轉點。角落標籤維持
-   112px（在 72px 淡出區之外的淺色紙面上，可讀）。只在 standalone PWA 生效；
-   瀏覽器模式開場維持原樣。 */
+/* ── #50：開場頂部漸層全透明（2026-12-14，Kess 04:39 提議）──
+   Kess：「不能直接把那個漸層遮罩做成全透明嗎？這樣就不會霧了吧」。
+   #47 的漸層（72px、頂部 rgba(10,10,12,0.45) 線性淡出）就是她現在看到的
+   黑霧本體（開場底色仍是白底 #F1F2F6，Kess 04:38 已證實；黑霧＝漸層）。
+   本版把漸層整個拿掉（::before 回到 base 的 display: none，不再覆蓋頂部），
+   只留角落標籤 112px 不動。
+   注意：漸層拿掉後，iOS 黑紗（round-3 實測：黑覆蓋 alpha 0.59、階梯 68px、
+   sigma 17px）若還在，開場頂部會回到原本的白霧／灰霧（頂部 L≈96），不是
+   完全干淨——harness 已量測，見 DIFF-REPORT。霧要真正消失仍需 default
+   狀態列＋版面修對（#50 完整做法）；本版是可逆的單一變數測試，驗證只需
+   完全關掉重開、截開場頂部一張。只在 standalone PWA 生效；瀏覽器模式
+   開場維持原樣。 */
 @media (max-width: 500px) and (hover: none) and (pointer: coarse) and (display-mode: standalone) {
-  .phone-shell.splash-phone-screen::before {
-    display: block;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: auto;
-    height: 72px;
-    z-index: 2;
-    background: linear-gradient(to bottom, rgba(10, 10, 12, 0.45) 0%, rgba(10, 10, 12, 0) 100%);
-  }
-
   .splash-animation-corner {
     top: 112px;
   }
