@@ -263,4 +263,28 @@ a {
   .xl\:text-5xl { font-size: calc(48px*var(--app-text-scale,1)); }
   .xl\:text-6xl { font-size: calc(60px*var(--app-text-scale,1)); }
 }
+/* ── #46：black-translucent 滿版時代的開場黑紗（2026-12-14）──
+   恢復 #42 之前的滿版後，狀態列回到半透明黑紗（black-translucent），它會把淺色
+   開場頂部約 68px 壓暗成霧階（現象 A：暗區 alpha 0.59、階梯 68px、模糊 sigma 17px；
+   23:58 實測頂部 L=96）。深色桌布／聊天背景上黑紗看不見，只有淺色開場會顯形。
+   解法（只動開場，不動其他介面）：把開場頂部本來就畫深——黑紗蓋在深色上等於隱形，
+   階梯不再顯形。頂部 0–77px 實色深（蓋住黑紗的階梯與模糊帶），77–110px 平滑淡出，
+   無斷層所以看起來是自然的暗角，不是霧帶。角落標籤下移到 112px，落在淺色紙面上，
+   保持原本的藍字可讀。只在 standalone PWA 生效（黑紗只存在於 PWA）；瀏覽器模式
+   開場維持原樣。 */
+@media (max-width: 500px) and (hover: none) and (pointer: coarse) and (display-mode: standalone) {
+  .phone-shell.splash-phone-screen::before {
+    display: block;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    height: 110px;
+    z-index: 2;
+    background: linear-gradient(to bottom, #0a0a0c 0%, #0a0a0c 70%, rgba(10, 10, 12, 0) 100%);
+  }
 
+  .splash-animation-corner {
+    top: 112px;
+  }
+}
