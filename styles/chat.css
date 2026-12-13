@@ -2100,12 +2100,16 @@
   cursor: default;
 }
 
+/* HTML 卡片框去白底：iframe 的 srcDoc 已是透明底（buildAppCardSrcDoc），
+   但外層 div 是白底直角；卡片 HTML 沒畫到的地方（宣告高度與內容高度的
+   差、圓角四角）就會露白。改透明後，露出的地方是聊天氣泡底色，與卡片
+   自身底色貼合；結構式卡片 .chat-app-card 不動。 */
 .chat-app-custom-card {
   width: min(272px, calc(100vw - 96px));
   border-radius: 0;
   overflow: hidden;
   border: 1px solid rgba(0, 0, 0, 0.06);
-  background: #ffffff;
+  background: transparent;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.025);
   cursor: pointer;
 }
