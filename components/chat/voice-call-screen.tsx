@@ -10,7 +10,7 @@ import { generateChatCompletion, flattenCompletionResult, ChatEngineError } from
 import { resolveUserIdentity } from "@/lib/settings-storage";
 import { cancelFollowUp } from "@/lib/follow-up-service";
 import { createSTTSession, type STTSession } from "@/lib/stt-service";
-import { resolveVoiceConfig, synthesizeSpeech, playAudioBlob, playAudioBlobViaMediaElement, setCallAudioSessionActive } from "@/lib/tts-service";
+import { resolveVoiceConfig, synthesizeSpeech, playAudioBlobViaMediaElement, setCallAudioSessionActive } from "@/lib/tts-service";
 import { isCallRecordingSupported, resolveCloudSttConfig } from "@/lib/stt-cloud";
 import { useHoldToTalk } from "./use-hold-to-talk";
 import { suspendKeepAliveForCall, resumeKeepAliveAfterCall } from "@/lib/use-weixin-bridge";
@@ -64,18 +64,25 @@ function stripBilingualForSpeech(text: string): string {
 // ── Component ───────────────────────────────────────
 
 export function VoiceCallScreen({ session, character, onEnd, onConnect, initiator = "user", minimized = false, onMinimize, onRestore }: VoiceCallScreenProps) {
-    // iOS 保留 Web Speech 擴音 + Web Audio 播放（麥克風會話共存的老方案）；
+    // iOS 保留 Web Speech 擴音；播放改走媒體元素（<audio>），跟語音條同一條路。
+    // #48（2026-12-14）：iOS 通話原本走 Web Audio（playAudioBlob），實測會卡死——
+    // 解碼卡住／AudioContext 被暫停時 onended 永不觸發，await 沒有超時，
+    // 「對方正在說話...」卡 2 分鐘以上、完全沒聲音；語音條走 <audio> 正常出聲。
+    // 通話是輪流講（她講完→他回→她再講），播放時不需要麥克風，
+    // 所以 <audio> 釘住音訊會話的顧慮不成立。
     // 其餘裝置改「按住說話 + 雲端轉寫」，播放走媒體元素（音量鍵可控、無靜音撥鍵坑）。
     // 沒配 OpenAI 相容識別時回落舊行為（安卓=文字輸入）。
     const iosDeviceRef = useRef(isIOSDevice());
-    const iosDevice = iosDeviceRef.current;
     const holdToTalkRef = useRef(
         !iosDeviceRef.current && isCallRecordingSupported() && resolveCloudSttConfig(session.contactId) !== null,
     );
     const holdToTalk = holdToTalkRef.current;
     const androidTextInputOnlyRef = useRef(isAndroidBrowser() && !holdToTalkRef.current);
     const androidTextInputOnly = androidTextInputOnlyRef.current;
-    const playCallAudio = iosDevice ? playAudioBlob : playAudioBlobViaMediaElement;
+    // #48：全裝置通話播放都走媒體元素（<audio>），不再走 Web Audio。
+    // 播放結束後 playAudioBlobElement 的 finalize 會 pause + 移除 src + load()，
+    // 把媒體元素卸載、把音訊會話還給麥克風，下一輪 STT 才能啟動。
+    const playCallAudio = playAudioBlobViaMediaElement;
     const viewportBoxStyle = useCallViewportBoxStyle();
     const [callState, setCallState] = useState<CallState>("CONNECTING");
     const hasConnectedRef = useRef(false);
@@ -132,12 +139,14 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
         return () => { resumeKeepAliveAfterCall(); };
     }, []);
 
-    // 通話音訊會話 + 解除安裝兜底：不經結束通話鍵退出（返回聊天頁/切會話/元件被銷燬）時，
+    // 解除安裝兜底：不經結束通話鍵退出（返回聊天頁/切會話/元件被銷燬）時，
     // 把識別、在途播放與音訊會話全部釋放。此前識別的自動重啟迴圈在解除安裝後條件
     // 恆成立（stateRef 停在 IDLE），會在後臺無限自我重啟，麥克風永不歸還，
     // 整頁音訊被釘在通話模式（語音條/試聽音量巨大且音量鍵失靈）。
+    // #48：不再把 Web Audio 上下文保持 running——通話播放已改走媒體元素，
+    // 上下文用不到了；若手勢把它 resume 後一直 running，會一直持有音訊會話、
+    // 擋住下一輪 STT。解除安裝時仍 setCallAudioSessionActive(false) 把它掛起。
     useEffect(() => {
-        setCallAudioSessionActive(true);
         return () => {
             const stateAtExit = stateRef.current;
             stateRef.current = "ENDED";
@@ -441,7 +450,28 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                     if (audioBlob) {
                         const { promise, abort } = playCallAudio(audioBlob);
                         audioAbortRef.current = abort;
-                        await promise;
+                        // #48 watchdog：播放 promise 沒有超時兜底。解碼卡住／
+                        // 播放中斷時 onended 永不觸發，await 會永遠等下去，
+                        // 「對方正在說話...」卡死、也沒聲音。依音檔長度估算上限
+                        // （256kbps mp3，約 blob.size / 32000 秒），超時就打斷
+                        // 並回到 IDLE，指示器再也不會卡死。
+                        const audioSeconds = audioBlob.size / 32000;
+                        const watchdogMs = Math.min(120_000, Math.max(20_000, Math.ceil(audioSeconds * 2 + 10) * 1000));
+                        let watchdog: ReturnType<typeof setTimeout> | null = null;
+                        try {
+                            await Promise.race([
+                                promise,
+                                new Promise<void>((resolve) => {
+                                    watchdog = setTimeout(() => {
+                                        console.warn("[VoiceCall] 播放超時，中斷並回到 IDLE");
+                                        try { abort(); } catch {}
+                                        resolve();
+                                    }, watchdogMs);
+                                }),
+                            ]);
+                        } finally {
+                            if (watchdog) clearTimeout(watchdog);
+                        }
                         audioAbortRef.current = null;
                     }
                 } catch (e) {
