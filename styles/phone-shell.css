@@ -1454,3 +1454,87 @@
 .folder-dots .dot.active {
   background: color-mix(in srgb, var(--c-home-label, #ffffff) 85%, transparent);
 }
+
+/* ── #50 Plan A：iOS 狀態列含入（contain）模式（2026-12-14，SullyOS 移植）──
+   Kess 05:07 三句話定案：糯米機也是淺色卻無霧；float 霧在所有介面；
+   兩邊都是 PWA 存主畫面。所以霧不是 iOS PWA 天生的，是 float 自己的結構問題。
+   糯米機的做法（repo kess-float-phone/SullyOS，master 12f62af）：
+   utils/iosStatusBarEdge.ts（11px 邊緣元素＋viewport-fit=contain 切換＋頂色取樣混合）
+   ＋utils/iosStandalone.ts（安全區 JS 探針＋穩定視口高度），float 完全沒有。
+   本包把那套移植過來（lib/ios-status-bar-edge.ts、lib/ios-standalone.ts、
+   components/ios-status-bar.tsx），layout.tsx 的 meta 保持 black-translucent，
+   執行期 JS 切 contain——不用重加 PWA。
+
+   機制（為什麼霧消失）：
+   含入後版面視窗（ICB）從原生狀態列下方開始（iPhone 16 Pro：874→812），
+   網頁內容不再畫到狀態列底下；WebKit 的系統對比罩（round-3 實測：黑覆蓋
+   alpha 0.59、階梯 68px、sigma 17px，compositor-level、不在 DOM／CSS 裡）
+   沒有東西可罩，霧就消失。狀態列區由 WebKit 把殼底色（--ios-status-bar-color，
+   JS 即時從畫面頂部實際表面取樣混合：桌面桌布頂、聊天室標頭、設定頁各有各的
+   頂色）延伸進去，看起來跟頁面連續（SullyOS 註解："With contain, WebKit
+   extends the shell backing into the native bar."）。
+
+   為什麼是文件級（html[...]），不是 .phone-shell 級：
+   聊天室經 Fix D portal 到 document.body，在 .phone-shell 外面，.phone-shell
+   上的變數覆蓋到不了它（#45 只改 .phone-shell 級就是這個盲點）。預留變數寫在
+   html[data-ios-status-bar-contained] 上，全介面（含 portal 聊天室）都從 <html>
+   繼承，一次歸零。權重 (0,1,1) 贏過 tokens.css :root (0,1,0) 的預設值。
+
+   含入後的正確值（ICB 已從狀態列下方開始，不必再預留——#44 的雙重預留教訓）：
+   (a) 預留歸零：--safe-area-top／--phone-titlebar-safe-top／--page-header-safe-top
+       → 0；--home-grid-top-offset 64px → 16px（只留呼吸空間，與既有
+       data-pwa-display-mode 規則 env()+16px 意圖一致；含入下 env()=0，
+       兩條規則值一致、不打架）。
+   (b) 高度鏈跟 JS 量到的穩定視口高度 --float-app-height（874 cover／812 contain，
+       鍵盤開合不動，保護 #22 殼高 100lvh）；未量到前 fallback 100lvh。
+       不寫死 59px——含入後 100lvh 的語義由 WebKit 定，JS 實測值才是準的。
+   (c) 殼底色＝即時頂色（狀態列區的延伸底色）；假狀態列藏起來（只留一條真狀態列）。
+   (d) .phone-shell-wrap margin-top: 0。
+   本區塊只在 data-ios-status-bar-contained 掛上時生效（edge 裝上且 contain
+   切成功）；沒裝（桌機／瀏覽器模式／舊 iOS）時整包等於沒動，版面與現在一致。
+   若 edge 裝不上，改走 Plan B（plan-b-gpt/：GPT default＋12px 白條，需重加 PWA）。
+   blur 策略（SullyOS utils/blurPolicy.ts）本包不移植：它是「系統減弱透明度／
+   Gecko 下減 CSS backdrop-filter」的無障礙偏好，不是狀態列罩子的機制；float
+   頂部沒有常駐 backdrop-filter（phone-shell.css 的 blur 都在圖示／dock／資料夾，
+   chat.css 的都在底部列／卡片），移植了也沒有可中和的對象。見 DIFF-REPORT。 */
+@media (max-width: 500px) and (hover: none) and (pointer: coarse) {
+  /* (a) 預留歸零——文件級，覆蓋 portal 聊天室。 */
+  html[data-ios-status-bar-contained] {
+    --safe-area-top: 0px;
+    --phone-titlebar-safe-top: 0px;
+    --page-header-safe-top: 0px;
+    --home-grid-top-offset: 16px;
+  }
+
+  /* (b) 高度鏈跟 JS 實測穩定高度（812 含入／874 全幅），不用寫死 59px。 */
+  html[data-ios-status-bar-contained] {
+    --phone-screen-height: var(--float-app-height, 100lvh);
+  }
+
+  html[data-ios-status-bar-contained],
+  html[data-ios-status-bar-contained] body {
+    height: var(--float-app-height, 100lvh);
+  }
+
+  html[data-ios-status-bar-contained] .app-root {
+    height: var(--float-app-height, 100lvh);
+  }
+
+  html[data-ios-status-bar-contained] .app-root.splash-root {
+    height: var(--float-app-height, 100lvh);
+  }
+
+  /* (c) 殼底色＝即時頂色（WebKit 延伸進原生狀態列區的底色）；藏假狀態列。 */
+  html[data-ios-status-bar-contained] .phone-shell {
+    background: var(--ios-status-bar-color, #F1F2F6);
+  }
+
+  html[data-ios-status-bar-contained] .phone-shell > .phone-status-bar {
+    display: none;
+  }
+
+  /* (d) 殼不額外上移。 */
+  html[data-ios-status-bar-contained] .phone-shell-wrap {
+    margin-top: 0;
+  }
+}

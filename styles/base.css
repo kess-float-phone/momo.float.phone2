@@ -263,20 +263,23 @@ a {
   .xl\:text-5xl { font-size: calc(48px*var(--app-text-scale,1)); }
   .xl\:text-6xl { font-size: calc(60px*var(--app-text-scale,1)); }
 }
-/* ── #50：開場頂部漸層全透明（2026-12-14，Kess 04:39 提議）──
-   Kess：「不能直接把那個漸層遮罩做成全透明嗎？這樣就不會霧了吧」。
-   #47 的漸層（72px、頂部 rgba(10,10,12,0.45) 線性淡出）就是她現在看到的
-   黑霧本體（開場底色仍是白底 #F1F2F6，Kess 04:38 已證實；黑霧＝漸層）。
-   本版把漸層整個拿掉（::before 回到 base 的 display: none，不再覆蓋頂部），
-   只留角落標籤 112px 不動。
-   注意：漸層拿掉後，iOS 黑紗（round-3 實測：黑覆蓋 alpha 0.59、階梯 68px、
-   sigma 17px）若還在，開場頂部會回到原本的白霧／灰霧（頂部 L≈96），不是
-   完全干淨——harness 已量測，見 DIFF-REPORT。霧要真正消失仍需 default
-   狀態列＋版面修對（#50 完整做法）；本版是可逆的單一變數測試，驗證只需
-   完全關掉重開、截開場頂部一張。只在 standalone PWA 生效；瀏覽器模式
-   開場維持原樣。 */
+/* ── #50 Plan A：開場角落標籤位置（2026-12-14，SullyOS 移植）──
+   #50 全透明版（漸層拿掉）已部署（main 6bc8dd6）：黑霧沒了、原霧回來（頂部
+   L≈96、暗到 ~80pt）。標籤位置分兩種情況：
+   - 未含入（edge 沒裝、cover 模式、霧還在）：標籤留在 112px，躲開頂部霧區
+     （100pt 回紙色 L≈232，112px 在霧外、清晰可讀）。
+   - 含入（edge 裝上、contain 切成功、霧消失）：標籤回原生 54px；含入下殼內
+     54px＝螢幕 59+54≈113pt，與現況（112px＋殼頂偏移）的視覺位置一致，
+     不會覺得標籤跳了。
+   漸層仍是拿掉的（::before display: none 不變）；霧的清除靠含入＋邊緣元素
+   （lib/ios-status-bar-edge.ts），不是靠漸層蓋。只在 standalone PWA 生效；
+   瀏覽器模式開場維持原樣。 */
 @media (max-width: 500px) and (hover: none) and (pointer: coarse) and (display-mode: standalone) {
-  .splash-animation-corner {
+  html:not([data-ios-status-bar-contained]) .splash-animation-corner {
     top: 112px;
+  }
+
+  html[data-ios-status-bar-contained] .splash-animation-corner {
+    top: 54px;
   }
 }

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ChatPluginBootstrap } from "@/components/chat-plugin-bootstrap";
 import { ChatReasoningVisibilityController } from "@/components/chat-reasoning-visibility-controller";
 import { CSSImportEnhancer } from "@/components/css-import-enhancer";
+import { IOSStatusBarInstaller } from "@/components/ios-status-bar";
 import { PWAManifestInjector } from "@/components/pwa-manifest-injector";
 import { PWARegistrar } from "@/components/pwa-registrar";
 import "../styles/fonts.css";
@@ -44,6 +45,10 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body>
+        {/* #50 Plan A（全介面去霧，SullyOS 移植）：iOS 狀態列邊緣＋安全區探針。
+            meta 保持 black-translucent（不改 manifest、不改狀態列 meta），
+            執行期 JS 把 viewport-fit 切成 contain——不用重加 PWA。 */}
+        <IOSStatusBarInstaller />
         <PWAManifestInjector />
         <PWARegistrar />
         <CSSImportEnhancer />
