@@ -21,6 +21,12 @@ function resolveDistDir() {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Fix D（deploy #30）：把 Vercel commit SHA 寫進客戶端可讀的 env，
+  // 標題列的 build 標籤顯示短 SHA，測試者不用開 devtools 就能確認載入的是哪一版。
+  // 本地開發沒有 VERCEL_GIT_COMMIT_SHA 時用 "dev"（見 chat-viewport-diagnostics.ts）。
+  env: {
+    NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? "dev",
+  },
   typedRoutes: true,
   outputFileTracingRoot: projectRoot,
   distDir: resolveDistDir(),

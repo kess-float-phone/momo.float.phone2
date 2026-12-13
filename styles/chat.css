@@ -651,47 +651,6 @@
   -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
-/* ── iOS 鍵盤貼合（dock）──
-   鍵盤彈起時 iOS Safari 不縮 layout viewport，只平移 visual viewport，
-   而且平移會多留約 48px：輸入列底緣停在 visualViewport 底緣（^ v ✓ 橫條
-   頂緣）上方，中間一段黑。--ios-keyboard-dock 是 JS 實測到的間隙
-   （visualViewport 底緣 − 輸入列底緣），只在 iOS Safari、鍵盤彈起時非 0。
-   輸入列與訊息列表一起往下移 exactly 這個間隙：輸入列底緣貼到橫條正上方，
-   上面聊天區同時變大（多看到約一個間隙的訊息），最新訊息仍緊貼輸入列上方。
-   鍵盤收起／非 iOS 時為 0，不影響任何佈局；將來 iOS 27.3 後 dvh 開始縮了，
-   實測間隙自然歸零，不會疊加（見 use-ios-keyboard-dock.ts）。
-   注意：是往下移，不是往上頂——往上會把聊天區壓得更小，是反的。 */
-.chat-room-wrapper .chat-input-bar {
-  transform: translateY(var(--ios-keyboard-dock, 0px));
-}
-
-.chat-room-wrapper > .page-body.chat-room-main-pane {
-  transform: translateY(var(--ios-keyboard-dock, 0px));
-}
-/* ── iOS 鍵盤 Fix C（deploy #29）：只動輸入列＋訊息列表＋標題列，不動 wrapper ──
-   wrapper 不再縮放（--vv-room-top / --vv-room-height 已廢棄，舊的 transform: none
-   覆寫也一併移除），背景與標題列的原始版面一動不動。輸入列＋訊息列表沿用
-   dock 機制 translateY(var(--ios-keyboard-dock))（見上方 .chat-input-bar /
-   .page-body 規則）；標題列是 wrapper 的絕對定位子元素（top: 0），鍵盤彈起時
-   visual viewport 平移 offsetTop 會把它帶出可視區，補
-   translateY(var(--vv-header-shift)) 把它拉回畫面頂部。 */
-.chat-room-wrapper[data-vv-keyboard] .page-header {
-  transform: translateY(var(--vv-header-shift, 0px));
-}
-
-/* 輸入列下移後會超出 874px 的殼（layout 底緣 874 → 917），需放開祖先的
-   overflow: hidden，否則被裁掉。class 由 hook 在 <html> 上開關
-   （documentElement.classList "vv-keyboard-open"），不用 :has()、
-   不用 CSS.supports 偵測（#28 的安全閥與巢狀 :has() 無效問題不再存在）。
-   注意：.chat-app 的 overflow-hidden 是 Tailwind 工具類（分層），
-   這裡的未分層規則權重更高，必定覆蓋。 */
-html.vv-keyboard-open .chat-app {
-  overflow: visible;
-}
-html.vv-keyboard-open .chat-app .chat-room-wrapper.page-shell {
-  overflow: visible;
-}
-
 .chat-input-bar .chat-input-textarea {
   width: 100%;
   border: 0.5px solid var(--c-input-border);
@@ -7498,4 +7457,89 @@ html.vv-keyboard-open .chat-app .chat-room-wrapper.page-shell {
   font-size: calc(var(--reading-font-size,16px)*0.82*var(--app-text-scale,1));
   line-height: 1.75;
   white-space: pre-wrap;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   Fix D（deploy #30）：iOS 鍵盤 — portal＋fixed 容器，取代 #24–#29
+   的全部補償（dock 平移、header 平移、wrapper 縮放、輪詢、安全閥）。
+
+   架構：手機版聊天室 portal 到 document.body（見 chat-room.tsx /
+   mascot-chat-room.tsx），容器本身就是 visual viewport；桌機留在殼裡。
+   目標：composer 底緣＝vv.offsetTop＋vv.height，也就是原生附屬列
+   （^ v ✓ 藥丸列，WKFormAccessoryView）的上緣。絕對不要再加減 43px——
+   那 43px 很可能就是原生列本身佔的空間，舊量測把原生列上緣當成鍵盤頂。
+
+   模式 A（預設）：容器純 position:fixed inset:0，零 vv 補償；layout
+   viewport 隨鍵盤縮小（iOS PWA resize 模型）時底緣自然貼住附屬列上緣。
+   模式 B（備案，?kbd=b 或 localStorage float.chatViewportMode）：hook
+   把容器定位到 visual viewport（--chat-x／--chat-y／--chat-width／
+   --chat-height）。兩種模式絕不同時混用。
+
+   桌布：.chat-wallpaper 貼 baseline 高度（100lvh），鍵盤開合位置不動。
+   絕對定位版面（header／page-body／chat-input-bar）維持原樣不動——
+   容器縮放時三層自然跟著走，不需要各自平移。
+   ══════════════════════════════════════════════════════════════════ */
+html.chat-active {
+  overflow: hidden;
+}
+
+/* 容器：portal 到 body 後的 fixed 定位；inline（桌機）時維持原樣。 */
+.chat-viewport[data-portal] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  isolation: isolate;
+}
+
+/* 模式 A：零 vv 補償，尺寸由 inset:0 決定。 */
+.chat-viewport[data-portal][data-kbd-mode="a"] {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 模式 B：hook 寫入的 visual viewport 位置與尺寸。 */
+.chat-viewport[data-portal][data-kbd-mode="b"] {
+  top: var(--chat-y, 0px);
+  left: var(--chat-x, 0px);
+  width: var(--chat-width, 100%);
+  height: var(--chat-height, 100%);
+}
+
+/* 桌布：與互動版面分離，高度貼 baseline（100lvh），鍵盤開合不動。 */
+.chat-viewport > .chat-wallpaper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--chat-baseline, 100lvh);
+  z-index: -1;
+  pointer-events: none;
+  background-color: transparent;
+}
+.chat-viewport:not([data-portal]) > .chat-wallpaper {
+  height: 100%;
+}
+
+/* 輸入框 16px：聚焦時 iOS 不自動放大（viewport 已拿掉 maximum-scale）。 */
+/* 放在檔案最後：與主題覆寫（.chat-room-wrapper .chat-input-bar
+   .chat-input-textarea，15px）同權重，後出現者勝。 */
+.chat-viewport .chat-input-bar .chat-input-textarea {
+  font-size: 16px;
+}
+
+/* 標題列右側 build 標籤：短 SHA＋模式，點一下複製診斷快照。 */
+.chat-build-label {
+  flex: none;
+  font-size: 10px;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 999px;
+  border: 0.5px solid var(--c-input-border, #ddd);
+  background: transparent;
+  color: var(--c-text, #666);
+  opacity: 0.65;
+  white-space: nowrap;
+  cursor: pointer;
 }

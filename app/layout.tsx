@@ -12,11 +12,12 @@ import "./globals.css";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
-  // iOS 鍵盤彈起時讓 layout viewport 跟著縮，輸入列才能貼著鍵盤；
-  // 不支援的瀏覽器會忽略這項（見 README）。
+  // Fix D（deploy #30）：拿掉 maximum-scale=1／user-scalable=no——
+  // iOS 會在輸入框聚焦時自動放大（字體 <16px 時），鎖縮放會讓版面
+  // 錯位；改由 .chat-input-textarea 固定 16px 防止聚焦放大。
+  // interactiveWidget: "resizes-content" 保留：模式 A 依賴 layout viewport
+  // 隨鍵盤縮小；不支援的瀏覽器會忽略這項，模式 B 的 probe 是備案。
   interactiveWidget: "resizes-content",
 };
 

@@ -22,7 +22,8 @@ import { sendBrowserNotification } from "@/lib/browser-notification";
 import { dispatchChatMessageNotice } from "@/lib/chat-notification-events";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
-import { useIosVisualViewportTrack } from "./use-ios-visual-viewport-track";
+import { resolveChatViewportMode, useChatPortalTarget, useChatViewport, type ChatViewportMode } from "./use-chat-viewport";
+import { ChatViewportBuildLabel } from "./chat-viewport-build-label";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
@@ -475,6 +476,8 @@ type ChatRoomProps = {
     onBack: () => void;
     /** 會話在設定頁被刪除後回撥：由外層解除安裝本聊天室並回到列表 */
     onDeleted?: () => void;
+    /** Fix D：phone-chat-app 傳入；快取中未顯示的聊天室不掛 viewport hook、不量測。 */
+    active?: boolean;
 };
 
 type OfflineActionTarget = {
@@ -676,8 +679,13 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
     onTriggerAIResponse,
     onSendSticker,
 }, ref) {
+    // Fix D：非受控 textarea。inputText 只剩「鏡像」：供聯想 query、送出按鈕
+    // disabled、title 讀取；真正的文字以 textarea DOM 為準，打字期間 React
+    // 不再把 state 餵回 .value，注音組字不會被重渲染打斷。
     const [inputText, setInputText] = useState("");
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+    const composingRef = useRef(false);
+    const pendingAppendRef = useRef<string[]>([]);
     // 表情包搜尋聯想：ESC/失焦置 true 隱藏，輸入變化重新開啟
     const [suggestClosed, setSuggestClosed] = useState(false);
     // 圍觀群/被禁言：輸入與富媒體入口全部鎖定，只留線下切換和生成按鈕
@@ -694,11 +702,36 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
         if (textareaRef.current) textareaRef.current.style.height = "auto";
     };
 
-    const appendText = useCallback((text: string, options?: { focus?: boolean }) => {
-        setInputText(prev => prev + text);
+    const readDraft = useCallback(() => textareaRef.current?.value ?? inputText, [inputText]);
+    const clearDraft = useCallback(() => {
+        const ta = textareaRef.current;
+        if (ta) ta.value = "";
+        setInputText("");
+        resetTextareaHeight();
+    }, []);
+    const flushPendingAppend = useCallback(() => {
+        const ta = textareaRef.current;
+        if (!ta || pendingAppendRef.current.length === 0) return;
+        const text = pendingAppendRef.current.join("");
+        pendingAppendRef.current = [];
+        ta.value = ta.value + text;
+        setInputText(ta.value);
         requestAnimationFrame(() => {
-            const ta = textareaRef.current;
-            if (!ta) return;
+            ta.style.height = "auto";
+            ta.style.height = Math.min(ta.scrollHeight, 120) + "px";
+        });
+    }, []);
+    const appendText = useCallback((text: string, options?: { focus?: boolean }) => {
+        const ta = textareaRef.current;
+        if (!ta) return;
+        // 組字期間絕對不指派 .value：先排隊，等組字結束再補上。
+        if (composingRef.current) {
+            pendingAppendRef.current.push(text);
+            return;
+        }
+        ta.value = ta.value + text;
+        setInputText(ta.value);
+        requestAnimationFrame(() => {
             ta.style.height = "auto";
             ta.style.height = Math.min(ta.scrollHeight, 120) + "px";
             if (options?.focus !== false) ta.focus();
@@ -707,11 +740,8 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
 
     useImperativeHandle(ref, () => ({
         appendText,
-        clear: () => {
-            setInputText("");
-            resetTextareaHeight();
-        },
-    }), [appendText]);
+        clear: clearDraft,
+    }), [appendText, clearDraft]);
 
     const handleSubmit = () => {
         if (inputLocked) return;
@@ -719,11 +749,12 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
             onStopGeneration();
             return;
         }
-        const trimmed = inputText.trim();
+        // 組字期間 Enter／送出不動作（組字結束後使用者可再按一次）。
+        if (composingRef.current) return;
+        const trimmed = readDraft().trim();
         if (!trimmed) return;
         if (!onSendText(trimmed)) return;
-        setInputText("");
-        resetTextareaHeight();
+        clearDraft();
         onClosePanels();
     };
 
@@ -788,8 +819,7 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
                     characterIds={suggestCharacterIds}
                     onSend={(name, url) => {
                         onSendSticker(name, url);
-                        setInputText("");
-                        resetTextareaHeight();
+                        clearDraft();
                     }}
                     onClose={() => setSuggestClosed(true)}
                 />
@@ -797,12 +827,18 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
             <textarea
                 ref={textareaRef}
                 rows={1}
-                value={inputText}
+                defaultValue=""
                 onChange={e => {
+                    // 只更新鏡像（供聯想／送出按鈕用），不把 state 餵回 .value。
                     setInputText(e.target.value);
                     setSuggestClosed(false);
                     e.target.style.height = "auto";
                     e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+                }}
+                onCompositionStart={() => { composingRef.current = true; }}
+                onCompositionEnd={() => {
+                    composingRef.current = false;
+                    flushPendingAppend();
                 }}
                 onFocus={(e) => {
                     if (panelOpen) {
@@ -819,6 +855,9 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
                         setSuggestClosed(true);
                         return;
                     }
+                    // 組字期間不送出（keyCode 229 不可單獨當組字訊號，見 lib/chat-input-keyboard.ts；
+                    // 這裡以 composingRef＋nativeEvent.isComposing 為準）。
+                    if (composingRef.current || e.nativeEvent.isComposing) return;
                     if (shouldSendChatInputOnEnter(e, enterToSendEnabled)) {
                         e.preventDefault();
                         handleSubmit();
@@ -875,13 +914,12 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
                         className="ui-bare-btn text-[var(--c-text)]"
                         title={!inputLocked && inputText.trim() ? "傳送輸入框內容並觸發回覆" : "觸發 AI 主動回覆"}
                         onClick={() => {
-                            const trimmed = inputText.trim();
+                            const trimmed = readDraft().trim();
                             // 輸入框已有文字：傳送輸入框內容並立即觸發模型回覆（一次按鍵完成），
                             // 避免「打完字卻忘記傳送」；沒文字時才只觸發 AI 主動回覆
                             if (!inputLocked && trimmed) {
                                 if (!onSendText(trimmed, { autoReply: true })) return;
-                                setInputText("");
-                                resetTextareaHeight();
+                                clearDraft();
                             } else {
                                 onTriggerAIResponse();
                             }
@@ -958,6 +996,9 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
     const [inputText, setInputText] = useState("");
     const inputTextRef = useRef("");
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+    // Fix D：與線上輸入列同樣的非受控寫法（inputText 只剩鏡像）。
+    const composingRef = useRef(false);
+    const pendingAppendRef = useRef<string[]>([]);
 
     const resetTextareaHeight = () => {
         if (textareaRef.current) textareaRef.current.style.height = "auto";
@@ -973,23 +1014,40 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
     const setTextAndResize = useCallback((text: string) => {
         inputTextRef.current = text;
         setInputText(text);
+        if (textareaRef.current) textareaRef.current.value = text;
         requestAnimationFrame(resizeTextarea);
     }, [resizeTextarea]);
 
     const appendText = useCallback((text: string, options?: { focus?: boolean }) => {
-        const nextText = inputTextRef.current + text;
-        inputTextRef.current = nextText;
-        setInputText(nextText);
+        const ta = textareaRef.current;
+        if (!ta) return;
+        // 組字期間絕對不指派 .value：先排隊，等組字結束再補上。
+        if (composingRef.current) {
+            pendingAppendRef.current.push(text);
+            return;
+        }
+        ta.value = ta.value + text;
+        inputTextRef.current = ta.value;
+        setInputText(ta.value);
         requestAnimationFrame(() => {
             resizeTextarea();
             if (options?.focus !== false) textareaRef.current?.focus();
         });
     }, [resizeTextarea]);
+    const flushPendingAppend = useCallback(() => {
+        const ta = textareaRef.current;
+        if (!ta || pendingAppendRef.current.length === 0) return;
+        const text = pendingAppendRef.current.join("");
+        pendingAppendRef.current = [];
+        ta.value = ta.value + text;
+        setTextAndResize(ta.value);
+    }, [setTextAndResize]);
 
     useImperativeHandle(ref, () => ({
         clear: () => {
             inputTextRef.current = "";
             setInputText("");
+            if (textareaRef.current) textareaRef.current.value = "";
             resetTextareaHeight();
         },
         setText: setTextAndResize,
@@ -1009,6 +1067,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
         if (!onSendText(trimmed)) return;
         inputTextRef.current = "";
         setInputText("");
+        if (textareaRef.current) textareaRef.current.value = "";
         resetTextareaHeight();
     };
 
@@ -1017,12 +1076,17 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
             <textarea
                 ref={textareaRef}
                 rows={1}
-                value={inputText}
+                defaultValue=""
                 onChange={e => {
                     inputTextRef.current = e.target.value;
                     setInputText(e.target.value);
                     e.target.style.height = "auto";
                     e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+                }}
+                onCompositionStart={() => { composingRef.current = true; }}
+                onCompositionEnd={() => {
+                    composingRef.current = false;
+                    flushPendingAppend();
                 }}
                 onFocus={(e) => {
                     if (showEmojiPanel) {
@@ -1033,6 +1097,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
                     }
                 }}
                 onKeyDown={e => {
+                    if (composingRef.current || e.nativeEvent.isComposing) return;
                     if (shouldSendChatInputOnEnter(e, enterToSendEnabled)) {
                         e.preventDefault();
                         handleSubmit();
@@ -1093,7 +1158,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
     );
 }));
 
-export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
+export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) {
     const [liveCSS, setLiveCSS] = useState(session.customCSS || "");
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [transientMessages, setTransientMessages] = useState<ChatMessage[]>([]);
@@ -1385,9 +1450,14 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
         `${session.id}:${offlineMode}:${isMultiSelectMode}:${showEmojiPanel}:${showStickerPanel}:${showPlusMenu}:${theaterMode}:${!!quotingMessage}`,
     );
 
-    // iOS 鍵盤 Fix C（deploy #29）：只動輸入列＋訊息列表＋標題列，不動 wrapper。
-    // 見 use-ios-visual-viewport-track.ts：輸入列貼鍵盤頂、標題列回畫面頂、背景不動。
-    useIosVisualViewportTrack(wrapperRef);
+    // Fix D（deploy #30）：聊天室 portal 到 document.body，容器本身就是 visual viewport。
+    // 模式 A 預設（fixed inset:0，零 vv 補償）；模式 B（完整 vv hook）由 ?kbd=b 或
+    // localStorage float.chatViewportMode 切換，兩種模式絕不同時混用。
+    const isActive = active ?? true;
+    const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>("a");
+    useEffect(() => { setChatViewportMode(resolveChatViewportMode()); }, []);
+    const chatPortalTarget = useChatPortalTarget();
+    useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, enabled: isActive, portalReady: chatPortalTarget });
 
     const selectStoredMessageWindow = useCallback((allMsgs: ChatMessage[]) => {
         if (allMsgs.length <= INITIAL_LOAD) {
@@ -5599,8 +5669,11 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
         backgroundRepeat: "no-repeat",
     } : undefined;
 
-    return (
-        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper page-shell inset-0 flex flex-col z-20`} style={{ ...chatRoomBackgroundStyle }} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})}>
+    const viewportNode = (
+        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper chat-viewport page-shell inset-0 flex flex-col z-20`} style={{ display: isActive ? undefined : "none" }} data-kbd-mode={chatViewportMode} {...(chatPortalTarget ? { "data-portal": "" } : {})} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})}>
+            {/* Fix D：桌布與互動版面分離。桌布貼 baseline 高度（100lvh），鍵盤開合時位置不動；
+                背景圖從 wrapper 的 style 搬到這裡，wrapper 只留主題底色。 */}
+            <div className="chat-wallpaper" style={{ ...chatRoomBackgroundStyle }} aria-hidden="true" />
             {/* CSS priority: session > global chat info > homepage appearance CSS. */}
             {globalChatCSS && (
                 <SessionCustomCSS css={globalChatCSS} scope={`.session-${session.id}`} />
@@ -5630,6 +5703,7 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
                         )}
                     </span>
                     <span className="page-header-right">
+                        <ChatViewportBuildLabel viewportRef={wrapperRef} mode={chatViewportMode} />
                         <button className="page-back-btn" type="button" onClick={() => setShowSettings(true)} aria-label="更多">
                             <MoreHorizontal size={22} strokeWidth={1.5} />
                         </button>
@@ -7011,4 +7085,10 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
 
         </div >
     );
+    // Fix D：手機版把整間聊天室 portal 到 document.body，脫離 .phone-shell-wrap 的
+    // transform containing block；桌機留在殼裡不動。
+    if (chatPortalTarget && typeof document !== "undefined") {
+        return createPortal(viewportNode, document.body);
+    }
+    return viewportNode;
 }

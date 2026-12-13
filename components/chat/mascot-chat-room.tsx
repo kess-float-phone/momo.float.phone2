@@ -45,7 +45,8 @@ import { ChatFallbackAvatar } from "./chat-fallback-avatar";
 import { CHAT_APP_SETTINGS_UPDATED_EVENT, loadChatAppSettings } from "@/lib/chat-storage";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
-import { useIosVisualViewportTrack } from "./use-ios-visual-viewport-track";
+import { resolveChatViewportMode, useChatPortalTarget, useChatViewport, type ChatViewportMode } from "./use-chat-viewport";
+import { ChatViewportBuildLabel } from "./chat-viewport-build-label";
 
 type MascotChatRoomProps = {
     onBack: () => void;
@@ -475,6 +476,9 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
     const wrapperRef = useRef<HTMLDivElement | null>(null);
     const scrollRef = useRef<HTMLDivElement | null>(null);
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+    // Fix D：非受控 textarea（inputText 只剩鏡像，見 handleSend／appendEmoji）。
+    const composingRef = useRef(false);
+    const pendingAppendRef = useRef<string[]>([]);
     const bottomScrollTimersRef = useRef<number[]>([]);
     const loadMoreRestoreRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
     const stickToBottomRef = useRef(true);
@@ -483,8 +487,13 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
     const longPressTriggeredRef = useRef(false);
     const identity = useMemo(() => resolveUserIdentity(), []);
     useChatBottomReserve(wrapperRef, scrollRef, `${showEmojiPanel}:${pendingImages.length}`);
-    // iOS 鍵盤：聊天室跟著 visual viewport 走（見 use-ios-visual-viewport-track.ts）。
-    useIosVisualViewportTrack(wrapperRef);
+    // Fix D（deploy #30）：聊天室 portal 到 document.body，容器本身就是 visual viewport。
+    // 模式 A 預設（fixed inset:0，零 vv 補償）；模式 B 由 ?kbd=b 或 localStorage 切換。
+    // Mascot 聊天室只在 activeMascot 時掛載，不需要 active prop。
+    const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>("a");
+    useEffect(() => { setChatViewportMode(resolveChatViewportMode()); }, []);
+    const chatPortalTarget = useChatPortalTarget();
+    useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, portalReady: chatPortalTarget });
     const allVisibleMessageEntries = useMemo(() => (
         chat.messages
             .map((msg, rawIndex) => ({ msg, rawIndex }))
@@ -675,8 +684,25 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
         ta.style.height = Math.min(ta.scrollHeight, 120) + "px";
     };
 
+    const flushPendingAppend = () => {
+        const ta = textareaRef.current;
+        if (!ta || pendingAppendRef.current.length === 0) return;
+        const text = pendingAppendRef.current.join("");
+        pendingAppendRef.current = [];
+        ta.value = ta.value + text;
+        setInputText(ta.value);
+        resizeTextarea();
+    };
     const appendEmoji = (emoji: string) => {
-        setInputText((prev) => prev + emoji);
+        const ta = textareaRef.current;
+        if (!ta) return;
+        // 組字期間絕對不指派 .value：先排隊，等組字結束再補上。
+        if (composingRef.current) {
+            pendingAppendRef.current.push(emoji);
+            return;
+        }
+        ta.value = ta.value + emoji;
+        setInputText(ta.value);
         requestAnimationFrame(() => {
             resizeTextarea();
             textareaRef.current?.focus();
@@ -688,8 +714,9 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
             stopMascotGeneration();
             return;
         }
-        const text = inputText.trim();
+        const text = (textareaRef.current?.value ?? inputText).trim();
         if (!text && pendingImages.length === 0) return;
+        if (textareaRef.current) textareaRef.current.value = "";
         setInputText("");
         textareaRef.current?.style.setProperty("height", "auto");
         const images = pendingImages;
@@ -887,15 +914,18 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
         );
     };
 
-    return (
+    const viewportNode = (
         <div
             ref={wrapperRef}
-            className="mascot-chat-session chat-room-wrapper page-shell inset-0 flex flex-col z-20"
-            style={chatRoomBackgroundStyle}
+            className="mascot-chat-session chat-room-wrapper chat-viewport page-shell inset-0 flex flex-col z-20"
+            data-kbd-mode={chatViewportMode}
+            {...(chatPortalTarget ? { "data-portal": "" } : {})}
             {...(backgroundUrl ? { "data-has-bg-image": "" } : {})}
             {...(showInfo ? { "data-settings-open": "" } : {})}
             {...(!initialScrollReady ? { "data-initial-scroll-pending": "" } : {})}
         >
+            {/* Fix D：桌布與互動版面分離。桌布貼 baseline 高度（100lvh），鍵盤開合時位置不動。 */}
+            <div className="chat-wallpaper" style={chatRoomBackgroundStyle} aria-hidden="true" />
             {settings.chatCustomCSS && (
                 <SessionCustomCSS css={settings.chatCustomCSS} scope=".mascot-chat-session" />
             )}
@@ -1007,6 +1037,7 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
                         )}
                     </span>
                     <span className="page-header-right">
+                        <ChatViewportBuildLabel viewportRef={wrapperRef} mode={chatViewportMode} />
                         <button className="page-back-btn" type="button" onClick={() => setShowInfo(true)} aria-label="更多">
                             <MoreHorizontal size={22} strokeWidth={1.5} />
                         </button>
@@ -1127,10 +1158,16 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
                 <textarea
                     ref={textareaRef}
                     rows={1}
-                    value={inputText}
+                    defaultValue=""
                     onChange={(event) => {
+                        // 只更新鏡像（供送出按鈕用），不把 state 餵回 .value。
                         setInputText(event.target.value);
                         resizeTextarea();
+                    }}
+                    onCompositionStart={() => { composingRef.current = true; }}
+                    onCompositionEnd={() => {
+                        composingRef.current = false;
+                        flushPendingAppend();
                     }}
                     onFocus={(event) => {
                         if (showEmojiPanel) {
@@ -1141,6 +1178,8 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
                         }
                     }}
                     onKeyDown={(event) => {
+                        // 組字期間不送出（keyCode 229 不可單獨當組字訊號，見 lib/chat-input-keyboard.ts）。
+                        if (composingRef.current || event.nativeEvent.isComposing) return;
                         if (shouldSendChatInputOnEnter(event, enterToSendEnabled)) {
                             event.preventDefault();
                             // 思考中回車吞掉：不傳送，也不能落進 handleSend 的停止分支誤停生成（停止只走按鈕）
@@ -1239,4 +1278,10 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
             )}
         </div>
     );
+    // Fix D：手機版把整間聊天室 portal 到 document.body，脫離 .phone-shell-wrap 的
+    // transform containing block；桌機留在殼裡不動。
+    if (chatPortalTarget && typeof document !== "undefined") {
+        return createPortal(viewportNode, document.body);
+    }
+    return viewportNode;
 }

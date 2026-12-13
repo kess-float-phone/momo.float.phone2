@@ -321,6 +321,7 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
                 <div key={sess.id} style={{ display: activeSession?.id === sess.id ? undefined : 'none' }} className="chat-room-layer absolute inset-0">
                     <ChatRoom
                         session={sess}
+                        active={activeSession?.id === sess.id}
                         onBack={() => setActiveSession(null)}
                         onDeleted={() => {
                             // 會話已刪除：把快取的聊天室一併解除安裝，避免殭屍掛載

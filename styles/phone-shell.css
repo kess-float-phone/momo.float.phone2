@@ -131,13 +131,6 @@
   isolation: isolate;
 }
 
-/* ── iOS 鍵盤 Fix C（deploy #29）：鍵盤彈起時放開 .phone-shell 的 overflow:hidden ──
-   class 由 hook 在 <html> 上開關（vv-keyboard-open）。舊的巢狀 :has() 是無效
-   CSS（:has() 不能巢狀），瀏覽器整條丟掉，已移除。 */
-html.vv-keyboard-open .phone-shell {
-  overflow: visible;
-}
-
 .phone-shell::before {
   content: "";
   position: absolute;
@@ -1113,17 +1106,6 @@ html.vv-keyboard-open .phone-shell {
     overflow: hidden;
     background: var(--c-page-body-bg);
   }
-  /* ── iOS 鍵盤 Fix C（deploy #29）：鍵盤彈起時放開 .app-root 與 html/body
-     的 overflow:hidden ── class 由 hook 在 <html> 上開關
-     （vv-keyboard-open）。舊的巢狀 :has() 是無效 CSS，已移除。 */
-  html.vv-keyboard-open,
-  html.vv-keyboard-open body {
-    overflow: visible;
-  }
-  html.vv-keyboard-open .app-root {
-    overflow: visible;
-  }
-
   .phone-shell-wrap {
     --phone-case-padding: 0px;
     --phone-case-border-size: 0px;
