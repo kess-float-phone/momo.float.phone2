@@ -139,6 +139,7 @@ import { installChatSoundListener, playChatSoundOnce, setMiniChatSoundSessionId,
 import { setMascotContext } from "@/lib/mascot-context";
 import { DESKTOP_WIDGETS_CHANGED_EVENT } from "@/lib/mascot-events";
 import { useWeixinBridge } from "@/lib/use-weixin-bridge";
+import { useLineBridge } from "@/lib/use-line-bridge";
 import { startWeixinCloudRealtimeSync } from "@/lib/weixin-cloud-sync";
 import { WeixinSyncToast } from "@/components/weixin-sync-toast";
 import { sendBrowserNotification } from "@/lib/browser-notification";
@@ -1837,6 +1838,9 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
 
   // WeChat iLink Bot bridge (polls messages for all enabled bots)
   useWeixinBridge();
+
+  // LINE Messaging API Bot bridge (polls the Supabase inbox for the enabled bot)
+  useLineBridge();
 
   // Listen for mascot navigation events
   useEffect(() => {

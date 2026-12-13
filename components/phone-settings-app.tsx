@@ -17,6 +17,7 @@ import { UserIdentitySettings } from "./settings/user-identity";
 import { AboutDeclaration } from "./settings/about-declaration";
 import { BindingManager } from "./settings/binding-manager";
 import { WeixinSettings } from "./settings/weixin-settings";
+import { LineSettings } from "./settings/line-settings";
 import { CloudServicesPage } from "./settings/cloud-services-setup";
 import { ToolboxSettings } from "./settings/toolbox-settings";
 import { ModerationCenter } from "./settings/moderation-center";
@@ -54,6 +55,7 @@ type SubPage =
     | "identity"
     | "cloud"
     | "weixin"
+    | "line"
     | "toolbox"
     | "agentComputer"
     | "moderation"
@@ -70,6 +72,7 @@ const SETTINGS_MENU = [
     { id: "binding", icon: Link2, label: "配置繫結", desc: "管理全域性預設、角色與應用的配置繫結關係", iconColor: BINDING_ACCENTS.identity , glass: "binding" },
     { id: "cloud", icon: CloudUpload, label: "雲服務部署", desc: "備份 / 微信 / 推送一站配置", iconColor: BINDING_ACCENTS.api , glass: "" },
     { id: "weixin", icon: MessageSquare, label: "微信接入", desc: "iLink Bot", iconColor: CONTENT_APP_ACCENTS.chat , glass: "weixin" },
+    { id: "line", icon: MessageSquare, label: "LINE 接入", desc: "LINE Bot", iconColor: CONTENT_APP_ACCENTS.chat , glass: "line" },
     { id: "toolbox", icon: Wrench, label: "聊天工具箱", desc: "外部工具呼叫", iconColor: BINDING_ACCENTS.voice , glass: "toolbox" },
     { id: "agentComputer", icon: Laptop, label: "角色電腦", desc: "雲端小電腦（自部署）", iconColor: BINDING_ACCENTS.memory , glass: "agent-computer" },
     { id: "identity", icon: UserCircle, label: "使用者身份", desc: "個人資訊", iconColor: BINDING_ACCENTS.identity , glass: "identity" },
@@ -318,6 +321,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                 return <CloudServicesPage />;
             case "weixin":
                 return <WeixinSettings onOpenCloudServices={() => setCurrentPage("cloud")} />;
+            case "line":
+                return <LineSettings />;
             case "toolbox":
                 return <ToolboxSettings />;
             case "agentComputer":
@@ -421,7 +426,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                             </div>
                             <div className="mt-[10px]">
                                 <CardGrid
-                                    items={SETTINGS_MENU.filter(item => ["weixin", "toolbox"].includes(item.id)).map(makeCardItem)}
+                                    items={SETTINGS_MENU.filter(item => ["weixin", "line", "toolbox"].includes(item.id)).map(makeCardItem)}
                                 />
                             </div>
                             <div className="mt-[10px]">
