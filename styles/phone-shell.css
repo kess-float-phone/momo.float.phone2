@@ -1506,6 +1506,19 @@
     --home-grid-top-offset: 16px;
   }
 
+  /* (e) #53 (2026-12-14)：朋友圈封面——在含入模式下，把 --page-header-safe-top
+     還給封面殼（僅此處）。封面的 paddingTop（moments-feed.tsx:498 行內樣式
+     ＋美化包 .feed-profile 規則）讀這個變數；(a) 在含入模式把它歸零（0px），
+     殼矮了 48px、頭像／名字／簽名在照片上高了 48px（頭像底從照片底緣下 12px
+     變成照片內 36px、簽名從照片下 19px 跑到照片上 29px）。只在
+     .feed-cover-shell 上還回 48px，殼高與相對位置就回到全幅模式的值。
+     頂部列安全區與 page-body 內距在殼之外（祖先／兄弟），不受影響，維持
+     0／0px（chat.css:5510 朋友圈 page-body padding-top: 0 是設計值）。
+     頂部灰框仍在（Kess 已接受選項 A）。不動 viewport-fit／邊緣元素／霧。 */
+  html[data-ios-status-bar-contained] .moments-feed-page .feed-cover-shell {
+    --page-header-safe-top: 48px;
+  }
+
   /* (b) 高度鏈跟 JS 實測穩定高度（812 含入／874 全幅），不用寫死 59px。 */
   html[data-ios-status-bar-contained] {
     --phone-screen-height: var(--float-app-height, 100lvh);
