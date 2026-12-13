@@ -1179,6 +1179,101 @@
   opacity: 1 !important;
   text-shadow: none !important;
 }
+/* ── 全介面頂部列去霧 2（#33 延伸，Kess 20:24：SullyOS 同機無霧）────────
+   出貨 CSS 已全表掃過（27 張樣式表＋外掛＋TSX）：沒有常駐頂部覆蓋層——
+   backdrop-filter＋fixed/absolute＋top 的組合全是彈窗／抽屜／通話列／提示列
+   等條件元素；也沒有任何規則會壓暗／模糊標題文字（標題列／狀態列／殼容器
+   上沒有 opacity<1、filter: blur、text-shadow）。所以霧不在出貨的 CSS 裡。
+   剩下的唯一來源：執行期注入的自訂 CSS——全域 globalCustomCSS
+   （<style id="ai-phone-global-custom-css">，主題「CSS 變數」頁編寫，注入
+   在出貨 CSS 之後、套用全部介面）或個別聊天室 session.customCSS。
+   #33 只鎖了聊天室標題列「子元素」與「本身」，共用層只鎖了子元素：
+   (a) 非聊天頁的 .page-header「本身」沒鎖——注入規則寫在元素上
+       （filter/opacity）會直接糊掉整列文字，子元素鎖擋不住；
+   (b) #32 的 8 處頂部列背景／模糊鎖沒有 !important——注入的 !important
+       毛玻璃規則蓋得回來；
+   (c) .page-header 的 ::before/::after 沒鎖——注入的 ::after 毛玻璃層
+       蓋在標題文字上面、糊掉它（出貨 CSS 與外掛都沒有在 .page-header
+       上用偽元素，game-hub-header::before 是另一條、不動）。
+   這裡只加限制性規則，不改任何顏色／位置／尺寸／背景值。權重拉到
+   (0,3,0)（.phone-shell 前綴），贏過 (0,2,0) 的注入 !important；
+   朋友圈未捲動標題隱藏（下一條，(0,3,0)，在後面）仍贏回來，設計不動。 */
+.phone-shell .page-shell > .page-header,
+.phone-shell .app-market-header,
+.phone-shell .calendar-month-header,
+.phone-shell .dwelling-header,
+.phone-shell .game-hub-header,
+.phone-shell .game-runtime-head,
+.phone-shell .qa-header,
+.phone-shell .qa-header-center,
+.phone-shell .xhs-detail-sheet > header,
+.phone-shell .xhs-form-sheet > header,
+.phone-shell .xhs-appbar,
+.phone-shell .cocreate-write-chapter-strip,
+.phone-shell .story-header,
+.phone-shell .phone-status-bar {
+  filter: none !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* 各頂部列的標題文字本體（同 (0,3,0)；顏色不動，只鎖霧的三要素）。 */
+.phone-shell .page-header .page-title,
+.phone-shell .page-header .page-back-btn,
+.phone-shell .page-header .page-header-right,
+.phone-shell .app-market-header .app-market-title,
+.phone-shell .calendar-month-header .calendar-month-title,
+.phone-shell .dwelling-header h1,
+.phone-shell .qa-header .qa-header-title,
+.phone-shell .story-header .story-header-center,
+.phone-shell .story-header .story-header-person {
+  filter: none !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+/* 各頂部列的背景實色鎖（#32 的值原樣加 !important；見上文 (b)；變數值跟主題走）。 */
+.phone-shell .page-shell > .page-header {
+  background: var(--c-header-bg, var(--c-page-body-bg)) !important;
+}
+.phone-shell .app-market-header {
+  background: #fbfcfe !important;
+}
+.phone-shell .calendar-month-header {
+  background: var(--c-calendar-bg) !important;
+}
+.phone-shell .dwelling-header {
+  background: #0a0a0d !important;
+}
+.phone-shell .game-hub-header,
+.phone-shell .game-runtime-head {
+  background: #fdfafb !important;
+}
+.phone-shell .qa-header {
+  background: var(--qa-bg-canvas) !important;
+}
+.phone-shell .qa-header-center {
+  background: #ffffff !important;
+}
+.phone-shell .xhs-detail-sheet > header,
+.phone-shell .xhs-form-sheet > header,
+.phone-shell .xhs-appbar {
+  background: #ffffff !important;
+}
+.phone-shell .cocreate-write-chapter-strip {
+  background: #101010 !important;
+}
+.phone-shell .story-header {
+  background: var(--c-story-bg-top, #ffffff) !important;
+}
+.phone-shell .phone-status-bar {
+  background: transparent !important;
+}
+/* .page-header 偽元素移除（見上文 (c)；只動 .page-header，不動 game-hub-header::before）。 */
+.phone-shell .page-shell > .page-header::before,
+.phone-shell .page-shell > .page-header::after {
+  content: none !important;
+}
 /* åæé æªæ²åï¼æ¨é¡ç¶­æé±èï¼chat.css:6487 çè¨­è¨ï¼æ¬éé«æ¼ä¸ä¸æ¢ï¼ã */
 .moments-feed-page:not(.is-scrolled) .page-title {
   opacity: 0 !important;

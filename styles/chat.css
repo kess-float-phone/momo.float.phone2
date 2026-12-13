@@ -7633,3 +7633,14 @@ html.chat-active {
   opacity: 1 !important;
   text-shadow: none !important;
 }
+
+/* ── 全介面頂部列去霧 2（portal 聊天室補件，見 components.css 同名註解）──
+   #33 已鎖 portal／內聯聊天室標題列本身（filter/opacity/backdrop-filter
+   !important），這裡只補偽元素：出貨 CSS 與外掛都沒有在 .page-header 上用
+   ::before/::after，注入的 ::after 毛玻璃層是唯一剩下的覆蓋手段。 */
+.chat-viewport[data-portal] .page-header::before,
+.chat-viewport[data-portal] .page-header::after,
+.chat-app .chat-room-wrapper .page-header::before,
+.chat-app .chat-room-wrapper .page-header::after {
+  content: none !important;
+}
