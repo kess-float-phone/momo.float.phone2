@@ -37,9 +37,9 @@
   padding-top: var(--page-header-safe-top, 48px);
   column-gap: 10px;
   z-index: 20;
-  background: rgba(10, 10, 13, 0.42);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: #0a0a0d;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   flex-shrink: 0;
 }
 .dwelling-header .dw-back {

@@ -74,9 +74,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: rgba(251, 252, 254, 0.82);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: #fbfcfe;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .app-market-icon-btn {

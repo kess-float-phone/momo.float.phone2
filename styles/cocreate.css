@@ -728,12 +728,12 @@
   padding: 10px 22px;
   border: 0;
   border-bottom: 0.5px solid rgba(212, 197, 160, 0.18);
-  background: linear-gradient(180deg, rgba(16, 16, 16, 0.92) 0%, rgba(16, 16, 16, 0.78) 100%);
+  background: #101010;
   color: rgba(245, 240, 230, 0.7);
   font-size: calc(12px*var(--app-text-scale,1));
   text-align: left;
   cursor: pointer;
-  backdrop-filter: blur(10px);
+  backdrop-filter: none;
 }
 
 .cocreate-write-chapter-strip:hover {

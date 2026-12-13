@@ -182,9 +182,9 @@
   z-index: 10;
   display: flex;
   flex-direction: column;
-  background: color-mix(in srgb, var(--c-calendar-bg) 68%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
+  background: var(--c-calendar-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* ── 月曆頁：標題 + 星期表頭 ── */

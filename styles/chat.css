@@ -7550,3 +7550,39 @@ html.chat-active {
   white-space: nowrap;
   cursor: pointer;
 }
+
+/* ── Fix：最後一句被輸入列吃掉（deploy #32 前修）────────────────────
+   根因：Fix D/E 把聊天室 portal 到 document.body 後，房間脫離 .chat-app，
+   原本 .chat-app .chat-room-wrapper > .page-body::after 的底部留白間隔條
+   （flex: 0 0 var(--chat-bottom-reserve)）不再命中：列表只剩 18px
+   padding-bottom（美化外掛給的）＋16+1+16 gap／錨點＝51px，遠小於
+   輸入列實高（約 87px），scrollToLatest 把最後一句底緣推到列表底緣
+   ＝輸入列後面，整句被遮住。鍵盤關著時也一樣（不是鍵盤問題）。
+   列表本身的捲動沒壞：.page-body 的 display:flex／overflow-y:auto／
+   min-height:0 來自 styles/components.css 的共用規則（不受 .chat-app
+   限制），標題列的 absolute 也是那裡來的——所以這裡只補間隔條，
+   不動定位、不動標題列、不動桌布。
+   --chat-bottom-reserve 由 useChatBottomReserve 量輸入列高度寫入，
+   沒量到時 fallback 120px 也蓋得住輸入列。
+   美化外掛的 ::after margin-top: -30px（v1.0.4 已驗收的微調）照樣吃，
+   捲到底時最新訊息底離輸入列頂約 21px（量到列高時）或約 54px（fallback）。
+   不動 hook、不動桌布、不動美化選擇器、不改六個受保護名稱。 */
+.chat-viewport[data-portal] > .page-body {
+  scroll-padding-bottom: calc(var(--chat-bottom-reserve, 120px) + 18px);
+}
+.chat-viewport[data-portal] > .page-body::after {
+  content: "";
+  flex: 0 0 var(--chat-bottom-reserve, 120px);
+  width: 1px;
+  min-height: 0;
+  pointer-events: none;
+}
+/* 鍵盤關著時輸入列再往下降 8px（Kess 19:19：輸入列下方黑空段太大）：
+   只減底墊，不貼底、不壓 home indicator 安全區（34px 安全區剩 26px）。
+   只在 keyboard closed 時生效，鍵盤開著時不動。
+   底墊變小 → 輸入列實高跟著小 8px → useChatBottomReserve 量到的
+   --chat-bottom-reserve 也跟著小 8px，列表底部留白自動跟著新位置，
+   最後一句仍完整顯示在輸入列上方。 */
+.chat-viewport[data-keyboard="closed"] .chat-input-bar {
+  padding-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 8px));
+}
