@@ -23,6 +23,7 @@ import { dispatchChatMessageNotice } from "@/lib/chat-notification-events";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
 import { CHAT_VIEWPORT_DEFAULT_MODE, resolveChatViewportMode, useChatPortalTarget, useChatViewport, type ChatViewportMode } from "./use-chat-viewport";
+import { useCallViewportBoxStyle } from "./use-call-keyboard-offset";
 import { ChatViewportBuildLabel } from "./chat-viewport-build-label";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
@@ -1459,6 +1460,17 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     useEffect(() => { setChatViewportMode(resolveChatViewportMode()); }, []);
     const chatPortalTarget = useChatPortalTarget();
     useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, enabled: isActive, portalReady: chatPortalTarget });
+    // 聊天資訊層跟通話 overlay 是同一個問題（#36）：absolute inset-0 經 portal
+    // 掛到 document.body 時，高度取 initial containing block＝layout viewport；
+    // 她 iOS PWA 的 layout viewport 只有 812 CSS px（innerHeight 在鍵盤收起後
+    // 沒恢復），可視螢幕／100lvh 是 874。資訊層只蓋到 812，底部 62px 透出後面
+    // 聊天室的桌布（設定開啟時房間主面板 visibility:hidden、wrapper 背景透明，
+    // 只剩 100lvh 的 .chat-wallpaper）。直接跟 visual viewport 走（鍵盤關：
+    // top 0／height 874；鍵盤開：top 340／height 472）。桌機時 hook 回
+    // undefined，維持 inset-0 填殼不動。hook 本身是 #36 已驗證的
+    // useCallViewportBoxStyle，不改名（通話那邊還在用），避免動到已驗證的路徑。
+    const settingsViewportStyle = useCallViewportBoxStyle();
+
 
     const selectStoredMessageWindow = useCallback((allMsgs: ChatMessage[]) => {
         if (allMsgs.length <= INITIAL_LOAD) {
@@ -6604,7 +6616,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
 
             {/* Settings Panel — portaled outside session-scoped CSS, preserves chat room mount */}
             {showSettings && wrapperRef.current?.parentElement && createPortal(
-                <div className="chat-settings-layer absolute inset-0 z-50">
+                <div className="chat-settings-layer absolute inset-0 z-50" style={settingsViewportStyle}>
                     <ChatSettingsPanel
                         session={session}
                         onClose={() => {
