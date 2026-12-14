@@ -59,7 +59,12 @@ const FALLBACK_CSS = "#F1F2F6";
 
 /** contain 切換後視口應縮小的幅度（874→812 約 62px）；低於此值視為沒切成功。 */
 const CONTAIN_SHRINK_MIN_PX = 40;
-const CONTAIN_SETTLE_MS = 1500;
+/** #55：自檢取樣點（安裝／重試後起算）。舊版只有 1.5s／3s 兩次，冷啟動慢的機器
+ *  3 秒內還沒沉降就被誤判還原（08:02 診斷確認：重開後一開始沒霧，取樣後突然
+ *  有霧，就是自檢還原）。改成四次，全部失敗才還原。 */
+const CONTAIN_SETTLE_SAMPLES_MS = [1500, 3000, 5000, 8000];
+/** #55：還原後重試上限（pageshow／visibilitychange 觸發）。超過就認命停在 cover。 */
+const MAX_CONTAIN_RETRIES = 2;
 
 export type IOSStatusBarEdgeState = {
   installed: boolean;
@@ -259,7 +264,9 @@ export const installIOSStatusBarEdge = (): (() => void) => {
   const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
   const previousViewport = viewport?.content;
   const contained = !!viewport && !!window.matchMedia?.("(display-mode: standalone)").matches;
-  const heightBefore = Math.round(window.visualViewport?.height ?? window.innerHeight);
+  // #55：let——重試時要重打基準；checkContainSettled 會用 max 往上修正，防啟動
+  // 動畫中量到的瞬時小視口（還沒展開的高度）被當成切換前基準。
+  let heightBefore = Math.round(window.visualViewport?.height ?? window.innerHeight);
   if (contained) {
     viewport.content = /viewport-fit\s*=\s*[^,]+/.test(viewport.content)
       ? viewport.content.replace(/viewport-fit\s*=\s*[^,]+/, "viewport-fit=contain")
@@ -274,6 +281,8 @@ export const installIOSStatusBarEdge = (): (() => void) => {
   let revision = 0;
   let disposed = false;
   let reverted = false;
+  let settleSettled = false; // #55：contain 已確認生效（四次取樣中任一次通過）
+  let containRetryCount = 0; // #55：還原後重試次數（上限 MAX_CONTAIN_RETRIES）
 
   const revert = (reason: string) => {
     if (reverted || disposed) return;
@@ -291,11 +300,13 @@ export const installIOSStatusBarEdge = (): (() => void) => {
   };
 
   // contain 自檢（float 新增，SullyOS 沒有）：切換是異步生效的（874→812）。
-  // 兩次取樣（1.5 秒、3 秒）都沒縮小，才認定該裝置的 contain 沒生效——
-  // 單次取樣會誤殺冷啟動較慢的機器（切換還沒沉降完）。兩次都沒縮時自動還原，
-  // 避免 CSS 的 contained 預留歸零在沒切成功的機器上把版面拉壞（頂部內容頂進
-  // 狀態列、底部留空）。鍵盤開啟時視口本來就小，此時不檢查（啟動時鍵盤
-  // 是關的；若量到鍵盤開著，跳過自檢、交給 resize 事件後續驗證）。
+  // #55：舊版兩次取樣（1.5 秒、3 秒）都沒縮小就還原——冷啟動慢的機器 3 秒內
+  // 還沒沉降完就會被誤判（08:02 診斷確認：重開後一開始沒霧，取樣後突然有霧，
+  // 就是自檢還原）。改成四次取樣（1.5s／3s／5s／8s），全部失敗才還原；meta 已
+  // 是 contain、只是高度還沒縮時繼續等；還原後 pageshow／visibilitychange 可
+  // 重試（不再鎖死整場 session）。鍵盤開啟時視口本來就小，此時不檢查（啟動時
+  // 鍵盤是關的；若量到鍵盤開著，跳過自檢）。
+  const isContainMeta = () => !!viewport && /viewport-fit\s*=\s*contain/.test(viewport.content);
   const checkContainSettled = () => {
     if (disposed || reverted || !contained) return false;
     const editing =
@@ -303,18 +314,46 @@ export const installIOSStatusBarEdge = (): (() => void) => {
       /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     if (editing) return true; // 鍵盤開著：視口本來就小，無法判定，視為通過
     const heightNow = Math.round(window.visualViewport?.height ?? window.innerHeight);
-    return heightBefore - heightNow >= CONTAIN_SHRINK_MIN_PX;
+    // #55(4)：防瞬時小視口基準——啟動動畫中量到的偏小 heightBefore 會讓「沒縮小」
+    // 誤判。真正的切換前高度是最大的那個，只往上修正，不往下。
+    if (heightNow > heightBefore) heightBefore = heightNow;
+    // 第二訊號：screen.height 是物理螢幕高度（不受視口瞬態影響），contain 生效時
+    // 視口會比螢幕矮一個狀態列。任一訊號達標都算生效；screen 不可用時退回基準訊號。
+    // screen.height 在 iOS 就是 cover 模式的視口高度（iPhone 16 Pro 為 874），
+    // 所以它只會在 contain 真的生效時達標，不會把失敗誤判成成功。
+    const screenHeight = Math.round(window.screen?.height ?? 0);
+    const shrinkFromScreen = screenHeight > 0 ? screenHeight - heightNow : 0;
+    const shrink = Math.max(heightBefore - heightNow, shrinkFromScreen);
+    return shrink >= CONTAIN_SHRINK_MIN_PX;
   };
   const settleTimers: number[] = [];
-  const settleTimer1 = window.setTimeout(() => {
-    if (checkContainSettled()) return;
-    // 第一次沒縮：再給 1.5 秒沉降時間，第二次還沒縮才還原。
-    const settleTimer2 = window.setTimeout(() => {
-      if (!checkContainSettled()) revert(`contain-no-shrink:${heightBefore}`);
-    }, CONTAIN_SETTLE_MS);
-    settleTimers.push(settleTimer2);
-  }, CONTAIN_SETTLE_MS);
-  settleTimers.push(settleTimer1);
+  const clearSettleTimers = () => {
+    settleTimers.forEach((t) => window.clearTimeout(t));
+    settleTimers.length = 0;
+  };
+  const startSettleChecks = () => {
+    clearSettleTimers();
+    settleSettled = false;
+    CONTAIN_SETTLE_SAMPLES_MS.forEach((delay, index) => {
+      const isLast = index === CONTAIN_SETTLE_SAMPLES_MS.length - 1;
+      const timerId = window.setTimeout(() => {
+        if (disposed || reverted || settleSettled) return;
+        if (checkContainSettled()) {
+          settleSettled = true;
+          clearSettleTimers();
+          return;
+        }
+        // #55(2)：meta 已是 contain、只是高度還沒縮——WebKit 還在沉降，繼續等，
+        // 不要還原。還沒到最後一次取樣就還原，只發生在 meta 已經不是 contain
+        // （切換本身沒貼住，等下去也沒用）。
+        if (isContainMeta() && !isLast) return;
+        if (isLast) revert(`contain-no-shrink:${heightBefore}`);
+        else revert(`contain-meta-lost:${heightBefore}`);
+      }, delay);
+      settleTimers.push(timerId);
+    });
+  };
+  startSettleChecks();
 
   const update = async (currentRevision: number) => {
     const layers: Color[] = [];
@@ -373,6 +412,32 @@ export const installIOSStatusBarEdge = (): (() => void) => {
       void update(revision);
     }, 80);
   };
+
+  // #55(3)：還原後重試——舊版 reverted=true 是終局，當次 session 再也不嘗試
+  // contain，一次誤判就鎖死整場（霧留到下次重開）。改成還原後在 pageshow／
+  // visibilitychange 回到可見時再試一次（上限 2 次，超過就認命停在 cover，
+  // 避免真的不支援的機器無限重試）。重試會重打基準、重貼 edge、重跑四次取樣。
+  const reapplyContain = () => {
+    if (disposed || !reverted || containRetryCount >= MAX_CONTAIN_RETRIES) return;
+    if (!contained) return;
+    containRetryCount++;
+    heightBefore = Math.round(window.visualViewport?.height ?? window.innerHeight);
+    if (viewport) {
+      viewport.content = /viewport-fit\s*=\s*[^,]+/.test(viewport.content)
+        ? viewport.content.replace(/viewport-fit\s*=\s*[^,]+/, "viewport-fit=contain")
+        : `${viewport.content}, viewport-fit=contain`;
+    }
+    root.setAttribute("data-ios-status-bar-contained", "");
+    if (!edge.isConnected && document.body) document.body.appendChild(edge);
+    reverted = false;
+    report(true, "ok", true, FALLBACK_CSS);
+    if (typeof console !== "undefined") {
+      console.warn(`[float ios-status-bar-edge] retry contain (attempt ${containRetryCount})`);
+    }
+    startSettleChecks();
+    schedule();
+  };
+
   const touchesTop = (node: Node) => {
     if (!(node instanceof Element) || node === edge) return false;
     if (node === document.documentElement || node === document.body || document.head.contains(node)) return true;
@@ -400,13 +465,23 @@ export const installIOSStatusBarEdge = (): (() => void) => {
   });
   const events = ["pageshow", "resize", "orientationchange", "focusout"];
   for (const event of events) window.addEventListener(event, schedule);
+  window.addEventListener("pageshow", reapplyContain); // #55(3)：還原後重進頁面時重試 contain
   const visible = () => {
-    if (document.visibilityState === "visible") schedule();
+    if (document.visibilityState !== "visible") return;
+    reapplyContain(); // #55(3)：還原後回到可見時重試 contain
+    schedule();
   };
   document.addEventListener("visibilitychange", visible);
   document.addEventListener("transitionend", schedule, true);
   document.addEventListener("animationend", schedule, true);
   document.addEventListener("load", schedule, true);
+  // #55(4)：load 後再量一次基準（啟動動畫中量到的瞬時小值在這裡被往上修正）。
+  const refreshBaselineOnLoad = () => {
+    if (settleSettled || disposed || reverted || !contained) return;
+    const h = Math.round(window.visualViewport?.height ?? window.innerHeight);
+    if (h > heightBefore) heightBefore = h;
+  };
+  document.addEventListener("load", refreshBaselineOnLoad, true);
   window.visualViewport?.addEventListener("resize", schedule);
   schedule();
   report(true, "ok", contained, FALLBACK_CSS);
@@ -418,10 +493,12 @@ export const installIOSStatusBarEdge = (): (() => void) => {
     if (timer !== undefined) clearTimeout(timer);
     observer.disconnect();
     for (const event of events) window.removeEventListener(event, schedule);
+    window.removeEventListener("pageshow", reapplyContain);
     document.removeEventListener("visibilitychange", visible);
     document.removeEventListener("transitionend", schedule, true);
     document.removeEventListener("animationend", schedule, true);
     document.removeEventListener("load", schedule, true);
+    document.removeEventListener("load", refreshBaselineOnLoad, true);
     window.visualViewport?.removeEventListener("resize", schedule);
     imageColors.clear();
     edge.remove();
