@@ -1183,8 +1183,8 @@ function GiftBubble({ msg }: { msg: ChatMessage }) {
                 <div className="relative z-[1] min-h-[298px] flex flex-col">
                     <div className="chat-gift-card-header flex items-start justify-between gap-4">
                         <div className="min-w-0">
-                            <div className="chat-gift-card-kicker ts-11 uppercase font-semibold tracking-normal text-[#a0a3a8]">Gift Card</div>
-                            <div className="chat-gift-card-source ts-12 text-[#797e85] mt-1 truncate">{merchant}</div>
+                            <div className="chat-gift-card-kicker ts-11 uppercase font-semibold tracking-normal text-[var(--c-icon)]">Gift Card</div>
+                            <div className="chat-gift-card-source ts-12 text-[var(--c-text)] mt-1 truncate">{merchant}</div>
                         </div>
                         <div className="chat-gift-card-status ts-11 font-semibold px-2 py-1 shrink-0">
                             已送出
@@ -1195,8 +1195,8 @@ function GiftBubble({ msg }: { msg: ChatMessage }) {
 
                     <div className="chat-gift-card-main min-h-[86px]">
                         <div className="min-w-0 flex-1">
-                            <div className="chat-gift-card-label ts-10 uppercase font-semibold text-[#a0a3a8]">Selected Gift</div>
-                            <div className="chat-gift-card-title ts-24 font-semibold text-[#2c3440] leading-[1.12] break-words mt-1">
+                            <div className="chat-gift-card-label ts-10 uppercase font-semibold text-[var(--c-icon)]">Selected Gift</div>
+                            <div className="chat-gift-card-title ts-24 font-semibold text-[var(--c-text-title)] leading-[1.12] break-words mt-1">
                                 {title}
                             </div>
                         </div>
@@ -1215,8 +1215,8 @@ function GiftBubble({ msg }: { msg: ChatMessage }) {
                     <div className="flex-1" />
 
                     <div className="chat-gift-card-footer mt-5 pt-3 flex items-center justify-between gap-3">
-                        <div className="ts-10 uppercase font-semibold text-[#a0a3a8]">Gift Certificate</div>
-                        <div className="chat-gift-card-brand ts-10 font-semibold text-[#a0a3a8]">AI PHONE</div>
+                        <div className="ts-10 uppercase font-semibold text-[var(--c-icon)]">Gift Certificate</div>
+                        <div className="chat-gift-card-brand ts-10 font-semibold text-[var(--c-icon)]">AI PHONE</div>
                     </div>
                 </div>
             </div>
@@ -1227,8 +1227,8 @@ function GiftBubble({ msg }: { msg: ChatMessage }) {
 function GiftInfoCell({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
     return (
         <div className="chat-gift-card-cell min-w-0">
-            <div className="chat-gift-card-cell-label ts-10 text-[#a0a3a8]">{label}</div>
-            <div className={`chat-gift-card-cell-value ts-12 mt-1 leading-snug truncate ${strong ? "font-semibold text-[#2c3440]" : "text-[#797e85]"}`}>
+            <div className="chat-gift-card-cell-label ts-10 text-[var(--c-icon)]">{label}</div>
+            <div className={`chat-gift-card-cell-value ts-12 mt-1 leading-snug truncate ${strong ? "font-semibold text-[var(--c-text-title)]" : "text-[var(--c-text)]"}`}>
                 {value}
             </div>
         </div>
@@ -1503,7 +1503,7 @@ function LocationBubble({ msg }: { msg: ChatMessage }) {
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                     <circle cx="12" cy="10" r="3" />
                 </svg>
-                <span className="ts-13 text-[#797e85] font-medium">
+                <span className="ts-13 text-[var(--c-text)] font-medium">
                     {d?.label || "位置"}
                 </span>
             </div>
@@ -1652,7 +1652,7 @@ function StickerBubble({ msg, characterId }: { msg: ChatMessage; characterId?: s
     }
     // 3. No match — show label as styled tag
     return (
-        <div className="chat-sticker chat-sticker-fallback px-4 py-2 ts-14 text-[#797e85] bg-black/5 rounded-lg text-center">
+        <div className="chat-sticker chat-sticker-fallback px-4 py-2 ts-14 text-[var(--c-text)] bg-black/5 rounded-lg text-center">
             [{label || "表情包"}]
         </div>
     );
@@ -1665,7 +1665,7 @@ function QuoteBubble({ msg, displayContent, defaultTranslationExpanded = false }
     return (
         <div className="chat-quote-message max-w-full">
             {d?.quotePreview && (
-                <div className="chat-quote-preview bg-black/[0.06] border-l-[3px] border-l-black/15 px-2.5 py-1.5 ts-12 text-[#8a94a6] mb-1.5 rounded-r-[6px] truncate max-w-full">
+                <div className="chat-quote-preview bg-black/[0.06] border-l-[3px] border-l-black/15 px-2.5 py-1.5 ts-12 text-[var(--c-icon)] mb-1.5 rounded-r-[6px] truncate max-w-full">
                     {d.quotePreview}
                 </div>
             )}

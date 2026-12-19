@@ -10,8 +10,8 @@
         "fullscreen",
         "standalone"
     ],
-    "background_color": "#F1F2F6",
-    "theme_color": "#f8f7f2",
+    "background_color": "#000000",
+    "theme_color": "#000000",
     "orientation": "portrait",
     "categories": [
         "entertainment",

@@ -605,7 +605,7 @@
   transform: translateX(-50%);
   font-size: calc(10px*var(--app-text-scale,1));
   line-height: 1;
-  color: #8a94a6;
+  color: var(--c-icon);
   white-space: nowrap;
   display: flex;
   align-items: center;
@@ -1309,7 +1309,7 @@
   height: 24px;
   border-radius: 999px;
   border: 1.5px solid color-mix(in srgb, var(--c-icon) 55%, transparent);
-  background: #f2f2f2;
+  background: color-mix(in srgb, var(--c-card-bg) 92%, transparent);
   color: #fff;
   display: flex;
   align-items: center;
@@ -1318,8 +1318,8 @@
   z-index: 2;
 }
 .chat-msg-wrapper[data-selected] .chat-multi-select-check {
-  border-color: #4a4a4a;
-  background: #4a4a4a;
+  border-color: var(--c-icon-active);
+  background: var(--c-icon-active);
 }
 
 .chat-multi-select-bar {
@@ -1332,7 +1332,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-  background: rgba(255,255,255,0.92);
+  background: color-mix(in srgb, var(--c-card-bg) 92%, transparent);
   border-top: 0.5px solid var(--c-card-border);
   box-shadow: 0 -8px 28px rgba(0,0,0,0.08);
   -webkit-backdrop-filter: blur(18px);
@@ -1353,8 +1353,8 @@
   user-select: none;
 }
 .chat-multi-select-icon-btn {
-  background: #ebebeb;
-  color: #797e85;
+  background: var(--c-input);
+  color: var(--c-text);
 }
 .chat-multi-select-delete-btn {
   padding: 0 16px;
@@ -1376,12 +1376,12 @@
 }
 .chat-multi-select-summary strong {
   font-size: calc(14px*var(--app-text-scale,1));
-  color: #2c3440;
+  color: var(--c-text-title);
   line-height: 1.2;
 }
 .chat-multi-select-summary span {
   font-size: calc(11.5px*var(--app-text-scale,1));
-  color: #a0a3a8;
+  color: var(--c-icon);
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -1391,7 +1391,7 @@
 /* ── Group chat sender name (above bubble) ── */
 .chat-group-sender-name {
   font-size: calc(10.8px*var(--app-text-scale,1));
-  color: #8a94a6;
+  color: var(--c-icon);
   line-height: 1.2;
   padding-left: 4px;
   margin-bottom: 2px;
@@ -1446,8 +1446,7 @@
 }
 
 .chat-gift-card-status {
-  /* 白卡上的狀態文字固定深色（--c-text-title 在深色主題是淺色）。 */
-  color: #2c3440;
+  color: var(--c-text-title);
   background: rgba(0,0,0,0.055);
 }
 
@@ -1475,7 +1474,7 @@
 
 .chat-photo-card-text {
   max-width: 84%;
-  color: #2c3440;
+  color: var(--c-text-title);
   font-family: Georgia, "Times New Roman", serif;
   font-size: calc(11.7px*var(--app-text-scale,1));
   font-style: italic;
@@ -1502,7 +1501,7 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  color: #a0a3a8;
+  color: var(--c-icon);
 }
 
 .chat-photo-card-loader {
@@ -1547,7 +1546,7 @@
 }
 
 .chat-photo-card-pending-text {
-  color: #797e85;
+  color: var(--c-text);
   font-size: calc(12px*var(--app-text-scale,1));
   line-height: 1.2;
   opacity: 0.72;
@@ -2096,7 +2095,7 @@
 }
 
 .chat-app-card-actions button:disabled {
-  color: #999;
+  color: #bdbdbd;
   background: #ffffff;
   cursor: default;
 }
@@ -2190,7 +2189,7 @@
 .chat-music-share-title {
   font-size: calc(11.7px*var(--app-text-scale,1));
   font-weight: 600;
-  color: #2b3d31;
+  color: var(--c-music-text, #2d3b36);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2198,7 +2197,7 @@
 
 .chat-music-share-artist {
   font-size: calc(9.9px*var(--app-text-scale,1));
-  color: #5b7b64;
+  color: var(--c-music-accent, #7c9a92);
   margin-top: 3px;
   white-space: nowrap;
   overflow: hidden;
@@ -2266,7 +2265,7 @@
 .chat-media-file-title {
   font-size: calc(11.7px*var(--app-text-scale,1));
   font-weight: 600;
-  color: #2b3d31;
+  color: var(--c-music-text, #2d3b36);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2966,7 +2965,6 @@
   min-height: 0;
   overflow: hidden;
   background: #fff;
-  color: #2c3440;
 }
 
 .chat-custom-app-headless {
@@ -3216,7 +3214,7 @@
   margin: 1px 0 0;
   border: none;
   background: transparent;
-  color: #8a94a6;
+  color: var(--c-icon);
   font-size: calc(9.9px*var(--app-text-scale,1));
   line-height: 1.1;
   opacity: 0.78;
@@ -3239,7 +3237,7 @@
 }
 .chat-bilingual-section-translation .chat-markdown,
 .chat-bilingual-section-translation {
-  color: #8a94a6;
+  color: var(--c-icon);
   font-size: 0.92em;
   font-style: italic;
   opacity: 0.92;
@@ -5696,7 +5694,7 @@
 }
 
 .feed-comment-modal-send {
-  background: #246bfd;
+  background: var(--c-icon-active);
   color: #fff;
 }
 
@@ -6411,8 +6409,8 @@
   padding: 11px 12px;
   border: 0;
   border-radius: 18px;
-  background: #fff;
-  color: #797e85;
+  background: color-mix(in srgb, var(--c-surface) 88%, white 12%);
+  color: var(--c-text);
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.2);
   backdrop-filter: blur(var(--ui-blur));
   -webkit-backdrop-filter: blur(var(--ui-blur));
@@ -6460,7 +6458,7 @@
 }
 
 .chat-message-notice-name {
-  color: #2c3440;
+  color: var(--c-text-title);
   font-size: calc(12.6px*var(--app-text-scale,1));
   font-weight: 700;
   line-height: 1.1;
@@ -6470,7 +6468,7 @@
 }
 
 .chat-message-notice-body {
-  color: #797e85;
+  color: var(--c-text);
   font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1.25;
   opacity: 0.72;
@@ -6586,7 +6584,7 @@
   align-items: center;
   justify-content: center;
   font-size: calc(12px * var(--app-text-scale, 1));
-  color: #888;
+  color: var(--c-text, #888);
   border: 1px dashed var(--c-card-border, rgba(0, 0, 0, 0.15));
 }
 .scan-pay-hint {
@@ -7256,9 +7254,6 @@
   overflow-wrap: break-word;
 }
 
-/* 串流生成中的文字：父層 rescue 的 color 不會覆蓋子元素自設的 color，白底氣泡內須固定深色。 */
-.chat-room-wrapper .chat-stream-bubble .chat-stream-text { color: #111 !important; }
-
 .chat-stream-bubble .chat-stream-cursor {
   display: inline-block;
   width: 2px;
@@ -7342,7 +7337,7 @@
 .chat-room-wrapper .chat-bubble-html-preview { border: none; border-radius: 18px !important; overflow: hidden; }
 .chat-msg-time-line {
   position: absolute; bottom: 2px; display: flex; flex-direction: column;
-  font-size: 11px; line-height: 1.35; color: #999; white-space: nowrap; pointer-events: none;
+  font-size: 11px; line-height: 1.35; color: #b5b5b5; white-space: nowrap; pointer-events: none;
 }
 .chat-msg-time-user { right: calc(100% + 8px); align-items: flex-end; text-align: right; }
 .chat-msg-time-assistant { left: calc(100% + 8px); align-items: flex-start; }

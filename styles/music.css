@@ -2338,7 +2338,7 @@
 
 .mini-app-title {
     font-size: calc(9.9px*var(--app-text-scale,1));
-    color: #2b3d31;
+    color: var(--c-music-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2364,7 +2364,7 @@
     padding: 0;
 }
 
-.mini-app-btn:hover { background: rgba(106,141,115,0.15); color: #2b3d31; }
+.mini-app-btn:hover { background: var(--c-music-accent-dim); color: var(--c-music-text); }
 
 .mini-app-content {
     flex: 1;
@@ -4484,8 +4484,6 @@
 }
 
 .mini-app-window .mini-app-titlebar {
-    /* 標題列是淺底，圖示用 currentColor，文字色固定深色才不會被音樂暗色主題翻淺。 */
-    color: #2b3d31;
     background: rgba(245, 247, 244, 0.95);
     border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }

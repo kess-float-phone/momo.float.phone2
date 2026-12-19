@@ -590,7 +590,7 @@
   font-weight: 500;
   text-align: center;
   color: var(--c-home-label);
-  text-shadow: 0 1px 4px rgba(0,0,0,0.35);
+  text-shadow: none;
   letter-spacing: 0.01em;
   line-height: 1.1;
   width: 100%;
@@ -1286,8 +1286,7 @@
   background: transparent;
   text-align: center;
   width: 70%;
-  /* 資料夾名稱在深色遮罩上，固定白字。 */
-  color: #fff;
+  color: var(--c-home-label, #ffffff);
   font-size: calc(17px * var(--app-text-scale, 1));
   font-weight: 650;
   letter-spacing: 0.02em;
@@ -1321,9 +1320,7 @@
 
 /* 面板即圖示盒：成員標題用圖示主色，與圖示盒的對比關係天然成立 */
 .phone-shell[data-icon-effect="flat"] .folder-app .icon-label {
-  /* 資料夾面板近乎透明，標籤固定深色（--c-desktop-icon 出廠是白色，放這裡是白字）。 */
-  color: #2f343b;
-  text-shadow: 0 1px 4px rgba(0,0,0,0.25);
+  color: var(--c-desktop-icon, #2f343b);
 }
 
 @keyframes folder-panel-in {
@@ -1434,9 +1431,7 @@
     rgba(255, 255, 255, 0.28);
 }
 .folder-app .icon-label {
-  /* 與桌面標籤共用 --c-home-label 會衝突：桌面要淺色、資料夾面板要深色，各自固定。 */
-  color: #2f343b;
-  text-shadow: 0 1px 4px rgba(0,0,0,0.25);
+  color: var(--c-home-label, #2f343b);
 }
 
 /* 圓點浮在下邊距裡，不撐高面板——有沒有第二頁四向留白都一致 */
@@ -1454,10 +1449,10 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: color-mix(in srgb, #2f343b 32%, transparent);
+  background: color-mix(in srgb, var(--c-home-label, #ffffff) 32%, transparent);
 }
 .folder-dots .dot.active {
-  background: color-mix(in srgb, #2f343b 85%, transparent);
+  background: color-mix(in srgb, var(--c-home-label, #ffffff) 85%, transparent);
 }
 
 /* ── #50 Plan A：iOS 狀態列含入（contain）模式（2026-12-14，SullyOS 移植）──
