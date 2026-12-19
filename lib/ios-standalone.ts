@@ -111,6 +111,7 @@ const setViewportVars = () => {
   if (!shouldMeasure) return;
   const innerHeight = Math.round(window.innerHeight);
   const visualHeight = Math.round(window.visualViewport?.height || innerHeight);
+  const containedStatusBar = document.documentElement.hasAttribute("data-ios-status-bar-contained");
   // visualViewport 與 innerHeight 任一在啟動瞬態偏小，都不能把高度拉矮；
   // 全幅（cover）時再把 screen.height（物理屏高，不受視口瞬態影響）也納入取最大。
   // 含入（contain）時不納入 screen.height，否則會把 812 的含入視口撐回 874。
@@ -120,7 +121,6 @@ const setViewportVars = () => {
     if (screenHeight > 0) heightCandidates.push(screenHeight);
   }
   const viewportHeight = Math.max(...heightCandidates);
-  const containedStatusBar = document.documentElement.hasAttribute("data-ios-status-bar-contained");
 
   // iOS can settle viewport-fit with only a visualViewport resize, not window.resize.
   // Discard cover's cached 62/34px insets before measuring the contained viewport.
