@@ -502,27 +502,27 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                             {userIdentity?.avatarUrl ? (
                                 <img src={userIdentity.avatarUrl} alt="" className="feed-profile-avatar-image w-full h-full object-cover" />
                             ) : (
-                                <span className="feed-profile-avatar-fallback ts-24 text-[var(--c-icon)] font-bold">{(userIdentity?.name ?? "我")[0]}</span>
+                                <span className="feed-profile-avatar-fallback ts-24 text-[#8a94a6] font-bold">{(userIdentity?.name ?? "我")[0]}</span>
                             )}
                         </div>
                         
                         {/* Name and Flex Data */}
                         <div className="feed-profile-info flex flex-col gap-1 mt-3 ml-[6px] pointer-events-auto">
                             <span className="feed-profile-name ts-20 font-bold text-[var(--c-text-title)]">{userIdentity?.name ?? "我"}</span>
-                            <div className="feed-profile-stats flex gap-4 ts-13 text-[var(--c-icon)] font-medium mt-[2px]">
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">128</strong> 關注</span>
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">12.4K</strong> 粉絲</span>
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">8.2M</strong> 獲贊與收藏</span>
+                            <div className="feed-profile-stats flex gap-4 ts-13 text-[#8a94a6] font-medium mt-[2px]">
+                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[#2c3440]">128</strong> 關注</span>
+                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[#2c3440]">12.4K</strong> 粉絲</span>
+                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[#2c3440]">8.2M</strong> 獲贊與收藏</span>
                             </div>
                             
                             {/* Signature */}
-                            <div className="feed-profile-signature mt-[2px] text-left text-[var(--c-text)]">
+                            <div className="feed-profile-signature mt-[2px] text-left text-[#555]">
                                 {editingSignature ? (
                                     <input
                                         ref={sigInputRef}
                                         defaultValue={signature}
                                         autoFocus
-                                        className="feed-profile-signature-input bg-transparent outline-none ts-14 text-[var(--c-text)] w-full border-b border-[var(--c-action-blue)] pb-1"
+                                        className="feed-profile-signature-input bg-transparent outline-none ts-14 text-[#555] w-full border-b border-[var(--c-action-blue)] pb-1"
                                         onBlur={(e) => handleSignatureSubmit(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === "Enter") handleSignatureSubmit((e.target as HTMLInputElement).value); }}
                                     />
@@ -548,7 +548,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
 
                 {/* Posts list */}
                 {posts.length === 0 ? (
-                    <div className="feed-empty-state py-10 text-center text-[var(--c-icon)] ts-14">
+                    <div className="feed-empty-state py-10 text-center text-[#8a94a6] ts-14">
                         還沒有動態，發一條吧
                     </div>
                 ) : (
@@ -597,18 +597,18 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
             {showNotifModal && (
                 <div className="modal-overlay" onClick={() => { setShowNotifModal(false); saveMomentsLastSeen(); setUnreadNotifs([]); }}>
                     <div className="modal-dialog" onClick={e => e.stopPropagation()} style={{ maxHeight: "60vh", overflow: "auto" }}>
-                        <div className="ts-16 font-semibold text-center text-[var(--c-text)] mb-3">新訊息</div>
+                        <div className="ts-16 font-semibold text-center text-[#797e85] mb-3">新訊息</div>
                         {unreadNotifs.length === 0 ? (
-                            <div className="ts-14 text-[var(--c-icon)] text-center py-4">暫無新訊息</div>
+                            <div className="ts-14 text-[#8a94a6] text-center py-4">暫無新訊息</div>
                         ) : (
                             <div className="flex flex-col gap-3">
                                 {unreadNotifs.map((n, i) => (
                                     <div key={i} className="flex flex-col gap-1 px-1">
-                                        <span className="ts-13 text-[var(--c-text)]">
+                                        <span className="ts-13 text-[#797e85]">
                                             <span className="font-semibold">{n.authorName}</span>
                                             {n.type === "comment" ? " 評論了你：" : n.type === "reply" ? " 回覆了你：" : " 讚了你的朋友圈"}
                                         </span>
-                                        {n.content && <span className="ts-13 text-[var(--c-icon)] leading-relaxed">{n.content.slice(0, 100)}{n.content.length > 100 ? "..." : ""}</span>}
+                                        {n.content && <span className="ts-13 text-[#8a94a6] leading-relaxed">{n.content.slice(0, 100)}{n.content.length > 100 ? "..." : ""}</span>}
                                     </div>
                                 ))}
                             </div>

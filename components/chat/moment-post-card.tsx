@@ -319,7 +319,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                 </div>
                 <button
                     ref={postActionsBtnRef}
-                    className="feed-post-more-btn p-1 text-[var(--c-icon)] opacity-70"
+                    className="feed-post-more-btn p-1 text-[#8a94a6] opacity-70"
                     type="button"
                     aria-label="更多操作"
                     title="更多操作"
@@ -388,21 +388,21 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                     />
                 )}
                 {resolvedPhotoUrl && photoRegenerating && (
-                    <div className="ts-12 text-[var(--c-icon)] opacity-80">圖片重新生成中…</div>
+                    <div className="ts-12 text-[#8a94a6] opacity-80">圖片重新生成中…</div>
                 )}
                 {fallbackPhotoDescription && (
                     <div className="feed-post-photo-retry-stack">
                         <div className="feed-post-photo-retry-row">
                             <div
-                                className="feed-post-photo-description ts-13 italic leading-[1.8] opacity-80 text-[var(--c-text)] px-4 py-3 block w-full"
-                                style={{ background: "color-mix(in srgb, var(--c-text) 10%, transparent)", borderRadius: 0, cursor: canRetryPhoto ? "pointer" : undefined }}
+                                className="feed-post-photo-description ts-13 italic leading-[1.8] opacity-80 text-[#555] px-4 py-3 block w-full"
+                                style={{ background: "rgba(0,0,0,0.05)", borderRadius: 0, cursor: canRetryPhoto ? "pointer" : undefined }}
                                 onClick={canRetryPhoto ? (e => { e.stopPropagation(); setShowFallbackPreview(true); }) : undefined}
                             >
                                 <MomentInlineBilingualText text={fallbackPhotoDescription} defaultExpanded={defaultTranslationExpanded} />
                             </div>
                         </div>
                         {post.photoGenerationStatus === "pending" && (
-                            <div className="ts-12 text-[var(--c-icon)] opacity-80">圖片生成中…</div>
+                            <div className="ts-12 text-[#8a94a6] opacity-80">圖片生成中…</div>
                         )}
                     </div>
                 )}
@@ -574,23 +574,23 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
 
             {/* Timestamp + action buttons */}
             <div className="feed-post-action-row flex items-center justify-between mt-4 mb-3">
-                <span className="feed-post-time ts-13 text-[var(--c-icon)]">{timeAgo}</span>
+                <span className="feed-post-time ts-13 text-[#8a94a6]">{timeAgo}</span>
                 <div className="feed-post-actions flex gap-4">
                     <button
                         onClick={handleLike}
                         className="feed-post-like-btn border-none p-0 w-[19px] h-[19px] cursor-pointer flex items-center justify-center transition-transform hover:scale-105 active:scale-95 bg-none shrink-0"
                     >
                         {isLikedByUser ? (
-                            <Heart size={17} strokeWidth={1.75} fill="currentColor" className="text-[var(--c-icon)]" />
+                            <Heart size={17} strokeWidth={1.75} fill="currentColor" className="text-[#8a94a6]" />
                         ) : (
-                            <Heart size={17} strokeWidth={1.75} className="text-[var(--c-icon)]" />
+                            <Heart size={17} strokeWidth={1.75} className="text-[#8a94a6]" />
                         )}
                     </button>
                     <button onClick={handleToggleComment} className="feed-post-comment-btn bg-none border-none p-0 cursor-pointer flex items-center transition-transform hover:scale-105 active:scale-95">
-                        <MessageCircle size={16} strokeWidth={1.75} className="text-[var(--c-icon)]" />
+                        <MessageCircle size={16} strokeWidth={1.75} className="text-[#8a94a6]" />
                     </button>
                     <button onClick={handleDelete} className="feed-post-delete-btn bg-none border-none p-0 cursor-pointer flex items-center transition-transform hover:scale-105 active:scale-95">
-                        <Trash2 size={16} strokeWidth={1.75} className="text-[var(--c-icon)]" />
+                        <Trash2 size={16} strokeWidth={1.75} className="text-[#8a94a6]" />
                     </button>
                 </div>
             </div>
@@ -601,7 +601,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                     {/* Likes row */}
                     {likeNames.length > 0 && (
                         <div className="feed-like-summary flex items-start gap-1 ts-15 leading-[1.55] text-[var(--c-text-title)]">
-                            <span className="feed-like-summary-icon shrink-0 mt-[4px] mr-1 text-[var(--c-icon)] opacity-80">
+                            <span className="feed-like-summary-icon shrink-0 mt-[4px] mr-1 text-[#8a94a6] opacity-80">
                                 <Heart size={15} strokeWidth={1.75} />
                             </span>
                             <span className="feed-like-summary-text opacity-90">
@@ -642,7 +642,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                         {rootReplyName && (
                                                             <>
                                                                 <span className="feed-comment-reply-prefix">回覆 </span>
-                                                                <span className="feed-comment-reply-target ts-14 font-normal text-[var(--c-text)] opacity-70">{rootReplyName}</span>
+                                                                <span className="feed-comment-reply-target ts-14 font-normal text-[#797e85] opacity-70">{rootReplyName}</span>
                                                                 <span className="feed-comment-reply-colon">：</span>
                                                             </>
                                                         )}
@@ -654,7 +654,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                         />
                                                     </div>
                                                 </div>
-                                                <div className="feed-comment-meta flex items-center gap-0 mt-[2px] ts-13 text-[var(--c-icon)] w-full">
+                                                <div className="feed-comment-meta flex items-center gap-0 mt-[2px] ts-13 text-[#8a94a6] w-full">
                                                     <span className="feed-comment-time whitespace-nowrap mr-4">{formatTimeAgo(root.createdAt)}</span>
                                                     <button
                                                         type="button"
@@ -727,7 +727,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                                         {replyTargetName && (
                                                                             <>
                                                                                 <span className="feed-comment-reply-prefix">回覆 </span>
-                                                                                <span className="feed-comment-reply-target ts-14 font-normal text-[var(--c-text)] opacity-70">{replyTargetName}</span>
+                                                                                <span className="feed-comment-reply-target ts-14 font-normal text-[#797e85] opacity-70">{replyTargetName}</span>
                                                                                 <span className="feed-comment-reply-colon">：</span>
                                                                             </>
                                                                         )}
