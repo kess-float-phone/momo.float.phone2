@@ -4,6 +4,8 @@
 // 來源（皆為公開 RSS，個人／非商業使用、註明來源）：
 //   中央社 CNA（政治、社會）、自由時報 LTN（全部）、ETtoday（即時）、Google 新聞台灣版。
 // 不用上游公共代理 proxy.friedsully.com；Brave News 需 key＋綁卡，不作主幹。
+// 每個 feed 先取最新 5 則再合併：自由時報發文頻率最高，若直接取全部最新
+// 20 則會把其他來源完全擠掉（2026-12-19 實測 20/20 都是自由時報）。
 
 import { NextResponse } from "next/server";
 
@@ -35,6 +37,7 @@ const FEEDS: FeedSource[] = [
 
 const FETCH_TIMEOUT_MS = 10000;
 const MAX_ITEMS = 20;
+const PER_SOURCE_MAX = 5;
 const WINDOW_HOURS = 24;
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
@@ -142,7 +145,23 @@ export async function GET() {
     }
   });
 
-  const items: HotNewsItem[] = [...byKey.values()]
+  // 先按 feed 分組、每組取最新 PER_SOURCE_MAX 則，再合併排序取前 20 則。
+  // 直接取全部最新 20 則時，發文最頻繁的來源（自由時報）會把其他來源
+  // 完全擠掉；先分組限量，每個來源都保證有位置。去重（multiSource）
+  // 在分組限量之前已算好，不受影響。
+  const bySource = new Map<string, (HotNewsItem & { sourceIds: Set<string>; ts: number })[]>();
+  for (const item of byKey.values()) {
+    const list = bySource.get(item.source) ?? [];
+    list.push(item);
+    bySource.set(item.source, list);
+  }
+  const capped: (HotNewsItem & { sourceIds: Set<string>; ts: number })[] = [];
+  for (const list of bySource.values()) {
+    list.sort((a, b) => b.ts - a.ts);
+    capped.push(...list.slice(0, PER_SOURCE_MAX));
+  }
+
+  const items: HotNewsItem[] = capped
     .sort((a, b) => b.ts - a.ts)
     .slice(0, MAX_ITEMS)
     .map(({ sourceIds: _ids, ts: _ts, ...item }) => item);
