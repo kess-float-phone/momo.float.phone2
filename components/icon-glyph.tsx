@@ -61,6 +61,7 @@ const MDI_PATHS: Record<IconId, string> = {
   checkphone: mdiCellphone,
   shopping: mdiShopping,
   calendar: mdiCalendarMonth,
+  package: mdiPackageVariant,
   interview_magazine: mdiMicrophone,
   vnmode: mdiScriptTextOutline,
   mapmode: mdiMapMarker,
