@@ -1472,7 +1472,9 @@
   align-items: center;
   justify-content: center;
   padding: 24px 20px;
-  background: var(--c-bg, #f5f5f7);
+  /* 用 App 自己的 --am-* 色板：--c-bg 根本沒定義（永遠是淺底），但
+     --c-text-title／--c-icon 在深色主題是淺色，白字淺底看不見。 */
+  background: var(--am-bg);
   overflow-y: auto;
 }
 
@@ -1487,7 +1489,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--c-icon, rgba(20, 20, 25, 0.55));
+  color: var(--am-text-soft);
   background: rgba(120, 120, 130, 0.12);
 }
 
@@ -1496,7 +1498,7 @@
   max-width: 320px;
   padding: 22px 20px;
   border-radius: 18px;
-  background: var(--c-card, #ffffff);
+  background: var(--am-surface);
   box-shadow: 0 6px 24px rgba(20, 30, 60, 0.08);
   text-align: center;
 }
@@ -1517,20 +1519,20 @@
   display: block;
   font-size: 16px;
   font-weight: 600;
-  color: var(--c-text-title, #16161a);
+  color: var(--am-text);
 }
 
 .custom-app-failure-app {
   margin-top: 4px;
   font-size: 12px;
-  color: var(--c-icon, rgba(20, 20, 25, 0.5));
+  color: var(--am-text-faint);
 }
 
 .custom-app-failure-hint {
   margin-top: 10px;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--c-text-body, rgba(20, 20, 25, 0.75));
+  color: var(--am-text-soft);
 }
 
 .custom-app-failure-errors {
@@ -1546,7 +1548,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
   line-height: 1.5;
-  color: var(--c-text-body, rgba(20, 20, 25, 0.8));
+  color: var(--am-text-soft);
   word-break: break-word;
 }
 
@@ -1584,6 +1586,6 @@
 }
 
 .custom-app-failure-secondary {
-  color: var(--c-text-body, rgba(20, 20, 25, 0.78));
+  color: var(--am-text-soft);
   background: rgba(120, 120, 130, 0.12);
 }
