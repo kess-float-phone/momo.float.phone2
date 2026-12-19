@@ -4162,7 +4162,8 @@
 
 /* ── 已退回（灰色）漸變 ── */
 .bg-declined-gradient {
-  background: linear-gradient(135deg, #b0b0b0 0%, #9a9a9a 100%);
+  /* 白字須有對比：舊 #b0b0b0→#9a9a9a 只有約 2.7:1，加深到約 4.8:1。 */
+  background: linear-gradient(135deg, #8a8a8a 0%, #6f6f6f 100%);
 }
 
 /* ── 紅包/轉賬詳情彈窗 ── */

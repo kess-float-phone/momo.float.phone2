@@ -13,6 +13,8 @@
   /* 選項卡片底色 */
   --c-card-bg: #FFFFFF;
   /* 卡片底色（實色版：此前全站未定義，用到的地方背景直接失效） */
+  --c-surface: #FFFFFF;
+  /* 表面底色（此前全站未定義，通知列的 color-mix 背景直接失效） */
   --c-card-border: #E0E0E0;
   /* 選項卡片邊框 */
   --c-polaroid: #FEFEFE;
