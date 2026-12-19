@@ -92,8 +92,9 @@
 }
 
 .pkg-tab[data-active="true"] {
-  background: var(--c-panel, #fff);
-  color: var(--c-text-title, #2c3440);
+  /* 啟用中的頁籤是白底，文字用固定深色（--c-text-title 在深色主題是淺色）。 */
+  background: #fff;
+  color: #2c3440;
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
@@ -107,8 +108,9 @@
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--c-panel-border, #d9dadb);
-  background: var(--c-panel, #fff);
-  color: var(--c-text-title, #2c3440);
+  /* 白底按鈕，文字固定深色（--c-text-title 在深色主題是淺色）。 */
+  background: #fff;
+  color: #2c3440;
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
@@ -149,8 +151,10 @@
   padding: 14px;
   border-radius: 16px;
   border: 1px solid var(--c-card-border, #e0e0e0);
-  background: var(--c-card, rgba(255, 255, 255, 0.7));
-  color: var(--c-text-title, #2c3440);
+  /* 卡片固定白底＋固定深字：--c-card 是半透明白、--c-text-title 在深色
+     主題是淺色，兩者一配就是白字白底。淺色／深色主題都用同一組。 */
+  background: #fff;
+  color: #2c3440;
   cursor: pointer;
 }
 
@@ -296,7 +300,9 @@
   margin-bottom: 12px;
   border-radius: 16px;
   border: 1px solid var(--c-card-border, #e0e0e0);
-  background: var(--c-card, rgba(255, 255, 255, 0.7));
+  /* 白底區塊，內文固定深色（同 .pkg-card 的原因）。 */
+  background: #fff;
+  color: #2c3440;
 }
 
 .pkg-number-head {
@@ -422,8 +428,10 @@
   padding: 9px 12px;
   border-radius: 10px;
   border: 1px solid var(--c-input-border, rgba(224, 226, 229, 0));
-  background: var(--c-input, #f2f3f5);
-  color: var(--c-text-title, #2c3440);
+  /* 輸入框淺底，輸入文字固定深色（--c-text-title 在深色主題是淺色，
+     打出來的字會看不見）。 */
+  background: #f2f3f5;
+  color: #2c3440;
   font-size: 14px;
   font-weight: 400;
   box-sizing: border-box;
@@ -455,7 +463,9 @@
   padding: 14px;
   border-radius: 16px;
   border: 1px solid var(--c-card-border, #e0e0e0);
-  background: var(--c-card, rgba(255, 255, 255, 0.7));
+  /* 白底區塊，內文固定深色（同 .pkg-card 的原因）。 */
+  background: #fff;
+  color: #2c3440;
 }
 
 .pkg-key-block h3 {

@@ -51,7 +51,10 @@
 
 .hotnews-item {
   border-radius: 14px;
-  background: var(--c-card-bg, #fff);
+  /* 卡片底色固定為白（--c-card-bg 不是主題 token，任何主題下都是白），
+     所以卡片上的文字必須用固定深色，不能用會隨深色主題變淺的 token。
+     Kess 2026-12-19：深色主題下標題是白字、白底上看不見。 */
+  background: #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
   overflow: hidden;
 }
@@ -69,7 +72,9 @@
   font-size: 15px;
   font-weight: 700;
   line-height: 1.45;
-  color: var(--c-text-title, #2c3440);
+  /* 固定深色：卡片永遠是白底，標題不能用 --c-text-title——深色主題下
+     那個 token 是淺色，白字白底看不見。淺色／深色主題都用同一深色。 */
+  color: #2c3440;
 }
 
 .hotnews-desc {
@@ -93,8 +98,10 @@
 .hotnews-multi {
   padding: 1px 6px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--c-icon-coral, #ff6b5e) 14%, transparent);
-  color: var(--c-icon-coral, #ff6b5e);
+  /* 固定實色：--c-icon-coral 是半透明 token（#C8755066），白底上太淡；
+     用實色深珊瑚，淺色／深色主題都看得見。 */
+  background: rgba(198, 90, 60, 0.12);
+  color: #c65a3c;
   font-weight: 700;
   font-size: 11px;
   white-space: nowrap;
