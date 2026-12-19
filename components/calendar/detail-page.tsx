@@ -6,6 +6,7 @@ import type { CalendarScheduleItem } from "@/lib/calendar-types";
 import type { MenstrualDayState } from "@/lib/menstrual-storage";
 import { formatIsoDate, parseIsoDate, timeToMinutes } from "@/lib/calendar-utils";
 import { getLunarInfoByIso } from "@/lib/lunar";
+import { getTaiwanHoliday } from "@/lib/taiwan-holidays";
 
 const WEEKDAY_CN = ["日", "一", "二", "三", "四", "五", "六"];
 const WEEK_LABEL = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
@@ -348,6 +349,7 @@ export function CalendarDetailPage({
               const d = parseIsoDate(iso);
               const lunar = getLunarInfoByIso(iso);
               const cycle = cycleMap?.get(iso) ?? null;
+              const holiday = getTaiwanHoliday(iso);
               return (
                 <button
                   key={iso}
@@ -355,11 +357,16 @@ export function CalendarDetailPage({
                   className="calendar-strip-cell"
                   data-date={iso}
                   data-today={iso === todayIso ? "true" : undefined}
+                  data-holiday={holiday ? "true" : undefined}
                   onClick={() => applySelection(iso, { fromStrip: true })}
-                  aria-label={`${d.getMonth() + 1}月${d.getDate()}日`}
+                  aria-label={`${d.getMonth() + 1}月${d.getDate()}日${holiday ? `，${holiday.name}` : ""}`}
                 >
                   <span className="calendar-strip-num">{d.getDate()}</span>
-                  <span className="calendar-strip-lunar">{lunar?.cellLabel ?? ""}</span>
+                  {holiday ? (
+                    <span className="calendar-strip-holiday">{holiday.name}</span>
+                  ) : (
+                    <span className="calendar-strip-lunar">{lunar?.cellLabel ?? ""}</span>
+                  )}
                   {cycle ? <i className="calendar-cycle-dot calendar-strip-cycle" data-type={cycle.type} aria-hidden="true" /> : null}
                 </button>
               );
@@ -367,6 +374,20 @@ export function CalendarDetailPage({
           </div>
         ))}
       </div>
+
+      {(() => {
+        const holiday = getTaiwanHoliday(selectedIso);
+        if (!holiday) return null;
+        const detail = holiday.name === holiday.periodName
+          ? holiday.periodLabel
+          : `${holiday.periodName} · ${holiday.periodLabel}`;
+        return (
+          <div className="calendar-holiday-banner" role="status">
+            <b>{holiday.name}</b>
+            <span>{detail}</span>
+          </div>
+        );
+      })()}
 
       {cyclePanel}
 

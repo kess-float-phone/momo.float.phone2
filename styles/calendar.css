@@ -300,6 +300,11 @@
   line-height: 1;
 }
 
+/* 國定假日：日期數字標紅（今天的圓底樣式在後方，優先權相同、後寫者勝，故今天仍顯示今天樣式） */
+.calendar-month-cell[data-holiday="true"] .calendar-month-num {
+  color: var(--c-calendar-today);
+}
+
 .calendar-month-cell[data-today="true"] .calendar-month-num {
   background: var(--c-calendar-today);
   color: #fff;
@@ -318,6 +323,15 @@
   font-weight: 600;
   border-bottom: 1.5px solid var(--c-calendar-today);
   padding-bottom: 1px;
+}
+
+/* 國定假日名稱（取代當日農曆小字） */
+.calendar-month-holiday {
+  font-size: calc(10px * var(--app-text-scale, 1));
+  color: var(--c-calendar-today);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .calendar-month-dots {
@@ -444,6 +458,19 @@
   line-height: 1.2;
 }
 
+/* 國定假日：周條日期標紅、名稱取代農曆小字（今天／選中樣式在後方，優先顯示） */
+.calendar-strip-cell[data-holiday="true"] .calendar-strip-num {
+  color: var(--c-calendar-today);
+}
+
+.calendar-strip-holiday {
+  font-size: calc(10px * var(--app-text-scale, 1));
+  color: var(--c-calendar-today);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .calendar-strip-cell[data-today="true"] .calendar-strip-num,
 .calendar-strip-cell[data-today="true"] .calendar-strip-lunar {
   color: var(--c-calendar-today);
@@ -460,6 +487,30 @@
   bottom: 2px;
   left: 50%;
   margin-left: -2.5px;
+}
+
+/* 國定假日資訊條（詳情頁周條下方）：名稱＋連假區間 */
+.calendar-holiday-banner {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 16px 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c-calendar-today) 10%, transparent);
+  color: var(--c-calendar-ink);
+  font-size: calc(13px * var(--app-text-scale, 1));
+  line-height: 1.4;
+}
+
+.calendar-holiday-banner b {
+  color: var(--c-calendar-today);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.calendar-holiday-banner span {
+  color: var(--c-calendar-sub);
 }
 
 /* 雙日範圍灰色膠囊（最底層） */
