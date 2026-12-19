@@ -130,8 +130,9 @@
   /* 次級文字 */
   --c-calendar-faint: #C0BDB6;
   /* 弱文字（非當月/佔位） */
-  --c-calendar-today: #FF3B30;
-  /* 今天強調色 */
+  --c-calendar-today: #E0322A;
+  /* 今天強調色（淺色主題預設）：#FF3B30 在白底只有 3.55:1，假日名／今天
+     數字都偏淡；加深到 #E0322A，白字壓在上面也還看得見。 */
   --c-calendar-sel-bg: #1F1E1B;
   /* 選中態色塊 */
   --c-calendar-sel-fg: #FFFFFF;
