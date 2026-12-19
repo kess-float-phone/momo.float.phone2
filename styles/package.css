@@ -6,9 +6,8 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  /* 頁面固定淺底＋固定深字：--c-text-title 在深色主題是淺色，配淺底就是白字白底。 */
-  background: #f1f2f6;
-  color: #2c3440;
+  background: var(--c-page-body-bg, #f1f2f6);
+  color: var(--c-text-title, #2c3440);
   overflow: hidden;
   font-family: var(--app-font-family);
   z-index: 0;
@@ -39,7 +38,7 @@
   justify-content: center;
   border: none;
   background: rgba(0, 0, 0, 0.05);
-  color: #2c3440;
+  color: var(--c-text-title, #2c3440);
   cursor: pointer;
 }
 
@@ -87,15 +86,14 @@
   padding: 6px 10px;
   border-radius: 999px;
   font-size: 12px;
-  color: #797e85;
+  color: var(--c-text, #797e85);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .pkg-tab[data-active="true"] {
-  /* 啟用中的頁籤是白底，文字用固定深色（--c-text-title 在深色主題是淺色）。 */
-  background: #fff;
-  color: #2c3440;
+  background: var(--c-panel, #fff);
+  color: var(--c-text-title, #2c3440);
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
@@ -109,9 +107,8 @@
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--c-panel-border, #d9dadb);
-  /* 白底按鈕，文字固定深色（--c-text-title 在深色主題是淺色）。 */
-  background: #fff;
-  color: #2c3440;
+  background: var(--c-panel, #fff);
+  color: var(--c-text-title, #2c3440);
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
@@ -152,10 +149,8 @@
   padding: 14px;
   border-radius: 16px;
   border: 1px solid var(--c-card-border, #e0e0e0);
-  /* 卡片固定白底＋固定深字：--c-card 是半透明白、--c-text-title 在深色
-     主題是淺色，兩者一配就是白字白底。淺色／深色主題都用同一組。 */
-  background: #fff;
-  color: #2c3440;
+  background: var(--c-card, rgba(255, 255, 255, 0.7));
+  color: var(--c-text-title, #2c3440);
   cursor: pointer;
 }
 
@@ -176,7 +171,7 @@
 .pkg-card-platform,
 .pkg-card-number {
   font-size: 12px;
-  color: #797e85;
+  color: var(--c-text, #797e85);
 }
 
 .pkg-card-number {
@@ -195,7 +190,7 @@
 .pkg-card-time {
   margin: 0;
   font-size: 11px;
-  color: #797e85;
+  color: var(--c-text, #797e85);
 }
 
 /* 狀態 pill：顏色只表達狀態，不編造進度 */
@@ -206,7 +201,7 @@
   font-size: 11px;
   font-weight: 600;
   background: rgba(0, 0, 0, 0.07);
-  color: #797e85;
+  color: var(--c-text, #797e85);
 }
 
 .pkg-status[data-status="in_transit"],
@@ -244,21 +239,21 @@
   gap: 8px;
   padding: 48px 24px;
   text-align: center;
-  color: #797e85;
+  color: var(--c-text, #797e85);
 }
 
 .pkg-empty-note {
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
-  color: #797e85;
+  color: var(--c-text, #797e85);
 }
 
 .pkg-footnote {
   margin: 16px 2px 0;
   font-size: 11px;
   line-height: 1.6;
-  color: #797e85;
+  color: var(--c-text, #797e85);
 }
 
 .pkg-back-link {
@@ -270,7 +265,7 @@
   padding: 0;
   margin-bottom: 8px;
   font-size: 13px;
-  color: #797e85;
+  color: var(--c-text, #797e85);
   cursor: pointer;
 }
 
@@ -283,7 +278,7 @@
 .pkg-detail-sub {
   margin: 0 0 12px;
   font-size: 12px;
-  color: #797e85;
+  color: var(--c-text, #797e85);
 }
 
 .pkg-error {
@@ -301,9 +296,7 @@
   margin-bottom: 12px;
   border-radius: 16px;
   border: 1px solid var(--c-card-border, #e0e0e0);
-  /* 白底區塊，內文固定深色（同 .pkg-card 的原因）。 */
-  background: #fff;
-  color: #2c3440;
+  background: var(--c-card, rgba(255, 255, 255, 0.7));
 }
 
 .pkg-number-head {
@@ -316,7 +309,7 @@
 .pkg-number-label {
   margin: 0 0 2px;
   font-size: 11px;
-  color: #797e85;
+  color: var(--c-text, #797e85);
 }
 
 .pkg-number-value {
@@ -330,7 +323,7 @@
 .pkg-checked {
   margin: 8px 0 0;
   font-size: 12px;
-  color: #797e85;
+  color: var(--c-text, #797e85);
 }
 
 .pkg-number-actions {
@@ -392,7 +385,7 @@
 .pkg-timeline-meta {
   margin: 2px 0 0;
   font-size: 11px;
-  color: #797e85;
+  color: var(--c-text, #797e85);
 }
 
 .pkg-detail-actions {
@@ -429,10 +422,8 @@
   padding: 9px 12px;
   border-radius: 10px;
   border: 1px solid var(--c-input-border, rgba(224, 226, 229, 0));
-  /* 輸入框淺底，輸入文字固定深色（--c-text-title 在深色主題是淺色，
-     打出來的字會看不見）。 */
-  background: #f2f3f5;
-  color: #2c3440;
+  background: var(--c-input, #f2f3f5);
+  color: var(--c-text-title, #2c3440);
   font-size: 14px;
   font-weight: 400;
   box-sizing: border-box;
@@ -443,7 +434,7 @@
   font-size: 12px;
   font-weight: 400;
   line-height: 1.6;
-  color: #797e85;
+  color: var(--c-text, #797e85);
 }
 
 .pkg-form-actions {
@@ -457,16 +448,14 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.7;
-  color: #2c3440;
+  color: var(--c-text-title, #2c3440);
 }
 
 .pkg-key-block {
   padding: 14px;
   border-radius: 16px;
   border: 1px solid var(--c-card-border, #e0e0e0);
-  /* 白底區塊，內文固定深色（同 .pkg-card 的原因）。 */
-  background: #fff;
-  color: #2c3440;
+  background: var(--c-card, rgba(255, 255, 255, 0.7));
 }
 
 .pkg-key-block h3 {

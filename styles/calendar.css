@@ -313,8 +313,7 @@
 
 .calendar-month-lunar {
   font-size: calc(10px * var(--app-text-scale, 1));
-  /* 農曆小字不用 faint：#C0BDB6 在白底只有 1.88:1，改次級色才看得見。 */
-  color: var(--c-calendar-sub);
+  color: var(--c-calendar-faint);
   line-height: 1.3;
   white-space: nowrap;
 }
@@ -481,17 +480,6 @@
 .calendar-strip-cell.is-selected .calendar-strip-num,
 .calendar-strip-cell.is-selected .calendar-strip-lunar {
   color: var(--c-calendar-sel-fg);
-}
-
-/* 選中時假日名也要跟著數字走，改成泡泡上的前景色：否則紅字壓在
-   選中泡泡上看不見（選中今天時泡泡是紅色，選中他日時深色主題的
-   泡泡是淺灰，紅字只有 2.42:1）。選中的就是今天時泡泡紅、字改白。 */
-.calendar-strip-cell.is-selected .calendar-strip-holiday {
-  color: var(--c-calendar-sel-fg);
-}
-
-.calendar-strip-cell.is-selected[data-today="true"] .calendar-strip-holiday {
-  color: #fff;
 }
 
 .calendar-strip-cycle {
@@ -791,10 +779,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: calc(10px * var(--app-text-scale, 1));
-  /* 描述跟標題用同一事件色（淡一點），不用全域次級灰：灰字在淺色
-     事件底上只有 3.04:1。 */
-  color: var(--ev-fg);
-  opacity: 0.8;
+  color: var(--c-calendar-sub);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1042,24 +1027,6 @@
 .calendar-edit-modal .modal-header {
   background: transparent;
   border-bottom: none;
-}
-
-/* 彈窗裡的共用元件（標題／按鈕／說明）本來吃全域 token，深色全域主題＋
-   淺色行事曆主題時會變淺字淺底；在行事曆彈窗內改用行事曆自己的 token。 */
-.calendar-edit-modal .modal-header-title {
-  color: var(--c-calendar-ink);
-}
-
-.calendar-edit-modal .modal-header-btn-muted {
-  color: var(--c-calendar-sub);
-}
-
-.calendar-edit-modal .modal-header-btn-action {
-  color: var(--c-calendar-ink);
-}
-
-.calendar-edit-modal .menu-desc {
-  color: var(--c-calendar-sub);
 }
 
 .calendar-edit-modal .modal-body {
