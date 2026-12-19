@@ -1085,20 +1085,20 @@
 
   :root {
     --phone-screen-width: 100vw;
-    --phone-screen-height: var(--float-app-height, 100lvh);
+    --phone-screen-height: var(--float-app-height, 100dvh);
   }
 
   html,
   body {
     overflow: hidden;
     width: 100%;
-    height: var(--float-app-height, 100lvh);
+    height: var(--float-app-height, 100dvh);
     background: var(--c-page-body-bg);
   }
 
   .app-root {
     width: 100vw;
-    height: var(--float-app-height, 100lvh);
+    height: var(--float-app-height, 100dvh);
     padding: 0;
     display: flex;
     justify-content: flex-start;
@@ -1153,7 +1153,7 @@
 
   .app-root.splash-root {
     width: 100vw;
-    height: var(--float-app-height, 100lvh);
+    height: var(--float-app-height, 100dvh);
     margin: 0;
     padding: 0;
     display: flex;

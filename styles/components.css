@@ -277,8 +277,8 @@
 .binding-choice-card,
 .binding-aux-select,
 .binding-detail-card {
-  /* 卡片固定白底：--c-card 是半透明白，內文 token 在深色主題會翻淺。 */
-  background: #fff;
+  /* 卡片跟主題走（--c-card）：PR #10 改成固定 #fff 後，在深色頁面底色上出現刺眼的白卡（設定頁等全站受影響）。--c-card 是半透明淺底，卡片內文多為硬編碼深色（#2c3440），在淺底上可讀；恢復主題感知後卡片與頁面協調。 */
+  background: var(--c-card);
   backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
   -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
   border: none;
