@@ -110,7 +110,16 @@ const setViewportVars = () => {
   const shouldMeasure = isIOSStandaloneWebApp();
   if (!shouldMeasure) return;
   const innerHeight = Math.round(window.innerHeight);
-  const viewportHeight = Math.round(window.visualViewport?.height || innerHeight);
+  const visualHeight = Math.round(window.visualViewport?.height || innerHeight);
+  // visualViewport 與 innerHeight 任一在啟動瞬態偏小，都不能把高度拉矮；
+  // 全幅（cover）時再把 screen.height（物理屏高，不受視口瞬態影響）也納入取最大。
+  // 含入（contain）時不納入 screen.height，否則會把 812 的含入視口撐回 874。
+  const heightCandidates = [visualHeight, innerHeight];
+  if (!containedStatusBar) {
+    const screenHeight = Math.round(window.screen?.height || 0);
+    if (screenHeight > 0) heightCandidates.push(screenHeight);
+  }
+  const viewportHeight = Math.max(...heightCandidates);
   const containedStatusBar = document.documentElement.hasAttribute("data-ios-status-bar-contained");
 
   // iOS can settle viewport-fit with only a visualViewport resize, not window.resize.
