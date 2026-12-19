@@ -239,7 +239,7 @@ main.app-root.account-gate-root {
 .account-gate-verify-link {
   margin-top: 6px;
   font-size: 12px;
-  color: var(--c-icon, #97896b);
+  color: #97896b;
   text-decoration: none;
   letter-spacing: 0.04em;
   align-self: flex-start;
@@ -251,8 +251,8 @@ main.app-root.account-gate-root {
   padding: 10px 32px;
   border-radius: 10px;
   border: 1px solid var(--c-line, #ddd2b8);
-  background: var(--c-card, #fff);
-  color: var(--c-text-title, #3a342a);
+  background: #fff;
+  color: #3a342a;
   font-size: 14px;
   font-family: inherit;
   cursor: pointer;

@@ -25,7 +25,9 @@
   max-height: 90%;
   display: flex;
   flex-direction: column;
-  background: var(--c-panel);
+  /* 固定白底＋固定深字：--c-panel 是白、--c-text-title 在深色主題是淺色，混用即白字白底。 */
+  background: #fff;
+  color: #2c3440;
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
   box-shadow: 0 -4px 24px rgba(0,0,0,0.1);
@@ -36,7 +38,8 @@
   width: 80%;
   max-width: 300px;
   max-height: 80vh;
-  background: var(--c-panel);
+  background: #fff;
+  color: #2c3440;
   border-radius: 14px;
   padding: 24px;
   box-shadow: 0 12px 36px rgba(0,0,0,0.2);
@@ -51,7 +54,8 @@
   width: 92%;
   max-width: none;
   max-height: 80%;
-  background: var(--c-panel);
+  background: #fff;
+  color: #2c3440;
   border-radius: 14px;
   padding: 0;
   box-shadow: 0 12px 36px rgba(0,0,0,0.2);
@@ -273,7 +277,8 @@
 .binding-choice-card,
 .binding-aux-select,
 .binding-detail-card {
-  background: var(--c-card);
+  /* 卡片固定白底：--c-card 是半透明白，內文 token 在深色主題會翻淺。 */
+  background: #fff;
   backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
   -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
   border: none;
@@ -929,7 +934,7 @@
 
 .ui-btn-primary,
 .ui-btn-action {
-  background: var(--c-icon-active);
+  background: #4a4a4a;
   color: white;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--c-icon-active) 35%, transparent), inset 0 1px 1px rgba(255,255,255,0.15);
 }
@@ -945,18 +950,18 @@
 }
 .ui-btn-ghost {
   background: transparent;
-  color: var(--c-icon-active);
+  color: #4a4a4a;
   padding: 8px 12px;
 }
 .ui-btn-outline {
-  background: color-mix(in srgb, var(--c-text) 8%, transparent);
+  background: rgba(121,126,133,0.08);
   border: none;
-  color: var(--c-text-title);
+  color: #2c3440;
 }
 .ui-btn-soft-action {
-  background: color-mix(in srgb, var(--c-icon-active) 10%, transparent);
+  background: rgba(74,74,74,0.1);
   border: none;
-  color: var(--c-icon-active);
+  color: #4a4a4a;
 }
 .ui-btn-soft-danger {
   background: color-mix(in srgb, var(--c-danger) 10%, transparent);
@@ -972,8 +977,8 @@
   padding: 6px 12px;
   border-radius: 999px;
   border: none;
-  background: color-mix(in srgb, var(--c-icon) 15%, transparent);
-  color: var(--c-icon);
+  background: rgba(160,163,168,0.15);
+  color: #a0a3a8;
   font-size: calc(11.7px*var(--app-text-scale,1));
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
@@ -981,7 +986,7 @@
 }
 .ui-chip:active { transform: scale(0.96); }
 .ui-chip[data-selected] {
-  background: var(--c-icon-active);
+  background: #4a4a4a;
   color: #fff;
 }
 .ui-chip-avatar {
@@ -1018,14 +1023,14 @@
   padding: 10px 14px;
   border-radius: var(--ui-radius);
   border: 1px solid var(--c-input-border);
-  background: var(--c-input);
-  color: var(--c-text-title);
+  background: #f2f3f5;
+  color: #2c3440;
   font-size: calc(13.5px*var(--app-text-scale,1));
   outline: none;
   transition: border-color 0.2s;
 }
 .ui-input:focus { border-color: var(--c-icon-active); }
-.ui-input::placeholder { color: var(--c-icon); }
+.ui-input::placeholder { color: #a0a3a8; }
 .ui-input-inline { border: none; padding: 0; background: transparent; }
 
 .ui-textarea {
@@ -1033,8 +1038,8 @@
   padding: 10px 14px;
   border-radius: var(--ui-radius);
   border: 1px solid var(--c-input-border);
-  background: var(--c-input);
-  color: var(--c-text-title);
+  background: #f2f3f5;
+  color: #2c3440;
   font-size: calc(12.6px*var(--app-text-scale,1));
   line-height: 1.5;
   resize: vertical;
@@ -1043,15 +1048,15 @@
   transition: border-color 0.2s;
 }
 .ui-textarea:focus { border-color: var(--c-icon-active); }
-.ui-textarea::placeholder { color: var(--c-icon); }
+.ui-textarea::placeholder { color: #a0a3a8; }
 
 .ui-select {
   width: 100%;
   padding: 10px 14px;
   border-radius: var(--ui-radius);
   border: 1px solid var(--c-input-border);
-  background: var(--c-input);
-  color: var(--c-text-title);
+  background: #f2f3f5;
+  color: #2c3440;
   font-size: calc(13.5px*var(--app-text-scale,1));
   cursor: pointer;
   outline: none;
@@ -1067,8 +1072,8 @@
   border-radius: 4px;
   font-size: calc(9.9px*var(--app-text-scale,1));
   font-weight: 500;
-  background: var(--c-page-body-bg);
-  color: var(--c-icon);
+  background: #f1f2f6;
+  color: #a0a3a8;
 }
 
 .ui-status-tag[data-variant="muted"],
@@ -1076,8 +1081,8 @@
 .ui-tag[data-variant="muted"],
 .ui-badge-muted,
 .ui-tag-muted {
-  background: var(--c-page-body-bg);
-  color: var(--c-icon);
+  background: #f1f2f6;
+  color: #a0a3a8;
 }
 .ui-status-tag[data-variant="warning"],
 .ui-badge[data-variant="warning"],
@@ -1582,14 +1587,14 @@
 .card-label {
   font-size: calc(14.4px*var(--app-text-scale,1));
   font-weight: 700;
-  color: var(--c-text-title);
+  color: #2c3440;
   line-height: 1.3;
 }
 
 .card-desc {
   font-size: calc(9.9px*var(--app-text-scale,1));
   font-weight: 500;
-  color: var(--c-text);
+  color: #797e85;
   line-height: 1.3;
 }
 
@@ -1618,13 +1623,13 @@
 .card-featured-label {
   font-size: calc(14.4px*var(--app-text-scale,1));
   font-weight: 700;
-  color: var(--c-text-title);
+  color: #2c3440;
   line-height: 1.3;
 }
 .card-featured-desc {
   font-size: calc(10.8px*var(--app-text-scale,1));
   font-weight: 500;
-  color: var(--c-text);
+  color: #797e85;
   line-height: 1.4;
   margin-top: 3px;
 }
@@ -2925,7 +2930,7 @@
 }
 .data-cloud-progress-text {
   font-size: calc(11px*var(--app-text-scale,1));
-  color: var(--c-text-sub, #888);
+  color: #888;
 }
 
 .data-management-menu .data-cloud-actions .ui-btn {
@@ -4040,8 +4045,8 @@
   white-space: nowrap;
 }
 .chat-sound-mode button.is-active {
-  background: var(--c-card-bg);
-  color: var(--c-accent, var(--c-text-title));
+  background: #fff;
+  color: #2c3440;
   opacity: 1;
   font-weight: 600;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);

@@ -672,6 +672,7 @@
   --c-story-btn-bg-active: rgba(255, 253, 249, 0.75);
   --c-story-btn-border: rgba(180, 150, 100, 0.15);
   --c-story-panel: rgba(255, 253, 249, 0.6);
+  --c-story-card: #fffdf9;
   --c-story-panel-active: rgba(255, 253, 249, 0.85);
   --c-story-panel-border: rgba(180, 150, 100, 0.15);
   --c-story-drawer-top: rgba(250, 245, 239, 0.98);
@@ -720,6 +721,7 @@
   --c-story-btn-bg-active: #323648;
   --c-story-btn-border: #383c4e;
   --c-story-panel: #222530;
+  --c-story-card: #222530;
   --c-story-panel-active: #2a2e3d;
   --c-story-panel-border: #2e3240;
   --c-story-drawer-top: #13141a;
@@ -770,6 +772,7 @@
   --c-story-btn-bg-active: rgba(245, 245, 245, 0.75);
   --c-story-btn-border: rgba(0, 0, 0, 0.08);
   --c-story-panel: rgba(245, 245, 245, 0.6);
+  --c-story-card: #fafafa;
   --c-story-panel-active: rgba(240, 240, 240, 0.8);
   --c-story-panel-border: rgba(0, 0, 0, 0.06);
   --c-story-drawer-top: rgba(250, 250, 250, 0.98);
@@ -818,6 +821,7 @@
   --c-story-btn-bg-active: rgba(255, 251, 252, 0.75);
   --c-story-btn-border: rgba(200, 130, 160, 0.15);
   --c-story-panel: rgba(255, 251, 252, 0.6);
+  --c-story-card: #fffbfc;
   --c-story-panel-active: rgba(255, 251, 252, 0.85);
   --c-story-panel-border: rgba(200, 130, 160, 0.12);
   --c-story-drawer-top: rgba(253, 242, 244, 0.98);
@@ -866,6 +870,7 @@
   --c-story-btn-bg-active: rgba(249, 251, 247, 0.75);
   --c-story-btn-border: rgba(120, 150, 110, 0.15);
   --c-story-panel: rgba(249, 251, 247, 0.6);
+  --c-story-card: #f9fbf7;
   --c-story-panel-active: rgba(249, 251, 247, 0.85);
   --c-story-panel-border: rgba(120, 150, 110, 0.12);
   --c-story-drawer-top: rgba(242, 245, 239, 0.98);

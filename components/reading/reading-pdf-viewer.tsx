@@ -663,7 +663,7 @@ export function PdfPageRenderer({
             />
             {!loading && !error && scale > 1 && (
                 <div
-                    className="text-center ts-11 text-[var(--c-icon)] py-2 opacity-50 cursor-pointer"
+                    className="text-center ts-11 text-[#a0a3a8] py-2 opacity-50 cursor-pointer"
                     data-no-nav="true"
                     onClick={() => { scaleRef.current = 1; setScale(1); }}
                 >

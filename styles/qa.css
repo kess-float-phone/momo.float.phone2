@@ -1778,7 +1778,7 @@
   margin: 6px 4px 4px;
   padding: 9px 10px;
   border-radius: 12px;
-  background: var(--c-card, #fff);
+  background: #fff;
   border: 1px solid var(--c-card-border, rgba(0, 0, 0, 0.08));
   position: relative;
   flex-wrap: wrap;
@@ -1809,7 +1809,7 @@
 .qa-file-card-name {
   font-size: 13px;
   font-weight: 600;
-  color: var(--c-text-title, #222);
+  color: #222;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1821,7 +1821,7 @@
   border-radius: 9px;
   border: 0;
   background: rgba(0, 0, 0, 0.05);
-  color: var(--c-text, #555);
+  color: #555;
   display: flex;
   align-items: center;
   justify-content: center;

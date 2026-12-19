@@ -6,8 +6,9 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  background: var(--c-page-body-bg, #f1f2f6);
-  color: var(--c-text-title, #2c3440);
+  /* 頁面固定淺底＋固定深字：--c-text-title 在深色主題是淺色，配淺底就是白字白底。 */
+  background: #f1f2f6;
+  color: #2c3440;
   overflow: hidden;
   font-family: var(--app-font-family);
   z-index: 0;
@@ -38,7 +39,7 @@
   justify-content: center;
   border: none;
   background: rgba(0, 0, 0, 0.05);
-  color: var(--c-text-title, #2c3440);
+  color: #2c3440;
   cursor: pointer;
 }
 
@@ -86,7 +87,7 @@
   padding: 6px 10px;
   border-radius: 999px;
   font-size: 12px;
-  color: var(--c-text, #797e85);
+  color: #797e85;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -175,7 +176,7 @@
 .pkg-card-platform,
 .pkg-card-number {
   font-size: 12px;
-  color: var(--c-text, #797e85);
+  color: #797e85;
 }
 
 .pkg-card-number {
@@ -194,7 +195,7 @@
 .pkg-card-time {
   margin: 0;
   font-size: 11px;
-  color: var(--c-text, #797e85);
+  color: #797e85;
 }
 
 /* 狀態 pill：顏色只表達狀態，不編造進度 */
@@ -205,7 +206,7 @@
   font-size: 11px;
   font-weight: 600;
   background: rgba(0, 0, 0, 0.07);
-  color: var(--c-text, #797e85);
+  color: #797e85;
 }
 
 .pkg-status[data-status="in_transit"],
@@ -243,21 +244,21 @@
   gap: 8px;
   padding: 48px 24px;
   text-align: center;
-  color: var(--c-text, #797e85);
+  color: #797e85;
 }
 
 .pkg-empty-note {
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
-  color: var(--c-text, #797e85);
+  color: #797e85;
 }
 
 .pkg-footnote {
   margin: 16px 2px 0;
   font-size: 11px;
   line-height: 1.6;
-  color: var(--c-text, #797e85);
+  color: #797e85;
 }
 
 .pkg-back-link {
@@ -269,7 +270,7 @@
   padding: 0;
   margin-bottom: 8px;
   font-size: 13px;
-  color: var(--c-text, #797e85);
+  color: #797e85;
   cursor: pointer;
 }
 
@@ -282,7 +283,7 @@
 .pkg-detail-sub {
   margin: 0 0 12px;
   font-size: 12px;
-  color: var(--c-text, #797e85);
+  color: #797e85;
 }
 
 .pkg-error {
@@ -315,7 +316,7 @@
 .pkg-number-label {
   margin: 0 0 2px;
   font-size: 11px;
-  color: var(--c-text, #797e85);
+  color: #797e85;
 }
 
 .pkg-number-value {
@@ -329,7 +330,7 @@
 .pkg-checked {
   margin: 8px 0 0;
   font-size: 12px;
-  color: var(--c-text, #797e85);
+  color: #797e85;
 }
 
 .pkg-number-actions {
@@ -391,7 +392,7 @@
 .pkg-timeline-meta {
   margin: 2px 0 0;
   font-size: 11px;
-  color: var(--c-text, #797e85);
+  color: #797e85;
 }
 
 .pkg-detail-actions {
@@ -442,7 +443,7 @@
   font-size: 12px;
   font-weight: 400;
   line-height: 1.6;
-  color: var(--c-text, #797e85);
+  color: #797e85;
 }
 
 .pkg-form-actions {
@@ -456,7 +457,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.7;
-  color: var(--c-text-title, #2c3440);
+  color: #2c3440;
 }
 
 .pkg-key-block {

@@ -2220,7 +2220,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                 >
                     <div className="chat-contact-list" style={{ padding: "4px 6px" }}>
                         {enrichedContacts.length === 0 && (
-                            <div className="ts-13" style={{ padding: "8px 4px", color: "var(--c-icon)" }}>暫無角色，請先在角色頁新增</div>
+                            <div className="ts-13" style={{ padding: "8px 4px", color: "#a0a3a8" }}>暫無角色，請先在角色頁新增</div>
                         )}
                         {enrichedContacts.map(c => (
                             <div
@@ -2523,7 +2523,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                 }}
                             >
                                 {companion ? `和${companion.name}討論該章節...` : "選擇陪讀角色"}
-                                {chatMessages.length > 0 && <span className="ml-1 ts-11 text-[var(--c-icon-active)]">({chatMessages.length})</span>}
+                                {chatMessages.length > 0 && <span className="ml-1 ts-11 text-[#4a4a4a]">({chatMessages.length})</span>}
                             </button>
                             <button type="button" onClick={() => { if (shouldIgnoreChatAction()) return; handleCloseChat(); }} className="reading-chat-float-close" aria-label="關閉聊天懸浮窗"><ChevronRight size={16} strokeWidth={2} /></button>
                         </div>
@@ -2551,7 +2551,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                 if (readingMessageMenu) closeReadingMessageMenu();
                             }}>
                                 {chatMessages.length === 0 && (
-                                    <div className="text-center ts-13 text-[var(--c-icon)] py-6">和{companion?.name}聊聊這章內容吧</div>
+                                    <div className="text-center ts-13 text-[#a0a3a8] py-6">和{companion?.name}聊聊這章內容吧</div>
                                 )}
                                 {chatMessages.map(msg => (
                                     <div key={msg.id} className="chat-msg-wrapper" data-role={msg.role}
@@ -2587,7 +2587,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                         </div>
                                     </div>
                                 ))}
-                                {chatting && <div className="ts-13 text-[var(--c-icon)] py-1">{companion?.name} 正在思考...</div>}
+                                {chatting && <div className="ts-13 text-[#a0a3a8] py-1">{companion?.name} 正在思考...</div>}
                             </div>
                             <div className="reading-chat-float-input">
                                 <input
