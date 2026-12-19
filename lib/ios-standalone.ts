@@ -190,9 +190,33 @@ export const installIOSStandaloneViewport = (): (() => void) => {
     retryTimers.push(timer);
   }
 
+  // 底部白底帶修正：viewport-fit 在 contain／cover 之間切換是異步生效的
+  // （874→812 或反向），visualViewport resize 不一定在視口真正沉降後才觸發，
+  // --float-app-height 會卡在舊模式的高度（例如含入的 812），App 殼比視口矮
+  // 一截，底下露出白底。監聽 data-ios-status-bar-contained 的變化，切換後
+  // 階梯式重量幾次，量到沉降後的高度為止。鍵盤行為不變：setViewportVars
+  // 本來就取最大高度、只在含入時允許 <100px 的縮小。
+  const containAttrTimers: number[] = [];
+  const containObserver = new MutationObserver(() => {
+    containAttrTimers.forEach((timer) => window.clearTimeout(timer));
+    containAttrTimers.length = 0;
+    for (const delay of RETRY_DELAYS_MS) {
+      const timer = window.setTimeout(() => {
+        setViewportVars();
+      }, delay);
+      containAttrTimers.push(timer);
+    }
+  });
+  containObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-ios-status-bar-contained"],
+  });
+
   return () => {
     hasInstalled = false;
     retryTimers.forEach((timer) => window.clearTimeout(timer));
+    containAttrTimers.forEach((timer) => window.clearTimeout(timer));
+    containObserver.disconnect();
     window.removeEventListener("resize", handleSafeAreaChange);
     window.removeEventListener("orientationchange", handleSafeAreaChange);
     window.visualViewport?.removeEventListener("resize", handleViewportChange);
