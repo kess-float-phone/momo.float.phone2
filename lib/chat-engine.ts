@@ -2110,6 +2110,7 @@ export async function buildChatPromptMessages(
             const noMeeting = aiSelf || offlineNoMeeting(character.id);
             for (const text of buildOfflineBridgeMessages({
                 sessionId: session.id,
+                characterId: character.id,
                 history: historyForPrompt,
                 now,
                 userName: userIdentity?.name?.trim() || "對方",
