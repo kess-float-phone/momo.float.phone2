@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { ViewportDiagnostic } from "./viewport-diagnostic";
 
 const SCRIPT = [
   { side: "right", text: "you ever zone out mid-toast?", start: 80, type: 0 },
@@ -74,6 +75,19 @@ function drawBalloonPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
 }
 
 export function SplashAnimation() {
+  // 隱藏診斷：2 秒內連點右上角「no.001」5 下
+  const [diagOpen, setDiagOpen] = useState(false);
+  const diagTapsRef = useRef<number[]>([]);
+  const handleDiagTap = () => {
+    const now = Date.now();
+    const taps = diagTapsRef.current.filter((t) => now - t < 2000);
+    taps.push(now);
+    diagTapsRef.current = taps;
+    if (taps.length >= 5) {
+      diagTapsRef.current = [];
+      setDiagOpen(true);
+    }
+  };
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -563,7 +577,14 @@ export function SplashAnimation() {
       <canvas ref={canvasRef} className="splash-animation-canvas" />
       <div className="splash-animation-grain" />
       <div className="splash-animation-corner">float / 0.1</div>
-      <div className="splash-animation-corner splash-animation-corner-right">no.001</div>
+      <div
+        className="splash-animation-corner splash-animation-corner-right"
+        onClick={handleDiagTap}
+        style={{ pointerEvents: "auto", padding: "10px 0 10px 16px", margin: "-10px 0 0 -16px" }}
+      >
+        no.001
+      </div>
+      {diagOpen && <ViewportDiagnostic onClose={() => setDiagOpen(false)} />}
     </div>
   );
 }
