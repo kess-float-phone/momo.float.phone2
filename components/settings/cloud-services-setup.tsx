@@ -104,7 +104,7 @@ async function callSupabaseAdmin<T>(payload: Record<string, unknown>): Promise<T
     } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
         throw new Error([
-            "無法連線本站的雲服務部署介面，請檢查當前網路後重試。",
+            "無法連線本站的雲服務部署介面，請檢查目前網路後重試。",
             detail ? `瀏覽器原始提示：${detail}` : "瀏覽器沒有返回更多錯誤資訊。",
         ].join("\n"));
     }
@@ -187,7 +187,7 @@ export function CloudServicesSetup({ onConfigChanged }: { onConfigChanged?: () =
                         "Supabase 已接受這個 Access Token，但在它可訪問的範圍內沒有返回任何組織。",
                         token.trim().toLowerCase().startsWith("sbp_fc")
                             ? "這是細粒度 Token：請在 Supabase 令牌頁把目標組織加入授權範圍，並開啟 Organizations 的讀取許可權。"
-                            : "請確認當前 Supabase 賬號已加入至少一個組織；如果剛建立 Token，可稍等片刻後再試。",
+                            : "請確認目前 Supabase 帳號已加入至少一個組織；如果剛建立 Token，可稍等片刻後再試。",
                     ].join("\n"));
                 }
                 setOrganizations(data.organizations);

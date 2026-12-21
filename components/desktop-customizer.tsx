@@ -231,7 +231,7 @@ export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: De
 
             <div className="space-y-2 bg-gray-50/50 p-4 rounded-2xl shadow-inner border border-gray-100/50">
               <div className="text-[calc(13px*var(--app-text-scale,1))] font-medium text-gray-800">每個 App 的圖示 URL</div>
-              <div className="text-[calc(10px*var(--app-text-scale,1))] text-gray-500">貼上可直接訪問的圖片地址；清空後恢復當前圖示方案。</div>
+              <div className="text-[calc(10px*var(--app-text-scale,1))] text-gray-500">貼上可直接訪問的圖片地址；清空後恢復目前圖示方案。</div>
               <div className="space-y-2 pt-1">
                 {(Object.values(ICONS) as Array<(typeof ICONS)[IconId]>).map(icon => {
                   const iconUrl = draft.iconSkins[icon.id] || "";

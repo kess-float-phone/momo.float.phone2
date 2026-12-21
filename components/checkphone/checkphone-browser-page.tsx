@@ -126,7 +126,7 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
       <header className="cp-browser-appbar cp-browser-appbar--unified">
         <div className="cp-browser-unified-compact">
           <div className="cp-unified-header-left">
-            <button type="button" className="cp-unified-btn" onClick={onBack} aria-label="Back">
+            <button type="button" className="cp-unified-btn" onClick={onBack} aria-label="返回">
               <ChevronLeft size={20} strokeWidth={2.5} />
             </button>
           </div>
@@ -141,7 +141,7 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
 
           <div className="cp-unified-header-right">
             <div className="cp-unified-actions">
-              <button type="button" className="cp-unified-btn" onClick={handleRefresh} disabled={loading} aria-label="Refresh">
+              <button type="button" className="cp-unified-btn" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
                 <RefreshCw size={16} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
               </button>
               <button
@@ -323,7 +323,7 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空瀏覽器內容？"
-          message="確認後會清空當前瀏覽器快取。之後重新重新整理時，不會再帶入舊瀏覽內容。"
+          message="確認後會清空目前瀏覽器快取。之後重新重新整理時，不會再帶入舊瀏覽內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

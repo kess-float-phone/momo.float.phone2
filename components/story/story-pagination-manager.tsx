@@ -195,7 +195,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
           <AvatarCollage characters={activeOwnerCharacters} customAvatar={mainSession?.storyAvatar} />
         </div>
         <button type="button" className="story-owner-avatar-pick" onClick={() => storyAvatarInputRef.current?.click()}>
-          <span><strong>為當前{activeGroup ? "多人組" : "角色"}設定單獨頭像</strong><small>從相簿選取，只用於當前劇情物件</small></span>
+          <span><strong>為目前{activeGroup ? "多人組" : "角色"}設定單獨頭像</strong><small>從相簿選取，只用於目前劇情物件</small></span>
           <ChevronRightIcon width={17} />
         </button>
         {mainSession?.storyAvatar ? <button type="button" className="story-owner-avatar-reset" onClick={() => props.onSessionUpdate(mainSession.id, { storyAvatar: undefined })}>恢復預設</button> : null}

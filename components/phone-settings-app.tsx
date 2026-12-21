@@ -153,7 +153,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
 
     const handleChangePassword = async () => {
         if (pwdBusy) return;
-        if (!oldPwd || !newPwd) { setPwdError("請填寫當前密碼和新密碼。"); return; }
+        if (!oldPwd || !newPwd) { setPwdError("請填寫目前密碼和新密碼。"); return; }
         if (newPwd.length < 6) { setPwdError("新密碼至少需要 6 位。"); return; }
         if (newPwd !== confirmPwd) { setPwdError("兩次輸入的新密碼不一致。"); return; }
         setPwdBusy(true);
@@ -253,7 +253,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         saveKeepAlive(next);
         // use-weixin-bridge 監聽這個事件來起停保活（與微信 Bot 的啟用狀態無關）
         window.dispatchEvent(new CustomEvent("weixin-config-changed"));
-        onNotice(next ? "已開啟後臺保活" : "已關閉後臺保活");
+        onNotice(next ? "已開啟後台保活" : "已關閉後台保活");
     }, [onNotice]);
 
     const imageGenerationItem = SETTINGS_MENU.find(i => i.id === "imageGeneration")!;
@@ -394,7 +394,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 <span className="settings-account-avatar"><GlassIcon name="account" /></span>
                                 <span className="settings-account-copy">
                                     <span className="settings-account-name">{account.displayName || account.username}</span>
-                                    <span className="settings-account-sub">賬號、密碼與登入</span>
+                                    <span className="settings-account-sub">帳號、密碼與登入</span>
                                 </span>
                                 <ChevronRight size={18} className="settings-account-chevron" />
                             </button>
@@ -450,8 +450,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                     <GlassIcon name="keep-alive" />
                                 </span>
                                 <div className="card-featured-body">
-                                    <div className="card-featured-label">後臺保活</div>
-                                    <div className="card-featured-desc">切到後臺時儘量保持網頁執行，主動訊息與輪詢不中斷</div>
+                                    <div className="card-featured-label">後台保活</div>
+                                    <div className="card-featured-desc">切到後台時儘量保持網頁執行，主動訊息與輪詢不中斷</div>
                                 </div>
                                 <Toggle checked={keepAlive} onChange={handleKeepAliveChange} className="settings-toggle-control" />
                             </div>
@@ -497,7 +497,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                     </span>
                                     <span className="settings-tools-menu-copy">
                                         <span className="menu-label appearance-menu-item-label">提示詞檢視器</span>
-                                        <span className="menu-desc settings-tools-menu-desc">開啟後顯示懸浮按鈕，可檢視當前提示詞</span>
+                                        <span className="menu-desc settings-tools-menu-desc">開啟後顯示懸浮按鈕，可檢視目前提示詞</span>
                                     </span>
                                     <span className="menu-right settings-tools-menu-toggle">
                                         <Toggle checked={promptViewerEnabled} onChange={handlePromptViewerChange} className="settings-toggle-control" />
@@ -553,7 +553,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 <div className="modal-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
                                     <div className="modal-header" data-ui="modal-header">
                                         <button className="modal-header-btn modal-header-btn-muted" onClick={() => setAccountSheetOpen(false)}><X size={18} /></button>
-                                        <h3 className="modal-title">賬號</h3>
+                                        <h3 className="modal-title">帳號</h3>
                                         <span style={{ width: 44 }} />
                                     </div>
                                     <div className="modal-body modal-body-tight" data-ui="modal-body">
@@ -563,7 +563,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                                     <UserCircle size={22} strokeWidth={1.75} />
                                                 </span>
                                                 <span className="settings-tools-menu-copy">
-                                                    <span className="menu-label appearance-menu-item-label">當前賬號</span>
+                                                    <span className="menu-label appearance-menu-item-label">目前帳號</span>
                                                     <span className="menu-desc settings-tools-menu-desc">@{account.username}</span>
                                                 </span>
                                                 <span className="menu-right">
@@ -576,7 +576,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                                 </span>
                                                 <span className="settings-tools-menu-copy">
                                                     <span className="menu-label appearance-menu-item-label">修改密碼</span>
-                                                    <span className="menu-desc settings-tools-menu-desc">需驗證當前密碼</span>
+                                                    <span className="menu-desc settings-tools-menu-desc">需驗證目前密碼</span>
                                                 </span>
                                                 <span className="menu-right"><ChevronRight size={17} className="settings-account-chevron" /></span>
                                             </button>
@@ -608,7 +608,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                     </div>
                                     <div className="modal-body" data-ui="modal-body">
                                         <div className="flex flex-col gap-3 px-1">
-                                            <input type="password" className="ui-input" placeholder="當前密碼" autoComplete="current-password"
+                                            <input type="password" className="ui-input" placeholder="目前密碼" autoComplete="current-password"
                                                 value={oldPwd} onChange={event => setOldPwd(event.target.value)} />
                                             <input type="password" className="ui-input" placeholder="新密碼（至少 6 位）" autoComplete="new-password"
                                                 value={newPwd} onChange={event => setNewPwd(event.target.value)} />
@@ -624,7 +624,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                         {confirmLogout && (
                             <ConfirmDialog
                                 title="退出登入"
-                                message={`當前賬號 @${account.username}。退出後需要重新輸入使用者名稱和密碼才能登入，密碼無法找回，請確認已牢記。`}
+                                message={`目前帳號 @${account.username}。退出後需要重新輸入使用者名稱和密碼才能登入，密碼無法找回，請確認已牢記。`}
                                 icon={LogOut}
                                 variant="danger"
                                 confirmLabel="退出登入"

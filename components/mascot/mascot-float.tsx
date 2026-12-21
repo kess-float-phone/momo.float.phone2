@@ -2195,7 +2195,7 @@ export function MascotFloat() {
                           data-selected={selectedModule === m.id ? "true" : undefined}
                           onClick={() => {
                             if (m.id === "new_session") {
-                              if (window.confirm("確定要開始新會話嗎？當前 AI助手聊天記錄會被清空。")) {
+                              if (window.confirm("確定要開始新會話嗎？目前 AI助手聊天記錄會被清空。")) {
                                 resetMascotConversation();
                               }
                               setSelectedModule(null);
@@ -2324,7 +2324,7 @@ export function MascotFloat() {
                   {/* Worldbook editing: show confirmation before entering chat */}
                   {context.page === "worldbook" && context.mode === "editing" && !wbConfirmed ? (
                     <div className="mascot-confirm">
-                      <div className="mascot-confirm-label">當前世界書</div>
+                      <div className="mascot-confirm-label">目前世界書</div>
                       <div className="mascot-confirm-value">{context.fields.worldbookName || "未知"}</div>
                       <div className="mascot-confirm-label">繫結角色</div>
                       <div className="mascot-confirm-chars">{context.fields.boundCharacters || "未繫結"}</div>

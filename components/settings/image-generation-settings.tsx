@@ -563,7 +563,7 @@ export function ImageGenerationSettings() {
                                         type="button"
                                         onClick={addPreset}
                                         className="ui-btn ui-btn-soft-action min-h-11 !px-3 !py-2 text-xs flex items-center gap-1"
-                                        title="複製當前為新預設"
+                                        title="複製目前為新預設"
                                     >
                                         <Plus size={14} />
                                         新建預設
@@ -573,7 +573,7 @@ export function ImageGenerationSettings() {
                                             type="button"
                                             onClick={() => setPendingDeletePresetId(naiSettings.activePresetId)}
                                             className="ui-btn ui-btn-danger min-h-11 !px-3 !py-2 text-xs flex items-center gap-1"
-                                            title="刪除當前選中的預設"
+                                            title="刪除目前選中的預設"
                                         >
                                             <Trash2 size={14} />
                                             刪除預設
@@ -584,7 +584,7 @@ export function ImageGenerationSettings() {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <div className="flex flex-col gap-1">
-                                    <span className="menu-desc ml-1">切換當前預設</span>
+                                    <span className="menu-desc ml-1">切換目前預設</span>
                                     <Select
                                         value={naiSettings.activePresetId}
                                         onChange={(event) => updateNovelAi({ activePresetId: event.target.value })}
@@ -718,7 +718,7 @@ export function ImageGenerationSettings() {
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">畫師串 / 正面質量提示詞 (Positive / Quality)</label>
+                            <label className="menu-desc ml-1">畫師串 / 正面品質提示詞 (Positive / Quality)</label>
                             <Textarea
                                 value={naiSettings.activePreset.positivePrompt}
                                 onChange={(event) => updateActivePreset({ positivePrompt: event.target.value })}
@@ -748,7 +748,7 @@ export function ImageGenerationSettings() {
                                     onChange={(e) => updateActivePreset({ qualityToggle: e.target.checked })}
                                     className="rounded border-[var(--c-card-border)]"
                                 />
-                                <span className="text-xs font-medium">啟用質量詞 (Quality+)</span>
+                                <span className="text-xs font-medium">啟用品質詞 (Quality+)</span>
                             </label>
                             <label className="flex min-h-11 items-center gap-2 cursor-pointer">
                                 <input
@@ -774,7 +774,7 @@ export function ImageGenerationSettings() {
                             </div>
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 <div className="flex flex-col gap-1">
-                                    <span className="menu-desc ml-1">當前預設</span>
+                                    <span className="menu-desc ml-1">目前預設</span>
                                     <Select value={activeOpenAiPresetId} onChange={(event) => selectOpenAiPreset(event.target.value)}>
                                         {openaiPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name.trim() || "未命名預設"}</option>)}
                                     </Select>
@@ -865,7 +865,7 @@ export function ImageGenerationSettings() {
                                 </Select>
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">質量</label>
+                                <label className="menu-desc ml-1">品質</label>
                                 <Select value={activeOpenAiPreset.quality} onChange={(event) => updateOpenAiPreset({ quality: event.target.value })}>
                                     {QUALITY_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
                                 </Select>
@@ -961,7 +961,7 @@ export function ImageGenerationSettings() {
                             placeholder="從 imgbb.com/api/1 獲取"
                             disabled={settings.imageHosting.provider !== "imgbb"}
                         />
-                        <span className="menu-desc ml-1">Key 只儲存在當前專案設定裡；小卷工具結果不會顯示它。</span>
+                        <span className="menu-desc ml-1">Key 只儲存在目前專案設定裡；小卷工具結果不會顯示它。</span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
@@ -1117,7 +1117,7 @@ export function ImageGenerationSettings() {
                             <div className="menu-item !px-0 !py-0">
                                 <span className="settings-tools-menu-copy">
                                     <span className="menu-label appearance-menu-item-label">NovelAI 使用人物專屬提示詞</span>
-                                    <span className="menu-desc settings-tools-menu-desc">關閉後 NAI 只使用當前畫面描述與預設，不追加上方人物特徵。</span>
+                                    <span className="menu-desc settings-tools-menu-desc">關閉後 NAI 只使用目前畫面描述與預設，不追加上方人物特徵。</span>
                                 </span>
                                 <span className="menu-right settings-tools-menu-toggle">
                                     <Toggle

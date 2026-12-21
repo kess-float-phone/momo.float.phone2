@@ -395,7 +395,7 @@ export type QaAgentCallbacks = {
     /** 確認模式下寫工具生成提案時回撥（由 store 存到訊息上供 UI 確認）。 */
     onStageCommit?: (proposal: QaProposedCommit) => void;
     /** 全自動模式下由 store 立即執行提交，保證同輪後續工具看到已落地的提交。 */
-    commitNow?: (proposal: QaProposedCommit) => Promise<{ ok: boolean; htmlUrl?: string; error?: string }>;
+    commitNow?: (proposal: QaProposedCommit) => Promise<{ ok: boolean; htmlUrl?: string; error?: string; branch?: string; redirectedFromDefault?: boolean }>;
     /** 內容工具安裝/更新本機內容後回撥（store 記到會話上，供工坊內預覽）。 */
     onContentCreated?: (item: QaCreatedContent) => void;
     /** 流過濾器正在緩衝一段長指令（無可見增量）：UI 據此顯示"編寫工具呼叫中" */

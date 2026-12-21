@@ -206,7 +206,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
   return (
     <div className="cp-bilibili-module">
       <header className="cp-bilibili-appbar" style={{ background: "#fff", borderBottom: "1px solid #f0f0f0", padding: "var(--cp-appbar-safe-top) 16px 10px" }}>
-        <button type="button" className="cp-float-back" onClick={activeEntry ? () => setSelectedEntryId(null) : onBack} aria-label="Back" style={{ color: "#333", background: "transparent", boxShadow: "none" }}>
+        <button type="button" className="cp-float-back" onClick={activeEntry ? () => setSelectedEntryId(null) : onBack} aria-label="返回" style={{ color: "#333", background: "transparent", boxShadow: "none" }}>
           <ChevronLeft size={26} strokeWidth={2} />
         </button>
         {!activeEntry ? (
@@ -226,7 +226,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
           </div>
         )}
         <div className="cp-appbar-actions" style={{ gap: "12px", position: "static" }}>
-          <button type="button" onClick={handleRefresh} disabled={loading} aria-label="Refresh" style={{ border: "none", background: "transparent", color: "#666", padding: 0, boxShadow: "none" }}>
+          <button type="button" onClick={handleRefresh} disabled={loading} aria-label="重新整理" style={{ border: "none", background: "transparent", color: "#666", padding: 0, boxShadow: "none" }}>
             <RotateCcw size={20} strokeWidth={2} className={loading ? "cp-spin" : ""} />
           </button>
           <button type="button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear" style={{ border: "none", background: "transparent", color: "#666", padding: 0, boxShadow: "none", marginLeft: 8 }}>
@@ -399,7 +399,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空 B站 內容？"
-          message="確認後會清空當前 B站 快取。之後重新重新整理時，不會再帶入舊 B站 內容。"
+          message="確認後會清空目前 B站 快取。之後重新重新整理時，不會再帶入舊 B站 內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

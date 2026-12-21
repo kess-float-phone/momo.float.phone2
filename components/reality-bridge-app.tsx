@@ -598,7 +598,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               ? "已傳送，點彈出的通知即可執行"
               : isPersonalPushCloudActive()
                 ? "已傳送（站點舊通道）。請到「雲服務部署」重新部署離線推送後再測"
-                : "已傳送。前臺不彈通知，鎖屏或退後臺等通知即可",
+                : "已傳送。前臺不彈通知，鎖屏或退後台等通知即可",
         });
       } else {
         const detail = created.push?.error || created.email?.error || "";
@@ -789,7 +789,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         <div className="rb-substep-body">
           <p><b>新增操作</b>：選擇「獲取 URL 內容」，URL 填寫以下地址：</p>
           <div className="rb-code" onClick={() => copy(uploadUrl, "地址")}><code>{uploadUrl}</code><span className="rb-copy">複製</span></div>
-          <p>粘貼後把地址裡的 <b>[檔名]</b> 三個字刪掉，在原位置插入「當前日期」變數，再輕點該變數把日期格式選「自定義」填 <button type="button" className="rb-copychip" onClick={() => copy("yyyyMMddHHmmss", "日期格式")}>yyyyMMddHHmmss</button>，變數後保留 .json——這樣每條資料的檔名都不會重複。</p>
+          <p>粘貼後把地址裡的 <b>[檔名]</b> 三個字刪掉，在原位置插入「目前日期」變數，再輕點該變數把日期格式選「自定義」填 <button type="button" className="rb-copychip" onClick={() => copy("yyyyMMddHHmmss", "日期格式")}>yyyyMMddHHmmss</button>，變數後保留 .json——這樣每條資料的檔名都不會重複。</p>
         </div>
       </div>
       <div className="rb-substep">
@@ -1101,7 +1101,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                             <span className="rb-type">{personalScreenChatReady ? "個人雲已連線" : "需要更新個人雲"}</span>
                           </div>
                           <b>螢幕速聊</b>
-                          <p className="rb-rsum">雙擊懸浮球，把當前螢幕交給 {charName(screenChat.characterId)}，並在系統彈窗裡連續聊天。</p>
+                          <p className="rb-rsum">雙擊懸浮球，把目前螢幕交給 {charName(screenChat.characterId)}，並在系統彈窗裡連續聊天。</p>
                           <div className="rb-rfoot">
                             <span className="rb-rstate">{screenChat.enabled ? "開啟" : "已停用"}</span>
                             <button
@@ -1123,7 +1123,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                     ) : (
                       <div className="rb-empty">
                         <b>還沒有配置螢幕速聊</b>
-                        <p>雙擊 iPhone 懸浮球，把當前螢幕發給角色，並直接在系統彈窗裡連續聊天。</p>
+                        <p>雙擊 iPhone 懸浮球，把目前螢幕發給角色，並直接在系統彈窗裡連續聊天。</p>
                         <button type="button" className="rb-btn" onClick={() => openScreenChatEditor(false)}>開始配置</button>
                       </div>
                     )
@@ -1160,7 +1160,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                 <span className="rb-icchip">{RB_ICON_PHONE}</span>
                 <div className="rb-main-text">
                   <b>接收快捷指令訊息</b>
-                  <p>{ready ? "應用開啟或後臺保活期間自動接收" : "請先配置雲端儲存（設定 → 資料管理 → 雲端備份）"}</p>
+                  <p>{ready ? "應用開啟或後台保活期間自動接收" : "請先配置雲端儲存（設定 → 資料管理 → 雲端備份）"}</p>
                 </div>
                 <button
                   type="button"
@@ -1258,7 +1258,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                     {wakeUrl ? (
                       <div className="rb-code" onClick={() => copy(wakeUrl, "喚醒地址")}><code>{wakeUrl}</code><span className="rb-copy">複製</span></div>
                     ) : (
-                      <p className="rb-hint">（登入賬號後這裡會生成你的專屬喚醒地址）</p>
+                      <p className="rb-hint">（登入帳號後這裡會生成你的專屬喚醒地址）</p>
                     )}
                     <p className="rb-hint">前提：聊天設定已開啟「離線推送」。喚醒地址含你的專屬令牌，請勿分享。</p>
                   </div>
@@ -1648,7 +1648,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         <summary>郵箱怎麼開通 / 白名單怎麼設</summary>
                         <div className="rb-more-body">
                           <p className="rb-hint"><b>iCloud 郵箱（推薦）</b>：設定 → 頂部你的名字 → iCloud → 開啟“iCloud 郵件”，按提示建立 @icloud.com 地址（建立一次永久使用）。國區 Apple ID 同樣支援，只是預設沒開通。</p>
-                          <p className="rb-hint"><b>QQ 郵箱（Exchange 方式）</b>：先在 QQ 郵箱 App/網頁「設定 → 賬戶」開啟服務並生成<b>授權碼</b>；再到 iPhone「設定 → 郵件 → 賬戶 → 新增賬戶 → Microsoft Exchange」，郵箱填 QQ 郵箱地址，密碼填<b>授權碼</b>（不是 QQ 密碼），伺服器填 ex.qq.com。用“其他(IMAP)”方式新增的郵箱最長 15 分鐘才收一次信，會慢到超時。</p>
+                          <p className="rb-hint"><b>QQ 郵箱（Exchange 方式）</b>：先在 QQ 郵箱 App/網頁「設定 → 帳戶」開啟服務並生成<b>授權碼</b>；再到 iPhone「設定 → 郵件 → 帳戶 → 新增帳戶 → Microsoft Exchange」，郵箱填 QQ 郵箱地址，密碼填<b>授權碼</b>（不是 QQ 密碼），伺服器填 ex.qq.com。用“其他(IMAP)”方式新增的郵箱最長 15 分鐘才收一次信，會慢到超時。</p>
                           <p className="rb-hint"><b>白名單</b>：QQ 郵箱在「設定 → 反垃圾 → 設定郵件地址白名單」添加發件人；iCloud 把發件人存入“通訊錄”，或在“垃圾郵件”資料夾裡把誤判的信標記為“非垃圾郵件”。</p>
                         </div>
                       </details>
@@ -1670,7 +1670,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         <p className="rb-hint">高階模式：直接編輯 JSON Schema。
                           <button type="button" className="rb-link" onClick={() => {
                             const rows = parseShortcutParamRows(editingShortcut.parameterSchema);
-                            if (rows === null) { onNotice?.("當前 JSON 結構較複雜，無法轉為簡易清單"); return; }
+                            if (rows === null) { onNotice?.("目前 JSON 結構較複雜，無法轉為簡易清單"); return; }
                             setParamRows(rows);
                             setParamAdvanced(false);
                           }}>返回簡易模式</button>
@@ -2002,7 +2002,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
               {screenWizStep === 1 ? (
                 <div className="rb-wiz-page">
-                  <p className="rb-wiz-intro">螢幕速聊會把當前螢幕交給角色，TA 的回覆以系統彈窗直接出現，還能在彈窗裡繼續聊，全程不用開啟小手機。</p>
+                  <p className="rb-wiz-intro">螢幕速聊會把目前螢幕交給角色，TA 的回覆以系統彈窗直接出現，還能在彈窗裡繼續聊，全程不用開啟小手機。</p>
                   {personalScreenChatReady ? (
                     <div className="rb-wiz-ok">✓ 最新版個人雲已連線，這一步自動完成</div>
                   ) : (
@@ -2011,7 +2011,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                       <p className="rb-help">前往「設定 → 雲服務部署」{personalPushActive ? "重新部署最新版個人雲" : "完成個人雲部署"}，螢幕速聊介面會隨部署一起建立。</p>
                     </>
                   )}
-                  <p className="rb-hint">截圖只用於當前一次 AI 生成，不儲存到 Supabase；雲端僅暫存尚未同步回小手機的文字訊息。</p>
+                  <p className="rb-hint">截圖只用於目前一次 AI 生成，不儲存到 Supabase；雲端僅暫存尚未同步回小手機的文字訊息。</p>
                 </div>
               ) : null}
 

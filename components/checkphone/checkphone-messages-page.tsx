@@ -187,7 +187,7 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
                 className="cp-cyber-btn"
                 onClick={handleRefresh}
                 disabled={loading}
-                aria-label="Refresh"
+                aria-label="重新整理"
               >
                 <RefreshCw size={16} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
               </button>
@@ -314,7 +314,7 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空資訊內容？"
-          message="確認後會清空當前資訊快取。之後重新重新整理時，不會再帶入舊資訊內容。"
+          message="確認後會清空目前資訊快取。之後重新重新整理時，不會再帶入舊資訊內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

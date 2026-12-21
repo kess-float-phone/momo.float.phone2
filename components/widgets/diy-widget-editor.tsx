@@ -277,7 +277,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
                        <button className="text-xs font-bold text-red-500 bg-red-50/80 w-fit px-4 py-2 rounded-lg ml-auto hover:bg-red-100 hover:shadow-sm transition-all" onClick={() => {
                          setSlots(slots.filter(s => s.id !== activeSlotId));
                          setActiveSlotId(null);
-                       }}>刪除當前槽位</button>
+                       }}>刪除目前槽位</button>
                      </div>
                    );
                  })() : (

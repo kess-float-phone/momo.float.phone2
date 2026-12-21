@@ -135,11 +135,11 @@ function ProfileSettingsSliderItem({
 }
 
 function readBrowserNotificationPermissionHint(): string {
-    if (typeof window === "undefined") return "當前瀏覽器許可權：未知（服務端渲染）";
-    if (!("Notification" in window)) return "當前瀏覽器許可權：不支援 Notification API";
+    if (typeof window === "undefined") return "目前瀏覽器許可權：未知（服務端渲染）";
+    if (!("Notification" in window)) return "目前瀏覽器許可權：不支援 Notification API";
     const permission = Notification.permission;
-    const secureHint = window.isSecureContext ? "" : "；當前不是 HTTPS/安全上下文";
-    const originHint = `當前站點：${window.location.origin}`;
+    const secureHint = window.isSecureContext ? "" : "；目前不是 HTTPS/安全上下文";
+    const originHint = `目前站點：${window.location.origin}`;
     if (permission === "granted") return `${originHint}；瀏覽器許可權：已允許（granted）${secureHint}`;
     if (permission === "denied") return `${originHint}；瀏覽器許可權：已拒絕（denied）${secureHint}`;
     return `${originHint}；瀏覽器許可權：未授權（default）${secureHint}`;
@@ -476,7 +476,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             <Satellite size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
                                 <span className="ts-14 font-semibold text-[var(--c-text-title)]">離線推送與定時訊息</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">關掉後臺也能收到推送、安靜時段、定時主動訊息</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">關掉後台也能收到推送、安靜時段、定時主動訊息</span>
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
@@ -514,8 +514,8 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                         <div className="flex items-center gap-3 py-3 w-full">
                             <Bell size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">瀏覽器後臺通知</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">{notifHint || "允許網頁在後臺時彈出新訊息橫幅提醒"}</span>
+                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">瀏覽器後台通知</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">{notifHint || "允許網頁在後台時彈出新訊息橫幅提醒"}</span>
                             </div>
                             <Toggle checked={notifEnabled} disabled={notifChecking} onChange={handleNotificationToggle} />
                         </div>
@@ -740,7 +740,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
 
     return (
         <PageShell
-            title="後臺記錄"
+            title="後台記錄"
             onBack={onBack}
             className="absolute inset-0 z-[100]"
             rightAction={logs.length > 0 ? (
@@ -803,7 +803,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
 
                         {visibleLogs.length === 0 ? (
                             <div className="ui-empty">
-                                <span className="menu-desc">當前來源過濾下沒有呼叫記錄</span>
+                                <span className="menu-desc">目前來源過濾下沒有呼叫記錄</span>
                             </div>
                         ) : (
                         <div className="flex flex-col gap-3">
@@ -1313,7 +1313,7 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
     const handleOfflinePushTest = async () => {
         if (offlinePushBusy) return;
         setOfflinePushBusy(true);
-        setOfflinePushHint("已安排測試推送：現在就殺掉後臺，約 6 秒後送達。");
+        setOfflinePushHint("已安排測試推送：現在就殺掉後台，約 6 秒後送達。");
         try {
             const result = await sendTestOfflinePush();
             if (!result.ok) setOfflinePushHint(result.error || "傳送失敗。");
@@ -1471,7 +1471,7 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                 <ProfileSettingsIcon icon={Satellite} color={BINDING_ACCENTS.api} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">離線推送</span>
-                                    <span className="menu-desc">關掉後臺後仍由系統推送通知（本裝置）</span>
+                                    <span className="menu-desc">關掉後台後仍由系統推送通知（本裝置）</span>
                                 </div>
                                 <div className="menu-right flex items-center gap-2">
                                     {(offlinePushState === "on" || isShellApp) && (
@@ -1521,7 +1521,7 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                         <p className="menu-group-desc mx-2">
                             {offlinePushHint || (isShellApp
                                 ? "App 版自帶推送通道，已自動接管離線推送；保持系統通知許可權開啟即可，可點「測試」驗證。"
-                                : offlinePushState === "unsupported" ? "當前環境不支援。iOS 請先新增到主螢幕，從主螢幕開啟後再開啟。" : "")}
+                                : offlinePushState === "unsupported" ? "目前環境不支援。iOS 請先新增到主螢幕，從主螢幕開啟後再開啟。" : "")}
                         </p>
                     </>
                 )}
@@ -1621,7 +1621,7 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                 <p className="menu-group-desc mx-2">
                     {tmHint || (tmMode === "idle"
                         ? `你長時間不發訊息時 TA 會主動來找你；不回覆最多連發 ${IDLE_RECONNECT_MAX_CONSECUTIVE} 次，回覆後重新開始計。每個角色一條規則。`
-                        : "每個角色同時僅保留一條，新建會替換舊的。關掉後臺由服務端接管生成並推送（需開啟離線推送）。")}
+                        : "每個角色同時僅保留一條，新建會替換舊的。關掉後台由服務端接管生成並推送（需開啟離線推送）。")}
                 </p>
 
                 {(timedSchedules.length > 0 || idleRules.length > 0) && (

@@ -629,7 +629,7 @@ function QaSettingsSheet({ onClose, onNotice }: { onClose: () => void; onNotice?
         <div className="qa-settings-hint">
           上下文滿 100% 時自動壓縮成摘要並重新累計。中文約 1 字元 ≈ 1 token；預設 {QA_DEFAULT_CONTEXT_BUDGET_CHARS.toLocaleString()}，小上下文（32k）模型建議 30000–50000。
         </div>
-        <div className="qa-settings-hint">當前會話已用 {usedChars.toLocaleString()} 字元（約 {pct}%）。</div>
+        <div className="qa-settings-hint">目前會話已用 {usedChars.toLocaleString()} 字元（約 {pct}%）。</div>
         <label className="qa-settings-field">
           <span>單頁讀取字元數</span>
           <input

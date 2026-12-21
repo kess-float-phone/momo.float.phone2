@@ -537,7 +537,7 @@ const STRUCTURE_ROWS: { section: string; from: string; kind?: string }[] = [
     { section: "# 扮演總綱", from: "基底（疊多件時每件一個 ##，標題取材料名）", kind: "base" },
     { section: "# 角色資料", from: "角色卡。分框填寫時每個框一個 ##：角色名 / 基礎資訊 / 性格 / 外貌 / 背景；一框式時 ## 角色名 + 「角色資料」框的原文", kind: "character" },
     { section: "# 使用者資料", from: "面具，每個框一個 ##：名字 / 使用者人設（寫了才有這一段）", kind: "persona" },
-    { section: "# 世界與劇情", from: "角色卡。分框填寫時每個框一個 ##：世界觀 / 對{{user}}的初始認知 / 關係與身份 / 當前劇情 / 附加設定；一框式時是「世界與劇情」框的原文", kind: "character" },
+    { section: "# 世界與劇情", from: "角色卡。分框填寫時每個框一個 ##：世界觀 / 對{{user}}的初始認知 / 關係與身份 / 目前劇情 / 附加設定；一框式時是「世界與劇情」框的原文", kind: "character" },
     { section: "# 文風", from: "風味（疊多件時每件一個 ##，標題取材料名）", kind: "flavor" },
     { section: "# 正文輸出要求", from: "兩個 ##：內建的正文標記規則（在前）+ 杯型內容（在後）", kind: "glass" },
     { section: "# 狀態列", from: "格式說明在前，小票的「輸出契約」是一個 ##，殼為 [狀態列]...[/狀態列]", kind: "ticket" },

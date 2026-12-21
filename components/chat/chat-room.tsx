@@ -7103,7 +7103,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         <div className="flex items-center justify-between gap-3">
                             <div className="flex flex-col gap-1">
                                 <span className="menu-label">{editingSystemInstruction ? "編輯系統指令" : "編輯訊息"}</span>
-                                <span className="menu-desc !mt-0">{editingSystemInstruction ? "儲存後會按當前位置更新後續上下文" : "儲存後會同步更新聊天記錄和後續上下文"}</span>
+                                <span className="menu-desc !mt-0">{editingSystemInstruction ? "儲存後會按目前位置更新後續上下文" : "儲存後會同步更新聊天記錄和後續上下文"}</span>
                             </div>
                             <button
                                 onClick={() => { setEditingMessageId(null); setEditingContent(""); }}

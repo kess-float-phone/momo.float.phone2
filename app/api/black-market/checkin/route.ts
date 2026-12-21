@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     }
     const wallet = await checkInBlackMarketCloud(account);
     return NextResponse.json({ ok: true, wallet });

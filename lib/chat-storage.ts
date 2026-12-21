@@ -1188,10 +1188,33 @@ function normalizeLegacyTextToolHistory(messages: ChatMessage[]): {
     };
 }
 
+// 一次掃過全部訊息、按會話分組（保留原陣列順序），再各自排序取最後一條可預覽訊息。
+// 結果與逐會話呼叫 getLastVisibleSessionMessage 完全相同，但不再是「會話數 × 訊息數」。
+function buildLastVisibleMessageMap(): Map<string, ChatMessage> {
+    const groups = new Map<string, ChatMessage[]>();
+    for (const msg of _loadAllMessages()) {
+        const list = groups.get(msg.sessionId);
+        if (list) list.push(msg);
+        else groups.set(msg.sessionId, [msg]);
+    }
+    const result = new Map<string, ChatMessage>();
+    for (const [sessionId, list] of groups) {
+        list.sort(compareChatMessages);
+        for (let i = list.length - 1; i >= 0; i -= 1) {
+            if (isSessionPreviewCandidate(list[i])) {
+                result.set(sessionId, list[i]);
+                break;
+            }
+        }
+    }
+    return result;
+}
+
 function refreshSessionPreviewMetadata(sessions: ChatSession[]): NormalizedList<ChatSession> {
     let changed = false;
+    const lastVisible = buildLastVisibleMessageMap();
     const items = sessions.map(session => {
-        const lastMsg = getLastVisibleSessionMessage(session.id);
+        const lastMsg = lastVisible.get(session.id) || null;
         const nextLastMessageId = lastMsg?.id;
         const nextPreview = lastMsg ? getChatMessagePreview(lastMsg) : "";
         const nextUpdatedAt = lastMsg?.createdAt || session.updatedAt;

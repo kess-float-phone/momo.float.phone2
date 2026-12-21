@@ -797,7 +797,7 @@ export function CheckPhoneDouyinPage({
       {!payload && (
         <>
           <header className="cp-douyin-appbar">
-            <button type="button" className="cp-float-back" onClick={onBack} aria-label="Back">
+            <button type="button" className="cp-float-back" onClick={onBack} aria-label="返回">
               <ChevronLeft size={22} strokeWidth={2.5} />
             </button>
             <div className="cp-douyin-header-stack">
@@ -805,7 +805,7 @@ export function CheckPhoneDouyinPage({
               <div className="cp-douyin-header-subtitle">作品、收藏與喜歡</div>
             </div>
             <div className="cp-appbar-actions">
-              <button type="button" className="cp-float-refresh" onClick={handleRefresh} disabled={loading} aria-label="Refresh">
+              <button type="button" className="cp-float-refresh" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
                 <RefreshCw size={18} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
               </button>
               <button type="button" className="cp-float-clear" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear douyin snapshot">
@@ -855,7 +855,7 @@ export function CheckPhoneDouyinPage({
             <button
               type="button"
               onClick={onBack}
-              aria-label="Back"
+              aria-label="返回"
               style={{
                 width: "38px",
                 height: "38px",
@@ -883,7 +883,7 @@ export function CheckPhoneDouyinPage({
                 type="button"
                 onClick={handleRefresh}
                 disabled={loading}
-                aria-label="Refresh"
+                aria-label="重新整理"
                 style={{
                   width: "38px",
                   height: "38px",
@@ -1437,7 +1437,7 @@ export function CheckPhoneDouyinPage({
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空抖音內容？"
-          message="確認後會清空當前抖音快取。之後重新重新整理時，不會再帶入舊抖音內容。"
+          message="確認後會清空目前抖音快取。之後重新重新整理時，不會再帶入舊抖音內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

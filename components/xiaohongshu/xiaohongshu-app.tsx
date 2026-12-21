@@ -3484,7 +3484,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
             <p>
               {pendingFeedAction === "refresh"
                 ? "將生成一批新的首頁與影片內容，已有內容會保留，舊內容不會回傳給本次生成鏈路。"
-                : "將清空首頁推薦、附近和影片頁當前可見內容；訊息、私信、使用者主頁和互動記錄會保留。"}
+                : "將清空首頁推薦、附近和影片頁目前可見內容；訊息、私信、使用者主頁和互動記錄會保留。"}
             </p>
             <div className="xhs-confirm-actions">
               <button type="button" onClick={() => setPendingFeedAction(null)}>取消</button>

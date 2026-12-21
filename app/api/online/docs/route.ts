@@ -68,17 +68,17 @@ function parseData(value: unknown): { ok: true; data: Record<string, unknown> } 
 export async function POST(request: NextRequest) {
   try {
     if (isSelfHostedModeEnabled()) {
-      return NextResponse.json({ ok: false, error: "雲端共享資料需要賬號系統（聯機模式），單機模式暫不支援。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "雲端共享資料需要帳號系統（聯機模式），單機模式暫不支援。" }, { status: 400 });
     }
     if (!getSupabaseServerConfig()) {
       return NextResponse.json({ ok: false, error: "服務端未配置 Supabase。" }, { status: 503 });
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "請先登入賬號再使用聯機功能。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入帳號再使用聯機功能。" }, { status: 401 });
     }
     if (account.status === "disabled") {
-      return NextResponse.json({ ok: false, error: "當前賬號已被停用。" }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "目前帳號已被停用。" }, { status: 403 });
     }
 
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       );
       if (!countCheck.ok) return NextResponse.json({ ok: false, error: countCheck.error }, { status: 500 });
       if (countCheck.data.length >= MAX_DOCS_PER_OWNER) {
-        return NextResponse.json({ ok: false, error: `每個賬號在本 APP 最多儲存 ${MAX_DOCS_PER_OWNER} 條雲端資料，請先清理。` }, { status: 429 });
+        return NextResponse.json({ ok: false, error: `每個帳號在本 APP 最多儲存 ${MAX_DOCS_PER_OWNER} 條雲端資料，請先清理。` }, { status: 429 });
       }
       const sortKeyRaw = Number(body.sortKey);
       const row = {

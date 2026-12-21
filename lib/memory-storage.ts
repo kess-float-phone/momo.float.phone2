@@ -63,16 +63,19 @@ function runRequest<T>(req: IDBRequest<T>): Promise<T> {
 
 // ── Long-term Entry CRUD ──
 
-export async function saveMemoryEntry(entry: MemoryEntry): Promise<void> {
+/** 寫入一條記憶。資料庫打不開時回傳 false（不丟錯，舊呼叫端照舊），寫入失敗或交易中止會丟錯。 */
+export async function saveMemoryEntry(entry: MemoryEntry): Promise<boolean> {
     const db = await openDb();
-    if (!db) return;
+    if (!db) return false;
     try {
         const tx = db.transaction(STORE_NAME, "readwrite");
         tx.objectStore(STORE_NAME).put(entry);
         await new Promise<void>((res, rej) => {
             tx.oncomplete = () => res();
             tx.onerror = () => rej(tx.error);
+            tx.onabort = () => rej(tx.error ?? new Error("記憶寫入被中止"));
         });
+        return true;
     } finally {
         db.close();
     }

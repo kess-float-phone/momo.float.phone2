@@ -353,7 +353,7 @@ export function RoomView({
                         </div>
                         <div className="dw-confirm-msg">
                             {confirmAction === "regen"
-                                ? `將為「${room.name}」重新生成一張房間圖\n並替換當前圖片`
+                                ? `將為「${room.name}」重新生成一張房間圖\n並替換目前圖片`
                                 : imageEnabled
                                     ? "關閉後房間將顯示氛圍底圖\n已生成的圖片會保留"
                                     : "開啟後會自動為沒有圖的房間生成圖片"}

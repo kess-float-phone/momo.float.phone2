@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   try {
     if (!getSupabaseServerConfig()) return notConfigured();
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     return NextResponse.json({ ok: true, ...(await getShortcutEmailStatus(account.id)) });
   } catch (err) {
     return NextResponse.json({ ok: false, error: formatSupabaseRestError(err) }, { status: 500 });
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   try {
     if (!getSupabaseServerConfig()) return notConfigured();
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
     const verificationExpiresAt = await beginShortcutEmailVerification(account.id, body.recipient);
     return NextResponse.json({ ok: true, verificationExpiresAt });
@@ -44,7 +44,7 @@ export async function PATCH(request: Request) {
   try {
     if (!getSupabaseServerConfig()) return notConfigured();
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
     const recipient = await confirmShortcutEmailVerification(account.id, body.code);
     return NextResponse.json({ ok: true, recipient, verified: true });
@@ -59,7 +59,7 @@ export async function DELETE(request: Request) {
   try {
     if (!getSupabaseServerConfig()) return notConfigured();
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     await removeShortcutEmailVerification(account.id);
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -129,7 +129,7 @@ export function CheckPhoneNotesPage({
           <button
             type="button"
             onClick={onBack}
-            aria-label="Back"
+            aria-label="返回"
             style={{
               background: "#fff",
               border: "1px solid #e0e0e0",
@@ -151,7 +151,7 @@ export function CheckPhoneNotesPage({
               type="button"
               onClick={handleRefresh}
               disabled={loading}
-              aria-label="Refresh"
+              aria-label="重新整理"
               style={{
                 background: "#fae389",
                 color: "#111",
@@ -444,7 +444,7 @@ export function CheckPhoneNotesPage({
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空備忘錄內容？"
-          message="確認後會清空當前備忘錄快取。之後重新重新整理時，不會再帶入舊備忘錄內容。"
+          message="確認後會清空目前備忘錄快取。之後重新重新整理時，不會再帶入舊備忘錄內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

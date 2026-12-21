@@ -46,6 +46,7 @@ import { loadMemoryConfig, loadMemoryEntriesByType, saveMemoryEntry } from "./me
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import type { MemoryEntry } from "./memory-types";
+import { isMemoryCategory } from "./memory-types";
 import { prepareShortTermContext } from "./short-term-assembler";
 import {
   createWorldBook,
@@ -2189,13 +2190,15 @@ export async function addCustomAppMemory(app: InstalledCustomApp, record: Record
   if (!characterId || !content) throw new Error("memory.add 需要 characterId 和 content。");
   const now = new Date().toISOString();
   const importance = Math.max(0, Math.min(1, Number(record.importance ?? 0.6) || 0.6));
-  await saveMemoryEntry({
+  const category = isMemoryCategory(record.category) ? record.category : undefined;
+  const saved = await saveMemoryEntry({
     id: `custom_app_${app.id}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
     characterId,
     sourceApp: "chat",
     type: record.type === "core" ? "core" : "long_term",
     content,
     importance,
+    ...(category ? { category } : {}),
     createdAt: now,
     updatedAt: now,
     metadata: {
@@ -2205,6 +2208,7 @@ export async function addCustomAppMemory(app: InstalledCustomApp, record: Record
       reason: cleanText(record.reason, 300) || undefined,
     },
   });
+  if (!saved) throw new Error("記憶資料庫打不開，這條記憶沒有寫入。");
   return true;
 }
 

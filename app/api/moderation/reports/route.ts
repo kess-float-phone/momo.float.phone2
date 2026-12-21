@@ -151,7 +151,7 @@ async function resolveReport(reportId: string, resolution: string, actorLabel: s
 export async function POST(request: NextRequest) {
   try {
     if (isSelfHostedModeEnabled()) {
-      return NextResponse.json({ ok: false, error: "內容管理需要賬號系統（聯機模式），單機模式暫不支援。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "內容管理需要帳號系統（聯機模式），單機模式暫不支援。" }, { status: 400 });
     }
     if (!getSupabaseServerConfig()) {
       return NextResponse.json({ ok: false, error: "服務端未配置 Supabase。" }, { status: 503 });
@@ -170,8 +170,8 @@ export async function POST(request: NextRequest) {
     // ── 任意登入使用者：提交舉報 ──
     if (action === "submit") {
       const account = await getCurrentAccount(request);
-      if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
-      if (account.status === "disabled") return NextResponse.json({ ok: false, error: "當前賬號已被停用。" }, { status: 403 });
+      if (!account) return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
+      if (account.status === "disabled") return NextResponse.json({ ok: false, error: "目前帳號已被停用。" }, { status: 403 });
 
       const contentType = String(body.contentType ?? "").trim();
       const contentId = String(body.contentId ?? "").trim();
@@ -296,7 +296,7 @@ export async function POST(request: NextRequest) {
         `app_users?id=eq.${encodeSupabaseFilter(userId)}&select=role&limit=1`,
       ).catch(() => null);
       if (action === "banUser" && target?.ok && target.data[0]?.role === "admin") {
-        return NextResponse.json({ ok: false, error: "不能封禁管理員賬號。" }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "不能封禁管理員帳號。" }, { status: 400 });
       }
       const updated = await supabaseRestFetch<{ id: string }[]>(
         `app_users?id=eq.${encodeSupabaseFilter(userId)}&select=id`,

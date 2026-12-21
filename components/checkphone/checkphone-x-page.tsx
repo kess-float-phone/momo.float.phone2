@@ -306,7 +306,7 @@ export function CheckPhoneXPage({ character, onBack }: CheckPhoneXPageProps) {
     <div className="cp-x-module">
       {!payload && (
         <header className="cp-x-appbar cp-x-appbar--empty">
-          <button type="button" className="cp-x-icon-button" onClick={onBack} aria-label="Back">
+          <button type="button" className="cp-x-icon-button" onClick={onBack} aria-label="返回">
             <ChevronLeft size={23} strokeWidth={2.4} />
           </button>
           <div className="cp-x-header-stack">
@@ -357,7 +357,7 @@ export function CheckPhoneXPage({ character, onBack }: CheckPhoneXPageProps) {
         {payload && (
           <div className="cp-x-home-screen">
             <div className="cp-x-profile-nav">
-              <button type="button" className="cp-x-glass-button" onClick={onBack} aria-label="Back">
+              <button type="button" className="cp-x-glass-button" onClick={onBack} aria-label="返回">
                 <ChevronLeft size={21} strokeWidth={2.4} />
                 </button>
                 <div className="cp-x-action-cluster">

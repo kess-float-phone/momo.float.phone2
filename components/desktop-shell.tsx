@@ -1,5 +1,6 @@
 "use client";
 
+import { useMinuteClock, useVisibleInterval } from "@/lib/use-visible-timer";
 import { Component, memo, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 
 import { updateStatusBarTone } from "@/lib/bg-tone";
@@ -607,18 +608,12 @@ function sanitizeDesktopFolders(
 }
 
 function StatusClock() {
-  const [label, setLabel] = useState("--:--");
-
-  useEffect(() => {
-    const update = () => {
-      setLabel(
-        new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false })
-      );
-    };
-    update();
-    const timer = window.setInterval(update, 10000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const now = useMinuteClock();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const label = mounted
+    ? now.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false })
+    : "--:--";
 
   return <span className="status-time">{label}</span>;
 }
@@ -1746,25 +1741,20 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     return () => window.removeEventListener(REALITY_BRIDGE_DATA_EVENT, handleBridgeDataEvent);
   }, [activeApp, customApps]);
 
-  useEffect(() => {
-    let canceled = false;
-    const runTasks = () => {
-      if (canceled) return;
-      void runDueCustomAppTasks(setNotice).then(count => {
-        if (count > 0) setCustomAppBadges(loadCustomAppBadges());
-      }).catch(error => {
-        console.warn("[CustomAppTasks] failed", error);
-      });
-    };
-    runTasks();
-    const timer = window.setInterval(runTasks, 30_000);
-    window.addEventListener("focus", runTasks);
-    return () => {
-      canceled = true;
-      window.clearInterval(timer);
-      window.removeEventListener("focus", runTasks);
-    };
+  const runCustomAppTasks = useCallback(() => {
+    void runDueCustomAppTasks(setNotice).then(count => {
+      if (count > 0) setCustomAppBadges(loadCustomAppBadges());
+    }).catch(error => {
+      console.warn("[CustomAppTasks] failed", error);
+    });
   }, []);
+  useEffect(() => {
+    runCustomAppTasks();
+    window.addEventListener("focus", runCustomAppTasks);
+    return () => window.removeEventListener("focus", runCustomAppTasks);
+  }, [runCustomAppTasks]);
+  // 背景暫停、回前景補跑一次（到期的任務會在回來時一起處理）
+  useVisibleInterval(runCustomAppTasks, 30_000);
 
   // Listen for music custom CSS changes from music app
   useEffect(() => {
@@ -3881,7 +3871,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     const shouldKeepMounted = isBusy ?? xiaohongshuBusy;
     setActiveApp(null);
     if (shouldKeepMounted) {
-      setNotice("小紅書正在後臺生成，完成後會自動更新。");
+      setNotice("小紅書正在後台生成，完成後會自動更新。");
       return;
     }
     setXiaohongshuBusy(false);
@@ -3892,7 +3882,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     const shouldKeepMounted = isBusy ?? shoppingBusy;
     setActiveApp(null);
     if (shouldKeepMounted) {
-      setNotice("購物正在後臺生成，完成後會自動更新。");
+      setNotice("購物正在後台生成，完成後會自動更新。");
       return;
     }
     setShoppingBusy(false);
@@ -4246,7 +4236,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                     </div>
                     <div className="modal-body" data-ui="modal-body">
                       <p>
-                        「{customAppUpdatePrompt.app.name}」當前為 v{customAppUpdatePrompt.app.version}，
+                        「{customAppUpdatePrompt.app.name}」目前為 v{customAppUpdatePrompt.app.version}，
                         市場版本為 v{customAppUpdatePrompt.item.version}。是否立即更新？
                       </p>
                       {customAppUpdatePrompt.item.changelog?.trim() ? (
@@ -4899,7 +4889,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                 }
                               }
                             }
-                            if (!placed) setNotice("當前頁面沒有足夠空間");
+                            if (!placed) setNotice("目前頁面沒有足夠空間");
                             setShowWidgetPicker(false);
                           }}
                         >
@@ -4938,7 +4928,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                 }
                               }
                             }
-                            if (!placed) setNotice("當前頁面沒有足夠空間");
+                            if (!placed) setNotice("目前頁面沒有足夠空間");
                             setShowWidgetPicker(false);
                           }}
                         >

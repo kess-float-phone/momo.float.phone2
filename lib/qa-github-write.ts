@@ -32,6 +32,8 @@ export type QaCommitFile = { path: string; content: string };
 export type QaCommitResult = {
     sha: string;
     branch: string;
+    /** 原本要寫預設分支、被改到新工作分支時為 true */
+    redirectedFromDefault?: boolean;
     parentSha: string;
     htmlUrl: string;
     fileCount: number;
@@ -102,16 +104,26 @@ export async function commitQaFiles(
 ): Promise<QaCommitResult> {
     const deletes = (input.deletes ?? []).map((p) => p.replace(/^\/+/, "")).filter(Boolean);
     if (!input.files.length && !deletes.length) throw new Error("沒有要提交的檔案。");
-    const branch = input.branch || (await resolveBranch(config, signal));
     const base = `/repos/${config.owner}/${config.repo}`;
+    let branch = input.branch || (await resolveBranch(config, signal));
+    // 預設分支（Float 的 main）一更新就會上正式站：工坊一律不直接寫進去，
+    // 改提交到新的工作分支，之後走 PR 合併。
+    const repoInfo = await ghJson<{ default_branch: string }>(config, base, { method: "GET" }, signal);
+    const defaultBranch = repoInfo.default_branch || "main";
+    let redirected = false;
+    if (branch === defaultBranch) {
+        const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+        branch = `workshop/${stamp}`;
+        redirected = true;
+    }
 
     let parentSha: string;
     try {
         parentSha = await getRef(config, branch, signal);
     } catch (error) {
-        if (!isMissingRefError(error) || !input.branch) throw error;
+        if (!isMissingRefError(error) || (!input.branch && !redirected)) throw error;
         // 指定的目標分支不存在：從配置分支/預設分支自動建立
-        parentSha = (await createQaBranch(config, { name: branch }, signal)).sha;
+        parentSha = (await createQaBranch(config, { name: branch, from: redirected ? defaultBranch : undefined }, signal)).sha;
     }
     const parentCommit = await ghJson<{ tree: { sha: string } }>(config, `${base}/git/commits/${parentSha}`, { method: "GET" }, signal);
 
@@ -154,6 +166,7 @@ export async function commitQaFiles(
     return {
         sha: commit.sha,
         branch,
+        redirectedFromDefault: redirected,
         parentSha,
         htmlUrl: commit.html_url || `https://github.com/${config.owner}/${config.repo}/commit/${commit.sha}`,
         fileCount: input.files.length + deletes.length,

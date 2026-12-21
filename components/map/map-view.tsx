@@ -944,7 +944,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
   // ── Handle event exit — send as player action so DM knows ──
   const handleEventExit = useCallback(async () => {
     const playerName = userIdentity?.name || "你";
-    const exitMsg: StreamMessage = { id: mkId(), type: "narration", text: `${playerName}：決定離開，不再繼續當前事件。` };
+    const exitMsg: StreamMessage = { id: mkId(), type: "narration", text: `${playerName}：決定離開，不再繼續目前事件。` };
     pushMessages(exitMsg);
     streamRef.current = [...streamRef.current, exitMsg];
     setCurrentChoices(null);
@@ -2239,7 +2239,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
                   <span style={{ minWidth: 0 }}>
                     <span style={{ display: "block", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 700, lineHeight: 1.25 }}>退出事件</span>
                     <span style={{ display: "block", marginTop: 4, fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", lineHeight: 1.45 }}>
-                      離開當前事件，回到探索狀態。
+                      離開目前事件，回到探索狀態。
                     </span>
                   </span>
                 </button>
@@ -2597,7 +2597,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
         };
 
         const debugFilterTabs = [
-          { label: "當前輪", val: "current" },
+          { label: "目前輪", val: "current" },
           { label: "DM", val: "dm" },
           { label: "角色", val: "char" },
           { label: "全部", val: "all" },
@@ -2722,7 +2722,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
               <div style={{ flex: 1, overflow: "auto", padding: "14px 14px 18px" }}>
                 {filteredLog.length === 0 ? (
                   <div style={{ color: "var(--c-adv-text-muted)", fontSize: "calc(13px*var(--app-text-scale,1))", textAlign: "center", padding: "64px 18px" }}>
-                    {debugLog.length === 0 ? "當前頁面暫無 LLM 互動記錄；觸發事件或繼續行動後會顯示。" : "此分類暫無記錄"}
+                    {debugLog.length === 0 ? "目前頁面暫無 LLM 互動記錄；觸發事件或繼續行動後會顯示。" : "此分類暫無記錄"}
                   </div>
                 ) : filteredLog.map((log, i) => {
                   const char = isChar(log.type);

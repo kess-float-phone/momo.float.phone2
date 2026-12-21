@@ -1715,7 +1715,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="中文翻譯" onClick={event => event.stopPropagation()}>
             <div className="cp-shopping-translation-head">
               <span>中文翻譯</span>
-              <button type="button" onClick={() => setTranslationPreview(null)}>Close</button>
+              <button type="button" onClick={() => setTranslationPreview(null)}>關閉</button>
             </div>
             <p className="cp-shopping-translation-original">{translationPreview.original}</p>
             <div className="cp-shopping-translation-divider" />
@@ -1750,7 +1750,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="購物提示詞" onClick={event => event.stopPropagation()} style={{ maxHeight: "74vh" }}>
             <div className="cp-shopping-translation-head">
               <span>購物設定</span>
-              <button type="button" onClick={() => setPromptOpen(false)}>Close</button>
+              <button type="button" onClick={() => setPromptOpen(false)}>關閉</button>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "12px" }}>
               {([
@@ -1872,7 +1872,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <button type="button" onClick={() => {
                 setConfirmCheckoutOpen(false);
                 setPaymentError(null);
-              }}>Close</button>
+              }}>關閉</button>
             </div>
 
             <div style={{ background: "#fff7ed", border: "1px solid rgba(255,107,0,0.14)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
@@ -1976,7 +1976,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <button type="button" onClick={() => {
                 setPaymentRequestOpen(false);
                 setPaymentRequestError(null);
-              }}>Close</button>
+              }}>關閉</button>
             </div>
 
             <div style={{ background: "#fff7ed", border: "1px solid rgba(255,107,0,0.14)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexShrink: 0 }}>

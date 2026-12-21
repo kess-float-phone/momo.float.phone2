@@ -904,7 +904,7 @@ function DiaryEntryFontPanel({
         <header>
           <div>
             <h2>日記字型</h2>
-            <p>{hasCustomFont ? "已使用自定義字型" : "當前使用預設手寫字型"}</p>
+            <p>{hasCustomFont ? "已使用自定義字型" : "目前使用預設手寫字型"}</p>
           </div>
           <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="關閉">
             <X size={18} />

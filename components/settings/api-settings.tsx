@@ -448,7 +448,7 @@ export function ApiSettings() {
                                         >
                                             <span className="menu-label font-medium">啟用原生工具呼叫</span>
                                             <span className="menu-desc whitespace-normal break-words leading-[1.45]">
-                                                開啟後自動選擇該服務商可用的原生工具格式（當前：{getNativeToolProtocolLabel(config)}）；關閉後使用文本動作協議。
+                                                開啟後自動選擇該服務商可用的原生工具格式（目前：{getNativeToolProtocolLabel(config)}）；關閉後使用文本動作協議。
                                             </span>
                                             <span style={{ position: "absolute", top: 0, bottom: 0, right: 16, display: "flex", alignItems: "center" }}>
                                                 <Toggle

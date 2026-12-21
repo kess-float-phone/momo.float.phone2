@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     const config = getSupabaseServerConfig();
     if (!config) return NextResponse.json({ ok: false, error: "missing_supabase_env" }, { status: 503 });
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
 
     const formData = await request.formData();
     const file = formData.get("file");

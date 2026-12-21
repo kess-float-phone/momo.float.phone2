@@ -1,5 +1,6 @@
 "use client";
 
+import { useVisibleInterval } from "@/lib/use-visible-timer";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
@@ -476,9 +477,12 @@ function BlackMarketTerminalClock() {
       setTime(`${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`);
     };
     tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
   }, []);
+  useVisibleInterval(() => {
+    const date = new Date();
+    const pad = (value: number) => String(value).padStart(2, "0");
+    setTime(`${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`);
+  }, 1000);
   return <>{time}</>;
 }
 
@@ -700,7 +704,7 @@ function createStarterOpeningHtml(title = "自定義夜間檔案", codeName = "C
     <div class="label">${codeName} // OPENING CANVAS</div>
     <h1>${title}</h1>
     <p>在這裡寫 {{user}} 點選“啟封檔案”後看到的開場劇情、按鈕、動畫和互動。
-可以使用 {{char}} 和 {{user}} 宏；真正啟封時會替換為當前角色和繫結使用者人設名。</p>
+可以使用 {{char}} 和 {{user}} 宏；真正啟封時會替換為目前角色和繫結使用者人設名。</p>
     <button onclick="Theater.startScene({custom:true})">啟封劇情</button>
   </main>
   <script>
@@ -1227,8 +1231,8 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
       return {
         code: "RETURN_TO_MARKET",
         title: "返回黑市？",
-        body: "將關閉當前小劇場視窗，未結束的小劇場會話會保留，之後可從暗櫃繼續。",
-        hint: "不會寫入短期記憶，也不會刪除當前進度。",
+        body: "將關閉目前小劇場視窗，未結束的小劇場會話會保留，之後可從暗櫃繼續。",
+        hint: "不會寫入短期記憶，也不會刪除目前進度。",
         confirmLabel: "確認返回",
       };
     }
@@ -1236,8 +1240,8 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
       return {
         code: "SAVE_FOR_LATER",
         title: "稍後繼續？",
-        body: "將暫存當前小劇場並返回黑市，之後可從暗櫃重新進入繼續。",
-        hint: "當前對話記錄會保留在本地小劇場會話中。",
+        body: "將暫存目前小劇場並返回黑市，之後可從暗櫃重新進入繼續。",
+        hint: "目前對話記錄會保留在本地小劇場會話中。",
         confirmLabel: "確認暫存",
       };
     }
@@ -1245,8 +1249,8 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
       return {
         code: "RESTART_SCENE",
         title: "重新開始？",
-        body: "這會丟棄當前未結束的小劇場會話，並重新載入開場。",
-        hint: "已經寫入短期記憶的總結不會被刪除；當前未總結的劇情會被清空。",
+        body: "這會丟棄目前未結束的小劇場會話，並重新載入開場。",
+        hint: "已經寫入短期記憶的總結不會被刪除；目前未總結的劇情會被清空。",
         confirmLabel: "確認重開",
         danger: true,
       };
@@ -1254,7 +1258,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     return {
       code: "WRITE_MEMORY",
       title: "結束並寫入記憶？",
-      body: "將根據當前小劇場記錄生成總結，並寫入該角色的短期記憶。",
+      body: "將根據目前小劇場記錄生成總結，並寫入該角色的短期記憶。",
       hint: "寫入後該小劇場會標記為已結束。",
       confirmLabel: "確認寫入",
     };
@@ -1843,13 +1847,13 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
       }
       const result = upsertLocalTestTheater(draftId, template);
       if (!result.ok || !result.ownedTheater) {
-        showNotice("error", result.error || "當前草稿無法測試");
+        showNotice("error", result.error || "目前草稿無法測試");
         return;
       }
       setState(result.state);
       openSceneLauncher(result.ownedTheater);
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "當前草稿無法測試");
+      showNotice("error", err instanceof Error ? err.message : "目前草稿無法測試");
     }
   }
 
@@ -2285,7 +2289,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
             {studioMode === "drafts" ? (
               <div className="cp-black-market-studio-panel">
                 <h3>草稿箱</h3>
-                <p className="cp-black-market-studio-hint">草稿只儲存在當前裝置，不會進入共享市場。</p>
+                <p className="cp-black-market-studio-hint">草稿只儲存在目前裝置，不會進入共享市場。</p>
                 {studioDrafts.length === 0 ? (
                   <div className="cp-black-market-empty">還沒有儲存過草稿。</div>
                 ) : (
@@ -2373,7 +2377,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                     />
                   </label>
                   <div className="cp-black-market-nickname-actions" aria-label="釋出暱稱快捷操作">
-                    <button type="button" onClick={() => updateDraft("authorName", account.displayName || "匿名賣家")}>使用賬號名</button>
+                    <button type="button" onClick={() => updateDraft("authorName", account.displayName || "匿名賣家")}>使用帳號名</button>
                     <button type="button" onClick={() => updateDraft("authorName", "匿名賣家")}>匿名賣家</button>
                   </div>
                   <label>
@@ -2448,7 +2452,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                       <h3>輸出契約測試</h3>
                       <span>LOCAL_RENDER_ONLY</span>
                     </div>
-                    <p className="cp-black-market-studio-hint">這裡不請求 API。手動輸入 USER 和 ASSISTANT 文本後，會按當前正則規則 JSON、渲染 CSS 和 ```html 程式碼塊``` 邏輯即時渲染。</p>
+                    <p className="cp-black-market-studio-hint">這裡不請求 API。手動輸入 USER 和 ASSISTANT 文本後，會按目前正則規則 JSON、渲染 CSS 和 ```html 程式碼塊``` 邏輯即時渲染。</p>
                     <div className="cp-black-market-studio-test-grid">
                       <label>
                         USER 測試訊息
@@ -2638,8 +2642,8 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
             </div>
             <div className="cp-black-market-confirm-body">
               <div className="cp-black-market-confirm-code">EXTERNAL_CONTROL_REQUEST</div>
-              <p>該小劇場使用高階自由畫布，可能控制當前頁面顯示、播放音訊、訪問本地頁面資料。請僅啟封可信作者的作品。是否允許？</p>
-              <span>本次授權只對當前開啟的小劇場生效；關閉後再次開啟仍會重新詢問。</span>
+              <p>該小劇場使用高階自由畫布，可能控制目前頁面顯示、播放音訊、訪問本地頁面資料。請僅啟封可信作者的作品。是否允許？</p>
+              <span>本次授權只對目前開啟的小劇場生效；關閉後再次開啟仍會重新詢問。</span>
             </div>
             <div className="cp-black-market-modal-actions cp-black-market-confirm-actions">
               <button type="button" onClick={cancelExternalCanvasRequest}>取消</button>

@@ -2274,8 +2274,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                         <div className="reading-debug-title">TXT 資料自檢</div>
                         <div className="reading-debug-line">本地章節數：0</div>
                         <div className="reading-debug-line">總段落數：0</div>
-                        <div className="reading-debug-line">當前章節索引：{chapterIndex}</div>
-                        <div className="reading-debug-line">當前頁進度：{txtPage + 1}</div>
+                        <div className="reading-debug-line">目前章節索引：{chapterIndex}</div>
+                        <div className="reading-debug-line">目前頁進度：{txtPage + 1}</div>
                         <div className="reading-debug-hint">這更像是這本書在本地 IndexedDB 裡的章節資料已經空了，不是單純分頁卡住。</div>
                     </div>
                 ) : !currentChapter ? (
@@ -2283,9 +2283,9 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                         <div className="reading-debug-title">TXT 資料自檢</div>
                         <div className="reading-debug-line">本地章節數：{chapters.length}</div>
                         <div className="reading-debug-line">總段落數：{totalParagraphs}</div>
-                        <div className="reading-debug-line">當前章節索引：{chapterIndex}</div>
-                        <div className="reading-debug-line">當前頁進度：{txtPage + 1}/{txtTotalPages}</div>
-                        <div className="reading-debug-hint">章節資料存在，但當前索引取不到正文。這個狀態不是“正在載入”，而是本地章節資料和進度狀態不一致。</div>
+                        <div className="reading-debug-line">目前章節索引：{chapterIndex}</div>
+                        <div className="reading-debug-line">目前頁進度：{txtPage + 1}/{txtTotalPages}</div>
+                        <div className="reading-debug-hint">章節資料存在，但目前索引取不到正文。這個狀態不是“正在載入”，而是本地章節資料和進度狀態不一致。</div>
                     </div>
                 ) : isScrollMode ? (
                     <div ref={scrollContentRef} className="reading-scroll-content">
@@ -2344,7 +2344,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                 )}
 
                 {showTxtLoading && (
-                    <ReadingLoadingView title="正在開啟書頁" subtitle="正在讀取並排版當前章節" overlay />
+                    <ReadingLoadingView title="正在開啟書頁" subtitle="正在讀取並排版目前章節" overlay />
                 )}
 
                 {isPdf && <div className="h-[88px]" />}
@@ -2677,7 +2677,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                         {annotationDialogMode === "auto" && autoAnnotate ? (
                             <>
                                 <div className="reading-settings-inline-note">
-                                    <span>當前狀態</span>
+                                    <span>目前狀態</span>
                                     <span>自動批註已開啟</span>
                                 </div>
                                 <div className="reading-settings-inline-note">
@@ -2694,8 +2694,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                                 ? `確認讓${companion?.name || "AI"}為接下來幾頁生成批註`
                                                 : `確認讓${companion?.name || "AI"}為接下來幾個段落生成批註`)
                                             : (isPdf
-                                                ? `開啟後，先生成當前頁所在批次；之後翻到新批次第一頁時自動生成批註`
-                                                : `開啟後，先生成當前段落所在批次；之後翻到新批次第一頁時自動生成批註`)}
+                                                ? `開啟後，先生成目前頁所在批次；之後翻到新批次第一頁時自動生成批註`
+                                                : `開啟後，先生成目前段落所在批次；之後翻到新批次第一頁時自動生成批註`)}
                                     </span>
                                     <input
                                         value={annotationBatchInput}
@@ -2744,7 +2744,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             />
                         </div>
                         <p className="reading-settings-inline-note">
-                            <span>當前第 {Math.max(1, pdfCurrentPage)} / {Math.max(1, pdfTotalPages)} 頁。一次最多 {MAX_MANUAL_PDF_PREFETCH_PAGES} 頁。</span>
+                            <span>目前第 {Math.max(1, pdfCurrentPage)} / {Math.max(1, pdfTotalPages)} 頁。一次最多 {MAX_MANUAL_PDF_PREFETCH_PAGES} 頁。</span>
                         </p>
                         {annotationError && (
                             <p className="reading-settings-inline-note" style={{ color: "var(--c-danger)" }}>
@@ -2834,7 +2834,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     />
                                 </div>
                                 <p className="reading-settings-inline-note">
-                                    <span>開啟後閱讀時會提前渲染當前頁之後的頁面，滾動更平滑；關閉則只渲染螢幕內的頁。</span>
+                                    <span>開啟後閱讀時會提前渲染目前頁之後的頁面，滾動更平滑；關閉則只渲染螢幕內的頁。</span>
                                 </p>
                                 <div className="reading-settings-inline-note">
                                     <span>頁面縮放率</span>
@@ -2850,7 +2850,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     onChange={(e) => setPdfRenderDraft((prev) => ({ ...prev, pdfZoom: Number(e.target.value) }))}
                                 />
                                 <div className="reading-settings-inline-note">
-                                    <span>一次渲染頁數（當前頁前後各幾頁）</span>
+                                    <span>一次渲染頁數（目前頁前後各幾頁）</span>
                                     <span>{pdfRenderDraft.pdfPreloadRadius} 頁</span>
                                 </div>
                                 <input

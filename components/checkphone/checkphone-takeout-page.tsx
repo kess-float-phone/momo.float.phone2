@@ -190,7 +190,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
         <button
           type="button"
           onClick={activeOrder ? () => setSelectedOrderId(null) : onBack}
-          aria-label="Back"
+          aria-label="返回"
           style={{ background: "transparent", border: "none", color: "#333", padding: 0 }}
         >
           <ChevronLeft size={26} strokeWidth={2.5} />
@@ -217,7 +217,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
             type="button"
             onClick={handleRefresh}
             disabled={loading}
-            aria-label="Refresh"
+            aria-label="重新整理"
             style={{
               background: "transparent",
               border: "none",

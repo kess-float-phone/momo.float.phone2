@@ -645,7 +645,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
         type="button"
         className="cp-float-back"
         onClick={onBack}
-        aria-label="Back"
+        aria-label="返回"
         style={{ color, width: "26px", height: "26px" }}
       >
         <ChevronLeft size={26} strokeWidth={2} />
@@ -661,7 +661,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
           className="cp-float-refresh"
           onClick={handleRefresh}
           disabled={loading}
-          aria-label="Refresh"
+          aria-label="重新整理"
           style={{ color, width: "20px", height: "20px" }}
         >
           <RotateCcw size={20} strokeWidth={2} className={loading ? "cp-spin" : ""} />
@@ -1126,17 +1126,17 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
             onTouchEnd={handleVideoTouchEnd}
           >
             <header className="cp-xhs-video-detail-topbar">
-              <button type="button" onClick={backAction} aria-label="Back">
+              <button type="button" onClick={backAction} aria-label="返回">
                 <ChevronLeft size={26} strokeWidth={2.4} />
               </button>
               <button type="button" aria-label="More videos">
                 <span className="cp-xhs-video-stack-icon" aria-hidden="true" />
               </button>
               <div className="cp-xhs-video-topbar-spacer" />
-              <button type="button" aria-label="Search">
+              <button type="button" aria-label="搜尋">
                 <Search size={22} strokeWidth={2.2} />
               </button>
-              <button type="button" aria-label="Share">
+              <button type="button" aria-label="分享">
                 <Share size={22} strokeWidth={2.2} />
               </button>
             </header>
@@ -1150,7 +1150,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                 <Heart size={24} strokeWidth={2.1} fill={activeNote.liked ? "currentColor" : "none"} />
                 <span>{formatCount(activeNoteEngagementCounts?.likeCount ?? activeNote.likeCount)}</span>
               </button>
-              <button type="button" className={`cp-xhs-video-action ${activeNote.saved ? "is-active" : ""}`} aria-label="Save">
+              <button type="button" className={`cp-xhs-video-action ${activeNote.saved ? "is-active" : ""}`} aria-label="儲存">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill={activeNote.saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>
                 <span>{formatCount(activeNoteEngagementCounts?.saveCount ?? activeNote.saveCount)}</span>
               </button>
@@ -1180,7 +1180,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
         {payload && activeNote && !activeNoteIsVideo && (
           <div className="cp-xhs-scroll cp-xhs-scroll--detail">
             <div className="cp-xhs-note-detail-header">
-              <button type="button" className="cp-xhs-detail-back" onClick={backAction} aria-label="Back">
+              <button type="button" className="cp-xhs-detail-back" onClick={backAction} aria-label="返回">
                 <ChevronLeft size={24} strokeWidth={2.5} />
               </button>
               <div className="cp-xhs-detail-author-info">
@@ -1239,7 +1239,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
         {payload && activeThread && (
           <div className="cp-xhs-thread-screen">
             <header className="cp-xhs-thread-appbar">
-              <button type="button" className="cp-xhs-thread-nav-button" onClick={backAction} aria-label="Back">
+              <button type="button" className="cp-xhs-thread-nav-button" onClick={backAction} aria-label="返回">
                 <ChevronLeft size={28} strokeWidth={2.4} />
               </button>
               <div className="cp-xhs-thread-title-block">
@@ -1301,7 +1301,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空小紅書內容？"
-          message="確認後會清空當前小紅書快取。之後重新重新整理時，不會再帶入舊小紅書內容。"
+          message="確認後會清空目前小紅書快取。之後重新重新整理時，不會再帶入舊小紅書內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

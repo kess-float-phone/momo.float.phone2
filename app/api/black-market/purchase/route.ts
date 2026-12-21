@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     }
     const theaters = await loadPurchasedBlackMarketTheatersCloud(account);
     return NextResponse.json({ ok: true, theaters });
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     }
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     }
     const body = await request.json().catch(() => ({}));
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};

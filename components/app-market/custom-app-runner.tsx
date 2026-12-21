@@ -1373,7 +1373,7 @@ export function CustomAppRunner({
         }
         return true;
       }
-      if (!current) throw new Error("當前沒有已連線的聯機房間，請先 room.create 或 room.join。");
+      if (!current) throw new Error("目前沒有已連線的聯機房間，請先 room.create 或 room.join。");
       if (action === "room.report") {
         await submitContentReport({
           contentType: "online_room",
@@ -1667,7 +1667,7 @@ export function CustomAppRunner({
       requirePermission("geo.read");
       return new Promise((resolve, reject) => {
         if (typeof navigator === "undefined" || !navigator.geolocation) {
-          reject(new Error("當前裝置或環境不支援定位。"));
+          reject(new Error("目前裝置或環境不支援定位。"));
           return;
         }
         navigator.geolocation.getCurrentPosition(
@@ -1689,7 +1689,7 @@ export function CustomAppRunner({
     if (action === "geo.watch.start") {
       requirePermission("geo.watch");
       if (typeof navigator === "undefined" || !navigator.geolocation) {
-        throw new Error("當前裝置或環境不支援定位。");
+        throw new Error("目前裝置或環境不支援定位。");
       }
       if (geoWatchIdRef.current != null) navigator.geolocation.clearWatch(geoWatchIdRef.current);
       geoWatchIdRef.current = navigator.geolocation.watchPosition(

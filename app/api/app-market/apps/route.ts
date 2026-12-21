@@ -276,7 +276,7 @@ function isAppMarketReviewEnabled(): boolean {
 }
 
 function reviewDisabled() {
-  return NextResponse.json({ ok: false, error: "應用市場稽核功能當前關閉。" }, { status: 403 });
+  return NextResponse.json({ ok: false, error: "應用市場稽核功能目前關閉。" }, { status: 403 });
 }
 
 function hasOwn(input: Record<string, unknown>, key: string): boolean {
@@ -478,7 +478,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     if (record.validateOnly === true || record.action === "validate") {
@@ -522,7 +522,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     const id = cleanId(record.id);
@@ -621,7 +621,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     const body = await request.json().catch(() => ({}));
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     const id = cleanId(record.id);

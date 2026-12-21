@@ -202,7 +202,7 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
   return (
     <div className="cp-instagram-module">
       <header className="cp-instagram-appbar">
-        <button type="button" className="cp-instagram-nav-btn" onClick={activePost ? () => setSelectedPostId(null) : onBack} aria-label="Back">
+        <button type="button" className="cp-instagram-nav-btn" onClick={activePost ? () => setSelectedPostId(null) : onBack} aria-label="返回">
           <ChevronLeft size={23} strokeWidth={2.4} />
         </button>
         <div className="cp-instagram-header-stack">
@@ -212,7 +212,7 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
         <div className="cp-appbar-actions">
           {!activePost && (
             <>
-              <button type="button" className="cp-instagram-nav-btn" onClick={handleRefresh} disabled={loading} aria-label="Refresh">
+              <button type="button" className="cp-instagram-nav-btn" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
                 <RefreshCw size={16} strokeWidth={2.25} className={loading ? "cp-spin" : ""} />
               </button>
               <button type="button" className="cp-instagram-nav-btn" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear Instagram snapshot">
@@ -321,8 +321,8 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
                 <div className="cp-instagram-post-actions">
                   <button type="button" aria-label="Like"><Heart size={23} strokeWidth={2.25} /><span>{formatCount(post.likeCount)}</span></button>
                   <button type="button" onClick={() => setCommentSheetPostId(post.id)} aria-label="Comments"><MessageCircle size={23} strokeWidth={2.25} /><span>{formatCount(post.commentCount)}</span></button>
-                  <button type="button" aria-label="Share"><Send size={22} strokeWidth={2.2} /><span>{formatCount(post.shareCount)}</span></button>
-                  <button type="button" aria-label="Save"><Bookmark size={23} strokeWidth={2.25} /></button>
+                  <button type="button" aria-label="分享"><Send size={22} strokeWidth={2.2} /><span>{formatCount(post.shareCount)}</span></button>
+                  <button type="button" aria-label="儲存"><Bookmark size={23} strokeWidth={2.25} /></button>
                 </div>
                 <div className="cp-instagram-post-copy">
                   <strong>{formatCount(post.likeCount)} likes</strong>
@@ -410,7 +410,7 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空 Instagram 內容？"
-          message="確認後會清空當前 Instagram 快取。之後重新重新整理時，不會再帶入舊 Instagram 內容。"
+          message="確認後會清空目前 Instagram 快取。之後重新重新整理時，不會再帶入舊 Instagram 內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

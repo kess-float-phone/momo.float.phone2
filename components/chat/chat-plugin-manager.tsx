@@ -4,6 +4,7 @@
 // 入口：聊天設定 →「擴充套件外掛」。UI 使用 app 統一的 page-menu / menu-group / menu-item 設計語言。
 // 方案 B（無沙箱直接執行）：安裝非官方來源外掛前給一次明確的風險確認。
 
+import { useVisibleInterval } from "@/lib/use-visible-timer";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight, ChevronUp, FileText, Puzzle, ScrollText, Settings2, Download } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
@@ -54,9 +55,11 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
             setRuntimeState({ started: runtime.isStarted(), activeIds: runtime.activePluginIds() });
         };
         sync();
-        const timer = window.setInterval(sync, 1000);
-        return () => window.clearInterval(timer);
     }, []);
+    useVisibleInterval(() => {
+        const runtime = getChatPluginRuntime();
+        setRuntimeState({ started: runtime.isStarted(), activeIds: runtime.activePluginIds() });
+    }, 1000);
 
     useEffect(() => {
         const refresh = () => setPlugins(loadChatPlugins());

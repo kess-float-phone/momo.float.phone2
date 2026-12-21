@@ -298,7 +298,7 @@ function MascotInfoPanel({
                         <MascotInfoIcon color="var(--c-icon-active)"><RotateCcw size={22} strokeWidth={1.75} /></MascotInfoIcon>
                         <div className="menu-label-group">
                             <span className="menu-label">開啟新對話</span>
-                            <span className="menu-desc">保留當前記錄，建立一段獨立對話</span>
+                            <span className="menu-desc">保留目前記錄，建立一段獨立對話</span>
                         </div>
                     </button>
                     {chat.sessions.map((session) => {
@@ -317,7 +317,7 @@ function MascotInfoPanel({
                                     }}
                                     style={{ opacity: chat.isThinking ? 0.55 : 1 }}
                                 >
-                                    <span className="menu-label truncate">{session.title}{active ? "（當前）" : ""}</span>
+                                    <span className="menu-label truncate">{session.title}{active ? "（目前）" : ""}</span>
                                     <span className="menu-desc">{new Date(session.updatedAt).toLocaleString()}</span>
                                 </button>
                                 <button

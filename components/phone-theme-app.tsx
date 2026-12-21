@@ -284,7 +284,7 @@ export function PhoneThemeApp({
     if (!presetPendingDelete) return;
     deleteThemePreset(presetPendingDelete.id);
     setThemePresets(readThemePresets());
-    onNotice(`已刪除主題預設「${presetPendingDelete.name}」，當前外觀不受影響`);
+    onNotice(`已刪除主題預設「${presetPendingDelete.name}」，目前外觀不受影響`);
     setPresetPendingDelete(null);
   }, [onNotice, presetPendingDelete]);
 
@@ -631,7 +631,7 @@ export function PhoneThemeApp({
               </button>
             </div>
             <p className="ts-11 leading-relaxed text-[var(--c-icon)]">
-              儲存當前主題色、桌布、圖示、桌面元件、文字與 CSS；同名儲存會更新原預設。最多 {THEME_PRESET_LIMIT} 個。
+              儲存目前主題色、桌布、圖示、桌面元件、文字與 CSS；同名儲存會更新原預設。最多 {THEME_PRESET_LIMIT} 個。
             </p>
             <div className="flex max-h-[46vh] flex-col gap-2 overflow-y-auto pr-1">
               {themePresets.length === 0 ? (
@@ -677,7 +677,7 @@ export function PhoneThemeApp({
               ))}
             </div>
             <p className="ts-11 leading-relaxed text-[var(--c-icon)]">
-              刪除預設不會刪除當前正在使用的外觀，也不會刪除桌布庫中的圖片。
+              刪除預設不會刪除目前正在使用的外觀，也不會刪除桌布庫中的圖片。
             </p>
           </div>
         </ContentDialog>,
@@ -686,7 +686,7 @@ export function PhoneThemeApp({
       {presetPendingDelete && (
         <ConfirmDialog
           title="刪除主題預設？"
-          message={`將刪除「${presetPendingDelete.name}」。當前正在使用的外觀不會改變。`}
+          message={`將刪除「${presetPendingDelete.name}」。目前正在使用的外觀不會改變。`}
           icon={Trash2}
           variant="danger"
           confirmLabel="刪除"
@@ -698,7 +698,7 @@ export function PhoneThemeApp({
       {confirmThemeReset && (
         <ConfirmDialog
           title="恢復預設外觀？"
-          message="將恢復預設主題色、當前桌布、圖示、桌面元件和桌面位置；已匯入的桌布庫和自定義元件會保留，但不會繼續應用在桌面上。已安裝的自定義 App 圖示會自動排回桌面空位。"
+          message="將恢復預設主題色、目前桌布、圖示、桌面元件和桌面位置；已匯入的桌布庫和自定義元件會保留，但不會繼續應用在桌面上。已安裝的自定義 App 圖示會自動排回桌面空位。"
           icon={AlertCircle}
           variant="danger"
           confirmLabel={themeTransferBusy ? "恢復中" : "恢復預設"}
@@ -1118,7 +1118,7 @@ function TextScalePage({
       </div>
 
       <p className="ts-11 text-[var(--c-icon)] leading-relaxed mt-12">
-        {"文字縮放：以當前設計字號為 100%，範圍 75% ~ 150%。"}
+        {"文字縮放：以目前設計字號為 100%，範圍 75% ~ 150%。"}
         <br />
         {"字型：上傳 .ttf / .otf / .woff2 檔案。"}
       </p>

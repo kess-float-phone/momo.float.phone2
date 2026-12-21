@@ -719,7 +719,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                           }}
                         />
                         <div style={{ fontSize: "calc(9px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.15)", textAlign: "center", marginTop: 6 }}>
-                          當前顯示的即為實際使用的提示詞，可直接修改
+                          目前顯示的即為實際使用的提示詞，可直接修改
                         </div>
                       </div>
                     )}
@@ -744,7 +744,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                 background: "transparent", color: "rgba(255,255,255,0.4)", fontSize: "calc(12px*var(--app-text-scale,1))",
                 cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
               }}>
-                重置當前提示詞
+                重置目前提示詞
               </button>
             </div>
           </div>

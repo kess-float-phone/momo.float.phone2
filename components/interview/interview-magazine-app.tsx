@@ -895,7 +895,7 @@ function HomeScreen({
                       {draft.theme}
                     </h2>
                     <p className="font-serif italic text-white/60 text-sm line-clamp-2">
-                      {draft.status === "error" ? (draft.error || "API 返回錯誤，等待繼續錄製。") : "錄製已儲存，可從當前位置繼續。"}
+                      {draft.status === "error" ? (draft.error || "API 返回錯誤，等待繼續錄製。") : "錄製已儲存，可從目前位置繼續。"}
                     </p>
                     <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
                       <span className="text-white/40 text-xs">GUESTS: {getDraftParticipantText(draft)}</span>

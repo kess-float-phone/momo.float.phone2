@@ -164,8 +164,8 @@ function formatSupabaseError(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err);
   const cause = err instanceof Error && "cause" in err ? String((err as { cause?: unknown }).cause ?? "") : "";
   const details = `${message} ${cause}`;
-  if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) return "Supabase 域名解析失敗，請檢查當前 Next 執行環境的網路/DNS。";
-  if (/fetch failed/i.test(message)) return "無法連線 Supabase，請檢查當前 Next 執行環境是否能訪問 Supabase。";
+  if (/getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(details)) return "Supabase 域名解析失敗，請檢查目前 Next 執行環境的網路/DNS。";
+  if (/fetch failed/i.test(message)) return "無法連線 Supabase，請檢查目前 Next 執行環境是否能訪問 Supabase。";
   return message;
 }
 
@@ -296,7 +296,7 @@ export async function POST(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     }
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -324,7 +324,7 @@ export async function PUT(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     }
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -357,7 +357,7 @@ export async function PATCH(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     }
     const body = await request.json();
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -467,7 +467,7 @@ export async function DELETE(request: Request) {
   try {
     const account = await getCurrentAccount(request);
     if (!account) {
-      return NextResponse.json({ ok: false, error: "請先登入賬號。" }, { status: 401 });
+      return NextResponse.json({ ok: false, error: "請先登入帳號。" }, { status: 401 });
     }
     const body = await request.json().catch(() => ({}));
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
