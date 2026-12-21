@@ -82,7 +82,7 @@ import { buildToneSamplesBlock } from "./real-world/tone-samples";
 import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
-import { buildOfflineBridgeMessages } from "./chat-offline-bridge";
+import { buildOfflineBridgeMessages, offlineNoMeeting } from "./chat-offline-bridge";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCareLines, buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
 import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints } from "./char-routine";
@@ -2104,7 +2104,7 @@ export async function buildChatPromptMessages(
         } catch { /* 活人感段落失敗不影響回覆 */ }
         // 線上線下互通：帶上最近一次線下的正文片段，切回聊天的第一輪加提示
         try {
-            const noMeeting = aiSelf || loadRealWorldSettings().characters[character.id]?.worldView === "same_far";
+            const noMeeting = aiSelf || offlineNoMeeting(character.id);
             for (const text of buildOfflineBridgeMessages({
                 sessionId: session.id,
                 history: historyForPrompt,

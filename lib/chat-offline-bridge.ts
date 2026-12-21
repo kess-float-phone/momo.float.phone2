@@ -6,6 +6,7 @@
 import type { ChatMessage } from "./chat-storage";
 import { kvGet } from "./kv-db";
 import { loadChatOfflineTurns, type ChatOfflineTurn } from "./chat-offline-storage";
+import { buildOfflineRelationLines, getMeetMode } from "./real-world/relationship";
 
 // ── Part 2：線下寫作規則 ──────────────────────────────────────────────
 export const LEGACY_OFFLINE_CONTENT_RULE =
@@ -23,7 +24,7 @@ export const OFFLINE_WRITING_RULES = [
 ];
 
 /** 組裝私聊線下格式條目時呼叫：舊版內建原文就地換新，改過的行對不上就原樣保留。 */
-export function adaptOfflineFormatRules(identifier: string, content: string): string {
+export function adaptOfflineFormatRules(identifier: string, content: string, characterId?: string): string {
   if (identifier !== "chat_offline_format" || !content) return content;
   let next = content;
   if (next.includes(LEGACY_OFFLINE_CONTENT_RULE)) {
@@ -32,7 +33,25 @@ export function adaptOfflineFormatRules(identifier: string, content: string): st
   if (next.includes(LEGACY_OFFLINE_NOT_WECHAT_RULE)) {
     next = next.replace(LEGACY_OFFLINE_NOT_WECHAT_RULE, () => [LEGACY_OFFLINE_NOT_WECHAT_RULE, ...OFFLINE_WRITING_RULES].join("\n"));
   }
+  // 關係與能不能見面：每次組裝時帶上（沒設定就不加），插在結尾標籤前
+  if (characterId) {
+    try {
+      const extra = buildOfflineRelationLines(characterId, "{{user}}");
+      if (extra.length) {
+        const block = extra.join("\n");
+        const close = "</chat_offline_format>";
+        const at = next.lastIndexOf(close);
+        next = at >= 0 ? `${next.slice(0, at)}${block}\n${next.slice(at)}` : `${next}\n${block}`;
+      }
+    } catch { /* 關係段落失敗不影響線下生成 */ }
+  }
   return next;
+}
+
+/** 線下銜接：不能見面（含本體）時不說「見面」。 */
+export function offlineNoMeeting(characterId: string): boolean {
+  const m = getMeetMode(characterId);
+  return m.mode === "no" || m.mode === "sometimes" || (m.mode === "special" && !!m.note);
 }
 
 // ── Part 1：線上帶入最近一次線下 ───────────────────────────────────────

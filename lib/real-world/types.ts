@@ -24,7 +24,15 @@ export type RealWorldCharacter = {
   eraYear: number;
   eraAnchor: number;
   ancientHours: boolean;
+  /** 和使用者的關係：標籤（可複選）＋自由描述；空＝沒設，照人設 */
+  relations: string[];
+  relationNote: string;
+  /** 能不能見面：空＝依世界觀預設；special 時 meetNote 是描述 */
+  meetMode: MeetMode;
+  meetNote: string;
 };
+
+export type MeetMode = "" | "yes" | "sometimes" | "no" | "special";
 
 /** 使用者作息：空字串＝沒設（維持原行為） */
 export type UserRhythmMode = "" | "regular" | "night" | "flexible";
@@ -54,6 +62,9 @@ export function normalizeUserRhythm(input: unknown): UserRhythm {
   return { mode, sleepAt: hhmm(r.sleepAt), wakeAt: hhmm(r.wakeAt) };
 }
 
+const MEET_MODES = new Set<string>(["yes", "sometimes", "no", "special"]);
+const RELATION_LABELS = new Set<string>(["朋友", "曖昧", "交往", "伴侶", "家人", "兄妹", "姊弟", "青梅竹馬", "同事", "師生"]);
+
 const VIEW_IDS = new Set<string>(WORLD_VIEWS.map(v => v.id));
 
 function str(v: unknown, max = 80): string {
@@ -61,7 +72,7 @@ function str(v: unknown, max = 80): string {
 }
 
 export function defaultRealWorldCharacter(): RealWorldCharacter {
-  return { city: "", virtualName: "", worldView: "default", eraName: "", eraYear: 0, eraAnchor: 0, ancientHours: false };
+  return { city: "", virtualName: "", worldView: "default", eraName: "", eraYear: 0, eraAnchor: 0, ancientHours: false, relations: [], relationNote: "", meetMode: "", meetNote: "" };
 }
 
 export function defaultRealWorldSettings(): RealWorldSettings {
@@ -95,6 +106,10 @@ export function normalizeRealWorldSettings(input: unknown): RealWorldSettings {
         const entry: RealWorldCharacter = {
           city: str(c.city), virtualName: str(c.virtualName), worldView: view,
           eraName: str(c.eraName, 12), eraYear, eraAnchor, ancientHours: c.ancientHours === true,
+          relations: Array.isArray(c.relations) ? Array.from(new Set(c.relations.filter((l): l is string => typeof l === "string" && RELATION_LABELS.has(l)))) : [],
+          relationNote: str(c.relationNote, 200),
+          meetMode: typeof c.meetMode === "string" && MEET_MODES.has(c.meetMode) ? (c.meetMode as MeetMode) : "",
+          meetNote: str(c.meetNote, 100),
         };
         out.characters[id] = entry;
       }
