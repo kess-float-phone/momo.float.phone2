@@ -1,6 +1,8 @@
 import type { IconId } from "@/lib/desktop-config";
 import {
   mdiTimerOutline,
+  mdiWalletOutline,
+  mdiCardsOutline,
   mdiCompass,
   mdiCubeOutline,
   mdiDice5,
@@ -69,6 +71,8 @@ const MDI_PATHS: Record<IconId, string> = {
   threads: mdiAt,
   realworld: mdiEarth,
   focus: mdiTimerOutline,
+  ledger: mdiWalletOutline,
+  vocab: mdiCardsOutline,
   interview_magazine: mdiMicrophone,
   vnmode: mdiScriptTextOutline,
   mapmode: mdiMapMarker,
