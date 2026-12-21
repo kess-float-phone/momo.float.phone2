@@ -23,7 +23,7 @@ export function FloatInviteCard({ inviteId }: { inviteId: string }) {
   if (!invite) return null;
   return (
     <section className="float-invite-card" data-status={invite.status}>
-      <div className="float-invite-where">📍 {invite.place}</div>
+      <div className="float-invite-where">{invite.online ? "💻" : "📍"} {invite.place}</div>
       <div className="float-invite-when">{invite.date} {invite.time}</div>
       {invite.status === "pending" ? (
         <div className="float-invite-actions">
