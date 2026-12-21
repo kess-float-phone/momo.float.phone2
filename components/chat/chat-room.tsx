@@ -18,6 +18,8 @@ import { EmojiPanel, StickerPanel } from "./emoji-panel";
 import { StickerSearchSuggest } from "./sticker-search-suggest";
 import { StateValuesPanel } from "./state-values-panel";
 import { generateChatCompletion, generateOfflineChatCompletion, flattenCompletionResult, ChatEngineError } from "@/lib/chat-engine";
+import { formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
+import { isAiSelfCharacter } from "@/lib/real-world/prompt";
 import { formatOfflineTurnXml as formatOfflineTurnXmlShared, buildOfflinePromptHistory as buildOfflinePromptHistoryShared } from "@/lib/offline-prompt-builder";
 import { getStatusRegionConfig, isCustomStatusRegionActive, STATUS_REGION_UPDATED_EVENT } from "@/lib/chat-status-region";
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
@@ -1235,6 +1237,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const [userIdentity, setUserIdentity] = useState<UserIdentity | null>(null);
     const [enterToSendEnabled, setEnterToSendEnabled] = useState(() => loadChatAppSettings().enterToSendEnabled === true);
     const [chatAppSettingsRevision, setChatAppSettingsRevision] = useState(0);
+    const showTokenUsage = useMemo(() => loadChatAppSettings().showTokenUsage === true, [chatAppSettingsRevision]);
 
     // Rich media input modals
     const [richModal, setRichModal] = useState<RichModalKind | null>(null);
@@ -3047,6 +3050,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             reasoningText?: string;
             /** 流式生成場景：使用者已看過內容逐段長出，落庫立即放出、跳過模擬打位元組奏 */
             instantReveal?: boolean;
+            /** 本體私聊：這輪回覆實際的模型與用量，掛在本輪最後一條氣泡上 */
+            usageMeta?: ChatMessage["meta"];
         } & GenerationRunGuard,
     ): Promise<{ hasVisible: boolean; stateValues: StateValue[]; triggerCall?: "voice" | "video"; hasDecline?: boolean }> => {
         throwIfGenerationStopped(options);
@@ -3209,6 +3214,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                 reasoningText: idx === metaIdx ? options?.reasoningText : undefined,
                 stateValues: idx === metaIdx && stateValues.length > 0 ? stateValues : undefined,
                 freshStateValues: idx === metaIdx ? freshStateValues : undefined,
+                meta: idx === filteredParts.length - 1 ? options?.usageMeta : undefined,
             }, options);
             throwIfGenerationStopped(options);
             messageDrafts.push({
@@ -4090,7 +4096,10 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         if (text.trim()) {
                             const reasoningText = pendingReasoning;
                             pendingReasoning = undefined;
-                            lastSendResult = await splitAndSaveAIMessages(text, { ...options, ...generationGuard, reasoningText, instantReveal: isSessionStreamingEnabled(session, true) });
+                            // 只有本體私聊把實際模型／用量記到訊息上；其他角色不留任何痕跡
+                            const responseMeta = takeResponseMeta(session.id);
+                            const usageMeta = responseMeta && !session.isGroup && isAiSelfCharacter(session.contactId) ? responseMeta : undefined;
+                            lastSendResult = await splitAndSaveAIMessages(text, { ...options, ...generationGuard, reasoningText, usageMeta, instantReveal: isSessionStreamingEnabled(session, true) });
                         }
                     },
                     onToolNotice: (notice) => {
@@ -4167,7 +4176,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             const errorMsg = pushChatMessage({
                 sessionId: session.id,
                 role: "system",
-                content: `⚠️ 傳送失敗: ${error?.message || String(error)}`
+                content: `⚠️ ${formatFailureLine(error)}`
             });
             setMessages(prev => [...prev, errorMsg]);
         } finally {
@@ -6563,6 +6572,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             {msg.role === "assistant" && msg.status === "rejected" && (
                                 <div className="chat-msg-rejected-note">訊息已發出，但被對方拒收了</div>
                             )}
+                            {/* 本體回覆的實際模型（與選填的 token 數）；舊訊息沒有 meta 就不顯示 */}
+                            {msg.role === "assistant" && msg.meta && !session.isGroup && (() => {
+                                const usageLine = formatMetaLine(msg.meta, showTokenUsage);
+                                return usageLine ? <div className="chat-msg-usage-note">{usageLine}</div> : null;
+                            })()}
                             {/* Voice message: text transcription bubble */}
                             {renderMsg.mediaType === "audio" && voiceTextIds.has(msg.id) && renderMsg.mediaData?.label && (
                                 <div className={`chat-msg-wrapper`} data-role={uiRole(msg)} style={{ marginTop: -12 }}>

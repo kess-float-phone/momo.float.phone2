@@ -81,6 +81,7 @@ import { buildCharacterTimeContext } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { pushApiLog } from "./api-log-store";
+import { countPromptChars, createStreamMetaCollector, formatFailureLine, metaFromResponse, recordUsageFailure, recordUsageSuccess, type ResponseMeta } from "./usage-log";
 export { getApiLogs, clearApiLogs, type DebugInfo } from "./api-log-store";
 import { stripStateAndInnerForPrompt } from "./prompt-sanitizer";
 import { getInternalCapability, getInternalCapabilitySubToolDefinitions } from "./internal-capability-storage";
@@ -735,7 +736,7 @@ async function readSseStream(
     providerKind: ChatCompletionStreamResult["providerKind"],
     callbacks?: ChatCompletionStreamCallbacks,
     stripTimestamps = true,
-): Promise<{ content: string; rawResponse: string }> {
+): Promise<{ content: string; rawResponse: string; meta: ResponseMeta }> {
     if (!response.body) throw new ChatEngineError("流式響應沒有 body。");
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -751,7 +752,9 @@ async function readSseStream(
 
     // 容錯解析：中轉把長 JSON 行切開時做碎片重組，不再靜默丟增量（見 sse-json.ts）
     const sseParser = createSseJsonParser();
+    const metaCollector = createStreamMetaCollector();
     const handleParsed = async (parsed: unknown) => {
+        metaCollector.push(parsed);
         const parts = parseProviderStreamDelta(providerKind, parsed);
         if (parts.reasoning) {
             await callbacks?.onReasoningDelta?.(parts.reasoning);
@@ -794,7 +797,7 @@ async function readSseStream(
         content += finalContent;
         await callbacks?.onDelta?.(finalContent);
     }
-    return { content, rawResponse };
+    return { content, rawResponse, meta: metaCollector.result() };
 }
 
 export async function sendLLMStreamRequest(
@@ -833,6 +836,8 @@ export async function sendLLMStreamRequest(
     const llmAbort = new AbortController();
     const llmTimeout = setTimeout(() => llmAbort.abort(), 500_000);
     const detachExternalAbort = attachExternalAbort(llmAbort, options?.signal);
+    const promptChars = countPromptChars(request.messagesForLog);
+    let usageLogged = false;
 
     try {
         const response = await fetchLlmPayload(request, { signal: llmAbort.signal });
@@ -851,7 +856,7 @@ export async function sendLLMStreamRequest(
                 await (pluginCallbacks ?? callbacks)?.onReasoningDelta?.(text);
             },
         };
-        const { content: streamedContent, rawResponse } = await readSseStream(response, request.providerKind, streamLogCallbacks, !options?.skipTimestampStrip);
+        const { content: streamedContent, rawResponse, meta: streamMeta } = await readSseStream(response, request.providerKind, streamLogCallbacks, !options?.skipTimestampStrip);
         if (!streamedContent.trim()) {
             throw new ChatEngineError("流式響應沒有解析到文本增量。");
         }
@@ -872,6 +877,8 @@ export async function sendLLMStreamRequest(
             rawResponse: rawOutput,
             reasoning: streamedReasoning.trim() || undefined,
         });
+        usageLogged = true;
+        recordUsageSuccess({ characterName: meta?.characterName, configuredModel: config.defaultModel, meta: streamMeta, promptChars, sessionId: options?.debugSessionId });
 
         if (!options?.skipOutputRegex) {
             const macroEngine = new MacroEngine(meta?.characterName ?? "", meta?.userName ?? "使用者");
@@ -886,6 +893,7 @@ export async function sendLLMStreamRequest(
         }
         return { content: rawOutput, rawResponse, providerKind: request.providerKind };
     } catch (error: unknown) {
+        if (!usageLogged && !options?.signal?.aborted) recordUsageFailure({ characterName: meta?.characterName, configuredModel: config.defaultModel, promptChars, error });
         if (error instanceof DOMException && (error as DOMException).name === "AbortError") {
             if (options?.signal?.aborted) throw error;
             throw new ChatEngineError("AI 流式回覆超時（500秒），請重試。");
@@ -955,6 +963,8 @@ export async function sendLLMRequest(
     const llmAbort = new AbortController();
     const llmTimeout = setTimeout(() => llmAbort.abort(), 500_000);
     const detachExternalAbort = attachExternalAbort(llmAbort, options?.signal);
+    const promptChars = countPromptChars(request.messagesForLog);
+    let usageLogged = false;
 
     try {
         const response = await fetchLlmPayload(request, { signal: llmAbort.signal });
@@ -1010,6 +1020,8 @@ export async function sendLLMRequest(
             // 思維鏈只經 onReasoning 回撥透傳，之前沒進日誌；這裡單獨存一份原文
             reasoning: parsed.reasoning || undefined,
         });
+        usageLogged = true;
+        recordUsageSuccess({ characterName: meta?.characterName, configuredModel: config.defaultModel, meta: metaFromResponse(data), promptChars, sessionId: options?.debugSessionId });
 
         if (options?.skipOutputRegex) {
             return rawOutput;
@@ -1025,6 +1037,7 @@ export async function sendLLMRequest(
             protectedText => applyOutputRegex(protectedText, regexes, { macroEngine, activeTags }),
         );
     } catch (error: unknown) {
+        if (!usageLogged && !options?.signal?.aborted) recordUsageFailure({ characterName: meta?.characterName, configuredModel: config.defaultModel, promptChars, error });
         if (error instanceof DOMException && (error as DOMException).name === "AbortError") {
             throw new ChatEngineError("AI 回覆超時（500秒），請重試。");
         }
@@ -1134,6 +1147,9 @@ export async function sendLLMToolStreamRequest(
     const contentStripper = createStreamingTimestampStripper();
     const toolDrafts = new Map<number, StreamToolCallDraft>();
     const firedToolCallStarts = new Set<number>();
+    const toolStreamMeta = createStreamMetaCollector();
+    const promptChars = countPromptChars(request.messagesForLog);
+    let usageLogged = false;
 
     try {
         const response = await fetchLlmPayload(request, { signal: llmAbort.signal });
@@ -1151,6 +1167,7 @@ export async function sendLLMToolStreamRequest(
         // 不再因單行 JSON Parse error 殺掉整條流（寫 APP 大引數時高發）
         const sseParser = createSseJsonParser();
         const handleParsedDelta = async (data: unknown) => {
+            toolStreamMeta.push(data);
             {
                     const delta = parseProviderStreamDelta(request.providerKind, data);
                     if (delta.reasoning) {
@@ -1233,6 +1250,8 @@ export async function sendLLMToolStreamRequest(
         if (!content && toolCalls.length === 0 && truncatedNames.length === 0) {
             throw new ChatEngineError("原生動作流式響應沒有解析到文本或動作。");
         }
+        usageLogged = true;
+        recordUsageSuccess({ characterName: meta?.characterName, configuredModel: config.defaultModel, meta: toolStreamMeta.result(), promptChars, sessionId: options?.debugSessionId });
 
         return {
             content,
@@ -1244,6 +1263,7 @@ export async function sendLLMToolStreamRequest(
             providerKind: request.providerKind,
         };
     } catch (error: unknown) {
+        if (!usageLogged && !options?.signal?.aborted) recordUsageFailure({ characterName: meta?.characterName, configuredModel: config.defaultModel, promptChars, error });
         if (error instanceof DOMException && error.name === "AbortError") {
             if (options?.signal?.aborted) throw error;
             throw new ChatEngineError("AI 原生動作流式回覆超時（500秒），請重試。");
@@ -1282,6 +1302,8 @@ export async function sendLLMToolRequest(
     const llmAbort = new AbortController();
     const llmTimeout = setTimeout(() => llmAbort.abort(), 500_000);
     const detachExternalAbort = attachExternalAbort(llmAbort, options?.signal);
+    const promptChars = countPromptChars(request.messagesForLog);
+    let usageLogged = false;
 
     try {
         const response = await fetchLlmPayload(request, { signal: llmAbort.signal });
@@ -1331,6 +1353,8 @@ export async function sendLLMToolRequest(
             rawResponse,
             usage: parsed.usage,
         });
+        usageLogged = true;
+        recordUsageSuccess({ characterName: meta?.characterName, configuredModel: config.defaultModel, meta: metaFromResponse(data), promptChars, sessionId: options?.debugSessionId });
 
         if (!options?.skipOutputRegex && rawOutput) {
             const macroEngine = new MacroEngine(meta?.characterName ?? "", meta?.userName ?? "使用者");
@@ -1354,6 +1378,7 @@ export async function sendLLMToolRequest(
             usage: parsed.usage,
         };
     } catch (error: unknown) {
+        if (!usageLogged && !options?.signal?.aborted) recordUsageFailure({ characterName: meta?.characterName, configuredModel: config.defaultModel, promptChars, error });
         if (error instanceof DOMException && error.name === "AbortError") {
             if (options?.signal?.aborted) throw error;
             throw new ChatEngineError("AI 原生動作回覆超時（500秒），請重試。");
@@ -2270,7 +2295,7 @@ async function generateNativeChatCompletion(
                 );
             }
         } catch (err) {
-            const errMsg = `⚠️ 回覆生成失敗: ${err instanceof Error ? err.message : String(err)}`;
+            const errMsg = `⚠️ ${formatFailureLine(err)}`;
             if (parts.length > 0) {
                 throwIfAborted(options?.signal);
                 callbacks?.onToolNotice?.(errMsg);
@@ -2712,7 +2737,7 @@ async function generateChatCompletionCore(
                 });
             }
         } catch (err) {
-            const errMsg = `⚠️ 回覆生成失敗: ${err instanceof Error ? err.message : String(err)}`;
+            const errMsg = `⚠️ ${formatFailureLine(err)}`;
             if (parts.length > 0) {
                 throwIfAborted(options?.signal);
                 callbacks?.onToolNotice?.(errMsg);
@@ -2951,7 +2976,7 @@ async function generateChatCompletionCore(
                     if (bailoutRef.shortcutHandles.length > 0) bailoutRef.shortcutCompleted = true;
                 } catch (err) {
                     throwIfAborted(options?.signal);
-                    const errMsg = `⚠️ 回覆生成失敗: ${err instanceof Error ? err.message : String(err)}`;
+                    const errMsg = `⚠️ ${formatFailureLine(err)}`;
                     callbacks?.onToolNotice?.(errMsg);
                     parts.push({ text: "", toolNotice: errMsg });
                 }
