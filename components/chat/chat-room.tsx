@@ -570,7 +570,7 @@ function MemoryWriteRequestCard({
     const statusText = status === "approved" ? "已寫入長期記憶" : status === "ignored" ? "已忽略本次寫入" : "等待你確認";
 
     return (
-        <div className="w-[280px] rounded-2xl border border-[var(--c-border)] bg-[var(--c-card)]/95 backdrop-blur px-4 py-3 flex flex-col gap-3 ui-bubble-shadow">
+        <div className="w-[280px] rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-card)]/95 backdrop-blur px-4 py-3 flex flex-col gap-3 ui-bubble-shadow">
             <div className="flex items-center justify-between gap-3">
                 <span className="menu-label">對方想記住這件事</span>
                 <span className="menu-desc !mt-0 shrink-0">{statusText}</span>
@@ -7172,7 +7172,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             autoFocus
                             value={editingOfflineContent}
                             onChange={(e) => setEditingOfflineContent(e.target.value)}
-                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
+                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
                         />
                         <div className="flex justify-end gap-2">
                             <button
@@ -7212,7 +7212,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             autoFocus
                             value={editingContent}
                             onChange={(e) => setEditingContent(e.target.value)}
-                            className="w-full min-h-[180px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
+                            className="w-full min-h-[180px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
                         />
                         <div className="flex justify-end gap-2">
                             <button
@@ -7252,7 +7252,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             autoFocus
                             value={editingResponseContent}
                             onChange={(e) => setEditingResponseContent(e.target.value)}
-                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
+                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
                         />
                         <div className="flex justify-end gap-2">
                             <button
@@ -7274,7 +7274,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             {cloudDeletePending && (
                 <div className="modal-overlay" data-ui="modal" role="alertdialog" aria-modal="true" aria-label="正在刪除雲端記錄">
                     <div className="modal-dialog" data-ui="modal-dialog" onClick={(e) => e.stopPropagation()}>
-                        <Loader2 size={30} className="animate-spin text-[var(--c-accent)]" />
+                        <Loader2 size={30} className="animate-spin text-[var(--c-icon-active)]" />
                         <div className="flex flex-col items-center gap-2 text-center">
                             <h3 className="modal-title">正在刪除雲端記錄</h3>
                             <p className="menu-desc !mt-0">

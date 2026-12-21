@@ -87,9 +87,9 @@ export function ViewportDiagnostic({ onClose, anomaly }: { onClose: () => void; 
         zIndex: 99999,
         padding: "12px 14px",
         borderRadius: 12,
-        background: "var(--c-card-bg, Canvas)",
+        background: "var(--c-card, Canvas)",
         color: "var(--c-text, CanvasText)",
-        border: "1px solid var(--c-border, GrayText)",
+        border: "1px solid var(--c-input-border, GrayText)",
         font: "12px/1.55 ui-monospace, Menlo, monospace",
         wordBreak: "break-all",
       }}

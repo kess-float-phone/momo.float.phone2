@@ -522,7 +522,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                                         ref={sigInputRef}
                                         defaultValue={signature}
                                         autoFocus
-                                        className="feed-profile-signature-input bg-transparent outline-none ts-14 text-[var(--c-text)] w-full border-b border-[var(--c-action-blue)] pb-1"
+                                        className="feed-profile-signature-input bg-transparent outline-none ts-14 text-[var(--c-text)] w-full border-b border-[var(--c-icon-active)] pb-1"
                                         onBlur={(e) => handleSignatureSubmit(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === "Enter") handleSignatureSubmit((e.target as HTMLInputElement).value); }}
                                     />

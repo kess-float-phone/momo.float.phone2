@@ -220,7 +220,7 @@ function MascotInfoPanel({
                         />
                     </label>
                     <button className="menu-item" onClick={() => setEditingName(true)}>
-                        <MascotInfoIcon color="var(--c-action-blue,#246bfd)"><MessageSquare size={22} strokeWidth={1.75} /></MascotInfoIcon>
+                        <MascotInfoIcon color="var(--c-icon-active,#246bfd)"><MessageSquare size={22} strokeWidth={1.75} /></MascotInfoIcon>
                         <div className="menu-label-group"><span className="menu-label">修改暱稱</span></div>
                         <div className="menu-right"><span className="menu-desc mr-1">{settings.nickname}</span></div>
                     </button>
@@ -235,7 +235,7 @@ function MascotInfoPanel({
 
                 <div className="menu-group">
                     <label className="menu-item">
-                        <MascotInfoIcon color="var(--c-action-blue,#246bfd)"><ImageIcon size={22} strokeWidth={1.75} /></MascotInfoIcon>
+                        <MascotInfoIcon color="var(--c-icon-active,#246bfd)"><ImageIcon size={22} strokeWidth={1.75} /></MascotInfoIcon>
                         <div className="menu-label-group"><span className="menu-label">聊天背景</span></div>
                         <div className="menu-right">
                             {settings.chatBackgroundImage ? (
@@ -305,7 +305,7 @@ function MascotInfoPanel({
                         const active = session.id === chat.activeSessionId;
                         return (
                             <div className="menu-item" key={session.id} style={{ gap: 8 }}>
-                                <MascotInfoIcon color={active ? "var(--c-icon-active)" : "var(--c-text-secondary)"}>
+                                <MascotInfoIcon color={active ? "var(--c-icon-active)" : "var(--c-icon)"}>
                                     <MessageSquare size={21} strokeWidth={1.75} />
                                 </MascotInfoIcon>
                                 <button

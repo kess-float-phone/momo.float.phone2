@@ -1,6 +1,6 @@
 /* styles/vocab.css — 背單字 App。作用域：.vocab-body 內，只用通用 token，方便美化包覆寫。 */
 .vocab-body { padding: 12px 16px 32px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px; }
-.vocab-card { border-radius: 14px; background: var(--c-card-bg, #fff); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06); padding: 14px; display: flex; flex-direction: column; gap: 10px; color: var(--c-text-title, #2c3440); }
+.vocab-card { border-radius: 14px; background: var(--c-card, #fff); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06); padding: 14px; display: flex; flex-direction: column; gap: 10px; color: var(--c-text-title, #2c3440); }
 .vocab-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--c-text-title, #2c3440); }
 .vocab-big { margin: 0; font-size: 18px; font-weight: 700; text-align: center; color: var(--c-text-title, #2c3440); }
 .vocab-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--c-text, #797e85); }
@@ -8,19 +8,19 @@
 .vocab-label { font-size: 13px; font-weight: 600; color: var(--c-text-title, #2c3440); }
 .vocab-field { display: flex; flex-direction: column; gap: 6px; }
 .vocab-tabs { display: flex; gap: 8px; }
-.vocab-tab { flex: 1; padding: 8px 6px; border-radius: 12px; border: 1px solid var(--c-border, rgba(127, 127, 127, 0.25)); background: transparent; color: var(--c-text-title, #2c3440); font-size: 13px; cursor: pointer; font-family: inherit; }
-.vocab-tab[aria-pressed="true"] { border-color: var(--c-accent, currentColor); background: rgba(127, 127, 127, 0.14); box-shadow: inset 0 0 0 1px var(--c-accent, currentColor); }
-.vocab-input { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--c-border, rgba(127, 127, 127, 0.25)); background: var(--c-page-body-bg, #f1f2f6); color: var(--c-text-title, #2c3440); font-size: 14px; font-family: inherit; }
+.vocab-tab { flex: 1; padding: 8px 6px; border-radius: 12px; border: 1px solid var(--c-input-border, rgba(127, 127, 127, 0.25)); background: transparent; color: var(--c-text-title, #2c3440); font-size: 13px; cursor: pointer; font-family: inherit; }
+.vocab-tab[aria-pressed="true"] { border-color: var(--c-icon-active, currentColor); background: rgba(127, 127, 127, 0.14); box-shadow: inset 0 0 0 1px var(--c-icon-active, currentColor); }
+.vocab-input { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--c-input-border, rgba(127, 127, 127, 0.25)); background: var(--c-page-body-bg, #f1f2f6); color: var(--c-text-title, #2c3440); font-size: 14px; font-family: inherit; }
 .vocab-textarea { resize: vertical; line-height: 1.5; }
 .vocab-actions { display: flex; gap: 8px; }
 .vocab-btn { flex: 1; border: none; border-radius: 12px; padding: 10px 14px; font-size: 14px; cursor: pointer; background: rgba(127, 127, 127, 0.16); color: var(--c-text-title, #2c3440); font-family: inherit; }
-.vocab-btn-primary { background: var(--c-accent, rgba(127, 127, 127, 0.3)); color: var(--c-accent-text, var(--c-text-title, #2c3440)); }
+.vocab-btn-primary { background: color-mix(in srgb, var(--c-icon-active) 14%, transparent); color: var(--c-icon-active); }
 .vocab-btn:disabled { opacity: 0.5; cursor: default; }
-.vocab-flash { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 160px; padding: 16px; border-radius: 14px; border: 1px solid var(--c-border, rgba(127, 127, 127, 0.25)); background: var(--c-page-body-bg, #f1f2f6); color: var(--c-text-title, #2c3440); cursor: pointer; font-family: inherit; text-align: center; }
+.vocab-flash { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 160px; padding: 16px; border-radius: 14px; border: 1px solid var(--c-input-border, rgba(127, 127, 127, 0.25)); background: var(--c-page-body-bg, #f1f2f6); color: var(--c-text-title, #2c3440); cursor: pointer; font-family: inherit; text-align: center; }
 .vocab-flash-word { font-size: 28px; font-weight: 700; word-break: break-word; }
 .vocab-flash-meaning { font-size: 18px; }
 .vocab-cheer { margin: 0; text-align: center; font-size: 14px; line-height: 1.6; color: var(--c-text-title, #2c3440); }
-.vocab-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--c-border, rgba(127, 127, 127, 0.18)); }
+.vocab-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--c-input-border, rgba(127, 127, 127, 0.18)); }
 .vocab-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .vocab-item-word { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vocab-del { border: none; background: transparent; color: var(--c-text, #797e85); font-size: 12px; cursor: pointer; padding: 6px; font-family: inherit; }

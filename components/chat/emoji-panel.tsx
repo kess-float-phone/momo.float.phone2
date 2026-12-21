@@ -185,7 +185,7 @@ export function StickerPanel({ onSend, characterId, characterIds }: StickerPanel
             )}
             <div className="flex-1 overflow-auto p-2 grid grid-cols-5 gap-1 content-start hide-scrollbar">
                 {!activePack && (
-                    <div className="col-span-5 flex items-center justify-center text-[var(--c-text-muted)] ts-12 py-8">
+                    <div className="col-span-5 flex items-center justify-center text-[var(--c-icon)] ts-12 py-8">
                         暫無表情包，請在角色設定裡上傳或繫結。
                     </div>
                 )}

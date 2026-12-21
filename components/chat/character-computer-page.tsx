@@ -129,7 +129,7 @@ export function CharacterComputerPage({ characterId, characterName, onClose }: {
                     {readySave && (
                         <div className="menu-group">
                             <button className="menu-item" onClick={() => void saveReadyFile()}>
-                                <span className="menu-label" style={{ color: "var(--c-primary, #2563eb)" }}>《{readySave.name}》已就緒 · 點此儲存</span>
+                                <span className="menu-label" style={{ color: "var(--c-icon-active, #2563eb)" }}>《{readySave.name}》已就緒 · 點此儲存</span>
                             </button>
                         </div>
                     )}

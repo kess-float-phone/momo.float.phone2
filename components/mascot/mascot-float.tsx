@@ -2304,7 +2304,7 @@ export function MascotFloat() {
                         disabled={isThinking}
                       />
                       {isThinking
-                        ? <button className="mascot-chat-send" onClick={stopMascotGeneration} style={{ color: "var(--c-error, #e53e3e)" }}>■</button>
+                        ? <button className="mascot-chat-send" onClick={stopMascotGeneration} style={{ color: "var(--c-danger, #e53e3e)" }}>■</button>
                         : <button className="mascot-chat-send" onClick={handleSend}>→</button>
                       }
                     </div>
@@ -2411,7 +2411,7 @@ export function MascotFloat() {
                           disabled={isThinking}
                         />
                         {isThinking
-                        ? <button className="mascot-chat-send" onClick={stopMascotGeneration} style={{ color: "var(--c-error, #e53e3e)" }}>■</button>
+                        ? <button className="mascot-chat-send" onClick={stopMascotGeneration} style={{ color: "var(--c-danger, #e53e3e)" }}>■</button>
                         : <button className="mascot-chat-send" onClick={handleSend}>→</button>
                       }
                       </div>

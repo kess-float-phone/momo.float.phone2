@@ -227,7 +227,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                         className="minimal-list-item"
                         onClick={() => pendingRequests.length > 0 && setShowRequestList(true)}
                     >
-                        <div className="w-[48px] h-[48px] rounded-full bg-[var(--c-action-blue,#246bfd)] flex items-center justify-center shrink-0">
+                        <div className="w-[48px] h-[48px] rounded-full bg-[var(--c-icon-active,#246bfd)] flex items-center justify-center shrink-0">
                             <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
                                 <circle cx="9" cy="7" r="4" />
