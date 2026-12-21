@@ -12,7 +12,7 @@ import { formatSupabaseRestError, getSupabaseServerConfig } from "@/lib/server/s
 
 function authSetupError(message: string): string {
   if (/app_users|activation_codes|app_sessions|schema cache|does not exist|PGRST/i.test(message)) {
-    return "賬號表尚未建立：請先在 Supabase SQL Editor 執行 docs/account-supabase.sql。";
+    return "帳號表尚未建立：請先在 Supabase SQL Editor 執行 docs/account-supabase.sql。";
   }
   return formatSupabaseRestError(message);
 }

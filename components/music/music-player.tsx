@@ -378,7 +378,7 @@ export default function MusicPlayer() {
                 return;
             }
             player.playUrl(info.url, target);
-            if (info.trial) showMusicToast("VIP 歌曲，當前播放 30 秒試聽", 2600);
+            if (info.trial) showMusicToast("VIP 歌曲，目前播放 30 秒試聽", 2600);
             return;
         }
         player.playTrack(target);

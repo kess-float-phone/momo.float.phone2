@@ -275,9 +275,9 @@ type RestartNotice = {
 function buildRestartMessage(summary: string): string {
   const standalone = typeof window !== "undefined" && getRuntimePwaDisplayMode() !== "browser";
   const howTo = standalone
-    ? "請徹底關閉應用（從系統後臺任務列表裡劃掉），然後重新開啟。"
+    ? "請徹底關閉應用（從系統後台任務列表裡劃掉），然後重新開啟。"
     : "請徹底重啟應用：點下方按鈕，或手動關掉頁面重新進入。";
-  return `${summary}\n\n資料已經寫進本機，但當前頁面還在用重啟前的舊快取執行。${howTo}\n\n在重啟之前繼續使用，可能讓舊快取把剛匯入的資料重新覆蓋掉。`;
+  return `${summary}\n\n資料已經寫進本機，但目前頁面還在用重啟前的舊快取執行。${howTo}\n\n在重啟之前繼續使用，可能讓舊快取把剛匯入的資料重新覆蓋掉。`;
 }
 
 export function DataManagement({ onNotice }: DataManagementProps) {
@@ -536,7 +536,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
   });
 
   const handlePersist = () => runAction("申請保護", async () => {
-    if (!navigator.storage?.persist) return "當前瀏覽器不支援持久化儲存申請。";
+    if (!navigator.storage?.persist) return "目前瀏覽器不支援持久化儲存申請。";
     const ok = await navigator.storage.persist();
     setPersisted(ok);
     return ok ? "已開啟瀏覽器持久化保護。" : "瀏覽器未授予持久化保護，可繼續使用檔案備份。";
@@ -652,7 +652,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
             <DataSettingsIcon icon={ShieldCheck} color={persisted ? BINDING_ACCENTS.embedding : BINDING_ACCENTS.regex} />
             <div className="menu-label-group">
               <span className="menu-label">瀏覽器持久化保護</span>
-              <span className="menu-desc">{persistSupported ? persisted ? "已開啟；關閉需到瀏覽器網站設定中撤銷" : "降低被自動清理的機率，但不能替代備份" : "當前瀏覽器不支援持久化申請，請依賴檔案備份"}</span>
+              <span className="menu-desc">{persistSupported ? persisted ? "已開啟；關閉需到瀏覽器網站設定中撤銷" : "降低被自動清理的機率，但不能替代備份" : "目前瀏覽器不支援持久化申請，請依賴檔案備份"}</span>
             </div>
             <span className="menu-right">
               <Toggle checked={Boolean(persisted)} onChange={handlePersistToggle} disabled={!persistSupported || Boolean(busy && !persisted)} />
@@ -948,7 +948,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
           <div className="menu-item data-readonly-item">
             <div className="menu-label-group">
               <span className="menu-label">自動備份</span>
-              <span className="menu-desc">開啟後按間隔在後臺靜默備份。</span>
+              <span className="menu-desc">開啟後按間隔在後台靜默備份。</span>
             </div>
             <span className="menu-right">
               <Toggle
@@ -997,7 +997,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
             </div>
             <div className="modal-body" data-ui="modal-body" style={{ textAlign: "left", width: "100%" }}>
               <p className="menu-desc" style={{ marginBottom: 12 }}>
-                當前佔用 {formatBytes(spaceClearPending.bytes)}（{spaceClearPending.count} 項）。{spaceClearPending.description}
+                目前佔用 {formatBytes(spaceClearPending.bytes)}（{spaceClearPending.count} 項）。{spaceClearPending.description}
               </p>
               {spaceClearPending.supportsKeepDays ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -1171,12 +1171,12 @@ export function DataManagement({ onNotice }: DataManagementProps) {
               ? `將匯出以下模組：${confirmRequest.labels}。${cloudConfig.excludeMedia ? "本次不包含圖片/多媒體。" : confirmRequest.dynamicImageDays ? `聊天與朋友圈動態圖片僅包含最近${confirmRequest.dynamicImageDays}天，頭像與主題資源完整保留。` : "本次包含全部圖片/多媒體。"}是否繼續？`
               : confirmRequest.type === "import"
                 ? confirmRequest.overwrite
-                  ? `覆蓋匯入會用備份中的資料覆蓋已選模組：${confirmRequest.labels}。建議先匯出當前資料。是否繼續？`
+                  ? `覆蓋匯入會用備份中的資料覆蓋已選模組：${confirmRequest.labels}。建議先匯出目前資料。是否繼續？`
                   : `將合併匯入以下模組：${confirmRequest.labels}。列表型資料會按 ID 去重合並，同 ID 項以備份為準。是否繼續？`
                 : confirmRequest.type === "media-maintenance"
                   ? "將按規則壓縮/清理過期動態媒體：4 天以上壓縮圖片，7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本地音樂，並清理確定無引用的舊主題素材。桌布、圖示、dock、字型等仍在引用的常駐資源不會刪除。是否繼續？"
                   : confirmRequest.type === "orphan-theme"
-                    ? "將掃描當前仍被引用的主題素材，只刪除確定無引用的舊圖片、舊字型、舊 dock、舊圖示皮膚等素材。是否繼續？"
+                    ? "將掃描目前仍被引用的主題素材，只刪除確定無引用的舊圖片、舊字型、舊 dock、舊圖示皮膚等素材。是否繼續？"
                     : `清理 ${confirmRequest.labels} 會刪除對應資料。建議先備份。是否繼續？`
           }
           icon={confirmRequest.type === "export" ? Download : confirmRequest.type === "import" ? Upload : confirmRequest.type === "media-maintenance" ? Archive : AlertTriangle}
@@ -1198,7 +1198,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       {restorePending && (
         <ConfirmDialog
           title="確認從雲端恢復？"
-          message={`將把 ${formatTime(restorePending.item.createdAt)} 這份雲端備份合併到本機資料；本機沒有的資料會新增，同 ID 資料以雲端為準，本機額外資料會保留。建議先「立即備份」當前資料。是否繼續？`}
+          message={`將把 ${formatTime(restorePending.item.createdAt)} 這份雲端備份合併到本機資料；本機沒有的資料會新增，同 ID 資料以雲端為準，本機額外資料會保留。建議先「立即備份」目前資料。是否繼續？`}
           icon={CloudDownload}
           variant="action"
           confirmLabel="確認恢復"

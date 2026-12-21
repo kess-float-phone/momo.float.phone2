@@ -940,22 +940,22 @@ export function DebugPromptPanel() {
             return "實際上下文以閱讀實際場景注入，不按章節注入，此處僅為模擬";
         }
         if (extraAppId === "dwelling" && dwellingMode === "explore") {
-            return "實際上下文以棲所當前點選的房間、傢俱和物品注入，此處僅用首個物品模擬";
+            return "實際上下文以棲所目前點選的房間、傢俱和物品注入，此處僅用首個物品模擬";
         }
         if (extraAppId === "notewall" && noteWallMode === "reply") {
             return "實際上下文以便籤牆真實觸發的便籤和評論注入，此處僅取候選便籤模擬";
         }
         if (extraAppId === "xiaohongshu") {
-            return "實際上下文以小紅書當前觸發的筆記、評論或@注入，此處僅取現有資料模擬";
+            return "實際上下文以小紅書目前觸發的筆記、評論或@注入，此處僅取現有資料模擬";
         }
         if (extraAppId === "cocreate") {
-            return "實際上下文以共創當前會話和剛傳送內容注入，此處僅基於已儲存會話模擬";
+            return "實際上下文以共創目前會話和剛傳送內容注入，此處僅基於已儲存會話模擬";
         }
         if (extraAppId === "interview") {
             return "實際上下文以在場採訪流程和已有轉錄注入，此處僅用空轉錄模擬";
         }
         if (extraAppId === "adventure") {
-            return "實際上下文以冒險當前事件、隊伍狀態和本輪行為注入，此處僅基於最近存檔模擬";
+            return "實際上下文以冒險目前事件、隊伍狀態和本輪行為注入，此處僅基於最近存檔模擬";
         }
         return null;
     };

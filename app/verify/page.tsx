@@ -145,7 +145,7 @@ export default function VerifyPage() {
               </div>
               <div className="vr-note">
                 稽核完成後，回到本頁「查詢進度」輸入查詢碼即可領取啟用碼。
-                查詢碼已自動儲存在當前瀏覽器中，但換裝置或清快取後，只能靠你自己儲存的找回。
+                查詢碼已自動儲存在目前瀏覽器中，但換裝置或清快取後，只能靠你自己儲存的找回。
               </div>
               <button type="button" className="vr-btn ghost" onClick={() => { setTab("check"); setStatusResult(null); }}>
                 去查詢進度

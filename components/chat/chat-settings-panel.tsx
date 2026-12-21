@@ -1119,14 +1119,14 @@ export function ChatSettingsPanel({
                         <ChatInfoIcon icon={Download} color={BINDING_ACCENTS.preset} />
                         <div className="menu-label-group">
                             <span className="menu-label">匯出聊天記錄</span>
-                            <span className="menu-desc">匯出當前會話訊息及本地媒體</span>
+                            <span className="menu-desc">匯出目前會話訊息及本地媒體</span>
                         </div>
                     </button>
                     <button className="menu-item" onClick={() => chatRecordImportRef.current?.click()} disabled={chatTransferBusy}>
                         <ChatInfoIcon icon={Upload} color={BINDING_ACCENTS.worldBook} />
                         <div className="menu-label-group">
                             <span className="menu-label">匯入聊天記錄</span>
-                            <span className="menu-desc">合併到當前會話，自動跳過重複訊息</span>
+                            <span className="menu-desc">合併到目前會話，自動跳過重複訊息</span>
                         </div>
                     </button>
                     <input
@@ -1231,7 +1231,7 @@ export function ChatSettingsPanel({
                             <ChatInfoIcon icon={Code} color={BINDING_ACCENTS.preset} />
                             <div className="menu-label-group">
                                 <span className="menu-label">原生狀態列</span>
-                                <span className="menu-desc">{statusPresetSupported ? "狀態值與內心的預設輸出（關閉後整塊從提示詞移除）" : "當前預設未宣告狀態區宏，僅內建預設支援"}</span>
+                                <span className="menu-desc">{statusPresetSupported ? "狀態值與內心的預設輸出（關閉後整塊從提示詞移除）" : "目前預設未宣告狀態區宏，僅內建預設支援"}</span>
                             </div>
                             <div className="menu-right">
                                 {statusUsesGlobal && <span className="menu-desc mr-2">跟隨全域性</span>}
@@ -1277,7 +1277,7 @@ export function ChatSettingsPanel({
                         {statusPresetSupported && !session.isGroup && !statusUsesGlobal && (
                             <button className="menu-item" onClick={() => { clearStatusRegionConfig(session.id); setStatusRegion(getStatusRegionConfig(session.id, true)); setStatusUsesGlobal(true); }}>
                                 <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
-                                <div className="menu-label-group"><span className="menu-label">狀態列恢復全域性</span><span className="menu-desc">刪除當前會話覆蓋設定</span></div>
+                                <div className="menu-label-group"><span className="menu-label">狀態列恢復全域性</span><span className="menu-desc">刪除目前會話覆蓋設定</span></div>
                                 <div className="menu-right"><ChevronRight size={16} /></div>
                             </button>
                         )}
@@ -1310,7 +1310,7 @@ export function ChatSettingsPanel({
                         <ChatInfoIcon icon={ImageIcon} color={BINDING_ACCENTS.api} />
                         <div className="menu-label-group">
                             <span className="menu-label">傳入最近圖片數</span>
-                            <span className="menu-desc">進入模型視覺上下文的最近圖片數量；當前{visionLimitUsesGlobal ? "跟隨全域性" : "由本會話覆蓋全域性"}</span>
+                            <span className="menu-desc">進入模型視覺上下文的最近圖片數量；目前{visionLimitUsesGlobal ? "跟隨全域性" : "由本會話覆蓋全域性"}</span>
                         </div>
                         <div className="menu-right gap-2">
                             <button
@@ -1416,7 +1416,7 @@ export function ChatSettingsPanel({
                             <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.api} />
                             <div className="menu-label-group">
                                 <span className="menu-label">線上流式生成</span>
-                                <span className="menu-desc">僅當前會話：線上 AI 回覆邊生成邊顯示；關閉則整段返回</span>
+                                <span className="menu-desc">僅目前會話：線上 AI 回覆邊生成邊顯示；關閉則整段返回</span>
                             </div>
                             <div className="menu-right">
                                 <Toggle
@@ -1432,7 +1432,7 @@ export function ChatSettingsPanel({
                             <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
                             <div className="menu-label-group">
                                 <span className="menu-label">線下流式生成</span>
-                                <span className="menu-desc">僅當前會話：線下 AI 回覆邊生成邊顯示；關閉則整段返回</span>
+                                <span className="menu-desc">僅目前會話：線下 AI 回覆邊生成邊顯示；關閉則整段返回</span>
                             </div>
                             <div className="menu-right">
                                 <Toggle
@@ -1448,7 +1448,7 @@ export function ChatSettingsPanel({
                             <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
                             <div className="menu-label-group">
                                 <span className="menu-label">線下摘要自動補提</span>
-                                <span className="menu-desc">僅當前會話：模型漏寫 &lt;summary&gt; 時再發一次請求讓它補；關閉則只調一次 API，漏了那輪就沒摘要</span>
+                                <span className="menu-desc">僅目前會話：模型漏寫 &lt;summary&gt; 時再發一次請求讓它補；關閉則只調一次 API，漏了那輪就沒摘要</span>
                             </div>
                             <div className="menu-right">
                                 <Toggle
@@ -2081,7 +2081,7 @@ export function ChatSettingsPanel({
                                             className="ui-input flex-1"
                                             style={{ padding: "6px 10px", fontSize: 12, border: "none", borderRadius: 10, background: "var(--c-input)" }}
                                         />
-                                        <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="儲存當前為方案" onClick={() => {
+                                        <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="儲存目前為方案" onClick={() => {
                                             const name = statusSchemeName.trim();
                                             if (!name || !draftContract.trim() || !draftRender.trim()) return;
                                             saveScheme(STATUS_SCHEME_TARGET, name, JSON.stringify({ contract: draftContract, renderHtml: draftRender, previewRaw: statusPreviewRaw }));

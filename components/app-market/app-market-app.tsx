@@ -239,7 +239,7 @@ function existingOtherAssetPaths(app: InstalledCustomApp | null, manifest: Custo
 
 function fileSlotLabel(selected: File | null, existingPath: string, fallback: string, loading = false): string {
   if (selected) return selected.name;
-  if (existingPath) return `當前：${existingPath}`;
+  if (existingPath) return `目前：${existingPath}`;
   if (loading) return "正在讀取線上檔案…";
   return fallback;
 }
@@ -248,7 +248,7 @@ function assetSlotLabel(selected: File[], existingPaths: string[], fallback: str
   if (selected.length > 0) return `${selected.length} 個檔案`;
   if (existingPaths.length > 0) {
     const preview = existingPaths.slice(0, 2).join("、");
-    return existingPaths.length > 2 ? `當前：${existingPaths.length} 個資源 · ${preview}…` : `當前：${preview}`;
+    return existingPaths.length > 2 ? `目前：${existingPaths.length} 個資源 · ${preview}…` : `目前：${preview}`;
   }
   if (loading) return "正在讀取線上檔案…";
   return fallback;
@@ -1396,7 +1396,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 <>
                   <p className="app-market-upload-hint">
                     {marketEditTarget
-                      ? `將以本機測試版為內容更新市場版（當前市場版 v${marketEditTarget.version}）。`
+                      ? `將以本機測試版為內容更新市場版（目前市場版 v${marketEditTarget.version}）。`
                       : "將以本機測試版為內容首次釋出到應用廣場。"}
                   </p>
                   <div className="app-market-sheet-actions">
@@ -1638,7 +1638,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
             </div>
             <div className="app-market-sheet-body">
               {marketEditTarget ? (
-                <p className="app-market-upload-hint">{manualExistingLoading ? "正在讀取當前線上包…" : "下方會顯示當前線上包裡的檔案；只選擇需要替換的檔案，未選擇的內容會沿用原檔案。"}</p>
+                <p className="app-market-upload-hint">{manualExistingLoading ? "正在讀取目前線上包…" : "下方會顯示目前線上包裡的檔案；只選擇需要替換的檔案，未選擇的內容會沿用原檔案。"}</p>
               ) : localEditTarget ? (
                 <p className="app-market-upload-hint">下方是本機安裝包裡的檔案；只選擇需要替換的檔案，未選擇的沿用原檔案。儲存後原地更新本機版，資料保留（僅本地，不會發市場）。</p>
               ) : (
@@ -1788,7 +1788,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   onClick={() => chooseIconStyle("cover")}
                 >
                   <AppIcon iconDataUrl={selectedInstalledApp.iconDataUrl} seed={selectedInstalledApp.name} className="large" />
-                  <strong>使用當前圖示</strong>
+                  <strong>使用目前圖示</strong>
                   <span>上傳的圖示鋪滿圖示格</span>
                 </button>
                 <button
@@ -1861,7 +1861,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
             </div>
             <div className="app-market-sheet-body">
               <p className="app-market-guide-copy">
-                把這份說明和你的 APP 想法一起發給創作助手，讓它按小手機當前 SDK 生成應用包檔案。
+                把這份說明和你的 APP 想法一起發給創作助手，讓它按小手機目前 SDK 生成應用包檔案。
               </p>
               <textarea
                 className="app-market-guide-text"

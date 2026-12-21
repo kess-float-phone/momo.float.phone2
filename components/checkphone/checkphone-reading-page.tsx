@@ -205,11 +205,11 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
   return (
     <div className="cp-reading-module">
       <header className="cp-reading-appbar">
-        <button type="button" className="cp-float-back" onClick={backAction} aria-label="Back">
+        <button type="button" className="cp-float-back" onClick={backAction} aria-label="返回">
           <ChevronLeft size={22} strokeWidth={2.5} />
         </button>
         <div className="cp-appbar-actions">
-          <button type="button" className="cp-float-refresh" onClick={handleRefresh} disabled={loading} aria-label="Refresh">
+          <button type="button" className="cp-float-refresh" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
             <RefreshCw size={18} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
           </button>
           <button
@@ -418,7 +418,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空閱讀內容？"
-          message="確認後會清空當前閱讀快取。之後重新重新整理時，不會再帶入舊閱讀內容。"
+          message="確認後會清空目前閱讀快取。之後重新重新整理時，不會再帶入舊閱讀內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

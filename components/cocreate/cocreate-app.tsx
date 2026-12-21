@@ -710,7 +710,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     setToolHistoryClearConfirmOpen(false);
 
     if (result.deletedMessages === 0 && result.cleanedMessages === 0) {
-      setStatus("當前作品沒有可清理的工具呼叫歷史。");
+      setStatus("目前作品沒有可清理的工具呼叫歷史。");
       return;
     }
 
@@ -1754,7 +1754,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               </button>
             ) : null
           ) : (
-            <button type="button" className="cocreate-icon-button" onClick={() => setBackendLogOpen(true)} aria-label="後臺記錄">
+            <button type="button" className="cocreate-icon-button" onClick={() => setBackendLogOpen(true)} aria-label="後台記錄">
               <Wrench size={16} />
             </button>
           )}
@@ -2211,7 +2211,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             <div className="cocreate-section-title cocreate-section-title-action">
               <div>
                 <span>CAST</span>
-                <strong>當前小說角色</strong>
+                <strong>目前小說角色</strong>
               </div>
               <button type="button" className="cocreate-mini-action" onClick={openNewCastEditor}>
                 <Plus size={13} />
@@ -2220,7 +2220,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             </div>
             <div className="cocreate-cast-list">
               {session.cast.length === 0 && (
-                <div className="cocreate-empty cocreate-empty-cast">當前小說還沒有登記角色。點“新增”建立 session 角色檔案，這些檔案會隨章節上下文一起傳給共創搭檔。</div>
+                <div className="cocreate-empty cocreate-empty-cast">目前小說還沒有登記角色。點“新增”建立 session 角色檔案，這些檔案會隨章節上下文一起傳給共創搭檔。</div>
               )}
               {session.cast.map((member) => (
                 <article key={member.id} className="cocreate-cast-card" style={{ "--cc-accent": member.color } as CSSProperties}>
@@ -2289,7 +2289,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             </div>
             <article className="cocreate-memory-card cocreate-dossier-card">
               <span>RELATIONSHIP DOSSIER</span>
-              <p>{session.relationshipDossier?.trim() || "當前還沒有人物關係檔案。角色可以通過可執行動作整理並提交更新，確認後會儲存在這裡。"}</p>
+              <p>{session.relationshipDossier?.trim() || "目前還沒有人物關係檔案。角色可以通過可執行動作整理並提交更新，確認後會儲存在這裡。"}</p>
             </article>
 
             <div className="cocreate-section-title cocreate-section-title-action cocreate-notebook-title">
@@ -2366,7 +2366,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                   role="button"
                   tabIndex={0}
                   aria-current={chapter.id === session.activeChapterId ? "true" : undefined}
-                  aria-label={`設為當前章節：第 ${chapter.num} 章`}
+                  aria-label={`設為目前章節：第 ${chapter.num} 章`}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
@@ -2673,7 +2673,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             <span>UNSAVED EDIT</span>
             <h2 id="cocreate-reader-exit-title">丟棄現有修改？</h2>
             <p>
-              當前章節還有未儲存的編輯內容。離開頁面會丟棄這些修改，儲存後再退出可以保留本次編輯。
+              目前章節還有未儲存的編輯內容。離開頁面會丟棄這些修改，儲存後再退出可以保留本次編輯。
             </p>
             <div className="cocreate-archive-actions">
               <button type="button" onClick={() => setChapterExitConfirmOpen(false)}>繼續編輯</button>
@@ -2690,7 +2690,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           <section className="cocreate-archive-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-tool-clear-title">
             <span>TOOL HISTORY</span>
             <h2 id="cocreate-tool-clear-title">清理工具呼叫歷史？</h2>
-            <p>將移除當前作品中的工具呼叫記錄、工具結果記錄，並清除助手訊息裡的原生工具呼叫後設資料。普通共創內容不會刪除。</p>
+            <p>將移除目前作品中的工具呼叫記錄、工具結果記錄，並清除助手訊息裡的原生工具呼叫後設資料。普通共創內容不會刪除。</p>
             <div className="cocreate-archive-actions">
               <button type="button" onClick={() => setToolHistoryClearConfirmOpen(false)}>取消</button>
               <button type="button" className="cocreate-danger-action" onClick={clearCurrentWorkToolHistory}>
@@ -2707,10 +2707,10 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             <div className="cocreate-backend-head">
               <div>
                 <span>BACKSTAGE LOG</span>
-                <h2 id="cocreate-backend-title">後臺記錄</h2>
+                <h2 id="cocreate-backend-title">後台記錄</h2>
                 <p>最近 {session.backendLogs?.length || 0} 條生成、歸檔、報錯和原始輸出。</p>
               </div>
-              <button type="button" onClick={() => setBackendLogOpen(false)} aria-label="關閉後臺記錄">
+              <button type="button" onClick={() => setBackendLogOpen(false)} aria-label="關閉後台記錄">
                 <X size={15} />
               </button>
             </div>
@@ -2721,11 +2721,11 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               onClick={() => setToolHistoryClearConfirmOpen(true)}
             >
               <strong>清理原生tool呼叫歷史——防報錯</strong>
-              <small>只清理當前作品的工具呼叫、工具結果和原生回放後設資料；普通共創內容不會刪除。</small>
+              <small>只清理目前作品的工具呼叫、工具結果和原生回放後設資料；普通共創內容不會刪除。</small>
             </button>
             <div className="cocreate-backend-list">
               {(!session.backendLogs || session.backendLogs.length === 0) && (
-                <div className="cocreate-backend-empty">暫無後臺記錄。觸發生成、歸檔或報錯後會顯示在這裡。</div>
+                <div className="cocreate-backend-empty">暫無後台記錄。觸發生成、歸檔或報錯後會顯示在這裡。</div>
               )}
               {[...(session.backendLogs || [])].reverse().map((log) => (
                 <article key={log.id} className="cocreate-backend-item" data-status={log.status}>
@@ -2892,7 +2892,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             <div className="cocreate-settings-scroll">
               <span>SETTINGS</span>
               <h2 id="cocreate-settings-title">共創全域性設定</h2>
-              <p>這些設定對所有作品生效。當前章節會完整傳入；已結束章節中，最近 N 章傳全文，更早章節只傳標題和摘要。</p>
+              <p>這些設定對所有作品生效。目前章節會完整傳入；已結束章節中，最近 N 章傳全文，更早章節只傳標題和摘要。</p>
               <button
                 type="button"
                 className="cocreate-setting-toggle"
@@ -3096,7 +3096,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           <section className="cocreate-archive-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-cast-delete-title">
             <span>DELETE FILE</span>
             <h2 id="cocreate-cast-delete-title">刪除角色檔案？</h2>
-            <p>這會從當前共創 session 中移除“{castDeleteTarget.name}”的小說角色檔案，但不會刪除你的角色卡。</p>
+            <p>這會從目前共創 session 中移除“{castDeleteTarget.name}”的小說角色檔案，但不會刪除你的角色卡。</p>
             <div className="cocreate-archive-actions">
               <button type="button" onClick={() => setCastDeleteTargetId(null)}>取消</button>
               <button type="button" onClick={deleteCastMember}>確認刪除</button>

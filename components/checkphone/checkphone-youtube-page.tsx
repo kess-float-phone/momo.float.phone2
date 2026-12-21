@@ -353,7 +353,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
   return (
     <div className="cp-youtube-module">
       <header className={`cp-youtube-appbar${view === "home" ? " is-home" : ""}`}>
-        <button type="button" className="cp-youtube-icon-button" onClick={handleBack} aria-label="Back">
+        <button type="button" className="cp-youtube-icon-button" onClick={handleBack} aria-label="返回">
           <ChevronLeft size={22} strokeWidth={2.2} />
         </button>
         {view === "home" ? (
@@ -365,7 +365,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
           <h2 className="cp-youtube-view-title">{getViewTitle(view)}</h2>
         )}
         <div className="cp-youtube-actions">
-          <button type="button" className="cp-youtube-icon-button cp-youtube-action-icon cp-youtube-refresh-action" onClick={handleRefresh} disabled={loading} aria-label="Refresh">
+          <button type="button" className="cp-youtube-icon-button cp-youtube-action-icon cp-youtube-refresh-action" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
             <RotateCcw size={20} strokeWidth={2} className={loading ? "cp-spin" : ""} />
           </button>
           <button type="button" className="cp-youtube-icon-button cp-youtube-action-icon cp-youtube-clear-action" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear YouTube snapshot">
@@ -552,7 +552,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空 YouTube 內容？"
-          message="確認後會清空當前 YouTube 快取。之後重新重新整理時，不會再帶入舊 YouTube 內容。"
+          message="確認後會清空目前 YouTube 快取。之後重新重新整理時，不會再帶入舊 YouTube 內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

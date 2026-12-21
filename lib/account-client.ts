@@ -65,7 +65,7 @@ export async function fetchCurrentAccount(): Promise<AccountResponse> {
     return { ok: false, account: null, error: ACCOUNT_NETWORK_ERROR };
   }
   const data = await response.json().catch(() => ({})) as AccountResponse;
-  if (!response.ok) return { ok: false, account: null, error: data.error || "賬號狀態讀取失敗。" };
+  if (!response.ok) return { ok: false, account: null, error: data.error || "帳號狀態讀取失敗。" };
   return { ok: true, account: data.account ?? null };
 }
 

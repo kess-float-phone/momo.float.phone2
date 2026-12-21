@@ -251,7 +251,7 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
     <div className={`cp-telegram-module${activeThread ? " is-detail" : ""}`}>
       {!activeThread ? (
         <header className="cp-telegram-list-appbar">
-          <button type="button" className="cp-telegram-edit-button" onClick={onBack} aria-label="Back">
+          <button type="button" className="cp-telegram-edit-button" onClick={onBack} aria-label="返回">
             <ChevronLeft size={21} strokeWidth={2.7} />
           </button>
           <div className="cp-telegram-list-title">
@@ -447,7 +447,7 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空 Telegram 內容？"
-          message="確認後會清空當前 Telegram 快取。之後重新重新整理時，不會再帶入舊 Telegram 內容。"
+          message="確認後會清空目前 Telegram 快取。之後重新重新整理時，不會再帶入舊 Telegram 內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

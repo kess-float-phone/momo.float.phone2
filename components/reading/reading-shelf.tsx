@@ -47,7 +47,7 @@ function buildImportError(stage: string, err: unknown, format?: Book["format"]):
 
     if (lower.includes("quotaexceeded")) {
         return {
-            summary: `匯入失敗，階段：${stage}。當前瀏覽器可用儲存空間不足，原始檔案沒能儲存成功。`,
+            summary: `匯入失敗，階段：${stage}。目前瀏覽器可用儲存空間不足，原始檔案沒能儲存成功。`,
             detail,
         };
     }
@@ -61,14 +61,14 @@ function buildImportError(stage: string, err: unknown, format?: Book["format"]):
 
     if (lower.includes("out of memory") || lower.includes("memory") || lower.includes("allocation") || lower.includes("unable to allocate")) {
         return {
-            summary: `匯入失敗，階段：${stage}。當前手機記憶體不足，這份${format === "pdf" ? " PDF " : ""}檔案對瀏覽器來說太大了。`,
+            summary: `匯入失敗，階段：${stage}。目前手機記憶體不足，這份${format === "pdf" ? " PDF " : ""}檔案對瀏覽器來說太大了。`,
             detail,
         };
     }
 
     if (lower.includes("abort") || lower.includes("interrupted")) {
         return {
-            summary: `匯入失敗，階段：${stage}。瀏覽器中斷了這次檔案處理，手機上常見於切後臺、記憶體緊張或系統回收。`,
+            summary: `匯入失敗，階段：${stage}。瀏覽器中斷了這次檔案處理，手機上常見於切後台、記憶體緊張或系統回收。`,
             detail,
         };
     }

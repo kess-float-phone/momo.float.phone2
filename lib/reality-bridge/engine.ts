@@ -164,6 +164,7 @@ async function runActions(rule: BridgeRule, item: BridgeItem, text: string): Pro
       importance: 0.6,
       createdAt: now,
       updatedAt: now,
+      metadata: { origin: "reality_bridge" },
     });
     done.push("寫入記憶");
   }

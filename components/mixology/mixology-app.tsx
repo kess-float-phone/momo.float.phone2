@@ -1134,7 +1134,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                         </div>
                         <div className="mix-sheet-body">
                             <div className="mix-struct-note" style={{ marginTop: 4 }}>
-                                釋出或更新到酒材頁/配方頁時，條目會展示這裡的頭像和筆名。筆名留空則用賬號暱稱。
+                                釋出或更新到酒材頁/配方頁時，條目會展示這裡的頭像和筆名。筆名留空則用帳號暱稱。
                             </div>
                             <label className="mix-form-label">頭像</label>
                             <div className="mix-cover-picker">
@@ -1165,7 +1165,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                                 className="mix-input"
                                 value={profileName}
                                 onChange={(e) => setProfileName(e.target.value)}
-                                placeholder="釋出時的署名，留空用賬號暱稱"
+                                placeholder="釋出時的署名，留空用帳號暱稱"
                                 maxLength={24}
                             />
                             <div className="mix-form-footer">

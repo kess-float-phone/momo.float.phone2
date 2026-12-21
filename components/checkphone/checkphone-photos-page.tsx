@@ -153,7 +153,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
       <header className="cp-browser-appbar cp-browser-appbar--unified">
         <div className="cp-browser-unified-compact">
           <div className="cp-unified-header-left">
-            <button type="button" className="cp-unified-btn" onClick={backAction} aria-label="Back">
+            <button type="button" className="cp-unified-btn" onClick={backAction} aria-label="返回">
               <ChevronLeft size={20} strokeWidth={2.5} />
             </button>
           </div>
@@ -168,7 +168,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
 
           <div className="cp-unified-header-right">
             <div className="cp-unified-actions">
-              <button type="button" className="cp-unified-btn" onClick={handleRefresh} disabled={loading} aria-label="Refresh">
+              <button type="button" className="cp-unified-btn" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
                 <RefreshCw size={16} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
               </button>
               <button
@@ -369,7 +369,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空相簿內容？"
-          message="確認後會清空當前相簿快取。之後重新重新整理時，不會再帶入舊相簿內容。"
+          message="確認後會清空目前相簿快取。之後重新重新整理時，不會再帶入舊相簿內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

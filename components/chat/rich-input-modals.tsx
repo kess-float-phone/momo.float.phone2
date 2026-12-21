@@ -527,7 +527,7 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
                 {!androidTextInputOnly && showSttWarning && (
                     <CallSttWarningDialog
                         title="語音訊息提示"
-                        message="當前瀏覽器可能不支援語音識別、系統麥克風許可權未開啟，或麥克風沒有輸入。你可以點選右上角 Aa，改用文字輸入來發送語音條內容。"
+                        message="目前瀏覽器可能不支援語音識別、系統麥克風許可權未開啟，或麥克風沒有輸入。你可以點選右上角 Aa，改用文字輸入來發送語音條內容。"
                         onClose={() => setShowSttWarning(false)}
                         onNeverShow={handleNeverShowSttWarning}
                     />

@@ -320,7 +320,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
     <div className={`cp-reddit-module${payload ? "" : " cp-reddit-module--empty"}`}>
       {!payload && (
         <header className="cp-reddit-empty-appbar">
-          <button type="button" className="cp-reddit-empty-icon" onClick={onBack} aria-label="Back">
+          <button type="button" className="cp-reddit-empty-icon" onClick={onBack} aria-label="返回">
             <ChevronLeft size={23} strokeWidth={2.4} />
           </button>
           <div className="cp-reddit-empty-title">Reddit</div>
@@ -369,7 +369,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
         {payload && (
           <div className="cp-reddit-home-screen">
             <div className="cp-reddit-profile-nav">
-              <button type="button" className="cp-reddit-back-button" onClick={onBack} aria-label="Back">
+              <button type="button" className="cp-reddit-back-button" onClick={onBack} aria-label="返回">
                 <ChevronLeft size={18} strokeWidth={2.4} />
               </button>
 
@@ -489,7 +489,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空 Reddit 內容？"
-          message="確認後會清空當前 Reddit 快取。之後重新重新整理時，不會再帶入舊 Reddit 內容。"
+          message="確認後會清空目前 Reddit 快取。之後重新重新整理時，不會再帶入舊 Reddit 內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

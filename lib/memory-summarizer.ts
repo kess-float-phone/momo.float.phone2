@@ -204,7 +204,16 @@ export async function runSummarizationPipeline(
             },
         });
     }
-    for (const entry of [...toSave, ...touched.values()]) await saveMemoryEntry(entry);
+    // 寫入失敗時不推進水位線、不重置計數：下次觸發會重新總結這批（重複的會被合併，不會變兩份）。
+    try {
+        for (const entry of [...toSave, ...touched.values()]) {
+            const saved = await saveMemoryEntry(entry);
+            if (!saved) throw new Error("記憶資料庫打不開");
+        }
+    } catch (error) {
+        console.warn("[MemorySummarizer] save failed, batch kept for retry:", error);
+        return { success: false, error: `記憶寫入失敗，這批內容會在下次自動重試（${error instanceof Error ? error.message : String(error)}）` };
+    }
 
     // Update last summarized timestamp + reset counter
     setLastSummarizedTimestamp(characterId, latest);

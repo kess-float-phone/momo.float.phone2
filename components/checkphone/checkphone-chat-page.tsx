@@ -1000,7 +1000,7 @@ export function CheckPhoneChatPage({
                 <button
                 type="button"
                 onClick={onBack}
-                aria-label="Back"
+                aria-label="返回"
                   style={{
                     width: "40px",
                     height: "40px",
@@ -2209,7 +2209,7 @@ export function CheckPhoneChatPage({
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空聊天內容？"
-          message="確認後會清空當前聊天快取。之後重新重新整理時，不會再帶入舊聊天內容。"
+          message="確認後會清空目前聊天快取。之後重新重新整理時，不會再帶入舊聊天內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

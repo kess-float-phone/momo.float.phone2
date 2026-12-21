@@ -477,7 +477,7 @@ export function VoiceSettings() {
             if (config.provider === "Minimax") {
                 if (!config.apiKey.trim()) {
                     setFetchedVoices(prev => ({ ...prev, [config.id]: config.customVoices || [] }));
-                    setFetchError(prev => ({ ...prev, [config.id]: "填寫 API Key 後可同步賬戶已克隆音色" }));
+                    setFetchError(prev => ({ ...prev, [config.id]: "填寫 API Key 後可同步帳戶已克隆音色" }));
                     return;
                 }
                 const response = await fetch("/api/voice/minimax-voices", {
@@ -536,7 +536,7 @@ export function VoiceSettings() {
                 previewText,
                 config,
             );
-            if (!blob) throw new Error("當前語音配置未返回真實音訊");
+            if (!blob) throw new Error("目前語音配置未返回真實音訊");
             const url = URL.createObjectURL(blob);
 
             const audio = new Audio(url);

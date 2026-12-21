@@ -249,7 +249,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
   return (
     <div className="cp-steam-module">
       <header className="cp-steam-appbar">
-        <button type="button" className="cp-float-back" onClick={activeEntry ? () => setSelectedEntryId(null) : onBack} aria-label="Back">
+        <button type="button" className="cp-float-back" onClick={activeEntry ? () => setSelectedEntryId(null) : onBack} aria-label="返回">
           <ChevronLeft size={22} strokeWidth={2.5} />
         </button>
         <div className="cp-steam-header-stack">
@@ -257,7 +257,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
           <div className="cp-steam-header-subtitle">{subtitle}</div>
         </div>
         <div className="cp-appbar-actions">
-          <button type="button" className="cp-float-refresh" onClick={handleRefresh} disabled={loading} aria-label="Refresh">
+          <button type="button" className="cp-float-refresh" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
             <RefreshCw size={18} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
           </button>
           <button type="button" className="cp-float-clear" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear game library snapshot">

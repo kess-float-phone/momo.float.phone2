@@ -1324,7 +1324,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="2" step="any" value={preset.presence_penalty} disabled={!enabledGenerationParameters.has("presence_penalty")} onChange={(e) => updatePreset(preset.id, { presence_penalty: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
                                                             <div className="ui-slider-hints">
-                                                                <span className="ui-slider-hint">聚焦當前話題</span>
+                                                                <span className="ui-slider-hint">聚焦目前話題</span>
                                                                 <span className="ui-slider-hint">積極拓展新話題</span>
                                                             </div>
                                                         </div>
@@ -1937,7 +1937,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 return (
                     <ConfirmDialog
                         title="確認匯出預設？"
-                        message={`將匯出“${targetPreset.name || "當前預設"}”為 JSON 檔案。是否繼續？`}
+                        message={`將匯出“${targetPreset.name || "目前預設"}”為 JSON 檔案。是否繼續？`}
                         icon={Download}
                         variant="action"
                         confirmLabel="確認匯出"
@@ -1956,7 +1956,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 return (
                     <ConfirmDialog
                         title="確認重置預設？"
-                        message={`這會把“${targetPreset.name || "內建預設"}”恢復為出廠內容，當前修改會被覆蓋。是否繼續？`}
+                        message={`這會把“${targetPreset.name || "內建預設"}”恢復為出廠內容，目前修改會被覆蓋。是否繼續？`}
                         icon={RotateCcw}
                         variant="danger"
                         confirmLabel="確認重置"
@@ -2010,7 +2010,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
             {confirmDeleteSelected && editingId && (
                 <ConfirmDialog
                     title="確認批次刪除？"
-                    message={`將刪除當前可見並已選中的 ${actionableSelectedIds.size} 個條目，刪除後無法恢復。是否繼續？`}
+                    message={`將刪除目前可見並已選中的 ${actionableSelectedIds.size} 個條目，刪除後無法恢復。是否繼續？`}
                     icon={AlertCircle}
                     variant="danger"
                     confirmLabel="確認刪除"

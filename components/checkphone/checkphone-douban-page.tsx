@@ -240,14 +240,14 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
   return (
     <div className="cp-douban-module">
       <header className="cp-douban-appbar">
-        <button type="button" className="cp-douban-nav-btn" onClick={onBack} aria-label="Back">
+        <button type="button" className="cp-douban-nav-btn" onClick={onBack} aria-label="返回">
           <ChevronLeft size={22} strokeWidth={2.2} />
         </button>
         <div className="cp-douban-header-stack">
           <div className="cp-douban-header-title">豆瓣</div>
         </div>
         <div className="cp-appbar-actions">
-          <button type="button" className="cp-douban-nav-btn" onClick={handleRefresh} disabled={loading} aria-label="Refresh">
+          <button type="button" className="cp-douban-nav-btn" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
             <RefreshCw size={17} strokeWidth={2.1} className={loading ? "cp-spin" : ""} />
           </button>
           <button
@@ -346,7 +346,7 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空豆瓣內容？"
-          message="確認後會清空當前豆瓣快取。之後重新重新整理時，不會再帶入舊豆瓣內容。"
+          message="確認後會清空目前豆瓣快取。之後重新重新整理時，不會再帶入舊豆瓣內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

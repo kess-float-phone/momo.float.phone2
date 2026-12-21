@@ -62,7 +62,7 @@ const KIND_GUIDE: Record<MixMaterialKind, { what: string; where: string }> = {
         where: "排在全部對話之後、生成之前，模型最難忽略。",
     },
     ticket: {
-        what: "這裡寫狀態列：每輪附帶的一張資料卡，好感度、當前心情、隨身物品等由創作者自定。契約決定模型報告什麼，渲染程式碼決定卡片如何呈現。",
+        what: "這裡寫狀態列：每輪附帶的一張資料卡，好感度、目前心情、隨身物品等由創作者自定。契約決定模型報告什麼，渲染程式碼決定卡片如何呈現。",
         where: "契約進提示詞；渲染程式碼只在介面執行。",
     },
     garnish: {
@@ -111,7 +111,7 @@ const TEXT_FIELD_COPY: Record<"preface" | "base" | "flavor" | "glass" | "strengt
     },
     glass: {
         label: "正文輸出要求",
-        placeholder: "例：\n以第三人稱小說正文輸出，每輪 2~4 個自然段，段落之間空一行。\n- 敘述裡穿插動作與環境細節，不寫成流水賬。\n- 在留有餘韻處收筆，給{{user}}接話的空間。",
+        placeholder: "例：\n以第三人稱小說正文輸出，每輪 2~4 個自然段，段落之間空一行。\n- 敘述裡穿插動作與環境細節，不寫成流水帳。\n- 在留有餘韻處收筆，給{{user}}接話的空間。",
     },
     strength: {
         label: "最高優先順序要求",
@@ -607,7 +607,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                                     style={{ minHeight: 220 }}
                                     value={worldText}
                                     onChange={(e) => setWorldText(e.target.value)}
-                                    placeholder={"例：\n## 世界觀\n普通現代都市，沒有超自然設定\n\n## 對{{user}}的初始認知\n只知道你是每週來三次的常客，不知道名字\n\n## 關係與身份\n熟客（微妙的默契）/ 新同事（他帶你）\n\n## 當前劇情\n雨夜，打烊前十分鐘，店裡只剩你們兩個\n\n## 附加設定\n店長老周只在白班出現"}
+                                    placeholder={"例：\n## 世界觀\n普通現代都市，沒有超自然設定\n\n## 對{{user}}的初始認知\n只知道你是每週來三次的常客，不知道名字\n\n## 關係與身份\n熟客（微妙的默契）/ 新同事（他帶你）\n\n## 目前劇情\n雨夜，打烊前十分鐘，店裡只剩你們兩個\n\n## 附加設定\n店長老周只在白班出現"}
                                 />
                             </Field>
                         </>
@@ -620,7 +620,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                         <Field label="世界觀"><textarea className="mix-textarea" value={worldview} onChange={(e) => setWorldview(e.target.value)} placeholder="故事發生在什麼世界。例：普通現代都市，沒有超自然設定" /></Field>
                         <Field label={"對{{user}}的初始認知"}><textarea className="mix-textarea" value={cognition} onChange={(e) => setCognition(e.target.value)} placeholder="開局時角色對你瞭解到什麼程度。例：只知道你是每週來三次的常客，不知道名字" /></Field>
                         <Field label="關係與身份"><textarea className="mix-textarea" value={relations} onChange={(e) => setRelations(e.target.value)} placeholder="玩家可以代入哪些身份、各自什麼關係。例：熟客（微妙的默契）/ 新同事（他帶你）" /></Field>
-                        <Field label="當前劇情"><textarea className="mix-textarea" value={plot} onChange={(e) => setPlot(e.target.value)} placeholder="故事從哪一刻開始。例：雨夜，打烊前十分鐘，店裡只剩你們兩個" /></Field>
+                        <Field label="目前劇情"><textarea className="mix-textarea" value={plot} onChange={(e) => setPlot(e.target.value)} placeholder="故事從哪一刻開始。例：雨夜，打烊前十分鐘，店裡只剩你們兩個" /></Field>
                         <Field label="附加設定"><textarea className="mix-textarea" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="配角、私設名詞、地點等。例：店長老周只在白班出現；「三號櫃」是他們之間的暗號" /></Field>
                         </>
                     )}
@@ -868,7 +868,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                             style={{ minHeight: 160 }}
                             value={panelHtml}
                             onChange={(e) => setPanelHtml(e.target.value)}
-                            placeholder={"<div style=\"padding:10px\">這裡是常駐面板</div>\n\nwindow.mix\n  move(x, y) / size(w, h)         挪自己、改大小（佔對局畫面的百分比）\n  design(px)                      按多寬排版，畫完整體縮放到面板大小；0 = 跟著面板走\n  fit(px)                         報內容多高\n  chrome(on) / plate(on)          要不要應用畫的標題條 / 底板，預設都不畫\n  drag(on) / resize(on)           玩家能不能拖、能不能縮放\n  z(n)                            疊放次序 0–9\n  grab()                          在自己畫的標題條上 pointerdown 時調，接著由應用接管拖動\n  setStore(obj) / setState(obj)   寫儲存 / 寫記住的值\n  say(text)                       以玩家身份說一句\n  dialogueButton({icon, title})   在每句「對白」後畫一顆按鈕，點了收到 window.onMixDialogue({ id, text, turnId })\n  call(name, params)              請宿主代調玩家配的聯結器，返回 Promise<{status, data}>\n  mark(id, state)                 對白按鈕狀態回報：busy / playing / 空串\n  play(id, audio, type) / stop()  讓宿主放一段音訊（data: URL / ArrayBuffer / Uint8Array / Blob）\n  toast(text)                     給玩家彈一句短提示\nwindow.MIX_STATE / window.MIX_STORE  當前的值\nwindow.onMixDialogue({id, text, turnId})  玩家點了某句對白後的按鈕（材料聲明瞭對白按鈕才有）\nwindow.onMixSync(state, store)       值變了會回撥"}
+                            placeholder={"<div style=\"padding:10px\">這裡是常駐面板</div>\n\nwindow.mix\n  move(x, y) / size(w, h)         挪自己、改大小（佔對局畫面的百分比）\n  design(px)                      按多寬排版，畫完整體縮放到面板大小；0 = 跟著面板走\n  fit(px)                         報內容多高\n  chrome(on) / plate(on)          要不要應用畫的標題條 / 底板，預設都不畫\n  drag(on) / resize(on)           玩家能不能拖、能不能縮放\n  z(n)                            疊放次序 0–9\n  grab()                          在自己畫的標題條上 pointerdown 時調，接著由應用接管拖動\n  setStore(obj) / setState(obj)   寫儲存 / 寫記住的值\n  say(text)                       以玩家身份說一句\n  dialogueButton({icon, title})   在每句「對白」後畫一顆按鈕，點了收到 window.onMixDialogue({ id, text, turnId })\n  call(name, params)              請宿主代調玩家配的聯結器，返回 Promise<{status, data}>\n  mark(id, state)                 對白按鈕狀態回報：busy / playing / 空串\n  play(id, audio, type) / stop()  讓宿主放一段音訊（data: URL / ArrayBuffer / Uint8Array / Blob）\n  toast(text)                     給玩家彈一句短提示\nwindow.MIX_STATE / window.MIX_STORE  目前的值\nwindow.onMixDialogue({id, text, turnId})  玩家點了某句對白後的按鈕（材料聲明瞭對白按鈕才有）\nwindow.onMixSync(state, store)       值變了會回撥"}
                         />
                     </Field>
                     )}

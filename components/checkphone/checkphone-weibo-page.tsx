@@ -525,7 +525,7 @@ export function CheckPhoneWeiboPage({
       <button
         type="button"
         onClick={onBack}
-        aria-label="Back"
+        aria-label="返回"
         style={{
           border: "none",
           background: "transparent",
@@ -555,7 +555,7 @@ export function CheckPhoneWeiboPage({
           type="button"
           onClick={handleRefresh}
           disabled={loading}
-          aria-label="Refresh"
+          aria-label="重新整理"
           style={{
             border: "none",
             background: "transparent",
@@ -623,7 +623,7 @@ export function CheckPhoneWeiboPage({
               type="button"
               className="cp-float-back"
               onClick={backAction}
-              aria-label="Back"
+              aria-label="返回"
               style={{
                 color: "#333",
                 background: "transparent",
@@ -1883,7 +1883,7 @@ export function CheckPhoneWeiboPage({
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空微博內容？"
-          message="確認後會清空當前微博快取。之後重新重新整理時，不會再帶入舊微博內容。"
+          message="確認後會清空目前微博快取。之後重新重新整理時，不會再帶入舊微博內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

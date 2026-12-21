@@ -1056,7 +1056,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
         </div>
         {confirmClearOpen && (
           <ConfirmDialog
-            title="清空當前桌面？"
+            title="清空目前桌面？"
             message="確認後會清空這位角色已生成的查手機桌面快取。之後重新重新整理時，不會再帶入舊桌面內容。"
             variant="danger"
             confirmLabel="確認清空"

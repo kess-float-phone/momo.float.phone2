@@ -96,7 +96,7 @@ export function VerificationApplicationsClosed() {
                   {copied ? "✓ 已複製" : "複製啟用碼"}
                 </button>
               </div>
-              <div style={{ marginTop: 10, fontSize: 12.5 }}>回到登入頁，啟用賬號時填入即可。</div>
+              <div style={{ marginTop: 10, fontSize: 12.5 }}>回到登入頁，啟用帳號時填入即可。</div>
             </div>
           ) : statusResult.status === "rejected" ? (
             <div className="vr-status rejected">

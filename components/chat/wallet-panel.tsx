@@ -237,7 +237,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
     if (!result.ok) {
       setError(result.error ?? (
         transferScope === "card"
-          ? balanceTransferMode === "deposit" ? "轉入賬戶失敗。" : "轉出賬戶失敗。"
+          ? balanceTransferMode === "deposit" ? "轉入帳戶失敗。" : "轉出帳戶失敗。"
           : balanceTransferMode === "deposit" ? "轉入失敗。" : "提現失敗。"
       ));
       return;
@@ -284,7 +284,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
 
   const transferCardLocked = transferScope === "card" || Boolean(transferLockedCardId);
   const transferTitle = transferScope === "card"
-    ? balanceTransferMode === "withdraw" ? "轉出賬戶" : "轉入賬戶"
+    ? balanceTransferMode === "withdraw" ? "轉出帳戶" : "轉入帳戶"
     : balanceTransferMode === "withdraw" ? "提現到銀行卡" : "銀行卡轉入餘額";
   const transferInputLabel = transferScope === "card"
     ? "金額"
@@ -394,7 +394,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
         {activeCard ? (
           <section className="rounded-2xl bg-[var(--c-card)] p-4 flex flex-col gap-4" style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
             <div className="min-w-0">
-              <div className="ts-11 text-[var(--c-text)] opacity-60">當前銀行卡餘額</div>
+              <div className="ts-11 text-[var(--c-text)] opacity-60">目前銀行卡餘額</div>
               <div className="ts-26 font-bold text-[var(--c-text-title)] mt-1">{formatWalletAmount(activeCard.balance)}</div>
               <div className="ts-12 text-[var(--c-text)] opacity-65 mt-1">{activeCard.title} · {getDisplayCardNumber(activeCard.maskedNumber)}</div>
             </div>
@@ -407,7 +407,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
                 style={{ background: "color-mix(in srgb, var(--c-success) 10%, var(--c-card))" }}
               >
                 <ArrowDownToLine size={15} />
-                轉入賬戶
+                轉入帳戶
               </button>
               <button
                 type="button"
@@ -416,7 +416,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
                 style={{ background: "color-mix(in srgb, var(--c-icon-active) 10%, var(--c-card))" }}
               >
                 <ArrowUpFromLine size={15} />
-                轉出賬戶
+                轉出帳戶
               </button>
               <button
                 type="button"
@@ -476,14 +476,14 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
             <div className="flex items-center justify-between">
               <strong className="ts-16 text-[var(--c-text-title)]">{transferTitle}</strong>
               <span className="ts-12 text-[var(--c-text)] opacity-60">
-                {transferScope === "card" ? `當前卡 ${formatWalletAmount(selectedTransferCard.balance)}` : `餘額 ${formatWalletAmount(walletBalance)}`}
+                {transferScope === "card" ? `目前卡 ${formatWalletAmount(selectedTransferCard.balance)}` : `餘額 ${formatWalletAmount(walletBalance)}`}
               </span>
             </div>
             {transferCardLocked ? (
               <div className="min-h-[58px] rounded-2xl px-3 flex items-center gap-3 text-left border border-[var(--c-card-border)] bg-[var(--c-card)]">
                 <WalletCards size={18} className="text-[var(--c-icon)]" />
                 <span className="flex-1 min-w-0">
-                  <span className="block ts-12 text-[var(--c-text)] opacity-60">當前銀行卡</span>
+                  <span className="block ts-12 text-[var(--c-text)] opacity-60">目前銀行卡</span>
                   <span className="block ts-13 font-semibold text-[var(--c-text-title)] truncate">{selectedTransferCard.title}</span>
                   <span className="block ts-11 text-[var(--c-text)] opacity-60 truncate">{getDisplayCardNumber(selectedTransferCard.maskedNumber)} · {formatWalletAmount(selectedTransferCard.balance)}</span>
                 </span>

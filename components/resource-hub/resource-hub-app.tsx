@@ -1644,7 +1644,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-dialog-body">
                             <span className="rh-dialog-icon">🎨</span>
                             <span>
-                                主題包會<b>整體覆蓋你當前的外觀</b>——主題色、桌布、圖示樣式、桌面元件和圖示位置都會換成這一套。
+                                主題包會<b>整體覆蓋你目前的外觀</b>——主題色、桌布、圖示樣式、桌面元件和圖示位置都會換成這一套。
                                 想留住現在的樣子，可以先去外觀頁匯出一份自己的主題包。已安裝的自定義 App 圖示會自動排回桌面空位，不會丟。
                             </span>
                         </div>

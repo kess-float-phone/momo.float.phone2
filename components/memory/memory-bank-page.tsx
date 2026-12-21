@@ -129,6 +129,13 @@ const MEMORY_SOURCE_LABELS: Record<string, string> = {
 };
 
 function memorySourceLabel(entry: MemoryEntry): string {
+    // 自訂 App 與現實橋寫入的記憶 sourceApp 標成 chat，依寫入來源改標正確名稱（舊紀錄也適用）
+    const origin = String(entry.metadata?.origin ?? "");
+    if (origin === "custom_app" || entry.id.startsWith("custom_app_")) {
+        const appName = String(entry.metadata?.appName ?? "").trim();
+        return appName ? `自訂 App · ${appName}` : "自訂 App";
+    }
+    if (origin === "reality_bridge" || entry.id.startsWith("bridge_")) return "現實橋";
     return MEMORY_SOURCE_LABELS[entry.sourceApp] ?? String(entry.sourceApp ?? "");
 }
 
@@ -991,7 +998,7 @@ export function MemoryBankPage({
                                         );
                                     })}
                                     {timelineTagCounts.length === 0 ? (
-                                        <p className="memory-timeline-filter-empty">當前頁面暫無可篩選的記憶事件</p>
+                                        <p className="memory-timeline-filter-empty">目前頁面暫無可篩選的記憶事件</p>
                                     ) : null}
                                 </div>
                             </div>

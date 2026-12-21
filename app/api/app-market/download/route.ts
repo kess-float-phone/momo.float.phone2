@@ -25,8 +25,8 @@ export async function POST(request: Request) {
     const config = getSupabaseServerConfig();
     if (!config) return NextResponse.json({ ok: false, error: "服務端未配置 Supabase。" }, { status: 503 });
     const account = await getCurrentAccount(request);
-    if (!account) return NextResponse.json({ ok: false, error: "請先登入賬號再下載應用包。" }, { status: 401 });
-    if (account.status === "disabled") return NextResponse.json({ ok: false, error: "當前賬號已被停用。" }, { status: 403 });
+    if (!account) return NextResponse.json({ ok: false, error: "請先登入帳號再下載應用包。" }, { status: 401 });
+    if (account.status === "disabled") return NextResponse.json({ ok: false, error: "目前帳號已被停用。" }, { status: 403 });
 
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
     const id = String(body.id ?? "").trim();

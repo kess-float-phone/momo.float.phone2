@@ -349,7 +349,7 @@ async function compressImageFile(file: File, options: { width: number; height: n
   canvas.width = options.width;
   canvas.height = options.height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("當前瀏覽器無法處理圖片。");
+  if (!ctx) throw new Error("目前瀏覽器無法處理圖片。");
   if (options.fit === "contain") {
     const scale = Math.min(options.width / bitmap.width, options.height / bitmap.height);
     const dw = bitmap.width * scale;
@@ -654,7 +654,7 @@ function parseBridgeMessages(value: unknown): LLMMessage[] {
     const role = record.role === "assistant" || record.role === "user" || record.role === "system"
       ? record.role
       : "user";
-    if (typeof record.content !== "string") throw new Error("當前遊戲橋接只允許文本 messages。");
+    if (typeof record.content !== "string") throw new Error("目前遊戲橋接只允許文本 messages。");
     return {
       role,
       content: record.content.slice(0, 120000),
@@ -1622,13 +1622,13 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       }
       const result = upsertLocalTestGame(draftId, template);
       if (!result.ok || !result.installedGame) {
-        showNotice("error", result.error || "當前草稿無法測試");
+        showNotice("error", result.error || "目前草稿無法測試");
         return;
       }
       setState(result.state);
       openRuntime(result.installedGame);
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "當前草稿無法測試");
+      showNotice("error", err instanceof Error ? err.message : "目前草稿無法測試");
     }
   }
 
@@ -2011,7 +2011,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         }
         return { ok: true };
       }
-      if (!current) throw new Error("當前沒有已連線的聯機房間，請先 room.create 或 room.join。");
+      if (!current) throw new Error("目前沒有已連線的聯機房間，請先 room.create 或 room.join。");
       if (action === "room.report") {
         await submitContentReport({
           contentType: "online_room",
@@ -3541,8 +3541,8 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               <div className="game-permission">
                 <ShieldAlert size={34} />
                 <h2>高階遊戲許可權確認</h2>
-                <p>該遊戲使用高階遊戲許可權，可能控制當前頁面顯示、播放音訊、訪問本地頁面資料、讀取你選擇角色的提示詞包，並把關鍵遊戲結果寫入角色記憶。請僅執行可信作者的遊戲。</p>
-                <span>本次授權只對當前開啟的遊戲生效；關閉後再次開啟仍會重新詢問。</span>
+                <p>該遊戲使用高階遊戲許可權，可能控制目前頁面顯示、播放音訊、訪問本地頁面資料、讀取你選擇角色的提示詞包，並把關鍵遊戲結果寫入角色記憶。請僅執行可信作者的遊戲。</p>
+                <span>本次授權只對目前開啟的遊戲生效；關閉後再次開啟仍會重新詢問。</span>
                 <div className="game-permission-actions">
                   <button type="button" onClick={closeRuntime}>取消</button>
                   <button type="button" className="is-primary" onClick={confirmAdvancedPermission}>允許並繼續</button>

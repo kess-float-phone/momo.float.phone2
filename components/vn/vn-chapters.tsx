@@ -427,7 +427,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
             onClick={handleNewChapter}
           >
             <div className="vnc-new-dot"><Plus size={14} /></div>
-            <span className="vnc-new-text">{canCreateNewChapter ? "新章節" : "請先歸檔當前章節"}</span>
+            <span className="vnc-new-text">{canCreateNewChapter ? "新章節" : "請先歸檔目前章節"}</span>
           </button>
         </div>
       </div>

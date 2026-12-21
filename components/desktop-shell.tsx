@@ -3871,7 +3871,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     const shouldKeepMounted = isBusy ?? xiaohongshuBusy;
     setActiveApp(null);
     if (shouldKeepMounted) {
-      setNotice("小紅書正在後臺生成，完成後會自動更新。");
+      setNotice("小紅書正在後台生成，完成後會自動更新。");
       return;
     }
     setXiaohongshuBusy(false);
@@ -3882,7 +3882,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     const shouldKeepMounted = isBusy ?? shoppingBusy;
     setActiveApp(null);
     if (shouldKeepMounted) {
-      setNotice("購物正在後臺生成，完成後會自動更新。");
+      setNotice("購物正在後台生成，完成後會自動更新。");
       return;
     }
     setShoppingBusy(false);
@@ -4236,7 +4236,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                     </div>
                     <div className="modal-body" data-ui="modal-body">
                       <p>
-                        「{customAppUpdatePrompt.app.name}」當前為 v{customAppUpdatePrompt.app.version}，
+                        「{customAppUpdatePrompt.app.name}」目前為 v{customAppUpdatePrompt.app.version}，
                         市場版本為 v{customAppUpdatePrompt.item.version}。是否立即更新？
                       </p>
                       {customAppUpdatePrompt.item.changelog?.trim() ? (
@@ -4889,7 +4889,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                 }
                               }
                             }
-                            if (!placed) setNotice("當前頁面沒有足夠空間");
+                            if (!placed) setNotice("目前頁面沒有足夠空間");
                             setShowWidgetPicker(false);
                           }}
                         >
@@ -4928,7 +4928,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                 }
                               }
                             }
-                            if (!placed) setNotice("當前頁面沒有足夠空間");
+                            if (!placed) setNotice("目前頁面沒有足夠空間");
                             setShowWidgetPicker(false);
                           }}
                         >

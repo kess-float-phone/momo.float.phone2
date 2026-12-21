@@ -133,7 +133,7 @@ export async function POST(request: Request) {
         if (!row?.user_id) return fail("令牌無效。", 403);
 
         if (!resultUrlAllowed(resultUrl, row.cloud_origin)) {
-            return fail("結果回傳地址不在該賬號登記的個人雲源站上。", 403);
+            return fail("結果回傳地址不在該帳號登記的個人雲源站上。", 403);
         }
 
         // 只放行客戶端登記過的郵件動作。站點看不到個人雲的命令表，沒有這道白名單
@@ -141,7 +141,7 @@ export async function POST(request: Request) {
         // 快捷指令——而快捷指令是使用者自己登記的，不能假定它一定無害。
         const allowedActionIds = Array.isArray(row.email_action_ids) ? row.email_action_ids : [];
         if (!allowedActionIds.includes(actionId)) {
-            return fail("該動作不在此賬號登記的雲端代發白名單內。", 403);
+            return fail("該動作不在此帳號登記的雲端代發白名單內。", 403);
         }
 
         const recipient = await getVerifiedShortcutEmailRecipient(row.user_id);

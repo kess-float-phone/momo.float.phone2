@@ -660,7 +660,7 @@ export function MemoryTimeline({ events, userName, activeTags = EMPTY_ACTIVE_TAG
         <>
             {clusters.length === 0 ? (
                 <p className="text-center ts-14 mt-10 text-secondary">
-                    當前篩選條件下暫無事件，換個標籤試試。
+                    目前篩選條件下暫無事件，換個標籤試試。
                 </p>
             ) : (
             <div className="mem-tl mem-tl-cards">

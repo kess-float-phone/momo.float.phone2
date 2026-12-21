@@ -38,7 +38,7 @@ export function resolveEmbeddingModel(apiConfig: Pick<ApiConfig, "provider" | "d
 export async function generateEmbedding(
     text: string,
     apiConfig: ApiConfig,
-    options: { throwOnError?: boolean } = {}
+    options: { throwOnError?: boolean; timeoutMs?: number } = {}
 ): Promise<number[] | null> {
     const fail = (message: string): null => {
         if (options.throwOnError) throw new Error(message);
@@ -59,6 +59,8 @@ export async function generateEmbedding(
 
     const headers = buildRequestHeaders(apiConfig, baseUrl);
 
+    const controller = options.timeoutMs ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), options.timeoutMs) : null;
     try {
         const res = await fetch(url, {
             method: "POST",
@@ -67,6 +69,7 @@ export async function generateEmbedding(
                 model: embeddingModel,
                 input: text,
             }),
+            signal: controller?.signal,
         });
         if (!res.ok) {
             return fail(`API 錯誤 ${res.status}: ${await res.text()}`);
@@ -81,6 +84,8 @@ export async function generateEmbedding(
         if (options.throwOnError) throw err;
         console.warn("[MemoryEmbedding] fetch error:", err);
         return null;
+    } finally {
+        if (timer) clearTimeout(timer);
     }
 }
 

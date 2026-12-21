@@ -17,12 +17,12 @@ export async function POST(request: Request) {
     await new Promise(resolve => setTimeout(resolve, 6000));
     const result = await sendPushToUser(account.id, {
       title: "小手機",
-      body: "離線推送已連通。關掉後臺也能收到這樣的通知。",
+      body: "離線推送已連通。關掉後台也能收到這樣的通知。",
       tag: "push-test",
       url: new URL("/", request.url).toString(),
     }, resolvePushSubject(request.url));
     if (result.total === 0) {
-      return NextResponse.json({ ok: false, error: "當前賬號沒有任何推送訂閱，請先開啟離線推送。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "目前帳號沒有任何推送訂閱，請先開啟離線推送。" }, { status: 400 });
     }
     if (result.sent === 0) {
       return NextResponse.json({ ok: false, error: `傳送失敗：${result.errors[0] || "未知錯誤"}` }, { status: 500 });

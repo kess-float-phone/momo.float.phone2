@@ -392,7 +392,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
   return (
     <div className="cp-music-module">
       <header className="cp-music-appbar">
-        <button type="button" className="cp-float-back" onClick={backAction} aria-label="Back">
+        <button type="button" className="cp-float-back" onClick={backAction} aria-label="返回">
           <ChevronLeft size={22} strokeWidth={2.5} />
         </button>
         <div className="cp-music-header-stack">
@@ -400,7 +400,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
           <div className="cp-music-header-subtitle">{subtitle}</div>
         </div>
         <div className="cp-appbar-actions">
-          <button type="button" className="cp-float-refresh" onClick={handleRefresh} disabled={loading} aria-label="Refresh">
+          <button type="button" className="cp-float-refresh" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
             <RefreshCw size={18} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
           </button>
           <button
@@ -666,7 +666,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空音樂內容？"
-          message="確認後會清空當前音樂快取。之後重新重新整理時，不會再帶入舊音樂內容。"
+          message="確認後會清空目前音樂快取。之後重新重新整理時，不會再帶入舊音樂內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

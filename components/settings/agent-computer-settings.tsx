@@ -83,7 +83,7 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
         setConfig({ endpoint: "", token: "", workshopEnabled: workshopOn });
         setStatus(null);
         setConnected(false);
-        onNotice?.("已斷開角色電腦（雲端資料仍在你的 Cloudflare 賬號裡）");
+        onNotice?.("已斷開角色電腦（雲端資料仍在你的 Cloudflare 帳號裡）");
     };
 
     return (
@@ -95,7 +95,7 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                         <span className="menu-label font-medium">角色電腦</span>
                         <span className="menu-desc !mt-0">
                             給角色和小坊各配一臺雲端小電腦：持久硬碟 + 常用命令。
-                            部署在你自己的 Cloudflare 賬號裡（免費計劃即可），資料只屬於你。
+                            部署在你自己的 Cloudflare 帳號裡（免費計劃即可），資料只屬於你。
                         </span>
                     </div>
                 </div>

@@ -233,7 +233,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
       <header className="cp-phone-cyber-header">
         <div className="cp-phone-cyber-header--compact">
           <div className="cp-cyber-header-left">
-            <button type="button" className="cp-cyber-btn" onClick={backAction} aria-label="Back">
+            <button type="button" className="cp-cyber-btn" onClick={backAction} aria-label="返回">
               <ChevronLeft size={20} strokeWidth={2.5} />
             </button>
           </div>
@@ -248,7 +248,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
 
           <div className="cp-cyber-header-right">
             <div className="cp-cyber-actions">
-              <button type="button" className="cp-cyber-btn" onClick={handleRefresh} disabled={loading} aria-label="Refresh">
+              <button type="button" className="cp-cyber-btn" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
                 <RefreshCw size={16} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
               </button>
               <button
@@ -468,7 +468,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空電話內容？"
-          message="確認後會清空當前電話快取。之後重新重新整理時，不會再帶入舊電話內容。"
+          message="確認後會清空目前電話快取。之後重新重新整理時，不會再帶入舊電話內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

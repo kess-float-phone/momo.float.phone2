@@ -270,13 +270,13 @@ export function ToolboxSettings() {
 
     function getAutoOnlyCapabilityDetail(id: string): string {
         if (id === MUSIC_CONTROL_CAPABILITY_ID) {
-            return "網易雲音樂開啟後，角色可以通過工具讀取你的本地歌單、網易雲歌單、歌單歌曲和當前播放列表，並執行加入播放列表、檢視當前歌曲、切換歌曲等播放操作。";
+            return "網易雲音樂開啟後，角色可以通過工具讀取你的本地歌單、網易雲歌單、歌單歌曲和目前播放列表，並執行加入播放列表、檢視目前歌曲、切換歌曲等播放操作。";
         }
         if (id === NOTE_WALL_CAPABILITY_ID) {
             return "便籤牆開啟後，角色可以通過工具向公共便籤牆寫入便籤，用來留下留言、記錄想法或把聊天中的內容整理成可回看的便籤。";
         }
         if (id === CALENDAR_MANAGEMENT_CAPABILITY_ID) {
-            return "日曆管理開啟後，角色可以通過工具檢視當前角色的日程，並新增、修改或取消日程安排；相關操作會走工具箱能力，不再依賴舊的日程指令。";
+            return "日曆管理開啟後，角色可以通過工具檢視目前角色的日程，並新增、修改或取消日程安排；相關操作會走工具箱能力，不再依賴舊的日程指令。";
         }
         if (id === LOCAL_DATA_LIBRARY_CAPABILITY_ID) {
             return "本地資料庫開啟後，角色可以通過工具瀏覽虛擬資料目錄，並讀取或搜尋本機小手機裡的角色卡、聊天、朋友圈、記憶、工具箱、設定和應用資料。";
@@ -1253,7 +1253,7 @@ export function ToolboxSettings() {
                         <ContentDialog title={title} confirmLabel="完成" onConfirm={onConfirm} onCancel={onCancel}>
                             <div className="flex flex-col gap-3">
                                 <span className="menu-desc">{editRestPackage.description}</span>
-                                <span className="menu-desc">當前包含 {childCount} 個內建 REST 子工具。</span>
+                                <span className="menu-desc">目前包含 {childCount} 個內建 REST 子工具。</span>
                             </div>
                         </ContentDialog>
                     );
@@ -1273,7 +1273,7 @@ export function ToolboxSettings() {
                             {!isNewRestPackage && (
                                 <div className="ui-group-card">
                                     <span className="menu-label">子工具</span>
-                                    <span className="menu-desc !mt-0">當前包含 {childCount} 個 REST 子工具。</span>
+                                    <span className="menu-desc !mt-0">目前包含 {childCount} 個 REST 子工具。</span>
                                     <button className="ui-link-btn self-start flex items-center gap-1" onClick={() => {
                                         setEditRestPackageId(null);
                                         addRestTool(editRestPackage.id);
@@ -1424,7 +1424,7 @@ export function ToolboxSettings() {
                             {!isNewCompositePackage && (
                                 <div className="ui-group-card">
                                     <span className="menu-label">組合工具</span>
-                                    <span className="menu-desc !mt-0">當前包含 {childCount} 個組合工具。</span>
+                                    <span className="menu-desc !mt-0">目前包含 {childCount} 個組合工具。</span>
                                     <button className="ui-link-btn self-start flex items-center gap-1" onClick={() => {
                                         setEditCompositePackageId(null);
                                         addCompositeTool(editCompositePackage.id);

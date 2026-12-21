@@ -866,7 +866,7 @@ export function PhoneCalendarApp({
             <Wand2 size={26} className="calendar-confirm-icon" />
             <div className="calendar-confirm-title">確認生成日程？</div>
             <div className="calendar-confirm-desc">
-              將為 <strong>{selectedOwner.name}</strong> 生成一週日程並覆蓋當前已有 AI 安排（手動新增的保留）
+              將為 <strong>{selectedOwner.name}</strong> 生成一週日程並覆蓋目前已有 AI 安排（手動新增的保留）
             </div>
             <div className="calendar-confirm-footer">
               <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setShowGenerateConfirm(false)}>取消</button>

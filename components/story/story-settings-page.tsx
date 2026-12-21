@@ -92,7 +92,7 @@ function ProseStyleEditor({
 
   return (
     <div className="story-scheme-editor story-prose-style-editor">
-      <div className="story-settings-label-row"><label>文風方案</label><span>所有角色共用，當前角色選擇啟用哪一套</span></div>
+      <div className="story-settings-label-row"><label>文風方案</label><span>所有角色共用，目前角色選擇啟用哪一套</span></div>
       <div className="story-settings-inline story-settings-inline-with-save">
         <select value={active.id} onChange={(event) => onChange(schemes, event.target.value)}>
           {schemes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -524,12 +524,12 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
         </header>
         <main className="story-wallpaper-main">
           <div className="story-wallpaper-preview" style={props.uiPrefs.wallpaper ? { backgroundImage: `url(${props.uiPrefs.wallpaper})` } : undefined}>
-            {!props.uiPrefs.wallpaper ? <><PhotoIcon width={30} /><span>當前未設定劇情桌布</span></> : null}
+            {!props.uiPrefs.wallpaper ? <><PhotoIcon width={30} /><span>目前未設定劇情桌布</span></> : null}
           </div>
           <input ref={fileRef} hidden type="file" accept="image/*" onChange={(event) => readWallpaper(event.target.files?.[0])} />
           <button className="story-settings-primary" type="button" onClick={() => fileRef.current?.click()}>從手機相簿選擇</button>
-          {props.uiPrefs.wallpaper ? <button className="story-settings-danger" type="button" onClick={() => props.onUiPrefsChange({ ...props.uiPrefs, wallpaper: undefined })}>清除當前桌布</button> : null}
-          <p>桌布只應用於當前見面物件的劇情頁面，不影響聊天、主頁和其他角色。</p>
+          {props.uiPrefs.wallpaper ? <button className="story-settings-danger" type="button" onClick={() => props.onUiPrefsChange({ ...props.uiPrefs, wallpaper: undefined })}>清除目前桌布</button> : null}
+          <p>桌布只應用於目前見面物件的劇情頁面，不影響聊天、主頁和其他角色。</p>
         </main>
       </div>
     );
@@ -565,8 +565,8 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
         />
 
         <SettingCard title="劇情預設設定" hint="建議給劇情 APP 單獨製作專屬預設，避免影響其他應用">
-          <label className="story-settings-field"><span>當前角色專屬預設名稱</span><input value={normalized.presetName} onChange={(event) => patchSettings({ presetName: event.target.value })} /></label>
-          <label className="story-settings-field"><span>劇情額外要求</span><textarea value={normalized.extraPrompt || ""} onChange={(event) => patchSettings({ extraPrompt: event.target.value })} placeholder="僅在當前角色的劇情生成中使用" /></label>
+          <label className="story-settings-field"><span>目前角色專屬預設名稱</span><input value={normalized.presetName} onChange={(event) => patchSettings({ presetName: event.target.value })} /></label>
+          <label className="story-settings-field"><span>劇情額外要求</span><textarea value={normalized.extraPrompt || ""} onChange={(event) => patchSettings({ extraPrompt: event.target.value })} placeholder="僅在目前角色的劇情生成中使用" /></label>
           <div className="story-settings-subhead"><strong>專屬預設條目</strong><button className="story-settings-mini-add" type="button" onClick={() => patchSettings({ customPromptEntries: [...(normalized.customPromptEntries || []), { id: `story-entry-${Date.now()}`, name: `新條目 ${(normalized.customPromptEntries?.length || 0) + 1}`, content: "", enabled: true }] })}><PlusIcon width={13} />增加</button></div>
           <div className="story-custom-entry-list">
             {(normalized.customPromptEntries || []).map((entry) => (
@@ -575,7 +575,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
                 <textarea value={entry.content} onChange={(event) => patchSettings({ customPromptEntries: normalized.customPromptEntries!.map((item) => item.id === entry.id ? { ...item, content: event.target.value } : item) })} placeholder="填寫這一條劇情專屬提示詞" />
               </div>
             ))}
-            {!normalized.customPromptEntries?.length ? <p className="story-settings-empty">暫無專屬條目，可按需要增加；它們隻影響當前角色的劇情。</p> : null}
+            {!normalized.customPromptEntries?.length ? <p className="story-settings-empty">暫無專屬條目，可按需要增加；它們隻影響目前角色的劇情。</p> : null}
           </div>
           <div className="story-settings-subhead"><strong>操作已繫結大預設條目</strong><small>{props.boundPreset?.name || "未繫結大預設"}</small></div>
           {availablePrompts.length ? (
@@ -603,12 +603,12 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
         </SettingCard>
 
         <SettingCard title="語音與播放">
-          <ToggleRow title="開啟語音" detail="啟動當前角色繫結到劇情 APP 的語音；不會自動閱讀" checked={Boolean(props.uiPrefs.voiceEnabled)} onChange={(value) => props.onUiPrefsChange({ ...props.uiPrefs, voiceEnabled: value })} />
-          {props.activeGroupId ? <p className="story-settings-note">多人劇情角色語音不統一，當前可能預設繫結第一個角色的語音。</p> : null}
+          <ToggleRow title="開啟語音" detail="啟動目前角色繫結到劇情 APP 的語音；不會自動閱讀" checked={Boolean(props.uiPrefs.voiceEnabled)} onChange={(value) => props.onUiPrefsChange({ ...props.uiPrefs, voiceEnabled: value })} />
+          {props.activeGroupId ? <p className="story-settings-note">多人劇情角色語音不統一，目前可能預設繫結第一個角色的語音。</p> : null}
           <p className="story-settings-note">總播放鍵按次播放下一句；每句對白末尾的小按鈕仍可單獨播放。</p>
         </SettingCard>
 
-        <SettingCard title="自定義字型" hint="只應用於當前劇情會話；可上傳字型檔案或填寫字型直鏈">
+        <SettingCard title="自定義字型" hint="只應用於目前劇情會話；可上傳字型檔案或填寫字型直鏈">
           <input
             ref={fontFileRef}
             hidden
@@ -640,7 +640,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
         </SettingCard>
 
         <SettingCard title="自動閱讀" hint="開啟後可在“續寫”旁啟動自動滾動，解放雙手閱讀">
-          <ToggleRow title="開啟自動閱讀" detail="可從最新角色訊息或當前頁面位置開始" checked={Boolean(props.uiPrefs.autoReadingEnabled)} onChange={(value) => props.onUiPrefsChange({ ...props.uiPrefs, autoReadingEnabled: value })} />
+          <ToggleRow title="開啟自動閱讀" detail="可從最新角色訊息或目前頁面位置開始" checked={Boolean(props.uiPrefs.autoReadingEnabled)} onChange={(value) => props.onUiPrefsChange({ ...props.uiPrefs, autoReadingEnabled: value })} />
           {props.uiPrefs.autoReadingEnabled ? (
             <label className="story-auto-reading-speed">
               <span><strong>閱讀速度</strong><small>{props.uiPrefs.autoReadingSpeed ?? 36} 畫素/秒</small></span>
@@ -666,7 +666,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
           />
           {props.uiPrefs.quickInputEnabled && quickInputActive ? (
             <>
-              <div className="story-settings-label-row"><label>輸入方案</label><span>所有角色共用，當前角色選擇啟用哪一套</span></div>
+              <div className="story-settings-label-row"><label>輸入方案</label><span>所有角色共用，目前角色選擇啟用哪一套</span></div>
               <div className="story-settings-inline">
                 <select value={quickInputActive.id} onChange={(event) => props.onUiPrefsChange({ ...props.uiPrefs, activeQuickInputSchemeId: event.target.value })}>
                   {repo.quickInputSchemes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -718,14 +718,14 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
         </SettingCard>
 
         <SettingCard title="懸浮小手機" hint="開啟後劇情正文右側出現手機懸浮球">
-          <ToggleRow title="啟用懸浮小手機" detail="居中開啟窄版小手機，顯示與當前角色的線上聊天記錄" checked={Boolean(normalized.floatingPhoneEnabled)} onChange={(value) => patchSettings({ floatingPhoneEnabled: value })} />
+          <ToggleRow title="啟用懸浮小手機" detail="居中開啟窄版小手機，顯示與目前角色的線上聊天記錄" checked={Boolean(normalized.floatingPhoneEnabled)} onChange={(value) => patchSettings({ floatingPhoneEnabled: value })} />
           <ToggleRow title="聊天記錄銜接劇情上下文" detail="生成劇情時帶入小手機最近的線上訊息" checked={Boolean(normalized.floatingPhoneInContext)} onChange={(value) => patchSettings({ floatingPhoneInContext: value })} />
         </SettingCard>
 
         <SettingCard title="標籤與進階設定">
           <label className="story-settings-field"><span>摺疊標籤</span><input value={props.foldTags} onChange={(event) => props.onTagsChange(event.target.value, props.contextExcludedTags)} placeholder="think,thinking,story_status,story_theater" /></label>
           <label className="story-settings-field"><span>不進上下文標籤</span><input value={props.contextExcludedTags} onChange={(event) => props.onTagsChange(props.foldTags, event.target.value)} placeholder="think,thinking,story_theater" /></label>
-          <button className="story-settings-row-button" type="button" onClick={() => setWallpaperOpen(true)}><span><strong>背景桌布</strong><small>{props.uiPrefs.wallpaper ? "已設定 · 僅當前角色" : "未設定"}</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
+          <button className="story-settings-row-button" type="button" onClick={() => setWallpaperOpen(true)}><span><strong>背景桌布</strong><small>{props.uiPrefs.wallpaper ? "已設定 · 僅目前角色" : "未設定"}</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
           <button className="story-settings-row-button" type="button" onClick={props.onOpenCss}><span><strong>頁面 CSS 樣式</strong><small>進入完整樣式編輯頁面</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
           <button className="story-settings-row-button" type="button" onClick={props.onRebuildCache}><span><strong>重建劇情渲染快取</strong><small>方案或標籤變化後使用</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
         </SettingCard>

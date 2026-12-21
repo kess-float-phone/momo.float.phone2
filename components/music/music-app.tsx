@@ -211,7 +211,7 @@ export default function MusicApp({ onClose }: Props) {
             player.setQueue([track, ...player.queue]);
         }
         player.playUrl(info.url, track);
-        if (info.trial) showMusicToast("VIP 歌曲，當前播放 30 秒試聽", 2600);
+        if (info.trial) showMusicToast("VIP 歌曲，目前播放 30 秒試聽", 2600);
     }, [beginMusicLoadingToast, player, showMusicToast, toMusicTrack]);
 
     /** Play all tracks from a playlist — replace queue */
@@ -244,7 +244,7 @@ export default function MusicApp({ onClose }: Props) {
         const track = toMusicTrack(playable.song, { lyrics, coverUrl: detail?.coverUrl, name: detail?.name, artists: detail?.artists });
         player.playUrl(playable.url, track);
         if (playable.index > 0) showMusicToast(`已跳過 ${playable.index} 首不可播放歌曲`);
-        else if (playable.trial) showMusicToast("VIP 歌曲，當前播放 30 秒試聽", 2600);
+        else if (playable.trial) showMusicToast("VIP 歌曲，目前播放 30 秒試聽", 2600);
     }, [beginMusicLoadingToast, player, showMusicToast, toMusicTrack]);
 
     const formatTime = (s: number) => {
@@ -1069,7 +1069,7 @@ function MineTab({ player, formatTime, onPlayNetease, onPlayAll, activePlaylist,
             )}
 
             {playlists.length === 0 && !loading && (
-                <div className="music-empty"><div className="music-empty-text">沒有云端歌單，請先在設定中登入網易雲賬號</div></div>
+                <div className="music-empty"><div className="music-empty-text">沒有云端歌單，請先在設定中登入網易雲帳號</div></div>
             )}
         </div>
     );
@@ -1476,7 +1476,7 @@ function PlaylistsTab({ player, formatTime, onPlayNetease, onPlayAll, activePlay
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round"><rect x="2" y="3" width="20" height="18" rx="2" /><path d="M8 12h8M8 16h5" /></svg>
                     </div>
                     <div className="music-empty-text">沒有歌單</div>
-                    <div className="music-empty-text" style={{ fontSize: "calc(11px*var(--app-text-scale,1))", opacity: 0.5 }}>請先在設定中登入網易雲賬號</div>
+                    <div className="music-empty-text" style={{ fontSize: "calc(11px*var(--app-text-scale,1))", opacity: 0.5 }}>請先在設定中登入網易雲帳號</div>
                 </div>
             ) : (
                 <div className="music-playlist-grid">
@@ -1694,7 +1694,7 @@ function MusicSettingsTab({ onBack, onSaved }: { onBack: () => void; onSaved: ()
                 {/* QR Login Section */}
                 {config.baseUrl.trim() && (
                     <div className="music-settings-section music-qr-section">
-                        <div className="music-settings-label">網易雲賬號登入</div>
+                        <div className="music-settings-label">網易雲帳號登入</div>
                         <div className="music-settings-hint">登入後可播放 VIP 歌曲（需掃碼）</div>
 
                         {loginNickname ? (

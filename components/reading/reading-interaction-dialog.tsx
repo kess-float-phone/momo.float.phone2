@@ -202,7 +202,7 @@ export function ReadingInteractionDialog({ onClose }: Props) {
                     {(config.autoAnnotatePrefetch || config.autoAnnotatePrefetchPdf) && (
                         <>
                             <div className="reading-settings-inline-note">
-                                <span>讀到當前批的多少時預生成下一批</span>
+                                <span>讀到目前批的多少時預生成下一批</span>
                                 <span>{Math.round((config.annotationPrefetchThreshold ?? 2 / 3) * 100)}%</span>
                             </div>
                             <input
@@ -215,7 +215,7 @@ export function ReadingInteractionDialog({ onClose }: Props) {
                                 onChange={(e) => setConfig((prev) => ({ ...prev, annotationPrefetchThreshold: Number(e.target.value) }))}
                             />
                             <p className="reading-settings-inline-note">
-                                <span>百分比越低，越早開始預生成下一批——設得很低（如 5%）時，剛開始讀當前批，下一批批註就已經在生成/已生成，閱讀不等待。預設 2/3。</span>
+                                <span>百分比越低，越早開始預生成下一批——設得很低（如 5%）時，剛開始讀目前批，下一批批註就已經在生成/已生成，閱讀不等待。預設 2/3。</span>
                             </p>
                         </>
                     )}
@@ -271,7 +271,7 @@ export function ReadingInteractionDialog({ onClose }: Props) {
                         />
                     </div>
                     <p className="reading-settings-inline-note">
-                        <span>開啟後閱讀 PDF 時會提前渲染當前頁之後的頁面，滾動更平滑；關閉則只渲染螢幕內的頁。</span>
+                        <span>開啟後閱讀 PDF 時會提前渲染目前頁之後的頁面，滾動更平滑；關閉則只渲染螢幕內的頁。</span>
                     </p>
                     <div className="reading-settings-inline-note">
                         <span>頁面縮放率</span>
@@ -287,7 +287,7 @@ export function ReadingInteractionDialog({ onClose }: Props) {
                         onChange={(e) => setConfig((prev) => ({ ...prev, pdfZoom: Number(e.target.value) }))}
                     />
                     <div className="reading-settings-inline-note">
-                        <span>一次渲染頁數（當前頁前後各幾頁）</span>
+                        <span>一次渲染頁數（目前頁前後各幾頁）</span>
                         <span>{config.pdfPreloadRadius ?? 3} 頁</span>
                     </div>
                     <input

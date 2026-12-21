@@ -5,6 +5,8 @@ import type { MemoryConfig, MemoryEntry } from "./memory-types";
 import { loadMemoryEntries, loadMemoryEntriesByType } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
+
+const RECALL_EMBEDDING_TIMEOUT_MS = 5000;
 import { estimateTokens } from "./token-counter";
 import { rankLongTermMemories } from "./memory-scoring";
 import { selectActiveCoreEntries } from "./core-memory-versions";
@@ -40,7 +42,8 @@ export async function retrieveMemoriesForPrompt(
         : null;
     if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig)) {
         try {
-            queryEmbedding = await generateEmbedding(query, embeddingApiConfig);
+            // 回覆路徑上限 5 秒：向量服務卡住就退回不用向量的排序，不拖住回覆
+            queryEmbedding = await generateEmbedding(query, embeddingApiConfig, { timeoutMs: RECALL_EMBEDDING_TIMEOUT_MS });
         } catch {
             queryEmbedding = null;
         }

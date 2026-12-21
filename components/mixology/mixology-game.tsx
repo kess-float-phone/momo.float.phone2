@@ -1660,7 +1660,7 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
             {confirm?.type === "refilter" ? (
                 <MixConfirm
                     title="對歷史重跑濾網？"
-                    body={<>把本局每一條 AI 正文按當前生效的「進上下文」規則再洗一遍，存的和發回模型的歷史都會改。<br />「僅顯示」規則本來就對全部歷史即時生效，不在此列。原始輸出會保留，之後編輯看到的仍是模型原話。</>}
+                    body={<>把本局每一條 AI 正文按目前生效的「進上下文」規則再洗一遍，存的和發回模型的歷史都會改。<br />「僅顯示」規則本來就對全部歷史即時生效，不在此列。原始輸出會保留，之後編輯看到的仍是模型原話。</>}
                     confirmText="重跑"
                     onCancel={() => setConfirm(null)}
                     onConfirm={() => {
@@ -1668,7 +1668,7 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
                         try {
                             const result = rerunMixFilters(sessionId);
                             setSession(getMixSession(sessionId));
-                            if (!result.rules) onToast("當前方案裡沒有「進上下文」的濾網規則，歷史沒有改動。");
+                            if (!result.rules) onToast("目前方案裡沒有「進上下文」的濾網規則，歷史沒有改動。");
                             else if (!result.changed) onToast(`按 ${result.rules} 條規則重跑了 ${result.total} 條回覆，沒有需要改的。`);
                             else onToast(`按 ${result.rules} 條規則重跑了 ${result.total} 條回覆，${result.changed} 條有改動。`);
                         } catch (error) {

@@ -206,7 +206,7 @@ function formatStoryTime(iso: string): string {
 const CSS_EXAMPLE = STORY_CSS_EXAMPLE;
 const STORY_THEMES = [
   { id: "paper", color: "#94a3b8", name: "紙白" },
-  { id: "warm", color: "#b89870", name: "手賬" },
+  { id: "warm", color: "#b89870", name: "手帳" },
   { id: "night", color: "#3a4560", name: "夜讀" },
   { id: "ink", color: "#1a1a1a", name: "水墨" },
   { id: "rose", color: "#d4889a", name: "玫瑰" },
@@ -448,11 +448,11 @@ const StoryComposer = memo(function StoryComposer({
             data-expanded={currentReadExpanded ? "true" : undefined}
             onClick={onCurrentReadControl}
             disabled={!canAutoRead}
-            aria-label={currentReadExpanded ? "從當前位置開始自動閱讀" : "展開當前位置閱讀按鈕"}
-            title="從當前位置開始閱讀"
+            aria-label={currentReadExpanded ? "從目前位置開始自動閱讀" : "展開目前位置閱讀按鈕"}
+            title="從目前位置開始閱讀"
           >
             <BookOpenIcon width={14} height={14} aria-hidden="true" />
-            {currentReadExpanded ? <span>從當前位置開始閱讀</span> : null}
+            {currentReadExpanded ? <span>從目前位置開始閱讀</span> : null}
           </button>
         </>
       ) : null}
@@ -1398,7 +1398,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (playingVoiceSegmentId) return;
     const segments = collectStoryVoiceSegments();
     if (segments.length === 0) {
-      showVoiceNotice("當前頁面還沒有可播放的角色對白");
+      showVoiceNotice("目前頁面還沒有可播放的角色對白");
       return;
     }
 
@@ -2266,8 +2266,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
         }}>
           <section className="story-dialog story-quick-story-dialog" role="dialog" aria-modal="true" aria-label="快捷進入新劇情">
             <header><strong>快捷進入新劇情</strong><button type="button" onClick={() => setQuickStoryOpen(false)}><XMarkIcon width={16} /></button></header>
-            <p className="story-quick-story-question">是否結束當前劇情，快捷進入新劇情？</p>
-            <p className="story-settings-note">新分線會按當前時間自動命名，之後可在劇情目錄中修改。</p>
+            <p className="story-quick-story-question">是否結束目前劇情，快捷進入新劇情？</p>
+            <p className="story-settings-note">新分線會按目前時間自動命名，之後可在劇情目錄中修改。</p>
             <label className="story-settings-toggle-row">
               <span><strong>獨立劇情分線</strong></span>
               <input type="checkbox" checked={quickStoryIndependent} onChange={(event) => setQuickStoryIndependent(event.target.checked)} />

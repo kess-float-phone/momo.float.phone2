@@ -267,7 +267,7 @@ export function MaterialDetail({ material }: { material: MixMaterial }) {
                         <DetailField label="世界觀" value={card.worldview} />
                         <DetailField label="初始認知" value={card.cognition} />
                         <DetailField label="關係與身份" value={card.relations} />
-                        <DetailField label="當前劇情" value={card.plot} />
+                        <DetailField label="目前劇情" value={card.plot} />
                         <DetailField label="附加設定" value={card.extra} />
                     </>
                 )}

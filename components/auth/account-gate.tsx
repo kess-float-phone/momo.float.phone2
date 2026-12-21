@@ -80,7 +80,7 @@ export function AccountGate({ children }: AccountGateProps) {
     setAccount(null);
     saveActiveAccountId("");
     setStatus("signed-out");
-    if (result.error && !/賬號狀態讀取失敗/.test(result.error)) setError(result.error);
+    if (result.error && !/[帳賬]號狀態讀取失敗/.test(result.error)) setError(result.error);
   }
 
   useEffect(() => {
@@ -145,13 +145,13 @@ export function AccountGate({ children }: AccountGateProps) {
     setStatus("signed-out");
   }
 
-  const serviceError = error && /賬號表尚未建立|Supabase 環境變數/.test(error);
+  const serviceError = error && /[帳賬]號表尚未建立|Supabase 環境變數/.test(error);
 
   if (status === "unreachable") {
     return (
       <main className="app-root account-gate-root" style={gateRootFallbackStyle}>
         <section className="account-gate-card account-gate-loading" style={gatePanelFallbackStyle}>
-          <span>網路連線不暢，賬號校驗失敗</span>
+          <span>網路連線不暢，帳號校驗失敗</span>
           <button
             type="button"
             className="account-gate-retry-btn"
@@ -169,7 +169,7 @@ export function AccountGate({ children }: AccountGateProps) {
       <main className="app-root account-gate-root" style={gateRootFallbackStyle}>
         <section className="account-gate-panel" aria-live="polite" style={gatePanelFallbackStyle}>
           <Loader2 className="account-gate-spinner" size={24} />
-          <span>正在校驗賬號...</span>
+          <span>正在校驗帳號...</span>
         </section>
       </main>
     );
@@ -185,15 +185,15 @@ export function AccountGate({ children }: AccountGateProps) {
 
   return (
     <main className="app-root account-gate-root" style={gateRootFallbackStyle}>
-      <section className="account-gate-card" aria-label="賬號登入">
+      <section className="account-gate-card" aria-label="帳號登入">
         <div className="account-gate-copy">
           <span>AI PHONE ACCESS</span>
-          {serviceError ? <p>賬號服務尚未就緒</p> : null}
+          {serviceError ? <p>帳號服務尚未就緒</p> : null}
         </div>
 
         <form className="account-gate-form" onSubmit={handleSubmit}>
           <label>
-            <span>賬號</span>
+            <span>帳號</span>
             <input
               value={username}
               onChange={event => setUsername(event.target.value)}
@@ -219,7 +219,7 @@ export function AccountGate({ children }: AccountGateProps) {
               onChange={event => setActivationCode(event.target.value)}
               autoComplete="one-time-code"
               inputMode="text"
-              placeholder="首次使用該賬號時填寫"
+              placeholder="首次使用該帳號時填寫"
             />
             {VERIFY_APPLICATIONS_OPEN ? (
               <a className="account-gate-verify-link" href="/verify" target="_blank" rel="noreferrer">

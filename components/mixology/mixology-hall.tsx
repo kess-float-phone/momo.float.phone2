@@ -69,7 +69,7 @@ function loadThumbRedone(): Set<string> {
     try {
         const parsed = JSON.parse(window.localStorage.getItem(THUMB_REDO_KEY) ?? "") as { v?: number; ids?: unknown };
         if (parsed?.v === THUMB_PIPELINE_VERSION && Array.isArray(parsed.ids)) return new Set(parsed.ids.map(String));
-    } catch { /* 沒存過或格式不對：當作全部沒按當前版本拍過 */ }
+    } catch { /* 沒存過或格式不對：當作全部沒按目前版本拍過 */ }
     return new Set();
 }
 

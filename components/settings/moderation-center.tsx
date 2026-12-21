@@ -396,7 +396,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
                   <strong style={{ fontSize: 12.5 }}>{item.title}</strong>
                   <span style={subStyle}>{new Date(item.createdAt).toLocaleString()}</span>
                 </div>
-                <div style={subStyle}>提交賬號：{item.author}</div>
+                <div style={subStyle}>提交帳號：{item.author}</div>
                 {item.body ? <div style={{ margin: "4px 0", whiteSpace: "pre-wrap", wordBreak: "break-all", fontSize: 12 }}>{item.body}</div> : null}
 
                 {expanded && files === "loading" ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 內容載入中…</p> : null}
@@ -481,7 +481,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
               </div>
             </div>
           ) : null}
-          <p style={{ ...subStyle, marginTop: 8 }}>封禁後該賬號無法登入，釋出與聯機隨之失效；解封即恢復。管理員賬號不可被封禁。</p>
+          <p style={{ ...subStyle, marginTop: 8 }}>封禁後該帳號無法登入，釋出與聯機隨之失效；解封即恢復。管理員帳號不可被封禁。</p>
         </div>
       ) : null}
 
@@ -490,7 +490,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
           title={confirmAction.kind === "takedown" ? "下架內容" : "封禁作者"}
           message={confirmAction.kind === "takedown"
             ? `確認下架該${TYPE_LABELS[confirmAction.report.contentType] ?? "內容"}？此操作會對所有使用者生效。`
-            : `確認封禁作者「${confirmAction.report.contentOwnerName || confirmAction.report.contentOwnerId}」？該賬號將無法登入。`}
+            : `確認封禁作者「${confirmAction.report.contentOwnerName || confirmAction.report.contentOwnerId}」？該帳號將無法登入。`}
           variant="danger"
           onConfirm={() => {
             const target = confirmAction;
