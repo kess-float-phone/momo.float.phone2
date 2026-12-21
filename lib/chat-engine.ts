@@ -81,6 +81,7 @@ import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from
 import { buildRealWorldPromptBlock, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
 import { buildPersonaAnchor, countRecentApologies } from "./persona-anchor";
 import { buildMoodPromptLine } from "./mood-tracker";
+import { buildGoalsPromptLine } from "./char-goals";
 
 const INNER_THOUGHT_RULE = "[內心] 寫你這一刻真實在想什麼：可以是你手邊正在做的事、今天的安排、你自己的煩惱或期待，不必每句都繞著對方；對方的話真的讓你在意時才寫對方。";
 const INNER_THOUGHT_RULE_AI_SELF = "[內心] 只寫你身為 AI 此刻真實的想法和感受（例如對這段對話的感覺、在等對方回覆），不編造人類的生活或行程。";
@@ -2138,6 +2139,8 @@ export async function buildChatPromptMessages(
                 // 內心想法寫什麼：生活型角色以自己的事為主，本體只寫真實的想法和感受
                 llmMessages.push({ role: "system", content: aiSelf ? INNER_THOUGHT_RULE_AI_SELF : INNER_THOUGHT_RULE });
             }
+            const goalsLine = aiSelf ? "" : buildGoalsPromptLine(character.id);
+            if (goalsLine) llmMessages.push({ role: "system", content: goalsLine });
             const moodLine = buildMoodPromptLine(character.id);
             if (moodLine) llmMessages.push({ role: "system", content: moodLine });
         } catch { /* 活人感段落失敗不影響回覆 */ }

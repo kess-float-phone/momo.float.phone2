@@ -4,6 +4,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { CalendarDays } from "lucide-react";
 import { CharRoutineSection } from "@/components/chat/char-routine-section";
+import { CharGoalsSection } from "@/components/chat/char-goals-section";
 import { loadCharacters } from "@/lib/character-storage";
 import { isAiSelfCharacter } from "@/lib/real-world/prompt";
 import { Toggle } from "@/components/ui/form";
@@ -46,6 +47,7 @@ export function AutoScheduleSection({ characterId, accent }: { characterId: stri
         </div>
       </div>}
       {canRoutine && <CharRoutineSection characterId={characterId} accent={accent} />}
+      {canRoutine && <CharGoalsSection characterId={characterId} accent={accent} />}
     </>
   );
 }

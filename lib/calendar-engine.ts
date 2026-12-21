@@ -15,6 +15,7 @@ import {
 } from "./settings-storage";
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { assemblePromptPayload } from "./llm-prompt-assembler";
+import { buildGoalsScheduleLine } from "./char-goals";
 import { loadCharRoutine, describeRoutine, findLateChatAt, isChatHeated, REGULARITY_LABEL } from "./char-routine";
 import { loadChatMessages, loadChatSessions } from "./chat-storage";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
@@ -66,7 +67,7 @@ function buildSyntheticUserCharacter(identity: UserIdentity | null): Character {
   };
 }
 
-type CalendarContinuity = { recentLines: string[]; threads: string[]; routine: string; lateFact: string };
+type CalendarContinuity = { recentLines: string[]; threads: string[]; routine: string; lateFact: string; goals?: string };
 
 function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[], onlyDate?: string, continuity?: CalendarContinuity): string {
   const scope = onlyDate
@@ -93,6 +94,7 @@ function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[],
           ...(continuity.lateFact ? [continuity.lateFact] : []),
         ]
       : []),
+    ...(continuity?.goals ? [continuity.goals] : []),
     ...(onlyDate
       ? [
           ...(continuity && continuity.recentLines.length > 0 ? ["前幾天的日程（日期 時間 事項 地點）：", ...continuity.recentLines] : []),
@@ -322,7 +324,7 @@ export async function generateWeeklyCalendarSchedule(
     const resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart);
     const weekDates = getWeekDates(weekStart);
     const routineObj = loadCharRoutine(ownerId);
-    const continuity: CalendarContinuity = { recentLines: [], threads: [], routine: routineObj ? `${describeRoutine(routineObj)}（規律程度：${REGULARITY_LABEL[routineObj.regularity]}）` : "", lateFact: "" };
+    const continuity: CalendarContinuity = { recentLines: [], threads: [], routine: routineObj ? `${describeRoutine(routineObj)}（規律程度：${REGULARITY_LABEL[routineObj.regularity]}）` : "", lateFact: "", goals: ownerType === "character" ? buildGoalsScheduleLine(ownerId, resolved.ownerName) : "" };
     if (onlyDate) {
       const [y, m, d] = onlyDate.split("-").map(Number);
       const lines: string[] = [];
