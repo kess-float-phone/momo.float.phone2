@@ -38,6 +38,14 @@ import { loadMomentsConfig, saveMomentsConfig } from "@/lib/moments-storage";
 import type { CanvasBgItem } from "@/lib/character-types";
 import { PageShell } from "@/components/ui/page-shell";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { useBatchImportUi } from "@/components/ui/batch-import-dialogs";
+import {
+  createConflictResolver,
+  normalizeImportName,
+  uniqueCopyName,
+  yieldToUi,
+  type BatchResultRow,
+} from "@/lib/batch-import";
 import { AlertCircle, History } from "lucide-react";
 import {
   backupCharacterVersion,
@@ -728,6 +736,8 @@ function CharListView({
   const [pendingBgType, setPendingBgType] = useState<CanvasBgItem['type'] | null>(null);
   const [ghostPos, setGhostPos] = useState<{ x: number; y: number }>({ x: -9999, y: -9999 });
   const [importError, setImportError] = useState<string | null>(null);
+  const importingRef = useRef(false);
+  const batchUi = useBatchImportUi("角色");
   const placementActive = !!(pendingPlacementChar || pendingBgType);
 
   useEffect(() => {
@@ -924,43 +934,124 @@ function CharListView({
     onNotice("點選畫布放置道具");
   }
 
-  async function handleImportFile(file: File) {
+  // 解析單一檔案（沿用既有的 JSON／PNG 解析）；失敗丟出帶原因的 Error。
+  async function parseImportFile(file: File): Promise<Character> {
     const styleIdx = pendingStyleRef.current;
+    if (file.type === "application/json" || file.name.endsWith(".json")) {
+      const data = parseCharacterFromJson(await file.text());
+      if (!data) throw new Error("格式不正確");
+      const c = createCharacter(data);
+      c.polaroidStyle = styleIdx;
+      return c;
+    }
+    if (file.type === "image/png" || file.name.endsWith(".png")) {
+      const data = parseCharacterFromPng(await file.arrayBuffer());
+      if (!data) throw new Error("PNG 內沒有角色資料");
+      let avatar = "";
+      try {
+        avatar = await fileToDataUrl(file);
+      } catch (e) {
+        console.error("Failed to read image file data", e);
+      }
+      if (!avatar && typeof data.avatar === "string" && data.avatar.trim() !== "") {
+        avatar = data.avatar;
+      }
+      const c = createCharacter({ ...data, avatar });
+      c.polaroidStyle = styleIdx;
+      return c;
+    }
+    throw new Error("只支援 .json 或 .png");
+  }
+
+  // 批次匯入：逐檔處理並讓出主執行緒，結束後一次寫入。
+  // 同名只問一次；覆蓋保留原 id、畫布位置與所屬世界，既有綁定不會斷。
+  async function handleImportFiles(files: File[]) {
+    if (files.length === 0 || importingRef.current) return;
+    importingRef.current = true;
+    batchUi.begin();
+    const resolveConflict = createConflictResolver(batchUi.askConflict);
+    const list = [...characters];
+    const added: Character[] = [];
+    const rows: BatchResultRow[] = [];
+    let changed = false;
     try {
-      if (file.type === "application/json" || file.name.endsWith(".json")) {
-        const text = await file.text();
-        const data = parseCharacterFromJson(text);
-        if (!data) return onNotice("解析失敗，請檢查檔案格式");
-        const c = createCharacter(data);
-        c.polaroidStyle = styleIdx;
-        onStartCharPlacement(c);
-        onNotice("點選畫布放置角色");
-      } else if (file.type === "image/png" || file.name.endsWith(".png")) {
-        const buffer = await file.arrayBuffer();
-        const data = parseCharacterFromPng(buffer);
-        if (!data) return onNotice("未在 PNG 中找到角色資料");
-        let avatar = "";
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        batchUi.setProgress({ done: i + 1, total: files.length });
+        await yieldToUi();
         try {
-          avatar = await fileToDataUrl(file);
+          const parsed = await parseImportFile(file);
+          const key = normalizeImportName(parsed.name);
+          const dupIdx = key ? list.findIndex(c => normalizeImportName(c.name) === key) : -1;
+          if (dupIdx < 0) {
+            list.push(parsed);
+            added.push(parsed);
+            rows.push({ file: file.name, outcome: "success", name: parsed.name });
+            continue;
+          }
+          const choice = await resolveConflict({ fileName: file.name, itemName: parsed.name });
+          if (choice === "skip") {
+            rows.push({ file: file.name, outcome: "skip", name: parsed.name });
+          } else if (choice === "overwrite") {
+            const old = list[dupIdx];
+            backupCharacterVersion(old, "manual", "批次匯入覆蓋前備份");
+            list[dupIdx] = {
+              ...old,
+              ...parsed,
+              id: old.id,
+              wechatID: old.wechatID || parsed.wechatID,
+              createdAt: old.createdAt,
+              avatar: parsed.avatar || old.avatar,
+              canvasX: old.canvasX,
+              canvasY: old.canvasY,
+              canvasRot: old.canvasRot,
+              canvasZIndex: old.canvasZIndex,
+              polaroidStyle: old.polaroidStyle ?? parsed.polaroidStyle,
+              updatedAt: new Date().toISOString(),
+            };
+            changed = true;
+            rows.push({ file: file.name, outcome: "overwrite", name: parsed.name });
+          } else {
+            const copy = { ...parsed, name: uniqueCopyName(parsed.name, list.map(c => c.name)) };
+            list.push(copy);
+            added.push(copy);
+            rows.push({ file: file.name, outcome: "copy", name: copy.name });
+          }
         } catch (e) {
-          console.error("Failed to read image file data", e);
+          const blocked = e instanceof Error && e.message === CHAR_BLOCKED_FIELDS;
+          const reason = blocked
+            ? "不支援含開場白、場景或示例對話的角色卡"
+            : e instanceof Error && e.message ? e.message : "無法讀取檔案";
+          rows.push({ file: file.name, outcome: "fail", reason });
         }
-        if (!avatar && typeof data.avatar === "string" && data.avatar.trim() !== "") {
-          avatar = data.avatar;
+      }
+      if (added.length > 0 || changed) {
+        // 新角色在目前畫面中心附近排成格狀，不需逐張點選放置
+        const rect = canvasElRef.current?.getBoundingClientRect();
+        const cx = rect ? (rect.width / 2 - pan.x) / pan.zoom : 0;
+        const cy = rect ? (rect.height / 2 - pan.y) / pan.zoom : 0;
+        const cols = Math.min(4, Math.max(1, added.length));
+        const rowsCount = Math.ceil(added.length / cols);
+        const gap = 220;
+        const placed = new Map<string, Character>();
+        added.forEach((c, idx) => {
+          placed.set(c.id, {
+            ...c,
+            canvasX: cx + ((idx % cols) - (cols - 1) / 2) * gap,
+            canvasY: cy + (Math.floor(idx / cols) - (rowsCount - 1) / 2) * gap,
+            canvasRot: (Math.random() * 20) - 10,
+            canvasZIndex: 100 + characters.length + idx,
+          });
+        });
+        onUpdateChars(list.map(c => placed.get(c.id) ?? c));
+        if (currentWorldId !== DEFAULT_CHARACTER_WORLD_ID) {
+          added.forEach(c => moveCharacterToWorld(c.id, currentWorldId));
         }
-        const c = createCharacter({ ...data, avatar });
-        c.polaroidStyle = styleIdx;
-        onStartCharPlacement(c);
-        onNotice("點選畫布放置角色");
-      } else {
-        onNotice("請選擇 .json 或 .png 檔案");
       }
-    } catch (e) {
-      if (e instanceof Error && e.message === CHAR_BLOCKED_FIELDS) {
-        setImportError("不支援包含開場白、場景或示例對話的角色卡");
-      } else {
-        onNotice("解析失敗，請檢查檔案格式");
-      }
+    } finally {
+      batchUi.setProgress(null);
+      importingRef.current = false;
+      batchUi.setResults(rows);
     }
   }
 
@@ -1119,11 +1210,11 @@ function CharListView({
                 <span>NPC</span>
               </button>
               <input
-                ref={fileRef} type="file" accept=".json,.png,image/png,application/json" className="hidden"
+                ref={fileRef} type="file" multiple accept=".json,.png,image/png,application/json" className="hidden"
                 onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (file) await handleImportFile(file);
+                  const files = Array.from(e.target.files ?? []);
                   e.target.value = "";
+                  await handleImportFiles(files);
                 }}
               />
             </div>
@@ -1411,6 +1502,7 @@ function CharListView({
         </div>
       )}
 
+      {batchUi.dialogs}
       {importError && (
         <ConfirmDialog
           title="匯入失敗"
