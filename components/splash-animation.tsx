@@ -75,19 +75,28 @@ function drawBalloonPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
 }
 
 export function SplashAnimation() {
-  // 隱藏診斷：2 秒內連點右上角「no.001」5 下
+  // 隱藏診斷：3 秒內連點右上角「no.001」5 下，或長按 1.5 秒。
+  // 用 pointerup 計數：iOS 連點會被當成雙擊，部分點擊不發 click。
   const [diagOpen, setDiagOpen] = useState(false);
   const diagTapsRef = useRef<number[]>([]);
-  const handleDiagTap = () => {
+  const diagHoldRef = useRef(0);
+  const openDiag = () => {
+    diagTapsRef.current = [];
+    setDiagOpen(true);
+  };
+  const handleDiagDown = () => {
+    window.clearTimeout(diagHoldRef.current);
+    diagHoldRef.current = window.setTimeout(openDiag, 1500);
+  };
+  const handleDiagUp = () => {
+    window.clearTimeout(diagHoldRef.current);
     const now = Date.now();
-    const taps = diagTapsRef.current.filter((t) => now - t < 2000);
+    const taps = diagTapsRef.current.filter((t) => now - t < 3000);
     taps.push(now);
     diagTapsRef.current = taps;
-    if (taps.length >= 5) {
-      diagTapsRef.current = [];
-      setDiagOpen(true);
-    }
+    if (taps.length >= 5) openDiag();
   };
+  const handleDiagCancel = () => window.clearTimeout(diagHoldRef.current);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -579,8 +588,20 @@ export function SplashAnimation() {
       <div className="splash-animation-corner">float / 0.1</div>
       <div
         className="splash-animation-corner splash-animation-corner-right"
-        onClick={handleDiagTap}
-        style={{ pointerEvents: "auto", padding: "10px 0 10px 16px", margin: "-10px 0 0 -16px" }}
+        onPointerDown={handleDiagDown}
+        onPointerUp={handleDiagUp}
+        onPointerCancel={handleDiagCancel}
+        onPointerLeave={handleDiagCancel}
+        onContextMenu={(event) => event.preventDefault()}
+        style={{
+          pointerEvents: "auto",
+          touchAction: "manipulation",
+          WebkitUserSelect: "none",
+          WebkitTouchCallout: "none",
+          cursor: "pointer",
+          padding: "14px 0 14px 24px",
+          margin: "-14px 0 0 -24px",
+        }}
       >
         no.001
       </div>
