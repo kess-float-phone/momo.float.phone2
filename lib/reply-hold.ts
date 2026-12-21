@@ -52,7 +52,8 @@ export function bypassReplyHoldOnce(sessionId: string, reason: "forced" | "woke"
 // 剛被叫醒／剛醒來的狀態：讓接下來 20 分鐘內的回覆知道，照人設反應（只給狀態不給台詞）。裝置狀態，不進備份。
 export const REPLY_WAKE_KEY = "float_reply_wake_v1";
 const WAKE_NOTE_MS = 20 * 60_000;
-type WakeNote = { kind: "sleep" | "busy"; label?: string; sinceMs: number; atMs: number; forced: boolean };
+/** trigger：這次真正叫醒他的事（剛戳、連發、或她剛傳的那則），triggerAt 是那件事的時間。 */
+type WakeNote = { kind: "sleep" | "busy"; label?: string; sinceMs: number; atMs: number; forced: boolean; trigger?: "poke" | "burst" | "message"; triggerAt?: number };
 
 function readWakes(): Record<string, WakeNote> {
   try {
@@ -85,9 +86,15 @@ export function getWakeStatusLine(sessionId: string, timeZone: string, now: Date
   if (!w || now.getTime() - w.atMs > WAKE_NOTE_MS) return null;
   const since = hm(w.sinceMs, timeZone);
   const fromWhen = since ? `她從 ${since} 開始傳的訊息` : "她傳的訊息";
+  const at = w.triggerAt ? hm(w.triggerAt, timeZone) : "";
+  const woken = w.trigger === "poke"
+    ? `她${at ? ` ${at} ` : "剛剛"}戳了你一下`
+    : w.trigger === "burst"
+      ? `她${at ? `到 ${at} ` : ""}連傳了好幾則訊息`
+      : `她${at ? ` ${at} ` : "剛"}傳來的訊息`;
   if (w.kind === "sleep") {
     return w.forced
-      ? `狀態：你本來在睡覺，被她吵醒了（她一直傳訊息或戳你）。剛醒，${fromWhen}你現在才看到。睏不睏、口氣怎麼樣、會不會因此有情緒，照你的人設和你們的關係自己判斷。`
+      ? `狀態：你本來在睡覺，被吵醒了：叫醒你的是${woken}。聊天紀錄裡更早的訊息和戳一戳是你睡著前或睡著時的事，不是剛剛叫醒你的。剛醒，${fromWhen}你現在才看到。睏不睏、口氣怎麼樣、會不會因此有情緒，照你的人設和你們的關係自己判斷。`
       : `狀態：你剛睡醒，才看到${fromWhen}（你睡著時她傳的）。剛起床的狀態和反應照你的人設自己判斷。`;
   }
   const what = w.label ? `（${w.label}）` : "";
@@ -97,7 +104,7 @@ export function getWakeStatusLine(sessionId: string, timeZone: string, now: Date
 }
 
 /** 尾端連續使用者訊息的起點時間與近 5 分鐘內的則數（忽略系統訊息）。 */
-function trailingUserRun(history: ChatMessage[]): { firstAt: number; within5min: number } | null {
+function trailingUserRun(history: ChatMessage[]): { firstAt: number; lastAt: number; within5min: number } | null {
   const times: number[] = [];
   for (let i = history.length - 1; i >= 0; i -= 1) {
     const m = history[i];
@@ -108,7 +115,7 @@ function trailingUserRun(history: ChatMessage[]): { firstAt: number; within5min:
     times.push(t);
   }
   if (!times.length) return null;
-  return { firstAt: times[times.length - 1], within5min: times.filter(t => times[0] - t <= BURST_MS).length };
+  return { firstAt: times[times.length - 1], lastAt: times[0], within5min: times.filter(t => times[0] - t <= BURST_MS).length };
 }
 
 /** 要送出回覆前呼叫：回 true 表示先放著（已記下標記並通知畫面），false 表示照常回。 */
@@ -133,7 +140,8 @@ export function holdReplyIfNeeded(sessionId: string, characterId: string, histor
     const tz = normalizeTimeZone(character?.timeZone) || normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone();
     const hints = loadScheduleHints(characterId, now);
     // 睡覺判斷：今天日程有睡覺條目就以它為準，否則用習慣；聊到很晚的話從聊完那刻起算
-    let state: RoutineState = routine ? getRoutineState(routine, now, tz, findLateChatAt(routine, history, now, tz), hints, isChatHeated(history)) : { kind: "free" };
+    const lateAt = routine ? findLateChatAt(routine, history, now, tz) : null;
+    let state: RoutineState = routine ? getRoutineState(routine, now, tz, lateAt, hints, lateAt ? isChatHeated(history, lateAt.getTime()) : false) : { kind: "free" };
     // 當天日程為準：標「繁忙」就先不回到這項結束；標空閒或忙碌（能抽空看手機）時，習慣裡的忙碌不擋
     if (nowItem && nowAv === "dnd" && state.kind !== "sleep") state = { kind: "busy", label: nowItem.title, endsAt: itemEndsAt(nowItem, now) };
     else if (nowItem && (nowAv === "free" || nowAv === "busy") && state.kind === "busy") state = { kind: "free" };
@@ -147,9 +155,14 @@ export function holdReplyIfNeeded(sessionId: string, characterId: string, histor
       return false;
     }
     // 硬叫：生成鍵、叫醒他、戳一戳、連發三則以上
-    const poked = !!run && history.slice(-6).some(m => m.role === "user" && m.mediaType === "poke" && Date.parse(m.createdAt) >= run.firstAt);
-    if (reason === "forced" || poked || (run && run.within5min >= 3)) {
-      if (resting) recordWake(sessionId, { kind: state.kind as "sleep" | "busy", label, sinceMs, atMs: now.getTime(), forced: true });
+    // 只有剛剛（5 分鐘內）的戳一戳算叫醒；很久以前的戳早就過了，不能算成這次的原因
+    const recentPoke = run ? history.slice(-6).filter(m => m.role === "user" && m.mediaType === "poke").map(m => Date.parse(m.createdAt)).filter(t => t >= run.firstAt && now.getTime() - t <= BURST_MS).pop() : undefined;
+    const poked = recentPoke != null;
+    const burst = !!run && run.within5min >= 3;
+    if (reason === "forced" || poked || burst) {
+      const trigger = poked ? "poke" : burst ? "burst" : "message";
+      const triggerAt = poked ? recentPoke : run?.lastAt;
+      if (resting) recordWake(sessionId, { kind: state.kind as "sleep" | "busy", label, sinceMs, atMs: now.getTime(), forced: true, trigger, triggerAt });
       else if (held) recordWake(sessionId, { kind: held.kind, sinceMs, atMs: now.getTime(), forced: false });
       if (held) clearReplyHold(sessionId);
       return false;

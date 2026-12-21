@@ -75,7 +75,7 @@ export function getPresence(characterId: string, now: Date = new Date()): Presen
       const tz = normalizeTimeZone(character?.timeZone) || getSystemTimeZone();
       const history = session ? loadChatMessages(session.id).slice(-80) : [];
       const late = findLateChatAt(routine, history, now, tz);
-      const state = getRoutineState(routine, now, tz, late, loadScheduleHints(characterId, now), isChatHeated(history));
+      const state = getRoutineState(routine, now, tz, late, loadScheduleHints(characterId, now), late ? isChatHeated(history, late.getTime()) : false);
       if (state.kind === "sleep") {
         return { ...base, status: "sleep", label: PRESENCE_LABEL.sleep, place, sleepSinceMs: item && av === "sleep" ? itemStartMs(item, now) : undefined };
       }

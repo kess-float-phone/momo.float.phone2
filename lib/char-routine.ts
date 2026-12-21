@@ -203,14 +203,22 @@ export function getRoutineState(routine: CharRoutine, now: Date, timeZone: strin
   return { kind: "free" };
 }
 
-const HEATED_RE = /吵架|生氣|氣死|不理你|討厭你|分手|滾|閉嘴|你根本|隨便你|算了啦|對不起|道歉|委屈|哭|[！!]{2,}|[？?]{2,}/g;
-/** 最近幾則對話是不是在吵架或情緒激動（粗略字面判斷，只用來決定他會不會馬上睡著）。 */
-export function isChatHeated(history: ChatMessage[]): boolean {
+const HEATED_RE = /吵架|生氣|氣死|煩死|不理你|不想理你|不要管我|走開|討厭你|分手|冷戰|失望|受夠|滾|閉嘴|你根本|隨便你|算了啦|對不起|道歉|委屈|哭|[！!]{2,}|[？?]{2,}/g;
+/**
+ * 最近幾則對話是不是在吵架或情緒激動（粗略字面判斷，只用來決定他會不會馬上睡著）。
+ * uptoMs：只看這個時間（含）以前的訊息。判斷「聊到很晚才睡」時傳他最後回話的時間，
+ * 否則她之後補傳的幾則（嗯嗯、戳一戳）會把吵架那段擠出視窗，誤判成沒在吵、提早睡著。
+ */
+export function isChatHeated(history: ChatMessage[], uptoMs?: number): boolean {
   let hits = 0;
   let seen = 0;
   for (let i = history.length - 1; i >= 0 && seen < 10; i -= 1) {
     const m = history[i];
     if (m.role !== "user" && m.role !== "assistant") continue;
+    if (uptoMs != null) {
+      const t = Date.parse(m.createdAt);
+      if (Number.isFinite(t) && t > uptoMs) continue;
+    }
     seen += 1;
     hits += (typeof m.content === "string" ? m.content.match(HEATED_RE)?.length : 0) || 0;
     if (hits >= 3) return true;
@@ -260,7 +268,7 @@ export function buildRoutineNowLines(
   hints?: ScheduleHints | null,
 ): string[] {
   const lateAt = findLateChatAt(routine, history, now, timeZone);
-  const heated = isChatHeated(history);
+  const heated = lateAt ? isChatHeated(history, lateAt.getTime()) : false;
   const state = getRoutineState(routine, now, timeZone, lateAt, hints, heated);
   const lines: string[] = [
     `你的作息習慣（只是大概，規律程度：${REGULARITY_LABEL[routine.regularity]}）：${describeRoutine(routine)}。當天實際以日程和當下狀況為準，你自己判斷。`,
