@@ -4,6 +4,7 @@
 import type { ChatMessage } from "./chat-storage";
 import { hasTimeZoneDifference, getZonedWeekday } from "./character-time";
 import { ancientHourLabel, type CharacterEra } from "./real-world/era";
+import type { UserRhythm } from "./real-world/types";
 
 // ── Part A：內建私聊規則的新預設 ──────────────────────────────────────
 // 使用者的內建預設副本存在本機，升版會覆蓋自訂內容，所以這裡不升版：
@@ -176,7 +177,53 @@ export type NowBlockInput = {
   userName: string;
   /** 平行、架空角色的虛擬曆；其餘為空 */
   era?: CharacterEra | null;
+  /** 使用者作息（現實世界設定）；沒設就不說明 */
+  userRhythm?: UserRhythm | null;
+  /** 最近的歷史，用來偵測「最近已提過睡覺／吃飯」 */
+  history?: ChatMessage[];
+  /** 角色作息帶出的幾行（本體不給） */
+  routineLines?: string[];
 };
+
+const SLEEP_NAG_RE = /早點睡|早点睡|快去睡|該睡了|该睡了|去睡覺|去睡吧|別熬夜|不要熬夜|晚安.{0,4}好好睡|睡覺了嗎|還不睡|还不睡/;
+const MEAL_NAG_RE = /吃飯了嗎|吃飯了沒|吃了嗎|吃了沒|記得吃飯|记得吃饭|去吃飯|別忘了吃|有沒有吃|還沒吃|该吃饭|該吃飯/;
+
+/** 近 20 則助手訊息裡是否已催過睡／吃（只做字串比對）。 */
+export function detectRecentCareNag(history: ChatMessage[] | undefined): { sleep: boolean; meal: boolean } {
+  let sleep = false;
+  let meal = false;
+  if (!history) return { sleep, meal };
+  let seen = 0;
+  for (let i = history.length - 1; i >= 0 && seen < 20; i -= 1) {
+    const m = history[i];
+    if (m.role !== "assistant") continue;
+    seen += 1;
+    const text = typeof m.content === "string" ? m.content : "";
+    if (!sleep && SLEEP_NAG_RE.test(text)) sleep = true;
+    if (!meal && MEAL_NAG_RE.test(text)) meal = true;
+    if (sleep && meal) break;
+  }
+  return { sleep, meal };
+}
+
+/** 使用者作息與「關心要有理由」規則；沒開時間感知時也可單獨附上。 */
+export function buildCareLines(userName: string, rhythm: UserRhythm | null | undefined, history: ChatMessage[] | undefined): string[] {
+  const lines: string[] = [];
+  if (rhythm?.mode === "regular" && (rhythm.sleepAt || rhythm.wakeAt)) {
+    const parts = [rhythm.sleepAt ? `${rhythm.sleepAt} 睡` : "", rhythm.wakeAt ? `${rhythm.wakeAt} 起` : ""].filter(Boolean);
+    lines.push(`${userName}通常 ${parts.join("、")}。`);
+  } else if (rhythm?.mode === "night") {
+    lines.push(`${userName}是夜貓子，深夜清醒很正常，不要因為時間晚就催睡。`);
+  } else if (rhythm?.mode === "flexible") {
+    lines.push(`${userName}作息不固定，從對方的話判斷（例如說剛起床就是剛起床），不要用時鐘猜。`);
+  }
+  lines.push("關心要有理由：對方說累、說沒吃、說很久沒睡時才提；不要照時鐘催睡或照三餐催吃。同一件事最近提過就不要再提。");
+  const nag = detectRecentCareNag(history);
+  if (nag.sleep || nag.meal) {
+    lines.push(`你最近已經提過${nag.sleep && nag.meal ? "睡覺和吃飯" : nag.sleep ? "睡覺" : "吃飯"}了，這次不要再提。`);
+  }
+  return lines;
+}
 
 /** 緊貼最新訊息的「此刻」小段：時段詞＋時間、（時差時）雙方時間、與上次聊天的間隔。 */
 export function buildNowBlock(input: NowBlockInput): string {
@@ -213,6 +260,8 @@ export function buildNowBlock(input: NowBlockInput): string {
       }
     }
   }
+  if (input.routineLines?.length) lines.push(...input.routineLines);
+  lines.push(...buildCareLines(userName, input.userRhythm, input.history));
   lines.push("時間只是背景，不用每次都提。");
   return `### 此刻\n${lines.map(l => `- ${l}`).join("\n")}`;
 }
