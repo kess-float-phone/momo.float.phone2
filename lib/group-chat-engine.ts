@@ -67,6 +67,7 @@ import {
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { recordMemoryUsage } from "./memory-usage-log";
+import { formatFailureLine } from "./usage-log";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { maybeRunSummarization } from "./memory-summarizer";
 import { prepareShortTermContext, prepareGroupShortTermContext } from "./short-term-assembler";
@@ -620,7 +621,7 @@ async function runNativeGroupToolLoop(params: {
         } catch (err) {
             if (finalRawOutput) {
                 throwIfAborted(signal);
-                callbacks?.onToolNotice?.(`⚠️ 回覆生成失敗: ${err instanceof Error ? err.message : String(err)}`);
+                callbacks?.onToolNotice?.(`⚠️ ${formatFailureLine(err)}`);
                 break;
             }
             throw err;
@@ -875,7 +876,7 @@ export async function generateGroupChatCompletion(
         } catch (err) {
             if (finalRawOutput) {
                 throwIfAborted(options?.signal);
-                callbacks?.onToolNotice?.(`⚠️ 回覆生成失敗: ${err instanceof Error ? err.message : String(err)}`);
+                callbacks?.onToolNotice?.(`⚠️ ${formatFailureLine(err)}`);
                 break;
             }
             throw err;
