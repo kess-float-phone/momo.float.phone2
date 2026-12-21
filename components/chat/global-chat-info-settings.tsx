@@ -44,7 +44,7 @@ function saveSettings(patch: Record<string, unknown>) {
 
 // ── 提示音設定分割槽 ──────────────────────────────────────────────
 
-function ChatSoundsSection() {
+export function ChatSoundsSection() {
     const [sounds, setSounds] = useState<ChatSoundsConfig>(() => loadChatAppSettings().globalChatSounds || {});
 
     const changeSound = (kind: ChatSoundKind, patch: Partial<ChatSoundConfig>) => {
@@ -384,7 +384,20 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                     </div>
                 </div>
                 <div className="px-4 pt-3 pb-2 ts-12 font-medium text-[var(--c-text-title)] opacity-80">提示音</div>
-                <ChatSoundsSection />
+                <div className="menu-group">
+                    <button
+                        type="button"
+                        className="menu-item w-full text-left"
+                        onClick={() => {
+                            sessionStorage.setItem("mascot-settings-mode", "notification");
+                            window.dispatchEvent(new CustomEvent("mascot-navigate", { detail: { app: "settings", mode: "notification" } }));
+                        }}
+                    >
+                        <BellRing size={20} className="text-[var(--c-icon)]" />
+                        <div className="menu-label-group"><span className="menu-label">已移到 設定 → 通知</span><span className="menu-desc">提示音、離線推送與後台保活都在那裡</span></div>
+                        <div className="menu-right"><ChevronRight size={16} /></div>
+                    </button>
+                </div>
             </div>
         </PageShell>
     );

@@ -37,6 +37,7 @@ import {
   personalPushFetch,
 } from "@/lib/personal-push-cloud";
 import { isValidShortcutEmailAddress, shortcutEmailSubjectTag } from "@/lib/shortcut-email";
+import { pickDefaultCharacterId } from "@/lib/recent-character";
 
 type TabId = "main" | "history";
 
@@ -703,7 +704,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   const openScreenChatEditor = useCallback((existing: boolean) => {
     setEditingScreenChat({
       enabled: existing ? screenChat.enabled : true,
-      characterId: screenChat.characterId || characters[0]?.id || "",
+      characterId: screenChat.characterId || pickDefaultCharacterId(characters),
     });
     setScreenWizStep(1);
     setScreenWizMax(existing ? 4 : 1);

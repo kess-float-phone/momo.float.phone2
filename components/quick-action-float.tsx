@@ -30,6 +30,7 @@ import {
 } from "@/lib/settings-storage";
 import type { ApiConfig, BindingConfig, BindingSlot, WorldBookConfig } from "@/lib/settings-types";
 import { loadCharacters } from "@/lib/character-storage";
+import { pickDefaultCharacterId } from "@/lib/recent-character";
 import type { Character } from "@/lib/character-types";
 
 type QuickScope = "global" | "character";
@@ -131,7 +132,7 @@ export function QuickActionFloat() {
         setCharacters(nextCharacters);
         setSelectedCharId(prev => {
             if (prev && nextCharacters.some(character => character.id === prev)) return prev;
-            return nextCharacters[0]?.id || "";
+            return pickDefaultCharacterId(nextCharacters);
         });
     }, []);
 

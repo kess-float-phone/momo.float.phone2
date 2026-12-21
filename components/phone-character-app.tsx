@@ -54,6 +54,7 @@ import { notifyMascotPageContext } from "@/lib/mascot-events";
 import { kvGet, kvSet } from "@/lib/kv-db";
 import { normalizeTimeZone } from "@/lib/character-time";
 import { removeCharacterChatReferences } from "@/lib/character-chat-cleanup";
+import { pickDefaultCharacterId } from "@/lib/recent-character";
 
 type ViewType = "list" | "detail";
 
@@ -3064,7 +3065,7 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
   onClose: () => void;
   onConfirm: (results: GeneratedSupportingCharacter[], targetId: string, allowAutoPost: boolean) => void;
 }) {
-  const [targetId, setTargetId] = useState(characters[0]?.id ?? "");
+  const [targetId, setTargetId] = useState(() => pickDefaultCharacterId(characters));
   const [hint, setHint] = useState("");
   const [count, setCount] = useState(1);
   const [busy, setBusy] = useState(false);

@@ -67,6 +67,7 @@ import type { Character } from "@/lib/character-types";
 import { resolveUserIdentity } from "@/lib/settings-storage";
 import type { BlackMarketOwnedTheater, BlackMarketRenderRule, BlackMarketSceneSession, BlackMarketState, BlackMarketTheaterProjectionEntry, BlackMarketTheaterTemplate } from "@/lib/black-market-types";
 import { IFRAME_ERROR_CAPTURE_SCRIPT } from "@/lib/qa-iframe-error-bridge";
+import { pickDefaultCharacterId } from "@/lib/recent-character";
 
 type BlackMarketAppProps = {
   onClose: () => void;
@@ -1207,7 +1208,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
       session.localTheaterId === item.localId && session.status === "active"
     );
     setLaunchOwnedId(item.localId);
-    setLaunchCharacterId(existing?.characterId || characters[0]?.id || "");
+    setLaunchCharacterId(existing?.characterId || pickDefaultCharacterId(characters));
     setExternalCanvasAllowed(false);
     setExternalCanvasRequest(null);
     setActiveScene(null);
