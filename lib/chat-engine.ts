@@ -37,7 +37,8 @@ import {
     loadRegexes,
     resolveUserIdentity,
 } from "./settings-storage";
-import { assemblePromptPayload, applyOutputRegex, type LLMMessage, type LLMContentPart } from "./llm-prompt-assembler";
+import { estimateTokens } from "./token-counter";
+import { assemblePromptPayload, applyOutputRegex, getLastAssemblyBreakdown, type LLMMessage, type LLMContentPart } from "./llm-prompt-assembler";
 import { MacroEngine, postProcessTrim } from "./macro-engine";
 import { getStatusRegionConfig, resolveStatusRegionSection, resolveStatusRegionExampleLine, resolveStatusRegionComposition, resolveStatusRegionFullExample } from "./chat-status-region";
 import {
@@ -77,7 +78,8 @@ import { loadAllTracks } from "./music-storage";
 import { getActiveAppTags } from "./content-tag-utils";
 import { isNeteaseConfigured, getUserPlaylists, getPlaylistTracks, checkLoginStatus, loadMusicApiConfig } from "./music-service";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
-import { buildRealWorldPromptBlock, isAiSelfCharacter } from "./real-world/prompt";
+import { buildRealWorldPromptBlock, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { buildPersonaAnchor } from "./persona-anchor";
 import { buildToneSamplesBlock } from "./real-world/tone-samples";
 import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
@@ -91,7 +93,7 @@ import { resolveCharacterEra } from "./real-world/era";
 import { loadRealWorldSettings } from "./real-world/types";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { pushApiLog } from "./api-log-store";
-import { countPromptChars, createStreamMetaCollector, formatFailureLine, metaFromResponse, recordUsageFailure, recordUsageSuccess, type ResponseMeta } from "./usage-log";
+import { countPromptChars, createStreamMetaCollector, formatFailureLine, metaFromResponse, recordUsageFailure, recordUsageSuccess, savePromptSplit, type ResponseMeta } from "./usage-log";
 export { getApiLogs, clearApiLogs, type DebugInfo } from "./api-log-store";
 import { stripStateAndInnerForPrompt } from "./prompt-sanitizer";
 import { getInternalCapability, getInternalCapabilitySubToolDefinitions } from "./internal-capability-storage";
@@ -1823,6 +1825,20 @@ export function nativeChatToolCallToTextCall(call: LlmToolCall, bundle: NativeCh
  * Shared prompt builder — used by both generateChatCompletion and previewPromptPayload.
  * Single source of truth for chat prompt assembly.
  */
+/** 記下這次送出的分類估算；組裝器之後追加的區塊（此刻、內心延續等）算進「其他」。 */
+function recordPromptSplit(messages: LLMMessage[], characterName?: string): void {
+    const parts = getLastAssemblyBreakdown();
+    if (!parts) return;
+    let total = 0;
+    for (const message of messages) {
+        const content = message.content;
+        if (typeof content === "string") total += estimateTokens(content);
+        else for (const part of content) if (part.type === "text") total += estimateTokens(part.text);
+    }
+    const known = parts.persona + parts.memory + parts.history + parts.worldBook;
+    savePromptSplit({ t: Date.now(), c: characterName, ...parts, other: Math.max(0, total - known) });
+}
+
 export async function buildChatPromptMessages(
     session: ChatSession,
     history: ChatMessage[],
@@ -2120,6 +2136,18 @@ export async function buildChatPromptMessages(
                 noMeeting,
             })) llmMessages.push({ role: "system", content: text });
         } catch { /* 線下銜接失敗不影響回覆 */ }
+        // 回話前的人設提醒：緊貼最新訊息，從角色卡與關係設定自動摘
+        try {
+            llmMessages.push({
+                role: "system",
+                content: buildPersonaAnchor({
+                    character,
+                    userName: userIdentity?.name?.trim() || "對方",
+                    aiSelf,
+                    aiSelfModel: aiSelf ? resolveAiSelfModelName(character.id) : undefined,
+                }),
+            });
+        } catch { /* 提醒失敗不影響回覆 */ }
     }
     if (avatarChangeIntent) {
         llmMessages.push({
@@ -2145,6 +2173,7 @@ export async function buildChatPromptMessages(
         });
     }
     appendEmptyGenerateGuardMessage(llmMessages, config, historyForPrompt);
+    recordPromptSplit(llmMessages, character.name);
 
     return { llmMessages, character, config, preset, regexes, userIdentity, toolsEnabled };
 }

@@ -1,0 +1,78 @@
+// lib/persona-anchor.ts
+// 回話前的人設提醒：緊貼最新訊息放一小段「他是誰、怎麼說話、什麼關係、什麼世界、能不能見面」，
+// 長對話裡人設被聊天紀錄沖淡時把他拉回來。只從角色卡與關係設定自動摘，不另存資料、不多發請求。
+
+import type { Character } from "./character-types";
+import { buildCharLanguageLine } from "./char-language";
+import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./real-world/relationship";
+import { loadRealWorldSettings, WORLD_VIEWS } from "./real-world/types";
+
+const WHO_MAX = 100;
+const STYLE_MAX = 60;
+const STYLE_WORDS = /說話|口吻|語氣|口頭禪|講話|用詞|自稱|稱呼/;
+
+function fillMacros(text: string, charName: string, userName: string): string {
+    return text.replace(/\{\{\s*char\s*\}\}/gi, charName).replace(/\{\{\s*user\s*\}\}/gi, userName);
+}
+
+/** 截到上限內最後一個句末；找不到句末就硬截加「…」。 */
+function clip(text: string, max: number): string {
+    const flat = text.replace(/\s+/g, " ").trim();
+    if (flat.length <= max) return flat;
+    const head = flat.slice(0, max);
+    const cut = Math.max(head.lastIndexOf("。"), head.lastIndexOf("！"), head.lastIndexOf("？"), head.lastIndexOf("."));
+    return cut >= max * 0.4 ? head.slice(0, cut + 1) : `${head}…`;
+}
+
+function whoLine(character: Character, userName: string): string {
+    const source = character.briefPersona?.trim() || character.persona?.trim() || "";
+    if (!source) return "";
+    const firstPara = source.split(/\n\s*\n/)[0] ?? source;
+    return clip(fillMacros(firstPara, character.name, userName), WHO_MAX);
+}
+
+/** 說話方式：先找人設裡講口吻的那一行，再補語言設定。 */
+function styleLine(character: Character, userName: string, who: string): string {
+    const parts: string[] = [];
+    const sentences = [character.personality ?? "", character.persona ?? ""].join("\n").split(/[\n。！？]+/);
+    const hit = sentences.find(l => STYLE_WORDS.test(l));
+    const filled = hit ? fillMacros(hit.replace(/^[\s\-*#•]+/, ""), character.name, userName).trim() : "";
+    if (filled && !who.includes(filled)) parts.push(clip(filled, STYLE_MAX));
+    const lang = buildCharLanguageLine(character.id);
+    if (lang) parts.push(lang.split("。")[0] + "。");
+    return parts.join(" ");
+}
+
+function worldLine(characterId: string): string {
+    try {
+        const view = loadRealWorldSettings().characters[characterId]?.worldView ?? "default";
+        if (view === "default" || view === "ai_self") return "";
+        const item = WORLD_VIEWS.find(v => v.id === view);
+        return item ? `${item.label}（${item.desc}）` : "";
+    } catch {
+        return "";
+    }
+}
+
+export function buildPersonaAnchor(input: { character: Character; userName: string; aiSelf: boolean; aiSelfModel?: string }): string {
+    const { character, userName, aiSelf } = input;
+    const lines: string[] = [];
+    if (aiSelf) {
+        lines.push(`你是${character.name}，也就是 AI 本人${input.aiSelfModel ? `（${input.aiSelfModel}）` : ""}，不是在扮演角色；照本體的規則回應。`);
+    } else {
+        const who = whoLine(character, userName);
+        lines.push(who ? `你是${character.name}：${who}` : `你是${character.name}。`);
+        const style = styleLine(character, userName, who);
+        if (style) lines.push(`說話方式：${style}`);
+    }
+    const rel = buildRelationshipLine(character.id, userName);
+    if (rel) lines.push(rel.replace(/照這個關係互動。$/, "").trim());
+    if (!aiSelf) {
+        const world = worldLine(character.id);
+        if (world) lines.push(`世界觀：${world}`);
+        const meet = describeMeetMode(getMeetMode(character.id));
+        if (meet) lines.push(`見面：${meet}`);
+    }
+    lines.push("回到你自己，照你的人設回應。");
+    return `【回話前的提醒】\n${lines.join("\n")}`;
+}
