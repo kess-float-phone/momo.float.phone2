@@ -8,7 +8,7 @@ import { AI_SELF_HANDOFF_LINE, buildAiSelfProfileLine } from "./self-profile";
 import { loadRealWorldSettings, WORLD_VIEWS, type WorldView } from "./types";
 import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./relationship";
 import { readWeatherCache, type WeatherEntry } from "./weather";
-import { buildUserLocationLine, locatedWeatherCity } from "./location";
+import { awayFromHome, buildUserLocationLine, locatedWeatherCity, locationVisibleTo } from "./location";
 
 const STALE_MS = 3 * 60 * 60 * 1000;
 
@@ -127,9 +127,12 @@ export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
   const meetDesc = !aiSelf && ch?.meetMode ? describeMeetMode(getMeetMode(input.characterId)) : "";
   if (meetDesc) lines.push(`你們能不能見面：${meetDesc}`);
 
-  const located = input.includeLocation === true ? locatedWeatherCity(s) : "";
+  // 定位只給看得到的角色；離開平常所在地時虛擬地名先不套用，回來再恢復
+  const canSeeLocation = input.includeLocation === true && locationVisibleTo(s, input.characterId);
+  const located = canSeeLocation ? locatedWeatherCity(s) : "";
   const userCity = located || s.user.city;
-  const userLabel = s.user.virtualName || userCity;
+  const away = canSeeLocation && awayFromHome(s).away;
+  const userLabel = (away ? "" : s.user.virtualName) || userCity;
   if (userLabel) lines.push(`${userName}所在地：${userLabel}`);
   const locLine = input.includeLocation === true ? buildUserLocationLine(s, input.characterId, userName) : "";
   if (locLine) lines.push(locLine);

@@ -12,7 +12,7 @@ import { autoImportWeatherAppOnce } from "./migration";
 async function refreshAll(): Promise<void> {
   autoImportWeatherAppOnce();
   try {
-    if (loadRealWorldSettings().location.enabled) await refreshUserLocation();
+    if (loadRealWorldSettings().location.enabled) await refreshUserLocation({ background: true });
   } catch { /* 靜默 */ }
   await refreshRealWorldWeather().catch(() => { /* 靜默 */ });
 }

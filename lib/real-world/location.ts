@@ -9,6 +9,7 @@
 // - 提示詞只讀記憶體裡的結果，不在回覆當下定位，聊天不會因此變慢。
 
 import { loadRealWorldSettings, REAL_WORLD_UPDATED_EVENT, type PrivacyZone, type RealWorldSettings } from "./types";
+import { readGeoCache } from "./weather";
 
 export type LocationResult =
   | { kind: "zone"; zoneName: string; maybe: boolean; at: number }
@@ -138,8 +139,19 @@ async function reverseLookup(lat: number, lng: number): Promise<{ city: string; 
   }
 }
 
-/** 重新定位一次。功能關著直接清空；查到一半設定改了就丟掉結果。 */
-export function refreshUserLocation(): Promise<LocationResult | null> {
+/** 背景定位只在已授權時做，不在使用中途跳出授權視窗；查不到授權狀態（舊瀏覽器）時照常定位。 */
+async function permissionGranted(): Promise<boolean> {
+  try {
+    const status = await navigator.permissions?.query({ name: "geolocation" as PermissionName });
+    return !status || status.state === "granted";
+  } catch {
+    return true;
+  }
+}
+
+/** 重新定位一次。功能關著直接清空；查到一半設定改了就丟掉結果。
+ *  background：排程呼叫時傳 true，沒授權就不定位（不跳授權）。 */
+export function refreshUserLocation(opts?: { background?: boolean }): Promise<LocationResult | null> {
   if (inflight) return inflight;
   inflight = (async () => {
     const s = loadRealWorldSettings();
@@ -147,6 +159,7 @@ export function refreshUserLocation(): Promise<LocationResult | null> {
       setCurrent(null);
       return null;
     }
+    if (opts?.background && !(await permissionGranted())) return current;
     const gen = generation;
     let result: LocationResult;
     try {
@@ -189,6 +202,24 @@ export function locatedWeatherCity(s: RealWorldSettings): string {
   return r?.kind === "place" ? r.city : "";
 }
 
+/** 比城市名用：臺／台、去掉市縣區等字尾、忽略大小寫空白。 */
+function cityKeyLoose(name: string): string {
+  return name.trim().toLowerCase().replace(/臺/g, "台").replace(/\s+/g, "").replace(/(市|縣|區|都|府|省|city|county)$/i, "");
+}
+
+/** 離開平常所在地：定位到的城市和填的真實城市不同（填了才比）；國家不同算出國。 */
+export function awayFromHome(s: RealWorldSettings): { away: boolean; abroad: boolean } {
+  const r = getLocationResult();
+  if (!s.location.enabled || r?.kind !== "place" || !s.user.city.trim() || !r.city) return { away: false, abroad: false };
+  const a = cityKeyLoose(r.city);
+  const b = cityKeyLoose(s.user.city);
+  const away = !!a && !!b && !a.includes(b) && !b.includes(a);
+  if (!away) return { away: false, abroad: false };
+  const homeCountry = readGeoCache(s.user.city)?.country ?? "";
+  const abroad = !!homeCountry && !!r.country && cityKeyLoose(homeCountry) !== cityKeyLoose(r.country);
+  return { away, abroad };
+}
+
 export function locationVisibleTo(s: RealWorldSettings, characterId: string): boolean {
   if (!s.location.enabled) return false;
   return s.location.visibleTo === null || s.location.visibleTo.includes(characterId);
@@ -201,9 +232,14 @@ export function buildUserLocationLine(s: RealWorldSettings, characterId: string,
   if (!r || r.kind === "fail") return "";
   const tail = `（只是參考，以${userName}說的為準）`;
   if (r.kind === "zone") return `${userName}現在的定位：${r.maybe ? "可能" : ""}在${r.zoneName}附近${tail}`;
-  if (s.user.virtualName) return "";
+  const { away, abroad } = awayFromHome(s);
+  // 在平常的城市又填了虛擬地名：不帶查到的細節；離開平常所在地時虛擬地名先不套用
+  if (s.user.virtualName && !away) return "";
   const place = formatPlace(r, s.location.precision);
-  return place ? `${userName}現在的定位：在${place}一帶${tail}` : "";
+  if (!place) return "";
+  const where = abroad ? `${r.country ? `${r.country}的` : ""}${place}` : place;
+  const note = abroad ? "，正在國外" : away ? "，不在平常住的城市（在外地）" : "";
+  return `${userName}現在的定位：在${where}一帶${note}${tail}`;
 }
 
 /** 設定頁用：讀一次座標，當作隱藏地點的中心（不查地圖）。誤差太大就拒絕，免得圈設錯地方。 */

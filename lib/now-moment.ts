@@ -1,10 +1,15 @@
-// lib/now-moment.ts — 此刻：他現在在做什麼。只讀日程與天氣快取，一次性短句、快取 60 分鐘；
-// 不寫進聊天、不寫進記憶、不注入提示詞。生成時參考最近聊天、他的內心想法與作息，快取以最後一則訊息為準。
+// lib/now-moment.ts — 此刻：他現在在做什麼。一次性短句、快取 60 分鐘；不寫進聊天、不寫進記憶、不注入提示詞。
+// 決定他在做什麼的順序（Amber 同意的做法）：
+//   1. 最近幾分鐘有在私聊 → 他拿著手機在回你，情緒照他上一輪的內心；
+//   2. 沒在聊 → 照日曆裡他這時段的日程和作息（睡覺、忙、上班就寫那個）；
+//   3. 只有最後一次互動是線下／劇情、而且你們能見面時，才寫見面之後的樣子。
+// 不引用或改寫他說過的話；寫完整一兩句，不硬切成半句。快取以最後一則訊息為準。
 import { kvGet, kvSet } from "./kv-db";
 import { simpleLLMCall } from "./api-helpers";
 import { loadCharacters } from "./character-storage";
 import { loadChatMessages, loadChatSessions, type ChatMessage } from "./chat-storage";
 import { buildInnerThoughtCarryLine } from "./chat-alive";
+import { lastOfflineSceneAt, offlineNoMeeting } from "./chat-offline-bridge";
 import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints } from "./char-routine";
 import { getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
 import { formatZonedChineseDateTime, getSystemTimeZone, normalizeTimeZone } from "./character-time";
@@ -13,9 +18,12 @@ import { isAiSelfCharacter } from "./real-world/prompt";
 import { loadRealWorldSettings } from "./real-world/types";
 import { readWeatherCache } from "./real-world/weather";
 
-export const NOW_CACHE_KEY = "float_now_cache_v1";
+// v2：改寫規則後舊的句子（可能照抄台詞）不再沿用
+export const NOW_CACHE_KEY = "float_now_cache_v2";
 export const NOW_CACHE_TTL_MS = 60 * 60 * 1000;
-export const NOW_LINE_MAX = 60;
+export const NOW_LINE_MAX = 70;
+/** 最後一次線下見面多久內，還算「剛見完面」 */
+const AFTER_MEET_WINDOW_MS = 6 * 60 * 60 * 1000;
 /** 最後一則訊息在這個時間內，視為他正在跟使用者傳訊息 */
 const TEXTING_WINDOW_MS = 10 * 60 * 1000;
 
@@ -62,16 +70,16 @@ export function readNowCache(characterId: string, now = Date.now(), lastMsgId = 
 }
 
 /** 此角色私聊最近的可讀訊息（只取尾端，跳過系統／工具／撤回）。 */
-function recentChat(characterId: string): { msgs: ChatMessage[]; lastId: string; lastAt: number } {
+function recentChat(characterId: string): { msgs: ChatMessage[]; lastId: string; lastAt: number; sessionId: string } {
   try {
     const session = loadChatSessions().find(s => s.contactId === characterId && !s.isGroup);
-    if (!session) return { msgs: [], lastId: "", lastAt: 0 };
+    if (!session) return { msgs: [], lastId: "", lastAt: 0, sessionId: "" };
     const all = loadChatMessages(session.id, 40).filter(m => (m.role === "user" || m.role === "assistant") && !m.isRetracted && m.content?.trim());
     const msgs = all.slice(-10);
     const last = msgs[msgs.length - 1];
-    return { msgs, lastId: last?.id ?? "", lastAt: last ? Date.parse(last.createdAt) || 0 : 0 };
+    return { msgs, lastId: last?.id ?? "", lastAt: last ? Date.parse(last.createdAt) || 0 : 0, sessionId: session.id };
   } catch {
-    return { msgs: [], lastId: "", lastAt: 0 };
+    return { msgs: [], lastId: "", lastAt: 0, sessionId: "" };
   }
 }
 
@@ -96,6 +104,14 @@ function weatherLine(characterId: string): string {
   } catch {
     return "";
   }
+}
+
+/** 太長時在上限內最後一個句號處斷；找不到句末就整句保留，不硬切成半句加「…」。 */
+export function trimToSentence(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const head = text.slice(0, max);
+  const cut = Math.max(head.lastIndexOf("。"), head.lastIndexOf("！"), head.lastIndexOf("？"));
+  return cut > 0 ? head.slice(0, cut + 1) : text;
 }
 
 export async function getNowMoment(characterId: string, force = false): Promise<NowResult> {
@@ -123,23 +139,37 @@ export async function getNowMoment(characterId: string, force = false): Promise<
     if (routine) routineLines = buildRoutineNowLines(routine, chat.msgs, now, tz, loadScheduleHints(characterId, now));
   } catch { /* 作息讀不到就略過 */ }
   const inner = buildInnerThoughtCarryLine(chat.msgs);
-  const chatLines = chat.msgs.map(m => `${m.role === "user" ? "對方" : "他"}：${m.content.replace(/\s+/g, " ").trim().slice(0, 40)}`);
+  // 3. 剛見完面：最後一次互動是線下、比最後一則訊息還新、在 6 小時內，而且你們能實際見面
+  const offlineAt = chat.sessionId ? lastOfflineSceneAt(chat.sessionId, characterId) : 0;
+  const afterMeet = !texting && offlineAt > chat.lastAt && now.getTime() - offlineAt < AFTER_MEET_WINDOW_MS && !offlineNoMeeting(characterId);
+  const minutesAgo = (t: number) => Math.max(0, Math.round((now.getTime() - t) / 60_000));
+  // 氣氛只給「他這一輪的內心」；沒有內心時才給最近幾句當參考，而且不准引用
+  const moodLines = !inner && texting
+    ? chat.msgs.slice(-4).map(m => `${m.role === "user" ? "對方" : "他"}：${m.content.replace(/\s+/g, " ").trim().slice(0, 30)}`)
+    : [];
+  const mode = texting
+    ? "他現在正拿著手機在跟對方傳訊息。寫他在哪、一邊回訊息一邊是什麼狀態和神情，心情照他現在的內心。"
+    : afterMeet
+      ? `他 ${minutesAgo(offlineAt)} 分鐘前剛和對方實際見完面，寫他見面之後此刻在做什麼、什麼狀態。`
+      : "他現在沒在跟對方聊天。照下面他這個時段的日程和作息寫：在睡就寫在睡、在忙或上班就寫在做那件事；沒有日程就照人設和時間合理想像。";
   const system = [
     `你是「${character.name}」的旁白。`,
     character.persona ? `人設：\n${character.persona}` : "",
     character.personality ? `性格：\n${character.personality}` : "",
-    `用第三人稱，描寫他此刻正在做什麼，一到兩句，不超過 ${NOW_LINE_MAX} 個字，繁體中文（台灣用語），生動有畫面。`,
-    "只寫他自己的此刻，不要引號、不要多餘說明。要和下面的最近聊天、他的心情、日程作息一致：不要寫出與當下情緒或情境矛盾的悠閒活動（例如剛吵架、深夜還沒睡時的狀態要合理）。",
-    texting ? "他正在和對方傳訊息：寫他拿著手機、一邊回訊息的狀態與神情，帶出他此刻的心情。" : "",
+    `用第三人稱寫他此刻在哪、在做什麼、什麼狀態：一到兩句完整的句子，${NOW_LINE_MAX} 字以內，繁體中文（台灣用語）。`,
+    "絕對不要引用、轉述或改寫他說過的任何台詞和對話內容，不要引號，不要寫他心裡的對白；只寫看得到的狀態與動作。",
+    "照他的人設與性格，不要寫成卑微討好、低聲下氣。不要寫和當下情境矛盾的悠閒活動。",
+    texting || afterMeet ? "" : "線上沒在見面時，不要寫你們正在見面或剛約會的場景。",
+    mode,
   ].filter(Boolean).join("\n");
   const user = [
     `他那邊現在是：${timeLabel}`,
-    schedule ? `他此刻的日程：${schedule}` : "（他此刻沒有排定的行程，請依人設與時間自然想像）",
+    schedule ? `他此刻的日程：${schedule}` : "（他此刻沒有排定的行程）",
     weather ? `他那邊的天氣：${weather}` : "",
     ...routineLines,
-    inner,
-    chatLines.length ? `最近的聊天（由舊到新）：\n${chatLines.join("\n")}` : "",
-    chat.lastAt > 0 ? `最後一則訊息是 ${Math.max(0, Math.round((now.getTime() - chat.lastAt) / 60_000))} 分鐘前。` : "",
+    inner ? `他現在的內心（只用來判斷心情，不要引用）：${inner}` : "",
+    moodLines.length ? `最近幾句（只用來判斷氣氛，不要引用或改寫）：\n${moodLines.join("\n")}` : "",
+    chat.lastAt > 0 ? `最後一則訊息是 ${minutesAgo(chat.lastAt)} 分鐘前。` : "",
   ].filter(Boolean).join("\n");
 
   try {
@@ -148,9 +178,9 @@ export async function getNowMoment(characterId: string, force = false): Promise<
       [{ role: "system", content: system }, { role: "user", content: user }],
       { temperature: 0.9, max_tokens: 200, label: character.name },
     );
-    const text = result.content?.replace(/\r/g, "").replace(/\n+/g, " ").trim() ?? "";
+    const text = (result.content?.replace(/\r/g, "").replace(/\n+/g, " ").trim() ?? "").replace(/^[「『"]|[」』"]$/g, "");
     if (text) {
-      const line = text.length > NOW_LINE_MAX ? `${text.slice(0, NOW_LINE_MAX - 1)}…` : text;
+      const line = trimToSentence(text, NOW_LINE_MAX + 30);
       writeNowCache(characterId, { line, schedule, fetchedAt: now.getTime(), lastMsgId: chat.lastId });
       return { line, timeLabel, source: "llm" };
     }
