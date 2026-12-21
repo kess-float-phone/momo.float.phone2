@@ -8,6 +8,7 @@ import { AI_SELF_HANDOFF_LINE, buildAiSelfProfileLine } from "./self-profile";
 import { loadRealWorldSettings, WORLD_VIEWS, type WorldView } from "./types";
 import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./relationship";
 import { readWeatherCache, type WeatherEntry } from "./weather";
+import { buildUserLocationLine, locatedWeatherCity } from "./location";
 
 const STALE_MS = 3 * 60 * 60 * 1000;
 
@@ -17,6 +18,8 @@ export type RealWorldPromptInput = {
   characterTimeZone?: string;
   userName?: string;
   modelName?: string;
+  /** 帶不帶手機定位；要送到伺服器的組裝一律 false */
+  includeLocation?: boolean;
 };
 
 function viewLine(view: WorldView): string {
@@ -124,8 +127,12 @@ export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
   const meetDesc = !aiSelf && ch?.meetMode ? describeMeetMode(getMeetMode(input.characterId)) : "";
   if (meetDesc) lines.push(`你們能不能見面：${meetDesc}`);
 
-  const userLabel = s.user.virtualName || s.user.city;
+  const located = input.includeLocation === true ? locatedWeatherCity(s) : "";
+  const userCity = located || s.user.city;
+  const userLabel = s.user.virtualName || userCity;
   if (userLabel) lines.push(`${userName}所在地：${userLabel}`);
+  const locLine = input.includeLocation === true ? buildUserLocationLine(s, input.characterId, userName) : "";
+  if (locLine) lines.push(locLine);
   const userLocal = s.user.timeZone ? localTime(s.user.timeZone) : "";
   if (userLocal) lines.push(`${userName}那邊現在是：${userLocal}`);
 
@@ -136,7 +143,7 @@ export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
   }
 
   if (s.weatherEnabled && !weatherCompanionActive()) {
-    const uw = s.user.city ? weatherText(userLabel, `${userName}那邊`, readWeatherCache(s.user.city)) : "";
+    const uw = userCity ? weatherText(userLabel, `${userName}那邊`, readWeatherCache(userCity)) : "";
     if (uw) lines.push(uw);
     if (!aiSelf && ch?.city && charLabel) {
       const cw = weatherText(charLabel, "你這邊", readWeatherCache(ch.city));

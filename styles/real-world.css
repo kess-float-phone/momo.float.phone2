@@ -20,3 +20,14 @@
 textarea.rw-input { min-height: 140px; resize: vertical; line-height: 1.6; }
 .rw-tone-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--c-border, rgba(127, 127, 127, 0.25)); font-size: 13px; line-height: 1.5; color: var(--c-text-title, #2c3440); }
 .rw-tone-x { border: none; background: transparent; color: var(--c-text, #797e85); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 4px; font-family: inherit; }
+/* 跟隨手機位置 */
+.rw-location { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--c-border, rgba(127, 127, 127, 0.2)); }
+.rw-location-status { padding: 8px 10px; border-radius: 10px; background: var(--c-page-body-bg, rgba(127, 127, 127, 0.08)); }
+.rw-zone { gap: 8px; }
+.rw-zone-name { flex: 1 1 auto; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rw-zone-radius { width: auto; flex: 0 0 auto; }
+.rw-zone-add { gap: 8px; }
+.rw-zone-add > .rw-input:first-child { flex: 1 1 auto; min-width: 0; }
+.rw-btn-ghost { background: transparent; border: 1px solid var(--c-border, rgba(127, 127, 127, 0.25)); }
+.rw-location-chars { display: flex; flex-direction: column; gap: 6px; }
+.rw-location-char { padding: 6px 2px; font-size: 14px; }

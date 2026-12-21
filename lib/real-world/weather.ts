@@ -1,6 +1,7 @@
 // lib/real-world/weather.ts — Open-Meteo 天氣（免 Key）。回覆路徑只讀快取，背景才連網。
 import { kvGet, kvSet } from "@/lib/kv-db";
 import { loadRealWorldSettings } from "./types";
+import { locatedWeatherCity } from "./location";
 
 const CACHE_KEY = "float_real_world_weather_cache_v1";
 const GEO_KEY = "float_real_world_geocode_cache_v2"; // v2：名稱改繁體、國名由國碼轉台灣用語
@@ -188,7 +189,7 @@ export function collectWeatherCities(): string[] {
     const t = c.trim();
     if (t && !seen.has(cityKey(t))) seen.set(cityKey(t), t);
   };
-  add(s.user.city);
+  add(locatedWeatherCity(s) || s.user.city);
   for (const c of Object.values(s.characters)) {
     if (c.worldView !== "ai_self") add(c.city);
   }

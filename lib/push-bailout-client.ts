@@ -272,7 +272,7 @@ export async function armFollowUpBailout(
         const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
             session,
             messagesWithHint,
-            { appTags: ["chat", "text", "followup"], followUpCount: count, followUpDelay: delaySec },
+            { noLiveLocation: true, appTags: ["chat", "text", "followup"], followUpCount: count, followUpDelay: delaySec },
         );
         // 無原生工具重放：服務端執行不了本地工具迴圈，兜底生成按純補全組裝。
         // 但標記式快捷動作雲端是支援的（push-generate 解析【快捷動作：名稱】），
@@ -429,7 +429,7 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
         const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
             session,
             history,
-            { appTags: ["chat", "text", "idle_wake"], timedWakeElapsedMinutes: elapsedMinutes },
+            { noLiveLocation: true, appTags: ["chat", "text", "idle_wake"], timedWakeElapsedMinutes: elapsedMinutes },
         );
         maybeAppendCallInvite(llmMessages, rule.characterId);
         maybeAppendShortcutCapability(llmMessages, { continuationAvailable: true });
@@ -495,7 +495,7 @@ export async function armTimedWakeBailout(schedule: TimedWakeSchedule): Promise<
         const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
             session,
             history,
-            { appTags: ["chat", "text", wakeTag], timedWakeElapsedMinutes: elapsedMinutes, timedWakeIntent: schedule.intent },
+            { noLiveLocation: true, appTags: ["chat", "text", wakeTag], timedWakeElapsedMinutes: elapsedMinutes, timedWakeIntent: schedule.intent },
         );
         maybeAppendCallInvite(llmMessages, schedule.characterId);
         maybeAppendShortcutCapability(llmMessages, { continuationAvailable: true });
@@ -565,7 +565,7 @@ export async function armPeriodCareBailouts(): Promise<void> {
                 const { llmMessages, config: apiConfig, preset, regexes, userIdentity } = await buildChatPromptMessages(
                     session,
                     history,
-                    { appTags: ["chat", "text", "period_care"], periodCareContext: event.context },
+                    { noLiveLocation: true, appTags: ["chat", "text", "period_care"], periodCareContext: event.context },
                 );
                 maybeAppendShortcutCapability(llmMessages, { continuationAvailable: true });
                 const request = buildProviderRequest(apiConfig, preset, toLlmRequestMessages(llmMessages));

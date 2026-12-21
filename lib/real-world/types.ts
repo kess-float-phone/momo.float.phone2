@@ -38,9 +38,57 @@ export type MeetMode = "" | "yes" | "sometimes" | "no" | "special";
 export type UserRhythmMode = "" | "regular" | "night" | "flexible";
 export type UserRhythm = { mode: UserRhythmMode; sleepAt: string; wakeAt: string };
 
+/** 隱藏地點：在圈內不查地圖，只說「在○○附近」。中心是使用者自己設的點，不是行蹤。 */
+export type PrivacyZone = { id: string; name: string; lat: number; lng: number; radiusM: number };
+export type LocationPrecision = "city" | "district";
+/** 跟隨手機位置。visibleTo：null＝所有角色，陣列＝只有這些角色（空陣列＝沒有人）。 */
+export type UserLocationSettings = {
+  enabled: boolean;
+  precision: LocationPrecision;
+  zones: PrivacyZone[];
+  visibleTo: string[] | null;
+  weatherFollow: boolean;
+};
+export const ZONE_RADIUS_OPTIONS = [200, 500, 1000, 2000, 5000] as const;
+export const MAX_PRIVACY_ZONES = 8;
+
+export function defaultUserLocationSettings(): UserLocationSettings {
+  return { enabled: false, precision: "city", zones: [], visibleTo: null, weatherFollow: true };
+}
+
+function normalizeLocation(input: unknown): UserLocationSettings {
+  const out = defaultUserLocationSettings();
+  if (!input || typeof input !== "object") return out;
+  const r = input as Record<string, unknown>;
+  out.enabled = r.enabled === true;
+  out.precision = r.precision === "district" ? "district" : "city";
+  out.weatherFollow = r.weatherFollow !== false;
+  if (Array.isArray(r.zones)) {
+    for (const z of r.zones.slice(0, MAX_PRIVACY_ZONES)) {
+      if (!z || typeof z !== "object") continue;
+      const zz = z as Record<string, unknown>;
+      const lat = Number(zz.lat);
+      const lng = Number(zz.lng);
+      const radiusM = Number(zz.radiusM);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
+      out.zones.push({
+        id: typeof zz.id === "string" && zz.id ? zz.id : `zone-${out.zones.length}`,
+        name: (typeof zz.name === "string" ? zz.name.trim().slice(0, 12) : "") || "隱藏地點",
+        lat, lng,
+        radiusM: Number.isFinite(radiusM) ? Math.min(Math.max(Math.round(radiusM), 100), 20000) : 500,
+      });
+    }
+  }
+  // 範圍資料壞掉時當作「沒有人」，不放寬成所有角色
+  if (r.visibleTo === null || r.visibleTo === undefined) out.visibleTo = null;
+  else out.visibleTo = Array.isArray(r.visibleTo) ? r.visibleTo.filter((id): id is string => typeof id === "string" && !!id) : [];
+  return out;
+}
+
 export type RealWorldSettings = {
   version: 1;
   user: { city: string; virtualName: string; timeZone: string; rhythm: UserRhythm };
+  location: UserLocationSettings;
   weatherEnabled: boolean;
   holidaysEnabled: boolean;
   characters: Record<string, RealWorldCharacter>;
@@ -79,6 +127,7 @@ export function defaultRealWorldSettings(): RealWorldSettings {
   return {
     version: 1,
     user: { city: "", virtualName: "", timeZone: "", rhythm: { mode: "", sleepAt: "", wakeAt: "" } },
+    location: defaultUserLocationSettings(),
     weatherEnabled: false,
     holidaysEnabled: false,
     characters: {},
@@ -92,6 +141,7 @@ export function normalizeRealWorldSettings(input: unknown): RealWorldSettings {
     const raw = input as Record<string, unknown>;
     const u = (raw.user && typeof raw.user === "object" ? raw.user : {}) as Record<string, unknown>;
     out.user = { city: str(u.city), virtualName: str(u.virtualName), timeZone: str(u.timeZone, 60), rhythm: normalizeUserRhythm(u.rhythm) };
+    out.location = normalizeLocation(raw.location);
     out.weatherEnabled = raw.weatherEnabled === true;
     out.holidaysEnabled = raw.holidaysEnabled === true;
     if (raw.migratedFromImported === true) out.migratedFromImported = true;
