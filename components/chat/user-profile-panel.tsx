@@ -472,10 +472,10 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
-                        <button className="flex items-center gap-3 py-3.5 w-full" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowPushSettings(true); }}>
+                        <button className="flex items-center gap-3 py-3.5 w-full" onClick={() => { sessionStorage.setItem("mascot-settings-mode", "notification"); window.dispatchEvent(new CustomEvent("mascot-navigate", { detail: { app: "settings", mode: "notification" } })); }}>
                             <Satellite size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">離線推送與定時訊息</span>
+                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">離線推送與定時訊息（在 設定 → 通知）</span>
                                 <span className="ts-11 text-[var(--c-text)] opacity-70">關掉後台也能收到推送、安靜時段、定時主動訊息</span>
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
@@ -1234,7 +1234,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
 /* ══════════════════════════════════════════
    Offline Push & Timed Messages (sub-page)
    ══════════════════════════════════════════ */
-function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
+export function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
     const [offlinePushState, setOfflinePushState] = useState<OfflinePushState>("unsupported");
     const [isShellApp, setIsShellApp] = useState(false);
     const [offlinePushBusy, setOfflinePushBusy] = useState(false);

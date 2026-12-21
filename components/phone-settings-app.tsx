@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, createContext, type CSSProperties, type ReactNode } from "react";
-import { Activity, Check, ChevronRight, Clock, Database, FileText, Fingerprint, Globe, HardDrive, Image, Info, KeyRound, Laptop, Layers, Link2, Loader2, LogOut, MessageSquare, Mic, SlidersHorizontal, UserCircle, Wrench, X, CloudUpload } from "lucide-react";
+import { Activity, Bell, Check, ChevronRight, Clock, Database, FileText, Fingerprint, Globe, HardDrive, Image, Info, KeyRound, Laptop, Layers, Link2, Loader2, LogOut, MessageSquare, Mic, SlidersHorizontal, UserCircle, Wrench, X, CloudUpload } from "lucide-react";
 import { ConfirmDialog } from "./ui/modal";
 import { useAccount } from "@/lib/account-context";
 import { isSelfHostedModeEnabled } from "@/lib/self-hosting";
@@ -20,6 +20,7 @@ import { WeixinSettings } from "./settings/weixin-settings";
 import { LineSettings } from "./settings/line-settings";
 import { CloudServicesPage } from "./settings/cloud-services-setup";
 import { ToolboxSettings } from "./settings/toolbox-settings";
+import { NotificationSettings } from "./settings/notification-settings";
 import { ModerationCenter } from "./settings/moderation-center";
 import { AgentComputerSettings } from "./settings/agent-computer-settings";
 import { fetchIsAdmin } from "@/lib/moderation-client";
@@ -29,7 +30,6 @@ import { GlassIcon } from "./ui/glass-icon";
 import { FloatBallAppearance } from "./settings/float-ball-appearance";
 import { Toggle } from "./ui/form";
 import { loadChatAppSettings, saveChatAppSettings } from "@/lib/chat-storage";
-import { loadKeepAlive, saveKeepAlive } from "@/lib/weixin-storage";
 import { BINDING_ACCENTS, CONTENT_APP_ACCENTS } from "@/lib/ui-accent-colors";
 
 export const SettingsContext = createContext<{
@@ -53,6 +53,7 @@ type SubPage =
     | "regex"
     | "data"
     | "binding"
+    | "notification"
     | "identity"
     | "cloud"
     | "weixin"
@@ -70,7 +71,8 @@ const SETTINGS_MENU = [
     { id: "worldbook", icon: Globe, label: "世界書", desc: "世界觀設定", iconColor: BINDING_ACCENTS.worldBook , glass: "worldbook" },
     { id: "regex", icon: Database, label: "正則規則", desc: "文本替換", iconColor: BINDING_ACCENTS.regex , glass: "regex" },
     { id: "data", icon: Layers, label: "資料管理", desc: "匯入匯出", iconColor: BINDING_ACCENTS.api , glass: "data" },
-    { id: "binding", icon: Link2, label: "配置繫結", desc: "管理全域預設、角色與應用的配置繫結關係", iconColor: BINDING_ACCENTS.identity , glass: "binding" },
+    { id: "binding", icon: Link2, label: "API 套用規則", desc: "決定哪個角色、哪個 App 用哪組 API", iconColor: BINDING_ACCENTS.identity , glass: "binding" },
+    { id: "notification", icon: Bell, label: "通知", desc: "提示音、離線推送、後台保活", iconColor: CONTENT_APP_ACCENTS.chat , glass: "" },
     { id: "cloud", icon: CloudUpload, label: "雲服務部署", desc: "備份 / 微信 / 推送一站配置", iconColor: BINDING_ACCENTS.api , glass: "" },
     { id: "weixin", icon: MessageSquare, label: "微信接入", desc: "iLink Bot", iconColor: CONTENT_APP_ACCENTS.chat , glass: "weixin" },
     { id: "line", icon: MessageSquare, label: "LINE 接入", desc: "LINE Bot", iconColor: CONTENT_APP_ACCENTS.chat , glass: "line" },
@@ -117,7 +119,6 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     const [promptViewerEnabled, setPromptViewerEnabled] = useState(false);
     const [quickActionEnabled, setQuickActionEnabled] = useState(false);
     const [floatingDockEnabled, setFloatingDockEnabled] = useState(false);
-    const [keepAlive, setKeepAlive] = useState(false);
     // 角色電腦：施工中彈窗（返回 / 仍要看看）
     const pageBodyRef = useRef<HTMLDivElement | null>(null);
 
@@ -248,14 +249,6 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         onNotice(next ? "已開啟懸浮球貼邊收攏" : "已關閉懸浮球貼邊收攏");
     }, [onNotice]);
 
-    const handleKeepAliveChange = useCallback((next: boolean) => {
-        setKeepAlive(next);
-        saveKeepAlive(next);
-        // use-weixin-bridge 監聽這個事件來起停保活（與微信 Bot 的啟用狀態無關）
-        window.dispatchEvent(new CustomEvent("weixin-config-changed"));
-        onNotice(next ? "已開啟後台保活" : "已關閉後台保活");
-    }, [onNotice]);
-
     const imageGenerationItem = SETTINGS_MENU.find(i => i.id === "imageGeneration")!;
     const imageGenerationFeaturedItem: FeaturedCardItem = {
         id: imageGenerationItem.id,
@@ -299,6 +292,25 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         onClick: () => setCurrentPage("binding"),
     };
 
+    const notificationItem = SETTINGS_MENU.find(i => i.id === "notification")!;
+    const notificationFeaturedItem: FeaturedCardItem = {
+        id: notificationItem.id,
+        icon: notificationItem.icon,
+        label: notificationItem.label,
+        desc: notificationItem.desc,
+        iconColor: notificationItem.iconColor,
+        onClick: () => setCurrentPage("notification"),
+    };
+
+    const realWorldFeaturedItem: FeaturedCardItem = {
+        id: "realworld",
+        icon: Globe,
+        label: "現實世界",
+        desc: "所在地、時區、天氣與節假日",
+        iconColor: CONTENT_APP_ACCENTS.calendar,
+        onClick: () => window.dispatchEvent(new CustomEvent("mascot-navigate", { detail: { app: "realworld" } })),
+    };
+
     const renderSubPage = () => {
         switch (currentPage) {
             case "api":
@@ -317,6 +329,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                 return <DataManagement onNotice={onNotice} />;
             case "binding":
                 return <BindingManager />;
+            case "notification":
+                return <NotificationSettings onNotice={onNotice} onOpenPage={setCurrentPage} />;
             case "cloud":
                 return <CloudServicesPage />;
             case "weixin":
@@ -359,7 +373,6 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         setPromptViewerEnabled(settings.promptViewerEnabled === true);
         setQuickActionEnabled(settings.quickActionEnabled === true);
         setFloatingDockEnabled(settings.floatingDockEnabled === true);
-        setKeepAlive(loadKeepAlive());
     }, []);
 
     // Listen for mascot navigation mode (e.g. jump to worldbook/regex tab)
@@ -404,33 +417,30 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                             labelClassName="settings-menu-section-title"
                             items={SETTINGS_MENU.filter(item => ["api", "voice"].includes(item.id)).map(makeCardItem)}
                         />
-                        <div className="settings-data-rules-section">
-                            <h3 className="settings-menu-section-title">資料與規則</h3>
-                            <div className="mt-[10px] flex flex-col gap-3">
-                                <CardGrid
-                                    items={SETTINGS_MENU.filter(item => ["presets", "worldbook", "regex", "data"].includes(item.id)).map(makeCardItem)}
-                                />
-                                <FeaturedCard item={bindingFeaturedItem} />
-                            </div>
-                        </div>
                         <div className="settings-image-generation-section">
                             <h3 className="settings-menu-section-title">生圖</h3>
                             <div className="mt-[10px]">
                                 <FeaturedCard item={imageGenerationFeaturedItem} />
                             </div>
                         </div>
-                        <div>
-                            <h3 className="settings-menu-section-title">連線</h3>
-                            <div className="mt-[10px]">
-                                <FeaturedCard item={cloudFeaturedItem} />
-                            </div>
+                        <div className="settings-data-rules-section">
+                            <h3 className="settings-menu-section-title">角色與我</h3>
                             <div className="mt-[10px]">
                                 <CardGrid
-                                    items={SETTINGS_MENU.filter(item => ["weixin", "line", "toolbox"].includes(item.id)).map(makeCardItem)}
+                                    items={SETTINGS_MENU.filter(item => ["identity", "presets", "worldbook", "regex"].includes(item.id)).map(makeCardItem)}
                                 />
                             </div>
+                        </div>
+                        <div>
+                            <h3 className="settings-menu-section-title">通知</h3>
                             <div className="mt-[10px]">
-                                <FeaturedCard item={agentComputerFeaturedItem} />
+                                <FeaturedCard item={notificationFeaturedItem} />
+                            </div>
+                        </div>
+                        <div>
+                            <h3 className="settings-menu-section-title">現實世界</h3>
+                            <div className="mt-[10px]">
+                                <FeaturedCard item={realWorldFeaturedItem} />
                             </div>
                         </div>
                         <div className="settings-realtime-section">
@@ -446,36 +456,11 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 </div>
                                 <Toggle checked={timeAware} onChange={handleTimeAwareChange} className="settings-toggle-control" />
                             </div>
-                            <div className="app-card card-featured settings-toggle-card">
-                                <span className="card-icon card-icon-glass">
-                                    <GlassIcon name="keep-alive" />
-                                </span>
-                                <div className="card-featured-body">
-                                    <div className="card-featured-label">後台保活</div>
-                                    <div className="card-featured-desc">切到後台時儘量保持網頁執行，主動訊息與輪詢不中斷</div>
-                                </div>
-                                <Toggle checked={keepAlive} onChange={handleKeepAliveChange} className="settings-toggle-control" />
-                            </div>
                         </div>
-                        {isAdmin ? (
-                            <div className="settings-moderation-section">
-                                <h3 className="settings-menu-section-title">審核管理</h3>
-                                <div className="app-card card-featured settings-toggle-card" role="button" tabIndex={0} style={{ cursor: "pointer" }} onClick={() => setCurrentPage("moderation")}>
-                                    <span className="card-icon card-icon-glass">
-                                        <GlassIcon name="moderation" />
-                                    </span>
-                                    <div className="card-featured-body">
-                                        <div className="card-featured-label">管理中心</div>
-                                        <div className="card-featured-desc">舉報佇列、應用稽核與使用者封禁</div>
-                                    </div>
-                                    <ChevronRight size={18} className="settings-account-chevron" />
-                                </div>
-                            </div>
-                        ) : null}
                         <div className="settings-tools-section">
                             <div className="settings-tools-header">
                                 <div className="settings-tools-title-wrap">
-                                    <h3 className="settings-menu-section-title">工具</h3>
+                                    <h3 className="settings-menu-section-title">工具與外觀</h3>
                                 </div>
                             </div>
                             <div className="menu-group settings-tools-menu">
@@ -518,10 +503,50 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 <FloatBallAppearance onNotice={onNotice} />
                             </div>
                         </div>
+                        <div>
+                            <h3 className="settings-menu-section-title">資料與備份</h3>
+                            <div className="mt-[10px]">
+                                <CardGrid
+                                    items={SETTINGS_MENU.filter(item => ["data"].includes(item.id)).map(makeCardItem)}
+                                />
+                            </div>
+                            <div className="mt-[10px]">
+                                <FeaturedCard item={cloudFeaturedItem} />
+                            </div>
+                        </div>
+                        <div>
+                            <h3 className="settings-menu-section-title">進階</h3>
+                            <div className="mt-[10px]">
+                                <FeaturedCard item={bindingFeaturedItem} />
+                            </div>
+                            <div className="mt-[10px]">
+                                <CardGrid
+                                    items={SETTINGS_MENU.filter(item => ["weixin", "line", "toolbox"].includes(item.id)).map(makeCardItem)}
+                                />
+                            </div>
+                            <div className="mt-[10px]">
+                                <FeaturedCard item={agentComputerFeaturedItem} />
+                            </div>
+                        </div>
+                        {isAdmin ? (
+                            <div className="settings-moderation-section">
+                                <h3 className="settings-menu-section-title">審核管理</h3>
+                                <div className="app-card card-featured settings-toggle-card" role="button" tabIndex={0} style={{ cursor: "pointer" }} onClick={() => setCurrentPage("moderation")}>
+                                    <span className="card-icon card-icon-glass">
+                                        <GlassIcon name="moderation" />
+                                    </span>
+                                    <div className="card-featured-body">
+                                        <div className="card-featured-label">管理中心</div>
+                                        <div className="card-featured-desc">舉報佇列、應用稽核與使用者封禁</div>
+                                    </div>
+                                    <ChevronRight size={18} className="settings-account-chevron" />
+                                </div>
+                            </div>
+                        ) : null}
                         <CardGrid
-                            label="我"
+                            label="關於"
                             labelClassName="settings-menu-section-title"
-                            items={SETTINGS_MENU.filter(item => ["identity", "about"].includes(item.id)).map(makeCardItem)}
+                            items={SETTINGS_MENU.filter(item => ["about"].includes(item.id)).map(makeCardItem)}
                         />
                         {accountSheetOpen && (
                             <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={() => setAccountSheetOpen(false)}>

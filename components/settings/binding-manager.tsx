@@ -273,11 +273,11 @@ export function BindingManager() {
             setOverrideBack(null);
             setSubpageTitle(null);
         } else if (level === "app-list") {
-            setSubpageTitle("全域APP繫結");
+            setSubpageTitle("各 App 用哪組 API");
             setOverrideBack(() => () => setLevel("global"));
         } else if (level === "character") {
             const charName = characters.find(c => c.id === selectedCharId)?.name || "角色";
-            setSubpageTitle(`${charName} 的繫結`);
+            setSubpageTitle(`${charName} 的專屬設定`);
             setOverrideBack(() => () => {
                 setLevel("global");
                 setSelectedCharId("");
@@ -285,7 +285,7 @@ export function BindingManager() {
         } else if (level === "app") {
             const appLabel = selectedAppId ? getAppLabel(selectedAppId) : "";
             const charName = characters.find(c => c.id === selectedCharId)?.name || "角色";
-            setSubpageTitle(appBindingScope === "global" ? `${appLabel} · APP繫結` : `${appLabel} · ${charName}`);
+            setSubpageTitle(appBindingScope === "global" ? `${appLabel} · 使用的 API` :`${appLabel} · ${charName}`);
             setOverrideBack(() => () => {
                 setLevel(appBindingScope === "global" ? "app-list" : "character");
                 setSelectedAppId(null);
@@ -383,8 +383,8 @@ export function BindingManager() {
     };
 
     const getInheritLabel = (): string => {
-        if (level === "character") return "繼承全域";
-        if (level === "app") return appBindingScope === "global" ? "繼承全域繫結" : "繼承APP/全域繫結";
+        if (level === "character") return "跟著全域預設";
+        if (level === "app") return appBindingScope === "global" ? "跟著全域預設" : "跟著上一層";
         return "";
     };
 
@@ -538,14 +538,14 @@ export function BindingManager() {
 
     const getInheritedFieldLabel = (field: BindingField, fallback: string): string => {
         const inherited = getSlotFieldValueDisplay(inheritedSlot, field);
-        return inherited.isEmpty ? fallback : `繼承：${inherited.text}`;
+        return inherited.isEmpty ? fallback : `跟著：${inherited.text}`;
     };
 
     const getSlotFieldDisplay = (slot: BindingSlot, field: BindingField, emptyText: string): { text: string; isEmpty: boolean; isInherited: boolean } => {
         const current = getSlotFieldValueDisplay(slot, field);
         if (!current.isEmpty) return { ...current, isInherited: false };
         const inherited = getSlotFieldValueDisplay(inheritedSlot, field);
-        if (!inherited.isEmpty) return { text: `繼承：${inherited.text}`, isEmpty: false, isInherited: true };
+        if (!inherited.isEmpty) return { text: `跟著：${inherited.text}`, isEmpty: false, isInherited: true };
         return { text: emptyText, isEmpty: true, isInherited: false };
     };
 
@@ -580,7 +580,7 @@ export function BindingManager() {
         const currentValue = config[field];
         const options = apiConfigs.map(c => ({ id: c.id, name: c.name || c.provider }));
         const selectedOption = options.find(o => o.id === currentValue);
-        const displayValue = selectedOption ? selectedOption.name : "繼承全域";
+        const displayValue = selectedOption ? selectedOption.name : "跟著全域預設";
 
         return (
             <div key={field} className="binding-aux-select">
@@ -924,7 +924,7 @@ export function BindingManager() {
                                 }}
                             >
                                 <span className="binding-sheet-check">{!selectedValue && <Check size={15} />}</span>
-                                <span className="binding-sheet-option-text">繼承全域</span>
+                                <span className="binding-sheet-option-text">跟著全域預設</span>
                             </button>
                             {options.length === 0 ? (
                                 <div className="binding-sheet-empty">暫無可選 API 配置，請先在 API 設定頁面建立。</div>
@@ -1010,21 +1010,21 @@ export function BindingManager() {
                 <>
                     <section className="flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-3">
-                            <p className="settings-menu-section-title min-w-0">Global Defaults</p>
+                            <div className="flex min-w-0 flex-col gap-0.5"><p className="settings-menu-section-title">全域預設</p><p className="binding-priority-note">所有角色與 App 預設用這組，沒另外設定就走這裡。</p></div>
                             <button
                                 type="button"
                                 onClick={() => setShowCharacterPicker(true)}
                                 className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[18px] bg-black px-3 text-[calc(11px*var(--app-text-scale,1))] font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                             >
                                 <UserPlus size={14} strokeWidth={1.8} />
-                                為角色配置專屬繫結
+                                為角色單獨設定
                             </button>
                         </div>
                         {renderGlobalSlotCards()}
                     </section>
 
                     <section className="flex flex-col gap-3">
-                        <p className="settings-menu-section-title">App 繫結</p>
+                        <div className="flex flex-col gap-0.5"><p className="settings-menu-section-title">哪個 App 用哪組 API</p><p className="binding-priority-note">讓個別 App 不用全域預設，改用自己指定的組合。</p></div>
                         <div className="binding-aux-select">
                             <button
                                 type="button"
@@ -1041,8 +1041,8 @@ export function BindingManager() {
                                     <Layers size={22} strokeWidth={1.8} />
                                 </span>
                                 <span className="binding-card-copy">
-                                    <span className="binding-choice-label">全域APP繫結</span>
-                                    <span className="binding-choice-desc">分別設定各 APP 的文本與生圖方案</span>
+                                    <span className="binding-choice-label">各 App 的 API</span>
+                                    <span className="binding-choice-desc">分別指定各 App 的文字與生圖 API</span>
                                 </span>
                                 <span className="binding-choice-row">
                                     <span className="binding-choice-value">
@@ -1058,7 +1058,7 @@ export function BindingManager() {
                     </section>
 
                     <section className="flex flex-col gap-3">
-                        <p className="settings-menu-section-title">輔助 API</p>
+                        <div className="flex flex-col gap-0.5"><p className="settings-menu-section-title">幕後小幫手 API</p><p className="binding-priority-note">背景工作（整理記憶、翻譯等）用的 API，不選就用全域預設。</p></div>
                         <div className="flex flex-col gap-3">
                             {renderAuxSelect("memorySummaryApiConfigId", "記憶總結 API")}
                             {renderAuxSelect("embeddingApiConfigId", "向量召回 API")}
@@ -1077,7 +1077,7 @@ export function BindingManager() {
             {/* Level 2: Global APP list */}
             {level === "app-list" && (
                 <section className="flex flex-col gap-3">
-                    <p className="binding-priority-note">呼叫優先順序：角色繫結 ＞ APP繫結 ＞ 全域繫結</p>
+                    <p className="binding-priority-note">生效順序：角色專屬 ＞ App 專屬 ＞ 全域預設。點選 App 設定。</p>
                     <div className="binding-app-grid">
                         {appOverrideEntries.map(app => {
                             const overrideCount = countOverrides(config.appDefaults?.[app.id], app.id);
@@ -1116,12 +1116,12 @@ export function BindingManager() {
             {level === "character" && (
                 <>
                     <section className="flex flex-col gap-3">
-                        <p className="settings-menu-section-title">角色預設</p>
+                        <div className="flex flex-col gap-0.5"><p className="settings-menu-section-title">這個角色的預設</p><p className="binding-priority-note">只對這個角色生效，優先於全域預設。</p></div>
                         {renderCharacterSlotCards()}
                     </section>
 
                     <section className="flex flex-col gap-3">
-                        <p className="settings-menu-section-title">各 App 繫結</p>
+                        <div className="flex flex-col gap-0.5"><p className="settings-menu-section-title">各 App 用哪組 API</p><p className="binding-priority-note">這個角色在個別 App 裡另用的組合。</p></div>
                         <div className="binding-app-grid">
                             {appOverrideEntries.map(app => {
                                 const appSlot = getCharacterBinding(config, selectedCharId).appOverrides[app.id];
@@ -1168,8 +1168,8 @@ export function BindingManager() {
                 <>
                     <section className="flex flex-col gap-3">
                         <div className="flex flex-col gap-1">
-                            <p className="settings-menu-section-title">App Binding</p>
-                            <p className="binding-priority-note">呼叫優先順序：角色繫結 ＞ APP繫結 ＞ 全域繫結</p>
+                            <p className="settings-menu-section-title">這個 App 使用的設定</p>
+                            <p className="binding-priority-note">生效順序：角色專屬 ＞ App 專屬 ＞ 全域預設。沒設定的項目會跟著上一層。</p>
                         </div>
                         {renderBindingSlotCards(currentSlot, inheritLabel, setActiveSlotSheetField, {
                             includeRegex: canBindRegexInApp(selectedAppId),
@@ -1181,7 +1181,7 @@ export function BindingManager() {
                         onClick={resetAppBinding}
                         className="ui-btn ui-btn-soft-danger flex justify-center"
                     >
-                        <RotateCcw size={16} /> {appBindingScope === "global" ? "重置此APP繫結" : "重置此角色的APP繫結"}
+                        <RotateCcw size={16} /> {appBindingScope === "global" ? "清除這個 App 的專屬設定" : "清除這個角色在此 App 的專屬設定"}
                     </button>
                 </>
             )}
