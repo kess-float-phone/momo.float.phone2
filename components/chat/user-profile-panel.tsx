@@ -618,7 +618,7 @@ function FollowUpSettingsEditor({ onBack }: { onBack: () => void }) {
         <PageShell title="追發設定" onBack={onBack} className="absolute inset-0 z-[100]">
             <div className="page-menu profile-settings-menu">
                 <p className="menu-group-desc mx-2">
-                    延遲計算：焦慮值={config.anxietyThreshold} → {config.anxietyMaxDelay}秒，焦慮值=100 → {config.anxietyMinDelay}秒，中間線性插值。焦慮值&lt;{config.anxietyThreshold}時不追發。
+                    延遲計算：焦慮值={config.anxietyThreshold} → {config.anxietyMaxDelay}秒，焦慮值=100 → {config.anxietyMinDelay}秒，中間線性插值。焦慮值&lt;{config.anxietyThreshold}時不追發；他在睡覺或行程標「繁忙」時也不追發（照作息和日程）。
                 </p>
                 <div className="menu-group">
                     <div className="menu-item">

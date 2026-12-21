@@ -7,7 +7,7 @@
 import { kvGet, kvSet } from "./kv-db";
 import { simpleLLMCall } from "./api-helpers";
 import { loadCharacters } from "./character-storage";
-import { loadChatMessages, loadChatSessions, type ChatMessage } from "./chat-storage";
+import { loadChatMessages, loadChatSessions, type ChatMessage, type StateValue } from "./chat-storage";
 import { buildInnerThoughtCarryLine } from "./chat-alive";
 import { lastOfflineSceneAt, offlineNoMeeting } from "./chat-offline-bridge";
 import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints } from "./char-routine";
@@ -78,6 +78,25 @@ export function readNowCache(characterId: string, now = Date.now(), lastMsgId = 
   return now - entry.fetchedAt < NOW_CACHE_TTL_MS ? entry : null;
 }
 
+/**
+ * 他最近一次回覆帶的狀態值（內心獨白卡片上的好感度、佔有慾、焦慮值等，欄位名照狀態列設定）。
+ * 此刻面板、此刻的心情、心情評估都讀這一份，不另開一套數值。沒有回 []。
+ */
+export function getLatestStateValues(characterId: string): StateValue[] {
+  try {
+    const session = loadChatSessions().find(s => s.contactId === characterId && !s.isGroup);
+    if (!session) return [];
+    const msgs = loadChatMessages(session.id, 40);
+    for (let i = msgs.length - 1; i >= 0; i -= 1) {
+      const m = msgs[i];
+      if (m.role === "assistant" && m.stateValues?.length) return m.stateValues;
+    }
+  } catch { /* 讀不到就當沒有 */ }
+  return [];
+}
+
+export const formatStateValues = (values: StateValue[], sep = "、") => values.map(v => `${v.name} ${v.value}`).join(sep);
+
 /** 此角色私聊最近的可讀訊息（只取尾端，跳過系統／工具／撤回）。 */
 function recentChat(characterId: string): { msgs: ChatMessage[]; lastId: string; lastAt: number; sessionId: string } {
   try {
@@ -147,12 +166,13 @@ async function generateMoodOnly(
   const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
   if (!character || !apiConfig) return { line: "", timeLabel, source: "none" };
   const inner = buildInnerThoughtCarryLine(chat.msgs);
+  const stateNow = formatStateValues(getLatestStateValues(characterId));
   const recent = chat.msgs.slice(-6).map(m => `${m.role === "user" ? "對方" : "他"}：${m.content.replace(/\s+/g, " ").trim().slice(0, 40)}`);
-  if (!inner && recent.length === 0) return { line: "", timeLabel, source: "none" };
+  if (!inner && !stateNow && recent.length === 0) return { line: "", timeLabel, source: "none" };
   try {
     const result = await simpleLLMCall(apiConfig, [
       { role: "system", content: `你在旁邊看著「${character.name}」。用一句 25 字內的話描述他現在的心情，第三人稱，繁體中文（台灣用語）。不要引用或改寫任何對話，不是台詞，不要寫他在哪或在做什麼。只輸出那一句。` },
-      { role: "user", content: [inner ? `他現在的內心（只用來判斷心情）：${inner}` : "", recent.length ? `最近幾句（只用來判斷氣氛）：\n${recent.join("\n")}` : ""].filter(Boolean).join("\n") },
+      { role: "user", content: [inner ? `他現在的內心（只用來判斷心情）：${inner}` : "", stateNow ? `他現在的狀態值（0～100，只用來判斷心情）：${stateNow}` : "", recent.length ? `最近幾句（只用來判斷氣氛）：\n${recent.join("\n")}` : ""].filter(Boolean).join("\n") },
     ], { temperature: 0.8, max_tokens: 80, label: character.name });
     const mood = unquote((result.content ?? "").replace(/^心情[:：]/, "").split("\n")[0] ?? "").slice(0, 40);
     if (mood) {
@@ -228,6 +248,7 @@ export async function getNowMoment(characterId: string, force = false): Promise<
     weather ? `他那邊的天氣：${weather}` : "",
     ...routineLines,
     inner ? `他現在的內心（只用來判斷心情，不要引用）：${inner}` : "",
+    (() => { const v = formatStateValues(getLatestStateValues(characterId)); return v ? `他現在的狀態值（0～100，只用來判斷心情）：${v}` : ""; })(),
     moodLines.length ? `最近幾句（只用來判斷氣氛，不要引用或改寫）：\n${moodLines.join("\n")}` : "",
     chat.lastAt > 0 ? `最後一則訊息是 ${minutesAgo(chat.lastAt)} 分鐘前。` : "",
   ].filter(Boolean).join("\n");
