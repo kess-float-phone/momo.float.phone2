@@ -1,15 +1,45 @@
 "use client";
 
-// 私聊標頭的「此刻」小按鈕：點開看他現在在做什麼。只讀快取，點開才請求，不寫進聊天或記憶。
-import { useEffect, useMemo, useState } from "react";
-import { Clock } from "lucide-react";
-import { canShowNow, getNowMoment, type NowResult } from "@/lib/now-moment";
+// 私聊標頭的「此刻」：點開是一個小面板——他此刻在做什麼、狀態、心情、今天的日程（點一項看細節）。
+// 只讀快取，點開才請求，不寫進聊天或記憶。本體角色只看心情。
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CalendarDays, Clock } from "lucide-react";
+import { canShowNow, getNowMoment, isNowMoodOnly, type NowResult } from "@/lib/now-moment";
+import { getPresence, sleptForLabel, type Presence } from "@/lib/char-presence";
+import { REPLY_HOLD_EVENT } from "@/lib/reply-hold";
+import { useVisibleInterval } from "@/lib/use-visible-timer";
+import type { CalendarScheduleItem } from "@/lib/calendar-types";
+
+export const OPEN_NOW_PANEL_EVENT = "float-open-now-panel";
+
+const AVAILABILITY_TEXT: Record<string, string> = { free: "空閒", busy: "忙碌", dnd: "繁忙", sleep: "睡覺" };
+
+/** 頂部狀態與面板共用：掛載時算一次，之後每分鐘、延後回覆標記變動時再算。 */
+export function usePresence(characterId: string, enabled = true): Presence | null {
+  const [presence, setPresence] = useState<Presence | null>(null);
+  const refresh = useCallback(() => setPresence(enabled ? getPresence(characterId) : null), [characterId, enabled]);
+  useEffect(() => {
+    refresh();
+    window.addEventListener(REPLY_HOLD_EVENT, refresh);
+    return () => window.removeEventListener(REPLY_HOLD_EVENT, refresh);
+  }, [refresh]);
+  useVisibleInterval(refresh, 60_000, enabled);
+  return presence;
+}
+
+function itemAvailabilityText(item: CalendarScheduleItem): string {
+  if (/睡|補眠/.test(item.title)) return AVAILABILITY_TEXT.sleep;
+  return item.availability ? AVAILABILITY_TEXT[item.availability] : "";
+}
 
 export function NowMomentChip({ characterId, characterName }: { characterId: string; characterName: string }) {
   const visible = useMemo(() => canShowNow(characterId), [characterId]);
+  const moodOnly = useMemo(() => isNowMoodOnly(characterId), [characterId]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<NowResult | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const presence = usePresence(characterId, open && !moodOnly);
 
   const load = async (force: boolean) => {
     setLoading(true);
@@ -21,11 +51,28 @@ export function NowMomentChip({ characterId, characterName }: { characterId: str
   useEffect(() => {
     if (!open) return;
     setResult(null);
+    setExpanded(null);
     void load(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, characterId]);
 
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const id = (e as CustomEvent<{ characterId?: string }>).detail?.characterId;
+      if (!id || id === characterId) setOpen(true);
+    };
+    window.addEventListener(OPEN_NOW_PANEL_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_NOW_PANEL_EVENT, onOpen);
+  }, [characterId]);
+
   if (!visible) return null;
+
+  const openCalendar = () => {
+    setOpen(false);
+    window.dispatchEvent(new CustomEvent("mascot-navigate", { detail: { app: "calendar" } }));
+  };
+
+  const slept = presence?.status === "sleep" ? sleptForLabel(presence.sleepSinceMs) : "";
 
   return (
     <>
@@ -35,11 +82,74 @@ export function NowMomentChip({ characterId, characterName }: { characterId: str
       {open && (
         <div className="modal-overlay" data-ui="modal" role="dialog" aria-modal="true" aria-label="他此刻在做什麼" onClick={() => setOpen(false)}>
           <div className="modal-dialog chat-now-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
-            <h3 className="modal-title">{characterName}此刻在…</h3>
-            <p className="chat-now-line">
-              {loading && !result ? "看一眼…" : result?.line || "看不清楚，晚點再看看"}
-            </p>
-            {result?.timeLabel && <p className="chat-now-time">他那邊 {result.timeLabel}</p>}
+            <h3 className="modal-title">{moodOnly ? `${characterName}現在的心情` : `${characterName}此刻`}</h3>
+            {!moodOnly && (
+              <p className="chat-now-line">
+                {loading && !result ? "看一眼…" : result?.line || "看不清楚，晚點再看看"}
+              </p>
+            )}
+            {!moodOnly && result?.timeLabel && <p className="chat-now-time">他那邊 {result.timeLabel}</p>}
+
+            <div className="chat-now-panel">
+              {presence && (
+                <div className="chat-now-row">
+                  <span className="chat-now-key">狀態</span>
+                  <span className="chat-now-status" data-status={presence.status}>
+                    <i className="chat-now-dot" aria-hidden="true" />
+                    {presence.label}
+                    {slept ? `・${slept}` : presence.doing && presence.status !== "online" ? `・${presence.doing}` : ""}
+                  </span>
+                </div>
+              )}
+              {presence?.place && (
+                <div className="chat-now-row">
+                  <span className="chat-now-key">在哪</span>
+                  <span className="chat-now-val">{presence.place}</span>
+                </div>
+              )}
+              <div className="chat-now-row">
+                <span className="chat-now-key">心情</span>
+                <span className="chat-now-val">{loading && !result ? "…" : result?.mood || "看不出來"}</span>
+              </div>
+
+              {!moodOnly && presence && (
+                <div className="chat-now-schedule">
+                  <div className="chat-now-schedule-head">今天的日程</div>
+                  {presence.items.length === 0 ? (
+                    <p className="chat-now-empty">今天還沒有日程</p>
+                  ) : (
+                    <ul className="chat-now-timeline">
+                      {presence.items.map(item => {
+                        const current = item.id === presence.currentId;
+                        const isOpen = expanded === item.id;
+                        const av = itemAvailabilityText(item);
+                        return (
+                          <li key={item.id} className="chat-now-item" aria-current={current ? "true" : undefined}>
+                            <button type="button" className="chat-now-item-btn" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : item.id)}>
+                              <span className="chat-now-item-time">{item.startTime}</span>
+                              <span className="chat-now-item-title">{item.emoji ? `${item.emoji} ` : ""}{item.title}</span>
+                              {current && <span className="chat-now-item-tag">現在</span>}
+                            </button>
+                            {isOpen && (
+                              <div className="chat-now-item-detail">
+                                <span>{item.startTime}–{item.endTime}{av ? `・${av}` : ""}</span>
+                                {item.location?.trim() && <span>地點：{item.location}</span>}
+                                {item.detail?.trim() && <span>{item.detail}</span>}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <button type="button" className="chat-now-calendar-btn" onClick={openCalendar}>
+                    <CalendarDays size={16} strokeWidth={1.75} />
+                    查看完整日曆
+                  </button>
+                </div>
+              )}
+            </div>
+
             <div className="chat-listen-actions">
               <button type="button" className="chat-listen-btn" disabled={loading} onClick={() => void load(true)}>
                 {loading ? "看看中…" : "重新看看"}

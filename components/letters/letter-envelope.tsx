@@ -73,6 +73,7 @@ export function DesktopLetterEnvelope() {
       <LetterReader
         letter={reading.letter}
         kind={reading.kind}
+        closeLabel="收進時光信"
         onClose={() => {
           markEnvelopeOpened(reading.letter.id, reading.kind);
           setReading(null);

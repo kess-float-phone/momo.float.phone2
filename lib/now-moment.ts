@@ -35,6 +35,8 @@ export type NowEntry = {
   fetchedAt: number;
   /** 生成當下最後一則訊息的 id；有新訊息就視為過期 */
   lastMsgId?: string;
+  /** 一句心情描述（不是台詞） */
+  mood?: string;
 };
 
 export type NowResult = {
@@ -43,11 +45,13 @@ export type NowResult = {
   /** 他那邊的時間，例如 2026年12月22日14:05 */
   timeLabel: string;
   source: "llm" | "cache" | "schedule" | "none";
+  /** 一句心情描述；本體角色只有這一項 */
+  mood?: string;
 };
 
-/** 本體角色沒有虛構生活；沒綁私聊 API 也無法生成，兩者都不顯示入口。 */
+/** 沒綁私聊 API 無法生成，不顯示入口。本體角色沒有虛構生活：入口照樣有，但只看心情（isNowMoodOnly）。 */
 export function canShowNow(characterId: string): boolean {
-  if (!characterId || isAiSelfCharacter(characterId)) return false;
+  if (!characterId) return false;
   if (!loadCharacters().some(c => c.id === characterId)) return false;
   const slot = resolveBinding(loadBindingConfig(), characterId, "chat");
   return !!(slot.apiConfigId && loadApiConfigs().some(c => c.id === slot.apiConfigId));
@@ -63,9 +67,13 @@ function readCache(): Record<string, NowEntry> {
   }
 }
 
+export function isNowMoodOnly(characterId: string): boolean {
+  return isAiSelfCharacter(characterId);
+}
+
 export function readNowCache(characterId: string, now = Date.now(), lastMsgId = ""): NowEntry | null {
   const entry = readCache()[characterId];
-  if (!entry || typeof entry.line !== "string" || !entry.line) return null;
+  if (!entry || typeof entry.line !== "string" || (!entry.line && !entry.mood)) return null;
   if ((entry.lastMsgId ?? "") !== lastMsgId) return null;
   return now - entry.fetchedAt < NOW_CACHE_TTL_MS ? entry : null;
 }
@@ -115,6 +123,46 @@ export function trimToSentence(text: string, max: number): string {
   return cut > 0 ? head.slice(0, cut + 1) : text;
 }
 
+const unquote = (t: string) => t.trim().replace(/^[「『"]|[」』"]$/g, "").trim();
+
+/** 拆「此刻：…／心情：…」兩行；模型沒照格式時整段當此刻。 */
+export function splitNowOutput(raw: string): { line: string; mood?: string } {
+  const text = raw.replace(/\r/g, "").trim();
+  const moodMatch = text.match(/心情[:：]\s*([^\n]+)/);
+  const mood = moodMatch ? unquote(moodMatch[1]).slice(0, 40) : undefined;
+  const nowMatch = text.match(/此刻[:：]\s*([\s\S]*?)(?:\n\s*心情[:：]|$)/);
+  const body = nowMatch ? nowMatch[1] : text.replace(/心情[:：][^\n]*/, "");
+  return { line: unquote(body.replace(/\n+/g, " ")), mood: mood || undefined };
+}
+
+/** 本體角色：沒有虛構生活，只給一句心情。 */
+async function generateMoodOnly(
+  characterId: string,
+  chat: { msgs: ChatMessage[]; lastId: string },
+  now: Date,
+  timeLabel: string,
+): Promise<NowResult> {
+  const character = loadCharacters().find(c => c.id === characterId);
+  const slot = resolveBinding(loadBindingConfig(), characterId, "chat");
+  const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
+  if (!character || !apiConfig) return { line: "", timeLabel, source: "none" };
+  const inner = buildInnerThoughtCarryLine(chat.msgs);
+  const recent = chat.msgs.slice(-6).map(m => `${m.role === "user" ? "對方" : "他"}：${m.content.replace(/\s+/g, " ").trim().slice(0, 40)}`);
+  if (!inner && recent.length === 0) return { line: "", timeLabel, source: "none" };
+  try {
+    const result = await simpleLLMCall(apiConfig, [
+      { role: "system", content: `你在旁邊看著「${character.name}」。用一句 25 字內的話描述他現在的心情，第三人稱，繁體中文（台灣用語）。不要引用或改寫任何對話，不是台詞，不要寫他在哪或在做什麼。只輸出那一句。` },
+      { role: "user", content: [inner ? `他現在的內心（只用來判斷心情）：${inner}` : "", recent.length ? `最近幾句（只用來判斷氣氛）：\n${recent.join("\n")}` : ""].filter(Boolean).join("\n") },
+    ], { temperature: 0.8, max_tokens: 80, label: character.name });
+    const mood = unquote((result.content ?? "").replace(/^心情[:：]/, "").split("\n")[0] ?? "").slice(0, 40);
+    if (mood) {
+      writeNowCache(characterId, { line: "", schedule: "", fetchedAt: now.getTime(), lastMsgId: chat.lastId, mood });
+      return { line: "", timeLabel, source: "llm", mood };
+    }
+  } catch { /* 失敗就不顯示 */ }
+  return { line: "", timeLabel, source: "none" };
+}
+
 export async function getNowMoment(characterId: string, force = false): Promise<NowResult> {
   const now = new Date();
   const timeLabel = formatZonedChineseDateTime(now, timeZoneOf(characterId));
@@ -122,8 +170,9 @@ export async function getNowMoment(characterId: string, force = false): Promise<
   const chat = recentChat(characterId);
   if (!force) {
     const cached = readNowCache(characterId, now.getTime(), chat.lastId);
-    if (cached) return { line: cached.line, timeLabel, source: "cache" };
+    if (cached) return { line: cached.line, timeLabel, source: "cache", mood: cached.mood };
   }
+  if (isNowMoodOnly(characterId)) return generateMoodOnly(characterId, chat, now, timeLabel);
   const character = loadCharacters().find(c => c.id === characterId);
   const slot = resolveBinding(loadBindingConfig(), characterId, "chat");
   const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
@@ -167,7 +216,7 @@ export async function getNowMoment(characterId: string, force = false): Promise<
     `你是「${character.name}」的旁白。`,
     character.persona ? `人設：\n${character.persona}` : "",
     character.personality ? `性格：\n${character.personality}` : "",
-    `用第三人稱寫他此刻在哪、在做什麼、什麼狀態：一到兩句完整的句子，${NOW_LINE_MAX} 字以內，繁體中文（台灣用語）。`,
+    `輸出兩行，繁體中文（台灣用語）：第一行以「此刻：」開頭，用第三人稱寫他此刻在哪、在做什麼、什麼狀態，一到兩句完整的句子，${NOW_LINE_MAX} 字以內；第二行以「心情：」開頭，用 25 字內描述他現在的心情（例：有點累，但想到對方就心軟；不是台詞）。`,
     "絕對不要引用、轉述或改寫他說過的任何台詞和對話內容，不要引號，不要寫他心裡的對白；只寫看得到的狀態與動作。",
     "照他的人設與性格，不要寫成卑微討好、低聲下氣。不要寫和當下情境矛盾的悠閒活動。",
     texting || (afterMeet && !holding) ? "" : "線上沒在見面時，不要寫你們正在見面或剛約會的場景。",
@@ -187,13 +236,13 @@ export async function getNowMoment(characterId: string, force = false): Promise<
     const result = await simpleLLMCall(
       apiConfig,
       [{ role: "system", content: system }, { role: "user", content: user }],
-      { temperature: 0.9, max_tokens: 200, label: character.name },
+      { temperature: 0.9, max_tokens: 280, label: character.name },
     );
-    const text = (result.content?.replace(/\r/g, "").replace(/\n+/g, " ").trim() ?? "").replace(/^[「『"]|[」』"]$/g, "");
-    if (text) {
-      const line = trimToSentence(text, NOW_LINE_MAX + 30);
-      writeNowCache(characterId, { line, schedule, fetchedAt: now.getTime(), lastMsgId: chat.lastId });
-      return { line, timeLabel, source: "llm" };
+    const { line: rawLine, mood } = splitNowOutput(result.content ?? "");
+    if (rawLine) {
+      const line = trimToSentence(rawLine, NOW_LINE_MAX + 30);
+      writeNowCache(characterId, { line, schedule, fetchedAt: now.getTime(), lastMsgId: chat.lastId, mood });
+      return { line, timeLabel, source: "llm", mood };
     }
   } catch {
     /* 失敗就退回日程原文 */

@@ -324,7 +324,7 @@ async function processPendingReplies(): Promise<void> {
       try {
         // 全文在桌面信封裡；私聊只留短提示，免得先在聊天裡被看光
         const session = createOrGetSession(letter.characterId);
-        pushChatMessage({ sessionId: session.id, role: "assistant", content: "📮 回了你的慢信，信在桌面的信封裡" });
+        pushChatMessage({ sessionId: session.id, role: "assistant", content: "📮 回了你的慢信，信收在時光信裡" });
       } catch (err) {
         console.warn("[future-letters] push reply failed", err);
       }
@@ -371,7 +371,7 @@ export function deliverDueFutureLetters(): number {
           : {
             sessionId: session.id,
             role: "assistant",
-            content: `📮 寄給你一封信「${letter.title}」（${formatWrittenDate(letter.writtenAt)} 寫的），信在桌面的信封裡`,
+            content: `📮 寄給你一封信「${letter.title}」（${formatWrittenDate(letter.writtenAt)} 寫的），信收在時光信裡`,
           });
         count += 1;
       } catch (err) {

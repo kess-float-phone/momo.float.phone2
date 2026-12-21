@@ -1,4 +1,4 @@
-import type { CalendarColorKey, CalendarOwnerType, CalendarScheduleItem, CalendarWeekPlan } from "./calendar-types";
+import type { CalendarColorKey, CalendarOwnerType, CalendarScheduleItem, CalendarWeekPlan, CalendarAvailability } from "./calendar-types";
 import {
   formatIsoDate,
   getOwnerStorageKey,
@@ -242,8 +242,11 @@ export function formatCalendarScheduleForPrompt(
     .join("\n");
 }
 
-export function formatCalendarScheduleItemForPrompt(item: Pick<CalendarScheduleItem, "startTime" | "endTime" | "location" | "title">): string {
-  return `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.title}`;
+const AVAILABILITY_PROMPT: Record<string, string> = { free: "空閒", busy: "忙碌，抽空看手機", dnd: "繁忙，沒辦法看手機" };
+
+export function formatCalendarScheduleItemForPrompt(item: Pick<CalendarScheduleItem, "startTime" | "endTime" | "location" | "title"> & Partial<Pick<CalendarScheduleItem, "availability" | "detail">>): string {
+  const extra = [item.detail?.trim(), item.availability ? AVAILABILITY_PROMPT[item.availability] : ""].filter(Boolean).join("；");
+  return `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.title}${extra ? `（${extra}）` : ""}`;
 }
 
 export function getCurrentCalendarScheduleForPrompt(
@@ -327,6 +330,8 @@ export function normalizeGeneratedScheduleItems(
     emoji?: string;
     colorKey?: CalendarColorKey;
     kind?: "meetup";
+    availability?: CalendarAvailability;
+    detail?: string;
   }>,
 ): CalendarScheduleItem[] {
   const now = new Date().toISOString();
@@ -344,6 +349,8 @@ export function normalizeGeneratedScheduleItems(
         colorKey: isCalendarColorKey(item.colorKey) ? item.colorKey : pickScheduleColorKey(item.startTime),
         source: "generated" as const,
         ...(item.kind === "meetup" ? { kind: "meetup" as const } : {}),
+        ...(item.availability ? { availability: item.availability } : {}),
+        ...(item.detail?.trim() ? { detail: item.detail.trim().slice(0, 80) } : {}),
         createdAt: now,
         updatedAt: now,
       }))

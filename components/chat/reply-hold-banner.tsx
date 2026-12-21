@@ -10,7 +10,19 @@ function requestReplyNow(sessionId: string, reason: "forced" | "woke" = "forced"
   window.dispatchEvent(new CustomEvent(CHAT_REQUEST_REPLY_EVENT, { detail: { sessionId } }));
 }
 
-export function ReplyHoldBanner({ sessionId }: { sessionId: string }) {
+/** 目前有沒有延後回覆（聊天室用來決定已讀要不要顯示）。 */
+export function useReplyHold(sessionId: string): ReplyHold | null {
+  const [hold, setHold] = useState<ReplyHold | null>(() => getReplyHold(sessionId));
+  useEffect(() => {
+    const check = () => setHold(getReplyHold(sessionId));
+    check();
+    window.addEventListener(REPLY_HOLD_EVENT, check);
+    return () => window.removeEventListener(REPLY_HOLD_EVENT, check);
+  }, [sessionId]);
+  return hold;
+}
+
+export function ReplyHoldBanner({ sessionId, characterId }: { sessionId: string; characterId?: string }) {
   const [hold, setHold] = useState<ReplyHold | null>(() => getReplyHold(sessionId));
 
   useEffect(() => {
@@ -43,7 +55,14 @@ export function ReplyHoldBanner({ sessionId }: { sessionId: string }) {
   const sleeping = hold.kind === "sleep";
   return (
     <div className="chat-reply-hold-banner chat-room-main-pane" role="status">
-      <span className="chat-reply-hold-text">{sleeping ? "他在睡覺，醒來會回你" : "他在忙，有空會回"}</span>
+      <button
+        type="button"
+        className="chat-reply-hold-text"
+        onClick={() => window.dispatchEvent(new CustomEvent("float-open-now-panel", { detail: { characterId } }))}
+      >
+        {sleeping ? "他在睡覺，醒來會回你" : "他在忙，有空會回"}
+        <span className="chat-reply-hold-more">看他在幹嘛</span>
+      </button>
       <button type="button" className="chat-reply-hold-btn" onClick={() => requestReplyNow(sessionId)}>
         {sleeping ? "叫醒他" : "硬要他回"}
       </button>
