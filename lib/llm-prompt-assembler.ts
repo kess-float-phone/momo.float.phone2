@@ -20,6 +20,7 @@ import { buildGroupAdminBracketText } from "./group-admin";
 import { normalizeScriptForMatch } from "./simplified-normalizer";
 import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
 import { buildAiSelfProfileLine } from "./real-world/self-profile";
+import { adaptChatOutputRules } from "./chat-alive";
 
 export type LLMMessageRole = "system" | "user" | "assistant" | "tool";
 export type LLMToolCallPayload = { id: string; name: string; args: Record<string, unknown>; thoughtSignature?: string };
@@ -827,7 +828,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
             }
 
             // Expand macros in prompt content
-            let content = engine.expand(p.content);
+            let content = engine.expand(adaptChatOutputRules(p.identifier, p.content, isAiSelfCharacter(character.id)));
             content = postProcessTrim(content).trim();
             if (!content) continue;
 
