@@ -21,6 +21,7 @@ import {
 import { getAiSelfModelState } from "@/lib/real-world/ai-self-model";
 import { SelfProfileCard, ToneSamplesCard } from "./self-profile-cards";
 import { readGeoCache, readWeatherCache, refreshRealWorldWeather } from "@/lib/real-world/weather";
+import { LocationCard } from "./location-card";
 
 function AiSelfModelHint({ characterId }: { characterId: string }) {
   const state = getAiSelfModelState(characterId);
@@ -270,6 +271,7 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
             <p className="rw-hint">
               找到匯入的天氣 App 資料：城市 {imported.cities.length ? imported.cities.join("、") : "沒有"}、氣象署授權碼 {imported.hasAuthCode ? "已找到" : "沒有"}
             </p>
+            {settings.migratedFromImported && <p className="rw-hint">已帶進內建天氣，之後由這裡提供。匯入的天氣 App 沒有刪，確認沒問題後可以自己移除。</p>}
             <div>
               <button type="button" className="rw-btn" onClick={() => {
                 importWeatherAppData(imported);
@@ -318,6 +320,7 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
             )}
             <p className="rw-hint">{RHYTHM_HINT[settings.user.rhythm.mode] || "設了之後，角色不會照時鐘催你睡或吃飯"}</p>
           </div>
+          <LocationCard settings={settings} chars={chars} update={update} flush={flush} />
         </div>
 
         <div className="rw-card">

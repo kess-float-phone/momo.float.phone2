@@ -365,6 +365,8 @@ export type DebugPromptRequestOptions = {
 };
 
 type ChatPromptBuildOptions = {
+    /** 要送到伺服器的組裝（背景推播等）：不帶手機定位 */
+    noLiveLocation?: boolean;
     followUpCount?: number;
     followUpDelay?: number;
     timedWakeElapsedMinutes?: number;
@@ -1977,6 +1979,7 @@ export async function buildChatPromptMessages(
                 characterTimeZone: character.timeZone,
                 userName: userIdentity?.name,
                 modelName: config.defaultModel,
+                includeLocation: !options?.noLiveLocation,
             });
             if (block) realWorldHint = `\n\n${block}\n`;
         } catch { /* 現實世界段落失敗不影響回覆 */ }
