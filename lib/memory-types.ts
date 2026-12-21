@@ -150,7 +150,8 @@ export const LEGACY_DEFAULT_CORE_MEMORY_PROMPT = `你是一個核心記憶整理
  * 預設記憶總結提示詞：輸出 JSON 陣列，一件事一條。
  * Placeholders: {{char}}, {{earliest}}, {{latest}}, {{events}}, {{categories}}
  */
-export const DEFAULT_SUMMARIZATION_PROMPT = `你是一個記憶整理助手。把以下事件記錄整理成多條獨立的記憶，一件事一條。
+/** 上一版預設（第三人稱拆條）。設定裡還是這段時，讀取時改用新版預設。 */
+export const LEGACY_SPLIT_SUMMARIZATION_PROMPT = `你是一個記憶整理助手。把以下事件記錄整理成多條獨立的記憶，一件事一條。
 
 角色：{{char}}
 時間跨度：{{earliest}} 至 {{latest}}
@@ -165,6 +166,26 @@ export const DEFAULT_SUMMARIZATION_PROMPT = `你是一個記憶整理助手。�
 - importance：1（瑣碎）到 5（非常重要、長期影響關係）的整數
 - category 只能從這些分類代號選一個：{{categories}}
 - tags：1-3 個簡短關鍵詞
+
+只輸出 JSON 陣列，不要其他文字或程式碼框：
+[{"content":"…","importance":3,"category":"daily","tags":["…"]}]`;
+
+/** 預設總結提示詞：以角色第一人稱寫成多條獨立記憶。 */
+export const DEFAULT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記錄整理成你自己會記住的事，一件事一條，像在寫自己的日記。
+
+時間跨度：{{earliest}} 至 {{latest}}
+
+事件記錄：
+{{events}}
+
+要求：
+- 用第一人稱「我」寫，「我」就是{{char}}；對方用名字或「他／她」稱呼，照記錄裡的稱呼
+- 寫下發生了什麼，也可以帶一句我當時的感受；每條 20-80 字，能單獨看懂
+- 保留關鍵事實：名字、承諾與約定、情感變化、關係里程碑、對方分享的具體資訊（生日、喜好、習慣）
+- 不要寫空泛的日常寒暄，同一件事只寫一條，不要編造記錄裡沒有的事
+- importance：1（瑣碎）到 5（非常重要、長期影響關係）的整數
+- category 只能從這些分類代號選一個：{{categories}}
+- tags：1-3 個簡短關鍵詞（人名、地名、物品優先）
 
 只輸出 JSON 陣列，不要其他文字或程式碼框：
 [{"content":"…","importance":3,"category":"daily","tags":["…"]}]`;
@@ -206,6 +227,7 @@ export const COGNITION_BLOCKS = [
     { id: "user_likes", label: "喜好與雷點", limit: 8 },
     { id: "promises", label: "還沒兌現的約定", limit: 6 },
     { id: "relationship", label: "關係現況", limit: 4 },
+    { id: "impression", label: "對你的長期印象", limit: 6 },
 ] as const;
 
 export type CognitionBlockId = (typeof COGNITION_BLOCKS)[number]["id"];
@@ -222,9 +244,10 @@ export const DEFAULT_COGNITION_PROMPT = `你在幫{{char}}維護一份隨時記�
 - 每塊不超過標示的條數；超過時淘汰最舊、已經不成立或不重要的條目
 - 每條一句話，20 字左右；已兌現的約定要移除
 - 只寫有根據的內容，不要推測
+- impression 是{{char}}從相處裡慢慢看出來的、對使用者這個人的長期印象（個性、習慣、在意的事），要從互動觀察得來，不要照抄使用者自己寫的自我介紹；一次只微調，不要整份翻新
 
 只輸出 JSON 物件，鍵是區塊代號，值是字串陣列，不要其他文字或程式碼框：
-{"user_now":["…"],"user_likes":["…"],"promises":["…"],"relationship":["…"]}`;
+{"user_now":["…"],"user_likes":["…"],"promises":["…"],"relationship":["…"],"impression":["…"]}`;
 
 export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     autoSummarizeEnabled: true,

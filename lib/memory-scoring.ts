@@ -7,8 +7,55 @@ import { isMemoryCategory } from "./memory-types";
 
 export type ScoreWeights = { similarity: number; recency: number; importance: number };
 
-/** 有向量時：相似度為主，時近性與重要度輔助。 */
-export const VECTOR_SCORE_WEIGHTS: ScoreWeights = { similarity: 0.6, recency: 0.2, importance: 0.2 };
+/** 有向量時：相似度為主，關鍵字補人名地名，時近性與重要度輔助。 */
+export const VECTOR_SCORE_WEIGHTS: ScoreWeights = { similarity: 0.5, recency: 0.15, importance: 0.2 };
+const VECTOR_KEYWORD_WEIGHT = 0.15;
+/** 沒有向量、但聊天裡出現記憶裡的詞時：關鍵字為主。 */
+const KEYWORD_ONLY_WEIGHTS = { keyword: 0.5, recency: 0.3, importance: 0.2 };
+
+/** 關鍵字：英數字詞＋中日韓兩字一組。 */
+export function keywordTokens(text: string): Set<string> {
+    const lower = text.toLowerCase();
+    const tokens = new Set<string>(lower.match(/[a-z0-9]{2,}/g) ?? []);
+    for (const seg of lower.match(/[\u2E80-\u9FFF\uF900-\uFAFF\uAC00-\uD7AF]+/g) ?? []) {
+        if (seg.length === 1) continue;
+        for (let i = 0; i < seg.length - 1; i++) tokens.add(seg.slice(i, i + 2));
+    }
+    return tokens;
+}
+
+// 記憶的關鍵字只算一次：用 id＋更新時間當鍵，內容改了自然重算。
+const entryTokenCache = new Map<string, Set<string>>();
+function entryTokens(entry: MemoryEntry): Set<string> {
+    const key = `${entry.id}|${entry.updatedAt ?? entry.createdAt}`;
+    let tokens = entryTokenCache.get(key);
+    if (!tokens) {
+        if (entryTokenCache.size > 5000) entryTokenCache.clear();
+        tokens = keywordTokens(`${entry.content} ${(entry.tags ?? []).join(" ")}`);
+        entryTokenCache.set(key, tokens);
+    }
+    return tokens;
+}
+
+/**
+ * 每條記憶的關鍵字分數（0～1）：記憶裡有幾個詞出現在最近的聊天裡。
+ * 太多記憶都有的詞（例如「今天」「我們」）不算，只留人名、地名這類少見的詞；命中 2 個就滿分。
+ */
+export function keywordScores(queryTokens: Set<string>, entries: MemoryEntry[]): number[] {
+    if (queryTokens.size === 0) return entries.map(() => 0);
+    const matches = entries.map(entry => {
+        const hit: string[] = [];
+        for (const token of entryTokens(entry)) if (queryTokens.has(token)) hit.push(token);
+        return hit;
+    });
+    const df = new Map<string, number>();
+    for (const hit of matches) for (const token of hit) df.set(token, (df.get(token) ?? 0) + 1);
+    const maxDf = Math.max(2, Math.floor(entries.length * 0.1));
+    return matches.map(hit => {
+        const rare = hit.filter(token => (df.get(token) ?? 0) <= maxDf).length;
+        return clamp01(rare / 2);
+    });
+}
 
 /** 時近性半衰期：30 天前的記憶時近分數剩一半。 */
 const RECENCY_HALF_LIFE_DAYS = 30;
@@ -38,6 +85,8 @@ function clamp01(value: number): number {
 
 export type RankOptions = {
     queryEmbedding?: number[] | null;
+    /** 最近幾則聊天原文，用來比對關鍵字（人名、地名） */
+    queryText?: string;
     now: number;
     limit: number;
     tokenBudget: number;
@@ -51,23 +100,40 @@ export type RankOptions = {
  * 同一分類最多佔一半名額，避免某一類洗版；名額沒用完時再依序補滿。
  */
 export function rankLongTermMemories(entries: MemoryEntry[], options: RankOptions): MemoryEntry[] {
-    const { queryEmbedding, now, limit, tokenBudget, estimateTokens } = options;
+    const { queryEmbedding, queryText, now, limit, tokenBudget, estimateTokens } = options;
     if (entries.length === 0 || limit <= 0 || tokenBudget <= 0) return [];
 
+    const queryTokens = queryText ? keywordTokens(queryText) : new Set<string>();
     let ordered: MemoryEntry[];
     if (queryEmbedding && queryEmbedding.length > 0) {
         const w = VECTOR_SCORE_WEIGHTS;
+        const keywordHits = keywordScores(queryTokens, entries);
         ordered = entries
-            .map(entry => ({
+            .map((entry, i) => ({
                 entry,
                 score: w.similarity * clamp01(entry.embedding?.length ? cosine(queryEmbedding, entry.embedding) : 0)
+                    + VECTOR_KEYWORD_WEIGHT * keywordHits[i]
                     + w.recency * recencyScore(entry.createdAt, now)
                     + w.importance * clamp01(entry.importance),
             }))
             .sort((a, b) => b.score - a.score)
             .map(item => item.entry);
     } else {
-        ordered = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        const keywordHits = keywordScores(queryTokens, entries);
+        if (keywordHits.some(score => score > 0)) {
+            const w = KEYWORD_ONLY_WEIGHTS;
+            ordered = entries
+                .map((entry, i) => ({
+                    entry,
+                    score: w.keyword * keywordHits[i]
+                        + w.recency * recencyScore(entry.createdAt, now)
+                        + w.importance * clamp01(entry.importance),
+                }))
+                .sort((a, b) => b.score - a.score)
+                .map(item => item.entry);
+        } else {
+            ordered = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        }
     }
 
     const perCategoryCap = Math.max(1, Math.ceil(limit / 2));

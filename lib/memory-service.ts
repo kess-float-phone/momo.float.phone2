@@ -22,8 +22,8 @@ function buildQuery(currentContext: string): string {
 
 /**
  * Retrieve relevant long-term memories for prompt injection.
- * - 向量召回開啟且有設向量 API：分數 = 相似度 + 時近性 + 重要度
- * - 沒設向量 API 或取不到查詢向量：照時間由新到舊
+ * - 向量召回開啟且有設向量 API：分數 = 相似度 + 關鍵字 + 時近性 + 重要度
+ * - 沒設向量 API 或取不到查詢向量：聊天裡有出現記憶裡的詞就以關鍵字為主，否則照時間由新到舊
  * 兩種都受「條數上限」與「token 預算」限制。currentContext 是最近幾則聊天原文。
  * Embedding API is resolved from auxiliary binding (global, not per-character).
  */
@@ -51,6 +51,7 @@ export async function retrieveMemoriesForPrompt(
 
     return rankLongTermMemories(longTermEntries, {
         queryEmbedding,
+        queryText: query,
         now: Date.now(),
         limit: config.longTermRecallLimit,
         tokenBudget: config.longTermTokenBudget,
