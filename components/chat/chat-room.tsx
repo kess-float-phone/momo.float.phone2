@@ -9,6 +9,8 @@ import { parseAIResponse, type ParsedMessagePart } from "@/lib/rich-message-pars
 import { splitBilingualText } from "@/lib/bilingual-text";
 import { isKnownStickerLabel } from "@/lib/sticker-data";
 import { translateReasoningText } from "@/lib/reasoning-translate";
+import { findMemoryUsageForMessage, type MemoryUsageRecord } from "@/lib/memory-usage-log";
+import { MemoryUsageSheet } from "@/components/memory/memory-usage-sheet";
 import { MessageBubble, MediaDetailModal, prewarmStickerCache, BilingualTextBlock, isStandaloneHtmlPreviewContent, normalizeTextBubbleContent } from "./message-bubble";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
 import { PhotoInputModal, TextPhotoModal, VoiceRecordModal, RedPacketModal, LocationInputModal, SystemInstructionModal } from "./rich-input-modals";
@@ -1222,6 +1224,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const [mediaDetailMsg, setMediaDetailMsg] = useState<ChatMessage | null>(null);
     // Quote reply
     const [quotingMessage, setQuotingMessage] = useState<ChatMessage | null>(null);
+    const [memoryUsageRecord, setMemoryUsageRecord] = useState<MemoryUsageRecord | null>(null);
     // Emoji panel
     const [showEmojiPanel, setShowEmojiPanel] = useState(false);
     const [showStickerPanel, setShowStickerPanel] = useState(false);
@@ -5320,6 +5323,15 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     <button onClick={() => handleDeleteMessage(storedMessageId)} className="ctx-menu-btn ctx-menu-btn-danger">刪除</button>
                     <button onClick={() => handleDeleteMessagesFrom(storedMessageId)} className="ctx-menu-btn ctx-menu-btn-danger">刪除以下</button>
                 </div>
+                {m.role === "assistant" && (() => {
+                    const usage = findMemoryUsageForMessage(session.id, m.createdAt, session.isGroup ? m.senderCharacterId : undefined);
+                    if (!usage) return null;
+                    return (
+                        <div className="flex">
+                            <button onClick={() => { setMemoryUsageRecord(usage); setActiveMessageId(null); }} className="ctx-menu-btn">用到的記憶（{usage.items.length}）</button>
+                        </div>
+                    );
+                })()}
                 {(() => {
                     // 聊天外掛註冊的訊息操作選單項
                     const pluginActions = getChatPluginRuntime().getMessageActions(m);
@@ -7009,6 +7021,9 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             )}
 
             {/* Red Packet / Transfer Detail Modal */}
+            {memoryUsageRecord && (
+                <MemoryUsageSheet record={memoryUsageRecord} onClose={() => setMemoryUsageRecord(null)} />
+            )}
             {mediaDetailMsg && (
                 <MediaDetailModal
                     msg={mediaDetailMsg}

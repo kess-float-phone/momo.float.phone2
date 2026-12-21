@@ -66,6 +66,7 @@ import {
 } from "./chat-status-region";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { recordMemoryUsage } from "./memory-usage-log";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { maybeRunSummarization } from "./memory-summarizer";
 import { prepareShortTermContext, prepareGroupShortTermContext } from "./short-term-assembler";
@@ -359,6 +360,7 @@ async function buildGroupChatPromptMessages(
             ]);
             coreMemories = formatCoreMemories(coreResults);
             longTermMemories = formatLongTermMemories(results);
+            recordMemoryUsage(session.id, charId, results, coreResults);
         } catch { /* ignore */ }
         return {
             character,
