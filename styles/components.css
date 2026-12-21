@@ -1890,7 +1890,7 @@
   border: 1px solid var(--c-panel-border);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--c-text-title) 20%, transparent);
   opacity: var(--float-ball-idle-opacity, 0.6);
-  transform: translate3d(var(--float-ball-tuck-x), 0, 0);
+  transform: translate3d(var(--float-ball-tuck-x), calc(-1 * var(--float-ball-lift, 0px)), 0);
   animation: none;
   overflow: hidden;
   transition: transform 320ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 240ms ease;

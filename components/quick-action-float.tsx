@@ -31,6 +31,7 @@ import {
 import type { ApiConfig, BindingConfig, BindingSlot, WorldBookConfig } from "@/lib/settings-types";
 import { loadCharacters } from "@/lib/character-storage";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
+import { useVisibleInterval } from "@/lib/use-visible-timer";
 import type { Character } from "@/lib/character-types";
 
 type QuickScope = "global" | "character";
@@ -429,6 +430,20 @@ export function QuickActionFloat() {
         setOpen(true);
     }
 
+    // 聊天室開著時，球若壓到底部輸入列就暫時往上讓開（不改記住的位置）；離開聊天室自動回原位。
+    const [inputLift, setInputLift] = useState(0);
+    useVisibleInterval(() => {
+        const ball = layerRef.current?.querySelector<HTMLElement>(".float-ball");
+        const bars = Array.from(document.querySelectorAll<HTMLElement>(".chat-input-bar"));
+        const bar = bars.find(el => el.getClientRects().length > 0 && el.getBoundingClientRect().height > 0);
+        if (!ball || !bar || open || draggingFloatingButton) { setInputLift(v => (v && !draggingFloatingButton ? 0 : v)); return; }
+        const r = ball.getBoundingClientRect();
+        const baseBottom = r.bottom + inputLift;
+        const barTop = bar.getBoundingClientRect().top;
+        const next = baseBottom > barTop - 8 ? Math.round(baseBottom - (barTop - 8)) : 0;
+        setInputLift(v => (Math.abs(v - next) > 2 ? next : v));
+    }, 700, enabled);
+
     if (!enabled) return null;
 
     const characterDisabled = scope === "character" && characters.length === 0;
@@ -490,6 +505,7 @@ export function QuickActionFloat() {
     }
     const isTucked = !!tuck && !open && !draggingFloatingButton && !floatingDockEnabled;
     if (isTucked && tuck) ballVars["--float-ball-tuck-x"] = `${tuck.x}px`;
+    if (inputLift > 0 && !draggingFloatingButton && !open) ballVars["--float-ball-lift"] = `${inputLift}px`;
     buttonStyle = { ...buttonStyle, ...(ballVars as CSSProperties) };
     if (isPromptViewerActive) {
         buttonStyle = { ...buttonStyle, display: "none" };
