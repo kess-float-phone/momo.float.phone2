@@ -27,7 +27,7 @@ export function FloatInviteSection({ characterId, accent }: { characterId: strin
     <>
       <div className="px-4 pt-3 pb-2 ts-12 font-medium text-[var(--c-text-title)] opacity-80">約你出門</div>
       <div className="menu-group">
-        <div className="menu-item">
+        <div className="menu-item menu-item-stacked">
           <span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
             <MapPin size={22} strokeWidth={1.75} />
           </span>
