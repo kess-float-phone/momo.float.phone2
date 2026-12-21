@@ -1,0 +1,89 @@
+// lib/auto-schedule.ts — 自動排他的每一天：每天替最近聊過的角色補上當天日程，不必打開日曆。
+// 每角色每天只嘗試一次（先記再生成，失敗不重試）；只在畫面可見時依序處理，最多 3 個角色。
+import { kvGet, kvSet } from "./kv-db";
+import { loadChatSessions } from "./chat-storage";
+import { loadCharacters } from "./character-storage";
+import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
+import { isAiSelfCharacter } from "./real-world/prompt";
+import { localDateString } from "./future-letters";
+import { loadCalendarWeekPlan } from "./calendar-storage";
+import { getWeekStartIso } from "./calendar-utils";
+import { generateTodayCalendarSchedule } from "./calendar-engine";
+
+/** 每角色的開關（預設開，備份） */
+export const AUTO_SCHEDULE_PREFS_KEY = "float_auto_schedule_prefs_v1";
+/** 每角色最近一次嘗試的日期（快取性質，不進備份） */
+export const AUTO_SCHEDULE_STATE_KEY = "float_auto_schedule_state_v1";
+export const AUTO_SCHEDULE_UPDATED_EVENT = "float-auto-schedule-updated";
+const RECENT_DAYS = 7;
+const MAX_PER_DAY = 3;
+
+function readMap<T>(key: string): Record<string, T> {
+  try {
+    const raw = kvGet(key);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, T>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function isAutoScheduleEnabled(characterId: string): boolean {
+  return readMap<boolean>(AUTO_SCHEDULE_PREFS_KEY)[characterId] !== false;
+}
+
+export function setAutoScheduleEnabled(characterId: string, enabled: boolean): void {
+  kvSet(AUTO_SCHEDULE_PREFS_KEY, JSON.stringify({ ...readMap<boolean>(AUTO_SCHEDULE_PREFS_KEY), [characterId]: enabled }));
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(AUTO_SCHEDULE_UPDATED_EVENT));
+}
+
+/** 本體沒有實體行程；日曆生成要用「日曆」槽位綁定的 API，沒綁就不啟用。 */
+export function canAutoSchedule(characterId: string): boolean {
+  if (!characterId || isAiSelfCharacter(characterId)) return false;
+  if (!loadCharacters().some(c => c.id === characterId)) return false;
+  const slot = resolveBinding(loadBindingConfig(), characterId, "calendar");
+  return !!(slot.apiConfigId && loadApiConfigs().some(c => c.id === slot.apiConfigId));
+}
+
+const isHidden = (): boolean => document.visibilityState === "hidden";
+
+let running = false;
+
+export async function maybeAutoGenerateSchedules(now: Date = new Date()): Promise<void> {
+  if (typeof window === "undefined" || running) return;
+  if (isHidden()) return;
+  running = true;
+  try {
+    const today = localDateString(now);
+    const weekStart = getWeekStartIso(now);
+    const cutoff = now.getTime() - RECENT_DAYS * 24 * 60 * 60 * 1000;
+    const seen = new Set<string>();
+    const ids = loadChatSessions()
+      .filter(s => !s.isGroup && s.contactId && Date.parse(s.updatedAt || "") >= cutoff)
+      .sort((a, b) => (Date.parse(b.updatedAt || "") || 0) - (Date.parse(a.updatedAt || "") || 0))
+      .map(s => s.contactId)
+      .filter(id => (seen.has(id) ? false : (seen.add(id), true)));
+    let done = 0;
+    for (const id of ids) {
+      if (done >= MAX_PER_DAY || isHidden()) break;
+      const state = readMap<string>(AUTO_SCHEDULE_STATE_KEY);
+      if (state[id] === today) {
+        done++;
+        continue;
+      }
+      if (!isAutoScheduleEnabled(id) || !canAutoSchedule(id)) continue;
+      done++;
+      const hasToday = (loadCalendarWeekPlan("character", id, weekStart)?.items ?? []).some(item => item.date === today);
+      // 先記再生成：失敗不重試，兩個分頁也不會重複
+      kvSet(AUTO_SCHEDULE_STATE_KEY, JSON.stringify({ ...readMap<string>(AUTO_SCHEDULE_STATE_KEY), [id]: today }));
+      if (hasToday) continue;
+      try {
+        await generateTodayCalendarSchedule("character", id);
+      } catch (err) {
+        console.warn("[auto-schedule] generate failed", err);
+      }
+    }
+  } finally {
+    running = false;
+  }
+}

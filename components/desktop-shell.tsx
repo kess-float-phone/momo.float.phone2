@@ -28,6 +28,7 @@ import { VocabApp } from "@/components/vocab/vocab-app";
 import { RealWorldWeatherScheduler } from "@/lib/real-world/scheduler";
 import { FutureLettersScheduler } from "@/lib/future-letters-scheduler";
 import { FloatInvitesScheduler } from "@/lib/float-invites-scheduler";
+import { AutoScheduleScheduler } from "@/lib/auto-schedule-scheduler";
 import { PhoneQaApp } from "@/components/phone-qa-app";
 import { ChatPluginPageBoundary } from "@/components/chat/chat-plugin-page-boundary";
 import { ResourceHubApp } from "@/components/resource-hub/resource-hub-app";
@@ -4171,6 +4172,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       <RealWorldWeatherScheduler />
       <FutureLettersScheduler />
       <FloatInvitesScheduler />
+      <AutoScheduleScheduler />
       <section
         className="phone-shell-wrap"
         style={{
