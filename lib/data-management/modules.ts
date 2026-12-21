@@ -23,6 +23,8 @@ export const CLOUD_CREDENTIAL_KV_KEYS = ["ai_phone_cloud_backup_config_v1"];
 const KV_BACKUP_EXCLUDED_KEYS = [
   ...CLOUD_CREDENTIAL_KV_KEYS,
   "ai_phone_cloud_backup_state_v1",
+  // 脆（Threads）權杖屬於裝置憑證，不進備份
+  "float_threads_auth_v1",
 ];
 
 // ⚠️ CONTRACT: this list is the single source of truth for BOTH the data

@@ -41,6 +41,7 @@ import {
   mdiGlassCocktail,
   mdiStorefrontOutline,
   mdiNewspaper,
+  mdiAt,
 } from "@mdi/js";
 
 type IconGlyphProps = {
@@ -64,6 +65,7 @@ const MDI_PATHS: Record<IconId, string> = {
   calendar: mdiCalendarMonth,
   package: mdiPackageVariant,
   hotnews: mdiNewspaper,
+  threads: mdiAt,
   interview_magazine: mdiMicrophone,
   vnmode: mdiScriptTextOutline,
   mapmode: mdiMapMarker,
