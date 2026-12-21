@@ -16,6 +16,7 @@ export type IconId =
   | "calendar"
   | "package"
   | "hotnews"
+  | "threads"
   | "interview_magazine"
   | "vnmode"
   | "mapmode"
@@ -74,7 +75,7 @@ export const PAGE_2_DEFAULT: IconId[] = [
 export const PAGE_3_DEFAULT: IconId[] = ["worldbuilder", "qa", "resource_hub", "realitybridge", "mixology", "package"];
 
 // 第四頁預設圖示：熱點日報（第三頁右半邊已滿 6 格，放不下第 7 個圖示）
-export const PAGE_4_DEFAULT: IconId[] = ["hotnews"];
+export const PAGE_4_DEFAULT: IconId[] = ["hotnews", "threads"];
 
 export const DOCK_DEFAULT: IconId[] = ["settings", "theme", "resources", "characters"];
 
@@ -104,6 +105,7 @@ export const ICONS: Record<IconId, IconMeta> = {
   calendar: { id: "calendar", label: "\u65E5\u5386", tone: "var(--c-icon-rose)", placeholder: true },
   package: { id: "package", label: "\u5305\u88F9", tone: "var(--c-icon-amber)", placeholder: false },
   hotnews: { id: "hotnews", label: "熱點", tone: "var(--c-icon-coral)", placeholder: false },
+  threads: { id: "threads", label: "脆", tone: "var(--c-icon-lilac)", placeholder: false },
   interview_magazine: { id: "interview_magazine", label: "在場", tone: "var(--c-icon-lilac)", placeholder: false },
   vnmode: { id: "vnmode", label: "漫卷", tone: "var(--c-icon-rose)", placeholder: false },
   mapmode: { id: "mapmode", label: "冒險", tone: "var(--c-icon-amber)", placeholder: false },

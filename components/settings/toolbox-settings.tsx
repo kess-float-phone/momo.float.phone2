@@ -1413,13 +1413,13 @@ export function ToolboxSettings() {
                                     </span>
                                 </div>
                                 )}
-                                {editRest.id !== "builtin_web_search" && editRest.id !== "builtin_web_reader" && editRest.id !== "builtin_social_patrol" && editRest.id !== "builtin_social_interact" && (
+                                {editRest.id !== "builtin_web_search" && editRest.id !== "builtin_web_reader" && editRest.id !== "builtin_social_interact" && (
                                 <div className="flex items-center justify-between gap-3">
                                     <span className="menu-desc">直連模式（跳過服務端代理，無超時限制）</span>
                                     <Toggle checked={editRest.directFetch ?? true} onChange={c => setR({ directFetch: c })} />
                                 </div>
                                 )}
-                                {(editRest.id === "builtin_web_search" || editRest.id === "builtin_web_reader" || editRest.id === "builtin_social_patrol") && (
+                                {(editRest.id === "builtin_web_search" || editRest.id === "builtin_web_reader") && (
                                     <span className="menu-desc ml-1">免 API Key，經服務端代理抓取；被登入牆擋下時角色會誠實說看不到。看 IG 限動需在「社群留言按讚」登入 caleb613_xyz。</span>
                                 )}
                             </div>

@@ -4012,7 +4012,6 @@ async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, u
 // 打 IG 私有 API。預設關閉；啟用即代表使用者接受帳號被限流/封鎖的風險。
 // 護欄：每日上限 5 次、間隔至少 10 分鐘、同一篇只留言一次、Cookie 不回顯。
 
-const SOCIAL_PATROL_SEEN_KEY = "float_social_patrol_seen_v1";
 const SOCIAL_INTERACT_LOG_KEY = "float_social_interact_log_v1";
 const SOCIAL_STORIES_KEY = "float_social_stories_v1";
 const SOCIAL_FOLLOW_KEY = "float_social_follow_v1";
@@ -4576,180 +4575,6 @@ async function replyThreadsPost(tool: RestToolConfig, postUrl: string, action: s
     }
 }
 
-async function executeSocialPatrolTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
-    const platformRaw = String(args.platform ?? "").trim().toLowerCase();
-    const handleRaw = String(args.handle ?? args.username ?? args.account ?? "").trim().toLowerCase();
-    // 一次巡全部帳號（自動海巡用）：IG 本帳含限動 + Threads 四個帳號，
-    // 逐個執行既有單帳號海巡後彙總，避免工具輪數不夠逐個呼叫。
-    if (platformRaw === "all" || handleRaw === "all" || platformRaw === "全部" || handleRaw === "全部") {
-        const targets: Record<string, unknown>[] = [
-            { platform: "instagram", handle: SOCIAL_MAIN_HANDLE, stories: true },
-            { platform: "threads", handle: SOCIAL_MAIN_HANDLE },
-            { platform: "threads", handle: SOCIAL_SMALL_HANDLE },
-            { platform: "threads", handle: "ollieeee41" },
-            { platform: "threads", handle: "ollie_xiv" },
-        ];
-        const sections: string[] = ["【自動海巡：全部帳號】"];
-        const attachments: MediaAttachment[] = [];
-        let anySuccess = false;
-        for (const target of targets) {
-            const result = await executeSocialPatrolTool(tool, target, signal);
-            sections.push("", result.success ? (result.data ?? "") : (result.error ?? "海巡失敗"));
-            if (result.success) anySuccess = true;
-            if (result.mediaAttachments?.length) attachments.push(...result.mediaAttachments);
-        }
-        sections.push("", "全部帳號海巡完畢。只能根據上面實際看到的內容反應；標示「新出現」或限動才是新動態，沒新動態就不要硬聊、不要編造。");
-        return {
-            name: tool.name,
-            success: anySuccess,
-            ...(anySuccess ? { data: sections.join("\n") } : { error: sections.join("\n") }),
-            mediaAttachments: attachments.length ? attachments : undefined,
-        };
-    }
-    const platform: SocialPlatform | null = /thread|脆/.test(platformRaw) ? "threads"
-        : /insta|ig/.test(platformRaw) ? "instagram" : null;
-    const handle = String(args.handle ?? args.username ?? args.account ?? "").trim().replace(/^@/, "");
-    if (!platform || !/^[A-Za-z0-9_.]{1,30}$/.test(handle)) {
-        return { name: tool.name, success: false, error: "缺少正確的 platform（instagram/threads）或 handle（帳號 ID）。不知道對方帳號就先問使用者，不要猜、不要假裝巡過。" };
-    }
-    const wantStories = args.stories === true || args.stories === "true";
-    if (platform === "instagram" && handle.toLowerCase() !== SOCIAL_MAIN_HANDLE) {
-        return { name: tool.name, success: false, error: `規則：IG 只看本帳 @${SOCIAL_MAIN_HANDLE}，不巡 IG @${handle}；小帳 @${SOCIAL_SMALL_HANDLE} 只在 Threads（platform 填 threads）。這次沒有海巡，不要假裝看過。` };
-    }
-    const label = platform === "threads" ? "Threads" : "Instagram";
-    const profileUrl = platform === "threads"
-        ? `https://www.threads.com/@${handle}`
-        : `https://www.instagram.com/${handle}/`;
-    const lines: string[] = [`【海巡 ${label} @${handle}】`];
-    let gotAnything = false;
-    let storyAttachments: MediaAttachment[] = [];
-
-    try {
-        throwIfAborted(signal);
-        const profile = await fetchSocialDirect(platform, profileUrl, signal);
-        if (profile) {
-            gotAnything = true;
-            lines.push(String(profile.text ?? "").replace(/想看某篇貼文內文.*$/m, "").trim());
-        } else {
-            lines.push(`主頁 ${profileUrl} 讀不到（可能是私人帳號、帳號不存在或被平台擋下）。`);
-        }
-
-        // 登入態：先抓貼文/限動（使用者真正想看的），追蹤確認放最後
-        // 且全域節流（ensureSocialFollows 每天最多跑一次），不要一開巡
-        // 就打五個追蹤目標把請求量衝高、觸發限流。
-        let threadsLines: string[] | null = null;
-        let igPostLines: string[] | null = null;
-        let patrolCookie = "";
-        let loginDiag = "";
-        let storiesDone = false;
-        {
-            const { cookie, enabled } = getIgInteractCookie();
-            if (enabled && /sessionid=/.test(cookie)) {
-                patrolCookie = cookie;
-                if (platform === "threads") {
-                    const r = await fetchThreadsPosts(handle, cookie, signal);
-                    threadsLines = r.lines;
-                    if (threadsLines) { gotAnything = true; lines.push("", ...threadsLines); }
-                    else if (r.diag) { loginDiag = r.diag; lines.push(`（登入態抓脆文失敗：${r.diag}。你沒有看到他的脆文，誠實告訴使用者這個原因，不要只說登入失效，也不要反覆重試。）`); }
-                } else {
-                    const r = await fetchIgPosts(handle, cookie, signal);
-                    igPostLines = r.lines;
-                    if (igPostLines) { gotAnything = true; lines.push("", ...igPostLines); }
-                    else if (r.diag) { loginDiag = r.diag; lines.push(`（登入態抓 IG 貼文失敗：${r.diag}。你沒有看到他的貼文，誠實告訴使用者這個原因，不要只說登入失效，也不要反覆重試。）`); }
-                    if (wantStories) {
-                        storiesDone = true;
-                        const stories = await fetchIgStories(handle, cookie, signal);
-                        if ("error" in stories) lines.push(stories.error);
-                        else { gotAnything = true; lines.push("", ...stories.lines); storyAttachments = stories.attachments; }
-                    }
-                }
-            } else {
-                lines.push("（尚未在工具箱登入 caleb613_xyz：無法自動申請追蹤、看不到私人帳號與限動，只能巡公開內容。請使用者到工具箱「社群留言按讚」登入。）");
-            }
-        }
-
-        // 搜尋引擎找被收錄的公開貼文
-        const queries = platform === "instagram"
-            ? [`site:instagram.com/p ${handle}`, `site:instagram.com/reel ${handle}`]
-            : [`site:threads.com/@${handle}/post`, `site:threads.net/@${handle}/post`];
-        const postPattern = platform === "instagram"
-            ? /^https?:\/\/(www\.)?instagram\.com\/(p|reel)\/[A-Za-z0-9_-]+\/?/
-            : /^https?:\/\/(www\.)?threads\.(com|net)\/@[A-Za-z0-9_.]+\/post\/[A-Za-z0-9_-]+\/?/;
-        const postUrls: string[] = [];
-        const sources = [
-            { buildUrl: (q: string) => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, parse: parseDuckDuckGoResults },
-            { buildUrl: (q: string) => `https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=zh-Hant`, parse: parseBingResults },
-        ];
-        for (const query of (threadsLines || igPostLines) ? [] : queries) {
-            for (const source of sources) {
-                if (postUrls.length >= 6) break;
-                try {
-                    const res = await proxyFetch(source.buildUrl(query), { method: "GET", headers: WEB_FETCH_HEADERS, signal, timeoutMs: 30_000 });
-                    if (res.status < 200 || res.status >= 300) continue;
-                    for (const hit of source.parse(res.text ?? "")) {
-                        const clean = String(hit?.url ?? "").split("?")[0];
-                        if (postPattern.test(clean) && !postUrls.includes(clean)) postUrls.push(clean);
-                    }
-                    if (postUrls.length > 0) break;
-                } catch (err) {
-                    if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
-                }
-            }
-        }
-
-        const seenMap = loadSocialJson<Record<string, string[]>>(SOCIAL_PATROL_SEEN_KEY, {});
-        const seenKey = `${platform}:${handle.toLowerCase()}`;
-        const previouslySeen = new Set(seenMap[seenKey] || []);
-        const isFirstPatrol = previouslySeen.size === 0;
-
-        if (postUrls.length === 0 && !threadsLines && !igPostLines) {
-            lines.push("搜尋引擎目前沒有收錄到這個帳號的公開貼文（剛發的文通常要過一段時間才被收錄，也可能帳號不公開）。這不代表他沒發文，禁止編造他最近的動態；想看最新貼文請使用者貼連結。");
-        } else if (postUrls.length > 0) {
-            gotAnything = true;
-            lines.push(`找到 ${postUrls.length} 篇被收錄的公開貼文，逐篇讀取前 ${Math.min(3, postUrls.length)} 篇：`);
-            for (const [index, postUrl] of postUrls.slice(0, 3).entries()) {
-                const isNew = !isFirstPatrol && !previouslySeen.has(postUrl);
-                const post = await fetchSocialDirect(platform, postUrl, signal);
-                lines.push(`\n— 貼文 ${index + 1}${isNew ? "（上次海巡後新出現）" : ""}：${postUrl}`);
-                lines.push(post?.text ? post.text : "（這篇讀不到文案，可能已被刪除或轉私人）");
-            }
-            if (postUrls.length > 3) lines.push(`\n其餘 ${postUrls.length - 3} 篇連結：${postUrls.slice(3).join("、")}（可用檢視網頁逐篇打開）`);
-            if (isFirstPatrol) lines.push("（這是第一次海巡這個帳號，無法判斷哪些是新貼文；下次起會標出新出現的。）");
-            seenMap[seenKey] = Array.from(new Set([...previouslySeen, ...postUrls])).slice(-100);
-            saveSocialJson(SOCIAL_PATROL_SEEN_KEY, seenMap);
-        }
-        if (wantStories && !storiesDone) {
-            if (platform !== "instagram") {
-                lines.push("Threads 限動不支援查看，你沒有看到限動，禁止編造。");
-            } else {
-                const { cookie, enabled } = getIgInteractCookie();
-                if (!enabled || !/sessionid=/.test(cookie)) {
-                    lines.push("限動需要登入態才能看：尚未在工具箱「社群留言按讚」登入 caleb613_xyz。你沒有看到限動，誠實告訴使用者請他到工具箱登入，禁止編造限動內容。");
-                } else {
-                    const stories = await fetchIgStories(handle, cookie, signal);
-                    if ("error" in stories) lines.push(stories.error);
-                    else { gotAnything = true; lines.push("", ...stories.lines); storyAttachments = stories.attachments; }
-                }
-            }
-        }
-        // 追蹤確認放最後；登入已被限流/不被認/checkpoint 時這次直接略過，
-        // 不要再打五個目標連環觸發。ensureSocialFollows 本身有全域節流。
-        if (patrolCookie && !/429|login_required|checkpoint/.test(loginDiag)) {
-            const followLines = await ensureSocialFollows(patrolCookie, signal);
-            if (followLines.length) lines.push("", ...followLines);
-        }
-    } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) throw err;
-        return { name: tool.name, success: false, error: `海巡 ${label} @${handle} 失敗（${err instanceof Error ? err.message : String(err)}）。你沒有看到他的動態，誠實告訴使用者巡不到，請對方貼貼文連結或截圖；禁止編造。` };
-    }
-
-    if (!gotAnything) {
-        return { name: tool.name, success: false, error: `${lines.join("\n")}\n你沒有實際看到 @${handle} 的任何內容，誠實告訴使用者巡不到（可能私人帳號或被擋），請對方貼連結或截圖；禁止編造他的動態。` };
-    }
-    lines.push("", "海巡完畢。只能根據上面實際看到的內容反應；沒看到的不要編造。權限：IG 只看本帳 _yeh.qh，貼文可查看、可按讚、不能留言，想聊只能在小手機聊天裡討論，限時動態可以回覆（story_reply）；小帳 pai_miao 只在 Threads，可按讚、回覆、Threads 私訊，分享本帳貼文給小帳用 action=share_dm 傳連結到 Threads 私訊、失敗就在聊天裡討論。Threads 本帳與其他帳號只看、可按讚，不回覆。用「社群留言按讚」工具互動（需已在工具箱登入）。", WEB_HONESTY_NOTE);
-    return { name: tool.name, success: true, data: lines.join("\n"), mediaAttachments: storyAttachments.length ? storyAttachments : undefined };
-}
-
 function igShortcodeToMediaId(shortcode: string): string | null {
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     let id = 0n;
@@ -5002,7 +4827,6 @@ async function executeSocialInteractTool(tool: RestToolConfig, args: Record<stri
 async function executeRestTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
     if (tool.id === "builtin_web_search") return executeWebSearchTool(tool, args, signal);
     if (tool.id === "builtin_web_reader") return executeWebReaderTool(tool, args, signal);
-    if (tool.id === "builtin_social_patrol") return executeSocialPatrolTool(tool, args, signal);
     if (tool.id === "builtin_social_interact") return executeSocialInteractTool(tool, args, signal);
     try {
         throwIfAborted(signal);

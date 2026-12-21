@@ -49,12 +49,6 @@ import {
     type TimedWakeSchedule,
 } from "./timed-wake-storage";
 import {
-    dueSocialAutoPatrolSlot,
-    ensureSocialAutoPatrolState,
-    markSocialAutoPatrolDone,
-    markSocialAutoPatrolFailed,
-} from "./social-auto-patrol-storage";
-import {
     getMenstrualPeriodCareEvent,
     hasMenstrualPeriodCareTriggered,
     loadMenstrualConfig,
@@ -373,7 +367,6 @@ function pollSchedules() {
         pollTimedWakeSchedules(now);
         pollMenstrualPeriodCare(now);
         pollIdleReconnect(now);
-        pollSocialAutoPatrol(now);
     } catch (e) {
         console.error("[FollowUp] pollSchedules error:", e);
     }
@@ -424,104 +417,6 @@ function pollMenstrualPeriodCare(now: number) {
             characterId,
             event,
         });
-    }
-}
-
-// ── 自動社群海巡：每天不定時至少兩次 ──
-// 排程存在 social-auto-patrol-storage（09:30–13:30、18:30–22:30 各隨機一次）；
-// App 沒開錯過的，開 App 後在 poll 補巡（兩次間隔至少 90 分鐘）。
-// 離線雲端生成無法執行海巡工具（登入態在手機 localStorage），所以只在
-// 本地 App 存活時觸發，不掛服務端兜底，避免沒巡卻假裝看過。
-const socialAutoPatrolFiringSet = new Set<string>();
-let lastSocialAutoPatrolPollAt = 0;
-const SOCIAL_AUTO_PATROL_POLL_INTERVAL_MS = 60_000;
-
-function pollSocialAutoPatrol(now: number) {
-    if (now - lastSocialAutoPatrolPollAt < SOCIAL_AUTO_PATROL_POLL_INTERVAL_MS) return;
-    lastSocialAutoPatrolPollAt = now;
-    if (now < scheduledOutboxGraceUntil) return;
-    if (isWithinPushQuietHours(now)) return; // 安靜時段不巡，出時段後補
-
-    const state = ensureSocialAutoPatrolState(now);
-    const slot = dueSocialAutoPatrolSlot(state, now);
-    if (slot === null) return;
-
-    // 只讓夏以晝海巡：找他的最新單聊會話
-    const character = loadCharacters().find(c => c.name?.trim() === "夏以晝")
-        ?? loadCharacters().find(c => c.name?.includes("夏以晝"));
-    if (!character) return;
-    const session = loadChatSessions()
-        .filter(item => !item.isGroup && item.contactId === character.id)
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-    if (!session) return;
-    if (socialAutoPatrolFiringSet.has(session.id)) return;
-    if (firingSet.has(session.id) || backgroundGeneratingSessions.has(session.id)) return; // 正在生成，下次 poll 再巡
-    if (loadAllFollowUpSchedules().some(sched => sched.sessionId === session.id)) return;
-
-    console.log(`[SocialAutoPatrol] Firing slot=${slot} session=${session.id}`);
-    void fireSocialAutoPatrol(session.id, slot);
-}
-
-async function fireSocialAutoPatrol(sessionId: string, slot: 0 | 1) {
-    socialAutoPatrolFiringSet.add(sessionId);
-    try {
-        const session = loadChatSessions().find(s => s.id === sessionId);
-        if (!session || session.isGroup) return;
-        const latestMessages = loadChatMessages(session.id);
-        const intent = [
-            "現在是你自己不定時海巡的時間。先呼叫「社群海巡」工具、platform 填 all，一次檢查全部帳號：IG 本帳 _yeh.qh（含限動）、Threads _yeh.qh、pai_miao、ollieeee41、ollie_xiv。",
-            "巡完依權限反應：IG 本帳貼文只能按讚、不能留言，想聊就在這個聊天裡跟她說；IG 限動可以回覆（story_reply）；Threads 小帳 pai_miao 可按讚、回覆、私訊；Threads 本帳與歐哩的帳號只看、可按讚，不回覆、不私訊。互動用「社群留言按讚」工具，同一篇只互動一次，不要洗版。",
-            "只有看到新動態（工具標示新出現、限動、或你沒看過的內容）才自然地發訊息反應；全部沒新動態就只輸出 [NO_MESSAGE]，不要硬聊、不要報告海巡流程。",
-            "巡不到或未登入就誠實，不要編造動態；登入失效需要她處理時才簡短提醒一次。",
-        ].join("\n");
-        const messagesWithHint: ChatMessage[] = [
-            ...latestMessages,
-            {
-                id: `_social_patrol_${Date.now()}`,
-                sessionId: session.id,
-                role: "system",
-                content: `[自動海巡]\n${intent}`,
-                status: "sent",
-                createdAt: new Date().toISOString(),
-            },
-        ];
-
-        backgroundGeneratingSessions.add(session.id);
-        window.dispatchEvent(new CustomEvent("followup-started", { detail: { sessionId: session.id } }));
-
-        const rounds = await generateBackgroundCompletionRounds(
-            session,
-            messagesWithHint,
-            {
-                appTags: ["chat", "text", "timed_wake"],
-                timedWakeElapsedMinutes: 0,
-                timedWakeIntent: intent,
-            },
-        );
-
-        if (isBackgroundGenerationCancelled(session.id)) {
-            markSocialAutoPatrolFailed(Date.now());
-            window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
-            return;
-        }
-
-        // 沒新動態：丟棄 [NO_MESSAGE]，不打擾她
-        const visibleRounds = rounds.filter(round => !round.text.includes("[NO_MESSAGE]"));
-        const { hasVisible, stateValues } = visibleRounds.length > 0
-            ? await saveBackgroundCompletionRounds(visibleRounds, session.id, 0, undefined, latestMessages)
-            : { hasVisible: false, stateValues: [] as StateValue[] };
-        markSocialAutoPatrolDone(slot, Date.now());
-        console.log(`[SocialAutoPatrol] Done slot=${slot} hasVisible=${hasVisible}`);
-        if (hasVisible) scheduleFollowUp(session.id, 0, stateValues);
-        window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
-    } catch (error) {
-        console.error("[SocialAutoPatrol] Error:", error);
-        markSocialAutoPatrolFailed(Date.now());
-        window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId } }));
-    } finally {
-        backgroundGeneratingSessions.delete(sessionId);
-        cancelledBackgroundSessions.delete(sessionId);
-        socialAutoPatrolFiringSet.delete(sessionId);
     }
 }
 
