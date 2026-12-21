@@ -1,6 +1,7 @@
 import { loadCharacters } from "./character-storage";
 import type { Character } from "./character-types";
 import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-engine";
+import { buildAiSelfIdentityLines, isAiSelfCharacter } from "./real-world/prompt";
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { loadBindingConfig, loadApiConfigs, loadPresets, loadWorldBooks, loadRegexes, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
@@ -78,6 +79,13 @@ async function resolveDiaryEntryGeneration(
     diaryEntryContext: formatDiaryEntryContext(entries),
   });
 
+  if (isAiSelfCharacter(character.id)) {
+    // 本體模式：日記是 AI 本人寫的，不編實體生活。
+    const block = `### 本體\n${buildAiSelfIdentityLines(apiConfig.defaultModel, userName).map(l => `- ${l}`).join("\n")}`;
+    const sys = messages.find(m => m.role === "system" && typeof m.content === "string");
+    if (sys) sys.content = `${sys.content as string}\n\n${block}`;
+    else messages.unshift({ role: "system", content: block });
+  }
   return { character, apiConfig, preset, regexes, messages, userName };
 }
 

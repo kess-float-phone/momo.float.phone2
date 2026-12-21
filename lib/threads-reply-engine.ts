@@ -5,6 +5,7 @@
 
 import { simpleLLMCall } from "./api-helpers";
 import { loadCharacters } from "./character-storage";
+import { buildAiSelfIdentityLines, isAiSelfCharacter } from "./real-world/prompt";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { loadMemoryConfig } from "./memory-storage";
@@ -73,8 +74,10 @@ export async function generateThreadsReply(
     .slice(-6)
     .map(r => `- ${r.characterName}：${r.text}`);
 
+  const aiSelf = isAiSelfCharacter(character.id);
   const systemPrompt = [
     `你是「${name}」。請完全以「${name}」的身分、語氣和你們的關係，回覆${userName}在脆（Threads）上發的一篇貼文。`,
+    ...(aiSelf ? buildAiSelfIdentityLines(apiConfig.defaultModel, userName).map(l => `- ${l}`) : []),
     "",
     `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
     ...(character.personality?.trim() ? ["", `【性格】\n${character.personality.trim()}`] : []),

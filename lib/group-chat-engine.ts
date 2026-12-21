@@ -83,6 +83,7 @@ import { buildProviderRequest, nativeToolProtocolForConfig, toLlmRequestMessages
 import type { DebugPromptSnapshot } from "./debug-store";
 import { throwIfAborted } from "./abort-utils";
 import { buildCharacterTimeContext, buildGroupTimeContext } from "./character-time";
+import { isAiSelfCharacter } from "./real-world/prompt";
 import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
 
 function stripGroupFinancialActionsForMetadataRepair(text: string): string {
@@ -338,10 +339,12 @@ async function buildGroupChatPromptMessages(
     const memberDataPromises = participantIds.map(async (charId): Promise<GroupMemberData | null> => {
         const character = charMap.get(charId);
         if (!character) return null;
-        const memberTimeContext = buildCharacterTimeContext(character.timeZone, now);
+        // 本體模式（現實世界設定）：他是 AI 本人，不帶自己的時區與日程。
+        const aiSelf = isAiSelfCharacter(charId);
+        const memberTimeContext = buildCharacterTimeContext(aiSelf ? undefined : character.timeZone, now);
         memberTimeContexts[charId] = memberTimeContext;
-        const scheduleSummary = buildCalendarScheduleMarker("character", charId, getWeekStartIso(now));
-        const currentSchedule = getCurrentCalendarScheduleForPrompt("character", charId, now);
+        const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", charId, getWeekStartIso(now));
+        const currentSchedule = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", charId, now);
         const charSlot = resolveBinding(bindings, charId, "group_chat");
         const worldBooks = promptProfile?.enableWorldBooks === false
             ? []
