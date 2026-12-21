@@ -52,6 +52,7 @@ import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
 import { KeyboardAutoSendDebounceItem } from "@/components/chat/keyboard-auto-send-debounce-item";
 import { SessionChatSoundsSection } from "@/components/chat/session-chat-sounds";
 import { FutureLettersSection } from "@/components/chat/future-letters-section";
+import { ChatTextImportDialog } from "@/components/chat/chat-text-import-dialog";
 import { ChevronRight, Image as ImageIcon, Video, Mic, UserMinus, UserPlus, Users, Pin, Ban, MessageSquare, Search, AlertCircle, Code, Laptop, Trash2, Smile, Sparkles, X, Play, Upload, Download, Save, FolderOpen, Camera, RefreshCw, type LucideIcon } from "lucide-react";
 import { BINDING_ACCENTS, CONTENT_APP_ACCENTS } from "@/lib/ui-accent-colors";
 import CSSSchemeBar from "@/components/ui/css-scheme-picker";
@@ -469,6 +470,7 @@ export function ChatSettingsPanel({
     const [isSearching, setIsSearching] = useState(false);
     const searchRunRef = useRef(0);
     const chatRecordImportRef = useRef<HTMLInputElement | null>(null);
+    const [showTextImport, setShowTextImport] = useState(false);
     const [chatTransferBusy, setChatTransferBusy] = useState(false);
     const [chatTransferStatus, setChatTransferStatus] = useState<{ success: boolean; message: string } | null>(null);
     const [showAvatarDialog, setShowAvatarDialog] = useState(false);
@@ -1130,6 +1132,15 @@ export function ChatSettingsPanel({
                             <span className="menu-desc">合併到目前會話，自動跳過重複訊息</span>
                         </div>
                     </button>
+                    {!session.isGroup && (
+                        <button className="menu-item" onClick={() => setShowTextImport(true)} disabled={chatTransferBusy}>
+                            <ChatInfoIcon icon={Upload} color={BINDING_ACCENTS.worldBook} />
+                            <div className="menu-label-group">
+                                <span className="menu-label">匯入其他平台的對話</span>
+                                <span className="menu-desc">貼上或選 .txt，格式為「名字：內容」</span>
+                            </div>
+                        </button>
+                    )}
                     <input
                         ref={chatRecordImportRef}
                         type="file"
@@ -1751,6 +1762,15 @@ export function ChatSettingsPanel({
                         </div>
                     </div>
                 </div>
+            )}
+
+            {showTextImport && (
+                <ChatTextImportDialog
+                    session={session}
+                    characterName={characterName}
+                    userName={userIdentity?.name || "使用者"}
+                    onClose={() => setShowTextImport(false)}
+                />
             )}
 
             {/* Modal: Bilingual Prompt */}
