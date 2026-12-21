@@ -6,6 +6,7 @@ import type { MusicTrack } from "./music-storage";
 import { getAudioBlob, markTrackPlayed } from "./music-storage";
 import { findPlayableMatch, getNeteaseLyrics, getNeteasePlayUrl, getNeteasePlayInfo, getNeteaseSongDetail } from "./music-service";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { recordMusicPlay } from "./cross-app-timeline";
 import { registerMusicControlBridge } from "./music-control-bridge";
 
 // ── Types ──
@@ -212,6 +213,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
             track = { ...track, lastPlayedAt: playedAt };
         }
 
+        recordMusicPlay(track);
         setCurrentTrack(track);
         setCurrentTime(0);
 

@@ -69,8 +69,23 @@ export type MemoryConfig = {
         vn?: boolean;
         adventure?: boolean;
         custom_app?: boolean;
+        /** 跨 App 時間軸：脆（預設開）、音樂（預設關）、棲所（預設開） */
+        threads?: boolean;
+        music?: boolean;
+        dwelling?: boolean;
     };
 };
+
+/** 預設關閉的記憶來源：沒明確開啟（=== true）就不納入。其餘來源沒明確關閉（=== false）就納入。 */
+const SHORT_TERM_SOURCES_DEFAULT_OFF: ReadonlySet<string> = new Set(["music"]);
+
+export function isShortTermSourceAllowed(
+    rules: MemoryConfig["shortTermAllowedSources"] | undefined,
+    source: string,
+): boolean {
+    const value = (rules as Record<string, boolean | undefined> | undefined)?.[source];
+    return SHORT_TERM_SOURCES_DEFAULT_OFF.has(source) ? value === true : value !== false;
+}
 
 export type MemorySearchResult = {
     entry: MemoryEntry;
@@ -240,5 +255,8 @@ export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
         vn: true,
         adventure: true,
         custom_app: true,
+        threads: true,
+        music: false,
+        dwelling: true,
     },
 };
