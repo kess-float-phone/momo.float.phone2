@@ -120,22 +120,28 @@ export function loadScheduleHints(characterId: string, now: Date): ScheduleHints
 export type RoutineState = { kind: "sleep" | "busy" | "free"; label?: string; endsAt?: Date; /** 因昨晚聊太晚而延後 */ pushed?: boolean };
 
 /** 此刻他「平常」在做什麼；lateAt＝睡眠時段內最後一次聊天時間，有的話睡眠往後順延。 */
-export function getRoutineState(routine: CharRoutine, now: Date, timeZone: string, lateAt?: Date | null, hints?: ScheduleHints | null): RoutineState {
+export function getRoutineState(routine: CharRoutine, now: Date, timeZone: string, lateAt?: Date | null, hints?: ScheduleHints | null, heated = false): RoutineState {
   const { min, dow } = zoned(now, timeZone);
   const habitLen = routine.sleepStart && routine.sleepEnd ? windowLen(toMin(routine.sleepStart), toMin(routine.sleepEnd)) : 0;
+  let stillAwake = false;
   if (lateAt && habitLen) {
     const awakeFor = now.getTime() - lateAt.getTime();
-    // 聊到很晚：剛還在聊（90 分鐘內）還醒著；之後從聊完那刻起算睡。今天日程有早事就提早起，至少睡 4 小時
+    // 聊到很晚：剛還在聊（90 分鐘內；吵架或情緒激動時 3 小時）還醒著，不會聊到一半就睡著；
+    // 對話停了這麼久才從聊完那刻起算睡。今天日程有早事就提早起，至少睡 4 小時
+    const graceMs = (heated ? 180 : 90) * MIN;
     let sleepMs = Math.min(habitLen, 9 * 60) * MIN;
     if (hints?.firstStartMin != null) {
       const firstAt = now.getTime() - min * MIN + hints.firstStartMin * MIN - 30 * MIN;
       if (firstAt > lateAt.getTime()) sleepMs = Math.max(4 * 60 * MIN, Math.min(sleepMs, firstAt - lateAt.getTime()));
     }
-    if (awakeFor > 90 * MIN && awakeFor < sleepMs) {
-      return { kind: "sleep", pushed: true, endsAt: new Date(lateAt.getTime() + sleepMs) };
+    if (awakeFor <= graceMs) stillAwake = true;
+    else if (awakeFor < graceMs + sleepMs) {
+      return { kind: "sleep", pushed: true, endsAt: new Date(lateAt.getTime() + graceMs + sleepMs) };
     }
   }
-  if (hints && hints.sleepWindows.length) {
+  if (stillAwake) {
+    // 還在聊：睡眠時段整個往後順延，不套日程或習慣裡的睡覺
+  } else if (hints && hints.sleepWindows.length) {
     // 今天日程有睡覺條目：以日程為準，習慣只是沒有日程時的備案
     for (const [s, e] of hints.sleepWindows) {
       if (min >= s && min < e) return { kind: "sleep", endsAt: new Date(now.getTime() + (e - min) * MIN) };
@@ -160,10 +166,25 @@ export function getRoutineState(routine: CharRoutine, now: Date, timeZone: strin
   return { kind: "free" };
 }
 
-/** 歷史尾端（近 16 小時）落在他睡眠時段內的最後一則助手訊息時間；沒有就 null。 */
+const HEATED_RE = /吵架|生氣|氣死|不理你|討厭你|分手|滾|閉嘴|你根本|隨便你|算了啦|對不起|道歉|委屈|哭|[！!]{2,}|[？?]{2,}/g;
+/** 最近幾則對話是不是在吵架或情緒激動（粗略字面判斷，只用來決定他會不會馬上睡著）。 */
+export function isChatHeated(history: ChatMessage[]): boolean {
+  let hits = 0;
+  let seen = 0;
+  for (let i = history.length - 1; i >= 0 && seen < 10; i -= 1) {
+    const m = history[i];
+    if (m.role !== "user" && m.role !== "assistant") continue;
+    seen += 1;
+    hits += (typeof m.content === "string" ? m.content.match(HEATED_RE)?.length : 0) || 0;
+    if (hits >= 3) return true;
+  }
+  return false;
+}
+
+/** 歷史尾端（近 16 小時）最後一則助手訊息，若落在他睡眠時段內或睡前 2 小時內就回它的時間；沒有就 null。 */
 export function findLateChatAt(routine: CharRoutine, history: ChatMessage[], now: Date, timeZone: string): Date | null {
   if (!routine.sleepStart || !routine.sleepEnd) return null;
-  const s = toMin(routine.sleepStart);
+  const s = (toMin(routine.sleepStart) - 120 + 1440) % 1440;
   const e = toMin(routine.sleepEnd);
   const floor = now.getTime() - 16 * 60 * MIN;
   for (let i = history.length - 1; i >= 0 && i >= history.length - 60; i -= 1) {
@@ -202,7 +223,8 @@ export function buildRoutineNowLines(
   hints?: ScheduleHints | null,
 ): string[] {
   const lateAt = findLateChatAt(routine, history, now, timeZone);
-  const state = getRoutineState(routine, now, timeZone, lateAt, hints);
+  const heated = isChatHeated(history);
+  const state = getRoutineState(routine, now, timeZone, lateAt, hints, heated);
   const lines: string[] = [
     `你的作息習慣（只是大概，規律程度：${REGULARITY_LABEL[routine.regularity]}）：${describeRoutine(routine)}。當天實際以日程和當下狀況為準，你自己判斷。`,
   ];
@@ -215,7 +237,9 @@ export function buildRoutineNowLines(
   }
   if (lateAt) {
     const hrs = Math.max(0, Math.round(((now.getTime() - lateAt.getTime()) / 3_600_000) * 10) / 10);
-    lines.push(`事實：昨晚聊到 ${clock(lateAt, timeZone)} 才睡，距今約 ${hrs} 小時。睡多久、睏不睏、精神和語氣怎麼受影響，由你依今天日程和人設判斷（有要事就可能只睡了幾小時；沒事也可能睡晚一點）。`);
+    if (state.kind !== "sleep" && now.getTime() - lateAt.getTime() <= (heated ? 180 : 90) * 60_000) {
+      lines.push(`事實：已經過了平常睡覺的時間，你們還在聊${heated ? "，而且情緒還沒平復" : ""}，你還醒著。`);
+    } else lines.push(`事實：昨晚聊到 ${clock(lateAt, timeZone)} 才睡${heated ? "（睡前在吵架或情緒激動）" : ""}，距今約 ${hrs} 小時。睡多久、睏不睏、精神和語氣怎麼受影響，由你依今天日程和人設判斷（有要事就可能只睡了幾小時；沒事也可能睡晚一點）。`);
   }
   if (hints?.firstStartMin != null) {
     lines.push(`今天日程最早一項約 ${String(Math.floor(hints.firstStartMin / 60)).padStart(2, "0")}:${String(hints.firstStartMin % 60).padStart(2, "0")} 開始。`);
