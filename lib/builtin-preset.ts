@@ -4,6 +4,7 @@
 
 import type { PresetConfig } from "./settings-types";
 import { getCheckPhonePromptTags } from "./checkphone-config";
+import { OFFLINE_CONTENT_RULE, OFFLINE_WRITING_RULES } from "./chat-offline-bridge";
 import { CHAT_STYLE_RULE, CHAT_HUMAN_FEEL_RULE, CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE } from "./chat-alive";
 
 export const BUILTIN_PRESET_ID = "builtin_default_v1";
@@ -594,13 +595,14 @@ export function createBuiltinPreset(): PresetConfig {
                     "",
                     "## 輸出硬性格式",
                     "- 必須只輸出兩個 XML 欄位：<content> 和 <{{offlineSummaryTag}}>。",
-                    "- <content> 中寫本輪線下互動正文，可以是較長的連續段落，可以包含動作、環境、對話與心理描寫，但必須自然可讀。",
+                    OFFLINE_CONTENT_RULE,
                     "- <{{offlineSummaryTag}}> 中只寫本輪互動形成的一條事件總結，不要總結前文，不要羅列多條事件。",
                     "- 不要在 XML 外輸出任何解釋、標題、Markdown 或額外文本。",
                     "{{offlineBilingualInstruction}}",
                     "",
                     "## 線下模式規則",
                     "- 線下模式不是微信體，不要輸出聊天氣泡格式，不要拆成多條短訊息。",
+                    ...OFFLINE_WRITING_RULES,
                     "- 禁止輸出紅包、轉賬、禮物、名片、拍一拍、引用、位置、照片、表情包、語音條、語音通話、視訊通話、工具呼叫或跨場景動作標籤。",
                     "- 禁止輸出 [好感度:X]、[內心]...[/內心]、[表情包:...] 等方括號協議或狀態標籤。",
                     "- <{{offlineSummaryTag}}> 必須簡潔、事實化，適合寫入短期記憶事件流；不要寫成角色獨白。",
