@@ -66,6 +66,7 @@ const MDI_PATHS: Record<IconId, string> = {
   package: mdiPackageVariant,
   hotnews: mdiNewspaper,
   threads: mdiAt,
+  realworld: mdiEarth,
   interview_magazine: mdiMicrophone,
   vnmode: mdiScriptTextOutline,
   mapmode: mdiMapMarker,
