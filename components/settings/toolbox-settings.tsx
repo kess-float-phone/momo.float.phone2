@@ -901,7 +901,7 @@ export function ToolboxSettings() {
                                     </div>
                                 </div>
 
-                                <div className="ml-3 flex flex-col gap-1.5 border-l border-[var(--c-border)] pl-3">
+                                <div className="ml-3 flex flex-col gap-1.5 border-l border-[var(--c-input-border)] pl-3">
                                     {children.length === 0 ? (
                                         <div className="ui-group-card py-2">
                                             <span className="menu-desc !mt-0">暫無子工具</span>
@@ -1031,7 +1031,7 @@ export function ToolboxSettings() {
                                 </div>
 
                                 {isExpanded && (
-                                    <div className="ml-3 flex flex-col gap-1.5 border-l border-[var(--c-border)] pl-3">
+                                    <div className="ml-3 flex flex-col gap-1.5 border-l border-[var(--c-input-border)] pl-3">
                                         {children.length === 0 ? (
                                             <div className="ui-group-card py-2">
                                                 <span className="menu-desc !mt-0">暫無組合工具</span>
@@ -1171,7 +1171,7 @@ export function ToolboxSettings() {
                                     </div>
                                 </div>
                                 {isExpanded && (
-                                <div className="ml-3 flex flex-col gap-1.5 border-l border-[var(--c-border)] pl-3">
+                                <div className="ml-3 flex flex-col gap-1.5 border-l border-[var(--c-input-border)] pl-3">
                                     {group.map(tool => (
                                         <div key={customAppToolKey(tool)} className="ui-group-card !flex-row !items-center py-2">
                                             <button

@@ -262,7 +262,7 @@
   --c-icon: #A0A3A8;
   --c-input: #EBEBEB;
   --c-input-border: #DADBDF;
-  --c-bubble-self: var(--c-action-blue, #246bfd);
+  --c-bubble-self: var(--c-icon-active, #246bfd);
   --c-bubble-other: #FFFFFF;
   --c-success: #34C759;
   --c-danger: #FF3B30;

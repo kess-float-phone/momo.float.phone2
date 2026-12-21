@@ -302,7 +302,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                                         className="chat-contact-item"
                                         onClick={() => handleToggleMention(c.characterId)}
                                     >
-                                        <div className="chat-contact-avatar" style={mentionIds.has(c.characterId) ? { outline: "2px solid var(--c-primary, #07C160)", outlineOffset: "2px" } : undefined}>
+                                        <div className="chat-contact-avatar" style={mentionIds.has(c.characterId) ? { outline: "2px solid var(--c-icon-active, #07C160)", outlineOffset: "2px" } : undefined}>
                                             {c.char!.avatar ? (
                                                 <img src={c.char!.avatar} alt="" />
                                             ) : (
@@ -339,7 +339,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                                     className="chat-contact-item"
                                     onClick={handleSelectAll}
                                 >
-                                    <div className="chat-contact-avatar" style={isAllSelected ? { outline: "2px solid var(--c-primary, #07C160)", outlineOffset: "2px" } : undefined}>
+                                    <div className="chat-contact-avatar" style={isAllSelected ? { outline: "2px solid var(--c-icon-active, #07C160)", outlineOffset: "2px" } : undefined}>
                                         <span className="chat-contact-avatar-fallback">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                                                 <circle cx="12" cy="12" r="10" />
@@ -356,7 +356,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                                         className="chat-contact-item"
                                         onClick={() => handleToggleChar(c.characterId)}
                                     >
-                                        <div className="chat-contact-avatar" style={visibility[c.characterId] ? { outline: "2px solid var(--c-primary, #07C160)", outlineOffset: "2px" } : undefined}>
+                                        <div className="chat-contact-avatar" style={visibility[c.characterId] ? { outline: "2px solid var(--c-icon-active, #07C160)", outlineOffset: "2px" } : undefined}>
                                             {c.char!.avatar ? (
                                                 <img src={c.char!.avatar} alt="" />
                                             ) : (

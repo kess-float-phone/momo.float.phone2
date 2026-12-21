@@ -176,7 +176,7 @@ export function MemoryUsageSheet({ record, onClose }: { record: MemoryUsageRecor
             </div>
           </>
         ) : (
-          <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", color: gone ? "var(--c-text-sub)" : undefined }}>
+          <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", color: gone ? "var(--c-text)" : undefined }}>
             {entry ? entry.content : item.preview}
           </div>
         )}
@@ -202,7 +202,7 @@ export function MemoryUsageSheet({ record, onClose }: { record: MemoryUsageRecor
         )}
 
         {item.type === "cognition" && !gone && (
-          <div style={{ color: "var(--c-text-sub)", fontSize: "0.85em" }}>常駐認知請到記憶庫的「常駐認知」修改</div>
+          <div style={{ color: "var(--c-text)", fontSize: "0.85em" }}>常駐認知請到記憶庫的「常駐認知」修改</div>
         )}
 
         {error && <div role="alert" style={{ color: "var(--c-danger)", fontSize: "0.85em" }}>{error}</div>}
@@ -219,13 +219,13 @@ export function MemoryUsageSheet({ record, onClose }: { record: MemoryUsageRecor
           <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={onClose}><X size={18} /></button>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0 }}>
             <h3 className="modal-title">這次回覆用到的記憶</h3>
-            <span style={{ color: "var(--c-text-sub)", fontSize: "0.8em" }}>{formatTime(record.at)}</span>
+            <span style={{ color: "var(--c-text)", fontSize: "0.8em" }}>{formatTime(record.at)}</span>
           </div>
           <span style={{ width: 28 }} />
         </div>
         <div className="modal-body" data-ui="modal-body" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {record.items.length === 0
-            ? <div style={{ textAlign: "center", color: "var(--c-text-sub)", padding: 24 }}>這次回覆沒有用到記憶</div>
+            ? <div style={{ textAlign: "center", color: "var(--c-text)", padding: 24 }}>這次回覆沒有用到記憶</div>
             : record.items.map(renderItem)}
         </div>
       </div>

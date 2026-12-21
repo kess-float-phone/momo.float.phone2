@@ -250,7 +250,7 @@ main.app-root.account-gate-root {
   margin-top: 14px;
   padding: 10px 32px;
   border-radius: 10px;
-  border: 1px solid var(--c-line, #ddd2b8);
+  border: 1px solid var(--c-input-border, #ddd2b8);
   background: var(--c-card, #fff);
   color: var(--c-text-title, #3a342a);
   font-size: 14px;

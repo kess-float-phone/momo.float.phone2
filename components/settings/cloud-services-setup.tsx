@@ -448,7 +448,7 @@ export function CloudServicesSetup({ onConfigChanged }: { onConfigChanged?: () =
         <div className="flex items-center gap-3 rounded-[16px] bg-black/[0.03] px-3.5 py-3">
             <span
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm"
-                style={{ color: deployed ? "var(--c-success, #16a34a)" : "var(--c-text-sub, #999)" } as CSSProperties}
+                style={{ color: deployed ? "var(--c-success, #16a34a)" : "var(--c-text, #999)" } as CSSProperties}
             >
                 {icon}
             </span>

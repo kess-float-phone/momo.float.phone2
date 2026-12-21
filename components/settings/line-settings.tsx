@@ -188,7 +188,7 @@ export function LineSettings() {
         const s = getLineBotStatus(id);
         if (s.status === "running") return <Wifi size={14} className="text-green-500" />;
         if (s.status === "error") return <AlertCircle size={14} className="text-red-500" />;
-        return <WifiOff size={14} className="text-[var(--c-text-muted)]" />;
+        return <WifiOff size={14} className="text-[var(--c-icon)]" />;
     };
 
     const statusText = (id: string) => {

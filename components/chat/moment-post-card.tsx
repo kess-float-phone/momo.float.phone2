@@ -826,7 +826,7 @@ function MomentInlineBilingualText({
             {" "}
             <button
                 type="button"
-                className="feed-inline-translation-toggle chat-bilingual-toggle text-[var(--c-action-blue,#246bfd)] opacity-80"
+                className="feed-inline-translation-toggle chat-bilingual-toggle text-[var(--c-icon-active,#246bfd)] opacity-80"
                 onClick={(e) => {
                     e.stopPropagation();
                     setExpanded(v => !v);

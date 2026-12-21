@@ -1472,7 +1472,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px 20px;
-  background: var(--c-bg, #f5f5f7);
+  background: var(--c-page-body-bg, #f5f5f7);
   overflow-y: auto;
 }
 
@@ -1530,7 +1530,7 @@
   margin-top: 10px;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--c-text-body, rgba(20, 20, 25, 0.75));
+  color: var(--c-text, rgba(20, 20, 25, 0.75));
 }
 
 .custom-app-failure-errors {
@@ -1546,7 +1546,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
   line-height: 1.5;
-  color: var(--c-text-body, rgba(20, 20, 25, 0.8));
+  color: var(--c-text, rgba(20, 20, 25, 0.8));
   word-break: break-word;
 }
 
@@ -1580,10 +1580,10 @@
 
 .custom-app-failure-primary {
   color: #ffffff;
-  background: var(--c-accent, #2f6bff);
+  background: var(--c-icon-active, #2f6bff);
 }
 
 .custom-app-failure-secondary {
-  color: var(--c-text-body, rgba(20, 20, 25, 0.78));
+  color: var(--c-text, rgba(20, 20, 25, 0.78));
   background: rgba(120, 120, 130, 0.12);
 }

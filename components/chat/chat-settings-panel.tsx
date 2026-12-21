@@ -1108,10 +1108,10 @@ export function ChatSettingsPanel({
                                 <span className="menu-desc">我的頭像與對方頭像</span>
                             </div>
                             <div className="menu-right gap-1.5">
-                                <div className="h-7 w-7 overflow-hidden rounded-full bg-[var(--c-input)] ring-2 ring-[var(--c-card-bg)]">
+                                <div className="h-7 w-7 overflow-hidden rounded-full bg-[var(--c-input)] ring-2 ring-[var(--c-card)]">
                                     {effectiveUserAvatar ? <img src={effectiveUserAvatar} className="h-full w-full object-cover" alt="我的頭像" /> : <ChatFallbackAvatar />}
                                 </div>
-                                <div className="-ml-3 h-7 w-7 overflow-hidden rounded-full bg-[var(--c-input)] ring-2 ring-[var(--c-card-bg)]">
+                                <div className="-ml-3 h-7 w-7 overflow-hidden rounded-full bg-[var(--c-input)] ring-2 ring-[var(--c-card)]">
                                     {character?.avatar ? <img src={character.avatar} className="h-full w-full object-cover" alt="對方頭像" /> : <ChatFallbackAvatar />}
                                 </div>
                                 <ChevronRight size={16} />
@@ -2123,14 +2123,14 @@ export function ChatSettingsPanel({
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
-                            <button type="button" className="rounded-2xl bg-[var(--c-card-bg)] p-4 text-left shadow-sm" onClick={() => ownAvatarInputRef.current?.click()}>
+                            <button type="button" className="rounded-2xl bg-[var(--c-card)] p-4 text-left shadow-sm" onClick={() => ownAvatarInputRef.current?.click()}>
                                 <div className="mx-auto h-16 w-16 overflow-hidden rounded-full bg-[var(--c-input)]">
                                     {effectiveUserAvatar ? <img src={effectiveUserAvatar} className="h-full w-full object-cover" alt="我的頭像" /> : <ChatFallbackAvatar />}
                                 </div>
                                 <div className="mt-3 text-center ts-14 font-medium text-[var(--c-text-title)]">我的頭像</div>
                                 <div className="mt-1 text-center ts-11 opacity-50">從相簿更換</div>
                             </button>
-                            <button type="button" className="rounded-2xl bg-[var(--c-card-bg)] p-4 text-left shadow-sm" onClick={() => characterAvatarInputRef.current?.click()}>
+                            <button type="button" className="rounded-2xl bg-[var(--c-card)] p-4 text-left shadow-sm" onClick={() => characterAvatarInputRef.current?.click()}>
                                 <div className="mx-auto h-16 w-16 overflow-hidden rounded-full bg-[var(--c-input)]">
                                     {character?.avatar ? <img src={character.avatar} className="h-full w-full object-cover" alt="對方頭像" /> : <ChatFallbackAvatar />}
                                 </div>
@@ -2142,7 +2142,7 @@ export function ChatSettingsPanel({
                         {session.userAvatarOverride && (
                             <button type="button" className="mt-3 w-full rounded-xl py-2 ts-12 text-[var(--c-danger)]" onClick={() => { updateSession({ userAvatarOverride: "" }); setAvatarRevision(value => value + 1); }}>我的頭像恢復全域設定</button>
                         )}
-                        <div className="mt-2 flex items-center gap-2 rounded-xl bg-[var(--c-card-bg)] px-3 py-2">
+                        <div className="mt-2 flex items-center gap-2 rounded-xl bg-[var(--c-card)] px-3 py-2">
                             <div className="min-w-0 flex-1">
                                 <div className="ts-12 font-medium text-[var(--c-text-title)]">我更換頭像後希望對方做出反應</div>
                                 <div className="mt-0.5 ts-10 opacity-55">開啟後寫入短期記憶並立即通知對方</div>
