@@ -106,11 +106,9 @@ export function LocationCard({ settings, chars, update, flush }: {
 
       {loc.enabled && (
         <>
-          <div className="rw-preview rw-location-status">
-            {busy ? "定位中…" : describeResult(result, loc, settings.user.virtualName)}
-          </div>
-          <div>
-            <button type="button" className="rw-btn" disabled={busy} onClick={() => { flush(); void relocate(); }}>重新定位</button>
+          <div className="rw-row rw-location-status">
+            <span className="rw-preview rw-location-status-text">{busy ? "定位中…" : describeResult(result, loc, settings.user.virtualName)}</span>
+            <button type="button" className="rw-btn rw-btn-ghost" disabled={busy} onClick={() => { flush(); void relocate(); }}>重新定位</button>
           </div>
 
           <div className="rw-field">
@@ -147,7 +145,7 @@ export function LocationCard({ settings, chars, update, flush }: {
             )}
             {loc.zones.length < MAX_PRIVACY_ZONES && (
               <div>
-                <button type="button" className="rw-btn" disabled={busy} onClick={() => void addZoneHere()}>把現在的位置設為隱藏地點</button>
+                <button type="button" className="rw-btn rw-btn-block" disabled={busy} onClick={() => void addZoneHere()}>把現在的位置設為隱藏地點</button>
               </div>
             )}
             {zoneMsg && <p className="rw-hint">{zoneMsg}</p>}

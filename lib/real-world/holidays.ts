@@ -32,5 +32,6 @@ export function describeHolidayToday(city: string, timeZone: string | undefined,
   if (!iso) return "";
   const h = getTaiwanHoliday(iso);
   if (!h) return "";
-  return h.isMakeup ? `${h.periodName}補假` : h.name;
+  if (h.isMakeup) return `${h.periodName}補假`;
+  return h.isMain || h.name !== "連假" ? h.name : `${h.periodName}連假`;
 }

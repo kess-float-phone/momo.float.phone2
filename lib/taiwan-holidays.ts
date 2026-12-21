@@ -121,7 +121,8 @@ for (const period of TAIWAN_HOLIDAY_PERIODS) {
     const isMakeup = period.makeupDates.includes(iso);
     const dayName = period.dayNames?.[iso];
     holidayByDate.set(iso, {
-      name: dayName ?? (isMakeup ? "補假" : period.shortName),
+      // 只有節日當天顯示節名；連假裡的週末等其他日子顯示「連假」
+      name: dayName ?? (isMakeup ? "補假" : iso === period.mainDate ? period.shortName : "連假"),
       periodName: period.name,
       periodLabel: label,
       isMain: iso === period.mainDate,

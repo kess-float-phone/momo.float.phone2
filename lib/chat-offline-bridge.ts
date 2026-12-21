@@ -173,6 +173,17 @@ function storyScene(characterId: string | undefined): Scene | null {
   return { at, source: "劇情", group: scene.group, lines: scene.messages.map((m) => ({ role: m.role, text: storyProse(m) })) };
 }
 
+/** 最近一次見面場景（聊天線下或劇情）結束的時間；沒有回 0。此刻用來判斷最後一次互動是不是線下。 */
+export function lastOfflineSceneAt(sessionId: string, characterId?: string): number {
+  try {
+    const a = chatOfflineScene(sessionId);
+    const b = storyScene(characterId);
+    return Math.max(a?.at ?? 0, b?.at ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
 /** 回傳要附在最新訊息附近的系統段落（0～2 段）。
  *  只取這個角色「最近一次」使用者也在場的見面場景（聊天線下或劇情 App，誰新用誰），同一段不重複注入。 */
 export function buildOfflineBridgeMessages(input: OfflineBridgeInput): string[] {
