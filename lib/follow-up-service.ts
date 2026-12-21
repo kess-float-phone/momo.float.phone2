@@ -35,6 +35,7 @@ import type { ParsedMessagePart } from "./rich-message-parser";
 import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status-region";
 import { isKnownStickerLabel } from "./sticker-data";
 import { loadCharacters } from "./character-storage";
+import { getPresence } from "./char-presence";
 import { bgSetInterval, bgSetTimeout } from "./bg-timer";
 import { dispatchChatMessageNotice } from "./chat-notification-events";
 import { settleShoppingPaymentRequest } from "./shopping-payment-request";
@@ -166,6 +167,18 @@ export function stopFollowUpService() {
     }
 }
 
+/** 他現在睡覺或在繁忙行程（日程標繁忙、作息睡眠，與此刻面板、延後回覆同一套判斷）就不追發。 */
+function presenceBlocksFollowUp(sessionId: string): boolean {
+    try {
+        const session = loadChatSessions().find(s => s.id === sessionId);
+        if (!session || session.isGroup) return false;
+        const p = getPresence(session.contactId);
+        return !!p && (p.status === "sleep" || p.status === "dnd");
+    } catch {
+        return false;
+    }
+}
+
 /** Schedule a follow-up for a session (called by ChatRoom after AI replies).
  *  Purely anxiety-driven: no anxiety field or below threshold → no follow-up. */
 export function scheduleFollowUp(sessionId: string, count: number, stateValues?: StateValue[]) {
@@ -188,6 +201,14 @@ export function scheduleFollowUp(sessionId: string, count: number, stateValues?:
 
     if (anxietyEntry.value < config.anxietyThreshold) {
         console.log(`[FollowUp] Anxiety ${anxietyEntry.value} < threshold ${config.anxietyThreshold}, not scheduling.`);
+        clearFollowUpSchedule(sessionId);
+        cancelFollowUpBailout(sessionId);
+        return;
+    }
+
+    // 他在睡覺或行程標「繁忙」（沒辦法看手機）：不追發，焦慮也一樣
+    if (presenceBlocksFollowUp(sessionId)) {
+        console.log(`[FollowUp] Character asleep or busy (dnd), not scheduling.`);
         clearFollowUpSchedule(sessionId);
         cancelFollowUpBailout(sessionId);
         return;
@@ -433,6 +454,11 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
         const sessions = loadChatSessions();
         const session = sessions.find(s => s.id === sched.sessionId);
         if (!session) return;
+        // 排定後他睡著或進了繁忙行程：這次不追發
+        if (presenceBlocksFollowUp(session.id)) {
+            cancelFollowUpBailout(session.id);
+            return;
+        }
 
         const latestMessages = loadChatMessages(session.id);
 

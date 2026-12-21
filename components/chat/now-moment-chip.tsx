@@ -4,7 +4,8 @@
 // 只讀快取，點開才請求，不寫進聊天或記憶。本體角色只看心情。
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Clock } from "lucide-react";
-import { canShowNow, getNowMoment, isNowMoodOnly, type NowResult } from "@/lib/now-moment";
+import { canShowNow, formatStateValues, getLatestStateValues, getNowMoment, isNowMoodOnly, type NowResult } from "@/lib/now-moment";
+import { getMoodState, moodBaselineLabel } from "@/lib/mood-tracker";
 import { getPresence, sleptForLabel, type Presence } from "@/lib/char-presence";
 import { REPLY_HOLD_EVENT } from "@/lib/reply-hold";
 import { useVisibleInterval } from "@/lib/use-visible-timer";
@@ -40,6 +41,14 @@ export function NowMomentChip({ characterId, characterName }: { characterId: str
   const [result, setResult] = useState<NowResult | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const presence = usePresence(characterId, open && !moodOnly);
+  // 內心獨白卡片上的狀態值（同一份），心情評估開著時附上心情基調
+  const stateText = useMemo(() => {
+    if (!open) return "";
+    const values = formatStateValues(getLatestStateValues(characterId), "・");
+    const mood = getMoodState(characterId);
+    const base = mood.enabled && mood.updatedAt ? `心情基調 ${moodBaselineLabel(mood.baseline)}` : "";
+    return [values, base].filter(Boolean).join("・");
+  }, [open, characterId, result]);
 
   const load = async (force: boolean) => {
     setLoading(true);
@@ -111,6 +120,12 @@ export function NowMomentChip({ characterId, characterName }: { characterId: str
                 <span className="chat-now-key">心情</span>
                 <span className="chat-now-val">{loading && !result ? "…" : result?.mood || "看不出來"}</span>
               </div>
+              {stateText && (
+                <div className="chat-now-row chat-now-state">
+                  <span className="chat-now-key">狀態值</span>
+                  <span className="chat-now-val">{stateText}</span>
+                </div>
+              )}
 
               {!moodOnly && presence && (
                 <div className="chat-now-schedule">
