@@ -79,7 +79,7 @@ import { getActiveAppTags } from "./content-tag-utils";
 import { isNeteaseConfigured, getUserPlaylists, getPlaylistTracks, checkLoginStatus, loadMusicApiConfig } from "./music-service";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
 import { buildRealWorldPromptBlock, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
-import { buildPersonaAnchor } from "./persona-anchor";
+import { buildPersonaAnchor, countRecentApologies } from "./persona-anchor";
 import { buildToneSamplesBlock } from "./real-world/tone-samples";
 import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
@@ -88,7 +88,7 @@ import { buildOfflineBridgeMessages, offlineNoMeeting } from "./chat-offline-bri
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
 import { buildCareLines, buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
-import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints } from "./char-routine";
+import { buildRoutineNowLines, isChatHeated, loadCharRoutine, loadScheduleHints } from "./char-routine";
 import { getWakeStatusLine } from "./reply-hold";
 
 /** 剛被叫醒／剛醒的狀態取代作息算出的「狀態：」那行（被延後的訊息現在才回，作息當下可能已經是空閒）。 */
@@ -2155,6 +2155,7 @@ export async function buildChatPromptMessages(
                     userName: userIdentity?.name?.trim() || "對方",
                     aiSelf,
                     aiSelfModel: aiSelf ? resolveAiSelfModelName(character.id) : undefined,
+                    conflict: isChatHeated(historyForPrompt) || countRecentApologies(historyForPrompt) >= 2,
                 }),
             });
         } catch { /* 提醒失敗不影響回覆 */ }

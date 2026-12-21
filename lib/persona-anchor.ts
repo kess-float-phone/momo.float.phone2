@@ -54,7 +54,25 @@ function worldLine(characterId: string): string {
     }
 }
 
-export function buildPersonaAnchor(input: { character: Character; userName: string; aiSelf: boolean; aiSelfModel?: string }): string {
+/** 吵架、對方在氣頭上，或他最近一直在認錯時才加：照人設反應，不連發道歉、不附和、不說空話。 */
+export const CONFLICT_ANCHOR_LINE = "現在在吵架或對方在氣頭上：照你的人設反應——可能堅持自己的看法、講道理、冷下來、嘴硬，或真心道歉；要道歉就只說一次、講清楚自己哪裡錯，不要連發認錯，不要一味附和（例如「你說得一點都沒錯」「我確實過分」一句接一句），不要卑微討好，也不要說「我就在這裡」「有氣就全發出來」這類空話。";
+
+const APOLOGY_RE = /對不起|抱歉|我錯了|是我不好|我的錯|我確實|你說得對|說得沒錯|一點都沒錯|都是我/;
+
+/** 最近 8 則裡他有幾則在認錯或附和。 */
+export function countRecentApologies(history: Array<{ role: string; content?: string }>): number {
+    let n = 0;
+    let seen = 0;
+    for (let i = history.length - 1; i >= 0 && seen < 8; i -= 1) {
+        const m = history[i];
+        if (m.role !== "user" && m.role !== "assistant") continue;
+        seen += 1;
+        if (m.role === "assistant" && typeof m.content === "string" && APOLOGY_RE.test(m.content)) n += 1;
+    }
+    return n;
+}
+
+export function buildPersonaAnchor(input: { character: Character; userName: string; aiSelf: boolean; aiSelfModel?: string; conflict?: boolean }): string {
     const { character, userName, aiSelf } = input;
     const lines: string[] = [];
     if (aiSelf) {
@@ -73,6 +91,7 @@ export function buildPersonaAnchor(input: { character: Character; userName: stri
         const meet = describeMeetMode(getMeetMode(character.id));
         if (meet) lines.push(`見面：${meet}`);
     }
+    if (input.conflict) lines.push(CONFLICT_ANCHOR_LINE);
     lines.push("回到你自己，照你的人設回應。");
     return `【回話前的提醒】\n${lines.join("\n")}`;
 }
