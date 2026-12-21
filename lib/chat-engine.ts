@@ -81,6 +81,7 @@ import { buildToneSamplesBlock } from "./real-world/tone-samples";
 import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
+import { buildOfflineBridgeMessages } from "./chat-offline-bridge";
 import { buildCareLines, buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
 import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints } from "./char-routine";
 import { resolveCharacterEra } from "./real-world/era";
@@ -2093,6 +2094,18 @@ export async function buildChatPromptMessages(
                 if (carry) llmMessages.push({ role: "system", content: carry });
             }
         } catch { /* 活人感段落失敗不影響回覆 */ }
+        // 線上線下互通：帶上最近一次線下的正文片段，切回聊天的第一輪加提示
+        try {
+            const noMeeting = aiSelf || loadRealWorldSettings().characters[character.id]?.worldView === "same_far";
+            for (const text of buildOfflineBridgeMessages({
+                sessionId: session.id,
+                history: historyForPrompt,
+                now,
+                userName: userIdentity?.name?.trim() || "對方",
+                charName: character.name,
+                noMeeting,
+            })) llmMessages.push({ role: "system", content: text });
+        } catch { /* 線下銜接失敗不影響回覆 */ }
     }
     if (avatarChangeIntent) {
         llmMessages.push({
