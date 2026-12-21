@@ -1488,9 +1488,15 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         const firstVisibleIndex = firstVisibleId
             ? allMsgs.findIndex(msg => msg.id === firstVisibleId)
             : -1;
-        const startIndex = firstVisibleIndex >= 0
+        let startIndex = firstVisibleIndex >= 0
             ? firstVisibleIndex
             : Math.max(0, allMsgs.length - currentVisibleCount);
+        // 停在底部時視窗不再無限變大：以前視窗固定從第一則可見訊息起算，
+        // 一直聊下去畫面上的泡泡只增不減。超過「初始量＋一次載入量」就收回最近的初始量；
+        // 使用者往上翻看歷史時不收，往上捲照舊可以再載入。
+        if (isNearBottomRef.current && allMsgs.length - startIndex > INITIAL_LOAD + LOAD_MORE_COUNT) {
+            startIndex = allMsgs.length - INITIAL_LOAD;
+        }
 
         return {
             nextMessages: allMsgs.slice(startIndex),
@@ -4367,6 +4373,33 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         }
     };
 
+    // 泡泡回呼保持同一個參照：MessageBubble 有 memo，以前每次渲染都傳新的箭頭函式，
+    // 串流時每一幀都讓畫面上所有泡泡重畫，聊得越久越卡。這裡用 ref 拿最新的處理函式。
+    const bubbleHandlersRef = useRef({ handleMusicCardPlay, handleMeetingInviteAction, sessionId: session.id });
+    bubbleHandlersRef.current = { handleMusicCardPlay, handleMeetingInviteAction, sessionId: session.id };
+    const handleBubbleUpdate = useCallback((updated: ChatMessage) => {
+        setMessages(prev => prev.map(m => m.id === updated.id ? updated : m));
+    }, []);
+    const handleBubbleSystemMessage = useCallback((text: string) => {
+        const sysMsg = pushChatMessage({
+            sessionId: bubbleHandlersRef.current.sessionId,
+            role: "system",
+            content: text,
+        });
+        setMessages(prev => [...prev, sysMsg]);
+    }, []);
+    const handleBubbleMusicPlay = useCallback(
+        (title: string, artist?: string) => bubbleHandlersRef.current.handleMusicCardPlay(title, artist),
+        [],
+    );
+    const handleBubbleMeetingInvite = useCallback(
+        (invite: ChatMessage, action: "accept" | "decline") => bubbleHandlersRef.current.handleMeetingInviteAction(invite, action),
+        [],
+    );
+    const handleBubbleActionSelect = useCallback((text: string) => {
+        chatTextInputRef.current?.appendText(text);
+    }, []);
+
     // 線下 XML 構造與提示詞檢視器共用 lib/offline-prompt-builder（社群 #108），
     // 保證「預覽 = 真實發出的提示詞」；此處僅包一層穩定引用。
     // 自定義狀態列：custom 生效時新訊息蓋戳，摺疊區改走使用者渲染程式碼；舊訊息按原生渲染
@@ -6442,18 +6475,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                                 groupSize={session.isGroup ? (session.participantIds?.length || 0) + (session.isSpectator ? 0 : 1) : undefined}
                                                 onShowDetail={setMediaDetailMsg}
                                                 characterId={msg.senderCharacterId || session.contactId}
-                                                onUpdate={(updated) => setMessages(prev => prev.map(m => m.id === updated.id ? updated : m))}
-                                                onSystemMessage={(text) => {
-                                                    const sysMsg = pushChatMessage({
-                                                        sessionId: session.id,
-                                                        role: "system",
-                                                        content: text,
-                                                    });
-                                                    setMessages(prev => [...prev, sysMsg]);
-                                                }}
-                                                onMusicPlay={handleMusicCardPlay}
-                                                onActionSelect={(text) => chatTextInputRef.current?.appendText(text)}
-                                                onMeetingInviteAction={handleMeetingInviteAction}
+                                                onUpdate={handleBubbleUpdate}
+                                                onSystemMessage={handleBubbleSystemMessage}
+                                                onMusicPlay={handleBubbleMusicPlay}
+                                                onActionSelect={handleBubbleActionSelect}
+                                                onMeetingInviteAction={handleBubbleMeetingInvite}
                                                 defaultTranslationExpanded={session.collapseBilingualTranslation !== false ? false : true}
                                             />
                                             <span className={`chat-msg-time-line chat-msg-time-${msg.role}`}>
