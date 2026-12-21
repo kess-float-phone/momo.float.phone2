@@ -54,6 +54,8 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "float_future_letters_v1",
           "float_invites_v1",
           "float_invite_prefs_v1",
+          "float_peek_prefs_v1",
+          "float_peek_history_v1",
           "float_focus_session_v1",
           "float_focus_history_v1",
           "float_ledger_v1",
