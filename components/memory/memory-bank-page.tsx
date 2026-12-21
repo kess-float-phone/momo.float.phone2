@@ -8,7 +8,7 @@ import { Toggle } from "@/components/ui/form";
 import { loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
 import type { MemoryEntry, MemoryConfig } from "@/lib/memory-types";
-import { DEFAULT_CORE_MEMORY_PROMPT, DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES, memoryCategoryLabel, isMemoryCategory, type MemoryCategory } from "@/lib/memory-types";
+import { DEFAULT_CORE_MEMORY_PROMPT, DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES, memoryCategoryLabel, isMemoryCategory, isShortTermSourceAllowed, type MemoryCategory } from "@/lib/memory-types";
 import { selectActiveCoreEntries, coreVersionOf } from "@/lib/core-memory-versions";
 import { MemoryCognitionPanel } from "./memory-cognition-panel";
 import {
@@ -93,6 +93,9 @@ const MEMORY_SOURCE_OPTIONS: Array<{ key: MemorySourceKey; label: string }> = [
     { key: "vn", label: "漫卷" },
     { key: "adventure", label: "地圖冒險" },
     { key: "custom_app", label: "自定義應用" },
+    { key: "threads", label: "脆" },
+    { key: "dwelling", label: "棲所" },
+    { key: "music", label: "音樂播放" },
 ];
 
 type MemoryEditorState = {
@@ -281,7 +284,7 @@ export function MemoryBankPage({
     const [categoryFilter, setCategoryFilter] = useState<MemoryCategory | "all" | "none">("all");
 
     const disabledSourceCount = MEMORY_SOURCE_OPTIONS
-        .filter(source => (config.shortTermAllowedSources ?? {})[source.key] === false).length;
+        .filter(source => !isShortTermSourceAllowed(config.shortTermAllowedSources, source.key)).length;
 
     // Resolve selected character object from ID
     const selectedChar = selectedCharId
@@ -1247,7 +1250,7 @@ export function MemoryBankPage({
                                 <div className="memory-source-chips" style={{ "--chip-accent": BINDING_ACCENTS.memory } as CSSProperties}>
                                     {MEMORY_SOURCE_OPTIONS.map(source => {
                                         const allowed = config.shortTermAllowedSources ?? {};
-                                        const isChecked = allowed[source.key] !== false;
+                                        const isChecked = isShortTermSourceAllowed(allowed, source.key);
                                         return (
                                             <button
                                                 key={source.key}

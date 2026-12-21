@@ -9,7 +9,8 @@ import { loadMomentPosts, loadMomentComments } from "./moments-storage";
 import { loadCharacters } from "./character-storage";
 import { resolveUserIdentity } from "./settings-storage";
 import { loadMemoryConfig } from "./memory-storage";
-import type { MemoryConfig } from "./memory-types";
+import { isShortTermSourceAllowed, type MemoryConfig } from "./memory-types";
+import { loadCrossAppItems, type CrossAppSource } from "./cross-app-timeline";
 import { estimateTokens } from "./token-counter";
 import { loadStoryProjectionEntries } from "./story-storage";
 import { buildTwoLevelMomentThreads } from "./moments-comment-threading";
@@ -51,7 +52,7 @@ function formatPhotoDirectiveForPrompt(msg: ChatMessage): string {
 
 export type NativeTimelineEntry = {
     id: string;
-    sourceApp: "chat" | "moments" | "story" | "vn" | "map" | "game" | "diary" | "xiaohongshu" | "interview_magazine" | "cocreate" | "checkphone" | "custom_app";
+    sourceApp: "chat" | "moments" | "story" | "vn" | "map" | "game" | "diary" | "xiaohongshu" | "interview_magazine" | "cocreate" | "checkphone" | "custom_app" | "threads" | "music" | "dwelling";
     sourceDetail?: "direct" | "group" | "system" | "story" | "chat_offline" | "game" | "diary_entry" | "notewall" | "xiaohongshu" | "black_market_theater" | "interview_issue" | "interview_shared_issue" | "cocreate_project" | "checkphone" | "custom_app_event"; // chat sub-type: 1:1 vs group chat vs system note
     authorType?: "user" | "character" | "npc"; // who authored this entry
     postAuthorType?: "user" | "character"; // for moments: who owns the parent post
@@ -167,6 +168,8 @@ export function loadNativeTimeline(
         excludeOfflineSessionId?: string;
         timeAware?: boolean;
         promptTimestampOptions?: PromptTimestampOptions;
+        /** 跨 App 時間軸（脆／音樂／棲所）：只有短期上下文組裝會傳入，長期總結不帶。 */
+        crossAppSources?: Partial<Record<CrossAppSource, boolean>>;
     }
 ): NativeTimelineEntry[] {
     const entries: NativeTimelineEntry[] = [];
@@ -789,13 +792,31 @@ export function loadNativeTimeline(
         });
     }
 
+    // ── Cross-app timeline（脆／音樂／棲所）：每來源 ≤5 筆、近 3 天，讀 kv／記憶體快取 ──
+    if (options?.crossAppSources) {
+        const crossItems = loadCrossAppItems(characterId, {
+            userName,
+            enabled: options.crossAppSources,
+            afterTimestamp: options.afterTimestamp,
+        });
+        for (const item of crossItems) {
+            entries.push({
+                id: item.id,
+                sourceApp: item.source,
+                authorType: item.source === "threads" && item.id.startsWith("threads_reply_") ? "character" : "user",
+                timestamp: item.timestamp,
+                content: `${formatPromptEventLabel(item.label, item.timestamp, timeAware, timestampOptions)} ${item.summary}`,
+            });
+        }
+    }
+
     // Sort by timestamp ascending
     entries.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
     return entries;
 }
 
 // Fixed order — lower = further from LLM output (appears higher in prompt)
-const FEATURE_ORDER: Record<string, number> = { map: 0, game: 0.5, moments: 1, xiaohongshu: 1.5, checkphone: 1.7, story: 2, vn: 2, theater: 2.2, interview: 2.35, cocreate: 2.4, diary_entry: 2.45, notewall: 2.5, custom_app: 2.6, group_chat: 3, chat: 4 };
+const FEATURE_ORDER: Record<string, number> = { map: 0, game: 0.5, moments: 1, xiaohongshu: 1.5, checkphone: 1.7, story: 2, vn: 2, theater: 2.2, interview: 2.35, cocreate: 2.4, diary_entry: 2.45, notewall: 2.5, custom_app: 2.6, cross_app: 2.7, group_chat: 3, chat: 4 };
 // Map appId → XML tag name for the "current feature" wrapper
 const FEATURE_TAG: Record<string, string> = {
     chat: "recent_chat",
@@ -907,7 +928,7 @@ export function filterTimelineByAllowedSources(
         if (source === "story") return rules.story !== false;
         if (source === "vn") return rules.vn !== false;
         if (source === "map") return rules.adventure !== false;
-        return (rules as Record<string, boolean | undefined>)[source] !== false;
+        return isShortTermSourceAllowed(rules, source);
     });
 }
 
@@ -943,6 +964,8 @@ export function prepareShortTermContext(
     unifiedRecentItems: UnifiedRecentItem[];
 } {
     const timeAware = resolvePromptTimeAware(options?.timeAware);
+    const memConfig = loadMemoryConfig();
+    const allowedRules = memConfig.shortTermAllowedSources;
     let timeline = loadNativeTimeline(characterId, {
         userName: options?.userName,
         appId: appId as import("./settings-types").ContentAppId,
@@ -950,9 +973,14 @@ export function prepareShortTermContext(
         afterTimestamp: options?.afterTimestamp,
         timeAware,
         promptTimestampOptions: options?.promptTimestampOptions,
+        // 關掉的來源連讀取都跳過
+        crossAppSources: {
+            threads: isShortTermSourceAllowed(allowedRules, "threads"),
+            music: isShortTermSourceAllowed(allowedRules, "music"),
+            dwelling: isShortTermSourceAllowed(allowedRules, "dwelling"),
+        },
     });
 
-    const memConfig = loadMemoryConfig();
     timeline = filterTimelineByAllowedSources(timeline, memConfig.shortTermAllowedSources);
 
     // Activation context: full timeline for keyword matching (not truncated)
@@ -1042,6 +1070,12 @@ export function prepareShortTermContext(
     const customAppEntries = timeline.filter(e => e.sourceApp === "custom_app");
     if (customAppEntries.length > 0) {
         raw.push({ tag: "recent_custom_app", order: FEATURE_ORDER.custom_app, entries: customAppEntries });
+    }
+
+    // 跨 App 時間軸（脆／音樂／棲所）：合為同一區塊，內容照時間序、各行帶來源標籤
+    const crossAppEntries = timeline.filter(e => e.sourceApp === "threads" || e.sourceApp === "music" || e.sourceApp === "dwelling");
+    if (crossAppEntries.length > 0) {
+        raw.push({ tag: "recent_cross_app", order: FEATURE_ORDER.cross_app, entries: crossAppEntries });
     }
 
     const groupChatEntries = timeline.filter(e =>
