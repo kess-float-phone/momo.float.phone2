@@ -279,6 +279,19 @@ export async function getNeteaseLyrics(songId: number): Promise<string> {
     }
 }
 
+/** 同一個 /lyric 端點，連翻譯歌詞（tlyric）一併取回 */
+export async function getNeteaseLyricsWithTranslation(songId: number): Promise<{ lyrics: string; tlyric: string }> {
+    const base = neteaseBase();
+    if (!base) return { lyrics: "", tlyric: "" };
+    try {
+        const resp = await fetch(withNeteaseParams(`${base}/lyric?id=${songId}`));
+        const data = await resp.json();
+        return { lyrics: data?.lrc?.lyric || "", tlyric: data?.tlyric?.lyric || "" };
+    } catch {
+        return { lyrics: "", tlyric: "" };
+    }
+}
+
 /** Get song detail (cover, artist ids, etc.) */
 export async function getNeteaseSongDetail(songId: number): Promise<{ coverUrl?: string; name?: string; artists?: string; artistList?: { id: number; name: string }[]; album?: string } | null> {
     const base = neteaseBase();

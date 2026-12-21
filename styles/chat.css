@@ -7664,3 +7664,23 @@ html.chat-active {
 .chat-app .chat-room-wrapper .page-header::after {
   content: none !important;
 }
+
+/* ── 一起聽中標籤與面板 ── */
+.chat-listen-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: calc(11px*var(--app-text-scale,1));
+  line-height: 1.4;
+  color: var(--c-icon-active);
+  border: 1px solid currentColor;
+  background: transparent;
+  white-space: nowrap;
+}
+.chat-listen-song { font-size: calc(14px*var(--app-text-scale,1)); color: var(--c-text); text-align: center; margin: 4px 0; }
+.chat-listen-lyric { font-size: calc(16px*var(--app-text-scale,1)); color: var(--c-icon-active); text-align: center; margin: 8px 0 2px; }
+.chat-listen-trans { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); text-align: center; margin: 0 0 4px; }
+.chat-listen-actions { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+.chat-listen-btn { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--c-icon); color: var(--c-text); background: transparent; font-size: calc(13px*var(--app-text-scale,1)); }
