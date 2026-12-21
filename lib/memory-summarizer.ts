@@ -3,7 +3,8 @@
 // Trigger: every N events (configurable). Short-term events are NOT deleted after summarization.
 
 import type { MemoryEntry } from "./memory-types";
-import { DEFAULT_SUMMARIZATION_PROMPT } from "./memory-types";
+import { DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES } from "./memory-types";
+import { findDuplicate, parseSummaryItems } from "./memory-scoring";
 import {
     loadMemoryConfig,
     loadMemoryEntries,
@@ -20,6 +21,12 @@ import { loadNativeTimeline, formatTimelineForSummarization, filterTimelineByAll
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
 import { simpleLLMCall } from "./api-helpers";
 import { maybeRunCoreMemoryPipeline } from "./core-memory-builder";
+
+/** 使用者手動新增或改過的記憶，自動清理時不刪。 */
+function isUserMemory(entry: MemoryEntry): boolean {
+    const origin = String(entry.metadata?.origin ?? "");
+    return origin === "user_manual" || origin === "user_edited" || entry.id.includes("_manual_");
+}
 
 /** Per-character lock to prevent concurrent summarization. */
 const summarizingSet = new Set<string>();
@@ -99,7 +106,10 @@ export async function runSummarizationPipeline(
         .replace(/\{\{char\}\}/gi, characterName)
         .replace(/\{\{earliest\}\}/gi, earliest)
         .replace(/\{\{latest\}\}/gi, latest)
-        .replace(/\{\{events\}\}/gi, eventsText);
+        .replace(/\{\{events\}\}/gi, eventsText)
+        .replace(/\{\{categories\}\}/gi, MEMORY_CATEGORIES.map(item => `${item.id}（${item.label}）`).join("、"));
+    // 提示詞要求 JSON 時拆成多條；使用者自訂的舊式提示詞照舊存成一段。
+    const itemMode = /json/i.test(promptTemplate);
 
     // Call LLM for summarization — compatible with all providers
     // label 用於在「底層呼叫大模型日誌」中標識這是記憶總結呼叫
@@ -118,17 +128,18 @@ export async function runSummarizationPipeline(
         return { success: false, error: "記憶總結結果疑似被截斷，已取消入庫，請稍後重試或提高模型輸出上限" };
     }
 
-    const summary = result.content;
-
-    // Generate embedding for the summary (only if vector recall is enabled)
-    let embedding: number[] | undefined;
-    const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
-    if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig)) {
-        try {
-            const emb = await generateEmbedding(summary, embeddingApiConfig);
-            if (emb) embedding = emb;
-        } catch { /* ignore */ }
+    const items = itemMode
+        ? parseSummaryItems(result.content)
+        : [{ content: result.content.trim(), importance: 0.8, category: undefined, tags: [] as string[] }];
+    if (!items) {
+        return { success: false, error: "記憶總結結果無法解析，已取消入庫，請稍後重試" };
     }
+    if (items.length === 0) {
+        return { success: false, error: "記憶總結沒有產生任何記憶，已取消入庫" };
+    }
+
+    const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
+    const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
 
     // Determine sourceApp: use the most common source among summarized entries
     const sourceCounts = new Map<string, number>();
@@ -146,40 +157,70 @@ export async function runSummarizationPipeline(
             .filter((sessionId): sessionId is string => Boolean(sessionId)),
     ));
 
-    // Save as long-term memory
+    // 先算好每條的向量，全部準備完才寫入，避免寫到一半。
+    const existingLongTerm = (await loadMemoryEntries(characterId)).filter(entry => entry.type === "long_term");
     const now = new Date().toISOString();
-    const longTermEntry: MemoryEntry = {
-        id: `mem_lt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        characterId,
-        sourceApp: dominantSource as MemoryEntry["sourceApp"],
-        type: "long_term",
-        content: summary,
-        embedding,
-        importance: 0.8,
-        createdAt: now,
-        updatedAt: now,
-        metadata: {
-            summarizedEvents: allEntries.length,
-            timeSpan: `${earliest} ~ ${latest}`,
-            sourceSessionIds,
-        },
-    };
-    await saveMemoryEntry(longTermEntry);
+    const batchId = `mem_batch_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const toSave: MemoryEntry[] = [];
+    const touched = new Map<string, MemoryEntry>();
+    for (const [index, item] of items.entries()) {
+        let embedding: number[] | undefined;
+        if (canEmbed) {
+            try {
+                embedding = (await generateEmbedding(item.content, embeddingApiConfig!)) ?? undefined;
+            } catch { /* ignore */ }
+        }
+        // 和既有記憶重複：不新增，只把舊的那條的重要度與標籤補上。
+        const dupExisting = findDuplicate({ content: item.content, embedding }, existingLongTerm);
+        if (dupExisting >= 0) {
+            const base = touched.get(existingLongTerm[dupExisting].id) ?? existingLongTerm[dupExisting];
+            touched.set(base.id, {
+                ...base,
+                importance: Math.max(base.importance, item.importance),
+                category: base.category ?? item.category,
+                tags: Array.from(new Set([...(base.tags ?? []), ...item.tags])).slice(0, 8),
+                updatedAt: now,
+            });
+            continue;
+        }
+        if (findDuplicate({ content: item.content, embedding }, toSave) >= 0) continue;
+        toSave.push({
+            id: `mem_lt_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 8)}`,
+            characterId,
+            sourceApp: dominantSource as MemoryEntry["sourceApp"],
+            type: "long_term",
+            content: item.content,
+            embedding,
+            importance: item.importance,
+            ...(item.category ? { category: item.category } : {}),
+            ...(item.tags.length ? { tags: item.tags } : {}),
+            createdAt: now,
+            updatedAt: now,
+            metadata: {
+                summarizedEvents: allEntries.length,
+                timeSpan: `${earliest} ~ ${latest}`,
+                sourceSessionIds,
+                batchId,
+            },
+        });
+    }
+    for (const entry of [...toSave, ...touched.values()]) await saveMemoryEntry(entry);
 
     // Update last summarized timestamp + reset counter
     setLastSummarizedTimestamp(characterId, latest);
     resetEventCounter(characterId);
 
-    // Enforce long-term limit
-    const allLongTerm = await loadMemoryEntries(characterId);
+    // 長期記憶上限：只算長期記憶，從最舊的自動記憶刪起；核心、常駐認知與手動新增的不受影響。
+    const allLongTerm = (await loadMemoryEntries(characterId)).filter(entry => entry.type === "long_term");
     if (allLongTerm.length > config.maxLongTermEntries) {
-        const excess = allLongTerm.slice(0, allLongTerm.length - config.maxLongTermEntries);
+        const removable = allLongTerm.filter(entry => !isUserMemory(entry));
+        const excess = removable.slice(0, allLongTerm.length - config.maxLongTermEntries);
         await deleteMemoryEntries(excess.map(e => e.id));
     }
 
     incrementCoreMemoryCounter(characterId);
     await maybeRunCoreMemoryPipeline(characterId, characterName);
 
-    console.log(`[MemorySummarizer] Summarized ${allEntries.length} entries → 1 long-term memory`);
+    console.log(`[MemorySummarizer] Summarized ${allEntries.length} entries → ${toSave.length} new, ${touched.size} merged`);
     return { success: true };
 }

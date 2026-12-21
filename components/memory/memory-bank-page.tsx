@@ -8,7 +8,9 @@ import { Toggle } from "@/components/ui/form";
 import { loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
 import type { MemoryEntry, MemoryConfig } from "@/lib/memory-types";
-import { DEFAULT_CORE_MEMORY_PROMPT, DEFAULT_SUMMARIZATION_PROMPT } from "@/lib/memory-types";
+import { DEFAULT_CORE_MEMORY_PROMPT, DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES, memoryCategoryLabel, isMemoryCategory, type MemoryCategory } from "@/lib/memory-types";
+import { selectActiveCoreEntries, coreVersionOf } from "@/lib/core-memory-versions";
+import { MemoryCognitionPanel } from "./memory-cognition-panel";
 import {
     loadMemoryConfig,
     saveMemoryConfig,
@@ -30,7 +32,7 @@ import { generateEmbedding, resolveEmbeddingModel } from "@/lib/memory-embedding
 import { BINDING_ACCENTS } from "@/lib/ui-accent-colors";
 
 type MemoryView = "list" | "detail" | "settings";
-type MemoryTab = "short" | "shared" | "core" | "long";
+type MemoryTab = "short" | "shared" | "core" | "long" | "cognition";
 type MemoryBudgetKey = "shortTermTokenBudget" | "coreMemoryTokenBudget" | "longTermTokenBudget";
 
 const MEMORY_TOKEN_BUDGET_MAX = 100000;
@@ -96,7 +98,55 @@ type MemoryEditorState = {
     type: MemoryEntry["type"];
     entry?: MemoryEntry;
     content: string;
+    importanceLevel: number;
+    category: MemoryCategory | "";
+    tagsText: string;
 };
+
+const MEMORY_TAG_LIMIT = 5;
+
+/** 重要度 0–1 對應 1–5 級 */
+function importanceToLevel(importance: number | undefined): number {
+    const value = typeof importance === "number" && Number.isFinite(importance) ? importance : 0.5;
+    return Math.min(5, Math.max(1, Math.round(value * 4) + 1));
+}
+
+function parseTagsText(text: string): string[] {
+    const tags: string[] = [];
+    for (const raw of text.split(/[,，、]/)) {
+        const tag = raw.trim();
+        if (tag && !tags.includes(tag)) tags.push(tag);
+        if (tags.length >= MEMORY_TAG_LIMIT) break;
+    }
+    return tags;
+}
+
+const MEMORY_SOURCE_LABELS: Record<string, string> = {
+    ...Object.fromEntries(MEMORY_SOURCE_OPTIONS.map(option => [option.key, option.label])),
+    chat: "私聊",
+    group_chat: "群聊",
+};
+
+function memorySourceLabel(entry: MemoryEntry): string {
+    return MEMORY_SOURCE_LABELS[entry.sourceApp] ?? String(entry.sourceApp ?? "");
+}
+
+function formatShortDate(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    return `${date.getMonth() + 1}/${date.getDate()}`;
+}
+
+function memoryDateRange(entry: MemoryEntry): string {
+    const span = entry.metadata?.timeSpan;
+    if (typeof span === "string" && span.trim()) {
+        const [from, to] = span.split("~").map(part => part.trim());
+        const start = formatShortDate(from);
+        const end = to ? formatShortDate(to) : start;
+        if (start) return start === end || !end ? start : `${start}–${end}`;
+    }
+    return formatShortDate(entry.createdAt);
+}
 
 const memorySettingsIconStyle = (color: string): CSSProperties => ({
     "--icon-color": color,
@@ -218,6 +268,7 @@ export function MemoryBankPage({
     const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
     const [activeTimelineTags, setActiveTimelineTags] = useState<Set<string>>(new Set());
     const [memorySearchQuery, setMemorySearchQuery] = useState("");
+    const [categoryFilter, setCategoryFilter] = useState<MemoryCategory | "all" | "none">("all");
 
     const disabledSourceCount = MEMORY_SOURCE_OPTIONS
         .filter(source => (config.shortTermAllowedSources ?? {})[source.key] === false).length;
@@ -452,6 +503,14 @@ export function MemoryBankPage({
         saveMemoryConfig(next);
     };
 
+    const saveRecallLimit = (value: number) => {
+        if (!Number.isFinite(value)) return;
+        const nextValue = Math.min(50, Math.max(1, Math.round(value)));
+        const next = { ...config, longTermRecallLimit: nextValue };
+        setConfig(next);
+        saveMemoryConfig(next);
+    };
+
     const saveInterval = (value: number) => {
         if (!Number.isFinite(value)) return;
         const nextValue = Math.min(200, Math.max(10, Math.round(value)));
@@ -523,12 +582,19 @@ export function MemoryBankPage({
 
     const openCreateMemoryEditor = (type: MemoryEntry["type"]) => {
         setEntryMenuId(null);
-        setMemoryEditor({ type, content: "" });
+        setMemoryEditor({ type, content: "", importanceLevel: 4, category: "", tagsText: "" });
     };
 
     const openEditMemoryEditor = (entry: MemoryEntry) => {
         setEntryMenuId(null);
-        setMemoryEditor({ type: entry.type, entry, content: entry.content });
+        setMemoryEditor({
+            type: entry.type,
+            entry,
+            content: entry.content,
+            importanceLevel: importanceToLevel(entry.importance),
+            category: isMemoryCategory(entry.category) ? entry.category : "",
+            tagsText: (entry.tags ?? []).join("、"),
+        });
     };
 
     const handleSaveManualMemory = async () => {
@@ -552,9 +618,18 @@ export function MemoryBankPage({
             const embedding = type === "long_term"
                 ? (contentChanged ? await maybeBuildManualMemoryEmbedding(type, content) : source?.embedding)
                 : undefined;
+            const isLong = type === "long_term";
+            const extra: Partial<MemoryEntry> = {};
+            if (isLong) {
+                extra.importance = (Math.min(5, Math.max(1, memoryEditor.importanceLevel)) - 1) / 4;
+                extra.category = memoryEditor.category || undefined;
+                const tags = parseTagsText(memoryEditor.tagsText);
+                extra.tags = tags.length > 0 ? tags : undefined;
+            }
             const entry: MemoryEntry = source
                 ? {
                     ...source,
+                    ...extra,
                     content,
                     embedding,
                     updatedAt: now,
@@ -571,7 +646,8 @@ export function MemoryBankPage({
                     type,
                     content,
                     embedding,
-                    importance: type === "core" ? 0.95 : 0.8,
+                    ...extra,
+                    importance: extra.importance ?? 0.95,
                     createdAt: now,
                     updatedAt: now,
                     metadata: {
@@ -601,9 +677,13 @@ export function MemoryBankPage({
         const label = type === "core" ? "核心記憶" : "長期記憶";
         const query = memorySearchQuery.trim().toLowerCase();
         // 搜尋時長期＋核心一起找，避免錯誤記憶藏在另一頁沒刪乾淨
+        const activeCoreIds = type === "core" ? new Set(selectActiveCoreEntries(coreEntries).map(entry => entry.id)) : null;
+        const baseEntries = type === "long_term" && categoryFilter !== "all"
+            ? entries.filter(entry => categoryFilter === "none" ? !isMemoryCategory(entry.category) : entry.category === categoryFilter)
+            : entries;
         const visibleEntries = query
             ? [...longTermEntries, ...coreEntries].filter(entry => entry.content.toLowerCase().includes(query))
-            : entries;
+            : baseEntries;
         return (
             <>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderRadius: 14, background: "rgba(127,127,127,0.12)" }}>
@@ -624,6 +704,26 @@ export function MemoryBankPage({
                     <p className="ts-12 text-secondary" style={{ padding: "2px 4px" }}>
                         找到 {visibleEntries.length} 條含「{memorySearchQuery.trim()}」的記憶（長期＋核心）
                     </p>
+                )}
+                {type === "long_term" && !query && entries.length > 0 && (
+                    <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "2px 0" }}>
+                        {([
+                            { id: "all" as const, label: "全部" },
+                            ...MEMORY_CATEGORIES.map(category => ({ id: category.id as MemoryCategory, label: category.label })),
+                            { id: "none" as const, label: "未分類" },
+                        ]).map(option => (
+                            <button
+                                key={option.id}
+                                type="button"
+                                className={`mem-origin-badge${categoryFilter === option.id ? " is-manual" : ""}`}
+                                style={{ border: "none", flexShrink: 0, height: 26, padding: "0 12px", fontSize: 12, letterSpacing: 0 }}
+                                aria-pressed={categoryFilter === option.id}
+                                onClick={() => setCategoryFilter(option.id)}
+                            >
+                                {option.label}
+                            </button>
+                        ))}
+                    </div>
                 )}
                 {entries.length > 0 && (
                     <div className="mem-entry-toolbar">
@@ -674,6 +774,12 @@ export function MemoryBankPage({
                             <div className="mem-report-head">
                                 <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>[ DATE: {relativeTime(entry.createdAt)} ]</span>
                                 <div className="mem-report-actions">
+                                    {entry.type === "core" && activeCoreIds?.has(entry.id) && (
+                                        <span className="mem-origin-badge is-manual">使用中</span>
+                                    )}
+                                    {entry.type === "core" && coreVersionOf(entry) !== null && (
+                                        <span className="mem-origin-badge">第 {coreVersionOf(entry)} 版</span>
+                                    )}
                                     {query && (
                                         <span className="mem-origin-badge">
                                             {entry.type === "core" ? "核心" : "長期"}
@@ -730,6 +836,19 @@ export function MemoryBankPage({
                                     </div>
                                 </div>
                             </div>
+                            <div className="ts-11 text-secondary" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 4 }}>
+                                {memoryDateRange(entry) && <span>{memoryDateRange(entry)}</span>}
+                                {memorySourceLabel(entry) && <span>{memorySourceLabel(entry)}</span>}
+                                {entry.type === "long_term" && (
+                                    <>
+                                        <span>重要度 {importanceToLevel(entry.importance)}</span>
+                                        {isMemoryCategory(entry.category) && <span className="mem-origin-badge">{memoryCategoryLabel(entry.category)}</span>}
+                                        {(entry.tags ?? []).map(tag => (
+                                            <span key={tag} className="mem-origin-badge">{tag}</span>
+                                        ))}
+                                    </>
+                                )}
+                            </div>
                             <div className="ts-12 leading-[1.7]">
                                 {expandedId === entry.id
                                     ? entry.content
@@ -779,6 +898,8 @@ export function MemoryBankPage({
                                 activeTags={activeTimelineTags}
                             />
                         )
+                    ) : activeTab === "cognition" ? (
+                        <MemoryCognitionPanel characterId={selectedCharId!} onNotice={showNotice} />
                     ) : activeTab === "core" ? (
                         renderMemoryEntries("core", coreEntries, "暫無核心記憶。長期記憶累計到設定條數後會自動提煉，也可以手動新增。")
                     ) : (
@@ -789,12 +910,13 @@ export function MemoryBankPage({
                 </div>
 
                 {/* Bottom tab bar — floating above bottom */}
-                <div className="chat-tab-bar" style={{ position: "absolute", bottom: 40, left: 40, right: 40, zIndex: 10, borderRadius: 28, borderTop: "none", padding: "10px 0" }}>
+                <div className="chat-tab-bar" style={{ position: "absolute", bottom: 40, left: 16, right: 16, zIndex: 10, borderRadius: 28, borderTop: "none", padding: "10px 0" }}>
                     {([
                         { key: "short" as const, icon: Clock, label: "短期" },
                         { key: "shared" as const, icon: Users, label: "共享事件" },
                         { key: "long" as const, icon: Archive, label: "長期" },
                         { key: "core" as const, icon: Archive, label: "核心" },
+                        { key: "cognition" as const, icon: Brain, label: "常駐認知" },
                     ]).map(tab => (
                         <button
                             key={tab.key}
@@ -905,6 +1027,46 @@ export function MemoryBankPage({
                                         disabled={savingMemory}
                                         onChange={event => setMemoryEditor(prev => prev ? { ...prev, content: event.target.value } : prev)}
                                     />
+                                    {!isCore && (
+                                        <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "8px 0" }}>
+                                            <label className="ts-12" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                <span style={{ width: 56 }}>重要度</span>
+                                                <select
+                                                    className="ui-select"
+                                                    style={{ flex: 1 }}
+                                                    value={memoryEditor.importanceLevel}
+                                                    disabled={savingMemory}
+                                                    onChange={event => setMemoryEditor(prev => prev ? { ...prev, importanceLevel: Number(event.target.value) } : prev)}
+                                                >
+                                                    {[1, 2, 3, 4, 5].map(level => <option key={level} value={level}>{level}</option>)}
+                                                </select>
+                                            </label>
+                                            <label className="ts-12" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                <span style={{ width: 56 }}>分類</span>
+                                                <select
+                                                    className="ui-select"
+                                                    style={{ flex: 1 }}
+                                                    value={memoryEditor.category}
+                                                    disabled={savingMemory}
+                                                    onChange={event => setMemoryEditor(prev => prev ? { ...prev, category: event.target.value as MemoryCategory | "" } : prev)}
+                                                >
+                                                    <option value="">未分類</option>
+                                                    {MEMORY_CATEGORIES.map(category => <option key={category.id} value={category.id}>{category.label}</option>)}
+                                                </select>
+                                            </label>
+                                            <label className="ts-12" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                <span style={{ width: 56 }}>標籤</span>
+                                                <input
+                                                    className="ui-input"
+                                                    style={{ flex: 1, minWidth: 0 }}
+                                                    value={memoryEditor.tagsText}
+                                                    placeholder={`最多 ${MEMORY_TAG_LIMIT} 個，用頓號分隔`}
+                                                    disabled={savingMemory}
+                                                    onChange={event => setMemoryEditor(prev => prev ? { ...prev, tagsText: event.target.value } : prev)}
+                                                />
+                                            </label>
+                                        </div>
+                                    )}
                                     <div className={`mem-edit-footer ${overLimit ? "is-over-limit" : ""}`}>
                                         <span>{isCore ? "CORE" : "LONG TERM"}</span>
                                         <span>{contentLength}/{MANUAL_MEMORY_CONTENT_LIMIT}</span>
@@ -1166,6 +1328,17 @@ export function MemoryBankPage({
                         max={MEMORY_TOKEN_BUDGET_MAX}
                         step={MEMORY_TOKEN_BUDGET_STEP.longTermTokenBudget}
                         onChange={value => saveBudget("longTermTokenBudget", value)}
+                    />
+                    <MemorySettingsSliderItem
+                        icon={Archive}
+                        color={BINDING_ACCENTS.memory}
+                        label="長期記憶每次最多帶入條數"
+                        desc="每次回覆最多參考幾條長期記憶"
+                        value={config.longTermRecallLimit ?? 12}
+                        min={1}
+                        max={50}
+                        step={1}
+                        onChange={saveRecallLimit}
                     />
                     <MemorySettingsSliderItem
                         icon={Brain}

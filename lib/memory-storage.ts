@@ -2,7 +2,13 @@
 // IndexedDB persistence for long-term memory entries + short-term events + localStorage config.
 
 import type { MemoryEntry, MemoryConfig } from "./memory-types";
-import { DEFAULT_MEMORY_CONFIG } from "./memory-types";
+import {
+    DEFAULT_CORE_MEMORY_PROMPT,
+    DEFAULT_MEMORY_CONFIG,
+    DEFAULT_SUMMARIZATION_PROMPT,
+    LEGACY_DEFAULT_CORE_MEMORY_PROMPT,
+    LEGACY_DEFAULT_SUMMARIZATION_PROMPT,
+} from "./memory-types";
 import { kvGet, kvSet, registerKvMigration, registerDynamicPrefix } from "./kv-db";
 import { openIndexedDbAtLeast } from "./idb-open";
 
@@ -13,6 +19,9 @@ const DB_VERSION = 3;
 const STORE_NAME = "memories";
 
 const CONFIG_KEY = "ai_phone_memory_config_v1";
+/** 設定遷移到第 2 版前的原始內容，只寫一次，供出問題時對照或還原。 */
+export const CONFIG_PRE_V2_BACKUP_KEY = "ai_phone_memory_config_v1_pre_v2";
+const OLD_DEFAULT_LONG_TERM_BUDGET = 100000;
 
 function hasBrowserApi(): boolean {
     return typeof window !== "undefined" && typeof indexedDB !== "undefined";
@@ -175,12 +184,38 @@ export async function getMemoryCountByType(
 
 // ── Config (localStorage for fast sync access) ──
 
+/**
+ * 舊設定遷移到第 2 版：
+ * - 長期記憶注入預算還是舊預設 100,000 token 時改成新預設（使用者自己改過的數字不動）
+ * - 總結與核心記憶提示詞還是舊版預設時換成新版預設（自訂過的不動）
+ */
+export function migrateMemoryConfig(stored: Partial<MemoryConfig>): MemoryConfig {
+    const merged: MemoryConfig = { ...DEFAULT_MEMORY_CONFIG, ...stored };
+    if ((stored.configVersion ?? 1) >= 2) return merged;
+    if (stored.longTermTokenBudget === undefined || stored.longTermTokenBudget === OLD_DEFAULT_LONG_TERM_BUDGET) {
+        merged.longTermTokenBudget = DEFAULT_MEMORY_CONFIG.longTermTokenBudget;
+    }
+    if (!stored.summarizationPrompt?.trim() || stored.summarizationPrompt.trim() === LEGACY_DEFAULT_SUMMARIZATION_PROMPT.trim()) {
+        merged.summarizationPrompt = DEFAULT_SUMMARIZATION_PROMPT;
+    }
+    if (!stored.coreMemoryPrompt?.trim() || stored.coreMemoryPrompt.trim() === LEGACY_DEFAULT_CORE_MEMORY_PROMPT.trim()) {
+        merged.coreMemoryPrompt = DEFAULT_CORE_MEMORY_PROMPT;
+    }
+    merged.configVersion = 2;
+    return merged;
+}
+
 export function loadMemoryConfig(): MemoryConfig {
     if (typeof window === "undefined") return { ...DEFAULT_MEMORY_CONFIG };
     try {
         const raw = kvGet(CONFIG_KEY);
         if (!raw) return { ...DEFAULT_MEMORY_CONFIG };
-        return { ...DEFAULT_MEMORY_CONFIG, ...JSON.parse(raw) };
+        const stored = JSON.parse(raw) as Partial<MemoryConfig>;
+        if ((stored.configVersion ?? 1) >= 2) return { ...DEFAULT_MEMORY_CONFIG, ...stored };
+        if (!kvGet(CONFIG_PRE_V2_BACKUP_KEY)) kvSet(CONFIG_PRE_V2_BACKUP_KEY, raw);
+        const migrated = migrateMemoryConfig(stored);
+        kvSet(CONFIG_KEY, JSON.stringify(migrated));
+        return migrated;
     } catch {
         return { ...DEFAULT_MEMORY_CONFIG };
     }
@@ -198,6 +233,7 @@ const LAST_SUMMARY_TS_PREFIX = "ai_phone_mem_last_sum_";
 const CORE_COUNTER_PREFIX = "ai_phone_mem_core_count_";
 const LAST_CORE_SUMMARY_TS_PREFIX = "ai_phone_mem_last_core_sum_";
 registerKvMigration(CONFIG_KEY);
+registerKvMigration(CONFIG_PRE_V2_BACKUP_KEY);
 registerDynamicPrefix(EVENT_COUNTER_PREFIX);
 registerDynamicPrefix(LAST_SUMMARY_TS_PREFIX);
 registerDynamicPrefix(CORE_COUNTER_PREFIX);

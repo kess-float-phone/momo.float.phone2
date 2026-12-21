@@ -2,8 +2,9 @@ import type { MemoryEntry } from "./memory-types";
 import { DEFAULT_CORE_MEMORY_PROMPT } from "./memory-types";
 import {
     loadMemoryConfig,
-    loadMemoryEntriesByType,
+    loadMemoryEntries,
     saveMemoryEntry,
+    deleteMemoryEntries,
     getCoreMemoryCounter,
     resetCoreMemoryCounter,
     getLastCoreSummarizedTimestamp,
@@ -11,6 +12,8 @@ import {
 } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
+import { coreVersionsToPrune, nextCoreVersion, previousCoreText } from "./core-memory-versions";
+import { rewriteCognition } from "./memory-cognition";
 
 const coreBuildingSet = new Set<string>();
 
@@ -40,7 +43,9 @@ export async function runCoreMemoryPipeline(
     options?: { force?: boolean },
 ): Promise<{ success: boolean; error?: string; rebuiltCount?: number }> {
     const config = loadMemoryConfig();
-    const allLongTermEntries = await loadMemoryEntriesByType(characterId, "long_term");
+    const allEntries = await loadMemoryEntries(characterId);
+    const allLongTermEntries = allEntries.filter(entry => entry.type === "long_term");
+    const coreEntries = allEntries.filter(entry => entry.type === "core");
 
     if (allLongTermEntries.length === 0) {
         return { success: false, error: "沒有可用於總結核心記憶的長期記憶" };
@@ -74,18 +79,24 @@ export async function runCoreMemoryPipeline(
     if (!formatted) return { success: false, error: "格式化核心記憶資料失敗" };
 
     const { eventsText, earliest, latest } = formatted;
+    const previousCore = previousCoreText(coreEntries) || "（尚無）";
     const promptTemplate = config.coreMemoryPrompt?.trim() || DEFAULT_CORE_MEMORY_PROMPT;
+    // 自訂提示詞沒有 {{previousCore}} 時，把目前的核心記憶放在新增記憶前面一起給模型，新版本才能取代舊版。
+    const eventsForPrompt = /\{\{previousCore\}\}/i.test(promptTemplate)
+        ? eventsText
+        : `【目前的核心記憶】\n${previousCore}\n\n【新增的長期記憶】\n${eventsText}`;
     const prompt = promptTemplate
         .replace(/\{\{char\}\}/gi, characterName)
         .replace(/\{\{earliest\}\}/gi, earliest)
         .replace(/\{\{latest\}\}/gi, latest)
-        .replace(/\{\{events\}\}/gi, eventsText)
-        .replace(/\{\{longTermMemories\}\}/gi, eventsText);
+        .replace(/\{\{previousCore\}\}/gi, previousCore)
+        .replace(/\{\{events\}\}/gi, eventsForPrompt)
+        .replace(/\{\{longTermMemories\}\}/gi, eventsForPrompt);
 
     const result = await simpleLLMCall(
         apiConfig,
         [{ role: "user", content: prompt }],
-        { temperature: 0.3 },
+        { temperature: 0.3, label: `核心記憶·${characterName}` },
     );
 
     if (!result.content) {
@@ -128,9 +139,15 @@ export async function runCoreMemoryPipeline(
             summarizedLongTermEntries: entries.length,
             timeSpan: `${earliest} ~ ${latest}`,
             sourceSessionIds,
+            coreVersion: nextCoreVersion(coreEntries),
         },
     };
     await saveMemoryEntry(coreEntry);
+    // 新版本取代舊版：只留最近幾版可回看；手動、改過的與舊資料不動。
+    await deleteMemoryEntries(coreVersionsToPrune([...coreEntries, coreEntry]));
+
+    const cognition = await rewriteCognition(characterId, characterName, eventsText);
+    if (!cognition.success) console.warn("[CoreMemory] Cognition rewrite skipped:", cognition.error);
 
     setLastCoreSummarizedTimestamp(characterId, latest);
     if (!options?.force) {

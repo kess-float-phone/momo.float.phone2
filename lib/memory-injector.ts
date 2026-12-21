@@ -2,6 +2,7 @@
 // Formats long-term memory entries into injectable prompt text.
 
 import type { MemoryEntry } from "./memory-types";
+import { memoryCategoryLabel } from "./memory-types";
 
 /**
  * Format long-term memories for prompt injection.
@@ -13,7 +14,8 @@ export function formatLongTermMemories(memories: MemoryEntry[]): string {
 
     const lines: string[] = [];
     for (const entry of memories) {
-        lines.push(`- ${entry.content}`);
+        const label = memoryCategoryLabel(entry.category);
+        lines.push(label ? `- [${label}] ${entry.content}` : `- ${entry.content}`);
     }
     return lines.join("\n");
 }

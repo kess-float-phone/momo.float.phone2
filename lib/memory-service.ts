@@ -2,17 +2,27 @@
 // High-level memory orchestration: retrieve long-term memories for prompt injection.
 
 import type { MemoryConfig, MemoryEntry } from "./memory-types";
-import { loadMemoryEntriesByType } from "./memory-storage";
+import { loadMemoryEntries, loadMemoryEntriesByType } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
-import { generateEmbedding, resolveEmbeddingModel, cosineSimilarity } from "./memory-embedding";
+import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
 import { estimateTokens } from "./token-counter";
+import { rankLongTermMemories } from "./memory-scoring";
+import { selectActiveCoreEntries } from "./core-memory-versions";
+import { cognitionEntriesForPrompt } from "./memory-cognition";
+
+/** 查詢只取最近的聊天原文尾端，太長的向量查詢反而失焦。 */
+const QUERY_MAX_CHARS = 1200;
+
+function buildQuery(currentContext: string): string {
+    const text = currentContext.trim();
+    return text.length > QUERY_MAX_CHARS ? text.slice(-QUERY_MAX_CHARS) : text;
+}
 
 /**
  * Retrieve relevant long-term memories for prompt injection.
- * Strategy:
- *   1. Total tokens <= longTermTokenBudget → return all
- *   2. Over budget + embedding API configured → vector-rank, fill until budget
- *   3. Over budget + no embedding → time-sorted (newest first), fill until budget
+ * - 向量召回開啟且有設向量 API：分數 = 相似度 + 時近性 + 重要度
+ * - 沒設向量 API 或取不到查詢向量：照時間由新到舊
+ * 兩種都受「條數上限」與「token 預算」限制。currentContext 是最近幾則聊天原文。
  * Embedding API is resolved from auxiliary binding (global, not per-character).
  */
 export async function retrieveMemoriesForPrompt(
@@ -21,62 +31,50 @@ export async function retrieveMemoriesForPrompt(
     config: MemoryConfig
 ): Promise<MemoryEntry[]> {
     const longTermEntries = await loadMemoryEntriesByType(characterId, "long_term");
-    if (longTermEntries.length === 0 || !currentContext.trim()) return [];
+    if (longTermEntries.length === 0) return [];
 
-    const budget = config.longTermTokenBudget;
-
-    // Calculate total tokens for all entries
-    let totalTokens = 0;
-    for (const entry of longTermEntries) {
-        totalTokens += estimateTokens(entry.content) + 4;
-    }
-
-    // Strategy 1: all fit within budget → return all
-    if (totalTokens <= budget) {
-        return longTermEntries;
-    }
-
-    // Strategy 2: vector recall enabled + embedding API configured → vector search, fill by relevance
-    const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
+    const query = buildQuery(currentContext);
+    let queryEmbedding: number[] | null = null;
+    const embeddingApiConfig = config.vectorRecallEnabled && query
+        ? resolveAuxiliaryApiConfig("embeddingApiConfigId")
+        : null;
     if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig)) {
-        const queryEmbedding = await generateEmbedding(currentContext, embeddingApiConfig);
-        if (queryEmbedding) {
-            const withEmbeddings = longTermEntries.filter(m => m.embedding && m.embedding.length > 0);
-            if (withEmbeddings.length > 0) {
-                const scored = withEmbeddings.map(entry => ({
-                    entry,
-                    score: cosineSimilarity(queryEmbedding, entry.embedding!),
-                }));
-                scored.sort((a, b) => b.score - a.score);
-                return fillByBudget(scored.map(s => s.entry), budget);
-            }
+        try {
+            queryEmbedding = await generateEmbedding(query, embeddingApiConfig);
+        } catch {
+            queryEmbedding = null;
         }
     }
 
-    // Strategy 3: no embedding support → newest first, fill by budget
-    const sorted = [...longTermEntries].sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-    return fillByBudget(sorted, budget);
+    return rankLongTermMemories(longTermEntries, {
+        queryEmbedding,
+        now: Date.now(),
+        limit: config.longTermRecallLimit,
+        tokenBudget: config.longTermTokenBudget,
+        estimateTokens,
+    });
 }
 
+/**
+ * 核心記憶：手動與外部寫入的全部保留，自動整理的只取最新一版（舊版留在記憶庫可回看）。
+ * 常駐認知層附在核心記憶後面一起注入。
+ */
 export async function retrieveCoreMemoriesForPrompt(
     characterId: string,
     config: MemoryConfig,
 ): Promise<MemoryEntry[]> {
-    const coreEntries = await loadMemoryEntriesByType(characterId, "core");
-    if (coreEntries.length === 0) return [];
+    const entries = await loadMemoryEntries(characterId);
+    const coreEntries = selectActiveCoreEntries(entries.filter(entry => entry.type === "core"));
+    const cognition = cognitionEntriesForPrompt(entries.filter(entry => entry.type === "cognition"));
+    if (coreEntries.length === 0 && cognition.length === 0) return [];
 
     const sorted = [...coreEntries].sort((a, b) => {
-        const aActive = a.metadata?.active ? 1 : 0;
-        const bActive = b.metadata?.active ? 1 : 0;
-        if (aActive !== bActive) return bActive - aActive;
         const aDate = String(a.metadata?.eventDate ?? a.updatedAt ?? a.createdAt);
         const bDate = String(b.metadata?.eventDate ?? b.updatedAt ?? b.createdAt);
         return bDate.localeCompare(aDate);
     });
 
-    return fillByBudget(sorted, config.coreMemoryTokenBudget);
+    return fillByBudget([...sorted, ...cognition], config.coreMemoryTokenBudget);
 }
 
 /** Pick entries in order until token budget is exhausted. */
