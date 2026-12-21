@@ -23,12 +23,14 @@ import { getCustomStickerExample, getCustomStickerNames } from "./custom-sticker
 import { previewMessagesForApi, sendLLMRequest, type ChatEngineError } from "./chat-engine";
 import { buildCalendarScheduleMarker, clearGeneratedWeekItems, cloneWeekPlanWithManualEdits, normalizeGeneratedScheduleItems, restoreCalendarWeekItems } from "./calendar-storage";
 import {
+  formatIsoDate,
   getWeekDates,
   getWeekStartIso,
   getWeekdayLabel,
   isCalendarTimeRangeAllowed,
   normalizeTime,
   sanitizeScheduleEmoji,
+  CALENDAR_MEETUP_LABEL,
 } from "./calendar-utils";
 
 type CalendarAssemblerResolved = {
@@ -60,12 +62,21 @@ function buildSyntheticUserCharacter(identity: UserIdentity | null): Character {
   };
 }
 
-function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[]): string {
+function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[], onlyDate?: string): string {
+  const scope = onlyDate
+    ? [
+        `請只為${ownerName}生成 ${onlyDate}（${getWeekdayLabel(onlyDate)}）這一天的日程安排，其他日期不要生成。`,
+        "請參考已有日程，生成這一天的完整日程安排。",
+      ]
+    : [
+        `請為${ownerName}生成 ${weekDates[0]} 到 ${weekDates[6]} 這一週的日程安排。`,
+        "請參考已有日程，生成這一週的完整日程安排。",
+      ];
   return [
-    `請為${ownerName}生成 ${weekDates[0]} 到 ${weekDates[6]} 這一週的日程安排。`,
-    "請參考已有日程，生成這一週的完整日程安排。",
+    ...scope,
     "每行一條，格式：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項。emoji 段填一個最貼合該事項的表情符號。",
     "作息時間不受限制（早起、夜跑、通宵都可以安排），但每一天最多 5 條日程，寧缺毋濫。",
+    `若某條是你與使用者約好要見面的安排，請在事項開頭加上【${CALENDAR_MEETUP_LABEL}】；其他日程不要加。`,
   ].join("\n");
 }
 
@@ -76,8 +87,10 @@ function stripCodeFences(text: string): string {
     .trim();
 }
 
-function parseScheduleLines(rawText: string, weekStart: string): CalendarScheduleItem[] {
-  const weekDates = new Set(getWeekDates(weekStart));
+const MEETUP_TAG_RE = new RegExp(`^[\\[【]${CALENDAR_MEETUP_LABEL}[\\]】]\\s*`);
+
+function parseScheduleLines(rawText: string, weekStart: string, onlyDate?: string): CalendarScheduleItem[] {
+  const weekDates = new Set(onlyDate ? [onlyDate] : getWeekDates(weekStart));
   const lines = stripCodeFences(rawText)
     .split(/\r?\n/)
     .map(line => line.trim())
@@ -90,6 +103,7 @@ function parseScheduleLines(rawText: string, weekStart: string): CalendarSchedul
     location: string;
     title: string;
     emoji?: string;
+    kind?: "meetup";
   }> = [];
 
   for (const rawLine of lines) {
@@ -123,6 +137,11 @@ function parseScheduleLines(rawText: string, weekStart: string): CalendarSchedul
     } else {
       title = parts[5];
     }
+    let kind: "meetup" | undefined;
+    if (MEETUP_TAG_RE.test(title.trim())) {
+      kind = "meetup";
+      title = title.trim().replace(MEETUP_TAG_RE, "");
+    }
     if (!title.trim()) continue;
 
     parsed.push({
@@ -132,6 +151,7 @@ function parseScheduleLines(rawText: string, weekStart: string): CalendarSchedul
       location,
       title,
       emoji,
+      kind,
     });
   }
 
@@ -228,10 +248,20 @@ async function resolveCalendarAssemblerInput(
   };
 }
 
+/** 只生成今天：沿用週生成引擎，指令限定當天，只替換當天的 AI 條目。 */
+export function generateTodayCalendarSchedule(
+  ownerType: CalendarOwnerType,
+  ownerId: string,
+) {
+  const now = new Date();
+  return generateWeeklyCalendarSchedule(ownerType, ownerId, getWeekStartIso(now), formatIsoDate(now));
+}
+
 export async function generateWeeklyCalendarSchedule(
   ownerType: CalendarOwnerType,
   ownerId: string,
   weekStart: string,
+  onlyDate?: string,
 ): Promise<{ success: boolean; error?: string; items?: CalendarScheduleItem[] }> {
   if (ownerType !== "character") {
     return { success: false, error: "使用者日程不支援 AI 生成，請手動填寫。" };
@@ -241,12 +271,12 @@ export async function generateWeeklyCalendarSchedule(
   }
   // 先清掉本週舊的 AI 生成條目（保留手動條目），讓隨後的 marker 組裝讀不到舊結果——
   // 否則舊日程會進提示詞被模型原樣照抄，"重新生成"永遠一字不差。失敗時恢復。
-  const removedGenerated = clearGeneratedWeekItems(ownerType, ownerId, weekStart);
+  const removedGenerated = clearGeneratedWeekItems(ownerType, ownerId, weekStart, onlyDate);
   const restoreRemoved = () => restoreCalendarWeekItems(ownerType, ownerId, weekStart, removedGenerated);
   try {
     const resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart);
     const weekDates = getWeekDates(weekStart);
-    const triggerInstruction = buildCalendarTriggerInstruction(resolved.ownerName, weekDates);
+    const triggerInstruction = buildCalendarTriggerInstruction(resolved.ownerName, weekDates, onlyDate);
 
     const messages: LLMMessage[] = [
       ...resolved.llmMessages,
@@ -266,13 +296,13 @@ export async function generateWeeklyCalendarSchedule(
       { appId: "calendar", appTags: ["calendar"] },
     );
 
-    const items = parseScheduleLines(rawText, weekStart);
+    const items = parseScheduleLines(rawText, weekStart, onlyDate);
     if (items.length === 0) {
       restoreRemoved();
       return { success: false, error: "日曆生成結果為空，或格式無法解析。" };
     }
 
-    cloneWeekPlanWithManualEdits(ownerType, ownerId, weekStart, items);
+    cloneWeekPlanWithManualEdits(ownerType, ownerId, weekStart, items, onlyDate);
     return { success: true, items };
   } catch (error) {
     restoreRemoved();

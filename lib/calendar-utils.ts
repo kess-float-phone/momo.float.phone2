@@ -6,6 +6,9 @@ const WEEKDAY_LABELS = ["週日", "週一", "週二", "週三", "週四", "週�
 export const CALENDAR_HOUR_START = 0;
 export const CALENDAR_HOUR_END = 24;
 
+/** 「見面約定」類別的顯示名稱，同時是生成提示詞中的標記 */
+export const CALENDAR_MEETUP_LABEL = "見面約定";
+
 export const CALENDAR_COLOR_KEYS: CalendarColorKey[] = [
   "blue",
   "green",
