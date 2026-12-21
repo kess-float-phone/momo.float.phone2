@@ -27,6 +27,13 @@ export type FutureLetter = {
   replyPending?: boolean;
   /** 慢信：已嘗試寫回信的次數（最多 3 次） */
   replyTries?: number;
+  /** 角色的信送達後還沒在桌面打開（false 才跳信封；舊資料缺省視為已看過） */
+  opened?: boolean;
+  /** 慢信的回信內文與時間（新資料才有，舊回信只在私聊裡） */
+  reply?: string;
+  replyAt?: string;
+  /** 回信還沒在桌面打開 */
+  replyOpened?: boolean;
 };
 
 export const SLOW_LETTER_DELAYS = [1, 3, 7] as const;
@@ -182,7 +189,30 @@ export function markFutureLetterPeeked(id: string): void {
   saveFutureLetters(all);
 }
 
-function formatWrittenDate(iso: string): string {
+/** 桌面信封：還沒打開的信（角色寄來的信、慢信的回信），舊到新。 */
+export type EnvelopeItem = { letter: FutureLetter; kind: "letter" | "reply" };
+
+export function listUnopenedEnvelopes(): EnvelopeItem[] {
+  const out: EnvelopeItem[] = [];
+  for (const l of loadFutureLetters()) {
+    if (!l.delivered) continue;
+    if (!isUserLetter(l) && l.opened === false) out.push({ letter: l, kind: "letter" });
+    if (isUserLetter(l) && l.reply && l.replyOpened === false) out.push({ letter: l, kind: "reply" });
+  }
+  const at = (e: EnvelopeItem) => (e.kind === "reply" ? e.letter.replyAt : e.letter.deliveredAt) ?? "";
+  return out.sort((a, b) => at(a).localeCompare(at(b)));
+}
+
+export function markEnvelopeOpened(id: string, kind: "letter" | "reply"): void {
+  const all = loadFutureLetters();
+  const target = all.find(l => l.id === id);
+  if (!target) return;
+  if (kind === "letter") target.opened = true;
+  else target.replyOpened = true;
+  saveFutureLetters(all);
+}
+
+export function formatWrittenDate(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : localDateString(d);
 }
@@ -287,10 +317,14 @@ async function processPendingReplies(): Promise<void> {
         continue;
       }
       letter.replyPending = false;
+      letter.reply = reply;
+      letter.replyAt = new Date().toISOString();
+      letter.replyOpened = false;
       saveFutureLetters(all);
       try {
+        // 全文在桌面信封裡；私聊只留短提示，免得先在聊天裡被看光
         const session = createOrGetSession(letter.characterId);
-        pushChatMessage({ sessionId: session.id, role: "assistant", content: `📮 回信\n${reply}` });
+        pushChatMessage({ sessionId: session.id, role: "assistant", content: "📮 回了你的慢信，信在桌面的信封裡" });
       } catch (err) {
         console.warn("[future-letters] push reply failed", err);
       }
@@ -322,6 +356,8 @@ export function deliverDueFutureLetters(): number {
       if (fromUser) {
         letter.replyPending = true;
         letter.replyTries = 0;
+      } else {
+        letter.opened = false;
       }
       saveFutureLetters(all);
       try {
@@ -335,7 +371,7 @@ export function deliverDueFutureLetters(): number {
           : {
             sessionId: session.id,
             role: "assistant",
-            content: `📮 一封寄給未來的信（${formatWrittenDate(letter.writtenAt)} 寫的）\n${letter.title}\n\n${letter.body}`,
+            content: `📮 寄給你一封信「${letter.title}」（${formatWrittenDate(letter.writtenAt)} 寫的），信在桌面的信封裡`,
           });
         count += 1;
       } catch (err) {

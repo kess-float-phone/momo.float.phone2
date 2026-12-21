@@ -1,8 +1,11 @@
 "use client";
 
-import { Info, ShieldAlert, Heart } from "lucide-react";
+import { useState } from "react";
+import { Info, ShieldAlert, Heart, Ruler } from "lucide-react";
+import { ViewportLogViewer } from "../viewport-diagnostic";
 
 export function AboutDeclaration() {
+    const [showViewportLog, setShowViewportLog] = useState(false);
     return (
         <div className="flex flex-col gap-5 h-full">
             <p className="card-section-label m-0 mx-2">免責宣告</p>
@@ -37,6 +40,12 @@ export function AboutDeclaration() {
                     <span className="menu-label flex-1">支援開發者</span>
                     <span className="menu-desc !mt-0">請我喝杯咖啡</span>
                 </button>
+                <button type="button" className="g-card flex-row items-center" onClick={() => setShowViewportLog(true)}>
+                    <Ruler size={20} className="shrink-0 text-[var(--c-icon-active)]" />
+                    <span className="menu-label flex-1">查看畫面量測紀錄</span>
+                    <span className="menu-desc !mt-0">底部白條時看這裡</span>
+                </button>
+                {showViewportLog && <ViewportLogViewer onClose={() => setShowViewportLog(false)} />}
             </div>
 
         </div>
