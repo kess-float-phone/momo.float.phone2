@@ -17,6 +17,8 @@ import { PhotoInputModal, TextPhotoModal, VoiceRecordModal, RedPacketModal, Loca
 import { EmojiPanel, StickerPanel } from "./emoji-panel";
 import { StickerSearchSuggest } from "./sticker-search-suggest";
 import { StateValuesPanel } from "./state-values-panel";
+import { holdReplyIfNeeded } from "@/lib/reply-hold";
+import { ReplyHoldBanner } from "@/components/chat/reply-hold-banner";
 import { generateChatCompletion, generateOfflineChatCompletion, flattenCompletionResult, ChatEngineError } from "@/lib/chat-engine";
 import { formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
 import { isAiSelfCharacter } from "@/lib/real-world/prompt";
@@ -3876,6 +3878,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     };
 
     const triggerAIResponse = async () => {
+        if (!session.isGroup && holdReplyIfNeeded(session.id, session.contactId, loadChatMessages(session.id))) return;
         if (isGeneratingRef.current) {
             if (activeGenerationRuns.has(session.id)) return;
             // 上一輪被外部取消/頂替後收尾提前返回過，標記已是陳舊狀態：復位後繼續本次請求
@@ -5919,6 +5922,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     </span>
                 </div>
             </header>
+            {!session.isGroup && <ReplyHoldBanner sessionId={session.id} />}
             <ChatPluginSlot
                 name="chat.header"
                 slotProps={{ sessionId: session.id, isGroup: !!session.isGroup }}

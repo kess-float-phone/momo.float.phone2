@@ -14,6 +14,7 @@ import {
   WORLD_VIEWS,
   type RealWorldCharacter,
   type RealWorldSettings,
+  type UserRhythmMode,
   type WorldView,
 } from "@/lib/real-world/types";
 import { getAiSelfModelState } from "@/lib/real-world/ai-self-model";
@@ -51,6 +52,11 @@ const TIME_ZONES = [
 
 const VIRTUAL_HINT = "像幫城市取暱稱：角色會叫這個名字，天氣還是看真實城市";
 const ZONE_HINT = "留空就跟手機一樣";
+const RHYTHM_HINT: Record<string, string> = {
+  regular: "角色會知道你平常的睡起時間",
+  night: "深夜清醒很正常，角色不會因為晚就催你睡",
+  flexible: "角色從你的話判斷，例如你說剛起床就是剛起床",
+};
 const CITY_HINT = "中文英文都可以；查不到就加「市」或改英文，例：Osaka";
 
 type CharLite = { id: string; name: string; timeZone: string };
@@ -249,6 +255,22 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
             <span className="rw-label">時區</span>
             <TimeZoneSelect value={settings.user.timeZone} onChange={v => update(s => ({ ...s, user: { ...s.user, timeZone: v } }))} />
             <p className="rw-hint">{ZONE_HINT}</p>
+          </div>
+          <div className="rw-field">
+            <span className="rw-label">我的作息</span>
+            <select className="rw-input" value={settings.user.rhythm.mode} onChange={e => update(s => ({ ...s, user: { ...s.user, rhythm: { ...s.user.rhythm, mode: e.target.value as UserRhythmMode } } }))}>
+              <option value="">不特別說明</option>
+              <option value="regular">規律</option>
+              <option value="night">夜貓子</option>
+              <option value="flexible">不固定</option>
+            </select>
+            {settings.user.rhythm.mode === "regular" && (
+              <div className="rw-row">
+                <label className="rw-hint">幾點睡 <input className="rw-input" type="time" value={settings.user.rhythm.sleepAt} onChange={e => update(s => ({ ...s, user: { ...s.user, rhythm: { ...s.user.rhythm, sleepAt: e.target.value } } }))} /></label>
+                <label className="rw-hint">幾點起 <input className="rw-input" type="time" value={settings.user.rhythm.wakeAt} onChange={e => update(s => ({ ...s, user: { ...s.user, rhythm: { ...s.user.rhythm, wakeAt: e.target.value } } }))} /></label>
+              </div>
+            )}
+            <p className="rw-hint">{RHYTHM_HINT[settings.user.rhythm.mode] || "設了之後，角色不會照時鐘催你睡或吃飯"}</p>
           </div>
         </div>
 
