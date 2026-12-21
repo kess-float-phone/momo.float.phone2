@@ -18,6 +18,7 @@ import {
     normalizeVisionImagePromptLimit,
     MAX_VISION_IMAGE_PROMPT_LIMIT,
     loadChatAppSettings,
+    saveChatAppSettings,
     resolveChatUserAvatar,
     resolveVisionImagePromptLimit,
     type ChatMessage,
@@ -433,6 +434,7 @@ export function ChatSettingsPanel({
     };
     const [visionImagePromptLimit, setVisionImagePromptLimit] = useState(() => resolveVisionImagePromptLimit(session));
     const [visionLimitUsesGlobal, setVisionLimitUsesGlobal] = useState(session.visionImagePromptLimitUsesGlobal !== false);
+    const [taiwanPhrasing, setTaiwanPhrasing] = useState(() => loadChatAppSettings().taiwanPhrasing !== false);
     const [bilingualTranslationEnabled, setBilingualTranslationEnabled] = useState(session.bilingualTranslationEnabled !== false);
     const [offlineSummaryRetry, setOfflineSummaryRetry] = useState(session.offlineSummaryRetry !== false);
     const [collapseBilingualTranslation, setCollapseBilingualTranslation] = useState(session.collapseBilingualTranslation !== false);
@@ -1363,6 +1365,22 @@ export function ChatSettingsPanel({
                         </div>
                     </div>
                     <>
+                        <div className="menu-item">
+                            <ChatInfoIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
+                            <div className="menu-label-group">
+                                <span className="menu-label">台灣繁中用語</span>
+                                <span className="menu-desc">用台灣的字和說法，所有聊天共用</span>
+                            </div>
+                            <div className="menu-right">
+                                <Toggle
+                                    checked={taiwanPhrasing}
+                                    onChange={c => {
+                                        setTaiwanPhrasing(c);
+                                        saveChatAppSettings({ ...loadChatAppSettings(), taiwanPhrasing: c });
+                                    }}
+                                />
+                            </div>
+                        </div>
                         <div className="menu-item">
                             <ChatInfoIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
                             <div className="menu-label-group">

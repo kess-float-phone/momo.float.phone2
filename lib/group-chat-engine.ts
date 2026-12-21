@@ -5,6 +5,7 @@ import { ChatSession, ChatMessage, loadChatAppSettings, createResponseBatchId, c
 import { extractTextToolDirectiveText } from "./text-tool-protocol";
 import type { ApiConfig, PresetConfig, RegexConfig } from "./settings-types";
 import { loadCharacters } from "./character-storage";
+import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildScreenEffectPromptHint } from "./chat-screen-effects";
 import { runChatPluginTransform } from "./chat-plugin-hooks";
 import { buildChatPluginPromptFragments } from "./chat-plugin-storage";
@@ -485,6 +486,7 @@ async function buildGroupChatPromptMessages(
         timeContext: groupTimeContext,
         memberTimeContexts,
         aiSelfNote: [
+            buildTaiwanPhrasingLine(),
             buildAiSelfGroupBlock(members.map(m => ({ id: m.character.id, name: m.character.name }))),
             buildRelationshipGroupBlock(members.map(m => ({ id: m.character.id, name: m.character.name })), userName),
         ].filter(Boolean).join("\n\n"),
