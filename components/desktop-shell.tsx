@@ -23,6 +23,7 @@ import { HotNewsApp } from "@/components/hotnews/hot-news-app";
 import { ThreadsApp } from "@/components/threads/threads-app";
 import { RealWorldApp } from "@/components/real-world/real-world-app";
 import { RealWorldWeatherScheduler } from "@/lib/real-world/scheduler";
+import { FutureLettersScheduler } from "@/lib/future-letters-scheduler";
 import { PhoneQaApp } from "@/components/phone-qa-app";
 import { ChatPluginPageBoundary } from "@/components/chat/chat-plugin-page-boundary";
 import { ResourceHubApp } from "@/components/resource-hub/resource-hub-app";
@@ -4155,6 +4156,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
   return (
     <>
       <RealWorldWeatherScheduler />
+      <FutureLettersScheduler />
       <section
         className="phone-shell-wrap"
         style={{

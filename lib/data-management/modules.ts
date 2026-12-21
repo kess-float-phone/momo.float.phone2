@@ -51,6 +51,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_chat_settings_v1",
           "float_ball_style_v1",
           "ai_phone_followup_schedules_v1",
+          "float_future_letters_v1",
           "ai_phone_timed_wake_schedules_v1",
           "ai_phone_removed_contacts_v1",
           "ai_phone_chat_status_region_v1",
