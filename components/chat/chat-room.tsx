@@ -17,7 +17,7 @@ import { PhotoInputModal, TextPhotoModal, VoiceRecordModal, RedPacketModal, Loca
 import { EmojiPanel, StickerPanel } from "./emoji-panel";
 import { StickerSearchSuggest } from "./sticker-search-suggest";
 import { StateValuesPanel } from "./state-values-panel";
-import { holdReplyIfNeeded } from "@/lib/reply-hold";
+import { bypassReplyHoldOnce, holdReplyIfNeeded } from "@/lib/reply-hold";
 import { ReplyHoldBanner } from "@/components/chat/reply-hold-banner";
 import { generateChatCompletion, generateOfflineChatCompletion, flattenCompletionResult, ChatEngineError } from "@/lib/chat-engine";
 import { formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
@@ -3878,7 +3878,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     };
 
     const triggerAIResponse = async () => {
-        if (!session.isGroup && holdReplyIfNeeded(session.id, session.contactId, loadChatMessages(session.id))) return;
+        if (!session.isGroup && holdReplyIfNeeded(session.id, session.contactId, loadChatMessages(session.id))) {
+            // 作息判定他在睡或在忙：訊息先放著。要有看得到的提示，不能完全沒反應（頂部提示條另有「叫醒他」）
+            showChatToast("他現在在休息或忙，晚點會回；點右下角生成鍵可以叫他");
+            return;
+        }
         if (isGeneratingRef.current) {
             if (activeGenerationRuns.has(session.id)) return;
             // 上一輪被外部取消/頂替後收尾提前返回過，標記已是陳舊狀態：復位後繼續本次請求
@@ -4329,7 +4333,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             setPendingGenerate(true);
             // 按回復鍵傳送：訊息落庫後立即觸發模型回覆（無論外掛是否非同步改寫，
             // 都在訊息真正寫入後觸發，避免回覆基於舊上下文）
-            if (options?.autoReply) void triggerAIResponse();
+            // autoReply 都來自使用者親手按的按鈕：算硬要他回，不受作息延後
+            if (options?.autoReply) { if (!session.isGroup) bypassReplyHoldOnce(session.id); void triggerAIResponse(); }
         };
 
         // 聊天外掛織入點 user.beforeSend：無外掛時走原同步路徑，
@@ -6790,7 +6795,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                 onStartVoiceCall={() => { cancelFollowUp(session.id); setShowPlusMenu(false); setCallInitiator("user"); setShowVoiceCall(true); }}
                 onSendText={handleSendText}
                 onStopGeneration={clearStuckGeneration}
-                onTriggerAIResponse={triggerAIResponse}
+                onTriggerAIResponse={() => { if (!session.isGroup) bypassReplyHoldOnce(session.id); void triggerAIResponse(); }}
                 onSendSticker={(name, url) => { setShowStickerPanel(false); sendRichMessage("sticker", { label: name, stickerUrl: url }); }}
             />
             ))}

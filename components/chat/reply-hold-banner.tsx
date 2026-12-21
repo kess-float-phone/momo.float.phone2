@@ -43,12 +43,9 @@ export function ReplyHoldBanner({ sessionId }: { sessionId: string }) {
   if (!hold) return null;
   const sleeping = hold.kind === "sleep";
   return (
-    <div
-      className="chat-room-main-pane"
-      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "6px 14px", fontSize: 12, color: "var(--c-text-title)", background: "var(--c-card-bg, rgba(127,127,127,.12))" }}
-    >
-      <span>{sleeping ? "他在睡覺，醒來會回你" : "他在忙，有空會回"}</span>
-      <button type="button" style={{ fontSize: 12, fontWeight: 600, color: "var(--c-accent, inherit)" }} onClick={() => requestReplyNow(sessionId)}>
+    <div className="chat-reply-hold-banner chat-room-main-pane" role="status">
+      <span className="chat-reply-hold-text">{sleeping ? "他在睡覺，醒來會回你" : "他在忙，有空會回"}</span>
+      <button type="button" className="chat-reply-hold-btn" onClick={() => requestReplyNow(sessionId)}>
         {sleeping ? "叫醒他" : "硬要他回"}
       </button>
     </div>
