@@ -7843,3 +7843,17 @@ html.chat-active {
 
 /* 提示條出現時，訊息區往下讓出提示條的高度（沿用外掛條的高度變數） */
 .chat-room-wrapper:has(> .chat-reply-hold-banner) > .page-body { padding-top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px) + 52px) !important; }
+
+/* 聊天資訊 → 他的目標 */
+.char-goals-body { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 14px; color: var(--c-text-title); }
+.char-goals-term { display: flex; flex-direction: column; gap: 6px; }
+.char-goals-term-title { font-size: calc(13px * var(--app-text-scale, 1)); font-weight: 600; color: var(--c-text-title); }
+.char-goals-term-title span { margin-left: 6px; font-weight: 400; font-size: calc(12px * var(--app-text-scale, 1)); color: var(--c-text); opacity: .7; }
+.char-goals-row { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.char-goals-row > input, .char-goals-row > .ui-input { flex: 1; min-width: 0; }
+.char-goals-icon-btn { flex-shrink: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: var(--ui-radius, 12px); background: transparent; color: var(--c-icon); cursor: pointer; }
+.char-goals-icon-btn:active { background: color-mix(in srgb, var(--c-text) 8%, transparent); }
+.char-goals-done { color: var(--c-icon-active); }
+.char-goals-add { flex-shrink: 0; min-height: 44px; padding: 0 16px; }
+.char-goals-suggest { min-height: 44px; width: 100%; }
+.char-goals-achieved-text { flex: 1; min-width: 0; font-size: calc(13.5px * var(--app-text-scale, 1)); color: var(--c-text-title); }

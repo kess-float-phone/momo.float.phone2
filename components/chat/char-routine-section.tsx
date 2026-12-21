@@ -13,9 +13,9 @@ const EMPTY: CharRoutine = { sleepStart: "", sleepEnd: "", busy: [], regularity:
 
 const chip = (on: boolean): CSSProperties => ({
   minWidth: 26, padding: "2px 0", borderRadius: 8, fontSize: 12, textAlign: "center", cursor: "pointer",
-  border: "1px solid var(--c-border, rgba(127,127,127,.3))",
-  background: on ? "var(--c-accent, rgba(127,127,127,.25))" : "transparent",
-  color: "var(--c-text-title)",
+  border: "1px solid var(--c-input-border)",
+  background: on ? "color-mix(in srgb, var(--c-icon-active) 16%, transparent)" : "transparent",
+  color: on ? "var(--c-icon-active)" : "var(--c-text-title)",
 });
 
 export function CharRoutineSection({ characterId, accent }: { characterId: string; accent: string }) {
@@ -77,7 +77,7 @@ export function CharRoutineSection({ characterId, accent }: { characterId: strin
           </div>
           <div className="ts-12 opacity-55">這是大概的習慣，不是固定時刻表；當天以日程和聊天狀況為準</div>
           {routine.busy.map((b, i) => (
-            <div key={i} style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 6, borderTop: "1px solid var(--c-border, rgba(127,127,127,.2))" }}>
+            <div key={i} style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 6, borderTop: "1px solid var(--c-input-border)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                 <Input value={b.label} maxLength={12} placeholder="上班" onChange={e => setBusyAt(i, { label: e.target.value })} style={{ width: 80 }} />
                 <Input type="time" value={b.start} onChange={e => setBusyAt(i, { start: e.target.value })} style={{ width: 104 }} />
