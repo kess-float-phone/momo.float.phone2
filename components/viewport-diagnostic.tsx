@@ -2,8 +2,10 @@
 
 // 開場頁隱藏診斷：連點右上角「no.001」5 下打開，只顯示量測數字，不改版面。
 // 用來在實機冷啟動時拍下視口、安全區與高度變數，找出底部露邊的原因。
+// 另有 ViewportWatcher：冷啟動與每次尺寸變化自動記一筆（本機最近 20 筆），看到異常自動跳出面板；
+// 設定 → 關於 →「查看畫面量測紀錄」可事後看。
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Snapshot = Array<[string, string]>;
 
@@ -60,7 +62,7 @@ function readSnapshot(): Snapshot {
   ];
 }
 
-export function ViewportDiagnostic({ onClose }: { onClose: () => void }) {
+export function ViewportDiagnostic({ onClose, anomaly }: { onClose: () => void; anomaly?: string }) {
   const [rows, setRows] = useState<Snapshot>(() => readSnapshot());
 
   useEffect(() => {
@@ -80,6 +82,8 @@ export function ViewportDiagnostic({ onClose }: { onClose: () => void }) {
         right: 12,
         top: "50%",
         transform: "translateY(-50%)",
+        maxHeight: "70vh",
+        overflowY: "auto",
         zIndex: 99999,
         padding: "12px 14px",
         borderRadius: 12,
@@ -91,12 +95,131 @@ export function ViewportDiagnostic({ onClose }: { onClose: () => void }) {
       }}
     >
       <div style={{ fontWeight: 700, marginBottom: 6 }}>畫面量測（截圖後點一下關閉）</div>
+      {anomaly && <div style={{ marginBottom: 6, color: "var(--c-warning, CanvasText)" }}>偵測到：{anomaly}</div>}
       {rows.map(([label, value]) => (
         <div key={label} style={{ display: "flex", gap: 8 }}>
           <span style={{ opacity: 0.65, flex: "0 0 46%" }}>{label}</span>
           <span>{value}</span>
         </div>
       ))}
+    </div>
+  );
+}
+
+// ── 自動紀錄與異常偵測 ──────────────────────────────────
+
+/** 本機最近 20 筆；只是診斷用，直接存 localStorage（開場頁時本機資料庫可能還沒載入），不進備份。 */
+export const VIEWPORT_LOG_KEY = "float_viewport_log_v1";
+const VIEWPORT_LOG_MAX = 20;
+
+export type ViewportLogEntry = { t: number; reason: string; anomaly: string; rows: Snapshot };
+
+export function loadViewportLog(): ViewportLogEntry[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(VIEWPORT_LOG_KEY) || "[]");
+    return Array.isArray(parsed) ? (parsed as ViewportLogEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function pushViewportLog(entry: ViewportLogEntry): void {
+  try {
+    const list = loadViewportLog();
+    list.push(entry);
+    localStorage.setItem(VIEWPORT_LOG_KEY, JSON.stringify(list.slice(-VIEWPORT_LOG_MAX)));
+  } catch { /* 診斷失敗不影響使用 */ }
+}
+
+/** 看起來不對勁就回原因，正常回空字串。門檻刻意放寬（差 3px 以上才算），只抓明顯的露邊。 */
+export function detectViewportAnomaly(): string {
+  const vv = window.visualViewport;
+  const inner = window.innerHeight;
+  const problems: string[] = [];
+  // 打字時鍵盤會縮小可視範圍，那是正常的，不算異常
+  const active = document.activeElement as HTMLElement | null;
+  if (active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return "";
+  if (vv && Math.abs(vv.height - inner) > 3) problems.push(`可視高度 ${px(vv.height)} 和視窗高度 ${px(inner)} 不同`);
+  if (vv && Math.abs(vv.offsetTop) > 1) problems.push(`畫面被往下推 ${px(vv.offsetTop)}`);
+  const root = document.querySelector(".app-root")?.getBoundingClientRect();
+  if (root && Math.abs(root.height - inner) > 3) problems.push(`App 高度 ${px(root.height)} 和視窗高度 ${px(inner)} 不同`);
+  if (root && Math.abs(root.top) > 1) problems.push(`App 頂端在 ${px(root.top)}`);
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const screenH = window.screen?.height ?? 0;
+  // 主畫面 App 正常只少掉狀態列（約 44～62）；少超過 100 多半是底部露邊
+  if (standalone && screenH > 0 && screenH - inner > 100) problems.push(`視窗高度 ${px(inner)} 比螢幕 ${px(screenH)} 少太多`);
+  return problems.join("；");
+}
+
+/** 掛在最外層：冷啟動、旋轉、可視範圍變化時記一筆；異常時自動跳出量測面板（每次打開 App 最多自動跳一次）。 */
+export function ViewportWatcher() {
+  const [open, setOpen] = useState<string | null>(null);
+  const autoShownRef = useRef(false);
+
+  useEffect(() => {
+    let timer = 0;
+    const sample = (reason: string) => {
+      const anomaly = detectViewportAnomaly();
+      pushViewportLog({ t: Date.now(), reason, anomaly, rows: readSnapshot() });
+      if (anomaly && !autoShownRef.current) {
+        autoShownRef.current = true;
+        setOpen(anomaly);
+      }
+    };
+    const later = (reason: string) => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => sample(reason), 400);
+    };
+    const t1 = window.setTimeout(() => sample("冷啟動"), 300);
+    const t2 = window.setTimeout(() => sample("冷啟動 2 秒後"), 2000);
+    const onResize = () => later("視窗尺寸變了");
+    const onVv = () => later("可視範圍變了");
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) later("從背景回來"); };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    window.addEventListener("pageshow", onShow);
+    window.visualViewport?.addEventListener("resize", onVv);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+      window.removeEventListener("pageshow", onShow);
+      window.visualViewport?.removeEventListener("resize", onVv);
+    };
+  }, []);
+
+  return open ? <ViewportDiagnostic anomaly={open} onClose={() => setOpen(null)} /> : null;
+}
+
+/** 設定裡事後看紀錄：新到舊，點一筆展開數字。 */
+export function ViewportLogViewer({ onClose }: { onClose: () => void }) {
+  const [entries] = useState(() => [...loadViewportLog()].reverse());
+  const [expanded, setExpanded] = useState<number | null>(null);
+  return (
+    <div className="viewport-log-overlay" role="dialog" aria-label="畫面量測紀錄" style={{ position: "fixed", inset: 0, zIndex: 99998, display: "flex", alignItems: "center", justifyContent: "center", padding: 12, background: "color-mix(in srgb, var(--c-text-title, #000) 45%, transparent)" }}>
+      <div className="viewport-log-panel" style={{ width: "min(420px, 100%)", maxHeight: "80vh", overflowY: "auto", padding: "12px 14px", borderRadius: 12, background: "var(--c-card, Canvas)", color: "var(--c-text, CanvasText)", border: "1px solid var(--c-card-border, GrayText)", font: "12px/1.55 ui-monospace, Menlo, monospace", wordBreak: "break-all" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+          <span style={{ fontWeight: 700 }}>畫面量測紀錄（最近 {entries.length} 筆）</span>
+          <button type="button" className="ui-btn ui-btn-ghost" onClick={onClose}>關閉</button>
+        </div>
+        {entries.length === 0 && <div>還沒有紀錄</div>}
+        {entries.map((entry, index) => (
+          <div key={`${entry.t}-${index}`} style={{ padding: "6px 0", borderTop: index ? "1px solid color-mix(in srgb, var(--c-card-border, GrayText) 40%, transparent)" : "none" }}>
+            <button type="button" onClick={() => setExpanded(expanded === index ? null : index)} style={{ all: "unset", cursor: "pointer", display: "block", width: "100%" }}>
+              <span>{new Date(entry.t).toLocaleString("zh-TW", { hour12: false })}　{entry.reason}</span>
+              <span style={{ display: "block", color: entry.anomaly ? "var(--c-warning, CanvasText)" : "var(--c-icon, GrayText)" }}>{entry.anomaly || "正常"}</span>
+            </button>
+            {expanded === index && entry.rows.map(([label, value]) => (
+              <div key={label} style={{ display: "flex", gap: 8 }}>
+                <span style={{ opacity: 0.65, flex: "0 0 46%" }}>{label}</span>
+                <span>{value}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

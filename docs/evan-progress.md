@@ -423,3 +423,11 @@ Amber 的共同要求：融入 Float 原生介面美術；每個新畫面之後�
 - 聊天資訊「約你出門」、慢信「幾天後送到」：選項換到下一行，窄螢幕標題不再擠成直條（共用 class menu-item-stacked）。同頁其他列只有開關或單一按鈕，沒問題。
 - 易用性第 8 項（英文按鈕）：設定子頁標題 API Settings／Image Generation／Presets／Regex／User Identity／Voice API／Worldbooks／Worldbook Info 改中文；角色檔案欄位 Status／WeChat／Update／Tags／Timezone 與按鈕 EXPORT IMG／EXPORT JSON／DELETE 改中文。刻意留英文：查手機裡模仿 Telegram、YouTube、Reddit 等的仿真頁、角色檔案的 CLASSIFIED 裝飾字、築境載入畫面小標、Top P／Top K 等通用參數名。
 - 匯入天氣與內建天氣合併：動到匯入 App 的資料，屬資料遷移，先問 Amber 要合到什麼程度，沒做。
+
+## 信封、畫面量測自動紀錄、退回英文按鈕（已做）
+
+- 退回：Amber 說「正則」名稱和英文按鈕不用改，設定的 Regex 標題、角色檔案 EXPORT IMG／EXPORT JSON／DELETE 改回英文；其他已改的中文標題與欄位留著。悄悄話組件不藏（Amber 確認）。
+- 桌面信封：角色寄來的「寫給未來的信」、慢信的回信送到後，回到桌面先跳一封信封（寄件人頭像當郵票）：「打開」讀信、讀完「收好」；「等一下再看」只在這次打開期間不再跳。私聊只留短提示（「寄給你一封信「標題」…信在桌面的信封裡」「回了你的慢信…」），全文不在私聊。收好的信在聊天資訊「寫給未來的信」按「讀信／讀回信」隨時再讀。舊的已送達信不會補跳。新欄位 opened／reply／replyAt／replyOpened 存在原本的 float_future_letters_v1（已在備份裡）。class 都是 .letter-*，美化包可覆寫。
+- 信箱：Amber 說 Float 原生有信箱 App，但程式碼裡沒有內建信箱（只有匯入的 App 會用到「信箱」這個名字），那是她手機上匯入的 App，看不到它的資料格式，沒接；需要她匯出那個 App 的檔案或告訴我名稱。
+- 畫面量測：冷啟動（0.3 秒、2 秒）、視窗尺寸／可視範圍變化、從背景回來時自動記一筆量測（本機最近 20 筆，localStorage float_viewport_log_v1，不進備份）。看到異常（可視高度≠視窗高度、畫面被往下推、App 高度≠視窗高度或頂端不在 0、主畫面模式下視窗比螢幕少超過 100）自動在畫面正中跳出量測面板並寫出偵測到什麼，每次打開最多自動跳一次；打字時（輸入框有焦點）不判斷。設定 → 關於 →「查看畫面量測紀錄」可事後看，點一筆展開全部數字。
+- 驗證：tsc 維持 11 個舊錯、build 通過；沒在實機試。

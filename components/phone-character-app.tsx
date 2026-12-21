@@ -2718,9 +2718,9 @@ function CharArchiveView({
               </>
             ) : !dummy && !isEditing ? (
               <>
-                <button className="char-archive-btn" onClick={onExportPng}>匯出圖片</button>
-                <button className="char-archive-btn" onClick={onExportJson}>匯出檔案</button>
-                <button className="char-archive-btn char-archive-btn-danger" onClick={() => setConfirmDelete(true)}>刪除</button>
+                <button className="char-archive-btn" onClick={onExportPng}>EXPORT IMG</button>
+                <button className="char-archive-btn" onClick={onExportJson}>EXPORT JSON</button>
+                <button className="char-archive-btn char-archive-btn-danger" onClick={() => setConfirmDelete(true)}>DELETE</button>
               </>
             ) : null
           )}

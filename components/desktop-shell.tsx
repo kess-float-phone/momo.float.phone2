@@ -27,6 +27,7 @@ import { LedgerApp } from "@/components/ledger/ledger-app";
 import { VocabApp } from "@/components/vocab/vocab-app";
 import { RealWorldWeatherScheduler } from "@/lib/real-world/scheduler";
 import { FutureLettersScheduler } from "@/lib/future-letters-scheduler";
+import { DesktopLetterEnvelope } from "@/components/letters/letter-envelope";
 import { FloatInvitesScheduler } from "@/lib/float-invites-scheduler";
 import { AutoScheduleScheduler } from "@/lib/auto-schedule-scheduler";
 import { PhoneQaApp } from "@/components/phone-qa-app";
@@ -4182,6 +4183,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
         data-hide-top-bar={draftTheme.hideTopBar ? "1" : "0"}
       >
         {/* User's global custom CSS is injected via useEffect into document.head */}
+        {!activeApp && !editMode && <DesktopLetterEnvelope />}
         <div className="phone-case">
           <div className="phone-frame">
             <div

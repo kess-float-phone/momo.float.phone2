@@ -7755,3 +7755,24 @@ html.chat-active {
 .watch-msg-assistant { align-self: flex-start; }
 .watch-msg-img { max-width: 140px; border-radius: 8px; display: block; }
 .watch-compose { padding: 0 8px; }
+
+/* ── 桌面信封與讀信（美化包可用 .letter-* 覆寫） ── */
+.letter-overlay { position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; padding: 20px; background: color-mix(in srgb, var(--c-text-title, #000) 45%, transparent); }
+.letter-envelope { position: relative; width: min(320px, 100%); padding: 72px 20px 18px; border-radius: 18px; border: 1px solid var(--c-card-border, #e0e0e0); background: var(--c-card, #fff); color: var(--c-text); display: flex; flex-direction: column; align-items: center; gap: 8px; overflow: hidden; animation: letterRise 320ms ease-out; }
+.letter-envelope-flap { position: absolute; top: 0; left: 0; right: 0; height: 64px; background: color-mix(in srgb, var(--c-icon-active) 16%, var(--c-card, #fff)); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.letter-envelope-stamp { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; border: 2px solid var(--c-card, #fff); background: var(--c-icon-active); color: var(--c-card, #fff); }
+.letter-envelope-stamp img { width: 100%; height: 100%; object-fit: cover; }
+.letter-envelope-from { margin-top: 12px; font-size: calc(15px*var(--app-text-scale,1)); font-weight: 600; color: var(--c-text-title); text-align: center; }
+.letter-envelope-more { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); }
+.letter-envelope-actions { display: flex; gap: 8px; margin-top: 8px; }
+.letter-paper { width: min(360px, 100%); max-height: 82vh; overflow-y: auto; padding: 22px 20px 16px; border-radius: 16px; border: 1px solid var(--c-card-border, #e0e0e0); background: var(--c-card, #fff); color: var(--c-text); display: flex; flex-direction: column; gap: 12px; animation: letterRise 260ms ease-out; }
+.letter-head { display: flex; flex-direction: column; gap: 2px; }
+.letter-title { font-size: calc(16px*var(--app-text-scale,1)); font-weight: 700; color: var(--c-text-title); }
+.letter-date { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); }
+.letter-body { white-space: pre-wrap; line-height: 1.75; font-size: calc(14px*var(--app-text-scale,1)); }
+.letter-original summary { cursor: pointer; font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); }
+.letter-original .letter-body { margin-top: 6px; opacity: 0.85; }
+.letter-sign { align-self: flex-end; font-size: calc(13px*var(--app-text-scale,1)); color: var(--c-text-title); }
+.letter-close { align-self: center; min-width: 120px; }
+@keyframes letterRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .letter-envelope, .letter-paper { animation: none; } }

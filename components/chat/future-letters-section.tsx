@@ -13,11 +13,13 @@ import {
   deleteFutureLetter,
   isUserLetter,
   loadFutureLetters,
+  markEnvelopeOpened,
   markFutureLetterPeeked,
   sendSlowLetter,
   writeFutureLetter,
   type FutureLetter,
 } from "@/lib/future-letters";
+import { LetterReader } from "@/components/letters/letter-envelope";
 
 export function FutureLettersSection({ characterId, accent }: {
   characterId: string;
@@ -35,6 +37,7 @@ export function FutureLettersSection({ characterId, accent }: {
   const [slowError, setSlowError] = useState("");
   const [peekTarget, setPeekTarget] = useState<FutureLetter | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FutureLetter | null>(null);
+  const [readTarget, setReadTarget] = useState<{ letter: FutureLetter; kind: "letter" | "reply" } | null>(null);
 
   useEffect(() => {
     const refresh = () => setLetters(loadFutureLetters().filter(l => l.characterId === characterId));
@@ -168,10 +171,13 @@ export function FutureLettersSection({ characterId, accent }: {
             <div className="menu-label-group">
               <span className="menu-label">你寄的慢信</span>
               <span className="menu-desc">
-                {letter.delivered ? `${letter.deliverOn} 已送到${letter.replyPending ? "，等他回信" : ""}` : `${letter.deliverOn} 送到`}
+                {letter.delivered ? `${letter.deliverOn} 已送到${letter.replyPending ? "，等他回信" : letter.reply ? "，他回信了" : ""}` : `${letter.deliverOn} 送到`}
               </span>
             </div>
             <div className="menu-right">
+              {letter.reply && (
+                <button type="button" className="ui-btn ui-btn-ghost" onClick={() => setReadTarget({ letter, kind: "reply" })}>讀回信</button>
+              )}
               <button type="button" className="ui-btn ui-btn-ghost" aria-label="刪除這封信" onClick={() => setDeleteTarget(letter)}>
                 <Trash2 size={16} />
               </button>
@@ -194,6 +200,9 @@ export function FutureLettersSection({ characterId, accent }: {
               {!letter.delivered && !letter.peeked && (
                 <button type="button" className="ui-btn ui-btn-ghost" onClick={() => setPeekTarget(letter)}>偷看</button>
               )}
+              {letter.delivered && (
+                <button type="button" className="ui-btn ui-btn-ghost" onClick={() => setReadTarget({ letter, kind: "letter" })}>讀信</button>
+              )}
               <button type="button" className="ui-btn ui-btn-ghost" aria-label="刪除這封信" onClick={() => setDeleteTarget(letter)}>
                 <Trash2 size={16} />
               </button>
@@ -201,6 +210,17 @@ export function FutureLettersSection({ characterId, accent }: {
           </div>
         ))}
       </div>
+      {readTarget && (
+        <LetterReader
+          letter={readTarget.letter}
+          kind={readTarget.kind}
+          closeLabel="關上"
+          onClose={() => {
+            markEnvelopeOpened(readTarget.letter.id, readTarget.kind);
+            setReadTarget(null);
+          }}
+        />
+      )}
       {peekTarget && (
         <ConfirmDialog
           title="要偷看這封信嗎？"
