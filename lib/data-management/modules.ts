@@ -49,6 +49,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
         label: "聊天設定與待處理狀態",
         keys: [
           "ai_phone_chat_settings_v1",
+          "float_ball_style_v1",
           "ai_phone_followup_schedules_v1",
           "ai_phone_timed_wake_schedules_v1",
           "ai_phone_removed_contacts_v1",

@@ -1878,6 +1878,108 @@
   transform: translateX(-36px) scale(0.4) !important;
 }
 
+/* ── 懸浮球（快捷操作）：低調、跟主題、可被美化包覆寫 ──
+   可覆寫的變數：--float-ball-size / --float-ball-bg / --float-ball-fg / --float-ball-idle-opacity
+   動畫只動 transform 與 opacity。 */
+.prompt-viewer-float-button.quick-action-float-button.float-ball {
+  --float-ball-tuck-x: 0px;
+  width: var(--float-ball-size, 44px);
+  height: var(--float-ball-size, 44px);
+  color: var(--float-ball-fg, var(--c-icon-active));
+  background: var(--float-ball-bg, var(--c-panel));
+  border: 1px solid var(--c-panel-border);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--c-text-title) 20%, transparent);
+  opacity: var(--float-ball-idle-opacity, 0.6);
+  transform: translate3d(var(--float-ball-tuck-x), 0, 0);
+  animation: none;
+  overflow: hidden;
+  transition: transform 320ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 240ms ease;
+}
+
+.prompt-viewer-float-button.float-ball::after {
+  display: none;
+}
+
+.prompt-viewer-float-button.float-ball svg {
+  width: calc(var(--float-ball-size, 44px) * 0.5);
+  height: calc(var(--float-ball-size, 44px) * 0.5);
+}
+
+.prompt-viewer-float-button.float-ball .float-ball-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+.prompt-viewer-float-button.quick-action-float-button.float-ball:hover,
+.prompt-viewer-float-button.quick-action-float-button.float-ball:active,
+.prompt-viewer-float-button.quick-action-float-button.float-ball[data-dragging],
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-open,
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-expanded {
+  opacity: 1;
+  animation: none;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--c-text-title) 28%, transparent);
+}
+
+.prompt-viewer-float-button.quick-action-float-button.float-ball:active {
+  transform: translate3d(var(--float-ball-tuck-x), 0, 0) scale(0.94);
+}
+
+.prompt-viewer-float-button.quick-action-float-button.float-ball[data-dragging] {
+  transform: scale(1.05);
+}
+
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-open,
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-expanded {
+  transform: none;
+}
+
+/* 貼邊收攏模式（原有機制）：沿用半隱藏，改用球徑計算位移 */
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-docked {
+  transform: translateX(calc(var(--float-ball-size, 44px) / 2 + 16px));
+  opacity: var(--float-ball-idle-opacity, 0.6);
+}
+
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-docked[data-dock-side="left"] {
+  transform: translateX(calc(var(--float-ball-size, 44px) / -2 - 16px));
+}
+
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-docked:hover {
+  opacity: 1;
+  transform: translateX(calc(var(--float-ball-size, 44px) * 0.2));
+}
+
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-docked[data-dock-side="left"]:hover {
+  transform: translateX(calc(var(--float-ball-size, 44px) * -0.2));
+}
+
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-expanded.is-paired {
+  transform: translateX(calc(var(--float-ball-size, 44px) * -1 - 10px)) !important;
+}
+
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-expanded.is-paired[data-dock-side="left"] {
+  transform: translateX(calc(var(--float-ball-size, 44px) + 10px)) !important;
+}
+
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-hidden-behind {
+  transform: translateX(calc(var(--float-ball-size, 44px) / 2 + 16px)) scale(0.4) !important;
+}
+
+.prompt-viewer-float-button.quick-action-float-button.float-ball.is-hidden-behind[data-dock-side="left"] {
+  transform: translateX(calc(var(--float-ball-size, 44px) / -2 - 16px)) scale(0.4) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt-viewer-float-button.quick-action-float-button.float-ball {
+    transition: opacity 120ms linear;
+  }
+}
+
 .quick-action-popover {
   --quick-action-status-top: max(72px, calc(var(--safe-area-top, 48px) + 18px));
   position: absolute;
