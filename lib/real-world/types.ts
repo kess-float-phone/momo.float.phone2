@@ -19,6 +19,11 @@ export type RealWorldCharacter = {
   city: string;
   virtualName: string;
   worldView: WorldView;
+  /** 虛擬曆（僅平行、架空）：紀年名稱、設定當下對應的年份、設定當下的西元年、是否用古代時辰 */
+  eraName: string;
+  eraYear: number;
+  eraAnchor: number;
+  ancientHours: boolean;
 };
 
 export type RealWorldSettings = {
@@ -38,7 +43,7 @@ function str(v: unknown, max = 80): string {
 }
 
 export function defaultRealWorldCharacter(): RealWorldCharacter {
-  return { city: "", virtualName: "", worldView: "default" };
+  return { city: "", virtualName: "", worldView: "default", eraName: "", eraYear: 0, eraAnchor: 0, ancientHours: false };
 }
 
 export function defaultRealWorldSettings(): RealWorldSettings {
@@ -67,7 +72,12 @@ export function normalizeRealWorldSettings(input: unknown): RealWorldSettings {
         if (!id || !v || typeof v !== "object") continue;
         const c = v as Record<string, unknown>;
         const view = typeof c.worldView === "string" && VIEW_IDS.has(c.worldView) ? (c.worldView as WorldView) : "default";
-        const entry: RealWorldCharacter = { city: str(c.city), virtualName: str(c.virtualName), worldView: view };
+        const eraYear = typeof c.eraYear === "number" && Number.isFinite(c.eraYear) && c.eraYear > 0 ? Math.min(Math.floor(c.eraYear), 99999) : 0;
+        const eraAnchor = typeof c.eraAnchor === "number" && Number.isFinite(c.eraAnchor) && c.eraAnchor > 0 ? Math.floor(c.eraAnchor) : 0;
+        const entry: RealWorldCharacter = {
+          city: str(c.city), virtualName: str(c.virtualName), worldView: view,
+          eraName: str(c.eraName, 12), eraYear, eraAnchor, ancientHours: c.ancientHours === true,
+        };
         out.characters[id] = entry;
       }
     }

@@ -79,8 +79,11 @@ import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from
 import { buildRealWorldPromptBlock, isAiSelfCharacter } from "./real-world/prompt";
 import { buildToneSamplesBlock } from "./real-world/tone-samples";
 import { getWeekStartIso } from "./calendar-utils";
-import { buildCharacterTimeContext } from "./character-time";
-import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
+import { buildCharacterTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
+import { buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
+import { resolveCharacterEra } from "./real-world/era";
+import { loadRealWorldSettings } from "./real-world/types";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { pushApiLog } from "./api-log-store";
 import { countPromptChars, createStreamMetaCollector, formatFailureLine, metaFromResponse, recordUsageFailure, recordUsageSuccess, type ResponseMeta } from "./usage-log";
@@ -1890,7 +1893,14 @@ export async function buildChatPromptMessages(
     // 本體模式：他是 AI 本人，沒有自己的時區與日程，只用手機時間。
     const aiSelf = !session.isGroup && isAiSelfCharacter(character.id);
     const promptTimeContext = buildCharacterTimeContext(aiSelf ? undefined : character.timeZone, now);
-    const promptTimestampOptions = getPromptTimestampOptionsForTimeContext(promptTimeContext);
+    // 虛擬曆（僅平行、架空且私聊）：他看到的日期與時辰換成紀年；其餘照現實時間
+    const characterEra = aiSelf || session.isGroup ? null : resolveCharacterEra(character.id);
+    const baseTimestampOptions = getPromptTimestampOptionsForTimeContext(promptTimeContext);
+    const promptTimestampOptions = characterEra ? { ...baseTimestampOptions, era: characterEra } : baseTimestampOptions;
+    if (characterEra) {
+        const eraLine = buildEraTimeLine(now, normalizeTimeZone(character.timeZone) || getSystemTimeZone(), characterEra);
+        if (eraLine) promptTimeContext.timeContext = eraLine;
+    }
     const memConfig = loadMemoryConfig();
     const isOfflineMode = options?.appTags?.includes("offline") === true;
     const effectiveAppTags = mergeAppTags(options?.appTags, promptProfile?.appTags, resolvedAppId);
@@ -2051,6 +2061,28 @@ export async function buildChatPromptMessages(
                 "新備註不超過20個字；控制標記不會展示給使用者。不要用這個標記改動使用者給你的備註。",
             ].join("\n"),
         });
+    }
+    if (!session.isGroup && !isOfflineMode && resolvedAppId === "chat") {
+        // 活人感：緊貼最新訊息的「此刻」與上一輪內心；只讀已載入的歷史與本機設定，不增加請求
+        try {
+            if (resolvePromptTimeAware(loadChatAppSettings().timeAware)) {
+                const userTz = normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone();
+                const nowBlock = buildNowBlock({
+                    now,
+                    userTimeZone: userTz,
+                    characterTimeZone: normalizeTimeZone(character.timeZone),
+                    aiSelf,
+                    gap: computeGapBeforeLatestUserTurn(historyForPrompt),
+                    userName: userIdentity?.name?.trim() || "對方",
+                    era: characterEra,
+                });
+                if (nowBlock) llmMessages.push({ role: "system", content: nowBlock });
+            }
+            if (statusRegionCfg.mode === "native") {
+                const carry = buildInnerThoughtCarryLine(historyForPrompt);
+                if (carry) llmMessages.push({ role: "system", content: carry });
+            }
+        } catch { /* 活人感段落失敗不影響回覆 */ }
     }
     if (avatarChangeIntent) {
         llmMessages.push({

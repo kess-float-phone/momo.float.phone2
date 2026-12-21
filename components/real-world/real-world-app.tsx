@@ -179,6 +179,29 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
               ))}
             </div>
           </div>
+          {(cfg.worldView === "parallel" || cfg.worldView === "aware_fiction") && (
+            <div className="rw-card">
+              <h3 className="rw-title">他那邊的曆法</h3>
+              <p className="rw-hint">古代或未來的角色可以不用西元年；月日和時間流逝照現實，你這邊過一天他那邊也過一天。留空就照現實日期。</p>
+              <div className="rw-field">
+                <span className="rw-label">紀年名稱</span>
+                <input className="rw-input" value={cfg.eraName} maxLength={12} placeholder="例：星曆、永樂" onChange={e => updateChar(openChar.id, { eraName: e.target.value })} />
+              </div>
+              <div className="rw-field">
+                <span className="rw-label">今年是第幾年</span>
+                <input className="rw-input" type="number" min={1} max={99999} value={cfg.eraYear > 0 ? cfg.eraYear + (new Date().getFullYear() - cfg.eraAnchor) : ""} placeholder="例：2391" onChange={e => { const n = Math.floor(Number(e.target.value)); updateChar(openChar.id, n > 0 ? { eraYear: Math.min(n, 99999), eraAnchor: new Date().getFullYear() } : { eraYear: 0, eraAnchor: 0 }); }} />
+                <p className="rw-hint">明年會自動加一年</p>
+              </div>
+              <div className="rw-row">
+                <span className="rw-label">古代時辰</span>
+                <Toggle checked={cfg.ancientHours} onChange={v => updateChar(openChar.id, { ancientHours: v })} />
+              </div>
+              <p className="rw-hint">開啟後他看到的時間是子時、丑時，不是幾點幾分</p>
+            </div>
+          )}
+          {(cfg.worldView === "same" || cfg.worldView === "same_far") && (
+            <p className="rw-hint">他看到的是所在地的時間：上面設好城市和時區，間隔與早晚的說法都會照他那邊算。</p>
+          )}
           {cfg.worldView === "ai_self" && <SelfProfileCard characterId={openChar.id} />}
           <ToneSamplesCard characterId={openChar.id} />
         </div>

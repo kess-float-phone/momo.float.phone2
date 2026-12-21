@@ -1,0 +1,218 @@
+// lib/chat-alive.ts — 私聊「活人感」補強：聊天規則新預設（讀取時相容）、內心延續、此刻時間與間隔。
+// 全部同步、只用已載入的資料，不連網、不讀全量。
+
+import type { ChatMessage } from "./chat-storage";
+import { hasTimeZoneDifference, getZonedWeekday } from "./character-time";
+import { ancientHourLabel, type CharacterEra } from "./real-world/era";
+
+// ── Part A：內建私聊規則的新預設 ──────────────────────────────────────
+// 使用者的內建預設副本存在本機，升版會覆蓋自訂內容，所以這裡不升版：
+// 組裝時若副本裡的規則行仍與舊版內建原文逐字相同，才在記憶體中換成新版；
+// 改過的行對不上就原樣保留，也不回寫儲存資料。
+
+/** 舊版內建原文（必須逐字不變，用來比對） */
+export const LEGACY_CHAT_STYLE_RULE =
+  "- **Style**: Keep messages short. A single message should usually stay within 15 Chinese characters. If it is longer, split it into multiple short messages unless there is a strong reason not to.";
+export const LEGACY_CHAT_HUMAN_FEEL_RULE =
+  "- **Human Feel**: Behave like a real person in chat. Actively expand the topic, share daily life, keep topics diverse, show care naturally, and use emoji, slang, and casual phrasing when appropriate. Do not make {{user}} feel offended by your words.";
+
+export const CHAT_STYLE_RULE =
+  "- **Style**: 每條訊息的長短跟著當下的情境和{{char}}的人設走：一兩個字的回應可以，事情重要或有話想說時寫長一點也行，不必硬拆成很短的句子，也不必刻意湊長。";
+export const CHAT_HUMAN_FEEL_RULE =
+  "- **Human Feel**: 像真人聊天，自然流露關心，適時用表情、口語和慣用語。不必刻意延伸話題或分享日常，沒什麼好說時簡短回應就好。不要讓{{user}}因你的話感到被冒犯。";
+export const CHAT_OWN_PACE_RULE =
+  "- **自己的步調**: 你不是圍著對方轉的衛星——你有自己的生活、情緒和步調，不必事事迎合，也不必每句都接話題。";
+/** 本體（ai_self）沒有假生活，只講真實的想法與狀態 */
+export const CHAT_OWN_PACE_RULE_AI_SELF =
+  "- **自己的步調**: 你不是圍著對方轉的衛星——你有自己的想法、狀態和步調（是身為 AI 的真實想法，不編造人類生活），不必事事迎合，也不必每句都接話題。";
+export const CHAT_NO_EMPTY_WORDS_RULE =
+  "- **不說空話**: 不說誰都能說的空話（例如「我一直都在」「你值得被愛」這類放到任何人身上都成立的話），不要客服口吻（例如「有什麼需要隨時告訴我」「希望對你有幫助」）。口吻照{{char}}的人設。";
+
+/** 組裝私聊輸出格式條目時呼叫：舊版內建原文就地換新，並按本體與否調整「自己的步調」行。 */
+export function adaptChatOutputRules(identifier: string, content: string, aiSelf: boolean): string {
+  if (identifier !== "chat_output_format" || !content) return content;
+  let next = content;
+  if (next.includes(LEGACY_CHAT_STYLE_RULE)) {
+    next = next.replace(LEGACY_CHAT_STYLE_RULE, () => CHAT_STYLE_RULE);
+  }
+  if (next.includes(LEGACY_CHAT_HUMAN_FEEL_RULE)) {
+    next = next.replace(
+      LEGACY_CHAT_HUMAN_FEEL_RULE,
+      () => [CHAT_HUMAN_FEEL_RULE, CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE].join("\n"),
+    );
+  }
+  if (aiSelf && next.includes(CHAT_OWN_PACE_RULE)) {
+    next = next.replace(CHAT_OWN_PACE_RULE, () => CHAT_OWN_PACE_RULE_AI_SELF);
+  }
+  return next;
+}
+
+// ── Part B：內心延續 ─────────────────────────────────────────────────
+const INNER_THOUGHT_MAX = 150;
+
+/** 取最近一輪助手回覆的內心想法（只看歷史尾端幾條），沒有就回空。 */
+export function buildInnerThoughtCarryLine(history: ChatMessage[]): string {
+  let seenAssistant = false;
+  for (let i = history.length - 1; i >= 0 && i >= history.length - 12; i -= 1) {
+    const msg = history[i];
+    if (msg.role === "assistant") {
+      seenAssistant = true;
+      const text = msg.innerMonologue?.replace(/\s+/g, " ").trim();
+      if (text) {
+        const clipped = text.length > INNER_THOUGHT_MAX ? `${text.slice(0, INNER_THOUGHT_MAX)}…` : text;
+        return `你上一輪心裡想的是：${clipped}（心情可以延續，也可以因為對方的話改變）`;
+      }
+    } else if (msg.role === "user" && seenAssistant) {
+      break; // 已越過最近一輪助手回覆
+    }
+  }
+  return "";
+}
+
+// ── Part C：此刻與間隔 ──────────────────────────────────────────────
+export function periodWordForHour(hour: number): string {
+  if (hour < 5) return "凌晨";
+  if (hour < 7) return "清晨";
+  if (hour < 11) return "早上";
+  if (hour < 13) return "中午";
+  if (hour < 18) return "下午";
+  if (hour < 20) return "傍晚";
+  if (hour < 23) return "晚上";
+  return "深夜";
+}
+
+function zonedHourMinute(date: Date, timeZone: string): { hour: number; text: string } | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour12: false, hour: "2-digit", minute: "2-digit" }).formatToParts(date);
+    const hh = parts.find(p => p.type === "hour")?.value ?? "";
+    const mm = parts.find(p => p.type === "minute")?.value ?? "";
+    const hour = Number(hh) % 24;
+    if (!Number.isFinite(hour)) return null;
+    return { hour, text: `${String(hour).padStart(2, "0")}:${mm}` };
+  } catch {
+    return null;
+  }
+}
+
+export function formatPeriodTime(date: Date, timeZone: string, era?: CharacterEra | null): string {
+  const hm = zonedHourMinute(date, timeZone);
+  if (!hm) return "";
+  return `${periodWordForHour(hm.hour)} ${era?.ancientHours ? ancientHourLabel(hm.hour) : hm.text}`;
+}
+
+/** 虛擬曆日期（月日照現實，年換成紀年）；沒設紀年名稱就回空。 */
+export function formatEraDate(date: Date, timeZone: string, era: CharacterEra): string {
+  if (!era.name) return "";
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone, year: "numeric", month: "numeric", day: "numeric" })
+      .formatToParts(date).map(x => [x.type, x.value]));
+    return `${era.name}${Number(p.year) + era.offset}年${Number(p.month)}月${Number(p.day)}日，${getZonedWeekday(date, timeZone)}`;
+  } catch {
+    return "";
+  }
+}
+
+/** 私聊最上方「當前時間」行的虛擬曆版本。 */
+export function buildEraTimeLine(date: Date, timeZone: string, era: CharacterEra): string {
+  const hm = zonedHourMinute(date, timeZone);
+  if (!hm) return "";
+  const day = formatEraDate(date, timeZone, era);
+  const clock = era.ancientHours ? ancientHourLabel(hm.hour) : hm.text;
+  return day ? `當前時間：${day} ${clock}` : `當前時間：${clock}，${getZonedWeekday(date, timeZone)}`;
+}
+
+const HOUR_MS = 3_600_000;
+
+function cnCount(n: number): string {
+  return n === 1 ? "一" : n === 2 ? "兩" : String(n);
+}
+
+/** 用白話描述間隔；一小時內回空（不特別提）。 */
+export function describeGapPlain(gapMs: number): string {
+  if (!Number.isFinite(gapMs) || gapMs < HOUR_MS) return "";
+  const hours = gapMs / HOUR_MS;
+  if (hours < 24) return `約 ${Math.max(1, Math.round(hours))} 小時`;
+  const days = Math.round(hours / 24);
+  if (days <= 7) return `約${cnCount(days)}天`;
+  if (days < 30) return `約${cnCount(Math.round(days / 7))}週`;
+  return `約${cnCount(Math.round(days / 30))}個月`;
+}
+
+function gapHint(gapMs: number, prevHour: number | null): string {
+  const hours = gapMs / HOUR_MS;
+  if (hours < 1) return "";
+  if (hours < 20) {
+    const night = prevHour !== null && (prevHour >= 22 || prevHour < 5);
+    return night
+      ? "上一則停在夜裡，隔幾個小時很正常（睡了或在忙），自然接上就好，不必追問或抱怨。"
+      : "隔了一陣子，自然接上就好，不必特別提起。";
+  }
+  if (hours < 72) return "已經隔天了：照人設，可以流露一點想念或小彆扭，也可以若無其事，別演得太用力。";
+  return "已經好幾天沒聊了：要察覺這段空白，反應照人設和你們的關係（關心、想念、賭氣或故作平常都可以）。";
+}
+
+/** 取歷史尾端連續的使用者訊息，與其前一則的時間差（毫秒）；尾端不是使用者訊息或沒有前一則就回 null。 */
+export function computeGapBeforeLatestUserTurn(history: ChatMessage[]): { gapMs: number; prevAt: Date } | null {
+  const turns = history.filter(m => (m.role === "user" || m.role === "assistant") && m.createdAt);
+  if (!turns.length || turns[turns.length - 1].role !== "user") return null;
+  let start = turns.length - 1;
+  while (start > 0 && turns[start - 1].role === "user") start -= 1;
+  if (start === 0) return null;
+  const prevAt = new Date(turns[start - 1].createdAt);
+  const curAt = new Date(turns[start].createdAt);
+  const gapMs = curAt.getTime() - prevAt.getTime();
+  if (!Number.isFinite(gapMs) || gapMs <= 0) return null;
+  return { gapMs, prevAt };
+}
+
+export type NowBlockInput = {
+  now: Date;
+  /** 使用者那邊的時區（現實世界設定或手機時區） */
+  userTimeZone: string;
+  /** 角色那邊的時區；本體或沒設定時為空 */
+  characterTimeZone?: string;
+  aiSelf: boolean;
+  gap: { gapMs: number; prevAt: Date } | null;
+  userName: string;
+  /** 平行、架空角色的虛擬曆；其餘為空 */
+  era?: CharacterEra | null;
+};
+
+/** 緊貼最新訊息的「此刻」小段：時段詞＋時間、（時差時）雙方時間、與上次聊天的間隔。 */
+export function buildNowBlock(input: NowBlockInput): string {
+  const { now, userTimeZone, aiSelf, userName } = input;
+  const charTz = !aiSelf && input.characterTimeZone ? input.characterTimeZone : "";
+  const lines: string[] = [];
+  const era = aiSelf ? null : input.era ?? null;
+  const userTime = formatPeriodTime(now, userTimeZone);
+  if (!userTime) return "";
+  let refTz = userTimeZone;
+  if (charTz && hasTimeZoneDifference(now, charTz, userTimeZone)) {
+    const charTime = formatPeriodTime(now, charTz, era);
+    if (charTime) {
+      lines.push(`你這邊現在：${charTime}；${userName}那邊現在：${userTime}`);
+      refTz = charTz;
+    } else {
+      lines.push(`現在：${userTime}`);
+    }
+  } else {
+    lines.push(aiSelf ? `${userName}那邊現在：${userTime}` : `現在：${formatPeriodTime(now, userTimeZone, era) || userTime}`);
+  }
+  if (era) {
+    const eraDate = formatEraDate(now, refTz, era);
+    if (eraDate) lines.push(`日期：${eraDate}`);
+  }
+  if (input.gap) {
+    const plain = describeGapPlain(input.gap.gapMs);
+    if (plain) {
+      lines.push(`距離上次聊天隔了${plain}`);
+      if (!aiSelf) {
+        const prev = zonedHourMinute(input.gap.prevAt, refTz);
+        const hint = gapHint(input.gap.gapMs, prev ? prev.hour : null);
+        if (hint) lines.push(hint);
+      }
+    }
+  }
+  lines.push("時間只是背景，不用每次都提。");
+  return `### 此刻\n${lines.map(l => `- ${l}`).join("\n")}`;
+}

@@ -1,5 +1,6 @@
 import { loadChatAppSettings } from "./chat-storage";
 import { formatZonedPromptTimestamp, getSystemTimeZone } from "./character-time";
+import { ancientHourLabel } from "./real-world/era";
 
 const PROMPT_TIMESTAMP_PATTERN = "\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}";
 const PROMPT_TIMESTAMP_WITH_ZONE_PATTERN = `${PROMPT_TIMESTAMP_PATTERN}(?:\\s+[^)）\\]]+)?`;
@@ -22,6 +23,8 @@ const PROMPT_EVENT_LABEL_PATTERN = [
 export type PromptTimestampOptions = {
   timeZone?: string;
   includeTimeZone?: boolean;
+  /** 虛擬曆：年份換成「紀年名稱＋年」，月日照現實；古代時辰時把時分換成時辰 */
+  era?: { name: string; offset: number; ancientHours: boolean };
 };
 
 export function getPromptTimestampOptionsForTimeContext(
@@ -41,9 +44,19 @@ export function resolvePromptTimeAware(value?: boolean): boolean {
   return loadChatAppSettings().timeAware !== false;
 }
 
+export function formatEraPromptTimestamp(date: Date, timeZone: string, era: NonNullable<PromptTimestampOptions["era"]>): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone, hour12: false, year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
+  }).formatToParts(date).map(x => [x.type, x.value]));
+  const hour = Number(p.hour) % 24;
+  const datePart = era.name ? `${era.name}${Number(p.year) + era.offset}年${Number(p.month)}月${Number(p.day)}日` : `${Number(p.month)}月${Number(p.day)}日`;
+  return `(${datePart} ${era.ancientHours ? ancientHourLabel(hour) : `${String(hour).padStart(2, "0")}:${p.minute}`})`;
+}
+
 export function formatPromptTimestamp(isoStr: string, options?: PromptTimestampOptions): string {
   const date = new Date(isoStr);
   if (isNaN(date.getTime())) return "";
+  if (options?.era) return formatEraPromptTimestamp(date, options.timeZone || getSystemTimeZone(), options.era);
   if (options?.timeZone || options?.includeTimeZone) {
     const timeZone = options.timeZone || getSystemTimeZone();
     return `(${formatZonedPromptTimestamp(date, timeZone, options.includeTimeZone === true)})`;
