@@ -1650,6 +1650,8 @@ export interface GroupAssemblerInput {
     enableVision?: boolean;
     timeContext?: CharacterTimeContext;
     memberTimeContexts?: Record<string, CharacterTimeContext>;
+    /** 群聊本體成員的身分說明（沒有本體成員時為空） */
+    aiSelfNote?: string;
     promptTimestampOptions?: PromptTimestampOptions;
     timeAware?: boolean;
     tools?: string;
@@ -2050,6 +2052,11 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             order: inj.entry.insertion_order ?? 50,
             marker: `WB: ${inj.entry.key}`,
         });
+    }
+
+    // 2.7 本體成員身分（群組層級，貼近尾端）
+    if (input.aiSelfNote) {
+        blocks.push({ text: input.aiSelfNote, role: "system", depth: 0, order: 5, marker: "AiSelfIdentity" });
     }
 
     // 3. Feature-tagged prompts from preset

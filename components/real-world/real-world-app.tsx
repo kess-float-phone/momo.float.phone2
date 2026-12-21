@@ -14,7 +14,21 @@ import {
   type RealWorldSettings,
   type WorldView,
 } from "@/lib/real-world/types";
+import { getAiSelfModelState } from "@/lib/real-world/ai-self-model";
 import { readGeoCache, readWeatherCache, refreshRealWorldWeather } from "@/lib/real-world/weather";
+
+function AiSelfModelHint({ characterId }: { characterId: string }) {
+  const state = getAiSelfModelState(characterId);
+  const changed = state?.previous && state.changedAt
+    ? `上次換模型：${new Date(state.changedAt).toLocaleDateString("zh-TW")}，原本是 ${state.previous}`
+    : "";
+  return (
+    <p className="rw-hint">
+      {state ? `目前模型：${state.model}` : "還沒聊過，先用設定的模型"}
+      {changed ? `。${changed}` : ""}
+    </p>
+  );
+}
 
 function FoundPlace({ city }: { city: string }) {
   const geo = city.trim() ? readGeoCache(city) : null;
@@ -129,6 +143,7 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
         <div className="rw-body">
           <div className="rw-card">
             {cfg.worldView === "ai_self" && <p className="rw-hint">本體模式下他沒有實體，不需要所在地</p>}
+            {cfg.worldView === "ai_self" && <AiSelfModelHint characterId={openChar.id} />}
             <div className="rw-field">
               <span className="rw-label">他的真實城市</span>
               <input className="rw-input" value={cfg.city} disabled={cfg.worldView === "ai_self"} placeholder="例：東京" onChange={e => updateChar(openChar.id, { city: e.target.value })} />
