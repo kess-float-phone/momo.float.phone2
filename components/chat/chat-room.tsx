@@ -761,6 +761,23 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
         onClosePanels();
     };
 
+    // 送出後鍵盤不收：按傳送鍵時若輸入框正聚焦，攔下按鈕搶焦點，送出後把焦點留在輸入框。
+    // 角色自動回覆看「鍵盤收起後幾秒」，所以只有使用者點空白處收起鍵盤才會開始倒數。
+    const keepFocusOnSendRef = useRef(false);
+    const handleSendPointerDown = (event: { preventDefault: () => void }) => {
+        const focused = typeof document !== "undefined" ? document.activeElement : null;
+        keepFocusOnSendRef.current = !isGenerating && focused === textareaRef.current && focused !== null;
+        if (keepFocusOnSendRef.current) event.preventDefault();
+    };
+    const handleSendClick = () => {
+        const keepFocus = keepFocusOnSendRef.current;
+        keepFocusOnSendRef.current = false;
+        handleSubmit();
+        if (keepFocus && textareaRef.current && document.activeElement !== textareaRef.current) {
+            textareaRef.current.focus({ preventScroll: true });
+        }
+    };
+
     const panelOpen = showEmojiPanel || showStickerPanel || showPlusMenu;
     const suggestCharacterIds = useMemo(
         () => (isGroup ? (stickerCharacterIds || []) : characterId ? [characterId] : []),
@@ -896,7 +913,9 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
                 </button>
                 <button
-                    onClick={handleSubmit}
+                    onPointerDown={handleSendPointerDown}
+                    onMouseDown={(event) => { if (keepFocusOnSendRef.current) event.preventDefault(); }}
+                    onClick={handleSendClick}
                     disabled={!isGenerating && (inputLocked || !inputText.trim())}
                     style={inputLocked && !isGenerating ? { opacity: 0.35 } : undefined}
                     className="ui-bare-btn text-[var(--c-text)]"
