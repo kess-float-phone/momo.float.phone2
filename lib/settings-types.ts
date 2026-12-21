@@ -21,6 +21,14 @@ export type WorldBookEntry = {
     useProbability?: boolean;
     role?: number;
     insertion_order: number;
+    /** 次要關鍵字（逗號分隔）與邏輯：0 含任一、1 不含全部、2 不含任一、3 含全部。沒填就不啟用次要條件。 */
+    keySecondary?: string;
+    keySecondaryRegex?: boolean;
+    keyLogic?: number;
+    /** 只掃描最近幾則訊息；沒填就用全域範圍。 */
+    scanDepth?: number;
+    caseSensitive?: boolean;
+    matchWholeWords?: boolean;
 };
 
 export type WorldBookConfig = SettingItemMeta & {

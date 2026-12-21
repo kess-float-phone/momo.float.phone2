@@ -1913,7 +1913,7 @@ export async function buildChatPromptMessages(
     const toolsEnabled = enabledTools.length > 0
         && (options?.forceEnableTools === true || presetIncludesToolsMacro(preset, resolvedAppId, effectiveAppTags));
     const usesNativeActions = Boolean(toolsEnabled && nativeToolProtocolForConfig(config));
-    const { recentBlocks, truncatedHistory, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(character.id, resolvedAppId, {
+    const { recentBlocks, truncatedHistory, wbActivationContext, wbCrossAppContext, unifiedRecentItems } = prepareShortTermContext(character.id, resolvedAppId, {
         history: historyForPrompt,
         includeDirectChatEntries: isOfflineMode,
         includeNativeToolHistory: usesNativeActions,
@@ -2018,7 +2018,9 @@ export async function buildChatPromptMessages(
         currentSchedule,
         coreMemories,
         longTermMemories,
-        worldBookActivationContext: options?.worldBookActivationContext || wbActivationContext,
+        // 只有呼叫端明確指定才沿用；否則由組裝器掃「目前對話最近幾則 + 其他 App 最近一兩筆」（記憶召回仍用 wbActivationContext）
+        worldBookActivationContext: options?.worldBookActivationContext || undefined,
+        worldBookCrossAppContext: wbCrossAppContext,
         activateAllWorldBooks: options?.activateAllWorldBooks,
         recentBlocks,
         unifiedRecentItems,

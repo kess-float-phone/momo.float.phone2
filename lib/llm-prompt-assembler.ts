@@ -70,6 +70,10 @@ export interface AssemblerInput {
     longTermMemories?: string;
     coreMemories?: string;
     worldBookActivationContext?: string;  // override history-based keyword activation context
+    /** 其他 App 的最近一兩筆事件（只供世界書觸發掃描，不影響時間線／記憶注入）。 */
+    worldBookCrossAppContext?: string;
+    /** 世界書觸發預設看最近幾則對話，預設 6；條目自己的 scanDepth 優先。 */
+    worldBookScanDepth?: number;
     activateAllWorldBooks?: boolean;      // true = skip keyword matching, activate all non-disabled entries
     recentBlocks?: RecentBlock[];          // per-feature recent data blocks; last block wraps history
     unifiedRecentItems?: UnifiedRecentItem[]; // chronological short-term timeline mixing events and surviving history
@@ -656,13 +660,12 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         ?? getPromptTimestampOptionsForTimeContext(promptTimeContext);
 
     // --- World Book keyword activation ---
-    const recentHistoryStr = input.worldBookActivationContext
-        ?? history.slice(-10).map(m => m.content).join("\n");
+    const { context: recentHistoryStr, scoped: scopedWbContext } = buildWorldBookScan(input, history);
     const activatedWBEntries: WorldBookEntry[] = [];
     worldBooks.forEach(wb => {
         (wb.entries || []).forEach(entry => {
             if (entry.disable) return;
-            if (input.activateAllWorldBooks || isWorldBookEntryActivated(entry, recentHistoryStr)) {
+            if (input.activateAllWorldBooks || isWorldBookEntryActivated(entry, recentHistoryStr, scopedWbContext)) {
                 activatedWBEntries.push(entry);
             }
         });
@@ -1348,31 +1351,78 @@ function resolveWorldBookDepth(entry: WorldBookEntry): number {
     return 995;
 }
 
-export function isWorldBookEntryActivated(entry: WorldBookEntry, contextText: string): boolean {
+/** 世界書觸發預設掃描最近幾則對話（條目的 scanDepth 可覆蓋）。 */
+export const WORLD_BOOK_DEFAULT_SCAN_DEPTH = 6;
+
+/**
+ * 世界書觸發掃描文字 = 目前對話最近 N 則 + 其他 App 最近一兩筆。
+ * 呼叫端自帶 worldBookActivationContext 時沿用它（舊行為），條目 scanDepth 只存不生效。
+ */
+export function buildWorldBookScan(
+    input: { worldBookActivationContext?: string; worldBookCrossAppContext?: string; worldBookScanDepth?: number },
+    history: { content: string }[],
+): { context: string; scoped?: (depth: number) => string } {
+    if (input.worldBookActivationContext) return { context: input.worldBookActivationContext };
+    const cross = input.worldBookCrossAppContext ?? "";
+    const scoped = (depth: number) => {
+        const chat = history.slice(-depth).map(m => m.content).join("\n");
+        return cross ? chat + "\n" + cross : chat;
+    };
+    return { context: scoped(input.worldBookScanDepth ?? WORLD_BOOK_DEFAULT_SCAN_DEPTH), scoped };
+}
+
+/** 單一關鍵字比對（簡繁正規化後；可選大小寫、整字）。 */
+function matchWorldBookKey(key: string, ctx: string, lowerCtx: string, useRegex: boolean, caseSensitive: boolean, wholeWords: boolean): boolean {
+    const k = normalizeScriptForMatch(key);
+    if (useRegex) {
+        try {
+            return new RegExp(k, caseSensitive ? "" : "i").test(ctx);
+        } catch {
+            return false;
+        }
+    }
+    const needle = caseSensitive ? k : k.toLowerCase();
+    const hay = caseSensitive ? ctx : lowerCtx;
+    if (!wholeWords || !/^[\w\s'-]+$/.test(needle)) return hay.includes(needle);
+    // 整字只對西文關鍵字有意義；中日文沒有詞界，維持子字串比對
+    const re = new RegExp("(?<![\\w])" + needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w])", caseSensitive ? "" : "i");
+    return re.test(hay);
+}
+
+/**
+ * scopedContext：給有 scanDepth 的條目取「最近 N 則訊息」的文字；沒提供就一律用 contextText。
+ */
+export function isWorldBookEntryActivated(
+    entry: WorldBookEntry,
+    contextText: string,
+    scopedContext?: (depth: number) => string,
+): boolean {
     if (entry.constant) return true;
 
     // Key string is usually comma separated
     const keys = entry.key.split(",").map(k => k.trim()).filter(Boolean);
     if (keys.length === 0) return false;
 
+    const text = entry.scanDepth && scopedContext ? scopedContext(entry.scanDepth) : contextText;
     // 簡繁正規化後再比對：繁體觸發鍵要在簡體歷史上觸發，反之亦然（batch 2b）
-    const normalizedCtx = normalizeScriptForMatch(contextText);
-    let keyMatch = false;
-    if (entry.use_regex) {
-        keyMatch = keys.some(k => {
-            try {
-                const regex = new RegExp(normalizeScriptForMatch(k), "i");
-                return regex.test(normalizedCtx);
-            } catch {
-                return false;
-            }
-        });
-    } else {
-        const lowerCtx = normalizedCtx.toLowerCase();
-        keyMatch = keys.some(k => lowerCtx.includes(normalizeScriptForMatch(k).toLowerCase()));
-    }
+    const normalizedCtx = normalizeScriptForMatch(text);
+    const lowerCtx = normalizedCtx.toLowerCase();
+    const caseSensitive = !!entry.caseSensitive;
+    const wholeWords = !!entry.matchWholeWords;
+    const keyMatch = keys.some(k => matchWorldBookKey(k, normalizedCtx, lowerCtx, entry.use_regex, caseSensitive, wholeWords));
 
     if (!keyMatch) return false;
+
+    // 次要關鍵字：0 含任一、1 不含全部、2 不含任一、3 含全部
+    const secondary = (entry.keySecondary ?? "").split(",").map(k => k.trim()).filter(Boolean);
+    if (secondary.length > 0) {
+        const hits = secondary.map(k => matchWorldBookKey(k, normalizedCtx, lowerCtx, !!entry.keySecondaryRegex, caseSensitive, wholeWords));
+        const any = hits.some(Boolean);
+        const all = hits.every(Boolean);
+        const logic = entry.keyLogic ?? 0;
+        const pass = logic === 1 ? !all : logic === 2 ? !any : logic === 3 ? all : any;
+        if (!pass) return false;
+    }
 
     // Probability gate: if useProbability is enabled, roll a random check
     if (entry.useProbability && typeof entry.probability === "number" && entry.probability < 100) {
@@ -1645,6 +1695,8 @@ export interface GroupAssemblerInput {
     groupName?: string;
     memberNames?: string;
     worldBookActivationContext?: string;
+    worldBookCrossAppContext?: string;
+    worldBookScanDepth?: number;
     recentBlocks?: RecentBlock[];
     unifiedRecentItems?: UnifiedRecentItem[];
     customStickerNames?: string;
@@ -1846,8 +1898,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
     const beforeHistoryDepth = resolveBeforeHistoryDepth(history.length, unifiedRecentItems?.length);
 
     // Build shared activation context for world books
-    const activationContext = input.worldBookActivationContext
-        ?? history.slice(-10).map(m => m.content).join("\n");
+    const { context: activationContext, scoped: scopedActivation } = buildWorldBookScan(input, history);
 
     let orderIdx = 0;
 
@@ -1899,7 +1950,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             const bookEngine = new MacroEngine((bookBinderNames.get(wb.id) ?? []).join("、"), resolvedUserName);
             applyTimeContextToMacroEngine(bookEngine, groupTimeContext);
             const activated = (wb.entries || []).filter(entry =>
-                !entry.disable && isWorldBookEntryActivated(entry, activationContext));
+                !entry.disable && isWorldBookEntryActivated(entry, activationContext, scopedActivation));
             activated.filter(e => isWBAtDepthPosition(e)).forEach(entry => {
                 atDepthInjections.push({ entry, engine: bookEngine });
             });
@@ -1970,7 +2021,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             if (isSharedBook(wb.id)) return;
             (wb.entries || []).forEach(entry => {
                 if (entry.disable) return;
-                if (isWorldBookEntryActivated(entry, activationContext)) {
+                if (isWorldBookEntryActivated(entry, activationContext, scopedActivation)) {
                     activatedEntries.push(entry);
                 }
             });
