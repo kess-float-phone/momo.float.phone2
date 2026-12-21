@@ -7679,6 +7679,22 @@ html.chat-active {
   background: transparent;
   white-space: nowrap;
 }
+/* ── 此刻 ── */
+.chat-now-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: calc(11px*var(--app-text-scale,1)); line-height: 1.4; color: var(--c-icon); border: 1px solid currentColor; background: transparent; white-space: nowrap; }
+.chat-now-line { font-size: calc(15px*var(--app-text-scale,1)); color: var(--c-text); text-align: center; margin: 8px 0 4px; line-height: 1.6; }
+.chat-now-time { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); text-align: center; margin: 0 0 4px; }
+
+/* ── 約你出門的邀約卡 ── */
+.float-invite-card { margin-top: 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--c-card-border, #e0e0e0); background: var(--c-card, transparent); color: var(--c-text); min-width: 180px; }
+.float-invite-where { font-size: calc(14px*var(--app-text-scale,1)); font-weight: 600; }
+.float-invite-when { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); margin: 2px 0 8px; }
+.float-invite-actions { display: flex; gap: 8px; }
+.float-invite-actions button { flex: 1; padding: 6px 8px; border-radius: 999px; font-size: calc(13px*var(--app-text-scale,1)); }
+.float-invite-decline { border: 1px solid var(--c-icon); color: var(--c-text); background: transparent; }
+.float-invite-accept { border: 1px solid var(--c-icon-active); color: var(--c-icon-active); background: transparent; }
+.float-invite-result { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); }
+.float-invite-intervals { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
 .chat-listen-song { font-size: calc(14px*var(--app-text-scale,1)); color: var(--c-text); text-align: center; margin: 4px 0; }
 .chat-listen-lyric { font-size: calc(16px*var(--app-text-scale,1)); color: var(--c-icon-active); text-align: center; margin: 8px 0 2px; }
 .chat-listen-trans { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); text-align: center; margin: 0 0 4px; }

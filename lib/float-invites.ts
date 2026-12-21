@@ -1,0 +1,297 @@
+// lib/float-invites.ts — 主動約你出門：角色偶爾在私聊裡約你，答應就寫進日程（見面約定）。
+// 每個角色最多每 N 天一次（可設 3/5/7/關閉），只在他那邊 09:00–21:00，每天最多擲一次骰、嘗試一次生成。
+import { kvGet, kvSet } from "./kv-db";
+import { simpleLLMCall } from "./api-helpers";
+import { loadCharacters } from "./character-storage";
+import { loadChatSessions, loadChatMessages, createOrGetSession, pushChatMessage, getChatMessagePreview } from "./chat-storage";
+import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
+import { isAiSelfCharacter } from "./real-world/prompt";
+import { formatZonedPromptTimestamp, getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { getMostRecentCharacterId } from "./recent-character";
+import { localDateString } from "./future-letters";
+import { upsertCalendarScheduleItem } from "./calendar-storage";
+import { getWeekStartIso } from "./calendar-utils";
+
+export const FLOAT_INVITES_KEY = "float_invites_v1";
+export const FLOAT_INVITE_PREFS_KEY = "float_invite_prefs_v1";
+/** 每角色最近一次擲骰日期（快取性質，不進備份） */
+export const FLOAT_INVITE_STATE_KEY = "float_invite_state_v1";
+export const FLOAT_INVITES_UPDATED_EVENT = "float-invites-updated";
+
+export const INVITE_INTERVAL_OPTIONS = [3, 5, 7, 0] as const; // 0 = 關閉
+export const INVITE_DEFAULT_INTERVAL = 5;
+export const INVITE_CHANCE = 0.25;
+export const INVITE_HOUR_FROM = 9;
+export const INVITE_HOUR_TO = 21;
+export const INVITE_MESSAGE_MAX = 80;
+export const INVITE_PLACE_MAX = 20;
+/** 只考慮這段時間內聊過的角色 */
+const INVITE_RECENT_DAYS = 7;
+
+export type FloatInviteStatus = "pending" | "accepted" | "declined";
+
+export type FloatInvite = {
+  id: string;
+  characterId: string;
+  place: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  message: string;
+  createdAt: string; // ISO
+  status: FloatInviteStatus;
+  calendarItemId?: string;
+};
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = kvGet(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function loadFloatInvites(): FloatInvite[] {
+  if (typeof window === "undefined") return [];
+  const parsed = readJson<unknown>(FLOAT_INVITES_KEY, []);
+  return Array.isArray(parsed) ? (parsed as FloatInvite[]) : [];
+}
+
+function saveFloatInvites(list: FloatInvite[]): void {
+  kvSet(FLOAT_INVITES_KEY, JSON.stringify(list.slice(-200)));
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(FLOAT_INVITES_UPDATED_EVENT));
+}
+
+export function getFloatInvite(id: string): FloatInvite | undefined {
+  return loadFloatInvites().find(i => i.id === id);
+}
+
+export function loadInvitePrefs(): Record<string, number> {
+  const parsed = readJson<unknown>(FLOAT_INVITE_PREFS_KEY, {});
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, number>) : {};
+}
+
+export function getInviteInterval(characterId: string): number {
+  const v = loadInvitePrefs()[characterId];
+  return (INVITE_INTERVAL_OPTIONS as readonly number[]).includes(v) ? v : INVITE_DEFAULT_INTERVAL;
+}
+
+export function setInviteInterval(characterId: string, days: number): void {
+  if (!(INVITE_INTERVAL_OPTIONS as readonly number[]).includes(days)) return;
+  kvSet(FLOAT_INVITE_PREFS_KEY, JSON.stringify({ ...loadInvitePrefs(), [characterId]: days }));
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(FLOAT_INVITES_UPDATED_EVENT));
+}
+
+/** 本體角色沒有虛構生活、沒綁私聊 API 也無法生成，都不啟用。 */
+export function canInvite(characterId: string): boolean {
+  if (!characterId || isAiSelfCharacter(characterId)) return false;
+  if (!loadCharacters().some(c => c.id === characterId)) return false;
+  const slot = resolveBinding(loadBindingConfig(), characterId, "chat");
+  return !!(slot.apiConfigId && loadApiConfigs().some(c => c.id === slot.apiConfigId));
+}
+
+function addDaysLocal(base: Date, days: number): Date {
+  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function pad(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+/** 嚴格驗證模型輸出；任何不合就回 null（不重試）。日期限明天起 7 天內。 */
+export function parseInviteOutput(
+  text: string,
+  now: Date = new Date(),
+): { place: string; date: string; time: string; message: string } | null {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  let obj: unknown;
+  try {
+    obj = JSON.parse(text.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+  if (!obj || typeof obj !== "object") return null;
+  const o = obj as Record<string, unknown>;
+  const place = typeof o.place === "string" ? o.place.trim() : "";
+  const message = typeof o.message === "string" ? o.message.trim() : "";
+  const when = typeof o.when === "string" ? o.when.trim() : "";
+  if (!place || place.length > INVITE_PLACE_MAX) return null;
+  if (!message || message.length > INVITE_MESSAGE_MAX) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(when);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const target = new Date(y, mo - 1, d);
+  if (target.getFullYear() !== y || target.getMonth() !== mo - 1 || target.getDate() !== d) return null;
+  if (target < addDaysLocal(now, 1) || target > addDaysLocal(now, 7)) return null;
+  let time = "14:00";
+  if (m[4] !== undefined) {
+    const hh = Number(m[4]);
+    const mm = Number(m[5]);
+    if (hh > 23 || mm > 59) return null;
+    time = `${pad(hh)}:${pad(mm)}`;
+  }
+  return { place, date: `${m[1]}-${m[2]}-${m[3]}`, time, message };
+}
+
+function characterHour(characterId: string, now: Date): number {
+  const tz = normalizeTimeZone(loadCharacters().find(c => c.id === characterId)?.timeZone) ?? getSystemTimeZone();
+  return Number(formatZonedPromptTimestamp(now, tz).slice(11, 13));
+}
+
+function pushNote(characterId: string, content: string): void {
+  try {
+    const session = createOrGetSession(characterId);
+    pushChatMessage({ sessionId: session.id, role: "system", content });
+    window.dispatchEvent(new CustomEvent("chat-messages-updated", { detail: { sessionId: session.id } }));
+  } catch (err) {
+    console.warn("[float-invites] note failed", err);
+  }
+}
+
+export function acceptFloatInvite(id: string): boolean {
+  const all = loadFloatInvites();
+  const invite = all.find(i => i.id === id);
+  if (!invite || invite.status !== "pending") return false;
+  invite.status = "accepted";
+  const endMinutes = Math.min(Number(invite.time.slice(0, 2)) * 60 + Number(invite.time.slice(3)) + 120, 23 * 60 + 59);
+  const endTime = `${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}`;
+  const [y, mo, d] = invite.date.split("-").map(Number);
+  try {
+    const itemId = `calendar_item_invite_${invite.id}`;
+    upsertCalendarScheduleItem("character", invite.characterId, getWeekStartIso(new Date(y, mo - 1, d)), {
+      id: itemId,
+      date: invite.date,
+      startTime: invite.time,
+      endTime,
+      location: invite.place,
+      title: "和你出門",
+      source: "manual",
+      kind: "meetup",
+    });
+    invite.calendarItemId = itemId;
+  } catch (err) {
+    console.warn("[float-invites] calendar write failed", err);
+  }
+  saveFloatInvites(all);
+  pushNote(invite.characterId, `約好了：${invite.date} ${invite.place}`);
+  return true;
+}
+
+export function declineFloatInvite(id: string): boolean {
+  const all = loadFloatInvites();
+  const invite = all.find(i => i.id === id);
+  if (!invite || invite.status !== "pending") return false;
+  invite.status = "declined";
+  saveFloatInvites(all);
+  pushNote(invite.characterId, "這次先不去");
+  return true;
+}
+
+let running = false;
+
+async function generateInvite(characterId: string, now: Date): Promise<boolean> {
+  const character = loadCharacters().find(c => c.id === characterId);
+  const slot = resolveBinding(loadBindingConfig(), characterId, "chat");
+  const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
+  if (!character || !apiConfig) return false;
+
+  const userName = resolveUserIdentity(characterId, "chat")?.name?.trim() || "對方";
+  const session = createOrGetSession(characterId);
+  const recent = loadChatMessages(session.id)
+    .filter(m => (m.role === "user" || m.role === "assistant") && !m.isRetracted)
+    .slice(-10)
+    .map(m => `${m.role === "user" ? userName : character.name}：${(getChatMessagePreview(m) || m.content || "").slice(0, 120)}`)
+    .filter(l => l.trim().length > 0)
+    .join("\n");
+
+  const today = localDateString(now);
+  const system = [
+    `你是「${character.name}」。`,
+    character.persona ? `人設：\n${character.persona}` : "",
+    character.personality ? `性格：\n${character.personality}` : "",
+    `你想主動約${userName}出門走走。今天是 ${today}。挑一個明天起 7 天內的日子與一個具體地點（${INVITE_PLACE_MAX} 字內），並用你自己的口吻說一句邀約的話（${INVITE_MESSAGE_MAX} 字內，繁體中文台灣用語）。`,
+    '只輸出 JSON，不要說明、不要程式碼框：{"place":"地點","when":"YYYY-MM-DD 或 YYYY-MM-DD HH:MM","message":"邀約的話"}',
+  ].filter(Boolean).join("\n");
+
+  const result = await simpleLLMCall(
+    apiConfig,
+    [
+      { role: "system", content: system },
+      { role: "user", content: recent ? `最近的對話：\n${recent}` : "（最近沒有對話）" },
+    ],
+    { temperature: 0.9, max_tokens: 300, label: character.name },
+  );
+  const parsed = result.content ? parseInviteOutput(result.content, now) : null;
+  if (!parsed) return false;
+
+  const invite: FloatInvite = {
+    id: `inv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    characterId,
+    place: parsed.place,
+    date: parsed.date,
+    time: parsed.time,
+    message: parsed.message,
+    createdAt: now.toISOString(),
+    status: "pending",
+  };
+  // 先落庫再推訊息；推訊息前重讀一次，避免兩個分頁同時送出
+  if (loadFloatInvites().some(i => i.characterId === characterId && now.getTime() - Date.parse(i.createdAt) < 60 * 1000)) return false;
+  saveFloatInvites([...loadFloatInvites(), invite]);
+  pushChatMessage({
+    sessionId: session.id,
+    role: "assistant",
+    content: `${parsed.message}\n📍 ${parsed.place}・${parsed.date} ${parsed.time}`,
+    mediaData: { floatInviteId: invite.id },
+  });
+  window.dispatchEvent(new CustomEvent("chat-messages-updated", { detail: { sessionId: session.id } }));
+  return true;
+}
+
+/**
+ * 一次檢查：畫面可見時由排程呼叫。每次最多處理一個角色（最近聊過、符合條件者），
+ * 今天已擲過骰就不再擲，所以不會連打模型。
+ */
+export async function maybeSendFloatInvite(now: Date = new Date()): Promise<void> {
+  if (typeof window === "undefined" || running) return;
+  running = true;
+  try {
+    const invites = loadFloatInvites();
+    const prefs = loadInvitePrefs();
+    const state = readJson<Record<string, string>>(FLOAT_INVITE_STATE_KEY, {});
+    const today = localDateString(now);
+    const cutoff = now.getTime() - INVITE_RECENT_DAYS * 24 * 60 * 60 * 1000;
+    const eligible = loadChatSessions()
+      .filter(s => !s.isGroup && s.contactId && Date.parse(s.updatedAt || "") >= cutoff)
+      .map(s => s.contactId)
+      .filter(id => {
+        if (!canInvite(id)) return false;
+        const days = (INVITE_INTERVAL_OPTIONS as readonly number[]).includes(prefs[id]) ? prefs[id] : INVITE_DEFAULT_INTERVAL;
+        if (days === 0) return false;
+        if (state[id] === today) return false;
+        const mine = invites.filter(i => i.characterId === id);
+        if (mine.some(i => i.status === "pending" && i.date >= today)) return false;
+        const last = mine.reduce((max, i) => Math.max(max, Date.parse(i.createdAt) || 0), 0);
+        if (last && now.getTime() - last < days * 24 * 60 * 60 * 1000) return false;
+        const hour = characterHour(id, now);
+        return hour >= INVITE_HOUR_FROM && hour < INVITE_HOUR_TO;
+      });
+    const characterId = getMostRecentCharacterId(eligible);
+    if (!characterId) return;
+    // 今天這個角色的骰子只擲一次（無論結果），生成失敗也不重試
+    kvSet(FLOAT_INVITE_STATE_KEY, JSON.stringify({ ...state, [characterId]: today }));
+    if (Math.random() >= INVITE_CHANCE) return;
+    try {
+      await generateInvite(characterId, now);
+    } catch (err) {
+      console.warn("[float-invites] generate failed", err);
+    }
+  } finally {
+    running = false;
+  }
+}

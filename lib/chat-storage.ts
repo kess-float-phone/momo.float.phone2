@@ -228,6 +228,7 @@ export type ChatMessage = {
         memoryImportance?: number;// 記憶寫入重要性
         memoryRequestStatus?: "pending" | "approved" | "ignored";
         /** 角色發起的線下見面邀請。 */
+        floatInviteId?: string;   // 主動約你出門的邀約卡 ID（float_invites_v1）
         meetingInviteStatus?: "pending" | "accepted" | "declined";
         meetingInviteCharacterId?: string;
         meetingInviteCharacterName?: string;

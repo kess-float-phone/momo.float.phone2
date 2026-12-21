@@ -52,6 +52,7 @@ import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
 import { KeyboardAutoSendDebounceItem } from "@/components/chat/keyboard-auto-send-debounce-item";
 import { SessionChatSoundsSection } from "@/components/chat/session-chat-sounds";
 import { FutureLettersSection } from "@/components/chat/future-letters-section";
+import { FloatInviteSection } from "@/components/chat/float-invite-section";
 import { ChatTextImportDialog } from "@/components/chat/chat-text-import-dialog";
 import { ChevronRight, Image as ImageIcon, Video, Mic, UserMinus, UserPlus, Users, Pin, Ban, MessageSquare, Search, AlertCircle, Code, Laptop, Trash2, Smile, Sparkles, X, Play, Upload, Download, Save, FolderOpen, Camera, RefreshCw, type LucideIcon } from "lucide-react";
 import { BINDING_ACCENTS, CONTENT_APP_ACCENTS } from "@/lib/ui-accent-colors";
@@ -1496,6 +1497,9 @@ export function ChatSettingsPanel({
                 {/* 寫給未來的信：請角色寫信，他自己挑寄達日 */}
                 {!session.isGroup && (
                     <FutureLettersSection characterId={session.contactId} accent={BINDING_ACCENTS.memory} />
+                )}
+                {!session.isGroup && (
+                    <FloatInviteSection characterId={session.contactId} accent={BINDING_ACCENTS.memory} />
                 )}
 
                 {/* Backgrounds & UI */}

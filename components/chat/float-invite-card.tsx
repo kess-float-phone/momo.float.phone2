@@ -1,0 +1,38 @@
+"use client";
+
+// 角色主動約你出門的卡片：掛在邀約訊息下方，狀態讀自 float_invites_v1。
+import { useEffect, useState } from "react";
+import {
+  FLOAT_INVITES_UPDATED_EVENT,
+  acceptFloatInvite,
+  declineFloatInvite,
+  getFloatInvite,
+  type FloatInvite,
+} from "@/lib/float-invites";
+
+export function FloatInviteCard({ inviteId }: { inviteId: string }) {
+  const [invite, setInvite] = useState<FloatInvite | undefined>(() => getFloatInvite(inviteId));
+
+  useEffect(() => {
+    const refresh = () => setInvite(getFloatInvite(inviteId));
+    refresh();
+    window.addEventListener(FLOAT_INVITES_UPDATED_EVENT, refresh);
+    return () => window.removeEventListener(FLOAT_INVITES_UPDATED_EVENT, refresh);
+  }, [inviteId]);
+
+  if (!invite) return null;
+  return (
+    <section className="float-invite-card" data-status={invite.status}>
+      <div className="float-invite-where">📍 {invite.place}</div>
+      <div className="float-invite-when">{invite.date} {invite.time}</div>
+      {invite.status === "pending" ? (
+        <div className="float-invite-actions">
+          <button type="button" className="float-invite-decline" onClick={() => declineFloatInvite(invite.id)}>改天</button>
+          <button type="button" className="float-invite-accept" onClick={() => acceptFloatInvite(invite.id)}>答應</button>
+        </div>
+      ) : (
+        <div className="float-invite-result">{invite.status === "accepted" ? "約好了" : "這次先不去"}</div>
+      )}
+    </section>
+  );
+}
