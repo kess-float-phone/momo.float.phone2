@@ -3,7 +3,7 @@
 import { Check, ChevronLeft, Trash2 } from "lucide-react";
 import { Input } from "../ui/form";
 import type { CalendarColorKey } from "@/lib/calendar-types";
-import { CALENDAR_COLOR_KEYS } from "@/lib/calendar-utils";
+import { CALENDAR_COLOR_KEYS, CALENDAR_MEETUP_LABEL } from "@/lib/calendar-utils";
 
 export type CalendarEventDraft = {
   id?: string;
@@ -16,6 +16,8 @@ export type CalendarEventDraft = {
   title: string;
   emoji: string;
   colorKey?: CalendarColorKey;
+  /** 見面約定 */
+  kind?: "meetup";
 };
 
 const EMOJI_PRESETS = [
@@ -113,6 +115,28 @@ export function CalendarEventEditModal({
               onChange={e => onChange({ ...draft, title: e.target.value })}
               placeholder="例如：部門週會"
             />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="menu-desc ml-1">類別</label>
+            <div className="calendar-color-picker">
+              <button
+                type="button"
+                className="calendar-color-swatch calendar-color-swatch-auto"
+                data-active={draft.kind !== "meetup" ? "true" : undefined}
+                onClick={() => onChange({ ...draft, kind: undefined })}
+              >
+                一般
+              </button>
+              <button
+                type="button"
+                className="calendar-color-swatch calendar-color-swatch-auto"
+                data-active={draft.kind === "meetup" ? "true" : undefined}
+                onClick={() => onChange({ ...draft, kind: "meetup" })}
+              >
+                {CALENDAR_MEETUP_LABEL}
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-col gap-1">

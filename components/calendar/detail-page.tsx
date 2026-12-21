@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { Columns2, Settings2 } from "lucide-react";
 import type { CalendarScheduleItem } from "@/lib/calendar-types";
 import type { MenstrualDayState } from "@/lib/menstrual-storage";
-import { formatIsoDate, parseIsoDate, timeToMinutes } from "@/lib/calendar-utils";
+import { CALENDAR_MEETUP_LABEL, formatIsoDate, parseIsoDate, timeToMinutes } from "@/lib/calendar-utils";
 import { getLunarInfoByIso } from "@/lib/lunar";
 import { getTaiwanHoliday } from "@/lib/taiwan-holidays";
 
@@ -449,6 +449,7 @@ export function CalendarDetailPage({
                         type="button"
                         className="calendar-tl-event"
                         data-color={pos.item.colorKey}
+                        data-kind={pos.item.kind}
                         style={{
                           top: `${pos.top}px`,
                           height: `${pos.height}px`,
@@ -462,6 +463,7 @@ export function CalendarDetailPage({
                         <span>
                           {pos.item.startTime}–{pos.item.endTime}
                           {pos.item.location ? ` · ${pos.item.location}` : ""}
+                          {pos.item.kind === "meetup" ? ` · ${CALENDAR_MEETUP_LABEL}` : ""}
                           {pos.item.source === "generated" ? " · AI" : ""}
                         </span>
                       </button>

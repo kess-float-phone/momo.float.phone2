@@ -19,14 +19,18 @@ import {
   upsertCalendarScheduleItem,
   validateScheduleDraft,
 } from "@/lib/calendar-storage";
-import { createDefaultScheduleDraft, generateWeeklyCalendarSchedule } from "@/lib/calendar-engine";
+import { createDefaultScheduleDraft, generateTodayCalendarSchedule, generateWeeklyCalendarSchedule } from "@/lib/calendar-engine";
 import { loadCharacters } from "@/lib/character-storage";
 import { loadChatSessions } from "@/lib/chat-storage";
 import { resolveUserIdentity } from "@/lib/settings-storage";
 import {
+  CALENDAR_MEETUP_LABEL,
   formatIsoDate,
+  formatMonthDay,
+  getWeekdayLabel,
   getWeekStartIso,
   parseIsoDate,
+  timeToMinutes,
   pickScheduleColorKey,
   sanitizeScheduleEmoji,
 } from "@/lib/calendar-utils";
@@ -146,6 +150,7 @@ export function PhoneCalendarApp({
   const [showMenstrualSettings, setShowMenstrualSettings] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
+  const [generateScope, setGenerateScope] = useState<"week" | "today">("week");
   const [showAutoConfirm, setShowAutoConfirm] = useState(false);
   const [fabMenuOpen, setFabMenuOpen] = useState(false);
   const autoAttemptedRef = useRef<Set<string>>(new Set());
@@ -304,6 +309,7 @@ export function PhoneCalendarApp({
       title: item.title,
       emoji: item.emoji || "",
       colorKey: item.colorKey,
+      kind: item.kind,
     });
   };
 
@@ -347,6 +353,7 @@ export function PhoneCalendarApp({
         title: editingItem.title,
         emoji: sanitizeScheduleEmoji(editingItem.emoji),
         source: "manual",
+        kind: editingItem.kind,
         colorKey: editingItem.colorKey ?? pickScheduleColorKey(editingItem.startTime),
       });
     }
@@ -368,14 +375,16 @@ export function PhoneCalendarApp({
     if (!selectedOwner || isGenerating || selectedOwner.ownerType !== "character") return;
     setShowGenerateConfirm(false);
     setIsGenerating(true);
-    const result = await generateWeeklyCalendarSchedule(selectedOwner.ownerType, selectedOwner.ownerId, weekStart);
+    const result = generateScope === "today"
+      ? await generateTodayCalendarSchedule(selectedOwner.ownerType, selectedOwner.ownerId)
+      : await generateWeeklyCalendarSchedule(selectedOwner.ownerType, selectedOwner.ownerId, weekStart);
     setIsGenerating(false);
     if (!result.success) {
       onNotice?.(result.error || "生成失敗");
       return;
     }
     refreshPlans();
-    onNotice?.("本週日程已生成");
+    onNotice?.(generateScope === "today" ? "今天的日程已生成" : "本週日程已生成");
   };
 
   // ── 經期 ──
@@ -494,7 +503,39 @@ export function PhoneCalendarApp({
     </div>
   ) : null;
 
+  // 主頁「最近一條日程」：只讀本機資料，進行中的優先，其次是之後最近的一條
+  const nextItem = (() => {
+    if (!selectedOwner) return null;
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    let best: CalendarScheduleItem | null = null;
+    for (const plan of ownerPlans) {
+      for (const item of plan.items) {
+        if (item.date < todayIso) continue;
+        if (item.date === todayIso && timeToMinutes(item.endTime) <= nowMin) continue;
+        if (!best || item.date < best.date || (item.date === best.date && item.startTime < best.startTime)) best = item;
+      }
+    }
+    return best;
+  })();
+
+  const nextItemCard = nextItem ? (
+    <button
+      type="button"
+      className="calendar-next-card"
+      data-kind={nextItem.kind}
+      onClick={() => openDetail(nextItem.date)}
+    >
+      <span className="calendar-next-when">
+        {nextItem.date === todayIso ? "今天" : `${formatMonthDay(nextItem.date)} ${getWeekdayLabel(nextItem.date)}`} {nextItem.startTime}
+      </span>
+      <b className="calendar-next-title">{nextItem.emoji ? `${nextItem.emoji} ` : ""}{nextItem.title}</b>
+      {nextItem.kind === "meetup" ? <i className="calendar-next-tag">{CALENDAR_MEETUP_LABEL}</i> : null}
+    </button>
+  ) : null;
+
   const ownerStrip = (
+    <>
     <section className="calendar-owner-strip hide-scrollbar">
       {owners.map(owner => (
         <button
@@ -513,6 +554,8 @@ export function PhoneCalendarApp({
         </button>
       ))}
     </section>
+    {nextItemCard}
+    </>
   );
 
   const openDetail = (date: string) => {
@@ -573,11 +616,25 @@ export function PhoneCalendarApp({
                 disabled={isGenerating}
                 onClick={() => {
                   setFabMenuOpen(false);
+                  setGenerateScope("week");
                   setShowGenerateConfirm(true);
                 }}
               >
                 <Wand2 size={15} />
                 {isGenerating ? "生成中…" : "AI 生成本週"}
+              </button>
+              <button
+                type="button"
+                className="calendar-fab-menu-item"
+                disabled={isGenerating}
+                onClick={() => {
+                  setFabMenuOpen(false);
+                  setGenerateScope("today");
+                  setShowGenerateConfirm(true);
+                }}
+              >
+                <Wand2 size={15} />
+                只生成今天
               </button>
               <button
                 type="button"
@@ -866,7 +923,7 @@ export function PhoneCalendarApp({
             <Wand2 size={26} className="calendar-confirm-icon" />
             <div className="calendar-confirm-title">確認生成日程？</div>
             <div className="calendar-confirm-desc">
-              將為 <strong>{selectedOwner.name}</strong> 生成一週日程並覆蓋目前已有 AI 安排（手動新增的保留）
+              將為 <strong>{selectedOwner.name}</strong> 生成{generateScope === "today" ? "今天的" : "一週"}日程並覆蓋目前已有 AI 安排（手動新增的保留）
             </div>
             <div className="calendar-confirm-footer">
               <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setShowGenerateConfirm(false)}>取消</button>

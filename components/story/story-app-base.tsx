@@ -2,6 +2,8 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { AlertCircle } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/modal";
 import {
   BookOpenIcon,
   PaintBrushIcon,
@@ -519,6 +521,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const [activeMessageId, setActiveMessageId] = useState<string | null>(null);
   const [contextMenuPoint, setContextMenuPoint] = useState<{ x: number; y: number } | null>(null);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [continueFromId, setContinueFromId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState("");
   const [cssModalOpen, setCssModalOpen] = useState(false);
   const [quickStoryOpen, setQuickStoryOpen] = useState(false);
@@ -1789,14 +1792,22 @@ export function StoryApp({ onClose }: StoryAppProps) {
     else { fallbackCopy(); }
     setActiveMessageId(null);
   }
-  async function handleStoryRetry(msgId: string) {
+  /** 從這段接著寫：保留這段（含已編輯的內容），截掉後面的段落後續寫；後面有段落時先確認 */
+  function handleStoryContinueFrom(msgId: string) {
+    setActiveMessageId(null);
+    const idx = messages.findIndex(m => m.id === msgId);
+    if (idx === -1 || isGenerating) return;
+    if (idx < messages.length - 1) setContinueFromId(msgId);
+    else void handleStoryRetry(msgId, true);
+  }
+  async function handleStoryRetry(msgId: string, keepSelf = false) {
     const msgIndex = messages.findIndex(m => m.id === msgId);
     if (msgIndex === -1) return;
     const retryMessage = messages[msgIndex];
     if (retryMessage.role !== "assistant" && retryMessage.role !== "user") return;
     const sessionId = activeSessionId;
     const characterId = activeCharacterId;
-    const contextMessages = retryMessage.role === "user"
+    const contextMessages = retryMessage.role === "user" || keepSelf
       ? messages.slice(0, msgIndex + 1)
       : messages.slice(0, msgIndex);
     const firstDiscardedMessage = messages[contextMessages.length];
@@ -1815,7 +1826,11 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const generationRunId = generationRun.runId;
     const isCurrentGeneration = () => mountedRef.current && isStoryGenerationRunActive(sessionId, generationRunId);
     try {
-      const result = await generateStoryCompletion(characterId, contextMessages, {
+      // 接在助手段落後續寫時補一條不入庫的「繼續」，避免請求以助手訊息結尾
+      const generationHistory = keepSelf && retryMessage.role !== "user"
+        ? [...contextMessages, { id: "story-continue-trigger", sessionId, role: "user" as const, rawContent: "繼續", renderedContent: "繼續", createdAt: new Date().toISOString() }]
+        : contextMessages;
+      const result = await generateStoryCompletion(characterId, generationHistory, {
         sessionFoldTags: currentSession?.foldTags,
         sessionContextExcludedTags: currentSession?.contextExcludedTags,
         settings: currentSession?.settings,
@@ -2162,6 +2177,9 @@ export function StoryApp({ onClose }: StoryAppProps) {
                                 )}
                               </div>
                               <div style={{ display: "flex" }}>
+                                {(message.role === "assistant" || message.role === "user") && (
+                                  <button onClick={() => handleStoryContinueFrom(message.id)} className="story-ctx-btn">從這段接著寫</button>
+                                )}
                                 <button onClick={() => handleStoryDelete(message.id)} className="story-ctx-btn story-ctx-btn-danger">刪除</button>
                                 <button onClick={() => handleStoryDeleteFrom(message.id)} className="story-ctx-btn story-ctx-btn-danger">刪除以下</button>
                               </div>
@@ -2276,6 +2294,18 @@ export function StoryApp({ onClose }: StoryAppProps) {
           </section>
         </div>
       ) : null}
+
+      {continueFromId && (
+        <ConfirmDialog
+          title="從這段接著寫？"
+          message="這段之後的所有段落會被刪除，無法復原。"
+          icon={AlertCircle}
+          variant="danger"
+          confirmLabel="刪除並續寫"
+          onConfirm={() => { const id = continueFromId; setContinueFromId(null); void handleStoryRetry(id, true); }}
+          onCancel={() => setContinueFromId(null)}
+        />
+      )}
 
       {/* CSS Style Modal */}
       {cssModalOpen && (

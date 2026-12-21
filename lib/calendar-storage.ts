@@ -12,6 +12,7 @@ import {
   sanitizeScheduleEmoji,
   sortScheduleItems,
   timeToMinutes,
+  CALENDAR_MEETUP_LABEL,
 } from "./calendar-utils";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 
@@ -191,6 +192,7 @@ export function upsertCalendarScheduleItem(
     emoji: sanitizeScheduleEmoji(item.emoji),
     colorKey: item.colorKey || pickScheduleColorKey(item.startTime),
     source: item.source,
+    ...(item.kind === "meetup" ? { kind: "meetup" as const } : {}),
     createdAt: item.createdAt ?? now,
     updatedAt: now,
   };
@@ -233,7 +235,7 @@ export function formatCalendarScheduleForPrompt(
         return `${date} ${getWeekdayLabel(date)}：暫無明確安排`;
       }
       const summary = items
-        .map(item => `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.title}`)
+        .map(item => `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.kind === "meetup" ? `【${CALENDAR_MEETUP_LABEL}】` : ""}${item.title}`)
         .join("；");
       return `${date} ${getWeekdayLabel(date)}：${summary}`;
     })
@@ -276,12 +278,14 @@ export function clearGeneratedWeekItems(
   ownerType: CalendarOwnerType,
   ownerId: string,
   weekStart: string,
+  onlyDate?: string,
 ): CalendarScheduleItem[] {
   const existing = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
   const items = existing?.items ?? [];
-  const removed = items.filter(item => item.source !== "manual");
+  const isRemovable = (item: CalendarScheduleItem) => item.source !== "manual" && (!onlyDate || item.date === onlyDate);
+  const removed = items.filter(isRemovable);
   if (removed.length === 0) return [];
-  replaceCalendarWeekItems(ownerType, ownerId, weekStart, items.filter(item => item.source === "manual"));
+  replaceCalendarWeekItems(ownerType, ownerId, weekStart, items.filter(item => !isRemovable(item)));
   return removed;
 }
 
@@ -322,6 +326,7 @@ export function normalizeGeneratedScheduleItems(
     title: string;
     emoji?: string;
     colorKey?: CalendarColorKey;
+    kind?: "meetup";
   }>,
 ): CalendarScheduleItem[] {
   const now = new Date().toISOString();
@@ -338,6 +343,7 @@ export function normalizeGeneratedScheduleItems(
         emoji: sanitizeScheduleEmoji(item.emoji),
         colorKey: isCalendarColorKey(item.colorKey) ? item.colorKey : pickScheduleColorKey(item.startTime),
         source: "generated" as const,
+        ...(item.kind === "meetup" ? { kind: "meetup" as const } : {}),
         createdAt: now,
         updatedAt: now,
       }))
@@ -350,10 +356,14 @@ export function cloneWeekPlanWithManualEdits(
   ownerId: string,
   weekStart: string,
   generatedItems: CalendarScheduleItem[],
+  onlyDate?: string,
 ): CalendarWeekPlan {
   const existing = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
-  const manualItems = (existing?.items ?? []).filter(item => item.source === "manual");
-  const nextItems = [...generatedItems.filter(item => item.source !== "manual")];
+  const existingItems = existing?.items ?? [];
+  // 只換單日時：其他日期的條目原樣保留，只有當天的手動條目參與去重
+  const manualItems = existingItems.filter(item => item.source === "manual" && (!onlyDate || item.date === onlyDate));
+  const nextItems = generatedItems.filter(item => item.source !== "manual" && (!onlyDate || item.date === onlyDate));
+  if (onlyDate) nextItems.push(...existingItems.filter(item => item.date !== onlyDate));
   for (const item of manualItems) {
     const collides = nextItems.find(
       entry =>

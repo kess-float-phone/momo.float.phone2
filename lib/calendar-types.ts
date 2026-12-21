@@ -22,6 +22,8 @@ export type CalendarScheduleItem = {
   emoji?: string;
   colorKey: CalendarColorKey;
   source: "manual" | "generated";
+  /** 類別：meetup = 見面約定（與使用者約好的安排）；缺省為一般日程 */
+  kind?: "meetup";
   createdAt: string;
   updatedAt: string;
 };

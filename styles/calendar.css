@@ -1584,3 +1584,55 @@
     animation: none !important;
   }
 }
+
+/* ── 見面約定 / 主頁最近日程卡 ── */
+.calendar-tl-event[data-kind="meetup"] {
+  border-left-color: var(--c-calendar-today);
+  box-shadow: inset 0 0 0 1px var(--c-calendar-today);
+}
+
+.calendar-next-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 14px 8px;
+  padding: 8px 12px;
+  border: none;
+  border-left: 3px solid var(--c-calendar-sub);
+  border-radius: 10px;
+  background: var(--c-calendar-surface);
+  color: var(--c-calendar-ink);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.calendar-next-card[data-kind="meetup"] {
+  border-left-color: var(--c-calendar-today);
+}
+
+.calendar-next-when {
+  flex: none;
+  font-size: calc(11px * var(--app-text-scale, 1));
+  color: var(--c-calendar-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-next-title {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(13px * var(--app-text-scale, 1));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendar-next-tag {
+  flex: none;
+  font-style: normal;
+  font-size: calc(10px * var(--app-text-scale, 1));
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--c-calendar-sel-bg);
+  color: var(--c-calendar-sel-fg);
+}
