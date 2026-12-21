@@ -15,7 +15,7 @@ import {
 } from "./settings-storage";
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { assemblePromptPayload } from "./llm-prompt-assembler";
-import { loadCharRoutine, describeRoutine, findLateChatAt, REGULARITY_LABEL } from "./char-routine";
+import { loadCharRoutine, describeRoutine, findLateChatAt, isChatHeated, REGULARITY_LABEL } from "./char-routine";
 import { loadChatMessages, loadChatSessions } from "./chat-storage";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { loadScheduleThreads, parseThreadLines, saveScheduleThreads } from "./schedule-threads";
@@ -323,10 +323,12 @@ export async function generateWeeklyCalendarSchedule(
           const sess = loadChatSessions().find(s => !s.isGroup && s.contactId === ownerId);
           const now = new Date();
           const tz = normalizeTimeZone(loadCharacters().find(c => c.id === ownerId)?.timeZone) || getSystemTimeZone();
-          const late = sess ? findLateChatAt(routineObj, loadChatMessages(sess.id), now, tz) : null;
+          const lateHistory = sess ? loadChatMessages(sess.id) : [];
+          const late = sess ? findLateChatAt(routineObj, lateHistory, now, tz) : null;
+          const lateHeated = late ? isChatHeated(lateHistory) : false;
           if (late) {
             const hm = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour12: false, hour: "2-digit", minute: "2-digit" }).format(late);
-            continuity.lateFact = `事實：他昨晚跟使用者聊到 ${hm} 才睡。今天若有重要的事，可能只睡了幾小時、精神差；若沒什麼要緊的，也可以睡晚一點。請自己依今天的安排判斷並反映在日程裡。`;
+            continuity.lateFact = `事實：他昨晚跟使用者聊到 ${hm} 才睡${lateHeated ? "，睡前還在吵架或情緒激動" : ""}。今天若有重要的事，可能只睡了幾小時、精神差；若沒什麼要緊的，也可以睡晚一點。請自己依今天的安排判斷並反映在日程裡。`;
           }
         } catch { /* 取不到就略過 */ }
       }

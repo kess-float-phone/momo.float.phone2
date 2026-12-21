@@ -5,7 +5,7 @@ import { kvGet, kvSet } from "./kv-db";
 import type { ChatMessage } from "./chat-storage";
 import { loadCharacters } from "./character-storage";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
-import { getRoutineState, findLateChatAt, loadCharRoutine, loadScheduleHints } from "./char-routine";
+import { getRoutineState, findLateChatAt, isChatHeated, loadCharRoutine, loadScheduleHints } from "./char-routine";
 import { loadRealWorldSettings } from "./real-world/types";
 import { isAiSelfCharacter } from "./real-world/prompt";
 
@@ -80,7 +80,7 @@ export function holdReplyIfNeeded(sessionId: string, characterId: string, histor
     const tz = normalizeTimeZone(character?.timeZone) || normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone();
     const hints = loadScheduleHints(characterId, now);
     // 睡覺判斷：今天日程有睡覺條目就以它為準，否則用習慣；聊到很晚的話從聊完那刻起算
-    const state = getRoutineState(routine, now, tz, findLateChatAt(routine, history, now, tz), hints);
+    const state = getRoutineState(routine, now, tz, findLateChatAt(routine, history, now, tz), hints, isChatHeated(history));
     if ((state.kind !== "sleep" && state.kind !== "busy") || !state.endsAt) return false;
     const untilMs = Math.min(state.endsAt.getTime(), run.firstAt + MAX_HOLD_MS);
     writeHold(sessionId, { kind: state.kind, untilMs, sinceMs: run.firstAt });

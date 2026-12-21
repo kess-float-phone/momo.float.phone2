@@ -23,7 +23,7 @@ export const NOW_CACHE_KEY = "float_now_cache_v2";
 export const NOW_CACHE_TTL_MS = 60 * 60 * 1000;
 export const NOW_LINE_MAX = 70;
 /** 最後一次線下見面多久內，還算「剛見完面」 */
-const AFTER_MEET_WINDOW_MS = 6 * 60 * 60 * 1000;
+const AFTER_MEET_WINDOW_MS = 1 * 60 * 60 * 1000;
 /** 最後一則訊息在這個時間內，視為他正在跟使用者傳訊息 */
 const TEXTING_WINDOW_MS = 10 * 60 * 1000;
 
