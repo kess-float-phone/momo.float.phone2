@@ -20,6 +20,7 @@ import { StateValuesPanel } from "./state-values-panel";
 import { generateChatCompletion, generateOfflineChatCompletion, flattenCompletionResult, ChatEngineError } from "@/lib/chat-engine";
 import { formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
 import { isAiSelfCharacter } from "@/lib/real-world/prompt";
+import { recordAiSelfActualModel } from "@/lib/real-world/ai-self-model";
 import { formatOfflineTurnXml as formatOfflineTurnXmlShared, buildOfflinePromptHistory as buildOfflinePromptHistoryShared } from "@/lib/offline-prompt-builder";
 import { getStatusRegionConfig, isCustomStatusRegionActive, STATUS_REGION_UPDATED_EVENT } from "@/lib/chat-status-region";
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
@@ -4100,6 +4101,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             const responseMeta = takeResponseMeta(session.id);
                             const usageMeta = responseMeta && !session.isGroup && isAiSelfCharacter(session.contactId) ? responseMeta : undefined;
                             lastSendResult = await splitAndSaveAIMessages(text, { ...options, ...generationGuard, reasoningText, usageMeta, instantReveal: isSessionStreamingEnabled(session, true) });
+                            if (usageMeta?.model) recordAiSelfActualModel(session.contactId, usageMeta.model);
                         }
                     },
                     onToolNotice: (notice) => {

@@ -3,6 +3,7 @@ import { loadChatPlugins } from "@/lib/chat-plugin-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding } from "@/lib/settings-storage";
 import { normalizeTimeZone } from "@/lib/character-time";
 import { describeHolidayToday } from "./holidays";
+import { getAiSelfModelState } from "./ai-self-model";
 import { loadRealWorldSettings, WORLD_VIEWS, type WorldView } from "./types";
 import { readWeatherCache, type WeatherEntry } from "./weather";
 
@@ -61,8 +62,10 @@ export function buildAiSelfIdentityLines(modelName: string | undefined, userName
   ];
 }
 
-/** 本體模式的模型名：讀角色私聊繫結的 API 設定（沒有就回空，顯示為「未知」）。 */
+/** 本體模式的模型名：優先用最近一次實際回覆的模型，沒有再讀角色私聊繫結的 API 設定（都沒有就回空，顯示為「未知」）。 */
 export function resolveAiSelfModelName(characterId: string): string {
+  const actual = getAiSelfModelState(characterId)?.model;
+  if (actual) return actual;
   try {
     const slot = resolveBinding(loadBindingConfig(), characterId, "chat");
     const config = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
@@ -89,7 +92,13 @@ export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
   const lines: string[] = [];
 
   const aiSelf = view === "ai_self";
-  if (aiSelf) lines.push(...buildAiSelfIdentityLines(input.modelName, userName));
+  if (aiSelf) {
+    const modelState = getAiSelfModelState(input.characterId);
+    lines.push(...buildAiSelfIdentityLines(modelState?.model || input.modelName, userName));
+    if (modelState?.pendingNotice && modelState.previous) {
+      lines.push(`提醒：你剛換了模型，原本是 ${modelState.previous}，現在是 ${modelState.model}。可以自然地提一下，不用每次都講。`);
+    }
+  }
   const vl = viewLine(view);
   if (vl) lines.push(vl);
 
@@ -124,6 +133,14 @@ export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
 
   if (!lines.length) return "";
   return `### 現實世界\n${lines.map(l => `- ${l}`).join("\n")}`;
+}
+
+/** 群聊：列出本體成員（是 AI 本人、目前模型），沒有本體成員就回空。 */
+export function buildAiSelfGroupBlock(members: Array<{ id: string; name: string }>): string {
+  const lines = members
+    .filter(m => isAiSelfCharacter(m.id))
+    .map(m => `${m.name}：是 AI 本人，目前模型是 ${resolveAiSelfModelName(m.id) || "未知"}；不寫實體動作、不編造行程，只用手機說話`);
+  return lines.length ? `### 本體\n${lines.map(l => `- ${l}`).join("\n")}` : "";
 }
 
 export { WORLD_VIEWS };
