@@ -2,14 +2,38 @@
 
 import type { ContentAppId } from "./settings-types";
 
+/** 記憶分類：Float 自己的分類，用在整理、檢索與記憶庫篩選。 */
+export const MEMORY_CATEGORIES = [
+    { id: "relationship", label: "關係" },
+    { id: "promise", label: "約定" },
+    { id: "preference", label: "喜好" },
+    { id: "experience", label: "經歷" },
+    { id: "emotion", label: "心情" },
+    { id: "daily", label: "日常" },
+] as const;
+
+export type MemoryCategory = (typeof MEMORY_CATEGORIES)[number]["id"];
+
+export function isMemoryCategory(value: unknown): value is MemoryCategory {
+    return MEMORY_CATEGORIES.some(category => category.id === value);
+}
+
+export function memoryCategoryLabel(category: unknown): string {
+    return MEMORY_CATEGORIES.find(item => item.id === category)?.label ?? "";
+}
+
 export type MemoryEntry = {
     id: string;
     characterId: string;
     sourceApp: ContentAppId;
-    type: "long_term" | "core";
+    /** cognition：常駐認知層的一個區塊（每角色每區塊一筆），不參與長期檢索。 */
+    type: "long_term" | "core" | "cognition";
     content: string;
     embedding?: number[];
     importance: number;         // 0-1
+    /** 長期記憶的分類；舊的段落式記憶沒有分類。 */
+    category?: MemoryCategory;
+    tags?: string[];
     createdAt: string;
     updatedAt: string;
     sourceMessageIds?: string[];
@@ -26,6 +50,8 @@ export type MemoryConfig = {
     shortTermTokenBudget: number;           // token limit for short-term event log
     coreMemoryTokenBudget: number;          // token limit for injected core memories
     longTermTokenBudget: number;            // token limit for injected long-term memories
+    longTermRecallLimit: number;            // max long-term memories injected per request
+    configVersion?: number;                 // stored-config migration marker
     summarizationPrompt: string;            // user-editable prompt template for memory summarization
     coreMemoryPrompt: string;               // user-editable prompt template for core-memory extraction
     vnSummaryPrompt: string;                // user-editable prompt for VN chapter summarization
@@ -55,7 +81,8 @@ export type MemorySearchResult = {
  * Default summarization prompt template.
  * Placeholders: {{char}}, {{earliest}}, {{latest}}, {{events}}
  */
-export const DEFAULT_SUMMARIZATION_PROMPT = `你是一個記憶整理助手。根據以下事件記錄，建立一段簡潔的事實性總結。
+/** 舊版預設（整段式）。設定裡還是這段時視為沒改過，改用新版預設。 */
+export const LEGACY_DEFAULT_SUMMARIZATION_PROMPT = `你是一個記憶整理助手。根據以下事件記錄，建立一段簡潔的事實性總結。
 
 角色：{{char}}
 時間跨度：{{earliest}} 至 {{latest}}
@@ -77,7 +104,8 @@ export const DEFAULT_SUMMARIZATION_PROMPT = `你是一個記憶整理助手。�
  * Default core-memory summarization prompt template.
  * Placeholders: {{char}}, {{earliest}}, {{latest}}, {{events}}
  */
-export const DEFAULT_CORE_MEMORY_PROMPT = `你是一個核心記憶整理助手。請根據以下長期記憶記錄，為{{char}}整理一段“核心記憶”總結。
+/** 舊版預設核心記憶提示詞。設定裡還是這段時改用新版預設。 */
+export const LEGACY_DEFAULT_CORE_MEMORY_PROMPT = `你是一個核心記憶整理助手。請根據以下長期記憶記錄，為{{char}}整理一段“核心記憶”總結。
 
 角色：{{char}}
 時間跨度：{{earliest}} 至 {{latest}}
@@ -103,6 +131,86 @@ export const DEFAULT_CORE_MEMORY_PROMPT = `你是一個核心記憶整理助手�
 
 核心記憶總結：`;
 
+/**
+ * 預設記憶總結提示詞：輸出 JSON 陣列，一件事一條。
+ * Placeholders: {{char}}, {{earliest}}, {{latest}}, {{events}}, {{categories}}
+ */
+export const DEFAULT_SUMMARIZATION_PROMPT = `你是一個記憶整理助手。把以下事件記錄整理成多條獨立的記憶，一件事一條。
+
+角色：{{char}}
+時間跨度：{{earliest}} 至 {{latest}}
+
+事件記錄：
+{{events}}
+
+要求：
+- 用第三人稱描述{{char}}和使用者之間發生的事，每條 20-80 字，能單獨看懂
+- 保留關鍵事實：名字、承諾與約定、情感變化、關係里程碑、使用者分享的具體資訊（生日、喜好、習慣）
+- 不要寫空泛的日常寒暄，同一件事只寫一條
+- importance：1（瑣碎）到 5（非常重要、長期影響關係）的整數
+- category 只能從這些分類代號選一個：{{categories}}
+- tags：1-3 個簡短關鍵詞
+
+只輸出 JSON 陣列，不要其他文字或程式碼框：
+[{"content":"…","importance":3,"category":"daily","tags":["…"]}]`;
+
+/**
+ * 預設核心記憶提示詞：把目前的核心記憶和新增的長期記憶整理成一份新版本，取代舊版。
+ * Placeholders: {{char}}, {{earliest}}, {{latest}}, {{previousCore}}, {{events}}
+ */
+export const DEFAULT_CORE_MEMORY_PROMPT = `你是一個核心記憶整理助手。請把{{char}}目前的核心記憶，和之後新增的長期記憶，整理成一份新的核心記憶，取代舊版。
+
+角色：{{char}}
+新增記憶的時間跨度：{{earliest}} 至 {{latest}}
+
+目前的核心記憶：
+{{previousCore}}
+
+新增的長期記憶：
+{{events}}
+
+要保留的：
+- 最穩定、最影響關係判斷的事實：在一起／分手／複合、訂婚／結婚／離婚、紀念日、明確的長期關係身份
+- 共同生活的重要里程碑（同居、見家長、一起養寵物等）
+- 目前核心記憶裡仍然成立的內容；被新記憶推翻的要改成最新狀態
+
+不要寫進來的：
+- 普通日常聊天、一般情緒波動、暫時性的矛盾或曖昧、普通喜好
+- 任何不確定或推測的內容
+
+用第三人稱、事實性描述，80-240字，不要 JSON、列表符號、標題或格式標記。
+
+新的核心記憶：`;
+
+/**
+ * 常駐認知層：幾塊有上限的清單，每次整理全量重寫。
+ * Placeholders: {{char}}, {{blocks}}, {{events}}
+ */
+export const COGNITION_BLOCKS = [
+    { id: "user_now", label: "使用者近況", limit: 6 },
+    { id: "user_likes", label: "喜好與雷點", limit: 8 },
+    { id: "promises", label: "還沒兌現的約定", limit: 6 },
+    { id: "relationship", label: "關係現況", limit: 4 },
+] as const;
+
+export type CognitionBlockId = (typeof COGNITION_BLOCKS)[number]["id"];
+
+export const DEFAULT_COGNITION_PROMPT = `你在幫{{char}}維護一份隨時記在心上的認知清單。根據目前的清單和新增的記憶，重寫整份清單。
+
+目前的清單（標了「手動」的是使用者親自修正的，必須原樣保留，不要改寫或刪除）：
+{{blocks}}
+
+新增的記憶：
+{{events}}
+
+要求：
+- 每塊不超過標示的條數；超過時淘汰最舊、已經不成立或不重要的條目
+- 每條一句話，20 字左右；已兌現的約定要移除
+- 只寫有根據的內容，不要推測
+
+只輸出 JSON 物件，鍵是區塊代號，值是字串陣列，不要其他文字或程式碼框：
+{"user_now":["…"],"user_likes":["…"],"promises":["…"],"relationship":["…"]}`;
+
 export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     autoSummarizeEnabled: true,
     autoBuildCoreEnabled: true,
@@ -112,7 +220,9 @@ export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     coreSummarizationInterval: 5,
     shortTermTokenBudget: 100000,
     coreMemoryTokenBudget: 100000,
-    longTermTokenBudget: 100000,
+    longTermTokenBudget: 3000,
+    longTermRecallLimit: 12,
+    configVersion: 2,
     summarizationPrompt: DEFAULT_SUMMARIZATION_PROMPT,
     coreMemoryPrompt: DEFAULT_CORE_MEMORY_PROMPT,
     vnSummaryPrompt: "",
