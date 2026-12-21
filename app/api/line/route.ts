@@ -81,6 +81,8 @@ function toInboxItem(row: InboxRow): Record<string, unknown> {
         text: row.message_text,
         messageType: row.message_type,
         timestampMs: row.event_timestamp_ms,
+        // 圖片要用訊息 id 向 LINE 取內容（action=content）
+        ...(row.message_type === "image" ? { messageId: (row.payload as { message?: { id?: unknown } } | null)?.message?.id } : {}),
     };
 }
 
@@ -380,6 +382,35 @@ export async function GET(request: Request) {
                 queuePending,
                 ownerLocked,
             });
+        }
+
+        // 手機取 LINE 使用者傳來的圖片（LINE 圖片只能帶權杖向 api-data 拿，手機直接拿會被擋）。
+        // 只收數字訊息 id、只回圖片、5MB 上限、8 秒逾時、不快取不記錄。
+        if (action === "content") {
+            const tokenCheck = checkClientToken(url.searchParams.get("token"), env);
+            if (!tokenCheck.ok) return NextResponse.json({ error: "line_token_missing" }, { status: 503 });
+            const messageId = url.searchParams.get("id") || "";
+            if (!/^\d{1,24}$/.test(messageId)) return NextResponse.json({ error: "invalid_id" }, { status: 400 });
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 8000);
+            try {
+                const res = await fetch(`https://api-data.line.me/v2/bot/message/${messageId}/content`, {
+                    headers: { Authorization: `Bearer ${tokenCheck.token}` },
+                    signal: ctrl.signal,
+                    cache: "no-store",
+                });
+                const type = res.headers.get("content-type") || "";
+                if (!res.ok || !type.startsWith("image/")) return NextResponse.json({ error: "content_unavailable", status: res.status }, { status: 502 });
+                const len = Number(res.headers.get("content-length") || 0);
+                if (len > 5 * 1024 * 1024) return NextResponse.json({ error: "too_large" }, { status: 413 });
+                const buf = await res.arrayBuffer();
+                if (buf.byteLength > 5 * 1024 * 1024) return NextResponse.json({ error: "too_large" }, { status: 413 });
+                return new NextResponse(buf, { status: 200, headers: { "Content-Type": type, "Cache-Control": "no-store" } });
+            } catch {
+                return NextResponse.json({ error: "content_timeout" }, { status: 504 });
+            } finally {
+                clearTimeout(timer);
+            }
         }
 
         if (action === "poll" || action === "config") {

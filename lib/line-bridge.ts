@@ -5,6 +5,7 @@
 // 所以 LINE 對話與小手機裡同一角色的聊天共用同一份記憶（同一 session、同一歷史）。
 // v1 只回文字：replyToken 1 分鐘內優先走免費 Reply API，過期改走 Push API（計費）。
 // 圖片／語音等富媒體在 LINE 上以文字描述代替（LINE 圖片訊息要公開網址，v1 不做）。
+// 對方傳來的圖片：經服務端取回、壓縮後照手機傳圖存進聊天，看得懂圖的模型就看得到。
 
 import { type LineBotConfig, saveLineServerConfig } from "./line-storage";
 import { createOrGetSession, loadChatMessages, loadChatSessions, pushChatMessage, getLatestCharacterStateValues } from "./chat-storage";
@@ -13,6 +14,7 @@ import type { MediaAttachment } from "./tool-executor";
 import { parseAIResponse, type ParsedMessagePart } from "./rich-message-parser";
 import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status-region";
 import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request";
+import { fileToCompressedDataUrl } from "./music-bg";
 import {
     splitLineTextMessages,
     shouldUseReplyApi,
@@ -28,6 +30,8 @@ export type LineInboxItem = {
     text: string;
     messageType: string;
     timestampMs: number;
+    /** 圖片訊息的 LINE 訊息 id（向服務端取圖用） */
+    messageId?: string;
 };
 
 type LinePollResponse = {
@@ -176,6 +180,19 @@ async function pollLineInbox(channelAccessToken: string, signal?: AbortSignal): 
     return res.json() as Promise<LinePollResponse>;
 }
 
+/** 向服務端取 LINE 圖片並壓成 JPEG data URL；失敗回 null。 */
+async function fetchLineImage(channelAccessToken: string, messageId: string): Promise<string | null> {
+    try {
+        const res = await fetch(`/api/line?action=content&id=${encodeURIComponent(messageId)}&token=${encodeURIComponent(channelAccessToken)}`);
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        if (!blob.type.startsWith("image/")) return null;
+        return await fileToCompressedDataUrl(new File([blob], "line.jpg", { type: blob.type }), 1280, 0.8);
+    } catch {
+        return null;
+    }
+}
+
 async function ackLineInboxItem(channelAccessToken: string, id: string, status: "done" | "failed", note?: string): Promise<void> {
     await postLineAction({ action: "ack", id, status, note, token: channelAccessToken }).catch(() => {});
 }
@@ -221,13 +238,26 @@ async function handleIncomingLineMessage(
         .map(entry => entry.kind === "follow" ? "[LINE] 我剛加你好友" : `[LINE] ${entry.text}`)
         .filter(content => content.replace(/^\[LINE\]\s*/, "").trim().length > 0);
     if (userContents.length === 0) return;
+    // 圖片先取回（取不到就維持文字描述）
+    const images = new Map<string, string[]>();
+    for (const entry of items) {
+        if (entry.kind !== "message" || entry.messageType !== "image" || !entry.messageId) continue;
+        const dataUrl = await fetchLineImage(bot.channelAccessToken, String(entry.messageId));
+        if (dataUrl) { const k = `[LINE] ${entry.text}`; images.set(k, [...(images.get(k) ?? []), dataUrl]); }
+    }
 
     const session = createOrGetSession(bot.characterId);
     const history = loadChatMessages(session.id);
 
     try {
         // 1. 存入使用者訊息 → 通知 UI 重新整理
-        const userMsgs = userContents.map(content => pushChatMessage({ sessionId: session.id, role: "user", content }));
+        const userMsgs = userContents.map(content => {
+            const img = images.get(content)?.shift();
+            if (img) {
+                return pushChatMessage({ sessionId: session.id, role: "user", content: "", mediaType: "image", mediaData: { label: "LINE 傳來的照片" }, mediaUrl: img });
+            }
+            return pushChatMessage({ sessionId: session.id, role: "user", content });
+        });
         notifyUI(session.id);
 
         // 2. 調 chat engine 生成（與手機內聊天同一條鏈路、同一份記憶）
