@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/modal";
 import { Toggle, Input } from "@/components/ui/form";
 import { Alert } from "@/components/ui/feedback";
 import { determineBaseUrl, simpleLLMCall } from "@/lib/api-helpers";
+import { UsageLogPanel } from "./usage-log-panel";
 
 const DEFAULT_CONFIGS: ApiConfig[] = [
     {
@@ -309,6 +310,8 @@ export function ApiSettings() {
                 </div>
                 {braveKeySaved && braveSearchKey && <span className="menu-desc">已儲存</span>}
             </div>
+
+            <UsageLogPanel />
 
             {editingId && (
                 <div className="modal-overlay modal-overlay-bottom">

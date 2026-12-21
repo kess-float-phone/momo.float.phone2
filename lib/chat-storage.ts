@@ -288,6 +288,8 @@ export type ChatMessage = {
     nativeToolResult?: NativeToolResultRecord; // tool result paired with an assistant native tool call
     nativeToolReasoning?: string; // provider reasoning content required by some tool APIs
     nativeToolOpenRouterReasoningDetails?: unknown[]; // OpenRouter provider-private reasoning state for tool replay
+    /** 本體（ai_self）私聊回覆生成當下記下的實際模型與 token 用量；舊訊息沒有，渲染只讀這裡 */
+    meta?: { model?: string; usage?: { prompt?: number; completion?: number; total?: number } };
     cloudSync?: {
         source: "weixin-cloud";
         botId?: string;
@@ -364,6 +366,7 @@ export type ChatAppSettings = {
     /** 全域性聊天提示音配置（新訊息/傳送訊息/來電/致電/結束通話），在“全域性聊天資訊”裡設定 */
     globalChatSounds?: ChatSoundsConfig;
     floatingDockEnabled?: boolean; // 懸浮球貼邊半隱藏收攏模式（預設關）
+    showTokenUsage?: boolean; // 本體角色回覆下方的模型名後面加顯示 token 數（預設關）；設定在「API 設定」的用量紀錄
 };
 
 // ── 聊天提示音配置 ────────────────────────────────────────────────
@@ -816,6 +819,7 @@ const DEFAULT_CHAT_APP_SETTINGS: ChatAppSettings = {
     quickActionEnabled: false,
     enterToSendEnabled: false,
     floatingDockEnabled: false,
+    showTokenUsage: false,
 };
 
 // ── In-Memory Caches (hydrated from IndexedDB on startup) ──────────

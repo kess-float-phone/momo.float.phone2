@@ -1237,6 +1237,16 @@
   user-select: none;
   -webkit-user-select: none;
 }
+.chat-msg-usage-note {
+  align-self: flex-start;
+  margin-left: 46px; /* 對齊角色頭像右緣 */
+  margin-top: -6px;
+  color: var(--c-icon);
+  opacity: 0.6;
+  font-size: calc(10.5px*var(--app-text-scale,1));
+  line-height: 1.4;
+  word-break: break-all;
+}
 @keyframes chat-rejected-pop {
   0% { transform: scale(0.4); opacity: 0; }
   60% { transform: scale(1.15); opacity: 1; }
