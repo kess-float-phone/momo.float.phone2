@@ -25,6 +25,7 @@ import { formatOfflineTurnXml as formatOfflineTurnXmlShared, buildOfflinePromptH
 import { getStatusRegionConfig, isCustomStatusRegionActive, STATUS_REGION_UPDATED_EVENT } from "@/lib/chat-status-region";
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
 import { sendBrowserNotification } from "@/lib/browser-notification";
+import { addToneSample } from "@/lib/real-world/tone-samples";
 import { dispatchChatMessageNotice } from "@/lib/chat-notification-events";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
@@ -5353,6 +5354,15 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     <button onClick={() => handleDeleteMessage(storedMessageId)} className="ctx-menu-btn ctx-menu-btn-danger">刪除</button>
                     <button onClick={() => handleDeleteMessagesFrom(storedMessageId)} className="ctx-menu-btn ctx-menu-btn-danger">刪除以下</button>
                 </div>
+                {m.role === "assistant" && !session.isGroup && character?.id && m.content?.trim() && (
+                    <div className="flex">
+                        <button onClick={() => {
+                            const added = addToneSample(character.id, m.content);
+                            window.dispatchEvent(new CustomEvent("global-notice", { detail: added ? "已設為語氣範本" : "已經在語氣範本裡了" }));
+                            setActiveMessageId(null);
+                        }} className="ctx-menu-btn">設為語氣範本</button>
+                    </div>
+                )}
                 {m.role === "assistant" && (() => {
                     const usage = findMemoryUsageForMessage(session.id, m.createdAt, session.isGroup ? m.senderCharacterId : undefined);
                     if (!usage) return null;

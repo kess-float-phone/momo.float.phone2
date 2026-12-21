@@ -76,6 +76,7 @@ import { getActiveAppTags } from "./content-tag-utils";
 import { isNeteaseConfigured, getUserPlaylists, getPlaylistTracks, checkLoginStatus, loadMusicApiConfig } from "./music-service";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
 import { buildRealWorldPromptBlock, isAiSelfCharacter } from "./real-world/prompt";
+import { buildToneSamplesBlock } from "./real-world/tone-samples";
 import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
@@ -1947,6 +1948,10 @@ export async function buildChatPromptMessages(
             });
             if (block) realWorldHint = `\n\n${block}\n`;
         } catch { /* 現實世界段落失敗不影響回覆 */ }
+        try {
+            const toneBlock = buildToneSamplesBlock(character.id);
+            if (toneBlock) realWorldHint += `\n\n${toneBlock}\n`;
+        } catch { /* 語氣範本失敗不影響回覆 */ }
     }
     const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt() + buildScreenEffectPromptHint() + pluginPromptHint + realWorldHint;
     // 原生工具路徑不注入文字版工具清單，但查網頁誠實規則仍要進 prompt，

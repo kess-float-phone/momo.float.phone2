@@ -15,6 +15,7 @@ import {
   type WorldView,
 } from "@/lib/real-world/types";
 import { getAiSelfModelState } from "@/lib/real-world/ai-self-model";
+import { SelfProfileCard, ToneSamplesCard } from "./self-profile-cards";
 import { readGeoCache, readWeatherCache, refreshRealWorldWeather } from "@/lib/real-world/weather";
 
 function AiSelfModelHint({ characterId }: { characterId: string }) {
@@ -171,6 +172,8 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
               ))}
             </div>
           </div>
+          {cfg.worldView === "ai_self" && <SelfProfileCard characterId={openChar.id} />}
+          <ToneSamplesCard characterId={openChar.id} />
         </div>
       </PageShell>
     );

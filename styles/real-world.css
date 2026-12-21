@@ -17,3 +17,6 @@
 .rw-view-name { font-size: 14px; font-weight: 600; }
 .rw-view-desc { font-size: 11px; color: var(--c-text, #797e85); line-height: 1.4; }
 .rw-preview { font-size: 13px; line-height: 1.7; color: var(--c-text-title, #2c3440); }
+textarea.rw-input { min-height: 140px; resize: vertical; line-height: 1.6; }
+.rw-tone-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--c-border, rgba(127, 127, 127, 0.25)); font-size: 13px; line-height: 1.5; color: var(--c-text-title, #2c3440); }
+.rw-tone-x { border: none; background: transparent; color: var(--c-text, #797e85); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 4px; font-family: inherit; }
