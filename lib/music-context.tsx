@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, useRef, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import type { MusicTrack } from "./music-storage";
 import { getAudioBlob, markTrackPlayed } from "./music-storage";
-import { findPlayableMatch, getNeteaseLyrics, getNeteasePlayUrl, getNeteasePlayInfo, getNeteaseSongDetail } from "./music-service";
+import { findPlayableMatch, getNeteaseLyricsWithTranslation, getNeteasePlayUrl, getNeteasePlayInfo, getNeteaseSongDetail } from "./music-service";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { recordMusicPlay } from "./cross-app-timeline";
 import { registerMusicControlBridge } from "./music-control-bridge";
@@ -342,16 +342,17 @@ export function MusicProvider({ children }: { children: ReactNode }) {
             const info = await getNeteasePlayInfo(nid);
             const url = info.url;
             if (!url) return { ok: false, message: info.reason || "沒有找到可播放的音樂" };
-            const [detail, lyrics] = await Promise.all([
+            const [detail, lyr] = await Promise.all([
                 getNeteaseSongDetail(nid).catch(() => null),
-                getNeteaseLyrics(nid).catch(() => ""),
+                getNeteaseLyricsWithTranslation(nid),
             ]);
             const resolvedTrack: MusicTrack = {
                 ...track,
                 title: detail?.name || track.title,
                 artist: detail?.artists || track.artist,
                 coverUrl: detail?.coverUrl || track.coverUrl,
-                lyrics: lyrics || track.lyrics,
+                lyrics: lyr.lyrics || track.lyrics,
+                tlyric: lyr.tlyric || track.tlyric,
             };
             playUrl(url, resolvedTrack);
             return { ok: true, message: `正在播放「${resolvedTrack.title}」`, track: resolvedTrack };
@@ -370,9 +371,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         }
         if (result.source === "netease" && result.neteaseResult && onlineUrl) {
             const r = result.neteaseResult;
-            const [detail, lyrics] = await Promise.all([
+            const [detail, lyr] = await Promise.all([
                 getNeteaseSongDetail(r.id).catch(() => null),
-                getNeteaseLyrics(r.id).catch(() => ""),
+                getNeteaseLyricsWithTranslation(r.id),
             ]);
             const track: MusicTrack = {
                 id: `netease_${r.id}`,
@@ -380,7 +381,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
                 artist: detail?.artists || r.artists,
                 duration: r.duration / 1000,
                 coverUrl: detail?.coverUrl || r.coverUrl,
-                lyrics,
+                lyrics: lyr.lyrics,
+                tlyric: lyr.tlyric,
                 liked: false,
                 addedAt: new Date().toISOString(),
             };
