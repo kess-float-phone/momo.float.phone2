@@ -130,7 +130,7 @@ export function FutureLettersSection({ characterId, accent }: {
             onChange={e => setSlowBody(e.target.value)}
           />
         </div>
-        <div className="menu-item">
+        <div className="menu-item menu-item-stacked">
           <div className="menu-label-group">
             <span className="menu-label">幾天後送到</span>
           </div>

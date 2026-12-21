@@ -533,7 +533,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             {viewMode === "list" ? (
                 <>
                     <div className="flex items-center">
-                        <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-black">Worldbooks</h2>
+                        <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-black">世界書</h2>
                     </div>
 
                     {books.length === 0 ? (
@@ -609,7 +609,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                 </button>
                             </div>
 
-                            <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-black">Worldbook Info</h2>
+                            <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-black">世界書資訊</h2>
                             <div className="ui-entry-card" style={{ cursor: "default" }}>
                                 <div className="flex flex-col gap-2">
                                     <label className="menu-label ts-13 font-semibold ml-1">世界書名稱</label>

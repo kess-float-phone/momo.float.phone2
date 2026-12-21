@@ -7697,6 +7697,9 @@ html.chat-active {
 .float-invite-accept { border: 1px solid var(--c-icon-active); color: var(--c-icon-active); background: transparent; }
 .float-invite-result { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); }
 .float-invite-intervals { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+/* 選項多的列：標題說明在上、選項換到下一行，窄螢幕不把標題擠成直條 */
+.menu-item.menu-item-stacked { flex-wrap: wrap; row-gap: 10px; }
+.menu-item.menu-item-stacked > .menu-right { flex: 1 0 100%; flex-wrap: wrap; gap: 6px; justify-content: flex-start; margin-left: 0; }
 
 .chat-listen-song { font-size: calc(14px*var(--app-text-scale,1)); color: var(--c-text); text-align: center; margin: 4px 0; }
 .chat-listen-lyric { font-size: calc(16px*var(--app-text-scale,1)); color: var(--c-icon-active); text-align: center; margin: 8px 0 2px; }
