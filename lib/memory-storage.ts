@@ -8,6 +8,7 @@ import {
     DEFAULT_SUMMARIZATION_PROMPT,
     LEGACY_DEFAULT_CORE_MEMORY_PROMPT,
     LEGACY_DEFAULT_SUMMARIZATION_PROMPT,
+    LEGACY_SPLIT_SUMMARIZATION_PROMPT,
 } from "./memory-types";
 import { kvGet, kvSet, registerKvMigration, registerDynamicPrefix } from "./kv-db";
 import { openIndexedDbAtLeast } from "./idb-open";
@@ -214,7 +215,14 @@ export function loadMemoryConfig(): MemoryConfig {
         const raw = kvGet(CONFIG_KEY);
         if (!raw) return { ...DEFAULT_MEMORY_CONFIG };
         const stored = JSON.parse(raw) as Partial<MemoryConfig>;
-        if ((stored.configVersion ?? 1) >= 2) return { ...DEFAULT_MEMORY_CONFIG, ...stored };
+        if ((stored.configVersion ?? 1) >= 2) {
+            const merged = { ...DEFAULT_MEMORY_CONFIG, ...stored };
+            // 還是上一版預設（第三人稱拆條）就改用新版預設；只在讀取時換，不改寫已存設定
+            if (merged.summarizationPrompt?.trim() === LEGACY_SPLIT_SUMMARIZATION_PROMPT.trim()) {
+                merged.summarizationPrompt = DEFAULT_SUMMARIZATION_PROMPT;
+            }
+            return merged;
+        }
         if (!kvGet(CONFIG_PRE_V2_BACKUP_KEY)) kvSet(CONFIG_PRE_V2_BACKUP_KEY, raw);
         const migrated = migrateMemoryConfig(stored);
         kvSet(CONFIG_KEY, JSON.stringify(migrated));
