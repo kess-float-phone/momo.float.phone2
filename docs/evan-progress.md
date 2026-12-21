@@ -39,3 +39,23 @@
 - 開 App 時清掉舊的海巡排程（`float_social_auto_patrol_v1`）與海巡看過的貼文清單（`float_social_patrol_seen_v1`），只清這兩項。
 - 沒清：留言按讚的操作紀錄、限動快取、追蹤狀態等本機紀錄（`float_social_interact_log_v1`、`float_social_stories_v1`、`float_social_follow_v1`、`float_social_user_cache_v1`、`float_social_follow_run_v1`）與代理網址設定，已不再被讀取。
 - 「檢視網頁」照舊能讀使用者貼的公開 IG／Threads 連結。
+
+## 底部白條（有時出現、有時正常）：查到的原因與打算（尚未動手）
+
+Amber 回報：主畫面打開 Float，有時 Dock 下方多一條白條、頂部是一條淺色帶；有時又正常。只查不改，等她確認再動高度碼。
+
+**今天的 PR 沒碰到版面**：#14–#18 只動了 `app/globals.css` 一行 import、桌面多一個 `threads` 分支、只作用在脆 App 內的 `styles/threads.css`。`styles/phone-shell.css`、`lib/ios-standalone.ts`、`lib/ios-status-bar-edge.ts`、`app/layout.tsx`、manifest 都沒動，所以白條不是今天造成的。
+
+**白條從哪來**：殼、`html`、`body` 的高度都吃 `--float-app-height`。這個值一旦比實際螢幕矮，下面露出的就是 `--c-page-body-bg`（淺色模式是白）。所以白條＝那次開啟量到的高度偏矮，而且之後沒有再量一次去修正。
+
+**為什麼有時對有時錯**（依可能性排序，需實機讀值確認是哪一條）：
+1. **含入模式接受了一次偏小的瞬時量測**：`setViewportVars` 在 `data-ios-status-bar-contained` 時，只要縮小不到 100px 就會取代基線（本來是為了 874→812 的切換）。冷啟動動畫或開場頁期間 `visualViewport` 偶爾會短暫回報比 812 更小的值，被收成基線；之後視口沒再變，就不會有 resize 事件把它拉回來。開機時機剛好與否，決定這次正常還是白條。
+2. **從背景回來沒有重量**：`lib/ios-standalone.ts` 只聽 `resize`、`orientationchange`、`visualViewport` 的 resize/scroll 和 `pageshow`，沒聽 `visibilitychange`。PWA 從背景喚回時 `pageshow` 常常不觸發，若這時 WebKit 換了視口（例如 contain 自檢還原後在 `visibilitychange` 重新套用 contain），高度會停在舊值。啟動後那幾次重量只跑在前 3 秒，之後就沒有了。
+3. **含入自檢的切換時間差**：`ios-status-bar-edge` 的自檢在 1.5～8 秒間取樣，可能還原成 cover 再重試 contain。每次切換後高度只在 0.12～3 秒內重量四次；WebKit 沉降比這慢時，高度會卡在切換前的值。這也解釋頂部的淺色帶：那是含入模式下 WebKit 用殼底色填的狀態列區，或還原成 cover 後顯示的假狀態列。
+
+**確認方法**：在白條出現當下讀 `<html>` 上的 `data-ios-status-bar-edge`、`data-ios-status-bar-contained`、`--float-app-height`，以及 `innerHeight`、`visualViewport.height`、`screen.height`。若 `--float-app-height` 小於 `innerHeight` 就是 1 或 2；若 edge 顯示 `skipped:` 或 `contain-no-shrink`，就是 3。打算加一個不影響版面、只顯示這幾個數字的診斷入口給她截圖，需她同意。
+
+**打算怎麼修**（不動 viewport-fit、邊緣元素、霧）：
+- 含入時只在「縮小量接近狀態列高度」（即真的從 cover 沉降到 contain）才取代基線，其他縮小一律不收，鍵盤行為不變。
+- 補聽 `visibilitychange`（回到可見時），並在喚回與 contain 切換後多排幾次較晚的重量（例如 5 秒、8 秒），與自檢取樣對齊。
+- 每次重量後若發現 `--float-app-height` 比目前 `innerHeight` 矮、且沒有輸入框在聚焦（不是鍵盤），就往上修正。
