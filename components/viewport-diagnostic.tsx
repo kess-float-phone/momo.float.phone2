@@ -151,6 +151,25 @@ export function detectViewportAnomaly(): string {
   return problems.join("；");
 }
 
+/**
+ * 冷啟動時 iOS 主畫面 App 偶爾會把整頁往上捲（可視範圍 offsetTop ≈ 螢幕高 − 含入後高度，例如 62），
+ * App 跟著上移、底部露出空白條。沒在打字時把頁面捲回頂端即可；打字時不碰（鍵盤 #31 自己處理捲動）。
+ * 只做 scrollTo，不改 viewport-fit、殼高或霧效。回傳是否有動手。
+ */
+export function repairViewportScroll(): boolean {
+  const vv = window.visualViewport;
+  const active = document.activeElement as HTMLElement | null;
+  if (active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return false;
+  if (document.body?.classList.contains("ios-keyboard-open")) return false;
+  // 可視高度明顯比視窗矮＝鍵盤或系統面板還開著，不動
+  if (vv && window.innerHeight - vv.height > 3) return false;
+  const pushed = (vv ? Math.abs(vv.offsetTop) > 1 : false) || window.scrollY > 1 || (document.scrollingElement?.scrollTop ?? 0) > 1;
+  if (!pushed) return false;
+  window.scrollTo(0, 0);
+  if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+  return true;
+}
+
 /** 掛在最外層：冷啟動、旋轉、可視範圍變化時記一筆；異常時自動跳出量測面板（每次打開 App 最多自動跳一次）。 */
 export function ViewportWatcher() {
   const [open, setOpen] = useState<string | null>(null);
@@ -158,9 +177,14 @@ export function ViewportWatcher() {
 
   useEffect(() => {
     let timer = 0;
-    const sample = (reason: string) => {
+    const sample = (reason: string, retried = false) => {
       const anomaly = detectViewportAnomaly();
       pushViewportLog({ t: Date.now(), reason, anomaly, rows: readSnapshot() });
+      // 被往上捲：先自己捲回去，過一下再量；修好了就不跳面板
+      if (anomaly && !retried && repairViewportScroll()) {
+        window.setTimeout(() => sample(`${reason}（已自動捲回頂端）`, true), 250);
+        return;
+      }
       if (anomaly && !autoShownRef.current) {
         autoShownRef.current = true;
         setOpen(anomaly);
@@ -172,6 +196,7 @@ export function ViewportWatcher() {
     };
     const t1 = window.setTimeout(() => sample("冷啟動"), 300);
     const t2 = window.setTimeout(() => sample("冷啟動 2 秒後"), 2000);
+    const t3 = window.setTimeout(() => sample("冷啟動 5 秒後"), 5000);
     const onResize = () => later("視窗尺寸變了");
     const onVv = () => later("可視範圍變了");
     const onShow = (e: PageTransitionEvent) => { if (e.persisted) later("從背景回來"); };
@@ -179,14 +204,17 @@ export function ViewportWatcher() {
     window.addEventListener("orientationchange", onResize);
     window.addEventListener("pageshow", onShow);
     window.visualViewport?.addEventListener("resize", onVv);
+    window.visualViewport?.addEventListener("scroll", onVv);
     return () => {
       window.clearTimeout(timer);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
+      window.clearTimeout(t3);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onResize);
       window.removeEventListener("pageshow", onShow);
       window.visualViewport?.removeEventListener("resize", onVv);
+      window.visualViewport?.removeEventListener("scroll", onVv);
     };
   }, []);
 
