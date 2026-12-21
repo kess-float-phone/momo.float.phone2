@@ -6,6 +6,7 @@ import { loadCharacters } from "./character-storage";
 import { loadChatSessions, loadChatMessages, createOrGetSession, pushChatMessage, getChatMessagePreview } from "./chat-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import { isAiSelfCharacter } from "./real-world/prompt";
+import { loadRealWorldSettings } from "./real-world/types";
 import { formatZonedPromptTimestamp, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getMostRecentCharacterId } from "./recent-character";
 import { localDateString } from "./future-letters";
@@ -40,7 +41,14 @@ export type FloatInvite = {
   createdAt: string; // ISO
   status: FloatInviteStatus;
   calendarItemId?: string;
+  /** 遠距離：約的是線上一起做的事，不是實體見面 */
+  online?: boolean;
 };
+
+/** 世界觀是遠距離時只約線上的事；本體不約（canInvite 已擋）。 */
+function isLongDistance(characterId: string): boolean {
+  return loadRealWorldSettings().characters[characterId]?.worldView === "same_far";
+}
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -170,7 +178,7 @@ export function acceptFloatInvite(id: string): boolean {
       startTime: invite.time,
       endTime,
       location: invite.place,
-      title: "和你出門",
+      title: invite.online ? "線上約會" : "和你出門",
       source: "manual",
       kind: "meetup",
     });
@@ -179,7 +187,7 @@ export function acceptFloatInvite(id: string): boolean {
     console.warn("[float-invites] calendar write failed", err);
   }
   saveFloatInvites(all);
-  pushNote(invite.characterId, `約好了：${invite.date} ${invite.place}`);
+  pushNote(invite.characterId, `約好了：${invite.date} ${invite.time} ${invite.place}`);
   return true;
 }
 
@@ -211,11 +219,15 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
     .join("\n");
 
   const today = localDateString(now);
+  const online = isLongDistance(characterId);
+  const ask = online
+    ? `你和${userName}分隔兩地，沒辦法實體見面。你想主動約${userName}一起做一件線上的事（例如視訊吃飯、同時看同一部電影、一起熬夜讀書）。今天是 ${today}。挑一個明天起 7 天內的日子，place 寫要一起做的事（${INVITE_PLACE_MAX} 字內），並用你自己的口吻說一句邀約的話（${INVITE_MESSAGE_MAX} 字內，繁體中文台灣用語）。不要提到見面、出門或去對方那裡。`
+    : `你想主動約${userName}出門走走。今天是 ${today}。挑一個明天起 7 天內的日子與一個具體地點（${INVITE_PLACE_MAX} 字內），並用你自己的口吻說一句邀約的話（${INVITE_MESSAGE_MAX} 字內，繁體中文台灣用語）。`;
   const system = [
     `你是「${character.name}」。`,
     character.persona ? `人設：\n${character.persona}` : "",
     character.personality ? `性格：\n${character.personality}` : "",
-    `你想主動約${userName}出門走走。今天是 ${today}。挑一個明天起 7 天內的日子與一個具體地點（${INVITE_PLACE_MAX} 字內），並用你自己的口吻說一句邀約的話（${INVITE_MESSAGE_MAX} 字內，繁體中文台灣用語）。`,
+    ask,
     '只輸出 JSON，不要說明、不要程式碼框：{"place":"地點","when":"YYYY-MM-DD 或 YYYY-MM-DD HH:MM","message":"邀約的話"}',
   ].filter(Boolean).join("\n");
 
@@ -239,6 +251,7 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
     message: parsed.message,
     createdAt: now.toISOString(),
     status: "pending",
+    ...(online ? { online: true } : {}),
   };
   // 先落庫再推訊息；推訊息前重讀一次，避免兩個分頁同時送出
   if (loadFloatInvites().some(i => i.characterId === characterId && now.getTime() - Date.parse(i.createdAt) < 60 * 1000)) return false;
@@ -246,7 +259,7 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
   pushChatMessage({
     sessionId: session.id,
     role: "assistant",
-    content: `${parsed.message}\n📍 ${parsed.place}・${parsed.date} ${parsed.time}`,
+    content: `${parsed.message}\n${online ? "💻" : "📍"} ${parsed.place}・${parsed.date} ${parsed.time}`,
     mediaData: { floatInviteId: invite.id },
   });
   window.dispatchEvent(new CustomEvent("chat-messages-updated", { detail: { sessionId: session.id } }));
