@@ -451,6 +451,13 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             useProbability: !!obj.useProbability,
             role: typeof obj.role === "number" ? obj.role : 0,
             insertion_order: typeof obj.insertion_order === "number" ? obj.insertion_order : 50,
+            // 匯出時有帶的進階欄位也收回來，匯出再匯入不會掉
+            ...(typeof obj.keySecondary === "string" && obj.keySecondary.trim() ? { keySecondary: obj.keySecondary } : {}),
+            ...(obj.keySecondaryRegex === true ? { keySecondaryRegex: true } : {}),
+            ...(typeof obj.keyLogic === "number" && [0, 1, 2, 3].includes(obj.keyLogic) ? { keyLogic: obj.keyLogic } : {}),
+            ...(typeof obj.scanDepth === "number" && obj.scanDepth > 0 ? { scanDepth: Math.min(100, Math.round(obj.scanDepth)) } : {}),
+            ...(obj.caseSensitive === true ? { caseSensitive: true } : {}),
+            ...(obj.matchWholeWords === true ? { matchWholeWords: true } : {}),
         };
     };
 
@@ -533,7 +540,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             {viewMode === "list" ? (
                 <>
                     <div className="flex items-center">
-                        <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-black">世界書</h2>
+                        <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-[var(--c-text-title)]">世界書</h2>
                     </div>
 
                     {books.length === 0 ? (
@@ -609,7 +616,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                 </button>
                             </div>
 
-                            <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-black">世界書資訊</h2>
+                            <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-[var(--c-text-title)]">世界書資訊</h2>
                             <div className="ui-entry-card" style={{ cursor: "default" }}>
                                 <div className="flex flex-col gap-2">
                                     <label className="menu-label ts-13 font-semibold ml-1">世界書名稱</label>
@@ -636,7 +643,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
 
                             {/* Entries Section */}
                             <div className="flex flex-col gap-4 mt-2">
-                            <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-black">Worldbook Entries ({activeBook.entries?.length || 0})</h2>
+                            <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-[var(--c-text-title)]">Worldbook Entries ({activeBook.entries?.length || 0})</h2>
 
                             {/* Entry Cards */}
                             <div className="flex flex-col gap-2">
@@ -789,14 +796,65 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                             />
                                                         </div>
 
+                                                        {/* 次要關鍵字、掃描範圍、大小寫與整字（酒館世界書匯入會帶進來，這裡可以看和改） */}
+                                                        {!entry.constant && (
+                                                        <div className="worldbook-entry-advanced grid grid-cols-2 gap-3">
+                                                                <div className="flex flex-col gap-1">
+                                                                    <label className="menu-desc">次要條件</label>
+                                                                    <select
+                                                                        value={entry.keyLogic ?? 0}
+                                                                        onChange={(e) => updateEntry(entry.uid, { keyLogic: parseInt(e.target.value) || 0 })}
+                                                                        className="ui-select ts-13"
+                                                                    >
+                                                                        <option value={0}>還要含任一個</option>
+                                                                        <option value={3}>還要全部都含</option>
+                                                                        <option value={2}>不能含任何一個</option>
+                                                                        <option value={1}>不能全部都含</option>
+                                                                    </select>
+                                                                </div>
+                                                                <div className="flex flex-col gap-1">
+                                                                    <label className="menu-desc">只看最近幾則訊息</label>
+                                                                    <input
+                                                                        type="number"
+                                                                        min="1"
+                                                                        max="100"
+                                                                        value={entry.scanDepth ?? ""}
+                                                                        onChange={(e) => { const n = parseInt(e.target.value); updateEntry(entry.uid, { scanDepth: n > 0 ? Math.min(100, n) : undefined }); }}
+                                                                        placeholder="預設 6"
+                                                                        className="ui-input ts-13"
+                                                                    />
+                                                                </div>
+                                                                <div className="col-span-full flex flex-col gap-1">
+                                                                    <label className="menu-desc">次要關鍵字（選填，逗號分隔）</label>
+                                                                    <input
+                                                                        type="text"
+                                                                        value={entry.keySecondary ?? ""}
+                                                                        onChange={(e) => updateEntry(entry.uid, { keySecondary: e.target.value || undefined })}
+                                                                        placeholder="沒填就只看主要關鍵字"
+                                                                        className="ui-input ts-13"
+                                                                    />
+                                                                </div>
+                                                                <div className="col-span-full flex items-center gap-4 flex-wrap">
+                                                                    <label className="ui-checkbox-label">
+                                                                        <input type="checkbox" checked={!!entry.caseSensitive} onChange={(e) => updateEntry(entry.uid, { caseSensitive: e.target.checked || undefined })} />
+                                                                        英文分大小寫
+                                                                    </label>
+                                                                    <label className="ui-checkbox-label">
+                                                                        <input type="checkbox" checked={!!entry.matchWholeWords} onChange={(e) => updateEntry(entry.uid, { matchWholeWords: e.target.checked || undefined })} />
+                                                                        英文整個單字才算
+                                                                    </label>
+                                                                </div>
+                                                            </div>
+                                                        )}
+
                                                         <div className="grid grid-cols-2 gap-3">
                                                             <div className="flex flex-col gap-1">
                                                                 <label className="menu-desc">注入位置 (Position)</label>
                                                                 <select
                                                                     value={String(
                                                                         typeof entry.position === "string"
-                                                                            ? ({ before_char: 0, after_char: 1, before_an: 2, after_an: 3, before_em: 5, after_em: 6 }[entry.position] ?? 0)
-                                                                            : (entry.position ?? 0)
+                                                                            ? (entry.position === "before_char" ? 0 : 1)
+                                                                            : (entry.position === 0 || entry.position === 4 ? entry.position : entry.position == null ? 0 : 1)
                                                                     )}
                                                                     onChange={(e) => {
                                                                         const num = parseInt(e.target.value);
