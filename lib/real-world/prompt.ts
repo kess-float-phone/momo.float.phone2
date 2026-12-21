@@ -6,6 +6,7 @@ import { describeHolidayToday } from "./holidays";
 import { getAiSelfModelState } from "./ai-self-model";
 import { AI_SELF_HANDOFF_LINE, buildAiSelfProfileLine } from "./self-profile";
 import { loadRealWorldSettings, WORLD_VIEWS, type WorldView } from "./types";
+import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./relationship";
 import { readWeatherCache, type WeatherEntry } from "./weather";
 
 const STALE_MS = 3 * 60 * 60 * 1000;
@@ -116,6 +117,12 @@ export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
   }
   const vl = viewLine(view);
   if (vl) lines.push(vl);
+
+  const relLine = buildRelationshipLine(input.characterId, userName);
+  if (relLine) lines.push(relLine);
+  // 世界觀已說明見面狀況；只有使用者明確選了才補一句
+  const meetDesc = !aiSelf && ch?.meetMode ? describeMeetMode(getMeetMode(input.characterId)) : "";
+  if (meetDesc) lines.push(`你們能不能見面：${meetDesc}`);
 
   const userLabel = s.user.virtualName || s.user.city;
   if (userLabel) lines.push(`${userName}所在地：${userLabel}`);

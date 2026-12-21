@@ -41,7 +41,7 @@ import type { LLMMessage } from "./llm-prompt-assembler";
 const CALL_INVITE_WINDOW_MS = 20 * 60 * 60 * 1000;
 const CALL_INVITE_STORE_KEY = "ai_phone_call_invite_armed_v1";
 
-const CALL_INVITE_INSTRUCTION = "（可選能力：如果你此刻更想直接給對方打語音電話——想念、著急、有情緒、"
+const CALL_INVITE_INSTRUCTION = "（可選能力：如果你此刻更想直接給對方打語音電話——著急、有情緒、"
     + "或者事情幾句話說不清——就在回覆的第一行使用你已有的小手機通話格式：[我向當前聊天物件發起了語音通話]，"
     + "其中聊天物件按當前使用者填寫；從第二行開始寫你接通後要說的話。"
     + "不適合打電話就正常發訊息。無論選哪種，都不要提及本條說明。）";

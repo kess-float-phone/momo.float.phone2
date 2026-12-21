@@ -85,6 +85,7 @@ import type { DebugPromptSnapshot } from "./debug-store";
 import { throwIfAborted } from "./abort-utils";
 import { buildCharacterTimeContext, buildGroupTimeContext } from "./character-time";
 import { buildAiSelfGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
+import { buildRelationshipGroupBlock } from "./real-world/relationship";
 import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
 
 function stripGroupFinancialActionsForMetadataRepair(text: string): string {
@@ -483,7 +484,10 @@ async function buildGroupChatPromptMessages(
         musicOnlineHint,
         timeContext: groupTimeContext,
         memberTimeContexts,
-        aiSelfNote: buildAiSelfGroupBlock(members.map(m => ({ id: m.character.id, name: m.character.name }))),
+        aiSelfNote: [
+            buildAiSelfGroupBlock(members.map(m => ({ id: m.character.id, name: m.character.name }))),
+            buildRelationshipGroupBlock(members.map(m => ({ id: m.character.id, name: m.character.name })), userName),
+        ].filter(Boolean).join("\n\n"),
         promptTimestampOptions: groupPromptTimestampOptions,
         enableVision: config.enableImageRecognition,
         timeAware: loadChatAppSettings().timeAware,

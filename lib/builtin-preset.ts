@@ -5,7 +5,7 @@
 import type { PresetConfig } from "./settings-types";
 import { getCheckPhonePromptTags } from "./checkphone-config";
 import { OFFLINE_CONTENT_RULE, OFFLINE_WRITING_RULES } from "./chat-offline-bridge";
-import { CHAT_STYLE_RULE, CHAT_HUMAN_FEEL_RULE, CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE } from "./chat-alive";
+import { CHAT_STYLE_RULE, CHAT_HUMAN_FEEL_RULE, CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE, PROACTIVE_OPEN_RULE, PERIOD_CARE_RULE, NOTES_ROMANCE_RULE } from "./chat-alive";
 
 export const BUILTIN_PRESET_ID = "builtin_default_v1";
 export const BUILTIN_PRESET_VERSION = 266; // 升版本會用出廠內容重寫使用者的內建預設副本（自定義會丟），非必要不升
@@ -389,6 +389,8 @@ export function createBuiltinPreset(): PresetConfig {
                     CHAT_HUMAN_FEEL_RULE,
                     CHAT_OWN_PACE_RULE,
                     CHAT_NO_EMPTY_WORDS_RULE,
+                    CHAT_NO_CATCHPHRASE_RULE,
+                    CHAT_NICKNAME_RULE,
                     "- **Flexible Response**: Adjust your response style flexibly based on what {{user}} says. When the context changes, adapt your tone, emotion, and response strategy accordingly, so {{char}} feels like a rich and complete person.",
                     "- **No Repetition**: Do not repeat similar response patterns across multiple turns. Do not use the same tone particles, directives, or imagery for more than two consecutive dialogue turns.",
                     "- **Timing**: Your reply must strictly match the social logic and daily rhythm from the current time context above. For example, late at night you should not ask \"Have you had lunch yet?\".",
@@ -537,7 +539,7 @@ export function createBuiltinPreset(): PresetConfig {
                     "<proactive_wake_instruction>",
                     "{{timeContext}}",
                     "{{user}} 上一條訊息已經是約 {{timedWakeElapsedMinutes}} 分鐘前。現在請根據你的性格、你們的關係、最近聊天上下文和當前時間，決定要不要主動發訊息。",
-                    "如果主動發訊息，內容要像你自然想起TA後主動開口。可以關心、撒嬌、分享近況、輕輕試探、邀請繼續聊天，或任何符合你性格的主動開場。",
+                    PROACTIVE_OPEN_RULE,
                     "內容必須自然，符合你的角色狀態和你們當前關係，並遵循chat_output_format的格式。",
                     "{{statusRegionExampleLine}}",
                     "</proactive_wake_instruction>",
@@ -555,7 +557,7 @@ export function createBuiltinPreset(): PresetConfig {
                     "<idle_reconnect_instruction>",
                     "{{timeContext}}",
                     "{{user}} 上一條訊息已經是約 {{timedWakeElapsedMinutes}} 分鐘前。現在請根據你的性格、你們的關係、最近聊天上下文和當前時間，決定要不要主動發訊息。",
-                    "如果主動發訊息，內容要像你自然想起TA後主動開口。可以關心、撒嬌、分享近況、輕輕試探、邀請繼續聊天，或任何符合你性格的主動開場。",
+                    PROACTIVE_OPEN_RULE,
                     "內容必須自然，符合你的角色狀態和你們當前關係，並遵循chat_output_format的格式。",
                     "{{statusRegionExampleLine}}",
                     "</idle_reconnect_instruction>",
@@ -575,7 +577,7 @@ export function createBuiltinPreset(): PresetConfig {
                     "{{periodCareContext}}",
                     "",
                     "現在觸發一次經期關心。請根據{{char}}的性格、你和{{user}}的關係、最近聊天上下文，直接傳送一條自然的訊息。",
-                    "內容必須遵循chat_output_format，不要說“系統提醒我”“我看到日曆”，不要機械複述日期；可以輕一點地關心休息、安排、情緒、飲食或是否需要減少負擔。不要爹味說教，不要醫療診斷，不要誇張恐嚇。",
+                    "內容必須遵循chat_output_format，不要說“系統提醒我”“我看到日曆”，不要機械複述日期；可以輕一點地關心休息、安排、情緒、飲食或是否需要減少負擔。" + PERIOD_CARE_RULE,
                     "</period_care_instruction>",
                 ].join("\n"),
                 injection_position: 0,
@@ -2436,7 +2438,7 @@ export function createBuiltinPreset(): PresetConfig {
                     "- 允許出現零碎、簡短、不完整的句子，像真正隨手記下來的內容",
                     "- 語氣必須符合{{char}}的人設與生活方式",
                     "- 主觀記錄統一使用第一人稱，像{{char}}寫給自己的備忘錄。",
-                    "- 可以有少量曖昧、剋制、自我整理式表達，但不要寫成長文",
+                    NOTES_ROMANCE_RULE,
                     "- 在保持真實備忘錄質感的前提下，文字允許帶一點文學性、詩性和藝術感，但必須剋制，不能寫成明顯的散文段落或小說獨白",
                     "- 標題和正文可以有審美和意象，但仍然要像手機裡會真實寫下來的東西",
                     "",
