@@ -62,6 +62,7 @@ import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { recordMemoryUsage } from "./memory-usage-log";
 import { buildListenTogetherBlock } from "./music-lyrics";
+import { buildWatchTogetherBlock } from "./watch-together";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { maybeRunSummarization } from "./memory-summarizer";
 import { prepareShortTermContext } from "./short-term-assembler";
@@ -1969,6 +1970,10 @@ export async function buildChatPromptMessages(
             const togetherBlock = buildListenTogetherBlock(session.id);
             if (togetherBlock) realWorldHint += `\n\n${togetherBlock}\n`;
         } catch { /* 一起聽段落失敗不影響回覆 */ }
+        try {
+            const watchBlock = buildWatchTogetherBlock(session.id);
+            if (watchBlock) realWorldHint += `\n\n${watchBlock}\n`;
+        } catch { /* 一起看段落失敗不影響回覆 */ }
     }
     const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt() + buildScreenEffectPromptHint() + pluginPromptHint + realWorldHint;
     // 原生工具路徑不注入文字版工具清單，但查網頁誠實規則仍要進 prompt，
