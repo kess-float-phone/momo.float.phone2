@@ -6,6 +6,7 @@ import { PageShell } from "@/components/ui/page-shell";
 import { Toggle } from "@/components/ui/form";
 import { loadCharacters, saveCharacters } from "@/lib/character-storage";
 import { getMostRecentCharacterId } from "@/lib/recent-character";
+import { consumeCharacterDeepLink } from "@/lib/character-deeplink";
 import {
   defaultRealWorldCharacter,
   loadRealWorldSettings,
@@ -82,6 +83,8 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
       const list = loadCharacters().map(c => ({ id: c.id, name: c.name, timeZone: c.timeZone ?? "" }));
       // 最近聊天的角色排最前面，其餘維持原順序
       setChars([...list.filter(c => c.id === recentId), ...list.filter(c => c.id !== recentId)]);
+      const linked = consumeCharacterDeepLink("realworld");
+      if (linked && list.some(c => c.id === linked)) setOpenId(linked);
     } catch { /* ignore */ }
     setImported(findImportedWeatherApp());
     setCompanion(isWeatherCompanionPluginActive());

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useContext, type CSSProperties } from "react";
+import { consumeCharacterDeepLink } from "@/lib/character-deeplink";
 import {
     Asterisk,
     BookOpen,
@@ -149,9 +150,16 @@ export function BindingManager() {
             await Promise.all([hydrateKvDb(), ensureSettingsStorageHydrated()]);
             if (cancelled) return;
             setConfig(loadBindingConfig());
-            setCharacters(loadCharacters());
+            const loadedCharacters = loadCharacters();
+            setCharacters(loadedCharacters);
             setCustomApps(loadInstalledCustomApps());
             reloadData();
+            const linked = consumeCharacterDeepLink("binding");
+            if (linked && loadedCharacters.some(c => c.id === linked)) {
+                setSelectedCharId(linked);
+                setSelectedAppId(null);
+                setLevel("character");
+            }
             setIsLoaded(true);
         })();
         return () => { cancelled = true; };
