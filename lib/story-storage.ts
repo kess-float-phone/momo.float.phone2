@@ -675,6 +675,38 @@ export function loadStoryMessages(sessionId: string): StoryMessage[] {
     .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
 }
 
+/** 線上私聊銜接用：該角色最近一次「使用者有參與」的見面劇情的尾段訊息（只讀記憶體快取，不連網）。
+ *  排除獨立劇情（不接角色既有關係與記憶的另起新故事）；多人劇情只要該角色在場就算。 */
+export type StoryBridgeScene = {
+  sessionId: string;
+  group: boolean;
+  messages: Array<{ id: string; role: "user" | "assistant"; rawContent: string; createdAt: string }>;
+};
+
+export function loadRecentStorySceneForBridge(characterId: string, take = 6): StoryBridgeScene | null {
+  if (!_hydrated || !characterId) return null;
+  let best: StorySession | null = null;
+  let bestAt = "";
+  for (const s of _sessionsCache) {
+    if (!s?.id || s.independentStory || !s.lastMessageAt) continue;
+    const inScene = s.characterId === characterId || (s.ownerType === "group" && !!s.participantIds?.includes(characterId));
+    if (!inScene) continue;
+    if (s.lastMessageAt > bestAt) { best = s; bestAt = s.lastMessageAt; }
+  }
+  if (!best) return null;
+  const messages: StoryBridgeScene["messages"] = [];
+  let userSeen = !!best.autoStartPrompt; // 使用者主動請角色開場也算有參與
+  for (let i = _messagesCache.length - 1; i >= 0; i -= 1) {
+    const m = _messagesCache[i];
+    if (m.sessionId !== best.id || m.role === "system") continue;
+    if (messages.length < take) messages.unshift({ id: m.id, role: m.role, rawContent: m.rawContent, createdAt: m.createdAt });
+    if (m.role === "user") userSeen = true;
+    if (messages.length >= take && userSeen) break;
+  }
+  if (!messages.length || !userSeen) return null;
+  return { sessionId: best.id, group: best.ownerType === "group", messages };
+}
+
 export type CreateStorySessionOptions = {
   ownerType?: StoryOwnerType;
   ownerId?: string;

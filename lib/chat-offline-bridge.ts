@@ -6,6 +6,7 @@
 import type { ChatMessage } from "./chat-storage";
 import { kvGet } from "./kv-db";
 import { loadChatOfflineTurns, type ChatOfflineTurn } from "./chat-offline-storage";
+import { loadRecentStorySceneForBridge } from "./story-storage";
 import { buildOfflineRelationLines, getMeetMode } from "./real-world/relationship";
 
 // ── Part 2：線下寫作規則 ──────────────────────────────────────────────
@@ -44,6 +45,34 @@ export function adaptOfflineFormatRules(identifier: string, content: string, cha
         next = at >= 0 ? `${next.slice(0, at)}${block}\n${next.slice(at)}` : `${next}\n${block}`;
       }
     } catch { /* 關係段落失敗不影響線下生成 */ }
+  }
+  return next;
+}
+
+// ── 劇情（見面）App 的寫作規則：同樣只換仍與舊版原文逐字相同的行 ──
+export const LEGACY_STORY_TONE_RULE = "- 語言風格必須符合 {{char}} 的人設和當前情境";
+export const STORY_WRITING_RULES = [
+  "- **人稱**：寫{{char}}時固定用第三人稱（用「{{char}}」或他／她稱呼，不寫成「我」），整段與前文都不換人稱；怎麼稱呼{{user}}照下方的劇情設定。",
+  OFFLINE_WRITING_RULES[1],
+  OFFLINE_WRITING_RULES[2],
+  OFFLINE_WRITING_RULES[3],
+];
+
+export function adaptStoryFormatRules(identifier: string, content: string, characterId?: string): string {
+  if (identifier !== "story_output_format" || !content) return content;
+  let next = content;
+  if (next.includes(LEGACY_STORY_TONE_RULE) && !next.includes("**不代寫{{user}}**")) {
+    next = next.replace(LEGACY_STORY_TONE_RULE, () => [LEGACY_STORY_TONE_RULE, ...STORY_WRITING_RULES].join("\n"));
+  }
+  if (characterId) {
+    try {
+      const extra = buildOfflineRelationLines(characterId, "{{user}}");
+      if (extra.length) {
+        const close = "</story_output_format>";
+        const at = next.lastIndexOf(close);
+        if (at >= 0) next = `${next.slice(0, at)}${extra.join("\n")}\n${next.slice(at)}`;
+      }
+    } catch { /* 關係段落失敗不影響劇情生成 */ }
   }
   return next;
 }
@@ -98,6 +127,8 @@ function lastAssistantTime(history: ChatMessage[]): number {
 
 export type OfflineBridgeInput = {
   sessionId: string;
+  /** 用來找最近一次劇情（見面）場景；沒給就只看聊天線下 */
+  characterId?: string;
   history: ChatMessage[];
   now: Date;
   userName: string;
@@ -106,39 +137,77 @@ export type OfflineBridgeInput = {
   noMeeting: boolean;
 };
 
-/** 回傳要附在最新訊息附近的系統段落（0～2 段）。 */
+type SceneLine = { role: "user" | "assistant"; text: string };
+type Scene = { at: number; source: "線下" | "劇情"; group: boolean; lines: SceneLine[] };
+
+// 劇情訊息的正文：取 <content>，沒有就去掉摘要／思考／尾部標籤；結果快取在訊息物件上
+const storyTextCache = new WeakMap<object, { raw: string; text: string }>();
+const STORY_STRIP_TAGS = /<(summary|think|thinking|story_status|story_theater|status|theater)>[\s\S]*?<\/\1>/gi;
+function storyProse(m: { rawContent: string }): string {
+  const hit = storyTextCache.get(m);
+  if (hit && hit.raw === m.rawContent) return hit.text;
+  const inner = /<content>([\s\S]*?)<\/content>/i.exec(m.rawContent);
+  const text = plain(inner ? inner[1] : m.rawContent.replace(STORY_STRIP_TAGS, " "));
+  storyTextCache.set(m, { raw: m.rawContent, text });
+  return text;
+}
+
+function chatOfflineScene(sessionId: string): Scene | null {
+  const turns = recentOfflineTurns(sessionId);
+  if (!turns.length) return null;
+  const at = new Date(turns[turns.length - 1].createdAt).getTime();
+  if (!Number.isFinite(at)) return null;
+  const lines: SceneLine[] = [];
+  for (const t of turns) {
+    lines.push({ role: "user", text: plain(t.userContent) }, { role: "assistant", text: plain(t.assistantContent) });
+  }
+  return { at, source: "線下", group: false, lines };
+}
+
+function storyScene(characterId: string | undefined): Scene | null {
+  if (!characterId) return null;
+  const scene = loadRecentStorySceneForBridge(characterId, TURNS_SCAN * 2);
+  if (!scene) return null;
+  const at = new Date(scene.messages[scene.messages.length - 1].createdAt).getTime();
+  if (!Number.isFinite(at)) return null;
+  return { at, source: "劇情", group: scene.group, lines: scene.messages.map((m) => ({ role: m.role, text: storyProse(m) })) };
+}
+
+/** 回傳要附在最新訊息附近的系統段落（0～2 段）。
+ *  只取這個角色「最近一次」使用者也在場的見面場景（聊天線下或劇情 App，誰新用誰），同一段不重複注入。 */
 export function buildOfflineBridgeMessages(input: OfflineBridgeInput): string[] {
-  const turns = recentOfflineTurns(input.sessionId);
-  if (!turns.length) return [];
-  const last = turns[turns.length - 1];
-  const lastAt = new Date(last.createdAt).getTime();
-  if (!Number.isFinite(lastAt)) return [];
-  const age = input.now.getTime() - lastAt;
-  const switchedBack = lastAt > lastAssistantTime(input.history);
+  const a = chatOfflineScene(input.sessionId);
+  const b = storyScene(input.characterId);
+  const scene = a && b ? (b.at > a.at ? b : a) : (a || b);
+  if (!scene) return [];
+  const age = input.now.getTime() - scene.at;
+  const switchedBack = scene.at > lastAssistantTime(input.history);
   if (age > RECENT_MS && !(switchedBack && age <= SWITCH_BACK_MAX_MS)) return [];
 
-  // 從最新一輪往回收，總長不超過上限，最新的優先保留
+  // 從最新一句往回收，總長不超過上限，最新的優先保留
   const chunks: string[] = [];
   let used = 0;
-  for (let i = turns.length - 1; i >= 0 && used < PROSE_MAX_CHARS; i -= 1) {
-    const t = turns[i];
-    const userText = plain(t.userContent);
-    const charText = plain(t.assistantContent);
-    const userLine = userText ? `${input.userName}：${userText.length > USER_LINE_MAX ? `${userText.slice(0, USER_LINE_MAX)}…` : userText}` : "";
-    const charPrefix = `${input.charName}：`;
-    let charLine = charText ? charPrefix + charText : "";
-    const room = PROSE_MAX_CHARS - used - userLine.length;
-    if (charLine && charLine.length > room) {
-      charLine = room > charPrefix.length + 20 ? `${charPrefix}…${charText.slice(-(room - charPrefix.length - 1))}` : "";
+  const charPrefix = scene.group ? "劇情：" : `${input.charName}：`;
+  for (let i = scene.lines.length - 1; i >= 0 && used < PROSE_MAX_CHARS; i -= 1) {
+    const { role, text } = scene.lines[i];
+    if (!text) continue;
+    let line: string;
+    if (role === "user") {
+      line = `${input.userName}：${text.length > USER_LINE_MAX ? `${text.slice(0, USER_LINE_MAX)}…` : text}`;
+    } else {
+      const room = PROSE_MAX_CHARS - used;
+      if (charPrefix.length + text.length <= room) line = charPrefix + text;
+      else if (room > charPrefix.length + 20) line = `${charPrefix}…${text.slice(-(room - charPrefix.length - 1))}`;
+      else break;
     }
-    const piece = [userLine, charLine].filter(Boolean).join("\n");
-    if (!piece) continue;
-    chunks.unshift(piece);
-    used += piece.length;
+    chunks.unshift(line);
+    used += line.length;
   }
   const out: string[] = [];
   if (chunks.length) {
-    const title = input.noMeeting ? "你們剛剛的互動（線下模式）" : "你們剛剛見面時發生的事（線下）";
+    const title = input.noMeeting
+      ? `你們剛剛的互動（${scene.source === "線下" ? "線下模式" : "劇情"}）`
+      : `你們剛剛見面時發生的事（${scene.source === "線下" ? "線下" : "劇情"}）`;
     out.push(`### ${title}\n${chunks.join("\n")}`);
   }
   if (switchedBack) out.push(input.noMeeting ? BACK_TO_CHAT_HINT_NO_MEET : BACK_TO_CHAT_HINT);
