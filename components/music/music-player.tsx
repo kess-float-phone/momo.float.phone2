@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMusicPlayer, type PlayMode } from "@/lib/music-context";
 import { scrollElementWithinContainer } from "@/lib/dom-scroll";
+import { findLyricIndex, mergeTranslation, parseLrc, type LyricLine } from "@/lib/music-lyrics";
 import { kvGet, kvSet } from "@/lib/kv-db";
 import { extractCoverPalette, DEFAULT_COVER_PALETTE, type CoverPalette } from "@/lib/cover-color";
 import {
@@ -225,41 +226,15 @@ export default function MusicPlayer() {
     }, [showMusicToast]);
 
     // ── Parse LRC lyrics ──
-    const parsedLyrics = useRef<{ time: number; text: string }[]>([]);
-    const [activeLyricIdx, setActiveLyricIdx] = useState(-1);
+    const parsedLyrics = useRef<LyricLine[]>([]);
+    const lyricLines = useMemo(
+        () => mergeTranslation(parseLrc(player.currentTrack?.lyrics), player.currentTrack?.tlyric),
+        [player.currentTrack?.lyrics, player.currentTrack?.tlyric],
+    );
+    parsedLyrics.current = lyricLines;
+    // 以二分搜尋找目前行；索引沒變時 setState 不會重繪
+    const activeLyricIdx = lyricLines.length === 0 ? -1 : findLyricIndex(lyricLines, player.currentTime);
     const lyricsContainerRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const lrc = player.currentTrack?.lyrics || "";
-        if (!lrc) {
-            parsedLyrics.current = [];
-            return;
-        }
-        const lines: { time: number; text: string }[] = [];
-        for (const line of lrc.split("\n")) {
-            const match = line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
-            if (match) {
-                const mins = parseInt(match[1], 10);
-                const secs = parseFloat(match[2]);
-                lines.push({ time: mins * 60 + secs, text: match[3].trim() });
-            }
-        }
-        lines.sort((a, b) => a.time - b.time);
-        parsedLyrics.current = lines;
-    }, [player.currentTrack?.lyrics]);
-
-    useEffect(() => {
-        const lyrics = parsedLyrics.current;
-        if (lyrics.length === 0) { setActiveLyricIdx(-1); return; }
-        let idx = -1;
-        for (let i = lyrics.length - 1; i >= 0; i--) {
-            if (player.currentTime >= lyrics[i].time) {
-                idx = i;
-                break;
-            }
-        }
-        setActiveLyricIdx(idx);
-    }, [player.currentTime]);
 
     // Auto-scroll lyrics
     useEffect(() => {
@@ -495,13 +470,14 @@ export default function MusicPlayer() {
                                             onClick={(e) => handleLyricClick(i, e)}
                                         >
                                             {line.text || " "}
+                                            {line.trans ? <span className="mp-lyric-trans">{line.trans}</span> : null}
                                         </div>
                                     );
                                 })}
                             </div>
                         ) : (
                             <div className="mp-lyrics mp-lyrics-empty">
-                                <div className="mp-lyric-line" data-active="">暫無歌詞</div>
+                                <div className="mp-lyric-line" data-active="">這首沒有歌詞</div>
                             </div>
                         )}
                     </div>
