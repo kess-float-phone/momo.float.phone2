@@ -18,7 +18,8 @@ import { EmojiPanel, StickerPanel } from "./emoji-panel";
 import { StickerSearchSuggest } from "./sticker-search-suggest";
 import { StateValuesPanel } from "./state-values-panel";
 import { bypassReplyHoldOnce, holdReplyIfNeeded } from "@/lib/reply-hold";
-import { ReplyHoldBanner } from "@/components/chat/reply-hold-banner";
+import { ReplyHoldBanner, useReplyHold } from "@/components/chat/reply-hold-banner";
+import { usePresence } from "@/components/chat/now-moment-chip";
 import { generateChatCompletion, generateOfflineChatCompletion, flattenCompletionResult, ChatEngineError } from "@/lib/chat-engine";
 import { formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
 import { isAiSelfCharacter } from "@/lib/real-world/prompt";
@@ -4226,6 +4227,10 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         if (shouldRunDeclineReply) await triggerReply();
     };
 
+    // 頂部狀態（在線／忙碌／勿擾／睡覺）與延後回覆時不顯示已讀
+    const headerPresence = usePresence(session.contactId, !session.isGroup && !offlineMode);
+    const replyHold = useReplyHold(session.id);
+
     // 收起鍵盤（或關掉表情/加號面板）並安靜 N 秒後自動觸發回覆，
     // 等價於替使用者點一次「觸發回覆」。判定全在 hook 內部，配置關掉後與手動模式一致。
     useKeyboardDismissAutoSend(wrapperRef, {
@@ -5912,6 +5917,12 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         {session.isGroup
                             ? `${session.groupName || "群聊"}(${(session.participantIds?.length || 0) + (session.isSpectator ? 0 : 1)})`
                             : (session.alias || character?.name || `User_${session.contactId.slice(-4)}`)}
+                        {!(isGenerating || isOfflineGenerating) && headerPresence && (
+                            <span className="chat-typing-indicator chat-presence" data-status={headerPresence.status}>
+                                <i className="chat-presence-dot" aria-hidden="true" />
+                                {headerPresence.label}{headerPresence.place ? ` · ${headerPresence.place}` : ""}
+                            </span>
+                        )}
                         {(isGenerating || isOfflineGenerating) && (
                             <span className="chat-typing-indicator">
                                 {offlineMode ? "線下生成中" : "對方正在輸入"}<span className="chat-typing-dots"><i/><i/><i/></span>
@@ -5927,7 +5938,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     </span>
                 </div>
             </header>
-            {!session.isGroup && <ReplyHoldBanner sessionId={session.id} />}
+            {!session.isGroup && <ReplyHoldBanner sessionId={session.id} characterId={session.contactId} />}
             <ChatPluginSlot
                 name="chat.header"
                 slotProps={{ sessionId: session.id, isGroup: !!session.isGroup }}
@@ -6550,7 +6561,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                                 defaultTranslationExpanded={session.collapseBilingualTranslation !== false ? false : true}
                                             />
                                             <span className={`chat-msg-time-line chat-msg-time-${msg.role}`}>
-                                                {msg.role === "user" && <span className="chat-msg-read">已讀</span>}
+                                                {msg.role === "user" && !(replyHold && Date.parse(msg.createdAt) >= replyHold.sinceMs) && <span className="chat-msg-read">已讀</span>}
                                                 <span>{(() => { const d = new Date(msg.createdAt); if (isNaN(d.getTime())) return ""; const h = d.getHours(); const label = h < 6 ? "凌晨" : h < 12 ? "上午" : h < 18 ? "下午" : "晚上"; const h12 = h % 12 === 0 ? 12 : h % 12; return `${label} ${h12}:${String(d.getMinutes()).padStart(2, "0")}`; })()}</span>
                                             </span>
                                         </div>

@@ -2,7 +2,7 @@ import type { Character } from "./character-types";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
 import type { UserIdentity } from "@/components/settings/user-identity";
 import type { AssemblerInput, LLMMessage } from "./llm-prompt-assembler";
-import type { CalendarOwnerType, CalendarScheduleItem } from "./calendar-types";
+import type { CalendarAvailability, CalendarOwnerType, CalendarScheduleItem } from "./calendar-types";
 import { loadCharacters } from "./character-storage";
 import {
   loadBindingConfig,
@@ -80,8 +80,11 @@ function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[],
       ];
   return [
     ...scope,
-    "每行一條，格式：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項。emoji 段填一個最貼合該事項的表情符號。",
-    "作息時間不受限制（早起、夜跑、通宵都可以安排），但每一天最多 5 條日程，寧缺毋濫。",
+    "每行一條，格式：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項|狀態|細節。emoji 段填一個最貼合該事項的表情符號。",
+    "狀態只能填「空閒」「忙碌」「繁忙」其中之一：空閒＝隨時能回訊息；忙碌＝在做事但能抽空看手機（上班、上課、逛街）；繁忙＝完全沒辦法看手機（睡覺、開會、手術、騎車開車、考試、表演）。",
+    "細節填一句 30 字內的描述：在做什麼、跟誰、怎麼去。地點用他所在世界觀裡合理的具體地點名稱（不用真實門牌）。",
+    "人不能瞬移：連續兩項地點不同時，中間要排一條移動（事項寫「搭捷運去公司」這類，地點寫「出發地→目的地」，細節寫交通方式和大約多久，emoji 用交通工具；開車騎車算繁忙，其他通常是空閒）。",
+    "作息時間不受限制（早起、夜跑、通宵都可以安排），但每一天最多 5 條日程（移動另計，最多再 3 條），寧缺毋濫。",
     `若某條是你與使用者約好要見面的安排，請在事項開頭加上【${CALENDAR_MEETUP_LABEL}】；其他日程不要加。`,
     ...(continuity?.routine
       ? [
@@ -111,6 +114,8 @@ function stripCodeFences(text: string): string {
     .trim();
 }
 
+const AVAILABILITY_WORDS: Record<string, CalendarAvailability> = { 空閒: "free", 忙碌: "busy", 繁忙: "dnd", 空闲: "free", 繁忙中: "dnd" };
+
 const MEETUP_TAG_RE = new RegExp(`^[\\[【]${CALENDAR_MEETUP_LABEL}[\\]】]\\s*`);
 
 function parseScheduleLines(rawText: string, weekStart: string, onlyDate?: string): CalendarScheduleItem[] {
@@ -128,6 +133,8 @@ function parseScheduleLines(rawText: string, weekStart: string, onlyDate?: strin
     title: string;
     emoji?: string;
     kind?: "meetup";
+    availability?: CalendarAvailability;
+    detail?: string;
   }> = [];
 
   for (const rawLine of lines) {
@@ -161,6 +168,18 @@ function parseScheduleLines(rawText: string, weekStart: string, onlyDate?: strin
     } else {
       title = parts[5];
     }
+    // 新格式最後兩段是「狀態|細節」：從事項之後找狀態段，找得到就拆開；舊格式沒有就維持原樣
+    let availability: CalendarAvailability | undefined;
+    let detail = "";
+    {
+      const segs = title.split("|");
+      const idx = segs.findIndex((seg, i) => i > 0 && AVAILABILITY_WORDS[seg.trim()] !== undefined);
+      if (idx > 0) {
+        availability = AVAILABILITY_WORDS[segs[idx].trim()];
+        detail = segs.slice(idx + 1).join("|").trim();
+        title = segs.slice(0, idx).join("|");
+      }
+    }
     let kind: "meetup" | undefined;
     if (MEETUP_TAG_RE.test(title.trim())) {
       kind = "meetup";
@@ -176,6 +195,8 @@ function parseScheduleLines(rawText: string, weekStart: string, onlyDate?: strin
       title,
       emoji,
       kind,
+      availability,
+      detail,
     });
   }
 

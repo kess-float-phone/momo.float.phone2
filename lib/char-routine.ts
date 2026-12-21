@@ -6,6 +6,7 @@ import type { ChatMessage } from "./chat-storage";
 import type { Character } from "./character-types";
 import { simpleLLMCall } from "./api-helpers";
 import { loadCalendarWeekPlan } from "./calendar-storage";
+import type { CalendarAvailability, CalendarScheduleItem } from "./calendar-types";
 import { formatIsoDate, getWeekStartIso } from "./calendar-utils";
 import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
 
@@ -115,6 +116,42 @@ export function loadScheduleHints(characterId: string, now: Date): ScheduleHints
   } catch {
     return null;
   }
+}
+
+/** 今天（本機日期）的日程條目，依開始時間排序。 */
+export function loadTodayItems(characterId: string, now: Date): CalendarScheduleItem[] {
+  try {
+    const today = formatIsoDate(now);
+    return (loadCalendarWeekPlan("character", characterId, getWeekStartIso(now))?.items ?? [])
+      .filter(i => i.date === today)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  } catch {
+    return [];
+  }
+}
+
+/** 現在正在進行的那一項（與日程注入提示詞同一種算法：本機時間）。 */
+export function currentItemAt(items: CalendarScheduleItem[], now: Date): CalendarScheduleItem | null {
+  const m = now.getHours() * 60 + now.getMinutes();
+  return items.find(i => {
+    const s = toMin(i.startTime);
+    const e = toMin(i.endTime);
+    return !Number.isNaN(s) && !Number.isNaN(e) && s <= m && m < e;
+  }) ?? null;
+}
+
+/** 某項日程時他方不方便回：睡覺條目算 sleep；有標狀態照標的；舊條目沒標就當空閒（維持原本行為）。 */
+export function itemAvailability(item: CalendarScheduleItem): "sleep" | CalendarAvailability {
+  if (/睡|補眠/.test(item.title)) return "sleep";
+  return item.availability ?? "free";
+}
+
+/** 日程條目今天的結束時刻。 */
+export function itemEndsAt(item: CalendarScheduleItem, now: Date): Date {
+  const e = toMin(item.endTime);
+  const d = new Date(now);
+  d.setHours(Math.floor(e / 60), e % 60, 0, 0);
+  return d;
 }
 
 export type RoutineState = { kind: "sleep" | "busy" | "free"; label?: string; endsAt?: Date; /** 因昨晚聊太晚而延後 */ pushed?: boolean };

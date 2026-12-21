@@ -7778,9 +7778,9 @@ html.chat-active {
 @media (prefers-reduced-motion: reduce) { .letter-envelope, .letter-paper { animation: none; } }
 
 /* 他在睡或在忙的提示條：頭部和訊息區都是 absolute 浮層，提示條要自己貼在頭部正下方，否則會被蓋住看不到 */
-.chat-app .chat-room-wrapper .chat-reply-hold-banner {
+.chat-room-wrapper .chat-reply-hold-banner {
   position: absolute;
-  top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px) + var(--chat-plugin-header-height, 0px));
+  top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px));
   left: 12px;
   right: 12px;
   z-index: 9;
@@ -7810,3 +7810,36 @@ html.chat-active {
   font-family: inherit;
   cursor: pointer;
 }
+
+/* 頂部狀態：與「對方正在輸入」同一個位置，沒在輸入時才顯示 */
+.chat-presence { animation: none; }
+.chat-presence-dot { width: 6px; height: 6px; border-radius: 50%; margin-right: 3px; background: var(--c-icon); flex: 0 0 auto; }
+.chat-presence[data-status="online"] .chat-presence-dot, .chat-now-status[data-status="online"] .chat-now-dot { background: #34c759; }
+.chat-presence[data-status="busy"] .chat-presence-dot, .chat-now-status[data-status="busy"] .chat-now-dot { background: #ff9f0a; }
+.chat-presence[data-status="dnd"] .chat-presence-dot, .chat-now-status[data-status="dnd"] .chat-now-dot { background: #ff453a; }
+.chat-presence[data-status="sleep"] .chat-presence-dot, .chat-now-status[data-status="sleep"] .chat-now-dot { background: var(--c-icon); }
+
+/* 此刻面板 */
+.chat-now-panel { align-self: stretch; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-input-border); text-align: left; }
+.chat-now-row { display: flex; align-items: baseline; gap: 12px; min-height: 30px; padding: 4px 0; font-size: calc(13.5px * var(--app-text-scale, 1)); color: var(--c-text-title); }
+.chat-now-key { flex: 0 0 auto; width: 3em; color: var(--c-icon); font-size: calc(12.6px * var(--app-text-scale, 1)); }
+.chat-now-val, .chat-now-status { flex: 1 1 auto; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.chat-now-status { display: inline-flex; align-items: center; gap: 6px; }
+.chat-now-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-icon); flex: 0 0 auto; }
+.chat-now-schedule { margin-top: 8px; }
+.chat-now-schedule-head { font-size: calc(12.6px * var(--app-text-scale, 1)); color: var(--c-icon); margin-bottom: 6px; }
+.chat-now-empty { margin: 0 0 6px; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text); }
+.chat-now-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.chat-now-item { border-radius: var(--ui-radius, 12px); background: var(--c-input); border: 1px solid transparent; }
+.chat-now-item[aria-current="true"] { border-color: var(--c-icon-active); box-shadow: inset 0 0 0 1px var(--c-icon-active); }
+.chat-now-item-btn { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; color: var(--c-text-title); font-size: calc(13.5px * var(--app-text-scale, 1)); }
+.chat-now-item-time { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--c-icon); font-size: calc(12.6px * var(--app-text-scale, 1)); }
+.chat-now-item-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-now-item-tag { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: var(--c-icon-active); color: white; font-size: calc(11px * var(--app-text-scale, 1)); font-weight: 600; }
+.chat-now-item-detail { display: flex; flex-direction: column; gap: 3px; padding: 0 12px 10px; font-size: calc(12.6px * var(--app-text-scale, 1)); line-height: 1.5; color: var(--c-text); overflow-wrap: anywhere; }
+.chat-now-calendar-btn { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--ui-radius, 12px); border: 1px solid var(--c-input-border); color: var(--c-text-title); font-size: calc(13px * var(--app-text-scale, 1)); font-weight: 600; cursor: pointer; }
+.chat-reply-hold-text { all: unset; flex: 1 1 auto; min-width: 0; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
+.chat-reply-hold-more { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-icon); }
+
+/* 提示條出現時，訊息區往下讓出提示條的高度（沿用外掛條的高度變數） */
+.chat-room-wrapper:has(> .chat-reply-hold-banner) > .page-body { padding-top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px) + 52px) !important; }

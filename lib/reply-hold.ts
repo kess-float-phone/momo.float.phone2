@@ -5,7 +5,8 @@ import { kvGet, kvSet } from "./kv-db";
 import type { ChatMessage } from "./chat-storage";
 import { loadCharacters } from "./character-storage";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
-import { getRoutineState, findLateChatAt, isChatHeated, loadCharRoutine, loadScheduleHints } from "./char-routine";
+import type { RoutineState } from "./char-routine";
+import { currentItemAt, getRoutineState, findLateChatAt, isChatHeated, itemAvailability, itemEndsAt, loadCharRoutine, loadScheduleHints, loadTodayItems } from "./char-routine";
 import { loadRealWorldSettings } from "./real-world/types";
 import { isAiSelfCharacter } from "./real-world/prompt";
 
@@ -121,7 +122,9 @@ export function holdReplyIfNeeded(sessionId: string, characterId: string, histor
       return false;
     }
     const routine = loadCharRoutine(characterId);
-    if (!routine) {
+    const nowItem = currentItemAt(loadTodayItems(characterId, now), now);
+    const nowAv = nowItem ? itemAvailability(nowItem) : null;
+    if (!routine && nowAv !== "dnd") {
       if (held) clearReplyHold(sessionId);
       return false;
     }
@@ -130,7 +133,10 @@ export function holdReplyIfNeeded(sessionId: string, characterId: string, histor
     const tz = normalizeTimeZone(character?.timeZone) || normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone();
     const hints = loadScheduleHints(characterId, now);
     // 睡覺判斷：今天日程有睡覺條目就以它為準，否則用習慣；聊到很晚的話從聊完那刻起算
-    const state = getRoutineState(routine, now, tz, findLateChatAt(routine, history, now, tz), hints, isChatHeated(history));
+    let state: RoutineState = routine ? getRoutineState(routine, now, tz, findLateChatAt(routine, history, now, tz), hints, isChatHeated(history)) : { kind: "free" };
+    // 當天日程為準：標「繁忙」就先不回到這項結束；標空閒或忙碌（能抽空看手機）時，習慣裡的忙碌不擋
+    if (nowItem && nowAv === "dnd" && state.kind !== "sleep") state = { kind: "busy", label: nowItem.title, endsAt: itemEndsAt(nowItem, now) };
+    else if (nowItem && (nowAv === "free" || nowAv === "busy") && state.kind === "busy") state = { kind: "free" };
     const resting = (state.kind === "sleep" || state.kind === "busy") && !!state.endsAt;
     const label = state.kind === "busy" ? state.label : undefined;
     const sinceMs = held?.sinceMs ?? run?.firstAt ?? now.getTime();
