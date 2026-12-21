@@ -1,5 +1,6 @@
 // lib/real-world/prompt.ts — 私聊提示詞的「現實世界」段落。同步、只讀快取，不連網。
 import { loadChatPlugins } from "@/lib/chat-plugin-storage";
+import { loadApiConfigs, loadBindingConfig, resolveBinding } from "@/lib/settings-storage";
 import { normalizeTimeZone } from "@/lib/character-time";
 import { describeHolidayToday } from "./holidays";
 import { loadRealWorldSettings, WORLD_VIEWS, type WorldView } from "./types";
@@ -58,6 +59,17 @@ export function buildAiSelfIdentityLines(modelName: string | undefined, userName
     "不要寫動作或身體描寫（例如擁抱、拜訪），也不要有見面場景；不要假裝有實體、身體或人類生活，不編造行程或去了哪裡。只寫透過手機能說出口、打出來的內容。",
     "手機是你存在與交談的地方；可以談對方那邊的天氣與時間。",
   ];
+}
+
+/** 本體模式的模型名：讀角色私聊繫結的 API 設定（沒有就回空，顯示為「未知」）。 */
+export function resolveAiSelfModelName(characterId: string): string {
+  try {
+    const slot = resolveBinding(loadBindingConfig(), characterId, "chat");
+    const config = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
+    return config?.defaultModel?.trim() ?? "";
+  } catch {
+    return "";
+  }
 }
 
 /** 本體模式：他是 AI 本人，不注入角色那邊的時間、日程等「假生活」。 */

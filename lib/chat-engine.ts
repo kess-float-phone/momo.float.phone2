@@ -1974,6 +1974,7 @@ export async function buildChatPromptMessages(
         musicOnlineHint,
         timeContext: promptTimeContext,
         promptTimestampOptions,
+        skipAiSelfBlock: true,
         enableVision: config.enableImageRecognition,
         timeAware: loadChatAppSettings().timeAware,
         tools: toolsPrompt,
