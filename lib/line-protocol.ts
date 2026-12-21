@@ -155,6 +155,8 @@ export function parseLineEvent(item: unknown): ParsedLineEvent | null {
     if (messageType === "text") {
         text = cleanText(msg?.text);
         if (!text) return null;
+    } else if (messageType === "sticker") {
+        text = describeSticker(msg);
     } else {
         text = NON_TEXT_PLACEHOLDERS[messageType] || "[對方發來一則訊息]";
     }
@@ -228,4 +230,18 @@ export function buildReplyPayload(replyToken: string, messages: LineTextMessage[
 
 export function buildPushPayload(to: string, messages: LineTextMessage[]): { to: string; messages: LineTextMessage[] } {
     return { to, messages };
+}
+
+/**
+ * 貼圖轉成角色看得懂的文字：訊息貼圖帶使用者輸入的字，一般貼圖帶 LINE 給的關鍵字
+ * （最多 15 個、每次隨機，官方標為實驗性欄位，可能沒有）。都沒有就用原本的佔位字。
+ */
+export function describeSticker(msg: Record<string, unknown> | undefined): string {
+    const stickerText = typeof msg?.text === "string" ? msg.text.replace(/\s+/g, " ").trim().slice(0, 100) : "";
+    const keywords = Array.isArray(msg?.keywords)
+        ? msg.keywords.filter((k): k is string => typeof k === "string" && k.trim().length > 0).slice(0, 6)
+        : [];
+    if (stickerText) return `[對方發來一個貼圖，上面寫著：${stickerText}]`;
+    if (keywords.length) return `[對方發來一個貼圖，表達的感覺：${keywords.join("、")}]`;
+    return NON_TEXT_PLACEHOLDERS.sticker || "[對方發來一個貼圖]";
 }

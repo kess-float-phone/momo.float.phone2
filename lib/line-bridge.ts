@@ -212,19 +212,22 @@ export async function resetLineOwnerRemote(channelAccessToken: string): Promise<
 // ── 處理一則佇列裡的 LINE 訊息 ───────────────────────────────
 async function handleIncomingLineMessage(
     bot: LineBotConfig,
-    item: LineInboxItem,
+    items: LineInboxItem[],
 ): Promise<void> {
-    const userContent = item.kind === "follow"
-        ? "[LINE] 我剛加你好友"
-        : `[LINE] ${item.text}`;
-    if (!userContent.trim()) return;
+    // 同一批連發的訊息只回一次：全部存進聊天，用最後一則的回覆權杖／對象回覆。
+    const item = items[items.length - 1];
+    if (!item) return;
+    const userContents = items
+        .map(entry => entry.kind === "follow" ? "[LINE] 我剛加你好友" : `[LINE] ${entry.text}`)
+        .filter(content => content.replace(/^\[LINE\]\s*/, "").trim().length > 0);
+    if (userContents.length === 0) return;
 
     const session = createOrGetSession(bot.characterId);
     const history = loadChatMessages(session.id);
 
     try {
         // 1. 存入使用者訊息 → 通知 UI 重新整理
-        const userMsg = pushChatMessage({ sessionId: session.id, role: "user", content: userContent });
+        const userMsgs = userContents.map(content => pushChatMessage({ sessionId: session.id, role: "user", content }));
         notifyUI(session.id);
 
         // 2. 調 chat engine 生成（與手機內聊天同一條鏈路、同一份記憶）
@@ -232,7 +235,7 @@ async function handleIncomingLineMessage(
         const toolMediaAttachments: MediaAttachment[] = [];
         window.dispatchEvent(new CustomEvent("line-generating", { detail: { sessionId: session.id, generating: true } }));
         try {
-            rawReply = flattenCompletionResult(await generateChatCompletion(session, [...history, userMsg], { appTags: ["chat", "text"] }, {
+            rawReply = flattenCompletionResult(await generateChatCompletion(session, [...history, ...userMsgs], { appTags: ["chat", "text"] }, {
                 onToolNotice: (notice) => {
                     pushChatMessage({ sessionId: session.id, role: "system", content: notice, mediaType: "tool_notice" });
                     notifyUI(session.id);
@@ -355,6 +358,32 @@ function pushBridgeNotice(sessionId: string, text: string) {
 }
 
 // ── 單個 Bot 的輪詢主迴圈 ─────────────────────────────────────
+/** 連發合併的最大間隔：同一個對象、前後兩則相差在這之內就併成一次回覆。 */
+const LINE_BURST_GAP_MS = 30_000;
+/** 一次最多併幾則，避免手機很久沒開、佇列積很多時一次塞太多進同一輪。 */
+const LINE_BURST_MAX = 8;
+
+/**
+ * 把一次輪詢拿到的訊息分組：同一個對象、連續、間隔不超過 LINE_BURST_GAP_MS 的
+ * 一般訊息併成一組；加好友事件自成一組。順序不變。
+ */
+export function groupLineBurst(items: LineInboxItem[]): LineInboxItem[][] {
+    const groups: LineInboxItem[][] = [];
+    for (const item of items) {
+        const last = groups[groups.length - 1];
+        const prev = last?.[last.length - 1];
+        const canJoin = !!prev
+            && item.kind === "message"
+            && prev.kind === "message"
+            && prev.targetId === item.targetId
+            && last.length < LINE_BURST_MAX
+            && Math.abs(item.timestampMs - prev.timestampMs) <= LINE_BURST_GAP_MS;
+        if (canJoin) last.push(item);
+        else groups.push([item]);
+    }
+    return groups;
+}
+
 export async function runLineLoop(
     bot: LineBotConfig,
     signal: AbortSignal,
@@ -379,14 +408,15 @@ export async function runLineLoop(
             }
 
             if (data.items?.length) {
-                for (const item of data.items) {
+                for (const group of groupLineBurst(data.items)) {
                     if (signal.aborted) break;
                     try {
-                        await handleIncomingLineMessage(bot, item);
-                        await ackLineInboxItem(bot.channelAccessToken, item.id, "done");
+                        await handleIncomingLineMessage(bot, group);
+                        for (const item of group) await ackLineInboxItem(bot.channelAccessToken, item.id, "done");
                     } catch (err) {
                         console.warn("[LineBridge] handleIncomingLineMessage error:", err);
-                        await ackLineInboxItem(bot.channelAccessToken, item.id, "failed", err instanceof Error ? err.message : String(err));
+                        const note = err instanceof Error ? err.message : String(err);
+                        for (const item of group) await ackLineInboxItem(bot.channelAccessToken, item.id, "failed", note);
                     }
                 }
             }
