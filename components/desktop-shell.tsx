@@ -1,5 +1,6 @@
 "use client";
 
+import { useMinuteClock, useVisibleInterval } from "@/lib/use-visible-timer";
 import { Component, memo, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 
 import { updateStatusBarTone } from "@/lib/bg-tone";
@@ -607,18 +608,12 @@ function sanitizeDesktopFolders(
 }
 
 function StatusClock() {
-  const [label, setLabel] = useState("--:--");
-
-  useEffect(() => {
-    const update = () => {
-      setLabel(
-        new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false })
-      );
-    };
-    update();
-    const timer = window.setInterval(update, 10000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const now = useMinuteClock();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const label = mounted
+    ? now.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false })
+    : "--:--";
 
   return <span className="status-time">{label}</span>;
 }
@@ -1746,25 +1741,20 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     return () => window.removeEventListener(REALITY_BRIDGE_DATA_EVENT, handleBridgeDataEvent);
   }, [activeApp, customApps]);
 
-  useEffect(() => {
-    let canceled = false;
-    const runTasks = () => {
-      if (canceled) return;
-      void runDueCustomAppTasks(setNotice).then(count => {
-        if (count > 0) setCustomAppBadges(loadCustomAppBadges());
-      }).catch(error => {
-        console.warn("[CustomAppTasks] failed", error);
-      });
-    };
-    runTasks();
-    const timer = window.setInterval(runTasks, 30_000);
-    window.addEventListener("focus", runTasks);
-    return () => {
-      canceled = true;
-      window.clearInterval(timer);
-      window.removeEventListener("focus", runTasks);
-    };
+  const runCustomAppTasks = useCallback(() => {
+    void runDueCustomAppTasks(setNotice).then(count => {
+      if (count > 0) setCustomAppBadges(loadCustomAppBadges());
+    }).catch(error => {
+      console.warn("[CustomAppTasks] failed", error);
+    });
   }, []);
+  useEffect(() => {
+    runCustomAppTasks();
+    window.addEventListener("focus", runCustomAppTasks);
+    return () => window.removeEventListener("focus", runCustomAppTasks);
+  }, [runCustomAppTasks]);
+  // 背景暫停、回前景補跑一次（到期的任務會在回來時一起處理）
+  useVisibleInterval(runCustomAppTasks, 30_000);
 
   // Listen for music custom CSS changes from music app
   useEffect(() => {

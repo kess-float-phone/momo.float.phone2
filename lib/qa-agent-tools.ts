@@ -72,7 +72,7 @@ export type QaToolContext = {
      * 全自動模式下立即提交併返回結果。必須在工具內同步完成，
      * 否則同一輪裡後續工具（如「建立PR」）會跑在提交之前。
      */
-    commitNow?: (proposal: QaProposedCommit) => Promise<{ ok: boolean; htmlUrl?: string; error?: string }>;
+    commitNow?: (proposal: QaProposedCommit) => Promise<{ ok: boolean; htmlUrl?: string; error?: string; branch?: string; redirectedFromDefault?: boolean }>;
     /** 內容工具安裝/更新本機內容後回撥（store 記到會話上，供工坊內預覽）。 */
     onContentCreated?: (item: QaCreatedContent) => void;
 };
@@ -773,7 +773,11 @@ const githubCommitTool: QaTool = {
                 const result = await context.commitNow(proposal);
                 if (!result.ok) return `提交失敗：${result.error ?? "未知錯誤"}${consumedStaged.length ? "（暫存檔案已保留，可修正後重試）" : ""}。請把失敗原因告訴使用者，不要假裝已提交。`;
                 releaseStaged();
-                return `✓ 已提交（${summary}）到 ${branch || "預設分支"}：${result.htmlUrl ?? ""}。請向使用者簡述你做的修改和影響。`;
+                const landed = result.branch || branch || "預設分支";
+                const redirectNote = result.redirectedFromDefault
+                    ? `預設分支一更新就會上正式站，所以這次改提交到新分支「${landed}」，沒有動預設分支；請接著用建立 PR 把「${landed}」合併回預設分支，並告訴使用者合併前不會上線。`
+                    : "";
+                return `✓ 已提交（${summary}）到 ${landed}：${result.htmlUrl ?? ""}。${redirectNote}請向使用者簡述你做的修改和影響。`;
             }
             releaseStaged();
             return `修改提案已生成（${summary}），當前是全自動模式，系統會直接提交。請向使用者簡述你做的修改和影響。`;

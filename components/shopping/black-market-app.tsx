@@ -1,5 +1,6 @@
 "use client";
 
+import { useVisibleInterval } from "@/lib/use-visible-timer";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
@@ -476,9 +477,12 @@ function BlackMarketTerminalClock() {
       setTime(`${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`);
     };
     tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
   }, []);
+  useVisibleInterval(() => {
+    const date = new Date();
+    const pad = (value: number) => String(value).padStart(2, "0");
+    setTime(`${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`);
+  }, 1000);
   return <>{time}</>;
 }
 

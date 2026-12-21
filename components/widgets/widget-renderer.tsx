@@ -1,5 +1,6 @@
 "use client";
 
+import { useMinuteClock } from "@/lib/use-visible-timer";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { WidgetInstance, WidgetType } from "@/lib/widget-types";
@@ -1128,12 +1129,7 @@ function CalendarWidget() {
    4. Clock + Date — 時鐘+日期 (2x2)
    ══════════════════════════════════════════ */
 function ClockWidget() {
-  const [time, setTime] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const time = useMinuteClock();
 
   const h = String(time.getHours()).padStart(2, "0");
   const m = String(time.getMinutes()).padStart(2, "0");
@@ -1166,12 +1162,7 @@ function ClockWidget() {
    5.5. Large Time — 極簡大屏數字時鐘 (4x2)
    ══════════════════════════════════════════ */
 function LargeTimeWidget() {
-  const [time, setTime] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const time = useMinuteClock();
 
   const h = String(time.getHours()).padStart(2, "0");
   const m = String(time.getMinutes()).padStart(2, "0");
@@ -1406,7 +1397,7 @@ function KaomojiWidget({
   widgetId: string;
   onConfigChange?: (widgetId: string, config: Record<string, unknown>) => void;
 }) {
-  const [time, setTime] = useState(() => new Date());
+  const time = useMinuteClock();
   const [kaomojiIdx] = useState(() => Math.floor(Math.random() * KAOMOJI_SETS.length));
   const [identity] = useState(() => resolveUserIdentity());
 
@@ -1416,10 +1407,6 @@ function KaomojiWidget({
   const [showEdit, setShowEdit] = useState(false);
   const [editGreeting, setEditGreeting] = useState(customGreeting);
 
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const month = String(time.getMonth() + 1).padStart(2, "0");
   const day = String(time.getDate()).padStart(2, "0");

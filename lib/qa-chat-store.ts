@@ -725,7 +725,7 @@ export async function sendQaMessage(
                         const result = await commitQaFiles(config, proposal, controller.signal);
                         stagedCommit = { proposal, status: "applied", result };
                         paintAssistant({ pendingCommit: stagedCommit }, { force: true, persist: false });
-                        return { ok: true, htmlUrl: result.htmlUrl };
+                        return { ok: true, htmlUrl: result.htmlUrl, branch: result.branch, redirectedFromDefault: result.redirectedFromDefault };
                     } catch (error) {
                         const message = formatQaErrorMessage(error);
                         stagedCommit = { proposal, status: "pending", error: message };
