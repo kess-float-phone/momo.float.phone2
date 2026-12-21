@@ -29,13 +29,12 @@ export function NowMomentChip({ characterId, characterName }: { characterId: str
 
   return (
     <>
-      <button type="button" className="chat-now-chip" onClick={() => setOpen(true)} aria-label="此刻">
-        <Clock size={12} strokeWidth={2} />
-        <span>此刻</span>
+      <button type="button" className="page-back-btn chat-now-chip" onClick={() => setOpen(true)} aria-label="他此刻在做什麼" title="他此刻在做什麼">
+        <Clock size={20} strokeWidth={1.5} />
       </button>
       {open && (
-        <div className="modal-overlay" data-ui="modal" role="dialog" aria-modal="true" aria-label="此刻" onClick={() => setOpen(false)}>
-          <div className="modal-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
+        <div className="modal-overlay" data-ui="modal" role="dialog" aria-modal="true" aria-label="他此刻在做什麼" onClick={() => setOpen(false)}>
+          <div className="modal-dialog chat-now-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
             <h3 className="modal-title">{characterName}此刻在…</h3>
             <p className="chat-now-line">
               {loading && !result ? "看一眼…" : result?.line || "看不清楚，晚點再看看"}
