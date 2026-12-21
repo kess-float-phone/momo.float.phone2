@@ -27,8 +27,15 @@
 ## 脆內建 App、拔掉社群海巡
 
 - 新增內建 App「脆」（桌面第 4 頁，舊使用者開 App 時會自動補上圖示）。只讀、只走官方 Threads API：貼上長效權杖（需 `threads_basic` 權限）後列出自己的貼文，可請任一角色在 App 內回覆；回覆只存在本機，不會發到 Threads。不發文、不按讚、不抓網頁。
-- 權杖只存在裝置（`float_threads_auth_v1`，已排除在備份之外），每次由裝置帶到 `app/api/threads` 代理，伺服器不存；每 7 天自動延長一次，延長失敗沿用原權杖。代理在登入閘門後面，未登入打不到。
+- 權杖只存在裝置（`float_threads_auth_v1`，已排除在備份之外），每次由裝置帶到 `app/api/threads` 代理，伺服器不存；每 7 天自動延長一次，延長失敗沿用原權杖。代理只轉送裝置自己帶來的權杖，伺服器沒有任何秘密；正式站未登入也打得到（更正先前「在登入閘門後面」的說法）。
 - 角色回覆沿用角色的聊天 API 繫結、繫結的使用者身分、核心記憶與以貼文內容檢索的長期記憶。
 - 拔掉「社群海巡」工具、寫死夏以晝的每日自動海巡排程及其執行程式；舊安裝存下的海巡工具副本開 App 時清掉。
-- 沒動：「社群留言按讚」工具與工具箱的 IG 登入（預設關閉，描述仍提到海巡），等 Amber 決定要不要一起拔。舊的海巡排程與已看紀錄資料（`float_social_auto_patrol_v1`、`float_social_patrol_seen_v1`）留在本機沒刪。
-- LINE 維持在設定頁；4 個空白佔位圖示（朋友圈、群聊、漫卷播放、章節）等 Amber 回覆再決定。
+- LINE 維持在設定頁；4 個空白佔位圖示（朋友圈、群聊、漫卷播放、章節）Amber 決定先留著。
+
+## 拔掉社群留言按讚與 IG 登入
+
+- Amber 決定一起拔：移除「社群留言按讚」工具（按讚、留言、私訊、追蹤）、工具箱的 IG 登入表單、`lib/ig-login.ts`、自備社群代理的網址設定與 `docs/social-proxy/` 範本。
+- 舊安裝存下的工具副本（含保存的 IG 登入態 Cookie）開 App 時清掉。
+- 開 App 時清掉舊的海巡排程（`float_social_auto_patrol_v1`）與海巡看過的貼文清單（`float_social_patrol_seen_v1`），只清這兩項。
+- 沒清：留言按讚的操作紀錄、限動快取、追蹤狀態等本機紀錄（`float_social_interact_log_v1`、`float_social_stories_v1`、`float_social_follow_v1`、`float_social_user_cache_v1`、`float_social_follow_run_v1`）與代理網址設定，已不再被讀取。
+- 「檢視網頁」照舊能讀使用者貼的公開 IG／Threads 連結。
