@@ -1077,7 +1077,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
             {viewMode === "list" ? (
                 <>
                     <div className="flex items-center">
-                        <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-black">Presets</h2>
+                        <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-black">預設</h2>
                     </div>
 
                     {presets.length === 0 ? (

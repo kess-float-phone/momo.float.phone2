@@ -417,3 +417,9 @@ Amber 的共同要求：融入 Float 原生介面美術；每個新畫面之後�
 - 回話前的人設提醒：私聊（線上聊天）每輪在最新訊息旁加一小段：你是誰（優先用簡量版人設，否則人設第一段，限 100 字）、說話方式（人設裡講口吻的那句＋語言設定）、關係、世界觀、能不能見面，結尾「回到你自己，照你的人設回應」。本體只說是 AI 本人、照本體規則，不帶世界觀與見面。群聊、線下模式沒加。每輪約多 100～200 token。
 - 簡體排查：程式裡自有文案已是繁體，只修一處「這類别範本」。解析／相容用的簡體字串（約 18 檔）刻意不動；註解、css、md、資料檔沒掃，用繁體字寫的大陸用語（打開、文件等）掃不到。
 - 驗證：tsc 維持 11 個舊錯、build 通過；人設提醒 tsx 試跑輸出正常。沒在實機試。
+
+## 版面與用語小修（已做）
+
+- 聊天資訊「約你出門」、慢信「幾天後送到」：選項換到下一行，窄螢幕標題不再擠成直條（共用 class menu-item-stacked）。同頁其他列只有開關或單一按鈕，沒問題。
+- 易用性第 8 項（英文按鈕）：設定子頁標題 API Settings／Image Generation／Presets／Regex／User Identity／Voice API／Worldbooks／Worldbook Info 改中文；角色檔案欄位 Status／WeChat／Update／Tags／Timezone 與按鈕 EXPORT IMG／EXPORT JSON／DELETE 改中文。刻意留英文：查手機裡模仿 Telegram、YouTube、Reddit 等的仿真頁、角色檔案的 CLASSIFIED 裝飾字、築境載入畫面小標、Top P／Top K 等通用參數名。
+- 匯入天氣與內建天氣合併：動到匯入 App 的資料，屬資料遷移，先問 Amber 要合到什麼程度，沒做。
