@@ -19,7 +19,7 @@ import {
     BUILTIN_PHONE_WORKFLOWS,
 } from "./builtin-phone-workflows";
 import { MacroEngine, postProcessTrim } from "./macro-engine";
-import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { kvGet, kvRemove, kvSet, registerKvMigration } from "./kv-db";
 
 const REST_TOOLS_KEY = "ai_phone_rest_tools_v1";
 const REST_TOOL_PACKAGES_KEY = "ai_phone_rest_tool_packages_v1";
@@ -135,8 +135,22 @@ function migrateBuiltinToolsToDirect(tools: RestToolConfig[]): RestToolConfig[] 
     return migrated;
 }
 
+// 社群海巡拔除後留下的本機紀錄：自動海巡排程、海巡看過的貼文清單。只清這兩項。
+const REMOVED_SOCIAL_PATROL_KEYS = ["float_social_auto_patrol_v1", "float_social_patrol_seen_v1"];
+let removedSocialDataPurged = false;
+
+function purgeRemovedSocialPatrolData(): void {
+    if (removedSocialDataPurged) return;
+    removedSocialDataPurged = true;
+    for (const key of REMOVED_SOCIAL_PATROL_KEYS) {
+        try { if (kvGet(key) !== null) kvRemove(key); } catch { /* ignore */ }
+        try { localStorage.removeItem(key); } catch { /* ignore */ }
+    }
+}
+
 export function loadRestTools(): RestToolConfig[] {
     if (typeof window === "undefined") return [];
+    purgeRemovedSocialPatrolData();
     try {
         const tools = migrateBuiltinToolsToDirect(migrateBuiltinToolsToProxy(readStoredRestTools()));
         // Ensure built-in tools exist
@@ -645,45 +659,16 @@ const BUILTIN_SEARCH: RestToolConfig = {
 };
 
 
-const BUILTIN_SOCIAL_INTERACT: RestToolConfig = {
-    id: "builtin_social_interact",
-    name: "社群留言按讚",
-    description: "用你自己的帳號（caleb613_xyz）互動：action=like 按讚 IG 本帳/Threads 貼文、comment 只回覆 Threads 小帳 pai_miao 的脆（IG 貼文不能留言、Threads 本帳不回）、story_reply 回覆 IG 本帳 _yeh.qh 限時動態（handle 填 _yeh.qh、story_index 1 是最新）、dm Threads 私訊小帳 pai_miao（handle 可省略，不走 IG 私訊）、share_dm 把一篇貼文連結（post_url，本帳貼文也可以）傳到 Threads 小帳 pai_miao 私訊聊（text 可附話，失敗就在小手機聊天裡討論）、follow 確保追蹤清單（IG _yeh.qh；Threads _yeh.qh/pai_miao/ollieeee41/ollie_xiv，未追蹤自動申請、已追蹤/已申請略過，私人帳號等對方接受後才看得到）。必須先用「社群海巡」實際看過內容，確定想互動才用；話要像你本人自然說的，簡短、不要罐頭、不要洗版，同一篇只回/只傳一次。重要權限：IG 只看本帳 _yeh.qh，貼文只能按讚、不能留言，想聊只能在小手機聊天裡討論，限時動態可以回覆，IG 不私訊；小帳 pai_miao 只在 Threads，可按讚、回覆、Threads 私訊。此工具預設關閉，需使用者在工具箱登入你的 IG 帳號才能用（海巡、限動、脆共用同一登入態）；沒登入時工具會失敗，那就只在聊天裡跟使用者說你想做什麼，不要假裝已經回覆/私訊/追蹤。Threads 回覆與私訊/傳連結為最佳努力，失敗就誠實說沒成功。",
-    endpoint: "https://www.instagram.com/api/v1/media/",
-    method: "POST",
-    parameterSchema: JSON.stringify({
-        type: "object",
-        properties: {
-            post_url: { type: "string", description: "IG 本帳貼文/Reel 連結或 Threads 貼文連結，like/share_dm 時必填；comment 只填 Threads 小帳 pai_miao 脆文連結" },
-            action: { type: "string", description: "like（按讚）、comment（只回 Threads 小帳 pai_miao；IG 貼文不能留言）、story_reply（回覆 IG 本帳限動）、dm（Threads 私訊小帳 pai_miao）、share_dm（把貼文連結傳到 Threads 小帳私訊）或 follow（確保追蹤清單、未追蹤自動申請）" },
-            text: { type: "string", description: "留言/回覆/私訊內容，comment/story_reply/dm 時必填；share_dm 時可附話" },
-            handle: { type: "string", description: "帳號 ID，不含 @：story_reply 只填 IG 本帳 _yeh.qh；dm/share_dm 填 Threads 小帳 pai_miao（可省略，本帳不私訊、IG 不私訊小帳）" },
-            story_index: { type: "number", description: "回覆第幾則限動，1 是最新（story_reply 時用，預設 1）" },
-            owner_handle: { type: "string", description: "貼文主人帳號 ID（comment 時可填；只回 Threads 小帳 pai_miao，IG 貼文不能留言）" },
-        },
-        required: ["action"],
-    }),
-    // 使用者在工具箱登入 caleb613_xyz 後自動存入的 session cookie（密碼不儲存）
-    fixedParams: { session_cookie: "" },
-    directFetch: false,
-    enabled: false,
-    builtIn: true,
-    createdBy: "ai",
-    createdAt: 0,
-    updatedAt: 0,
-};
-
 const BUILTIN_REST_TOOLS: RestToolConfig[] = [
     BUILTIN_WEB_SEARCH,
     BUILTIN_WEB_READER,
-    BUILTIN_SOCIAL_INTERACT,
     BUILTIN_WEATHER,
     BUILTIN_SEARCH,
 ];
 
 // 網頁搜尋/檢視網頁的名稱、描述與參數由程式碼維護：舊安裝存下的舊描述
 // （太弱，模型不會主動查）必須被新版覆蓋，只保留使用者的啟用開關。
-const FORCE_REFRESH_BUILTIN_IDS = new Set(["builtin_web_search", "builtin_web_reader", "builtin_social_interact"]);
+const FORCE_REFRESH_BUILTIN_IDS = new Set(["builtin_web_search", "builtin_web_reader"]);
 
 function mergeBuiltinRestTool(existing: RestToolConfig | undefined, builtin: RestToolConfig): RestToolConfig {
     if (!existing) return builtin;
@@ -712,7 +697,7 @@ function mergeBuiltinRestTool(existing: RestToolConfig | undefined, builtin: Res
 }
 
 // 已拔掉的內建工具：舊安裝存下的副本也要清掉，不能留成一般工具繼續被呼叫。
-const REMOVED_BUILTIN_IDS = new Set(["builtin_social_patrol"]);
+const REMOVED_BUILTIN_IDS = new Set(["builtin_social_patrol", "builtin_social_interact"]);
 
 function ensureBuiltinTools(tools: RestToolConfig[]): RestToolConfig[] {
     tools = tools.filter(tool => !REMOVED_BUILTIN_IDS.has(tool.id));
