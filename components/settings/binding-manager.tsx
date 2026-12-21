@@ -217,7 +217,7 @@ export function BindingManager() {
             let dirty = false;
             const [gd, gChanged] = cleanSlot(prev.globalDefaults);
             if (gChanged) dirty = true;
-            // 全域性基礎項「所見即所得」：預設/懸空清理後落位為實際兜底值。
+            // 全域基礎項「所見即所得」：預設/懸空清理後落位為實際兜底值。
             if (apiConfigs.length > 0 && !gd.apiConfigId) { gd.apiConfigId = apiConfigs[0].id; dirty = true; }
             const activeImageBindingId = imageSettings ? getActiveImageGenerationBindingId(imageSettings) : undefined;
             if (activeImageBindingId && !gd.imageConfigId) { gd.imageConfigId = activeImageBindingId; dirty = true; }
@@ -273,7 +273,7 @@ export function BindingManager() {
             setOverrideBack(null);
             setSubpageTitle(null);
         } else if (level === "app-list") {
-            setSubpageTitle("全域性APP繫結");
+            setSubpageTitle("全域APP繫結");
             setOverrideBack(() => () => setLevel("global"));
         } else if (level === "character") {
             const charName = characters.find(c => c.id === selectedCharId)?.name || "角色";
@@ -383,8 +383,8 @@ export function BindingManager() {
     };
 
     const getInheritLabel = (): string => {
-        if (level === "character") return "繼承全域性";
-        if (level === "app") return appBindingScope === "global" ? "繼承全域性繫結" : "繼承APP/全域性繫結";
+        if (level === "character") return "繼承全域";
+        if (level === "app") return appBindingScope === "global" ? "繼承全域繫結" : "繼承APP/全域繫結";
         return "";
     };
 
@@ -580,7 +580,7 @@ export function BindingManager() {
         const currentValue = config[field];
         const options = apiConfigs.map(c => ({ id: c.id, name: c.name || c.provider }));
         const selectedOption = options.find(o => o.id === currentValue);
-        const displayValue = selectedOption ? selectedOption.name : "繼承全域性";
+        const displayValue = selectedOption ? selectedOption.name : "繼承全域";
 
         return (
             <div key={field} className="binding-aux-select">
@@ -676,7 +676,7 @@ export function BindingManager() {
         renderBindingSlotCards(currentSlot, inheritLabel, setActiveSlotSheetField)
     );
 
-    // 全域性層不允許"未設定"的四項（文本/生圖/預設/身份）：留空只會觸發靜默兜底，
+    // 全域層不允許"未設定"的四項（文本/生圖/預設/身份）：留空只會觸發靜默兜底，
     // 直接把兜底值落進儲存並去掉未設定選項，所見即所得
     const isRequiredGlobalField = (field: BindingField): boolean =>
         field === "apiConfigId" || field === "imageConfigId" || field === "presetId" || field === "userIdentityId";
@@ -838,7 +838,7 @@ export function BindingManager() {
                     </div>
                     <div className="binding-picker-body">
                         <div className="binding-sheet-list">
-                            {/* 全域性層的 API/預設/身份不提供"未設定"（角色/應用層保留"跟隨上級"） */}
+                            {/* 全域層的 API/預設/身份不提供"未設定"（角色/應用層保留"跟隨上級"） */}
                             {!(level === "global" && isRequiredGlobalField(field)) && (
                                 <button
                                     type="button"
@@ -924,7 +924,7 @@ export function BindingManager() {
                                 }}
                             >
                                 <span className="binding-sheet-check">{!selectedValue && <Check size={15} />}</span>
-                                <span className="binding-sheet-option-text">繼承全域性</span>
+                                <span className="binding-sheet-option-text">繼承全域</span>
                             </button>
                             {options.length === 0 ? (
                                 <div className="binding-sheet-empty">暫無可選 API 配置，請先在 API 設定頁面建立。</div>
@@ -1024,7 +1024,7 @@ export function BindingManager() {
                     </section>
 
                     <section className="flex flex-col gap-3">
-                        <p className="settings-menu-section-title">Application Binding</p>
+                        <p className="settings-menu-section-title">App 繫結</p>
                         <div className="binding-aux-select">
                             <button
                                 type="button"
@@ -1041,7 +1041,7 @@ export function BindingManager() {
                                     <Layers size={22} strokeWidth={1.8} />
                                 </span>
                                 <span className="binding-card-copy">
-                                    <span className="binding-choice-label">全域性APP繫結</span>
+                                    <span className="binding-choice-label">全域APP繫結</span>
                                     <span className="binding-choice-desc">分別設定各 APP 的文本與生圖方案</span>
                                 </span>
                                 <span className="binding-choice-row">
@@ -1058,7 +1058,7 @@ export function BindingManager() {
                     </section>
 
                     <section className="flex flex-col gap-3">
-                        <p className="settings-menu-section-title">Auxiliary API</p>
+                        <p className="settings-menu-section-title">輔助 API</p>
                         <div className="flex flex-col gap-3">
                             {renderAuxSelect("memorySummaryApiConfigId", "記憶總結 API")}
                             {renderAuxSelect("embeddingApiConfigId", "向量召回 API")}
@@ -1077,7 +1077,7 @@ export function BindingManager() {
             {/* Level 2: Global APP list */}
             {level === "app-list" && (
                 <section className="flex flex-col gap-3">
-                    <p className="binding-priority-note">呼叫優先順序：角色繫結 ＞ APP繫結 ＞ 全域性繫結</p>
+                    <p className="binding-priority-note">呼叫優先順序：角色繫結 ＞ APP繫結 ＞ 全域繫結</p>
                     <div className="binding-app-grid">
                         {appOverrideEntries.map(app => {
                             const overrideCount = countOverrides(config.appDefaults?.[app.id], app.id);
@@ -1094,7 +1094,7 @@ export function BindingManager() {
                                     }}
                                     className="g-card binding-app-card"
                                     style={bindingAccentStyle(app.color)}
-                                    aria-label={`${app.label}全域性應用繫結`}
+                                    aria-label={`${app.label}全域應用繫結`}
                                 >
                                     <span className="binding-app-icon">
                                         {app.iconDataUrl ? (
@@ -1116,12 +1116,12 @@ export function BindingManager() {
             {level === "character" && (
                 <>
                     <section className="flex flex-col gap-3">
-                        <p className="settings-menu-section-title">Character Defaults</p>
+                        <p className="settings-menu-section-title">角色預設</p>
                         {renderCharacterSlotCards()}
                     </section>
 
                     <section className="flex flex-col gap-3">
-                        <p className="settings-menu-section-title">App Bindings</p>
+                        <p className="settings-menu-section-title">各 App 繫結</p>
                         <div className="binding-app-grid">
                             {appOverrideEntries.map(app => {
                                 const appSlot = getCharacterBinding(config, selectedCharId).appOverrides[app.id];
@@ -1169,7 +1169,7 @@ export function BindingManager() {
                     <section className="flex flex-col gap-3">
                         <div className="flex flex-col gap-1">
                             <p className="settings-menu-section-title">App Binding</p>
-                            <p className="binding-priority-note">呼叫優先順序：角色繫結 ＞ APP繫結 ＞ 全域性繫結</p>
+                            <p className="binding-priority-note">呼叫優先順序：角色繫結 ＞ APP繫結 ＞ 全域繫結</p>
                         </div>
                         {renderBindingSlotCards(currentSlot, inheritLabel, setActiveSlotSheetField, {
                             includeRegex: canBindRegexInApp(selectedAppId),

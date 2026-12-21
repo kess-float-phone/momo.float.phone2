@@ -70,7 +70,7 @@ const SETTINGS_MENU = [
     { id: "worldbook", icon: Globe, label: "世界書", desc: "世界觀設定", iconColor: BINDING_ACCENTS.worldBook , glass: "worldbook" },
     { id: "regex", icon: Database, label: "正則規則", desc: "文本替換", iconColor: BINDING_ACCENTS.regex , glass: "regex" },
     { id: "data", icon: Layers, label: "資料管理", desc: "匯入匯出", iconColor: BINDING_ACCENTS.api , glass: "data" },
-    { id: "binding", icon: Link2, label: "配置繫結", desc: "管理全域性預設、角色與應用的配置繫結關係", iconColor: BINDING_ACCENTS.identity , glass: "binding" },
+    { id: "binding", icon: Link2, label: "配置繫結", desc: "管理全域預設、角色與應用的配置繫結關係", iconColor: BINDING_ACCENTS.identity , glass: "binding" },
     { id: "cloud", icon: CloudUpload, label: "雲服務部署", desc: "備份 / 微信 / 推送一站配置", iconColor: BINDING_ACCENTS.api , glass: "" },
     { id: "weixin", icon: MessageSquare, label: "微信接入", desc: "iLink Bot", iconColor: CONTENT_APP_ACCENTS.chat , glass: "weixin" },
     { id: "line", icon: MessageSquare, label: "LINE 接入", desc: "LINE Bot", iconColor: CONTENT_APP_ACCENTS.chat , glass: "line" },
@@ -227,7 +227,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     const handleTimeAwareChange = useCallback((next: boolean) => {
         setTimeAware(next);
         saveChatAppSettings({ ...loadChatAppSettings(), timeAware: next });
-        onNotice(next ? "已開啟全域性真即時間感知" : "已關閉全域性真即時間感知");
+        onNotice(next ? "已開啟全域真即時間感知" : "已關閉全域真即時間感知");
     }, [onNotice]);
 
     const handlePromptViewerChange = useCallback((next: boolean) => {
@@ -400,12 +400,12 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                             </button>
                         )}
                         <CardGrid
-                            label="API Config"
+                            label="API 設定"
                             labelClassName="settings-menu-section-title"
                             items={SETTINGS_MENU.filter(item => ["api", "voice"].includes(item.id)).map(makeCardItem)}
                         />
                         <div className="settings-data-rules-section">
-                            <h3 className="settings-menu-section-title">Data & Rules</h3>
+                            <h3 className="settings-menu-section-title">資料與規則</h3>
                             <div className="mt-[10px] flex flex-col gap-3">
                                 <CardGrid
                                     items={SETTINGS_MENU.filter(item => ["presets", "worldbook", "regex", "data"].includes(item.id)).map(makeCardItem)}
@@ -414,13 +414,13 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                             </div>
                         </div>
                         <div className="settings-image-generation-section">
-                            <h3 className="settings-menu-section-title">Image Generation</h3>
+                            <h3 className="settings-menu-section-title">生圖</h3>
                             <div className="mt-[10px]">
                                 <FeaturedCard item={imageGenerationFeaturedItem} />
                             </div>
                         </div>
                         <div>
-                            <h3 className="settings-menu-section-title">Connections</h3>
+                            <h3 className="settings-menu-section-title">連線</h3>
                             <div className="mt-[10px]">
                                 <FeaturedCard item={cloudFeaturedItem} />
                             </div>
@@ -434,14 +434,14 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                             </div>
                         </div>
                         <div className="settings-realtime-section">
-                            <h3 className="settings-menu-section-title">Runtime</h3>
+                            <h3 className="settings-menu-section-title">即時</h3>
                             <div className="app-card card-featured settings-toggle-card">
                                 <span className="card-icon card-icon-glass">
                                     <GlassIcon name="time-aware" />
                                 </span>
                                 <div className="card-featured-body">
                                     <div className="card-featured-label">真即時間感知</div>
-                                    <div className="card-featured-desc">控制全域性歷史事件流中是否注入時間戳</div>
+                                    <div className="card-featured-desc">控制全域歷史事件流中是否注入時間戳</div>
                                     <div className="card-featured-desc">我和角色的所在地、時區、天氣與節假日，請到桌面的「現實世界」設定。</div>
                                 </div>
                                 <Toggle checked={timeAware} onChange={handleTimeAwareChange} className="settings-toggle-control" />
@@ -459,7 +459,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                         </div>
                         {isAdmin ? (
                             <div className="settings-moderation-section">
-                                <h3 className="settings-menu-section-title">Moderation</h3>
+                                <h3 className="settings-menu-section-title">審核管理</h3>
                                 <div className="app-card card-featured settings-toggle-card" role="button" tabIndex={0} style={{ cursor: "pointer" }} onClick={() => setCurrentPage("moderation")}>
                                     <span className="card-icon card-icon-glass">
                                         <GlassIcon name="moderation" />
@@ -475,7 +475,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                         <div className="settings-tools-section">
                             <div className="settings-tools-header">
                                 <div className="settings-tools-title-wrap">
-                                    <h3 className="settings-menu-section-title">Tools</h3>
+                                    <h3 className="settings-menu-section-title">工具</h3>
                                 </div>
                             </div>
                             <div className="menu-group settings-tools-menu">
@@ -519,7 +519,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                             </div>
                         </div>
                         <CardGrid
-                            label="User"
+                            label="我"
                             labelClassName="settings-menu-section-title"
                             items={SETTINGS_MENU.filter(item => ["identity", "about"].includes(item.id)).map(makeCardItem)}
                         />

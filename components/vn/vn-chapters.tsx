@@ -403,7 +403,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
                   <div className="vnc-actions" onClick={(e) => e.stopPropagation()}>
                     <button
                       className="vnc-action-btn"
-                      title="生成全域性記憶"
+                      title="生成全域記憶"
                       data-loading={summarizing === i ? "true" : undefined}
                       onClick={() => handleSummarize(i)}
                     >

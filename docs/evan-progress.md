@@ -200,3 +200,9 @@ Amber 的共同要求：融入 Float 原生介面美術；每個新畫面之後�
 - 設定 → API 設定最下面「用量紀錄」：最近 50 次請求（時間、角色、結果、實際模型、token、送出字數），可清空；存 `float_usage_log_v1`（快取，不進備份）。
 - 失敗與空回改成一行白話原因：「沒有收到回覆：模型回傳空白」「回覆失敗：連線逾時／金鑰無效或沒有權限（401）／請求過多或額度不足（429）／服務端錯誤／網路連線失敗」，不再顯示原始英文錯誤。
 - 沒做：群聊還有兩處舊的錯誤文字；工具回合中的回覆不帶 meta；重新切分回覆會丟 meta；與既有「底層呼叫大模型日誌」部分重疊；串流若服務商不回傳用量就沒有 token 數。
+
+## 用語：全域性→全域、設定區塊英文標題（易用性第 8 項的一部分）
+
+- components/ 內「全域性」（簡轉繁殘留）全改「全域」，共 26 檔 97 處；lib/ 內多為提示詞與註解，沒動。
+- 設定頁英文區塊標題改中文：Tools→工具、Data & Rules→資料與規則、Image Generation→生圖、Connections→連線、Runtime→即時、Moderation→審核管理、API Config→API 設定、User→我；資源頁 Resources→資源；繫結頁 Application Binding→App 繫結、Auxiliary API→輔助 API、Character Defaults→角色預設、App Bindings→各 App 繫結。
+- 還沒做：其他頁的英文按鈕與冷門名稱說明（易用性第 8 項其餘部分）。

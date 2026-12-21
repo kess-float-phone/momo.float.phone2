@@ -477,7 +477,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     setCustomAppIconStyle(selectedInstalledApp.id, style);
     setSelectedIconStyle(style);
     setIconStyleEditorOpen(false);
-    onNotice?.(style === "global" ? "桌面圖示已改為跟隨全域性樣式" : "桌面圖示已恢復為上傳圖示");
+    onNotice?.(style === "global" ? "桌面圖示已改為跟隨全域樣式" : "桌面圖示已恢復為上傳圖示");
   }
 
   useEffect(() => {
@@ -1797,8 +1797,8 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   onClick={() => chooseIconStyle("global")}
                 >
                   <AppIcon seed={selectedInstalledApp.name} className="large" />
-                  <strong>跟隨全域性圖示</strong>
-                  <span>生成字形，套用全域性圖示效果（毛玻璃等）</span>
+                  <strong>跟隨全域圖示</strong>
+                  <span>生成字形，套用全域圖示效果（毛玻璃等）</span>
                 </button>
               </div>
             </div>

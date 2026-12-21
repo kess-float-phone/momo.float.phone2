@@ -2891,7 +2891,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           <section className="cocreate-archive-dialog cocreate-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-settings-title">
             <div className="cocreate-settings-scroll">
               <span>SETTINGS</span>
-              <h2 id="cocreate-settings-title">共創全域性設定</h2>
+              <h2 id="cocreate-settings-title">共創全域設定</h2>
               <p>這些設定對所有作品生效。目前章節會完整傳入；已結束章節中，最近 N 章傳全文，更早章節只傳標題和摘要。</p>
               <button
                 type="button"
