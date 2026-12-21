@@ -4,6 +4,7 @@ import { loadApiConfigs, loadBindingConfig, resolveBinding } from "@/lib/setting
 import { normalizeTimeZone } from "@/lib/character-time";
 import { describeHolidayToday } from "./holidays";
 import { getAiSelfModelState } from "./ai-self-model";
+import { AI_SELF_HANDOFF_LINE, buildAiSelfProfileLine } from "./self-profile";
 import { loadRealWorldSettings, WORLD_VIEWS, type WorldView } from "./types";
 import { readWeatherCache, type WeatherEntry } from "./weather";
 
@@ -97,7 +98,10 @@ export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
     lines.push(...buildAiSelfIdentityLines(modelState?.model || input.modelName, userName));
     if (modelState?.pendingNotice && modelState.previous) {
       lines.push(`提醒：你剛換了模型，原本是 ${modelState.previous}，現在是 ${modelState.model}。可以自然地提一下，不用每次都講。`);
+      lines.push(AI_SELF_HANDOFF_LINE);
     }
+    const profileLine = buildAiSelfProfileLine(input.characterId);
+    if (profileLine) lines.push(profileLine);
   }
   const vl = viewLine(view);
   if (vl) lines.push(vl);

@@ -19,6 +19,7 @@ import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request"
 import { buildGroupAdminBracketText } from "./group-admin";
 import { normalizeScriptForMatch } from "./simplified-normalizer";
 import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { buildAiSelfProfileLine } from "./real-world/self-profile";
 
 export type LLMMessageRole = "system" | "user" | "assistant" | "tool";
 export type LLMToolCallPayload = { id: string; name: string; args: Record<string, unknown>; thoughtSignature?: string };
@@ -1073,8 +1074,11 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
     }
 
     if (aiSelf) {
+        const aiSelfLines = buildAiSelfIdentityLines(resolveAiSelfModelName(character.id), resolvedUserName);
+        const aiSelfProfileLine = buildAiSelfProfileLine(character.id);
+        if (aiSelfProfileLine) aiSelfLines.push(aiSelfProfileLine);
         blocks.push({
-            text: `### 本體\n${buildAiSelfIdentityLines(resolveAiSelfModelName(character.id), resolvedUserName).map(l => `- ${l}`).join("\n")}`,
+            text: `### 本體\n${aiSelfLines.map(l => `- ${l}`).join("\n")}`,
             role: "system",
             depth: 0,
             order: 5,
