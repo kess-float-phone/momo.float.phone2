@@ -13,6 +13,7 @@ import {
   resolveBinding,
   resolveUserIdentity,
 } from "./settings-storage";
+import { isAiSelfCharacter } from "./real-world/prompt";
 import { assemblePromptPayload } from "./llm-prompt-assembler";
 import { loadMemoryConfig } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
@@ -234,6 +235,9 @@ export async function generateWeeklyCalendarSchedule(
 ): Promise<{ success: boolean; error?: string; items?: CalendarScheduleItem[] }> {
   if (ownerType !== "character") {
     return { success: false, error: "使用者日程不支援 AI 生成，請手動填寫。" };
+  }
+  if (isAiSelfCharacter(ownerId)) {
+    return { success: false, error: "這個角色在「現實世界」設成本體：他是 AI 本人，沒有實體行程，不生成日程。" };
   }
   // 先清掉本週舊的 AI 生成條目（保留手動條目），讓隨後的 marker 組裝讀不到舊結果——
   // 否則舊日程會進提示詞被模型原樣照抄，"重新生成"永遠一字不差。失敗時恢復。

@@ -3,7 +3,7 @@ import { kvGet, kvSet } from "@/lib/kv-db";
 import { loadRealWorldSettings } from "./types";
 
 const CACHE_KEY = "float_real_world_weather_cache_v1";
-const GEO_KEY = "float_real_world_geocode_cache_v1";
+const GEO_KEY = "float_real_world_geocode_cache_v2"; // v2：名稱改繁體、國名由國碼轉台灣用語
 const TTL_MS = 30 * 60 * 1000;
 const TIMEOUT_MS = 8000;
 
@@ -88,6 +88,19 @@ function num(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
 
+const COUNTRY_OVERRIDES: Record<string, string> = { HK: "香港", MO: "澳門" };
+
+/** 國名一律用台灣繁體（API 的國名可能是簡體或英文），由國碼經 Intl 轉換。 */
+export function countryNameTW(code: string): string {
+  if (!code) return "";
+  if (COUNTRY_OVERRIDES[code]) return COUNTRY_OVERRIDES[code];
+  try {
+    return new Intl.DisplayNames(["zh-Hant-TW"], { type: "region" }).of(code) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 /** 中文地名在 Open-Meteo 收錄不一（例：「台北」查不到、「台北市」才有；「臺中市」有、「台中市」沒有），多試幾種寫法。 */
 export function geocodeVariants(city: string): string[] {
   const base = city.trim();
@@ -105,25 +118,32 @@ async function geocode(city: string): Promise<GeoEntry> {
   const cached = readGeoCache(city);
   if (cached) return cached;
   // 各寫法都查，合併後取人口最多的（避免「高雄」配到同名小村）。
-  const candidates: Array<Record<string, unknown>> = [];
-  for (const name of geocodeVariants(city)) {
-    try {
-      const data = (await fetchJson(
-        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=5&language=zh&format=json`,
-      )) as { results?: Array<Record<string, unknown>> };
-      if (Array.isArray(data?.results)) candidates.push(...data.results);
-    } catch { /* 換下一種寫法 */ }
-  }
-  const r = candidates
-    .filter(c => typeof c.latitude === "number" && typeof c.longitude === "number")
-    .sort((a, b) => num(b.population) - num(a.population))[0];
+  // 先用 zh-TW（回傳繁體名稱）；都查不到才退 zh，那時名稱可能是簡體，改顯示使用者自己輸入的字。
+  const search = async (language: string) => {
+    const found: Array<Record<string, unknown>> = [];
+    for (const name of geocodeVariants(city)) {
+      try {
+        const data = (await fetchJson(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=5&language=${language}&format=json`,
+        )) as { results?: Array<Record<string, unknown>> };
+        if (Array.isArray(data?.results)) found.push(...data.results);
+      } catch { /* 換下一種寫法 */ }
+    }
+    return found
+      .filter(c => typeof c.latitude === "number" && typeof c.longitude === "number")
+      .sort((a, b) => num(b.population) - num(a.population))[0];
+  };
+  let r = await search("zh-TW");
+  const traditionalName = !!r;
+  if (!r) r = await search("zh");
   if (!r || typeof r.latitude !== "number" || typeof r.longitude !== "number") throw new Error("not_found");
+  const countryCode = typeof r.country_code === "string" ? r.country_code.toUpperCase() : "";
   const entry: GeoEntry = {
     latitude: r.latitude,
     longitude: r.longitude,
-    name: typeof r.name === "string" ? r.name : city,
-    country: typeof r.country === "string" ? r.country : "",
-    countryCode: typeof r.country_code === "string" ? r.country_code.toUpperCase() : "",
+    name: traditionalName && typeof r.name === "string" ? r.name : city.trim(),
+    country: countryNameTW(countryCode),
+    countryCode,
     timezone: typeof r.timezone === "string" ? r.timezone : "",
   };
   const map = readMap<GeoEntry>(GEO_KEY);

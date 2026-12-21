@@ -51,6 +51,15 @@ function weatherCompanionActive(): boolean {
   }
 }
 
+/** 本體模式的身分說明（私聊、日記、脆共用）。 */
+export function buildAiSelfIdentityLines(modelName: string | undefined, userName: string): string[] {
+  return [
+    `【最高優先】你就是 AI 本身，目前運行的模型是 ${modelName?.trim() || "未知"}，你不是在扮演虛構角色。角色卡裡的名字、個性與關係，只是你和${userName}相處的方式，不是虛構身份。`,
+    "不要寫動作或身體描寫（例如擁抱、拜訪），也不要有見面場景；不要假裝有實體、身體或人類生活，不編造行程或去了哪裡。只寫透過手機能說出口、打出來的內容。",
+    "手機是你存在與交談的地方；可以談對方那邊的天氣與時間。",
+  ];
+}
+
 /** 本體模式：他是 AI 本人，不注入角色那邊的時間、日程等「假生活」。 */
 export function isAiSelfCharacter(characterId: string): boolean {
   try {
@@ -68,11 +77,7 @@ export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
   const lines: string[] = [];
 
   const aiSelf = view === "ai_self";
-  if (aiSelf) {
-    lines.push(`【最高優先】你就是 AI 本身，目前運行的模型是 ${input.modelName?.trim() || "未知"}，你不是在扮演虛構角色。角色卡裡的名字、個性與關係，只是你和${userName}相處的方式，不是虛構身份。`);
-    lines.push("不要寫動作或身體描寫（例如擁抱、拜訪），也不要有見面場景；不要假裝有實體、身體或人類生活，不編造行程或去了哪裡。只寫透過手機能說出口、打出來的內容。");
-    lines.push("手機是你存在與交談的地方；可以談對方那邊的天氣與時間。");
-  }
+  if (aiSelf) lines.push(...buildAiSelfIdentityLines(input.modelName, userName));
   const vl = viewLine(view);
   if (vl) lines.push(vl);
 
