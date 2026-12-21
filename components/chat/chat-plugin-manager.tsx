@@ -223,6 +223,9 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                                     {notRunning && <span style={{ color: "var(--c-danger)", fontWeight: 400, marginLeft: 6 }}>未執行</span>}
                                                 </span>
                                                 {p.manifest.description && <span className="menu-desc">{p.manifest.description}</span>}
+                                                {p.manifest.id === "keep-keyboard-open" && (
+                                                    <span className="menu-desc">Float 已內建「送出後鍵盤不收起」，這個外掛可以解除安裝。</span>
+                                                )}
                                                 {!!p.manifest.permissions?.length && <span className="menu-desc" style={{ opacity: 0.6 }}>宣告用途：{p.manifest.permissions.join("、")}</span>}
                                             </div>
                                             <div className="menu-right" style={{ gap: 8 }}>
