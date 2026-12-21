@@ -442,6 +442,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 <div className="card-featured-body">
                                     <div className="card-featured-label">真即時間感知</div>
                                     <div className="card-featured-desc">控制全域性歷史事件流中是否注入時間戳</div>
+                                    <div className="card-featured-desc">我和角色的所在地、時區、天氣與節假日，請到桌面的「現實世界」設定。</div>
                                 </div>
                                 <Toggle checked={timeAware} onChange={handleTimeAwareChange} className="settings-toggle-control" />
                             </div>

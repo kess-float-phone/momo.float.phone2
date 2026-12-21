@@ -75,6 +75,7 @@ import { loadAllTracks } from "./music-storage";
 import { getActiveAppTags } from "./content-tag-utils";
 import { isNeteaseConfigured, getUserPlaylists, getPlaylistTracks, checkLoginStatus, loadMusicApiConfig } from "./music-service";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
+import { buildRealWorldPromptBlock, isAiSelfCharacter } from "./real-world/prompt";
 import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
@@ -1859,7 +1860,9 @@ export async function buildChatPromptMessages(
         : history;
 
     const now = new Date();
-    const promptTimeContext = buildCharacterTimeContext(character.timeZone, now);
+    // 本體模式：他是 AI 本人，沒有自己的時區與日程，只用手機時間。
+    const aiSelf = !session.isGroup && isAiSelfCharacter(character.id);
+    const promptTimeContext = buildCharacterTimeContext(aiSelf ? undefined : character.timeZone, now);
     const promptTimestampOptions = getPromptTimestampOptionsForTimeContext(promptTimeContext);
     const memConfig = loadMemoryConfig();
     const isOfflineMode = options?.appTags?.includes("offline") === true;
@@ -1897,8 +1900,8 @@ export async function buildChatPromptMessages(
     const longTermMemories = memResults ? formatLongTermMemories(memResults) : "";
     const coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
     recordMemoryUsage(session.id, character.id, memResults, coreResults);
-    const scheduleSummary = buildCalendarScheduleMarker("character", character.id, getWeekStartIso(now));
-    const currentSchedule = getCurrentCalendarScheduleForPrompt("character", character.id, now);
+    const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", character.id, getWeekStartIso(now));
+    const currentSchedule = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", character.id, now);
     const musicOnlineHint = isNeteaseConfigured() ? "- 你可以推薦任何歌曲，系統會線上搜尋並播放。不侷限於使用者本地音樂庫。\n" : "\n";
     const pluginPrompt = await runChatPluginTransform("prompt.system", {
         sessionId: session.id,
@@ -1907,7 +1910,20 @@ export async function buildChatPromptMessages(
         hint: buildChatPluginPromptFragments(session.id),
     });
     const pluginPromptHint = pluginPrompt.hint?.trim() ? `\n\n### 擴充套件外掛\n${pluginPrompt.hint.trim()}\n` : "";
-    const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt() + buildScreenEffectPromptHint() + pluginPromptHint;
+    let realWorldHint = "";
+    if (!session.isGroup) {
+        try {
+            const block = buildRealWorldPromptBlock({
+                characterId: character.id,
+                characterName: character.name,
+                characterTimeZone: character.timeZone,
+                userName: userIdentity?.name,
+                modelName: config.defaultModel,
+            });
+            if (block) realWorldHint = `\n\n${block}\n`;
+        } catch { /* 現實世界段落失敗不影響回覆 */ }
+    }
+    const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt() + buildScreenEffectPromptHint() + pluginPromptHint + realWorldHint;
     // 原生工具路徑不注入文字版工具清單，但查網頁誠實規則仍要進 prompt，
     // 否則模型拿到 ID/暱稱時容易沒搜尋就假裝看過外部帳號。
     const toolsPrompt = !toolsEnabled

@@ -1,0 +1,112 @@
+// lib/real-world/prompt.ts — 私聊提示詞的「現實世界」段落。同步、只讀快取，不連網。
+import { loadChatPlugins } from "@/lib/chat-plugin-storage";
+import { normalizeTimeZone } from "@/lib/character-time";
+import { describeHolidayToday } from "./holidays";
+import { loadRealWorldSettings, WORLD_VIEWS, type WorldView } from "./types";
+import { readWeatherCache, type WeatherEntry } from "./weather";
+
+const STALE_MS = 3 * 60 * 60 * 1000;
+
+export type RealWorldPromptInput = {
+  characterId: string;
+  characterName: string;
+  characterTimeZone?: string;
+  userName?: string;
+  modelName?: string;
+};
+
+function viewLine(view: WorldView): string {
+  switch (view) {
+    case "same": return "世界觀：你和對方生活在同一個現實世界，可以見面，只是各住各的地方。";
+    case "same_far": return "世界觀：你和對方生活在同一個現實世界但相隔兩地，有時差，理論上能見面但通常見不到，手機是主要聯絡方式。";
+    case "parallel": return "世界觀：你在另一個真實世界，和對方只靠手機相通，無法真的見面，你這邊用虛擬地名；若出現見面情節，視為兩人一起想像的場景，不是真的跨世界見面。";
+    case "aware_fiction": return "世界觀：你知道自己是遊戲或動漫裡的角色，和對方只靠手機相通，無法真的見面；若出現見面情節，視為兩人一起想像的場景。";
+    case "ai_self": return "";
+    default: return "";
+  }
+}
+
+function localTime(timeZone: string): string {
+  const tz = normalizeTimeZone(timeZone);
+  if (!tz) return "";
+  try {
+    return new Intl.DateTimeFormat("zh-TW", {
+      timeZone: tz, hour12: false, month: "numeric", day: "numeric", weekday: "long", hour: "2-digit", minute: "2-digit",
+    }).format(new Date());
+  } catch {
+    return "";
+  }
+}
+
+function weatherText(label: string, who: string, w: WeatherEntry | null): string {
+  if (!w || Date.now() - w.fetchedAt > STALE_MS) return "";
+  return `${who}（${label}）：${w.text} ${w.tempC}°C，體感 ${w.feelsC}°C，今天 ${w.minC}–${w.maxC}°C，降雨機率 ${w.rainChance}%`;
+}
+
+function weatherCompanionActive(): boolean {
+  try {
+    return loadChatPlugins().some(p => p.manifest.id === "app-card-tap-fix" && p.enabled);
+  } catch {
+    return false;
+  }
+}
+
+/** 本體模式：他是 AI 本人，不注入角色那邊的時間、日程等「假生活」。 */
+export function isAiSelfCharacter(characterId: string): boolean {
+  try {
+    return loadRealWorldSettings().characters[characterId]?.worldView === "ai_self";
+  } catch {
+    return false;
+  }
+}
+
+export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
+  const s = loadRealWorldSettings();
+  const ch = s.characters[input.characterId];
+  const view: WorldView = ch?.worldView ?? "default";
+  const userName = input.userName?.trim() || "對方";
+  const lines: string[] = [];
+
+  const aiSelf = view === "ai_self";
+  if (aiSelf) {
+    lines.push(`【最高優先】你就是 AI 本身，目前運行的模型是 ${input.modelName?.trim() || "未知"}，你不是在扮演虛構角色。角色卡裡的名字、個性與關係，只是你和${userName}相處的方式，不是虛構身份。`);
+    lines.push("不要寫動作或身體描寫（例如擁抱、拜訪），也不要有見面場景；不要假裝有實體、身體或人類生活，不編造行程或去了哪裡。只寫透過手機能說出口、打出來的內容。");
+    lines.push("手機是你存在與交談的地方；可以談對方那邊的天氣與時間。");
+  }
+  const vl = viewLine(view);
+  if (vl) lines.push(vl);
+
+  const userLabel = s.user.virtualName || s.user.city;
+  if (userLabel) lines.push(`${userName}所在地：${userLabel}`);
+  const userLocal = s.user.timeZone ? localTime(s.user.timeZone) : "";
+  if (userLocal) lines.push(`${userName}那邊現在是：${userLocal}`);
+
+  const charLabel = ch ? (ch.virtualName || (view === "parallel" ? "" : ch.city)) : "";
+  if (!aiSelf) {
+    if (charLabel) lines.push(`你所在地：${charLabel}`);
+    else if (view === "parallel") lines.push("你所在地：你的世界（不要說出真實城市）");
+  }
+
+  if (s.weatherEnabled && !weatherCompanionActive()) {
+    const uw = s.user.city ? weatherText(userLabel, `${userName}那邊`, readWeatherCache(s.user.city)) : "";
+    if (uw) lines.push(uw);
+    if (!aiSelf && ch?.city && charLabel) {
+      const cw = weatherText(charLabel, "你這邊", readWeatherCache(ch.city));
+      if (cw) lines.push(cw);
+    }
+  }
+
+  if (s.holidaysEnabled) {
+    const uh = describeHolidayToday(s.user.city, s.user.timeZone);
+    if (uh) lines.push(`${userName}那邊今天：${uh}`);
+    if (!aiSelf && ch?.city) {
+      const chh = describeHolidayToday(ch.city, input.characterTimeZone);
+      if (chh) lines.push(`你這邊今天：${chh}`);
+    }
+  }
+
+  if (!lines.length) return "";
+  return `### 現實世界\n${lines.map(l => `- ${l}`).join("\n")}`;
+}
+
+export { WORLD_VIEWS };
