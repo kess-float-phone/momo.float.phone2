@@ -62,6 +62,7 @@ import { cancelBailoutKey } from "@/lib/push-bailout-client";
 import { PENDING_REPLY_PREFIX } from "@/lib/friend-request-engine";
 import type { UserIdentity } from "@/components/settings/user-identity";
 import { ListenTogetherChip } from "./listen-together-chip";
+import { NowMomentChip } from "./now-moment-chip";
 import { AlertCircle, Blocks, Check, Trash2, User, ChevronLeft, ChevronRight, Clapperboard, Clock, Gift, Languages, Loader2, MoreHorizontal, X } from "lucide-react";
 import { setDebugChatState } from "@/lib/debug-store";
 import { SessionCustomCSS } from "@/components/ui/session-custom-css";
@@ -5909,6 +5910,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     </span>
                     <span className="page-header-right">
                         {!session.isGroup && <ListenTogetherChip sessionId={session.id} />}
+                        {!session.isGroup && <NowMomentChip characterId={session.contactId} characterName={character?.name || "他"} />}
                         <button className="page-back-btn" type="button" onClick={() => setShowSettings(true)} aria-label="更多">
                             <MoreHorizontal size={22} strokeWidth={1.5} />
                         </button>

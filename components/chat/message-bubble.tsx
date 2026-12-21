@@ -32,6 +32,7 @@ import { formatShoppingPaymentRequestHistory } from "@/lib/shopping-payment-requ
 import { toCustomAppIconId } from "@/lib/custom-app-types";
 import { ChatPluginSlot } from "@/components/chat/chat-plugin-slot";
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
+import { FloatInviteCard } from "@/components/chat/float-invite-card";
 import { CHAT_PLUGIN_SLOTS_CHANGED_EVENT, getChatPluginRuntime } from "@/lib/chat-plugin-runtime";
 
 interface MessageBubbleProps {
@@ -136,6 +137,7 @@ export const MessageBubble = memo(function MessageBubble({ msg, onUpdate, charNa
             return (
                 <>
                     {textBubble}
+                    {msg.mediaData?.floatInviteId && <FloatInviteCard inviteId={msg.mediaData.floatInviteId} />}
                     <ChatPluginSlot name="message.footer" slotProps={{ sessionId: msg.sessionId, message: msg }} className="chat-plugin-message-footer" />
                 </>
             );
