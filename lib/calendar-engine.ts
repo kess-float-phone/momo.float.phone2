@@ -15,6 +15,10 @@ import {
 } from "./settings-storage";
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { assemblePromptPayload } from "./llm-prompt-assembler";
+import { loadCharRoutine, describeRoutine, findLateChatAt, REGULARITY_LABEL } from "./char-routine";
+import { loadChatMessages, loadChatSessions } from "./chat-storage";
+import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { loadScheduleThreads, parseThreadLines, saveScheduleThreads } from "./schedule-threads";
 import { loadMemoryConfig } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
@@ -62,7 +66,9 @@ function buildSyntheticUserCharacter(identity: UserIdentity | null): Character {
   };
 }
 
-function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[], onlyDate?: string, yesterdayTitles: string[] = []): string {
+type CalendarContinuity = { recentLines: string[]; threads: string[]; routine: string; lateFact: string };
+
+function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[], onlyDate?: string, continuity?: CalendarContinuity): string {
   const scope = onlyDate
     ? [
         `請只為${ownerName}生成 ${onlyDate}（${getWeekdayLabel(onlyDate)}）這一天的日程安排，其他日期不要生成。`,
@@ -77,9 +83,21 @@ function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[],
     "每行一條，格式：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項。emoji 段填一個最貼合該事項的表情符號。",
     "作息時間不受限制（早起、夜跑、通宵都可以安排），但每一天最多 5 條日程，寧缺毋濫。",
     `若某條是你與使用者約好要見面的安排，請在事項開頭加上【${CALENDAR_MEETUP_LABEL}】；其他日程不要加。`,
+    ...(continuity?.routine
+      ? [
+          `${ownerName}的作息習慣（只是大概，不是鐵律）：${continuity.routine}。`,
+          "依規律程度讓每天自然波動（很亂的人每天差很多）；可以有臨時夜班、加班、熬夜或賴床，這些請直接排成日程條目（例如「睡覺」「夜班」並寫上時間，睡覺條目事項就寫「睡覺」，時間不能跨午夜，跨夜就拆成兩條）。當天日程為準，習慣只是參考。",
+          ...(continuity.lateFact ? [continuity.lateFact] : []),
+        ]
+      : []),
     ...(onlyDate
       ? [
-          `每天的安排要有變化${yesterdayTitles.length > 0 ? `，不要重複昨天的事項（昨天：${yesterdayTitles.join("、")}）` : ""}；偶爾可以有一件小意外或臨時改變的安排。`,
+          ...(continuity && continuity.recentLines.length > 0 ? ["前幾天的日程（日期 時間 事項 地點）：", ...continuity.recentLines] : []),
+          ...(continuity && continuity.threads.length > 0
+            ? [`還沒了結的事：${continuity.threads.join("；")}。請自然延續或收尾（幾天內解決），它可能影響今天和之後的安排。`]
+            : []),
+          "每天的安排要有變化：不要重複前幾天吃過的東西或做過的同類活動；偶爾可以有一件小意外或臨時改變的安排，臨時狀況（東西壞了、生病、臨時加班）要有後續，不要當天就憑空消失。",
+          "排完日程後，若有事件還沒了結（例如東西壞了還沒修好、事情還沒談完），另起一行寫「未完：簡短描述」，最多 3 行；沒有就不寫。",
           "若使用者最近在聊天裡提過計畫或建議，你可以採納一部分，但由你自己決定，也可以婉拒或改變安排。",
         ]
       : []),
@@ -282,17 +300,39 @@ export async function generateWeeklyCalendarSchedule(
   try {
     const resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart);
     const weekDates = getWeekDates(weekStart);
-    let yesterdayTitles: string[] = [];
+    const routineObj = loadCharRoutine(ownerId);
+    const continuity: CalendarContinuity = { recentLines: [], threads: [], routine: routineObj ? `${describeRoutine(routineObj)}（規律程度：${REGULARITY_LABEL[routineObj.regularity]}）` : "", lateFact: "" };
     if (onlyDate) {
       const [y, m, d] = onlyDate.split("-").map(Number);
-      const prevDate = new Date(y, m - 1, d - 1);
-      const prev = formatIsoDate(prevDate);
-      yesterdayTitles = (loadCalendarWeekPlan(ownerType, ownerId, getWeekStartIso(prevDate))?.items ?? [])
-        .filter(item => item.date === prev)
-        .map(item => item.title.replace(/^[\[【][^\]】]*[\]】]\s*/, "").slice(0, 20))
-        .slice(0, 5);
+      const lines: string[] = [];
+      for (let back = 3; back >= 1; back -= 1) {
+        const prevDate = new Date(y, m - 1, d - back);
+        const prev = formatIsoDate(prevDate);
+        const dayItems = (loadCalendarWeekPlan(ownerType, ownerId, getWeekStartIso(prevDate))?.items ?? [])
+          .filter(item => item.date === prev)
+          .sort((a, b) => a.startTime.localeCompare(b.startTime));
+        for (const item of dayItems) {
+          const title = item.title.replace(/^[\[【][^\]】]*[\]】]\s*/, "").slice(0, 24);
+          lines.push(`${prev} ${item.startTime} ${title}${item.location ? ` @${item.location.slice(0, 12)}` : ""}`);
+        }
+      }
+      continuity.recentLines = lines.slice(-15);
+      if (routineObj) {
+        try {
+          // 昨晚聊太晚：只告知事實，睡多久、要不要補眠由他依今天日程判斷
+          const sess = loadChatSessions().find(s => !s.isGroup && s.contactId === ownerId);
+          const now = new Date();
+          const tz = normalizeTimeZone(loadCharacters().find(c => c.id === ownerId)?.timeZone) || getSystemTimeZone();
+          const late = sess ? findLateChatAt(routineObj, loadChatMessages(sess.id), now, tz) : null;
+          if (late) {
+            const hm = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour12: false, hour: "2-digit", minute: "2-digit" }).format(late);
+            continuity.lateFact = `事實：他昨晚跟使用者聊到 ${hm} 才睡。今天若有重要的事，可能只睡了幾小時、精神差；若沒什麼要緊的，也可以睡晚一點。請自己依今天的安排判斷並反映在日程裡。`;
+          }
+        } catch { /* 取不到就略過 */ }
+      }
+      continuity.threads = loadScheduleThreads(ownerId, onlyDate).map(t => `${t.text}（${t.date} 起）`);
     }
-    const triggerInstruction = buildCalendarTriggerInstruction(resolved.ownerName, weekDates, onlyDate, yesterdayTitles);
+    const triggerInstruction = buildCalendarTriggerInstruction(resolved.ownerName, weekDates, onlyDate, continuity);
 
     const messages: LLMMessage[] = [
       ...resolved.llmMessages,
@@ -319,6 +359,7 @@ export async function generateWeeklyCalendarSchedule(
     }
 
     cloneWeekPlanWithManualEdits(ownerType, ownerId, weekStart, items, onlyDate);
+    if (onlyDate) saveScheduleThreads(ownerId, onlyDate, parseThreadLines(stripCodeFences(rawText)));
     return { success: true, items };
   } catch (error) {
     restoreRemoved();

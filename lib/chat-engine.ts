@@ -82,7 +82,8 @@ import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
 import { buildOfflineBridgeMessages } from "./chat-offline-bridge";
-import { buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
+import { buildCareLines, buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
+import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints } from "./char-routine";
 import { resolveCharacterEra } from "./real-world/era";
 import { loadRealWorldSettings } from "./real-world/types";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
@@ -2066,8 +2067,14 @@ export async function buildChatPromptMessages(
     if (!session.isGroup && !isOfflineMode && resolvedAppId === "chat") {
         // 活人感：緊貼最新訊息的「此刻」與上一輪內心；只讀已載入的歷史與本機設定，不增加請求
         try {
+            const realWorld = loadRealWorldSettings();
+            if (!resolvePromptTimeAware(loadChatAppSettings().timeAware)) {
+                const careLines = buildCareLines(userIdentity?.name?.trim() || "對方", realWorld.user.rhythm, historyForPrompt);
+                llmMessages.push({ role: "system", content: careLines.join("\n") });
+            }
             if (resolvePromptTimeAware(loadChatAppSettings().timeAware)) {
-                const userTz = normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone();
+                const userTz = normalizeTimeZone(realWorld.user.timeZone) || getSystemTimeZone();
+                const routine = aiSelf ? null : loadCharRoutine(character.id);
                 const nowBlock = buildNowBlock({
                     now,
                     userTimeZone: userTz,
@@ -2076,6 +2083,9 @@ export async function buildChatPromptMessages(
                     gap: computeGapBeforeLatestUserTurn(historyForPrompt),
                     userName: userIdentity?.name?.trim() || "對方",
                     era: characterEra,
+                    userRhythm: realWorld.user.rhythm,
+                    history: historyForPrompt,
+                    routineLines: routine ? buildRoutineNowLines(routine, historyForPrompt, now, normalizeTimeZone(character.timeZone) || userTz, loadScheduleHints(character.id, now)) : undefined,
                 });
                 if (nowBlock) llmMessages.push({ role: "system", content: nowBlock });
             }

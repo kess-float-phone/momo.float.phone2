@@ -1,0 +1,259 @@
+// lib/char-routine.ts — 角色作息：睡覺時段與忙碌時段（上班、上課…），本體不套用。
+// 全部同步、只讀本機快取；提示詞與日程生成共用。時間一律按「角色那邊」的時區算。
+
+import { kvGet, kvSet } from "./kv-db";
+import type { ChatMessage } from "./chat-storage";
+import type { Character } from "./character-types";
+import { simpleLLMCall } from "./api-helpers";
+import { loadCalendarWeekPlan } from "./calendar-storage";
+import { formatIsoDate, getWeekStartIso } from "./calendar-utils";
+import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
+
+export const CHAR_ROUTINE_KEY = "float_char_routine_v1";
+export const CHAR_ROUTINE_UPDATED_EVENT = "float-char-routine-updated";
+
+export type BusyWindow = { label: string; start: string; end: string; /** 0=週日…6=週六；空陣列＝每天 */ days: number[] };
+/** 規律程度：很規律＝幾乎準時；普通＝上下浮動；很亂＝每天波動很大 */
+export type Regularity = "steady" | "normal" | "messy";
+/** 作息是「習慣」不是鐵律：大概幾點睡起、大概忙什麼，當天以日程和當下狀況為準 */
+export type CharRoutine = { sleepStart: string; sleepEnd: string; busy: BusyWindow[]; regularity: Regularity };
+export const REGULARITY_LABEL: Record<Regularity, string> = { steady: "很規律", normal: "普通", messy: "很亂" };
+
+const MAX_BUSY = 6;
+const MIN = 60_000;
+
+function hhmm(v: unknown): string {
+  const m = typeof v === "string" ? /^(\d{1,2}):(\d{2})$/.exec(v.trim()) : null;
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return "";
+  return `${m[1].padStart(2, "0")}:${m[2]}`;
+}
+
+export function normalizeCharRoutine(input: unknown): CharRoutine | null {
+  if (!input || typeof input !== "object") return null;
+  const r = input as Record<string, unknown>;
+  const sleepStart = hhmm(r.sleepStart);
+  const sleepEnd = hhmm(r.sleepEnd);
+  const busy: BusyWindow[] = [];
+  if (Array.isArray(r.busy)) {
+    for (const b of r.busy) {
+      if (!b || typeof b !== "object" || busy.length >= MAX_BUSY) continue;
+      const o = b as Record<string, unknown>;
+      const start = hhmm(o.start);
+      const end = hhmm(o.end);
+      if (!start || !end || start === end) continue;
+      const days = Array.isArray(o.days)
+        ? Array.from(new Set(o.days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))).sort()
+        : [];
+      busy.push({ label: typeof o.label === "string" ? o.label.trim().slice(0, 12) || "忙" : "忙", start, end, days: days.length === 7 ? [] : days });
+    }
+  }
+  const sleepOk = !!sleepStart && !!sleepEnd && sleepStart !== sleepEnd;
+  if (!sleepOk && busy.length === 0) return null;
+  const regularity: Regularity = r.regularity === "steady" || r.regularity === "messy" ? r.regularity : "normal";
+  return { sleepStart: sleepOk ? sleepStart : "", sleepEnd: sleepOk ? sleepEnd : "", busy, regularity };
+}
+
+function readAll(): Record<string, unknown> {
+  try {
+    const raw = kvGet(CHAR_ROUTINE_KEY);
+    const p: unknown = raw ? JSON.parse(raw) : {};
+    return p && typeof p === "object" && !Array.isArray(p) ? (p as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function loadCharRoutine(characterId: string): CharRoutine | null {
+  return characterId ? normalizeCharRoutine(readAll()[characterId]) : null;
+}
+
+export function saveCharRoutine(characterId: string, routine: CharRoutine | null): void {
+  const all = readAll();
+  const next = routine ? normalizeCharRoutine(routine) : null;
+  if (next) all[characterId] = next;
+  else delete all[characterId];
+  kvSet(CHAR_ROUTINE_KEY, JSON.stringify(all));
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(CHAR_ROUTINE_UPDATED_EVENT));
+}
+
+// ── 時間計算（角色時區） ──────────────────────────────────────────────
+const DOW: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+function zoned(date: Date, timeZone: string): { min: number; dow: number } {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", hour: "2-digit", minute: "2-digit", weekday: "short" }).formatToParts(date);
+    const get = (t: string) => parts.find(p => p.type === t)?.value ?? "";
+    return { min: (Number(get("hour")) % 24) * 60 + Number(get("minute")), dow: DOW[get("weekday")] ?? 0 };
+  } catch {
+    return { min: date.getHours() * 60 + date.getMinutes(), dow: date.getDay() };
+  }
+}
+
+const toMin = (t: string): number => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const inWindow = (m: number, s: number, e: number): boolean => (s < e ? m >= s && m < e : m >= s || m < e);
+/** 視窗長度（分鐘） */
+const windowLen = (s: number, e: number): number => (e > s ? e - s : e + 1440 - s);
+
+/** 今天日程帶來的事實：有「睡」字的條目視為他今天實際的睡眠時段；最早的非睡眠條目開始時間。 */
+export type ScheduleHints = { sleepWindows: Array<[number, number]>; firstStartMin: number | null };
+
+export function loadScheduleHints(characterId: string, now: Date): ScheduleHints | null {
+  try {
+    const today = formatIsoDate(now);
+    const items = (loadCalendarWeekPlan("character", characterId, getWeekStartIso(now))?.items ?? []).filter(i => i.date === today);
+    if (!items.length) return null;
+    const sleepWindows: Array<[number, number]> = [];
+    let firstStartMin: number | null = null;
+    for (const it of items) {
+      const s = toMin(it.startTime);
+      const e = toMin(it.endTime);
+      if (Number.isNaN(s) || Number.isNaN(e)) continue;
+      if (/睡|補眠|午休/.test(it.title)) sleepWindows.push([s, e]);
+      else if (firstStartMin === null || s < firstStartMin) firstStartMin = s;
+    }
+    return { sleepWindows, firstStartMin };
+  } catch {
+    return null;
+  }
+}
+
+export type RoutineState = { kind: "sleep" | "busy" | "free"; label?: string; endsAt?: Date; /** 因昨晚聊太晚而延後 */ pushed?: boolean };
+
+/** 此刻他「平常」在做什麼；lateAt＝睡眠時段內最後一次聊天時間，有的話睡眠往後順延。 */
+export function getRoutineState(routine: CharRoutine, now: Date, timeZone: string, lateAt?: Date | null, hints?: ScheduleHints | null): RoutineState {
+  const { min, dow } = zoned(now, timeZone);
+  const habitLen = routine.sleepStart && routine.sleepEnd ? windowLen(toMin(routine.sleepStart), toMin(routine.sleepEnd)) : 0;
+  if (lateAt && habitLen) {
+    const awakeFor = now.getTime() - lateAt.getTime();
+    // 聊到很晚：剛還在聊（90 分鐘內）還醒著；之後從聊完那刻起算睡。今天日程有早事就提早起，至少睡 4 小時
+    let sleepMs = Math.min(habitLen, 9 * 60) * MIN;
+    if (hints?.firstStartMin != null) {
+      const firstAt = now.getTime() - min * MIN + hints.firstStartMin * MIN - 30 * MIN;
+      if (firstAt > lateAt.getTime()) sleepMs = Math.max(4 * 60 * MIN, Math.min(sleepMs, firstAt - lateAt.getTime()));
+    }
+    if (awakeFor > 90 * MIN && awakeFor < sleepMs) {
+      return { kind: "sleep", pushed: true, endsAt: new Date(lateAt.getTime() + sleepMs) };
+    }
+  }
+  if (hints && hints.sleepWindows.length) {
+    // 今天日程有睡覺條目：以日程為準，習慣只是沒有日程時的備案
+    for (const [s, e] of hints.sleepWindows) {
+      if (min >= s && min < e) return { kind: "sleep", endsAt: new Date(now.getTime() + (e - min) * MIN) };
+    }
+  } else if (routine.sleepStart && routine.sleepEnd) {
+    const s = toMin(routine.sleepStart);
+    const e = toMin(routine.sleepEnd);
+    if (inWindow(min, s, e)) {
+      const left = (e - min + 1440) % 1440 || 1440;
+      return { kind: "sleep", endsAt: new Date(now.getTime() + left * MIN) };
+    }
+  }
+  for (const b of routine.busy) {
+    const s = toMin(b.start);
+    const e = toMin(b.end);
+    if (!inWindow(min, s, e)) continue;
+    const day = s > e && min < e ? (dow + 6) % 7 : dow; // 跨午夜視窗的後半段算前一天
+    if (b.days.length && !b.days.includes(day)) continue;
+    const left = (e - min + 1440) % 1440 || 1440;
+    return { kind: "busy", label: b.label, endsAt: new Date(now.getTime() + left * MIN) };
+  }
+  return { kind: "free" };
+}
+
+/** 歷史尾端（近 16 小時）落在他睡眠時段內的最後一則助手訊息時間；沒有就 null。 */
+export function findLateChatAt(routine: CharRoutine, history: ChatMessage[], now: Date, timeZone: string): Date | null {
+  if (!routine.sleepStart || !routine.sleepEnd) return null;
+  const s = toMin(routine.sleepStart);
+  const e = toMin(routine.sleepEnd);
+  const floor = now.getTime() - 16 * 60 * MIN;
+  for (let i = history.length - 1; i >= 0 && i >= history.length - 60; i -= 1) {
+    const m = history[i];
+    if (m.role !== "assistant" || !m.createdAt) continue;
+    const t = Date.parse(m.createdAt);
+    if (!Number.isFinite(t)) continue;
+    if (t < floor) break;
+    if (inWindow(zoned(new Date(t), timeZone).min, s, e)) return new Date(t);
+  }
+  return null;
+}
+
+function clock(date: Date, timeZone: string): string {
+  const { min } = zoned(date, timeZone);
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
+
+export function describeRoutine(routine: CharRoutine): string {
+  const parts: string[] = [];
+  if (routine.sleepStart) parts.push(`睡覺 ${routine.sleepStart}–${routine.sleepEnd}`);
+  const names = "日一二三四五六";
+  for (const b of routine.busy) {
+    const d = b.days.length ? `週${b.days.map(x => names[x]).join("")} ` : "";
+    parts.push(`${b.label} ${d}${b.start}–${b.end}`);
+  }
+  return parts.join("；");
+}
+
+/** 私聊「此刻」用：只給狀態與事實，不給台詞；怎麼回由他照人設決定。 */
+export function buildRoutineNowLines(
+  routine: CharRoutine,
+  history: ChatMessage[],
+  now: Date,
+  timeZone: string,
+  hints?: ScheduleHints | null,
+): string[] {
+  const lateAt = findLateChatAt(routine, history, now, timeZone);
+  const state = getRoutineState(routine, now, timeZone, lateAt, hints);
+  const lines: string[] = [
+    `你的作息習慣（只是大概，規律程度：${REGULARITY_LABEL[routine.regularity]}）：${describeRoutine(routine)}。當天實際以日程和當下狀況為準，你自己判斷。`,
+  ];
+  if (state.kind === "sleep") {
+    lines.push(`狀態：被訊息吵醒（本來在睡覺${state.endsAt ? `，原本睡到約 ${clock(state.endsAt, timeZone)}` : ""}）`);
+  } else if (state.kind === "busy") {
+    lines.push(`狀態：正在忙（${state.label}${state.endsAt ? `，到約 ${clock(state.endsAt, timeZone)}` : ""}），抽空看手機`);
+  } else {
+    lines.push("狀態：空閒");
+  }
+  if (lateAt) {
+    const hrs = Math.max(0, Math.round(((now.getTime() - lateAt.getTime()) / 3_600_000) * 10) / 10);
+    lines.push(`事實：昨晚聊到 ${clock(lateAt, timeZone)} 才睡，距今約 ${hrs} 小時。睡多久、睏不睏、精神和語氣怎麼受影響，由你依今天日程和人設判斷（有要事就可能只睡了幾小時；沒事也可能睡晚一點）。`);
+  }
+  if (hints?.firstStartMin != null) {
+    lines.push(`今天日程最早一項約 ${String(Math.floor(hints.firstStartMin / 60)).padStart(2, "0")}:${String(hints.firstStartMin % 60).padStart(2, "0")} 開始。`);
+  }
+  return lines;
+}
+
+// ── 依人設產生 ───────────────────────────────────────────────────────
+export async function generateCharRoutine(character: Character): Promise<CharRoutine> {
+  const slot = resolveBinding(loadBindingConfig(), character.id, "chat");
+  const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
+  if (!apiConfig) throw new Error("尚未繫結對話 API，請先在配置繫結中設定。");
+  const persona = [character.persona?.trim(), character.personality?.trim()].filter(Boolean).join("\n").slice(0, 3000);
+  if (!persona) throw new Error("角色還沒有設定內容，先填寫人設。");
+  const system = [
+    `你是角色檔案助手。請依角色「${character.name}」的人設，推斷 TA 平常的作息。`,
+    "這是「習慣」不是時刻表：給大概的睡起時間，並判斷規律程度。",
+    "每個角色都該不同：依職業、年齡、性格與生活型態決定，不要預設 12 點睡、6 點起、晨跑。夜班、夜貓子、早睡早起、學生、自由業都可能。",
+    "只輸出嚴格 JSON，不要說明、不要程式碼塊：",
+    '{"regularity":"steady|normal|messy","sleepStart":"HH:MM","sleepEnd":"HH:MM","busy":[{"label":"上班","start":"HH:MM","end":"HH:MM","days":[1,2,3,4,5]}]}',
+    "regularity：steady=很規律、normal=普通、messy=很亂（依人設）。days：0=週日…6=週六，每天都有就填空陣列。busy 最多 4 段，沒有固定忙碌時段就給空陣列。label 不超過 6 個字。",
+    `【角色設定】\n${persona}`,
+  ].join("\n");
+  const res = await simpleLLMCall(apiConfig, [
+    { role: "system", content: system },
+    { role: "user", content: `請為「${character.name}」產生作息 JSON。` },
+  ], { temperature: 0.8, max_tokens: 4096 });
+  if (res.error || !res.content) throw new Error(res.error || "模型沒有回應，請再試一次。");
+  const text = res.content.replace(/```[a-zA-Z]*/g, "").trim();
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  let parsed: unknown = null;
+  try {
+    parsed = start >= 0 && end > start ? JSON.parse(text.slice(start, end + 1)) : null;
+  } catch {
+    parsed = null;
+  }
+  const routine = normalizeCharRoutine(parsed);
+  if (!routine) throw new Error("產生的內容看不懂，請再試一次。");
+  return routine;
+}

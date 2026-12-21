@@ -26,15 +26,33 @@ export type RealWorldCharacter = {
   ancientHours: boolean;
 };
 
+/** 使用者作息：空字串＝沒設（維持原行為） */
+export type UserRhythmMode = "" | "regular" | "night" | "flexible";
+export type UserRhythm = { mode: UserRhythmMode; sleepAt: string; wakeAt: string };
+
 export type RealWorldSettings = {
   version: 1;
-  user: { city: string; virtualName: string; timeZone: string };
+  user: { city: string; virtualName: string; timeZone: string; rhythm: UserRhythm };
   weatherEnabled: boolean;
   holidaysEnabled: boolean;
   characters: Record<string, RealWorldCharacter>;
   migratedFromImported?: boolean;
   cwaAuthCode?: string;
 };
+
+const RHYTHM_MODES = new Set<string>(["regular", "night", "flexible"]);
+
+function hhmm(v: unknown): string {
+  const m = typeof v === "string" ? /^(\d{1,2}):(\d{2})$/.exec(v.trim()) : null;
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return "";
+  return `${m[1].padStart(2, "0")}:${m[2]}`;
+}
+
+export function normalizeUserRhythm(input: unknown): UserRhythm {
+  const r = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const mode = typeof r.mode === "string" && RHYTHM_MODES.has(r.mode) ? (r.mode as UserRhythmMode) : "";
+  return { mode, sleepAt: hhmm(r.sleepAt), wakeAt: hhmm(r.wakeAt) };
+}
 
 const VIEW_IDS = new Set<string>(WORLD_VIEWS.map(v => v.id));
 
@@ -49,7 +67,7 @@ export function defaultRealWorldCharacter(): RealWorldCharacter {
 export function defaultRealWorldSettings(): RealWorldSettings {
   return {
     version: 1,
-    user: { city: "", virtualName: "", timeZone: "" },
+    user: { city: "", virtualName: "", timeZone: "", rhythm: { mode: "", sleepAt: "", wakeAt: "" } },
     weatherEnabled: false,
     holidaysEnabled: false,
     characters: {},
@@ -62,7 +80,7 @@ export function normalizeRealWorldSettings(input: unknown): RealWorldSettings {
     if (!input || typeof input !== "object") return out;
     const raw = input as Record<string, unknown>;
     const u = (raw.user && typeof raw.user === "object" ? raw.user : {}) as Record<string, unknown>;
-    out.user = { city: str(u.city), virtualName: str(u.virtualName), timeZone: str(u.timeZone, 60) };
+    out.user = { city: str(u.city), virtualName: str(u.virtualName), timeZone: str(u.timeZone, 60), rhythm: normalizeUserRhythm(u.rhythm) };
     out.weatherEnabled = raw.weatherEnabled === true;
     out.holidaysEnabled = raw.holidaysEnabled === true;
     if (raw.migratedFromImported === true) out.migratedFromImported = true;
