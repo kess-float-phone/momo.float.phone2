@@ -21,7 +21,7 @@ import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { getCustomStickerExample, getCustomStickerNames } from "./custom-sticker-storage";
 import { previewMessagesForApi, sendLLMRequest, type ChatEngineError } from "./chat-engine";
-import { buildCalendarScheduleMarker, clearGeneratedWeekItems, cloneWeekPlanWithManualEdits, normalizeGeneratedScheduleItems, restoreCalendarWeekItems } from "./calendar-storage";
+import { buildCalendarScheduleMarker, clearGeneratedWeekItems, loadCalendarWeekPlan, cloneWeekPlanWithManualEdits, normalizeGeneratedScheduleItems, restoreCalendarWeekItems } from "./calendar-storage";
 import {
   formatIsoDate,
   getWeekDates,
@@ -62,7 +62,7 @@ function buildSyntheticUserCharacter(identity: UserIdentity | null): Character {
   };
 }
 
-function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[], onlyDate?: string): string {
+function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[], onlyDate?: string, yesterdayTitles: string[] = []): string {
   const scope = onlyDate
     ? [
         `請只為${ownerName}生成 ${onlyDate}（${getWeekdayLabel(onlyDate)}）這一天的日程安排，其他日期不要生成。`,
@@ -77,6 +77,12 @@ function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[],
     "每行一條，格式：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項。emoji 段填一個最貼合該事項的表情符號。",
     "作息時間不受限制（早起、夜跑、通宵都可以安排），但每一天最多 5 條日程，寧缺毋濫。",
     `若某條是你與使用者約好要見面的安排，請在事項開頭加上【${CALENDAR_MEETUP_LABEL}】；其他日程不要加。`,
+    ...(onlyDate
+      ? [
+          `每天的安排要有變化${yesterdayTitles.length > 0 ? `，不要重複昨天的事項（昨天：${yesterdayTitles.join("、")}）` : ""}；偶爾可以有一件小意外或臨時改變的安排。`,
+          "若使用者最近在聊天裡提過計畫或建議，你可以採納一部分，但由你自己決定，也可以婉拒或改變安排。",
+        ]
+      : []),
   ].join("\n");
 }
 
@@ -276,7 +282,17 @@ export async function generateWeeklyCalendarSchedule(
   try {
     const resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart);
     const weekDates = getWeekDates(weekStart);
-    const triggerInstruction = buildCalendarTriggerInstruction(resolved.ownerName, weekDates, onlyDate);
+    let yesterdayTitles: string[] = [];
+    if (onlyDate) {
+      const [y, m, d] = onlyDate.split("-").map(Number);
+      const prevDate = new Date(y, m - 1, d - 1);
+      const prev = formatIsoDate(prevDate);
+      yesterdayTitles = (loadCalendarWeekPlan(ownerType, ownerId, getWeekStartIso(prevDate))?.items ?? [])
+        .filter(item => item.date === prev)
+        .map(item => item.title.replace(/^[\[【][^\]】]*[\]】]\s*/, "").slice(0, 20))
+        .slice(0, 5);
+    }
+    const triggerInstruction = buildCalendarTriggerInstruction(resolved.ownerName, weekDates, onlyDate, yesterdayTitles);
 
     const messages: LLMMessage[] = [
       ...resolved.llmMessages,
