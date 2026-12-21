@@ -7857,3 +7857,8 @@ html.chat-active {
 .char-goals-add { flex-shrink: 0; min-height: 44px; padding: 0 16px; }
 .char-goals-suggest { min-height: 44px; width: 100%; }
 .char-goals-achieved-text { flex: 1; min-width: 0; font-size: calc(13.5px * var(--app-text-scale, 1)); color: var(--c-text-title); }
+
+/* 聊天資訊 → 他的錢包（版面沿用 .char-goals-*） */
+.char-wallet-label { flex-shrink: 0; font-size: calc(13.5px * var(--app-text-scale, 1)); color: var(--c-text); }
+.char-wallet-amount { flex-shrink: 0; min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; font-size: calc(13.5px * var(--app-text-scale, 1)); color: var(--c-text-title); }
+.char-wallet-amount.is-in { color: var(--c-icon-active); }

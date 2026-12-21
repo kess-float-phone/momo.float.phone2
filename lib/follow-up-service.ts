@@ -36,6 +36,7 @@ import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status
 import { isKnownStickerLabel } from "./sticker-data";
 import { loadCharacters } from "./character-storage";
 import { getPresence } from "./char-presence";
+import { recordCharMoneyAction } from "./char-wallet";
 import { bgSetInterval, bgSetTimeout } from "./bg-timer";
 import { dispatchChatMessageNotice } from "./chat-notification-events";
 import { settleShoppingPaymentRequest } from "./shopping-payment-request";
@@ -858,6 +859,8 @@ export function handleFollowUpMediaAction(
     } else {
         updateMessageMediaStatus(targetMsg.id, newStatus as "opened" | "received" | "declined");
     }
+    const walletSession = loadChatSessions().find(s => s.id === sessionId);
+    if (walletSession && !walletSession.isGroup) recordCharMoneyAction(walletSession.contactId, actionType, targetMsg.mediaData);
     pushChatMessage({
         sessionId,
         role: "system",
