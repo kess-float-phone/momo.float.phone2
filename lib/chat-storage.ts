@@ -367,6 +367,8 @@ export type ChatAppSettings = {
     /** 全域性聊天提示音配置（新訊息/傳送訊息/來電/致電/結束通話），在“全域性聊天資訊”裡設定 */
     globalChatSounds?: ChatSoundsConfig;
     floatingDockEnabled?: boolean; // 懸浮球貼邊半隱藏收攏模式（預設關）
+    /** 台灣繁中用語：提示詞加一句用台灣繁體與慣用語（預設開；沒存過＝開） */
+    taiwanPhrasing?: boolean;
     showTokenUsage?: boolean; // 本體角色回覆下方的模型名後面加顯示 token 數（預設關）；設定在「API 設定」的用量紀錄
 };
 
