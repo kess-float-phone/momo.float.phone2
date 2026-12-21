@@ -18,6 +18,7 @@ import { buildCharacterTimeContext, buildGroupTimeContext, type CharacterTimeCon
 import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request";
 import { buildGroupAdminBracketText } from "./group-admin";
 import { normalizeScriptForMatch } from "./simplified-normalizer";
+import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
 
 export type LLMMessageRole = "system" | "user" | "assistant" | "tool";
 export type LLMToolCallPayload = { id: string; name: string; args: Record<string, unknown>; thoughtSignature?: string };
@@ -102,6 +103,8 @@ export interface AssemblerInput {
     phoneSnapshotSummary?: string;
     phoneLastRefreshAt?: string;
     characterRelations?: string;          // formatted world-group relationship marker
+    /** 已自行注入本體身分說明（或此次並非以角色身分發言，例如 NPC）時設 true，避免重複。 */
+    skipAiSelfBlock?: boolean;
     dwellingContext?: string;               // formatted dwelling layout snapshot for cross-app reference
     dwellingRoom?: string;
     dwellingFurniture?: string;
@@ -619,7 +622,10 @@ const TRADITIONAL_OUTPUT_INSTRUCTION =
  */
 export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
     const { character, history, preset, worldBooks, regexes, userIdentity, userName = "User",
-        longTermMemories, coreMemories, scheduleSummary } = input;
+        longTermMemories, coreMemories } = input;
+    // 本體模式（現實世界設定）：他是 AI 本人，沒有自己的時區與日程。
+    const aiSelf = !input.skipAiSelfBlock && isAiSelfCharacter(character.id);
+    const scheduleSummary = aiSelf ? "" : input.scheduleSummary;
     const appId = input.appId ?? "chat";
     const filterEnabled = input.featureFilterEnabled !== false;
     const followUpCount = input.followUpCount ?? 0;
@@ -642,7 +648,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         marker: "TraditionalOutput",
     });
     const timeAware = resolveTimeAware(input.timeAware);
-    const promptTimeContext = input.timeContext ?? buildCharacterTimeContext(character.timeZone);
+    const promptTimeContext = input.timeContext ?? buildCharacterTimeContext(aiSelf ? undefined : character.timeZone);
     const promptTimestampOptions = input.promptTimestampOptions
         ?? getPromptTimestampOptionsForTimeContext(promptTimeContext);
 
@@ -690,7 +696,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         engine.musicLocal = input.musicLocal ?? "";
         engine.musicCloud = input.musicCloud ?? "";
         engine.musicOnlineHint = input.musicOnlineHint ?? "";
-        engine.currentSchedule = input.currentSchedule ?? "";
+        engine.currentSchedule = aiSelf ? "" : (input.currentSchedule ?? "");
         engine.vnScenes = input.vnScenes ?? "";
         engine.vnSprites = input.vnSprites ?? "";
         engine.vnBeats = input.vnBeats ?? "";
@@ -1063,6 +1069,16 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
                     fromHistory: true,
                 });
             }
+        });
+    }
+
+    if (aiSelf) {
+        blocks.push({
+            text: `### 本體\n${buildAiSelfIdentityLines(resolveAiSelfModelName(character.id), resolvedUserName).map(l => `- ${l}`).join("\n")}`,
+            role: "system",
+            depth: 0,
+            order: 5,
+            marker: "AiSelfIdentity",
         });
     }
 

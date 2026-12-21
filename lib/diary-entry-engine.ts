@@ -77,6 +77,7 @@ async function resolveDiaryEntryGeneration(
     recentBlocks: prepared.recentBlocks,
     unifiedRecentItems: prepared.unifiedRecentItems,
     diaryEntryContext: formatDiaryEntryContext(entries),
+    skipAiSelfBlock: true,
   });
 
   if (isAiSelfCharacter(character.id)) {

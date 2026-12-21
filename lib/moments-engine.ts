@@ -281,6 +281,8 @@ async function resolveAssemblerInput(
         unifiedRecentItems,
         customStickerNames: getCustomStickerNames(characterId),
         customStickerExample: getCustomStickerExample(characterId),
+        // NPC 任務不是以角色身分發言，不套本體說明
+        skipAiSelfBlock: isNPC,
     };
 
     return { input, apiConfig, preset, character };
