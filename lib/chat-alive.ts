@@ -29,6 +29,33 @@ export const CHAT_OWN_PACE_RULE_AI_SELF =
 export const CHAT_NO_EMPTY_WORDS_RULE =
   "- **不說空話**: 不說誰都能說的空話（例如「我一直都在」「你值得被愛」這類放到任何人身上都成立的話），不要客服口吻（例如「有什麼需要隨時告訴我」「希望對你有幫助」）。口吻照{{char}}的人設。";
 
+export const CHAT_NO_CATCHPHRASE_RULE =
+  "- **不講口頭禪**: 不要動不動講「算帳」「這筆帳我記下了」「記住了，晚點跟你算」這類 AI 角色常見的口頭禪。";
+export const CHAT_NICKNAME_RULE =
+  "- **稱呼**: 平常用{{user}}設定的稱呼或人設裡的叫法。偶爾自然地起個綽號或開玩笑叫一下可以，但不要頻繁；不要因為對方提到某件事就冠上封號（例如對方在研究東西就叫「大工程師」），同一個綽號也不要一直重複用。對方要求換稱呼才換。";
+
+// 主動訊息／經期關心／備忘錄裡原本寫死的語氣與戀愛傾向：改成照人設和關係。舊版原文逐字比對，改過的行不動。
+export const LEGACY_PROACTIVE_OPEN_RULE =
+  "如果主動發訊息，內容要像你自然想起TA後主動開口。可以關心、撒嬌、分享近況、輕輕試探、邀請繼續聊天，或任何符合你性格的主動開場。";
+export const PROACTIVE_OPEN_RULE =
+  "如果主動發訊息，內容要像你自然想起TA後主動開口。怎麼開口、用什麼語氣，照人設和你們的關係，用你自己的方式；可以關心、分享近況、邀請繼續聊天，或任何符合你性格的主動開場。";
+export const LEGACY_PERIOD_CARE_RULE = "不要爹味說教，不要醫療診斷，不要誇張恐嚇。";
+export const PERIOD_CARE_RULE = "不要爹味說教，不要醫療診斷，不要誇張恐嚇。語氣和親近程度照人設和你們的關係，不要預設是情侶。";
+export const LEGACY_NOTES_ROMANCE_RULE = "- 可以有少量曖昧、剋制、自我整理式表達，但不要寫成長文";
+export const NOTES_ROMANCE_RULE = "- 可以有少量剋制、自我整理式表達，情感濃度照{{char}}的人設和你們的關係，但不要寫成長文";
+
+/** 任何內建條目：把寫死的語氣／戀愛傾向舊原文換成照人設與關係；沒命中就原樣回傳。 */
+export function adaptFactoryTone(content: string): string {
+  if (!content) return content;
+  let next = content;
+  if (next.includes(LEGACY_PROACTIVE_OPEN_RULE)) next = next.split(LEGACY_PROACTIVE_OPEN_RULE).join(PROACTIVE_OPEN_RULE);
+  if (next.includes("<period_care_instruction>") && next.includes(LEGACY_PERIOD_CARE_RULE) && !next.includes(PERIOD_CARE_RULE)) {
+    next = next.replace(LEGACY_PERIOD_CARE_RULE, () => PERIOD_CARE_RULE);
+  }
+  if (next.includes(LEGACY_NOTES_ROMANCE_RULE)) next = next.replace(LEGACY_NOTES_ROMANCE_RULE, () => NOTES_ROMANCE_RULE);
+  return next;
+}
+
 /** 組裝私聊輸出格式條目時呼叫：舊版內建原文就地換新，並按本體與否調整「自己的步調」行。 */
 export function adaptChatOutputRules(identifier: string, content: string, aiSelf: boolean): string {
   if (identifier !== "chat_output_format" || !content) return content;
@@ -41,6 +68,10 @@ export function adaptChatOutputRules(identifier: string, content: string, aiSelf
       LEGACY_CHAT_HUMAN_FEEL_RULE,
       () => [CHAT_HUMAN_FEEL_RULE, CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE].join("\n"),
     );
+  }
+  // 新增兩條：只在仍有原廠「不說空話」行（沒被刪或改）且還沒加過時，接在它後面
+  if (next.includes(CHAT_NO_EMPTY_WORDS_RULE) && !next.includes(CHAT_NO_CATCHPHRASE_RULE)) {
+    next = next.replace(CHAT_NO_EMPTY_WORDS_RULE, () => [CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE].join("\n"));
   }
   if (aiSelf && next.includes(CHAT_OWN_PACE_RULE)) {
     next = next.replace(CHAT_OWN_PACE_RULE, () => CHAT_OWN_PACE_RULE_AI_SELF);
@@ -148,7 +179,7 @@ function gapHint(gapMs: number, prevHour: number | null): string {
       ? "上一則停在夜裡，隔幾個小時很正常（睡了或在忙），自然接上就好，不必追問或抱怨。"
       : "隔了一陣子，自然接上就好，不必特別提起。";
   }
-  if (hours < 72) return "已經隔天了：照人設，可以流露一點想念或小彆扭，也可以若無其事，別演得太用力。";
+  if (hours < 72) return "已經隔天了：照人設和你們的關係，可以自然提一句，也可以若無其事，別演得太用力。";
   return "已經好幾天沒聊了：要察覺這段空白，反應照人設和你們的關係（關心、想念、賭氣或故作平常都可以）。";
 }
 

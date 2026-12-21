@@ -6,7 +6,7 @@ import { loadCharacters } from "./character-storage";
 import { loadChatSessions, loadChatMessages, createOrGetSession, pushChatMessage, getChatMessagePreview } from "./chat-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import { isAiSelfCharacter } from "./real-world/prompt";
-import { loadRealWorldSettings } from "./real-world/types";
+import { getMeetMode } from "./real-world/relationship";
 import { formatZonedPromptTimestamp, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getMostRecentCharacterId } from "./recent-character";
 import { localDateString } from "./future-letters";
@@ -45,9 +45,16 @@ export type FloatInvite = {
   online?: boolean;
 };
 
-/** 世界觀是遠距離時只約線上的事；本體不約（canInvite 已擋）。 */
-function isLongDistance(characterId: string): boolean {
-  return loadRealWorldSettings().characters[characterId]?.worldView === "same_far";
+/** 偶爾能見時，實體邀約的機率 */
+export const INVITE_IN_PERSON_CHANCE_SOMETIMES = 0.2;
+
+/** 依「能不能見面」決定這次邀約型態：實體、線上，或由特殊描述讓模型自己決定。本體不約（canInvite 已擋）。 */
+function pickInviteKind(characterId: string): { kind: "inperson" | "online" | "special"; note: string } {
+  const m = getMeetMode(characterId);
+  if (m.mode === "no") return { kind: "online", note: "" };
+  if (m.mode === "sometimes") return { kind: Math.random() < INVITE_IN_PERSON_CHANCE_SOMETIMES ? "inperson" : "online", note: "" };
+  if (m.mode === "special" && m.note) return { kind: "special", note: m.note };
+  return { kind: "inperson", note: "" };
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -112,7 +119,7 @@ function pad(n: number): string {
 export function parseInviteOutput(
   text: string,
   now: Date = new Date(),
-): { place: string; date: string; time: string; message: string } | null {
+): { place: string; date: string; time: string; message: string; online?: boolean } | null {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
@@ -144,7 +151,7 @@ export function parseInviteOutput(
     if (hh > 23 || mm > 59) return null;
     time = `${pad(hh)}:${pad(mm)}`;
   }
-  return { place, date: `${m[1]}-${m[2]}-${m[3]}`, time, message };
+  return { place, date: `${m[1]}-${m[2]}-${m[3]}`, time, message, ...(o.online === true ? { online: true } : {}) };
 }
 
 function characterHour(characterId: string, now: Date): number {
@@ -178,7 +185,7 @@ export function acceptFloatInvite(id: string): boolean {
       startTime: invite.time,
       endTime,
       location: invite.place,
-      title: invite.online ? "線上約會" : "和你出門",
+      title: invite.online ? "線上相約" : "和你出門",
       source: "manual",
       kind: "meetup",
     });
@@ -219,9 +226,12 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
     .join("\n");
 
   const today = localDateString(now);
-  const online = isLongDistance(characterId);
-  const ask = online
-    ? `你和${userName}分隔兩地，沒辦法實體見面。你想主動約${userName}一起做一件線上的事（例如視訊吃飯、同時看同一部電影、一起熬夜讀書）。今天是 ${today}。挑一個明天起 7 天內的日子，place 寫要一起做的事（${INVITE_PLACE_MAX} 字內），並用你自己的口吻說一句邀約的話（${INVITE_MESSAGE_MAX} 字內，繁體中文台灣用語）。不要提到見面、出門或去對方那裡。`
+  const pick = pickInviteKind(characterId);
+  const specialAsk = `你和${userName}只能用特殊的方式見面：${pick.note}。你想主動約${userName}，邀約的內容與地點要符合這個設定；若這次約的是線上或遠端的事（視訊、一起看影片、寫信等），JSON 多加 "online":true。今天是 ${today}。挑一個明天起 7 天內的日子，place 寫地點或要一起做的事（${INVITE_PLACE_MAX} 字內），並用你自己的口吻說一句邀約的話（${INVITE_MESSAGE_MAX} 字內，繁體中文台灣用語）。`;
+  const ask = pick.kind === "special"
+    ? specialAsk
+    : pick.kind === "online"
+    ? `你和${userName}沒辦法實體見面。你想主動約${userName}一起做一件線上的事（例如視訊吃飯、一起看同一部影片、同時看同一部電影、一起熬夜讀書、寫一封信）。今天是 ${today}。挑一個明天起 7 天內的日子，place 寫要一起做的事（${INVITE_PLACE_MAX} 字內），並用你自己的口吻說一句邀約的話（${INVITE_MESSAGE_MAX} 字內，繁體中文台灣用語）。不要提到見面、出門或去對方那裡。`
     : `你想主動約${userName}出門走走。今天是 ${today}。挑一個明天起 7 天內的日子與一個具體地點（${INVITE_PLACE_MAX} 字內），並用你自己的口吻說一句邀約的話（${INVITE_MESSAGE_MAX} 字內，繁體中文台灣用語）。`;
   const system = [
     `你是「${character.name}」。`,
@@ -241,6 +251,7 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
   );
   const parsed = result.content ? parseInviteOutput(result.content, now) : null;
   if (!parsed) return false;
+  const online = pick.kind === "online" || (pick.kind === "special" && parsed.online === true);
 
   const invite: FloatInvite = {
     id: `inv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,

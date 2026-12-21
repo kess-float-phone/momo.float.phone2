@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PageShell } from "@/components/ui/page-shell";
 import { Toggle } from "@/components/ui/form";
 import { loadCharacters, saveCharacters } from "@/lib/character-storage";
+import { MEET_OPTIONS, RELATION_OPTIONS, defaultMeetModeForView } from "@/lib/real-world/relationship";
 import { getMostRecentCharacterId } from "@/lib/recent-character";
 import { consumeCharacterDeepLink } from "@/lib/character-deeplink";
 import {
@@ -183,6 +184,51 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
                   <span className="rw-view-desc">{v.desc}</span>
                 </button>
               ))}
+            </div>
+          </div>
+          <div className="rw-card">
+            <h3 className="rw-title">能不能見面</h3>
+            {cfg.worldView === "ai_self" ? (
+              <p className="rw-hint">本體只能透過手機相處，不能見面</p>
+            ) : (
+              <>
+                {!cfg.meetMode && (cfg.worldView === "parallel" || cfg.worldView === "aware_fiction") && (
+                  <p className="rw-hint">還沒選：目前當作可以見面，請選一個</p>
+                )}
+                <div className="rw-views">
+                  {MEET_OPTIONS.map(o => {
+                    const on = (cfg.meetMode || defaultMeetModeForView(cfg.worldView)) === o.id && (cfg.meetMode !== "" || cfg.worldView !== "parallel" && cfg.worldView !== "aware_fiction");
+                    return (
+                      <button key={o.id} type="button" className="rw-view" aria-pressed={on} onClick={() => updateChar(openChar.id, { meetMode: o.id })}>
+                        <span className="rw-view-name">{o.label}</span>
+                        <span className="rw-view-desc">{o.desc}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {cfg.meetMode === "special" && (
+                  <div className="rw-field">
+                    <input className="rw-input" value={cfg.meetNote} maxLength={100} placeholder="例：只能在夢裡見面" onChange={e => updateChar(openChar.id, { meetNote: e.target.value })} />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          <div className="rw-card">
+            <h3 className="rw-title">你們的關係</h3>
+            <div className="rw-views">
+              {RELATION_OPTIONS.map(label => {
+                const on = cfg.relations.includes(label);
+                return (
+                  <button key={label} type="button" className="rw-view" aria-pressed={on} onClick={() => updateChar(openChar.id, { relations: on ? cfg.relations.filter(l => l !== label) : [...cfg.relations, label] })}>
+                    <span className="rw-view-name">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="rw-field">
+              <input className="rw-input" value={cfg.relationNote} maxLength={200} placeholder="補充描述（選填），例：從小一起長大的鄰居" onChange={e => updateChar(openChar.id, { relationNote: e.target.value })} />
+              <p className="rw-hint">沒填就照角色卡，不會預設是情侶</p>
             </div>
           </div>
           {(cfg.worldView === "parallel" || cfg.worldView === "aware_fiction") && (
