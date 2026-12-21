@@ -58,11 +58,13 @@ import {
   switchCharacterVersion,
   type CharacterVersion,
 } from "@/lib/character-version-storage";
-import { notifyMascotPageContext } from "@/lib/mascot-events";
+import { mascotNavigate, notifyMascotPageContext } from "@/lib/mascot-events";
+import { setCharacterDeepLink } from "@/lib/character-deeplink";
 import { kvGet, kvSet } from "@/lib/kv-db";
 import { normalizeTimeZone } from "@/lib/character-time";
 import { removeCharacterChatReferences } from "@/lib/character-chat-cleanup";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
+import { addChatContact, createOrGetSession, loadChatContacts } from "@/lib/chat-storage";
 
 type ViewType = "list" | "detail";
 
@@ -209,6 +211,15 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
   const [transition, setTransition] = useState<TransitionState | null>(null);
   const [pendingPlacementChar, setPendingPlacementChar] = useState<Character | null>(null);
   const [pendingPolaroidStyle, setPendingPolaroidStyle] = useState<number>(0);
+  // 新角色放好後提示「開始聊天」
+  const [startChatChar, setStartChatChar] = useState<Character | null>(null);
+
+  function startChatWith(char: Character) {
+    if (!loadChatContacts().some(c => c.characterId === char.id)) addChatContact(char.id);
+    const session = createOrGetSession(char.id);
+    setStartChatChar(null);
+    window.dispatchEvent(new CustomEvent("open-app", { detail: { appId: "chat", sessionId: session.id } }));
+  }
 
   // ── 世界卷宗：分組資料 + 當前開啟的卷宗（持久記憶） ──
   const [worldGroups, setWorldGroups] = useState<CharacterWorldGroup[]>(() => loadCharacterWorldGroups());
@@ -289,6 +300,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
             onStartCharPlacement={(char: Character) => setPendingPlacementChar(char)}
             onPlacementDone={(placed: Character) => {
               setPendingPlacementChar(null);
+              setStartChatChar(placed);
               // 新建/匯入的角色放進當前開啟的卷宗（normalize 預設丟進預設世界）
               if (safeWorldId !== DEFAULT_CHARACTER_WORLD_ID) {
                 moveCharacterToWorld(placed.id, safeWorldId);
@@ -375,7 +387,33 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
               }
             }}
             onNotice={onNotice}
+            onOpenRelated={(target) => {
+              if (!view.id) return;
+              if (target === "chatinfo") {
+                const found = characters.find(c => c.id === view.id);
+                if (found) startChatWith(found);
+              } else if (target === "worldbook") {
+                mascotNavigate("settings", "worldbook");
+              } else if (target === "binding") {
+                setCharacterDeepLink("binding", view.id);
+                mascotNavigate("settings", "binding");
+              } else {
+                setCharacterDeepLink("realworld", view.id);
+                mascotNavigate("realworld");
+              }
+            }}
           />
+        )}
+
+        {startChatChar && view.type === "list" && (
+          <div
+            className="absolute bottom-5 left-4 right-4 z-[60] flex items-center gap-3 rounded-2xl border border-[var(--c-panel-border)] bg-[var(--c-panel)] px-4 py-3"
+            role="status"
+          >
+            <span className="ts-14 flex-1 truncate text-[var(--c-text-title)]">已建立「{startChatChar.name || "新角色"}」</span>
+            <button type="button" className="ts-12 text-[var(--c-icon)]" onClick={() => setStartChatChar(null)}>稍後</button>
+            <button type="button" className="ts-14 font-semibold text-[var(--c-icon-active)]" onClick={() => startChatWith(startChatChar)}>開始聊天</button>
+          </div>
         )}
       </div>
 
@@ -1942,8 +1980,10 @@ function CharArchiveView({
   onExportJson,
   onExportPng,
   onNotice = () => { },
+  onOpenRelated,
   dummy,
 }: {
+  onOpenRelated?: (target: "realworld" | "binding" | "chatinfo" | "worldbook") => void;
   char: Character;
   isEditing?: boolean;
   isExisting?: boolean;
@@ -2634,6 +2674,24 @@ function CharArchiveView({
           )}
 
         </div>
+
+        {!dummy && !isEditing && isExisting && onOpenRelated && (
+          <div className="px-4 pb-3">
+            <div className="ts-12 mb-2 text-[var(--c-icon)]">相關設定</div>
+            <div className="flex flex-wrap gap-2">
+              {([
+                ["realworld", "現實世界"],
+                ["binding", "API 套用規則"],
+                ["chatinfo", "聊天資訊"],
+                ["worldbook", "世界書"],
+              ] as const).map(([target, label]) => (
+                <button key={target} type="button" className="char-archive-btn" style={{ flex: "1 1 40%" }} onClick={() => onOpenRelated(target)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="char-archive-actions">
           {!dummy && confirmDelete ? (

@@ -115,6 +115,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "float_ai_self_models_v1",
           "float_ai_self_profile_v1",
           "float_tone_samples_v1",
+          "float_onboarding_dismissed_v1",
           "ai_phone_media_maintenance_config_v1",
           // 以下原本落在「快取與未分類」：輕量匯出帶不到、「清理快取」會刪掉。
           // 搬到這裡後舊備份照樣能還原（還原依備份檔內的鍵寫回，不看目前歸屬）。

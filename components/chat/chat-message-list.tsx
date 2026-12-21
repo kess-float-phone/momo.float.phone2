@@ -23,6 +23,7 @@ import {
 } from "@/lib/chat-session-merge";
 import { kvSet } from "@/lib/kv-db";
 import { ChatFallbackAvatar } from "./chat-fallback-avatar";
+import { OnboardingChecklist } from "./onboarding-checklist";
 import {
     getMascotLastPreview,
     getMascotChatSnapshot,
@@ -285,6 +286,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                     ))}
                 </div>
                 <div className="px-5 pt-2 flex flex-col">
+                    <OnboardingChecklist onOpenSession={onSelectSession} />
                     {(() => {
                             const contactIds = new Set(loadChatContacts().map(c => c.characterId));
                             const allChars = loadCharacters();
