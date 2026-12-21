@@ -296,3 +296,25 @@ export function buildNowBlock(input: NowBlockInput): string {
   lines.push("時間只是背景，不用每次都提。");
   return `### 此刻\n${lines.map(l => `- ${l}`).join("\n")}`;
 }
+
+// ── Part D：改過的聊天預設補新規則（使用者自己按才加，不覆蓋原本內容） ─────────
+const NEW_CHAT_RULES = [CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE];
+
+/** 這段私聊輸出格式（組裝時換新之後）還缺哪幾條新版規則；有舊版原文的會自動換新，不算缺。 */
+export function missingChatRules(content: string): string[] {
+  if (!content) return [];
+  const adapted = adaptChatOutputRules("chat_output_format", content, false);
+  return NEW_CHAT_RULES.filter(rule => {
+    const head = rule.slice(0, rule.indexOf(":") + 1); // 「- **不說空話**:」這種標題相同就算已經有（使用者可能改過內文）
+    return !adapted.includes(head);
+  });
+}
+
+/** 把缺的規則接在原本內容後面（有 </chat_output_format> 就放在它前面）。 */
+export function appendChatRules(content: string, rules: string[]): string {
+  if (!rules.length) return content;
+  const block = rules.join("\n");
+  const close = "</chat_output_format>";
+  const idx = content.lastIndexOf(close);
+  return idx >= 0 ? `${content.slice(0, idx).replace(/\s*$/, "")}\n${block}\n${content.slice(idx)}` : `${content.replace(/\s*$/, "")}\n${block}`;
+}
