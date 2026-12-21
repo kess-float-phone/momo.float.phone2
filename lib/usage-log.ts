@@ -63,6 +63,29 @@ export function pushUsageLog(entry: UsageLogEntry): void {
     } catch { /* 日誌失敗不影響主流程 */ }
 }
 
+// ── 最近一次送出的拆分（人設／記憶／聊天紀錄／世界書各約多少 token）──
+// 在私聊組好提示詞時寫一份，只留最新一筆（KV 鍵 float_prompt_split_v1，快取，不進備份）。
+
+export type PromptSplit = { t: number; c?: string; persona: number; memory: number; history: number; worldBook: number; other: number };
+export const PROMPT_SPLIT_KEY = "float_prompt_split_v1";
+
+export function savePromptSplit(split: PromptSplit): void {
+    try {
+        kvSet(PROMPT_SPLIT_KEY, JSON.stringify(split));
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(USAGE_LOG_UPDATED_EVENT));
+    } catch { /* 日誌失敗不影響主流程 */ }
+}
+
+export function loadPromptSplit(): PromptSplit | null {
+    try {
+        const raw = typeof window !== "undefined" ? kvGet(PROMPT_SPLIT_KEY) : null;
+        const parsed = raw ? JSON.parse(raw) as PromptSplit : null;
+        return parsed && typeof parsed.t === "number" ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
 // ── 回應資訊擷取 ──────────────────────────────────────────
 
 function num(value: unknown): number | undefined {

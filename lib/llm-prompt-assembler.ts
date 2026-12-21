@@ -1,6 +1,7 @@
 // lib/llm-prompt-assembler.ts
 
 import { Character } from "./character-types";
+import { estimateTokens } from "./token-counter";
 import { ChatMessage } from "./chat-storage";
 import type { StateValue } from "./chat-storage";
 import { PresetConfig, Prompt, PromptOrderEntry, WorldBookConfig, RegexConfig, WorldBookEntry } from "./settings-types";
@@ -402,6 +403,22 @@ function toXmlTag(identifier: string): string {
     let tag = identifier.replace(/[^a-zA-Z0-9_\-]/g, "_");
     if (!/^[a-zA-Z]/.test(tag)) tag = "x_" + tag;
     return tag;
+}
+
+// ── 最近一次組裝的分類估算（用量紀錄顯示「人設／記憶／聊天紀錄／世界書」各約多少 token）──
+export type PromptBreakdown = { persona: number; memory: number; history: number; worldBook: number; other: number };
+let lastAssemblyBreakdown: PromptBreakdown | null = null;
+/** 取最近一次 assemblePromptPayload 的分類估算（只在組裝當下計算，不重掃）。 */
+export function getLastAssemblyBreakdown(): PromptBreakdown | null {
+    return lastAssemblyBreakdown;
+}
+function breakdownCategory(b: PromptBlock): keyof PromptBreakdown {
+    const m = b.marker || "";
+    if (b.fromHistory || m.startsWith("History") || m.startsWith("shortTermMemory") || m.startsWith("ShortTerm Event")) return "history";
+    if (m === "charDescription" || m === "charPersonality") return "persona";
+    if (m === "memoryCore" || m === "memoryLongTerm") return "memory";
+    if (m === "worldInfoBefore" || m === "worldInfoAfter" || m.startsWith("WB")) return "worldBook";
+    return "other";
 }
 
 function wrapXml(tag: string, content: string): string {
@@ -1100,11 +1117,13 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
     // --- Aggregate into final LLM messages ---
     // 走預設時只合並相鄰的歷史訊息：預設條目本來就靠 role 交替表達結構，不能合。
     const finalPayload: LLMMessage[] = [];
+    const breakdown: PromptBreakdown = { persona: 0, memory: 0, history: 0, worldBook: 0, other: 0 };
     blocks.forEach(b => {
         const inputCtx: RegexContext = b.fromHistory
             ? { depth: b.depth, activeTags, history: true }
             : { activeTags };
         const processedText = b.role === "tool" ? b.text : applyInputRegex(b.text, regexes, inputCtx);
+        breakdown[breakdownCategory(b)] += estimateTokens(processedText || "");
         const carriesNativeToolData = b.role === "tool" || Boolean(b.toolCalls?.length);
 
         const canMerge = preset
@@ -1177,6 +1196,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         }
     }
 
+    lastAssemblyBreakdown = breakdown;
     return finalPayload;
 }
 

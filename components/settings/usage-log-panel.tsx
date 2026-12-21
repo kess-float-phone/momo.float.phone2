@@ -5,7 +5,7 @@ import { AlertCircle } from "lucide-react";
 import { Toggle } from "@/components/ui/form";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { loadChatAppSettings, saveChatAppSettings } from "@/lib/chat-storage";
-import { clearUsageLog, getUsageLog, USAGE_LOG_UPDATED_EVENT, type UsageLogEntry } from "@/lib/usage-log";
+import { clearUsageLog, getUsageLog, loadPromptSplit, USAGE_LOG_UPDATED_EVENT, type PromptSplit, type UsageLogEntry } from "@/lib/usage-log";
 
 function formatTime(t: number): string {
     return new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
@@ -28,7 +28,12 @@ export function UsageLogPanel() {
     const [showTokens, setShowTokens] = useState(false);
     const [confirmClear, setConfirmClear] = useState(false);
 
-    const refresh = useCallback(() => setEntries([...getUsageLog()].reverse()), []);
+    const [split, setSplit] = useState<PromptSplit | null>(null);
+
+    const refresh = useCallback(() => {
+        setEntries([...getUsageLog()].reverse());
+        setSplit(loadPromptSplit());
+    }, []);
 
     useEffect(() => {
         refresh();
@@ -54,6 +59,15 @@ export function UsageLogPanel() {
                 </span>
                 <Toggle checked={showTokens} onChange={updateShowTokens} />
             </div>
+
+            {split && (
+                <div className="usage-prompt-split flex min-w-0 flex-col gap-[2px]">
+                    <span className="menu-label font-medium">最近一次送出的內容（約略 token）</span>
+                    <span className="menu-desc break-all">
+                        {formatTime(split.t)}　{split.c || "未命名"}：人設 {split.persona}・記憶 {split.memory}・聊天紀錄 {split.history}・世界書 {split.worldBook}・其他 {split.other}
+                    </span>
+                </div>
+            )}
 
             {entries.length === 0 ? (
                 <span className="menu-desc">還沒有紀錄</span>
