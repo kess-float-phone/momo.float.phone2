@@ -942,6 +942,20 @@ export function filterTimelineByAllowedSources(
  * For history-style appIds, the current feature's block has empty content because
  * the actual content is the history turns (wrapped by the assembler).
  */
+/** 世界書觸發用：時間線裡最近 `count` 筆「其他 App」事件（目前對話本身由歷史訊息負責）。 */
+export function buildWbCrossAppContext(timeline: NativeTimelineEntry[], appId: string, count = 2): string {
+    // 私聊：略過私聊本身（歷史訊息已涵蓋）；群聊：略過群聊本身
+    const isOwnConversation = (e: NativeTimelineEntry) =>
+        e.sourceApp === "chat"
+        && ((appId === "chat" && e.sourceDetail !== "group")
+            || (appId === "group_chat" && e.sourceDetail === "group"));
+    return timeline
+        .filter(e => !isOwnConversation(e))
+        .slice(-count)
+        .map(e => e.content)
+        .join("\n");
+}
+
 export function prepareShortTermContext(
     characterId: string,
     appId: string,
@@ -961,6 +975,8 @@ export function prepareShortTermContext(
     recentBlocks: RecentBlock[];
     truncatedHistory: ChatMessage[];
     wbActivationContext: string;
+    /** 其他 App 最近一兩筆事件，只給世界書觸發掃描用。 */
+    wbCrossAppContext: string;
     unifiedRecentItems: UnifiedRecentItem[];
 } {
     const timeAware = resolvePromptTimeAware(options?.timeAware);
@@ -985,6 +1001,7 @@ export function prepareShortTermContext(
 
     // Activation context: full timeline for keyword matching (not truncated)
     const wbActivationContext = timeline.slice(-10).map(e => e.content).join("\n");
+    const wbCrossAppContext = buildWbCrossAppContext(timeline, appId);
     const budget = memConfig.shortTermTokenBudget;
     const currentTag = getFeatureTag(appId);
     const history = options?.history ?? [];
@@ -1210,7 +1227,7 @@ export function prepareShortTermContext(
         });
     }
 
-    return { recentBlocks, truncatedHistory, wbActivationContext, unifiedRecentItems };
+    return { recentBlocks, truncatedHistory, wbActivationContext, wbCrossAppContext, unifiedRecentItems };
 }
 
 function buildNativeTimelineKey(entry: NativeTimelineEntry): string {
@@ -1231,6 +1248,7 @@ export function prepareGroupShortTermContext(
 ): {
     truncatedHistory: ChatMessage[];
     wbActivationContext: string;
+    wbCrossAppContext: string;
     unifiedRecentItems: UnifiedRecentItem[];
 } {
     const uniqueCharacterIds = [...new Set(characterIds)];
@@ -1262,6 +1280,7 @@ export function prepareGroupShortTermContext(
         ...history.filter(msg => msg.mediaType !== "tool_notice").map(msg => ({ timestamp: msg.createdAt, content: msg.content })),
     ].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
     const wbActivationContext = activationPool.slice(-10).map(item => item.content).join("\n");
+    const wbCrossAppContext = buildWbCrossAppContext(timeline, "group_chat");
 
     const budget = memConfig.shortTermTokenBudget;
 
@@ -1449,7 +1468,7 @@ export function prepareGroupShortTermContext(
         });
     }
 
-    return { truncatedHistory, wbActivationContext, unifiedRecentItems };
+    return { truncatedHistory, wbActivationContext, wbCrossAppContext, unifiedRecentItems };
 }
 
 /**

@@ -41,6 +41,7 @@ import {
 } from "./settings-db";
 import { kvGet, kvSet, kvRemove, registerKvMigration } from "./kv-db";
 import { isGenerationParameterKey } from "./generation-parameters";
+import { convertSillyTavernWorldBook } from "./sillytavern-worldbook";
 import { getActiveImageGenerationBindingId, getImageGenerationBindingOptions } from "./image-generation-binding";
 
 // --- Unsupported import format detection ---
@@ -460,14 +461,18 @@ function parseWorldBookEntry(e: any): WorldBookEntry {
     };
 }
 
-export function parseWorldBookFromJson(text: string): WorldBookConfig | null {
+export function parseWorldBookFromJson(text: string, fallbackName?: string): WorldBookConfig | null {
     try {
         const obj = JSON.parse(text);
         if (!obj || typeof obj !== "object") return null;
 
+        // 酒館（SillyTavern）世界書：依形狀自動辨識並轉換
+        const st = convertSillyTavernWorldBook(obj, fallbackName || "匯入的世界書", createWorldBook, () => generateId("wb-entry"));
+        if (st) return st;
+
         if (isUnsupportedWorldBookFormat(obj)) throw new Error(UNSUPPORTED_IMPORT_FORMAT);
 
-        const wb = createWorldBook(obj.name || "匯入的世界書");
+        const wb = createWorldBook(obj.name || fallbackName || "匯入的世界書");
         if (Array.isArray(obj.entries)) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const parsedEntries = obj.entries.map((e: any) => parseWorldBookEntry(e));

@@ -315,7 +315,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                 batchUi.setProgress({ done: i + 1, total: files.length });
                 await yieldToUi();
                 try {
-                    const parsed = parseWorldBookFromJson(await file.text());
+                    const parsed = parseWorldBookFromJson(await file.text(), file.name.replace(/\.json$/i, ""));
                     if (!parsed) {
                         rows.push({ file: file.name, outcome: "fail", reason: "格式不正確" });
                         continue;
@@ -543,7 +543,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                             </div>
                             <span className="menu-label font-semibold">沒有世界書</span>
                             <span className="menu-desc text-center max-w-[240px] !mt-0">
-                                世界書用於為 AI 提供長期記憶和背景知識，當觸發特定詞彙時自動插入設定。
+                                世界書用於為 AI 提供長期記憶和背景知識，當觸發特定詞彙時自動插入設定。也支援匯入 SillyTavern 世界書。
                             </span>
                             <button onClick={addBook} className="ui-btn ui-btn-primary mt-2">
                                 <Plus size={16} /> 新建世界書

@@ -399,6 +399,7 @@ async function buildGroupChatPromptMessages(
     const {
         truncatedHistory: truncatedAnnotatedHistory,
         wbActivationContext,
+        wbCrossAppContext,
         unifiedRecentItems,
     } = prepareGroupShortTermContext(participantIds, annotatedHistory, {
         userName,
@@ -476,7 +477,7 @@ async function buildGroupChatPromptMessages(
         userName,
         groupName: session.groupName,
         memberNames: memberNames.join("、"),
-        worldBookActivationContext: wbActivationContext,
+        worldBookCrossAppContext: wbCrossAppContext,
         unifiedRecentItems,
         customStickerNames: allStickerNames,
         customStickerExample: firstExample,
