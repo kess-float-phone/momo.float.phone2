@@ -308,6 +308,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "music-recommend-hot-search",
           "music-recommend-toplists",
           "music-user-recent",
+          "float_watch_history_v1",
           "reading-import-diagnostic-v1",
           "reading_import_diag_v1",
           "ai_phone_music_sync_v1",
