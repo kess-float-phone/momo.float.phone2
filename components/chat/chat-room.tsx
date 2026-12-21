@@ -19,6 +19,7 @@ import { StickerSearchSuggest } from "./sticker-search-suggest";
 import { StateValuesPanel } from "./state-values-panel";
 import { bypassReplyHoldOnce, holdReplyIfNeeded } from "@/lib/reply-hold";
 import { ReplyHoldBanner, useReplyHold } from "@/components/chat/reply-hold-banner";
+import { assessMood } from "@/lib/mood-tracker";
 import { usePresence } from "@/components/chat/now-moment-chip";
 import { generateChatCompletion, generateOfflineChatCompletion, flattenCompletionResult, ChatEngineError } from "@/lib/chat-engine";
 import { formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
@@ -4186,6 +4187,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     shouldRunDeclineReply = Boolean(lastSendResult.hasDecline);
                 }
             }
+            // 心情評估（角色自己開才有）：回覆完背景多跑一次，不擋畫面
+            if (!session.isGroup && isCurrentGeneration()) void assessMood(session.contactId, session.id);
         } catch (error: any) {
             if (!isCurrentGeneration() || isAbortLikeError(error)) return;
             const errorMsg = pushChatMessage({

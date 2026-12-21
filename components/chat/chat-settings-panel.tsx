@@ -52,6 +52,7 @@ import { getSchemes, saveScheme, deleteScheme, type CSSScheme } from "@/lib/css-
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
 import { KeyboardAutoSendDebounceItem } from "@/components/chat/keyboard-auto-send-debounce-item";
 import { ChatRulesUpdateItem } from "./chat-rules-update-item";
+import { MoodTrackItem } from "./mood-track-item";
 import { SessionChatSoundsSection } from "@/components/chat/session-chat-sounds";
 import { FutureLettersSection } from "@/components/chat/future-letters-section";
 import { FloatInviteSection } from "@/components/chat/float-invite-section";
@@ -1651,6 +1652,7 @@ export function ChatSettingsPanel({
                 <div className="menu-group">
                     <KeyboardAutoSendDebounceItem sessionId={session.id} />
                     <ChatRulesUpdateItem contactId={session.contactId} isGroup={!!session.isGroup} />
+                    <MoodTrackItem contactId={session.contactId} isGroup={!!session.isGroup} />
                     <button className="menu-item" onClick={() => setEditingCSS(true)}>
                         <ChatInfoIcon icon={Code} color={BINDING_ACCENTS.embedding} />
                         <div className="menu-label-group"><span className="menu-label">自定義 CSS 樣式</span><span className="menu-desc">{customCSS ? "本會話覆蓋全域" : "跟隨全域聊天室 CSS"}</span></div>
