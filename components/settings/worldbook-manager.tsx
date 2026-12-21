@@ -15,6 +15,14 @@ import type { WorldBookConfig, WorldBookEntry } from "@/lib/settings-types";
 import { SettingsContext } from "../phone-settings-app";
 import { BottomSheet, ConfirmDialog, TextExpandModal } from "@/components/ui/modal";
 import { SwipeActionRow, useSwipeActions } from "@/components/ui/swipe-actions";
+import { useBatchImportUi } from "@/components/ui/batch-import-dialogs";
+import {
+    createConflictResolver,
+    normalizeImportName,
+    uniqueCopyName,
+    yieldToUi,
+    type BatchResultRow,
+} from "@/lib/batch-import";
 import { notifyMascotPageContext } from "@/lib/mascot-events";
 
 export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {}) {
@@ -28,6 +36,8 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
     const [importError, setImportError] = useState<string | null>(null);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const importingRef = useRef(false);
+    const batchUi = useBatchImportUi("世界書");
 
     const { setSubpageTitle, setOverrideBack, setSubpageRightAction } = useContext(SettingsContext);
 
@@ -286,31 +296,76 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
         }
     };
 
-    const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            try {
-                const text = event.target?.result as string;
-                const parsed = parseWorldBookFromJson(text);
-                if (parsed) {
-                    persist([parsed, ...books]);
-                    setActiveBookId(parsed.id);
-                } else {
-                    setImportError("無法解析世界書檔案，格式不正確。");
-                }
-            } catch (e) {
-                if (e instanceof Error && e.message === UNSUPPORTED_IMPORT_FORMAT) {
-                    setImportError("不支援該世界書格式");
-                } else {
-                    setImportError("無法解析世界書檔案，格式不正確。");
+    // 批次匯入：逐檔處理、檔間讓出主執行緒；全部處理完只寫入一次。
+    // 同名只問一次（可勾選「套用到全部」）。覆蓋保留原本的 id，角色綁定不會斷。
+    const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files ?? []);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        if (files.length === 0 || importingRef.current) return;
+        importingRef.current = true;
+        batchUi.begin();
+        const resolveConflict = createConflictResolver(batchUi.askConflict);
+        const list = [...books];
+        const touchedIds: string[] = [];
+        const newIds = new Set<string>();
+        const rows: BatchResultRow[] = [];
+        try {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                batchUi.setProgress({ done: i + 1, total: files.length });
+                await yieldToUi();
+                try {
+                    const parsed = parseWorldBookFromJson(await file.text());
+                    if (!parsed) {
+                        rows.push({ file: file.name, outcome: "fail", reason: "格式不正確" });
+                        continue;
+                    }
+                    const key = normalizeImportName(parsed.name);
+                    const dupIdx = list.findIndex(b => normalizeImportName(b.name) === key);
+                    if (dupIdx < 0) {
+                        list.push(parsed);
+                        newIds.add(parsed.id);
+                        touchedIds.push(parsed.id);
+                        rows.push({ file: file.name, outcome: "success", name: parsed.name });
+                        continue;
+                    }
+                    const choice = await resolveConflict({ fileName: file.name, itemName: parsed.name });
+                    if (choice === "skip") {
+                        rows.push({ file: file.name, outcome: "skip", name: parsed.name });
+                    } else if (choice === "overwrite") {
+                        const old = list[dupIdx];
+                        list[dupIdx] = {
+                            ...old,
+                            ...parsed,
+                            id: old.id,
+                            createdAt: old.createdAt,
+                            description: parsed.description || old.description,
+                            updatedAt: Date.now(),
+                        };
+                        touchedIds.push(old.id);
+                        rows.push({ file: file.name, outcome: "overwrite", name: parsed.name });
+                    } else {
+                        const copyName = uniqueCopyName(parsed.name, list.map(b => b.name));
+                        const copy = { ...parsed, name: copyName };
+                        list.push(copy);
+                        newIds.add(copy.id);
+                        touchedIds.push(copy.id);
+                        rows.push({ file: file.name, outcome: "copy", name: copyName });
+                    }
+                } catch (err) {
+                    const unsupported = err instanceof Error && err.message === UNSUPPORTED_IMPORT_FORMAT;
+                    rows.push({ file: file.name, outcome: "fail", reason: unsupported ? "不支援該世界書格式" : "無法讀取檔案" });
                 }
             }
-        };
-        reader.readAsText(file);
-        if (fileInputRef.current) fileInputRef.current.value = "";
+            if (touchedIds.length > 0) {
+                persist([...list.filter(b => newIds.has(b.id)), ...list.filter(b => !newIds.has(b.id))]);
+                setActiveBookId(touchedIds[0]);
+            }
+        } finally {
+            batchUi.setProgress(null);
+            importingRef.current = false;
+            batchUi.setResults(rows);
+        }
     };
 
     const handleExport = async (book: WorldBookConfig) => {
@@ -472,7 +527,8 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
 
     return (
         <div ref={wbContainerRef} className="flex flex-col gap-5 h-full">
-            <input type="file" accept=".json" className="hidden" ref={fileInputRef} onChange={handleImport} />
+            <input type="file" accept=".json" multiple className="hidden" ref={fileInputRef} onChange={handleImport} />
+            {batchUi.dialogs}
             <input type="file" accept=".json" className="hidden" ref={entryFileInputRef} onChange={handleEntryImportFile} />
             {viewMode === "list" ? (
                 <>
