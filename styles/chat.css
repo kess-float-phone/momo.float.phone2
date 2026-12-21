@@ -7680,8 +7680,11 @@ html.chat-active {
   white-space: nowrap;
 }
 /* ── 此刻 ── */
-.chat-now-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: calc(11px*var(--app-text-scale,1)); line-height: 1.4; color: var(--c-icon); border: 1px solid currentColor; background: transparent; white-space: nowrap; }
-.chat-now-line { font-size: calc(15px*var(--app-text-scale,1)); color: var(--c-text); text-align: center; margin: 8px 0 4px; line-height: 1.6; }
+/* 此刻：沿用頂欄圖示按鈕外觀，點擊範圍 44×44；固定寬度避免被右側三格欄位擠壓、與相鄰按鈕重疊 */
+.chat-now-chip { flex: 0 0 44px; width: 44px; height: 44px; margin: -2px 0; position: relative; z-index: 2; color: var(--c-text-title); touch-action: manipulation; }
+.page-header-right > .page-back-btn { flex-shrink: 0; }
+.chat-now-dialog.modal-dialog { width: min(92vw, 360px); max-width: min(92vw, 360px); max-height: 80vh; overflow-y: auto; box-sizing: border-box; }
+.chat-now-line { width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; word-break: break-word; font-size: calc(15px*var(--app-text-scale,1)); color: var(--c-text); text-align: center; margin: 8px 0 4px; line-height: 1.6; }
 .chat-now-time { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); text-align: center; margin: 0 0 4px; }
 
 /* ── 約你出門的邀約卡 ── */

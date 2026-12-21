@@ -190,7 +190,9 @@ import {
     DEFAULT_GROUP_CHAT_BILINGUAL_PROMPT,
     DEFAULT_GROUP_OFFLINE_CHAT_BILINGUAL_PROMPT,
     DEFAULT_OFFLINE_CHAT_BILINGUAL_PROMPT,
+    normalizeStoredBilingualPrompt,
 } from "@/lib/bilingual-prompt-defaults";
+import { CHAR_LANGUAGE_PRESETS, loadCharLanguage, saveCharLanguage } from "@/lib/char-language";
 import { ChatFallbackAvatar } from "./chat-fallback-avatar";
 import { MessageBubble, isStandaloneHtmlPreviewContent } from "./message-bubble";
 import { ScreenEffectSettingsModal } from "./screen-effect-settings-modal";
@@ -444,10 +446,19 @@ export function ChatSettingsPanel({
     const [streamOffline, setStreamOffline] = useState(session.streamOffline === true);
     const defaultBilingualPrompt = session.isGroup ? DEFAULT_GROUP_CHAT_BILINGUAL_PROMPT : DEFAULT_CHAT_BILINGUAL_PROMPT;
     const defaultOfflineBilingualPrompt = session.isGroup ? DEFAULT_GROUP_OFFLINE_CHAT_BILINGUAL_PROMPT : DEFAULT_OFFLINE_CHAT_BILINGUAL_PROMPT;
-    const [bilingualTranslationPrompt, setBilingualTranslationPrompt] = useState(session.bilingualTranslationPrompt || defaultBilingualPrompt);
-    const [bilingualPromptDraft, setBilingualPromptDraft] = useState(session.bilingualTranslationPrompt || defaultBilingualPrompt);
-    const [offlineBilingualTranslationPrompt, setOfflineBilingualTranslationPrompt] = useState(session.offlineBilingualTranslationPrompt || defaultOfflineBilingualPrompt);
-    const [offlineBilingualPromptDraft, setOfflineBilingualPromptDraft] = useState(session.offlineBilingualTranslationPrompt || defaultOfflineBilingualPrompt);
+    // 儲存值若仍是舊版出廠預設（簡體譯文），讀取時換成現行預設，不回寫
+    const [bilingualTranslationPrompt, setBilingualTranslationPrompt] = useState(normalizeStoredBilingualPrompt(session.bilingualTranslationPrompt, defaultBilingualPrompt));
+    const [bilingualPromptDraft, setBilingualPromptDraft] = useState(normalizeStoredBilingualPrompt(session.bilingualTranslationPrompt, defaultBilingualPrompt));
+    const [offlineBilingualTranslationPrompt, setOfflineBilingualTranslationPrompt] = useState(normalizeStoredBilingualPrompt(session.offlineBilingualTranslationPrompt, defaultOfflineBilingualPrompt));
+    const [offlineBilingualPromptDraft, setOfflineBilingualPromptDraft] = useState(normalizeStoredBilingualPrompt(session.offlineBilingualTranslationPrompt, defaultOfflineBilingualPrompt));
+    // 他說的語言：每個角色一個設定；空＝跟著聊天
+    const [charLanguage, setCharLanguage] = useState(() => (session.isGroup ? "" : loadCharLanguage(session.contactId)));
+    const charLanguageIsPreset = !charLanguage || (CHAR_LANGUAGE_PRESETS as readonly string[]).includes(charLanguage);
+    const [charLanguageOther, setCharLanguageOther] = useState(!charLanguageIsPreset);
+    const changeCharLanguage = (value: string) => {
+        setCharLanguage(value);
+        saveCharLanguage(session.contactId, value);
+    };
     const [customCSS, setCustomCSS] = useState(() => {
         // Read latest CSS from storage (in case 小卷 updated it)
         const sessions = loadChatSessions();
@@ -1381,11 +1392,50 @@ export function ChatSettingsPanel({
                                 />
                             </div>
                         </div>
+                        {!session.isGroup && (
+                            <div className="menu-item">
+                                <ChatInfoIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
+                                <div className="menu-label-group">
+                                    <span className="menu-label">他說的語言</span>
+                                    <span className="menu-desc">選了就用該語言傳訊息；對方的中文他看得懂</span>
+                                </div>
+                                <div className="menu-right" style={{ flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                                    <select
+                                        className="ui-input h-8"
+                                        aria-label="他說的語言"
+                                        value={charLanguageOther || !charLanguageIsPreset ? "__other" : charLanguage}
+                                        onChange={e => {
+                                            const v = e.target.value;
+                                            if (v === "__other") {
+                                                setCharLanguageOther(true);
+                                                return;
+                                            }
+                                            setCharLanguageOther(false);
+                                            changeCharLanguage(v);
+                                        }}
+                                    >
+                                        <option value="">跟著聊天</option>
+                                        {CHAR_LANGUAGE_PRESETS.map(l => <option key={l} value={l}>{l}</option>)}
+                                        <option value="__other">其他…</option>
+                                    </select>
+                                    {(charLanguageOther || !charLanguageIsPreset) && (
+                                        <input
+                                            className="ui-input h-8 w-32"
+                                            aria-label="其他語言"
+                                            placeholder="例如：Español"
+                                            maxLength={40}
+                                            value={charLanguage}
+                                            onChange={e => changeCharLanguage(e.target.value)}
+                                        />
+                                    )}
+                                </div>
+                            </div>
+                        )}
                         <div className="menu-item">
                             <ChatInfoIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
                             <div className="menu-label-group">
                                 <span className="menu-label">雙語翻譯</span>
-                                <span className="menu-desc">{session.isGroup ? "外語發言自動附中文譯文" : "外語回覆自動附中文譯文"}</span>
+                                <span className="menu-desc">{session.isGroup ? "外語發言自動附繁體中文譯文" : "外語回覆自動附繁體中文譯文"}</span>
                             </div>
                             <div className="menu-right">
                                 <Toggle

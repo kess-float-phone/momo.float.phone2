@@ -84,6 +84,7 @@ import { buildCharacterTimeContext, getSystemTimeZone, normalizeTimeZone } from 
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
 import { buildOfflineBridgeMessages, offlineNoMeeting } from "./chat-offline-bridge";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
+import { buildCharLanguageLine } from "./char-language";
 import { buildCareLines, buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
 import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints } from "./char-routine";
 import { resolveCharacterEra } from "./real-world/era";
@@ -1976,6 +1977,8 @@ export async function buildChatPromptMessages(
             if (watchBlock) realWorldHint += `\n\n${watchBlock}\n`;
             const twLine = buildTaiwanPhrasingLine();
             if (twLine) realWorldHint += `\n\n${twLine}\n`;
+            const langLine = buildCharLanguageLine(character.id);
+            if (langLine) realWorldHint += `\n\n${langLine}\n`;
         } catch { /* 一起看段落失敗不影響回覆 */ }
     }
     const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt() + buildScreenEffectPromptHint() + pluginPromptHint + realWorldHint;
