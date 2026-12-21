@@ -40,6 +40,8 @@
 
 let hasInstalled = false;
 let stableStandaloneHeight = 0;
+// 目前基線是不是在含入模式下量到的（含入後只允許一次從全幅沉降的縮小）。
+let stableBaselineContained = false;
 // 安全區只在旋轉／窗口尺寸變化時才變，緩存探測結果，避免 visualViewport 滾動、
 // 聚焦時反覆同步重排。上下各自獨立緩存：某邊讀到非 0 才鎖定。
 let cachedTopInset: number | null = null;
@@ -143,12 +145,22 @@ const setViewportVars = () => {
   // Changing viewport-fit settles asynchronously on the phone (874 → 812).
   // A small non-keyboard shrink must replace the old cover baseline too.
   // 鍵盤開啟時視口變矮，基線是最大值所以不動——殼高不跟鍵盤走（#22）。
+  // 底部白條修正：含入時只接受「從全幅基線沉降到含入」那一次縮小（舊基線是在
+  // 全幅時量到的，或等於螢幕高）。冷啟動動畫中偶爾量到比含入更矮的瞬時值，
+  // 以前也會被收成基線、之後沒有事件把它拉回，殼比畫面矮、底下露白。
+  const screenHeightNow = Math.round(window.screen?.height || 0);
+  const baselineIsCover =
+    !stableBaselineContained || (screenHeightNow > 0 && stableStandaloneHeight >= screenHeightNow - 2);
   if (
     !stableStandaloneHeight ||
     viewportHeight > stableStandaloneHeight ||
-    (containedStatusBar && viewportHeight > 150 && stableStandaloneHeight - viewportHeight < 100)
+    (containedStatusBar &&
+      baselineIsCover &&
+      viewportHeight > 150 &&
+      stableStandaloneHeight - viewportHeight < 100)
   ) {
     stableStandaloneHeight = viewportHeight;
+    stableBaselineContained = containedStatusBar;
   }
 
   const root = document.documentElement.style;
@@ -178,13 +190,25 @@ export const installIOSStandaloneViewport = (): (() => void) => {
   window.visualViewport?.addEventListener("resize", handleViewportChange);
   window.visualViewport?.addEventListener("scroll", handleViewportChange);
   window.addEventListener("pageshow", handleViewportChange);
+  // 從背景喚回時 pageshow 常常不觸發，回到可見時重量一次。
+  const handleVisible = () => {
+    if (document.visibilityState === "visible") setViewportVars();
+  };
+  document.addEventListener("visibilitychange", handleVisible);
   setViewportVars();
 
   // iOS standalone 冷啟動時 env()／JS probe 偶發都給 0；resize／orientationchange
   // 整場可能都不觸發，緩存就會被鎖在 0。這裡在啟動後階梯式重探幾次，
   // 遇到任一邊還沒鎖定就再試。
   const RETRY_DELAYS_MS = [120, 500, 1500, 3000];
+  // 底部白條修正：狀態列含入自檢會在 1.5～8 秒間取樣、可能切換模式，WebKit 沉降
+  // 也可能晚於 3 秒。冷啟動再補兩次較晚的重量（各一次，不輪詢），不管安全區是否
+  // 已鎖定都量；setViewportVars 只取最大高度，打字時不會把殼拉矮。
+  const LATE_REMEASURE_MS = [5000, 8000];
   const retryTimers: number[] = [];
+  for (const delay of LATE_REMEASURE_MS) {
+    retryTimers.push(window.setTimeout(() => setViewportVars(), delay));
+  }
   for (const delay of RETRY_DELAYS_MS) {
     const timer = window.setTimeout(() => {
       const containedStatusBar = document.documentElement.hasAttribute("data-ios-status-bar-contained");
@@ -209,7 +233,7 @@ export const installIOSStandaloneViewport = (): (() => void) => {
   const containObserver = new MutationObserver(() => {
     containAttrTimers.forEach((timer) => window.clearTimeout(timer));
     containAttrTimers.length = 0;
-    for (const delay of RETRY_DELAYS_MS) {
+    for (const delay of [...RETRY_DELAYS_MS, ...LATE_REMEASURE_MS]) {
       const timer = window.setTimeout(() => {
         setViewportVars();
       }, delay);
@@ -231,5 +255,6 @@ export const installIOSStandaloneViewport = (): (() => void) => {
     window.visualViewport?.removeEventListener("resize", handleViewportChange);
     window.visualViewport?.removeEventListener("scroll", handleViewportChange);
     window.removeEventListener("pageshow", handleViewportChange);
+    document.removeEventListener("visibilitychange", handleVisible);
   };
 };

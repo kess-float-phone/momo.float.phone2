@@ -135,8 +135,20 @@ function migrateBuiltinToolsToDirect(tools: RestToolConfig[]): RestToolConfig[] 
     return migrated;
 }
 
-// 社群海巡拔除後留下的本機紀錄：自動海巡排程、海巡看過的貼文清單。只清這兩項。
-const REMOVED_SOCIAL_PATROL_KEYS = ["float_social_auto_patrol_v1", "float_social_patrol_seen_v1"];
+// 社群海巡與留言按讚拔除後留下的本機紀錄，程式已不再讀取，開 App 時清掉：
+// 自動海巡排程、海巡看過的貼文清單、留言按讚操作紀錄、IG 限動暫存、
+// 追蹤狀態（含帳號查詢快取與每日追蹤紀錄）、自備社群代理網址。只清這些。
+const REMOVED_SOCIAL_PATROL_KEYS = [
+    "float_social_auto_patrol_v1",
+    "float_social_patrol_seen_v1",
+    "float_social_interact_log_v1",
+    "float_social_stories_v1",
+    "float_social_follow_v1",
+    "float_social_user_cache_v1",
+    "float_social_follow_run_v1",
+    "float_social_proxy_urls",
+    "float_social_proxy_url",
+];
 let removedSocialDataPurged = false;
 
 function purgeRemovedSocialPatrolData(): void {

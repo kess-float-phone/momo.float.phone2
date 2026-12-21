@@ -35,6 +35,7 @@ type MemoryView = "list" | "detail" | "settings";
 type MemoryTab = "short" | "shared" | "core" | "long" | "cognition";
 type MemoryBudgetKey = "shortTermTokenBudget" | "coreMemoryTokenBudget" | "longTermTokenBudget";
 
+const MEMORY_RENDER_BATCH = 60;
 const MEMORY_TOKEN_BUDGET_MAX = 100000;
 const MEMORY_TOKEN_BUDGET_MIN: Record<MemoryBudgetKey, number> = {
     shortTermTokenBudget: 1000,
@@ -268,6 +269,8 @@ export function MemoryBankPage({
     const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
     const [activeTimelineTags, setActiveTimelineTags] = useState<Set<string>>(new Set());
     const [memorySearchQuery, setMemorySearchQuery] = useState("");
+    // 記憶多時只先畫前面一批卡片，避免一次渲染數百張拖慢畫面。
+    const [entryRenderLimit, setEntryRenderLimit] = useState(MEMORY_RENDER_BATCH);
     const [categoryFilter, setCategoryFilter] = useState<MemoryCategory | "all" | "none">("all");
 
     const disabledSourceCount = MEMORY_SOURCE_OPTIONS
@@ -759,7 +762,8 @@ export function MemoryBankPage({
                         </button>)}
                     </div>
                 ) : (
-                    visibleEntries.map(entry => (
+                    <>
+                    {visibleEntries.slice(0, entryRenderLimit).map(entry => (
                         <div
                             key={entry.id}
                             className={`g-card memory-report-card${entryMenuId === entry.id ? " is-menu-open" : ""}`}
@@ -858,7 +862,13 @@ export function MemoryBankPage({
                                 }
                             </div>
                         </div>
-                    ))
+                    ))}
+                    {visibleEntries.length > entryRenderLimit && (
+                        <button className="mem-empty-add-btn" style={{ alignSelf: "center" }} onClick={() => setEntryRenderLimit(limit => limit + MEMORY_RENDER_BATCH)}>
+                            <span>顯示更多（還有 {visibleEntries.length - entryRenderLimit} 則）</span>
+                        </button>
+                    )}
+                    </>
                 )}
             </>
         );
