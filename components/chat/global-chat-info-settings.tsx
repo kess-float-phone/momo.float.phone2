@@ -180,13 +180,13 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
         saveSettings({ globalVisionImagePromptLimit: next });
     };
 
-    // 全部角色恢復預設：清空每個會話的單獨聊天室 CSS，全部回落到全域性聊天室 CSS / 主頁外觀 CSS。
+    // 全部角色恢復預設：清空每個會話的單獨聊天室 CSS，全部回落到全域聊天室 CSS / 主頁外觀 CSS。
     // 逐個派發 chat-session-css-updated，讓正開啟的聊天室（含桌面小窗）立即生效。
     const resetAllSessionCSS = () => {
         const sessions = loadChatSessions();
         const withCSS = sessions.filter(s => (s.customCSS || "").trim());
-        if (!withCSS.length) { alert("所有聊天都在跟隨全域性樣式，沒有需要恢復的"); return; }
-        if (!window.confirm(`將清除 ${withCSS.length} 個私聊/群聊的單獨 CSS，全部恢復為預設樣式（全域性聊天室 CSS 不受影響）。確定繼續嗎？`)) return;
+        if (!withCSS.length) { alert("所有聊天都在跟隨全域樣式，沒有需要恢復的"); return; }
+        if (!window.confirm(`將清除 ${withCSS.length} 個私聊/群聊的單獨 CSS，全部恢復為預設樣式（全域聊天室 CSS 不受影響）。確定繼續嗎？`)) return;
         saveChatSessions(sessions.map(s => (s.customCSS || "").trim() ? { ...s, customCSS: "" } : s));
         for (const s of withCSS) {
             window.dispatchEvent(new CustomEvent("chat-session-css-updated", { detail: { sessionId: s.id, css: "" } }));
@@ -239,7 +239,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
 
     if (editingCSS) {
         return (
-            <PageShell title="全域性聊天室 CSS" onBack={() => setEditingCSS(false)} className="absolute inset-0 z-[110]">
+            <PageShell title="全域聊天室 CSS" onBack={() => setEditingCSS(false)} className="absolute inset-0 z-[110]">
                 <div className="theme-section-page">
                     <p className="ts-13 text-[var(--c-text)] mb-3 leading-relaxed">作用於所有私聊和群聊；單獨會話 CSS 會覆蓋這裡，主頁“外觀 CSS”優先順序最低。</p>
                     <textarea className="ui-textarea font-mono ts-13 leading-relaxed flex-1" style={{ minHeight: 320, resize: "none" }} value={draftCSS} onChange={event => setDraftCSS(event.target.value)} spellCheck={false} placeholder={CHAT_SESSION_CSS_EXAMPLE} />
@@ -300,7 +300,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
 
     if (editingStatus) {
         return (
-            <PageShell title="全域性私聊狀態列" onBack={() => setEditingStatus(false)} className="absolute inset-0 z-[110]">
+            <PageShell title="全域私聊狀態列" onBack={() => setEditingStatus(false)} className="absolute inset-0 z-[110]">
                 <div className="theme-section-page flex flex-col gap-3">
                     <div className="menu-group">
                         <div className="menu-item">
@@ -325,7 +325,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
     }
 
     return (
-        <PageShell title="全域性聊天資訊" onBack={onBack} className="absolute inset-0 z-[100]">
+        <PageShell title="全域聊天資訊" onBack={onBack} className="absolute inset-0 z-[100]">
             <div className="page-menu chat-info-menu">
                 <div className="px-4 pb-2 ts-12 text-[var(--c-text)] opacity-65">單獨會話設定優先於這裡；這裡只改變聊天室，不會修改主頁使用者資料。狀態列仍僅用於私聊。</div>
                 <div className="menu-group">
@@ -333,8 +333,8 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                         <User size={20} className="text-[var(--c-icon)]" />
                         <div className="menu-label-group"><span className="menu-label">使用者頭像</span><span className="menu-desc">所有私聊和群聊預設使用</span></div>
                         <div className="menu-right gap-2">
-                            {avatar ? <img src={avatar} className="h-9 w-9 rounded-full object-cover" alt="全域性聊天頭像" /> : <span className="menu-desc">跟隨使用者資料</span>}
-                            {avatar && <button aria-label="清除全域性聊天頭像" onClick={event => { event.stopPropagation(); setAvatar(""); saveSettings({ globalChatUserAvatar: "" }); }}><X size={15} /></button>}
+                            {avatar ? <img src={avatar} className="h-9 w-9 rounded-full object-cover" alt="全域聊天頭像" /> : <span className="menu-desc">跟隨使用者資料</span>}
+                            {avatar && <button aria-label="清除全域聊天頭像" onClick={event => { event.stopPropagation(); setAvatar(""); saveSettings({ globalChatUserAvatar: "" }); }}><X size={15} /></button>}
                             <ChevronRight size={16} />
                         </div>
                     </div>
@@ -357,8 +357,8 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                         <ImageIcon size={20} className="text-[var(--c-icon)]" />
                         <div className="menu-label-group"><span className="menu-label">聊天背景</span><span className="menu-desc">所有私聊和群聊預設使用</span></div>
                         <div className="menu-right gap-2">
-                            {backgroundPreview ? <img src={backgroundPreview} className="h-9 w-9 rounded-lg object-cover" alt="全域性聊天背景" /> : <span className="menu-desc">未設定</span>}
-                            {background && <button aria-label="清除全域性聊天背景" onClick={event => { event.stopPropagation(); setBackground(""); saveSettings({ globalChatBackgroundImage: "" }); }}><X size={15} /></button>}
+                            {backgroundPreview ? <img src={backgroundPreview} className="h-9 w-9 rounded-lg object-cover" alt="全域聊天背景" /> : <span className="menu-desc">未設定</span>}
+                            {background && <button aria-label="清除全域聊天背景" onClick={event => { event.stopPropagation(); setBackground(""); saveSettings({ globalChatBackgroundImage: "" }); }}><X size={15} /></button>}
                             <ChevronRight size={16} />
                         </div>
                     </div>
@@ -370,7 +370,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                     </button>
                     <button className="menu-item" onClick={resetAllSessionCSS}>
                         <RotateCcw size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">全部角色恢復預設</span><span className="menu-desc">清除所有私聊和群聊的單獨 CSS，改用全域性樣式</span></div>
+                        <div className="menu-label-group"><span className="menu-label">全部角色恢復預設</span><span className="menu-desc">清除所有私聊和群聊的單獨 CSS，改用全域樣式</span></div>
                         <div className="menu-right" />
                     </button>
                     <div className="menu-item">

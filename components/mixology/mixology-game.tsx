@@ -898,7 +898,7 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
      * 新程式碼解析不了舊格式的原文——所以在換裝這一刻，把還沒蓋過戳的舊輪標上
      * 現役件的 id，並把它的渲染皮快照進對局檔案（retiredRender）。此後這些輪
      * 永遠按當時的皮回放，舊件從酒櫃刪掉也不受影響；新輪不蓋戳、跟當前件走。
-     * 原地編輯材料不經過這裡，「同一件改版全域性換皮」的特性保留。
+     * 原地編輯材料不經過這裡，「同一件改版全域換皮」的特性保留。
      */
     const stampRetiringSkin = (base: MixSession, kind: "ticket" | "encore"): MixSession => {
         const { entries } = resolveMixRecipeMaterials(base.recipe);
@@ -987,7 +987,7 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
     }
 
     /**
-     * 按塊取皮：塊的供稿材料還在場就用它現在的皮（原地改版全域性換皮的特性保留）；
+     * 按塊取皮：塊的供稿材料還在場就用它現在的皮（原地改版全域換皮的特性保留）；
      * 不在場了優先用對局檔案裡的退役快照，檔案缺失（老資料）再找酒櫃裡同 id 的
      * 材料，都沒有才退回這一格現役第一件的皮。沒歸屬的塊直接用第一件。
      */
@@ -1440,7 +1440,7 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
                                     const locked = kind === "character";
                                     // 角色卡本局不可換，但原地編輯放行（與酒櫃同一條准入線：
                                     // 官方出廠件、匯入的別人的卡不給改）。引擎每輪從酒櫃即時取卡，
-                                    // 改完下一輪生效，「同一件改版全域性換皮」照舊
+                                    // 改完下一輪生效，「同一件改版全域換皮」照舊
                                     const charEditable = locked && mat ? !isMixBuiltinId(mat.id) && !mat.imported : false;
                                     return (
                                         <div

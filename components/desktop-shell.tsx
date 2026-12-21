@@ -1064,7 +1064,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const [notice, setNotice] = useState<string | null>(null);
   const [activeApp, setActiveApp] = useState<DesktopIconId | null>(null);
   const [customApps, setCustomApps] = useState<InstalledCustomApp[]>([]);
-  // 自定義 APP 桌面圖示樣式偏好（global = 忽略上傳圖示走全域性效果）
+  // 自定義 APP 桌面圖示樣式偏好（global = 忽略上傳圖示走全域效果）
   const [customAppIconStyles, setCustomAppIconStyles] = useState<Record<string, CustomAppIconStyle>>({});
   useEffect(() => {
     const syncIconStyles = () => setCustomAppIconStyles(loadCustomAppIconStyles());
@@ -1095,14 +1095,14 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     sessionId: string; type: "voice" | "video"; charName: string; charAvatar: string | null; isGroup?: boolean;
   } | null>(null);
   // 桌面來電橫幅顯示期間迴圈振動（開關在聊天主頁"語音/影片來電振動"）
-  // + 迴圈來電鈴聲（角色專屬提示音優先，其餘在"全域性聊天資訊 → 提示音"）
+  // + 迴圈來電鈴聲（角色專屬提示音優先，其餘在"全域聊天資訊 → 提示音"）
   useEffect(() => {
     if (!incomingCall) return;
     const stopRingtone = startChatSoundLoop("incomingCall", findChatSessionById(incomingCall.sessionId));
     const stopVibration = startIncomingCallVibration();
     return () => { stopRingtone(); stopVibration(); };
   }, [incomingCall]);
-  // 全域性聊天提示音（新訊息/傳送訊息）：監聽訊息落庫事件，按各會話配置播放（角色專屬優先於全域性）
+  // 全域聊天提示音（新訊息/傳送訊息）：監聽訊息落庫事件，按各會話配置播放（角色專屬優先於全域）
   useEffect(() => installChatSoundListener(), []);
   const [chatMessageNotice, setChatMessageNotice] = useState<{
     sessionId: string;
@@ -1793,7 +1793,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       // (if the user closed the browser while AI was generating, the flag would be stuck forever)
       kvKeysWithPrefix("chat-generating:").forEach(k => kvRemove(k));
 
-      // 全域性繫結「所見即所得」歸一化：API/預設/身份未設定或懸空時落位為實際兜底值，
+      // 全域繫結「所見即所得」歸一化：API/預設/身份未設定或懸空時落位為實際兜底值，
       // 繫結介面顯示的即實際生效的，消滅靜默兜底
       ensureGlobalBindingDefaults();
 
@@ -4858,7 +4858,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
 
                   <div className="px-4 py-3 flex gap-2 w-full">
                     {[
-                      { id: "standard", label: "全域性套件" },
+                      { id: "standard", label: "全域套件" },
                       { id: "freestyle", label: "自由藝術" },
                     ].map(tab => (
                       <button

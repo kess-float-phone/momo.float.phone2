@@ -434,13 +434,13 @@ export function QuickActionFloat() {
     const inheritApiLabel = scope === "global"
         ? "未設定"
         : inheritedApiName
-            ? `繼承全域性：${inheritedApiName}`
-            : "繼承全域性";
+            ? `繼承全域：${inheritedApiName}`
+            : "繼承全域";
     const inheritWorldBookLabel = scope === "global"
         ? "未設定"
         : inheritedWorldBookNames.length > 0
-            ? `繼承全域性：${inheritedWorldBookNames.join("、")}`
-            : "繼承全域性";
+            ? `繼承全域：${inheritedWorldBookNames.join("、")}`
+            : "繼承全域";
     const popoverStyle: CSSProperties | undefined = popoverPosition
         ? { left: popoverPosition.left, top: popoverPosition.top }
         : undefined;
@@ -536,7 +536,7 @@ export function QuickActionFloat() {
                             <span className="quick-action-title-icon"><SlidersHorizontal size={18} /></span>
                             <div>
                                 <h3>快捷操作</h3>
-                                <p>{scope === "global" ? "全域性預設" : selectedCharacter?.name || "角色預設"}</p>
+                                <p>{scope === "global" ? "全域預設" : selectedCharacter?.name || "角色預設"}</p>
                             </div>
                         </div>
                         <button type="button" className="quick-action-icon-btn" onClick={handleClose} aria-label="關閉快捷操作">
@@ -551,7 +551,7 @@ export function QuickActionFloat() {
                                 data-active={scope === "global"}
                                 onClick={() => setScope("global")}
                             >
-                                全域性
+                                全域
                             </button>
                             <button
                                 type="button"

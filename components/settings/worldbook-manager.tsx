@@ -84,7 +84,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             const boundCharProfiles: string[] = [];
             // Check global defaults
             if (bindingConfig.globalDefaults.worldBookIds?.includes(activeBookId)) {
-                boundNames.push("全域性預設");
+                boundNames.push("全域預設");
             }
             // Check character bindings
             for (const cb of bindingConfig.characterBindings) {
@@ -726,7 +726,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                                 type="text"
                                                                 value={entry.key}
                                                                 onChange={(e) => updateEntry(entry.uid, { key: e.target.value })}
-                                                                placeholder={entry.constant ? "已全域性常駐，此欄位無效" : (entry.use_regex ? "/正規表示式/i" : "例如: 魔法, 設定, 人物")}
+                                                                placeholder={entry.constant ? "已全域常駐，此欄位無效" : (entry.use_regex ? "/正規表示式/i" : "例如: 魔法, 設定, 人物")}
                                                                 disabled={entry.constant}
                                                                 className="ui-input ts-14"
                                                                 style={{ fontFamily: entry.use_regex && !entry.constant ? "monospace" : "inherit", opacity: entry.constant ? 0.5 : 1 }}

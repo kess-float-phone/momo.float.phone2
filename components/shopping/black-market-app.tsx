@@ -2407,7 +2407,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                     />
                     <span>
                       <strong>啟用高階自由畫布</strong>
-                      <em>允許小劇場程式碼與外層頁面同源通訊，用於固定音樂欄、側邊欄、全域性浮層等效果。接收方每次啟封前都會看到風險確認。</em>
+                      <em>允許小劇場程式碼與外層頁面同源通訊，用於固定音樂欄、側邊欄、全域浮層等效果。接收方每次啟封前都會看到風險確認。</em>
                     </span>
                   </label>
                   <textarea value={draft.openingHtml} onFocus={() => clearDraftSampleOnFocus("openingHtml")} onChange={event => updateDraft("openingHtml", event.target.value)} rows={12} spellCheck={false} />

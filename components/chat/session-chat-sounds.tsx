@@ -1,9 +1,9 @@
 "use client";
 
 // 私聊聊天資訊 → 角色專屬提示音。
-// 每種音效三檔：跟隨全域性（預設）/ 專屬（該角色用自己的音訊）/ 關閉（該角色不播）。
+// 每種音效三檔：跟隨全域（預設）/ 專屬（該角色用自己的音訊）/ 關閉（該角色不播）。
 // 解析規則見 lib/chat-storage.ts 的 resolveChatSoundConfig：
-// 會話裡顯式設定的欄位覆蓋全域性，其餘（音訊來源、子開關）繼承全域性。
+// 會話裡顯式設定的欄位覆蓋全域，其餘（音訊來源、子開關）繼承全域。
 
 import { useState, type CSSProperties } from "react";
 import { BellRing } from "lucide-react";
@@ -28,7 +28,7 @@ function soundModeOf(config?: ChatSoundConfig): SoundMode {
 }
 
 const MODE_OPTIONS: [SoundMode, string][] = [
-    ["inherit", "全域性"],
+    ["inherit", "全域"],
     ["custom", "專屬"],
     ["off", "關閉"],
 ];
@@ -52,7 +52,7 @@ export function SessionChatSoundsSection({ session, accent, onUpdate }: {
 
     const setMode = (kind: ChatSoundKind, mode: SoundMode) => {
         if (mode === "inherit") {
-            // 跟隨全域性：刪掉本會話對該種音效的全部覆蓋
+            // 跟隨全域：刪掉本會話對該種音效的全部覆蓋
             setSounds(current => {
                 const next: ChatSoundsConfig = { ...current };
                 delete next[kind];
@@ -76,7 +76,7 @@ export function SessionChatSoundsSection({ session, accent, onUpdate }: {
     };
 
     // 新訊息音效“測試彈窗”：用當前角色會話模擬一條真實新訊息——
-    // 播放該角色生效的音效（專屬優先全域性）+ 彈桌面通知橫幅。
+    // 播放該角色生效的音效（專屬優先全域）+ 彈桌面通知橫幅。
     const testNewMessageNotice = () => {
         void previewChatSound("newMessage", session);
         dispatchChatMessageNotice({
@@ -103,7 +103,7 @@ export function SessionChatSoundsSection({ session, accent, onUpdate }: {
                                 <span className="menu-label">{label}</span>
                                 <span className="menu-desc">
                                     {mode === "inherit"
-                                        ? `跟隨全域性${globalOn ? "（全域性已開）" : "（全域性未開）"}`
+                                        ? `跟隨全域${globalOn ? "（全域已開）" : "（全域未開）"}`
                                         : mode === "off"
                                             ? "該角色不播放此音效"
                                             : desc}
@@ -128,7 +128,7 @@ export function SessionChatSoundsSection({ session, accent, onUpdate }: {
                             <div className="chat-sound-editor chat-sound-editor-session">
                                 <ChatSoundSourceEditor
                                     config={own}
-                                    emptyHint={globalConfig.value ? "未單獨設定，將用全域性音訊" : "未設定音訊"}
+                                    emptyHint={globalConfig.value ? "未單獨設定，將用全域音訊" : "未設定音訊"}
                                     canPreview={Boolean(own.value || globalConfig.value)}
                                     onPatch={patch => changeSound(kind, patch)}
                                     onPreview={() => void previewChatSound(kind, session)}
@@ -172,7 +172,7 @@ export function SessionChatSoundsSection({ session, accent, onUpdate }: {
     );
 }
 
-/** 新訊息音效子開關：未單獨設定時顯示繼承的全域性值，可一鍵恢復跟隨全域性 */
+/** 新訊息音效子開關：未單獨設定時顯示繼承的全域值，可一鍵恢復跟隨全域 */
 function SubToggle({ label, desc, checked, explicit, onChange, onReset }: {
     label: string;
     desc: string;
@@ -185,11 +185,11 @@ function SubToggle({ label, desc, checked, explicit, onChange, onReset }: {
         <div className="chat-sound-subtoggle">
             <div className="menu-label-group">
                 <span className="menu-label">{label}</span>
-                <span className="menu-desc">{desc}{explicit ? "" : "（跟隨全域性）"}</span>
+                <span className="menu-desc">{desc}{explicit ? "" : "（跟隨全域）"}</span>
             </div>
             <div className="menu-right gap-2">
                 {explicit ? (
-                    <button type="button" className="chat-sound-subreset" onClick={onReset}>跟隨全域性</button>
+                    <button type="button" className="chat-sound-subreset" onClick={onReset}>跟隨全域</button>
                 ) : null}
                 <Toggle checked={checked} onChange={onChange} />
             </div>

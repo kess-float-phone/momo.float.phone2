@@ -601,7 +601,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
               <div style={{ padding: "12px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
                 <div style={{ ...S.label }}>冒險自動總結</div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 6 }}>
-                  <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.3)", letterSpacing: "0.1em" }}>自動總結並傳入全域性記憶間隔</span>
+                  <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.3)", letterSpacing: "0.1em" }}>自動總結並傳入全域記憶間隔</span>
                   <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#e8d0a0", fontFamily: "monospace" }}>
                     {summaryConfig.interval === 0 ? "關閉" : `每 ${summaryConfig.interval} 條`}
                   </span>

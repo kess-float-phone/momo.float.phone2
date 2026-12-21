@@ -354,7 +354,7 @@ export const RichEditor = forwardRef<RichEditorHandle, {
             img.dataset.sticker = name;
             img.src = stickerDataUrl(name);
             img.alt = name;
-            // 全域性樣式裡 img 是 block，貼紙必須顯式改回 inline 才能跟文字同行
+            // 全域樣式裡 img 是 block，貼紙必須顯式改回 inline 才能跟文字同行
             img.style.display = "inline";
             img.style.height = "1.25em";
             img.style.verticalAlign = "-0.22em";

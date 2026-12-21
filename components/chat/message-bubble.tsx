@@ -2322,9 +2322,9 @@ function XiaohongshuShareBubble({ msg }: { msg: ChatMessage }) {
 
 // ── Voice Message ───────────────────────────────
 
-// 模組級在途表：同一條訊息全域性只允許一個合成請求。元件重渲染/解除安裝重掛都
+// 模組級在途表：同一條訊息全域只允許一個合成請求。元件重渲染/解除安裝重掛都
 // 複用同一個 Promise——之前"掛載即合成 + 取消競態"會把同一條語音反覆送去
-// 計費還留下點不動的死氣泡（使用者實報），點選觸發 + 全域性去重從根上斷掉。
+// 計費還留下點不動的死氣泡（使用者實報），點選觸發 + 全域去重從根上斷掉。
 const _voiceSynthInFlight = new Map<string, Promise<string>>();
 
 function synthesizeVoiceForMessage(msgId: string, characterId: string, speechText: string): Promise<string> {

@@ -1,7 +1,7 @@
 "use client";
 
 // 提示音設定的共用 UI：音效種類列表 + 音訊來源編輯器（檔案 / URL / 試聽 / 清除）。
-// 兩個設定頁共用：全域性聊天資訊（全域性提示音）與私聊聊天資訊（角色專屬提示音）。
+// 兩個設定頁共用：全域聊天資訊（全域提示音）與私聊聊天資訊（角色專屬提示音）。
 
 import { useRef, useState } from "react";
 import { AudioLines, MessageSquare, PhoneIncoming, PhoneOff, PhoneOutgoing, Play, Send, X, type LucideIcon } from "lucide-react";
@@ -23,13 +23,13 @@ export const SOUND_ITEMS: {
 
 /**
  * 音訊來源編輯器：選擇音訊檔案 / 填音訊 URL / 試聽 / 清除。
- * 只負責編輯傳入的 config，不關心它存在全域性還是會話裡。
+ * 只負責編輯傳入的 config，不關心它存在全域還是會話裡。
  */
 export function ChatSoundSourceEditor({ config, emptyHint, canPreview, onPatch, onPreview }: {
     config: ChatSoundConfig;
-    /** 沒有音訊時的提示文案（預設“未設定音訊”；會話頁全域性配了音訊時提示沿用全域性） */
+    /** 沒有音訊時的提示文案（預設“未設定音訊”；會話頁全域配了音訊時提示沿用全域） */
     emptyHint?: string;
-    /** 試聽按鈕是否可用（預設按 config.value 判斷；會話頁全域性也配了音訊時允許試聽） */
+    /** 試聽按鈕是否可用（預設按 config.value 判斷；會話頁全域也配了音訊時允許試聽） */
     canPreview?: boolean;
     onPatch: (patch: Partial<ChatSoundConfig>) => void;
     onPreview: () => void;

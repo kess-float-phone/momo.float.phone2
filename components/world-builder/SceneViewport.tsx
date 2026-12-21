@@ -681,7 +681,7 @@ export default function SceneViewport({
         <PerspectiveCamera makeDefault fov={40} position={[8, 6, 8]} />
         <Controls />
 
-        {/* ── 燈光（受全域性亮度/色溫影響） ── */}
+        {/* ── 燈光（受全域亮度/色溫影響） ── */}
         <ambientLight
           intensity={0.4 * settings.globalBrightness}
           color={new THREE.Color().lerpColors(

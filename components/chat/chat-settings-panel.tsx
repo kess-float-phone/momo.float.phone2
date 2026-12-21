@@ -342,7 +342,7 @@ export function ChatSettingsPanel({
     const [statusPreviewRaw, setStatusPreviewRaw] = useState(STATUS_REGION_STARTER_PREVIEW);
     const [previewHtml, setPreviewHtml] = useState("");
     const statusImportInputRef = useRef<HTMLInputElement | null>(null);
-    // 狀態列方案庫：複用 CSS 方案儲存，負載為 JSON（契約+渲染+示例資料），全域性跨會話
+    // 狀態列方案庫：複用 CSS 方案儲存，負載為 JSON（契約+渲染+示例資料），全域跨會話
     const STATUS_SCHEME_TARGET = STATUS_REGION_SCHEME_TARGET;
     const [showStatusSchemes, setShowStatusSchemes] = useState(false);
     const [statusSchemes, setStatusSchemes] = useState<CSSScheme[]>([]);
@@ -1234,7 +1234,7 @@ export function ChatSettingsPanel({
                                 <span className="menu-desc">{statusPresetSupported ? "狀態值與內心的預設輸出（關閉後整塊從提示詞移除）" : "目前預設未宣告狀態區宏，僅內建預設支援"}</span>
                             </div>
                             <div className="menu-right">
-                                {statusUsesGlobal && <span className="menu-desc mr-2">跟隨全域性</span>}
+                                {statusUsesGlobal && <span className="menu-desc mr-2">跟隨全域</span>}
                                 <Toggle
                                     checked={statusRegion.mode === "native"}
                                     disabled={!statusPresetSupported}
@@ -1277,7 +1277,7 @@ export function ChatSettingsPanel({
                         {statusPresetSupported && !session.isGroup && !statusUsesGlobal && (
                             <button className="menu-item" onClick={() => { clearStatusRegionConfig(session.id); setStatusRegion(getStatusRegionConfig(session.id, true)); setStatusUsesGlobal(true); }}>
                                 <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
-                                <div className="menu-label-group"><span className="menu-label">狀態列恢復全域性</span><span className="menu-desc">刪除目前會話覆蓋設定</span></div>
+                                <div className="menu-label-group"><span className="menu-label">狀態列恢復全域</span><span className="menu-desc">刪除目前會話覆蓋設定</span></div>
                                 <div className="menu-right"><ChevronRight size={16} /></div>
                             </button>
                         )}
@@ -1310,7 +1310,7 @@ export function ChatSettingsPanel({
                         <ChatInfoIcon icon={ImageIcon} color={BINDING_ACCENTS.api} />
                         <div className="menu-label-group">
                             <span className="menu-label">傳入最近圖片數</span>
-                            <span className="menu-desc">進入模型視覺上下文的最近圖片數量；目前{visionLimitUsesGlobal ? "跟隨全域性" : "由本會話覆蓋全域性"}</span>
+                            <span className="menu-desc">進入模型視覺上下文的最近圖片數量；目前{visionLimitUsesGlobal ? "跟隨全域" : "由本會話覆蓋全域"}</span>
                         </div>
                         <div className="menu-right gap-2">
                             <button
@@ -1343,7 +1343,7 @@ export function ChatSettingsPanel({
                                     setVisionImagePromptLimit(next);
                                     setVisionLimitUsesGlobal(true);
                                     updateSession({ visionImagePromptLimitUsesGlobal: true });
-                                }}>全域性</button>
+                                }}>全域</button>
                             )}
                         </div>
                     </div>
@@ -1464,7 +1464,7 @@ export function ChatSettingsPanel({
                             <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
                             <div className="menu-label-group">
                                 <span className="menu-label">全屏特效</span>
-                                <span className="menu-desc">訊息包含觸發詞時播放表情雨/禮花，全域性生效</span>
+                                <span className="menu-desc">訊息包含觸發詞時播放表情雨/禮花，全域生效</span>
                             </div>
                             <div className="menu-right">
                                 <ChevronRight size={16} />
@@ -1473,7 +1473,7 @@ export function ChatSettingsPanel({
                     </>
                 </div>
 
-                {/* 角色專屬提示音：私聊單獨設定，優先於全域性聊天資訊 */}
+                {/* 角色專屬提示音：私聊單獨設定，優先於全域聊天資訊 */}
                 {!session.isGroup && (
                     <>
                         <div className="px-4 pt-3 pb-2 ts-12 font-medium text-[var(--c-text-title)] opacity-80">角色專屬提示音</div>
@@ -1487,7 +1487,7 @@ export function ChatSettingsPanel({
                         <ChatInfoIcon icon={ImageIcon} color={BINDING_ACCENTS.api} />
                         <div className="menu-label-group"><span className="menu-label">聊天背景</span></div>
                         <div className="menu-right">
-                            {backgroundImage ? <><span className="menu-desc mr-1">本會話</span><button className="menu-desc mr-1 text-[var(--c-danger)]" onClick={e => { e.preventDefault(); setBackgroundImage(""); updateSession({ backgroundImage: "" }); }}>恢復全域性</button></> : <span className="menu-desc mr-1">跟隨全域性</span>}
+                            {backgroundImage ? <><span className="menu-desc mr-1">本會話</span><button className="menu-desc mr-1 text-[var(--c-danger)]" onClick={e => { e.preventDefault(); setBackgroundImage(""); updateSession({ backgroundImage: "" }); }}>恢復全域</button></> : <span className="menu-desc mr-1">跟隨全域</span>}
                             <ChevronRight size={16} />
                         </div>
                         <input type="file" accept="image/*" onChange={e => handleImageUpload(e, setBackgroundImage, "backgroundImage")} className="hidden" />
@@ -1554,7 +1554,7 @@ export function ChatSettingsPanel({
                     <KeyboardAutoSendDebounceItem sessionId={session.id} />
                     <button className="menu-item" onClick={() => setEditingCSS(true)}>
                         <ChatInfoIcon icon={Code} color={BINDING_ACCENTS.embedding} />
-                        <div className="menu-label-group"><span className="menu-label">自定義 CSS 樣式</span><span className="menu-desc">{customCSS ? "本會話覆蓋全域性" : "跟隨全域性聊天室 CSS"}</span></div>
+                        <div className="menu-label-group"><span className="menu-label">自定義 CSS 樣式</span><span className="menu-desc">{customCSS ? "本會話覆蓋全域" : "跟隨全域聊天室 CSS"}</span></div>
                         <div className="menu-right">
                             {customCSS && <span className="menu-desc mr-1">已設定</span>}
                             <ChevronRight size={16} />
@@ -2030,7 +2030,7 @@ export function ChatSettingsPanel({
                         </div>
 
                         {session.userAvatarOverride && (
-                            <button type="button" className="mt-3 w-full rounded-xl py-2 ts-12 text-[var(--c-danger)]" onClick={() => { updateSession({ userAvatarOverride: "" }); setAvatarRevision(value => value + 1); }}>我的頭像恢復全域性設定</button>
+                            <button type="button" className="mt-3 w-full rounded-xl py-2 ts-12 text-[var(--c-danger)]" onClick={() => { updateSession({ userAvatarOverride: "" }); setAvatarRevision(value => value + 1); }}>我的頭像恢復全域設定</button>
                         )}
                         <div className="mt-2 flex items-center gap-2 rounded-xl bg-[var(--c-card-bg)] px-3 py-2">
                             <div className="min-w-0 flex-1">

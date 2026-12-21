@@ -852,7 +852,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
 
   return (
     <div className="cp-xhs-module">
-      {/* 只有在非詳情頁時才顯示全域性的 Appbar */}
+      {/* 只有在非詳情頁時才顯示全域的 Appbar */}
       {(!payload || (!activeNote && !activeThread && selectedTab !== "profile")) && (
         <header className={`cp-xhs-appbar ${selectedTab === "messages" && !activeThread ? "cp-xhs-appbar--messages" : ""}`}>
           {renderRootBackButton()}

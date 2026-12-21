@@ -1,7 +1,7 @@
 "use client";
 
 // 全屏特效管理：底部全寬彈層，兩個 Tab——「表情雨」自定義觸發詞規則；
-// 「全屏特效」內建玩法（煙花/愛心/禮花/炸彈/骰子）。全域性配置，所有會話共用。
+// 「全屏特效」內建玩法（煙花/愛心/禮花/炸彈/骰子）。全域配置，所有會話共用。
 
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";

@@ -137,7 +137,7 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
     useEffect(() => { stateRef.current = callState; }, [callState]);
 
     // 來電等待接聽：迴圈振動（開關在聊天主頁，iOS 網頁不支援自動無效果）
-    // + 來電/致電鈴聲與結束通話音（角色專屬提示音優先，其餘在"全域性聊天資訊 → 提示音"）
+    // + 來電/致電鈴聲與結束通話音（角色專屬提示音優先，其餘在"全域聊天資訊 → 提示音"）
     useCallScreenSounds({ initiator, callState, session });
     useEffect(() => {
         if (initiator !== "character" || callState !== "CONNECTING") return;

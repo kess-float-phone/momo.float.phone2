@@ -134,7 +134,7 @@ export function PhoneResourcesApp({ onClose, onNotice, initialPage }: { onClose:
                 {currentPage === "main" && (
                     <div className="page-menu">
                         <div>
-                            <h3 className="settings-menu-section-title">Resources</h3>
+                            <h3 className="settings-menu-section-title">資源</h3>
                             <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 12 }}>
                                 {RESOURCE_MENU.map((item) => (
                                     <FeaturedCard
