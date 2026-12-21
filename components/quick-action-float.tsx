@@ -4,6 +4,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { BookOpen, Check, ChevronDown, Code2, SlidersHorizontal, UserRound, X } from "lucide-react";
 import { CHAT_APP_SETTINGS_UPDATED_EVENT, loadChatAppSettings } from "@/lib/chat-storage";
 import {
+    DEFAULT_FLOAT_BALL_STYLE,
+    FLOAT_BALL_OPACITY_VALUES,
+    FLOAT_BALL_STYLE_UPDATED_EVENT,
+    loadFloatBallStyle,
+    readableForeground,
+    type FloatBallStyle,
+} from "@/lib/float-ball-style";
+import {
     getFloatingDockState,
     subscribeFloatingDockState,
     expandFloatingDock,
@@ -26,6 +34,8 @@ import type { Character } from "@/lib/character-types";
 
 type QuickScope = "global" | "character";
 type FloatingPosition = { left: number; top: number };
+type TuckState = { side: "left" | "right"; x: number };
+const IDLE_TUCK_DELAY_MS = 4000;
 type PopoverPosition = { left: number; top: number };
 type FloatingDragState = {
     pointerId: number;
@@ -69,6 +79,9 @@ export function QuickActionFloat() {
     const [draggingFloatingButton, setDraggingFloatingButton] = useState(false);
     const [floatingDockEnabled, setFloatingDockEnabled] = useState(false);
     const [promptViewerEnabled, setPromptViewerEnabled] = useState(false);
+    const [ballStyle, setBallStyle] = useState<FloatBallStyle>(DEFAULT_FLOAT_BALL_STYLE);
+    const [tuck, setTuck] = useState<TuckState | null>(null);
+    const [idleTick, setIdleTick] = useState(0);
     const dockState = useSyncExternalStore(subscribeFloatingDockState, getFloatingDockState, getFloatingDockState);
     const layerRef = useRef<HTMLDivElement | null>(null);
     const floatingButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -81,6 +94,34 @@ export function QuickActionFloat() {
             collapseFloatingDock();
         }
     }, [floatingDockEnabled]);
+
+    const bumpIdle = useCallback(() => setIdleTick(tick => tick + 1), []);
+
+    useEffect(() => {
+        const sync = () => setBallStyle(loadFloatBallStyle());
+        sync();
+        window.addEventListener(FLOAT_BALL_STYLE_UPDATED_EVENT, sync);
+        return () => window.removeEventListener(FLOAT_BALL_STYLE_UPDATED_EVENT, sync);
+    }, []);
+
+    // 閒置 4 秒自動貼邊藏半顆；只用一個 setTimeout，任何互動（idleTick 變動）都會重設。貼邊收攏模式有自己的停靠機制，這裡不介入。
+    useEffect(() => {
+        if (!enabled || open || draggingFloatingButton || floatingDockEnabled) {
+            setTuck(null);
+            return;
+        }
+        const timer = setTimeout(() => {
+            const button = floatingButtonRef.current;
+            const parent = button?.offsetParent instanceof HTMLElement ? button.offsetParent : null;
+            if (!button || !parent) return;
+            const parentWidth = parent.clientWidth;
+            const size = button.offsetWidth;
+            const center = button.offsetLeft + size / 2;
+            const side = center < parentWidth / 2 ? "left" : "right";
+            setTuck({ side, x: side === "left" ? -center : parentWidth - center });
+        }, IDLE_TUCK_DELAY_MS);
+        return () => clearTimeout(timer);
+    }, [enabled, open, draggingFloatingButton, floatingDockEnabled, idleTick]);
 
     const reloadData = useCallback(() => {
         const nextCharacters = loadCharacters();
@@ -265,8 +306,8 @@ export function QuickActionFloat() {
         return {
             left,
             top,
-            maxLeft: Math.max(12, parentRect.width - 56 - 12),
-            maxTop: Math.max(12, parentRect.height - 56 - 12),
+            maxLeft: Math.max(12, parentRect.width - button.offsetWidth - 12),
+            maxTop: Math.max(12, parentRect.height - button.offsetHeight - 12),
             parentWidth: parentRect.width,
             parentHeight: parentRect.height,
         };
@@ -280,6 +321,7 @@ export function QuickActionFloat() {
             return;
         }
         event.stopPropagation();
+        bumpIdle();
         const button = event.currentTarget;
         const anchor = isDual ? dockState.anchorPosition : null;
         const bounds = getFloatingButtonBounds(button, (isDual && anchor) ? anchor : floatingPosition);
@@ -307,6 +349,7 @@ export function QuickActionFloat() {
             // 超過 3px 移動閾值才判定為拖拽，杜絕手指/滑鼠微小震顫把貼邊位移寫入 floatingPosition
             if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) {
                 drag.moved = true;
+                setTuck(null);
                 setDraggingFloatingButton(true);
             } else {
                 return;
@@ -331,7 +374,7 @@ export function QuickActionFloat() {
                 const currentX = drag.left + (event.clientX - drag.startClientX);
                 const currentTop = drag.top + (event.clientY - drag.startClientY);
                 const isLeft = currentX < midX;
-                const snappedLeft = isLeft ? 18 : Math.max(18, bounds.parentWidth - 56 - 18);
+                const snappedLeft = isLeft ? 18 : Math.max(18, bounds.parentWidth - event.currentTarget.offsetWidth - 18);
                 const snappedTop = clampFloatingPosition(currentTop, bounds.maxTop);
                 const newPos = { left: snappedLeft, top: snappedTop };
                 setFloatingPosition(newPos);
@@ -355,6 +398,14 @@ export function QuickActionFloat() {
             suppressFloatingClickRef.current = false;
             return;
         }
+
+        // 藏邊的球：第一下只滑出來（不開面板），第二下才開，避免藏著時誤觸
+        if (tuck) {
+            setTuck(null);
+            bumpIdle();
+            return;
+        }
+        bumpIdle();
 
         // If already open, clicking it collapses back to dock
         if (open) {
@@ -411,6 +462,7 @@ export function QuickActionFloat() {
     const buttonClass = [
         "prompt-viewer-float-button",
         "quick-action-float-button",
+        "float-ball",
         isHiddenBehind ? "is-hidden-behind" : "",
         isDocked ? "is-docked" : "",
         isOpen ? "is-open" : "",
@@ -428,6 +480,16 @@ export function QuickActionFloat() {
     } else if (isDual) {
         buttonStyle = { bottom: 148, right: 18 };
     }
+    const ballVars: Record<string, string> = {
+        "--float-ball-idle-opacity": String(FLOAT_BALL_OPACITY_VALUES[ballStyle.opacity]),
+    };
+    if (ballStyle.color) {
+        ballVars["--float-ball-bg"] = ballStyle.color;
+        ballVars["--float-ball-fg"] = readableForeground(ballStyle.color);
+    }
+    const isTucked = !!tuck && !open && !draggingFloatingButton && !floatingDockEnabled;
+    if (isTucked && tuck) ballVars["--float-ball-tuck-x"] = `${tuck.x}px`;
+    buttonStyle = { ...buttonStyle, ...(ballVars as CSSProperties) };
     if (isPromptViewerActive) {
         buttonStyle = { ...buttonStyle, display: "none" };
     }
@@ -441,6 +503,9 @@ export function QuickActionFloat() {
                 aria-label="開啟快捷操作"
                 data-positioned={(isDual ? !!anchor : !!floatingPosition) ? "" : undefined}
                 data-dragging={draggingFloatingButton ? "" : undefined}
+                data-tucked={isTucked ? tuck?.side : undefined}
+                data-has-image={ballStyle.image ? "" : undefined}
+                onPointerEnter={bumpIdle}
                 data-dock-side={floatingDockEnabled ? dockSide : undefined}
                 onPointerDown={handleFloatingPointerDown}
                 onPointerMove={handleFloatingPointerMove}
@@ -449,7 +514,12 @@ export function QuickActionFloat() {
                 onClick={handleFloatingButtonClick}
                 style={buttonStyle}
             >
-                <SlidersHorizontal size={24} strokeWidth={1.9} />
+                {ballStyle.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="float-ball-image" src={ballStyle.image} alt="" draggable={false} />
+                ) : (
+                    <SlidersHorizontal size={24} strokeWidth={1.9} />
+                )}
             </button>
 
             {open ? (
