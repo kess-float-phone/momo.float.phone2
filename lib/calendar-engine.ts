@@ -16,6 +16,7 @@ import {
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { assemblePromptPayload } from "./llm-prompt-assembler";
 import { buildGoalsScheduleLine } from "./char-goals";
+import { buildWalletScheduleLine } from "./char-wallet";
 import { loadCharRoutine, describeRoutine, findLateChatAt, isChatHeated, REGULARITY_LABEL } from "./char-routine";
 import { loadChatMessages, loadChatSessions } from "./chat-storage";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
@@ -324,7 +325,7 @@ export async function generateWeeklyCalendarSchedule(
     const resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart);
     const weekDates = getWeekDates(weekStart);
     const routineObj = loadCharRoutine(ownerId);
-    const continuity: CalendarContinuity = { recentLines: [], threads: [], routine: routineObj ? `${describeRoutine(routineObj)}（規律程度：${REGULARITY_LABEL[routineObj.regularity]}）` : "", lateFact: "", goals: ownerType === "character" ? buildGoalsScheduleLine(ownerId, resolved.ownerName) : "" };
+    const continuity: CalendarContinuity = { recentLines: [], threads: [], routine: routineObj ? `${describeRoutine(routineObj)}（規律程度：${REGULARITY_LABEL[routineObj.regularity]}）` : "", lateFact: "", goals: ownerType === "character" ? [buildGoalsScheduleLine(ownerId, resolved.ownerName), buildWalletScheduleLine(ownerId, resolved.ownerName)].filter(Boolean).join("\n") : "" };
     if (onlyDate) {
       const [y, m, d] = onlyDate.split("-").map(Number);
       const lines: string[] = [];

@@ -20,6 +20,7 @@ import { StateValuesPanel } from "./state-values-panel";
 import { bypassReplyHoldOnce, holdReplyIfNeeded } from "@/lib/reply-hold";
 import { ReplyHoldBanner, useReplyHold } from "@/components/chat/reply-hold-banner";
 import { assessMood } from "@/lib/mood-tracker";
+import { recordCharMoney, recordCharMoneyAction, settleCharWalletSchedule } from "@/lib/char-wallet";
 import { usePresence } from "@/components/chat/now-moment-chip";
 import { generateChatCompletion, generateOfflineChatCompletion, flattenCompletionResult, ChatEngineError } from "@/lib/chat-engine";
 import { formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
@@ -2353,6 +2354,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             } : {}),
         };
         updateMessageMediaData(targetMsg.id, updatedMediaData);
+        if (!session.isGroup) recordCharMoneyAction(session.contactId, actionType, targetMsg.mediaData);
         setMessages(prev => prev.map(m =>
             m.id === targetMsg.id ? { ...m, mediaData: updatedMediaData } : m
         ));
@@ -3740,6 +3742,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             walletDepositTransactionId: result.transaction.id,
         };
         updateMessageMediaData(msg.id, updatedData);
+        // 妳收下他給的：從他的錢包扣（他的錢包有開才記）
+        if (!session.isGroup) recordCharMoney(session.contactId, -safeAmount, actionType === "accept_red_packet" ? "給妳的紅包" : "轉帳給妳");
         return { ...msg, mediaData: updatedData };
     };
 
@@ -4188,7 +4192,10 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                 }
             }
             // 心情評估（角色自己開才有）：回覆完背景多跑一次，不擋畫面
-            if (!session.isGroup && isCurrentGeneration()) void assessMood(session.contactId, session.id);
+            if (!session.isGroup && isCurrentGeneration()) {
+                void assessMood(session.contactId, session.id);
+                void settleCharWalletSchedule(session.contactId);
+            }
         } catch (error: any) {
             if (!isCurrentGeneration() || isAbortLikeError(error)) return;
             const errorMsg = pushChatMessage({
