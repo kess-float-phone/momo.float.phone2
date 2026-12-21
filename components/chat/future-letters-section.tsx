@@ -2,14 +2,19 @@
 
 // 私聊聊天資訊 → 寫給未來的信。請角色寫信、角色自己挑寄達日，到那天以私聊訊息送到。
 import { useEffect, useState, type CSSProperties } from "react";
-import { Mail, Trash2 } from "lucide-react";
+import { Mail, Send, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
-import { Input } from "@/components/ui/form";
+import { Input, Textarea } from "@/components/ui/form";
 import {
   FUTURE_LETTERS_UPDATED_EVENT,
+  SLOW_LETTER_DEFAULT_DELAY,
+  SLOW_LETTER_DELAYS,
+  SLOW_LETTER_MAX_CHARS,
   deleteFutureLetter,
+  isUserLetter,
   loadFutureLetters,
   markFutureLetterPeeked,
+  sendSlowLetter,
   writeFutureLetter,
   type FutureLetter,
 } from "@/lib/future-letters";
@@ -24,6 +29,10 @@ export function FutureLettersSection({ characterId, accent }: {
   const [writing, setWriting] = useState(false);
   const [sealedDate, setSealedDate] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [slowBody, setSlowBody] = useState("");
+  const [slowDays, setSlowDays] = useState<number>(SLOW_LETTER_DEFAULT_DELAY);
+  const [sentDate, setSentDate] = useState<string | null>(null);
+  const [slowError, setSlowError] = useState("");
   const [peekTarget, setPeekTarget] = useState<FutureLetter | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FutureLetter | null>(null);
 
@@ -46,6 +55,18 @@ export function FutureLettersSection({ characterId, accent }: {
       setSealedDate(result.letter.deliverOn);
     } else {
       setError(result.error);
+    }
+  };
+
+  const handleSend = () => {
+    setSlowError("");
+    setSentDate(null);
+    const result = sendSlowLetter(characterId, slowBody, slowDays);
+    if (result.ok) {
+      setSlowBody("");
+      setSentDate(result.letter.deliverOn);
+    } else {
+      setSlowError(result.error);
     }
   };
 
@@ -90,7 +111,73 @@ export function FutureLettersSection({ characterId, accent }: {
             <span className="menu-desc">{error}</span>
           </div>
         )}
-        {sorted.map(letter => (
+        <div className="menu-item">
+          <span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
+            <Send size={22} strokeWidth={1.75} />
+          </span>
+          <div className="menu-label-group">
+            <span className="menu-label">寄一封慢信給他</span>
+            <span className="menu-desc">像寄平信：過幾天他才會收到</span>
+          </div>
+        </div>
+        <div className="menu-item">
+          <Textarea
+            className="future-letters-slow-body"
+            value={slowBody}
+            maxLength={SLOW_LETTER_MAX_CHARS}
+            rows={4}
+            placeholder="想慢慢說給他聽的話"
+            onChange={e => setSlowBody(e.target.value)}
+          />
+        </div>
+        <div className="menu-item">
+          <div className="menu-label-group">
+            <span className="menu-label">幾天後送到</span>
+          </div>
+          <div className="menu-right future-letters-slow-delays">
+            {SLOW_LETTER_DELAYS.map(d => (
+              <button
+                key={d}
+                type="button"
+                className={`ui-btn ${slowDays === d ? "ui-btn-primary" : "ui-btn-ghost"} future-letters-slow-delay`}
+                aria-pressed={slowDays === d}
+                onClick={() => setSlowDays(d)}
+              >
+                {d} 天
+              </button>
+            ))}
+            <button type="button" className="ui-btn ui-btn-primary" disabled={!slowBody.trim()} onClick={handleSend}>
+              寄出
+            </button>
+          </div>
+        </div>
+        {sentDate && (
+          <div className="menu-item">
+            <div className="menu-label-group">
+              <span className="menu-label">信寄出了，{sentDate} 送到</span>
+            </div>
+          </div>
+        )}
+        {slowError && (
+          <div className="menu-item">
+            <span className="menu-desc">{slowError}</span>
+          </div>
+        )}
+        {sorted.map(letter => isUserLetter(letter) ? (
+          <div key={letter.id} className="menu-item">
+            <div className="menu-label-group">
+              <span className="menu-label">你寄的慢信</span>
+              <span className="menu-desc">
+                {letter.delivered ? `${letter.deliverOn} 已送到${letter.replyPending ? "，等他回信" : ""}` : `${letter.deliverOn} 送到`}
+              </span>
+            </div>
+            <div className="menu-right">
+              <button type="button" className="ui-btn ui-btn-ghost" aria-label="刪除這封信" onClick={() => setDeleteTarget(letter)}>
+                <Trash2 size={16} />
+              </button>
+            </div>
+          </div>
+        ) : (
           <div key={letter.id} className="menu-item">
             <div className="menu-label-group">
               <span className="menu-label">

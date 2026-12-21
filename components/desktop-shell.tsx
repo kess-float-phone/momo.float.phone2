@@ -22,6 +22,7 @@ import { PackageApp } from "@/components/package/package-app";
 import { HotNewsApp } from "@/components/hotnews/hot-news-app";
 import { ThreadsApp } from "@/components/threads/threads-app";
 import { RealWorldApp } from "@/components/real-world/real-world-app";
+import { FocusApp } from "@/components/focus/focus-app";
 import { RealWorldWeatherScheduler } from "@/lib/real-world/scheduler";
 import { FutureLettersScheduler } from "@/lib/future-letters-scheduler";
 import { PhoneQaApp } from "@/components/phone-qa-app";
@@ -4062,6 +4063,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     }
     if (activeApp === "realworld") {
       return <RealWorldApp onClose={() => setActiveApp(null)} />;
+    }
+    if (activeApp === "focus") {
+      return <FocusApp onClose={() => setActiveApp(null)} />;
     }
     if (activeApp === "realitybridge") {
       return <RealityBridgeApp onClose={() => setActiveApp(null)} onNotice={setNotice} />;
