@@ -11,6 +11,7 @@ import { loadChatMessages, loadChatSessions, type ChatMessage } from "./chat-sto
 import { buildInnerThoughtCarryLine } from "./chat-alive";
 import { lastOfflineSceneAt, offlineNoMeeting } from "./chat-offline-bridge";
 import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints } from "./char-routine";
+import { getReplyHold, getWakeStatusLine } from "./reply-hold";
 import { getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
 import { formatZonedChineseDateTime, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
@@ -132,14 +133,22 @@ export async function getNowMoment(characterId: string, force = false): Promise<
 
   const weather = weatherLine(characterId);
   const tz = timeZoneOf(characterId);
-  const texting = chat.lastAt > 0 && now.getTime() - chat.lastAt < TEXTING_WINDOW_MS;
+  // 他在睡或在忙、訊息先放著時：他沒在看手機，不能寫成正在傳訊息
+  const hold = chat.sessionId ? getReplyHold(chat.sessionId) : null;
+  const holding = !!hold && hold.untilMs > now.getTime();
+  const texting = !holding && chat.lastAt > 0 && now.getTime() - chat.lastAt < TEXTING_WINDOW_MS;
   let routineLines: string[] = [];
   try {
     const routine = loadCharRoutine(characterId);
     if (routine) routineLines = buildRoutineNowLines(routine, chat.msgs, now, tz, loadScheduleHints(characterId, now));
+    if (holding && hold) routineLines = [...routineLines.filter(l => !l.startsWith("狀態：")), hold.kind === "sleep" ? "狀態：正在睡覺，還沒看到她傳來的訊息。" : "狀態：正在忙，還沒空看手機。"];
+    else if (chat.sessionId) {
+      const wake = getWakeStatusLine(chat.sessionId, tz, now);
+      if (wake) routineLines = [...routineLines.filter(l => !l.startsWith("狀態：")), wake];
+    }
   } catch { /* 作息讀不到就略過 */ }
   const inner = buildInnerThoughtCarryLine(chat.msgs);
-  // 3. 剛見完面：最後一次互動是線下、比最後一則訊息還新、在 6 小時內，而且你們能實際見面
+  // 3. 剛見完面：最後一次互動是線下、比最後一則訊息還新、在 1 小時內，而且你們能實際見面
   const offlineAt = chat.sessionId ? lastOfflineSceneAt(chat.sessionId, characterId) : 0;
   const afterMeet = !texting && offlineAt > chat.lastAt && now.getTime() - offlineAt < AFTER_MEET_WINDOW_MS && !offlineNoMeeting(characterId);
   const minutesAgo = (t: number) => Math.max(0, Math.round((now.getTime() - t) / 60_000));
@@ -147,7 +156,9 @@ export async function getNowMoment(characterId: string, force = false): Promise<
   const moodLines = !inner && texting
     ? chat.msgs.slice(-4).map(m => `${m.role === "user" ? "對方" : "他"}：${m.content.replace(/\s+/g, " ").trim().slice(0, 30)}`)
     : [];
-  const mode = texting
+  const mode = holding
+    ? (hold?.kind === "sleep" ? "他現在在睡覺，還沒看到對方的訊息。寫他睡著的樣子和環境。" : "他現在正在忙，還沒空看手機。寫他在做那件事的樣子。")
+    : texting
     ? "他現在正拿著手機在跟對方傳訊息。寫他在哪、一邊回訊息一邊是什麼狀態和神情，心情照他現在的內心。"
     : afterMeet
       ? `他 ${minutesAgo(offlineAt)} 分鐘前剛和對方實際見完面，寫他見面之後此刻在做什麼、什麼狀態。`
@@ -159,7 +170,7 @@ export async function getNowMoment(characterId: string, force = false): Promise<
     `用第三人稱寫他此刻在哪、在做什麼、什麼狀態：一到兩句完整的句子，${NOW_LINE_MAX} 字以內，繁體中文（台灣用語）。`,
     "絕對不要引用、轉述或改寫他說過的任何台詞和對話內容，不要引號，不要寫他心裡的對白；只寫看得到的狀態與動作。",
     "照他的人設與性格，不要寫成卑微討好、低聲下氣。不要寫和當下情境矛盾的悠閒活動。",
-    texting || afterMeet ? "" : "線上沒在見面時，不要寫你們正在見面或剛約會的場景。",
+    texting || (afterMeet && !holding) ? "" : "線上沒在見面時，不要寫你們正在見面或剛約會的場景。",
     mode,
   ].filter(Boolean).join("\n");
   const user = [

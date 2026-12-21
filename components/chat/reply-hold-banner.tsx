@@ -5,9 +5,8 @@ import { useEffect, useState } from "react";
 import { CHAT_REQUEST_REPLY_EVENT, loadChatMessages } from "@/lib/chat-storage";
 import { REPLY_HOLD_EVENT, bypassReplyHoldOnce, clearReplyHold, getReplyHold, type ReplyHold } from "@/lib/reply-hold";
 
-function requestReplyNow(sessionId: string) {
-  bypassReplyHoldOnce(sessionId);
-  clearReplyHold(sessionId);
+function requestReplyNow(sessionId: string, reason: "forced" | "woke" = "forced") {
+  bypassReplyHoldOnce(sessionId, reason);
   window.dispatchEvent(new CustomEvent(CHAT_REQUEST_REPLY_EVENT, { detail: { sessionId } }));
 }
 
@@ -20,7 +19,7 @@ export function ReplyHoldBanner({ sessionId }: { sessionId: string }) {
       if (h && Date.now() >= h.untilMs) {
         // 時段結束（或 App 重新打開時已過）：訊息還沒被回就補回覆
         const last = [...loadChatMessages(sessionId)].reverse().find(m => m.role !== "system" && m.role !== "tool");
-        if (last && last.role === "user") requestReplyNow(sessionId);
+        if (last && last.role === "user") requestReplyNow(sessionId, "woke");
         else clearReplyHold(sessionId);
         setHold(null);
         return;

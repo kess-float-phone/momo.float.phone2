@@ -89,6 +89,13 @@ import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
 import { buildCareLines, buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
 import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints } from "./char-routine";
+import { getWakeStatusLine } from "./reply-hold";
+
+/** 剛被叫醒／剛醒的狀態取代作息算出的「狀態：」那行（被延後的訊息現在才回，作息當下可能已經是空閒）。 */
+function withWakeStatus(lines: string[], wake: string | null): string[] {
+  if (!wake) return lines;
+  return [...lines.filter(l => !l.startsWith("狀態：")), wake];
+}
 import { resolveCharacterEra } from "./real-world/era";
 import { loadRealWorldSettings } from "./real-world/types";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
@@ -2117,7 +2124,7 @@ export async function buildChatPromptMessages(
                     era: characterEra,
                     userRhythm: realWorld.user.rhythm,
                     history: historyForPrompt,
-                    routineLines: routine ? buildRoutineNowLines(routine, historyForPrompt, now, normalizeTimeZone(character.timeZone) || userTz, loadScheduleHints(character.id, now)) : undefined,
+                    routineLines: routine ? withWakeStatus(buildRoutineNowLines(routine, historyForPrompt, now, normalizeTimeZone(character.timeZone) || userTz, loadScheduleHints(character.id, now)), getWakeStatusLine(session.id, normalizeTimeZone(character.timeZone) || userTz, now)) : undefined,
                 });
                 if (nowBlock) llmMessages.push({ role: "system", content: nowBlock });
             }
