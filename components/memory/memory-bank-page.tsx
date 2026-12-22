@@ -1,7 +1,7 @@
 "use client";
 
 import { Component, useState, useEffect, useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
-import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, type LucideIcon } from "lucide-react";
+import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, Sparkles, RotateCcw, type LucideIcon } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { getMemoryEventSourceTag, MEMORY_SOURCE_TAG_ORDER, MemoryTimeline } from "./memory-timeline";
 import { Toggle } from "@/components/ui/form";
@@ -27,6 +27,8 @@ import { hydrateChatStorage } from "@/lib/chat-storage";
 import { loadNativeTimeline, type NativeTimelineEntry } from "@/lib/short-term-assembler";
 import { runSummarizationPipeline } from "@/lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
+import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, type DigestRun } from "@/lib/memory-digest";
+import { loadRecallStats, FREQUENT_RECALL_DAYS } from "@/lib/memory-dynamics";
 import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "@/lib/settings-storage";
 import { generateEmbedding, resolveEmbeddingModel } from "@/lib/memory-embedding";
 import { BINDING_ACCENTS } from "@/lib/ui-accent-colors";
@@ -267,6 +269,10 @@ export function MemoryBankPage({
     const [loading, setLoading] = useState(false);
     const [summarizing, setSummarizing] = useState(false);
     const [rebuildingCore, setRebuildingCore] = useState(false);
+    const [digesting, setDigesting] = useState(false);
+    const [digestRun, setDigestRun] = useState<DigestRun | null>(null);
+    const [confirmUndoDigest, setConfirmUndoDigest] = useState(false);
+    const [recallDays, setRecallDays] = useState<Record<string, number>>({});
     const [editingPrompt, setEditingPrompt] = useState<string | null>(null);
     const [editingCorePrompt, setEditingCorePrompt] = useState<string | null>(null);
     const [confirmDeleteEntryId, setConfirmDeleteEntryId] = useState<string | null>(null);
@@ -377,6 +383,8 @@ export function MemoryBankPage({
             ]);
             setCoreEntries(core);
             setLongTermEntries(lt);
+            setDigestRun(lastDigestRun(charId));
+            setRecallDays(Object.fromEntries(Object.entries(loadRecallStats(charId)).map(([id, stat]) => [id, stat.days])));
         } catch {
             setCoreEntries([]);
             setLongTermEntries([]);
@@ -505,6 +513,29 @@ export function MemoryBankPage({
         } finally {
             setRebuildingCore(false);
         }
+    };
+
+    const handleManualDigest = async () => {
+        if (!selectedCharId || digesting) return;
+        setDigesting(true);
+        try {
+            const result = await runDigest(selectedCharId, selectedChar?.name ?? "", { force: true });
+            if (result.success) {
+                showNotice(`已把 ${result.digested} 條舊記憶消化成 ${result.created} 條心得`);
+                loadDetailData(selectedCharId);
+            } else {
+                showNotice(result.error || "認知消化失敗");
+            }
+        } finally {
+            setDigesting(false);
+        }
+    };
+
+    const handleUndoDigest = async () => {
+        if (!selectedCharId) return;
+        const result = await undoLastDigest(selectedCharId);
+        showNotice(result.success ? "已復原上次消化" : (result.error || "復原失敗"));
+        loadDetailData(selectedCharId);
     };
 
     const saveBudget = (key: MemoryBudgetKey, value: number) => {
@@ -857,6 +888,9 @@ export function MemoryBankPage({
                                     <>
                                         <span>重要度 {importanceToLevel(entry.importance)}</span>
                                         {isMemoryCategory(entry.category) && <span className="mem-origin-badge">{memoryCategoryLabel(entry.category)}</span>}
+                                        {isDigestEntry(entry) && <span className="mem-origin-badge is-manual">心得</span>}
+                                        {entry.metadata?.digestedInto ? <span className="mem-origin-badge">已消化</span> : null}
+                                        {(recallDays[entry.id] ?? 0) >= FREQUENT_RECALL_DAYS && <span className="mem-origin-badge">常想起</span>}
                                         {(entry.tags ?? []).map(tag => (
                                             <span key={tag} className="mem-origin-badge">{tag}</span>
                                         ))}
@@ -1189,7 +1223,48 @@ export function MemoryBankPage({
                                     </button>
                                 </div>
                             </div>
+                            <div className="menu-item memory-digest-row">
+                                <MemorySettingsIcon icon={Sparkles} color={BINDING_ACCENTS.memory} />
+                                <div className="menu-label-group">
+                                    <span className="menu-label">認知消化</span>
+                                    <span className="menu-desc">{digestRun ? describeDigestRun(digestRun) : "把一個月前的零碎記憶消化成心得，原記憶保留"}</span>
+                                </div>
+                                <div className="menu-right memory-digest-actions">
+                                    {digestRun ? (
+                                        <button
+                                            className="ui-btn ui-btn-outline py-1 px-3 ts-12"
+                                            onClick={() => setConfirmUndoDigest(true)}
+                                            disabled={digesting}
+                                        >
+                                            <RotateCcw size={12} className="mr-1" />
+                                            復原
+                                        </button>
+                                    ) : null}
+                                    <button
+                                        className="ui-btn ui-btn-outline py-1 px-3 ts-12"
+                                        onClick={() => void handleManualDigest()}
+                                        disabled={digesting}
+                                    >
+                                        <Sparkles size={12} className="mr-1" />
+                                        {digesting ? "處理中..." : "消化"}
+                                    </button>
+                                </div>
+                            </div>
                         </div>
+
+                        {confirmUndoDigest && digestRun ? (
+                            <ConfirmDialog
+                                title="復原上次消化？"
+                                message={`會刪掉那次的 ${digestRun.digestIds.length} 條心得，原本的 ${digestRun.originals.length} 條記憶恢復成沒消化過。`}
+                                icon={RotateCcw}
+                                confirmLabel="復原"
+                                onConfirm={() => {
+                                    setConfirmUndoDigest(false);
+                                    void handleUndoDigest();
+                                }}
+                                onCancel={() => setConfirmUndoDigest(false)}
+                            />
+                        ) : null}
 
                         {summarizeRangeOpen ? (
                             <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={() => setSummarizeRangeOpen(false)}>
@@ -1303,6 +1378,20 @@ export function MemoryBankPage({
                         <div className="menu-right">
                             <Toggle checked={config.autoBuildCoreEnabled ?? true} onChange={(v) => {
                                 const next = { ...config, autoBuildCoreEnabled: v };
+                                setConfig(next);
+                                saveMemoryConfig(next);
+                            }} />
+                        </div>
+                    </div>
+                    <div className="menu-item">
+                        <MemorySettingsIcon icon={Sparkles} color={BINDING_ACCENTS.memory} />
+                        <div className="menu-label-group">
+                            <span className="menu-label">認知消化</span>
+                            <span className="menu-desc">每週最多一次，把一個月前的零碎記憶消化成幾條心得；原記憶保留，可復原</span>
+                        </div>
+                        <div className="menu-right">
+                            <Toggle checked={config.digestEnabled ?? true} onChange={(v) => {
+                                const next = { ...config, digestEnabled: v };
                                 setConfig(next);
                                 saveMemoryConfig(next);
                             }} />

@@ -83,6 +83,94 @@ function clamp01(value: number): number {
     return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
 }
 
+/** 想起紀錄：在幾個不同的日子被想起、最後一次是什麼時候（毫秒）。 */
+export type RecallInfo = { days: number; last: number };
+
+const DAY_MS = 86_400_000;
+/** 放超過這麼久、從沒被想起、本身又不重要的記憶開始淡出。 */
+const FADE_AFTER_DAYS = 60;
+const FADE_IMPORTANCE_BELOW = 0.5;
+
+/** 已經被消化成心得的原記憶：分數打折，讓心得排前面（原記憶還在，記憶庫看得到）。 */
+export function isDigestedMemory(entry: MemoryEntry): boolean {
+    return Boolean(entry.metadata?.digestedInto);
+}
+
+/**
+ * 衰減晉升後的重要度（不改寫記憶本身，只在排序時用）：
+ * - 晉升：在不同的日子被想起越多次越重要，每天 +0.04，最多 +0.2
+ * - 衰減：放超過 60 天、從沒被想起、重要度低於一半的打七折
+ * - 消化過的原記憶打五折
+ */
+export function effectiveImportance(entry: MemoryEntry, recall: RecallInfo | undefined, now: number): number {
+    let value = clamp01(entry.importance);
+    if (recall && recall.days > 0) {
+        value += Math.min(0.2, recall.days * 0.04);
+    } else {
+        const created = Date.parse(entry.createdAt);
+        if (Number.isFinite(created) && now - created > FADE_AFTER_DAYS * DAY_MS && value < FADE_IMPORTANCE_BELOW) {
+            value *= 0.7;
+        }
+    }
+    if (isDigestedMemory(entry)) value *= 0.5;
+    return clamp01(value);
+}
+
+/** 時近性：建立時間和最後一次被想起（打七折）取較高的；消化過的原記憶打五折。 */
+export function effectiveRecency(entry: MemoryEntry, recall: RecallInfo | undefined, now: number): number {
+    let value = recencyScore(entry.createdAt, now);
+    if (recall?.last) value = Math.max(value, 0.7 * recencyScore(new Date(recall.last).toISOString(), now));
+    if (isDigestedMemory(entry)) value *= 0.5;
+    return value;
+}
+
+/** 向量相似度達到這個值就算相關，可以順著帶出來。 */
+const LINK_SIMILARITY = 0.82;
+
+/**
+ * 連結擴散：排在最前面的幾條記憶，把跟它們很像（向量相似）或有同一個少見標籤的記憶也往前帶。
+ * 帶出的條數不超過 maxExtra；只在本來就有查詢線索（向量或關鍵字命中）時用。
+ */
+export function spreadLinkedMemories(ordered: MemoryEntry[], seedCount: number, maxExtra: number): MemoryEntry[] {
+    if (ordered.length <= seedCount || maxExtra <= 0) return ordered;
+    const seeds = ordered.slice(0, seedCount);
+    const tagCount = new Map<string, number>();
+    for (const entry of ordered) {
+        for (const tag of new Set((entry.tags ?? []).map(normalizeForDedup).filter(Boolean))) {
+            tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1);
+        }
+    }
+    const maxTagDf = Math.max(2, Math.floor(ordered.length * 0.1));
+    const seedTags = new Set<string>();
+    for (const seed of seeds) {
+        for (const tag of seed.tags ?? []) {
+            const key = normalizeForDedup(tag);
+            if (key && (tagCount.get(key) ?? 0) <= maxTagDf) seedTags.add(key);
+        }
+    }
+    const linked: Array<{ entry: MemoryEntry; strength: number }> = [];
+    for (const entry of ordered.slice(seedCount)) {
+        if (isDigestedMemory(entry)) continue;
+        let strength = 0;
+        if (entry.embedding?.length) {
+            for (const seed of seeds) {
+                if (!seed.embedding?.length) continue;
+                const sim = cosine(seed.embedding, entry.embedding);
+                if (sim >= LINK_SIMILARITY) strength = Math.max(strength, sim);
+            }
+        }
+        if (strength === 0 && seedTags.size > 0
+            && (entry.tags ?? []).some(tag => seedTags.has(normalizeForDedup(tag)))) {
+            strength = 0.8;
+        }
+        if (strength > 0) linked.push({ entry, strength });
+    }
+    if (linked.length === 0) return ordered;
+    const extra = linked.sort((a, b) => b.strength - a.strength).slice(0, maxExtra).map(item => item.entry);
+    const extraIds = new Set(extra.map(entry => entry.id));
+    return [...seeds, ...extra, ...ordered.slice(seedCount).filter(entry => !extraIds.has(entry.id))];
+}
+
 export type RankOptions = {
     queryEmbedding?: number[] | null;
     /** 最近幾則聊天原文，用來比對關鍵字（人名、地名） */
@@ -91,6 +179,8 @@ export type RankOptions = {
     limit: number;
     tokenBudget: number;
     estimateTokens: (text: string) => number;
+    /** 每條記憶的想起紀錄（id → 紀錄），用於衰減晉升 */
+    recall?: Record<string, RecallInfo>;
 };
 
 /**
@@ -100,12 +190,15 @@ export type RankOptions = {
  * 同一分類最多佔一半名額，避免某一類洗版；名額沒用完時再依序補滿。
  */
 export function rankLongTermMemories(entries: MemoryEntry[], options: RankOptions): MemoryEntry[] {
-    const { queryEmbedding, queryText, now, limit, tokenBudget, estimateTokens } = options;
+    const { queryEmbedding, queryText, now, limit, tokenBudget, estimateTokens, recall } = options;
+    const recallOf = (entry: MemoryEntry) => recall?.[entry.id];
     if (entries.length === 0 || limit <= 0 || tokenBudget <= 0) return [];
 
     const queryTokens = queryText ? keywordTokens(queryText) : new Set<string>();
     let ordered: MemoryEntry[];
+    let hasQuerySignal = false;
     if (queryEmbedding && queryEmbedding.length > 0) {
+        hasQuerySignal = true;
         const w = VECTOR_SCORE_WEIGHTS;
         const keywordHits = keywordScores(queryTokens, entries);
         ordered = entries
@@ -113,28 +206,32 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
                 entry,
                 score: w.similarity * clamp01(entry.embedding?.length ? cosine(queryEmbedding, entry.embedding) : 0)
                     + VECTOR_KEYWORD_WEIGHT * keywordHits[i]
-                    + w.recency * recencyScore(entry.createdAt, now)
-                    + w.importance * clamp01(entry.importance),
+                    + w.recency * effectiveRecency(entry, recallOf(entry), now)
+                    + w.importance * effectiveImportance(entry, recallOf(entry), now),
             }))
             .sort((a, b) => b.score - a.score)
             .map(item => item.entry);
     } else {
         const keywordHits = keywordScores(queryTokens, entries);
         if (keywordHits.some(score => score > 0)) {
+            hasQuerySignal = true;
             const w = KEYWORD_ONLY_WEIGHTS;
             ordered = entries
                 .map((entry, i) => ({
                     entry,
                     score: w.keyword * keywordHits[i]
-                        + w.recency * recencyScore(entry.createdAt, now)
-                        + w.importance * clamp01(entry.importance),
+                        + w.recency * effectiveRecency(entry, recallOf(entry), now)
+                        + w.importance * effectiveImportance(entry, recallOf(entry), now),
                 }))
                 .sort((a, b) => b.score - a.score)
                 .map(item => item.entry);
         } else {
-            ordered = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+            // 沒有查詢線索：照時間由新到舊，消化過的原記憶排到最後
+            ordered = [...entries].sort((a, b) =>
+                Number(isDigestedMemory(a)) - Number(isDigestedMemory(b)) || b.createdAt.localeCompare(a.createdAt));
         }
     }
+    if (hasQuerySignal) ordered = spreadLinkedMemories(ordered, Math.min(3, limit), Math.min(2, Math.max(1, Math.floor(limit / 5))));
 
     const perCategoryCap = Math.max(1, Math.ceil(limit / 2));
     const picked: MemoryEntry[] = [];

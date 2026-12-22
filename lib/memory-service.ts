@@ -11,6 +11,7 @@ import { estimateTokens } from "./token-counter";
 import { rankLongTermMemories } from "./memory-scoring";
 import { selectActiveCoreEntries } from "./core-memory-versions";
 import { cognitionEntriesForPrompt } from "./memory-cognition";
+import { loadRecallStats } from "./memory-dynamics";
 
 /** 查詢只取最近的聊天原文尾端，太長的向量查詢反而失焦。 */
 const QUERY_MAX_CHARS = 1200;
@@ -56,6 +57,7 @@ export async function retrieveMemoriesForPrompt(
         limit: config.longTermRecallLimit,
         tokenBudget: config.longTermTokenBudget,
         estimateTokens,
+        recall: loadRecallStats(characterId),
     });
 }
 

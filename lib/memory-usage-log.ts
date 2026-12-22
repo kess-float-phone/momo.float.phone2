@@ -5,6 +5,7 @@
 
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import type { MemoryEntry } from "./memory-types";
+import { recordRecall } from "./memory-dynamics";
 
 export type MemoryUsageItem = {
   id: string;
@@ -61,6 +62,8 @@ export function recordMemoryUsage(
       .filter(entry => entry && typeof entry.id === "string")
       .map(toItem);
     if (!sessionId || !characterId || items.length === 0) return;
+    // 衰減晉升：長期記憶記下今天被想起過（一天只算一次）
+    recordRecall(characterId, (longTerm ?? []).filter(entry => entry?.type === "long_term").map(entry => entry.id), at);
     const record: MemoryUsageRecord = {
       id: `mu_${at}_${Math.random().toString(36).slice(2, 7)}`,
       sessionId,

@@ -55,6 +55,8 @@ export type MemoryConfig = {
     summarizationPrompt: string;            // user-editable prompt template for memory summarization
     coreMemoryPrompt: string;               // user-editable prompt template for core-memory extraction
     vnSummaryPrompt: string;                // user-editable prompt for VN chapter summarization
+    /** 認知消化：每週把一個月前的零碎記憶消化成幾條心得（沒設定＝開） */
+    digestEnabled?: boolean;
     shortTermAllowedSources?: {
         chat?: boolean;
         group_chat?: boolean;
