@@ -339,6 +339,10 @@ export type SummaryItem = {
     pinDays?: number;
     /** 糾正哪條舊記憶（M1、M2…） */
     correct?: string;
+    /** 模型明確判斷跟哪條舊記憶是同一件事（M1、M2…）：收進同一個事件盒 */
+    sameEvent?: string;
+    /** 那件事的名稱（事件盒標題） */
+    eventTitle?: string;
 };
 
 /**
@@ -369,7 +373,10 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         const pin = Math.round(Number(record.pin_days ?? record.pinDays));
         const pinDays = Number.isFinite(pin) && pin > 0 ? Math.min(30, pin) : undefined;
         const correct = typeof record.correct === "string" && /^M\d+$/i.test(record.correct.trim()) ? record.correct.trim().toUpperCase() : undefined;
-        items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...(correct ? { correct } : {}) });
+        const sameEvent = typeof record.same_event === "string" && /^M\d+$/i.test(record.same_event.trim()) ? record.same_event.trim().toUpperCase() : undefined;
+        const eventTitle = sameEvent && typeof record.event === "string" ? record.event.replace(/\s+/g, " ").trim().slice(0, 16) : "";
+        items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...(correct ? { correct } : {}),
+            ...(sameEvent ? { sameEvent } : {}), ...(eventTitle ? { eventTitle } : {}) });
     }
     return items;
 }

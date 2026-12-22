@@ -13,7 +13,7 @@ import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-engine";
 import { loadMemoryConfig } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
+import { formatCoreMemories, formatLongTermMemories, formatOtherCharacterMemories, otherMemoryConfig } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
 import { getWeekStartIso } from "./calendar-utils";
@@ -282,11 +282,20 @@ async function buildStoryPromptMessages(
 
   let memories: Awaited<ReturnType<typeof retrieveMemoriesForPrompt>> | null = null;
   let coreMemories: Awaited<ReturnType<typeof retrieveCoreMemoriesForPrompt>> | null = null;
+  // 多人劇情：其他在場角色也各自想起自己的事（每人最多 4 條、預算另計且有上限）
+  const otherIds = Array.from(new Set(participantIds || [])).filter((id) => id !== characterId);
+  let otherMemories: Array<{ name: string; memories: Awaited<ReturnType<typeof retrieveMemoriesForPrompt>>; timeZone?: string }> = [];
   if (!independent) {
-    [memories, coreMemories] = await Promise.all([
+    const otherConfig = otherMemoryConfig(memConfig, otherIds.length);
+    const others = otherIds.map((id) => loadCharacters().find((item) => item.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
+    const [main, core, ...rest] = await Promise.all([
       retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig).catch(() => null),
       retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
+      ...others.map((other) => retrieveMemoriesForPrompt(other.id, wbActivationContext, otherConfig).catch(() => [])),
     ]);
+    memories = main as typeof memories;
+    coreMemories = core as typeof coreMemories;
+    otherMemories = others.map((other, i) => ({ name: other.name, memories: (rest[i] ?? []) as NonNullable<typeof memories>, timeZone: other.timeZone }));
   }
 
   const now = new Date();
@@ -320,6 +329,8 @@ async function buildStoryPromptMessages(
       role: "system",
       content: `# 多人見面劇情\n當前場景共有以下角色：\n${roster}\n請讓每個角色保持各自人設、稱呼和行動邏輯，按場景自然分配對白與反應；不要把多人合併成同一個說話者，也不要代替使用者決定行動。`,
     });
+    const otherText = formatOtherCharacterMemories(otherMemories);
+    if (otherText) messages.push({ role: "system", content: otherText });
   }
   if (independent) {
     messages.push({ role: "system", content: "# 獨立劇情\n本分線不參考角色既有短期、核心或長期記憶，只根據角色設定和本分線已經發生的內容繼續。" });

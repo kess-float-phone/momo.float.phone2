@@ -140,6 +140,47 @@ export function formatGroupTopics(boxes: TopicBox[]): string {
     ].join("\n");
 }
 
+export const MEMBER_TOPIC_MAX_BOXES = 2;
+export const MEMBER_TOPIC_MAX_CHARS = 300;
+export const MEMBER_TOPIC_RECENT_DAYS = 14;
+
+/**
+ * 私聊時帶成員所在群的話題：跟最近聊的有關的先，不夠再補 14 天內最新的；最多 2 盒、合計 300 字。
+ * groups：這個角色在的群（群名＋話題盒）。回傳可直接接在長期記憶後的幾行，沒有就空字串。
+ */
+export function memberTopicLines(
+    groups: Array<{ groupName: string; boxes: TopicBox[] }>,
+    recentText: string,
+    now: number,
+    maxBoxes = MEMBER_TOPIC_MAX_BOXES,
+    maxChars = MEMBER_TOPIC_MAX_CHARS,
+): string {
+    const all = groups.flatMap(group => group.boxes.map(box => ({ box, groupName: group.groupName })));
+    if (all.length === 0) return "";
+    const docs = all.map(({ box }) => ({ id: `gtopic:${box.id}`, updatedAt: box.createdAt, content: `${box.title} ${box.summary}`, tags: box.tags }));
+    const scores = keywordScores(keywordTokens(recentText.slice(-2000)), docs as unknown as Parameters<typeof keywordScores>[1]);
+    const relevant = all.map((item, i) => ({ ...item, score: scores[i] })).filter(item => item.score > 0)
+        .sort((a, b) => b.score - a.score || b.box.to.localeCompare(a.box.to));
+    const cutoff = now - MEMBER_TOPIC_RECENT_DAYS * 86_400_000;
+    const recent = all.filter(item => Date.parse(item.box.to) >= cutoff && !relevant.some(hit => hit.box.id === item.box.id))
+        .sort((a, b) => b.box.to.localeCompare(a.box.to));
+    const lines: string[] = [];
+    let used = 0;
+    for (const { box, groupName } of [...relevant, ...recent]) {
+        if (lines.length >= maxBoxes) break;
+        const line = `- 群「${groupName}」聊過：${box.title}——${box.summary}`;
+        if (used + line.length > maxChars) continue;
+        lines.push(line);
+        used += line.length;
+    }
+    return lines.join("\n");
+}
+
+/** 有哪些群的話題盒（給私聊用；只讀）。 */
+export function loadAllGroupTopics(): Record<string, GroupTopicState> {
+    return readAll();
+}
+
 const running = new Set<string>();
 
 /**

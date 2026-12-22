@@ -1,23 +1,85 @@
 // lib/memory-injector.ts
 // Formats long-term memory entries into injectable prompt text.
 
-import type { MemoryEntry } from "./memory-types";
+import type { MemoryConfig, MemoryEntry } from "./memory-types";
 import { memoryCategoryLabel } from "./memory-types";
+import { loadCharacters } from "./character-storage";
+import { memoryTimeRange } from "./memory-recall-query";
+import { boxTitle, isBox } from "./memory-boxes";
+
+const DAY_MS = 86_400_000;
+
+/** 某個時間在指定時區是哪一天（年、月、日）。時區無效就用本機。 */
+function zonedYmd(time: number, timeZone?: string): { y: number; m: number; d: number } {
+    try {
+        const parts = new Intl.DateTimeFormat("en-CA", { timeZone: timeZone || undefined, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date(time));
+        const get = (type: string) => Number(parts.find(part => part.type === type)?.value);
+        return { y: get("year"), m: get("month"), d: get("day") };
+    } catch {
+        const date = new Date(time);
+        return { y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate() };
+    }
+}
+
+/**
+ * 記憶的日期標籤：相對＋絕對，例如「3 週前（11/30）」「昨天（12/21）」「去年以前寫年份（2024/11/30）」。
+ * 用記下的那段時間的結束日；日子照角色那邊的時區算。
+ */
+export function memoryDateLabel(entry: MemoryEntry, now: number, timeZone?: string): string {
+    const range = memoryTimeRange(entry);
+    if (!range) return "";
+    const at = Math.min(range.end, now);
+    const a = zonedYmd(at, timeZone);
+    const b = zonedYmd(now, timeZone);
+    const days = Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / DAY_MS);
+    const relative = days <= 0 ? "今天" : days === 1 ? "昨天" : days < 7 ? `${days} 天前`
+        : days < 30 ? `${Math.floor(days / 7)} 週前` : days < 365 ? `${Math.floor(days / 30)} 個月前` : `${Math.floor(days / 365)} 年前`;
+    const absolute = a.y === b.y ? `${a.m}/${a.d}` : `${a.y}/${a.m}/${a.d}`;
+    return `${relative}（${absolute}）`;
+}
+
+function characterTimeZone(entry: MemoryEntry | undefined): string | undefined {
+    if (!entry) return undefined;
+    try {
+        return loadCharacters().find(character => character.id === entry.characterId)?.timeZone || undefined;
+    } catch {
+        return undefined;
+    }
+}
 
 /**
  * Format long-term memories for prompt injection.
  * The service layer already handles token-budget filtering,
  * so this just formats the selected entries.
  */
-export function formatLongTermMemories(memories: MemoryEntry[]): string {
+export function formatLongTermMemories(memories: MemoryEntry[], options: { now?: number; timeZone?: string | null } = {}): string {
     if (memories.length === 0) return "";
+    const now = options.now ?? Date.now();
+    const timeZone = options.timeZone === undefined ? characterTimeZone(memories[0]) : options.timeZone ?? undefined;
 
     const lines: string[] = [];
     for (const entry of memories) {
-        const label = memoryCategoryLabel(entry.category);
-        lines.push(label ? `- [${label}] ${entry.content}` : `- ${entry.content}`);
+        // 事件盒帶標題；每條帶日期（相對＋絕對），讓角色知道是多久以前的事
+        const label = isBox(entry) ? `事件：${boxTitle(entry)}` : memoryCategoryLabel(entry.category);
+        const date = memoryDateLabel(entry, now, timeZone);
+        const head = [label ? `[${label}]` : "", date].filter(Boolean).join(" ");
+        lines.push(head ? `- ${head} ${entry.content}` : `- ${entry.content}`);
     }
     return lines.join("\n");
+}
+
+/** 其他在場角色想起記憶用的設定：每人最多 4 條，預算取主角色的一半再平分，每人至少 200、最多 600。 */
+export function otherMemoryConfig(config: MemoryConfig, count: number): MemoryConfig {
+    const share = Math.floor((config.longTermTokenBudget / 2) / Math.max(1, count));
+    return { ...config, longTermRecallLimit: Math.min(4, config.longTermRecallLimit), longTermTokenBudget: Math.max(200, Math.min(600, share)) };
+}
+
+/** 多人劇情：其他在場角色各自想起的事，每人一小段。 */
+export function formatOtherCharacterMemories(list: Array<{ name: string; memories: MemoryEntry[]; timeZone?: string }>, now = Date.now()): string {
+    const blocks = list
+        .filter(item => item.memories.length > 0)
+        .map(item => `【${item.name}】\n${formatLongTermMemories(item.memories, { now, timeZone: item.timeZone ?? null })}`);
+    return blocks.length ? `# 其他在場角色記得的事\n各自只知道自己記得的，不要互相轉述：\n${blocks.join("\n")}` : "";
 }
 
 export function formatCoreMemories(memories: MemoryEntry[]): string {

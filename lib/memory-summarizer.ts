@@ -4,7 +4,7 @@
 
 import type { MemoryEntry } from "./memory-types";
 import { DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES } from "./memory-types";
-import { findDuplicate, mergeDuplicateInto, parseSummaryItems, pickRelatedForSummary } from "./memory-scoring";
+import { findDuplicate, mergeDuplicateInto, parseSummaryItems, pickRelatedForSummary, type SummaryItem } from "./memory-scoring";
 import {
     loadMemoryConfig,
     loadMemoryEntries,
@@ -104,6 +104,7 @@ export function buildSummaryAppendix(promptTemplate: string, relatedText: string
     if (!/\{\{rooms\}\}|\broom\b/i.test(promptTemplate)) fields.push(`- room：這件事放在心裡哪個房間，只能從這些代號選一個：${MEMORY_ROOMS.map(room => `${room.id}（${room.label}：${room.hint}）`).join("、")}`);
     if (!/\{\{moods\}\}|\bmood\b/i.test(promptTemplate)) fields.push(`- mood：記下這件事時的心情，只能從這些選一個：${MEMORY_MOODS.join("、")}`);
     if (!/pin_days/i.test(promptTemplate)) fields.push("- pin_days：接下來幾天到一個月內要記得的事（考試、約會、出差、生病、等結果、截止日）填要記得的天數 1-30，其他填 0");
+    if (!/same_event/i.test(promptTemplate)) fields.push("- same_event：這條跟上面某條舊記憶明確是同一件事（同一次約會、同一場吵架、同一個計畫的後續）才填那條的代號（例如 \"M2\"），並在 event 寫這件事的名稱（12 字內）；只是相似或提到同一個人不算，不確定就不要填");
     if (!/\bcorrect\b/i.test(promptTemplate)) fields.push("- 如果事件記錄清楚顯示上面某條舊記憶記錯了或已經改變，可以寫一條糾正：content 寫正確的現況，correct 填那條的代號（例如 \"M3\"）；最多 2 條，沒把握就不要糾正");
     if (!/json/i.test(promptTemplate)) {
         fields.push(`- importance：1（瑣碎）到 5（非常重要）的整數；category 只能從這些分類代號選一個：${MEMORY_CATEGORIES.map(item => item.id).join("、")}；tags：1-3 個簡短關鍵詞`);
@@ -111,6 +112,13 @@ export function buildSummaryAppendix(promptTemplate: string, relatedText: string
     }
     if (fields.length) lines.push(`每條另外附上這些欄位：\n${fields.join("\n")}`);
     return lines.length ? `\n\n【補充要求】\n${lines.join("\n\n")}` : "";
+}
+
+/** 模型判斷是同一件事的那條舊記憶（事件盒用）；代號對不上就不收。 */
+export function sameEventMeta(item: SummaryItem, related: MemoryEntry[]): Record<string, string> {
+    const target = item.sameEvent ? related[Number(item.sameEvent.replace(/^M/i, "")) - 1] : undefined;
+    if (!target || isBox(target)) return {};
+    return { sameEventAs: target.id, ...(item.eventTitle ? { eventTitle: item.eventTitle } : {}) };
 }
 
 type ChunkResult =
@@ -267,6 +275,7 @@ async function summarizeChunk(
                 ...(item.room === "unresolved" ? { unresolvedState: "open" } : {}),
                 ...(item.room === "hopes" ? { hopeState: "active" } : {}),
                 ...(item.pinDays ? { pinnedUntil: new Date(Date.now() + item.pinDays * 86_400_000).toISOString() } : {}),
+                ...sameEventMeta(item, related),
             },
         });
     }
