@@ -31,15 +31,13 @@ export function memoryDateLabel(entry: MemoryEntry, now: number, timeZone?: stri
     if (!span && entry.metadata?.origin === "import") return "搬來的舊事";
     const range = memoryTimeRange(entry);
     if (!range) return "";
-    // 事件盒：用最後加進來的那條的時間
-    const updated = isBox(entry) ? Date.parse(entry.updatedAt) : NaN;
-    const end = Number.isFinite(updated) ? Math.max(range.end, updated) : range.end;
+    // 事件盒的 timeSpan 是盒裡記憶事情發生的起訖（見 boxTimeSpan），不看整合或更新的時間，免得整合完變成「今天」
     const b = zonedYmd(now, timeZone);
     // 只寫日期的（搬家來的）就是那一天，不換時區
     const dateOnly = span.split("~").pop()?.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    const a = dateOnly && !Number.isFinite(updated)
+    const a = dateOnly
         ? { y: Number(dateOnly[1]), m: Number(dateOnly[2]), d: Number(dateOnly[3]) }
-        : zonedYmd(Math.min(end, now), timeZone);
+        : zonedYmd(Math.min(range.end, now), timeZone);
     const days = Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / DAY_MS);
     const relative = days <= 0 ? "今天" : days === 1 ? "昨天" : days < 7 ? `${days} 天前`
         : days < 30 ? `${Math.floor(days / 7)} 週前` : days < 365 ? `${Math.floor(days / 30)} 個月前` : `${Math.floor(days / 365)} 年前`;
@@ -80,10 +78,12 @@ export function formatLongTermMemories(memories: MemoryEntry[], options: { now?:
 /** 多人劇情最多替幾位其他在場角色想起記憶。 */
 export const OTHER_MEMORY_MAX_CHARACTERS = 4;
 
-/** 其他在場角色想起記憶用的設定：每人最多 4 條，預算取主角色的一半再平分，每人至少 200、最多 600。 */
-export function otherMemoryConfig(config: MemoryConfig, count: number): MemoryConfig {
-    const share = Math.floor((config.longTermTokenBudget / 2) / Math.max(1, count));
-    return { ...config, longTermRecallLimit: Math.min(4, config.longTermRecallLimit), longTermTokenBudget: Math.max(200, Math.min(600, share)) };
+/**
+ * 其他在場角色想起記憶用的設定：跟主角色一樣，每人照記憶設定的條數上限與 token 預算各自想起
+ * （多人同場時每個角色都帶自己完整的召回，不再縮成 4 條）。人數上限見 OTHER_MEMORY_MAX_CHARACTERS。
+ */
+export function otherMemoryConfig(config: MemoryConfig, _count: number): MemoryConfig {
+    return { ...config };
 }
 
 /** 多人劇情：其他在場角色各自想起的事，每人一小段。 */

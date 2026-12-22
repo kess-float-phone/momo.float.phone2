@@ -5868,6 +5868,17 @@
   font-weight: 600;
 }
 
+.mem-box-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mem-box-unbox-btn {
+  color: var(--c-text);
+  font-weight: 500;
+}
+
 .mem-box-integrate-btn:disabled {
   opacity: 0.55;
 }

@@ -312,6 +312,17 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
     return picked;
 }
 
+/**
+ * 模型給的重要度換成 0～1：提示詞要的是 1（瑣碎）到 5（非常重要）的整數，1 → 0、5 → 1。
+ * 只有小於 1 的小數才當成已經是 0～1 的分數。之前把 1 當成 0～1 的滿分，瑣碎的事反而變成最重要。
+ */
+export function importanceFromLevel(value: unknown): number {
+    const level = Number(value);
+    if (!Number.isFinite(level)) return 0.5;
+    if (level >= 1) return clamp01((Math.round(Math.min(level, 5)) - 1) / 4);
+    return clamp01(level);
+}
+
 /** 從模型輸出裡挖出 JSON（容忍程式碼框、前後多餘文字、結尾多一個逗號）。 */
 export function extractJson(text: string, open: "[" | "{"): unknown {
     const close = open === "[" ? "]" : "}";
@@ -358,10 +369,7 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         const record = raw as Record<string, unknown>;
         const content = typeof record.content === "string" ? record.content.trim() : "";
         if (!content) continue;
-        const level = Number(record.importance);
-        const importance = Number.isFinite(level)
-            ? (level > 1 ? clamp01((Math.round(level) - 1) / 4) : clamp01(level))
-            : 0.5;
+        const importance = importanceFromLevel(record.importance);
         const category = typeof record.category === "string" && isMemoryCategory(record.category.trim())
             ? record.category.trim() as MemoryCategory
             : undefined;

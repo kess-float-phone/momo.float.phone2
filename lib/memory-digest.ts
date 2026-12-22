@@ -15,7 +15,7 @@ import { COGNITION_BLOCKS, memoryCategoryLabel } from "./memory-types";
 import { loadMemoryConfig, loadMemoryEntries, saveMemoryEntry, deleteMemoryEntries } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
-import { extractJson, normalizeForDedup } from "./memory-scoring";
+import { extractJson, importanceFromLevel, normalizeForDedup } from "./memory-scoring";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { hopeStateOf, isPinned, roomOf, unresolvedStateOf, memoryRoomLabel } from "./memory-rooms";
@@ -269,8 +269,7 @@ function parseNewItems(value: unknown, max: number): NewItem[] {
         const record = raw as Record<string, unknown>;
         const content = String(record.content ?? "").trim();
         if (!content) continue;
-        const level = Number(record.importance);
-        const importance = Number.isFinite(level) ? (level > 1 ? Math.max(0, Math.min(1, (Math.round(level) - 1) / 4)) : Math.max(0, Math.min(1, level))) : 0.5;
+        const importance = importanceFromLevel(record.importance);
         out.push({ content, importance, tags: strings(record.tags).slice(0, 5), from: strings(record.from).map(id => id.toUpperCase()) });
         if (out.length >= max) break;
     }

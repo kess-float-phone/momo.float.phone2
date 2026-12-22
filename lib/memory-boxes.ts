@@ -9,9 +9,30 @@
 
 import type { MemoryEntry } from "./memory-types";
 import { cosine } from "./memory-scoring";
+import { memoryTimeRange } from "./memory-recall-query";
+
+/** 盒裡記憶事情發生的起訖（各自記下的那段時間取最早、最晚），沒有就回傳空字串。 */
+export function boxTimeSpan(members: MemoryEntry[]): string {
+    let start = Infinity;
+    let end = -Infinity;
+    for (const member of members) {
+        const range = memoryTimeRange(member);
+        if (!range) continue;
+        start = Math.min(start, range.start);
+        end = Math.max(end, range.end);
+    }
+    return Number.isFinite(start) && Number.isFinite(end) ? `${new Date(start).toISOString()} ~ ${new Date(end).toISOString()}` : "";
+}
 
 export const BOX_INTEGRATE_EVERY = 4;
 export const BOX_SEAL_AT = 12;
+export const BOX_RULE_SAME_EVENT = "same_event";
+
+/** 之前照相似度或共同標籤開的舊盒：沒有新規則的標記，盒裡也沒有一條是模型判斷「同一件事」收進來的。 */
+export function isLegacySimilarityBox(box: MemoryEntry, byId: Map<string, MemoryEntry>): boolean {
+    if (!isBox(box) || box.metadata?.rule === BOX_RULE_SAME_EVENT) return false;
+    return !boxMemberIds(box).some(id => typeof byId.get(id)?.metadata?.sameEventAs === "string");
+}
 
 export function isBox(entry: MemoryEntry): boolean {
     return entry.metadata?.origin === "box";
@@ -68,6 +89,11 @@ export function planBoxes(newEntries: MemoryEntry[], all: MemoryEntry[], now: nu
 
     const join = (box: MemoryEntry, entry: MemoryEntry) => {
         const ids = [...boxMemberIds(box), entry.id];
+        // 盒的時間跟著成員事情發生的時間走（不是加入或整合的時間）
+        const spanSource: MemoryEntry[] = [entry];
+        if (typeof box.metadata?.timeSpan === "string") spanSource.push({ ...box, metadata: { timeSpan: box.metadata.timeSpan } });
+        else for (const id of boxMemberIds(box)) { const member = memberUpdates.get(id) ?? byId.get(id); if (member) spanSource.push(member); }
+        const timeSpan = boxTimeSpan(spanSource);
         const title = typeof entry.metadata?.eventTitle === "string" ? entry.metadata.eventTitle : "";
         const next: MemoryEntry = {
             ...box,
@@ -77,6 +103,7 @@ export function planBoxes(newEntries: MemoryEntry[], all: MemoryEntry[], now: nu
             metadata: {
                 ...(box.metadata ?? {}),
                 memberIds: ids,
+                ...(timeSpan ? { timeSpan } : {}),
                 ...(!box.metadata?.title && title ? { title } : {}),
                 ...(ids.length >= BOX_SEAL_AT ? { sealed: true, sealedAt: iso } : {}),
             },
@@ -98,7 +125,8 @@ export function planBoxes(newEntries: MemoryEntry[], all: MemoryEntry[], now: nu
             tags: [],
             createdAt: first.createdAt,
             updatedAt: iso,
-            metadata: { origin: "box", memberIds: [], integratedCount: 0, room: "bond", ...extra },
+            // rule：照「同一件事」規則開的盒（之前用相似度開的舊盒沒有這欄，可以整批拆掉）
+            metadata: { origin: "box", memberIds: [], integratedCount: 0, room: "bond", rule: BOX_RULE_SAME_EVENT, ...extra },
         };
         boxes.set(box.id, box);
         return box;

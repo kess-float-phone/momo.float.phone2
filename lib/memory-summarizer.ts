@@ -28,6 +28,7 @@ import { maybeRunDigest } from "./memory-digest";
 import { MEMORY_MOODS, MEMORY_ROOMS } from "./memory-rooms";
 import { addLinks, buildAutoLinks } from "./memory-links";
 import { consolidateRooms } from "./memory-consolidation";
+import { SUMMARY_BACKOFF_KEY, clearBackoff, inBackoff, loadBackoff, recordBackoffFailure } from "./memory-backoff";
 import { isBox } from "./memory-boxes";
 import { placeIntoBoxes } from "./memory-box-runner";
 import { loadRecallStats } from "./memory-dynamics";
@@ -96,10 +97,13 @@ async function pickRelatedMemories(
 
 /**
  * 使用者自訂過總結提示詞時，新版需要的欄位另外附在後面（不改她寫的內容）：
- * 沒放 {{related}} 就補上相關舊記憶與糾正說明；沒提到 room／mood／pin_days 就補上欄位要求；沒要求 JSON 就補上輸出格式。
+ * 沒放 {{persona}}／{{user}} 就補上人設摘要與對方資料；沒放 {{related}} 就補上相關舊記憶與糾正說明；
+ * 沒提到 room／mood／pin_days 就補上欄位要求；沒要求 JSON 就補上輸出格式。
  */
-export function buildSummaryAppendix(promptTemplate: string, relatedText: string): string {
+export function buildSummaryAppendix(promptTemplate: string, relatedText: string, context: { persona?: string; user?: string } = {}): string {
     const lines: string[] = [];
+    if (!/\{\{persona\}\}/i.test(promptTemplate) && context.persona?.trim()) lines.push(`我是誰（人設摘要，用來判斷什麼值得記、用我的口吻記）：\n${context.persona.trim()}`);
+    if (!/\{\{user\}\}/i.test(promptTemplate) && context.user?.trim()) lines.push(`對方的資料：\n${context.user.trim()}`);
     const hasRelated = /\{\{related\}\}/i.test(promptTemplate);
     if (!hasRelated) lines.push(`我之前記得的相關事（可能有記錯，或後來改變了）：\n${relatedText}`);
     const fields: string[] = [];
@@ -149,12 +153,17 @@ async function summarizeChunk(
     const related = await pickRelatedMemories(characterId, existingLongTerm, eventsText, embeddingApiConfig);
     const relatedText = related.length ? related.map((entry, i) => `[M${i + 1}] ${entry.createdAt.slice(0, 10)}：${entry.content}`).join("\n") : "（沒有）";
     // 自訂提示詞缺的新欄位另外附在後面；預設提示詞什麼都不附
-    const appendix = buildSummaryAppendix(promptTemplate, relatedText);
+    const personaWithLore = () => {
+        const lore = memoryWorldBookText(characterId, eventsText);
+        return (context.persona || "（沒有）") + (lore ? `\n\n世界設定：\n${lore}` : "");
+    };
+    // 自訂提示詞沒放 {{persona}} 時，人設摘要（含世界設定）附在補充要求裡
+    const appendix = buildSummaryAppendix(promptTemplate, relatedText, {
+        persona: /\{\{persona\}\}/i.test(promptTemplate) ? undefined : (context.persona ? personaWithLore() : ""),
+        user: context.user,
+    });
     const summaryPrompt = promptTemplate
-        .replace(/\{\{persona\}\}/gi, () => {
-            const lore = memoryWorldBookText(characterId, eventsText);
-            return (context.persona || "（沒有）") + (lore ? `\n\n世界設定：\n${lore}` : "");
-        })
+        .replace(/\{\{persona\}\}/gi, personaWithLore)
         .replace(/\{\{user\}\}/gi, context.user || "（沒有）")
         .replace(/\{\{related\}\}/gi, () => relatedText)
         .replace(/\{\{char\}\}/gi, characterName)
@@ -191,7 +200,8 @@ async function summarizeChunk(
         return { success: false, error: "記憶總結結果無法解析，已取消入庫，請稍後重試" };
     }
     if (items.length === 0) {
-        return { success: false, error: "記憶總結沒有產生任何記憶，已取消入庫" };
+        // 模型判斷這段沒有值得記的：算整理過了，推進水位，不要每傳一則就重跑整批
+        return { success: true, saved: [], merged: 0, latest };
     }
 
     // Determine sourceApp: use the most common source among summarized entries
@@ -314,6 +324,8 @@ export async function maybeRunSummarization(
 
     const counter = getEventCounter(characterId);
     if (counter < config.summarizationEventInterval) return;
+    // 上次真的失敗了：冷卻中先不自動重跑
+    if (inBackoff(loadBackoff(SUMMARY_BACKOFF_KEY, characterId), Date.now())) return;
 
     if (summarizingSet.has(characterId)) return;
     summarizingSet.add(characterId);
@@ -386,6 +398,7 @@ async function runSummarizationPipelineInner(
     const toSave: MemoryEntry[] = [];
     let mergedCount = 0;
     let firstError: string | undefined;
+    let advanced = false;
     for (const chunk of chunks) {
         const result = await summarizeChunk(characterId, characterName, chunk, apiConfig, config, context);
         if (!result.success) { firstError = result.error; break; }
@@ -393,8 +406,13 @@ async function runSummarizationPipelineInner(
         mergedCount += result.merged;
         // 每批成功就推進水位線：中途失敗時，已整理的不會重做
         setLastSummarizedTimestamp(characterId, result.latest);
+        advanced = true;
     }
-    if (firstError && toSave.length === 0 && mergedCount === 0) return { success: false, error: firstError };
+    if (firstError && toSave.length === 0 && mergedCount === 0 && !advanced) {
+        recordBackoffFailure(SUMMARY_BACKOFF_KEY, characterId);
+        return { success: false, error: firstError };
+    }
+    clearBackoff(SUMMARY_BACKOFF_KEY, characterId);
     resetEventCounter(characterId);
 
     // 數量上限不再刪記憶：只算「近況」，超過的最淡的沉下去（見 consolidateRooms／memory-rooms）；

@@ -72,6 +72,7 @@ import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memo
 import { simpleLLMCall } from "./api-helpers";
 import { formatGroupTopics, isGroupTopicRunning, loadGroupTopics, pickTopicBoxes, runGroupTopicBatch, type TopicLine } from "./group-topic-boxes";
 import { recordMemoryUsage } from "./memory-usage-log";
+import { shareTopicsToMembers } from "./group-topic-share-runner";
 import { formatFailureLine } from "./usage-log";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { maybeRunSummarization } from "./memory-summarizer";
@@ -306,9 +307,18 @@ export async function runGroupTopicBoxes(session: ChatSession, userName?: string
     // 自動整理只往後；手動可能要回頭補更早的，才讀全部
     const after = options?.manual ? undefined : loadGroupTopics(session.id).through;
     const lines = groupTopicLines(loadChatMessages(session.id), session.participantIds || [], userName, after);
-    return runGroupTopicBatch(session.id, session.groupName || "群聊", lines,
+    const result = await runGroupTopicBatch(session.id, session.groupName || "群聊", lines,
         prompt => simpleLLMCall(apiConfig, [{ role: "user", content: prompt }], { temperature: 0.3, label: `群聊話題·${session.groupName || "群聊"}` }),
         options);
+    // 新話題也收進每位成員自己的記憶（重複的不收）；失敗不影響
+    if (result.boxes?.length) {
+        try {
+            await shareTopicsToMembers({ id: session.id, name: session.groupName || "群聊" }, session.participantIds || [], result.boxes);
+        } catch (err) {
+            console.warn("[GroupChat] Topic share skipped:", err);
+        }
+    }
+    return result;
 }
 
 /**

@@ -45,8 +45,8 @@ import {
 } from "@/lib/cocreate-storage";
 import { generateCoCreateChapterAutoArchive, generateCoCreateReply, generateCoCreateSessionMemory } from "@/lib/cocreate-engine";
 import {
-  deleteCoCreateLongTermMemoriesBySession,
   deleteCoCreateProjectionEntriesBySession,
+  unlinkCoCreateLongTermMemoriesBySession,
   recordCoCreateProjectionEvent,
 } from "@/lib/cocreate-memory";
 import {
@@ -848,10 +848,10 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
         ...characters.map((character) => character.id),
       ].filter(Boolean)));
       let removedShortTerm = 0;
-      let removedLongTerm = 0;
+      // 長期記憶不刪，只解除跟這部作品的關聯（同一批可能也有聊天裡的事）
       for (const characterId of cleanupCharacterIds) {
         removedShortTerm += deleteCoCreateProjectionEntriesBySession(characterId, workDeleteTarget.id);
-        removedLongTerm += await deleteCoCreateLongTermMemoriesBySession(characterId, workDeleteTarget.id);
+        await unlinkCoCreateLongTermMemoriesBySession(characterId, workDeleteTarget.id);
       }
       const nextLibrary = deleteCoCreateSession(workDeleteTarget.id, workDeleteTarget.partnerCharacterId || characters[0]?.id || "");
       const nextSession = nextLibrary.sessions.find((item) => item.id === nextLibrary.activeSessionId)
@@ -861,7 +861,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       setSession(nextSession);
       setWorkDeleteTargetId(null);
       setView("library");
-      setStatus(`已刪除《${workDeleteTarget.title}》，並清理 ${removedShortTerm + removedLongTerm} 條相關記憶。`);
+      setStatus(`已刪除《${workDeleteTarget.title}》，清掉 ${removedShortTerm} 條共創動態；長期記憶保留。`);
     } catch (deleteError) {
       setError(errorMessage(deleteError));
     } finally {
@@ -1771,7 +1771,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             <div className="cocreate-library-hero">
               <span>WORK DESK</span>
               <h1>作品庫</h1>
-              <p>每一本小說擁有獨立章節、角色檔案、動作記錄和共創記憶。刪除作品時，會同步清理該作品寫入的記憶。</p>
+              <p>每一本小說擁有獨立章節、角色檔案、動作記錄和共創記憶。刪除作品時會清掉共創動態，長期記憶保留。</p>
             </div>
 
             {error && <div className="cocreate-error cocreate-library-status">{error}</div>}
@@ -2859,7 +2859,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           <section className="cocreate-archive-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-work-delete-title">
             <span>DELETE WORK</span>
             <h2 id="cocreate-work-delete-title">刪除這本作品？</h2>
-            <p>《{workDeleteTarget.title}》的章節、角色檔案、動作記錄會被刪除；該作品寫入的共創短期記憶和相關長期記憶也會一起清理。</p>
+            <p>《{workDeleteTarget.title}》的章節、角色檔案、動作記錄會被刪除；共創動態也會清掉；長期記憶保留，不會刪。</p>
             <div className="cocreate-archive-actions">
               <button type="button" onClick={() => setWorkDeleteTargetId(null)} disabled={isDeletingWork}>取消</button>
               <button type="button" className="cocreate-danger-action" onClick={() => void deleteWork()} disabled={isDeletingWork}>

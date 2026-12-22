@@ -282,7 +282,7 @@ async function buildStoryPromptMessages(
 
   let memories: Awaited<ReturnType<typeof retrieveMemoriesForPrompt>> | null = null;
   let coreMemories: Awaited<ReturnType<typeof retrieveCoreMemoriesForPrompt>> | null = null;
-  // 多人劇情：其他在場角色也各自想起自己的事（每人最多 4 條、預算另計且有上限）
+  // 多人劇情：其他在場角色也各自想起自己的事（每人照記憶設定的條數與預算，跟主角色一樣）
   // 角色只查一次；其他在場角色最多 4 位
   const characterById = new Map(loadCharacters().map((item) => [item.id, item]));
   const participantCharacters = Array.from(new Set(participantIds || []))
