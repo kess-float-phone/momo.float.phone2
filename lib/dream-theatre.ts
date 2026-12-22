@@ -112,7 +112,8 @@ export function parseDreamOutput(raw: string): { fragments: DreamFragment[]; wak
     ...f,
     lines: f.lines.slice(0, f.type === "poem" ? MAX_POEM_LINES : 1).map(l => clip(l)),
   }));
-  if (cleaned.length < MIN_FRAGMENTS) throw new Error(DREAM_FAIL_MESSAGE);
+  // 留白是演出的一部分，但只有留白不算一場夢
+  if (cleaned.filter(f => f.type !== "blank").length < MIN_FRAGMENTS) throw new Error(DREAM_FAIL_MESSAGE);
   return { fragments: cleaned, wake: wake ?? DEFAULT_WAKE };
 }
 
