@@ -5,6 +5,7 @@ import { estimateTokens } from "./token-counter";
 import { ChatMessage } from "./chat-storage";
 import type { StateValue } from "./chat-storage";
 import { PresetConfig, Prompt, PromptOrderEntry, WorldBookConfig, RegexConfig, WorldBookEntry } from "./settings-types";
+import { filterActiveWorldBooks, loadWorldBookGroups } from "./worldbook-groups";
 import type { UserIdentity } from "@/components/settings/user-identity";
 import { MacroEngine, postProcessTrim } from "./macro-engine";
 import type { RecentBlock, UnifiedRecentItem } from "./short-term-assembler";
@@ -647,8 +648,10 @@ const TRADITIONAL_OUTPUT_INSTRUCTION =
  * 預設裡沒有的東西一律不注入——不存在人設/世界書/記憶的硬編碼兜底。
  */
 export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
-    const { character, history, preset, worldBooks, regexes, userIdentity, userName = "User",
+    const { character, history, preset, regexes, userIdentity, userName = "User",
         longTermMemories, coreMemories } = input;
+    // 整本關閉或所在分組關閉的世界書不注入；單條開關在下面逐條判斷。
+    const worldBooks = filterActiveWorldBooks(input.worldBooks ?? []);
     // 本體模式（現實世界設定）：他是 AI 本人，沒有自己的時區與日程。
     const aiSelf = !input.skipAiSelfBlock && isAiSelfCharacter(character.id);
     const scheduleSummary = aiSelf ? "" : input.scheduleSummary;
@@ -1903,10 +1906,16 @@ function pushGroupChronologicalShortTermBlocks(params: {
  */
 export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessage[] {
     const {
-        members, history, preset, regexes, userIdentity,
+        history, preset, regexes, userIdentity,
         userName = "User", groupName, memberNames,
         recentBlocks, unifiedRecentItems,
     } = input;
+    // 整本關閉或所在分組關閉的世界書不注入（每位成員各自過濾）。
+    const wbGroups = loadWorldBookGroups();
+    const members = input.members.map(member => {
+        const active = filterActiveWorldBooks(member.worldBooks ?? [], wbGroups);
+        return active === member.worldBooks ? member : { ...member, worldBooks: active };
+    });
     const activeTags = input.appTags ? [...input.appTags] : ["group_chat"];
     const resolvedUserName = userIdentity?.name || userName;
     const blocks: PromptBlock[] = [];

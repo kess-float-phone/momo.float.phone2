@@ -350,7 +350,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
         <section className="rounded-2xl p-5 overflow-hidden relative min-h-[156px] flex flex-col justify-between" style={{ background: "#eaf5ff", boxShadow: "0 8px 24px rgba(0,0,0,0.025)", border: "1px solid rgba(255,255,255,0.72)", color: "#172033" }}>
           <div className="relative flex items-start justify-between gap-4">
             <div>
-              <div className="ts-11 font-semibold opacity-70 tracking-[0.18em] uppercase">Real Balance</div>
+              <div className="ts-11 font-semibold opacity-70 tracking-[0.18em] uppercase">實際餘額</div>
               <div className="ts-34 font-semibold mt-2" style={{ fontFamily: "Georgia, serif" }}>{formatWalletAmount(walletBalance)}</div>
               <div className="ts-12 opacity-70 mt-1">紅包、轉賬與餘額支付預設使用這裡</div>
             </div>

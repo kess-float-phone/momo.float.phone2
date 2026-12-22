@@ -9,6 +9,7 @@ import {
   loadCharacters,
   parseCharacterFromJson,
   parseCharacterFromPng,
+  readCharacterJsonFromPng,
   saveCharacters,
   loadBackgroundItems,
   saveBackgroundItems,
@@ -16,6 +17,8 @@ import {
 
   CHAR_BLOCKED_FIELDS,
 } from "@/lib/character-storage";
+import { collectCharacterWorldBooks, readCardWorldBooks, restoreCharacterWorldBooks, type CardWorldBook } from "@/lib/character-worldbook-transfer";
+import { createWorldBook } from "@/lib/settings-storage";
 import { generateBriefPersonaText, isBriefPersonaStale } from "@/lib/brief-persona";
 import { generateSupportingCharacters, materializeSupportingCharacter, type GeneratedSupportingCharacter } from "@/lib/npc-generator";
 import {
@@ -377,13 +380,18 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
             }}
             onExportJson={() => {
               const c = view.id ? characters.find(x => x.id === view.id) : null;
-              if (c) exportCharacterAsJson(c);
+              if (!c) return;
+              // 連同這個角色掛載的世界書一起匯出
+              const worldBooks = collectCharacterWorldBooks(c.id);
+              exportCharacterAsJson(c, worldBooks.length > 0 ? { worldBooks } : undefined);
+              onNotice(worldBooks.length > 0 ? `匯出成功，含 ${worldBooks.length} 本世界書` : "匯出成功");
             }}
             onExportPng={async () => {
               const c = view.id ? characters.find(x => x.id === view.id) : null;
               if (c) {
-                await exportCharacterAsPng(c);
-                onNotice("匯出成功");
+                const worldBooks = collectCharacterWorldBooks(c.id);
+                await exportCharacterAsPng(c, worldBooks.length > 0 ? { worldBooks } : undefined);
+                onNotice(worldBooks.length > 0 ? `匯出成功，含 ${worldBooks.length} 本世界書` : "匯出成功");
               }
             }}
             onNotice={onNotice}
@@ -973,17 +981,20 @@ function CharListView({
   }
 
   // 解析單一檔案（沿用既有的 JSON／PNG 解析）；失敗丟出帶原因的 Error。
-  async function parseImportFile(file: File): Promise<Character> {
+  // 卡裡掛載的世界書另外回傳，角色寫入後再建立並綁回。
+  async function parseImportFile(file: File): Promise<{ char: Character; books: CardWorldBook[] }> {
     const styleIdx = pendingStyleRef.current;
     if (file.type === "application/json" || file.name.endsWith(".json")) {
-      const data = parseCharacterFromJson(await file.text());
+      const text = await file.text();
+      const data = parseCharacterFromJson(text);
       if (!data) throw new Error("格式不正確");
       const c = createCharacter(data);
       c.polaroidStyle = styleIdx;
-      return c;
+      return { char: c, books: readCardWorldBooks(text) };
     }
     if (file.type === "image/png" || file.name.endsWith(".png")) {
-      const data = parseCharacterFromPng(await file.arrayBuffer());
+      const buffer = await file.arrayBuffer();
+      const data = parseCharacterFromPng(buffer);
       if (!data) throw new Error("PNG 內沒有角色資料");
       let avatar = "";
       try {
@@ -996,7 +1007,7 @@ function CharListView({
       }
       const c = createCharacter({ ...data, avatar });
       c.polaroidStyle = styleIdx;
-      return c;
+      return { char: c, books: readCardWorldBooks(readCharacterJsonFromPng(buffer)) };
     }
     throw new Error("只支援 .json 或 .png");
   }
@@ -1011,6 +1022,7 @@ function CharListView({
     const list = [...characters];
     const added: Character[] = [];
     const rows: BatchResultRow[] = [];
+    const bookRestores: Array<{ id: string; books: CardWorldBook[] }> = [];
     let changed = false;
     try {
       for (let i = 0; i < files.length; i++) {
@@ -1018,12 +1030,13 @@ function CharListView({
         batchUi.setProgress({ done: i + 1, total: files.length });
         await yieldToUi();
         try {
-          const parsed = await parseImportFile(file);
+          const { char: parsed, books: cardBooks } = await parseImportFile(file);
           const key = normalizeImportName(parsed.name);
           const dupIdx = key ? list.findIndex(c => normalizeImportName(c.name) === key) : -1;
           if (dupIdx < 0) {
             list.push(parsed);
             added.push(parsed);
+            if (cardBooks.length > 0) bookRestores.push({ id: parsed.id, books: cardBooks });
             rows.push({ file: file.name, outcome: "success", name: parsed.name });
             continue;
           }
@@ -1048,11 +1061,13 @@ function CharListView({
               updatedAt: new Date().toISOString(),
             };
             changed = true;
+            if (cardBooks.length > 0) bookRestores.push({ id: old.id, books: cardBooks });
             rows.push({ file: file.name, outcome: "overwrite", name: parsed.name });
           } else {
             const copy = { ...parsed, name: uniqueCopyName(parsed.name, list.map(c => c.name)) };
             list.push(copy);
             added.push(copy);
+            if (cardBooks.length > 0) bookRestores.push({ id: copy.id, books: cardBooks });
             rows.push({ file: file.name, outcome: "copy", name: copy.name });
           }
         } catch (e) {
@@ -1085,6 +1100,23 @@ function CharListView({
         if (currentWorldId !== DEFAULT_CHARACTER_WORLD_ID) {
           added.forEach(c => moveCharacterToWorld(c.id, currentWorldId));
         }
+      }
+      // 卡裡帶的世界書：建立（同名同內容沿用、同名不同內容另存）並綁回角色，不覆蓋既有世界書
+      let booksCreated = 0;
+      let booksReused = 0;
+      for (const item of bookRestores) {
+        try {
+          const res = restoreCharacterWorldBooks(item.id, item.books, createWorldBook);
+          booksCreated += res.created;
+          booksReused += res.reused;
+        } catch (e) {
+          console.error("restore character world books failed", e);
+        }
+      }
+      if (booksCreated + booksReused > 0) {
+        onNotice(booksReused > 0
+          ? `已一併匯入 ${booksCreated} 本世界書，沿用既有 ${booksReused} 本`
+          : `已一併匯入 ${booksCreated} 本世界書`);
       }
     } finally {
       batchUi.setProgress(null);

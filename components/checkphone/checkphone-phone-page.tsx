@@ -280,7 +280,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
       )}
 
       <div className="cp-phone-body">
-        {!loaded && <div className="cp-phone-status">Syncing call logs...</div>}
+        {!loaded && <div className="cp-phone-status">同步中…</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-phone-status cp-empty-copy">

@@ -885,7 +885,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
       )}
 
       <div className="cp-xhs-body">
-        {!loaded && <div className="cp-xhs-status">Syncing feed...</div>}
+        {!loaded && <div className="cp-xhs-status">同步中…</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-xhs-status cp-empty-copy">

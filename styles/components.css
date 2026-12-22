@@ -6413,3 +6413,24 @@
   gap: 6px;
   padding: 0 10px 8px;
 }
+
+/* 設定子頁與外觀頁的膠囊按鈕（rounded-[20px] 的黑底主鈕／白底次鈕）跟主題色走：
+   寫死的 bg-black／bg-white 在深色主題下會變成黑底黑鈕看不見、白鈕刺眼。
+   只換顏色，尺寸、圓角、位置不動。 */
+.rounded-\[20px\].font-bold.bg-black.text-white {
+  background-color: var(--c-text-title);
+  color: var(--c-panel);
+}
+.rounded-\[20px\].font-bold.bg-black.text-white:hover {
+  background-color: color-mix(in srgb, var(--c-text-title) 86%, var(--c-panel));
+}
+.rounded-\[20px\].font-bold.bg-white.border {
+  background-color: var(--c-panel);
+  border-color: var(--c-panel-border);
+}
+.rounded-\[20px\].font-bold.bg-white.border:hover {
+  background-color: var(--c-input);
+}
+.rounded-\[20px\].font-bold.bg-white.text-gray-800 {
+  color: var(--c-text-title);
+}

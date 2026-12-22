@@ -22,14 +22,14 @@ export function PresetList({ data }: PresetListProps) {
             <div className="ui-list-card" style={{ flexDirection: "column", alignItems: "stretch" }}>
                 <p className="card-section-label m-0">生成引數</p>
                 <div className="grid grid-cols-2 gap-4">
-                    <SettingItem label="Temperature" value={data.temperature} />
+                    <SettingItem label="溫度" value={data.temperature} />
                     <SettingItem label="Top P" value={data.top_p} />
                     <SettingItem label="Top K" value={data.top_k} />
-                    <SettingItem label="Frequency Penalty" value={data.frequency_penalty} />
-                    <SettingItem label="Presence Penalty" value={data.presence_penalty} />
-                    <SettingItem label="Repetition Penalty" value={data.repetition_penalty} />
-                    <SettingItem label="Max Tokens" value={data.openai_max_tokens} />
-                    <SettingItem label="Context Window" value={data.openai_max_context} />
+                    <SettingItem label="頻率懲罰" value={data.frequency_penalty} />
+                    <SettingItem label="話題重複懲罰" value={data.presence_penalty} />
+                    <SettingItem label="重複懲罰" value={data.repetition_penalty} />
+                    <SettingItem label="回覆長度上限" value={data.openai_max_tokens} />
+                    <SettingItem label="上下文長度" value={data.openai_max_context} />
                 </div>
             </div>
 

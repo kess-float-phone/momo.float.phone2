@@ -8,6 +8,7 @@ import { DEFAULT_VN_BILINGUAL_PROMPT } from "@/lib/bilingual-prompt-defaults";
 import { loadMemoryConfig, saveMemoryConfig } from "@/lib/memory-storage";
 import { loadVnConfig, saveVnConfig } from "@/lib/vn-storage";
 import { Toggle } from "@/components/ui/form";
+import { APP_PLAIN_DESCRIPTIONS } from "@/lib/desktop-config";
 
 interface VnSelectProps {
   onClose: () => void;
@@ -457,7 +458,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
         </button>
         <div style={{ textAlign: "center" }}>
           <div className="vns-title">選擇角色</div>
-          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--vn-ui-text-dim)", letterSpacing: "0.2em", textTransform: "uppercase" as const, marginTop: 2 }}>Select Character</div>
+          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--vn-ui-text-dim)", letterSpacing: "0.2em", textTransform: "uppercase" as const, marginTop: 2 }}>漫卷｜{APP_PLAIN_DESCRIPTIONS.vnmode}</div>
         </div>
         <div style={{ width: 40, display: "flex", justifyContent: "flex-end" }}>
           <button className="vns-back" onClick={openSettings} title="設定" aria-label="設定">
@@ -616,7 +617,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                     {expandedPromptPanel === "bilingual" && (
                       <div className="vns-prompt-body">
                         <div className="vns-prompt-helper">
-                          對白需要雙語翻譯時使用，隻影響對白譯文，不影響旁白。
+                          對白需要雙語翻譯時使用，只影響對白譯文，不影響旁白。
                         </div>
                         <textarea
                           rows={7}

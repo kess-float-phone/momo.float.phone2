@@ -159,17 +159,34 @@ function finalizeUsage(usage?: TokenUsage): TokenUsage | undefined {
 
 // ── 最近一次回覆資訊（依 sessionId 暫存，取用即清）──────────────
 
-const lastMetaBySession = new Map<string, ResponseMeta>();
+const lastMetaBySession = new Map<string, ResponseMeta & { at: number; tool?: boolean }>();
+/** 上一輪是工具回合、還沒被取用、又在這段時間內：只呼叫工具沒有文字的回合，用量併進下一則回覆。 */
+const META_MERGE_WINDOW_MS = 10 * 60 * 1000;
 
-export function noteResponseMeta(sessionId: string | undefined, meta: ResponseMeta): void {
+function addTokens(a?: number, b?: number): number | undefined {
+    return a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0);
+}
+
+export function noteResponseMeta(sessionId: string | undefined, meta: ResponseMeta, tool = false): void {
     if (!sessionId) return;
-    lastMetaBySession.set(sessionId, { model: meta.model, usage: finalizeUsage(meta.usage) });
+    const now = Date.now();
+    let usage = finalizeUsage(meta.usage);
+    const pending = lastMetaBySession.get(sessionId);
+    if (pending?.tool && pending.usage && now - pending.at < META_MERGE_WINDOW_MS) {
+        usage = {
+            prompt: addTokens(pending.usage.prompt, usage?.prompt),
+            completion: addTokens(pending.usage.completion, usage?.completion),
+            total: addTokens(pending.usage.total, usage?.total),
+        };
+    }
+    lastMetaBySession.set(sessionId, { model: meta.model ?? pending?.model, usage, at: now, tool });
 }
 
 export function takeResponseMeta(sessionId: string): ResponseMeta | undefined {
     const meta = lastMetaBySession.get(sessionId);
     lastMetaBySession.delete(sessionId);
-    return meta;
+    if (!meta || Date.now() - meta.at >= META_MERGE_WINDOW_MS) return undefined;
+    return { model: meta.model, usage: meta.usage };
 }
 
 // ── 請求完成時記帳 ──────────────────────────────────────
@@ -240,10 +257,12 @@ export function recordUsageSuccess(input: {
     meta: ResponseMeta;
     promptChars: number;
     sessionId?: string;
+    /** 工具回合（原生工具請求）：只呼叫工具沒文字時，用量併進下一則回覆 */
+    tool?: boolean;
 }): void {
     const usage = finalizeUsage(input.meta.usage);
     const model = input.meta.model ?? input.configuredModel;
-    noteResponseMeta(input.sessionId, { model, usage });
+    noteResponseMeta(input.sessionId, { model, usage }, input.tool);
     pushUsageLog({
         t: Date.now(),
         c: input.characterName,

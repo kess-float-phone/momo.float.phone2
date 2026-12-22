@@ -105,6 +105,7 @@ const MEMORY_SOURCE_OPTIONS: Array<{ key: MemorySourceKey; label: string }> = [
     { key: "custom_app", label: "自定義應用" },
     { key: "threads", label: "脆" },
     { key: "dwelling", label: "棲所" },
+    { key: "hotnews", label: "熱點日報" },
     { key: "music", label: "音樂播放" },
 ];
 
@@ -1928,7 +1929,7 @@ export function MemoryBankPage({
     return (
         <div className="mem-picker">
             <div className="mem-picker-card">
-                <p className="mem-picker-cover-title">Every moment we shared becomes a timeless memory</p>
+                <p className="mem-picker-cover-title">一起走過的每一刻，都會成為記憶</p>
                 <div className="mem-picker-divider"><span>✦</span></div>
                 <div className="mem-picker-cover-wrap">
                     {"MEMORY".split("").map((ch, i) => (

@@ -15,6 +15,7 @@ import { Toggle } from "@/components/ui/form";
 import {
   AUTO_SCHEDULE_UPDATED_EVENT,
   canAutoSchedule,
+  findImportedCharacterDayApp,
   isAutoScheduleEnabled,
   setAutoScheduleEnabled,
 } from "@/lib/auto-schedule";
@@ -29,6 +30,7 @@ export function AutoScheduleSection({ characterId, accent, mode = "chatinfo" }: 
     return () => window.removeEventListener(AUTO_SCHEDULE_UPDATED_EVENT, refresh);
   }, [characterId]);
 
+  const [importedDayApp] = useState<string | null>(() => (mode === "realworld" ? findImportedCharacterDayApp() : null));
   const canAuto = canAutoSchedule(characterId);
   const exists = loadCharacters().some(c => c.id === characterId);
   const canRoutine = !isAiSelfCharacter(characterId) && exists;
@@ -67,6 +69,7 @@ export function AutoScheduleSection({ characterId, accent, mode = "chatinfo" }: 
           <div className="menu-label-group">
             <span className="menu-label">自動排他的每一天</span>
             <span className="menu-desc">你開著 App 時，他每天會自己安排當天日程</span>
+            {importedDayApp && <span className="menu-desc">你匯入的「{importedDayApp}」和這裡重疊：每天的行程已內建在日曆，舊 App 可以自己移除。</span>}
           </div>
           <div className="menu-right">
             <Toggle checked={enabled} onChange={checked => setAutoScheduleEnabled(characterId, checked)} />

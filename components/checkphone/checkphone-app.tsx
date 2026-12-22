@@ -768,9 +768,9 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
           {!manifest && !activeState?.loading && !activeState?.error && (
             <div className="cp-screen-empty">
               <div className="cp-empty-circle"></div>
-              <p>No Signal.</p>
+              <p>還沒有他的手機畫面</p>
               <button className="cp-inline-btn" onClick={handleGenerate}>
-                Activate Simulator
+                開始查看
               </button>
             </div>
           )}
@@ -1048,8 +1048,8 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                    <AppGlyph appId={selectedAppId} />
                  </div>
                  <h3>{selectedAppSpec.label}</h3>
-                 <p>Simulation module offline. UI renders will arrive in later phases.</p>
-                 <button className="cp-modal-close" onClick={closeSelectedApp}>DISMISS</button>
+                 <p>這個 App 還沒做好，之後會開放。</p>
+                 <button className="cp-modal-close" onClick={closeSelectedApp}>關閉</button>
               </div>
             </div>
           )}
@@ -1172,7 +1172,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
 
           <div className="cp-roster-grid">
             {characters.length === 0 && (
-               <div className="cp-roster-empty">No target records found.</div>
+               <div className="cp-roster-empty">還沒有對象紀錄。</div>
             )}
             {characters.map((character) => {
               const charManifest = manifestsCacheMap[character.id] || null;

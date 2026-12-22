@@ -1,12 +1,12 @@
-// lib/cross-app-timeline.ts — 跨 App 共同時間軸：把脆、音樂、棲所最近發生的事餵給短期上下文。
+// lib/cross-app-timeline.ts — 跨 App 共同時間軸：把脆、音樂、棲所、熱點日報最近發生的事餵給短期上下文。
 // 只讀既有儲存（kv 記憶體快取／棲所記憶體快取），每次回覆只做小量讀取：
 // 每個來源最多 MAX_ITEMS_PER_SOURCE 筆、只看最近 WINDOW_MS，摘要一行 ≤ 80 字。
-// 熱點日報沒有「開啟／分享」紀錄，也不存角色評論，因此不接入（見 docs/evan-progress.md）。
+// 熱點日報：使用者點開哪則新聞就記一筆（標題＋來源，最多 20 筆），角色才知道你看了什麼新聞。
 
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { readDwellingLayoutCache } from "./dwelling-storage";
 
-export type CrossAppSource = "threads" | "music" | "dwelling";
+export type CrossAppSource = "threads" | "music" | "dwelling" | "hotnews";
 
 export type CrossAppItem = {
     id: string;
@@ -23,6 +23,7 @@ export const CROSS_APP_LABELS: Record<CrossAppSource, string> = {
     threads: "脆",
     music: "音樂",
     dwelling: "棲所",
+    hotnews: "熱點日報",
 };
 
 const MAX_ITEMS_PER_SOURCE = 5;
@@ -149,6 +150,37 @@ function loadMusicItems(userName: string, cutoffMs: number): CrossAppItem[] {
         }));
 }
 
+// 熱點日報：點開的新聞（kv 單鍵，最多 20 筆；同一則 1 小時內只記一次）
+const HOT_NEWS_READS_KEY = "float_hotnews_reads_v1";
+const HOT_NEWS_READS_MAX = 20;
+registerKvMigration(HOT_NEWS_READS_KEY);
+
+type HotNewsRead = { link: string; title: string; sourceName?: string; at: string };
+
+/** 在熱點日報點開新聞時呼叫。 */
+export function recordHotNewsRead(item: { link: string; title: string; sourceName?: string }, readAt = new Date().toISOString()): void {
+    if (!item.link || !item.title) return;
+    try {
+        const list = readKvArray<HotNewsRead>(HOT_NEWS_READS_KEY);
+        const ms = Date.parse(readAt);
+        if (list.some(r => r.link === item.link && ms - Date.parse(r.at) < 60 * 60 * 1000)) return;
+        const next = [{ link: item.link, title: item.title, sourceName: item.sourceName || undefined, at: readAt }, ...list].slice(0, HOT_NEWS_READS_MAX);
+        kvSet(HOT_NEWS_READS_KEY, JSON.stringify(next));
+    } catch { /* 記錄失敗不影響開新聞 */ }
+}
+
+function loadHotNewsItems(userName: string, cutoffMs: number): CrossAppItem[] {
+    return readKvArray<HotNewsRead>(HOT_NEWS_READS_KEY)
+        .filter(r => r && r.link && r.title && Date.parse(r.at) >= cutoffMs)
+        .map(r => ({
+            id: `hotnews_${r.at}`,
+            source: "hotnews" as const,
+            label: CROSS_APP_LABELS.hotnews,
+            timestamp: new Date(r.at).toISOString(),
+            summary: clip(`${userName}看了新聞：「${r.title}」${r.sourceName ? `（${r.sourceName}）` : ""}`),
+        }));
+}
+
 function loadDwellingItems(characterId: string, cutoffMs: number): CrossAppItem[] {
     const cached = readDwellingLayoutCache(characterId);
     if (!cached) return [];
@@ -186,6 +218,7 @@ export function loadCrossAppItems(
         if (options.enabled.threads) push(loadThreadsItems(characterId, options.userName, cutoffMs));
         if (options.enabled.music) push(loadMusicItems(options.userName, cutoffMs));
         if (options.enabled.dwelling) push(loadDwellingItems(characterId, cutoffMs));
+        if (options.enabled.hotnews) push(loadHotNewsItems(options.userName, cutoffMs));
     } catch { /* 跨 App 事件讀取失敗不得影響回覆 */ }
     return out.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 }

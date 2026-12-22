@@ -1280,7 +1280,7 @@ export async function sendLLMToolStreamRequest(
             throw new ChatEngineError("原生動作流式響應沒有解析到文本或動作。");
         }
         usageLogged = true;
-        recordUsageSuccess({ characterName: meta?.characterName, configuredModel: config.defaultModel, meta: toolStreamMeta.result(), promptChars, sessionId: options?.debugSessionId });
+        recordUsageSuccess({ characterName: meta?.characterName, configuredModel: config.defaultModel, meta: toolStreamMeta.result(), promptChars, sessionId: options?.debugSessionId, tool: true });
 
         return {
             content,
@@ -1383,7 +1383,7 @@ export async function sendLLMToolRequest(
             usage: parsed.usage,
         });
         usageLogged = true;
-        recordUsageSuccess({ characterName: meta?.characterName, configuredModel: config.defaultModel, meta: metaFromResponse(data), promptChars, sessionId: options?.debugSessionId });
+        recordUsageSuccess({ characterName: meta?.characterName, configuredModel: config.defaultModel, meta: metaFromResponse(data), promptChars, sessionId: options?.debugSessionId, tool: true });
 
         if (!options?.skipOutputRegex && rawOutput) {
             const macroEngine = new MacroEngine(meta?.characterName ?? "", meta?.userName ?? "使用者");
@@ -1881,7 +1881,7 @@ export async function buildChatPromptMessages(
     const activeSlot = resolveBinding(bindings, character.id, resolvedAppId);
 
     if (!activeSlot.apiConfigId) {
-        throw new ChatEngineError(`No API Configuration bound for ${character.name}. Please go to Settings -> Chat to assign one.`);
+        throw new ChatEngineError(`還沒幫 ${character.name} 綁定 API，請到設定 → 繫結管理 → 聊天。`);
     }
 
     const apiConfigs = loadApiConfigs();

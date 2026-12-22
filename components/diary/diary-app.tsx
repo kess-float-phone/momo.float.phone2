@@ -16,7 +16,7 @@ type DiaryView = "home" | "entries" | "notewall";
 const NOTE_WALL_UI_ENABLED = false;
 
 export function DiaryApp({ onClose, onNotice }: DiaryAppProps) {
-  const [view, setView] = useState<DiaryView>("home");
+  const [view, setView] = useState<DiaryView>(NOTE_WALL_UI_ENABLED ? "home" : "entries");
   const todayLabel = new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "2-digit",
@@ -27,7 +27,8 @@ export function DiaryApp({ onClose, onNotice }: DiaryAppProps) {
   }
 
   if (view === "entries") {
-    return <DiaryEntriesApp onBack={() => setView("home")} onNotice={onNotice} />;
+    // 手記首頁只有日記一項時直接進日記，返回就回桌面，省一層
+    return <DiaryEntriesApp onBack={NOTE_WALL_UI_ENABLED ? () => setView("home") : onClose} onNotice={onNotice} />;
   }
 
   return (

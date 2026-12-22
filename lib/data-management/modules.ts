@@ -146,6 +146,8 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_reality_bridge_rule_runs_v1",
           "ai_phone_reality_bridge_screen_chat_v1",
           "ai_phone_reality_bridge_email_ready_v1",
+          // 世界書外層分組與整組開關（書本身與整本開關在設定資料庫裡）
+          "ai_phone_worldbook_groups_v1",
         ],
       },
       {

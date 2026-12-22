@@ -80,6 +80,8 @@ export type MemoryConfig = {
         threads?: boolean;
         music?: boolean;
         dwelling?: boolean;
+        /** 熱點日報：點開的新聞（預設開） */
+        hotnews?: boolean;
     };
 };
 

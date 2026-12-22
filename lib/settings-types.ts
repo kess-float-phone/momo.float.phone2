@@ -37,6 +37,10 @@ export type WorldBookScene = "private" | "proactive" | "group" | "offline" | "ot
 
 export type WorldBookConfig = SettingItemMeta & {
     entries: WorldBookEntry[];
+    /** 整本開關；沒填＝開著（舊資料照舊生效）。 */
+    enabled?: boolean;
+    /** 外層分組（見 lib/worldbook-groups.ts）；沒填或分組已刪＝未分組。 */
+    groupId?: string;
 };
 
 // --- Preset ---

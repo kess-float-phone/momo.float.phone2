@@ -59,6 +59,7 @@ import {
 import { incrementEventCounter } from "@/lib/memory-storage";
 import { maybeRunSummarization } from "@/lib/memory-summarizer";
 import { loadUserIdentities, resolveUserIdentity } from "@/lib/settings-storage";
+import { APP_PLAIN_DESCRIPTIONS } from "@/lib/desktop-config";
 
 type Props = {
   onClose: () => void;
@@ -855,7 +856,7 @@ function HomeScreen({
         <button className="interview-icon-btn" onClick={onClose} aria-label="返回桌面">
           <ChevronLeft size={20} />
         </button>
-        <SmallCaps className="text-white/70 tracking-widest">The Interview</SmallCaps>
+        <SmallCaps className="text-white/70 tracking-widest">在場｜{APP_PLAIN_DESCRIPTIONS.interview_magazine}</SmallCaps>
         <button className="interview-icon-btn" onClick={() => setArchiveOpen(true)} aria-label="檢視往期">
           <Menu size={20} />
         </button>
@@ -929,7 +930,7 @@ function HomeScreen({
           {issues.length === 0 ? (
             <div className="interview-glass-panel flex flex-col items-center justify-center p-8 text-center min-h-[140px]">
               <Mic2 size={24} className="text-white/30 mb-3" strokeWidth={1.5} />
-              <p className="font-serif italic text-white/40 text-sm">Waiting for the first interview.</p>
+              <p className="font-serif italic text-white/40 text-sm">還沒有第一期專訪，點右下角 ＋ 開始。</p>
             </div>
           ) : (
             <div className="flex flex-col gap-4">

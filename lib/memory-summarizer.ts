@@ -3,6 +3,7 @@
 // Trigger: every N events (configurable). Short-term events are NOT deleted after summarization.
 
 import type { MemoryEntry } from "./memory-types";
+import { filterActiveWorldBooks } from "./worldbook-groups";
 import { DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES } from "./memory-types";
 import { findDuplicate, mergeDuplicateInto, parseSummaryItems, pickRelatedForSummary, type SummaryItem } from "./memory-scoring";
 import {
@@ -64,7 +65,8 @@ function buildSummaryContext(characterId: string): SummaryContext {
 function memoryWorldBookText(characterId: string, eventsText: string): string {
     const ids = resolveBinding(loadBindingConfig(), characterId, "chat").worldBookIds ?? [];
     if (ids.length === 0) return "";
-    const books = loadWorldBooks().filter(book => ids.includes(book.id));
+    // 整組或整本關掉的世界書，總結時也不讀
+    const books = filterActiveWorldBooks(loadWorldBooks().filter(book => ids.includes(book.id)));
     const recent = eventsText.slice(-4000);
     const entries = books.flatMap(book => book.entries ?? [])
         .filter(entry => !entry.disable && entryInScenes(entry, ["memory"]) && isWorldBookEntryActivated(entry, recent))

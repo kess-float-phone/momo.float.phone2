@@ -838,7 +838,7 @@ export function CheckPhoneWeiboPage({
       )}
 
       <div className="cp-weibo-body">
-        {!loaded && <div className="cp-weibo-status">Syncing feed...</div>}
+        {!loaded && <div className="cp-weibo-status">同步中…</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-weibo-status cp-empty-copy">
