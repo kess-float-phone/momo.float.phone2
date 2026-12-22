@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useContext, useCallback } from "react";
-import { Plus, BookOpen, Trash2, Upload, Download, ChevronLeft, AlertCircle, Maximize2, Replace } from "lucide-react";
+import { Plus, BookOpen, Trash2, Upload, Download, AlertCircle, Maximize2, Replace, FolderPlus, Pencil } from "lucide-react";
 import {
     loadWorldBooks,
     saveWorldBooks,
@@ -25,6 +25,39 @@ import {
     type BatchResultRow,
 } from "@/lib/batch-import";
 import { notifyMascotPageContext } from "@/lib/mascot-events";
+import {
+    WORLD_BOOK_GROUPS_CHANGED_EVENT,
+    createWorldBookGroup,
+    groupOfBook,
+    loadWorldBookGroups,
+    saveWorldBookGroups,
+    type WorldBookGroup,
+} from "@/lib/worldbook-groups";
+import { toSillyTavernWorldBook } from "@/lib/sillytavern-worldbook";
+
+/** 開關：外框至少 44px 好點，裡面沿用全站的 ui-toggle 外觀。 */
+function HitToggle({ checked, onChange, label }: { checked: boolean; onChange: (next: boolean) => void; label: string }) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            aria-label={label}
+            className="inline-flex min-h-[44px] min-w-[48px] shrink-0 items-center justify-center bg-transparent border-none p-0 cursor-pointer"
+            onClick={(event) => { event.stopPropagation(); onChange(!checked); }}
+            onKeyDown={(event) => event.stopPropagation()}
+        >
+            <span
+                className="ui-toggle inline-block pointer-events-none"
+                data-checked={checked ? "" : undefined}
+                // 關閉時底色在頁面底上會看不見，補一層淡色
+                style={checked ? undefined : { background: "color-mix(in srgb, var(--c-text) 16%, transparent)" }}
+            >
+                <span className="ui-toggle-knob" />
+            </span>
+        </button>
+    );
+}
 
 export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {}) {
     const [books, setBooks] = useState<WorldBookConfig[]>([]);
@@ -35,6 +68,10 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
     const [isLoaded, setIsLoaded] = useState(false);
     const [expandUid, setExpandUid] = useState<string | null>(null);
     const [importError, setImportError] = useState<string | null>(null);
+    // 外層分組（整組開關）；書的分組與整本開關存在書上
+    const [groups, setGroups] = useState<WorldBookGroup[]>(() => loadWorldBookGroups());
+    const [groupSheet, setGroupSheet] = useState<{ mode: "new" | "rename"; id?: string; name: string; assignBookId?: string } | null>(null);
+    const [confirmDeleteGroup, setConfirmDeleteGroup] = useState<WorldBookGroup | null>(null);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const importingRef = useRef(false);
@@ -56,6 +93,47 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
         setBooks(newBooks);
         saveWorldBooks(newBooks);
     }, []);
+
+    useEffect(() => {
+        const onGroups = () => setGroups(loadWorldBookGroups());
+        window.addEventListener(WORLD_BOOK_GROUPS_CHANGED_EVENT, onGroups);
+        return () => window.removeEventListener(WORLD_BOOK_GROUPS_CHANGED_EVENT, onGroups);
+    }, []);
+
+    const persistGroups = useCallback((next: WorldBookGroup[]) => {
+        setGroups(next);
+        saveWorldBookGroups(next);
+    }, []);
+
+    const submitGroupSheet = () => {
+        if (!groupSheet) return;
+        const name = groupSheet.name.trim();
+        if (!name) return;
+        if (groupSheet.mode === "rename" && groupSheet.id) {
+            persistGroups(groups.map(g => g.id === groupSheet.id ? { ...g, name } : g));
+        } else {
+            const group = createWorldBookGroup(name);
+            persistGroups([...groups, group]);
+            if (groupSheet.assignBookId) {
+                const bookId = groupSheet.assignBookId;
+                persist(books.map(b => b.id === bookId ? { ...b, groupId: group.id, updatedAt: Date.now() } : b));
+            }
+        }
+        setGroupSheet(null);
+    };
+
+    // 刪分組只拿掉分組本身，裡面的書回到未分組，不刪任何書
+    const deleteGroup = (group: WorldBookGroup) => {
+        persistGroups(groups.filter(g => g.id !== group.id));
+        if (books.some(b => b.groupId === group.id)) {
+            persist(books.map(b => {
+                if (b.groupId !== group.id) return b;
+                const { groupId: _drop, ...rest } = b;
+                void _drop;
+                return { ...rest, updatedAt: Date.now() };
+            }));
+        }
+    };
 
     const wbContainerRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -375,6 +453,13 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
         await downloadFile(blob, `${book.name || "worldbook"}.json`);
     };
 
+    // 酒館格式：Float 才有的欄位（使用場合等）放在條目的 extensions，匯回來不會掉
+    const handleExportSillyTavern = async (book: WorldBookConfig) => {
+        const { downloadFile } = await import("@/lib/download-utils");
+        const blob = new Blob([JSON.stringify(toSillyTavernWorldBook(book), null, 2)], { type: "application/json" });
+        await downloadFile(blob, `${book.name || "worldbook"}（酒館）.json`);
+    };
+
     // --- Entry Level Operations ---
     const activeBook = books.find(b => b.id === activeBookId);
 
@@ -532,6 +617,52 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
         if (editingUid === uid) setEditingUid(null);
     };
 
+    const renderBookCard = (book: WorldBookConfig) => (
+            <div
+                key={book.id}
+                className="ui-config-card min-w-0 cursor-pointer"
+                data-wb-book={book.id}
+                style={{ aspectRatio: "3 / 2", padding: "12px", justifyContent: "space-between", opacity: book.enabled === false || groupOfBook(book, groups)?.enabled === false ? 0.55 : 1 }}
+                role="button"
+                tabIndex={0}
+                aria-label={`編輯 ${book.name || "世界書"}`}
+                onClick={() => { setActiveBookId(book.id); setViewMode("detail"); }}
+                onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setActiveBookId(book.id);
+                        setViewMode("detail");
+                    }
+                }}
+            >
+                <div className="min-w-0 flex flex-col gap-1.5">
+                    <div className="min-w-0 flex items-center gap-[6px]">
+                        <BookOpen size={16} className="shrink-0" />
+                        <span className="truncate text-[calc(14.4px*var(--app-text-scale,1))] font-bold leading-tight text-[var(--c-text-title)]">{book.name}</span>
+                    </div>
+                    <span className="menu-desc truncate">{book.description || `${book.entries?.length || 0} 個條目`}</span>
+                </div>
+                <div className="flex items-center justify-between gap-1 -mb-2 -mr-1">
+                    <span className="menu-desc ts-12">{book.enabled === false ? "整本已關" : `條目 ${book.entries?.length || 0}`}</span>
+                    <HitToggle
+                        checked={book.enabled !== false}
+                        label={`${book.name || "世界書"} 整本開關`}
+                        onChange={(on) => updateBook(book.id, { enabled: on ? undefined : false })}
+                    />
+                </div>
+            </div>
+
+    );
+
+    const renderBookGrid = (list: WorldBookConfig[]) => (
+        <div className="grid grid-cols-2 gap-3">
+            {list.map(renderBookCard)}
+        </div>
+    );
+
+    const ungroupedBooks = books.filter(b => !groupOfBook(b, groups));
+
     if (!isLoaded) return null;
 
     return (
@@ -541,8 +672,17 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             <input type="file" accept=".json" className="hidden" ref={entryFileInputRef} onChange={handleEntryImportFile} />
             {viewMode === "list" ? (
                 <>
-                    <div className="flex items-center">
+                    <div className="flex items-center justify-between">
                         <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-[var(--c-text-title)]">世界書</h2>
+                        {books.length > 0 && (
+                            <button
+                                type="button"
+                                className="ui-btn ui-btn-outline min-h-[44px] !py-2"
+                                onClick={() => setGroupSheet({ mode: "new", name: "" })}
+                            >
+                                <FolderPlus size={15} /> 新增分組
+                            </button>
+                        )}
                     </div>
 
                     {books.length === 0 ? (
@@ -559,39 +699,55 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                             </button>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-2 gap-3">
-                            {books.map(book => (
-                                <div
-                                    key={book.id}
-                                    className="ui-config-card min-w-0 cursor-pointer"
-                                    style={{ aspectRatio: "3 / 2", padding: "12px", justifyContent: "space-between" }}
-                                    role="button"
-                                    tabIndex={0}
-                                    aria-label={`編輯 ${book.name || "世界書"}`}
-                                    onClick={() => { setActiveBookId(book.id); setViewMode("detail"); }}
-                                    onKeyDown={(event) => {
-                                        if (event.target !== event.currentTarget) return;
-                                        if (event.key === "Enter" || event.key === " ") {
-                                            event.preventDefault();
-                                            setActiveBookId(book.id);
-                                            setViewMode("detail");
-                                        }
-                                    }}
-                                >
-                                    <div className="min-w-0 flex flex-col gap-1.5">
-                                        <div className="min-w-0 flex items-center gap-[6px]">
-                                            <BookOpen size={16} className="shrink-0" />
-                                            <span className="truncate text-[calc(14.4px*var(--app-text-scale,1))] font-bold leading-tight text-[var(--c-text-title)]">{book.name}</span>
+                        groups.length === 0 ? renderBookGrid(books) : (
+                            <div className="flex flex-col gap-4">
+                                {groups.map(group => {
+                                    const inGroup = books.filter(b => b.groupId === group.id);
+                                    return (
+                                        <section key={group.id} className="flex flex-col gap-2" data-wb-group={group.id}>
+                                            <div className="flex items-center gap-1 mx-1">
+                                                <button
+                                                    type="button"
+                                                    style={{ opacity: group.enabled ? 1 : 0.6 }}
+                                                    className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 bg-transparent border-none p-0 text-left cursor-pointer"
+                                                    aria-label={`重新命名分組 ${group.name}`}
+                                                    onClick={() => setGroupSheet({ mode: "rename", id: group.id, name: group.name })}
+                                                >
+                                                    <span className="truncate ts-15 font-bold text-[var(--c-text-title)]">{group.name}</span>
+                                                    <span className="menu-desc ts-12 shrink-0">{group.enabled ? `${inGroup.length} 本` : "整組已關"}</span>
+                                                    <Pencil size={13} className="shrink-0 opacity-40" />
+                                                </button>
+                                                <HitToggle
+                                                    checked={group.enabled}
+                                                    label={`${group.name} 整組開關`}
+                                                    onChange={(on) => persistGroups(groups.map(g => g.id === group.id ? { ...g, enabled: on } : g))}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center bg-transparent border-none p-0 cursor-pointer text-[var(--c-text-sub)]"
+                                                    aria-label={`刪除分組 ${group.name}`}
+                                                    onClick={() => setConfirmDeleteGroup(group)}
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                            {inGroup.length === 0
+                                                ? <span className="menu-desc ts-12 mx-2">還沒有世界書，到書裡的「分組」選這組</span>
+                                                : renderBookGrid(inGroup)}
+                                        </section>
+                                    );
+                                })}
+                                {ungroupedBooks.length > 0 && (
+                                    <section className="flex flex-col gap-2">
+                                        <div className="flex min-h-[44px] items-center gap-1.5 mx-1">
+                                            <span className="ts-15 font-bold text-[var(--c-text-title)]">未分組</span>
+                                            <span className="menu-desc ts-12">{ungroupedBooks.length} 本</span>
                                         </div>
-                                        <span className="menu-desc truncate">{book.description || `${book.entries?.length || 0} 個條目`}</span>
-                                    </div>
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="menu-desc ts-12">條目 {book.entries?.length || 0}</span>
-                                        <ChevronLeft size={16} className="opacity-40" style={{ transform: "rotate(180deg)" }} />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                                        {renderBookGrid(ungroupedBooks)}
+                                    </section>
+                                )}
+                            </div>
+                        )
                     )}
                 </>
             ) : (
@@ -607,6 +763,14 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                 >
                                     <Download size={15} strokeWidth={1.8} />
                                     <span>匯出世界書</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleExportSillyTavern(activeBook)}
+                                    className="ui-btn ui-btn-outline min-h-[44px] !px-3 !py-2"
+                                >
+                                    <Download size={15} strokeWidth={1.8} />
+                                    <span>酒館格式</span>
                                 </button>
                                 <button
                                     type="button"
@@ -639,6 +803,45 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                         placeholder="簡介描述..."
                                         rows={2}
                                         className="ui-textarea resize-none"
+                                    />
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <label className="menu-label ts-13 font-semibold ml-1" htmlFor="wb-group-select">分組</label>
+                                    <select
+                                        id="wb-group-select"
+                                        className="ui-select min-h-[44px]"
+                                        value={groupOfBook(activeBook, groups)?.id ?? ""}
+                                        onChange={(e) => {
+                                            const value = e.target.value;
+                                            if (value === "__new__") {
+                                                setGroupSheet({ mode: "new", name: "", assignBookId: activeBook.id });
+                                                return;
+                                            }
+                                            updateBook(activeBook.id, { groupId: value || undefined });
+                                        }}
+                                    >
+                                        <option value="">未分組</option>
+                                        {groups.map(g => <option key={g.id} value={g.id}>{g.name}{g.enabled ? "" : "（整組已關）"}</option>)}
+                                        <option value="__new__">＋ 新增分組…</option>
+                                    </select>
+                                </div>
+
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex flex-col min-w-0 ml-1">
+                                        <span className="menu-label ts-13 font-semibold">整本啟用</span>
+                                        <span className="menu-desc ts-12">
+                                            {activeBook.enabled === false
+                                                ? "已關，所有條目都不會送出"
+                                                : groupOfBook(activeBook, groups)?.enabled === false
+                                                    ? "所在分組已關，暫不送出"
+                                                    : "開著時照各條目的開關"}
+                                        </span>
+                                    </div>
+                                    <HitToggle
+                                        checked={activeBook.enabled !== false}
+                                        label="整本啟用"
+                                        onChange={(on) => updateBook(activeBook.id, { enabled: on ? undefined : false })}
                                     />
                                 </div>
                             </div>
@@ -1016,6 +1219,51 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                         setConfirmDeleteTarget(null);
                     }}
                     onCancel={() => setConfirmDeleteTarget(null)}
+                />
+            )}
+
+            {groupSheet && (
+                <BottomSheet
+                    title={groupSheet.mode === "rename" ? "重新命名分組" : "新增分組"}
+                    onClose={() => setGroupSheet(null)}
+                >
+                    <div className="flex flex-col gap-3">
+                        <input
+                            type="text"
+                            autoFocus
+                            value={groupSheet.name}
+                            maxLength={40}
+                            onChange={(e) => setGroupSheet({ ...groupSheet, name: e.target.value })}
+                            onKeyDown={(e) => { if (e.key === "Enter") submitGroupSheet(); }}
+                            placeholder="分組名稱，例：奇幻世界"
+                            className="ui-input"
+                            aria-label="分組名稱"
+                        />
+                        <button
+                            type="button"
+                            className="ui-btn ui-btn-primary w-full min-h-[44px]"
+                            disabled={!groupSheet.name.trim()}
+                            onClick={submitGroupSheet}
+                        >
+                            儲存
+                        </button>
+                    </div>
+                </BottomSheet>
+            )}
+
+            {confirmDeleteGroup && (
+                <ConfirmDialog
+                    title={`刪除分組「${confirmDeleteGroup.name}」？`}
+                    message="裡面的世界書不會刪除，會移到未分組。"
+                    icon={AlertCircle}
+                    variant="danger"
+                    confirmLabel="刪除分組"
+                    cancelLabel="取消"
+                    onConfirm={() => {
+                        deleteGroup(confirmDeleteGroup);
+                        setConfirmDeleteGroup(null);
+                    }}
+                    onCancel={() => setConfirmDeleteGroup(null)}
                 />
             )}
 

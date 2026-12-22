@@ -42,6 +42,7 @@ import {
 import { kvGet, kvSet, kvRemove, registerKvMigration } from "./kv-db";
 import { isGenerationParameterKey } from "./generation-parameters";
 import { convertSillyTavernWorldBook } from "./sillytavern-worldbook";
+import { sanitizeWorldBookScenes } from "./worldbook-scenes";
 import { getActiveImageGenerationBindingId, getImageGenerationBindingOptions } from "./image-generation-binding";
 
 // --- Unsupported import format detection ---
@@ -463,6 +464,14 @@ function parseWorldBookEntry(e: any): WorldBookEntry {
         useProbability: Boolean(e.useProbability || false),
         role: Number(e.role) || 0,
         insertion_order: Number(e.order ?? e.insertion_order ?? 50),
+        // 自家匯出的進階欄位與使用場合也收回來，整本匯出再匯入不會掉
+        ...(typeof e.keySecondary === "string" && e.keySecondary.trim() ? { keySecondary: e.keySecondary } : {}),
+        ...(e.keySecondaryRegex === true ? { keySecondaryRegex: true } : {}),
+        ...(typeof e.keyLogic === "number" && [0, 1, 2, 3].includes(e.keyLogic) ? { keyLogic: e.keyLogic } : {}),
+        ...(typeof e.scanDepth === "number" && e.scanDepth > 0 ? { scanDepth: Math.min(100, Math.round(e.scanDepth)) } : {}),
+        ...(e.caseSensitive === true ? { caseSensitive: true } : {}),
+        ...(e.matchWholeWords === true ? { matchWholeWords: true } : {}),
+        ...(sanitizeWorldBookScenes(e.scenes) ? { scenes: sanitizeWorldBookScenes(e.scenes) } : {}),
     };
 }
 
@@ -478,6 +487,8 @@ export function parseWorldBookFromJson(text: string, fallbackName?: string): Wor
         if (isUnsupportedWorldBookFormat(obj)) throw new Error(UNSUPPORTED_IMPORT_FORMAT);
 
         const wb = createWorldBook(obj.name || fallbackName || "匯入的世界書");
+        if (typeof obj.description === "string") wb.description = obj.description;
+        if (obj.enabled === false) wb.enabled = false;
         if (Array.isArray(obj.entries)) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const parsedEntries = obj.entries.map((e: any) => parseWorldBookEntry(e));

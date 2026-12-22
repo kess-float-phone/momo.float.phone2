@@ -72,6 +72,7 @@ import {
 import { ensureBucket, getObject, listObjects, putObject, removeObject } from "./cloud-backup/storage-client";
 import type { WeixinBotConfig } from "./weixin-storage";
 import { loadWeixinBots } from "./weixin-storage";
+import { filterActiveWorldBooks } from "./worldbook-groups";
 import { parseAIResponse } from "./rich-message-parser";
 import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status-region";
 
@@ -645,9 +646,9 @@ export async function buildWeixinCloudRuntimeSnapshot(
     : presets.find(item => item.builtIn) ?? null;
 
   const allWorldBooks = loadWorldBooks();
-  const worldBooks = (bindingSlot.worldBookIds || [])
+  const worldBooks = filterActiveWorldBooks((bindingSlot.worldBookIds || [])
     .map(id => allWorldBooks.find(item => item.id === id))
-    .filter((item): item is WorldBookConfig => Boolean(item));
+    .filter((item): item is WorldBookConfig => Boolean(item)));
 
   const allRegexes = loadRegexes();
   const regexes = (bindingSlot.regexIds || [])

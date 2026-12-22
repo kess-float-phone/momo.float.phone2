@@ -13,10 +13,11 @@ import {
     type ShareIndexEntry,
     type ShareIndexFolder,
 } from "./resource-hub-types";
-import { createCharacter, loadCharacters, parseCharacterFromJson, parseCharacterFromPng, saveCharacters } from "./character-storage";
+import { createCharacter, loadCharacters, parseCharacterFromJson, parseCharacterFromPng, readCharacterJsonFromPng, saveCharacters } from "./character-storage";
+import { readCardWorldBooks, restoreCharacterWorldBooks } from "./character-worldbook-transfer";
 import {
     loadPresets, savePresets, parsePresetFromJson,
-    loadWorldBooks, saveWorldBooks, parseWorldBookFromJson,
+    loadWorldBooks, saveWorldBooks, parseWorldBookFromJson, createWorldBook,
     loadRegexes, saveRegexes, parseRegexFromJson,
 } from "./settings-storage";
 import { saveScheme } from "./css-scheme-storage";
@@ -492,21 +493,30 @@ export async function importResourceHubFile(
         case "character": {
             let avatar = "";
             let data;
+            let cardJson: string | null = null;
             if (lower.endsWith(".png")) {
                 const buffer = await fetchResourceHubBinary(source, path);
                 data = translateParseError(() => parseCharacterFromPng(buffer));
+                cardJson = readCharacterJsonFromPng(buffer);
                 // PNG 角色卡的畫就是這張圖本身，匯出時 avatar 被有意寫成 "none"，
                 // 不把圖片補回去，導進來的角色就是個空白頭像。
                 avatar = bytesToPngDataUrl(buffer);
             } else {
                 const charText = await fetchResourceHubText(source, path);
                 data = translateParseError(() => parseCharacterFromJson(charText));
+                cardJson = charText;
             }
             if (!data) throw new Error("角色卡解析失敗");
             if (!avatar && typeof data.avatar === "string" && data.avatar.trim()) avatar = data.avatar;
             const character = createCharacter(avatar ? { ...data, avatar } : data);
             saveCharacters([character, ...loadCharacters()]);
-            return `角色「${character.name}」已加入角色庫`;
+            // 卡裡帶的世界書一併建立並綁回（同名同內容沿用、同名不同內容另存）
+            const cardBooks = readCardWorldBooks(cardJson);
+            const restored = cardBooks.length > 0 ? restoreCharacterWorldBooks(character.id, cardBooks, createWorldBook) : null;
+            const bookCount = restored ? restored.created + restored.reused : 0;
+            return bookCount > 0
+                ? `角色「${character.name}」已加入角色庫，含 ${bookCount} 本世界書`
+                : `角色「${character.name}」已加入角色庫`;
         }
         case "chat_session_css": {
             const contactId = options?.contactId;

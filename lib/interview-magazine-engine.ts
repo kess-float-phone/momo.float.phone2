@@ -18,6 +18,7 @@ import {
   resolveUserIdentity,
 } from "./settings-storage";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
+import { filterActiveWorldBooks } from "./worldbook-groups";
 import { loadInterviewHostPrompt, loadInterviewMemoryPrompt } from "./interview-magazine-storage";
 import {
   INTERVIEW_MAGAZINE_APP_ID,
@@ -217,7 +218,7 @@ function formatUserSnapshot(snapshot: InterviewUserSnapshot | null): string {
 }
 
 function snapshotWorldBooks(worldBooks: WorldBookConfig[]): InterviewWorldBookSnapshot[] {
-  return worldBooks.map((book) => ({
+  return filterActiveWorldBooks(worldBooks).map((book) => ({
     id: book.id,
     name: book.name,
     entries: (book.entries || [])

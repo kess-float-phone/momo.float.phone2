@@ -139,7 +139,8 @@ export function createCharacter(
 
 // ── JSON import/export ───────────────────────────────
 
-export function exportCharacterAsJson(char: Character): void {
+/** extra：額外放進卡裡的欄位（例：worldBooks 掛載的世界書）。 */
+export function exportCharacterAsJson(char: Character, extra?: Record<string, unknown>): void {
   const payload = {
     schema: "ai_phone_character",
     schema_version: "1.0",
@@ -155,6 +156,7 @@ export function exportCharacterAsJson(char: Character): void {
     polaroidImageX: char.polaroidImageX ?? 50,
     polaroidImageY: char.polaroidImageY ?? 50,
     polaroidImageZoom: char.polaroidImageZoom ?? 1,
+    ...(extra ?? {}),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: "application/json",
@@ -285,6 +287,17 @@ function readPngTextChunk(u8: Uint8Array, keyword: string): string | null {
   }
 
   return null;
+}
+
+/** PNG 角色卡內嵌的原始 JSON 字串；沒有就回傳 null。 */
+export function readCharacterJsonFromPng(buffer: ArrayBuffer): string | null {
+  const charaBase64 = readPngTextChunk(new Uint8Array(buffer), "ai_phone_character");
+  if (!charaBase64) return null;
+  try {
+    return decodeURIComponent(escape(atob(charaBase64)));
+  } catch {
+    return null;
+  }
 }
 
 export function parseCharacterFromPng(
@@ -425,7 +438,7 @@ async function avatarToPngBytes(avatar: string | null, name: string): Promise<Ui
   return canvasToPngBytes(canvas);
 }
 
-export async function exportCharacterAsPng(char: Character): Promise<void> {
+export async function exportCharacterAsPng(char: Character, extra?: Record<string, unknown>): Promise<void> {
   const payload = {
     schema: "ai_phone_character",
     schema_version: "1.0",
@@ -436,6 +449,7 @@ export async function exportCharacterAsPng(char: Character): Promise<void> {
     tags: char.tags || [],
     wechatID: char.wechatID || "",
     timeZone: char.timeZone || "",
+    ...(extra ?? {}),
   };
   const jsonStr = JSON.stringify(payload);
   const base64 = btoa(unescape(encodeURIComponent(jsonStr)));
