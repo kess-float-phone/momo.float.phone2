@@ -17,13 +17,42 @@ const TOPIC_DUP_COVERAGE = 0.6;
 const TOPIC_DUP_BEFORE_MS = 86_400_000;
 const TOPIC_DUP_AFTER_MS = 7 * 86_400_000;
 
+/** 這批整理素材的時間範圍，以及裡面有沒有群聊（沒有群聊就不可能是同一段群聊）。 */
+export type TopicOverlapBatch = { earliest: string; latest: string; hasGroupChat: boolean };
+
+/** 話題記憶涵蓋的時間：metadata.timeSpan「from ~ to」，沒有就用 createdAt。 */
+function topicTimeRange(entry: MemoryEntry): [number, number] {
+    const span = typeof entry.metadata?.timeSpan === "string"
+        ? entry.metadata.timeSpan.split("~").map(part => Date.parse(part.trim()))
+        : [];
+    const from = Number.isFinite(span[0]) ? span[0] : Date.parse(entry.createdAt);
+    const to = Number.isFinite(span[1]) ? span[1] : from;
+    return [Math.min(from, to), Math.max(from, to)];
+}
+
+/** 比對時去掉「在群「X」裡聊過標題：」這段固定前綴，只比內容本身。 */
+function topicBody(content: string): string {
+    return content.replace(/^在群「[^」]*」裡聊過[^：]*：/, "");
+}
+
 /**
- * 成員自己之後整理同一段群聊時，新記憶跟已經收進來的群聊話題是不是同一件事：
- * 兩邊大部分字詞重疊就算（回傳那條話題記憶的位置，沒有回傳 -1）。
+ * 成員自己之後整理同一段群聊時，新記憶跟已經收進來的群聊話題是不是同一件事（回傳那條話題記憶的位置，沒有回傳 -1）：
+ * - 這批素材裡要真的有群聊
+ * - 話題的時間要跟這批的 [最早 − 1 天, 最晚 + 7 天] 重疊
+ * - 兩個方向的字詞覆蓋率都要夠（取小的），只是一邊包含另一邊不算
  */
-export function findTopicOverlap(content: string, existing: MemoryEntry[]): number {
-    return existing.findIndex(entry => entry.metadata?.origin === TOPIC_MEMORY_ORIGIN
-        && Math.max(coverage(content, entry.content), coverage(entry.content, content)) >= TOPIC_DUP_COVERAGE);
+export function findTopicOverlap(content: string, existing: MemoryEntry[], batch: TopicOverlapBatch): number {
+    if (!batch.hasGroupChat) return -1;
+    const windowFrom = Date.parse(batch.earliest) - TOPIC_DUP_BEFORE_MS;
+    const windowTo = Date.parse(batch.latest) + TOPIC_DUP_AFTER_MS;
+    if (!Number.isFinite(windowFrom) || !Number.isFinite(windowTo)) return -1;
+    return existing.findIndex(entry => {
+        if (entry.metadata?.origin !== TOPIC_MEMORY_ORIGIN) return false;
+        const [from, to] = topicTimeRange(entry);
+        if (!Number.isFinite(from) || !Number.isFinite(to) || to < windowFrom || from > windowTo) return false;
+        const body = topicBody(entry.content);
+        return Math.min(coverage(content, body), coverage(body, content)) >= TOPIC_DUP_COVERAGE;
+    });
 }
 
 export function topicMemoryContent(box: TopicBox, groupName: string): string {

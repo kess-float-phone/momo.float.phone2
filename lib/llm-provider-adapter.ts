@@ -9,6 +9,7 @@ import {
     stripHallucinatedTimestamps,
 } from "./api-helpers";
 import { resolveEnabledGenerationParameters } from "./generation-parameters";
+import { applyAnthropicSampling } from "./anthropic-sampling";
 
 export type LlmProviderKind = "openai-compatible" | "anthropic" | "gemini";
 export type NativeToolProtocol = "openai-compatible" | "anthropic" | "gemini";
@@ -581,6 +582,8 @@ function buildAnthropicRequest(
     if (enabled.has("temperature")) body.temperature = preset?.temperature ?? 0.8;
     if (preset && enabled.has("top_p")) body.top_p = preset.top_p ?? 1;
     if (enabled.has("top_k")) body.top_k = preset?.top_k ?? 0;
+    // 新模型送取樣參數會 400：只有名單裡的舊模型才送，而且 temperature / top_p 只留一個
+    applyAnthropicSampling(body, config.defaultModel);
     if (system) body.system = system;
     if (options.stream) body.stream = true;
     if (options.tools?.length) {

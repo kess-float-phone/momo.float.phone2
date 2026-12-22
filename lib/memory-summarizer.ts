@@ -223,6 +223,12 @@ async function summarizeChunk(
             .filter((sessionId): sessionId is string => Boolean(sessionId)),
     ));
 
+    // 群聊話題去重只看這批的時間範圍，而且這批要真的有群聊素材（群聊或群聊線下）
+    const topicBatch = {
+        earliest,
+        latest,
+        hasGroupChat: chunk.some(entry => entry.sourceDetail === "group" || Boolean(entry.groupSessionId)),
+    };
     // 先算好每條的向量，全部準備完才寫入，避免寫到一半。
     const now = new Date().toISOString();
     let corrections = 0;
@@ -270,7 +276,7 @@ async function summarizeChunk(
             continue;
         }
         // 跟已經收進來的群聊話題是同一件事（成員自己又整理了一次同一段群聊）：補到那條，不另存
-        const topicDup = findTopicOverlap(item.content, existingLongTerm);
+        const topicDup = findTopicOverlap(item.content, existingLongTerm, topicBatch);
         if (topicDup >= 0) {
             const base = touched.get(existingLongTerm[topicDup].id) ?? existingLongTerm[topicDup];
             touched.set(base.id, mergeDuplicateInto(base, item, Date.parse(now)));
