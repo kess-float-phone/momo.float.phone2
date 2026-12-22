@@ -1343,8 +1343,9 @@ export async function runCustomAppAiEmbed(app: InstalledCustomApp, record: Recor
   if (!text) throw new Error("ai.embed 需要 text。");
   const config = cleanText(record.apiConfigId ?? record.configId, 160)
     ? resolveCustomAppApiConfig(app, record)
-    : resolveAuxiliaryApiConfig("embeddingApiConfigId") ?? resolveCustomAppApiConfig(app, record);
-  if (!config) throw new Error("未找到可用 embedding API 配置。");
+    : resolveAuxiliaryApiConfig("embeddingApiConfigId");
+  // 跟記憶一樣不拿對話 API 代打向量：沒設向量 API 又沒指定 apiConfigId 就不送
+  if (!config) throw new Error("還沒設定向量 API（設定 › API 套用規則 › 向量召回 API），或在請求帶 apiConfigId。");
   const embedding = await generateEmbedding(text, config);
   if (!embedding) throw new Error("當前 API 配置不支援 embedding 或請求失敗。");
   return { embedding, dimensions: embedding.length, provider: config.provider };

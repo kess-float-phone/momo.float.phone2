@@ -538,6 +538,7 @@ const CUSTOM_APP_CREATOR_GUIDE_LINES = [
   "```",
   "",
   "`ai.chat` 的 `timeoutMs` 可選，不傳時宿主不主動截斷；傳入後隻影響本次請求。分別需 `ai.chat` / `ai.embed` / `ai.classify`。",
+  "`ai.embed` 用使用者設定的「向量召回 API」；沒設定時會失敗（不拿對話 API 代替），可帶 `apiConfigId` 指定配置。",
   "",
   "需要一張配圖時用 `ai.generateImage`，它會複用使用者在宿主設定裡配置好的生圖 API（APP 自己不需要管理生圖 API Key）：",
   "",

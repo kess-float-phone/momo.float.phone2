@@ -4,7 +4,7 @@
 import { deleteMemoryEntries, loadMemoryConfig, loadMemoryEntries, saveMemoryEntry } from "./memory-storage";
 import { isMemoryBusy, markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
-import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
+import { generateEmbedding, prefetchEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
 import { legacySimilarityBoxIds, loadUnboxRecords, planRestore, removeUnboxRecord, runUnbox, saveUnboxRecord } from "./memory-unbox";
 
 export const MEMORY_BUSY_MESSAGE = "正在整理記憶，請稍後再試";
@@ -46,6 +46,7 @@ export async function restoreLastUnbox(characterId: string): Promise<{ success: 
         const config = loadMemoryConfig();
         const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
         const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
+        if (canEmbed) await prefetchEmbeddings(boxes.map(box => box.content), embeddingApiConfig!, { timeoutMs: 30000 });
         for (const box of boxes) {
             let embedding: number[] | undefined;
             if (canEmbed && box.content.trim()) {

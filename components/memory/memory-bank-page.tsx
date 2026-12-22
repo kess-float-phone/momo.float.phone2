@@ -14,6 +14,8 @@ import { MemoryCognitionPanel } from "./memory-cognition-panel";
 import { MemoryImportRow } from "./memory-import-row";
 import { UnboxRow } from "./unbox-row";
 import { RescoreRow } from "./rescore-row";
+import { EmbeddingApiRow, EmbeddingSetupHint, useEmbeddingSetup } from "./embedding-api-row";
+import { embeddingSetupUsable } from "@/lib/embedding-setup";
 import { SummaryTierRow } from "./summary-tier-row";
 import { SUMMARY_TIERS, type SummaryTierId } from "@/lib/memory-types";
 import {
@@ -288,6 +290,7 @@ export function MemoryBankPage({
     onFilterStateChange,
 }: Props) {
     const [config, setConfig] = useState<MemoryConfig>(loadMemoryConfig);
+    const embeddingSetup = useEmbeddingSetup();
     const [characters, setCharacters] = useState<CharacterMemoryInfo[]>([]);
     const [activeTab, setActiveTab] = useState<MemoryTab>("short");
     const [coreEntries, setCoreEntries] = useState<MemoryEntry[]>([]);
@@ -1811,11 +1814,15 @@ export function MemoryBankPage({
                             }} />
                         </div>
                     </div>
+                    <EmbeddingApiRow setup={embeddingSetup.setup} apiConfigs={embeddingSetup.apiConfigs} onChanged={embeddingSetup.refresh} />
                     <div className="menu-item">
                         <MemorySettingsIcon icon={Search} color={BINDING_ACCENTS.embedding} />
                         <div className="menu-label-group">
                             <span className="menu-label">向量召回</span>
                             <span className="menu-desc">長期記憶超出預算時，通過 embedding 按相關性檢索</span>
+                            {(config.vectorRecallEnabled ?? true) && embeddingSetup.setup && !embeddingSetupUsable(embeddingSetup.setup) ? (
+                                <span className="mem-vector-hint">還沒有可用的向量 API，這項目前沒有作用；到上面「向量 API」設定</span>
+                            ) : null}
                         </div>
                         <div className="menu-right">
                             <Toggle checked={config.vectorRecallEnabled ?? true} onChange={(v) => {
@@ -1981,6 +1988,12 @@ export function MemoryBankPage({
     // ── Character List View ──
     return (
         <div className="mem-picker">
+            <EmbeddingSetupHint
+                setup={embeddingSetup.setup}
+                apiConfigs={embeddingSetup.apiConfigs}
+                vectorRecallEnabled={config.vectorRecallEnabled ?? true}
+                onChanged={embeddingSetup.refresh}
+            />
             <div className="mem-picker-card">
                 <p className="mem-picker-cover-title">一起走過的每一刻，都會成為記憶</p>
                 <div className="mem-picker-divider"><span>✦</span></div>

@@ -1115,7 +1115,9 @@ export function resolveBinding(
 
 /**
  * Resolve auxiliary API config for system features.
- * Falls back to global default apiConfigId if not explicitly set.
+ * Falls back to global default apiConfigId if not explicitly set —
+ * except embeddings: 向量 API 只認明確選的那組，沒選就不送向量請求（記憶只用關鍵字和時間找）。
+ * 舊使用者靠全域預設在用的，啟動時由 migrateEmbeddingFallbackOnce 寫進設定。
  */
 export function resolveAuxiliaryApiConfig(
     field: "memorySummaryApiConfigId" | "embeddingApiConfigId" | "mascotApiConfigId" | "reasoningTranslateApiConfigId" | "qaApiConfigId"
@@ -1127,6 +1129,7 @@ export function resolveAuxiliaryApiConfig(
         const found = apiConfigs.find(c => c.id === auxId);
         if (found) return found;
     }
+    if (field === "embeddingApiConfigId") return null;
     // Fallback: global default API config
     if (config.globalDefaults.apiConfigId) {
         return apiConfigs.find(c => c.id === config.globalDefaults.apiConfigId) ?? null;

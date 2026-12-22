@@ -2743,6 +2743,95 @@
   right: 24px;
 }
 
+/* ── 記憶設定：向量 API 那一行（整行點開選擇，右邊測試） ── */
+.mem-embedding-row {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  cursor: default;
+}
+.mem-embedding-main {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mem-embedding-chevron {
+  flex-shrink: 0;
+  color: var(--c-icon);
+}
+.mem-embedding-test {
+  flex-shrink: 0;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 14px;
+}
+.mem-embedding-note {
+  flex: 1 0 100%;
+  padding-left: 48px;
+  font-size: calc(11.5px*var(--app-text-scale,1));
+  line-height: 1.5;
+  color: var(--c-danger);
+  word-break: break-all;
+}
+.mem-embedding-note[data-tone="ok"] {
+  color: var(--c-success);
+}
+/* 記憶庫首頁：沒設向量 API 的小提示（可收起） */
+.mem-embed-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 12px;
+  padding: 10px 8px 10px 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c-card-border) 60%, transparent);
+  background: var(--c-card);
+  color: var(--c-text);
+}
+.mem-embed-hint-text {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(11.5px*var(--app-text-scale,1));
+  line-height: 1.5;
+}
+.mem-embed-hint-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.mem-embed-hint-btn {
+  min-height: 44px;
+  padding: 0 14px;
+}
+.mem-embed-hint-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--c-icon);
+  cursor: pointer;
+}
+
+.mem-vector-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: calc(11.5px*var(--app-text-scale,1));
+  line-height: 1.5;
+  color: var(--c-danger);
+}
+
 /* ── 記憶來源選擇彈層：等寬膠囊，每行三個 ── */
 .memory-source-sheet .modal-header {
   border-bottom: none;
@@ -6444,4 +6533,10 @@
 }
 .rounded-\[20px\].font-bold.bg-white.text-gray-800 {
   color: var(--c-text-title);
+}
+
+/* 向量 API「去設定」：主要按鈕，跟著文字色反白（不用主題強調色，深色主題下才不會變藍） */
+.mem-embed-cta {
+  background: var(--c-text-title);
+  color: var(--c-page-body-bg);
 }
