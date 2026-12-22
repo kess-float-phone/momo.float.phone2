@@ -59,7 +59,13 @@ export function recordMemoryUsage(
   at = Date.now(),
 ): void {
   try {
-    const items = [...(core ?? []), ...(longTerm ?? [])]
+    // 便利貼合成的那一筆，記成實際的那幾條長期記憶（記憶庫裡找得到、能當場修改）
+    const expanded = (core ?? []).flatMap(entry => {
+      const pinnedEntries = entry?.metadata?.pinnedEntries;
+      if (!Array.isArray(pinnedEntries)) return [entry];
+      return pinnedEntries.map(item => ({ ...entry, id: String(item.id), type: "long_term" as const, content: String(item.content ?? "") }));
+    });
+    const items = [...expanded, ...(longTerm ?? [])]
       .filter(entry => entry && typeof entry.id === "string")
       .map(toItem);
     if (!sessionId || !characterId || items.length === 0) return;

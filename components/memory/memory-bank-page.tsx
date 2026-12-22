@@ -28,7 +28,7 @@ import { loadNativeTimeline, type NativeTimelineEntry } from "@/lib/short-term-a
 import { runSummarizationPipeline } from "@/lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
 import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
-import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, memoryRoomLabel, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
+import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
 import { ASSOCIATION_STYLES, loadAssociationStyle, saveAssociationStyle, type AssociationStyle } from "@/lib/memory-links";
 import { loadRecallStats, FREQUENT_RECALL_DAYS } from "@/lib/memory-dynamics";
 import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "@/lib/settings-storage";
@@ -110,6 +110,8 @@ type MemoryEditorState = {
     category: MemoryCategory | "";
     /** 空字串＝依分類自動 */
     room: MemoryRoom | "";
+    /** 便利貼天數，0＝不貼 */
+    pinDays: number;
     tagsText: string;
 };
 
@@ -638,7 +640,7 @@ export function MemoryBankPage({
 
     const openCreateMemoryEditor = (type: MemoryEntry["type"]) => {
         setEntryMenuId(null);
-        setMemoryEditor({ type, content: "", importanceLevel: 4, category: "", room: "", tagsText: "" });
+        setMemoryEditor({ type, content: "", importanceLevel: 4, category: "", room: "", pinDays: 0, tagsText: "" });
     };
 
     const openEditMemoryEditor = (entry: MemoryEntry) => {
@@ -650,6 +652,7 @@ export function MemoryBankPage({
             importanceLevel: importanceToLevel(entry.importance),
             category: isMemoryCategory(entry.category) ? entry.category : "",
             room: isMemoryRoom(entry.metadata?.room) ? entry.metadata.room as MemoryRoom : "",
+            pinDays: isPinned(entry, Date.now()) ? Math.max(1, Math.ceil(((pinnedUntilOf(entry) ?? Date.now()) - Date.now()) / 86_400_000)) : 0,
             tagsText: (entry.tags ?? []).join("、"),
         });
     };
@@ -692,6 +695,18 @@ export function MemoryBankPage({
             }
             const sourceMeta = { ...(source?.metadata ?? {}) };
             if (isLong && !memoryEditor.room) delete sourceMeta.room;
+            // 便利貼：選了天數就從現在算起；選不貼就拿掉
+            if (isLong) {
+                const wasPinned = source ? isPinned(source, Date.now()) : false;
+                const sameDays = wasPinned && source && memoryEditor.pinDays === Math.max(1, Math.ceil(((pinnedUntilOf(source) ?? Date.now()) - Date.now()) / 86_400_000));
+                if (memoryEditor.pinDays > 0 && !sameDays) {
+                    roomMeta.pinnedUntil = new Date(Date.now() + memoryEditor.pinDays * 86_400_000).toISOString();
+                    delete sourceMeta.pinDone;
+                } else if (memoryEditor.pinDays === 0) {
+                    delete sourceMeta.pinnedUntil;
+                    delete sourceMeta.pinDone;
+                }
+            }
             const entry: MemoryEntry = source
                 ? {
                     ...source,
@@ -940,6 +955,10 @@ export function MemoryBankPage({
                                             ? <span className="mem-origin-badge">{HOPE_STATE_LABEL[hopeStateOf(entry)]}</span>
                                             : null}
                                         {isDormant(entry) && <span className="mem-origin-badge">沉下去了</span>}
+                                        {isPinned(entry, Date.now()) && (() => {
+                                            const until = new Date(pinnedUntilOf(entry)!);
+                                            return <span className="mem-origin-badge is-manual">便利貼 到 {until.getMonth() + 1}/{until.getDate()}</span>;
+                                        })()}
                                         {isMemoryCategory(entry.category) && <span className="mem-origin-badge">{memoryCategoryLabel(entry.category)}</span>}
                                         {isDigestEntry(entry) && <span className="mem-origin-badge is-manual">心得</span>}
                                         {entry.metadata?.digestedInto || entry.metadata?.digestedAt ? <span className="mem-origin-badge">已消化</span> : null}
@@ -1172,6 +1191,20 @@ export function MemoryBankPage({
                                                 >
                                                     <option value="">依分類自動</option>
                                                     {MEMORY_ROOMS.map(room => <option key={room.id} value={room.id}>{room.label}</option>)}
+                                                </select>
+                                            </label>
+                                            <label className="ts-12" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                <span style={{ width: 56 }}>便利貼</span>
+                                                <select
+                                                    className="ui-select"
+                                                    style={{ flex: 1 }}
+                                                    value={memoryEditor.pinDays}
+                                                    disabled={savingMemory}
+                                                    onChange={event => setMemoryEditor(prev => prev ? { ...prev, pinDays: Number(event.target.value) } : prev)}
+                                                >
+                                                    <option value={0}>不貼</option>
+                                                    {Array.from(new Set([3, 7, 14, 30, memoryEditor.pinDays].filter(days => days > 0))).sort((a, b) => a - b)
+                                                        .map(days => <option key={days} value={days}>記得 {days} 天</option>)}
                                                 </select>
                                             </label>
                                             <label className="ts-12" style={{ display: "flex", alignItems: "center", gap: 8 }}>

@@ -192,8 +192,8 @@ export const LEGACY_FIRST_PERSON_SUMMARIZATION_PROMPT = `你是{{char}}。把以
 只輸出 JSON 陣列，不要其他文字或程式碼框：
 [{"content":"…","importance":3,"category":"daily","tags":["…"]}]`;
 
-/** 預設總結提示詞：以角色第一人稱寫成多條獨立記憶，每條放進一個房間、帶一種心情。 */
-export const DEFAULT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記錄整理成你自己會記住的事，一件事一條，像在寫自己的日記。
+/** 上一版預設（有房間與心情、沒有人設與糾正）。設定裡還是這段時，讀取時改用新版預設。 */
+export const LEGACY_ROOM_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記錄整理成你自己會記住的事，一件事一條，像在寫自己的日記。
 
 時間跨度：{{earliest}} 至 {{latest}}
 
@@ -213,6 +213,39 @@ export const DEFAULT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記
 
 只輸出 JSON 陣列，不要其他文字或程式碼框：
 [{"content":"…","importance":3,"category":"daily","tags":["…"],"room":"recent","mood":"calm"}]`;
+
+/** 預設總結提示詞：以角色第一人稱寫成多條獨立記憶；看得到人設、對方資料與相關舊記憶，可糾正記錯的、可設便利貼。 */
+export const DEFAULT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記錄整理成你自己會記住的事，一件事一條，像在寫自己的日記。
+
+關於我自己（幫我理解用，不要寫成記憶）：
+{{persona}}
+
+關於對方（幫我理解用，不要寫成記憶）：
+{{user}}
+
+我之前記得的相關事（可能有記錯，或後來改變了）：
+{{related}}
+
+時間跨度：{{earliest}} 至 {{latest}}
+
+事件記錄：
+{{events}}
+
+要求：
+- 用第一人稱「我」寫，「我」就是{{char}}；對方用名字或「他／她」稱呼，照記錄裡的稱呼
+- 寫下發生了什麼，也可以帶一句我當時的感受；每條 20-80 字，能單獨看懂
+- 保留關鍵事實：名字、承諾與約定、情感變化、關係里程碑、對方分享的具體資訊（生日、喜好、習慣）
+- 不要寫空泛的日常寒暄，同一件事只寫一條，不要編造記錄裡沒有的事；之前已經記得的事不用再寫一次
+- importance：1（瑣碎）到 5（非常重要、長期影響關係）的整數
+- category 只能從這些分類代號選一個：{{categories}}
+- tags：1-3 個簡短關鍵詞（人名、地名、物品優先）
+- room：這件事放在心裡哪個房間，只能從這些代號選一個：{{rooms}}
+- mood：我記下這件事時的心情，只能從這些選一個：{{moods}}
+- pin_days：接下來幾天到一個月內要記得的事（考試、約會、出差、生病、等結果、截止日）填要記得的天數 1-30，其他填 0
+- 如果事件記錄清楚顯示上面某條舊記憶記錯了或已經改變，可以寫一條糾正：content 寫正確的現況，correct 填那條的代號（例如 "M3"）；最多 2 條，沒把握就不要糾正
+
+只輸出 JSON 陣列，不要其他文字或程式碼框：
+[{"content":"…","importance":3,"category":"daily","tags":["…"],"room":"recent","mood":"calm","pin_days":0}]`;
 
 /**
  * 預設核心記憶提示詞：把目前的核心記憶和新增的長期記憶整理成一份新版本，取代舊版。

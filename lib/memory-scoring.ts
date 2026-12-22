@@ -199,6 +199,10 @@ export type RankOptions = {
     moodValence?: "positive" | "negative";
     /** 反芻用的亂數（0～1）；沒給就不反芻 */
     rng?: () => number;
+    /** 多路查詢向量（每則使用者訊息一路、角色上一句一路）：相似度取各路「比重 × 相似度」最高的 */
+    queryRoutes?: Array<{ embedding: number[]; weight: number }>;
+    /** 明確線索加分（記憶 id → 加多少）：使用者提到記憶的標籤、日期落在記憶那段時間 */
+    boosts?: Record<string, number>;
 };
 
 /**
@@ -208,7 +212,17 @@ export type RankOptions = {
  * 同一分類最多佔一半名額，避免某一類洗版；名額沒用完時再依序補滿。
  */
 export function rankLongTermMemories(entries: MemoryEntry[], options: RankOptions): MemoryEntry[] {
-    const { queryEmbedding, queryText, now, limit, tokenBudget, estimateTokens, recall, links, linkWeights, rng } = options;
+    const { queryText, now, limit, tokenBudget, estimateTokens, recall, links, linkWeights, rng, boosts } = options;
+    const routes = options.queryRoutes?.filter(route => route.embedding.length > 0) ?? [];
+    const queryEmbedding = options.queryEmbedding ?? (routes.length ? routes[0].embedding : null);
+    const similarityOf = (entry: MemoryEntry): number => {
+        if (!entry.embedding?.length) return 0;
+        if (routes.length === 0) return clamp01(cosine(queryEmbedding!, entry.embedding));
+        let best = 0;
+        for (const route of routes) best = Math.max(best, route.weight * clamp01(cosine(route.embedding, entry.embedding)));
+        return best;
+    };
+    const boostOf = (entry: MemoryEntry) => boosts?.[entry.id] ?? 0;
     const recallOf = (entry: MemoryEntry) => recall?.[entry.id];
     if (entries.length === 0 || limit <= 0 || tokenBudget <= 0) return [];
 
@@ -227,7 +241,7 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
                 const w = ROOM_WEIGHTS[roomOf(entry)];
                 return {
                     entry,
-                    score: primed(entry, scale * w.similarity * clamp01(entry.embedding?.length ? cosine(queryEmbedding, entry.embedding) : 0)
+                    score: boostOf(entry) + primed(entry, scale * w.similarity * similarityOf(entry)
                         + VECTOR_KEYWORD_WEIGHT * keywordHits[i]
                         + scale * w.recency * effectiveRecency(entry, recallOf(entry), now)
                         + scale * w.importance * effectiveImportance(entry, recallOf(entry), now)),
@@ -237,13 +251,13 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
             .map(item => item.entry);
     } else {
         const keywordHits = keywordScores(queryTokens, entries);
-        if (keywordHits.some(score => score > 0)) {
+        if (keywordHits.some(score => score > 0) || entries.some(entry => boostOf(entry) > 0)) {
             hasQuerySignal = true;
             const w = KEYWORD_ONLY_WEIGHTS;
             ordered = entries
                 .map((entry, i) => ({
                     entry,
-                    score: primed(entry, w.keyword * keywordHits[i]
+                    score: boostOf(entry) + primed(entry, w.keyword * keywordHits[i]
                         + w.recency * effectiveRecency(entry, recallOf(entry), now)
                         + w.importance * effectiveImportance(entry, recallOf(entry), now)),
                 }))
@@ -318,6 +332,10 @@ export type SummaryItem = {
     tags: string[];
     room?: MemoryRoom;
     mood?: MemoryMood;
+    /** 便利貼：接下來幾天要記得（1～30） */
+    pinDays?: number;
+    /** 糾正哪條舊記憶（M1、M2…） */
+    correct?: string;
 };
 
 /**
@@ -345,7 +363,10 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
             : [];
         const room = typeof record.room === "string" && isMemoryRoom(record.room.trim()) ? record.room.trim() as MemoryRoom : undefined;
         const mood = typeof record.mood === "string" && isMemoryMood(record.mood.trim()) ? record.mood.trim() as MemoryMood : undefined;
-        items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}) });
+        const pin = Math.round(Number(record.pin_days ?? record.pinDays));
+        const pinDays = Number.isFinite(pin) && pin > 0 ? Math.min(30, pin) : undefined;
+        const correct = typeof record.correct === "string" && /^M\d+$/i.test(record.correct.trim()) ? record.correct.trim().toUpperCase() : undefined;
+        items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...(correct ? { correct } : {}) });
     }
     return items;
 }
