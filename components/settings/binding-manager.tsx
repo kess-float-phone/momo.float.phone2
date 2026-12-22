@@ -33,6 +33,7 @@ import type { InstalledCustomApp } from "@/lib/custom-app-types";
 const APP_ICON_MAP: Partial<Record<ContentAppId, IconId>> = {
     adventure: "mapmode",
     vn: "vnmode",
+    black_market: "shopping",
 };
 const appIconId = (appId: ContentAppId): IconId => APP_ICON_MAP[appId] ?? appId as IconId;
 import type {
@@ -62,6 +63,8 @@ import {
     loadRegexes,
     loadUserIdentities,
     ensureSettingsStorageHydrated,
+    APP_BINDING_FALLBACKS,
+    resolveAppBinding,
 } from "@/lib/settings-storage";
 import { getActiveImageGenerationBindingId, getImageGenerationBindingOptions } from "@/lib/image-generation-binding";
 import { hydrateKvDb } from "@/lib/kv-db";
@@ -389,6 +392,23 @@ export function BindingManager() {
 
     const getInheritedSlot = (): BindingSlot => {
         if (level === "global") return {};
+        // 從其他 App 拆出來的（例如黑市沿用購物）：顯示清掉這一層後實際會用的設定。
+        if (level === "app" && selectedAppId && APP_BINDING_FALLBACKS[selectedAppId]) {
+            const appId = selectedAppId;
+            if (appBindingScope === "global") {
+                const { [appId]: _ignored, ...restDefaults } = config.appDefaults ?? {};
+                return resolveAppBinding({ ...config, appDefaults: restDefaults }, undefined, appId);
+            }
+            const stripped = {
+                ...config,
+                characterBindings: config.characterBindings.map(b => {
+                    if (b.characterId !== selectedCharId) return b;
+                    const { [appId]: _ignored, ...restOverrides } = b.appOverrides;
+                    return { ...b, appOverrides: restOverrides };
+                }),
+            };
+            return resolveAppBinding(stripped, selectedCharId ?? undefined, appId);
+        }
         const inherited = mergeSlotInto({}, config.globalDefaults);
         if (level === "app" && selectedAppId && appBindingScope === "global") return inherited;
         const binding = getCharacterBinding(config, selectedCharId);

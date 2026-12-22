@@ -3,7 +3,7 @@ import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { simpleLLMCall } from "./api-helpers";
 import { loadCharacters } from "./character-storage";
 import { createOrGetSession, loadChatMessages, pushChatMessage, getChatMessagePreview } from "./chat-storage";
-import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
+import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdentity } from "./settings-storage";
 import { appRealWorldSection, resolveAiSelfModelName } from "./real-world/prompt";
 
 export const FUTURE_LETTERS_KEY = "float_future_letters_v1";
@@ -118,7 +118,7 @@ export async function writeFutureLetter(characterId: string, userNote?: string):
   const character = loadCharacters().find(c => c.id === characterId);
   if (!character) return { ok: false, error: "找不到這個角色" };
 
-  const slot = resolveBinding(loadBindingConfig(), characterId, "chat");
+  const slot = resolveAppBinding(loadBindingConfig(), characterId, "letters");
   const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
   if (!apiConfig) return { ok: false, error: "請先替這個角色綁定私聊 API" };
 
@@ -246,7 +246,7 @@ export function sendSlowLetter(characterId: string, body: string, days: number, 
 async function writeReplyLetter(letter: FutureLetter): Promise<string | null> {
   const character = loadCharacters().find(c => c.id === letter.characterId);
   if (!character) return null;
-  const slot = resolveBinding(loadBindingConfig(), letter.characterId, "chat");
+  const slot = resolveAppBinding(loadBindingConfig(), letter.characterId, "letters");
   const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
   if (!apiConfig) return null;
 

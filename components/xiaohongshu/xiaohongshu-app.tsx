@@ -71,6 +71,7 @@ import {
   recordXiaohongshuReplyEvent,
 } from "@/lib/xiaohongshu-memory";
 import { resolveCharacterXiaohongshuDisplayName } from "@/lib/xiaohongshu-character-profile";
+import { planXiaohongshuCommentIds } from "@/lib/xiaohongshu-comment-ids";
 import type { ChatSharePayload } from "@/lib/chat-share";
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import {
@@ -361,10 +362,10 @@ function createCharacterPost(character: Character, activity: ParsedXiaohongshuCh
   const now = new Date().toISOString();
   const displayName = resolveCharacterXiaohongshuDisplayName(character);
   const noteId = `xhs_char_note_${character.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  const comments = activity.post.comments
-    .filter(comment => comment.text)
+  const freshComments = activity.post.comments.filter(comment => comment.text);
+  const commentPlan = planXiaohongshuCommentIds(noteId, [], freshComments);
+  const comments = freshComments
     .map((comment, index) => {
-      const parsedReplyIndex = /^.*_comment_(\d+)$/.exec(comment.replyToCommentId || "")?.[1];
       const isCharacterAuthor = isCharacterXiaohongshuAuthor(comment.authorName, character, displayName);
       return {
         ...makeXiaohongshuComment({
@@ -374,9 +375,9 @@ function createCharacterPost(character: Character, activity: ParsedXiaohongshuCh
           authorName: isCharacterAuthor ? displayName : comment.authorName,
           text: comment.text,
           replyTo: comment.replyTo,
-          replyToCommentId: parsedReplyIndex ? `${noteId}_comment_${Number(parsedReplyIndex)}` : comment.replyToCommentId,
+          replyToCommentId: commentPlan[index].replyToCommentId,
         }),
-        id: `${noteId}_comment_${index + 1}`,
+        id: commentPlan[index].id,
       };
     });
   return {

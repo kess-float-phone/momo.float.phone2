@@ -25,7 +25,7 @@ import {
   loadPresets,
   loadRegexes,
   loadWorldBooks,
-  resolveBinding,
+  resolveAppBinding,
   resolveUserIdentity,
 } from "./settings-storage";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
@@ -39,7 +39,8 @@ type SceneConfigs = {
   worldBooks: WorldBookConfig[];
 };
 
-const BLACK_MARKET_BINDING_APP_ID = "shopping";
+// 黑市有自己的 App 設定；沒設定的欄位沿用購物（見 APP_BINDING_FALLBACKS）。
+const BLACK_MARKET_BINDING_APP_ID = "black_market";
 const BLACK_MARKET_PROMPT_APP_ID = "black_market_theater";
 const BLACK_MARKET_PROMPT_TAGS = ["black_market_theater"];
 
@@ -58,16 +59,16 @@ export type BlackMarketSceneSummaryResult = {
 
 function resolveSceneConfigs(characterId: string): SceneConfigs {
   const character = loadCharacters().find(item => item.id === characterId);
-  if (!character) throw new ChatEngineError(`Character not found: ${characterId}`);
+  if (!character) throw new ChatEngineError("找不到這個角色。");
 
   const bindings = loadBindingConfig();
-  const activeSlot = resolveBinding(bindings, characterId, BLACK_MARKET_BINDING_APP_ID);
+  const activeSlot = resolveAppBinding(bindings, characterId, BLACK_MARKET_BINDING_APP_ID);
   if (!activeSlot.apiConfigId) {
-    throw new ChatEngineError(`還沒幫 ${character.name} 綁定 API，請到設定 → 繫結管理 → 購物。`);
+    throw new ChatEngineError(`還沒幫 ${character.name} 綁定 API，請到設定 › API 套用規則 › 各 App 的 API › 黑市。`);
   }
 
   const apiConfig = loadApiConfigs().find(config => config.id === activeSlot.apiConfigId);
-  if (!apiConfig) throw new ChatEngineError(`API Configuration not found for ${character.name}.`);
+  if (!apiConfig) throw new ChatEngineError(`找不到 ${character.name} 綁定的 API 設定。`);
 
   const presets = loadPresets();
   let preset = activeSlot.presetId ? presets.find(item => item.id === activeSlot.presetId) || null : null;
@@ -212,6 +213,10 @@ export async function summarizeAndRecordBlackMarketScene(sessionId: string): Pro
   const owned = findOwnedTheater(session.localTheaterId);
   if (!owned) throw new ChatEngineError("暗櫃中沒有找到這份夜間檔案。");
   if (session.messages.length === 0) throw new ChatEngineError("小劇場還沒有可總結的劇情。");
+  // 已結束且寫過記憶的場次不再重跑，避免重複扣費與重複寫記憶。
+  if (session.status === "ended" && session.summaryWrittenAt) {
+    return { session, summary: session.summary || "" };
+  }
 
   const { apiConfig } = resolveSceneConfigs(session.characterId);
   const promptTemplate = expandBlackMarketMacros(

@@ -11,9 +11,13 @@ import { addLinks, buildAutoLinks, pruneCharacterLinks, resetLinkBackfill } from
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { planImportRemoval, runMemoryImport, type ImportProgress, type ImportResult } from "./memory-import";
 
-/** 角色私聊綁的 API；沒有就用記憶總結 API（再沒有就是全域預設）。 */
+/** 先用明確選的記憶總結 API；沒選就用角色私聊綁的 API；再沒有就是全域預設。 */
 export function resolveImportApiConfig(characterId: string): ApiConfig | null {
-    const apiConfigId = resolveBinding(loadBindingConfig(), characterId, "chat").apiConfigId;
+    const bindings = loadBindingConfig();
+    const summaryId = bindings.memorySummaryApiConfigId;
+    const summary = summaryId ? loadApiConfigs().find(config => config.id === summaryId) : undefined;
+    if (summary) return summary;
+    const apiConfigId = resolveBinding(bindings, characterId, "chat").apiConfigId;
     const bound = apiConfigId ? loadApiConfigs().find(config => config.id === apiConfigId) : undefined;
     return bound ?? resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
 }

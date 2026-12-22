@@ -215,7 +215,9 @@ const pkg = await AiPhoneGame.getRoleFullPackage(characterId);
 
 ### 呼叫角色生成
 
-當要讓使用者選擇的小手機角色行動、說話、判斷時，使用角色包和 \`callLLM()\`：
+當要讓使用者選擇的小手機角色行動、說話、判斷時，使用角色包和 \`callLLM()\`。
+每個遊戲同時最多 2 個模型請求，每 10 分鐘最多 40 次；超過會直接回傳錯誤，請在遊戲裡處理。
+
 
 \`\`\`js
 const result = await AiPhoneGame.callLLM({
@@ -385,14 +387,25 @@ await AiPhoneGame.room.setState({
   turn: "s2", phase: "speak",
 });
 
-// 每個客戶端收到 state 後：輪到"我擁有的角色座位"就代它行動
+// 每個客戶端收到 state 後：輪到"我擁有的角色座位"就代它行動。
+// state 會一直推送，同一回合只能生成一次：用 handledTurn 記住已處理的回合，並加 generating 鎖。
+let generating = false;
+let handledTurn = "";
 AiPhoneGame.on("room.state", async ({ state }) => {
   const seat = state.seats.find(s => s.seatId === state.turn);
-  if (seat && seat.kind === "character" && seat.ownerUserId === myUserId) {
-    const pkg = await AiPhoneGame.getRoleFullPackage(seat.charId);
+  if (!seat || seat.kind !== "character" || seat.ownerUserId !== myUserId) return;
+  const turnKey = state.turn + ":" + (state.round ?? "");
+  if (generating || handledTurn === turnKey) return;
+  generating = true;
+  handledTurn = turnKey;
+  try {
+    // 角色包用輕量包即可；全量包只在開場、結局等關鍵節點用
+    const pkg = await AiPhoneGame.getRoleLightPackage(seat.charId);
     const reply = await AiPhoneGame.callLLM({ messages: [...pkg.messages,
       { role: "user", content: buildTurnPrompt(state) }], characterId: seat.charId });
-    await AiPhoneGame.room.send({ type: "action", seatId: seat.seatId, text: reply });
+    await AiPhoneGame.room.send({ type: "action", seatId: seat.seatId, text: reply.content });
+  } finally {
+    generating = false;
   }
 });
 \`\`\`

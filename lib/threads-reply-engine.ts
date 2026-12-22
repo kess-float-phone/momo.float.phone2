@@ -9,7 +9,7 @@ import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/pro
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { loadMemoryConfig } from "./memory-storage";
-import { loadApiConfigs, loadBindingConfig, loadUserIdentities, resolveBinding } from "./settings-storage";
+import { loadApiConfigs, loadBindingConfig, loadUserIdentities, resolveAppBinding } from "./settings-storage";
 import type { ThreadsPost, ThreadsReply } from "./threads-client";
 
 const MAX_REPLY_CHARS = 280;
@@ -33,10 +33,10 @@ export async function generateThreadsReply(
   if (!character) throw new Error("找不到這個角色。");
 
   const bindings = loadBindingConfig();
-  const slot = resolveBinding(bindings, character.id, "chat");
-  if (!slot.apiConfigId) throw new Error("這個角色還沒繫結聊天 API，請先到繫結設定配置。");
+  const slot = resolveAppBinding(bindings, character.id, "threads");
+  if (!slot.apiConfigId) throw new Error("還沒替這個角色設定 API，請到設定 › API 套用規則。");
   const apiConfig = loadApiConfigs().find(c => c.id === slot.apiConfigId);
-  if (!apiConfig) throw new Error("繫結的 API 配置不存在。");
+  if (!apiConfig) throw new Error("找不到設定的 API。");
 
   const identity = slot.userIdentityId
     ? loadUserIdentities().find(u => u.id === slot.userIdentityId)

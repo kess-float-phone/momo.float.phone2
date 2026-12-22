@@ -11,7 +11,7 @@ import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { loadMemoryConfig } from "./memory-storage";
 import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
-import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
+import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdentity } from "./settings-storage";
 import type { ApiConfig } from "./settings-types";
 
 export const STRATEGY_KEY = "float_strategy_games_v1";
@@ -182,7 +182,7 @@ type Brief = { character: Character; apiConfig: ApiConfig; userName: string; bac
 async function buildBrief(characterId: string, query: string): Promise<Brief> {
     const character = loadCharacters().find(c => c.id === characterId);
     if (!character) throw new Error("找不到這個角色");
-    const slot = resolveBinding(loadBindingConfig(), character.id, "chat");
+    const slot = resolveAppBinding(loadBindingConfig(), character.id, "strategy");
     const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
     if (!apiConfig) throw new Error("請先替這個角色綁定聊天 API");
     const identity = resolveUserIdentity(character.id, "chat");

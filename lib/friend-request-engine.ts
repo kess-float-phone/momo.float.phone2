@@ -23,7 +23,6 @@ import {
     clearRequestsForCharacter,
     dispatchFriendRequestUpdated,
 } from "./friend-request-storage";
-import type { ContentAppId } from "./settings-types";
 import { kvSet, registerDynamicPrefix } from "./kv-db";
 
 const MAX_ROUNDS = 3;
@@ -153,7 +152,7 @@ async function generateAndStoreFriendRequest(
         const aiResponse = flattenCompletionResult(await generateChatCompletion(
             session,
             augmented,
-            { appId: "add_friend" as ContentAppId },
+            { appId: "chat" },
         ));
 
         // Parse AI response: look for [新增好友]message or 放棄

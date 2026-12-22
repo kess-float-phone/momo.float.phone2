@@ -15,6 +15,7 @@ import { isMediaStoreRef, loadMediaBlob } from "./media-cache-storage";
 import { loadCharacters } from "./character-storage";
 import { loadApiConfigs, loadBindingConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
+import { CUSTOM_APP_MAX_TOKENS_CAP, PLUGIN_AI_LIMIT, pluginAiLimiter, runWithCallLimit } from "./app-call-limiter";
 import { getChatPluginHookBus } from "./chat-plugin-hooks";
 import { loadChatPluginModule } from "./chat-plugin-loader";
 import {
@@ -372,18 +373,22 @@ class ChatPluginRuntime {
             },
 
             ai: {
-                chat: async ({ prompt, system, temperature, maxTokens }) => {
+                // 插件的模型呼叫有次數上限（每個插件同時 1 個、10 分鐘 20 次），輸出長度也有上限。
+                chat: ({ prompt, system, temperature, maxTokens }) => runWithCallLimit(pluginAiLimiter, PLUGIN_AI_LIMIT, pluginId, async () => {
                     const configs = loadApiConfigs();
                     const defaultId = loadBindingConfig().globalDefaults.apiConfigId;
                     const config = (defaultId ? configs.find(c => c.id === defaultId) : undefined) ?? configs[0];
-                    if (!config) throw new Error("尚未配置任何 LLM API，請先到 設定 → API 設定 新增");
+                    if (!config) throw new Error("還沒設定任何模型 API，請先到設定新增。");
                     const messages: { role: string; content: string }[] = [];
                     if (system?.trim()) messages.push({ role: "system", content: system });
                     messages.push({ role: "user", content: prompt });
-                    const result = await simpleLLMCall(config, messages, { temperature, max_tokens: maxTokens });
+                    const cappedMaxTokens = typeof maxTokens === "number" && Number.isFinite(maxTokens) && maxTokens > 0
+                        ? Math.min(Math.floor(maxTokens), CUSTOM_APP_MAX_TOKENS_CAP)
+                        : undefined;
+                    const result = await simpleLLMCall(config, messages, { temperature, max_tokens: cappedMaxTokens });
                     if (result.error) throw new Error(result.error);
                     return result.content ?? "";
-                },
+                }),
             },
 
             prompts: {

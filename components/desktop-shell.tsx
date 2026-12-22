@@ -146,6 +146,7 @@ import type { DIYWidgetTemplate } from "@/lib/widget-types";
 import { DebugPromptPanel } from "@/components/debug-prompt-panel";
 import { QuickActionFloat } from "@/components/quick-action-float";
 import { CHAT_MESSAGE_PUSHED_EVENT, CHAT_REQUEST_REPLY_EVENT, findChatSessionById, hydrateChatStorage, loadChatSessions, loadChatMessages, pushChatMessage, type ChatMessage, type ChatSession } from "@/lib/chat-storage";
+import { createAppReplyChainGuard } from "@/lib/custom-app-reply-chain";
 import { ensureGlobalBindingDefaults, resolveUserIdentity } from "@/lib/settings-storage";
 import { migrateEmbeddingFallbackOnce } from "@/lib/embedding-setup";
 import { loadCharacters } from "@/lib/character-storage";
@@ -165,6 +166,9 @@ import { sendBrowserNotification } from "@/lib/browser-notification";
 import type { ChatSharePayload } from "@/lib/chat-share";
 import { completePendingMcpOAuthCallback } from "@/lib/tool-executor";
 import { LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
+
+// 擋住自訂 App「要求回覆 → 回覆又觸發 App」的無限迴圈（整個頁面共用一份）。
+const appReplyChainGuard = createAppReplyChainGuard();
 
 const EMOJI_FONTS = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla"';
 
@@ -1651,11 +1655,21 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     };
   }, []);
 
+  // App 用 chat.requestReply 要求的回覆，不再通知背景 App（否則會自己觸發自己，無限扣費）。
+  useEffect(() => {
+    const handleReplyRequest = (event: Event) => {
+      const detail = (event as CustomEvent<{ source?: string; sessionId?: string }>).detail;
+      if (detail?.source === "custom_app" && detail.sessionId) appReplyChainGuard.markAppRequested(detail.sessionId);
+    };
+    window.addEventListener(CHAT_REQUEST_REPLY_EVENT, handleReplyRequest);
+    return () => window.removeEventListener(CHAT_REQUEST_REPLY_EVENT, handleReplyRequest);
+  }, []);
+
   useEffect(() => {
     const handleCustomAppBackgroundChatEvent = (event: Event) => {
       try {
         const message = (event as CustomEvent<{ message?: ChatMessage }>).detail?.message;
-        if (!message || message.origin === "custom_app_background" || !message.sessionId) return;
+        if (!message || !appReplyChainGuard.shouldDispatch(message)) return;
         const session = loadChatSessions().find(item => item.id === message.sessionId);
         const payload = {
           sessionId: message.sessionId,

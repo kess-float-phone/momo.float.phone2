@@ -696,22 +696,26 @@ export function InterviewMagazineApp({ onClose }: Props) {
         updatedAt: now,
       };
       const savedIssues = saveInterviewIssue(issue);
-      recordInterviewMagazineProjectionEvent({
-        issueId: issue.id,
-        issueNumber,
-        title: issue.article.title,
-        theme,
-        characterIds: issue.characterIds || [issue.characterId],
-        characterNames: issue.characterNames || [issue.characterName],
-        userName: issue.userName,
-        summary: issue.article.memorySummary || issue.article.subtitle,
-        timestamp: now,
-      });
-      for (const guest of result.context.guests) {
-        incrementEventCounter(guest.character.id);
-        maybeRunSummarization(guest.character.id, guest.character.name).catch((summarizeError) => {
-          console.warn("[InterviewMagazine] Summarization check failed:", summarizeError);
+      // 只把模型實際寫出的記憶摘要記下來；沒有就不寫記憶。
+      const memorySummary = issue.article.memorySummary?.trim();
+      if (memorySummary) {
+        recordInterviewMagazineProjectionEvent({
+          issueId: issue.id,
+          issueNumber,
+          title: issue.article.title,
+          theme,
+          characterIds: issue.characterIds || [issue.characterId],
+          characterNames: issue.characterNames || [issue.characterName],
+          userName: issue.userName,
+          summary: memorySummary,
+          timestamp: now,
         });
+        for (const guest of result.context.guests) {
+          incrementEventCounter(guest.character.id);
+          maybeRunSummarization(guest.character.id, guest.character.name).catch((summarizeError) => {
+            console.warn("[InterviewMagazine] Summarization check failed:", summarizeError);
+          });
+        }
       }
       setIssues(savedIssues);
       if (activeDraftId) {

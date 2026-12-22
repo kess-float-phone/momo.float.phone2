@@ -30,4 +30,9 @@ export const CONTENT_APP_ACCENTS: Record<ContentAppId, string> = {
     group_chat: "#22C55E",
     vn: "#7C3AED",
     adventure: "#F97316",
+    black_market: "var(--c-icon-coral)",
+    mixology: "var(--c-icon-violet)",
+    threads: "var(--c-icon-lilac)",
+    letters: "var(--c-icon-rose)",
+    strategy: "var(--c-icon-coral)",
 };

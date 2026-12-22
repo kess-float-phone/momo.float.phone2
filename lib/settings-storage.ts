@@ -1114,6 +1114,53 @@ export function resolveBinding(
 }
 
 /**
+ * 從其他 App 拆出來的 App：自己沒設定的欄位，沿用原本讀的那個 App。
+ * 只在讀取時回退，不改存檔，使用者自己設定後就以新的為準。
+ */
+export const APP_BINDING_FALLBACKS: Readonly<Record<string, string>> = {
+    black_market: "shopping",
+    threads: "chat",
+    letters: "chat",
+    strategy: "chat",
+};
+
+const BINDING_SLOT_KEYS: (keyof BindingSlot)[] = [
+    "apiConfigId", "imageConfigId", "voiceConfigId", "presetId", "userIdentityId", "worldBookIds", "regexIds",
+];
+
+const isSlotFieldSet = (slot: BindingSlot | undefined, key: keyof BindingSlot): boolean => {
+    const value = slot?.[key];
+    return Array.isArray(value) ? value.length > 0 : Boolean(value);
+};
+
+/**
+ * 依 App 解析設定；有登記回退的 App，未設定的欄位改讀原本的 App。
+ * 沒登記的 App 與 resolveBinding 完全相同。
+ */
+export function resolveAppBinding(
+    config: BindingConfig,
+    characterId: string | undefined,
+    appId: string,
+): BindingSlot {
+    const own = resolveBinding(config, characterId, appId);
+    const fallbackAppId = APP_BINDING_FALLBACKS[appId];
+    if (!fallbackAppId) return own;
+    const appSlot = config.appDefaults?.[appId];
+    const charSlot = characterId
+        ? config.characterBindings.find(b => b.characterId === characterId)?.appOverrides[appId]
+        : undefined;
+    const resolved = resolveBinding(config, characterId, fallbackAppId);
+    for (const key of BINDING_SLOT_KEYS) {
+        // 語音不吃 App 層設定（與 resolveBinding 一致），交給回退的結果。
+        if (key === "voiceConfigId") continue;
+        if (isSlotFieldSet(appSlot, key) || isSlotFieldSet(charSlot, key)) {
+            (resolved as Record<string, unknown>)[key] = own[key];
+        }
+    }
+    return resolved;
+}
+
+/**
  * Resolve auxiliary API config for system features.
  * Falls back to global default apiConfigId if not explicitly set —
  * except embeddings: 向量 API 只認明確選的那組，沒選就不送向量請求（記憶只用關鍵字和時間找）。
@@ -1266,7 +1313,7 @@ export function resolveUserIdentity(characterId?: string, appId?: string): UserI
     const identities = loadUserIdentities();
     if (identities.length === 0) return null;
     const config = loadBindingConfig();
-    const resolved = resolveBinding(config, characterId, appId);
+    const resolved = appId ? resolveAppBinding(config, characterId, appId) : resolveBinding(config, characterId);
     if (resolved.userIdentityId) {
         return identities.find(i => i.id === resolved.userIdentityId) || identities[0];
     }

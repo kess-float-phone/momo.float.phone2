@@ -49,6 +49,8 @@ import {
   type XiaohongshuSettings,
 } from "./xiaohongshu-types";
 import { resolveCharacterXiaohongshuDisplayName } from "./xiaohongshu-character-profile";
+import { planXiaohongshuCommentIds, toGeneratedCommentRef } from "./xiaohongshu-comment-ids";
+import { normalizeProviderErrorText } from "./provider-error-text";
 
 type ParsedBlock = {
   title: string;
@@ -124,10 +126,18 @@ function buildDefaultXiaohongshuNpcIdentityGuard(context: XiaohongshuNpcMacroCon
   );
 }
 
+function resolveXiaohongshuNpcUserName(context: XiaohongshuNpcMacroContext = {}): string {
+  return cleanReservedName(context.userName)
+    || cleanReservedName(resolveUserIdentity(undefined, "xiaohongshu")?.name)
+    || "使用者";
+}
+
 function expandXiaohongshuNpcMacros(text: string, context: XiaohongshuNpcMacroContext = {}): string {
   return text
     .replace(/\{\{\s*xiaohongshuReservedNames\s*\}\}/g, formatXiaohongshuReservedNames(context))
-    .replace(/\{\{\s*xiaohongshuNpcIdentityGuard\s*\}\}/g, buildDefaultXiaohongshuNpcIdentityGuard(context));
+    .replace(/\{\{\s*xiaohongshuNpcIdentityGuard\s*\}\}/g, buildDefaultXiaohongshuNpcIdentityGuard(context))
+    // NPC 請求不經過巨集引擎，{{user}} 要在這裡換成名字，不能原樣送給模型。
+    .replace(/\{\{\s*user\s*\}\}/gi, resolveXiaohongshuNpcUserName(context));
 }
 
 function buildXiaohongshuNpcPrompt(
@@ -307,7 +317,14 @@ function parseBlocks(text: string): ParsedBlock[] {
   return blocks;
 }
 
-function parseBlockComments(fields: Record<string, string>, noteId: string, source: "npc" | "character" = "npc"): XiaohongshuComment[] {
+type ParsedLocalComment = XiaohongshuComment & { localNumber: number };
+
+/** 模型的「回覆物件」可能寫成舊的「回覆物件」或正確的「回覆對象」。 */
+function readReplyTargetField(fields: Record<string, string>, number: number): string | undefined {
+  return fields[`評論${number}回覆對象`] ?? fields[`評論${number}回覆物件`];
+}
+
+function parseBlockComments(fields: Record<string, string>, noteId: string, source: "npc" | "character" = "npc"): ParsedLocalComment[] {
   const numbers = Object.keys(fields)
     .map(key => /^評論(\d+)作者$/.exec(key)?.[1])
     .filter((value): value is string => Boolean(value))
@@ -315,10 +332,10 @@ function parseBlockComments(fields: Record<string, string>, noteId: string, sour
     .sort((a, b) => a - b);
   const userNames = buildXiaohongshuUserNameSet();
   const prunedNumbers = new Set<number>();
-  const comments: XiaohongshuComment[] = [];
+  const comments: ParsedLocalComment[] = [];
   for (const number of numbers) {
     const authorName = cleanText(fields[`評論${number}作者`], 60) || "小紅書使用者";
-    const replyTarget = cleanText(fields[`評論${number}回覆物件`], 40);
+    const replyTarget = cleanText(readReplyTargetField(fields, number), 40);
     const replyNumber = /^評論(\d+)$/.exec(replyTarget)?.[1];
     if (isXiaohongshuUserAuthorName(authorName, userNames)) {
       console.warn(`[Xiaohongshu] 剪掉冒用使用者名稱的生成評論: "${authorName}"`);
@@ -331,16 +348,20 @@ function parseBlockComments(fields: Record<string, string>, noteId: string, sour
     }
     const text = cleanMultiline(fields[`評論${number}內容`], 600);
     if (!text) continue;
-    comments.push(makeXiaohongshuComment({
-      noteId,
-      authorType: source,
-      authorId: source === "npc" ? makeXiaohongshuNpcId(authorName) : source,
-      authorName,
-      text,
-      replyTo: replyNumber ? undefined : replyTarget || undefined,
-      replyToCommentId: replyNumber ? `${noteId}_comment_${replyNumber}` : undefined,
-      unread: source === "npc",
-    }));
+    comments.push({
+      ...makeXiaohongshuComment({
+        noteId,
+        authorType: source,
+        authorId: source === "npc" ? makeXiaohongshuNpcId(authorName) : source,
+        authorName,
+        text,
+        replyTo: replyNumber ? undefined : replyTarget || undefined,
+        // 「評論N」指本次第 N 條，寫入時再換成實際 ID。
+        replyToCommentId: replyNumber ? toGeneratedCommentRef(replyNumber) : undefined,
+        unread: source === "npc",
+      }),
+      localNumber: number,
+    });
   }
   return comments;
 }
@@ -465,7 +486,13 @@ function parseNoteBlock(
   const body = cleanMultiline(block.fields["正文"] ?? block.fields["內容"], 3000);
   const title = cleanText(block.fields["標題"], 80) || body.slice(0, 24);
   if (!title && !body) return null;
-  const comments = parseBlockComments(block.fields, noteId, source);
+  const parsedComments = parseBlockComments(block.fields, noteId, source);
+  const commentPlan = planXiaohongshuCommentIds(noteId, [], parsedComments);
+  const comments: XiaohongshuComment[] = parsedComments.map(({ localNumber: _localNumber, ...comment }, idx) => ({
+    ...comment,
+    id: commentPlan[idx].id,
+    replyToCommentId: commentPlan[idx].replyToCommentId,
+  }));
   const authorName = cleanText(block.fields["作者"] ?? block.fields["落款"], 60) || "小紅書使用者";
   return {
     id: noteId,
@@ -487,7 +514,7 @@ function parseNoteBlock(
     saved: parseBoolean(block.fields["已收藏"]),
     recentLikeNames: [block.fields["點贊使用者1"], block.fields["點贊使用者2"]].map(name => cleanText(name, 24)).filter(Boolean),
     recentSaveNames: [block.fields["收藏使用者1"], block.fields["收藏使用者2"]].map(name => cleanText(name, 24)).filter(Boolean),
-    comments: comments.map((comment, idx) => ({ ...comment, id: `${noteId}_comment_${idx + 1}` })),
+    comments,
     imageDescription: cleanMultiline(block.fields["圖片描述"] ?? block.fields["配圖"], 500) || undefined,
     createdAt: new Date(Date.now() - index * 1000 * 60 * 5).toISOString(),
     updatedAt: new Date().toISOString(),
@@ -523,6 +550,7 @@ export function parseXiaohongshuNpcReaction(raw: string, noteId: string): Parsed
     text: comment.text,
     replyTo: comment.replyTo,
     replyToCommentId: comment.replyToCommentId,
+    localNumber: comment.localNumber,
   }));
   const directMessages = blocks
     .filter(block => /私信|訊息/.test(block.title))
@@ -564,7 +592,7 @@ export function parseXiaohongshuNpcCommentReply(raw: string, noteId: string, fal
   for (const number of numbers) {
     if (comments.length >= 4) break;
     const authorName = cleanText(fields[`評論${number}作者`], 60) || "小紅書使用者";
-    const replyValue = cleanText(fields[`評論${number}回覆評論ID`] ?? fields[`評論${number}回覆物件`], 180);
+    const replyValue = cleanText(fields[`評論${number}回覆評論ID`] ?? readReplyTargetField(fields, number), 180);
     const replyNumber = /^評論(\d+)$/.exec(replyValue)?.[1];
     if (isXiaohongshuUserAuthorName(authorName, userNames)) {
       console.warn(`[Xiaohongshu] 剪掉冒用使用者名稱的生成評論: "${authorName}"`);
@@ -576,14 +604,15 @@ export function parseXiaohongshuNpcCommentReply(raw: string, noteId: string, fal
       continue;
     }
     const isEmptyReply = !replyValue || /^(無|none|null|-)$/.test(replyValue.toLowerCase()) || /被回覆|候選|評論id/i.test(replyValue);
+    // 「評論N」指本次第 N 條（不是這則筆記原本的第 N 條），寫入時再換成實際 ID。
     const replyToCommentId = replyNumber
-      ? `${noteId}_comment_${replyNumber}`
+      ? toGeneratedCommentRef(replyNumber)
       : !isEmptyReply
         ? replyValue
         : fallbackReplyToCommentId;
     const text = cleanMultiline(fields[`評論${number}內容`], 600);
     if (!text) continue;
-    comments.push({ authorName, text, replyToCommentId });
+    comments.push({ authorName, text, replyToCommentId, localNumber: number });
   }
   return { comments };
 }
@@ -603,7 +632,7 @@ export function parseXiaohongshuNpcMoreComments(raw: string): ParsedXiaohongshuN
     if (comments.length >= 8) break;
     const authorName = cleanText(fields[`評論${number}作者`], 60) || "小紅書使用者";
     const replyId = cleanText(fields[`評論${number}回覆評論ID`], 180);
-    const replyTarget = cleanText(fields[`評論${number}回覆物件`], 80);
+    const replyTarget = cleanText(readReplyTargetField(fields, number), 80);
     const replyNumber = /^評論(\d+)$/.exec(replyTarget)?.[1];
     if (isXiaohongshuUserAuthorName(authorName, userNames)) {
       console.warn(`[Xiaohongshu] 剪掉冒用使用者名稱的生成評論: "${authorName}"`);
@@ -624,8 +653,9 @@ export function parseXiaohongshuNpcMoreComments(raw: string): ParsedXiaohongshuN
       replyToCommentId: !isEmptyReplyId
         ? replyId
         : replyNumber
-          ? `__generated_comment_${replyNumber}`
+          ? toGeneratedCommentRef(replyNumber)
           : undefined,
+      localNumber: number,
     });
   }
   return { comments };
@@ -683,6 +713,7 @@ export function parseXiaohongshuCharacterActivity(raw: string, allowedNoteIds: s
             text: comment.text,
             replyTo: comment.replyTo,
             replyToCommentId: comment.replyToCommentId,
+            localNumber: comment.localNumber,
           }))
           .slice(0, 8),
       }
@@ -797,11 +828,12 @@ function prependXiaohongshuUserIdentityHint(context: string, hint: string): stri
   return [hint.trim(), context.trim()].filter(Boolean).join("\n\n");
 }
 
-function resolveGlobalApiConfig(): ApiConfig | null {
+/** NPC 用的 API：讀「各 App 的 API › 小紅書」；沒設時就是全域預設（與原本相同）。 */
+function resolveXiaohongshuNpcApiConfig(): ApiConfig | null {
   const configs = loadApiConfigs();
-  const binding = loadBindingConfig();
-  if (binding.globalDefaults.apiConfigId) {
-    return configs.find(config => config.id === binding.globalDefaults.apiConfigId) ?? null;
+  const apiConfigId = resolveBinding(loadBindingConfig(), undefined, "xiaohongshu").apiConfigId;
+  if (apiConfigId) {
+    return configs.find(config => config.id === apiConfigId) ?? null;
   }
   return configs[0] ?? null;
 }
@@ -823,11 +855,12 @@ function stripVisionParts(messages: LLMMessage[]): LLMMessage[] {
 }
 
 function isVisionUnsupportedError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error ?? "");
+  // 廠商錯誤訊息可能是簡體（参数非法、不支持）或繁體，先統一成同一種寫法再比對。
+  const message = normalizeProviderErrorText(error instanceof Error ? error.message : String(error ?? ""));
   const lower = message.toLowerCase();
   const statusLooksRelevant = /api error\s+(400|413|415|422)/i.test(message)
     || /invalid_request|invalid request|invalid_argument|invalid parameters|invalid format|request_too_large|unsupported/i.test(lower)
-    || /引數|格式|不支援|請求體/.test(message);
+    || /參數|格式|不支援|請求體/.test(message);
   if (!statusLooksRelevant) return false;
   return [
     "image_url",
@@ -869,8 +902,9 @@ function isVisionUnsupportedError(error: unknown): boolean {
     "不支援圖片",
     "不支援影像",
     "不支援多模態",
-    "引數非法",
-    "引數有誤",
+    "參數非法",
+    "參數有誤",
+    "參數錯誤",
     "請求體格式錯誤",
     "當前模型不支援",
   ].some(keyword => lower.includes(keyword.toLowerCase()) || message.includes(keyword));
@@ -920,9 +954,12 @@ export function formatXiaohongshuFeedContext(notes: XiaohongshuNote[]): string {
   return notes
     .slice(0, 30)
     .map((note) => {
-      const comments = note.comments.slice(0, 8).map((comment, index) => {
-        const reply = comment.replyToCommentId
-          ? ` 回覆${comment.replyToCommentId.replace(/^.*_comment_/, "評論")}`
+      const shown = note.comments.slice(0, 8);
+      const comments = shown.map((comment, index) => {
+        // 用這裡列出的順序編號，與 [評論N] 對得上；不在列表裡的就不寫編號。
+        const targetIndex = comment.replyToCommentId ? shown.findIndex(item => item.id === comment.replyToCommentId) : -1;
+        const reply = targetIndex >= 0
+          ? ` 回覆評論${targetIndex + 1}`
           : comment.replyTo
             ? ` 回覆${comment.replyTo}`
             : "";
@@ -1115,8 +1152,8 @@ export async function generateXiaohongshuNpcFeed(
   userIpLocation = "",
   userXiaohongshuName = "",
 ): Promise<XiaohongshuNote[]> {
-  const apiConfig = resolveGlobalApiConfig();
-  if (!apiConfig) throw new ChatEngineError("未配置全域性預設 API。");
+  const apiConfig = resolveXiaohongshuNpcApiConfig();
+  if (!apiConfig) throw new ChatEngineError("還沒設定可用的 API，請到設定 › API 套用規則。");
   const prompt = [
     buildXiaohongshuNpcPrompt(
       settings,
@@ -1144,8 +1181,8 @@ export async function generateXiaohongshuNpcReactionForUserPost(
   note: XiaohongshuNote,
   settings: XiaohongshuSettings,
 ): Promise<ParsedXiaohongshuNpcReaction> {
-  const apiConfig = resolveGlobalApiConfig();
-  if (!apiConfig) throw new ChatEngineError("未配置全域性預設 API。");
+  const apiConfig = resolveXiaohongshuNpcApiConfig();
+  if (!apiConfig) throw new ChatEngineError("還沒設定可用的 API，請到設定 › API 套用規則。");
   const userNames = getUserXiaohongshuNamesFromNote(note);
   const context = [
     buildXiaohongshuNpcPrompt(
@@ -1234,8 +1271,8 @@ export async function generateXiaohongshuNpcReplyToUserComment(
   settings: XiaohongshuSettings,
   targetComment?: XiaohongshuComment,
 ): Promise<ParsedXiaohongshuNpcCommentReply> {
-  const apiConfig = resolveGlobalApiConfig();
-  if (!apiConfig) throw new ChatEngineError("未配置全域性預設 API。");
+  const apiConfig = resolveXiaohongshuNpcApiConfig();
+  if (!apiConfig) throw new ChatEngineError("還沒設定可用的 API，請到設定 › API 套用規則。");
   const commentContext = formatXiaohongshuCommentContext(note, userComment, targetComment);
   const userNames = Array.from(new Set([
     ...getUserXiaohongshuNamesFromNote(note),
@@ -1270,8 +1307,8 @@ export async function generateXiaohongshuNpcMoreComments(
   note: XiaohongshuNote,
   settings: XiaohongshuSettings,
 ): Promise<ParsedXiaohongshuNpcCommentReply> {
-  const apiConfig = resolveGlobalApiConfig();
-  if (!apiConfig) throw new ChatEngineError("未配置全域性預設 API。");
+  const apiConfig = resolveXiaohongshuNpcApiConfig();
+  if (!apiConfig) throw new ChatEngineError("還沒設定可用的 API，請到設定 › API 套用規則。");
   const commentContext = formatXiaohongshuNoteCommentContext(note);
   const userNames = getUserXiaohongshuNamesFromNote(note);
   const prompt = [
@@ -1305,8 +1342,8 @@ export async function generateXiaohongshuNpcDmReply(input: {
   latestUserText: string;
   settings: XiaohongshuSettings;
 }): Promise<ParsedXiaohongshuNpcDmReply> {
-  const apiConfig = resolveGlobalApiConfig();
-  if (!apiConfig) throw new ChatEngineError("未配置全域性預設 API。");
+  const apiConfig = resolveXiaohongshuNpcApiConfig();
+  if (!apiConfig) throw new ChatEngineError("還沒設定可用的 API，請到設定 › API 套用規則。");
   const prompt = [
     buildXiaohongshuNpcPrompt(
       input.settings,
@@ -1468,28 +1505,21 @@ export function applyNpcReaction(note: XiaohongshuNote, reaction: ParsedXiaohong
   notifications: ReturnType<typeof makeXiaohongshuNotification>[];
 } {
   const shouldNotifyUser = note.source === "user";
-  const baseCommentIndex = note.comments.length;
-  const comments = reaction.comments
-    .filter(comment => comment.text)
-    .map((comment, index) => {
-      const parsedReplyIndex = /^.*_comment_(\d+)$/.exec(comment.replyToCommentId || "")?.[1];
-      const replyToCommentId = parsedReplyIndex
-        ? `${note.id}_comment_${baseCommentIndex + Number(parsedReplyIndex)}`
-        : comment.replyToCommentId;
-      return {
-        ...makeXiaohongshuComment({
-          noteId: note.id,
-          authorType: "npc",
-          authorId: "npc",
-          authorName: comment.authorName,
-          text: comment.text,
-          replyTo: comment.replyTo,
-          replyToCommentId,
-          unread: true,
-        }),
-        id: `${note.id}_comment_${baseCommentIndex + index + 1}`,
-      };
-    });
+  const fresh = reaction.comments.filter(comment => comment.text);
+  const plan = planXiaohongshuCommentIds(note.id, note.comments.map(comment => comment.id), fresh);
+  const comments = fresh.map((comment, index) => ({
+    ...makeXiaohongshuComment({
+      noteId: note.id,
+      authorType: "npc",
+      authorId: "npc",
+      authorName: comment.authorName,
+      text: comment.text,
+      replyTo: comment.replyTo,
+      replyToCommentId: plan[index].replyToCommentId,
+      unread: true,
+    }),
+    id: plan[index].id,
+  }));
   const updated: XiaohongshuNote = {
     ...note,
     likeCount: note.likeCount + reaction.likeCount,
@@ -1622,18 +1652,21 @@ export function applyNpcCommentReply(note: XiaohongshuNote, reaction: ParsedXiao
   notifications: ReturnType<typeof makeXiaohongshuNotification>[];
 } {
   const shouldNotifyUser = note.source === "user";
-  const comments = reaction.comments
-    .filter(comment => comment.text)
-    .map(comment => makeXiaohongshuComment({
+  const fresh = reaction.comments.filter(comment => comment.text);
+  const plan = planXiaohongshuCommentIds(note.id, note.comments.map(comment => comment.id), fresh, fallbackReplyToCommentId);
+  const comments = fresh.map((comment, index) => ({
+    ...makeXiaohongshuComment({
       noteId: note.id,
       authorType: "npc",
       authorId: "npc",
       authorName: comment.authorName,
       text: comment.text,
       replyTo: comment.replyTo,
-      replyToCommentId: comment.replyToCommentId || fallbackReplyToCommentId,
+      replyToCommentId: plan[index].replyToCommentId || fallbackReplyToCommentId,
       unread: true,
-    }));
+    }),
+    id: plan[index].id,
+  }));
   const updated: XiaohongshuNote = {
     ...note,
     comments: [...note.comments, ...comments],
@@ -1652,26 +1685,20 @@ export function applyNpcCommentReply(note: XiaohongshuNote, reaction: ParsedXiao
 }
 
 export function applyNpcMoreComments(note: XiaohongshuNote, reaction: ParsedXiaohongshuNpcCommentReply): XiaohongshuNote {
-  const baseCommentIndex = note.comments.length;
-  const comments = reaction.comments
-    .filter(comment => comment.text)
-    .map((comment, index) => {
-      const generatedReplyIndex = /^__generated_comment_(\d+)$/.exec(comment.replyToCommentId || "")?.[1];
-      return {
-        ...makeXiaohongshuComment({
-          noteId: note.id,
-          authorType: "npc",
-          authorId: makeXiaohongshuNpcId(comment.authorName),
-          authorName: comment.authorName,
-          text: comment.text,
-          replyTo: comment.replyTo,
-          replyToCommentId: generatedReplyIndex
-            ? `${note.id}_comment_${baseCommentIndex + Number(generatedReplyIndex)}`
-            : comment.replyToCommentId,
-        }),
-        id: `${note.id}_comment_${baseCommentIndex + index + 1}`,
-      };
-    });
+  const fresh = reaction.comments.filter(comment => comment.text);
+  const plan = planXiaohongshuCommentIds(note.id, note.comments.map(comment => comment.id), fresh);
+  const comments = fresh.map((comment, index) => ({
+    ...makeXiaohongshuComment({
+      noteId: note.id,
+      authorType: "npc",
+      authorId: makeXiaohongshuNpcId(comment.authorName),
+      authorName: comment.authorName,
+      text: comment.text,
+      replyTo: comment.replyTo,
+      replyToCommentId: plan[index].replyToCommentId,
+    }),
+    id: plan[index].id,
+  }));
   return {
     ...note,
     comments: [...note.comments, ...comments],

@@ -43,6 +43,10 @@ export type ReadingDiscussContext = {
     chapterTitle: string;
     chapterContent: string;
     annotations: ReadingAnnotation[];
+    /** 這次討論實際聚焦的章節（PDF 一頁可能跨章，不一定是畫面上的章節）。 */
+    focusChapterIndex?: number;
+    /** 聚焦章節的段落數，用來檢查模型給的段落編號。 */
+    focusParagraphCount?: number;
 };
 
 function buildReadingBilingualInstruction(enabled: boolean, customPrompt?: string): string {
@@ -98,7 +102,16 @@ async function resolveReadingInput(
     // Memory
     const memConfig = loadMemoryConfig();
     const coreMemories = await retrieveCoreMemoriesForPrompt(characterId, memConfig);
-    const longTermMemories = await retrieveMemoriesForPrompt(characterId, options.bookTitle, memConfig);
+    // 召回用最新的那句話（討論）或正在看的段落（批註），書名只當補充；只用書名會撈不到使用者提到的往事。
+    const latestUserText = [...(options.history ?? [])]
+        .reverse()
+        .find(message => message.role === "user" && String(message.content ?? "").trim());
+    const recallQuery = [
+        latestUserText ? String(latestUserText.content).slice(0, 800) : options.chapterContent.slice(0, 1500),
+        options.chapterTitle,
+        options.bookTitle,
+    ].filter(Boolean).join("\n");
+    const longTermMemories = await retrieveMemoriesForPrompt(characterId, recallQuery, memConfig);
 
     // Short-term context
     const { recentBlocks, truncatedHistory, unifiedRecentItems } = prepareShortTermContext(characterId, "chat", {
@@ -191,9 +204,15 @@ function formatAnnotationActionContext(annotations: ReadingAnnotation[]): string
         .join("\n");
 }
 
+/** 任何以【新增/刪除/修改批註開頭的行都當動作行：認得的就執行，認不得的也不留在聊天泡泡裡。 */
 function isDiscussActionLine(line: string): boolean {
-    return /^【(?:新增批註\s+段落\s*=\s*\d+|刪除批註\s+ID\s*=\s*[^\s】]+|修改批註\s+ID\s*=\s*[^\s】]+)】/.test(line);
+    return /^【\s*(?:新增|刪除|修改)批註/.test(line);
 }
+
+// 容許全形冒號、等號、「第 3 段」等寫法。
+const ADD_ACTION_RE = /^【\s*新增批註\s*(?:段落)?\s*[:：=]?\s*第?\s*(\d+)\s*段?\s*】([\s\S]+)$/;
+const DELETE_ACTION_RE = /^【\s*刪除批註\s*(?:ID|id)?\s*[:：=]?\s*([^\s】]+)\s*】\s*$/;
+const UPDATE_ACTION_RE = /^【\s*修改批註\s*(?:ID|id)?\s*[:：=]?\s*([^\s】]+)\s*】([\s\S]+)$/;
 
 export function parseReadingDiscussResponse(raw: string): {
     reply: string;
@@ -204,34 +223,18 @@ export function parseReadingDiscussResponse(raw: string): {
 
     const lines = normalized.split("\n");
     const actionLines: string[] = [];
-    let actionStart = lines.length;
-    let foundActionTail = false;
-
-    for (let i = lines.length - 1; i >= 0; i -= 1) {
-        const trimmed = lines[i].trim();
-        if (!foundActionTail) {
-            if (!trimmed) continue;
-            if (!isDiscussActionLine(trimmed)) break;
-            foundActionTail = true;
-            actionStart = i;
-            actionLines.unshift(trimmed);
-            continue;
-        }
-
-        if (!trimmed) {
-            actionStart = i;
-            continue;
-        }
-        if (!isDiscussActionLine(trimmed)) break;
-        actionStart = i;
-        actionLines.unshift(trimmed);
+    const replyLines: string[] = [];
+    for (const line of lines) {
+        const trimmed = line.trim();
+        if (isDiscussActionLine(trimmed)) actionLines.push(trimmed);
+        else replyLines.push(line);
     }
 
-    if (!foundActionTail) return { reply: normalized.trim(), actions: [] };
+    if (actionLines.length === 0) return { reply: normalized.trim(), actions: [] };
 
     const actions: ReadingDiscussAction[] = [];
     for (const line of actionLines) {
-        let match = line.match(/^【新增批註\s+段落\s*=\s*(\d+)】([\s\S]+)$/);
+        let match = line.match(ADD_ACTION_RE);
         if (match) {
             const paragraphIndex = Number(match[1]) - 1;
             const content = match[2].trim();
@@ -241,13 +244,13 @@ export function parseReadingDiscussResponse(raw: string): {
             continue;
         }
 
-        match = line.match(/^【刪除批註\s+ID\s*=\s*([^\s】]+)】$/);
+        match = line.match(DELETE_ACTION_RE);
         if (match) {
             actions.push({ type: "delete_annotation", annotationId: match[1] });
             continue;
         }
 
-        match = line.match(/^【修改批註\s+ID\s*=\s*([^\s】]+)】([\s\S]+)$/);
+        match = line.match(UPDATE_ACTION_RE);
         if (match) {
             const content = match[2].trim();
             if (content) {
@@ -256,7 +259,7 @@ export function parseReadingDiscussResponse(raw: string): {
         }
     }
 
-    const reply = lines.slice(0, actionStart).join("\n").trim();
+    const reply = replyLines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
     return { reply, actions };
 }
 
