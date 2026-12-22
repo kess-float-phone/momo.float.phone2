@@ -290,6 +290,8 @@ async function summarizeChunk(
             createdAt: now,
             updatedAt: now,
             metadata: {
+                // 新版打分（1～5 正確換算）：重新評分舊記憶時不會再算到這條
+                scoreV: 2,
                 summarizedEvents: chunk.length,
                 timeSpan: `${earliest} ~ ${latest}`,
                 sourceSessionIds,
