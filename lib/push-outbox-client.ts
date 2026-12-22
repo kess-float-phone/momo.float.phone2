@@ -55,7 +55,20 @@ function clearTimedWakeIfHandled(triggerKey: string | null): void {
     if (timedWakeId) removeTimedWakeSchedule(timedWakeId);
 }
 
-export async function consumeServerOutbox(options?: { silent?: boolean; force?: boolean }): Promise<void> {
+let consumeInFlight: Promise<void> | null = null;
+
+/**
+ * 拉回服務端代為生成的訊息並併進聊天。正在拉的時候再呼叫，會等同一趟拉完（不另開一趟），
+ * 呼叫端可以放心 await 到「收件匣已併完」。
+ * rearmIdle：併到冷場重連的訊息後，馬上用最新紀錄與新的現在重掛下一發（預設開）。
+ */
+export function consumeServerOutbox(options?: { silent?: boolean; force?: boolean; rearmIdle?: boolean }): Promise<void> {
+    if (consumeInFlight) return consumeInFlight;
+    consumeInFlight = consumeServerOutboxPass(options).finally(() => { consumeInFlight = null; });
+    return consumeInFlight;
+}
+
+async function consumeServerOutboxPass(options?: { silent?: boolean; force?: boolean; rearmIdle?: boolean }): Promise<void> {
     if (typeof window === "undefined") return;
     // 共享回傳箱已緊急停用：沒有個人 Supabase 時直接結束，不請求 status/outbox。
     if (!isPersonalPushCloudActive()) return;
@@ -66,6 +79,8 @@ export async function consumeServerOutbox(options?: { silent?: boolean; force?: 
     consuming = true;
     lastConsumeAt = Date.now();
     const passStartMs = Date.now();
+    // 這趟併到的冷場重連規則：併完後重掛下一發
+    const idleFiredRuleIds = new Set<string>();
     try {
         // 共享回傳箱已停用，只讀取使用者自己的 Supabase。
         const sources: Array<"personal" | "shared"> = ["personal"];
@@ -185,6 +200,7 @@ export async function consumeServerOutbox(options?: { silent?: boolean; force?: 
                     if (idleMeta?.ruleId) {
                         const { markIdleReconnectFired } = await import("./idle-reconnect-storage");
                         markIdleReconnectFired(idleMeta.ruleId, typeof idleMeta.firedAt === "number" ? idleMeta.firedAt : Date.now());
+                        idleFiredRuleIds.add(idleMeta.ruleId);
                     }
 
                     const followUpIndex = typeof meta.followUpIndex === "number" ? meta.followUpIndex : undefined;
@@ -265,6 +281,21 @@ export async function consumeServerOutbox(options?: { silent?: boolean; force?: 
         }
     } finally {
         consuming = false;
+    }
+    // 冷場連發：這一發已經寫進聊天紀錄，下一發用最新紀錄（含這一則）與新的現在重組再掛，
+    // 取代服務端自己續排的那份（掛新單時會清掉同規則的舊鍵）。
+    if (options?.rearmIdle !== false && idleFiredRuleIds.size > 0) {
+        try {
+            const [{ loadIdleReconnectRules }, { armIdleReconnectBailout }] = await Promise.all([
+                import("./idle-reconnect-storage"),
+                import("./push-bailout-client"),
+            ]);
+            for (const rule of loadIdleReconnectRules()) {
+                if (idleFiredRuleIds.has(rule.id)) await armIdleReconnectBailout(rule);
+            }
+        } catch (err) {
+            console.warn("[PushOutbox] idle re-arm failed:", err);
+        }
     }
 }
 

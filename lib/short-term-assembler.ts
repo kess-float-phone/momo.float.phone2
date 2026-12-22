@@ -390,6 +390,7 @@ export function loadNativeTimeline(
                 id: msg.id,
                 sourceApp: "chat",
                 sourceDetail: "direct",
+                authorType: msg.role === "user" ? "user" : msg.role === "assistant" ? "character" : undefined,
                 timestamp: msg.createdAt,
                 content: `${msgLabel} ${sender}: ${content}`,
             });
@@ -855,6 +856,104 @@ function isChatOfflineEntry(entry: NativeTimelineEntry): boolean {
     return entry.sourceDetail === "chat_offline";
 }
 
+/**
+ * 私聊素材：私聊訊息與私聊裡的事件（direct）、私聊系統備註（system）、私聊的線下（沒有群聊 id 的 chat_offline）。
+ * 群聊的角色不能看到每位成員和使用者的私聊；長期記憶是角色自己的，不在這裡擋。
+ */
+export function isPrivateChatEntry(entry: Pick<NativeTimelineEntry, "sourceApp" | "sourceDetail" | "groupSessionId">): boolean {
+    if (entry.sourceApp !== "chat") return false;
+    if (entry.sourceDetail === "group") return false;
+    if (entry.sourceDetail === "chat_offline") return !entry.groupSessionId;
+    return true;
+}
+
+/** 使用者最後一次在私聊裡傳訊息給這位角色的時間（毫秒）：只算使用者自己傳的私聊訊息
+ *  （角色主動傳的、系統備註、私聊事件、線下都不算），不帶內容；沒有回 null。 */
+export function lastPrivateChatAt(timeline: Array<Pick<NativeTimelineEntry, "sourceApp" | "sourceDetail" | "authorType" | "timestamp">>): number | null {
+    let latest: number | null = null;
+    for (const entry of timeline) {
+        if (entry.sourceApp !== "chat" || entry.sourceDetail !== "direct" || entry.authorType !== "user") continue;
+        const at = Date.parse(entry.timestamp);
+        if (Number.isFinite(at) && (latest === null || at > latest)) latest = at;
+    }
+    return latest;
+}
+
+/**
+ * 這位角色和使用者兩個人的 App 紀錄（故事、小劇場、視覺小說、查手機、共創、日記、便利貼牆、自訂 App）：
+ * 跟私聊一樣只給他自己，群聊的共用上下文不帶。
+ */
+export function isMemberOnlyAppEntry(entry: Pick<NativeTimelineEntry, "sourceApp" | "sourceDetail">): boolean {
+    if (entry.sourceApp === "diary") return entry.sourceDetail === "diary_entry" || entry.sourceDetail === "notewall";
+    return entry.sourceApp === "story" || entry.sourceApp === "vn" || entry.sourceApp === "checkphone"
+        || entry.sourceApp === "cocreate" || entry.sourceApp === "custom_app";
+}
+
+/** 群聊每位成員自己的私聊最多帶幾筆。 */
+export const MEMBER_PRIVATE_ENTRY_LIMIT = 12;
+/** 每筆私聊素材最多帶幾個字（超過的截斷）。 */
+export const MEMBER_PRIVATE_ENTRY_CHARS = 240;
+/** 每位成員私聊素材的 token 上限；實際上限還會依短期記憶預算按人數再壓低。 */
+export const MEMBER_PRIVATE_TOKEN_CAP = 800;
+
+export type MemberPrivateContext = { lastAt: number | null; entries: string[] };
+
+/** 每位成員私聊素材的 token 上限：預設上限，和「短期預算的一半平分給每位成員」取小的（預算 0＝不限）。 */
+export function memberPrivateTokenCap(budget: number, memberCount: number): number {
+    if (!(budget > 0)) return MEMBER_PRIVATE_TOKEN_CAP;
+    return Math.max(0, Math.min(MEMBER_PRIVATE_TOKEN_CAP, Math.floor(budget / 2 / Math.max(1, memberCount))));
+}
+
+/**
+ * 這位成員自己的最近私聊與兩人 App 紀錄（私聊訊息、私聊事件、私聊線下、故事等；系統備註不帶）：
+ * 每筆截到一定字數，從最新往回取到筆數或 token 上限為止，回傳舊到新。
+ */
+export function pickMemberPrivateEntries(
+    timeline: Array<Pick<NativeTimelineEntry, "sourceApp" | "sourceDetail" | "groupSessionId" | "timestamp" | "content">>,
+    limit: number = MEMBER_PRIVATE_ENTRY_LIMIT,
+    tokenCap: number = MEMBER_PRIVATE_TOKEN_CAP,
+): string[] {
+    const candidates = timeline
+        .filter(entry => ((isPrivateChatEntry(entry) && entry.sourceDetail !== "system") || isMemberOnlyAppEntry(entry)) && entry.content.trim())
+        .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    const picked: string[] = [];
+    let tokens = 0;
+    for (let i = candidates.length - 1; i >= 0 && picked.length < limit; i--) {
+        const text = clipTimelineText(candidates[i].content, MEMBER_PRIVATE_ENTRY_CHARS);
+        const cost = estimateTokens(text) + 4;
+        if (tokens + cost > tokenCap) break;
+        tokens += cost;
+        picked.push(text);
+    }
+    return picked.reverse();
+}
+
+/** 群聊組上下文用：拿掉私聊素材與兩人 App 紀錄，其他 App 的照舊。 */
+export function excludePrivateChatEntries<T extends Pick<NativeTimelineEntry, "sourceApp" | "sourceDetail" | "groupSessionId">>(timeline: T[]): T[] {
+    return timeline.filter(entry => !isPrivateChatEntry(entry) && !isMemberOnlyAppEntry(entry));
+}
+
+/**
+ * 群聊共用上下文裡可以留的別的群：這個群的每位成員都在那個群裡（那個群的內容在場的人都看過）。
+ * 有人沒在的群一律不帶，避免把別的群的對話洩給沒參加的成員。
+ */
+export function sharedGroupSessionIds(
+    memberIds: string[],
+    currentGroupSessionId: string | undefined,
+    sessions: Array<{ id: string; isGroup?: boolean; participantIds?: string[] }>,
+): Set<string> {
+    const ids = new Set<string>();
+    if (currentGroupSessionId) ids.add(currentGroupSessionId);
+    const members = [...new Set(memberIds)];
+    if (members.length === 0) return ids;
+    for (const session of sessions) {
+        if (!session.isGroup || session.id === currentGroupSessionId) continue;
+        const participants = new Set(session.participantIds ?? []);
+        if (members.every(id => participants.has(id))) ids.add(session.id);
+    }
+    return ids;
+}
+
 function formatCoReadingTimestamp(isoStr: string, timeAware: boolean, timestampOptions?: PromptTimestampOptions): string {
     if (!timeAware) return "";
     const ts = formatPromptTimestamp(isoStr, timestampOptions);
@@ -1313,22 +1412,40 @@ export function prepareGroupShortTermContext(
     options?: {
         userName?: string;
         excludeGroupSessionId?: string;
+        /** 目前這個群的 id（線下模式不排除群聊紀錄時也要知道是哪個群） */
+        currentGroupSessionId?: string;
         excludeOfflineSessionId?: string;
         includeNativeToolHistory?: boolean;
         timeAware?: boolean;
         promptTimestampOptions?: PromptTimestampOptions;
+        /** false＝不帶任何成員的私聊區段（旁觀群）；兩人 App 紀錄照樣不進共用上下文 */
+        includeMemberPrivate?: boolean;
     },
 ): {
     truncatedHistory: ChatMessage[];
     wbActivationContext: string;
     wbCrossAppContext: string;
     unifiedRecentItems: UnifiedRecentItem[];
+    /** 每位成員自己的私聊（只放進該成員自己的區塊，不進共用上下文）：最後私聊時間與最近幾筆 */
+    memberPrivate: Record<string, MemberPrivateContext>;
 } {
     const uniqueCharacterIds = [...new Set(characterIds)];
     const timelineByKey = new Map<string, NativeTimelineEntry>();
+    const memberPrivate: Record<string, MemberPrivateContext> = {};
     const timeAware = resolvePromptTimeAware(options?.timeAware);
     const memConfig = loadMemoryConfig();
     const allowed = memConfig.shortTermAllowedSources ?? {};
+    const includeMemberPrivate = options?.includeMemberPrivate !== false;
+    const privateTokenCap = memberPrivateTokenCap(memConfig.shortTermTokenBudget, uniqueCharacterIds.length);
+    let privateTokens = 0;
+    // 別的群：只留這個群每位成員都在的群（當前群本身的訊息在 history 裡，不重複）
+    const sharedGroups = sharedGroupSessionIds(uniqueCharacterIds, options?.currentGroupSessionId ?? options?.excludeGroupSessionId, loadChatSessions());
+    // 朋友圈：每位成員都看得到的貼文才進共用上下文；評論可見範圍各人不同，留評論最少的那份
+    const postsById = new Map(loadMomentPosts().map(post => [post.id, post]));
+    const momentVisibleToAll = (postId: string): boolean => {
+        const post = postsById.get(postId);
+        return Boolean(post) && uniqueCharacterIds.every(id => canCharacterSeeMomentPost(post!, id));
+    };
 
     for (const characterId of uniqueCharacterIds) {
         let timeline = loadNativeTimeline(characterId, {
@@ -1338,12 +1455,28 @@ export function prepareGroupShortTermContext(
             timeAware,
             promptTimestampOptions: options?.promptTimestampOptions,
         });
+        // 空窗期只看時間，不受來源開關影響
+        const lastAt = lastPrivateChatAt(timeline);
         timeline = filterTimelineByAllowedSources(timeline, allowed);
+        // 私聊與兩人 App 紀錄只給這位成員自己：截短、有上限，放進他的區塊；共用上下文不帶任何人的
+        if (includeMemberPrivate) {
+            const entries = pickMemberPrivateEntries(timeline, MEMBER_PRIVATE_ENTRY_LIMIT, privateTokenCap);
+            privateTokens += entries.reduce((sum, text) => sum + estimateTokens(text) + 4, 0);
+            memberPrivate[characterId] = { lastAt, entries };
+        }
+        timeline = excludePrivateChatEntries(timeline);
         for (const entry of timeline) {
-            if (entry.sourceApp === "chat" && entry.sourceDetail === "group" && entry.groupSessionId === options?.excludeGroupSessionId) {
-                continue;
+            if (entry.groupSessionId && (entry.sourceDetail === "group" || isChatOfflineEntry(entry))) {
+                if (entry.sourceDetail === "group" && entry.groupSessionId === options?.excludeGroupSessionId) continue;
+                if (!sharedGroups.has(entry.groupSessionId)) continue;
             }
-            timelineByKey.set(buildNativeTimelineKey(entry), entry);
+            const key = buildNativeTimelineKey(entry);
+            if (entry.sourceApp === "moments") {
+                if (!momentVisibleToAll(entry.id)) continue;
+                const existing = timelineByKey.get(key);
+                if (existing && (existing.momentsMeta?.comments.length ?? 0) <= (entry.momentsMeta?.comments.length ?? 0)) continue;
+            }
+            timelineByKey.set(key, entry);
         }
     }
 
@@ -1356,7 +1489,10 @@ export function prepareGroupShortTermContext(
     rememberActivationItems(wbActivationContext, activationPool.slice(-10).map(item => item.content));
     const wbCrossAppContext = buildWbCrossAppContext(timeline, "group_chat");
 
-    const budget = memConfig.shortTermTokenBudget;
+    // 成員私聊區段也算在短期預算裡：共用的部分扣掉它們再截
+    const budget = memConfig.shortTermTokenBudget > 0
+        ? Math.max(1, memConfig.shortTermTokenBudget - privateTokens)
+        : memConfig.shortTermTokenBudget;
 
     const raw: { tag: string; order: number; entries: NativeTimelineEntry[] }[] = [];
 
@@ -1434,19 +1570,9 @@ export function prepareGroupShortTermContext(
         raw.push({ tag: "recent_group_chat", order: FEATURE_ORDER.group_chat, entries: groupChatEntries });
     }
 
-    const directChatEntries = timeline.filter(e => e.sourceApp === "chat" && e.sourceDetail === "direct");
-    if (directChatEntries.length > 0) {
-        raw.push({ tag: "recent_chat", order: FEATURE_ORDER.chat, entries: directChatEntries });
-    }
-
     const offlineGroupChatEntries = timeline.filter(e => isChatOfflineEntry(e) && e.groupSessionId);
     if (offlineGroupChatEntries.length > 0) {
         raw.push({ tag: "recent_group_chat", order: FEATURE_ORDER.group_chat, entries: offlineGroupChatEntries });
-    }
-
-    const offlineDirectChatEntries = timeline.filter(e => isChatOfflineEntry(e) && !e.groupSessionId);
-    if (offlineDirectChatEntries.length > 0) {
-        raw.push({ tag: "recent_chat", order: FEATURE_ORDER.chat, entries: offlineDirectChatEntries });
     }
 
     type PoolItem =
@@ -1555,7 +1681,7 @@ export function prepareGroupShortTermContext(
         });
     }
 
-    return { truncatedHistory, wbActivationContext, wbCrossAppContext, unifiedRecentItems };
+    return { truncatedHistory, wbActivationContext, wbCrossAppContext, unifiedRecentItems, memberPrivate };
 }
 
 /**

@@ -294,6 +294,8 @@ async function resolveCalendarAssemblerInput(
   const llmMessages = assemblePromptPayload({
     character,
     history: [],
+    // 行事曆排的是現實的一週：帶所在地、天氣、節假日
+    includeRealWorld: true,
     preset,
     worldBooks,
     regexes,
