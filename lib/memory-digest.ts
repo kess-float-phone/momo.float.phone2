@@ -119,6 +119,7 @@ export function collectDigestMaterial(entries: MemoryEntry[], lastAt: number | u
             return (room === "recent" || room === "bond")
                 && !isConsumed(entry)
                 && entry.metadata?.origin !== "digest"
+                && entry.metadata?.origin !== "box"
                 && Date.parse(entry.createdAt) > since;
         })
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
