@@ -13,7 +13,10 @@ import { expandRecalledBoxes, recallPool } from "./memory-boxes";
 const RECALL_EMBEDDING_TIMEOUT_MS = 5000;
 const RECALL_RETRY_MIN_MS = 1000;
 import { estimateTokens } from "./token-counter";
-import { rankLongTermMemories } from "./memory-scoring";
+import { putGuaranteedFirst, rankLongTermMemories } from "./memory-scoring";
+import { entityGuaranteeCap, extractEntitySignals, lookupEntityCandidates } from "./memory-entity-recall";
+import { analyzeContinuation, boxLightIndexFor, continuationFloor, lookupBoxCandidates } from "./memory-event-continuation";
+import { scheduleLinkBackfill } from "./memory-link-backfill";
 import { selectActiveCoreEntries } from "./core-memory-versions";
 import { cognitionEntriesForPrompt } from "./memory-cognition";
 import { loadRecallStats } from "./memory-dynamics";
@@ -85,7 +88,10 @@ export async function retrieveMemoriesForPrompt(
 ): Promise<MemoryEntry[]> {
     // 便利貼上的事跟核心記憶一起常駐，不占這裡的名額
     const now = Date.now();
-    const allLongTerm = (await loadMemoryEntriesByType(characterId, "long_term")).filter(entry => !isPinned(entry, now));
+    const loaded = await loadMemoryEntriesByType(characterId, "long_term");
+    // 連結功能上線前的舊記憶：閒下來時一小批一小批補連結（只寫連結，不改記憶）
+    scheduleLinkBackfill(characterId, loaded);
+    const allLongTerm = loaded.filter(entry => !isPinned(entry, now));
     // 事件盒：整合過的盒代表整盒參與排序，被想起時再展開盒裡最相關的幾條
     const longTermEntries = recallPool(allLongTerm);
     if (longTermEntries.length === 0) return [];
@@ -97,6 +103,27 @@ export async function retrieveMemoriesForPrompt(
     let queryEmbedding: number[] | null = null;
     let queryRoutes: Array<{ embedding: number[]; weight: number }> | undefined;
     let boosts: Record<string, number> | undefined;
+    let guaranteed: string[] | undefined;
+    let floors: Record<string, number> | undefined;
+    if (recallQuery && options?.history) {
+        // 點名必到：使用者這次明確提到的人名、地名、物品，對得上的記憶保留名額（有上限）
+        const signals = extractEntitySignals(recallQuery.userText, allLongTerm);
+        const cap = entityGuaranteeCap(config.longTermRecallLimit);
+        if (signals.length > 0 && cap > 0) {
+            guaranteed = lookupEntityCandidates(signals, longTermEntries, allLongTerm, cap).map(candidate => candidate.entry.id);
+        }
+        // 接著說之前的事：本機輕量索引查事件盒，分數過門檻的盒墊高分數（不呼叫模型、不算向量）
+        const continuation = analyzeContinuation(options.history, signals.length > 0);
+        if (continuation.continuing) {
+            const poolIds = new Set(longTermEntries.map(entry => entry.id));
+            const boxes = lookupBoxCandidates(boxLightIndexFor(characterId, allLongTerm), continuation.queries);
+            for (const box of boxes) {
+                if (!poolIds.has(box.entry.id)) continue;
+                floors ??= {};
+                floors[box.entry.id] = Math.max(floors[box.entry.id] ?? 0, continuationFloor(box, continuation.score));
+            }
+        }
+    }
     if (recallQuery) {
         // 實體：提到記憶的標籤，每個 +0.25、最多 +0.4；日期：落在提到的那段時間 +0.25
         boosts = {};
@@ -141,6 +168,8 @@ export async function retrieveMemoriesForPrompt(
         ruminationChance: ruminationChance(loadRuminationTendency(characterId)),
         queryRoutes,
         boosts,
+        floors,
+        guaranteed,
     };
     const reranked = query ? await rerankCandidates(longTermEntries, query, rankOptions) : null;
     const ranked = reranked ?? rankLongTermMemories(longTermEntries, rankOptions);
@@ -162,12 +191,19 @@ async function rerankCandidates(
     if (candidates.length < 2) return null;
     const scores = await requestRerank(rerankConfig, query, candidates.map(entry => entry.content));
     if (!scores) return null;
-    const picked = takeWithinBudget(orderAfterRerank(candidates, scores, options.boosts), options.limit, options.tokenBudget, options.estimateTokens);
+    // 點名必到的排最前面，重排序不會把它擠掉
+    const ordered = putGuaranteedFirst(orderAfterRerank(candidates, scores, options.boosts), options.guaranteed);
+    const picked = takeWithinBudget(ordered, options.limit, options.tokenBudget, options.estimateTokens);
     const ruminate = options.rng ? pickRumination(entries, new Set(picked.map(entry => entry.id)), options.rng, options.ruminationChance) : null;
     if (ruminate) {
-        if (picked.length >= options.limit) picked.pop();
+        const kept = new Set(options.guaranteed ?? []);
+        if (picked.length >= options.limit) {
+            let at = picked.length - 1;
+            while (at >= 0 && kept.has(picked[at].id)) at--;
+            if (at >= 0) picked.splice(at, 1);
+        }
         const used = picked.reduce((sum, entry) => sum + options.estimateTokens(entry.content) + 4, 0);
-        if (used + options.estimateTokens(ruminate.content) + 4 <= options.tokenBudget) picked.push(ruminate);
+        if (picked.length < options.limit && used + options.estimateTokens(ruminate.content) + 4 <= options.tokenBudget) picked.push(ruminate);
     }
     return picked;
 }

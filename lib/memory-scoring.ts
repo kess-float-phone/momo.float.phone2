@@ -10,11 +10,34 @@ import { ROOM_WEIGHTS, isDormant, isMemoryMood, isMemoryRoom, isPinned, pickRumi
 
 export type ScoreWeights = { similarity: number; recency: number; importance: number };
 
-/** 有向量時：相似度為主，關鍵字補人名地名，時近性與重要度輔助。 */
-export const VECTOR_SCORE_WEIGHTS: ScoreWeights = { similarity: 0.5, recency: 0.15, importance: 0.2 };
-const VECTOR_KEYWORD_WEIGHT = 0.15;
-/** 沒有向量、但聊天裡出現記憶裡的詞時：關鍵字為主。 */
-const KEYWORD_ONLY_WEIGHTS = { keyword: 0.5, recency: 0.3, importance: 0.2 };
+/** 相關度＝向量 85%＋關鍵字 15%；沒有查詢向量時相關度就是關鍵字分數。 */
+export const VECTOR_WEIGHT = 0.85;
+export const KEYWORD_WEIGHT = 0.15;
+/** 時近分數低於這個值（大約放了 100 天）就不再看時近，那份權重平分給相關度與重要度。 */
+export const STALE_RECENCY = 0.1;
+
+/**
+ * 照房間權重算一條記憶的分數（見 memory-rooms 的 ROOM_WEIGHTS）：
+ * 相關度 × 相關權重＋時近 × 時近權重＋重要度 × 重要權重。
+ * 很舊的記憶（時近 < 0.1）時近那份權重一半給相關度、一半給重要度，免得又準又重要的舊事被時間吃掉。
+ */
+export function roomWeightedScore(room: MemoryRoom, relevance: number, recency: number, importance: number): number {
+    const w = ROOM_WEIGHTS[room];
+    let similarity = w.similarity;
+    let recencyWeight = w.recency;
+    let importanceWeight = w.importance;
+    if (recencyWeight > 0 && recency < STALE_RECENCY) {
+        similarity += recencyWeight / 2;
+        importanceWeight += recencyWeight / 2;
+        recencyWeight = 0;
+    }
+    return similarity * relevance + recencyWeight * recency + importanceWeight * importance;
+}
+
+/** 向量與關鍵字合成的相關度（0～1）。 */
+export function hybridRelevance(similarity: number, keyword: number): number {
+    return VECTOR_WEIGHT * clamp01(similarity) + KEYWORD_WEIGHT * clamp01(keyword);
+}
 
 /** 關鍵字：英數字詞＋中日韓兩字一組。 */
 export function keywordTokens(text: string): Set<string> {
@@ -205,16 +228,30 @@ export type RankOptions = {
     queryRoutes?: Array<{ embedding: number[]; weight: number }>;
     /** 明確線索加分（記憶 id → 加多少）：使用者提到記憶的標籤、日期落在記憶那段時間 */
     boosts?: Record<string, number>;
+    /** 分數至少墊到這裡（記憶 id → 下限）：接著說的那件事（見 memory-event-continuation） */
+    floors?: Record<string, number>;
+    /** 點名必到（依序，見 memory-entity-recall）：先保留名額，不跟分數搶；反芻也不會把它換掉 */
+    guaranteed?: string[];
 };
+
+/** 連結擴散最多額外帶出幾條 */
+export const MAX_LINKED_EXTRA = 5;
+
+export function linkedExtraCount(limit: number): number {
+    return Math.min(MAX_LINKED_EXTRA, Math.max(1, Math.floor(limit / 2)));
+}
 
 /**
  * 選出要注入的長期記憶。
- * - 有查詢向量：分數 = 相似度 + 時近性 + 重要度（加權）；沒有向量的記憶相似度記 0，仍可靠時近與重要度入選。
- * - 沒有查詢向量：照時間由新到舊。
+ * - 有查詢向量：相關度＝向量 85%＋關鍵字 15%，再照房間權重跟時近性、重要度合成（見 roomWeightedScore）；
+ *   沒有向量的記憶相似度記 0，仍可靠關鍵字、時近與重要度入選。
+ * - 沒有查詢向量、但有關鍵字或明確線索：相關度只看關鍵字，一樣照房間權重。
+ * - 什麼線索都沒有：照時間由新到舊。
+ * 點名必到（guaranteed）先保留名額；接著說的盒（floors）分數至少墊到下限，仍跟其他記憶一起排。
  * 同一分類最多佔一半名額，避免某一類洗版；名額沒用完時再依序補滿。
  */
 export function rankLongTermMemories(entries: MemoryEntry[], options: RankOptions): MemoryEntry[] {
-    const { queryText, now, limit, tokenBudget, estimateTokens, recall, links, linkWeights, rng, boosts } = options;
+    const { queryText, now, limit, tokenBudget, estimateTokens, recall, links, linkWeights, rng, boosts, floors } = options;
     const routes = options.queryRoutes?.filter(route => route.embedding.length > 0) ?? [];
     const queryEmbedding = options.queryEmbedding ?? (routes.length ? routes[0].embedding : null);
     const similarityOf = (entry: MemoryEntry): number => {
@@ -232,38 +269,25 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
     let ordered: MemoryEntry[];
     let hasQuerySignal = false;
     const primed = (entry: MemoryEntry, score: number) => score * primingMultiplier(entry, options.emotion);
+    const floorOf = (entry: MemoryEntry) => floors?.[entry.id] ?? 0;
+    // 每個房間看重的不一樣（見 memory-rooms 的 ROOM_WEIGHTS）；有向量時相關度＝向量 85%＋關鍵字 15%，沒有就只看關鍵字
+    const scoreAll = (relevanceOf: (entry: MemoryEntry, i: number) => number) => entries
+        .map((entry, i) => {
+            const base = boostOf(entry) + primed(entry, roomWeightedScore(roomOf(entry, now), relevanceOf(entry, i),
+                effectiveRecency(entry, recallOf(entry), now), effectiveImportance(entry, recallOf(entry), now)));
+            return { entry, score: Math.max(base, floorOf(entry)) };
+        })
+        .sort((a, b) => b.score - a.score)
+        .map(item => item.entry);
     if (queryEmbedding && queryEmbedding.length > 0) {
         hasQuerySignal = true;
         const keywordHits = keywordScores(queryTokens, entries);
-        // 每個房間看重的不一樣（見 memory-rooms）；關鍵字固定 0.15，其餘照房間權重分 0.85
-        const scale = 1 - VECTOR_KEYWORD_WEIGHT;
-        ordered = entries
-            .map((entry, i) => {
-                const w = ROOM_WEIGHTS[roomOf(entry)];
-                return {
-                    entry,
-                    score: boostOf(entry) + primed(entry, scale * w.similarity * similarityOf(entry)
-                        + VECTOR_KEYWORD_WEIGHT * keywordHits[i]
-                        + scale * w.recency * effectiveRecency(entry, recallOf(entry), now)
-                        + scale * w.importance * effectiveImportance(entry, recallOf(entry), now)),
-                };
-            })
-            .sort((a, b) => b.score - a.score)
-            .map(item => item.entry);
+        ordered = scoreAll((entry, i) => hybridRelevance(similarityOf(entry), keywordHits[i]));
     } else {
         const keywordHits = keywordScores(queryTokens, entries);
-        if (keywordHits.some(score => score > 0) || entries.some(entry => boostOf(entry) > 0)) {
+        if (keywordHits.some(score => score > 0) || entries.some(entry => boostOf(entry) > 0 || floorOf(entry) > 0)) {
             hasQuerySignal = true;
-            const w = KEYWORD_ONLY_WEIGHTS;
-            ordered = entries
-                .map((entry, i) => ({
-                    entry,
-                    score: boostOf(entry) + primed(entry, w.keyword * keywordHits[i]
-                        + w.recency * effectiveRecency(entry, recallOf(entry), now)
-                        + w.importance * effectiveImportance(entry, recallOf(entry), now)),
-                }))
-                .sort((a, b) => b.score - a.score)
-                .map(item => item.entry);
+            ordered = scoreAll((_entry, i) => keywordHits[i]);
         } else {
             // 沒有查詢線索：照時間由新到舊，消化過的原記憶排到最後
             ordered = [...entries].sort((a, b) =>
@@ -272,7 +296,7 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
         }
     }
     if (hasQuerySignal) {
-        ordered = spreadLinkedMemories(ordered, Math.min(3, limit), Math.min(5, Math.max(1, Math.floor(limit / 3))), links, linkWeights);
+        ordered = spreadLinkedMemories(ordered, Math.min(3, limit), linkedExtraCount(limit), links, linkWeights);
     }
 
     const perCategoryCap = Math.max(1, Math.ceil(limit / 2));
@@ -294,22 +318,46 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
         return true;
     };
 
+    // 點名必到的先拿名額（不受同類上限限制，只受條數與預算限制）
+    const guaranteedIds = new Set<string>();
+    if (options.guaranteed?.length) {
+        const byId = new Map(entries.map(entry => [entry.id, entry]));
+        for (const id of options.guaranteed) {
+            const entry = byId.get(id);
+            if (entry && tryPick(entry, false)) guaranteedIds.add(id);
+        }
+    }
     for (const entry of ordered) tryPick(entry, true);
     for (const entry of ordered) tryPick(entry, false);
-    // 反芻：偶爾想起一件還放不下的事（名額滿了就換掉最後一條）
+    // 反芻：偶爾想起一件還放不下的事（名額滿了就換掉最後一條不是點名必到的）
     if (rng) {
         const ruminate = options.ruminationChance === undefined
             ? pickRumination(entries, pickedIds, rng)
             : pickRumination(entries, pickedIds, rng, options.ruminationChance);
         if (ruminate) {
             if (picked.length >= limit) {
-                const dropped = picked.pop()!;
-                used -= estimateTokens(dropped.content) + 4;
+                let at = picked.length - 1;
+                while (at >= 0 && guaranteedIds.has(picked[at].id)) at--;
+                if (at >= 0) {
+                    const [dropped] = picked.splice(at, 1);
+                    used -= estimateTokens(dropped.content) + 4;
+                }
             }
-            if (used + estimateTokens(ruminate.content) + 4 <= tokenBudget) picked.push(ruminate);
+            if (picked.length < limit && used + estimateTokens(ruminate.content) + 4 <= tokenBudget) picked.push(ruminate);
         }
     }
     return picked;
+}
+
+/**
+ * 把點名必到的排到最前面（重排序之後用）：清單裡有的照點名順序放前面，其餘照原順序。
+ */
+export function putGuaranteedFirst<T extends { id: string }>(ordered: T[], guaranteed: readonly string[] | undefined, pool?: readonly T[]): T[] {
+    if (!guaranteed?.length) return ordered;
+    const byId = new Map((pool ?? ordered).map(item => [item.id, item]));
+    const head = guaranteed.map(id => byId.get(id)).filter((item): item is T => Boolean(item));
+    const headIds = new Set(head.map(item => item.id));
+    return [...head, ...ordered.filter(item => !headIds.has(item.id))];
 }
 
 /**
