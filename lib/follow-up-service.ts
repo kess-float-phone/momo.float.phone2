@@ -38,6 +38,7 @@ import { loadCharacters } from "./character-storage";
 import { getPresence } from "./char-presence";
 import { recordCharMoneyAction } from "./char-wallet";
 import { bgSetInterval, bgSetTimeout } from "./bg-timer";
+import { isBackgroundRetryBlocked, recordBackgroundFailure, recordBackgroundSuccess } from "./background-retry";
 import { dispatchChatMessageNotice } from "./chat-notification-events";
 import { settleShoppingPaymentRequest } from "./shopping-payment-request";
 import {
@@ -433,6 +434,8 @@ function pollMenstrualPeriodCare(now: number) {
         if (!session) continue;
         const firingKey = `${characterId}:${event.cycleKey}`;
         if (periodCareFiringSet.has(firingKey)) continue;
+        // 失敗過就照退避節奏再試，不每分鐘重打
+        if (isBackgroundRetryBlocked(`periodcare:${firingKey}`, now)) continue;
         console.log(`[PeriodCare] Firing now for session=${session.id}, cycle=${event.cycleKey}`);
         fireMenstrualPeriodCare({
             sessionId: session.id,
@@ -592,10 +595,16 @@ function pollIdleReconnect(now: number) {
         if (now < nextDueAt) continue;
         if (now < scheduledOutboxGraceUntil) continue;
         if (isWithinPushQuietHours(now)) continue; // 安靜時段本地也不打擾，出時段後自然觸發
+        // 失敗過就照退避節奏再試（使用者回了話就是新的一輪，重新計）
+        if (isBackgroundRetryBlocked(idleRetryKey(rule.id, lastUserAt), now)) continue;
 
         console.log(`[IdleReconnect] Firing for session=${rule.sessionId}, idle=${Math.round((now - lastUserAt) / 60000)}min`);
         void fireIdleReconnect(rule, lastUserAt);
     }
+}
+
+function idleRetryKey(ruleId: string, lastUserAt: number): string {
+    return `idle:${ruleId}:${lastUserAt}`;
 }
 
 async function fireIdleReconnect(rule: IdleReconnectRule, lastUserAt: number) {
@@ -638,6 +647,7 @@ async function fireIdleReconnect(rule: IdleReconnectRule, lastUserAt: number) {
             latestMessages,
         );
         markIdleReconnectFired(rule.id, Date.now());
+        recordBackgroundSuccess(idleRetryKey(rule.id, lastUserAt));
         if (hasVisible) scheduleFollowUp(session.id, 0, stateValues);
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
 
@@ -646,6 +656,14 @@ async function fireIdleReconnect(rule: IdleReconnectRule, lastUserAt: number) {
         if (refreshed) void armIdleReconnectBailout(refreshed);
     } catch (error: unknown) {
         console.error("[IdleReconnect] Error:", error);
+        const { notify } = recordBackgroundFailure(idleRetryKey(rule.id, lastUserAt));
+        if (notify) {
+            pushChatMessage({
+                sessionId: rule.sessionId,
+                role: "system",
+                content: `⚠️ 主動聯絡失敗：${error instanceof Error ? error.message : String(error)}（稍後會自動重試，不再重複提示）`,
+            });
+        }
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: rule.sessionId } }));
     } finally {
         backgroundGeneratingSessions.delete(rule.sessionId);
@@ -766,6 +784,7 @@ async function fireMenstrualPeriodCare(input: {
             cycleKey: input.event.cycleKey,
         });
         cancelBailoutKey(`periodcare:${input.characterId}:${input.event.cycleKey}`);
+        recordBackgroundSuccess(`periodcare:${firingKey}`);
         console.log(`[PeriodCare] Result: hasVisible=${hasVisible}`);
 
         if (hasVisible) {
@@ -775,11 +794,15 @@ async function fireMenstrualPeriodCare(input: {
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
     } catch (error: any) {
         console.error("[PeriodCare] Error:", error);
-        pushChatMessage({
-            sessionId: input.sessionId,
-            role: "system",
-            content: `⚠️ 經期關心失敗: ${error?.message || String(error)}`,
-        });
+        // 同一件事只提示一次，之後照退避節奏安靜重試
+        const { notify } = recordBackgroundFailure(`periodcare:${firingKey}`);
+        if (notify) {
+            pushChatMessage({
+                sessionId: input.sessionId,
+                role: "system",
+                content: `⚠️ 經期關心失敗：${error?.message || String(error)}（稍後會自動重試，不再重複提示）`,
+            });
+        }
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: input.sessionId } }));
     } finally {
         backgroundGeneratingSessions.delete(input.sessionId);

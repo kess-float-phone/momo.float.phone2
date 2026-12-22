@@ -45,6 +45,10 @@ export type LLMMessage = {
         depth?: number;
         order?: number;
         _fromHistory?: boolean;
+        /** 這則聊天紀錄裡併進了聊天紀錄以外的內容（前綴不穩，不設快取斷點） */
+        _mixedTail?: boolean;
+        /** 最後一則聊天紀錄：Anthropic 原生端點在這裡設快取斷點 */
+        _cacheBoundary?: boolean;
     };
 };
 
@@ -1199,9 +1203,11 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
             });
         } else if (canMerge && typeof finalPayload[finalPayload.length - 1].content === "string") {
             (finalPayload[finalPayload.length - 1].content as string) += "\n\n" + processedText;
+            const prevMeta = finalPayload[finalPayload.length - 1]._debugMeta;
             finalPayload[finalPayload.length - 1]._debugMeta = {
-                ...finalPayload[finalPayload.length - 1]._debugMeta,
-                marker: mergeMarkerText(finalPayload[finalPayload.length - 1]._debugMeta?.marker, b.marker),
+                ...prevMeta,
+                marker: mergeMarkerText(prevMeta?.marker, b.marker),
+                ...(prevMeta?._fromHistory && !b.fromHistory ? { _mixedTail: true } : {}),
             };
         } else {
             finalPayload.push({
@@ -1234,15 +1240,31 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
             prev._debugMeta = {
                 ...prev._debugMeta,
                 marker: mergeMarkerText(prev._debugMeta?.marker, cur._debugMeta?.marker),
+                ...(prev._debugMeta?._fromHistory && (!cur._debugMeta?._fromHistory || cur._debugMeta?._mixedTail) ? { _mixedTail: true } : {}),
             };
             finalPayload.splice(i, 1);
         }
     }
 
+    markPromptCacheBoundary(finalPayload);
     lastAssemblyBreakdown = breakdown;
     return finalPayload;
 }
 
+
+/**
+ * 標出最後一則聊天紀錄。內建預設把人設、規則放在聊天紀錄前，此刻、想起的記憶、行程放在後面；
+ * 斷點設在最後一則聊天紀錄上，前面整段下一輪原樣重送就能讀快取。只標記、不搬動任何條目；
+ * 那則紀錄裡若併進了別的內容（前綴每輪會變）就不標。實際只有 Anthropic 原生端點會用到。
+ */
+export function markPromptCacheBoundary(messages: LLMMessage[]): void {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+        const meta = messages[i]._debugMeta;
+        if (!meta?._fromHistory) continue;
+        if (!meta._mixedTail) messages[i]._debugMeta = { ...meta, _cacheBoundary: true };
+        return;
+    }
+}
 
 // ── Rich Media History Formatting ──────────────────────────
 
@@ -2495,9 +2517,11 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             });
         } else if (canMerge && typeof finalPayload[finalPayload.length - 1].content === "string") {
             (finalPayload[finalPayload.length - 1].content as string) += "\n\n" + processedText;
+            const prevMeta = finalPayload[finalPayload.length - 1]._debugMeta;
             finalPayload[finalPayload.length - 1]._debugMeta = {
-                ...finalPayload[finalPayload.length - 1]._debugMeta,
-                marker: mergeMarkerText(finalPayload[finalPayload.length - 1]._debugMeta?.marker, b.marker),
+                ...prevMeta,
+                marker: mergeMarkerText(prevMeta?.marker, b.marker),
+                ...(prevMeta?._fromHistory && !b.fromHistory ? { _mixedTail: true } : {}),
             };
         } else {
             finalPayload.push({
@@ -2528,11 +2552,13 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             prev._debugMeta = {
                 ...prev._debugMeta,
                 marker: mergeMarkerText(prev._debugMeta?.marker, cur._debugMeta?.marker),
+                ...(prev._debugMeta?._fromHistory && (!cur._debugMeta?._fromHistory || cur._debugMeta?._mixedTail) ? { _mixedTail: true } : {}),
             };
             finalPayload.splice(i, 1);
         }
     }
 
+    markPromptCacheBoundary(finalPayload);
     return finalPayload;
 }
 

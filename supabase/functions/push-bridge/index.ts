@@ -179,7 +179,11 @@ function extractResponseText(providerKind: ProviderKind, data: unknown): string 
   return stripHallucinatedTimestamps(text);
 }
 
-const RICH_MEDIA_NAMES = new Set(["红包", "转账", "照片", "位置", "表情包", "引用", "语音", "音乐"]);
+// 模型照提示詞多半輸出繁體標籤，舊對話裡也可能是簡體：兩種都認
+const RICH_MEDIA_NAMES = new Set([
+  "红包", "转账", "照片", "位置", "表情包", "引用", "语音", "音乐",
+  "紅包", "轉賬", "轉帳", "語音", "音樂",
+]);
 
 function stripStateValues(text: string): string {
   const regex = /\[([^\[\]:：]+)[：:](\d+(?:\.\d+)?)\]/g;
@@ -200,12 +204,12 @@ function humanizeSegment(segment: string): string {
   if (!marker) return segment;
   const kind = marker[1];
   if (/表情包/.test(kind)) return "[表情包]";
-  if (/图片|照片|图片描述/.test(kind)) return `发了一张照片: ${marker[2].slice(0, 40)}`;
-  if (/语音通话/.test(kind)) return "发起了语音通话";
-  if (/视频通话/.test(kind)) return "发起了视频通话";
-  if (/语音/.test(kind)) return "[语音]";
-  if (/红包/.test(kind)) return "[红包]";
-  if (/转账/.test(kind)) return "[转账]";
+  if (/图片|圖片|照片/.test(kind)) return `傳了一張照片：${marker[2].slice(0, 40)}`;
+  if (/语音通话|語音通話/.test(kind)) return "發起了語音通話";
+  if (/视频通话|視頻通話|視訊通話/.test(kind)) return "發起了視訊通話";
+  if (/语音|語音/.test(kind)) return "[語音]";
+  if (/红包|紅包/.test(kind)) return "[紅包]";
+  if (/转账|轉賬|轉帳/.test(kind)) return "[轉帳]";
   if (/位置/.test(kind)) return "[位置]";
   if (/拍一拍|拍了拍/.test(kind)) return "拍了拍你";
   return segment;
@@ -213,8 +217,7 @@ function humanizeSegment(segment: string): string {
 
 function splitResponseForPushPreview(rawText: string): string[] {
   let text = stripStateValues(rawText);
-  text = stripBracketBlock(text, "状态栏");
-  text = stripBracketBlock(text, "内心");
+  for (const tag of ["状态栏", "狀態列", "狀態欄", "内心", "內心"]) text = stripBracketBlock(text, tag);
   text = text.replace(/\n{3,}/g, "\n\n").trim();
   return text
     .split(/\n\n+/)
@@ -803,9 +806,9 @@ Deno.serve(async (req: Request) => {
         // 角色下一轮才知道自己传过什么参数（否则「换一首歌」会换出同一首）
         let executedShortcutMarker: { text: string; insertAt: number; name: string } | null = null;
         if (replyRaw) {
-          const markerMatch = replyRaw.match(/【快捷动作[：:]\s*([^(（）)】\n]{1,60}?)\s*(?:[(（]([\s\S]{0,2000}?)[)）])?\s*】/);
+          const markerMatch = replyRaw.match(/【快捷(?:动|動)作[：:]\s*([^(（）)】\n]{1,60}?)\s*(?:[(（]([\s\S]{0,2000}?)[)）])?\s*】/);
           if (markerMatch) {
-            const markerStripRe = /【快捷动作[：:]\s*[^(（）)】\n]{1,60}?\s*(?:[(（][\s\S]{0,2000}?[)）])?\s*】/g;
+            const markerStripRe = /【快捷(?:动|動)作[：:]\s*[^(（）)】\n]{1,60}?\s*(?:[(（][\s\S]{0,2000}?[)）])?\s*】/g;
             const markerText = markerMatch[0];
             // 标记在剥离后正文中的原始位置：对前缀做同一套清洗后取长度（尾部 trim 不影响前缀）
             const cleanedPrefix = replyRaw.slice(0, markerMatch.index ?? 0)
@@ -948,7 +951,8 @@ Deno.serve(async (req: Request) => {
         // 成功后回复归属微信会话（不写回箱正文、不推网页通知），失败回落普通推送。
         let deliveredViaWeixin = false;
         if (replyRaw) {
-          const WEIXIN_MARKER = "【发到微信】";
+          // 提示詞教的是繁體【發到微信】；簡繁兩種同長度，認得哪個就用哪個
+          const WEIXIN_MARKER = ["【发到微信】", "【發到微信】"].find(marker => replyRaw.slice(0, 200).includes(marker)) ?? "【發到微信】";
           const markerAt = replyRaw.slice(0, 200).indexOf(WEIXIN_MARKER);
           if (markerAt >= 0) {
             replyRaw = (replyRaw.slice(0, markerAt) + replyRaw.slice(markerAt + WEIXIN_MARKER.length)).trim();
@@ -1007,7 +1011,7 @@ Deno.serve(async (req: Request) => {
 
         if (stored.ok && replyRaw && rule.chat && !deliveredViaWeixin) {
           let parts = splitResponseForPushPreview(replyRaw).slice(0, 6);
-          if (parts.length === 0) parts = ["发来一条消息"];
+          if (parts.length === 0) parts = ["傳來一則訊息"];
           for (let index = 0; index < parts.length; index += 1) {
             if (index > 0) await sleep(800);
             await sendPush(rule.chat.characterName || "小手机", parts[index], `bridge-${item.id}-${rule.id}-${index}`);

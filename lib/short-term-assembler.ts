@@ -28,6 +28,7 @@ import { loadInterviewMagazineProjectionEntries } from "./interview-magazine-mem
 import { loadCoCreateProjectionEntries } from "./cocreate-memory";
 import { stripStateAndInnerForPrompt } from "./prompt-sanitizer";
 import { renderUserNameMacro } from "./user-macro";
+import { limitLiveByHistoryCount, resolveContextHistoryLimit } from "./context-range";
 import { loadChatOfflineProjectionEntries } from "./chat-offline-storage";
 import { loadCheckPhoneProjectionEntries } from "./checkphone-storage";
 import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request";
@@ -1329,7 +1330,8 @@ export function prepareShortTermContext(
     const skip = summarizedRawSkip(pool, memConfig, characterId, item => item.kind === "history"
         ? historySummarizable
         : !["threads", "music", "dwelling"].includes(entryMeta.get(item.entryId)?.entry.sourceApp ?? ""));
-    const live = pool.map((_, i) => i).filter(i => !skip.has(i));
+    // 範圍：自訂＝最近 N 則；自動調整＝水位之後的原文，另有安全上限（token 預算仍是硬上限）
+    const live = limitLiveByHistoryCount(pool, pool.map((_, i) => i).filter(i => !skip.has(i)), resolveContextHistoryLimit(memConfig));
 
     // Truncate from oldest until within budget
     let total = live.reduce((sum, i) => sum + pool[i].tokens, 0);
@@ -1611,7 +1613,7 @@ export function prepareGroupShortTermContext(
     const skip = summarizedRawSkip(pool, memConfig, uniqueCharacterIds, item => item.kind === "history"
         ? groupSummarizable
         : !["threads", "music", "dwelling"].includes(entryMeta.get(item.entryId)?.sourceApp ?? ""));
-    const live = pool.map((_, i) => i).filter(i => !skip.has(i));
+    const live = limitLiveByHistoryCount(pool, pool.map((_, i) => i).filter(i => !skip.has(i)), resolveContextHistoryLimit(memConfig));
 
     let total = live.reduce((sum, i) => sum + pool[i].tokens, 0);
     let liveStart = 0;

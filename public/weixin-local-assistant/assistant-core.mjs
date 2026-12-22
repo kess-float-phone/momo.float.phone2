@@ -595,7 +595,7 @@ export function extractWeixinShortcutRequest(text, actions = []) {
   const raw = String(text || "");
   // 与 push-generate 同一套标记：【快捷动作：名称】与带参数的【快捷动作：名称({...})】
   // 都要认（参数允许换行）——老正则会把括号连参数当成动作名，目录匹配必然落空。
-  const match = raw.match(/【快捷动作[：:]\s*([^(（）)】\n]{1,60}?)\s*(?:[(（]([\s\S]{0,2000}?)[)）])?\s*】/);
+  const match = raw.match(/【快捷(?:动|動)作[：:]\s*([^(（）)】\n]{1,60}?)\s*(?:[(（]([\s\S]{0,2000}?)[)）])?\s*】/);
   if (!match) return { text: raw.trim(), requestedName: "", action: null, args: {}, marker: null };
   const requestedName = match[1].trim();
   // 括号里的 JSON 参数写坏了就当没带——宁可少传，也不要整条动作失败。
@@ -615,7 +615,7 @@ export function extractWeixinShortcutRequest(text, actions = []) {
       console.warn(`[weixin-assistant] 快捷动作参数解析失败 name=${requestedName} raw=${rawArgs.slice(0, 200)}`);
     }
   }
-  const stripRe = /【快捷动作[：:]\s*[^(（）)】\n]{1,60}?\s*(?:[(（][\s\S]{0,2000}?[)）])?\s*】/g;
+  const stripRe = /【快捷(?:动|動)作[：:]\s*[^(（）)】\n]{1,60}?\s*(?:[(（][\s\S]{0,2000}?[)）])?\s*】/g;
   const cleaned = raw
     .replace(stripRe, "")
     .replace(/\n{3,}/g, "\n\n")
@@ -1277,14 +1277,15 @@ export function setMediaReplyEnabled(enabled) {
   mediaReplyEnabled = enabled !== false;
 }
 
+// 小手機的提示詞教的是繁體標籤（紅包、轉賬、音樂、語音條、使用參考圖），舊對話可能是簡體：兩種都認
 const LOCAL_MEDIA_PROTOCOLS = [
-  { kind: "red_packet", regex: /\[红包\s*[：:]\s*\d+(?:\.\d+)?(?:\s*[：:]\s*\d+)?\s*[：:][^\]]*\]/ },
-  { kind: "transfer", regex: /\[转账\s*[：:]\s*\d+(?:\.\d+)?\s*[：:][^\]]*\]/ },
+  { kind: "red_packet", regex: /\[(?:红包|紅包)\s*[：:]\s*\d+(?:\.\d+)?(?:\s*[：:]\s*\d+)?\s*[：:][^\]]*\]/ },
+  { kind: "transfer", regex: /\[(?:转账|轉賬|轉帳)\s*[：:]\s*\d+(?:\.\d+)?\s*[：:][^\]]*\]/ },
   { kind: "location", regex: /\[位置\s*[：:]\s*([^\]]+)\]/ },
-  { kind: "music", regex: /\[音乐(?:分享)?\s*[：:]\s*([^\]]+)\]/ },
-  { kind: "voice", regex: /\[语音条\s*[：:]\s*([^\]]+)\]/ },
+  { kind: "music", regex: /\[(?:音乐|音樂)(?:分享)?\s*[：:]\s*([^\]]+)\]/ },
+  { kind: "voice", regex: /\[(?:语音条|語音條|語音条)\s*[：:]\s*([^\]]+)\]/ },
   { kind: "sticker", regex: /\[表情包\s*[：:]\s*([^\]]+)\]/ },
-  { kind: "photo", regex: /\[照片\s*[：:]\s*(?:(使用参考图|不使用参考图)\s*[：:]\s*)?([^\]]+)\]/ },
+  { kind: "photo", regex: /\[照片\s*[：:]\s*(?:(使用参考图|使用參考圖|不使用参考图|不使用參考圖)\s*[：:]\s*)?([^\]]+)\]/ },
 ];
 
 function findFirstLocalMediaProtocol(text) {
@@ -1301,7 +1302,7 @@ function findFirstLocalMediaProtocol(text) {
         raw: match[0],
         label,
         index: match.index,
-        useReferenceImage: entry.kind === "photo" ? match[1] === "使用参考图" : undefined,
+        useReferenceImage: entry.kind === "photo" ? (match[1] === "使用参考图" || match[1] === "使用參考圖") : undefined,
       };
     }
   }
@@ -1650,18 +1651,18 @@ async function fetchWithTimeout(url, init, timeoutMs = TTS_TIMEOUT_MS) {
 function cleanWeixinDisplayText(text) {
   let cleaned = cleanReplyText(text)
     .replace(/\r\n?/g, "\n")
-    .replace(/\[状态栏\][\s\S]*?\[\/状态栏\]/g, "")
-    .replace(/\[内心\][\s\S]*?\[\/内心\]/g, "")
+    .replace(/\[(状态栏|狀態列|狀態欄)\][\s\S]*?\[\/\1\]/g, "")
+    .replace(/\[(内心|內心)\][\s\S]*?\[\/\1\]/g, "")
     .replace(/<summary>[\s\S]*?<\/summary>/gi, "")
     .replace(/\[[^\[\]:：\]\n]+[：:]\d+(?:\.\d+)?\]/g, (match) => {
       const name = match.slice(1).split(/[：:]/)[0]?.trim() || "";
       if (!name || /^\d+$/.test(name)) return match;
-      if (["红包", "转账", "照片", "位置", "表情包", "引用", "语音", "音乐"].includes(name)) return match;
+      if (["红包", "转账", "照片", "位置", "表情包", "引用", "语音", "音乐", "紅包", "轉賬", "轉帳", "語音", "音樂"].includes(name)) return match;
       return "";
     })
-    .replace(/\[[^\]]*?(?:获取指令|获取工具)[：:][^\]]*\]/g, "")
-    .replace(/\[[^\]]*?(?:执行动作|工具调用)[：:][^\]]*?[（(][\s\S]*?[)）]\]/g, "")
-    .replace(/^\s*\[[^\]\n]*(?:好感度|占有欲|焦虑值|状态|心情|信任|羁绊|亲密|理智|压力|欲望)[^\]\n]*\]\s*$/gm, "");
+    .replace(/\[[^\]]*?(?:获取指令|获取工具|獲取指令|獲取工具)[：:][^\]]*\]/g, "")
+    .replace(/\[[^\]]*?(?:执行动作|工具调用|執行動作|工具調用)[：:][^\]]*?[（(][\s\S]*?[)）]\]/g, "")
+    .replace(/^\s*\[[^\]\n]*(?:好感度|占有欲|佔有慾|焦虑值|焦慮值|状态|狀態|心情|信任|羁绊|羈絆|亲密|親密|理智|压力|壓力|欲望|慾望)[^\]\n]*\]\s*$/gm, "");
 
   return cleaned
     .split("\n")

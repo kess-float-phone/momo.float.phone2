@@ -58,7 +58,11 @@ function extractResponseText(providerKind: ProviderKind, data: unknown): string 
 }
 
 // ── 内嵌：lib/push-preview-split 的弹窗预览分条（用于弹窗正文净化） ──
-const RICH_MEDIA_NAMES = new Set(["红包", "转账", "照片", "位置", "表情包", "引用", "语音", "音乐"]);
+// 模型照提示詞多半輸出繁體標籤，舊對話裡也可能是簡體：兩種都認
+const RICH_MEDIA_NAMES = new Set([
+  "红包", "转账", "照片", "位置", "表情包", "引用", "语音", "音乐",
+  "紅包", "轉賬", "轉帳", "語音", "音樂",
+]);
 
 function stripStateValues(text: string): string {
   const regex = /\[([^\[\]:：]+)[：:](\d+(?:\.\d+)?)\]/g;
@@ -79,12 +83,12 @@ function humanizeSegment(segment: string): string {
   if (!marker) return segment;
   const kind = marker[1];
   if (/表情包/.test(kind)) return "[表情包]";
-  if (/图片|照片|图片描述/.test(kind)) return `发了一张照片: ${marker[2].slice(0, 40)}`;
-  if (/语音通话/.test(kind)) return "发起了语音通话";
-  if (/视频通话/.test(kind)) return "发起了视频通话";
-  if (/语音/.test(kind)) return "[语音]";
-  if (/红包/.test(kind)) return "[红包]";
-  if (/转账/.test(kind)) return "[转账]";
+  if (/图片|圖片|照片/.test(kind)) return `傳了一張照片：${marker[2].slice(0, 40)}`;
+  if (/语音通话|語音通話/.test(kind)) return "發起了語音通話";
+  if (/视频通话|視頻通話|視訊通話/.test(kind)) return "發起了視訊通話";
+  if (/语音|語音/.test(kind)) return "[語音]";
+  if (/红包|紅包/.test(kind)) return "[紅包]";
+  if (/转账|轉賬|轉帳/.test(kind)) return "[轉帳]";
   if (/位置/.test(kind)) return "[位置]";
   if (/拍一拍|拍了拍/.test(kind)) return "拍了拍你";
   return segment;
@@ -92,8 +96,7 @@ function humanizeSegment(segment: string): string {
 
 function popupTextFromReply(rawText: string): string {
   let text = stripStateValues(rawText);
-  text = stripBracketBlock(text, "状态栏");
-  text = stripBracketBlock(text, "内心");
+  for (const tag of ["状态栏", "狀態列", "狀態欄", "内心", "內心"]) text = stripBracketBlock(text, tag);
   text = text.replace(/\n{3,}/g, "\n\n").trim();
   const parts = text
     .split(/\n\n+/)
@@ -536,10 +539,10 @@ Deno.serve(async (request: Request) => {
       rawText = rawText
         // 与 push-generate 的标记形状保持一致：也要吃掉带参数的 ({...}) 写法，
         // 否则弹窗通道会漏出半截标记（本通道从不注入该能力，纯属兜底）
-        .replace(/【快捷动作[：:]\s*[^(（）)】\n]{1,60}?\s*(?:[(（][\s\S]{0,2000}?[)）])?\s*】/g, "")
-        .replace(/【发到微信】/g, "")
-        .replace(/[\[【]我(?:向[^\]】\r\n]{1,80})?发起了语音通话[\]】]/g, "")
-        .replace(/【拨打电话】/g, "")
+        .replace(/【快捷(?:动|動)作[：:]\s*[^(（）)】\n]{1,60}?\s*(?:[(（][\s\S]{0,2000}?[)）])?\s*】/g, "")
+        .replace(/【(?:发到微信|發到微信)】/g, "")
+        .replace(/[\[【]我(?:向[^\]】\r\n]{1,80})?(?:发起了语音通话|發起了語音通話)[\]】]/g, "")
+        .replace(/【(?:拨打电话|撥打電話)】/g, "")
         .replace(/\n{3,}/g, "\n\n")
         .trim() || "……";
 

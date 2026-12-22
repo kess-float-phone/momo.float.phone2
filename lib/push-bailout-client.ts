@@ -9,6 +9,7 @@ import { buildProviderRequest, toLlmRequestMessages, type LlmRequestPayload } fr
 import { loadChatMessages, loadChatSessions, loadFollowUpSchedule, type ChatMessage, type ChatSession } from "./chat-storage";
 import { hasAccountPushSubscription, isWithinPushQuietHours, loadPushQuietHours, peekAccountPushSubscribed } from "./push-client";
 import { isPersonalPushCloudActive, pushJobsFetch } from "./personal-push-cloud";
+import { cloudGenerationLimits } from "./push-cloud-cap";
 import {
     buildOfflineShortcutContinuation,
     maybeAppendShortcutCapability,
@@ -151,6 +152,8 @@ export async function armReplyBailout(params: {
                     body: params.request.body,
                     providerKind: params.request.providerKind,
                 },
+                // 雲端代發每天最多呼叫模型幾次（設定 → 離線推送）
+                limits: cloudGenerationLimits(),
                 notify: { title: params.characterName, url: "/" },
                 merge: {
                     sessionId: params.sessionId,
@@ -303,6 +306,8 @@ export async function armFollowUpBailout(
                         body: request.body,
                         providerKind: request.providerKind,
                     },
+                    // 雲端代發每天最多呼叫模型幾次（設定 → 離線推送）
+                    limits: cloudGenerationLimits(),
                     notify: { title: character.name, url: "/" },
                     ...(shortcutContinuation ? { shortcutContinuation } : {}),
                     merge: {
@@ -349,6 +354,8 @@ async function postBailoutJob(input: {
                     body: input.request.body,
                     providerKind: input.request.providerKind,
                 },
+                // 雲端代發每天最多呼叫模型幾次（設定 → 離線推送）
+                limits: cloudGenerationLimits(),
                 notify: { title: input.notifyTitle, url: "/" },
                 ...(input.weixinBotId ? { weixin: { botId: input.weixinBotId } } : {}),
                 ...(input.shortcutContinuation ? { shortcutContinuation: input.shortcutContinuation } : {}),
