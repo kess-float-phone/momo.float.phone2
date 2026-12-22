@@ -205,8 +205,9 @@ test("盒的時間：只寫日期的維持只寫日期；沒記時間的盒用�
 });
 
 test("成員自己再整理同一段群聊：跟已收進來的群聊話題重疊就算同一件", () => {
-    const topic = mem({ content: "在群「好友群」裡聊過週末露營：阿明提議週末去露營，小美說要帶烤肉架", meta: { origin: "group_topic" } });
+    const topic = mem({ content: "在群「好友群」裡聊過週末露營：阿明提議週末去露營，小美說要帶烤肉架", meta: { origin: "group_topic", groupId: "g1" } });
     const plain = mem({ content: "阿明提議週末去露營，小美說要帶烤肉架" });
-    assert.equal(findTopicOverlap("阿明提議週末去露營，小美說要帶烤肉架", [plain, topic]), 1);
-    assert.equal(findTopicOverlap("今天下雨了", [topic]), -1);
+    const batch = { earliest: topic.createdAt, latest: topic.createdAt, groupSessionIds: ["g1"] };
+    assert.equal(findTopicOverlap("阿明提議週末去露營，小美說要帶烤肉架", [plain, topic], batch), 1);
+    assert.equal(findTopicOverlap("今天下雨了", [topic], batch), -1);
 });

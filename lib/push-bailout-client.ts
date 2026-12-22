@@ -272,7 +272,8 @@ export async function armFollowUpBailout(
         const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
             session,
             messagesWithHint,
-            { noLiveLocation: true, appTags: ["chat", "text", "followup"], followUpCount: count, followUpDelay: delaySec },
+            // 「現在」用預定觸發時刻：雲端到點才生成，時間、作息都要對得上那時
+            { noLiveLocation: true, appTags: ["chat", "text", "followup"], followUpCount: count, followUpDelay: delaySec, now: fireAt },
         );
         // 無原生工具重放：服務端執行不了本地工具迴圈，兜底生成按純補全組裝。
         // 但標記式快捷動作雲端是支援的（push-generate 解析【快捷動作：名稱】），
@@ -392,8 +393,20 @@ function buildQuietWindowMeta(): { startMin: number; endMin: number; tzOffsetMin
     };
 }
 
-/** 冷場重連兜底：按「使用者最後一條訊息 + 間隔」預約服務端觸發；
- *  服務端觸發一次後會自動排下一發（連發上限內），使用者回覆後客戶端重掛新週期。 */
+/** 落在推送安靜時段內的時刻順延到時段結束（與服務端續排同一規則）；不在時段內原樣返回。 */
+export function rollPastPushQuietHours(atMs: number): number {
+    if (!isWithinPushQuietHours(atMs)) return atMs;
+    const match = loadPushQuietHours().match(/^(\d{1,2}):(\d{2})\s*[-~—]\s*(\d{1,2}):(\d{2})$/);
+    if (!match) return atMs;
+    const end = new Date(atMs);
+    end.setHours(Number(match[3]), Number(match[4]), 0, 0);
+    if (end.getTime() <= atMs) end.setDate(end.getDate() + 1);
+    return end.getTime();
+}
+
+/** 冷場重連兜底：按「使用者最後一條訊息 + 間隔」預約服務端觸發。
+ *  連發上限內的下一發：App 開著時，客戶端拉回這一發後立刻用最新紀錄重掛；
+ *  App 沒開時由服務端續排（新版服務端會接上這一發說的話與新的現在）。 */
 export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<BailoutArmResult> {
     if (!bailoutEnabled()) return { ok: false, reason: "當前環境不支援服務端離線預約" };
     try {
@@ -418,18 +431,15 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
             rule.lastFiredAt ? rule.lastFiredAt + intervalMs : 0,
             rule.suppressedUntil ?? 0,
         );
-        const fireAt = Math.max(nextDueAt, Date.now() + 30_000);
-        if (isWithinPushQuietHours(fireAt)) {
-            // 首發落在安靜時段就不掛（本地醒著時會擇機觸發），存量任務一併清掉
-            await cancelBailoutPrefix(`idle:${rule.id}:`);
-            return { ok: false, reason: "觸發時間落在推送安靜時段內" };
-        }
+        // 落在安靜時段就順延到時段結束（與服務端續排一致）。以前是直接不掛並清掉存量，
+        // 拉回 outbox 後重掛時會把服務端已順延好的下一發也撤掉，安靜時段一過就不再聯絡。
+        const fireAt = rollPastPushQuietHours(Math.max(nextDueAt, Date.now() + 30_000));
 
         const elapsedMinutes = Math.max(1, Math.round((fireAt - lastUserAt) / 60000));
         const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
             session,
             history,
-            { noLiveLocation: true, appTags: ["chat", "text", "idle_wake"], timedWakeElapsedMinutes: elapsedMinutes },
+            { noLiveLocation: true, appTags: ["chat", "text", "idle_wake"], timedWakeElapsedMinutes: elapsedMinutes, now: fireAt },
         );
         maybeAppendCallInvite(llmMessages, rule.characterId);
         maybeAppendShortcutCapability(llmMessages, { continuationAvailable: true });
@@ -439,10 +449,10 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
             const req = buildProviderRequest(config, preset, toLlmRequestMessages(messages));
             return { url: req.url, headers: req.headers, body: req.body, providerKind: req.providerKind };
         }, config.enableImageRecognition === true);
-        const remaining = IDLE_RECONNECT_MAX_CONSECUTIVE - effectiveConsecutive - 1;
         // 先掛後清：POST 本身按同鍵先刪後插（冪等覆蓋），掛穩後再清理同字首的其他舊鍵
         //（舊連發序號、服務端續排的 "+" 字尾鍵）。之前是先清後掛，切後臺/殺程序
         // 發生在清理和重掛之間會把預約整個刪空——服務端從此無單可執行。
+        const remaining = IDLE_RECONNECT_MAX_CONSECUTIVE - effectiveConsecutive - 1;
         const triggerKey = `idle:${rule.id}:${effectiveConsecutive}`;
         const posted = await postBailoutJob({
             triggerKey,
@@ -462,15 +472,19 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
                 appTags: ["chat", "text", "idle_wake"],
                 armAt: new Date(fireAt).toISOString(),
                 idleReconnect: { ruleId: rule.id, firedAt: fireAt },
-                ...(remaining > 0 ? { idleRepeat: { intervalMs, remaining, quietWin: buildQuietWindowMeta() } } : {}),
+                // 連發：App 沒開時由服務端續排下一發，新版服務端（認得 idleChain）會把這一發說的話
+                // 和新的現在接進下一發的請求，不會重複同一句；舊版服務端不認得 idleChain，只送這一發。
+                // 不再送舊的 idleRepeat：舊版會原樣重放同一份快照，「現在」停在第一發、內容會重複。
+                // App 開著（或下次打開）拉回這一發時，客戶端會用最新紀錄重掛下一發，取代服務端續排的那份。
+                ...(remaining > 0 ? { idleChain: { intervalMs, remaining, quietWin: buildQuietWindowMeta(), tzOffsetMin: -new Date(fireAt).getTimezoneOffset() } } : {}),
             },
         });
         if (!posted) return { ok: false, reason: "服務端預約介面沒有確認成功" };
         // 清理不阻塞結果：新單已掛穩；舊鍵偶爾清不掉，下次任一重掛時機會再清
         void cancelBailoutPrefix(`idle:${rule.id}:`, triggerKey);
-        // 服務端是"生成完才插入下一輪續排任務"——上面的清理可能趕在插入前跑完，
-        // 舊鏈尾巴漏網就會和新鏈並存多發一輪。延遲再掃一次兜住這個競態；
-        // 新鏈首發至少在 30 秒後才會生成續排任務，10 秒時點不會誤傷。
+        // 只保留這次自己掛的鍵，同字首其他鍵（舊序號、服務端續排的 "+" 鍵）一律撤銷。
+        // 新版服務端在寫 outbox 前就排好續排任務，上面那次清理已撤得到；舊版服務端是
+        // 推送完才插入，延遲再掃一次兜住它。新鏈首發至少在 30 秒後才生成續排任務，10 秒時點不會誤傷。
         window.setTimeout(() => void cancelBailoutPrefix(`idle:${rule.id}:`, triggerKey), 10_000);
         return { ok: true };
     } catch (err) {
@@ -495,7 +509,7 @@ export async function armTimedWakeBailout(schedule: TimedWakeSchedule): Promise<
         const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
             session,
             history,
-            { noLiveLocation: true, appTags: ["chat", "text", wakeTag], timedWakeElapsedMinutes: elapsedMinutes, timedWakeIntent: schedule.intent },
+            { noLiveLocation: true, appTags: ["chat", "text", wakeTag], timedWakeElapsedMinutes: elapsedMinutes, timedWakeIntent: schedule.intent, now: schedule.fireAt },
         );
         maybeAppendCallInvite(llmMessages, schedule.characterId);
         maybeAppendShortcutCapability(llmMessages, { continuationAvailable: true });
@@ -565,7 +579,7 @@ export async function armPeriodCareBailouts(): Promise<void> {
                 const { llmMessages, config: apiConfig, preset, regexes, userIdentity } = await buildChatPromptMessages(
                     session,
                     history,
-                    { noLiveLocation: true, appTags: ["chat", "text", "period_care"], periodCareContext: event.context },
+                    { noLiveLocation: true, appTags: ["chat", "text", "period_care"], periodCareContext: event.context, now: executeAtMs },
                 );
                 maybeAppendShortcutCapability(llmMessages, { continuationAvailable: true });
                 const request = buildProviderRequest(apiConfig, preset, toLlmRequestMessages(llmMessages));
@@ -601,12 +615,28 @@ export async function armPeriodCareBailouts(): Promise<void> {
 }
 
 let refreshingScheduled = false;
+const OUTBOX_PULL_TIMEBOX_MS = 1_500;
 
 /** 重新整理所有"已知觸發時刻"的兜底快照（切後臺/啟動時呼叫，保證上下文最新）。 */
 export async function refreshScheduledBailouts(): Promise<void> {
     if (refreshingScheduled || !bailoutEnabled()) return;
     refreshingScheduled = true;
     try {
+        // 先把服務端已經送出、還沒拉回的訊息併進來：不然冷場規則的 lastFiredAt 還是舊的，
+        // 會把已經送過的第 0 發再掛一次，變成重複發。切後臺時頁面隨時可能被凍結，
+        // 最多等 1.5 秒：拉不完就照舊重掛（拉取本身繼續在背景跑完）
+        try {
+            const { consumeServerOutbox } = await import("./push-outbox-client");
+            const pull = consumeServerOutbox({ force: true, rearmIdle: false }).then(() => true, () => true);
+            const done = await Promise.race([
+                pull,
+                new Promise<false>(resolve => window.setTimeout(() => resolve(false), OUTBOX_PULL_TIMEBOX_MS)),
+            ]);
+            // 超時的話，拉完再用最新的 lastFiredAt 把冷場單重掛一次，蓋掉下面按舊紀錄掛的那份
+            if (!done) void pull.then(async () => {
+                for (const rule of loadIdleReconnectRules()) await armIdleReconnectBailout(rule);
+            });
+        } catch { /* 拉不到就照舊掛 */ }
         for (const schedule of loadTimedWakeSchedules()) {
             await armTimedWakeBailout(schedule);
         }

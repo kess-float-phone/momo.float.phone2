@@ -10,7 +10,7 @@ import { kvGet, kvSet } from "./kv-db";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { loadMemoryConfig } from "./memory-storage";
-import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
 import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import type { ApiConfig } from "./settings-types";
 
@@ -186,7 +186,8 @@ async function buildBrief(characterId: string, query: string): Promise<Brief> {
     const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
     if (!apiConfig) throw new Error("請先替這個角色綁定聊天 API");
     const identity = resolveUserIdentity(character.id, "chat");
-    const userName = identity?.name?.trim() || "你";
+    // 沒設定使用者名字時叫「對方」：用「你」會和角色自稱的「你」混在一起（例如「你想攻略你」）
+    const userName = identity?.name?.trim() || "對方";
 
     const session = createOrGetSession(character.id);
     const recent = loadChatMessages(session.id)
@@ -210,7 +211,16 @@ async function buildBrief(characterId: string, query: string): Promise<Brief> {
 
     const lines = [
         `你是「${character.name}」。`,
-        ...(isAiSelfCharacter(character.id) ? buildAiSelfIdentityLines(resolveAiSelfModelName(character.id) || apiConfig.defaultModel, userName).map(l => `- ${l}`) : []),
+        // 現實世界（世界觀、所在地、天氣；本體角色的身分說明也在裡面）
+        buildAppRealWorldBlock({
+            characterId: character.id,
+            characterName: character.name,
+            characterTimeZone: character.timeZone,
+            userName,
+            modelName: resolveAiSelfModelName(character.id) || apiConfig.defaultModel,
+            // 攻略本是想像：本體角色不套本體規則，改說明這是一起想像的
+            imaginative: true,
+        }),
         `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
         character.personality?.trim() ? `【性格】\n${character.personality.trim()}` : "",
         identity?.bio?.trim() ? `【${userName}的資料】\n${identity.bio.trim()}` : "",

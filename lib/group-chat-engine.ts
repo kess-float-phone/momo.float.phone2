@@ -91,8 +91,9 @@ import { buildProviderRequest, nativeToolProtocolForConfig, toLlmRequestMessages
 import type { DebugPromptSnapshot } from "./debug-store";
 import { throwIfAborted } from "./abort-utils";
 import { buildCharacterTimeContext, buildGroupTimeContext } from "./character-time";
-import { buildAiSelfGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
+import { buildAiSelfGroupBlock, buildRealWorldGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
 import { buildRelationshipGroupBlock } from "./real-world/relationship";
+import { buildMemberPrivateSection } from "./group-private-gap";
 import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
 
 function stripGroupFinancialActionsForMetadataRepair(text: string): string {
@@ -325,6 +326,14 @@ export async function runGroupTopicBoxes(session: ChatSession, userName?: string
     return result;
 }
 
+function safeRealWorldGroupBlock(members: Array<{ id: string; name: string }>, userName: string): string {
+    try {
+        return buildRealWorldGroupBlock(members, userName);
+    } catch {
+        return "";
+    }
+}
+
 /**
  * Shared prompt builder for group chat — used by both generate and preview.
  */
@@ -443,12 +452,16 @@ async function buildGroupChatPromptMessages(
         wbActivationContext,
         wbCrossAppContext,
         unifiedRecentItems,
+        memberPrivate,
     } = prepareGroupShortTermContext(participantIds, annotatedHistory, {
         userName,
         excludeGroupSessionId: isOfflineMode ? undefined : session.id,
+        currentGroupSessionId: session.id,
         excludeOfflineSessionId: options?.excludeOfflineSessionId,
         includeNativeToolHistory: usesNativeActions,
         promptTimestampOptions: groupPromptTimestampOptions,
+        // 旁觀群：使用者不在群裡，成員不帶自己和使用者的私聊區段
+        includeMemberPrivate: !session.isSpectator,
     });
     const promptHistory = applyVisionImagePromptLimit(
         truncatedAnnotatedHistory.map(msg => ({ ...msg })),
@@ -509,8 +522,22 @@ async function buildGroupChatPromptMessages(
         userName,
     );
 
+    // 每位成員自己和使用者的私聊（空窗期＋自己最近的私聊）只放進他自己的成員區塊；
+    // 群聊是一次替所有成員生成，模型本身看得到每一段，靠標示與規則讓角色只用自己的
+    // 旁觀群（使用者不在群裡）不帶。
+    const privateTimeAware = loadChatAppSettings().timeAware !== false;
+    const membersWithPrivate: GroupMemberData[] = session.isSpectator ? members : members.map(m => ({
+        ...m,
+        privateWithUser: buildMemberPrivateSection({
+            userName,
+            lastAt: memberPrivate[m.character.id]?.lastAt ?? null,
+            entries: memberPrivate[m.character.id]?.entries ?? [],
+            nowMs: now.getTime(),
+            timeAware: privateTimeAware,
+        }),
+    }));
     const llmMessages = assembleGroupPromptPayload({
-        members,
+        members: membersWithPrivate,
         history: promptHistory,
         preset,
         regexes,
@@ -533,6 +560,8 @@ async function buildGroupChatPromptMessages(
             buildTaiwanPhrasingLine(),
             buildGroupCharLanguageLine(members.map(m => ({ id: m.character.id, name: m.character.name }))),
             buildAiSelfGroupBlock(members.map(m => ({ id: m.character.id, name: m.character.name }))),
+            // 每位成員一行所在地／天氣／世界觀（只讀快取，不逐一查天氣）
+            safeRealWorldGroupBlock(members.map(m => ({ id: m.character.id, name: m.character.name })), userName),
             buildRelationshipGroupBlock(members.map(m => ({ id: m.character.id, name: m.character.name })), userName),
         ].filter(Boolean).join("\n\n"),
         promptTimestampOptions: groupPromptTimestampOptions,

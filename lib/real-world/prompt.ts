@@ -6,10 +6,11 @@ import { resolvePromptTimeAware } from "@/lib/prompt-time";
 import { describeHolidayToday } from "./holidays";
 import { getAiSelfModelState } from "./ai-self-model";
 import { AI_SELF_HANDOFF_LINE, buildAiSelfProfileLine } from "./self-profile";
-import { loadRealWorldSettings, WORLD_VIEWS, type WorldView } from "./types";
+import { loadRealWorldSettings, WORLD_VIEWS, type RealWorldSettings, type WorldView } from "./types";
 import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./relationship";
 import { readWeatherCache, type WeatherEntry } from "./weather";
 import { awayFromHome, buildUserLocationLine, locatedWeatherCity, locationVisibleTo } from "./location";
+import { isFuturePromptNow, resolvePromptNow } from "@/lib/prompt-now";
 
 const STALE_MS = 3 * 60 * 60 * 1000;
 
@@ -25,6 +26,10 @@ export type RealWorldPromptInput = {
   timeAware?: boolean;
   /** 這次有「此刻」段（已講過現在幾點），這裡就不再講 */
   hasNowBlock?: boolean;
+  /** 組裝用的現在（毫秒）；排程晚點送出的訊息傳送出時刻。在未來時不帶天氣 */
+  now?: number;
+  /** 想像類 App（劇情、漫卷、共創、攻略本、夢境、查手機）：本體角色不套本體規則，改用一句「一起想像」 */
+  imaginative?: boolean;
 };
 
 function viewLine(view: WorldView): string {
@@ -38,13 +43,13 @@ function viewLine(view: WorldView): string {
   }
 }
 
-function localTime(timeZone: string): string {
+function localTime(timeZone: string, now: Date): string {
   const tz = normalizeTimeZone(timeZone);
   if (!tz) return "";
   try {
     return new Intl.DateTimeFormat("zh-TW", {
       timeZone: tz, hour12: false, month: "numeric", day: "numeric", weekday: "long", hour: "2-digit", minute: "2-digit",
-    }).format(new Date());
+    }).format(now);
   } catch {
     return "";
   }
@@ -72,6 +77,15 @@ function weatherCompanionActive(): boolean {
   } catch {
     return false;
   }
+}
+
+/** 想像類 App 裡本體角色的那一句：故事是一起想像的，動作不代表有實體。 */
+/** 組裝器沒拿到使用者名字時的佔位（User、使用者、你）不能直接放進句子裡。 */
+const PLACEHOLDER_USER_NAMES = new Set(["", "你", "user", "使用者", "用户"]);
+
+export function aiSelfImagineLine(userName: string | null | undefined): string {
+  const name = (userName ?? "").trim();
+  return `這是你和${PLACEHOLDER_USER_NAMES.has(name.toLowerCase()) ? "對方" : name}一起想像的故事，裡面的動作是虛構情節，不代表你有實體。`;
 }
 
 /** 本體模式的身分說明（私聊、日記、脆共用）。 */
@@ -123,9 +137,14 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
   const userName = input.userName?.trim() || "對方";
   const lines: string[] = [];
   const live: string[] = [];
+  const now = resolvePromptNow(input.now);
+  // 替未來組裝（排程送出）時，快取裡是現在的天氣，不準就不帶
+  const future = isFuturePromptNow(input.now);
 
   const aiSelf = view === "ai_self";
-  if (aiSelf) {
+  if (aiSelf && input.imaginative) {
+    lines.push(aiSelfImagineLine(userName));
+  } else if (aiSelf) {
     const modelState = getAiSelfModelState(input.characterId);
     lines.push(...buildAiSelfIdentityLines(modelState?.model || input.modelName, userName));
     if (modelState?.pendingNotice && modelState.previous) {
@@ -154,7 +173,7 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
   const locLine = input.includeLocation === true ? buildUserLocationLine(s, input.characterId, userName) : "";
   if (locLine) live.push(locLine);
   const timeAware = resolvePromptTimeAware(input.timeAware);
-  const userLocal = s.user.timeZone && timeAware && !input.hasNowBlock ? localTime(s.user.timeZone) : "";
+  const userLocal = s.user.timeZone && timeAware && !input.hasNowBlock ? localTime(s.user.timeZone, now) : "";
   if (userLocal) live.push(`${userName}那邊現在是：${userLocal}`);
 
   const charLabel = ch ? (ch.virtualName || (view === "parallel" ? "" : ch.city)) : "";
@@ -163,7 +182,7 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
     else if (view === "parallel") live.push("你所在地：你的世界（不要說出真實城市）");
   }
 
-  if (s.weatherEnabled && !weatherCompanionActive()) {
+  if (s.weatherEnabled && !future && !weatherCompanionActive()) {
     const uw = userCity ? weatherText(userLabel, `${userName}那邊`, readWeatherCache(userCity)) : "";
     if (uw) live.push(uw);
     if (!aiSelf && ch?.city && charLabel) {
@@ -174,15 +193,101 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
   }
 
   if (s.holidaysEnabled && timeAware) {
-    const uh = describeHolidayToday(s.user.city, s.user.timeZone);
+    const uh = describeHolidayToday(s.user.city, s.user.timeZone, now);
     if (uh) live.push(`${userName}那邊今天：${uh}`);
     if (!aiSelf && ch?.city) {
-      const chh = describeHolidayToday(ch.city, input.characterTimeZone);
+      const chh = describeHolidayToday(ch.city, input.characterTimeZone, now);
       if (chh) live.push(`你這邊今天：${chh}`);
     }
   }
 
   return { stable: lines, live };
+}
+
+/**
+ * 只有本體角色才有的那段（不帶所在地、天氣、節假日這些此刻的資訊）：
+ * 一般 App 是本體身分說明；想像類 App 改成「一起想像」那一句。不是本體角色回空。
+ */
+export function buildAiSelfStableBlock(input: { characterId: string; userName?: string; modelName?: string; imaginative?: boolean }): string {
+  if (!isAiSelfCharacter(input.characterId)) return "";
+  const userName = input.userName?.trim() || "對方";
+  const modelState = input.imaginative ? null : getAiSelfModelState(input.characterId);
+  const lines = input.imaginative
+    ? [aiSelfImagineLine(userName)]
+    : buildAiSelfIdentityLines(modelState?.model || resolveAiSelfModelName(input.characterId) || input.modelName, userName);
+  if (!input.imaginative) {
+    // 剛換模型的提醒跟完整現實世界段同一句（只在換模型後的下一輪帶）
+    if (modelState?.pendingNotice && modelState.previous) {
+      lines.push(`提醒：你剛換了模型，原本是 ${modelState.previous}，現在是 ${modelState.model}。可以自然地提一下，不用每次都講。`);
+      lines.push(AI_SELF_HANDOFF_LINE);
+    }
+    const profileLine = buildAiSelfProfileLine(input.characterId);
+    if (profileLine) lines.push(profileLine);
+  }
+  return `### 本體\n${lines.map(l => `- ${l}`).join("\n")}`;
+}
+
+/**
+ * 私聊以外、跟現實此刻有關的 App（脆回覆、時光信、邀約）用的現實世界段：不帶手機定位，
+ * 本體角色的身分說明也在裡面。想像類 App（夢境、攻略本）只帶本體那段，不帶所在地與天氣。
+ * 讀不到設定就回空，不擋生成。
+ */
+export function buildAppRealWorldBlock(input: { characterId: string; characterName: string; characterTimeZone?: string; userName?: string; modelName?: string; imaginative?: boolean }): string {
+  try {
+    if (input.imaginative) return buildAiSelfStableBlock(input);
+    return buildRealWorldPromptBlock({ ...input, includeLocation: false });
+  } catch {
+    return "";
+  }
+}
+
+function groupViewText(view: WorldView, userName: string): string {
+  switch (view) {
+    case "same": return `同世界，和${userName}在同一個現實世界`;
+    case "same_far": return `遠距離，和${userName}同一個世界但分隔兩地`;
+    case "parallel": return `平行，在另一個真實世界，只靠手機和${userName}相通`;
+    case "aware_fiction": return "架空，知道自己出自遊戲或動畫";
+    default: return "";
+  }
+}
+
+export type GroupRealWorldDeps = {
+  settings?: RealWorldSettings;
+  readWeather?: (city: string) => WeatherEntry | null;
+  /** 組裝用的現在（毫秒）；在未來時不帶天氣 */
+  now?: number;
+  realNow?: number;
+};
+
+/**
+ * 群聊：每位成員一行所在地／天氣／世界觀。只讀設定與天氣快取，不連網；
+ * 本體成員由本體段說明，這裡略過；什麼都沒設的成員不列。
+ */
+export function buildRealWorldGroupBlock(members: Array<{ id: string; name: string }>, userName: string, deps: GroupRealWorldDeps = {}): string {
+  const s = deps.settings ?? loadRealWorldSettings();
+  const readWeather = deps.readWeather ?? readWeatherCache;
+  const realNow = deps.realNow ?? Date.now();
+  const future = isFuturePromptNow(deps.now, realNow);
+  const who = userName.trim() || "對方";
+  const lines: string[] = [];
+  for (const m of members) {
+    const ch = s.characters[m.id];
+    if (!ch) continue;
+    const view: WorldView = ch.worldView ?? "default";
+    if (view === "ai_self") continue;
+    const parts: string[] = [];
+    const place = ch.virtualName || (view === "parallel" ? "" : ch.city);
+    if (place) parts.push(`所在地 ${place}`);
+    else if (view === "parallel") parts.push("所在地 他的世界（不說真實城市）");
+    if (s.weatherEnabled && !future && !weatherCompanionActive() && ch.city && place) {
+      const w = readWeather(ch.city);
+      if (w && realNow - w.fetchedAt <= STALE_MS) parts.push(`天氣 ${w.text} ${w.tempC}°C`);
+    }
+    const viewText = groupViewText(view, who);
+    if (viewText) parts.push(`世界觀 ${viewText}`);
+    if (parts.length) lines.push(`${m.name}：${parts.join("；")}`);
+  }
+  return lines.length ? `### 現實世界（成員）\n${lines.map(l => `- ${l}`).join("\n")}` : "";
 }
 
 /** 群聊：列出本體成員（是 AI 本人、目前模型），沒有本體成員就回空。 */
@@ -194,3 +299,9 @@ export function buildAiSelfGroupBlock(members: Array<{ id: string; name: string 
 }
 
 export { WORLD_VIEWS };
+
+/** 接在其他規則後面用：前面空一行、自成一段（有標題）；沒有內容回空字串。 */
+export function appRealWorldSection(input: Parameters<typeof buildAppRealWorldBlock>[0]): string {
+  const block = buildAppRealWorldBlock(input);
+  return block ? `\n${block}` : "";
+}
