@@ -353,10 +353,10 @@ export async function runSummarizationPipeline(
     resetEventCounter(characterId);
 
     // 長期記憶上限：只算長期記憶，從最舊的自動記憶刪起；核心、常駐認知與手動新增的不受影響。
-    const allLongTerm = (await loadMemoryEntries(characterId)).filter(entry => entry.type === "long_term");
+    // 事件盒不算進上限也不刪（它只是把盒裡的記憶串起來，不該擠掉真的記憶）
+    const allLongTerm = (await loadMemoryEntries(characterId)).filter(entry => entry.type === "long_term" && !isBox(entry));
     if (allLongTerm.length > config.maxLongTermEntries) {
-        // 事件盒不刪（它只是把盒裡的記憶串起來）
-        const removable = allLongTerm.filter(entry => !isUserMemory(entry) && !isBox(entry));
+        const removable = allLongTerm.filter(entry => !isUserMemory(entry));
         const excess = removable.slice(0, allLongTerm.length - config.maxLongTermEntries);
         await deleteMemoryEntries(excess.map(e => e.id));
     }

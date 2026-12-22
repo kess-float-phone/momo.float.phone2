@@ -62,7 +62,7 @@ import { fetchLlmPayload } from "./llm-http";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { recordMemoryUsage } from "./memory-usage-log";
-import { buildListenTogetherBlock, getListenTogetherNow } from "./music-lyrics";
+import { buildListenTogetherBlock, getListenTogetherNow, isListenTogetherOff } from "./music-lyrics";
 import { recordListenTogether } from "./cross-app-timeline";
 import { buildWatchTogetherBlock } from "./watch-together";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
@@ -2013,11 +2013,7 @@ export async function buildChatPromptMessages(
         } catch { /* 語氣範本失敗不影響回覆 */ }
         try {
             const togetherBlock = buildListenTogetherBlock(session.id);
-            if (togetherBlock) {
-                realWorldHint += `\n\n${togetherBlock}\n`;
-                const playing = getListenTogetherNow();
-                if (playing) recordListenTogether(character.id, { title: playing.title, artist: playing.artist });
-            }
+            if (togetherBlock) realWorldHint += `\n\n${togetherBlock}\n`;
         } catch { /* 一起聽段落失敗不影響回覆 */ }
         try {
             const watchBlock = buildWatchTogetherBlock(session.id);
@@ -2762,7 +2758,13 @@ export async function generateChatCompletion(
         shortcutCancelled: false,
     };
     try {
-        return await generateChatCompletionCore(session, history, options, callbacks, bailoutRef);
+        const result = await generateChatCompletionCore(session, history, options, callbacks, bailoutRef);
+        // 一起聽紀錄只在真的回覆完才記（預先組雲端提示詞的路徑不會留下紀錄）
+        if (!session.isGroup && session.contactId && !isListenTogetherOff(session.id)) {
+            const playing = getListenTogetherNow();
+            if (playing) recordListenTogether(session.contactId, { title: playing.title, artist: playing.artist });
+        }
+        return result;
     } catch (err) {
         if (options?.signal?.aborted) bailoutRef.shortcutCancelled = true;
         throw err;

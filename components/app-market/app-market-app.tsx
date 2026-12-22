@@ -415,12 +415,13 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
   function refreshCurrentView() {
     refresh();
-    void refreshMarket();
+    void refreshMarket(600);
   }
 
-  async function refreshMarket() {
+  async function refreshMarket(minSpinMs = 0) {
     marketRefreshCountRef.current += 1;
     setMarketRefreshing(true);
+    const startedAt = Date.now();
     setMarketBusy(true);
     setMarketError("");
     try {
@@ -433,6 +434,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     } catch (err) {
       setMarketError(err instanceof Error ? err.message : String(err));
     } finally {
+      // 手動重新整理太快回來時轉圈一閃即逝，看起來像沒反應：至少轉一下
+      const wait = minSpinMs - (Date.now() - startedAt);
+      if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
       setMarketBusy(false);
       marketRefreshCountRef.current = Math.max(0, marketRefreshCountRef.current - 1);
       if (marketRefreshCountRef.current === 0) setMarketRefreshing(false);

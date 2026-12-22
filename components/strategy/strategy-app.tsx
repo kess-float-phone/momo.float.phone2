@@ -279,7 +279,13 @@ function GameView({ game, name, onBack }: { game: StrategyGame; name: string; on
                     </div>
                 )}
 
-                {game.mode === "quiz" && !ended && (
+                {!ended && answeredRounds(game) >= game.totalRounds && (
+                    <div className="strategy-actions">
+                        <button type="button" className="ui-btn ui-btn-primary" disabled={!!busy} onClick={() => run("finish", () => finishStrategyGame(game))}>寫結局</button>
+                    </div>
+                )}
+
+                {game.mode === "quiz" && !ended && answeredRounds(game) < game.totalRounds && (
                     <div className="strategy-composer">
                         <textarea className="strategy-input strategy-textarea" rows={2} value={quizQ} placeholder="出一個情境，例如：你生日那天他要加班" onChange={e => setQuizQ(e.target.value)} />
                         {quizOpts.map((o, k) => (

@@ -973,14 +973,29 @@ export function buildWbCrossAppContext(timeline: NativeTimelineEntry[], appId: s
 /** 整理過的原文保留最近幾則，讓對話接得上。 */
 export const SUMMARIZED_RAW_TAIL = 30;
 
-/** 依時間排好的短期素材中，從第幾筆開始送（之前的都已整理進長期記憶）。 */
-export function summarizedRawCutoff(pool: Array<{ timestamp: string }>, memConfig: Pick<MemoryConfig, "skipSummarizedRaw">, characterId: string): number {
-    if (memConfig.skipSummarizedRaw === false) return 0;
+/**
+ * 依時間排好的短期素材中，哪些不用再送（已整理進長期記憶）。
+ * 只跳過「總結真的讀得到」的素材（isSummarizable）：來源被關掉、跨 App 動態、不在時間線裡的對話都照送。
+ * 保留最近 SUMMARIZED_RAW_TAIL 則對話（沒有對話時保留最近幾筆可整理素材）銜接。
+ */
+export function summarizedRawSkip<T extends { timestamp: string; kind?: string }>(
+    pool: T[],
+    memConfig: Pick<MemoryConfig, "skipSummarizedRaw">,
+    characterId: string,
+    isSummarizable: (item: T) => boolean,
+): Set<number> {
+    const skip = new Set<number>();
+    if (memConfig.skipSummarizedRaw === false) return skip;
     const mark = getLastSummarizedTimestamp(characterId);
-    if (!mark) return 0;
-    let summarized = 0;
-    while (summarized < pool.length && pool[summarized].timestamp <= mark) summarized++;
-    return Math.max(0, Math.min(summarized, pool.length - SUMMARIZED_RAW_TAIL));
+    if (!mark) return skip;
+    const eligible = pool.map((item, i) => ({ item, i })).filter(({ item }) => isSummarizable(item));
+    const conversation = eligible.filter(({ item }) => item.kind === "history");
+    const tailFrom = conversation.length > 0 ? conversation : eligible;
+    const keep = new Set(tailFrom.slice(-SUMMARIZED_RAW_TAIL).map(({ i }) => i));
+    for (const { item, i } of eligible) {
+        if (item.timestamp <= mark && !keep.has(i)) skip.add(i);
+    }
+    return skip;
 }
 
 export function prepareShortTermContext(
@@ -1190,15 +1205,21 @@ export function prepareShortTermContext(
 
     pool.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 
-    // 整理過的原文不再整段送：長期記憶已整理到的部分只留最近幾則銜接，其餘靠記憶想起
-    const skipBefore = summarizedRawCutoff(pool, memConfig, characterId);
+    // 整理過的原文不再整段送：長期記憶已整理到的部分只留最近幾則銜接，其餘靠記憶想起。
+    // 對話本身只有私聊／群聊在總結讀的時間線裡，而且那個來源要開著；跨 App 動態總結不讀。
+    const sourceRules = memConfig.shortTermAllowedSources ?? {};
+    const historySummarizable = (appId === "chat" && sourceRules.chat !== false) || (appId === "group_chat" && sourceRules.group_chat !== false);
+    const skip = summarizedRawSkip(pool, memConfig, characterId, item => item.kind === "history"
+        ? historySummarizable
+        : !["threads", "music", "dwelling"].includes(entryMeta.get(item.entryId)?.entry.sourceApp ?? ""));
+    const live = pool.map((_, i) => i).filter(i => !skip.has(i));
 
     // Truncate from oldest until within budget
-    let total = pool.slice(skipBefore).reduce((sum, p) => sum + p.tokens, 0);
-    let startIdx = skipBefore;
+    let total = live.reduce((sum, i) => sum + pool[i].tokens, 0);
+    let startIdx = 0;
     if (budget > 0) {
-        while (total > budget && startIdx < pool.length) {
-            total -= pool[startIdx].tokens;
+        while (total > budget && startIdx < live.length) {
+            total -= pool[live[startIdx]].tokens;
             startIdx++;
         }
     }
@@ -1206,7 +1227,7 @@ export function prepareShortTermContext(
     // Determine survivors
     const survivingEntryIds = new Set<string>();
     const survivingMsgIndices = new Set<number>();
-    for (let i = startIdx; i < pool.length; i++) {
+    for (const i of live.slice(startIdx)) {
         const p = pool[i];
         if (p.kind === "entry") survivingEntryIds.add(p.entryId);
         else survivingMsgIndices.add(p.msgIdx);

@@ -599,7 +599,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
     return (
         <div className="mixology-app">
             <div className="mix-header">
-                <button type="button" className="mix-icon-btn" onClick={onClose} aria-label="關閉"><ChevronLeft size={20} /></button>
+                <button type="button" className="mix-icon-btn" onClick={onClose} aria-label="返回"><ChevronLeft size={20} /></button>
                 <div className="mix-header-title">獨家<em>特調</em></div>
                 {tab === "cabinet" ? (
                     <>

@@ -62,6 +62,7 @@ export async function integrateBox(characterId: string, characterName: string, b
             ...(box.metadata ?? {}),
             integratedCount: Number(box.metadata?.integratedCount ?? 0) + 1,
             integratedMembers: members.length,
+            integratedIds: members.map(m => m.id),
             integratedAt: iso,
             timeSpan: `${members.reduce((a, m) => a < m.createdAt ? a : m.createdAt, members[0].createdAt)} ~ ${members.reduce((a, m) => a > m.createdAt ? a : m.createdAt, members[0].createdAt)}`,
         },

@@ -167,9 +167,17 @@ ${lines}
 }
 
 /** 想起時用的候選：沒整合過的盒不參與（盒裡的記憶各自參與）；整合過的盒代表整盒，盒裡的記憶不各自參與。 */
+function integratedIdsOf(box: MemoryEntry): string[] {
+    const ids = box.metadata?.integratedIds;
+    if (Array.isArray(ids)) return ids.filter((id): id is string => typeof id === "string");
+    // 舊盒沒有記錄：照整合時的成員數取前幾個（成員是依加入順序排的）
+    return boxMemberIds(box).slice(0, Number(box.metadata?.integratedMembers ?? 0) || undefined);
+}
+
 export function recallPool(entries: MemoryEntry[]): MemoryEntry[] {
     const covered = new Set<string>();
-    for (const entry of entries) if (isIntegrated(entry)) for (const id of boxMemberIds(entry)) covered.add(id);
+    // 只蓋住整合時已經在盒裡的成員；之後才進盒的還沒寫進盒的敘述，照常各自參與召回
+    for (const entry of entries) if (isIntegrated(entry)) for (const id of integratedIdsOf(entry)) covered.add(id);
     return entries.filter(entry => isBox(entry) ? isIntegrated(entry) : !covered.has(entry.id));
 }
 

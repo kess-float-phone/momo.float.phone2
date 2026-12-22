@@ -82,6 +82,8 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
     setMonth(entry.date.slice(0, 7));
   };
 
+  const budgetUnchanged = (() => { const v = Number(budgetText.trim() || 0); return (Number.isFinite(v) && v > 0 ? v : 0) === data.budget; })();
+
   const saveBudget = () => {
     const v = Number(budgetText);
     commit({ ...data, budget: Number.isFinite(v) && v > 0 ? v : 0 });
@@ -130,7 +132,8 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
             <span className="ledger-label">這個月的零用錢</span>
             <div className="ledger-row">
               <input className="ledger-input" inputMode="decimal" placeholder="設一個數字" value={budgetText} onChange={e => setBudgetText(e.target.value)} />
-              <button type="button" className="ledger-btn ledger-btn-small" onClick={saveBudget}>存</button>
+              {/* 數字沒改時顯示「已存」且不能按，免得按了看起來沒反應 */}
+              <button type="button" className="ledger-btn ledger-btn-small" disabled={budgetUnchanged} onClick={saveBudget}>{budgetUnchanged && data.budget > 0 ? "已存" : "存"}</button>
             </div>
           </div>
         </div>

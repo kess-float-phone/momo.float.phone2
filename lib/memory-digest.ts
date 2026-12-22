@@ -560,6 +560,19 @@ export function loadDigestReports(characterId: string): DigestReport[] {
     return [...(readStore().reports?.[characterId] ?? [])].reverse();
 }
 
+/** 消化（state 版）會寫的 metadata 欄位 */
+const DIGEST_META_KEYS = ["room", "roomFrom", "roomMovedAt", "unresolvedState", "resolvedAt", "digestNote", "hopeState", "fulfilledAt", "disappointedAt", "digestRunId", "deepenCount", "pinDone", "digestedAt"];
+
+function restoreDigestMeta(now: MemoryEntry["metadata"], original: MemoryEntry["metadata"]): MemoryEntry["metadata"] {
+    const out: Record<string, unknown> = { ...(now ?? {}) };
+    const before = (original ?? {}) as Record<string, unknown>;
+    for (const key of DIGEST_META_KEYS) {
+        if (key in before) out[key] = before[key];
+        else delete out[key];
+    }
+    return out as MemoryEntry["metadata"];
+}
+
 async function undoDigestRun(characterId: string, runId: string): Promise<void> {
     const store = readStore();
     const runs = store.runs[characterId] ?? [];
@@ -571,7 +584,8 @@ async function undoDigestRun(characterId: string, runId: string): Promise<void> 
         const now = current.get(original.id);
         if (run.kind === "state") {
             // 新版：退回消化前的房間、狀態與重要度；內容與向量用現在的
-            const base: MemoryEntry = now ? { ...now, importance: original.importance, metadata: original.metadata } : { ...original };
+            // 只退回消化會動的欄位；之後才加上的（進事件盒、搬房間以外的標記、便利貼）保留
+            const base: MemoryEntry = now ? { ...now, importance: original.importance, metadata: restoreDigestMeta(now.metadata, original.metadata) } : { ...original };
             await saveMemoryEntry(base);
             continue;
         }
