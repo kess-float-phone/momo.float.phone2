@@ -1,33 +1,61 @@
 // lib/memory-unbox-runner.ts
-// 拆盒／復原的實際讀寫（規則見 memory-unbox.ts）。先存備份，再改成員、最後才拿掉盒。
+// 拆盒／復原的實際讀寫（規則見 memory-unbox.ts）。角色正在整理記憶時不動。
 
-import { deleteMemoryEntries, loadMemoryEntries, saveMemoryEntry } from "./memory-storage";
-import { legacySimilarityBoxIds, loadUnboxRecords, planRestore, planUnbox, removeUnboxRecord, saveUnboxRecord } from "./memory-unbox";
+import { deleteMemoryEntries, loadMemoryConfig, loadMemoryEntries, saveMemoryEntry } from "./memory-storage";
+import { isMemoryBusy, markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
+import { resolveAuxiliaryApiConfig } from "./settings-storage";
+import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
+import { legacySimilarityBoxIds, loadUnboxRecords, planRestore, removeUnboxRecord, runUnbox, saveUnboxRecord } from "./memory-unbox";
 
-/** 拆盒。回傳拆了幾盒、幾條記憶回到原本的房間。 */
-export async function unboxBoxes(characterId: string, boxIds: string[]): Promise<{ boxes: number; members: number }> {
-    const entries = await loadMemoryEntries(characterId);
-    const plan = planUnbox(boxIds, entries, Date.now(), () => `unbox_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
-    if (!plan) return { boxes: 0, members: 0 };
-    // 備份寫不進去就不動
-    saveUnboxRecord(characterId, plan.record);
-    for (const member of plan.memberUpdates) await saveMemoryEntry(member);
-    await deleteMemoryEntries(plan.deleteBoxIds);
-    return { boxes: plan.deleteBoxIds.length, members: plan.memberUpdates.length };
+export const MEMORY_BUSY_MESSAGE = "正在整理記憶，請稍後再試";
+
+async function withLock<T>(characterId: string, run: () => Promise<T>): Promise<T | { busy: true }> {
+    if (isMemoryBusy(characterId)) return { busy: true };
+    markMemoryBusy(characterId);
+    try {
+        return await run();
+    } finally {
+        unmarkMemoryBusy(characterId);
+    }
 }
 
-export async function unboxLegacyBoxes(characterId: string): Promise<{ boxes: number; members: number }> {
+export type UnboxResult = { boxes: number; members: number; busy?: boolean };
+
+/** 拆盒。回傳拆了幾盒、幾條記憶回到原本的房間；備份寫不進去會丟錯，什麼都不改。 */
+export async function unboxBoxes(characterId: string, boxIds: string[]): Promise<UnboxResult> {
+    const result = await withLock(characterId, () => runUnbox(boxIds, {
+        load: () => loadMemoryEntries(characterId),
+        save: saveMemoryEntry,
+        remove: deleteMemoryEntries,
+        backup: record => saveUnboxRecord(characterId, record),
+    }));
+    return "busy" in result ? { boxes: 0, members: 0, busy: true } : result;
+}
+
+export async function unboxLegacyBoxes(characterId: string): Promise<UnboxResult> {
     const ids = legacySimilarityBoxIds(await loadMemoryEntries(characterId));
     return ids.length ? unboxBoxes(characterId, ids) : { boxes: 0, members: 0 };
 }
 
-/** 復原最近一次拆盒。 */
-export async function restoreLastUnbox(characterId: string): Promise<{ success: boolean; boxes: number }> {
-    const record = loadUnboxRecords(characterId).at(-1);
-    if (!record) return { success: false, boxes: 0 };
-    const { boxes, memberUpdates } = planRestore(record, await loadMemoryEntries(characterId));
-    for (const box of boxes) await saveMemoryEntry(box);
-    for (const member of memberUpdates) await saveMemoryEntry(member);
-    removeUnboxRecord(characterId, record.id);
-    return { success: true, boxes: boxes.length };
+/** 復原最近一次拆盒；盒的向量重新算（算不出來就先不帶，照關鍵字想起）。 */
+export async function restoreLastUnbox(characterId: string): Promise<{ success: boolean; boxes: number; busy?: boolean }> {
+    const result = await withLock(characterId, async () => {
+        const record = loadUnboxRecords(characterId).at(-1);
+        if (!record) return { success: false, boxes: 0 };
+        const { boxes, memberUpdates } = planRestore(record, await loadMemoryEntries(characterId));
+        const config = loadMemoryConfig();
+        const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
+        const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
+        for (const box of boxes) {
+            let embedding: number[] | undefined;
+            if (canEmbed && box.content.trim()) {
+                try { embedding = (await generateEmbedding(box.content, embeddingApiConfig!, { timeoutMs: 15000 })) ?? undefined; } catch { /* 先不帶 */ }
+            }
+            await saveMemoryEntry(embedding ? { ...box, embedding } : box);
+        }
+        for (const member of memberUpdates) await saveMemoryEntry(member);
+        await removeUnboxRecord(characterId, record.id);
+        return { success: true, boxes: boxes.length };
+    });
+    return "busy" in result ? { success: false, boxes: 0, busy: true } : result;
 }

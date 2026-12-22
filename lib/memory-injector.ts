@@ -78,12 +78,22 @@ export function formatLongTermMemories(memories: MemoryEntry[], options: { now?:
 /** 多人劇情最多替幾位其他在場角色想起記憶。 */
 export const OTHER_MEMORY_MAX_CHARACTERS = 4;
 
+/** 其他在場角色每人最多想起幾條（多人同場時每個角色照一般的條數各自想起，最多 15 條） */
+export const OTHER_MEMORY_MAX_ITEMS = 15;
+/** 其他在場角色每人至少分到的 token 預算 */
+export const OTHER_MEMORY_MIN_BUDGET = 300;
+
 /**
- * 其他在場角色想起記憶用的設定：跟主角色一樣，每人照記憶設定的條數上限與 token 預算各自想起
- * （多人同場時每個角色都帶自己完整的召回，不再縮成 4 條）。人數上限見 OTHER_MEMORY_MAX_CHARACTERS。
+ * 其他在場角色想起記憶用的設定：條數照記憶設定（最多 15 條）；
+ * token 預算合計不超過主角色的預算，平分給每個人，每人至少 300。人數上限見 OTHER_MEMORY_MAX_CHARACTERS。
  */
-export function otherMemoryConfig(config: MemoryConfig, _count: number): MemoryConfig {
-    return { ...config };
+export function otherMemoryConfig(config: MemoryConfig, count: number): MemoryConfig {
+    const share = Math.floor(config.longTermTokenBudget / Math.max(1, count));
+    return {
+        ...config,
+        longTermRecallLimit: Math.min(OTHER_MEMORY_MAX_ITEMS, config.longTermRecallLimit),
+        longTermTokenBudget: Math.max(OTHER_MEMORY_MIN_BUDGET, share),
+    };
 }
 
 /** 多人劇情：其他在場角色各自想起的事，每人一小段。 */

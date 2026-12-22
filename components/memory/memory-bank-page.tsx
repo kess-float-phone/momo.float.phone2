@@ -35,7 +35,7 @@ import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEn
 import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isMisanchoredLegacyPromise, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
 import { boxMemberIds, isBox } from "@/lib/memory-boxes";
 import { integrateBox } from "@/lib/memory-box-runner";
-import { unboxBoxes } from "@/lib/memory-unbox-runner";
+import { MEMORY_BUSY_MESSAGE, unboxBoxes } from "@/lib/memory-unbox-runner";
 import { ASSOCIATION_STYLES, loadAssociationStyle, loadManualAssociationStyle, loadTemperament, saveAssociationStyle, saveManualRumination, type AssociationStyle } from "@/lib/memory-links";
 import { DEFAULT_RUMINATION_TENDENCY } from "@/lib/memory-rooms";
 import { loadRecallStats, FREQUENT_RECALL_DAYS } from "@/lib/memory-dynamics";
@@ -595,7 +595,7 @@ export function MemoryBankPage({
         if (!selectedCharId) return;
         try {
             const result = await unboxBoxes(selectedCharId, [boxId]);
-            showNotice(result.boxes ? `已拆盒，${result.members} 條記憶回到原本的房間；可在記憶設定復原` : "這個盒已經不在了");
+            showNotice(result.busy ? MEMORY_BUSY_MESSAGE : result.boxes ? `已拆盒，${result.members} 條記憶回到原本的房間；可在記憶設定復原` : "這個盒已經不在了");
         } catch {
             showNotice("拆盒失敗，請再試一次");
         }
@@ -1355,7 +1355,7 @@ export function MemoryBankPage({
                 {confirmUnboxId && (
                     <ConfirmDialog
                         title="拆開這個事件盒？"
-                        message="盒裡的記憶回到原本的房間，一條都不刪。拆之前會先備份，可以在記憶設定的「拆舊事件盒」復原。"
+                        message="盒裡的記憶回到原本的房間，一條都不刪。拆之前會先備份，可以在記憶設定的「拆舊事件盒」復原（只保留最近 20 次）。"
                         icon={PackageX}
                         confirmLabel="拆盒"
                         onConfirm={() => {

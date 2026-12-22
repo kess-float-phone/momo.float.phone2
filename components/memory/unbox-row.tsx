@@ -6,7 +6,7 @@ import { PackageX, RotateCcw } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { loadMemoryEntries } from "@/lib/memory-storage";
 import { legacySimilarityBoxIds, loadUnboxRecords } from "@/lib/memory-unbox";
-import { restoreLastUnbox, unboxLegacyBoxes } from "@/lib/memory-unbox-runner";
+import { MEMORY_BUSY_MESSAGE, restoreLastUnbox, unboxLegacyBoxes } from "@/lib/memory-unbox-runner";
 import { BINDING_ACCENTS } from "@/lib/ui-accent-colors";
 
 export function UnboxRow({
@@ -41,10 +41,10 @@ export function UnboxRow({
         try {
             if (kind === "unbox") {
                 const result = await unboxLegacyBoxes(characterId);
-                onNotice(result.boxes ? `拆了 ${result.boxes} 盒，${result.members} 條記憶回到原本的房間` : "沒有舊盒可拆");
+                onNotice(result.busy ? MEMORY_BUSY_MESSAGE : result.boxes ? `拆了 ${result.boxes} 盒，${result.members} 條記憶回到原本的房間` : "沒有舊盒可拆");
             } else {
                 const result = await restoreLastUnbox(characterId);
-                onNotice(result.success ? "已復原上次拆盒" : "沒有可以復原的拆盒");
+                onNotice(result.busy ? MEMORY_BUSY_MESSAGE : result.success ? "已復原上次拆盒" : "沒有可以復原的拆盒");
             }
             refresh();
             onChanged?.();
@@ -84,7 +84,7 @@ export function UnboxRow({
             {confirm === "unbox" ? (
                 <ConfirmDialog
                     title="拆掉舊事件盒？"
-                    message={`會拆開 ${legacyCount} 個之前照相似度收的盒，盒裡的記憶回到原本的房間，一條都不刪。拆之前會先備份，之後可以復原。`}
+                    message={`會拆開 ${legacyCount} 個之前照相似度收的盒，盒裡的記憶回到原本的房間，一條都不刪。拆之前會先備份，之後可以復原（只保留最近 20 次）。`}
                     icon={PackageX}
                     confirmLabel="拆盒"
                     onConfirm={() => void run("unbox")}

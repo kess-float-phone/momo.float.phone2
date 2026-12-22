@@ -316,11 +316,23 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
  * 模型給的重要度換成 0～1：提示詞要的是 1（瑣碎）到 5（非常重要）的整數，1 → 0、5 → 1。
  * 只有小於 1 的小數才當成已經是 0～1 的分數。之前把 1 當成 0～1 的滿分，瑣碎的事反而變成最重要。
  */
-export function importanceFromLevel(value: unknown): number {
+export function importanceFromLevel(value: unknown, scale?: ImportanceScale): number {
     const level = Number(value);
     if (!Number.isFinite(level)) return 0.5;
+    if (scale === "unit") return clamp01(level);
     if (level >= 1) return clamp01((Math.round(Math.min(level, 5)) - 1) / 4);
     return clamp01(level);
+}
+
+export type ImportanceScale = "unit" | "level";
+
+/**
+ * 一整批的重要度用哪種刻度：有任何小數或 0 就是 0～1（自訂提示詞可能這樣要），
+ * 全是 1 以上的整數才是 1～5。同一批一起判斷，免得 0～1 的 1.0 被當成「1 瑣碎」。
+ */
+export function importanceScaleOf(values: unknown[]): ImportanceScale {
+    const numbers = values.map(Number).filter(Number.isFinite);
+    return numbers.some(n => n === 0 || !Number.isInteger(n) || n < 1) ? "unit" : "level";
 }
 
 /** 從模型輸出裡挖出 JSON（容忍程式碼框、前後多餘文字、結尾多一個逗號）。 */
@@ -358,18 +370,20 @@ export type SummaryItem = {
 
 /**
  * 解析總結模型輸出的 JSON 陣列。整段解析不出來回傳 null（呼叫端整批不入庫）；
- * 個別欄位不合規就修正或略過該條。
+ * 個別欄位不合規就修正或略過該條。陣列是空的才代表「沒有可記的」（回傳 []）；
+ * 陣列裡有東西卻一條都用不了（欄位名不對、抓錯陣列）也算解析失敗，回傳 null，免得那段事件被跳過。
  */
 export function parseSummaryItems(text: string): SummaryItem[] | null {
     const data = extractJson(text, "[");
     if (!Array.isArray(data)) return null;
+    const scale = importanceScaleOf(data.map(raw => raw && typeof raw === "object" ? (raw as Record<string, unknown>).importance : undefined));
     const items: SummaryItem[] = [];
     for (const raw of data) {
         if (!raw || typeof raw !== "object") continue;
         const record = raw as Record<string, unknown>;
         const content = typeof record.content === "string" ? record.content.trim() : "";
         if (!content) continue;
-        const importance = importanceFromLevel(record.importance);
+        const importance = importanceFromLevel(record.importance, scale);
         const category = typeof record.category === "string" && isMemoryCategory(record.category.trim())
             ? record.category.trim() as MemoryCategory
             : undefined;
@@ -386,6 +400,7 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...(correct ? { correct } : {}),
             ...(sameEvent ? { sameEvent } : {}), ...(eventTitle ? { eventTitle } : {}) });
     }
+    if (data.length > 0 && items.length === 0) return null;
     return items;
 }
 

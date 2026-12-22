@@ -5,7 +5,7 @@
 import type { MemoryEntry } from "./memory-types";
 import { filterActiveWorldBooks } from "./worldbook-groups";
 import { DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES } from "./memory-types";
-import { findDuplicate, mergeDuplicateInto, parseSummaryItems, pickRelatedForSummary, type SummaryItem } from "./memory-scoring";
+import { extractJson, findDuplicate, mergeDuplicateInto, parseSummaryItems, pickRelatedForSummary, type SummaryItem } from "./memory-scoring";
 import {
     loadMemoryConfig,
     loadMemoryEntries,
@@ -28,6 +28,7 @@ import { maybeRunDigest } from "./memory-digest";
 import { MEMORY_MOODS, MEMORY_ROOMS } from "./memory-rooms";
 import { addLinks, buildAutoLinks } from "./memory-links";
 import { consolidateRooms } from "./memory-consolidation";
+import { findTopicOverlap } from "./group-topic-share";
 import { SUMMARY_BACKOFF_KEY, clearBackoff, inBackoff, loadBackoff, recordBackoffFailure } from "./memory-backoff";
 import { isBox } from "./memory-boxes";
 import { placeIntoBoxes } from "./memory-box-runner";
@@ -153,13 +154,14 @@ async function summarizeChunk(
     const related = await pickRelatedMemories(characterId, existingLongTerm, eventsText, embeddingApiConfig);
     const relatedText = related.length ? related.map((entry, i) => `[M${i + 1}] ${entry.createdAt.slice(0, 10)}：${entry.content}`).join("\n") : "（沒有）";
     // 自訂提示詞缺的新欄位另外附在後面；預設提示詞什麼都不附
-    const personaWithLore = () => {
-        const lore = memoryWorldBookText(characterId, eventsText);
-        return (context.persona || "（沒有）") + (lore ? `\n\n世界設定：\n${lore}` : "");
-    };
-    // 自訂提示詞沒放 {{persona}} 時，人設摘要（含世界設定）附在補充要求裡
+    let loreCache: string | undefined;
+    const lore = () => (loreCache ??= memoryWorldBookText(characterId, eventsText));
+    const personaWithLore = () => (context.persona || "（沒有）") + (lore() ? `\n\n世界設定：\n${lore()}` : "");
+    // 自訂提示詞沒放 {{persona}} 時，人設摘要與世界設定附在補充要求裡（沒有人設也照樣附世界設定）
     const appendix = buildSummaryAppendix(promptTemplate, relatedText, {
-        persona: /\{\{persona\}\}/i.test(promptTemplate) ? undefined : (context.persona ? personaWithLore() : ""),
+        persona: /\{\{persona\}\}/i.test(promptTemplate)
+            ? undefined
+            : [context.persona?.trim(), lore() ? `世界設定：\n${lore()}` : ""].filter(Boolean).join("\n\n"),
         user: context.user,
     });
     const summaryPrompt = promptTemplate
@@ -194,8 +196,9 @@ async function summarizeChunk(
         return { success: false, error: "記憶總結結果疑似被截斷，已取消入庫，請稍後重試或提高模型輸出上限" };
     }
 
+    // 舊式提示詞（沒要 JSON）回的不是 JSON 陣列時才照舊存成一段；是陣列卻解析不出可用的條目就算失敗
     const items = parseSummaryItems(result.content)
-        ?? (legacyParagraph ? [{ content: result.content.trim(), importance: 0.8, category: undefined, tags: [] as string[] }] : null);
+        ?? (legacyParagraph && !Array.isArray(extractJson(result.content, "[")) ? [{ content: result.content.trim(), importance: 0.8, category: undefined, tags: [] as string[] }] : null);
     if (!items) {
         return { success: false, error: "記憶總結結果無法解析，已取消入庫，請稍後重試" };
     }
@@ -263,6 +266,13 @@ async function summarizeChunk(
         const dupExisting = findDuplicate({ content: item.content, embedding }, existingLongTerm);
         if (dupExisting >= 0) {
             const base = touched.get(existingLongTerm[dupExisting].id) ?? existingLongTerm[dupExisting];
+            touched.set(base.id, mergeDuplicateInto(base, item, Date.parse(now)));
+            continue;
+        }
+        // 跟已經收進來的群聊話題是同一件事（成員自己又整理了一次同一段群聊）：補到那條，不另存
+        const topicDup = findTopicOverlap(item.content, existingLongTerm);
+        if (topicDup >= 0) {
+            const base = touched.get(existingLongTerm[topicDup].id) ?? existingLongTerm[topicDup];
             touched.set(base.id, mergeDuplicateInto(base, item, Date.parse(now)));
             continue;
         }
@@ -355,6 +365,10 @@ export async function runSummarizationPipeline(
     markMemoryBusy(characterId);
     try {
         return await runSummarizationPipelineInner(characterId, characterName, options);
+    } catch (error) {
+        // 中途丟錯也算失敗：記下來，自動整理先冷卻
+        recordBackoffFailure(SUMMARY_BACKOFF_KEY, characterId);
+        throw error;
     } finally {
         unmarkMemoryBusy(characterId);
     }
@@ -435,12 +449,15 @@ async function runSummarizationPipelineInner(
         console.warn("[MemorySummarizer] boxes skipped:", error);
     }
 
-    incrementCoreMemoryCounter(characterId);
-    await maybeRunCoreMemoryPipeline(characterId, characterName);
-    try {
-        await maybeRunDigest(characterId, characterName);
-    } catch (error) {
-        console.warn("[MemorySummarizer] digest skipped:", error);
+    // 這次什麼都沒新增或合併（模型說沒有可記的）：不用觸發核心記憶與消化
+    if (toSave.length || mergedCount) {
+        incrementCoreMemoryCounter(characterId);
+        await maybeRunCoreMemoryPipeline(characterId, characterName);
+        try {
+            await maybeRunDigest(characterId, characterName);
+        } catch (error) {
+            console.warn("[MemorySummarizer] digest skipped:", error);
+        }
     }
 
     console.log(`[MemorySummarizer] Summarized ${allEntries.length} entries in ${chunks.length} batch(es) → ${toSave.length} new, ${mergedCount} merged`);

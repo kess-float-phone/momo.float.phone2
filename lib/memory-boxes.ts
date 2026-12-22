@@ -13,15 +13,27 @@ import { memoryTimeRange } from "./memory-recall-query";
 
 /** 盒裡記憶事情發生的起訖（各自記下的那段時間取最早、最晚），沒有就回傳空字串。 */
 export function boxTimeSpan(members: MemoryEntry[]): string {
-    let start = Infinity;
-    let end = -Infinity;
+    let start = { at: Infinity, text: "" };
+    let end = { at: -Infinity, text: "" };
     for (const member of members) {
         const range = memoryTimeRange(member);
         if (!range) continue;
-        start = Math.min(start, range.start);
-        end = Math.max(end, range.end);
+        // 照原本的寫法帶過來：只寫日期的（搬家來的）維持只寫日期
+        const span = typeof member.metadata?.timeSpan === "string" ? member.metadata.timeSpan : "";
+        const parts = span ? span.split("~").map(part => part.trim()) : [];
+        const startText = parts[0] || new Date(range.start).toISOString();
+        const endText = parts[1] || parts[0] || new Date(range.end).toISOString();
+        if (range.start < start.at) start = { at: range.start, text: startText };
+        if (range.end > end.at) end = { at: range.end, text: endText };
     }
-    return Number.isFinite(start) && Number.isFinite(end) ? `${new Date(start).toISOString()} ~ ${new Date(end).toISOString()}` : "";
+    return start.text && end.text ? `${start.text} ~ ${end.text}` : "";
+}
+
+/** 沒記時間的盒（舊盒、還沒整合過）：用盒裡記憶的時間補上，只補在這份副本上、不寫回。 */
+export function withBoxTimeSpan(box: MemoryEntry, byId: Map<string, MemoryEntry>): MemoryEntry {
+    if (!isBox(box) || typeof box.metadata?.timeSpan === "string") return box;
+    const span = boxTimeSpan(boxMemberIds(box).map(id => byId.get(id)).filter((e): e is MemoryEntry => Boolean(e)));
+    return span ? { ...box, metadata: { ...(box.metadata ?? {}), timeSpan: span } } : box;
 }
 
 export const BOX_INTEGRATE_EVERY = 4;
@@ -220,6 +232,7 @@ export function expandRecalledBoxes(
 ): MemoryEntry[] {
     if (!ranked.some(isBox)) return ranked;
     const byId = new Map(all.map(entry => [entry.id, entry]));
+    ranked = ranked.map(entry => withBoxTimeSpan(entry, byId));
     const picked = new Set(ranked.map(entry => entry.id));
     let used = ranked.reduce((sum, entry) => sum + estimate(entry.content) + 4, 0);
     const out: MemoryEntry[] = [];

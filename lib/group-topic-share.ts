@@ -17,6 +17,15 @@ const TOPIC_DUP_COVERAGE = 0.6;
 const TOPIC_DUP_BEFORE_MS = 86_400_000;
 const TOPIC_DUP_AFTER_MS = 7 * 86_400_000;
 
+/**
+ * 成員自己之後整理同一段群聊時，新記憶跟已經收進來的群聊話題是不是同一件事：
+ * 兩邊大部分字詞重疊就算（回傳那條話題記憶的位置，沒有回傳 -1）。
+ */
+export function findTopicOverlap(content: string, existing: MemoryEntry[]): number {
+    return existing.findIndex(entry => entry.metadata?.origin === TOPIC_MEMORY_ORIGIN
+        && Math.max(coverage(content, entry.content), coverage(entry.content, content)) >= TOPIC_DUP_COVERAGE);
+}
+
 export function topicMemoryContent(box: TopicBox, groupName: string): string {
     return `在群「${groupName}」裡聊過${box.title}：${box.summary}`;
 }
