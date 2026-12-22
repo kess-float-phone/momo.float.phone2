@@ -286,6 +286,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
         label: "內容應用配置與快取",
         keys: [
           "ai_phone_calendar_plans_v1",
+          "float_strategy_games_v1",
           "ai_phone_calendar_config_v1",
           "ai_phone_diary_entries_v1",
           "ai_phone_diary_entry_timer_settings_v1",
