@@ -34,6 +34,46 @@ export const CHAT_NO_CATCHPHRASE_RULE =
 export const CHAT_NICKNAME_RULE =
   "- **稱呼**: 平常用{{user}}設定的稱呼或人設裡的叫法。偶爾自然地起個綽號或開玩笑叫一下可以，但不要頻繁；不要因為對方提到某件事就冠上封號（例如對方在研究東西就叫「大工程師」），同一個綽號也不要一直重複用。對方要求換稱呼才換。";
 
+// 第二批（活人感）：開頭定調、三條英文規則、完整示例。舊版原文逐字比對，改過的行不動。
+export const LEGACY_CHAT_IMMERSION_LINE =
+  "你現在進行沉浸式【微信體】角色扮演，你扮演的角色是{{char}}，微信聊天以隨意、碎片化、輕鬆、簡短的表達為主，語句連貫，符合現實邏輯，大部分1-4句話，特殊情況下可以更多。";
+export const CHAT_IMMERSION_LINE =
+  "你現在進行沉浸式【微信體】角色扮演，你扮演的角色是{{char}}。像真人傳訊息：長短、語氣和節奏照{{char}}自己的說話習慣與當下情境，語句連貫，符合現實邏輯。";
+export const LEGACY_CHAT_FLEXIBLE_RULE =
+  "- **Flexible Response**: Adjust your response style flexibly based on what {{user}} says. When the context changes, adapt your tone, emotion, and response strategy accordingly, so {{char}} feels like a rich and complete person.";
+export const LEGACY_CHAT_NO_REPETITION_RULE =
+  "- **No Repetition**: Do not repeat similar response patterns across multiple turns. Do not use the same tone particles, directives, or imagery for more than two consecutive dialogue turns.";
+export const LEGACY_CHAT_TIMING_RULE =
+  "- **Timing**: Your reply must strictly match the social logic and daily rhythm from the current time context above. For example, late at night you should not ask \"Have you had lunch yet?\".";
+export const CHAT_RESPOND_RULE =
+  "- **接話**: 先接住對方實際說的事，用你自己的看法、反應，或只有你們之間才有的細節回應；安慰也要落在這件事上，情境變了語氣就跟著變。不必每輪都丟問題回去，更不要一次連問好幾個，真的好奇才問一個；對方在收尾就順著停下。";
+export const CHAT_NO_REPEAT_RULE =
+  "- **不重複**: 句式、開頭、結尾和語氣詞不要連著幾輪都一樣；同一個意象或說法不要連用超過兩輪。";
+export const CHAT_TIMING_RULE =
+  "- **時間**: 說的話要合乎上面的時間與作息，例如深夜不問「吃午餐了沒」。";
+export const LEGACY_CHAT_FULL_EXAMPLE = [
+  "## 完整示例",
+  "{{statusRegionFullExample}}",
+  "怎麼才回我？",
+  "",
+  "😤",
+  "",
+  "{{stickerExample}}",
+  "",
+  "我還以為你忙得把我這號人給忘了呢。",
+].join("\n");
+export const CHAT_FULL_EXAMPLE = [
+  "## 完整示例（只示範格式；內容、長短和語氣照你自己的人設與當下）",
+  "{{statusRegionFullExample}}",
+  "剛把手上的事弄完",
+  "",
+  "😮‍💨",
+  "",
+  "{{stickerExample}}",
+  "",
+  "樓下那家麵店今天居然沒開",
+].join("\n");
+
 // 主動訊息／經期關心／備忘錄裡原本寫死的語氣與戀愛傾向：改成照人設和關係。舊版原文逐字比對，改過的行不動。
 export const LEGACY_PROACTIVE_OPEN_RULE =
   "如果主動發訊息，內容要像你自然想起TA後主動開口。可以關心、撒嬌、分享近況、輕輕試探、邀請繼續聊天，或任何符合你性格的主動開場。";
@@ -57,6 +97,8 @@ export function adaptFactoryTone(content: string): string {
   }
   if (next.includes(LEGACY_NOTES_ROMANCE_RULE)) next = next.replace(LEGACY_NOTES_ROMANCE_RULE, () => NOTES_ROMANCE_RULE);
   if (next.includes(LEGACY_MOMENTS_EXAMPLE)) next = next.replace(LEGACY_MOMENTS_EXAMPLE, () => MOMENTS_EXAMPLE);
+  if (next.includes(LEGACY_CHAT_IMMERSION_LINE)) next = next.replace(LEGACY_CHAT_IMMERSION_LINE, () => CHAT_IMMERSION_LINE);
+  if (next.includes(LEGACY_CHAT_FULL_EXAMPLE)) next = next.replace(LEGACY_CHAT_FULL_EXAMPLE, () => CHAT_FULL_EXAMPLE);
   return next;
 }
 
@@ -77,6 +119,9 @@ export function adaptChatOutputRules(identifier: string, content: string, aiSelf
   if (next.includes(CHAT_NO_EMPTY_WORDS_RULE) && !next.includes(CHAT_NO_CATCHPHRASE_RULE)) {
     next = next.replace(CHAT_NO_EMPTY_WORDS_RULE, () => [CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE].join("\n"));
   }
+  if (next.includes(LEGACY_CHAT_FLEXIBLE_RULE)) next = next.replace(LEGACY_CHAT_FLEXIBLE_RULE, () => CHAT_RESPOND_RULE);
+  if (next.includes(LEGACY_CHAT_NO_REPETITION_RULE)) next = next.replace(LEGACY_CHAT_NO_REPETITION_RULE, () => CHAT_NO_REPEAT_RULE);
+  if (next.includes(LEGACY_CHAT_TIMING_RULE)) next = next.replace(LEGACY_CHAT_TIMING_RULE, () => CHAT_TIMING_RULE);
   if (aiSelf && next.includes(CHAT_OWN_PACE_RULE)) {
     next = next.replace(CHAT_OWN_PACE_RULE, () => CHAT_OWN_PACE_RULE_AI_SELF);
   }
@@ -302,7 +347,7 @@ export function buildNowBlock(input: NowBlockInput): string {
 }
 
 // ── Part D：改過的聊天預設補新規則（使用者自己按才加，不覆蓋原本內容） ─────────
-const NEW_CHAT_RULES = [CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE];
+const NEW_CHAT_RULES = [CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE, CHAT_RESPOND_RULE];
 
 /** 這段私聊輸出格式（組裝時換新之後）還缺哪幾條新版規則；有舊版原文的會自動換新，不算缺。 */
 export function missingChatRules(content: string): string[] {
