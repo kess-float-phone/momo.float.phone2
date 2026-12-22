@@ -16,6 +16,7 @@ import {
     moveCharacterToWorld,
 } from "./character-world-storage";
 import { loadMomentsConfig, saveMomentsConfig, loadMomentPosts, loadMomentComments } from "./moments-storage";
+import { setAutoPostEnabledPatch } from "./moments-autopost";
 import { loadMemoryConfig } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
@@ -310,12 +311,10 @@ export function materializeSupportingCharacter(
         if (result.reverseRelationLabel) addCharacterWorldRelation(groupId, targetCharacterId, newChar.id, result.reverseRelationLabel);
     }
 
-    // 自動發朋友圈預設關閉：預置進停用名單（加好友後才會真的進入發帖排程）
-    if (!options.allowAutoPost) {
+    // 自動發朋友圈預設關閉：沒勾就預置進停用名單；勾了就加進自動發帖名單（加好友後才會真的進入發帖排程）
+    {
         const cfg = loadMomentsConfig();
-        if (!cfg.autoPostDisabledCharacterIds.includes(newChar.id)) {
-            saveMomentsConfig({ ...cfg, autoPostDisabledCharacterIds: [...cfg.autoPostDisabledCharacterIds, newChar.id] });
-        }
+        saveMomentsConfig({ ...cfg, ...setAutoPostEnabledPatch(cfg, newChar.id, options.allowAutoPost === true) });
     }
     return newChar;
 }
