@@ -10,9 +10,9 @@ import { MomentPostCard } from "./moment-post-card";
 import { MomentsCompose } from "./moments-compose";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { PageShell } from "@/components/ui/page-shell";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { kvGet, kvSet, registerKvMigration } from "@/lib/kv-db";
-import { onUserComment, MOMENT_PHOTO_GENERATION_FAILED_EVENT } from "@/lib/moments-engine";
+import { onUserComment, MOMENT_PHOTO_GENERATION_FAILED_EVENT, isMomentsPostGenerating, triggerRefreshPost } from "@/lib/moments-engine";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
 
 const COVER_ASSET_KEY = "moments_cover_asset_id";
@@ -337,6 +337,28 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
         }
     };
 
+    // 手動刷新：沒開自動發帖的角色只在這裡生成，每次最多一則（挑最久沒發的）
+    const [refreshing, setRefreshing] = useState(false);
+    useEffect(() => {
+        const done = () => setRefreshing(false);
+        window.addEventListener("moments-immediate-post-done", done);
+        return () => window.removeEventListener("moments-immediate-post-done", done);
+    }, []);
+    const handleRefresh = () => {
+        refreshPosts();
+        if (isMomentsPostGenerating()) {
+            window.dispatchEvent(new CustomEvent("global-notice", { detail: "還在生成，請稍候" }));
+            return;
+        }
+        const picked = triggerRefreshPost();
+        if (picked.length > 0) {
+            setRefreshing(true);
+            window.dispatchEvent(new CustomEvent("global-notice", { detail: "正在生成新動態" }));
+        } else {
+            window.dispatchEvent(new CustomEvent("global-notice", { detail: "暫時沒有新動態" }));
+        }
+    };
+
     const handlePublished = () => {
         setShowCompose(false);
         refreshPosts();
@@ -388,7 +410,18 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
         <PageShell
             title="動態"
             onBack={onCloseApp}
-            rightAction={
+            rightAction={<>
+                <button
+                    onClick={handleRefresh}
+                    className="page-back-btn"
+                    title="刷新"
+                    type="button"
+                    aria-label="刷新"
+                    aria-busy={refreshing}
+                    style={{ width: 44, height: 44 }}
+                >
+                    <RefreshCw size={20} strokeWidth={1.6} className={refreshing ? "animate-spin" : undefined} />
+                </button>
                 <button
                     onClick={() => setShowCompose(true)}
                     className="page-back-btn"
@@ -402,7 +435,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         <path d="M8 6l1-3h6l1 3" />
                     </svg>
                 </button>
-            }
+            </>}
             className={`moments-feed-page ${headerScrolled ? "is-scrolled" : ""} ${activeComposer ? "has-comment-modal" : ""}`}
             bodyRef={scrollRef}
             footer={showCompose ? (
