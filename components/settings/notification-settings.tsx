@@ -4,18 +4,16 @@ import { useEffect, useState } from "react";
 import { BellRing, ChevronRight, MessageSquare, Satellite, Smartphone } from "lucide-react";
 import { Toggle } from "@/components/ui/form";
 import { ChatSoundsSection } from "@/components/chat/global-chat-info-settings";
-import { OfflinePushSettingsPage } from "@/components/chat/user-profile-panel";
 import { loadKeepAlive, saveKeepAlive } from "@/lib/weixin-storage";
 
 type NotificationSettingsProps = {
     onNotice: (msg: string) => void;
-    onOpenPage: (page: "weixin" | "line") => void;
+    onOpenPage: (page: "weixin" | "line" | "push") => void;
 };
 
 /** 設定 → 通知：提示音、離線推送、後台保活與訊息接入集中在這一頁。 */
 export function NotificationSettings({ onNotice, onOpenPage }: NotificationSettingsProps) {
     const [keepAlive, setKeepAlive] = useState(false);
-    const [pushOpen, setPushOpen] = useState(false);
 
     useEffect(() => {
         setKeepAlive(loadKeepAlive());
@@ -40,7 +38,7 @@ export function NotificationSettings({ onNotice, onOpenPage }: NotificationSetti
             <section className="flex flex-col gap-2">
                 <p className="settings-menu-section-title">關掉 App 也能收到</p>
                 <div className="menu-group">
-                    <button type="button" className="menu-item w-full text-left" onClick={() => setPushOpen(true)}>
+                    <button type="button" className="menu-item w-full text-left" onClick={() => onOpenPage("push")}>
                         <Satellite size={20} className="text-[var(--c-icon)]" />
                         <div className="menu-label-group">
                             <span className="menu-label">離線推送與定時訊息</span>
@@ -78,7 +76,6 @@ export function NotificationSettings({ onNotice, onOpenPage }: NotificationSetti
                 </div>
             </section>
 
-            {pushOpen ? <OfflinePushSettingsPage onBack={() => setPushOpen(false)} /> : null}
         </div>
     );
 }

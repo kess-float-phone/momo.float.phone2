@@ -26,6 +26,7 @@ import { AgentComputerSettings } from "./settings/agent-computer-settings";
 import { fetchIsAdmin } from "@/lib/moderation-client";
 import { PageShell } from "./ui/page-shell";
 import { RealWorldApp } from "@/components/real-world/real-world-app";
+import { OfflinePushSettingsPage } from "@/components/chat/user-profile-panel";
 import { CardGrid, FeaturedCard, type CardItem, type FeaturedCardItem } from "./ui/card-grid";
 import { GlassIcon } from "./ui/glass-icon";
 import { FloatBallAppearance } from "./settings/float-ball-appearance";
@@ -56,6 +57,7 @@ type SubPage =
     | "binding"
     | "notification"
     | "realworld"
+    | "push"
     | "identity"
     | "cloud"
     | "weixin"
@@ -392,6 +394,10 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     }, []);
 
     // 現實世界（含時間感知）在設定裡打開，返回回設定首頁；桌面 App 開的是同一頁
+    if (currentPage === "push") {
+        // 整頁顯示：放在設定內層的捲動區裡會被裁掉，點了像沒反應
+        return <OfflinePushSettingsPage onBack={() => setCurrentPage("notification")} />;
+    }
     if (currentPage === "realworld") {
         return <RealWorldApp onClose={() => setCurrentPage("main")} />;
     }
