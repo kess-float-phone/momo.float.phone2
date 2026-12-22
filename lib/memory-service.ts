@@ -7,6 +7,7 @@ import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { generateEmbedding, generateEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
 import { buildRecallQuery, dateHits, entityHits, parseDateRanges } from "./memory-recall-query";
 import { isPinned } from "./memory-rooms";
+import { expandRecalledBoxes, recallPool } from "./memory-boxes";
 
 const RECALL_EMBEDDING_TIMEOUT_MS = 5000;
 import { estimateTokens } from "./token-counter";
@@ -60,7 +61,9 @@ export async function retrieveMemoriesForPrompt(
 ): Promise<MemoryEntry[]> {
     // 便利貼上的事跟核心記憶一起常駐，不占這裡的名額
     const now = Date.now();
-    const longTermEntries = (await loadMemoryEntriesByType(characterId, "long_term")).filter(entry => !isPinned(entry, now));
+    const allLongTerm = (await loadMemoryEntriesByType(characterId, "long_term")).filter(entry => !isPinned(entry, now));
+    // 事件盒：整合過的盒代表整盒參與排序，被想起時再展開盒裡最相關的幾條
+    const longTermEntries = recallPool(allLongTerm);
     if (longTermEntries.length === 0) return [];
 
     const recallQuery = options?.history ? buildRecallQuery(options.history) : null;
@@ -90,7 +93,7 @@ export async function retrieveMemoriesForPrompt(
         }
     }
 
-    return rankLongTermMemories(longTermEntries, {
+    const ranked = rankLongTermMemories(longTermEntries, {
         queryEmbedding,
         queryText: query,
         now: Date.now(),
@@ -105,6 +108,7 @@ export async function retrieveMemoriesForPrompt(
         queryRoutes,
         boosts,
     });
+    return expandRecalledBoxes(ranked, allLongTerm, queryEmbedding ?? queryRoutes?.[0]?.embedding ?? null, config.longTermTokenBudget, estimateTokens);
 }
 
 /**

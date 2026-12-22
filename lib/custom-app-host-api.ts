@@ -2132,6 +2132,7 @@ export async function readCustomAppLongTermMemory(record: Record<string, unknown
   const entries = query
     ? await retrieveMemoriesForPrompt(characterId, query, loadMemoryConfig())
     : (await loadMemoryEntriesByType(characterId, "long_term"))
+      .filter(entry => entry.metadata?.origin !== "box" || entry.content.trim())
       .sort((a, b) => String(b.updatedAt ?? b.createdAt).localeCompare(String(a.updatedAt ?? a.createdAt)))
       .slice(0, limit);
   return {

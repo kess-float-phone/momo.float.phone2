@@ -44,7 +44,8 @@ export async function runCoreMemoryPipeline(
 ): Promise<{ success: boolean; error?: string; rebuiltCount?: number }> {
     const config = loadMemoryConfig();
     const allEntries = await loadMemoryEntries(characterId);
-    const allLongTermEntries = allEntries.filter(entry => entry.type === "long_term");
+    // 事件盒是盒裡記憶的整合，不重複算
+    const allLongTermEntries = allEntries.filter(entry => entry.type === "long_term" && entry.metadata?.origin !== "box");
     const coreEntries = allEntries.filter(entry => entry.type === "core");
 
     if (allLongTermEntries.length === 0) {

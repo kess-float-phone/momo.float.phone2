@@ -29,6 +29,8 @@ import { runSummarizationPipeline } from "@/lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
 import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
 import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
+import { boxMemberIds, isBox } from "@/lib/memory-boxes";
+import { integrateBox } from "@/lib/memory-box-runner";
 import { ASSOCIATION_STYLES, loadAssociationStyle, saveAssociationStyle, type AssociationStyle } from "@/lib/memory-links";
 import { loadRecallStats, FREQUENT_RECALL_DAYS } from "@/lib/memory-dynamics";
 import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "@/lib/settings-storage";
@@ -283,6 +285,7 @@ export function MemoryBankPage({
     const [associationStyle, setAssociationStyle] = useState<AssociationStyle>("story");
     const [stylePickerOpen, setStylePickerOpen] = useState(false);
     const [roomFilter, setRoomFilter] = useState<MemoryRoom | "all">("all");
+    const [integratingBoxId, setIntegratingBoxId] = useState<string | null>(null);
     const [recallDays, setRecallDays] = useState<Record<string, number>>({});
     const [editingPrompt, setEditingPrompt] = useState<string | null>(null);
     const [editingCorePrompt, setEditingCorePrompt] = useState<string | null>(null);
@@ -542,6 +545,18 @@ export function MemoryBankPage({
             }
         } finally {
             setDigesting(false);
+        }
+    };
+
+    const handleIntegrateBox = async (boxId: string) => {
+        if (!selectedCharId || integratingBoxId) return;
+        setIntegratingBoxId(boxId);
+        try {
+            const result = await integrateBox(selectedCharId, selectedChar?.name ?? "", boxId);
+            showNotice(result.success ? "已重新整合這個事件盒" : (result.error || "整合失敗"));
+            if (result.success) loadDetailData(selectedCharId);
+        } finally {
+            setIntegratingBoxId(null);
         }
     };
 
@@ -960,6 +975,8 @@ export function MemoryBankPage({
                                             return <span className="mem-origin-badge is-manual">便利貼 到 {until.getMonth() + 1}/{until.getDate()}</span>;
                                         })()}
                                         {isMemoryCategory(entry.category) && <span className="mem-origin-badge">{memoryCategoryLabel(entry.category)}</span>}
+                                        {isBox(entry) && <span className="mem-origin-badge is-manual">事件盒 · {boxMemberIds(entry).filter(id => longTermEntries.some(item => item.id === id)).length} 條{entry.metadata?.sealed ? "（已封盒）" : ""}</span>}
+                                        {!isBox(entry) && entry.metadata?.boxId && longTermEntries.some(item => item.id === entry.metadata?.boxId) ? <span className="mem-origin-badge">在事件盒裡</span> : null}
                                         {isDigestEntry(entry) && <span className="mem-origin-badge is-manual">心得</span>}
                                         {entry.metadata?.digestedInto || entry.metadata?.digestedAt ? <span className="mem-origin-badge">已消化</span> : null}
                                         {(recallDays[entry.id] ?? 0) >= FREQUENT_RECALL_DAYS && <span className="mem-origin-badge">常想起</span>}
@@ -970,13 +987,36 @@ export function MemoryBankPage({
                                 )}
                             </div>
                             <div className="ts-12 leading-[1.7]">
-                                {expandedId === entry.id
+                                {isBox(entry) && !entry.content.trim()
+                                    ? <span className="text-secondary">還沒整合成一段經過，盒裡滿 4 條時會自動整合</span>
+                                    : expandedId === entry.id
                                     ? entry.content
                                     : entry.content.length > 100
                                         ? entry.content.slice(0, 100) + "..."
                                         : entry.content
                                 }
                             </div>
+                            {isBox(entry) && expandedId === entry.id && (
+                                <div className="mem-box-members" onClick={event => event.stopPropagation()}>
+                                    {boxMemberIds(entry)
+                                        .map(id => longTermEntries.find(item => item.id === id))
+                                        .filter((item): item is MemoryEntry => Boolean(item))
+                                        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+                                        .map(member => (
+                                            <div key={member.id} className="mem-box-member ts-12">
+                                                <span className="ts-11 text-secondary">{member.createdAt.slice(5, 10).replace("-", "/")}</span>
+                                                <span>{member.content}</span>
+                                            </div>
+                                        ))}
+                                    <button
+                                        className="mem-box-integrate-btn ts-13"
+                                        disabled={integratingBoxId !== null}
+                                        onClick={() => handleIntegrateBox(entry.id)}
+                                    >
+                                        {integratingBoxId === entry.id ? "整合中…" : "重新整合"}
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     ))}
                     {visibleEntries.length > entryRenderLimit && (

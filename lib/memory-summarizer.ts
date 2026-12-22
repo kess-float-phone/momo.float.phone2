@@ -26,6 +26,8 @@ import { maybeRunDigest } from "./memory-digest";
 import { MEMORY_MOODS, MEMORY_ROOMS } from "./memory-rooms";
 import { addLinks, buildAutoLinks } from "./memory-links";
 import { consolidateRooms } from "./memory-consolidation";
+import { isBox } from "./memory-boxes";
+import { placeIntoBoxes } from "./memory-box-runner";
 
 /** 使用者手動新增或改過的記憶，自動清理時不刪。 */
 function isUserMemory(entry: MemoryEntry): boolean {
@@ -95,7 +97,7 @@ async function summarizeChunk(
     // Use user-editable prompt template from config, with placeholder substitution
     const promptTemplate = config.summarizationPrompt?.trim() || DEFAULT_SUMMARIZATION_PROMPT;
     // 整理時看得到的背景：人設摘要、對方資料、最相關的約 10 條舊記憶（可糾正）
-    const existingLongTerm = (await loadMemoryEntries(characterId)).filter(entry => entry.type === "long_term");
+    const existingLongTerm = (await loadMemoryEntries(characterId)).filter(entry => entry.type === "long_term" && !isBox(entry));
     const related = /\{\{related\}\}/i.test(promptTemplate) ? pickRelatedMemories(existingLongTerm, eventsText) : [];
     const summaryPrompt = promptTemplate
         .replace(/\{\{persona\}\}/gi, context.persona || "（沒有）")
@@ -336,7 +338,8 @@ export async function runSummarizationPipeline(
     // 長期記憶上限：只算長期記憶，從最舊的自動記憶刪起；核心、常駐認知與手動新增的不受影響。
     const allLongTerm = (await loadMemoryEntries(characterId)).filter(entry => entry.type === "long_term");
     if (allLongTerm.length > config.maxLongTermEntries) {
-        const removable = allLongTerm.filter(entry => !isUserMemory(entry));
+        // 事件盒不刪（它只是把盒裡的記憶串起來）
+        const removable = allLongTerm.filter(entry => !isUserMemory(entry) && !isBox(entry));
         const excess = removable.slice(0, allLongTerm.length - config.maxLongTermEntries);
         await deleteMemoryEntries(excess.map(e => e.id));
     }
@@ -350,6 +353,12 @@ export async function runSummarizationPipeline(
         await consolidateRooms(characterId, alive);
     } catch (error) {
         console.warn("[MemorySummarizer] links/rooms skipped:", error);
+    }
+    // 同一件事的記憶收進事件盒；滿 4 條整合成一段經過
+    try {
+        await placeIntoBoxes(characterId, characterName, toSave);
+    } catch (error) {
+        console.warn("[MemorySummarizer] boxes skipped:", error);
     }
 
     incrementCoreMemoryCounter(characterId);

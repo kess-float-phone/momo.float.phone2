@@ -5698,6 +5698,43 @@
   position: relative;
 }
 
+/* 事件盒：展開後列出盒裡的記憶 */
+.mem-box-members {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--c-text) 12%, transparent);
+}
+
+.mem-box-member {
+  display: flex;
+  gap: 8px;
+  line-height: 1.6;
+  color: var(--c-text);
+}
+
+.mem-box-member > span:first-child {
+  flex-shrink: 0;
+  min-width: 36px;
+}
+
+.mem-box-integrate-btn {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--c-input-border);
+  border-radius: var(--ui-radius);
+  background: var(--c-input);
+  color: var(--c-text-title);
+  font-weight: 600;
+}
+
+.mem-box-integrate-btn:disabled {
+  opacity: 0.55;
+}
+
 .mem-entry-menu-btn {
   border: none;
   background: transparent;
