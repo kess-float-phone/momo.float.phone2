@@ -333,12 +333,18 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
             <>
               <div className="rw-preview">
                 {userWeather
-                  ? `${settings.user.virtualName || userWeather.resolvedName}：${userWeather.text} ${userWeather.tempC}°C，體感 ${userWeather.feelsC}°C，今天 ${userWeather.minC}–${userWeather.maxC}°C，降雨機率 ${userWeather.rainChance}%`
+                  ? `${settings.user.virtualName || userWeather.resolvedName}：${userWeather.text} ${userWeather.tempC}°C，體感 ${userWeather.feelsC}°C，今天 ${userWeather.minC}–${userWeather.maxC}°C，降雨機率 ${userWeather.rainChance}%${userWeather.source === "cwa" ? "（氣象署）" : ""}`
                   : "目前還沒有天氣資料"}
               </div>
               <div className="rw-row">
                 <button type="button" className="rw-btn" disabled={busy} onClick={() => void handleRefresh()}>{busy ? "更新中…" : "立即更新"}</button>
                 <span className="rw-hint">{refreshMsg}</span>
+              </div>
+              <div className="rw-field rw-cwa-field">
+                <span className="rw-label">氣象署授權碼（選填）</span>
+                <input className="rw-input" value={settings.cwaAuthCode ?? ""} placeholder="CWA-…" autoComplete="off" spellCheck={false}
+                  onChange={e => update(s => ({ ...s, cwaAuthCode: e.target.value.trim() }))} />
+                <p className="rw-hint">填了之後，台灣縣市的天氣改用中央氣象署預報；到氣象資料開放平臺免費申請</p>
               </div>
             </>
           )}

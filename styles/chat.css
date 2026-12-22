@@ -7813,6 +7813,10 @@ html.chat-active {
 
 /* 頂部狀態：與「對方正在輸入」同一個位置，沒在輸入時才顯示 */
 .chat-presence { animation: none; }
+/* 頂部在線狀態不是「正在輸入」：有些美化包會在 .chat-typing-indicator 前面補「輸入中」並把原字縮成 0，
+   在線狀態沿用它的排版，但不要那三個字、要看得到自己的標籤。選擇器刻意加重，蓋過美化包的 !important。 */
+html:root .chat-room-wrapper .page-header .chat-typing-indicator.chat-presence.chat-presence.chat-presence::before { content: none !important; display: none !important; }
+html:root .chat-room-wrapper .page-header .chat-typing-indicator.chat-presence.chat-presence.chat-presence { font-size: calc(11px*var(--app-text-scale,1)) !important; align-items: center !important; }
 .chat-presence-dot { width: 6px; height: 6px; border-radius: 50%; margin-right: 3px; background: var(--c-icon); flex: 0 0 auto; }
 .chat-presence[data-status="online"] .chat-presence-dot, .chat-now-status[data-status="online"] .chat-now-dot { background: #34c759; }
 .chat-presence[data-status="busy"] .chat-presence-dot, .chat-now-status[data-status="busy"] .chat-now-dot { background: #ff9f0a; }

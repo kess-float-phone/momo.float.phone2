@@ -633,7 +633,7 @@ const BUILTIN_WEB_SEARCH: RestToolConfig = {
 const BUILTIN_WEATHER: RestToolConfig = {
     id: "builtin_weather",
     name: "天氣查詢",
-    description: "查詢指定城市的即時天氣資訊",
+    description: "查詢指定城市的即時天氣資訊（沒填 WeatherAPI Key 時用內建天氣，免 Key）",
     endpoint: "https://api.weatherapi.com/v1/current.json",
     method: "GET",
     parameterSchema: JSON.stringify({
