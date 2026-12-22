@@ -2010,6 +2010,7 @@ export function MemoryBankPage({
                                 key={character.id}
                                 className="ui-chip"
                                 {...(pickedCharId === character.id ? { "data-selected": "" } : {})}
+                                aria-pressed={pickedCharId === character.id}
                                 onClick={() => setPickedCharId(pickedCharId === character.id ? null : character.id)}
                             >
                                 {character.name}
@@ -2025,6 +2026,7 @@ export function MemoryBankPage({
                         <button
                             className="ui-chip ui-chip-lg"
                             {...(pickedCharId ? { "data-selected": "" } : {})}
+                            disabled={!pickedCharId}
                             onClick={() => pickedCharId && handleSelectChar(loadCharacters().find(c => c.id === pickedCharId)!)}
                         >
                             檢視TA的記憶

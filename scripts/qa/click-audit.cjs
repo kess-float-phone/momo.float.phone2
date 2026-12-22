@@ -117,7 +117,7 @@ async function fingerprint(p) {
       .map(el => `${el.getAttribute("aria-checked")}${el.getAttribute("aria-pressed")}${el.getAttribute("aria-selected")}${el.getAttribute("aria-expanded")}${el.getAttribute("aria-busy")}${el.value ?? ""}${el.checked ?? ""}${el.open ?? ""}`).join(",");
     // 只換樣式的分頁／圓點（class、data-active）也算有反應；行內樣式不算，會被動畫、拖曳位置干擾
     const looks = [...document.querySelectorAll("button,[role=tab],[role=button],a[href]")]
-      .map(el => `${el.getAttribute("class") ?? ""}${el.getAttribute("data-active") ?? ""}${el.disabled ? "D" : ""}${[...el.querySelectorAll("svg")].map(s => s.getAttribute("class") ?? "").join("")}`).join(",");
+      .map(el => `${el.getAttribute("class") ?? ""}${el.getAttribute("data-active") ?? ""}${el.getAttribute("data-selected") ?? "-"}${el.disabled ? "D" : ""}${[...el.querySelectorAll("svg")].map(s => s.getAttribute("class") ?? "").join("")}`).join(",");
     const layers = document.querySelectorAll(".page-shell,[role=dialog],.modal-overlay,[data-ui=modal]").length;
     const titles = [...document.querySelectorAll(".page-title")].filter(el => el.getBoundingClientRect().width > 0).map(el => el.textContent?.trim()).join("|");
     return { text, states, looks, layers, titles, url: location.href };
