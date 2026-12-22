@@ -425,7 +425,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
       )}
 
       <div className="cp-music-body">
-        {!loaded && <div className="cp-music-status">Syncing library...</div>}
+        {!loaded && <div className="cp-music-status">同步中…</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-music-status cp-empty-copy">

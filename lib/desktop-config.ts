@@ -178,3 +178,12 @@ const LEGACY_SIMPLIFIED_LABELS: Record<string, string> = {
 export function migrateDesktopLabel(label: string): string {
   return LEGACY_SIMPLIFIED_LABELS[label] ?? label;
 }
+
+/** 名字不好懂的 App：打開時在標題旁顯示的一句白話說明（名字不改）。 */
+export const APP_PLAIN_DESCRIPTIONS: Partial<Record<IconId, string>> = {
+  interview_magazine: "角色專訪雜誌，你提問、他受訪",
+  dwelling: "他住的地方，看他怎麼佈置房間",
+  worldbuilder: "自己動手搭 3D 場景",
+  vnmode: "把劇情變成有立繪的視覺小說",
+  mixology: "用材料調出一套劇情玩法，和角色開一局",
+};

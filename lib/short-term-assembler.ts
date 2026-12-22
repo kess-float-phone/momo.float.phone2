@@ -53,7 +53,7 @@ function formatPhotoDirectiveForPrompt(msg: ChatMessage): string {
 
 export type NativeTimelineEntry = {
     id: string;
-    sourceApp: "chat" | "moments" | "story" | "vn" | "map" | "game" | "diary" | "xiaohongshu" | "interview_magazine" | "cocreate" | "checkphone" | "custom_app" | "threads" | "music" | "dwelling";
+    sourceApp: "chat" | "moments" | "story" | "vn" | "map" | "game" | "diary" | "xiaohongshu" | "interview_magazine" | "cocreate" | "checkphone" | "custom_app" | "threads" | "music" | "dwelling" | "hotnews";
     sourceDetail?: "direct" | "group" | "system" | "story" | "chat_offline" | "game" | "diary_entry" | "notewall" | "xiaohongshu" | "black_market_theater" | "interview_issue" | "interview_shared_issue" | "cocreate_project" | "checkphone" | "custom_app_event"; // chat sub-type: 1:1 vs group chat vs system note
     authorType?: "user" | "character" | "npc"; // who authored this entry
     postAuthorType?: "user" | "character"; // for moments: who owns the parent post
@@ -974,6 +974,20 @@ export function buildWbCrossAppContext(timeline: NativeTimelineEntry[], appId: s
 export const SUMMARIZED_RAW_TAIL = 30;
 
 /**
+ * 幾個角色都整理到的時間點（取最早的）。群聊時同一則訊息要每個成員都整理過才能不送；
+ * 有任何一個成員還沒整理過就回傳 null（全部照送）。
+ */
+export function summarizedMark(characterIds: string[]): string | null {
+    let mark: string | null = null;
+    for (const id of new Set(characterIds)) {
+        const own = getLastSummarizedTimestamp(id);
+        if (!own) return null;
+        if (mark === null || own < mark) mark = own;
+    }
+    return mark;
+}
+
+/**
  * 依時間排好的短期素材中，哪些不用再送（已整理進長期記憶）。
  * 只跳過「總結真的讀得到」的素材（isSummarizable）：來源被關掉、跨 App 動態、不在時間線裡的對話都照送。
  * 保留最近 SUMMARIZED_RAW_TAIL 則對話（沒有對話時保留最近幾筆可整理素材）銜接。
@@ -981,12 +995,12 @@ export const SUMMARIZED_RAW_TAIL = 30;
 export function summarizedRawSkip<T extends { timestamp: string; kind?: string }>(
     pool: T[],
     memConfig: Pick<MemoryConfig, "skipSummarizedRaw">,
-    characterId: string,
+    characterIds: string | string[],
     isSummarizable: (item: T) => boolean,
 ): Set<number> {
     const skip = new Set<number>();
     if (memConfig.skipSummarizedRaw === false) return skip;
-    const mark = getLastSummarizedTimestamp(characterId);
+    const mark = summarizedMark(Array.isArray(characterIds) ? characterIds : [characterIds]);
     if (!mark) return skip;
     const eligible = pool.map((item, i) => ({ item, i })).filter(({ item }) => isSummarizable(item));
     const conversation = eligible.filter(({ item }) => item.kind === "history");
@@ -1020,6 +1034,8 @@ export function prepareShortTermContext(
     /** 其他 App 最近一兩筆事件，只給世界書觸發掃描用。 */
     wbCrossAppContext: string;
     unifiedRecentItems: UnifiedRecentItem[];
+    /** 最近 10 件事（舊到新）：沒有對話的 App 想起記憶時，每件各自查一次。 */
+    recallEvents: string[];
 } {
     const timeAware = resolvePromptTimeAware(options?.timeAware);
     const memConfig = loadMemoryConfig();
@@ -1036,6 +1052,7 @@ export function prepareShortTermContext(
             threads: isShortTermSourceAllowed(allowedRules, "threads"),
             music: isShortTermSourceAllowed(allowedRules, "music"),
             dwelling: isShortTermSourceAllowed(allowedRules, "dwelling"),
+            hotnews: isShortTermSourceAllowed(allowedRules, "hotnews"),
         },
     });
 
@@ -1135,7 +1152,7 @@ export function prepareShortTermContext(
     // 跨 App 時間軸（脆／音樂／棲所）：合為同一區塊，內容照時間序、各行帶來源標籤
     // 一起聽紀錄歸在私聊（總結用），但聊天本身會略過私聊條目，所以放在跨 App 區塊顯示，下方私聊區塊排除它避免重複。
     const isListenTogether = (e: NativeTimelineEntry) => e.id.startsWith("listen_together_");
-    const crossAppEntries = timeline.filter(e => e.sourceApp === "threads" || e.sourceApp === "music" || e.sourceApp === "dwelling" || isListenTogether(e));
+    const crossAppEntries = timeline.filter(e => e.sourceApp === "threads" || e.sourceApp === "music" || e.sourceApp === "dwelling" || e.sourceApp === "hotnews" || isListenTogether(e));
     if (crossAppEntries.length > 0) {
         raw.push({ tag: "recent_cross_app", order: FEATURE_ORDER.cross_app, entries: crossAppEntries });
     }
@@ -1257,7 +1274,8 @@ export function prepareShortTermContext(
     }
 
     const unifiedRecentItems: UnifiedRecentItem[] = [];
-    for (let i = startIdx; i < pool.length; i++) {
+    // 只放留下來的（startIdx 是 live 裡的位置；整理過而跳過的事件不再放回來）
+    for (const i of live.slice(startIdx)) {
         const item = pool[i];
         if (item.kind === "entry") {
             const meta = entryMeta.get(item.entryId);
@@ -1281,7 +1299,7 @@ export function prepareShortTermContext(
         });
     }
 
-    return { recentBlocks, truncatedHistory, wbActivationContext, wbCrossAppContext, unifiedRecentItems };
+    return { recentBlocks, truncatedHistory, wbActivationContext, wbCrossAppContext, unifiedRecentItems, recallEvents: timeline.slice(-10).map(e => e.content) };
 }
 
 function buildNativeTimelineKey(entry: NativeTimelineEntry): string {
@@ -1460,18 +1478,30 @@ export function prepareGroupShortTermContext(
 
     pool.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 
-    let total = pool.reduce((sum, item) => sum + item.tokens, 0);
-    let startIdx = 0;
+    // 整理過的原文不再整段送（跟私聊同一套）：每個成員都整理到的部分只留最近幾則銜接，其餘靠記憶想起。
+    // 群聊本身要「群聊」來源開著才算總結讀得到。
+    const groupSummarizable = allowed.group_chat !== false;
+    const skip = summarizedRawSkip(pool, memConfig, uniqueCharacterIds, item => item.kind === "history"
+        ? groupSummarizable
+        : !["threads", "music", "dwelling"].includes(entryMeta.get(item.entryId)?.sourceApp ?? ""));
+    const live = pool.map((_, i) => i).filter(i => !skip.has(i));
+
+    let total = live.reduce((sum, i) => sum + pool[i].tokens, 0);
+    let liveStart = 0;
     if (budget > 0) {
-        while (total > budget && startIdx < pool.length) {
-            total -= pool[startIdx].tokens;
-            startIdx++;
+        while (total > budget && liveStart < live.length) {
+            total -= pool[live[liveStart]].tokens;
+            liveStart++;
         }
     }
+    const surviving = new Set(live.slice(liveStart));
+    // 後面照舊從 startIdx 往後看，只是跳過沒留下的
+    const startIdx = live.length > liveStart ? live[liveStart] : pool.length;
 
     const survivingMsgIndices = new Set<number>();
     for (let i = startIdx; i < pool.length; i++) {
         const item = pool[i];
+        if (!surviving.has(i)) continue;
         if (item.kind === "history") {
             survivingMsgIndices.add(item.msgIdx);
         }
@@ -1488,6 +1518,7 @@ export function prepareGroupShortTermContext(
     const unifiedRecentItems: UnifiedRecentItem[] = [];
     for (let i = startIdx; i < pool.length; i++) {
         const item = pool[i];
+        if (!surviving.has(i)) continue;
         if (item.kind === "entry") {
             const entry = entryMeta.get(item.entryId);
             if (!entry) continue;

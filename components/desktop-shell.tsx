@@ -68,6 +68,7 @@ import { hydrateDwellingStorage } from "@/lib/dwelling-storage";
 import { hydrateCheckPhoneStorage } from "@/lib/checkphone-storage";
 import {
   DOCK_DEFAULT,
+  APP_PLAIN_DESCRIPTIONS,
   ICONS,
   PAGE_1_DEFAULT,
   PAGE_2_DEFAULT,
@@ -2227,7 +2228,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     const targetUrl = new URL(path, window.location.origin).toString();
     const escapedTargetUrl = JSON.stringify(targetUrl);
     const bootHtml = `<!doctype html>
-<html lang="zh-CN">
+<html lang="zh-TW">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -2254,7 +2255,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
   <div class="wb-initial-center">
     <div class="wb-initial-mark" aria-hidden="true"><span></span></div>
     <div class="wb-initial-copy">
-      <span>World Builder</span>
+      <span>${APP_PLAIN_DESCRIPTIONS.worldbuilder}</span>
       <h1>正在搭建築境</h1>
       <p>場景出現後會自動進入。</p>
     </div>

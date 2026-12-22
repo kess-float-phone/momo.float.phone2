@@ -8,7 +8,8 @@ import { isAiSelfCharacter } from "./real-world/prompt";
 import { localDateString } from "./future-letters";
 import { loadCalendarWeekPlan } from "./calendar-storage";
 import { getWeekStartIso } from "./calendar-utils";
-import { generateTodayCalendarSchedule } from "./calendar-engine";
+import { generateTodayCalendarSchedule, isScheduleDayRefined } from "./calendar-engine";
+import { loadInstalledCustomApps } from "./custom-app-storage";
 
 /** 每角色的開關（預設開，備份） */
 export const AUTO_SCHEDULE_PREFS_KEY = "float_auto_schedule_prefs_v1";
@@ -73,10 +74,14 @@ export async function maybeAutoGenerateSchedules(now: Date = new Date()): Promis
       }
       if (!isAutoScheduleEnabled(id) || !canAutoSchedule(id)) continue;
       done++;
-      const hasToday = (loadCalendarWeekPlan("character", id, weekStart)?.items ?? []).some(item => item.date === today);
+      const todayItems = (loadCalendarWeekPlan("character", id, weekStart)?.items ?? []).filter(item => item.date === today);
+      // 今天沒有日程就生成；只有週大綱（AI 條目）、今天還沒細化過，就照大綱細化；有自己寫的條目（見面約定除外）或已細化就不動
+      const outlineOnly = todayItems.some(item => item.source === "generated")
+        && todayItems.every(item => item.source === "generated" || item.kind === "meetup")
+        && !isScheduleDayRefined(id, today);
       // 先記再生成：失敗不重試，兩個分頁也不會重複
       kvSet(AUTO_SCHEDULE_STATE_KEY, JSON.stringify({ ...readMap<string>(AUTO_SCHEDULE_STATE_KEY), [id]: today }));
-      if (hasToday) continue;
+      if (todayItems.length > 0 && !outlineOnly) continue;
       try {
         await generateTodayCalendarSchedule("character", id);
       } catch (err) {
@@ -85,5 +90,18 @@ export async function maybeAutoGenerateSchedules(now: Date = new Date()): Promis
     }
   } finally {
     running = false;
+  }
+}
+
+/**
+ * 原生與匯入重疊（角色的一天）：使用者匯入的「角色的一天」和日曆內建的每日日程重疊。
+ * 只讀不刪：找到就回傳它的名字，畫面上說明每天的行程已內建、舊 App 可自己移除。
+ */
+export function findImportedCharacterDayApp(): string | null {
+  try {
+    const app = loadInstalledCustomApps().find(a => /角色的一[天日]|角色的每一天/.test(a.manifest?.name ?? ""));
+    return app ? app.manifest.name : null;
+  } catch {
+    return null;
   }
 }

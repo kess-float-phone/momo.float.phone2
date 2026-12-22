@@ -284,7 +284,7 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">Refreshing Telegram</span>
+          <span className="cp-refresh-indicator-text">正在更新 Telegram</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -292,12 +292,12 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
       )}
 
       <div className="cp-telegram-body">
-        {!loaded && <div className="cp-telegram-status">Syncing chats...</div>}
+        {!loaded && <div className="cp-telegram-status">同步中…</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-telegram-status cp-empty-copy">
-            <p>No Telegram content yet</p>
-            <span className="cp-telegram-hint">Refresh to sync channels, groups, and chats.</span>
+            <p>還沒有 Telegram 內容</p>
+            <span className="cp-telegram-hint">重新整理就會產生頻道、群組和聊天。</span>
           </div>
         )}
 

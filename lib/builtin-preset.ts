@@ -28,6 +28,19 @@ export function migrateRecallPlacement<T extends { identifier: string }>(order: 
     return [...rest.slice(0, at), ...moved, ...rest.slice(at)];
 }
 
+/**
+ * 「套用新排列」：自訂過順序的預設，只把行程與想起的記憶搬到聊天紀錄後（內建預設的新順序），其餘條目原地不動。
+ * 回傳 null 表示不適用（缺聊天紀錄或這兩條）；回傳原陣列表示已經是新排列。
+ */
+export function applyRecallPlacement<T extends { identifier: string }>(order: T[]): T[] | null {
+    const moved = MOVED_AFTER_HISTORY.map(id => order.find(entry => entry.identifier === id)).filter((e): e is T => !!e);
+    if (moved.length === 0 || !order.some(entry => entry.identifier === "shortTermMemory")) return null;
+    const rest = order.filter(entry => !MOVED_AFTER_HISTORY.includes(entry.identifier));
+    const at = rest.findIndex(entry => entry.identifier === "shortTermMemory") + 1;
+    const next = [...rest.slice(0, at), ...moved, ...rest.slice(at)];
+    return next.every((entry, i) => entry === order[i]) ? order : next;
+}
+
 export function createBuiltinPreset(): PresetConfig {
     const now = Date.now();
     return {

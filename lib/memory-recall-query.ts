@@ -67,6 +67,24 @@ export function buildRecallQuery(history: HistoryLike[]): RecallQuery | null {
     return { routes, userText: userMessages.map(msg => msg.content.trim()).join("\n") };
 }
 
+/** 事件前面的「[私聊 12/01 10:00]」這類標籤（含時間），查詢時拿掉，免得被當成提到的日期。 */
+function stripEventLabel(text: string): string {
+    return text.split("\n").map(line => line.replace(/^\s*\[[^\]\n]{0,60}\]\s*/, "")).join("\n").trim();
+}
+
+const MAX_EVENTS = 6;
+
+/**
+ * 沒有對話的 App（日記、朋友圈、查手機、雲端回覆以外的生成）：最近幾件事各自查一次。
+ * events 是依時間排好的事件文字（舊到新），取最後 6 件，長的拆段，最多 10 路。
+ */
+export function buildEventRecallQuery(events: string[]): RecallQuery | null {
+    const cleaned = events.map(stripEventLabel).filter(Boolean).slice(-MAX_EVENTS);
+    const routes = cleaned.flatMap(text => splitSegments(text)).slice(-MAX_ROUTES).map(text => ({ text, weight: 1 }));
+    if (routes.length === 0) return null;
+    return { routes, userText: cleaned.join("\n") };
+}
+
 // ── 實體 ───────────────────────────────────────────────
 
 /** 使用者文字裡出現了哪條記憶的標籤（兩個字以上、不是太常見的標籤）。回傳 記憶 id → 命中幾個。 */
@@ -151,9 +169,12 @@ export function parseDateRanges(text: string, now: number): DateRange[] {
         const year = yearOf(m[1], month);
         return { start: dayStart(year, month, 1), end: dayStart(month === 12 ? year + 1 : year, month === 12 ? 1 : month + 1, 1) };
     });
-    take(/(\d{1,2})\/(\d{1,2})(?!\d)/g, m => {
+    // 12/15 這種寫法；前後接數字、小數點或斜線的不算（2024/1/2、0.5/1、1/2/3）。
+    // 像分數的（1/2、2/3、3/4：前面比後面小、後面不超過 10）要後面接「號／日／那天」之類才算日期。
+    take(/(?<![\d./])(\d{1,2})\/(\d{1,2})(?![\d./])(號|日|那天|當天|那晚|晚上|早上|中午|下午|上午)?/g, m => {
         const month = Number(m[1]); const day = Number(m[2]);
         if (!(month >= 1 && month <= 12 && day >= 1 && day <= 31)) return null;
+        if (month < day && day <= 10 && !m[3]) return null;
         const start = dayStart(yearOf(undefined, month), month, day);
         return { start: start - DAY, end: start + 2 * DAY };
     });

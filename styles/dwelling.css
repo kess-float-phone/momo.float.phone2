@@ -76,6 +76,17 @@
   margin-top: 2px;
 }
 
+.dwelling-header h1 .dw-title-desc {
+  display: block;
+  font-size: calc(11px*var(--app-text-scale,1));
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-indent: 0;
+  color: var(--dw-faint);
+  margin-top: 4px;
+  white-space: normal;
+}
+
 /* ── Character picker ── */
 .dwelling-char-picker {
   display: flex;

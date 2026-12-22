@@ -234,7 +234,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
       )}
 
       <div className="cp-reading-body">
-        {!loaded && <div className="cp-reading-status">Syncing shelf...</div>}
+        {!loaded && <div className="cp-reading-status">同步中…</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-reading-status cp-empty-copy">

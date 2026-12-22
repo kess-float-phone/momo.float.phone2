@@ -44,6 +44,7 @@ export type MemoryConfig = {
     autoSummarizeEnabled: boolean;          // whether auto-summarization runs after N events
     autoBuildCoreEnabled: boolean;          // whether core memories rebuild after long-term summarization
     vectorRecallEnabled: boolean;           // whether vector embedding recall is used for memory retrieval
+    /** 近況最多幾條（只算近況，實際不超過 200）；超過的最淡的沉下去，不刪記憶 */
     maxLongTermEntries: number;
     summarizationEventInterval: number;     // trigger summarization every N events
     coreSummarizationInterval: number;      // trigger core-memory rebuild every N new long-term memories
@@ -77,6 +78,8 @@ export type MemoryConfig = {
         threads?: boolean;
         music?: boolean;
         dwelling?: boolean;
+        /** 熱點日報：點開的新聞（預設開） */
+        hotnews?: boolean;
     };
 };
 

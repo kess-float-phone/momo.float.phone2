@@ -226,11 +226,11 @@ async function resolveAssemblerInput(
         try {
             const coreResultsPromise = retrieveCoreMemoriesForPrompt(characterId, memConfig);
             // Use native timeline as retrieval context (same cross-app data as short-term memory)
-            const { wbActivationContext: recentCtx } = prepareShortTermContext(characterId, "moments");
+            const { wbActivationContext: recentCtx, recallEvents } = prepareShortTermContext(characterId, "moments");
             const [coreResults, results] = await Promise.all([
                 coreResultsPromise,
                 recentCtx.trim()
-                    ? retrieveMemoriesForPrompt(characterId, recentCtx, memConfig)
+                    ? retrieveMemoriesForPrompt(characterId, recentCtx, memConfig, { events: recallEvents })
                     : Promise.resolve([]),
             ]);
                 coreMemories = formatCoreMemories(coreResults);
