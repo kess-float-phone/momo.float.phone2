@@ -57,6 +57,8 @@ export type MemoryConfig = {
     vnSummaryPrompt: string;                // user-editable prompt for VN chapter summarization
     /** 認知消化：每週把一個月前的零碎記憶消化成幾條心得（沒設定＝開） */
     digestEnabled?: boolean;
+    /** 長期記憶整理過的原文不再整段送，只留最近幾則銜接（沒設定＝開） */
+    skipSummarizedRaw?: boolean;
     shortTermAllowedSources?: {
         chat?: boolean;
         group_chat?: boolean;

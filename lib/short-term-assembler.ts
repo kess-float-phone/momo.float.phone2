@@ -8,7 +8,7 @@ import { buildGroupAdminBracketText } from "./group-admin";
 import { loadMomentPosts, loadMomentComments } from "./moments-storage";
 import { loadCharacters } from "./character-storage";
 import { resolveUserIdentity } from "./settings-storage";
-import { loadMemoryConfig } from "./memory-storage";
+import { getLastSummarizedTimestamp, loadMemoryConfig } from "./memory-storage";
 import { isShortTermSourceAllowed, type MemoryConfig } from "./memory-types";
 import { loadCrossAppItems, type CrossAppSource } from "./cross-app-timeline";
 import { estimateTokens } from "./token-counter";
@@ -956,6 +956,19 @@ export function buildWbCrossAppContext(timeline: NativeTimelineEntry[], appId: s
         .join("\n");
 }
 
+/** 整理過的原文保留最近幾則，讓對話接得上。 */
+export const SUMMARIZED_RAW_TAIL = 30;
+
+/** 依時間排好的短期素材中，從第幾筆開始送（之前的都已整理進長期記憶）。 */
+export function summarizedRawCutoff(pool: Array<{ timestamp: string }>, memConfig: Pick<MemoryConfig, "skipSummarizedRaw">, characterId: string): number {
+    if (memConfig.skipSummarizedRaw === false) return 0;
+    const mark = getLastSummarizedTimestamp(characterId);
+    if (!mark) return 0;
+    let summarized = 0;
+    while (summarized < pool.length && pool[summarized].timestamp <= mark) summarized++;
+    return Math.max(0, Math.min(summarized, pool.length - SUMMARIZED_RAW_TAIL));
+}
+
 export function prepareShortTermContext(
     characterId: string,
     appId: string,
@@ -1160,9 +1173,12 @@ export function prepareShortTermContext(
 
     pool.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 
+    // 整理過的原文不再整段送：長期記憶已整理到的部分只留最近幾則銜接，其餘靠記憶想起
+    const skipBefore = summarizedRawCutoff(pool, memConfig, characterId);
+
     // Truncate from oldest until within budget
-    let total = pool.reduce((sum, p) => sum + p.tokens, 0);
-    let startIdx = 0;
+    let total = pool.slice(skipBefore).reduce((sum, p) => sum + p.tokens, 0);
+    let startIdx = skipBefore;
     if (budget > 0) {
         while (total > budget && startIdx < pool.length) {
             total -= pool[startIdx].tokens;
