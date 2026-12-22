@@ -12,6 +12,7 @@ import { loadMemoryConfig } from "./memory-storage";
 import { isShortTermSourceAllowed, type MemoryConfig } from "./memory-types";
 import { loadCrossAppItems, type CrossAppSource } from "./cross-app-timeline";
 import { estimateTokens } from "./token-counter";
+import { rememberActivationItems } from "./worldbook-scenes";
 import { loadStoryProjectionEntries } from "./story-storage";
 import { buildTwoLevelMomentThreads } from "./moments-comment-threading";
 import { loadVnProjectionEntries } from "./vn-storage";
@@ -1001,6 +1002,7 @@ export function prepareShortTermContext(
 
     // Activation context: full timeline for keyword matching (not truncated)
     const wbActivationContext = timeline.slice(-10).map(e => e.content).join("\n");
+    rememberActivationItems(wbActivationContext, timeline.slice(-10).map(e => e.content));
     const wbCrossAppContext = buildWbCrossAppContext(timeline, appId);
     const budget = memConfig.shortTermTokenBudget;
     const currentTag = getFeatureTag(appId);
@@ -1280,6 +1282,7 @@ export function prepareGroupShortTermContext(
         ...history.filter(msg => msg.mediaType !== "tool_notice").map(msg => ({ timestamp: msg.createdAt, content: msg.content })),
     ].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
     const wbActivationContext = activationPool.slice(-10).map(item => item.content).join("\n");
+    rememberActivationItems(wbActivationContext, activationPool.slice(-10).map(item => item.content));
     const wbCrossAppContext = buildWbCrossAppContext(timeline, "group_chat");
 
     const budget = memConfig.shortTermTokenBudget;

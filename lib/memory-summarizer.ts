@@ -16,7 +16,9 @@ import {
     setLastSummarizedTimestamp,
     incrementCoreMemoryCounter,
 } from "./memory-storage";
-import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "./settings-storage";
+import { loadBindingConfig, loadWorldBooks, resolveAuxiliaryApiConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
+import { isWorldBookEntryActivated } from "./llm-prompt-assembler";
+import { entryInScenes } from "./worldbook-scenes";
 import { loadCharacters } from "./character-storage";
 import { loadNativeTimeline, formatTimelineForSummarization, filterTimelineByAllowedSources, type NativeTimelineEntry } from "./short-term-assembler";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
@@ -55,6 +57,18 @@ function buildSummaryContext(characterId: string): SummaryContext {
             .map(text => (text ?? "").trim()).filter(Boolean).join("\n")
         : "";
     return { persona: persona.slice(0, PERSONA_MAX_CHARS), user: user.slice(0, USER_MAX_CHARS) };
+}
+
+/** 勾了「記憶與整理」的世界書條目（角色私聊綁的書；常駐的或這批事件提到關鍵字的），最多 1500 字。 */
+function memoryWorldBookText(characterId: string, eventsText: string): string {
+    const ids = resolveBinding(loadBindingConfig(), characterId, "chat").worldBookIds ?? [];
+    if (ids.length === 0) return "";
+    const books = loadWorldBooks().filter(book => ids.includes(book.id));
+    const recent = eventsText.slice(-4000);
+    const entries = books.flatMap(book => book.entries ?? [])
+        .filter(entry => !entry.disable && entryInScenes(entry, ["memory"]) && isWorldBookEntryActivated(entry, recent))
+        .sort((a, b) => (a.insertion_order ?? 50) - (b.insertion_order ?? 50));
+    return entries.map(entry => entry.content.trim()).filter(Boolean).join("\n").slice(0, 1500);
 }
 
 /** 跟這批事件最相關的約 10 條舊記憶：事件裡提到的詞（人名、地名、物品）命中的先，不夠再補最近重要的。 */
@@ -100,7 +114,10 @@ async function summarizeChunk(
     const existingLongTerm = (await loadMemoryEntries(characterId)).filter(entry => entry.type === "long_term" && !isBox(entry));
     const related = /\{\{related\}\}/i.test(promptTemplate) ? pickRelatedMemories(existingLongTerm, eventsText) : [];
     const summaryPrompt = promptTemplate
-        .replace(/\{\{persona\}\}/gi, context.persona || "（沒有）")
+        .replace(/\{\{persona\}\}/gi, () => {
+            const lore = memoryWorldBookText(characterId, eventsText);
+            return (context.persona || "（沒有）") + (lore ? `\n\n世界設定：\n${lore}` : "");
+        })
         .replace(/\{\{user\}\}/gi, context.user || "（沒有）")
         .replace(/\{\{related\}\}/gi, related.length ? related.map((entry, i) => `[M${i + 1}] ${entry.createdAt.slice(0, 10)}：${entry.content}`).join("\n") : "（沒有）")
         .replace(/\{\{char\}\}/gi, characterName)

@@ -5698,6 +5698,29 @@
   position: relative;
 }
 
+/* 世界書條目：用在哪些場合 */
+.worldbook-scene-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.worldbook-scene-chip {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1px solid var(--c-input-border);
+  border-radius: var(--ui-radius);
+  background: var(--c-input);
+  color: var(--c-text);
+}
+
+.worldbook-scene-chip.is-on {
+  border-color: var(--c-icon-active);
+  background: color-mix(in srgb, var(--c-icon-active) 14%, var(--c-input));
+  color: var(--c-text-title);
+  font-weight: 600;
+}
+
 /* 事件盒：展開後列出盒裡的記憶 */
 .mem-box-members {
   display: flex;
