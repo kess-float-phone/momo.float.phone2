@@ -28,6 +28,8 @@ export class MacroEngine {
     timedWakeIntent: string = "";
     periodCareContext: string = "";
     timeContext: string = "";
+    /** 組裝用的現在（毫秒）；排程晚點送出的訊息傳送出時刻。不給就用真實時間 */
+    nowMs?: number;
     /** 時間感知關掉時，{{timeContext}} 與角色時間類巨集一律空白 */
     timeAware: boolean = true;
     systemTimeZone: string = "";
@@ -104,6 +106,10 @@ export class MacroEngine {
         this.userName = userName;
     }
 
+    private currentDate(): Date {
+        return typeof this.nowMs === "number" && Number.isFinite(this.nowMs) ? new Date(this.nowMs) : new Date();
+    }
+
     /** Main entry: iteratively expand all macros (innermost first). */
     expand(text: string): string {
         const MAX_ITERATIONS = 50;
@@ -162,7 +168,7 @@ export class MacroEngine {
         if (body === "timedWakeIntent") return this.timedWakeIntent || "\x00TRIM\x00";
         if (body === "periodCareContext") return this.periodCareContext || "\x00TRIM\x00";
         if (!this.timeAware && (body === "timeContext" || body === "characterTime" || body === "characterWeekday")) return "\x00TRIM\x00";
-        if (body === "timeContext") return this.timeContext || buildCharacterTimeContext().timeContext;
+        if (body === "timeContext") return this.timeContext || buildCharacterTimeContext(undefined, this.currentDate()).timeContext;
         if (body === "systemTimeZone") return this.systemTimeZone || getSystemTimeZone();
         if (body === "characterTime") return this.characterTime || "\x00TRIM\x00";
         if (body === "characterTimeZone") return this.characterTimeZone || "\x00TRIM\x00";
@@ -251,13 +257,13 @@ export class MacroEngine {
 
         // time — shortcut for current datetime like "2026年3月2日15:40"
         if (body === "time") {
-            const now = new Date();
+            const now = this.currentDate();
             return `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
         }
 
         if (body === "weekday") {
             const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
-            return weekdays[new Date().getDay()];
+            return weekdays[this.currentDate().getDay()];
         }
 
         // uuid
@@ -329,10 +335,10 @@ export class MacroEngine {
         // timestamp:FORMAT
         if (body.startsWith("timestamp:")) {
             const format = body.substring(10).trim();
-            return formatTimestamp(format);
+            return formatTimestamp(format, this.currentDate());
         }
         if (body === "timestamp") {
-            return new Date().toISOString();
+            return this.currentDate().toISOString();
         }
 
         // Unrecognized macro — leave as-is (return with braces so it doesn't loop)
@@ -347,8 +353,7 @@ export function postProcessTrim(text: string): string {
 }
 
 /** Simple timestamp formatter. Supports common tokens: YYYY, MM, DD, HH, mm, ss, etc. */
-function formatTimestamp(format: string): string {
-    const now = new Date();
+function formatTimestamp(format: string, now: Date = new Date()): string {
     const pad = (n: number, len = 2) => String(n).padStart(len, "0");
 
     return format

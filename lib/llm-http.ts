@@ -3,8 +3,10 @@
 //  - 普通 provider：瀏覽器直連（現狀不變）；
 //  - serverProxy 標記（OpenCode 閘道器）：改發本站 /api/llm-proxy，由服務端轉發，
 //    繞過 opencode.ai 未開放瀏覽器 CORS 的問題。
+//  - Anthropic 原生端點：取樣參數被 400 擋下時拿掉重送一次（見 anthropic-sampling）。
 
 import type { LlmRequestPayload } from "./llm-provider-adapter";
+import { sendWithAnthropicSamplingRetry } from "./anthropic-sampling";
 
 export type FetchLlmPayloadOptions = {
     signal?: AbortSignal;
@@ -14,7 +16,18 @@ export function fetchLlmPayload(
     payload: LlmRequestPayload,
     options: FetchLlmPayloadOptions = {},
 ): Promise<Response> {
-    const bodyText = JSON.stringify(payload.body);
+    if (payload.providerKind === "anthropic") {
+        return sendWithAnthropicSamplingRetry(payload.body, body => sendBody(payload, body, options));
+    }
+    return sendBody(payload, payload.body, options);
+}
+
+function sendBody(
+    payload: LlmRequestPayload,
+    body: Record<string, unknown>,
+    options: FetchLlmPayloadOptions,
+): Promise<Response> {
+    const bodyText = JSON.stringify(body);
     if (payload.serverProxy) {
         return fetch("/api/llm-proxy", {
             method: "POST",

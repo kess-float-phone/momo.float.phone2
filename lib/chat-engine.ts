@@ -81,6 +81,8 @@ import { getActiveAppTags } from "./content-tag-utils";
 import { isNeteaseConfigured, getUserPlaylists, getPlaylistTracks, checkLoginStatus, loadMusicApiConfig } from "./music-service";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
 import { buildRealWorldPromptParts, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { composeRealWorldMessage, insertRealWorldMessage } from "./real-world/chat-hint";
+import { isFuturePromptNow, resolvePromptNow } from "./prompt-now";
 import { buildPersonaAnchor, countRecentApologies } from "./persona-anchor";
 import { buildMoodPromptLine } from "./mood-tracker";
 import { buildGoalsPromptLine } from "./char-goals";
@@ -397,6 +399,16 @@ type ChatPromptBuildOptions = {
     activateAllWorldBooks?: boolean;
     toolsAllowed?: boolean;
     forceEnableTools?: boolean;
+    /**
+     * 組裝用的「現在」（毫秒）。雲端兜底的主動訊息先組好、晚點才送出，傳送出時刻；
+     * 不給就用真實時間。在未來時不帶天氣與一起聽（那是此刻才成立的資訊）。
+     */
+    now?: number;
+    /**
+     * 組好存起來、送出時刻不知道的快照（現實橋規則、螢幕速聊）：所在地、天氣、節假日、一起聽／一起看
+     * 都是組裝當下的資訊，到時候早就不準，不帶。
+     */
+    snapshotForLater?: boolean;
 };
 
 function matchesPromptProfileRef(prompt: { identifier: string; name?: string }, refs: Set<string>): boolean {
@@ -1927,7 +1939,9 @@ export async function buildChatPromptMessages(
         ]
         : history;
 
-    const now = new Date();
+    const now = resolvePromptNow(options?.now);
+    // 排程送出（雲端兜底）時「現在」在未來：天氣、一起聽是此刻的資訊，不帶
+    const futureNow = isFuturePromptNow(options?.now);
     // 本體模式：他是 AI 本人，沒有自己的時區與日程，只用手機時間。
     const aiSelf = !session.isGroup && isAiSelfCharacter(character.id);
     const promptTimeContext = buildCharacterTimeContext(aiSelf ? undefined : character.timeZone, now);
@@ -1984,7 +1998,7 @@ export async function buildChatPromptMessages(
             // 已經收進他自己記憶的話題走一般想起，這裡不重複帶
             .map(item => ({ groupName: item.groupName || "群聊", boxes: (allGroupTopics[item.id]?.boxes ?? []).filter(box => !box.sharedTo?.includes(character.id)) })),
         historyForPrompt.slice(-8).map(msg => msg.content ?? "").join("\n"),
-        Date.now(),
+        now.getTime(),
     );
     const longTermMemories = [memResults ? formatLongTermMemories(memResults) : "", groupTopicText].filter(Boolean).join("\n");
     const coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
@@ -1999,7 +2013,11 @@ export async function buildChatPromptMessages(
         hint: buildChatPluginPromptFragments(session.id),
     });
     const pluginPromptHint = pluginPrompt.hint?.trim() ? `\n\n### 擴充套件外掛\n${pluginPrompt.hint.trim()}\n` : "";
-    let realWorldHint = "";
+    // 現實世界（世界觀、本體、語氣範本、一起聽、用語、角色語言）：組裝後由這裡獨立放一則系統訊息，
+    // 不再夾在 {{customAppRichMediaDirectives}} 裡，線下、語音、視訊與沒放巨集的自訂預設也都有
+    const realWorldLines: string[] = [];
+    const realWorldBlocks: string[] = [];
+    const customAppTask = Boolean(promptProfile) || resolvedAppId.startsWith("custom_app:");
     // 此刻段要併進的現實資訊（所在地、天氣、節假日）
     let nowRealityLines: string[] = [];
     if (!session.isGroup) {
@@ -2013,29 +2031,39 @@ export async function buildChatPromptMessages(
                 includeLocation: !options?.noLiveLocation,
                 timeAware: promptTimeAware,
                 hasNowBlock,
+                now: now.getTime(),
             });
-            const stableLines = hasNowBlock ? parts.stable : [...parts.stable, ...parts.live];
-            if (hasNowBlock) nowRealityLines = parts.live;
-            if (stableLines.length) realWorldHint = `\n\n### 現實世界\n${stableLines.map(l => `- ${l}`).join("\n")}\n`;
+            // 自訂 App 任務、送出時刻未知的快照：只帶不常變的設定行，所在地、天氣、節假日不帶
+            const live = customAppTask || options?.snapshotForLater ? [] : parts.live;
+            realWorldLines.push(...(hasNowBlock ? parts.stable : [...parts.stable, ...live]));
+            if (hasNowBlock) nowRealityLines = live;
         } catch { /* 現實世界段落失敗不影響回覆 */ }
+        // 自訂 App 任務不帶語氣範本、一起聽、一起看這些聊天用的段落（用語、角色語言是固定設定，照帶）
+        // 排程送出或晚點才送的快照，那時一起聽／一起看早就換了，不帶
+        const sharingNow = !futureNow && !options?.snapshotForLater;
+        if (!customAppTask) {
+            try {
+                realWorldBlocks.push(buildToneSamplesBlock(character.id));
+            } catch { /* 語氣範本失敗不影響回覆 */ }
+            // 即時一起聽：線下是面對面的場景不帶
+            if (sharingNow && !isOfflineMode) {
+                try {
+                    realWorldBlocks.push(buildListenTogetherBlock(session.id));
+                } catch { /* 一起聽段落失敗不影響回覆 */ }
+            }
+            // 一起看：跟原本一樣各模式都帶
+            try {
+                if (sharingNow) realWorldBlocks.push(buildWatchTogetherBlock(session.id));
+            } catch { /* 一起看段落失敗不影響回覆 */ }
+        }
         try {
-            const toneBlock = buildToneSamplesBlock(character.id);
-            if (toneBlock) realWorldHint += `\n\n${toneBlock}\n`;
-        } catch { /* 語氣範本失敗不影響回覆 */ }
-        try {
-            const togetherBlock = buildListenTogetherBlock(session.id);
-            if (togetherBlock) realWorldHint += `\n\n${togetherBlock}\n`;
-        } catch { /* 一起聽段落失敗不影響回覆 */ }
-        try {
-            const watchBlock = buildWatchTogetherBlock(session.id);
-            if (watchBlock) realWorldHint += `\n\n${watchBlock}\n`;
-            const twLine = buildTaiwanPhrasingLine();
-            if (twLine) realWorldHint += `\n\n${twLine}\n`;
-            const langLine = buildCharLanguageLine(character.id);
-            if (langLine) realWorldHint += `\n\n${langLine}\n`;
-        } catch { /* 一起看段落失敗不影響回覆 */ }
+            realWorldBlocks.push(buildTaiwanPhrasingLine());
+            realWorldBlocks.push(buildCharLanguageLine(character.id));
+        } catch { /* 用語段落失敗不影響回覆 */ }
     }
-    const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt() + buildScreenEffectPromptHint() + pluginPromptHint + realWorldHint;
+    const realWorldMessage = composeRealWorldMessage(realWorldLines, realWorldBlocks);
+    // 巨集只留富媒體、特效與外掛指令
+    const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt() + buildScreenEffectPromptHint() + pluginPromptHint;
     // 原生工具路徑不注入文字版工具清單，但查網頁誠實規則仍要進 prompt，
     // 否則模型拿到 ID/暱稱時容易沒搜尋就假裝看過外部帳號。
     const toolsPrompt = !toolsEnabled
@@ -2088,6 +2116,7 @@ export async function buildChatPromptMessages(
         musicOnlineHint,
         timeContext: promptTimeContext,
         promptTimestampOptions,
+        now: now.getTime(),
         skipAiSelfBlock: true,
         enableVision: config.enableImageRecognition,
         timeAware: loadChatAppSettings().timeAware,
@@ -2131,6 +2160,10 @@ export async function buildChatPromptMessages(
             ].join("\n"),
         });
     }
+    // 現實世界：放在「此刻」段前（此刻段下面才推），所有非群聊模式都放；已有就不重複
+    if (!session.isGroup) {
+        insertRealWorldMessage(llmMessages, realWorldMessage, (content): LLMMessage => ({ role: "system", content }));
+    }
     if (!session.isGroup && !isOfflineMode && resolvedAppId === "chat") {
         // 活人感：緊貼最新訊息的「此刻」與上一輪內心；只讀已載入的歷史與本機設定，不增加請求
         try {
@@ -2169,7 +2202,7 @@ export async function buildChatPromptMessages(
             if (goalsLine) llmMessages.push({ role: "system", content: goalsLine });
             const walletLine = aiSelf ? "" : buildWalletPromptLine(character.id);
             if (walletLine) llmMessages.push({ role: "system", content: walletLine });
-            const moodLine = buildMoodPromptLine(character.id);
+            const moodLine = buildMoodPromptLine(character.id, now.getTime());
             if (moodLine) llmMessages.push({ role: "system", content: moodLine });
         } catch { /* 活人感段落失敗不影響回覆 */ }
         // 線上線下互通：帶上最近一次線下的正文片段，切回聊天的第一輪加提示
