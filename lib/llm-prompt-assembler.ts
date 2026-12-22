@@ -871,7 +871,8 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
             }
 
             // Expand macros in prompt content
-            let content = engine.expand(adaptStoryFormatRules(p.identifier, adaptOfflineFormatRules(p.identifier, adaptChatOutputRules(p.identifier, adaptFactoryTone(p.content), isAiSelfCharacter(character.id)), character.id), character.id));
+            const charIsAiSelf = isAiSelfCharacter(character.id);
+            let content = engine.expand(adaptStoryFormatRules(p.identifier, adaptOfflineFormatRules(p.identifier, adaptChatOutputRules(p.identifier, adaptFactoryTone(p.content), charIsAiSelf), character.id, charIsAiSelf), character.id));
             content = postProcessTrim(content).trim();
             if (!content) continue;
 

@@ -94,7 +94,8 @@ import { buildToneSamplesBlock } from "./real-world/tone-samples";
 import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext, dateOnlyTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
-import { buildOfflineBridgeMessages, offlineNoMeeting } from "./chat-offline-bridge";
+import { buildOfflineBridgeMessages, offlineNoMeeting, OFFLINE_NOVEL_MARKER, pickOfflineFocusHint } from "./chat-offline-bridge";
+import { buildRhythmHint } from "./chat-rhythm";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
 import { buildCareLines, buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
@@ -2164,6 +2165,11 @@ export async function buildChatPromptMessages(
     if (!session.isGroup) {
         insertRealWorldMessage(llmMessages, realWorldMessage, (content): LLMMessage => ({ role: "system", content }));
     }
+    // 線下（本體以外）：小說筆法規則在時，每輪隨機給一個描寫切入點；使用者改過線下格式、沒有這段規則就不加
+    if (!session.isGroup && isOfflineMode && !aiSelf
+        && llmMessages.some(m => typeof m.content === "string" && m.content.includes(OFFLINE_NOVEL_MARKER))) {
+        llmMessages.push({ role: "system", content: pickOfflineFocusHint(character.name, userIdentity?.name?.trim() || "對方") });
+    }
     if (!session.isGroup && !isOfflineMode && resolvedAppId === "chat") {
         // 活人感：緊貼最新訊息的「此刻」與上一輪內心；只讀已載入的歷史與本機設定，不增加請求
         try {
@@ -2218,6 +2224,11 @@ export async function buildChatPromptMessages(
                 noMeeting,
             })) llmMessages.push({ role: "system", content: text });
         } catch { /* 線下銜接失敗不影響回覆 */ }
+        // 此刻的節奏：對方這輪的長短、情緒、連發和前幾輪比有明顯變化才帶（本機計算，最多兩點）
+        try {
+            const rhythm = buildRhythmHint(historyForPrompt, character.name);
+            if (rhythm) llmMessages.push({ role: "system", content: rhythm });
+        } catch { /* 節奏提示失敗不影響回覆 */ }
         // 回話前的人設提醒：緊貼最新訊息，從角色卡與關係設定自動摘
         try {
             llmMessages.push({

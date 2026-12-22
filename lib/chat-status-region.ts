@@ -93,7 +93,7 @@ export const NATIVE_STATUS_REGION_COMPOSITION =
 /** 「## 完整示例」裡的狀態值+內心兩行原文 */
 export const NATIVE_STATUS_REGION_FULL_EXAMPLE = [
     "[好感度:72][佔有慾:25][焦慮值:15]",
-    "[內心]等了{{user}}一整晚，回覆這麼冷淡，心裡有點堵得慌。[/內心]",
+    "[內心]看到{{user}}的訊息，先想了一下要怎麼回。[/內心]",
 ].join("\n");
 
 export const DEFAULT_STATUS_REGION_CONFIG: StatusRegionConfig = {

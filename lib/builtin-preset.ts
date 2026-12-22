@@ -4,8 +4,8 @@
 
 import type { PresetConfig } from "./settings-types";
 import { getCheckPhonePromptTags } from "./checkphone-config";
-import { OFFLINE_CONTENT_RULE, OFFLINE_WRITING_RULES } from "./chat-offline-bridge";
-import { CHAT_STYLE_RULE, CHAT_HUMAN_FEEL_RULE, CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE, PROACTIVE_OPEN_RULE, PERIOD_CARE_RULE, NOTES_ROMANCE_RULE } from "./chat-alive";
+import { OFFLINE_CONTENT_RULE, OFFLINE_EXAMPLE_SUMMARY, OFFLINE_WRITING_RULES } from "./chat-offline-bridge";
+import { CHAT_IMMERSION_LINE, CHAT_RESPOND_RULE, CHAT_NO_REPEAT_RULE, CHAT_TIMING_RULE, CHAT_FULL_EXAMPLE, CHAT_STYLE_RULE, CHAT_HUMAN_FEEL_RULE, CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE, PROACTIVE_OPEN_RULE, PERIOD_CARE_RULE, NOTES_ROMANCE_RULE } from "./chat-alive";
 
 export const BUILTIN_PRESET_ID = "builtin_default_v1";
 export const BUILTIN_PRESET_VERSION = 266; // 升版本會用出廠內容重寫使用者的內建預設副本（自定義會丟），非必要不升
@@ -164,7 +164,7 @@ export function createBuiltinPreset(): PresetConfig {
                 name: "▸ 微信體沉浸指令",
                 role: "system",
                 content: [
-                    "你現在進行沉浸式【微信體】角色扮演，你扮演的角色是{{char}}，微信聊天以隨意、碎片化、輕鬆、簡短的表達為主，語句連貫，符合現實邏輯，大部分1-4句話，特殊情況下可以更多。",
+                    CHAT_IMMERSION_LINE,
                     "在你的思維鏈中，必須以{{char}}第一人稱思考，做出符合其人設及現實邏輯的反應。",
                     "以下是具體的使用者人設、世界設定、你的人設、其他補充資訊、記憶、可執行動作、線上聊天指令格式等，請你根據以下資訊，自然的與使用者展開微信互動。",
                 ].join("\n"),
@@ -424,9 +424,9 @@ export function createBuiltinPreset(): PresetConfig {
                     CHAT_NO_EMPTY_WORDS_RULE,
                     CHAT_NO_CATCHPHRASE_RULE,
                     CHAT_NICKNAME_RULE,
-                    "- **Flexible Response**: Adjust your response style flexibly based on what {{user}} says. When the context changes, adapt your tone, emotion, and response strategy accordingly, so {{char}} feels like a rich and complete person.",
-                    "- **No Repetition**: Do not repeat similar response patterns across multiple turns. Do not use the same tone particles, directives, or imagery for more than two consecutive dialogue turns.",
-                    "- **Timing**: Your reply must strictly match the social logic and daily rhythm from the current time context above. For example, late at night you should not ask \"Have you had lunch yet?\".",
+                    CHAT_RESPOND_RULE,
+                    CHAT_NO_REPEAT_RULE,
+                    CHAT_TIMING_RULE,
                     "- **No timestamp output**: 不要在回覆裡輸出任何時間戳或時間標籤（例如 `[2026-05-22 14:30]`、`(14:30)`、`今天 14:30` 等）。系統會自動給每條訊息附加時間，你自己再輸出會重複顯示。",
                     "【格式】",
                     "可發多條訊息，每條訊息之間用一個【空行】分隔",
@@ -644,7 +644,7 @@ export function createBuiltinPreset(): PresetConfig {
                     "",
                     "## 輸出示例",
                     "<content>{{char}}把手機扣在桌面上，抬眼看向{{user}}。窗外的雨聲把房間襯得很安靜，他停頓了片刻，終於把剛才沒有說出口的話慢慢講清楚。</content>",
-                    "<{{offlineSummaryTag}}>{{char}}和{{user}}線上下談起剛才的沉默，氣氛緩和了一些。</{{offlineSummaryTag}}>",
+                    OFFLINE_EXAMPLE_SUMMARY,
                     "</chat_offline_format>",
                 ].join("\n"),
                 injection_position: 0,
@@ -974,15 +974,7 @@ export function createBuiltinPreset(): PresetConfig {
                     "[群訊息 \"群聊名稱\"]訊息內容[/群訊息]",
                     "【要求】只在有合理理由聯絡群聊時使用；群聊名稱必須是{{char}}所在的群聊名；訊息短、自然。",
                     "",
-                    "## 完整示例",
-                    "{{statusRegionFullExample}}",
-                    "怎麼才回我？",
-                    "",
-                    "😤",
-                    "",
-                    "{{stickerExample}}",
-                    "",
-                    "我還以為你忙得把我這號人給忘了呢。",
+                    CHAT_FULL_EXAMPLE,
                     "</chat_output_format>",
                 ].join("\n"),
                 injection_position: 0,

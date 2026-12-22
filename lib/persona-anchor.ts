@@ -92,6 +92,8 @@ export function buildPersonaAnchor(input: { character: Character; userName: stri
         if (meet) lines.push(`見面：${meet}`);
     }
     if (input.conflict) lines.push(CONFLICT_ANCHOR_LINE);
-    lines.push("回到你自己，照你的人設回應。");
+    lines.push(aiSelf
+        ? "回到你自己，照你的人設回應。"
+        : "回到你自己：句式、停頓和反應都是你的，就算遮住名字，熟悉你的人也認得出是你。不必每句都端著，閒聊可以隨口，沒話時應一聲就好。");
     return `【回話前的提醒】\n${lines.join("\n")}`;
 }

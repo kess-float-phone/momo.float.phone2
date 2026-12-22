@@ -24,15 +24,78 @@ export const OFFLINE_WRITING_RULES = [
   "- **口吻**：說話方式、用詞和情緒反應照{{char}}的人設與你們目前的關係，不要變成通用的文藝腔。",
 ];
 
-/** 組裝私聊線下格式條目時呼叫：舊版內建原文就地換新，改過的行對不上就原樣保留。 */
-export function adaptOfflineFormatRules(identifier: string, content: string, characterId?: string): string {
+// ── 小說筆法（本體以外的角色）：篇幅長、光影場景動作交織。本體照原本的規則，不套用。 ──
+export const OFFLINE_NOVEL_MARKER = "**小說筆法**";
+export const OFFLINE_CONTENT_RULE_NOVEL =
+  "- <content> 中寫本輪線下互動正文，像小說裡的一段章節：一輪約 600–1000 字，分成幾個段落；場面重要或情緒濃時可以寫到 1500 字左右。平淡的過場也要把當下的畫面寫足，但不重複前文、不硬湊字數。";
+export const OFFLINE_NOVEL_RULES = [
+  `- ${OFFLINE_NOVEL_MARKER}：光影、聲音、溫度、場景裡的物件，和{{char}}的動作、神情、對白交織著寫，讓情緒從這些細節透出來，不直接說「他很難過」。先寫清楚他做了什麼、往哪裡移動、現場因此有什麼改變，再挑一兩個最打動人的瞬間放慢，給光線、力道、溫度或聲音一個特寫。`,
+  "- **節奏**：動作用短句推，情緒落下時句子放長、停一拍；對白另起一段，前後用動作或環境隔開，不要整段只有對白或只有描寫。前文放下的杯子、沒關的窗、淋濕的外套會留在原處，直到有人動它。",
+];
+/** 小說筆法版取代「少套話」：用正面寫法，不列禁用句 */
+export const OFFLINE_CONCRETE_RULE =
+  "- **寫具體的**：用這個場景才有的細節帶情緒——手上正在做的事、碰到的東西、此刻的光和聲音——不用放到哪個場景都通用的形容和比喻。";
+
+/** 輸出示例：舊版一句話示例（本體保留），小說筆法版改成分段示意 */
+export const LEGACY_OFFLINE_EXAMPLE_CONTENT =
+  "<content>{{char}}把手機扣在桌面上，抬眼看向{{user}}。窗外的雨聲把房間襯得很安靜，他停頓了片刻，終於把剛才沒有說出口的話慢慢講清楚。</content>";
+export const OFFLINE_EXAMPLE_CONTENT_NOVEL = [
+  "<content>{{char}}把手機扣在桌面上，螢幕的光跟著暗下去，房裡只剩檯燈那一圈暖黃。",
+  "",
+  "窗外的雨打在遮雨棚上，一陣密一陣疏。他沒急著開口，指腹沿著杯緣繞了一圈，茶早就涼了。",
+  "",
+  "「剛才那件事，」他抬眼看向{{user}}，「我想好好講清楚。」",
+  "",
+  "（示例只示意寫法，篇幅照上面的要求）</content>",
+].join("\n");
+export const LEGACY_OFFLINE_EXAMPLE_SUMMARY =
+  "<{{offlineSummaryTag}}>{{char}}和{{user}}線上下談起剛才的沉默，氣氛緩和了一些。</{{offlineSummaryTag}}>";
+export const OFFLINE_EXAMPLE_SUMMARY =
+  "<{{offlineSummaryTag}}>{{char}}和{{user}}見面時談起剛才的沉默，氣氛緩和了一些。</{{offlineSummaryTag}}>";
+
+/** 線下每輪隨機給一個描寫切入點（本體不給），讓相鄰幾輪自然寫得不一樣。{char}/{user} 由呼叫端換成名字。 */
+export const OFFLINE_FOCUS_HINTS = [
+  "從光線下手：燈的顏色、窗外的天色或影子落的位置，讓它跟著這一段的情緒變。",
+  "讓一個聲音進來：雨聲、遠處的車、水壺或時鐘，影響{char}說話的快慢和停頓。",
+  "寫一點溫度或觸感：手的冷熱、杯子的燙、衣服的濕或吹進來的風，牽動{char}的下一個動作。",
+  "讓場景裡一件具體的東西參與進來：被拿起、遞出、放下，或擋在兩人之間。",
+  "從{user}剛才的一個字或一個動作接起，讓它成為這一段的起點。",
+  "給{char}一個沒說出口的小動作，讓情緒從動作裡透出來。",
+  "寫兩人之間的距離：站位、視線的高低、誰先靠近或退開。",
+  "讓時間在場景裡走：天色變了、湯涼了、雨小了，給這一段一點流動感。",
+];
+
+export function pickOfflineFocusHint(charName: string, userName: string, rand: () => number = Math.random): string {
+  const idx = Math.min(OFFLINE_FOCUS_HINTS.length - 1, Math.floor(rand() * OFFLINE_FOCUS_HINTS.length));
+  const hint = OFFLINE_FOCUS_HINTS[Math.max(0, idx)].replace(/\{char\}/g, charName).replace(/\{user\}/g, userName);
+  return `這一輪的描寫切入點（換個角度寫，不用硬套）：${hint}`;
+}
+
+/** 組裝私聊線下格式條目時呼叫：舊版內建原文就地換新，改過的行對不上就原樣保留。
+ *  aiSelf（本體）照原本的規則；其他角色把內建原文換成小說筆法。 */
+export function adaptOfflineFormatRules(identifier: string, content: string, characterId?: string, aiSelf = false): string {
   if (identifier !== "chat_offline_format" || !content) return content;
   let next = content;
   if (next.includes(LEGACY_OFFLINE_CONTENT_RULE)) {
     next = next.replace(LEGACY_OFFLINE_CONTENT_RULE, () => OFFLINE_CONTENT_RULE);
   }
-  if (next.includes(LEGACY_OFFLINE_NOT_WECHAT_RULE)) {
+  // 出廠內容已經帶寫作規則時不再補一次（以前會重複兩份）
+  if (next.includes(LEGACY_OFFLINE_NOT_WECHAT_RULE) && !next.includes("**不代寫{{user}}**")) {
     next = next.replace(LEGACY_OFFLINE_NOT_WECHAT_RULE, () => [LEGACY_OFFLINE_NOT_WECHAT_RULE, ...OFFLINE_WRITING_RULES].join("\n"));
+  }
+  if (next.includes(LEGACY_OFFLINE_EXAMPLE_SUMMARY)) {
+    next = next.replace(LEGACY_OFFLINE_EXAMPLE_SUMMARY, () => OFFLINE_EXAMPLE_SUMMARY);
+  }
+  // 小說筆法：只換仍是出廠原文的行；字數行被改過就整段不動，保留使用者自己的篇幅與寫法
+  if (!aiSelf && next.includes(OFFLINE_CONTENT_RULE) && !next.includes(OFFLINE_NOVEL_MARKER)) {
+    // 寫法規則放在「線下模式規則」裡、取代「少套話」；那行被刪改過就接在字數行後面
+    if (next.includes(OFFLINE_WRITING_RULES[2])) {
+      next = next.replace(OFFLINE_CONTENT_RULE, () => OFFLINE_CONTENT_RULE_NOVEL);
+      next = next.replace(OFFLINE_WRITING_RULES[2], () => [...OFFLINE_NOVEL_RULES, OFFLINE_CONCRETE_RULE].join("\n"));
+    } else {
+      next = next.replace(OFFLINE_CONTENT_RULE, () => [OFFLINE_CONTENT_RULE_NOVEL, ...OFFLINE_NOVEL_RULES].join("\n"));
+    }
+    if (next.includes(LEGACY_OFFLINE_EXAMPLE_CONTENT)) next = next.replace(LEGACY_OFFLINE_EXAMPLE_CONTENT, () => OFFLINE_EXAMPLE_CONTENT_NOVEL);
   }
   // 關係與能不能見面：每次組裝時帶上（沒設定就不加），插在結尾標籤前
   if (characterId) {
