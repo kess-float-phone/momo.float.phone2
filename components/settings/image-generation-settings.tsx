@@ -917,7 +917,7 @@ export function ImageGenerationSettings() {
             </div>
 
             <div className="flex flex-col gap-2">
-                <p className="settings-menu-section-title">Image Hosting</p>
+                <p className="settings-menu-section-title">圖床</p>
                 <div className="menu-group">
                     <div className="menu-item">
                         <span className="card-icon" style={imageGenerationIconStyle}>
@@ -1013,7 +1013,7 @@ export function ImageGenerationSettings() {
             </div>
 
             <div className="flex flex-col gap-2">
-                <p className="settings-menu-section-title">Character Identity</p>
+                <p className="settings-menu-section-title">角色形象</p>
                 {settings.provider === "novelai" && (
                     <Alert variant="info">
                         <Info size={16} className="mt-[2px] shrink-0" />

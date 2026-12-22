@@ -627,7 +627,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
   return (
     <div className="page-menu data-management-menu" style={{ padding: 0 }}>
       <div className="data-section">
-        <DataSectionTitle>Export & Import</DataSectionTitle>
+        <DataSectionTitle>匯出與匯入</DataSectionTitle>
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
             <div className="menu-label-group">
@@ -679,7 +679,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       </div>
 
       <div className="data-section">
-        <DataSectionTitle>Cloud Backup</DataSectionTitle>
+        <DataSectionTitle>雲端備份</DataSectionTitle>
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
             <DataSettingsIcon icon={CloudUpload} color={BINDING_ACCENTS.api} />
@@ -832,7 +832,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
         </div>
       </div>
       <div className="data-section">
-        <DataSectionTitle>Local Protection</DataSectionTitle>
+        <DataSectionTitle>本機保護</DataSectionTitle>
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
             <DataSettingsIcon icon={ShieldCheck} color={persisted ? BINDING_ACCENTS.embedding : BINDING_ACCENTS.regex} />
@@ -848,7 +848,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       </div>
 
       <div className="data-section">
-        <DataSectionTitle>Module Breakdown</DataSectionTitle>
+        <DataSectionTitle>各類用量</DataSectionTitle>
         <div className="menu-group">
           {snapshot?.modules.length ? (
             <div className="menu-item data-readonly-item data-pie-item">
@@ -867,7 +867,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       </div>
 
       <div className="data-section">
-        <DataSectionTitle>Storage Space</DataSectionTitle>
+        <DataSectionTitle>儲存空間</DataSectionTitle>
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
             <DataSettingsIcon icon={HardDrive} color={BINDING_ACCENTS.api} />
@@ -919,7 +919,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       </div>
 
       <div className="data-section">
-        <DataSectionTitle>Media Cleanup</DataSectionTitle>
+        <DataSectionTitle>媒體清理</DataSectionTitle>
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
             <DataSettingsIcon icon={Archive} color={CONTENT_APP_ACCENTS.moments} />
@@ -1114,7 +1114,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       )}
 
       <div className="data-section data-cleanup-section">
-        <DataSectionTitle>Module Cleanup</DataSectionTitle>
+        <DataSectionTitle>分類清理</DataSectionTitle>
         <div className="data-danger-alert" role="note" aria-label="危險操作提示">
           <span className="data-danger-icon" aria-hidden="true">
             <AlertTriangle size={17} strokeWidth={2.1} />

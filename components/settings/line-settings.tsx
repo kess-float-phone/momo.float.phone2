@@ -207,7 +207,7 @@ export function LineSettings() {
 
     return (
         <div>
-            <p className="settings-menu-section-title">LINE Bots</p>
+            <p className="settings-menu-section-title">LINE Bot</p>
             <div className="menu-desc !mt-0" style={{ marginBottom: 12 }}>
                 用 LINE 官方 Messaging API 讓 AI 角色以 LINE Bot 身份回覆訊息。
                 一台小手機一個 Bot、吃同一台手機的記憶；別人部署是別人獨立的 Bot，互不相通。
