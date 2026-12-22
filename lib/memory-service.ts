@@ -12,6 +12,25 @@ import { rankLongTermMemories } from "./memory-scoring";
 import { selectActiveCoreEntries } from "./core-memory-versions";
 import { cognitionEntriesForPrompt } from "./memory-cognition";
 import { loadRecallStats } from "./memory-dynamics";
+import { STYLE_MULTIPLIER, loadAssociationStyle, loadLinks } from "./memory-links";
+import { kvGet } from "./kv-db";
+
+/** 心情追蹤存的位置（見 mood-tracker；這裡直接讀，避免載入整個心情模組）。 */
+const MOOD_TRACK_KEY = "float_char_mood_v1";
+
+/** 角色現在心情的正負（心情追蹤開著、12 小時內評估過才算），用於情緒啟動。 */
+function currentMoodValence(characterId: string): "positive" | "negative" | undefined {
+    try {
+        const raw = kvGet(MOOD_TRACK_KEY);
+        const mood = (raw ? JSON.parse(raw) : {})?.[characterId] as { enabled?: boolean; baseline?: number; updatedAt?: number } | undefined;
+        if (!mood) return undefined;
+        if (!mood.enabled || typeof mood.baseline !== "number") return undefined;
+        if (!mood.updatedAt || Date.now() - mood.updatedAt > 12 * 3_600_000) return undefined;
+        if (mood.baseline >= 1) return "positive";
+        if (mood.baseline <= -1) return "negative";
+    } catch { /* 沒有心情就不啟動 */ }
+    return undefined;
+}
 
 /** 查詢只取最近的聊天原文尾端，太長的向量查詢反而失焦。 */
 const QUERY_MAX_CHARS = 1200;
@@ -58,6 +77,10 @@ export async function retrieveMemoriesForPrompt(
         tokenBudget: config.longTermTokenBudget,
         estimateTokens,
         recall: loadRecallStats(characterId),
+        links: loadLinks(characterId),
+        linkWeights: STYLE_MULTIPLIER[loadAssociationStyle(characterId)],
+        moodValence: currentMoodValence(characterId),
+        rng: Math.random,
     });
 }
 

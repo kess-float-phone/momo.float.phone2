@@ -1,0 +1,222 @@
+// lib/memory-links.ts
+// 記憶之間的連結：哪兩條記憶有關、怎麼有關、多強。檢索時順著連結把相關的記憶一起想起來。
+// - 時間：同一天前後（24 小時內）記下的，強度 0.3～0.5，越近越強
+// - 心情：同一種心情，強度 0.4
+// - 人事：有同一個少見的標籤（人名、地名、物品），強度 0.6
+// - 因果：認知消化時看出前因後果的，強度 0.7
+// - 一起被想起：同一次回覆一起用到的兩條，已有的連結 +0.05（最多 1）
+// 存在 kv（每角色一份），跟著備份走。純函式在前面，讀寫在後面。
+
+import type { MemoryEntry } from "./memory-types";
+import { moodOf } from "./memory-rooms";
+import { normalizeForDedup } from "./memory-scoring";
+import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+
+export type LinkType = "time" | "mood" | "person" | "cause";
+export type MemoryLink = { t: LinkType; s: number };
+/** 「idA|idB」（字典序小的在前）→ 連結 */
+export type LinkMap = Record<string, MemoryLink>;
+
+export const MEMORY_LINKS_KEY = "float_memory_links_v1";
+export const MEMORY_STYLE_KEY = "float_memory_style_v1";
+registerKvMigration(MEMORY_LINKS_KEY);
+registerKvMigration(MEMORY_STYLE_KEY);
+
+const MAX_LINKS_PER_CHARACTER = 6000;
+const TIME_WINDOW_MS = 24 * 3_600_000;
+/** 一條新記憶最多跟幾條舊記憶建時間／心情連結 */
+const MAX_AUTO_LINKS_PER_ENTRY = 8;
+
+export function linkKey(a: string, b: string): string {
+    return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+function round5(value: number): number {
+    return Math.round(Math.max(0, Math.min(1, value)) * 100000) / 100000;
+}
+
+/** 放進一條連結：已有的取較強的（類型跟著較強的走）。 */
+function put(map: LinkMap, a: string, b: string, link: MemoryLink): void {
+    if (a === b) return;
+    const key = linkKey(a, b);
+    const prev = map[key];
+    if (!prev || link.s > prev.s) map[key] = { t: link.t, s: round5(link.s) };
+}
+
+/**
+ * 新記憶進來時自動建的連結（不用模型）：時間、心情、人事。
+ * existing 是同角色既有的長期記憶。回傳要加進去的連結。
+ */
+export function buildAutoLinks(newEntries: MemoryEntry[], existing: MemoryEntry[]): LinkMap {
+    const out: LinkMap = {};
+    const all = [...existing, ...newEntries];
+    const tagDf = new Map<string, number>();
+    for (const entry of all) {
+        for (const tag of new Set((entry.tags ?? []).map(normalizeForDedup).filter(Boolean))) {
+            tagDf.set(tag, (tagDf.get(tag) ?? 0) + 1);
+        }
+    }
+    const maxDf = Math.max(3, Math.floor(all.length * 0.05));
+    for (const entry of newEntries) {
+        const time = Date.parse(entry.createdAt);
+        const mood = moodOf(entry);
+        const rareTags = new Set((entry.tags ?? []).map(normalizeForDedup).filter(tag => tag && (tagDf.get(tag) ?? 0) <= maxDf));
+        let auto = 0;
+        // 由近到遠看，時間與心情連結每條最多 8 個
+        const others = all
+            .filter(other => other.id !== entry.id && other.type === "long_term")
+            .sort((a, b) => Math.abs(Date.parse(a.createdAt) - time) - Math.abs(Date.parse(b.createdAt) - time));
+        for (const other of others) {
+            const gap = Math.abs(Date.parse(other.createdAt) - time);
+            if (rareTags.size > 0 && (other.tags ?? []).some(tag => rareTags.has(normalizeForDedup(tag)))) {
+                put(out, entry.id, other.id, { t: "person", s: 0.6 });
+            }
+            if (auto >= MAX_AUTO_LINKS_PER_ENTRY) continue;
+            if (Number.isFinite(gap) && gap <= TIME_WINDOW_MS) {
+                put(out, entry.id, other.id, { t: "time", s: 0.5 - 0.2 * (gap / TIME_WINDOW_MS) });
+                auto++;
+            } else if (mood && moodOf(other) === mood) {
+                put(out, entry.id, other.id, { t: "mood", s: 0.4 });
+                auto++;
+            }
+        }
+    }
+    return out;
+}
+
+/** 合併新連結，超過上限時淘汰最弱的。 */
+export function mergeLinks(current: LinkMap, added: LinkMap): LinkMap {
+    const next: LinkMap = { ...current };
+    for (const [key, link] of Object.entries(added)) {
+        const prev = next[key];
+        if (!prev || link.s > prev.s) next[key] = link;
+    }
+    const keys = Object.keys(next);
+    if (keys.length > MAX_LINKS_PER_CHARACTER) {
+        keys.sort((a, b) => next[a].s - next[b].s)
+            .slice(0, keys.length - MAX_LINKS_PER_CHARACTER)
+            .forEach(key => { delete next[key]; });
+    }
+    return next;
+}
+
+/** 一起被想起：這些記憶兩兩之間已有的連結 +0.05（最多 1）。回傳有沒有變。 */
+export function strengthenCoRecalled(map: LinkMap, ids: string[]): boolean {
+    let changed = false;
+    const unique = Array.from(new Set(ids));
+    for (let i = 0; i < unique.length; i++) {
+        for (let j = i + 1; j < unique.length; j++) {
+            const link = map[linkKey(unique[i], unique[j])];
+            if (!link || link.s >= 1) continue;
+            link.s = round5(link.s + 0.05);
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+/** 刪掉跟已不存在的記憶有關的連結。 */
+export function pruneLinks(map: LinkMap, aliveIds: ReadonlySet<string>): LinkMap {
+    const next: LinkMap = {};
+    for (const [key, link] of Object.entries(map)) {
+        const [a, b] = key.split("|");
+        if (aliveIds.has(a) && aliveIds.has(b)) next[key] = link;
+    }
+    return next;
+}
+
+// ── 聯想方式（角色個性） ─────────────────────────────────
+
+export const ASSOCIATION_STYLES = [
+    { id: "story", label: "敘事型", hint: "順著時間和人想起前後的事" },
+    { id: "feeling", label: "感性型", hint: "順著心情想起類似感受的事" },
+    { id: "image", label: "意象型", hint: "順著相似的畫面和意思聯想" },
+    { id: "logic", label: "分析型", hint: "順著前因後果想" },
+] as const;
+export type AssociationStyle = (typeof ASSOCIATION_STYLES)[number]["id"];
+
+/** 每種聯想方式對各類連結的倍率；「相似」是向量很像（沒有存成連結，檢索時現算）。 */
+export const STYLE_MULTIPLIER: Record<AssociationStyle, Record<LinkType | "similar", number>> = {
+    story: { time: 1, person: 0.8, mood: 0.4, cause: 0.6, similar: 0.5 },
+    feeling: { mood: 1, person: 0.6, time: 0.4, cause: 0.4, similar: 0.5 },
+    image: { similar: 1, mood: 0.5, person: 0.4, time: 0.3, cause: 0.4 },
+    logic: { cause: 1, time: 0.4, person: 0.6, mood: 0.2, similar: 0.5 },
+};
+
+export function isAssociationStyle(value: unknown): value is AssociationStyle {
+    return ASSOCIATION_STYLES.some(style => style.id === value);
+}
+
+// ── 讀寫 ───────────────────────────────────────────────
+
+let linkCache: Record<string, LinkMap> | null = null;
+
+function readAllLinks(): Record<string, LinkMap> {
+    if (linkCache) return linkCache;
+    try {
+        const raw = kvGet(MEMORY_LINKS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        linkCache = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+        linkCache = {};
+    }
+    return linkCache!;
+}
+
+function writeAllLinks(all: Record<string, LinkMap>): void {
+    kvSet(MEMORY_LINKS_KEY, JSON.stringify(all));
+    linkCache = all;
+}
+
+export function loadLinks(characterId: string): LinkMap {
+    if (typeof window === "undefined") return {};
+    return readAllLinks()[characterId] ?? {};
+}
+
+/** 加連結；失敗不影響記憶本身。 */
+export function addLinks(characterId: string, added: LinkMap, aliveIds?: ReadonlySet<string>): void {
+    if (typeof window === "undefined" || Object.keys(added).length === 0) return;
+    try {
+        const all = readAllLinks();
+        let merged = mergeLinks(all[characterId] ?? {}, added);
+        if (aliveIds) merged = pruneLinks(merged, aliveIds);
+        writeAllLinks({ ...all, [characterId]: merged });
+    } catch {
+        // 連結寫不進去就算了
+    }
+}
+
+/** 同一次回覆一起用到的記憶，連結變強。 */
+export function recordCoRecall(characterId: string, ids: string[]): void {
+    if (typeof window === "undefined" || ids.length < 2) return;
+    try {
+        const all = readAllLinks();
+        const map = { ...(all[characterId] ?? {}) };
+        // 複製會被改的連結，避免改到快取裡的舊物件
+        for (const key of Object.keys(map)) map[key] = { ...map[key] };
+        if (strengthenCoRecalled(map, ids)) writeAllLinks({ ...all, [characterId]: map });
+    } catch {
+        // 不影響聊天
+    }
+}
+
+export function loadAssociationStyle(characterId: string): AssociationStyle {
+    if (typeof window === "undefined") return "story";
+    try {
+        const raw = kvGet(MEMORY_STYLE_KEY);
+        const value = raw ? JSON.parse(raw)?.[characterId] : undefined;
+        return isAssociationStyle(value) ? value : "story";
+    } catch {
+        return "story";
+    }
+}
+
+export function saveAssociationStyle(characterId: string, style: AssociationStyle): void {
+    let all: Record<string, string> = {};
+    try {
+        const raw = kvGet(MEMORY_STYLE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        if (parsed && typeof parsed === "object") all = parsed;
+    } catch { /* 重來 */ }
+    kvSet(MEMORY_STYLE_KEY, JSON.stringify({ ...all, [characterId]: style }));
+}

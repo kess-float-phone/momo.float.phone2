@@ -27,7 +27,9 @@ import { hydrateChatStorage } from "@/lib/chat-storage";
 import { loadNativeTimeline, type NativeTimelineEntry } from "@/lib/short-term-assembler";
 import { runSummarizationPipeline } from "@/lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
-import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, type DigestRun } from "@/lib/memory-digest";
+import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
+import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, memoryRoomLabel, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
+import { ASSOCIATION_STYLES, loadAssociationStyle, saveAssociationStyle, type AssociationStyle } from "@/lib/memory-links";
 import { loadRecallStats, FREQUENT_RECALL_DAYS } from "@/lib/memory-dynamics";
 import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "@/lib/settings-storage";
 import { generateEmbedding, resolveEmbeddingModel } from "@/lib/memory-embedding";
@@ -106,6 +108,8 @@ type MemoryEditorState = {
     content: string;
     importanceLevel: number;
     category: MemoryCategory | "";
+    /** 空字串＝依分類自動 */
+    room: MemoryRoom | "";
     tagsText: string;
 };
 
@@ -272,6 +276,11 @@ export function MemoryBankPage({
     const [digesting, setDigesting] = useState(false);
     const [digestRun, setDigestRun] = useState<DigestRun | null>(null);
     const [confirmUndoDigest, setConfirmUndoDigest] = useState(false);
+    const [digestReports, setDigestReports] = useState<DigestReport[]>([]);
+    const [digestReportsOpen, setDigestReportsOpen] = useState(false);
+    const [associationStyle, setAssociationStyle] = useState<AssociationStyle>("story");
+    const [stylePickerOpen, setStylePickerOpen] = useState(false);
+    const [roomFilter, setRoomFilter] = useState<MemoryRoom | "all">("all");
     const [recallDays, setRecallDays] = useState<Record<string, number>>({});
     const [editingPrompt, setEditingPrompt] = useState<string | null>(null);
     const [editingCorePrompt, setEditingCorePrompt] = useState<string | null>(null);
@@ -384,6 +393,8 @@ export function MemoryBankPage({
             setCoreEntries(core);
             setLongTermEntries(lt);
             setDigestRun(lastDigestRun(charId));
+            setDigestReports(loadDigestReports(charId));
+            setAssociationStyle(loadAssociationStyle(charId));
             setRecallDays(Object.fromEntries(Object.entries(loadRecallStats(charId)).map(([id, stat]) => [id, stat.days])));
         } catch {
             setCoreEntries([]);
@@ -521,7 +532,8 @@ export function MemoryBankPage({
         try {
             const result = await runDigest(selectedCharId, selectedChar?.name ?? "", { force: true });
             if (result.success) {
-                showNotice(`已把 ${result.digested} 條舊記憶消化成 ${result.created} 條心得`);
+                const count = (result.report?.changes.length ?? 0) + (result.report?.cognition.length ?? 0);
+                showNotice(count > 0 ? `消化完了：有 ${count} 處變化，可在「消化紀錄」查看` : "消化完了：這次沒有需要改變的");
                 loadDetailData(selectedCharId);
             } else {
                 showNotice(result.error || "認知消化失敗");
@@ -626,7 +638,7 @@ export function MemoryBankPage({
 
     const openCreateMemoryEditor = (type: MemoryEntry["type"]) => {
         setEntryMenuId(null);
-        setMemoryEditor({ type, content: "", importanceLevel: 4, category: "", tagsText: "" });
+        setMemoryEditor({ type, content: "", importanceLevel: 4, category: "", room: "", tagsText: "" });
     };
 
     const openEditMemoryEditor = (entry: MemoryEntry) => {
@@ -637,6 +649,7 @@ export function MemoryBankPage({
             content: entry.content,
             importanceLevel: importanceToLevel(entry.importance),
             category: isMemoryCategory(entry.category) ? entry.category : "",
+            room: isMemoryRoom(entry.metadata?.room) ? entry.metadata.room as MemoryRoom : "",
             tagsText: (entry.tags ?? []).join("、"),
         });
     };
@@ -670,6 +683,15 @@ export function MemoryBankPage({
                 const tags = parseTagsText(memoryEditor.tagsText);
                 extra.tags = tags.length > 0 ? tags : undefined;
             }
+            // 房間：選了就記下（放不下、盼著補上起始狀態）；沒選就依分類自動
+            const roomMeta: Record<string, unknown> = {};
+            if (isLong && memoryEditor.room) {
+                roomMeta.room = memoryEditor.room;
+                if (memoryEditor.room === "unresolved" && !source?.metadata?.unresolvedState) roomMeta.unresolvedState = "open";
+                if (memoryEditor.room === "hopes" && !source?.metadata?.hopeState) roomMeta.hopeState = "active";
+            }
+            const sourceMeta = { ...(source?.metadata ?? {}) };
+            if (isLong && !memoryEditor.room) delete sourceMeta.room;
             const entry: MemoryEntry = source
                 ? {
                     ...source,
@@ -678,7 +700,8 @@ export function MemoryBankPage({
                     embedding,
                     updatedAt: now,
                     metadata: {
-                        ...(source.metadata ?? {}),
+                        ...sourceMeta,
+                        ...roomMeta,
                         origin: isManualMemoryEntry(source) ? "user_manual" : "user_edited",
                         editedByUser: true,
                     },
@@ -696,6 +719,7 @@ export function MemoryBankPage({
                     updatedAt: now,
                     metadata: {
                         origin: "user_manual",
+                        ...roomMeta,
                     },
                 };
 
@@ -722,9 +746,12 @@ export function MemoryBankPage({
         const query = memorySearchQuery.trim().toLowerCase();
         // 搜尋時長期＋核心一起找，避免錯誤記憶藏在另一頁沒刪乾淨
         const activeCoreIds = type === "core" ? new Set(selectActiveCoreEntries(coreEntries).map(entry => entry.id)) : null;
-        const baseEntries = type === "long_term" && categoryFilter !== "all"
+        const byCategory = type === "long_term" && categoryFilter !== "all"
             ? entries.filter(entry => categoryFilter === "none" ? !isMemoryCategory(entry.category) : entry.category === categoryFilter)
             : entries;
+        const baseEntries = type === "long_term" && roomFilter !== "all"
+            ? byCategory.filter(entry => roomOf(entry) === roomFilter)
+            : byCategory;
         const visibleEntries = query
             ? [...longTermEntries, ...coreEntries].filter(entry => entry.content.toLowerCase().includes(query))
             : baseEntries;
@@ -750,7 +777,7 @@ export function MemoryBankPage({
                     </p>
                 )}
                 {type === "long_term" && !query && entries.length > 0 && (
-                    <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "2px 0" }}>
+                    <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "2px 0", flexShrink: 0 }}>
                         {([
                             { id: "all" as const, label: "全部" },
                             ...MEMORY_CATEGORIES.map(category => ({ id: category.id as MemoryCategory, label: category.label })),
@@ -763,6 +790,22 @@ export function MemoryBankPage({
                                 style={{ border: "none", flexShrink: 0, height: 26, padding: "0 12px", fontSize: 12, letterSpacing: 0 }}
                                 aria-pressed={categoryFilter === option.id}
                                 onClick={() => setCategoryFilter(option.id)}
+                            >
+                                {option.label}
+                            </button>
+                        ))}
+                    </div>
+                )}
+                {type === "long_term" && !query && entries.length > 0 && (
+                    <div className="mem-room-filter" style={{ display: "flex", gap: 6, overflowX: "auto", padding: "2px 0", flexShrink: 0 }}>
+                        {([{ id: "all" as const, label: "所有房間" }, ...MEMORY_ROOMS.map(room => ({ id: room.id as MemoryRoom, label: room.label }))]).map(option => (
+                            <button
+                                key={option.id}
+                                type="button"
+                                className={`mem-origin-badge${roomFilter === option.id ? " is-manual" : ""}`}
+                                style={{ border: "none", flexShrink: 0, height: 26, padding: "0 12px", fontSize: 12, letterSpacing: 0 }}
+                                aria-pressed={roomFilter === option.id}
+                                onClick={() => setRoomFilter(option.id)}
                             >
                                 {option.label}
                             </button>
@@ -887,9 +930,19 @@ export function MemoryBankPage({
                                 {entry.type === "long_term" && (
                                     <>
                                         <span>重要度 {importanceToLevel(entry.importance)}</span>
+                                        <span className="mem-origin-badge mem-room-badge">{memoryRoomLabel(roomOf(entry))}</span>
+                                        {roomOf(entry) === "unresolved" || entry.metadata?.unresolvedState
+                                            ? (roomOf(entry) === "unresolved" || unresolvedStateOf(entry) !== "open"
+                                                ? <span className="mem-origin-badge">{UNRESOLVED_STATE_LABEL[unresolvedStateOf(entry)]}</span>
+                                                : null)
+                                            : null}
+                                        {roomOf(entry) === "hopes" || entry.metadata?.hopeState
+                                            ? <span className="mem-origin-badge">{HOPE_STATE_LABEL[hopeStateOf(entry)]}</span>
+                                            : null}
+                                        {isDormant(entry) && <span className="mem-origin-badge">沉下去了</span>}
                                         {isMemoryCategory(entry.category) && <span className="mem-origin-badge">{memoryCategoryLabel(entry.category)}</span>}
                                         {isDigestEntry(entry) && <span className="mem-origin-badge is-manual">心得</span>}
-                                        {entry.metadata?.digestedInto ? <span className="mem-origin-badge">已消化</span> : null}
+                                        {entry.metadata?.digestedInto || entry.metadata?.digestedAt ? <span className="mem-origin-badge">已消化</span> : null}
                                         {(recallDays[entry.id] ?? 0) >= FREQUENT_RECALL_DAYS && <span className="mem-origin-badge">常想起</span>}
                                         {(entry.tags ?? []).map(tag => (
                                             <span key={tag} className="mem-origin-badge">{tag}</span>
@@ -1109,6 +1162,19 @@ export function MemoryBankPage({
                                                 </select>
                                             </label>
                                             <label className="ts-12" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                <span style={{ width: 56 }}>房間</span>
+                                                <select
+                                                    className="ui-select"
+                                                    style={{ flex: 1 }}
+                                                    value={memoryEditor.room}
+                                                    disabled={savingMemory}
+                                                    onChange={event => setMemoryEditor(prev => prev ? { ...prev, room: event.target.value as MemoryRoom | "" } : prev)}
+                                                >
+                                                    <option value="">依分類自動</option>
+                                                    {MEMORY_ROOMS.map(room => <option key={room.id} value={room.id}>{room.label}</option>)}
+                                                </select>
+                                            </label>
+                                            <label className="ts-12" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                                 <span style={{ width: 56 }}>標籤</span>
                                                 <input
                                                     className="ui-input"
@@ -1227,7 +1293,7 @@ export function MemoryBankPage({
                                 <MemorySettingsIcon icon={Sparkles} color={BINDING_ACCENTS.memory} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">認知消化</span>
-                                    <span className="menu-desc">{digestRun ? describeDigestRun(digestRun) : "把一個月前的零碎記憶消化成心得，原記憶保留"}</span>
+                                    <span className="menu-desc">{digestRun ? describeDigestRun(digestRun) : "回頭看最近的事，想通放不下的、確認盼著的，可復原"}</span>
                                 </div>
                                 <div className="menu-right memory-digest-actions">
                                     {digestRun ? (
@@ -1252,10 +1318,106 @@ export function MemoryBankPage({
                             </div>
                         </div>
 
+                        <p className="menu-group-desc mx-2">記憶個性</p>
+                        <div className="menu-group mem-style-row-group">
+                            <button type="button" className="menu-item mem-style-row" onClick={() => setStylePickerOpen(true)}>
+                                <MemorySettingsIcon icon={Brain} color={BINDING_ACCENTS.memory} />
+                                <div className="menu-label-group">
+                                    <span className="menu-label">聯想方式</span>
+                                    <span className="menu-desc">想起一件事時，順著什麼想起別的事</span>
+                                </div>
+                                <div className="menu-right">
+                                    <span className="ts-13 text-secondary">{ASSOCIATION_STYLES.find(style => style.id === associationStyle)?.label}</span>
+                                    <ChevronRight size={16} />
+                                </div>
+                            </button>
+                            {digestReports.length > 0 ? (
+                                <button type="button" className="menu-item mem-digest-log-row" onClick={() => setDigestReportsOpen(true)}>
+                                    <MemorySettingsIcon icon={FileText} color={BINDING_ACCENTS.memory} />
+                                    <div className="menu-label-group">
+                                        <span className="menu-label">消化紀錄</span>
+                                        <span className="menu-desc">每次消化看了什麼、改了什麼</span>
+                                    </div>
+                                    <div className="menu-right">
+                                        <span className="ts-13 text-secondary">{digestReports.length} 次</span>
+                                        <ChevronRight size={16} />
+                                    </div>
+                                </button>
+                            ) : null}
+                        </div>
+
+                        {stylePickerOpen ? (
+                            <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={() => setStylePickerOpen(false)}>
+                                <div className="modal-sheet mem-style-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
+                                    <div className="modal-header" data-ui="modal-header">
+                                        <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={() => setStylePickerOpen(false)}><X size={18} /></button>
+                                        <h3 className="modal-title">聯想方式</h3>
+                                        <span style={{ width: 44 }} />
+                                    </div>
+                                    <div className="menu-group" style={{ margin: "8px 16px 20px" }}>
+                                        {ASSOCIATION_STYLES.map(style => (
+                                            <button
+                                                key={style.id}
+                                                type="button"
+                                                className="menu-item mem-style-option"
+                                                aria-pressed={associationStyle === style.id}
+                                                onClick={() => {
+                                                    if (!selectedCharId) return;
+                                                    saveAssociationStyle(selectedCharId, style.id);
+                                                    setAssociationStyle(style.id);
+                                                    setStylePickerOpen(false);
+                                                }}
+                                            >
+                                                <div className="menu-label-group">
+                                                    <span className="menu-label">{style.label}</span>
+                                                    <span className="menu-desc">{style.hint}</span>
+                                                </div>
+                                                <div className="menu-right">{associationStyle === style.id ? <Check size={18} /> : null}</div>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : null}
+
+                        {digestReportsOpen ? (
+                            <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={() => setDigestReportsOpen(false)}>
+                                <div className="modal-sheet mem-digest-reports" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
+                                    <div className="modal-header" data-ui="modal-header">
+                                        <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={() => setDigestReportsOpen(false)}><X size={18} /></button>
+                                        <h3 className="modal-title">消化紀錄</h3>
+                                        <span style={{ width: 44 }} />
+                                    </div>
+                                    <div style={{ padding: "4px 16px 24px", maxHeight: "65vh", overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+                                        {digestReports.map(report => {
+                                            const d = new Date(report.at);
+                                            return (
+                                                <div key={report.runId} className="mem-digest-report-card">
+                                                    <div className="ts-12 text-secondary">
+                                                        {d.getMonth() + 1}/{d.getDate()} {String(d.getHours()).padStart(2, "0")}:{String(d.getMinutes()).padStart(2, "0")}
+                                                        {"　"}看了 {report.reviewed.episodes} 件新的事、{report.reviewed.unresolved} 件放不下、{report.reviewed.hopes} 件盼著
+                                                    </div>
+                                                    {report.insight ? <div className="ts-13 mem-digest-insight">「{report.insight}」</div> : null}
+                                                    {[...report.changes, ...report.cognition.map(text => `記在心上：${text}`)].map((line, i) => (
+                                                        <div key={i} className="ts-13">· {line}</div>
+                                                    ))}
+                                                    {report.changes.length === 0 && report.cognition.length === 0 && !report.insight
+                                                        ? <div className="ts-13 text-secondary">這次沒有需要改變的</div>
+                                                        : null}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : null}
+
                         {confirmUndoDigest && digestRun ? (
                             <ConfirmDialog
                                 title="復原上次消化？"
-                                message={`會刪掉那次的 ${digestRun.digestIds.length} 條心得，原本的 ${digestRun.originals.length} 條記憶恢復成沒消化過。`}
+                                message={digestRun.kind === "state"
+                                    ? `會刪掉那次新增的 ${digestRun.digestIds.length} 條記憶，改過的 ${digestRun.originals.length} 條記憶和常駐認知退回消化前的樣子。`
+                                    : `會刪掉那次的 ${digestRun.digestIds.length} 條心得，原本的 ${digestRun.originals.length} 條記憶恢復成沒消化過。`}
                                 icon={RotateCcw}
                                 confirmLabel="復原"
                                 onConfirm={() => {
@@ -1387,7 +1549,7 @@ export function MemoryBankPage({
                         <MemorySettingsIcon icon={Sparkles} color={BINDING_ACCENTS.memory} />
                         <div className="menu-label-group">
                             <span className="menu-label">認知消化</span>
-                            <span className="menu-desc">每週最多一次，把一個月前的零碎記憶消化成幾條心得；原記憶保留，可復原</span>
+                            <span className="menu-desc">長期總結後回頭看最近的事，推動放不下和盼著的狀態；可復原</span>
                         </div>
                         <div className="menu-right">
                             <Toggle checked={config.digestEnabled ?? true} onChange={(v) => {

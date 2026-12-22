@@ -22,6 +22,9 @@ import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
 import { simpleLLMCall } from "./api-helpers";
 import { maybeRunCoreMemoryPipeline } from "./core-memory-builder";
 import { maybeRunDigest } from "./memory-digest";
+import { MEMORY_MOODS, MEMORY_ROOMS } from "./memory-rooms";
+import { addLinks, buildAutoLinks } from "./memory-links";
+import { consolidateRooms } from "./memory-consolidation";
 
 /** 使用者手動新增或改過的記憶，自動清理時不刪。 */
 function isUserMemory(entry: MemoryEntry): boolean {
@@ -108,7 +111,9 @@ export async function runSummarizationPipeline(
         .replace(/\{\{earliest\}\}/gi, earliest)
         .replace(/\{\{latest\}\}/gi, latest)
         .replace(/\{\{events\}\}/gi, eventsText)
-        .replace(/\{\{categories\}\}/gi, MEMORY_CATEGORIES.map(item => `${item.id}（${item.label}）`).join("、"));
+        .replace(/\{\{categories\}\}/gi, MEMORY_CATEGORIES.map(item => `${item.id}（${item.label}）`).join("、"))
+        .replace(/\{\{rooms\}\}/gi, MEMORY_ROOMS.map(room => `${room.id}（${room.label}：${room.hint}）`).join("、"))
+        .replace(/\{\{moods\}\}/gi, MEMORY_MOODS.join("、"));
     // 提示詞要求 JSON 時拆成多條；使用者自訂的舊式提示詞照舊存成一段。
     const itemMode = /json/i.test(promptTemplate);
 
@@ -202,6 +207,10 @@ export async function runSummarizationPipeline(
                 timeSpan: `${earliest} ~ ${latest}`,
                 sourceSessionIds,
                 batchId,
+                ...(item.room ? { room: item.room } : {}),
+                ...(item.mood ? { mood: item.mood } : {}),
+                ...(item.room === "unresolved" ? { unresolvedState: "open" } : {}),
+                ...(item.room === "hopes" ? { hopeState: "active" } : {}),
             },
         });
     }
@@ -226,6 +235,17 @@ export async function runSummarizationPipeline(
         const removable = allLongTerm.filter(entry => !isUserMemory(entry));
         const excess = removable.slice(0, allLongTerm.length - config.maxLongTermEntries);
         await deleteMemoryEntries(excess.map(e => e.id));
+    }
+
+    // 新記憶和舊記憶之間建連結（時間、心情、人事）；再整理房間（近況搬進心裡、太多的沉下去）
+    try {
+        const alive = (await loadMemoryEntries(characterId)).filter(entry => entry.type === "long_term");
+        const aliveIds = new Set(alive.map(entry => entry.id));
+        const fresh = toSave.filter(entry => aliveIds.has(entry.id));
+        addLinks(characterId, buildAutoLinks(fresh, alive.filter(entry => !fresh.some(item => item.id === entry.id))), aliveIds);
+        await consolidateRooms(characterId, alive);
+    } catch (error) {
+        console.warn("[MemorySummarizer] links/rooms skipped:", error);
     }
 
     incrementCoreMemoryCounter(characterId);
