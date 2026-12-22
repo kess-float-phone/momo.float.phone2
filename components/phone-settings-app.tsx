@@ -25,6 +25,7 @@ import { ModerationCenter } from "./settings/moderation-center";
 import { AgentComputerSettings } from "./settings/agent-computer-settings";
 import { fetchIsAdmin } from "@/lib/moderation-client";
 import { PageShell } from "./ui/page-shell";
+import { RealWorldApp } from "@/components/real-world/real-world-app";
 import { CardGrid, FeaturedCard, type CardItem, type FeaturedCardItem } from "./ui/card-grid";
 import { GlassIcon } from "./ui/glass-icon";
 import { FloatBallAppearance } from "./settings/float-ball-appearance";
@@ -54,6 +55,7 @@ type SubPage =
     | "data"
     | "binding"
     | "notification"
+    | "realworld"
     | "identity"
     | "cloud"
     | "weixin"
@@ -115,7 +117,6 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     const [subpageTitle, setSubpageTitle] = useState<string | null>(null);
     const [subpageRightActions, setSubpageRightActions] = useState<Record<string, ReactNode>>({});
     const [overrideBack, setOverrideBack] = useState<(() => void) | null>(null);
-    const [timeAware, setTimeAware] = useState(true);
     const [promptViewerEnabled, setPromptViewerEnabled] = useState(false);
     const [quickActionEnabled, setQuickActionEnabled] = useState(false);
     const [floatingDockEnabled, setFloatingDockEnabled] = useState(false);
@@ -225,12 +226,6 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         },
     });
 
-    const handleTimeAwareChange = useCallback((next: boolean) => {
-        setTimeAware(next);
-        saveChatAppSettings({ ...loadChatAppSettings(), timeAware: next });
-        onNotice(next ? "已開啟全域真即時間感知" : "已關閉全域真即時間感知");
-    }, [onNotice]);
-
     const handlePromptViewerChange = useCallback((next: boolean) => {
         setPromptViewerEnabled(next);
         saveChatAppSettings({ ...loadChatAppSettings(), promptViewerEnabled: next });
@@ -306,9 +301,9 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         id: "realworld",
         icon: Globe,
         label: "現實世界",
-        desc: "所在地、時區、天氣與節假日",
+        desc: "時間、所在地、天氣、節假日、作息",
         iconColor: CONTENT_APP_ACCENTS.calendar,
-        onClick: () => window.dispatchEvent(new CustomEvent("mascot-navigate", { detail: { app: "realworld" } })),
+        onClick: () => setCurrentPage("realworld"),
     };
 
     const renderSubPage = () => {
@@ -369,7 +364,6 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
 
     useEffect(() => {
         const settings = loadChatAppSettings();
-        setTimeAware(settings.timeAware !== false);
         setPromptViewerEnabled(settings.promptViewerEnabled === true);
         setQuickActionEnabled(settings.quickActionEnabled === true);
         setFloatingDockEnabled(settings.floatingDockEnabled === true);
@@ -396,6 +390,11 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         window.addEventListener("settings-navigate", onNav);
         return () => window.removeEventListener("settings-navigate", onNav);
     }, []);
+
+    // 現實世界（含時間感知）在設定裡打開，返回回設定首頁；桌面 App 開的是同一頁
+    if (currentPage === "realworld") {
+        return <RealWorldApp onClose={() => setCurrentPage("main")} />;
+    }
 
     return (
         <SettingsContext.Provider value={{ setSubpageTitle, setOverrideBack, setSubpageRightAction }}>
@@ -441,20 +440,6 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                             <h3 className="settings-menu-section-title">現實世界</h3>
                             <div className="mt-[10px]">
                                 <FeaturedCard item={realWorldFeaturedItem} />
-                            </div>
-                        </div>
-                        <div className="settings-realtime-section">
-                            <h3 className="settings-menu-section-title">即時</h3>
-                            <div className="app-card card-featured settings-toggle-card">
-                                <span className="card-icon card-icon-glass">
-                                    <GlassIcon name="time-aware" />
-                                </span>
-                                <div className="card-featured-body">
-                                    <div className="card-featured-label">真即時間感知</div>
-                                    <div className="card-featured-desc">控制全域歷史事件流中是否注入時間戳</div>
-                                    <div className="card-featured-desc">我和角色的所在地、時區、天氣與節假日，請到桌面的「現實世界」設定。</div>
-                                </div>
-                                <Toggle checked={timeAware} onChange={handleTimeAwareChange} className="settings-toggle-control" />
                             </div>
                         </div>
                         <div className="settings-tools-section">

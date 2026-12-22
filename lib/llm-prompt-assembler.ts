@@ -310,7 +310,8 @@ function resolveTimeAware(value?: boolean): boolean {
     return resolvePromptTimeAware(value);
 }
 
-function applyTimeContextToMacroEngine(engine: MacroEngine, timeContext: CharacterTimeContext): void {
+function applyTimeContextToMacroEngine(engine: MacroEngine, timeContext: CharacterTimeContext, timeAware = resolvePromptTimeAware()): void {
+    engine.timeAware = timeAware;
     engine.timeContext = timeContext.timeContext;
     engine.systemTimeZone = timeContext.systemTimeZone;
     engine.characterTime = timeContext.characterTime;
@@ -703,7 +704,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         // ════════════════════════════════════════════════════════
 
         const engine = new MacroEngine(character.name, resolvedUserName);
-        applyTimeContextToMacroEngine(engine, promptTimeContext);
+        applyTimeContextToMacroEngine(engine, promptTimeContext, timeAware);
         engine.lastUserMessage = history.filter(m => m.role === "user").pop()?.content ?? "";
         engine.lastCharMessage = history.filter(m => m.role === "assistant").pop()?.content ?? "";
         engine.lastMessage = history.length > 0 ? history[history.length - 1].content : "";
@@ -1977,7 +1978,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             if (!isSharedBook(wb.id) || seenSharedBooks.has(wb.id)) continue;
             seenSharedBooks.add(wb.id);
             const bookEngine = new MacroEngine((bookBinderNames.get(wb.id) ?? []).join("、"), resolvedUserName);
-            applyTimeContextToMacroEngine(bookEngine, groupTimeContext);
+            applyTimeContextToMacroEngine(bookEngine, groupTimeContext, timeAware);
             const activated = (wb.entries || []).filter(entry =>
                 !entry.disable && entryInScenes(entry, wbScenes) && isWorldBookEntryActivated(entry, activationContext, scopedActivation));
             activated.filter(e => isWBAtDepthPosition(e)).forEach(entry => {
@@ -2015,6 +2016,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         applyTimeContextToMacroEngine(
             engine,
             input.memberTimeContexts?.[char.id] ?? buildCharacterTimeContext(char.timeZone),
+            timeAware,
         );
         engine.description = char.persona ?? "";
         engine.personality = char.personality ?? "";
@@ -2149,7 +2151,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
 
         // Create a macro engine for group-level prompts ({{char}} = all member names)
         const groupEngine = new MacroEngine(memberNameStr, resolvedUserName);
-        applyTimeContextToMacroEngine(groupEngine, groupTimeContext);
+        applyTimeContextToMacroEngine(groupEngine, groupTimeContext, timeAware);
         groupEngine.group = groupName || "";
         groupEngine.lastUserMessage = history.filter(msg => resolveHistoryPromptRole(msg) === "user").pop()?.content ?? "";
         groupEngine.lastCharMessage = history.filter(msg => resolveHistoryPromptRole(msg) === "assistant").pop()?.content ?? "";

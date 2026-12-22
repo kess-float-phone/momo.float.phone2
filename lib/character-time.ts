@@ -1,3 +1,6 @@
+import { kvGet } from "./kv-db";
+import { REAL_WORLD_KEY } from "./real-world/types";
+
 export type CharacterTimeContext = {
   systemTime: string;
   systemWeekday: string;
@@ -25,6 +28,22 @@ type DateParts = {
   second: string;
 };
 
+// 時區單一來源：現實世界「我這邊」填了時區就照它，沒填才用裝置時區（提示詞、此刻、時間戳都走這裡）
+let cachedRealWorldRaw: string | null | undefined;
+let cachedUserTimeZone: string | undefined;
+function userConfiguredTimeZone(): string | undefined {
+  try {
+    const raw = kvGet(REAL_WORLD_KEY);
+    if (raw !== cachedRealWorldRaw) {
+      cachedRealWorldRaw = raw;
+      cachedUserTimeZone = raw ? normalizeTimeZone(JSON.parse(raw)?.user?.timeZone) : undefined;
+    }
+    return cachedUserTimeZone;
+  } catch {
+    return undefined;
+  }
+}
+
 function readTimeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -34,7 +53,16 @@ function readTimeZone(): string {
 }
 
 export function getSystemTimeZone(): string {
-  return readTimeZone();
+  return userConfiguredTimeZone() || readTimeZone();
+}
+
+/** 只有日期與星期（有「此刻」段時用，現在幾點只在此刻講一次）。 */
+export function dateOnlyTimeContext(ctx: CharacterTimeContext): string {
+  const strip = (text: string) => text.replace(/\d{1,2}:\d{2}$/, "");
+  const userDay = `${strip(ctx.systemTime)}，${ctx.systemWeekday}`;
+  if (!ctx.hasDifference || !ctx.characterTime) return `今天：${userDay}`;
+  const charDay = `${strip(ctx.characterTime)}，${ctx.characterWeekday}`;
+  return charDay === userDay ? `今天：${userDay}` : `你那邊今天：${charDay}；對方那邊今天：${userDay}`;
 }
 
 export function normalizeTimeZone(value: unknown): string | undefined {
