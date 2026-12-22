@@ -1056,6 +1056,8 @@ export function setCharacterBinding(config: BindingConfig, binding: CharacterBin
 /**
  * Cascade resolution: global defaults → APP defaults → character defaults → character APP overrides.
  * Effective priority: character binding > APP binding > global binding.
+ * 文字 API（apiConfigId）例外：角色在該 App 的專屬設定 > App 設定 > 角色預設 > 全域，
+ * 讓「各 App 的 API」選的模型不會被角色預設蓋掉。
  * undefined/empty fields mean "inherit from parent level".
  */
 export function resolveBinding(
@@ -1098,6 +1100,10 @@ export function resolveBinding(
     if (charBinding) {
         applySlot(charBinding.defaults);
     }
+
+    // 文字 API：App 明確指定的高於角色預設（整組設定一起換，不逐欄拼）。
+    const appApiConfigId = appId ? config.appDefaults?.[appId]?.apiConfigId : undefined;
+    if (appApiConfigId) resolved.apiConfigId = appApiConfigId;
 
     // 角色的專屬 APP 覆蓋是最精確的一層，優先順序最高。
     if (appId && charBinding?.appOverrides[appId]) {

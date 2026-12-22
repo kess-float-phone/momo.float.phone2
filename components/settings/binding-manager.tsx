@@ -398,6 +398,9 @@ export function BindingManager() {
             mergeSlotInto(inherited, config.appDefaults?.[selectedAppId]);
         }
         mergeSlotInto(inherited, binding.defaults);
+        // 文字 API：App 指定的高於角色預設（與 resolveBinding 一致）。
+        const appApi = level === "app" && selectedAppId ? config.appDefaults?.[selectedAppId]?.apiConfigId : undefined;
+        if (appApi) inherited.apiConfigId = appApi;
         return inherited;
     };
 
@@ -1045,7 +1048,7 @@ export function BindingManager() {
             {/* Level 2: Global APP list */}
             {level === "app-list" && (
                 <section className="flex flex-col gap-3">
-                    <p className="binding-priority-note">生效順序：角色專屬 ＞ App 專屬 ＞ 全域預設。點選 App 設定。</p>
+                    <p className="binding-priority-note">文字 API：角色在此 App ＞ App ＞ 角色預設 ＞ 全域。其他項目：角色 ＞ App ＞ 全域。</p>
                     <div className="binding-app-grid">
                         {appOverrideEntries.map(app => {
                             const overrideCount = countOverrides(config.appDefaults?.[app.id], app.id);
@@ -1137,7 +1140,7 @@ export function BindingManager() {
                     <section className="flex flex-col gap-3">
                         <div className="flex flex-col gap-1">
                             <p className="settings-menu-section-title">這個 App 使用的設定</p>
-                            <p className="binding-priority-note">生效順序：角色專屬 ＞ App 專屬 ＞ 全域預設。沒設定的項目會跟著上一層。</p>
+                            <p className="binding-priority-note">文字 API：角色在此 App ＞ App ＞ 角色預設 ＞ 全域。其他項目：角色 ＞ App ＞ 全域。沒設的跟上一層。</p>
                         </div>
                         {renderBindingSlotCards(currentSlot, inheritLabel, setActiveSlotSheetField, {
                             includeRegex: canBindRegexInApp(selectedAppId),

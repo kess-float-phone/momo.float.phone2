@@ -20,8 +20,7 @@ import { buildCharacterTimeContext, buildGroupTimeContext, type CharacterTimeCon
 import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request";
 import { buildGroupAdminBracketText } from "./group-admin";
 import { normalizeScriptForMatch } from "./simplified-normalizer";
-import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
-import { buildAiSelfProfileLine } from "./real-world/self-profile";
+import { buildAiSelfStableBlock, buildRealWorldPromptBlock, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
 import { adaptChatOutputRules, adaptFactoryTone } from "./chat-alive";
 import { adaptOfflineFormatRules, adaptStoryFormatRules } from "./chat-offline-bridge";
 import { activationItemsFor, entryInScenes, scenesForTags } from "./worldbook-scenes";
@@ -113,8 +112,20 @@ export interface AssemblerInput {
     phoneSnapshotSummary?: string;
     phoneLastRefreshAt?: string;
     characterRelations?: string;          // formatted world-group relationship marker
-    /** 已自行注入本體身分說明（或此次並非以角色身分發言，例如 NPC）時設 true，避免重複。 */
+    /** 已自行注入現實世界／本體身分說明（或此次並非以角色身分發言，例如 NPC）時設 true，避免重複。 */
     skipAiSelfBlock?: boolean;
+    /** 現實世界段裡本體角色的模型名；不給就用最近實際回覆的模型或私聊繫結的模型 */
+    aiSelfModelName?: string;
+    /** 組裝用的現在（毫秒）；不給就用真實時間。影響 {{time}} 等巨集與現實世界段 */
+    now?: number;
+    /** 想像類 App（劇情、漫卷、共創、查手機）：本體角色不套本體規則，現實世界段改帶「一起想像」那一句 */
+    imaginative?: boolean;
+    /**
+     * 帶完整的現實世界段（世界觀、關係、所在地、天氣、節假日；不帶手機定位）。只給跟現實此刻有關的 App
+     * （日記、行事曆、朋友圈發文）；預設只帶本體角色的身分說明。想像類 App 一律不帶。
+     * 送去雲端存起來的範本（微信雲端）不要開：所在地、天氣、節假日會凍在同步當下。
+     */
+    includeRealWorld?: boolean;
     dwellingContext?: string;               // formatted dwelling layout snapshot for cross-app reference
     dwellingRoom?: string;
     dwellingFurniture?: string;
@@ -677,7 +688,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         marker: "TraditionalOutput",
     });
     const timeAware = resolveTimeAware(input.timeAware);
-    const promptTimeContext = input.timeContext ?? buildCharacterTimeContext(aiSelf ? undefined : character.timeZone);
+    const promptTimeContext = input.timeContext ?? buildCharacterTimeContext(aiSelf ? undefined : character.timeZone, input.now === undefined ? undefined : new Date(input.now));
     const promptTimestampOptions = input.promptTimestampOptions
         ?? getPromptTimestampOptionsForTimeContext(promptTimeContext);
 
@@ -707,6 +718,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         // ════════════════════════════════════════════════════════
 
         const engine = new MacroEngine(character.name, resolvedUserName);
+        engine.nowMs = input.now;
         applyTimeContextToMacroEngine(engine, promptTimeContext, timeAware);
         engine.lastUserMessage = history.filter(m => m.role === "user").pop()?.content ?? "";
         engine.lastCharMessage = history.filter(m => m.role === "assistant").pop()?.content ?? "";
@@ -1101,17 +1113,42 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         });
     }
 
-    if (aiSelf) {
-        const aiSelfLines = buildAiSelfIdentityLines(resolveAiSelfModelName(character.id), resolvedUserName);
-        const aiSelfProfileLine = buildAiSelfProfileLine(character.id);
-        if (aiSelfProfileLine) aiSelfLines.push(aiSelfProfileLine);
-        blocks.push({
-            text: `### 本體\n${aiSelfLines.map(l => `- ${l}`).join("\n")}`,
-            role: "system",
-            depth: 0,
-            order: 5,
-            marker: "AiSelfIdentity",
-        });
+    // 本體／現實世界：預設只有本體角色的身分說明（想像類 App 換成「一起想像」那一句）；
+    // 呼叫端明確要（includeRealWorld）才帶完整的現實世界段。呼叫端已自備時用 skipAiSelfBlock 跳過。
+    if (!input.skipAiSelfBlock) {
+        let realWorldBlock = "";
+        try {
+            realWorldBlock = input.includeRealWorld && !input.imaginative
+                ? buildRealWorldPromptBlock({
+                    characterId: character.id,
+                    characterName: character.name,
+                    characterTimeZone: character.timeZone,
+                    userName: resolvedUserName,
+                    modelName: input.aiSelfModelName || resolveAiSelfModelName(character.id),
+                    includeLocation: false,
+                    // 預設有放 {{timeContext}} 時現在幾點交給它，這裡不再講一次；自訂預設沒放就照講
+                    hasNowBlock: Boolean(preset?.prompts?.some(p => !p.marker
+                        && isPromptEnabled(p, preset.prompt_order)
+                        && /\{\{\s*timeContext\s*\}\}/i.test(p.content ?? ""))),
+                    timeAware: input.timeAware,
+                    now: input.now,
+                })
+                : buildAiSelfStableBlock({
+                    characterId: character.id,
+                    userName: resolvedUserName,
+                    modelName: input.aiSelfModelName,
+                    imaginative: input.imaginative,
+                });
+        } catch { /* 現實世界段落失敗不影響生成 */ }
+        if (realWorldBlock) {
+            blocks.push({
+                text: realWorldBlock,
+                role: "system",
+                depth: 0,
+                order: 5,
+                marker: "AiSelfIdentity",
+            });
+        }
     }
 
     // --- Sort: depth descending, then order ascending ---
@@ -1714,6 +1751,8 @@ export interface GroupMemberData {
     longTermMemories?: string;
     currentStateValues?: StateValue[];
     characterRelations?: string;
+    /** 這位成員自己和使用者的私聊區段（空窗期＋自己最近的私聊）；只放在他自己的成員區塊，不進共用上下文 */
+    privateWithUser?: string;
 }
 
 export interface GroupAssemblerInput {
@@ -2125,7 +2164,9 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             `當前該角色狀態值：${formatStateValuesForPrompt(m.currentStateValues)}`,
             "</current_state>",
         ].join("\n");
-        const memberContent = postProcessTrim([stateSection, ...sections].filter(Boolean).join("\n\n")).trim();
+        // 自己和使用者的私聊：只進這位成員自己的區塊，放在聊天紀錄前面（背景，不是緊貼生成的指示）
+        const privateSection = m.privateWithUser?.trim() ?? "";
+        const memberContent = postProcessTrim([stateSection, ...sections, privateSection].filter(Boolean).join("\n\n")).trim();
         if (memberContent) {
             blocks.push({
                 text: `<member name="${char.name}">\n${memberContent}\n</member>`,

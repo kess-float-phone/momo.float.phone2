@@ -283,6 +283,8 @@ async function resolveAssemblerInput(
         customStickerExample: getCustomStickerExample(characterId),
         // NPC 任務不是以角色身分發言，不套本體說明
         skipAiSelfBlock: isNPC,
+        // 角色自己發朋友圈、留言：帶現實世界（所在地、天氣），範例不再寫死地名
+        includeRealWorld: !isNPC,
     };
 
     return { input, apiConfig, preset, character };

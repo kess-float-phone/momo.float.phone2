@@ -9,7 +9,7 @@ import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { loadMemoryConfig } from "./memory-storage";
 import { buildMoodPromptLine } from "./mood-tracker";
-import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
 import { loadApiConfigs, loadBindingConfig, loadUserIdentities, resolveBinding } from "./settings-storage";
 
 export const DREAMS_KEY = "float_dreams_v1";
@@ -190,10 +190,19 @@ export async function generateDream(characterId: string): Promise<Dream> {
     : [];
   const mood = buildMoodPromptLine(character.id);
 
-  const aiSelf = isAiSelfCharacter(character.id);
+  // 現實世界（世界觀、所在地、天氣；本體角色的身分說明也在裡面）
+  const realWorld = buildAppRealWorldBlock({
+    characterId: character.id,
+    characterName: name,
+    characterTimeZone: character.timeZone,
+    userName,
+    modelName: resolveAiSelfModelName(character.id) || apiConfig.defaultModel,
+    // 夢境是想像：本體角色不套本體規則，改說明這是一起想像的
+    imaginative: true,
+  });
   const systemPrompt = [
     `你是「${name}」。你剛做了一場夢，醒來就忘了，現在${userName}偷偷看到了這場夢的殘影。請以「${name}」的內心與你們的關係，寫出這場夢。`,
-    ...(aiSelf ? buildAiSelfIdentityLines(resolveAiSelfModelName(character.id) || apiConfig.defaultModel, userName).map(l => `- ${l}`) : []),
+    ...(realWorld ? ["", realWorld] : []),
     "",
     `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
     ...(character.personality?.trim() ? ["", `【性格】\n${character.personality.trim()}`] : []),
