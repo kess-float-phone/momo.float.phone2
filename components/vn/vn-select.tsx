@@ -616,7 +616,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                     {expandedPromptPanel === "bilingual" && (
                       <div className="vns-prompt-body">
                         <div className="vns-prompt-helper">
-                          對白需要雙語翻譯時使用，隻影響對白譯文，不影響旁白。
+                          對白需要雙語翻譯時使用，只影響對白譯文，不影響旁白。
                         </div>
                         <textarea
                           rows={7}

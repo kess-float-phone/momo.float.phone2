@@ -1781,7 +1781,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                 <div className="cocreate-work-empty">
                   <FilePlus size={22} />
                   <strong>還沒有作品。</strong>
-                  <p>新增一本小說後，再進入正文頁和共創搭檔開始寫作。</p>
+                  <p>點右下角 ＋ 新增一本小說，就能和共創搭檔開始寫作。</p>
                 </div>
               )}
               {library.sessions.map((item, index) => {

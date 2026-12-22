@@ -627,163 +627,6 @@ export function DataManagement({ onNotice }: DataManagementProps) {
   return (
     <div className="page-menu data-management-menu" style={{ padding: 0 }}>
       <div className="data-section">
-        <DataSectionTitle>Module Breakdown</DataSectionTitle>
-        <div className="menu-group">
-          {snapshot?.modules.length ? (
-            <div className="menu-item data-readonly-item data-pie-item">
-              <ModulePieChart modules={snapshot.modules} totalBytes={snapshot.totalBytes} />
-            </div>
-          ) : (
-            <div className="menu-item data-readonly-item">
-              <DataSettingsIcon icon={Database} color={BINDING_ACCENTS.api} />
-              <div className="menu-label-group">
-                <span className="menu-label">正在統計</span>
-                <span className="menu-desc">讀取本地儲存中</span>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="data-section">
-        <DataSectionTitle>Local Protection</DataSectionTitle>
-        <div className="menu-group">
-          <div className="menu-item data-readonly-item">
-            <DataSettingsIcon icon={ShieldCheck} color={persisted ? BINDING_ACCENTS.embedding : BINDING_ACCENTS.regex} />
-            <div className="menu-label-group">
-              <span className="menu-label">瀏覽器持久化保護</span>
-              <span className="menu-desc">{persistSupported ? persisted ? "已開啟；關閉需到瀏覽器網站設定中撤銷" : "降低被自動清理的機率，但不能替代備份" : "目前瀏覽器不支援持久化申請，請依賴檔案備份"}</span>
-            </div>
-            <span className="menu-right">
-              <Toggle checked={Boolean(persisted)} onChange={handlePersistToggle} disabled={!persistSupported || Boolean(busy && !persisted)} />
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="data-section">
-        <DataSectionTitle>Media Cleanup</DataSectionTitle>
-        <div className="menu-group">
-          <div className="menu-item data-readonly-item">
-            <DataSettingsIcon icon={Archive} color={CONTENT_APP_ACCENTS.moments} />
-            <div className="menu-label-group">
-              <span className="menu-label">圖片/多媒體檔案自動壓縮及清理</span>
-              <span className="menu-desc">開啟後每天最多執行一次：4 天以上壓縮聊天、朋友圈、小紅書動態圖片；7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本地音樂。桌布、圖示、dock、字型等常駐資源不納入自動清理。</span>
-            </div>
-            <span className="menu-right">
-              <Toggle checked={mediaConfig.enabled} onChange={updateMediaMaintenance} disabled={Boolean(busy)} />
-            </span>
-          </div>
-          <div className="menu-item data-readonly-item data-image-range-item">
-            <div className="menu-label-group">
-              <span className="menu-label">動態圖片備份範圍</span>
-              <span className="menu-desc">限制聊天與朋友圈圖片的時間範圍；使用者/角色頭像、主題圖片、圖示和桌布始終完整保留。</span>
-            </div>
-            <div className="data-image-range-options" role="group" aria-label="動態圖片備份範圍">
-              {([
-                { value: "all", label: "全部" },
-                { value: "7d", label: "最近7天" },
-                { value: "3d", label: "最近3天" },
-              ] as const).map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`ui-btn data-image-range-button ${dynamicImageRange === option.value && !cloudConfig.excludeMedia ? "ui-btn-primary" : "ui-btn-outline"}`}
-                  onClick={() => {
-                    setDynamicImageRange(option.value);
-                    if (cloudConfig.excludeMedia) updateCloud({ excludeMedia: false });
-                  }}
-                  disabled={Boolean(busy)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="menu-item data-readonly-item">
-            <div className="menu-label-group">
-              <span className="menu-label">清理狀態</span>
-              <span className="menu-desc">
-                {mediaState.lastRunAt ? `上次執行：${formatTime(mediaState.lastRunAt)}。` : "尚未執行。"}
-                {mediaState.lastResult ? formatMediaMaintenanceResult(mediaState.lastResult) : ""}
-                {mediaState.lastError ? ` 最近錯誤：${mediaState.lastError}` : ""}
-              </span>
-            </div>
-          </div>
-          <div className="data-menu-actions">
-            <button
-              type="button"
-              className={`ui-btn ui-btn-primary ${busy === "媒體清理中" ? "is-busy" : ""}`}
-              onClick={() => setConfirmRequest({ type: "media-maintenance" })}
-              disabled={Boolean(busy)}
-            >
-              {busy === "媒體清理中" ? <><Loader2 size={16} className="animate-spin" /> 執行中…</> : <><Archive size={16} /> 立即執行</>}
-            </button>
-            <button
-              type="button"
-              className={`ui-btn ui-btn-outline ${busy === "孤兒素材清理中" ? "is-busy" : ""}`}
-              onClick={() => setConfirmRequest({ type: "orphan-theme" })}
-              disabled={Boolean(busy)}
-            >
-              {busy === "孤兒素材清理中" ? <><Loader2 size={16} className="animate-spin" /> 清理中…</> : <><Trash2 size={16} /> 清理未引用主題素材</>}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="data-section">
-        <DataSectionTitle>Storage Space</DataSectionTitle>
-        <div className="menu-group">
-          <div className="menu-item data-readonly-item">
-            <DataSettingsIcon icon={HardDrive} color={BINDING_ACCENTS.api} />
-            <div className="menu-label-group">
-              <span className="menu-label">儲存空間佔用</span>
-              <span className="menu-desc">
-                {spaceScanning
-                  ? (spaceScanDetail ?? "掃描中…")
-                  : spaceStats
-                    ? `共約 ${formatBytes(spaceStats.reduce((sum, item) => sum + item.bytes, 0))}，按內容類別列出，可單獨清理`
-                    : "按圖片、語音、音樂等內容類別統計佔用，看得懂再清理"}
-              </span>
-            </div>
-            <div className="menu-right data-inline-actions">
-              <button
-                type="button"
-                className="ui-btn ui-btn-outline py-1 px-3 ts-12"
-                onClick={() => void rescanStorageSpace()}
-                disabled={spaceScanning || Boolean(busy)}
-              >
-                {spaceScanning ? <Loader2 size={14} className="animate-spin" /> : spaceStats ? "重新掃描" : "掃描佔用"}
-              </button>
-            </div>
-          </div>
-          {spaceStats?.map((stat) => (
-            <div key={stat.id} className="menu-item data-readonly-item">
-              <div className="menu-label-group">
-                <span className="menu-label">
-                  {stat.label} · {formatBytes(stat.bytes)}{stat.count > 0 ? `（${stat.count} 項）` : ""}
-                </span>
-                <span className="menu-desc">{stat.description}</span>
-              </div>
-              <div className="menu-right data-inline-actions">
-                <button
-                  type="button"
-                  className="ui-btn ui-btn-outline py-1 px-3 ts-12"
-                  onClick={() => {
-                    setSpaceClearRange(30);
-                    setSpaceClearPending(stat);
-                  }}
-                  disabled={Boolean(busy) || spaceScanning || (stat.bytes === 0 && stat.count === 0)}
-                >
-                  清理
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="data-section">
         <DataSectionTitle>Export & Import</DataSectionTitle>
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
@@ -988,6 +831,163 @@ export function DataManagement({ onNotice }: DataManagementProps) {
           </div>
         </div>
       </div>
+      <div className="data-section">
+        <DataSectionTitle>Local Protection</DataSectionTitle>
+        <div className="menu-group">
+          <div className="menu-item data-readonly-item">
+            <DataSettingsIcon icon={ShieldCheck} color={persisted ? BINDING_ACCENTS.embedding : BINDING_ACCENTS.regex} />
+            <div className="menu-label-group">
+              <span className="menu-label">瀏覽器持久化保護</span>
+              <span className="menu-desc">{persistSupported ? persisted ? "已開啟；關閉需到瀏覽器網站設定中撤銷" : "降低被自動清理的機率，但不能替代備份" : "目前瀏覽器不支援持久化申請，請依賴檔案備份"}</span>
+            </div>
+            <span className="menu-right">
+              <Toggle checked={Boolean(persisted)} onChange={handlePersistToggle} disabled={!persistSupported || Boolean(busy && !persisted)} />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="data-section">
+        <DataSectionTitle>Module Breakdown</DataSectionTitle>
+        <div className="menu-group">
+          {snapshot?.modules.length ? (
+            <div className="menu-item data-readonly-item data-pie-item">
+              <ModulePieChart modules={snapshot.modules} totalBytes={snapshot.totalBytes} />
+            </div>
+          ) : (
+            <div className="menu-item data-readonly-item">
+              <DataSettingsIcon icon={Database} color={BINDING_ACCENTS.api} />
+              <div className="menu-label-group">
+                <span className="menu-label">正在統計</span>
+                <span className="menu-desc">讀取本地儲存中</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="data-section">
+        <DataSectionTitle>Storage Space</DataSectionTitle>
+        <div className="menu-group">
+          <div className="menu-item data-readonly-item">
+            <DataSettingsIcon icon={HardDrive} color={BINDING_ACCENTS.api} />
+            <div className="menu-label-group">
+              <span className="menu-label">儲存空間佔用</span>
+              <span className="menu-desc">
+                {spaceScanning
+                  ? (spaceScanDetail ?? "掃描中…")
+                  : spaceStats
+                    ? `共約 ${formatBytes(spaceStats.reduce((sum, item) => sum + item.bytes, 0))}，按內容類別列出，可單獨清理`
+                    : "按圖片、語音、音樂等內容類別統計佔用，看得懂再清理"}
+              </span>
+            </div>
+            <div className="menu-right data-inline-actions">
+              <button
+                type="button"
+                className="ui-btn ui-btn-outline py-1 px-3 ts-12"
+                onClick={() => void rescanStorageSpace()}
+                disabled={spaceScanning || Boolean(busy)}
+              >
+                {spaceScanning ? <Loader2 size={14} className="animate-spin" /> : spaceStats ? "重新掃描" : "掃描佔用"}
+              </button>
+            </div>
+          </div>
+          {spaceStats?.map((stat) => (
+            <div key={stat.id} className="menu-item data-readonly-item">
+              <div className="menu-label-group">
+                <span className="menu-label">
+                  {stat.label} · {formatBytes(stat.bytes)}{stat.count > 0 ? `（${stat.count} 項）` : ""}
+                </span>
+                <span className="menu-desc">{stat.description}</span>
+              </div>
+              <div className="menu-right data-inline-actions">
+                <button
+                  type="button"
+                  className="ui-btn ui-btn-outline py-1 px-3 ts-12"
+                  onClick={() => {
+                    setSpaceClearRange(30);
+                    setSpaceClearPending(stat);
+                  }}
+                  disabled={Boolean(busy) || spaceScanning || (stat.bytes === 0 && stat.count === 0)}
+                >
+                  清理
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="data-section">
+        <DataSectionTitle>Media Cleanup</DataSectionTitle>
+        <div className="menu-group">
+          <div className="menu-item data-readonly-item">
+            <DataSettingsIcon icon={Archive} color={CONTENT_APP_ACCENTS.moments} />
+            <div className="menu-label-group">
+              <span className="menu-label">圖片/多媒體檔案自動壓縮及清理</span>
+              <span className="menu-desc">開啟後每天最多執行一次：4 天以上壓縮聊天、朋友圈、小紅書動態圖片；7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本地音樂。桌布、圖示、dock、字型等常駐資源不納入自動清理。</span>
+            </div>
+            <span className="menu-right">
+              <Toggle checked={mediaConfig.enabled} onChange={updateMediaMaintenance} disabled={Boolean(busy)} />
+            </span>
+          </div>
+          <div className="menu-item data-readonly-item data-image-range-item">
+            <div className="menu-label-group">
+              <span className="menu-label">動態圖片備份範圍</span>
+              <span className="menu-desc">限制聊天與朋友圈圖片的時間範圍；使用者/角色頭像、主題圖片、圖示和桌布始終完整保留。</span>
+            </div>
+            <div className="data-image-range-options" role="group" aria-label="動態圖片備份範圍">
+              {([
+                { value: "all", label: "全部" },
+                { value: "7d", label: "最近7天" },
+                { value: "3d", label: "最近3天" },
+              ] as const).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`ui-btn data-image-range-button ${dynamicImageRange === option.value && !cloudConfig.excludeMedia ? "ui-btn-primary" : "ui-btn-outline"}`}
+                  onClick={() => {
+                    setDynamicImageRange(option.value);
+                    if (cloudConfig.excludeMedia) updateCloud({ excludeMedia: false });
+                  }}
+                  disabled={Boolean(busy)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="menu-item data-readonly-item">
+            <div className="menu-label-group">
+              <span className="menu-label">清理狀態</span>
+              <span className="menu-desc">
+                {mediaState.lastRunAt ? `上次執行：${formatTime(mediaState.lastRunAt)}。` : "尚未執行。"}
+                {mediaState.lastResult ? formatMediaMaintenanceResult(mediaState.lastResult) : ""}
+                {mediaState.lastError ? ` 最近錯誤：${mediaState.lastError}` : ""}
+              </span>
+            </div>
+          </div>
+          <div className="data-menu-actions">
+            <button
+              type="button"
+              className={`ui-btn ui-btn-primary ${busy === "媒體清理中" ? "is-busy" : ""}`}
+              onClick={() => setConfirmRequest({ type: "media-maintenance" })}
+              disabled={Boolean(busy)}
+            >
+              {busy === "媒體清理中" ? <><Loader2 size={16} className="animate-spin" /> 執行中…</> : <><Archive size={16} /> 立即執行</>}
+            </button>
+            <button
+              type="button"
+              className={`ui-btn ui-btn-outline ${busy === "孤兒素材清理中" ? "is-busy" : ""}`}
+              onClick={() => setConfirmRequest({ type: "orphan-theme" })}
+              disabled={Boolean(busy)}
+            >
+              {busy === "孤兒素材清理中" ? <><Loader2 size={16} className="animate-spin" /> 清理中…</> : <><Trash2 size={16} /> 清理未引用主題素材</>}
+            </button>
+          </div>
+        </div>
+      </div>
+
 
       {spaceClearPending && (
         <div className="modal-overlay" data-ui="modal" onClick={() => { if (!busy) setSpaceClearPending(null); }}>
