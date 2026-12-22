@@ -126,13 +126,13 @@ async function buildCheckPhoneManifestMessages(
   const userIdentity = resolveUserIdentity(characterId, "checkphone");
   const settings = loadCheckPhoneSettings();
   const memConfig = loadMemoryConfig();
-  const { recentBlocks, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(characterId, "checkphone", {
+  const { recentBlocks, wbActivationContext, unifiedRecentItems, recallEvents } = prepareShortTermContext(characterId, "checkphone", {
     userName: userIdentity?.name ?? "使用者",
     history: [],
   });
 
   const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig).catch(() => null),
+    retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, { events: recallEvents }).catch(() => null),
     retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
   ]);
 
@@ -1189,13 +1189,13 @@ async function buildCheckPhoneAppMessages(
   const userIdentity = resolveUserIdentity(characterId, "checkphone");
   const settings = loadCheckPhoneSettings();
   const memConfig = loadMemoryConfig();
-  const { recentBlocks, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(characterId, "checkphone", {
+  const { recentBlocks, wbActivationContext, unifiedRecentItems, recallEvents } = prepareShortTermContext(characterId, "checkphone", {
     userName: userIdentity?.name ?? "使用者",
     history: [],
   });
 
   const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig).catch(() => null),
+    retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, { events: recallEvents }).catch(() => null),
     retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
   ]);
 

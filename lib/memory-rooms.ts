@@ -28,12 +28,26 @@ export function memoryRoomLabel(room: unknown): string {
     return MEMORY_ROOMS.find(item => item.id === room)?.label ?? "";
 }
 
-/** 每小時剩下多少（1＝不會淡）。近況一個月剩一成多，心裡一年剩一成多。 */
+/** 每小時剩下多少（1＝不會淡）。實際淡到多少有下限，見 ROOM_DECAY_FLOOR。 */
 const ROOM_DECAY_PER_HOUR: Record<MemoryRoom, number> = {
     recent: 0.9972,
-    bond: 0.99975,
-    about_you: 0.99975,
-    craft: 0.99975,
+    bond: 0.9995,
+    about_you: 0.9995,
+    craft: 0.9995,
+    self: 1,
+    unresolved: 1,
+    hopes: 1,
+};
+
+/**
+ * 淡的下限（原本重要度的幾成）：再久也不會淡成瑣事。
+ * 近況留八成，讓舊的閒聊真的沉下去；心裡、關於你、學的事是搬進來的重要事，留九成。
+ */
+export const ROOM_DECAY_FLOOR: Record<MemoryRoom, number> = {
+    recent: 0.8,
+    bond: 0.9,
+    about_you: 0.9,
+    craft: 0.9,
     self: 1,
     unresolved: 1,
     hopes: 1,
@@ -60,27 +74,41 @@ const CATEGORY_ROOM: Record<string, MemoryRoom> = {
     daily: "recent",
 };
 
-export function roomOf(entry: MemoryEntry): MemoryRoom {
-    const stored = entry.metadata?.room;
-    if (isMemoryRoom(stored)) return stored;
-    if (entry.metadata?.origin === "digest") return "bond";
-    return CATEGORY_ROOM[entry.category ?? ""] ?? "recent";
-}
-
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 
+/** 舊的「約定」記憶（沒有房間）只有這幾天內的算盼著；更久的當作已經過去的事，放在心裡。 */
+export const LEGACY_PROMISE_HOPE_DAYS = 30;
+
+/** 房間是不是讀取時推出來的（舊記憶沒存房間）。 */
+export function isInferredRoom(entry: MemoryEntry): boolean {
+    return !isMemoryRoom(entry.metadata?.room);
+}
+
+export function roomOf(entry: MemoryEntry, now: number = Date.now()): MemoryRoom {
+    const stored = entry.metadata?.room;
+    if (isMemoryRoom(stored)) return stored;
+    if (entry.metadata?.origin === "digest") return "bond";
+    const room = CATEGORY_ROOM[entry.category ?? ""] ?? "recent";
+    if (room === "hopes") {
+        const created = Date.parse(entry.createdAt);
+        if (!(Number.isFinite(created) && now - created <= LEGACY_PROMISE_HOPE_DAYS * DAY_MS)) return "bond";
+    }
+    return room;
+}
+
 /**
  * 房間衰減係數（0～1）：從建立或最後一次被想起（取較晚的）算起，經過幾小時就乘幾次。
- * 不會淡的房間永遠是 1；最低留 0.02，久遠的記憶仍能靠相似度被想起。
+ * 不會淡的房間永遠是 1；有下限（近況八成，心裡、關於你、學的事九成）。
  */
 export function roomDecay(entry: MemoryEntry, lastRecall: number | undefined, now: number): number {
-    const rate = ROOM_DECAY_PER_HOUR[roomOf(entry)];
+    const room = roomOf(entry, now);
+    const rate = ROOM_DECAY_PER_HOUR[room];
     if (rate >= 1) return 1;
     const created = Date.parse(entry.createdAt);
     const from = Math.max(Number.isFinite(created) ? created : now, lastRecall ?? 0);
     const hours = Math.max(0, (now - from) / HOUR_MS);
-    return Math.max(0.02, Math.pow(rate, hours));
+    return Math.max(ROOM_DECAY_FLOOR[room], Math.pow(rate, hours));
 }
 
 /** 沉下去的記憶（近況放不下時最淡的那些）：不刪，只是很少被想起。 */
@@ -88,8 +116,16 @@ export function isDormant(entry: MemoryEntry): boolean {
     return entry.metadata?.dormant === true;
 }
 
-/** 近況最多留這麼多條，超過的最淡的沉下去。 */
+/**
+ * 近況最多留這麼多條（只算近況；其他房間不設上限），超過的最淡的沉下去，不刪。
+ * 事件盒和盒裡的記憶不算，也不會被沉下去。
+ */
 export const RECENT_ROOM_CAP = 200;
+
+/** 事件盒本身或已經收進事件盒的記憶。 */
+function inBox(entry: MemoryEntry): boolean {
+    return entry.metadata?.origin === "box" || Boolean(entry.metadata?.boxId);
+}
 
 export type RoomMove = { id: string; from: MemoryRoom; to: MemoryRoom; reason: "important" | "matured" | "recalled" };
 
@@ -105,25 +141,28 @@ export function planRoomConsolidation(
     recallDays: (id: string) => number,
     lastRecall: (id: string) => number | undefined,
     now: number,
+    cap: number = RECENT_ROOM_CAP,
 ): { moves: RoomMove[]; dormant: string[] } {
     const moves: RoomMove[] = [];
     const stayRecent: MemoryEntry[] = [];
     for (const entry of entries) {
-        if (entry.type !== "long_term" || roomOf(entry) !== "recent") continue;
+        if (entry.type !== "long_term" || roomOf(entry, now) !== "recent") continue;
         const age = now - Date.parse(entry.createdAt);
         let reason: RoomMove["reason"] | null = null;
         if (entry.importance >= 0.75) reason = "important";
         else if (entry.importance >= 0.5 && age > DAY_MS) reason = "matured";
         else if (recallDays(entry.id) >= 3) reason = "recalled";
         if (reason) moves.push({ id: entry.id, from: "recent", to: "bond", reason });
-        else if (!isDormant(entry)) stayRecent.push(entry);
+        else if (!isDormant(entry) && !inBox(entry)) stayRecent.push(entry);
     }
     let dormant: string[] = [];
-    if (stayRecent.length > RECENT_ROOM_CAP) {
+    const limit = Math.max(1, Math.floor(cap));
+    if (stayRecent.length > limit) {
         dormant = stayRecent
-            .map(entry => ({ id: entry.id, value: entry.importance * roomDecay(entry, lastRecall(entry.id), now) }))
-            .sort((a, b) => a.value - b.value)
-            .slice(0, stayRecent.length - RECENT_ROOM_CAP)
+            .map(entry => ({ id: entry.id, created: entry.createdAt, value: entry.importance * roomDecay(entry, lastRecall(entry.id), now) }))
+            // 一樣淡時，舊的先沉
+            .sort((a, b) => a.value - b.value || a.created.localeCompare(b.created))
+            .slice(0, stayRecent.length - limit)
             .map(item => item.id);
     }
     return { moves, dormant };
@@ -154,10 +193,90 @@ export function moodOf(entry: MemoryEntry): MemoryMood | undefined {
     return isMemoryMood(mood) ? mood : undefined;
 }
 
-/** 心情的正負：用在情緒啟動（角色現在心情好，就比較容易想起開心的事）。 */
+/** 心情的正負。 */
 export function moodValence(mood: MemoryMood | undefined): "positive" | "negative" | undefined {
     if (!mood) return undefined;
     return POSITIVE_MOODS.has(mood) ? "positive" : "negative";
+}
+
+// ── 情緒座標（情緒啟動用） ─────────────────────────────────
+
+/** 情緒放在一個平面上：v＝愉快程度（-1～1），a＝激動程度（-1 平靜～1 激動）。 */
+export type EmotionPoint = { v: number; a: number };
+
+const MOOD_POINT: Record<MemoryMood, EmotionPoint> = {
+    happy: { v: 0.7, a: 0.4 },
+    tender: { v: 0.6, a: -0.2 },
+    calm: { v: 0.4, a: -0.6 },
+    excited: { v: 0.8, a: 0.8 },
+    sad: { v: -0.7, a: -0.4 },
+    angry: { v: -0.7, a: 0.8 },
+    anxious: { v: -0.6, a: 0.6 },
+    hurt: { v: -0.7, a: 0.3 },
+    lonely: { v: -0.6, a: -0.3 },
+    guilty: { v: -0.5, a: 0.2 },
+    confused: { v: -0.2, a: 0.2 },
+    nostalgic: { v: 0.2, a: -0.3 },
+};
+
+export function moodPoint(mood: MemoryMood | undefined): EmotionPoint | undefined {
+    return mood ? MOOD_POINT[mood] : undefined;
+}
+
+export function emotionDistance(a: EmotionPoint, b: EmotionPoint): number {
+    return Math.hypot(a.v - b.v, a.a - b.a);
+}
+
+/** 情緒啟動：距離 0 時 ×1.3，越遠加越少，距離到 0.5 就不加。 */
+export const PRIMING_MAX_BOOST = 1.3;
+export const PRIMING_RADIUS = 0.5;
+
+/** 記憶的心情跟角色現在的情緒越接近，分數乘越多（線性）；沒心情或角色情緒在正中間就不加。 */
+export function primingMultiplier(entry: MemoryEntry, current: EmotionPoint | undefined): number {
+    if (!current || (current.v === 0 && current.a === 0)) return 1;
+    const point = moodPoint(moodOf(entry));
+    if (!point) return 1;
+    const distance = emotionDistance(point, current);
+    if (distance >= PRIMING_RADIUS) return 1;
+    return 1 + (PRIMING_MAX_BOOST - 1) * (1 - distance / PRIMING_RADIUS);
+}
+
+/** 心情評估的基調（-3～3）換成情緒座標：只有愉快程度，激動程度記 0。 */
+export function baselinePoint(baseline: number): EmotionPoint {
+    return { v: Math.max(-1, Math.min(1, baseline / 3)), a: 0 };
+}
+
+/** 沒開心情評估時的基本情緒：最近 3 天記下的事（最多 6 條，越新越重）的心情平均。 */
+export const RECENT_EMOTION_DAYS = 3;
+const RECENT_EMOTION_MAX = 6;
+
+export function recentEmotion(entries: MemoryEntry[], now: number): EmotionPoint | undefined {
+    const since = now - RECENT_EMOTION_DAYS * DAY_MS;
+    const recent = entries
+        .filter(entry => entry.type === "long_term" && moodOf(entry) && Date.parse(entry.createdAt) >= since && Date.parse(entry.createdAt) <= now)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, RECENT_EMOTION_MAX);
+    if (recent.length === 0) return undefined;
+    let v = 0, a = 0, total = 0;
+    recent.forEach((entry, i) => {
+        const point = moodPoint(moodOf(entry))!;
+        const weight = 1 / (i + 1);
+        v += point.v * weight;
+        a += point.a * weight;
+        total += weight;
+    });
+    return { v: v / total, a: a / total };
+}
+
+// ── 反芻傾向 ───────────────────────────────────────────────
+
+/** 沒推斷、也沒手動設定時的反芻傾向。 */
+export const DEFAULT_RUMINATION_TENDENCY = 0.3;
+
+/** 反芻機率＝傾向 × 0.2（傾向 0.3 時約 6%）。 */
+export function ruminationChance(tendency: number | undefined): number {
+    const value = typeof tendency === "number" && Number.isFinite(tendency) ? tendency : DEFAULT_RUMINATION_TENDENCY;
+    return Math.max(0, Math.min(1, value)) * 0.2;
 }
 
 // ── 放不下／盼著的狀態 ───────────────────────────────────
@@ -183,13 +302,13 @@ export const HOPE_ANCHOR_DAYS = 7;
 
 /**
  * 反芻：沒在聊相關的事時，偶爾也會想起一件還放不下的事。
- * rng() < 機率才會發生；從還放不下（不含淡了）、這次沒被選上的裡面挑重要度前三之一。
+ * rng() < 機率才會發生（機率見 ruminationChance）；從還放不下（不含淡了）、這次沒被選上的裡面挑重要度前三之一。
  */
 export function pickRumination(
     entries: MemoryEntry[],
     pickedIds: ReadonlySet<string>,
     rng: () => number,
-    chance = 0.15,
+    chance = ruminationChance(DEFAULT_RUMINATION_TENDENCY),
 ): MemoryEntry | null {
     if (rng() >= chance) return null;
     const pool = entries

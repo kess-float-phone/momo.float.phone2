@@ -63,8 +63,9 @@ export function buildAutoLinks(newEntries: MemoryEntry[], existing: MemoryEntry[
         const rareTags = new Set((entry.tags ?? []).map(normalizeForDedup).filter(tag => tag && (tagDf.get(tag) ?? 0) <= maxDf));
         let auto = 0;
         // 由近到遠看，時間與心情連結每條最多 8 個
+        // 還沒整合、沒有內容的事件盒不占名額
         const others = all
-            .filter(other => other.id !== entry.id && other.type === "long_term")
+            .filter(other => other.id !== entry.id && other.type === "long_term" && other.content.trim())
             .sort((a, b) => Math.abs(Date.parse(a.createdAt) - time) - Math.abs(Date.parse(b.createdAt) - time));
         for (const other of others) {
             const gap = Math.abs(Date.parse(other.createdAt) - time);
@@ -200,23 +201,100 @@ export function recordCoRecall(characterId: string, ids: string[]): void {
     }
 }
 
-export function loadAssociationStyle(characterId: string): AssociationStyle {
-    if (typeof window === "undefined") return "story";
+// 聯想方式與反芻傾向：認知消化時由模型照人設推斷（存在 MEMORY_TEMPERAMENT_KEY），
+// 使用者在記憶庫手動選的優先（聯想方式存在 MEMORY_STYLE_KEY，反芻傾向存在 temperament 的 manualRumination）。
+
+export const MEMORY_TEMPERAMENT_KEY = "float_memory_temperament_v1";
+registerKvMigration(MEMORY_TEMPERAMENT_KEY);
+
+export type Temperament = {
+    /** 消化時推斷的聯想方式 */
+    style?: AssociationStyle;
+    /** 消化時推斷的反芻傾向（0～1） */
+    rumination?: number;
+    /** 推斷的時間（ISO） */
+    inferredAt?: string;
+    /** 使用者手動設定的反芻傾向（0～1），優先於推斷 */
+    manualRumination?: number;
+};
+
+function readJson(key: string): Record<string, unknown> {
     try {
-        const raw = kvGet(MEMORY_STYLE_KEY);
-        const value = raw ? JSON.parse(raw)?.[characterId] : undefined;
-        return isAssociationStyle(value) ? value : "story";
+        const raw = kvGet(key);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
     } catch {
-        return "story";
+        return {};
     }
 }
 
-export function saveAssociationStyle(characterId: string, style: AssociationStyle): void {
-    let all: Record<string, string> = {};
-    try {
-        const raw = kvGet(MEMORY_STYLE_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        if (parsed && typeof parsed === "object") all = parsed;
-    } catch { /* 重來 */ }
-    kvSet(MEMORY_STYLE_KEY, JSON.stringify({ ...all, [characterId]: style }));
+function clampTendency(value: unknown): number | undefined {
+    const num = Number(value);
+    return Number.isFinite(num) ? Math.round(Math.max(0, Math.min(1, num)) * 10) / 10 : undefined;
+}
+
+export function loadTemperament(characterId: string): Temperament {
+    if (typeof window === "undefined") return {};
+    const value = readJson(MEMORY_TEMPERAMENT_KEY)[characterId];
+    if (!value || typeof value !== "object") return {};
+    const record = value as Record<string, unknown>;
+    return {
+        ...(isAssociationStyle(record.style) ? { style: record.style } : {}),
+        ...(clampTendency(record.rumination) !== undefined ? { rumination: clampTendency(record.rumination) } : {}),
+        ...(typeof record.inferredAt === "string" ? { inferredAt: record.inferredAt } : {}),
+        ...(clampTendency(record.manualRumination) !== undefined ? { manualRumination: clampTendency(record.manualRumination) } : {}),
+    };
+}
+
+function saveTemperament(characterId: string, next: Temperament): void {
+    kvSet(MEMORY_TEMPERAMENT_KEY, JSON.stringify({ ...readJson(MEMORY_TEMPERAMENT_KEY), [characterId]: next }));
+}
+
+/** 消化推斷出來的個性（手動設定的不動）。 */
+export function saveInferredTemperament(characterId: string, inferred: { style?: AssociationStyle; rumination?: number }, at = Date.now()): void {
+    const current = loadTemperament(characterId);
+    const rumination = clampTendency(inferred.rumination);
+    saveTemperament(characterId, {
+        ...current,
+        ...(inferred.style ? { style: inferred.style } : {}),
+        ...(rumination !== undefined ? { rumination } : {}),
+        inferredAt: new Date(at).toISOString(),
+    });
+}
+
+/** 手動設定的聯想方式；沒設回傳 undefined。 */
+export function loadManualAssociationStyle(characterId: string): AssociationStyle | undefined {
+    if (typeof window === "undefined") return undefined;
+    const value = readJson(MEMORY_STYLE_KEY)[characterId];
+    return isAssociationStyle(value) ? value : undefined;
+}
+
+/** 實際用的聯想方式：手動 → 推斷 → 敘事型。 */
+export function loadAssociationStyle(characterId: string): AssociationStyle {
+    if (typeof window === "undefined") return "story";
+    return loadManualAssociationStyle(characterId) ?? loadTemperament(characterId).style ?? "story";
+}
+
+/** style 為 null：取消手動，改回照個性推斷。 */
+export function saveAssociationStyle(characterId: string, style: AssociationStyle | null): void {
+    const all = readJson(MEMORY_STYLE_KEY);
+    if (style) all[characterId] = style;
+    else delete all[characterId];
+    kvSet(MEMORY_STYLE_KEY, JSON.stringify(all));
+}
+
+/** 實際用的反芻傾向：手動 → 推斷 → undefined（用預設）。 */
+export function loadRuminationTendency(characterId: string): number | undefined {
+    const temperament = loadTemperament(characterId);
+    return temperament.manualRumination ?? temperament.rumination;
+}
+
+/** value 為 null：取消手動。 */
+export function saveManualRumination(characterId: string, value: number | null): void {
+    const current = loadTemperament(characterId);
+    const next: Temperament = { ...current };
+    const tendency = value === null ? undefined : clampTendency(value);
+    if (tendency === undefined) delete next.manualRumination;
+    else next.manualRumination = tendency;
+    saveTemperament(characterId, next);
 }

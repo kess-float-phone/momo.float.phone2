@@ -8,6 +8,7 @@
 // - 被用來悟出東西的經歷標上 digestedAt，不再進下一次消化
 // 安全：動任何記憶前，先把會被改的記憶（不含向量）與常駐認知區塊備份到 kv，記憶庫可「復原上次消化」。
 // 模型失敗、截斷或解析不出來時什麼都不動。每次消化留一份紀錄（最近 30 次），記憶庫看得到。
+// 沒推斷過個性（或超過 30 天）時，順便請模型照人設判斷聯想方式與反芻傾向（存在 memory-links 的 temperament；手動設定優先）。
 
 import type { CognitionBlockId, MemoryEntry } from "./memory-types";
 import { COGNITION_BLOCKS, memoryCategoryLabel } from "./memory-types";
@@ -18,7 +19,9 @@ import { extractJson, normalizeForDedup } from "./memory-scoring";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { hopeStateOf, isPinned, roomOf, unresolvedStateOf, memoryRoomLabel } from "./memory-rooms";
-import { addLinks, linkKey, type LinkMap } from "./memory-links";
+import { ASSOCIATION_STYLES, addLinks, isAssociationStyle, linkKey, loadTemperament, saveInferredTemperament, type AssociationStyle, type LinkMap } from "./memory-links";
+import { loadCharacters } from "./character-storage";
+import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { loadCognitionState, saveCognitionBlock, type CognitionItem } from "./memory-cognition";
 import { consolidateRooms } from "./memory-consolidation";
 
@@ -149,7 +152,25 @@ function day(entry: MemoryEntry): string {
     return entry.createdAt.slice(0, 10);
 }
 
-export function buildDigestPrompt(characterName: string, material: DigestMaterial): string {
+/** 個性推斷：消化時順便照人設判斷聯想方式與反芻傾向（不另外呼叫模型）。沒推斷過或超過 30 天才問。 */
+export const TEMPERAMENT_REFRESH_DAYS = 30;
+
+export function needsTemperament(inferredAt: string | undefined, now: number): boolean {
+    const at = Date.parse(inferredAt ?? "");
+    return !Number.isFinite(at) || now - at >= TEMPERAMENT_REFRESH_DAYS * DAY_MS;
+}
+
+function temperamentSection(persona: string): string {
+    const styles = ASSOCIATION_STYLES.map(style => `${style.id}（${style.label}：${style.hint}）`).join("、");
+    return `
+關於我的個性（照這段人設判斷，不要寫成記憶）：
+${persona.slice(0, 1200) || "（沒有）"}
+- temperament：照人設判斷我想事情的方式。style 只能從這些選一個：${styles}；rumination 是 0 到 1 的小數，我有多容易反覆想起放不下的事（0～0.2 灑脫、0.3～0.5 一般、0.6～0.8 容易糾結、0.9～1 很執著）
+`;
+}
+
+export function buildDigestPrompt(characterName: string, material: DigestMaterial, options?: { persona?: string }): string {
+    const askTemperament = options?.persona !== undefined;
     const episodes = material.episodes.length
         ? material.episodes.map((entry, i) => `[E${i + 1}] ${day(entry)}：${entry.content}`).join("\n")
         : "（沒有）";
@@ -173,7 +194,7 @@ ${unresolved}
 
 一直盼著的事：
 ${hopes}
-${pins ? `\n貼在便利貼上、近期要記得的事：\n${pins}\n` : ""}
+${pins ? `\n貼在便利貼上、近期要記得的事：\n${pins}\n` : ""}${askTemperament ? temperamentSection(options!.persona!) : ""}
 請照實際情況判斷，大部分經歷就只是經歷，不用硬悟出什麼：
 - 放不下的每一件：從最近的事看，是放下了（resolve）、更放不下（deepen）、慢慢淡了（fade），還是沒變（keep）
 - 盼著的每一件：實現了（fulfilled）、落空了（disappointed），還是還在盼（keep）
@@ -187,7 +208,7 @@ ${pins ? `\n貼在便利貼上、近期要記得的事：\n${pins}\n` : ""}
 - from 寫依據的經歷代號
 
 只輸出 JSON 物件，不要其他文字或程式碼框：
-{"unresolved":[{"id":"A1","action":"keep","note":"…"}],"hopes":[{"id":"H1","action":"keep","note":"…"}],"pins":[{"id":"P1","action":"keep"}],"worry":[{"content":"…","importance":3,"tags":["…"],"from":["E2"]}],"aspire":[{"content":"…","importance":3,"tags":["…"],"from":["E4"]}],"distill":[{"text":"…","block":"impression","from":["E1","E5"]}],"causes":[["E1","E3"]],"insight":""}`;
+{"unresolved":[{"id":"A1","action":"keep","note":"…"}],"hopes":[{"id":"H1","action":"keep","note":"…"}],"pins":[{"id":"P1","action":"keep"}],"worry":[{"content":"…","importance":3,"tags":["…"],"from":["E2"]}],"aspire":[{"content":"…","importance":3,"tags":["…"],"from":["E4"]}],"distill":[{"text":"…","block":"impression","from":["E1","E5"]}],"causes":[["E1","E3"]],"insight":""${askTemperament ? ',"temperament":{"style":"story","rumination":0.3}' : ""}}`;
 }
 
 type Action<T extends string> = { id: string; action: T; note: string };
@@ -201,7 +222,21 @@ export type DigestOutput = {
     distill: Array<{ text: string; block: CognitionBlockId; from: string[] }>;
     causes: Array<[string, string]>;
     insight: string;
+    /** 照人設推斷的個性（有問才有） */
+    temperament?: { style?: AssociationStyle; rumination?: number };
 };
+
+function parseTemperament(value: unknown): DigestOutput["temperament"] {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+    const record = value as Record<string, unknown>;
+    const style = typeof record.style === "string" && isAssociationStyle(record.style.trim()) ? record.style.trim() as AssociationStyle : undefined;
+    const num = Number(record.rumination ?? record.ruminationTendency);
+    const rumination = record.rumination !== undefined || record.ruminationTendency !== undefined
+        ? (Number.isFinite(num) ? Math.round(Math.max(0, Math.min(1, num)) * 10) / 10 : undefined)
+        : undefined;
+    if (!style && rumination === undefined) return undefined;
+    return { ...(style ? { style } : {}), ...(rumination !== undefined ? { rumination } : {}) };
+}
 
 function strings(value: unknown): string[] {
     return Array.isArray(value) ? value.map(item => String(item).trim()).filter(Boolean) : [];
@@ -272,6 +307,7 @@ export function parseDigestOutput(text: string): DigestOutput | null {
         distill,
         causes,
         insight: typeof record.insight === "string" ? record.insight.trim().slice(0, 160) : "",
+        ...(parseTemperament(record.temperament) ? { temperament: parseTemperament(record.temperament) } : {}),
     };
 }
 
@@ -443,6 +479,7 @@ export async function runDigest(
     if (!apiConfig) return { success: false, error: "未配置記憶總結 API" };
 
     digestingSet.add(characterId);
+    markMemoryBusy(characterId);
     try {
         const now = Date.now();
         const store = readStore();
@@ -453,9 +490,16 @@ export async function runDigest(
         if (total === 0) return { success: false, error: "上次消化以來沒有新記下的事，也沒有放不下或盼著的事" };
         if (!options?.force && !shouldAutoDigest(material, lastAt, now)) return { success: false, error: "還不用消化" };
 
+        // 個性還沒推斷（或很久沒推斷）就順便問；手動設定的照樣以手動為準
+        const character = needsTemperament(loadTemperament(characterId).inferredAt, now)
+            ? loadCharacters().find(item => item.id === characterId)
+            : undefined;
+        const persona = character
+            ? [character.persona, character.personality].map(text => (text ?? "").trim()).filter(Boolean).join("\n")
+            : undefined;
         const result = await simpleLLMCall(
             apiConfig,
-            [{ role: "user", content: buildDigestPrompt(characterName, material) }],
+            [{ role: "user", content: buildDigestPrompt(characterName, material, persona !== undefined ? { persona } : undefined) }],
             { temperature: 0.3, label: `認知消化·${characterName}` },
         );
         if (!result.content) return { success: false, error: result.error || "認知消化失敗" };
@@ -532,12 +576,16 @@ export async function runDigest(
             return { success: false, error: `記憶寫入失敗，已退回（${error instanceof Error ? error.message : String(error)}）` };
         }
         if (Object.keys(plan.causeLinks).length) addLinks(characterId, plan.causeLinks);
+        if (persona !== undefined && output.temperament) {
+            try { saveInferredTemperament(characterId, output.temperament, now); } catch { /* 下次再推斷 */ }
+        }
         try {
             await consolidateRooms(characterId);
         } catch { /* 房間下次再整理 */ }
         return { success: true, report };
     } finally {
         digestingSet.delete(characterId);
+        unmarkMemoryBusy(characterId);
     }
 }
 
@@ -563,7 +611,7 @@ export function loadDigestReports(characterId: string): DigestReport[] {
 /** 消化（state 版）會寫的 metadata 欄位 */
 const DIGEST_META_KEYS = ["room", "roomFrom", "roomMovedAt", "unresolvedState", "resolvedAt", "digestNote", "hopeState", "fulfilledAt", "disappointedAt", "digestRunId", "deepenCount", "pinDone", "digestedAt"];
 
-function restoreDigestMeta(now: MemoryEntry["metadata"], original: MemoryEntry["metadata"]): MemoryEntry["metadata"] {
+export function restoreDigestMeta(now: MemoryEntry["metadata"], original: MemoryEntry["metadata"]): MemoryEntry["metadata"] {
     const out: Record<string, unknown> = { ...(now ?? {}) };
     const before = (original ?? {}) as Record<string, unknown>;
     for (const key of DIGEST_META_KEYS) {
