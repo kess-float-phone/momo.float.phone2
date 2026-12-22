@@ -16,10 +16,10 @@ import { loadMemoryConfig, loadMemoryEntries, saveMemoryEntry, deleteMemoryEntri
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { extractJson, importanceFromLevel, importanceScaleOf, normalizeForDedup } from "./memory-scoring";
-import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
+import { generateEmbedding, prefetchEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { hopeStateOf, isPinned, roomOf, unresolvedStateOf, memoryRoomLabel } from "./memory-rooms";
-import { ASSOCIATION_STYLES, addLinks, isAssociationStyle, linkKey, loadTemperament, saveInferredTemperament, saveTemperamentAttempt, type AssociationStyle, type LinkMap } from "./memory-links";
+import { ASSOCIATION_STYLES, addLinks, buildAutoLinks, isAssociationStyle, linkKey, loadTemperament, saveInferredTemperament, saveTemperamentAttempt, type AssociationStyle, type LinkMap } from "./memory-links";
 import { loadCharacters } from "./character-storage";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { loadCognitionState, saveCognitionBlock, type CognitionItem } from "./memory-cognition";
@@ -541,6 +541,7 @@ export async function runDigest(
         const config = loadMemoryConfig();
         const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
         if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig)) {
+            await prefetchEmbeddings(plan.created.map(entry => entry.content), embeddingApiConfig);
             for (const entry of plan.created) {
                 try {
                     entry.embedding = (await generateEmbedding(entry.content, embeddingApiConfig)) ?? undefined;
@@ -586,7 +587,14 @@ export async function runDigest(
             await undoDigestRun(characterId, runId).catch(() => undefined);
             return { success: false, error: `記憶寫入失敗，已退回（${error instanceof Error ? error.message : String(error)}）` };
         }
-        if (Object.keys(plan.causeLinks).length) addLinks(characterId, plan.causeLinks);
+        // 前因後果（消化時看出來的）＋新寫的心得跟舊記憶的時間／心情／人事連結（不呼叫模型）
+        try {
+            const fresh = plan.created.filter(entry => entry.type === "long_term");
+            const freshIds = new Set(fresh.map(entry => entry.id));
+            const autoLinks = fresh.length ? buildAutoLinks(fresh, entries.filter(entry => entry.type === "long_term" && !freshIds.has(entry.id))) : {};
+            const added = { ...autoLinks, ...plan.causeLinks };
+            if (Object.keys(added).length) addLinks(characterId, added);
+        } catch { /* 連結建不起來不影響消化結果 */ }
         if (persona !== undefined && output.temperament) {
             try { saveInferredTemperament(characterId, output.temperament, now); } catch { /* 下次再推斷 */ }
         }

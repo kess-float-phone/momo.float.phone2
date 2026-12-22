@@ -5,6 +5,13 @@ import type { MomentPost, MomentComment, AIMomentSchedule, PendingReaction } fro
 import { loadCharacters } from "./character-storage";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { DEFAULT_MOMENTS_BILINGUAL_PROMPT } from "./bilingual-prompt-defaults";
+import {
+    frequencyIntervalHours,
+    GENERATED_NPC_TAG,
+    getAutoPostFrequency,
+    normalizeAutoPostFields,
+    type MomentsPostFrequency,
+} from "./moments-autopost";
 import { canCharacterSeeMomentPost, getVisibleMomentCommentsForCharacter } from "./character-world-storage";
 import {
     initMomentsDb,
@@ -300,11 +307,33 @@ export function updateScheduleAfterPost(characterId: string): void {
     if (entry) {
         const cfg = loadMomentsConfig();
         entry.lastPostTime = Date.now();
-        const range = cfg.postIntervalMaxHours - cfg.postIntervalMinHours;
-        const delayMs = (cfg.postIntervalMinHours + Math.random() * range) * 60 * 60 * 1000;
+        // 依角色的發帖頻率縮放既有的發帖間隔（中＝原間隔）
+        const { min, max } = frequencyIntervalHours(cfg, getAutoPostFrequency(cfg, characterId));
+        const delayMs = (min + Math.random() * (max - min)) * 60 * 60 * 1000;
         entry.nextPostAfter = Date.now() + delayMs;
         saveAIMomentSchedule(schedules);
     }
+}
+
+/**
+ * 使用者剛開啟某角色的自動發帖、或調整頻率時呼叫：
+ * 已逾期的排程延到幾小時內（不在開關當下立刻打模型），太遠的拉回新頻率的上限內。
+ */
+export function rescheduleForAutoPostChange(characterId: string): void {
+    const schedules = loadAIMomentSchedule();
+    const entry = schedules.find(s => s.characterId === characterId);
+    if (!entry) return; // 沒有排程時，下次輪詢的 getOrCreateSchedule 會給首發延遲
+    const cfg = loadMomentsConfig();
+    const now = Date.now();
+    const { min, max } = frequencyIntervalHours(cfg, getAutoPostFrequency(cfg, characterId));
+    if (entry.nextPostAfter <= now) {
+        entry.nextPostAfter = now + (min * 0.02 + Math.random() * min * 0.08) * 60 * 60 * 1000;
+    } else if (entry.nextPostAfter > now + max * 60 * 60 * 1000) {
+        entry.nextPostAfter = now + (min + Math.random() * (max - min)) * 60 * 60 * 1000;
+    } else {
+        return;
+    }
+    saveAIMomentSchedule(schedules);
 }
 
 // ── Pending Reactions ──
@@ -354,6 +383,11 @@ export type MomentsInteractionConfig = {
     bilingualTranslationPrompt: string;
     // 禁止自動發帖的角色（只關排程發帖；評論/點贊/手動立即發帖不受影響）
     autoPostDisabledCharacterIds: string[];
+    // 自動發帖預設關閉，只有勾選的角色會排程發帖。
+    // autoPostDefaultOn 只在舊設定遷移時為 true（保留「沒停用的都自動發」），規則見 moments-autopost.ts
+    autoPostDefaultOn: boolean;
+    autoPostEnabledCharacterIds: string[];
+    autoPostFrequency: Record<string, MomentsPostFrequency>;
 };
 
 export const DEFAULT_MOMENTS_CONFIG: MomentsInteractionConfig = {
@@ -369,16 +403,25 @@ export const DEFAULT_MOMENTS_CONFIG: MomentsInteractionConfig = {
     collapseBilingualTranslation: true,
     bilingualTranslationPrompt: DEFAULT_MOMENTS_BILINGUAL_PROMPT,
     autoPostDisabledCharacterIds: [],
+    autoPostDefaultOn: false,
+    autoPostEnabledCharacterIds: [],
+    autoPostFrequency: {},
 };
+
+/** 舊版生成配角自動放進停用名單的角色（帶「配角」標籤），遷移判斷時不算使用者的操作。 */
+function isGeneratedNpcCharacter(characterId: string): boolean {
+    const c = loadCharacters().find(ch => ch.id === characterId);
+    return !!c?.tags?.includes(GENERATED_NPC_TAG);
+}
 
 export function loadMomentsConfig(): MomentsInteractionConfig {
     if (typeof window === "undefined") return DEFAULT_MOMENTS_CONFIG;
     try {
         const raw = kvGet(MOMENTS_CONFIG_KEY);
         if (!raw) return DEFAULT_MOMENTS_CONFIG;
-        const merged = { ...DEFAULT_MOMENTS_CONFIG, ...JSON.parse(raw) };
-        if (!Array.isArray(merged.autoPostDisabledCharacterIds)) merged.autoPostDisabledCharacterIds = [];
-        return merged;
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        // 讀取時遷移：舊設定沒有 autoPostDefaultOn 時依存檔推斷，不改寫存檔、不刪資料
+        return normalizeAutoPostFields({ ...DEFAULT_MOMENTS_CONFIG, ...parsed } as MomentsInteractionConfig, parsed, isGeneratedNpcCharacter);
     } catch { return DEFAULT_MOMENTS_CONFIG; }
 }
 

@@ -5,7 +5,7 @@
 
 import { simpleLLMCall } from "./api-helpers";
 import { loadCharacters } from "./character-storage";
-import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { loadMemoryConfig } from "./memory-storage";
@@ -74,10 +74,17 @@ export async function generateThreadsReply(
     .slice(-6)
     .map(r => `- ${r.characterName}：${r.text}`);
 
-  const aiSelf = isAiSelfCharacter(character.id);
+  // 現實世界（世界觀、所在地、天氣；本體角色的身分說明也在裡面）
+  const realWorld = buildAppRealWorldBlock({
+    characterId: character.id,
+    characterName: name,
+    characterTimeZone: character.timeZone,
+    userName,
+    modelName: resolveAiSelfModelName(character.id) || apiConfig.defaultModel,
+  });
   const systemPrompt = [
     `你是「${name}」。請完全以「${name}」的身分、語氣和你們的關係，回覆${userName}在脆（Threads）上發的一篇貼文。`,
-    ...(aiSelf ? buildAiSelfIdentityLines(resolveAiSelfModelName(character.id) || apiConfig.defaultModel, userName).map(l => `- ${l}`) : []),
+    ...(realWorld ? ["", realWorld] : []),
     "",
     `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
     ...(character.personality?.trim() ? ["", `【性格】\n${character.personality.trim()}`] : []),

@@ -3,6 +3,7 @@ import { importSource } from "../data-management/idb";
 import { createMediaCollector, utf8Bytes, type MediaResolver } from "../data-management/serializers";
 import type { DataModuleId, ModulePayload } from "../data-management/types";
 import { kvGet, kvSet, registerKvMigration } from "../kv-db";
+import { resetAllLinkBackfill } from "../memory-links";
 import { sha256BlobHex, sha256TextHex } from "../sha256-stream";
 import type { CloudBackupConfig } from "./config";
 import { ensureBucket, getObject, listObjects, putObject, removeObject } from "./storage-client";
@@ -912,6 +913,8 @@ async function restoreFromCloudManifestInternal(
   if (invalidMedia.size > 0) {
     total.errors.push(`${invalidMedia.size} 個媒體物件缺失或損壞，部分圖片/檔案可能丟失`);
   }
+  // 記憶可能換了一批：記憶連結的補建從頭來，正在跑的放棄（連結本身不動）
+  resetAllLinkBackfill();
   onProgress({ percent: 100, detail: "完成" });
   return total;
 }

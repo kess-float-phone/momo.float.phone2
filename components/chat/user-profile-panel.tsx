@@ -28,6 +28,17 @@ import { loadMomentsConfig, saveMomentsConfig, DEFAULT_MOMENTS_CONFIG, type Mome
 import { loadChatContacts } from "@/lib/chat-storage";
 import { loadCharacters } from "@/lib/character-storage";
 import { triggerImmediatePost } from "@/lib/moments-engine";
+import { rescheduleForAutoPostChange } from "@/lib/moments-storage";
+import {
+    describeFrequencyInterval,
+    frequencyIntervalHours,
+    getAutoPostFrequency,
+    isAutoPostEnabled,
+    MOMENTS_POST_FREQUENCIES,
+    MOMENTS_POST_FREQUENCY_LABEL,
+    setAutoPostEnabledPatch,
+    type MomentsPostFrequency,
+} from "@/lib/moments-autopost";
 import type { Character } from "@/lib/character-types";
 import { disableOfflinePush, enableOfflinePush, getOfflinePushState, isShellEnvironment, loadPushQuietHours, savePushQuietHours, sendTestOfflinePush, type OfflinePushState } from "@/lib/push-client";
 import { isPersonalPushCloudActive, setPersonalPushCloudScheduled } from "@/lib/personal-push-cloud";
@@ -861,14 +872,16 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
         saveMomentsConfig(next);
     };
 
-    // 自動發帖角色開關：只攔排程發帖；評論/點贊/手動立即發帖不受影響
-    const disabledAutoPostIds = new Set(config.autoPostDisabledCharacterIds);
-    // 徽標只統計好友範圍內被關閉的——生成配角會被預置進停用名單但未必是好友
-    const disabledContactCount = enriched.filter(c => disabledAutoPostIds.has(c.characterId)).length;
+    // 自動發帖角色開關：預設關閉，只攔排程發帖；評論/點贊/手動立即發帖不受影響
+    // 徽標只統計好友範圍內開啟的——生成配角會進名單但未必是好友
+    const autoPostContactCount = enriched.filter(c => isAutoPostEnabled(config, c.characterId)).length;
     const toggleAutoPost = (characterId: string, enabled: boolean) => {
-        const next = new Set(config.autoPostDisabledCharacterIds);
-        if (enabled) next.delete(characterId); else next.add(characterId);
-        update({ autoPostDisabledCharacterIds: [...next] });
+        update(setAutoPostEnabledPatch(config, characterId, enabled));
+        if (enabled) rescheduleForAutoPostChange(characterId);
+    };
+    const setAutoPostFrequency = (characterId: string, frequency: MomentsPostFrequency) => {
+        update({ autoPostFrequency: { ...config.autoPostFrequency, [characterId]: frequency } });
+        rescheduleForAutoPostChange(characterId);
     };
 
     const openBilingualPromptEditor = () => {
@@ -907,11 +920,69 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
         <PageShell title="朋友圈互動設定" onBack={onBack} className="absolute inset-0 z-[100]">
             <div className="page-menu profile-settings-menu">
                 <div className="menu-group">
+                    <button type="button" className="menu-item" onClick={() => setShowAutoPostList(!showAutoPostList)} aria-expanded={showAutoPostList}>
+                        <ProfileSettingsIcon icon={Radio} color={CONTENT_APP_ACCENTS.moments} />
+                        <div className="menu-label-group">
+                            <span className="menu-label">自動發帖</span>
+                            <span className="menu-desc">
+                                {autoPostContactCount > 0
+                                    ? `${autoPostContactCount} 位角色會自動發帖`
+                                    : "預設關閉，刷新動態時才會發帖"}
+                            </span>
+                        </div>
+                        <div className="menu-right">
+                            <ChevronRight size={16} style={showAutoPostList ? { transform: "rotate(90deg)" } : undefined} />
+                        </div>
+                    </button>
+                    {showAutoPostList && enriched.map(c => {
+                        const on = isAutoPostEnabled(config, c.characterId);
+                        const freq = getAutoPostFrequency(config, c.characterId);
+                        return (
+                            <div key={c.characterId} className="menu-item moments-autopost-row" style={{ cursor: "default" }}>
+                                <div className="chat-contact-avatar" style={{ width: 32, height: 32 }}>
+                                    {c.char.avatar ? <img src={c.char.avatar} alt="" /> : <ChatFallbackAvatar />}
+                                </div>
+                                <div className="menu-label-group">
+                                    <span className="menu-label">{c.char.name}</span>
+                                    {on && <span className="menu-desc">{describeFrequencyInterval(frequencyIntervalHours(config, freq))}</span>}
+                                </div>
+                                <div className="menu-right">
+                                    <Toggle
+                                        className="moments-autopost-toggle"
+                                        checked={on}
+                                        onChange={checked => toggleAutoPost(c.characterId, checked)}
+                                    />
+                                </div>
+                                {on && (
+                                    <div className="moments-freq-seg" role="radiogroup" aria-label={`${c.char.name}的發帖頻率`}>
+                                        {MOMENTS_POST_FREQUENCIES.map(f => (
+                                            <button
+                                                key={f}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={freq === f}
+                                                data-selected={freq === f ? "" : undefined}
+                                                onClick={() => setAutoPostFrequency(c.characterId, f)}
+                                            >{MOMENTS_POST_FREQUENCY_LABEL[f]}</button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                    {showAutoPostList && enriched.length === 0 && (
+                        <div className="menu-item" style={{ cursor: "default" }}>
+                            <div className="menu-label-group"><span className="menu-desc">還沒有好友角色</span></div>
+                        </div>
+                    )}
+                </div>
+
+                <div className="menu-group">
                     <ProfileSettingsSliderItem
                         icon={Radio}
                         color={CONTENT_APP_ACCENTS.moments}
-                        label="最短髮帖間隔"
-                        desc={`${config.postIntervalMinHours}-${config.postIntervalMaxHours} 小時範圍`}
+                        label="最短發帖間隔"
+                        desc={`頻率「中」：${config.postIntervalMinHours}–${config.postIntervalMaxHours} 小時`}
                         value={config.postIntervalMinHours}
                         valueLabel={`${config.postIntervalMinHours}小時`}
                         min={1}
@@ -922,7 +993,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={Clock}
                         color={BINDING_ACCENTS.voice}
-                        label="最長髮帖間隔"
+                        label="最長發帖間隔"
                         desc="自動發帖等待時間上限"
                         value={config.postIntervalMaxHours}
                         valueLabel={`${config.postIntervalMaxHours}小時`}
@@ -1056,44 +1127,6 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                                 </div>
                             </button>
                         </>
-                    )}
-                </div>
-
-                <div className="menu-group">
-                    <div className="menu-item" onClick={() => setShowAutoPostList(!showAutoPostList)} style={{ cursor: "pointer" }}>
-                        <ProfileSettingsIcon icon={Radio} color={CONTENT_APP_ACCENTS.moments} />
-                        <div className="menu-label-group">
-                            <span className="menu-label">自動發帖角色</span>
-                            <span className="menu-desc">
-                                {disabledContactCount > 0
-                                    ? `已關閉 ${disabledContactCount} 個角色的自動發帖`
-                                    : "所有好友角色都會按間隔自動發帖"}
-                            </span>
-                        </div>
-                        <div className="menu-right">
-                            <ChevronRight size={16} style={showAutoPostList ? { transform: "rotate(90deg)" } : undefined} />
-                        </div>
-                    </div>
-                    {showAutoPostList && enriched.map(c => (
-                        <div key={c.characterId} className="menu-item" style={{ cursor: "default" }}>
-                            <div className="chat-contact-avatar" style={{ width: 32, height: 32 }}>
-                                {c.char.avatar ? <img src={c.char.avatar} alt="" /> : <ChatFallbackAvatar />}
-                            </div>
-                            <div className="menu-label-group">
-                                <span className="menu-label">{c.char.name}</span>
-                            </div>
-                            <div className="menu-right">
-                                <Toggle
-                                    checked={!disabledAutoPostIds.has(c.characterId)}
-                                    onChange={checked => toggleAutoPost(c.characterId, checked)}
-                                />
-                            </div>
-                        </div>
-                    ))}
-                    {showAutoPostList && enriched.length === 0 && (
-                        <div className="menu-item" style={{ cursor: "default" }}>
-                            <div className="menu-label-group"><span className="menu-desc">還沒有好友角色</span></div>
-                        </div>
                     )}
                 </div>
 

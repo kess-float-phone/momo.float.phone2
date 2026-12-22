@@ -1,23 +1,28 @@
 // lib/memory-links.ts
 // 記憶之間的連結：哪兩條記憶有關、怎麼有關、多強。檢索時順著連結把相關的記憶一起想起來。
 // - 時間：同一天前後（24 小時內）記下的，強度 0.3～0.5，越近越強
-// - 心情：同一種心情，強度 0.4
+// - 心情：兩條記憶的心情在情緒平面上夠近（距離 < 0.35，兩邊都不能太平淡），強度 0.25～0.55，越近越強
 // - 人事：有同一個少見的標籤（人名、地名、物品），強度 0.6
 // - 因果：認知消化時看出前因後果的，強度 0.7
 // - 一起被想起：同一次回覆一起用到的兩條，已有的連結 +0.05（最多 1）
-// 存在 kv（每角色一份），跟著備份走。純函式在前面，讀寫在後面。
+// 「意象相近」不存成連結：檢索時用向量現算（見 memory-scoring 的 spreadLinkedMemories）。
+// 每個角色一份存在 kv（float_memory_links_v1_<角色>），跟著備份走；記憶本身一個字都不改。
+// 純函式在前面，讀寫在後面。
 
 import type { MemoryEntry } from "./memory-types";
-import { moodOf } from "./memory-rooms";
+import { emotionDistance, moodOf, moodPoint } from "./memory-rooms";
 import { normalizeForDedup } from "./memory-scoring";
-import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { kvGet, kvKeysWithPrefix, kvRemove, kvSet, kvSetAsync, registerKvMigration } from "./kv-db";
 
 export type LinkType = "time" | "mood" | "person" | "cause";
 export type MemoryLink = { t: LinkType; s: number };
 /** 「idA|idB」（字典序小的在前）→ 連結 */
 export type LinkMap = Record<string, MemoryLink>;
 
+/** 舊版：所有角色的連結擠在同一個 key（只讀，讀到就搬到各角色自己的 key） */
 export const MEMORY_LINKS_KEY = "float_memory_links_v1";
+/** 新版：每個角色一個 key，後面接角色 id */
+export const MEMORY_LINKS_PREFIX = "float_memory_links_v1_";
 export const MEMORY_STYLE_KEY = "float_memory_style_v1";
 registerKvMigration(MEMORY_LINKS_KEY);
 registerKvMigration(MEMORY_STYLE_KEY);
@@ -26,6 +31,10 @@ const MAX_LINKS_PER_CHARACTER = 6000;
 const TIME_WINDOW_MS = 24 * 3_600_000;
 /** 一條新記憶最多跟幾條舊記憶建時間／心情連結 */
 const MAX_AUTO_LINKS_PER_ENTRY = 8;
+/** 心情連結：情緒平面上的距離要小於這個值 */
+export const MOOD_LINK_DISTANCE = 0.35;
+/** 心情連結：兩邊的心情離正中間都至少這麼遠（太平淡的不互連） */
+export const MOOD_LINK_MIN_INTENSITY = 0.2;
 
 export function linkKey(a: string, b: string): string {
     return a < b ? `${a}|${b}` : `${b}|${a}`;
@@ -43,41 +52,114 @@ function put(map: LinkMap, a: string, b: string, link: MemoryLink): void {
     if (!prev || link.s > prev.s) map[key] = { t: link.t, s: round5(link.s) };
 }
 
-/**
- * 新記憶進來時自動建的連結（不用模型）：時間、心情、人事。
- * existing 是同角色既有的長期記憶。回傳要加進去的連結。
- */
-export function buildAutoLinks(newEntries: MemoryEntry[], existing: MemoryEntry[]): LinkMap {
-    const out: LinkMap = {};
-    const all = [...existing, ...newEntries];
+/** 兩條記憶的心情連結強度：夠近才有（0.25～0.55），否則 0。 */
+export function moodLinkStrength(a: MemoryEntry, b: MemoryEntry): number {
+    const pa = moodPoint(moodOf(a));
+    const pb = moodPoint(moodOf(b));
+    if (!pa || !pb) return 0;
+    if (Math.hypot(pa.v, pa.a) < MOOD_LINK_MIN_INTENSITY || Math.hypot(pb.v, pb.a) < MOOD_LINK_MIN_INTENSITY) return 0;
+    const distance = emotionDistance(pa, pb);
+    if (distance >= MOOD_LINK_DISTANCE) return 0;
+    return 0.25 + 0.3 * (1 - distance / MOOD_LINK_DISTANCE);
+}
+
+function linkable(entry: MemoryEntry): boolean {
+    return entry.type === "long_term" && Boolean(entry.content.trim());
+}
+
+function timeOf(entry: MemoryEntry): number {
+    const time = Date.parse(entry.createdAt);
+    return Number.isFinite(time) ? time : 0;
+}
+
+function tagKeys(entry: MemoryEntry): string[] {
+    return Array.from(new Set((entry.tags ?? []).map(normalizeForDedup).filter(Boolean)));
+}
+
+/** 少見標籤的門檻：最多 15 條記憶有（記憶很少時至少 3 條、或 5%，取小的） */
+export const PERSON_TAG_MAX_DF = 15;
+/** 一條記憶最多跟幾條記憶建人事連結（時間最近的） */
+export const MAX_PERSON_LINKS_PER_ENTRY = 8;
+
+/** 建連結用的索引：照時間排好的記憶、位置、少見標籤 → 記憶。整批算一次，可以給好幾批新記憶共用。 */
+export type LinkIndex = {
+    pool: MemoryEntry[];
+    position: Map<string, number>;
+    byTag: Map<string, MemoryEntry[]>;
+};
+
+export function prepareLinkIndex(entries: readonly MemoryEntry[]): LinkIndex {
+    const seen = new Set<string>();
+    const all: MemoryEntry[] = [];
+    for (const entry of entries) {
+        if (seen.has(entry.id)) continue;
+        seen.add(entry.id);
+        all.push(entry);
+    }
     const tagDf = new Map<string, number>();
-    for (const entry of all) {
-        for (const tag of new Set((entry.tags ?? []).map(normalizeForDedup).filter(Boolean))) {
-            tagDf.set(tag, (tagDf.get(tag) ?? 0) + 1);
+    for (const entry of all) for (const tag of tagKeys(entry)) tagDf.set(tag, (tagDf.get(tag) ?? 0) + 1);
+    const maxDf = Math.min(PERSON_TAG_MAX_DF, Math.max(3, Math.floor(all.length * 0.05)));
+    // 還沒整合、沒有內容的事件盒不占名額
+    const pool = all.filter(linkable).sort((a, b) => timeOf(a) - timeOf(b));
+    const position = new Map(pool.map((entry, i) => [entry.id, i]));
+    const byTag = new Map<string, MemoryEntry[]>();
+    for (const entry of pool) {
+        for (const tag of tagKeys(entry)) {
+            if ((tagDf.get(tag) ?? 0) > maxDf) continue;
+            const list = byTag.get(tag);
+            if (list) list.push(entry); else byTag.set(tag, [entry]);
         }
     }
-    const maxDf = Math.max(3, Math.floor(all.length * 0.05));
+    return { pool, position, byTag };
+}
+
+/** 用建好的索引替這些記憶建連結（時間、心情、人事）。 */
+export function linksFor(newEntries: readonly MemoryEntry[], index: LinkIndex): LinkMap {
+    const out: LinkMap = {};
+    const { pool, position, byTag } = index;
     for (const entry of newEntries) {
-        const time = Date.parse(entry.createdAt);
-        const mood = moodOf(entry);
-        const rareTags = new Set((entry.tags ?? []).map(normalizeForDedup).filter(tag => tag && (tagDf.get(tag) ?? 0) <= maxDf));
-        let auto = 0;
-        // 由近到遠看，時間與心情連結每條最多 8 個
-        // 還沒整合、沒有內容的事件盒不占名額
-        const others = all
-            .filter(other => other.id !== entry.id && other.type === "long_term" && other.content.trim())
-            .sort((a, b) => Math.abs(Date.parse(a.createdAt) - time) - Math.abs(Date.parse(b.createdAt) - time));
-        for (const other of others) {
-            const gap = Math.abs(Date.parse(other.createdAt) - time);
-            if (rareTags.size > 0 && (other.tags ?? []).some(tag => rareTags.has(normalizeForDedup(tag)))) {
-                put(out, entry.id, other.id, { t: "person", s: 0.6 });
+        const time = timeOf(entry);
+        // 人事：同一個少見標籤的，取時間最近的 8 條
+        const sharing = new Map<string, MemoryEntry>();
+        for (const tag of tagKeys(entry)) {
+            for (const other of byTag.get(tag) ?? []) if (other.id !== entry.id) sharing.set(other.id, other);
+        }
+        [...sharing.values()]
+            .sort((a, b) => Math.abs(timeOf(a) - time) - Math.abs(timeOf(b) - time))
+            .slice(0, MAX_PERSON_LINKS_PER_ENTRY)
+            .forEach(other => put(out, entry.id, other.id, { t: "person", s: 0.6 }));
+        // 時間與心情：由近到遠看，每條最多 8 個
+        let left: number;
+        let right: number;
+        const at = position.get(entry.id);
+        if (at !== undefined) {
+            left = at - 1;
+            right = at + 1;
+        } else {
+            // 新記憶不在池裡（例如沒有內容）：照時間找插入點
+            let lo = 0, hi = pool.length;
+            while (lo < hi) {
+                const mid = (lo + hi) >> 1;
+                if (timeOf(pool[mid]) < time) lo = mid + 1; else hi = mid;
             }
-            if (auto >= MAX_AUTO_LINKS_PER_ENTRY) continue;
-            if (Number.isFinite(gap) && gap <= TIME_WINDOW_MS) {
+            left = lo - 1;
+            right = lo;
+        }
+        let auto = 0;
+        while (auto < MAX_AUTO_LINKS_PER_ENTRY && (left >= 0 || right < pool.length)) {
+            const gapLeft = left >= 0 ? time - timeOf(pool[left]) : Infinity;
+            const gapRight = right < pool.length ? timeOf(pool[right]) - time : Infinity;
+            const other = gapLeft <= gapRight ? pool[left--] : pool[right++];
+            if (other.id === entry.id) continue;
+            const gap = Math.abs(timeOf(other) - time);
+            if (gap <= TIME_WINDOW_MS) {
                 put(out, entry.id, other.id, { t: "time", s: 0.5 - 0.2 * (gap / TIME_WINDOW_MS) });
                 auto++;
-            } else if (mood && moodOf(other) === mood) {
-                put(out, entry.id, other.id, { t: "mood", s: 0.4 });
+                continue;
+            }
+            const mood = moodLinkStrength(entry, other);
+            if (mood > 0) {
+                put(out, entry.id, other.id, { t: "mood", s: mood });
                 auto++;
             }
         }
@@ -85,7 +167,19 @@ export function buildAutoLinks(newEntries: MemoryEntry[], existing: MemoryEntry[
     return out;
 }
 
-/** 合併新連結，超過上限時淘汰最弱的。 */
+/**
+ * 新記憶進來時自動建的連結（不用模型）：時間、心情、人事。
+ * existing 是同角色既有的長期記憶。回傳要加進去的連結。
+ * 先照時間排一次、少見標籤建索引，每條新記憶從自己的時間點往前後找最近的，不用每條都把全部記憶重排。
+ */
+export function buildAutoLinks(newEntries: MemoryEntry[], existing: MemoryEntry[]): LinkMap {
+    return linksFor(newEntries, prepareLinkIndex([...existing, ...newEntries]));
+}
+
+/** 超過總上限時每一類最多留幾條（合計 6000），免得某一類把別類擠光；有空位再照強度補。 */
+export const LINK_TYPE_QUOTA: Record<LinkType, number> = { time: 2200, mood: 1400, person: 1600, cause: 800 };
+
+/** 合併新連結；超過上限時每類先留配額內最強的，剩下的名額給其餘最強的。 */
 export function mergeLinks(current: LinkMap, added: LinkMap): LinkMap {
     const next: LinkMap = { ...current };
     for (const [key, link] of Object.entries(added)) {
@@ -93,12 +187,28 @@ export function mergeLinks(current: LinkMap, added: LinkMap): LinkMap {
         if (!prev || link.s > prev.s) next[key] = link;
     }
     const keys = Object.keys(next);
-    if (keys.length > MAX_LINKS_PER_CHARACTER) {
-        keys.sort((a, b) => next[a].s - next[b].s)
-            .slice(0, keys.length - MAX_LINKS_PER_CHARACTER)
-            .forEach(key => { delete next[key]; });
+    if (keys.length <= MAX_LINKS_PER_CHARACTER) return next;
+    const byStrength = keys.sort((a, b) => next[b].s - next[a].s);
+    const used: Partial<Record<string, number>> = {};
+    const kept = new Set<string>();
+    const rest: string[] = [];
+    for (const key of byStrength) {
+        const type = next[key].t;
+        const quota = LINK_TYPE_QUOTA[type] ?? 0;
+        if ((used[type] ?? 0) < quota) {
+            used[type] = (used[type] ?? 0) + 1;
+            kept.add(key);
+        } else {
+            rest.push(key);
+        }
     }
-    return next;
+    for (const key of rest) {
+        if (kept.size >= MAX_LINKS_PER_CHARACTER) break;
+        kept.add(key);
+    }
+    const out: LinkMap = {};
+    for (const key of kept) out[key] = next[key];
+    return out;
 }
 
 /** 一起被想起：這些記憶兩兩之間已有的連結 +0.05（最多 1）。回傳有沒有變。 */
@@ -150,38 +260,135 @@ export function isAssociationStyle(value: unknown): value is AssociationStyle {
 
 // ── 讀寫 ───────────────────────────────────────────────
 
-let linkCache: Record<string, LinkMap> | null = null;
+/** 補建舊記憶連結的進度：照（建立時間, id）排，已經看到哪一條 */
+export type LinkBackfillCursor = { ver: number; after: string };
+type LinkStore = { v: 2; links: LinkMap; backfill?: LinkBackfillCursor };
 
-function readAllLinks(): Record<string, LinkMap> {
-    if (linkCache) return linkCache;
-    try {
-        const raw = kvGet(MEMORY_LINKS_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        linkCache = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-    } catch {
-        linkCache = {};
-    }
-    return linkCache!;
+// 每個角色讀一次就記住；kv 裡的字串變了（例如還原備份）才重新解析
+const linkCache = new Map<string, { raw: string | null; legacyRaw: string | null; store: LinkStore }>();
+
+// 舊版共用的那份：同一個字串只解析一次；這次開 App 已經搬過的角色不再合併
+let legacyState: { raw: string | null; parsed: Record<string, unknown>; migrated: Set<string> } = { raw: null, parsed: {}, migrated: new Set() };
+
+// 還原備份或搬記憶後加一：正在跑的補建看到變了就放棄
+let generation = 0;
+
+export function linkGeneration(): number {
+    return generation;
 }
 
-function writeAllLinks(all: Record<string, LinkMap>): void {
-    kvSet(MEMORY_LINKS_KEY, JSON.stringify(all));
-    linkCache = all;
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function legacy(): typeof legacyState {
+    const raw = kvGet(MEMORY_LINKS_KEY);
+    if (raw !== legacyState.raw) {
+        let parsed: Record<string, unknown> = {};
+        try {
+            const value = raw ? JSON.parse(raw) : {};
+            if (isPlainObject(value)) parsed = value;
+        } catch { /* 讀不懂就當沒有 */ }
+        legacyState = { raw, parsed, migrated: new Set() };
+    }
+    return legacyState;
+}
+
+function legacyLinksOf(characterId: string): LinkMap | undefined {
+    const state = legacy();
+    if (state.migrated.has(characterId)) return undefined;
+    const map = state.parsed[characterId];
+    return isPlainObject(map) && Object.keys(map).length > 0 ? (map as LinkMap) : undefined;
+}
+
+function readStore(characterId: string): LinkStore {
+    const raw = kvGet(MEMORY_LINKS_PREFIX + characterId);
+    const legacyRaw = kvGet(MEMORY_LINKS_KEY);
+    const cached = linkCache.get(characterId);
+    if (cached && cached.raw === raw && cached.legacyRaw === legacyRaw) return cached.store;
+    let store: LinkStore = { v: 2, links: {} };
+    if (raw) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (isPlainObject(parsed) && isPlainObject(parsed.links)) {
+                const backfill = parsed.backfill as LinkBackfillCursor | undefined;
+                store = {
+                    v: 2,
+                    links: parsed.links as LinkMap,
+                    ...(isPlainObject(backfill) && typeof backfill.after === "string" && typeof backfill.ver === "number" ? { backfill } : {}),
+                };
+            }
+        } catch { /* 壞掉的當成沒有，補建會重新建 */ }
+    }
+    // 舊版共用的那份還有這個角色（例如還原了舊備份）：合併進來，取較強的；下次寫入時搬走
+    const old = legacyLinksOf(characterId);
+    if (old) store = { ...store, links: mergeLinks(old, store.links) };
+    linkCache.set(characterId, { raw, legacyRaw, store });
+    return store;
+}
+
+/** 從舊版共用的 key 拿掉這個角色（已經確定寫進自己的 key 了）；拿完沒東西就整個刪掉。 */
+function dropLegacyEntry(characterId: string): void {
+    const state = legacy();
+    if (!(characterId in state.parsed)) return;
+    const rest = { ...state.parsed };
+    delete rest[characterId];
+    const migrated = new Set(state.migrated);
+    migrated.add(characterId);
+    if (Object.keys(rest).length === 0) {
+        kvRemove(MEMORY_LINKS_KEY);
+        legacyState = { raw: null, parsed: {}, migrated };
+    } else {
+        const raw = JSON.stringify(rest);
+        kvSet(MEMORY_LINKS_KEY, raw);
+        legacyState = { raw: kvGet(MEMORY_LINKS_KEY), parsed: rest, migrated };
+    }
+}
+
+function writeStore(characterId: string, store: LinkStore): void {
+    const key = MEMORY_LINKS_PREFIX + characterId;
+    const value = JSON.stringify(store);
+    const needsMigration = Boolean(legacyLinksOf(characterId));
+    if (needsMigration) {
+        // 先確定新的那份寫進資料庫，才從舊的拿掉；寫失敗就留著舊的，下次再合併
+        legacy().migrated.add(characterId);
+        kvSetAsync(key, value).then(() => dropLegacyEntry(characterId)).catch(() => {
+            legacy().migrated.delete(characterId);
+        });
+    } else {
+        kvSet(key, value);
+    }
+    linkCache.set(characterId, { raw: kvGet(key), legacyRaw: kvGet(MEMORY_LINKS_KEY), store });
 }
 
 export function loadLinks(characterId: string): LinkMap {
     if (typeof window === "undefined") return {};
-    return readAllLinks()[characterId] ?? {};
+    try {
+        return readStore(characterId).links;
+    } catch {
+        return {};
+    }
 }
 
-/** 加連結；失敗不影響記憶本身。 */
-export function addLinks(characterId: string, added: LinkMap, aliveIds?: ReadonlySet<string>): void {
-    if (typeof window === "undefined" || Object.keys(added).length === 0) return;
+/** 補建進度；沒有（從來沒補建過、或還原了沒有進度的舊備份）回傳 undefined。 */
+export function loadLinkBackfillCursor(characterId: string): LinkBackfillCursor | undefined {
+    if (typeof window === "undefined") return undefined;
     try {
-        const all = readAllLinks();
-        let merged = mergeLinks(all[characterId] ?? {}, added);
+        return readStore(characterId).backfill;
+    } catch {
+        return undefined;
+    }
+}
+
+/** 加連結（可順便記下補建進度）；失敗不影響記憶本身。 */
+export function addLinks(characterId: string, added: LinkMap, aliveIds?: ReadonlySet<string>, backfill?: LinkBackfillCursor): void {
+    if (typeof window === "undefined" || (Object.keys(added).length === 0 && !backfill)) return;
+    try {
+        const store = readStore(characterId);
+        let merged = mergeLinks(store.links, added);
         if (aliveIds) merged = pruneLinks(merged, aliveIds);
-        writeAllLinks({ ...all, [characterId]: merged });
+        const cursor = backfill ?? store.backfill;
+        writeStore(characterId, { v: 2, links: merged, ...(cursor ? { backfill: cursor } : {}) });
     } catch {
         // 連結寫不進去就算了
     }
@@ -191,13 +398,38 @@ export function addLinks(characterId: string, added: LinkMap, aliveIds?: Readonl
 export function pruneCharacterLinks(characterId: string, aliveIds: ReadonlySet<string>): void {
     if (typeof window === "undefined") return;
     try {
-        const all = readAllLinks();
-        const current = all[characterId];
-        if (!current) return;
-        const next = pruneLinks(current, aliveIds);
-        if (Object.keys(next).length !== Object.keys(current).length) writeAllLinks({ ...all, [characterId]: next });
+        const store = readStore(characterId);
+        const next = pruneLinks(store.links, aliveIds);
+        if (Object.keys(next).length !== Object.keys(store.links).length) writeStore(characterId, { ...store, links: next });
     } catch {
         // 連結寫不進去就算了
+    }
+}
+
+/** 重新補建：清掉補建進度（已有的連結留著，補建時取較強的合併），下次閒下來從頭補。 */
+export function resetLinkBackfill(characterId: string): void {
+    if (typeof window === "undefined") return;
+    try {
+        writeStore(characterId, { v: 2, links: readStore(characterId).links });
+    } catch { /* 下次再說 */ }
+}
+
+/**
+ * 還原備份、搬記憶之後：所有角色的補建進度清掉、從頭補，正在跑的補建放棄。
+ * 連結本身留著（連到不存在記憶的，補建時會用當下的記憶清掉）。
+ */
+export function resetAllLinkBackfill(): void {
+    generation++;
+    if (typeof window === "undefined") return;
+    linkCache.clear();
+    legacyState = { raw: null, parsed: {}, migrated: new Set() };
+    const ids = new Set<string>(kvKeysWithPrefix(MEMORY_LINKS_PREFIX).map(key => key.slice(MEMORY_LINKS_PREFIX.length)));
+    for (const id of Object.keys(legacy().parsed)) ids.add(id);
+    for (const id of ids) {
+        try {
+            const store = readStore(id);
+            if (store.backfill || legacyLinksOf(id)) writeStore(id, { v: 2, links: store.links });
+        } catch { /* 下一個 */ }
     }
 }
 
@@ -205,11 +437,11 @@ export function pruneCharacterLinks(characterId: string, aliveIds: ReadonlySet<s
 export function recordCoRecall(characterId: string, ids: string[]): void {
     if (typeof window === "undefined" || ids.length < 2) return;
     try {
-        const all = readAllLinks();
-        const map = { ...(all[characterId] ?? {}) };
+        const store = readStore(characterId);
+        const map = { ...store.links };
         // 複製會被改的連結，避免改到快取裡的舊物件
         for (const key of Object.keys(map)) map[key] = { ...map[key] };
-        if (strengthenCoRecalled(map, ids)) writeAllLinks({ ...all, [characterId]: map });
+        if (strengthenCoRecalled(map, ids)) writeStore(characterId, { ...store, links: map });
     } catch {
         // 不影響聊天
     }

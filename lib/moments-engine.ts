@@ -27,6 +27,12 @@ import {
 } from "./moments-storage";
 import type { MomentPost, MomentComment, PendingReaction } from "./moments-types";
 import {
+    filterAutoPostCharacters,
+    hasAnyAutoPost,
+    lastPostTimesFromPosts,
+    pickRefreshPostCandidates,
+} from "./moments-autopost";
+import {
     resolveBinding,
     loadBindingConfig,
     loadApiConfigs,
@@ -92,15 +98,18 @@ export function stopMomentsService() {
 
 /** On cold start, stagger overdue posts so they don't all fire at once. */
 function staggerOverduePosts() {
-    const contacts = loadChatContacts();
-    if (contacts.length === 0) return;
+    const cfg = loadMomentsConfig();
+    if (!hasAnyAutoPost(cfg)) return;
+    const autoIds = filterAutoPostCharacters(cfg, loadChatContacts().map(c => c.characterId));
+    if (autoIds.length === 0) return;
 
     const now = Date.now();
+    // Ensure every auto-posting contact has a schedule
+    for (const id of autoIds) getOrCreateSchedule(id);
     const allSchedules = loadAIMomentSchedule();
-    // Ensure all contacts have a schedule
-    for (const c of contacts) getOrCreateSchedule(c.characterId);
+    const autoSet = new Set(autoIds);
 
-    const overdue = allSchedules.filter(s => s.nextPostAfter <= now);
+    const overdue = allSchedules.filter(s => autoSet.has(s.characterId) && s.nextPostAfter <= now);
     if (overdue.length > 1) {
         for (let i = 0; i < overdue.length; i++) {
             overdue[i].nextPostAfter = now + (3 + i * 8 + Math.random() * 10) * 60 * 1000;
@@ -112,16 +121,18 @@ function staggerOverduePosts() {
 /** Called by pollPendingReactions every 5s — check if any post is due. */
 function pollScheduledPosts() {
     if (isGenerating) return;
+    // 自動發帖預設關閉：沒有任何角色開啟時直接返回，不讀好友、不建排程、不打模型
+    const cfg = loadMomentsConfig();
+    if (!hasAnyAutoPost(cfg)) return;
+    const autoIds = filterAutoPostCharacters(cfg, loadChatContacts().map(c => c.characterId));
+    if (autoIds.length === 0) return;
     const now = Date.now();
-    const contacts = loadChatContacts();
-    // 使用者關掉自動發帖的角色：跳過排程（評論/點贊/手動立即發帖不受此開關影響）
-    const disabledIds = new Set(loadMomentsConfig().autoPostDisabledCharacterIds);
-    for (const contact of contacts) {
-        if (disabledIds.has(contact.characterId)) continue;
-        const schedule = getOrCreateSchedule(contact.characterId);
+    // 只有使用者開啟自動發帖的角色會排程（評論/點贊/手動立即發帖不受此開關影響）
+    for (const characterId of autoIds) {
+        const schedule = getOrCreateSchedule(characterId);
         if (schedule.nextPostAfter <= now) {
             isGenerating = true;
-            triggerAIPost(contact.characterId)
+            triggerAIPost(characterId)
                 .catch(err => console.error("[Moments] AI post error:", err))
                 .finally(() => { isGenerating = false; });
             return; // one at a time
@@ -160,6 +171,30 @@ export function triggerImmediatePost(characterIds: string | string[]): void {
     const ids = Array.isArray(characterIds) ? characterIds : [characterIds];
     immediatePostQueue.push(...ids);
     processImmediatePostQueue();
+}
+
+/**
+ * 使用者在朋友圈手動刷新：替「沒開自動發帖」的好友最多生成一則新動態。
+ * 挑最久沒發帖的（一小時內發過的不算）；已有發帖在跑就不再排，避免連按堆疊。
+ * 回傳這次排進去的角色 ID；沒有可生成的回傳空陣列。
+ */
+export function triggerRefreshPost(): string[] {
+    if (isMomentsPostGenerating()) return [];
+    const contactIds = loadChatContacts().map(c => c.characterId);
+    if (contactIds.length === 0) return [];
+    const picked = pickRefreshPostCandidates(
+        contactIds,
+        loadMomentsConfig(),
+        lastPostTimesFromPosts(loadMomentPosts()),
+        Date.now(),
+    );
+    if (picked.length > 0) triggerImmediatePost(picked);
+    return picked;
+}
+
+/** 排程發帖、手動刷新或立即發帖是否還在生成中（給介面顯示狀態用）。 */
+export function isMomentsPostGenerating(): boolean {
+    return isGenerating || immediatePostRunning || immediatePostQueue.length > 0;
 }
 
 // ── Assembler Input Resolution ──
@@ -283,6 +318,8 @@ async function resolveAssemblerInput(
         customStickerExample: getCustomStickerExample(characterId),
         // NPC 任務不是以角色身分發言，不套本體說明
         skipAiSelfBlock: isNPC,
+        // 角色自己發朋友圈、留言：帶現實世界（所在地、天氣），範例不再寫死地名
+        includeRealWorld: !isNPC,
     };
 
     return { input, apiConfig, preset, character };

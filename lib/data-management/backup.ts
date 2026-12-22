@@ -3,6 +3,7 @@ import { downloadFile, type DownloadFileOptions } from "../download-utils";
 import { sha256BlobHex } from "../sha256-stream";
 import { CLOUD_CREDENTIAL_KV_KEYS, DATA_MODULES } from "./modules";
 import { clearSource, exportSource, importSource, inspectSource } from "./idb";
+import { resetAllLinkBackfill } from "../memory-links";
 import { createMediaCollector, estimateValueBytes, utf8Bytes, type MediaCollector, type MediaResolver } from "./serializers";
 import type {
   BackupEnvelope,
@@ -556,12 +557,16 @@ export async function importBackupBlob(blob: Blob, moduleIds?: DataModuleId[], o
     total.errors.push(`${invalidMedia.size} 個媒體物件缺失或損壞，部分圖片/檔案可能丟失`);
   }
 
+  // 記憶換了一批：記憶連結的補建從頭來，正在跑的放棄（連結本身不動）
+  if (!selected || selected.has("memory")) resetAllLinkBackfill();
+
   return total;
 }
 
 export async function clearModules(moduleIds: DataModuleId[]): Promise<ClearResult> {
   const selected = getSelectedModules(moduleIds);
   const total: ClearResult = { removed: 0, errors: [] };
+  if (selected.some(dataModule => dataModule.id === "memory")) resetAllLinkBackfill();
 
   for (const dataModule of selected) {
     for (const source of dataModule.sources) {

@@ -4,6 +4,8 @@
 import type { ApiConfig } from "./settings-types";
 import type { MemoryEntry, MemorySearchResult } from "./memory-types";
 import { determineBaseUrl, buildRequestHeaders } from "./api-helpers";
+import { embeddingCache, embeddingCacheKey, embeddingInflight, getOrRequestEmbedding, raceTimeout, trackEmbeddingRequest } from "./embedding-cache";
+import { countsTowardCooldown, embeddingCooldownKey, embeddingCooldownUntil, noteEmbeddingFailure, noteEmbeddingSuccess } from "./embedding-cooldown";
 
 // ── Provider → Embedding Model Mapping ──
 
@@ -35,43 +37,91 @@ export function resolveEmbeddingModel(apiConfig: Pick<ApiConfig, "provider" | "d
 
 // ── Embedding API ──
 
-export async function generateEmbedding(
+type EmbeddingTarget = { model: string; baseUrl: string; url: string; cooldownKey: string };
+
+/** 一次送多段的上限：每批最多幾段、合計多少字，每段最長幾字，同時最多幾個請求。 */
+export const EMBEDDING_BATCH_MAX_ITEMS = 10;
+export const EMBEDDING_BATCH_MAX_CHARS = 6000;
+export const EMBEDDING_ITEM_MAX_CHARS = 4000;
+export const EMBEDDING_MAX_CONCURRENCY = 5;
+
+/** 不收陣列輸入的配置（這次開啟期間記住，之後直接一段一段送）。 */
+const arrayInputUnsupported = new Set<string>();
+export function resetEmbeddingArraySupport(): void { arrayInputUnsupported.clear(); }
+
+const truncateEmbeddingInput = (text: string) =>
+    text.length > EMBEDDING_ITEM_MAX_CHARS ? text.slice(0, EMBEDDING_ITEM_MAX_CHARS) : text;
+
+/** 依段數和字數切批，保持原本順序。單段已先截到上限，不會超過一批。 */
+export function chunkEmbeddingInputs<T extends { text: string }>(items: T[]): T[][] {
+    const batches: T[][] = [];
+    let current: T[] = [];
+    let chars = 0;
+    for (const item of items) {
+        if (current.length > 0 && (current.length >= EMBEDDING_BATCH_MAX_ITEMS || chars + item.text.length > EMBEDDING_BATCH_MAX_CHARS)) {
+            batches.push(current);
+            current = [];
+            chars = 0;
+        }
+        current.push(item);
+        chars += item.text.length;
+    }
+    if (current.length > 0) batches.push(current);
+    return batches;
+}
+
+/** 同時最多跑 limit 個。 */
+async function runLimited<T>(tasks: Array<() => Promise<T>>, limit: number): Promise<T[]> {
+    const results: T[] = new Array(tasks.length);
+    let next = 0;
+    const worker = async () => {
+        while (next < tasks.length) {
+            const i = next++;
+            results[i] = await tasks[i]();
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+    return results;
+}
+
+function resolveEmbeddingTarget(apiConfig: ApiConfig): EmbeddingTarget | string {
+    const model = resolveEmbeddingModel(apiConfig);
+    if (!model) return "該配置無可用向量模型（預設模型名不像向量模型，服務商也無內建對映）";
+    if (!apiConfig.apiKey) return "缺少 API Key";
+    const baseUrl = determineBaseUrl(apiConfig);
+    if (!baseUrl) return "缺少 Base URL";
+    const url = baseUrl.endsWith("/embeddings")
+        ? baseUrl
+        : `${baseUrl.replace(/\/$/, "")}/embeddings`;
+    return { model, baseUrl, url, cooldownKey: embeddingCooldownKey(apiConfig.id, url, model) };
+}
+
+/** 真的送一段文字出去（不看快取）。throwOnError 時失敗丟錯，否則回 null。 */
+async function requestOneEmbedding(
     text: string,
     apiConfig: ApiConfig,
-    options: { throwOnError?: boolean; timeoutMs?: number } = {}
+    target: EmbeddingTarget,
+    options: { throwOnError?: boolean; timeoutMs?: number },
 ): Promise<number[] | null> {
     const fail = (message: string): null => {
         if (options.throwOnError) throw new Error(message);
         console.warn("[MemoryEmbedding]", message);
         return null;
     };
-
-    const embeddingModel = resolveEmbeddingModel(apiConfig);
-    if (!embeddingModel) return fail("該配置無可用向量模型（預設模型名不像向量模型，服務商也無內建對映）");
-    if (!apiConfig.apiKey) return fail("缺少 API Key");
-
-    const baseUrl = determineBaseUrl(apiConfig);
-    if (!baseUrl) return fail("缺少 Base URL");
-
-    const url = baseUrl.endsWith("/embeddings")
-        ? baseUrl
-        : `${baseUrl.replace(/\/$/, "")}/embeddings`;
-
-    const headers = buildRequestHeaders(apiConfig, baseUrl);
-
     const controller = options.timeoutMs ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), options.timeoutMs) : null;
     try {
-        const res = await fetch(url, {
+        const res = await fetch(target.url, {
             method: "POST",
-            headers,
+            headers: buildRequestHeaders(apiConfig, target.baseUrl),
             body: JSON.stringify({
-                model: embeddingModel,
+                model: target.model,
                 input: text,
             }),
             signal: controller?.signal,
         });
         if (!res.ok) {
+            if (countsTowardCooldown(res.status)) noteEmbeddingFailure(target.cooldownKey);
             return fail(`API 錯誤 ${res.status}: ${await res.text()}`);
         }
         const data = await res.json();
@@ -79,6 +129,7 @@ export async function generateEmbedding(
         if (!Array.isArray(embedding) || embedding.length === 0) {
             return fail("介面未返回向量資料");
         }
+        noteEmbeddingSuccess(target.cooldownKey);
         return embedding;
     } catch (err) {
         if (options.throwOnError) throw err;
@@ -89,9 +140,79 @@ export async function generateEmbedding(
     }
 }
 
+/** 這些狀態碼代表「這種請求格式不收」，多半是不收陣列輸入；改一段一段送。 */
+const ARRAY_REJECT_STATUSES = new Set([400, 415, 422]);
 
 /**
- * 一次送多段文字取向量（OpenAI 相容格式的 input 陣列）。任何一段拿不到就整批回傳 null，呼叫端退回單段查詢。
+ * 一次送多段（input 陣列，不看快取）。
+ * rejected：對方看起來不收陣列（400/415/422，或回來的段數對不上）；null：其他失敗。
+ */
+async function requestManyEmbeddings(
+    texts: string[],
+    apiConfig: ApiConfig,
+    target: EmbeddingTarget,
+    options: { timeoutMs?: number },
+): Promise<number[][] | "rejected" | null> {
+    const controller = options.timeoutMs ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), options.timeoutMs) : null;
+    try {
+        const res = await fetch(target.url, {
+            method: "POST",
+            headers: buildRequestHeaders(apiConfig, target.baseUrl),
+            body: JSON.stringify({ model: target.model, input: texts }),
+            signal: controller?.signal,
+        });
+        // 整批的錯誤不記暫停：可能只是不收陣列，單段仍可用（由單段那邊記）
+        if (!res.ok) return ARRAY_REJECT_STATUSES.has(res.status) ? "rejected" : null;
+        const data = await res.json();
+        const rows = Array.isArray(data?.data) ? [...data.data] : [];
+        rows.sort((a: { index?: number }, b: { index?: number }) => (a.index ?? 0) - (b.index ?? 0));
+        const vectors = rows.map((row: { embedding?: unknown }) => row.embedding);
+        if (vectors.length !== texts.length) return "rejected";
+        if (vectors.some(v => !Array.isArray(v) || v.length === 0)) return null;
+        noteEmbeddingSuccess(target.cooldownKey);
+        return vectors as number[][];
+    } catch {
+        return null;
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
+/**
+ * 取一段文字的向量。同一段文字＋模型＋端點算過就直接用（最近約 200 筆，只在記憶體），
+ * 同一筆正在算就等那一次。失敗不記。超過 4000 字的只取前 4000 字。
+ * throwOnError（設定頁的測試）一律真的打一次，不看快取、不看暫停。
+ */
+export async function generateEmbedding(
+    text: string,
+    apiConfig: ApiConfig,
+    options: { throwOnError?: boolean; timeoutMs?: number } = {}
+): Promise<number[] | null> {
+    const target = resolveEmbeddingTarget(apiConfig);
+    if (typeof target === "string") {
+        if (options.throwOnError) throw new Error(target);
+        console.warn("[MemoryEmbedding]", target);
+        return null;
+    }
+    const input = truncateEmbeddingInput(text);
+    const key = embeddingCacheKey(input, target.model, target.url);
+    if (options.throwOnError) {
+        return trackEmbeddingRequest(key, requestOneEmbedding(input, apiConfig, target, options));
+    }
+    return getOrRequestEmbedding(key, () => {
+        // 連續 4xx 暫停中就不打
+        if (embeddingCooldownUntil(target.cooldownKey) !== null) return Promise.resolve(null);
+        return requestOneEmbedding(input, apiConfig, target, options);
+    }, { timeoutMs: options.timeoutMs });
+}
+
+
+/**
+ * 一次取多段文字的向量（OpenAI 相容格式的 input 陣列）。任何一段拿不到就整批回傳 null，呼叫端退回單段查詢；
+ * 拿到的段落仍會進快取。
+ * 算過的段落直接用快取、正在算的等那一次，只把剩下的送出去；每批最多 10 段、6000 字，同時最多 5 個請求。
+ * 對方不收陣列時改一段一段送，並記住這組配置（這次開啟期間）。timeoutMs 是整件事的總時限。
  */
 export async function generateEmbeddings(
     texts: string[],
@@ -103,31 +224,72 @@ export async function generateEmbeddings(
         const one = await generateEmbedding(texts[0], apiConfig, options);
         return one ? [one] : null;
     }
-    const embeddingModel = resolveEmbeddingModel(apiConfig);
-    const baseUrl = determineBaseUrl(apiConfig);
-    if (!embeddingModel || !apiConfig.apiKey || !baseUrl) return null;
-    const url = baseUrl.endsWith("/embeddings") ? baseUrl : `${baseUrl.replace(/\/$/, "")}/embeddings`;
-    const controller = options.timeoutMs ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), options.timeoutMs) : null;
-    try {
-        const res = await fetch(url, {
-            method: "POST",
-            headers: buildRequestHeaders(apiConfig, baseUrl),
-            body: JSON.stringify({ model: embeddingModel, input: texts }),
-            signal: controller?.signal,
-        });
-        if (!res.ok) return null;
-        const data = await res.json();
-        const rows = Array.isArray(data?.data) ? [...data.data] : [];
-        rows.sort((a: { index?: number }, b: { index?: number }) => (a.index ?? 0) - (b.index ?? 0));
-        const vectors = rows.map((row: { embedding?: unknown }) => row.embedding);
-        if (vectors.length !== texts.length || vectors.some(v => !Array.isArray(v) || v.length === 0)) return null;
-        return vectors as number[][];
-    } catch {
-        return null;
-    } finally {
-        if (timer) clearTimeout(timer);
+    const target = resolveEmbeddingTarget(apiConfig);
+    if (typeof target === "string") return null;
+    const deadline = options.timeoutMs ? Date.now() + options.timeoutMs : null;
+    const remaining = () => (deadline === null ? undefined : Math.max(1, deadline - Date.now()));
+    const inputs = texts.map(truncateEmbeddingInput);
+    const keys = inputs.map(text => embeddingCacheKey(text, target.model, target.url));
+    const results = new Map<string, Promise<number[] | null>>();
+    const toFetch: Array<{ key: string; text: string }> = [];
+    keys.forEach((key, i) => {
+        if (results.has(key)) return;
+        const hit = embeddingCache.get(key);
+        if (hit) { results.set(key, Promise.resolve(hit)); return; }
+        const pending = embeddingInflight.get(key);
+        if (pending) { results.set(key, raceTimeout(pending, options.timeoutMs)); return; }
+        toFetch.push({ key, text: inputs[i] });
+    });
+    if (toFetch.length > 0) {
+        if (embeddingCooldownUntil(target.cooldownKey) !== null) return null;
+        const one = (text: string) => requestOneEmbedding(text, apiConfig, target, { timeoutMs: remaining() });
+        // 每段先登記成「正在算」，實際由下面的批次或單段請求填入
+        const settle = new Map<string, (vector: number[] | null) => void>();
+        for (const { key } of toFetch) {
+            results.set(key, trackEmbeddingRequest(key, new Promise(resolve => settle.set(key, resolve))));
+        }
+        const fill = (items: Array<{ key: string }>, vectors: Array<number[] | null>) =>
+            items.forEach(({ key }, j) => settle.get(key)!(vectors[j] ?? null));
+        const singleAll = async (items: Array<{ key: string; text: string }>) => {
+            const vectors = await runLimited(items.map(item => () => one(item.text)), EMBEDDING_MAX_CONCURRENCY);
+            fill(items, vectors);
+        };
+        void (async () => {
+            try {
+                if (toFetch.length === 1 || arrayInputUnsupported.has(apiConfig.id)) {
+                    await singleAll(toFetch);
+                    return;
+                }
+                const batches = chunkEmbeddingInputs(toFetch);
+                await runLimited(batches.map(batch => async () => {
+                    if (batch.length === 1 || arrayInputUnsupported.has(apiConfig.id)) return singleAll(batch);
+                    const vectors = await requestManyEmbeddings(batch.map(item => item.text), apiConfig, target, { timeoutMs: remaining() });
+                    if (vectors === "rejected") {
+                        arrayInputUnsupported.add(apiConfig.id);
+                        return singleAll(batch);
+                    }
+                    fill(batch, vectors ?? []);
+                }), EMBEDDING_MAX_CONCURRENCY);
+            } catch {
+                // 不該發生；保險起見把還沒填的都當失敗
+            } finally {
+                for (const resolve of settle.values()) resolve(null); // 已填過的再呼叫不影響
+            }
+        })();
     }
+    const vectors = await Promise.all(keys.map(key => results.get(key)!));
+    return vectors.some(v => !v) ? null : vectors as number[][];
+}
+
+/** 先把一批文字的向量算進快取（背景整理用）；之後逐條 generateEmbedding 就直接命中。不會丟錯。 */
+export async function prefetchEmbeddings(
+    texts: string[],
+    apiConfig: ApiConfig,
+    options: { timeoutMs?: number } = {},
+): Promise<void> {
+    const unique = [...new Set(texts.filter(text => text.trim()))];
+    if (unique.length < 2) return;
+    try { await generateEmbeddings(unique, apiConfig, options); } catch { /* 逐條時再試 */ }
 }
 
 // ── Vector math ──

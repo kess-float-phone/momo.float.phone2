@@ -68,6 +68,7 @@ import {
 } from "@/lib/settings-storage";
 import { getActiveImageGenerationBindingId, getImageGenerationBindingOptions } from "@/lib/image-generation-binding";
 import { hydrateKvDb } from "@/lib/kv-db";
+import { AuxApiPickerDialog } from "./aux-api-picker-dialog";
 import type { UserIdentity } from "@/components/settings/user-identity";
 import { loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
@@ -79,7 +80,8 @@ type MultiBindingField = "worldBookIds" | "regexIds";
 type BindingField = SingleBindingField | MultiBindingField;
 type AuxBindingField = "memorySummaryApiConfigId" | "embeddingApiConfigId" | "rerankApiConfigId" | "mascotApiConfigId" | "reasoningTranslateApiConfigId" | "qaApiConfigId";
 /** 選用的小幫手：沒選就不用，不跟著全域預設 */
-const OPTIONAL_AUX_FIELDS: ReadonlySet<AuxBindingField> = new Set(["rerankApiConfigId"]);
+// 這些沒選就不用，不跟著全域預設（向量也是：不拿對話 API 代打向量）
+const OPTIONAL_AUX_FIELDS: ReadonlySet<AuxBindingField> = new Set(["rerankApiConfigId", "embeddingApiConfigId"]);
 const auxEmptyLabel = (field: AuxBindingField) => OPTIONAL_AUX_FIELDS.has(field) ? "不使用" : "跟著全域預設";
 
 const BINDING_FIELD_VISUALS: Record<BindingField, { icon: LucideIcon; color: string }> = {
@@ -525,7 +527,7 @@ export function BindingManager() {
     const getAuxFieldDescription = (field: AuxBindingField): string => {
         switch (field) {
             case "memorySummaryApiConfigId": return "用於聊天記憶壓縮";
-            case "embeddingApiConfigId": return "用於語義向量召回";
+            case "embeddingApiConfigId": return "讓記憶依意思被想起";
             case "rerankApiConfigId": return "選用：想起記憶時重新排序，沒選就不用";
             case "mascotApiConfigId": return "用於小卷對話與工具呼叫";
             case "reasoningTranslateApiConfigId": return "用於翻譯思考過程（思維鏈）內容";
@@ -929,72 +931,18 @@ export function BindingManager() {
     const renderAuxPickerDialog = () => {
         if (!activeAuxSheetField) return null;
         const field = activeAuxSheetField;
-        const label = getAuxFieldLabel(field);
-        const options = apiConfigs.map(c => ({ id: c.id, name: c.name || c.provider }));
-        const selectedValue = config[field];
-
         return (
-            <div className="modal-overlay" data-ui="modal" onClick={() => setActiveAuxSheetField(null)}>
-                <div
-                    className="binding-picker-dialog"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={`選擇${label}`}
-                    onClick={(event) => event.stopPropagation()}
-                >
-                    <div className="binding-picker-header">
-                        <button
-                            type="button"
-                            className="binding-picker-icon-btn"
-                            onClick={() => setActiveAuxSheetField(null)}
-                            aria-label="關閉"
-                        >
-                            <X size={17} />
-                        </button>
-                        <h3 className="binding-picker-title">選擇{label}</h3>
-                        <span className="binding-picker-header-spacer" />
-                    </div>
-                    <div className="binding-picker-body">
-                        <div className="binding-sheet-list">
-                            <button
-                                type="button"
-                                className="binding-sheet-option"
-                                data-selected={!selectedValue}
-                                onClick={() => {
-                                    updateAuxField(field, undefined);
-                                    setActiveAuxSheetField(null);
-                                }}
-                            >
-                                <span className="binding-sheet-check">{!selectedValue && <Check size={15} />}</span>
-                                <span className="binding-sheet-option-text">{auxEmptyLabel(field)}</span>
-                            </button>
-                            {options.length === 0 ? (
-                                <div className="binding-sheet-empty">暫無可選 API 配置，請先在 API 設定頁面建立。</div>
-                            ) : (
-                                options.map(option => {
-                                    const selected = selectedValue === option.id;
-                                    return (
-                                        <button
-                                            key={option.id}
-                                            type="button"
-                                            className="binding-sheet-option"
-                                            data-selected={selected}
-                                            aria-pressed={selected}
-                                            onClick={() => {
-                                                updateAuxField(field, option.id);
-                                                setActiveAuxSheetField(null);
-                                            }}
-                                        >
-                                            <span className="binding-sheet-check">{selected && <Check size={15} />}</span>
-                                            <span className="binding-sheet-option-text">{option.name}</span>
-                                        </button>
-                                    );
-                                })
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <AuxApiPickerDialog
+                label={getAuxFieldLabel(field)}
+                emptyLabel={auxEmptyLabel(field)}
+                options={apiConfigs.map(c => ({ id: c.id, name: c.name || c.provider }))}
+                selectedValue={config[field]}
+                onSelect={(value) => {
+                    updateAuxField(field, value);
+                    setActiveAuxSheetField(null);
+                }}
+                onClose={() => setActiveAuxSheetField(null)}
+            />
         );
     };
 
@@ -1100,7 +1048,7 @@ export function BindingManager() {
                     </section>
 
                     <section className="flex flex-col gap-3">
-                        <div className="flex flex-col gap-0.5"><p className="settings-menu-section-title">幕後小幫手 API</p><p className="binding-priority-note">背景工作（整理記憶、翻譯等）用的 API，不選就用全域預設。</p></div>
+                        <div className="flex flex-col gap-0.5"><p className="settings-menu-section-title">幕後小幫手 API</p><p className="binding-priority-note">背景工作（整理記憶、翻譯等）用的 API，不選就用全域預設；向量和重排序不選就不用。</p></div>
                         <div className="flex flex-col gap-3">
                             {renderAuxSelect("memorySummaryApiConfigId", "記憶總結 API")}
                             {renderAuxSelect("embeddingApiConfigId", "向量召回 API")}

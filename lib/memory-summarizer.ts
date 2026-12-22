@@ -21,7 +21,7 @@ import { isWorldBookEntryActivated } from "./llm-prompt-assembler";
 import { entryInScenes } from "./worldbook-scenes";
 import { loadCharacters } from "./character-storage";
 import { loadNativeTimeline, formatTimelineForSummarization, filterTimelineByAllowedSources, type NativeTimelineEntry } from "./short-term-assembler";
-import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
+import { generateEmbedding, prefetchEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
 import { simpleLLMCall } from "./api-helpers";
 import { maybeRunCoreMemoryPipeline } from "./core-memory-builder";
 import { maybeRunDigest } from "./memory-digest";
@@ -223,12 +223,22 @@ async function summarizeChunk(
             .filter((sessionId): sessionId is string => Boolean(sessionId)),
     ));
 
+    // 群聊話題去重只看這批的時間範圍，而且這批要真的有群聊素材（群聊或群聊線下）
+    const topicBatch = {
+        earliest,
+        latest,
+        groupSessionIds: Array.from(new Set(chunk
+            .map(entry => entry.groupSessionId)
+            .filter((id): id is string => Boolean(id)))),
+    };
     // 先算好每條的向量，全部準備完才寫入，避免寫到一半。
     const now = new Date().toISOString();
     let corrections = 0;
     const batchId = `mem_batch_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const toSave: MemoryEntry[] = [];
     const touched = new Map<string, MemoryEntry>();
+    // 新記憶的向量一次整批算好放進快取，下面逐條取時直接命中
+    if (canEmbed) await prefetchEmbeddings(items.filter(item => !item.correct).map(item => item.content), embeddingApiConfig!);
     for (const [index, item] of items.entries()) {
         // 糾正舊記憶：補一行「日期 糾正：…」並重算向量；手動記憶不改，一批最多 2 條
         const target = item.correct ? related[Number(item.correct.replace(/^M/i, "")) - 1] : undefined;
@@ -270,7 +280,7 @@ async function summarizeChunk(
             continue;
         }
         // 跟已經收進來的群聊話題是同一件事（成員自己又整理了一次同一段群聊）：補到那條，不另存
-        const topicDup = findTopicOverlap(item.content, existingLongTerm);
+        const topicDup = findTopicOverlap(item.content, existingLongTerm, topicBatch);
         if (topicDup >= 0) {
             const base = touched.get(existingLongTerm[topicDup].id) ?? existingLongTerm[topicDup];
             touched.set(base.id, mergeDuplicateInto(base, item, Date.parse(now)));

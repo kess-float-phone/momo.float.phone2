@@ -43,6 +43,9 @@ export const LEGACY_PERIOD_CARE_RULE = "不要爹味說教，不要醫療診斷�
 export const PERIOD_CARE_RULE = "不要爹味說教，不要醫療診斷，不要誇張恐嚇。語氣和親近程度照人設和你們的關係，不要預設是情侶。";
 export const LEGACY_NOTES_ROMANCE_RULE = "- 可以有少量曖昧、剋制、自我整理式表達，但不要寫成長文";
 export const NOTES_ROMANCE_RULE = "- 可以有少量剋制、自我整理式表達，情感濃度照{{char}}的人設和你們的關係，但不要寫成長文";
+// 朋友圈範例原本寫死地名，模型會照抄；所在地改由現實世界段提供
+export const LEGACY_MOMENTS_EXAMPLE = "今天在北海道跑了趟山路，彎道和風都是自由的味道。";
+export const MOMENTS_EXAMPLE = "今天跑了趟山路，彎道和風都是自由的味道。";
 
 /** 任何內建條目：把寫死的語氣／戀愛傾向舊原文換成照人設與關係；沒命中就原樣回傳。 */
 export function adaptFactoryTone(content: string): string {
@@ -53,6 +56,7 @@ export function adaptFactoryTone(content: string): string {
     next = next.replace(LEGACY_PERIOD_CARE_RULE, () => PERIOD_CARE_RULE);
   }
   if (next.includes(LEGACY_NOTES_ROMANCE_RULE)) next = next.replace(LEGACY_NOTES_ROMANCE_RULE, () => NOTES_ROMANCE_RULE);
+  if (next.includes(LEGACY_MOMENTS_EXAMPLE)) next = next.replace(LEGACY_MOMENTS_EXAMPLE, () => MOMENTS_EXAMPLE);
   return next;
 }
 

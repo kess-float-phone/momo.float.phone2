@@ -4,6 +4,7 @@
 
 import type { ApiConfig } from "./settings-types";
 import { pushApiLog } from "./api-log-store";
+import { applyAnthropicSampling, sendWithAnthropicSamplingRetry } from "./anthropic-sampling";
 
 const SIMPLE_ANTHROPIC_AUTO_MAX_TOKENS = 8192;
 
@@ -112,6 +113,8 @@ export async function simpleLLMCall(
     try {
         let fetchUrl: string;
         let body: string;
+        // Anthropic 原生端點：取樣參數依模型整理，被 400 擋下時拿掉重送一次
+        let anthropicBody: Record<string, unknown> | null = null;
 
         if (isNativeAnthropicApi(config)) {
             // Anthropic Messages API
@@ -120,7 +123,7 @@ export async function simpleLLMCall(
                 .filter(m => m.role !== "system")
                 .map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content }));
             const systemMsg = messages.find(m => m.role === "system");
-            body = JSON.stringify({
+            anthropicBody = {
                 model: config.defaultModel,
                 messages: anthropicMessages,
                 ...(systemMsg ? { system: systemMsg.content } : {}),
@@ -128,7 +131,9 @@ export async function simpleLLMCall(
                 // Anthropic requires max_tokens. Keep this helper aligned with
                 // the main chat engine instead of silently capping output low.
                 max_tokens: max_tokens ?? SIMPLE_ANTHROPIC_AUTO_MAX_TOKENS,
-            });
+            };
+            applyAnthropicSampling(anthropicBody, config.defaultModel);
+            body = JSON.stringify(anthropicBody);
         } else if (isNativeGoogleApi(config)) {
             // Google Gemini API
             fetchUrl = `${baseUrl.replace(/\/$/, "")}/models/${config.defaultModel}:generateContent?key=${config.apiKey}`;
@@ -160,7 +165,9 @@ export async function simpleLLMCall(
         const bodyTokenEstimate = Math.ceil(bodySize / 3);
         console.log("[simpleLLMCall] Request:", { url: fetchUrl.slice(0, 80), bodySize, bodyTokenEstimate, model: config.defaultModel });
 
-        const res = await fetch(fetchUrl, { method: "POST", headers, body, signal: options?.signal });
+        const res = anthropicBody
+            ? await sendWithAnthropicSamplingRetry(anthropicBody, next => fetch(fetchUrl, { method: "POST", headers, body: JSON.stringify(next), signal: options?.signal }))
+            : await fetch(fetchUrl, { method: "POST", headers, body, signal: options?.signal });
 
         if (!res.ok) {
             const errText = await res.text().catch(() => "");

@@ -360,6 +360,8 @@ export type BindingConfig = {
     reasoningTranslateApiConfigId?: string;
     /** 選用：想起記憶時的重排序 API；沒選就不重排，不跟著全域預設 */
     rerankApiConfigId?: string;
+    /** 向量 API 不再跟著全域預設的一次性遷移跑過了（跟繫結設定一起備份，恢復舊備份時會照舊備份的狀態重跑） */
+    embeddingFallbackMigrated?: boolean;
 };
 
 // --- Chat Toolbox ---

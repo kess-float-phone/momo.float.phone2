@@ -7,7 +7,7 @@ import { deleteMemoryEntries, loadMemoryConfig, loadMemoryEntries, saveMemoryEnt
 import { loadApiConfigs, loadBindingConfig, resolveAuxiliaryApiConfig, resolveBinding } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
-import { addLinks, buildAutoLinks, pruneCharacterLinks } from "./memory-links";
+import { addLinks, buildAutoLinks, pruneCharacterLinks, resetLinkBackfill } from "./memory-links";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { planImportRemoval, runMemoryImport, type ImportProgress, type ImportResult } from "./memory-import";
 
@@ -46,6 +46,8 @@ export async function startMemoryImport(
             },
         }, onProgress);
     } finally {
+        // 搬進來的記憶日期多半比補建進度早：讓補建從頭再看一次（只補連結）
+        resetLinkBackfill(characterId);
         unmarkMemoryBusy(characterId);
     }
 }

@@ -5,7 +5,7 @@ import { simpleLLMCall } from "./api-helpers";
 import { loadCharacters } from "./character-storage";
 import { loadChatSessions, loadChatMessages, createOrGetSession, pushChatMessage, getChatMessagePreview } from "./chat-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
-import { isAiSelfCharacter } from "./real-world/prompt";
+import { appRealWorldSection, isAiSelfCharacter } from "./real-world/prompt";
 import { getMeetMode } from "./real-world/relationship";
 import { formatZonedPromptTimestamp, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getMostRecentCharacterId } from "./recent-character";
@@ -239,6 +239,8 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
     character.personality ? `性格：\n${character.personality}` : "",
     ask,
     '只輸出 JSON，不要說明、不要程式碼框：{"place":"地點","when":"YYYY-MM-DD 或 YYYY-MM-DD HH:MM","message":"邀約的話"}',
+    // 現實世界（世界觀、能不能見面、所在地、天氣）：約的地點和方式要對得上；放最後，空一行自成一段
+    appRealWorldSection({ characterId, characterName: character.name, characterTimeZone: character.timeZone, userName }),
   ].filter(Boolean).join("\n");
 
   const result = await simpleLLMCall(
