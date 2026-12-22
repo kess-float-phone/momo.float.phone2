@@ -2784,6 +2784,46 @@
 .mem-embedding-note[data-tone="ok"] {
   color: var(--c-success);
 }
+/* 記憶庫首頁：沒設向量 API 的小提示（可收起） */
+.mem-embed-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 12px;
+  padding: 10px 8px 10px 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c-card-border) 60%, transparent);
+  background: var(--c-card);
+  color: var(--c-text);
+}
+.mem-embed-hint-text {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(11.5px*var(--app-text-scale,1));
+  line-height: 1.5;
+}
+.mem-embed-hint-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.mem-embed-hint-btn {
+  min-height: 44px;
+  padding: 0 14px;
+}
+.mem-embed-hint-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--c-icon);
+  cursor: pointer;
+}
+
 .mem-vector-hint {
   display: block;
   margin-top: 4px;
@@ -6493,4 +6533,10 @@
 }
 .rounded-\[20px\].font-bold.bg-white.text-gray-800 {
   color: var(--c-text-title);
+}
+
+/* 向量 API「去設定」：主要按鈕，跟著文字色反白（不用主題強調色，深色主題下才不會變藍） */
+.mem-embed-cta {
+  background: var(--c-text-title);
+  color: var(--c-page-body-bg);
 }

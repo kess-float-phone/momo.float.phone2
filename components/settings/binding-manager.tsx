@@ -77,7 +77,8 @@ type MultiBindingField = "worldBookIds" | "regexIds";
 type BindingField = SingleBindingField | MultiBindingField;
 type AuxBindingField = "memorySummaryApiConfigId" | "embeddingApiConfigId" | "rerankApiConfigId" | "mascotApiConfigId" | "reasoningTranslateApiConfigId" | "qaApiConfigId";
 /** 選用的小幫手：沒選就不用，不跟著全域預設 */
-const OPTIONAL_AUX_FIELDS: ReadonlySet<AuxBindingField> = new Set(["rerankApiConfigId"]);
+// 這些沒選就不用，不跟著全域預設（向量也是：不拿對話 API 代打向量）
+const OPTIONAL_AUX_FIELDS: ReadonlySet<AuxBindingField> = new Set(["rerankApiConfigId", "embeddingApiConfigId"]);
 const auxEmptyLabel = (field: AuxBindingField) => OPTIONAL_AUX_FIELDS.has(field) ? "不使用" : "跟著全域預設";
 
 const BINDING_FIELD_VISUALS: Record<BindingField, { icon: LucideIcon; color: string }> = {
@@ -503,7 +504,7 @@ export function BindingManager() {
     const getAuxFieldDescription = (field: AuxBindingField): string => {
         switch (field) {
             case "memorySummaryApiConfigId": return "用於聊天記憶壓縮";
-            case "embeddingApiConfigId": return "用於語義向量召回";
+            case "embeddingApiConfigId": return "讓記憶依意思被想起";
             case "rerankApiConfigId": return "選用：想起記憶時重新排序，沒選就不用";
             case "mascotApiConfigId": return "用於小卷對話與工具呼叫";
             case "reasoningTranslateApiConfigId": return "用於翻譯思考過程（思維鏈）內容";
@@ -1024,7 +1025,7 @@ export function BindingManager() {
                     </section>
 
                     <section className="flex flex-col gap-3">
-                        <div className="flex flex-col gap-0.5"><p className="settings-menu-section-title">幕後小幫手 API</p><p className="binding-priority-note">背景工作（整理記憶、翻譯等）用的 API，不選就用全域預設。</p></div>
+                        <div className="flex flex-col gap-0.5"><p className="settings-menu-section-title">幕後小幫手 API</p><p className="binding-priority-note">背景工作（整理記憶、翻譯等）用的 API，不選就用全域預設；向量和重排序不選就不用。</p></div>
                         <div className="flex flex-col gap-3">
                             {renderAuxSelect("memorySummaryApiConfigId", "記憶總結 API")}
                             {renderAuxSelect("embeddingApiConfigId", "向量召回 API")}

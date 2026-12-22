@@ -27,6 +27,8 @@ const KV_BACKUP_EXCLUDED_KEYS = [
   "float_threads_auth_v1",
   // 向量 API 連續失敗的暫停紀錄：只對這台裝置有意義
   "float_embedding_cooldown_v1",
+  // 記憶庫首頁「設向量 API」提示收起了：這台裝置的偏好
+  "float_embedding_hint_dismissed_v1",
 ];
 
 // ⚠️ CONTRACT: this list is the single source of truth for BOTH the data
