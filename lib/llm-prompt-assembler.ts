@@ -23,6 +23,7 @@ import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } f
 import { buildAiSelfProfileLine } from "./real-world/self-profile";
 import { adaptChatOutputRules, adaptFactoryTone } from "./chat-alive";
 import { adaptOfflineFormatRules, adaptStoryFormatRules } from "./chat-offline-bridge";
+import { activationItemsFor, entryInScenes, scenesForTags } from "./worldbook-scenes";
 
 export type LLMMessageRole = "system" | "user" | "assistant" | "tool";
 export type LLMToolCallPayload = { id: string; name: string; args: Record<string, unknown>; thoughtSignature?: string };
@@ -679,9 +680,10 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
     // --- World Book keyword activation ---
     const { context: recentHistoryStr, scoped: scopedWbContext } = buildWorldBookScan(input, history);
     const activatedWBEntries: WorldBookEntry[] = [];
+    const wbScenes = scenesForTags(activeTags);
     worldBooks.forEach(wb => {
         (wb.entries || []).forEach(entry => {
-            if (entry.disable) return;
+            if (entry.disable || !entryInScenes(entry, wbScenes)) return;
             if (input.activateAllWorldBooks || isWorldBookEntryActivated(entry, recentHistoryStr, scopedWbContext)) {
                 activatedWBEntries.push(entry);
             }
@@ -1376,13 +1378,19 @@ export const WORLD_BOOK_DEFAULT_SCAN_DEPTH = 6;
 
 /**
  * 世界書觸發掃描文字 = 目前對話最近 N 則 + 其他 App 最近一兩筆。
- * 呼叫端自帶 worldBookActivationContext 時沿用它（舊行為），條目 scanDepth 只存不生效。
+ * 呼叫端自帶 worldBookActivationContext 時（其他 App）沿用它；條目有 scanDepth 時，
+ * 有這段對話就看對話最近 N 則，沒有就看角色最近 N 筆紀錄（認得出是哪幾筆時），否則整段。
  */
 export function buildWorldBookScan(
     input: { worldBookActivationContext?: string; worldBookCrossAppContext?: string; worldBookScanDepth?: number },
     history: { content: string }[],
 ): { context: string; scoped?: (depth: number) => string } {
-    if (input.worldBookActivationContext) return { context: input.worldBookActivationContext };
+    if (input.worldBookActivationContext) {
+        const context = input.worldBookActivationContext;
+        if (history.length > 0) return { context, scoped: depth => history.slice(-depth).map(m => m.content).join("\n") };
+        const items = activationItemsFor(context);
+        return { context, ...(items ? { scoped: (depth: number) => items.slice(-depth).join("\n") } : {}) };
+    }
     const cross = input.worldBookCrossAppContext ?? "";
     const scoped = (depth: number) => {
         const chat = history.slice(-depth).map(m => m.content).join("\n");
@@ -1919,6 +1927,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
 
     // Build shared activation context for world books
     const { context: activationContext, scoped: scopedActivation } = buildWorldBookScan(input, history);
+    const wbScenes = scenesForTags(activeTags);
 
     let orderIdx = 0;
 
@@ -1970,7 +1979,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             const bookEngine = new MacroEngine((bookBinderNames.get(wb.id) ?? []).join("、"), resolvedUserName);
             applyTimeContextToMacroEngine(bookEngine, groupTimeContext);
             const activated = (wb.entries || []).filter(entry =>
-                !entry.disable && isWorldBookEntryActivated(entry, activationContext, scopedActivation));
+                !entry.disable && entryInScenes(entry, wbScenes) && isWorldBookEntryActivated(entry, activationContext, scopedActivation));
             activated.filter(e => isWBAtDepthPosition(e)).forEach(entry => {
                 atDepthInjections.push({ entry, engine: bookEngine });
             });
@@ -2040,7 +2049,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         m.worldBooks.forEach(wb => {
             if (isSharedBook(wb.id)) return;
             (wb.entries || []).forEach(entry => {
-                if (entry.disable) return;
+                if (entry.disable || !entryInScenes(entry, wbScenes)) return;
                 if (isWorldBookEntryActivated(entry, activationContext, scopedActivation)) {
                     activatedEntries.push(entry);
                 }

@@ -29,7 +29,11 @@ export type WorldBookEntry = {
     scanDepth?: number;
     caseSensitive?: boolean;
     matchWholeWords?: boolean;
+    /** 只在這些場合用；沒填＝除了記憶與整理以外都用（見 lib/worldbook-scenes.ts）。 */
+    scenes?: WorldBookScene[];
 };
+
+export type WorldBookScene = "private" | "proactive" | "group" | "offline" | "other_apps" | "memory";
 
 export type WorldBookConfig = SettingItemMeta & {
     entries: WorldBookEntry[];

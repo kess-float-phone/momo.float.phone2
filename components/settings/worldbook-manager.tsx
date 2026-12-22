@@ -12,6 +12,7 @@ import {
 } from "@/lib/settings-storage";
 import { loadCharacters } from "@/lib/character-storage";
 import type { WorldBookConfig, WorldBookEntry } from "@/lib/settings-types";
+import { DEFAULT_WORLD_BOOK_SCENES, WORLD_BOOK_SCENES, entryScenes, sanitizeWorldBookScenes } from "@/lib/worldbook-scenes";
 import { SettingsContext } from "../phone-settings-app";
 import { BottomSheet, ConfirmDialog, TextExpandModal } from "@/components/ui/modal";
 import { SwipeActionRow, useSwipeActions } from "@/components/ui/swipe-actions";
@@ -458,6 +459,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             ...(typeof obj.scanDepth === "number" && obj.scanDepth > 0 ? { scanDepth: Math.min(100, Math.round(obj.scanDepth)) } : {}),
             ...(obj.caseSensitive === true ? { caseSensitive: true } : {}),
             ...(obj.matchWholeWords === true ? { matchWholeWords: true } : {}),
+            ...(sanitizeWorldBookScenes(obj.scenes) ? { scenes: sanitizeWorldBookScenes(obj.scenes) } : {}),
         };
     };
 
@@ -846,6 +848,35 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                                 </div>
                                                             </div>
                                                         )}
+
+                                                        {/* 用在哪些場合：場合不符的條目不掃描、不注入 */}
+                                                        <div className="flex flex-col gap-1">
+                                                            <label className="menu-desc">用在哪些場合</label>
+                                                            <div className="worldbook-scene-grid">
+                                                                {WORLD_BOOK_SCENES.map(scene => {
+                                                                    const current = entryScenes(entry);
+                                                                    const on = current.includes(scene.id);
+                                                                    return (
+                                                                        <button
+                                                                            key={scene.id}
+                                                                            type="button"
+                                                                            className={`worldbook-scene-chip ts-13${on ? " is-on" : ""}`}
+                                                                            aria-pressed={on}
+                                                                            onClick={() => {
+                                                                                const next = on ? current.filter(id => id !== scene.id) : [...current, scene.id];
+                                                                                if (next.length === 0) return;
+                                                                                const ordered = WORLD_BOOK_SCENES.map(s => s.id).filter(id => next.includes(id));
+                                                                                const isDefault = ordered.length === DEFAULT_WORLD_BOOK_SCENES.length && DEFAULT_WORLD_BOOK_SCENES.every(id => ordered.includes(id));
+                                                                                updateEntry(entry.uid, { scenes: isDefault ? undefined : ordered });
+                                                                            }}
+                                                                        >
+                                                                            {scene.label}
+                                                                        </button>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                            <span className="menu-desc">記憶與整理：整理長期記憶時一起參考這條（預設不帶）</span>
+                                                        </div>
 
                                                         <div className="grid grid-cols-2 gap-3">
                                                             <div className="flex flex-col gap-1">
