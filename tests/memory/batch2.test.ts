@@ -11,7 +11,7 @@ import { applyRerank, parseRerankResponse, rerankUrl, takeWithinBudget } from ".
 import { pickMoodMemories } from "../../lib/memory-mood-context";
 import { formatGroupTopics, loadGroupTopics, nextTopicBatch, parseTopicBoxes, pickTopicBoxes, runGroupTopicBatch, type TopicBox, type TopicLine } from "../../lib/group-topic-boxes";
 import type { MemoryEntry } from "../../lib/memory-types";
-import { NOW, mem } from "./helpers/factory";
+import { DAY, NOW, mem } from "./helpers/factory";
 
 // ── 1. 整理節奏三檔 ──
 
@@ -200,10 +200,11 @@ test("話題盒：解析、挑相關的放進提示詞、限制字數", () => {
 
 test("話題盒：整理後存進群的資料、推進水位；失敗時水位不動", async () => {
     const lines = Array.from({ length: 150 }, (_, i) => line(i));
-    const failed = await runGroupTopicBatch("grp1", "測試群", lines, async () => ({ content: "壞掉" }));
+    const failed = await runGroupTopicBatch("grp1", "測試群", lines, async () => ({ content: "壞掉" }), { now: () => NOW });
     assert.equal(failed.added, 0);
     assert.equal(loadGroupTopics("grp1").through, undefined);
-    const ok = await runGroupTopicBatch("grp1", "測試群", lines, async () => ({ content: '[{"title":"話題","summary":"大家聊了很多"}]' }), { now: () => NOW });
+    // 失敗後的冷卻期間自動整理不再試；過了冷卻才再試
+    const ok = await runGroupTopicBatch("grp1", "測試群", lines, async () => ({ content: '[{"title":"話題","summary":"大家聊了很多"}]' }), { now: () => NOW + DAY });
     assert.equal(ok.added, 1);
     const state = loadGroupTopics("grp1");
     assert.equal(state.boxes.length, 1);

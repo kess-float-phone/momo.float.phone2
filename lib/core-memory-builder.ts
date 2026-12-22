@@ -14,6 +14,7 @@ import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { coreVersionsToPrune, nextCoreVersion, previousCoreText } from "./core-memory-versions";
 import { rewriteCognition } from "./memory-cognition";
+import { selectForCoreRun } from "./memory-import";
 
 const coreBuildingSet = new Set<string>();
 
@@ -58,8 +59,8 @@ export async function runCoreMemoryPipeline(
     }
 
     const afterTimestamp = options?.force ? undefined : (getLastCoreSummarizedTimestamp(characterId) ?? undefined);
-    const entries = allLongTermEntries
-        .filter(entry => !afterTimestamp || entry.createdAt > afterTimestamp)
+    // 搬來的舊記憶只取一部分、整體有字數上限，免得一次塞爆提示詞
+    const entries = selectForCoreRun(allLongTermEntries.filter(entry => !afterTimestamp || entry.createdAt > afterTimestamp))
         .map(entry => ({
             id: entry.id,
             timestamp: entry.createdAt,

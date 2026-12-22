@@ -12,8 +12,8 @@ import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./se
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-engine";
 import { loadMemoryConfig } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { formatCoreMemories, formatLongTermMemories, formatOtherCharacterMemories, otherMemoryConfig } from "./memory-injector";
+import { embedContextQuery, retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { OTHER_MEMORY_MAX_CHARACTERS, formatCoreMemories, formatLongTermMemories, formatOtherCharacterMemories, otherMemoryConfig } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
 import { getWeekStartIso } from "./calendar-utils";
@@ -283,15 +283,21 @@ async function buildStoryPromptMessages(
   let memories: Awaited<ReturnType<typeof retrieveMemoriesForPrompt>> | null = null;
   let coreMemories: Awaited<ReturnType<typeof retrieveCoreMemoriesForPrompt>> | null = null;
   // 多人劇情：其他在場角色也各自想起自己的事（每人最多 4 條、預算另計且有上限）
-  const otherIds = Array.from(new Set(participantIds || [])).filter((id) => id !== characterId);
+  // 角色只查一次；其他在場角色最多 4 位
+  const characterById = new Map(loadCharacters().map((item) => [item.id, item]));
+  const participantCharacters = Array.from(new Set(participantIds || []))
+    .map((id) => characterById.get(id))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const others = participantCharacters.filter((item) => item.id !== characterId).slice(0, OTHER_MEMORY_MAX_CHARACTERS);
   let otherMemories: Array<{ name: string; memories: Awaited<ReturnType<typeof retrieveMemoriesForPrompt>>; timeZone?: string }> = [];
   if (!independent) {
-    const otherConfig = otherMemoryConfig(memConfig, otherIds.length);
-    const others = otherIds.map((id) => loadCharacters().find((item) => item.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
+    const otherConfig = otherMemoryConfig(memConfig, others.length);
+    // 大家查的是同一段原文：查詢向量算一次共用
+    const sharedQueryEmbedding = others.length ? await embedContextQuery(wbActivationContext, memConfig) : undefined;
     const [main, core, ...rest] = await Promise.all([
-      retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig).catch(() => null),
+      retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, { sharedQueryEmbedding }).catch(() => null),
       retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
-      ...others.map((other) => retrieveMemoriesForPrompt(other.id, wbActivationContext, otherConfig).catch(() => [])),
+      ...others.map((other) => retrieveMemoriesForPrompt(other.id, wbActivationContext, otherConfig, { sharedQueryEmbedding }).catch(() => [])),
     ]);
     memories = main as typeof memories;
     coreMemories = core as typeof coreMemories;
@@ -317,9 +323,6 @@ async function buildStoryPromptMessages(
     unifiedRecentItems,
   });
   const settingsPrompt = buildStorySettingsPrompt(settings, userIdentity?.name ?? "使用者");
-  const participantCharacters = Array.from(new Set(participantIds || []))
-    .map((id) => loadCharacters().find((item) => item.id === id))
-    .filter((item): item is NonNullable<typeof item> => Boolean(item));
   if (participantCharacters.length > 1) {
     const roster = participantCharacters.map((item, index) => {
       const profile = item.briefPersona?.trim() || item.personality?.trim() || item.persona?.trim();

@@ -187,6 +187,20 @@ export function addLinks(characterId: string, added: LinkMap, aliveIds?: Readonl
     }
 }
 
+/** 刪掉連到已不存在記憶的連結（刪記憶後用）；失敗不影響記憶本身。 */
+export function pruneCharacterLinks(characterId: string, aliveIds: ReadonlySet<string>): void {
+    if (typeof window === "undefined") return;
+    try {
+        const all = readAllLinks();
+        const current = all[characterId];
+        if (!current) return;
+        const next = pruneLinks(current, aliveIds);
+        if (Object.keys(next).length !== Object.keys(current).length) writeAllLinks({ ...all, [characterId]: next });
+    } catch {
+        // 連結寫不進去就算了
+    }
+}
+
 /** 同一次回覆一起用到的記憶，連結變強。 */
 export function recordCoRecall(characterId: string, ids: string[]): void {
     if (typeof window === "undefined" || ids.length < 2) return;

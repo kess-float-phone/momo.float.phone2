@@ -26,11 +26,20 @@ function zonedYmd(time: number, timeZone?: string): { y: number; m: number; d: n
  * 用記下的那段時間的結束日；日子照角色那邊的時區算。
  */
 export function memoryDateLabel(entry: MemoryEntry, now: number, timeZone?: string): string {
+    const span = typeof entry.metadata?.timeSpan === "string" ? entry.metadata.timeSpan : "";
+    // 搬家來的、沒寫日期的：建立時間是搬家那天，不是事情發生的那天
+    if (!span && entry.metadata?.origin === "import") return "搬來的舊事";
     const range = memoryTimeRange(entry);
     if (!range) return "";
-    const at = Math.min(range.end, now);
-    const a = zonedYmd(at, timeZone);
+    // 事件盒：用最後加進來的那條的時間
+    const updated = isBox(entry) ? Date.parse(entry.updatedAt) : NaN;
+    const end = Number.isFinite(updated) ? Math.max(range.end, updated) : range.end;
     const b = zonedYmd(now, timeZone);
+    // 只寫日期的（搬家來的）就是那一天，不換時區
+    const dateOnly = span.split("~").pop()?.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const a = dateOnly && !Number.isFinite(updated)
+        ? { y: Number(dateOnly[1]), m: Number(dateOnly[2]), d: Number(dateOnly[3]) }
+        : zonedYmd(Math.min(end, now), timeZone);
     const days = Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / DAY_MS);
     const relative = days <= 0 ? "今天" : days === 1 ? "昨天" : days < 7 ? `${days} 天前`
         : days < 30 ? `${Math.floor(days / 7)} 週前` : days < 365 ? `${Math.floor(days / 30)} 個月前` : `${Math.floor(days / 365)} 年前`;
@@ -67,6 +76,9 @@ export function formatLongTermMemories(memories: MemoryEntry[], options: { now?:
     }
     return lines.join("\n");
 }
+
+/** 多人劇情最多替幾位其他在場角色想起記憶。 */
+export const OTHER_MEMORY_MAX_CHARACTERS = 4;
 
 /** 其他在場角色想起記憶用的設定：每人最多 4 條，預算取主角色的一半再平分，每人至少 200、最多 600。 */
 export function otherMemoryConfig(config: MemoryConfig, count: number): MemoryConfig {

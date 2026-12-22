@@ -238,15 +238,21 @@ export async function loadProfile(characterId: string): Promise<{ profile: Impre
 }
 
 /** 寫入新的側寫；舊的那版放進 history（最多留 3 版），看得出變化。 */
+function sameProfile(a: ImpressionProfile, b: ImpressionProfile): boolean {
+    return PROFILE_FIELDS.every(field => (a[field.id] ?? "") === (b[field.id] ?? ""));
+}
+
 export async function saveProfile(characterId: string, profile: ImpressionProfile): Promise<void> {
     const now = new Date().toISOString();
     const existing = (await loadMemoryEntriesByType(characterId, "cognition")).find(item => item.metadata?.block === PROFILE_BLOCK);
     const previous = readProfile(existing);
     const oldHistory = Array.isArray(existing?.metadata?.history) ? existing!.metadata!.history as unknown[] : [];
+    const clean = cleanProfile(profile);
+    // 內容沒變就不動（不多存一版、不改時間）
+    if (existing && sameProfile(previous, clean)) return;
     const history = Object.keys(previous).length
         ? [...oldHistory, { at: existing!.updatedAt, profile: previous }].slice(-PROFILE_HISTORY_KEEP)
         : oldHistory;
-    const clean = cleanProfile(profile);
     await saveMemoryEntry({
         id: profileEntryId(characterId),
         characterId,

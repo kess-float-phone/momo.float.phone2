@@ -7,9 +7,9 @@ import { deleteMemoryEntries, loadMemoryConfig, loadMemoryEntries, saveMemoryEnt
 import { loadApiConfigs, loadBindingConfig, resolveAuxiliaryApiConfig, resolveBinding } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
-import { addLinks, buildAutoLinks } from "./memory-links";
+import { addLinks, buildAutoLinks, pruneCharacterLinks } from "./memory-links";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
-import { isImported, runMemoryImport, type ImportProgress, type ImportResult } from "./memory-import";
+import { planImportRemoval, runMemoryImport, type ImportProgress, type ImportResult } from "./memory-import";
 
 /** 角色私聊綁的 API；沒有就用記憶總結 API（再沒有就是全域預設）。 */
 export function resolveImportApiConfig(characterId: string): ApiConfig | null {
@@ -46,11 +46,17 @@ export async function startMemoryImport(
     }
 }
 
-/** 移除某一次搬家新增的記憶（只刪標著那個 importId 的）。回傳刪了幾條。 */
-export async function removeMemoryImport(characterId: string, importId: string): Promise<number> {
-    const ids = (await loadMemoryEntries(characterId))
-        .filter(entry => isImported(entry) && entry.metadata?.importId === importId)
-        .map(entry => entry.id);
-    if (ids.length) await deleteMemoryEntries(ids);
-    return ids.length;
+/**
+ * 移除某一次搬家新增的記憶（只刪標著那個 importId、且之後沒在聊天裡被印證或糾正過的）。
+ * 同時從事件盒成員裡拿掉、清掉連到它們的連結。回傳刪了幾條、保留幾條。
+ */
+export async function removeMemoryImport(characterId: string, importId: string): Promise<{ removed: number; kept: number }> {
+    const entries = await loadMemoryEntries(characterId);
+    const plan = planImportRemoval(entries, importId);
+    if (plan.deleteIds.length === 0) return { removed: 0, kept: plan.kept };
+    for (const box of plan.boxUpdates) await saveMemoryEntry(box);
+    await deleteMemoryEntries(plan.deleteIds);
+    const removed = new Set(plan.deleteIds);
+    pruneCharacterLinks(characterId, new Set(entries.filter(entry => !removed.has(entry.id)).map(entry => entry.id)));
+    return { removed: plan.deleteIds.length, kept: plan.kept };
 }

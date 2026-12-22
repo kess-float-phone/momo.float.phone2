@@ -113,10 +113,23 @@ export function planBoxes(newEntries: MemoryEntry[], all: MemoryEntry[], now: nu
         if (targetBoxId && !isSealed(boxes.get(targetBoxId)!)) {
             join(boxes.get(targetBoxId)!, fresh);
         } else if (targetBoxId) {
-            // 那盒已經封了：同一件事另開新盒接著記
-            const sealed = boxes.get(targetBoxId)!;
-            const box = openBox(fresh, { continues: sealed.id, ...(sealed.metadata?.title ? { title: sealed.metadata.title } : {}) });
-            join(box, fresh);
+            // 那盒已經封了：順著「接著記」的鏈找到最後一盒；還沒封就收進去，都封了才另開新盒
+            let last = boxes.get(targetBoxId)!;
+            const seen = new Set([last.id]);
+            for (;;) {
+                const next = [...boxes.values()].find(box => box.metadata?.continues === last.id && !seen.has(box.id));
+                if (!next) break;
+                seen.add(next.id);
+                last = next;
+                if (!isSealed(last)) break;
+            }
+            if (!isSealed(last)) {
+                join(last, fresh);
+            } else {
+                const title = last.metadata?.title ?? boxes.get(targetBoxId)!.metadata?.title;
+                const box = openBox(fresh, { continues: last.id, ...(title ? { title } : {}) });
+                join(box, fresh);
+            }
         } else {
             const box = openBox(target.createdAt < fresh.createdAt ? target : fresh);
             join(boxes.get(box.id)!, target);

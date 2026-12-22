@@ -1,7 +1,7 @@
 "use client";
 
 // 記憶設定・手動操作：搬家（貼上別處的記憶文字，整理成這個角色的記憶；只新增，可整批移除）。
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { PackageOpen, Trash2, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { loadMemoryEntries } from "@/lib/memory-storage";
@@ -39,8 +39,8 @@ export function MemoryImportRow({
 
     useEffect(() => { if (open) refreshBatches(); }, [open, refreshBatches]);
 
-    const cleaned = cleanImportText(text);
-    const parts = cleaned ? chunkImportText(cleaned).length : 0;
+    const cleaned = useMemo(() => cleanImportText(text), [text]);
+    const parts = useMemo(() => (cleaned ? chunkImportText(cleaned).length : 0), [cleaned]);
 
     const run = async () => {
         setConfirming(false);
@@ -65,8 +65,8 @@ export function MemoryImportRow({
     const remove = async (batch: ImportBatch) => {
         setRemoving(null);
         try {
-            const count = await removeMemoryImport(characterId, batch.importId);
-            onNotice(`已移除 ${count} 條`);
+            const { removed, kept } = await removeMemoryImport(characterId, batch.importId);
+            onNotice(kept ? `已移除 ${removed} 條，保留 ${kept} 條` : `已移除 ${removed} 條`);
             refreshBatches();
             onChanged?.();
         } catch {
@@ -139,12 +139,12 @@ export function MemoryImportRow({
                                             <div key={batch.importId} className="menu-item">
                                                 <div className="menu-label-group">
                                                     <span className="menu-label">{formatDay(batch.at)}</span>
-                                                    <span className="menu-desc">{batch.count} 條</span>
+                                                    <span className="menu-desc">{batch.count} 條{batch.kept ? `・${batch.kept} 條已印證會保留` : ""}</span>
                                                 </div>
                                                 <div className="menu-right">
                                                     <button
                                                         className="ui-btn ui-btn-soft-danger py-1 px-3 ts-12 mem-touch-btn"
-                                                        disabled={running}
+                                                        disabled={running || batch.count === 0}
                                                         onClick={() => setRemoving(batch)}
                                                     >
                                                         <Trash2 size={12} className="mr-1" />移除
@@ -174,7 +174,7 @@ export function MemoryImportRow({
             {removing ? (
                 <ConfirmDialog
                     title="移除這次搬來的記憶？"
-                    message={`會刪掉 ${formatDay(removing.at)} 搬來的 ${removing.count} 條記憶，其他記憶不受影響。`}
+                    message={`會刪掉 ${formatDay(removing.at)} 搬來的 ${removing.count} 條記憶${removing.kept ? `；其中 ${removing.kept} 條後來在聊天裡印證過，會保留` : ""}，其他記憶不受影響。`}
                     icon={Trash2}
                     variant="danger"
                     confirmLabel="移除"

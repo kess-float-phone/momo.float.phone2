@@ -127,7 +127,32 @@ export function isImported(entry: MemoryEntry): boolean {
     return entry.metadata?.origin === IMPORT_ORIGIN && typeof entry.metadata?.importId === "string";
 }
 
-export type ImportBatch = { importId: string; count: number; at: string };
+/** 搬來後在真正的聊天裡被印證或糾正過：整批移除時保留。 */
+export function isConfirmedOutsideImport(entry: MemoryEntry): boolean {
+    return Boolean(entry.metadata?.confirmedOutsideImport);
+}
+
+/** count：整批移除會刪的條數；kept：聊天裡印證或糾正過、移除時會保留的條數。 */
+export type ImportBatch = { importId: string; count: number; kept: number; at: string };
+
+export type ImportRemovalPlan = { deleteIds: string[]; kept: number; boxUpdates: MemoryEntry[] };
+
+/** 整批移除搬家（純函式）：聊天裡印證過的保留；被刪的從事件盒成員裡拿掉。 */
+export function planImportRemoval(entries: MemoryEntry[], importId: string): ImportRemovalPlan {
+    const batch = entries.filter(entry => isImported(entry) && entry.metadata?.importId === importId);
+    const deleteIds = batch.filter(entry => !isConfirmedOutsideImport(entry)).map(entry => entry.id);
+    const removed = new Set(deleteIds);
+    const boxUpdates: MemoryEntry[] = [];
+    for (const entry of entries) {
+        if (entry.metadata?.origin !== "box" || removed.has(entry.id)) continue;
+        const memberIds = Array.isArray(entry.metadata.memberIds) ? entry.metadata.memberIds.map(String) : [];
+        if (!memberIds.some(id => removed.has(id))) continue;
+        const metadata: Record<string, unknown> = { ...entry.metadata, memberIds: memberIds.filter(id => !removed.has(id)) };
+        if (Array.isArray(entry.metadata.integratedIds)) metadata.integratedIds = entry.metadata.integratedIds.filter(id => !removed.has(String(id)));
+        boxUpdates.push({ ...entry, metadata });
+    }
+    return { deleteIds, kept: batch.length - deleteIds.length, boxUpdates };
+}
 
 /** 記憶裡有哪幾次搬家（新的在前）。 */
 export function listImportBatches(entries: MemoryEntry[]): ImportBatch[] {
@@ -135,12 +160,37 @@ export function listImportBatches(entries: MemoryEntry[]): ImportBatch[] {
     for (const entry of entries) {
         if (!isImported(entry)) continue;
         const id = String(entry.metadata!.importId);
-        const batch = map.get(id) ?? { importId: id, count: 0, at: entry.createdAt };
-        batch.count++;
+        const batch = map.get(id) ?? { importId: id, count: 0, kept: 0, at: entry.createdAt };
+        if (isConfirmedOutsideImport(entry)) batch.kept++;
+        else batch.count++;
         if (entry.createdAt < batch.at) batch.at = entry.createdAt;
         map.set(id, batch);
     }
     return [...map.values()].sort((a, b) => b.at.localeCompare(a.at));
+}
+
+export const CORE_IMPORT_MAX = 20;
+export const CORE_EVENTS_MAX_CHARS = 12000;
+
+/**
+ * 核心記憶整理要讀的長期記憶：搬來、還沒在聊天裡印證過的最多 20 條（重要的先），其他照常；
+ * 合計超過 1.2 萬字時只留最新的。回傳依時間排好。
+ */
+export function selectForCoreRun(entries: MemoryEntry[], maxImports = CORE_IMPORT_MAX, maxChars = CORE_EVENTS_MAX_CHARS): MemoryEntry[] {
+    const imported = entries.filter(entry => isImported(entry) && !isConfirmedOutsideImport(entry));
+    const keepImports = new Set([...imported].sort((a, b) => b.importance - a.importance).slice(0, maxImports).map(entry => entry.id));
+    const pool = entries
+        .filter(entry => !isImported(entry) || isConfirmedOutsideImport(entry) || keepImports.has(entry.id))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const out: MemoryEntry[] = [];
+    let used = 0;
+    for (const entry of pool) {
+        const cost = entry.content.length + 30;
+        if (out.length && used + cost > maxChars) break;
+        out.push(entry);
+        used += cost;
+    }
+    return out.reverse();
 }
 
 export type ImportProgress = { done: number; total: number; added: number };

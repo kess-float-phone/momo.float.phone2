@@ -70,7 +70,7 @@ import {
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { simpleLLMCall } from "./api-helpers";
-import { formatGroupTopics, loadGroupTopics, pickTopicBoxes, runGroupTopicBatch, type TopicLine } from "./group-topic-boxes";
+import { formatGroupTopics, isGroupTopicRunning, loadGroupTopics, pickTopicBoxes, runGroupTopicBatch, type TopicLine } from "./group-topic-boxes";
 import { recordMemoryUsage } from "./memory-usage-log";
 import { formatFailureLine } from "./usage-log";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
@@ -287,8 +287,9 @@ function scheduleGroupMemorySummarization(
 }
 
 /** 群聊訊息轉成話題盒整理用的行（「[名字]: 內容」）；系統、工具、撤回的不算。 */
-export function groupTopicLines(messages: ChatMessage[], participantIds: string[], userName: string): TopicLine[] {
-    const usable = messages.filter(msg => (msg.role === "user" || msg.role === "assistant") && !msg.isRetracted
+export function groupTopicLines(messages: ChatMessage[], participantIds: string[], userName: string, after?: string): TopicLine[] {
+    // 只處理水位之後的訊息，不必每次把整段歷史都標上名字
+    const usable = messages.filter(msg => (!after || msg.createdAt > after) && (msg.role === "user" || msg.role === "assistant") && !msg.isRetracted
         && msg.mediaType !== "tool_call" && msg.mediaType !== "tool_result" && msg.mediaType !== "tool_notice"
         && msg.mediaType !== "system_instruction" && (msg.content?.trim() || msg.mediaType));
     return annotateGroupHistory(usable, participantIds, userName)
@@ -297,11 +298,14 @@ export function groupTopicLines(messages: ChatMessage[], participantIds: string[
 }
 
 /** 群聊公共話題盒：整個群一次（不分成員），用記憶總結 API，背景跑、失敗不影響聊天。 */
-export async function runGroupTopicBoxes(session: ChatSession, userName?: string, options?: { manual?: boolean }): Promise<{ added: number; error?: string }> {
+export async function runGroupTopicBoxes(session: ChatSession, userName?: string, options?: { manual?: boolean }): Promise<{ added: number; error?: string; running?: boolean }> {
+    if (isGroupTopicRunning(session.id)) return { added: 0, running: true };
     const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
     if (!apiConfig) return { added: 0, error: "未配置記憶總結 API" };
     userName ??= resolveUserIdentity(undefined, "group_chat")?.name ?? "使用者";
-    const lines = groupTopicLines(loadChatMessages(session.id), session.participantIds || [], userName);
+    // 自動整理只往後；手動可能要回頭補更早的，才讀全部
+    const after = options?.manual ? undefined : loadGroupTopics(session.id).through;
+    const lines = groupTopicLines(loadChatMessages(session.id), session.participantIds || [], userName, after);
     return runGroupTopicBatch(session.id, session.groupName || "群聊", lines,
         prompt => simpleLLMCall(apiConfig, [{ role: "user", content: prompt }], { temperature: 0.3, label: `群聊話題·${session.groupName || "群聊"}` }),
         options);

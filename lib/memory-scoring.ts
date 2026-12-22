@@ -445,6 +445,8 @@ export function mergeDuplicateInto(base: MemoryEntry, item: SummaryItem, now: nu
     // 又被提到一次：記下印證次數與時間（常駐認知整理時拿來算條目被印證幾次）
     metadata.confirmed = Math.max(1, Math.floor(Number(metadata.confirmed) || 1)) + 1;
     metadata.confirmedAt = iso;
+    // 搬來的記憶在真正的聊天裡又被提到：標記起來，整批移除搬家時保留（來源欄位照留，可以查回）
+    if (metadata.origin === "import") metadata.confirmedOutsideImport = iso;
     return {
         ...base,
         importance: Math.max(base.importance, item.importance),

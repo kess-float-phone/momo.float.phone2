@@ -7,7 +7,7 @@ import { resolveAuxiliaryApiConfig, resolveRerankApiConfig } from "./settings-st
 import { generateEmbedding, generateEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
 import { buildEventRecallQuery, buildRecallQuery, dateHits, entityHits, parseDateRanges } from "./memory-recall-query";
 import { baselinePoint, isPinned, pickRumination, recentEmotion, ruminationChance, type EmotionPoint } from "./memory-rooms";
-import { RERANK_CANDIDATES, isRerankReady, requestRerank, applyRerank, takeWithinBudget } from "./memory-rerank";
+import { RERANK_CANDIDATES, isRerankReady, requestRerank, orderAfterRerank, takeWithinBudget } from "./memory-rerank";
 import { expandRecalledBoxes, recallPool } from "./memory-boxes";
 
 const RECALL_EMBEDDING_TIMEOUT_MS = 5000;
@@ -48,6 +48,22 @@ function buildQuery(currentContext: string): string {
 }
 
 /**
+ * 用一段最近的原文查記憶時的查詢向量，算一次給好幾個角色共用（多人劇情）。
+ * 沒開向量召回、沒設向量 API 或失敗回傳 null。
+ */
+export async function embedContextQuery(currentContext: string, config: MemoryConfig): Promise<number[] | null> {
+    const query = buildQuery(currentContext);
+    if (!config.vectorRecallEnabled || !query) return null;
+    const embeddingApiConfig = resolveAuxiliaryApiConfig("embeddingApiConfigId");
+    if (!embeddingApiConfig || !resolveEmbeddingModel(embeddingApiConfig)) return null;
+    try {
+        return (await generateEmbedding(query, embeddingApiConfig, { timeoutMs: RECALL_EMBEDDING_TIMEOUT_MS })) ?? null;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Retrieve relevant long-term memories for prompt injection.
  * - 向量召回開啟且有設向量 API：分數 = 相似度 + 關鍵字 + 時近性 + 重要度
  * - 沒設向量 API 或取不到查詢向量：聊天裡有出現記憶裡的詞就以關鍵字為主，否則照時間由新到舊
@@ -63,6 +79,8 @@ export async function retrieveMemoriesForPrompt(
         history?: Array<{ role: string; content: string; mediaType?: string; isRetracted?: boolean }>;
         /** 沒有對話的 App：最近幾件事（舊到新），每件各自查一次 */
         events?: string[];
+        /** 已經算好的查詢向量（同一段文字查好幾個角色時共用，見 embedContextQuery）；null 表示算過但沒有 */
+        sharedQueryEmbedding?: number[] | null;
     },
 ): Promise<MemoryEntry[]> {
     // 便利貼上的事跟核心記憶一起常駐，不占這裡的名額
@@ -98,7 +116,9 @@ export async function retrieveMemoriesForPrompt(
     const remaining = RECALL_EMBEDDING_TIMEOUT_MS - (Date.now() - started);
     // 整批失敗時只在剩下的時間夠（至少 1 秒）才單查一次；整批只有一路時單查也一樣，不重查
     const worthRetry = !recallQuery || recallQuery.routes.length > 1;
-    if (canEmbed && !queryRoutes && worthRetry && remaining >= RECALL_RETRY_MIN_MS) {
+    if (!recallQuery && options?.sharedQueryEmbedding !== undefined) {
+        queryEmbedding = options.sharedQueryEmbedding;
+    } else if (canEmbed && !queryRoutes && worthRetry && remaining >= RECALL_RETRY_MIN_MS) {
         try {
             queryEmbedding = await generateEmbedding(query, embeddingApiConfig!, { timeoutMs: remaining });
         } catch {
@@ -142,7 +162,7 @@ async function rerankCandidates(
     if (candidates.length < 2) return null;
     const scores = await requestRerank(rerankConfig, query, candidates.map(entry => entry.content));
     if (!scores) return null;
-    const picked = takeWithinBudget(applyRerank(candidates, scores), options.limit, options.tokenBudget, options.estimateTokens);
+    const picked = takeWithinBudget(orderAfterRerank(candidates, scores, options.boosts), options.limit, options.tokenBudget, options.estimateTokens);
     const ruminate = options.rng ? pickRumination(entries, new Set(picked.map(entry => entry.id)), options.rng, options.ruminationChance) : null;
     if (ruminate) {
         if (picked.length >= options.limit) picked.pop();

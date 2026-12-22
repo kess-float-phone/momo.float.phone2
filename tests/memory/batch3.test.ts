@@ -45,6 +45,29 @@ test("事件盒：收進沒封的盒，滿 4 條整合；封好的盒另開新�
     assert.equal(planBoxes([mem()], [box, ...members], NOW, makeId).boxes.length, 0);
 });
 
+test("事件盒：封盒後的新記憶順著接續鏈收進還沒封的接續盒，不每次另開", () => {
+    const members = [mem(), mem()];
+    const full = Array.from({ length: BOX_SEAL_AT }, (_, i) => `y${i}`);
+    const sealed = mem({ content: "", meta: { origin: "box", memberIds: [...full, ...members.map(e => e.id)], sealed: true, title: "搬家" } });
+    members.forEach(entry => { entry.metadata = { ...entry.metadata, boxId: sealed.id }; });
+    const first = mem({ meta: { sameEventAs: members[0].id } });
+    const p1 = planBoxes([first], [sealed, ...members, first], NOW, makeId);
+    const cont = p1.boxes[0];
+    assert.equal(cont.metadata?.continues, sealed.id);
+    const firstTagged = p1.members[0];
+    const second = mem({ meta: { sameEventAs: members[1].id } });
+    const p2 = planBoxes([second], [sealed, ...members, cont, firstTagged, second], NOW, makeId);
+    assert.equal(p2.boxes.length, 1);
+    assert.equal(p2.boxes[0].id, cont.id);
+    assert.deepEqual(p2.boxes[0].metadata?.memberIds, [first.id, second.id]);
+    // 接續盒也封了：再往下開一盒，接在接續盒後面
+    const contSealed = { ...cont, metadata: { ...cont.metadata, sealed: true } };
+    const third = mem({ meta: { sameEventAs: members[0].id } });
+    const p3 = planBoxes([third], [sealed, ...members, contSealed, third], NOW, makeId);
+    assert.equal(p3.boxes[0].metadata?.continues, cont.id);
+    assert.equal(p3.boxes[0].metadata?.title, "搬家");
+});
+
 test("總結輸出的 same_event 欄位：解析、對到舊記憶；附加要求讓自訂提示詞也有這欄", () => {
     const items = parseSummaryItems('[{"content":"又吵了","same_event":"m2","event":"冷戰"},{"content":"x","same_event":"不知道","event":"y"}]')!;
     assert.equal(items[0].sameEvent, "M2");

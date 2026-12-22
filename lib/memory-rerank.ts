@@ -47,9 +47,31 @@ export function applyRerank<T>(candidates: T[], scores: Map<number, number>): T[
         .map(row => row.item);
 }
 
-/** 重排序 API 有沒有設好（有網址、金鑰、模型）。 */
+/**
+ * 重排後的順序：對話裡明確提到的人事物或日期命中的（boosts > 0）照原本順序釘在最前面，
+ * 其他照重排分數排。
+ */
+export function orderAfterRerank<T extends { id: string }>(candidates: T[], scores: Map<number, number>, boosts?: Record<string, number>): T[] {
+    if (!boosts) return applyRerank(candidates, scores);
+    const pinned = candidates.filter(item => (boosts[item.id] ?? 0) > 0);
+    if (pinned.length === 0) return applyRerank(candidates, scores);
+    const pinnedIds = new Set(pinned.map(item => item.id));
+    return [...pinned, ...applyRerank(candidates, scores).filter(item => !pinnedIds.has(item.id))];
+}
+
+/** 重排序 API 有沒有設好（有網址、模型；本機或自架的可以不用金鑰）。 */
 export function isRerankReady(config: ApiConfig | null | undefined): config is ApiConfig {
-    return Boolean(config && config.apiKey && config.defaultModel?.trim() && determineBaseUrl(config));
+    return Boolean(config && config.defaultModel?.trim() && determineBaseUrl(config));
+}
+
+function rerankHeaders(config: ApiConfig, baseUrl: string): Record<string, string> {
+    const headers = buildRequestHeaders(config, baseUrl);
+    // 沒填金鑰就不送空的授權標頭
+    if (!config.apiKey?.trim()) {
+        delete headers.Authorization;
+        delete headers["x-api-key"];
+    }
+    return headers;
 }
 
 /** 呼叫重排序 API；任何失敗都回傳 null。 */
@@ -67,7 +89,7 @@ export async function requestRerank(
     try {
         const res = await fetch(rerankUrl(baseUrl), {
             method: "POST",
-            headers: buildRequestHeaders(config, baseUrl),
+            headers: rerankHeaders(config, baseUrl),
             body: JSON.stringify({
                 model: config.defaultModel.trim(),
                 query: query.slice(-RERANK_QUERY_MAX_CHARS),
@@ -85,21 +107,38 @@ export async function requestRerank(
     }
 }
 
-/** 重排後依條數與預算取用（照順序，放不下的跳過）。 */
-export function takeWithinBudget<T extends { content: string }>(
+/**
+ * 重排後依條數與預算取用（照順序，放不下的跳過）。
+ * 跟原本的排序一樣：同一類最多先拿一半名額，還有空位再補。
+ */
+export function takeWithinBudget<T extends { id?: string; content: string; category?: string }>(
     ordered: T[],
     limit: number,
     tokenBudget: number,
     estimate: (text: string) => number,
 ): T[] {
     const out: T[] = [];
+    const taken = new Set<T>();
+    const perCategory = new Map<string, number>();
+    const cap = Math.max(1, Math.ceil(limit / 2));
     let used = 0;
-    for (const item of ordered) {
-        if (out.length >= limit) break;
-        const cost = estimate(item.content) + 4;
-        if (used + cost > tokenBudget) continue;
-        out.push(item);
-        used += cost;
-    }
-    return out;
+    const pass = (respectCap: boolean) => {
+        for (const item of ordered) {
+            if (out.length >= limit) return;
+            if (taken.has(item)) continue;
+            const key = item.category ?? "";
+            if (respectCap && key && (perCategory.get(key) ?? 0) >= cap) continue;
+            const cost = estimate(item.content) + 4;
+            if (used + cost > tokenBudget) continue;
+            out.push(item);
+            taken.add(item);
+            perCategory.set(key, (perCategory.get(key) ?? 0) + 1);
+            used += cost;
+        }
+    };
+    pass(true);
+    pass(false);
+    // 照原本的先後排回去（補進來的不要插到前面去）
+    const order = new Map(ordered.map((item, index) => [item, index]));
+    return out.sort((a, b) => order.get(a)! - order.get(b)!);
 }

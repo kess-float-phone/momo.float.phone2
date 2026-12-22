@@ -35,7 +35,8 @@ export function GroupTopicItem({ session }: { session: ChatSession }) {
         try {
             const { runGroupTopicBoxes } = await import("@/lib/group-chat-engine");
             const result = await runGroupTopicBoxes(session, undefined, { manual: true });
-            if (result.error) setStatus(`整理失敗：${result.error}`);
+            if (result.running) setStatus("正在整理中，請稍候");
+            else if (result.error) setStatus(`整理失敗：${result.error}`);
             else setStatus(result.added ? `新增 ${result.added} 盒` : "還沒有可以整理的舊訊息");
         } finally {
             setRunning(false);

@@ -234,6 +234,8 @@ async function summarizeChunk(
                 metadata: {
                     ...(base.metadata ?? {}),
                     correctedFrom: base.metadata?.correctedFrom ?? target.content,
+                    // 搬來的記憶被聊天糾正過：整批移除搬家時保留
+                    ...(base.metadata?.origin === "import" ? { confirmedOutsideImport: now } : {}),
                     corrections: [...(Array.isArray(base.metadata?.corrections) ? base.metadata.corrections as unknown[] : []), { at: now, text: item.content }],
                 },
             });
