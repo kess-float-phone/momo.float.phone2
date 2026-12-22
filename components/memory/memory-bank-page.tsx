@@ -1605,6 +1605,20 @@ export function MemoryBankPage({
                         </div>
                     </div>
                     <div className="menu-item">
+                        <MemorySettingsIcon icon={Archive} color={BINDING_ACCENTS.memory} />
+                        <div className="menu-label-group">
+                            <span className="menu-label">整理過的聊天不再整段送</span>
+                            <span className="menu-desc">已整理成長期記憶的聊天只送最近 30 則接話，其餘靠記憶想起；聊越久越省</span>
+                        </div>
+                        <div className="menu-right">
+                            <Toggle checked={config.skipSummarizedRaw ?? true} onChange={(v) => {
+                                const next = { ...config, skipSummarizedRaw: v };
+                                setConfig(next);
+                                saveMemoryConfig(next);
+                            }} />
+                        </div>
+                    </div>
+                    <div className="menu-item">
                         <MemorySettingsIcon icon={Brain} color={BINDING_ACCENTS.embedding} />
                         <div className="menu-label-group">
                             <span className="menu-label">核心記憶自動總結</span>
