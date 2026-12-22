@@ -217,6 +217,8 @@ async function buildBrief(characterId: string, query: string): Promise<Brief> {
             characterTimeZone: character.timeZone,
             userName,
             modelName: resolveAiSelfModelName(character.id) || apiConfig.defaultModel,
+            // 攻略本是想像：本體角色不套本體規則，改說明這是一起想像的
+            imaginative: true,
         }),
         `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
         character.personality?.trim() ? `【性格】\n${character.personality.trim()}` : "",

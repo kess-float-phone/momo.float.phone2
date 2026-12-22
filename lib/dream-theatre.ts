@@ -197,6 +197,8 @@ export async function generateDream(characterId: string): Promise<Dream> {
     characterTimeZone: character.timeZone,
     userName,
     modelName: resolveAiSelfModelName(character.id) || apiConfig.defaultModel,
+    // 夢境是想像：本體角色不套本體規則，改說明這是一起想像的
+    imaginative: true,
   });
   const systemPrompt = [
     `你是「${name}」。你剛做了一場夢，醒來就忘了，現在${userName}偷偷看到了這場夢的殘影。請以「${name}」的內心與你們的關係，寫出這場夢。`,

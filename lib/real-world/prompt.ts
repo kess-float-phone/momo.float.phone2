@@ -28,6 +28,8 @@ export type RealWorldPromptInput = {
   hasNowBlock?: boolean;
   /** 組裝用的現在（毫秒）；排程晚點送出的訊息傳送出時刻。在未來時不帶天氣 */
   now?: number;
+  /** 想像類 App（劇情、漫卷、共創、攻略本、夢境、查手機）：本體角色不套本體規則，改用一句「一起想像」 */
+  imaginative?: boolean;
 };
 
 function viewLine(view: WorldView): string {
@@ -75,6 +77,11 @@ function weatherCompanionActive(): boolean {
   } catch {
     return false;
   }
+}
+
+/** 想像類 App 裡本體角色的那一句：故事是一起想像的，動作不代表有實體。 */
+export function aiSelfImagineLine(userName: string): string {
+  return `這是你和${userName.trim() || "對方"}一起想像的故事，裡面的動作是虛構情節，不代表你有實體。`;
 }
 
 /** 本體模式的身分說明（私聊、日記、脆共用）。 */
@@ -131,7 +138,9 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
   const future = isFuturePromptNow(input.now);
 
   const aiSelf = view === "ai_self";
-  if (aiSelf) {
+  if (aiSelf && input.imaginative) {
+    lines.push(aiSelfImagineLine(userName));
+  } else if (aiSelf) {
     const modelState = getAiSelfModelState(input.characterId);
     lines.push(...buildAiSelfIdentityLines(modelState?.model || input.modelName, userName));
     if (modelState?.pendingNotice && modelState.previous) {
@@ -195,7 +204,7 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
  * 私聊以外的 App（日記、夢境、脆、時光信、邀約、攻略本）用的現實世界段：不帶手機定位、
  * 本體角色的身分說明也在裡面。讀不到設定就回空，不擋生成。
  */
-export function buildAppRealWorldBlock(input: { characterId: string; characterName: string; characterTimeZone?: string; userName?: string; modelName?: string }): string {
+export function buildAppRealWorldBlock(input: { characterId: string; characterName: string; characterTimeZone?: string; userName?: string; modelName?: string; imaginative?: boolean }): string {
   try {
     return buildRealWorldPromptBlock({ ...input, includeLocation: false });
   } catch {

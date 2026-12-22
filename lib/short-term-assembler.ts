@@ -855,6 +855,50 @@ function isChatOfflineEntry(entry: NativeTimelineEntry): boolean {
     return entry.sourceDetail === "chat_offline";
 }
 
+/**
+ * 私聊素材：私聊訊息與私聊裡的事件（direct）、私聊系統備註（system）、私聊的線下（沒有群聊 id 的 chat_offline）。
+ * 群聊的角色不能看到每位成員和使用者的私聊；長期記憶是角色自己的，不在這裡擋。
+ */
+export function isPrivateChatEntry(entry: Pick<NativeTimelineEntry, "sourceApp" | "sourceDetail" | "groupSessionId">): boolean {
+    if (entry.sourceApp !== "chat") return false;
+    if (entry.sourceDetail === "group") return false;
+    if (entry.sourceDetail === "chat_offline") return !entry.groupSessionId;
+    return true;
+}
+
+/** 這段時間線裡和使用者最後一次私聊的時間（毫秒）：只看私聊訊息與私聊線下，不帶內容；沒有回 null。 */
+export function lastPrivateChatAt(timeline: Array<Pick<NativeTimelineEntry, "sourceApp" | "sourceDetail" | "groupSessionId" | "timestamp">>): number | null {
+    let latest: number | null = null;
+    for (const entry of timeline) {
+        if (!isPrivateChatEntry(entry) || entry.sourceDetail === "system") continue;
+        const at = Date.parse(entry.timestamp);
+        if (Number.isFinite(at) && (latest === null || at > latest)) latest = at;
+    }
+    return latest;
+}
+
+/** 群聊每位成員自己的私聊最多帶幾筆。 */
+export const MEMBER_PRIVATE_ENTRY_LIMIT = 12;
+
+export type MemberPrivateContext = { lastAt: number | null; entries: string[] };
+
+/** 這位成員自己的最近私聊（私聊訊息、私聊事件、私聊線下；系統備註不帶），舊到新、最多幾筆。 */
+export function pickMemberPrivateEntries(
+    timeline: Array<Pick<NativeTimelineEntry, "sourceApp" | "sourceDetail" | "groupSessionId" | "timestamp" | "content">>,
+    limit: number = MEMBER_PRIVATE_ENTRY_LIMIT,
+): string[] {
+    return timeline
+        .filter(entry => isPrivateChatEntry(entry) && entry.sourceDetail !== "system" && entry.content.trim())
+        .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+        .slice(-limit)
+        .map(entry => entry.content);
+}
+
+/** 群聊組上下文用：拿掉私聊素材，其他 App 的照舊。 */
+export function excludePrivateChatEntries<T extends Pick<NativeTimelineEntry, "sourceApp" | "sourceDetail" | "groupSessionId">>(timeline: T[]): T[] {
+    return timeline.filter(entry => !isPrivateChatEntry(entry));
+}
+
 function formatCoReadingTimestamp(isoStr: string, timeAware: boolean, timestampOptions?: PromptTimestampOptions): string {
     if (!timeAware) return "";
     const ts = formatPromptTimestamp(isoStr, timestampOptions);
@@ -1323,9 +1367,12 @@ export function prepareGroupShortTermContext(
     wbActivationContext: string;
     wbCrossAppContext: string;
     unifiedRecentItems: UnifiedRecentItem[];
+    /** 每位成員自己的私聊（只放進該成員自己的區塊，不進共用上下文）：最後私聊時間與最近幾筆 */
+    memberPrivate: Record<string, MemberPrivateContext>;
 } {
     const uniqueCharacterIds = [...new Set(characterIds)];
     const timelineByKey = new Map<string, NativeTimelineEntry>();
+    const memberPrivate: Record<string, MemberPrivateContext> = {};
     const timeAware = resolvePromptTimeAware(options?.timeAware);
     const memConfig = loadMemoryConfig();
     const allowed = memConfig.shortTermAllowedSources ?? {};
@@ -1338,7 +1385,12 @@ export function prepareGroupShortTermContext(
             timeAware,
             promptTimestampOptions: options?.promptTimestampOptions,
         });
+        // 空窗期只看時間，不受來源開關影響
+        const lastAt = lastPrivateChatAt(timeline);
         timeline = filterTimelineByAllowedSources(timeline, allowed);
+        // 私聊只給這位成員自己：留最近幾筆放進他的區塊，共用上下文不帶任何人的私聊
+        memberPrivate[characterId] = { lastAt, entries: pickMemberPrivateEntries(timeline) };
+        timeline = excludePrivateChatEntries(timeline);
         for (const entry of timeline) {
             if (entry.sourceApp === "chat" && entry.sourceDetail === "group" && entry.groupSessionId === options?.excludeGroupSessionId) {
                 continue;
@@ -1434,19 +1486,9 @@ export function prepareGroupShortTermContext(
         raw.push({ tag: "recent_group_chat", order: FEATURE_ORDER.group_chat, entries: groupChatEntries });
     }
 
-    const directChatEntries = timeline.filter(e => e.sourceApp === "chat" && e.sourceDetail === "direct");
-    if (directChatEntries.length > 0) {
-        raw.push({ tag: "recent_chat", order: FEATURE_ORDER.chat, entries: directChatEntries });
-    }
-
     const offlineGroupChatEntries = timeline.filter(e => isChatOfflineEntry(e) && e.groupSessionId);
     if (offlineGroupChatEntries.length > 0) {
         raw.push({ tag: "recent_group_chat", order: FEATURE_ORDER.group_chat, entries: offlineGroupChatEntries });
-    }
-
-    const offlineDirectChatEntries = timeline.filter(e => isChatOfflineEntry(e) && !e.groupSessionId);
-    if (offlineDirectChatEntries.length > 0) {
-        raw.push({ tag: "recent_chat", order: FEATURE_ORDER.chat, entries: offlineDirectChatEntries });
     }
 
     type PoolItem =
@@ -1555,7 +1597,7 @@ export function prepareGroupShortTermContext(
         });
     }
 
-    return { truncatedHistory, wbActivationContext, wbCrossAppContext, unifiedRecentItems };
+    return { truncatedHistory, wbActivationContext, wbCrossAppContext, unifiedRecentItems, memberPrivate };
 }
 
 /**

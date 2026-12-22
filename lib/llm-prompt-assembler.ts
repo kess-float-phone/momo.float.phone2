@@ -118,6 +118,8 @@ export interface AssemblerInput {
     aiSelfModelName?: string;
     /** 組裝用的現在（毫秒）；不給就用真實時間。影響 {{time}} 等巨集與現實世界段 */
     now?: number;
+    /** 想像類 App（劇情、漫卷、共創、查手機）：本體角色不套本體規則，現實世界段改帶「一起想像」那一句 */
+    imaginative?: boolean;
     dwellingContext?: string;               // formatted dwelling layout snapshot for cross-app reference
     dwellingRoom?: string;
     dwellingFurniture?: string;
@@ -1120,6 +1122,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
                 // 呼叫端給了時間語境（{{timeContext}}）就不再講一次現在幾點
                 hasNowBlock: Boolean(input.timeContext?.timeContext),
                 now: input.now,
+                imaginative: input.imaginative,
             });
         } catch { /* 現實世界段落失敗不影響生成 */ }
         if (realWorldBlock) {
@@ -1733,6 +1736,8 @@ export interface GroupMemberData {
     longTermMemories?: string;
     currentStateValues?: StateValue[];
     characterRelations?: string;
+    /** 這位成員自己和使用者的私聊區段（空窗期＋自己最近的私聊）；只放在他自己的成員區塊，不進共用上下文 */
+    privateWithUser?: string;
 }
 
 export interface GroupAssemblerInput {
@@ -2135,6 +2140,8 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
                 }
             }
         }
+        // 自己和使用者的私聊：只進這位成員自己的區塊（放在聊天紀錄後面，跟想起的記憶一起）
+        if (m.privateWithUser?.trim()) afterSections.push(m.privateWithUser.trim());
         if (afterSections.length) {
             memberAfterBlocks.push(`<member name="${char.name}">\n${afterSections.join("\n\n")}\n</member>`);
         }

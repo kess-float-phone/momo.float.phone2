@@ -93,6 +93,7 @@ import { throwIfAborted } from "./abort-utils";
 import { buildCharacterTimeContext, buildGroupTimeContext } from "./character-time";
 import { buildAiSelfGroupBlock, buildRealWorldGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
 import { buildRelationshipGroupBlock } from "./real-world/relationship";
+import { buildMemberPrivateSection } from "./group-private-gap";
 import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
 
 function stripGroupFinancialActionsForMetadataRepair(text: string): string {
@@ -451,6 +452,7 @@ async function buildGroupChatPromptMessages(
         wbActivationContext,
         wbCrossAppContext,
         unifiedRecentItems,
+        memberPrivate,
     } = prepareGroupShortTermContext(participantIds, annotatedHistory, {
         userName,
         excludeGroupSessionId: isOfflineMode ? undefined : session.id,
@@ -517,8 +519,19 @@ async function buildGroupChatPromptMessages(
         userName,
     );
 
+    // 每位成員自己和使用者的私聊（空窗期＋自己最近的私聊）只放進他自己的成員區塊；
+    // 群聊是一次替所有成員生成，模型本身看得到每一段，靠標示與規則讓角色只用自己的
+    const membersWithPrivate: GroupMemberData[] = members.map(m => ({
+        ...m,
+        privateWithUser: buildMemberPrivateSection({
+            userName,
+            lastAt: memberPrivate[m.character.id]?.lastAt ?? null,
+            entries: memberPrivate[m.character.id]?.entries ?? [],
+            nowMs: now.getTime(),
+        }),
+    }));
     const llmMessages = assembleGroupPromptPayload({
-        members,
+        members: membersWithPrivate,
         history: promptHistory,
         preset,
         regexes,
