@@ -994,7 +994,7 @@ export function summarizedMark(characterIds: string[]): string | null {
  */
 export function summarizedRawSkip<T extends { timestamp: string; kind?: string }>(
     pool: T[],
-    memConfig: Pick<MemoryConfig, "skipSummarizedRaw">,
+    memConfig: Pick<MemoryConfig, "skipSummarizedRaw" | "summarizedRawTail">,
     characterIds: string | string[],
     isSummarizable: (item: T) => boolean,
 ): Set<number> {
@@ -1005,7 +1005,8 @@ export function summarizedRawSkip<T extends { timestamp: string; kind?: string }
     const eligible = pool.map((item, i) => ({ item, i })).filter(({ item }) => isSummarizable(item));
     const conversation = eligible.filter(({ item }) => item.kind === "history");
     const tailFrom = conversation.length > 0 ? conversation : eligible;
-    const keep = new Set(tailFrom.slice(-SUMMARIZED_RAW_TAIL).map(({ i }) => i));
+    const tail = Math.max(1, Math.round(memConfig.summarizedRawTail ?? SUMMARIZED_RAW_TAIL));
+    const keep = new Set(tailFrom.slice(-tail).map(({ i }) => i));
     for (const { item, i } of eligible) {
         if (item.timestamp <= mark && !keep.has(i)) skip.add(i);
     }

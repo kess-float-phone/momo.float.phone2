@@ -60,6 +60,8 @@ export type MemoryConfig = {
     digestEnabled?: boolean;
     /** 長期記憶整理過的原文不再整段送，只留最近幾則銜接（沒設定＝開） */
     skipSummarizedRaw?: boolean;
+    /** 整理過的原文保留最近幾則（沒設定＝30）；整理節奏檔位會一起設定 */
+    summarizedRawTail?: number;
     shortTermAllowedSources?: {
         chat?: boolean;
         group_chat?: boolean;
@@ -90,6 +92,27 @@ export function isShortTermSourceAllowed(
 ): boolean {
     const value = (rules as Record<string, boolean | undefined> | undefined)?.[source];
     return SHORT_TERM_SOURCES_DEFAULT_OFF.has(source) ? value === true : value !== false;
+}
+
+/**
+ * 整理節奏三檔：保留最近幾則原文給 AI 直接讀（keep），每累積幾則整理一次（every）。
+ * 只是幫忙一次設好兩個數字；設定裡存的還是 summarizedRawTail 與 summarizationEventInterval。
+ */
+export const SUMMARY_TIERS = [
+    { id: "relaxed", keep: 200, every: 100, label: "寬鬆" },
+    { id: "standard", keep: 100, every: 50, label: "標準" },
+    { id: "tight", keep: 50, every: 20, label: "精簡" },
+] as const;
+
+export type SummaryTierId = (typeof SUMMARY_TIERS)[number]["id"];
+
+/** 沒設定時保留的原文則數 */
+export const DEFAULT_SUMMARIZED_RAW_TAIL = 30;
+
+/** 目前設定符合哪一檔；兩個數字都對上才算，否則是自訂（回傳 null）。 */
+export function matchSummaryTier(config: Pick<MemoryConfig, "summarizationEventInterval" | "summarizedRawTail">): SummaryTierId | null {
+    const keep = config.summarizedRawTail ?? DEFAULT_SUMMARIZED_RAW_TAIL;
+    return SUMMARY_TIERS.find(tier => tier.keep === keep && tier.every === config.summarizationEventInterval)?.id ?? null;
 }
 
 export type MemorySearchResult = {
@@ -308,9 +331,10 @@ export const DEFAULT_COGNITION_PROMPT = `你在幫{{char}}維護一份隨時記�
 - 只寫有根據的內容，不要推測
 - impression 是{{char}}從相處裡慢慢看出來的、對使用者這個人的長期印象（個性、習慣、在意的事），要從互動觀察得來，不要照抄使用者自己寫的自我介紹；一次只微調，不要整份翻新
 - self_view 是{{char}}對自己的穩定認識（在這段關係裡慢慢發現或改變的自己），用第一人稱；my_craft 是{{char}}會什麼、在學什麼、在做的事；兩塊都只在新記憶有根據時才調整
+- profile 是{{char}}對使用者的整體側寫，每欄一句、40 字內：values 在意什麼、看重什麼；habits 常有的行為與習慣；emotions 情緒怎麼來去、怎麼表達；personality 個性；changes 跟以前比最近有什麼變化（沒有就照舊）。要歸納，不要重複上面清單的具體條目或單一事件；沒根據的欄位照舊或留空，一次只微調
 
-只輸出 JSON 物件，鍵是區塊代號，值是字串陣列，不要其他文字或程式碼框：
-{"user_now":["…"],"user_likes":["…"],"promises":["…"],"relationship":["…"],"impression":["…"],"self_view":["…"],"my_craft":["…"]}`;
+只輸出 JSON 物件，鍵是區塊代號，清單的值是字串陣列，不要其他文字或程式碼框：
+{"user_now":["…"],"user_likes":["…"],"promises":["…"],"relationship":["…"],"impression":["…"],"self_view":["…"],"my_craft":["…"],"profile":{"values":"…","habits":"…","emotions":"…","personality":"…","changes":"…"}}`;
 
 export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     autoSummarizeEnabled: true,

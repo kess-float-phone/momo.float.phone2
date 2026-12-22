@@ -1746,6 +1746,8 @@ export interface GroupAssemblerInput {
     cocreateReadActions?: string;
     groupTools?: string;
     groupRoster?: string;
+    /** 群聊公共話題盒（已排好、有上限的一段）；放在聊天紀錄後面 */
+    groupTopics?: string;
     customAppRichMediaDirectives?: string;
     chatBilingualInstruction?: string;
     statusRegionSection?: string;
@@ -2135,6 +2137,9 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             marker: `memberAfterHistory:${i}`,
         });
     });
+    if (input.groupTopics?.trim()) {
+        blocks.push({ text: input.groupTopics.trim(), role: "system", depth: 0, order: 5.9, marker: "groupTopics" });
+    }
 
     // 2.5 共享書"角色設定後"條目:全部成員塊之後,每本書一份
     for (const b of sharedAfterBlocks) {

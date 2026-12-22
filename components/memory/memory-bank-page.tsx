@@ -11,6 +11,9 @@ import type { MemoryEntry, MemoryConfig } from "@/lib/memory-types";
 import { DEFAULT_CORE_MEMORY_PROMPT, DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES, memoryCategoryLabel, isMemoryCategory, isShortTermSourceAllowed, type MemoryCategory } from "@/lib/memory-types";
 import { selectActiveCoreEntries, coreVersionOf } from "@/lib/core-memory-versions";
 import { MemoryCognitionPanel } from "./memory-cognition-panel";
+import { MemoryImportRow } from "./memory-import-row";
+import { SummaryTierRow } from "./summary-tier-row";
+import { SUMMARY_TIERS, type SummaryTierId } from "@/lib/memory-types";
 import {
     loadMemoryConfig,
     saveMemoryConfig,
@@ -611,6 +614,14 @@ export function MemoryBankPage({
         if (!Number.isFinite(value)) return;
         const nextValue = Math.min(200, Math.max(10, Math.round(value)));
         const next = { ...config, summarizationEventInterval: nextValue };
+        setConfig(next);
+        saveMemoryConfig(next);
+    };
+
+    const saveSummaryTier = (id: SummaryTierId) => {
+        const tier = SUMMARY_TIERS.find(item => item.id === id);
+        if (!tier) return;
+        const next = { ...config, summarizedRawTail: tier.keep, summarizationEventInterval: tier.every };
         setConfig(next);
         saveMemoryConfig(next);
     };
@@ -1412,6 +1423,12 @@ export function MemoryBankPage({
                                     </button>
                                 </div>
                             </div>
+                            <MemoryImportRow
+                                characterId={selectedCharId}
+                                characterName={selectedChar?.name ?? ""}
+                                onNotice={showNotice}
+                                onChanged={() => void loadDetailData(selectedCharId)}
+                            />
                         </div>
 
                         <p className="menu-group-desc mx-2">記憶個性</p>
@@ -1808,6 +1825,7 @@ export function MemoryBankPage({
                 {/* Summarization interval */}
                 <p className="menu-group-desc mx-2">自動總結間隔</p>
                 <div className="menu-group">
+                    <SummaryTierRow config={config} onPick={saveSummaryTier} />
                     <MemorySettingsSliderItem
                         icon={Clock}
                         color={BINDING_ACCENTS.api}

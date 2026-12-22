@@ -3,10 +3,11 @@
 
 import type { MemoryConfig, MemoryEntry } from "./memory-types";
 import { loadMemoryEntries, loadMemoryEntriesByType } from "./memory-storage";
-import { resolveAuxiliaryApiConfig } from "./settings-storage";
+import { resolveAuxiliaryApiConfig, resolveRerankApiConfig } from "./settings-storage";
 import { generateEmbedding, generateEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
 import { buildEventRecallQuery, buildRecallQuery, dateHits, entityHits, parseDateRanges } from "./memory-recall-query";
-import { baselinePoint, isPinned, recentEmotion, ruminationChance, type EmotionPoint } from "./memory-rooms";
+import { baselinePoint, isPinned, pickRumination, recentEmotion, ruminationChance, type EmotionPoint } from "./memory-rooms";
+import { RERANK_CANDIDATES, isRerankReady, requestRerank, applyRerank, takeWithinBudget } from "./memory-rerank";
 import { expandRecalledBoxes, recallPool } from "./memory-boxes";
 
 const RECALL_EMBEDDING_TIMEOUT_MS = 5000;
@@ -105,7 +106,7 @@ export async function retrieveMemoriesForPrompt(
         }
     }
 
-    const ranked = rankLongTermMemories(longTermEntries, {
+    const rankOptions = {
         queryEmbedding,
         queryText: query,
         now: Date.now(),
@@ -120,8 +121,35 @@ export async function retrieveMemoriesForPrompt(
         ruminationChance: ruminationChance(loadRuminationTendency(characterId)),
         queryRoutes,
         boosts,
-    });
+    };
+    const reranked = query ? await rerankCandidates(longTermEntries, query, rankOptions) : null;
+    const ranked = reranked ?? rankLongTermMemories(longTermEntries, rankOptions);
     return expandRecalledBoxes(ranked, allLongTerm, queryEmbedding ?? queryRoutes?.[0]?.embedding ?? null, config.longTermTokenBudget, estimateTokens);
+}
+
+/**
+ * 有設重排序 API 時：照原本規則先挑前 50 條，重排後再依條數與預算取用（反芻照舊）。
+ * 沒設、失敗或逾時回傳 null，呼叫端照原本的排序。
+ */
+async function rerankCandidates(
+    entries: MemoryEntry[],
+    query: string,
+    options: Parameters<typeof rankLongTermMemories>[1],
+): Promise<MemoryEntry[] | null> {
+    const rerankConfig = resolveRerankApiConfig();
+    if (!isRerankReady(rerankConfig)) return null;
+    const candidates = rankLongTermMemories(entries, { ...options, limit: RERANK_CANDIDATES, tokenBudget: Number.MAX_SAFE_INTEGER, rng: undefined });
+    if (candidates.length < 2) return null;
+    const scores = await requestRerank(rerankConfig, query, candidates.map(entry => entry.content));
+    if (!scores) return null;
+    const picked = takeWithinBudget(applyRerank(candidates, scores), options.limit, options.tokenBudget, options.estimateTokens);
+    const ruminate = options.rng ? pickRumination(entries, new Set(picked.map(entry => entry.id)), options.rng, options.ruminationChance) : null;
+    if (ruminate) {
+        if (picked.length >= options.limit) picked.pop();
+        const used = picked.reduce((sum, entry) => sum + options.estimateTokens(entry.content) + 4, 0);
+        if (used + options.estimateTokens(ruminate.content) + 4 <= options.tokenBudget) picked.push(ruminate);
+    }
+    return picked;
 }
 
 /**

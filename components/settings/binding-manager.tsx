@@ -6,6 +6,7 @@ import {
     Asterisk,
     BookOpen,
     Box,
+    ArrowDownUp,
     Brain,
     Check,
     ChevronRight,
@@ -73,7 +74,10 @@ type AppBindingScope = "global" | "character";
 type SingleBindingField = "apiConfigId" | "imageConfigId" | "voiceConfigId" | "presetId" | "userIdentityId";
 type MultiBindingField = "worldBookIds" | "regexIds";
 type BindingField = SingleBindingField | MultiBindingField;
-type AuxBindingField = "memorySummaryApiConfigId" | "embeddingApiConfigId" | "mascotApiConfigId" | "reasoningTranslateApiConfigId" | "qaApiConfigId";
+type AuxBindingField = "memorySummaryApiConfigId" | "embeddingApiConfigId" | "rerankApiConfigId" | "mascotApiConfigId" | "reasoningTranslateApiConfigId" | "qaApiConfigId";
+/** 選用的小幫手：沒選就不用，不跟著全域預設 */
+const OPTIONAL_AUX_FIELDS: ReadonlySet<AuxBindingField> = new Set(["rerankApiConfigId"]);
+const auxEmptyLabel = (field: AuxBindingField) => OPTIONAL_AUX_FIELDS.has(field) ? "不使用" : "跟著全域預設";
 
 const BINDING_FIELD_VISUALS: Record<BindingField, { icon: LucideIcon; color: string }> = {
     apiConfigId: { icon: Code2, color: BINDING_ACCENTS.api },
@@ -88,6 +92,7 @@ const BINDING_FIELD_VISUALS: Record<BindingField, { icon: LucideIcon; color: str
 const AUX_FIELD_VISUALS: Record<AuxBindingField, { icon: LucideIcon; color: string }> = {
     memorySummaryApiConfigId: { icon: Brain, color: BINDING_ACCENTS.memory },
     embeddingApiConfigId: { icon: Box, color: BINDING_ACCENTS.embedding },
+    rerankApiConfigId: { icon: ArrowDownUp, color: BINDING_ACCENTS.embedding },
     mascotApiConfigId: { icon: Code2, color: BINDING_ACCENTS.api },
     reasoningTranslateApiConfigId: { icon: Languages, color: BINDING_ACCENTS.voice },
     qaApiConfigId: { icon: Wrench, color: BINDING_ACCENTS.api },
@@ -257,6 +262,10 @@ export function BindingManager() {
             }
             if (prev.embeddingApiConfigId && !validSets.api.has(prev.embeddingApiConfigId)) {
                 next.embeddingApiConfigId = undefined;
+                dirty = true;
+            }
+            if (prev.rerankApiConfigId && !validSets.api.has(prev.rerankApiConfigId)) {
+                next.rerankApiConfigId = undefined;
                 dirty = true;
             }
             if (prev.mascotApiConfigId && !validSets.api.has(prev.mascotApiConfigId)) {
@@ -494,6 +503,7 @@ export function BindingManager() {
         switch (field) {
             case "memorySummaryApiConfigId": return "用於聊天記憶壓縮";
             case "embeddingApiConfigId": return "用於語義向量召回";
+            case "rerankApiConfigId": return "選用：想起記憶時重新排序，沒選就不用";
             case "mascotApiConfigId": return "用於小卷對話與工具呼叫";
             case "reasoningTranslateApiConfigId": return "用於翻譯思考過程（思維鏈）內容";
             case "qaApiConfigId": return "用於工坊答疑、診斷與內容開發";
@@ -504,6 +514,7 @@ export function BindingManager() {
         switch (field) {
             case "memorySummaryApiConfigId": return "記憶總結 API";
             case "embeddingApiConfigId": return "向量召回 API";
+            case "rerankApiConfigId": return "重排序 API";
             case "mascotApiConfigId": return "小卷助手 API";
             case "reasoningTranslateApiConfigId": return "思維鏈翻譯 API";
             case "qaApiConfigId": return "工坊 API";
@@ -588,7 +599,7 @@ export function BindingManager() {
         const currentValue = config[field];
         const options = apiConfigs.map(c => ({ id: c.id, name: c.name || c.provider }));
         const selectedOption = options.find(o => o.id === currentValue);
-        const displayValue = selectedOption ? selectedOption.name : "跟著全域預設";
+        const displayValue = selectedOption ? selectedOption.name : auxEmptyLabel(field);
 
         return (
             <div key={field} className="binding-aux-select">
@@ -932,7 +943,7 @@ export function BindingManager() {
                                 }}
                             >
                                 <span className="binding-sheet-check">{!selectedValue && <Check size={15} />}</span>
-                                <span className="binding-sheet-option-text">跟著全域預設</span>
+                                <span className="binding-sheet-option-text">{auxEmptyLabel(field)}</span>
                             </button>
                             {options.length === 0 ? (
                                 <div className="binding-sheet-empty">暫無可選 API 配置，請先在 API 設定頁面建立。</div>
@@ -1070,6 +1081,7 @@ export function BindingManager() {
                         <div className="flex flex-col gap-3">
                             {renderAuxSelect("memorySummaryApiConfigId", "記憶總結 API")}
                             {renderAuxSelect("embeddingApiConfigId", "向量召回 API")}
+                            {renderAuxSelect("rerankApiConfigId", "重排序 API")}
                             {renderAuxSelect("mascotApiConfigId", "小卷助手 API")}
                             {renderAuxSelect("qaApiConfigId", "工坊 API")}
                             {renderAuxSelect("reasoningTranslateApiConfigId", "思維鏈翻譯 API")}

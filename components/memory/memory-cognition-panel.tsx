@@ -3,10 +3,69 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Edit3, Plus, Trash2, X } from "lucide-react";
 import { COGNITION_BLOCKS, type CognitionBlockId } from "@/lib/memory-types";
-import { loadCognitionState, saveCognitionBlock } from "@/lib/memory-cognition";
+import { PROFILE_FIELDS, loadCognitionState, loadProfile, saveCognitionBlock, type CognitionItem, type ImpressionProfile } from "@/lib/memory-cognition";
 
-type Item = { text: string; manual?: boolean };
+type Item = CognitionItem;
 type State = Record<CognitionBlockId, Item[]>;
+type ProfileState = Awaited<ReturnType<typeof loadProfile>>;
+
+function shortDate(iso: string | undefined): string {
+    const time = iso ? Date.parse(iso) : NaN;
+    if (!Number.isFinite(time)) return "";
+    const d = new Date(time);
+    return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+/** 條目旁的小字：什麼時候得知、印證過幾次（舊資料沒有就不顯示） */
+function itemMeta(item: Item): string {
+    const parts: string[] = [];
+    const since = shortDate(item.since);
+    if (since) parts.push(`${since} 得知`);
+    if ((item.seen ?? 0) > 1) parts.push(`印證 ${item.seen} 次`);
+    return parts.join("・");
+}
+
+function ProfileFields({ profile }: { profile: ImpressionProfile }) {
+    return (
+        <>
+            {PROFILE_FIELDS.map(field => profile[field.id] ? (
+                <div key={field.id} className="ts-12 leading-[1.7]" style={{ padding: "2px 0" }}>
+                    <span className="text-secondary">{field.label}：</span>{profile[field.id]}
+                </div>
+            ) : null)}
+        </>
+    );
+}
+
+function ImpressionProfileCard({ characterId }: { characterId: string }) {
+    const [data, setData] = useState<ProfileState | null>(null);
+    const [showPrevious, setShowPrevious] = useState(false);
+    useEffect(() => {
+        let cancelled = false;
+        loadProfile(characterId).then(next => { if (!cancelled) setData(next); }).catch(() => undefined);
+        return () => { cancelled = true; };
+    }, [characterId]);
+    if (!data) return null;
+    const empty = Object.keys(data.profile).length === 0;
+    const previous = data.history[data.history.length - 1];
+    return (
+        <div className="g-card memory-report-card mem-profile-card">
+            <div className="mem-report-head">
+                <span className="ts-12" style={{ fontWeight: 700 }}>對你的側寫</span>
+                {data.updatedAt && !empty ? <span className="ts-11 text-secondary">{shortDate(data.updatedAt)} 更新</span> : null}
+            </div>
+            {empty ? <p className="ts-12 text-secondary">整理核心記憶時會一起寫</p> : <ProfileFields profile={data.profile} />}
+            {previous ? (
+                <>
+                    <button type="button" className="mem-profile-toggle ts-12 text-secondary" onClick={() => setShowPrevious(value => !value)}>
+                        {showPrevious ? "收起" : `看 ${shortDate(previous.at)} 的樣子`}
+                    </button>
+                    {showPrevious ? <div className="mem-profile-previous"><ProfileFields profile={previous.profile} /></div> : null}
+                </>
+            ) : null}
+        </div>
+    );
+}
 
 const ITEM_TEXT_LIMIT = 200;
 
@@ -48,14 +107,14 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
             onNotice(`這一塊最多 ${limit} 條，請先刪除一條`);
             return;
         }
-        await persist(blockId, [...items, { text, manual: true }]);
+        await persist(blockId, [...items, { text, manual: true, since: new Date().toISOString(), seen: 1 }]);
         closeEditor();
     };
 
     const submitEdit = async (blockId: CognitionBlockId, index: number) => {
         const text = draft.trim();
         if (!text) return;
-        const items = (state[blockId] ?? []).map((item, i) => i === index ? { text, manual: true } : item);
+        const items = (state[blockId] ?? []).map((item, i) => i === index ? { ...item, text, manual: true } : item);
         await persist(blockId, items);
         closeEditor();
     };
@@ -87,6 +146,7 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
 
     return (
         <>
+            <ImpressionProfileCard characterId={characterId} />
             {COGNITION_BLOCKS.map(block => {
                 const items = state[block.id] ?? [];
                 return (
@@ -124,6 +184,7 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
                                             <div className="ts-12 leading-[1.7]" style={{ flex: 1, minWidth: 0 }}>
                                                 {item.text}
                                                 {item.manual && <span className="mem-origin-badge is-manual" style={{ marginLeft: 6 }}>手動</span>}
+                                                {itemMeta(item) ? <span className="mem-cog-meta ts-11 text-secondary">{itemMeta(item)}</span> : null}
                                             </div>
                                             <button
                                                 aria-label="編輯"

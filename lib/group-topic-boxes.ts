@@ -1,0 +1,174 @@
+// lib/group-topic-boxes.ts
+// 群聊公共話題盒：每個群一份，整個群共用（不是每個成員各存一份）。
+// - 最近 40 則留給聊天原文；更早還沒整理的累積到 100 則，就用記憶總結 API 整理一次（每群一次呼叫，不分成員）
+// - 一次最多整理 150 則，寫成 1～3 個話題盒（標題、經過、關鍵詞），存在 float_group_topics_v1，跟記憶一起備份
+// - 回覆時只在這個群裡想起：跟最近聊的有關的最多 2 盒、合計 400 字，放在聊天紀錄後面
+// 不寫進任何成員的個人記憶；刪掉一盒只刪這一盒。
+
+import { kvGet, kvSet } from "./kv-db";
+import { extractJson, keywordScores, keywordTokens } from "./memory-scoring";
+
+export const GROUP_TOPICS_KEY = "float_group_topics_v1";
+export const GROUP_TOPICS_EVENT = "float-group-topics-changed";
+export const TOPIC_HOT_ZONE = 40;
+export const TOPIC_BATCH_MIN = 100;
+export const TOPIC_BATCH_MAX = 150;
+export const TOPIC_PROMPT_MAX_BOXES = 2;
+export const TOPIC_PROMPT_MAX_CHARS = 400;
+const TOPIC_TITLE_MAX = 20;
+const TOPIC_SUMMARY_MAX = 300;
+
+export type TopicBox = {
+    id: string;
+    title: string;
+    summary: string;
+    tags: string[];
+    /** 整理的那段聊天的起訖時間 */
+    from: string;
+    to: string;
+    /** 整理了幾則 */
+    count: number;
+    createdAt: string;
+};
+
+export type GroupTopicState = { through?: string; boxes: TopicBox[] };
+
+export type TopicLine = { id: string; at: string; text: string };
+
+function readAll(): Record<string, GroupTopicState> {
+    try {
+        const raw = kvGet(GROUP_TOPICS_KEY);
+        const parsed: unknown = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, GroupTopicState> : {};
+    } catch {
+        return {};
+    }
+}
+
+export function loadGroupTopics(groupId: string): GroupTopicState {
+    const state = readAll()[groupId];
+    return { through: state?.through, boxes: Array.isArray(state?.boxes) ? state!.boxes : [] };
+}
+
+function writeGroupTopics(groupId: string, state: GroupTopicState): void {
+    const all = readAll();
+    all[groupId] = state;
+    kvSet(GROUP_TOPICS_KEY, JSON.stringify(all));
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(GROUP_TOPICS_EVENT, { detail: { groupId } }));
+}
+
+export function deleteGroupTopicBox(groupId: string, boxId: string): void {
+    const state = loadGroupTopics(groupId);
+    writeGroupTopics(groupId, { ...state, boxes: state.boxes.filter(box => box.id !== boxId) });
+}
+
+/** 還沒整理、也不在最近 40 則裡的訊息（依時間）。 */
+export function pendingTopicLines(lines: TopicLine[], through: string | undefined, hotZone = TOPIC_HOT_ZONE): TopicLine[] {
+    const older = lines.slice(0, Math.max(0, lines.length - hotZone));
+    return through ? older.filter(line => line.at > through) : older;
+}
+
+/** 這次要整理哪一批；不到 100 則（手動時至少 10 則）回傳空陣列。 */
+export function nextTopicBatch(lines: TopicLine[], through: string | undefined, options: { manual?: boolean } = {}): TopicLine[] {
+    const pending = pendingTopicLines(lines, through);
+    const min = options.manual ? 10 : TOPIC_BATCH_MIN;
+    return pending.length >= min ? pending.slice(0, TOPIC_BATCH_MAX) : [];
+}
+
+export function buildTopicPrompt(groupName: string, batch: TopicLine[]): string {
+    return `下面是群聊「${groupName}」的一段聊天紀錄。把它整理成 1～3 個大家聊過的話題，給群裡每個人之後回想用。
+
+聊天紀錄：
+${batch.map(line => line.text).join("\n")}
+
+要求：
+- title：話題名稱，12 字以內
+- summary：用第三人稱寫這個話題的經過：誰提起、誰說了什麼、最後怎樣，60～200 字；保留名字、約定和有結論的事，不要編造
+- tags：1～4 個關鍵詞（人名、地名、物品優先）
+- 閒聊寒暄併進相關話題，不要單獨成盒
+
+只輸出 JSON 陣列，不要其他文字或程式碼框：
+[{"title":"…","summary":"…","tags":["…"]}]`;
+}
+
+/** 解析整理結果；解析不出來或沒有內容回傳 null。 */
+export function parseTopicBoxes(text: string, batch: TopicLine[], now: number, makeId: () => string): TopicBox[] | null {
+    const data = extractJson(text, "[");
+    if (!Array.isArray(data) || batch.length === 0) return null;
+    const iso = new Date(now).toISOString();
+    const boxes: TopicBox[] = [];
+    for (const raw of data.slice(0, 3)) {
+        if (!raw || typeof raw !== "object") continue;
+        const record = raw as Record<string, unknown>;
+        const title = String(record.title ?? "").replace(/\s+/g, " ").trim().slice(0, TOPIC_TITLE_MAX);
+        const summary = String(record.summary ?? "").replace(/\s+/g, " ").trim().slice(0, TOPIC_SUMMARY_MAX);
+        if (!summary) continue;
+        const tags = Array.isArray(record.tags) ? Array.from(new Set(record.tags.map(tag => String(tag).trim()).filter(Boolean))).slice(0, 4) : [];
+        boxes.push({ id: makeId(), title: title || summary.slice(0, 12), summary, tags, from: batch[0].at, to: batch[batch.length - 1].at, count: batch.length, createdAt: iso });
+    }
+    return boxes.length ? boxes : null;
+}
+
+/** 回覆時要帶的話題盒：跟最近聊的有關的最多 2 盒；都沒關係就帶最新一盒。合計不超過 400 字。 */
+export function pickTopicBoxes(boxes: TopicBox[], recentText: string, maxBoxes = TOPIC_PROMPT_MAX_BOXES, maxChars = TOPIC_PROMPT_MAX_CHARS): TopicBox[] {
+    if (boxes.length === 0) return [];
+    // 關鍵字快取以 id＋時間當鍵，盒的 id 加前綴避免跟記憶撞
+    const docs = boxes.map(box => ({ id: `gtopic:${box.id}`, updatedAt: box.createdAt, content: `${box.title} ${box.summary}`, tags: box.tags }));
+    const scores = keywordScores(keywordTokens(recentText.slice(-2000)), docs as unknown as Parameters<typeof keywordScores>[1]);
+    const relevant = boxes.map((box, i) => ({ box, score: scores[i] })).filter(item => item.score > 0)
+        .sort((a, b) => b.score - a.score || b.box.to.localeCompare(a.box.to)).map(item => item.box);
+    const ordered = relevant.length ? relevant : [...boxes].sort((a, b) => b.to.localeCompare(a.to)).slice(0, 1);
+    const out: TopicBox[] = [];
+    let used = 0;
+    for (const box of ordered) {
+        if (out.length >= maxBoxes) break;
+        const cost = box.title.length + box.summary.length;
+        if (used + cost > maxChars) continue;
+        out.push(box);
+        used += cost;
+    }
+    return out;
+}
+
+export function formatGroupTopics(boxes: TopicBox[]): string {
+    if (boxes.length === 0) return "";
+    return [
+        "<group_topics>",
+        "這個群之前聊過的話題（群裡每個人都知道，需要時自然提起，不用複述）：",
+        ...boxes.map(box => `- ${box.from.slice(0, 10)}｜${box.title}：${box.summary}`),
+        "</group_topics>",
+    ].join("\n");
+}
+
+const running = new Set<string>();
+
+/**
+ * 整理一批；同一群同時只跑一次。call 是模型呼叫（記憶總結 API）。
+ * 回傳新增幾盒；不到門檻回傳 0；失敗回傳錯誤，水位不動，下次再試。
+ */
+export async function runGroupTopicBatch(
+    groupId: string,
+    groupName: string,
+    lines: TopicLine[],
+    call: (prompt: string) => Promise<{ content: string | null; error?: string; wasTruncated?: boolean }>,
+    options: { manual?: boolean; now?: () => number } = {},
+): Promise<{ added: number; error?: string }> {
+    if (running.has(groupId)) return { added: 0 };
+    const state = loadGroupTopics(groupId);
+    const batch = nextTopicBatch(lines, state.through, options);
+    if (batch.length === 0) return { added: 0 };
+    running.add(groupId);
+    try {
+        const result = await call(buildTopicPrompt(groupName, batch));
+        if (!result.content || result.wasTruncated) return { added: 0, error: result.error || "整理結果被截斷" };
+        const now = (options.now ?? Date.now)();
+        const boxes = parseTopicBoxes(result.content, batch, now, () => `gtopic_${now}_${Math.random().toString(36).slice(2, 8)}`);
+        if (!boxes) return { added: 0, error: "整理結果無法解析" };
+        // 寫入前重讀：整理期間被刪掉的盒不會被寫回
+        const latest = loadGroupTopics(groupId);
+        writeGroupTopics(groupId, { through: batch[batch.length - 1].at, boxes: [...latest.boxes, ...boxes] });
+        return { added: boxes.length };
+    } finally {
+        running.delete(groupId);
+    }
+}

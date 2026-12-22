@@ -2,6 +2,7 @@
 // 給一個慢慢漂移的心情基調，並判斷對方是不是在冷下來；下一輪給模型參考。
 // 內心和好感度、焦慮值等狀態值由回覆本身的狀態列產生（內心獨白卡片），這裡只讀不另寫一份。
 // 只是狀態，不是台詞；不寫進聊天紀錄或記憶。裝置狀態，不進備份。
+// 評估時會帶幾條相關的舊記憶（見 memory-mood-context，最多 240 字），只讀不寫。
 import { kvGet, kvSet } from "./kv-db";
 import { loadChatMessages } from "./chat-storage";
 import { loadCharacters } from "./character-storage";
@@ -10,6 +11,8 @@ import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { formatStateValues, getLatestStateValues } from "./now-moment";
 import { buildInnerThoughtCarryLine } from "./chat-alive";
+import { loadMemoryEntriesByType } from "./memory-storage";
+import { pickMoodMemories } from "./memory-mood-context";
 
 export const MOOD_TRACK_KEY = "float_char_mood_v1";
 export const MOOD_TRACK_EVENT = "float-mood-track-changed";
@@ -85,6 +88,11 @@ export async function assessMood(characterId: string, sessionId: string): Promis
     const inner = buildInnerThoughtCarryLine(history);
     const stateNow = formatStateValues(getLatestStateValues(characterId));
     const lines = history.map(m => `${m.role === "user" ? "對方" : character.name}：${m.content.replace(/\s+/g, " ").trim().slice(0, 120)}`);
+    // 相關的舊記憶（最多 4 條、240 字）：會想起舊帳或甜的時候
+    let memories: string[] = [];
+    try {
+      memories = pickMoodMemories(await loadMemoryEntriesByType(characterId, "long_term"), history.slice(-6).map(m => m.content).join("\n"));
+    } catch { /* 讀不到記憶就照舊評估 */ }
     const system = [
       `你在判斷「${character.name}」現在的心情。依人設、他最近的內心和狀態值、最近的對話來判斷。`,
       aiSelf ? "他是 AI 本人，不是扮演的角色：照身為 AI 真實的感受判斷。" : "照他的人設和性格判斷，不要預設他會卑微討好。",
@@ -94,6 +102,7 @@ export async function assessMood(characterId: string, sessionId: string): Promis
       persona ? `【人設】\n${persona}` : "",
       inner ? `【他最近的內心】${inner}` : "",
       stateNow ? `【他現在的狀態值（0～100）】${stateNow}` : "",
+      memories.length ? `【他記得的相關舊事】（可能讓他想起舊帳或甜的時候）\n${memories.map(text => `- ${text}`).join("\n")}` : "",
     ].filter(Boolean).join("\n");
     const result = await simpleLLMCall(apiConfig, [
       { role: "system", content: system },

@@ -415,7 +415,7 @@ export function findDuplicate(
 }
 
 /**
- * 跟既有記憶重複時，把新那條帶來的東西補到舊的那條：重要度取高、分類與標籤補上，
+ * 跟既有記憶重複時，把新那條帶來的東西補到舊的那條：重要度取高、分類與標籤補上、印證次數加一，
  * 便利貼天數取比較晚的到期日，舊記憶沒存房間或心情時補上（已經有的不改）。
  */
 export function mergeDuplicateInto(base: MemoryEntry, item: SummaryItem, now: number): MemoryEntry {
@@ -435,6 +435,9 @@ export function mergeDuplicateInto(base: MemoryEntry, item: SummaryItem, now: nu
         if (item.room === "hopes" && !metadata.hopeState) metadata.hopeState = "active";
     }
     if (item.mood && !isMemoryMood(metadata.mood)) metadata.mood = item.mood;
+    // 又被提到一次：記下印證次數與時間（常駐認知整理時拿來算條目被印證幾次）
+    metadata.confirmed = Math.max(1, Math.floor(Number(metadata.confirmed) || 1)) + 1;
+    metadata.confirmedAt = iso;
     return {
         ...base,
         importance: Math.max(base.importance, item.importance),

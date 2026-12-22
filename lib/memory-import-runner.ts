@@ -1,0 +1,56 @@
+// lib/memory-import-runner.ts
+// 搬家的實際執行：接上 API、向量、記憶資料庫與連結（整理規則見 memory-import.ts）。
+
+import type { ApiConfig } from "./settings-types";
+import type { MemoryEntry } from "./memory-types";
+import { deleteMemoryEntries, loadMemoryConfig, loadMemoryEntries, saveMemoryEntry } from "./memory-storage";
+import { loadApiConfigs, loadBindingConfig, resolveAuxiliaryApiConfig, resolveBinding } from "./settings-storage";
+import { simpleLLMCall } from "./api-helpers";
+import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
+import { addLinks, buildAutoLinks } from "./memory-links";
+import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
+import { isImported, runMemoryImport, type ImportProgress, type ImportResult } from "./memory-import";
+
+/** 角色私聊綁的 API；沒有就用記憶總結 API（再沒有就是全域預設）。 */
+export function resolveImportApiConfig(characterId: string): ApiConfig | null {
+    const apiConfigId = resolveBinding(loadBindingConfig(), characterId, "chat").apiConfigId;
+    const bound = apiConfigId ? loadApiConfigs().find(config => config.id === apiConfigId) : undefined;
+    return bound ?? resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
+}
+
+export async function startMemoryImport(
+    characterId: string,
+    characterName: string,
+    text: string,
+    onProgress?: (progress: ImportProgress) => void,
+): Promise<ImportResult> {
+    const apiConfig = resolveImportApiConfig(characterId);
+    if (!apiConfig) return { success: false, added: 0, failedParts: 0, importId: "", error: "還沒有可用的 API" };
+    const config = loadMemoryConfig();
+    const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
+    const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
+    markMemoryBusy(characterId);
+    try {
+        return await runMemoryImport(characterId, characterName, text, {
+            call: (prompt, label) => simpleLLMCall(apiConfig, [{ role: "user", content: prompt }], { temperature: 0.3, label }),
+            loadExisting: () => loadMemoryEntries(characterId),
+            embed: canEmbed ? content => generateEmbedding(content, embeddingApiConfig!, { timeoutMs: 15000 }) : undefined,
+            save: saveMemoryEntry,
+            afterSave: (added: MemoryEntry[], existing: MemoryEntry[]) => {
+                const alive = new Set([...existing, ...added].map(entry => entry.id));
+                addLinks(characterId, buildAutoLinks(added, existing), alive);
+            },
+        }, onProgress);
+    } finally {
+        unmarkMemoryBusy(characterId);
+    }
+}
+
+/** 移除某一次搬家新增的記憶（只刪標著那個 importId 的）。回傳刪了幾條。 */
+export async function removeMemoryImport(characterId: string, importId: string): Promise<number> {
+    const ids = (await loadMemoryEntries(characterId))
+        .filter(entry => isImported(entry) && entry.metadata?.importId === importId)
+        .map(entry => entry.id);
+    if (ids.length) await deleteMemoryEntries(ids);
+    return ids.length;
+}

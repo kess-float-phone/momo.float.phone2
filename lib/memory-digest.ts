@@ -457,7 +457,7 @@ export function addToCognitionBlock(items: CognitionItem[], text: string, limit:
         if (index < 0) return null;
         next.splice(index, 1);
     }
-    next.push({ text });
+    next.push({ text, since: new Date().toISOString(), seen: 1 });
     return next;
 }
 
