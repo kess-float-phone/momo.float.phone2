@@ -78,7 +78,7 @@ import { loadAllTracks } from "./music-storage";
 import { getActiveAppTags } from "./content-tag-utils";
 import { isNeteaseConfigured, getUserPlaylists, getPlaylistTracks, checkLoginStatus, loadMusicApiConfig } from "./music-service";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
-import { buildRealWorldPromptBlock, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { buildRealWorldPromptParts, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
 import { buildPersonaAnchor, countRecentApologies } from "./persona-anchor";
 import { buildMoodPromptLine } from "./mood-tracker";
 import { buildGoalsPromptLine } from "./char-goals";
@@ -1988,9 +1988,11 @@ export async function buildChatPromptMessages(
     });
     const pluginPromptHint = pluginPrompt.hint?.trim() ? `\n\n### 擴充套件外掛\n${pluginPrompt.hint.trim()}\n` : "";
     let realWorldHint = "";
+    // 此刻段要併進的現實資訊（所在地、天氣、節假日）
+    let nowRealityLines: string[] = [];
     if (!session.isGroup) {
         try {
-            const block = buildRealWorldPromptBlock({
+            const parts = buildRealWorldPromptParts({
                 characterId: character.id,
                 characterName: character.name,
                 characterTimeZone: character.timeZone,
@@ -2000,7 +2002,9 @@ export async function buildChatPromptMessages(
                 timeAware: promptTimeAware,
                 hasNowBlock,
             });
-            if (block) realWorldHint = `\n\n${block}\n`;
+            const stableLines = hasNowBlock ? parts.stable : [...parts.stable, ...parts.live];
+            if (hasNowBlock) nowRealityLines = parts.live;
+            if (stableLines.length) realWorldHint = `\n\n### 現實世界\n${stableLines.map(l => `- ${l}`).join("\n")}\n`;
         } catch { /* 現實世界段落失敗不影響回覆 */ }
         try {
             const toneBlock = buildToneSamplesBlock(character.id);
@@ -2138,7 +2142,10 @@ export async function buildChatPromptMessages(
                     history: historyForPrompt,
                     routineLines: routine ? withWakeStatus(buildRoutineNowLines(routine, historyForPrompt, now, normalizeTimeZone(character.timeZone) || userTz, loadScheduleHints(character.id, now)), getWakeStatusLine(session.id, normalizeTimeZone(character.timeZone) || userTz, now)) : undefined,
                 });
-                if (nowBlock) llmMessages.push({ role: "system", content: nowBlock });
+                // 此刻／現實：現在幾點、作息之外，所在地、天氣、節假日也放在這裡，緊貼最新訊息
+                const reality = nowRealityLines.map(line => `- ${line}`).join("\n");
+                const merged = nowBlock && reality ? `${nowBlock}\n${reality}` : (nowBlock || (reality ? `### 現實\n${reality}` : ""));
+                if (merged) llmMessages.push({ role: "system", content: merged });
             }
             if (statusRegionCfg.mode === "native") {
                 const carry = buildInnerThoughtCarryLine(historyForPrompt);
