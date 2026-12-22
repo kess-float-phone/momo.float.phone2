@@ -4,6 +4,9 @@
 
 import type { MemoryCategory, MemoryEntry } from "./memory-types";
 import { isMemoryCategory } from "./memory-types";
+import type { LinkMap } from "./memory-links";
+import type { MemoryMood, MemoryRoom } from "./memory-rooms";
+import { ROOM_WEIGHTS, isDormant, isMemoryMood, isMemoryRoom, moodOf, moodValence, pickRumination, roomDecay, roomOf } from "./memory-rooms";
 
 export type ScoreWeights = { similarity: number; recency: number; importance: number };
 
@@ -86,10 +89,6 @@ function clamp01(value: number): number {
 /** 想起紀錄：在幾個不同的日子被想起、最後一次是什麼時候（毫秒）。 */
 export type RecallInfo = { days: number; last: number };
 
-const DAY_MS = 86_400_000;
-/** 放超過這麼久、從沒被想起、本身又不重要的記憶開始淡出。 */
-const FADE_AFTER_DAYS = 60;
-const FADE_IMPORTANCE_BELOW = 0.5;
 
 /** 已經被消化成心得的原記憶：分數打折，讓心得排前面（原記憶還在，記憶庫看得到）。 */
 export function isDigestedMemory(entry: MemoryEntry): boolean {
@@ -99,20 +98,15 @@ export function isDigestedMemory(entry: MemoryEntry): boolean {
 /**
  * 衰減晉升後的重要度（不改寫記憶本身，只在排序時用）：
  * - 晉升：在不同的日子被想起越多次越重要，每天 +0.04，最多 +0.2
- * - 衰減：放超過 60 天、從沒被想起、重要度低於一半的打七折
- * - 消化過的原記憶打五折
+ * - 衰減：依房間每小時打折（從建立或最後一次被想起算起，見 memory-rooms）；我自己、放不下、盼著不會淡
+ * - 消化過的原記憶、沉下去的記憶各打五折
  */
 export function effectiveImportance(entry: MemoryEntry, recall: RecallInfo | undefined, now: number): number {
     let value = clamp01(entry.importance);
-    if (recall && recall.days > 0) {
-        value += Math.min(0.2, recall.days * 0.04);
-    } else {
-        const created = Date.parse(entry.createdAt);
-        if (Number.isFinite(created) && now - created > FADE_AFTER_DAYS * DAY_MS && value < FADE_IMPORTANCE_BELOW) {
-            value *= 0.7;
-        }
-    }
+    if (recall && recall.days > 0) value += Math.min(0.2, recall.days * 0.04);
+    value *= roomDecay(entry, recall?.last, now);
     if (isDigestedMemory(entry)) value *= 0.5;
+    if (isDormant(entry)) value *= 0.5;
     return clamp01(value);
 }
 
@@ -128,10 +122,18 @@ export function effectiveRecency(entry: MemoryEntry, recall: RecallInfo | undefi
 const LINK_SIMILARITY = 0.82;
 
 /**
- * 連結擴散：排在最前面的幾條記憶，把跟它們很像（向量相似）或有同一個少見標籤的記憶也往前帶。
+ * 連結擴散：排在最前面的幾條記憶，順著連結把相關的記憶也往前帶。
+ * - 存下來的連結（時間、心情、人事、因果，見 memory-links）：強度 × 聯想方式的倍率
+ * - 向量很像（現算）：相似度 × 「相似」倍率；有同一個少見標籤也算
  * 帶出的條數不超過 maxExtra；只在本來就有查詢線索（向量或關鍵字命中）時用。
  */
-export function spreadLinkedMemories(ordered: MemoryEntry[], seedCount: number, maxExtra: number): MemoryEntry[] {
+export function spreadLinkedMemories(
+    ordered: MemoryEntry[],
+    seedCount: number,
+    maxExtra: number,
+    links?: LinkMap,
+    linkWeights?: Partial<Record<string, number>>,
+): MemoryEntry[] {
     if (ordered.length <= seedCount || maxExtra <= 0) return ordered;
     const seeds = ordered.slice(0, seedCount);
     const tagCount = new Map<string, number>();
@@ -148,22 +150,31 @@ export function spreadLinkedMemories(ordered: MemoryEntry[], seedCount: number, 
             if (key && (tagCount.get(key) ?? 0) <= maxTagDf) seedTags.add(key);
         }
     }
+    const weightOf = (type: string) => linkWeights?.[type] ?? 0.5;
     const linked: Array<{ entry: MemoryEntry; strength: number }> = [];
     for (const entry of ordered.slice(seedCount)) {
-        if (isDigestedMemory(entry)) continue;
-        let strength = 0;
+        if (isDigestedMemory(entry) || isDormant(entry)) continue;
+        let similar = 0;
         if (entry.embedding?.length) {
             for (const seed of seeds) {
                 if (!seed.embedding?.length) continue;
                 const sim = cosine(seed.embedding, entry.embedding);
-                if (sim >= LINK_SIMILARITY) strength = Math.max(strength, sim);
+                if (sim >= LINK_SIMILARITY) similar = Math.max(similar, sim);
             }
         }
-        if (strength === 0 && seedTags.size > 0
+        if (similar === 0 && seedTags.size > 0
             && (entry.tags ?? []).some(tag => seedTags.has(normalizeForDedup(tag)))) {
-            strength = 0.8;
+            similar = 0.8;
         }
-        if (strength > 0) linked.push({ entry, strength });
+        let strength = similar * weightOf("similar") * 2;
+        if (links) {
+            for (const seed of seeds) {
+                const link = links[seed.id < entry.id ? `${seed.id}|${entry.id}` : `${entry.id}|${seed.id}`];
+                if (link) strength = Math.max(strength, link.s * weightOf(link.t) * 2);
+            }
+        }
+        // 強度門檻：避免很弱的連結把不相干的記憶拉進來
+        if (strength >= 0.6) linked.push({ entry, strength });
     }
     if (linked.length === 0) return ordered;
     const extra = linked.sort((a, b) => b.strength - a.strength).slice(0, maxExtra).map(item => item.entry);
@@ -181,6 +192,13 @@ export type RankOptions = {
     estimateTokens: (text: string) => number;
     /** 每條記憶的想起紀錄（id → 紀錄），用於衰減晉升 */
     recall?: Record<string, RecallInfo>;
+    /** 存下來的記憶連結與聯想方式倍率，用於連結擴散 */
+    links?: LinkMap;
+    linkWeights?: Partial<Record<string, number>>;
+    /** 角色現在的心情正負：同一邊心情的記憶分數 ×1.3（情緒啟動） */
+    moodValence?: "positive" | "negative";
+    /** 反芻用的亂數（0～1）；沒給就不反芻 */
+    rng?: () => number;
 };
 
 /**
@@ -190,25 +208,31 @@ export type RankOptions = {
  * 同一分類最多佔一半名額，避免某一類洗版；名額沒用完時再依序補滿。
  */
 export function rankLongTermMemories(entries: MemoryEntry[], options: RankOptions): MemoryEntry[] {
-    const { queryEmbedding, queryText, now, limit, tokenBudget, estimateTokens, recall } = options;
+    const { queryEmbedding, queryText, now, limit, tokenBudget, estimateTokens, recall, links, linkWeights, rng } = options;
     const recallOf = (entry: MemoryEntry) => recall?.[entry.id];
     if (entries.length === 0 || limit <= 0 || tokenBudget <= 0) return [];
 
     const queryTokens = queryText ? keywordTokens(queryText) : new Set<string>();
     let ordered: MemoryEntry[];
     let hasQuerySignal = false;
+    const primed = (entry: MemoryEntry, score: number) =>
+        options.moodValence && moodValence(moodOf(entry)) === options.moodValence ? score * 1.3 : score;
     if (queryEmbedding && queryEmbedding.length > 0) {
         hasQuerySignal = true;
-        const w = VECTOR_SCORE_WEIGHTS;
         const keywordHits = keywordScores(queryTokens, entries);
+        // 每個房間看重的不一樣（見 memory-rooms）；關鍵字固定 0.15，其餘照房間權重分 0.85
+        const scale = 1 - VECTOR_KEYWORD_WEIGHT;
         ordered = entries
-            .map((entry, i) => ({
-                entry,
-                score: w.similarity * clamp01(entry.embedding?.length ? cosine(queryEmbedding, entry.embedding) : 0)
-                    + VECTOR_KEYWORD_WEIGHT * keywordHits[i]
-                    + w.recency * effectiveRecency(entry, recallOf(entry), now)
-                    + w.importance * effectiveImportance(entry, recallOf(entry), now),
-            }))
+            .map((entry, i) => {
+                const w = ROOM_WEIGHTS[roomOf(entry)];
+                return {
+                    entry,
+                    score: primed(entry, scale * w.similarity * clamp01(entry.embedding?.length ? cosine(queryEmbedding, entry.embedding) : 0)
+                        + VECTOR_KEYWORD_WEIGHT * keywordHits[i]
+                        + scale * w.recency * effectiveRecency(entry, recallOf(entry), now)
+                        + scale * w.importance * effectiveImportance(entry, recallOf(entry), now)),
+                };
+            })
             .sort((a, b) => b.score - a.score)
             .map(item => item.entry);
     } else {
@@ -219,19 +243,22 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
             ordered = entries
                 .map((entry, i) => ({
                     entry,
-                    score: w.keyword * keywordHits[i]
+                    score: primed(entry, w.keyword * keywordHits[i]
                         + w.recency * effectiveRecency(entry, recallOf(entry), now)
-                        + w.importance * effectiveImportance(entry, recallOf(entry), now),
+                        + w.importance * effectiveImportance(entry, recallOf(entry), now)),
                 }))
                 .sort((a, b) => b.score - a.score)
                 .map(item => item.entry);
         } else {
             // 沒有查詢線索：照時間由新到舊，消化過的原記憶排到最後
             ordered = [...entries].sort((a, b) =>
-                Number(isDigestedMemory(a)) - Number(isDigestedMemory(b)) || b.createdAt.localeCompare(a.createdAt));
+                Number(isDigestedMemory(a) || isDormant(a)) - Number(isDigestedMemory(b) || isDormant(b))
+                || b.createdAt.localeCompare(a.createdAt));
         }
     }
-    if (hasQuerySignal) ordered = spreadLinkedMemories(ordered, Math.min(3, limit), Math.min(2, Math.max(1, Math.floor(limit / 5))));
+    if (hasQuerySignal) {
+        ordered = spreadLinkedMemories(ordered, Math.min(3, limit), Math.min(5, Math.max(1, Math.floor(limit / 3))), links, linkWeights);
+    }
 
     const perCategoryCap = Math.max(1, Math.ceil(limit / 2));
     const picked: MemoryEntry[] = [];
@@ -254,6 +281,17 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
 
     for (const entry of ordered) tryPick(entry, true);
     for (const entry of ordered) tryPick(entry, false);
+    // 反芻：偶爾想起一件還放不下的事（名額滿了就換掉最後一條）
+    if (rng) {
+        const ruminate = pickRumination(entries, pickedIds, rng);
+        if (ruminate) {
+            if (picked.length >= limit) {
+                const dropped = picked.pop()!;
+                used -= estimateTokens(dropped.content) + 4;
+            }
+            if (used + estimateTokens(ruminate.content) + 4 <= tokenBudget) picked.push(ruminate);
+        }
+    }
     return picked;
 }
 
@@ -278,6 +316,8 @@ export type SummaryItem = {
     importance: number;   // 0-1
     category?: MemoryCategory;
     tags: string[];
+    room?: MemoryRoom;
+    mood?: MemoryMood;
 };
 
 /**
@@ -303,7 +343,9 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         const tags = Array.isArray(record.tags)
             ? Array.from(new Set(record.tags.map(tag => String(tag).trim()).filter(Boolean))).slice(0, 5)
             : [];
-        items.push({ content, importance, category, tags });
+        const room = typeof record.room === "string" && isMemoryRoom(record.room.trim()) ? record.room.trim() as MemoryRoom : undefined;
+        const mood = typeof record.mood === "string" && isMemoryMood(record.mood.trim()) ? record.mood.trim() as MemoryMood : undefined;
+        items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}) });
     }
     return items;
 }

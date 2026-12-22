@@ -45,9 +45,9 @@ export function loadRecallStats(characterId: string): Record<string, RecallStat>
     return readStore()[characterId] ?? {};
 }
 
-/** 記下這次回覆用到的長期記憶。今天已經記過的不重複寫；失敗不影響聊天。 */
-export function recordRecall(characterId: string, memoryIds: string[], at = Date.now()): void {
-    if (typeof window === "undefined" || !characterId || memoryIds.length === 0) return;
+/** 記下這次回覆用到的長期記憶。今天已經記過的不重複寫；失敗不影響聊天。回傳這次有沒有新記下。 */
+export function recordRecall(characterId: string, memoryIds: string[], at = Date.now()): boolean {
+    if (typeof window === "undefined" || !characterId || memoryIds.length === 0) return false;
     try {
         const store = readStore();
         const today = dayKey(at);
@@ -59,7 +59,7 @@ export function recordRecall(characterId: string, memoryIds: string[], at = Date
             stats[id] = { days: (prev?.days ?? 0) + 1, lastDay: today, last: at };
             changed = true;
         }
-        if (!changed) return;
+        if (!changed) return false;
         const ids = Object.keys(stats);
         if (ids.length > MAX_PER_CHARACTER) {
             ids.sort((a, b) => stats[a].last - stats[b].last)
@@ -69,8 +69,10 @@ export function recordRecall(characterId: string, memoryIds: string[], at = Date
         const next = { ...store, [characterId]: stats };
         kvSet(RECALL_STATS_KEY, JSON.stringify(next));
         cache = next;
+        return true;
     } catch {
         // 紀錄失敗不影響聊天
+        return false;
     }
 }
 

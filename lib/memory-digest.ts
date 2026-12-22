@@ -1,49 +1,74 @@
 // lib/memory-digest.ts
-// 記憶後續（認知消化）：把一個月前、同一類的零碎長期記憶，交給記憶總結 API 消化成 1～3 條心得。
-// - 原記憶不刪、不改內容，只在 metadata 標 digestedInto；排序時打折，讓心得排前面（見 memory-scoring）。
-// - 動到記憶之前，先把這批原記憶整份（不含向量）備份到 kv，記憶庫可「復原上次消化」。
-// - 手動新增或改過的記憶、重要度 4 以上的記憶不消化，原樣保留。
-// - 自動執行每個角色最多每 7 天一次；模型失敗、截斷或解析不出來時什麼都不動。
+// 認知消化：角色回頭看最近記下的事，推動「放不下」和「盼著」的狀態，把想通的事收進常駐認知。
+// 這是狀態機，大部分經歷就只是經歷，不另外寫概括：
+// - 放不下的事 → 放下了（搬進心裡）／更放不下（重要度上升）／淡了
+// - 盼著的事 → 實現了（搬進心裡）／落空了（搬進放不下）；超過 7 天的成為一直惦記（見 memory-consolidation）
+// - 從最近的經歷裡：新的擔心（最多 2 條，放進放不下）、新的期待（最多 1 條，放進盼著）、
+//   跨時間穩定的領悟（最多 2 條，收進常駐認知對應的區塊）、看出的前因後果（因果連結）
+// - 被用來悟出東西的經歷標上 digestedAt，不再進下一次消化
+// 安全：動任何記憶前，先把會被改的記憶（不含向量）與常駐認知區塊備份到 kv，記憶庫可「復原上次消化」。
+// 模型失敗、截斷或解析不出來時什麼都不動。每次消化留一份紀錄（最近 30 次），記憶庫看得到。
 
-import type { MemoryCategory, MemoryEntry } from "./memory-types";
-import { memoryCategoryLabel } from "./memory-types";
+import type { CognitionBlockId, MemoryEntry } from "./memory-types";
+import { COGNITION_BLOCKS, memoryCategoryLabel } from "./memory-types";
 import { loadMemoryConfig, loadMemoryEntries, saveMemoryEntry, deleteMemoryEntries } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
-import { parseSummaryItems } from "./memory-scoring";
+import { extractJson, normalizeForDedup } from "./memory-scoring";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { hopeStateOf, roomOf, unresolvedStateOf, memoryRoomLabel } from "./memory-rooms";
+import { addLinks, linkKey, type LinkMap } from "./memory-links";
+import { loadCognitionState, saveCognitionBlock, type CognitionItem } from "./memory-cognition";
+import { consolidateRooms } from "./memory-consolidation";
 
 export const DIGEST_BACKUP_KEY = "float_memory_digest_backup_v1";
 registerKvMigration(DIGEST_BACKUP_KEY);
 
 const DAY_MS = 86_400_000;
-const MIN_AGE_DAYS = 30;
-/** 自動消化：可消化的記憶至少這麼多才動手 */
-const AUTO_MIN_POOL = 30;
-/** 手動按「消化」：至少這麼多 */
-const MANUAL_MIN_POOL = 6;
-const BATCH_MAX = 16;
-const BATCH_MIN = 6;
-const AUTO_INTERVAL_MS = 7 * DAY_MS;
 const KEEP_RUNS = 5;
-/** 重要度 4（0.75）以上的記憶保留原文，不消化 */
-const KEEP_IMPORTANCE = 0.75;
+const KEEP_REPORTS = 30;
+const MAX_EPISODES = 30;
+const MAX_UNRESOLVED = 12;
+const MAX_HOPES = 10;
+/** 沒消化過的角色：回看最近 14 天 */
+const FIRST_LOOKBACK_DAYS = 14;
+const MAX_WORRY = 2;
+const MAX_ASPIRE = 1;
+const MAX_DISTILL = 2;
+const MAX_CAUSES = 5;
 
 type BackupEntry = Omit<MemoryEntry, "embedding">;
+
+export type DigestReport = {
+    at: number;
+    runId: string;
+    reviewed: { episodes: number; unresolved: number; hopes: number };
+    /** 這次改了什麼（白話，一行一件） */
+    changes: string[];
+    /** 收進常駐認知的領悟 */
+    cognition: string[];
+    /** 角色這次的一句話自我領悟 */
+    insight?: string;
+};
 
 export type DigestRun = {
     id: string;
     at: number;
-    /** 這次新增的心得記憶 id */
+    /** 這次新增的記憶 id */
     digestIds: string[];
-    /** 這批原記憶在消化前的樣子（不含向量） */
+    /** 被改到的記憶在消化前的樣子（不含向量） */
     originals: BackupEntry[];
+    /** 狀態機消化（新版）才有：復原時整份退回 metadata 與重要度 */
+    kind?: "state";
+    /** 被改到的常駐認知區塊在消化前的樣子 */
+    cognitionBefore?: Partial<Record<CognitionBlockId, CognitionItem[]>>;
 };
 
 type DigestStore = {
     runs: Record<string, DigestRun[]>;
     lastAt: Record<string, number>;
+    reports?: Record<string, DigestReport[]>;
 };
 
 function readStore(): DigestStore {
@@ -54,68 +79,331 @@ function readStore(): DigestStore {
             return {
                 runs: parsed.runs && typeof parsed.runs === "object" ? parsed.runs : {},
                 lastAt: parsed.lastAt && typeof parsed.lastAt === "object" ? parsed.lastAt : {},
+                reports: parsed.reports && typeof parsed.reports === "object" ? parsed.reports : {},
             };
         }
     } catch { /* 壞掉當沒有 */ }
-    return { runs: {}, lastAt: {} };
+    return { runs: {}, lastAt: {}, reports: {} };
 }
 
 function writeStore(store: DigestStore): void {
     kvSet(DIGEST_BACKUP_KEY, JSON.stringify(store));
 }
 
-function isUserMemory(entry: MemoryEntry): boolean {
-    const origin = String(entry.metadata?.origin ?? "");
-    return origin === "user_manual" || origin === "user_edited" || entry.id.includes("_manual_");
-}
-
+/** 舊版消化（把零碎記憶寫成心得）留下的心得記憶。新版不再寫心得，但舊的照常保留。 */
 export function isDigestEntry(entry: MemoryEntry): boolean {
-    return entry.metadata?.origin === "digest";
+    return entry.metadata?.origin === "digest" && !entry.metadata?.digestKind;
 }
 
-/** 可以消化的記憶：一個月前的自動長期記憶，不是心得、沒消化過、不是手動的、不是很重要的。由舊到新。 */
-export function digestCandidates(entries: MemoryEntry[], now: number): MemoryEntry[] {
-    return entries
-        .filter(entry => entry.type === "long_term"
-            && !isUserMemory(entry)
-            && !isDigestEntry(entry)
-            && !entry.metadata?.digestedInto
-            && entry.importance < KEEP_IMPORTANCE
-            && now - Date.parse(entry.createdAt) >= MIN_AGE_DAYS * DAY_MS)
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+function isConsumed(entry: MemoryEntry): boolean {
+    return Boolean(entry.metadata?.digestedAt || entry.metadata?.digestedInto);
 }
 
-/** 挑一批：可消化最多的那一類，取最舊的；那類不夠就不分類取最舊的。 */
-export function pickDigestBatch(candidates: MemoryEntry[]): MemoryEntry[] {
-    const byCategory = new Map<string, MemoryEntry[]>();
-    for (const entry of candidates) {
-        if (!entry.category) continue;
-        const list = byCategory.get(entry.category) ?? [];
-        list.push(entry);
-        byCategory.set(entry.category, list);
+// ── 選材料 ─────────────────────────────────────────────
+
+export type DigestMaterial = {
+    episodes: MemoryEntry[];
+    unresolved: MemoryEntry[];
+    hopes: MemoryEntry[];
+};
+
+/** 這次要看的材料：上次以來新記下的近況與心裡的事、還放不下的、還盼著的。 */
+export function collectDigestMaterial(entries: MemoryEntry[], lastAt: number | undefined, now: number): DigestMaterial {
+    const since = lastAt ?? now - FIRST_LOOKBACK_DAYS * DAY_MS;
+    const longTerm = entries.filter(entry => entry.type === "long_term");
+    const episodes = longTerm
+        .filter(entry => {
+            const room = roomOf(entry);
+            return (room === "recent" || room === "bond")
+                && !isConsumed(entry)
+                && entry.metadata?.origin !== "digest"
+                && Date.parse(entry.createdAt) > since;
+        })
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        .slice(-MAX_EPISODES);
+    const unresolved = longTerm
+        .filter(entry => roomOf(entry) === "unresolved" && unresolvedStateOf(entry) === "open")
+        .sort((a, b) => b.importance - a.importance)
+        .slice(0, MAX_UNRESOLVED);
+    const hopes = longTerm
+        .filter(entry => roomOf(entry) === "hopes" && ["active", "anchor"].includes(hopeStateOf(entry)))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, MAX_HOPES);
+    return { episodes, unresolved, hopes };
+}
+
+/** 自動消化要不要做：新經歷夠多，或過了 3 天且有東西可看。 */
+export function shouldAutoDigest(material: DigestMaterial, lastAt: number | undefined, now: number): boolean {
+    if (material.episodes.length >= 10) return true;
+    const waited = !lastAt || now - lastAt >= 3 * DAY_MS;
+    return waited && (material.episodes.length >= 4 || (material.episodes.length >= 1 && material.unresolved.length + material.hopes.length > 0));
+}
+
+// ── 提示詞與解析 ───────────────────────────────────────
+
+function day(entry: MemoryEntry): string {
+    return entry.createdAt.slice(0, 10);
+}
+
+export function buildDigestPrompt(characterName: string, material: DigestMaterial): string {
+    const episodes = material.episodes.length
+        ? material.episodes.map((entry, i) => `[E${i + 1}] ${day(entry)}：${entry.content}`).join("\n")
+        : "（沒有）";
+    const unresolved = material.unresolved.length
+        ? material.unresolved.map((entry, i) => `[A${i + 1}] ${day(entry)}：${entry.content}`).join("\n")
+        : "（沒有）";
+    const hopes = material.hopes.length
+        ? material.hopes.map((entry, i) => `[H${i + 1}] ${day(entry)}${hopeStateOf(entry) === "anchor" ? "（惦記很久了）" : ""}：${entry.content}`).join("\n")
+        : "（沒有）";
+    const blocks = COGNITION_BLOCKS.map(block => `${block.id}（${block.label}）`).join("、");
+    return `你是${characterName}。安靜下來，回頭看看最近記下的事，還有心裡放不下的、一直盼著的事。
+
+最近記下的事：
+${episodes}
+
+還放不下的事：
+${unresolved}
+
+一直盼著的事：
+${hopes}
+
+請照實際情況判斷，大部分經歷就只是經歷，不用硬悟出什麼：
+- 放不下的每一件：從最近的事看，是放下了（resolve）、更放不下（deepen）、慢慢淡了（fade），還是沒變（keep）
+- 盼著的每一件：實現了（fulfilled）、落空了（disappointed），還是還在盼（keep）
+- worry：最近的事裡讓我真的擔心、想不通的，最多 ${MAX_WORRY} 條，沒有就空陣列
+- aspire：最近的事裡讓我開始期待的，最多 ${MAX_ASPIRE} 條，沒有就空陣列
+- distill：好幾件事合起來，讓我穩定地明白了什麼（不是一次性的情緒），最多 ${MAX_DISTILL} 條；block 選要收進哪一塊：${blocks}
+- causes：最近的事裡有明確前因後果的兩件，例如 ["E1","E3"]，最多 ${MAX_CAUSES} 組
+- insight：如果這次對自己有新的認識，用一句話寫下；沒有就空字串
+- 都用第一人稱「我」寫，「我」就是${characterName}；每條 20-80 字；不要編造上面沒有的事
+- from 寫依據的經歷代號
+
+只輸出 JSON 物件，不要其他文字或程式碼框：
+{"unresolved":[{"id":"A1","action":"keep","note":"…"}],"hopes":[{"id":"H1","action":"keep","note":"…"}],"worry":[{"content":"…","importance":3,"tags":["…"],"from":["E2"]}],"aspire":[{"content":"…","importance":3,"tags":["…"],"from":["E4"]}],"distill":[{"text":"…","block":"impression","from":["E1","E5"]}],"causes":[["E1","E3"]],"insight":""}`;
+}
+
+type Action<T extends string> = { id: string; action: T; note: string };
+type NewItem = { content: string; importance: number; tags: string[]; from: string[] };
+export type DigestOutput = {
+    unresolved: Action<"resolve" | "deepen" | "fade" | "keep">[];
+    hopes: Action<"fulfilled" | "disappointed" | "keep">[];
+    worry: NewItem[];
+    aspire: NewItem[];
+    distill: Array<{ text: string; block: CognitionBlockId; from: string[] }>;
+    causes: Array<[string, string]>;
+    insight: string;
+};
+
+function strings(value: unknown): string[] {
+    return Array.isArray(value) ? value.map(item => String(item).trim()).filter(Boolean) : [];
+}
+
+function parseActions<T extends string>(value: unknown, allowed: readonly T[]): Action<T>[] {
+    if (!Array.isArray(value)) return [];
+    const out: Action<T>[] = [];
+    for (const raw of value) {
+        if (!raw || typeof raw !== "object") continue;
+        const record = raw as Record<string, unknown>;
+        const action = String(record.action ?? "").trim() as T;
+        const id = String(record.id ?? "").trim().toUpperCase();
+        if (!id || !allowed.includes(action)) continue;
+        out.push({ id, action, note: String(record.note ?? "").trim() });
     }
-    const biggest = [...byCategory.values()].sort((a, b) => b.length - a.length)[0];
-    if (biggest && biggest.length >= BATCH_MIN) return biggest.slice(0, BATCH_MAX);
-    return candidates.slice(0, BATCH_MAX);
+    return out;
 }
 
-function buildPrompt(characterName: string, batch: MemoryEntry[]): string {
-    const lines = batch.map(entry => `- ${entry.createdAt.slice(0, 10)}：${entry.content}`).join("\n");
-    return `你是${characterName}。下面是你一段時間以前記下的一些零碎的事。回頭看，把它們消化成 1～3 條你後來明白、會一直記得的心得。
-
-記下的事：
-${lines}
-
-要求：
-- 用第一人稱「我」寫，「我」就是${characterName}；每條 30-90 字，能單獨看懂
-- 把相關的事串起來，寫出它們合起來代表什麼（對方是怎樣的人、我們之間怎麼了、我學到什麼）
-- 保留具體事實：人名、地點、日期、約定、對方的喜好；不要編造上面沒有的事
-- importance：1（瑣碎）到 5（非常重要）的整數
-- tags：1-3 個簡短關鍵詞（人名、地名、物品優先）
-
-只輸出 JSON 陣列，不要其他文字或程式碼框：
-[{"content":"…","importance":3,"tags":["…"]}]`;
+function parseNewItems(value: unknown, max: number): NewItem[] {
+    if (!Array.isArray(value)) return [];
+    const out: NewItem[] = [];
+    for (const raw of value) {
+        if (!raw || typeof raw !== "object") continue;
+        const record = raw as Record<string, unknown>;
+        const content = String(record.content ?? "").trim();
+        if (!content) continue;
+        const level = Number(record.importance);
+        const importance = Number.isFinite(level) ? (level > 1 ? Math.max(0, Math.min(1, (Math.round(level) - 1) / 4)) : Math.max(0, Math.min(1, level))) : 0.5;
+        out.push({ content, importance, tags: strings(record.tags).slice(0, 5), from: strings(record.from).map(id => id.toUpperCase()) });
+        if (out.length >= max) break;
+    }
+    return out;
 }
+
+/** 解析消化結果。整段不是 JSON 物件就回傳 null（什麼都不動）。 */
+export function parseDigestOutput(text: string): DigestOutput | null {
+    const data = extractJson(text, "{");
+    if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+    const record = data as Record<string, unknown>;
+    const blockIds = COGNITION_BLOCKS.map(block => block.id) as readonly string[];
+    const distill: DigestOutput["distill"] = [];
+    if (Array.isArray(record.distill)) {
+        for (const raw of record.distill) {
+            if (!raw || typeof raw !== "object") continue;
+            const item = raw as Record<string, unknown>;
+            const textValue = String(item.text ?? item.content ?? "").trim();
+            const block = String(item.block ?? "").trim();
+            if (!textValue || !blockIds.includes(block)) continue;
+            distill.push({ text: textValue, block: block as CognitionBlockId, from: strings(item.from).map(id => id.toUpperCase()) });
+            if (distill.length >= MAX_DISTILL) break;
+        }
+    }
+    const causes: Array<[string, string]> = [];
+    if (Array.isArray(record.causes)) {
+        for (const pair of record.causes) {
+            const ids = strings(pair).map(id => id.toUpperCase());
+            if (ids.length >= 2 && ids[0] !== ids[1]) causes.push([ids[0], ids[1]]);
+            if (causes.length >= MAX_CAUSES) break;
+        }
+    }
+    return {
+        unresolved: parseActions(record.unresolved, ["resolve", "deepen", "fade", "keep"] as const),
+        hopes: parseActions(record.hopes, ["fulfilled", "disappointed", "keep"] as const),
+        worry: parseNewItems(record.worry, MAX_WORRY),
+        aspire: parseNewItems(record.aspire, MAX_ASPIRE),
+        distill,
+        causes,
+        insight: typeof record.insight === "string" ? record.insight.trim().slice(0, 160) : "",
+    };
+}
+
+// ── 套用（純函式） ──────────────────────────────────────
+
+export type DigestPlan = {
+    /** 要改的既有記憶（改好的樣子） */
+    updates: MemoryEntry[];
+    /** 要新增的記憶（還沒有向量） */
+    created: MemoryEntry[];
+    /** 要加進常駐認知的條目 */
+    cognition: Array<{ block: CognitionBlockId; text: string }>;
+    causeLinks: LinkMap;
+    changes: string[];
+};
+
+function preview(text: string): string {
+    const clean = text.replace(/\s+/g, " ").trim();
+    return clean.length > 24 ? `${clean.slice(0, 24)}…` : clean;
+}
+
+export function planDigest(
+    characterId: string,
+    material: DigestMaterial,
+    output: DigestOutput,
+    runId: string,
+    now: number,
+): DigestPlan {
+    const iso = new Date(now).toISOString();
+    const updates = new Map<string, MemoryEntry>();
+    const changes: string[] = [];
+    const pick = (list: MemoryEntry[], prefix: string, id: string) => {
+        const index = Number(id.replace(prefix, "")) - 1;
+        return id.startsWith(prefix) && Number.isInteger(index) ? list[index] : undefined;
+    };
+    const current = (entry: MemoryEntry) => updates.get(entry.id) ?? entry;
+    const withMeta = (entry: MemoryEntry, meta: Record<string, unknown>, extra?: Partial<MemoryEntry>): MemoryEntry => ({
+        ...current(entry),
+        ...extra,
+        metadata: { ...(current(entry).metadata ?? {}), ...meta, digestRunId: runId },
+    });
+
+    for (const item of output.unresolved) {
+        const entry = pick(material.unresolved, "A", item.id);
+        if (!entry || item.action === "keep") continue;
+        if (item.action === "resolve") {
+            updates.set(entry.id, withMeta(entry, { room: "bond", roomFrom: "unresolved", roomMovedAt: iso, unresolvedState: "resolved", resolvedAt: iso, ...(item.note ? { digestNote: item.note } : {}) }));
+            changes.push(`放下了：${preview(entry.content)}（搬進${memoryRoomLabel("bond")}）`);
+        } else if (item.action === "deepen") {
+            const base = current(entry);
+            updates.set(entry.id, withMeta(entry, { deepenCount: Number(base.metadata?.deepenCount ?? 0) + 1 }, { importance: Math.min(1, base.importance + 0.1) }));
+            changes.push(`更放不下：${preview(entry.content)}`);
+        } else if (item.action === "fade") {
+            const base = current(entry);
+            const importance = Math.round(base.importance * 0.7 * 1000) / 1000;
+            updates.set(entry.id, withMeta(entry, importance < 0.15 ? { unresolvedState: "faded" } : {}, { importance }));
+            changes.push(`慢慢淡了：${preview(entry.content)}`);
+        }
+    }
+    for (const item of output.hopes) {
+        const entry = pick(material.hopes, "H", item.id);
+        if (!entry || item.action === "keep") continue;
+        if (item.action === "fulfilled") {
+            updates.set(entry.id, withMeta(entry, { room: "bond", roomFrom: "hopes", roomMovedAt: iso, hopeState: "fulfilled", fulfilledAt: iso }));
+            changes.push(`實現了：${preview(entry.content)}（搬進${memoryRoomLabel("bond")}）`);
+        } else {
+            updates.set(entry.id, withMeta(entry, { room: "unresolved", roomFrom: "hopes", roomMovedAt: iso, hopeState: "disappointed", unresolvedState: "open", disappointedAt: iso }));
+            changes.push(`落空了：${preview(entry.content)}（搬進${memoryRoomLabel("unresolved")}）`);
+        }
+    }
+
+    const consumed = new Set<string>();
+    const sourceIds = (from: string[]) => from
+        .map(id => pick(material.episodes, "E", id))
+        .filter((entry): entry is MemoryEntry => Boolean(entry))
+        .map(entry => { consumed.add(entry.id); return entry.id; });
+
+    const created: MemoryEntry[] = [];
+    const sourceApp = material.episodes[material.episodes.length - 1]?.sourceApp ?? "chat";
+    const make = (item: NewItem, kind: "worry" | "aspire", index: number): MemoryEntry => ({
+        id: `mem_lt_${kind}_${now}_${index}_${Math.random().toString(36).slice(2, 6)}`,
+        characterId,
+        sourceApp,
+        type: "long_term",
+        content: item.content,
+        importance: item.importance,
+        ...(item.tags.length ? { tags: item.tags } : {}),
+        createdAt: iso,
+        updatedAt: iso,
+        metadata: {
+            origin: "digest",
+            digestKind: kind,
+            digestRunId: runId,
+            digestedFrom: sourceIds(item.from),
+            ...(kind === "worry"
+                ? { room: "unresolved", unresolvedState: "open", mood: "anxious" }
+                : { room: "hopes", hopeState: "active" }),
+        },
+    });
+    output.worry.forEach((item, i) => { created.push(make(item, "worry", i)); changes.push(`新的擔心：${preview(item.content)}`); });
+    output.aspire.forEach((item, i) => { created.push(make(item, "aspire", i)); changes.push(`新的期待：${preview(item.content)}`); });
+
+    const cognition: DigestPlan["cognition"] = [];
+    for (const item of output.distill) {
+        sourceIds(item.from);
+        cognition.push({ block: item.block, text: item.text });
+    }
+    if (output.insight && !cognition.some(item => normalizeForDedup(item.text) === normalizeForDedup(output.insight))) {
+        cognition.push({ block: "self_view", text: output.insight });
+    }
+
+    for (const id of consumed) {
+        const entry = material.episodes.find(item => item.id === id)!;
+        updates.set(id, withMeta(entry, { digestedAt: iso }));
+    }
+
+    const causeLinks: LinkMap = {};
+    for (const [a, b] of output.causes) {
+        const first = pick(material.episodes, "E", a);
+        const second = pick(material.episodes, "E", b);
+        if (first && second && first.id !== second.id) causeLinks[linkKey(first.id, second.id)] = { t: "cause", s: 0.7 };
+    }
+    if (Object.keys(causeLinks).length) changes.push(`看出 ${Object.keys(causeLinks).length} 組前因後果`);
+
+    return { updates: [...updates.values()], created, cognition, causeLinks, changes };
+}
+
+/** 把領悟加進一塊常駐認知：重複的不加；滿了就擠掉最舊的非手動條目。 */
+export function addToCognitionBlock(items: CognitionItem[], text: string, limit: number): CognitionItem[] | null {
+    const key = normalizeForDedup(text);
+    if (!key || items.some(item => normalizeForDedup(item.text) === key)) return null;
+    const next = [...items];
+    if (next.length >= limit) {
+        const index = next.findIndex(item => !item.manual);
+        if (index < 0) return null;
+        next.splice(index, 1);
+    }
+    next.push({ text });
+    return next;
+}
+
+// ── 執行 ───────────────────────────────────────────────
 
 function stripEmbedding(entry: MemoryEntry): BackupEntry {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -126,13 +414,13 @@ function stripEmbedding(entry: MemoryEntry): BackupEntry {
 const digestingSet = new Set<string>();
 
 /**
- * 消化一批記憶。force：手動按的，不看 7 天間隔，門檻較低。
+ * 消化一次。force：手動按的，有材料就做。
  */
 export async function runDigest(
     characterId: string,
     characterName: string,
     options?: { force?: boolean },
-): Promise<{ success: boolean; error?: string; digested?: number; created?: number }> {
+): Promise<{ success: boolean; error?: string; report?: DigestReport }> {
     if (digestingSet.has(characterId)) return { success: false, error: "正在消化中" };
     const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
     if (!apiConfig) return { success: false, error: "未配置記憶總結 API" };
@@ -140,64 +428,76 @@ export async function runDigest(
     digestingSet.add(characterId);
     try {
         const now = Date.now();
+        const store = readStore();
+        const lastAt = store.lastAt[characterId];
         const entries = await loadMemoryEntries(characterId);
-        const candidates = digestCandidates(entries, now);
-        const minPool = options?.force ? MANUAL_MIN_POOL : AUTO_MIN_POOL;
-        if (candidates.length < minPool) {
-            return { success: false, error: `一個月前的零碎記憶不到 ${minPool} 條，還不用消化` };
-        }
-        const batch = pickDigestBatch(candidates);
+        const material = collectDigestMaterial(entries, lastAt, now);
+        const total = material.episodes.length + material.unresolved.length + material.hopes.length;
+        if (total === 0) return { success: false, error: "上次消化以來沒有新記下的事，也沒有放不下或盼著的事" };
+        if (!options?.force && !shouldAutoDigest(material, lastAt, now)) return { success: false, error: "還不用消化" };
 
         const result = await simpleLLMCall(
             apiConfig,
-            [{ role: "user", content: buildPrompt(characterName, batch) }],
+            [{ role: "user", content: buildDigestPrompt(characterName, material) }],
             { temperature: 0.3, label: `認知消化·${characterName}` },
         );
         if (!result.content) return { success: false, error: result.error || "認知消化失敗" };
         if (result.wasTruncated) return { success: false, error: "認知消化結果疑似被截斷，記憶沒有變動" };
-        const items = parseSummaryItems(result.content)?.slice(0, 3);
-        if (!items || items.length === 0) return { success: false, error: "認知消化結果無法解析，記憶沒有變動" };
-
-        const config = loadMemoryConfig();
-        const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
-        const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
+        const output = parseDigestOutput(result.content);
+        if (!output) return { success: false, error: "認知消化結果無法解析，記憶沒有變動" };
 
         const runId = `digest_${now}_${Math.random().toString(36).slice(2, 8)}`;
-        const iso = new Date(now).toISOString();
-        const categories = new Set(batch.map(entry => entry.category).filter(Boolean));
-        const category = categories.size === 1 ? [...categories][0] as MemoryCategory : undefined;
-        const maxImportance = Math.max(...batch.map(entry => entry.importance));
-        const timeSpan = `${batch[0].createdAt.slice(0, 10)} ~ ${batch[batch.length - 1].createdAt.slice(0, 10)}`;
+        const plan = planDigest(characterId, material, output, runId, now);
 
-        const digests: MemoryEntry[] = [];
-        for (const [index, item] of items.entries()) {
-            let embedding: number[] | undefined;
-            if (canEmbed) {
-                try {
-                    embedding = (await generateEmbedding(item.content, embeddingApiConfig!)) ?? undefined;
-                } catch { /* 沒向量也能靠關鍵字與時間 */ }
+        // 常駐認知：算出要寫的區塊
+        const cognitionState = plan.cognition.length ? await loadCognitionState(characterId) : null;
+        const cognitionWrites = new Map<CognitionBlockId, CognitionItem[]>();
+        const cognitionAdded: string[] = [];
+        if (cognitionState) {
+            for (const item of plan.cognition) {
+                const block = COGNITION_BLOCKS.find(b => b.id === item.block)!;
+                const base = cognitionWrites.get(item.block) ?? cognitionState[item.block];
+                const next = addToCognitionBlock(base, item.text, block.limit);
+                if (next) {
+                    cognitionWrites.set(item.block, next);
+                    cognitionAdded.push(`【${block.label}】${item.text}`);
+                }
             }
-            digests.push({
-                id: `mem_lt_digest_${now}_${index}_${Math.random().toString(36).slice(2, 6)}`,
-                characterId,
-                sourceApp: batch[0].sourceApp,
-                type: "long_term",
-                content: item.content,
-                embedding,
-                importance: Math.max(item.importance, maxImportance),
-                ...(category ? { category } : {}),
-                ...(item.tags.length ? { tags: item.tags } : {}),
-                createdAt: iso,
-                updatedAt: iso,
-                metadata: { origin: "digest", digestRunId: runId, digestedFrom: batch.map(entry => entry.id), timeSpan },
-            });
         }
 
+        // 新記憶的向量
+        const config = loadMemoryConfig();
+        const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
+        if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig)) {
+            for (const entry of plan.created) {
+                try {
+                    entry.embedding = (await generateEmbedding(entry.content, embeddingApiConfig)) ?? undefined;
+                } catch { /* 沒向量也能靠關鍵字與時間 */ }
+            }
+        }
+
+        const report: DigestReport = {
+            at: now,
+            runId,
+            reviewed: { episodes: material.episodes.length, unresolved: material.unresolved.length, hopes: material.hopes.length },
+            changes: plan.changes,
+            cognition: cognitionAdded,
+            ...(output.insight ? { insight: output.insight } : {}),
+        };
+
         // 先備份，再動記憶；備份寫不進去就整個不做
-        const store = readStore();
-        const run: DigestRun = { id: runId, at: now, digestIds: digests.map(entry => entry.id), originals: batch.map(stripEmbedding) };
+        const before = new Map(entries.map(entry => [entry.id, entry]));
+        const run: DigestRun = {
+            id: runId,
+            at: now,
+            kind: "state",
+            digestIds: plan.created.map(entry => entry.id),
+            originals: plan.updates.map(entry => stripEmbedding(before.get(entry.id) ?? entry)),
+            cognitionBefore: Object.fromEntries([...cognitionWrites.keys()].map(block => [block, cognitionState![block]])),
+        };
         store.runs[characterId] = [...(store.runs[characterId] ?? []), run].slice(-KEEP_RUNS);
         store.lastAt[characterId] = now;
+        store.reports = { ...(store.reports ?? {}), [characterId]: [...(store.reports?.[characterId] ?? []), report].slice(-KEEP_REPORTS) };
         try {
             writeStore(store);
         } catch (error) {
@@ -205,29 +505,29 @@ export async function runDigest(
         }
 
         try {
-            for (const entry of digests) {
+            for (const entry of [...plan.created, ...plan.updates]) {
                 if (!(await saveMemoryEntry(entry))) throw new Error("記憶資料庫打不開");
             }
-            for (const entry of batch) {
-                await saveMemoryEntry({ ...entry, metadata: { ...(entry.metadata ?? {}), digestedInto: runId } });
-            }
+            for (const [block, items] of cognitionWrites) await saveCognitionBlock(characterId, block, items);
         } catch (error) {
             // 寫到一半：用剛寫好的備份退回去
             await undoDigestRun(characterId, runId).catch(() => undefined);
             return { success: false, error: `記憶寫入失敗，已退回（${error instanceof Error ? error.message : String(error)}）` };
         }
-        return { success: true, digested: batch.length, created: digests.length };
+        if (Object.keys(plan.causeLinks).length) addLinks(characterId, plan.causeLinks);
+        try {
+            await consolidateRooms(characterId);
+        } catch { /* 房間下次再整理 */ }
+        return { success: true, report };
     } finally {
         digestingSet.delete(characterId);
     }
 }
 
-/** 長期總結後順便檢查：開著、離上次 7 天以上、可消化的夠多才做。 */
+/** 長期總結後順便檢查：開著、而且有夠多新經歷（或過了幾天且有放不下／盼著的事）才做。 */
 export async function maybeRunDigest(characterId: string, characterName: string): Promise<void> {
     const config = loadMemoryConfig();
     if (config.digestEnabled === false) return;
-    const lastAt = readStore().lastAt[characterId] ?? 0;
-    if (Date.now() - lastAt < AUTO_INTERVAL_MS) return;
     const result = await runDigest(characterId, characterName);
     if (!result.success) console.info("[MemoryDigest] skipped:", result.error);
 }
@@ -236,6 +536,11 @@ export async function maybeRunDigest(characterId: string, characterName: string)
 export function lastDigestRun(characterId: string): DigestRun | null {
     const runs = readStore().runs[characterId] ?? [];
     return runs[runs.length - 1] ?? null;
+}
+
+/** 消化紀錄（新到舊）。 */
+export function loadDigestReports(characterId: string): DigestReport[] {
+    return [...(readStore().reports?.[characterId] ?? [])].reverse();
 }
 
 async function undoDigestRun(characterId: string, runId: string): Promise<void> {
@@ -247,17 +552,27 @@ async function undoDigestRun(characterId: string, runId: string): Promise<void> 
     await deleteMemoryEntries(run.digestIds);
     for (const original of run.originals) {
         const now = current.get(original.id);
-        // 還在的：沿用現在的內容（可能後來被改過），只拿掉消化標記；被清掉的：照備份放回（沒有向量）
+        if (run.kind === "state") {
+            // 新版：退回消化前的房間、狀態與重要度；內容與向量用現在的
+            const base: MemoryEntry = now ? { ...now, importance: original.importance, metadata: original.metadata } : { ...original };
+            await saveMemoryEntry(base);
+            continue;
+        }
+        // 舊版：還在的沿用現在的內容（可能後來被改過），只拿掉消化標記；被清掉的照備份放回（沒有向量）
         const base: MemoryEntry = now ?? { ...original };
         const metadata = { ...(base.metadata ?? {}) };
         delete metadata.digestedInto;
         await saveMemoryEntry({ ...base, metadata });
     }
+    for (const [block, items] of Object.entries(run.cognitionBefore ?? {})) {
+        await saveCognitionBlock(characterId, block as CognitionBlockId, items ?? []);
+    }
     store.runs[characterId] = runs.filter(item => item.id !== runId);
+    if (store.reports?.[characterId]) store.reports[characterId] = store.reports[characterId].filter(report => report.runId !== runId);
     writeStore(store);
 }
 
-/** 復原最近一次消化：刪掉那次的心得，原記憶拿掉消化標記（被自動清掉的照備份放回）。 */
+/** 復原最近一次消化：刪掉那次新增的記憶，被改過的記憶與常駐認知退回消化前的樣子。 */
 export async function undoLastDigest(characterId: string): Promise<{ success: boolean; error?: string }> {
     const run = lastDigestRun(characterId);
     if (!run) return { success: false, error: "沒有可以復原的消化" };
@@ -271,6 +586,9 @@ export async function undoLastDigest(characterId: string): Promise<{ success: bo
 
 export function describeDigestRun(run: DigestRun): string {
     const d = new Date(run.at);
+    if (run.kind === "state") {
+        return `上次 ${d.getMonth() + 1}/${d.getDate()}：改了 ${run.originals.length} 條、新增 ${run.digestIds.length} 條、常駐認知 ${Object.keys(run.cognitionBefore ?? {}).length} 塊`;
+    }
     const categories = new Set(run.originals.map(entry => memoryCategoryLabel(entry.category)).filter(Boolean));
     const label = categories.size === 1 ? `「${[...categories][0]}」` : "";
     return `上次 ${d.getMonth() + 1}/${d.getDate()}：${run.originals.length} 條${label}記憶→${run.digestIds.length} 條心得`;
