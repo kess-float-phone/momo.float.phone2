@@ -23,7 +23,7 @@ import { assessMood } from "@/lib/mood-tracker";
 import { recordCharMoney, recordCharMoneyAction, settleCharWalletSchedule } from "@/lib/char-wallet";
 import { usePresence } from "@/components/chat/now-moment-chip";
 import { generateChatCompletion, generateOfflineChatCompletion, flattenCompletionResult, ChatEngineError } from "@/lib/chat-engine";
-import { formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
+import { describeRequestFailure, formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
 import { isAiSelfCharacter } from "@/lib/real-world/prompt";
 import { recordAiSelfActualModel } from "@/lib/real-world/ai-self-model";
 import { formatOfflineTurnXml as formatOfflineTurnXmlShared, buildOfflinePromptHistory as buildOfflinePromptHistoryShared } from "@/lib/offline-prompt-builder";
@@ -3641,7 +3641,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             const errorMsg = pushChatMessage({
                 sessionId: session.id,
                 role: "system",
-                content: `⚠️ ${errorPrefix}: ${error?.message || String(error)}`,
+                content: `⚠️ ${errorPrefix}：${describeRequestFailure(error).reason}`,
             });
             setMessages(prev => [...prev, errorMsg]);
         } finally {

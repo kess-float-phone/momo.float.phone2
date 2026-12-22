@@ -1080,7 +1080,7 @@ export function CheckPhoneChatPage({
 
       <div className="cp-chat-body">
         {!loaded && (
-          <div className="cp-chat-status">Syncing social threads...</div>
+          <div className="cp-chat-status">同步中…</div>
         )}
 
         {loaded && !payload && !loading && (

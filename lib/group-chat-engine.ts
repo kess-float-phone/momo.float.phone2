@@ -308,9 +308,9 @@ async function buildGroupChatPromptMessages(
 
     const apiConfigs = loadApiConfigs();
     const boundConfigId = options?.apiConfigId || activeSlot.apiConfigId;
-    if (!boundConfigId) throw new ChatEngineError("No API Configuration bound for group chat.");
+    if (!boundConfigId) throw new ChatEngineError("群聊還沒綁定 API，請到設定 → 繫結管理 → 群聊。");
     const config = apiConfigs.find(c => c.id === boundConfigId);
-    if (!config) throw new ChatEngineError("API Configuration not found for group chat.");
+    if (!config) throw new ChatEngineError("群聊綁定的 API 已被刪除，請到設定 → 繫結管理 → 群聊重新選擇。");
 
     const presets = loadPresets();
     let preset = activeSlot.presetId ? presets.find(p => p.id === activeSlot.presetId) || null : null;
@@ -382,7 +382,7 @@ async function buildGroupChatPromptMessages(
 
     const memberResults = await Promise.all(memberDataPromises);
     const members = memberResults.filter(Boolean) as GroupMemberData[];
-    if (members.length === 0) throw new ChatEngineError("No valid group members found.");
+    if (members.length === 0) throw new ChatEngineError("群組裡沒有可以回覆的成員。");
 
     const nameToId = new Map<string, string>();
     const memberNames: string[] = [];

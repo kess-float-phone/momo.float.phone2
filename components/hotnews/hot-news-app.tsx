@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, Newspaper, RefreshCw } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
+import { recordHotNewsRead } from "@/lib/cross-app-timeline";
 import {
   fetchHotNewsDigest,
   hotNewsTimeAgo,
@@ -93,7 +94,7 @@ export function HotNewsApp({ onClose }: { onClose: () => void }) {
         <ul className="hotnews-list">
           {(digest?.items ?? []).map((item) => (
             <li key={`${item.source}:${item.link}`} className="hotnews-item">
-              <a href={item.link} target="_blank" rel="noreferrer" className="hotnews-link">
+              <a href={item.link} target="_blank" rel="noreferrer" className="hotnews-link" onClick={() => recordHotNewsRead(item)}>
                 <span className="hotnews-title">{item.title}</span>
                 {item.description ? <span className="hotnews-desc">{item.description}</span> : null}
                 <span className="hotnews-meta">

@@ -63,7 +63,7 @@ function resolveSceneConfigs(characterId: string): SceneConfigs {
   const bindings = loadBindingConfig();
   const activeSlot = resolveBinding(bindings, characterId, BLACK_MARKET_BINDING_APP_ID);
   if (!activeSlot.apiConfigId) {
-    throw new ChatEngineError(`No API Configuration bound for ${character.name}. Please go to Settings -> 繫結管理 -> 購物 to assign one.`);
+    throw new ChatEngineError(`還沒幫 ${character.name} 綁定 API，請到設定 → 繫結管理 → 購物。`);
   }
 
   const apiConfig = loadApiConfigs().find(config => config.id === activeSlot.apiConfigId);

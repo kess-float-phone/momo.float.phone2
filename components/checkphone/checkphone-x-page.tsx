@@ -325,7 +325,7 @@ export function CheckPhoneXPage({ character, onBack }: CheckPhoneXPageProps) {
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">Refreshing X</span>
+          <span className="cp-refresh-indicator-text">正在更新 X</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -333,18 +333,18 @@ export function CheckPhoneXPage({ character, onBack }: CheckPhoneXPageProps) {
       )}
 
       <div className="cp-x-body">
-        {!loaded && <div className="cp-x-status">Syncing X activity...</div>}
+        {!loaded && <div className="cp-x-status">同步中…</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-x-status cp-empty-copy">
-            <p>No X activity yet</p>
-            <span className="cp-x-hint">Refresh to sync posts, replies, and likes.</span>
+            <p>還沒有 X 動態</p>
+            <span className="cp-x-hint">重新整理就會產生貼文、回覆和喜歡。</span>
           </div>
         )}
 
         {error ? (
           <CheckPhoneDebugErrorCard
-            title="Unable to parse X content."
+            title="X 內容解析失敗"
             error={error}
             debugParseMode={debugParseMode}
             debugParseError={debugParseError}
@@ -482,8 +482,8 @@ export function CheckPhoneXPage({ character, onBack }: CheckPhoneXPageProps) {
                 );
               }) : (
                 <div className="cp-x-status cp-x-inline-empty">
-                  <p>No content in this tab</p>
-                  <span className="cp-x-hint">Refresh to add more profile activity.</span>
+                  <p>這一頁還沒有內容</p>
+                  <span className="cp-x-hint">重新整理就會補上更多動態。</span>
                 </div>
               )}
             </div>
@@ -512,11 +512,11 @@ export function CheckPhoneXPage({ character, onBack }: CheckPhoneXPageProps) {
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="Clear X content?"
-          message="This clears the current X cache. The next refresh will not reuse old X content."
+          title="清除 X 內容？"
+          message="會清掉目前的 X 內容，下次重新整理不會沿用舊內容。"
           variant="danger"
-          confirmLabel="Clear"
-          cancelLabel="Cancel"
+          confirmLabel="清除"
+          cancelLabel="取消"
           onConfirm={handleClear}
           onCancel={() => setConfirmClearOpen(false)}
         />

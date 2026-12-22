@@ -337,7 +337,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">Refreshing Reddit</span>
+          <span className="cp-refresh-indicator-text">正在更新 Reddit</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -345,7 +345,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
       )}
 
       <main className={`cp-reddit-body${payload ? "" : " cp-reddit-body--empty"}`} onScroll={payload ? handleRedditBodyScroll : undefined}>
-        {!loaded && <div className="cp-reddit-status">Syncing Reddit...</div>}
+        {!loaded && <div className="cp-reddit-status">同步中…</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-reddit-status cp-empty-copy">

@@ -22,6 +22,7 @@ import { deleteMediaRef, loadMediaObjectUrl } from "@/lib/media-cache-storage";
 import { RoomView, type DwellingRoomImageStatus } from "./room-view";
 import { StoryHtmlRenderer } from "@/components/ui/story-html-renderer";
 import { DreamTheatre } from "./dream-theatre";
+import { APP_PLAIN_DESCRIPTIONS } from "@/lib/desktop-config";
 
 type DwellingAppProps = {
     onClose: () => void;
@@ -343,7 +344,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
         <div className="dwelling-app" data-haspicker={characters.length > 1 ? "true" : undefined}>
             <div className="dwelling-header">
                 <button className="dw-back" onClick={onClose} aria-label="返回"><ChevronLeft size={18} /></button>
-                <h1>棲 所<span className="dw-title-en">DWELLING</span></h1>
+                <h1>棲 所<span className="dw-title-desc">{APP_PLAIN_DESCRIPTIONS.dwelling}</span></h1>
             </div>
 
             {characters.length > 1 && (

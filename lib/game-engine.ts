@@ -48,8 +48,8 @@ function resolveGameConfigs(characterId?: string): GameConfigs {
   const activeSlot = resolveBinding(bindings, characterId, GAME_BINDING_APP_ID);
   if (!activeSlot.apiConfigId) {
     throw new ChatEngineError(character
-      ? `No API Configuration bound for ${character.name}. Please go to Settings -> 繫結管理 -> 遊戲 to assign one.`
-      : "No API Configuration bound for game.");
+      ? `還沒幫 ${character.name} 綁定 API，請到設定 → 繫結管理 → 遊戲。`
+      : "遊戲還沒綁定 API，請到設定 → 繫結管理 → 遊戲。");
   }
 
   const apiConfig = loadApiConfigs().find(config => config.id === activeSlot.apiConfigId);
