@@ -39,7 +39,7 @@ export async function runMemoryMaintenanceIfDue(now = Date.now()): Promise<numbe
         for (const character of loadCharacters()) {
             if (isMemoryBusy(character.id)) continue;
             try {
-                await consolidateRooms(character.id);
+                await consolidateRooms(character.id, undefined, { background: true });
                 done++;
             } catch {
                 // 這個角色下次再整理

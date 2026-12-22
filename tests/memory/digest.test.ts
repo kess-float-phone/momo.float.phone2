@@ -51,6 +51,9 @@ test("個性推斷：沒推斷過才在提示詞裡問，並解析出來", () =>
     assert.equal(needsTemperament(undefined, NOW), true);
     assert.equal(needsTemperament(new Date(NOW - DAY).toISOString(), NOW), false);
     assert.equal(needsTemperament(new Date(NOW - 31 * DAY).toISOString(), NOW), true);
+    // 問過但模型沒給：一天內不再問，過一天再問
+    assert.equal(needsTemperament(undefined, NOW, new Date(NOW - 3_600_000).toISOString()), false);
+    assert.equal(needsTemperament(undefined, NOW, new Date(NOW - 2 * DAY).toISOString()), true);
 });
 
 test("手動設定優先於推斷，取消手動回到推斷", () => {

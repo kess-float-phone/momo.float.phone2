@@ -19,7 +19,7 @@ import { extractJson, normalizeForDedup } from "./memory-scoring";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { hopeStateOf, isPinned, roomOf, unresolvedStateOf, memoryRoomLabel } from "./memory-rooms";
-import { ASSOCIATION_STYLES, addLinks, isAssociationStyle, linkKey, loadTemperament, saveInferredTemperament, type AssociationStyle, type LinkMap } from "./memory-links";
+import { ASSOCIATION_STYLES, addLinks, isAssociationStyle, linkKey, loadTemperament, saveInferredTemperament, saveTemperamentAttempt, type AssociationStyle, type LinkMap } from "./memory-links";
 import { loadCharacters } from "./character-storage";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { loadCognitionState, saveCognitionBlock, type CognitionItem } from "./memory-cognition";
@@ -152,10 +152,15 @@ function day(entry: MemoryEntry): string {
     return entry.createdAt.slice(0, 10);
 }
 
-/** 個性推斷：消化時順便照人設判斷聯想方式與反芻傾向（不另外呼叫模型）。沒推斷過或超過 30 天才問。 */
+/**
+ * 個性推斷：消化時順便照人設判斷聯想方式與反芻傾向（不另外呼叫模型）。
+ * 沒推斷過或超過 30 天才問；問過但模型沒給，一天內不再問。
+ */
 export const TEMPERAMENT_REFRESH_DAYS = 30;
 
-export function needsTemperament(inferredAt: string | undefined, now: number): boolean {
+export function needsTemperament(inferredAt: string | undefined, now: number, attemptedAt?: string): boolean {
+    const tried = Date.parse(attemptedAt ?? "");
+    if (Number.isFinite(tried) && now - tried < DAY_MS && now >= tried) return false;
     const at = Date.parse(inferredAt ?? "");
     return !Number.isFinite(at) || now - at >= TEMPERAMENT_REFRESH_DAYS * DAY_MS;
 }
@@ -491,7 +496,8 @@ export async function runDigest(
         if (!options?.force && !shouldAutoDigest(material, lastAt, now)) return { success: false, error: "還不用消化" };
 
         // 個性還沒推斷（或很久沒推斷）就順便問；手動設定的照樣以手動為準
-        const character = needsTemperament(loadTemperament(characterId).inferredAt, now)
+        const temperamentNow = loadTemperament(characterId);
+        const character = needsTemperament(temperamentNow.inferredAt, now, temperamentNow.attemptedAt)
             ? loadCharacters().find(item => item.id === characterId)
             : undefined;
         const persona = character
@@ -502,6 +508,10 @@ export async function runDigest(
             [{ role: "user", content: buildDigestPrompt(characterName, material, persona !== undefined ? { persona } : undefined) }],
             { temperature: 0.3, label: `認知消化·${characterName}` },
         );
+        // 問過就記下時間：模型沒給也一天內不再問
+        if (persona !== undefined && result.content) {
+            try { saveTemperamentAttempt(characterId, now); } catch { /* 下次再問 */ }
+        }
         if (!result.content) return { success: false, error: result.error || "認知消化失敗" };
         if (result.wasTruncated) return { success: false, error: "認知消化結果疑似被截斷，記憶沒有變動" };
         const output = parseDigestOutput(result.content);

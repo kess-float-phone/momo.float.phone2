@@ -1,8 +1,8 @@
 import "./helpers/env";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hopeStateOf, planRoomConsolidation, roomDecay, roomOf } from "../../lib/memory-rooms";
-import { isMisanchoredLegacyPromise, planConsolidation } from "../../lib/memory-consolidation";
+import { ANCHOR_VERSION, LEGACY_ANCHOR_CUTOFF, hopeStateOf, planRoomConsolidation, roomDecay, roomOf } from "../../lib/memory-rooms";
+import { filterStaleUpdates, isMisanchoredLegacyPromise, planConsolidation } from "../../lib/memory-consolidation";
 import { DAY, NOW, mem } from "./helpers/factory";
 
 const noRecall = () => 0;
@@ -76,4 +76,27 @@ test("舊版誤設成惦記的很久以前的約定：只在讀取時當成心�
     assert.equal(wrong.metadata?.room, "hopes");
     assert.equal(wrong.metadata?.hopeState, "anchor");
     assert.equal("legacyPromiseRepair" in (wrong.metadata ?? {}), false);
+});
+
+test("之後真的盼著、隔很久才設成惦記的，不會被當成舊版誤設", () => {
+    const anchoredAt = LEGACY_ANCHOR_CUTOFF + 5 * DAY;
+    const future = mem({ category: "promise", createdAt: new Date(anchoredAt - 40 * DAY).toISOString(), meta: { room: "hopes", hopeState: "anchor", hopeAnchoredAt: new Date(anchoredAt).toISOString() } });
+    assert.equal(isMisanchoredLegacyPromise(future), false);
+    assert.equal(roomOf(future, anchoredAt + DAY), "hopes");
+    const marked = mem({ category: "promise", ageDays: 90, meta: { room: "hopes", hopeState: "anchor", hopeAnchoredAt: new Date(NOW - DAY).toISOString(), anchorV: ANCHOR_VERSION } });
+    assert.equal(isMisanchoredLegacyPromise(marked), false);
+    // 新設的惦記都會寫上版本標記
+    const hope = mem({ category: "promise", ageDays: 40, meta: { room: "hopes", hopeState: "active" } });
+    const anchored = planConsolidation([hope], {}, NOW).updates[0];
+    assert.equal(anchored.metadata?.anchorV, ANCHOR_VERSION);
+    assert.equal(isMisanchoredLegacyPromise(anchored), false);
+});
+
+test("背景整理：讀出來之後被刪或被改過的不寫", () => {
+    const a = mem({ content: "甲" });
+    const b = mem({ content: "乙" });
+    const c = mem({ content: "丙" });
+    const updates = [a, b, c].map(entry => ({ ...entry, metadata: { ...entry.metadata, dormant: true } }));
+    const current = [a, { ...b, content: "乙（改過）", updatedAt: new Date(NOW).toISOString() }];
+    assert.deepEqual(filterStaleUpdates(updates, [a, b, c], current).map(entry => entry.id), [a.id]);
 });

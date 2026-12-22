@@ -214,6 +214,8 @@ export type Temperament = {
     rumination?: number;
     /** 推斷的時間（ISO） */
     inferredAt?: string;
+    /** 最後一次在消化時問過的時間（ISO），模型沒給也記 */
+    attemptedAt?: string;
     /** 使用者手動設定的反芻傾向（0～1），優先於推斷 */
     manualRumination?: number;
 };
@@ -242,6 +244,7 @@ export function loadTemperament(characterId: string): Temperament {
         ...(isAssociationStyle(record.style) ? { style: record.style } : {}),
         ...(clampTendency(record.rumination) !== undefined ? { rumination: clampTendency(record.rumination) } : {}),
         ...(typeof record.inferredAt === "string" ? { inferredAt: record.inferredAt } : {}),
+        ...(typeof record.attemptedAt === "string" ? { attemptedAt: record.attemptedAt } : {}),
         ...(clampTendency(record.manualRumination) !== undefined ? { manualRumination: clampTendency(record.manualRumination) } : {}),
     };
 }
@@ -260,6 +263,11 @@ export function saveInferredTemperament(characterId: string, inferred: { style?:
         ...(rumination !== undefined ? { rumination } : {}),
         inferredAt: new Date(at).toISOString(),
     });
+}
+
+/** 記下這次消化問過個性（不論模型有沒有給）。 */
+export function saveTemperamentAttempt(characterId: string, at = Date.now()): void {
+    saveTemperament(characterId, { ...loadTemperament(characterId), attemptedAt: new Date(at).toISOString() });
 }
 
 /** 手動設定的聯想方式；沒設回傳 undefined。 */

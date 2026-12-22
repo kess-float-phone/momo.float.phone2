@@ -29,7 +29,7 @@ test("沒開心情評估也有基本情緒：最近 3 天記下的心情", () =>
     const emotion = recentEmotion(entries, NOW)!;
     assert.ok(emotion.v < -0.5);
     assert.equal(recentEmotion([mem({ ageDays: 10, meta: { mood: "happy" } })], NOW), undefined);
-    assert.deepEqual(baselinePoint(3), { v: 1, a: 0 });
+    assert.deepEqual(baselinePoint(3), { v: 0.75, a: 0, valenceOnly: true });
 });
 
 test("排序時心情接近的記憶往前", () => {
@@ -79,4 +79,14 @@ test("沒有對話的 App：最近幾件事各一路，時間標籤拿掉", () =
     assert.deepEqual(query.routes.map(route => route.text), ["小明: 想去海邊", "發了一張貓的照片"]);
     assert.ok(!query.userText.includes("12/01"));
     assert.equal(buildEventRecallQuery([]), null);
+});
+
+test("心情評估的基調：只比愉快程度，±3 讓同一邊心情的記憶明顯加分", () => {
+    const happy = mem({ meta: { mood: "happy" } });
+    const sad = mem({ meta: { mood: "sad" } });
+    assert.ok(primingMultiplier(happy, baselinePoint(3)) > 1.25);
+    assert.ok(primingMultiplier(sad, baselinePoint(-3)) > 1.25);
+    assert.equal(primingMultiplier(happy, baselinePoint(-3)), 1);
+    assert.equal(primingMultiplier(sad, baselinePoint(3)), 1);
+    assert.equal(primingMultiplier(happy, baselinePoint(0)), 1);
 });

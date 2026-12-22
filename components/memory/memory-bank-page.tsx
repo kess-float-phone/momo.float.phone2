@@ -28,7 +28,7 @@ import { loadNativeTimeline, type NativeTimelineEntry } from "@/lib/short-term-a
 import { runSummarizationPipeline } from "@/lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
 import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
-import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
+import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isMisanchoredLegacyPromise, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
 import { boxMemberIds, isBox } from "@/lib/memory-boxes";
 import { integrateBox } from "@/lib/memory-box-runner";
 import { ASSOCIATION_STYLES, loadAssociationStyle, loadManualAssociationStyle, loadTemperament, saveAssociationStyle, saveManualRumination, type AssociationStyle } from "@/lib/memory-links";
@@ -989,7 +989,7 @@ export function MemoryBankPage({
                                                 ? <span className="mem-origin-badge">{UNRESOLVED_STATE_LABEL[unresolvedStateOf(entry)]}</span>
                                                 : null)
                                             : null}
-                                        {roomOf(entry) === "hopes" || entry.metadata?.hopeState
+                                        {roomOf(entry) === "hopes" || (entry.metadata?.hopeState && !isMisanchoredLegacyPromise(entry))
                                             ? <span className="mem-origin-badge">{HOPE_STATE_LABEL[hopeStateOf(entry)]}</span>
                                             : null}
                                         {isDormant(entry) && <span className="mem-origin-badge">沉下去了</span>}

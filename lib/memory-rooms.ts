@@ -89,14 +89,20 @@ export function isInferredRoom(entry: MemoryEntry): boolean {
  * 舊版整理把很久以前的「約定」記憶一律設成「一直惦記」（room: hopes、hopeState: anchor 寫進了資料）。
  * 符合這些條件的：分類是約定、不是消化產生的、沒被搬過（沒有 roomFrom）、被設成惦記時已經放了超過 30 天。
  * 只在讀取時當成「心裡」、沒有盼著的狀態（顯示、想起、淡化、整理都照這樣算），存的資料不改。
+ * 只看這一版以前設的（hopeAnchoredAt 早於 LEGACY_ANCHOR_CUTOFF、沒有 anchorV）；之後新設的惦記都是真的盼著，不受影響。
  */
+export const LEGACY_ANCHOR_CUTOFF = Date.parse("2026-12-23T00:00:00+08:00");
+/** 新版設成惦記時寫的版本標記：有這個的一定是真的盼著 */
+export const ANCHOR_VERSION = 2;
+
 export function isMisanchoredLegacyPromise(entry: MemoryEntry): boolean {
     const meta = entry.metadata ?? {};
-    if (entry.category !== "promise" || meta.origin === "digest" || meta.roomFrom) return false;
+    if (entry.category !== "promise" || meta.origin === "digest" || meta.roomFrom || meta.anchorV !== undefined) return false;
     if (meta.room !== "hopes" || meta.hopeState !== "anchor") return false;
     const anchoredAt = Date.parse(String(meta.hopeAnchoredAt ?? ""));
     const created = Date.parse(entry.createdAt);
-    return Number.isFinite(anchoredAt) && Number.isFinite(created) && anchoredAt - created > LEGACY_PROMISE_HOPE_DAYS * DAY_MS;
+    return Number.isFinite(anchoredAt) && Number.isFinite(created) && anchoredAt < LEGACY_ANCHOR_CUTOFF
+        && anchoredAt - created > LEGACY_PROMISE_HOPE_DAYS * DAY_MS;
 }
 
 export function roomOf(entry: MemoryEntry, now: number = Date.now()): MemoryRoom {
@@ -216,7 +222,7 @@ export function moodValence(mood: MemoryMood | undefined): "positive" | "negativ
 // ── 情緒座標（情緒啟動用） ─────────────────────────────────
 
 /** 情緒放在一個平面上：v＝愉快程度（-1～1），a＝激動程度（-1 平靜～1 激動）。 */
-export type EmotionPoint = { v: number; a: number };
+export type EmotionPoint = { v: number; a: number; /** 只有愉快程度可比（心情基調） */ valenceOnly?: boolean };
 
 const MOOD_POINT: Record<MemoryMood, EmotionPoint> = {
     happy: { v: 0.7, a: 0.4 },
@@ -245,19 +251,22 @@ export function emotionDistance(a: EmotionPoint, b: EmotionPoint): number {
 export const PRIMING_MAX_BOOST = 1.3;
 export const PRIMING_RADIUS = 0.5;
 
-/** 記憶的心情跟角色現在的情緒越接近，分數乘越多（線性）；沒心情或角色情緒在正中間就不加。 */
+/**
+ * 記憶的心情跟角色現在的情緒越接近，分數乘越多（線性）；沒心情或角色情緒在正中間就不加。
+ * 情緒只有愉快程度（心情評估的基調，valenceOnly）時，只比愉快程度。
+ */
 export function primingMultiplier(entry: MemoryEntry, current: EmotionPoint | undefined): number {
     if (!current || (current.v === 0 && current.a === 0)) return 1;
     const point = moodPoint(moodOf(entry));
     if (!point) return 1;
-    const distance = emotionDistance(point, current);
+    const distance = current.valenceOnly ? Math.abs(point.v - current.v) : emotionDistance(point, current);
     if (distance >= PRIMING_RADIUS) return 1;
     return 1 + (PRIMING_MAX_BOOST - 1) * (1 - distance / PRIMING_RADIUS);
 }
 
-/** 心情評估的基調（-3～3）換成情緒座標：只有愉快程度，激動程度記 0。 */
+/** 心情評估的基調（-3～3）換成情緒座標：只有愉快程度（±3 對到 ±0.75，跟記憶心情同一個範圍），只比愉快程度。 */
 export function baselinePoint(baseline: number): EmotionPoint {
-    return { v: Math.max(-1, Math.min(1, baseline / 3)), a: 0 };
+    return { v: Math.max(-0.75, Math.min(0.75, baseline * 0.25)), a: 0, valenceOnly: true };
 }
 
 /** 沒開心情評估時的基本情緒：最近 3 天記下的事（最多 6 條，越新越重）的心情平均。 */

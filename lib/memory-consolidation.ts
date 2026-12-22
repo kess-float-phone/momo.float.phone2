@@ -8,7 +8,8 @@
 import type { MemoryEntry } from "./memory-types";
 import { loadMemoryConfig, loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
 import { loadRecallStats } from "./memory-dynamics";
-import { HOPE_ANCHOR_DAYS, RECENT_ROOM_CAP, applyRoomMove, hopeStateOf, isInferredRoom, planRoomConsolidation, roomOf } from "./memory-rooms";
+import { isMemoryBusy } from "./memory-busy";
+import { ANCHOR_VERSION, HOPE_ANCHOR_DAYS, RECENT_ROOM_CAP, applyRoomMove, hopeStateOf, isInferredRoom, planRoomConsolidation, roomOf } from "./memory-rooms";
 
 const DAY_MS = 86_400_000;
 
@@ -61,20 +62,45 @@ export function planConsolidation(
         const base = updates.get(entry.id) ?? entry;
         updates.set(entry.id, {
             ...base,
-            metadata: { ...(base.metadata ?? {}), room: "hopes", hopeState: "anchor", hopeAnchoredAt: iso },
+            metadata: { ...(base.metadata ?? {}), room: "hopes", hopeState: "anchor", hopeAnchoredAt: iso, anchorV: ANCHOR_VERSION },
         });
         anchored++;
     }
     return { updates: [...updates.values()], result: { moved: moves.length, dormant: dormant.length, anchored } };
 }
 
-/** 整理一個角色的房間。失敗不影響其他流程。 */
-export async function consolidateRooms(characterId: string, entries?: MemoryEntry[]): Promise<ConsolidationResult> {
+/** 比對用：記憶讀出來之後有沒有被改過（向量不比）。 */
+function snapshotOf(entry: MemoryEntry): string {
+    return JSON.stringify([entry.content, entry.importance, entry.category, entry.tags, entry.updatedAt, entry.metadata]);
+}
+
+/** 只留下讀出來之後沒被刪、沒被改過的更新（純函式）。 */
+export function filterStaleUpdates(updates: MemoryEntry[], loaded: MemoryEntry[], current: MemoryEntry[]): MemoryEntry[] {
+    const before = new Map(loaded.map(entry => [entry.id, snapshotOf(entry)]));
+    const now = new Map(current.map(entry => [entry.id, snapshotOf(entry)]));
+    return updates.filter(entry => {
+        const was = before.get(entry.id);
+        return was !== undefined && now.get(entry.id) === was;
+    });
+}
+
+/**
+ * 整理一個角色的房間。失敗不影響其他流程。
+ * background：背景排程呼叫時，寫入前再確認一次沒在總結或消化，並重讀一次記憶，
+ * 讀出來之後被刪掉或改過的就不寫，免得用舊資料蓋掉剛做的修改。
+ */
+export async function consolidateRooms(characterId: string, entries?: MemoryEntry[], options?: { background?: boolean }): Promise<ConsolidationResult> {
     const list = entries ?? await loadMemoryEntriesByType(characterId, "long_term");
-    const { updates, result } = planConsolidation(list, loadRecallStats(characterId), Date.now(), Math.min(RECENT_ROOM_CAP, loadMemoryConfig().maxLongTermEntries || RECENT_ROOM_CAP));
+    const planned = planConsolidation(list, loadRecallStats(characterId), Date.now(), Math.min(RECENT_ROOM_CAP, loadMemoryConfig().maxLongTermEntries || RECENT_ROOM_CAP));
+    let updates = planned.updates;
+    if (options?.background && updates.length > 0) {
+        if (isMemoryBusy(characterId)) return { moved: 0, dormant: 0, anchored: 0 };
+        updates = filterStaleUpdates(updates, list, await loadMemoryEntriesByType(characterId, "long_term"));
+        if (isMemoryBusy(characterId)) return { moved: 0, dormant: 0, anchored: 0 };
+    }
     const iso = new Date().toISOString();
     for (const entry of updates) {
         await saveMemoryEntry({ ...entry, updatedAt: entry.updatedAt ?? iso });
     }
-    return result;
+    return planned.result;
 }
