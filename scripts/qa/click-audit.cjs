@@ -10,7 +10,7 @@
 //   1. 準備種子頁：cp scripts/qa/seed-page.tsx app/qa-preview/page.tsx（跑完一定要刪掉 app/qa-preview）
 //   2. NEXT_PUBLIC_SELF_HOSTED_MODE=1 npx next dev -p 3418
 //   3. NODE_PATH=<有裝 playwright 的 node_modules> node scripts/qa/click-audit.cjs [appId ...]
-//      不給 appId 就跑全部。報告寫到 output/click-audit.json，終端機只印有問題的。
+//      不給 appId 就跑全部。只巡某個子頁：AUDIT_TRAIL="夏以晝預設"。報告寫到 output/click-audit.json，終端機只印有問題的。
 // 只用假 API（127.0.0.1:9 由腳本攔截回「好。」），不打真模型、不花錢。
 
 const { chromium } = require("playwright");
@@ -149,8 +149,18 @@ async function openApp(p, appId, trail) {
   await p.waitForTimeout(1200);
   await dismiss(p);
   for (const step of trail) {
-    const items = await listClickables(p);
-    const hit = items.find(it => it.text === step);
+    let items = await listClickables(p);
+    let hit = items.find(it => it.text === step);
+    // App 掛著沒卸載時會停在上次的子頁（例如現實世界的角色頁）：先按一次返回再找
+    if (!hit && trail.indexOf(step) === 0) {
+      await p.evaluate(() => {
+        const btn = [...document.querySelectorAll(".page-back-btn")].find(b => b.getBoundingClientRect().width > 0);
+        btn?.click();
+      });
+      await p.waitForTimeout(SETTLE_MS);
+      items = await listClickables(p);
+      hit = items.find(it => it.text === step);
+    }
     if (!hit) return false;
     await p.locator(`[data-audit-idx="${hit.idx}"]`).first().click({ timeout: 3000 }).catch(() => {});
     await p.waitForTimeout(SETTLE_MS);
@@ -206,6 +216,7 @@ async function auditPage(p, appId, trail, report) {
     const onPopup = (pop) => { chooser = true; pop.close().catch(() => {}); };
     p.once("popup", onPopup);
     const before = await fingerprint(p);
+    report.checked++;
     const errsBefore = report.errors.length;
     await loc.click({ timeout: 3000 }).catch(e => report.clickFail.push(`${where} › ${it.text}：${String(e.message).slice(0, 60)}`));
     // 先看一眼：轉一下就停的重新整理圈圈也算有反應
@@ -230,7 +241,7 @@ async function auditPage(p, appId, trail, report) {
 (async () => {
   const only = process.argv.slice(2);
   const apps = only.length ? only : APPS;
-  const report = { dead: [], offscreen: [], covered: [], clickFail: [], navFail: [], skipped: [], small: [], errors: [], errorAt: [] };
+  const report = { checked: 0, dead: [], offscreen: [], covered: [], clickFail: [], navFail: [], skipped: [], small: [], errors: [], errorAt: [] };
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: VIEW, isMobile: true, hasTouch: true, timezoneId: "Asia/Taipei" });
   // Next 開發模式左下角的角標正式站沒有，會擋住底部分頁列，先藏起來
@@ -251,6 +262,8 @@ async function auditPage(p, appId, trail, report) {
 
   for (const appId of apps) {
     const t0 = Date.now();
+    // AUDIT_TRAIL="夏以晝預設" 只巡某個子頁（多層用 › 分隔），例如現實世界的角色頁
+    if (process.env.AUDIT_TRAIL) { await auditPage(p, appId, process.env.AUDIT_TRAIL.split("›").map(x => x.trim()), report); continue; }
     const opened = await auditPage(p, appId, [], report);
     if (DEEP_APPS.has(appId)) {
       for (const sub of [...new Set(opened)]) await auditPage(p, appId, [sub], report);
@@ -270,6 +283,6 @@ async function auditPage(p, appId, trail, report) {
   show("進不去這頁", report.navFail);
   show("點了之後頁面報錯", report.errorAt);
   show("頁面錯誤", [...new Set(report.errors)]);
-  console.log(`\n略過 ${report.skipped.length} 個會改資料的按鈕；小於 44px ${report.small.length} 個（見 output/click-audit.json）`);
+  console.log(`\n點過 ${report.checked} 個；略過 ${report.skipped.length} 個會改資料的按鈕；小於 44px ${report.small.length} 個（見 output/click-audit.json）`);
   process.exit(report.dead.length || report.offscreen.length || report.covered.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

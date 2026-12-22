@@ -575,7 +575,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
                 <textarea value={entry.content} onChange={(event) => patchSettings({ customPromptEntries: normalized.customPromptEntries!.map((item) => item.id === entry.id ? { ...item, content: event.target.value } : item) })} placeholder="填寫這一條劇情專屬提示詞" />
               </div>
             ))}
-            {!normalized.customPromptEntries?.length ? <p className="story-settings-empty">暫無專屬條目，可按需要增加；它們隻影響目前角色的劇情。</p> : null}
+            {!normalized.customPromptEntries?.length ? <p className="story-settings-empty">暫無專屬條目，可按需要增加；它們只影響目前角色的劇情。</p> : null}
           </div>
           <div className="story-settings-subhead"><strong>操作已繫結大預設條目</strong><small>{props.boundPreset?.name || "未繫結大預設"}</small></div>
           {availablePrompts.length ? (
