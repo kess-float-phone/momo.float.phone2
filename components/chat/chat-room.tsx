@@ -3199,13 +3199,14 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         // #49: 語音條口語重生成——解析後立即並行啟動（不擋文字氣泡出版），
         // 出版到該條語音時再等它完成、把 label 換成說話心態的版本。
         // 只對 1:1 私聊生效；群聊走另一條生成路，不在此處理。
+        // 每則回覆最多重生成一次：每次重生成的輸入（同一份歷史、同一套提示詞）完全一樣，
+        // 多條語音各跑一次只是重複整輪扣費，還會讓幾條語音各自換成互不相干的整段回覆。
+        // 所以只有第一條語音換成口語版，其餘語音沿用回覆裡原本寫的文字。
         const voiceRegenTasks = new Map<number, Promise<string | null>>();
         if (!session.isGroup) {
-            for (let pi = 0; pi < filteredParts.length; pi += 1) {
-                const part = filteredParts[pi];
-                if (part.mediaType === "audio" && part.mediaData?.label?.trim()) {
-                    voiceRegenTasks.set(pi, regenerateVoiceMessageLabel(options));
-                }
+            const firstVoiceIndex = filteredParts.findIndex(part => part.mediaType === "audio" && part.mediaData?.label?.trim());
+            if (firstVoiceIndex >= 0) {
+                voiceRegenTasks.set(firstVoiceIndex, regenerateVoiceMessageLabel(options));
             }
         }
         for (let idx = 0; idx < filteredParts.length; idx += 1) {

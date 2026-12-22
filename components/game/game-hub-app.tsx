@@ -47,6 +47,7 @@ import { useAccount } from "@/lib/account-context";
 import { OnlineRoomConnection, onlineCloudApi } from "@/lib/online-room-client";
 import { submitContentReport } from "@/lib/moderation-client";
 import { buildGameRolePackage, callGameLLM } from "@/lib/game-engine";
+import { describeCallLimit, GAME_EVENT_LIMIT, GAME_EVENT_SUMMARY_MAX, GAME_LLM_LIMIT, gameEventLimiter, gameLlmLimiter, runWithCallLimit } from "@/lib/app-call-limiter";
 import { downloadFile } from "@/lib/download-utils";
 import {
   createDefaultGameDraft,
@@ -2114,14 +2115,17 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       const fallbackCharacterId = requestedCharacterId
         || assignments.flatMap(item => item.characterIds)[0]
         || undefined;
-      return await callGameLLM({ messages, characterId: fallbackCharacterId });
+      // 每個遊戲同時與單位時間內的模型請求都有上限，避免遊戲程式寫成迴圈時一直扣費。
+      return await runWithCallLimit(gameLlmLimiter, GAME_LLM_LIMIT, runtimeGame.localId, () => (
+        callGameLLM({ messages, characterId: fallbackCharacterId })
+      ));
     }
 
     if (action === "callGlobalLLM") {
       ensureAdvancedAccess();
       const record = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
       const messages = parseBridgeMessages(record.messages);
-      return await callGameLLM({ messages });
+      return await runWithCallLimit(gameLlmLimiter, GAME_LLM_LIMIT, runtimeGame.localId, () => callGameLLM({ messages }));
     }
 
     if (action === "recordGameEvent") {
@@ -2130,8 +2134,10 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         return { ok: true, recorded: 0, preview: true };
       }
       const record = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
-      const summary = typeof record.summary === "string" ? record.summary.trim() : "";
+      // 記憶摘要有長度上限；同一個 eventId 只記一次；每局有頻率上限，避免灌爆短期記憶。
+      const summary = typeof record.summary === "string" ? record.summary.trim().slice(0, GAME_EVENT_SUMMARY_MAX) : "";
       if (!summary) throw new Error("recordGameEvent 需要 summary。");
+      const eventId = typeof record.eventId === "string" ? record.eventId.trim().slice(0, 80) : "";
       const rawCharacterIds = Array.isArray(record.characterIds)
         ? record.characterIds
         : typeof record.characterId === "string"
@@ -2143,9 +2149,15 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       if (unknownIds.length > 0) throw new Error(`recordGameEvent 找不到角色：${unknownIds.join(", ")}`);
       const playerIdentity = resolveUserIdentity(undefined, "game");
       const playerName = playerIdentity?.name?.trim() || state.displayName || "玩家";
+      const existingEventIds = new Set((loadGameState().gameEvents ?? []).map(item => item.id));
+      const fresh = characterIds.filter(characterId => !eventId || !existingEventIds.has(`${eventId}:${characterId}`));
+      if (fresh.length === 0) return { ok: true, recorded: 0, duplicate: true };
+      const eventSlot = gameEventLimiter.tryAcquire(runtimeGame.localId);
+      if (!eventSlot.ok) throw new Error(describeCallLimit(eventSlot.reason, GAME_EVENT_LIMIT));
+      eventSlot.release();
       let nextState: GameState | null = null;
       let recorded = 0;
-      for (const characterId of characterIds) {
+      for (const characterId of fresh) {
         const character = characterById.get(characterId);
         if (!character) continue;
         const result = recordGameProjectionEvent({
@@ -2156,6 +2168,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           characterName: character.name,
           playerName,
           summary,
+          eventId: eventId ? `${eventId}:${characterId}` : undefined,
         });
         nextState = result.state;
         if (result.entry) {

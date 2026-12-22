@@ -77,6 +77,7 @@ import {
   WALLET_BALANCE_ACCOUNT_ID,
 } from "./wallet-storage";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { CUSTOM_APP_AI_LIMIT, CUSTOM_APP_MAX_TOKENS_CAP, customAppAiLimiter, runWithCallLimit } from "./app-call-limiter";
 import {
   appendBridgeOutbox,
   bridgeConnection,
@@ -1309,7 +1310,22 @@ export async function saveCustomAppMedia(record: Record<string, unknown>): Promi
   };
 }
 
-export async function runCustomAppAiChat(app: InstalledCustomApp, record: Record<string, unknown>): Promise<Record<string, unknown>> {
+// 自訂 App 的模型呼叫：每個 App 同時與單位時間內的次數都有上限（見 app-call-limiter）。
+function withCustomAppAiLimit<T>(app: InstalledCustomApp, task: () => Promise<T>): Promise<T> {
+  return runWithCallLimit(customAppAiLimiter, CUSTOM_APP_AI_LIMIT, app.id, task);
+}
+
+const clampCustomAppMaxTokens = (value: unknown): number | undefined => (
+  typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.min(Math.floor(value), CUSTOM_APP_MAX_TOKENS_CAP)
+    : undefined
+);
+
+export function runCustomAppAiChat(app: InstalledCustomApp, record: Record<string, unknown>): Promise<Record<string, unknown>> {
+  return withCustomAppAiLimit(app, () => runCustomAppAiChatUnlimited(app, record));
+}
+
+async function runCustomAppAiChatUnlimited(app: InstalledCustomApp, record: Record<string, unknown>): Promise<Record<string, unknown>> {
   const config = resolveCustomAppApiConfig(app, record);
   if (!config) throw new Error("未找到可用 API 配置。");
   const rawMessages = Array.isArray(record.messages) ? record.messages : [];
@@ -1330,7 +1346,7 @@ export async function runCustomAppAiChat(app: InstalledCustomApp, record: Record
   const result = await withOptionalCustomAppTimeout(timeoutMs, "ai.chat", signal => (
     simpleLLMCall(config, messages, {
       temperature: typeof record.temperature === "number" ? record.temperature : undefined,
-      max_tokens: typeof record.maxTokens === "number" ? record.maxTokens : typeof record.max_tokens === "number" ? record.max_tokens : undefined,
+      max_tokens: clampCustomAppMaxTokens(record.maxTokens) ?? clampCustomAppMaxTokens(record.max_tokens),
       signal,
     })
   ));
@@ -1338,7 +1354,11 @@ export async function runCustomAppAiChat(app: InstalledCustomApp, record: Record
   return { text: result.content ?? "", finishReason: result.finishReason, wasTruncated: result.wasTruncated };
 }
 
-export async function runCustomAppAiEmbed(app: InstalledCustomApp, record: Record<string, unknown>): Promise<Record<string, unknown>> {
+export function runCustomAppAiEmbed(app: InstalledCustomApp, record: Record<string, unknown>): Promise<Record<string, unknown>> {
+  return withCustomAppAiLimit(app, () => runCustomAppAiEmbedUnlimited(app, record));
+}
+
+async function runCustomAppAiEmbedUnlimited(app: InstalledCustomApp, record: Record<string, unknown>): Promise<Record<string, unknown>> {
   const text = cleanUnboundedText(record.text ?? record.input);
   if (!text) throw new Error("ai.embed 需要 text。");
   const config = cleanText(record.apiConfigId ?? record.configId, 160)
@@ -1367,7 +1387,11 @@ export async function runCustomAppAiClassify(app: InstalledCustomApp, record: Re
   return { label, raw };
 }
 
-export async function generateCustomAppImage(app: InstalledCustomApp, record: Record<string, unknown>): Promise<Record<string, unknown>> {
+export function generateCustomAppImage(app: InstalledCustomApp, record: Record<string, unknown>): Promise<Record<string, unknown>> {
+  return withCustomAppAiLimit(app, () => generateCustomAppImageUnlimited(app, record));
+}
+
+async function generateCustomAppImageUnlimited(app: InstalledCustomApp, record: Record<string, unknown>): Promise<Record<string, unknown>> {
   const description = cleanText(record.prompt ?? record.description, 4000);
   if (!description) throw new Error("ai.generateImage 需要 prompt。");
   const characterId = cleanText(record.characterId, 160) || undefined;
@@ -1872,7 +1896,8 @@ export async function requestCustomAppReply(app: InstalledCustomApp, record: Rec
       sessionId: session.id,
       role: "user",
       content: `[${app.name}] ${context}`,
-      origin: normalizeCustomAppMessageOrigin(record.origin),
+      // 沒指定時標成 App 寫的訊息，避免它再觸發背景 App 的 chat.message.created。
+      origin: normalizeCustomAppMessageOrigin(record.origin) ?? "custom_app",
       status: "sent",
     });
     if (typeof window !== "undefined") {
@@ -1900,7 +1925,15 @@ export async function requestCustomAppReply(app: InstalledCustomApp, record: Rec
   return { sessionId: session.id, messageIds: [], text: "", requested: true, handled: detail.handled };
 }
 
-export async function generateCustomAppText(app: InstalledCustomApp, record: Record<string, unknown>): Promise<{
+export function generateCustomAppText(app: InstalledCustomApp, record: Record<string, unknown>): Promise<{
+  text: string;
+  appendMessages: Record<string, unknown>[];
+  messages: Record<string, unknown>[];
+}> {
+  return withCustomAppAiLimit(app, () => generateCustomAppTextUnlimited(app, record));
+}
+
+async function generateCustomAppTextUnlimited(app: InstalledCustomApp, record: Record<string, unknown>): Promise<{
   text: string;
   appendMessages: Record<string, unknown>[];
   messages: Record<string, unknown>[];
@@ -2028,7 +2061,15 @@ export function isCustomAppGroupGenerateRecord(record: Record<string, unknown>):
 // 角色的 <member> 人設塊、使用者身份、記憶等通用條目),內容條目只按 APP 自己的
 // appTags 命中(不塞 "text"/"offline" 等宿主內建場景 tag,APP 拿不到內建 APP
 // 的格式條目),單次補全返回原始文本,輸出格式由 APP 的預設條目約定、APP 自行解析。
-export async function generateCustomAppGroupText(app: InstalledCustomApp, record: Record<string, unknown>): Promise<{
+export function generateCustomAppGroupText(app: InstalledCustomApp, record: Record<string, unknown>): Promise<{
+  text: string;
+  appendMessages: Record<string, unknown>[];
+  messages: Record<string, unknown>[];
+}> {
+  return withCustomAppAiLimit(app, () => generateCustomAppGroupTextUnlimited(app, record));
+}
+
+async function generateCustomAppGroupTextUnlimited(app: InstalledCustomApp, record: Record<string, unknown>): Promise<{
   text: string;
   appendMessages: Record<string, unknown>[];
   messages: Record<string, unknown>[];
@@ -2422,7 +2463,18 @@ function customAppHostActionNeedsSettingsStorage(actionType: string): boolean {
     || actionType === "world.activate";
 }
 
-export async function runDueCustomAppTasks(onNotice?: HostNotice): Promise<number> {
+// 掛載、focus 與 30 秒輪詢可能同時呼叫；同一時間只跑一輪，其他呼叫共用結果，避免到期任務跑兩次。
+let dueCustomAppTasksRun: Promise<number> | null = null;
+
+export function runDueCustomAppTasks(onNotice?: HostNotice): Promise<number> {
+  if (dueCustomAppTasksRun) return dueCustomAppTasksRun;
+  dueCustomAppTasksRun = runDueCustomAppTasksOnce(onNotice).finally(() => {
+    dueCustomAppTasksRun = null;
+  });
+  return dueCustomAppTasksRun;
+}
+
+async function runDueCustomAppTasksOnce(onNotice?: HostNotice): Promise<number> {
   await hydrateKvDb();
   const now = Date.now();
   const apps = new Map(loadInstalledCustomApps().map(app => [app.id, app]));
@@ -2432,6 +2484,10 @@ export async function runDueCustomAppTasks(onNotice?: HostNotice): Promise<numbe
 
   let executed = 0;
   for (const task of due) {
+    // 執行前重讀一次：別處（例如另一個分頁）可能已經處理過這筆。
+    tasks = loadCustomAppTasks();
+    const current = tasks.find(item => item.id === task.id && item.appId === task.appId);
+    if (!current || current.status !== "pending") continue;
     const app = apps.get(task.appId);
     const startedAt = new Date().toISOString();
     tasks = tasks.map(item => item.id === task.id && item.appId === task.appId
