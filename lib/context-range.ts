@@ -60,6 +60,7 @@ export function limitLiveByHistoryCount<T extends { kind: string }>(
 /**
  * 一次性遷移（讀取時套用，做過就記旗標）：
  * - 短期預算沒設定或還是舊預設 100,000 → 換成新預設；改過的數字原樣保留。
+ *   之前選「整理過的也全部送」的人不動預算（他們要的就是送得多）。
  * - 之前關掉「整理過的聊天不再整段送」的人（要全部原文）→ 自訂範圍給最大值，維持原本的量；
  *   已經有自訂則數的不動。
  * 回傳 null 表示不用改。
@@ -67,10 +68,13 @@ export function limitLiveByHistoryCount<T extends { kind: string }>(
 export function migrateContextRange(stored: Partial<MemoryConfig>): Partial<MemoryConfig> | null {
     if (stored.contextRangeMigrated === true) return null;
     const patch: Partial<MemoryConfig> = { contextRangeMigrated: true };
-    if (stored.shortTermTokenBudget === undefined || stored.shortTermTokenBudget === LEGACY_SHORT_TERM_TOKEN_BUDGET) {
+    const sendsAllRaw = stored.skipSummarizedRaw === false;
+    if (!sendsAllRaw && (stored.shortTermTokenBudget === undefined || stored.shortTermTokenBudget === LEGACY_SHORT_TERM_TOKEN_BUDGET)) {
         patch.shortTermTokenBudget = DEFAULT_SHORT_TERM_TOKEN_BUDGET;
     }
-    if (stored.skipSummarizedRaw === false && stored.contextMessageLimit === undefined) {
+    // 沒存過預算的話合併時會拿到新預設 24k，這裡寫回舊預設，維持原本的量
+    if (sendsAllRaw && stored.shortTermTokenBudget === undefined) patch.shortTermTokenBudget = LEGACY_SHORT_TERM_TOKEN_BUDGET;
+    if (sendsAllRaw && stored.contextMessageLimit === undefined) {
         patch.contextMessageLimit = MAX_CONTEXT_MESSAGE_LIMIT;
     }
     return patch;

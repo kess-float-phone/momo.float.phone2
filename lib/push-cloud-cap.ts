@@ -1,6 +1,7 @@
-// 雲端代發（App 關著時由自己的 Supabase 產生主動訊息）每天最多呼叫模型幾次。
+// 雲端主動訊息（App 關著時由自己的 Supabase 的 push-generate 產生）每天最多呼叫模型幾次。
 // 上限跟著每張離線任務的快照一起送上去，由 push-generate 在呼叫模型前照它擋；
-// 失敗的呼叫也算次數，所以 API 壞掉時不會無限重試。到上限當天就停，隔天自動恢復。
+// 失敗的呼叫也算次數，所以 API 壞掉時不會無限重試。到上限當天就停，隔天計數歸零；
+// 冷場連發停下後，要等 App 再打開重掛才會接上。只算 push-generate，現實橋、螢幕聊天、微信助手另計。
 // 不用新增資料表或欄位：次數記在 push_outbox 已消費的帳目列，舊版函式不認得這欄就照舊。
 
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
@@ -48,7 +49,7 @@ export function localDayStartIso(nowMs: number, tzOffsetMin: number): string {
     return new Date(Math.floor((nowMs + offsetMs) / dayMs) * dayMs - offsetMs).toISOString();
 }
 
-/** 雲端回報「今天到上限了」（一天只回報一次）。 */
+/** 記下雲端「今天到上限了」的提示。 */
 export function recordCloudCapReached(day: string, cap: number): void {
     kvSet(REACHED_KEY, JSON.stringify({ day, cap }));
 }
@@ -63,4 +64,21 @@ export function loadCloudCapReachedToday(now = new Date()): number | null {
     } catch {
         return null;
     }
+}
+
+/**
+ * 向自己的 Supabase 閘道問最近一次「到上限」提示（status 動作附帶 cloudCap）。
+ * 提示列在雲端建立時就標成已消費，不經 outbox；舊閘道沒有這欄就當沒到。
+ */
+export async function refreshCloudCapReached(): Promise<number | null> {
+    try {
+        const { isPersonalPushCloudActive, personalPushFetch } = await import("./personal-push-cloud");
+        if (!isPersonalPushCloudActive()) return loadCloudCapReachedToday();
+        const response = await personalPushFetch("status");
+        if (response.ok) {
+            const data = await response.json().catch(() => ({})) as { cloudCap?: { day?: unknown; cap?: unknown } | null };
+            if (data.cloudCap && typeof data.cloudCap.day === "string") recordCloudCapReached(data.cloudCap.day, Number(data.cloudCap.cap) || 0);
+        }
+    } catch { /* 查不到就照本機記錄 */ }
+    return loadCloudCapReachedToday();
 }

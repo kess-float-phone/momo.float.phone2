@@ -891,7 +891,7 @@ Deno.serve(async (req: Request) => {
                       ...(canSendImage && continuation.imageMarker ? { imageMarker: continuation.imageMarker } : {}),
                       style: "text",
                     },
-                    notify: { title: rule.chat?.characterName || "小手机", url: "/" },
+                    notify: { title: rule.chat?.characterName || "小手機", url: "/" },
                     merge: {
                       sessionId: rule.chat?.sessionId ?? null,
                       regexes: (snapshot?.reply as { regexes?: unknown } | undefined)?.regexes ?? [],
@@ -1014,7 +1014,7 @@ Deno.serve(async (req: Request) => {
           if (parts.length === 0) parts = ["傳來一則訊息"];
           for (let index = 0; index < parts.length; index += 1) {
             if (index > 0) await sleep(800);
-            await sendPush(rule.chat.characterName || "小手机", parts[index], `bridge-${item.id}-${rule.id}-${index}`);
+            await sendPush(rule.chat.characterName || "小手機", parts[index], `bridge-${item.id}-${rule.id}-${index}`);
           }
         }
 

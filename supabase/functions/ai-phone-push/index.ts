@@ -577,7 +577,16 @@ Deno.serve(async (request: Request) => {
       const rows = await readJson<Array<{ endpoint: string }>>(await rest(
         `push_subscriptions?user_id=eq.${OWNER_ID}&select=endpoint&limit=1`,
       ));
-      return json({ ok: true, subscribed: rows.length > 0 });
+      // 雲端主動訊息最近一次到每日上限的提示（push-generate 寫的，建立時就標成已消費）
+      let cloudCap: { day: string; cap: number } | null = null;
+      try {
+        const capRows = await readJson<Array<{ meta?: { cap?: number; day?: string } | null }>>(await rest(
+          `push_outbox?user_id=eq.${OWNER_ID}&meta->>kind=eq.push_generate_cap&select=meta&order=created_at.desc&limit=1`,
+        ));
+        const capMeta = capRows[0]?.meta;
+        if (capMeta && typeof capMeta.day === "string") cloudCap = { day: capMeta.day, cap: Number(capMeta.cap) || 0 };
+      } catch { /* 查不到就當沒有，不影響訂閱狀態 */ }
+      return json({ ok: true, subscribed: rows.length > 0, cloudCap });
     }
 
     if (action === "subscribe") {

@@ -572,6 +572,24 @@ function localDayStartIso(nowMs: number, tzOffsetMin: number): string {
   return new Date(Math.floor((nowMs + offsetMs) / dayMs) * dayMs - offsetMs).toISOString();
 }
 
+/**
+ * 拿掉 Anthropic 提示快取標記（cache_control）。雲端是幾分鐘到幾小時後才重送，
+ * 快取早就過期，留著只會多付寫入快取的費用；冷場連發的下一發也從這份複製。
+ * system 陣列只剩純文字時併回字串。與 lib/llm-provider-adapter.ts stripPromptCacheControl 同一做法。
+ */
+function stripPromptCacheControl(value: unknown): void {
+  if (Array.isArray(value)) { value.forEach(stripPromptCacheControl); return; }
+  if (!value || typeof value !== "object") return;
+  const record = value as Record<string, unknown>;
+  delete record.cache_control;
+  for (const key of Object.keys(record)) stripPromptCacheControl(record[key]);
+  const system = record.system;
+  if (Array.isArray(system) && system.length > 0 && system.every(part => part && typeof part === "object"
+    && (part as { type?: unknown }).type === "text" && Object.keys(part).length === 2)) {
+    record.system = system.map(part => String((part as { text?: unknown }).text ?? "")).join("\n\n");
+  }
+}
+
 function localDayKey(nowMs: number, tzOffsetMin: number): string {
   return new Date(nowMs + tzOffsetMin * 60_000).toISOString().slice(0, 10);
 }
@@ -628,6 +646,8 @@ Deno.serve(async (req: Request) => {
       return;
     }
     const payload = JSON.parse(await decryptPayload(job.payload, payloadKey)) as JobPayload;
+    stripPromptCacheControl(payload.request?.body);
+    stripPromptCacheControl(payload.shortcutContinuation);
     let shortcutStoragePath = "";
 
     if (job.kind === "shortcut_resume" && payload.shortcut) {
@@ -705,18 +725,21 @@ Deno.serve(async (req: Request) => {
     }
 
     // 硬閘：每個帳號每天最多呼叫模型幾次（預設 200，設定 → 離線推送可調）。成功、失敗都算，
-    // API 壞掉時不會無限重試；到上限當天就停（冷場連發也不再排下一發），隔天（當地日期）自動恢復。
+    // API 壞掉時不會無限重試。到上限就停：這一發不生成，冷場連發也不再排下一發——
+    // 連發要等使用者再打開 App、客戶端重掛時才會接上；隔天（當地日期）計數歸零。
     const dailyCap = resolveDailyModelCallCap(payload.limits);
     const tzOffsetMin = resolveTzOffsetMin(payload.limits);
     const nowMs = Date.now();
     const dayStart = localDayStartIso(nowMs, tzOffsetMin);
     const userFilter = `user_id=eq.${encodeURIComponent(job.user_id)}`;
+    // 只問「今天第 cap 筆帳目存不存在」：PostgREST 一次最多回 1000 列，直接數列數會讓 1000 以上的上限失效
     const capResponse = await rest(
-      `push_outbox?${userFilter}&created_at=gte.${encodeURIComponent(dayStart)}&meta->>kind=eq.${MODEL_CALL_LEDGER_KIND}&select=id&limit=${dailyCap + 1}`,
+      `push_outbox?${userFilter}&created_at=gte.${encodeURIComponent(dayStart)}&meta->>kind=eq.${MODEL_CALL_LEDGER_KIND}`
+      + `&select=id&order=created_at.asc&offset=${dailyCap - 1}&limit=1`,
     );
-    const todayCalls = capResponse.ok ? await capResponse.json() as unknown[] : [];
-    if (todayCalls.length >= dailyCap) {
-      // 一天只回報一次：客戶端收到後在設定頁和現實橋動態標示「今天已到上限」，不在聊天裡洗錯誤
+    const capRows = capResponse.ok ? await capResponse.json() as unknown[] : [];
+    if (capRows.length > 0) {
+      // 一天只記一則提示：設定頁顯示「今天已達上限」，不在聊天裡洗錯誤
       const noticeResponse = await rest(
         `push_outbox?${userFilter}&created_at=gte.${encodeURIComponent(dayStart)}&meta->>kind=eq.${MODEL_CALL_CAP_NOTICE_KIND}&select=id&limit=1`,
       );
@@ -730,8 +753,11 @@ Deno.serve(async (req: Request) => {
             job_id: job.id,
             session_id: null,
             trigger_key: null,
-            raw_text: `今天的雲端代發已達上限（${dailyCap} 次），明天自動恢復。`,
+            raw_text: `今天的雲端主動訊息已達上限（${dailyCap} 次），明天自動恢復。`,
             meta: { kind: MODEL_CALL_CAP_NOTICE_KIND, cap: dailyCap, day: localDayKey(nowMs, tzOffsetMin) },
+            // 建立時就標成已消費：舊版 App 不認得這種列，留在待處理會一直卡著；
+            // 新版 App 從閘道 status 讀最近一則提示，顯示在設定頁
+            consumed_at: new Date(nowMs).toISOString(),
           }]),
         }).then(response => response.text()).catch(() => undefined);
       }
@@ -1065,6 +1091,7 @@ Deno.serve(async (req: Request) => {
                 const expiresIn = Math.max(30, Math.min(900, Number(action.expiresInSeconds) || 120));
                 const contPayload = {
                   request: contRequest,
+                  ...(payload.limits ? { limits: payload.limits } : {}),
                   shortcut: {
                     commandId,
                     actionName: String(action.name ?? "快捷动作"),

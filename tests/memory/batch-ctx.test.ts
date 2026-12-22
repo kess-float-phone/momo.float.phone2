@@ -28,7 +28,7 @@ import {
 import { loadMemoryConfig } from "../../lib/memory-storage";
 import { kvSet } from "../../lib/kv-db";
 import { markPromptCacheBoundary, type LLMMessage } from "../../lib/llm-prompt-assembler";
-import { buildProviderRequest, toLlmRequestMessages } from "../../lib/llm-provider-adapter";
+import { buildProviderRequest, stripPromptCacheControl, toLlmRequestMessages } from "../../lib/llm-provider-adapter";
 import {
     backgroundRetryDelayMs,
     BACKGROUND_RETRY_MAX_ATTEMPTS,
@@ -69,6 +69,18 @@ test("雲端上限：到上限的記號只算今天", () => {
 test("push-generate：照帳目列擋上限、失敗也記帳，舊的 50 次產出上限已拿掉", () => {
     const src = readFileSync(new URL("../../supabase/functions/push-generate/index.ts", import.meta.url), "utf8");
     assert.ok(!src.includes("DAILY_GENERATION_CAP"));
+    // 上限超過 1000 也擋得住：問第 cap 筆存不存在，不靠 PostgREST 回傳的列數
+    assert.ok(src.includes("&offset=${dailyCap - 1}&limit=1"));
+    // 提示列建立時就標成已消費（舊版 App 不會卡著一列待處理）
+    const noticeAt = src.indexOf("meta: { kind: MODEL_CALL_CAP_NOTICE_KIND");
+    assert.ok(noticeAt > 0 && src.slice(noticeAt, noticeAt + 400).includes("consumed_at"));
+    // 快捷動作第二輪帶上限；雲端重送前拿掉快取標記
+    assert.ok(src.includes("...(payload.limits ? { limits: payload.limits } : {})"));
+    assert.ok(src.includes("stripPromptCacheControl(payload.request?.body)"));
+    const gateway = readFileSync(new URL("../../supabase/functions/ai-phone-push/index.ts", import.meta.url), "utf8");
+    assert.ok(gateway.includes("meta->>kind=eq.push_generate_cap") && gateway.includes("cloudCap"));
+    const shortcut = readFileSync(new URL("../../lib/shortcut-continuation-client.ts", import.meta.url), "utf8");
+    assert.ok(shortcut.includes("limits: cloudGenerationLimits()") && shortcut.includes("stripPromptCacheControl(params.request.body)"));
     assert.ok(src.includes('MODEL_CALL_LEDGER_KIND = "push_generate_call"'));
     assert.ok(src.includes('MODEL_CALL_CAP_NOTICE_KIND = "push_generate_cap"'));
     assert.ok(src.includes("DEFAULT_DAILY_MODEL_CALL_CAP = 200"));
@@ -148,7 +160,9 @@ test("遷移：預算還是舊預設 100000 才換 24000，自訂的原樣保留
     assert.deepEqual(migrateContextRange({ shortTermTokenBudget: 100000 }), { contextRangeMigrated: true, shortTermTokenBudget: DEFAULT_SHORT_TERM_TOKEN_BUDGET });
     assert.deepEqual(migrateContextRange({ shortTermTokenBudget: 60000 }), { contextRangeMigrated: true });
     assert.deepEqual(migrateContextRange({ skipSummarizedRaw: false, shortTermTokenBudget: 80000 }), { contextRangeMigrated: true, contextMessageLimit: MAX_CONTEXT_MESSAGE_LIMIT });
-    assert.deepEqual(migrateContextRange({ skipSummarizedRaw: false, contextMessageLimit: 120, shortTermTokenBudget: 100000 }), { contextRangeMigrated: true, shortTermTokenBudget: DEFAULT_SHORT_TERM_TOKEN_BUDGET });
+    // 選了「整理過的也全部送」的人：預算不動（還是舊預設也不縮），沒存過的寫回舊預設
+    assert.deepEqual(migrateContextRange({ skipSummarizedRaw: false, contextMessageLimit: 120, shortTermTokenBudget: 100000 }), { contextRangeMigrated: true });
+    assert.deepEqual(migrateContextRange({ skipSummarizedRaw: false }), { contextRangeMigrated: true, shortTermTokenBudget: 100000, contextMessageLimit: MAX_CONTEXT_MESSAGE_LIMIT });
     assert.equal(migrateContextRange({ contextRangeMigrated: true, shortTermTokenBudget: 100000 }), null);
 });
 
@@ -212,6 +226,22 @@ test("快取斷點：Anthropic 原生在 system 尾與最後一則紀錄設 cach
     assert.equal(typeof plain.body.system, "string");
 });
 
+test("雲端快照：拿掉 cache_control，system 併回字串；沒有標記就原樣回傳", () => {
+    const msgs = samplePayload();
+    markPromptCacheBoundary(msgs);
+    const req = buildProviderRequest({ ...api("a"), provider: "Anthropic", defaultModel: "claude-sonnet-4-6" }, null, toLlmRequestMessages(msgs));
+    const stripped = stripPromptCacheControl(req.body);
+    assert.ok(!JSON.stringify(stripped).includes("cache_control"));
+    assert.equal(typeof stripped.system, "string");
+    assert.ok(JSON.stringify(req.body).includes("cache_control"), "不改原本的請求（互動聊天照樣用快取）");
+    const plain = { model: "x", messages: [{ role: "user", content: "cache_control" }] };
+    assert.equal(stripPromptCacheControl(plain), plain);
+    for (const file of ["../../lib/push-bailout-client.ts", "../../lib/push-bridge-sync.ts"]) {
+        const src = readFileSync(new URL(file, import.meta.url), "utf8");
+        assert.ok(!/body: (req|request|params\.request|input\.request)\.body,/.test(src), file);
+    }
+});
+
 // ── 冷場重連／經期關心的退避 ─────────────────────────
 
 test("背景重試：1、2、4… 分鐘退避，最多 1 小時；只提示一次；試滿就停；成功清掉", () => {
@@ -233,6 +263,13 @@ test("背景重試：1、2、4… 分鐘退避，最多 1 小時；只提示一�
     }
     assert.equal(notices, 1);
     assert.equal(isBackgroundRetryBlocked(key, now + 10 * 3_600_000), true);
+    // 隔天次數歸零：等完上一輪間隔就再試
+    const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1); tomorrow.setHours(12, 0, 0, 0);
+    assert.equal(isBackgroundRetryBlocked(key, tomorrow.getTime()), false);
+    const again = recordBackgroundFailure(key, tomorrow.getTime());
+    assert.equal(again.gaveUp, false);
+    assert.equal(again.retryInMs, 60_000);
+    assert.equal(again.notify, false, "同一件事不重複提示");
     recordBackgroundSuccess(key, now);
     assert.equal(isBackgroundRetryBlocked(key, now), false);
 });

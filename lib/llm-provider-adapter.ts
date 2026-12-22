@@ -399,6 +399,31 @@ function debugPartsFromGeminiSystemInstruction(value: unknown): string {
     return debugTextFromUnknownContent(item.parts);
 }
 
+/**
+ * 拿掉 Anthropic 提示快取標記（cache_control），回傳副本。給雲端稍後才重送的快照用：
+ * 快取只活幾分鐘，晚幾小時重送只會多付一次寫入快取的費用。system 陣列只剩純文字時併回字串。
+ */
+export function stripPromptCacheControl(body: Record<string, unknown>): Record<string, unknown> {
+    const has = (value: unknown): boolean => Array.isArray(value) ? value.some(has)
+        : Boolean(value && typeof value === "object" && ("cache_control" in value || Object.values(value).some(has)));
+    if (!has(body)) return body;
+    const copy = JSON.parse(JSON.stringify(body)) as Record<string, unknown>;
+    const strip = (value: unknown): void => {
+        if (Array.isArray(value)) { value.forEach(strip); return; }
+        if (!value || typeof value !== "object") return;
+        const record = value as Record<string, unknown>;
+        delete record.cache_control;
+        for (const key of Object.keys(record)) strip(record[key]);
+    };
+    strip(copy);
+    const system = copy.system;
+    if (Array.isArray(system) && system.every(part => part && typeof part === "object"
+        && (part as { type?: unknown }).type === "text" && Object.keys(part).length === 2)) {
+        copy.system = system.map(part => String((part as { text?: unknown }).text ?? "")).join("\n\n");
+    }
+    return copy;
+}
+
 export function debugMessagesFromRequest(request: LlmRequestPayload): LlmDebugMessage[] {
     const body = request.body;
     if (request.providerKind === "anthropic") {

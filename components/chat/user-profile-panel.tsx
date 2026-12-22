@@ -19,7 +19,7 @@ import type { FollowUpConfig } from "@/lib/settings-storage";
 import { PageShell } from "@/components/ui/page-shell";
 import { CHAT_APP_CSS_EXAMPLE } from "@/lib/css-examples";
 import { Toggle } from "@/components/ui/form";
-import { loadCloudCapReachedToday, loadCloudDailyCap, MAX_CLOUD_DAILY_CAP, MIN_CLOUD_DAILY_CAP, saveCloudDailyCap } from "@/lib/push-cloud-cap";
+import { loadCloudCapReachedToday, loadCloudDailyCap, refreshCloudCapReached, MAX_CLOUD_DAILY_CAP, MIN_CLOUD_DAILY_CAP, saveCloudDailyCap } from "@/lib/push-cloud-cap";
 import { StickerManager } from "./sticker-manager";
 import { ChatPluginManager } from "./chat-plugin-manager";
 import { ChatPluginPageBoundary } from "./chat-plugin-page-boundary";
@@ -1215,7 +1215,7 @@ export function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
     const [pushScheduleBusy, setPushScheduleBusy] = useState(false);
     const [pushScheduleHint, setPushScheduleHint] = useState("");
     const [cloudDailyCap, setCloudDailyCap] = useState(() => loadCloudDailyCap());
-    const [cloudCapReached] = useState(() => loadCloudCapReachedToday());
+    const [cloudCapReached, setCloudCapReached] = useState(() => loadCloudCapReachedToday());
 
     const handleTogglePushCloudSchedule = async (enabled: boolean) => {
         if (pushScheduleBusy) return;
@@ -1255,6 +1255,7 @@ export function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
     useEffect(() => {
         setIsShellApp(isShellEnvironment());
         setPersonalCloudActive(isPersonalPushCloudActive());
+        if (isPersonalPushCloudActive()) void refreshCloudCapReached().then(setCloudCapReached);
         void getOfflinePushState().then(setOfflinePushState);
         refreshTimedSchedules();
     }, []);
@@ -1437,7 +1438,7 @@ export function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                     <div className="mem-range-item" data-testid="cloud-daily-cap">
                                         <div className="flex items-center gap-3">
                                             <div className="flex-1 flex flex-col">
-                                                <span className="menu-label">每天最多代發幾次</span>
+                                                <span className="menu-label">雲端主動訊息每天最多生成幾次</span>
                                                 <span className="menu-desc !mt-0">
                                                     {cloudCapReached !== null
                                                         ? `今天已達上限（${cloudCapReached} 次），明天自動恢復`
@@ -1453,7 +1454,7 @@ export function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                             max={MAX_CLOUD_DAILY_CAP}
                                             step={10}
                                             value={cloudDailyCap}
-                                            aria-label="每天最多代發幾次"
+                                            aria-label="雲端主動訊息每天最多生成幾次"
                                             onChange={e => setCloudDailyCap(saveCloudDailyCap(Number(e.target.value)))}
                                         />
                                         <div className="mem-range-ends">

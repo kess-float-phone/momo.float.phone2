@@ -12,7 +12,6 @@ import { hasAccountPushSubscription } from "./push-client";
 import { isPersonalPushCloudActive, loadPersonalPushCloudState, personalPushFetch } from "./personal-push-cloud";
 import { removeTimedWakeSchedule } from "./timed-wake-storage";
 import { appendBridgeFeed } from "./reality-bridge/storage";
-import { recordCloudCapReached } from "./push-cloud-cap";
 import { loadScreenChatSettings, saveScreenChatAck } from "./reality-bridge/storage";
 
 type OutboxEntry = {
@@ -166,24 +165,6 @@ async function consumeServerOutboxPass(options?: { silent?: boolean; force?: boo
                     // 都沒發生，寫進現實橋動態讓使用者查得到原因。這是一條獨立的
                     // outbox 行（雲端在投遞之後才寫），不是角色訊息——消費掉即可，
                     // 絕不能走下面的建訊息流程，否則聊天裡會憑空多出一條。
-                    // 雲端代發今天到上限（一天只會來一則）：記下來給設定頁顯示，動態留一筆，不進聊天
-                    if ((meta as { kind?: string }).kind === "push_generate_cap") {
-                        const capMeta = meta as { cap?: number; day?: string };
-                        try {
-                            if (typeof capMeta.day === "string") recordCloudCapReached(capMeta.day, Number(capMeta.cap) || 0);
-                            appendBridgeFeed({
-                                id: `cloud_cap_${entry.id}`,
-                                type: "雲端代發",
-                                payload: entry.raw_text,
-                                rules: [],
-                                actions: [],
-                                error: entry.raw_text,
-                                receivedAt: new Date().toISOString(),
-                            });
-                        } catch { /* 記錄失敗不影響其餘條目消費 */ }
-                        consumedIds.push(entry.id);
-                        continue;
-                    }
                     if ((meta as { kind?: string }).kind === "shortcut_delivery_error") {
                         const detail = typeof meta.shortcutDeliveryError === "string"
                             ? meta.shortcutDeliveryError
