@@ -53,7 +53,7 @@ function formatPhotoDirectiveForPrompt(msg: ChatMessage): string {
 
 export type NativeTimelineEntry = {
     id: string;
-    sourceApp: "chat" | "moments" | "story" | "vn" | "map" | "game" | "diary" | "xiaohongshu" | "interview_magazine" | "cocreate" | "checkphone" | "custom_app" | "threads" | "music" | "dwelling";
+    sourceApp: "chat" | "moments" | "story" | "vn" | "map" | "game" | "diary" | "xiaohongshu" | "interview_magazine" | "cocreate" | "checkphone" | "custom_app" | "threads" | "music" | "dwelling" | "hotnews";
     sourceDetail?: "direct" | "group" | "system" | "story" | "chat_offline" | "game" | "diary_entry" | "notewall" | "xiaohongshu" | "black_market_theater" | "interview_issue" | "interview_shared_issue" | "cocreate_project" | "checkphone" | "custom_app_event"; // chat sub-type: 1:1 vs group chat vs system note
     authorType?: "user" | "character" | "npc"; // who authored this entry
     postAuthorType?: "user" | "character"; // for moments: who owns the parent post
@@ -1052,6 +1052,7 @@ export function prepareShortTermContext(
             threads: isShortTermSourceAllowed(allowedRules, "threads"),
             music: isShortTermSourceAllowed(allowedRules, "music"),
             dwelling: isShortTermSourceAllowed(allowedRules, "dwelling"),
+            hotnews: isShortTermSourceAllowed(allowedRules, "hotnews"),
         },
     });
 
@@ -1151,7 +1152,7 @@ export function prepareShortTermContext(
     // 跨 App 時間軸（脆／音樂／棲所）：合為同一區塊，內容照時間序、各行帶來源標籤
     // 一起聽紀錄歸在私聊（總結用），但聊天本身會略過私聊條目，所以放在跨 App 區塊顯示，下方私聊區塊排除它避免重複。
     const isListenTogether = (e: NativeTimelineEntry) => e.id.startsWith("listen_together_");
-    const crossAppEntries = timeline.filter(e => e.sourceApp === "threads" || e.sourceApp === "music" || e.sourceApp === "dwelling" || isListenTogether(e));
+    const crossAppEntries = timeline.filter(e => e.sourceApp === "threads" || e.sourceApp === "music" || e.sourceApp === "dwelling" || e.sourceApp === "hotnews" || isListenTogether(e));
     if (crossAppEntries.length > 0) {
         raw.push({ tag: "recent_cross_app", order: FEATURE_ORDER.cross_app, entries: crossAppEntries });
     }

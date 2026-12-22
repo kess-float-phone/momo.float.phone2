@@ -325,7 +325,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
       )}
 
       <div className="cp-shopping-body">
-        {!loaded && <div className="cp-shopping-status">Syncing storefront...</div>}
+        {!loaded && <div className="cp-shopping-status">同步中…</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-shopping-status cp-empty-copy">

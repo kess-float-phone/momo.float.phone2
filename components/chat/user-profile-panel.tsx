@@ -405,11 +405,11 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
 
                             {/* Data Stats inline */}
                             <div className="flex items-center justify-between w-full ts-12 text-[var(--c-text-title)] font-medium mt-0.5">
-                                <span className="opacity-80">Chatting <span className="font-bold opacity-100">{userStats.chats}</span></span>
+                                <span className="opacity-80">聊天 <span className="font-bold opacity-100">{userStats.chats}</span></span>
                                 <span className="opacity-20 text-[calc(10px*var(--app-text-scale,1))] transform scale-y-125">|</span>
-                                <span className="opacity-80">Moments <span className="font-bold opacity-100">{userStats.moments}</span></span>
+                                <span className="opacity-80">動態 <span className="font-bold opacity-100">{userStats.moments}</span></span>
                                 <span className="opacity-20 text-[calc(10px*var(--app-text-scale,1))] transform scale-y-125">|</span>
-                                <span className="opacity-80">Visitors <span className="font-bold opacity-100">{userStats.visitors}</span></span>
+                                <span className="opacity-80">訪客 <span className="font-bold opacity-100">{userStats.visitors}</span></span>
                             </div>
                         </div>
                     </div>
@@ -424,7 +424,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                     >
                         <div className="relative flex items-start justify-between gap-4">
                             <div>
-                                <div className="ts-11 font-semibold opacity-70 tracking-[0.18em] uppercase">Real Balance</div>
+                                <div className="ts-11 font-semibold opacity-70 tracking-[0.18em] uppercase">實際餘額</div>
                                 <div className="ts-30 font-semibold mt-2" style={{ fontFamily: "Georgia, serif" }}>{walletSummary.totalLabel}</div>
                             </div>
                             <span className="ts-11 font-semibold opacity-70 tracking-[0.18em] shrink-0" style={{ color: "#172033" }}>{walletSummary.cardCount}張銀行卡</span>

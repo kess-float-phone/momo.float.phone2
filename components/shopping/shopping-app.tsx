@@ -1189,7 +1189,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
       ) : null}
 
       <div className="cp-shopping-body">
-        {!loaded && <div className="cp-shopping-status">Syncing storefront...</div>}
+        {!loaded && <div className="cp-shopping-status">同步中…</div>}
 
         {error ? <CheckPhoneDebugErrorCard error={error} debugRawOutput={debugRawOutput} /> : null}
 

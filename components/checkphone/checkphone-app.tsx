@@ -1048,8 +1048,8 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                    <AppGlyph appId={selectedAppId} />
                  </div>
                  <h3>{selectedAppSpec.label}</h3>
-                 <p>Simulation module offline. UI renders will arrive in later phases.</p>
-                 <button className="cp-modal-close" onClick={closeSelectedApp}>DISMISS</button>
+                 <p>這個 App 還沒做好，之後會開放。</p>
+                 <button className="cp-modal-close" onClick={closeSelectedApp}>關閉</button>
               </div>
             </div>
           )}
@@ -1172,7 +1172,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
 
           <div className="cp-roster-grid">
             {characters.length === 0 && (
-               <div className="cp-roster-empty">No target records found.</div>
+               <div className="cp-roster-empty">還沒有對象紀錄。</div>
             )}
             {characters.map((character) => {
               const charManifest = manifestsCacheMap[character.id] || null;
