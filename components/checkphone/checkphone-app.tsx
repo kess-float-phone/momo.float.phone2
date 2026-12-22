@@ -768,9 +768,9 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
           {!manifest && !activeState?.loading && !activeState?.error && (
             <div className="cp-screen-empty">
               <div className="cp-empty-circle"></div>
-              <p>No Signal.</p>
+              <p>還沒有他的手機畫面</p>
               <button className="cp-inline-btn" onClick={handleGenerate}>
-                Activate Simulator
+                開始查看
               </button>
             </div>
           )}
