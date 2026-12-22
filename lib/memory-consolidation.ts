@@ -8,25 +8,14 @@
 import type { MemoryEntry } from "./memory-types";
 import { loadMemoryConfig, loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
 import { loadRecallStats } from "./memory-dynamics";
-import { HOPE_ANCHOR_DAYS, LEGACY_PROMISE_HOPE_DAYS, RECENT_ROOM_CAP, applyRoomMove, hopeStateOf, isInferredRoom, planRoomConsolidation, roomOf } from "./memory-rooms";
+import { HOPE_ANCHOR_DAYS, RECENT_ROOM_CAP, applyRoomMove, hopeStateOf, isInferredRoom, planRoomConsolidation, roomOf } from "./memory-rooms";
 
 const DAY_MS = 86_400_000;
 
-export type ConsolidationResult = { moved: number; dormant: number; anchored: number; repaired?: number };
+export type ConsolidationResult = { moved: number; dormant: number; anchored: number };
 
-/**
- * 舊版整理把很久以前的「約定」記憶一律變成「一直惦記」：
- * 分類是約定、不是消化產生的、被設成惦記時已經放了超過 30 天、之後沒再被搬過 → 搬回心裡。
- * 原本的房間與狀態記在 legacyPromiseRepair，可以對照還原；改過一次就不會再符合條件。
- */
-export function isMisanchoredLegacyPromise(entry: MemoryEntry): boolean {
-    const meta = entry.metadata ?? {};
-    if (entry.category !== "promise" || meta.origin === "digest" || meta.roomFrom || meta.legacyPromiseRepair) return false;
-    if (meta.room !== "hopes" || meta.hopeState !== "anchor") return false;
-    const anchoredAt = Date.parse(String(meta.hopeAnchoredAt ?? ""));
-    const created = Date.parse(entry.createdAt);
-    return Number.isFinite(anchoredAt) && Number.isFinite(created) && anchoredAt - created > LEGACY_PROMISE_HOPE_DAYS * DAY_MS;
-}
+/** 舊版誤設成惦記的約定記憶：判斷與讀取時的處理在 memory-rooms（只在讀取時當成心裡，不寫回）。 */
+export { isMisanchoredLegacyPromise } from "./memory-rooms";
 
 /** 算出要改的記憶（純函式，方便檢查）。 */
 export function planConsolidation(
@@ -37,25 +26,7 @@ export function planConsolidation(
 ): { updates: MemoryEntry[]; result: ConsolidationResult } {
     const iso = new Date(now).toISOString();
     const updates = new Map<string, MemoryEntry>();
-    let repaired = 0;
-    const longTerm = entries.filter(entry => entry.type === "long_term").map(entry => {
-        if (!isMisanchoredLegacyPromise(entry)) return entry;
-        const meta = entry.metadata ?? {};
-        const fixed: MemoryEntry = {
-            ...entry,
-            metadata: {
-                ...meta,
-                room: "bond",
-                legacyPromiseRepair: { at: iso, room: meta.room, hopeState: meta.hopeState, hopeAnchoredAt: meta.hopeAnchoredAt },
-            },
-        };
-        const metadata = fixed.metadata!;
-        delete metadata.hopeState;
-        delete metadata.hopeAnchoredAt;
-        updates.set(entry.id, fixed);
-        repaired++;
-        return fixed;
-    });
+    const longTerm = entries.filter(entry => entry.type === "long_term");
     const { moves, dormant } = planRoomConsolidation(
         longTerm,
         id => recall[id]?.days ?? 0,
@@ -94,7 +65,7 @@ export function planConsolidation(
         });
         anchored++;
     }
-    return { updates: [...updates.values()], result: { moved: moves.length, dormant: dormant.length, anchored, repaired } };
+    return { updates: [...updates.values()], result: { moved: moves.length, dormant: dormant.length, anchored } };
 }
 
 /** 整理一個角色的房間。失敗不影響其他流程。 */

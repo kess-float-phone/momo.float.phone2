@@ -85,9 +85,23 @@ export function isInferredRoom(entry: MemoryEntry): boolean {
     return !isMemoryRoom(entry.metadata?.room);
 }
 
+/**
+ * 舊版整理把很久以前的「約定」記憶一律設成「一直惦記」（room: hopes、hopeState: anchor 寫進了資料）。
+ * 符合這些條件的：分類是約定、不是消化產生的、沒被搬過（沒有 roomFrom）、被設成惦記時已經放了超過 30 天。
+ * 只在讀取時當成「心裡」、沒有盼著的狀態（顯示、想起、淡化、整理都照這樣算），存的資料不改。
+ */
+export function isMisanchoredLegacyPromise(entry: MemoryEntry): boolean {
+    const meta = entry.metadata ?? {};
+    if (entry.category !== "promise" || meta.origin === "digest" || meta.roomFrom) return false;
+    if (meta.room !== "hopes" || meta.hopeState !== "anchor") return false;
+    const anchoredAt = Date.parse(String(meta.hopeAnchoredAt ?? ""));
+    const created = Date.parse(entry.createdAt);
+    return Number.isFinite(anchoredAt) && Number.isFinite(created) && anchoredAt - created > LEGACY_PROMISE_HOPE_DAYS * DAY_MS;
+}
+
 export function roomOf(entry: MemoryEntry, now: number = Date.now()): MemoryRoom {
     const stored = entry.metadata?.room;
-    if (isMemoryRoom(stored)) return stored;
+    if (isMemoryRoom(stored)) return stored === "hopes" && isMisanchoredLegacyPromise(entry) ? "bond" : stored;
     if (entry.metadata?.origin === "digest") return "bond";
     const room = CATEGORY_ROOM[entry.category ?? ""] ?? "recent";
     if (room === "hopes") {
@@ -290,6 +304,8 @@ export function unresolvedStateOf(entry: MemoryEntry): UnresolvedState {
 }
 
 export function hopeStateOf(entry: MemoryEntry): HopeState {
+    // 舊版誤設的惦記在讀取時沒有盼著的狀態（房間也當成心裡，見 isMisanchoredLegacyPromise）
+    if (isMisanchoredLegacyPromise(entry)) return "active";
     const state = entry.metadata?.hopeState;
     return state === "anchor" || state === "fulfilled" || state === "disappointed" ? state : "active";
 }

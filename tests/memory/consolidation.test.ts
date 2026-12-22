@@ -1,7 +1,7 @@
 import "./helpers/env";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planRoomConsolidation } from "../../lib/memory-rooms";
+import { hopeStateOf, planRoomConsolidation, roomDecay, roomOf } from "../../lib/memory-rooms";
 import { isMisanchoredLegacyPromise, planConsolidation } from "../../lib/memory-consolidation";
 import { DAY, NOW, mem } from "./helpers/factory";
 
@@ -56,19 +56,24 @@ test("盼著超過 7 天變惦記，但舊的約定記憶（房間是推的）�
     assert.equal(updates.find(entry => entry.id === legacy.id), undefined);
 });
 
-test("修正舊版把很久以前的約定變成惦記：搬回心裡、可對照、只修一次", () => {
+test("舊版誤設成惦記的很久以前的約定：只在讀取時當成心裡，整理時不寫回", () => {
     const created = NOW - 90 * DAY;
     const wrong = mem({ category: "promise", createdAt: new Date(created).toISOString(), meta: { room: "hopes", hopeState: "anchor", hopeAnchoredAt: new Date(NOW - DAY).toISOString() } });
     const legit = mem({ category: "promise", ageDays: 20, meta: { room: "hopes", hopeState: "anchor", hopeAnchoredAt: new Date(NOW - 12 * DAY).toISOString() } });
+    const before = JSON.stringify(wrong);
     assert.equal(isMisanchoredLegacyPromise(wrong), true);
     assert.equal(isMisanchoredLegacyPromise(legit), false);
-    const first = planConsolidation([wrong, legit], {}, NOW);
-    assert.equal(first.result.repaired, 1);
-    const fixed = first.updates.find(entry => entry.id === wrong.id)!;
-    assert.equal(fixed.metadata?.room, "bond");
-    assert.equal(fixed.metadata?.hopeState, undefined);
-    assert.deepEqual((fixed.metadata?.legacyPromiseRepair as Record<string, unknown>).hopeState, "anchor");
-    assert.equal(fixed.content, wrong.content);
-    const second = planConsolidation([fixed, legit], {}, NOW);
-    assert.equal(second.result.repaired, 0);
+    // 讀取時：心裡、沒有惦記狀態、會照心裡的速度淡（有九成下限）
+    assert.equal(roomOf(wrong, NOW), "bond");
+    assert.equal(hopeStateOf(wrong), "active");
+    assert.equal(roomDecay(wrong, undefined, NOW), 0.9);
+    assert.equal(roomOf(legit, NOW), "hopes");
+    assert.equal(hopeStateOf(legit), "anchor");
+    // 整理：不產生任何要寫回的更新，存的欄位原樣不動
+    const { updates } = planConsolidation([wrong, legit], {}, NOW);
+    assert.equal(updates.length, 0);
+    assert.equal(JSON.stringify(wrong), before);
+    assert.equal(wrong.metadata?.room, "hopes");
+    assert.equal(wrong.metadata?.hopeState, "anchor");
+    assert.equal("legacyPromiseRepair" in (wrong.metadata ?? {}), false);
 });
