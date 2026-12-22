@@ -65,6 +65,7 @@ import {
 } from "@/lib/settings-storage";
 import { getActiveImageGenerationBindingId, getImageGenerationBindingOptions } from "@/lib/image-generation-binding";
 import { hydrateKvDb } from "@/lib/kv-db";
+import { AuxApiPickerDialog } from "./aux-api-picker-dialog";
 import type { UserIdentity } from "@/components/settings/user-identity";
 import { loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
@@ -906,72 +907,18 @@ export function BindingManager() {
     const renderAuxPickerDialog = () => {
         if (!activeAuxSheetField) return null;
         const field = activeAuxSheetField;
-        const label = getAuxFieldLabel(field);
-        const options = apiConfigs.map(c => ({ id: c.id, name: c.name || c.provider }));
-        const selectedValue = config[field];
-
         return (
-            <div className="modal-overlay" data-ui="modal" onClick={() => setActiveAuxSheetField(null)}>
-                <div
-                    className="binding-picker-dialog"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={`選擇${label}`}
-                    onClick={(event) => event.stopPropagation()}
-                >
-                    <div className="binding-picker-header">
-                        <button
-                            type="button"
-                            className="binding-picker-icon-btn"
-                            onClick={() => setActiveAuxSheetField(null)}
-                            aria-label="關閉"
-                        >
-                            <X size={17} />
-                        </button>
-                        <h3 className="binding-picker-title">選擇{label}</h3>
-                        <span className="binding-picker-header-spacer" />
-                    </div>
-                    <div className="binding-picker-body">
-                        <div className="binding-sheet-list">
-                            <button
-                                type="button"
-                                className="binding-sheet-option"
-                                data-selected={!selectedValue}
-                                onClick={() => {
-                                    updateAuxField(field, undefined);
-                                    setActiveAuxSheetField(null);
-                                }}
-                            >
-                                <span className="binding-sheet-check">{!selectedValue && <Check size={15} />}</span>
-                                <span className="binding-sheet-option-text">{auxEmptyLabel(field)}</span>
-                            </button>
-                            {options.length === 0 ? (
-                                <div className="binding-sheet-empty">暫無可選 API 配置，請先在 API 設定頁面建立。</div>
-                            ) : (
-                                options.map(option => {
-                                    const selected = selectedValue === option.id;
-                                    return (
-                                        <button
-                                            key={option.id}
-                                            type="button"
-                                            className="binding-sheet-option"
-                                            data-selected={selected}
-                                            aria-pressed={selected}
-                                            onClick={() => {
-                                                updateAuxField(field, option.id);
-                                                setActiveAuxSheetField(null);
-                                            }}
-                                        >
-                                            <span className="binding-sheet-check">{selected && <Check size={15} />}</span>
-                                            <span className="binding-sheet-option-text">{option.name}</span>
-                                        </button>
-                                    );
-                                })
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <AuxApiPickerDialog
+                label={getAuxFieldLabel(field)}
+                emptyLabel={auxEmptyLabel(field)}
+                options={apiConfigs.map(c => ({ id: c.id, name: c.name || c.provider }))}
+                selectedValue={config[field]}
+                onSelect={(value) => {
+                    updateAuxField(field, value);
+                    setActiveAuxSheetField(null);
+                }}
+                onClose={() => setActiveAuxSheetField(null)}
+            />
         );
     };
 
