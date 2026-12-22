@@ -150,12 +150,17 @@ export type ParsedXiaohongshuNpcFeed = {
   nearbyNotes: XiaohongshuNote[];
 };
 
+/** 解析出的新評論；localNumber 是模型寫的「評論N」編號，寫入時用來對回本次的樓中樓。 */
+export type ParsedXiaohongshuNewComment = Pick<XiaohongshuComment, "authorName" | "text" | "replyTo" | "replyToCommentId"> & {
+  localNumber?: number;
+};
+
 export type ParsedXiaohongshuNpcReaction = {
   likeCount: number;
   saveCount: number;
   recentLikeNames: string[];
   recentSaveNames: string[];
-  comments: Array<Pick<XiaohongshuComment, "authorName" | "text" | "replyTo" | "replyToCommentId">>;
+  comments: ParsedXiaohongshuNewComment[];
   directMessages: Array<{ name: string; text: string }>;
   followerNames: string[];
 };
@@ -191,7 +196,7 @@ export type ParsedXiaohongshuCharacterActivity = {
     recentSaveNames: string[];
     imageDescription?: string;
     videoDescription?: string;
-    comments: Array<Pick<XiaohongshuComment, "authorName" | "text" | "replyTo" | "replyToCommentId">>;
+    comments: ParsedXiaohongshuNewComment[];
   };
 };
 
@@ -209,7 +214,7 @@ export type ParsedXiaohongshuCharacterMentionReply = {
 };
 
 export type ParsedXiaohongshuNpcCommentReply = {
-  comments: Array<Pick<XiaohongshuComment, "authorName" | "text" | "replyTo" | "replyToCommentId">>;
+  comments: ParsedXiaohongshuNewComment[];
 };
 
 export type ParsedXiaohongshuNpcDmReply = {
