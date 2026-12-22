@@ -375,7 +375,7 @@ export default function MusicApp({ onClose }: Props) {
                     {loading ? (
                         <div className="music-empty"><div className="music-empty-text">載入中...</div></div>
                     ) : tracks.length === 0 ? (
-                        <div className="music-empty"><div className="music-empty-icon">♪</div><div className="music-empty-text">還沒有音樂</div></div>
+                        <div className="music-empty"><div className="music-empty-icon">♪</div><div className="music-empty-text">還沒有音樂，點右下角 ＋ 加入</div></div>
                     ) : (
                         <SongList tracks={tracks} player={player} formatTime={formatTime} onDelete={handleDelete} onPlay={handlePlay} />
                     )}

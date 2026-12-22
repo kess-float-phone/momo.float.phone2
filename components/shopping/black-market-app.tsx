@@ -2244,7 +2244,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
             {studioMode === "published" ? (
               <div className="cp-black-market-studio-panel">
                 <h3>我的共享檔案</h3>
-                <p className="cp-black-market-studio-hint">這裡顯示本機發布到雲端共享市場的夜間檔案。修改或刪除隻影響共享市場，已經被購買的本地副本不會變化。</p>
+                <p className="cp-black-market-studio-hint">這裡顯示本機發布到雲端共享市場的夜間檔案。修改或刪除只影響共享市場，已經被購買的本地副本不會變化。</p>
                 {publishedTheaters.length === 0 ? (
                   <div className="cp-black-market-empty">還沒有釋出過夜間檔案。</div>
                 ) : (

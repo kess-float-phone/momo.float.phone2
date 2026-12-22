@@ -68,14 +68,14 @@ type SubPage =
     | "about";
 
 const SETTINGS_MENU = [
-    { id: "api", icon: HardDrive, label: "API 設定", desc: "大模型介面", iconColor: BINDING_ACCENTS.api , glass: "api" },
+    { id: "api", icon: HardDrive, label: "API 設定", desc: "聊天用的模型", iconColor: BINDING_ACCENTS.api , glass: "api" },
     { id: "voice", icon: Mic, label: "語音 API", desc: "語音合成", iconColor: BINDING_ACCENTS.voice , glass: "voice" },
     { id: "imageGeneration", icon: Image, label: "影像生成 API", desc: "模型、參考圖與提示詞", iconColor: CONTENT_APP_ACCENTS.moments , glass: "image-generation" },
-    { id: "presets", icon: Fingerprint, label: "預設", desc: "角色預設", iconColor: BINDING_ACCENTS.preset , glass: "presets" },
+    { id: "presets", icon: Fingerprint, label: "預設", desc: "提示詞組合", iconColor: BINDING_ACCENTS.preset , glass: "presets" },
     { id: "worldbook", icon: Globe, label: "世界書", desc: "世界觀設定", iconColor: BINDING_ACCENTS.worldBook , glass: "worldbook" },
-    { id: "regex", icon: Database, label: "正則規則", desc: "文本替換", iconColor: BINDING_ACCENTS.regex , glass: "regex" },
-    { id: "data", icon: Layers, label: "資料管理", desc: "匯入匯出", iconColor: BINDING_ACCENTS.api , glass: "data" },
-    { id: "binding", icon: Link2, label: "API 套用規則", desc: "決定哪個角色、哪個 App 用哪組 API", iconColor: BINDING_ACCENTS.identity , glass: "binding" },
+    { id: "regex", icon: Database, label: "正則規則", desc: "自動替換文字", iconColor: BINDING_ACCENTS.regex , glass: "regex" },
+    { id: "data", icon: Layers, label: "資料管理", desc: "備份、匯入與清理空間", iconColor: BINDING_ACCENTS.api , glass: "data" },
+    { id: "binding", icon: Link2, label: "API 套用規則", desc: "哪個角色、哪個 App 用哪組 API 與預設", iconColor: BINDING_ACCENTS.identity , glass: "binding" },
     { id: "notification", icon: Bell, label: "通知", desc: "提示音、離線推送、後台保活", iconColor: CONTENT_APP_ACCENTS.chat , glass: "" },
     { id: "cloud", icon: CloudUpload, label: "雲服務部署", desc: "備份 / 微信 / 推送一站配置", iconColor: BINDING_ACCENTS.api , glass: "" },
     { id: "weixin", icon: MessageSquare, label: "微信接入", desc: "iLink Bot", iconColor: CONTENT_APP_ACCENTS.chat , glass: "weixin" },
@@ -418,12 +418,11 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                             </button>
                         )}
                         <CardGrid
-                            label="API 設定"
+                            label="模型與 API"
                             labelClassName="settings-menu-section-title"
                             items={SETTINGS_MENU.filter(item => ["api", "voice"].includes(item.id)).map(makeCardItem)}
                         />
                         <div className="settings-image-generation-section">
-                            <h3 className="settings-menu-section-title">生圖</h3>
                             <div className="mt-[10px]">
                                 <FeaturedCard item={imageGenerationFeaturedItem} />
                             </div>

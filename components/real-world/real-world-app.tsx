@@ -165,6 +165,18 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
       <PageShell title={openChar.name} onBack={() => { flush(); setOpenId(null); }}>
         <div className="rw-body">
           <div className="rw-card">
+            <h3 className="rw-title">世界觀</h3>
+            <div className="rw-views">
+              {WORLD_VIEWS.map(v => (
+                <button key={v.id} type="button" className="rw-view" aria-pressed={cfg.worldView === v.id} onClick={() => updateChar(openChar.id, { worldView: v.id as WorldView })}>
+                  <span className="rw-view-name">{v.label}</span>
+                  <span className="rw-view-desc">{v.desc}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="rw-card">
+            <h3 className="rw-title">他在哪裡</h3>
             {cfg.worldView === "ai_self" && <p className="rw-hint">本體模式下他沒有實體，不需要所在地</p>}
             {cfg.worldView === "ai_self" && <AiSelfModelHint characterId={openChar.id} />}
             <div className="rw-field">
@@ -189,17 +201,6 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
               <AutoScheduleSection characterId={openChar.id} accent={BINDING_ACCENTS.memory} mode="realworld" />
             </div>
           )}
-          <div className="rw-card">
-            <h3 className="rw-title">世界觀</h3>
-            <div className="rw-views">
-              {WORLD_VIEWS.map(v => (
-                <button key={v.id} type="button" className="rw-view" aria-pressed={cfg.worldView === v.id} onClick={() => updateChar(openChar.id, { worldView: v.id as WorldView })}>
-                  <span className="rw-view-name">{v.label}</span>
-                  <span className="rw-view-desc">{v.desc}</span>
-                </button>
-              ))}
-            </div>
-          </div>
           <div className="rw-card">
             <h3 className="rw-title">能不能見面</h3>
             {cfg.worldView === "ai_self" ? (

@@ -770,7 +770,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
             <div className="rh-window">
                 <div className="rh-titlebar">
                     <span className="rh-titlebar-icon">🗂️</span>
-                    <span className="rh-titlebar-text"><RichText text={title} mode="sticker" /> - 資源集市</span>
+                    <span className="rh-titlebar-text"><RichText text={title} mode="sticker" />{title === "資源集市" ? "" : " - 資源集市"}</span>
                     <span className="rh-titlebar-controls">
                         <button className="rh-tb-btn" aria-label="資源倉庫設定" onClick={() => { setSourceDraft(source); setShowSourceEditor(true); }}><Settings size={15} strokeWidth={2.25} /></button>
                         <button className="rh-tb-btn" aria-label="重新整理" disabled={loadState === "loading"} onClick={() => reload(source, { purge: true })}>

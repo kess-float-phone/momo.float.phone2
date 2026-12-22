@@ -128,7 +128,9 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
             {queue === null && (
               <>
                 <p className="vocab-big">{dueCount > 0 ? `今天有 ${dueCount} 個要複習` : words.length === 0 ? "還沒有單字" : "今天都記完了"}</p>
-                {words.length === 0 && <p className="vocab-hint">先到「單字」放幾個進來</p>}
+                {words.length === 0 ? (
+                  <button type="button" className="vocab-btn vocab-btn-primary" onClick={() => { setTab("words"); setShown(LIST_PAGE); setNotice(""); }}>去加單字</button>
+                ) : (<>
                 <div className="vocab-field">
                   <span className="vocab-label">誰陪你背</span>
                   {chars.length === 0 ? (
@@ -142,6 +144,7 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
                 <button type="button" className="vocab-btn vocab-btn-primary" disabled={dueCount === 0} onClick={startReview}>
                   開始（一次最多 {VOCAB_SESSION_SIZE} 個）
                 </button>
+                </>)}
               </>
             )}
             {card && (

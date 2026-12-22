@@ -6,8 +6,18 @@
  * 角色卡本身不收（見 lib/mixology/transfer.ts 的拒收邏輯），這裡只處理世界書。
  */
 import type { WorldBookConfig, WorldBookEntry } from "./settings-types";
+import { sanitizeWorldBookScenes } from "./worldbook-scenes";
 
 type Rec = Record<string, unknown>;
+
+/** 酒館沒有「使用場合」欄位；Float 匯出酒館格式時把它放進條目的 extensions。 */
+export const FLOAT_SCENES_EXT = "float_scenes";
+const FLOAT_KEY_EXT = "float_key";
+const FLOAT_USE_REGEX_EXT = "float_use_regex";
+const FLOAT_POSITION_EXT = "float_position";
+const FLOAT_POSITION_NAMES = new Set(["before_char", "after_char", "before_em", "after_em", "before_an", "after_an"]);
+/** Float 文字位置 → 酒館數字位置（0 角色前、1 角色後、2/3 作者註前後、5/6 範例前後）。 */
+const FLOAT_TO_ST_POSITION: Record<string, number> = { before_char: 0, after_char: 1, before_an: 2, after_an: 3, before_em: 5, after_em: 6 };
 
 const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -102,6 +112,17 @@ function convertEntry(raw: Rec, fallbackUid: string): WorldBookEntry {
     if (caseSensitive === true) entry.caseSensitive = true;
     const wholeWords = pick("matchWholeWords", "match_whole_words");
     if (wholeWords === true) entry.matchWholeWords = true;
+    // Float 的使用場合：酒館沒有對應欄位，匯出時放在 extensions.float_scenes
+    const scenes = sanitizeWorldBookScenes(raw.scenes ?? ext[FLOAT_SCENES_EXT]);
+    if (scenes) entry.scenes = scenes;
+    // Float 匯出時另存的原樣欄位（正則關鍵字的旗標、文字型位置）優先，來回不走樣
+    if (typeof ext[FLOAT_KEY_EXT] === "string") {
+        entry.key = ext[FLOAT_KEY_EXT] as string;
+        entry.use_regex = ext[FLOAT_USE_REGEX_EXT] === true;
+    }
+    if (typeof ext[FLOAT_POSITION_EXT] === "string" && FLOAT_POSITION_NAMES.has(ext[FLOAT_POSITION_EXT] as string)) {
+        entry.position = ext[FLOAT_POSITION_EXT] as WorldBookEntry["position"];
+    }
     return entry;
 }
 
@@ -120,4 +141,57 @@ export function convertSillyTavernWorldBook(
     if (typeof root.description === "string") book.description = root.description;
     book.entries = rawEntries.filter(isRec).map((e) => convertEntry(e, makeUid()));
     return book;
+}
+
+const splitKeys = (s: string | undefined): string[] => (s ?? "").split(",").map(k => k.trim()).filter(Boolean);
+const toStKeys = (keys: string[], regex: boolean): string[] =>
+    regex ? keys.map(k => (SLASH_REGEX.test(k) ? k : `/${k}/`)) : keys;
+
+/**
+ * Float 世界書 → 酒館獨立世界書（{ entries: { "<uid>": {...} } }）。純函式。
+ * 酒館沒有的欄位（使用場合、文字型位置、正則關鍵字原文）放進每條的 extensions，
+ * 再用 convertSillyTavernWorldBook 匯回 Float 時會還原。
+ */
+export function toSillyTavernWorldBook(book: WorldBookConfig): Rec {
+    const entries: Rec = {};
+    (book.entries || []).forEach((entry, index) => {
+        const secondary = splitKeys(entry.keySecondary);
+        const position = typeof entry.position === "string" ? (FLOAT_TO_ST_POSITION[entry.position] ?? 0) : entry.position;
+        const extensions: Rec = {
+            position,
+            depth: entry.depth ?? 4,
+            role: entry.role ?? 0,
+            probability: entry.probability ?? 100,
+            useProbability: !!entry.useProbability,
+            selectiveLogic: entry.keyLogic ?? 0,
+            ...(entry.scanDepth ? { scan_depth: entry.scanDepth } : {}),
+            ...(entry.caseSensitive ? { case_sensitive: true } : {}),
+            ...(entry.matchWholeWords ? { match_whole_words: true } : {}),
+        };
+        if (entry.scenes && entry.scenes.length > 0) extensions[FLOAT_SCENES_EXT] = [...entry.scenes];
+        if (entry.use_regex) { extensions[FLOAT_KEY_EXT] = entry.key; extensions[FLOAT_USE_REGEX_EXT] = true; }
+        if (typeof entry.position === "string") extensions[FLOAT_POSITION_EXT] = entry.position;
+        entries[String(index)] = {
+            uid: index,
+            key: toStKeys(splitKeys(entry.key), entry.use_regex),
+            keysecondary: toStKeys(secondary, !!entry.keySecondaryRegex),
+            selective: secondary.length > 0,
+            selectiveLogic: entry.keyLogic ?? 0,
+            comment: entry.comment ?? "",
+            content: entry.content ?? "",
+            constant: !!entry.constant,
+            disable: !!entry.disable,
+            order: entry.insertion_order ?? 100,
+            position,
+            depth: entry.depth ?? 4,
+            role: entry.role ?? 0,
+            probability: entry.probability ?? 100,
+            useProbability: !!entry.useProbability,
+            scanDepth: entry.scanDepth ?? null,
+            caseSensitive: entry.caseSensitive ? true : null,
+            matchWholeWords: entry.matchWholeWords ? true : null,
+            extensions,
+        };
+    });
+    return { name: book.name, description: book.description ?? "", entries };
 }
