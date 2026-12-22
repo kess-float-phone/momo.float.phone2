@@ -21,6 +21,7 @@ import { loadNativeTimeline, formatTimelineForSummarization, filterTimelineByAll
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
 import { simpleLLMCall } from "./api-helpers";
 import { maybeRunCoreMemoryPipeline } from "./core-memory-builder";
+import { maybeRunDigest } from "./memory-digest";
 
 /** 使用者手動新增或改過的記憶，自動清理時不刪。 */
 function isUserMemory(entry: MemoryEntry): boolean {
@@ -229,6 +230,11 @@ export async function runSummarizationPipeline(
 
     incrementCoreMemoryCounter(characterId);
     await maybeRunCoreMemoryPipeline(characterId, characterName);
+    try {
+        await maybeRunDigest(characterId, characterName);
+    } catch (error) {
+        console.warn("[MemorySummarizer] digest skipped:", error);
+    }
 
     console.log(`[MemorySummarizer] Summarized ${allEntries.length} entries → ${toSave.length} new, ${touched.size} merged`);
     return { success: true };
