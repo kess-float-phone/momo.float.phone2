@@ -16,9 +16,11 @@ test("Anthropic 取樣參數：只有名單裡的舊模型接受", () => {
         "claude-opus-4-5", "claude-opus-4-5-20251101", "claude-opus-4-6",
         "claude-sonnet-4-20250514", "claude-sonnet-4-0", "claude-sonnet-4-5", "claude-sonnet-4-5-20250929", "claude-sonnet-4-6",
         "claude-haiku-4-5", "claude-haiku-4-5-20251001", " Claude-Sonnet-4-6 ",
+        // 有些代理或設定寫成點號
+        "claude-sonnet-4.5", "claude-opus-4.1", "claude-haiku-4.5", "claude-opus-4.6",
     ]) assert.equal(anthropicAcceptsSampling(id), true, id);
     for (const id of [
-        "claude-opus-4-7", "claude-opus-4-8", "claude-opus-5", "claude-opus-5-5",
+        "claude-opus-4-7", "claude-opus-4.7", "claude-sonnet-4.7", "claude-opus-4-8", "claude-opus-5", "claude-opus-5-5",
         "claude-sonnet-5", "claude-sonnet-5-5", "claude-haiku-5-5",
         "claude-fable-5", "claude-fable-5-1", "claude-fable-5-2", "claude-mythos-5-2",
         "claude-opus-6", "claude-future-model", "", "gpt-4o",
@@ -45,6 +47,10 @@ test("Anthropic 取樣參數：只有 400 且提到取樣參數才算", () => {
     assert.equal(isAnthropicSamplingError(400, "`top_p` and `temperature` cannot both be specified"), true);
     assert.equal(isAnthropicSamplingError(400, "sampling parameters are deprecated"), true);
     assert.equal(isAnthropicSamplingError(400, "max_tokens too large"), false);
+    // 只是提到參數名、沒有在說它不被接受，不算（例如別的欄位錯誤裡順帶列出了 temperature）
+    assert.equal(isAnthropicSamplingError(400, "messages: field required (temperature=0.8 was sent)"), false);
+    assert.equal(isAnthropicSamplingError(400, "Invalid model name"), false);
+    assert.equal(isAnthropicSamplingError(400, "Only one of temperature or top_p may be set"), true);
     assert.equal(isAnthropicSamplingError(500, "temperature"), false);
     assert.equal(stripAnthropicSampling({ model: "x" }), null);
     assert.deepEqual(stripAnthropicSampling({ model: "x", top_k: 1 }), { model: "x" });

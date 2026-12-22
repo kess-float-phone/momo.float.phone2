@@ -201,11 +201,30 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
 }
 
 /**
- * 私聊以外的 App（日記、夢境、脆、時光信、邀約、攻略本）用的現實世界段：不帶手機定位、
- * 本體角色的身分說明也在裡面。讀不到設定就回空，不擋生成。
+ * 只有本體角色才有的那段（不帶所在地、天氣、節假日這些此刻的資訊）：
+ * 一般 App 是本體身分說明；想像類 App 改成「一起想像」那一句。不是本體角色回空。
+ */
+export function buildAiSelfStableBlock(input: { characterId: string; userName?: string; modelName?: string; imaginative?: boolean }): string {
+  if (!isAiSelfCharacter(input.characterId)) return "";
+  const userName = input.userName?.trim() || "對方";
+  const lines = input.imaginative
+    ? [aiSelfImagineLine(userName)]
+    : buildAiSelfIdentityLines(resolveAiSelfModelName(input.characterId) || input.modelName, userName);
+  if (!input.imaginative) {
+    const profileLine = buildAiSelfProfileLine(input.characterId);
+    if (profileLine) lines.push(profileLine);
+  }
+  return `### 本體\n${lines.map(l => `- ${l}`).join("\n")}`;
+}
+
+/**
+ * 私聊以外、跟現實此刻有關的 App（脆回覆、時光信、邀約）用的現實世界段：不帶手機定位，
+ * 本體角色的身分說明也在裡面。想像類 App（夢境、攻略本）只帶本體那段，不帶所在地與天氣。
+ * 讀不到設定就回空，不擋生成。
  */
 export function buildAppRealWorldBlock(input: { characterId: string; characterName: string; characterTimeZone?: string; userName?: string; modelName?: string; imaginative?: boolean }): string {
   try {
+    if (input.imaginative) return buildAiSelfStableBlock(input);
     return buildRealWorldPromptBlock({ ...input, includeLocation: false });
   } catch {
     return "";
@@ -250,7 +269,7 @@ export function buildRealWorldGroupBlock(members: Array<{ id: string; name: stri
     const place = ch.virtualName || (view === "parallel" ? "" : ch.city);
     if (place) parts.push(`所在地 ${place}`);
     else if (view === "parallel") parts.push("所在地 他的世界（不說真實城市）");
-    if (s.weatherEnabled && !future && ch.city && place) {
+    if (s.weatherEnabled && !future && !weatherCompanionActive() && ch.city && place) {
       const w = readWeather(ch.city);
       if (w && realNow - w.fetchedAt <= STALE_MS) parts.push(`天氣 ${w.text} ${w.tempC}°C`);
     }
@@ -270,3 +289,9 @@ export function buildAiSelfGroupBlock(members: Array<{ id: string; name: string 
 }
 
 export { WORLD_VIEWS };
+
+/** 接在其他規則後面用：前面空一行、自成一段（有標題）；沒有內容回空字串。 */
+export function appRealWorldSection(input: Parameters<typeof buildAppRealWorldBlock>[0]): string {
+  const block = buildAppRealWorldBlock(input);
+  return block ? `\n${block}` : "";
+}

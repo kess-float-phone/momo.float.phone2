@@ -227,7 +227,9 @@ async function summarizeChunk(
     const topicBatch = {
         earliest,
         latest,
-        hasGroupChat: chunk.some(entry => entry.sourceDetail === "group" || Boolean(entry.groupSessionId)),
+        groupSessionIds: Array.from(new Set(chunk
+            .map(entry => entry.groupSessionId)
+            .filter((id): id is string => Boolean(id)))),
     };
     // 先算好每條的向量，全部準備完才寫入，避免寫到一半。
     const now = new Date().toISOString();

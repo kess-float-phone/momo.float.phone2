@@ -12,14 +12,14 @@ function topicMemory(fromDays: number, toDays: number, summary = SUMMARY) {
     return mem({
         content: `在群「好友群」裡聊過週末露營：${summary}`,
         createdAt: iso(toDays),
-        meta: { origin: "group_topic", timeSpan: `${iso(fromDays)} ~ ${iso(toDays)}` },
+        meta: { origin: "group_topic", groupId: "g1", timeSpan: `${iso(fromDays)} ~ ${iso(toDays)}` },
     });
 }
 
 const batchAt = (earliestDays: number, latestDays: number, hasGroupChat = true) => ({
     earliest: iso(earliestDays),
     latest: iso(latestDays),
-    hasGroupChat,
+    groupSessionIds: hasGroupChat ? ["g1"] : [],
 });
 
 test("群聊話題去重：同時期、真的有群聊、兩邊內容一樣才併進話題", () => {
@@ -27,14 +27,41 @@ test("群聊話題去重：同時期、真的有群聊、兩邊內容一樣才�
     assert.equal(findTopicOverlap(SUMMARY, [mem({ content: SUMMARY }), topic], batchAt(0, 1)), 1);
 });
 
-test("群聊話題去重：話題在這批時間範圍外就不併（前一天到後一週以外）", () => {
+test("群聊話題去重：話題在這批時間範圍外就不併（前後各一天以外）", () => {
     // 話題在 30 天前，這批是今天的私聊
     assert.equal(findTopicOverlap(SUMMARY, [topicMemory(-31, -30)], batchAt(0, 0)), -1);
-    // 話題在這批之後超過一週
-    assert.equal(findTopicOverlap(SUMMARY, [topicMemory(9, 10)], batchAt(0, 1)), -1);
-    // 邊界內：話題結束在這批最早時間前不到一天、或開始在最晚時間後不到一週
+    // 話題在這批之後超過一天（以前放寬到一週，會把之後才聊的同名話題併掉）
+    assert.equal(findTopicOverlap(SUMMARY, [topicMemory(3, 4)], batchAt(0, 1)), -1);
+    assert.equal(findTopicOverlap(SUMMARY, [topicMemory(-4, -2)], batchAt(0, 0)), -1);
+    // 邊界內：話題結束在這批最早時間前不到一天、或開始在最晚時間後不到一天
     assert.equal(findTopicOverlap(SUMMARY, [topicMemory(-3, -0.5)], batchAt(0, 0)), 0);
-    assert.equal(findTopicOverlap(SUMMARY, [topicMemory(6, 7)], batchAt(0, 1)), 0);
+    assert.equal(findTopicOverlap(SUMMARY, [topicMemory(1.5, 2)], batchAt(0, 1)), 0);
+});
+
+test("群聊話題去重：話題記的群要是這批裡的群；舊話題沒有群 id 就不併", () => {
+    const otherGroup = mem({
+        content: `在群「另一群」裡聊過週末露營：${SUMMARY}`,
+        createdAt: iso(0),
+        meta: { origin: "group_topic", groupId: "g2", timeSpan: `${iso(0)} ~ ${iso(0)}` },
+    });
+    assert.equal(findTopicOverlap(SUMMARY, [otherGroup], batchAt(0, 0)), -1);
+    const noGroup = mem({ content: `在群「好友群」裡聊過週末露營：${SUMMARY}`, createdAt: iso(0), meta: { origin: "group_topic" } });
+    assert.equal(findTopicOverlap(SUMMARY, [noGroup], batchAt(0, 0)), -1);
+});
+
+test("群聊話題去重：新記憶多了話題裡沒有的內容就不併（併進去只留話題原文，會丟掉新的）", () => {
+    const topic = topicMemory(0, 0);
+    const extra = `${SUMMARY}，還說要找阿哲一起`;
+    assert.equal(findTopicOverlap(extra, [topic], batchAt(0, 0)), -1);
+});
+
+test("群聊話題去重：標題裡有「：」也能正確比到內容", () => {
+    const topic = mem({
+        content: `在群「好友群」裡聊過計畫：週末露營：${SUMMARY}`,
+        createdAt: iso(0),
+        meta: { origin: "group_topic", groupId: "g1", timeSpan: `${iso(0)} ~ ${iso(0)}` },
+    });
+    assert.equal(findTopicOverlap(SUMMARY, [topic], batchAt(0, 0)), 0);
 });
 
 test("群聊話題去重：只有一邊包含另一邊不算同一件", () => {
@@ -52,6 +79,8 @@ test("群聊話題去重：這批沒有群聊素材就不比（純私聊的新�
 
 test("群聊話題去重：沒有 timeSpan 的舊話題用 createdAt 判斷時間", () => {
     const legacy = mem({ content: `在群「好友群」裡聊過週末露營：${SUMMARY}`, createdAt: iso(0), meta: { origin: "group_topic" } });
-    assert.equal(findTopicOverlap(SUMMARY, [legacy], batchAt(0, 0)), 0);
-    assert.equal(findTopicOverlap(SUMMARY, [legacy], batchAt(30, 30)), -1);
+    assert.equal(findTopicOverlap(SUMMARY, [legacy], batchAt(0, 0)), -1);
+    const legacyWithGroup = mem({ content: `在群「好友群」裡聊過週末露營：${SUMMARY}`, createdAt: iso(0), meta: { origin: "group_topic", groupId: "g1" } });
+    assert.equal(findTopicOverlap(SUMMARY, [legacyWithGroup], batchAt(0, 0)), 0);
+    assert.equal(findTopicOverlap(SUMMARY, [legacyWithGroup], batchAt(30, 30)), -1);
 });

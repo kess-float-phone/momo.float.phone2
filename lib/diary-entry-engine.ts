@@ -78,6 +78,7 @@ async function resolveDiaryEntryGeneration(
     unifiedRecentItems: prepared.unifiedRecentItems,
     diaryEntryContext: formatDiaryEntryContext(entries),
     // 現實世界段由組裝器放（本體模式的身分說明也在裡面：日記是 AI 本人寫的，不編實體生活）
+    includeRealWorld: true,
     aiSelfModelName: resolveAiSelfModelName(character.id) || apiConfig.defaultModel,
   });
   return { character, apiConfig, preset, regexes, messages, userName };

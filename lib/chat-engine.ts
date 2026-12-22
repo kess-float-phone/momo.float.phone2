@@ -404,6 +404,11 @@ type ChatPromptBuildOptions = {
      * 不給就用真實時間。在未來時不帶天氣與一起聽（那是此刻才成立的資訊）。
      */
     now?: number;
+    /**
+     * 組好存起來、送出時刻不知道的快照（現實橋規則、螢幕速聊）：所在地、天氣、節假日、一起聽／一起看
+     * 都是組裝當下的資訊，到時候早就不準，不帶。
+     */
+    snapshotForLater?: boolean;
 };
 
 function matchesPromptProfileRef(prompt: { identifier: string; name?: string }, refs: Set<string>): boolean {
@@ -2012,6 +2017,7 @@ export async function buildChatPromptMessages(
     // 不再夾在 {{customAppRichMediaDirectives}} 裡，線下、語音、視訊與沒放巨集的自訂預設也都有
     const realWorldLines: string[] = [];
     const realWorldBlocks: string[] = [];
+    const customAppTask = Boolean(promptProfile) || resolvedAppId.startsWith("custom_app:");
     // 此刻段要併進的現實資訊（所在地、天氣、節假日）
     let nowRealityLines: string[] = [];
     if (!session.isGroup) {
@@ -2027,23 +2033,29 @@ export async function buildChatPromptMessages(
                 hasNowBlock,
                 now: now.getTime(),
             });
-            realWorldLines.push(...(hasNowBlock ? parts.stable : [...parts.stable, ...parts.live]));
-            if (hasNowBlock) nowRealityLines = parts.live;
+            // 自訂 App 任務、送出時刻未知的快照：只帶不常變的設定行，所在地、天氣、節假日不帶
+            const live = customAppTask || options?.snapshotForLater ? [] : parts.live;
+            realWorldLines.push(...(hasNowBlock ? parts.stable : [...parts.stable, ...live]));
+            if (hasNowBlock) nowRealityLines = live;
         } catch { /* 現實世界段落失敗不影響回覆 */ }
-        try {
-            realWorldBlocks.push(buildToneSamplesBlock(character.id));
-        } catch { /* 語氣範本失敗不影響回覆 */ }
-        // 即時一起聽：線下是面對面的場景，不帶；排程送出時歌早就換了，也不帶
-        if (!isOfflineMode && !futureNow) {
+        // 自訂 App 任務不帶語氣範本、一起聽、一起看、用語這些聊天用的段落
+        if (!customAppTask) {
             try {
-                realWorldBlocks.push(buildListenTogetherBlock(session.id));
-            } catch { /* 一起聽段落失敗不影響回覆 */ }
+                realWorldBlocks.push(buildToneSamplesBlock(character.id));
+            } catch { /* 語氣範本失敗不影響回覆 */ }
+            // 即時一起聽／一起看：線下是面對面的場景不帶；排程送出或晚點才送的快照，那時早就換了，也不帶
+            const sharingLive = !isOfflineMode && !futureNow && !options?.snapshotForLater;
+            if (sharingLive) {
+                try {
+                    realWorldBlocks.push(buildListenTogetherBlock(session.id));
+                } catch { /* 一起聽段落失敗不影響回覆 */ }
+            }
+            try {
+                if (sharingLive) realWorldBlocks.push(buildWatchTogetherBlock(session.id));
+                realWorldBlocks.push(buildTaiwanPhrasingLine());
+                realWorldBlocks.push(buildCharLanguageLine(character.id));
+            } catch { /* 一起看段落失敗不影響回覆 */ }
         }
-        try {
-            if (!futureNow) realWorldBlocks.push(buildWatchTogetherBlock(session.id));
-            realWorldBlocks.push(buildTaiwanPhrasingLine());
-            realWorldBlocks.push(buildCharLanguageLine(character.id));
-        } catch { /* 一起看段落失敗不影響回覆 */ }
     }
     const realWorldMessage = composeRealWorldMessage(realWorldLines, realWorldBlocks);
     // 巨集只留富媒體、特效與外掛指令

@@ -7,7 +7,7 @@ import { bgSetInterval } from "./bg-timer";
 import { buildChatPromptMessages } from "./chat-engine";
 import { buildProviderRequest, toLlmRequestMessages, type LlmRequestPayload } from "./llm-provider-adapter";
 import { loadChatMessages, loadChatSessions, loadFollowUpSchedule, type ChatMessage, type ChatSession } from "./chat-storage";
-import { hasAccountPushSubscription, isWithinPushQuietHours, peekAccountPushSubscribed } from "./push-client";
+import { hasAccountPushSubscription, isWithinPushQuietHours, loadPushQuietHours, peekAccountPushSubscribed } from "./push-client";
 import { isPersonalPushCloudActive, pushJobsFetch } from "./personal-push-cloud";
 import {
     buildOfflineShortcutContinuation,
@@ -382,8 +382,20 @@ export async function cancelBailoutPrefix(triggerPrefix: string, excludeKey?: st
     }).catch(() => undefined);
 }
 
-/** 冷場重連兜底：按「使用者最後一條訊息 + 間隔」預約服務端觸發，一次只掛一發；
- *  下一發由客戶端在收到這發後重掛（帶上剛送出的那則與新的現在），連發上限內。 */
+/** 把本地安靜時段設定編成服務端可用的視窗（分鐘制 + 時區偏移），未啟用返回 null。 */
+function buildQuietWindowMeta(): { startMin: number; endMin: number; tzOffsetMin: number } | null {
+    const match = loadPushQuietHours().match(/^(\d{1,2}):(\d{2})\s*[-~—]\s*(\d{1,2}):(\d{2})$/);
+    if (!match) return null;
+    return {
+        startMin: Number(match[1]) * 60 + Number(match[2]),
+        endMin: Number(match[3]) * 60 + Number(match[4]),
+        tzOffsetMin: -new Date().getTimezoneOffset(),
+    };
+}
+
+/** 冷場重連兜底：按「使用者最後一條訊息 + 間隔」預約服務端觸發。
+ *  連發上限內的下一發：App 開著時，客戶端拉回這一發後立刻用最新紀錄重掛；
+ *  App 沒開時由服務端續排（新版服務端會接上這一發說的話與新的現在）。 */
 export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<BailoutArmResult> {
     if (!bailoutEnabled()) return { ok: false, reason: "當前環境不支援服務端離線預約" };
     try {
@@ -432,6 +444,7 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
         // 先掛後清：POST 本身按同鍵先刪後插（冪等覆蓋），掛穩後再清理同字首的其他舊鍵
         //（舊連發序號、服務端續排的 "+" 字尾鍵）。之前是先清後掛，切後臺/殺程序
         // 發生在清理和重掛之間會把預約整個刪空——服務端從此無單可執行。
+        const remaining = IDLE_RECONNECT_MAX_CONSECUTIVE - effectiveConsecutive - 1;
         const triggerKey = `idle:${rule.id}:${effectiveConsecutive}`;
         const posted = await postBailoutJob({
             triggerKey,
@@ -451,9 +464,11 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
                 appTags: ["chat", "text", "idle_wake"],
                 armAt: new Date(fireAt).toISOString(),
                 idleReconnect: { ruleId: rule.id, firedAt: fireAt },
-                // 不再帶 idleRepeat 讓服務端拿同一份快照續排：那份快照的「現在」停在第一發、
-                // 也不知道自己剛說過什麼，連發會重複。改成一次只掛一發，客戶端收到這發
-                //（拉回離線訊息、記下 lastFiredAt）後，下次重掛時機（切後臺／啟動／本地觸發）再組下一發。
+                // 連發：App 沒開時由服務端續排下一發，新版服務端（認得 idleChain）會把這一發說的話
+                // 和新的現在接進下一發的請求，不會重複同一句；舊版服務端不認得 idleChain，只送這一發。
+                // 不再送舊的 idleRepeat：舊版會原樣重放同一份快照，「現在」停在第一發、內容會重複。
+                // App 開著（或下次打開）拉回這一發時，客戶端會用最新紀錄重掛下一發，取代服務端續排的那份。
+                ...(remaining > 0 ? { idleChain: { intervalMs, remaining, quietWin: buildQuietWindowMeta(), tzOffsetMin: -new Date(fireAt).getTimezoneOffset() } } : {}),
             },
         });
         if (!posted) return { ok: false, reason: "服務端預約介面沒有確認成功" };
@@ -598,6 +613,12 @@ export async function refreshScheduledBailouts(): Promise<void> {
     if (refreshingScheduled || !bailoutEnabled()) return;
     refreshingScheduled = true;
     try {
+        // 先把服務端已經送出、還沒拉回的訊息併進來：不然冷場規則的 lastFiredAt 還是舊的，
+        // 會把已經送過的第 0 發再掛一次，變成重複發
+        try {
+            const { consumeServerOutbox } = await import("./push-outbox-client");
+            await consumeServerOutbox({ force: true, rearmIdle: false });
+        } catch { /* 拉不到就照舊掛 */ }
         for (const schedule of loadTimedWakeSchedules()) {
             await armTimedWakeBailout(schedule);
         }

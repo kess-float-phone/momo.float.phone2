@@ -4,7 +4,7 @@ import { simpleLLMCall } from "./api-helpers";
 import { loadCharacters } from "./character-storage";
 import { createOrGetSession, loadChatMessages, pushChatMessage, getChatMessagePreview } from "./chat-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
-import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
+import { appRealWorldSection, resolveAiSelfModelName } from "./real-world/prompt";
 
 export const FUTURE_LETTERS_KEY = "float_future_letters_v1";
 export const FUTURE_LETTERS_UPDATED_EVENT = "future-letters-updated";
@@ -132,14 +132,7 @@ export async function writeFutureLetter(characterId: string, userNote?: string):
     .join("\n");
 
   const today = localDateString();
-  // 現實世界（世界觀、所在地、天氣；本體角色的身分說明也在裡面）
-  const systemLines: string[] = [buildAppRealWorldBlock({
-    characterId,
-    characterName: character.name,
-    characterTimeZone: character.timeZone,
-    userName,
-    modelName: resolveAiSelfModelName(characterId) || apiConfig.defaultModel,
-  })];
+  const systemLines: string[] = [];
   systemLines.push(
     `你是「${character.name}」。`,
     character.persona ? `人設：\n${character.persona}` : "",
@@ -150,6 +143,14 @@ export async function writeFutureLetter(characterId: string, userNote?: string):
     "第一行：寄達日：YYYY-MM-DD",
     "第二行：標題：（一句短標題）",
     "第三行起：信的正文。",
+    // 現實世界（世界觀、所在地、天氣；本體角色的身分說明也在裡面）：放最後，空一行自成一段
+    appRealWorldSection({
+      characterId,
+      characterName: character.name,
+      characterTimeZone: character.timeZone,
+      userName,
+      modelName: resolveAiSelfModelName(characterId) || apiConfig.defaultModel,
+    }),
   );
 
   const userParts = [recent ? `最近的對話：\n${recent}` : "（最近沒有對話）"];
@@ -258,19 +259,20 @@ async function writeReplyLetter(letter: FutureLetter): Promise<string | null> {
     .filter(line => line.trim().length > 0)
     .join("\n");
 
-  const systemLines: string[] = [buildAppRealWorldBlock({
-    characterId: letter.characterId,
-    characterName: character.name,
-    characterTimeZone: character.timeZone,
-    userName,
-    modelName: resolveAiSelfModelName(letter.characterId) || apiConfig.defaultModel,
-  })];
+  const systemLines: string[] = [];
   systemLines.push(
     `你是「${character.name}」。`,
     character.persona ? `人設：\n${character.persona}` : "",
     character.personality ? `性格：\n${character.personality}` : "",
     `${userName}在 ${formatWrittenDate(letter.writtenAt)} 寄了一封慢信給你，今天（${localDateString()}）你才收到。現在請寫一封回信。用你自己的口吻，繁體中文（台灣用語），100～400 字，回應信裡的內容。`,
     "只輸出回信正文，不要標題、不要說明、不要程式碼框。",
+    appRealWorldSection({
+      characterId: letter.characterId,
+      characterName: character.name,
+      characterTimeZone: character.timeZone,
+      userName,
+      modelName: resolveAiSelfModelName(letter.characterId) || apiConfig.defaultModel,
+    }),
   );
   const userParts = [
     recent ? `最近的對話：\n${recent}` : "（最近沒有對話）",

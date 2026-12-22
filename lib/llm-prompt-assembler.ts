@@ -20,7 +20,7 @@ import { buildCharacterTimeContext, buildGroupTimeContext, type CharacterTimeCon
 import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request";
 import { buildGroupAdminBracketText } from "./group-admin";
 import { normalizeScriptForMatch } from "./simplified-normalizer";
-import { buildRealWorldPromptBlock, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { buildAiSelfStableBlock, buildRealWorldPromptBlock, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
 import { adaptChatOutputRules, adaptFactoryTone } from "./chat-alive";
 import { adaptOfflineFormatRules, adaptStoryFormatRules } from "./chat-offline-bridge";
 import { activationItemsFor, entryInScenes, scenesForTags } from "./worldbook-scenes";
@@ -120,6 +120,12 @@ export interface AssemblerInput {
     now?: number;
     /** 想像類 App（劇情、漫卷、共創、查手機）：本體角色不套本體規則，現實世界段改帶「一起想像」那一句 */
     imaginative?: boolean;
+    /**
+     * 帶完整的現實世界段（世界觀、關係、所在地、天氣、節假日；不帶手機定位）。只給跟現實此刻有關的 App
+     * （日記、行事曆、朋友圈發文）；預設只帶本體角色的身分說明。想像類 App 一律不帶。
+     * 送去雲端存起來的範本（微信雲端）不要開：所在地、天氣、節假日會凍在同步當下。
+     */
+    includeRealWorld?: boolean;
     dwellingContext?: string;               // formatted dwelling layout snapshot for cross-app reference
     dwellingRoom?: string;
     dwellingFurniture?: string;
@@ -1107,23 +1113,30 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         });
     }
 
-    // 現實世界（世界觀、關係、所在地、天氣、節假日；本體角色的身分說明也在裡面）。
-    // 只讀快取、不帶手機定位；呼叫端已自備時用 skipAiSelfBlock 跳過。
+    // 本體／現實世界：預設只有本體角色的身分說明（想像類 App 換成「一起想像」那一句）；
+    // 呼叫端明確要（includeRealWorld）才帶完整的現實世界段。呼叫端已自備時用 skipAiSelfBlock 跳過。
     if (!input.skipAiSelfBlock) {
         let realWorldBlock = "";
         try {
-            realWorldBlock = buildRealWorldPromptBlock({
-                characterId: character.id,
-                characterName: character.name,
-                characterTimeZone: character.timeZone,
-                userName: resolvedUserName,
-                modelName: input.aiSelfModelName || resolveAiSelfModelName(character.id),
-                includeLocation: false,
-                // 呼叫端給了時間語境（{{timeContext}}）就不再講一次現在幾點
-                hasNowBlock: Boolean(input.timeContext?.timeContext),
-                now: input.now,
-                imaginative: input.imaginative,
-            });
+            realWorldBlock = input.includeRealWorld && !input.imaginative
+                ? buildRealWorldPromptBlock({
+                    characterId: character.id,
+                    characterName: character.name,
+                    characterTimeZone: character.timeZone,
+                    userName: resolvedUserName,
+                    modelName: input.aiSelfModelName || resolveAiSelfModelName(character.id),
+                    includeLocation: false,
+                    // 現在幾點交給 {{timeContext}}（預設有放就有），這裡不再講一次
+                    hasNowBlock: true,
+                    timeAware: input.timeAware,
+                    now: input.now,
+                })
+                : buildAiSelfStableBlock({
+                    characterId: character.id,
+                    userName: resolvedUserName,
+                    modelName: input.aiSelfModelName,
+                    imaginative: input.imaginative,
+                });
         } catch { /* 現實世界段落失敗不影響生成 */ }
         if (realWorldBlock) {
             blocks.push({
@@ -1131,7 +1144,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
                 role: "system",
                 depth: 0,
                 order: 5,
-                marker: "RealWorld",
+                marker: "AiSelfIdentity",
             });
         }
     }

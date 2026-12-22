@@ -71,10 +71,11 @@ test("現實世界訊息：沒有此刻段（線下、語音、視訊）就接�
     assert.ok(messages.findIndex(m => m.content.startsWith(REAL_WORLD_HEADING)) < messages.findIndex(m => m.content.startsWith("### 此刻")));
 });
 
-test("現實世界訊息：預設裡還留著舊的現實世界內容就不重複放；使用者訊息裡的字不算", () => {
-    const legacy: Msg[] = [sys(`富媒體指令\n\n${REAL_WORLD_HEADING}\n- 世界觀：平行`)];
-    assert.equal(insertRealWorldMessage(legacy, composeRealWorldMessage(["世界觀：平行"], []), sys), false);
-    assert.equal(legacy.length, 1);
+test("現實世界訊息：只認自己放的那則；預設或使用者寫了同樣的標題不算，照放", () => {
+    const preset: Msg[] = [sys(`富媒體指令\n\n${REAL_WORLD_HEADING}\n- 使用者自己寫的設定`)];
+    assert.equal(insertRealWorldMessage(preset, composeRealWorldMessage(["世界觀：平行"], []), sys), true);
+    assert.equal(preset.length, 2);
+    assert.equal(insertRealWorldMessage(preset, composeRealWorldMessage(["世界觀：平行"], []), sys), false);
     const userSaid: Msg[] = [{ role: "user", content: REAL_WORLD_HEADING }];
     assert.equal(insertRealWorldMessage(userSaid, composeRealWorldMessage(["世界觀：平行"], []), sys), true);
     assert.equal(insertRealWorldMessage([], "", sys), false);
@@ -146,4 +147,38 @@ test("朋友圈範例：出廠原文的寫死地名組裝時拿掉，改過的�
     assert.ok(adaptFactoryTone(factory).includes("今天跑了趟山路"));
     const custom = "今天在北海道看雪";
     assert.equal(adaptFactoryTone(custom), custom);
+});
+
+test("其他 App 的現實世界段：預設只帶本體說明；明確要才帶所在地；想像類不帶所在地；不另講現在幾點", async () => {
+    const { kvSet } = await import("../../lib/kv-db");
+    const { REAL_WORLD_KEY } = await import("../../lib/real-world/types");
+    const { assemblePromptPayload } = await import("../../lib/llm-prompt-assembler");
+    kvSet(REAL_WORLD_KEY, JSON.stringify({
+        weatherEnabled: false, holidaysEnabled: false, user: { city: "台北", timeZone: "Asia/Taipei" },
+        characters: { self: { worldView: "ai_self" }, other: { worldView: "same", city: "東京" } },
+    }));
+    const run = (id: string, extra: Record<string, unknown> = {}) => assemblePromptPayload({
+        character: { id, name: id === "self" ? "本體" : "阿哲", persona: "人設" } as never,
+        history: [],
+        preset: null,
+        regexes: [],
+        userName: "小美",
+        ...extra,
+    } as unknown as Parameters<typeof assemblePromptPayload>[0]).map(m => typeof m.content === "string" ? m.content : "").join("\n");
+    // 預設：非本體什麼都不帶；本體只帶本體說明，不帶所在地
+    assert.ok(!run("other").includes("台北"));
+    assert.ok(!run("other").includes("### 現實世界"));
+    assert.ok(run("self").includes("### 本體"));
+    assert.ok(!run("self").includes("台北"));
+    // 明確要（日記、行事曆、朋友圈）：帶世界觀與所在地，但不另講現在幾點
+    const full = run("other", { includeRealWorld: true });
+    assert.ok(full.includes("### 現實世界"));
+    assert.ok(full.includes("小美所在地：台北"));
+    assert.ok(!full.includes("那邊現在是"));
+    // 想像類：就算要了也不帶所在地；本體改帶一起想像那句
+    const imagined = run("self", { includeRealWorld: true, imaginative: true });
+    assert.ok(imagined.includes("一起想像的故事"));
+    assert.ok(!imagined.includes("台北"));
+    assert.ok(!imagined.includes("【最高優先】"));
+    assert.ok(!run("other", { includeRealWorld: true, imaginative: true }).includes("台北"));
 });

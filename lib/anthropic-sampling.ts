@@ -21,7 +21,8 @@ export function anthropicAcceptsSampling(modelId: string | undefined | null): bo
     // Claude 2 / Instant / 3 / 3.5 / 3.7（claude-3-5-sonnet、claude-3-haiku…）
     if (/claude-(?:instant|2|3)(?![\d])/.test(id)) return true;
     if (/claude-(?:opus|sonnet|haiku)-3(?![\d])/.test(id)) return true;
-    const match = /claude-(opus|sonnet|haiku)-4(?:-(\d)(?!\d))?(?![\d.])/.exec(id);
+    // 小版本可以寫成 4-5 或 4.5（claude-sonnet-4.5、claude-opus-4.1）
+    const match = /claude-(opus|sonnet|haiku)-4(?:[-.](\d)(?!\d))?(?![\d.])/.exec(id);
     if (!match) return false;
     return SAMPLING_4X[match[1]]?.has(match[2] ?? "0") ?? false;
 }
@@ -38,9 +39,17 @@ export function applyAnthropicSampling(body: Record<string, unknown>, modelId: s
     if (body.temperature !== undefined && body.top_p !== undefined) delete body.top_p;
 }
 
+const SAMPLING_PARAM = String.raw`(?:temperature|top_p|top_k|sampling param\w*)`;
+const SAMPLING_PROBLEM = String.raw`(?:not supported|unsupported|cannot|can't|only one|deprecated|invalid|not allowed|not permitted)`;
+/** 參數名和「不支援／不能／只能一個／已棄用／無效」在 80 字內一起出現，才算在抱怨取樣參數 */
+const SAMPLING_ERROR_RE = new RegExp(
+    `${SAMPLING_PARAM}[\\s\\S]{0,80}?${SAMPLING_PROBLEM}|${SAMPLING_PROBLEM}[\\s\\S]{0,80}?${SAMPLING_PARAM}`,
+    "i",
+);
+
 /** 400 的錯誤訊息是不是在抱怨取樣參數 */
 export function isAnthropicSamplingError(status: number, errorText: string): boolean {
-    return status === 400 && /temperature|top_p|top_k|sampling/i.test(errorText);
+    return status === 400 && SAMPLING_ERROR_RE.test(errorText);
 }
 
 /** 拿掉取樣參數後的新 body；本來就沒有這些參數時回傳 null（不必重送） */
