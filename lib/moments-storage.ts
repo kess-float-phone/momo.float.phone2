@@ -7,6 +7,7 @@ import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { DEFAULT_MOMENTS_BILINGUAL_PROMPT } from "./bilingual-prompt-defaults";
 import {
     frequencyIntervalHours,
+    GENERATED_NPC_TAG,
     getAutoPostFrequency,
     normalizeAutoPostFields,
     type MomentsPostFrequency,
@@ -407,6 +408,12 @@ export const DEFAULT_MOMENTS_CONFIG: MomentsInteractionConfig = {
     autoPostFrequency: {},
 };
 
+/** 舊版生成配角自動放進停用名單的角色（帶「配角」標籤），遷移判斷時不算使用者的操作。 */
+function isGeneratedNpcCharacter(characterId: string): boolean {
+    const c = loadCharacters().find(ch => ch.id === characterId);
+    return !!c?.tags?.includes(GENERATED_NPC_TAG);
+}
+
 export function loadMomentsConfig(): MomentsInteractionConfig {
     if (typeof window === "undefined") return DEFAULT_MOMENTS_CONFIG;
     try {
@@ -414,7 +421,7 @@ export function loadMomentsConfig(): MomentsInteractionConfig {
         if (!raw) return DEFAULT_MOMENTS_CONFIG;
         const parsed = JSON.parse(raw) as Record<string, unknown>;
         // 讀取時遷移：舊設定沒有 autoPostDefaultOn 時依存檔推斷，不改寫存檔、不刪資料
-        return normalizeAutoPostFields({ ...DEFAULT_MOMENTS_CONFIG, ...parsed } as MomentsInteractionConfig, parsed);
+        return normalizeAutoPostFields({ ...DEFAULT_MOMENTS_CONFIG, ...parsed } as MomentsInteractionConfig, parsed, isGeneratedNpcCharacter);
     } catch { return DEFAULT_MOMENTS_CONFIG; }
 }
 

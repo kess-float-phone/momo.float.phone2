@@ -21,6 +21,9 @@ export const MOMENTS_POST_FREQUENCY_FACTOR: Record<MomentsPostFrequency, number>
 
 export const DEFAULT_MOMENTS_POST_FREQUENCY: MomentsPostFrequency = "medium";
 
+/** 生成配角（npc-generator）建立的角色都帶這個標籤；舊版會自動把它們放進停用名單。 */
+export const GENERATED_NPC_TAG = "配角";
+
 /** 手動刷新時，最近這段時間內發過帖的角色不再被挑中。 */
 export const MOMENTS_REFRESH_MIN_GAP_MS = 60 * 60 * 1000;
 /** 每次手動刷新最多替幾位角色生成新動態。 */
@@ -47,13 +50,19 @@ const isFrequency = (v: unknown): v is MomentsPostFrequency =>
 /**
  * 讀取時判定舊設定是否「使用者管理過自動發帖」。
  * - 已存過新欄位 autoPostDefaultOn：照存的值，不再推斷。
- * - 舊設定有停用名單（非空），或改過發帖間隔：視為管理過，保留「沒停用的都自動發」。
+ * - 舊設定的停用名單裡有使用者自己關掉的角色，或改過發帖間隔：視為管理過，保留「沒停用的都自動發」。
+ *   舊版「生成配角」會自動把新配角放進停用名單（不是使用者操作），isGeneratedNpc 認得的 id 不算數；
+ *   認不得的 id（例如角色已刪除、或角色資料還沒載入）照算，寧可保留舊行為。
  * - 其他（沒存過設定、或只改過與發帖無關的項目）：新預設，全部不自動發。
  */
-export function resolveAutoPostDefaultOn(raw: Record<string, unknown> | null | undefined): boolean {
+export function resolveAutoPostDefaultOn(
+    raw: Record<string, unknown> | null | undefined,
+    isGeneratedNpc: (characterId: string) => boolean = () => false,
+): boolean {
     if (!raw || typeof raw !== "object") return false;
     if (typeof raw.autoPostDefaultOn === "boolean") return raw.autoPostDefaultOn;
-    if (Array.isArray(raw.autoPostDisabledCharacterIds) && raw.autoPostDisabledCharacterIds.length > 0) return true;
+    if (Array.isArray(raw.autoPostDisabledCharacterIds)
+        && raw.autoPostDisabledCharacterIds.some(id => typeof id !== "string" || !isGeneratedNpc(id))) return true;
     const min = raw.postIntervalMinHours;
     const max = raw.postIntervalMaxHours;
     if (typeof min === "number" && min !== LEGACY_DEFAULT_INTERVAL_MIN_HOURS) return true;
@@ -62,9 +71,13 @@ export function resolveAutoPostDefaultOn(raw: Record<string, unknown> | null | u
 }
 
 /** 把存檔裡可能缺漏或格式不對的自動發帖欄位補齊（不改動其他欄位）。 */
-export function normalizeAutoPostFields<T extends Record<string, unknown>>(merged: T, raw: Record<string, unknown> | null): T & Pick<MomentsAutoPostSettings, "autoPostDefaultOn" | "autoPostEnabledCharacterIds" | "autoPostDisabledCharacterIds" | "autoPostFrequency"> {
+export function normalizeAutoPostFields<T extends Record<string, unknown>>(
+    merged: T,
+    raw: Record<string, unknown> | null,
+    isGeneratedNpc?: (characterId: string) => boolean,
+): T & Pick<MomentsAutoPostSettings, "autoPostDefaultOn" | "autoPostEnabledCharacterIds" | "autoPostDisabledCharacterIds" | "autoPostFrequency"> {
     const out = merged as T & MomentsAutoPostSettings;
-    out.autoPostDefaultOn = resolveAutoPostDefaultOn(raw);
+    out.autoPostDefaultOn = resolveAutoPostDefaultOn(raw, isGeneratedNpc);
     if (!Array.isArray(out.autoPostEnabledCharacterIds)) out.autoPostEnabledCharacterIds = [];
     if (!Array.isArray(out.autoPostDisabledCharacterIds)) out.autoPostDisabledCharacterIds = [];
     const freq: Record<string, MomentsPostFrequency> = {};

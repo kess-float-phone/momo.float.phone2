@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
     describeFrequencyInterval,
     filterAutoPostCharacters,
+    GENERATED_NPC_TAG,
     frequencyIntervalHours,
     getAutoPostFrequency,
     hasAnyAutoPost,
@@ -17,6 +18,7 @@ import {
 } from "../../lib/moments-autopost";
 import { DEFAULT_MOMENTS_CONFIG, loadMomentsConfig, saveMomentsConfig } from "../../lib/moments-storage";
 import { kvGet, kvSet } from "../../lib/kv-db";
+import { createCharacter, loadCharacters, saveCharacters } from "../../lib/character-storage";
 
 const HOUR = 60 * 60 * 1000;
 const base = { autoPostDefaultOn: false, autoPostEnabledCharacterIds: [] as string[], autoPostDisabledCharacterIds: [] as string[] };
@@ -134,4 +136,35 @@ test("刷新：從貼文算最後發帖時間，只算角色貼文", () => {
     assert.equal(map.get("a"), Date.parse("2026-02-01T00:00:00Z"));
     assert.equal(map.has("user"), false);
     assert.equal(map.has("b"), false);
+});
+
+test("遷移：停用名單只有生成配角自動放進去的 → 不算管理過（新預設：關）", () => {
+    const npcs = new Set(["npc1", "npc2"]);
+    const isNpc = (id: string) => npcs.has(id);
+    assert.equal(resolveAutoPostDefaultOn({ autoPostDisabledCharacterIds: ["npc1", "npc2"] }, isNpc), false);
+    // 混有使用者自己關掉的角色 → 管理過
+    assert.equal(resolveAutoPostDefaultOn({ autoPostDisabledCharacterIds: ["npc1", "a"] }, isNpc), true);
+    // 只有配角、但改過發帖間隔 → 仍算管理過
+    assert.equal(resolveAutoPostDefaultOn({ autoPostDisabledCharacterIds: ["npc1"], postIntervalMinHours: 6 }, isNpc), true);
+    // 認不得的 id（沒傳判斷）照算
+    assert.equal(resolveAutoPostDefaultOn({ autoPostDisabledCharacterIds: ["npc1"] }), true);
+});
+
+test("遷移：loadMomentsConfig 依角色的「配角」標籤認出生成配角", () => {
+    const KEY = "ai_phone_moments_config_v1";
+    const npc = createCharacter({ name: "配角甲", persona: "x", tags: [GENERATED_NPC_TAG] } as never);
+    const friend = createCharacter({ name: "朋友乙", persona: "y" } as never);
+    saveCharacters([...loadCharacters(), npc, friend]);
+
+    kvSet(KEY, JSON.stringify({ autoPostDisabledCharacterIds: [npc.id] }));
+    const onlyNpc = loadMomentsConfig();
+    assert.equal(onlyNpc.autoPostDefaultOn, false);
+    assert.equal(isAutoPostEnabled(onlyNpc, friend.id), false);
+    assert.deepEqual(onlyNpc.autoPostDisabledCharacterIds, [npc.id]); // 名單原樣保留
+
+    kvSet(KEY, JSON.stringify({ autoPostDisabledCharacterIds: [npc.id, friend.id] }));
+    const managed = loadMomentsConfig();
+    assert.equal(managed.autoPostDefaultOn, true);
+    assert.equal(isAutoPostEnabled(managed, friend.id), false);
+    assert.equal(isAutoPostEnabled(managed, "someone_else"), true);
 });
