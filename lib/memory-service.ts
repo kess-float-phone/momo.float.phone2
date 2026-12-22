@@ -14,8 +14,8 @@ const RECALL_EMBEDDING_TIMEOUT_MS = 5000;
 const RECALL_RETRY_MIN_MS = 1000;
 import { estimateTokens } from "./token-counter";
 import { putGuaranteedFirst, rankLongTermMemories } from "./memory-scoring";
-import { entityGuaranteeCap, extractEntitySignals, lookupEntityCandidates } from "./memory-entity-recall";
-import { analyzeContinuation, boxLightIndexFor, continuationFloor, lookupBoxCandidates } from "./memory-event-continuation";
+import { currentUserBurst, entityGuaranteeCap, extractEntitySignals, lookupEntityCandidates } from "./memory-entity-recall";
+import { analyzeContinuation, continuationFloor, getBoxLightIndex, lookupBoxCandidates } from "./memory-event-continuation";
 import { scheduleLinkBackfill } from "./memory-link-backfill";
 import { selectActiveCoreEntries } from "./core-memory-versions";
 import { cognitionEntriesForPrompt } from "./memory-cognition";
@@ -84,13 +84,15 @@ export async function retrieveMemoriesForPrompt(
         events?: string[];
         /** 已經算好的查詢向量（同一段文字查好幾個角色時共用，見 embedContextQuery）；null 表示算過但沒有 */
         sharedQueryEmbedding?: number[] | null;
+        /** 角色、使用者、群成員的名字：點名時不算這些 */
+        participantNames?: Array<string | undefined>;
     },
 ): Promise<MemoryEntry[]> {
     // 便利貼上的事跟核心記憶一起常駐，不占這裡的名額
     const now = Date.now();
     const loaded = await loadMemoryEntriesByType(characterId, "long_term");
     // 連結功能上線前的舊記憶：閒下來時一小批一小批補連結（只寫連結，不改記憶）
-    scheduleLinkBackfill(characterId, loaded);
+    scheduleLinkBackfill(characterId, loaded, { reload: () => loadMemoryEntriesByType(characterId, "long_term") });
     const allLongTerm = loaded.filter(entry => !isPinned(entry, now));
     // 事件盒：整合過的盒代表整盒參與排序，被想起時再展開盒裡最相關的幾條
     const longTermEntries = recallPool(allLongTerm);
@@ -104,19 +106,25 @@ export async function retrieveMemoriesForPrompt(
     let queryRoutes: Array<{ embedding: number[]; weight: number }> | undefined;
     let boosts: Record<string, number> | undefined;
     let guaranteed: string[] | undefined;
+    let guaranteedCap: number | undefined;
     let floors: Record<string, number> | undefined;
     if (recallQuery && options?.history) {
-        // 點名必到：使用者這次明確提到的人名、地名、物品，對得上的記憶保留名額（有上限）
-        const signals = extractEntitySignals(recallQuery.userText, allLongTerm);
+        // 點名必到：使用者最後連續說的話裡明確提到的人名、地名、物品，對得上的記憶保留名額（有上限）
+        const names = (options.participantNames ?? []).filter((name): name is string => Boolean(name?.trim()));
+        const signals = extractEntitySignals(currentUserBurst(options.history), allLongTerm, names);
         const cap = entityGuaranteeCap(config.longTermRecallLimit);
         if (signals.length > 0 && cap > 0) {
-            guaranteed = lookupEntityCandidates(signals, longTermEntries, allLongTerm, cap).map(candidate => candidate.entry.id);
+            // 多拿一倍候選，實際收哪幾條照這次的排序決定
+            guaranteed = lookupEntityCandidates(signals, longTermEntries, allLongTerm, cap * 2).map(candidate => candidate.entry.id);
+            guaranteedCap = cap;
         }
         // 接著說之前的事：本機輕量索引查事件盒，分數過門檻的盒墊高分數（不呼叫模型、不算向量）
+        // 索引每次都順便檢查，過期就排到閒置時重建；這次還沒建好就跳過
+        const index = getBoxLightIndex(characterId, allLongTerm);
         const continuation = analyzeContinuation(options.history, signals.length > 0);
-        if (continuation.continuing) {
+        if (continuation.continuing && index) {
             const poolIds = new Set(longTermEntries.map(entry => entry.id));
-            const boxes = lookupBoxCandidates(boxLightIndexFor(characterId, allLongTerm), continuation.queries);
+            const boxes = lookupBoxCandidates(index, continuation.queries);
             for (const box of boxes) {
                 if (!poolIds.has(box.entry.id)) continue;
                 floors ??= {};
@@ -170,6 +178,7 @@ export async function retrieveMemoriesForPrompt(
         boosts,
         floors,
         guaranteed,
+        guaranteedCap,
     };
     const reranked = query ? await rerankCandidates(longTermEntries, query, rankOptions) : null;
     const ranked = reranked ?? rankLongTermMemories(longTermEntries, rankOptions);
@@ -192,11 +201,13 @@ async function rerankCandidates(
     const scores = await requestRerank(rerankConfig, query, candidates.map(entry => entry.content));
     if (!scores) return null;
     // 點名必到的排最前面，重排序不會把它擠掉
-    const ordered = putGuaranteedFirst(orderAfterRerank(candidates, scores, options.boosts), options.guaranteed);
+    const ordered = putGuaranteedFirst(orderAfterRerank(candidates, scores, options.boosts), options.guaranteed, options.guaranteedCap);
     const picked = takeWithinBudget(ordered, options.limit, options.tokenBudget, options.estimateTokens);
     const ruminate = options.rng ? pickRumination(entries, new Set(picked.map(entry => entry.id)), options.rng, options.ruminationChance) : null;
     if (ruminate) {
-        const kept = new Set(options.guaranteed ?? []);
+        // 點名必到的（排在最前面那幾條）不會被反芻換掉
+        const named = new Set(options.guaranteed ?? []);
+        const kept = new Set(picked.filter(entry => named.has(entry.id)).slice(0, options.guaranteedCap ?? named.size).map(entry => entry.id));
         if (picked.length >= options.limit) {
             let at = picked.length - 1;
             while (at >= 0 && kept.has(picked[at].id)) at--;

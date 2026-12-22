@@ -3,7 +3,7 @@
 // 而最近幾則對話裡又找不到在說什麼時，用本機的輕量索引去事件盒找那件事。
 // - 判斷和查找都在本機：不呼叫模型、不算向量
 // - 只把分數過門檻的盒加進候選，而且只是墊高分數，仍跟一般想起的記憶一起排，不保證入選
-// - 索引照盒的內容算一次就記住，盒沒變就不重算
+// - 索引在閒置時建、盒沒變就沿用（最多記住 2 個角色）；回覆時還沒建好就跳過，不當場建
 // 純函式為主，只有索引快取是模組內的狀態。
 
 import type { MemoryEntry } from "./memory-types";
@@ -96,13 +96,18 @@ export function analyzeContinuation(history: readonly HistoryLike[], explicitEnt
         + (1 - sufficiency) * 0.16 + (1 - recent) * 0.12 - entity * 0.22,
     );
     const structural = missing >= 0.7 || reference >= 0.35 || sufficiency < 0.45;
-    const continuing = score >= CONTINUATION_THRESHOLD && !contextClear && structural;
-    if (!continuing) return { score, continuing: false, queries: [] };
-    // 查詢：句子裡具體的東西各一路（比重 1），整句一路（比重 0.7）
+    // 只有「好了」「到了」「來了」這種結果詞、沒指代也沒具體的東西：多半是日常回話，不算接著說
+    const bareResult = result > 0 && reference === 0 && anchors.length === 0;
+    if (score < CONTINUATION_THRESHOLD || contextClear || !structural || bareResult) return { score, continuing: false, queries: [] };
+    // 查詢：句子裡具體的東西各一路（比重 1）；整句夠長（超過 4 個字）才另外一路（比重 0.7）
     const queries: ContinuationQuery[] = anchors.slice(0, 5).map(text => ({ text, weight: 1 }));
-    queries.push({ text: current.slice(0, 200), weight: 0.7 });
-    return { score, continuing: true, queries };
+    if (length > WHOLE_QUERY_MIN_CHARS) queries.push({ text: current.slice(0, 200), weight: 0.7 });
+    // 沒東西可查（例如只有「他呢」）就不查
+    return { score, continuing: queries.length > 0, queries };
 }
+
+/** 整句要超過幾個字才拿去查 */
+const WHOLE_QUERY_MIN_CHARS = 4;
 
 // ── 事件盒輕量索引 ─────────────────────────────────────
 
@@ -111,7 +116,8 @@ export const BOX_MATCH_THRESHOLD = 0.58;
 export const MAX_CONTINUATION_BOXES = 4;
 
 type FieldSource = "title" | "box_tag" | "box_story" | "member_tag" | "member_content";
-type Field = { source: FieldSource; compact: string; grams: Set<string>; ceiling: number };
+/** bigrams：只收兩字一組（長文欄位，省記憶體） */
+type Field = { source: FieldSource; compact: string; grams: Set<string>; bigrams: boolean; ceiling: number };
 type BoxDoc = { boxId: string; representative: MemoryEntry; fields: Field[] };
 export type BoxLightIndex = { docs: Map<string, BoxDoc>; postings: Map<string, Set<string>>; signature: string };
 export type BoxCandidate = { boxId: string; entry: MemoryEntry; score: number; weight: number; source: FieldSource };
@@ -124,26 +130,40 @@ const FIELD_CEILING: Record<FieldSource, number> = {
     box_story: 0.76,
     member_content: 0.68,
 };
+/** 整合的經過最多收幾個字、成員內文最多收幾個字（都只收兩字一組） */
+const STORY_INDEX_CHARS = 600;
+const MEMBER_INDEX_CHARS = 120;
+/** 成員內文至少要對上幾組字才算 */
+const MEMBER_MIN_OVERLAP = 2;
 
 const FILLER = ["那個", "那个", "這個", "这个", "那些", "這些", "这些", "事情", "之前", "以前", "後來", "后来", "然後", "然后", "結果", "结果",
     "怎麼", "怎么", "已經", "已经", "現在", "现在", "一下", "一個", "一个", "沒有", "没有", "可以", "就是", "什麼", "什么", "記得", "记得",
     "我們", "我们", "你們", "你们", "他們", "他们"];
+/** 查詢時拿掉的結果詞（「過了」「到了」這種本身不指任何事） */
+const RESULT_WORDS = ["通過了", "通过了", "成功了", "失敗了", "失败了", "搞定了", "結束了", "结束了", "出來了", "出来了", "錄取了", "录取了",
+    "修好了", "辦好了", "办好了", "過了", "过了", "成了", "沒成", "没成", "好了", "到了", "來了", "来了", "走了", "沒了", "没了",
+    "贏了", "赢了", "輸了", "输了", "批了", "拒了", "掛了", "挂了", "崩了"];
 const FILLER_SET = new Set(FILLER);
 
 function normalize(text: string): string {
     return text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/gu, " ");
 }
 
-/** 切字：中文取 2～4 字一組（整段夠短也收整段），英數字整個詞。 */
-function grams(text: string, dropFiller = false): Set<string> {
-    let prepared = normalize(text);
-    if (dropFiller) for (const word of FILLER) prepared = prepared.split(word).join(" ");
+function strip(text: string, words: readonly string[]): string {
+    let out = text;
+    for (const word of words) out = out.split(word).join(" ");
+    return out;
+}
+
+/** 切字：中文取 2～4 字一組（bigramsOnly 時只取兩字；整段夠短也收整段），英數字整個詞。 */
+function grams(prepared: string, bigramsOnly = false): Set<string> {
     const out = new Set<string>();
     for (const chunk of prepared.split(/\s+/u).filter(Boolean)) {
         if (/\p{Script=Han}/u.test(chunk)) {
             const chars = Array.from(chunk);
-            if (chars.length >= 2 && chars.length <= 32) out.add(chunk);
-            for (let size = 2; size <= Math.min(4, chars.length); size++) {
+            if (!bigramsOnly && chars.length >= 2 && chars.length <= 32) out.add(chunk);
+            const maxSize = bigramsOnly ? 2 : Math.min(4, chars.length);
+            for (let size = 2; size <= maxSize; size++) {
                 for (let i = 0; i + size <= chars.length; i++) {
                     const gram = chars.slice(i, i + size).join("");
                     if (!FILLER_SET.has(gram)) out.add(gram);
@@ -156,11 +176,12 @@ function grams(text: string, dropFiller = false): Set<string> {
     return out;
 }
 
-function field(source: FieldSource, text: string): Field | null {
-    const compact = normalize(text).replace(/\s+/gu, "");
+function field(source: FieldSource, text: string, bigrams = false): Field | null {
+    const normalized = normalize(text);
+    const compact = normalized.replace(/\s+/gu, "");
     if (!compact) return null;
-    const g = grams(text);
-    return g.size ? { source, compact, grams: g, ceiling: FIELD_CEILING[source] } : null;
+    const g = grams(normalized, bigrams);
+    return g.size ? { source, compact, grams: g, bigrams, ceiling: FIELD_CEILING[source] } : null;
 }
 
 /** 盒的代表：整合過的盒就是盒本身；還沒整合的用盒裡最重要（一樣重要取較新）的那條。 */
@@ -181,7 +202,10 @@ export function boxIndexSignature(entries: readonly MemoryEntry[]): string {
     return parts.join(",");
 }
 
-/** 建索引：每盒收盒名、盒的標籤、整合的經過、成員的標籤與內文（截斷），再建「字 → 盒」的倒排。 */
+/**
+ * 建索引：每盒收盒名、盒的標籤、成員的標籤（2～4 字一組），整合的經過前 600 字與成員內文前 120 字（只收兩字一組），
+ * 再建「字 → 盒」的倒排。
+ */
 export function buildBoxLightIndex(entries: readonly MemoryEntry[]): BoxLightIndex {
     const byId = new Map(entries.map(entry => [entry.id, entry]));
     const docs = new Map<string, BoxDoc>();
@@ -192,14 +216,14 @@ export function buildBoxLightIndex(entries: readonly MemoryEntry[]): BoxLightInd
         const representative = representativeOf(box, members);
         if (!representative) continue;
         const fields: Field[] = [];
-        const add = (source: FieldSource, text: string) => { const f = field(source, text); if (f) fields.push(f); };
+        const add = (source: FieldSource, text: string, bigrams = false) => { const f = field(source, text, bigrams); if (f) fields.push(f); };
         if (typeof box.metadata?.title === "string") add("title", box.metadata.title);
         else if (!isIntegrated(box)) add("title", boxTitle(box));
         for (const tag of box.tags ?? []) add("box_tag", tag);
-        if (isIntegrated(box)) add("box_story", box.content.slice(0, 1200));
+        if (isIntegrated(box)) add("box_story", box.content.slice(0, STORY_INDEX_CHARS), true);
         for (const member of members) {
             for (const tag of member.tags ?? []) add("member_tag", tag);
-            add("member_content", member.content.slice(0, 900));
+            add("member_content", member.content.slice(0, MEMBER_INDEX_CHARS), true);
         }
         if (fields.length === 0) continue;
         docs.set(box.id, { boxId: box.id, representative, fields });
@@ -213,26 +237,78 @@ export function buildBoxLightIndex(entries: readonly MemoryEntry[]): BoxLightInd
     return { docs, postings, signature: boxIndexSignature(entries) };
 }
 
+/** 最多記住幾個角色的索引（最近用到的留下） */
+const INDEX_CACHE_SIZE = 2;
 const indexCache = new Map<string, BoxLightIndex>();
+const building = new Set<string>();
 
-/** 取這個角色的索引；盒沒變就用記住的。 */
-export function boxLightIndexFor(characterId: string, entries: readonly MemoryEntry[]): BoxLightIndex {
-    const signature = boxIndexSignature(entries);
-    const cached = indexCache.get(characterId);
-    if (cached && cached.signature === signature) return cached;
-    const index = buildBoxLightIndex(entries);
-    indexCache.set(characterId, index);
-    return index;
+type IndexScheduler = (run: () => void) => void;
+
+function defaultIndexScheduler(): IndexScheduler {
+    const w = globalThis as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
+    if (typeof w.requestIdleCallback === "function") return run => { w.requestIdleCallback!(run, { timeout: 5_000 }); };
+    return run => { setTimeout(run, 0); };
 }
 
-/** 一個欄位的分數：完全一樣給滿（上限），互相包含（至少 3 字）給 94%，否則看查詢的字有多少落在欄位裡（少於 45% 不算）。 */
-function scoreField(queryCompact: string, queryGrams: Set<string>, f: Field): number {
-    if (!queryCompact || queryGrams.size === 0) return 0;
-    if (queryCompact === f.compact) return f.ceiling;
-    const shorter = Math.min(Array.from(queryCompact).length, Array.from(f.compact).length);
-    if (shorter >= 3 && (queryCompact.includes(f.compact) || f.compact.includes(queryCompact))) return f.ceiling * 0.94;
+function remember(characterId: string, index: BoxLightIndex): void {
+    indexCache.delete(characterId);
+    indexCache.set(characterId, index);
+    while (indexCache.size > INDEX_CACHE_SIZE) indexCache.delete(indexCache.keys().next().value!);
+}
+
+/**
+ * 取這個角色的索引：盒沒變就用記住的；沒有或過期就排到閒置時建，這次回傳 null（回覆時不當場建，直接跳過接著說）。
+ * 每次想起記憶都呼叫一次，索引就會在下次要用之前準備好。
+ */
+export function getBoxLightIndex(characterId: string, entries: readonly MemoryEntry[], scheduler?: IndexScheduler): BoxLightIndex | null {
+    const signature = boxIndexSignature(entries);
+    const cached = indexCache.get(characterId);
+    if (cached && cached.signature === signature) {
+        remember(characterId, cached);
+        return cached;
+    }
+    if (!building.has(characterId) && signature) {
+        building.add(characterId);
+        const snapshot = entries.slice();
+        (scheduler ?? defaultIndexScheduler())(() => {
+            try {
+                remember(characterId, buildBoxLightIndex(snapshot));
+            } catch { /* 下次再建 */ } finally {
+                building.delete(characterId);
+            }
+        });
+    }
+    return null;
+}
+
+/** 目前記住了哪些角色的索引（測試用） */
+export function cachedBoxIndexIds(): string[] {
+    return [...indexCache.keys()];
+}
+
+type PreparedQuery = { compact: string; grams: Set<string>; bigrams: Set<string>; weight: number };
+
+function prepareQuery(query: ContinuationQuery): PreparedQuery | null {
+    const prepared = strip(strip(normalize(query.text), RESULT_WORDS), FILLER);
+    const compact = prepared.replace(/\s+/gu, "");
+    const g = grams(prepared);
+    if (!compact || g.size === 0) return null;
+    return { compact, grams: g, bigrams: grams(prepared, true), weight: query.weight };
+}
+
+/**
+ * 一個欄位的分數：完全一樣給滿（上限），互相包含（至少 3 字）給 94%，否則看查詢的字有多少落在欄位裡（少於 45% 不算）。
+ * 長文欄位只比兩字一組；成員內文至少要對上 2 組字。
+ */
+function scoreField(query: PreparedQuery, f: Field): number {
+    const queryGrams = f.bigrams ? query.bigrams : query.grams;
+    if (queryGrams.size === 0) return 0;
     let overlap = 0;
     for (const gram of queryGrams) if (f.grams.has(gram)) overlap++;
+    if (f.source === "member_content" && overlap < MEMBER_MIN_OVERLAP) return 0;
+    if (query.compact === f.compact) return f.ceiling;
+    const shorter = Math.min(Array.from(query.compact).length, Array.from(f.compact).length);
+    if (shorter >= 3 && (query.compact.includes(f.compact) || f.compact.includes(query.compact))) return f.ceiling * 0.94;
     const coverage = overlap / queryGrams.size;
     if (coverage < 0.45) return 0;
     return f.ceiling * (0.42 + 0.52 * coverage);
@@ -247,19 +323,18 @@ export function lookupBoxCandidates(
     max: number = MAX_CONTINUATION_BOXES,
 ): BoxCandidate[] {
     const best = new Map<string, BoxCandidate>();
-    for (const query of queries) {
-        const compact = normalize(query.text).replace(/\s+/gu, "");
-        const queryGrams = grams(query.text, true);
-        if (!compact || queryGrams.size === 0) continue;
+    for (const raw of queries) {
+        const query = prepareQuery(raw);
+        if (!query) continue;
         const boxIds = new Set<string>();
-        for (const gram of queryGrams) for (const id of index.postings.get(gram) ?? []) boxIds.add(id);
+        for (const gram of query.grams) for (const id of index.postings.get(gram) ?? []) boxIds.add(id);
         for (const boxId of boxIds) {
             const doc = index.docs.get(boxId);
             if (!doc) continue;
             let score = 0;
             let source: FieldSource = "title";
             for (const f of doc.fields) {
-                const s = scoreField(compact, queryGrams, f);
+                const s = scoreField(query, f);
                 if (s > score) { score = s; source = f.source; }
             }
             if (score < BOX_MATCH_THRESHOLD) continue;

@@ -1087,7 +1087,7 @@ async function buildWeixinCloudPromptContext(params: {
   );
 
   const [memResults, coreResults, musicLocal, musicCloud, customStickerMap, imageGeneration] = await Promise.all([
-    retrieveMemoriesForPrompt(params.character.id, wbActivationContext, params.memoryConfig, { history: params.messages }).catch(() => null),
+    retrieveMemoriesForPrompt(params.character.id, wbActivationContext, params.memoryConfig, { history: params.messages, participantNames: [params.character.name, params.userIdentity?.name] }).catch(() => null),
     retrieveCoreMemoriesForPrompt(params.character.id, params.memoryConfig).catch(() => null),
     buildMusicLocalMacro(),
     buildMusicCloudMacro(),

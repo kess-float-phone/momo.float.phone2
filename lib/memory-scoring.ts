@@ -230,15 +230,18 @@ export type RankOptions = {
     boosts?: Record<string, number>;
     /** 分數至少墊到這裡（記憶 id → 下限）：接著說的那件事（見 memory-event-continuation） */
     floors?: Record<string, number>;
-    /** 點名必到（依序，見 memory-entity-recall）：先保留名額，不跟分數搶；反芻也不會把它換掉 */
+    /** 點名必到的候選（見 memory-entity-recall）：照這次的排序取前 guaranteedCap 條先保留名額；反芻也不會把它換掉 */
     guaranteed?: string[];
+    /** 點名必到最多幾條（沒給就是候選全部） */
+    guaranteedCap?: number;
 };
 
 /** 連結擴散最多額外帶出幾條 */
 export const MAX_LINKED_EXTRA = 5;
 
-export function linkedExtraCount(limit: number): number {
-    return Math.min(MAX_LINKED_EXTRA, Math.max(1, Math.floor(limit / 2)));
+/** 連結擴散帶出的條數：扣掉點名必到的名額後的三分之一，最多 5 條。 */
+export function linkedExtraCount(limit: number, guaranteedCount = 0): number {
+    return Math.min(MAX_LINKED_EXTRA, Math.max(0, Math.floor((limit - guaranteedCount) / 3)));
 }
 
 /**
@@ -285,18 +288,25 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
         ordered = scoreAll((entry, i) => hybridRelevance(similarityOf(entry), keywordHits[i]));
     } else {
         const keywordHits = keywordScores(queryTokens, entries);
-        if (keywordHits.some(score => score > 0) || entries.some(entry => boostOf(entry) > 0 || floorOf(entry) > 0)) {
+        if (keywordHits.some(score => score > 0) || entries.some(entry => boostOf(entry) > 0)) {
             hasQuerySignal = true;
             ordered = scoreAll((_entry, i) => keywordHits[i]);
         } else {
-            // 沒有查詢線索：照時間由新到舊，消化過的原記憶排到最後
+            // 沒有查詢線索：照時間由新到舊，消化過的原記憶排到最後；接著說的盒（有下限的）放最前面，其餘順序不變
             ordered = [...entries].sort((a, b) =>
-                Number(isDigestedMemory(a) || isDormant(a)) - Number(isDigestedMemory(b) || isDormant(b))
+                floorOf(b) - floorOf(a)
+                || Number(isDigestedMemory(a) || isDormant(a)) - Number(isDigestedMemory(b) || isDormant(b))
                 || b.createdAt.localeCompare(a.createdAt));
         }
     }
+    // 點名必到：候選照這次的排序取前幾條
+    const candidateIds = new Set(options.guaranteed ?? []);
+    const guaranteedOrder = candidateIds.size
+        ? ordered.filter(entry => candidateIds.has(entry.id)).slice(0, options.guaranteedCap ?? candidateIds.size)
+        : [];
     if (hasQuerySignal) {
-        ordered = spreadLinkedMemories(ordered, Math.min(3, limit), linkedExtraCount(limit), links, linkWeights);
+        const extra = linkedExtraCount(limit, guaranteedOrder.length);
+        if (extra > 0) ordered = spreadLinkedMemories(ordered, Math.min(3, limit), extra, links, linkWeights);
     }
 
     const perCategoryCap = Math.max(1, Math.ceil(limit / 2));
@@ -320,13 +330,7 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
 
     // 點名必到的先拿名額（不受同類上限限制，只受條數與預算限制）
     const guaranteedIds = new Set<string>();
-    if (options.guaranteed?.length) {
-        const byId = new Map(entries.map(entry => [entry.id, entry]));
-        for (const id of options.guaranteed) {
-            const entry = byId.get(id);
-            if (entry && tryPick(entry, false)) guaranteedIds.add(id);
-        }
-    }
+    for (const entry of guaranteedOrder) if (tryPick(entry, false)) guaranteedIds.add(entry.id);
     for (const entry of ordered) tryPick(entry, true);
     for (const entry of ordered) tryPick(entry, false);
     // 反芻：偶爾想起一件還放不下的事（名額滿了就換掉最後一條不是點名必到的）
@@ -350,12 +354,12 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
 }
 
 /**
- * 把點名必到的排到最前面（重排序之後用）：清單裡有的照點名順序放前面，其餘照原順序。
+ * 把點名必到的排到最前面（重排序之後用）：候選照目前的順序取前 cap 條放前面，其餘照原順序。
  */
-export function putGuaranteedFirst<T extends { id: string }>(ordered: T[], guaranteed: readonly string[] | undefined, pool?: readonly T[]): T[] {
+export function putGuaranteedFirst<T extends { id: string }>(ordered: T[], guaranteed: readonly string[] | undefined, cap?: number): T[] {
     if (!guaranteed?.length) return ordered;
-    const byId = new Map((pool ?? ordered).map(item => [item.id, item]));
-    const head = guaranteed.map(id => byId.get(id)).filter((item): item is T => Boolean(item));
+    const ids = new Set(guaranteed);
+    const head = ordered.filter(item => ids.has(item.id)).slice(0, cap ?? ids.size);
     const headIds = new Set(head.map(item => item.id));
     return [...head, ...ordered.filter(item => !headIds.has(item.id))];
 }
