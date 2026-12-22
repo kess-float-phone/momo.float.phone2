@@ -5,10 +5,13 @@
 import { useEffect, useState } from "react";
 import { REAL_WORLD_UPDATED_EVENT, loadRealWorldSettings } from "@/lib/real-world/types";
 import { isRomanticRelationship } from "@/lib/real-world/relationship";
+import { loadCharacters } from "@/lib/character-storage";
 
 function anyRomantic(): boolean {
   try {
-    return Object.keys(loadRealWorldSettings().characters).some(id => isRomanticRelationship(id));
+    // 只算還在的角色：刪掉的角色留下的現實世界設定不算
+    const alive = new Set(loadCharacters().map(c => c.id));
+    return Object.keys(loadRealWorldSettings().characters).some(id => alive.has(id) && isRomanticRelationship(id));
   } catch {
     return false;
   }
