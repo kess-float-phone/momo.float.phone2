@@ -29,7 +29,6 @@ import { loadChatContacts } from "@/lib/chat-storage";
 import { loadCharacters } from "@/lib/character-storage";
 import { triggerImmediatePost } from "@/lib/moments-engine";
 import type { Character } from "@/lib/character-types";
-import { requestNotificationPermission } from "@/lib/browser-notification";
 import { disableOfflinePush, enableOfflinePush, getOfflinePushState, isShellEnvironment, loadPushQuietHours, savePushQuietHours, sendTestOfflinePush, type OfflinePushState } from "@/lib/push-client";
 import { isPersonalPushCloudActive, setPersonalPushCloudScheduled } from "@/lib/personal-push-cloud";
 import { loadPushCloudScheduled, savePushCloudScheduled } from "@/lib/cloud-deploy-status";
@@ -134,23 +133,6 @@ function ProfileSettingsSliderItem({
     );
 }
 
-function readBrowserNotificationPermissionHint(): string {
-    if (typeof window === "undefined") return "目前瀏覽器許可權：未知（服務端渲染）";
-    if (!("Notification" in window)) return "目前瀏覽器許可權：不支援 Notification API";
-    const permission = Notification.permission;
-    const secureHint = window.isSecureContext ? "" : "；目前不是 HTTPS/安全上下文";
-    const originHint = `目前站點：${window.location.origin}`;
-    if (permission === "granted") return `${originHint}；瀏覽器許可權：已允許（granted）${secureHint}`;
-    if (permission === "denied") return `${originHint}；瀏覽器許可權：已拒絕（denied）${secureHint}`;
-    return `${originHint}；瀏覽器許可權：未授權（default）${secureHint}`;
-}
-
-function isBrowserNotificationGranted(): boolean {
-    return typeof window !== "undefined"
-        && "Notification" in window
-        && Notification.permission === "granted";
-}
-
 /* ══════════════════════════════════════════
    Main export
    ══════════════════════════════════════════ */
@@ -163,9 +145,6 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
     const [showMomentsSettings, setShowMomentsSettings] = useState(false);
     const [showWalletPanel, setShowWalletPanel] = useState(false);
     const [identity, setIdentity] = useState<UserIdentity | null>(null);
-    const [notifEnabled, setNotifEnabled] = useState(false);
-    const [notifHint, setNotifHint] = useState<string | null>(null);
-    const [notifChecking, setNotifChecking] = useState(false);
     const [showPushSettings, setShowPushSettings] = useState(false);
     const [showGlobalChatInfo, setShowGlobalChatInfo] = useState(false);
     const profileAvatarInputRef = useRef<HTMLInputElement>(null);
@@ -183,13 +162,8 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
     useEffect(() => {
         setIdentity(resolveUserIdentity());
         const settings = loadChatAppSettings();
-        const browserGranted = isBrowserNotificationGranted();
-        setNotifEnabled(settings.browserNotificationsEnabled === true && browserGranted);
         setEnterToSendEnabled(settings.enterToSendEnabled === true);
         setCallVibrationEnabled(settings.callVibrationEnabled !== false);
-        if (settings.browserNotificationsEnabled === true && !browserGranted) {
-            setNotifHint(readBrowserNotificationPermissionHint());
-        }
         const wallet = loadWalletState();
         setWalletSummary({
             totalLabel: formatWalletAmount(getWalletBalance(wallet)),
@@ -244,35 +218,6 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
         window.addEventListener(WALLET_UPDATED_EVENT, syncWallet);
         return () => window.removeEventListener(WALLET_UPDATED_EVENT, syncWallet);
     }, []);
-
-    const handleNotificationToggle = async (enabled: boolean) => {
-        if (notifChecking) return;
-
-        if (!enabled) {
-            setNotifEnabled(false);
-            saveChatAppSettings({ ...loadChatAppSettings(), browserNotificationsEnabled: false });
-            setNotifHint(`已關閉。${readBrowserNotificationPermissionHint()}`);
-            return;
-        }
-
-        setNotifChecking(true);
-        setNotifHint("正在檢查瀏覽器通知許可權...");
-        try {
-            const granted = await requestNotificationPermission();
-            const permissionHint = readBrowserNotificationPermissionHint();
-            if (granted && isBrowserNotificationGranted()) {
-                setNotifEnabled(true);
-                saveChatAppSettings({ ...loadChatAppSettings(), browserNotificationsEnabled: true });
-                setNotifHint(permissionHint);
-            } else {
-                setNotifEnabled(false);
-                saveChatAppSettings({ ...loadChatAppSettings(), browserNotificationsEnabled: false });
-                setNotifHint(permissionHint);
-            }
-        } finally {
-            setNotifChecking(false);
-        }
-    };
 
     const handleEnterToSendToggle = (enabled: boolean) => {
         setEnterToSendEnabled(enabled);
@@ -502,7 +447,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             <Toggle checked={enterToSendEnabled} onChange={handleEnterToSendToggle} />
                         </div>
 
-                        <div className="flex items-center gap-3 py-3 w-full border-b border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]">
+                        <div className="flex items-center gap-3 py-3 w-full">
                             <Vibrate size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
                                 <span className="ts-14 font-semibold text-[var(--c-text-title)]">語音/影片來電振動</span>
@@ -511,14 +456,6 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             <Toggle checked={callVibrationEnabled} onChange={handleCallVibrationToggle} />
                         </div>
 
-                        <div className="flex items-center gap-3 py-3 w-full">
-                            <Bell size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
-                            <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">瀏覽器後台通知</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">{notifHint || "允許網頁在後台時彈出新訊息橫幅提醒"}</span>
-                            </div>
-                            <Toggle checked={notifEnabled} disabled={notifChecking} onChange={handleNotificationToggle} />
-                        </div>
                     </div>
 
                     {/* 高階工具 */}

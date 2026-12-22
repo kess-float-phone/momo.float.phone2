@@ -140,6 +140,7 @@ import {
   type DesktopIconLayout,
   type DesktopPageKey,
 } from "@/lib/desktop-layout-storage";
+import { isCoupleWidgetVisible, useAnyRomanticRelationship } from "@/lib/couple-widget-visibility";
 import { WidgetRenderer } from "@/components/widgets/widget-renderer";
 import type { DIYWidgetTemplate } from "@/lib/widget-types";
 import { DebugPromptPanel } from "@/components/debug-prompt-panel";
@@ -1184,6 +1185,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
 
   // ── Edit mode (long-press drag) ──
   const [editMode, setEditMode] = useState(false);
+  // 悄悄話元件：沒有曖昧／交往／伴侶關係時平常不顯示（整理桌面時照樣看得到，方便改設定或刪掉）
+  const romanticRelationship = useAnyRomanticRelationship();
   const [showWidgetPicker, setShowWidgetPicker] = useState(false);
   const [diyTemplates, setDiyTemplates] = useState<DIYWidgetTemplate[]>([]);
 
@@ -4575,7 +4578,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                             }
                           >
                             {/* Render widgets for this page */}
-                            {pageWidgets.map((widget) => {
+                            {pageWidgets.filter((w) => editMode || w.type !== "coupleChat" || isCoupleWidgetVisible(w.config, romanticRelationship)).map((widget) => {
                               const wDragging = dragItem?.type === "widget" && dragItem.id === widget.id;
                               return (
                                 <div

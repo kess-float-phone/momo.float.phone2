@@ -2100,6 +2100,21 @@
   height: 100%;
   padding: 12px;
   justify-content: center;
+  position: relative;
+}
+
+/* 悄悄話平常隱藏時，整理桌面才看得到這張提示 */
+.wg-couple-hidden-badge {
+  position: absolute;
+  inset: 8px 8px auto 8px;
+  z-index: 2;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--c-home-border, rgba(0, 0, 0, 0.08));
+  background: var(--c-home-card, rgba(255, 255, 255, 0.9));
+  color: var(--c-home-text, #333);
+  font-size: calc(12px * var(--app-text-scale, 1));
+  text-align: center;
 }
 
 .wg-chat-row {
