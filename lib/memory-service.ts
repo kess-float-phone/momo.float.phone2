@@ -70,6 +70,7 @@ export async function retrieveMemoriesForPrompt(
     const query = recallQuery ? recallQuery.userText : buildQuery(currentContext);
     let queryEmbedding: number[] | null = null;
     let queryRoutes: Array<{ embedding: number[]; weight: number }> | undefined;
+    let batchTimedOut = false;
     let boosts: Record<string, number> | undefined;
     if (recallQuery) {
         // 實體：提到記憶的標籤，每個 +0.25、最多 +0.4；日期：落在提到的那段時間 +0.25
@@ -81,10 +82,13 @@ export async function retrieveMemoriesForPrompt(
         ? resolveAuxiliaryApiConfig("embeddingApiConfigId")
         : null;
     if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig) && recallQuery) {
+        const started = Date.now();
         const vectors = await generateEmbeddings(recallQuery.routes.map(route => route.text), embeddingApiConfig, { timeoutMs: RECALL_EMBEDDING_TIMEOUT_MS });
+        // 整批逾時代表向量服務卡住：不再單查一次，免得回覆多等 5 秒
+        if (!vectors && Date.now() - started >= RECALL_EMBEDDING_TIMEOUT_MS - 100) batchTimedOut = true;
         if (vectors) queryRoutes = vectors.map((embedding, i) => ({ embedding, weight: recallQuery.routes[i].weight }));
     }
-    if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig) && !queryRoutes) {
+    if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig) && !queryRoutes && !batchTimedOut) {
         try {
             // 回覆路徑上限 5 秒：向量服務卡住就退回不用向量的排序，不拖住回覆
             queryEmbedding = await generateEmbedding(query, embeddingApiConfig, { timeoutMs: RECALL_EMBEDDING_TIMEOUT_MS });

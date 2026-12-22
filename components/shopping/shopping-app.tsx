@@ -1492,6 +1492,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                   <button
                     key={tab.id}
                     type="button"
+                    aria-current={active ? "page" : undefined}
                     onPointerDown={resetShoppingScroll}
                     onClick={() => {
                       selectShoppingTab(tab.id);

@@ -792,9 +792,17 @@
 }
 
 .dot-btn {
+  position: relative;
   border: 0;
   padding: 0;
   cursor: pointer;
+}
+
+/* 圓點只有 7px，觸控範圍往外擴到 44px 高、間距內不重疊 */
+.dot-btn::before {
+  content: "";
+  position: absolute;
+  inset: -18px -5px;
 }
 
 /* ── Dock ── */

@@ -54,6 +54,7 @@ export function FloatBallAppearance({ onNotice }: { onNotice: (message: string) 
                     <button
                         type="button"
                         className={`ui-btn ${style.color === null ? "ui-btn-primary" : "ui-btn-outline"} py-1 px-3 ts-12`}
+                        aria-pressed={style.color === null}
                         onClick={() => update({ color: null })}
                     >
                         跟主題

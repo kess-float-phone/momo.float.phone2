@@ -342,7 +342,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
     return (
         <div className="dwelling-app" data-haspicker={characters.length > 1 ? "true" : undefined}>
             <div className="dwelling-header">
-                <button className="dw-back" onClick={onClose}><ChevronLeft size={18} /></button>
+                <button className="dw-back" onClick={onClose} aria-label="返回"><ChevronLeft size={18} /></button>
                 <h1>棲 所<span className="dw-title-en">DWELLING</span></h1>
             </div>
 
@@ -353,6 +353,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                         return (
                             <button key={c.id} className="dwelling-char-chip"
                                 data-active={activeCharId === c.id ? "true" : undefined}
+                                aria-pressed={activeCharId === c.id}
                                 onClick={() => { setActiveCharId(c.id); setActiveRoomIdx(0); setItemDetail(null); }}>
                                 <span className="dw-chip-zh">{c.name}{s.isGenerating ? " …" : s.layout ? " ✓" : ""}</span>
                                 {charChipEn(c.name) && <span className="dw-chip-en">{charChipEn(c.name)}</span>}

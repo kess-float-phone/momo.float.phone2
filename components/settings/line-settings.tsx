@@ -30,6 +30,7 @@ const inputCls = "w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2
 export function LineSettings() {
     const [bots, setBots] = useState<LineBotConfig[]>([]);
     const [characters, setCharacters] = useState<Character[]>([]);
+    const [statusRefreshing, setStatusRefreshing] = useState(false);
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [confirmResetOwner, setConfirmResetOwner] = useState(false);
     const [serverStatus, setServerStatus] = useState<ServerStatus>(null);
@@ -223,8 +224,24 @@ export function LineSettings() {
             <div style={{ marginBottom: 16 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span className="menu-label font-medium">伺服器狀態</span>
-                    <button type="button" onClick={() => void refreshServer()} aria-label="重新整理狀態" style={{ background: "none", border: "none", cursor: "pointer", color: "inherit" }}>
-                        <RefreshCw size={14} />
+                    <button
+                        type="button"
+                        onClick={async () => {
+                            if (statusRefreshing) return;
+                            setStatusRefreshing(true);
+                            // 狀態沒變時至少轉一下，才看得出有按到
+                            try {
+                                await Promise.all([refreshServer(), new Promise(resolve => setTimeout(resolve, 600))]);
+                            } finally {
+                                setStatusRefreshing(false);
+                            }
+                        }}
+                        aria-label="重新整理狀態"
+                        aria-busy={statusRefreshing}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center"
+                        style={{ background: "none", border: "none", cursor: "pointer", color: "inherit" }}
+                    >
+                        <RefreshCw size={14} className={statusRefreshing ? "animate-spin" : undefined} />
                     </button>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>

@@ -114,7 +114,8 @@ function section(text: string, tag: string): string | null {
 
 function parseDelta(raw: string | null, min: number, max: number): number | undefined {
     if (!raw) return undefined;
-    const m = raw.match(/[+＋-－−]?\s*\d+/);
+    // 連字號放最前面：放中間會被當成字元範圍，半形負號就讀不到
+    const m = raw.match(/[-+＋－−]?\s*\d+/);
     if (!m) return undefined;
     const n = Number(m[0].replace(/[＋\s]/g, "").replace(/[－−]/g, "-"));
     return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : undefined;
@@ -361,6 +362,9 @@ export async function draftStrategyQuiz(characterId: string): Promise<{ question
 }
 
 export async function answerStrategyQuiz(game: StrategyGame, input: { question: string; options: QuizOption[]; guess?: number }): Promise<StrategyGame> {
+    if (game.status === "ended") throw new Error("這局已經結束了");
+    // 題目已經出滿（上次寫結局失敗）：直接補寫結局，不再多加一題
+    if (answeredRounds(game) >= game.totalRounds) return finishStrategyGame(game);
     const question = input.question.trim();
     const options = input.options.map(o => ({ text: o.text.trim(), delta: Math.max(-20, Math.min(20, Math.round(Number(o.delta) || 0))) }));
     if (!question || options.length !== 3 || options.some(o => !o.text)) throw new Error("題目和三個選項都要寫");

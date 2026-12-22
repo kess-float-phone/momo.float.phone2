@@ -441,6 +441,7 @@ function QaSessionDrawer({
   onCreate,
   onOpenSettings,
   onRenameRequest,
+  open,
 }: {
   sessions: QaSession[];
   activeId: string | null;
@@ -449,6 +450,7 @@ function QaSessionDrawer({
   onCreate: () => void;
   onOpenSettings: () => void;
   onRenameRequest: (id: string, title: string) => void;
+  open: boolean;
 }) {
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
 
@@ -461,7 +463,8 @@ function QaSessionDrawer({
   }, [sessions]);
 
   return (
-    <aside className="qa-drawer">
+    // 收起時抽屜在舞臺底下看不到，按鈕不該還能被鍵盤／讀屏點到
+    <aside className="qa-drawer" inert={!open}>
       <div className="qa-drawer-head">
         <span className="qa-drawer-title">對話記錄</span>
       </div>
@@ -1043,6 +1046,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
   return (
     <div className="qa-app-shell">
       <QaSessionDrawer
+        open={drawerOpen}
         sessions={snapshot.sessions}
         activeId={snapshot.activeSessionId}
         onSelect={(id) => {
