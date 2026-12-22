@@ -5839,6 +5839,31 @@
   opacity: 0.65;
 }
 
+/* 上下文範圍：自動調整／自訂 */
+.mem-range-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.mem-range-btn {
+  min-height: 44px;
+  width: 100%;
+}
+
+.mem-range-slider {
+  width: 100%;
+  min-height: 44px;
+}
+
+.mem-range-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: calc(11px*var(--app-text-scale,1));
+  color: var(--c-text);
+  opacity: 0.65;
+}
+
 /* 搬家 */
 .mem-import-text {
   min-height: 220px;

@@ -4,7 +4,7 @@
 // 觸發時機：規則變更、App 切後臺、啟動後延遲一次。內容沒變則跳過上傳。
 
 import { buildChatPromptMessages } from "./chat-engine";
-import { buildProviderRequest, toLlmRequestMessages } from "./llm-provider-adapter";
+import { buildProviderRequest, stripPromptCacheControl, toLlmRequestMessages } from "./llm-provider-adapter";
 import {
     CHAT_MESSAGES_DELETED_EVENT,
     CHAT_MESSAGE_PUSHED_EVENT,
@@ -137,7 +137,7 @@ async function buildRuleSnapshot(rule: BridgeRule): Promise<Record<string, unkno
         const request = buildProviderRequest(config, preset, toLlmRequestMessages(llmMessages));
         const shortcutContinuation = buildOfflineShortcutContinuation(llmMessages, messages => {
             const req = buildProviderRequest(config, preset, toLlmRequestMessages(messages));
-            return { url: req.url, headers: req.headers, body: req.body, providerKind: req.providerKind };
+            return { url: req.url, headers: req.headers, body: stripPromptCacheControl(req.body), providerKind: req.providerKind };
         }, config.enableImageRecognition === true);
 
         // ai 加工模式：預掛一個輕量加工請求（提示詞裡的 {payload} 也換成哨兵）
@@ -165,7 +165,7 @@ async function buildRuleSnapshot(rule: BridgeRule): Promise<Record<string, unkno
             replyRequest: {
                 url: request.url,
                 headers: request.headers,
-                body: request.body,
+                body: stripPromptCacheControl(request.body),
                 providerKind: request.providerKind,
             },
             ...(weixinBotId ? { weixin: { botId: weixinBotId } } : {}),
@@ -320,7 +320,7 @@ async function buildScreenChatSnapshot(): Promise<Record<string, unknown> | null
             replyRequest: {
                 url: request.url,
                 headers: request.headers,
-                body: request.body,
+                body: stripPromptCacheControl(request.body),
                 providerKind: request.providerKind,
             },
             // 影像識別開關跟隨該角色繫結的 API 配置：開 = 服務端注入截圖，關 = 代入 OCR 文字

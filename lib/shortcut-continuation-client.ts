@@ -1,4 +1,5 @@
-import type { LlmRequestPayload } from "./llm-provider-adapter";
+import { stripPromptCacheControl, type LlmRequestPayload } from "./llm-provider-adapter";
+import { cloudGenerationLimits } from "./push-cloud-cap";
 import { pushJobsFetch } from "./personal-push-cloud";
 import { startBailoutHeartbeat } from "./push-bailout-client";
 import { hasAccountPushSubscription } from "./push-client";
@@ -51,7 +52,7 @@ export async function armShortcutContinuation(params: {
                 request: {
                     url: params.request.url,
                     headers: params.request.headers,
-                    body: params.request.body,
+                    body: stripPromptCacheControl(params.request.body),
                     providerKind: params.request.providerKind,
                 },
                 shortcut: {
@@ -62,6 +63,8 @@ export async function armShortcutContinuation(params: {
                     imageMarker: params.imageMarker,
                     style: params.style,
                 },
+                // 雲端主動訊息每天最多生成幾次（設定 → 離線推送）
+                limits: cloudGenerationLimits(),
                 notify: { title: params.characterName, url: "/" },
                 merge: {
                     sessionId: params.sessionId,

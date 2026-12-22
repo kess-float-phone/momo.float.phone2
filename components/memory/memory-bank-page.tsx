@@ -17,6 +17,7 @@ import { RescoreRow } from "./rescore-row";
 import { EmbeddingApiRow, EmbeddingSetupHint, useEmbeddingSetup } from "./embedding-api-row";
 import { embeddingSetupUsable } from "@/lib/embedding-setup";
 import { SummaryTierRow } from "./summary-tier-row";
+import { ContextRangeRow } from "./context-range-row";
 import { SUMMARY_TIERS, type SummaryTierId } from "@/lib/memory-types";
 import {
     loadMemoryConfig,
@@ -58,7 +59,7 @@ const MEMORY_TOKEN_BUDGET_MIN: Record<MemoryBudgetKey, number> = {
     longTermTokenBudget: 200,
 };
 const MEMORY_TOKEN_BUDGET_STEP: Record<MemoryBudgetKey, number> = {
-    shortTermTokenBudget: 5000,
+    shortTermTokenBudget: 1000,
     coreMemoryTokenBudget: 1000,
     longTermTokenBudget: 1000,
 };
@@ -1773,20 +1774,6 @@ export function MemoryBankPage({
                         </div>
                     </div>
                     <div className="menu-item">
-                        <MemorySettingsIcon icon={Archive} color={BINDING_ACCENTS.memory} />
-                        <div className="menu-label-group">
-                            <span className="menu-label">整理過的聊天不再整段送</span>
-                            <span className="menu-desc">私聊和群聊已整理成長期記憶的部分只送最近 30 則接話，其餘靠記憶想起；聊越久越省</span>
-                        </div>
-                        <div className="menu-right">
-                            <Toggle checked={config.skipSummarizedRaw ?? true} onChange={(v) => {
-                                const next = { ...config, skipSummarizedRaw: v };
-                                setConfig(next);
-                                saveMemoryConfig(next);
-                            }} />
-                        </div>
-                    </div>
-                    <div className="menu-item">
                         <MemorySettingsIcon icon={Brain} color={BINDING_ACCENTS.embedding} />
                         <div className="menu-label-group">
                             <span className="menu-label">核心記憶自動總結</span>
@@ -1837,6 +1824,7 @@ export function MemoryBankPage({
                 {/* Token budget sliders */}
                 <p className="menu-group-desc mx-2">控制截斷量</p>
                 <div className="menu-group">
+                    <ContextRangeRow config={config} onChange={next => { setConfig(next); saveMemoryConfig(next); }} />
                     <MemorySettingsSliderItem
                         icon={Users}
                         color={BINDING_ACCENTS.voice}

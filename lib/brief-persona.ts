@@ -10,7 +10,7 @@
 // 普通表單欄位隨 SAVE 持久化，避免與編輯器記憶體狀態互相覆寫。
 
 import { simpleLLMCall } from "./api-helpers";
-import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
+import { resolveSummaryFirstApiConfig } from "./summary-api-first";
 import type { Character } from "./character-types";
 
 /** 按傳入的角色資料（可以是編輯器裡未儲存的表單態）生成簡量人設文本。失敗拋錯（含使用者可讀資訊）。 */
@@ -19,11 +19,9 @@ export async function generateBriefPersonaText(character: Character): Promise<st
         throw new Error("角色還沒有設定內容，先填寫人設再生成簡介。");
     }
 
-    const bindings = loadBindingConfig();
-    const slot = resolveBinding(bindings, character.id, "chat");
-    if (!slot.apiConfigId) throw new Error("尚未繫結 API 配置，請先在繫結設定中配置。");
-    const apiConfig = loadApiConfigs().find(c => c.id === slot.apiConfigId);
-    if (!apiConfig) throw new Error("繫結的 API 配置不存在。");
+    // 先用記憶總結 API（有選才用），沒選才用角色的對話 API
+    const apiConfig = resolveSummaryFirstApiConfig(character.id);
+    if (!apiConfig) throw new Error("尚未繫結 API 配置，請先在繫結設定中配置。");
 
     const name = character.name?.trim() || "該角色";
     const systemPrompt = [

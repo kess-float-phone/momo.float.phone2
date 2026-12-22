@@ -14,6 +14,7 @@ import {
 } from "./memory-types";
 import { kvGet, kvSet, registerKvMigration, registerDynamicPrefix } from "./kv-db";
 import { openIndexedDbAtLeast } from "./idb-open";
+import { migrateContextRange } from "./context-range";
 
 // ── Long-term memory DB (unchanged from v1) ──
 
@@ -217,6 +218,12 @@ export function loadMemoryConfig(): MemoryConfig {
         const raw = kvGet(CONFIG_KEY);
         if (!raw) return { ...DEFAULT_MEMORY_CONFIG };
         const stored = JSON.parse(raw) as Partial<MemoryConfig>;
+        // 上下文範圍改版：預算還是舊預設才換新的，改過的不動；做過就記旗標存回去（只寫一次）
+        const contextPatch = migrateContextRange(stored);
+        if (contextPatch) {
+            Object.assign(stored, contextPatch);
+            if ((stored.configVersion ?? 1) >= 2) kvSet(CONFIG_KEY, JSON.stringify(stored));
+        }
         if ((stored.configVersion ?? 1) >= 2) {
             const merged = { ...DEFAULT_MEMORY_CONFIG, ...stored };
             // 還是上一版預設（第三人稱拆條）就改用新版預設；只在讀取時換，不改寫已存設定

@@ -172,7 +172,11 @@ function extractResponseText(providerKind: ProviderKind, data: unknown): string 
 }
 
 // ── 内嵌：lib/push-preview-split 的弹窗预览分条 ──
-const RICH_MEDIA_NAMES = new Set(["红包", "转账", "照片", "位置", "表情包", "引用", "语音", "音乐"]);
+// 模型照提示詞多半輸出繁體標籤，舊對話裡也可能是簡體：兩種都認
+const RICH_MEDIA_NAMES = new Set([
+  "红包", "转账", "照片", "位置", "表情包", "引用", "语音", "音乐",
+  "紅包", "轉賬", "轉帳", "語音", "音樂",
+]);
 
 function stripStateValues(text: string): string {
   const regex = /\[([^\[\]:：]+)[：:](\d+(?:\.\d+)?)\]/g;
@@ -193,12 +197,12 @@ function humanizeSegment(segment: string): string {
   if (!marker) return segment;
   const kind = marker[1];
   if (/表情包/.test(kind)) return "[表情包]";
-  if (/图片|照片|图片描述/.test(kind)) return `发了一张照片: ${marker[2].slice(0, 40)}`;
-  if (/语音通话/.test(kind)) return "发起了语音通话";
-  if (/视频通话/.test(kind)) return "发起了视频通话";
-  if (/语音/.test(kind)) return "[语音]";
-  if (/红包/.test(kind)) return "[红包]";
-  if (/转账/.test(kind)) return "[转账]";
+  if (/图片|圖片|照片/.test(kind)) return `傳了一張照片：${marker[2].slice(0, 40)}`;
+  if (/语音通话|語音通話/.test(kind)) return "發起了語音通話";
+  if (/视频通话|視頻通話|視訊通話/.test(kind)) return "發起了視訊通話";
+  if (/语音|語音/.test(kind)) return "[語音]";
+  if (/红包|紅包/.test(kind)) return "[紅包]";
+  if (/转账|轉賬|轉帳/.test(kind)) return "[轉帳]";
   if (/位置/.test(kind)) return "[位置]";
   if (/拍一拍|拍了拍/.test(kind)) return "拍了拍你";
   return segment;
@@ -206,8 +210,7 @@ function humanizeSegment(segment: string): string {
 
 function splitResponseForPushPreview(rawText: string): string[] {
   let text = stripStateValues(rawText);
-  text = stripBracketBlock(text, "状态栏");
-  text = stripBracketBlock(text, "内心");
+  for (const tag of ["状态栏", "狀態列", "狀態欄", "内心", "內心"]) text = stripBracketBlock(text, tag);
   text = text.replace(/\n{3,}/g, "\n\n").trim();
   return text
     .split(/\n\n+/)
@@ -287,6 +290,8 @@ type JobPayload = {
     visionEnabled?: boolean;
   };
   merge?: Record<string, unknown> & { sessionId?: string };
+  /** 客戶端設定的每日上限（設定 → 離線推送）；沒帶（舊客戶端）就用預設 */
+  limits?: { dailyModelCalls?: number; tzOffsetMin?: number };
 };
 
 type ShortcutCommandRow = {
@@ -305,7 +310,7 @@ type ShortcutCommandRow = {
  *  既不知道图回没回来，也不知道自己为什么看不见。 */
 const SHORTCUT_VISION_OFF_NOTE = "（系统记录：未配置或未启用图像识别，本轮回传的图片没有交给你；请结合上一条的文字内容回应。）";
 
-const SHORTCUT_MARKER_RE = /【快捷动作[：:]\s*([^(（）)】\n]{1,60}?)\s*(?:[(（]([\s\S]{0,2000}?)[)）])?\s*】/;
+const SHORTCUT_MARKER_RE = /【快捷(?:动|動)作[：:]\s*([^(（）)】\n]{1,60}?)\s*(?:[(（]([\s\S]{0,2000}?)[)）])?\s*】/;
 const SHORTCUT_MARKER_STRIP_RE = new RegExp(SHORTCUT_MARKER_RE.source, "g");
 
 /** 标记括号里的 JSON 参数。写坏了就当没带参数——宁可少传，也不要整条动作失败。 */
@@ -540,7 +545,54 @@ function injectShortcutImage(
 }
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-const DAILY_GENERATION_CAP = 50;
+
+// ── 每日上限：每個帳號每天最多呼叫模型幾次（成功、失敗都算） ──
+// 次數記在 push_outbox 的帳目列：建立時就標成已消費，客戶端拉 outbox 讀不到，不用新增欄位。
+const DEFAULT_DAILY_MODEL_CALL_CAP = 200;
+const MIN_DAILY_MODEL_CALL_CAP = 10;
+const MAX_DAILY_MODEL_CALL_CAP = 2000;
+const MODEL_CALL_LEDGER_KIND = "push_generate_call";
+const MODEL_CALL_CAP_NOTICE_KIND = "push_generate_cap";
+
+function resolveDailyModelCallCap(limits: JobPayload["limits"]): number {
+  const raw = Number(limits?.dailyModelCalls);
+  if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_DAILY_MODEL_CALL_CAP;
+  return Math.max(MIN_DAILY_MODEL_CALL_CAP, Math.min(MAX_DAILY_MODEL_CALL_CAP, Math.round(raw)));
+}
+
+function resolveTzOffsetMin(limits: JobPayload["limits"]): number {
+  const raw = Number(limits?.tzOffsetMin);
+  return Number.isFinite(raw) && Math.abs(raw) <= 14 * 60 ? Math.round(raw) : 0;
+}
+
+/** 使用者當地這一天 0 點（UTC ISO）。與 lib/push-cloud-cap.ts localDayStartIso 同一算法。 */
+function localDayStartIso(nowMs: number, tzOffsetMin: number): string {
+  const offsetMs = tzOffsetMin * 60_000;
+  const dayMs = 86_400_000;
+  return new Date(Math.floor((nowMs + offsetMs) / dayMs) * dayMs - offsetMs).toISOString();
+}
+
+/**
+ * 拿掉 Anthropic 提示快取標記（cache_control）。雲端是幾分鐘到幾小時後才重送，
+ * 快取早就過期，留著只會多付寫入快取的費用；冷場連發的下一發也從這份複製。
+ * system 陣列只剩純文字時併回字串。與 lib/llm-provider-adapter.ts stripPromptCacheControl 同一做法。
+ */
+function stripPromptCacheControl(value: unknown): void {
+  if (Array.isArray(value)) { value.forEach(stripPromptCacheControl); return; }
+  if (!value || typeof value !== "object") return;
+  const record = value as Record<string, unknown>;
+  delete record.cache_control;
+  for (const key of Object.keys(record)) stripPromptCacheControl(record[key]);
+  const system = record.system;
+  if (Array.isArray(system) && system.length > 0 && system.every(part => part && typeof part === "object"
+    && (part as { type?: unknown }).type === "text" && Object.keys(part).length === 2)) {
+    record.system = system.map(part => String((part as { text?: unknown }).text ?? "")).join("\n\n");
+  }
+}
+
+function localDayKey(nowMs: number, tzOffsetMin: number): string {
+  return new Date(nowMs + tzOffsetMin * 60_000).toISOString().slice(0, 10);
+}
 
 Deno.serve(async (req: Request) => {
   const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
@@ -594,6 +646,8 @@ Deno.serve(async (req: Request) => {
       return;
     }
     const payload = JSON.parse(await decryptPayload(job.payload, payloadKey)) as JobPayload;
+    stripPromptCacheControl(payload.request?.body);
+    stripPromptCacheControl(payload.shortcutContinuation);
     let shortcutStoragePath = "";
 
     if (job.kind === "shortcut_resume" && payload.shortcut) {
@@ -670,17 +724,65 @@ Deno.serve(async (req: Request) => {
       return;
     }
 
-    // 硬闸：每账号每天最多 50 条服务端兜底生成，超出只存任务记录不烧 token。
-    // 只统计 push-generate 真正生成的回箱行，不让现实桥的纯存档行占用额度。
-    const dayStart = `${new Date().toISOString().slice(0, 10)}T00:00:00Z`;
+    // 硬閘：每個帳號每天最多呼叫模型幾次（預設 200，設定 → 離線推送可調）。成功、失敗都算，
+    // API 壞掉時不會無限重試。到上限就停：這一發不生成，冷場連發也不再排下一發——
+    // 連發要等使用者再打開 App、客戶端重掛時才會接上；隔天（當地日期）計數歸零。
+    const dailyCap = resolveDailyModelCallCap(payload.limits);
+    const tzOffsetMin = resolveTzOffsetMin(payload.limits);
+    const nowMs = Date.now();
+    const dayStart = localDayStartIso(nowMs, tzOffsetMin);
+    const userFilter = `user_id=eq.${encodeURIComponent(job.user_id)}`;
+    // 只問「今天第 cap 筆帳目存不存在」：PostgREST 一次最多回 1000 列，直接數列數會讓 1000 以上的上限失效
     const capResponse = await rest(
-      `push_outbox?user_id=eq.${encodeURIComponent(job.user_id)}&created_at=gte.${encodeURIComponent(dayStart)}&meta->>pushGenerated=eq.true&select=id&limit=${DAILY_GENERATION_CAP + 1}`,
+      `push_outbox?${userFilter}&created_at=gte.${encodeURIComponent(dayStart)}&meta->>kind=eq.${MODEL_CALL_LEDGER_KIND}`
+      + `&select=id&order=created_at.asc&offset=${dailyCap - 1}&limit=1`,
     );
-    const todayRows = capResponse.ok ? await capResponse.json() as unknown[] : [];
-    if (todayRows.length >= DAILY_GENERATION_CAP) {
-      await finish("done", `daily cap (${DAILY_GENERATION_CAP}) reached`);
+    const capRows = capResponse.ok ? await capResponse.json() as unknown[] : [];
+    if (capRows.length > 0) {
+      // 一天只記一則提示：設定頁顯示「今天已達上限」，不在聊天裡洗錯誤
+      const noticeResponse = await rest(
+        `push_outbox?${userFilter}&created_at=gte.${encodeURIComponent(dayStart)}&meta->>kind=eq.${MODEL_CALL_CAP_NOTICE_KIND}&select=id&limit=1`,
+      );
+      const notices = noticeResponse.ok ? await noticeResponse.json() as unknown[] : [null];
+      if (notices.length === 0) {
+        await rest("push_outbox", {
+          method: "POST",
+          body: JSON.stringify([{
+            id: `out_${crypto.randomUUID()}`,
+            user_id: job.user_id,
+            job_id: job.id,
+            session_id: null,
+            trigger_key: null,
+            raw_text: `今天的雲端主動訊息已達上限（${dailyCap} 次），明天自動恢復。`,
+            meta: { kind: MODEL_CALL_CAP_NOTICE_KIND, cap: dailyCap, day: localDayKey(nowMs, tzOffsetMin) },
+            // 建立時就標成已消費：舊版 App 不認得這種列，留在待處理會一直卡著；
+            // 新版 App 從閘道 status 讀最近一則提示，顯示在設定頁
+            consumed_at: new Date(nowMs).toISOString(),
+          }]),
+        }).then(response => response.text()).catch(() => undefined);
+      }
+      await finish("done", `daily cap (${dailyCap}) reached`);
       return;
     }
+    // 先記帳再呼叫模型：呼叫失敗也算一次
+    await rest("push_outbox", {
+      method: "POST",
+      body: JSON.stringify([{
+        id: `out_${crypto.randomUUID()}`,
+        user_id: job.user_id,
+        job_id: job.id,
+        session_id: null,
+        trigger_key: null,
+        raw_text: "model call",
+        meta: { kind: MODEL_CALL_LEDGER_KIND },
+        consumed_at: new Date(nowMs).toISOString(),
+      }]),
+    }).then(response => response.text()).catch(() => undefined);
+    // 三天前的帳目列用不到了，順手清掉（失敗無妨）
+    await rest(
+      `push_outbox?${userFilter}&meta->>kind=eq.${MODEL_CALL_LEDGER_KIND}&created_at=lt.${encodeURIComponent(new Date(nowMs - 3 * 86_400_000).toISOString())}`,
+      { method: "DELETE" },
+    ).then(response => response.text()).catch(() => undefined);
 
     await progress("llm request started");
     const controller = new AbortController();
@@ -711,12 +813,13 @@ Deno.serve(async (req: Request) => {
     // ── 离线来电：复用小手机既有的通话协议，并兼容已经预约的旧任务 ──
     // 仅在回复开头 200 字内识别严格的「我（向某人）发起了语音通话」标签，
     // 普通叙述中的“某人发起了通话”不会误触发。标签从正文剥离，不进聊天记录。
+    // 提示詞教的是繁體「發起了語音通話」，舊快照可能是簡體：兩種都認
     const callMarkers = [
-      /\[我向[^\]\r\n]{1,80}发起了语音通话\]/,
-      /【我向[^】\r\n]{1,80}发起了语音通话】/,
-      /\[我发起了语音通话\]/,
-      /【我发起了语音通话】/,
-      /【拨打电话】/,
+      /\[我向[^\]\r\n]{1,80}(?:发起了语音通话|發起了語音通話)\]/,
+      /【我向[^】\r\n]{1,80}(?:发起了语音通话|發起了語音通話)】/,
+      /\[我(?:发起了语音通话|發起了語音通話)\]/,
+      /【我(?:发起了语音通话|發起了語音通話)】/,
+      /【(?:拨打电话|撥打電話)】/,
     ];
     let deliverAsCall = false;
     {
@@ -988,6 +1091,7 @@ Deno.serve(async (req: Request) => {
                 const expiresIn = Math.max(30, Math.min(900, Number(action.expiresInSeconds) || 120));
                 const contPayload = {
                   request: contRequest,
+                  ...(payload.limits ? { limits: payload.limits } : {}),
                   shortcut: {
                     commandId,
                     actionName: String(action.name ?? "快捷动作"),
@@ -1049,14 +1153,15 @@ Deno.serve(async (req: Request) => {
       }
     } else {
       // 结果续跑即使被模型诱导再次输出动作标记，也只剥离控制文本，不执行。
-      rawText = rawText.replace(/【快捷动作[：:][^】\n]{1,60}】/g, "").replace(/\n{3,}/g, "\n\n").trim();
+      rawText = rawText.replace(/【快捷(?:动|動)作[：:][^】\n]{1,60}】/g, "").replace(/\n{3,}/g, "\n\n").trim();
       if (!rawText) rawText = "……";
     }
     if (shortcutActionNote) await progress(shortcutActionNote);
 
     // ── 离线改送微信：普通任务由 AI 首行【发到微信】选择；真实微信快捷动作
     // 的结果续跑使用 force，保证第二轮无需模型再次决定渠道也回到同一 bot。 ──
-    const WEIXIN_MARKER = "【发到微信】";
+    // 提示詞教的是繁體【發到微信】；簡繁兩種同長度，認得哪個就用哪個
+    const WEIXIN_MARKER = ["【发到微信】", "【發到微信】"].find(marker => rawText.slice(0, 200).includes(marker)) ?? "【發到微信】";
     let deliveredViaWeixin = false;
     {
       const head = rawText.slice(0, 200);
@@ -1242,16 +1347,16 @@ Deno.serve(async (req: Request) => {
       ? { publicKey: vapidRow.vapid_public_key, privateKey: vapidRow.vapid_private_key, subject: siteOrigin || "mailto:push@ai-phone.local" }
       : null;
     if (!vapid && webSubs.length > 0) pushErrors.push("no vapid config");
-    const title = payload.notify?.title || "小手机";
+    const title = payload.notify?.title || "小手機";
     const callSessionId = typeof payload.merge?.sessionId === "string" ? payload.merge.sessionId : "";
     // 来电：单条推送（不分段），点开带 ring 参数直达振铃；正文照常进 outbox
     const targetUrl = deliverAsCall && callSessionId
       ? `/?ring=${encodeURIComponent(callSessionId)}&rt=${Date.now()}`
       : (payload.notify?.url || "/");
     let parts = deliverAsCall
-      ? ["来电话了…"]
+      ? ["來電話了…"]
       : splitResponseForPushPreview(rawText).slice(0, 6);
-    if (parts.length === 0) parts = ["发来一条消息"];
+    if (parts.length === 0) parts = ["傳來一則訊息"];
 
     for (let index = 0; index < parts.length; index += 1) {
       if (index > 0) await sleep(500);

@@ -5,10 +5,11 @@
 
 import { bgSetInterval } from "./bg-timer";
 import { buildChatPromptMessages } from "./chat-engine";
-import { buildProviderRequest, toLlmRequestMessages, type LlmRequestPayload } from "./llm-provider-adapter";
+import { buildProviderRequest, stripPromptCacheControl, toLlmRequestMessages, type LlmRequestPayload } from "./llm-provider-adapter";
 import { loadChatMessages, loadChatSessions, loadFollowUpSchedule, type ChatMessage, type ChatSession } from "./chat-storage";
 import { hasAccountPushSubscription, isWithinPushQuietHours, loadPushQuietHours, peekAccountPushSubscribed } from "./push-client";
 import { isPersonalPushCloudActive, pushJobsFetch } from "./personal-push-cloud";
+import { cloudGenerationLimits } from "./push-cloud-cap";
 import {
     buildOfflineShortcutContinuation,
     maybeAppendShortcutCapability,
@@ -148,9 +149,11 @@ export async function armReplyBailout(params: {
                 request: {
                     url: params.request.url,
                     headers: params.request.headers,
-                    body: params.request.body,
+                    body: stripPromptCacheControl(params.request.body),
                     providerKind: params.request.providerKind,
                 },
+                // 雲端代發每天最多呼叫模型幾次（設定 → 離線推送）
+                limits: cloudGenerationLimits(),
                 notify: { title: params.characterName, url: "/" },
                 merge: {
                     sessionId: params.sessionId,
@@ -282,7 +285,7 @@ export async function armFollowUpBailout(
         const request = buildProviderRequest(config, preset, toLlmRequestMessages(llmMessages));
         const shortcutContinuation = buildOfflineShortcutContinuation(llmMessages, messages => {
             const req = buildProviderRequest(config, preset, toLlmRequestMessages(messages));
-            return { url: req.url, headers: req.headers, body: req.body, providerKind: req.providerKind };
+            return { url: req.url, headers: req.headers, body: stripPromptCacheControl(req.body), providerKind: req.providerKind };
         }, config.enableImageRecognition === true);
 
         // 組裝耗時不短——上傳前複核排期還在且沒被改過（使用者可能已回覆觸發了取消）
@@ -300,9 +303,11 @@ export async function armFollowUpBailout(
                     request: {
                         url: request.url,
                         headers: request.headers,
-                        body: request.body,
+                        body: stripPromptCacheControl(request.body),
                         providerKind: request.providerKind,
                     },
+                    // 雲端代發每天最多呼叫模型幾次（設定 → 離線推送）
+                    limits: cloudGenerationLimits(),
                     notify: { title: character.name, url: "/" },
                     ...(shortcutContinuation ? { shortcutContinuation } : {}),
                     merge: {
@@ -346,9 +351,11 @@ async function postBailoutJob(input: {
                 request: {
                     url: input.request.url,
                     headers: input.request.headers,
-                    body: input.request.body,
+                    body: stripPromptCacheControl(input.request.body),
                     providerKind: input.request.providerKind,
                 },
+                // 雲端代發每天最多呼叫模型幾次（設定 → 離線推送）
+                limits: cloudGenerationLimits(),
                 notify: { title: input.notifyTitle, url: "/" },
                 ...(input.weixinBotId ? { weixin: { botId: input.weixinBotId } } : {}),
                 ...(input.shortcutContinuation ? { shortcutContinuation: input.shortcutContinuation } : {}),
@@ -447,7 +454,7 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
         const request = buildProviderRequest(config, preset, toLlmRequestMessages(llmMessages));
         const shortcutContinuation = buildOfflineShortcutContinuation(llmMessages, messages => {
             const req = buildProviderRequest(config, preset, toLlmRequestMessages(messages));
-            return { url: req.url, headers: req.headers, body: req.body, providerKind: req.providerKind };
+            return { url: req.url, headers: req.headers, body: stripPromptCacheControl(req.body), providerKind: req.providerKind };
         }, config.enableImageRecognition === true);
         // 先掛後清：POST 本身按同鍵先刪後插（冪等覆蓋），掛穩後再清理同字首的其他舊鍵
         //（舊連發序號、服務端續排的 "+" 字尾鍵）。之前是先清後掛，切後臺/殺程序
@@ -517,7 +524,7 @@ export async function armTimedWakeBailout(schedule: TimedWakeSchedule): Promise<
         const request = buildProviderRequest(config, preset, toLlmRequestMessages(llmMessages));
         const shortcutContinuation = buildOfflineShortcutContinuation(llmMessages, messages => {
             const req = buildProviderRequest(config, preset, toLlmRequestMessages(messages));
-            return { url: req.url, headers: req.headers, body: req.body, providerKind: req.providerKind };
+            return { url: req.url, headers: req.headers, body: stripPromptCacheControl(req.body), providerKind: req.providerKind };
         }, config.enableImageRecognition === true);
         const posted = await postBailoutJob({
             triggerKey: `timedwake:${schedule.id}`,
@@ -585,7 +592,7 @@ export async function armPeriodCareBailouts(): Promise<void> {
                 const request = buildProviderRequest(apiConfig, preset, toLlmRequestMessages(llmMessages));
                 const shortcutContinuation = buildOfflineShortcutContinuation(llmMessages, messages => {
                     const req = buildProviderRequest(apiConfig, preset, toLlmRequestMessages(messages));
-                    return { url: req.url, headers: req.headers, body: req.body, providerKind: req.providerKind };
+                    return { url: req.url, headers: req.headers, body: stripPromptCacheControl(req.body), providerKind: req.providerKind };
                 }, apiConfig.enableImageRecognition === true);
                 await postBailoutJob({
                     triggerKey: `periodcare:${session.contactId}:${event.cycleKey}`,

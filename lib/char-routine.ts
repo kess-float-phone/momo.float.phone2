@@ -8,7 +8,7 @@ import { simpleLLMCall } from "./api-helpers";
 import { loadCalendarWeekPlan } from "./calendar-storage";
 import type { CalendarAvailability, CalendarScheduleItem } from "./calendar-types";
 import { formatIsoDate, getWeekStartIso } from "./calendar-utils";
-import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
+import { resolveSummaryFirstApiConfig } from "./summary-api-first";
 
 export const CHAR_ROUTINE_KEY = "float_char_routine_v1";
 export const CHAR_ROUTINE_UPDATED_EVENT = "float-char-routine-updated";
@@ -294,8 +294,8 @@ export function buildRoutineNowLines(
 
 // ── 依人設產生 ───────────────────────────────────────────────────────
 export async function generateCharRoutine(character: Character): Promise<CharRoutine> {
-  const slot = resolveBinding(loadBindingConfig(), character.id, "chat");
-  const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
+  // 先用記憶總結 API（有選才用），沒選才用角色的對話 API
+  const apiConfig = resolveSummaryFirstApiConfig(character.id);
   if (!apiConfig) throw new Error("尚未繫結對話 API，請先在配置繫結中設定。");
   const persona = [character.persona?.trim(), character.personality?.trim()].filter(Boolean).join("\n").slice(0, 3000);
   if (!persona) throw new Error("角色還沒有設定內容，先填寫人設。");

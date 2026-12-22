@@ -62,6 +62,10 @@ export type MemoryConfig = {
     skipSummarizedRaw?: boolean;
     /** 整理過的原文保留最近幾則（沒設定＝30）；整理節奏檔位會一起設定 */
     summarizedRawTail?: number;
+    /** 自訂範圍（skipSummarizedRaw=false）時，私聊／群聊最多讀取幾則（10–5000，沒設定＝500） */
+    contextMessageLimit?: number;
+    /** 上下文範圍改版的一次性遷移已做過（預算還是舊預設才換新預設，改過的不動） */
+    contextRangeMigrated?: boolean;
     shortTermAllowedSources?: {
         chat?: boolean;
         group_chat?: boolean;
@@ -345,11 +349,12 @@ export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     maxLongTermEntries: 500,
     summarizationEventInterval: 80,
     coreSummarizationInterval: 5,
-    shortTermTokenBudget: 100000,
+    shortTermTokenBudget: 24000,
     coreMemoryTokenBudget: 100000,
     longTermTokenBudget: 3000,
     longTermRecallLimit: 12,
     configVersion: 2,
+    contextRangeMigrated: true,
     summarizationPrompt: DEFAULT_SUMMARIZATION_PROMPT,
     coreMemoryPrompt: DEFAULT_CORE_MEMORY_PROMPT,
     vnSummaryPrompt: "",

@@ -28,11 +28,12 @@ export type LlmToolCall = {
     thoughtSignature?: string;
 };
 
+/** cacheBreakpoint：最後一則聊天紀錄（它之前每輪都一樣）。只有 Anthropic 原生端點會用來設快取斷點。 */
 export type LlmRequestMessage =
-    | { role: "system"; content: string | LLMContentPart[]; marker?: string }
-    | { role: "user"; content: string | LLMContentPart[]; marker?: string }
-    | { role: "assistant"; content: string; marker?: string; reasoning?: string; openRouterReasoningDetails?: unknown[]; toolCalls?: LlmToolCall[] }
-    | { role: "tool"; content: string; name: string; toolCallId: string; marker?: string };
+    | { role: "system"; content: string | LLMContentPart[]; marker?: string; cacheBreakpoint?: boolean }
+    | { role: "user"; content: string | LLMContentPart[]; marker?: string; cacheBreakpoint?: boolean }
+    | { role: "assistant"; content: string; marker?: string; reasoning?: string; openRouterReasoningDetails?: unknown[]; toolCalls?: LlmToolCall[]; cacheBreakpoint?: boolean }
+    | { role: "tool"; content: string; name: string; toolCallId: string; marker?: string; cacheBreakpoint?: boolean };
 
 export type LlmRequestPayload = {
     url: string;
@@ -106,6 +107,7 @@ export function toLlmRequestMessages(messages: LLMMessage[]): LlmRequestMessage[
                 name: message.name || "",
                 toolCallId: message.toolCallId || "",
                 marker: message._debugMeta?.marker,
+                ...(message._debugMeta?._cacheBoundary ? { cacheBreakpoint: true } : {}),
             };
         }
         const role = message.role;
@@ -117,12 +119,14 @@ export function toLlmRequestMessages(messages: LLMMessage[]): LlmRequestMessage[
                 reasoning: message.reasoning,
                 openRouterReasoningDetails: message.openRouterReasoningDetails,
                 toolCalls: message.toolCalls,
+                ...(message._debugMeta?._cacheBoundary ? { cacheBreakpoint: true } : {}),
             };
         }
         return {
             role,
             content: message.content,
             marker: message._debugMeta?.marker,
+            ...(message._debugMeta?._cacheBoundary ? { cacheBreakpoint: true } : {}),
         } as LlmRequestMessage;
     });
 }
@@ -395,12 +399,38 @@ function debugPartsFromGeminiSystemInstruction(value: unknown): string {
     return debugTextFromUnknownContent(item.parts);
 }
 
+/**
+ * 拿掉 Anthropic 提示快取標記（cache_control），回傳副本。給雲端稍後才重送的快照用：
+ * 快取只活幾分鐘，晚幾小時重送只會多付一次寫入快取的費用。system 陣列只剩純文字時併回字串。
+ */
+export function stripPromptCacheControl(body: Record<string, unknown>): Record<string, unknown> {
+    const has = (value: unknown): boolean => Array.isArray(value) ? value.some(has)
+        : Boolean(value && typeof value === "object" && ("cache_control" in value || Object.values(value).some(has)));
+    if (!has(body)) return body;
+    const copy = JSON.parse(JSON.stringify(body)) as Record<string, unknown>;
+    const strip = (value: unknown): void => {
+        if (Array.isArray(value)) { value.forEach(strip); return; }
+        if (!value || typeof value !== "object") return;
+        const record = value as Record<string, unknown>;
+        delete record.cache_control;
+        for (const key of Object.keys(record)) strip(record[key]);
+    };
+    strip(copy);
+    const system = copy.system;
+    if (Array.isArray(system) && system.every(part => part && typeof part === "object"
+        && (part as { type?: unknown }).type === "text" && Object.keys(part).length === 2)) {
+        copy.system = system.map(part => String((part as { text?: unknown }).text ?? "")).join("\n\n");
+    }
+    return copy;
+}
+
 export function debugMessagesFromRequest(request: LlmRequestPayload): LlmDebugMessage[] {
     const body = request.body;
     if (request.providerKind === "anthropic") {
         const messages: LlmDebugMessage[] = [];
-        if (typeof body.system === "string" && body.system.trim()) {
-            messages.push({ role: "system", content: body.system });
+        const systemText = typeof body.system === "string" ? body.system : debugTextFromUnknownContent(body.system);
+        if (systemText.trim()) {
+            messages.push({ role: "system", content: systemText });
         }
         const bodyMessages = Array.isArray(body.messages) ? body.messages : [];
         for (const message of bodyMessages) {
@@ -569,6 +599,8 @@ function buildAnthropicRequest(
 ): LlmRequestPayload {
     const { systemText: system, rest } = splitLeadingSystemMessages(messages);
     const bodyMessages = compactAnthropicMessages(rest);
+    // 提示快取：只在帶聊天紀錄斷點的請求上開（單次的整理／生成請求不寫快取，免得白付寫入費）
+    const cacheHistory = rest.some(message => message.cacheBreakpoint);
     const enabled = resolveEnabledGenerationParameters(preset);
     const body: Record<string, unknown> = {
         model: config.defaultModel,
@@ -584,7 +616,11 @@ function buildAnthropicRequest(
     if (enabled.has("top_k")) body.top_k = preset?.top_k ?? 0;
     // 新模型送取樣參數會 400：只有名單裡的舊模型才送，而且 temperature / top_p 只留一個
     applyAnthropicSampling(body, config.defaultModel);
-    if (system) body.system = system;
+    if (system) {
+        body.system = cacheHistory
+            ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }]
+            : system;
+    }
     if (options.stream) body.stream = true;
     if (options.tools?.length) {
         body.tools = options.tools.map((tool) => ({
@@ -607,6 +643,11 @@ function compactAnthropicMessages(messages: LlmRequestMessage[]): Array<{ role: 
     for (const message of messages) {
         const role = message.role === "assistant" ? "assistant" : "user";
         const content = anthropicContentBlocks(message);
+        // 快取斷點設在這則訊息的最後一塊：之後併進同一則的「此刻／想起的記憶」等每輪會變的內容不算在前綴裡
+        if (message.cacheBreakpoint && content.length > 0) {
+            const last = content[content.length - 1];
+            if (last && typeof last === "object") (last as Record<string, unknown>).cache_control = { type: "ephemeral" };
+        }
         const last = compacted[compacted.length - 1];
         if (last && last.role === role) last.content.push(...content);
         else compacted.push({ role, content });
