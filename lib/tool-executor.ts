@@ -3996,9 +3996,29 @@ async function executeWebReaderTool(tool: RestToolConfig, args: Record<string, u
     }
 }
 
+async function executeBuiltinWeatherTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
+    const city = String(args.q ?? args.city ?? args.location ?? "").trim().slice(0, 40);
+    if (!city) return { name: tool.name, success: false, error: "缺少城市名稱" };
+    try {
+        throwIfAborted(signal);
+        const { lookupWeather } = await import("./real-world/weather");
+        const w = await lookupWeather(city);
+        const source = w.source === "cwa" ? "中央氣象署" : "Open-Meteo";
+        return {
+            name: tool.name,
+            success: true,
+            data: `${w.resolvedName || city}：${w.text}，現在 ${w.tempC}°C（體感 ${w.feelsC}°C），今天 ${w.minC}～${w.maxC}°C，降雨機率 ${w.rainChance}%，濕度 ${w.humidity}%（資料來源：${source}）`,
+        };
+    } catch {
+        return { name: tool.name, success: false, error: `查不到「${city}」的天氣，換個寫法（例如加上「市」或用英文）再試` };
+    }
+}
+
 async function executeRestTool(tool: RestToolConfig, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
     if (tool.id === "builtin_web_search") return executeWebSearchTool(tool, args, signal);
     if (tool.id === "builtin_web_reader") return executeWebReaderTool(tool, args, signal);
+    // 天氣查詢沒填 WeatherAPI Key：改用內建天氣（現實世界 App 同一套，免 Key，有氣象署授權碼時台灣用氣象署）
+    if (tool.id === "builtin_weather" && !String(tool.fixedParams?.key ?? "").trim()) return executeBuiltinWeatherTool(tool, args, signal);
     try {
         throwIfAborted(signal);
         const typedFixed: Record<string, unknown> = {};

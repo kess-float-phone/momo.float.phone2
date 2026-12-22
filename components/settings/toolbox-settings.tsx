@@ -1312,7 +1312,7 @@ export function ToolboxSettings() {
                                     <Input type="password" value={editRest.fixedParams?.[apiKeyField] ?? ""} placeholder="填入你的 API Key"
                                         onChange={e => setR({ fixedParams: { ...editRest.fixedParams, [apiKeyField]: e.target.value } })} />
                                     <span className="menu-desc ml-1">
-                                        {editRest.id === "builtin_weather" && "去 weatherapi.com 免費註冊獲取"}
+                                        {editRest.id === "builtin_weather" && "可不填：沒填時用內建天氣（跟現實世界同一套）"}
                                         {editRest.id === "builtin_search" && "去 tavily.com 免費註冊獲取"}
                                     </span>
                                 </div>

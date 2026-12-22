@@ -1,4 +1,6 @@
 // lib/real-world/weather.ts — Open-Meteo 天氣（免 Key）。回覆路徑只讀快取，背景才連網。
+// 台灣的縣市且有氣象署授權碼（從匯入的天氣 App 帶過來，或自己填）時，天氣描述、高低溫、降雨機率改用氣象署
+// 「一般天氣預報－今明 36 小時天氣預報」（F-C0032-001）；氣象署查不到或連不上就照用 Open-Meteo。
 import { kvGet, kvSet } from "@/lib/kv-db";
 import { loadRealWorldSettings } from "./types";
 import { locatedWeatherCity } from "./location";
@@ -20,6 +22,8 @@ export type WeatherEntry = {
   minC: number;
   rainChance: number;
   timezone?: string;
+  /** 預報來源：cwa＝中央氣象署；沒有＝Open-Meteo */
+  source?: "cwa";
 };
 
 export type GeoEntry = {
@@ -29,6 +33,8 @@ export type GeoEntry = {
   country: string;
   countryCode: string;
   timezone: string;
+  /** 第一級行政區（台灣是縣市），舊快取沒有 */
+  admin1?: string;
 };
 
 export function cityKey(city: string): string {
@@ -146,11 +152,64 @@ async function geocode(city: string): Promise<GeoEntry> {
     country: countryNameTW(countryCode),
     countryCode,
     timezone: typeof r.timezone === "string" ? r.timezone : "",
+    ...(traditionalName && typeof r.admin1 === "string" ? { admin1: r.admin1 } : {}),
   };
   const map = readMap<GeoEntry>(GEO_KEY);
   map[cityKey(city)] = entry;
   kvSet(GEO_KEY, JSON.stringify(map));
   return entry;
+}
+
+/** 氣象署 F-C0032-001 的 22 個縣市名稱。 */
+const CWA_COUNTIES = [
+  "臺北市", "新北市", "桃園市", "臺中市", "臺南市", "高雄市", "基隆市", "新竹市", "嘉義市", "新竹縣", "苗栗縣",
+  "彰化縣", "南投縣", "雲林縣", "嘉義縣", "屏東縣", "宜蘭縣", "花蓮縣", "臺東縣", "澎湖縣", "金門縣", "連江縣",
+];
+
+/** 把城市名對到氣象署縣市：先看行政區，再看名稱（「台北」「臺北市」都對到臺北市）。對不到回空字串。 */
+export function cwaCountyFor(...names: Array<string | undefined>): string {
+  for (const raw of names) {
+    const t = (raw ?? "").trim().replace(/台/g, "臺");
+    if (!t) continue;
+    const exact = CWA_COUNTIES.find(c => c === t || c === `${t}市` || c === `${t}縣`);
+    if (exact) return exact;
+    const prefix = CWA_COUNTIES.find(c => t.startsWith(c));
+    if (prefix) return prefix;
+  }
+  return "";
+}
+
+type CwaForecast = { text: string; maxC: number; minC: number; rainChance: number };
+
+/** 解析 F-C0032-001 回傳：取該縣市各要素的第一個時段（最接近現在的 12 小時）。 */
+export function parseCwaForecast(data: unknown, county: string): CwaForecast | null {
+  const records = (data as { records?: { location?: unknown[] } } | null)?.records;
+  const location = (records?.location ?? []).find(
+    (l): l is { locationName: string; weatherElement: unknown[] } => !!l && typeof l === "object" && (l as { locationName?: unknown }).locationName === county,
+  );
+  if (!location || !Array.isArray(location.weatherElement)) return null;
+  const first = (name: string): string => {
+    const el = location.weatherElement.find(e => !!e && typeof e === "object" && (e as { elementName?: unknown }).elementName === name) as { time?: Array<{ parameter?: { parameterName?: unknown } }> } | undefined;
+    const v = el?.time?.[0]?.parameter?.parameterName;
+    return typeof v === "string" || typeof v === "number" ? String(v).trim() : "";
+  };
+  const text = first("Wx");
+  const maxC = Number(first("MaxT"));
+  const minC = Number(first("MinT"));
+  const pop = Number(first("PoP"));
+  if (!text || !Number.isFinite(maxC) || !Number.isFinite(minC)) return null;
+  return { text, maxC: Math.round(maxC), minC: Math.round(minC), rainChance: Number.isFinite(pop) ? Math.round(pop) : 0 };
+}
+
+async function fetchCwaForecast(county: string, authCode: string): Promise<CwaForecast | null> {
+  try {
+    const data = await fetchJson(
+      `https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-C0032-001?Authorization=${encodeURIComponent(authCode)}&locationName=${encodeURIComponent(county)}&sort=time`,
+    );
+    return parseCwaForecast(data, county);
+  } catch {
+    return null;
+  }
 }
 
 async function fetchCity(city: string): Promise<WeatherEntry> {
@@ -162,6 +221,9 @@ async function fetchCity(city: string): Promise<WeatherEntry> {
   )) as { current?: Record<string, unknown>; daily?: Record<string, unknown[]>; timezone?: string };
   const cur = data?.current;
   if (!cur) throw new Error("bad_data");
+  const authCode = loadRealWorldSettings().cwaAuthCode?.trim();
+  const county = authCode && (geo.countryCode === "TW" || !geo.countryCode) ? cwaCountyFor(geo.admin1, geo.name, city) : "";
+  const cwa = county && authCode ? await fetchCwaForecast(county, authCode) : null;
   return {
     city,
     resolvedName: geo.name,
@@ -174,7 +236,19 @@ async function fetchCity(city: string): Promise<WeatherEntry> {
     minC: Math.round(num(data.daily?.temperature_2m_min?.[0])),
     rainChance: Math.round(num(data.daily?.precipitation_probability_max?.[0])),
     timezone: typeof data.timezone === "string" ? data.timezone : geo.timezone || undefined,
+    ...(cwa ? { text: cwa.text, maxC: cwa.maxC, minC: cwa.minC, rainChance: cwa.rainChance, source: "cwa" as const } : {}),
   };
+}
+
+/** 給「天氣查詢」工具用：任何城市，30 分鐘內查過就用快取，否則現查並存起來。 */
+export async function lookupWeather(city: string): Promise<WeatherEntry> {
+  const old = readWeatherCache(city);
+  if (old && Date.now() - old.fetchedAt < TTL_MS) return old;
+  const entry = await fetchCity(city);
+  const map = readMap<WeatherEntry>(CACHE_KEY);
+  map[cityKey(city)] = entry;
+  kvSet(CACHE_KEY, JSON.stringify(map));
+  return entry;
 }
 
 let inflight: Promise<WeatherRefreshResult> | null = null;
