@@ -239,6 +239,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_cocreate_events_",
           "float_memory_unbox_v1_",
           "float_memory_rescore_v1_",
+          "float_memory_links_v1_",
         ],
       },
       {

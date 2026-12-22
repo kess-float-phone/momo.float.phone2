@@ -414,7 +414,10 @@ async function buildGroupChatPromptMessages(
         try {
             const [coreResults, results] = await Promise.all([
                 retrieveCoreMemoriesForPrompt(charId, memConfig),
-                retrieveMemoriesForPrompt(charId, wbActivationContext, memConfig, { history }),
+                retrieveMemoriesForPrompt(charId, wbActivationContext, memConfig, {
+                    history,
+                    participantNames: [userName, ...participantIds.map(id => charMap.get(id)?.name)],
+                }),
             ]);
             coreMemories = formatCoreMemories(coreResults);
             longTermMemories = formatLongTermMemories(results);
