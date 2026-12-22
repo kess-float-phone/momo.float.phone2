@@ -83,6 +83,11 @@
 .chat-plugin-settings-section:empty {
   display: none;
 }
+/* 外掛自繪的原生單選／勾選框不用瀏覽器預設藍，跟主題字色走 */
+.chat-plugin-settings-section input[type="radio"],
+.chat-plugin-settings-section input[type="checkbox"] {
+  accent-color: var(--c-text-title);
+}
 
 .chat-app .chat-room-wrapper > .page-body {
   position: absolute;

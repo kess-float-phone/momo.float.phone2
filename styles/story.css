@@ -380,24 +380,24 @@
           align-items: center;
           justify-content: center;
           gap: 8px;
-          background: #f6f6f6;
+          background: var(--c-story-cover-bg, #f6f6f6);
         }
         .story-meta-cover-char {
           font-family: var(--story-font, serif);
           font-size: 30px;
           font-weight: 600;
-          color: #b6b6b6;
+          color: var(--c-story-sub, #b6b6b6);
           line-height: 1;
         }
         .story-meta-cover-line {
           width: 18px;
           height: 1px;
-          background: #d5d5d5;
+          background: var(--c-story-meta-border, #d5d5d5);
         }
         .story-meta-cover-sub {
           font-size: 8px;
           letter-spacing: 3px;
-          color: #c9c9c9;
+          color: var(--c-story-placeholder, #c9c9c9);
           text-transform: uppercase;
         }
         .story-meta-body {
