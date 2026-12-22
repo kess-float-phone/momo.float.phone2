@@ -147,6 +147,7 @@ import { DebugPromptPanel } from "@/components/debug-prompt-panel";
 import { QuickActionFloat } from "@/components/quick-action-float";
 import { CHAT_MESSAGE_PUSHED_EVENT, CHAT_REQUEST_REPLY_EVENT, findChatSessionById, hydrateChatStorage, loadChatSessions, loadChatMessages, pushChatMessage, type ChatMessage, type ChatSession } from "@/lib/chat-storage";
 import { ensureGlobalBindingDefaults, resolveUserIdentity } from "@/lib/settings-storage";
+import { migrateEmbeddingFallbackOnce } from "@/lib/embedding-setup";
 import { loadCharacters } from "@/lib/character-storage";
 import { generateChatCompletion, flattenCompletionResult } from "@/lib/chat-engine";
 import { parseAIResponse } from "@/lib/rich-message-parser";
@@ -1809,6 +1810,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       // 全域繫結「所見即所得」歸一化：API/預設/身份未設定或懸空時落位為實際兜底值，
       // 繫結介面顯示的即實際生效的，消滅靜默兜底
       ensureGlobalBindingDefaults();
+      // 向量 API 不再跟著全域預設：舊使用者原本靠預設在用的，一次寫進設定
+      migrateEmbeddingFallbackOnce();
 
       // One-time cleanup of the orphaned folder-backup handle DB. The removed
       // auto-backup feature opened (and thus created) AiPhoneBackupHandleDB on

@@ -16,7 +16,7 @@ import { loadMemoryConfig, loadMemoryEntries, saveMemoryEntry, deleteMemoryEntri
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { extractJson, importanceFromLevel, importanceScaleOf, normalizeForDedup } from "./memory-scoring";
-import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
+import { generateEmbedding, prefetchEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { hopeStateOf, isPinned, roomOf, unresolvedStateOf, memoryRoomLabel } from "./memory-rooms";
 import { ASSOCIATION_STYLES, addLinks, isAssociationStyle, linkKey, loadTemperament, saveInferredTemperament, saveTemperamentAttempt, type AssociationStyle, type LinkMap } from "./memory-links";
@@ -541,6 +541,7 @@ export async function runDigest(
         const config = loadMemoryConfig();
         const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
         if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig)) {
+            await prefetchEmbeddings(plan.created.map(entry => entry.content), embeddingApiConfig);
             for (const entry of plan.created) {
                 try {
                     entry.embedding = (await generateEmbedding(entry.content, embeddingApiConfig)) ?? undefined;

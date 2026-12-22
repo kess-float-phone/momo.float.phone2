@@ -21,7 +21,7 @@ import { isWorldBookEntryActivated } from "./llm-prompt-assembler";
 import { entryInScenes } from "./worldbook-scenes";
 import { loadCharacters } from "./character-storage";
 import { loadNativeTimeline, formatTimelineForSummarization, filterTimelineByAllowedSources, type NativeTimelineEntry } from "./short-term-assembler";
-import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
+import { generateEmbedding, prefetchEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
 import { simpleLLMCall } from "./api-helpers";
 import { maybeRunCoreMemoryPipeline } from "./core-memory-builder";
 import { maybeRunDigest } from "./memory-digest";
@@ -237,6 +237,8 @@ async function summarizeChunk(
     const batchId = `mem_batch_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const toSave: MemoryEntry[] = [];
     const touched = new Map<string, MemoryEntry>();
+    // 新記憶的向量一次整批算好放進快取，下面逐條取時直接命中
+    if (canEmbed) await prefetchEmbeddings(items.filter(item => !item.correct).map(item => item.content), embeddingApiConfig!);
     for (const [index, item] of items.entries()) {
         // 糾正舊記憶：補一行「日期 糾正：…」並重算向量；手動記憶不改，一批最多 2 條
         const target = item.correct ? related[Number(item.correct.replace(/^M/i, "")) - 1] : undefined;
