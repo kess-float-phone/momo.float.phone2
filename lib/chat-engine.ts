@@ -62,7 +62,8 @@ import { fetchLlmPayload } from "./llm-http";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { recordMemoryUsage } from "./memory-usage-log";
-import { buildListenTogetherBlock } from "./music-lyrics";
+import { buildListenTogetherBlock, getListenTogetherNow } from "./music-lyrics";
+import { recordListenTogether } from "./cross-app-timeline";
 import { buildWatchTogetherBlock } from "./watch-together";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { maybeRunSummarization } from "./memory-summarizer";
@@ -2012,7 +2013,11 @@ export async function buildChatPromptMessages(
         } catch { /* 語氣範本失敗不影響回覆 */ }
         try {
             const togetherBlock = buildListenTogetherBlock(session.id);
-            if (togetherBlock) realWorldHint += `\n\n${togetherBlock}\n`;
+            if (togetherBlock) {
+                realWorldHint += `\n\n${togetherBlock}\n`;
+                const playing = getListenTogetherNow();
+                if (playing) recordListenTogether(character.id, { title: playing.title, artist: playing.artist });
+            }
         } catch { /* 一起聽段落失敗不影響回覆 */ }
         try {
             const watchBlock = buildWatchTogetherBlock(session.id);

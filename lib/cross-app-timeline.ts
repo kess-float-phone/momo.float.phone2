@@ -37,6 +37,32 @@ const MUSIC_RECENT_MAX = 10;
 
 registerKvMigration(MUSIC_RECENT_KEY);
 
+// 一起聽紀錄：私聊（含 LINE，同一條生成鏈路）回覆時正在一起聽就記一筆，進角色時間線與長期記憶總結。
+const LISTEN_TOGETHER_KEY = "float_listen_together_v1";
+const LISTEN_TOGETHER_MAX = 300;
+const LISTEN_TOGETHER_DEDUPE_MS = 30 * 60 * 1000;
+registerKvMigration(LISTEN_TOGETHER_KEY);
+
+export type ListenTogetherRecord = { characterId: string; title: string; artist?: string; at: string };
+
+/** 同一角色同一首歌 30 分鐘內只記一次。讀取端見 short-term-assembler 的 loadNativeTimeline。 */
+export function recordListenTogether(characterId: string, track: { title: string; artist?: string }, at = new Date().toISOString()): void {
+    if (!characterId || !track.title) return;
+    try {
+        const list = readKvArray<ListenTogetherRecord>(LISTEN_TOGETHER_KEY);
+        const ms = Date.parse(at);
+        if (list.some(r => r.characterId === characterId && r.title === track.title && ms - Date.parse(r.at) < LISTEN_TOGETHER_DEDUPE_MS)) return;
+        const next = [{ characterId, title: track.title, artist: track.artist || undefined, at }, ...list].slice(0, LISTEN_TOGETHER_MAX);
+        kvSet(LISTEN_TOGETHER_KEY, JSON.stringify(next));
+    } catch { /* 記錄失敗不影響回覆 */ }
+}
+
+export function loadListenTogetherRecords(characterId: string, afterTimestamp?: string): ListenTogetherRecord[] {
+    const after = afterTimestamp ? Date.parse(afterTimestamp) : NaN;
+    return readKvArray<ListenTogetherRecord>(LISTEN_TOGETHER_KEY)
+        .filter(r => r && r.characterId === characterId && r.title && Number.isFinite(Date.parse(r.at)) && !(Number.isFinite(after) && Date.parse(r.at) <= after));
+}
+
 function clip(value: string, max = SUMMARY_MAX): string {
     const text = value.replace(/\s+/g, " ").trim();
     return text.length > max ? `${text.slice(0, max - 1)}…` : text;

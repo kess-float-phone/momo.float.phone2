@@ -15,6 +15,8 @@ import { parseAIResponse, type ParsedMessagePart } from "./rich-message-parser";
 import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status-region";
 import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request";
 import { fileToCompressedDataUrl } from "./music-bg";
+import { assessMood } from "./mood-tracker";
+import { settleCharWalletSchedule } from "./char-wallet";
 import {
     splitLineTextMessages,
     shouldUseReplyApi,
@@ -354,6 +356,9 @@ async function handleIncomingLineMessage(
             }
         }
         notifyUI(session.id);
+        // 與手機內私聊回覆後相同的背景收尾（心情、日程花費結算），各自有開關與節流
+        void assessMood(bot.characterId, session.id);
+        void settleCharWalletSchedule(bot.characterId);
 
         // 5. 工具生成的媒體在 LINE 上只發文字描述（圖片本體已在手機聊天記錄裡）
         for (const att of toolMediaAttachments) {

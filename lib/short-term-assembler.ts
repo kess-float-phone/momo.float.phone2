@@ -10,7 +10,7 @@ import { loadCharacters } from "./character-storage";
 import { resolveUserIdentity } from "./settings-storage";
 import { getLastSummarizedTimestamp, loadMemoryConfig } from "./memory-storage";
 import { isShortTermSourceAllowed, type MemoryConfig } from "./memory-types";
-import { loadCrossAppItems, type CrossAppSource } from "./cross-app-timeline";
+import { loadCrossAppItems, loadListenTogetherRecords, type CrossAppSource } from "./cross-app-timeline";
 import { estimateTokens } from "./token-counter";
 import { rememberActivationItems } from "./worldbook-scenes";
 import { loadStoryProjectionEntries } from "./story-storage";
@@ -793,6 +793,19 @@ export function loadNativeTimeline(
         });
     }
 
+    // ── 一起聽：算私聊裡發生的事（受「聊天」來源開關管；「音樂」播放紀錄預設關，不跟它走），短期上下文與長期總結都帶 ──
+    for (const r of loadListenTogetherRecords(characterId, options?.afterTimestamp)) {
+        entries.push({
+            id: `listen_together_${r.at}_${r.title}`,
+            sourceApp: "chat",
+            sourceDetail: "direct",
+            authorType: "user",
+            sessionId: session?.id,
+            timestamp: new Date(r.at).toISOString(),
+            content: `${formatPromptEventLabel("一起聽", r.at, timeAware, timestampOptions)} ${userName}和${charName}一起聽了《${r.title}》${r.artist ? `－${r.artist}` : ""}`,
+        });
+    }
+
     // ── Cross-app timeline（脆／音樂／棲所）：每來源 ≤5 筆、近 3 天，讀 kv／記憶體快取 ──
     if (options?.crossAppSources) {
         const crossItems = loadCrossAppItems(characterId, {
@@ -1105,7 +1118,9 @@ export function prepareShortTermContext(
     }
 
     // 跨 App 時間軸（脆／音樂／棲所）：合為同一區塊，內容照時間序、各行帶來源標籤
-    const crossAppEntries = timeline.filter(e => e.sourceApp === "threads" || e.sourceApp === "music" || e.sourceApp === "dwelling");
+    // 一起聽紀錄歸在私聊（總結用），但聊天本身會略過私聊條目，所以放在跨 App 區塊顯示，下方私聊區塊排除它避免重複。
+    const isListenTogether = (e: NativeTimelineEntry) => e.id.startsWith("listen_together_");
+    const crossAppEntries = timeline.filter(e => e.sourceApp === "threads" || e.sourceApp === "music" || e.sourceApp === "dwelling" || isListenTogether(e));
     if (crossAppEntries.length > 0) {
         raw.push({ tag: "recent_cross_app", order: FEATURE_ORDER.cross_app, entries: crossAppEntries });
     }
@@ -1121,7 +1136,7 @@ export function prepareShortTermContext(
 
     // Direct chat from timeline — skipped only when the current history already comes from chat/group_chat.
     if (!skipDirectChatEntries) {
-        const chatEntries = timeline.filter(e => e.sourceApp === "chat" && e.sourceDetail === "direct");
+        const chatEntries = timeline.filter(e => e.sourceApp === "chat" && e.sourceDetail === "direct" && !isListenTogether(e));
         if (chatEntries.length > 0) {
             raw.push({ tag: "recent_chat", order: FEATURE_ORDER.chat, entries: chatEntries });
         }
