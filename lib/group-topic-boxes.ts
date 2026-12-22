@@ -36,6 +36,8 @@ export type TopicBox = {
     /** 整理了幾則 */
     count: number;
     createdAt: string;
+    /** 已經收進哪些成員自己的記憶（見 group-topic-share） */
+    sharedTo?: string[];
 };
 
 export type GroupTopicState = {
@@ -241,6 +243,21 @@ export function memberTopicLines(
     return lines.join("\n");
 }
 
+/** 記下哪些盒已經收進哪位成員的記憶（重讀後再寫，不蓋掉別的改動）。 */
+export function markTopicsShared(groupId: string, shared: Record<string, string[]>): void {
+    const state = loadGroupTopics(groupId);
+    let changed = false;
+    const boxes = state.boxes.map(box => {
+        const add = shared[box.id];
+        if (!add?.length) return box;
+        const sharedTo = Array.from(new Set([...(box.sharedTo ?? []), ...add]));
+        if (sharedTo.length === (box.sharedTo ?? []).length) return box;
+        changed = true;
+        return { ...box, sharedTo };
+    });
+    if (changed) writeGroupTopics(groupId, { ...state, boxes });
+}
+
 /** 有哪些群的話題盒（給私聊用；只讀）。 */
 export function loadAllGroupTopics(): Record<string, GroupTopicState> {
     return readAll();
@@ -289,7 +306,7 @@ export async function runGroupTopicBatch(
     lines: TopicLine[],
     call: (prompt: string) => Promise<{ content: string | null; error?: string; wasTruncated?: boolean }>,
     options: { manual?: boolean; now?: () => number } = {},
-): Promise<{ added: number; error?: string; running?: boolean }> {
+): Promise<{ added: number; error?: string; running?: boolean; boxes?: TopicBox[] }> {
     if (running.has(groupId)) return { added: 0, running: true };
     const clock = options.now ?? Date.now;
     const state = loadGroupTopics(groupId);
@@ -323,7 +340,7 @@ export async function runGroupTopicBatch(
         // 寫入前重讀：整理期間被刪掉的盒不會被寫回
         const latest = loadGroupTopics(groupId);
         writeGroupTopics(groupId, { ...plan.apply(latest), lastAttemptAt: now, failures: 0, boxes: [...latest.boxes, ...boxes] });
-        return { added: boxes.length };
+        return { added: boxes.length, boxes };
     } finally {
         running.delete(groupId);
     }

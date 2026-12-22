@@ -1,7 +1,7 @@
 "use client";
 
 import { Component, useState, useEffect, useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
-import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, Sparkles, RotateCcw, type LucideIcon } from "lucide-react";
+import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, Sparkles, RotateCcw, PackageX, type LucideIcon } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { getMemoryEventSourceTag, MEMORY_SOURCE_TAG_ORDER, MemoryTimeline } from "./memory-timeline";
 import { Toggle } from "@/components/ui/form";
@@ -12,6 +12,7 @@ import { DEFAULT_CORE_MEMORY_PROMPT, DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGO
 import { selectActiveCoreEntries, coreVersionOf } from "@/lib/core-memory-versions";
 import { MemoryCognitionPanel } from "./memory-cognition-panel";
 import { MemoryImportRow } from "./memory-import-row";
+import { UnboxRow } from "./unbox-row";
 import { SummaryTierRow } from "./summary-tier-row";
 import { SUMMARY_TIERS, type SummaryTierId } from "@/lib/memory-types";
 import {
@@ -34,6 +35,7 @@ import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEn
 import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isMisanchoredLegacyPromise, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
 import { boxMemberIds, isBox } from "@/lib/memory-boxes";
 import { integrateBox } from "@/lib/memory-box-runner";
+import { MEMORY_BUSY_MESSAGE, unboxBoxes } from "@/lib/memory-unbox-runner";
 import { ASSOCIATION_STYLES, loadAssociationStyle, loadManualAssociationStyle, loadTemperament, saveAssociationStyle, saveManualRumination, type AssociationStyle } from "@/lib/memory-links";
 import { DEFAULT_RUMINATION_TENDENCY } from "@/lib/memory-rooms";
 import { loadRecallStats, FREQUENT_RECALL_DAYS } from "@/lib/memory-dynamics";
@@ -307,6 +309,7 @@ export function MemoryBankPage({
     const [ruminationPickerOpen, setRuminationPickerOpen] = useState(false);
     const [roomFilter, setRoomFilter] = useState<MemoryRoom | "all">("all");
     const [integratingBoxId, setIntegratingBoxId] = useState<string | null>(null);
+    const [confirmUnboxId, setConfirmUnboxId] = useState<string | null>(null);
     const [recallDays, setRecallDays] = useState<Record<string, number>>({});
     const [editingPrompt, setEditingPrompt] = useState<string | null>(null);
     const [editingCorePrompt, setEditingCorePrompt] = useState<string | null>(null);
@@ -585,6 +588,18 @@ export function MemoryBankPage({
         } finally {
             setIntegratingBoxId(null);
         }
+    };
+
+    // 拆盒：先備份，盒裡的記憶拿掉 boxId 回到原本的房間，記憶不刪（見 memory-unbox）
+    const handleUnboxOne = async (boxId: string) => {
+        if (!selectedCharId) return;
+        try {
+            const result = await unboxBoxes(selectedCharId, [boxId]);
+            showNotice(result.busy ? MEMORY_BUSY_MESSAGE : result.boxes ? `已拆盒，${result.members} 條記憶回到原本的房間；可在記憶設定復原` : "這個盒已經不在了");
+        } catch {
+            showNotice("拆盒失敗，請再試一次");
+        }
+        loadDetailData(selectedCharId);
     };
 
     const handleUndoDigest = async () => {
@@ -1043,6 +1058,7 @@ export function MemoryBankPage({
                                                 <span>{member.content}</span>
                                             </div>
                                         ))}
+                                    <div className="mem-box-actions">
                                     <button
                                         className="mem-box-integrate-btn ts-13"
                                         disabled={integratingBoxId !== null}
@@ -1050,6 +1066,14 @@ export function MemoryBankPage({
                                     >
                                         {integratingBoxId === entry.id ? "整合中…" : "重新整合"}
                                     </button>
+                                    <button
+                                        className="mem-box-integrate-btn mem-box-unbox-btn ts-13"
+                                        disabled={integratingBoxId !== null}
+                                        onClick={() => setConfirmUnboxId(entry.id)}
+                                    >
+                                        拆盒
+                                    </button>
+                                    </div>
                                 </div>
                             )}
                         </div>
@@ -1328,6 +1352,21 @@ export function MemoryBankPage({
                     />
                 )}
 
+                {confirmUnboxId && (
+                    <ConfirmDialog
+                        title="拆開這個事件盒？"
+                        message="盒裡的記憶回到原本的房間，一條都不刪。拆之前會先備份，可以在記憶設定的「拆舊事件盒」復原（只保留最近 20 次）。"
+                        icon={PackageX}
+                        confirmLabel="拆盒"
+                        onConfirm={() => {
+                            const id = confirmUnboxId;
+                            setConfirmUnboxId(null);
+                            void handleUnboxOne(id);
+                        }}
+                        onCancel={() => setConfirmUnboxId(null)}
+                    />
+                )}
+
                 {/* Confirm clear all long-term entries */}
                 {confirmClearAll && (
                     <ConfirmDialog
@@ -1429,6 +1468,12 @@ export function MemoryBankPage({
                                 characterName={selectedChar?.name ?? ""}
                                 onNotice={showNotice}
                                 onChanged={() => void loadDetailData(selectedCharId)}
+                            />
+                            <UnboxRow
+                                characterId={selectedCharId}
+                                onNotice={showNotice}
+                                onChanged={() => void loadDetailData(selectedCharId)}
+                                refreshKey={longTermEntries}
                             />
                         </div>
 
@@ -1965,6 +2010,7 @@ export function MemoryBankPage({
                                 key={character.id}
                                 className="ui-chip"
                                 {...(pickedCharId === character.id ? { "data-selected": "" } : {})}
+                                aria-pressed={pickedCharId === character.id}
                                 onClick={() => setPickedCharId(pickedCharId === character.id ? null : character.id)}
                             >
                                 {character.name}
@@ -1980,6 +2026,7 @@ export function MemoryBankPage({
                         <button
                             className="ui-chip ui-chip-lg"
                             {...(pickedCharId ? { "data-selected": "" } : {})}
+                            disabled={!pickedCharId}
                             onClick={() => pickedCharId && handleSelectChar(loadCharacters().find(c => c.id === pickedCharId)!)}
                         >
                             檢視TA的記憶

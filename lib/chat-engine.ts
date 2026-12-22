@@ -1981,7 +1981,8 @@ export async function buildChatPromptMessages(
     const groupTopicText = memberTopicLines(
         loadChatSessions()
             .filter(item => item.isGroup && (item.participantIds || []).includes(character.id))
-            .map(item => ({ groupName: item.groupName || "群聊", boxes: allGroupTopics[item.id]?.boxes ?? [] })),
+            // 已經收進他自己記憶的話題走一般想起，這裡不重複帶
+            .map(item => ({ groupName: item.groupName || "群聊", boxes: (allGroupTopics[item.id]?.boxes ?? []).filter(box => !box.sharedTo?.includes(character.id)) })),
         historyForPrompt.slice(-8).map(msg => msg.content ?? "").join("\n"),
         Date.now(),
     );

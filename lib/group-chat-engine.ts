@@ -68,10 +68,12 @@ import {
     resolveStatusRegionFullExample,
 } from "./chat-status-region";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
+import { isShortTermSourceAllowed } from "./memory-types";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { simpleLLMCall } from "./api-helpers";
 import { formatGroupTopics, isGroupTopicRunning, loadGroupTopics, pickTopicBoxes, runGroupTopicBatch, type TopicLine } from "./group-topic-boxes";
 import { recordMemoryUsage } from "./memory-usage-log";
+import { shareTopicsToMembers } from "./group-topic-share-runner";
 import { formatFailureLine } from "./usage-log";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { maybeRunSummarization } from "./memory-summarizer";
@@ -306,9 +308,21 @@ export async function runGroupTopicBoxes(session: ChatSession, userName?: string
     // 自動整理只往後；手動可能要回頭補更早的，才讀全部
     const after = options?.manual ? undefined : loadGroupTopics(session.id).through;
     const lines = groupTopicLines(loadChatMessages(session.id), session.participantIds || [], userName, after);
-    return runGroupTopicBatch(session.id, session.groupName || "群聊", lines,
+    const result = await runGroupTopicBatch(session.id, session.groupName || "群聊", lines,
         prompt => simpleLLMCall(apiConfig, [{ role: "user", content: prompt }], { temperature: 0.3, label: `群聊話題·${session.groupName || "群聊"}` }),
         options);
+    // 新話題也收進每位成員自己的記憶（重複的不收）；記憶來源關掉群聊或關掉自動整理時不收；失敗不影響
+    const memConfig = loadMemoryConfig();
+    if (result.boxes?.length && memConfig.autoSummarizeEnabled && isShortTermSourceAllowed(memConfig.shortTermAllowedSources, "group_chat")) {
+        try {
+            // 成員以現在的群為準（整理期間可能有人退群）
+            const current = loadChatSessions().find(item => item.id === session.id) ?? session;
+            await shareTopicsToMembers({ id: session.id, name: current.groupName || session.groupName || "群聊" }, current.participantIds || [], result.boxes);
+        } catch (err) {
+            console.warn("[GroupChat] Topic share skipped:", err);
+        }
+    }
+    return result;
 }
 
 /**

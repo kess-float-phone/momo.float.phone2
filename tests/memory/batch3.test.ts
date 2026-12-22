@@ -129,11 +129,12 @@ test("私聊帶群聊話題：相關的先、再補兩週內最新的，最多 2
 
 // ── 4. 多人劇情：其他在場角色也想起自己的事 ──
 
-test("多人劇情：其他角色的記憶預算有上限、每人一段", () => {
+test("多人劇情：其他角色照記憶設定的條數（最多 15）、合計預算不超過主角色、每人一段", () => {
     const config = otherMemoryConfig({ ...DEFAULT_MEMORY_CONFIG, longTermTokenBudget: 3000, longTermRecallLimit: 12 }, 2);
-    assert.equal(config.longTermRecallLimit, 4);
-    assert.equal(config.longTermTokenBudget, 600);
-    assert.equal(otherMemoryConfig({ ...DEFAULT_MEMORY_CONFIG, longTermTokenBudget: 600 }, 3).longTermTokenBudget, 200);
+    assert.equal(config.longTermRecallLimit, 12);
+    assert.equal(config.longTermTokenBudget, 1500);
+    assert.equal(otherMemoryConfig({ ...DEFAULT_MEMORY_CONFIG, longTermRecallLimit: 40, longTermTokenBudget: 800 }, 4).longTermRecallLimit, 15);
+    assert.equal(otherMemoryConfig({ ...DEFAULT_MEMORY_CONFIG, longTermTokenBudget: 800 }, 4).longTermTokenBudget, 300);
     const text = formatOtherCharacterMemories([
         { name: "阿明", memories: [mem({ ageDays: 1, content: "借了傘給使用者" })] },
         { name: "小美", memories: [] },

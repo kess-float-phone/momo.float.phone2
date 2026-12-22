@@ -1,6 +1,7 @@
 import { kvGet, kvSet, registerDynamicPrefix } from "./kv-db";
 import { formatChatTimestamp } from "./llm-prompt-assembler";
-import { deleteMemoryEntries, loadMemoryEntries } from "./memory-storage";
+import { loadMemoryEntries, saveMemoryEntry } from "./memory-storage";
+import type { MemoryEntry } from "./memory-types";
 
 const COCREATE_EVENT_PREFIX = "ai_phone_cocreate_events_";
 const MAX_COCREATE_EVENTS = 40;
@@ -136,18 +137,33 @@ export function deleteCoCreateProjectionEntriesBySession(characterId: string, se
   return current.length - next.length;
 }
 
-export async function deleteCoCreateLongTermMemoriesBySession(characterId: string, sessionId: string): Promise<number> {
+/**
+ * 刪作品時只解除長期記憶跟這部作品的關聯，記憶本身不刪：
+ * 同一批整理出來的記憶常常也包含聊天裡的事，刪掉會連聊天記憶一起不見。
+ */
+export function unlinkSessionFromMemories(entries: MemoryEntry[], sessionId: string): MemoryEntry[] {
+  return entries
+    .filter((entry) => Array.isArray(entry.metadata?.sourceSessionIds)
+      && (entry.metadata!.sourceSessionIds as unknown[]).map(String).includes(sessionId))
+    .map((entry) => ({
+      ...entry,
+      metadata: {
+        ...entry.metadata,
+        sourceSessionIds: (entry.metadata!.sourceSessionIds as unknown[]).map(String).filter((id) => id !== sessionId),
+        unlinkedCoCreateSessionIds: Array.from(new Set([
+          ...(Array.isArray(entry.metadata?.unlinkedCoCreateSessionIds) ? (entry.metadata!.unlinkedCoCreateSessionIds as unknown[]).map(String) : []),
+          sessionId,
+        ])),
+      },
+    }));
+}
+
+/** 解除這部作品跟長期記憶的關聯（不刪記憶）。回傳解除了幾條。 */
+export async function unlinkCoCreateLongTermMemoriesBySession(characterId: string, sessionId: string): Promise<number> {
   const cleanCharacterId = cleanText(characterId, 160);
   const cleanSessionId = cleanText(sessionId, 160);
   if (!cleanCharacterId || !cleanSessionId) return 0;
-  const entries = await loadMemoryEntries(cleanCharacterId);
-  const ids = entries
-    .filter((entry) => {
-      const sourceSessionIds = entry.metadata?.sourceSessionIds;
-      return Array.isArray(sourceSessionIds)
-        && sourceSessionIds.map(String).includes(cleanSessionId);
-    })
-    .map((entry) => entry.id);
-  await deleteMemoryEntries(ids);
-  return ids.length;
+  const updated = unlinkSessionFromMemories(await loadMemoryEntries(cleanCharacterId), cleanSessionId);
+  for (const entry of updated) await saveMemoryEntry(entry);
+  return updated.length;
 }

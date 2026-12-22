@@ -7,7 +7,7 @@ import { loadMemoryConfig, loadMemoryEntriesByType, saveMemoryEntry } from "./me
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
-import { boxMemberIds, buildIntegratePrompt, isBox, planBoxes } from "./memory-boxes";
+import { boxMemberIds, boxTimeSpan, buildIntegratePrompt, isBox, planBoxes } from "./memory-boxes";
 
 /** 長期總結後：把新記憶收進盒，該整合的整合。 */
 export async function placeIntoBoxes(characterId: string, characterName: string, newEntries: MemoryEntry[]): Promise<void> {
@@ -64,7 +64,8 @@ export async function integrateBox(characterId: string, characterName: string, b
             integratedMembers: members.length,
             integratedIds: members.map(m => m.id),
             integratedAt: iso,
-            timeSpan: `${members.reduce((a, m) => a < m.createdAt ? a : m.createdAt, members[0].createdAt)} ~ ${members.reduce((a, m) => a > m.createdAt ? a : m.createdAt, members[0].createdAt)}`,
+            // 事情發生的起訖（成員各自記下的時間），整合本身不改盒的日期
+            timeSpan: boxTimeSpan(members) || box.metadata?.timeSpan,
         },
     });
     return { success: true };
