@@ -5,34 +5,37 @@ import type { MemoryConfig, MemoryEntry } from "./memory-types";
 import { loadMemoryEntries, loadMemoryEntriesByType } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { generateEmbedding, generateEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
-import { buildRecallQuery, dateHits, entityHits, parseDateRanges } from "./memory-recall-query";
-import { isPinned } from "./memory-rooms";
+import { buildEventRecallQuery, buildRecallQuery, dateHits, entityHits, parseDateRanges } from "./memory-recall-query";
+import { baselinePoint, isPinned, recentEmotion, ruminationChance, type EmotionPoint } from "./memory-rooms";
 import { expandRecalledBoxes, recallPool } from "./memory-boxes";
 
 const RECALL_EMBEDDING_TIMEOUT_MS = 5000;
+const RECALL_RETRY_MIN_MS = 1000;
 import { estimateTokens } from "./token-counter";
 import { rankLongTermMemories } from "./memory-scoring";
 import { selectActiveCoreEntries } from "./core-memory-versions";
 import { cognitionEntriesForPrompt } from "./memory-cognition";
 import { loadRecallStats } from "./memory-dynamics";
-import { STYLE_MULTIPLIER, loadAssociationStyle, loadLinks } from "./memory-links";
+import { STYLE_MULTIPLIER, loadAssociationStyle, loadLinks, loadRuminationTendency } from "./memory-links";
 import { kvGet } from "./kv-db";
 
 /** 心情追蹤存的位置（見 mood-tracker；這裡直接讀，避免載入整個心情模組）。 */
 const MOOD_TRACK_KEY = "float_char_mood_v1";
 
-/** 角色現在心情的正負（心情追蹤開著、12 小時內評估過才算），用於情緒啟動。 */
-function currentMoodValence(characterId: string): "positive" | "negative" | undefined {
+/**
+ * 角色現在的情緒（情緒啟動用），每個角色都有：
+ * - 開了心情評估、12 小時內評估過：用心情基調
+ * - 否則：用最近 3 天記下的事的心情（不多呼叫模型）
+ */
+function currentEmotion(characterId: string, entries: MemoryEntry[], now: number): EmotionPoint | undefined {
     try {
         const raw = kvGet(MOOD_TRACK_KEY);
         const mood = (raw ? JSON.parse(raw) : {})?.[characterId] as { enabled?: boolean; baseline?: number; updatedAt?: number } | undefined;
-        if (!mood) return undefined;
-        if (!mood.enabled || typeof mood.baseline !== "number") return undefined;
-        if (!mood.updatedAt || Date.now() - mood.updatedAt > 12 * 3_600_000) return undefined;
-        if (mood.baseline >= 1) return "positive";
-        if (mood.baseline <= -1) return "negative";
-    } catch { /* 沒有心情就不啟動 */ }
-    return undefined;
+        if (mood?.enabled && typeof mood.baseline === "number" && mood.updatedAt && now - mood.updatedAt <= 12 * 3_600_000) {
+            return baselinePoint(mood.baseline);
+        }
+    } catch { /* 改用最近記下的心情 */ }
+    return recentEmotion(entries, now);
 }
 
 /** 查詢只取最近的聊天原文尾端，太長的向量查詢反而失焦。 */
@@ -57,6 +60,8 @@ export async function retrieveMemoriesForPrompt(
     options?: {
         /** 這次對話的訊息（私聊、群聊）：有給就照這次對話逐則查，並抓實體與日期線索 */
         history?: Array<{ role: string; content: string; mediaType?: string; isRetracted?: boolean }>;
+        /** 沒有對話的 App：最近幾件事（舊到新），每件各自查一次 */
+        events?: string[];
     },
 ): Promise<MemoryEntry[]> {
     // 便利貼上的事跟核心記憶一起常駐，不占這裡的名額
@@ -66,11 +71,12 @@ export async function retrieveMemoriesForPrompt(
     const longTermEntries = recallPool(allLongTerm);
     if (longTermEntries.length === 0) return [];
 
-    const recallQuery = options?.history ? buildRecallQuery(options.history) : null;
+    const recallQuery = options?.history
+        ? buildRecallQuery(options.history)
+        : options?.events?.length ? buildEventRecallQuery(options.events) : null;
     const query = recallQuery ? recallQuery.userText : buildQuery(currentContext);
     let queryEmbedding: number[] | null = null;
     let queryRoutes: Array<{ embedding: number[]; weight: number }> | undefined;
-    let batchTimedOut = false;
     let boosts: Record<string, number> | undefined;
     if (recallQuery) {
         // 實體：提到記憶的標籤，每個 +0.25、最多 +0.4；日期：落在提到的那段時間 +0.25
@@ -81,17 +87,19 @@ export async function retrieveMemoriesForPrompt(
     const embeddingApiConfig = config.vectorRecallEnabled && query
         ? resolveAuxiliaryApiConfig("embeddingApiConfigId")
         : null;
-    if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig) && recallQuery) {
-        const started = Date.now();
-        const vectors = await generateEmbeddings(recallQuery.routes.map(route => route.text), embeddingApiConfig, { timeoutMs: RECALL_EMBEDDING_TIMEOUT_MS });
-        // 整批逾時代表向量服務卡住：不再單查一次，免得回覆多等 5 秒
-        if (!vectors && Date.now() - started >= RECALL_EMBEDDING_TIMEOUT_MS - 100) batchTimedOut = true;
+    // 回覆路徑上向量最多等 5 秒（整批和退回單查合計），向量服務卡住就退回不用向量的排序
+    const started = Date.now();
+    const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
+    if (canEmbed && recallQuery) {
+        const vectors = await generateEmbeddings(recallQuery.routes.map(route => route.text), embeddingApiConfig!, { timeoutMs: RECALL_EMBEDDING_TIMEOUT_MS });
         if (vectors) queryRoutes = vectors.map((embedding, i) => ({ embedding, weight: recallQuery.routes[i].weight }));
     }
-    if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig) && !queryRoutes && !batchTimedOut) {
+    const remaining = RECALL_EMBEDDING_TIMEOUT_MS - (Date.now() - started);
+    // 整批失敗時只在剩下的時間夠（至少 1 秒）才單查一次；整批只有一路時單查也一樣，不重查
+    const worthRetry = !recallQuery || recallQuery.routes.length > 1;
+    if (canEmbed && !queryRoutes && worthRetry && remaining >= RECALL_RETRY_MIN_MS) {
         try {
-            // 回覆路徑上限 5 秒：向量服務卡住就退回不用向量的排序，不拖住回覆
-            queryEmbedding = await generateEmbedding(query, embeddingApiConfig, { timeoutMs: RECALL_EMBEDDING_TIMEOUT_MS });
+            queryEmbedding = await generateEmbedding(query, embeddingApiConfig!, { timeoutMs: remaining });
         } catch {
             queryEmbedding = null;
         }
@@ -107,8 +115,9 @@ export async function retrieveMemoriesForPrompt(
         recall: loadRecallStats(characterId),
         links: loadLinks(characterId),
         linkWeights: STYLE_MULTIPLIER[loadAssociationStyle(characterId)],
-        moodValence: currentMoodValence(characterId),
+        emotion: currentEmotion(characterId, allLongTerm, now),
         rng: Math.random,
+        ruminationChance: ruminationChance(loadRuminationTendency(characterId)),
         queryRoutes,
         boosts,
     });
