@@ -1,6 +1,6 @@
 // lib/memory-boxes.ts
 // 事件盒：同一件事的多條記憶收進一盒。
-// - 新記憶跟某盒（或某條還沒進盒的記憶）很像、或提到同一個少見的人事物且時間接近，就收進同一盒
+// - 只有總結時模型明確判斷是「同一件事」（same_event）才收進同一盒；只是很像或提到同一個人事物不算
 // - 盒裡滿 4 條時第一次整合：用記憶總結 API 把盒裡的事寫成一段完整經過，之後每多 4 條再整合一次
 // - 滿 12 條封盒，之後同一件事的新記憶另開新盒
 // - 想起時，有整合過的盒以那段經過參與排序；盒被想起時，再展開盒裡最相關的最多 3 條
@@ -8,14 +8,10 @@
 // 盒本身是一條長期記憶（metadata.origin = "box"），盒裡的記憶只多標 metadata.boxId，內容不動。
 
 import type { MemoryEntry } from "./memory-types";
-import { cosine, normalizeForDedup } from "./memory-scoring";
+import { cosine } from "./memory-scoring";
 
 export const BOX_INTEGRATE_EVERY = 4;
 export const BOX_SEAL_AT = 12;
-const JOIN_SIMILARITY = 0.8;
-const PAIR_SIMILARITY = 0.84;
-const TAG_WINDOW_DAYS = 14;
-const DAY_MS = 86_400_000;
 
 export function isBox(entry: MemoryEntry): boolean {
     return entry.metadata?.origin === "box";
@@ -35,30 +31,12 @@ export function isIntegrated(box: MemoryEntry): boolean {
     return isBox(box) && Boolean(box.content.trim()) && Number(box.metadata?.integratedCount ?? 0) > 0;
 }
 
-const tagsOf = (entry: MemoryEntry) => new Set((entry.tags ?? []).map(normalizeForDedup).filter(Boolean));
-
-/** 少見標籤：出現在不超過 3 條（或 5%）記憶裡。exclude：盒裡已有的不算（同一件事反覆提到不會讓它變得不少見）。 */
-function rareTags(entries: MemoryEntry[]): (entry: MemoryEntry, exclude?: MemoryEntry[]) => Set<string> {
-    const df = new Map<string, number>();
-    for (const entry of entries) for (const tag of tagsOf(entry)) df.set(tag, (df.get(tag) ?? 0) + 1);
-    const maxDf = Math.max(3, Math.floor(entries.length * 0.05));
-    return (entry, exclude = []) => {
-        const out = new Set<string>();
-        for (const tag of tagsOf(entry)) {
-            const inside = exclude.filter(other => tagsOf(other).has(tag)).length;
-            if ((df.get(tag) ?? 0) - inside <= maxDf) out.add(tag);
-        }
-        return out;
-    };
-}
-
-function related(a: MemoryEntry, b: MemoryEntry, rare: (entry: MemoryEntry, exclude?: MemoryEntry[]) => Set<string>, similarity: number, boxMembers: MemoryEntry[] = []): boolean {
-    if (a.embedding?.length && b.embedding?.length && cosine(a.embedding, b.embedding) >= similarity) return true;
-    const gap = Math.abs(Date.parse(a.createdAt) - Date.parse(b.createdAt));
-    if (!(gap <= TAG_WINDOW_DAYS * DAY_MS)) return false;
-    const tagsA = rare(a, boxMembers);
-    for (const tag of rare(b, boxMembers)) if (tagsA.has(tag)) return true;
-    return false;
+/** 盒的標題：建盒時總結給的事件名；舊盒沒有就用標籤或經過開頭。 */
+export function boxTitle(box: MemoryEntry): string {
+    const title = typeof box.metadata?.title === "string" ? box.metadata.title.trim() : "";
+    if (title) return title;
+    const tags = (box.tags ?? []).slice(0, 2).join("、");
+    return tags || box.content.replace(/\s+/g, " ").trim().slice(0, 12);
 }
 
 export type BoxPlan = {
@@ -72,16 +50,15 @@ export type BoxPlan = {
 
 /**
  * 把新記憶收進盒（純函式）。all：同角色全部長期記憶（含盒、含新記憶）。
- * 規則：先找沒封的盒，盒的經過或盒裡任一條跟新記憶很像／同少見標籤 → 收進去；
- * 沒有的話，找一條還沒進盒、很像的記憶 → 兩條一起開新盒。
+ * 只有總結時模型明確判斷「跟某條舊記憶是同一件事」（metadata.sameEventAs）才收：
+ * 那條在沒封的盒裡 → 收進那盒；在封好的盒裡 → 另開新盒接著記；還沒進盒 → 兩條一起開新盒。
+ * 只是很像、或提到同一個少見的人事物，都不再算。既有的盒原樣保留。
  */
 export function planBoxes(newEntries: MemoryEntry[], all: MemoryEntry[], now: number, makeId: () => string): BoxPlan {
     const byId = new Map(all.map(entry => [entry.id, entry]));
     const boxes = new Map<string, MemoryEntry>(all.filter(isBox).map(box => [box.id, box]));
     const memberUpdates = new Map<string, MemoryEntry>();
     const changed = new Set<string>();
-    const plain = all.filter(entry => entry.type === "long_term" && !isBox(entry));
-    const rare = rareTags(plain);
     const iso = new Date(now).toISOString();
     // 盒被刪掉後，原本的成員當作沒進盒
     const boxOf = (entry: MemoryEntry) => {
@@ -91,49 +68,73 @@ export function planBoxes(newEntries: MemoryEntry[], all: MemoryEntry[], now: nu
 
     const join = (box: MemoryEntry, entry: MemoryEntry) => {
         const ids = [...boxMemberIds(box), entry.id];
+        const title = typeof entry.metadata?.eventTitle === "string" ? entry.metadata.eventTitle : "";
         const next: MemoryEntry = {
             ...box,
             importance: Math.max(box.importance, entry.importance),
             tags: Array.from(new Set([...(box.tags ?? []), ...(entry.tags ?? [])])).slice(0, 8),
             updatedAt: iso,
-            metadata: { ...(box.metadata ?? {}), memberIds: ids, ...(ids.length >= BOX_SEAL_AT ? { sealed: true, sealedAt: iso } : {}) },
+            metadata: {
+                ...(box.metadata ?? {}),
+                memberIds: ids,
+                ...(!box.metadata?.title && title ? { title } : {}),
+                ...(ids.length >= BOX_SEAL_AT ? { sealed: true, sealedAt: iso } : {}),
+            },
         };
         boxes.set(box.id, next);
         changed.add(box.id);
         memberUpdates.set(entry.id, { ...entry, metadata: { ...(entry.metadata ?? {}), boxId: box.id } });
     };
 
-    for (const fresh of newEntries) {
-        if (isBox(fresh) || boxOf(fresh)) continue;
-        // 1. 收進還沒封的盒
-        let target: MemoryEntry | undefined;
-        for (const box of boxes.values()) {
-            if (isSealed(box)) continue;
-            const members = boxMemberIds(box).map(id => memberUpdates.get(id) ?? byId.get(id)).filter((e): e is MemoryEntry => Boolean(e));
-            const viaSummary = isIntegrated(box) && box.embedding?.length && fresh.embedding?.length
-                && cosine(box.embedding, fresh.embedding) >= JOIN_SIMILARITY;
-            if (viaSummary || members.some(member => related(member, fresh, rare, JOIN_SIMILARITY, members))) { target = box; break; }
-        }
-        if (target) { join(target, fresh); continue; }
-        // 2. 跟一條還沒進盒的記憶開新盒
-        const partner = plain.find(other => other.id !== fresh.id && !boxOf(other) && related(other, fresh, rare, PAIR_SIMILARITY, [other, fresh]));
-        if (!partner) continue;
+    const openBox = (first: MemoryEntry, extra: Record<string, unknown> = {}): MemoryEntry => {
         const box: MemoryEntry = {
             id: makeId(),
-            characterId: fresh.characterId,
-            sourceApp: fresh.sourceApp,
+            characterId: first.characterId,
+            sourceApp: first.sourceApp,
             type: "long_term",
             content: "",
-            importance: Math.max(fresh.importance, partner.importance),
-            ...(fresh.category ? { category: fresh.category } : {}),
-            tags: Array.from(new Set([...(partner.tags ?? []), ...(fresh.tags ?? [])])).slice(0, 8),
-            createdAt: partner.createdAt < fresh.createdAt ? partner.createdAt : fresh.createdAt,
+            importance: first.importance,
+            ...(first.category ? { category: first.category } : {}),
+            tags: [],
+            createdAt: first.createdAt,
             updatedAt: iso,
-            metadata: { origin: "box", memberIds: [], integratedCount: 0, room: "bond" },
+            metadata: { origin: "box", memberIds: [], integratedCount: 0, room: "bond", ...extra },
         };
         boxes.set(box.id, box);
-        join(boxes.get(box.id)!, partner);
-        join(boxes.get(box.id)!, fresh);
+        return box;
+    };
+
+    for (const fresh of newEntries) {
+        if (isBox(fresh) || boxOf(fresh)) continue;
+        const targetId = typeof fresh.metadata?.sameEventAs === "string" ? fresh.metadata.sameEventAs : "";
+        const target = targetId && targetId !== fresh.id ? memberUpdates.get(targetId) ?? byId.get(targetId) : undefined;
+        if (!target || isBox(target) || target.type !== "long_term") continue;
+        const targetBoxId = boxOf(target);
+        if (targetBoxId && !isSealed(boxes.get(targetBoxId)!)) {
+            join(boxes.get(targetBoxId)!, fresh);
+        } else if (targetBoxId) {
+            // 那盒已經封了：順著「接著記」的鏈找到最後一盒；還沒封就收進去，都封了才另開新盒
+            let last = boxes.get(targetBoxId)!;
+            const seen = new Set([last.id]);
+            for (;;) {
+                const next = [...boxes.values()].find(box => box.metadata?.continues === last.id && !seen.has(box.id));
+                if (!next) break;
+                seen.add(next.id);
+                last = next;
+                if (!isSealed(last)) break;
+            }
+            if (!isSealed(last)) {
+                join(last, fresh);
+            } else {
+                const title = last.metadata?.title ?? boxes.get(targetBoxId)!.metadata?.title;
+                const box = openBox(fresh, { continues: last.id, ...(title ? { title } : {}) });
+                join(box, fresh);
+            }
+        } else {
+            const box = openBox(target.createdAt < fresh.createdAt ? target : fresh);
+            join(boxes.get(box.id)!, target);
+            join(boxes.get(box.id)!, fresh);
+        }
     }
 
     const toIntegrate: string[] = [];

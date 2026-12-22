@@ -351,6 +351,8 @@ export type BindingConfig = {
     qaApiConfigId?: string;
     /** Auxiliary API: used to translate reasoning/chain-of-thought text (global, not per-character) */
     reasoningTranslateApiConfigId?: string;
+    /** 選用：想起記憶時的重排序 API；沒選就不重排，不跟著全域預設 */
+    rerankApiConfigId?: string;
 };
 
 // --- Chat Toolbox ---

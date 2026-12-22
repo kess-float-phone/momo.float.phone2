@@ -66,6 +66,7 @@ import { buildListenTogetherBlock, getListenTogetherNow, isListenTogetherOff } f
 import { recordListenTogether } from "./cross-app-timeline";
 import { buildWatchTogetherBlock } from "./watch-together";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
+import { loadAllGroupTopics, memberTopicLines } from "./group-topic-boxes";
 import { maybeRunSummarization } from "./memory-summarizer";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { parseActionTags, dispatchActions } from "./action-parser";
@@ -1975,7 +1976,16 @@ export async function buildChatPromptMessages(
         buildMusicCloudMacro(),
     ]);
 
-    const longTermMemories = memResults ? formatLongTermMemories(memResults) : "";
+    // 他在的群聊裡最近／相關的公共話題（最多 2 盒、300 字），接在想起的記憶後面
+    const allGroupTopics = loadAllGroupTopics();
+    const groupTopicText = memberTopicLines(
+        loadChatSessions()
+            .filter(item => item.isGroup && (item.participantIds || []).includes(character.id))
+            .map(item => ({ groupName: item.groupName || "群聊", boxes: allGroupTopics[item.id]?.boxes ?? [] })),
+        historyForPrompt.slice(-8).map(msg => msg.content ?? "").join("\n"),
+        Date.now(),
+    );
+    const longTermMemories = [memResults ? formatLongTermMemories(memResults) : "", groupTopicText].filter(Boolean).join("\n");
     const coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
     recordMemoryUsage(session.id, character.id, memResults, coreResults);
     const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", character.id, getWeekStartIso(now));

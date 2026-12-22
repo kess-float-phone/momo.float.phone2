@@ -339,6 +339,10 @@ export type SummaryItem = {
     pinDays?: number;
     /** 糾正哪條舊記憶（M1、M2…） */
     correct?: string;
+    /** 模型明確判斷跟哪條舊記憶是同一件事（M1、M2…）：收進同一個事件盒 */
+    sameEvent?: string;
+    /** 那件事的名稱（事件盒標題） */
+    eventTitle?: string;
 };
 
 /**
@@ -369,7 +373,10 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         const pin = Math.round(Number(record.pin_days ?? record.pinDays));
         const pinDays = Number.isFinite(pin) && pin > 0 ? Math.min(30, pin) : undefined;
         const correct = typeof record.correct === "string" && /^M\d+$/i.test(record.correct.trim()) ? record.correct.trim().toUpperCase() : undefined;
-        items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...(correct ? { correct } : {}) });
+        const sameEvent = typeof record.same_event === "string" && /^M\d+$/i.test(record.same_event.trim()) ? record.same_event.trim().toUpperCase() : undefined;
+        const eventTitle = sameEvent && typeof record.event === "string" ? record.event.replace(/\s+/g, " ").trim().slice(0, 16) : "";
+        items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...(correct ? { correct } : {}),
+            ...(sameEvent ? { sameEvent } : {}), ...(eventTitle ? { eventTitle } : {}) });
     }
     return items;
 }
@@ -415,7 +422,7 @@ export function findDuplicate(
 }
 
 /**
- * 跟既有記憶重複時，把新那條帶來的東西補到舊的那條：重要度取高、分類與標籤補上，
+ * 跟既有記憶重複時，把新那條帶來的東西補到舊的那條：重要度取高、分類與標籤補上、印證次數加一，
  * 便利貼天數取比較晚的到期日，舊記憶沒存房間或心情時補上（已經有的不改）。
  */
 export function mergeDuplicateInto(base: MemoryEntry, item: SummaryItem, now: number): MemoryEntry {
@@ -435,6 +442,11 @@ export function mergeDuplicateInto(base: MemoryEntry, item: SummaryItem, now: nu
         if (item.room === "hopes" && !metadata.hopeState) metadata.hopeState = "active";
     }
     if (item.mood && !isMemoryMood(metadata.mood)) metadata.mood = item.mood;
+    // 又被提到一次：記下印證次數與時間（常駐認知整理時拿來算條目被印證幾次）
+    metadata.confirmed = Math.max(1, Math.floor(Number(metadata.confirmed) || 1)) + 1;
+    metadata.confirmedAt = iso;
+    // 搬來的記憶在真正的聊天裡又被提到：標記起來，整批移除搬家時保留（來源欄位照留，可以查回）
+    if (metadata.origin === "import") metadata.confirmedOutsideImport = iso;
     return {
         ...base,
         importance: Math.max(base.importance, item.importance),

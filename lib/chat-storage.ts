@@ -10,6 +10,7 @@ import {
 import { resolveUserIdentity } from "./settings-storage";
 import { loadCharacters, saveCharacters } from "./character-storage";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { removeGroupTopics } from "./group-topic-boxes";
 import { emitChatPluginEvent, runChatPluginTransformSync } from "./chat-plugin-hooks";
 import { parseAIResponse } from "./rich-message-parser";
 import { normalizeSimplifiedText } from "./simplified-normalizer";
@@ -1399,6 +1400,8 @@ export function deleteChatSession(sessionId: string) {
     saveChatSessions(filtered);
     dbDeleteSession(sessionId);
     clearChatSessionMessages(sessionId); // Cleanup associated messages
+    // 群聊的公共話題盒一起刪；順便清掉已不存在的群留下的
+    removeGroupTopics(sessionId, filtered.map(s => s.id));
 }
 
 // 把一個會話的全部訊息挪到另一個會話名下（重複會話合併用）。

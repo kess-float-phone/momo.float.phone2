@@ -5694,6 +5694,120 @@
   color: #5B4DDB;
 }
 
+/* 常駐認知條目旁的小字（得知時間、印證次數）與側寫卡 */
+.mem-cog-meta {
+  display: block;
+  margin-top: 2px;
+  opacity: 0.6;
+}
+
+.mem-profile-toggle {
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--c-text);
+  opacity: 0.7;
+  text-align: left;
+}
+
+.mem-profile-previous {
+  padding-left: 10px;
+  border-left: 2px solid color-mix(in srgb, var(--c-text) 15%, transparent);
+  opacity: 0.75;
+}
+
+/* 整理節奏三檔 */
+.mem-tier-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.mem-tier-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.mem-tier-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mem-tier-chip {
+  min-height: 44px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.2;
+}
+
+.mem-tier-nums {
+  font-size: calc(11px*var(--app-text-scale,1));
+  opacity: 0.65;
+}
+
+/* 搬家 */
+.mem-import-text {
+  min-height: 220px;
+  max-height: 45vh;
+  resize: vertical;
+}
+
+.mem-import-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 2px 10px;
+}
+
+.mem-import-bar {
+  height: 4px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-text) 12%, transparent);
+  overflow: hidden;
+}
+
+.mem-import-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--c-icon-active);
+  transition: width 0.3s ease;
+}
+
+.mem-import-start,
+.group-topic-run,
+.mem-touch-btn {
+  min-height: 44px;
+}
+
+/* 群聊公共話題盒 */
+.group-topic-note,
+.group-topic-status,
+.group-topic-empty {
+  margin: 4px 2px 10px;
+}
+
+.group-topic-card {
+  margin-top: 10px;
+}
+
+.group-topic-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px -10px -12px 0;
+  border: none;
+  background: transparent;
+  color: var(--c-danger);
+}
+
 .mem-entry-menu-wrap {
   position: relative;
 }

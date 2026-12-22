@@ -196,7 +196,11 @@ export function parseDateRanges(text: string, now: number): DateRange[] {
 /** 記憶記下的是哪段時間：有 timeSpan（總結的事件起訖）就用它，否則用建立時間。 */
 export function memoryTimeRange(entry: MemoryEntry): DateRange | null {
     const span = typeof entry.metadata?.timeSpan === "string" ? entry.metadata.timeSpan : "";
-    const [a, b] = span.split("~").map(part => Date.parse(part.trim()));
+    // 只有日期（搬家來的）當成本機那天中午，不要被當成 UTC 半夜而跑到前一天
+    const [a, b] = span.split("~").map(part => {
+        const text = part.trim();
+        return Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T12:00:00` : text);
+    });
     if (Number.isFinite(a)) return { start: a, end: Number.isFinite(b) ? b : a };
     const created = Date.parse(entry.createdAt);
     return Number.isFinite(created) ? { start: created, end: created } : null;

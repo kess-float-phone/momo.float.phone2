@@ -1128,6 +1128,12 @@ export function resolveAuxiliaryApiConfig(
     return null;
 }
 
+/** 重排序 API：只認設定裡明確選的那組，不跟著全域預設（沒選就不重排）。 */
+export function resolveRerankApiConfig(): ApiConfig | null {
+    const id = loadBindingConfig().rerankApiConfigId;
+    return id ? loadApiConfigs().find(c => c.id === id) ?? null : null;
+}
+
 // --- Migration from legacy CharacterSettingsOverride ---
 
 type LegacyOverride = {

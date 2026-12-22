@@ -14,6 +14,7 @@ import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { coreVersionsToPrune, nextCoreVersion, previousCoreText } from "./core-memory-versions";
 import { rewriteCognition } from "./memory-cognition";
+import { selectForCoreRun } from "./memory-import";
 
 const coreBuildingSet = new Set<string>();
 
@@ -58,8 +59,8 @@ export async function runCoreMemoryPipeline(
     }
 
     const afterTimestamp = options?.force ? undefined : (getLastCoreSummarizedTimestamp(characterId) ?? undefined);
-    const entries = allLongTermEntries
-        .filter(entry => !afterTimestamp || entry.createdAt > afterTimestamp)
+    // 搬來的舊記憶只取一部分、整體有字數上限，免得一次塞爆提示詞
+    const entries = selectForCoreRun(allLongTermEntries.filter(entry => !afterTimestamp || entry.createdAt > afterTimestamp))
         .map(entry => ({
             id: entry.id,
             timestamp: entry.createdAt,
@@ -147,7 +148,13 @@ export async function runCoreMemoryPipeline(
     // 新版本取代舊版：只留最近幾版可回看；手動、改過的與舊資料不動。
     await deleteMemoryEntries(coreVersionsToPrune([...coreEntries, coreEntry]));
 
-    const cognition = await rewriteCognition(characterId, characterName, eventsText);
+    // 上次整理之後又被提到（總結時合併成重複）的舊記憶：算進常駐認知的印證次數
+    const reconfirmedText = allLongTermEntries
+        .filter(entry => afterTimestamp && entry.createdAt <= afterTimestamp
+            && typeof entry.metadata?.confirmedAt === "string" && entry.metadata.confirmedAt > afterTimestamp)
+        .map(entry => `- ${entry.content}`)
+        .join("\n");
+    const cognition = await rewriteCognition(characterId, characterName, eventsText, reconfirmedText);
     if (!cognition.success) console.warn("[CoreMemory] Cognition rewrite skipped:", cognition.error);
 
     setLastCoreSummarizedTimestamp(characterId, latest);
