@@ -526,6 +526,15 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     sessionRef.current = session;
   }, [session]);
 
+  // 自動總結等生成真正結束、畫面拿到最新會話後才跑，避免漏掉剛寫完的這一輪。
+  const pendingAutoSummaryRef = useRef(false);
+  useEffect(() => {
+    if (!pendingAutoSummaryRef.current || isGenerating || isArchiving) return;
+    pendingAutoSummaryRef.current = false;
+    maybeAutoSummarizeSessionMemory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, isGenerating, isArchiving]);
+
   useEffect(() => {
     resolvedPendingMutationIdsRef.current.clear();
   }, [session.id]);
@@ -1527,7 +1536,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
         });
         await runCoCreateGeneration(draft, mode, chapterId, content);
       }
-      maybeAutoSummarizeSessionMemory();
+      pendingAutoSummaryRef.current = true;
     } finally {
       setIsGenerating(false);
     }
@@ -1618,14 +1627,21 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     setIsArchiving(true);
 
     try {
-      const sinceTimestamp = session.lastMemorySummarizedAt;
-      const result = await generateCoCreateSessionMemory(session, { sinceTimestamp });
+      // 用最新的會話（含剛生成的那一輪），不要用這次渲染當下的舊快照。
+      const snapshot = sessionRef.current;
+      const sinceTimestamp = snapshot.lastMemorySummarizedAt;
+      const result = await generateCoCreateSessionMemory(snapshot, { sinceTimestamp });
       if (!result) {
         setStatus("最近沒有足夠的新對話可以總結。");
         return;
       }
+      // 記到快照裡最後一條訊息為止；總結期間若有新訊息，下次還會算進去。
+      const lastIncluded = snapshot.messages.reduce((latest, message) => (
+        message.createdAt > latest ? message.createdAt : latest
+      ), "");
       const summarizedAt = new Date().toISOString();
-      const targetChapterId = sessionRef.current.activeChapterId;
+      const summarizedThrough = lastIncluded || summarizedAt;
+      const targetChapterId = snapshot.activeChapterId;
       setSession((current) => {
         const chapters = current.chapters.map((chapter) => {
           if (chapter.id !== targetChapterId) return chapter;
@@ -1640,7 +1656,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           chapters,
           rollingSummary: result.memory,
           turnsSinceSummary: 0,
-          lastMemorySummarizedAt: summarizedAt,
+          lastMemorySummarizedAt: summarizedThrough,
         };
         const saved = saveCoCreateSession(next);
         const activeChapter = saved.chapters.find((chapter) => chapter.id === targetChapterId);

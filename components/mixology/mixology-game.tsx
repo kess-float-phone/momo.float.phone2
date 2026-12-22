@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronLeft, Copy, History, MoreHorizontal, Pencil, Plus, RotateCcw, Send, Sun, WandSparkles, X } from "lucide-react";
 import { continueMix, editMixTurn, generateMixReply, canReplayMixFrom, MIX_STORE_SNAPSHOT_TURNS, mixTurnRawText, recordMixPanelStore, refreshMixOpening, regenerateMixTail, rerollMixReply, rerunMixFilters, runMixEditSync, runMixSessionEnd, truncateMixAfterTurn } from "@/lib/mixology/engine";
+import { createMixPanelSayState, decideMixPanelSay, hasRecentUserActivation, resetMixPanelSayState, type MixPanelSayState } from "@/lib/mixology/panel-say-guard";
 import { findMixConnector, getMixMaterial, getMixSession, isMixBuiltinId, listMixPickables, MIX_CABINET_UPDATED_EVENT, resolveMixRecipeMaterials, saveMixMaterial, saveMixSession } from "@/lib/mixology/storage";
 import { applyMixMacros, MIX_DEFAULT_USER_NAME } from "@/lib/mixology/assembler";
 import { buildMixConditionContext, pickActiveMixMaterials } from "@/lib/mixology/state";
@@ -661,6 +662,7 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
      * 真正的實現在下面掛到 sayRef 上，傳給介面的這個函式身份始終不變。
      */
     const sayRef = useRef<(text: string) => void>(() => {});
+    const panelSayRef = useRef<MixPanelSayState>(createMixPanelSayState());
     const handlePanelSay = useCallback((text: string) => { sayRef.current(text); }, []);
 
     /**
@@ -775,11 +777,20 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
         // 一開口就把落點釘到底：使用者那一輪要等落杯前鉤子跑完才落庫，
         // 這中間介面還是「沒人開過口」的樣子，不釘住就會被拽回扉頁頂上
         stickRef.current = "bottom";
+        panelSayRef.current = resetMixPanelSayState();
         void run((signal, commit, onDelta) => generateMixReply(sessionId, text, signal, commit, onDelta));
     };
 
     sayRef.current = (text: string) => {
-        if (busyRef.current) return;
+        const decision = decideMixPanelSay(panelSayRef.current, {
+            busy: busyRef.current,
+            userActivated: hasRecentUserActivation(),
+        });
+        panelSayRef.current = decision.next;
+        if (!decision.allow) {
+            if (decision.reason === "auto-limit") onToast("介面連續自動發言，已暫停；請自己回一句。");
+            return;
+        }
         stickRef.current = "bottom";
         void run((signal, commit, onDelta) => generateMixReply(sessionId, text, signal, commit, onDelta));
     };

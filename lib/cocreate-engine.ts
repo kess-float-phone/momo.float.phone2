@@ -663,6 +663,22 @@ export async function generateCoCreateReply(
         toolCalls = streamedToolCalls;
       } catch (streamError) {
         if (options?.signal?.aborted) throw streamError;
+        // 串流中途已經執行過動作（寫入、追加等）：不能再整輪重跑，否則同樣的動作會在已改過的會話上再做一次。
+        // 保留已完成的部分，直接結束這次生成。
+        if (streamedToolCalls.length > 0) {
+          rawOutputs.push(streamedRaw.trim());
+          workingSession = finalizeCoCreateToolArtifacts(workingSession);
+          const partial = cleanText(streamVisibleText.trim(), mode === "write" ? WRITE_OUTPUT_LIMIT : DISCUSS_OUTPUT_LIMIT);
+          return {
+            content: [partial, "（連線中斷，已保留完成的修改；需要的話請再說一次接著做。）"].filter(Boolean).join("\n\n"),
+            model: runtime.apiConfig.defaultModel,
+            presetName: runtime.preset?.name || "內建預設",
+            updatedSession: workingSession,
+            toolNotices,
+            toolDebugs,
+            rawOutputs,
+          };
+        }
         await callbacks?.onStreamFallback?.(formatErrorMessage(streamError));
       }
     }

@@ -7,6 +7,10 @@ import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-e
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { MacroEngine } from "./macro-engine";
 import { normalizeUserNameToMacro } from "./user-macro";
+import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
+import { loadMemoryConfig } from "./memory-storage";
+import { prepareShortTermContext } from "./short-term-assembler";
 import {
   loadApiConfigs,
   loadBindingConfig,
@@ -553,6 +557,21 @@ export async function generateCharacterInterviewAnswer(params: {
     .map((message) => message.content)
     .join("\n\n");
 
+  // 嘉賓回答要帶自己的記憶（與共創同一套召回），不然被問到自己的經歷時什麼都想不起來。
+  const memConfig = loadMemoryConfig();
+  const recallQuery = [params.theme, params.question, params.lastUserAnswer || "", transcript.slice(-1500)]
+    .filter(Boolean)
+    .join("\n");
+  const { recentBlocks, unifiedRecentItems } = prepareShortTermContext(
+    guest.character.id,
+    INTERVIEW_MAGAZINE_APP_ID,
+    { history: [], userName: context.userName },
+  );
+  const [memories, coreMemories] = await Promise.all([
+    retrieveMemoriesForPrompt(guest.character.id, recallQuery, memConfig).catch(() => null),
+    retrieveCoreMemoriesForPrompt(guest.character.id, memConfig).catch(() => null),
+  ]);
+
   const llmMessages = assemblePromptPayload({
     character: guest.character,
     history: [],
@@ -562,6 +581,10 @@ export async function generateCharacterInterviewAnswer(params: {
     userIdentity: context.userIdentity,
     appId: INTERVIEW_MAGAZINE_APP_ID,
     appTags: ["interview_magazine", "answer"],
+    longTermMemories: memories ? formatLongTermMemories(memories) : "",
+    coreMemories: coreMemories ? formatCoreMemories(coreMemories) : "",
+    recentBlocks,
+    unifiedRecentItems,
     worldBookActivationContext: `${params.theme}\n${params.question}\n${transcript}`,
     interviewTheme: params.theme,
     interviewHostName: INTERVIEW_MAGAZINE_HOST_NAME,
@@ -797,6 +820,11 @@ export async function composeInterviewArticle(params: {
     ].join("\n"),
   );
 
+  // 解析不出內容就當失敗，讓使用者重試；不能拿罐頭文字當成文章或寫進記憶。
+  if (!result || cleanArray(result.body, 5, 420).length === 0) {
+    throw new ChatEngineError("文章沒有生成成功，請再試一次。");
+  }
+
   const fallbackTitle = params.theme.slice(0, 10) || "未命名訪談";
   const article: InterviewArticle = {
     title: cleanText(result?.title, 40) || fallbackTitle,
@@ -812,16 +840,6 @@ export async function composeInterviewArticle(params: {
     memorySummary: normalizeUserNameToMacro(cleanText(result?.memorySummary, 360), context.userName),
   };
 
-  if (article.body.length === 0) {
-    article.body = [
-      "採訪結束時，現場有短暫的安靜。那些答案沒有急著成為結論，而是像被放在桌面上的錄音筆，仍然帶著一點餘溫。",
-      `圍繞「${params.theme}」，${context.guestListText}和${context.userName}把問題推向了更私人、更具體的地方。`,
-    ];
-  }
-
-  if (!article.memorySummary) {
-    article.memorySummary = `圍繞「${params.theme}」，${context.guestListText}與{{user}}完成了一期訪談；對談集中在具體選擇、關係張力和未說出口的態度變化上。`;
-  }
-
+  // 模型沒給記憶摘要時就留空，不寫編出來的記憶。
   return { context, article };
 }

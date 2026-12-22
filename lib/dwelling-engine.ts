@@ -1,5 +1,6 @@
 import type { DwellingFurniture, DwellingLayout, DwellingMarker, DwellingPosition } from "./dwelling-storage";
 import { loadDwellingLayout } from "./dwelling-storage";
+import { mergeDwellingItems } from "./dwelling-regenerate";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
 import { loadCharacters } from "./character-storage";
 import {
@@ -198,7 +199,14 @@ function extractJSON(text: string): unknown | null {
 
 // ── Format existing layout as compact context text ──
 
-export function formatDwellingContext(layout: DwellingLayout, updatedAt: string): string {
+export function formatDwellingContext(
+    layout: DwellingLayout,
+    updatedAt: string,
+    options?: { withIds?: boolean },
+): string {
+    // withIds 只給棲所自己重新生成用：提示詞要求保留房間、家具、物品 ID，必須讓模型看得到。
+    // 其他 App 引用棲所時不帶 ID。
+    const withIds = options?.withIds === true;
     const ts = updatedAt.slice(0, 16).replace("T", " ");
     const lines = [`[房屋佈局 ${ts} 更新]`];
     for (const room of layout.rooms) {
@@ -206,11 +214,13 @@ export function formatDwellingContext(layout: DwellingLayout, updatedAt: string)
         for (const f of room.furniture) {
             const items = f.items.map(i => {
                 const detail = i.preview ? `${i.name}(${i.preview})` : i.name;
-                return detail;
+                return withIds ? `${detail}[id:${i.id}]` : detail;
             }).join("、");
-            parts.push(`${f.label}：${items}`);
+            parts.push(withIds ? `${f.label}[id:${f.id}]：${items}` : `${f.label}：${items}`);
         }
-        lines.push(`◆ ${room.name}\n  ${parts.join("\n  ")}`);
+        lines.push(withIds
+            ? `◆ ${room.name}[id:${room.id}]\n  ${parts.join("\n  ")}`
+            : `◆ ${room.name}\n  ${parts.join("\n  ")}`);
     }
     return lines.join("\n");
 }
@@ -229,7 +239,7 @@ export async function generateDwellingLayout(
 
     // Load existing layout for context injection
     const oldCached = await loadDwellingLayout(characterId);
-    const dwellingContext = oldCached ? formatDwellingContext(oldCached.layout, oldCached.updatedAt) : undefined;
+    const dwellingContext = oldCached ? formatDwellingContext(oldCached.layout, oldCached.updatedAt, { withIds: true }) : undefined;
 
     // items mode requires existing layout
     if (mode === "items" && !oldCached) mode = "full";
@@ -269,20 +279,7 @@ export async function generateDwellingLayout(
 
         // Items mode: merge new items into old layout structure
         if (mode === "items" && oldCached) {
-            const oldLayout = structuredClone(oldCached.layout);
-            const newItemsMap = new Map<string, typeof layout.rooms[0]["furniture"][0]["items"]>();
-            for (const room of layout.rooms) {
-                for (const f of room.furniture) {
-                    newItemsMap.set(`${room.id}_${f.id}`, f.items);
-                }
-            }
-            for (const room of oldLayout.rooms) {
-                for (const f of room.furniture) {
-                    const newItems = newItemsMap.get(`${room.id}_${f.id}`);
-                    if (newItems) f.items = newItems;
-                }
-            }
-            layout = oldLayout;
+            layout = mergeDwellingItems(oldCached.layout, layout);
         }
 
         deduplicatePositions(layout.rooms);
@@ -337,7 +334,7 @@ export async function previewDwellingPromptPayload(
     if (!apiConfig) throw new Error("未找到可用的 API 配置");
     const character = loadCharacters().find(c => c.id === characterId);
     const cached = await loadDwellingLayout(characterId);
-    const dwellingContext = cached ? formatDwellingContext(cached.layout, cached.updatedAt) : undefined;
+    const dwellingContext = cached ? formatDwellingContext(cached.layout, cached.updatedAt, { withIds: true }) : undefined;
     const appTags = mode === "explore"
         ? ["dwelling", "explore"]
         : ["dwelling", mode === "items" ? "items" : "full"];

@@ -16,6 +16,7 @@ import {
     collectRoomImageRefs,
 } from "@/lib/dwelling-storage";
 import { generateDwellingLayout, generateItemHtml, type DwellingRefreshMode } from "@/lib/dwelling-engine";
+import { regenerateDwellingSafely } from "@/lib/dwelling-regenerate";
 import { pinyin } from "pinyin-pro";
 import { getDwellingImageAvailability, generateDwellingRoomImage, cancelDwellingRoomImage } from "@/lib/dwelling-image";
 import { deleteMediaRef, loadMediaObjectUrl } from "@/lib/media-cache-storage";
@@ -163,20 +164,29 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
         const cs = getCharState(charId);
         cs.isGenerating = true;
         cs.error = null;
-        if (mode === "full") {
-            cs.layout = null;
-            cs.itemHtmlCache = {};
-        }
         rerender();
 
-        const { layout: newLayout, error: genError } = await generateDwellingLayout(charId, mode);
+        // 先叫模型產生新佈局；成功才清掉舊的房子（含房間圖與物品詳情），失敗時舊資料原封不動。
+        const previousLayout = cs.layout;
+        const result = await regenerateDwellingSafely({
+            generate: () => generateDwellingLayout(charId, mode),
+            commit: async (layout) => {
+                if (mode === "full") {
+                    for (const ref of collectRoomImageRefs(previousLayout)) void deleteMediaRef(ref);
+                    cs.imageErrors = {};
+                    await clearDwellingData(charId);
+                }
+                await saveDwellingLayout(charId, layout);
+            },
+        }).catch((err: unknown) => ({ ok: false as const, error: err instanceof Error ? err.message : "生成失敗" }));
         cs.isGenerating = false;
-        if (!newLayout) {
-            cs.error = genError || "生成失敗";
+        if (!result.ok) {
+            cs.error = result.error;
             rerender();
             if (!visible && onIdle) onIdle();
             return;
         }
+        const newLayout = result.layout;
         cs.layout = newLayout;
         cs.loaded = true;
         // Items mode: clear HTML cache for items with new IDs (changed items)
@@ -196,7 +206,6 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
         } else {
             cs.itemHtmlCache = {};
         }
-        await saveDwellingLayout(charId, newLayout);
         rerender();
         if (!visible && onIdle) onIdle();
     }, [visible, onIdle]);
@@ -206,11 +215,6 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
         const cs = getCharState(activeCharId);
         if (cs.isGenerating) return;
         setItemDetail(null);
-        if (mode === "full") {
-            for (const ref of collectRoomImageRefs(cs.layout)) void deleteMediaRef(ref);
-            cs.imageErrors = {};
-            await clearDwellingData(activeCharId);
-        }
         await doGenerate(activeCharId, mode);
     }
 

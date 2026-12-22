@@ -1466,6 +1466,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             chapterTitle: chapterTitleText,
             chapterContent,
             annotations: contextAnnotations,
+            focusChapterIndex,
+            focusParagraphCount: (sourceChapters[focusChapterIndex] ?? chapters[focusChapterIndex])?.paragraphs.length,
         };
     }, [annotations, book.title, chapterIndex, chapters, currentChapter?.title, isPdf, isScrollMode, pdfCurrentPage, scrollFraction, txtPage, txtPages]);
 
@@ -1527,7 +1529,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                     setChatMessages(prev => [...prev, ...newMsgs]);
                 }
                 if (actions.length > 0) {
-                    await applyDiscussActions(actions);
+                    await applyDiscussActions(actions, discussContext);
                 }
             }
         } catch (err) {
@@ -1537,18 +1539,21 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         }
     };
 
-    const applyDiscussActions = useCallback(async (actions: ReadingDiscussAction[]) => {
+    const applyDiscussActions = useCallback(async (actions: ReadingDiscussAction[], context?: ReadingDiscussContext) => {
         if (!currentChapter || !companionId || !companion) return;
 
+        // 用討論時實際聚焦的章節；PDF 一頁跨兩章時，畫面上的章節不一定是模型看到的那章。
+        const targetChapterIndex = context?.focusChapterIndex ?? chapterIndex;
+        const paragraphCount = context?.focusParagraphCount ?? currentChapter.paragraphs.length;
         let nextAnnotations = annotations;
 
         for (const action of actions) {
             if (action.type === "add_annotation") {
-                if (action.paragraphIndex < 0 || action.paragraphIndex >= currentChapter.paragraphs.length) continue;
+                if (action.paragraphIndex < 0 || action.paragraphIndex >= paragraphCount) continue;
                 const annotation: ReadingAnnotation = {
                     id: `ra_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
                     bookId: book.id,
-                    chapterIndex,
+                    chapterIndex: targetChapterIndex,
                     paragraphIndex: action.paragraphIndex,
                     characterId: companionId,
                     characterName: companion.name,
@@ -1560,7 +1565,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                 continue;
             }
 
-            const target = nextAnnotations.find((annotation) => annotation.id === action.annotationId && annotation.chapterIndex === chapterIndex);
+            const target = nextAnnotations.find((annotation) => annotation.id === action.annotationId && annotation.chapterIndex === targetChapterIndex);
             if (!target) continue;
 
             if (action.type === "delete_annotation") {
