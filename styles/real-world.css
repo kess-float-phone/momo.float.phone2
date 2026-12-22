@@ -34,3 +34,7 @@ textarea.rw-input { min-height: 140px; resize: vertical; line-height: 1.6; }
 .rw-location-char { min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 4px 2px; font-size: calc(13.5px * var(--app-text-scale, 1)); }
 .rw-location-status-text { flex: 1 1 auto; min-width: 0; }
 .rw-btn-block { width: 100%; }
+
+/* 角色頁：他的作息與每一天（沿用聊天資訊的列樣式） */
+.rw-daily-card .menu-group { margin: 0; background: transparent; box-shadow: none; padding: 0; }
+.rw-daily-card .menu-item { padding-left: 0; padding-right: 0; }

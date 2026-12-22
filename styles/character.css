@@ -1575,3 +1575,16 @@
 
 /* 關係標籤在編輯模式下可點（剪斷關係） */
 .wt-line-label-editable { cursor: pointer; }
+
+/* 角色檔案：時區只顯示，點了開「現實世界 → 角色」 */
+.char-timezone-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}

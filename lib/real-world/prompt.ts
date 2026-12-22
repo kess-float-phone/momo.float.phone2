@@ -2,6 +2,7 @@
 import { loadChatPlugins } from "@/lib/chat-plugin-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding } from "@/lib/settings-storage";
 import { normalizeTimeZone } from "@/lib/character-time";
+import { resolvePromptTimeAware } from "@/lib/prompt-time";
 import { describeHolidayToday } from "./holidays";
 import { getAiSelfModelState } from "./ai-self-model";
 import { AI_SELF_HANDOFF_LINE, buildAiSelfProfileLine } from "./self-profile";
@@ -20,6 +21,10 @@ export type RealWorldPromptInput = {
   modelName?: string;
   /** 帶不帶手機定位；要送到伺服器的組裝一律 false */
   includeLocation?: boolean;
+  /** 時間感知；沒給就照全域設定。關掉時不帶現在幾點與節假日 */
+  timeAware?: boolean;
+  /** 這次有「此刻」段（已講過現在幾點），這裡就不再講 */
+  hasNowBlock?: boolean;
 };
 
 function viewLine(view: WorldView): string {
@@ -136,7 +141,8 @@ export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
   if (userLabel) lines.push(`${userName}所在地：${userLabel}`);
   const locLine = input.includeLocation === true ? buildUserLocationLine(s, input.characterId, userName) : "";
   if (locLine) lines.push(locLine);
-  const userLocal = s.user.timeZone ? localTime(s.user.timeZone) : "";
+  const timeAware = resolvePromptTimeAware(input.timeAware);
+  const userLocal = s.user.timeZone && timeAware && !input.hasNowBlock ? localTime(s.user.timeZone) : "";
   if (userLocal) lines.push(`${userName}那邊現在是：${userLocal}`);
 
   const charLabel = ch ? (ch.virtualName || (view === "parallel" ? "" : ch.city)) : "";
@@ -155,7 +161,7 @@ export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
     if (lines.some(l => l.includes("降雨機率"))) lines.push(WEATHER_MENTION_GUIDE);
   }
 
-  if (s.holidaysEnabled) {
+  if (s.holidaysEnabled && timeAware) {
     const uh = describeHolidayToday(s.user.city, s.user.timeZone);
     if (uh) lines.push(`${userName}那邊今天：${uh}`);
     if (!aiSelf && ch?.city) {

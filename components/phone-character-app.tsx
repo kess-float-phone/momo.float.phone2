@@ -2013,6 +2013,8 @@ function CharArchiveView({
   const [briefBusy, setBriefBusy] = useState(false);
   const [briefError, setBriefError] = useState("");
   const [timeZone, setTimeZone] = useState(char.timeZone || "");
+  // 已存在的角色：時區只在「現實世界 → 角色」改，這裡只顯示、點了過去
+  const timeZoneOwnedByRealWorld = isExisting && !dummy && Boolean(onOpenRelated);
   const [tags, setTags] = useState<string[]>(char.tags || []);
   const [tagInput, setTagInput] = useState("");
   const [showTimeZonePicker, setShowTimeZonePicker] = useState(false);
@@ -2185,7 +2187,8 @@ function CharArchiveView({
   }
 
   function commitSave(createVersion: boolean) {
-    const trimmedTimeZone = timeZone.trim();
+    // 已存在的角色時區改在「現實世界」設定，這裡存檔時沿用最新的值，不蓋回舊的
+    const trimmedTimeZone = (timeZoneOwnedByRealWorld ? (loadCharacters().find(c => c.id === char.id)?.timeZone ?? "") : timeZone).trim();
     const normalizedTimeZone = trimmedTimeZone ? normalizeTimeZone(trimmedTimeZone) : undefined;
     if (onSave) {
       const trimmedBrief = briefPersona.trim();
@@ -2495,7 +2498,11 @@ function CharArchiveView({
           </div>
           <div className="char-archive-cell" style={{ flex: 1.2 }}>
             <span className="char-archive-label">時區</span>
-            {isEditing ? (
+            {timeZoneOwnedByRealWorld ? (
+              isEditing
+                ? <span className="char-archive-val">{timeZone || "SYSTEM"}</span>
+                : <button type="button" className="char-archive-val char-timezone-link" onClick={() => onOpenRelated?.("realworld")}>{timeZone || "SYSTEM"} ›</button>
+            ) : isEditing ? (
               <div className="char-timezone-picker">
                 <button
                   type="button"

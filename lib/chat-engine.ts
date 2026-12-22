@@ -88,7 +88,7 @@ const INNER_THOUGHT_RULE = "[內心] 寫你這一刻真實在想什麼：可以�
 const INNER_THOUGHT_RULE_AI_SELF = "[內心] 只寫你身為 AI 此刻真實的想法和感受（例如對這段對話的感覺、在等對方回覆），不編造人類的生活或行程。";
 import { buildToneSamplesBlock } from "./real-world/tone-samples";
 import { getWeekStartIso } from "./calendar-utils";
-import { buildCharacterTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { buildCharacterTimeContext, dateOnlyTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
 import { buildOfflineBridgeMessages, offlineNoMeeting } from "./chat-offline-bridge";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
@@ -1939,6 +1939,10 @@ export async function buildChatPromptMessages(
     }
     const memConfig = loadMemoryConfig();
     const isOfflineMode = options?.appTags?.includes("offline") === true;
+    // 私聊線上開時間感知時，最新訊息旁有「此刻」段：現在幾點只在那裡講一次，這裡只留日期星期
+    const promptTimeAware = resolvePromptTimeAware(loadChatAppSettings().timeAware);
+    const hasNowBlock = !session.isGroup && !isOfflineMode && resolvedAppId === "chat" && promptTimeAware;
+    if (hasNowBlock && !characterEra) promptTimeContext.timeContext = dateOnlyTimeContext(promptTimeContext);
     const effectiveAppTags = mergeAppTags(options?.appTags, promptProfile?.appTags, resolvedAppId);
     const toolsAllowed = options?.toolsAllowed !== false && !isOfflineMode;
     const enabledTools = toolsAllowed ? getEnabledTools(resolvedAppId) : [];
@@ -1993,6 +1997,8 @@ export async function buildChatPromptMessages(
                 userName: userIdentity?.name,
                 modelName: config.defaultModel,
                 includeLocation: !options?.noLiveLocation,
+                timeAware: promptTimeAware,
+                hasNowBlock,
             });
             if (block) realWorldHint = `\n\n${block}\n`;
         } catch { /* 現實世界段落失敗不影響回覆 */ }

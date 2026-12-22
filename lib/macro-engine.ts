@@ -28,6 +28,8 @@ export class MacroEngine {
     timedWakeIntent: string = "";
     periodCareContext: string = "";
     timeContext: string = "";
+    /** 時間感知關掉時，{{timeContext}} 與角色時間類巨集一律空白 */
+    timeAware: boolean = true;
     systemTimeZone: string = "";
     characterTime: string = "";
     characterTimeZone: string = "";
@@ -159,6 +161,7 @@ export class MacroEngine {
         if (body === "timedWakeElapsedMinutes" || body === "timedWakeMinutes") return this.timedWakeElapsedMinutes || "0";
         if (body === "timedWakeIntent") return this.timedWakeIntent || "\x00TRIM\x00";
         if (body === "periodCareContext") return this.periodCareContext || "\x00TRIM\x00";
+        if (!this.timeAware && (body === "timeContext" || body === "characterTime" || body === "characterWeekday")) return "\x00TRIM\x00";
         if (body === "timeContext") return this.timeContext || buildCharacterTimeContext().timeContext;
         if (body === "systemTimeZone") return this.systemTimeZone || getSystemTimeZone();
         if (body === "characterTime") return this.characterTime || "\x00TRIM\x00";

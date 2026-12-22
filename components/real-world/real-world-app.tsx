@@ -22,6 +22,11 @@ import { getAiSelfModelState } from "@/lib/real-world/ai-self-model";
 import { SelfProfileCard, ToneSamplesCard } from "./self-profile-cards";
 import { readGeoCache, readWeatherCache, refreshRealWorldWeather } from "@/lib/real-world/weather";
 import { LocationCard } from "./location-card";
+import { AutoScheduleSection } from "@/components/chat/auto-schedule-section";
+import { loadChatAppSettings, saveChatAppSettings } from "@/lib/chat-storage";
+import { savePushQuietHours } from "@/lib/push-client";
+import { mascotNavigate } from "@/lib/mascot-events";
+import { BINDING_ACCENTS } from "@/lib/ui-accent-colors";
 
 function AiSelfModelHint({ characterId }: { characterId: string }) {
   const state = getAiSelfModelState(characterId);
@@ -75,6 +80,8 @@ function TimeZoneSelect({ value, onChange, disabled }: { value: string; onChange
 
 export function RealWorldApp({ onClose }: { onClose: () => void }) {
   const [settings, setSettings] = useState<RealWorldSettings>(() => loadRealWorldSettings());
+  const [timeAware, setTimeAware] = useState<boolean>(() => loadChatAppSettings().timeAware !== false);
+  const [quietMsg, setQuietMsg] = useState("");
   const [chars, setChars] = useState<CharLite[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -176,6 +183,12 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
               <p className="rw-hint">{ZONE_HINT}</p>
             </div>
           </div>
+          {cfg.worldView !== "ai_self" && (
+            <div className="rw-card rw-daily-card">
+              <h3 className="rw-title">他的作息與每一天</h3>
+              <AutoScheduleSection characterId={openChar.id} accent={BINDING_ACCENTS.memory} mode="realworld" />
+            </div>
+          )}
           <div className="rw-card">
             <h3 className="rw-title">世界觀</h3>
             <div className="rw-views">
@@ -265,27 +278,16 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
   return (
     <PageShell title="現實世界" onBack={() => { flush(); onClose(); }}>
       <div className="rw-body">
-        {imported.found && (
-          <div className="rw-card">
-            <h3 className="rw-title">匯入版天氣</h3>
-            <p className="rw-hint">
-              找到匯入的天氣 App 資料：城市 {imported.cities.length ? imported.cities.join("、") : "沒有"}、氣象署授權碼 {imported.hasAuthCode ? "已找到" : "沒有"}
-            </p>
-            {settings.migratedFromImported && <p className="rw-hint">已帶進內建天氣，之後由這裡提供。匯入的天氣 App 沒有刪，確認沒問題後可以自己移除。</p>}
-            <div>
-              <button type="button" className="rw-btn" onClick={() => {
-                importWeatherAppData(imported);
-                setSettings(loadRealWorldSettings());
-                setRefreshMsg("已帶入");
-              }}>帶入</button>
-            </div>
+        <div className="rw-card">
+          <div className="rw-row">
+            <h3 className="rw-title">時間感知</h3>
+            <Toggle checked={timeAware} onChange={v => {
+              setTimeAware(v);
+              saveChatAppSettings({ ...loadChatAppSettings(), timeAware: v });
+            }} />
           </div>
-        )}
-        {companion && (
-          <div className="rw-card">
-            <p className="rw-hint">天氣伴侶外掛還開著，內建天氣先不重複提供，確認城市帶過來後可到外掛管理解除安裝。</p>
-          </div>
-        )}
+          <p className="rw-hint">角色知道現在幾點、隔了多久，會照你們的作息說話；關掉後提示詞不帶任何現在幾點與節假日</p>
+        </div>
 
         <div className="rw-card">
           <h3 className="rw-title">我這邊</h3>
@@ -319,7 +321,20 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
               </div>
             )}
             <p className="rw-hint">{RHYTHM_HINT[settings.user.rhythm.mode] || "設了之後，角色不會照時鐘催你睡或吃飯"}</p>
+            {settings.user.rhythm.mode === "regular" && settings.user.rhythm.sleepAt && settings.user.rhythm.wakeAt && (
+              <div className="rw-row">
+                <button type="button" className="rw-btn" onClick={() => {
+                  savePushQuietHours(`${settings.user.rhythm.sleepAt}-${settings.user.rhythm.wakeAt}`);
+                  setQuietMsg(`推送安靜時段已設為 ${settings.user.rhythm.sleepAt}–${settings.user.rhythm.wakeAt}`);
+                }}>把睡覺時間設成推送安靜時段</button>
+                <span className="rw-hint">{quietMsg}</span>
+              </div>
+            )}
           </div>
+        </div>
+
+        <div className="rw-card">
+          <h3 className="rw-title">定位</h3>
           <LocationCard settings={settings} chars={chars} update={update} flush={flush} />
         </div>
 
@@ -355,7 +370,7 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
             <h3 className="rw-title">節假日</h3>
             <Toggle checked={settings.holidaysEnabled} onChange={v => update(s => ({ ...s, holidaysEnabled: v }))} />
           </div>
-          <p className="rw-hint">照你和角色各自所在地判斷，目前只認得台灣的國定假日</p>
+          <p className="rw-hint">只認得台灣的國定假日，照你和角色各自所在地判斷；時間感知關掉時不帶</p>
         </div>
 
         <div className="rw-card">
@@ -372,6 +387,36 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
             );
           })}
         </div>
+
+        <div className="rw-card">
+          <button type="button" className="rw-char" onClick={() => { flush(); mascotNavigate("realitybridge"); }}>
+            <span>iOS 現實橋</span>
+            <span className="rw-char-sub">用 iPhone 捷徑把手機上的資料送進來 ›</span>
+          </button>
+        </div>
+
+        {imported.found && (
+          <div className="rw-card">
+            <h3 className="rw-title">匯入版天氣</h3>
+            <p className="rw-hint">
+              找到匯入的天氣 App 資料：城市 {imported.cities.length ? imported.cities.join("、") : "沒有"}、氣象署授權碼 {imported.hasAuthCode ? "已找到" : "沒有"}
+            </p>
+            {settings.migratedFromImported && <p className="rw-hint">已帶進內建天氣，之後由這裡提供。匯入的天氣 App 沒有刪，確認沒問題後可以自己移除。</p>}
+            <div>
+              <button type="button" className="rw-btn" onClick={() => {
+                importWeatherAppData(imported);
+                setSettings(loadRealWorldSettings());
+                setRefreshMsg("已帶入");
+              }}>帶入</button>
+            </div>
+          </div>
+        )}
+        {companion && (
+          <div className="rw-card">
+            <p className="rw-hint">天氣伴侶外掛還開著，內建天氣先不重複提供，確認城市帶過來後可到外掛管理解除安裝。</p>
+          </div>
+        )}
+
       </div>
     </PageShell>
   );
