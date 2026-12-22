@@ -5,6 +5,7 @@ import { BellRing, ChevronRight, MessageSquare, Satellite, Smartphone } from "lu
 import { Toggle } from "@/components/ui/form";
 import { ChatSoundsSection } from "@/components/chat/global-chat-info-settings";
 import { loadKeepAlive, saveKeepAlive } from "@/lib/weixin-storage";
+import { BrowserNotificationRow } from "@/components/settings/browser-notification-row";
 
 type NotificationSettingsProps = {
     onNotice: (msg: string) => void;
@@ -33,6 +34,9 @@ export function NotificationSettings({ onNotice, onOpenPage }: NotificationSetti
                 <p className="settings-menu-section-title">提示音與橫幅</p>
                 <p className="menu-desc">收到新訊息、送出訊息、來電時的聲音與桌面橫幅。</p>
                 <ChatSoundsSection />
+                <div className="menu-group">
+                    <BrowserNotificationRow />
+                </div>
             </section>
 
             <section className="flex flex-col gap-2">

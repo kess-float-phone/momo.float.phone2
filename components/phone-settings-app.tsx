@@ -426,6 +426,9 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                             <div className="mt-[10px]">
                                 <FeaturedCard item={imageGenerationFeaturedItem} />
                             </div>
+                            <div className="mt-[10px]">
+                                <FeaturedCard item={bindingFeaturedItem} />
+                            </div>
                         </div>
                         <div className="settings-data-rules-section">
                             <h3 className="settings-menu-section-title">角色與我</h3>
@@ -450,22 +453,10 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                         <div className="settings-tools-section">
                             <div className="settings-tools-header">
                                 <div className="settings-tools-title-wrap">
-                                    <h3 className="settings-menu-section-title">工具與外觀</h3>
+                                    <h3 className="settings-menu-section-title">懸浮球</h3>
                                 </div>
                             </div>
                             <div className="menu-group settings-tools-menu">
-                                <div className="menu-item settings-tools-menu-item">
-                                    <span className="card-icon card-icon-glass">
-                                        <GlassIcon name="prompt-viewer" />
-                                    </span>
-                                    <span className="settings-tools-menu-copy">
-                                        <span className="menu-label appearance-menu-item-label">提示詞檢視器</span>
-                                        <span className="menu-desc settings-tools-menu-desc">開啟後顯示懸浮按鈕，可檢視目前提示詞</span>
-                                    </span>
-                                    <span className="menu-right settings-tools-menu-toggle">
-                                        <Toggle checked={promptViewerEnabled} onChange={handlePromptViewerChange} className="settings-toggle-control" />
-                                    </span>
-                                </div>
                                 <div className="menu-item settings-tools-menu-item">
                                     <span className="card-icon card-icon-glass">
                                         <GlassIcon name="quick-action" />
@@ -505,17 +496,36 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                             </div>
                         </div>
                         <div>
-                            <h3 className="settings-menu-section-title">進階</h3>
-                            <div className="mt-[10px]">
-                                <FeaturedCard item={bindingFeaturedItem} />
-                            </div>
+                            <h3 className="settings-menu-section-title">角色能力</h3>
                             <div className="mt-[10px]">
                                 <CardGrid
-                                    items={SETTINGS_MENU.filter(item => ["weixin", "line", "toolbox"].includes(item.id)).map(makeCardItem)}
+                                    items={SETTINGS_MENU.filter(item => ["toolbox"].includes(item.id)).map(makeCardItem)}
                                 />
                             </div>
                             <div className="mt-[10px]">
                                 <FeaturedCard item={agentComputerFeaturedItem} />
+                            </div>
+                        </div>
+                        {/* 微信、LINE 接入只放在「通知 › 其他通道」 */}
+                        <div className="settings-tools-section">
+                            <div className="settings-tools-header">
+                                <div className="settings-tools-title-wrap">
+                                    <h3 className="settings-menu-section-title">進階</h3>
+                                </div>
+                            </div>
+                            <div className="menu-group settings-tools-menu">
+                                <div className="menu-item settings-tools-menu-item">
+                                    <span className="card-icon card-icon-glass">
+                                        <GlassIcon name="prompt-viewer" />
+                                    </span>
+                                    <span className="settings-tools-menu-copy">
+                                        <span className="menu-label appearance-menu-item-label">提示詞檢視器</span>
+                                        <span className="menu-desc settings-tools-menu-desc">開啟後顯示懸浮按鈕，可檢視目前提示詞</span>
+                                    </span>
+                                    <span className="menu-right settings-tools-menu-toggle">
+                                        <Toggle checked={promptViewerEnabled} onChange={handlePromptViewerChange} className="settings-toggle-control" />
+                                    </span>
+                                </div>
                             </div>
                         </div>
                         {isAdmin ? (

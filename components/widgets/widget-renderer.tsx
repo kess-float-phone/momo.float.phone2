@@ -12,6 +12,8 @@ import { getMascotState, activateMascot, subscribeMascot } from "@/lib/mascot-st
 import { getMascotSettingsSnapshot, resolveMascotImageRef, subscribeMascotSettings } from "@/lib/mascot-settings";
 import { loadDIYTemplates } from "@/lib/widget-storage";
 import { DIYWidgetRenderer } from "@/components/widgets/diy-widget-renderer";
+import { Toggle } from "@/components/ui/form";
+import { isCoupleWidgetVisible, useAnyRomanticRelationship } from "@/lib/couple-widget-visibility";
 
 const DEFAULT_WHITE_IMAGE =
   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="transparent"/></svg>';
@@ -1794,6 +1796,14 @@ function IosMenuWidget() {
 function CoupleChatWidget({ config, widgetId, onConfigChange, preview }: any) {
   const { triggerUpload: triggerLeft, input: leftInput } = useImageUpload(widgetId, "leftAvatar", onConfigChange);
   const { triggerUpload: triggerRight, input: rightInput } = useImageUpload(widgetId, "rightAvatar", onConfigChange);
+  const romantic = useAnyRomanticRelationship();
+  const visible = isCoupleWidgetVisible(config, romantic);
+  const [showSettings, setShowSettings] = useState(false);
+  const openSettings = (e: React.MouseEvent) => {
+    if (preview) return;
+    e.stopPropagation();
+    setShowSettings(true);
+  };
 
   const leftAvatar = typeof config?.leftAvatar === "string" ? config.leftAvatar : "";
   const rightAvatar = typeof config?.rightAvatar === "string" ? config.rightAvatar : "";
@@ -1834,7 +1844,22 @@ function CoupleChatWidget({ config, widgetId, onConfigChange, preview }: any) {
     <div className="wg-couple-chat">
       {leftInput}
       {rightInput}
-      
+      {!preview && !visible && (
+        <button type="button" className="wg-couple-hidden-badge" onClick={openSettings}>平常隱藏中・點我設定</button>
+      )}
+      {showSettings && createPortal(
+        <ContentDialog title="悄悄話" confirmLabel="完成" cancelLabel="關閉" onConfirm={() => setShowSettings(false)} onCancel={() => setShowSettings(false)}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <span style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>仍然顯示</span>
+            <Toggle checked={config?.alwaysShow === true} onChange={(v: boolean) => onConfigChange?.(widgetId, { ...config, alwaysShow: v })} />
+          </div>
+          <p style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text-secondary)", marginTop: 8 }}>
+            平常只在跟角色是曖昧、交往或伴侶時顯示；關係在「現實世界」的角色頁設定。點文字泡泡可以再打開這裡。
+          </p>
+        </ContentDialog>,
+        document.querySelector(".phone-shell") ?? document.body
+      )}
+
       {/* Left Chat Row (Text) */}
       <div className="wg-chat-row left">
         <div 
@@ -1845,7 +1870,7 @@ function CoupleChatWidget({ config, widgetId, onConfigChange, preview }: any) {
         >
           {!leftAvatar && <span className="wg-chat-avatar-ph">AI</span>}
         </div>
-        <div className="wg-chat-bubble wg-bubble-text">
+        <div className="wg-chat-bubble wg-bubble-text" onClick={openSettings} title="悄悄話設定">
           <div className="wg-bubble-content">我也很想你～明天見哦！</div>
         </div>
       </div>
