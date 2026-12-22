@@ -1,0 +1,238 @@
+// lib/dream-theatre.ts — 夢境劇場：偷看角色一場已經忘掉的夢。
+// 一次模型呼叫，輸出固定的「行首標籤」純文字，再由寬鬆的解析器拆成片段。
+// API／使用者身分／記憶的取法照 threads-reply-engine；只存本機，進備份（記憶模組）。
+import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { simpleLLMCall } from "./api-helpers";
+import { loadCharacters } from "./character-storage";
+import { createOrGetSession, loadChatMessages, getChatMessagePreview } from "./chat-storage";
+import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
+import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { loadMemoryConfig } from "./memory-storage";
+import { buildMoodPromptLine } from "./mood-tracker";
+import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { loadApiConfigs, loadBindingConfig, loadUserIdentities, resolveBinding } from "./settings-storage";
+
+export const DREAMS_KEY = "float_dreams_v1";
+export const DREAMS_UPDATED_EVENT = "float-dreams-updated";
+registerKvMigration(DREAMS_KEY);
+
+export const DREAM_MAX_SAVED = 60;
+const MAX_FRAGMENTS = 12;
+const MIN_FRAGMENTS = 3;
+const MAX_POEM_LINES = 4;
+const MAX_LINE_CHARS = 60;
+export const DREAM_FAIL_MESSAGE = "這場夢沒抓住，再試一次";
+
+export type DreamFragmentType = "poem" | "subtitle" | "memory" | "blank";
+
+export type DreamFragment = {
+  type: DreamFragmentType;
+  /** 拼貼詩：數行；字幕／記憶：一行；留白：空陣列 */
+  lines: string[];
+  /** 電影字幕的說話者（可無） */
+  speaker?: string;
+};
+
+export type DreamWake = { label: string; line: string };
+
+export type Dream = {
+  id: string;
+  characterId: string;
+  createdAt: number;
+  fragments: DreamFragment[];
+  wake: DreamWake;
+};
+
+const DEFAULT_WAKE: DreamWake = { label: "惆悵", line: "醒來時，什麼都記不清了。" };
+
+const TAGS: Record<string, DreamFragmentType | "wake"> = {
+  詩: "poem",
+  拼貼詩: "poem",
+  字幕: "subtitle",
+  電影字幕: "subtitle",
+  記憶: "memory",
+  碎片記憶: "memory",
+  留白: "blank",
+  醒來: "wake",
+  情緒: "wake",
+};
+
+const clip = (s: string, n = MAX_LINE_CHARS) => (s.length > n ? `${s.slice(0, n)}…` : s);
+
+/** 解析模型輸出；可用片段不足 3 個就丟出友善錯誤。 */
+export function parseDreamOutput(raw: string): { fragments: DreamFragment[]; wake: DreamWake } {
+  const text = String(raw ?? "").replace(/\r/g, "").replace(/```[a-zA-Z]*/g, "");
+  const fragments: DreamFragment[] = [];
+  let wake: DreamWake | null = null;
+  let current: DreamFragment | null = null;
+
+  const finishCurrent = () => {
+    if (current && (current.type === "blank" || current.lines.length > 0)) fragments.push(current);
+    current = null;
+  };
+
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const m = /^[【\[]\s*([^】\]\s]{1,6})\s*[】\]]\s*[:：]?\s*(.*)$/.exec(line);
+    const kind = m ? TAGS[m[1]] : undefined;
+    if (m && kind) {
+      finishCurrent();
+      const body = m[2].trim();
+      if (kind === "wake") {
+        const parts = body.split(/[｜|]/);
+        const label = (parts[0] ?? "").trim().replace(/^[「『]|[」』]$/g, "");
+        const sentence = parts.slice(1).join("｜").trim();
+        if (label) wake = { label: clip(label, 8), line: clip(sentence || DEFAULT_WAKE.line, 80) };
+        continue;
+      }
+      if (kind === "blank") {
+        current = { type: "blank", lines: [] };
+      } else if (kind === "poem") {
+        current = { type: "poem", lines: body.split(/[／/｜|]/).map(s => s.trim()).filter(Boolean) };
+      } else if (kind === "subtitle") {
+        const sp = /^([^：:「『]{1,10})[:：]\s*(.+)$/.exec(body);
+        current = sp ? { type: "subtitle", lines: [sp[2].trim()], speaker: sp[1].trim() } : { type: "subtitle", lines: body ? [body] : [] };
+      } else {
+        current = { type: "memory", lines: body ? [body] : [] };
+      }
+      continue;
+    }
+    if (m && !kind) continue; // 未知標籤行：忽略
+    // 沒有標籤的續行：併進前一個片段（詩變下一行，其餘接在同一行）
+    if (current && current.type !== "blank") {
+      if (current.type === "poem") current.lines.push(line);
+      else if (current.lines.length) current.lines[0] = `${current.lines[0]} ${line}`;
+      else current.lines.push(line);
+    }
+  }
+  finishCurrent();
+
+  const cleaned = fragments.slice(0, MAX_FRAGMENTS).map(f => ({
+    ...f,
+    lines: f.lines.slice(0, f.type === "poem" ? MAX_POEM_LINES : 1).map(l => clip(l)),
+  }));
+  if (cleaned.length < MIN_FRAGMENTS) throw new Error(DREAM_FAIL_MESSAGE);
+  return { fragments: cleaned, wake: wake ?? DEFAULT_WAKE };
+}
+
+export function loadDreams(): Dream[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = kvGet(DREAMS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as Dream[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveDreams(dreams: Dream[]): void {
+  kvSet(DREAMS_KEY, JSON.stringify(dreams.slice(0, DREAM_MAX_SAVED)));
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(DREAMS_UPDATED_EVENT));
+}
+
+export function deleteDream(id: string): void {
+  saveDreams(loadDreams().filter(d => d.id !== id));
+}
+
+/** 單場夢的播放時長（毫秒）：留白約 2 秒，其餘依字數 2.5～4 秒。 */
+export function dreamFragmentDuration(f: DreamFragment): number {
+  if (f.type === "blank") return 2000;
+  const chars = f.lines.join("").length;
+  return Math.max(2500, Math.min(4000, 2200 + chars * 80));
+}
+
+export async function generateDream(characterId: string): Promise<Dream> {
+  const character = loadCharacters().find(c => c.id === characterId);
+  if (!character) throw new Error("找不到這個角色。");
+
+  const slot = resolveBinding(loadBindingConfig(), character.id, "chat");
+  if (!slot.apiConfigId) throw new Error("這個角色還沒繫結聊天 API，請先到繫結設定配置。");
+  const apiConfig = loadApiConfigs().find(c => c.id === slot.apiConfigId);
+  if (!apiConfig) throw new Error("繫結的 API 配置不存在。");
+
+  const identity = slot.userIdentityId ? loadUserIdentities().find(u => u.id === slot.userIdentityId) : undefined;
+  const userName = identity?.name?.trim() || "使用者";
+  const name = character.name?.trim() || "角色";
+
+  const session = createOrGetSession(character.id);
+  const recent = loadChatMessages(session.id)
+    .filter(m => (m.role === "user" || m.role === "assistant") && !m.isRetracted)
+    .slice(-20)
+    .map(m => `${m.role === "user" ? userName : name}：${(getChatMessagePreview(m) || m.content || "").slice(0, 200)}`)
+    .filter(l => l.trim().length > 0)
+    .join("\n");
+
+  const memoryConfig = loadMemoryConfig();
+  let coreText = "";
+  let longTermText = "";
+  try {
+    const [core, longTerm] = await Promise.all([
+      retrieveCoreMemoriesForPrompt(character.id, memoryConfig),
+      retrieveMemoriesForPrompt(character.id, recent.slice(-300) || "夢", memoryConfig),
+    ]);
+    coreText = formatCoreMemories(core);
+    longTermText = formatLongTermMemories(longTerm);
+  } catch {
+    // 記憶讀不到不擋生成
+  }
+
+  const identityLines = identity
+    ? [
+        `名字：${userName}`,
+        identity.gender ? `性別：${identity.gender}` : "",
+        identity.age ? `年齡：${identity.age}` : "",
+        identity.occupation ? `職業：${identity.occupation}` : "",
+        identity.bio ? `簡介：${identity.bio}` : "",
+      ].filter(Boolean)
+    : [];
+  const mood = buildMoodPromptLine(character.id);
+
+  const aiSelf = isAiSelfCharacter(character.id);
+  const systemPrompt = [
+    `你是「${name}」。你剛做了一場夢，醒來就忘了，現在${userName}偷偷看到了這場夢的殘影。請以「${name}」的內心與你們的關係，寫出這場夢。`,
+    ...(aiSelf ? buildAiSelfIdentityLines(resolveAiSelfModelName(character.id) || apiConfig.defaultModel, userName).map(l => `- ${l}`) : []),
+    "",
+    `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
+    ...(character.personality?.trim() ? ["", `【性格】\n${character.personality.trim()}`] : []),
+    ...(identityLines.length ? ["", `【${userName}的資料】\n${identityLines.join("\n")}`] : []),
+    ...(coreText ? ["", `【你對${userName}的核心記憶】\n${coreText}`] : []),
+    ...(longTermText ? ["", `【相關記憶】\n${longTermText}`] : []),
+    ...(recent ? ["", `【最近的私聊】\n${recent}`] : []),
+    ...(mood ? ["", mood] : []),
+    "",
+    "輸出格式（純文字，一行一個片段，每行以標籤開頭，不要 JSON、不要程式碼區塊、不要多餘說明）：",
+    "【詩】一到四句短句，句與句之間用「／」隔開（拼貼詩，意象跳躍）",
+    "【字幕】一句像電影字幕的話；若有人說話可寫成「名字：話」",
+    "【記憶】一段模糊的記憶碎片，取自上面真實的記憶或對話，可以被夢扭曲、模糊，但不要編造沒發生過、與記憶矛盾的共同經歷",
+    "【留白】什麼都沒有的一拍，後面不加文字",
+    "最後一行：【醒來】情緒標籤｜一句話（標籤四字以內，例如「惆悵」「有點想你」）",
+    "",
+    "要求：",
+    "- 共 6 到 12 個片段，四種類型自然穿插，至少各出現一次詩與記憶，留白一到三次",
+    "- 全部用台灣繁體中文，語氣貼近你的性格，不要說「夢裡」「我夢到」這類旁白",
+    "- 情緒要和你們的關係與最近的心情一致",
+  ].join("\n");
+
+  const result = await simpleLLMCall(
+    apiConfig,
+    [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: `請寫出${name}剛忘掉的那場夢。` },
+    ],
+    { temperature: 1, max_tokens: 4096, label: `${name}・夢境劇場` },
+  );
+  if (result.error || !result.content) throw new Error(result.error || DREAM_FAIL_MESSAGE);
+  const parsed = parseDreamOutput(result.content);
+
+  const dream: Dream = {
+    id: `dream_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    characterId: character.id,
+    createdAt: Date.now(),
+    fragments: parsed.fragments,
+    wake: parsed.wake,
+  };
+  saveDreams([dream, ...loadDreams()]);
+  return dream;
+}
