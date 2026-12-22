@@ -2038,24 +2038,28 @@ export async function buildChatPromptMessages(
             realWorldLines.push(...(hasNowBlock ? parts.stable : [...parts.stable, ...live]));
             if (hasNowBlock) nowRealityLines = live;
         } catch { /* 現實世界段落失敗不影響回覆 */ }
-        // 自訂 App 任務不帶語氣範本、一起聽、一起看、用語這些聊天用的段落
+        // 自訂 App 任務不帶語氣範本、一起聽、一起看這些聊天用的段落（用語、角色語言是固定設定，照帶）
+        // 排程送出或晚點才送的快照，那時一起聽／一起看早就換了，不帶
+        const sharingNow = !futureNow && !options?.snapshotForLater;
         if (!customAppTask) {
             try {
                 realWorldBlocks.push(buildToneSamplesBlock(character.id));
             } catch { /* 語氣範本失敗不影響回覆 */ }
-            // 即時一起聽／一起看：線下是面對面的場景不帶；排程送出或晚點才送的快照，那時早就換了，也不帶
-            const sharingLive = !isOfflineMode && !futureNow && !options?.snapshotForLater;
-            if (sharingLive) {
+            // 即時一起聽：線下是面對面的場景不帶
+            if (sharingNow && !isOfflineMode) {
                 try {
                     realWorldBlocks.push(buildListenTogetherBlock(session.id));
                 } catch { /* 一起聽段落失敗不影響回覆 */ }
             }
+            // 一起看：跟原本一樣各模式都帶
             try {
-                if (sharingLive) realWorldBlocks.push(buildWatchTogetherBlock(session.id));
-                realWorldBlocks.push(buildTaiwanPhrasingLine());
-                realWorldBlocks.push(buildCharLanguageLine(character.id));
+                if (sharingNow) realWorldBlocks.push(buildWatchTogetherBlock(session.id));
             } catch { /* 一起看段落失敗不影響回覆 */ }
         }
+        try {
+            realWorldBlocks.push(buildTaiwanPhrasingLine());
+            realWorldBlocks.push(buildCharLanguageLine(character.id));
+        } catch { /* 用語段落失敗不影響回覆 */ }
     }
     const realWorldMessage = composeRealWorldMessage(realWorldLines, realWorldBlocks);
     // 巨集只留富媒體、特效與外掛指令

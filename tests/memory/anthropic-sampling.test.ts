@@ -51,6 +51,12 @@ test("Anthropic 取樣參數：只有 400 且提到取樣參數才算", () => {
     assert.equal(isAnthropicSamplingError(400, "messages: field required (temperature=0.8 was sent)"), false);
     assert.equal(isAnthropicSamplingError(400, "Invalid model name"), false);
     assert.equal(isAnthropicSamplingError(400, "Only one of temperature or top_p may be set"), true);
+    assert.equal(isAnthropicSamplingError(400, "temperature may only be set to 1 when thinking is enabled"), true);
+    assert.equal(isAnthropicSamplingError(400, "`temperature` must be 1.0 or unset for this model"), true);
+    assert.equal(isAnthropicSamplingError(400, "top_p is not compatible with extended thinking"), true);
+    assert.equal(isAnthropicSamplingError(400, "top_k is incompatible with this model"), true);
+    assert.equal(isAnthropicSamplingError(400, "top_p: must be unset or omitted"), true);
+    assert.equal(isAnthropicSamplingError(400, "max_tokens must be less than 8192"), false);
     assert.equal(isAnthropicSamplingError(500, "temperature"), false);
     assert.equal(stripAnthropicSampling({ model: "x" }), null);
     assert.deepEqual(stripAnthropicSampling({ model: "x", top_k: 1 }), { model: "x" });

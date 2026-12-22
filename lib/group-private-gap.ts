@@ -26,10 +26,14 @@ export function buildMemberPrivateSection(input: {
     lastAt: number | null | undefined;
     entries: string[];
     nowMs: number;
+    /** 關掉聊天時間感知時不講空窗期（不給時間資訊） */
+    timeAware?: boolean;
 }): string {
     const who = input.userName.trim() || "對方";
     const lines: string[] = [];
-    if (typeof input.lastAt === "number" && Number.isFinite(input.lastAt)) {
+    if (input.timeAware === false) {
+        // 不帶空窗期
+    } else if (typeof input.lastAt === "number" && Number.isFinite(input.lastAt)) {
         const gap = Math.max(0, input.nowMs - input.lastAt);
         lines.push(`私聊空窗期：你和${who}上次私聊是 ${describeAgo(gap)}。`);
         if (gap < RECENT_PRIVATE_MS) lines.push("你們剛私聊過不久，就算群裡安靜了一陣子，也不要說「好久不見」之類的話。");
@@ -39,8 +43,8 @@ export function buildMemberPrivateSection(input: {
     const entries = input.entries.map(entry => entry.trim()).filter(Boolean);
     if (entries.length) {
         lines.push(
-            `以下是你自己和${who}最近的私聊，只當作你心裡的背景，不是要你在群裡回應的內容。`
-            + `私聊是你和${who}單獨聊的，群裡其他人都看不到；群聊紀錄才是這個群公開的內容。`,
+            `以下是你自己和${who}最近的私聊與兩人一起的紀錄，只當作你心裡的背景，不是要你在群裡回應的內容。`
+            + `這些是你和${who}單獨的事，群裡其他人都看不到；群聊紀錄才是這個群公開的內容。`,
         );
         lines.push(entries.join("\n"));
     }

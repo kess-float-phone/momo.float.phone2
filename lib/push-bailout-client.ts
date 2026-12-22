@@ -393,6 +393,17 @@ function buildQuietWindowMeta(): { startMin: number; endMin: number; tzOffsetMin
     };
 }
 
+/** 落在推送安靜時段內的時刻順延到時段結束（與服務端續排同一規則）；不在時段內原樣返回。 */
+export function rollPastPushQuietHours(atMs: number): number {
+    if (!isWithinPushQuietHours(atMs)) return atMs;
+    const match = loadPushQuietHours().match(/^(\d{1,2}):(\d{2})\s*[-~—]\s*(\d{1,2}):(\d{2})$/);
+    if (!match) return atMs;
+    const end = new Date(atMs);
+    end.setHours(Number(match[3]), Number(match[4]), 0, 0);
+    if (end.getTime() <= atMs) end.setDate(end.getDate() + 1);
+    return end.getTime();
+}
+
 /** 冷場重連兜底：按「使用者最後一條訊息 + 間隔」預約服務端觸發。
  *  連發上限內的下一發：App 開著時，客戶端拉回這一發後立刻用最新紀錄重掛；
  *  App 沒開時由服務端續排（新版服務端會接上這一發說的話與新的現在）。 */
@@ -420,12 +431,9 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
             rule.lastFiredAt ? rule.lastFiredAt + intervalMs : 0,
             rule.suppressedUntil ?? 0,
         );
-        const fireAt = Math.max(nextDueAt, Date.now() + 30_000);
-        if (isWithinPushQuietHours(fireAt)) {
-            // 首發落在安靜時段就不掛（本地醒著時會擇機觸發），存量任務一併清掉
-            await cancelBailoutPrefix(`idle:${rule.id}:`);
-            return { ok: false, reason: "觸發時間落在推送安靜時段內" };
-        }
+        // 落在安靜時段就順延到時段結束（與服務端續排一致）。以前是直接不掛並清掉存量，
+        // 拉回 outbox 後重掛時會把服務端已順延好的下一發也撤掉，安靜時段一過就不再聯絡。
+        const fireAt = rollPastPushQuietHours(Math.max(nextDueAt, Date.now() + 30_000));
 
         const elapsedMinutes = Math.max(1, Math.round((fireAt - lastUserAt) / 60000));
         const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
@@ -474,9 +482,9 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
         if (!posted) return { ok: false, reason: "服務端預約介面沒有確認成功" };
         // 清理不阻塞結果：新單已掛穩；舊鍵偶爾清不掉，下次任一重掛時機會再清
         void cancelBailoutPrefix(`idle:${rule.id}:`, triggerKey);
-        // 服務端是"生成完才插入下一輪續排任務"——上面的清理可能趕在插入前跑完，
-        // 舊鏈尾巴漏網就會和新鏈並存多發一輪。延遲再掃一次兜住這個競態；
-        // 新鏈首發至少在 30 秒後才會生成續排任務，10 秒時點不會誤傷。
+        // 只保留這次自己掛的鍵，同字首其他鍵（舊序號、服務端續排的 "+" 鍵）一律撤銷。
+        // 新版服務端在寫 outbox 前就排好續排任務，上面那次清理已撤得到；舊版服務端是
+        // 推送完才插入，延遲再掃一次兜住它。新鏈首發至少在 30 秒後才生成續排任務，10 秒時點不會誤傷。
         window.setTimeout(() => void cancelBailoutPrefix(`idle:${rule.id}:`, triggerKey), 10_000);
         return { ok: true };
     } catch (err) {
@@ -607,6 +615,7 @@ export async function armPeriodCareBailouts(): Promise<void> {
 }
 
 let refreshingScheduled = false;
+const OUTBOX_PULL_TIMEBOX_MS = 1_500;
 
 /** 重新整理所有"已知觸發時刻"的兜底快照（切後臺/啟動時呼叫，保證上下文最新）。 */
 export async function refreshScheduledBailouts(): Promise<void> {
@@ -614,10 +623,19 @@ export async function refreshScheduledBailouts(): Promise<void> {
     refreshingScheduled = true;
     try {
         // 先把服務端已經送出、還沒拉回的訊息併進來：不然冷場規則的 lastFiredAt 還是舊的，
-        // 會把已經送過的第 0 發再掛一次，變成重複發
+        // 會把已經送過的第 0 發再掛一次，變成重複發。切後臺時頁面隨時可能被凍結，
+        // 最多等 1.5 秒：拉不完就照舊重掛（拉取本身繼續在背景跑完）
         try {
             const { consumeServerOutbox } = await import("./push-outbox-client");
-            await consumeServerOutbox({ force: true, rearmIdle: false });
+            const pull = consumeServerOutbox({ force: true, rearmIdle: false }).then(() => true, () => true);
+            const done = await Promise.race([
+                pull,
+                new Promise<false>(resolve => window.setTimeout(() => resolve(false), OUTBOX_PULL_TIMEBOX_MS)),
+            ]);
+            // 超時的話，拉完再用最新的 lastFiredAt 把冷場單重掛一次，蓋掉下面按舊紀錄掛的那份
+            if (!done) void pull.then(async () => {
+                for (const rule of loadIdleReconnectRules()) await armIdleReconnectBailout(rule);
+            });
         } catch { /* 拉不到就照舊掛 */ }
         for (const schedule of loadTimedWakeSchedules()) {
             await armTimedWakeBailout(schedule);

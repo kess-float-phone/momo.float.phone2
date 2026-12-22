@@ -456,9 +456,12 @@ async function buildGroupChatPromptMessages(
     } = prepareGroupShortTermContext(participantIds, annotatedHistory, {
         userName,
         excludeGroupSessionId: isOfflineMode ? undefined : session.id,
+        currentGroupSessionId: session.id,
         excludeOfflineSessionId: options?.excludeOfflineSessionId,
         includeNativeToolHistory: usesNativeActions,
         promptTimestampOptions: groupPromptTimestampOptions,
+        // 旁觀群：使用者不在群裡，成員不帶自己和使用者的私聊區段
+        includeMemberPrivate: !session.isSpectator,
     });
     const promptHistory = applyVisionImagePromptLimit(
         truncatedAnnotatedHistory.map(msg => ({ ...msg })),
@@ -521,13 +524,16 @@ async function buildGroupChatPromptMessages(
 
     // 每位成員自己和使用者的私聊（空窗期＋自己最近的私聊）只放進他自己的成員區塊；
     // 群聊是一次替所有成員生成，模型本身看得到每一段，靠標示與規則讓角色只用自己的
-    const membersWithPrivate: GroupMemberData[] = members.map(m => ({
+    // 旁觀群（使用者不在群裡）不帶。
+    const privateTimeAware = loadChatAppSettings().timeAware !== false;
+    const membersWithPrivate: GroupMemberData[] = session.isSpectator ? members : members.map(m => ({
         ...m,
         privateWithUser: buildMemberPrivateSection({
             userName,
             lastAt: memberPrivate[m.character.id]?.lastAt ?? null,
             entries: memberPrivate[m.character.id]?.entries ?? [],
             nowMs: now.getTime(),
+            timeAware: privateTimeAware,
         }),
     }));
     const llmMessages = assembleGroupPromptPayload({

@@ -424,6 +424,33 @@ function idleContinuationNote(fireAtMs: number, gapMs: number, tzOffsetMin?: num
   return `[對方還是沒有回覆你上一則訊息。現在是 ${hhmm}，距你上一則已過約 ${minutes} 分鐘。不要重複上一則說過的話；也可以就此打住，不一定要再傳。]`;
 }
 
+/** 下一发的「现在」：快照里「### 此刻」段写的是上一发的时间与间隔，整段换成下一发的时间。 */
+const NOW_SECTION_PATTERN = /### 此刻\r?\n(?:- [^\n]*(?:\r?\n|$))*/g;
+
+function idleNowSection(fireAtMs: number, tzOffsetMin?: number): string {
+  const offset = Number.isFinite(tzOffsetMin) ? Number(tzOffsetMin) : 0;
+  const local = new Date(fireAtMs + offset * 60000);
+  const hhmm = `${String(local.getUTCHours()).padStart(2, "0")}:${String(local.getUTCMinutes()).padStart(2, "0")}`;
+  return `### 此刻\n- 現在是 ${hhmm}；你上一則訊息之後，對方一直沒有回覆。\n`;
+}
+
+function refreshNowSection(value: unknown, section: string): unknown {
+  if (typeof value === "string") {
+    return value.includes("### 此刻") ? value.replace(NOW_SECTION_PATTERN, section) : value;
+  }
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) value[index] = refreshNowSection(value[index], section);
+    return value;
+  }
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const key of ["text", "content", "parts", "messages", "contents", "system", "systemInstruction"]) {
+      if (key in record) record[key] = refreshNowSection(record[key], section);
+    }
+  }
+  return value;
+}
+
 /** 把这一发刚说的话（assistant）和沉默提示（user）接到请求尾端，三种格式各自的写法。 */
 function appendIdleContinuation(
   body: Record<string, unknown>,
@@ -445,11 +472,17 @@ function appendIdleContinuation(
   };
   if (providerKind === "gemini") {
     const contents = Array.isArray(body.contents) ? body.contents as unknown[] : [];
+    // Gemini 的第一轮必须是 user：快照里没有任何对话时先垫一句
+    if (contents.length === 0) contents.push({ role: "user", parts: [{ text: "（對話開始）" }] });
     pushTurn(contents, "model", "parts", { text: assistantText });
     pushTurn(contents, "user", "parts", { text: note });
+    if ((contents[0] as { role?: string } | undefined)?.role !== "user") {
+      contents.unshift({ role: "user", parts: [{ text: "（對話開始）" }] });
+    }
     body.contents = contents;
   } else if (providerKind === "anthropic") {
     const messages = Array.isArray(body.messages) ? body.messages as unknown[] : [];
+    if (messages.length === 0) messages.push({ role: "user", content: [{ type: "text", text: "（對話開始）" }] });
     pushTurn(messages, "assistant", "content", { type: "text", text: assistantText });
     pushTurn(messages, "user", "content", { type: "text", text: note });
     body.messages = messages;
@@ -1094,6 +1127,75 @@ Deno.serve(async (req: Request) => {
       return;
     }
 
+    // 冷场重连的下一发：连发上限内自动排队（用户回来后客户端会撤销并按新周期重挂）。
+    // 必须在写 outbox、推送之前排好：用户一点推送就会回到前台消费 outbox 并撤销旧链，
+    // 下一发要是那之后才插入，就撤不到，会和客户端新挂的冷场单各跑一条。
+    // idleChain（新）：下一发的请求接上这一发刚说的话和新的「现在」，不会重复同一句；
+    // idleRepeat（旧客户端挂的单）：原样重放同一份快照，只为兼容已经排队的旧任务。
+    let chainJobId = "";
+    const idleChain = payload.merge?.idleChain as IdleChainMeta | undefined;
+    const idleRepeat = (idleChain ?? payload.merge?.idleRepeat) as IdleChainMeta | undefined;
+    if (idleRepeat && Number(idleRepeat.remaining) > 0 && Number(idleRepeat.intervalMs) > 0) {
+      const intervalMs = Number(idleRepeat.intervalMs);
+      let nextFire = Date.now() + intervalMs;
+      // 落在安静时段内则顺延到时段结束
+      const quiet = idleRepeat.quietWin;
+      if (quiet && Number.isFinite(quiet.startMin) && Number.isFinite(quiet.endMin)) {
+        const localMinutes = (Math.floor(nextFire / 60000) + quiet.tzOffsetMin) % 1440;
+        const inQuiet = quiet.startMin < quiet.endMin
+          ? localMinutes >= quiet.startMin && localMinutes < quiet.endMin
+          : localMinutes >= quiet.startMin || localMinutes < quiet.endMin;
+        if (inQuiet) {
+          const untilEnd = (quiet.endMin - localMinutes + 1440) % 1440;
+          nextFire += untilEnd * 60000;
+        }
+      }
+      const nextMerge = {
+        ...payload.merge,
+        armAt: new Date(nextFire).toISOString(),
+        idleReconnect: { ...(payload.merge?.idleReconnect as Record<string, unknown> ?? {}), firedAt: nextFire },
+        idleRepeat: !idleChain && Number(idleRepeat.remaining) - 1 > 0
+          ? { ...idleRepeat, remaining: Number(idleRepeat.remaining) - 1 }
+          : undefined,
+        idleChain: idleChain && Number(idleChain.remaining) - 1 > 0
+          ? { ...idleChain, remaining: Number(idleChain.remaining) - 1 }
+          : undefined,
+      };
+      const nextPayload = idleChain
+        ? {
+          ...payload,
+          merge: nextMerge,
+          request: {
+            ...payload.request,
+            // 系统提示里的「此刻」也换成下一发的时间，不留上一发的时间与间隔
+            body: refreshNowSection(
+              appendIdleContinuation(
+                JSON.parse(JSON.stringify(payload.request.body)) as Record<string, unknown>,
+                payload.request.providerKind,
+                rawText,
+                idleContinuationNote(nextFire, nextFire - Date.now(), idleChain.tzOffsetMin),
+              ),
+              idleNowSection(nextFire, idleChain.tzOffsetMin),
+            ) as Record<string, unknown>,
+          },
+        }
+        : { ...payload, merge: nextMerge };
+      chainJobId = `job_${crypto.randomUUID()}`;
+      await rest("push_jobs", {
+        method: "POST",
+        body: JSON.stringify([{
+          id: chainJobId,
+          user_id: job.user_id,
+          trigger_key: `${job.trigger_key}+`,
+          kind: "timed_task",
+          execute_at: new Date(nextFire + 15_000).toISOString(),
+          status: "pending",
+          payload: await encryptPayload(JSON.stringify(nextPayload), payloadKey),
+        }]),
+      }).catch(() => undefined);
+    }
+
+
     await progress(`llm ok, ${rawText.length} chars${deliverAsCall ? ", call" : ""}`);
     const outboxResponse = await rest("push_outbox", {
       method: "POST",
@@ -1113,6 +1215,8 @@ Deno.serve(async (req: Request) => {
     });
     if (!outboxResponse.ok) {
       const detail = await outboxResponse.text().catch(() => "");
+      // 这一发没送出去，先排好的下一发也撤掉
+      if (chainJobId) await rest(`push_jobs?id=eq.${encodeURIComponent(chainJobId)}`, { method: "DELETE" }).catch(() => undefined);
       await finish("failed", `outbox write failed: ${detail.slice(0, 180) || outboxResponse.status}`);
       return;
     }
@@ -1210,66 +1314,6 @@ Deno.serve(async (req: Request) => {
     await deliverDeferredShortcut();
 
     await writeShortcutDeliveryDiagnostic();
-
-    // 冷场重连的下一发：连发上限内自动排队（用户回来后客户端会撤销并按新周期重挂）。
-    // idleChain（新）：下一发的请求接上这一发刚说的话和新的「现在」，不会重复同一句；
-    // idleRepeat（旧客户端挂的单）：原样重放同一份快照，只为兼容已经排队的旧任务。
-    const idleChain = payload.merge?.idleChain as IdleChainMeta | undefined;
-    const idleRepeat = (idleChain ?? payload.merge?.idleRepeat) as IdleChainMeta | undefined;
-    if (idleRepeat && Number(idleRepeat.remaining) > 0 && Number(idleRepeat.intervalMs) > 0) {
-      const intervalMs = Number(idleRepeat.intervalMs);
-      let nextFire = Date.now() + intervalMs;
-      // 落在安静时段内则顺延到时段结束
-      const quiet = idleRepeat.quietWin;
-      if (quiet && Number.isFinite(quiet.startMin) && Number.isFinite(quiet.endMin)) {
-        const localMinutes = (Math.floor(nextFire / 60000) + quiet.tzOffsetMin) % 1440;
-        const inQuiet = quiet.startMin < quiet.endMin
-          ? localMinutes >= quiet.startMin && localMinutes < quiet.endMin
-          : localMinutes >= quiet.startMin || localMinutes < quiet.endMin;
-        if (inQuiet) {
-          const untilEnd = (quiet.endMin - localMinutes + 1440) % 1440;
-          nextFire += untilEnd * 60000;
-        }
-      }
-      const nextMerge = {
-        ...payload.merge,
-        armAt: new Date(nextFire).toISOString(),
-        idleReconnect: { ...(payload.merge?.idleReconnect as Record<string, unknown> ?? {}), firedAt: nextFire },
-        idleRepeat: !idleChain && Number(idleRepeat.remaining) - 1 > 0
-          ? { ...idleRepeat, remaining: Number(idleRepeat.remaining) - 1 }
-          : undefined,
-        idleChain: idleChain && Number(idleChain.remaining) - 1 > 0
-          ? { ...idleChain, remaining: Number(idleChain.remaining) - 1 }
-          : undefined,
-      };
-      const nextPayload = idleChain
-        ? {
-          ...payload,
-          merge: nextMerge,
-          request: {
-            ...payload.request,
-            body: appendIdleContinuation(
-              JSON.parse(JSON.stringify(payload.request.body)) as Record<string, unknown>,
-              payload.request.providerKind,
-              rawText,
-              idleContinuationNote(nextFire, nextFire - Date.now(), idleChain.tzOffsetMin),
-            ),
-          },
-        }
-        : { ...payload, merge: nextMerge };
-      await rest("push_jobs", {
-        method: "POST",
-        body: JSON.stringify([{
-          id: `job_${crypto.randomUUID()}`,
-          user_id: job.user_id,
-          trigger_key: `${job.trigger_key}+`,
-          kind: "timed_task",
-          execute_at: new Date(nextFire + 15_000).toISOString(),
-          status: "pending",
-          payload: await encryptPayload(JSON.stringify(nextPayload), payloadKey),
-        }]),
-      }).catch(() => undefined);
-    }
 
     await finish("done", `generated, pushed ${pushed}${shortcutActionNote ? `, ${shortcutActionNote}` : ""}${pushErrors.length ? `, errors: ${pushErrors.slice(0, 3).join(" | ")}` : ""}`);
   } catch (err) {

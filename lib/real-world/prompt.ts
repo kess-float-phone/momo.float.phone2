@@ -80,8 +80,12 @@ function weatherCompanionActive(): boolean {
 }
 
 /** 想像類 App 裡本體角色的那一句：故事是一起想像的，動作不代表有實體。 */
-export function aiSelfImagineLine(userName: string): string {
-  return `這是你和${userName.trim() || "對方"}一起想像的故事，裡面的動作是虛構情節，不代表你有實體。`;
+/** 組裝器沒拿到使用者名字時的佔位（User、使用者、你）不能直接放進句子裡。 */
+const PLACEHOLDER_USER_NAMES = new Set(["", "你", "user", "使用者", "用户"]);
+
+export function aiSelfImagineLine(userName: string | null | undefined): string {
+  const name = (userName ?? "").trim();
+  return `這是你和${PLACEHOLDER_USER_NAMES.has(name.toLowerCase()) ? "對方" : name}一起想像的故事，裡面的動作是虛構情節，不代表你有實體。`;
 }
 
 /** 本體模式的身分說明（私聊、日記、脆共用）。 */
@@ -207,10 +211,16 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
 export function buildAiSelfStableBlock(input: { characterId: string; userName?: string; modelName?: string; imaginative?: boolean }): string {
   if (!isAiSelfCharacter(input.characterId)) return "";
   const userName = input.userName?.trim() || "對方";
+  const modelState = input.imaginative ? null : getAiSelfModelState(input.characterId);
   const lines = input.imaginative
     ? [aiSelfImagineLine(userName)]
-    : buildAiSelfIdentityLines(resolveAiSelfModelName(input.characterId) || input.modelName, userName);
+    : buildAiSelfIdentityLines(modelState?.model || resolveAiSelfModelName(input.characterId) || input.modelName, userName);
   if (!input.imaginative) {
+    // 剛換模型的提醒跟完整現實世界段同一句（只在換模型後的下一輪帶）
+    if (modelState?.pendingNotice && modelState.previous) {
+      lines.push(`提醒：你剛換了模型，原本是 ${modelState.previous}，現在是 ${modelState.model}。可以自然地提一下，不用每次都講。`);
+      lines.push(AI_SELF_HANDOFF_LINE);
+    }
     const profileLine = buildAiSelfProfileLine(input.characterId);
     if (profileLine) lines.push(profileLine);
   }

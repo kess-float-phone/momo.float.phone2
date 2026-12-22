@@ -3,10 +3,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     excludePrivateChatEntries,
+    isMemberOnlyAppEntry,
     isPrivateChatEntry,
     lastPrivateChatAt,
+    MEMBER_PRIVATE_ENTRY_CHARS,
     MEMBER_PRIVATE_ENTRY_LIMIT,
+    memberPrivateTokenCap,
     pickMemberPrivateEntries,
+    sharedGroupSessionIds,
     type NativeTimelineEntry,
 } from "../../lib/short-term-assembler";
 import { buildMemberPrivateSection, describeAgo } from "../../lib/group-private-gap";
@@ -28,17 +32,35 @@ test("私聊素材：私聊訊息、私聊事件、私聊系統備註、私聊�
     }
 });
 
-test("共用上下文：篩掉所有私聊素材，順序不變", () => {
+test("共用上下文：篩掉所有私聊素材與兩人 App 紀錄，順序不變", () => {
     const timeline = [
         entry("chat", "direct"), entry("moments"), entry("chat", "group", "g1"),
         entry("chat", "chat_offline"), entry("chat", "chat_offline", "g2"), entry("chat", "system"), entry("diary", "diary_entry"),
+        entry("story", "story"), entry("vn"), entry("checkphone", "checkphone"), entry("cocreate", "cocreate_project"),
+        entry("diary", "notewall"), entry("custom_app", "custom_app_event"), entry("xiaohongshu", "xiaohongshu"),
     ];
     assert.deepEqual(excludePrivateChatEntries(timeline).map(e => e.id), [
-        "moments-undefined-", "chat-group-g1", "chat-chat_offline-g2", "diary-diary_entry-",
+        "moments-undefined-", "chat-group-g1", "chat-chat_offline-g2", "xiaohongshu-xiaohongshu-",
     ]);
+    assert.equal(isMemberOnlyAppEntry(entry("diary", "diary_entry")), true);
+    assert.equal(isMemberOnlyAppEntry(entry("moments")), false);
 });
 
-test("成員自己的私聊：最後私聊時間只看私聊與私聊線下；最近幾筆舊到新、有上限、不帶系統備註", () => {
+test("別的群：只留這個群每位成員都在的群；有人沒參加的群不帶", () => {
+    const sessions = [
+        { id: "cur", isGroup: true, participantIds: ["a", "b"] },
+        { id: "other", isGroup: true, participantIds: ["a", "c"] },
+        { id: "big", isGroup: true, participantIds: ["a", "b", "c"] },
+        { id: "sub", isGroup: true, participantIds: ["a"] },
+        { id: "dm", isGroup: false },
+    ];
+    assert.deepEqual([...sharedGroupSessionIds(["a", "b"], "cur", sessions)].sort(), ["big", "cur"]);
+});
+
+test("成員自己的私聊：最後私聊時間只算使用者自己傳的私聊訊息；最近幾筆舊到新、有上限、不帶系統備註", () => {
+    const byUser = { ...entry("chat", "direct", undefined, "2026-12-20T10:00:00.000Z", "[私聊] 小美: 早"), authorType: "user" as const };
+    const byChar = { ...entry("chat", "direct", undefined, "2026-12-20T11:00:00.000Z", "[私聊] 阿哲: 在嗎"), id: "c2", authorType: "character" as const };
+    assert.equal(lastPrivateChatAt([byUser, byChar, entry("chat", "chat_offline", undefined, "2026-12-21T10:00:00.000Z")]), Date.parse("2026-12-20T10:00:00.000Z"));
     const timeline = [
         entry("chat", "direct", undefined, "2026-12-20T10:00:00.000Z", "[私聊] 小美: 早"),
         entry("chat", "chat_offline", undefined, "2026-12-21T10:00:00.000Z", "[事件] 一起吃飯"),
@@ -46,13 +68,22 @@ test("成員自己的私聊：最後私聊時間只看私聊與私聊線下；�
         entry("chat", "system", undefined, "2026-12-22T09:30:00.000Z", "[系統指令] x"),
         entry("moments", undefined, undefined, "2026-12-22T09:45:00.000Z", "朋友圈"),
     ];
-    assert.equal(lastPrivateChatAt(timeline), Date.parse("2026-12-21T10:00:00.000Z"));
+    assert.equal(lastPrivateChatAt(timeline), null);
     assert.equal(lastPrivateChatAt([entry("chat", "group", "g1")]), null);
     assert.deepEqual(pickMemberPrivateEntries(timeline), ["[私聊] 小美: 早", "[事件] 一起吃飯"]);
     const many = Array.from({ length: 30 }, (_, i) => entry("chat", "direct", undefined, `2026-12-01T00:${String(i).padStart(2, "0")}:00.000Z`, `第${i}則`));
     const picked = pickMemberPrivateEntries(many);
     assert.equal(picked.length, MEMBER_PRIVATE_ENTRY_LIMIT);
     assert.equal(picked[picked.length - 1], "第29則");
+    // 每筆截短、總量有 token 上限；兩人 App 紀錄也算進來
+    const long = entry("story", "story", undefined, "2026-12-02T00:00:00.000Z", "長".repeat(1000));
+    const clipped = pickMemberPrivateEntries([long]);
+    assert.equal(clipped[0].length, MEMBER_PRIVATE_ENTRY_CHARS + 3);
+    const capped = pickMemberPrivateEntries(many, MEMBER_PRIVATE_ENTRY_LIMIT, 20);
+    assert.ok(capped.length > 0 && capped.length < MEMBER_PRIVATE_ENTRY_LIMIT);
+    assert.equal(capped[capped.length - 1], "第29則");
+    assert.equal(memberPrivateTokenCap(0, 3), 800);
+    assert.equal(memberPrivateTokenCap(1200, 3), 200);
 });
 
 test("成員私聊區段：空窗期、剛聊過不說好久不見、背景標示、私聊狀態怎麼影響群裡", () => {
@@ -70,6 +101,11 @@ test("成員私聊區段：空窗期、剛聊過不說好久不見、背景標�
     assert.ok(!old.includes("好久不見"));
     assert.ok(!old.includes("只當作你心裡的背景"));
     assert.ok(buildMemberPrivateSection({ userName: "小美", lastAt: null, entries: [], nowMs: now }).includes("還沒和小美私聊過"));
+    // 關掉時間感知：不講空窗期
+    const noTime = buildMemberPrivateSection({ userName: "小美", lastAt: now - 2 * 3600_000, entries: ["[私聊] 小美: 晚點見"], nowMs: now, timeAware: false });
+    assert.ok(!noTime.includes("空窗期"));
+    assert.ok(!noTime.includes("好久不見"));
+    assert.ok(noTime.includes("[私聊] 小美: 晚點見"));
     assert.equal(describeAgo(10 * 60_000), "不到 1 小時前");
     assert.equal(describeAgo(14 * 86_400_000), "2 週前");
 });
@@ -103,11 +139,41 @@ test("群聊組裝：A 的私聊只出現在 A 的成員區塊，不在 B 的區
     assert.ok(!shared.includes("小星的祕密"));
     // 每段祕密在整份請求裡只出現一次
     assert.equal(texts.join("\n").split("阿哲的祕密").length - 1, 1);
+    // 私聊區段放在聊天紀錄前面
+    const secretAt = texts.findIndex(t => t.includes("阿哲的祕密"));
+    const historyAt = texts.findIndex(t => t.includes("大家早"));
+    assert.ok(secretAt >= 0 && historyAt > secretAt);
+});
+
+test("群聊共用上下文：別的群（有成員沒參加）的訊息不帶，大家都在的群才帶；兩人 App 紀錄只進自己的區段", async () => {
+    const { saveChatSessions, pushChatMessage } = await import("../../lib/chat-storage");
+    const { prepareGroupShortTermContext } = await import("../../lib/short-term-assembler");
+    const base = { unreadCount: 0, updatedAt: "2026-12-22T00:00:00.000Z", isPinned: false };
+    saveChatSessions([
+        { ...base, id: "g-cur", contactId: "g-cur", isGroup: true, groupName: "目前群", participantIds: ["ca", "cb"] },
+        { ...base, id: "g-other", contactId: "g-other", isGroup: true, groupName: "別的群", participantIds: ["ca", "cc"] },
+        { ...base, id: "g-big", contactId: "g-big", isGroup: true, groupName: "大群", participantIds: ["ca", "cb", "cc"] },
+    ] as never);
+    pushChatMessage({ sessionId: "g-other", role: "user", content: "別的群的祕密", createdAt: "2026-12-22T08:00:00.000Z" } as never);
+    pushChatMessage({ sessionId: "g-big", role: "user", content: "大群的公告", createdAt: "2026-12-22T08:30:00.000Z" } as never);
+    const history = [{ id: "h1", sessionId: "g-cur", role: "user", content: "大家早", status: "sent", createdAt: "2026-12-22T09:00:00.000Z" }] as never;
+    const result = prepareGroupShortTermContext(["ca", "cb"], history, { userName: "小美", excludeGroupSessionId: "g-cur", currentGroupSessionId: "g-cur" });
+    const shared = JSON.stringify(result.unifiedRecentItems) + result.wbActivationContext + result.wbCrossAppContext;
+    assert.ok(!shared.includes("別的群的祕密"));
+    assert.ok(shared.includes("大群的公告"));
+    assert.ok(!JSON.stringify(result.memberPrivate).includes("別的群的祕密"));
+    // 旁觀群不帶成員私聊
+    const spectator = prepareGroupShortTermContext(["ca", "cb"], history, { userName: "小美", excludeGroupSessionId: "g-cur", currentGroupSessionId: "g-cur", includeMemberPrivate: false });
+    assert.deepEqual(spectator.memberPrivate, {});
 });
 
 test("想像類 App 的本體角色：說明是一起想像的故事，名字照各 App 解析好的使用者名", () => {
     assert.equal(aiSelfImagineLine("小美"), "這是你和小美一起想像的故事，裡面的動作是虛構情節，不代表你有實體。");
     assert.equal(aiSelfImagineLine("  "), "這是你和對方一起想像的故事，裡面的動作是虛構情節，不代表你有實體。");
+    // 組裝器沒拿到名字時的佔位不能放進句子
+    for (const placeholder of ["User", "你", "使用者", undefined]) {
+        assert.equal(aiSelfImagineLine(placeholder), "這是你和對方一起想像的故事，裡面的動作是虛構情節，不代表你有實體。");
+    }
 });
 
 test("想像類 App：本體角色不帶本體規則、改帶一起想像那句；世界觀等其他行照舊；非本體角色不受影響", async () => {

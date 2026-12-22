@@ -40,8 +40,8 @@ export function applyAnthropicSampling(body: Record<string, unknown>, modelId: s
 }
 
 const SAMPLING_PARAM = String.raw`(?:temperature|top_p|top_k|sampling param\w*)`;
-const SAMPLING_PROBLEM = String.raw`(?:not supported|unsupported|cannot|can't|only one|deprecated|invalid|not allowed|not permitted)`;
-/** 參數名和「不支援／不能／只能一個／已棄用／無效」在 80 字內一起出現，才算在抱怨取樣參數 */
+const SAMPLING_PROBLEM = String.raw`(?:not supported|unsupported|cannot|can't|only one|deprecated|invalid|not allowed|not permitted|may only|must be|not compatible|incompatible|or unset)`;
+/** 參數名和「不支援／不能／只能一個／只能是某值／不相容／已棄用／無效」在 80 字內一起出現，才算在抱怨取樣參數 */
 const SAMPLING_ERROR_RE = new RegExp(
     `${SAMPLING_PARAM}[\\s\\S]{0,80}?${SAMPLING_PROBLEM}|${SAMPLING_PROBLEM}[\\s\\S]{0,80}?${SAMPLING_PARAM}`,
     "i",

@@ -170,11 +170,16 @@ test("其他 App 的現實世界段：預設只帶本體說明；明確要才帶
     assert.ok(!run("other").includes("### 現實世界"));
     assert.ok(run("self").includes("### 本體"));
     assert.ok(!run("self").includes("台北"));
-    // 明確要（日記、行事曆、朋友圈）：帶世界觀與所在地，但不另講現在幾點
-    const full = run("other", { includeRealWorld: true });
+    // 明確要（日記、行事曆、朋友圈）：帶世界觀與所在地；預設有 {{timeContext}} 時不另講現在幾點
+    const withTimeMacro = { prompts: [{ identifier: "main", name: "main", role: "system", content: "{{timeContext}}", enabled: true }], prompt_order: [] };
+    const full = run("other", { includeRealWorld: true, preset: withTimeMacro });
     assert.ok(full.includes("### 現實世界"));
     assert.ok(full.includes("小美所在地：台北"));
     assert.ok(!full.includes("那邊現在是"));
+    // 自訂預設沒放 {{timeContext}}：照講現在幾點，不會整個沒有時間
+    assert.ok(run("other", { includeRealWorld: true }).includes("小美那邊現在是"));
+    const disabledMacro = { ...withTimeMacro, prompts: [{ ...withTimeMacro.prompts[0], enabled: false }] };
+    assert.ok(run("other", { includeRealWorld: true, preset: disabledMacro }).includes("小美那邊現在是"));
     // 想像類：就算要了也不帶所在地；本體改帶一起想像那句
     const imagined = run("self", { includeRealWorld: true, imaginative: true });
     assert.ok(imagined.includes("一起想像的故事"));

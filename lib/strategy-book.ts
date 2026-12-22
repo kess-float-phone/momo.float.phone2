@@ -186,7 +186,8 @@ async function buildBrief(characterId: string, query: string): Promise<Brief> {
     const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
     if (!apiConfig) throw new Error("請先替這個角色綁定聊天 API");
     const identity = resolveUserIdentity(character.id, "chat");
-    const userName = identity?.name?.trim() || "你";
+    // 沒設定使用者名字時叫「對方」：用「你」會和角色自稱的「你」混在一起（例如「你想攻略你」）
+    const userName = identity?.name?.trim() || "對方";
 
     const session = createOrGetSession(character.id);
     const recent = loadChatMessages(session.id)

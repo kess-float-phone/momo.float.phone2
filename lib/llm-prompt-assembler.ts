@@ -1126,8 +1126,10 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
                     userName: resolvedUserName,
                     modelName: input.aiSelfModelName || resolveAiSelfModelName(character.id),
                     includeLocation: false,
-                    // 現在幾點交給 {{timeContext}}（預設有放就有），這裡不再講一次
-                    hasNowBlock: true,
+                    // 預設有放 {{timeContext}} 時現在幾點交給它，這裡不再講一次；自訂預設沒放就照講
+                    hasNowBlock: Boolean(preset?.prompts?.some(p => !p.marker
+                        && isPromptEnabled(p, preset.prompt_order)
+                        && /\{\{\s*timeContext\s*\}\}/i.test(p.content ?? ""))),
                     timeAware: input.timeAware,
                     now: input.now,
                 })
@@ -2153,8 +2155,6 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
                 }
             }
         }
-        // 自己和使用者的私聊：只進這位成員自己的區塊（放在聊天紀錄後面，跟想起的記憶一起）
-        if (m.privateWithUser?.trim()) afterSections.push(m.privateWithUser.trim());
         if (afterSections.length) {
             memberAfterBlocks.push(`<member name="${char.name}">\n${afterSections.join("\n\n")}\n</member>`);
         }
@@ -2164,7 +2164,9 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             `當前該角色狀態值：${formatStateValuesForPrompt(m.currentStateValues)}`,
             "</current_state>",
         ].join("\n");
-        const memberContent = postProcessTrim([stateSection, ...sections].filter(Boolean).join("\n\n")).trim();
+        // 自己和使用者的私聊：只進這位成員自己的區塊，放在聊天紀錄前面（背景，不是緊貼生成的指示）
+        const privateSection = m.privateWithUser?.trim() ?? "";
+        const memberContent = postProcessTrim([stateSection, ...sections, privateSection].filter(Boolean).join("\n\n")).trim();
         if (memberContent) {
             blocks.push({
                 text: `<member name="${char.name}">\n${memberContent}\n</member>`,
