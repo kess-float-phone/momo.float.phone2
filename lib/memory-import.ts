@@ -113,6 +113,7 @@ export function importItemToEntry(
         updatedAt: iso,
         metadata: {
             origin: IMPORT_ORIGIN,
+            scoreV: 2,
             importId: context.importId,
             ...(item.date ? { timeSpan: `${item.date} ~ ${item.date}` } : {}),
             ...(item.room ? { room: item.room } : {}),

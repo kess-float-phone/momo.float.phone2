@@ -13,6 +13,7 @@ import { selectActiveCoreEntries, coreVersionOf } from "@/lib/core-memory-versio
 import { MemoryCognitionPanel } from "./memory-cognition-panel";
 import { MemoryImportRow } from "./memory-import-row";
 import { UnboxRow } from "./unbox-row";
+import { RescoreRow } from "./rescore-row";
 import { SummaryTierRow } from "./summary-tier-row";
 import { SUMMARY_TIERS, type SummaryTierId } from "@/lib/memory-types";
 import {
@@ -1471,6 +1472,13 @@ export function MemoryBankPage({
                             />
                             <UnboxRow
                                 characterId={selectedCharId}
+                                onNotice={showNotice}
+                                onChanged={() => void loadDetailData(selectedCharId)}
+                                refreshKey={longTermEntries}
+                            />
+                            <RescoreRow
+                                characterId={selectedCharId}
+                                characterName={selectedChar?.name ?? ""}
                                 onNotice={showNotice}
                                 onChanged={() => void loadDetailData(selectedCharId)}
                                 refreshKey={longTermEntries}

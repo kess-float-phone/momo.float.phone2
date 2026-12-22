@@ -411,6 +411,7 @@ export function planDigest(
         updatedAt: iso,
         metadata: {
             origin: "digest",
+            scoreV: 2,
             digestKind: kind,
             digestRunId: runId,
             digestedFrom: sourceIds(item.from),
