@@ -1173,7 +1173,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
 
   function resolveSceneUserName(character?: Character | null): string {
     if (!character) return "使用者";
-    return resolveUserIdentity(character.id, "shopping")?.name?.trim()
+    return resolveUserIdentity(character.id, "black_market")?.name?.trim()
       || resolveUserIdentity(character.id, "chat")?.name?.trim()
       || "使用者";
   }

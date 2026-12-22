@@ -1,5 +1,5 @@
 import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
-import { loadApiConfigs, loadBindingConfig } from "./settings-storage";
+import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
 import type { CheckPhoneShoppingProduct, CheckPhoneShoppingTone } from "./checkphone-config";
 import type { ApiConfig } from "./settings-types";
 import type { ShoppingCatalog, ShoppingCategory, ShoppingRefreshResult, ShoppingSearchResponse } from "./shopping-types";
@@ -103,9 +103,10 @@ type ParsedRecommendationBlock = {
 
 function resolveShoppingApiConfig(): ApiConfig | null {
   const configs = loadApiConfigs();
-  const binding = loadBindingConfig();
-  if (binding.globalDefaults.apiConfigId) {
-    return configs.find(config => config.id === binding.globalDefaults.apiConfigId) ?? null;
+  // 讀「各 App 的 API › 購物」；沒設時就是全域預設（與原本相同）。
+  const apiConfigId = resolveBinding(loadBindingConfig(), undefined, "shopping").apiConfigId;
+  if (apiConfigId) {
+    return configs.find(config => config.id === apiConfigId) ?? null;
   }
   return configs[0] ?? null;
 }

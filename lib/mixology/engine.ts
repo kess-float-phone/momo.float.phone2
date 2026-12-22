@@ -6,7 +6,7 @@
 
 import { ChatEngineError, sendLLMRequest, sendLLMStreamRequest } from "../chat-engine";
 import type { LLMMessage } from "../llm-prompt-assembler";
-import { loadApiConfigs, loadBindingConfig } from "../settings-storage";
+import { loadApiConfigs, loadBindingConfig, resolveBinding } from "../settings-storage";
 import type { ApiConfig } from "../settings-types";
 import type { MixHookSection } from "./mechanism-protocol";
 import { assembleMixPrompt, MIX_DEFAULT_USER_NAME, MIX_ENCORE_CLOSE, MIX_ENCORE_OPEN, MIX_TICKET_CLOSE, MIX_TICKET_OPEN, mixNamedOpen, type MixAssembledPrompt } from "./assembler";
@@ -50,11 +50,11 @@ import { disposeMixTrusted, runMixTrustedHook } from "./trusted-runtime";
 export const MIX_PROMPT_APP_ID = "mixology";
 const MIX_PROMPT_TAGS = ["mixology"];
 
-/** 對局用的 API 配置：全域性預設介面 */
+/** 對局用的 API：「各 App 的 API › 獨家特調」；沒設時用全域預設（與原本相同）。 */
 export function resolveMixApiConfig(): ApiConfig | null {
     const binding = loadBindingConfig();
     const configs = loadApiConfigs();
-    const id = binding.globalDefaults.apiConfigId;
+    const id = resolveBinding(binding, undefined, MIX_PROMPT_APP_ID).apiConfigId;
     if (id) {
         const found = configs.find((c) => c.id === id);
         if (found) return found;

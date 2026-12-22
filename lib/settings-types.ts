@@ -286,13 +286,15 @@ export type ContentAppId =
     | "chat" | "diary" | "music" | "reading"
     | "forum" | "cocreate" | "story" | "game" | "xiaohongshu" | "dwelling"
     | "checkphone" | "shopping" | "calendar" | "interview_magazine"
-    | "moments" | "group_chat" | "vn" | "adventure";
+    | "moments" | "group_chat" | "vn" | "adventure"
+    | "black_market" | "mixology" | "threads" | "letters" | "strategy";
 
 export const CONTENT_APP_IDS: ContentAppId[] = [
     "chat", "diary", "music", "reading",
     "cocreate", "story", "game", "xiaohongshu", "dwelling",
-    "checkphone", "shopping", "calendar", "interview_magazine",
-    "moments", "group_chat", "vn", "adventure"
+    "checkphone", "shopping", "black_market", "calendar", "interview_magazine",
+    "moments", "group_chat", "vn", "adventure",
+    "mixology", "threads", "letters", "strategy"
 ];
 
 export const CONTENT_APP_LABELS: Record<ContentAppId, string> = {
@@ -314,6 +316,11 @@ export const CONTENT_APP_LABELS: Record<ContentAppId, string> = {
     group_chat: "群聊",
     vn: "漫卷",
     adventure: "冒險",
+    black_market: "黑市",
+    mixology: "獨家特調",
+    threads: "脆",
+    letters: "時光信",
+    strategy: "攻略本",
 };
 
 // Binding slot — config selections for a given scope
