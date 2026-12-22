@@ -2073,10 +2073,8 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
                 // Skip markers handled at group level
                 if (SKIP_IN_MEMBER.has(p.identifier)) continue;
 
-                // shortTermMemory marker: append per-member short-term blocks, then stop
-                if (p.identifier === "shortTermMemory" || p.identifier === "chatHistory") {
-                    break; // markers after divider are feature prompts, not member data
-                }
+                // 分界本身不是成員資料；分界後的資料標記（行程、想起的記憶）仍放進成員區塊
+                if (p.identifier === "shortTermMemory" || p.identifier === "chatHistory") continue;
 
                 // Get content for this marker using per-member data
                 let markerContent = getMarkerContent(

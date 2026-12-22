@@ -10,6 +10,24 @@ import { CHAT_STYLE_RULE, CHAT_HUMAN_FEEL_RULE, CHAT_OWN_PACE_RULE, CHAT_NO_EMPT
 export const BUILTIN_PRESET_ID = "builtin_default_v1";
 export const BUILTIN_PRESET_VERSION = 266; // 升版本會用出廠內容重寫使用者的內建預設副本（自定義會丟），非必要不升
 
+/** 舊版內建預設在聊天紀錄前的順序；使用者沒動過這段順序，讀取時才把行程與想起的記憶移到聊天紀錄後。 */
+const LEGACY_PRE_HISTORY_ORDER = [
+    "chat_immersion_instruction", "personaDescription", "worldInfoBefore", "charDescription", "charPersonality",
+    "characterRelations", "worldInfoAfter", "dwellingContext", "calendarSchedule", "memoryCore", "memoryLongTerm",
+];
+const MOVED_AFTER_HISTORY = ["calendarSchedule", "memoryLongTerm"];
+
+export function migrateRecallPlacement<T extends { identifier: string }>(order: T[]): T[] {
+    const divider = order.findIndex(entry => entry.identifier === "shortTermMemory");
+    if (divider < 0) return order;
+    const before = order.slice(0, divider).map(entry => entry.identifier);
+    if (before.length !== LEGACY_PRE_HISTORY_ORDER.length || before.some((id, i) => id !== LEGACY_PRE_HISTORY_ORDER[i])) return order;
+    const moved = MOVED_AFTER_HISTORY.map(id => order.find(entry => entry.identifier === id)!);
+    const rest = order.filter(entry => !MOVED_AFTER_HISTORY.includes(entry.identifier));
+    const at = rest.findIndex(entry => entry.identifier === "shortTermMemory") + 1;
+    return [...rest.slice(0, at), ...moved, ...rest.slice(at)];
+}
+
 export function createBuiltinPreset(): PresetConfig {
     const now = Date.now();
     return {
@@ -40,12 +58,14 @@ export function createBuiltinPreset(): PresetConfig {
             { identifier: "characterRelations", enabled: true },
             { identifier: "worldInfoAfter", enabled: true },
             { identifier: "dwellingContext", enabled: true },
-            { identifier: "calendarSchedule", enabled: true },
             { identifier: "memoryCore", enabled: true },
-            { identifier: "memoryLongTerm", enabled: true },
 
             // ── Divider ──
             { identifier: "shortTermMemory", enabled: true },
+
+            // ── 每輪會變的：今天的行程、這次想起的記憶（放聊天紀錄後，前面固定的部分才能被快取） ──
+            { identifier: "calendarSchedule", enabled: true },
+            { identifier: "memoryLongTerm", enabled: true },
 
             // ── Feature entries (after chatHistory) ──
             { identifier: "chat_tools", enabled: true },
