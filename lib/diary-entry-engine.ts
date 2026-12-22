@@ -58,7 +58,7 @@ async function resolveDiaryEntryGeneration(
   const prepared = prepareShortTermContext(character.id, "diary", { history: [] });
 
   const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(character.id, prepared.wbActivationContext, memConfig).catch(() => []),
+    retrieveMemoriesForPrompt(character.id, prepared.wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
     retrieveCoreMemoriesForPrompt(character.id, memConfig).catch(() => []),
   ]);
 

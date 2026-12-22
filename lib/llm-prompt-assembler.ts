@@ -2009,6 +2009,8 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
 
     // 2. Per-member <member> blocks — preset-driven marker iteration
     const processingOrder = preset ? buildProcessingOrder(preset) : [];
+    /** 各成員排在聊天紀錄之後的資料（想起的記憶等），全部成員跑完後一起放到聊天紀錄後面 */
+    const memberAfterBlocks: string[] = [];
 
     for (const m of members) {
         const char = m.character;
@@ -2066,17 +2068,22 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
 
         // Build member content by iterating preset markers in order
         const sections: string[] = [];
+        // 預設裡排在聊天紀錄分界之後的資料標記（想起的記憶、行程）：跟私聊一樣放在聊天紀錄後面
+        const afterSections: string[] = [];
+        let memberAfterHistory = false;
 
         if (preset) {
             for (const p of processingOrder) {
+                // 分界本身不是成員資料；它只決定後面的標記放到聊天紀錄之後（開關不影響分界）
+                if (p.marker && (p.identifier === "shortTermMemory" || p.identifier === "chatHistory")) {
+                    memberAfterHistory = true;
+                    continue;
+                }
                 if (!isPromptEnabled(p, preset!.prompt_order)) continue;
                 if (!p.marker) continue; // only process markers inside member blocks
 
                 // Skip markers handled at group level
                 if (SKIP_IN_MEMBER.has(p.identifier)) continue;
-
-                // 分界本身不是成員資料；分界後的資料標記（行程、想起的記憶）仍放進成員區塊
-                if (p.identifier === "shortTermMemory" || p.identifier === "chatHistory") continue;
 
                 // Get content for this marker using per-member data
                 let markerContent = getMarkerContent(
@@ -2092,10 +2099,14 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
                     markerContent = engine.expand(markerContent);
                     markerContent = postProcessTrim(markerContent).trim();
                     if (markerContent) {
-                        sections.push(markerContent);
+                        if (memberAfterHistory) afterSections.push(wrapXml(toXmlTag(p.identifier), markerContent));
+                        else sections.push(markerContent);
                     }
                 }
             }
+        }
+        if (afterSections.length) {
+            memberAfterBlocks.push(`<member name="${char.name}">\n${afterSections.join("\n\n")}\n</member>`);
         }
 
         const stateSection = [
@@ -2114,6 +2125,16 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             });
         }
     }
+    // 2.4 成員想起的記憶等（預設裡排在聊天紀錄分界之後的）：放在聊天紀錄後面，排在群聊共用的分界後條目之前
+    memberAfterBlocks.forEach((text, i) => {
+        blocks.push({
+            text,
+            role: "system",
+            depth: 0,
+            order: 6 + i / 1000,
+            marker: `memberAfterHistory:${i}`,
+        });
+    });
 
     // 2.5 共享書"角色設定後"條目:全部成員塊之後,每本書一份
     for (const b of sharedAfterBlocks) {

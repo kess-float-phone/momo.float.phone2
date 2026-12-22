@@ -4,12 +4,11 @@
 
 import type { MemoryEntry } from "./memory-types";
 import { DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES } from "./memory-types";
-import { findDuplicate, keywordScores, keywordTokens, parseSummaryItems, rankLongTermMemories } from "./memory-scoring";
+import { findDuplicate, mergeDuplicateInto, parseSummaryItems, pickRelatedForSummary } from "./memory-scoring";
 import {
     loadMemoryConfig,
     loadMemoryEntries,
     saveMemoryEntry,
-    deleteMemoryEntries,
     getEventCounter,
     resetEventCounter,
     getLastSummarizedTimestamp,
@@ -30,6 +29,8 @@ import { addLinks, buildAutoLinks } from "./memory-links";
 import { consolidateRooms } from "./memory-consolidation";
 import { isBox } from "./memory-boxes";
 import { placeIntoBoxes } from "./memory-box-runner";
+import { loadRecallStats } from "./memory-dynamics";
+import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 
 /** 使用者手動新增或改過的記憶，自動清理時不刪。 */
 function isUserMemory(entry: MemoryEntry): boolean {
@@ -71,24 +72,45 @@ function memoryWorldBookText(characterId: string, eventsText: string): string {
     return entries.map(entry => entry.content.trim()).filter(Boolean).join("\n").slice(0, 1500);
 }
 
-/** 跟這批事件最相關的約 10 條舊記憶：事件裡提到的詞（人名、地名、物品）命中的先，不夠再補最近重要的。 */
-function pickRelatedMemories(existing: MemoryEntry[], eventsText: string): MemoryEntry[] {
-    const scores = keywordScores(keywordTokens(eventsText.slice(-4000)), existing);
-    const hit = existing
-        .map((entry, i) => ({ entry, score: scores[i] }))
-        .filter(item => item.score > 0)
-        .sort((a, b) => b.score - a.score || b.entry.importance - a.entry.importance)
-        .slice(0, 10)
-        .map(item => item.entry);
-    if (hit.length >= 10) return hit;
-    const hitIds = new Set(hit.map(entry => entry.id));
-    const rest = rankLongTermMemories(existing.filter(entry => !hitIds.has(entry.id)), {
-        now: Date.now(),
-        limit: 10 - hit.length,
-        tokenBudget: 2400,
-        estimateTokens: text => text.length,
-    });
-    return [...hit, ...rest];
+/**
+ * 跟這批事件最相關的舊記憶（最多 12 條）：向量＋關鍵字一起算，便利貼與最近 3 天真的想起過的一定帶上（見 pickRelatedForSummary）。
+ * 向量只在有設向量 API 時查一次（背景整理，不在回覆路徑上），查不到就只用關鍵字。
+ */
+async function pickRelatedMemories(
+    characterId: string,
+    existing: MemoryEntry[],
+    eventsText: string,
+    embeddingApiConfig: ReturnType<typeof resolveAuxiliaryApiConfig> | null,
+): Promise<MemoryEntry[]> {
+    let queryEmbedding: number[] | null = null;
+    if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig)) {
+        try {
+            queryEmbedding = await generateEmbedding(eventsText.slice(-1500), embeddingApiConfig, { timeoutMs: 15000 });
+        } catch { /* 只用關鍵字 */ }
+    }
+    const recall = loadRecallStats(characterId);
+    return pickRelatedForSummary(existing, eventsText, { now: Date.now(), queryEmbedding, recall });
+}
+
+/**
+ * 使用者自訂過總結提示詞時，新版需要的欄位另外附在後面（不改她寫的內容）：
+ * 沒放 {{related}} 就補上相關舊記憶與糾正說明；沒提到 room／mood／pin_days 就補上欄位要求；沒要求 JSON 就補上輸出格式。
+ */
+export function buildSummaryAppendix(promptTemplate: string, relatedText: string): string {
+    const lines: string[] = [];
+    const hasRelated = /\{\{related\}\}/i.test(promptTemplate);
+    if (!hasRelated) lines.push(`我之前記得的相關事（可能有記錯，或後來改變了）：\n${relatedText}`);
+    const fields: string[] = [];
+    if (!/\{\{rooms\}\}|\broom\b/i.test(promptTemplate)) fields.push(`- room：這件事放在心裡哪個房間，只能從這些代號選一個：${MEMORY_ROOMS.map(room => `${room.id}（${room.label}：${room.hint}）`).join("、")}`);
+    if (!/\{\{moods\}\}|\bmood\b/i.test(promptTemplate)) fields.push(`- mood：記下這件事時的心情，只能從這些選一個：${MEMORY_MOODS.join("、")}`);
+    if (!/pin_days/i.test(promptTemplate)) fields.push("- pin_days：接下來幾天到一個月內要記得的事（考試、約會、出差、生病、等結果、截止日）填要記得的天數 1-30，其他填 0");
+    if (!/\bcorrect\b/i.test(promptTemplate)) fields.push("- 如果事件記錄清楚顯示上面某條舊記憶記錯了或已經改變，可以寫一條糾正：content 寫正確的現況，correct 填那條的代號（例如 \"M3\"）；最多 2 條，沒把握就不要糾正");
+    if (!/json/i.test(promptTemplate)) {
+        fields.push(`- importance：1（瑣碎）到 5（非常重要）的整數；category 只能從這些分類代號選一個：${MEMORY_CATEGORIES.map(item => item.id).join("、")}；tags：1-3 個簡短關鍵詞`);
+        fields.push("- 一件事一條，只輸出 JSON 陣列，不要其他文字或程式碼框：\n[{\"content\":\"…\",\"importance\":3,\"category\":\"daily\",\"tags\":[\"…\"],\"room\":\"recent\",\"mood\":\"calm\",\"pin_days\":0}]");
+    }
+    if (fields.length) lines.push(`每條另外附上這些欄位：\n${fields.join("\n")}`);
+    return lines.length ? `\n\n【補充要求】\n${lines.join("\n\n")}` : "";
 }
 
 type ChunkResult =
@@ -112,23 +134,29 @@ async function summarizeChunk(
     const promptTemplate = config.summarizationPrompt?.trim() || DEFAULT_SUMMARIZATION_PROMPT;
     // 整理時看得到的背景：人設摘要、對方資料、最相關的約 10 條舊記憶（可糾正）
     const existingLongTerm = (await loadMemoryEntries(characterId)).filter(entry => entry.type === "long_term" && !isBox(entry));
-    const related = /\{\{related\}\}/i.test(promptTemplate) ? pickRelatedMemories(existingLongTerm, eventsText) : [];
+    const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
+    const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
+    const related = await pickRelatedMemories(characterId, existingLongTerm, eventsText, embeddingApiConfig);
+    const relatedText = related.length ? related.map((entry, i) => `[M${i + 1}] ${entry.createdAt.slice(0, 10)}：${entry.content}`).join("\n") : "（沒有）";
+    // 自訂提示詞缺的新欄位另外附在後面；預設提示詞什麼都不附
+    const appendix = buildSummaryAppendix(promptTemplate, relatedText);
     const summaryPrompt = promptTemplate
         .replace(/\{\{persona\}\}/gi, () => {
             const lore = memoryWorldBookText(characterId, eventsText);
             return (context.persona || "（沒有）") + (lore ? `\n\n世界設定：\n${lore}` : "");
         })
         .replace(/\{\{user\}\}/gi, context.user || "（沒有）")
-        .replace(/\{\{related\}\}/gi, related.length ? related.map((entry, i) => `[M${i + 1}] ${entry.createdAt.slice(0, 10)}：${entry.content}`).join("\n") : "（沒有）")
+        .replace(/\{\{related\}\}/gi, () => relatedText)
         .replace(/\{\{char\}\}/gi, characterName)
         .replace(/\{\{earliest\}\}/gi, earliest)
         .replace(/\{\{latest\}\}/gi, latest)
         .replace(/\{\{events\}\}/gi, eventsText)
         .replace(/\{\{categories\}\}/gi, MEMORY_CATEGORIES.map(item => `${item.id}（${item.label}）`).join("、"))
         .replace(/\{\{rooms\}\}/gi, MEMORY_ROOMS.map(room => `${room.id}（${room.label}：${room.hint}）`).join("、"))
-        .replace(/\{\{moods\}\}/gi, MEMORY_MOODS.join("、"));
-    // 提示詞要求 JSON 時拆成多條；使用者自訂的舊式提示詞照舊存成一段。
-    const itemMode = /json/i.test(promptTemplate);
+        .replace(/\{\{moods\}\}/gi, MEMORY_MOODS.join("、"))
+        + appendix;
+    // 一律要求拆成多條（自訂的舊式提示詞由補充要求補上格式）；舊式提示詞的結果解析不出來時，照舊存成一段。
+    const legacyParagraph = !/json/i.test(promptTemplate);
 
     // Call LLM for summarization — compatible with all providers
     // label 用於在「底層呼叫大模型日誌」中標識這是記憶總結呼叫
@@ -147,18 +175,14 @@ async function summarizeChunk(
         return { success: false, error: "記憶總結結果疑似被截斷，已取消入庫，請稍後重試或提高模型輸出上限" };
     }
 
-    const items = itemMode
-        ? parseSummaryItems(result.content)
-        : [{ content: result.content.trim(), importance: 0.8, category: undefined, tags: [] as string[] }];
+    const items = parseSummaryItems(result.content)
+        ?? (legacyParagraph ? [{ content: result.content.trim(), importance: 0.8, category: undefined, tags: [] as string[] }] : null);
     if (!items) {
         return { success: false, error: "記憶總結結果無法解析，已取消入庫，請稍後重試" };
     }
     if (items.length === 0) {
         return { success: false, error: "記憶總結沒有產生任何記憶，已取消入庫" };
     }
-
-    const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
-    const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
 
     // Determine sourceApp: use the most common source among summarized entries
     const sourceCounts = new Map<string, number>();
@@ -213,17 +237,11 @@ async function summarizeChunk(
                 embedding = (await generateEmbedding(item.content, embeddingApiConfig!)) ?? undefined;
             } catch { /* ignore */ }
         }
-        // 和既有記憶重複：不新增，只把舊的那條的重要度與標籤補上。
+        // 和既有記憶重複：不新增，把重要度、標籤、便利貼天數、房間、心情補到舊的那條（見 mergeDuplicateInto）。
         const dupExisting = findDuplicate({ content: item.content, embedding }, existingLongTerm);
         if (dupExisting >= 0) {
             const base = touched.get(existingLongTerm[dupExisting].id) ?? existingLongTerm[dupExisting];
-            touched.set(base.id, {
-                ...base,
-                importance: Math.max(base.importance, item.importance),
-                category: base.category ?? item.category,
-                tags: Array.from(new Set([...(base.tags ?? []), ...item.tags])).slice(0, 8),
-                updatedAt: now,
-            });
+            touched.set(base.id, mergeDuplicateInto(base, item, Date.parse(now)));
             continue;
         }
         if (findDuplicate({ content: item.content, embedding }, toSave) >= 0) continue;
@@ -308,6 +326,20 @@ export async function runSummarizationPipeline(
         sinceTimestamp?: string;
     }
 ): Promise<{ success: boolean; error?: string }> {
+    // 整理期間背景的房間整理先跳過這個角色，免得兩邊同時改同一條記憶
+    markMemoryBusy(characterId);
+    try {
+        return await runSummarizationPipelineInner(characterId, characterName, options);
+    } finally {
+        unmarkMemoryBusy(characterId);
+    }
+}
+
+async function runSummarizationPipelineInner(
+    characterId: string,
+    characterName: string,
+    options?: { force?: boolean; sinceTimestamp?: string },
+): Promise<{ success: boolean; error?: string }> {
     const config = loadMemoryConfig();
 
     // Resolve API from auxiliary binding
@@ -352,14 +384,8 @@ export async function runSummarizationPipeline(
     if (firstError && toSave.length === 0 && mergedCount === 0) return { success: false, error: firstError };
     resetEventCounter(characterId);
 
-    // 長期記憶上限：只算長期記憶，從最舊的自動記憶刪起；核心、常駐認知與手動新增的不受影響。
-    // 事件盒不算進上限也不刪（它只是把盒裡的記憶串起來，不該擠掉真的記憶）
-    const allLongTerm = (await loadMemoryEntries(characterId)).filter(entry => entry.type === "long_term" && !isBox(entry));
-    if (allLongTerm.length > config.maxLongTermEntries) {
-        const removable = allLongTerm.filter(entry => !isUserMemory(entry));
-        const excess = removable.slice(0, allLongTerm.length - config.maxLongTermEntries);
-        await deleteMemoryEntries(excess.map(e => e.id));
-    }
+    // 數量上限不再刪記憶：只算「近況」，超過的最淡的沉下去（見 consolidateRooms／memory-rooms）；
+    // 其他房間、事件盒與盒裡的記憶都不受上限影響。
 
     // 新記憶和舊記憶之間建連結（時間、心情、人事）；再整理房間（近況搬進心裡、太多的沉下去）
     try {

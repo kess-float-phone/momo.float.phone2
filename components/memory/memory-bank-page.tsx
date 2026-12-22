@@ -28,10 +28,11 @@ import { loadNativeTimeline, type NativeTimelineEntry } from "@/lib/short-term-a
 import { runSummarizationPipeline } from "@/lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
 import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
-import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
+import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isMisanchoredLegacyPromise, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
 import { boxMemberIds, isBox } from "@/lib/memory-boxes";
 import { integrateBox } from "@/lib/memory-box-runner";
-import { ASSOCIATION_STYLES, loadAssociationStyle, saveAssociationStyle, type AssociationStyle } from "@/lib/memory-links";
+import { ASSOCIATION_STYLES, loadAssociationStyle, loadManualAssociationStyle, loadTemperament, saveAssociationStyle, saveManualRumination, type AssociationStyle } from "@/lib/memory-links";
+import { DEFAULT_RUMINATION_TENDENCY } from "@/lib/memory-rooms";
 import { loadRecallStats, FREQUENT_RECALL_DAYS } from "@/lib/memory-dynamics";
 import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "@/lib/settings-storage";
 import { generateEmbedding, resolveEmbeddingModel } from "@/lib/memory-embedding";
@@ -119,6 +120,19 @@ type MemoryEditorState = {
 };
 
 const MEMORY_TAG_LIMIT = 5;
+
+/** 反芻傾向可選的幾檔（0～1） */
+const RUMINATION_LEVELS: Array<{ value: number; label: string; hint: string }> = [
+    { value: 0.1, label: "灑脫", hint: "很少想起舊事" },
+    { value: 0.3, label: "一般", hint: "偶爾會想起" },
+    { value: 0.6, label: "容易糾結", hint: "常想起放不下的事" },
+    { value: 0.9, label: "很執著", hint: "放不下的事常常浮上來" },
+];
+
+function ruminationLabel(value: number): string {
+    // 推斷出的數字落在哪一檔（取最接近的）
+    return RUMINATION_LEVELS.reduce((best, level) => Math.abs(level.value - value) < Math.abs(best.value - value) ? level : best).label;
+}
 
 /** 重要度 0–1 對應 1–5 級 */
 function importanceToLevel(importance: number | undefined): number {
@@ -285,6 +299,9 @@ export function MemoryBankPage({
     const [digestReportsOpen, setDigestReportsOpen] = useState(false);
     const [associationStyle, setAssociationStyle] = useState<AssociationStyle>("story");
     const [stylePickerOpen, setStylePickerOpen] = useState(false);
+    const [styleManual, setStyleManual] = useState(false);
+    const [rumination, setRumination] = useState<{ value: number; manual: boolean }>({ value: DEFAULT_RUMINATION_TENDENCY, manual: false });
+    const [ruminationPickerOpen, setRuminationPickerOpen] = useState(false);
     const [roomFilter, setRoomFilter] = useState<MemoryRoom | "all">("all");
     const [integratingBoxId, setIntegratingBoxId] = useState<string | null>(null);
     const [recallDays, setRecallDays] = useState<Record<string, number>>({});
@@ -401,6 +418,12 @@ export function MemoryBankPage({
             setDigestRun(lastDigestRun(charId));
             setDigestReports(loadDigestReports(charId));
             setAssociationStyle(loadAssociationStyle(charId));
+            setStyleManual(Boolean(loadManualAssociationStyle(charId)));
+            const temperament = loadTemperament(charId);
+            setRumination({
+                value: temperament.manualRumination ?? temperament.rumination ?? DEFAULT_RUMINATION_TENDENCY,
+                manual: temperament.manualRumination !== undefined,
+            });
             setRecallDays(Object.fromEntries(Object.entries(loadRecallStats(charId)).map(([id, stat]) => [id, stat.days])));
         } catch {
             setCoreEntries([]);
@@ -967,7 +990,7 @@ export function MemoryBankPage({
                                                 ? <span className="mem-origin-badge">{UNRESOLVED_STATE_LABEL[unresolvedStateOf(entry)]}</span>
                                                 : null)
                                             : null}
-                                        {roomOf(entry) === "hopes" || entry.metadata?.hopeState
+                                        {roomOf(entry) === "hopes" || (entry.metadata?.hopeState && !isMisanchoredLegacyPromise(entry))
                                             ? <span className="mem-origin-badge">{HOPE_STATE_LABEL[hopeStateOf(entry)]}</span>
                                             : null}
                                         {isDormant(entry) && <span className="mem-origin-badge">沉下去了</span>}
@@ -1401,7 +1424,18 @@ export function MemoryBankPage({
                                     <span className="menu-desc">想起一件事時，順著什麼想起別的事</span>
                                 </div>
                                 <div className="menu-right">
-                                    <span className="ts-13 text-secondary">{ASSOCIATION_STYLES.find(style => style.id === associationStyle)?.label}</span>
+                                    <span className="ts-13 text-secondary">{ASSOCIATION_STYLES.find(style => style.id === associationStyle)?.label}{styleManual ? "" : "（自動）"}</span>
+                                    <ChevronRight size={16} />
+                                </div>
+                            </button>
+                            <button type="button" className="menu-item mem-style-row" onClick={() => setRuminationPickerOpen(true)}>
+                                <MemorySettingsIcon icon={Brain} color={BINDING_ACCENTS.memory} />
+                                <div className="menu-label-group">
+                                    <span className="menu-label">反芻傾向</span>
+                                    <span className="menu-desc">沒聊到時，多常想起放不下的事</span>
+                                </div>
+                                <div className="menu-right">
+                                    <span className="ts-13 text-secondary">{ruminationLabel(rumination.value)}{rumination.manual ? "" : "（自動）"}</span>
                                     <ChevronRight size={16} />
                                 </div>
                             </button>
@@ -1429,16 +1463,35 @@ export function MemoryBankPage({
                                         <span style={{ width: 44 }} />
                                     </div>
                                     <div className="menu-group" style={{ margin: "8px 16px 20px" }}>
+                                        <button
+                                            type="button"
+                                            className="menu-item mem-style-option"
+                                            aria-pressed={!styleManual}
+                                            onClick={() => {
+                                                if (!selectedCharId) return;
+                                                saveAssociationStyle(selectedCharId, null);
+                                                setAssociationStyle(loadAssociationStyle(selectedCharId));
+                                                setStyleManual(false);
+                                                setStylePickerOpen(false);
+                                            }}
+                                        >
+                                            <div className="menu-label-group">
+                                                <span className="menu-label">跟著個性</span>
+                                                <span className="menu-desc">消化記憶時照人設判斷</span>
+                                            </div>
+                                            <div className="menu-right">{!styleManual ? <Check size={18} /> : null}</div>
+                                        </button>
                                         {ASSOCIATION_STYLES.map(style => (
                                             <button
                                                 key={style.id}
                                                 type="button"
                                                 className="menu-item mem-style-option"
-                                                aria-pressed={associationStyle === style.id}
+                                                aria-pressed={styleManual && associationStyle === style.id}
                                                 onClick={() => {
                                                     if (!selectedCharId) return;
                                                     saveAssociationStyle(selectedCharId, style.id);
                                                     setAssociationStyle(style.id);
+                                                    setStyleManual(true);
                                                     setStylePickerOpen(false);
                                                 }}
                                             >
@@ -1446,9 +1499,50 @@ export function MemoryBankPage({
                                                     <span className="menu-label">{style.label}</span>
                                                     <span className="menu-desc">{style.hint}</span>
                                                 </div>
-                                                <div className="menu-right">{associationStyle === style.id ? <Check size={18} /> : null}</div>
+                                                <div className="menu-right">{styleManual && associationStyle === style.id ? <Check size={18} /> : null}</div>
                                             </button>
                                         ))}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : null}
+
+                        {ruminationPickerOpen ? (
+                            <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={() => setRuminationPickerOpen(false)}>
+                                <div className="modal-sheet mem-style-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
+                                    <div className="modal-header" data-ui="modal-header">
+                                        <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={() => setRuminationPickerOpen(false)}><X size={18} /></button>
+                                        <h3 className="modal-title">反芻傾向</h3>
+                                        <span style={{ width: 44 }} />
+                                    </div>
+                                    <div className="menu-group" style={{ margin: "8px 16px 20px" }}>
+                                        {[{ value: null, label: "跟著個性", hint: "消化記憶時照人設判斷" }, ...RUMINATION_LEVELS].map(level => {
+                                            const active = level.value === null ? !rumination.manual : rumination.manual && ruminationLabel(rumination.value) === level.label;
+                                            return (
+                                                <button
+                                                    key={level.label}
+                                                    type="button"
+                                                    className="menu-item mem-style-option"
+                                                    aria-pressed={active}
+                                                    onClick={() => {
+                                                        if (!selectedCharId) return;
+                                                        saveManualRumination(selectedCharId, level.value);
+                                                        const temperament = loadTemperament(selectedCharId);
+                                                        setRumination({
+                                                            value: temperament.manualRumination ?? temperament.rumination ?? DEFAULT_RUMINATION_TENDENCY,
+                                                            manual: temperament.manualRumination !== undefined,
+                                                        });
+                                                        setRuminationPickerOpen(false);
+                                                    }}
+                                                >
+                                                    <div className="menu-label-group">
+                                                        <span className="menu-label">{level.label}</span>
+                                                        <span className="menu-desc">{level.hint}</span>
+                                                    </div>
+                                                    <div className="menu-right">{active ? <Check size={18} /> : null}</div>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             </div>
@@ -1609,7 +1703,7 @@ export function MemoryBankPage({
                         <MemorySettingsIcon icon={Archive} color={BINDING_ACCENTS.memory} />
                         <div className="menu-label-group">
                             <span className="menu-label">整理過的聊天不再整段送</span>
-                            <span className="menu-desc">已整理成長期記憶的聊天只送最近 30 則接話，其餘靠記憶想起；聊越久越省</span>
+                            <span className="menu-desc">私聊和群聊已整理成長期記憶的部分只送最近 30 則接話，其餘靠記憶想起；聊越久越省</span>
                         </div>
                         <div className="menu-right">
                             <Toggle checked={config.skipSummarizedRaw ?? true} onChange={(v) => {
