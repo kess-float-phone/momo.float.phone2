@@ -4,7 +4,7 @@ import { simpleLLMCall } from "./api-helpers";
 import { loadCharacters } from "./character-storage";
 import { createOrGetSession, loadChatMessages, pushChatMessage, getChatMessagePreview } from "./chat-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
-import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
 
 export const FUTURE_LETTERS_KEY = "float_future_letters_v1";
 export const FUTURE_LETTERS_UPDATED_EVENT = "future-letters-updated";
@@ -132,10 +132,14 @@ export async function writeFutureLetter(characterId: string, userNote?: string):
     .join("\n");
 
   const today = localDateString();
-  const systemLines: string[] = [];
-  if (isAiSelfCharacter(characterId)) {
-    systemLines.push(...buildAiSelfIdentityLines(resolveAiSelfModelName(characterId), userName));
-  }
+  // 現實世界（世界觀、所在地、天氣；本體角色的身分說明也在裡面）
+  const systemLines: string[] = [buildAppRealWorldBlock({
+    characterId,
+    characterName: character.name,
+    characterTimeZone: character.timeZone,
+    userName,
+    modelName: resolveAiSelfModelName(characterId) || apiConfig.defaultModel,
+  })];
   systemLines.push(
     `你是「${character.name}」。`,
     character.persona ? `人設：\n${character.persona}` : "",
@@ -254,10 +258,13 @@ async function writeReplyLetter(letter: FutureLetter): Promise<string | null> {
     .filter(line => line.trim().length > 0)
     .join("\n");
 
-  const systemLines: string[] = [];
-  if (isAiSelfCharacter(letter.characterId)) {
-    systemLines.push(...buildAiSelfIdentityLines(resolveAiSelfModelName(letter.characterId), userName));
-  }
+  const systemLines: string[] = [buildAppRealWorldBlock({
+    characterId: letter.characterId,
+    characterName: character.name,
+    characterTimeZone: character.timeZone,
+    userName,
+    modelName: resolveAiSelfModelName(letter.characterId) || apiConfig.defaultModel,
+  })];
   systemLines.push(
     `你是「${character.name}」。`,
     character.persona ? `人設：\n${character.persona}` : "",

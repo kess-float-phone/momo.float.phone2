@@ -10,7 +10,7 @@ import { kvGet, kvSet } from "./kv-db";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { loadMemoryConfig } from "./memory-storage";
-import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
 import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import type { ApiConfig } from "./settings-types";
 
@@ -210,7 +210,14 @@ async function buildBrief(characterId: string, query: string): Promise<Brief> {
 
     const lines = [
         `你是「${character.name}」。`,
-        ...(isAiSelfCharacter(character.id) ? buildAiSelfIdentityLines(resolveAiSelfModelName(character.id) || apiConfig.defaultModel, userName).map(l => `- ${l}`) : []),
+        // 現實世界（世界觀、所在地、天氣；本體角色的身分說明也在裡面）
+        buildAppRealWorldBlock({
+            characterId: character.id,
+            characterName: character.name,
+            characterTimeZone: character.timeZone,
+            userName,
+            modelName: resolveAiSelfModelName(character.id) || apiConfig.defaultModel,
+        }),
         `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
         character.personality?.trim() ? `【性格】\n${character.personality.trim()}` : "",
         identity?.bio?.trim() ? `【${userName}的資料】\n${identity.bio.trim()}` : "",

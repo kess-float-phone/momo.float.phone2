@@ -20,8 +20,7 @@ import { buildCharacterTimeContext, buildGroupTimeContext, type CharacterTimeCon
 import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request";
 import { buildGroupAdminBracketText } from "./group-admin";
 import { normalizeScriptForMatch } from "./simplified-normalizer";
-import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
-import { buildAiSelfProfileLine } from "./real-world/self-profile";
+import { buildRealWorldPromptBlock, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
 import { adaptChatOutputRules, adaptFactoryTone } from "./chat-alive";
 import { adaptOfflineFormatRules, adaptStoryFormatRules } from "./chat-offline-bridge";
 import { activationItemsFor, entryInScenes, scenesForTags } from "./worldbook-scenes";
@@ -113,8 +112,12 @@ export interface AssemblerInput {
     phoneSnapshotSummary?: string;
     phoneLastRefreshAt?: string;
     characterRelations?: string;          // formatted world-group relationship marker
-    /** 已自行注入本體身分說明（或此次並非以角色身分發言，例如 NPC）時設 true，避免重複。 */
+    /** 已自行注入現實世界／本體身分說明（或此次並非以角色身分發言，例如 NPC）時設 true，避免重複。 */
     skipAiSelfBlock?: boolean;
+    /** 現實世界段裡本體角色的模型名；不給就用最近實際回覆的模型或私聊繫結的模型 */
+    aiSelfModelName?: string;
+    /** 組裝用的現在（毫秒）；不給就用真實時間。影響 {{time}} 等巨集與現實世界段 */
+    now?: number;
     dwellingContext?: string;               // formatted dwelling layout snapshot for cross-app reference
     dwellingRoom?: string;
     dwellingFurniture?: string;
@@ -677,7 +680,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         marker: "TraditionalOutput",
     });
     const timeAware = resolveTimeAware(input.timeAware);
-    const promptTimeContext = input.timeContext ?? buildCharacterTimeContext(aiSelf ? undefined : character.timeZone);
+    const promptTimeContext = input.timeContext ?? buildCharacterTimeContext(aiSelf ? undefined : character.timeZone, input.now === undefined ? undefined : new Date(input.now));
     const promptTimestampOptions = input.promptTimestampOptions
         ?? getPromptTimestampOptionsForTimeContext(promptTimeContext);
 
@@ -707,6 +710,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         // ════════════════════════════════════════════════════════
 
         const engine = new MacroEngine(character.name, resolvedUserName);
+        engine.nowMs = input.now;
         applyTimeContextToMacroEngine(engine, promptTimeContext, timeAware);
         engine.lastUserMessage = history.filter(m => m.role === "user").pop()?.content ?? "";
         engine.lastCharMessage = history.filter(m => m.role === "assistant").pop()?.content ?? "";
@@ -1101,17 +1105,32 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         });
     }
 
-    if (aiSelf) {
-        const aiSelfLines = buildAiSelfIdentityLines(resolveAiSelfModelName(character.id), resolvedUserName);
-        const aiSelfProfileLine = buildAiSelfProfileLine(character.id);
-        if (aiSelfProfileLine) aiSelfLines.push(aiSelfProfileLine);
-        blocks.push({
-            text: `### 本體\n${aiSelfLines.map(l => `- ${l}`).join("\n")}`,
-            role: "system",
-            depth: 0,
-            order: 5,
-            marker: "AiSelfIdentity",
-        });
+    // 現實世界（世界觀、關係、所在地、天氣、節假日；本體角色的身分說明也在裡面）。
+    // 只讀快取、不帶手機定位；呼叫端已自備時用 skipAiSelfBlock 跳過。
+    if (!input.skipAiSelfBlock) {
+        let realWorldBlock = "";
+        try {
+            realWorldBlock = buildRealWorldPromptBlock({
+                characterId: character.id,
+                characterName: character.name,
+                characterTimeZone: character.timeZone,
+                userName: resolvedUserName,
+                modelName: input.aiSelfModelName || resolveAiSelfModelName(character.id),
+                includeLocation: false,
+                // 呼叫端給了時間語境（{{timeContext}}）就不再講一次現在幾點
+                hasNowBlock: Boolean(input.timeContext?.timeContext),
+                now: input.now,
+            });
+        } catch { /* 現實世界段落失敗不影響生成 */ }
+        if (realWorldBlock) {
+            blocks.push({
+                text: realWorldBlock,
+                role: "system",
+                depth: 0,
+                order: 5,
+                marker: "RealWorld",
+            });
+        }
     }
 
     // --- Sort: depth descending, then order ascending ---

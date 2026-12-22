@@ -7,7 +7,7 @@ import { bgSetInterval } from "./bg-timer";
 import { buildChatPromptMessages } from "./chat-engine";
 import { buildProviderRequest, toLlmRequestMessages, type LlmRequestPayload } from "./llm-provider-adapter";
 import { loadChatMessages, loadChatSessions, loadFollowUpSchedule, type ChatMessage, type ChatSession } from "./chat-storage";
-import { hasAccountPushSubscription, isWithinPushQuietHours, loadPushQuietHours, peekAccountPushSubscribed } from "./push-client";
+import { hasAccountPushSubscription, isWithinPushQuietHours, peekAccountPushSubscribed } from "./push-client";
 import { isPersonalPushCloudActive, pushJobsFetch } from "./personal-push-cloud";
 import {
     buildOfflineShortcutContinuation,
@@ -272,7 +272,8 @@ export async function armFollowUpBailout(
         const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
             session,
             messagesWithHint,
-            { noLiveLocation: true, appTags: ["chat", "text", "followup"], followUpCount: count, followUpDelay: delaySec },
+            // 「現在」用預定觸發時刻：雲端到點才生成，時間、作息都要對得上那時
+            { noLiveLocation: true, appTags: ["chat", "text", "followup"], followUpCount: count, followUpDelay: delaySec, now: fireAt },
         );
         // 無原生工具重放：服務端執行不了本地工具迴圈，兜底生成按純補全組裝。
         // 但標記式快捷動作雲端是支援的（push-generate 解析【快捷動作：名稱】），
@@ -381,19 +382,8 @@ export async function cancelBailoutPrefix(triggerPrefix: string, excludeKey?: st
     }).catch(() => undefined);
 }
 
-/** 把本地安靜時段設定編成服務端可用的視窗（分鐘制 + 時區偏移），未啟用返回 null。 */
-function buildQuietWindowMeta(): { startMin: number; endMin: number; tzOffsetMin: number } | null {
-    const match = loadPushQuietHours().match(/^(\d{1,2}):(\d{2})\s*[-~—]\s*(\d{1,2}):(\d{2})$/);
-    if (!match) return null;
-    return {
-        startMin: Number(match[1]) * 60 + Number(match[2]),
-        endMin: Number(match[3]) * 60 + Number(match[4]),
-        tzOffsetMin: -new Date().getTimezoneOffset(),
-    };
-}
-
-/** 冷場重連兜底：按「使用者最後一條訊息 + 間隔」預約服務端觸發；
- *  服務端觸發一次後會自動排下一發（連發上限內），使用者回覆後客戶端重掛新週期。 */
+/** 冷場重連兜底：按「使用者最後一條訊息 + 間隔」預約服務端觸發，一次只掛一發；
+ *  下一發由客戶端在收到這發後重掛（帶上剛送出的那則與新的現在），連發上限內。 */
 export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<BailoutArmResult> {
     if (!bailoutEnabled()) return { ok: false, reason: "當前環境不支援服務端離線預約" };
     try {
@@ -429,7 +419,7 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
         const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
             session,
             history,
-            { noLiveLocation: true, appTags: ["chat", "text", "idle_wake"], timedWakeElapsedMinutes: elapsedMinutes },
+            { noLiveLocation: true, appTags: ["chat", "text", "idle_wake"], timedWakeElapsedMinutes: elapsedMinutes, now: fireAt },
         );
         maybeAppendCallInvite(llmMessages, rule.characterId);
         maybeAppendShortcutCapability(llmMessages, { continuationAvailable: true });
@@ -439,7 +429,6 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
             const req = buildProviderRequest(config, preset, toLlmRequestMessages(messages));
             return { url: req.url, headers: req.headers, body: req.body, providerKind: req.providerKind };
         }, config.enableImageRecognition === true);
-        const remaining = IDLE_RECONNECT_MAX_CONSECUTIVE - effectiveConsecutive - 1;
         // 先掛後清：POST 本身按同鍵先刪後插（冪等覆蓋），掛穩後再清理同字首的其他舊鍵
         //（舊連發序號、服務端續排的 "+" 字尾鍵）。之前是先清後掛，切後臺/殺程序
         // 發生在清理和重掛之間會把預約整個刪空——服務端從此無單可執行。
@@ -462,7 +451,9 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
                 appTags: ["chat", "text", "idle_wake"],
                 armAt: new Date(fireAt).toISOString(),
                 idleReconnect: { ruleId: rule.id, firedAt: fireAt },
-                ...(remaining > 0 ? { idleRepeat: { intervalMs, remaining, quietWin: buildQuietWindowMeta() } } : {}),
+                // 不再帶 idleRepeat 讓服務端拿同一份快照續排：那份快照的「現在」停在第一發、
+                // 也不知道自己剛說過什麼，連發會重複。改成一次只掛一發，客戶端收到這發
+                //（拉回離線訊息、記下 lastFiredAt）後，下次重掛時機（切後臺／啟動／本地觸發）再組下一發。
             },
         });
         if (!posted) return { ok: false, reason: "服務端預約介面沒有確認成功" };
@@ -495,7 +486,7 @@ export async function armTimedWakeBailout(schedule: TimedWakeSchedule): Promise<
         const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
             session,
             history,
-            { noLiveLocation: true, appTags: ["chat", "text", wakeTag], timedWakeElapsedMinutes: elapsedMinutes, timedWakeIntent: schedule.intent },
+            { noLiveLocation: true, appTags: ["chat", "text", wakeTag], timedWakeElapsedMinutes: elapsedMinutes, timedWakeIntent: schedule.intent, now: schedule.fireAt },
         );
         maybeAppendCallInvite(llmMessages, schedule.characterId);
         maybeAppendShortcutCapability(llmMessages, { continuationAvailable: true });
@@ -565,7 +556,7 @@ export async function armPeriodCareBailouts(): Promise<void> {
                 const { llmMessages, config: apiConfig, preset, regexes, userIdentity } = await buildChatPromptMessages(
                     session,
                     history,
-                    { noLiveLocation: true, appTags: ["chat", "text", "period_care"], periodCareContext: event.context },
+                    { noLiveLocation: true, appTags: ["chat", "text", "period_care"], periodCareContext: event.context, now: executeAtMs },
                 );
                 maybeAppendShortcutCapability(llmMessages, { continuationAvailable: true });
                 const request = buildProviderRequest(apiConfig, preset, toLlmRequestMessages(llmMessages));

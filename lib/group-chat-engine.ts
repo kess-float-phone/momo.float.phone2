@@ -91,7 +91,7 @@ import { buildProviderRequest, nativeToolProtocolForConfig, toLlmRequestMessages
 import type { DebugPromptSnapshot } from "./debug-store";
 import { throwIfAborted } from "./abort-utils";
 import { buildCharacterTimeContext, buildGroupTimeContext } from "./character-time";
-import { buildAiSelfGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
+import { buildAiSelfGroupBlock, buildRealWorldGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
 import { buildRelationshipGroupBlock } from "./real-world/relationship";
 import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
 
@@ -325,6 +325,14 @@ export async function runGroupTopicBoxes(session: ChatSession, userName?: string
     return result;
 }
 
+function safeRealWorldGroupBlock(members: Array<{ id: string; name: string }>, userName: string): string {
+    try {
+        return buildRealWorldGroupBlock(members, userName);
+    } catch {
+        return "";
+    }
+}
+
 /**
  * Shared prompt builder for group chat — used by both generate and preview.
  */
@@ -533,6 +541,8 @@ async function buildGroupChatPromptMessages(
             buildTaiwanPhrasingLine(),
             buildGroupCharLanguageLine(members.map(m => ({ id: m.character.id, name: m.character.name }))),
             buildAiSelfGroupBlock(members.map(m => ({ id: m.character.id, name: m.character.name }))),
+            // 每位成員一行所在地／天氣／世界觀（只讀快取，不逐一查天氣）
+            safeRealWorldGroupBlock(members.map(m => ({ id: m.character.id, name: m.character.name })), userName),
             buildRelationshipGroupBlock(members.map(m => ({ id: m.character.id, name: m.character.name })), userName),
         ].filter(Boolean).join("\n\n"),
         promptTimestampOptions: groupPromptTimestampOptions,
