@@ -147,3 +147,25 @@ test("出廠預設不再含舊版原文（新使用者直接拿到新版）", ()
   }
   assert.deepEqual(missingChatRules(factory("chat_output_format")), []);
 });
+
+test("完整示例：有沒有表情包，每則訊息都用空行分開", async () => {
+  const { MacroEngine, postProcessTrim } = await import("../../lib/macro-engine");
+  const { CHAT_FULL_EXAMPLE } = await import("../../lib/chat-alive");
+  const render = (sticker: string) => {
+    const engine = new MacroEngine("沈星回", "小安");
+    engine.customStickerExample = sticker;
+    return postProcessTrim(engine.expand(`${CHAT_FULL_EXAMPLE}\n</chat_output_format>`)).trim();
+  };
+  const bubbles = (text: string) => text.split("\n</chat_output_format>")[0].split("\n").slice(2).join("\n").split(/\n\n+/);
+
+  const without = render("");
+  assert.ok(!without.includes("\x00"));
+  assert.deepEqual(bubbles(without), ["剛把手上的事弄完", "😮‍💨", "樓下那家麵店今天居然沒開"]);
+
+  const withSticker = render("[表情包:小貓疑惑]");
+  assert.deepEqual(bubbles(withSticker), ["剛把手上的事弄完", "😮‍💨", "[表情包:小貓疑惑]", "樓下那家麵店今天居然沒開"]);
+
+  // 間隔巨集在開頭或結尾時整個拿掉，不留多餘空行
+  const edge = new MacroEngine("A", "B");
+  assert.equal(postProcessTrim(edge.expand("{{stickerExample}}\n\n甲\n\n{{stickerExample}}")), "甲");
+});

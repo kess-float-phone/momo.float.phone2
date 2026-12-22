@@ -5,6 +5,8 @@
 import { buildCharacterTimeContext, getSystemTimeZone } from "./character-time";
 
 const TRIM_SENTINEL = "\x00TRIM\x00";
+/** 夾在兩則訊息之間的空巨集（例如沒有表情包時的 {{stickerExample}}）：拿掉這一行，但留一個空行把前後兩則分開 */
+const GAP_SENTINEL = "\x00GAP\x00";
 
 export class MacroEngine {
     localVars: Map<string, string> = new Map();
@@ -174,7 +176,7 @@ export class MacroEngine {
         if (body === "characterTimeZone") return this.characterTimeZone || "\x00TRIM\x00";
         if (body === "characterWeekday") return this.characterWeekday || "\x00TRIM\x00";
         if (body === "customStickers") return this.customStickerNames || "\x00TRIM\x00";
-        if (body === "stickerExample") return this.customStickerExample || "\x00TRIM\x00";
+        if (body === "stickerExample") return this.customStickerExample || GAP_SENTINEL;
         if (body === "musicLocal") return this.musicLocal || "無";
         if (body === "musicCloud") return this.musicCloud || "無";
         if (body === "musicOnlineHint") return this.musicOnlineHint;
@@ -349,7 +351,10 @@ export class MacroEngine {
 /** Post-process: remove {{trim}} sentinels and surrounding newlines. */
 export function postProcessTrim(text: string): string {
     // Remove trim sentinels along with any surrounding newlines
-    return text.replace(/\n*\x00TRIM\x00\n*/g, "");
+    return text
+        .replace(/\n*\x00TRIM\x00\n*/g, "")
+        // 空的間隔巨集：前後都有內容時收成一個空行，在開頭或結尾就整個拿掉
+        .replace(/\n*\x00GAP\x00\n*/g, (m, offset: number, all: string) => (offset === 0 || offset + m.length >= all.length ? "" : "\n\n"));
 }
 
 /** Simple timestamp formatter. Supports common tokens: YYYY, MM, DD, HH, mm, ss, etc. */
