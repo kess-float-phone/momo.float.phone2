@@ -106,11 +106,23 @@ export function isAiSelfCharacter(characterId: string): boolean {
 }
 
 export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
+  const { stable, live } = buildRealWorldPromptParts(input);
+  const lines = [...stable, ...live];
+  if (!lines.length) return "";
+  return `### 現實世界\n${lines.map(l => `- ${l}`).join("\n")}`;
+}
+
+/**
+ * 現實世界分兩半：stable（世界觀、關係、見面、本體身分，不常變）與 live（所在地、定位、天氣、節假日，跟此刻一起變）。
+ * 私聊線上有「此刻」段時，live 併進此刻段，其餘照舊放現實世界段。
+ */
+export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable: string[]; live: string[] } {
   const s = loadRealWorldSettings();
   const ch = s.characters[input.characterId];
   const view: WorldView = ch?.worldView ?? "default";
   const userName = input.userName?.trim() || "對方";
   const lines: string[] = [];
+  const live: string[] = [];
 
   const aiSelf = view === "ai_self";
   if (aiSelf) {
@@ -138,40 +150,39 @@ export function buildRealWorldPromptBlock(input: RealWorldPromptInput): string {
   const userCity = located || s.user.city;
   const away = canSeeLocation && awayFromHome(s).away;
   const userLabel = (away ? "" : s.user.virtualName) || userCity;
-  if (userLabel) lines.push(`${userName}所在地：${userLabel}`);
+  if (userLabel) live.push(`${userName}所在地：${userLabel}`);
   const locLine = input.includeLocation === true ? buildUserLocationLine(s, input.characterId, userName) : "";
-  if (locLine) lines.push(locLine);
+  if (locLine) live.push(locLine);
   const timeAware = resolvePromptTimeAware(input.timeAware);
   const userLocal = s.user.timeZone && timeAware && !input.hasNowBlock ? localTime(s.user.timeZone) : "";
-  if (userLocal) lines.push(`${userName}那邊現在是：${userLocal}`);
+  if (userLocal) live.push(`${userName}那邊現在是：${userLocal}`);
 
   const charLabel = ch ? (ch.virtualName || (view === "parallel" ? "" : ch.city)) : "";
   if (!aiSelf) {
-    if (charLabel) lines.push(`你所在地：${charLabel}`);
-    else if (view === "parallel") lines.push("你所在地：你的世界（不要說出真實城市）");
+    if (charLabel) live.push(`你所在地：${charLabel}`);
+    else if (view === "parallel") live.push("你所在地：你的世界（不要說出真實城市）");
   }
 
   if (s.weatherEnabled && !weatherCompanionActive()) {
     const uw = userCity ? weatherText(userLabel, `${userName}那邊`, readWeatherCache(userCity)) : "";
-    if (uw) lines.push(uw);
+    if (uw) live.push(uw);
     if (!aiSelf && ch?.city && charLabel) {
       const cw = weatherText(charLabel, "你這邊", readWeatherCache(ch.city));
-      if (cw) lines.push(cw);
+      if (cw) live.push(cw);
     }
-    if (lines.some(l => l.includes("降雨機率"))) lines.push(WEATHER_MENTION_GUIDE);
+    if (live.some(l => l.includes("降雨機率"))) live.push(WEATHER_MENTION_GUIDE);
   }
 
   if (s.holidaysEnabled && timeAware) {
     const uh = describeHolidayToday(s.user.city, s.user.timeZone);
-    if (uh) lines.push(`${userName}那邊今天：${uh}`);
+    if (uh) live.push(`${userName}那邊今天：${uh}`);
     if (!aiSelf && ch?.city) {
       const chh = describeHolidayToday(ch.city, input.characterTimeZone);
-      if (chh) lines.push(`你這邊今天：${chh}`);
+      if (chh) live.push(`你這邊今天：${chh}`);
     }
   }
 
-  if (!lines.length) return "";
-  return `### 現實世界\n${lines.map(l => `- ${l}`).join("\n")}`;
+  return { stable: lines, live };
 }
 
 /** 群聊：列出本體成員（是 AI 本人、目前模型），沒有本體成員就回空。 */
