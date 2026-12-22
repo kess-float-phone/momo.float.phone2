@@ -4,7 +4,9 @@
 import type { MemoryConfig, MemoryEntry } from "./memory-types";
 import { loadMemoryEntries, loadMemoryEntriesByType } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
-import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
+import { generateEmbedding, generateEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
+import { buildRecallQuery, dateHits, entityHits, parseDateRanges } from "./memory-recall-query";
+import { isPinned } from "./memory-rooms";
 
 const RECALL_EMBEDDING_TIMEOUT_MS = 5000;
 import { estimateTokens } from "./token-counter";
@@ -50,17 +52,36 @@ function buildQuery(currentContext: string): string {
 export async function retrieveMemoriesForPrompt(
     characterId: string,
     currentContext: string,
-    config: MemoryConfig
+    config: MemoryConfig,
+    options?: {
+        /** 這次對話的訊息（私聊、群聊）：有給就照這次對話逐則查，並抓實體與日期線索 */
+        history?: Array<{ role: string; content: string; mediaType?: string; isRetracted?: boolean }>;
+    },
 ): Promise<MemoryEntry[]> {
-    const longTermEntries = await loadMemoryEntriesByType(characterId, "long_term");
+    // 便利貼上的事跟核心記憶一起常駐，不占這裡的名額
+    const now = Date.now();
+    const longTermEntries = (await loadMemoryEntriesByType(characterId, "long_term")).filter(entry => !isPinned(entry, now));
     if (longTermEntries.length === 0) return [];
 
-    const query = buildQuery(currentContext);
+    const recallQuery = options?.history ? buildRecallQuery(options.history) : null;
+    const query = recallQuery ? recallQuery.userText : buildQuery(currentContext);
     let queryEmbedding: number[] | null = null;
+    let queryRoutes: Array<{ embedding: number[]; weight: number }> | undefined;
+    let boosts: Record<string, number> | undefined;
+    if (recallQuery) {
+        // 實體：提到記憶的標籤，每個 +0.25、最多 +0.4；日期：落在提到的那段時間 +0.25
+        boosts = {};
+        for (const [id, count] of entityHits(recallQuery.userText, longTermEntries)) boosts[id] = Math.min(0.4, 0.25 * count);
+        for (const id of dateHits(parseDateRanges(recallQuery.userText, Date.now()), longTermEntries)) boosts[id] = (boosts[id] ?? 0) + 0.25;
+    }
     const embeddingApiConfig = config.vectorRecallEnabled && query
         ? resolveAuxiliaryApiConfig("embeddingApiConfigId")
         : null;
-    if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig)) {
+    if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig) && recallQuery) {
+        const vectors = await generateEmbeddings(recallQuery.routes.map(route => route.text), embeddingApiConfig, { timeoutMs: RECALL_EMBEDDING_TIMEOUT_MS });
+        if (vectors) queryRoutes = vectors.map((embedding, i) => ({ embedding, weight: recallQuery.routes[i].weight }));
+    }
+    if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig) && !queryRoutes) {
         try {
             // 回覆路徑上限 5 秒：向量服務卡住就退回不用向量的排序，不拖住回覆
             queryEmbedding = await generateEmbedding(query, embeddingApiConfig, { timeoutMs: RECALL_EMBEDDING_TIMEOUT_MS });
@@ -81,6 +102,8 @@ export async function retrieveMemoriesForPrompt(
         linkWeights: STYLE_MULTIPLIER[loadAssociationStyle(characterId)],
         moodValence: currentMoodValence(characterId),
         rng: Math.random,
+        queryRoutes,
+        boosts,
     });
 }
 
@@ -95,6 +118,18 @@ export async function retrieveCoreMemoriesForPrompt(
     const entries = await loadMemoryEntries(characterId);
     const coreEntries = selectActiveCoreEntries(entries.filter(entry => entry.type === "core"));
     const cognition = cognitionEntriesForPrompt(entries.filter(entry => entry.type === "cognition"));
+    const now = Date.now();
+    const pinned = entries.filter(entry => entry.type === "long_term" && isPinned(entry, now))
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    if (pinned.length > 0) {
+        cognition.push({
+            ...pinned[pinned.length - 1],
+            id: `mem_pins_${characterId}`,
+            type: "cognition",
+            content: `【近期要記得】${pinned.map(entry => entry.content).join("；")}`,
+            metadata: { pinnedEntries: pinned.map(entry => ({ id: entry.id, content: entry.content })) },
+        });
+    }
     if (coreEntries.length === 0 && cognition.length === 0) return [];
 
     const sorted = [...coreEntries].sort((a, b) => {

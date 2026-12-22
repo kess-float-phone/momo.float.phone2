@@ -17,7 +17,7 @@ import { simpleLLMCall } from "./api-helpers";
 import { extractJson, normalizeForDedup } from "./memory-scoring";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
-import { hopeStateOf, roomOf, unresolvedStateOf, memoryRoomLabel } from "./memory-rooms";
+import { hopeStateOf, isPinned, roomOf, unresolvedStateOf, memoryRoomLabel } from "./memory-rooms";
 import { addLinks, linkKey, type LinkMap } from "./memory-links";
 import { loadCognitionState, saveCognitionBlock, type CognitionItem } from "./memory-cognition";
 import { consolidateRooms } from "./memory-consolidation";
@@ -105,6 +105,8 @@ export type DigestMaterial = {
     episodes: MemoryEntry[];
     unresolved: MemoryEntry[];
     hopes: MemoryEntry[];
+    /** 便利貼上的事（判斷是否已結束） */
+    pins?: MemoryEntry[];
 };
 
 /** 這次要看的材料：上次以來新記下的近況與心裡的事、還放不下的、還盼著的。 */
@@ -129,7 +131,8 @@ export function collectDigestMaterial(entries: MemoryEntry[], lastAt: number | u
         .filter(entry => roomOf(entry) === "hopes" && ["active", "anchor"].includes(hopeStateOf(entry)))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, MAX_HOPES);
-    return { episodes, unresolved, hopes };
+    const pins = longTerm.filter(entry => isPinned(entry, now)).slice(0, 10);
+    return { episodes, unresolved, hopes, pins };
 }
 
 /** 自動消化要不要做：新經歷夠多，或過了 3 天且有東西可看。 */
@@ -155,6 +158,9 @@ export function buildDigestPrompt(characterName: string, material: DigestMateria
     const hopes = material.hopes.length
         ? material.hopes.map((entry, i) => `[H${i + 1}] ${day(entry)}${hopeStateOf(entry) === "anchor" ? "（惦記很久了）" : ""}：${entry.content}`).join("\n")
         : "（沒有）";
+    const pins = material.pins?.length
+        ? material.pins.map((entry, i) => `[P${i + 1}] ${day(entry)}：${entry.content}`).join("\n")
+        : "";
     const blocks = COGNITION_BLOCKS.map(block => `${block.id}（${block.label}）`).join("、");
     return `你是${characterName}。安靜下來，回頭看看最近記下的事，還有心裡放不下的、一直盼著的事。
 
@@ -166,10 +172,11 @@ ${unresolved}
 
 一直盼著的事：
 ${hopes}
-
+${pins ? `\n貼在便利貼上、近期要記得的事：\n${pins}\n` : ""}
 請照實際情況判斷，大部分經歷就只是經歷，不用硬悟出什麼：
 - 放不下的每一件：從最近的事看，是放下了（resolve）、更放不下（deepen）、慢慢淡了（fade），還是沒變（keep）
 - 盼著的每一件：實現了（fulfilled）、落空了（disappointed），還是還在盼（keep）
+- 便利貼的每一件（如果有）：已經結束、不用再特別記著的標 done，其他 keep
 - worry：最近的事裡讓我真的擔心、想不通的，最多 ${MAX_WORRY} 條，沒有就空陣列
 - aspire：最近的事裡讓我開始期待的，最多 ${MAX_ASPIRE} 條，沒有就空陣列
 - distill：好幾件事合起來，讓我穩定地明白了什麼（不是一次性的情緒），最多 ${MAX_DISTILL} 條；block 選要收進哪一塊：${blocks}
@@ -179,7 +186,7 @@ ${hopes}
 - from 寫依據的經歷代號
 
 只輸出 JSON 物件，不要其他文字或程式碼框：
-{"unresolved":[{"id":"A1","action":"keep","note":"…"}],"hopes":[{"id":"H1","action":"keep","note":"…"}],"worry":[{"content":"…","importance":3,"tags":["…"],"from":["E2"]}],"aspire":[{"content":"…","importance":3,"tags":["…"],"from":["E4"]}],"distill":[{"text":"…","block":"impression","from":["E1","E5"]}],"causes":[["E1","E3"]],"insight":""}`;
+{"unresolved":[{"id":"A1","action":"keep","note":"…"}],"hopes":[{"id":"H1","action":"keep","note":"…"}],"pins":[{"id":"P1","action":"keep"}],"worry":[{"content":"…","importance":3,"tags":["…"],"from":["E2"]}],"aspire":[{"content":"…","importance":3,"tags":["…"],"from":["E4"]}],"distill":[{"text":"…","block":"impression","from":["E1","E5"]}],"causes":[["E1","E3"]],"insight":""}`;
 }
 
 type Action<T extends string> = { id: string; action: T; note: string };
@@ -187,6 +194,7 @@ type NewItem = { content: string; importance: number; tags: string[]; from: stri
 export type DigestOutput = {
     unresolved: Action<"resolve" | "deepen" | "fade" | "keep">[];
     hopes: Action<"fulfilled" | "disappointed" | "keep">[];
+    pins?: Action<"done" | "keep">[];
     worry: NewItem[];
     aspire: NewItem[];
     distill: Array<{ text: string; block: CognitionBlockId; from: string[] }>;
@@ -257,6 +265,7 @@ export function parseDigestOutput(text: string): DigestOutput | null {
     return {
         unresolved: parseActions(record.unresolved, ["resolve", "deepen", "fade", "keep"] as const),
         hopes: parseActions(record.hopes, ["fulfilled", "disappointed", "keep"] as const),
+        pins: parseActions(record.pins, ["done", "keep"] as const),
         worry: parseNewItems(record.worry, MAX_WORRY),
         aspire: parseNewItems(record.aspire, MAX_ASPIRE),
         distill,
@@ -331,6 +340,13 @@ export function planDigest(
             updates.set(entry.id, withMeta(entry, { room: "unresolved", roomFrom: "hopes", roomMovedAt: iso, hopeState: "disappointed", unresolvedState: "open", disappointedAt: iso }));
             changes.push(`落空了：${preview(entry.content)}（搬進${memoryRoomLabel("unresolved")}）`);
         }
+    }
+
+    for (const item of output.pins ?? []) {
+        const entry = pick(material.pins ?? [], "P", item.id);
+        if (!entry || item.action !== "done") continue;
+        updates.set(entry.id, withMeta(entry, { pinDone: iso }));
+        changes.push(`便利貼拿掉：${preview(entry.content)}`);
     }
 
     const consumed = new Set<string>();

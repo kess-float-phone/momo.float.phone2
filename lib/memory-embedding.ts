@@ -90,6 +90,46 @@ export async function generateEmbedding(
 }
 
 
+/**
+ * 一次送多段文字取向量（OpenAI 相容格式的 input 陣列）。任何一段拿不到就整批回傳 null，呼叫端退回單段查詢。
+ */
+export async function generateEmbeddings(
+    texts: string[],
+    apiConfig: ApiConfig,
+    options: { timeoutMs?: number } = {}
+): Promise<number[][] | null> {
+    if (texts.length === 0) return [];
+    if (texts.length === 1) {
+        const one = await generateEmbedding(texts[0], apiConfig, options);
+        return one ? [one] : null;
+    }
+    const embeddingModel = resolveEmbeddingModel(apiConfig);
+    const baseUrl = determineBaseUrl(apiConfig);
+    if (!embeddingModel || !apiConfig.apiKey || !baseUrl) return null;
+    const url = baseUrl.endsWith("/embeddings") ? baseUrl : `${baseUrl.replace(/\/$/, "")}/embeddings`;
+    const controller = options.timeoutMs ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), options.timeoutMs) : null;
+    try {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: buildRequestHeaders(apiConfig, baseUrl),
+            body: JSON.stringify({ model: embeddingModel, input: texts }),
+            signal: controller?.signal,
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const rows = Array.isArray(data?.data) ? [...data.data] : [];
+        rows.sort((a: { index?: number }, b: { index?: number }) => (a.index ?? 0) - (b.index ?? 0));
+        const vectors = rows.map((row: { embedding?: unknown }) => row.embedding);
+        if (vectors.length !== texts.length || vectors.some(v => !Array.isArray(v) || v.length === 0)) return null;
+        return vectors as number[][];
+    } catch {
+        return null;
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
 // ── Vector math ──
 
 export function cosineSimilarity(a: number[], b: number[]): number {

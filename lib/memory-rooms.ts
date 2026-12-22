@@ -200,3 +200,17 @@ export function pickRumination(
     if (pool.length === 0) return null;
     return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
 }
+
+// ── 便利貼 ───────────────────────────────────────────────
+
+/** 便利貼：近期要記得的事，到期（或消化時判斷已結束）就不再置頂。 */
+export function isPinned(entry: MemoryEntry, now: number): boolean {
+    if (entry.metadata?.pinDone) return false;
+    const until = Date.parse(String(entry.metadata?.pinnedUntil ?? ""));
+    return Number.isFinite(until) && until > now;
+}
+
+export function pinnedUntilOf(entry: MemoryEntry): number | null {
+    const until = Date.parse(String(entry.metadata?.pinnedUntil ?? ""));
+    return Number.isFinite(until) ? until : null;
+}
