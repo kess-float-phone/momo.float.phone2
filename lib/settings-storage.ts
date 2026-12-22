@@ -16,7 +16,7 @@ import type {
     PromptOrderEntry,
 } from "./settings-types";
 import type { UserIdentity } from "@/components/settings/user-identity";
-import { createBuiltinPreset, BUILTIN_PRESET_VERSION } from "./builtin-preset";
+import { createBuiltinPreset, BUILTIN_PRESET_VERSION, migrateRecallPlacement } from "./builtin-preset";
 import {
     NOVELAI_DEFAULT_MODEL,
     NOVELAI_DEFAULT_NOISE_SCHEDULE,
@@ -205,7 +205,12 @@ export function loadPresets(): PresetConfig[] {
             savePresets(presets);
         }
 
-        return presets;
+        // 內建預設的聊天紀錄前順序沒動過時，行程與想起的記憶改放聊天紀錄後（只在讀取時調，不改存檔、不動內容）
+        return presets.map(preset => {
+            if (!preset.builtIn || !Array.isArray(preset.prompt_order)) return preset;
+            const order = migrateRecallPlacement(preset.prompt_order);
+            return order === preset.prompt_order ? preset : { ...preset, prompt_order: order };
+        });
     } catch {
         return [];
     }
