@@ -14,6 +14,7 @@ import SceneSaveLoadModal from "./SceneSaveLoadModal";
 import { hydrateKvDb } from "@/lib/kv-db";
 import { loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
+import { APP_PLAIN_DESCRIPTIONS } from "@/lib/desktop-config";
 
 const SceneViewport = dynamic(() => import("./SceneViewport"), { ssr: false });
 
@@ -267,7 +268,7 @@ export default function WorldBuilder() {
               <span />
             </div>
             <div className="wb-initial-copy">
-              <span>World Builder</span>
+              <span>{APP_PLAIN_DESCRIPTIONS.worldbuilder}</span>
               <h1>正在搭建築境</h1>
               <p>場景出現後會自動進入。</p>
             </div>

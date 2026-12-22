@@ -5,8 +5,8 @@
 import type { MemoryCategory, MemoryEntry } from "./memory-types";
 import { isMemoryCategory } from "./memory-types";
 import type { LinkMap } from "./memory-links";
-import type { MemoryMood, MemoryRoom } from "./memory-rooms";
-import { ROOM_WEIGHTS, isDormant, isMemoryMood, isMemoryRoom, moodOf, moodValence, pickRumination, roomDecay, roomOf } from "./memory-rooms";
+import type { EmotionPoint, MemoryMood, MemoryRoom } from "./memory-rooms";
+import { ROOM_WEIGHTS, isDormant, isMemoryMood, isMemoryRoom, isPinned, pickRumination, pinnedUntilOf, primingMultiplier, roomDecay, roomOf } from "./memory-rooms";
 
 export type ScoreWeights = { similarity: number; recency: number; importance: number };
 
@@ -195,10 +195,12 @@ export type RankOptions = {
     /** 存下來的記憶連結與聯想方式倍率，用於連結擴散 */
     links?: LinkMap;
     linkWeights?: Partial<Record<string, number>>;
-    /** 角色現在的心情正負：同一邊心情的記憶分數 ×1.3（情緒啟動） */
-    moodValence?: "positive" | "negative";
+    /** 角色現在的情緒座標：記憶心情越接近，分數乘越多（最多 ×1.3，情緒啟動） */
+    emotion?: EmotionPoint;
     /** 反芻用的亂數（0～1）；沒給就不反芻 */
     rng?: () => number;
+    /** 反芻機率（見 ruminationChance）；沒給用預設傾向 */
+    ruminationChance?: number;
     /** 多路查詢向量（每則使用者訊息一路、角色上一句一路）：相似度取各路「比重 × 相似度」最高的 */
     queryRoutes?: Array<{ embedding: number[]; weight: number }>;
     /** 明確線索加分（記憶 id → 加多少）：使用者提到記憶的標籤、日期落在記憶那段時間 */
@@ -229,8 +231,7 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
     const queryTokens = queryText ? keywordTokens(queryText) : new Set<string>();
     let ordered: MemoryEntry[];
     let hasQuerySignal = false;
-    const primed = (entry: MemoryEntry, score: number) =>
-        options.moodValence && moodValence(moodOf(entry)) === options.moodValence ? score * 1.3 : score;
+    const primed = (entry: MemoryEntry, score: number) => score * primingMultiplier(entry, options.emotion);
     if (queryEmbedding && queryEmbedding.length > 0) {
         hasQuerySignal = true;
         const keywordHits = keywordScores(queryTokens, entries);
@@ -297,7 +298,9 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
     for (const entry of ordered) tryPick(entry, false);
     // 反芻：偶爾想起一件還放不下的事（名額滿了就換掉最後一條）
     if (rng) {
-        const ruminate = pickRumination(entries, pickedIds, rng);
+        const ruminate = options.ruminationChance === undefined
+            ? pickRumination(entries, pickedIds, rng)
+            : pickRumination(entries, pickedIds, rng, options.ruminationChance);
         if (ruminate) {
             if (picked.length >= limit) {
                 const dropped = picked.pop()!;
@@ -409,4 +412,101 @@ export function findDuplicate(
         if (key && key === normalizeForDedup(other.content)) return i;
     }
     return -1;
+}
+
+/**
+ * 跟既有記憶重複時，把新那條帶來的東西補到舊的那條：重要度取高、分類與標籤補上，
+ * 便利貼天數取比較晚的到期日，舊記憶沒存房間或心情時補上（已經有的不改）。
+ */
+export function mergeDuplicateInto(base: MemoryEntry, item: SummaryItem, now: number): MemoryEntry {
+    const iso = new Date(now).toISOString();
+    const metadata: Record<string, unknown> = { ...(base.metadata ?? {}) };
+    if (item.pinDays) {
+        const until = now + item.pinDays * 86_400_000;
+        const current = isPinned(base, now) ? pinnedUntilOf(base) ?? 0 : 0;
+        if (until > current) {
+            metadata.pinnedUntil = new Date(until).toISOString();
+            delete metadata.pinDone;
+        }
+    }
+    if (item.room && !isMemoryRoom(metadata.room)) {
+        metadata.room = item.room;
+        if (item.room === "unresolved" && !metadata.unresolvedState) metadata.unresolvedState = "open";
+        if (item.room === "hopes" && !metadata.hopeState) metadata.hopeState = "active";
+    }
+    if (item.mood && !isMemoryMood(metadata.mood)) metadata.mood = item.mood;
+    return {
+        ...base,
+        importance: Math.max(base.importance, item.importance),
+        category: base.category ?? item.category,
+        tags: Array.from(new Set([...(base.tags ?? []), ...item.tags])).slice(0, 8),
+        updatedAt: iso,
+        metadata,
+    };
+}
+
+/** 整理時「最近真的用到」的範圍：3 天內被想起過的。 */
+const RELATED_RECENT_USE_MS = 3 * 86_400_000;
+
+/**
+ * 整理一批事件時，挑出最相關的舊記憶給模型看（可糾正、避免重寫）：
+ * - 向量（事件文字的向量和記憶的向量）＋關鍵字（人名、地名、物品）一起算分，命中的先
+ * - 便利貼上的事（最多 3 條）、最近 3 天真的被想起過的（最多 3 條）一定放進來
+ * - 不夠再補最近重要的
+ */
+export function pickRelatedForSummary(
+    existing: MemoryEntry[],
+    eventsText: string,
+    options: {
+        now: number;
+        queryEmbedding?: number[] | null;
+        recall?: Record<string, RecallInfo>;
+        limit?: number;
+    },
+): MemoryEntry[] {
+    const { now, queryEmbedding, recall } = options;
+    const limit = options.limit ?? 12;
+    const pool = existing.filter(entry => entry.type === "long_term" && entry.content.trim());
+    const picked: MemoryEntry[] = [];
+    const ids = new Set<string>();
+    const add = (entry: MemoryEntry) => {
+        if (picked.length >= limit || ids.has(entry.id)) return;
+        picked.push(entry);
+        ids.add(entry.id);
+    };
+    const pins = pool.filter(entry => isPinned(entry, now))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3);
+    const used = pool.filter(entry => {
+        const last = recall?.[entry.id]?.last;
+        return typeof last === "number" && now - last <= RELATED_RECENT_USE_MS;
+    }).sort((a, b) => (recall![b.id].last) - (recall![a.id].last)).slice(0, 3);
+    const reserved = new Set([...pins, ...used].map(entry => entry.id)).size;
+
+    const keyword = keywordScores(keywordTokens(eventsText.slice(-4000)), pool);
+    const hasVector = Boolean(queryEmbedding?.length);
+    const hits = pool
+        .map((entry, i) => {
+            const similarity = hasVector && entry.embedding?.length ? clamp01(cosine(queryEmbedding!, entry.embedding)) : 0;
+            const score = hasVector ? 0.6 * similarity + 0.4 * keyword[i] : keyword[i];
+            const relevant = keyword[i] > 0 || similarity >= 0.5;
+            return { entry, score, relevant };
+        })
+        .filter(item => item.relevant)
+        .sort((a, b) => b.score - a.score || b.entry.importance - a.entry.importance);
+    for (const item of hits) {
+        if (picked.length >= limit - reserved) break;
+        add(item.entry);
+    }
+    pins.forEach(add);
+    used.forEach(add);
+    if (picked.length < limit) {
+        const rest = rankLongTermMemories(pool.filter(entry => !ids.has(entry.id)), {
+            now,
+            limit: limit - picked.length,
+            tokenBudget: 2400,
+            estimateTokens: text => text.length,
+        });
+        rest.forEach(add);
+    }
+    return picked;
 }

@@ -184,7 +184,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
     return (
         <div className="relative flex-1 h-full">
             <PageShell
-                title="Contacts"
+                title="通訊錄"
                 onBack={onCloseApp}
                 bodyRef={bodyRef}
                 rightAction={
@@ -208,7 +208,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                 {/* Search bar */}
                 <div className="pt-5 pb-1">
                     <div className="flex items-center justify-between mb-4 mt-2">
-                        <span className="ts-28 font-bold text-[var(--c-text-title)]">Contacts</span>
+                        <span className="ts-28 font-bold text-[var(--c-text-title)]">通訊錄</span>
                     </div>
                     <div className="chat-search-bar">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--c-icon)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -236,7 +236,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                             </svg>
                         </div>
                         <div className="flex-1 overflow-hidden h-[48px] flex flex-col justify-center">
-                            <div className="ts-16 font-medium text-[var(--c-text-title)]">New Friends</div>
+                            <div className="ts-16 font-medium text-[var(--c-text-title)]">新的朋友</div>
                         </div>
                         {pendingRequests.length > 0 && (
                             <div className="minimal-unread-count ml-auto shrink-0">{pendingRequests.length}</div>

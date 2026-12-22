@@ -68,7 +68,7 @@ export function resolveVnConfigs(characterId: string): {
   const activeSlot = resolveBinding(bindings, characterId, "vn");
   if (!activeSlot.apiConfigId) {
     throw new ChatEngineError(
-      `No API Configuration bound for ${character.name}. Please go to Settings -> 繫結管理 -> 漫卷 to assign one.`
+      `還沒幫 ${character.name} 綁定 API，請到設定 → 繫結管理 → 漫卷。`
     );
   }
 

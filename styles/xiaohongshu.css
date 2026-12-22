@@ -207,6 +207,11 @@
   padding-top: calc(var(--cp-appbar-safe-top) + var(--xhs-page-header-row-height));
 }
 
+/* 頂部列的返回鍵跟著主題字色（原本沿用查手機浮鈕的 #111，深色頂部列上看不見） */
+.xhs-app .cp-xhs-appbar .cp-float-back {
+  color: var(--c-text-title, #25212a);
+}
+
 .xhs-app .cp-xhs-profile-topbar {
   top: var(--cp-appbar-safe-top);
   margin-bottom: calc(-1 * (var(--cp-appbar-safe-top) + var(--xhs-page-header-row-height)));

@@ -59,6 +59,7 @@ import { AuthorAvatar, KindGlyph, MatCard, MaterialDetail, MixConfirm, MixTagLis
 import { MixConnectorSheet } from "./connector-sheet";
 import { MixSlotEditor } from "./slot-editor";
 import { describeMixCondition } from "@/lib/mixology/state";
+import { APP_PLAIN_DESCRIPTIONS } from "@/lib/desktop-config";
 
 /** 頭像統一壓成 192px JPEG dataURL 的小圓圖，隨釋出上雲也不佔地方 */
 async function readAvatarFile(file: File): Promise<string> {
@@ -600,7 +601,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
         <div className="mixology-app">
             <div className="mix-header">
                 <button type="button" className="mix-icon-btn" onClick={onClose} aria-label="返回"><ChevronLeft size={20} /></button>
-                <div className="mix-header-title">獨家<em>特調</em></div>
+                <div className="mix-header-title">獨家<em>特調</em><small className="mix-header-desc">{APP_PLAIN_DESCRIPTIONS.mixology}</small></div>
                 {tab === "cabinet" ? (
                     <>
                         <button

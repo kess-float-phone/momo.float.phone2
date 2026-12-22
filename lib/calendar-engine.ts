@@ -27,7 +27,8 @@ import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { getCustomStickerExample, getCustomStickerNames } from "./custom-sticker-storage";
 import { previewMessagesForApi, sendLLMRequest, type ChatEngineError } from "./chat-engine";
-import { buildCalendarScheduleMarker, clearGeneratedWeekItems, loadCalendarWeekPlan, cloneWeekPlanWithManualEdits, normalizeGeneratedScheduleItems, restoreCalendarWeekItems } from "./calendar-storage";
+import { buildCalendarScheduleMarker, clearGeneratedWeekItems, formatCalendarScheduleItemForPrompt, loadCalendarWeekPlan, cloneWeekPlanWithManualEdits, normalizeGeneratedScheduleItems, restoreCalendarWeekItems } from "./calendar-storage";
+import { kvGet, kvSet } from "./kv-db";
 import {
   formatIsoDate,
   getWeekDates,
@@ -68,7 +69,25 @@ function buildSyntheticUserCharacter(identity: UserIdentity | null): Character {
   };
 }
 
-type CalendarContinuity = { recentLines: string[]; threads: string[]; routine: string; lateFact: string; goals?: string };
+type CalendarContinuity = { recentLines: string[]; threads: string[]; routine: string; lateFact: string; goals?: string; outline?: string[] };
+
+/** 週大綱 → 每日細化：每角色最近一次細化完成的日期（快取性質，不進備份）。 */
+const SCHEDULE_REFINED_KEY = "float_schedule_refined_v1";
+
+function readRefinedMap(): Record<string, string> {
+  try {
+    const raw = kvGet(SCHEDULE_REFINED_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** 這一天是否已經用「只生成今天」細化過（自動排日程據此決定要不要再細化週大綱）。 */
+export function isScheduleDayRefined(characterId: string, date: string): boolean {
+  return readRefinedMap()[characterId] === date;
+}
 
 function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[], onlyDate?: string, continuity?: CalendarContinuity): string {
   const scope = onlyDate
@@ -99,6 +118,9 @@ function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[],
     ...(onlyDate
       ? [
           ...(continuity && continuity.recentLines.length > 0 ? ["前幾天的日程（日期 時間 事項 地點）：", ...continuity.recentLines] : []),
+          ...(continuity?.outline && continuity.outline.length > 0
+            ? ["本週大綱原本替這一天排了（時間 事項 地點 狀態）：", ...continuity.outline, "請以這份大綱為骨架細化成完整的一天：主要安排保留（時間可微調），補上移動、吃飯、作息與細節；只有前幾天的後續或臨時狀況真的需要時才改動，改了要合理。"]
+            : []),
           ...(continuity && continuity.threads.length > 0
             ? [`還沒了結的事：${continuity.threads.join("；")}。請自然延續或收尾（幾天內解決），它可能影響今天和之後的安排。`]
             : []),
@@ -357,6 +379,12 @@ export async function generateWeeklyCalendarSchedule(
         } catch { /* 取不到就略過 */ }
       }
       continuity.threads = loadScheduleThreads(ownerId, onlyDate).map(t => `${t.text}（${t.date} 起）`);
+      // 週大綱 → 每日細化：剛清掉的這一天 AI 條目就是週大綱，交給模型當骨架
+      continuity.outline = removedGenerated
+        .filter(item => item.date === onlyDate)
+        .sort((a, b) => a.startTime.localeCompare(b.startTime))
+        .slice(0, 10)
+        .map(formatCalendarScheduleItemForPrompt);
     }
     const triggerInstruction = buildCalendarTriggerInstruction(resolved.ownerName, weekDates, onlyDate, continuity);
 
@@ -385,7 +413,10 @@ export async function generateWeeklyCalendarSchedule(
     }
 
     cloneWeekPlanWithManualEdits(ownerType, ownerId, weekStart, items, onlyDate);
-    if (onlyDate) saveScheduleThreads(ownerId, onlyDate, parseThreadLines(stripCodeFences(rawText)));
+    if (onlyDate) {
+      saveScheduleThreads(ownerId, onlyDate, parseThreadLines(stripCodeFences(rawText)));
+      try { kvSet(SCHEDULE_REFINED_KEY, JSON.stringify({ ...readRefinedMap(), [ownerId]: onlyDate })); } catch { /* 記錄失敗不影響日程 */ }
+    }
     return { success: true, items };
   } catch (error) {
     restoreRemoved();

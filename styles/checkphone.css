@@ -308,8 +308,11 @@
   z-index: 0 !important;
 }
 
-/* Make PageShell header blend into the dark theme */
-.cp-roster-page > .page-header {
+/* Make PageShell header blend into the dark theme
+   （.phone-shell 前綴那條：components.css 的頂部列實色鎖是 (0,3,0) !important，
+   淺色時會把查手機的頂部列蓋成 --c-header-bg 白底、灰字看不見） */
+.cp-roster-page > .page-header,
+.phone-shell .page-shell.cp-roster-page > .page-header {
   background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;

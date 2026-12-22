@@ -379,7 +379,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">Refreshing YouTube</span>
+          <span className="cp-refresh-indicator-text">正在更新 YouTube</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -387,12 +387,12 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
       )}
 
       <div className="cp-youtube-body">
-        {!loaded && <div className="cp-youtube-status">Syncing YouTube...</div>}
+        {!loaded && <div className="cp-youtube-status">同步中…</div>}
 
         {loaded && !payload && !loading && (
           <div className="cp-youtube-status cp-empty-copy">
-            <p>No YouTube content yet</p>
-            <span className="cp-youtube-hint">Refresh to sync History, Watch later, and Liked videos.</span>
+            <p>還沒有 YouTube 內容</p>
+            <span className="cp-youtube-hint">重新整理就會產生觀看紀錄、稍後觀看和喜歡的影片。</span>
           </div>
         )}
 

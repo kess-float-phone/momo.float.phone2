@@ -699,7 +699,10 @@
   --c-story-css-box-bg: rgba(250, 245, 240, 0.6);
 }
 
-[data-story-theme="night"] {
+/* 美化包切深色（html[data-float-theme="dark"][data-float-dark]）時，預設的 paper 主題借用 night 色票；
+   使用者自己選了別的劇情主題就不動（同美化包對行事曆的做法）。 */
+[data-story-theme="night"],
+html[data-float-theme="dark"][data-float-dark] [data-story-theme="paper"] {
   --c-story-bg-top: #13141a;
   --c-story-bg-mid: #181a22;
   --c-story-bg-bottom: #1e212b;

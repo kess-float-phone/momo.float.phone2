@@ -69,6 +69,16 @@
     text-overflow: ellipsis;
 }
 
+.mix-header-title .mix-header-desc {
+    display: block;
+    font-size: calc(11px*var(--app-text-scale,1));
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--mix-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .mix-header-title em {
     font-style: normal;
     color: var(--mix-gold);

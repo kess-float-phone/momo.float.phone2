@@ -10,6 +10,7 @@ import {
     resetBuiltinPreset,
     UNSUPPORTED_IMPORT_FORMAT,
 } from "@/lib/settings-storage";
+import { applyRecallPlacement } from "@/lib/builtin-preset";
 import type { GenerationParameterKey, PresetConfig, Prompt, PromptOrderEntry } from "@/lib/settings-types";
 import {
     GENERATION_PARAMETER_KEYS,
@@ -287,6 +288,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
     const [editingPromptId, setEditingPromptId] = useState<string | null>(null);
     const [confirmExportId, setConfirmExportId] = useState<string | null>(null);
     const [confirmResetId, setConfirmResetId] = useState<string | null>(null);
+    const [confirmRearrangeId, setConfirmRearrangeId] = useState<string | null>(null);
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [confirmDeleteEntry, setConfirmDeleteEntry] = useState<string | null>(null);
     const [isLoaded, setIsLoaded] = useState(false);
@@ -1180,7 +1182,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                         </>
                                     )}
                                 </div>
-                                <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-[var(--c-text-title)]">Preset Info</h2>
+                                <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-[var(--c-text-title)]">預設資訊</h2>
                                 <div className="ui-entry-card" style={{ cursor: "default" }}>
                                         <div className="flex flex-col gap-2">
                                             <div className="flex justify-between items-center">
@@ -1235,7 +1237,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div className="generation-parameter-control flex flex-col gap-1" data-disabled={enabledGenerationParameters.has("temperature") ? undefined : ""}>
                                                             <div className="flex justify-between">
-                                                                <label className="ui-slider-label">Temperature</label>
+                                                                <label className="ui-slider-label">溫度</label>
                                                                 <span className="ui-slider-value">{preset.temperature.toFixed(2)}</span>
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="2" step="any" value={preset.temperature} disabled={!enabledGenerationParameters.has("temperature")} onChange={(e) => updatePreset(preset.id, { temperature: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
@@ -1295,7 +1297,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
 
                                                         <div className="generation-parameter-control flex flex-col gap-1" data-disabled={enabledGenerationParameters.has("repetition_penalty") ? undefined : ""}>
                                                             <div className="flex justify-between">
-                                                                <label className="ui-slider-label">Repetition Penalty</label>
+                                                                <label className="ui-slider-label">重複懲罰</label>
                                                                 <span className="ui-slider-value">{preset.repetition_penalty.toFixed(2)}</span>
                                                             </div>
                                                             <input className="ui-slider" type="range" min="1" max="2" step="any" value={preset.repetition_penalty} disabled={!enabledGenerationParameters.has("repetition_penalty")} onChange={(e) => updatePreset(preset.id, { repetition_penalty: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
@@ -1307,7 +1309,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
 
                                                         <div className="generation-parameter-control flex flex-col gap-1" data-disabled={enabledGenerationParameters.has("frequency_penalty") ? undefined : ""}>
                                                             <div className="flex justify-between">
-                                                                <label className="ui-slider-label">Frequency Penalty</label>
+                                                                <label className="ui-slider-label">頻率懲罰</label>
                                                                 <span className="ui-slider-value">{preset.frequency_penalty.toFixed(2)}</span>
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="2" step="any" value={preset.frequency_penalty} disabled={!enabledGenerationParameters.has("frequency_penalty")} onChange={(e) => updatePreset(preset.id, { frequency_penalty: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
@@ -1319,7 +1321,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
 
                                                         <div className="generation-parameter-control flex flex-col gap-1" data-disabled={enabledGenerationParameters.has("presence_penalty") ? undefined : ""}>
                                                             <div className="flex justify-between">
-                                                                <label className="ui-slider-label">Presence Penalty</label>
+                                                                <label className="ui-slider-label">話題重複懲罰</label>
                                                                 <span className="ui-slider-value">{preset.presence_penalty.toFixed(2)}</span>
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="2" step="any" value={preset.presence_penalty} disabled={!enabledGenerationParameters.has("presence_penalty")} onChange={(e) => updatePreset(preset.id, { presence_penalty: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
@@ -1331,7 +1333,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
 
                                                         <div className="generation-parameter-control flex flex-col gap-1 col-span-full" data-disabled={enabledGenerationParameters.has("max_tokens") ? undefined : ""}>
                                                             <div className="flex justify-between">
-                                                                <label className="ui-slider-label">Max Tokens</label>
+                                                                <label className="ui-slider-label">回覆長度上限</label>
                                                                 <span className="ui-slider-value">{preset.openai_max_tokens || "自動"}</span>
                                                             </div>
                                                             <input className="ui-slider" type="range" min="0" max="8192" step="128" value={preset.openai_max_tokens} disabled={!enabledGenerationParameters.has("max_tokens")} onChange={(e) => updatePreset(preset.id, { openai_max_tokens: parseInt(e.target.value) })} />
@@ -1427,11 +1429,32 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                         </div>
                                 </div>
 
+                                {/* 套用新排列：只搬行程與想起的記憶到聊天紀錄後 */}
+                                {(() => {
+                                    const arranged = applyRecallPlacement(preset.prompt_order ?? []);
+                                    if (!arranged) return null;
+                                    const done = arranged === preset.prompt_order;
+                                    return (
+                                        <div className="ui-entry-card preset-rearrange-card" style={{ cursor: "default" }}>
+                                            <p className="menu-desc ts-12">只把「日程」和「長期記憶」兩條移到「短期記憶」（聊天紀錄）後面，跟新版內建預設一樣；其他條目都不動。</p>
+                                            <button
+                                                type="button"
+                                                className="ui-btn ui-btn-outline w-full"
+                                                style={{ minHeight: 44 }}
+                                                disabled={done}
+                                                onClick={() => setConfirmRearrangeId(preset.id)}
+                                            >
+                                                {done ? <><Check size={15} strokeWidth={1.8} /><span>已是新排列</span></> : <span>套用新排列</span>}
+                                            </button>
+                                        </div>
+                                    );
+                                })()}
+
                                 {/* Prompts Section */}
                                 <div className="flex flex-col gap-4 mt-3">
                                     <div className="mx-2 mb-0 mt-2 flex items-center justify-between">
                                         <div className="flex items-center gap-2">
-                                            <h2 className="ts-20 font-bold leading-none text-[var(--c-text-title)]">Prompt Entries ({preset.prompts?.length || 0})</h2>
+                                            <h2 className="ts-20 font-bold leading-none text-[var(--c-text-title)]">提示詞條目（{preset.prompts?.length || 0}）</h2>
                                             <button
                                                 type="button"
                                                 onClick={() => setAppFilterOpen(true)}
@@ -1666,7 +1689,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                     <div className="ts-12 flex items-center gap-[6px] flex-wrap mt-[2px]">
                                                                         {prompt.marker && (
                                                                             <span className="ui-status-tag" data-variant="warning">
-                                                                                Marker
+                                                                                標記
                                                                             </span>
                                                                         )}
                                                                         {!prompt.marker && (
@@ -1679,7 +1702,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                         )}
                                                                         {/* System/User badge — shown for all entries */}
                                                                         <span className="ui-status-tag">
-                                                                            {prompt.role === "system" ? "系統 (System)" : prompt.role === "assistant" ? "助手 (Assistant)" : "使用者 (User)"}
+                                                                            {prompt.role === "system" ? "系統" : prompt.role === "assistant" ? "助手" : "使用者"}
                                                                         </span>
                                                                         {!prompt.marker && (
                                                                             /* Depth badge — only for non-marker entries */
@@ -1792,7 +1815,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             <div className="flex flex-col gap-3 p-[10px] rounded-lg bg-[var(--c-input)]">
                                                                 {prompt.marker && (
                                                                     <div className="menu-desc ts-11">
-                                                                        標記條目的位置由排序與「短期記憶」分界決定，Role 固定為 System——以下「注入方式 / Inject Depth / Role」對標記條目不生效
+                                                                        標記條目的位置由排序與「短期記憶」分界決定，角色固定為系統——以下「注入方式／插入深度／角色」對標記條目不生效
                                                                     </div>
                                                                 )}
                                                                 <div className="grid grid-cols-2 gap-3">
@@ -1810,7 +1833,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                         </select>
                                                                     </div>
                                                                     <div className={`flex flex-col gap-1 min-w-0${prompt.marker ? " opacity-40 pointer-events-none" : ""}`}>
-                                                                        <label className="menu-desc ts-11">Inject Depth</label>
+                                                                        <label className="menu-desc ts-11">插入深度</label>
                                                                         <input type="number" disabled={!!prompt.marker} value={prompt.injection_depth ?? 0} onChange={e => {
                                                                             updatePrompt(
                                                                                 preset,
@@ -1822,7 +1845,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                 </div>
                                                                 <div className="grid grid-cols-2 gap-3">
                                                                     <div className={`flex flex-col gap-[2px] min-w-0${prompt.marker ? " opacity-40 pointer-events-none" : ""}`}>
-                                                                        <label className="menu-desc ts-11 ml-[2px]">Role</label>
+                                                                        <label className="menu-desc ts-11 ml-[2px]">角色</label>
                                                                         <select
                                                                             disabled={!!prompt.marker}
                                                                             value={prompt.role}
@@ -1835,9 +1858,9 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                             }}
                                                                             className="ui-select ts-13 px-2 py-[6px] rounded-[6px]"
                                                                         >
-                                                                            <option value="system">System</option>
-                                                                            <option value="user">User</option>
-                                                                            <option value="assistant">Assistant</option>
+                                                                            <option value="system">系統</option>
+                                                                            <option value="user">使用者</option>
+                                                                            <option value="assistant">助手</option>
                                                                         </select>
                                                                     </div>
                                                                     <div className="flex flex-col gap-[2px] min-w-0">
@@ -1897,7 +1920,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                             current => ({ ...current, marker: e.target.checked }),
                                                                         );
                                                                     }} />
-                                                                    Marker
+                                                                    標記
                                                                 </label>
                                                                 <span className="menu-desc ts-11 whitespace-nowrap">
                                                                     實際標籤：{getPromptTagsInlineLabel(prompt)}
@@ -1946,6 +1969,24 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                             setConfirmExportId(null);
                         }}
                         onCancel={() => setConfirmExportId(null)}
+                    />
+                );
+            })()}
+
+            {confirmRearrangeId && (() => {
+                const targetPreset = presets.find(preset => preset.id === confirmRearrangeId);
+                const arranged = targetPreset ? applyRecallPlacement(targetPreset.prompt_order ?? []) : null;
+                if (!targetPreset || !arranged) return null;
+                return (
+                    <ConfirmDialog
+                        title="套用新排列？"
+                        message="只把「日程」和「長期記憶」兩條移到「短期記憶」後面，其他條目的位置、開關和內容都不變。"
+                        confirmLabel="套用"
+                        onConfirm={() => {
+                            updatePreset(targetPreset.id, { prompt_order: arranged });
+                            setConfirmRearrangeId(null);
+                        }}
+                        onCancel={() => setConfirmRearrangeId(null)}
                     />
                 );
             })()}
