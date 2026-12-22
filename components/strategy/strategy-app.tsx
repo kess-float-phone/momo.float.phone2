@@ -1,0 +1,330 @@
+// components/strategy/strategy-app.tsx — 攻略本：他反過來攻略你。首頁列進行中／已結束的局，開局選角色與玩法。
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
+import { PageShell } from "@/components/ui/page-shell";
+import { ConfirmDialog } from "@/components/ui/modal";
+import { loadCharacters } from "@/lib/character-storage";
+import { pickDefaultCharacterId } from "@/lib/recent-character";
+import {
+    STRATEGY_MODES, STRATEGY_UPDATED_EVENT, STRATEGY_WORLDS,
+    answerStrategyQuiz, answerStrategyScene, answeredRounds, deleteStrategyGame, draftStrategyQuiz,
+    finishStrategyGame, loadStrategyGames, quizHits, rerollStrategyScene, startStrategyGame,
+    type QuizOption, type StrategyGame, type StrategyMode,
+} from "@/lib/strategy-book";
+
+type CharLite = { id: string; name: string };
+type View = { kind: "home" } | { kind: "new" } | { kind: "game"; id: string };
+
+const ROUND_CHOICES = [5, 8, 12];
+const LETTERS = ["A", "B", "C"];
+const DEFAULT_QUIZ: QuizOption[] = [{ text: "", delta: 10 }, { text: "", delta: 0 }, { text: "", delta: -5 }];
+
+function modeLabel(game: StrategyGame): string {
+    const base = STRATEGY_MODES.find(m => m.id === game.mode)?.label ?? "";
+    return game.mode === "world" && game.world ? `${base}・${game.world}` : base;
+}
+
+function fmtDate(iso: string): string {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? "" : `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+function Meter({ value }: { value: number }) {
+    return (
+        <div className="strategy-meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label="心動值">
+            <span className="strategy-meter-label">心動</span>
+            <span className="strategy-meter-track"><span className="strategy-meter-fill" style={{ width: `${value}%` }} /></span>
+            <span className="strategy-meter-value">{value}</span>
+        </div>
+    );
+}
+
+function DeltaTag({ delta }: { delta?: number }) {
+    if (delta === undefined) return null;
+    return <span className="strategy-delta" data-sign={delta > 0 ? "up" : delta < 0 ? "down" : "flat"}>{delta > 0 ? `+${delta}` : delta}</span>;
+}
+
+export function StrategyApp({ onClose }: { onClose: () => void }) {
+    const [chars, setChars] = useState<CharLite[]>([]);
+    const [games, setGames] = useState<StrategyGame[]>([]);
+    const [view, setView] = useState<View>({ kind: "home" });
+    const [deleteTarget, setDeleteTarget] = useState<StrategyGame | null>(null);
+
+    useEffect(() => {
+        setChars(loadCharacters().map(c => ({ id: c.id, name: c.name })));
+        const refresh = () => setGames(loadStrategyGames());
+        refresh();
+        window.addEventListener(STRATEGY_UPDATED_EVENT, refresh);
+        return () => window.removeEventListener(STRATEGY_UPDATED_EVENT, refresh);
+    }, []);
+
+    const nameOf = (id: string) => chars.find(c => c.id === id)?.name ?? "已刪除的角色";
+    const current = view.kind === "game" ? games.find(g => g.id === view.id) : undefined;
+
+    if (view.kind === "new") {
+        return <NewGame chars={chars} onBack={() => setView({ kind: "home" })} onStarted={g => setView({ kind: "game", id: g.id })} />;
+    }
+    if (view.kind === "game" && current) {
+        return <GameView game={current} name={nameOf(current.characterId)} onBack={() => setView({ kind: "home" })} />;
+    }
+
+    const playing = games.filter(g => g.status === "playing");
+    const ended = games.filter(g => g.status === "ended");
+    const row = (g: StrategyGame) => (
+        <div key={g.id} className="menu-item strategy-game-row">
+            <button type="button" className="strategy-game-open" onClick={() => setView({ kind: "game", id: g.id })}>
+                <span className="menu-label-group">
+                    <span className="menu-label">{nameOf(g.characterId)}・{modeLabel(g)}</span>
+                    <span className="menu-desc">
+                        {g.status === "ended" ? (g.ending?.title || "已結束") : `第 ${Math.min(answeredRounds(g) + 1, g.totalRounds)}/${g.totalRounds} 回`}・心動 {g.affection}・{fmtDate(g.updatedAt)}
+                    </span>
+                </span>
+            </button>
+            <button type="button" className="strategy-icon-btn" aria-label="刪除這局" onClick={() => setDeleteTarget(g)}>
+                <Trash2 size={18} />
+            </button>
+        </div>
+    );
+
+    return (
+        <PageShell title="攻略本" onBack={onClose} className="strategy-app">
+            <div className="strategy-body">
+                <p className="strategy-intro">這次換他來攻略你。</p>
+                <button type="button" className="ui-btn ui-btn-primary strategy-new-btn" disabled={chars.length === 0} onClick={() => setView({ kind: "new" })}>
+                    開新的一局
+                </button>
+                {chars.length === 0 && <p className="strategy-empty">還沒有角色</p>}
+                {playing.length > 0 && (
+                    <section className="strategy-section">
+                        <p className="settings-menu-section-title">進行中</p>
+                        <div className="menu-group">{playing.map(row)}</div>
+                    </section>
+                )}
+                {ended.length > 0 && (
+                    <section className="strategy-section">
+                        <p className="settings-menu-section-title">回看</p>
+                        <div className="menu-group">{ended.map(row)}</div>
+                    </section>
+                )}
+            </div>
+            {deleteTarget && (
+                <ConfirmDialog
+                    title="要刪掉這局嗎？"
+                    message="刪掉就不能回看，無法復原。"
+                    variant="danger"
+                    confirmLabel="刪除"
+                    onConfirm={() => { deleteStrategyGame(deleteTarget.id); setDeleteTarget(null); }}
+                    onCancel={() => setDeleteTarget(null)}
+                />
+            )}
+        </PageShell>
+    );
+}
+
+function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () => void; onStarted: (g: StrategyGame) => void }) {
+    const [charId, setCharId] = useState(() => pickDefaultCharacterId(chars));
+    const [mode, setMode] = useState<StrategyMode>("novel");
+    const [world, setWorld] = useState(STRATEGY_WORLDS[0]);
+    const [rounds, setRounds] = useState(8);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+
+    const start = async () => {
+        if (busy || !charId) return;
+        setBusy(true);
+        setError("");
+        try {
+            onStarted(await startStrategyGame({ characterId: charId, mode, world, totalRounds: rounds }));
+        } catch (e) {
+            setError(e instanceof Error ? e.message : String(e));
+            setBusy(false);
+        }
+    };
+
+    return (
+        <PageShell title="開新的一局" onBack={onBack} className="strategy-app">
+            <div className="strategy-body">
+                <section className="strategy-section">
+                    <p className="settings-menu-section-title">誰來攻略你</p>
+                    <div className="strategy-chips" role="radiogroup" aria-label="角色">
+                        {chars.map(c => (
+                            <button key={c.id} type="button" role="radio" aria-checked={c.id === charId} className="strategy-chip" onClick={() => setCharId(c.id)}>{c.name}</button>
+                        ))}
+                    </div>
+                </section>
+                <section className="strategy-section">
+                    <p className="settings-menu-section-title">玩法</p>
+                    <div className="strategy-modes" role="radiogroup" aria-label="玩法">
+                        {STRATEGY_MODES.map(m => (
+                            <button key={m.id} type="button" role="radio" aria-checked={m.id === mode} className="strategy-mode" onClick={() => setMode(m.id)}>
+                                <span className="strategy-mode-label">{m.label}</span>
+                                <span className="strategy-mode-desc">{m.desc}</span>
+                            </button>
+                        ))}
+                    </div>
+                </section>
+                {mode === "world" && (
+                    <section className="strategy-section">
+                        <p className="settings-menu-section-title">世界觀</p>
+                        <div className="strategy-chips" role="radiogroup" aria-label="世界觀">
+                            {STRATEGY_WORLDS.map(w => (
+                                <button key={w} type="button" role="radio" aria-checked={w === world} className="strategy-chip" onClick={() => setWorld(w)}>{w}</button>
+                            ))}
+                        </div>
+                        <input className="strategy-input" value={STRATEGY_WORLDS.includes(world) ? "" : world} placeholder="或自己寫，例如：海邊小鎮的咖啡店" onChange={e => setWorld(e.target.value || STRATEGY_WORLDS[0])} />
+                    </section>
+                )}
+                <section className="strategy-section">
+                    <p className="settings-menu-section-title">{mode === "quiz" ? "幾題" : "幾回合"}</p>
+                    <div className="strategy-chips" role="radiogroup" aria-label="回合數">
+                        {ROUND_CHOICES.map(n => (
+                            <button key={n} type="button" role="radio" aria-checked={n === rounds} className="strategy-chip" onClick={() => setRounds(n)}>{n}</button>
+                        ))}
+                    </div>
+                </section>
+                {error && <p className="strategy-error" role="alert">{error}</p>}
+                <button type="button" className="ui-btn ui-btn-primary strategy-new-btn" disabled={busy || !charId} onClick={start}>
+                    {busy ? "他在想怎麼開場…" : "開始"}
+                </button>
+            </div>
+        </PageShell>
+    );
+}
+
+function GameView({ game, name, onBack }: { game: StrategyGame; name: string; onBack: () => void }) {
+    const [busy, setBusy] = useState("");
+    const [error, setError] = useState("");
+    const [draft, setDraft] = useState("");
+    const [quizQ, setQuizQ] = useState("");
+    const [quizOpts, setQuizOpts] = useState<QuizOption[]>(DEFAULT_QUIZ);
+    const [guess, setGuess] = useState<number | undefined>(undefined);
+    const endRef = useRef<HTMLDivElement>(null);
+    const ended = game.status === "ended";
+    const cur = game.rounds[game.rounds.length - 1];
+    const awaitingChoice = game.mode !== "quiz" && !ended && cur && cur.choice === undefined;
+
+    useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [game.rounds.length, ended]);
+
+    const run = async (label: string, fn: () => Promise<unknown>, after?: () => void) => {
+        if (busy) return;
+        setBusy(label);
+        setError("");
+        try {
+            await fn();
+            after?.();
+        } catch (e) {
+            setError(e instanceof Error ? e.message : String(e));
+        } finally {
+            setBusy("");
+        }
+    };
+
+    const progress = useMemo(() => Math.min(answeredRounds(game) + (ended ? 0 : 1), game.totalRounds), [game, ended]);
+
+    return (
+        <PageShell title={`${name}・${modeLabel(game)}`} onBack={onBack} className="strategy-app">
+            <div className="strategy-play-head">
+                <Meter value={game.affection} />
+                <span className="strategy-round">{ended ? "已結束" : `${progress}/${game.totalRounds}`}</span>
+            </div>
+            <div className="strategy-body strategy-play">
+                {game.rounds.map((r, i) => (
+                    <div key={i} className="strategy-round-card">
+                        {game.mode === "quiz" ? (
+                            <>
+                                <p className="strategy-question">{r.question}</p>
+                                <ol className="strategy-quiz-list">
+                                    {r.quizOptions?.map((o, k) => (
+                                        <li key={k} className="strategy-quiz-item" data-picked={k === r.picked || undefined} data-guessed={k === r.guess || undefined}>
+                                            <span className="strategy-quiz-letter">{LETTERS[k]}</span>
+                                            <span className="strategy-quiz-text">{o.text}</span>
+                                            {k === r.picked && <DeltaTag delta={o.delta} />}
+                                        </li>
+                                    ))}
+                                </ol>
+                                {r.reason && <p className="strategy-reason">{name}：{r.reason}</p>}
+                                {r.guess !== undefined && <p className="strategy-guess">{r.guess === r.picked ? "你猜中了" : `你猜 ${LETTERS[r.guess]}，沒猜中`}</p>}
+                            </>
+                        ) : (
+                            <>
+                                <p className="strategy-scene">{r.scene}</p>
+                                {r.choice !== undefined && (
+                                    <div className="strategy-choice-row">
+                                        <p className="strategy-choice">{r.choice}</p>
+                                        <DeltaTag delta={r.delta} />
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </div>
+                ))}
+
+                {awaitingChoice && (
+                    <div className="strategy-composer">
+                        {(cur.options ?? []).map((o, k) => (
+                            <button key={k} type="button" className="strategy-option" disabled={!!busy} onClick={() => run("answer", () => answerStrategyScene(game, o))}>
+                                {o}
+                            </button>
+                        ))}
+                        <div className="strategy-free">
+                            <textarea className="strategy-input strategy-textarea" rows={2} value={draft} placeholder="或自己寫你的反應" onChange={e => setDraft(e.target.value)} />
+                            <button type="button" className="ui-btn ui-btn-primary" disabled={!!busy || !draft.trim()} onClick={() => run("answer", () => answerStrategyScene(game, draft), () => setDraft(""))}>送出</button>
+                        </div>
+                        <div className="strategy-actions">
+                            <button type="button" className="ui-btn ui-btn-ghost" disabled={!!busy} onClick={() => run("reroll", () => rerollStrategyScene(game))}>重寫這段</button>
+                            <button type="button" className="ui-btn ui-btn-ghost" disabled={!!busy || answeredRounds(game) === 0} onClick={() => run("finish", () => finishStrategyGame(game))}>提前結束</button>
+                        </div>
+                    </div>
+                )}
+
+                {game.mode === "quiz" && !ended && (
+                    <div className="strategy-composer">
+                        <textarea className="strategy-input strategy-textarea" rows={2} value={quizQ} placeholder="出一個情境，例如：你生日那天他要加班" onChange={e => setQuizQ(e.target.value)} />
+                        {quizOpts.map((o, k) => (
+                            <div key={k} className="strategy-quiz-edit">
+                                <span className="strategy-quiz-letter">{LETTERS[k]}</span>
+                                <input className="strategy-input" value={o.text} placeholder={`選項 ${LETTERS[k]}`} onChange={e => setQuizOpts(prev => prev.map((p, i) => i === k ? { ...p, text: e.target.value } : p))} />
+                                <select className="strategy-input strategy-delta-select" aria-label={`選 ${LETTERS[k]} 的心動變化`} value={o.delta} onChange={e => setQuizOpts(prev => prev.map((p, i) => i === k ? { ...p, delta: Number(e.target.value) } : p))}>
+                                    {[20, 15, 10, 5, 0, -5, -10, -15, -20].map(n => <option key={n} value={n}>{n > 0 ? `+${n}` : n}</option>)}
+                                </select>
+                            </div>
+                        ))}
+                        <p className="strategy-hint">猜他會選哪個</p>
+                        <div className="strategy-chips" role="radiogroup" aria-label="猜他選哪個">
+                            {LETTERS.map((l, k) => (
+                                <button key={l} type="button" role="radio" aria-checked={guess === k} className="strategy-chip" onClick={() => setGuess(k)}>{l}</button>
+                            ))}
+                            <button type="button" role="radio" aria-checked={guess === undefined} className="strategy-chip" onClick={() => setGuess(undefined)}>不猜</button>
+                        </div>
+                        <div className="strategy-actions">
+                            <button type="button" className="ui-btn ui-btn-ghost" disabled={!!busy} onClick={() => run("draft", async () => {
+                                const d = await draftStrategyQuiz(game.characterId);
+                                setQuizQ(d.question);
+                                setQuizOpts(prev => prev.map((p, i) => ({ ...p, text: d.options[i] ?? p.text })));
+                            })}>幫我出題</button>
+                            <button type="button" className="ui-btn ui-btn-ghost" disabled={!!busy || answeredRounds(game) === 0} onClick={() => run("finish", () => finishStrategyGame(game))}>提前結束</button>
+                            <button type="button" className="ui-btn ui-btn-primary" disabled={!!busy || !quizQ.trim() || quizOpts.some(o => !o.text.trim())} onClick={() => run("quiz", () => answerStrategyQuiz(game, { question: quizQ, options: quizOpts, guess }), () => { setQuizQ(""); setQuizOpts(DEFAULT_QUIZ); setGuess(undefined); })}>
+                                讓他選
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {busy && <p className="strategy-busy" role="status">{busy === "draft" ? "他在出題…" : busy === "finish" ? "他在寫結局…" : busy === "quiz" ? "他在想…" : "他在想怎麼出招…"}</p>}
+                {error && <p className="strategy-error" role="alert">{error}</p>}
+
+                {ended && game.ending && (
+                    <div className="strategy-ending">
+                        <p className="strategy-ending-kicker">結局{game.mode === "quiz" ? `・猜中 ${quizHits(game)}/${game.rounds.length}` : ""}</p>
+                        <h3 className="strategy-ending-title">{game.ending.title}</h3>
+                        <p className="strategy-ending-text">{game.ending.text}</p>
+                        {game.ending.comment && <p className="strategy-ending-comment">{name}：{game.ending.comment}</p>}
+                    </div>
+                )}
+                <div ref={endRef} />
+            </div>
+        </PageShell>
+    );
+}

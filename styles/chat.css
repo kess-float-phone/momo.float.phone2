@@ -2136,6 +2136,8 @@
      蓋掉這裡的 transparent；把 iframe 自身的 color-scheme 鎖為 light，
      畫布回到透明，缺口與圓角處顯示氣泡／背景色。見 DIFF-REPORT。 */
   color-scheme: light;
+  /* 卡片 iframe 是 sandbox=""，裡面不能互動；不讓它吃掉點擊，點卡片才會打開對應 App */
+  pointer-events: none;
 }
 
 .chat-plus-custom-app-icon {

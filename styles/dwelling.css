@@ -1051,3 +1051,127 @@
   border-color: rgba(180, 90, 95, 0.55);
   background: rgba(180, 90, 95, 0.08);
 }
+
+/* ── 夢境劇場（dream-*）：只用主題變數 ── */
+.dream-theatre {
+  position: absolute; inset: 0; z-index: 60;
+  display: flex; flex-direction: column;
+  background: var(--c-page-body-bg);
+  color: var(--c-text);
+  overflow: hidden;
+}
+.dream-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: var(--page-header-safe-top, 48px) 12px 4px;
+  flex-shrink: 0;
+}
+.dream-back-btn {
+  width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+  background: transparent; border: 0; color: var(--c-icon); cursor: pointer;
+}
+.dream-title { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 2px; color: var(--c-text-title); }
+.dream-body { flex: 1; overflow-y: auto; padding: 8px 20px 32px; display: flex; flex-direction: column; gap: 12px; }
+.dream-intro { margin: 0; font-size: 13px; color: var(--c-text); opacity: 0.7; }
+.dream-btn {
+  min-height: 44px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--c-card); color: var(--c-text-title);
+  border: 1px solid var(--c-input-border); border-radius: var(--ui-radius, 12px);
+  font-size: 14px; cursor: pointer;
+}
+.dream-btn:disabled { opacity: 0.5; cursor: default; }
+.dream-btn-primary { background: var(--c-icon-active); color: var(--c-page-body-bg); border-color: transparent; }
+.dream-btn-danger { color: var(--c-danger); border-color: var(--c-danger); }
+.dream-generate-btn { align-self: stretch; }
+.dream-loading { display: flex; align-items: center; gap: 8px; font-size: 13px; opacity: 0.75; }
+.dream-loading-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--c-icon-active);
+  animation: dream-pulse 1.4s ease-in-out infinite;
+}
+.dream-error {
+  padding: 10px 12px; font-size: 13px; color: var(--c-danger);
+  border: 1px solid var(--c-danger); border-radius: var(--ui-radius, 12px);
+}
+.dream-list-title { margin: 12px 0 0; font-size: 13px; font-weight: 600; color: var(--c-text-title); letter-spacing: 1px; }
+.dream-empty { font-size: 13px; opacity: 0.6; padding: 12px 0; }
+.dream-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dream-item {
+  display: flex; align-items: stretch;
+  background: var(--c-card); border: 1px solid var(--c-input-border); border-radius: var(--ui-radius-card, 14px);
+  overflow: hidden;
+}
+.dream-item-play {
+  flex: 1; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 14px;
+  background: transparent; border: 0; color: var(--c-icon); cursor: pointer; text-align: left;
+}
+.dream-item-main { display: flex; flex-direction: column; gap: 2px; }
+.dream-item-label { font-size: 15px; color: var(--c-text-title); }
+.dream-item-meta { font-size: 12px; color: var(--c-text); opacity: 0.6; }
+.dream-item-delete {
+  width: 48px; min-height: 52px; display: flex; align-items: center; justify-content: center;
+  background: transparent; border: 0; color: var(--c-danger); cursor: pointer;
+}
+
+/* 舞台 */
+.dream-stage {
+  position: absolute; inset: 0; z-index: 90;
+  display: flex; align-items: center; justify-content: center; padding: 48px 28px;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--c-page-body-bg) 88%, var(--c-text-title)) 0%, var(--c-page-body-bg) 75%);
+  color: var(--c-text-title);
+  cursor: pointer; user-select: none;
+}
+.dream-skip-btn {
+  position: absolute; top: calc(var(--page-header-safe-top, 48px) - 4px); right: 14px;
+  min-height: 44px; min-width: 56px; padding: 0 14px;
+  background: transparent; color: var(--c-text); border: 1px solid var(--c-input-border); border-radius: var(--ui-radius, 12px);
+  font-size: 13px; cursor: pointer; opacity: 0.8;
+}
+.dream-fragment {
+  max-width: 88%; text-align: center; opacity: 0;
+  animation: dream-fade var(--dream-dur, 3000ms) ease-in-out forwards;
+}
+.dream-poem-line { margin: 0 0 14px; font-size: 20px; line-height: 1.7; letter-spacing: 4px; }
+.dream-fragment-text { margin: 0; font-size: 18px; line-height: 1.9; letter-spacing: 2px; }
+.dream-fragment[data-type="subtitle"] .dream-fragment-text { font-size: 17px; letter-spacing: 3px; }
+.dream-fragment[data-type="memory"] .dream-fragment-text { filter: blur(0.6px); opacity: 0.85; font-style: italic; }
+.dream-speaker { display: block; margin-bottom: 8px; font-size: 12px; letter-spacing: 3px; opacity: 0.6; }
+.dream-wake-card {
+  width: min(86%, 320px); padding: 28px 22px 20px; text-align: center; cursor: default;
+  background: var(--c-card); border: 1px solid var(--c-input-border); border-radius: var(--ui-radius-card, 14px);
+  -webkit-backdrop-filter: blur(var(--ui-blur, 12px)); backdrop-filter: blur(var(--ui-blur, 12px));
+  animation: dream-fade-in 1.6s ease-out both;
+}
+.dream-wake-hint { font-size: 12px; letter-spacing: 3px; opacity: 0.6; color: var(--c-text); }
+.dream-wake-label { margin: 10px 0 8px; font-size: 26px; letter-spacing: 4px; color: var(--c-text-title); }
+.dream-wake-line { font-size: 14px; line-height: 1.8; color: var(--c-text); }
+.dream-wake-actions { display: flex; gap: 10px; margin-top: 22px; }
+.dream-wake-actions .dream-btn { flex: 1; padding: 0 8px; }
+
+/* 刪除確認 */
+.dream-confirm-overlay { position: absolute; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; }
+.dream-confirm-shade { position: absolute; inset: 0; background: color-mix(in srgb, var(--c-page-body-bg) 60%, transparent); }
+.dream-confirm-card {
+  position: relative; width: min(80%, 300px); padding: 22px 20px 18px; text-align: center;
+  background: var(--c-panel); border: 1px solid var(--c-input-border); border-radius: var(--ui-radius-card, 14px);
+  -webkit-backdrop-filter: blur(var(--ui-blur, 12px)); backdrop-filter: blur(var(--ui-blur, 12px));
+}
+.dream-confirm-title { font-size: 15px; font-weight: 600; color: var(--c-text-title); }
+.dream-confirm-msg { margin-top: 8px; font-size: 13px; line-height: 1.7; color: var(--c-text); }
+.dream-confirm-actions { display: flex; gap: 10px; margin-top: 18px; }
+.dream-confirm-actions .dream-btn { flex: 1; padding: 0 8px; }
+
+/* 棲所裡的入口 */
+.dream-entry-btn {
+  align-self: center; min-height: 44px; margin: 4px 0; padding: 0 22px;
+  display: inline-flex; align-items: center; gap: 8px;
+  background: transparent; border: 1px solid var(--c-input-border); color: var(--c-text-title);
+  font-family: var(--dw-serif); font-size: calc(13px*var(--app-text-scale,1)); letter-spacing: 4px; cursor: pointer;
+}
+
+@keyframes dream-fade { 0% { opacity: 0; } 22% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dream-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dream-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .dream-fragment { animation: none; opacity: 1; }
+  .dream-wake-card { animation: none; }
+  .dream-loading-dot { animation: none; }
+}

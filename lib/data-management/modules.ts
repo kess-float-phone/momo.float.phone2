@@ -222,7 +222,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
       {
         type: "kv",
         label: "記憶配置與計數",
-        keys: ["ai_phone_memory_config_v1", "ai_phone_memory_config_v1_pre_v2", "float_memory_recall_stats_v1", "float_memory_digest_backup_v1", "float_memory_links_v1", "float_memory_style_v1", "float_listen_together_v1"],
+        keys: ["ai_phone_memory_config_v1", "ai_phone_memory_config_v1_pre_v2", "float_memory_recall_stats_v1", "float_memory_digest_backup_v1", "float_memory_links_v1", "float_memory_style_v1", "float_listen_together_v1", "float_dreams_v1"],
         prefixes: [
           "ai_phone_mem_evt_count_",
           "ai_phone_mem_last_sum_",
@@ -286,6 +286,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
         label: "內容應用配置與快取",
         keys: [
           "ai_phone_calendar_plans_v1",
+          "float_strategy_games_v1",
           "ai_phone_calendar_config_v1",
           "ai_phone_diary_entries_v1",
           "ai_phone_diary_entry_timer_settings_v1",
