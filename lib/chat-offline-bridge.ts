@@ -7,7 +7,7 @@ import { loadChatSessions, type ChatMessage } from "./chat-storage";
 import { kvGet } from "./kv-db";
 import { loadChatOfflineTurns, type ChatOfflineTurn } from "./chat-offline-storage";
 import { loadRecentStorySceneForBridge } from "./story-storage";
-import { buildOfflineRelationLines, getMeetMode } from "./real-world/relationship";
+import { buildOfflineRelationLines, buildRelationshipLine, getMeetMode } from "./real-world/relationship";
 import { GROUP_OFFLINE_WORLD_SETTING_LINE, OFFLINE_WORLD_SETTING_LINE } from "./world-setting-priority";
 
 // ── Part 2：線下寫作規則 ──────────────────────────────────────────────
@@ -350,6 +350,9 @@ export const STORY_XML_FIELDS_RULE = "- 回覆必須輸出兩個 XML 欄位：<c
 export const STORY_TAIL_PLACEMENT_RULE =
   "- 劇情設定要求的 <story_status>（狀態列）或 <story_theater>（小劇場）寫在 </content> 之後、<summary> 之前，不要放進 <content> 裡；沒要求就不寫";
 
+/** 劇情路徑的標記：一起寫的故事、不是真的發生；故事裡可以見面 */
+export const STORY_NOT_REAL_LINE = "這是你們一起寫的故事，不是真的發生過的事；故事裡的見面與相處照劇情寫。";
+
 export function adaptStoryFormatRules(identifier: string, content: string, characterId?: string): string {
   if (identifier !== "story_output_format" || !content) return content;
   let next = content;
@@ -362,7 +365,9 @@ export function adaptStoryFormatRules(identifier: string, content: string, chara
   }
   if (characterId) {
     try {
-      const extra = buildOfflineRelationLines(characterId, "{{user}}");
+      // 劇情是一起寫的故事：只寫關係，不帶「能不能見面」（以前寫「不能實際見面…場景要符合這點」，跟見面劇情互相拉扯）
+      const rel = buildRelationshipLine(characterId, "{{user}}");
+      const extra = [rel, STORY_NOT_REAL_LINE].filter(Boolean);
       if (extra.length) {
         const close = "</story_output_format>";
         const at = next.lastIndexOf(close);
