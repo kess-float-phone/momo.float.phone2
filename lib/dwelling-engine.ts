@@ -59,13 +59,13 @@ async function buildDwellingMessages(
 
     const userIdentity = resolveUserIdentity(characterId, "dwelling");
     const memConfig = loadMemoryConfig();
-    const { recentBlocks, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(characterId, "dwelling", {
+    const { recentBlocks, wbActivationContext, unifiedRecentItems, recallEvents } = prepareShortTermContext(characterId, "dwelling", {
         userName: userIdentity?.name ?? "使用者",
         history: [],
     });
 
     const [memories, coreMemories] = await Promise.all([
-        retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig).catch(() => null),
+        retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, { events: recallEvents }).catch(() => null),
         retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
     ]);
 

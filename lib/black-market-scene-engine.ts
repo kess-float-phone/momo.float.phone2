@@ -133,7 +133,7 @@ async function buildScenePromptMessages(session: BlackMarketSceneSession, templa
     history,
   });
   const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(session.characterId, wbActivationContext, memConfig).catch(() => null),
+    retrieveMemoriesForPrompt(session.characterId, wbActivationContext, memConfig, history.length ? { history } : undefined).catch(() => null),
     retrieveCoreMemoriesForPrompt(session.characterId, memConfig).catch(() => null),
   ]);
 

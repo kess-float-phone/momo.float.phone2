@@ -254,9 +254,15 @@ export async function loadDreamContext(characterId: string, extraScan = "") {
   const name = character.name?.trim() || "角色";
 
   const session = createOrGetSession(character.id);
-  const recent = loadChatMessages(session.id)
+  const recentMessages = loadChatMessages(session.id)
     .filter(m => (m.role === "user" || m.role === "assistant") && !m.isRetracted)
-    .slice(-20)
+    .slice(-20);
+  // 記憶照私聊逐則查（跟聊天同一套：點名、日期、接續）；寫一場夢時她正在寫的內容當最後一則
+  const recallHistory = [
+    ...recentMessages.map(m => ({ role: m.role, content: (getChatMessagePreview(m) || m.content || "").slice(0, 400) })),
+    ...(extraScan.trim() ? [{ role: "user", content: extraScan.trim().slice(-600) }] : []),
+  ];
+  const recent = recentMessages
     .map(m => `${m.role === "user" ? userName : name}：${(getChatMessagePreview(m) || m.content || "").slice(0, 200)}`)
     .filter(l => l.trim().length > 0)
     .join("\n");
@@ -267,7 +273,8 @@ export async function loadDreamContext(characterId: string, extraScan = "") {
   try {
     const [core, longTerm] = await Promise.all([
       retrieveCoreMemoriesForPrompt(character.id, memoryConfig),
-      retrieveMemoriesForPrompt(character.id, recent.slice(-300) || "夢", memoryConfig),
+      retrieveMemoriesForPrompt(character.id, recent.slice(-300) || extraScan.slice(-300) || "夢", memoryConfig,
+        recallHistory.length ? { history: recallHistory, participantNames: [name, userName] } : undefined),
     ]);
     coreText = formatCoreMemories(core);
     longTermText = formatLongTermMemories(longTerm);

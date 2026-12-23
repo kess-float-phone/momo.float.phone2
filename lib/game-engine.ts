@@ -94,7 +94,9 @@ export async function buildGameRolePackage(input: {
     || configs.character.name;
 
   const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(input.characterId, activationContext, memConfig).catch(() => null),
+    retrieveMemoriesForPrompt(input.characterId, activationContext, memConfig,
+      // 呼叫端給了自己的查詢文字就照那段查；否則跟其他 App 一樣照最近幾件事逐件查
+      !input.activationContext?.trim() && shortTerm?.recallEvents.length ? { events: shortTerm.recallEvents } : undefined).catch(() => null),
     retrieveCoreMemoriesForPrompt(input.characterId, memConfig).catch(() => null),
   ]);
 

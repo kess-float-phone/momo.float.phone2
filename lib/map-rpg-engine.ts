@@ -1040,7 +1040,7 @@ async function buildCompanionDeclarePromptPayload(
 
   const memConfig = loadMemoryConfig();
   const [memResults, coreResults] = await Promise.all([
-    retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig).catch(() => null),
+    retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, history.length ? { history } : undefined).catch(() => null),
     retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
   ]);
   const longTermMemories = memResults ? formatLongTermMemories(memResults) : "";

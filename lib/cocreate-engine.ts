@@ -498,7 +498,7 @@ export async function generateCoCreateReply(
   ].filter(Boolean).join("\n");
 
   const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(runtime.character.id, cocreateActivationContext, memConfig).catch(() => null),
+    retrieveMemoriesForPrompt(runtime.character.id, cocreateActivationContext, memConfig, history.length ? { events: history.slice(-6).map(message => message.content) } : undefined).catch(() => null),
     retrieveCoreMemoriesForPrompt(runtime.character.id, memConfig).catch(() => null),
   ]);
 
@@ -799,7 +799,7 @@ export async function previewCoCreatePromptPayload(
     history.map((message) => message.content).join("\n"),
   ].filter(Boolean).join("\n");
   const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(runtime.character.id, cocreateActivationContext, memConfig).catch(() => null),
+    retrieveMemoriesForPrompt(runtime.character.id, cocreateActivationContext, memConfig, history.length ? { events: history.slice(-6).map(message => message.content) } : undefined).catch(() => null),
     retrieveCoreMemoriesForPrompt(runtime.character.id, memConfig).catch(() => null),
   ]);
   const llmMessages = assemblePromptPayload({
