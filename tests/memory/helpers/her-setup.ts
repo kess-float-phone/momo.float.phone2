@@ -137,7 +137,8 @@ export async function setupHer(now: number) {
     for (const entry of herMemories(now)) await saveMemoryEntry(entry);
 
     const priv = { id: "s_xia", contactId: XIA, isGroup: false, unreadCount: 0, isPinned: false, updatedAt: "" };
-    const group = { id: "g1", contactId: "", isGroup: true, groupName: "艦隊群", participantIds: [XIA, "c_0", "c_1"], unreadCount: 0, isPinned: false, updatedAt: "" };
+    // 群組要有 contactId（App 建群時是 group_<時間>），空的會在存檔時被丟掉
+    const group = { id: "g1", contactId: "group_g1", isGroup: true, groupName: "艦隊群", participantIds: [XIA, "c_0", "c_1"], unreadCount: 0, isPinned: false, updatedAt: "" };
     saveChatSessions([priv as never, group as never]);
     return { priv, group };
 }

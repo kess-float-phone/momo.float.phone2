@@ -91,11 +91,13 @@ import { parseOfflineResponse, extractThinkingTag, type ParsedOfflineResponse } 
 import { buildProviderRequest, nativeToolProtocolForConfig, toLlmRequestMessages, type LlmRequestMessage, type LlmToolCall } from "./llm-provider-adapter";
 import type { DebugPromptSnapshot } from "./debug-store";
 import { throwIfAborted } from "./abort-utils";
-import { buildCharacterTimeContext, buildGroupTimeContext } from "./character-time";
+import { buildCharacterTimeContext, buildGroupTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { buildGroupNowBlock, loadGroupNowMembers } from "./group-now";
+import { loadRealWorldSettings } from "./real-world/types";
 import { buildAiSelfGroupBlock, buildRealWorldGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
 import { buildRelationshipGroupBlock } from "./real-world/relationship";
 import { buildMemberPrivateSection } from "./group-private-gap";
-import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
+import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
 
 function stripGroupFinancialActionsForMetadataRepair(text: string): string {
     return stripStateAndInnerForPrompt(text)
@@ -126,8 +128,9 @@ export function annotateGroupHistory(
         if (msg.role === "user") {
             senderName = userName;
         } else {
-            // assistant message — use senderName or look up from senderCharacterId
-            senderName = msg.senderName || charMap.get(msg.senderCharacterId || "") || "未知";
+            // assistant message — 以角色現在的名字為準：改過名的角色，舊訊息存的還是舊名字，
+            // 模型照著舊名字發言會對不上成員而整段被丟掉；找不到角色（NPC 等）才用存的名字
+            senderName = charMap.get(msg.senderCharacterId || "") || msg.senderName || "未知";
         }
 
         // For rich-media messages, resolve content from mediaType/mediaData
@@ -490,9 +493,29 @@ async function buildGroupChatPromptMessages(
     const activeMemberSchedules = members
         .map(m => ({ name: m.character.name, schedule: m.currentSchedule?.trim() || "" }))
         .filter(item => item.schedule && item.schedule !== "無");
+    // 群聊的「此刻」：每位成員照作息現在在做什麼、距離群裡上一則隔多久（線上群聊、開時間感知才帶；
+    // 自定義 App 的純 appTags 生成不帶）。放在最後，緊貼生成。
+    let groupNowBlock = "";
+    if (!isOfflineMode && activeAppTags.includes("group_chat") && resolvePromptTimeAware(loadChatAppSettings().timeAware)) {
+        try {
+            const userTz = normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone();
+            groupNowBlock = buildGroupNowBlock({
+                now,
+                members: loadGroupNowMembers(
+                    members.map(m => ({ id: m.character.id, name: m.character.name, timeZone: normalizeTimeZone(m.character.timeZone), aiSelf: isAiSelfCharacter(m.character.id) })),
+                    userTz,
+                    now,
+                ),
+                history,
+            });
+        } catch { /* 此刻段失敗不影響回覆 */ }
+    }
+    // 日曆這個時段沒排、但「此刻」說誰在睡或在忙時，「當前日程：無」會和它打架：改成指過去
     const currentSchedule = activeMemberSchedules.length > 0
         ? activeMemberSchedules.map(item => `${item.name}：${item.schedule}`).join("；")
-        : "無";
+        : groupNowBlock.includes("：照作息在睡覺") || groupNowBlock.includes("：正在忙")
+            ? "日曆上這個時段沒有安排（各成員當下狀態看「此刻（群成員）」）"
+            : "無";
     const musicOnlineHint = isNeteaseConfigured() ? "- 你可以推薦任何歌曲，系統會線上搜尋並播放。不侷限於使用者本地音樂庫。\n" : "\n";
     const pluginPrompt = await runChatPluginTransform("prompt.system", {
         sessionId: session.id,
@@ -589,6 +612,7 @@ async function buildGroupChatPromptMessages(
             history.slice(-8).map(msg => msg.content ?? "").join("\n"),
         )),
     });
+    if (groupNowBlock) llmMessages.push({ role: "system", content: groupNowBlock });
     if (promptProfile?.output === "plain_text") {
         llmMessages.push({
             role: "system",
