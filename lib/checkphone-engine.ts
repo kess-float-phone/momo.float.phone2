@@ -85,6 +85,7 @@ import { buildCharacterTimeContext } from "./character-time";
 import { formatCharMoney, loadCharWallet } from "./char-wallet";
 import { loadXiaohongshuState } from "./xiaohongshu-storage";
 import { formatPromptTimestamp } from "./prompt-time";
+import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./real-world/relationship";
 
 function buildCheckPhoneBilingualInstruction(enabled: boolean, customPrompt?: string): string {
   const prompt = enabled ? normalizeCheckPhoneBilingualPrompt(customPrompt) : "";
@@ -1320,15 +1321,32 @@ function upgradeLegacyCheckPhoneText(messages: LLMMessage[]): LLMMessage[] {
   return messages;
 }
 
-function buildCheckPhoneTimeAnchor(timeZone?: string | null, lastRefreshAt?: string): string {
+/**
+ * 查手機是想像類 App，不帶完整的現實世界段；但他和使用者的關係、能不能見面是事實，
+ * 沒寫時曖昧的角色手機裡像交往多年、不能見面的角色相簿裡出現兩人出遊。只寫設定過的。
+ */
+export function buildCheckPhoneRelationLines(characterId: string, userName: string): string[] {
+  const out: string[] = [];
+  try {
+    const rel = buildRelationshipLine(characterId, userName).replace(/照這個關係互動。$/, "").trim();
+    if (rel) out.push(`${rel}手機裡和${userName}有關的內容照這個關係。`);
+    // 可以見面時 describeMeetMode 回空，不寫
+    const meet = describeMeetMode(getMeetMode(characterId));
+    if (meet) out.push(`你們能不能見面：${meet}。手機裡和${userName}有關的照片、行程、紀錄要符合這點。`);
+  } catch { /* 沒設定不擋生成 */ }
+  return out;
+}
+
+function buildCheckPhoneTimeAnchor(timeZone?: string | null, lastRefreshAt?: string, relationLines: string[] = []): string {
   const { timeContext } = buildCharacterTimeContext(timeZone);
   const last = lastRefreshAt ? formatPromptTimestamp(lastRefreshAt).replace(/^\(|\)$/g, "") : "";
-  return [
+  const anchor = [
     "[時間錨點]",
     timeContext,
     last ? `上次刷新這支手機：${last}。新內容以上次之後到現在發生的為主。` : "",
     "所有日期、時間與時間戳都以現在為準往前推，不要晚於現在；範例裡的日期只是格式示意，不要照抄。",
   ].filter(Boolean).join("\n");
+  return relationLines.length ? `${anchor}\n\n[你們的關係]\n${relationLines.join("\n")}` : anchor;
 }
 
 async function buildCheckPhoneAppMessages(
@@ -1389,7 +1407,7 @@ async function buildCheckPhoneAppMessages(
   // 時間錨點放在程式碼裡：自訂預設不會收到模板更新，這樣所有預設都拿得到今天的日期。
   messages.push({
     role: "system",
-    content: buildCheckPhoneTimeAnchor(character.timeZone, options?.lastRefreshAt),
+    content: buildCheckPhoneTimeAnchor(character.timeZone, options?.lastRefreshAt, buildCheckPhoneRelationLines(characterId, userIdentity?.name?.trim() || "使用者")),
   });
   const realAppContext = batchAppIds
     .map((targetId) => buildCheckPhoneRealAppContext(characterId, targetId))
