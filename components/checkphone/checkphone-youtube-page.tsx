@@ -501,7 +501,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
                 <small>Private</small>
               </div>
             </button>
-            <button type="button" className="cp-youtube-create-playlist">Create new playlist</button>
+            <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-youtube-create-playlist">Create new playlist</button>
           </section>
         ) : null}
 

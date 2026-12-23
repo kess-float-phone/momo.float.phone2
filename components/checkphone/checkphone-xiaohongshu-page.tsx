@@ -800,7 +800,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
             <div className="cp-xhs-video-author-row">
               <div className="cp-xhs-video-author-avatar">{note.authorName.slice(0, 1)}</div>
               <strong>{note.authorName}</strong>
-              <button type="button">關注</button>
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button">關注</button>
               <time>{makeXiaohongshuNoteTimeLabel(note).replace(/^釋出於\s*/, "")}</time>
             </div>
             <h3><CheckPhoneBilingualText text={note.title} tone="light" /></h3>
@@ -1040,8 +1040,8 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                         <div><strong>{formatCount(payload.profile.followerCount)}</strong><span>粉絲</span></div>
                         <div><strong>{formatCount(payload.profile.likedAndSavedCount)}</strong><span>獲贊與收藏</span></div>
                       </div>
-                      <button type="button" className="cp-xhs-profile-edit">編輯資料</button>
-                      <button type="button" className="cp-xhs-profile-settings" aria-label="個人頁設定"><Settings size={20} strokeWidth={2.2} /></button>
+                      <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-xhs-profile-edit">編輯資料</button>
+                      <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-xhs-profile-settings" aria-label="個人頁設定"><Settings size={20} strokeWidth={2.2} /></button>
                     </div>
                     <div className="cp-xhs-profile-tools">
                       <div><strong>創作靈感</strong><span>學創作找靈感</span></div>
@@ -1061,7 +1061,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                       <div>RED</div>
                       <strong>歡迎熱愛創作的你來投稿</strong>
                       <span>百億流量助力，快來參與吧</span>
-                      <button type="button">去投稿</button>
+                      <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button">去投稿</button>
                     </div>
                     <div className="cp-xhs-waterfall-grid">
                       <div className="cp-xhs-waterfall-column">
@@ -1085,11 +1085,11 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                 const active = selectedTab === tab.id;
                 if (tab.id === "publish") {
                   return (
-                    <button
+                    <button aria-hidden="true" tabIndex={-1} data-cp-deco=""
                       key={tab.id}
                       type="button"
                       className="cp-xhs-tab-publish"
-                      aria-label="釋出"
+                      aria-label="發布"
                     >
                       <div className="cp-xhs-tab-publish-inner">
                         <Plus size={20} strokeWidth={3} />
@@ -1129,14 +1129,14 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
               <button type="button" onClick={backAction} aria-label="返回">
                 <ChevronLeft size={26} strokeWidth={2.4} />
               </button>
-              <button type="button" aria-label="更多影片">
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="更多影片">
                 <span className="cp-xhs-video-stack-icon" aria-hidden="true" />
               </button>
               <div className="cp-xhs-video-topbar-spacer" />
-              <button type="button" aria-label="搜尋">
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="搜尋">
                 <Search size={22} strokeWidth={2.2} />
               </button>
-              <button type="button" aria-label="分享">
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="分享">
                 <Share size={22} strokeWidth={2.2} />
               </button>
             </header>
@@ -1146,11 +1146,11 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
 
             <footer className="cp-xhs-video-actions">
               <div className="cp-xhs-video-input">說點什麼...</div>
-              <button type="button" className={`cp-xhs-video-action ${activeNote.liked ? "is-active" : ""}`} aria-label="按讚">
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className={`cp-xhs-video-action ${activeNote.liked ? "is-active" : ""}`} aria-label="按讚">
                 <Heart size={24} strokeWidth={2.1} fill={activeNote.liked ? "currentColor" : "none"} />
                 <span>{formatCount(activeNoteEngagementCounts?.likeCount ?? activeNote.likeCount)}</span>
               </button>
-              <button type="button" className={`cp-xhs-video-action ${activeNote.saved ? "is-active" : ""}`} aria-label="儲存">
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className={`cp-xhs-video-action ${activeNote.saved ? "is-active" : ""}`} aria-label="儲存">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill={activeNote.saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>
                 <span>{formatCount(activeNoteEngagementCounts?.saveCount ?? activeNote.saveCount)}</span>
               </button>
@@ -1187,8 +1187,8 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                 <div className="cp-xhs-detail-avatar">{activeNote.authorName.slice(0, 1)}</div>
                 <span className="cp-xhs-detail-name">{activeNote.authorName}</span>
               </div>
-              <button className="cp-xhs-detail-follow">關注</button>
-              <button className="cp-xhs-detail-share">
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-xhs-detail-follow">關注</button>
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-xhs-detail-share">
                 <Share size={20} strokeWidth={2} />
               </button>
             </div>
@@ -1218,16 +1218,16 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                 說點什麼...
               </div>
               <div className="cp-xhs-action-icons">
-                <button className={`cp-xhs-action-btn ${activeNote.liked ? "is-liked" : ""}`}>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className={`cp-xhs-action-btn ${activeNote.liked ? "is-liked" : ""}`}>
                   <Heart size={22} strokeWidth={2} fill={activeNote.liked ? "currentColor" : "none"} />
                   <span>{formatCount(activeNoteEngagementCounts?.likeCount ?? activeNote.likeCount)}</span>
                 </button>
-                <button className={`cp-xhs-action-btn ${activeNote.saved ? "is-saved" : ""}`}>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className={`cp-xhs-action-btn ${activeNote.saved ? "is-saved" : ""}`}>
                   {/* 收藏圖示 (Star) */}
                   <svg width="22" height="22" viewBox="0 0 24 24" fill={activeNote.saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                   <span>{formatCount(activeNoteEngagementCounts?.saveCount ?? activeNote.saveCount)}</span>
                 </button>
-                <button className="cp-xhs-action-btn">
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-xhs-action-btn">
                   <MessageCircleMore size={22} strokeWidth={2} />
                   <span>{formatCount(activeNoteEngagementCounts?.commentCount ?? activeNote.commentCount)}</span>
                 </button>
@@ -1246,7 +1246,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                 <div className="cp-xhs-thread-avatar cp-xhs-thread-avatar--header">{activeThread.type === "group" ? "群" : activeThread.name.slice(0, 1)}</div>
                 <strong>{activeThread.name}</strong>
               </div>
-              <button type="button" className="cp-xhs-thread-nav-button" aria-label="更多">
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-xhs-thread-nav-button" aria-label="更多">
                 <MoreHorizontal size={27} strokeWidth={2.4} />
               </button>
             </header>
@@ -1255,7 +1255,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
               {activeThread.type === "direct" ? (
                 <div className="cp-xhs-thread-follow-card">
                   <span>對方已關注你，回關方便聯絡</span>
-                  <button type="button">回關</button>
+                  <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button">回關</button>
                   <i aria-hidden="true">×</i>
                 </div>
               ) : null}
@@ -1288,10 +1288,10 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                 {["hello", "謝謝寶", "嗯", "在幹嘛", "喜歡"].map((item) => <span key={item}>{item}</span>)}
               </div>
               <div className="cp-xhs-thread-inputbar">
-                <button type="button" aria-label="Voice"><Mic size={24} strokeWidth={2.4} /></button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="Voice"><Mic size={24} strokeWidth={2.4} /></button>
                 <div className="cp-xhs-thread-input-placeholder">發訊息...</div>
-                <button type="button" aria-label="Emoji"><Smile size={24} strokeWidth={2.4} /></button>
-                <button type="button" aria-label="更多"><CirclePlus size={25} strokeWidth={2.4} /></button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="Emoji"><Smile size={24} strokeWidth={2.4} /></button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="更多"><CirclePlus size={25} strokeWidth={2.4} /></button>
               </div>
             </div>
           </div>

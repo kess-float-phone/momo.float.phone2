@@ -1050,7 +1050,7 @@ export function CheckPhoneDouyinPage({
                   ) : null,
                 )}
               </div>
-              <button
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco=""
                 style={{
                   background: "#f5f5f5",
                   color: "#333",
@@ -1085,7 +1085,7 @@ export function CheckPhoneDouyinPage({
               }}
             >
               {DOUYIN_PROFILE_SHORTCUTS.map(({ label, icon: Icon }) => (
-                <button
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco=""
                   key={label}
                   type="button"
                   style={{
@@ -1311,7 +1311,7 @@ export function CheckPhoneDouyinPage({
             >
               <ChevronLeft size={28} strokeWidth={2} />
             </button>
-            <button
+            <button aria-hidden="true" tabIndex={-1} data-cp-deco=""
               type="button"
               style={{
                 background: "transparent",
@@ -1334,15 +1334,15 @@ export function CheckPhoneDouyinPage({
           >
             {isOwnWorkDetail ? (
               <>
-                <button type="button" className="cp-douyin-video-owner-action cp-douyin-video-owner-action--views">
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-douyin-video-owner-action cp-douyin-video-owner-action--views">
                   <span>{hasCount(ownerViewCount) ? `${formatCount(ownerViewCount)}人瀏覽` : "瀏覽"}</span>
                   <ChevronLeft className="cp-douyin-video-owner-action-icon" size={13} strokeWidth={2.6} />
                 </button>
-                <button type="button" className="cp-douyin-video-owner-action cp-douyin-video-owner-action--analysis">
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-douyin-video-owner-action cp-douyin-video-owner-action--analysis">
                   <span>影片分析</span>
                   <ChevronLeft className="cp-douyin-video-owner-action-icon" size={13} strokeWidth={2.6} />
                 </button>
-                <button type="button" className="cp-douyin-video-owner-action cp-douyin-video-owner-action--public">
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-douyin-video-owner-action cp-douyin-video-owner-action--public">
                   <span>公開</span>
                 </button>
               </>
@@ -1354,7 +1354,7 @@ export function CheckPhoneDouyinPage({
                 <AtSign size={20} strokeWidth={2.4} />
                 <Smile size={20} strokeWidth={2.4} />
               </button>
-              <button type="button" className="cp-douyin-video-share-daily">
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-douyin-video-share-daily">
                 轉發到日常
               </button>
               </>
@@ -1364,7 +1364,7 @@ export function CheckPhoneDouyinPage({
           {commentsOpen && (
             <div className="cp-douyin-comment-sheet" role="dialog" aria-modal="true" aria-label="評論">
               <div className="cp-douyin-comment-sheet-actions">
-                <button type="button" aria-label="全屏評論">
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="全屏評論">
                   <Maximize2 size={18} strokeWidth={2.2} />
                 </button>
                 <button type="button" aria-label="關閉評論" onClick={() => setCommentsOpen(false)}>
@@ -1396,10 +1396,10 @@ export function CheckPhoneDouyinPage({
                         <p><CheckPhoneBilingualText text={comment.text} tone="douyin" variant="inline" /></p>
                         <div>
                           <span>{formatVideoTime(comment.createdAt)}</span>
-                          <button type="button">回覆</button>
+                          <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button">回覆</button>
                         </div>
                       </div>
-                      <button type="button" className="cp-douyin-sheet-like" aria-label="喜歡評論">
+                      <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-douyin-sheet-like" aria-label="喜歡評論">
                         <Heart size={22} strokeWidth={2.1} />
                         {index % 3 === 0 ? <span>{index + 2}</span> : null}
                       </button>
@@ -1411,7 +1411,7 @@ export function CheckPhoneDouyinPage({
                 )}
               </div>
               <div className="cp-douyin-sheet-inputbar">
-                <button type="button">
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button">
                   <span>期待你的評論</span>
                   <ImageIcon size={19} strokeWidth={2.4} />
                   <AtSign size={20} strokeWidth={2.4} />

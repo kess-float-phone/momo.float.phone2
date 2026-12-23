@@ -271,8 +271,8 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
                 <p><CheckPhoneBilingualText text={payload.profile.bio} tone="instagram" /></p>
               </div>
               <div className="cp-instagram-profile-actions">
-                <button type="button">Edit profile</button>
-                <button type="button">Share profile</button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button">Edit profile</button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button">Share profile</button>
               </div>
               <div className="cp-instagram-highlight-strip" aria-label="Story highlights">
                 {highlights.slice(0, 5).map((highlight) => (
@@ -319,10 +319,10 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
                   {post.imageDescription ? <span className="cp-instagram-post-description">{post.imageDescription}</span> : null}
                 </div>
                 <div className="cp-instagram-post-actions">
-                  <button type="button" aria-label="按讚"><Heart size={23} strokeWidth={2.25} /><span>{formatCount(post.likeCount)}</span></button>
+                  <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="按讚"><Heart size={23} strokeWidth={2.25} /><span>{formatCount(post.likeCount)}</span></button>
                   <button type="button" onClick={() => setCommentSheetPostId(post.id)} aria-label="留言"><MessageCircle size={23} strokeWidth={2.25} /><span>{formatCount(post.commentCount)}</span></button>
-                  <button type="button" aria-label="分享"><Send size={22} strokeWidth={2.2} /><span>{formatCount(post.shareCount)}</span></button>
-                  <button type="button" aria-label="儲存"><Bookmark size={23} strokeWidth={2.25} /></button>
+                  <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="分享"><Send size={22} strokeWidth={2.2} /><span>{formatCount(post.shareCount)}</span></button>
+                  <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="儲存"><Bookmark size={23} strokeWidth={2.25} /></button>
                 </div>
                 <div className="cp-instagram-post-copy">
                   <strong>{formatCount(post.likeCount)} likes</strong>

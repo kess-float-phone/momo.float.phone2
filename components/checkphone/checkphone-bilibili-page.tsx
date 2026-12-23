@@ -348,7 +348,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
                     <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999" }}>10.1萬粉絲  240影片</div>
                   </div>
                 </div>
-                <button style={{ background: "#fb7299", color: "#fff", border: "none", borderRadius: "14px", padding: "4px 16px", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 500, display: "flex", alignItems: "center", gap: "4px" }}>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" style={{ background: "#fb7299", color: "#fff", border: "none", borderRadius: "14px", padding: "4px 16px", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 500, display: "flex", alignItems: "center", gap: "4px" }}>
                   <span>+</span> 關注
                 </button>
               </div>
