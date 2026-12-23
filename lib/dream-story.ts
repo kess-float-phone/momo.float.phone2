@@ -112,12 +112,28 @@ export const DREAM_STORY_DREAMLIKE_RULES: readonly string[] = [
   "- 旁白不要跳出來解說「這不符合現實邏輯」「在這個毫無道理的夢裡」；夢的荒謬讓讀者自己感覺，照常寫下去就好。",
 ];
 
+/**
+ * 寫一場夢的內心／動作側重：比線下那一行更具體（給比重和寫法），兩種寫出來要看得出差別。
+ * 放在寫法最後，另外每一輪的最後一則訊息再提醒一次（世界書、角色卡都在前面，這一句離生成最近）。
+ */
+export const DREAM_STYLE_FOCUS: Record<OfflineStyle, string> = {
+  inner: "- **這場夢側重內心**：鏡頭貼在{{char}}心裡，心理活動要佔全文一半左右——他當下在想什麼、想起什麼、想說卻沒說出口的話、想做又忍住的事、兩種情緒怎麼互相拉扯、他對自己的反應有什麼評價。每一個動作、每一句對白前後，都寫出他心裡的那一層（例如嘴上說的和心裡想的不一樣）。場景和光影只是點綴，夠交代在哪裡就好；上面「光影、聲音、溫度」那條在這場夢裡退到次要。",
+  action: "- **這場夢側重看得見的**：以{{char}}的動作、表情、語氣、停頓、手邊的東西和場景變化為主，情緒從這些細節裡透出來；內心只佔一小部分（大約一兩成），用一兩句點到為止，不大段剖白。",
+};
+
+export function dreamStyleReminder(style: OfflineStyle, name: string): string {
+  return normalizeOfflineStyle(style) === "inner"
+    ? `（寫法提醒：這一段側重${name}的內心——心理活動、沒說出口的念頭和情緒拉扯要佔一半左右，每個動作與對白都帶出他心裡的那一層。）`
+    : `（寫法提醒：這一段側重看得見的——動作、神情、語氣和場景為主，${name}的內心只用一兩句點到。）`;
+}
+
 export function dreamStoryWritingRules(style: OfflineStyle, names: { char: string; user: string }): string[] {
   return [
     "- **篇幅**：每輪以 1000 字左右為準，分成幾個段落，很重要的場面可以稍微超過一些；不重複前文、不硬湊字數。",
     ...OFFLINE_NOVEL_RULES,
     ...offlineStyleTokenText(style).split("\n"),
     ...OFFLINE_WRITING_RULES.slice(1),
+    DREAM_STYLE_FOCUS[normalizeOfflineStyle(style)],
   ].map(rule => fill(rule, names.char, names.user));
 }
 
@@ -184,6 +200,11 @@ export function buildDreamStoryMessages(
   } else if (action.kind === "continue" && story.turns.length > 0) {
     messages.push({ role: "user", content: "繼續這場夢，接著上一段往下寫。" });
   }
+  // 側重提醒放在最後一則（離生成最近，世界書與角色卡的寫作指示都在前面）
+  const last = messages[messages.length - 1];
+  const reminder = dreamStyleReminder(story.style, name);
+  if (last.role === "user") last.content += `\n${reminder}`;
+  else messages.push({ role: "user", content: reminder });
   return messages;
 }
 
