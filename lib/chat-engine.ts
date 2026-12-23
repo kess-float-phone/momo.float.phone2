@@ -94,7 +94,7 @@ import { buildToneSamplesBlock } from "./real-world/tone-samples";
 import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext, dateOnlyTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
-import { buildOfflineBridgeMessages, offlineNoMeeting, OFFLINE_NOVEL_MARKER, pickOfflineFocusHint, resolveSessionOfflineStyle } from "./chat-offline-bridge";
+import { buildOfflineBridgeMessages, buildOfflineTurnReminder, offlineNoMeeting, OFFLINE_NOVEL_MARKER, resolveSessionOfflineStyle } from "./chat-offline-bridge";
 import { buildRhythmHint } from "./chat-rhythm";
 import { isSeparateWorld, MEETING_INVITE_GUARD_LINE, meetingInviteAllowed } from "./world-setting-priority";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
@@ -2171,10 +2171,19 @@ export async function buildChatPromptMessages(
     if (!session.isGroup) {
         insertRealWorldMessage(llmMessages, realWorldMessage, (content): LLMMessage => ({ role: "system", content }));
     }
-    // 線下（本體以外）：小說筆法規則在時，每輪隨機給一個描寫切入點；使用者改過線下格式、沒有這段規則就不加
-    if (!session.isGroup && isOfflineMode && !aiSelf
-        && llmMessages.some(m => typeof m.content === "string" && m.content.includes(OFFLINE_NOVEL_MARKER))) {
-        llmMessages.push({ role: "system", content: pickOfflineFocusHint(character.name, userIdentity?.name?.trim() || "對方") });
+    // 線下：貼在最新訊息旁的寫法提醒。人稱、稱呼、只寫發生過的每輪都帶（含本體與改過格式的人）；
+    // 小說筆法規則在時（本體以外、出廠格式或按過「加進去」）再帶篇幅、對白、換詞與隨機切入點
+    if (!session.isGroup && isOfflineMode) {
+        const novel = !aiSelf && llmMessages.some(m => typeof m.content === "string" && m.content.includes(OFFLINE_NOVEL_MARKER));
+        llmMessages.push({
+            role: "system",
+            content: buildOfflineTurnReminder({
+                charName: character.name,
+                userName: userIdentity?.name?.trim() || "對方",
+                userGender: userIdentity?.gender,
+                novel,
+            }),
+        });
     }
     if (!session.isGroup && !isOfflineMode && resolvedAppId === "chat") {
         // 活人感：緊貼最新訊息的「此刻」與上一輪內心；只讀已載入的歷史與本機設定，不增加請求

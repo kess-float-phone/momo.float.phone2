@@ -6,6 +6,7 @@ import { LanguageIcon } from "@heroicons/react/24/solid";
 import { marked } from "marked";
 import { translateReasoningText } from "@/lib/reasoning-translate";
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
+import { isBlankStoryTail } from "@/lib/story-tail";
 
 export type StoryVoiceSegment = {
     id: string;
@@ -138,7 +139,11 @@ function splitContent(text: string): Segment[] {
     while ((match = foldRx.exec(text)) !== null) {
         segments.push(...splitNonFoldContent(text.slice(lastIndex, match.index)));
         const content = match[2].trim();
-        if (content) segments.push({ type: "fold", label: match[1] || "fold", content });
+        const label = match[1] || "fold";
+        const lower = label.toLowerCase();
+        // 舊快取：摘要不顯示在正文，空的狀態列／小劇場不顯示
+        const hidden = lower === "summary" || ((lower === "story_status" || lower === "story_theater") && isBlankStoryTail(content));
+        if (content && !hidden) segments.push({ type: "fold", label, content });
         lastIndex = match.index + match[0].length;
     }
     segments.push(...splitNonFoldContent(text.slice(lastIndex)));
@@ -250,11 +255,17 @@ function MarkdownSegment({
                 // 朗讀逐句切換時不再重跑整條 markdown/regex 管線，萬字正文也不會卡死
                 voicePlaceholders.push({
                     token,
-                    html: `<span class="story-voice-segment" data-story-voice-segment="${escapeHtmlAttribute(id)}" data-story-voice-text="${escapeHtmlAttribute(encodeURIComponent(parsed.text))}"${speakerAttr}>「${escapeHtmlAttribute(parsed.text)}」<button type="button" class="story-voice-play" data-story-voice-play="${escapeHtmlAttribute(id)}" aria-label="朗讀這句對白" title="播放"><span aria-hidden="true">▶</span></button></span>`,
+                    html: `<span class="story-voice-segment story-dialogue" data-story-voice-segment="${escapeHtmlAttribute(id)}" data-story-voice-text="${escapeHtmlAttribute(encodeURIComponent(parsed.text))}"${speakerAttr}>「${escapeHtmlAttribute(parsed.text)}」<button type="button" class="story-voice-play" data-story-voice-play="${escapeHtmlAttribute(id)}" aria-label="朗讀這句對白" title="播放"><span aria-hidden="true">▶</span></button></span>`,
                 });
                 return token;
             })
-            : content;
+            // 沒開語音也標出對白：旁白用灰字、對白用正文色（見 story.css .story-dialogue）
+            // 裡面帶 Markdown 或 HTML 的不包，照原本的管線處理
+            : content.replace(/「([^」\n*_~<>`]+)」/g, (_whole, inner: string) => {
+                const token = `STORYVOICEPLACEHOLDER${voicePlaceholders.length}END`;
+                voicePlaceholders.push({ token, html: `<span class="story-dialogue">「${escapeHtmlAttribute(inner)}」</span>` });
+                return token;
+            });
 
         const scenePrepared = voicePrepared.replace(/^\s*【([^】\n]{1,80})】\s*$/gm, (_whole, label: string) => {
             const token = `STORYSCENEPLACEHOLDER${semanticPlaceholders.length}END`;

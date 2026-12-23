@@ -57,6 +57,45 @@ export const GROUP_OFFLINE_STYLE_RULES: Record<OfflineStyle, string> = {
   action: "- **只寫看得見的**：像鏡頭一樣只拍外在——角色們的動作、表情、語氣、停頓和手邊的東西。不寫誰心裡在想什麼、感覺如何，不用「他覺得」「他心想」這類句子，情緒全讓人從細節裡看出來。",
 };
 
+// ── 小說體的共同寫法：人稱、稱呼、分段與對白、配角、換詞、只寫發生過的 ──
+// 跟「內心／動作」那一行一起換（出廠格式與「加進去」的佔位都走這裡），改過的格式不碰。
+/** 人稱與稱呼：出廠的「人稱」那一行換成這兩行（本體照原本） */
+export const OFFLINE_PERSON_RULES = [
+  "- **人稱**：整段用第三人稱敘事，{{char}}用名字或他／她，不寫成「我」；角色卡或世界書寫成第一人稱的，只當說話口吻參考。",
+  "- **稱呼**：敘述裡{{user}}用名字，或照{{user}}的性別用她／他，不用「你」「妳」；對白裡當面叫{{user}}時，女性一律寫「妳」、其他寫「你」，前後不混用。",
+];
+export const GROUP_OFFLINE_PERSON_RULES = [
+  "- **人稱**：整段用第三人稱敘事，每個角色用名字或他／她，不寫成「我」；角色卡或世界書寫成第一人稱的，只當說話口吻參考。",
+  OFFLINE_PERSON_RULES[1],
+];
+/** 分段、對白、配角、換詞、只寫發生過的；配角的心思只有「內心」寫法才寫 */
+export function offlineProseRules(style: OfflineStyle = DEFAULT_OFFLINE_STYLE): string[] {
+  const inner = normalizeOfflineStyle(style) === "inner";
+  return [
+    "- **分段與對白**：段落分明、標點正確；對白另起一段、用「」，每輪約 4–7 句，穿插在動作和場景之間。",
+    `- **配角**：場上{{user}}以外的配角可以說話、行動${inner ? "，也可以寫出他們的心思" : "，同樣只寫看得見的"}。`,
+    "- **換著寫**：輕輕、微微、故意這類形容詞一輪最多用一次，句型和前幾輪錯開，多寫這個場景才有的細節。",
+    "- **只寫發生過的**：{{user}}的言行只照{{user}}實際寫的，不替{{user}}編台詞、動作、處境或沒發生過的事。",
+  ];
+}
+/** 「內心／動作」那一行連同共同寫法（不含人稱）：出廠格式用，人稱另由出廠那一行換 */
+function offlineStyleBlock(style: OfflineStyle): string[] {
+  return [OFFLINE_STYLE_RULES[normalizeOfflineStyle(style)], ...offlineProseRules(style)];
+}
+/** {{offlineStyleRule}} 佔位展開的內容：寫法＋人稱＋共同寫法（按過「加進去」的人自動拿到新版） */
+export function offlineStyleTokenText(style: OfflineStyle = DEFAULT_OFFLINE_STYLE, group = false): string {
+  const styleLine = (group ? GROUP_OFFLINE_STYLE_RULES : OFFLINE_STYLE_RULES)[normalizeOfflineStyle(style)];
+  return [styleLine, ...(group ? GROUP_OFFLINE_PERSON_RULES : OFFLINE_PERSON_RULES), ...offlineProseRules(style)].join("\n");
+}
+
+/** 依使用者人設的性別決定代稱：女性 她／妳，男性 他／你；沒寫或保密就只用名字、對白用「你」。 */
+export function userPronouns(gender?: string | null): { third: string; second: string } {
+  const g = (gender || "").trim().toLowerCase();
+  if (g.startsWith("女") || /^(female|f|woman|girl)$/.test(g)) return { third: "她", second: "妳" };
+  if (g.startsWith("男") || /^(male|m|man|boy)$/.test(g)) return { third: "他", second: "你" };
+  return { third: "", second: "你" };
+}
+
 /** 以儲存的會話為準（設定頁或線下輸入列切換後，手上的 session 物件可能還是舊的）；讀不到就用手上的。 */
 export function resolveSessionOfflineStyle(session: { id: string; offlineStyle?: string }): OfflineStyle {
   let stored: string | undefined;
@@ -72,12 +111,12 @@ export function adaptGroupOfflineFormatRules(identifier: string, content: string
 
 function adaptGroupOfflineWriting(content: string, style: OfflineStyle): string {
   // 改過格式、按了「加進去」的：寫法佔位換成目前選的寫法
-  if (content.includes(OFFLINE_STYLE_TOKEN)) return content.split(OFFLINE_STYLE_TOKEN).join(GROUP_OFFLINE_STYLE_RULES[normalizeOfflineStyle(style)]);
+  if (content.includes(OFFLINE_STYLE_TOKEN)) return content.split(OFFLINE_STYLE_TOKEN).join(offlineStyleTokenText(style, true));
   if (!content.includes(LEGACY_GROUP_OFFLINE_CONTENT_RULE) || content.includes(OFFLINE_NOVEL_MARKER)) return content;
   return content.replace(LEGACY_GROUP_OFFLINE_CONTENT_RULE, () => [
     GROUP_OFFLINE_CONTENT_RULE_NOVEL,
     GROUP_OFFLINE_NOVEL_RULE,
-    GROUP_OFFLINE_STYLE_RULES[normalizeOfflineStyle(style)],
+    offlineStyleTokenText(style, true),
     OFFLINE_NOVEL_RULES[1],
   ].join("\n"));
 }
@@ -168,10 +207,48 @@ export const OFFLINE_FOCUS_HINTS = [
   "讓時間在場景裡走：天色變了、湯涼了、雨小了，給這一段一點流動感。",
 ];
 
-export function pickOfflineFocusHint(charName: string, userName: string, rand: () => number = Math.random): string {
+function offlineFocusHintText(charName: string, userName: string, rand: () => number): string {
   const idx = Math.min(OFFLINE_FOCUS_HINTS.length - 1, Math.floor(rand() * OFFLINE_FOCUS_HINTS.length));
-  const hint = OFFLINE_FOCUS_HINTS[Math.max(0, idx)].replace(/\{char\}/g, charName).replace(/\{user\}/g, userName);
-  return `這一輪的描寫切入點（換個角度寫，不用硬套）：${hint}`;
+  return OFFLINE_FOCUS_HINTS[Math.max(0, idx)].replace(/\{char\}/g, charName).replace(/\{user\}/g, userName);
+}
+
+export function pickOfflineFocusHint(charName: string, userName: string, rand: () => number = Math.random): string {
+  return `這一輪的描寫切入點（換個角度寫，不用硬套）：${offlineFocusHintText(charName, userName, rand)}`;
+}
+
+/**
+ * 線下每輪貼在最新訊息旁的寫法提醒（模型最看得到的位置，蓋過角色卡、世界書或前幾輪的第一人稱與短篇幅）。
+ * 人稱、稱呼、只寫發生過的永遠帶；小說筆法在時（出廠格式或按過「加進去」）再帶篇幅、對白、換詞與切入點。
+ * 稱呼照使用者人設的性別：女性 她／妳，男性 他／你，沒寫只用名字。
+ */
+export type OfflineTurnReminderInput = {
+  charName: string;
+  userName: string;
+  userGender?: string | null;
+  /** 小說筆法規則在（出廠或按過「加進去」） */
+  novel: boolean;
+  /** 群聊線下：主詞是場上的角色們 */
+  group?: boolean;
+  rand?: () => number;
+};
+
+export function buildOfflineTurnReminder(input: OfflineTurnReminderInput): string {
+  const { charName, userName, novel, group } = input;
+  const { third, second } = userPronouns(input.userGender);
+  const who = group ? "每個角色" : charName;
+  const lines = [
+    "### 這一輪的寫法（線下）",
+    `- 第三人稱敘事：${who}用名字或他／她，不寫成「我」；${userName}用名字${third ? `或「${third}」` : ""}，敘述裡不用「你」「妳」；對白裡當面叫${userName}時一律寫「${second}」。`,
+  ];
+  if (novel) {
+    lines.push(
+      "- 篇幅約 1000 字，分成幾個段落；對白約 4–7 句，另起一段、用「」。",
+      "- 輕輕、微微、故意這類詞一輪最多一次，句型和前幾輪錯開，多寫此刻場景裡的細節。",
+    );
+  }
+  lines.push(`- ${userName}的言行只照${userName}實際寫的，不編${userName}沒說、沒做、沒遇到的事。`);
+  if (novel) lines.push(`- 切入點（換個角度寫，不用硬套）：${offlineFocusHintText(group ? "角色們" : charName, userName, input.rand ?? Math.random)}`);
+  return lines.join("\n");
 }
 
 /** 組裝私聊線下格式條目時呼叫：舊版內建原文就地換新，改過的行對不上就原樣保留。
@@ -182,7 +259,7 @@ export function adaptOfflineFormatRules(identifier: string, content: string, cha
   // 改過格式、按了「加進去」的：本體拿掉整段（照原本規則），其他角色把寫法佔位換成目前選的寫法
   if (next.includes(OFFLINE_STYLE_TOKEN)) {
     if (aiSelf) next = removeOfflineOptin("chat_offline_format", next).split(`${OFFLINE_STYLE_TOKEN}\n`).join("").split(OFFLINE_STYLE_TOKEN).join("");
-    else next = next.split(OFFLINE_STYLE_TOKEN).join(OFFLINE_STYLE_RULES[normalizeOfflineStyle(style)]);
+    else next = next.split(OFFLINE_STYLE_TOKEN).join(offlineStyleTokenText(style));
   }
   if (next.includes(LEGACY_OFFLINE_CONTENT_RULE)) {
     next = next.replace(LEGACY_OFFLINE_CONTENT_RULE, () => OFFLINE_CONTENT_RULE);
@@ -196,7 +273,9 @@ export function adaptOfflineFormatRules(identifier: string, content: string, cha
   }
   // 小說筆法：只換仍是出廠原文的行；字數行被改過就整段不動，保留使用者自己的篇幅與寫法
   if (!aiSelf && next.includes(OFFLINE_CONTENT_RULE) && !next.includes(OFFLINE_NOVEL_MARKER)) {
-    const novelRules = [OFFLINE_NOVEL_RULES[0], OFFLINE_STYLE_RULES[normalizeOfflineStyle(style)], ...OFFLINE_NOVEL_RULES.slice(1)];
+    const novelRules = [OFFLINE_NOVEL_RULES[0], ...offlineStyleBlock(style), ...OFFLINE_NOVEL_RULES.slice(1)];
+    // 出廠的「人稱」那一行換成人稱＋稱呼；改過就不動
+    if (next.includes(OFFLINE_WRITING_RULES[0])) next = next.replace(OFFLINE_WRITING_RULES[0], () => OFFLINE_PERSON_RULES.join("\n"));
     // 寫法規則放在「線下模式規則」裡、取代「少套話」；那行被刪改過就接在字數行後面
     if (next.includes(OFFLINE_WRITING_RULES[2])) {
       next = next.replace(OFFLINE_CONTENT_RULE, () => OFFLINE_CONTENT_RULE_NOVEL);
@@ -221,6 +300,38 @@ export function adaptOfflineFormatRules(identifier: string, content: string, cha
     } catch { /* 關係段落失敗不影響線下生成 */ }
   }
   return next;
+}
+
+/** 劇情 App 每輪貼在最後的寫法提醒：所有文風都套；稱呼{{user}}照劇情設定的視角，篇幅照劇情 App 自己的字數設定。 */
+export type StoryTurnReminderInput = {
+  charName: string;
+  userName: string;
+  userGender?: string | null;
+  /** 劇情設定裡怎麼稱呼使用者，沒設是第二人稱 */
+  perspective?: "second" | "third" | "username";
+  /** 文風允許寫內心（「小說・動作」不寫） */
+  allowInner: boolean;
+  /** 多人劇情 */
+  multi?: boolean;
+};
+
+export function buildStoryTurnReminder(input: StoryTurnReminderInput): string {
+  const { charName, userName, perspective, allowInner, multi } = input;
+  const { third, second } = userPronouns(input.userGender);
+  const userRef = perspective === "third"
+    ? `- 敘述裡${userName}照劇情設定用「TA」稱呼；對白裡當面叫${userName}時寫「${second}」。`
+    : perspective === "username"
+      ? `- 敘述裡${userName}用名字${third ? `或「${third}」` : ""}稱呼，不用「你」「妳」；對白裡當面叫${userName}時寫「${second}」。`
+      : `- 照劇情設定用第二人稱稱呼${userName}，一律寫「${second}」，不混用「你」「妳」。`;
+  return [
+    "### 這一輪的寫法（劇情）",
+    `- 第三人稱寫${multi ? "每個角色" : charName}：用名字或他／她，不寫成「我」；角色卡或世界書寫成第一人稱的，只當說話口吻參考。`,
+    userRef,
+    "- 段落分明、標點正確；對白另起一段、用「」，每輪約 4–7 句，穿插在動作和場景之間。",
+    `- 場上${userName}以外的配角可以說話、行動${allowInner ? "，也可以寫出他們的心思" : "，同樣只寫看得見的"}。`,
+    "- 輕輕、微微、故意這類詞一輪最多一次，句型和前幾輪錯開，多寫此刻場景裡的細節。",
+    `- ${userName}的言行只照${userName}實際寫的，不編${userName}沒說、沒做、沒遇到的事。`,
+  ].join("\n");
 }
 
 // ── 劇情（見面）App 的寫作規則：同樣只換仍與舊版原文逐字相同的行 ──
