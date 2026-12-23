@@ -40,6 +40,8 @@ import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
 import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
 import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isMisanchoredLegacyPromise, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
 import { boxMemberIds, isBox } from "@/lib/memory-boxes";
+import { compareByMemoryTime, isDateKey, memoryDateKey, memoryShortDateRange, refreshBoxTimeSpan, withMemoryDate } from "@/lib/memory-date-edit";
+import { getSystemTimeZone, normalizeTimeZone } from "@/lib/character-time";
 import { integrateBox } from "@/lib/memory-box-runner";
 import { MEMORY_BUSY_MESSAGE, unboxBoxes } from "@/lib/memory-unbox-runner";
 import { ASSOCIATION_STYLES, loadAssociationStyle, loadManualAssociationStyle, loadTemperament, saveAssociationStyle, saveManualRumination, type AssociationStyle } from "@/lib/memory-links";
@@ -117,6 +119,9 @@ type MemoryEditorState = {
     /** 便利貼天數，0＝不貼 */
     pinDays: number;
     tagsText: string;
+    /** 編輯既有長期記憶時：這條記的是哪一天（YYYY-MM-DD）；沒改就不寫 */
+    dateKey?: string;
+    originalDateKey?: string;
 };
 
 const MEMORY_TAG_LIMIT = 5;
@@ -167,22 +172,8 @@ function memorySourceLabel(entry: MemoryEntry): string {
     return MEMORY_SOURCE_LABELS[entry.sourceApp] ?? String(entry.sourceApp ?? "");
 }
 
-function formatShortDate(iso: string): string {
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return "";
-    return `${date.getMonth() + 1}/${date.getDate()}`;
-}
-
-function memoryDateRange(entry: MemoryEntry): string {
-    const span = entry.metadata?.timeSpan;
-    if (typeof span === "string" && span.trim()) {
-        const [from, to] = span.split("~").map(part => part.trim());
-        const start = formatShortDate(from);
-        const end = to ? formatShortDate(to) : start;
-        if (start) return start === end || !end ? start : `${start}–${end}`;
-    }
-    return formatShortDate(entry.createdAt);
-}
+// 只寫日期的（改過日期、搬家來的）照那一天顯示，不被當成 UTC 半夜而跑到前一天
+const memoryDateRange = memoryShortDateRange;
 
 const memorySettingsIconStyle = (color: string): CSSProperties => ({
     "--icon-color": color,
@@ -726,6 +717,9 @@ export function MemoryBankPage({
         }
     };
 
+    /** 記憶的日期照角色那邊的時區算（與想起時的日期標籤同一口徑） */
+    const memoryTimeZone = () => normalizeTimeZone(selectedChar?.timeZone) ?? getSystemTimeZone();
+
     const openCreateMemoryEditor = (type: MemoryEntry["type"]) => {
         setEntryMenuId(null);
         setMemoryEditor({ type, content: "", importanceLevel: 4, category: "", room: "", pinDays: 0, tagsText: "" });
@@ -733,7 +727,10 @@ export function MemoryBankPage({
 
     const openEditMemoryEditor = (entry: MemoryEntry) => {
         setEntryMenuId(null);
+        // 長期記憶（事件盒除外，盒的日期跟著盒裡的記憶走）可以改日期
+        const dateKey = entry.type === "long_term" && !isBox(entry) ? memoryDateKey(entry, memoryTimeZone()) : "";
         setMemoryEditor({
+            ...(dateKey ? { dateKey, originalDateKey: dateKey } : {}),
             type: entry.type,
             entry,
             content: entry.content,
@@ -795,7 +792,7 @@ export function MemoryBankPage({
                     delete sourceMeta.pinDone;
                 }
             }
-            const entry: MemoryEntry = source
+            let entry: MemoryEntry = source
                 ? {
                     ...source,
                     ...extra,
@@ -826,11 +823,28 @@ export function MemoryBankPage({
                     },
                 };
 
+            // 改了日期：寫進記下的時間，想起時的日期標籤與事件盒的起訖都讀它
+            const dateKey = memoryEditor.dateKey ?? "";
+            const dateChanged = Boolean(isLong && source && dateKey && dateKey !== memoryEditor.originalDateKey && isDateKey(dateKey));
+            if (dateChanged) entry = withMemoryDate(entry, dateKey, memoryTimeZone(), now);
             await saveMemoryEntry(entry);
+            // 在事件盒裡的：照盒裡現在的成員重算盒的起訖
+            let boxUpdate: MemoryEntry | null = null;
+            const boxId = String(entry.metadata?.boxId ?? "");
+            const box = dateChanged && boxId ? longTermEntries.find(item => item.id === boxId) : undefined;
+            if (box) {
+                const members = boxMemberIds(box)
+                    .map(id => id === entry.id ? entry : longTermEntries.find(item => item.id === id))
+                    .filter((item): item is MemoryEntry => Boolean(item));
+                boxUpdate = refreshBoxTimeSpan(box, members);
+                if (boxUpdate) await saveMemoryEntry(boxUpdate);
+            }
+            const saved = entry;
             if (type === "core") {
-                setCoreEntries(prev => source ? prev.map(item => item.id === entry.id ? entry : item) : [...prev, entry]);
+                setCoreEntries(prev => source ? prev.map(item => item.id === saved.id ? saved : item) : [...prev, saved]);
             } else {
-                setLongTermEntries(prev => source ? prev.map(item => item.id === entry.id ? entry : item) : [...prev, entry]);
+                setLongTermEntries(prev => (source ? prev.map(item => item.id === saved.id ? saved : item) : [...prev, saved])
+                    .map(item => boxUpdate && item.id === boxUpdate.id ? boxUpdate : item));
             }
             setMemoryEditor(null);
             setExpandedId(entry.id);
@@ -1074,10 +1088,10 @@ export function MemoryBankPage({
                                     {boxMemberIds(entry)
                                         .map(id => longTermEntries.find(item => item.id === id))
                                         .filter((item): item is MemoryEntry => Boolean(item))
-                                        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+                                        .sort(compareByMemoryTime)
                                         .map(member => (
                                             <div key={member.id} className="mem-box-member ts-12">
-                                                <span className="ts-11 text-secondary">{member.createdAt.slice(5, 10).replace("-", "/")}</span>
+                                                <span className="ts-11 text-secondary">{memoryShortDateRange(member)}</span>
                                                 <span>{member.content}</span>
                                             </div>
                                         ))}
@@ -1301,6 +1315,20 @@ export function MemoryBankPage({
                                     />
                                     {!isCore && (
                                         <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "8px 0" }}>
+                                            {memoryEditor.dateKey !== undefined && (
+                                                <label className="ts-12" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                    <span style={{ width: 56 }}>日期</span>
+                                                    <input
+                                                        type="date"
+                                                        className="ui-input mem-date-input"
+                                                        style={{ flex: 1, minWidth: 0 }}
+                                                        value={memoryEditor.dateKey}
+                                                        max="9999-12-31"
+                                                        disabled={savingMemory}
+                                                        onChange={event => setMemoryEditor(prev => prev ? { ...prev, dateKey: event.target.value } : prev)}
+                                                    />
+                                                </label>
+                                            )}
                                             <label className="ts-12" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                                 <span style={{ width: 56 }}>重要度</span>
                                                 <select
