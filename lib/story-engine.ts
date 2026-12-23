@@ -22,6 +22,7 @@ import { STORY_PARSER_VERSION } from "./story-parser";
 import { loadStoryMessages, replaceStoryMessages, resolveActiveStorySchemes, type StoryCharacterSettings, type StoryMessage } from "./story-storage";
 import type { ChatMessage } from "./chat-storage";
 import { MacroEngine } from "./macro-engine";
+import { buildStoryTurnReminder, userPronouns } from "./chat-offline-bridge";
 
 const DEFAULT_STORY_FOLD_TAGS = "think,thinking,summary,story_status,story_theater";
 const DEFAULT_STORY_CONTEXT_EXCLUDED_TAGS = "think,thinking,story_theater";
@@ -60,7 +61,7 @@ function selectStoryPresetPrompts(preset: PresetConfig | null, selectedIds?: str
   };
 }
 
-function buildStorySettingsPrompt(settings: StoryCharacterSettings | undefined, userName: string): string {
+function buildStorySettingsPrompt(settings: StoryCharacterSettings | undefined, userName: string, userGender?: string): string {
   if (!settings) return "";
   // 字數收斂到 50–10000：使用者存 0/負數按 50 生效，超過 10000 按 10000 生效
   const minChars = Math.max(50, Math.min(10000, settings.minChars ?? 800));
@@ -69,7 +70,8 @@ function buildStorySettingsPrompt(settings: StoryCharacterSettings | undefined, 
     ? "使用第三人稱“TA”稱呼使用者"
     : settings.userPerspective === "username"
       ? `使用使用者名稱“${userName}”稱呼使用者`
-      : "使用第二人稱“你”稱呼使用者";
+      // 第二人稱照使用者人設的性別：女性寫「妳」，其他寫「你」，全文不混用
+      : `使用第二人稱“${userPronouns(userGender).second}”稱呼使用者`;
   // 方案定義統一存於公用倉庫，角色設定只帶“啟用哪一個”的 id
   const { proseStyle, status, theater } = resolveActiveStorySchemes(settings);
   return [
@@ -324,7 +326,7 @@ async function buildStoryPromptMessages(
     recentBlocks,
     unifiedRecentItems,
   });
-  const settingsPrompt = buildStorySettingsPrompt(settings, userIdentity?.name ?? "使用者");
+  const settingsPrompt = buildStorySettingsPrompt(settings, userIdentity?.name ?? "使用者", userIdentity?.gender);
   if (participantCharacters.length > 1) {
     const roster = participantCharacters.map((item, index) => {
       const profile = item.briefPersona?.trim() || item.personality?.trim() || item.persona?.trim();
@@ -345,6 +347,18 @@ async function buildStoryPromptMessages(
     messages.push({ role: "system", content: `# 懸浮小手機最近線上聊天\n以下記錄用於銜接線上與線下劇情，不要逐字複述：\n${floatingChatContext.trim()}` });
   }
   messages.push({ role: "system", content: STORY_VOICE_FORMAT_PROMPT });
+  // 每輪貼在最後的寫法提醒：所有文風都套（第三人稱、稱呼、分段對白、配角、換詞、只寫發生過的）
+  messages.push({
+    role: "system",
+    content: buildStoryTurnReminder({
+      charName: character.name,
+      userName: userIdentity?.name ?? "使用者",
+      userGender: userIdentity?.gender,
+      perspective: settings?.userPerspective,
+      allowInner: resolveActiveStorySchemes(settings).proseStyle?.id !== "style-novel-action",
+      multi: participantCharacters.length > 1,
+    }),
+  });
   return messages;
 }
 

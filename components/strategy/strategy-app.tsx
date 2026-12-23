@@ -13,6 +13,7 @@ import {
     finishStrategyGame, loadStrategyGames, quizHits, rerollStrategyScene, startStrategyGame,
     type QuizOption, type StrategyGame, type StrategyMode,
 } from "@/lib/strategy-book";
+import { splitProse } from "@/lib/prose-segments";
 
 type CharLite = { id: string; name: string };
 type View = { kind: "home" } | { kind: "new" } | { kind: "game"; id: string };
@@ -37,6 +38,20 @@ function Meter({ value }: { value: number }) {
             <span className="strategy-meter-label">心動</span>
             <span className="strategy-meter-track"><span className="strategy-meter-fill" style={{ width: `${value}%` }} /></span>
             <span className="strategy-meter-value">{value}</span>
+        </div>
+    );
+}
+
+/** 小說體正文：一行一段，旁白灰字、對白「」正文色 */
+function NovelText({ text, className }: { text: string; className: string }) {
+    const paragraphs = useMemo(() => splitProse(text), [text]);
+    return (
+        <div className={className}>
+            {paragraphs.map((runs, i) => (
+                <p key={i}>
+                    {runs.map((run, k) => run.dialogue ? <span key={k} className="strategy-dialogue">{run.text}</span> : run.text)}
+                </p>
+            ))}
         </div>
     );
 }
@@ -249,7 +264,7 @@ function GameView({ game, name, onBack }: { game: StrategyGame; name: string; on
                             </>
                         ) : (
                             <>
-                                <p className="strategy-scene">{r.scene}</p>
+                                <NovelText className="strategy-scene" text={r.scene ?? ""} />
                                 {r.choice !== undefined && (
                                     <div className="strategy-choice-row">
                                         <p className="strategy-choice">{r.choice}</p>
@@ -325,7 +340,7 @@ function GameView({ game, name, onBack }: { game: StrategyGame; name: string; on
                     <div className="strategy-ending">
                         <p className="strategy-ending-kicker">結局{game.mode === "quiz" ? `・猜中 ${quizHits(game)}/${game.rounds.length}` : ""}</p>
                         <h3 className="strategy-ending-title">{game.ending.title}</h3>
-                        <p className="strategy-ending-text">{game.ending.text}</p>
+                        <NovelText className="strategy-ending-text" text={game.ending.text} />
                         {game.ending.comment && <p className="strategy-ending-comment">{name}：{game.ending.comment}</p>}
                     </div>
                 )}

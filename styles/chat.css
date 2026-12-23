@@ -7900,3 +7900,11 @@ html:root .chat-room-wrapper .page-header .chat-typing-indicator.chat-presence.c
 .char-wallet-label { flex-shrink: 0; font-size: calc(13.5px * var(--app-text-scale, 1)); color: var(--c-text); }
 .char-wallet-amount { flex-shrink: 0; min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; font-size: calc(13.5px * var(--app-text-scale, 1)); color: var(--c-text-title); }
 .char-wallet-amount.is-in { color: var(--c-icon-active); }
+
+/* 線下：角色那一側旁白用灰字、對白（自動包成 <q>）用正文色；使用者那一側與線上聊天不變 */
+.chat-offline-entry[data-role="assistant"] .chat-offline-text {
+  color: color-mix(in srgb, var(--c-text-title) 62%, var(--c-text));
+}
+.chat-offline-entry[data-role="assistant"] .chat-offline-text q {
+  color: var(--c-text-title);
+}

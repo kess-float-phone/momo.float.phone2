@@ -1656,3 +1656,11 @@
           .story-branch-memory { padding:6px 5px; font-size:calc(7.5px*var(--app-text-scale,1)); }
           .story-group-picker { grid-template-columns:1fr; }
         }
+
+/* 劇情正文：角色那一側旁白用灰字、對白「」用正文色（用劇情主題變數，備用色同上面的劇情樣式；使用者訊息不變） */
+.story-row[data-role="assistant"] .story-bubble .story-richtext {
+  color: color-mix(in srgb, var(--c-story-text, #334155) 64%, var(--c-story-sub, #94a3b8));
+}
+.story-row[data-role="assistant"] .story-bubble .story-dialogue {
+  color: var(--c-story-text, #334155);
+}

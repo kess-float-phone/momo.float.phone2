@@ -13,6 +13,7 @@ import { loadMemoryConfig } from "./memory-storage";
 import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
 import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdentity } from "./settings-storage";
 import type { ApiConfig } from "./settings-types";
+import { userPronouns } from "./chat-offline-bridge";
 
 export const STRATEGY_KEY = "float_strategy_games_v1";
 export const STRATEGY_UPDATED_EVENT = "float-strategy-updated";
@@ -177,7 +178,7 @@ export function parseQuizDraft(text: string): { question: string; options: strin
 
 // ── 角色背景 ──
 
-type Brief = { character: Character; apiConfig: ApiConfig; userName: string; background: string };
+type Brief = { character: Character; apiConfig: ApiConfig; userName: string; userGender?: string; background: string };
 
 async function buildBrief(characterId: string, query: string): Promise<Brief> {
     const character = loadCharacters().find(c => c.id === characterId);
@@ -228,10 +229,11 @@ async function buildBrief(characterId: string, query: string): Promise<Brief> {
         longTermText ? `【可能相關的記憶】\n${longTermText}` : "",
         recent ? `【你們最近的私聊】\n${recent}` : "",
     ];
-    return { character, apiConfig, userName, background: lines.filter(Boolean).join("\n\n") };
+    return { character, apiConfig, userName, userGender: identity?.gender, background: lines.filter(Boolean).join("\n\n") };
 }
 
-async function call(brief: Brief, system: string, user: string, maxTokens = 2000): Promise<string> {
+// 一段約 500～800 字加三個選項：2000 不夠（思考型模型還會先用掉一些），放寬到 3500
+async function call(brief: Brief, system: string, user: string, maxTokens = 3500): Promise<string> {
     const result = await simpleLLMCall(
         brief.apiConfig,
         [
@@ -246,17 +248,35 @@ async function call(brief: Brief, system: string, user: string, maxTokens = 2000
 
 // ── 小說／遊戲世界 ──
 
-function storyRules(brief: Brief, game: Pick<StrategyGame, "mode" | "world">): string {
+/** 小說體的寫法（劇情與結局共用）：第三人稱、稱呼一致、分段對白、配角、換詞、只寫發生過的 */
+export function strategyNarrationRules(brief: Pick<Brief, "character" | "userName" | "userGender">): string[] {
+    const c = brief.character.name;
+    const u = brief.userName;
+    const { third, second } = userPronouns(brief.userGender);
+    return [
+        `- 第三人稱敘事：你是執筆的作者，${c}用名字或他／她，不寫成「我」；${u}用名字${third ? `或「${third}」` : ""}，敘述裡不用「你」「妳」；對白裡${c}當面叫${u}時一律寫「${second}」。`,
+        `- 光影、聲音、溫度、場景裡的物件和${c}的動作、神情、對白交織著寫；先寫清楚他做了什麼、現場因此有什麼改變，再挑一個瞬間放慢寫特寫。`,
+        "- 段落分明、標點正確；對白另起一段、用「」。",
+        `- 場上${u}以外的配角可以說話、行動。`,
+        "- 輕輕、微微、故意這類詞一段最多用一次，句型和前幾段錯開，多寫這個場景才有的細節。",
+        `- ${u}的言行只照${u}實際選的、寫的，不替${u}說話、決定反應或編沒發生過的事。`,
+        "- 繁體中文（台灣用語）。",
+    ];
+}
+
+export function storyRules(brief: Pick<Brief, "character" | "userName" | "userGender">, game: Pick<StrategyGame, "mode" | "world">): string {
+    const c = brief.character.name;
     const u = brief.userName;
     return [
-        `現在一起玩「攻略本」：這次反過來，是你想攻略${u}，讓${u}對你心動。你主動出招，但做的事要符合你的性格，不要變成另一個人。`,
+        `現在一起玩「攻略本」：這次反過來，是${c}想攻略${u}，讓${u}心動。${c}主動出招，但做的事要符合他的性格，不要變成另一個人。`,
         game.mode === "world"
-            ? `故事發生在「${game.world || "都市"}」的遊戲世界，你們都是這個世界裡的人（身分可以照世界觀調整，性格和你們的關係底色不變）。像戀愛遊戲那樣寫：【劇情】第一行寫「地點・時間」，接著是場景與對白。`
-            : "用小說的筆法寫，可以有動作、神情、對白。",
-        "每段 150～300 字，繁體中文（台灣用語）。寫到一個等著對方回應的時刻就停，不要替對方說話或決定對方的反應。",
-        `接著給${u}三個可能的反應，走向要不同（例如接受、試探、閃躲），每個一句。`,
+            ? `故事發生在「${game.world || "都市"}」的遊戲世界，他們都是這個世界裡的人（身分可以照世界觀調整，性格和關係底色不變）。像戀愛遊戲那樣寫：【劇情】第一行寫「地點・時間」，接著是場景與對白。`
+            : "用細膩的小說筆法寫。",
+        ...strategyNarrationRules(brief),
+        "- 每段約 500～800 字，分成幾個段落；對白約 4–7 句。寫到一個等著對方回應的時刻就停。",
+        `接著給${u}三個可能的反應，走向要不同（例如接受、試探、閃躲）。每個 25～60 字：${u}的一個具體動作加一句話（話用「」），稱呼照上面的規則。`,
         "輸出格式嚴格如下，不要加其他說明：",
-        `【心動】+數字或-數字（只在${u}剛回應過時寫：你判斷這個回應代表${u}對你多心動，-10 到 +15 的整數；第一段不用寫）`,
+        `【心動】+數字或-數字（只在${u}剛回應過時寫：判斷這個回應代表${u}對${c}多心動，-10 到 +15 的整數；第一段不用寫）`,
         "【劇情】",
         "這一段",
         "【選項】",
@@ -417,16 +437,17 @@ export async function finishStrategyGame(game: StrategyGame): Promise<StrategyGa
     const raw = await call(
         brief,
         [
-            `「攻略本」這一局結束了，由你來寫結局。心動值高就圓滿一點，低就留點遺憾，但都要溫柔、像你。`,
+            `「攻略本」這一局結束了，由你來寫結局。心動值高就圓滿一點，低就留點遺憾，但都要溫柔、像${brief.character.name}。`,
+            ...strategyNarrationRules(brief),
             pendingStory ? `先評估${u}最後的回應（-10 到 +15）。` : "",
             "輸出格式嚴格如下：",
             pendingStory ? "【心動】+數字或-數字" : "",
             "【結局】一句短標題",
-            "【正文】100～250 字的結局",
-            "【評語】一句你對這局的真心話",
+            "【正文】300～500 字的結局，分成幾個段落",
+            `【評語】一句${brief.character.name}對這局的真心話（用他自己的口吻對${u}說）`,
         ].filter(Boolean).join("\n"),
         `目前心動值 ${game.affection}/100。${game.mode === "quiz" ? `${u}猜中 ${quizHits(game)} 題。` : ""}\n\n${story}`,
-        1200,
+        2000,
     );
     const out = parseEndingOutput(raw);
     if (!out) throw new Error("結局沒寫成，再試一次");

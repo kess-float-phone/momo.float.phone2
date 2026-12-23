@@ -1,8 +1,10 @@
 import type { RegexConfig } from "./settings-types";
 import { applyAllOutputRegex, applyAllReasoningRegex } from "./llm-prompt-assembler";
 import type { MacroEngine } from "./macro-engine";
+import { isBlankStoryTail, STORY_TAIL_TAGS, stripStorySummary } from "./story-tail";
 
-export const STORY_PARSER_VERSION = 8;
+// 9：摘要不進正文；空的狀態列／小劇場不顯示
+export const STORY_PARSER_VERSION = 9;
 
 export type ParsedStoryResponse = {
   rawText: string;
@@ -33,8 +35,7 @@ function applyFoldTags(text: string, foldTags?: string): string {
   // 這兩類輸出也始終保留為可展開的摺疊塊。
   const tags = Array.from(new Set([
     ...(foldTags || "").split(",").map(t => t.trim()).filter(Boolean),
-    "story_status",
-    "story_theater",
+    ...STORY_TAIL_TAGS,
   ]));
   if (tags.length === 0) return text;
 
@@ -44,6 +45,8 @@ function applyFoldTags(text: string, foldTags?: string): string {
   const protectedText = text.replace(rx, (_match, tag: string, content: string) => {
     const trimmed = content.trim();
     if (!trimmed) return "";
+    // 狀態列／小劇場只有標題、欄位名或「無」：不顯示空的摺疊塊
+    if ((STORY_TAIL_TAGS as readonly string[]).includes(tag.toLowerCase()) && isBlankStoryTail(trimmed)) return "";
     const placeholder = `\x00STORY_FOLD_${placeholders.length}\x00`;
     placeholders.push({
       placeholder,
@@ -121,7 +124,8 @@ export function parseStoryResponse(
     reasoningProcessed = reasoningProcessed.replace(placeholder, restored);
   }
 
-  const folded = applyFoldTags(reasoningProcessed, options?.foldTags);
+  // 摘要只存給記憶與 recent_story（summaryText），不出現在正文：新會話的摺疊標籤沒有 summary，以前會原樣印在正文最後
+  const folded = applyFoldTags(stripStorySummary(reasoningProcessed, options?.summaryTag), options?.foldTags);
   const renderedText = folded
     .replace(/\r\n/g, "\n")
     .replace(/\n{4,}/g, "\n\n\n")
