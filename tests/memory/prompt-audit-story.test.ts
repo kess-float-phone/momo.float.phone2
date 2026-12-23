@@ -67,6 +67,16 @@ test("劇情：角色卡、常駐世界書、加掛的文風書、記憶、使�
     assert.ok(!/\{\{[^}]*\}\}/.test(text));
 });
 
+test("劇情：只寫關係與「一起寫的故事、不是真的」，不帶「不能實際見面」；私聊線下照舊", async () => {
+    const text = all(await story({ settings: NOVEL_INNER }));
+    assert.ok(!text.includes("不能實際見面"), "劇情裡可以見面");
+    assert.ok(!text.includes("你們能不能見面："));
+    assert.equal(count(text, "你和小美的關係：曖昧"), 1, "關係照帶");
+    assert.equal(count(text, "這是你們一起寫的故事，不是真的發生過的事"), 1, "標明不是真的");
+    const { buildOfflineRelationLines } = await import("../../lib/real-world/relationship");
+    assert.ok(buildOfflineRelationLines(XIA, "小美").some(l => l.includes("不能實際見面")), "私聊線下仍帶能不能見面");
+});
+
 test("劇情：她這一則寫到的關鍵字會打到世界書（以前只看時間線裡的摘要和私聊，看不到她剛寫的）", async () => {
     const text = all(await story({ settings: NOVEL_INNER }));
     assert.ok(text.includes("【醫務室】"), "「医院」寫在最新一則劇情裡");
