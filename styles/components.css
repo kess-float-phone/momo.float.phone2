@@ -1064,6 +1064,14 @@
 .ui-input:focus { border-color: var(--c-icon-active); }
 .ui-input::placeholder { color: var(--c-icon); }
 .ui-input-inline { border: none; padding: 0; background: transparent; }
+/* 固定高度的輸入框／下拉選單（h-6～h-12）：上下 10px 內距會把文字擠到只露上半截，
+   這裡歸零、行高照字級，文字完整且垂直置中；寬度、左右內距、字級不變。
+   !important：美化包改了內距也照樣正常。 */
+.ui-input:is(.h-6, .h-7, .h-8, .h-9, .h-10, .h-11, .h-12) {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: normal !important;
+}
 
 .ui-textarea {
   width: 100%;
