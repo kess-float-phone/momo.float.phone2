@@ -60,7 +60,7 @@ import { setDebugPromptSnapshot, type DebugPromptSnapshot } from "./debug-store"
 import { extractFinishReason } from "./api-helpers";
 import { fetchLlmPayload } from "./llm-http";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { isPinsDigestEntry, retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { recordMemoryUsage } from "./memory-usage-log";
 import { buildListenTogetherBlock, getListenTogetherNow, isListenTogetherOff } from "./music-lyrics";
 import { recordListenTogether } from "./cross-app-timeline";
@@ -100,7 +100,7 @@ import { buildOpenerHint, buildRhythmHint } from "./chat-rhythm";
 import { isSeparateWorld, MEETING_INVITE_GUARD_LINE, meetingInviteAllowed } from "./world-setting-priority";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
-import { buildCareLines, buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
+import { buildCareLines, buildEraTimeLine, buildFollowUpLine, buildInnerThoughtCarryLine, buildNowBlock, buildPinsNearBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
 import { buildRoutineNowLines, isChatHeated, loadCharRoutine, loadScheduleHints } from "./char-routine";
 import { getWakeStatusLine } from "./reply-hold";
 
@@ -2008,7 +2008,18 @@ export async function buildChatPromptMessages(
         now.getTime(),
     );
     const longTermMemories = [memResults ? formatLongTermMemories(memResults) : "", groupTopicText].filter(Boolean).join("\n");
-    const coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
+    // 私聊（線上、線下）：便利貼從開頭的核心記憶拿出來，改放在最新訊息旁；其他 App 照舊跟核心記憶一起
+    const movePinsNear = !session.isGroup && (resolvedAppId === "chat" || isOfflineMode)
+        && !promptProfile && !resolvedAppId.startsWith("custom_app:");
+    const pinsDigest = movePinsNear ? coreResults?.find(isPinsDigestEntry) : undefined;
+    const pinsNearBlock = pinsDigest
+        ? buildPinsNearBlock(
+            ((pinsDigest.metadata?.pinnedEntries as Array<{ content?: unknown }> | undefined) ?? []).map(item => String(item?.content ?? "")),
+            userIdentity?.name?.trim() || "對方",
+        )
+        : "";
+    const coreForPrompt = pinsNearBlock && coreResults ? coreResults.filter(entry => entry !== pinsDigest) : coreResults;
+    const coreMemories = coreForPrompt ? formatCoreMemories(coreForPrompt) : "";
     recordMemoryUsage(session.id, character.id, memResults, coreResults);
     const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", character.id, getWeekStartIso(now));
     const calendarNow = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", character.id, now);
@@ -2191,6 +2202,7 @@ export async function buildChatPromptMessages(
     }
     // 線下：貼在最新訊息旁的寫法提醒。人稱、稱呼、只寫發生過的每輪都帶（含本體與改過格式的人）；
     // 小說筆法規則在時（本體以外、出廠格式或按過「加進去」）再帶篇幅、對白、換詞與隨機切入點
+    if (!session.isGroup && isOfflineMode && pinsNearBlock) llmMessages.push({ role: "system", content: pinsNearBlock });
     if (!session.isGroup && isOfflineMode) {
         const novel = !aiSelf && llmMessages.some(m => typeof m.content === "string" && m.content.includes(OFFLINE_NOVEL_MARKER));
         llmMessages.push({
@@ -2266,6 +2278,12 @@ export async function buildChatPromptMessages(
             const opener = buildOpenerHint(historyForPrompt);
             if (opener) llmMessages.push({ role: "system", content: opener });
         } catch { /* 節奏提示失敗不影響回覆 */ }
+        // 便利貼（近期要記得）與「上次她說要去做的事」：貼近最新訊息才記得起來
+        if (pinsNearBlock) llmMessages.push({ role: "system", content: pinsNearBlock });
+        try {
+            const followUp = buildFollowUpLine(historyForPrompt, userIdentity?.name?.trim() || "對方", pinsNearBlock);
+            if (followUp) llmMessages.push({ role: "system", content: followUp });
+        } catch { /* 接續提示失敗不影響回覆 */ }
         // 回話前的人設提醒：緊貼最新訊息，從角色卡與關係設定自動摘
         try {
             llmMessages.push({

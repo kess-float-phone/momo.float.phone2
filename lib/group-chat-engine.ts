@@ -70,7 +70,7 @@ import {
 } from "./chat-status-region";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { isShortTermSourceAllowed } from "./memory-types";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { isPinsDigestEntry, retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { simpleLLMCall } from "./api-helpers";
 import { formatGroupTopics, isGroupTopicRunning, loadGroupTopics, pickTopicBoxes, runGroupTopicBatch, type TopicLine } from "./group-topic-boxes";
 import { recordMemoryUsage } from "./memory-usage-log";
@@ -91,11 +91,13 @@ import { parseOfflineResponse, extractThinkingTag, type ParsedOfflineResponse } 
 import { buildProviderRequest, nativeToolProtocolForConfig, toLlmRequestMessages, type LlmRequestMessage, type LlmToolCall } from "./llm-provider-adapter";
 import type { DebugPromptSnapshot } from "./debug-store";
 import { throwIfAborted } from "./abort-utils";
-import { buildCharacterTimeContext, buildGroupTimeContext } from "./character-time";
+import { buildCharacterTimeContext, buildGroupTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { buildGroupNowBlock } from "./group-now";
 import { buildAiSelfGroupBlock, buildRealWorldGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
 import { buildRelationshipGroupBlock } from "./real-world/relationship";
 import { buildMemberPrivateSection } from "./group-private-gap";
-import { getPromptTimestampOptionsForTimeContext } from "./prompt-time";
+import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
+import { loadRealWorldSettings } from "./real-world/types";
 
 function stripGroupFinancialActionsForMetadataRepair(text: string): string {
     return stripStateAndInnerForPrompt(text)
@@ -392,6 +394,9 @@ async function buildGroupChatPromptMessages(
 
     const now = new Date();
     const memberTimeContexts: Record<string, ReturnType<typeof buildCharacterTimeContext>> = {};
+    // 群聊線上：每位成員的便利貼從開頭的成員區塊拿出來，改放在最新訊息旁的「此刻（群組）」
+    const groupTimeAware = !isOfflineMode && !promptProfile && resolvePromptTimeAware(loadChatAppSettings().timeAware);
+    const memberPins: Record<string, string[]> = {};
     const memberDataPromises = participantIds.map(async (charId): Promise<GroupMemberData | null> => {
         const character = charMap.get(charId);
         if (!character) return null;
@@ -420,7 +425,13 @@ async function buildGroupChatPromptMessages(
                     participantNames: [userName, ...participantIds.map(id => charMap.get(id)?.name)],
                 }),
             ]);
-            coreMemories = formatCoreMemories(coreResults);
+            const pinsDigest = groupTimeAware ? coreResults.find(isPinsDigestEntry) : undefined;
+            if (pinsDigest) {
+                memberPins[charId] = ((pinsDigest.metadata?.pinnedEntries as Array<{ content?: unknown }> | undefined) ?? [])
+                    .map(item => String(item?.content ?? "")).filter(Boolean);
+            }
+            coreMemories = formatCoreMemories(pinsDigest && memberPins[charId]?.length ? coreResults.filter(entry => entry !== pinsDigest) : coreResults);
+            if (pinsDigest && !memberPins[charId]?.length) delete memberPins[charId];
             longTermMemories = formatLongTermMemories(results);
             recordMemoryUsage(session.id, charId, results, coreResults);
         } catch { /* ignore */ }
@@ -599,6 +610,25 @@ async function buildGroupChatPromptMessages(
             role: "system",
             content: "本次自定義 APP AI 任務只輸出嚴格 JSON。不要輸出 Markdown 程式碼塊、解釋文字或聊天富媒體指令。",
         });
+    }
+    if (groupTimeAware) {
+        try {
+            const userTz = normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone();
+            const block = buildGroupNowBlock({
+                now,
+                userTimeZone: userTz,
+                userName,
+                members: members.map(m => ({
+                    id: m.character.id,
+                    name: m.character.name,
+                    timeZone: normalizeTimeZone(m.character.timeZone),
+                    aiSelf: isAiSelfCharacter(m.character.id),
+                    pins: memberPins[m.character.id],
+                })),
+                history,
+            });
+            if (block) llmMessages.push({ role: "system", content: block });
+        } catch { /* 此刻段失敗不影響回覆 */ }
     }
     // 群聊線下：貼在最新訊息旁的寫法提醒。人稱、稱呼、只寫發生過的每輪都帶；
     // 小說筆法規則在時（出廠格式或按過「加進去」）再帶篇幅、對白、換詞與隨機切入點

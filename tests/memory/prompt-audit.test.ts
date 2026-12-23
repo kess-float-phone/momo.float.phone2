@@ -8,6 +8,9 @@ import { buildChatPromptMessages } from "../../lib/chat-engine";
 import { previewGroupPromptPayload } from "../../lib/group-chat-engine";
 import { previewStoryPromptPayload } from "../../lib/story-engine";
 import { buildOpenerHint } from "../../lib/chat-rhythm";
+import { buildFollowUpLine } from "../../lib/chat-alive";
+import { retrieveCoreMemoriesForPrompt } from "../../lib/memory-service";
+import { loadMemoryConfig } from "../../lib/memory-storage";
 import type { LLMMessage } from "../../lib/llm-prompt-assembler";
 // 要在 lib 之後：Dexie 不會拿到這個假的 IndexedDB，只有記憶庫用
 import "./helpers/fake-idb";
@@ -72,11 +75,15 @@ test("私聊線上：角色卡、使用者人設、常駐世界書都完整而�
 test("私聊線上：記憶（核心、便利貼、想起的、事件盒）都在，想起的放在聊天紀錄後面", async () => {
     const msgs = await online();
     const text = all(msgs);
-    for (const s of ["【核心】小美怕打雷", "【核心】小美是夏以晝最在意的人", "【近期要記得】小美下週三期末考", "[約定]", "[事件：被主管罵的那一週]", "麻糬"]) {
+    for (const s of ["【核心】小美怕打雷", "【核心】小美是夏以晝最在意的人", "小美下週三期末考（要記得問）", "[約定]", "[事件：被主管罵的那一週]", "麻糬"]) {
         assert.ok(text.includes(s), s);
     }
     const lastTurn = msgs.map(m => m.role).lastIndexOf("user");
     assert.ok(indexOf(msgs, "<memoryLongTerm>") > lastTurn, "想起的記憶在最新一則之後（離生成近）");
+    const pins = indexOf(msgs, "### 近期要記得（便利貼）");
+    assert.ok(pins > lastTurn, "便利貼貼在最新一則之後");
+    assert.equal(count(text, "小美下週三期末考（要記得問）"), 1, "便利貼只送一次（開頭的核心記憶不再帶）");
+    assert.ok(!text.includes("【近期要記得】"), "開頭不留舊寫法");
     assert.equal(count(text, "【核心】小美怕打雷"), 1);
 });
 
@@ -138,7 +145,7 @@ test("私聊線上：聊天紀錄很長超過 24k 時從最舊的截，最新一
     assert.ok(turns.length < 290, `截到剩 ${turns.length} 則`);
     assert.ok(!text.includes("（0）"), "最舊的被截掉");
     assert.ok(textOf(turns[turns.length - 1]).includes("我起床了"), "最新一則還在");
-    for (const s of [XIA_PERSONA, CONST_WORLD, CONST_TIMELINE, "<memoryLongTerm>", "【近期要記得】"]) assert.ok(text.includes(s));
+    for (const s of [XIA_PERSONA, CONST_WORLD, CONST_TIMELINE, "<memoryLongTerm>", "### 近期要記得（便利貼）"]) assert.ok(text.includes(s));
 });
 
 test("私聊線上：對方一則就超過整個短期預算時，那一則照樣送（以前會整段被截掉）", async () => {
@@ -190,6 +197,13 @@ test("群聊：每位成員的角色卡與記憶只在自己的區塊，常駐�
     assert.ok(xiaBlock.includes("【核心】小美怕打雷"), "核心記憶在他自己的區塊");
     const otherBlock = text.slice(text.indexOf('<member name="沈星回">'), text.indexOf("</member>", text.indexOf('<member name="沈星回">')));
     assert.ok(!otherBlock.includes("【核心】"), "別人的區塊看不到");
+    assert.ok(!xiaBlock.includes("【近期要記得】"), "便利貼不留在開頭的成員區塊");
+    const lastTurn = msgs.map(m => m.role).lastIndexOf("user");
+    const nowAt = indexOf(msgs, "### 此刻（群組）");
+    assert.ok(nowAt > lastTurn, "群聊有此刻，貼在最新一則之後");
+    const nowText = textOf(msgs[nowAt]);
+    assert.ok(nowText.includes("夏以晝：") && nowText.includes("近期要記得：小美下週三期末考"), nowText);
+    assert.ok(nowText.includes(`${USER_NAME}那邊現在：`));
     assert.ok(!text.includes("首次對話"));
     assert.ok(text.includes("隔著平行世界的遠距離"), "成員關係");
     assert.ok(!/\{\{[^}]*\}\}/.test(text));
@@ -215,6 +229,27 @@ test("劇情：角色卡、世界書、記憶都在；每輪提醒在最後；�
     assert.ok(textOf(msgs[msgs.length - 1]).startsWith("### 這一輪的寫法（劇情）"));
     assert.ok(!/\{\{[^}]*\}\}/.test(text));
     t.diagnostic(sectionTable(msgs, { 劇情格式: "<story_output_format>", 想起的記憶: "<memoryLongTerm>", 這一輪的寫法: "### 這一輪的寫法" }));
+});
+
+// ── 便利貼與接續 ──
+
+test("便利貼：核心記憶預算很小時也不會被擠掉", async () => {
+    const entries = await retrieveCoreMemoriesForPrompt(XIA, { ...loadMemoryConfig(), coreMemoryTokenBudget: 40 });
+    assert.ok(entries.some(e => e.content.includes("小美下週三期末考")), entries.map(e => e.content).join(" | "));
+});
+
+test("接續：隔了幾小時才回來，提她分開前說要去做的事；她自己先提、或沒隔多久都不帶", () => {
+    const at = (h: number) => new Date(NOW - h * HOUR).toISOString();
+    const base = [
+        { role: "user", content: "明天下午要去面試", createdAt: at(20) },
+        { role: "assistant", content: "加油", createdAt: at(19.9) },
+    ];
+    const line = buildFollowUpLine([...base, { role: "user", content: "我回來了", createdAt: at(0) }] as never, "小美");
+    assert.match(line, /明天下午要去面試/);
+    assert.equal(buildFollowUpLine([...base, { role: "user", content: "面試好難", createdAt: at(0) }] as never, "小美"), "", "她自己先提");
+    assert.equal(buildFollowUpLine([...base, { role: "user", content: "我回來了", createdAt: at(19.5) }] as never, "小美"), "", "隔不到 3 小時");
+    assert.equal(buildFollowUpLine([...base, { role: "user", content: "我回來了", createdAt: at(0) }] as never, "小美", "- 小美明天面試"), "", "便利貼已記著");
+    assert.equal(buildFollowUpLine([{ role: "user", content: "今天好累", createdAt: at(20) }, { role: "assistant", content: "抱抱", createdAt: at(19.9) }, { role: "user", content: "嗨", createdAt: at(0) }] as never, "小美"), "", "沒提到要做的事");
 });
 
 // ── 開頭別一直一樣 ──
