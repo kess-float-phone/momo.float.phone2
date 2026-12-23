@@ -5,6 +5,7 @@
 import type { PresetConfig } from "./settings-types";
 import { getCheckPhonePromptTags } from "./checkphone-config";
 import { OFFLINE_CONTENT_RULE, OFFLINE_EXAMPLE_SUMMARY, OFFLINE_WRITING_RULES, STORY_TAIL_PLACEMENT_RULE, STORY_XML_FIELDS_RULE } from "./chat-offline-bridge";
+import { GROUP_OFFLINE_EXAMPLE, GROUP_VIDEO_CALL_EXAMPLE, GROUP_VOICE_CALL_EXAMPLE } from "./preset-factory-compat";
 import { GROUP_FORMAT_STRICT_RULE, GROUP_FULL_EXAMPLE, GROUP_LENGTH_RULE, GROUP_NO_ACTION_MARKS_RULE, GROUP_NO_TIME_RULE, GROUP_PAYMENT_REPLY_RULE, GROUP_PERSONA_RULE, GROUP_PHOTO_EXAMPLE, GROUP_REALISTIC_RULE, GROUP_TENSION_RULE, GROUP_TONE_RULE, GROUP_WHO_SPEAKS_RULE, MOMENTS_COMMENT_RELATION_LINE, MOMENTS_COMMENT_STRANGER_RULE, MOMENTS_COMMENT_TONE_RULE } from "./preset-factory-compat";
 import { CHAT_IMMERSION_LINE, CHAT_RESPOND_RULE, CHAT_NO_REPEAT_RULE, CHAT_TIMING_RULE, CHAT_FULL_EXAMPLE, CHAT_STYLE_RULE, CHAT_HUMAN_FEEL_RULE, CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE, PROACTIVE_OPEN_RULE, PERIOD_CARE_RULE, NOTES_ROMANCE_RULE } from "./chat-alive";
 
@@ -1177,15 +1178,7 @@ export function createBuiltinPreset(): PresetConfig {
                     "",
                     "{{chatBilingualInstruction}}",
                     "",
-                    "## 正確示例",
-                    "[蕭齊]: 今天怎麼想起來給群裡打電話啦~怎麼了，是不是想我們了？",
-                    "",
-                    "[白羽]: 你別一上來就這麼會接話啊。",
-                    "",
-                    "[蕭齊]: 行，那我收斂一點，你先說。",
-                    "",
-                    "## 錯誤示例",
-                    "[蕭齊]: 今天怎麼想起來給群裡打電話啦~\\n怎麼了，是不是想我們了？",
+                    GROUP_VOICE_CALL_EXAMPLE,
                     "</group_voice_call_format>",
                 ].join("\n"),
                 injection_position: 0,
@@ -1220,15 +1213,7 @@ export function createBuiltinPreset(): PresetConfig {
                     "",
                     "{{chatBilingualInstruction}}",
                     "",
-                    "## 正確示例",
-                    "[蕭齊]: 今天怎麼想起來給群裡打影片啦~怎麼了，是不是想我們了？",
-                    "",
-                    "[白羽]: 你這問題問得太快了，先讓她說完嘛。",
-                    "",
-                    "[蕭齊]: 好，那我先閉嘴兩秒。",
-                    "",
-                    "## 錯誤示例",
-                    "[蕭齊]: 今天怎麼想起來給群裡打影片啦~\\n怎麼了，是不是想我們了？",
+                    GROUP_VIDEO_CALL_EXAMPLE,
                     "</group_video_call_format>",
                 ].join("\n"),
                 injection_position: 0,
@@ -1276,9 +1261,7 @@ export function createBuiltinPreset(): PresetConfig {
                     "- 避免給每個角色都分配無意義動作，比如看了看、點點頭、沉默了一下、站在旁邊。",
                     "- 如果一個角色本輪沒有戲劇作用，就不要硬寫他。",
                     "",
-                    "## 輸出示例",
-                    "<content>走廊盡頭的燈閃了一下，白羽先停住腳步，像是終於忍不住，把剛才在群裡壓下去的那句話低聲問了出來。蕭齊原本跟在後面，聽見這句後只是抬了抬眼，沒有立刻插話。氣氛一下子安靜下來，注意力自然落回了{{user}}身上。</content>",
-                    "<{{offlineSummaryTag}}>白羽線上下追問群裡未說透的話題，蕭齊暫時旁觀，氣氛變得緊張。</{{offlineSummaryTag}}>",
+                    GROUP_OFFLINE_EXAMPLE,
                     "</group_chat_offline_format>",
                 ].join("\n"),
                 injection_position: 0,

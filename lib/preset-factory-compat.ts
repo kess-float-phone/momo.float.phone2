@@ -1,4 +1,4 @@
-// lib/preset-factory-compat.ts — 朋友圈留言與群聊格式的內建預設新原文（讀取時相容）。
+// lib/preset-factory-compat.ts — 朋友圈留言、群聊格式、群語音／視訊與群聊線下示例的內建預設新原文（讀取時相容）。
 // 使用者的內建預設副本存在本機，升版會覆蓋自訂內容，所以不升版：
 // 組裝時若副本裡的行仍與舊版出廠原文逐字相同，才在記憶體中換成新版；
 // 改過的行對不上就原樣保留，也不回寫儲存資料。新使用者直接拿到新原文（builtin-preset 引用這裡的常數）。
@@ -51,6 +51,36 @@ export const GROUP_FULL_EXAMPLE = [
     "[B]: [B拍了拍A]",
 ].join("\n");
 
+// ── 群語音、群視訊、群聊線下的示例：名字改 A、B，模型不再照抄成員以外的名字 ──────────
+const EXAMPLE_NAMES_NOTE = "（以下名字僅為格式示意，請用實際成員名）";
+export const GROUP_VOICE_CALL_EXAMPLE = [
+    `## 正確示例${EXAMPLE_NAMES_NOTE}`,
+    "[A]: 今天怎麼想起來給群裡打電話啦~怎麼了，是不是想我們了？",
+    "",
+    "[B]: 你別一上來就這麼會接話啊。",
+    "",
+    "[A]: 行，那我收斂一點，你先說。",
+    "",
+    "## 錯誤示例",
+    "[A]: 今天怎麼想起來給群裡打電話啦~\\n怎麼了，是不是想我們了？",
+].join("\n");
+export const GROUP_VIDEO_CALL_EXAMPLE = [
+    `## 正確示例${EXAMPLE_NAMES_NOTE}`,
+    "[A]: 今天怎麼想起來給群裡打視訊啦~怎麼了，是不是想我們了？",
+    "",
+    "[B]: 你這問題問得太快了，先讓她說完嘛。",
+    "",
+    "[A]: 好，那我先閉嘴兩秒。",
+    "",
+    "## 錯誤示例",
+    "[A]: 今天怎麼想起來給群裡打視訊啦~\\n怎麼了，是不是想我們了？",
+].join("\n");
+export const GROUP_OFFLINE_EXAMPLE = [
+    `## 輸出示例${EXAMPLE_NAMES_NOTE}`,
+    "<content>走廊盡頭的燈閃了一下，B 先停住腳步，像是終於忍不住，把剛才在群裡壓下去的那句話低聲問了出來。A 原本跟在後面，聽見這句後只是抬了抬眼，沒有立刻插話。氣氛一下子安靜下來，注意力自然落回了{{user}}身上。</content>",
+    "<{{offlineSummaryTag}}>B 在線下追問群裡沒說透的話題，A 暫時旁觀，氣氛變得緊張。</{{offlineSummaryTag}}>",
+].join("\n");
+
 /** 舊版出廠原文（必須逐字不變，用來比對）→ 新原文；null 表示整行拿掉 */
 const LEGACY_GROUP_RULES: ReadonlyArray<readonly [string, string | null]> = [
     ["- Each character's tone and wording must match their own persona. Information inside each <member name> block is independent. Characters have information gaps. Never let one character reveal content from another character's <member name> block. No omniscient perspective.", GROUP_PERSONA_RULE],
@@ -88,6 +118,33 @@ const LEGACY_GROUP_RULES: ReadonlyArray<readonly [string, string | null]> = [
         "",
         "[白羽]: [白羽拍了拍蕭齊]",
     ].join("\n"), GROUP_FULL_EXAMPLE],
+    [[
+        "## 正確示例",
+        "[蕭齊]: 今天怎麼想起來給群裡打電話啦~怎麼了，是不是想我們了？",
+        "",
+        "[白羽]: 你別一上來就這麼會接話啊。",
+        "",
+        "[蕭齊]: 行，那我收斂一點，你先說。",
+        "",
+        "## 錯誤示例",
+        "[蕭齊]: 今天怎麼想起來給群裡打電話啦~\\n怎麼了，是不是想我們了？",
+    ].join("\n"), GROUP_VOICE_CALL_EXAMPLE],
+    [[
+        "## 正確示例",
+        "[蕭齊]: 今天怎麼想起來給群裡打影片啦~怎麼了，是不是想我們了？",
+        "",
+        "[白羽]: 你這問題問得太快了，先讓她說完嘛。",
+        "",
+        "[蕭齊]: 好，那我先閉嘴兩秒。",
+        "",
+        "## 錯誤示例",
+        "[蕭齊]: 今天怎麼想起來給群裡打影片啦~\\n怎麼了，是不是想我們了？",
+    ].join("\n"), GROUP_VIDEO_CALL_EXAMPLE],
+    [[
+        "## 輸出示例",
+        "<content>走廊盡頭的燈閃了一下，白羽先停住腳步，像是終於忍不住，把剛才在群裡壓下去的那句話低聲問了出來。蕭齊原本跟在後面，聽見這句後只是抬了抬眼，沒有立刻插話。氣氛一下子安靜下來，注意力自然落回了{{user}}身上。</content>",
+        "<{{offlineSummaryTag}}>白羽線上下追問群裡未說透的話題，蕭齊暫時旁觀，氣氛變得緊張。</{{offlineSummaryTag}}>",
+    ].join("\n"), GROUP_OFFLINE_EXAMPLE],
 ];
 
 const LEGACY_MOMENTS_RULES: ReadonlyArray<readonly [string, string]> = [

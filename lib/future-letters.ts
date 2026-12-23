@@ -2,7 +2,8 @@
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { simpleLLMCall } from "./api-helpers";
 import { loadCharacters } from "./character-storage";
-import { createOrGetSession, loadChatMessages, pushChatMessage, getChatMessagePreview } from "./chat-storage";
+import { createOrGetSession, pushChatMessage } from "./chat-storage";
+import { APP_NO_INVENTED_HISTORY_RULE, buildAppWorldSetting, formatUserIdentityLines, loadAppMemories, recentPrivateChatLines } from "./app-character-context";
 import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdentity } from "./settings-storage";
 import { appRealWorldSection, resolveAiSelfModelName } from "./real-world/prompt";
 
@@ -112,7 +113,28 @@ export function parseLetterOutput(text: string, now: Date = new Date()): { deliv
   return { deliverOn: localDateString(target), title: title.replace(/^[「『"]|[」』"]$/g, "").trim() || "給未來的信", body };
 }
 
-export type WriteLetterResult = { ok: true; letter: FutureLetter } | { ok: false; error: string };
+/**
+ * 信的背景：她的資料、世界書（時光信的綁定）、核心與想起的記憶。
+ * 以前只有人設和最近 20 則私聊，信裡的「我們那次…」常是編的、跟記憶對不上，也不知道她是誰。
+ */
+async function buildLetterBackground(
+  characterId: string,
+  identity: ReturnType<typeof resolveUserIdentity>,
+  names: { char: string; user: string },
+  query: string,
+): Promise<string> {
+  const { core, recalled } = await loadAppMemories(characterId, query.slice(-600) || "信");
+  const world = buildAppWorldSetting(characterId, "letters", [query, core, recalled].filter(Boolean).join("\n"), names);
+  const idLines = formatUserIdentityLines(identity, names.user);
+  return [
+    world ? `世界設定（參考）：\n${world}` : "",
+    idLines.length ? `${names.user}的資料：\n${idLines.join("\n")}` : "",
+    core ? `你對${names.user}的核心記憶：\n${core}` : "",
+    recalled ? `相關記憶：\n${recalled}` : "",
+  ].filter(Boolean).join("\n\n");
+}
+
+export type WriteLetterResult ={ ok: true; letter: FutureLetter } | { ok: false; error: string };
 
 export async function writeFutureLetter(characterId: string, userNote?: string): Promise<WriteLetterResult> {
   const character = loadCharacters().find(c => c.id === characterId);
@@ -122,14 +144,11 @@ export async function writeFutureLetter(characterId: string, userNote?: string):
   const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
   if (!apiConfig) return { ok: false, error: "請先替這個角色綁定私聊 API" };
 
-  const userName = resolveUserIdentity(characterId, "chat")?.name?.trim() || "對方";
-  const session = createOrGetSession(characterId);
-  const recent = loadChatMessages(session.id)
-    .filter(m => (m.role === "user" || m.role === "assistant") && !m.isRetracted)
-    .slice(-20)
-    .map(m => `${m.role === "user" ? userName : character.name}：${(getChatMessagePreview(m) || m.content || "").slice(0, 200)}`)
-    .filter(line => line.trim().length > 0)
-    .join("\n");
+  const identity = resolveUserIdentity(characterId, "letters");
+  const userName = identity?.name?.trim() || "對方";
+  const names = { char: character.name, user: userName };
+  const recent = recentPrivateChatLines(characterId, names, 20);
+  const background = await buildLetterBackground(characterId, identity, names, [recent, userNote ?? ""].join("\n"));
 
   const today = localDateString();
   const systemLines: string[] = [];
@@ -137,8 +156,10 @@ export async function writeFutureLetter(characterId: string, userNote?: string):
     `你是「${character.name}」。`,
     character.persona ? `人設：\n${character.persona}` : "",
     character.personality ? `性格：\n${character.personality}` : "",
+    background ? `\n${background}\n` : "",
     `現在你要寫一封信，寄給未來的${userName}（也是寫給你們之後的關係）。用你自己的口吻，繁體中文（台灣用語），150～500 字。`,
-    `今天是 ${today}。請依信的內容自己挑一個寄達日，必須在今天起 3 天到 1 年之間，挑得有道理（例如一個之後的節點、或剛好想起這封信的時候）。`,
+    APP_NO_INVENTED_HISTORY_RULE,
+    `今天（${userName}那邊）是 ${today}。請依信的內容自己挑一個寄達日，必須在今天起 3 天到 1 年之間，挑得有道理（例如一個之後的節點、或剛好想起這封信的時候）。`,
     "輸出格式嚴格如下，不要加任何其他說明或程式碼框：",
     "第一行：寄達日：YYYY-MM-DD",
     "第二行：標題：（一句短標題）",
@@ -250,21 +271,21 @@ async function writeReplyLetter(letter: FutureLetter): Promise<string | null> {
   const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
   if (!apiConfig) return null;
 
-  const userName = resolveUserIdentity(letter.characterId, "chat")?.name?.trim() || "對方";
-  const session = createOrGetSession(letter.characterId);
-  const recent = loadChatMessages(session.id)
-    .filter(m => (m.role === "user" || m.role === "assistant") && !m.isRetracted)
-    .slice(-12)
-    .map(m => `${m.role === "user" ? userName : character.name}：${(getChatMessagePreview(m) || m.content || "").slice(0, 160)}`)
-    .filter(line => line.trim().length > 0)
-    .join("\n");
+  const identity = resolveUserIdentity(letter.characterId, "letters");
+  const userName = identity?.name?.trim() || "對方";
+  const names = { char: character.name, user: userName };
+  const recent = recentPrivateChatLines(letter.characterId, names, 12, 160);
+  // 想起的記憶照信的內容找（信裡提到的事），再加最近的私聊
+  const background = await buildLetterBackground(letter.characterId, identity, names, [letter.body, recent].join("\n"));
 
   const systemLines: string[] = [];
   systemLines.push(
     `你是「${character.name}」。`,
     character.persona ? `人設：\n${character.persona}` : "",
     character.personality ? `性格：\n${character.personality}` : "",
+    background ? `\n${background}\n` : "",
     `${userName}在 ${formatWrittenDate(letter.writtenAt)} 寄了一封慢信給你，今天（${localDateString()}）你才收到。現在請寫一封回信。用你自己的口吻，繁體中文（台灣用語），100～400 字，回應信裡的內容。`,
+    APP_NO_INVENTED_HISTORY_RULE,
     "只輸出回信正文，不要標題、不要說明、不要程式碼框。",
     appRealWorldSection({
       characterId: letter.characterId,
