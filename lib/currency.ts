@@ -77,11 +77,19 @@ function currencyForCity(city: string): CurrencyInfo {
   return currencyForPlace(trimmed, readGeoCache(trimmed)?.countryCode);
 }
 
-/** 角色的幣別：照現實世界裡設的角色城市；沒設就是新台幣。 */
+/**
+ * 角色的幣別：照他「對外顯示的所在地」。有虛擬地名（如衛島）就看虛擬地名，認不出就是新台幣——
+ * 背後填的真實城市只用來查天氣，不決定幣別；平行世界、知道自己是角色時也不看真實城市。
+ * 沒設就是新台幣。
+ */
 export function resolveCharacterCurrency(characterId: string | null | undefined): CurrencyInfo {
   if (!characterId) return DEFAULT_CURRENCY;
   try {
-    return currencyForCity(loadRealWorldSettings().characters[characterId]?.city ?? "");
+    const cfg = loadRealWorldSettings().characters[characterId];
+    const virtual = cfg?.virtualName?.trim();
+    if (virtual) return currencyForPlace(virtual);
+    if (cfg?.worldView === "parallel" || cfg?.worldView === "aware_fiction") return DEFAULT_CURRENCY;
+    return currencyForCity(cfg?.city ?? "");
   } catch {
     return DEFAULT_CURRENCY;
   }

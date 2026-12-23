@@ -13,6 +13,7 @@ import { findMemoryUsageForMessage, type MemoryUsageRecord } from "@/lib/memory-
 import { MemoryUsageSheet } from "@/components/memory/memory-usage-sheet";
 import { sameRowDeps } from "@/lib/chat-row-deps";
 import { isRepeatedInnerThought } from "@/lib/chat-alive";
+import { dropCrossWorldMoneyParts } from "@/lib/real-world/money";
 import { MessageBubble, MediaDetailModal, prewarmStickerCache, BilingualTextBlock, isStandaloneHtmlPreviewContent, normalizeTextBubbleContent } from "./message-bubble";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
 import { currencyIconFontRatio, resolveSessionCurrency } from "@/lib/currency";
@@ -1862,7 +1863,9 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     }, [activeRegexes, displayRegexMacroEngine, getRegexActiveTags]);
 
     // 「丟棄角色輸出的無效表情包」開關：濾除名稱不在角色表情包/內建表情中的 sticker part
-    const stripInvalidStickerParts = useCallback((parts: ParsedMessagePart[], senderCharacterId?: string): ParsedMessagePart[] => {
+    const stripInvalidStickerParts = useCallback((rawParts: ParsedMessagePart[], senderCharacterId?: string): ParsedMessagePart[] => {
+        // 隔著世界的角色給不了真的錢：轉帳／紅包／代付卡不存（提示詞也有講，這裡是保險）
+        const parts = dropCrossWorldMoneyParts(rawParts, senderCharacterId ?? (session.isGroup ? undefined : session.contactId));
         if (session.discardInvalidStickers !== true) return parts;
         const characterIds = senderCharacterId
             ? [senderCharacterId]
