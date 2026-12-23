@@ -20,7 +20,7 @@ import {
 } from "@/lib/real-world/types";
 import { getAiSelfModelState } from "@/lib/real-world/ai-self-model";
 import { SelfProfileCard, ToneSamplesCard } from "./self-profile-cards";
-import { readGeoCache, readWeatherCache, refreshRealWorldWeather } from "@/lib/real-world/weather";
+import { rainChanceAhead, readGeoCache, readWeatherCache, refreshRealWorldWeather } from "@/lib/real-world/weather";
 import { LocationCard } from "./location-card";
 import { AutoScheduleSection } from "@/components/chat/auto-schedule-section";
 import { loadChatAppSettings, saveChatAppSettings } from "@/lib/chat-storage";
@@ -349,7 +349,7 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
             <>
               <div className="rw-preview">
                 {userWeather
-                  ? `${settings.user.virtualName || userWeather.resolvedName}：${userWeather.text} ${userWeather.tempC}°C，體感 ${userWeather.feelsC}°C，今天 ${userWeather.minC}–${userWeather.maxC}°C，降雨機率 ${userWeather.rainChance}%${userWeather.source === "cwa" ? "（氣象署）" : ""}`
+                  ? `${settings.user.virtualName || userWeather.resolvedName}：${userWeather.text} ${userWeather.tempC}°C，體感 ${userWeather.feelsC}°C，今天 ${userWeather.minC}–${userWeather.maxC}°C，${rainChanceAhead(userWeather).label}降雨機率 ${rainChanceAhead(userWeather).pct}%${userWeather.source === "cwa" ? "（氣象署）" : ""}`
                   : "目前還沒有天氣資料"}
               </div>
               <div className="rw-row">
