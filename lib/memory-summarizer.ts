@@ -37,6 +37,7 @@ import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { chunkSummaryEvents, decideWatermarkAdvance, laterTimestamp } from "./memory-summary-status";
 import { annotateRelativeDays, buildSummaryTimeGuide, summaryDateKeys } from "./memory-time-anchor";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { buildTextMergeRecord, findTextNearDuplicate, saveTextMergeRecords, type TextMergeRecord } from "./memory-text-dedupe";
 import { resolvePromptTimeAware } from "./prompt-time";
 
 /** 使用者手動新增或改過的記憶，自動清理時不刪。 */
@@ -258,6 +259,7 @@ async function summarizeChunk(
     const batchId = `mem_batch_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const toSave: MemoryEntry[] = [];
     const touched = new Map<string, MemoryEntry>();
+    const textMerges: TextMergeRecord[] = [];
     // 新記憶的向量一次整批算好放進快取，下面逐條取時直接命中
     if (canEmbed) await prefetchEmbeddings(items.filter(item => !item.correct).map(item => item.content), embeddingApiConfig!);
     for (const [index, item] of items.entries()) {
@@ -307,6 +309,24 @@ async function summarizeChunk(
             touched.set(base.id, mergeDuplicateInto(base, item, Date.parse(now)));
             continue;
         }
+        // 沒設向量 API：再比一次「幾乎一樣」的文字（很保守，見 memory-text-dedupe），併之前把原樣備份起來可以分開
+        if (!canEmbed) {
+            const near = findTextNearDuplicate(item.content, existingLongTerm, Date.parse(latest));
+            if (near >= 0) {
+                const base = touched.get(existingLongTerm[near].id) ?? existingLongTerm[near];
+                const mergedTarget = mergeDuplicateInto(base, item, Date.parse(now));
+                textMerges.push(buildTextMergeRecord({
+                    target: base,
+                    mergedTarget,
+                    item,
+                    timeSpan: `${earliest} ~ ${latest}`,
+                    sourceApp: dominantSource as MemoryEntry["sourceApp"],
+                    now: Date.parse(now),
+                }));
+                touched.set(base.id, mergedTarget);
+                continue;
+            }
+        }
         if (findDuplicate({ content: item.content, embedding }, toSave) >= 0) continue;
         toSave.push({
             id: `mem_lt_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 8)}`,
@@ -338,6 +358,8 @@ async function summarizeChunk(
     }
     // 寫入失敗時不推進水位線、不重置計數：下次觸發會重新總結這批（重複的會被合併，不會變兩份）。
     try {
+        // 文字合併的備份先寫好才寫記憶；備份寫不進去就整批下次重試，不會併了卻沒有備份
+        await saveTextMergeRecords(characterId, textMerges);
         for (const entry of [...toSave, ...touched.values()]) {
             const saved = await saveMemoryEntry(entry);
             if (!saved) throw new Error("記憶資料庫打不開");
