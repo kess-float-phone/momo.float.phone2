@@ -2912,3 +2912,9 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 
 /* 首頁「關注／發現／影片」：字和底線不動，點按範圍往外擴到 44px 高 */
 .xhs-app .cp-xhs-header-title::before { content: ""; position: absolute; inset: -15px -12px; }
+
+/* 觸控範圍至少 44px（402 寬手機巡檢） */
+.xhs-app .cp-xhs-profile-topbar button { width: 44px; height: 44px; }
+.xhs-app .cp-xhs-profile-edit, .xhs-app .cp-xhs-profile-settings { min-height: 44px; }
+.xhs-app .cp-xhs-profile-settings { min-width: 44px; }
+.xhs-profile .cp-xhs-profile-tabs button { min-height: 44px; }

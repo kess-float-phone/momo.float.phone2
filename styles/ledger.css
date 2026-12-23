@@ -35,3 +35,7 @@
 .ledger-item-amt[data-type="income"] { color: var(--c-success, #3a9d6b); }
 .ledger-del { border: none; background: transparent; color: var(--c-text, #797e85); font-size: 12px; cursor: pointer; padding: 6px; font-family: inherit; }
 .ledger-del[data-armed="1"] { color: var(--c-danger, #d9534f); font-weight: 600; }
+
+/* 觸控範圍至少 44px（402 寬手機巡檢） */
+.ledger-btn, .ledger-chip, .ledger-input { min-height: 44px; }
+.ledger-btn-small { min-width: 44px; }

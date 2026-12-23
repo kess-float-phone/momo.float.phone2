@@ -723,7 +723,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                 </Field>
             ) : null}
             {kind === "preface" ? (
-                <Field label="自定義分段標題" hint="選填，讓各段標題的措辭貼合序言的基調；留空的用預設。提示詞裡的交叉引用會跟著換">
+                <Field label="自訂分段標題" hint="選填，讓各段標題的措辭貼合序言的基調；留空的用預設。提示詞裡的交叉引用會跟著換">
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                         {(Object.keys(MIX_SECTION_TITLE_DEFAULTS) as MixSectionTitleKey[]).map((key) => (
                             <input

@@ -134,3 +134,6 @@
   text-align: center;
   color: var(--c-text, #8a94a6);
 }
+
+/* 觸控範圍至少 44px（402 寬手機巡檢） */
+.hotnews-icon-btn { min-width: 44px; height: 44px; }

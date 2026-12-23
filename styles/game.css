@@ -4544,3 +4544,12 @@
   line-height: 1.45;
   white-space: nowrap;
 }
+
+/* 觸控範圍至少 44px（402 寬手機巡檢） */
+.game-hub-header button { width: 44px; height: 44px; }
+.game-search button { width: 44px; min-width: 44px; height: 44px; margin: -5px -5px -5px 0; }
+.game-category-row button { min-height: 44px; }
+.game-discover-favorite::before { content: ""; position: absolute; inset: -8px; }
+.game-hub-root button.game-soft-pill-button { min-height: 44px; }
+.game-studio-tabs button { height: 44px; }
+.game-collection-menu > button { width: 44px; height: 44px; }

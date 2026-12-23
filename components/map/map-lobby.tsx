@@ -279,7 +279,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
       alignItems: "center",
       flexShrink: 0,
     },
-    btn: { width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: "rgba(255,255,255,0.5)", cursor: "pointer" },
+    btn: { width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: "rgba(255,255,255,0.5)", cursor: "pointer" },
     body: { flex: 1, overflow: "auto", padding: "0 20px 20px" },
     card: { padding: "14px 16px", borderRadius: 10, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)", marginBottom: 10 },
     label: { fontSize: "calc(12px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.4)", marginBottom: 6 },
@@ -290,7 +290,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
   return (
     <div style={S.root}>
       <div style={S.header}>
-        <button onClick={mode === "list" ? onClose : () => setMode("list")} style={S.btn}>
+        <button type="button" aria-label="返回" onClick={mode === "list" ? onClose : () => setMode("list")} style={S.btn}>
           <ArrowLeft size={20} />
         </button>
         <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.2em", color: "rgba(255,255,255,0.3)", fontFamily: "monospace" }}>
@@ -307,7 +307,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
               <MoreHorizontal size={22} strokeWidth={1.7} />
             </button>
           </div>
-        ) : <div style={{ width: 36 }} />}
+        ) : <div style={{ width: 44 }} />}
       </div>
 
       <div style={mode === "list" ? { ...S.body, padding: "0 20px 96px" } : S.body}>
@@ -332,7 +332,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
               {!w.status && <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.35)", marginBottom: 10 }}>{w.skeleton.world.lore.slice(0, 60)}...</div>}
               <div style={{ display: "flex", gap: 8 }}>
                 {!w.status && (
-                  <button onClick={() => handleEnterWorld(w)} style={{ flex: 1, padding: "8px 0", borderRadius: 6, border: "1px solid rgba(255,255,255,0.15)", background: "rgba(255,255,255,0.06)", color: "#e0dcd5", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontFamily: "inherit" }}>
+                  <button type="button" onClick={() => handleEnterWorld(w)} style={{ flex: 1, minHeight: 44, padding: "8px 0", borderRadius: 6, border: "1px solid rgba(255,255,255,0.15)", background: "rgba(255,255,255,0.06)", color: "#e0dcd5", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontFamily: "inherit" }}>
                     <Play size={12} /> 進入
                   </button>
                 )}
@@ -342,11 +342,11 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                   </div>
                 )}
                 {w.status === "failed" && (
-                  <button onClick={() => setGenError({ reason: w.statusMessage || "生成失敗", raw: w.failureRaw || "" })} style={{ flex: 1, padding: "8px 0", borderRadius: 6, border: "1px solid var(--c-adv-accent-dim)", background: "transparent", color: "var(--c-adv-accent)", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit" }}>
+                  <button type="button" onClick={() => setGenError({ reason: w.statusMessage || "生成失敗", raw: w.failureRaw || "" })} style={{ flex: 1, minHeight: 44, padding: "8px 0", borderRadius: 6, border: "1px solid var(--c-adv-accent-dim)", background: "transparent", color: "var(--c-adv-accent)", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit" }}>
                     檢視失敗詳情
                   </button>
                 )}
-                <button onClick={() => setDeleteConfirmId(w.id)} style={{ padding: "8px 12px", borderRadius: 6, border: "1px solid rgba(255,100,80,0.2)", background: "transparent", color: "rgba(255,100,80,0.6)", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer" }}>
+                <button type="button" aria-label="刪除這個世界" onClick={() => setDeleteConfirmId(w.id)} style={{ minWidth: 44, minHeight: 44, padding: "8px 12px", borderRadius: 6, border: "1px solid rgba(255,100,80,0.2)", background: "transparent", color: "rgba(255,100,80,0.6)", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer" }}>
                   <Trash2 size={12} />
                 </button>
               </div>
@@ -360,6 +360,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
             @keyframes tome-glow { 0%,100%{box-shadow:0 0 15px rgba(200,160,100,0.06),inset 0 0 30px rgba(200,160,100,0.02)} 50%{box-shadow:0 0 25px rgba(200,160,100,0.12),inset 0 0 40px rgba(200,160,100,0.04)} }
             @keyframes seal-press { 0%{transform:scale(1)} 50%{transform:scale(0.92)} 100%{transform:scale(1)} }
             @keyframes ritual-pulse { 0%,100%{box-shadow:0 0 20px rgba(200,160,100,0.1),0 0 40px rgba(200,160,100,0.05)} 50%{box-shadow:0 0 30px rgba(200,160,100,0.25),0 0 60px rgba(200,160,100,0.1)} }
+            .tome-seal { min-height: 44px; }
             .tome-seal:active { animation: seal-press 0.2s ease; }
             .tome-ritual:not(:disabled):hover { animation: ritual-pulse 1.5s ease infinite; }
             .tome-slider { -webkit-appearance:none; appearance:none; height:4px; border-radius:2px; background:linear-gradient(90deg,rgba(200,160,100,0.3),rgba(200,160,100,0.08)); outline:none; }
@@ -438,7 +439,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                     })}
                   </div>
                   <input value={section.value} onChange={e => section.setter(e.target.value)}
-                    placeholder="自定義..."
+                    placeholder="自訂..."
                     style={{
                       width: "100%", padding: "5px 0", borderRadius: 0,
                       border: "none", borderTop: "1px solid rgba(200,160,100,0.06)",

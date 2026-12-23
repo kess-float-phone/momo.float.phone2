@@ -4994,3 +4994,7 @@
     font-size: calc(9px*var(--app-text-scale,1));
     color: color-mix(in srgb, var(--c-music-text) 55%, transparent);
 }
+
+/* 觸控範圍至少 44px（402 寬手機巡檢） */
+.music-header-action { width: 44px; height: 44px; }
+.music-tabbar-item { min-height: 44px; }

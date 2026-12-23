@@ -3036,7 +3036,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                     <div><strong>{formatCount(profileStats.likedAndSavedCount)}</strong><span>獲贊與收藏</span></div>
                   </div>
                   <button type="button" className="cp-xhs-profile-edit" onClick={() => { setProfileDraft(state.profile); setProfileOpen(true); }}>編輯資料</button>
-                  <button type="button" className="cp-xhs-profile-settings" aria-label="Profile settings" onClick={() => setSettingsOpen(true)}>
+                  <button type="button" className="cp-xhs-profile-settings" aria-label="個人設定" onClick={() => setSettingsOpen(true)}>
                     <MoreHorizontal size={22} strokeWidth={1.5} />
                   </button>
                 </div>

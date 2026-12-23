@@ -1848,6 +1848,11 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     padding: 0;
                 }
                 .rh-tb-btn:active { border-color: #404040 #ffffff #ffffff #404040; }
+                /* 觸控範圍至少 44px：外觀放大一點，再用透明範圍補足 */
+                .rh-titlebar { padding-top: 6px; padding-bottom: 6px; }
+                .rh-tb-btn { position: relative; width: 40px; height: 32px; }
+                .rh-tb-btn::before { content: ""; position: absolute; inset: -6px -2px; }
+                .rh-btn, .rh-tab { min-height: 44px; }
                 .rh-toolbar {
                     display: flex;
                     align-items: center;
