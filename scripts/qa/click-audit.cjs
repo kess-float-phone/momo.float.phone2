@@ -308,7 +308,8 @@ async function auditPage(p, appId, trail, report) {
     // 不在畫面裡就捲到正中間：捲到剛好露出底邊時，常被固定在底部的分頁列蓋住（使用者自己捲時不會停在那）
     await loc.evaluate(el => {
       const r = el.getBoundingClientRect();
-      if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ block: "center", behavior: "instant" });
+      // 橫向捲動列（分類標籤）露在右邊外面的也捲進來：使用者會自己滑過去
+      if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
     }).catch(() => {});
     // 有的容器是平滑捲動，等捲完再量位置
     await p.waitForTimeout(400);
