@@ -81,7 +81,7 @@ export type ChatSession = {
      * 關掉就只調一次 API，那一輪沒摘要（不進短期記憶的事件流）。按次計費的介面想省一半呼叫時關它。
      */
     offlineSummaryRetry?: boolean;
-    /** 線下寫法（本體以外、線下格式沒改過時生效）："inner" 寫出內心（預設）／"action" 只寫動作不揭露內心 */
+    /** 線下寫法（本體以外、線下格式沒改過時生效）："inner" 側重內心（預設）／"action" 側重動作與神情、內心寫得少 */
     offlineStyle?: "inner" | "action";
     /**
      * 角色專屬提示音（私聊聊天資訊裡設定）。按種類覆蓋全域性聊天資訊裡的同名配置：

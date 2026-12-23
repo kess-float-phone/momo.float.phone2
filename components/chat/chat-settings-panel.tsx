@@ -1559,7 +1559,7 @@ export function ChatSettingsPanel({
                                 <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">線下寫法</span>
-                                    <span className="menu-desc">內心：寫出角色的想法和感受；動作：只寫看得見的，不揭露內心</span>
+                                    <span className="menu-desc">只是描寫的側重：內心多寫想法和感受；動作多寫動作、神情和場景，內心寫得少</span>
                                 </div>
                                 <div className="menu-right">
                                     <select

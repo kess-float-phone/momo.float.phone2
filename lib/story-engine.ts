@@ -20,7 +20,7 @@ import { scheduleTimeZoneOf } from "./char-routine";
 import { getWeekStartIso } from "./calendar-utils";
 import { parseStoryResponse } from "./story-parser";
 import { STORY_PARSER_VERSION } from "./story-parser";
-import { loadStoryMessages, loadStorySessions, replaceStoryMessages, resolveActiveStorySchemes, type StoryCharacterSettings, type StoryMessage } from "./story-storage";
+import { loadStoryMessages, loadStorySessions, replaceStoryMessages, resolveActiveStorySchemes, upgradeStoryProsePrompt, type StoryCharacterSettings, type StoryMessage } from "./story-storage";
 import type { ChatMessage } from "./chat-storage";
 import { MacroEngine } from "./macro-engine";
 import { buildStoryTurnReminder } from "./chat-offline-bridge";
@@ -39,7 +39,7 @@ ${STORY_VOICE_INNER_LINE}
 - 對白標點唯一格式：無論使用者或歷史訊息裡的對話使用什麼標點形式（“”、""、『』、''等），你輸出的角色對白一律使用「」，不要模仿使用者的標點。
 旁白、動作以及使用者的話不得寫進「」；不要解釋這些格式，也不要輸出額外的語音清單。`;
 
-/** 正文語義格式：「小說・動作」文風不寫內心，不列 *心聲*（否則和文風「不用 *心聲*」互相矛盾）。 */
+/** 正文語義格式：文風寫明「不用 *心聲*」時不列 *心聲*（否則互相矛盾）；「小說・動作」只是內心寫得少，照列。 */
 export function storyVoiceFormatPrompt(allowInner: boolean): string {
   return allowInner ? STORY_VOICE_FORMAT_PROMPT : STORY_VOICE_FORMAT_PROMPT.replace(`${STORY_VOICE_INNER_LINE}\n`, "");
 }
@@ -112,7 +112,7 @@ function buildStorySettingsPrompt(settings: StoryCharacterSettings | undefined):
     "# 當前劇情 APP 專屬生成設定",
     `正文長度以 ${minChars}—${maxChars} 字為目標；不得為了湊字數重複內容。`,
     // 新建方案 prompt 留空時不注入（避免出現“文風方案【xxx】：”這樣的空行）
-    proseStyle?.prompt?.trim() ? `正文文風方案【${proseStyle.name}】（僅約束寫作風格，不是尾部輸出格式）：${proseStyle.prompt.trim()}` : (settings.proseStyle ? `文風：${settings.proseStyle}。` : ""),
+    proseStyle?.prompt?.trim() ? `正文文風方案【${proseStyle.name}】（僅約束寫作風格，不是尾部輸出格式）：${upgradeStoryProsePrompt(proseStyle.prompt.trim())}` : (settings.proseStyle ? `文風：${settings.proseStyle}。` : ""),
     proseStyle?.prompt?.trim() ? "" : (settings.proseStylePrompt?.trim() || ""),
     settings.extraPrompt?.trim() || "",
     ...(settings.customPromptEntries || []).filter((item) => item.enabled && item.content.trim()).map((item) => `專屬條目【${item.name || "未命名"}】：${item.content.trim()}`),
@@ -388,7 +388,9 @@ async function buildStoryPromptMessages(
   if (settings?.floatingPhoneInContext && floatingChatContext?.trim()) {
     messages.push({ role: "system", content: `# 懸浮小手機最近線上聊天\n以下記錄用於銜接線上與線下劇情，不要逐字複述：\n${floatingChatContext.trim()}` });
   }
-  const allowInner = resolveActiveStorySchemes(settings).proseStyle?.id !== "style-novel-action";
+  // 內心／動作只是側重：只有文風自己寫明不用 *心聲*（使用者自訂）才不列心聲
+  const activeProse = resolveActiveStorySchemes(settings).proseStyle;
+  const allowInner = !/不用\s*\*心聲\*/.test(upgradeStoryProsePrompt(activeProse?.prompt ?? ""));
   messages.push({ role: "system", content: storyVoiceFormatPrompt(allowInner) });
   // 每輪貼在最後的寫法提醒：所有文風都套（第三人稱、稱呼、分段對白、配角、換詞、只寫發生過的）
   messages.push({

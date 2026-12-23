@@ -123,7 +123,6 @@ export function buildDreamStoryMessages(
     `- 夢裡的人物、關係和身分照上面的設定；記憶可以被夢扭曲，但不要把夢寫成真的發生過、也不要編造${userName}在現實裡做過或說過的事。`,
     `- ${DREAM_NO_QUOTE_RULE}`,
     ...DREAM_STORY_DREAMLIKE_RULES,
-    ...(story.style === "action" ? [`- 動作模式：不寫${name}的內心回想或心理獨白，只靠動作、神情、對白透露。`] : []),
     "",
     "只輸出這一段夢的正文：台灣繁體中文，不要標題、標籤、程式碼區塊或任何說明。",
   ].join("\n");
