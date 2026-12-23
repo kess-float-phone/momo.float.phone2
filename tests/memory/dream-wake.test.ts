@@ -61,3 +61,8 @@ test("介面：寫一場夢有「醒來」按鈕，醒了收起輸入列；偷�
   assert.match(theatre, /dream-wake-story/);
   assert.match(readFileSync("lib/dream-theatre.ts", "utf8"), /【醒來後】/);
 });
+
+test("寫一場夢：世界書關鍵字也比對夢裡正在寫的內容", () => {
+  assert.match(readFileSync("lib/dream-theatre.ts", "utf8"), /longTermText, extraScan\]/);
+  assert.match(readFileSync("lib/dream-story.ts", "utf8"), /loadDreamContext\(story\.characterId, dreamScan\)/);
+});

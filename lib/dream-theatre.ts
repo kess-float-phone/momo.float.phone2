@@ -222,7 +222,8 @@ export function buildDreamWorldSetting(characterId: string, scanText: string, na
 
 /** 偷看與寫夢共用的素材：角色卡、身分、最近私聊、記憶、關係、心情、世界書、現實世界。只讀，不寫任何東西。 */
 export type DreamContext = Awaited<ReturnType<typeof loadDreamContext>>;
-export async function loadDreamContext(characterId: string) {
+/** extraScan：寫一場夢時正在寫的內容（主題、最近幾段、她這一步），一起拿去比對世界書關鍵字 */
+export async function loadDreamContext(characterId: string, extraScan = "") {
   const character = loadCharacters().find(c => c.id === characterId);
   if (!character) throw new Error("找不到這個角色。");
 
@@ -273,7 +274,7 @@ export async function loadDreamContext(characterId: string) {
   try { relation = buildRelationshipLine(character.id, userName).replace(/照這個關係互動。$/, "").trim(); } catch { /* 沒設關係不擋 */ }
   const mood = buildMoodPromptLine(character.id);
   // 世界設定：關鍵字比對最近的私聊與記憶（帶說話者名字，用角色名當鍵的條目也會中）
-  const worldSetting = buildDreamWorldSetting(character.id, [recent, coreText, longTermText].filter(Boolean).join("\n"), { char: name, user: userName });
+  const worldSetting = buildDreamWorldSetting(character.id, [recent, coreText, longTermText, extraScan].filter(Boolean).join("\n"), { char: name, user: userName });
 
   // 現實世界（世界觀、所在地、天氣；本體角色的身分說明也在裡面）
   const realWorld = buildAppRealWorldBlock({
