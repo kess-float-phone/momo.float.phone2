@@ -131,6 +131,21 @@ function pushViewportLog(entry: ViewportLogEntry): void {
   } catch { /* 診斷失敗不影響使用 */ }
 }
 
+/** 和 styles/phone-shell.css 的全螢幕手機版面同一條條件；不符合時是電腦上的手機外框版面。 */
+export const FULL_SCREEN_PHONE_QUERY = "(max-width: 500px) and (hover: none) and (pointer: coarse)";
+
+/**
+ * App 高度、頂端只在全螢幕手機版面才該貼齊視窗；電腦上的外框版面本來就不一樣，
+ * 不能算異常（否則每次打開都會跳出量測面板蓋住桌面）。
+ */
+export function appRootProblems(root: { height: number; top: number } | undefined, inner: number, fullScreenLayout: boolean): string[] {
+  if (!root || !fullScreenLayout) return [];
+  const problems: string[] = [];
+  if (Math.abs(root.height - inner) > 3) problems.push(`App 高度 ${px(root.height)} 和視窗高度 ${px(inner)} 不同`);
+  if (Math.abs(root.top) > 1) problems.push(`App 頂端在 ${px(root.top)}`);
+  return problems;
+}
+
 /** 看起來不對勁就回原因，正常回空字串。門檻刻意放寬（差 3px 以上才算），只抓明顯的露邊。 */
 export function detectViewportAnomaly(): string {
   const vv = window.visualViewport;
@@ -142,8 +157,7 @@ export function detectViewportAnomaly(): string {
   if (vv && Math.abs(vv.height - inner) > 3) problems.push(`可視高度 ${px(vv.height)} 和視窗高度 ${px(inner)} 不同`);
   if (vv && Math.abs(vv.offsetTop) > 1) problems.push(`畫面被往下推 ${px(vv.offsetTop)}`);
   const root = document.querySelector(".app-root")?.getBoundingClientRect();
-  if (root && Math.abs(root.height - inner) > 3) problems.push(`App 高度 ${px(root.height)} 和視窗高度 ${px(inner)} 不同`);
-  if (root && Math.abs(root.top) > 1) problems.push(`App 頂端在 ${px(root.top)}`);
+  problems.push(...appRootProblems(root, inner, window.matchMedia(FULL_SCREEN_PHONE_QUERY).matches));
   const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   const screenH = window.screen?.height ?? 0;
   // 主畫面 App 正常只少掉狀態列（約 44～62）；少超過 100 多半是底部露邊

@@ -70,7 +70,7 @@ const X_EXAMPLE_HANDLES = new Set([
 ]);
 
 function isXExampleHandle(handle: string): boolean {
-  return X_EXAMPLE_HANDLES.has(handle.toLowerCase()) || /根據角色|示例|專屬賬號/.test(handle);
+  return X_EXAMPLE_HANDLES.has(handle.toLowerCase()) || /根據角色|示例|專屬(?:帳|\u8CEC)號/.test(handle);
 }
 
 function deriveXHandleFromName(name: string): string {

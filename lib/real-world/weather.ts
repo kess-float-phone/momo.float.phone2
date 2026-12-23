@@ -20,7 +20,10 @@ export type WeatherEntry = {
   text: string;
   maxC: number;
   minC: number;
+  /** 舊快取＝整天最大值；新快取＝抓取當下起 6 小時內最大值。顯示一律用 rainChanceAhead()。 */
   rainChance: number;
+  /** 逐小時降雨機率 [時間戳 ms, %]，抓取當下起 24 小時（Open-Meteo）。 */
+  rainHourly?: Array<[number, number]>;
   timezone?: string;
   /** 預報來源：cwa＝中央氣象署；沒有＝Open-Meteo */
   source?: "cwa";
@@ -89,6 +92,28 @@ async function fetchJson(url: string): Promise<unknown> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+export const RAIN_WINDOW_HOURS = 6;
+
+/** 逐小時資料取「這個小時起 N 小時內」的最大值；沒有就回 null。 */
+export function maxRainInWindow(hourly: Array<[number, number]> | undefined, now: number, hours = RAIN_WINDOW_HOURS): number | null {
+  if (!hourly || hourly.length === 0) return null;
+  const start = now - 60 * 60 * 1000; // 含正在進行的這個小時
+  const end = now + hours * 60 * 60 * 1000;
+  const inWindow = hourly.filter(([t]) => t > start && t < end).map(([, p]) => p);
+  return inWindow.length ? Math.max(...inWindow) : null;
+}
+
+/**
+ * 給提示詞、工具與畫面用的降雨機率與時段說明。
+ * 不用整天最大值：清晨下過的雨不該變成「下午降雨機率」。
+ */
+export function rainChanceAhead(w: WeatherEntry, now = Date.now()): { pct: number; label: string } {
+  if (w.source === "cwa") return { pct: w.rainChance, label: "這 12 小時" };
+  const ahead = maxRainInWindow(w.rainHourly, now);
+  if (ahead !== null) return { pct: ahead, label: `接下來 ${RAIN_WINDOW_HOURS} 小時` };
+  return { pct: w.rainChance, label: w.rainHourly ? `接下來 ${RAIN_WINDOW_HOURS} 小時` : "今天最高" };
 }
 
 function num(v: unknown): number {
@@ -212,15 +237,36 @@ async function fetchCwaForecast(county: string, authCode: string): Promise<CwaFo
   }
 }
 
+/** Open-Meteo 逐小時（unixtime 秒）→ 從這個小時起 24 小時的 [ms, %]。 */
+export function parseRainHourly(hourly: Record<string, unknown[]> | undefined, now: number): Array<[number, number]> {
+  const times = hourly?.time;
+  const probs = hourly?.precipitation_probability;
+  if (!Array.isArray(times) || !Array.isArray(probs)) return [];
+  const out: Array<[number, number]> = [];
+  for (let i = 0; i < times.length; i++) {
+    const t = times[i];
+    const p = probs[i];
+    if (typeof t !== "number" || typeof p !== "number" || !Number.isFinite(p)) continue;
+    const ms = t * 1000;
+    if (ms <= now - 60 * 60 * 1000 || ms > now + 24 * 60 * 60 * 1000) continue;
+    out.push([ms, Math.round(p)]);
+  }
+  return out;
+}
+
 async function fetchCity(city: string): Promise<WeatherEntry> {
   const geo = await geocode(city);
   const data = (await fetchJson(
     `https://api.open-meteo.com/v1/forecast?latitude=${geo.latitude}&longitude=${geo.longitude}` +
       `&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code` +
-      `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`,
-  )) as { current?: Record<string, unknown>; daily?: Record<string, unknown[]>; timezone?: string };
+      `&hourly=precipitation_probability` +
+      `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2&timeformat=unixtime`,
+  )) as { current?: Record<string, unknown>; daily?: Record<string, unknown[]>; hourly?: Record<string, unknown[]>; timezone?: string };
   const cur = data?.current;
   if (!cur) throw new Error("bad_data");
+  const now = Date.now();
+  const rainHourly = parseRainHourly(data.hourly, now);
+  const ahead = maxRainInWindow(rainHourly, now);
   const authCode = loadRealWorldSettings().cwaAuthCode?.trim();
   const county = authCode && (geo.countryCode === "TW" || !geo.countryCode) ? cwaCountyFor(geo.admin1, geo.name, city) : "";
   const cwa = county && authCode ? await fetchCwaForecast(county, authCode) : null;
@@ -234,7 +280,8 @@ async function fetchCity(city: string): Promise<WeatherEntry> {
     text: weatherCodeText(num(cur.weather_code)),
     maxC: Math.round(num(data.daily?.temperature_2m_max?.[0])),
     minC: Math.round(num(data.daily?.temperature_2m_min?.[0])),
-    rainChance: Math.round(num(data.daily?.precipitation_probability_max?.[0])),
+    rainChance: ahead ?? Math.round(num(data.daily?.precipitation_probability_max?.[0])),
+    ...(rainHourly.length ? { rainHourly } : {}),
     timezone: typeof data.timezone === "string" ? data.timezone : geo.timezone || undefined,
     ...(cwa ? { text: cwa.text, maxC: cwa.maxC, minC: cwa.minC, rainChance: cwa.rainChance, source: "cwa" as const } : {}),
   };
