@@ -124,6 +124,8 @@ test("劇情 App 每輪提醒：第三人稱、照視角稱呼、配角心思跟
   assert.match(second, /一律寫「妳」/);
   assert.match(second, /也可以寫出他們的心思/);
   assert.match(second, /不編小美沒說、沒做、沒遇到的事/);
+  assert.match(second, /篇幅照劇情設定的字數/);
+  assert.ok(!/4–7 句/.test(second), "劇情篇幅照設定字數，不再寫死句數");
   const named = buildStoryTurnReminder({ charName: "夏以晝", userName: "小美", userGender: "女", perspective: "username", allowInner: false });
   assert.match(named, /小美用名字或「她」稱呼/);
   assert.match(named, /同樣只寫看得見的/);

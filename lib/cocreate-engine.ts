@@ -976,7 +976,7 @@ export async function generateCoCreateSessionMemory(
   if (!formatted) return null;
 
   const systemPrompt = [
-    "你是創作專案的記憶助理。請把下面這段共創對話總結成一條簡短的「記憶條目」，寫給後續創作的{{自己}}看。",
+    `你是創作專案的記憶助理。請把下面這段共創對話總結成一條簡短的「記憶條目」，寫給後續和${userName}一起創作的${partnerName}看。`,
     "要點：",
     "- 提取這段對話浮現出的關鍵想法、判斷、風格傾向、伏筆決定、待辦、情緒基調。",
     "- 不要複述每一句；要做沉澱。",

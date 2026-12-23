@@ -9,6 +9,9 @@ import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { loadMemoryConfig } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { prepareShortTermContext } from "./short-term-assembler";
+import { buildCalendarScheduleMarker } from "./calendar-storage";
+import { getWeekStartIso } from "./calendar-utils";
+import { resolveAiSelfModelName } from "./real-world/prompt";
 import {
   loadApiConfigs,
   loadBindingConfig,
@@ -1118,9 +1121,14 @@ async function resolveCharacterAssemblerInput(
     .filter(Boolean) as RegexConfig[];
   const userIdentity = resolveUserIdentity(characterId, "chat");
   const prepared = prepareShortTermContext(characterId, "xiaohongshu");
+  // 正在回應的那篇筆記／評論也拿來想起記憶、觸發世界書（以前只看最近的時間線：
+  // 回她幾天前的筆記或一則評論時，想起的記憶跟那篇對不上）
+  const focus = [context.userPostContext, context.commentContext, context.mentionContext]
+    .filter(Boolean).join("\n").slice(0, 800);
+  const activationContext = focus ? `${focus}\n${prepared.wbActivationContext}` : prepared.wbActivationContext;
   const memConfig = loadMemoryConfig();
   const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(characterId, prepared.wbActivationContext, memConfig).catch(() => []),
+    retrieveMemoriesForPrompt(characterId, activationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
     retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => []),
   ]);
   const input: AssemblerInput = {
@@ -1134,9 +1142,13 @@ async function resolveCharacterAssemblerInput(
     appTags,
     longTermMemories: formatLongTermMemories(memories),
     coreMemories: formatCoreMemories(coreMemories),
-    worldBookActivationContext: prepared.wbActivationContext,
+    worldBookActivationContext: activationContext,
     recentBlocks: prepared.recentBlocks,
     unifiedRecentItems: prepared.unifiedRecentItems,
+    // 本週日程與現實世界段（關係、能不能見面、時間、天氣）：跟朋友圈發文一樣，發什麼、怎麼回照他真實的生活與你們的關係
+    scheduleSummary: buildCalendarScheduleMarker("character", characterId, getWeekStartIso(new Date())),
+    includeRealWorld: true,
+    aiSelfModelName: resolveAiSelfModelName(characterId) || apiConfig?.defaultModel,
     xiaohongshuBilingualInstruction: buildXiaohongshuBilingualInstruction(settings),
     xiaohongshuFeedContext: context.feedContext ?? "",
     xiaohongshuUserPostContext: context.userPostContext ?? "",

@@ -49,7 +49,7 @@ export function WorldTabStrip({
           </button>
         );
       })}
-      <button type="button" className="wt-tab wt-tab-new" onClick={onOpenCreate} aria-label="新建世界">
+      <button type="button" className="tap-44 wt-tab wt-tab-new" onClick={onOpenCreate} aria-label="新建世界">
         ＋
       </button>
     </div>

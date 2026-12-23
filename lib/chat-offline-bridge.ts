@@ -7,7 +7,7 @@ import { loadChatSessions, type ChatMessage } from "./chat-storage";
 import { kvGet } from "./kv-db";
 import { loadChatOfflineTurns, type ChatOfflineTurn } from "./chat-offline-storage";
 import { loadRecentStorySceneForBridge } from "./story-storage";
-import { buildOfflineRelationLines, getMeetMode } from "./real-world/relationship";
+import { buildOfflineRelationLines, buildRelationshipLine, getMeetMode } from "./real-world/relationship";
 import { GROUP_OFFLINE_WORLD_SETTING_LINE, OFFLINE_WORLD_SETTING_LINE } from "./world-setting-priority";
 
 // ── Part 2：線下寫作規則 ──────────────────────────────────────────────
@@ -327,7 +327,8 @@ export function buildStoryTurnReminder(input: StoryTurnReminderInput): string {
     "### 這一輪的寫法（劇情）",
     `- 第三人稱寫${multi ? "每個角色" : charName}：用名字或他／她，不寫成「我」；角色卡或世界書寫成第一人稱的，只當說話口吻參考。`,
     userRef,
-    "- 段落分明、標點正確；對白另起一段、用「」，每輪約 4–7 句，穿插在動作和場景之間。",
+    // 篇幅交給劇情設定的字數（以前緊貼生成寫「每輪約 4–7 句」，常被讀成整段只寫幾句）
+    "- 段落分明、標點正確；對白另起一段、用「」，穿插在動作和場景之間；篇幅照劇情設定的字數。",
     `- 場上${userName}以外的配角可以說話、行動${allowInner ? "，也可以寫出他們的心思" : "，同樣只寫看得見的"}。`,
     "- 輕輕、微微、故意這類詞一輪最多一次，句型和前幾輪錯開，多寫此刻場景裡的細節。",
     `- ${userName}的言行只照${userName}實際寫的，不編${userName}沒說、沒做、沒遇到的事。`,
@@ -343,15 +344,30 @@ export const STORY_WRITING_RULES = [
   OFFLINE_WRITING_RULES[3],
 ];
 
+// 劇情設定要的狀態列／小劇場放哪裡：解析器在哪都認得，但正文只取 <content>（線上線下互通也是），
+// 放進 <content> 裡會被當成正文。出廠只說「兩個 XML 欄位」，劇情設定又說「在正文末尾」，沒講裡外。
+export const STORY_XML_FIELDS_RULE = "- 回覆必須輸出兩個 XML 欄位：<content> 和 <summary>";
+export const STORY_TAIL_PLACEMENT_RULE =
+  "- 劇情設定要求的 <story_status>（狀態列）或 <story_theater>（小劇場）寫在 </content> 之後、<summary> 之前，不要放進 <content> 裡；沒要求就不寫";
+
+/** 劇情路徑的標記：一起寫的故事、不是真的發生；故事裡可以見面 */
+export const STORY_NOT_REAL_LINE = "這是你們一起寫的故事，不是真的發生過的事；故事裡的見面與相處照劇情寫。";
+
 export function adaptStoryFormatRules(identifier: string, content: string, characterId?: string): string {
   if (identifier !== "story_output_format" || !content) return content;
   let next = content;
+  // 出廠那一行還在、還沒寫過放哪裡時，接在後面補一行；改過的不動
+  if (next.includes(STORY_XML_FIELDS_RULE) && !next.includes(STORY_TAIL_PLACEMENT_RULE)) {
+    next = next.replace(STORY_XML_FIELDS_RULE, () => `${STORY_XML_FIELDS_RULE}\n${STORY_TAIL_PLACEMENT_RULE}`);
+  }
   if (next.includes(LEGACY_STORY_TONE_RULE) && !next.includes("**不代寫{{user}}**")) {
     next = next.replace(LEGACY_STORY_TONE_RULE, () => [LEGACY_STORY_TONE_RULE, ...STORY_WRITING_RULES].join("\n"));
   }
   if (characterId) {
     try {
-      const extra = buildOfflineRelationLines(characterId, "{{user}}");
+      // 劇情是一起寫的故事：只寫關係，不帶「能不能見面」（以前寫「不能實際見面…場景要符合這點」，跟見面劇情互相拉扯）
+      const rel = buildRelationshipLine(characterId, "{{user}}");
+      const extra = [rel, STORY_NOT_REAL_LINE].filter(Boolean);
       if (extra.length) {
         const close = "</story_output_format>";
         const at = next.lastIndexOf(close);
@@ -434,7 +450,8 @@ function storyProse(m: { rawContent: string }): string {
   const hit = storyTextCache.get(m);
   if (hit && hit.raw === m.rawContent) return hit.text;
   const inner = /<content>([\s\S]*?)<\/content>/i.exec(m.rawContent);
-  const text = plain(inner ? inner[1] : m.rawContent.replace(STORY_STRIP_TAGS, " "));
+  // 放進 <content> 裡的狀態列、小劇場也拿掉，不當成發生過的事
+  const text = plain((inner ? inner[1] : m.rawContent).replace(STORY_STRIP_TAGS, " "));
   storyTextCache.set(m, { raw: m.rawContent, text });
   return text;
 }

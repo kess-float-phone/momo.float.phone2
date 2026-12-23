@@ -77,8 +77,11 @@ export const CHAT_FULL_EXAMPLE = [
 // 主動訊息／經期關心／備忘錄裡原本寫死的語氣與戀愛傾向：改成照人設和關係。舊版原文逐字比對，改過的行不動。
 export const LEGACY_PROACTIVE_OPEN_RULE =
   "如果主動發訊息，內容要像你自然想起TA後主動開口。可以關心、撒嬌、分享近況、輕輕試探、邀請繼續聊天，或任何符合你性格的主動開場。";
-export const PROACTIVE_OPEN_RULE =
+export const PREV_PROACTIVE_OPEN_RULE =
   "如果主動發訊息，內容要像你自然想起TA後主動開口。怎麼開口、用什麼語氣，照人設和你們的關係，用你自己的方式；可以關心、分享近況、邀請繼續聊天，或任何符合你性格的主動開場。";
+// 主動訊息要有個具體由頭，不然容易變成每次都一樣的「在幹嘛」「想你了」
+export const PROACTIVE_OPEN_RULE =
+  "如果主動發訊息，內容要像你自然想起TA後主動開口。怎麼開口、用什麼語氣，照人設和你們的關係，用你自己的方式；可以關心、分享近況、邀請繼續聊天，或任何符合你性格的主動開場。開口要有個具體的由頭：你這段時間遇到的事、TA最近要記得的事、上次沒聊完的話題，或此刻想到的一件小事；不要只丟一句空泛的「在幹嘛」「想你了」，想念也要說得出為什麼想起TA。";
 export const LEGACY_PERIOD_CARE_RULE = "不要爹味說教，不要醫療診斷，不要誇張恐嚇。";
 export const PERIOD_CARE_RULE = "不要爹味說教，不要醫療診斷，不要誇張恐嚇。語氣和親近程度照人設和你們的關係，不要預設是情侶。";
 export const LEGACY_NOTES_ROMANCE_RULE = "- 可以有少量曖昧、剋制、自我整理式表達，但不要寫成長文";
@@ -92,6 +95,8 @@ export function adaptFactoryTone(content: string): string {
   if (!content) return content;
   let next = content;
   if (next.includes(LEGACY_PROACTIVE_OPEN_RULE)) next = next.split(LEGACY_PROACTIVE_OPEN_RULE).join(PROACTIVE_OPEN_RULE);
+  // 上一版出廠原文（還沒有「具體由頭」那句）：整句逐字比對才換；新版是它的延長，已換過的不會再套
+  if (next.includes(PREV_PROACTIVE_OPEN_RULE) && !next.includes(PROACTIVE_OPEN_RULE)) next = next.split(PREV_PROACTIVE_OPEN_RULE).join(PROACTIVE_OPEN_RULE);
   if (next.includes("<period_care_instruction>") && next.includes(LEGACY_PERIOD_CARE_RULE) && !next.includes(PERIOD_CARE_RULE)) {
     next = next.replace(LEGACY_PERIOD_CARE_RULE, () => PERIOD_CARE_RULE);
   }
@@ -228,8 +233,9 @@ function gapHint(gapMs: number, prevHour: number | null): string {
       ? "上一則停在夜裡，隔幾個小時很正常（睡了或在忙），自然接上就好，不必追問或抱怨。"
       : "隔了一陣子，自然接上就好，不必特別提起。";
   }
-  if (hours < 72) return "已經隔天了：照人設和你們的關係，可以自然提一句，也可以若無其事，別演得太用力。";
-  return "已經好幾天沒聊了：要察覺這段空白，反應照人設和你們的關係（關心、想念、賭氣或故作平常都可以）。";
+  const ownLife = "這段時間你也在過自己的日子（照日程與作息），想到可以順口提一句你剛在做什麼，不用交代行程。";
+  if (hours < 72) return `已經隔天了：照人設和你們的關係，可以自然提一句，也可以若無其事，別演得太用力。${ownLife}`;
+  return `已經好幾天沒聊了：要察覺這段空白，反應照人設和你們的關係（關心、想念、賭氣或故作平常都可以）。${ownLife}`;
 }
 
 /** 取歷史尾端連續的使用者訊息，與其前一則的時間差（毫秒）；尾端不是使用者訊息或沒有前一則就回 null。 */
@@ -351,6 +357,75 @@ export function buildNowBlock(input: NowBlockInput): string {
   lines.push(...buildCareLines(userName, input.userRhythm, input.history));
   lines.push("時間只是背景，不用每次都提。");
   return `### 此刻\n${lines.map(l => `- ${l}`).join("\n")}`;
+}
+
+// ── Part E：接續上次她說要去做的事 ─────────────────
+
+const FOLLOW_UP_MIN_GAP_MS = 3 * HOUR_MS;
+const FOLLOW_UP_MAX_GAP_MS = 7 * 24 * HOUR_MS;
+const PLAN_RE = /(等等|等一下|待會|待会|晚點|晚点|明天|明早|今晚|下午|早上|晚上|週末|周末|下週|下周|準備|准备|要去|得去|打算|預約|预约|考試|考试|期末|期中|面試|面试|報告|报告|開會|开会|看醫生|看医生|回診|上課|上课|上班|出門|出门|搬家|出差|比賽|比赛|約了|约了)/;
+const FOLLOW_UP_CLIP = 40;
+
+/**
+ * 隔了一段時間她才回來時：找她在空白前最後幾則裡提過、還沒下文的事（考試、看醫生、出門…），
+ * 提醒可以自然問一句後來怎麼樣。只看已載入的歷史、只做字串比對；找不到就回空。
+ */
+export function buildFollowUpLine(history: ChatMessage[], userName: string, alreadyNoted = ""): string {
+  const gap = computeGapBeforeLatestUserTurn(history);
+  if (!gap || gap.gapMs < FOLLOW_UP_MIN_GAP_MS || gap.gapMs > FOLLOW_UP_MAX_GAP_MS) return "";
+  const turns = history.filter(m => (m.role === "user" || m.role === "assistant") && m.createdAt);
+  let start = turns.length - 1;
+  while (start > 0 && turns[start - 1].role === "user") start -= 1;
+  // 這次她一開口就說到同一件事的話，交給一般接話
+  const latest = turns.slice(start).map(m => (typeof m.content === "string" ? m.content : "")).join(" ");
+  // 她這次一開口就在講要做的事／結果，交給一般接話
+  if (PLAN_RE.test(latest)) return "";
+  const prevAtMs = gap.prevAt.getTime();
+  let checked = 0;
+  for (let i = start - 1; i >= 0 && checked < 6; i -= 1) {
+    const msg = turns[i];
+    if (prevAtMs - new Date(msg.createdAt).getTime() > 6 * HOUR_MS) break; // 只看空白前同一段聊天
+    if (msg.role !== "user" || msg.isRetracted) continue;
+    checked += 1;
+    const text = (typeof msg.content === "string" ? msg.content : "").replace(/\s+/g, " ").trim();
+    if (!text || text.startsWith("[") || !PLAN_RE.test(text)) continue;
+    // 便利貼已經記著同一件事就不重複
+    const words = text.match(new RegExp(PLAN_RE.source, "g")) ?? [];
+    if (alreadyNoted && words.some(word => alreadyNoted.includes(word))) return "";
+    const clipped = text.length > FOLLOW_UP_CLIP ? `${text.slice(0, FOLLOW_UP_CLIP)}…` : text;
+    return `上次分開前${userName}說過「${clipped}」；如果那件事應該已經有結果，可以自然問一句後來怎麼樣（看人設和情境，不想問就不問）。`;
+  }
+  return "";
+}
+
+/**
+ * 主動訊息版（他先開口、她還沒回來）：她最後一次說話之後隔了 3 小時到 7 天，
+ * 她最後那段聊天提過要去做的事（「我去圖書館讀書了，晚點聊」），就是最自然的開口由頭。
+ * nowMs 要用這次組裝的「現在」（雲端兜底是送出那一刻），本地與雲端才會一致。尾端是她的訊息時回空（交給 buildFollowUpLine）。
+ */
+export function buildProactiveFollowUpLine(history: ChatMessage[], userName: string, nowMs: number, alreadyNoted = ""): string {
+  const turns = history.filter(m => (m.role === "user" || m.role === "assistant") && m.createdAt && !m.isRetracted);
+  if (!turns.length || turns[turns.length - 1].role === "user") return "";
+  let lastUser = -1;
+  for (let i = turns.length - 1; i >= 0; i -= 1) if (turns[i].role === "user") { lastUser = i; break; }
+  if (lastUser < 0) return "";
+  const lastUserAtMs = new Date(turns[lastUser].createdAt).getTime();
+  const gapMs = nowMs - lastUserAtMs;
+  if (!Number.isFinite(gapMs) || gapMs < FOLLOW_UP_MIN_GAP_MS || gapMs > FOLLOW_UP_MAX_GAP_MS) return "";
+  let checked = 0;
+  for (let i = lastUser; i >= 0 && checked < 6; i -= 1) {
+    const msg = turns[i];
+    if (lastUserAtMs - new Date(msg.createdAt).getTime() > 6 * HOUR_MS) break; // 只看她最後那段聊天
+    if (msg.role !== "user") continue;
+    checked += 1;
+    const text = (typeof msg.content === "string" ? msg.content : "").replace(/\s+/g, " ").trim();
+    if (!text || text.startsWith("[") || !PLAN_RE.test(text)) continue;
+    const words = text.match(new RegExp(PLAN_RE.source, "g")) ?? [];
+    if (alreadyNoted && words.some(word => alreadyNoted.includes(word))) return "";
+    const clipped = text.length > FOLLOW_UP_CLIP ? `${text.slice(0, FOLLOW_UP_CLIP)}…` : text;
+    return `${userName}最後說過「${clipped}」（${describeGapPlain(gapMs)}前），之後還沒下文；如果那件事應該有結果了，主動找${userName}時可以從這裡開口（看人設和情境，不一定要問）。`;
+  }
+  return "";
 }
 
 // ── Part D：改過的聊天預設補新規則（使用者自己按才加，不覆蓋原本內容） ─────────

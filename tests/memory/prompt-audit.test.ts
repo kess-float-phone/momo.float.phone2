@@ -8,6 +8,9 @@ import { buildChatPromptMessages } from "../../lib/chat-engine";
 import { previewGroupPromptPayload } from "../../lib/group-chat-engine";
 import { previewStoryPromptPayload } from "../../lib/story-engine";
 import { buildOpenerHint } from "../../lib/chat-rhythm";
+import { buildFollowUpLine } from "../../lib/chat-alive";
+import { retrieveCoreMemoriesForPrompt } from "../../lib/memory-service";
+import { loadMemoryConfig } from "../../lib/memory-storage";
 import type { LLMMessage } from "../../lib/llm-prompt-assembler";
 // 要在 lib 之後：Dexie 不會拿到這個假的 IndexedDB，只有記憶庫用
 import "./helpers/fake-idb";
@@ -211,10 +214,33 @@ test("劇情：角色卡、世界書、記憶都在；每輪提醒在最後；�
     assert.equal(count(text, CONST_WORLD), 1);
     assert.ok(text.includes("<memoryLongTerm>") && text.includes("【近期要記得】"));
     assert.ok(text.includes("<story_output_format>") && !text.includes("<chat_output_format>"));
-    assert.equal(count(text, "你們能不能見面："), 1);
+    // 劇情是一起寫的故事：只寫關係＋不是真的發生，不帶「能不能見面」（Amber 決定劇情裡可以見面）
+    assert.equal(count(text, "你們能不能見面："), 0);
+    assert.equal(count(text, "你和小美的關係："), 1);
+    assert.ok(text.includes("不是真的發生過的事"));
     assert.ok(textOf(msgs[msgs.length - 1]).startsWith("### 這一輪的寫法（劇情）"));
     assert.ok(!/\{\{[^}]*\}\}/.test(text));
     t.diagnostic(sectionTable(msgs, { 劇情格式: "<story_output_format>", 想起的記憶: "<memoryLongTerm>", 這一輪的寫法: "### 這一輪的寫法" }));
+});
+
+// ── 便利貼預算與接續 ──
+
+test("便利貼：核心記憶預算很小時也不會被擠掉", async () => {
+    const entries = await retrieveCoreMemoriesForPrompt(XIA, { ...loadMemoryConfig(), coreMemoryTokenBudget: 40 });
+    assert.ok(entries.some(e => e.content.includes("小美下週三期末考")), entries.map(e => e.content).join(" | "));
+});
+
+test("接續：隔了幾小時才回來，提她分開前說要去做的事；她自己先提、便利貼記著、沒隔多久都不帶", () => {
+    const at = (h: number) => new Date(NOW - h * HOUR).toISOString();
+    const base = [
+        { role: "user", content: "明天下午要去面試", createdAt: at(20) },
+        { role: "assistant", content: "加油", createdAt: at(19.9) },
+    ];
+    assert.match(buildFollowUpLine([...base, { role: "user", content: "我回來了", createdAt: at(0) }] as never, "小美"), /明天下午要去面試/);
+    assert.equal(buildFollowUpLine([...base, { role: "user", content: "面試好難", createdAt: at(0) }] as never, "小美"), "", "她自己先提");
+    assert.equal(buildFollowUpLine([...base, { role: "user", content: "我回來了", createdAt: at(19.5) }] as never, "小美"), "", "隔不到 3 小時");
+    assert.equal(buildFollowUpLine([...base, { role: "user", content: "我回來了", createdAt: at(0) }] as never, "小美", "【近期要記得】小美明天面試"), "", "便利貼已記著");
+    assert.equal(buildFollowUpLine([{ role: "user", content: "今天好累", createdAt: at(20) }, { role: "assistant", content: "抱抱", createdAt: at(19.9) }, { role: "user", content: "嗨", createdAt: at(0) }] as never, "小美"), "", "沒提到要做的事");
 });
 
 // ── 開頭別一直一樣 ──

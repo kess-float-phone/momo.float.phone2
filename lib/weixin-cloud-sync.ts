@@ -1113,7 +1113,7 @@ async function buildWeixinCloudPromptContext(params: {
     longTermMemories: memResults ? formatLongTermMemories(memResults) : "",
     coreMemories: coreResults ? formatCoreMemories(coreResults) : "",
     scheduleSummary: buildCalendarScheduleMarker("character", params.character.id, getWeekStartIso(now)),
-    currentSchedule: getCurrentCalendarScheduleForPrompt("character", params.character.id, now),
+    currentSchedule: getCurrentCalendarScheduleForPrompt("character", params.character.id, now, params.character.timeZone),
     customStickerNames: getCustomStickerNames(params.character.id),
     customStickerExample: getCustomStickerExample(params.character.id),
     customStickerMap,
