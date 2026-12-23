@@ -332,6 +332,8 @@ export type BindingSlot = {
     presetId?: string;
     userIdentityId?: string;
     worldBookIds?: string[];
+    /** App 專屬世界書怎麼用：replace＝取代角色預設的書（沒填就是這個）；append＝角色預設的書照讀，再加掛這幾本。 */
+    worldBookMode?: "replace" | "append";
     regexIds?: string[];
 };
 
