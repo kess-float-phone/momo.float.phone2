@@ -374,7 +374,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
                   <ChevronLeft size={24} strokeWidth={2.5} />
                 </button>
                 <div style={{ display: 'flex', gap: '16px' }}>
-                  <button type="button" style={{ fontSize: 'calc(14px*var(--app-text-scale,1))', fontWeight: 500 }}>聯絡客服</button>
+                  <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" style={{ fontSize: 'calc(14px*var(--app-text-scale,1))', fontWeight: 500 }}>聯絡客服</button>
                 </div>
               </div>
 
@@ -387,11 +387,11 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
               </div>
 
               <div className="cp-takeout-detail-actions">
-                <button type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>更多</button>
-                <button type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>申請售後</button>
-                <button type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>聯絡商家</button>
-                <button type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>致電騎手</button>
-                <button type="button" className="cp-takeout-btn cp-takeout-btn-primary" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>再來一單</button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>更多</button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>申請售後</button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>聯絡商家</button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-takeout-btn" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>致電騎手</button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-takeout-btn cp-takeout-btn-primary" style={{ whiteSpace: "nowrap", padding: "6px 8px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>再來一單</button>
               </div>
 
               <div className="cp-takeout-detail-card">

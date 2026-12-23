@@ -388,7 +388,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
                 <div className="cp-reddit-avatar">{avatarInitial}</div>
                 <div className="cp-reddit-name-row">
                   <h2>{displayName}</h2>
-                  <button type="button" className="cp-reddit-edit-button">Edit</button>
+                  <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-reddit-edit-button">Edit</button>
                 </div>
                 <div className="cp-reddit-profile-meta">
                   <span>{displayHandle}</span>

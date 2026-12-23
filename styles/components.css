@@ -4489,6 +4489,20 @@
   text-decoration: none;
 }
 
+/* 聊天工具箱裡只有小圖示的按鈕（刪除、新增、更多）：外觀不變，透明外框把點按範圍擴到 44px 高，
+   左右只擴到和隔壁按鈕的間距一半，不搶隔壁的點擊 */
+.toolbox-tap {
+  position: relative;
+}
+.toolbox-tap::after {
+  content: "";
+  position: absolute;
+  inset: -16px -6px;
+}
+.toolbox-tap-header::after {
+  inset: -8px;
+}
+
 /* ── Icon Button ── */
 .ui-icon-btn {
   width: 42px;

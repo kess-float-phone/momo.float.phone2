@@ -666,7 +666,7 @@ export function CheckPhoneWeiboPage({
               }}
             >
               {activeThread ? (
-                <button
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco=""
                   type="button"
                   style={{
                     border: "none",
@@ -1796,7 +1796,7 @@ export function CheckPhoneWeiboPage({
                   }}
                 >
                   {["星願展館", "晚上好", "續火花", "送愛心"].map((label) => (
-                    <button
+                    <button aria-hidden="true" tabIndex={-1} data-cp-deco=""
                       key={label}
                       type="button"
                       style={{
@@ -1822,7 +1822,7 @@ export function CheckPhoneWeiboPage({
                     gap: "8px",
                   }}
                 >
-                  <button
+                  <button aria-hidden="true" tabIndex={-1} data-cp-deco=""
                     type="button"
                     aria-label="語音"
                     style={{

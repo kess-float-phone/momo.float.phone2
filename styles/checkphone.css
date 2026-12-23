@@ -19972,3 +19972,10 @@
 .cp-scroll-guard > * {
   flex-shrink: 0;
 }
+
+/* 查手機內頁裡純裝飾的按鈕（按讚、分享、編輯資料等，按了本來就沒有作用）：外觀不變，但不能點、沒有手指游標和按下效果，
+   點擊直接落到底下的卡片或空白處。元件上標 data-cp-deco，並設 aria-hidden 與 tabIndex=-1。 */
+[data-cp-deco] {
+  pointer-events: none !important;
+  cursor: default !important;
+}

@@ -7891,8 +7891,9 @@ html:root .chat-room-wrapper .page-header .chat-typing-indicator.chat-presence.c
 .chat-reply-hold-text { all: unset; flex: 1 1 auto; min-width: 0; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
 .chat-reply-hold-more { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-icon); }
 
-/* 提示條出現時，訊息區往下讓出提示條的高度（沿用外掛條的高度變數） */
-.chat-room-wrapper:has(> .chat-reply-hold-banner) > .page-body { padding-top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px) + 52px) !important; }
+/* 提示條出現時，訊息區往下讓出提示條的實際高度（元件量好寫進 --chat-reply-hold-height），最上面的日期才不會被蓋住。
+   選擇器刻意加重：美化包會用 html[data-float-dark] 加 !important 重設訊息區的上邊距。 */
+html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > .page-body { padding-top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px) + 6px + var(--chat-reply-hold-height, 46px) + 12px) !important; }
 
 /* 聊天資訊 → 他的目標 */
 .char-goals-body { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 14px; color: var(--c-text-title); }
@@ -7930,3 +7931,7 @@ html:root .chat-room-wrapper .page-header .chat-typing-indicator.chat-presence.c
 
 /* 動態頁頂端還沒捲動時按鈕疊在封面上：加一層淡陰影，淺色封面上也看得到 */
 .moments-feed-page:not(.is-scrolled) .page-header .page-back-btn { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)); }
+
+/* 提示條左邊「看他在幹嘛」整塊文字：點按範圍撐滿提示條高度（44px），外觀不變 */
+.chat-room-wrapper .chat-reply-hold-text { position: relative; }
+.chat-room-wrapper .chat-reply-hold-text::after { content: ""; position: absolute; inset: -4px 0 -4px -14px; }

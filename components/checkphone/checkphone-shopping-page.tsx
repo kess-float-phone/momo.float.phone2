@@ -430,7 +430,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                          <span>Total Payment</span>
                          <span>{formatShoppingAmount(cartTotals.totalPayment)}</span>
                        </div>
-                       <button style={{ width: "100%", background: "#ff6b00", color: "#fff", borderRadius: "24px", padding: "14px 0", fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", border: "none" }}>Checkout</button>
+                       <button aria-hidden="true" tabIndex={-1} data-cp-deco="" style={{ width: "100%", background: "#ff6b00", color: "#fff", borderRadius: "24px", padding: "14px 0", fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", border: "none" }}>Checkout</button>
                      </div>
                   )}
                 </section>
@@ -548,7 +548,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                 <ChevronLeft size={20} />
               </button>
               <strong style={{ position: "absolute", left: "50%", bottom: "20px", transform: "translateX(-50%)", fontSize: "calc(16px*var(--app-text-scale,1))", color: "#222", fontWeight: 600 }}>Product Details</strong>
-              <button type="button" style={{ background: "#fff", width: "34px", height: "34px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#333", border: "1px solid #eee", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" style={{ background: "#fff", width: "34px", height: "34px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#333", border: "1px solid #eee", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
                 <Heart size={17} />
               </button>
             </header>
@@ -580,7 +580,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                     <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999" }}>Price</span>
                     <strong style={{ fontSize: "calc(18px*var(--app-text-scale,1))", color: "#222" }}>{selectedProduct.priceLabel}</strong>
                   </div>
-                  <button style={{ background: "#222", color: "#fff", border: "none", borderRadius: "24px", padding: "12px 28px", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: "bold", display: "flex", alignItems: "center", gap: "8px" }}>
+                  <button aria-hidden="true" tabIndex={-1} data-cp-deco="" style={{ background: "#222", color: "#fff", border: "none", borderRadius: "24px", padding: "12px 28px", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: "bold", display: "flex", alignItems: "center", gap: "8px" }}>
                     <ShoppingCart size={16} />
                     Add to Cart
                   </button>

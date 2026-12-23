@@ -976,7 +976,7 @@ export function CheckPhoneChatPage({
                 </strong>
               )}
             </div>
-            <button
+            <button aria-hidden="true" tabIndex={-1} data-cp-deco=""
               type="button"
                 style={{
                   width: "40px",

@@ -733,7 +733,7 @@ export function ToolboxSettings() {
                     type="button"
                     aria-label="工具選單"
                     onClick={() => setToolsMenuOpen(open => !open)}
-                    className="modal-header-btn modal-header-btn-muted"
+                    className="modal-header-btn modal-header-btn-muted toolbox-tap toolbox-tap-header"
                 >
                     <MoreHorizontal size={20} />
                 </button>
@@ -865,7 +865,7 @@ export function ToolboxSettings() {
                             <div className="flex items-center gap-3 shrink-0">
                                 {!t.builtIn && (
                                     <button onClick={() => { setConfirmDeleteId(t.id); setConfirmDeleteType("rest"); }}
-                                        className="ui-link-btn" data-variant="muted"><Trash2 size={14} /></button>
+                                        className="ui-link-btn toolbox-tap" data-variant="muted" aria-label="刪除"><Trash2 size={14} /></button>
                                 )}
                                 <Toggle checked={t.enabled} onChange={v => updateRestTool(t.id, { enabled: v })} />
                             </div>
@@ -892,9 +892,9 @@ export function ToolboxSettings() {
                                         {!pkg.builtIn && (
                                             <>
                                                 <button onClick={() => addRestTool(pkg.id)}
-                                                    className="ui-link-btn" data-variant="muted"><Plus size={14} /></button>
+                                                    className="ui-link-btn toolbox-tap" data-variant="muted" aria-label="新增工具"><Plus size={14} /></button>
                                                 <button onClick={() => { setConfirmDeleteId(pkg.id); setConfirmDeleteType("restPackage"); }}
-                                                    className="ui-link-btn" data-variant="muted"><Trash2 size={14} /></button>
+                                                    className="ui-link-btn toolbox-tap" data-variant="muted" aria-label="刪除"><Trash2 size={14} /></button>
                                             </>
                                         )}
                                         <Toggle checked={pkg.enabled} onChange={v => updateRestPackage(pkg.id, { enabled: v })} />
@@ -922,7 +922,7 @@ export function ToolboxSettings() {
                                             <div className="flex items-center gap-3 shrink-0">
                                                 {!t.builtIn && (
                                                     <button onClick={() => { setConfirmDeleteId(t.id); setConfirmDeleteType("rest"); }}
-                                                        className="ui-link-btn" data-variant="muted"><Trash2 size={14} /></button>
+                                                        className="ui-link-btn toolbox-tap" data-variant="muted" aria-label="刪除"><Trash2 size={14} /></button>
                                                 )}
                                                 <Toggle checked={t.enabled} onChange={v => updateRestTool(t.id, { enabled: v })} />
                                             </div>
@@ -978,7 +978,7 @@ export function ToolboxSettings() {
                             <div className="flex items-center gap-3 shrink-0">
                                 {!t.builtIn && (
                                     <button onClick={() => { setConfirmDeleteId(t.id); setConfirmDeleteType("composite"); }}
-                                        className="ui-link-btn" data-variant="muted"><Trash2 size={14} /></button>
+                                        className="ui-link-btn toolbox-tap" data-variant="muted" aria-label="刪除"><Trash2 size={14} /></button>
                                 )}
                                 <Toggle checked={t.enabled} onChange={v => updateCompositeTool(t.id, { enabled: v })} />
                             </div>
@@ -1012,7 +1012,7 @@ export function ToolboxSettings() {
                                         <button
                                             type="button"
                                             onClick={() => setEditCompositePackageId(pkg.id)}
-                                            className="ui-link-btn"
+                                            className="ui-link-btn toolbox-tap"
                                             data-variant="muted"
                                             aria-label="編輯組合套件"
                                         >
@@ -1021,9 +1021,9 @@ export function ToolboxSettings() {
                                         {!pkg.builtIn && (
                                             <>
                                                 <button onClick={() => addCompositeTool(pkg.id)}
-                                                    className="ui-link-btn" data-variant="muted"><Plus size={14} /></button>
+                                                    className="ui-link-btn toolbox-tap" data-variant="muted" aria-label="新增組合工具"><Plus size={14} /></button>
                                                 <button onClick={() => { setConfirmDeleteId(pkg.id); setConfirmDeleteType("compositePackage"); }}
-                                                    className="ui-link-btn" data-variant="muted"><Trash2 size={14} /></button>
+                                                    className="ui-link-btn toolbox-tap" data-variant="muted" aria-label="刪除"><Trash2 size={14} /></button>
                                             </>
                                         )}
                                         <Toggle checked={pkg.enabled} onChange={v => updateCompositePackage(pkg.id, { enabled: v })} />
@@ -1052,7 +1052,7 @@ export function ToolboxSettings() {
                                                 <div className="flex items-center gap-3 shrink-0">
                                                     {!t.builtIn && (
                                                         <button onClick={() => { setConfirmDeleteId(t.id); setConfirmDeleteType("composite"); }}
-                                                            className="ui-link-btn" data-variant="muted"><Trash2 size={14} /></button>
+                                                            className="ui-link-btn toolbox-tap" data-variant="muted" aria-label="刪除"><Trash2 size={14} /></button>
                                                     )}
                                                     <Toggle checked={t.enabled} onChange={v => updateCompositeTool(t.id, { enabled: v })} />
                                                 </div>
@@ -1229,7 +1229,7 @@ export function ToolboxSettings() {
                             </button>
                             <div className="flex items-center gap-3 shrink-0">
                                 <button onClick={() => { setConfirmDeleteId(s.id); setConfirmDeleteType("mcp"); }}
-                                    className="ui-link-btn" data-variant="muted"><Trash2 size={14} /></button>
+                                    className="ui-link-btn toolbox-tap" data-variant="muted" aria-label="刪除"><Trash2 size={14} /></button>
                                 <Toggle checked={s.enabled} onChange={v => updateMcpServer(s.id, { enabled: v })} />
                             </div>
                         </div>
@@ -1856,7 +1856,7 @@ function CompositeStepsEditor({
                 <div key={step.id || index} className="ui-group-card gap-2">
                     <div className="flex items-center justify-between gap-2">
                         <span className="menu-label">步驟 {index + 1}</span>
-                        <button onClick={() => remove(index)} className="ui-link-btn" data-variant="muted"><Trash2 size={13} /></button>
+                        <button onClick={() => remove(index)} className="ui-link-btn toolbox-tap" data-variant="muted" aria-label="刪除"><Trash2 size={13} /></button>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                         <div className="flex flex-col gap-1">
@@ -1949,7 +1949,7 @@ function FixedParamsEditor({
                     <Input className="flex-[2] min-w-0" value={value} placeholder={valuePlaceholder}
                         type={key.toLowerCase().includes("key") || key.toLowerCase().includes("token") || key.toLowerCase().includes("secret") ? "password" : "text"}
                         onChange={e => update(key, key, e.target.value)} />
-                    <button onClick={() => remove(key)} className="ui-link-btn" data-variant="muted"><Trash2 size={13} /></button>
+                    <button onClick={() => remove(key)} className="ui-link-btn toolbox-tap" data-variant="muted" aria-label="刪除"><Trash2 size={13} /></button>
                 </div>
             ))}
             <button onClick={() => onChange({ ...params, [""]: "" })} className="ui-link-btn self-start flex items-center gap-1">

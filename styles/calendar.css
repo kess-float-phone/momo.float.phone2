@@ -107,6 +107,18 @@
   transition-duration: 0.12s;
 }
 
+/* 圓鈕與膠囊外觀 38px，點按範圍用透明外框擴到 44px */
+.calendar-icon-btn,
+.calendar-pill-btn {
+  position: relative;
+}
+.calendar-icon-btn::after,
+.calendar-pill-btn::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+
 .calendar-back-btn {
   gap: 3px;
   padding-left: 10px;
@@ -1635,4 +1647,42 @@
   border-radius: 999px;
   background: var(--c-calendar-sel-bg);
   color: var(--c-calendar-sel-fg);
+}
+
+/* 點按範圍至少 44px 高：外觀不變，用透明外框往外擴（格子之間只擴到間距的一半，不會搶到隔壁） */
+.calendar-edit-modal .modal-header-btn,
+.calendar-emoji-preset,
+.calendar-mini-btn {
+  position: relative;
+}
+.calendar-edit-modal .modal-header-btn::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.calendar-emoji-preset::after {
+  content: "";
+  position: absolute;
+  inset: -4px -3px;
+}
+.calendar-color-swatch::before {
+  content: "";
+  position: absolute;
+  inset: -4px -3px;
+}
+.calendar-color-swatch-auto::before {
+  inset: -7px -3px;
+}
+.calendar-mini-btn::after {
+  content: "";
+  position: absolute;
+  inset: -9px -2px;
+}
+.calendar-next-card {
+  position: relative;
+}
+.calendar-next-card::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }

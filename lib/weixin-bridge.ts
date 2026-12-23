@@ -12,6 +12,7 @@ import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status
 import { splitBilingualText } from "./bilingual-text";
 import { resolveVoiceConfig, synthesizeSpeech } from "./tts-service";
 import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request";
+import { currencyIconFontRatio, formatCardAmount, resolveCharacterCurrency, type CurrencyInfo } from "./currency";
 
 // ── iLink 實際訊息格式 ────────────────────────────────────────
 type ILinkTextItem = { type: 1; text_item: { text: string } };
@@ -43,10 +44,9 @@ function cleanText(text: unknown): string {
     return typeof text === "string" ? text.trim() : "";
 }
 
-function moneyText(amount: unknown): string {
-    return typeof amount === "number" && Number.isFinite(amount)
-        ? `¥${amount.toFixed(2).replace(/\.00$/, "")}`
-        : "";
+// 轉帳、代付圖片上的金額：幣別照角色所在地（lib/currency.ts），沒設是 NT$；只換符號，不換算
+function moneyText(amount: unknown, currency: CurrencyInfo): string {
+    return formatCardAmount(amount, currency);
 }
 
 function getMediaLabel(part: ParsedMessagePart): string {
@@ -96,8 +96,8 @@ function partToWeixinText(part: ParsedMessagePart, charName: string): string | n
     if (part.mediaType === "video_call") return `${charName}向你發起了視訊通話`;
     if (part.mediaType === "accept_red_packet") return `${charName}領取了紅包`;
     if (part.mediaType === "decline_red_packet") return `${charName}退回了紅包`;
-    if (part.mediaType === "accept_transfer") return `${charName}接受了轉賬`;
-    if (part.mediaType === "decline_transfer") return `${charName}拒收了轉賬`;
+    if (part.mediaType === "accept_transfer") return `${charName}接受了轉帳`;
+    if (part.mediaType === "decline_transfer") return `${charName}拒收了轉帳`;
     if (part.mediaType === "payment_request") return formatShoppingPaymentRequestHistory({
         amount: data.amount,
         amountLabel: data.paymentRequestAmountLabel,
@@ -231,13 +231,13 @@ function clipRoundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w:
     ctx.clip();
 }
 
-function drawMoneyIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, fill: string, text = "¥") {
+function drawMoneyIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, fill: string, text: string) {
     ctx.fillStyle = fill;
     ctx.beginPath();
     ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,0.92)";
-    ctx.font = canvasFont(800, size * 0.47);
+    ctx.font = canvasFont(800, size * currencyIconFontRatio(text));
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(text, x + size / 2, y + size / 2 + 1);
@@ -333,7 +333,7 @@ function renderRedPacketCard(part: ParsedMessagePart): string | null {
     return canvas.toDataURL("image/png");
 }
 
-function renderTransferCard(part: ParsedMessagePart): string | null {
+function renderTransferCard(part: ParsedMessagePart, currency: CurrencyInfo): string | null {
     const data = part.mediaData || {};
     const hasRecipient = !!cleanText(data.recipientName);
     const height = hasRecipient ? 130 : 108;
@@ -351,13 +351,13 @@ function renderTransferCard(part: ParsedMessagePart): string | null {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, hasRecipient ? 100 : 78, 240, 32);
 
-    drawMoneyIcon(ctx, 16, 23, 34, "rgba(255,255,255,0.22)");
+    drawMoneyIcon(ctx, 16, 23, 34, "rgba(255,255,255,0.22)", currency.symbol);
     ctx.fillStyle = "#ffffff";
     ctx.font = canvasFont(800, 24);
-    ctx.fillText(moneyText(data.amount) || "¥0", 62, 38);
+    ctx.fillText(moneyText(data.amount, currency) || `${currency.symbol}0`, 62, 38);
     ctx.font = canvasFont(500, 13);
     ctx.fillStyle = "rgba(255,255,255,0.86)";
-    drawSingleLineText(ctx, cleanText(data.label) || "轉賬", 62, 59, 154);
+    drawSingleLineText(ctx, cleanText(data.label) || "轉帳", 62, 59, 154);
     if (hasRecipient) {
         ctx.font = canvasFont(500, 12);
         ctx.fillStyle = "rgba(255,255,255,0.72)";
@@ -366,7 +366,7 @@ function renderTransferCard(part: ParsedMessagePart): string | null {
 
     ctx.fillStyle = "#8a8a8a";
     ctx.font = canvasFont(400, 12);
-    ctx.fillText("微信轉賬", 16, hasRecipient ? 120 : 98);
+    ctx.fillText("微信轉帳", 16, hasRecipient ? 120 : 98);
     if (data.status === "received") {
         ctx.textAlign = "right";
         ctx.fillText("已收款", 224, hasRecipient ? 120 : 98);
@@ -380,12 +380,14 @@ function renderTransferCard(part: ParsedMessagePart): string | null {
     return canvas.toDataURL("image/png");
 }
 
-function renderPaymentRequestCard(part: ParsedMessagePart): string | null {
+function renderPaymentRequestCard(part: ParsedMessagePart, currency: CurrencyInfo): string | null {
     const data = part.mediaData || {};
     const canvasPack = makeCanvas(260, 132);
     if (!canvasPack) return null;
     const { canvas, ctx } = canvasPack;
-    const amountText = moneyText(data.amount) || (cleanText(data.paymentRequestAmountLabel) ? `¥${cleanText(data.paymentRequestAmountLabel)}` : "¥0");
+    const amountLabel = cleanText(data.paymentRequestAmountLabel);
+    const amountText = moneyText(data.amount, currency)
+        || (amountLabel ? (/^\d/.test(amountLabel) ? `${currency.symbol}${amountLabel}` : amountLabel) : `${currency.symbol}0`);
     const itemsText = cleanText(data.paymentRequestItemsText)
         || (Array.isArray(data.paymentRequestItems)
             ? data.paymentRequestItems
@@ -405,7 +407,7 @@ function renderPaymentRequestCard(part: ParsedMessagePart): string | null {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 88, 260, 44);
 
-    drawMoneyIcon(ctx, 18, 26, 36, "rgba(255,255,255,0.22)");
+    drawMoneyIcon(ctx, 18, 26, 36, "rgba(255,255,255,0.22)", currency.symbol);
     ctx.fillStyle = "#ffffff";
     ctx.font = canvasFont(800, 24);
     drawSingleLineText(ctx, amountText, 66, 42, 166);
@@ -746,12 +748,12 @@ function getAudioDuration(blob: Blob): Promise<number | null> {
     });
 }
 
-async function renderMediaCard(part: ParsedMessagePart, charName: string): Promise<string | null> {
+async function renderMediaCard(part: ParsedMessagePart, charName: string, characterId: string): Promise<string | null> {
     void charName;
     switch (part.mediaType) {
         case "red_packet": return renderRedPacketCard(part);
-        case "transfer": return renderTransferCard(part);
-        case "payment_request": return renderPaymentRequestCard(part);
+        case "transfer": return renderTransferCard(part, resolveCharacterCurrency(characterId));
+        case "payment_request": return renderPaymentRequestCard(part, resolveCharacterCurrency(characterId));
         case "gift": return renderGiftCard(part);
         case "image": return renderPhotoCard(part);
         case "location": return renderLocationCard(part);
@@ -798,7 +800,7 @@ async function partToWeixinOutgoing(part: ParsedMessagePart, charName: string, c
         }
         return fallbackImageDataUrl ? { kind: "image", imageDataUrl: fallbackImageDataUrl } : { kind: "text", text: `語音：${transcript}` };
     }
-    const card = await renderMediaCard(part, charName);
+    const card = await renderMediaCard(part, charName, characterId);
     if (card) return { kind: "image", imageDataUrl: card };
     const text = partToWeixinText(part, charName);
     return text ? { kind: "text", text } : null;

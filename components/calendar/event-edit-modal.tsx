@@ -124,6 +124,7 @@ export function CalendarEventEditModal({
                 type="button"
                 className="calendar-color-swatch calendar-color-swatch-auto"
                 data-active={draft.kind !== "meetup" ? "true" : undefined}
+                aria-pressed={draft.kind !== "meetup"}
                 onClick={() => onChange({ ...draft, kind: undefined })}
               >
                 一般
@@ -132,6 +133,7 @@ export function CalendarEventEditModal({
                 type="button"
                 className="calendar-color-swatch calendar-color-swatch-auto"
                 data-active={draft.kind === "meetup" ? "true" : undefined}
+                aria-pressed={draft.kind === "meetup"}
                 onClick={() => onChange({ ...draft, kind: "meetup" })}
               >
                 {CALENDAR_MEETUP_LABEL}
@@ -184,6 +186,7 @@ export function CalendarEventEditModal({
                 type="button"
                 className="calendar-color-swatch calendar-color-swatch-auto"
                 data-active={!draft.colorKey ? "true" : undefined}
+                aria-pressed={!draft.colorKey}
                 onClick={() => onChange({ ...draft, colorKey: undefined })}
               >
                 自動
@@ -195,6 +198,7 @@ export function CalendarEventEditModal({
                   className="calendar-color-swatch"
                   data-color={key}
                   data-active={draft.colorKey === key ? "true" : undefined}
+                  aria-pressed={draft.colorKey === key}
                   onClick={() => onChange({ ...draft, colorKey: key })}
                   aria-label={`顏色：${COLOR_LABELS[key]}`}
                   title={COLOR_LABELS[key]}

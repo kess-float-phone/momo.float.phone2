@@ -81,6 +81,7 @@ export function CalendarMonthPage({
     const d = new Date(`${todayIso}T00:00:00`);
     return `${d.getFullYear()}-${d.getMonth()}`;
   }, [todayIso]);
+  const todayYear = Number(todayIso.slice(0, 4));
   const [titleYm, setTitleYm] = useState(todayYm);
   const scrollRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
@@ -107,6 +108,17 @@ export function CalendarMonthPage({
     if (!block) return;
     scroller.scrollTo({ top: block.offsetTop - headerHRef.current, behavior: smooth ? "smooth" : "auto" });
     setTitleYm(ym);
+  };
+
+  // 「今天」：不在本月就捲回本月；已經停在本月最上面時，再按一次就打開今天那一天（不然按了看起來沒反應）
+  const goToday = () => {
+    const scroller = scrollRef.current;
+    const block = scroller?.querySelector<HTMLElement>(`[data-ym="${todayYm}"]`);
+    if (scroller && block && Math.abs(scroller.scrollTop - (block.offsetTop - headerHRef.current)) < 4) {
+      onPickDay(todayIso);
+      return;
+    }
+    scrollToYm(todayYm, true);
   };
 
   // 首次定位到當前月（等 header 量高後）
@@ -164,7 +176,7 @@ export function CalendarMonthPage({
                       data-today={cell.iso === todayIso ? "true" : undefined}
                       data-holiday={holiday ? "true" : undefined}
                       style={{ gridColumnStart: cell.weekday + 1 }}
-                      aria-label={`${block.month + 1}月${cell.day}日${holiday ? `，${holiday.name}` : ""}${items?.length ? `，${items.length}個日程` : ""}`}
+                      aria-label={`${block.year !== todayYear ? `${block.year}年` : ""}${block.month + 1}月${cell.day}日${holiday ? `，${holiday.name}` : ""}${items?.length ? `，${items.length}個日程` : ""}`}
                       onClick={() => onPickDay(cell.iso)}
                     >
                       <span className="calendar-month-num">{cell.day}</span>
@@ -215,7 +227,7 @@ export function CalendarMonthPage({
       <div className="calendar-bottom-fade" aria-hidden="true" />
 
       <div className="calendar-float-bar">
-        <button type="button" className="calendar-pill-btn" onClick={() => scrollToYm(todayYm, true)}>
+        <button type="button" className="calendar-pill-btn" onClick={goToday}>
           今天
         </button>
       </div>

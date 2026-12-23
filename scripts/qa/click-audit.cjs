@@ -21,12 +21,15 @@ const BASE = process.env.AUDIT_BASE || "http://localhost:3418";
 const VIEW = { width: 402, height: 874 };
 const MAX_PER_PAGE = Number(process.env.AUDIT_MAX || 40);
 const SETTLE_MS = 700;
+// 同一種元素（標籤＋class）超過這麼多個，視為重複的格子（例如行事曆一次畫出前後一年的日期格），只抽前幾個看得到的
+const GRID_GROUP = 20;
+const GRID_SAMPLE = 4;
 
 const APPS = [
   "chat", "diary", "music", "reading", "cocreate", "story", "game", "appmarket", "xiaohongshu", "checkphone",
   "dwelling", "shopping", "package", "hotnews", "threads", "realworld", "focus", "letters", "strategy", "ledger",
   "vocab", "interview_magazine", "vnmode", "mapmode", "moments", "group_chat", "realitybridge", "settings",
-  "resources", "resource_hub", "qa", "mixology",
+  "resources", "resource_hub", "qa", "mixology", "calendar", "characters", "theme",
 ];
 // 這些 App 再往下一層，把第一層點開的子頁也巡一遍
 const DEEP_APPS = new Set(["settings", "realworld"]);
@@ -97,7 +100,9 @@ async function listClickables(p) {
         href: el.getAttribute("href") || "",
         target: el.getAttribute("target") || "",
         h: Math.round(r.height),
-        offscreen: r.bottom < 0 || r.top > VIEW.height * 4,
+        top: Math.round(r.top),
+        onTop: (() => { const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === el || el.contains(t)); })(),
+        offscreen: r.bottom < 0 || r.top > VIEW.height * 4 || r.right < 0 || r.left > VIEW.width * 4,
       });
       el.setAttribute("data-audit-idx", String(out.length - 1));
     }
@@ -150,7 +155,7 @@ async function openApp(p, appId, trail) {
   await dismiss(p);
   for (const step of trail) {
     let items = await listClickables(p);
-    let hit = items.find(it => it.text === step);
+    let hit = items.find(it => it.text === step) || items.find(it => it.text.startsWith(step)) || items.find(it => it.text.includes(step));
     // App 掛著沒卸載時會停在上次的子頁（例如現實世界的角色頁）：先按一次返回再找
     if (!hit && trail.indexOf(step) === 0) {
       await p.evaluate(() => {
@@ -159,7 +164,7 @@ async function openApp(p, appId, trail) {
       });
       await p.waitForTimeout(SETTLE_MS);
       items = await listClickables(p);
-      hit = items.find(it => it.text === step);
+      hit = items.find(it => it.text === step) || items.find(it => it.text.startsWith(step)) || items.find(it => it.text.includes(step));
     }
     if (!hit) return false;
     await p.locator(`[data-audit-idx="${hit.idx}"]`).first().click({ timeout: 3000 }).catch(() => {});
@@ -172,7 +177,21 @@ async function openApp(p, appId, trail) {
 async function auditPage(p, appId, trail, report) {
   const where = [appId, ...trail].join(" › ");
   if (!(await openApp(p, appId, trail))) { report.navFail.push(where); return []; }
-  const items = (await listClickables(p)).slice(0, MAX_PER_PAGE);
+  // 先去掉螢幕外的，再把大量重複的格子抽樣：行事曆會先畫出去年一整年的日期格，
+  // 以前直接取前 40 個全是螢幕外的格子，整頁變成「點過 0 個」，底下真正的按鈕都沒點到
+  const all = (await listClickables(p)).filter(it => !it.offscreen);
+  const groupSize = new Map();
+  for (const it of all) groupSize.set(`${it.tag}.${it.cls}`, (groupSize.get(`${it.tag}.${it.cls}`) || 0) + 1);
+  const taken = new Map();
+  const items = all.filter(it => {
+    const key = `${it.tag}.${it.cls}`;
+    if (groupSize.get(key) <= GRID_GROUP) return true;
+    // 抽樣只取在畫面裡、沒被懸浮頂欄蓋住的格子
+    if (!it.onTop || it.top < 0 || it.top + it.h > VIEW.height) return false;
+    const n = (taken.get(key) || 0) + 1;
+    taken.set(key, n);
+    return n <= GRID_SAMPLE;
+  }).slice(0, MAX_PER_PAGE);
   const opened = [];
   for (const it of items) {
     if (it.offscreen) continue;

@@ -413,14 +413,14 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
               })}
             </div>
             <div className="cp-telegram-composer" aria-label="Message composer">
-              <button type="button" aria-label="Attach">
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="Attach">
                 <Paperclip size={28} strokeWidth={1.45} />
               </button>
               <div className="cp-telegram-message-input">
                 <span>Message</span>
                 <Smile size={25} strokeWidth={2.2} />
               </div>
-              <button type="button" aria-label="Voice message">
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" aria-label="Voice message">
                 <Mic size={31} strokeWidth={1.45} />
               </button>
             </div>
@@ -438,7 +438,7 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
             </span>
             <span><GearSix size={29} weight="fill" />Settings</span>
           </nav>
-          <button type="button" className="cp-telegram-search-float" aria-label="Search Telegram">
+          <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-telegram-search-float" aria-label="Search Telegram">
             <Search size={29} strokeWidth={2.6} />
           </button>
         </div>

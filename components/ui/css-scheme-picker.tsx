@@ -86,6 +86,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
         onClick={() => { setModal("save"); setSaveName(""); }}
         disabled={!currentCSS.trim()}
         title="儲存方案"
+        aria-label="儲存方案"
         style={{ ...btn, opacity: currentCSS.trim() ? 1 : 0.4 }}
       >
         <Save size={15} />
@@ -93,6 +94,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
       <button
         onClick={() => { setSchemes(getSchemes(target)); setModal("load"); }}
         title="載入方案"
+        aria-label="載入方案"
         style={btn}
       >
         <FolderOpen size={15} />

@@ -262,7 +262,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
             )}
           </div>
 
-          <button className="cp-email-fab" type="button">
+          <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-fab" type="button">
             <Edit2 size={20} strokeWidth={2.5} color="#001d35" />
             <span style={{ color: "#001d35", fontWeight: 500 }}>寫郵件</span>
           </button>
@@ -292,9 +292,9 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
                <ChevronLeft size={24} />
             </button>
             <div className="cp-email-detail-top-actions">
-              <button className="cp-email-icon-btn"><Archive size={20} /></button>
-              <button className="cp-email-icon-btn"><Mail size={20} /></button>
-              <button className="cp-email-icon-btn"><MoreVertical size={20} /></button>
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-icon-btn"><Archive size={20} /></button>
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-icon-btn"><Mail size={20} /></button>
+              <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-icon-btn"><MoreVertical size={20} /></button>
             </div>
           </header>
 
@@ -304,7 +304,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
                  <h2><CheckPhoneBilingualText text={activeEmail.subject} tone="email" variant="inline" /></h2>
                  <span className="cp-email-tag">收件箱</span>
                </div>
-               <button className="cp-email-star-btn">
+               <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-star-btn">
                  <Star size={22} strokeWidth={1.5} />
                </button>
             </div>
@@ -323,9 +323,9 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
                 </div>
               </div>
               <div className="cp-email-detail-sender-actions">
-                <button className="cp-email-icon-btn"><Smile size={20}/></button>
-                <button className="cp-email-icon-btn"><CornerUpLeft size={20}/></button>
-                <button className="cp-email-icon-btn"><MoreVertical size={20}/></button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-icon-btn"><Smile size={20}/></button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-icon-btn"><CornerUpLeft size={20}/></button>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-icon-btn"><MoreVertical size={20}/></button>
               </div>
             </div>
 
@@ -341,9 +341,9 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
           </div>
 
           <div className="cp-email-detail-bottom-actions">
-             <button className="cp-email-action-pill"><CornerUpLeft size={16}/> 回覆</button>
-             <button className="cp-email-action-pill"><CornerUpRight size={16}/> 轉發</button>
-             <button className="cp-email-action-circle"><Smile size={18}/></button>
+             <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-action-pill"><CornerUpLeft size={16}/> 回覆</button>
+             <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-action-pill"><CornerUpRight size={16}/> 轉發</button>
+             <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-action-circle"><Smile size={18}/></button>
           </div>
         </div>
       )}
