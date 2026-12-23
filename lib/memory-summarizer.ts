@@ -34,6 +34,7 @@ import { isBox } from "./memory-boxes";
 import { placeIntoBoxes } from "./memory-box-runner";
 import { loadRecallStats } from "./memory-dynamics";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
+import { canAdvanceWatermark, chunkSummaryEvents, laterTimestamp } from "./memory-summary-status";
 
 /** 使用者手動新增或改過的記憶，自動清理時不刪。 */
 function isUserMemory(entry: MemoryEntry): boolean {
@@ -41,8 +42,6 @@ function isUserMemory(entry: MemoryEntry): boolean {
     return origin === "user_manual" || origin === "user_edited" || entry.id.includes("_manual_");
 }
 
-/** 長期沒整理時一次最多整理這麼多條事件，超過的分批。 */
-const SUMMARY_CHUNK_SIZE = 150;
 /** 一批最多糾正幾條舊記憶 */
 const MAX_CORRECTIONS_PER_BATCH = 2;
 const PERSONA_MAX_CHARS = 600;
@@ -350,12 +349,12 @@ export async function maybeRunSummarization(
     if (inBackoff(loadBackoff(SUMMARY_BACKOFF_KEY, characterId), Date.now())) return;
 
     if (summarizingSet.has(characterId)) return;
-    summarizingSet.add(characterId);
-    try {
-        await runSummarizationPipeline(characterId, characterName);
-    } finally {
-        summarizingSet.delete(characterId);
-    }
+    await runSummarizationPipeline(characterId, characterName);
+}
+
+/** 這個角色現在是不是正在整理長期記憶（自動或手動） */
+export function isSummarizing(characterId: string): boolean {
+    return summarizingSet.has(characterId);
 }
 
 /**
@@ -373,6 +372,11 @@ export async function runSummarizationPipeline(
         sinceTimestamp?: string;
     }
 ): Promise<{ success: boolean; error?: string }> {
+    // 自動和手動同時整理同一個角色會整理出兩份：同一時間只跑一個
+    if (summarizingSet.has(characterId)) {
+        return { success: false, error: "正在整理這個角色的記憶，請稍後再試" };
+    }
+    summarizingSet.add(characterId);
     // 整理期間背景的房間整理先跳過這個角色，免得兩邊同時改同一條記憶
     markMemoryBusy(characterId);
     try {
@@ -383,6 +387,7 @@ export async function runSummarizationPipeline(
         throw error;
     } finally {
         unmarkMemoryBusy(characterId);
+        summarizingSet.delete(characterId);
     }
 }
 
@@ -400,9 +405,13 @@ async function runSummarizationPipelineInner(
     }
 
     // Read native app data (chat messages, moments) directly — no separate event log
+    const watermark = getLastSummarizedTimestamp(characterId);
     const afterTimestamp = options?.force
         ? undefined
-        : options?.sinceTimestamp ?? (getLastSummarizedTimestamp(characterId) ?? undefined);
+        : options?.sinceTimestamp ?? (watermark ?? undefined);
+    // 手動選的範圍若沒從進度接上（例如進度在 20 天前、只整理最近 7 天），
+    // 推進進度會讓中間那段永遠沒人整理：這種範圍只整理、不動進度
+    const advanceWatermark = canAdvanceWatermark(afterTimestamp, watermark);
     // 記憶來源開關同樣作用於長期總結：被關掉的來源不進總結素材。
     // 進度水位線取「過濾後」最後一條的時間，因此關掉的來源不會把水位線推過頭，
     // 但已被水位線越過的內容重新開啟後也不會回補——這一點在設定裡已註明。
@@ -412,15 +421,13 @@ async function runSummarizationPipelineInner(
     );
 
     if (allEntries.length < 4) {
-        if (!options?.force) resetEventCounter(characterId);
+        if (!options?.force && advanceWatermark) resetEventCounter(characterId);
         return { success: false, error: allEntries.length === 0 ? "沒有可總結的事件" : "事件不足 4 條" };
     }
 
     const context = buildSummaryContext(characterId);
-    const chunks: NativeTimelineEntry[][] = [];
-    for (let k = 0; k < allEntries.length; k += SUMMARY_CHUNK_SIZE) chunks.push(allEntries.slice(k, k + SUMMARY_CHUNK_SIZE));
-    // 最後一批太少就併進前一批
-    if (chunks.length > 1 && chunks[chunks.length - 1].length < 4) chunks[chunks.length - 2].push(...chunks.pop()!);
+    // 按則數與字數分批（線下長篇一則上千字，只按則數切會整批讀不完）；最後一批太少且併得下就併進前一批
+    const chunks: NativeTimelineEntry[][] = chunkSummaryEvents(allEntries);
     const toSave: MemoryEntry[] = [];
     let mergedCount = 0;
     let firstError: string | undefined;
@@ -430,8 +437,10 @@ async function runSummarizationPipelineInner(
         if (!result.success) { firstError = result.error; break; }
         toSave.push(...result.saved);
         mergedCount += result.merged;
-        // 每批成功就推進水位線：中途失敗時，已整理的不會重做
-        setLastSummarizedTimestamp(characterId, result.latest);
+        // 每批成功就推進水位線：中途失敗時，已整理的不會重做；只往後推，不倒退
+        if (advanceWatermark) {
+            setLastSummarizedTimestamp(characterId, laterTimestamp(getLastSummarizedTimestamp(characterId), result.latest));
+        }
         advanced = true;
     }
     if (firstError && toSave.length === 0 && mergedCount === 0 && !advanced) {
@@ -439,7 +448,8 @@ async function runSummarizationPipelineInner(
         return { success: false, error: firstError };
     }
     clearBackoff(SUMMARY_BACKOFF_KEY, characterId);
-    resetEventCounter(characterId);
+    // 沒推進進度的手動範圍不算消化掉自動整理的累積
+    if (advanceWatermark) resetEventCounter(characterId);
 
     // 數量上限不再刪記憶：只算「近況」，超過的最淡的沉下去（見 consolidateRooms／memory-rooms）；
     // 其他房間、事件盒與盒裡的記憶都不受上限影響。
