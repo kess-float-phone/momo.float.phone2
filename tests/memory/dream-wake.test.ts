@@ -107,3 +107,16 @@ test("寫一場夢被切斷：認得長度／安全過濾，接著寫從斷點�
   assert.doesNotMatch(src, /max_tokens: 4096/);
   assert.match(readFileSync("components/dreams/dream-writer.tsx", "utf8"), /run\(\{ kind: "resume" \}\)/);
 });
+
+test("偷看一場夢也有內心／動作，跟寫一場夢共用上次選的", async () => {
+  const { DREAM_PEEK_STYLE_FOCUS } = await import("../../lib/dream-theatre");
+  assert.match(DREAM_PEEK_STYLE_FOCUS.inner.join(""), /一半以上的片段是你心裡的東西/);
+  assert.match(DREAM_PEEK_STYLE_FOCUS.action.join(""), /內心獨白只佔一兩個片段/);
+  const theatre = readFileSync("lib/dream-theatre.ts", "utf8");
+  assert.match(theatre, /\.\.\.DREAM_PEEK_STYLE_FOCUS\[style\]/);
+  assert.match(theatre, /DREAM_PEEK_WAKE_FOCUS\[style\]/);
+  const ui = readFileSync("components/dreams/dream-theatre.tsx", "utf8");
+  assert.match(ui, /generateDream\(characterId, style\)/);
+  assert.match(ui, /saveDreamStyle\(next\)/);
+  assert.match(readFileSync("components/dreams/dream-writer.tsx", "utf8"), /initial\?\.style \?\? loadDreamStyle\(\)/);
+});

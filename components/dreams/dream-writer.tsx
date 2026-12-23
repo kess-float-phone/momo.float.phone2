@@ -7,6 +7,8 @@ import {
     DREAM_CUT_MESSAGES,
     DREAM_STORY_FAIL_MESSAGE,
     generateDreamStoryTurn,
+    loadDreamStyle,
+    saveDreamStyle,
     isDreamStoryEnded,
     newDreamStory,
     saveDreamStory,
@@ -28,7 +30,8 @@ const STYLES: OfflineStyle[] = ["inner", "action"];
 export function DreamWriter({ characterId, characterName, story: initial, onClose }: Props) {
     const [story, setStory] = useState<DreamStory | null>(initial);
     const [seed, setSeed] = useState("");
-    const [style, setStyle] = useState<OfflineStyle>(initial?.style ?? "inner");
+    // 新的一場照夢境劇場上次選的；打開舊的照那場自己的
+    const [style, setStyle] = useState<OfflineStyle>(() => initial?.style ?? loadDreamStyle());
     // 他知不知道這是夢：開場選，開始後固定
     const [aware, setAware] = useState<boolean>(initial?.aware === true);
     const [input, setInput] = useState("");
@@ -48,6 +51,7 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
 
     function changeStyle(next: OfflineStyle) {
         setStyle(next);
+        saveDreamStyle(next);
         if (story && story.turns.length > 0 && story.style !== next) {
             const updated = { ...story, style: next };
             setStory(updated);

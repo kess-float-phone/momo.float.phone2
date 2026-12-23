@@ -48,6 +48,22 @@ export type Dream = {
   wake: DreamWake;
   /** 夢結束後他在現實裡醒來的那一段（舊的夢沒有） */
   wakeStory?: string;
+  /** 偷看時選的側重（舊的夢沒有） */
+  style?: "inner" | "action";
+};
+
+/** 偷看一場夢的內心／動作：片段怎麼分配，醒來那段怎麼寫 */
+export const DREAM_PEEK_STYLE_FOCUS: Record<"inner" | "action", string[]> = {
+  inner: [
+    "- **這場夢側重內心**：一半以上的片段是你心裡的東西——沒說出口的念頭、想說又吞回去的話、兩種情緒的拉扯、對自己的反問；【字幕】可以寫成內心獨白，用（ ）包住；【詩】寫心裡的感覺，不只寫景。",
+  ],
+  action: [
+    "- **這場夢側重看得見的**：片段以畫面、動作、場景和夢裡的對白為主，內心獨白只佔一兩個片段，點到為止。",
+  ],
+};
+const DREAM_PEEK_WAKE_FOCUS: Record<"inner" | "action", string> = {
+  inner: "- 醒來這段側重內心：心理活動約佔一半，寫他剛醒的念頭、沒說出口的話、情緒的拉扯。",
+  action: "- 醒來這段側重看得見的：起床的動作、房間裡的東西、天色和聲音為主，內心一兩句點到。",
 };
 
 const DEFAULT_WAKE: DreamWake = { label: "惆悵", line: "醒來時，什麼都記不清了。" };
@@ -305,7 +321,7 @@ export function dreamMaterialLines(ctx: Awaited<ReturnType<typeof loadDreamConte
   ];
 }
 
-export async function generateDream(characterId: string): Promise<Dream> {
+export async function generateDream(characterId: string, style: "inner" | "action" = "inner"): Promise<Dream> {
   const ctx = await loadDreamContext(characterId);
   const { character, apiConfig, name, userName, realWorld } = ctx;
   const wakeReality = buildDreamWakeReality({ characterId: character.id, name, userName, timeZone: character.timeZone });
@@ -313,6 +329,7 @@ export async function generateDream(characterId: string): Promise<Dream> {
     ...(wakeReality ? [wakeReality, ""] : []),
     ...dreamWakeRules({ char: name, user: userName }, false),
     "- 用小說筆法，貼近你的性格；這段不受上面「不要說夢裡、我夢到」的限制，可以寫他意識到那是一場夢。",
+    DREAM_PEEK_WAKE_FOCUS[style],
   ];
   const systemPrompt = [
     `你是「${name}」。你剛做了一場夢，醒來就忘了，現在${userName}偷偷看到了這場夢的殘影。請以「${name}」的內心與你們的關係，寫出這場夢。`,
@@ -334,6 +351,7 @@ export async function generateDream(characterId: string): Promise<Dream> {
     "- 不提「聊天紀錄」「訊息」「前幾天的對話」，不用引號引用聊天原句；旁白不跳出來解說夢不合邏輯",
     "- 全部用台灣繁體中文，語氣貼近你的性格，不要說「夢裡」「我夢到」這類旁白",
     "- 情緒要和你們的關係與最近的心情一致",
+    ...DREAM_PEEK_STYLE_FOCUS[style],
     "",
     "【醒來後】那段的寫法：",
     ...wakeRules,
@@ -343,7 +361,7 @@ export async function generateDream(characterId: string): Promise<Dream> {
     apiConfig,
     [
       { role: "system", content: systemPrompt },
-      { role: "user", content: `請寫出${name}剛忘掉的那場夢。` },
+      { role: "user", content: `請寫出${name}剛忘掉的那場夢。${style === "inner" ? "這場夢側重他的內心：一半以上的片段是他沒說出口的念頭和情緒拉扯。" : "這場夢側重看得見的畫面、動作與對白，內心只點到。"}` },
     ],
     { temperature: 1, label: `${name}・夢境劇場` },
   );
@@ -374,6 +392,7 @@ export async function generateDream(characterId: string): Promise<Dream> {
     fragments: parsed.fragments,
     wake: parsed.wake,
     ...(parsed.wakeStory ? { wakeStory: parsed.wakeStory } : {}),
+    style,
   };
   saveDreams([dream, ...loadDreams()]);
   return dream;
