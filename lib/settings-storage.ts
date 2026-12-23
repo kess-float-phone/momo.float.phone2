@@ -1084,7 +1084,12 @@ export function resolveBinding(
         if (includeVoice && slot.voiceConfigId) resolved.voiceConfigId = slot.voiceConfigId;
         if (slot.presetId) resolved.presetId = slot.presetId;
         if (slot.userIdentityId) resolved.userIdentityId = slot.userIdentityId;
-        if (slot.worldBookIds && slot.worldBookIds.length > 0) resolved.worldBookIds = [...slot.worldBookIds];
+        if (slot.worldBookIds && slot.worldBookIds.length > 0) {
+            // 加掛：上一層（角色預設，沒有就 App／全域）的書照讀，再接這層的書；沒填模式＝取代（舊資料照舊）
+            resolved.worldBookIds = slot.worldBookMode === "append"
+                ? [...new Set([...(resolved.worldBookIds ?? []), ...slot.worldBookIds])]
+                : [...slot.worldBookIds];
+        }
         if (slot.regexIds && slot.regexIds.length > 0) resolved.regexIds = [...slot.regexIds];
     };
 

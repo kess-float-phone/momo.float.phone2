@@ -2142,7 +2142,7 @@ export function MemoryBankPage({
                         <MemorySettingsIcon icon={Search} color={BINDING_ACCENTS.embedding} />
                         <div className="menu-label-group">
                             <span className="menu-label">向量召回</span>
-                            <span className="menu-desc">長期記憶超出預算時，通過 embedding 按相關性檢索</span>
+                            <span className="menu-desc">長期記憶超出預算時，用向量依相關性找回</span>
                             {(config.vectorRecallEnabled ?? true) && embeddingSetup.setup && !embeddingSetupUsable(embeddingSetup.setup) ? (
                                 <span className="mem-vector-hint">還沒有可用的向量 API，這項目前沒有作用；到上面「向量 API」設定</span>
                             ) : null}

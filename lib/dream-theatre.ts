@@ -10,7 +10,10 @@ import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memo
 import { loadMemoryConfig } from "./memory-storage";
 import { buildMoodPromptLine } from "./mood-tracker";
 import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
-import { loadApiConfigs, loadBindingConfig, loadUserIdentities, resolveBinding } from "./settings-storage";
+import { loadApiConfigs, loadBindingConfig, loadUserIdentities, loadWorldBooks, resolveBinding } from "./settings-storage";
+import { isWorldBookEntryActivated } from "./llm-prompt-assembler";
+import { filterActiveWorldBooks } from "./worldbook-groups";
+import { entryInScenes } from "./worldbook-scenes";
 
 export const DREAMS_KEY = "float_dreams_v1";
 export const DREAMS_UPDATED_EVENT = "float-dreams-updated";
@@ -144,6 +147,26 @@ export function dreamFragmentDuration(f: DreamFragment): number {
   return Math.max(2500, Math.min(4000, 2200 + chars * 80));
 }
 
+/** 夢境用的那條世界設定規則：夢可以天馬行空，人物、關係與身分照設定。 */
+export const DREAM_WORLD_SETTING_RULE = "夢的情節與意象可以天馬行空，但出現的人物、彼此的關係與身分要照上面的世界設定，不要換掉或另編。";
+
+/**
+ * 夢境劇場讀的世界書：跟小屋同一份綁定（小屋沒另綁就是角色預設，再沒有就是全域），
+ * 停用的不讀、只在「其他 App」場合用的才算；常駐條目一律帶，關鍵字條目比對最近的私聊與記憶。
+ */
+export function buildDreamWorldSetting(characterId: string, scanText: string, names: { char: string; user: string }): string {
+  const ids = resolveBinding(loadBindingConfig(), characterId, "dwelling").worldBookIds ?? [];
+  if (ids.length === 0) return "";
+  const all = loadWorldBooks();
+  const books = filterActiveWorldBooks(ids.map(id => all.find(b => b.id === id)).filter((b): b is NonNullable<typeof b> => Boolean(b)));
+  const entries = books.flatMap(book => (book.entries || []).filter(entry =>
+    !entry.disable && entryInScenes(entry, ["other_apps"]) && entry.content?.trim() && isWorldBookEntryActivated(entry, scanText)));
+  return entries
+    .sort((a, b) => (a.insertion_order ?? 50) - (b.insertion_order ?? 50))
+    .map(entry => entry.content.trim().replace(/\{\{char\}\}/gi, names.char).replace(/\{\{user\}\}/gi, names.user))
+    .join("\n\n");
+}
+
 export async function generateDream(characterId: string): Promise<Dream> {
   const character = loadCharacters().find(c => c.id === characterId);
   if (!character) throw new Error("找不到這個角色。");
@@ -189,6 +212,8 @@ export async function generateDream(characterId: string): Promise<Dream> {
       ].filter(Boolean)
     : [];
   const mood = buildMoodPromptLine(character.id);
+  // 世界設定：關鍵字比對最近的私聊與記憶（帶說話者名字，用角色名當鍵的條目也會中）
+  const worldSetting = buildDreamWorldSetting(character.id, [recent, coreText, longTermText].filter(Boolean).join("\n"), { char: name, user: userName });
 
   // 現實世界（世界觀、所在地、天氣；本體角色的身分說明也在裡面）
   const realWorld = buildAppRealWorldBlock({
@@ -206,6 +231,7 @@ export async function generateDream(characterId: string): Promise<Dream> {
     "",
     `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
     ...(character.personality?.trim() ? ["", `【性格】\n${character.personality.trim()}`] : []),
+    ...(worldSetting ? ["", `【世界設定（參考）】\n${worldSetting}`, DREAM_WORLD_SETTING_RULE] : []),
     ...(identityLines.length ? ["", `【${userName}的資料】\n${identityLines.join("\n")}`] : []),
     ...(coreText ? ["", `【你對${userName}的核心記憶】\n${coreText}`] : []),
     ...(longTermText ? ["", `【相關記憶】\n${longTermText}`] : []),

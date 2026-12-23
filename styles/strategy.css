@@ -65,3 +65,9 @@
 .strategy-ending-title { margin: 0; font-size: calc(18px * var(--app-text-scale, 1)); color: var(--c-text-title); }
 .strategy-ending-text { margin: 0; white-space: pre-wrap; line-height: 1.7; text-align: left; font-size: calc(15px * var(--app-text-scale, 1)); color: var(--c-text-title); }
 .strategy-ending-comment { margin: 0; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text); }
+
+/* 攻略本劇情與結局：旁白灰字、對白正文色 */
+.strategy-scene, .strategy-ending-text { color: color-mix(in srgb, var(--c-text-title) 62%, var(--c-text)); }
+.strategy-scene p, .strategy-ending-text p { margin: 0; }
+.strategy-scene p + p, .strategy-ending-text p + p { margin-top: 0.7em; }
+.strategy-dialogue { color: var(--c-text-title); }

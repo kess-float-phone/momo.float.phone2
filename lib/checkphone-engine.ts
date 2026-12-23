@@ -75,13 +75,19 @@ import {
   resolveUserIdentity,
 } from "./settings-storage";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
-import { DEFAULT_CHECKPHONE_BILINGUAL_PROMPT, resolveBilingualPrompt } from "./bilingual-prompt-defaults";
+import { normalizeCheckPhoneBilingualPrompt } from "./bilingual-prompt-defaults";
 import { loadCheckPhoneSettings } from "./checkphone-settings";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { loadPhoneSnapshot } from "./checkphone-storage";
+import { splitCheckPhoneBatchOutput } from "./checkphone-batch-split";
+import { applyTaggedFieldKeyAliases, upgradeLegacyCheckPhoneGuard } from "./checkphone-text-compat";
+import { buildCharacterTimeContext } from "./character-time";
+import { formatCharMoney, loadCharWallet } from "./char-wallet";
+import { loadXiaohongshuState } from "./xiaohongshu-storage";
+import { formatPromptTimestamp } from "./prompt-time";
 
 function buildCheckPhoneBilingualInstruction(enabled: boolean, customPrompt?: string): string {
-  const prompt = resolveBilingualPrompt(enabled, customPrompt, DEFAULT_CHECKPHONE_BILINGUAL_PROMPT);
+  const prompt = enabled ? normalizeCheckPhoneBilingualPrompt(customPrompt) : "";
   if (!prompt) return "";
   return [
     "<checkphone_bilingual_text_instruction>",
@@ -124,7 +130,6 @@ async function buildCheckPhoneManifestMessages(
   if (!character) throw new Error("角色不存在");
 
   const userIdentity = resolveUserIdentity(characterId, "checkphone");
-  const settings = loadCheckPhoneSettings();
   const memConfig = loadMemoryConfig();
   const { recentBlocks, wbActivationContext, unifiedRecentItems, recallEvents } = prepareShortTermContext(characterId, "checkphone", {
     userName: userIdentity?.name ?? "使用者",
@@ -136,7 +141,7 @@ async function buildCheckPhoneManifestMessages(
     retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
   ]);
 
-  return assemblePromptPayload({
+  return upgradeLegacyCheckPhoneText(assemblePromptPayload({
     // 想像類 App：本體角色不套本體規則，改說明這是一起想像的故事
     imaginative: true,
     character,
@@ -153,11 +158,9 @@ async function buildCheckPhoneManifestMessages(
     worldBookActivationContext: wbActivationContext,
     recentBlocks,
     unifiedRecentItems,
-    checkPhoneBilingualInstruction: buildCheckPhoneBilingualInstruction(
-      settings.bilingualTranslationEnabled,
-      settings.bilingualTranslationPrompt,
-    ),
-  });
+    // 桌面清單是 JSON 任務，沒有可讀正文，不帶雙語規則。
+    checkPhoneBilingualInstruction: "",
+  }));
 }
 
 const CHECKPHONE_COMMON_TEXT_FIELD_KEYS = [
@@ -414,7 +417,7 @@ export async function previewCheckPhonePromptPayload(
         snapshot?.payload ? "\n[上次完整快照摘要]\n" + formatSnapshotSummary(snapshot.payload) : "",
       ].filter(Boolean).join("\n")
     : snapshot?.payload
-      ? formatSnapshotSummary(snapshot.payload)
+      ? formatSnapshotSummary(snapshot.payload, targetAppId as CheckPhoneAppId)
       : "";
   const messages = targetAppId === "manifest"
     ? await buildCheckPhoneManifestMessages(characterId, preset, worldBooks, regexes)
@@ -443,9 +446,103 @@ export function formatCheckPhoneManifestSummary(manifest: CheckPhoneManifest): s
 
 export const CHECKPHONE_MANIFEST_OPTIONAL_POOL_TEXT = formatCheckPhoneOptionalPoolText();
 
-function formatSnapshotSummary(payload: unknown): string {
+type SummaryRecord = Record<string, unknown>;
+
+const summaryText = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const summaryList = (value: unknown, limit: number, pick: (item: SummaryRecord) => string): string[] =>
+  (Array.isArray(value) ? value : [])
+    .map((item) => (item && typeof item === "object" ? pick(item as SummaryRecord) : ""))
+    .filter(Boolean)
+    .slice(0, limit);
+const joinBits = (bits: string[], separator = "：") => bits.filter(Boolean).join(separator);
+const summaryProfile = (record: SummaryRecord): SummaryRecord | null =>
+  record.profile && typeof record.profile === "object" ? record.profile as SummaryRecord : null;
+const lastMessageText = (thread: SummaryRecord): string => {
+  const messages = Array.isArray(thread.messages) ? thread.messages : [];
+  const last = messages[messages.length - 1];
+  return last && typeof last === "object" ? summaryText((last as SummaryRecord).text) : "";
+};
+
+/** 這幾個應用的形狀會被通用分支誤判（或根本沒有分支），所以按應用 ID 直接處理。 */
+const APP_SNAPSHOT_SUMMARIZERS: Partial<Record<CheckPhoneAppId, (record: SummaryRecord) => string>> = {
+  shopping: (record) => {
+    const stats = record.stats && typeof record.stats === "object" ? record.stats as SummaryRecord : null;
+    const statsBits = stats
+      ? joinBits([
+          typeof stats.pendingCount === "number" ? `待收貨 ${stats.pendingCount}` : "",
+          typeof stats.cartCount === "number" ? `購物車 ${stats.cartCount}` : "",
+          typeof stats.savedCount === "number" ? `收藏 ${stats.savedCount}` : "",
+        ], " / ")
+      : "";
+    return [
+      statsBits,
+      ...summaryList(record.recentlyViewed, 3, (item) => joinBits([summaryText(item.title), summaryText(item.priceLabel)])),
+      ...summaryList(record.cartItems, 2, (item) => joinBits([`購物車 ${summaryText(item.title)}`, summaryText(item.priceLabel)])),
+      ...summaryList(record.orders, 3, (item) => joinBits([summaryText(item.summary), summaryText(item.statusLabel)], " · ")),
+    ].filter(Boolean).join("\n");
+  },
+  telegram: (record) =>
+    summaryList(record.threads, 8, (thread) => joinBits([summaryText(thread.title), lastMessageText(thread)])).join("\n"),
+  douban: (record) => {
+    const profile = summaryProfile(record);
+    return [
+      profile ? joinBits([summaryText(profile.name), summaryText(profile.bio)], " · ") : "",
+      ...summaryList(record.activities, 4, (item) =>
+        joinBits([joinBits([summaryText(item.actionLabel), summaryText(item.title)], " "), summaryText(item.body).split(/\r?\n/)[0] ?? ""])),
+      ...summaryList(record.myGroups, 2, (item) => joinBits([summaryText(item.name), summaryText(item.latestUpdate)])),
+      ...summaryList(record.repliedTopics, 2, (item) => joinBits([summaryText(item.title), summaryText(item.groupName)], " · ")),
+    ].filter(Boolean).join("\n");
+  },
+  weibo: (record) => {
+    const profile = summaryProfile(record);
+    const firstLine = (item: SummaryRecord) => summaryText(item.body).split(/\r?\n/)[0] ?? "";
+    return [
+      profile ? joinBits([summaryText(profile.name), summaryText(profile.bio)], " · ") : "",
+      ...summaryList(record.myPosts, 3, (item) => joinBits(["自己發", firstLine(item)])),
+      ...summaryList(record.homePosts, 3, (item) => joinBits([summaryText(item.authorName), firstLine(item)])),
+      ...summaryList(record.messageThreads, 2, (thread) => joinBits([summaryText(thread.name), lastMessageText(thread)])),
+    ].filter(Boolean).join("\n");
+  },
+  music: (record) => {
+    const profile = summaryProfile(record);
+    const track = (item: SummaryRecord) => joinBits([joinBits([summaryText(item.title), summaryText(item.artist)], " - "), summaryText(item.note)]);
+    return [
+      profile ? joinBits([summaryText(profile.listeningMood), summaryText(profile.topArtistLabel)], " · ") : "",
+      ...summaryList(record.recentTracks, 4, track),
+      ...summaryList(record.playlists, 2, (item) => joinBits([`歌單 ${summaryText(item.title)}`, summaryText(item.curatorNote)])),
+    ].filter(Boolean).join("\n");
+  },
+  reading: (record) => {
+    const profile = summaryProfile(record);
+    return [
+      profile ? joinBits([summaryText(profile.status) || summaryText(profile.summary), summaryText(profile.updatedLabel)], " · ") : "",
+      ...summaryList(record.currentBooks, 3, (item) => joinBits([summaryText(item.title), summaryText(item.progressLabel)], " · ")),
+      ...summaryList(record.highlights, 2, (item) => joinBits([summaryText(item.quote), summaryText(item.note)])),
+      ...summaryList(record.notes, 3, (item) => joinBits([summaryText(item.title), summaryText(item.body)])),
+    ].filter(Boolean).join("\n");
+  },
+};
+
+/** 沒傳 appId 的舊呼叫點用形狀辨認這六個應用（必須比通用分支先判斷）。 */
+function detectSnapshotAppId(record: SummaryRecord): CheckPhoneAppId | null {
+  if (record.stats && Array.isArray(record.recentlyViewed) && Array.isArray(record.orders)) return "shopping";
+  if (record.profile && Array.isArray(record.currentBooks) && Array.isArray(record.libraryBooks)) return "reading";
+  if (record.profile && Array.isArray(record.recentTracks) && Array.isArray(record.playlists)) return "music";
+  if (record.profile && Array.isArray(record.homePosts) && Array.isArray(record.myPosts)) return "weibo";
+  if (record.profile && Array.isArray(record.activities) && !Array.isArray(record.accounts)) return "douban";
+  if (
+    Array.isArray(record.threads) &&
+    record.threads.some((item) => item && typeof item === "object" && "title" in (item as SummaryRecord) && Array.isArray((item as SummaryRecord).messages))
+  ) return "telegram";
+  return null;
+}
+
+function formatSnapshotSummary(payload: unknown, appId?: CheckPhoneAppId): string {
   if (!payload || typeof payload !== "object") return "";
   const record = payload as Record<string, unknown>;
+  const target = appId ?? detectSnapshotAppId(record);
+  const summarizer = target ? APP_SNAPSHOT_SUMMARIZERS[target] : undefined;
+  if (summarizer) return summarizer(record);
   if (Array.isArray(record.notes)) {
     return record.notes
       .map((item) => {
@@ -1177,6 +1274,60 @@ function mergeChatPayload(
   };
 }
 
+/** 角色在 Float 其他 App 的真實資料（短摘要），讓查手機和它對得上。 */
+export function buildCheckPhoneRealAppContext(characterId: string, appId: CheckPhoneAppId): string {
+  if (appId === "assets") {
+    const wallet = loadCharWallet(characterId);
+    if (!wallet.enabled || wallet.balance == null) return "";
+    const recent = wallet.entries
+      .slice(0, 5)
+      .map((entry) => `${entry.title} ${entry.amount > 0 ? "+" : ""}${formatCharMoney(entry.amount)}`)
+      .join("、");
+    return [
+      "[資產：角色真實錢包]",
+      `{{char}}手頭現金/日常帳戶現在大約 ${formatCharMoney(wallet.balance)} 元${recent ? `；最近收支：${recent}` : ""}。`,
+      "資產頁的日常帳戶餘額和近期收支要和這裡對得上；其他帳戶可以另外補。",
+    ].join("\n");
+  }
+  if (appId === "xiaohongshu") {
+    const notes = loadXiaohongshuState().notes
+      .filter((note) => note.source === "character" && note.authorId === characterId)
+      .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0))
+      .slice(0, 5);
+    if (notes.length === 0) return "";
+    return [
+      "[小紅書：角色真的發過的筆記]",
+      ...notes.map((note) => {
+        const firstLine = note.body.split(/\r?\n/).map((line) => line.trim()).find(Boolean) ?? "";
+        return `- ${note.title || "（無標題）"}：${firstLine.slice(0, 60)}（讚 ${note.likeCount}、留言 ${note.comments.length}）`;
+      }),
+      "「我的筆記」要包含這些（標題與內容一致），可以再補幾篇；不要和它們矛盾。",
+    ].join("\n");
+  }
+  return "";
+}
+
+// 舊版內建預設的英文「使用者事實約束」：存著的預設沒改過時，送出前換成台灣繁體版；改過的不動。
+function upgradeLegacyCheckPhoneText(messages: LLMMessage[]): LLMMessage[] {
+  for (const message of messages) {
+    if (message.role === "system" && typeof message.content === "string" && message.content.includes("Do not invent or fabricate")) {
+      message.content = upgradeLegacyCheckPhoneGuard(message.content);
+    }
+  }
+  return messages;
+}
+
+function buildCheckPhoneTimeAnchor(timeZone?: string | null, lastRefreshAt?: string): string {
+  const { timeContext } = buildCharacterTimeContext(timeZone);
+  const last = lastRefreshAt ? formatPromptTimestamp(lastRefreshAt).replace(/^\(|\)$/g, "") : "";
+  return [
+    "[時間錨點]",
+    timeContext,
+    last ? `上次刷新這支手機：${last}。新內容以上次之後到現在發生的為主。` : "",
+    "所有日期、時間與時間戳都以現在為準往前推，不要晚於現在；範例裡的日期只是格式示意，不要照抄。",
+  ].filter(Boolean).join("\n");
+}
+
 async function buildCheckPhoneAppMessages(
   characterId: string,
   appId: CheckPhoneAppId,
@@ -1206,7 +1357,7 @@ async function buildCheckPhoneAppMessages(
     "checkphone",
     ...batchAppIds.map((targetId) => getCheckPhonePromptTags(targetId)[1]),
   ];
-  const messages = assemblePromptPayload({
+  const messages = upgradeLegacyCheckPhoneText(assemblePromptPayload({
     // 想像類 App：本體角色不套本體規則，改說明這是一起想像的故事
     imaginative: true,
     character,
@@ -1231,7 +1382,18 @@ async function buildCheckPhoneAppMessages(
       settings.bilingualTranslationEnabled,
       settings.bilingualTranslationPrompt,
     ),
+  }));
+  // 時間錨點放在程式碼裡：自訂預設不會收到模板更新，這樣所有預設都拿得到今天的日期。
+  messages.push({
+    role: "system",
+    content: buildCheckPhoneTimeAnchor(character.timeZone, options?.lastRefreshAt),
   });
+  const realAppContext = batchAppIds
+    .map((targetId) => buildCheckPhoneRealAppContext(characterId, targetId))
+    .filter(Boolean)
+    .join("\n\n")
+    .replace(/\{\{char\}\}/g, character.name);
+  if (realAppContext) messages.push({ role: "system", content: realAppContext });
   if (batchAppIds.length > 1) {
     messages.push({
       role: "system",
@@ -1247,7 +1409,14 @@ async function buildCheckPhoneAppMessages(
       ].join("\n"),
     });
   }
-  if (batchAppIds.includes("chat")) {
+  if (batchAppIds.length > 1 && batchAppIds.includes("chat")) {
+    // 多應用批次：不能叫模型「只輸出聊天塊」，否則和上面的分段邊界互相矛盾。
+    messages.push({
+      role: "system",
+      content:
+        "背景資料生成任務：不要以角色身份回覆使用者，不要對使用者說話，不要使用 (breath) 等語音標記。chat 那一段只用 #補充會話 / #補充群聊 / #補充動態 / #補充聯絡人 塊格式；其他應用照各自契約，每段都要用邊界包好。",
+    });
+  } else if (batchAppIds.includes("chat")) {
     // 背景資料生成任務的收尾提醒：預設裡的格式指示在提示詞最前面，模型常被後面的人設與對話紀錄拉回聊天模式、
     // 直接以角色身份回覆使用者，導致解析不到任何補充塊。放在最後一句，生成前再提醒一次。
     // 放程式碼裡而不是預設裡：自訂預設自帶一份簡體版指示，內建預設不升版本也不會重刷，預設層的防線到不了模型。
@@ -1508,8 +1677,9 @@ const SIMPLIFIED_TAG_CHAR_MAP: Record<string, string> = {
   选: "選", 择: "擇", 详: "詳", 细: "細", 简: "簡", 介: "介", 绍: "紹", 术: "術",
 };
 
+// 模板標籤已改成台灣用語；解析時新舊兩種寫法都換到同一個內部鍵名。
 function normalizeTaggedFieldKey(key: string): string {
-  return key.replace(/./g, (ch) => SIMPLIFIED_TAG_CHAR_MAP[ch] ?? ch).trim();
+  return applyTaggedFieldKeyAliases(key.replace(/./g, (ch) => SIMPLIFIED_TAG_CHAR_MAP[ch] ?? ch).trim());
 }
 
 function parseTakeoutTaggedFields(block: string): Record<string, string> {
@@ -1865,7 +2035,7 @@ function parseSteamBlockPayload(text: string): {
     headerTitle: "遊戲庫",
     profile: {
       name: profileFields["暱稱"] || "",
-      handle: profileFields["賬號"] || "",
+      handle: profileFields["帳號"] || "",
       bio: profileFields["簡介"] || "",
     },
     recentlyPlayed: parseSectionGames("最近在玩"),
@@ -2491,7 +2661,7 @@ const X_EXAMPLE_HANDLES = new Set([
 ]);
 
 function isXExampleHandle(handle: string): boolean {
-  return X_EXAMPLE_HANDLES.has(handle.toLowerCase()) || /根據角色|示例|專屬賬號/.test(handle);
+  return X_EXAMPLE_HANDLES.has(handle.toLowerCase()) || /根據角色|示例|專屬(?:帳|\u8CEC)號/.test(handle);
 }
 
 function deriveXHandleFromName(name: string): string {
@@ -2605,7 +2775,7 @@ function parseXBlockPayload(text: string): XBlockParseResult {
   const likes = parseSectionBlocks("喜歡").map((entry) => ({
     id: `x_like_${entry.number}`,
     authorName: entry.fields["作者"] || "",
-    authorHandle: entry.fields["作者使用者名稱"] || entry.fields["作者賬號"] || "",
+    authorHandle: entry.fields["作者使用者名稱"] || entry.fields["作者帳號"] || "",
     body: entry.fields["正文"] || "",
     mediaDescription: entry.fields["媒體描述"] || undefined,
     createdAt: entry.fields["時間"] || "",
@@ -4031,7 +4201,7 @@ function parseTelegramBlockPayload(text: string): PhoneBlockParseResult {
       id: threadId,
       title: fields["標題"] || "",
       kind: parseTelegramKind(fields["型別"]) || "direct",
-      handle: fields["賬號"] || undefined,
+      handle: fields["帳號"] || undefined,
       about: fields["簡介"] || undefined,
       avatarLabel: fields["頭像"] || undefined,
       verified: parseBlockBoolean(fields["認證"]),
@@ -5923,11 +6093,13 @@ export async function generateCheckPhoneChat(
       { skipOutputRegex: true, appId: "checkphone_chat" },
     );
 
+    // 失敗時不覆蓋上次快照：已有快照就回傳 null 讓頁面保留舊內容；從沒產生過才先顯示真實資料。
+    const failurePayload = previousPayload ? null : realPayload;
     if (!rawOutput?.trim()) {
       return {
-        payload: realPayload,
-        summary: formatSnapshotSummary(realPayload),
-        error: "LLM 返回為空，已回退為真實資料",
+        payload: failurePayload,
+        summary: failurePayload ? formatSnapshotSummary(failurePayload) : "",
+        error: previousPayload ? "模型沒有回應，已保留上次內容" : "模型沒有回應，先顯示真實資料",
         debugRawOutput: rawOutput ?? "",
       };
     }
@@ -5935,9 +6107,9 @@ export async function generateCheckPhoneChat(
     const normalized = normalizeChatPayload(parsed);
     if (!normalized) {
       return {
-        payload: realPayload,
-        summary: formatSnapshotSummary(realPayload),
-        error: "無法解析補充聊天內容，已回退為真實資料",
+        payload: failurePayload,
+        summary: failurePayload ? formatSnapshotSummary(failurePayload) : "",
+        error: previousPayload ? "無法解析補充聊天內容，已保留上次內容" : "無法解析補充聊天內容，先顯示真實資料",
         debugRawOutput: rawOutput,
       };
     }
@@ -5948,6 +6120,7 @@ export async function generateCheckPhoneChat(
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : "生成失敗";
+    if (previousPayload) return { payload: null, summary: "", error: message, debugRawOutput: "" };
     const realPayload = buildRealCheckPhoneChatPayload(characterId);
     return { payload: realPayload, summary: formatSnapshotSummary(realPayload), error: message, debugRawOutput: "" };
   }
@@ -6357,7 +6530,7 @@ function parseMessagesBoolean(value: string | undefined): boolean {
 function parseMessagesDirection(value: string | undefined): "incoming" | "outgoing" | null {
   if (!value) return null;
   const normalized = value.trim().toLowerCase();
-  if (["incoming", "來電", "對方", "對面", "傳送人"].includes(normalized)) return "incoming";
+  if (["incoming", "來電", "對方", "對面", "傳送人", "傳送者"].includes(normalized)) return "incoming";
   if (["outgoing", "outcoming", "去電", "自己", "本人", "我"].includes(normalized)) return "outgoing";
   return null;
 }
@@ -6365,10 +6538,10 @@ function parseMessagesDirection(value: string | undefined): "incoming" | "outgoi
 function parseMessagesBlockPayload(text: string): PhoneBlockParseResult {
   const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
-  const body = source.replace(/^#\s*(?:執行緒|線程|线程)\s*$/m, "").trim();
-  const threadMatches = [...body.matchAll(/^##\s*(?:執行緒|線程|线程)(\d+)\s*$/gm)];
+  const body = source.replace(/^#\s*(?:執行緒|對話串|線程|线程)\s*$/m, "").trim();
+  const threadMatches = [...body.matchAll(/^##\s*(?:執行緒|對話串|線程|线程)(\d+)\s*$/gm)];
   if (threadMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 ##執行緒 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "找不到 ##對話串 段落" };
   }
   const threads = threadMatches.map((currentMatch, index) => {
     const next = threadMatches[index + 1];
@@ -8129,7 +8302,7 @@ function parseWeiboBlockPayload(text: string): PhoneBlockParseResult {
     parsed: {
       profile: {
         name: profileFields["暱稱"] || "",
-        handle: profileFields["賬號"] || "",
+        handle: profileFields["帳號"] || "",
         bio: profileFields["簡介"] || "",
         followingCount: parseBlockInteger(profileFields["關注"]),
         followerCount: parseBlockInteger(profileFields["粉絲"]),
@@ -8826,7 +8999,7 @@ function parseCheckPhoneBatchAppOutput(
   }
 
   return payload
-    ? { appId, payload, summary: formatSnapshotSummary(payload) }
+    ? { appId, payload, summary: formatSnapshotSummary(payload, appId) }
     : { appId, payload: null, summary: "", error: `無法解析${CHECKPHONE_APP_SPECS[appId].label}內容` };
 }
 
@@ -8837,6 +9010,7 @@ function parseCheckPhoneBatchAppOutput(
 export async function generateCheckPhoneAppBatch(
   characterId: string,
   requestedAppIds: CheckPhoneAppId[],
+  options?: { noRetry?: boolean },
 ): Promise<{ items: CheckPhoneBatchItem[]; error?: string; debugRawOutput?: string }> {
   const appIds = uniqueAppIds(requestedAppIds).slice(0, 4);
   if (appIds.length === 0) return { items: [], error: "請至少選擇一個應用" };
@@ -8848,12 +9022,16 @@ export async function generateCheckPhoneAppBatch(
     const snapshots = await Promise.all(appIds.map((appId) => loadPhoneSnapshot(characterId, appId)));
     const snapshotSummary = snapshots
       .map((snapshot, index) => snapshot?.payload
-        ? `[${CHECKPHONE_APP_SPECS[appIds[index]].label}上次快照]\n${formatSnapshotSummary(snapshot.payload)}`
+        ? `[${CHECKPHONE_APP_SPECS[appIds[index]].label}上次快照]\n${formatSnapshotSummary(snapshot.payload, appIds[index])}`
         : "")
       .filter(Boolean)
       .join("\n\n");
+    // 聊天在批次裡時也要附上真實聊天資料（提示詞說有給）。
+    const realChatSummary = appIds.includes("chat")
+      ? formatRealChatSnapshotForPrompt(buildRealCheckPhoneChatPayload(characterId))
+      : "";
     const messages = await buildCheckPhoneAppMessages(characterId, appIds[0], preset, worldBooks, regexes, {
-      snapshotSummary,
+      snapshotSummary: [realChatSummary, snapshotSummary].filter(Boolean).join("\n\n"),
       lastRefreshAt: snapshots.map((snapshot) => snapshot?.updatedAt || "").filter(Boolean).sort().at(-1) || "",
       batchAppIds: appIds,
     });
@@ -8875,18 +9053,32 @@ export async function generateCheckPhoneAppBatch(
       };
     }
 
-    const sections = new Map<CheckPhoneAppId, string>();
-    const sectionPattern = /<<<APP:([a-z]+)>>>([\s\S]*?)<<<END_APP>>>/gi;
-    for (const match of rawOutput.matchAll(sectionPattern)) {
-      const candidate = match[1].toLowerCase();
-      if (isCheckPhoneAppId(candidate) && appIds.includes(candidate)) sections.set(candidate, match[2].trim());
-    }
-    const items = appIds.map((appId): CheckPhoneBatchItem => {
+    // 輸出被截斷時最後一段沒有 <<<END_APP>>>：先試著解析截到的內容，解析不了的應用再單獨補跑一次。
+    const { sections, truncated } = splitCheckPhoneBatchOutput(rawOutput, appIds);
+    let items = appIds.map((appId): CheckPhoneBatchItem => {
       const section = sections.get(appId);
-      return section
-        ? parseCheckPhoneBatchAppOutput(appId, section, characterId, characterName)
-        : { appId, payload: null, summary: "", error: `返回中缺少${CHECKPHONE_APP_SPECS[appId].label}分割槽` };
+      if (!section?.text) {
+        return { appId, payload: null, summary: "", error: `回應缺少${CHECKPHONE_APP_SPECS[appId].label}段落` };
+      }
+      const item = parseCheckPhoneBatchAppOutput(appId, section.text, characterId, characterName);
+      return item.payload || section.complete
+        ? item
+        : { ...item, error: `${CHECKPHONE_APP_SPECS[appId].label}內容被截斷` };
     });
+    // 只補跑被截斷或沒出現的應用；段落完整但格式不對的不重打，留給使用者單獨重試。
+    const retryIds = items
+      .filter((item) => !item.payload && (truncated.includes(item.appId) || !sections.get(item.appId)?.text))
+      .map((item) => item.appId);
+    if (retryIds.length > 0 && !options?.noRetry) {
+      const retry = await generateCheckPhoneAppBatch(characterId, retryIds, { noRetry: true });
+      items = items.map((item) => {
+        if (item.payload) return item;
+        const retried = retry.items.find((candidate) => candidate.appId === item.appId);
+        if (retried?.payload) return retried;
+        // 補跑也失敗：回傳 null，畫面保留上次的資料。
+        return { ...item, error: `${CHECKPHONE_APP_SPECS[item.appId].label}補跑仍失敗，已保留上次內容` };
+      });
+    }
     return { items, debugRawOutput: rawOutput };
   } catch (error) {
     const message = error instanceof Error ? error.message : "批次生成失敗";

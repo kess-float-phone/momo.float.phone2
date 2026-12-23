@@ -27,6 +27,7 @@ import { describeRequestFailure, formatFailureLine, formatMetaLine, takeResponse
 import { isAiSelfCharacter } from "@/lib/real-world/prompt";
 import { normalizeOfflineStyle, OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
 import { recordAiSelfActualModel } from "@/lib/real-world/ai-self-model";
+import { splitProseLines } from "@/lib/prose-segments";
 import { formatOfflineTurnXml as formatOfflineTurnXmlShared, buildOfflinePromptHistory as buildOfflinePromptHistoryShared } from "@/lib/offline-prompt-builder";
 import { getStatusRegionConfig, isCustomStatusRegionActive, STATUS_REGION_UPDATED_EVENT } from "@/lib/chat-status-region";
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
@@ -154,10 +155,12 @@ function isChatRoomElementVisible(element: HTMLElement | null): boolean {
 function splitOfflineParagraphs(text: string): string[] {
     const normalized = text.replace(/\r\n?/g, "\n").trim();
     if (!normalized) return [];
+    // 空行分段後，單換行也當分段（pre-wrap 下單換行會多出一整行空白）；帶 HTML／表格／清單或雙語「|」的區塊照原樣
     const splitPlainText = (value: string) => value
         .split(/\n\s*\n+/)
         .map(part => part.trim())
-        .filter(Boolean);
+        .filter(Boolean)
+        .flatMap(splitProseLines);
 
     const parts: string[] = [];
     const fenceRx = /(^|\n)([ \t]*)(```|~~~)[^\n]*\n[\s\S]*?\n[ \t]*\3(?=\n|$)/g;
@@ -6129,7 +6132,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                     </div>
                                     {turn.summary.trim() && (
                                         <details className="chat-offline-summary-fold">
-                                            <summary>摘要（{turn.summaryTag || "summary"}）</summary>
+                                            {/* 本輪寫進短期記憶的事件摘要：收合顯示，方便核對與編輯 */}
+                                            <summary>記憶摘要</summary>
                                             <div className="chat-offline-summary-content">
                                                 <BilingualTextBlock
                                                     text={offlineDisplay.summary}

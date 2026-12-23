@@ -1,5 +1,5 @@
 import { kvGet, kvSet } from "./kv-db";
-import { DEFAULT_CHECKPHONE_BILINGUAL_PROMPT } from "./bilingual-prompt-defaults";
+import { DEFAULT_CHECKPHONE_BILINGUAL_PROMPT, normalizeCheckPhoneBilingualPrompt } from "./bilingual-prompt-defaults";
 
 const CHECKPHONE_SETTINGS_KEY = "checkphone-settings";
 
@@ -28,7 +28,7 @@ export function loadCheckPhoneSettings(): CheckPhoneSettings {
       collapseBilingualTranslation: parsed.collapseBilingualTranslation !== false,
       bilingualTranslationPrompt:
         typeof parsed.bilingualTranslationPrompt === "string"
-          ? parsed.bilingualTranslationPrompt
+          ? normalizeCheckPhoneBilingualPrompt(parsed.bilingualTranslationPrompt)
           : DEFAULT_CHECKPHONE_BILINGUAL_PROMPT,
     };
   } catch {

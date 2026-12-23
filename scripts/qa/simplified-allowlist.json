@@ -76,12 +76,6 @@
       "file": "lib/shortcut-command-client.ts",
       "contains": "不支持的离线推送操作",
       "reason": "比對舊版已部署個人雲回傳的簡體錯誤，與繁體並列"
-    },
-    {
-      "vocab": true,
-      "file": "lib/builtin-preset.ts",
-      "contains": "[賬號]",
-      "reason": "查手機解析器讀 fields[\"賬號\"]（lib/checkphone-engine.ts），輸出格式的欄位名要一致；查手機改成兩種都認之後再改"
     }
   ]
 }

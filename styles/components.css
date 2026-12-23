@@ -780,6 +780,43 @@
   padding: 10px 14px;
 }
 
+.binding-mode-block {
+  margin-bottom: 10px;
+}
+
+.binding-mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--c-input);
+}
+
+.binding-mode-option {
+  min-height: 44px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--c-text);
+  font-size: calc(12.6px*var(--app-text-scale,1));
+  cursor: pointer;
+}
+
+.binding-mode-option[aria-pressed="true"] {
+  background: var(--c-panel);
+  color: var(--c-icon-active);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.binding-mode-hint {
+  margin: 6px 4px 0;
+  color: var(--c-text);
+  font-size: calc(10.8px*var(--app-text-scale,1));
+  line-height: 1.4;
+}
+
 .binding-sheet-list {
   display: flex;
   flex-direction: column;
