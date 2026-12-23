@@ -1,7 +1,7 @@
 "use client";
 
 import { Component, useState, useEffect, useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
-import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, Sparkles, RotateCcw, PackageX, type LucideIcon } from "lucide-react";
+import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, Sparkles, RotateCcw, PackageX, CheckSquare, Square, type LucideIcon } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { getMemoryEventSourceTag, MEMORY_SOURCE_TAG_ORDER, MemoryTimeline } from "./memory-timeline";
 import { Toggle } from "@/components/ui/form";
@@ -14,6 +14,7 @@ import { MemoryCognitionPanel } from "./memory-cognition-panel";
 import { MemoryImportRow } from "./memory-import-row";
 import { UnboxRow } from "./unbox-row";
 import { TextMergeRow } from "./text-merge-row";
+import { DeleteRestoreRow } from "./delete-restore-row";
 import { RescoreRow } from "./rescore-row";
 import { EmbeddingApiRow, EmbeddingSetupHint, useEmbeddingSetup } from "./embedding-api-row";
 import { embeddingSetupUsable } from "@/lib/embedding-setup";
@@ -43,6 +44,7 @@ import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, is
 import { boxMemberIds, isBox } from "@/lib/memory-boxes";
 import { compareByMemoryTime, isDateKey, memoryDateKey, memoryShortDateRange, refreshBoxTimeSpan, withMemoryDate } from "@/lib/memory-date-edit";
 import { getSystemTimeZone, normalizeTimeZone } from "@/lib/character-time";
+import { deleteWithBackup, lastDeleteRecord, restoreDeleted, type DeleteRecord } from "@/lib/memory-delete-backup";
 import { integrateBox } from "@/lib/memory-box-runner";
 import { MEMORY_BUSY_MESSAGE, unboxBoxes } from "@/lib/memory-unbox-runner";
 import { ASSOCIATION_STYLES, loadAssociationStyle, loadManualAssociationStyle, loadTemperament, saveAssociationStyle, saveManualRumination, type AssociationStyle } from "@/lib/memory-links";
@@ -302,6 +304,13 @@ export function MemoryBankPage({
     const [editingPrompt, setEditingPrompt] = useState<string | null>(null);
     const [editingCorePrompt, setEditingCorePrompt] = useState<string | null>(null);
     const [confirmDeleteEntryId, setConfirmDeleteEntryId] = useState<string | null>(null);
+    const [selectMode, setSelectMode] = useState(false);
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+    const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
+    const [lastDelete, setLastDelete] = useState<DeleteRecord | null>(null);
+    /** 這次開著時收起的那筆復原提示（換角色或重新整理後再出現） */
+    const [hiddenDeleteId, setHiddenDeleteId] = useState<string | null>(null);
+    const [restoringDelete, setRestoringDelete] = useState(false);
     const [confirmClearAll, setConfirmClearAll] = useState(false);
     const [pickedCharId, setPickedCharId] = useState<string | null>(null);
     const [entryMenuId, setEntryMenuId] = useState<string | null>(null);
@@ -423,6 +432,7 @@ export function MemoryBankPage({
             ]);
             setCoreEntries(core);
             setLongTermEntries(lt);
+            setLastDelete(lastDeleteRecord(charId) ?? null);
             setDigestRun(lastDigestRun(charId));
             setDigestReports(loadDigestReports(charId));
             setAssociationStyle(loadAssociationStyle(charId));
@@ -474,6 +484,12 @@ export function MemoryBankPage({
         return () => { cancelled = true; };
     }, [view, selectedCharId, refreshSummaryStatus]);
 
+    // 換分頁或換角色時離開多選
+    useEffect(() => {
+        setSelectMode(false);
+        setSelectedIds(new Set());
+    }, [activeTab, selectedCharId, view]);
+
     // Reset editing prompt when leaving settings
     useEffect(() => {
         if (view !== "settings") {
@@ -492,6 +508,58 @@ export function MemoryBankPage({
         setLongTermEntries(prev => prev.filter(e => e.id !== id));
         setEntryMenuId(null);
         loadCharacterList();
+    };
+
+    // 多選刪除：先備份選到的記憶，再走單條刪除同一條路逐條刪；可從列表上方或設定復原
+    const toggleSelected = (id: string) => setSelectedIds(prev => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+    });
+
+    const exitSelectMode = () => {
+        setSelectMode(false);
+        setSelectedIds(new Set());
+    };
+
+    const handleBatchDelete = async () => {
+        setConfirmBatchDelete(false);
+        if (!selectedCharId || selectedIds.size === 0) return;
+        const targets = [...longTermEntries, ...coreEntries].filter(entry => selectedIds.has(entry.id));
+        try {
+            await deleteWithBackup(selectedCharId, targets, { remove: deleteMemoryEntry, save: saveMemoryEntry });
+            const removed = new Set(targets.map(entry => entry.id));
+            setCoreEntries(prev => prev.filter(entry => !removed.has(entry.id)));
+            setLongTermEntries(prev => prev.filter(entry => !removed.has(entry.id)));
+            setEntryMenuId(null);
+            exitSelectMode();
+            setLastDelete(lastDeleteRecord(selectedCharId) ?? null);
+            setHiddenDeleteId(null);
+            loadCharacterList();
+            showNotice(`已刪除 ${targets.length} 條，可以復原`);
+        } catch (error) {
+            console.error("[MemoryBank] Batch delete failed:", error);
+            showNotice("備份沒寫進去，沒有刪除");
+        }
+    };
+
+    const handleRestoreDeleted = async () => {
+        if (!selectedCharId || restoringDelete) return;
+        setRestoringDelete(true);
+        try {
+            const result = await restoreDeleted(selectedCharId, { remove: deleteMemoryEntry, save: saveMemoryEntry });
+            setLastDelete(lastDeleteRecord(selectedCharId) ?? null);
+            showNotice(result.restored ? `已復原 ${result.restored} 條` : "沒有可以復原的刪除");
+            if (result.restored) {
+                void loadDetailData(selectedCharId);
+                loadCharacterList();
+            }
+        } catch (error) {
+            console.error("[MemoryBank] Restore deleted failed:", error);
+            showNotice("沒有成功，請再試一次");
+        } finally {
+            setRestoringDelete(false);
+        }
     };
 
     const handleClearEntries = async (type: "core" | "long_term") => {
@@ -930,7 +998,21 @@ export function MemoryBankPage({
                         ))}
                     </div>
                 )}
-                {entries.length > 0 && (
+                {lastDelete && hiddenDeleteId !== lastDelete.id && !selectMode && (
+                    <div className="mem-undo-bar" role="status">
+                        <span className="mem-undo-text">
+                            {`${new Date(lastDelete.at).getMonth() + 1}/${new Date(lastDelete.at).getDate()} 刪了 ${lastDelete.entries.length} 條`}
+                        </span>
+                        <button type="button" className="mem-select-btn" disabled={restoringDelete} onClick={() => void handleRestoreDeleted()}>
+                            <RotateCcw size={14} strokeWidth={1.8} />
+                            <span>{restoringDelete ? "復原中…" : "復原刪除"}</span>
+                        </button>
+                        <button type="button" className="mem-undo-close" aria-label="收起" onClick={() => setHiddenDeleteId(lastDelete.id)}>
+                            <X size={16} />
+                        </button>
+                    </div>
+                )}
+                {entries.length > 0 && !selectMode && (
                     <div className="mem-entry-toolbar">
                         <button
                             className="mem-entry-add-btn"
@@ -945,6 +1027,36 @@ export function MemoryBankPage({
                         >
                             <Trash2 size={15} strokeWidth={1.8} />
                             <span>清除{label}</span>
+                        </button>
+                        <button
+                            className="mem-select-btn"
+                            onClick={() => { setEntryMenuId(null); setSelectMode(true); }}
+                        >
+                            <CheckSquare size={15} strokeWidth={1.8} />
+                            <span>多選</span>
+                        </button>
+                    </div>
+                )}
+                {selectMode && (
+                    <div className="mem-entry-toolbar mem-select-bar">
+                        <span className="mem-undo-text">已選 {selectedIds.size} 條</span>
+                        <button
+                            className="mem-select-btn"
+                            onClick={() => setSelectedIds(prev => {
+                                const shown = visibleEntries.slice(0, entryRenderLimit).map(entry => entry.id);
+                                return shown.every(id => prev.has(id)) ? new Set() : new Set([...prev, ...shown]);
+                            })}
+                        >
+                            全選
+                        </button>
+                        <button className="mem-select-btn" onClick={exitSelectMode}>取消</button>
+                        <button
+                            className="mem-select-btn is-danger"
+                            disabled={selectedIds.size === 0}
+                            onClick={() => setConfirmBatchDelete(true)}
+                        >
+                            <Trash2 size={15} strokeWidth={1.8} />
+                            <span>刪除</span>
                         </button>
                     </div>
                 )}
@@ -968,8 +1080,13 @@ export function MemoryBankPage({
                     {visibleEntries.slice(0, entryRenderLimit).map(entry => (
                         <div
                             key={entry.id}
-                            className={`g-card memory-report-card${entryMenuId === entry.id ? " is-menu-open" : ""}`}
+                            className={`g-card memory-report-card${entryMenuId === entry.id ? " is-menu-open" : ""}${selectMode && selectedIds.has(entry.id) ? " is-selected" : ""}`}
+                            aria-pressed={selectMode ? selectedIds.has(entry.id) : undefined}
                             onClick={() => {
+                                if (selectMode) {
+                                    toggleSelected(entry.id);
+                                    return;
+                                }
                                 if (entryMenuId) {
                                     setEntryMenuId(null);
                                     return;
@@ -978,8 +1095,13 @@ export function MemoryBankPage({
                             }}
                         >
                             <div className="mem-report-head">
+                                {selectMode ? (
+                                    <span className="mem-select-mark" aria-hidden>
+                                        {selectedIds.has(entry.id) ? <CheckSquare size={18} strokeWidth={1.8} /> : <Square size={18} strokeWidth={1.8} />}
+                                    </span>
+                                ) : null}
                                 <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>[ DATE: {relativeTime(entry.createdAt)} ]</span>
-                                <div className="mem-report-actions">
+                                <div className="mem-report-actions" style={selectMode ? { pointerEvents: "none", opacity: 0.4 } : undefined}>
                                     {entry.type === "core" && activeCoreIds?.has(entry.id) && (
                                         <span className="mem-origin-badge is-manual">使用中</span>
                                     )}
@@ -1420,6 +1542,18 @@ export function MemoryBankPage({
                     />
                 ) : null}
 
+                {confirmBatchDelete && (
+                    <ConfirmDialog
+                        title={`刪除 ${selectedIds.size} 條記憶？`}
+                        message="刪之前會先備份，之後可以在記憶列表上方或設定裡「復原刪除」。"
+                        icon={AlertCircle}
+                        variant="danger"
+                        confirmLabel="刪除"
+                        onConfirm={() => void handleBatchDelete()}
+                        onCancel={() => setConfirmBatchDelete(false)}
+                    />
+                )}
+
                 {/* Confirm delete single entry */}
                 {confirmDeleteEntryId && (
                     <ConfirmDialog
@@ -1563,6 +1697,12 @@ export function MemoryBankPage({
                                 onChanged={() => void loadDetailData(selectedCharId)}
                             />
                             <UnboxRow
+                                characterId={selectedCharId}
+                                onNotice={showNotice}
+                                onChanged={() => void loadDetailData(selectedCharId)}
+                                refreshKey={longTermEntries}
+                            />
+                            <DeleteRestoreRow
                                 characterId={selectedCharId}
                                 onNotice={showNotice}
                                 onChanged={() => void loadDetailData(selectedCharId)}

@@ -6741,3 +6741,81 @@
 .mem-merge-split {
   align-self: flex-end;
 }
+
+/* 記憶庫：多選刪除與復原刪除 */
+.mem-entry-toolbar {
+  flex-wrap: wrap;
+}
+
+.mem-select-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid var(--c-panel-border);
+  background: var(--c-input);
+  color: var(--c-text-title);
+  font-size: calc(12px*var(--app-text-scale,1));
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mem-select-btn.is-danger {
+  color: var(--c-danger);
+}
+
+.mem-select-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mem-select-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.mem-select-mark {
+  display: inline-flex;
+  color: var(--c-icon-active);
+  margin-right: 6px;
+}
+
+.memory-report-card.is-selected {
+  outline: 2px solid var(--c-icon-active);
+  outline-offset: -2px;
+}
+
+.mem-undo-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 22px;
+  border: 1px solid var(--c-panel-border);
+  background: var(--c-panel);
+}
+
+.mem-undo-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--c-text);
+  font-size: calc(12px*var(--app-text-scale,1));
+}
+
+.mem-undo-close {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--c-icon);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
