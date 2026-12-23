@@ -611,7 +611,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
     if (result.error) {
       setBatchStatus({ success: false, message: result.error });
     } else if (failures.length > 0) {
-      setBatchStatus({ success: savedCount > 0, message: `已更新 ${savedCount} 個；${failures.join("、")}返回格式未通過校驗，可單獨重試。` });
+      setBatchStatus({ success: savedCount > 0, message: `已更新 ${savedCount} 個；${failures.join("、")}沒有更新，已保留上次內容，可單獨重試。` });
     } else {
       setBatchStatus({ success: true, message: `已用一次 API 呼叫更新 ${savedCount} 個應用。` });
     }
