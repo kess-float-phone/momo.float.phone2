@@ -100,7 +100,7 @@ import { buildOpenerHint, buildRhythmHint } from "./chat-rhythm";
 import { isSeparateWorld, MEETING_INVITE_GUARD_LINE, meetingInviteAllowed } from "./world-setting-priority";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
-import { buildCareLines, buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
+import { buildCareLines, buildEraTimeLine, buildFollowUpLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
 import { buildRoutineNowLines, isChatHeated, loadCharRoutine, loadScheduleHints } from "./char-routine";
 import { getWakeStatusLine } from "./reply-hold";
 
@@ -2273,6 +2273,11 @@ export async function buildChatPromptMessages(
             const opener = buildOpenerHint(historyForPrompt);
             if (opener) llmMessages.push({ role: "system", content: opener });
         } catch { /* 節奏提示失敗不影響回覆 */ }
+        // 接續上次：隔了一段時間她才回來，空白前她說過要去做的事，可以問後來怎麼樣（便利貼已記著的不重複）
+        try {
+            const followUp = buildFollowUpLine(historyForPrompt, userIdentity?.name?.trim() || "對方", pinsNearLatest ? pinsEntry?.content ?? "" : "");
+            if (followUp) llmMessages.push({ role: "system", content: followUp });
+        } catch { /* 接續提示失敗不影響回覆 */ }
         // 回話前的人設提醒：緊貼最新訊息，從角色卡與關係設定自動摘
         try {
             llmMessages.push({
