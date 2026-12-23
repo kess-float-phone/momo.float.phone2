@@ -5,7 +5,10 @@ import { kvGet, kvSet } from "./kv-db";
 import type { ChatMessage } from "./chat-storage";
 import type { Character } from "./character-types";
 import { simpleLLMCall } from "./api-helpers";
-import { loadCalendarWeekPlan } from "./calendar-storage";
+import { loadCalendarWeekPlan, zonedWallClock } from "./calendar-storage";
+import { loadCharacters } from "./character-storage";
+import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { loadRealWorldSettings } from "./real-world/types";
 import type { CalendarAvailability, CalendarScheduleItem } from "./calendar-types";
 import { formatIsoDate, getWeekStartIso } from "./calendar-utils";
 import { resolveSummaryFirstApiConfig } from "./summary-api-first";
@@ -98,10 +101,35 @@ const windowLen = (s: number, e: number): number => (e > s ? e - s : e + 1440 - 
 /** 今天日程帶來的事實：有「睡」字的條目視為他今天實際的睡眠時段；最早的非睡眠條目開始時間。 */
 export type ScheduleHints = { sleepWindows: Array<[number, number]>; firstStartMin: number | null };
 
-export function loadScheduleHints(characterId: string, now: Date): ScheduleHints | null {
+/**
+ * 他的日程、作息照哪個時區算：角色自己的時區，沒設就用使用者在現實世界設的時區，再沒有才用手機時區。
+ * 私聊、群聊的此刻、睡覺／忙碌狀態、晚點回覆、錢包結算都用這一個，才不會互相打架。
+ */
+export function scheduleTimeZoneOf(characterId: string): string {
   try {
-    const today = formatIsoDate(now);
-    const items = (loadCalendarWeekPlan("character", characterId, getWeekStartIso(now))?.items ?? []).filter(i => i.date === today);
+    const character = loadCharacters().find(c => c.id === characterId);
+    return normalizeTimeZone(character?.timeZone) || normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone();
+  } catch {
+    return getSystemTimeZone();
+  }
+}
+
+/** 某時區此刻的牆上時間（本機 Date，年月日時分與那個時區相同）；時區無效就原樣回傳。 */
+function wallClock(now: Date, timeZone?: string): Date {
+  if (!timeZone) return now;
+  try {
+    const wall = zonedWallClock(now, timeZone);
+    return Number.isNaN(wall.getTime()) ? now : wall;
+  } catch {
+    return now;
+  }
+}
+
+export function loadScheduleHints(characterId: string, now: Date, timeZone: string = scheduleTimeZoneOf(characterId)): ScheduleHints | null {
+  try {
+    const wall = wallClock(now, timeZone);
+    const today = formatIsoDate(wall);
+    const items = (loadCalendarWeekPlan("character", characterId, getWeekStartIso(wall))?.items ?? []).filter(i => i.date === today);
     if (!items.length) return null;
     const sleepWindows: Array<[number, number]> = [];
     let firstStartMin: number | null = null;
@@ -118,11 +146,12 @@ export function loadScheduleHints(characterId: string, now: Date): ScheduleHints
   }
 }
 
-/** 今天（本機日期）的日程條目，依開始時間排序。 */
-export function loadTodayItems(characterId: string, now: Date): CalendarScheduleItem[] {
+/** 他那邊今天的日程條目（照 scheduleTimeZoneOf），依開始時間排序。 */
+export function loadTodayItems(characterId: string, now: Date, timeZone: string = scheduleTimeZoneOf(characterId)): CalendarScheduleItem[] {
   try {
-    const today = formatIsoDate(now);
-    return (loadCalendarWeekPlan("character", characterId, getWeekStartIso(now))?.items ?? [])
+    const wall = wallClock(now, timeZone);
+    const today = formatIsoDate(wall);
+    return (loadCalendarWeekPlan("character", characterId, getWeekStartIso(wall))?.items ?? [])
       .filter(i => i.date === today)
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
   } catch {
@@ -130,9 +159,10 @@ export function loadTodayItems(characterId: string, now: Date): CalendarSchedule
   }
 }
 
-/** 現在正在進行的那一項（與日程注入提示詞同一種算法：本機時間）。 */
-export function currentItemAt(items: CalendarScheduleItem[], now: Date): CalendarScheduleItem | null {
-  const m = now.getHours() * 60 + now.getMinutes();
+/** 現在正在進行的那一項（與日程注入提示詞同一種算法；給時區就照那邊的鐘點）。 */
+export function currentItemAt(items: CalendarScheduleItem[], now: Date, timeZone?: string): CalendarScheduleItem | null {
+  const wall = wallClock(now, timeZone);
+  const m = wall.getHours() * 60 + wall.getMinutes();
   return items.find(i => {
     const s = toMin(i.startTime);
     const e = toMin(i.endTime);
@@ -146,12 +176,18 @@ export function itemAvailability(item: CalendarScheduleItem): "sleep" | Calendar
   return item.availability ?? "free";
 }
 
+/** 他那邊今天某個鐘點（HH:MM）對應的真實時刻；給時區就照那邊算。 */
+export function todayAtClock(clockText: string, now: Date, timeZone?: string): Date {
+  const minutes = toMin(clockText);
+  const wall = wallClock(now, timeZone);
+  const target = new Date(wall);
+  target.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+  return new Date(now.getTime() + (target.getTime() - wall.getTime()));
+}
+
 /** 日程條目今天的結束時刻。 */
-export function itemEndsAt(item: CalendarScheduleItem, now: Date): Date {
-  const e = toMin(item.endTime);
-  const d = new Date(now);
-  d.setHours(Math.floor(e / 60), e % 60, 0, 0);
-  return d;
+export function itemEndsAt(item: CalendarScheduleItem, now: Date, timeZone?: string): Date {
+  return todayAtClock(item.endTime, now, timeZone);
 }
 
 export type RoutineState = { kind: "sleep" | "busy" | "free"; label?: string; endsAt?: Date; /** 因昨晚聊太晚而延後 */ pushed?: boolean };
@@ -259,6 +295,29 @@ export function describeRoutine(routine: CharRoutine): string {
   return parts.join("；");
 }
 
+/** 這段多久內她傳的訊息，算是「剛傳來、把他叫起來看手機」的那則 */
+const JUST_MESSAGED_MS = 30 * MIN;
+
+/**
+ * 這次「此刻」是哪種情境：
+ * reply＝她剛傳訊息、他在回；proactive＝沒有新訊息，他自己拿起手機（主動訊息、追問、定時、經期關心）；
+ * observe＝旁觀他此刻在做什麼（此刻面板，他沒在看手機）。
+ * 自動判斷：最後一則對話是她的、而且是 30 分鐘內傳的才算 reply。
+ */
+export type RoutineNowMode = "reply" | "proactive" | "observe";
+
+export function resolveRoutineNowMode(history: ChatMessage[], now: Date): Exclude<RoutineNowMode, "observe"> {
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    const m = history[i];
+    if (m.role !== "user" && m.role !== "assistant") continue;
+    if (m.isRetracted) continue;
+    if (m.role !== "user") return "proactive";
+    const t = Date.parse(m.createdAt);
+    return Number.isFinite(t) && now.getTime() - t <= JUST_MESSAGED_MS ? "reply" : "proactive";
+  }
+  return "proactive";
+}
+
 /** 私聊「此刻」用：只給狀態與事實，不給台詞；怎麼回由他照人設決定。 */
 export function buildRoutineNowLines(
   routine: CharRoutine,
@@ -266,17 +325,26 @@ export function buildRoutineNowLines(
   now: Date,
   timeZone: string,
   hints?: ScheduleHints | null,
+  mode?: RoutineNowMode,
 ): string[] {
   const lateAt = findLateChatAt(routine, history, now, timeZone);
   const heated = lateAt ? isChatHeated(history, lateAt.getTime()) : false;
   const state = getRoutineState(routine, now, timeZone, lateAt, hints, heated);
+  const how = mode ?? resolveRoutineNowMode(history, now);
   const lines: string[] = [
     `你的作息習慣（只是大概，規律程度：${REGULARITY_LABEL[routine.regularity]}）：${describeRoutine(routine)}。當天實際以日程和當下狀況為準，你自己判斷。`,
   ];
   if (state.kind === "sleep") {
-    lines.push(`狀態：被訊息吵醒（本來在睡覺${state.endsAt ? `，原本睡到約 ${clock(state.endsAt, timeZone)}` : ""}）`);
+    const until = state.endsAt ? clock(state.endsAt, timeZone) : "";
+    // 沒有新訊息時不能寫「被訊息吵醒」：主動訊息、追問是他自己拿起手機
+    lines.push(how === "reply"
+      ? `狀態：被訊息吵醒（本來在睡覺${until ? `，原本睡到約 ${until}` : ""}）`
+      : how === "observe"
+        ? `狀態：正在睡覺${until ? `（平常睡到約 ${until}）` : ""}`
+        : `狀態：照作息你這時本來在睡覺${until ? `（平常睡到約 ${until}）` : ""}；沒有人吵醒你，這時拿起手機是睡不著、剛醒還是熬夜，照人設決定`);
   } else if (state.kind === "busy") {
-    lines.push(`狀態：正在忙（${state.label}${state.endsAt ? `，到約 ${clock(state.endsAt, timeZone)}` : ""}），抽空看手機`);
+    const label = `${state.label}${state.endsAt ? `，到約 ${clock(state.endsAt, timeZone)}` : ""}`;
+    lines.push(how === "observe" ? `狀態：正在忙（${label}）` : `狀態：正在忙（${label}），抽空看手機`);
   } else {
     lines.push("狀態：空閒");
   }

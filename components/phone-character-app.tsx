@@ -1226,7 +1226,7 @@ function CharListView({
         title={<strong style={{ fontWeight: 900, fontFamily: 'Impact, "Arial Black", sans-serif', fontSize: '1.15em', letterSpacing: '0.04em' }}>TARGET ARCHIVES</strong>}
         leftAction={
           <button
-            className="flex items-center justify-center w-[34px] h-[34px] rounded-full bg-black/5 text-[#666] hover:bg-black/10 transition-colors"
+            className="tap-44 flex items-center justify-center w-[34px] h-[34px] rounded-full bg-black/5 text-[#666] hover:bg-black/10 transition-colors"
             onClick={onClose}
             aria-label="返回桌面"
           >
@@ -1238,7 +1238,7 @@ function CharListView({
           <div className="flex items-center gap-2">
             {isEditing && (
               <button
-                className="flex items-center justify-center w-[34px] h-[34px] rounded-full bg-black/5 text-[#666] hover:bg-black/10 transition-colors"
+                className="tap-44 flex items-center justify-center w-[34px] h-[34px] rounded-full bg-black/5 text-[#666] hover:bg-black/10 transition-colors"
                 onClick={() => resetViewToFit()}
                 aria-label="恢復視角"
                 title="恢復視角"
@@ -1247,7 +1247,7 @@ function CharListView({
               </button>
             )}
             <button
-              className={`flex items-center justify-center w-[34px] h-[34px] rounded-full transition-colors ${
+              className={`tap-44 flex items-center justify-center w-[34px] h-[34px] rounded-full transition-colors ${
                 isEditing
                   ? 'bg-[#111111] text-white shadow-md'
                   : 'bg-black/5 text-[#666] hover:bg-black/10'
@@ -1404,7 +1404,7 @@ function CharListView({
                       }}
                     /> : <CharAvatarFallback name={char.name} size="100%" />}
                     <button
-                      className="char-polaroid-menu-btn absolute top-1 right-1 w-6 h-6 bg-black/20 text-white rounded-full flex items-center justify-center cursor-pointer hover:bg-black/40 transition-colors z-10"
+                      className="tap-44 tap-44-lg char-polaroid-menu-btn absolute top-1 right-1 w-6 h-6 bg-black/20 text-white rounded-full flex items-center justify-center cursor-pointer hover:bg-black/40 transition-colors z-10"
                       onClick={(e) => { e.stopPropagation(); setActiveMoveChar(char); }}
                       aria-label="轉移世界"
                     >

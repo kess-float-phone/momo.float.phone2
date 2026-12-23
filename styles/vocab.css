@@ -25,3 +25,6 @@
 .vocab-item-word { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vocab-del { border: none; background: transparent; color: var(--c-text, #797e85); font-size: 12px; cursor: pointer; padding: 6px; font-family: inherit; }
 .vocab-del[data-armed="1"] { color: var(--c-danger, #d9534f); font-weight: 600; }
+
+/* 觸控範圍至少 44px（402 寬手機巡檢） */
+.vocab-tab, .vocab-btn { min-height: 44px; }

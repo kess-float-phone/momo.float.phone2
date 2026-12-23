@@ -16,25 +16,64 @@ import { embedContextQuery, retrieveCoreMemoriesForPrompt, retrieveMemoriesForPr
 import { OTHER_MEMORY_MAX_CHARACTERS, formatCoreMemories, formatLongTermMemories, formatOtherCharacterMemories, otherMemoryConfig } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
+import { scheduleTimeZoneOf } from "./char-routine";
 import { getWeekStartIso } from "./calendar-utils";
 import { parseStoryResponse } from "./story-parser";
 import { STORY_PARSER_VERSION } from "./story-parser";
-import { loadStoryMessages, replaceStoryMessages, resolveActiveStorySchemes, type StoryCharacterSettings, type StoryMessage } from "./story-storage";
+import { loadStoryMessages, loadStorySessions, replaceStoryMessages, resolveActiveStorySchemes, type StoryCharacterSettings, type StoryMessage } from "./story-storage";
 import type { ChatMessage } from "./chat-storage";
 import { MacroEngine } from "./macro-engine";
-import { buildStoryTurnReminder, userPronouns } from "./chat-offline-bridge";
+import { buildStoryTurnReminder } from "./chat-offline-bridge";
+import { estimateTokens } from "./token-counter";
 
 const DEFAULT_STORY_FOLD_TAGS = "think,thinking,summary,story_status,story_theater";
 const DEFAULT_STORY_CONTEXT_EXCLUDED_TAGS = "think,thinking,story_theater";
+const STORY_VOICE_INNER_LINE = "- *心聲*：包裹角色沒有說出口的內心想法。";
 const STORY_VOICE_FORMAT_PROMPT = `# 劇情正文格式
 請使用與“獨家特調”一致的正文語義格式：
 - 「對白」：僅包裹角色真正說出口的人聲；每次說話分別包裹，不要在括號內重複角色名。
-- *心聲*：包裹角色沒有說出口的內心想法。
+${STORY_VOICE_INNER_LINE}
 - 【場景】：單獨一行，用於地點、時間或場景過場。
 - ~強調~：只強調需要突出的短語。
 - “……”：只用於物品、動作、環境等非人聲發出的聲音，不作為角色對白。
 - 對白標點唯一格式：無論使用者或歷史訊息裡的對話使用什麼標點形式（“”、""、『』、''等），你輸出的角色對白一律使用「」，不要模仿使用者的標點。
 旁白、動作以及使用者的話不得寫進「」；不要解釋這些格式，也不要輸出額外的語音清單。`;
+
+/** 正文語義格式：「小說・動作」文風不寫內心，不列 *心聲*（否則和文風「不用 *心聲*」互相矛盾）。 */
+export function storyVoiceFormatPrompt(allowInner: boolean): string {
+  return allowInner ? STORY_VOICE_FORMAT_PROMPT : STORY_VOICE_FORMAT_PROMPT.replace(`${STORY_VOICE_INNER_LINE}\n`, "");
+}
+
+/** 世界書與想起記憶要看到的劇情原文：最近幾則（含她剛寫的這一則）。 */
+const STORY_SCAN_MESSAGES = 6;
+/** 狀態列：只有最新一則的是「現在」，更早的每一輪都是過時的時間、地點、狀態。 */
+const STORY_STATUS_TAG_RX = /<story_status>[\s\S]*?<\/story_status>/gi;
+
+/** 舊的狀態列只留最新一則（較早的時間地點已經過時，留著會跟現在打架）。 */
+export function keepLatestStoryStatus<T extends { role: string; content: string }>(messages: T[]): T[] {
+  const has = (message: T) => message.role === "assistant" && /<story_status>[\s\S]*?<\/story_status>/i.test(message.content);
+  let latest = -1;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (has(messages[i])) { latest = i; break; }
+  }
+  if (latest < 0) return messages;
+  return messages.map((message, i) => (i === latest || !has(message))
+    ? message
+    : { ...message, content: message.content.replace(STORY_STATUS_TAG_RX, "").replace(/\n{3,}/g, "\n\n").trim() });
+}
+
+/** 獨立劇情不走短期記憶，也要照短期預算從最舊的截；最新一則一定留下。 */
+export function trimStoryHistoryToBudget<T extends { content: string }>(messages: T[], budget: number): T[] {
+  if (!(budget > 0) || messages.length <= 1) return messages;
+  let total = 0;
+  let start = messages.length;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    total += estimateTokens(messages[i].content);
+    if (total > budget && i < messages.length - 1) break;
+    start = i;
+  }
+  return messages.slice(start);
+}
 
 export type StoryGenerationOptions = {
   sessionFoldTags?: string;
@@ -61,23 +100,17 @@ function selectStoryPresetPrompts(preset: PresetConfig | null, selectedIds?: str
   };
 }
 
-function buildStorySettingsPrompt(settings: StoryCharacterSettings | undefined, userName: string, userGender?: string): string {
+function buildStorySettingsPrompt(settings: StoryCharacterSettings | undefined): string {
   if (!settings) return "";
   // 字數收斂到 50–10000：使用者存 0/負數按 50 生效，超過 10000 按 10000 生效
   const minChars = Math.max(50, Math.min(10000, settings.minChars ?? 800));
   const maxChars = Math.max(minChars, Math.min(10000, settings.maxChars ?? 1500));
-  const perspective = settings.userPerspective === "third"
-    ? "使用第三人稱“TA”稱呼使用者"
-    : settings.userPerspective === "username"
-      ? `使用使用者名稱“${userName}”稱呼使用者`
-      // 第二人稱照使用者人設的性別：女性寫「妳」，其他寫「你」，全文不混用
-      : `使用第二人稱“${userPronouns(userGender).second}”稱呼使用者`;
+  // 怎麼稱呼使用者（第二／第三人稱、名字）由貼在最後的「這一輪的寫法」講一次，這裡不重複
   // 方案定義統一存於公用倉庫，角色設定只帶“啟用哪一個”的 id
   const { proseStyle, status, theater } = resolveActiveStorySchemes(settings);
   return [
     "# 當前劇情 APP 專屬生成設定",
     `正文長度以 ${minChars}—${maxChars} 字為目標；不得為了湊字數重複內容。`,
-    perspective + "。",
     // 新建方案 prompt 留空時不注入（避免出現“文風方案【xxx】：”這樣的空行）
     proseStyle?.prompt?.trim() ? `正文文風方案【${proseStyle.name}】（僅約束寫作風格，不是尾部輸出格式）：${proseStyle.prompt.trim()}` : (settings.proseStyle ? `文風：${settings.proseStyle}。` : ""),
     proseStyle?.prompt?.trim() ? "" : (settings.proseStylePrompt?.trim() || ""),
@@ -265,13 +298,14 @@ async function buildStoryPromptMessages(
   }
 
   const userIdentity = resolveUserIdentity(characterId, "story");
-  const historyMessages = history.map((message) => toHistoryMessage(message, contextExcludedTags));
+  const historyMessages = keepLatestStoryStatus(history.map((message) => toHistoryMessage(message, contextExcludedTags)));
   const memConfig = loadMemoryConfig();
   const independent = Boolean(storyMemory?.independent);
   const context = independent
     ? {
       recentBlocks: [],
-      truncatedHistory: historyMessages,
+      // 獨立劇情也照短期預算截，不然長分線整段照送會超過模型上限
+      truncatedHistory: trimStoryHistoryToBudget(historyMessages, memConfig.shortTermTokenBudget),
       wbActivationContext: historyMessages.slice(-10).map((message) => message.content).join("\n"),
       unifiedRecentItems: [],
     }
@@ -280,7 +314,12 @@ async function buildStoryPromptMessages(
       history: historyMessages,
       afterTimestamp: storyMemory?.inheritRecentMemory === false ? storyMemory.startedAt : undefined,
     });
-  const { recentBlocks, truncatedHistory, wbActivationContext, unifiedRecentItems } = context;
+  const { recentBlocks, truncatedHistory, unifiedRecentItems } = context;
+  // 短期時間線裡劇情只有每輪摘要、沒有她寫的話；世界書關鍵字與想起記憶要看到這段劇情最近幾則（含她剛寫的）
+  const storyScan = historyMessages.slice(-STORY_SCAN_MESSAGES).map((message) => message.content).join("\n");
+  const wbActivationContext = independent
+    ? context.wbActivationContext
+    : [context.wbActivationContext, storyScan].filter(Boolean).join("\n");
 
   let memories: Awaited<ReturnType<typeof retrieveMemoriesForPrompt>> | null = null;
   let coreMemories: Awaited<ReturnType<typeof retrieveCoreMemoriesForPrompt>> | null = null;
@@ -319,17 +358,20 @@ async function buildStoryPromptMessages(
     userIdentity,
     appId: "story",
     scheduleSummary: buildCalendarScheduleMarker("character", characterId, getWeekStartIso(now)),
-    currentSchedule: getCurrentCalendarScheduleForPrompt("character", characterId, now),
+    currentSchedule: getCurrentCalendarScheduleForPrompt("character", characterId, now, scheduleTimeZoneOf(characterId)),
     coreMemories: coreMemories ? formatCoreMemories(coreMemories) : "",
     longTermMemories: memories ? formatLongTermMemories(memories) : "",
     worldBookActivationContext: wbActivationContext,
     recentBlocks,
     unifiedRecentItems,
   });
-  const settingsPrompt = buildStorySettingsPrompt(settings, userIdentity?.name ?? "使用者", userIdentity?.gender);
+  const settingsPrompt = buildStorySettingsPrompt(settings);
   if (participantCharacters.length > 1) {
     const roster = participantCharacters.map((item, index) => {
-      const profile = item.briefPersona?.trim() || item.personality?.trim() || item.persona?.trim();
+      // 主角色的完整角色卡已在開頭，這裡不再整份重貼一次（只給簡介或性格）
+      const profile = item.id === characterId
+        ? (item.briefPersona?.trim() || item.personality?.trim() || "角色卡見上方")
+        : (item.briefPersona?.trim() || item.personality?.trim() || item.persona?.trim());
       return `${index + 1}. ${item.name}${profile ? `：${profile}` : ""}`;
     }).join("\n");
     messages.push({
@@ -346,7 +388,8 @@ async function buildStoryPromptMessages(
   if (settings?.floatingPhoneInContext && floatingChatContext?.trim()) {
     messages.push({ role: "system", content: `# 懸浮小手機最近線上聊天\n以下記錄用於銜接線上與線下劇情，不要逐字複述：\n${floatingChatContext.trim()}` });
   }
-  messages.push({ role: "system", content: STORY_VOICE_FORMAT_PROMPT });
+  const allowInner = resolveActiveStorySchemes(settings).proseStyle?.id !== "style-novel-action";
+  messages.push({ role: "system", content: storyVoiceFormatPrompt(allowInner) });
   // 每輪貼在最後的寫法提醒：所有文風都套（第三人稱、稱呼、分段對白、配角、換詞、只寫發生過的）
   messages.push({
     role: "system",
@@ -355,7 +398,7 @@ async function buildStoryPromptMessages(
       userName: userIdentity?.name ?? "使用者",
       userGender: userIdentity?.gender,
       perspective: settings?.userPerspective,
-      allowInner: resolveActiveStorySchemes(settings).proseStyle?.id !== "style-novel-action",
+      allowInner,
       multi: participantCharacters.length > 1,
     }),
   });
@@ -371,9 +414,24 @@ export async function previewStoryPromptPayload(
   if (!character) {
     throw new ChatEngineError(`Character not found: ${characterId}`);
   }
-  const { apiConfig, preset, regexes, worldBooks } = resolveStoryConfigs(characterId);
-  const effectiveContextExcludedTags = options?.sessionContextExcludedTags?.trim() || DEFAULT_STORY_CONTEXT_EXCLUDED_TAGS;
-  const llmMessages = await buildStoryPromptMessages(characterId, history, preset, regexes, worldBooks, effectiveContextExcludedTags);
+  const { apiConfig, preset: resolvedPreset, regexes, worldBooks } = resolveStoryConfigs(characterId);
+  // 預覽要跟真正送出的一樣：照這段劇情所屬分頁的設定（字數、文風、勾選的預設條目、多人、獨立分線）組
+  const sessionId = history.find((message) => message.sessionId)?.sessionId;
+  const session = sessionId ? loadStorySessions().find((item) => item.id === sessionId) : undefined;
+  const preset = selectStoryPresetPrompts(resolvedPreset, session?.settings?.enabledPresetPromptIds);
+  const effectiveContextExcludedTags = options?.sessionContextExcludedTags?.trim() || session?.contextExcludedTags?.trim() || DEFAULT_STORY_CONTEXT_EXCLUDED_TAGS;
+  const llmMessages = await buildStoryPromptMessages(
+    characterId,
+    history,
+    preset,
+    regexes,
+    worldBooks,
+    effectiveContextExcludedTags,
+    session?.settings,
+    undefined,
+    session?.participantIds || [characterId],
+    session ? { independent: session.independentStory, inheritRecentMemory: session.inheritRecentMemory ?? true, startedAt: session.createdAt } : undefined,
+  );
   return {
     messages: previewMessagesForApi(apiConfig, preset, llmMessages),
     characterName: character.name,

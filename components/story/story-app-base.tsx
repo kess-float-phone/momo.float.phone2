@@ -2215,7 +2215,12 @@ export function StoryApp({ onClose }: StoryAppProps) {
         voicePlaying={Boolean(playingVoiceSegmentId)}
         voiceProgress={voiceSequenceProgress}
         onSend={(text) => { void handleSend(text); }}
-        onContinue={() => { void handleSend("繼續"); }}
+        onContinue={() => {
+          // 接在最後一段後面寫，不在故事裡留下一則「繼續」（跟「從這段接著寫」同一條路）
+          const last = [...messages].reverse().find((message) => message.role !== "system");
+          if (last?.role === "assistant" && !isGenerating) void handleStoryRetry(last.id, true);
+          else void handleSend("繼續");
+        }}
         autoReadingEnabled={Boolean(uiPrefs.autoReadingEnabled)}
         autoReading={autoReading}
         currentReadExpanded={currentReadExpanded}

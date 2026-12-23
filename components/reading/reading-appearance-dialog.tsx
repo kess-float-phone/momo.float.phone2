@@ -85,7 +85,7 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                         </Select>
                     </label>
                     <div className="reading-settings-inline-note">
-                        <span>自定義字型</span>
+                        <span>自訂字型</span>
                         <span>{draft.customFontName ? `已選擇 · ${draft.customFontName}` : "未上傳"}</span>
                     </div>
                     <div className="reading-settings-actions">

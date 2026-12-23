@@ -3901,3 +3901,8 @@
 @keyframes diary-generating-spin {
   to { transform: rotate(360deg); }
 }
+
+/* 觸控範圍至少 44px（402 寬手機巡檢） */
+.diary-entry-settings .diary-icon-btn { width: 44px; height: 44px; }
+.diary-entry-toggle-row { cursor: pointer; }
+.diary-entry-toggle-row input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--c-icon-active, #4A4A4A); }

@@ -1419,7 +1419,7 @@ function NoteComposer({ draft, userName, submitting, onChange, onClose, onSubmit
             <SegmentedOptions label="膠帶" value={draft.tape} options={TAPE_OPTIONS} labels={TAPE_LABELS} onChange={value => onChange({ ...draft, tape: value })} />
             <SegmentedOptions label="字型" value={draft.font} options={FONT_OPTIONS} labels={FONT_LABELS} onChange={value => onChange({ ...draft, font: value })} />
             <label className="nw-field nw-text-field">
-              <span>自定義 CSS</span>
+              <span>自訂 CSS</span>
               <AutoResizeTextarea
                 className="nw-css-input"
                 value={draft.rawCss}

@@ -6,6 +6,7 @@
  */
 
 import {
+    getActiveChatSessionId,
     loadChatSessions,
     loadChatMessages,
     pushChatMessage,
@@ -36,6 +37,8 @@ import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status
 import { isKnownStickerLabel } from "./sticker-data";
 import { loadCharacters } from "./character-storage";
 import { getPresence } from "./char-presence";
+import { characterRestingAt } from "./proactive-timing";
+import { bypassReplyHoldOnce, clearReplyHold, holdReplyIfNeeded, listReplyHolds } from "./reply-hold";
 import { recordCharMoneyAction } from "./char-wallet";
 import { bgSetInterval, bgSetTimeout } from "./bg-timer";
 import { isBackgroundRetryBlocked, recordBackgroundFailure, recordBackgroundSuccess } from "./background-retry";
@@ -390,6 +393,7 @@ function pollSchedules() {
         pollTimedWakeSchedules(now);
         pollMenstrualPeriodCare(now);
         pollIdleReconnect(now);
+        pollReplyHoldWakes(now);
     } catch (e) {
         console.error("[FollowUp] pollSchedules error:", e);
     }
@@ -432,6 +436,8 @@ function pollMenstrualPeriodCare(now: number) {
         if (hasMenstrualPeriodCareTriggered(characterId, event.cycleKey)) continue;
         const session = latestSessionByCharacter.get(characterId);
         if (!session) continue;
+        // 跟冷場重連一樣：安靜時段、他在睡覺或繁忙行程時先不發，之後的輪詢自然補上（雲端兜底也是等他醒著才送）
+        if (isWithinPushQuietHours(now) || characterRestingAt(characterId, now)) continue;
         const firingKey = `${characterId}:${event.cycleKey}`;
         if (periodCareFiringSet.has(firingKey)) continue;
         // 失敗過就照退避節奏再試，不每分鐘重打
@@ -562,6 +568,42 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
     }
 }
 
+// ── 延後回覆到點：他睡醒或忙完，回她在他睡著／忙碌時傳的訊息 ──
+// 聊天室開著時由聊天室的提示條處理；這裡補「沒開著那個聊天室」的情況，以前要等她點進去他才「醒來」。
+
+let lastReplyHoldWakePollAt = 0;
+const REPLY_HOLD_WAKE_POLL_INTERVAL_MS = 30_000;
+
+/** 匯出給測試用：輪詢一次已到點的延後回覆。 */
+export function pollReplyHoldWakes(now: number, force = false): string[] {
+    if (!force && now - lastReplyHoldWakePollAt < REPLY_HOLD_WAKE_POLL_INTERVAL_MS) return [];
+    lastReplyHoldWakePollAt = now;
+    const fired: string[] = [];
+    for (const { sessionId, hold } of listReplyHolds()) {
+        if (now < hold.untilMs) continue;
+        if (getActiveChatSessionId() === sessionId) continue; // 聊天室開著：交給提示條
+        if (backgroundReplyFiringSet.has(sessionId) || backgroundGeneratingSessions.has(sessionId)) continue;
+        const session = loadChatSessions().find(s => s.id === sessionId);
+        if (!session || session.isGroup) {
+            clearReplyHold(sessionId);
+            continue;
+        }
+        const messages = loadChatMessages(sessionId);
+        const last = [...messages].reverse().find(m => m.role !== "system" && m.role !== "tool");
+        if (!last || last.role !== "user") {
+            clearReplyHold(sessionId);
+            continue;
+        }
+        // 記下「剛睡醒／剛忙完」的狀態並清掉標記（和聊天室提示條同一條路），再走後臺回覆
+        bypassReplyHoldOnce(sessionId, "woke");
+        holdReplyIfNeeded(sessionId, session.contactId, messages, new Date(now));
+        console.log(`[ReplyHoldWake] ${hold.kind} ended, replying in background for session=${sessionId}`);
+        fired.push(sessionId);
+        void requestBackgroundChatReply(sessionId);
+    }
+    return fired;
+}
+
 // ── 冷場重連：使用者長時間沒訊息 → 角色主動發一次（連發上限內可重複） ──
 
 const idleReconnectFiringSet = new Set<string>();
@@ -595,6 +637,8 @@ function pollIdleReconnect(now: number) {
         if (now < nextDueAt) continue;
         if (now < scheduledOutboxGraceUntil) continue;
         if (isWithinPushQuietHours(now)) continue; // 安靜時段本地也不打擾，出時段後自然觸發
+        // 他在睡覺或繁忙行程（沒辦法看手機）：不主動找人，醒來或忙完後的輪詢自然觸發（追問同一套判斷）
+        if (characterRestingAt(rule.characterId, now)) continue;
         // 失敗過就照退避節奏再試（使用者回了話就是新的一輪，重新計）
         if (isBackgroundRetryBlocked(idleRetryKey(rule.id, lastUserAt), now)) continue;
 

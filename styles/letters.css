@@ -7,3 +7,8 @@
 .letters-char[aria-selected="true"] { background: var(--c-icon-active); border-color: var(--c-icon-active); color: white; font-weight: 600; }
 .letters-char-badge { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #ff3b30; color: white; font-size: calc(11px * var(--app-text-scale, 1)); line-height: 18px; text-align: center; }
 .letters-section { flex-shrink: 0; display: flex; flex-direction: column; }
+
+/* 觸控範圍至少 44px（402 寬手機巡檢） */
+.letters-char { min-height: 44px; }
+.letters-app .ui-btn { min-height: 44px; }
+.letter-original summary { padding-block: 13px; }

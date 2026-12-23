@@ -100,8 +100,8 @@ import { buildOpenerHint, buildRhythmHint } from "./chat-rhythm";
 import { isSeparateWorld, MEETING_INVITE_GUARD_LINE, meetingInviteAllowed } from "./world-setting-priority";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
-import { buildCareLines, buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
-import { buildRoutineNowLines, isChatHeated, loadCharRoutine, loadScheduleHints } from "./char-routine";
+import { buildCareLines, buildEraTimeLine, buildFollowUpLine, buildProactiveFollowUpLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
+import { buildRoutineNowLines, isChatHeated, loadCharRoutine, loadScheduleHints, scheduleTimeZoneOf } from "./char-routine";
 import { getWakeStatusLine } from "./reply-hold";
 
 /** 剛被叫醒／剛醒的狀態取代作息算出的「狀態：」那行（被延後的訊息現在才回，作息當下可能已經是空閒）。 */
@@ -2008,10 +2008,13 @@ export async function buildChatPromptMessages(
         now.getTime(),
     );
     const longTermMemories = [memResults ? formatLongTermMemories(memResults) : "", groupTopicText].filter(Boolean).join("\n");
-    const coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
+    // 便利貼（有時效、這幾天要記得的事）：私聊時不放在開頭的核心記憶裡，改貼在最新訊息旁（約兩萬字外容易被忽略）
+    const pinsEntry = coreResults?.find(entry => entry.id.startsWith("mem_pins_"));
+    const pinsNearLatest = !session.isGroup && resolvedAppId === "chat" && Boolean(pinsEntry);
+    const coreMemories = coreResults ? formatCoreMemories(pinsNearLatest ? coreResults.filter(entry => entry !== pinsEntry) : coreResults) : "";
     recordMemoryUsage(session.id, character.id, memResults, coreResults);
     const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", character.id, getWeekStartIso(now));
-    const calendarNow = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", character.id, now);
+    const calendarNow = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", character.id, now, scheduleTimeZoneOf(character.id));
     // 日曆這個時段沒排、但作息說他正在上班或睡覺時，「當前日程：無」會和最新訊息旁的「此刻」打架：改成指過去
     const currentSchedule = calendarNow === "無" && hasNowBlock && loadCharRoutine(character.id)
         ? "日曆上這個時段沒有安排（當下狀態看「此刻」）"
@@ -2096,6 +2099,11 @@ export async function buildChatPromptMessages(
         )
         : "";
 
+    // 他先開口的這一輪（冷場重連、追問、稍後聯絡、固定時間、經期關心）：不接「點生成續寫」的防胡言亂語提示，改帶接續她上次說要做的事
+    const proactiveTurn = (options?.followUpCount ?? 0) > 0
+        || options?.timedWakeElapsedMinutes != null
+        || Boolean(options?.periodCareContext)
+        || (effectiveAppTags ?? []).some(tag => tag === "idle_wake" || tag === "timed_wake" || tag === "user_timed_wake" || tag === "period_care");
     const llmMessages = assemblePromptPayload({
         character,
         history: promptHistory,
@@ -2189,6 +2197,10 @@ export async function buildChatPromptMessages(
         realWorldMessage = composeRealWorldMessage(lines, realWorldBlocks);
         insertRealWorldMessage(llmMessages, realWorldMessage, (content): LLMMessage => ({ role: "system", content }));
     }
+    // 便利貼放在現實世界之後、線下每輪提醒與此刻之前（每輪提醒要在最後）
+    if (pinsNearLatest && pinsEntry) {
+        llmMessages.push({ role: "system", content: `### 便利貼（這幾天要放在心上，自然帶到就好，不用每句都提）\n${pinsEntry.content}` });
+    }
     // 線下：貼在最新訊息旁的寫法提醒。人稱、稱呼、只寫發生過的每輪都帶（含本體與改過格式的人）；
     // 小說筆法規則在時（本體以外、出廠格式或按過「加進去」）再帶篇幅、對白、換詞與隨機切入點
     if (!session.isGroup && isOfflineMode) {
@@ -2266,6 +2278,15 @@ export async function buildChatPromptMessages(
             const opener = buildOpenerHint(historyForPrompt);
             if (opener) llmMessages.push({ role: "system", content: opener });
         } catch { /* 節奏提示失敗不影響回覆 */ }
+        // 接續上次：隔了一段時間她才回來，空白前她說過要去做的事，可以問後來怎麼樣（便利貼已記著的不重複）
+        try {
+            const followUp = buildFollowUpLine(historyForPrompt, userIdentity?.name?.trim() || "對方", pinsNearLatest ? pinsEntry?.content ?? "" : "");
+            if (followUp) llmMessages.push({ role: "system", content: followUp });
+            if (proactiveTurn) {
+                const proactiveFollowUp = buildProactiveFollowUpLine(historyForPrompt, userIdentity?.name?.trim() || "對方", now.getTime(), pinsNearLatest ? pinsEntry?.content ?? "" : "");
+                if (proactiveFollowUp) llmMessages.push({ role: "system", content: proactiveFollowUp });
+            }
+        } catch { /* 接續提示失敗不影響回覆 */ }
         // 回話前的人設提醒：緊貼最新訊息，從角色卡與關係設定自動摘
         try {
             llmMessages.push({
@@ -2304,7 +2325,7 @@ export async function buildChatPromptMessages(
             content: "本次自定義 APP AI 任務只輸出嚴格 JSON。不要輸出 Markdown 程式碼塊、解釋文字或聊天富媒體指令。",
         });
     }
-    appendEmptyGenerateGuardMessage(llmMessages, config, historyForPrompt);
+    if (!proactiveTurn) appendEmptyGenerateGuardMessage(llmMessages, config, historyForPrompt);
     recordPromptSplit(llmMessages, character.name);
 
     return { llmMessages, character, config, preset, regexes, userIdentity, toolsEnabled };

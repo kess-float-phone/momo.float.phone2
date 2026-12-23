@@ -10,6 +10,7 @@ type DIYWidgetEditorProps = {
   onClose: () => void;
 };
 
+const SLOT_EDGE_LABELS: Record<string, string> = { top: "距上緣", bottom: "距下緣", left: "距左緣", right: "距右緣" };
 const SIZES: WidgetSize[] = ["2x2", "2x4", "4x4"];
 
 export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorProps) {
@@ -111,7 +112,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
       <style>{`
         .diy-range-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: -19px 0; background: transparent; border-radius: 4px; outline: none; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
         .diy-range-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 4px; background: rgba(0,0,0,0.1); }
-        .diy-range-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #3b82f6; cursor: pointer; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: transform 0.1s; }
+        .diy-range-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--c-icon-active, #4A4A4A); cursor: pointer; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: transform 0.1s; }
         .diy-range-slider::-webkit-slider-thumb:active { transform: scale(1.2); }
         .diy-range-slider::-moz-range-track { height: 6px; border-radius: 4px; background: rgba(0,0,0,0.1); }
         .blueprint-bg {
@@ -129,20 +130,20 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
         <div className="flex justify-center items-center">
           <div className="flex bg-black/5 p-1 rounded-full relative shadow-inner w-fit">
             <button 
-              className={`py-1.5 rounded-full text-[calc(13px*var(--app-text-scale,1))] font-bold transition-all relative z-10 w-[96px] flex justify-center ${mode === "image" ? 'text-black' : 'text-gray-500 hover:text-gray-700'}`}
+              className={`min-h-[44px] py-1.5 rounded-full items-center text-[calc(13px*var(--app-text-scale,1))] font-bold transition-all relative z-10 w-[112px] flex justify-center ${mode === "image" ? 'text-black' : 'text-gray-500 hover:text-gray-700'}`}
               onClick={() => setMode("image")}
             >
               🖼️ 圖形挖圖
             </button>
             <button 
-              className={`py-1.5 rounded-full text-[calc(13px*var(--app-text-scale,1))] font-bold transition-all relative z-10 w-[96px] flex justify-center ${mode === "code" ? 'text-black' : 'text-gray-500 hover:text-gray-700'}`}
+              className={`min-h-[44px] py-1.5 rounded-full items-center text-[calc(13px*var(--app-text-scale,1))] font-bold transition-all relative z-10 w-[112px] flex justify-center ${mode === "code" ? 'text-black' : 'text-gray-500 hover:text-gray-700'}`}
               onClick={() => setMode("code")}
             >
               💻 程式碼沙盒
             </button>
             {/* Absolute positioning animated active background block */}
             <div 
-               className="absolute top-1 bottom-1 w-[96px] bg-white rounded-full shadow-sm transition-all duration-300 z-0 left-1"
+               className="absolute top-1 bottom-1 w-[112px] bg-white rounded-full shadow-sm transition-all duration-300 z-0 left-1"
                style={{ transform: mode === "image" ? "translateX(0)" : "translateX(100%)" }}
             />
           </div>
@@ -159,7 +160,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
           />
           <div className="w-[1px] h-6 bg-black/10" />
           <select 
-            className="bg-black/5 border border-transparent hover:bg-black/10 text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-700 px-3 py-1.5 rounded-xl outline-none cursor-pointer transition-colors shadow-inner"
+            className="min-h-[44px] bg-black/5 border border-transparent hover:bg-black/10 text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-700 px-3 py-1.5 rounded-xl outline-none cursor-pointer transition-colors shadow-inner"
             value={size}
             onChange={e => setSize(e.target.value as WidgetSize)}
           >
@@ -167,7 +168,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
-          <button className="ml-2 bg-gradient-to-r from-blue-500 to-indigo-500 text-white font-bold text-[calc(13px*var(--app-text-scale,1))] px-6 py-1.5 rounded-xl shadow-md cursor-pointer hover:opacity-90 hover:shadow-lg active:scale-95 transition-all" onClick={handleSave}>
+          <button className="ml-2 min-h-[44px] bg-[var(--c-icon-active,#4A4A4A)] text-white font-bold text-[calc(13px*var(--app-text-scale,1))] px-6 py-1.5 rounded-xl shadow-md cursor-pointer hover:opacity-90 hover:shadow-lg active:scale-95 transition-all" onClick={handleSave}>
             儲存
           </button>
         </div>
@@ -213,7 +214,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
                   {slots.map((s, i) => (
                     <div 
                       key={s.id} 
-                      className={`absolute transition-all cursor-pointer ${activeSlotId === s.id ? 'border-[3px] border-blue-500 bg-blue-500/20 shadow-[0_0_20px_rgba(59,130,246,0.6)]' : 'border-[2px] border-dashed border-gray-500/50 hover:bg-black/10'}`}
+                      className={`absolute transition-all cursor-pointer ${activeSlotId === s.id ? 'border-[3px] border-[var(--c-icon-active,#4A4A4A)] bg-black/20 shadow-[0_0_20px_rgba(0,0,0,0.35)]' : 'border-[2px] border-dashed border-gray-500/50 hover:bg-black/10'}`}
                       style={{
                         top: `${s.top}%`, bottom: `${s.bottom}%`, left: `${s.left}%`, right: `${s.right}%`
                       }}
@@ -239,7 +240,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
                      <h4 className="text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-800">1. 上傳絕美底圖</h4>
                      <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-500 mt-1 font-medium leading-snug">推薦使用帶透明鏤空的 PNG 作為相框</p>
                    </div>
-                   <button className="shrink-0 bg-white text-blue-600 font-bold border border-blue-100 shadow-sm px-4 py-2 rounded-xl text-[calc(12px*var(--app-text-scale,1))] hover:bg-blue-50 hover:shadow-md active:scale-95 transition-all" onClick={() => fileInputRef.current?.click()}>
+                   <button className="shrink-0 min-h-[44px] bg-white text-[var(--c-icon-active,#4A4A4A)] font-bold border border-black/10 shadow-sm px-4 py-2 rounded-xl text-[calc(12px*var(--app-text-scale,1))] hover:bg-black/5 hover:shadow-md active:scale-95 transition-all" onClick={() => fileInputRef.current?.click()}>
                      選擇圖片
                    </button>
                    <input type="file" ref={fileInputRef} className="hidden" accept="image/png,image/jpeg" onChange={handleImageUpload} />
@@ -253,7 +254,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
                      <h4 className="text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-800">2. 預留相簿槽位</h4>
                      <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-500 mt-1 font-medium leading-snug">在底圖下方預留出的圖片顯示區域</p>
                    </div>
-                   <button className="shrink-0 bg-[#1c1c1e] text-white font-bold shadow-md px-4 py-2 rounded-xl text-[calc(12px*var(--app-text-scale,1))] flex items-center justify-center gap-1 hover:shadow-lg active:scale-95 transition-all" onClick={addSlot}>
+                   <button className="shrink-0 min-h-[44px] bg-[var(--c-icon-active,#4A4A4A)] text-white font-bold shadow-md px-4 py-2 rounded-xl text-[calc(12px*var(--app-text-scale,1))] flex items-center justify-center gap-1 hover:shadow-lg active:scale-95 transition-all" onClick={addSlot}>
                      <span>+</span> 新增槽位
                    </button>
                  </div>
@@ -267,14 +268,14 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
                          {['top', 'bottom', 'left', 'right'].map(key => (
                            <label key={key} className="flex flex-col gap-2">
                              <div className="flex justify-between items-end">
-                               <span className="text-[calc(10px*var(--app-text-scale,1))] font-black text-gray-400 tracking-wider uppercase">{key}</span>
-                               <span className="text-xs font-black text-blue-600">{Math.round(Number(activeSlot[key as keyof DIYTemplateSlot]))}%</span>
+                               <span className="text-[calc(12px*var(--app-text-scale,1))] font-black text-gray-500">{SLOT_EDGE_LABELS[key]}</span>
+                               <span className="text-xs font-black text-[var(--c-icon-active,#4A4A4A)]">{Math.round(Number(activeSlot[key as keyof DIYTemplateSlot]))}%</span>
                              </div>
                              <input type="range" min="0" max="100" step="any" className="diy-range-slider" value={activeSlot[key as keyof DIYTemplateSlot]} onChange={e => updateActiveSlot(key as keyof DIYTemplateSlot, Number(e.target.value))} />
                            </label>
                          ))}
                        </div>
-                       <button className="text-xs font-bold text-red-500 bg-red-50/80 w-fit px-4 py-2 rounded-lg ml-auto hover:bg-red-100 hover:shadow-sm transition-all" onClick={() => {
+                       <button className="min-h-[44px] text-xs font-bold text-[var(--c-danger,#ef4444)] bg-red-50/80 w-fit px-4 py-2 rounded-lg ml-auto hover:bg-red-100 hover:shadow-sm transition-all" onClick={() => {
                          setSlots(slots.filter(s => s.id !== activeSlotId));
                          setActiveSlotId(null);
                        }}>刪除目前槽位</button>
@@ -282,7 +283,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
                    );
                  })() : (
                    <div className="mt-2 py-6 border-2 border-dashed border-gray-300 rounded-2xl flex items-center justify-center bg-white/30">
-                     <p className="text-[calc(12px*var(--app-text-scale,1))] font-bold text-gray-400 tracking-wide">在上方藍圖中點選剛新增的槽位進行編輯</p>
+                     <p className="text-[calc(12px*var(--app-text-scale,1))] font-bold text-gray-400 tracking-wide">點上方預覽裡的槽位來調整位置</p>
                    </div>
                  )}
               </div>

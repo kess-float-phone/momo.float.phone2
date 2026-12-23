@@ -522,15 +522,15 @@ export default function GenerateModal({ open, categories, characters = [], onClo
             <div className="wb-modal-section">
               <label className="wb-modal-label">分類</label>
               <div className="wb-modal-cat-list">
-                {[...categories, "自定義"].map((c) => (
+                {[...categories, "自訂"].map((c) => (
                   <button
                     key={c}
                     className={`wb-modal-cat ${category === c ? "active" : ""}`}
-                    onClick={() => { setCategory(c); if (c !== "自定義") setCustomCat(""); }}
+                    onClick={() => { setCategory(c); if (c !== "自訂") setCustomCat(""); }}
                   >{c}</button>
                 ))}
               </div>
-              {category === "自定義" && (
+              {category === "自訂" && (
                 <input
                   className="wb-modal-input"
                   placeholder="輸入新分類名"

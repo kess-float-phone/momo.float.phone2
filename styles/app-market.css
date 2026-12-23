@@ -1,6 +1,6 @@
 /* ========================= */
-/* PALETTE — iOS Blue        */
-/* 自包含色板，不隨全域性主題漂移  */
+/* PALETTE                  */
+/* 強調色跟著全站主題（--c-icon-active） */
 /* ========================= */
 
 .app-market-app,
@@ -11,15 +11,15 @@
   --am-text-soft: rgba(28, 29, 34, 0.56);
   --am-text-faint: rgba(28, 29, 34, 0.42);
   --am-text-ghost: rgba(28, 29, 34, 0.34);
-  --am-accent: #2f95ff;
-  --am-accent-deep: #007aff;
-  --am-grad: linear-gradient(135deg, #38a0ff, #0a78ff);
-  --am-tint: rgba(0, 122, 255, 0.07);
-  --am-tint-strong: rgba(0, 122, 255, 0.12);
+  --am-accent: var(--c-icon-active, #4A4A4A);
+  --am-accent-deep: var(--c-icon-active, #4A4A4A);
+  --am-grad: linear-gradient(135deg, color-mix(in srgb, var(--c-icon-active, #4A4A4A) 80%, #fff), var(--c-icon-active, #4A4A4A));
+  --am-tint: color-mix(in srgb, var(--am-accent) 7%, transparent);
+  --am-tint-strong: color-mix(in srgb, var(--am-accent) 12%, transparent);
   --am-hairline: rgba(60, 60, 67, 0.13);
   --am-shadow-sm: 0 2px 10px rgba(20, 30, 60, 0.05);
   --am-shadow-md: 0 6px 22px rgba(20, 30, 60, 0.08);
-  --am-shadow-glow: 0 8px 24px rgba(0, 122, 255, 0.24);
+  --am-shadow-glow: 0 8px 24px color-mix(in srgb, var(--am-accent) 24%, transparent);
   --am-neutral-fill: rgba(60, 60, 67, 0.09);
   --am-neutral-fill-active: rgba(60, 60, 67, 0.15);
 }
@@ -194,7 +194,7 @@
   display: grid;
   place-items: center;
   color: var(--am-accent-deep);
-  background: linear-gradient(150deg, rgba(0, 122, 255, 0.16), rgba(0, 122, 255, 0.07));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--am-accent) 16%, transparent), color-mix(in srgb, var(--am-accent) 7%, transparent));
 }
 
 .app-market-app-icon.large {
@@ -284,7 +284,7 @@
 }
 
 .app-market-search:focus-within {
-  box-shadow: var(--am-shadow-sm), 0 0 0 3px rgba(0, 122, 255, 0.12);
+  box-shadow: var(--am-shadow-sm), 0 0 0 3px color-mix(in srgb, var(--am-accent) 12%, transparent);
 }
 
 .app-market-search input {
@@ -643,7 +643,7 @@
 .app-market-primary {
   color: #ffffff;
   background: var(--am-grad);
-  box-shadow: 0 4px 14px rgba(0, 122, 255, 0.26);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--am-accent) 26%, transparent);
 }
 
 .app-market-secondary {
@@ -657,7 +657,7 @@
 }
 
 .app-market-primary:active { opacity: 0.88; }
-.app-market-secondary:active { background: rgba(0, 122, 255, 0.2); }
+.app-market-secondary:active { background: color-mix(in srgb, var(--am-accent) 20%, transparent); }
 .app-market-danger:active { opacity: 0.88; }
 
 .app-market-primary:disabled,
@@ -728,7 +728,7 @@
 
 .am-form-field input:focus,
 .am-form-field textarea:focus {
-  box-shadow: var(--am-shadow-sm), 0 0 0 3px rgba(0, 122, 255, 0.12);
+  box-shadow: var(--am-shadow-sm), 0 0 0 3px color-mix(in srgb, var(--am-accent) 12%, transparent);
 }
 
 .am-file-grid {
@@ -806,7 +806,7 @@
 }
 
 .am-file-pick[data-active="true"] {
-  border-color: rgba(0, 122, 255, 0.28);
+  border-color: color-mix(in srgb, var(--am-accent) 28%, transparent);
   background: var(--am-tint-strong);
 }
 
@@ -1049,8 +1049,8 @@
   border: none;
   border-radius: 999px;
   padding: 3px 9px;
-  background: var(--am-chip-bg, rgba(37, 99, 235, 0.08));
-  color: var(--am-accent-deep, #2563eb);
+  background: var(--am-chip-bg, color-mix(in srgb, var(--am-accent) 8%, transparent));
+  color: var(--am-accent-deep);
   font-size: calc(10.5px * var(--app-text-scale, 1));
   font-weight: 600;
   cursor: pointer;
@@ -1081,8 +1081,8 @@
 }
 
 .am-icon-style-options button[data-active="true"] {
-  border-color: var(--am-accent-deep, #2563eb);
-  background: var(--am-chip-bg, rgba(37, 99, 235, 0.06));
+  border-color: var(--am-accent-deep);
+  background: var(--am-chip-bg, color-mix(in srgb, var(--am-accent) 6%, transparent));
 }
 
 .am-icon-style-options button strong {
@@ -1353,8 +1353,8 @@
 }
 
 .app-market-guide-text:focus {
-  border-color: rgba(0, 122, 255, 0.42);
-  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12);
+  border-color: color-mix(in srgb, var(--am-accent) 42%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--am-accent) 12%, transparent);
 }
 
 /* ========================= */
@@ -1587,3 +1587,7 @@
   color: var(--c-text, rgba(20, 20, 25, 0.78));
   background: rgba(120, 120, 130, 0.12);
 }
+
+/* 觸控範圍至少 44px（402 寬手機巡檢） */
+.app-market-icon-btn { width: 44px; height: 44px; }
+.app-market-tab { min-height: 44px; }

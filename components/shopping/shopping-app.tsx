@@ -101,10 +101,10 @@ const DEFAULT_DELIVERY_MIN_MINUTES = 60;
 const DEFAULT_DELIVERY_MAX_MINUTES = 180;
 
 const SHOPPING_TABS: Array<{ id: ShoppingTabId; label: string; icon: LucideIcon }> = [
-  { id: "home", label: "Home", icon: Home },
-  { id: "orders", label: "Orders", icon: Truck },
-  { id: "cart", label: "Cart", icon: ShoppingCart },
-  { id: "account", label: "Favorites", icon: Heart },
+  { id: "home", label: "首頁", icon: Home },
+  { id: "orders", label: "訂單", icon: Truck },
+  { id: "cart", label: "購物車", icon: ShoppingCart },
+  { id: "account", label: "收藏", icon: Heart },
 ];
 
 const SHOPPING_SECTION_SEARCH_PLACEHOLDERS: Record<ShoppingSectionSearchTabId, string> = {
@@ -574,11 +574,11 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
       : SHOPPING_RECOMMENDATION_CATEGORIES.find(category => category.id === selectedCategoryId)?.title ?? "該分類";
   const emptyHomeTitle = selectedCategoryId === "all"
     ? normalizedHomeSearchQuery
-      ? `暫無“${searchInput.trim()}”相關已有商品`
-      : "暫無商品內容"
+      ? `沒有「${searchInput.trim()}」相關的商品`
+      : "還沒有商品"
     : selectedCategoryId === "search"
-      ? `暫無“${state.searchResult?.query ?? searchInput.trim()}”相關商品`
-      : `暫無${selectedCategoryLabel}商品`;
+      ? `沒有「${state.searchResult?.query ?? searchInput.trim()}」相關商品`
+      : `還沒有${selectedCategoryLabel}商品`;
   const emptyHomeHint = selectedCategoryId === "search"
     ? "可換個關鍵詞搜尋，或點重新整理生成分類推薦"
     : selectedCategoryId === "all"
@@ -1120,7 +1120,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
         {!selectedProduct && !activeOrder && selectedTab === "home" ? (
           <>
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <button type="button" aria-label="返回" onClick={backAction} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
+              <button type="button" aria-label="返回" onClick={backAction} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
                 <ChevronLeft size={22} strokeWidth={2.5} />
               </button>
               <div style={{ display: "flex", flexDirection: "column" }}>
@@ -1129,17 +1129,17 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               </div>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <button type="button" aria-label="清空購物痕跡" onClick={() => setClearConfirmOpen(true)} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
+              <button type="button" aria-label="清空購物痕跡" onClick={() => setClearConfirmOpen(true)} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
                 <Trash2 size={18} strokeWidth={2.2} />
               </button>
-              <button type="button" aria-label="提示詞設定" onClick={() => openPromptSettings()} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
+              <button type="button" aria-label="提示詞設定" onClick={() => openPromptSettings()} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
                 <MoreHorizontal size={21} strokeWidth={2.35} />
               </button>
             </div>
           </>
         ) : (
           <>
-            <button type="button" aria-label="返回" onClick={backAction} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
+            <button type="button" aria-label="返回" onClick={backAction} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
               <ChevronLeft size={22} strokeWidth={2.5} />
             </button>
             <div style={{ flex: 1, minWidth: 0, marginLeft: "12px", display: "flex", alignItems: "center", background: "#fff", border: "1px solid #e0e0e0", borderRadius: "20px", padding: "0 14px", height: "40px", color: "#777", fontSize: "calc(13px*var(--app-text-scale,1))", gap: "10px", boxShadow: "0 3px 12px rgba(0,0,0,0.06)" }}>
@@ -1244,9 +1244,9 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                         onClick={() => setSelectedCategoryId(category.id)}
                         style={{
                           flex: "0 0 auto",
-                          minHeight: "36px",
+                          minHeight: "44px",
                           border: active ? "none" : "1px solid #eee",
-                          borderRadius: "18px",
+                          borderRadius: "22px",
                           background: active ? "#ff6b00" : "#fff",
                           color: active ? "#fff" : "#555",
                           padding: "0 14px",
@@ -1497,7 +1497,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     onClick={() => {
                       selectShoppingTab(tab.id);
                     }}
-                    style={{ background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", color: active ? "#ff6b00" : "#999" }}
+                    style={{ minWidth: "64px", background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", color: active ? "#ff6b00" : "#999" }}
                   >
                     <div style={{ background: active ? "#ff6b00" : "transparent", color: active ? "#fff" : "inherit", padding: "8px", borderRadius: "12px" }}>
                       <Icon size={active ? 20 : 22} strokeWidth={active ? 2.5 : 2} />
@@ -1608,7 +1608,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
         {activeOrder && (
           <div style={{ position: "absolute", inset: 0, zIndex: 20, background: "#f8f9fa", display: "flex", flexDirection: "column", overflow: "hidden" }}>
             <header style={{ flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "var(--page-header-safe-top, 48px) 24px 16px", background: "#fff", borderBottom: "1px solid #f0f0f0", zIndex: 1 }}>
-              <button type="button" aria-label="返回" onClick={backAction} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
+              <button type="button" aria-label="返回" onClick={backAction} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
                 <ChevronLeft size={20} strokeWidth={2.5} />
               </button>
               <strong style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "#222" }}>Order Details</strong>
