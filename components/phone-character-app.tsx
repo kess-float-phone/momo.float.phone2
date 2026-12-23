@@ -735,35 +735,67 @@ function CharListView({
     setIsEditing(!isEditing);
   }
 
+  /** 照畫面寬度排成不互相蓋住的格子：一列放得下幾張就放幾張，往下排。回傳每張的左上角座標（畫布座標）。 */
+  function gridSlots(count: number, originX: number, originY: number, visibleWidth: number, fixedCols?: number): { x: number; y: number }[] {
+    // 一格放得下最大、最長的照片（寬 150、直式約 270），才不會互相蓋住
+    const CELL_W = 165, CELL_H = 290;
+    const cols = fixedCols ?? Math.max(2, Math.floor(visibleWidth / CELL_W));
+    const stepX = Math.max(CELL_W, visibleWidth / cols);
+    return Array.from({ length: count }, (_, i) => ({
+      x: originX + (i % cols) * stepX + 8,
+      y: originY + Math.floor(i / cols) * CELL_H + 16,
+    }));
+  }
+
+  /** 排整齊：把這份卷宗的角色照片照畫面寬度排成格子（保留各自的歪斜角度），再框進畫面。 */
+  function tidyCharacters() {
+    const rect = canvasElRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return;
+    const placedIds = worldCharacters.filter(c => c.canvasX !== undefined).map(c => c.id);
+    if (placedIds.length === 0) return;
+    // 排整齊後會縮放框進畫面：張數多就多排幾欄，縮放才不會太小
+    const slots = gridSlots(placedIds.length, 0, 0, rect.width, placedIds.length <= 4 ? 2 : placedIds.length <= 12 ? 3 : 4);
+    const pos = new Map(placedIds.map((id, i) => [id, slots[i]]));
+    onUpdateChars(characters.map(c => {
+      const slot = pos.get(c.id);
+      return slot ? { ...c, canvasX: slot.x, canvasY: slot.y } : c;
+    }));
+    resetViewToFit(slots, "已排整齊");
+  }
+
   /** 恢復視角：把當前世界所有已放置的卡片/道具重新框進可視範圍（卡片被拖出畫面找不到時用） */
-  function resetViewToFit() {
+  function resetViewToFit(charPoints?: { x: number; y: number }[], notice = "已恢復視角") {
     const rect = canvasElRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
     const points: { x: number; y: number }[] = [];
-    for (const c of worldCharacters) {
+    if (charPoints) points.push(...charPoints);
+    else for (const c of worldCharacters) {
       if (c.canvasX !== undefined) points.push({ x: c.canvasX, y: c.canvasY || 0 });
     }
-    for (const b of worldBgItems) points.push({ x: b.x, y: b.y });
+    // 排整齊時只框角色照片；底部工具列會蓋住最下面一截，高度扣掉它
+    if (!charPoints) for (const b of worldBgItems) points.push({ x: b.x, y: b.y });
     let next: { x: number; y: number; zoom: number };
     if (points.length === 0) {
       next = { x: 0, y: 0, zoom: 1 };
     } else {
       // 卡片以左上角定位，按最大卡片尺寸把包圍盒補足，再留出邊距
       const ITEM_W = 170, ITEM_H = 240, PAD = 40;
+      // 底部的 IMPORT／CREATE／NPC 工具列浮在畫布上，會蓋住最下面一截，框的時候扣掉
+      const usableH = Math.max(200, rect.height - 96);
       const minX = Math.min(...points.map(p => p.x)) - PAD;
       const minY = Math.min(...points.map(p => p.y)) - PAD;
       const maxX = Math.max(...points.map(p => p.x)) + ITEM_W + PAD;
       const maxY = Math.max(...points.map(p => p.y)) + ITEM_H + PAD;
-      const zoom = Math.min(1, Math.max(0.05, Math.min(rect.width / (maxX - minX), rect.height / (maxY - minY))));
+      const zoom = Math.min(1, Math.max(0.05, Math.min(rect.width / (maxX - minX), usableH / (maxY - minY))));
       next = {
         x: rect.width / 2 - zoom * ((minX + maxX) / 2),
-        y: rect.height / 2 - zoom * ((minY + maxY) / 2),
+        y: usableH / 2 - zoom * ((minY + maxY) / 2),
         zoom,
       };
     }
     setPan(next);
     try { kvSet(worldPanKey(currentWorldId), JSON.stringify(next)); } catch { }
-    onNotice("已恢復視角");
+    onNotice(notice);
   }
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string, type: 'char' | 'bg' } | null>(null);
   const [deleteConfirmReady, setDeleteConfirmReady] = useState(false);
@@ -845,9 +877,9 @@ function CharListView({
       }
       return;
     }
-    if (!isEditing) return;
+    // 不在編輯模式也能拖空白處移動畫面（以前只有編輯模式能拖，卡片一多、被擠到螢幕外就找不到）
     if ((e.target as HTMLElement).closest('.char-polaroid-board-item') || (e.target as HTMLElement).closest('.char-bg-item')) return;
-    if (linkFromId) setLinkFromId(null); // 點空白處取消拉線
+    if (isEditing && linkFromId) setLinkFromId(null); // 點空白處取消拉線
     isDraggingCanvasRef.current = true;
     canvasPointerIdRef.current = e.pointerId;
     startPanRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
@@ -1080,18 +1112,18 @@ function CharListView({
       }
       if (added.length > 0 || changed) {
         // 新角色在目前畫面中心附近排成格狀，不需逐張點選放置
+        // 照畫面寬度排成格子、從目前畫面左上開始往下排，不互相蓋住也不跑出左右邊（以前固定 4 欄、間距 220，手機上一半在螢幕外）
         const rect = canvasElRef.current?.getBoundingClientRect();
-        const cx = rect ? (rect.width / 2 - pan.x) / pan.zoom : 0;
-        const cy = rect ? (rect.height / 2 - pan.y) / pan.zoom : 0;
-        const cols = Math.min(4, Math.max(1, added.length));
-        const rowsCount = Math.ceil(added.length / cols);
-        const gap = 220;
+        const visibleW = rect ? rect.width / pan.zoom : 400;
+        const originX = rect ? -pan.x / pan.zoom : 0;
+        const originY = rect ? -pan.y / pan.zoom : 0;
+        const slots = gridSlots(added.length, originX, originY, visibleW);
         const placed = new Map<string, Character>();
         added.forEach((c, idx) => {
           placed.set(c.id, {
             ...c,
-            canvasX: cx + ((idx % cols) - (cols - 1) / 2) * gap,
-            canvasY: cy + (Math.floor(idx / cols) - (rowsCount - 1) / 2) * gap,
+            canvasX: slots[idx].x,
+            canvasY: slots[idx].y,
             canvasRot: (Math.random() * 20) - 10,
             canvasZIndex: 100 + characters.length + idx,
           });
@@ -1237,6 +1269,16 @@ function CharListView({
         rightAction={
           <div className="flex items-center gap-2">
             {isEditing && (
+              <button
+                className="tap-44 flex items-center justify-center w-[34px] h-[34px] rounded-full bg-black/5 text-[#666] hover:bg-black/10 transition-colors"
+                onClick={() => tidyCharacters()}
+                aria-label="排整齊"
+                title="排整齊"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+              </button>
+            )}
+            {(
               <button
                 className="tap-44 flex items-center justify-center w-[34px] h-[34px] rounded-full bg-black/5 text-[#666] hover:bg-black/10 transition-colors"
                 onClick={() => resetViewToFit()}
