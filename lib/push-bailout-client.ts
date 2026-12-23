@@ -29,6 +29,7 @@ import {
     type IdleReconnectRule,
 } from "./idle-reconnect-storage";
 import { loadCharacters } from "./character-storage";
+import { nextAwakeAt } from "./proactive-timing";
 import type { RegexConfig } from "./settings-types";
 import type { LLMMessage } from "./llm-prompt-assembler";
 
@@ -440,7 +441,8 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
         );
         // 落在安靜時段就順延到時段結束（與服務端續排一致）。以前是直接不掛並清掉存量，
         // 拉回 outbox 後重掛時會把服務端已順延好的下一發也撤掉，安靜時段一過就不再聯絡。
-        const fireAt = rollPastPushQuietHours(Math.max(nextDueAt, Date.now() + 30_000));
+        // 他在睡覺或繁忙行程時也往後挪到他醒著（和本地冷場重連同一套判斷），挪完再避開一次安靜時段
+        const fireAt = rollPastPushQuietHours(nextAwakeAt(rule.characterId, rollPastPushQuietHours(Math.max(nextDueAt, Date.now() + 30_000))));
 
         const elapsedMinutes = Math.max(1, Math.round((fireAt - lastUserAt) / 60000));
         const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
@@ -570,8 +572,9 @@ export async function armPeriodCareBailouts(): Promise<void> {
 
             // 當天 09:30 觸發；已過則 10 分鐘後
             const fireAt = new Date(target.getFullYear(), target.getMonth(), target.getDate(), 9, 30).getTime();
-            const executeAtMs = Math.max(fireAt, Date.now() + 10 * 60_000);
-            if (isWithinPushQuietHours(executeAtMs)) return;
+            const baseExecuteAtMs = Math.max(fireAt, Date.now() + 10 * 60_000);
+            // 這一天落在安靜時段就跳過這天（以前 return 會連後面幾天都不掛）
+            if (isWithinPushQuietHours(baseExecuteAtMs)) continue;
 
             const sessions = loadChatSessions()
                 .filter(session => !session.isGroup && config.periodCareCharacterIds.includes(session.contactId))
@@ -581,6 +584,8 @@ export async function armPeriodCareBailouts(): Promise<void> {
                 if (seen.has(session.contactId)) continue;
                 seen.add(session.contactId);
                 if (hasMenstrualPeriodCareTriggered(session.contactId, event.cycleKey)) continue;
+                // 他那時還在睡或在繁忙行程：等他醒著再送（和本地經期關心同一套判斷）
+                const executeAtMs = rollPastPushQuietHours(nextAwakeAt(session.contactId, baseExecuteAtMs));
                 const characterName = loadCharacters().find(c => c.id === session.contactId)?.name ?? "小手機";
                 const history = loadChatMessages(session.id);
                 const { llmMessages, config: apiConfig, preset, regexes, userIdentity } = await buildChatPromptMessages(

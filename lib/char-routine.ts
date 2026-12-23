@@ -295,6 +295,29 @@ export function describeRoutine(routine: CharRoutine): string {
   return parts.join("；");
 }
 
+/** 這段多久內她傳的訊息，算是「剛傳來、把他叫起來看手機」的那則 */
+const JUST_MESSAGED_MS = 30 * MIN;
+
+/**
+ * 這次「此刻」是哪種情境：
+ * reply＝她剛傳訊息、他在回；proactive＝沒有新訊息，他自己拿起手機（主動訊息、追問、定時、經期關心）；
+ * observe＝旁觀他此刻在做什麼（此刻面板，他沒在看手機）。
+ * 自動判斷：最後一則對話是她的、而且是 30 分鐘內傳的才算 reply。
+ */
+export type RoutineNowMode = "reply" | "proactive" | "observe";
+
+export function resolveRoutineNowMode(history: ChatMessage[], now: Date): Exclude<RoutineNowMode, "observe"> {
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    const m = history[i];
+    if (m.role !== "user" && m.role !== "assistant") continue;
+    if (m.isRetracted) continue;
+    if (m.role !== "user") return "proactive";
+    const t = Date.parse(m.createdAt);
+    return Number.isFinite(t) && now.getTime() - t <= JUST_MESSAGED_MS ? "reply" : "proactive";
+  }
+  return "proactive";
+}
+
 /** 私聊「此刻」用：只給狀態與事實，不給台詞；怎麼回由他照人設決定。 */
 export function buildRoutineNowLines(
   routine: CharRoutine,
@@ -302,17 +325,26 @@ export function buildRoutineNowLines(
   now: Date,
   timeZone: string,
   hints?: ScheduleHints | null,
+  mode?: RoutineNowMode,
 ): string[] {
   const lateAt = findLateChatAt(routine, history, now, timeZone);
   const heated = lateAt ? isChatHeated(history, lateAt.getTime()) : false;
   const state = getRoutineState(routine, now, timeZone, lateAt, hints, heated);
+  const how = mode ?? resolveRoutineNowMode(history, now);
   const lines: string[] = [
     `你的作息習慣（只是大概，規律程度：${REGULARITY_LABEL[routine.regularity]}）：${describeRoutine(routine)}。當天實際以日程和當下狀況為準，你自己判斷。`,
   ];
   if (state.kind === "sleep") {
-    lines.push(`狀態：被訊息吵醒（本來在睡覺${state.endsAt ? `，原本睡到約 ${clock(state.endsAt, timeZone)}` : ""}）`);
+    const until = state.endsAt ? clock(state.endsAt, timeZone) : "";
+    // 沒有新訊息時不能寫「被訊息吵醒」：主動訊息、追問是他自己拿起手機
+    lines.push(how === "reply"
+      ? `狀態：被訊息吵醒（本來在睡覺${until ? `，原本睡到約 ${until}` : ""}）`
+      : how === "observe"
+        ? `狀態：正在睡覺${until ? `（平常睡到約 ${until}）` : ""}`
+        : `狀態：照作息你這時本來在睡覺${until ? `（平常睡到約 ${until}）` : ""}；沒有人吵醒你，這時拿起手機是睡不著、剛醒還是熬夜，照人設決定`);
   } else if (state.kind === "busy") {
-    lines.push(`狀態：正在忙（${state.label}${state.endsAt ? `，到約 ${clock(state.endsAt, timeZone)}` : ""}），抽空看手機`);
+    const label = `${state.label}${state.endsAt ? `，到約 ${clock(state.endsAt, timeZone)}` : ""}`;
+    lines.push(how === "observe" ? `狀態：正在忙（${label}）` : `狀態：正在忙（${label}），抽空看手機`);
   } else {
     lines.push("狀態：空閒");
   }

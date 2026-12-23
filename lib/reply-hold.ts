@@ -36,6 +36,11 @@ export function getReplyHold(sessionId: string): ReplyHold | null {
   return readAll()[sessionId] ?? null;
 }
 
+/** 所有延後回覆標記（背景排程用來找已經到點、該醒來回覆的會話）。 */
+export function listReplyHolds(): Array<{ sessionId: string; hold: ReplyHold }> {
+  return Object.entries(readAll()).map(([sessionId, hold]) => ({ sessionId, hold }));
+}
+
 export function clearReplyHold(sessionId: string): void {
   if (getReplyHold(sessionId)) writeHold(sessionId, null);
 }

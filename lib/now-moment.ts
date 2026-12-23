@@ -228,7 +228,8 @@ export async function getNowMoment(characterId: string, force = false): Promise<
   let routineLines: string[] = [];
   try {
     const routine = loadCharRoutine(characterId);
-    if (routine) routineLines = buildRoutineNowLines(routine, chat.msgs, now, tz, loadScheduleHints(characterId, now));
+    // 沒在聊時是旁觀他此刻的樣子：在睡就是在睡，不寫「被訊息吵醒」「抽空看手機」（跟下面「在睡就寫在睡」打架）
+    if (routine) routineLines = buildRoutineNowLines(routine, chat.msgs, now, tz, loadScheduleHints(characterId, now), texting ? undefined : "observe");
     if (holding && hold) routineLines = [...routineLines.filter(l => !l.startsWith("狀態：")), hold.kind === "sleep" ? "狀態：正在睡覺，還沒看到她傳來的訊息。" : "狀態：正在忙，還沒空看手機。"];
     else if (chat.sessionId) {
       const wake = getWakeStatusLine(chat.sessionId, tz, now);
