@@ -912,10 +912,10 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       await refreshMarket();
       setTab(marketEditTarget || localPublishSource ? "create" : "discover");
       onNotice?.(published.reviewStatus === "approved"
-        ? marketEditTarget ? `已更新「${published.name}」` : `已釋出「${published.name}」`
+        ? marketEditTarget ? `已更新「${published.name}」` : `已發布「${published.name}」`
         : marketEditTarget ? `已提交「${published.name}」更新，等待上架` : `已提交「${published.name}」，等待上架`);
     } catch (err) {
-      showErrorDialog(err, marketEditTarget ? "提交更新失敗" : "釋出失敗");
+      showErrorDialog(err, marketEditTarget ? "提交更新失敗" : "發布失敗");
     } finally {
       setPublishing(false);
     }
@@ -929,7 +929,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       setConfirmMarketDelete(null);
       setSelectedMarketApp(current => current?.id === item.id ? null : current);
       await refreshMarket();
-      onNotice?.(`已刪除「${item.name}」的市場釋出`);
+      onNotice?.(`已刪除「${item.name}」的市場發布`);
     } catch (err) {
       showErrorDialog(err, "刪除失敗");
     } finally {
@@ -1042,7 +1042,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     return installedById.get(item.appId) ?? null;
   }
 
-  const titleHint = tab === "discover" ? "探索新的可能" : tab === "installed" ? "我的應用" : "創作與釋出";
+  const titleHint = tab === "discover" ? "探索新的可能" : tab === "installed" ? "我的應用" : "創作與發布";
   const manualFileCount = [
     manualFiles.manifest,
     manualFiles.entry,
@@ -1235,7 +1235,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
             {myMarketApps.length > 0 ? (
               <section className="app-market-section">
                 <div className="app-market-section-head">
-                  <h2>我的釋出</h2>
+                  <h2>我的發布</h2>
                   <span>{myMarketApps.length} 個</span>
                 </div>
                 <div className="am-store-list">
@@ -1275,7 +1275,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
             ) : (
               <div className="app-market-empty compact">
                 <PackageCheck size={26} />
-                <p>還沒有釋出過 APP。匯入整包後可以選擇本機測試或釋出到市場。</p>
+                <p>還沒有發布過 APP。匯入整包後可以選擇本機測試或發布到市場。</p>
               </div>
             )}
 
@@ -1296,7 +1296,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                           <span className="am-list-name-row">
                             <strong>{app.name}</strong>
                             <span className="am-list-author">v{app.version}</span>
-                            {linkedItem && app.hasUnpublishedChanges ? <i className="am-dirty-hint">有未釋出改動</i> : null}
+                            {linkedItem && app.hasUnpublishedChanges ? <i className="am-dirty-hint">有未發布改動</i> : null}
                             <b className="am-list-status am-list-status-corner" data-status={linkedItem ? "approved" : "offline"}>
                               {linkedItem ? "已上架" : "未上架"}
                             </b>
@@ -1312,9 +1312,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                             <Upload size={16} />
                             <span>換包</span>
                           </button>
-                          <button type="button" className="am-action-chip" onClick={() => startLocalPublish(app, linkedItem)} disabled={busy || publishing} aria-label={linkedItem ? `更新市場版${app.name}` : `釋出${app.name}`}>
+                          <button type="button" className="am-action-chip" onClick={() => startLocalPublish(app, linkedItem)} disabled={busy || publishing} aria-label={linkedItem ? `更新市場版${app.name}` : `發布${app.name}`}>
                             <CloudUpload size={16} />
-                            <span>釋出</span>
+                            <span>發布</span>
                           </button>
                         </div>
                       </div>
@@ -1329,9 +1329,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
       {pendingApp ? (
         <div className="app-market-overlay app-market-drawer-overlay" role="presentation" onClick={closePendingSheet}>
-          <div className="app-market-sheet app-market-check-sheet" role="dialog" aria-modal="true" aria-label="釋出前檢查" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet app-market-check-sheet" role="dialog" aria-modal="true" aria-label="發布前檢查" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>{marketEditTarget ? "更新前檢查" : "釋出前檢查"}</strong>
+              <strong>{marketEditTarget ? "更新前檢查" : "發布前檢查"}</strong>
               <button type="button" onClick={closePendingSheet} aria-label="關閉" disabled={publishing}>
                 <X size={20} />
               </button>
@@ -1356,7 +1356,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   <textarea
                     value={publishChangelog}
                     onChange={event => setPublishChangelog(event.target.value)}
-                    placeholder={marketEditTarget ? "這次更新改了什麼" : "首次釋出說明，可選"}
+                    placeholder={marketEditTarget ? "這次更新改了什麼" : "首次發布說明，可選"}
                     rows={3}
                   />
                 </label>
@@ -1401,13 +1401,13 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   <p className="app-market-upload-hint">
                     {marketEditTarget
                       ? `將以本機測試版為內容更新市場版（目前市場版 v${marketEditTarget.version}）。`
-                      : "將以本機測試版為內容首次釋出到應用廣場。"}
+                      : "將以本機測試版為內容首次發布到應用廣場。"}
                   </p>
                   <div className="app-market-sheet-actions">
                     <button type="button" className="app-market-secondary" onClick={closePendingSheet} disabled={publishing}>取消</button>
                     <button type="button" className="app-market-primary" onClick={() => void confirmPublish()} disabled={publishing}>
                       {publishing ? <LoaderCircle className="am-spin" size={18} /> : <CloudUpload size={18} />}
-                      <span>{publishing ? "提交中" : marketEditTarget ? "提交更新" : "釋出市場"}</span>
+                      <span>{publishing ? "提交中" : marketEditTarget ? "提交更新" : "發布市場"}</span>
                     </button>
                   </div>
                 </>
@@ -1420,7 +1420,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   </button>
                   <button type="button" className="app-market-primary" onClick={() => void confirmPublish()} disabled={publishing}>
                     {publishing ? <LoaderCircle className="am-spin" size={18} /> : <CloudUpload size={18} />}
-                    <span>{publishing ? "提交中" : marketEditTarget ? "提交更新" : "釋出市場"}</span>
+                    <span>{publishing ? "提交中" : marketEditTarget ? "提交更新" : "發布市場"}</span>
                   </button>
                 </div>
               )}
@@ -1831,9 +1831,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
       {confirmMarketDelete ? (
         <div className="app-market-overlay app-market-center-overlay" role="presentation" onClick={() => setConfirmMarketDelete(null)}>
-          <div className="app-market-sheet app-market-confirm-sheet" role="dialog" aria-modal="true" aria-label="刪除市場釋出" onClick={event => event.stopPropagation()}>
+          <div className="app-market-sheet app-market-confirm-sheet" role="dialog" aria-modal="true" aria-label="刪除市場發布" onClick={event => event.stopPropagation()}>
             <div className="app-market-sheet-head">
-              <strong>刪除「{confirmMarketDelete.name}」的市場釋出？</strong>
+              <strong>刪除「{confirmMarketDelete.name}」的市場發布？</strong>
               <button type="button" onClick={() => setConfirmMarketDelete(null)} aria-label="關閉" disabled={publishing}>
                 <X size={20} />
               </button>
@@ -1846,7 +1846,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 <button type="button" className="app-market-secondary" onClick={() => setConfirmMarketDelete(null)} disabled={publishing}>取消</button>
                 <button type="button" className="app-market-danger" onClick={() => void deleteMarketItem(confirmMarketDelete)} disabled={publishing}>
                   <Trash2 size={18} />
-                  <span>{publishing ? "刪除中" : "刪除釋出"}</span>
+                  <span>{publishing ? "刪除中" : "刪除發布"}</span>
                 </button>
               </div>
             </div>

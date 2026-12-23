@@ -460,5 +460,5 @@ export function importMixRecipePack(pack: { recipe: MixRecipe; materials: MixMat
         author: signed || pack.recipe.author,
         createdAt: prior?.createdAt ?? pack.recipe.createdAt,
     });
-    return `配方「${pack.recipe.name}」已入吧檯，${pack.materials.length} 味材料入櫃${keptNote}——匯入的作品不能釋出，材料內容不可改，搭配可以自己換`;
+    return `配方「${pack.recipe.name}」已入吧檯，${pack.materials.length} 味材料入櫃${keptNote}——匯入的作品不能發布，材料內容不可改，搭配可以自己換`;
 }

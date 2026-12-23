@@ -628,7 +628,7 @@ export async function importResourceHubFile(
                 updatedAt: now,
             });
             if (!gameResult.ok) throw new Error(gameResult.error || "遊戲包無效");
-            return `遊戲「${title}」已進我的櫃子，直接可玩（集市來的作品不能編輯，也不能釋出到大廳）`;
+            return `遊戲「${title}」已進我的櫃子，直接可玩（集市來的作品不能編輯，也不能發布到大廳）`;
         }
         case "theater": {
             const payload = JSON.parse(await fetchResourceHubText(source, path)) as { type?: string; title?: string; draft?: unknown };
@@ -744,7 +744,7 @@ export async function importResourceHubFile(
             const listed = materials.slice(0, 4).map((m) => `${MIX_KIND_LABELS[m.kind]}「${m.name}」`).join("、");
             const more = materials.length > 4 ? ` 等 ${materials.length} 件` : "";
             const updatedNote = updated ? `，其中 ${updated} 件是櫃中匯入件的更新` : "";
-            return `${listed}${more}已入櫃${updatedNote}（集市來的作品不能釋出，角色卡不可編輯）`;
+            return `${listed}${more}已入櫃${updatedNote}（集市來的作品不能發布，角色卡不可編輯）`;
         }
         case "plugin": {
             const code = await fetchResourceHubText(source, path);

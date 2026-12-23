@@ -664,7 +664,7 @@ export function MixologyHall({
                 return (
                     <div className="mix-empty">
                         <Inbox size={32} strokeWidth={1.4} />
-                        {scope === "mine" ? `你還沒釋出過${MIX_KIND_LABELS[kind]}——` : `還沒有人分享${MIX_KIND_LABELS[kind]}——`}
+                        {scope === "mine" ? `你還沒發布過${MIX_KIND_LABELS[kind]}——` : `還沒有人分享${MIX_KIND_LABELS[kind]}——`}
                         <br />
                         在酒櫃裡開啟自己的材料，點「分享到酒材頁」。
                     </div>

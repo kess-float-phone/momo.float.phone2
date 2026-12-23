@@ -3586,6 +3586,24 @@
   background:
     linear-gradient(180deg, rgba(249, 247, 246, 0.98) 0%, rgba(243, 239, 236, 0.99) 28%, #ece6e1 100%);
   color: #161312;
+  /* 強調色跟著全站主題（--c-icon-active）。淺底配白字：太淺的強調色壓暗，白字與淺底都讀得清 */
+  --shop-accent: var(--c-icon-active, #4A4A4A);
+  --shop-on-accent: #fff;
+  --shop-accent-soft: color-mix(in srgb, var(--shop-accent) 10%, transparent);
+}
+
+/* 深色主題的強調色本來就淺（購物底色跟著變深）：用淺強調色配深字 */
+html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
+  --shop-on-accent: #111;
+}
+
+@supports (color: oklch(from red l c h)) {
+  .cp-shopping-module {
+    --shop-accent: oklch(from var(--c-icon-active, #4A4A4A) min(l, 0.55) c h);
+  }
+  html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
+    --shop-accent: oklch(from var(--c-icon-active, #4A4A4A) max(l, 0.75) c h);
+  }
 }
 
 .cp-shopping-module > header,
@@ -3629,7 +3647,7 @@
 
 .cp-shopping-card-title-translate {
   flex: 0 0 auto;
-  color: #f46200;
+  color: var(--shop-accent, #f46200);
   font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 700;
   line-height: 1;
@@ -3637,7 +3655,7 @@
 }
 
 .cp-shopping-card-title-translate:focus-visible {
-  outline: 2px solid rgba(244, 98, 0, 0.32);
+  outline: 2px solid color-mix(in srgb, var(--shop-accent, #f46200) 32%, transparent);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -3773,8 +3791,8 @@
 .cp-shopping-translation-head button {
   border: none;
   border-radius: 999px;
-  background: rgba(244, 98, 0, 0.1);
-  color: #f46200;
+  background: var(--shop-accent-soft, rgba(244, 98, 0, 0.1));
+  color: var(--shop-accent, #f46200);
   font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 700;
   padding: 7px 10px;
@@ -3801,7 +3819,7 @@
 .cp-shopping-translation-divider {
   height: 1px;
   margin: 12px 0;
-  background: rgba(244, 98, 0, 0.14);
+  background: color-mix(in srgb, var(--shop-accent, #f46200) 14%, transparent);
 }
 
 .cp-shopping-appbar {

@@ -94,7 +94,7 @@ const MARKET_TABS: Array<{ id: BlackMarketTab; label: string }> = [
   { id: "market", label: "市場" },
   { id: "vault", label: "暗櫃" },
   { id: "ledger", label: "流水" },
-  { id: "studio", label: "釋出" },
+  { id: "studio", label: "發布" },
 ];
 
 const BLACK_MARKET_THEATER_FRAME_MIN_HEIGHT = 320;
@@ -1786,7 +1786,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
       const title = (typeof payload.title === "string" && payload.title.trim()) || importedDraft.title.trim() || "匯入的劇場";
       showNotice("success", importedFrom
         ? `已匯入草稿「${title}」，這是集市來的作品，可本機使用但不能上架`
-        : `已匯入草稿「${title}」，檢查後可存草稿或釋出`);
+        : `已匯入草稿「${title}」，檢查後可存草稿或發布`);
     } catch (err) {
       showNotice("error", err instanceof Error ? err.message : "匯入失敗");
     }
@@ -1920,7 +1920,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
           : "夜間檔案已送入黑市",
       );
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "釋出失敗");
+      showNotice("error", err instanceof Error ? err.message : "發布失敗");
     } finally {
       setPublishing(false);
     }
@@ -2211,7 +2211,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
               <b>{publishedTheaters.length} PUBLISHED · {studioDrafts.length} DRAFTS</b>
             </div>
 
-            <div className="cp-black-market-studio-tabs" role="tablist" aria-label="釋出管理">
+            <div className="cp-black-market-studio-tabs" role="tablist" aria-label="發布管理">
               <button
                 type="button"
                 role="tab"
@@ -2219,7 +2219,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                 className={studioMode === "published" ? "is-active" : ""}
                 onClick={() => setStudioMode("published")}
               >
-                已釋出
+                已發布
               </button>
               <button
                 type="button"
@@ -2228,7 +2228,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                 className={studioMode === "create" ? "is-active" : ""}
                 onClick={() => setStudioMode("create")}
               >
-                建立釋出
+                建立發布
               </button>
               <button
                 type="button"
@@ -2246,7 +2246,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                 <h3>我的共享檔案</h3>
                 <p className="cp-black-market-studio-hint">這裡顯示本機發布到雲端共享市場的夜間檔案。修改或刪除只影響共享市場，已經被購買的本地副本不會變化。</p>
                 {publishedTheaters.length === 0 ? (
-                  <div className="cp-black-market-empty">還沒有釋出過夜間檔案。</div>
+                  <div className="cp-black-market-empty">還沒有發布過夜間檔案。</div>
                 ) : (
                   <div className="cp-black-market-published-list">
                     {publishedTheaters.map(template => (
@@ -2300,10 +2300,10 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                         <div>
                           {item.importedFrom
                             ? <span data-pub="no">集市作品·不可上架</span>
-                            : <span data-pub={item.sourceTemplateId ? "yes" : "no"}>{item.sourceTemplateId ? "已釋出" : "未釋出"}</span>}
-                          {item.sourceTemplateId && item.hasUnpublishedChanges ? <i className="cp-bm-dirty-hint">有未釋出改動</i> : null}
+                            : <span data-pub={item.sourceTemplateId ? "yes" : "no"}>{item.sourceTemplateId ? "已發布" : "未發布"}</span>}
+                          {item.sourceTemplateId && item.hasUnpublishedChanges ? <i className="cp-bm-dirty-hint">有未發布改動</i> : null}
                           <strong>{item.title}</strong>
-                          <p>{item.sourceTemplateId ? `關聯：${item.sourceTemplateTitle || "已釋出檔案"}` : item.draft.subtitle || item.draft.synopsis || item.draft.storyText}</p>
+                          <p>{item.sourceTemplateId ? `關聯：${item.sourceTemplateTitle || "已發布檔案"}` : item.draft.subtitle || item.draft.synopsis || item.draft.storyText}</p>
                           <time>{formatBlackMarketDate(item.updatedAt)}</time>
                         </div>
                         <div className="cp-black-market-published-actions">
@@ -2338,7 +2338,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                 ) : null}
                 {editingDraftId && !editingTemplate ? (
                   <div className="cp-black-market-editing-banner">
-                    <span>{editingStudioDraft?.sourceTemplateId ? "已釋出草稿" : "草稿中"}</span>
+                    <span>{editingStudioDraft?.sourceTemplateId ? "已發布草稿" : "草稿中"}</span>
                     <strong>{editingStudioDraft?.title || "未命名草稿"}</strong>
                     <button type="button" onClick={resetDraft}>退出草稿</button>
                   </div>
@@ -2346,7 +2346,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
 
                 <div className="cp-black-market-studio-panel">
                   <h3>商品檔案</h3>
-                  <p className="cp-black-market-studio-hint">只需要填寫使用者會看到的標題和介紹；內部編號會自動處理，釋出暱稱可每次單獨設定。</p>
+                  <p className="cp-black-market-studio-hint">只需要填寫使用者會看到的標題和介紹；內部編號會自動處理，發布暱稱可每次單獨設定。</p>
                   <div className="cp-bm-draft-import-row">
                     <button type="button" onClick={() => studioDraftFileInputRef.current?.click()}>
                       <Upload size={14} /> 匯入草稿檔案
@@ -2368,7 +2368,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                     <input value={draft.title} onFocus={() => clearDraftSampleOnFocus("title")} onChange={event => updateDraft("title", event.target.value)} />
                   </label>
                   <label>
-                    釋出暱稱
+                    發布暱稱
                     <input
                       value={draft.authorName}
                       maxLength={40}
@@ -2377,7 +2377,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                       onChange={event => updateDraft("authorName", event.target.value)}
                     />
                   </label>
-                  <div className="cp-black-market-nickname-actions" aria-label="釋出暱稱快捷操作">
+                  <div className="cp-black-market-nickname-actions" aria-label="發布暱稱快捷操作">
                     <button type="button" onClick={() => updateDraft("authorName", account.displayName || "匿名賣家")}>使用帳號名</button>
                     <button type="button" onClick={() => updateDraft("authorName", "匿名賣家")}>匿名賣家</button>
                   </div>
@@ -2532,7 +2532,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                       title={editingImportedFrom ? "集市匯入的作品只能本機使用" : undefined}
                       onClick={() => void handlePublishDraft()}>
                       <Send size={14} />
-                      {editingImportedFrom ? "集市作品·不可上架" : publishing ? "同步中" : editingTemplate ? "儲存修改" : editingStudioDraft?.sourceTemplateId ? "更新發布" : "釋出共享"}
+                      {editingImportedFrom ? "集市作品·不可上架" : publishing ? "同步中" : editingTemplate ? "儲存修改" : editingStudioDraft?.sourceTemplateId ? "更新發布" : "發布共享"}
                     </button>
                   </div>
                   {editingImportedFrom ? (
@@ -2617,7 +2617,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
               <p>
                 {deleteTarget.kind === "owned"
                   ? "這會從本地暗櫃刪除該道具，並丟棄關聯的未完成小劇場會話。已經寫入短期記憶的劇情總結可在暗櫃的最近記錄裡單獨刪除。"
-                  : "這會從共享市場刪除該釋出檔案。已經被購買到本地暗櫃的副本不會受影響。"}
+                  : "這會從共享市場刪除該發布檔案。已經被購買到本地暗櫃的副本不會受影響。"}
               </p>
               <span>此操作不會退還暗影信用點。</span>
             </div>

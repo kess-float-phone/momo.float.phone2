@@ -182,7 +182,7 @@ export function mapBlackMarketCloudError(error: string): string {
   }
   if (/already_checked_in/i.test(error)) return "今天已經簽到過了。";
   if (/theater_not_found/i.test(error)) return "夜間檔案不存在或已下架。";
-  if (/cannot_purchase_own_theater/i.test(error)) return "不能購買自己釋出的夜間檔案。";
+  if (/cannot_purchase_own_theater/i.test(error)) return "不能購買自己發布的夜間檔案。";
   if (/already_purchased|duplicate key/i.test(error)) return "已經收入暗櫃。";
   if (/insufficient_shadow_credits/i.test(error)) return "暗影信用點不足。";
   return error;

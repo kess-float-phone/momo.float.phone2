@@ -393,7 +393,7 @@ export async function PUT(request: Request) {
     }
     const theater = normalizeTheater(result.data[0]);
     if (!theater) {
-      return NextResponse.json({ ok: false, error: "沒有找到可修改的已釋出檔案。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "沒有找到可修改的已發布檔案。" }, { status: 404 });
     }
     return NextResponse.json({ ok: true, theater });
   } catch (err) {
@@ -432,7 +432,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     }
     if (!Array.isArray(result.data) || result.data.length === 0) {
-      return NextResponse.json({ ok: false, error: "沒有找到可刪除的已釋出檔案。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "沒有找到可刪除的已發布檔案。" }, { status: 404 });
     }
     return NextResponse.json({ ok: true, id });
   } catch (err) {

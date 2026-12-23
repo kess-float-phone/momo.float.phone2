@@ -350,7 +350,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
   {
     id: "resource_hub",
     label: "資源集市",
-    description: "攤主鑰匙（自己釋出資源的所有權憑證）、暱稱頭像與集市設定",
+    description: "攤主鑰匙（自己發布資源的所有權憑證）、暱稱頭像與集市設定",
     variant: "teal",
     sources: [
       {

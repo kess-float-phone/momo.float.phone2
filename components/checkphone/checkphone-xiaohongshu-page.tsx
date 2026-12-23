@@ -29,7 +29,7 @@ type XiaohongshuTabId = "home" | "video" | "publish" | "messages" | "profile";
 const XHS_TABS: Array<{ id: XiaohongshuTabId; label: string; icon?: typeof House }> = [
   { id: "home", label: "首頁" },
   { id: "video", label: "影片" },
-  { id: "publish", label: "釋出" }, // 特殊處理
+  { id: "publish", label: "發布" }, // 特殊處理
   { id: "messages", label: "訊息" },
   { id: "profile", label: "我" },
 ];
@@ -118,7 +118,7 @@ function makeXiaohongshuNoteTimeLabel(note: CheckPhoneXiaohongshuNote): string {
     engagementScore >= 80 ? pickAge(180, 1440) :
     pickAge(20, 480);
 
-  return `釋出於 ${formatXiaohongshuRelativeTime(ageMinutes)}`;
+  return `發布於 ${formatXiaohongshuRelativeTime(ageMinutes)}`;
 }
 
 function makeXiaohongshuNumericId(seed: string): string {
@@ -801,7 +801,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
               <div className="cp-xhs-video-author-avatar">{note.authorName.slice(0, 1)}</div>
               <strong>{note.authorName}</strong>
               <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button">關注</button>
-              <time>{makeXiaohongshuNoteTimeLabel(note).replace(/^釋出於\s*/, "")}</time>
+              <time>{makeXiaohongshuNoteTimeLabel(note).replace(/^發布於\s*/, "")}</time>
             </div>
             <h3><CheckPhoneBilingualText text={note.title} tone="light" /></h3>
             <div className="cp-xhs-video-caption-wrap">

@@ -50,7 +50,7 @@ export async function fetchInstalledGameHallTemplates(): Promise<GameTemplate[]>
 
 export async function publishGameTemplate(input: GameTemplate): Promise<GameTemplate> {
   const data = await fetchJson<GameHallMutationResponse>("/api/game-hall/games", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
-  if (!data.game) throw new Error(data.error || "遊戲釋出失敗");
+  if (!data.game) throw new Error(data.error || "遊戲發布失敗");
   return data.game;
 }
 export async function updateGameTemplate(input: GameTemplate): Promise<GameTemplate> {
@@ -76,7 +76,7 @@ export async function fetchGameComments(gameId: string): Promise<GameComment[]> 
 }
 export async function postGameComment(input: { gameId: string; parentId?: string; authorId: string; authorName: string; authorAvatar: string; content: string }): Promise<{ comment: GameComment; commentCount: number }> {
   const data = await fetchJson<GameHallCommentsResponse>("/api/game-hall/comments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
-  if (!data.comment) throw new Error(data.error || "評論釋出失敗");
+  if (!data.comment) throw new Error(data.error || "評論發布失敗");
   return { comment: data.comment, commentCount: Number(data.commentCount ?? 0) };
 }
 export async function deleteGameComment(input: { commentId: string }): Promise<{ gameId: string; deletedIds: string[]; commentCount: number }> {

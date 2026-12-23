@@ -455,7 +455,7 @@ export async function PUT(request: Request) {
     if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     if (!Array.isArray(result.data) || result.data.length === 0) {
       // 已被自己下架、或根本不是自己的——讓客戶端清掉本地的釋出標記，改走重新發布
-      return NextResponse.json({ ok: false, error: "沒有找到可更新的釋出內容，它可能已經下架了。", gone: true }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "沒有找到可更新的發布內容，它可能已經下架了。", gone: true }, { status: 404 });
     }
     return NextResponse.json({ ok: true, entry: normalizeEntry(type, result.data[0], { withPayload: true }) });
   } catch (err) {
@@ -494,7 +494,7 @@ export async function PATCH(request: Request) {
       if (!owner.ok) return NextResponse.json({ ok: false, error: owner.error }, { status: owner.status });
       const row = owner.data[0] as Record<string, unknown> | undefined;
       if (!row || cleanText(row.author_id, 160) !== userId) {
-        return NextResponse.json({ ok: false, error: "只能給自己釋出的內容補封面。" }, { status: 403 });
+        return NextResponse.json({ ok: false, error: "只能給自己發布的內容補封面。" }, { status: 403 });
       }
       const cover = await resolveCoverForWrite("material", id, record.cover);
       const patch: Record<string, unknown> = { cover };

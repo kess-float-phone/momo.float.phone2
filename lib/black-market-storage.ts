@@ -836,7 +836,7 @@ export function copyOwnBlackMarketTheater(template: BlackMarketTheaterTemplate):
   const state = loadBlackMarketState();
   if (!normalized) return { ok: false, state, error: "夜間檔案無效。" };
   if (normalized.authorId !== state.wallet.userId && normalized.authorId !== "local_user") {
-    return { ok: false, state, error: "只能直接啟封自己釋出的夜間檔案。" };
+    return { ok: false, state, error: "只能直接啟封自己發布的夜間檔案。" };
   }
 
   return copyBlackMarketTheaterToVault(normalized);
