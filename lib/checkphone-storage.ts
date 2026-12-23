@@ -111,25 +111,50 @@ function saveProjectionEventsByKey(key: string, entries: CheckPhoneProjectionEnt
   kvSet(key, JSON.stringify(compacted));
 }
 
-function recordCheckPhoneSnapshotEvent(snapshot: CheckPhoneSnapshot): void {
-  const characterId = cleanEventText(snapshot.characterId, 160);
-  if (!characterId) return;
-  const spec = CHECKPHONE_APP_SPECS[snapshot.appId];
-  if (!spec) return;
+/** 同一個 App 在這段時間內重複打開或重新整理，只算一次偷看。 */
+export const CHECKPHONE_PEEK_MERGE_MS = 30 * 60 * 1000;
 
-  const timestamp = snapshot.updatedAt || snapshot.generatedAt || new Date().toISOString();
-  const formattedTime = formatPromptTimestamp(timestamp);
-  const label = cleanEventText(spec.shortLabel || spec.label, 40) || snapshot.appId;
-  const entry: CheckPhoneProjectionEntry = {
-    id: `checkphone_${snapshot.appId}_${Date.parse(timestamp) || Date.now()}`,
-    appId: snapshot.appId,
-    timestamp,
-    content: `${formattedTime ? `[查手機 ${formattedTime}]` : "[查手機]"} {{user}}偷窺了{{char}}的手機的${label}APP。`,
-  };
+/**
+ * 記一筆「{{user}}偷看了某 App」：只在使用者真的打開那個 App 頁面時記，
+ * 一次批次生成好幾個 App、還沒點開的不算。時間用打開的時間，不是內容生成的時間。
+ */
+export function recordCheckPhonePeek(characterIdRaw: string, appId: CheckPhoneAppId, at: Date = new Date()): boolean {
+  const characterId = cleanEventText(characterIdRaw, 160);
+  if (!characterId) return false;
+  const spec = CHECKPHONE_APP_SPECS[appId];
+  if (!spec) return false;
 
   const key = projectionStorageKey(characterId);
   const current = loadProjectionEventsByKey(key);
+  const lastSameApp = current.filter(item => item.appId === appId).pop();
+  if (lastSameApp && Math.abs(at.getTime() - (Date.parse(lastSameApp.timestamp) || 0)) < CHECKPHONE_PEEK_MERGE_MS) return false;
+
+  const timestamp = at.toISOString();
+  const formattedTime = formatPromptTimestamp(timestamp);
+  const label = cleanEventText(spec.shortLabel || spec.label, 40) || appId;
+  const entry: CheckPhoneProjectionEntry = {
+    id: `checkphone_${appId}_${at.getTime()}`,
+    appId,
+    timestamp,
+    content: `${formattedTime ? `[查手機 ${formattedTime}]` : "[查手機]"} {{user}}偷窺了{{char}}的手機的${label}APP。`,
+  };
   saveProjectionEventsByKey(key, [entry, ...current.filter(item => item.id !== entry.id)]);
+  return true;
+}
+
+// 使用者目前打開的查手機 App 頁面；只有正在看的那一頁生成或更新內容，才算偷看。
+let viewingApp: { characterId: string; appId: CheckPhoneAppId } | null = null;
+
+/** 查手機畫面打開／關閉某個 App 頁面時呼叫。打開時已經有內容就記一次偷看。 */
+export async function setCheckPhoneViewingApp(characterId: string | null, appId: CheckPhoneAppId | null): Promise<void> {
+  if (!characterId || !appId) {
+    viewingApp = null;
+    return;
+  }
+  const next = { characterId, appId };
+  viewingApp = next;
+  const snapshot = await loadPhoneSnapshot(characterId, appId);
+  if (snapshot && viewingApp === next) recordCheckPhonePeek(characterId, appId);
 }
 
 export async function hydrateCheckPhoneStorage(): Promise<void> {
@@ -225,7 +250,9 @@ export async function savePhoneSnapshot<AppPayload = unknown>(snapshot: CheckPho
   } catch (error) {
     console.warn("[CheckPhoneStorage] save snapshot error:", error);
   }
-  recordCheckPhoneSnapshotEvent(snapshot as CheckPhoneSnapshot);
+  if (viewingApp && viewingApp.characterId === snapshot.characterId && viewingApp.appId === snapshot.appId) {
+    recordCheckPhonePeek(snapshot.characterId, snapshot.appId);
+  }
 }
 
 export async function clearPhoneSnapshot(characterId: string, appId: CheckPhoneAppId): Promise<void> {

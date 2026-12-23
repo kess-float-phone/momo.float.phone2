@@ -80,7 +80,7 @@ import { loadCheckPhoneSettings } from "./checkphone-settings";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { loadPhoneSnapshot } from "./checkphone-storage";
 import { splitCheckPhoneBatchOutput } from "./checkphone-batch-split";
-import { applyTaggedFieldKeyAliases, upgradeLegacyCheckPhoneGuard } from "./checkphone-text-compat";
+import { applyTaggedFieldKeyAliases, buildCheckPhoneChatUserLine, checkPhoneHeadingPattern, isCheckPhoneFieldKey, upgradeLegacyCheckPhoneAssetsExample, upgradeLegacyCheckPhoneGuard } from "./checkphone-text-compat";
 import { buildCharacterTimeContext } from "./character-time";
 import { formatCharMoney, loadCharWallet } from "./char-wallet";
 import { loadXiaohongshuState } from "./xiaohongshu-storage";
@@ -1313,6 +1313,9 @@ function upgradeLegacyCheckPhoneText(messages: LLMMessage[]): LLMMessage[] {
     if (message.role === "system" && typeof message.content === "string" && message.content.includes("Do not invent or fabricate")) {
       message.content = upgradeLegacyCheckPhoneGuard(message.content);
     }
+    if (message.role === "system" && typeof message.content === "string") {
+      message.content = upgradeLegacyCheckPhoneAssetsExample(message.content);
+    }
   }
   return messages;
 }
@@ -1409,12 +1412,14 @@ async function buildCheckPhoneAppMessages(
       ].join("\n"),
     });
   }
+  // 聊天補充塊要知道使用者叫什麼，才不會另寫一個跟使用者的「補充會話」或冒用他的名字（合併時這種會被擋掉，白生成）。
+  const chatUserLine = buildCheckPhoneChatUserLine(userIdentity?.name);
   if (batchAppIds.length > 1 && batchAppIds.includes("chat")) {
     // 多應用批次：不能叫模型「只輸出聊天塊」，否則和上面的分段邊界互相矛盾。
     messages.push({
       role: "system",
       content:
-        "背景資料生成任務：不要以角色身份回覆使用者，不要對使用者說話，不要使用 (breath) 等語音標記。chat 那一段只用 #補充會話 / #補充群聊 / #補充動態 / #補充聯絡人 塊格式；其他應用照各自契約，每段都要用邊界包好。",
+        "背景資料生成任務：不要以角色身份回覆使用者，不要對使用者說話，不要使用 (breath) 等語音標記。chat 那一段只用 #補充會話 / #補充群聊 / #補充動態 / #補充聯絡人 塊格式；其他應用照各自契約，每段都要用邊界包好。" + chatUserLine,
     });
   } else if (batchAppIds.includes("chat")) {
     // 背景資料生成任務的收尾提醒：預設裡的格式指示在提示詞最前面，模型常被後面的人設與對話紀錄拉回聊天模式、
@@ -1423,7 +1428,7 @@ async function buildCheckPhoneAppMessages(
     messages.push({
       role: "system",
       content:
-        "背景資料生成任務：只輸出 #補充會話 / #補充群聊 / #補充動態 / #補充聯絡人 塊格式。不要以角色身份回覆使用者，不要對使用者說話，不要使用 (breath) 等語音標記。每個 [私聊] 區塊只寫該聯絡人本人和手機主人的對話，不要把第三個人的話寫進別人的私聊裡；第三個人要說話時，另開一個屬於他的 [私聊] 區塊。句尾不要加 [名字] 這類標籤。",
+        "背景資料生成任務：只輸出 #補充會話 / #補充群聊 / #補充動態 / #補充聯絡人 塊格式。不要以角色身份回覆使用者，不要對使用者說話，不要使用 (breath) 等語音標記。每個 [私聊] 區塊只寫該聯絡人本人和手機主人的對話，不要把第三個人的話寫進別人的私聊裡；第三個人要說話時，另開一個屬於他的 [私聊] 區塊。句尾不要加 [名字] 這類標籤。" + chatUserLine,
     });
   }
   return messages;
@@ -1698,7 +1703,7 @@ function parseTakeoutTaggedFields(block: string): Record<string, string> {
   for (const rawLine of lines) {
     const line = rawLine.trimEnd();
     const match = line.match(/^\[([^\]]+)\]\s*(.*)$/);
-    if (match) {
+    if (match && isCheckPhoneFieldKey(match[1] || "")) {
       flush();
       currentKey = normalizeTaggedFieldKey(match[1] || "");
       buffer = [match[2] ?? ""];
@@ -1728,7 +1733,7 @@ function extractTopLevelTaggedBlocks(source: string, label: string): Array<{ ord
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const normalizedSource = normalizeSimplifiedText(source);
   const matches = [...normalizedSource.matchAll(new RegExp(`^#\\s*${escaped}(\\d+)\\s*$`, "gm"))];
-  const allHeadings = [...normalizedSource.matchAll(/^#\s*\S.*$/gm)];
+  const allHeadings = [...normalizedSource.matchAll(checkPhoneHeadingPattern("gm"))];
   return matches.map((current, index) => {
     const start = (current.index ?? 0) + current[0].length;
     const next = allHeadings.find((match) => (match.index ?? 0) > (current.index ?? 0));
@@ -3777,7 +3782,7 @@ function parseDouyinTaggedFields(block: string): Record<string, string> {
   for (const rawLine of lines) {
     const line = rawLine.trimEnd();
     const match = line.match(/^\[([^\]]+)\]\s*(.*)$/);
-    if (match) {
+    if (match && isCheckPhoneFieldKey(match[1] || "")) {
       flush();
       currentKey = normalizeTaggedFieldKey(match[1] || "");
       buffer = [match[2] ?? ""];
@@ -4899,7 +4904,7 @@ function extractBrowserSection(source: string, heading: string): string {
   const match = source.match(new RegExp(`^#\\s*${escaped}\\s*$`, "m"));
   if (!match || match.index === undefined) return "";
   const start = match.index + match[0].length;
-  const next = source.slice(start).match(/^#(?!#)\s*\S.*$/m);
+  const next = source.slice(start).match(checkPhoneHeadingPattern("m", true));
   const end = next?.index === undefined ? source.length : start + next.index;
   return source.slice(start, end).trim();
 }
@@ -6772,7 +6777,7 @@ function parseShoppingProductFields(
 function extractShoppingTopLevelBlocks(source: string, label: string): Array<{ order: string; fields: Record<string, string> }> {
   source = normalizeSimplifiedText(source);
   const matches = [...source.matchAll(new RegExp(`^#\\s*${label}(\\d+)\\s*$`, "gm"))];
-  const allHeadings = [...source.matchAll(/^#\s*\S.*$/gm)];
+  const allHeadings = [...source.matchAll(checkPhoneHeadingPattern("gm"))];
   return matches.map((current, index) => {
     const start = (current.index ?? 0) + current[0].length;
     const next = allHeadings.find((match) => (match.index ?? 0) > (current.index ?? 0));
@@ -7032,7 +7037,7 @@ function deriveMusicTone(index: number): CheckPhoneMusicPayload["recentTracks"][
 function extractMusicBlocks(source: string, label: string): Array<{ order: string; fields: Record<string, string> }> {
   source = normalizeSimplifiedText(source);
   const matches = [...source.matchAll(new RegExp(`^#\\s*${label}(\\d+)\\s*$`, "gm"))];
-  const allHeadings = [...source.matchAll(/^#\s*\S.*$/gm)];
+  const allHeadings = [...source.matchAll(checkPhoneHeadingPattern("gm"))];
   return matches.map((current, index) => {
     const start = (current.index ?? 0) + current[0].length;
     const next = allHeadings.find((match) => (match.index ?? 0) > (current.index ?? 0));
@@ -7067,7 +7072,7 @@ function parseMusicBlockPayload(text: string): PhoneBlockParseResult {
   const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const firstSection = source.search(/^#\s*\S.*$/m);
+  const firstSection = source.search(checkPhoneHeadingPattern());
   const profileFields = parseTakeoutTaggedFields(firstSection >= 0 ? source.slice(0, firstSection).trim() : source);
   const recentTracks = extractMusicBlocks(source, "最近播放").map((entry, index) =>
     parseMusicTrackFields(entry.fields, `recent_track_${entry.order}`, false, index),
@@ -7919,7 +7924,7 @@ function parseXiaohongshuBlockPayload(text: string): PhoneBlockParseResult {
   const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const firstSection = source.search(/^#\s*\S.*$/m);
+  const firstSection = source.search(checkPhoneHeadingPattern());
   const profileFields = parseTakeoutTaggedFields(firstSection >= 0 ? source.slice(0, firstSection).trim() : source);
   const homeNotes = extractTopLevelTaggedBlocks(source, "首頁筆記").map((entry, index) =>
     parseXiaohongshuNoteFields(entry.fields, `home_note_${entry.order}`, index),
@@ -8263,7 +8268,7 @@ function parseWeiboBlockPayload(text: string): PhoneBlockParseResult {
   const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const firstSection = source.search(/^#\s*\S.*$/m);
+  const firstSection = source.search(checkPhoneHeadingPattern());
   const profileFields = parseTakeoutTaggedFields(firstSection >= 0 ? source.slice(0, firstSection).trim() : source);
   const homePosts = extractTopLevelTaggedBlocks(source, "首頁微博").map((entry, index) =>
     parseWeiboPostFields(entry.fields, `home_post_${entry.order}`, index),
@@ -8545,7 +8550,7 @@ function parseReadingBlockPayload(text: string): PhoneBlockParseResult {
   const source = normalizeCheckPhoneSource(text);
   if (!source) return { parsed: null, sanitizedCandidate: "", parseMode: "failed", parseError: "LLM 返回為空" };
 
-  const firstSection = source.search(/^#\s*\S.*$/m);
+  const firstSection = source.search(checkPhoneHeadingPattern());
   const profileFields = parseTakeoutTaggedFields(firstSection >= 0 ? source.slice(0, firstSection).trim() : source);
   const currentBooks = extractTopLevelTaggedBlocks(source, "在讀").map((entry, index) =>
     parseReadingBookFields(entry.fields, `current_book_${entry.order}`, index),

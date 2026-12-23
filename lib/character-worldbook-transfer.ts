@@ -105,11 +105,17 @@ export function readCardWorldBooks(cardJson: string | null): CardWorldBook[] {
     return out;
 }
 
-/** 比對內容用的指紋：只看會影響注入的欄位，不看 uid。 */
+/** 實際生效的觸發機率：沒開機率或填 100 以上都算一定觸發，免得同一本書因預設值寫法不同被當成不一樣。 */
+function effectiveProbability(e: WorldBookEntry): number {
+    return e.useProbability && typeof e.probability === "number" && e.probability < 100 ? Math.max(0, e.probability) : 100;
+}
+
+/** 比對內容用的指紋：只看會影響注入的欄位（含機率、插入角色、比對方式），不看 uid。 */
 function entriesSignature(entries: WorldBookEntry[]): string {
     return JSON.stringify((entries || []).map(e => [
         e.key, e.content, e.comment, !!e.use_regex, !!e.disable, !!e.constant, e.position, e.depth ?? null,
         e.insertion_order, e.keySecondary ?? "", e.keyLogic ?? 0, e.scanDepth ?? 0, e.scenes ?? null,
+        effectiveProbability(e), e.role ?? 0, !!e.keySecondaryRegex, !!e.caseSensitive, !!e.matchWholeWords,
     ]));
 }
 

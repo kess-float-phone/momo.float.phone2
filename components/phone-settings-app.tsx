@@ -417,17 +417,20 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 <ChevronRight size={18} className="settings-account-chevron" />
                             </button>
                         )}
-                        <CardGrid
-                            label="模型與 API"
-                            labelClassName="settings-menu-section-title"
-                            items={SETTINGS_MENU.filter(item => ["api", "voice"].includes(item.id)).map(makeCardItem)}
-                        />
-                        <div className="settings-image-generation-section">
-                            <div className="mt-[10px]">
-                                <FeaturedCard item={imageGenerationFeaturedItem} />
-                            </div>
-                            <div className="mt-[10px]">
-                                <FeaturedCard item={bindingFeaturedItem} />
+                        {/* 同一段「模型與 API」：卡片間距跟其他段落一樣是 10px，不再被段落間距拉開 */}
+                        <div>
+                            <CardGrid
+                                label="模型與 API"
+                                labelClassName="settings-menu-section-title"
+                                items={SETTINGS_MENU.filter(item => ["api", "voice"].includes(item.id)).map(makeCardItem)}
+                            />
+                            <div className="settings-image-generation-section">
+                                <div className="mt-[10px]">
+                                    <FeaturedCard item={imageGenerationFeaturedItem} />
+                                </div>
+                                <div className="mt-[10px]">
+                                    <FeaturedCard item={bindingFeaturedItem} />
+                                </div>
                             </div>
                         </div>
                         <div className="settings-data-rules-section">
