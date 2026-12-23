@@ -94,7 +94,7 @@ import { buildToneSamplesBlock } from "./real-world/tone-samples";
 import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext, dateOnlyTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
-import { buildOfflineBridgeMessages, offlineNoMeeting, OFFLINE_NOVEL_MARKER, pickOfflineFocusHint } from "./chat-offline-bridge";
+import { buildOfflineBridgeMessages, offlineNoMeeting, OFFLINE_NOVEL_MARKER, pickOfflineFocusHint, resolveSessionOfflineStyle } from "./chat-offline-bridge";
 import { buildRhythmHint } from "./chat-rhythm";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
@@ -2130,6 +2130,7 @@ export async function buildChatPromptMessages(
         statusRegionFullExample: resolveStatusRegionFullExample(statusRegionCfg),
         offlineBilingualInstruction,
         offlineSummaryTag: preset?.story_summary_tag?.trim() || "summary",
+        offlineStyle: isOfflineMode ? resolveSessionOfflineStyle(session) : undefined,
         nativeToolHistory: usesNativeActions,
     });
     const avatarChangeIntent = !session.isGroup

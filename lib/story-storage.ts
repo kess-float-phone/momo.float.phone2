@@ -123,11 +123,21 @@ export type StorySchemeRepository = {
   quickInputSchemes: StoryQuickInputScheme[];
 };
 
+// 小說筆法兩種寫法（和聊天線下同一套）：篇幅照劇情 App 自己的字數設定，這裡只管寫法
+const STORY_NOVEL_BASE = "細膩優美、像小說：光影、聲音、溫度、場景裡的物件和角色的動作、神情、對白交織著寫；先寫清楚誰做了什麼、現場因此有什麼改變，再挑一兩個最打動人的瞬間放慢，給光線、力道、溫度或聲音一個特寫。";
+export const STORY_NOVEL_PROSE_STYLE_SCHEMES: StoryProseStyleScheme[] = [
+  { id: "style-novel-inner", name: "小說・內心", prompt: `${STORY_NOVEL_BASE}貼近角色寫，把他當下的念頭、感受和心裡的拉扯寫出來（可以用 *心聲*），跟動作、場景交錯，不要整段停在獨白裡。` },
+  { id: "style-novel-action", name: "小說・動作", prompt: `${STORY_NOVEL_BASE}像鏡頭一樣只拍外在：動作、表情、語氣、停頓和手邊的東西；不寫角色心裡在想什麼、感覺如何，不用 *心聲*，也不用「他覺得」「他心想」這類句子，情緒全讓人從細節裡看出來。` },
+];
+/** 舊使用者的倉庫補上小說筆法兩個方案（只補一次、只補缺的；刪掉後不會再自動加回，不改目前啟用的方案） */
+const STORY_NOVEL_SCHEMES_ADDED_KEY = "ai_phone_story_novel_schemes_added_v1";
+
 /** 文風方案內建預設（首次使用/倉庫為空時注入公用倉庫）。 */
 export const STORY_DEFAULT_PROSE_STYLE_SCHEMES: StoryProseStyleScheme[] = [
   { id: "style-natural", name: "自然文風", prompt: "自然、連貫地推進場景，動作與對白比例均衡，不替使用者決定心理和行動。" },
   { id: "style-delicate", name: "細膩慢熱", prompt: "節奏舒緩，重視細小動作、感官變化和情緒遞進，避免突然跳轉關係。" },
   { id: "style-cinema", name: "電影感敘事", prompt: "使用清晰鏡頭感與場面排程推進劇情，語言剋制，畫面明確。" },
+  ...STORY_NOVEL_PROSE_STYLE_SCHEMES,
 ];
 
 /** 快捷輸入面板內建預設方案。 */
@@ -219,6 +229,12 @@ export function loadStorySchemeRepository(): StorySchemeRepository {
     ? item.quickInputSchemes.map(sanitizeQuickInputScheme).filter((s): s is StoryQuickInputScheme => s !== null)
     : [];
 
+  if (proseStyleSchemes.length && kvGet(STORY_NOVEL_SCHEMES_ADDED_KEY) !== "1") {
+    const missing = STORY_NOVEL_PROSE_STYLE_SCHEMES.filter((scheme) => !proseStyleSchemes.some((item) => item.id === scheme.id));
+    proseStyleSchemes.push(...missing.map((item) => ({ ...item })));
+    kvSet(STORY_NOVEL_SCHEMES_ADDED_KEY, "1");
+    if (missing.length) kvSet(STORY_SCHEME_REPO_KEY, JSON.stringify({ ...item, proseStyleSchemes }));
+  }
   return {
     proseStyleSchemes: proseStyleSchemes.length ? proseStyleSchemes : fallback.proseStyleSchemes,
     statusSchemes: statusSchemes.length ? statusSchemes : fallback.statusSchemes,
