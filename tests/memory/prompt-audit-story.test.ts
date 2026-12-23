@@ -105,9 +105,9 @@ test("劇情：稱呼只講一次（在最後的寫法提醒），不和設定�
     assert.ok(text.includes("正文長度以 800—1500 字為目標"));
 });
 
-test("劇情：「小說・動作」文風不再同時叫它用 *心聲*", async () => {
+test("劇情：「小說・動作」只是內心寫得少，*心聲* 照列；文風寫明不用 *心聲* 才不列", async () => {
     const action = all(await story({ settings: { ...NOVEL_INNER, activeProseStyleSchemeId: "style-novel-action" } }));
-    assert.ok(action.includes("不用 *心聲*") && !action.includes("*心聲*：包裹角色"));
+    assert.ok(action.includes("側重看得見的") && action.includes("*心聲*：包裹角色") && !action.includes("不用 *心聲*"));
     const inner = all(await story({ settings: NOVEL_INNER }));
     assert.ok(inner.includes("*心聲*：包裹角色"));
     assert.ok(!storyVoiceFormatPrompt(false).includes("*心聲*"));

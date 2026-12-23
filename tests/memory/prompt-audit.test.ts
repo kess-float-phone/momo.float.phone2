@@ -164,7 +164,7 @@ for (const style of ["inner", "action"] as const) {
         assert.equal(count(text, XIA_PERSONA), 1);
         assert.equal(count(text, CONST_WORLD), 1);
         assert.ok(s.includes("<chat_offline_format>") && /整段用第三人稱敘事/.test(s));
-        assert.ok(style === "inner" ? s.includes("**寫出內心**") : s.includes("**只寫看得見的**"), "寫法照會話設定");
+        assert.ok(style === "inner" ? s.includes("**側重內心**") : s.includes("**側重看得見的**"), "寫法照會話設定");
         assert.ok(!s.includes("<chat_output_format>") && !s.includes("### 此刻\n") && !s.includes("【回話前的提醒】"), "線上的格式、此刻、提醒不進線下");
         assert.equal(count(s, "當前系統時間："), 1, "時間一次");
         assert.equal(count(s, "那邊現在是："), 0, "同一個時區不再寫第二次");

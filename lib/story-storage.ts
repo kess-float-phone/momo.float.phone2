@@ -124,11 +124,22 @@ export type StorySchemeRepository = {
 };
 
 // 小說筆法兩種寫法（和聊天線下同一套）：篇幅照劇情 App 自己的字數設定，這裡只管寫法
+// 內心／動作只是描寫的側重，不是禁令（Amber 2026-12）
+const STORY_INNER_EMPHASIS = "側重內心：貼近角色寫，把他當下的念頭、感受和心裡的拉扯寫出來（可以用 *心聲*），跟動作、場景交錯，不要整段停在獨白裡；動作和神情照常寫，只是比重少一些。";
+const STORY_ACTION_EMPHASIS = "側重看得見的：以動作、表情、語氣、停頓和手邊的東西為主，情緒多半從細節裡透出來；內心照常可以寫（可以用 *心聲*），只是比重少一些、點到為止，不大段剖白。";
 const STORY_NOVEL_BASE = "細膩優美、像小說：光影、聲音、溫度、場景裡的物件和角色的動作、神情、對白交織著寫；先寫清楚誰做了什麼、現場因此有什麼改變，再挑一兩個最打動人的瞬間放慢，給光線、力道、溫度或聲音一個特寫。";
 export const STORY_NOVEL_PROSE_STYLE_SCHEMES: StoryProseStyleScheme[] = [
-  { id: "style-novel-inner", name: "小說・內心", prompt: `${STORY_NOVEL_BASE}貼近角色寫，把他當下的念頭、感受和心裡的拉扯寫出來（可以用 *心聲*），跟動作、場景交錯，不要整段停在獨白裡。` },
-  { id: "style-novel-action", name: "小說・動作", prompt: `${STORY_NOVEL_BASE}像鏡頭一樣只拍外在：動作、表情、語氣、停頓和手邊的東西；不寫角色心裡在想什麼、感覺如何，不用 *心聲*，也不用「他覺得」「他心想」這類句子，情緒全讓人從細節裡看出來。` },
+  { id: "style-novel-inner", name: "小說・內心", prompt: `${STORY_NOVEL_BASE}${STORY_INNER_EMPHASIS}` },
+  { id: "style-novel-action", name: "小說・動作", prompt: `${STORY_NOVEL_BASE}${STORY_ACTION_EMPHASIS}` },
 ];
+
+// 舊版出廠的兩句（存在使用者倉庫與劇情設定的副本裡）：讀的時候逐字換成新版，改過的不動
+const LEGACY_STORY_INNER = "貼近角色寫，把他當下的念頭、感受和心裡的拉扯寫出來（可以用 *心聲*），跟動作、場景交錯，不要整段停在獨白裡。";
+const LEGACY_STORY_ACTION = "像鏡頭一樣只拍外在：動作、表情、語氣、停頓和手邊的東西；不寫角色心裡在想什麼、感覺如何，不用 *心聲*，也不用「他覺得」「他心想」這類句子，情緒全讓人從細節裡看出來。";
+/** 文風方案的提示詞：舊出廠「只拍外在、不寫內心」換成新版「側重」寫法（內心與動作只是比重不同） */
+export function upgradeStoryProsePrompt(prompt: string): string {
+  return prompt.split(LEGACY_STORY_ACTION).join(STORY_ACTION_EMPHASIS).split(LEGACY_STORY_INNER).join(STORY_INNER_EMPHASIS);
+}
 /** 舊使用者的倉庫補上小說筆法兩個方案（只補一次、只補缺的；刪掉後不會再自動加回，不改目前啟用的方案） */
 const STORY_NOVEL_SCHEMES_ADDED_KEY = "ai_phone_story_novel_schemes_added_v1";
 

@@ -33,7 +33,7 @@ export const OFFLINE_NOVEL_RULES = [
   `- ${OFFLINE_NOVEL_MARKER}：光影、聲音、溫度、場景裡的物件，和{{char}}的動作、神情、對白交織著寫。先寫清楚他做了什麼、往哪裡移動、現場因此有什麼改變，再挑一兩個最打動人的瞬間放慢，給光線、力道、溫度或聲音一個特寫。`,
   "- **節奏**：動作用短句推，情緒落下時句子放長、停一拍；對白另起一段，前後用動作或環境隔開，不要整段只有對白或只有描寫。前文放下的杯子、沒關的窗、淋濕的外套會留在原處，直到有人動它。",
 ];
-/** 線下寫法：內心（預設，貼近角色、寫出念頭與感受）或動作（只寫外在，不揭露內心）。存在會話的 offlineStyle。 */
+/** 線下寫法：只是描寫的側重——內心（預設，側重念頭與感受）或動作（側重動作、神情、場景，內心寫得少）；都不是禁令。存在會話的 offlineStyle。 */
 export type OfflineStyle = "inner" | "action";
 export const DEFAULT_OFFLINE_STYLE: OfflineStyle = "inner";
 export const OFFLINE_STYLE_LABELS: Record<OfflineStyle, string> = { inner: "內心", action: "動作" };
@@ -41,8 +41,8 @@ export function normalizeOfflineStyle(value: unknown): OfflineStyle {
   return value === "action" ? "action" : DEFAULT_OFFLINE_STYLE;
 }
 export const OFFLINE_STYLE_RULES: Record<OfflineStyle, string> = {
-  inner: "- **寫出內心**：貼近{{char}}寫，把他當下的念頭、感受和心裡的拉扯寫出來，跟動作、場景交錯著走，不要整段停在獨白裡。",
-  action: "- **只寫看得見的**：像鏡頭一樣只拍外在——{{char}}的動作、表情、語氣、停頓和手邊的東西。不寫他心裡在想什麼、感覺如何，不用「他覺得」「他心想」「他知道」這類句子，情緒全讓人從細節裡看出來。",
+  inner: "- **側重內心**：貼近{{char}}寫，把他當下的念頭、感受和心裡的拉扯寫出來，跟動作、場景交錯著走，不要整段停在獨白裡；動作和神情照常寫，只是比重少一些。",
+  action: "- **側重看得見的**：以{{char}}的動作、表情、語氣、停頓和手邊的東西為主，情緒多半從細節裡透出來；內心照常可以寫，只是比重少一些、點到為止，不大段剖白。",
 };
 
 // ── 群聊線下：同一套小說筆法，主詞換成場上的角色們；寫法存在群聊會話上 ──
@@ -53,8 +53,8 @@ export const GROUP_OFFLINE_CONTENT_RULE_NOVEL =
 export const GROUP_OFFLINE_NOVEL_RULE =
   `- ${OFFLINE_NOVEL_MARKER}：光影、聲音、溫度、場景裡的物件，和角色們的動作、神情、對白交織著寫。先寫清楚誰做了什麼、往哪裡移動、現場因此有什麼改變，再挑一兩個最打動人的瞬間放慢，給光線、力道、溫度或聲音一個特寫。`;
 export const GROUP_OFFLINE_STYLE_RULES: Record<OfflineStyle, string> = {
-  inner: "- **寫出內心**：貼近鏡頭跟著的主要角色寫，把他們當下的念頭、感受和心裡的拉扯寫出來，跟動作、場景交錯著走；每個人只想得到自己知道的事。",
-  action: "- **只寫看得見的**：像鏡頭一樣只拍外在——角色們的動作、表情、語氣、停頓和手邊的東西。不寫誰心裡在想什麼、感覺如何，不用「他覺得」「他心想」這類句子，情緒全讓人從細節裡看出來。",
+  inner: "- **側重內心**：貼近鏡頭跟著的主要角色寫，把他們當下的念頭、感受和心裡的拉扯寫出來，跟動作、場景交錯著走；每個人只想得到自己知道的事；動作和神情照常寫，只是比重少一些。",
+  action: "- **側重看得見的**：以角色們的動作、表情、語氣、停頓和手邊的東西為主，情緒多半從細節裡透出來；內心照常可以寫，只是比重少一些、點到為止；每個人只想得到自己知道的事。",
 };
 
 // ── 小說體的共同寫法：人稱、稱呼、分段與對白、配角、換詞、只寫發生過的 ──
@@ -68,12 +68,12 @@ export const GROUP_OFFLINE_PERSON_RULES = [
   "- **人稱**：整段用第三人稱敘事，每個角色用名字或他／她，不寫成「我」；角色卡或世界書寫成第一人稱的，只當說話口吻參考。",
   OFFLINE_PERSON_RULES[1],
 ];
-/** 分段、對白、配角、換詞、只寫發生過的；配角的心思只有「內心」寫法才寫 */
+/** 分段、對白、配角、換詞、只寫發生過的；配角的心思「內心」寫法多寫、「動作」寫法點到為止 */
 export function offlineProseRules(style: OfflineStyle = DEFAULT_OFFLINE_STYLE): string[] {
   const inner = normalizeOfflineStyle(style) === "inner";
   return [
     "- **分段與對白**：段落分明、標點正確；對白另起一段、用「」，每輪約 4–7 句，穿插在動作和場景之間。",
-    `- **配角**：場上{{user}}以外的配角可以說話、行動${inner ? "，也可以寫出他們的心思" : "，同樣只寫看得見的"}。`,
+    `- **配角**：場上{{user}}以外的配角可以說話、行動${inner ? "，也可以寫出他們的心思" : "，心思點到為止"}。`,
     "- **換著寫**：輕輕、微微、故意這類形容詞一輪最多用一次，句型和前幾輪錯開，多寫這個場景才有的細節。",
     "- **只寫發生過的**：{{user}}的言行只照{{user}}實際寫的，不替{{user}}編台詞、動作、處境或沒發生過的事。",
   ];
@@ -309,7 +309,7 @@ export type StoryTurnReminderInput = {
   userGender?: string | null;
   /** 劇情設定裡怎麼稱呼使用者，沒設是第二人稱 */
   perspective?: "second" | "third" | "username";
-  /** 文風允許寫內心（「小說・動作」不寫） */
+  /** 文風允許寫內心（文風自己寫明不用 *心聲* 時才是 false；「小說・動作」只是內心寫得少） */
   allowInner: boolean;
   /** 多人劇情 */
   multi?: boolean;

@@ -86,7 +86,10 @@ test("劇情 App：多兩個小說筆法文風方案，預設啟用的仍是第�
   const ids = STORY_DEFAULT_PROSE_STYLE_SCHEMES.map(s => s.id);
   assert.ok(ids.includes("style-novel-inner") && ids.includes("style-novel-action"));
   const action = STORY_NOVEL_PROSE_STYLE_SCHEMES.find(s => s.id === "style-novel-action")!;
-  assert.match(action.prompt, /不寫角色心裡在想什麼/);
+  // 內心／動作只是側重，不是禁令
+  assert.match(action.prompt, /側重看得見的/);
+  assert.match(action.prompt, /內心照常可以寫/);
+  assert.doesNotMatch(action.prompt, /不寫角色心裡在想什麼/);
 });
 
 test("劇情 App：舊倉庫補上兩個方案只補一次，刪掉後不再加回，使用者的方案不動", async () => {
@@ -99,4 +102,13 @@ test("劇情 App：舊倉庫補上兩個方案只補一次，刪掉後不再加�
   assert.ok(kvGet("ai_phone_story_scheme_repo_v1")?.includes("style-novel-inner"));
   saveStorySchemeRepository({ ...repo, proseStyleSchemes: repo.proseStyleSchemes.filter(s => s.id !== "style-novel-action") });
   assert.deepEqual(loadStorySchemeRepository().proseStyleSchemes.map(s => s.id), ["mine", "style-novel-inner"]);
+});
+
+test("劇情 App：舊出廠「只拍外在、不寫內心」讀的時候換成側重寫法，自己改過的不動", async () => {
+  const { upgradeStoryProsePrompt } = await import("../../lib/story-storage");
+  const old = "細膩優美。像鏡頭一樣只拍外在：動作、表情、語氣、停頓和手邊的東西；不寫角色心裡在想什麼、感覺如何，不用 *心聲*，也不用「他覺得」「他心想」這類句子，情緒全讓人從細節裡看出來。";
+  const up = upgradeStoryProsePrompt(old);
+  assert.match(up, /^細膩優美。側重看得見的/);
+  assert.doesNotMatch(up, /不用 \*心聲\*/);
+  assert.equal(upgradeStoryProsePrompt("我自己的文風：不寫內心"), "我自己的文風：不寫內心");
 });
