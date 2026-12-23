@@ -2462,7 +2462,7 @@
 }
 
 .cocreate-archive-actions button {
-  min-height: 42px;
+  min-height: 44px;
   border: 0.5px solid rgba(245, 240, 230, 0.14);
   background: transparent;
   color: rgba(245, 240, 230, 0.58);
@@ -3268,4 +3268,4 @@
 }
 
 /* 頂欄方鈕外觀 32px 不變，點按範圍擴到 44px */
-.cocreate-icon-button::after { content: ""; position: absolute; inset: -6px; }
+.cocreate-icon-button::after { content: ""; position: absolute; inset: -7px; }

@@ -53,13 +53,13 @@ export function FloatBallAppearance({ onNotice }: { onNotice: (message: string) 
                 <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 10 }}>
                     <button
                         type="button"
-                        className={`ui-btn ${style.color === null ? "ui-btn-primary" : "ui-btn-outline"} py-1 px-3 ts-12`}
+                        className={`ui-btn ${style.color === null ? "ui-btn-primary" : "ui-btn-outline"} py-1 px-3 ts-12 min-h-11`}
                         aria-pressed={style.color === null}
                         onClick={() => update({ color: null })}
                     >
                         跟主題
                     </button>
-                    <label className="ui-btn ui-btn-outline py-1 px-3 ts-12" style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+                    <label className="ui-btn ui-btn-outline py-1 px-3 ts-12 min-h-11" style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
                         自選顏色
                         <input
                             type="color"
@@ -71,11 +71,11 @@ export function FloatBallAppearance({ onNotice }: { onNotice: (message: string) 
                     </label>
                 </span>
                 <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 8 }}>
-                    <button type="button" className="ui-btn ui-btn-outline py-1 px-3 ts-12" onClick={() => fileRef.current?.click()}>
+                    <button type="button" className="ui-btn ui-btn-outline py-1 px-3 ts-12 min-h-11" onClick={() => fileRef.current?.click()}>
                         {style.image ? "換一張圖" : "放一張小圖"}
                     </button>
                     {style.image ? (
-                        <button type="button" className="ui-btn ui-btn-outline py-1 px-3 ts-12" onClick={() => update({ image: null })}>
+                        <button type="button" className="ui-btn ui-btn-outline py-1 px-3 ts-12 min-h-11" onClick={() => update({ image: null })}>
                             移除圖片
                         </button>
                     ) : null}
@@ -98,7 +98,7 @@ export function FloatBallAppearance({ onNotice }: { onNotice: (message: string) 
                             key={level}
                             type="button"
                             aria-pressed={style.opacity === level}
-                            className={`ui-btn ${style.opacity === level ? "ui-btn-primary" : "ui-btn-outline"} py-1 px-3 ts-12`}
+                            className={`ui-btn ${style.opacity === level ? "ui-btn-primary" : "ui-btn-outline"} py-1 px-3 ts-12 min-h-11`}
                             onClick={() => update({ opacity: level })}
                         >
                             {FLOAT_BALL_OPACITY_LABELS[level]}

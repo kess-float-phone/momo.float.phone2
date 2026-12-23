@@ -977,6 +977,7 @@ function HomeScreen({
         <button
           className="w-14 h-14 rounded-full flex items-center justify-center bg-white/10 backdrop-blur-md border border-white/20 text-white shadow-lg hover:bg-white/20 hover:scale-105 transition-all"
           onClick={onNewIssue}
+          aria-label="新的一期"
         >
           <Plus size={24} strokeWidth={1.5} />
         </button>

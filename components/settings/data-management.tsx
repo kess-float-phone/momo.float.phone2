@@ -644,7 +644,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
               <span className="menu-desc">已選擇 {selectedExportModules.length} / {DATA_MODULES.length} 個模組</span>
             </div>
             <div className="menu-right data-inline-actions">
-              <button type="button" className="ui-btn ui-btn-outline py-1 px-3 ts-12" onClick={() => setSelectedExportModules(ALL_MODULE_IDS)}>
+              <button type="button" className="ui-btn ui-btn-outline py-1 px-3 ts-12" disabled={selectedExportModules.length === ALL_MODULE_IDS.length} onClick={() => setSelectedExportModules(ALL_MODULE_IDS)}>
                 全選
               </button>
               <button type="button" className="ui-btn ui-btn-outline py-1 px-3 ts-12" onClick={() => setSelectedExportModules(getLightModuleIds())}>
@@ -1088,7 +1088,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
               </p>
               <div className="data-inline-actions" style={{ marginBottom: 10 }}>
                 <span className="menu-desc" style={{ marginRight: "auto" }}>選擇要匯入的模組（{selectedImportModules.length} / {pendingImportItems.length}）</span>
-                <button type="button" className="ui-btn ui-btn-outline py-1 px-3 ts-12" onClick={() => setSelectedImportModules(pendingImportItems.map((item) => item.id))}>全選</button>
+                <button type="button" className="ui-btn ui-btn-outline py-1 px-3 ts-12" disabled={selectedImportModules.length === pendingImportItems.length} onClick={() => setSelectedImportModules(pendingImportItems.map((item) => item.id))}>全選</button>
                 <button type="button" className="ui-btn ui-btn-outline py-1 px-3 ts-12" onClick={() => setSelectedImportModules([])}>清空</button>
               </div>
               <div className="data-chip-panel">

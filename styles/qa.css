@@ -2032,6 +2032,6 @@
 
 /* 外觀不變，透明外框把點按範圍擴到 44px */
 .qa-icon-btn { position: relative; }
-.qa-icon-btn::after { content: ""; position: absolute; inset: -3px; }
+.qa-icon-btn::after { content: ""; position: absolute; inset: -4px; }
 .qa-circle-btn::after { content: ""; position: absolute; inset: -4px; }
 .qa-suggestion { min-height: 44px; }

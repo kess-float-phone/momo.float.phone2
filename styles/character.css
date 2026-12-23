@@ -22,8 +22,8 @@
   border: 0;
   background: transparent;
   padding: 0;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   color: var(--c-text-title);
@@ -941,7 +941,7 @@
   justify-content: center;
   gap: 6px;
   flex: 1;
-  height: 38px;
+  height: 44px;
   border: 1px solid var(--c-text-title);
   background: transparent;
   color: var(--c-text-title);

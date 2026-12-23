@@ -191,6 +191,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                     <button
                         className="page-back-btn"
                         type="button"
+                        aria-label="新增好友"
                         onClick={() => {
                             addFromCardRef.current = false;
                             setIsAddFriendOpen(true);

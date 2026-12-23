@@ -456,7 +456,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                                 <span className="ts-14 font-semibold text-[var(--c-text-title)]">回車傳送</span>
                                 <span className="ts-11 text-[var(--c-text)] opacity-70">開啟後 Enter 傳送，Shift+Enter 換行</span>
                             </div>
-                            <Toggle checked={enterToSendEnabled} onChange={handleEnterToSendToggle} />
+                            <Toggle checked={enterToSendEnabled} onChange={handleEnterToSendToggle} label="回車傳送" />
                         </div>
 
                         <div className="flex items-center gap-3 py-3 w-full">
@@ -465,7 +465,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                                 <span className="ts-14 font-semibold text-[var(--c-text-title)]">語音/影片來電振動</span>
                                 <span className="ts-11 text-[var(--c-text)] opacity-70">角色來電等待接聽時手機振動（iOS 網頁不支援振動）</span>
                             </div>
-                            <Toggle checked={callVibrationEnabled} onChange={handleCallVibrationToggle} />
+                            <Toggle checked={callVibrationEnabled} onChange={handleCallVibrationToggle} label="語音/影片來電振動" />
                         </div>
 
                     </div>

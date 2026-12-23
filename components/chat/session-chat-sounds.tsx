@@ -116,6 +116,7 @@ export function SessionChatSoundsSection({ session, accent, onUpdate }: {
                                             key={value}
                                             type="button"
                                             className={mode === value ? "is-active" : ""}
+                                            aria-pressed={mode === value}
                                             onClick={() => setMode(kind, value)}
                                         >
                                             {text}

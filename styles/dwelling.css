@@ -1189,4 +1189,4 @@
 }
 
 /* 返回鈕外觀 28px 不變，點按範圍擴到 44px */
-.dwelling-header .dw-back::after { content: ""; position: absolute; inset: -8px; }
+.dwelling-header .dw-back::after { content: ""; position: absolute; inset: -9px; }

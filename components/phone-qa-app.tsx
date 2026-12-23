@@ -1093,8 +1093,8 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
             type="button"
             className="qa-icon-btn"
             onClick={handleClearToolHistory}
-            aria-label="清理原生tool呼叫歷史（防報錯）"
-            title="清理原生tool呼叫歷史——防報錯"
+            aria-label="清理工具呼叫記錄（防報錯）"
+            title="清理工具呼叫記錄，避免報錯"
           >
             <BrushCleaning size={17} strokeWidth={1.75} />
           </button>

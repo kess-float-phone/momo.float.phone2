@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { InputHTMLAttributes, TextareaHTMLAttributes, SelectHTMLAttributes, ReactNode } from "react";
 
 /* ── Input ── */
@@ -40,16 +41,32 @@ export function Toggle({
   onChange,
   className,
   disabled,
+  label,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
   className?: string;
   disabled?: boolean;
+  /** 讀屏念的名稱；沒給就沿用同一列的標題文字（.menu-label） */
+  label?: string;
 }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || label || el.hasAttribute("aria-label")) return;
+    // 往上找最多三層，取同一列的標題（.menu-label、現實世界的 .rw-title／.rw-label 等）
+    let node: HTMLElement | null = el.parentElement;
+    for (let depth = 0; node && depth < 3; depth++, node = node.parentElement) {
+      const name = node.querySelector(".menu-label, .rw-title, .rw-label, .font-semibold, h3, h4, strong")?.textContent?.trim();
+      if (name) { el.setAttribute("aria-label", name); return; }
+    }
+  }, [label]);
   return (
     <button
+      ref={ref}
       type="button"
       role="switch"
+      aria-label={label}
       aria-checked={checked}
       className={`ui-toggle ${className ?? ""}`}
       data-ui="toggle"

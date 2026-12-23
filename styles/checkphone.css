@@ -940,7 +940,7 @@
 }
 
 .cp-prompt-modal-actions button:last-child {
-  background: #0a84ff;
+  background: var(--c-icon-active);
   color: #fff;
 }
 

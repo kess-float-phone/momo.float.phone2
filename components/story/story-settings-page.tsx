@@ -85,6 +85,12 @@ function ProseStyleEditor({
   onChange: (schemes: StoryProseStyleScheme[], activeId: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!saved) return;
+    const timer = window.setTimeout(() => setSaved(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
   const active = schemes.find((item) => item.id === activeId) || schemes[0];
   const updateActive = (updates: Partial<StoryProseStyleScheme>) => {
     onChange(schemes.map((item) => item.id === active.id ? { ...item, ...updates } : item), active.id);
@@ -107,7 +113,7 @@ function ProseStyleEditor({
           const next = schemes.filter((item) => item.id !== active.id);
           onChange(next, next[0].id);
         }}><TrashIcon width={14} /></button>
-        <button type="button" className="story-scheme-save" onClick={() => onChange(schemes, active.id)}>儲存</button>
+        <button type="button" className="story-scheme-save" onClick={() => { onChange(schemes, active.id); setSaved(true); }}>{saved ? "已儲存" : "儲存"}</button>
       </div>
       <input value={active.name} onChange={(event) => updateActive({ name: event.target.value })} placeholder="文風方案名稱" />
       <div className="story-prompt-textarea-wrap">
@@ -628,7 +634,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
             <input value={fontUrlDraft} onChange={(event) => setFontUrlDraft(event.target.value)} placeholder="https://example.com/font.woff2" />
           </label>
           <div className="story-font-actions">
-            <button type="button" className="story-font-apply" onClick={applyCustomFontUrl}>應用字型 URL</button>
+            <button type="button" className="story-font-apply" onClick={applyCustomFontUrl} disabled={fontUrlDraft.trim() === (props.uiPrefs.customFontUrl || "")}>{fontUrlDraft.trim() && fontUrlDraft.trim() === props.uiPrefs.customFontUrl ? "已套用" : "應用字型 URL"}</button>
             {(props.uiPrefs.customFontDataUrl || props.uiPrefs.customFontUrl) ? (
               <button type="button" className="story-font-reset" onClick={() => {
                 setFontUrlDraft("");

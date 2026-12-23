@@ -66,6 +66,7 @@ export function MenuToggleRow({
         <button
           className="ui-toggle"
           role="switch"
+          aria-label={label}
           aria-checked={checked}
           onClick={() => onChange(!checked)}
           data-checked={checked ? "" : undefined}

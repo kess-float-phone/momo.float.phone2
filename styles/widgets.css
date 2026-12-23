@@ -1950,7 +1950,10 @@
   font-size: calc(15.5px*var(--app-text-scale,1));
   color: var(--c-home-text); cursor: pointer;
   border-radius: 6px;
+  position: relative;
 }
+/* 點名字改名：字只有 23px 高，透明外框把點按範圍擴到 44px */
+.wg-ms-name[role="button"]::after { content: ""; position: absolute; inset: -5px -4px -17px; }
 
 /* 底部資料流區 */
 .wg-ms-bottom {

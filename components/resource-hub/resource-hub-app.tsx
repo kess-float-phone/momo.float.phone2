@@ -1141,7 +1141,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">匯入到...</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" disabled={!!importingTo} onClick={() => setImportFile(null)}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={!!importingTo} onClick={() => setImportFile(null)}>✕</button>
                             </span>
                         </div>
                         {/* 檔案全名（檔案條裡顯示不全，這裡完整展示） */}
@@ -1167,7 +1167,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">應用到哪個角色的聊天室？</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" disabled={!!importingTo} onClick={() => setPickCharacterFor(null)}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={!!importingTo} onClick={() => setPickCharacterFor(null)}>✕</button>
                             </span>
                         </div>
                         <div className="rh-dialog-body rh-dest-list">
@@ -1213,7 +1213,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">攤主鑰匙</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" onClick={() => setShowKeyDialog(false)}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" onClick={() => setShowKeyDialog(false)}>✕</button>
                             </span>
                         </div>
                         <div className="rh-dialog-body rh-form">
@@ -1271,7 +1271,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">找回作品</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" disabled={claimSubmitting} onClick={() => setShowClaim(false)}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={claimSubmitting} onClick={() => setShowClaim(false)}>✕</button>
                             </span>
                         </div>
                         <div className="rh-dialog-body rh-form">
@@ -1399,7 +1399,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">編輯資源</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" disabled={savingEdit} onClick={() => { setEditEntry(null); closeRichPickers(); }}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={savingEdit} onClick={() => { setEditEntry(null); closeRichPickers(); }}>✕</button>
                             </span>
                         </div>
                         <div className="rh-dialog-body rh-form">
@@ -1473,7 +1473,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">上傳資源</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" disabled={uploading} onClick={() => { setShowUpload(false); closeRichPickers(); }}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={uploading} onClick={() => { setShowUpload(false); closeRichPickers(); }}>✕</button>
                             </span>
                         </div>
                         <div className="rh-dialog-body rh-form">
@@ -1581,7 +1581,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                         : entryImport.mode === "insert" ? "插到哪一條後面？" : "覆蓋哪一條？"}
                             </span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" disabled={entryBusy} onClick={() => setEntryImport(null)}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={entryBusy} onClick={() => setEntryImport(null)}>✕</button>
                             </span>
                         </div>
                         <div className="rh-import-filename">條目：{entryImport.prompt.name || entryImport.prompt.identifier}</div>
@@ -1851,7 +1851,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 /* 觸控範圍至少 44px：外觀放大一點，再用透明範圍補足 */
                 .rh-titlebar { padding-top: 6px; padding-bottom: 6px; }
                 .rh-tb-btn { position: relative; width: 40px; height: 32px; }
-                .rh-tb-btn::before { content: ""; position: absolute; inset: -6px -2px; }
+                .rh-tb-btn::before { content: ""; position: absolute; inset: -8px -2px; }
                 .rh-btn, .rh-tab { min-height: 44px; }
                 .rh-toolbar {
                     display: flex;
