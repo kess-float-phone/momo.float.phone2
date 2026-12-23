@@ -1138,7 +1138,7 @@ function ClockWidget() {
   const month = time.getMonth() + 1;
   const day = time.getDate();
   const weekdaysCn = ["\u65E5", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D"];
-  const weekday = "\u5468" + weekdaysCn[time.getDay()];
+  const weekday = "週" + weekdaysCn[time.getDay()];
 
   return (
     <div className="wg-clock">
@@ -1171,7 +1171,7 @@ function LargeTimeWidget() {
   const month = time.getMonth() + 1;
   const day = time.getDate();
   const weekdaysCn = ["日", "一", "二", "三", "四", "五", "六"];
-  const weekday = "周" + weekdaysCn[time.getDay()];
+  const weekday = "週" + weekdaysCn[time.getDay()];
 
   return (
     <div className="wg-large-time">

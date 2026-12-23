@@ -260,7 +260,7 @@ function relativeTime(isoStr: string): string {
     const days = Math.floor(hours / 24);
     if (days < 7) return `${days}天前`;
     const weeks = Math.floor(days / 7);
-    if (weeks < 4) return `${weeks}周前`;
+    if (weeks < 4) return `${weeks}週前`;
     return `${Math.floor(days / 30)}個月前`;
 }
 
