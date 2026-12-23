@@ -128,7 +128,17 @@ function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[],
           "排完日程後，若有事件還沒了結（例如東西壞了還沒修好、事情還沒談完），另起一行寫「未完：簡短描述」，最多 3 行；沒有就不寫。",
           "若使用者最近在聊天裡提過計畫或建議，你可以採納一部分，但由你自己決定，也可以婉拒或改變安排。",
         ]
-      : []),
+      : [
+          // 一次排一週（週大綱）：每天再照它細化，所以這裡著重一週的起伏與事件的前因後果
+          ...(continuity && continuity.recentLines.length > 0 ? ["這週開始前幾天的日程（日期 時間 事項 地點）：", ...continuity.recentLines] : []),
+          ...(continuity && continuity.threads.length > 0
+            ? [`還沒了結的事：${continuity.threads.join("；")}。請在這週前幾天自然延續或收尾。`]
+            : []),
+          "這是一週的骨架：每天排 2～4 條主要安排就好（上班上課、約會、運動、休假、家事），吃飯和移動之後每天會再細化。",
+          "七天要有起伏：工作日和假日不同，有一兩天特別忙或特別閒；不要每天同一套，也不要重複吃同樣的東西或做同類活動。",
+          "可以安排一件會延續幾天的小事，並把後續排進之後的日子（例如某天東西壞了→當晚改行程去處理→隔天影響到工作→後天才搞定），不要當天出現當天就消失。",
+          "若使用者最近在聊天裡提過計畫或建議，你可以採納一部分，但由你自己決定，也可以婉拒或改變安排。",
+        ]),
   ].join("\n");
 }
 
@@ -350,8 +360,10 @@ export async function generateWeeklyCalendarSchedule(
     const weekDates = getWeekDates(weekStart);
     const routineObj = loadCharRoutine(ownerId);
     const continuity: CalendarContinuity = { recentLines: [], threads: [], routine: routineObj ? `${describeRoutine(routineObj)}（規律程度：${REGULARITY_LABEL[routineObj.regularity]}）` : "", lateFact: "", goals: ownerType === "character" ? [buildGoalsScheduleLine(ownerId, resolved.ownerName), buildWalletScheduleLine(ownerId, resolved.ownerName)].filter(Boolean).join("\n") : "" };
-    if (onlyDate) {
-      const [y, m, d] = onlyDate.split("-").map(Number);
+    // 前幾天的日程與還沒了結的事：只排今天時看今天之前，排一整週時看這週開始之前（上週末），讓週大綱接得上
+    const anchorDate = onlyDate || weekDates[0];
+    {
+      const [y, m, d] = anchorDate.split("-").map(Number);
       const lines: string[] = [];
       for (let back = 3; back >= 1; back -= 1) {
         const prevDate = new Date(y, m - 1, d - back);
@@ -365,6 +377,9 @@ export async function generateWeeklyCalendarSchedule(
         }
       }
       continuity.recentLines = lines.slice(-15);
+      continuity.threads = loadScheduleThreads(ownerId, anchorDate).map(t => `${t.text}（${t.date} 起）`);
+    }
+    if (onlyDate) {
       if (routineObj) {
         try {
           // 昨晚聊太晚：只告知事實，睡多久、要不要補眠由他依今天日程判斷
@@ -380,7 +395,6 @@ export async function generateWeeklyCalendarSchedule(
           }
         } catch { /* 取不到就略過 */ }
       }
-      continuity.threads = loadScheduleThreads(ownerId, onlyDate).map(t => `${t.text}（${t.date} 起）`);
       // 週大綱 → 每日細化：剛清掉的這一天 AI 條目就是週大綱，交給模型當骨架
       continuity.outline = removedGenerated
         .filter(item => item.date === onlyDate)
