@@ -30,3 +30,6 @@
 .focus-bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; border-radius: 6px; background: rgba(127, 127, 127, 0.12); overflow: hidden; }
 .focus-bar-fill { width: 100%; min-height: 0; border-radius: 6px; background: var(--c-icon-active); opacity: 0.8; }
 .focus-bar-label { font-size: 11px; color: var(--c-text); }
+
+/* 觸控範圍至少 44px（402 寬手機巡檢） */
+.focus-input { min-height: 44px; }

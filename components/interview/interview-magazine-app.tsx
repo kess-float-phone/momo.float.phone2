@@ -991,11 +991,12 @@ function HomeScreen({
                 <SmallCaps className="text-white/50">ARCHIVES</SmallCaps>
                 <div className="text-white/90 font-medium mt-1">往期專訪</div>
               </div>
-              <button className="interview-icon-btn" onClick={() => setArchiveOpen(false)}>
+              <button type="button" className="interview-icon-btn" aria-label="關閉" onClick={() => setArchiveOpen(false)}>
                 <X size={20} />
               </button>
             </header>
             <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+              {issues.length === 0 ? <p className="text-white/40 text-sm text-center py-10">還沒有往期專訪</p> : null}
               {issues.map((issue) => (
                 <div key={issue.id} className="interview-glass-panel p-4 flex flex-col gap-2">
                   <button className="text-left w-full" onClick={() => { setArchiveOpen(false); onOpenIssue(issue); }}>
@@ -1017,11 +1018,11 @@ function HomeScreen({
             <SmallCaps className="text-red-300/80 mb-2">DELETE DRAFT</SmallCaps>
             <h2 className="text-xl font-medium text-white mb-3">刪除未完成錄製？</h2>
             <p className="text-white/60 text-sm mb-6 leading-relaxed">
-              “{pendingDeleteDraft.theme}” 的採訪草稿將被移除，已有實錄不會成刊。
+              「{pendingDeleteDraft.theme}」的採訪草稿將被移除，已有實錄不會成刊。
             </p>
             <div className="flex gap-3 justify-end">
-              <button className="px-4 py-2 rounded-full border border-white/10 text-white/70 hover:bg-white/5 text-sm" onClick={() => setPendingDeleteDraft(null)}>取消</button>
-              <button className="px-4 py-2 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 hover:bg-red-500/30 text-sm" onClick={() => { onDeleteDraft(pendingDeleteDraft.id); setPendingDeleteDraft(null); }}>刪除</button>
+              <button className="min-h-[44px] px-4 py-2 rounded-full border border-white/10 text-white/70 hover:bg-white/5 text-sm" onClick={() => setPendingDeleteDraft(null)}>取消</button>
+              <button className="min-h-[44px] px-4 py-2 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 hover:bg-red-500/30 text-sm" onClick={() => { onDeleteDraft(pendingDeleteDraft.id); setPendingDeleteDraft(null); }}>刪除</button>
             </div>
           </div>
         </div>
@@ -1037,8 +1038,8 @@ function HomeScreen({
               《{pendingDeleteIssue.article.title}》將從往期中移除，刪除後無法恢復。
             </p>
             <div className="flex gap-3 justify-end">
-              <button className="px-4 py-2 rounded-full border border-white/10 text-white/70 hover:bg-white/5 text-sm" onClick={() => setPendingDeleteIssue(null)}>取消</button>
-              <button className="px-4 py-2 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 hover:bg-red-500/30 text-sm" onClick={() => { onDeleteIssue(pendingDeleteIssue.id); setPendingDeleteIssue(null); }}>刪除</button>
+              <button className="min-h-[44px] px-4 py-2 rounded-full border border-white/10 text-white/70 hover:bg-white/5 text-sm" onClick={() => setPendingDeleteIssue(null)}>取消</button>
+              <button className="min-h-[44px] px-4 py-2 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 hover:bg-red-500/30 text-sm" onClick={() => { onDeleteIssue(pendingDeleteIssue.id); setPendingDeleteIssue(null); }}>刪除</button>
             </div>
           </div>
         </div>

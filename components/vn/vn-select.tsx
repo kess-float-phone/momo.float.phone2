@@ -120,8 +120,8 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
           padding: 1px 20px;
         }
         .vns-back {
-          width: 36px;
-          height: 36px;
+          width: 44px;
+          height: 44px;
           border: none;
           background: transparent;
           color: var(--vn-control-color);
@@ -453,14 +453,14 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
 
       {/* ── Top Bar ── */}
       <div className="vns-topbar">
-        <button className="vns-back" onClick={onClose}>
+        <button className="vns-back" onClick={onClose} aria-label="返回">
           <ArrowLeft size={20} />
         </button>
         <div style={{ textAlign: "center" }}>
           <div className="vns-title">選擇角色</div>
           <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--vn-ui-text-dim)", letterSpacing: "0.2em", textTransform: "uppercase" as const, marginTop: 2 }}>漫卷｜{APP_PLAIN_DESCRIPTIONS.vnmode}</div>
         </div>
-        <div style={{ width: 40, display: "flex", justifyContent: "flex-end" }}>
+        <div style={{ width: 44, display: "flex", justifyContent: "flex-end" }}>
           <button className="vns-back" onClick={openSettings} title="設定" aria-label="設定">
             <MoreHorizontal size={22} strokeWidth={1.7} />
           </button>

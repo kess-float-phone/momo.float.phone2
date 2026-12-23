@@ -338,7 +338,7 @@
   align-items: center;
   gap: 3px;
   font-size: 12px;
-  color: #1d4ed8;
+  color: var(--c-icon-active, #4A4A4A);
   text-decoration: none;
 }
 
@@ -496,3 +496,10 @@
   text-align: center;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
 }
+
+/* 觸控範圍至少 44px（402 寬手機巡檢） */
+.pkg-icon-btn { min-width: 44px; height: 44px; }
+.pkg-tab { min-height: 44px; }
+.pkg-btn { min-height: 44px; }
+.pkg-link { min-height: 44px; }
+.pkg-field input, .pkg-field select { min-height: 44px; }
