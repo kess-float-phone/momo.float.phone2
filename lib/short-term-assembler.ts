@@ -174,6 +174,62 @@ function isChronologicalIsoList(messages: readonly ChatMessage[]): boolean {
 }
 
 /**
+ * 私聊條目照預算往回產生的停止條件（prepareShortTermContext 算好傳入）。下一則訊息（含）以前的私聊都不再產生，條件是：
+ * - 已產生的非系統備註私聊條目 ≥ minEntries（時間軸尾端、整理過原文保留的最近幾則都只會落在已產生的範圍），
+ *   而且下一則的時間嚴格早於已產生的每一筆；再加上下面任一項：
+ * - 下一則不晚於整理水位 countAfter：更早的都已整理過、又不在保留的最近幾則裡，一定被略過；
+ * - 下一則晚於整理水位（已產生的都不會被略過），已產生的私聊條目 token 合計 > tokens（短期預算），
+ *   且下一則不晚於 notAfter（最新一則目前對話；從最舊截斷時最多截到那裡）：更早的一定被預算截掉。
+ * 兩種情況下更早的私聊條目都不會留下，也不改變其他素材的去留，所以結果與全部產生相同。
+ */
+export interface DirectChatBudgetStop {
+    minEntries: number;
+    tokens: number;
+    /** 整理水位；null＝不會略過任何條目 */
+    countAfter: string | null;
+    /** 最新一則目前對話的時間；undefined＝沒有目前對話 */
+    notAfter?: string;
+}
+
+let directChatBudgetWalkEnabled = true;
+/** 測試用：關掉照預算往回產生，拿全部產生的結果對照。 */
+export function setDirectChatBudgetWalkForTest(enabled: boolean): void {
+    directChatBudgetWalkEnabled = enabled;
+}
+
+/**
+ * 短期上下文要不要（能不能）讓私聊條目照預算往回產生。任何一項不確定就回傳 undefined（照舊全部產生）。
+ */
+function resolveDirectChatBudgetStop(
+    characterId: string,
+    memConfig: MemoryConfig,
+    history: readonly ChatMessage[],
+    includeNativeToolHistory: boolean | undefined,
+): DirectChatBudgetStop | undefined {
+    if (!directChatBudgetWalkEnabled) return undefined;
+    const budget = memConfig.shortTermTokenBudget;
+    // 預算 0／不正常＝不截斷，只剩「已整理過」那一項能停
+    const tokens = typeof budget === "number" && Number.isFinite(budget) && budget > 0 ? budget : Infinity;
+    let notAfter: string | undefined;
+    for (const msg of history) {
+        const at = msg.createdAt;
+        if (typeof at !== "string" || !CANONICAL_ISO_RE.test(at)) return undefined;
+        if (isPromptHiddenChatMessage(msg, { includeNativeToolHistory })) continue;
+        if (notAfter === undefined || at > notAfter) notAfter = at;
+    }
+    const rawTail = Math.max(1, Math.round(memConfig.summarizedRawTail ?? SUMMARIZED_RAW_TAIL));
+    if (!Number.isFinite(rawTail)) return undefined;
+    const countAfter = memConfig.skipSummarizedRaw === false ? null : summarizedMark([characterId]);
+    if (tokens === Infinity && countAfter === null) return undefined;
+    return {
+        minEntries: Math.max(RECENT_TIMELINE_TAIL, rawTail),
+        tokens,
+        countAfter,
+        notAfter,
+    };
+}
+
+/**
  * Load a unified timeline of native app data for a character.
  * Aggregates chat messages and moments interactions into a single sorted list.
  *
@@ -198,6 +254,8 @@ export function loadNativeTimeline(
         directChatTail?: number;
         /** 搭配 directChatTail：還要往回找到使用者最後一則私聊訊息（群聊算空窗期用）。 */
         directChatNeedsLastUser?: boolean;
+        /** 短期上下文照預算截斷時用：私聊條目從最新往回產生到「更早的一定會被截掉」為止，條件見 DirectChatBudgetStop。 */
+        directChatBudget?: DirectChatBudgetStop;
     }
 ): NativeTimelineEntry[] {
     const entries: NativeTimelineEntry[] = [];
@@ -424,21 +482,36 @@ export function loadNativeTimeline(
             });
         };
         const directTail = options?.directChatTail;
-        if (directTail !== undefined && isChronologicalIsoList(messages)) {
-            // 呼叫端只會用到私聊條目的最後幾筆時（見 directChatTail 的說明）：
-            // 訊息時間已照先後排好，從最新往回取到夠數就停，不再把整段歷史逐則格式化（結果與全部跑完再取尾端相同）。
+        const budgetStop = directTail === undefined ? options?.directChatBudget : undefined;
+        if ((directTail !== undefined || budgetStop) && isChronologicalIsoList(messages)) {
+            // 呼叫端只會用到私聊條目的最後幾筆時（見 directChatTail 的說明），或更早的私聊一定會被預算截掉時（見 DirectChatBudgetStop）：
+            // 訊息時間已照先後排好，從最新往回取到夠數就停，不再把整段歷史逐則格式化（結果與全部跑完再截斷相同）。
             const needsLastUser = options?.directChatNeedsLastUser === true;
             const start = entries.length;
             let nonSystem = 0;
             let foundUser = false;
+            let countedTokens = 0;
             for (let i = messages.length - 1; i >= 0; i -= 1) {
                 const total = entries.length - start;
-                if (total >= directTail && nonSystem >= directTail && (!needsLastUser || foundUser)) break;
+                if (directTail !== undefined) {
+                    if (total >= directTail && nonSystem >= directTail && (!needsLastUser || foundUser)) break;
+                } else if (budgetStop && total > 0 && nonSystem >= budgetStop.minEntries) {
+                    // 下一則（以及更早的全部）時間都嚴格早於已產生的每一筆，再加上其中一項：
+                    // 都已整理過（一定被略過），或預算一定截得到而且不晚於最新一則目前對話
+                    const next = messages[i].createdAt;
+                    const oldestKept = entries[entries.length - 1].timestamp;
+                    if (next < oldestKept) {
+                        if (budgetStop.countAfter !== null && next <= budgetStop.countAfter) break;
+                        if (countedTokens > budgetStop.tokens && (budgetStop.notAfter === undefined || next <= budgetStop.notAfter)) break;
+                    }
+                }
                 visitDirectMessage(messages[i]);
                 if (entries.length - start > total) {
                     const added = entries[entries.length - 1];
                     if (added.sourceDetail !== "system") nonSystem += 1;
                     if (added.sourceDetail === "direct" && added.authorType === "user") foundUser = true;
+                    // 預算那一項只在下一則晚於整理水位時才看，這時已產生的都更晚、不會被略過，可以全部算進去
+                    if (budgetStop && added.sourceDetail === "direct") countedTokens += estimateTokens(added.content) + 4;
                 }
             }
             entries.push(...entries.splice(start).reverse());
@@ -1200,6 +1273,11 @@ export function prepareShortTermContext(
     const allowedRules = memConfig.shortTermAllowedSources;
     // 私聊這一輪：私聊本身由聊天紀錄送，時間軸上的私聊條目只會用到最後 10 筆（世界書觸發、想起記憶），不必整段格式化
     const directChatOnlyTail = (appId === "chat" && !options?.includeDirectChatEntries) || options?.activationOnly === true;
+    // 其他 App（劇情、日記、查手機……）要私聊條目：私聊來源關掉就一筆都不會留；開著就照短期預算往回產生到夠用為止
+    const chatSourceOff = allowedRules?.chat === false;
+    const directChatBudget = !directChatOnlyTail && !chatSourceOff
+        ? resolveDirectChatBudgetStop(characterId, memConfig, options?.history ?? [], options?.includeNativeToolHistory)
+        : undefined;
     let timeline = loadNativeTimeline(characterId, {
         userName: options?.userName,
         appId: appId as import("./settings-types").ContentAppId,
@@ -1208,6 +1286,8 @@ export function prepareShortTermContext(
         timeAware,
         promptTimestampOptions: options?.promptTimestampOptions,
         ...(directChatOnlyTail ? { directChatTail: RECENT_TIMELINE_TAIL } : {}),
+        ...(!directChatOnlyTail && chatSourceOff && directChatBudgetWalkEnabled ? { directChatTail: 0 } : {}),
+        ...(directChatBudget ? { directChatBudget } : {}),
         // 關掉的來源連讀取都跳過
         crossAppSources: {
             threads: isShortTermSourceAllowed(allowedRules, "threads"),

@@ -12,6 +12,7 @@ import { DEFAULT_CORE_MEMORY_PROMPT, DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGO
 import { selectActiveCoreEntries, coreVersionOf } from "@/lib/core-memory-versions";
 import { MemoryCognitionPanel } from "./memory-cognition-panel";
 import { MemoryImportRow } from "./memory-import-row";
+import { MemorySearchInput } from "./memory-search-input";
 import { UnboxRow } from "./unbox-row";
 import { TextMergeRow } from "./text-merge-row";
 import { DeleteRestoreRow } from "./delete-restore-row";
@@ -1018,20 +1019,7 @@ export function MemoryBankPage({
             : baseEntries;
         return (
             <>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderRadius: 14, background: "rgba(127,127,127,0.12)" }}>
-                    <Search size={16} strokeWidth={1.8} />
-                    <input
-                        value={memorySearchQuery}
-                        onChange={event => setMemorySearchQuery(event.target.value)}
-                        placeholder="搜尋長期＋核心記憶，例如：青蘋果"
-                        style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: 14, color: "inherit" }}
-                    />
-                    {memorySearchQuery && (
-                        <button aria-label="清除搜尋" onClick={() => setMemorySearchQuery("")} style={{ border: "none", background: "transparent", color: "inherit", display: "flex" }}>
-                            <X size={16} />
-                        </button>
-                    )}
-                </div>
+                <MemorySearchInput value={memorySearchQuery} onCommit={setMemorySearchQuery} />
                 {query && (
                     <p className="ts-12 text-secondary" style={{ padding: "2px 4px" }}>
                         找到 {visibleEntries.length} 條含「{memorySearchQuery.trim()}」的記憶（長期＋核心）
