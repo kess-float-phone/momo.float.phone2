@@ -15,6 +15,7 @@ import {
   CALENDAR_MEETUP_LABEL,
 } from "./calendar-utils";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { normalizeTimeZone } from "./character-time";
 
 const STORAGE_KEY = "ai_phone_calendar_plans_v1";
 const CALENDAR_CONFIG_KEY = "ai_phone_calendar_config_v1";
@@ -249,11 +250,22 @@ export function formatCalendarScheduleItemForPrompt(item: Pick<CalendarScheduleI
   return `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.title}${extra ? `（${extra}）` : ""}`;
 }
 
+/** 把某時區的牆上時間轉成本機 Date（年月日時分相同），讓既有以本機時間計算的函式照那個時區算 */
+export function zonedWallClock(date: Date, timeZone: string): Date {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(date);
+  const get = (type: string) => Number(parts.find(part => part.type === type)?.value);
+  return new Date(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+}
+
 export function getCurrentCalendarScheduleForPrompt(
   ownerType: CalendarOwnerType,
   ownerId: string,
   now = new Date(),
+  /** 角色設了自己的時區時，照他那邊的日期和鐘點判斷「現在進行中」（沒給就用裝置時區） */
+  timeZone?: string | null,
 ): string {
+  const tz = normalizeTimeZone(timeZone);
+  if (tz) now = zonedWallClock(now, tz);
   const date = formatIsoDate(now);
   const weekStart = getWeekStartIso(now);
   const currentMinute = now.getHours() * 60 + now.getMinutes();

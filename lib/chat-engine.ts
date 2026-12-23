@@ -2008,10 +2008,13 @@ export async function buildChatPromptMessages(
         now.getTime(),
     );
     const longTermMemories = [memResults ? formatLongTermMemories(memResults) : "", groupTopicText].filter(Boolean).join("\n");
-    const coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
+    // 便利貼（有時效、這幾天要記得的事）：私聊時不放在開頭的核心記憶裡，改貼在最新訊息旁（約兩萬字外容易被忽略）
+    const pinsEntry = coreResults?.find(entry => entry.id.startsWith("mem_pins_"));
+    const pinsNearLatest = !session.isGroup && resolvedAppId === "chat" && Boolean(pinsEntry);
+    const coreMemories = coreResults ? formatCoreMemories(pinsNearLatest ? coreResults.filter(entry => entry !== pinsEntry) : coreResults) : "";
     recordMemoryUsage(session.id, character.id, memResults, coreResults);
     const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", character.id, getWeekStartIso(now));
-    const calendarNow = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", character.id, now);
+    const calendarNow = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", character.id, now, character.timeZone);
     // 日曆這個時段沒排、但作息說他正在上班或睡覺時，「當前日程：無」會和最新訊息旁的「此刻」打架：改成指過去
     const currentSchedule = calendarNow === "無" && hasNowBlock && loadCharRoutine(character.id)
         ? "日曆上這個時段沒有安排（當下狀態看「此刻」）"
@@ -2188,6 +2191,10 @@ export async function buildChatPromptMessages(
         if (timeShown) lines = lines.filter(line => !line.startsWith(`${userIdentity?.name?.trim() || "對方"}那邊現在是：`));
         realWorldMessage = composeRealWorldMessage(lines, realWorldBlocks);
         insertRealWorldMessage(llmMessages, realWorldMessage, (content): LLMMessage => ({ role: "system", content }));
+    }
+    // 便利貼放在現實世界之後、線下每輪提醒與此刻之前（每輪提醒要在最後）
+    if (pinsNearLatest && pinsEntry) {
+        llmMessages.push({ role: "system", content: `### 便利貼（這幾天要放在心上，自然帶到就好，不用每句都提）\n${pinsEntry.content}` });
     }
     // 線下：貼在最新訊息旁的寫法提醒。人稱、稱呼、只寫發生過的每輪都帶（含本體與改過格式的人）；
     // 小說筆法規則在時（本體以外、出廠格式或按過「加進去」）再帶篇幅、對白、換詞與隨機切入點
