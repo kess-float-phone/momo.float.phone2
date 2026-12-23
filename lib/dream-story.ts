@@ -89,6 +89,12 @@ const fill = (s: string, char: string, user: string) => s.replace(/\{\{char\}\}/
 const cap = (s: string) => (s.length > TURN_CHAR_CAP ? `${s.slice(0, TURN_CHAR_CAP)}…` : s);
 
 /** 寫夢的寫法：線下小說筆法的篇幅、筆法、內心／動作、人稱、分段，以及不代寫、少套話、口吻 */
+/** 夢就是夢：不提聊天、不引用原句、不跳出來解說荒謬。 */
+export const DREAM_STORY_DREAMLIKE_RULES: readonly string[] = [
+  "- 夢裡不提「聊天紀錄」「訊息」「前幾天的對話」，也不用『』或引號引用聊天裡說過的原句；素材只能化成夢裡的畫面、物件和新的對白。",
+  "- 旁白不要跳出來解說「這不符合現實邏輯」「在這個毫無道理的夢裡」；夢的荒謬讓讀者自己感覺，照常寫下去就好。",
+];
+
 export function dreamStoryWritingRules(style: OfflineStyle, names: { char: string; user: string }): string[] {
   return [
     "- **篇幅**：每輪以 1000 字左右為準，分成幾個段落，很重要的場面可以稍微超過一些；不重複前文、不硬湊字數。",
@@ -116,6 +122,8 @@ export function buildDreamStoryMessages(
     ...dreamStoryWritingRules(story.style, { char: name, user: userName }),
     `- 夢裡的人物、關係和身分照上面的設定；記憶可以被夢扭曲，但不要把夢寫成真的發生過、也不要編造${userName}在現實裡做過或說過的事。`,
     `- ${DREAM_NO_QUOTE_RULE}`,
+    ...DREAM_STORY_DREAMLIKE_RULES,
+    ...(story.style === "action" ? [`- 動作模式：不寫${name}的內心回想或心理獨白，只靠動作、神情、對白透露。`] : []),
     "",
     "只輸出這一段夢的正文：台灣繁體中文，不要標題、標籤、程式碼區塊或任何說明。",
   ].join("\n");

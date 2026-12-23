@@ -85,13 +85,13 @@ export function PhotoInputModal({ onSend, onClose }: PhotoInputModalProps) {
 interface RedPacketModalProps {
     mode: "red_packet" | "transfer";
     isGroup?: boolean;
-    /** 幣別符號（照對方所在地，沒設是 NT$）；只顯示，不換算 */
+    /** 幣別符號（照對方所在地，沒設是 $）；只顯示，不換算 */
     currencySymbol?: string;
     onSend: (amount: number, label: string, count?: number) => void;
     onClose: () => void;
 }
 
-export function RedPacketModal({ mode, isGroup, currencySymbol = "NT$", onSend, onClose }: RedPacketModalProps) {
+export function RedPacketModal({ mode, isGroup, currencySymbol = "$", onSend, onClose }: RedPacketModalProps) {
     const [amount, setAmount] = useState("");
     const [label, setLabel] = useState("");
     const [count, setCount] = useState("1");

@@ -719,7 +719,7 @@ function TextBubble({ content, onActionSelect, defaultTranslationExpanded = fals
 
 // ── Red Packet ─────────────────────────────
 
-/** 紅包、轉帳、代付的幣別符號：私聊照對方角色所在地，群聊照使用者；沒設是 NT$。只換符號，不換算。 */
+/** 紅包、轉帳、代付的幣別符號：私聊照對方角色所在地，群聊照使用者；沒設是 $。只換符號，不換算。 */
 function useMoneySymbol(sessionId: string): string {
     return useMemo(() => resolveSessionCurrency(findChatSessionById(sessionId)).symbol, [sessionId]);
 }

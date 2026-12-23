@@ -45,7 +45,7 @@ function cleanText(text: unknown): string {
     return typeof text === "string" ? text.trim() : "";
 }
 
-// 轉帳、代付圖片上的金額：幣別照角色所在地（lib/currency.ts），沒設是 NT$；只換符號，不換算
+// 轉帳、代付圖片上的金額：幣別照角色所在地（lib/currency.ts），沒設是 $；只換符號，不換算
 function moneyText(amount: unknown, currency: CurrencyInfo): string {
     return formatCardAmount(amount, currency);
 }

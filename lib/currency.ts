@@ -1,4 +1,4 @@
-// lib/currency.ts — 聊天錢包、紅包、轉帳顯示的幣別：照所在地（現實世界設定的城市／國家），沒設就是新台幣。
+// lib/currency.ts — 聊天錢包、紅包、轉帳顯示的幣別：照所在地（現實世界設定的城市／國家），沒設、虛構地名或在台灣都只顯示「$」。
 // 只決定顯示用的符號與名稱，不換算、不改存著的金額。
 import { loadRealWorldSettings } from "@/lib/real-world/types";
 import { readGeoCache } from "@/lib/real-world/weather";
@@ -7,7 +7,8 @@ export type CurrencyInfo = { code: string; symbol: string; name: string };
 
 const C = (code: string, symbol: string, name: string): CurrencyInfo => ({ code, symbol, name });
 
-export const DEFAULT_CURRENCY: CurrencyInfo = C("TWD", "NT$", "新台幣");
+// Amber 決定（2026-12）：預設只顯示 $，不加 NT；真實國家（日本、中國…）才顯示當地符號
+export const DEFAULT_CURRENCY: CurrencyInfo = C("TWD", "$", "新台幣");
 
 const EUR = C("EUR", "€", "歐元");
 const BY_COUNTRY: Record<string, CurrencyInfo> = {
