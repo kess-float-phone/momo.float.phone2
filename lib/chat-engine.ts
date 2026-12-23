@@ -2234,6 +2234,8 @@ export async function buildChatPromptMessages(
     regexes: RegexConfig[];
     userIdentity: ReturnType<typeof resolveUserIdentity>;
     toolsEnabled: boolean;
+    /** 私聊後段的組裝材料：雲端冷場連發要按之後的時刻重算「此刻」（lib/push-idle-chain.ts）；群聊沒有 */
+    privateTail?: PrivateChatTailContext;
 }> {
     // 設定頁可能在聊天室仍掛載時更新會話物件。每次組裝提示詞都重新讀取落庫狀態，
     // 避免拉黑/解除拉黑剛切換後仍使用進入聊天室時的舊 session 快照。
@@ -2457,7 +2459,7 @@ export async function buildChatPromptMessages(
     const avatarChangeIntent = !session.isGroup
         ? findUserAvatarChangeIntent(historyForPrompt, session.id, character.id)
         : null;
-    appendPrivateChatTail(llmMessages, {
+    const privateTail: PrivateChatTailContext = {
         session,
         character,
         userIdentity,
@@ -2474,7 +2476,8 @@ export async function buildChatPromptMessages(
         nowRealityLines,
         statusRegionMode: statusRegionCfg.mode,
         proactiveTurn,
-    });
+    };
+    appendPrivateChatTail(llmMessages, privateTail);
     if (avatarChangeIntent) {
         llmMessages.push({
             role: "system",
@@ -2501,7 +2504,7 @@ export async function buildChatPromptMessages(
     if (!proactiveTurn) appendEmptyGenerateGuardMessage(llmMessages, config, historyForPrompt);
     recordPromptSplit(llmMessages, character.name);
 
-    return { llmMessages, character, config, preset, regexes, userIdentity, toolsEnabled };
+    return { llmMessages, character, config, preset, regexes, userIdentity, toolsEnabled, privateTail: session.isGroup ? undefined : privateTail };
 }
 
 export type ChatCompletionCallbacks = {

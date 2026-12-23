@@ -415,10 +415,76 @@ async function encryptJobPayload(plain: string, secret: string): Promise<Encrypt
 type IdleChainMeta = {
   intervalMs?: number;
   remaining?: number;
-  quietWin?: { startMin: number; endMin: number; tzOffsetMin: number } | null;
+  quietWin?: QuietWin | null;
   /** 使用者那边相对 UTC 的分钟数，用来写下一发的「现在几点」 */
   tzOffsetMin?: number;
+  /** 手機預先算好的作息與此刻（lib/push-idle-chain.ts）；舊版 App 沒有 */
+  nowSlots?: IdleNowSlots;
 };
+
+// ── idle-chain-plan:begin（tests/memory/push-idle-chain.test.ts 直接取這段來測） ──
+type QuietWin = { startMin: number; endMin: number; tzOffsetMin: number };
+
+/** 和 lib/push-idle-chain.ts 的 IdleNowSlots 同一格式，改一处要一起改。 */
+type IdleNowSlots = {
+  v?: number;
+  startMs?: number;
+  stepMs?: number;
+  /** 每格一字："1" 他在睡觉或繁忙行程、"0" 醒着 */
+  resting?: string;
+  lines?: string[];
+  slots?: Array<number[] | null>;
+};
+
+/** 落在安静时段内就顺延到时段结束（不在时段内原样返回）。 */
+function rollPastQuietWin(atMs: number, quiet: QuietWin | null | undefined): number {
+  if (!quiet || !Number.isFinite(quiet.startMin) || !Number.isFinite(quiet.endMin)) return atMs;
+  const offset = Number.isFinite(quiet.tzOffsetMin) ? quiet.tzOffsetMin : 0;
+  const localMinutes = ((Math.floor(atMs / 60000) + offset) % 1440 + 1440) % 1440;
+  const inQuiet = quiet.startMin < quiet.endMin
+    ? localMinutes >= quiet.startMin && localMinutes < quiet.endMin
+    : localMinutes >= quiet.startMin || localMinutes < quiet.endMin;
+  if (!inQuiet) return atMs;
+  return atMs + ((quiet.endMin - localMinutes + 1440) % 1440) * 60000;
+}
+
+function validNowSlots(slots: IdleNowSlots | undefined): slots is Required<Pick<IdleNowSlots, "startMs" | "stepMs" | "resting">> & IdleNowSlots {
+  return Boolean(slots && Number.isFinite(slots.startMs) && Number(slots.stepMs) > 0
+    && typeof slots.resting === "string" && slots.resting.length > 0);
+}
+
+/**
+ * 下一发几点送：先避开安静时段；手机算好作息时，再对齐到那一格、他在睡觉或繁忙就挪到他醒着的第一格
+ * （和小手机本地 nextAwakeAt 同一套判断）。超出算好的范围或一直没醒，照只避开安静时段的时间。
+ */
+function planIdleChainFire(baseMs: number, quiet: QuietWin | null | undefined, slots?: IdleNowSlots): { fireAt: number; slotIndex: number } {
+  let at = rollPastQuietWin(baseMs, quiet);
+  if (!validNowSlots(slots)) return { fireAt: at, slotIndex: -1 };
+  const fallback = at;
+  const count = slots.resting.length;
+  for (let guard = 0; guard < 4; guard += 1) {
+    let index = Math.max(0, Math.ceil((at - slots.startMs) / slots.stepMs));
+    if (index >= count) return { fireAt: at, slotIndex: -1 };
+    while (index < count && slots.resting[index] === "1") index += 1;
+    if (index >= count) return { fireAt: fallback, slotIndex: -1 };
+    const slotAt = slots.startMs + index * slots.stepMs;
+    const rolled = rollPastQuietWin(slotAt, quiet);
+    if (rolled === slotAt) return { fireAt: slotAt, slotIndex: index };
+    at = rolled;
+  }
+  return { fireAt: fallback, slotIndex: -1 };
+}
+
+/** 那一格手机算好的「此刻」段（他的作息状态、时区、关心规则都在），加上对方一直没回；没有就回 null。 */
+function idleSlotNowSection(slots: IdleNowSlots | undefined, index: number): string | null {
+  if (!slots || index < 0 || !Array.isArray(slots.lines) || !Array.isArray(slots.slots)) return null;
+  const cell = slots.slots[index];
+  if (!Array.isArray(cell) || cell.length < 2) return null;
+  const lines = cell.map(lineIndex => slots.lines?.[lineIndex]);
+  if (lines[0] !== "### 此刻" || lines.slice(1).some(line => typeof line !== "string" || !line.startsWith("- "))) return null;
+  return `${[lines[0], lines[1], "- 你上一則訊息之後，對方一直沒有回覆。", ...lines.slice(2)].join("\n")}\n`;
+}
+// ── idle-chain-plan:end ──
 
 /** 冷场连发的下一发：告诉角色现在几点、隔了多久，上一则对方还没回。 */
 function idleContinuationNote(fireAtMs: number, gapMs: number, tzOffsetMin?: number): string {
@@ -1242,19 +1308,9 @@ Deno.serve(async (req: Request) => {
     const idleRepeat = (idleChain ?? payload.merge?.idleRepeat) as IdleChainMeta | undefined;
     if (idleRepeat && Number(idleRepeat.remaining) > 0 && Number(idleRepeat.intervalMs) > 0) {
       const intervalMs = Number(idleRepeat.intervalMs);
-      let nextFire = Date.now() + intervalMs;
-      // 落在安静时段内则顺延到时段结束
-      const quiet = idleRepeat.quietWin;
-      if (quiet && Number.isFinite(quiet.startMin) && Number.isFinite(quiet.endMin)) {
-        const localMinutes = (Math.floor(nextFire / 60000) + quiet.tzOffsetMin) % 1440;
-        const inQuiet = quiet.startMin < quiet.endMin
-          ? localMinutes >= quiet.startMin && localMinutes < quiet.endMin
-          : localMinutes >= quiet.startMin || localMinutes < quiet.endMin;
-        if (inQuiet) {
-          const untilEnd = (quiet.endMin - localMinutes + 1440) % 1440;
-          nextFire += untilEnd * 60000;
-        }
-      }
+      // 落在安静时段内则顺延到时段结束；新版 App 带了作息（nowSlots）时，他在睡觉或繁忙也挪到他醒着
+      const plan = planIdleChainFire(Date.now() + intervalMs, idleRepeat.quietWin, idleChain?.nowSlots);
+      const nextFire = plan.fireAt;
       const nextMerge = {
         ...payload.merge,
         armAt: new Date(nextFire).toISOString(),
@@ -1280,7 +1336,7 @@ Deno.serve(async (req: Request) => {
                 rawText,
                 idleContinuationNote(nextFire, nextFire - Date.now(), idleChain.tzOffsetMin),
               ),
-              idleNowSection(nextFire, idleChain.tzOffsetMin),
+              idleSlotNowSection(idleChain.nowSlots, plan.slotIndex) ?? idleNowSection(nextFire, idleChain.tzOffsetMin),
             ) as Record<string, unknown>,
           },
         }

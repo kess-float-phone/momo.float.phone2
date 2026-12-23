@@ -1769,11 +1769,28 @@ async function fetchWithTimeout(url, init, timeoutMs = TTS_TIMEOUT_MS) {
   }
 }
 
-function cleanWeixinDisplayText(text) {
-  let cleaned = cleanReplyText(text)
-    .replace(/\r\n?/g, "\n")
-    .replace(/\[(状态栏|狀態列|狀態欄)\][\s\S]*?\[\/\1\]/g, "")
-    .replace(/\[(内心|內心)\][\s\S]*?\[\/\1\]/g, "")
+// 微信只能收純文字：小手機的自訂狀態列（HTML 沙盒渲染）和內心在微信上沒有地方畫，整塊拿掉。
+// 開頭、結尾標籤簡繁混用也認；結尾標籤漏寫（回覆被截斷）時，前面有正文就從開頭標籤剪到最後，
+// 前面沒正文只拿掉標籤本身，不讓整則回覆變空。原文仍存進雲端訊息，拉回小手機照常畫狀態列。
+const WEIXIN_HIDDEN_BLOCK_TAGS = ["(?:状态栏|狀態列|狀態欄|状态列|狀態栏)", "(?:内心|內心)"];
+
+function stripWeixinHiddenBlocks(text) {
+  let out = text;
+  for (const tag of WEIXIN_HIDDEN_BLOCK_TAGS) {
+    out = out.replace(new RegExp(`\\[${tag}\\][\\s\\S]*?\\[\\/${tag}\\]`, "g"), "");
+    const open = out.match(new RegExp(`\\[${tag}\\]`));
+    if (open && open.index !== undefined) {
+      out = out.slice(0, open.index).trim()
+        ? out.slice(0, open.index)
+        : out.replace(new RegExp(`\\[${tag}\\]`, "g"), "");
+    }
+    out = out.replace(new RegExp(`\\[\\/${tag}\\]`, "g"), "");
+  }
+  return out;
+}
+
+export function cleanWeixinDisplayText(text) {
+  let cleaned = stripWeixinHiddenBlocks(cleanReplyText(text).replace(/\r\n?/g, "\n"))
     .replace(/<summary>[\s\S]*?<\/summary>/gi, "")
     .replace(/\[[^\[\]:：\]\n]+[：:]\d+(?:\.\d+)?\]/g, (match) => {
       const name = match.slice(1).split(/[：:]/)[0]?.trim() || "";
@@ -2062,8 +2079,16 @@ export async function sendProactiveText(env, botId, text, replyAnchor) {
     && row.message?.raw?.from_user_id);
   if (!target) throw new Error("no_reply_context: 該微信最近沒有入站訊息，無法主動傳送");
   const raw = target.message.raw;
-  const segments = String(text).split(/\n{2,}/).map(part => part.trim()).filter(Boolean).slice(0, 4);
-  const parts = segments.length > 0 ? segments : [String(text).trim()];
+  // 離線生成的是小手機的完整輸出：狀態列、內心、狀態數值先拿掉再發（和自動回覆同一套清洗），
+  // 雲端訊息存原文，拉回小手機時照常解析成狀態列與內心。
+  const original = String(text).trim();
+  const visible = cleanWeixinDisplayText(original);
+  if (!visible) return { sent: 0, skipped: "empty_after_clean" };
+  // 分則和自動回覆同一套（splitLocalReplyText）；最多 4 則，多的併進第 4 則，不丟字
+  const allSegments = splitLocalReplyText(visible);
+  const parts = allSegments.length > 4
+    ? [...allSegments.slice(0, 3), allSegments.slice(3).join("\n")]
+    : allSegments.length > 0 ? allSegments : [visible];
   const localMessageId = typeof replyAnchor?.localMessageId === "string"
     ? replyAnchor.localMessageId.trim().slice(0, 240)
     : "";
@@ -2078,13 +2103,15 @@ export async function sendProactiveText(env, botId, text, replyAnchor) {
       if (sent === 0) throw new Error(`ilink error_code ${errorCode}`);
       break;
     }
-    await storeOutgoingMessage(env, runtime, `proactive-${Date.now()}-${sent}`, part, raw,
-      localMessageId && anchorCreatedAt
-        ? { localMessageId, createdAt: anchorCreatedAt, sequence: sent }
-        : undefined);
     sent += 1;
     if (sent < parts.length) await new Promise(resolve => setTimeout(resolve, 800));
   }
+  // 存一則（和自動回覆一樣）：全部送出時存原文（含狀態列、內心），只送出一部分時存送出的那幾段
+  await storeOutgoingMessage(env, runtime, `proactive-${Date.now()}-0`,
+    sent === parts.length ? original : parts.slice(0, sent).join("\n\n"), raw,
+    localMessageId && anchorCreatedAt
+      ? { localMessageId, createdAt: anchorCreatedAt, sequence: 0 }
+      : undefined);
   return { sent };
 }
 
