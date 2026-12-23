@@ -250,7 +250,17 @@ export async function retrieveCoreMemoriesForPrompt(
         return bDate.localeCompare(aDate);
     });
 
-    return fillByBudget([...sorted, ...cognition], config.coreMemoryTokenBudget);
+    // 便利貼先占預算（近期要記得的事不能因為核心記憶太多被擠掉），輸出順序照舊放最後
+    const pinsEntry = cognition.find(isPinsDigestEntry);
+    const rest = [...sorted, ...cognition.filter(entry => entry !== pinsEntry)];
+    if (!pinsEntry) return fillByBudget(rest, config.coreMemoryTokenBudget);
+    const picked = fillByBudget([pinsEntry, ...rest], config.coreMemoryTokenBudget);
+    return picked[0] === pinsEntry ? [...picked.slice(1), pinsEntry] : picked;
+}
+
+/** 便利貼那一條（retrieveCoreMemoriesForPrompt 併進來的「近期要記得」）。 */
+export function isPinsDigestEntry(entry: MemoryEntry): boolean {
+    return entry.id.startsWith("mem_pins_");
 }
 
 /** Pick entries in order until token budget is exhausted. */
