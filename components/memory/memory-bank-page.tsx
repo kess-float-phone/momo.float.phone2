@@ -1,7 +1,7 @@
 "use client";
 
 import { Component, useState, useEffect, useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
-import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, Sparkles, RotateCcw, PackageX, CheckSquare, Square, type LucideIcon } from "lucide-react";
+import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, Sparkles, RotateCcw, PackageX, CheckSquare, Square, MessageSquareText, type LucideIcon } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { getMemoryEventSourceTag, MEMORY_SOURCE_TAG_ORDER, MemoryTimeline } from "./memory-timeline";
 import { Toggle } from "@/components/ui/form";
@@ -15,6 +15,8 @@ import { MemoryImportRow } from "./memory-import-row";
 import { UnboxRow } from "./unbox-row";
 import { TextMergeRow } from "./text-merge-row";
 import { DeleteRestoreRow } from "./delete-restore-row";
+import { CalibrateSheet } from "./calibrate-sheet";
+import { memoryDateLabel } from "@/lib/memory-injector";
 import { RescoreRow } from "./rescore-row";
 import { EmbeddingApiRow, EmbeddingSetupHint, useEmbeddingSetup } from "./embedding-api-row";
 import { embeddingSetupUsable } from "@/lib/embedding-setup";
@@ -311,6 +313,9 @@ export function MemoryBankPage({
     /** 這次開著時收起的那筆復原提示（換角色或重新整理後再出現） */
     const [hiddenDeleteId, setHiddenDeleteId] = useState<string | null>(null);
     const [restoringDelete, setRestoringDelete] = useState(false);
+    /** 對話校準：正在校準的那條，與上一次校準（可以復原） */
+    const [calibrating, setCalibrating] = useState<MemoryEntry | null>(null);
+    const [lastCalibration, setLastCalibration] = useState<{ before: MemoryEntry; after: MemoryEntry } | null>(null);
     const [confirmClearAll, setConfirmClearAll] = useState(false);
     const [pickedCharId, setPickedCharId] = useState<string | null>(null);
     const [entryMenuId, setEntryMenuId] = useState<string | null>(null);
@@ -486,6 +491,12 @@ export function MemoryBankPage({
         return () => { cancelled = true; };
     }, [view, selectedCharId, refreshSummaryStatus]);
 
+    // 換角色時，上一次校準的復原不帶過去
+    useEffect(() => {
+        setLastCalibration(null);
+        setCalibrating(null);
+    }, [selectedCharId]);
+
     // 換分頁或換角色時離開多選
     useEffect(() => {
         setSelectMode(false);
@@ -561,6 +572,34 @@ export function MemoryBankPage({
             showNotice("沒有成功，請再試一次");
         } finally {
             setRestoringDelete(false);
+        }
+    };
+
+    const handleCalibrated = (before: MemoryEntry, after: MemoryEntry) => {
+        setCalibrating(null);
+        setLongTermEntries(prev => prev.map(item => item.id === after.id ? after : item));
+        setLastCalibration({ before, after });
+        setExpandedId(after.id);
+        showNotice("已校準，可以復原");
+    };
+
+    /** 復原上一次校準：這條之後沒再改過，才把校準前那份存回去 */
+    const handleUndoCalibration = async () => {
+        if (!lastCalibration) return;
+        const current = longTermEntries.find(item => item.id === lastCalibration.after.id);
+        if (!current || current.updatedAt !== lastCalibration.after.updatedAt) {
+            setLastCalibration(null);
+            showNotice("這條之後又改過或刪了，沒有復原");
+            return;
+        }
+        try {
+            if (!(await saveMemoryEntry(lastCalibration.before))) throw new Error("記憶資料庫打不開");
+            const before = lastCalibration.before;
+            setLongTermEntries(prev => prev.map(item => item.id === before.id ? before : item));
+            setLastCalibration(null);
+            showNotice("已復原校準");
+        } catch (error) {
+            showNotice("沒有成功：" + String(error));
         }
     };
 
@@ -1034,6 +1073,18 @@ export function MemoryBankPage({
                         ))}
                     </div>
                 )}
+                {type === "long_term" && lastCalibration && !selectMode && (
+                    <div className="mem-undo-bar" role="status">
+                        <span className="mem-undo-text">剛校準了一條</span>
+                        <button type="button" className="mem-select-btn" onClick={() => void handleUndoCalibration()}>
+                            <RotateCcw size={14} strokeWidth={1.8} />
+                            <span>復原校準</span>
+                        </button>
+                        <button type="button" className="mem-undo-close" aria-label="收起" onClick={() => setLastCalibration(null)}>
+                            <X size={16} />
+                        </button>
+                    </div>
+                )}
                 {lastDelete && hiddenDeleteId !== lastDelete.id && !selectMode && (
                     <div className="mem-undo-bar" role="status">
                         <span className="mem-undo-text">
@@ -1185,6 +1236,12 @@ export function MemoryBankPage({
                                                     <Edit3 size={13} />
                                                     <span>編輯</span>
                                                 </button>
+                                                {entry.type === "long_term" && !isBox(entry) && (
+                                                    <button onClick={() => { setEntryMenuId(null); setCalibrating(entry); }}>
+                                                        <MessageSquareText size={13} />
+                                                        <span>校準</span>
+                                                    </button>
+                                                )}
                                                 <button
                                                     className="is-danger"
                                                     onClick={() => {
@@ -1433,6 +1490,18 @@ export function MemoryBankPage({
                         </div>
                     </div>
                 ) : null}
+
+                {calibrating && (
+                    <CalibrateSheet
+                        entry={calibrating}
+                        characterName={selectedChar?.name ?? ""}
+                        dateLabel={memoryDateLabel(calibrating, Date.now(), memoryTimeZone())}
+                        buildEmbedding={content => maybeBuildManualMemoryEmbedding("long_term", content)}
+                        onClose={() => setCalibrating(null)}
+                        onSaved={handleCalibrated}
+                        onNotice={showNotice}
+                    />
+                )}
 
                 {/* Manual memory editor */}
                 {memoryEditor && (() => {

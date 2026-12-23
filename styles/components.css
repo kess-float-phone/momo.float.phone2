@@ -6903,3 +6903,21 @@
 .mem-pick-footer .mem-sum-run {
   flex: 0 0 auto;
 }
+
+/* 記憶庫：對話校準 */
+.mem-cal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mem-cal-input {
+  min-height: 96px;
+  margin: 6px 0 4px;
+}
+
+.mem-cal-new {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c-icon-active) 10%, var(--c-panel));
+}
