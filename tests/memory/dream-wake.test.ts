@@ -66,3 +66,22 @@ test("寫一場夢：世界書關鍵字也比對夢裡正在寫的內容", () =>
   assert.match(readFileSync("lib/dream-theatre.ts", "utf8"), /longTermText, extraScan\]/);
   assert.match(readFileSync("lib/dream-story.ts", "utf8"), /loadDreamContext\(story\.characterId, dreamScan\)/);
 });
+
+test("寫一場夢：內心和動作給不同的比重與寫法，最後一則再提醒一次（世界書蓋不過）", () => {
+  const base = { ...newDreamStory("c1", "海邊", "inner", false), turns: [{ role: "char" as const, text: "海很安靜。", at: 1 }] };
+  const ctx = { name: "夏以晝", userName: "小美", realWorld: "" };
+  for (const action of [{ kind: "start" as const }, { kind: "continue" as const }, { kind: "user" as const, text: "「你在想什麼？」" }]) {
+    const inner = buildDreamStoryMessages(ctx, action.kind === "start" ? { ...base, turns: [] } : base, action);
+    const sys = inner[0].content;
+    assert.match(sys, /這場夢側重內心/);
+    assert.match(sys, /心理活動要佔全文一半左右/);
+    assert.doesNotMatch(sys, /這場夢側重看得見的/);
+    const last = inner[inner.length - 1];
+    assert.equal(last.role, "user");
+    assert.match(last.content, /側重夏以晝的內心/);
+
+    const action2 = buildDreamStoryMessages(ctx, { ...(action.kind === "start" ? { ...base, turns: [] } : base), style: "action" }, action);
+    assert.match(action2[0].content, /這場夢側重看得見的/);
+    assert.match(action2[action2.length - 1].content, /內心只用一兩句點到/);
+  }
+});
