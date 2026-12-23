@@ -10,7 +10,7 @@ import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memo
 import { loadMemoryConfig } from "./memory-storage";
 import { buildMoodPromptLine } from "./mood-tracker";
 import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
-import { loadApiConfigs, loadBindingConfig, loadWorldBooks, resolveBinding, resolveUserIdentity } from "./settings-storage";
+import { loadApiConfigs, loadBindingConfig, loadWorldBooks, resolveAppBinding, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import { buildRelationshipLine } from "./real-world/relationship";
 import { isWorldBookEntryActivated } from "./llm-prompt-assembler";
 import { filterActiveWorldBooks } from "./worldbook-groups";
@@ -152,11 +152,11 @@ export function dreamFragmentDuration(f: DreamFragment): number {
 export const DREAM_WORLD_SETTING_RULE = "夢的情節與意象可以天馬行空，但出現的人物、彼此的關係與身分要照上面的世界設定，不要換掉或另編。";
 
 /**
- * 夢境劇場讀的世界書：跟小屋同一份綁定（小屋沒另綁就是角色預設，再沒有就是全域），
+ * 夢境劇場讀的世界書：夢境劇場自己的 App 綁定；沒另外設定就沿用棲所（棲所沒另綁就是角色預設，再沒有就是全域），
  * 停用的不讀、只在「其他 App」場合用的才算；常駐條目一律帶，關鍵字條目比對最近的私聊與記憶。
  */
 export function buildDreamWorldSetting(characterId: string, scanText: string, names: { char: string; user: string }): string {
-  const ids = resolveBinding(loadBindingConfig(), characterId, "dwelling").worldBookIds ?? [];
+  const ids = resolveAppBinding(loadBindingConfig(), characterId, "dreams").worldBookIds ?? [];
   if (ids.length === 0) return "";
   const all = loadWorldBooks();
   const books = filterActiveWorldBooks(ids.map(id => all.find(b => b.id === id)).filter((b): b is NonNullable<typeof b> => Boolean(b)));
@@ -168,7 +168,9 @@ export function buildDreamWorldSetting(characterId: string, scanText: string, na
     .join("\n\n");
 }
 
-export async function generateDream(characterId: string): Promise<Dream> {
+/** 偷看與寫夢共用的素材：角色卡、身分、最近私聊、記憶、關係、心情、世界書、現實世界。只讀，不寫任何東西。 */
+export type DreamContext = Awaited<ReturnType<typeof loadDreamContext>>;
+export async function loadDreamContext(characterId: string) {
   const character = loadCharacters().find(c => c.id === characterId);
   if (!character) throw new Error("找不到這個角色。");
 
@@ -231,10 +233,13 @@ export async function generateDream(characterId: string): Promise<Dream> {
     // 夢境是想像：本體角色不套本體規則，改說明這是一起想像的
     imaginative: true,
   });
-  const systemPrompt = [
-    `你是「${name}」。你剛做了一場夢，醒來就忘了，現在${userName}偷偷看到了這場夢的殘影。請以「${name}」的內心與你們的關係，寫出這場夢。`,
-    ...(realWorld ? ["", realWorld] : []),
-    "",
+  return { character, apiConfig, name, userName, identity, identityLines, recent, coreText, longTermText, relation, mood, worldSetting, realWorld };
+}
+
+/** 角色卡、世界書、身分、關係、記憶、最近私聊、心情：偷看與寫夢的提示詞共用這一段。 */
+export function dreamMaterialLines(ctx: Awaited<ReturnType<typeof loadDreamContext>>): string[] {
+  const { character, userName, identityLines, relation, coreText, longTermText, recent, mood, worldSetting } = ctx;
+  return [
     `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
     ...(character.personality?.trim() ? ["", `【性格】\n${character.personality.trim()}`] : []),
     ...(worldSetting ? ["", `【世界設定（參考）】\n${worldSetting}`, DREAM_WORLD_SETTING_RULE] : []),
@@ -244,6 +249,17 @@ export async function generateDream(characterId: string): Promise<Dream> {
     ...(longTermText ? ["", `【相關記憶】\n${longTermText}`] : []),
     ...(recent ? ["", `【最近的私聊】\n${recent}`] : []),
     ...(mood ? ["", mood] : []),
+  ];
+}
+
+export async function generateDream(characterId: string): Promise<Dream> {
+  const ctx = await loadDreamContext(characterId);
+  const { character, apiConfig, name, userName, realWorld } = ctx;
+  const systemPrompt = [
+    `你是「${name}」。你剛做了一場夢，醒來就忘了，現在${userName}偷偷看到了這場夢的殘影。請以「${name}」的內心與你們的關係，寫出這場夢。`,
+    ...(realWorld ? ["", realWorld] : []),
+    "",
+    ...dreamMaterialLines(ctx),
     "",
     "輸出格式（純文字，一行一個片段，每行以標籤開頭，不要 JSON、不要程式碼區塊、不要多餘說明）：",
     "【詩】一到四句短句，句與句之間用「／」隔開（拼貼詩，意象跳躍）",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { ChevronLeft, Moon, RefreshCw, Trash2, Wand2, X } from "lucide-react";
+import { ChevronLeft, RefreshCw, Trash2, Wand2, X } from "lucide-react";
 import type { Character } from "@/lib/character-types";
 import { loadCharacters } from "@/lib/character-storage";
 import type { DwellingLayout, DwellingRoom, DwellingFurniture, DwellingFurnitureItem } from "@/lib/dwelling-storage";
@@ -22,7 +22,6 @@ import { getDwellingImageAvailability, generateDwellingRoomImage, cancelDwelling
 import { deleteMediaRef, loadMediaObjectUrl } from "@/lib/media-cache-storage";
 import { RoomView, type DwellingRoomImageStatus } from "./room-view";
 import { StoryHtmlRenderer } from "@/components/ui/story-html-renderer";
-import { DreamTheatre } from "./dream-theatre";
 import { APP_PLAIN_DESCRIPTIONS } from "@/lib/desktop-config";
 
 type DwellingAppProps = {
@@ -90,7 +89,6 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showRefreshConfirm, setShowRefreshConfirm] = useState(false);
     const [itemDetail, setItemDetail] = useState<ItemDetail | null>(null);
-    const [showDreams, setShowDreams] = useState(false);
     const [imageEnabled, setImageEnabled] = useState(true);
     const [imageConfigured, setImageConfigured] = useState(false);
     const activeCharIdRef = useRef<string | null>(null);
@@ -368,9 +366,6 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                 </div>
             )}
 
-            {activeCharId && (
-                <button className="dream-entry-btn" onClick={() => setShowDreams(true)}><Moon size={14} />夢境劇場</button>
-            )}
             {!activeCharId && characters.length > 1 && (
                 <div className="dwelling-empty"><span>選擇一位角色，探索 ta 的棲所</span></div>
             )}
@@ -491,9 +486,6 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                         </div>
                     </div>
                 </div>
-            )}
-            {showDreams && activeCharId && (
-                <DreamTheatre characterId={activeCharId} characterName={characters.find(c => c.id === activeCharId)?.name ?? "ta"} onClose={() => setShowDreams(false)} />
             )}
             {/* Refresh confirm dialog */}
             {showRefreshConfirm && (

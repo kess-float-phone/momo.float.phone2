@@ -28,7 +28,7 @@ let dialogCount = 0;
 
 const APPS = [
   "chat", "diary", "music", "reading", "cocreate", "story", "game", "appmarket", "xiaohongshu", "checkphone",
-  "dwelling", "shopping", "package", "hotnews", "threads", "realworld", "focus", "letters", "strategy", "ledger",
+  "dwelling", "shopping", "package", "hotnews", "threads", "realworld", "focus", "letters", "strategy", "dreams", "ledger",
   "vocab", "interview_magazine", "vnmode", "mapmode", "moments", "group_chat", "realitybridge", "settings",
   "resources", "resource_hub", "qa", "mixology", "calendar", "characters", "theme",
 ];

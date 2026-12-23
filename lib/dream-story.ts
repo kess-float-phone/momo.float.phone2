@@ -1,0 +1,181 @@
+// lib/dream-story.ts — 夢境劇場的「寫一場夢」：她給主題或開頭（也可以不給），角色接著寫，一輪一輪往下做夢。
+// 寫法照私聊線下模式的小說筆法（第三人稱、分段、約 1000 字、內心／動作），規則全從 chat-offline-bridge 取。
+// 素材（角色卡、世界書、記憶、最近私聊）跟偷看一場夢同一套 loadDreamContext；夢只存在夢境劇場，不寫回聊天與記憶。
+import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { simpleLLMCall } from "./api-helpers";
+import {
+  DEFAULT_OFFLINE_STYLE,
+  OFFLINE_NOVEL_RULES,
+  OFFLINE_WRITING_RULES,
+  normalizeOfflineStyle,
+  offlineStyleTokenText,
+  type OfflineStyle,
+} from "./chat-offline-bridge";
+import { DREAMS_UPDATED_EVENT, dreamMaterialLines, loadDreamContext, type DreamContext } from "./dream-theatre";
+
+export const DREAM_STORIES_KEY = "float_dream_stories_v1";
+registerKvMigration(DREAM_STORIES_KEY);
+
+export const DREAM_STORY_MAX_SAVED = 60;
+/** 送給模型的往返輪數上限：夢再長，每輪也只帶最近這幾段 */
+export const DREAM_STORY_HISTORY_TURNS = 8;
+const TURN_CHAR_CAP = 1800;
+const SEED_MAX = 300;
+export const DREAM_STORY_FAIL_MESSAGE = "這段夢沒接上，再試一次";
+
+export type DreamStoryTurn = { role: "user" | "char"; text: string; at: number };
+
+export type DreamStory = {
+  id: string;
+  characterId: string;
+  createdAt: number;
+  updatedAt: number;
+  /** 她給的主題或開頭；空字串表示讓角色自己做夢 */
+  seed: string;
+  style: OfflineStyle;
+  turns: DreamStoryTurn[];
+};
+
+/** 這一輪要怎麼往下：開場、她寫了自己的動作或台詞、或讓夢自己繼續 */
+export type DreamStoryAction = { kind: "start" } | { kind: "user"; text: string } | { kind: "continue" };
+
+export function loadDreamStories(): DreamStory[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = kvGet(DREAM_STORIES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as DreamStory[]).filter(s => s && Array.isArray(s.turns)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeDreamStories(stories: DreamStory[]): void {
+  kvSet(DREAM_STORIES_KEY, JSON.stringify(stories.slice(0, DREAM_STORY_MAX_SAVED)));
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(DREAMS_UPDATED_EVENT));
+}
+
+/** 存一場夢（同 id 取代，並移到最前面） */
+export function saveDreamStory(story: DreamStory): void {
+  writeDreamStories([story, ...loadDreamStories().filter(s => s.id !== story.id)]);
+}
+
+export function deleteDreamStory(id: string): void {
+  writeDreamStories(loadDreamStories().filter(s => s.id !== id));
+}
+
+export function newDreamStory(characterId: string, seed: string, style: OfflineStyle = DEFAULT_OFFLINE_STYLE): DreamStory {
+  const now = Date.now();
+  return {
+    id: `dreamstory_${now}_${Math.random().toString(36).slice(2, 8)}`,
+    characterId,
+    createdAt: now,
+    updatedAt: now,
+    seed: seed.trim().slice(0, SEED_MAX),
+    style: normalizeOfflineStyle(style),
+    turns: [],
+  };
+}
+
+/** 清單上顯示的標題：主題，或第一段夢的開頭 */
+export function dreamStoryTitle(story: DreamStory): string {
+  const base = story.seed || story.turns.find(t => t.role === "char")?.text || "";
+  const line = base.replace(/\s+/g, " ").trim();
+  if (!line) return "一場夢";
+  return line.length > 18 ? `${line.slice(0, 18)}…` : line;
+}
+
+const fill = (s: string, char: string, user: string) => s.replace(/\{\{char\}\}/gi, char).replace(/\{\{user\}\}/gi, user);
+const cap = (s: string) => (s.length > TURN_CHAR_CAP ? `${s.slice(0, TURN_CHAR_CAP)}…` : s);
+
+/** 寫夢的寫法：線下小說筆法的篇幅、筆法、內心／動作、人稱、分段，以及不代寫、少套話、口吻 */
+export function dreamStoryWritingRules(style: OfflineStyle, names: { char: string; user: string }): string[] {
+  return [
+    "- **篇幅**：每輪以 1000 字左右為準，分成幾個段落，很重要的場面可以稍微超過一些；不重複前文、不硬湊字數。",
+    ...OFFLINE_NOVEL_RULES,
+    ...offlineStyleTokenText(style).split("\n"),
+    ...OFFLINE_WRITING_RULES.slice(1),
+  ].map(rule => fill(rule, names.char, names.user));
+}
+
+/** 組裝一輪的訊息（純函式，方便測試）。history 只帶最近幾輪；這一輪她寫的內容放在最後一則。 */
+export function buildDreamStoryMessages(
+  ctx: Pick<DreamContext, "name" | "userName" | "realWorld"> & Partial<DreamContext>,
+  story: DreamStory,
+  action: DreamStoryAction,
+): Array<{ role: "system" | "user" | "assistant"; content: string }> {
+  const { name, userName, realWorld } = ctx;
+  const material = ctx.character ? dreamMaterialLines(ctx as DreamContext) : [];
+  const system = [
+    `你是「${name}」。你正在做一場夢，夢裡有${userName}。這只是一場夢：夢裡你們可以見面，可以做現實中做不到、不可能的事；醒來後現實什麼都不會改變，也不必解釋夢的邏輯。`,
+    `請以「${name}」的內心與你們的關係，用小說的筆法把這場夢一段一段寫下去。`,
+    ...(realWorld ? ["", realWorld] : []),
+    ...(material.length ? ["", ...material] : []),
+    "",
+    "寫法：",
+    ...dreamStoryWritingRules(story.style, { char: name, user: userName }),
+    `- 夢裡的人物、關係和身分照上面的設定；記憶可以被夢扭曲，但不要把夢寫成真的發生過、也不要編造${userName}在現實裡做過或說過的事。`,
+    "",
+    "只輸出這一段夢的正文：台灣繁體中文，不要標題、標籤、程式碼區塊或任何說明。",
+  ].join("\n");
+
+  const opening = story.seed
+    ? `這場夢的主題或開頭：${story.seed}\n請從這裡開始寫這場夢。`
+    : `讓這場夢自己開始：${name}夢到什麼都可以，但要跟你們有關。`;
+
+  const recentTurns = story.turns.slice(-DREAM_STORY_HISTORY_TURNS);
+  const trimmed = story.turns.length > recentTurns.length;
+  const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [{ role: "system", content: system }];
+  messages.push({ role: "user", content: trimmed ? `${opening}\n（更早的夢境段落已省略，接著下面最近的段落寫。）` : opening });
+  for (const turn of recentTurns) {
+    if (turn.role === "char") {
+      // 連續兩段角色的夢（中間按了繼續）之間補一句，讓訊息仍是一問一答
+      if (messages[messages.length - 1].role === "assistant") messages.push({ role: "user", content: "繼續這場夢。" });
+      messages.push({ role: "assistant", content: cap(turn.text) });
+    } else {
+      const content = `${userName}在夢裡：${cap(turn.text)}`;
+      if (messages[messages.length - 1].role === "user") messages[messages.length - 1].content += `\n${content}`;
+      else messages.push({ role: "user", content });
+    }
+  }
+
+  if (action.kind === "user") {
+    const content = `${userName}在夢裡：${action.text.trim()}\n接著${userName}這一步，寫${name}和夢接下來的發展；不要替${userName}再多寫言行。`;
+    if (messages[messages.length - 1].role === "user") messages[messages.length - 1].content += `\n${content}`;
+    else messages.push({ role: "user", content });
+  } else if (action.kind === "continue" && story.turns.length > 0) {
+    messages.push({ role: "user", content: "繼續這場夢，接著上一段往下寫。" });
+  }
+  return messages;
+}
+
+/** 去掉思考段、<content> 外框與程式碼區塊 */
+export function cleanDreamStoryOutput(raw: string): string {
+  let text = String(raw ?? "").replace(/\r/g, "");
+  text = text.replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, "");
+  const content = /<content>([\s\S]*?)(?:<\/content>|$)/i.exec(text);
+  if (content) text = content[1];
+  return text.replace(/```[a-zA-Z]*/g, "").trim();
+}
+
+/**
+ * 寫下一段夢：成功才存（她這輪寫的內容和角色的回應一起存），失敗不留半截。
+ * 只寫夢境劇場自己的鍵，不碰聊天紀錄與記憶。
+ */
+export async function generateDreamStoryTurn(story: DreamStory, action: DreamStoryAction): Promise<DreamStory> {
+  if (action.kind === "user" && !action.text.trim()) throw new Error("先寫下在夢裡要做什麼、說什麼");
+  const ctx = await loadDreamContext(story.characterId);
+  const messages = buildDreamStoryMessages(ctx, story, action);
+  const result = await simpleLLMCall(ctx.apiConfig, messages, { temperature: 0.95, max_tokens: 4096, label: `${ctx.name}・寫一場夢` });
+  if (result.error || !result.content) throw new Error(result.error || DREAM_STORY_FAIL_MESSAGE);
+  const text = cleanDreamStoryOutput(result.content);
+  if (!text) throw new Error(DREAM_STORY_FAIL_MESSAGE);
+
+  const now = Date.now();
+  const turns: DreamStoryTurn[] = [...story.turns];
+  if (action.kind === "user") turns.push({ role: "user", text: action.text.trim(), at: now });
+  turns.push({ role: "char", text, at: now });
+  const next: DreamStory = { ...story, turns, updatedAt: now };
+  saveDreamStory(next);
+  return next;
+}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, Moon, Play, Trash2 } from "lucide-react";
+import { BookOpen, Feather, Moon, Play, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/modal";
 import {
     DREAMS_UPDATED_EVENT,
     deleteDream,
@@ -10,11 +11,12 @@ import {
     loadDreams,
     type Dream,
 } from "@/lib/dream-theatre";
+import { deleteDreamStory, dreamStoryTitle, loadDreamStories, type DreamStory } from "@/lib/dream-story";
+import { DreamWriter } from "./dream-writer";
 
 type Props = {
     characterId: string;
     characterName: string;
-    onClose: () => void;
 };
 
 
@@ -70,15 +72,20 @@ function DreamStage({ dream, onExit }: { dream: Dream; onExit: () => void }) {
     );
 }
 
-export function DreamTheatre({ characterId, characterName, onClose }: Props) {
+/** 夢境劇場某位角色的那一頁：偷看一場夢、寫一場夢，以及兩種夢的清單。 */
+export function DreamTheatre({ characterId, characterName }: Props) {
     const [dreams, setDreams] = useState<Dream[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [playing, setPlaying] = useState<Dream | null>(null);
-    const [pendingDelete, setPendingDelete] = useState<Dream | null>(null);
+    const [stories, setStories] = useState<DreamStory[]>([]);
+    /** 寫一場夢：null 關著；"new" 新的一場；或打開的那場 */
+    const [writing, setWriting] = useState<DreamStory | "new" | null>(null);
+    const [pendingDelete, setPendingDelete] = useState<{ kind: "peek" | "story"; id: string; label: string } | null>(null);
 
     const refresh = useCallback(() => {
         setDreams(loadDreams().filter(d => d.characterId === characterId));
+        setStories(loadDreamStories().filter(s => s.characterId === characterId));
     }, [characterId]);
 
     useEffect(() => {
@@ -103,15 +110,14 @@ export function DreamTheatre({ characterId, characterName, onClose }: Props) {
     }
 
     return (
-        <div className="dream-theatre">
-            <div className="dream-header">
-                <button className="dream-back-btn" onClick={onClose} aria-label="返回"><ChevronLeft size={20} /></button>
-                <h2 className="dream-title">夢境劇場</h2>
-            </div>
+        <>
             <div className="dream-body">
                 <p className="dream-intro">偷看{characterName}一場已經忘掉的夢</p>
                 <button className="dream-btn dream-btn-primary dream-generate-btn" onClick={handleGenerate} disabled={busy}>
                     <Moon size={16} />{busy ? "夢正在浮現…" : "偷看一場夢"}
+                </button>
+                <button className="dream-btn dream-generate-btn" onClick={() => setWriting("new")} disabled={busy}>
+                    <Feather size={16} />寫一場夢
                 </button>
                 {busy && <div className="dream-loading" role="status"><span className="dream-loading-dot" />正在捕捉殘存的片段</div>}
                 {error && <div className="dream-error" role="alert">{error}</div>}
@@ -130,7 +136,29 @@ export function DreamTheatre({ characterId, characterName, onClose }: Props) {
                                         <span className="dream-item-meta">{formatTime(d.createdAt)} · {d.fragments.length} 個片段</span>
                                     </span>
                                 </button>
-                                <button className="dream-item-delete" onClick={() => setPendingDelete(d)} aria-label="刪除這場夢">
+                                <button className="dream-item-delete" onClick={() => setPendingDelete({ kind: "peek", id: d.id, label: d.wake.label })} aria-label="刪除這場夢">
+                                    <Trash2 size={15} />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                <h3 className="dream-list-title">寫過的夢</h3>
+                {stories.length === 0 ? (
+                    <div className="dream-empty">還沒有寫過的夢</div>
+                ) : (
+                    <ul className="dream-list">
+                        {stories.map(s => (
+                            <li key={s.id} className="dream-item">
+                                <button className="dream-item-play" onClick={() => setWriting(s)}>
+                                    <BookOpen size={14} />
+                                    <span className="dream-item-main">
+                                        <span className="dream-item-label">{dreamStoryTitle(s)}</span>
+                                        <span className="dream-item-meta">{formatTime(s.updatedAt)} · {s.turns.filter(t => t.role === "char").length} 段</span>
+                                    </span>
+                                </button>
+                                <button className="dream-item-delete" onClick={() => setPendingDelete({ kind: "story", id: s.id, label: dreamStoryTitle(s) })} aria-label="刪除這場夢">
                                     <Trash2 size={15} />
                                 </button>
                             </li>
@@ -139,22 +167,25 @@ export function DreamTheatre({ characterId, characterName, onClose }: Props) {
                 )}
             </div>
 
+            {writing && (
+                <DreamWriter characterId={characterId} characterName={characterName}
+                    story={writing === "new" ? null : writing} onClose={() => { setWriting(null); refresh(); }} />
+            )}
+
             {playing && <DreamStage dream={playing} onExit={() => setPlaying(null)} />}
 
             {pendingDelete && (
-                <div className="dream-confirm-overlay">
-                    <div className="dream-confirm-shade" onClick={() => setPendingDelete(null)} />
-                    <div className="dream-confirm-card" role="dialog" aria-modal="true">
-                        <div className="dream-confirm-title">忘掉這場夢？</div>
-                        <div className="dream-confirm-msg">「{pendingDelete.wake.label}」這場夢刪除後找不回來</div>
-                        <div className="dream-confirm-actions">
-                            <button className="dream-btn" onClick={() => setPendingDelete(null)}>再想想</button>
-                            <button className="dream-btn dream-btn-danger" onClick={() => { deleteDream(pendingDelete.id); setPendingDelete(null); }}>刪除</button>
-                        </div>
-                    </div>
-                </div>
+                <ConfirmDialog
+                    title="忘掉這場夢？"
+                    message={`「${pendingDelete.label}」這場夢刪除後找不回來`}
+                    variant="danger"
+                    confirmLabel="刪除"
+                    cancelLabel="再想想"
+                    onConfirm={() => { if (pendingDelete.kind === "story") deleteDreamStory(pendingDelete.id); else deleteDream(pendingDelete.id); setPendingDelete(null); }}
+                    onCancel={() => setPendingDelete(null)}
+                />
             )}
-        </div>
+        </>
     );
 }
 
