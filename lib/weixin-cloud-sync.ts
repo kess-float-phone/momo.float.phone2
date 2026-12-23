@@ -45,18 +45,31 @@ import { applyEditRegex, assemblePromptPayload, type LLMMessage } from "./llm-pr
 import { MacroEngine } from "./macro-engine";
 import {
   appendEmptyGenerateGuardMessage,
+  appendPrivateChatTail,
   applyVisionImagePromptLimit,
+  buildCharacterGroupTopicText,
   buildChatBilingualInstruction,
   buildMusicCloudMacro,
   buildMusicLocalMacro,
   buildOfflineBilingualInstruction,
+  buildPrivateChatRealWorldParts,
+  PRIVATE_CHAT_TAIL_TIMED_KEYS,
+  privateChatCurrentSchedule,
+  privateChatTimeContextText,
+  renderPrivateChatTailSection,
+  type PrivateChatTailContext,
+  type PrivateChatTailKey,
 } from "./chat-engine";
+import { isAiSelfCharacter } from "./real-world/prompt";
+import { resolveCharacterEra } from "./real-world/era";
+import { resolvePromptTimeAware } from "./prompt-time";
+import type { CharacterTimeContext } from "./character-time";
 import { nativeToolProtocolForConfig } from "./llm-provider-adapter";
 import { stripHallucinatedTimestamps } from "./api-helpers";
 import { getEnabledTools } from "./tool-storage";
 import { getCustomStickerExample, getCustomStickerNames, resolveCustomStickerMap } from "./custom-sticker-storage";
 import { getChatImageFromIndexedDB } from "./chat-asset-storage";
-import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
+import { buildCalendarScheduleMarker } from "./calendar-storage";
 import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext } from "./character-time";
 import { isNeteaseConfigured } from "./music-service";
@@ -174,6 +187,40 @@ export type WeixinCloudPromptContext = {
   /** 與小手機 getPromptTimestampOptionsForTimeContext 對齊：角色時區與系統時區有差異時才帶時區名 */
   promptTimestampIncludeZone?: boolean;
   nativeToolHistory: boolean;
+  /** 開頭的時間行與組裝用的「現在」（同步那一刻；有此刻段時只寫日期，助手到點再換成當天） */
+  timeContext?: CharacterTimeContext;
+  promptNow?: number;
+  /** 私聊後段：和小手機私聊同一套（chat-engine 的 appendPrivateChatTail） */
+  privateChatTail?: WeixinCloudPrivateChatTail;
+};
+
+/**
+ * 私聊後段（聊天紀錄之後、緊貼最新訊息）。parts 照小手機的順序排：同步那一刻就定了的段落直接是文字，
+ * 會隨時間或最新幾則聊天改變的段落（此刻、心情、接續…）只留名字，由 nowSlots 按回覆當下的時段填進去。
+ */
+export type WeixinCloudPrivateChatTail = {
+  parts: Array<{ content: string } | { anchor: PrivateChatTailKey }>;
+  nowSlots?: WeixinCloudNowSlots;
+};
+
+/**
+ * 預先算好的「之後每個時段」版本：從 startAt 起每 stepMinutes 分鐘一格、共 count 格，每格都用小手機同一套函式
+ * 以那個時刻為「現在」算出來。助手挑回覆當下所在的那一格，不在雲端重寫任何提示詞邏輯。
+ * 文字以「行」去重：lines 是行字典，texts 是每段內容（行索引，以換行接起來）。
+ * fresh＝她隔了一陣子才傳來（間隔從同步時最後一則聊天算起）；ongoing＝微信上正聊著（剛有一來一往）。
+ * swaps：開頭的日期行、當前日程這類寫在前段的字，到點換成那一格的值（needle 是同步時寫進去的原字）。
+ */
+export type WeixinCloudNowSlots = {
+  version: 1;
+  startAt: string;
+  stepMinutes: number;
+  count: number;
+  keys: PrivateChatTailKey[];
+  lines: string[];
+  texts: number[][];
+  fresh: number[][][];
+  ongoing: number[][][];
+  swaps: Array<{ needle: string; values: number[] }>;
 };
 
 export type WeixinCloudImageGenerationContext = {
@@ -219,6 +266,11 @@ export type WeixinCloudPromptTemplate = {
   depthSegments?: Array<{ depth: number; messages: LLMMessage[] }>;
   /** v2：本次烘焙覆蓋到的最大深度，超過它的注入仍留在 structuralMessages 裡 */
   maxDepth?: number;
+  /**
+   * 私聊後段裡到點才填的段落要插在 afterMessages 的哪裡（index＝插在第幾則之前，同一處可有多段，照陣列順序）。
+   * 舊助手不認這個欄位，照舊只送 afterMessages（裡面只有同步那一刻就定了的段落）。
+   */
+  tailAnchors?: Array<{ key: PrivateChatTailKey; index: number }>;
 };
 
 export type WeixinCloudRuntimeIndexItem = {
@@ -707,9 +759,13 @@ export async function buildWeixinCloudRuntimeSnapshot(
   };
 }
 
+/**
+ * tailMode：inline＝到點才填的段落用同步那一格的版本直接寫進去（完整提示詞、預覽用）；
+ * anchors＝放佔位訊息，讓模板記下位置，助手回覆時再按當下時段填。
+ */
 export function buildWeixinCloudPromptMessages(
   snapshot: WeixinCloudRuntimeSnapshot,
-  options?: { history?: ChatMessage[]; skipEmptyGenerateGuard?: boolean },
+  options?: { history?: ChatMessage[]; skipEmptyGenerateGuard?: boolean; tailMode?: "inline" | "anchors" },
 ): LLMMessage[] {
   const context = snapshot.promptContext;
   if (!context) {
@@ -746,7 +802,12 @@ export function buildWeixinCloudPromptMessages(
     offlineBilingualInstruction: context.offlineBilingualInstruction,
     offlineSummaryTag: context.offlineSummaryTag,
     nativeToolHistory: context.nativeToolHistory,
+    ...(context.timeContext ? { timeContext: { ...context.timeContext } } : {}),
+    ...(typeof context.promptNow === "number" ? { now: context.promptNow } : {}),
+    // 現實世界段由私聊後段自己放（同小手機私聊），組裝器不另放本體段
+    ...(context.privateChatTail ? { skipAiSelfBlock: true } : {}),
   });
+  appendWeixinCloudPrivateChatTail(messages, context, options?.tailMode ?? "inline");
   if (!options?.skipEmptyGenerateGuard) {
     appendEmptyGenerateGuardMessage(messages, snapshot.apiConfig, history);
   }
@@ -806,6 +867,7 @@ export function buildWeixinCloudPromptTemplate(snapshot: WeixinCloudRuntimeSnaps
   const templateMessages = buildWeixinCloudPromptMessages(headSnapshot, {
     history: [...headHistory, ...slotMessages],
     skipEmptyGenerateGuard: true,
+    tailMode: "anchors",
   });
 
   const segments = splitPromptMessagesByTokens(
@@ -814,7 +876,14 @@ export function buildWeixinCloudPromptTemplate(snapshot: WeixinCloudRuntimeSnaps
   );
   const structuralMessages = segments[0];
   const bakedHistoryMessages = segments[1];
-  const afterMessages = segments[segments.length - 1];
+  // 私聊後段的佔位訊息拿掉、記下位置：舊助手照舊送 afterMessages（只有固定段落），新助手按位置填當下時段的版本
+  const afterMessages: LLMMessage[] = [];
+  const tailAnchors: Array<{ key: PrivateChatTailKey; index: number }> = [];
+  for (const message of segments[segments.length - 1]) {
+    const key = typeof message.content === "string" ? parseTailAnchorToken(message.content) : null;
+    if (key) tailAnchors.push({ key, index: afterMessages.length });
+    else afterMessages.push(message);
+  }
   // segments[j]（2 ≤ j ≤ slotCount）= 位於 slot_{slotCount-j+2} 與 slot_{slotCount-j+1}
   // 之間的內容，也就是 depth = slotCount - j + 1 的注入塊。
   const depthSegments = segments
@@ -835,6 +904,209 @@ export function buildWeixinCloudPromptTemplate(snapshot: WeixinCloudRuntimeSnaps
     bakedHistoryMessages,
     depthSegments,
     maxDepth: slotCount - 1,
+    ...(tailAnchors.length ? { tailAnchors } : {}),
+  };
+}
+
+// ── 私聊後段（微信雲端回覆和小手機私聊同一套） ──
+
+const WEIXIN_CLOUD_TAIL_ANCHOR_PREFIX = "__AI_PHONE_WX_TAIL_";
+const WEIXIN_NOW_SLOT_STEP_MINUTES = 5;
+/** 同步後幾小時內的回覆有此刻；超過就只剩固定段落（小手機打開時至少每小時重新同步一次） */
+const WEIXIN_NOW_SLOT_HOURS = 48;
+const WEIXIN_CLOUD_TAIL_TIMED = new Set<PrivateChatTailKey>(PRIVATE_CHAT_TAIL_TIMED_KEYS);
+/**
+ * 微信回覆不帶的段落：
+ * - 見面邀請卡：要在小手機裡渲染成卡片，微信只會收到一串欄位文字；
+ * - 節奏：要比對她這一輪實際打的字，同步時還沒有這一輪，雲端也不跑提示詞邏輯。
+ */
+const WEIXIN_CLOUD_TAIL_SKIP = new Set<PrivateChatTailKey>(["meetingInvite", "rhythm"]);
+
+function tailAnchorToken(key: PrivateChatTailKey): string {
+  return `${WEIXIN_CLOUD_TAIL_ANCHOR_PREFIX}${key}__`;
+}
+
+function parseTailAnchorToken(content: string): PrivateChatTailKey | null {
+  const match = content.trim().match(/^__AI_PHONE_WX_TAIL_([A-Za-z]+)__$/);
+  return match && WEIXIN_CLOUD_TAIL_TIMED.has(match[1] as PrivateChatTailKey) ? match[1] as PrivateChatTailKey : null;
+}
+
+function appendWeixinCloudPrivateChatTail(
+  messages: LLMMessage[],
+  context: WeixinCloudPromptContext,
+  mode: "inline" | "anchors",
+): void {
+  const tail = context.privateChatTail;
+  if (!tail) return;
+  const slotIndex = tail.nowSlots ? nowSlotIndexAt(tail.nowSlots, context.promptNow ?? Date.now()) : -1;
+  for (const part of tail.parts) {
+    if ("content" in part) {
+      messages.push({ role: "system", content: part.content });
+    } else if (mode === "anchors") {
+      messages.push({ role: "system", content: tailAnchorToken(part.anchor) });
+    } else if (tail.nowSlots && slotIndex >= 0) {
+      for (const content of renderNowSlotSection(tail.nowSlots, "fresh", slotIndex, part.anchor)) {
+        messages.push({ role: "system", content });
+      }
+    }
+  }
+}
+
+/** 回覆當下落在第幾格（不在範圍內回 -1）。和助手側 assistant-core.mjs 的 pickNowSlotIndex 同一套。 */
+export function nowSlotIndexAt(slots: WeixinCloudNowSlots, nowMs: number): number {
+  const start = Date.parse(slots.startAt);
+  const step = slots.stepMinutes * 60_000;
+  if (!Number.isFinite(start) || !(step > 0)) return -1;
+  const index = Math.floor((nowMs - start) / step);
+  return index >= 0 && index < slots.count ? index : -1;
+}
+
+/** 解出某一格某一段的內容。和助手側 assistant-core.mjs 的 renderNowSlotSection 同一套。 */
+export function renderNowSlotSection(
+  slots: WeixinCloudNowSlots,
+  variant: "fresh" | "ongoing",
+  index: number,
+  key: PrivateChatTailKey,
+): string[] {
+  const keyIndex = slots.keys.indexOf(key);
+  const cell = slots[variant]?.[index]?.[keyIndex];
+  if (keyIndex < 0 || !Array.isArray(cell)) return [];
+  return cell.map(textIndex => (slots.texts[textIndex] ?? []).map(lineIndex => slots.lines[lineIndex] ?? "").join("\n"));
+}
+
+/** 文字以「行」去重的字典：同一行、同一段內容只存一次。 */
+function createSlotDictionary() {
+  const lines: string[] = [];
+  const lineIndex = new Map<string, number>();
+  const texts: number[][] = [];
+  const textIndex = new Map<string, number>();
+  const addText = (text: string): number => {
+    const known = textIndex.get(text);
+    if (known !== undefined) return known;
+    const encoded = text.split("\n").map(line => {
+      let index = lineIndex.get(line);
+      if (index === undefined) {
+        index = lines.length;
+        lines.push(line);
+        lineIndex.set(line, index);
+      }
+      return index;
+    });
+    texts.push(encoded);
+    textIndex.set(text, texts.length - 1);
+    return texts.length - 1;
+  };
+  return { lines, texts, addText };
+}
+
+/**
+ * 同步時把私聊後段排好：固定段落直接寫字，會隨時間改變的段落留名字，並預先算好之後每 5 分鐘一格的版本。
+ * base 是不含後段的組裝結果（用來判斷現實世界哪些行前面講過、日期與日程寫在哪裡）。
+ */
+async function buildWeixinCloudPrivateChatTail(
+  base: LLMMessage[],
+  ctx: PrivateChatTailContext,
+  input: {
+    realWorld: Omit<Parameters<typeof buildPrivateChatRealWorldParts>[0], "now">;
+    hasNowBlock: boolean;
+    currentSchedule: string;
+  },
+): Promise<WeixinCloudPrivateChatTail> {
+  const scratch = [...base];
+  appendPrivateChatTail(scratch, ctx, {
+    skip: WEIXIN_CLOUD_TAIL_SKIP,
+    placeholder: key => WEIXIN_CLOUD_TAIL_TIMED.has(key) ? { role: "system", content: tailAnchorToken(key) } : null,
+  });
+  const baseSet = new Set(base);
+  const parts: WeixinCloudPrivateChatTail["parts"] = scratch
+    .filter(message => !baseSet.has(message) && typeof message.content === "string")
+    .map(message => {
+      const key = parseTailAnchorToken(message.content as string);
+      return key ? { anchor: key } : { content: message.content as string };
+    });
+  const keys = parts.flatMap(part => ("anchor" in part ? [part.anchor] : []));
+  if (keys.length === 0) return { parts };
+
+  const baseText = base.map(message => (typeof message.content === "string" ? message.content : "")).join("\n");
+  const step = WEIXIN_NOW_SLOT_STEP_MINUTES * 60_000;
+  const startMs = Math.floor(ctx.now.getTime() / step) * step;
+  const count = (WEIXIN_NOW_SLOT_HOURS * 60) / WEIXIN_NOW_SLOT_STEP_MINUTES;
+  const dict = createSlotDictionary();
+
+  // 前段寫死的字：開頭的日期行（有此刻段時只寫日期，跨過午夜要換）、現在進行中的日程
+  const swapNeedles: Array<{ needle: string; at: (t: Date) => string }> = [];
+  const timeNeedle = ctx.promptTimeContext.timeContext;
+  if (timeNeedle && baseText.includes(timeNeedle)) {
+    swapNeedles.push({
+      needle: timeNeedle,
+      at: t => privateChatTimeContextText(buildCharacterTimeContext(ctx.aiSelf ? undefined : ctx.character.timeZone, t), {
+        character: ctx.character, characterEra: ctx.characterEra, hasNowBlock: input.hasNowBlock, now: t,
+      }),
+    });
+  }
+  const scheduleAt = (t: Date) => privateChatCurrentSchedule(ctx.character.id, t, { aiSelf: ctx.aiSelf, hasNowBlock: input.hasNowBlock });
+  const labelled = `當前正在進行的日程：${input.currentSchedule}`;
+  if (input.currentSchedule && baseText.includes(labelled)) {
+    swapNeedles.push({ needle: labelled, at: t => `當前正在進行的日程：${scheduleAt(t)}` });
+  } else if (input.currentSchedule.length >= 4 && baseText.includes(input.currentSchedule)) {
+    swapNeedles.push({ needle: input.currentSchedule, at: scheduleAt });
+  }
+  const swaps = swapNeedles.map(item => ({ needle: item.needle, values: [] as number[] }));
+
+  const synthetic = (role: "user" | "assistant", at: number, tag: string): ChatMessage => ({
+    id: `weixin-now-slot-${tag}`,
+    sessionId: ctx.session.id,
+    role,
+    content: "",
+    status: "sent",
+    createdAt: new Date(at).toISOString(),
+  });
+  const fresh: number[][][] = [];
+  const ongoing: number[][][] = [];
+  let sliceStartedAt = Date.now();
+  for (let i = 0; i < count; i += 1) {
+    // 同步在小手機前景跑：每算一小段就讓出主執行緒，不卡畫面
+    if (Date.now() - sliceStartedAt > 30) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      sliceStartedAt = Date.now();
+    }
+    const at = startMs + i * step;
+    const t = new Date(at);
+    let nowRealityLines: string[] = [];
+    try {
+      nowRealityLines = buildPrivateChatRealWorldParts({ ...input.realWorld, now: t }).nowRealityLines;
+    } catch { /* 現實資訊失敗不影響回覆 */ }
+    const render = (history: ChatMessage[]) => keys.map(key => {
+      try {
+        return renderPrivateChatTailSection(key, { ...ctx, now: t, history, nowRealityLines }).map(dict.addText);
+      } catch {
+        return [];
+      }
+    });
+    // 她隔了一陣子才傳來：這一輪是她剛傳的（間隔從同步時最後一則算）
+    fresh.push(render([...ctx.history, synthetic("user", at, "u")]));
+    // 微信上正聊著：她傳、他剛回過一則（沒有內心、不同開頭），她又傳來
+    ongoing.push(render([...ctx.history, synthetic("user", at - 3 * 60_000, "p"), synthetic("assistant", at - 2 * 60_000, "a"), synthetic("user", at, "u")]));
+    swapNeedles.forEach((item, index) => {
+      let value = item.needle;
+      try { value = item.at(t); } catch { /* 換不了就留原字 */ }
+      swaps[index].values.push(dict.addText(value));
+    });
+  }
+  return {
+    parts,
+    nowSlots: {
+      version: 1,
+      startAt: new Date(startMs).toISOString(),
+      stepMinutes: WEIXIN_NOW_SLOT_STEP_MINUTES,
+      count,
+      keys,
+      lines: dict.lines,
+      texts: dict.texts,
+      fresh,
+      ongoing,
+      swaps,
+    },
   };
 }
 
@@ -1057,7 +1329,8 @@ export async function syncWeixinBotRuntimeToCloud(
   return { path, bytes, snapshot };
 }
 
-async function buildWeixinCloudPromptContext(params: {
+/** 同步執行包時組好提示詞上下文與模板（測試直接呼叫，可指定同步的那一刻）。 */
+export async function buildWeixinCloudPromptContext(params: {
   character: Character;
   session: ChatSession;
   messages: ChatMessage[];
@@ -1068,6 +1341,7 @@ async function buildWeixinCloudPromptContext(params: {
   userIdentity: ReturnType<typeof resolveUserIdentity>;
   memoryConfig: MemoryConfig;
   chatAppSettings: ReturnType<typeof loadChatAppSettings>;
+  now?: Date;
 }): Promise<WeixinCloudPromptContext> {
   const appId = "chat" as const;
   const enabledTools = getEnabledTools(appId);
@@ -1095,8 +1369,18 @@ async function buildWeixinCloudPromptContext(params: {
     buildWeixinCloudImageGenerationContext(params.character.id).catch(() => undefined),
   ]);
 
-  const now = new Date();
+  const now = params.now ?? new Date();
   const promptTimeContext = buildCharacterTimeContext(params.character.timeZone, now);
+  // 私聊同一套的時間、日程、便利貼、群聊話題（chat-engine buildChatPromptMessages）
+  const aiSelf = !params.session.isGroup && isAiSelfCharacter(params.character.id);
+  const characterEra = aiSelf || params.session.isGroup ? null : resolveCharacterEra(params.character.id);
+  const promptTimeAware = resolvePromptTimeAware(params.chatAppSettings.timeAware);
+  const hasNowBlock = !params.session.isGroup && promptTimeAware;
+  const privateTimeContext = buildCharacterTimeContext(aiSelf ? undefined : params.character.timeZone, now);
+  privateTimeContext.timeContext = privateChatTimeContextText(privateTimeContext, { character: params.character, characterEra, hasNowBlock, now });
+  // 便利貼（有時效、這幾天要記得的事）：和私聊一樣不放在開頭的核心記憶裡，改貼在最新訊息旁
+  const pinsEntry = params.session.isGroup ? undefined : coreResults?.find(entry => entry.id.startsWith("mem_pins_"));
+  const currentSchedule = privateChatCurrentSchedule(params.character.id, now, { aiSelf, hasNowBlock });
   // 微信鏈路不執行原生 tool_calls；個人雲助手會在執行時另行讀取並注入
   // iPhone 快捷動作目錄，所以這裡僅停用原生工具，不與快捷動作能力衝突。
   const toolsPrompt = "<tool_availability>當前對話正通過微信進行：原生工具呼叫不可用。不要輸出「獲取指令」「執行動作」或其他原生工具呼叫格式，也不要模仿歷史訊息中的原生工具呼叫記錄；如執行時另有明確的 iPhone 快捷動作能力說明，可按該說明使用。</tool_availability>";
@@ -1110,10 +1394,10 @@ async function buildWeixinCloudPromptContext(params: {
     unifiedRecentItems,
     worldBookActivationContext: wbActivationContext,
     initialStateValues: getLatestCharacterStateValues(params.character.id),
-    longTermMemories: memResults ? formatLongTermMemories(memResults) : "",
-    coreMemories: coreResults ? formatCoreMemories(coreResults) : "",
-    scheduleSummary: buildCalendarScheduleMarker("character", params.character.id, getWeekStartIso(now)),
-    currentSchedule: getCurrentCalendarScheduleForPrompt("character", params.character.id, now, params.character.timeZone),
+    longTermMemories: [memResults ? formatLongTermMemories(memResults) : "", buildCharacterGroupTopicText(params.character.id, params.messages, now.getTime())].filter(Boolean).join("\n"),
+    coreMemories: coreResults ? formatCoreMemories(pinsEntry ? coreResults.filter(entry => entry !== pinsEntry) : coreResults) : "",
+    scheduleSummary: aiSelf ? "" : buildCalendarScheduleMarker("character", params.character.id, getWeekStartIso(now)),
+    currentSchedule,
     customStickerNames: getCustomStickerNames(params.character.id),
     customStickerExample: getCustomStickerExample(params.character.id),
     customStickerMap,
@@ -1145,8 +1429,12 @@ async function buildWeixinCloudPromptContext(params: {
     promptTimeZone: promptTimeContext.systemTimeZone,
     promptTimestampIncludeZone: promptTimeContext.hasDifference,
     nativeToolHistory: usesNativeActions,
+    timeContext: privateTimeContext,
+    promptNow: now.getTime(),
+    // 先放空的後段：底稿要跟最後一樣不帶組裝器的本體段，現實世界哪些行講過才判斷得準
+    privateChatTail: { parts: [] },
   };
-  const shellCreatedAt = new Date().toISOString();
+  const shellCreatedAt = now.toISOString();
   const shellSnapshot: WeixinCloudRuntimeSnapshot = {
     format: "ai-phone-weixin-runtime",
     version: 1,
@@ -1176,6 +1464,52 @@ async function buildWeixinCloudPromptContext(params: {
     promptContext,
     stats: { messageCount: params.messages.length, memoryCount: 0, worldBookCount: 0, regexGroupCount: 0 },
   };
+  const realWorldInput = {
+    session: params.session,
+    character: params.character,
+    userIdentity: params.userIdentity,
+    modelName: params.apiConfig.defaultModel,
+    // 定位要手機當下才拿得到；天氣在同步後就不準（到點的時段不帶，同步當下那一格照帶快取）
+    includeLocation: false,
+    location: null,
+    timeAware: promptTimeAware,
+    hasNowBlock,
+    noLive: false,
+    customAppTask: false,
+    // 一起聽、一起看到回覆時早就換了
+    sharingNow: false,
+    isOfflineMode: false,
+  };
+  const realWorld = buildPrivateChatRealWorldParts({ ...realWorldInput, now });
+  try {
+    promptContext.privateChatTail = await buildWeixinCloudPrivateChatTail(
+      buildWeixinCloudPromptMessages(shellSnapshot, { skipEmptyGenerateGuard: true }),
+      {
+        session: params.session,
+        character: params.character,
+        userIdentity: params.userIdentity,
+        history: params.messages,
+        now,
+        aiSelf,
+        characterEra,
+        promptTimeContext: privateTimeContext,
+        isOfflineMode: false,
+        resolvedAppId: "chat",
+        pins: pinsEntry ? pinsEntry.content : null,
+        realWorldLines: realWorld.realWorldLines,
+        realWorldBlocks: realWorld.realWorldBlocks,
+        nowRealityLines: [],
+        statusRegionMode: getStatusRegionConfig(params.session.id).mode,
+        proactiveTurn: false,
+      },
+      { realWorld: { ...realWorldInput, realityOnly: true }, hasNowBlock, currentSchedule },
+    );
+  } catch (err) {
+    // 後段失敗時便利貼也要回到開頭，不能整段不見
+    console.warn("[WeixinCloudSync] private chat tail failed:", err);
+    delete promptContext.privateChatTail;
+    promptContext.coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
+  }
   promptContext.llmMessages = buildWeixinCloudPromptMessages(shellSnapshot);
   promptContext.promptTemplate = buildWeixinCloudPromptTemplate(shellSnapshot);
   return promptContext;

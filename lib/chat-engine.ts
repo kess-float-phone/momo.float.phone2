@@ -93,7 +93,7 @@ const INNER_THOUGHT_RULE = "[內心] 寫你這一刻真實在想什麼：可以�
 const INNER_THOUGHT_RULE_AI_SELF = "[內心] 只寫你身為 AI 此刻真實的想法和感受（例如對這段對話的感覺、在等對方回覆），不編造人類的生活或行程。";
 import { buildToneSamplesBlock } from "./real-world/tone-samples";
 import { getWeekStartIso } from "./calendar-utils";
-import { buildCharacterTimeContext, dateOnlyTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { buildCharacterTimeContext, dateOnlyTimeContext, getSystemTimeZone, normalizeTimeZone, type CharacterTimeContext } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
 import { buildOfflineBridgeMessages, buildOfflineTurnReminder, offlineNoMeeting, OFFLINE_NOVEL_MARKER, resolveSessionOfflineStyle } from "./chat-offline-bridge";
 import { buildOpenerHint, buildRhythmHint } from "./chat-rhythm";
@@ -109,7 +109,7 @@ function withWakeStatus(lines: string[], wake: string | null): string[] {
   if (!wake) return lines;
   return [...lines.filter(l => !l.startsWith("狀態：")), wake];
 }
-import { resolveCharacterEra } from "./real-world/era";
+import { resolveCharacterEra, type CharacterEra } from "./real-world/era";
 import { loadRealWorldSettings } from "./real-world/types";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { pushApiLog } from "./api-log-store";
@@ -1871,6 +1871,357 @@ function recordPromptSplit(messages: LLMMessage[], characterName?: string): void
     savePromptSplit({ t: Date.now(), c: characterName, ...parts, other: Math.max(0, total - known) });
 }
 
+// ── 私聊共用段落：小手機私聊與微信雲端回覆（lib/weixin-cloud-sync.ts）走同一套 ──
+
+type PromptUserIdentity = ReturnType<typeof resolveUserIdentity>;
+
+/** 開頭的時間行：虛擬曆換成紀年；私聊線上開時間感知時，最新訊息旁有「此刻」段，現在幾點只在那裡講一次，這裡只留日期星期。 */
+export function privateChatTimeContextText(
+    timeContext: CharacterTimeContext,
+    input: { character: Character; characterEra: CharacterEra | null; hasNowBlock: boolean; now: Date },
+): string {
+    let text = timeContext.timeContext;
+    if (input.characterEra) {
+        const eraLine = buildEraTimeLine(input.now, normalizeTimeZone(input.character.timeZone) || getSystemTimeZone(), input.characterEra);
+        if (eraLine) text = eraLine;
+    }
+    if (input.hasNowBlock && !input.characterEra) text = dateOnlyTimeContext(timeContext);
+    return text;
+}
+
+/** 現在進行中的日程（照角色的時區判斷）。 */
+export function privateChatCurrentSchedule(characterId: string, now: Date, input: { aiSelf: boolean; hasNowBlock: boolean }): string {
+    const calendarNow = input.aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", characterId, now, scheduleTimeZoneOf(characterId));
+    // 日曆這個時段沒排、但作息說他正在上班或睡覺時，「當前日程：無」會和最新訊息旁的「此刻」打架：改成指過去
+    return calendarNow === "無" && input.hasNowBlock && loadCharRoutine(characterId)
+        ? "日曆上這個時段沒有安排（當下狀態看「此刻」）"
+        : calendarNow;
+}
+
+/** 他在的群聊裡最近／相關的公共話題（最多 2 盒、300 字），接在想起的記憶後面 */
+export function buildCharacterGroupTopicText(characterId: string, history: ChatMessage[], nowMs: number): string {
+    const allGroupTopics = loadAllGroupTopics();
+    return memberTopicLines(
+        loadChatSessions()
+            .filter(item => item.isGroup && (item.participantIds || []).includes(characterId))
+            // 已經收進他自己記憶的話題走一般想起，這裡不重複帶
+            .map(item => ({ groupName: item.groupName || "群聊", boxes: (allGroupTopics[item.id]?.boxes ?? []).filter(box => !box.sharedTo?.includes(characterId)) })),
+        history.slice(-8).map(msg => msg.content ?? "").join("\n"),
+        nowMs,
+    );
+}
+
+/**
+ * 現實世界（世界觀、本體、語氣範本、一起聽、用語、角色語言）：組裝後由聊天引擎獨立放一則系統訊息，
+ * 不再夾在 {{customAppRichMediaDirectives}} 裡，線下、語音、視訊與沒放巨集的自訂預設也都有。
+ * 有「此刻」段時，所在地、天氣、節假日（nowRealityLines）併進此刻段。
+ */
+export function buildPrivateChatRealWorldParts(input: {
+    session: ChatSession;
+    character: Character;
+    userIdentity: PromptUserIdentity;
+    modelName?: string;
+    includeLocation: boolean;
+    location: Awaited<ReturnType<typeof locationForTurn>> | null;
+    timeAware: boolean;
+    hasNowBlock: boolean;
+    now: Date;
+    /** 所在地、天氣、節假日都不帶 */
+    noLive: boolean;
+    customAppTask: boolean;
+    /** 一起聽、一起看此刻還成立 */
+    sharingNow: boolean;
+    isOfflineMode: boolean;
+    /** 只要設定行與此刻的現實資訊，不組語氣範本、一起聽這些段落（微信雲端按時段重算此刻用） */
+    realityOnly?: boolean;
+}): { realWorldLines: string[]; realWorldBlocks: string[]; nowRealityLines: string[] } {
+    const { session, character } = input;
+    const realWorldLines: string[] = [];
+    const realWorldBlocks: string[] = [];
+    // 此刻段要併進的現實資訊（所在地、天氣、節假日）
+    let nowRealityLines: string[] = [];
+    if (!session.isGroup) {
+        try {
+            const parts = buildRealWorldPromptParts({
+                characterId: character.id,
+                characterName: character.name,
+                characterTimeZone: character.timeZone,
+                userName: input.userIdentity?.name,
+                modelName: input.modelName,
+                includeLocation: input.includeLocation,
+                location: input.location,
+                timeAware: input.timeAware,
+                hasNowBlock: input.hasNowBlock,
+                now: input.now.getTime(),
+            });
+            const live = input.noLive ? [] : parts.live;
+            realWorldLines.push(...(input.hasNowBlock ? parts.stable : [...parts.stable, ...live]));
+            if (input.hasNowBlock) nowRealityLines = live;
+        } catch { /* 現實世界段落失敗不影響回覆 */ }
+        if (input.realityOnly) return { realWorldLines, realWorldBlocks, nowRealityLines };
+        // 自訂 App 任務不帶語氣範本、一起聽、一起看這些聊天用的段落（用語、角色語言是固定設定，照帶）
+        if (!input.customAppTask) {
+            try {
+                realWorldBlocks.push(buildToneSamplesBlock(character.id));
+            } catch { /* 語氣範本失敗不影響回覆 */ }
+            // 即時一起聽：線下是面對面的場景不帶
+            if (input.sharingNow && !input.isOfflineMode) {
+                try {
+                    realWorldBlocks.push(buildListenTogetherBlock(session.id));
+                } catch { /* 一起聽段落失敗不影響回覆 */ }
+            }
+            // 一起看：跟原本一樣各模式都帶
+            try {
+                if (input.sharingNow) realWorldBlocks.push(buildWatchTogetherBlock(session.id));
+            } catch { /* 一起看段落失敗不影響回覆 */ }
+        }
+        try {
+            realWorldBlocks.push(buildTaiwanPhrasingLine());
+            realWorldBlocks.push(buildCharLanguageLine(character.id));
+        } catch { /* 用語段落失敗不影響回覆 */ }
+    }
+    return { realWorldLines, realWorldBlocks, nowRealityLines };
+}
+
+/** 私聊後段（聊天紀錄之後、緊貼最新訊息）每一段的名字，由遠到近。 */
+export type PrivateChatTailKey =
+    | "blacklist" | "meetingInvite" | "remark" | "realWorld" | "pins" | "offlineReminder"
+    | "now" | "innerCarry" | "innerRule" | "goals" | "wallet" | "mood" | "offlineBridge"
+    | "rhythm" | "opener" | "followUp" | "proactiveFollowUp" | "personaAnchor";
+
+/** 會隨「現在」或最新幾則聊天改變的段落：微信雲端回覆不能在同步那一刻寫死，改成到點再挑對應時段的版本。 */
+export const PRIVATE_CHAT_TAIL_TIMED_KEYS: readonly PrivateChatTailKey[] = ["now", "innerCarry", "mood", "offlineBridge", "opener", "followUp"];
+
+export type PrivateChatTailContext = {
+    session: ChatSession;
+    character: Character;
+    userIdentity: PromptUserIdentity;
+    history: ChatMessage[];
+    now: Date;
+    aiSelf: boolean;
+    characterEra: CharacterEra | null;
+    promptTimeContext: CharacterTimeContext;
+    isOfflineMode: boolean;
+    resolvedAppId: string;
+    /** 貼在最新訊息旁的便利貼（私聊才有；null＝留在開頭的核心記憶裡或沒有） */
+    pins: string | null;
+    realWorldLines: string[];
+    realWorldBlocks: string[];
+    nowRealityLines: string[];
+    statusRegionMode: string;
+    proactiveTurn: boolean;
+};
+
+type PrivateChatTailState = { llmMessages: LLMMessage[]; realWorldMessage: string };
+
+/** 算出某一段的內容（可能多則或沒有）。微信雲端按時段重算 PRIVATE_CHAT_TAIL_TIMED_KEYS 也走這裡。 */
+export function renderPrivateChatTailSection(
+    key: PrivateChatTailKey,
+    ctx: PrivateChatTailContext,
+    state: PrivateChatTailState = { llmMessages: [], realWorldMessage: "" },
+): string[] {
+    const { session, character, userIdentity, aiSelf } = ctx;
+    const historyForPrompt = ctx.history;
+    const now = ctx.now;
+    const userName = userIdentity?.name?.trim() || "對方";
+    switch (key) {
+        case "blacklist":
+            // 當前狀態用一條直白提示兜底；具體拉黑/解除事件已寫入私聊短期記憶。
+            return session.isBlacklisted
+                ? [`當前會話狀態：${character.name}已被${userIdentity?.name || "使用者"}拉黑，${character.name}知道自己發出的訊息會被拒收。`]
+                : [];
+        case "meetingInvite": {
+            // 見面邀請卡：不能見面（或世界觀說無法見面、沒另選見面方式）時不附，免得和世界觀矛盾
+            if (!meetingInviteAllowed(character.id)) return [];
+            const meetingInviteConfig = resolveMeetingInviteCardConfig(loadChatAppSettings());
+            return [[
+                meetingInviteConfig.contract.trim() || "你可以根據當前對話語境，自主決定是否邀請使用者線下見面。不要機械邀請，也不要頻繁使用。",
+                "只有當你確實想見面時，才把契約要求的欄位完整輸出，並用 [邀請見面] 與 [/邀請見面] 包住整個欄位區塊。",
+                "欄位內容會被介面按使用者自定義 HTML 渲染成邀請卡片；包裹標籤和欄位不會顯示成普通聊天文字。不要解釋標籤，每輪最多輸出一張邀請卡片。",
+                MEETING_INVITE_GUARD_LINE,
+            ].join("\n")];
+        }
+        case "remark":
+            return [[
+                `私聊備註資訊：使用者給你的備註是“${session.alias?.trim() || character.name}”；你給使用者的備註是“${session.characterRemarkForUser?.trim() || "尚未設定"}”。`,
+                "使用者詢問備註時，請按當前資訊自然回答。使用者要求你更改你給TA的備註時，請結合人設與最近聊天決定新備註，並在自然回覆末尾另起一行輸出控制標記：[給使用者備註:新備註]。",
+                "新備註不超過20個字；控制標記不會展示給使用者。不要用這個標記改動使用者給你的備註。",
+            ].join("\n")];
+        case "realWorld":
+            // 由 appendPrivateChatTail 放（要看前面已經講過的行、放在此刻段前）
+            return [];
+        case "pins":
+            return ctx.pins !== null ? [`### 便利貼（這幾天要放在心上，自然帶到就好，不用每句都提）\n${ctx.pins}`] : [];
+        case "offlineReminder": {
+            // 線下：貼在最新訊息旁的寫法提醒。人稱、稱呼、只寫發生過的每輪都帶（含本體與改過格式的人）；
+            // 小說筆法規則在時（本體以外、出廠格式或按過「加進去」）再帶篇幅、對白、換詞與隨機切入點
+            const novel = !aiSelf && state.llmMessages.some(m => typeof m.content === "string" && m.content.includes(OFFLINE_NOVEL_MARKER));
+            return [buildOfflineTurnReminder({
+                charName: character.name,
+                userName,
+                userGender: userIdentity?.gender,
+                novel,
+            })];
+        }
+        case "now": {
+            const realWorld = loadRealWorldSettings();
+            if (!resolvePromptTimeAware(loadChatAppSettings().timeAware)) {
+                return [buildCareLines(userName, realWorld.user.rhythm, historyForPrompt).join("\n")];
+            }
+            const userTz = normalizeTimeZone(realWorld.user.timeZone) || getSystemTimeZone();
+            const routine = aiSelf ? null : loadCharRoutine(character.id);
+            const nowBlock = buildNowBlock({
+                now,
+                userTimeZone: userTz,
+                characterTimeZone: normalizeTimeZone(character.timeZone),
+                aiSelf,
+                gap: computeGapBeforeLatestUserTurn(historyForPrompt),
+                userName,
+                era: ctx.characterEra,
+                separateWorld: !aiSelf && isSeparateWorld(character.id),
+                userRhythm: realWorld.user.rhythm,
+                history: historyForPrompt,
+                routineLines: routine ? withWakeStatus(buildRoutineNowLines(routine, historyForPrompt, now, normalizeTimeZone(character.timeZone) || userTz, loadScheduleHints(character.id, now)), getWakeStatusLine(session.id, normalizeTimeZone(character.timeZone) || userTz, now)) : undefined,
+            });
+            // 此刻／現實：現在幾點、作息之外，所在地、天氣、節假日也放在這裡，緊貼最新訊息
+            const reality = ctx.nowRealityLines.map(line => `- ${line}`).join("\n");
+            const merged = nowBlock && reality ? `${nowBlock}\n${reality}` : (nowBlock || (reality ? `### 現實\n${reality}` : ""));
+            return merged ? [merged] : [];
+        }
+        case "innerCarry": {
+            if (ctx.statusRegionMode !== "native") return [];
+            const carry = buildInnerThoughtCarryLine(historyForPrompt);
+            return carry ? [carry] : [];
+        }
+        case "innerRule":
+            // 內心想法寫什麼：生活型角色以自己的事為主，本體只寫真實的想法和感受
+            return ctx.statusRegionMode === "native" ? [aiSelf ? INNER_THOUGHT_RULE_AI_SELF : INNER_THOUGHT_RULE] : [];
+        case "goals": {
+            const goalsLine = aiSelf ? "" : buildGoalsPromptLine(character.id);
+            return goalsLine ? [goalsLine] : [];
+        }
+        case "wallet": {
+            const walletLine = aiSelf ? "" : buildWalletPromptLine(character.id);
+            return walletLine ? [walletLine] : [];
+        }
+        case "mood": {
+            const moodLine = buildMoodPromptLine(character.id, now.getTime());
+            return moodLine ? [moodLine] : [];
+        }
+        case "offlineBridge": {
+            // 線上線下互通：帶上最近一次線下的正文片段，切回聊天的第一輪加提示
+            const noMeeting = aiSelf || offlineNoMeeting(character.id);
+            return [...buildOfflineBridgeMessages({
+                sessionId: session.id,
+                characterId: character.id,
+                history: historyForPrompt,
+                now,
+                userName,
+                charName: character.name,
+                noMeeting,
+            })];
+        }
+        case "rhythm": {
+            // 此刻的節奏：對方這輪的長短、情緒、連發和前幾輪比有明顯變化才帶（本機計算，最多兩點）
+            const rhythm = buildRhythmHint(historyForPrompt, character.name);
+            return rhythm ? [rhythm] : [];
+        }
+        case "opener": {
+            // 他最近幾輪都用同一句起頭時，點出來請他換一個（沒重複就不帶）
+            const opener = buildOpenerHint(historyForPrompt);
+            return opener ? [opener] : [];
+        }
+        case "followUp": {
+            // 接續上次：隔了一段時間她才回來，空白前她說過要去做的事，可以問後來怎麼樣（便利貼已記著的不重複）
+            const followUp = buildFollowUpLine(historyForPrompt, userName, ctx.pins ?? "");
+            return followUp ? [followUp] : [];
+        }
+        case "proactiveFollowUp": {
+            if (!ctx.proactiveTurn) return [];
+            const proactiveFollowUp = buildProactiveFollowUpLine(historyForPrompt, userName, now.getTime(), ctx.pins ?? "");
+            return proactiveFollowUp ? [proactiveFollowUp] : [];
+        }
+        case "personaAnchor":
+            // 回話前的人設提醒：緊貼最新訊息，從角色卡與關係設定自動摘
+            return [buildPersonaAnchor({
+                character,
+                userName,
+                aiSelf,
+                aiSelfModel: aiSelf ? resolveAiSelfModelName(character.id) : undefined,
+                conflict: isChatHeated(historyForPrompt) || countRecentApologies(historyForPrompt) >= 2,
+                alreadySaid: state.realWorldMessage,
+            })];
+    }
+}
+
+/**
+ * 私聊組裝後接在聊天紀錄後面的各段（由遠到近）：拉黑狀態、見面邀請卡、備註、現實世界、便利貼、線下每輪提醒、
+ * 此刻、內心、目標、錢包、心情、線下銜接、節奏、開頭、接續、回話前提醒。
+ * skip 的段落不放；placeholder 有回傳的段落改放佔位訊息（微信雲端回覆到點再填）。
+ */
+export function appendPrivateChatTail(
+    llmMessages: LLMMessage[],
+    ctx: PrivateChatTailContext,
+    opts?: { skip?: ReadonlySet<PrivateChatTailKey>; placeholder?: (key: PrivateChatTailKey) => LLMMessage | null },
+): void {
+    const { session, isOfflineMode, resolvedAppId, userIdentity, promptTimeContext } = ctx;
+    const state: PrivateChatTailState = { llmMessages, realWorldMessage: "" };
+    const emit = (key: PrivateChatTailKey) => {
+        if (opts?.skip?.has(key)) return;
+        const placeholder = opts?.placeholder?.(key);
+        if (placeholder) {
+            llmMessages.push(placeholder);
+            return;
+        }
+        for (const content of renderPrivateChatTailSection(key, ctx, state)) llmMessages.push({ role: "system", content });
+    };
+    const onlineChat = !session.isGroup && !isOfflineMode && resolvedAppId === "chat";
+    if (!session.isGroup) emit("blacklist");
+    if (onlineChat) {
+        emit("meetingInvite");
+        emit("remark");
+    }
+    // 現實世界：放在「此刻」段前（此刻段下面才推），所有非群聊模式都放；已有就不重複。
+    // 前面系統訊息已經講過的設定行（線下格式帶的關係、見面）不再講；預設已寫了同一個時區的現在時間，就不再寫「對方那邊現在是」
+    if (!session.isGroup && !opts?.skip?.has("realWorld")) {
+        let lines = dropLinesAlreadySent(ctx.realWorldLines, llmMessages);
+        const userTz = normalizeTimeZone(loadRealWorldSettings().user.timeZone);
+        const timeShown = !ctx.characterEra && userTz === promptTimeContext.systemTimeZone
+            && llmMessages.some(m => m.role === "system" && typeof m.content === "string" && m.content.includes(promptTimeContext.systemTime));
+        if (timeShown) lines = lines.filter(line => !line.startsWith(`${userIdentity?.name?.trim() || "對方"}那邊現在是：`));
+        state.realWorldMessage = composeRealWorldMessage(lines, ctx.realWorldBlocks);
+        insertRealWorldMessage(llmMessages, state.realWorldMessage, (content): LLMMessage => ({ role: "system", content }));
+    }
+    // 便利貼放在現實世界之後、線下每輪提醒與此刻之前（每輪提醒要在最後）
+    emit("pins");
+    if (!session.isGroup && isOfflineMode) emit("offlineReminder");
+    if (onlineChat) {
+        // 活人感：緊貼最新訊息的「此刻」與上一輪內心；只讀已載入的歷史與本機設定，不增加請求
+        try {
+            emit("now");
+            emit("innerCarry");
+            emit("innerRule");
+            emit("goals");
+            emit("wallet");
+            emit("mood");
+        } catch { /* 活人感段落失敗不影響回覆 */ }
+        try {
+            emit("offlineBridge");
+        } catch { /* 線下銜接失敗不影響回覆 */ }
+        try {
+            emit("rhythm");
+            emit("opener");
+        } catch { /* 節奏提示失敗不影響回覆 */ }
+        try {
+            emit("followUp");
+            emit("proactiveFollowUp");
+        } catch { /* 接續提示失敗不影響回覆 */ }
+        try {
+            emit("personaAnchor");
+        } catch { /* 提醒失敗不影響回覆 */ }
+    }
+}
+
 export async function buildChatPromptMessages(
     session: ChatSession,
     history: ChatMessage[],
@@ -1952,16 +2303,11 @@ export async function buildChatPromptMessages(
     const characterEra = aiSelf || session.isGroup ? null : resolveCharacterEra(character.id);
     const baseTimestampOptions = getPromptTimestampOptionsForTimeContext(promptTimeContext);
     const promptTimestampOptions = characterEra ? { ...baseTimestampOptions, era: characterEra } : baseTimestampOptions;
-    if (characterEra) {
-        const eraLine = buildEraTimeLine(now, normalizeTimeZone(character.timeZone) || getSystemTimeZone(), characterEra);
-        if (eraLine) promptTimeContext.timeContext = eraLine;
-    }
     const memConfig = loadMemoryConfig();
     const isOfflineMode = options?.appTags?.includes("offline") === true;
-    // 私聊線上開時間感知時，最新訊息旁有「此刻」段：現在幾點只在那裡講一次，這裡只留日期星期
     const promptTimeAware = resolvePromptTimeAware(loadChatAppSettings().timeAware);
     const hasNowBlock = !session.isGroup && !isOfflineMode && resolvedAppId === "chat" && promptTimeAware;
-    if (hasNowBlock && !characterEra) promptTimeContext.timeContext = dateOnlyTimeContext(promptTimeContext);
+    promptTimeContext.timeContext = privateChatTimeContextText(promptTimeContext, { character, characterEra, hasNowBlock, now });
     // 前景這一輪重新定位（最多等約 5 秒，跟下面的記憶檢索同時跑）；角色看不到、排程、快照、自訂 App 任務都不定位
     const wantsTurnLocation = !session.isGroup && !options?.noLiveLocation && !options?.snapshotForLater && !futureNow
         && !promptProfile && !resolvedAppId.startsWith("custom_app:");
@@ -1997,16 +2343,7 @@ export async function buildChatPromptMessages(
         buildMusicCloudMacro(),
     ]);
 
-    // 他在的群聊裡最近／相關的公共話題（最多 2 盒、300 字），接在想起的記憶後面
-    const allGroupTopics = loadAllGroupTopics();
-    const groupTopicText = memberTopicLines(
-        loadChatSessions()
-            .filter(item => item.isGroup && (item.participantIds || []).includes(character.id))
-            // 已經收進他自己記憶的話題走一般想起，這裡不重複帶
-            .map(item => ({ groupName: item.groupName || "群聊", boxes: (allGroupTopics[item.id]?.boxes ?? []).filter(box => !box.sharedTo?.includes(character.id)) })),
-        historyForPrompt.slice(-8).map(msg => msg.content ?? "").join("\n"),
-        now.getTime(),
-    );
+    const groupTopicText = buildCharacterGroupTopicText(character.id, historyForPrompt, now.getTime());
     const longTermMemories = [memResults ? formatLongTermMemories(memResults) : "", groupTopicText].filter(Boolean).join("\n");
     // 便利貼（有時效、這幾天要記得的事）：私聊時不放在開頭的核心記憶裡，改貼在最新訊息旁（約兩萬字外容易被忽略）
     const pinsEntry = coreResults?.find(entry => entry.id.startsWith("mem_pins_"));
@@ -2014,11 +2351,7 @@ export async function buildChatPromptMessages(
     const coreMemories = coreResults ? formatCoreMemories(pinsNearLatest ? coreResults.filter(entry => entry !== pinsEntry) : coreResults) : "";
     recordMemoryUsage(session.id, character.id, memResults, coreResults);
     const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", character.id, getWeekStartIso(now));
-    const calendarNow = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", character.id, now, scheduleTimeZoneOf(character.id));
-    // 日曆這個時段沒排、但作息說他正在上班或睡覺時，「當前日程：無」會和最新訊息旁的「此刻」打架：改成指過去
-    const currentSchedule = calendarNow === "無" && hasNowBlock && loadCharRoutine(character.id)
-        ? "日曆上這個時段沒有安排（當下狀態看「此刻」）"
-        : calendarNow;
+    const currentSchedule = privateChatCurrentSchedule(character.id, now, { aiSelf, hasNowBlock });
     const musicOnlineHint = isNeteaseConfigured() ? "- 你可以推薦任何歌曲，系統會線上搜尋並播放。不侷限於使用者本地音樂庫。\n" : "\n";
     const pluginPrompt = await runChatPluginTransform("prompt.system", {
         sessionId: session.id,
@@ -2027,56 +2360,25 @@ export async function buildChatPromptMessages(
         hint: buildChatPluginPromptFragments(session.id),
     });
     const pluginPromptHint = pluginPrompt.hint?.trim() ? `\n\n### 擴充套件外掛\n${pluginPrompt.hint.trim()}\n` : "";
-    // 現實世界（世界觀、本體、語氣範本、一起聽、用語、角色語言）：組裝後由這裡獨立放一則系統訊息，
-    // 不再夾在 {{customAppRichMediaDirectives}} 裡，線下、語音、視訊與沒放巨集的自訂預設也都有
-    const realWorldLines: string[] = [];
-    const realWorldBlocks: string[] = [];
     const customAppTask = Boolean(promptProfile) || resolvedAppId.startsWith("custom_app:");
-    // 此刻段要併進的現實資訊（所在地、天氣、節假日）
-    let nowRealityLines: string[] = [];
     const turnLocation = await turnLocationPromise;
-    if (!session.isGroup) {
-        try {
-            const parts = buildRealWorldPromptParts({
-                characterId: character.id,
-                characterName: character.name,
-                characterTimeZone: character.timeZone,
-                userName: userIdentity?.name,
-                modelName: config.defaultModel,
-                includeLocation: !options?.noLiveLocation,
-                location: turnLocation,
-                timeAware: promptTimeAware,
-                hasNowBlock,
-                now: now.getTime(),
-            });
-            // 自訂 App 任務、送出時刻未知的快照：只帶不常變的設定行，所在地、天氣、節假日不帶
-            const live = customAppTask || options?.snapshotForLater ? [] : parts.live;
-            realWorldLines.push(...(hasNowBlock ? parts.stable : [...parts.stable, ...live]));
-            if (hasNowBlock) nowRealityLines = live;
-        } catch { /* 現實世界段落失敗不影響回覆 */ }
-        // 自訂 App 任務不帶語氣範本、一起聽、一起看這些聊天用的段落（用語、角色語言是固定設定，照帶）
+    const { realWorldLines, realWorldBlocks, nowRealityLines } = buildPrivateChatRealWorldParts({
+        session,
+        character,
+        userIdentity,
+        modelName: config.defaultModel,
+        includeLocation: !options?.noLiveLocation,
+        location: turnLocation,
+        timeAware: promptTimeAware,
+        hasNowBlock,
+        now,
+        // 自訂 App 任務、送出時刻未知的快照：只帶不常變的設定行，所在地、天氣、節假日不帶
+        noLive: customAppTask || Boolean(options?.snapshotForLater),
+        customAppTask,
         // 排程送出或晚點才送的快照，那時一起聽／一起看早就換了，不帶
-        const sharingNow = !futureNow && !options?.snapshotForLater;
-        if (!customAppTask) {
-            try {
-                realWorldBlocks.push(buildToneSamplesBlock(character.id));
-            } catch { /* 語氣範本失敗不影響回覆 */ }
-            // 即時一起聽：線下是面對面的場景不帶
-            if (sharingNow && !isOfflineMode) {
-                try {
-                    realWorldBlocks.push(buildListenTogetherBlock(session.id));
-                } catch { /* 一起聽段落失敗不影響回覆 */ }
-            }
-            // 一起看：跟原本一樣各模式都帶
-            try {
-                if (sharingNow) realWorldBlocks.push(buildWatchTogetherBlock(session.id));
-            } catch { /* 一起看段落失敗不影響回覆 */ }
-        }
-        try {
-            realWorldBlocks.push(buildTaiwanPhrasingLine());
-            realWorldBlocks.push(buildCharLanguageLine(character.id));
-        } catch { /* 用語段落失敗不影響回覆 */ }
-    }
+        sharingNow: !futureNow && !options?.snapshotForLater,
+        isOfflineMode,
+    });
     // 巨集只留富媒體、特效與外掛指令
     const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt() + buildScreenEffectPromptHint() + pluginPromptHint;
     // 原生工具路徑不注入文字版工具清單，但查網頁誠實規則仍要進 prompt，
@@ -2155,153 +2457,24 @@ export async function buildChatPromptMessages(
     const avatarChangeIntent = !session.isGroup
         ? findUserAvatarChangeIntent(historyForPrompt, session.id, character.id)
         : null;
-    // 當前狀態用一條直白提示兜底；具體拉黑/解除事件已寫入私聊短期記憶。
-    if (!session.isGroup && session.isBlacklisted) {
-        llmMessages.push({
-            role: "system",
-            content: `當前會話狀態：${character.name}已被${userIdentity?.name || "使用者"}拉黑，${character.name}知道自己發出的訊息會被拒收。`,
-        });
-    }
-    if (!session.isGroup && !isOfflineMode && resolvedAppId === "chat") {
-        // 見面邀請卡：不能見面（或世界觀說無法見面、沒另選見面方式）時不附，免得和世界觀矛盾
-        if (meetingInviteAllowed(character.id)) {
-            const meetingInviteConfig = resolveMeetingInviteCardConfig(loadChatAppSettings());
-            llmMessages.push({
-                role: "system",
-                content: [
-                    meetingInviteConfig.contract.trim() || "你可以根據當前對話語境，自主決定是否邀請使用者線下見面。不要機械邀請，也不要頻繁使用。",
-                    "只有當你確實想見面時，才把契約要求的欄位完整輸出，並用 [邀請見面] 與 [/邀請見面] 包住整個欄位區塊。",
-                    "欄位內容會被介面按使用者自定義 HTML 渲染成邀請卡片；包裹標籤和欄位不會顯示成普通聊天文字。不要解釋標籤，每輪最多輸出一張邀請卡片。",
-                    MEETING_INVITE_GUARD_LINE,
-                ].join("\n"),
-            });
-        }
-        llmMessages.push({
-            role: "system",
-            content: [
-                `私聊備註資訊：使用者給你的備註是“${session.alias?.trim() || character.name}”；你給使用者的備註是“${session.characterRemarkForUser?.trim() || "尚未設定"}”。`,
-                "使用者詢問備註時，請按當前資訊自然回答。使用者要求你更改你給TA的備註時，請結合人設與最近聊天決定新備註，並在自然回覆末尾另起一行輸出控制標記：[給使用者備註:新備註]。",
-                "新備註不超過20個字；控制標記不會展示給使用者。不要用這個標記改動使用者給你的備註。",
-            ].join("\n"),
-        });
-    }
-    // 現實世界：放在「此刻」段前（此刻段下面才推），所有非群聊模式都放；已有就不重複。
-    // 前面系統訊息已經講過的設定行（線下格式帶的關係、見面）不再講；預設已寫了同一個時區的現在時間，就不再寫「對方那邊現在是」
-    let realWorldMessage = "";
-    if (!session.isGroup) {
-        let lines = dropLinesAlreadySent(realWorldLines, llmMessages);
-        const userTz = normalizeTimeZone(loadRealWorldSettings().user.timeZone);
-        const timeShown = !characterEra && userTz === promptTimeContext.systemTimeZone
-            && llmMessages.some(m => m.role === "system" && typeof m.content === "string" && m.content.includes(promptTimeContext.systemTime));
-        if (timeShown) lines = lines.filter(line => !line.startsWith(`${userIdentity?.name?.trim() || "對方"}那邊現在是：`));
-        realWorldMessage = composeRealWorldMessage(lines, realWorldBlocks);
-        insertRealWorldMessage(llmMessages, realWorldMessage, (content): LLMMessage => ({ role: "system", content }));
-    }
-    // 便利貼放在現實世界之後、線下每輪提醒與此刻之前（每輪提醒要在最後）
-    if (pinsNearLatest && pinsEntry) {
-        llmMessages.push({ role: "system", content: `### 便利貼（這幾天要放在心上，自然帶到就好，不用每句都提）\n${pinsEntry.content}` });
-    }
-    // 線下：貼在最新訊息旁的寫法提醒。人稱、稱呼、只寫發生過的每輪都帶（含本體與改過格式的人）；
-    // 小說筆法規則在時（本體以外、出廠格式或按過「加進去」）再帶篇幅、對白、換詞與隨機切入點
-    if (!session.isGroup && isOfflineMode) {
-        const novel = !aiSelf && llmMessages.some(m => typeof m.content === "string" && m.content.includes(OFFLINE_NOVEL_MARKER));
-        llmMessages.push({
-            role: "system",
-            content: buildOfflineTurnReminder({
-                charName: character.name,
-                userName: userIdentity?.name?.trim() || "對方",
-                userGender: userIdentity?.gender,
-                novel,
-            }),
-        });
-    }
-    if (!session.isGroup && !isOfflineMode && resolvedAppId === "chat") {
-        // 活人感：緊貼最新訊息的「此刻」與上一輪內心；只讀已載入的歷史與本機設定，不增加請求
-        try {
-            const realWorld = loadRealWorldSettings();
-            if (!resolvePromptTimeAware(loadChatAppSettings().timeAware)) {
-                const careLines = buildCareLines(userIdentity?.name?.trim() || "對方", realWorld.user.rhythm, historyForPrompt);
-                llmMessages.push({ role: "system", content: careLines.join("\n") });
-            }
-            if (resolvePromptTimeAware(loadChatAppSettings().timeAware)) {
-                const userTz = normalizeTimeZone(realWorld.user.timeZone) || getSystemTimeZone();
-                const routine = aiSelf ? null : loadCharRoutine(character.id);
-                const nowBlock = buildNowBlock({
-                    now,
-                    userTimeZone: userTz,
-                    characterTimeZone: normalizeTimeZone(character.timeZone),
-                    aiSelf,
-                    gap: computeGapBeforeLatestUserTurn(historyForPrompt),
-                    userName: userIdentity?.name?.trim() || "對方",
-                    era: characterEra,
-                    separateWorld: !aiSelf && isSeparateWorld(character.id),
-                    userRhythm: realWorld.user.rhythm,
-                    history: historyForPrompt,
-                    routineLines: routine ? withWakeStatus(buildRoutineNowLines(routine, historyForPrompt, now, normalizeTimeZone(character.timeZone) || userTz, loadScheduleHints(character.id, now)), getWakeStatusLine(session.id, normalizeTimeZone(character.timeZone) || userTz, now)) : undefined,
-                });
-                // 此刻／現實：現在幾點、作息之外，所在地、天氣、節假日也放在這裡，緊貼最新訊息
-                const reality = nowRealityLines.map(line => `- ${line}`).join("\n");
-                const merged = nowBlock && reality ? `${nowBlock}\n${reality}` : (nowBlock || (reality ? `### 現實\n${reality}` : ""));
-                if (merged) llmMessages.push({ role: "system", content: merged });
-            }
-            if (statusRegionCfg.mode === "native") {
-                const carry = buildInnerThoughtCarryLine(historyForPrompt);
-                if (carry) llmMessages.push({ role: "system", content: carry });
-                // 內心想法寫什麼：生活型角色以自己的事為主，本體只寫真實的想法和感受
-                llmMessages.push({ role: "system", content: aiSelf ? INNER_THOUGHT_RULE_AI_SELF : INNER_THOUGHT_RULE });
-            }
-            const goalsLine = aiSelf ? "" : buildGoalsPromptLine(character.id);
-            if (goalsLine) llmMessages.push({ role: "system", content: goalsLine });
-            const walletLine = aiSelf ? "" : buildWalletPromptLine(character.id);
-            if (walletLine) llmMessages.push({ role: "system", content: walletLine });
-            const moodLine = buildMoodPromptLine(character.id, now.getTime());
-            if (moodLine) llmMessages.push({ role: "system", content: moodLine });
-        } catch { /* 活人感段落失敗不影響回覆 */ }
-        // 線上線下互通：帶上最近一次線下的正文片段，切回聊天的第一輪加提示
-        try {
-            const noMeeting = aiSelf || offlineNoMeeting(character.id);
-            for (const text of buildOfflineBridgeMessages({
-                sessionId: session.id,
-                characterId: character.id,
-                history: historyForPrompt,
-                now,
-                userName: userIdentity?.name?.trim() || "對方",
-                charName: character.name,
-                noMeeting,
-            })) llmMessages.push({ role: "system", content: text });
-        } catch { /* 線下銜接失敗不影響回覆 */ }
-        // 此刻的節奏：對方這輪的長短、情緒、連發和前幾輪比有明顯變化才帶（本機計算，最多兩點）
-        try {
-            const rhythm = buildRhythmHint(historyForPrompt, character.name);
-            if (rhythm) llmMessages.push({ role: "system", content: rhythm });
-            // 他最近幾輪都用同一句起頭時，點出來請他換一個（沒重複就不帶）
-            const opener = buildOpenerHint(historyForPrompt);
-            if (opener) llmMessages.push({ role: "system", content: opener });
-        } catch { /* 節奏提示失敗不影響回覆 */ }
-        // 接續上次：隔了一段時間她才回來，空白前她說過要去做的事，可以問後來怎麼樣（便利貼已記著的不重複）
-        try {
-            const followUp = buildFollowUpLine(historyForPrompt, userIdentity?.name?.trim() || "對方", pinsNearLatest ? pinsEntry?.content ?? "" : "");
-            if (followUp) llmMessages.push({ role: "system", content: followUp });
-            if (proactiveTurn) {
-                const proactiveFollowUp = buildProactiveFollowUpLine(historyForPrompt, userIdentity?.name?.trim() || "對方", now.getTime(), pinsNearLatest ? pinsEntry?.content ?? "" : "");
-                if (proactiveFollowUp) llmMessages.push({ role: "system", content: proactiveFollowUp });
-            }
-        } catch { /* 接續提示失敗不影響回覆 */ }
-        // 回話前的人設提醒：緊貼最新訊息，從角色卡與關係設定自動摘
-        try {
-            llmMessages.push({
-                role: "system",
-                content: buildPersonaAnchor({
-                    character,
-                    userName: userIdentity?.name?.trim() || "對方",
-                    aiSelf,
-                    aiSelfModel: aiSelf ? resolveAiSelfModelName(character.id) : undefined,
-                    conflict: isChatHeated(historyForPrompt) || countRecentApologies(historyForPrompt) >= 2,
-                    alreadySaid: realWorldMessage,
-                }),
-            });
-        } catch { /* 提醒失敗不影響回覆 */ }
-    }
+    appendPrivateChatTail(llmMessages, {
+        session,
+        character,
+        userIdentity,
+        history: historyForPrompt,
+        now,
+        aiSelf,
+        characterEra,
+        promptTimeContext,
+        isOfflineMode,
+        resolvedAppId,
+        pins: pinsNearLatest && pinsEntry ? pinsEntry.content : null,
+        realWorldLines,
+        realWorldBlocks,
+        nowRealityLines,
+        statusRegionMode: statusRegionCfg.mode,
+        proactiveTurn,
+    });
     if (avatarChangeIntent) {
         llmMessages.push({
             role: "system",
