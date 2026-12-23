@@ -32,7 +32,9 @@ import {
     getLastCoreSummarizedTimestamp,
 } from "@/lib/memory-storage";
 import { hydrateChatStorage } from "@/lib/chat-storage";
-import { loadNativeTimeline, type NativeTimelineEntry } from "@/lib/short-term-assembler";
+import { filterTimelineByAllowedSources, loadNativeTimeline, type NativeTimelineEntry } from "@/lib/short-term-assembler";
+import { MIN_SUMMARY_EVENTS, buildSummaryStatus, countPendingForCore, rangeAfterTimestamp, type SummarizeRange, type SummaryStatus } from "@/lib/memory-summary-status";
+import { SUMMARIZE_RANGE_OPTIONS, SummarizeCard, SummarizeRangeSheet } from "./summarize-card";
 import { runSummarizationPipeline } from "@/lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
 import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
@@ -80,17 +82,6 @@ class MemoryDetailBoundary extends Component<{ children?: ReactNode }, { failed:
     }
 }
 
-type SummarizeRange = "auto" | "all" | number;
-
-const SUMMARIZE_RANGE_OPTIONS: Array<{ value: SummarizeRange; label: string; desc?: string }> = [
-    { value: "auto", label: "接著上次總結", desc: "預設方式，從上次進度繼續" },
-    { value: 1, label: "最近 1 天" },
-    { value: 3, label: "最近 3 天" },
-    { value: 7, label: "最近 7 天" },
-    { value: 14, label: "最近 14 天" },
-    { value: 30, label: "最近 30 天" },
-    { value: "all", label: "全部歷史" },
-];
 
 type MemorySourceKey = keyof NonNullable<MemoryConfig["shortTermAllowedSources"]>;
 
@@ -325,6 +316,7 @@ export function MemoryBankPage({
     const [memoryEditor, setMemoryEditor] = useState<MemoryEditorState | null>(null);
     const [savingMemory, setSavingMemory] = useState(false);
     const [summarizeRangeOpen, setSummarizeRangeOpen] = useState(false);
+    const [summaryStatus, setSummaryStatus] = useState<SummaryStatus | null>(null);
     const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
     const [activeTimelineTags, setActiveTimelineTags] = useState<Set<string>>(new Set());
     const [memorySearchQuery, setMemorySearchQuery] = useState("");
@@ -415,6 +407,19 @@ export function MemoryBankPage({
         return () => { cancelled = true; };
     }, [loadCharacterList]);
 
+    // 整理現況：還有幾則沒整理、各範圍會讀到幾則（套用記憶來源開關，與總結管線同一口徑）
+    const refreshSummaryStatus = useCallback((charId: string, fullTimeline?: NativeTimelineEntry[]) => {
+        try {
+            const timeline = filterTimelineByAllowedSources(
+                fullTimeline ?? loadNativeTimeline(charId),
+                loadMemoryConfig().shortTermAllowedSources,
+            );
+            setSummaryStatus(buildSummaryStatus(timeline, getLastSummarizedTimestamp(charId), SUMMARIZE_RANGE_OPTIONS.map(option => option.value)));
+        } catch {
+            setSummaryStatus(null);
+        }
+    }, []);
+
     // Load detail data when entering detail view
     const loadDetailData = useCallback(async (charId: string) => {
         setLoading(true);
@@ -442,7 +447,9 @@ export function MemoryBankPage({
         }
         // Native timeline is sync (localStorage) — no await needed.
         // 只取最近一段（全量可能幾萬條），防止解析+渲染把 iOS Safari 記憶體頂爆
-        const timeline = loadNativeTimeline(charId).slice(-MEMORY_TIMELINE_ENTRY_CAP);
+        const fullTimeline = loadNativeTimeline(charId);
+        refreshSummaryStatus(charId, fullTimeline);
+        const timeline = fullTimeline.slice(-MEMORY_TIMELINE_ENTRY_CAP);
         setShortTermEvents(timeline.filter(e =>
             !(e.sourceApp === "moments" && e.postAuthorType === "user")
             && !(e.sourceApp === "interview_magazine" && e.sourceDetail === "interview_shared_issue")
@@ -453,7 +460,7 @@ export function MemoryBankPage({
             (e.sourceApp === "interview_magazine" && e.sourceDetail === "interview_shared_issue")
         ));
         setLoading(false);
-    }, []);
+    }, [refreshSummaryStatus]);
 
     // Reload detail data when view changes to detail
     useEffect(() => {
@@ -463,6 +470,17 @@ export function MemoryBankPage({
             loadDetailData(selectedCharId);
         }
     }, [view, selectedCharId, loadDetailData]);
+
+    // 設定頁的手動整理列也顯示現況；核心記憶的待提煉數要用到長期記憶
+    useEffect(() => {
+        if (view !== "settings" || !selectedCharId) return;
+        refreshSummaryStatus(selectedCharId);
+        let cancelled = false;
+        void loadMemoryEntriesByType(selectedCharId, "long_term")
+            .then(entries => { if (!cancelled) setLongTermEntries(entries); })
+            .catch(() => undefined);
+        return () => { cancelled = true; };
+    }, [view, selectedCharId, refreshSummaryStatus]);
 
     // Reset editing prompt when leaving settings
     useEffect(() => {
@@ -502,17 +520,16 @@ export function MemoryBankPage({
         setSummarizing(true);
         try {
             const sinceTimestamp = typeof range === "number"
-                ? new Date(Date.now() - range * 86400000).toISOString()
+                ? rangeAfterTimestamp(range, null)
                 : undefined;
-            const afterTimestamp = range === "all"
-                ? undefined
-                : sinceTimestamp ?? getLastSummarizedTimestamp(selectedCharId) ?? undefined;
-            const timelineCount = loadNativeTimeline(
-                selectedCharId,
-                afterTimestamp ? { afterTimestamp } : undefined,
+            const afterTimestamp = rangeAfterTimestamp(range, getLastSummarizedTimestamp(selectedCharId));
+            // 與總結管線同一口徑：被關掉的記憶來源不算
+            const timelineCount = filterTimelineByAllowedSources(
+                loadNativeTimeline(selectedCharId, afterTimestamp ? { afterTimestamp } : undefined),
+                loadMemoryConfig().shortTermAllowedSources,
             ).length;
-            if (timelineCount < 4) {
-                showNotice("所選範圍內事件不足 4 條");
+            if (timelineCount < MIN_SUMMARY_EVENTS) {
+                showNotice(timelineCount === 0 ? "這段範圍沒有要整理的內容" : `這段範圍只有 ${timelineCount} 則，滿 ${MIN_SUMMARY_EVENTS} 則才能整理`);
                 return;
             }
 
@@ -522,15 +539,17 @@ export function MemoryBankPage({
                 range === "all" ? { force: true } : sinceTimestamp ? { sinceTimestamp } : undefined,
             );
             if (result.success) {
-                showNotice("總結完成");
+                showNotice("整理好了");
                 loadDetailData(selectedCharId);
                 loadCharacterList();
             } else {
-                showNotice(result.error || "總結失敗");
+                showNotice(result.error || "整理失敗");
+                // 可能已整理了一部分：重新讀一次
+                loadDetailData(selectedCharId);
             }
         } catch (err) {
             console.error("[MemoryBank] Manual summarize failed:", err);
-            showNotice("總結失敗: " + String(err));
+            showNotice("整理失敗：" + String(err));
         } finally {
             setSummarizing(false);
         }
@@ -542,9 +561,8 @@ export function MemoryBankPage({
         try {
             const lastCoreSummarizedAt = getLastCoreSummarizedTimestamp(selectedCharId);
             const longTermEntries = await loadMemoryEntriesByType(selectedCharId, "long_term");
-            const pendingLongTermCount = longTermEntries.filter(entry =>
-                !lastCoreSummarizedAt || entry.createdAt > lastCoreSummarizedAt
-            ).length;
+            // 事件盒是盒裡記憶的整合，提煉時不重複算（與核心記憶管線一致）
+            const pendingLongTermCount = countPendingForCore(longTermEntries.filter(entry => !isBox(entry)), lastCoreSummarizedAt);
             if (pendingLongTermCount === 0) {
                 showNotice(lastCoreSummarizedAt ? "沒有新的長期記憶需要總結" : "沒有可用於總結核心記憶的長期記憶");
                 return;
@@ -1131,10 +1149,34 @@ export function MemoryBankPage({
                     ) : activeTab === "cognition" ? (
                         <MemoryCognitionPanel characterId={selectedCharId!} onNotice={showNotice} />
                     ) : activeTab === "core" ? (
-                        renderMemoryEntries("core", coreEntries, "暫無核心記憶。長期記憶累計到設定條數後會自動提煉，也可以手動新增。")
+                        <>
+                            <SummarizeCard
+                                variant="core"
+                                pending={countPendingForCore(longTermEntries.filter(entry => !isBox(entry)), getLastCoreSummarizedTimestamp(selectedCharId!))}
+                                lastAt={getLastCoreSummarizedTimestamp(selectedCharId!)}
+                                autoOn={config.autoBuildCoreEnabled ?? true}
+                                every={config.coreSummarizationInterval ?? 5}
+                                busy={rebuildingCore}
+                                onRun={() => void handleManualRebuildCore()}
+                            />
+                            {renderMemoryEntries("core", coreEntries, "還沒有核心記憶。長期記憶累積後會自動提煉，也可以點上方「立即提煉」或手動新增。")}
+                        </>
                     ) : (
                         /* ── Long-term: Summarized Memories ── */
-                        renderMemoryEntries("long_term", longTermEntries, "暫無長期記憶。點選設定頁的手動總結，或直接新增一條記憶。")
+                        <>
+                            <SummarizeCard
+                                variant="long"
+                                pending={summaryStatus ? summaryStatus.pending : null}
+                                oldestPending={summaryStatus?.oldestPending}
+                                lastAt={summaryStatus?.watermark ?? null}
+                                autoOn={config.autoSummarizeEnabled ?? true}
+                                every={config.summarizationEventInterval ?? 50}
+                                busy={summarizing}
+                                onRun={() => void handleManualSummarize("auto")}
+                                onPickRange={() => setSummarizeRangeOpen(true)}
+                            />
+                            {renderMemoryEntries("long_term", longTermEntries, "還沒有長期記憶。點上方「立即整理」，或直接新增一條。")}
+                        </>
                     )}
                     </MemoryDetailBoundary>
                 </div>
@@ -1341,6 +1383,14 @@ export function MemoryBankPage({
                     );
                 })()}
 
+                {summarizeRangeOpen ? (
+                    <SummarizeRangeSheet
+                        status={summaryStatus}
+                        onClose={() => setSummarizeRangeOpen(false)}
+                        onPick={range => void handleManualSummarize(range)}
+                    />
+                ) : null}
+
                 {/* Confirm delete single entry */}
                 {confirmDeleteEntryId && (
                     <ConfirmDialog
@@ -1411,7 +1461,11 @@ export function MemoryBankPage({
                                 <MemorySettingsIcon icon={Zap} color={BINDING_ACCENTS.memory} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">長期記憶手動總結</span>
-                                    <span className="menu-desc">將新產生的事件整理為長期記憶</span>
+                                    <span className="menu-desc">
+                                        {summaryStatus
+                                            ? (summaryStatus.pending > 0 ? `還有 ${summaryStatus.pending} 則沒整理` : "都整理好了")
+                                            : "將新產生的事件整理為長期記憶"}
+                                    </span>
                                 </div>
                                 <div className="menu-right">
                                     <button
@@ -1428,7 +1482,12 @@ export function MemoryBankPage({
                                 <MemorySettingsIcon icon={Brain} color={BINDING_ACCENTS.embedding} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">核心記憶手動總結</span>
-                                    <span className="menu-desc">將長期記憶整理為核心記憶</span>
+                                    <span className="menu-desc">
+                                        {(() => {
+                                            const pendingCore = countPendingForCore(longTermEntries.filter(entry => !isBox(entry)), getLastCoreSummarizedTimestamp(selectedCharId));
+                                            return pendingCore > 0 ? `有 ${pendingCore} 條長期記憶還沒提煉` : "將長期記憶整理為核心記憶";
+                                        })()}
+                                    </span>
                                 </div>
                                 <div className="menu-right">
                                     <button
@@ -1671,32 +1730,11 @@ export function MemoryBankPage({
                         ) : null}
 
                         {summarizeRangeOpen ? (
-                            <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={() => setSummarizeRangeOpen(false)}>
-                                <div className="modal-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
-                                    <div className="modal-header" data-ui="modal-header">
-                                        <button className="modal-header-btn modal-header-btn-muted" onClick={() => setSummarizeRangeOpen(false)}><X size={18} /></button>
-                                        <h3 className="modal-title">選擇總結範圍</h3>
-                                        <span style={{ width: 44 }} />
-                                    </div>
-                                    <div className="modal-body modal-body-tight" data-ui="modal-body">
-                                        <div className="menu-group">
-                                            {SUMMARIZE_RANGE_OPTIONS.map(option => (
-                                                <button
-                                                    key={String(option.value)}
-                                                    type="button"
-                                                    className="menu-item w-full text-left"
-                                                    onClick={() => void handleManualSummarize(option.value)}
-                                                >
-                                                    <div className="menu-label-group">
-                                                        <span className="menu-label">{option.label}</span>
-                                                        {option.desc ? <span className="menu-desc">{option.desc}</span> : null}
-                                                    </div>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            <SummarizeRangeSheet
+                                status={summaryStatus}
+                                onClose={() => setSummarizeRangeOpen(false)}
+                                onPick={range => void handleManualSummarize(range)}
+                            />
                         ) : null}
                     </>
                 )}

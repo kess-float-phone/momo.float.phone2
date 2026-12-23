@@ -5694,8 +5694,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
-  border-radius: 20px;
+  min-height: 44px;
+  border-radius: 22px;
   padding: 0 16px;
   font-size: calc(12px*var(--app-text-scale,1));
   font-weight: 700;
@@ -5837,6 +5837,139 @@
 .mem-tier-nums {
   font-size: calc(11px*var(--app-text-scale,1));
   opacity: 0.65;
+}
+
+/* 記憶庫：「立即整理」卡片（長期／核心分頁頂端） */
+.mem-sum-card {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 14px 14px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--c-panel-border);
+  background: var(--c-panel);
+  color: var(--c-text);
+}
+
+.mem-sum-card[data-ready] {
+  border-color: color-mix(in srgb, var(--c-icon-active) 30%, var(--c-panel-border));
+}
+
+.mem-sum-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mem-sum-icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-icon-active);
+  background: color-mix(in srgb, var(--c-icon-active) 10%, var(--c-panel));
+}
+
+.mem-sum-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mem-sum-title {
+  font-size: calc(11px*var(--app-text-scale,1));
+  letter-spacing: 1px;
+  opacity: 0.8;
+}
+
+.mem-sum-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--c-text-title);
+  font-size: calc(15px*var(--app-text-scale,1));
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.mem-sum-sub {
+  color: var(--c-text);
+  font-size: calc(12px*var(--app-text-scale,1));
+  font-weight: 400;
+}
+
+.mem-sum-meta {
+  font-size: calc(11.5px*var(--app-text-scale,1));
+  line-height: 1.5;
+}
+
+.mem-sum-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.mem-sum-run,
+.mem-sum-range {
+  min-height: 44px;
+  border-radius: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 18px;
+  font-size: calc(13px*var(--app-text-scale,1));
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.mem-sum-run {
+  flex: 1;
+  border: none;
+  background: var(--c-icon-active);
+  color: var(--c-panel);
+}
+
+.mem-sum-range {
+  flex-shrink: 0;
+  border: 1px solid var(--c-panel-border);
+  background: var(--c-input);
+  color: var(--c-text-title);
+}
+
+.mem-sum-run:active:not(:disabled),
+.mem-sum-range:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mem-sum-run:disabled,
+.mem-sum-range:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mem-sum-sheet-note {
+  margin: 0 4px 10px;
+  color: var(--c-text);
+  font-size: calc(12px*var(--app-text-scale,1));
+  line-height: 1.6;
+}
+
+.mem-sum-option {
+  min-height: 52px;
+}
+
+.mem-sum-option:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* 上下文範圍：自動調整／自訂 */

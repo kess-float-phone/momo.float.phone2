@@ -52,6 +52,7 @@ import { getSchemes, saveScheme, deleteScheme, type CSSScheme } from "@/lib/css-
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
 import { KeyboardAutoSendDebounceItem } from "@/components/chat/keyboard-auto-send-debounce-item";
 import { ChatRulesUpdateItem } from "./chat-rules-update-item";
+import { OfflineRulesUpdateItem } from "./offline-rules-update-item";
 import { MoodTrackItem } from "./mood-track-item";
 import { GroupTopicItem } from "./group-topic-item";
 import { SessionChatSoundsSection } from "@/components/chat/session-chat-sounds";
@@ -1575,6 +1576,7 @@ export function ChatSettingsPanel({
                                 </div>
                             </div>
                         )}
+                        {showOfflineStyle && <OfflineRulesUpdateItem contactId={session.contactId} isGroup={!!session.isGroup} />}
                         <button className="menu-item" onClick={() => setShowScreenEffects(true)}>
                             <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
                             <div className="menu-label-group">

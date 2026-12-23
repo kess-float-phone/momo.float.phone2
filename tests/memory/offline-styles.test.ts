@@ -15,6 +15,7 @@ import {
 } from "../../lib/chat-offline-bridge";
 import { createBuiltinPreset } from "../../lib/builtin-preset";
 import { STORY_DEFAULT_PROSE_STYLE_SCHEMES, STORY_NOVEL_PROSE_STYLE_SCHEMES } from "../../lib/story-storage";
+import { GROUP_OFFLINE_WORLD_SETTING_LINE } from "../../lib/world-setting-priority";
 
 const factory = (id: string) => createBuiltinPreset().prompts.find(p => p.identifier === id)!.content;
 
@@ -64,7 +65,10 @@ test("群聊線下：出廠格式換成小說筆法加寫法，改過的不動�
   assert.match(action, /1000 字左右為準/);
   assert.equal(adaptGroupOfflineFormatRules("group_chat_offline_format", inner, "action"), inner, "已換過不重複");
   const custom = raw.replace(LEGACY_GROUP_OFFLINE_CONTENT_RULE, "- <content> 群聊我自己寫。");
-  assert.equal(adaptGroupOfflineFormatRules("group_chat_offline_format", custom, "action"), custom);
+  // 改過的寫法不動；只在結尾標籤前多一行「設定優先」（組裝時加，不改存檔）
+  const kept = adaptGroupOfflineFormatRules("group_chat_offline_format", custom, "action");
+  assert.ok(!kept.includes(OFFLINE_NOVEL_MARKER));
+  assert.equal(kept.replace(`${GROUP_OFFLINE_WORLD_SETTING_LINE}\n`, ""), custom);
   const groupChat = factory("group_chat_format");
   assert.equal(adaptGroupOfflineFormatRules("group_chat_format", groupChat, "action"), groupChat);
 });

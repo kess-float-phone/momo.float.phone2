@@ -382,7 +382,8 @@ export function loadVnProjectionEntries(
     projections.push({
       id: `vn_projection_${chapter.id}`,
       timestamp: ts,
-      content: `[事件 ${formattedTs}] ${snippet}`,
+      // 漫卷是一起寫的故事：標成漫卷、註明不是真的發生
+      content: `[漫卷 ${formattedTs}] （故事情節，不是真的發生）${snippet}`,
     });
   }
 

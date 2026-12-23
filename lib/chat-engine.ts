@@ -96,6 +96,7 @@ import { buildCharacterTimeContext, dateOnlyTimeContext, getSystemTimeZone, norm
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
 import { buildOfflineBridgeMessages, offlineNoMeeting, OFFLINE_NOVEL_MARKER, pickOfflineFocusHint, resolveSessionOfflineStyle } from "./chat-offline-bridge";
 import { buildRhythmHint } from "./chat-rhythm";
+import { isSeparateWorld, MEETING_INVITE_GUARD_LINE, meetingInviteAllowed } from "./world-setting-priority";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
 import { buildCareLines, buildEraTimeLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
@@ -2144,15 +2145,19 @@ export async function buildChatPromptMessages(
         });
     }
     if (!session.isGroup && !isOfflineMode && resolvedAppId === "chat") {
-        const meetingInviteConfig = resolveMeetingInviteCardConfig(loadChatAppSettings());
-        llmMessages.push({
-            role: "system",
-            content: [
-                meetingInviteConfig.contract.trim() || "你可以根據當前對話語境，自主決定是否邀請使用者線下見面。不要機械邀請，也不要頻繁使用。",
-                "只有當你確實想見面時，才把契約要求的欄位完整輸出，並用 [邀請見面] 與 [/邀請見面] 包住整個欄位區塊。",
-                "欄位內容會被介面按使用者自定義 HTML 渲染成邀請卡片；包裹標籤和欄位不會顯示成普通聊天文字。不要解釋標籤，每輪最多輸出一張邀請卡片。",
-            ].join("\n"),
-        });
+        // 見面邀請卡：不能見面（或世界觀說無法見面、沒另選見面方式）時不附，免得和世界觀矛盾
+        if (meetingInviteAllowed(character.id)) {
+            const meetingInviteConfig = resolveMeetingInviteCardConfig(loadChatAppSettings());
+            llmMessages.push({
+                role: "system",
+                content: [
+                    meetingInviteConfig.contract.trim() || "你可以根據當前對話語境，自主決定是否邀請使用者線下見面。不要機械邀請，也不要頻繁使用。",
+                    "只有當你確實想見面時，才把契約要求的欄位完整輸出，並用 [邀請見面] 與 [/邀請見面] 包住整個欄位區塊。",
+                    "欄位內容會被介面按使用者自定義 HTML 渲染成邀請卡片；包裹標籤和欄位不會顯示成普通聊天文字。不要解釋標籤，每輪最多輸出一張邀請卡片。",
+                    MEETING_INVITE_GUARD_LINE,
+                ].join("\n"),
+            });
+        }
         llmMessages.push({
             role: "system",
             content: [
@@ -2190,6 +2195,7 @@ export async function buildChatPromptMessages(
                     gap: computeGapBeforeLatestUserTurn(historyForPrompt),
                     userName: userIdentity?.name?.trim() || "對方",
                     era: characterEra,
+                    separateWorld: !aiSelf && isSeparateWorld(character.id),
                     userRhythm: realWorld.user.rhythm,
                     history: historyForPrompt,
                     routineLines: routine ? withWakeStatus(buildRoutineNowLines(routine, historyForPrompt, now, normalizeTimeZone(character.timeZone) || userTz, loadScheduleHints(character.id, now)), getWakeStatusLine(session.id, normalizeTimeZone(character.timeZone) || userTz, now)) : undefined,

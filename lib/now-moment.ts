@@ -10,6 +10,7 @@ import { loadCharacters } from "./character-storage";
 import { loadChatMessages, loadChatSessions, type ChatMessage, type StateValue } from "./chat-storage";
 import { buildInnerThoughtCarryLine } from "./chat-alive";
 import { lastOfflineSceneAt, offlineNoMeeting } from "./chat-offline-bridge";
+import { meetingInviteAllowed } from "./world-setting-priority";
 import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints } from "./char-routine";
 import { getReplyHold, getWakeStatusLine } from "./reply-hold";
 import { getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
@@ -25,6 +26,24 @@ export const NOW_CACHE_TTL_MS = 60 * 60 * 1000;
 export const NOW_LINE_MAX = 70;
 /** 最後一次線下見面多久內，還算「剛見完面」 */
 const AFTER_MEET_WINDOW_MS = 1 * 60 * 60 * 1000;
+
+/**
+ * 最後一次互動是剛結束的聊天線下（比最後一則訊息新、1 小時內、沒在傳訊息）時：
+ * 能實際見面＝"meet"；不能見面（不能見面、本體、平行／架空沒另選見面方式、偶爾能見等）＝"together"，
+ * 用中性的說法，不寫成真的見了面。其餘回 null。判斷和見面邀請卡同一套。
+ */
+export function resolveAfterOffline(input: { characterId: string; texting: boolean; offlineAt: number; lastAt: number; nowMs: number }): "meet" | "together" | null {
+  const { characterId, texting, offlineAt, lastAt, nowMs } = input;
+  if (texting || !(offlineAt > lastAt) || nowMs - offlineAt >= AFTER_MEET_WINDOW_MS) return null;
+  return !offlineNoMeeting(characterId) && meetingInviteAllowed(characterId) ? "meet" : "together";
+}
+
+/** 剛結束線下時給旁白的那句。 */
+export function afterOfflineModeLine(kind: "meet" | "together", minutesAgo: number): string {
+  return kind === "meet"
+    ? `他 ${minutesAgo} 分鐘前剛和對方實際見完面，寫他見面之後此刻在做什麼、什麼狀態。`
+    : `他 ${minutesAgo} 分鐘前剛結束和對方一起的那段（不是真的見面），寫他之後此刻在做什麼、什麼狀態。`;
+}
 /** 最後一則訊息在這個時間內，視為他正在跟使用者傳訊息 */
 const TEXTING_WINDOW_MS = 10 * 60 * 1000;
 
@@ -219,7 +238,8 @@ export async function getNowMoment(characterId: string, force = false): Promise<
   const inner = buildInnerThoughtCarryLine(chat.msgs);
   // 3. 剛見完面：最後一次互動是線下、比最後一則訊息還新、在 1 小時內，而且你們能實際見面
   const offlineAt = chat.sessionId ? lastOfflineSceneAt(chat.sessionId, characterId) : 0;
-  const afterMeet = !texting && offlineAt > chat.lastAt && now.getTime() - offlineAt < AFTER_MEET_WINDOW_MS && !offlineNoMeeting(characterId);
+  const afterOffline = resolveAfterOffline({ characterId, texting, offlineAt, lastAt: chat.lastAt, nowMs: now.getTime() });
+  const afterMeet = afterOffline === "meet";
   const minutesAgo = (t: number) => Math.max(0, Math.round((now.getTime() - t) / 60_000));
   // 氣氛只給「他這一輪的內心」；沒有內心時才給最近幾句當參考，而且不准引用
   const moodLines = !inner && texting
@@ -229,8 +249,8 @@ export async function getNowMoment(characterId: string, force = false): Promise<
     ? (hold?.kind === "sleep" ? "他現在在睡覺，還沒看到對方的訊息。寫他睡著的樣子和環境。" : "他現在正在忙，還沒空看手機。寫他在做那件事的樣子。")
     : texting
     ? "他現在正拿著手機在跟對方傳訊息。寫他在哪、一邊回訊息一邊是什麼狀態和神情，心情照他現在的內心。"
-    : afterMeet
-      ? `他 ${minutesAgo(offlineAt)} 分鐘前剛和對方實際見完面，寫他見面之後此刻在做什麼、什麼狀態。`
+    : afterOffline
+      ? afterOfflineModeLine(afterOffline, minutesAgo(offlineAt))
       : "他現在沒在跟對方聊天。照下面他這個時段的日程和作息寫：在睡就寫在睡、在忙或上班就寫在做那件事；沒有日程就照人設和時間合理想像。";
   const system = [
     `你是「${character.name}」的旁白。`,

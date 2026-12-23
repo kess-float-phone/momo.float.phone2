@@ -43,6 +43,23 @@ export async function runCoreMemoryPipeline(
     characterName: string,
     options?: { force?: boolean },
 ): Promise<{ success: boolean; error?: string; rebuiltCount?: number }> {
+    // 自動和手動同時提煉同一個角色會各寫一版：同一時間只跑一個
+    if (coreBuildingSet.has(characterId)) {
+        return { success: false, error: "正在提煉這個角色的核心記憶，請稍後再試" };
+    }
+    coreBuildingSet.add(characterId);
+    try {
+        return await runCoreMemoryPipelineInner(characterId, characterName, options);
+    } finally {
+        coreBuildingSet.delete(characterId);
+    }
+}
+
+async function runCoreMemoryPipelineInner(
+    characterId: string,
+    characterName: string,
+    options?: { force?: boolean },
+): Promise<{ success: boolean; error?: string; rebuiltCount?: number }> {
     const config = loadMemoryConfig();
     const allEntries = await loadMemoryEntries(characterId);
     // 事件盒是盒裡記憶的整合，不重複算
@@ -176,13 +193,8 @@ export async function maybeRunCoreMemoryPipeline(
     if (counter < config.coreSummarizationInterval) return;
 
     if (coreBuildingSet.has(characterId)) return;
-    coreBuildingSet.add(characterId);
-    try {
-        const result = await runCoreMemoryPipeline(characterId, characterName);
-        if (!result.success) {
-            console.warn("[CoreMemory] Auto summary failed:", result.error);
-        }
-    } finally {
-        coreBuildingSet.delete(characterId);
+    const result = await runCoreMemoryPipeline(characterId, characterName);
+    if (!result.success) {
+        console.warn("[CoreMemory] Auto summary failed:", result.error);
     }
 }

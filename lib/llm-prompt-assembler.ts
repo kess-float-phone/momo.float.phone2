@@ -698,7 +698,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         ?? getPromptTimestampOptionsForTimeContext(promptTimeContext);
 
     // --- World Book keyword activation ---
-    const { context: recentHistoryStr, scoped: scopedWbContext } = buildWorldBookScan(input, history);
+    const { context: recentHistoryStr, scoped: scopedWbContext } = buildWorldBookScan(input, history, { char: character.name, user: resolvedUserName });
     const activatedWBEntries: WorldBookEntry[] = [];
     const wbScenes = scenesForTags(activeTags);
     worldBooks.forEach(wb => {
@@ -936,9 +936,11 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
             content = postProcessTrim(content).trim();
             if (!content) return;
             content = applyWorldInfoRegex(content, regexes, { macroEngine: engine, activeTags });
+            const role = entry.role === 1 ? "user" : (entry.role === 2 ? "assistant" : "system");
             blocks.push({
-                text: content,
-                role: entry.role === 1 ? "user" : (entry.role === 2 ? "assistant" : "system"),
+                // 系統角色的條目夾在聊天紀錄中間，Claude／Gemini 會轉成 user 訊息；包上標籤，模型才分得出是設定、不是對方說的話
+                text: role === "system" ? wrapXml("worldInfo", content) : content,
+                role,
                 depth: entry.depth ?? 4,
                 order: entry.insertion_order ?? 50,
                 marker: `WB: ${entry.key}`,
@@ -1448,25 +1450,44 @@ export const WORLD_BOOK_DEFAULT_SCAN_DEPTH = 6;
  */
 export function buildWorldBookScan(
     input: { worldBookActivationContext?: string; worldBookCrossAppContext?: string; worldBookScanDepth?: number },
-    history: { content: string }[],
+    history: { content: string; role?: string }[],
+    names?: { char?: string; user?: string },
 ): { context: string; scoped?: (depth: number) => string } {
+    // 酒館掃描時每則訊息前面帶說話者名字（「名字: 內容」），用角色名當關鍵字的條目才會觸發；這裡照做
+    const line = (m: { content: string; role?: string }) => {
+        const who = m.role === "user" ? names?.user?.trim() : m.role === "assistant" ? names?.char?.trim() : "";
+        return who ? `${who}: ${m.content}` : m.content;
+    };
     if (input.worldBookActivationContext) {
         const context = input.worldBookActivationContext;
-        if (history.length > 0) return { context, scoped: depth => history.slice(-depth).map(m => m.content).join("\n") };
+        if (history.length > 0) return { context, scoped: depth => history.slice(-depth).map(line).join("\n") };
         const items = activationItemsFor(context);
         return { context, ...(items ? { scoped: (depth: number) => items.slice(-depth).join("\n") } : {}) };
     }
     const cross = input.worldBookCrossAppContext ?? "";
     const scoped = (depth: number) => {
-        const chat = history.slice(-depth).map(m => m.content).join("\n");
+        const chat = history.slice(-depth).map(line).join("\n");
         return cross ? chat + "\n" + cross : chat;
     };
     return { context: scoped(input.worldBookScanDepth ?? WORLD_BOOK_DEFAULT_SCAN_DEPTH), scoped };
 }
 
+/**
+ * 拆關鍵字：一般關鍵字的半形逗號、全形逗號、頓號都算分隔（中文輸入法常打出「，」「、」）；
+ * 正規式關鍵字只認半形逗號，免得拆壞 {1,3} 這類寫法。
+ */
+export function splitWorldBookKeys(raw: string | undefined, useRegex = false): string[] {
+    return (raw ?? "").split(useRegex ? "," : /[,，、]/).map(k => k.trim()).filter(Boolean);
+}
+
+/** 比對前統一字形：全形英數轉半形（ＡＢＣ１２３ → ABC123），再簡繁正規化。 */
+function normalizeForWorldBookMatch(text: string): string {
+    return normalizeScriptForMatch(text.normalize("NFKC"));
+}
+
 /** 單一關鍵字比對（簡繁正規化後；可選大小寫、整字）。 */
 function matchWorldBookKey(key: string, ctx: string, lowerCtx: string, useRegex: boolean, caseSensitive: boolean, wholeWords: boolean): boolean {
-    const k = normalizeScriptForMatch(key);
+    const k = useRegex ? normalizeScriptForMatch(key) : normalizeForWorldBookMatch(key);
     if (useRegex) {
         try {
             return new RegExp(k, caseSensitive ? "" : "i").test(ctx);
@@ -1492,13 +1513,12 @@ export function isWorldBookEntryActivated(
 ): boolean {
     if (entry.constant) return true;
 
-    // Key string is usually comma separated
-    const keys = entry.key.split(",").map(k => k.trim()).filter(Boolean);
+    const keys = splitWorldBookKeys(entry.key, entry.use_regex);
     if (keys.length === 0) return false;
 
     const text = entry.scanDepth && scopedContext ? scopedContext(entry.scanDepth) : contextText;
     // 簡繁正規化後再比對：繁體觸發鍵要在簡體歷史上觸發，反之亦然（batch 2b）
-    const normalizedCtx = normalizeScriptForMatch(text);
+    const normalizedCtx = normalizeForWorldBookMatch(text);
     const lowerCtx = normalizedCtx.toLowerCase();
     const caseSensitive = !!entry.caseSensitive;
     const wholeWords = !!entry.matchWholeWords;
@@ -1507,7 +1527,7 @@ export function isWorldBookEntryActivated(
     if (!keyMatch) return false;
 
     // 次要關鍵字：0 含任一、1 不含全部、2 不含任一、3 含全部
-    const secondary = (entry.keySecondary ?? "").split(",").map(k => k.trim()).filter(Boolean);
+    const secondary = splitWorldBookKeys(entry.keySecondary, !!entry.keySecondaryRegex);
     if (secondary.length > 0) {
         const hits = secondary.map(k => matchWorldBookKey(k, normalizedCtx, lowerCtx, !!entry.keySecondaryRegex, caseSensitive, wholeWords));
         const any = hits.some(Boolean);
@@ -2232,9 +2252,10 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         content = postProcessTrim(content).trim();
         if (!content) continue;
         content = applyWorldInfoRegex(content, regexes, { macroEngine: inj.engine, activeTags });
+        const role = inj.entry.role === 1 ? "user" : (inj.entry.role === 2 ? "assistant" : "system");
         blocks.push({
-            text: content,
-            role: inj.entry.role === 1 ? "user" : (inj.entry.role === 2 ? "assistant" : "system"),
+            text: role === "system" ? wrapXml("worldInfo", content) : content,
+            role,
             depth: inj.entry.depth ?? 4,
             order: inj.entry.insertion_order ?? 50,
             marker: `WB: ${inj.entry.key}`,

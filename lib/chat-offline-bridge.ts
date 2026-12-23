@@ -8,6 +8,7 @@ import { kvGet } from "./kv-db";
 import { loadChatOfflineTurns, type ChatOfflineTurn } from "./chat-offline-storage";
 import { loadRecentStorySceneForBridge } from "./story-storage";
 import { buildOfflineRelationLines, getMeetMode } from "./real-world/relationship";
+import { GROUP_OFFLINE_WORLD_SETTING_LINE, OFFLINE_WORLD_SETTING_LINE } from "./world-setting-priority";
 
 // ── Part 2：線下寫作規則 ──────────────────────────────────────────────
 export const LEGACY_OFFLINE_CONTENT_RULE =
@@ -66,6 +67,12 @@ export function resolveSessionOfflineStyle(session: { id: string; offlineStyle?:
 /** 組裝群聊線下格式條目時呼叫：字數行仍是出廠原文才換成小說筆法；改過就整段不動。 */
 export function adaptGroupOfflineFormatRules(identifier: string, content: string, style: OfflineStyle = DEFAULT_OFFLINE_STYLE): string {
   if (identifier !== "group_chat_offline_format" || !content) return content;
+  return withGroupWorldSetting(adaptGroupOfflineWriting(content, style));
+}
+
+function adaptGroupOfflineWriting(content: string, style: OfflineStyle): string {
+  // 改過格式、按了「加進去」的：寫法佔位換成目前選的寫法
+  if (content.includes(OFFLINE_STYLE_TOKEN)) return content.split(OFFLINE_STYLE_TOKEN).join(GROUP_OFFLINE_STYLE_RULES[normalizeOfflineStyle(style)]);
   if (!content.includes(LEGACY_GROUP_OFFLINE_CONTENT_RULE) || content.includes(OFFLINE_NOVEL_MARKER)) return content;
   return content.replace(LEGACY_GROUP_OFFLINE_CONTENT_RULE, () => [
     GROUP_OFFLINE_CONTENT_RULE_NOVEL,
@@ -73,6 +80,59 @@ export function adaptGroupOfflineFormatRules(identifier: string, content: string
     GROUP_OFFLINE_STYLE_RULES[normalizeOfflineStyle(style)],
     OFFLINE_NOVEL_RULES[1],
   ].join("\n"));
+}
+
+/** 設定優先那一行：組裝時接在結尾標籤前（不改存檔；使用者自己的文字原樣保留）。 */
+function withGroupWorldSetting(content: string): string {
+  if (content.includes(GROUP_OFFLINE_WORLD_SETTING_LINE)) return content;
+  const close = "</group_chat_offline_format>";
+  const at = content.lastIndexOf(close);
+  return at >= 0 ? `${content.slice(0, at)}${GROUP_OFFLINE_WORLD_SETTING_LINE}\n${content.slice(at)}` : `${content}\n${GROUP_OFFLINE_WORLD_SETTING_LINE}`;
+}
+
+// ── 改過線下格式的人：按「加進去」才接上小說筆法（只限線下格式，線上聊天格式永遠不加） ──
+/** 寫法佔位：組裝時換成目前的「內心／動作」那一行（只在兩個線下格式條目裡換） */
+export const OFFLINE_STYLE_TOKEN = "{{offlineStyleRule}}";
+export const OFFLINE_OPTIN_HEADING = "## 小說筆法（按「加進去」加的，不要可以整段刪掉）";
+const OFFLINE_OPTIN_LENGTH = "- **篇幅**：<content> 每輪以 1000 字左右為準，分成幾個段落，很重要的場面可以稍微超過一些；不重複前文、不硬湊字數。";
+const OFFLINE_OPTIN_TARGETS = { chat_offline_format: "</chat_offline_format>", group_chat_offline_format: "</group_chat_offline_format>" } as const;
+export type OfflineOptinIdentifier = keyof typeof OFFLINE_OPTIN_TARGETS;
+
+export function offlineOptinBlock(identifier: OfflineOptinIdentifier): string {
+  return identifier === "group_chat_offline_format"
+    ? [OFFLINE_OPTIN_HEADING, OFFLINE_OPTIN_LENGTH, GROUP_OFFLINE_NOVEL_RULE, OFFLINE_STYLE_TOKEN, OFFLINE_NOVEL_RULES[1]].join("\n")
+    : [OFFLINE_OPTIN_HEADING, OFFLINE_OPTIN_LENGTH, OFFLINE_NOVEL_RULES[0], OFFLINE_STYLE_TOKEN, OFFLINE_NOVEL_RULES[1], OFFLINE_CONCRETE_RULE].join("\n");
+}
+
+/** 這段線下格式需要按「加進去」嗎：只有兩個線下條目、自動換新換不到（改過）且還沒加過時才要 */
+export function needsOfflineOptin(identifier: string, content: string): boolean {
+  if (!(identifier in OFFLINE_OPTIN_TARGETS) || !content?.trim()) return false;
+  if (content.includes(OFFLINE_NOVEL_MARKER) || content.includes(OFFLINE_STYLE_TOKEN)) return false;
+  const adapted = identifier === "group_chat_offline_format"
+    ? adaptGroupOfflineFormatRules(identifier, content)
+    : adaptOfflineFormatRules(identifier, content, undefined, false);
+  return !adapted.includes(OFFLINE_NOVEL_MARKER);
+}
+
+/** 把小說筆法整段接在使用者原本的線下格式後面（有結尾標籤就放在它前面）；原本的字一個都不改，重複按不會重複加。 */
+export function appendOfflineOptin(identifier: string, content: string): string {
+  if (!needsOfflineOptin(identifier, content)) return content;
+  const id = identifier as OfflineOptinIdentifier;
+  const block = offlineOptinBlock(id);
+  const close = OFFLINE_OPTIN_TARGETS[id];
+  const idx = content.lastIndexOf(close);
+  if (idx < 0) return `${content}${content.endsWith("\n") ? "" : "\n"}${block}`;
+  const head = content.slice(0, idx);
+  return `${head}${head.endsWith("\n") || !head ? "" : "\n"}${block}\n${content.slice(idx)}`;
+}
+
+/** 復原：拿掉按「加進去」加的那段（使用者改過那段就找不到，原樣回傳） */
+export function removeOfflineOptin(identifier: string, content: string): string {
+  if (!(identifier in OFFLINE_OPTIN_TARGETS) || !content) return content;
+  const block = offlineOptinBlock(identifier as OfflineOptinIdentifier);
+  if (content.includes(`${block}\n`)) return content.replace(`${block}\n`, () => "");
+  if (content.endsWith(`\n${block}`)) return content.slice(0, -(block.length + 1));
+  return content.includes(block) ? content.replace(block, () => "") : content;
 }
 
 /** 小說筆法版取代「少套話」：用正面寫法，不列禁用句 */
@@ -119,6 +179,11 @@ export function pickOfflineFocusHint(charName: string, userName: string, rand: (
 export function adaptOfflineFormatRules(identifier: string, content: string, characterId?: string, aiSelf = false, style: OfflineStyle = DEFAULT_OFFLINE_STYLE): string {
   if (identifier !== "chat_offline_format" || !content) return content;
   let next = content;
+  // 改過格式、按了「加進去」的：本體拿掉整段（照原本規則），其他角色把寫法佔位換成目前選的寫法
+  if (next.includes(OFFLINE_STYLE_TOKEN)) {
+    if (aiSelf) next = removeOfflineOptin("chat_offline_format", next).split(`${OFFLINE_STYLE_TOKEN}\n`).join("").split(OFFLINE_STYLE_TOKEN).join("");
+    else next = next.split(OFFLINE_STYLE_TOKEN).join(OFFLINE_STYLE_RULES[normalizeOfflineStyle(style)]);
+  }
   if (next.includes(LEGACY_OFFLINE_CONTENT_RULE)) {
     next = next.replace(LEGACY_OFFLINE_CONTENT_RULE, () => OFFLINE_CONTENT_RULE);
   }
@@ -145,6 +210,8 @@ export function adaptOfflineFormatRules(identifier: string, content: string, cha
   if (characterId) {
     try {
       const extra = buildOfflineRelationLines(characterId, "{{user}}");
+      // 設定優先：寫法只決定怎麼寫，跨世界、不能見面時不能把兩人寫成真的見了面（本體另有規則）
+      if (!aiSelf) extra.push(OFFLINE_WORLD_SETTING_LINE);
       if (extra.length) {
         const block = extra.join("\n");
         const close = "</chat_offline_format>";
@@ -199,6 +266,8 @@ const TURNS_SCAN = 6;
 
 export const BACK_TO_CHAT_HINT = "現在回到傳訊息：用聊天訊息說話，不要寫動作或旁白；你記得剛剛見過面。";
 export const BACK_TO_CHAT_HINT_NO_MEET = "現在回到傳訊息：用聊天訊息說話，不要寫動作或旁白；你記得剛剛的互動。";
+/** 劇情 App 是一起寫的故事：可以聊起，但不是真的發生過 */
+export const BACK_TO_CHAT_HINT_STORY = "現在回到傳訊息：用聊天訊息說話，不要寫動作或旁白；剛剛的劇情是你們一起寫的故事，可以聊起，但不是真的發生過。";
 
 // 只在線下記錄的原始字串變動時才重新解析
 const recentCache = new Map<string, { raw: string; turns: ChatOfflineTurn[] }>();
@@ -280,12 +349,14 @@ function storyScene(characterId: string | undefined): Scene | null {
   return { at, source: "劇情", group: scene.group, lines: scene.messages.map((m) => ({ role: m.role, text: storyProse(m) })) };
 }
 
-/** 最近一次見面場景（聊天線下或劇情）結束的時間；沒有回 0。此刻用來判斷最後一次互動是不是線下。 */
+/**
+ * 最近一次聊天線下結束的時間；沒有回 0。此刻用來判斷是不是「剛見完面」。
+ * 劇情 App 是一起寫的故事，不算真的見過面，不列入（characterId 保留給呼叫端相容）。
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function lastOfflineSceneAt(sessionId: string, characterId?: string): number {
   try {
-    const a = chatOfflineScene(sessionId);
-    const b = storyScene(characterId);
-    return Math.max(a?.at ?? 0, b?.at ?? 0);
+    return chatOfflineScene(sessionId)?.at ?? 0;
   } catch {
     return 0;
   }
@@ -323,11 +394,11 @@ export function buildOfflineBridgeMessages(input: OfflineBridgeInput): string[] 
   }
   const out: string[] = [];
   if (chunks.length) {
-    const title = input.noMeeting
-      ? `你們剛剛的互動（${scene.source === "線下" ? "線下模式" : "劇情"}）`
-      : `你們剛剛見面時發生的事（${scene.source === "線下" ? "線下" : "劇情"}）`;
+    const title = scene.source === "劇情"
+      ? "你們剛剛一起寫的劇情（故事情節，不是真的發生）"
+      : input.noMeeting ? "你們剛剛的互動（線下模式）" : "你們剛剛見面時發生的事（線下）";
     out.push(`### ${title}\n${chunks.join("\n")}`);
   }
-  if (switchedBack) out.push(input.noMeeting ? BACK_TO_CHAT_HINT_NO_MEET : BACK_TO_CHAT_HINT);
+  if (switchedBack) out.push(scene.source === "劇情" ? BACK_TO_CHAT_HINT_STORY : input.noMeeting ? BACK_TO_CHAT_HINT_NO_MEET : BACK_TO_CHAT_HINT);
   return out;
 }

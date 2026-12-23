@@ -261,6 +261,8 @@ export type NowBlockInput = {
   userRhythm?: UserRhythm | null;
   /** 最近的歷史，用來偵測「最近已提過睡覺／吃飯」 */
   history?: ChatMessage[];
+  /** 平行、架空：和對方不在同一個世界（時間要標明是對方那邊的） */
+  separateWorld?: boolean;
   /** 角色作息帶出的幾行（本體不給） */
   routineLines?: string[];
 };
@@ -323,7 +325,12 @@ export function buildNowBlock(input: NowBlockInput): string {
       lines.push(`現在：${userTime}`);
     }
   } else {
-    lines.push(aiSelf ? `${userName}那邊現在：${userTime}` : `現在：${formatPeriodTime(now, userTimeZone, era) || userTime}`);
+    if (!aiSelf && !era && input.separateWorld) {
+      // 不同世界：這是對方那邊的時間，他那邊的日期、季節照角色卡與世界書
+      lines.push(`${userName}那邊現在：${userTime}`, "你那邊的日期與季節照角色卡、世界書的時間線；沒寫就和對方一樣。");
+    } else {
+      lines.push(aiSelf ? `${userName}那邊現在：${userTime}` : `現在：${formatPeriodTime(now, userTimeZone, era) || userTime}`);
+    }
   }
   if (era) {
     const eraDate = formatEraDate(now, refTz, era);
