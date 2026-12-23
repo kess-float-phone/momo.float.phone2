@@ -21,6 +21,7 @@ export type IconId =
   | "focus"
   | "letters"
   | "strategy"
+  | "dreams"
   | "ledger"
   | "vocab"
   | "interview_magazine"
@@ -81,7 +82,7 @@ export const PAGE_2_DEFAULT: IconId[] = [
 export const PAGE_3_DEFAULT: IconId[] = ["worldbuilder", "qa", "resource_hub", "realitybridge", "mixology", "package"];
 
 // 第四頁預設圖示：熱點日報（第三頁右半邊已滿 6 格，放不下第 7 個圖示）
-export const PAGE_4_DEFAULT: IconId[] = ["hotnews", "threads", "realworld", "focus", "ledger", "vocab", "letters", "strategy"];
+export const PAGE_4_DEFAULT: IconId[] = ["hotnews", "threads", "realworld", "focus", "ledger", "vocab", "letters", "strategy", "dreams"];
 
 export const DOCK_DEFAULT: IconId[] = ["settings", "theme", "resources", "characters"];
 
@@ -116,6 +117,7 @@ export const ICONS: Record<IconId, IconMeta> = {
   focus: { id: "focus", label: "專注", tone: "var(--c-icon-amber)", placeholder: false },
   letters: { id: "letters", label: "時光信", tone: "var(--c-icon-rose)", placeholder: false },
   strategy: { id: "strategy", label: "攻略本", tone: "var(--c-icon-coral)", placeholder: false },
+  dreams: { id: "dreams", label: "夢境劇場", tone: "var(--c-icon-lilac)", placeholder: false },
   ledger: { id: "ledger", label: "記帳", tone: "var(--c-icon-teal)", placeholder: false },
   vocab: { id: "vocab", label: "背單字", tone: "var(--c-icon-coral)", placeholder: false },
   interview_magazine: { id: "interview_magazine", label: "在場", tone: "var(--c-icon-lilac)", placeholder: false },
@@ -186,4 +188,5 @@ export const APP_PLAIN_DESCRIPTIONS: Partial<Record<IconId, string>> = {
   worldbuilder: "自己動手搭 3D 場景",
   vnmode: "把劇情變成有立繪的視覺小說",
   mixology: "用材料調出一套劇情玩法，和角色開一局",
+  dreams: "偷看他忘掉的夢，或和他一起寫一場夢",
 };

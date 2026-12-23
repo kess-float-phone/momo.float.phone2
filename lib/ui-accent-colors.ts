@@ -35,4 +35,5 @@ export const CONTENT_APP_ACCENTS: Record<ContentAppId, string> = {
     threads: "var(--c-icon-lilac)",
     letters: "var(--c-icon-rose)",
     strategy: "var(--c-icon-coral)",
+    dreams: "var(--c-icon-lilac)",
 };

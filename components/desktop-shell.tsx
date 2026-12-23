@@ -25,6 +25,7 @@ import { RealWorldApp } from "@/components/real-world/real-world-app";
 import { FocusApp } from "@/components/focus/focus-app";
 import { LettersApp } from "@/components/letters/letters-app";
 import { StrategyApp } from "@/components/strategy/strategy-app";
+import { DreamsApp } from "@/components/dreams/dreams-app";
 import { LedgerApp } from "@/components/ledger/ledger-app";
 import { VocabApp } from "@/components/vocab/vocab-app";
 import { RealWorldWeatherScheduler } from "@/lib/real-world/scheduler";
@@ -4109,6 +4110,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     }
     if (activeApp === "strategy") {
       return <StrategyApp onClose={() => setActiveApp(null)} />;
+    }
+    if (activeApp === "dreams") {
+      return <DreamsApp onClose={() => setActiveApp(null)} />;
     }
     if (activeApp === "realitybridge") {
       return <RealityBridgeApp onClose={() => setActiveApp(null)} onNotice={setNotice} />;

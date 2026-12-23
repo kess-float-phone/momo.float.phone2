@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, Feather, Send, Sparkles } from "lucide-react";
+import { OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
+import {
+    DREAM_STORY_FAIL_MESSAGE,
+    generateDreamStoryTurn,
+    newDreamStory,
+    saveDreamStory,
+    type DreamStory,
+    type DreamStoryAction,
+} from "@/lib/dream-story";
+
+type Props = {
+    characterId: string;
+    characterName: string;
+    /** 打開舊的夢接著讀／接著寫；沒有就是新的一場 */
+    story: DreamStory | null;
+    onClose: () => void;
+};
+
+const STYLES: OfflineStyle[] = ["inner", "action"];
+
+/** 寫一場夢：開頭可給主題或第一句（或留空），之後每輪她寫一步、或按「繼續」讓夢自己往下。 */
+export function DreamWriter({ characterId, characterName, story: initial, onClose }: Props) {
+    const [story, setStory] = useState<DreamStory | null>(initial);
+    const [seed, setSeed] = useState("");
+    const [style, setStyle] = useState<OfflineStyle>(initial?.style ?? "inner");
+    const [input, setInput] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const started = Boolean(story && story.turns.length > 0);
+    const turnCount = story?.turns.length ?? 0;
+
+    useEffect(() => {
+        const el = scrollRef.current;
+        if (el) el.scrollTop = el.scrollHeight;
+    }, [turnCount, busy]);
+
+    function changeStyle(next: OfflineStyle) {
+        setStyle(next);
+        if (story && story.turns.length > 0 && story.style !== next) {
+            const updated = { ...story, style: next };
+            setStory(updated);
+            saveDreamStory(updated);
+        }
+    }
+
+    async function run(action: DreamStoryAction) {
+        if (busy) return;
+        const base = story && story.turns.length > 0 ? { ...story, style } : newDreamStory(characterId, seed, style);
+        setBusy(true);
+        setError(null);
+        try {
+            const next = await generateDreamStoryTurn(base, action);
+            setStory(next);
+            if (action.kind === "user") setInput("");
+        } catch (e) {
+            setError(e instanceof Error ? e.message : DREAM_STORY_FAIL_MESSAGE);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <div className="dream-writer" role="dialog" aria-modal="true" aria-label="寫一場夢">
+            <div className="dream-header">
+                <button className="dream-back-btn" onClick={onClose} aria-label="醒來"><ChevronLeft size={20} /></button>
+                <h2 className="dream-title">寫一場夢</h2>
+                <div className="dream-seg" role="radiogroup" aria-label="寫法">
+                    {STYLES.map(s => (
+                        <button key={s} role="radio" aria-checked={style === s} className="dream-seg-btn" data-active={style === s}
+                            onClick={() => changeStyle(s)} disabled={busy}>
+                            {OFFLINE_STYLE_LABELS[s]}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            <div className="dream-writer-scroll" ref={scrollRef}>
+                {!started ? (
+                    <div className="dream-writer-start">
+                        <p className="dream-intro">和{characterName}一起做一場夢。夢裡什麼都可能發生，醒來後只留在夢境劇場。</p>
+                        <textarea className="dream-input dream-seed-input" value={seed} onChange={e => setSeed(e.target.value)}
+                            placeholder="主題或第一句（留空就讓他自己夢）" maxLength={300} rows={3} disabled={busy} />
+                        <button className="dream-btn dream-btn-primary dream-generate-btn" onClick={() => run({ kind: "start" })} disabled={busy}>
+                            <Sparkles size={16} />{busy ? "正在入夢…" : "開始做夢"}
+                        </button>
+                    </div>
+                ) : (
+                    <div className="dream-prose">
+                        {story!.seed && <p className="dream-prose-seed">{story!.seed}</p>}
+                        {story!.turns.map((t, i) => t.role === "user" ? (
+                            <p key={i} className="dream-prose-user">{t.text}</p>
+                        ) : (
+                            <div key={i} className="dream-prose-char">
+                                {t.text.split(/\n+/).filter(p => p.trim()).map((p, j) => <p key={j}>{p}</p>)}
+                            </div>
+                        ))}
+                    </div>
+                )}
+                {busy && <div className="dream-loading" role="status"><span className="dream-loading-dot" />夢正在往下走</div>}
+                {error && <div className="dream-error" role="alert">{error}</div>}
+            </div>
+
+            {started && (
+                <div className="dream-writer-bar">
+                    <textarea className="dream-input dream-turn-input" value={input} onChange={e => setInput(e.target.value)}
+                        placeholder="在夢裡做什麼、說什麼…" rows={2} maxLength={500} disabled={busy} />
+                    <div className="dream-writer-actions">
+                        <button className="dream-btn" onClick={() => run({ kind: "continue" })} disabled={busy}>
+                            <Feather size={15} />繼續
+                        </button>
+                        <button className="dream-btn dream-btn-primary" onClick={() => run({ kind: "user", text: input })} disabled={busy}>
+                            <Send size={15} />送出
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

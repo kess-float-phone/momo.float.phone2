@@ -1127,6 +1127,8 @@ export const APP_BINDING_FALLBACKS: Readonly<Record<string, string>> = {
     threads: "chat",
     letters: "chat",
     strategy: "chat",
+    // 夢境劇場原本在棲所裡：沒另外設定就沿用棲所（世界書等）
+    dreams: "dwelling",
 };
 
 const BINDING_SLOT_KEYS: (keyof BindingSlot)[] = [
