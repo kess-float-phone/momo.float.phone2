@@ -223,6 +223,12 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           justify-content: center;
           gap: 6px;
         }
+        /* 分頁膠囊外觀不變，按的範圍上下各擴 6px 到 44px */
+        .vna-tab::after {
+          content: "";
+          position: absolute;
+          inset: -6px 0;
+        }
         .vna-tab[data-active="true"] {
           color: #111827;
           background: rgba(255,255,255,0.92);
@@ -245,7 +251,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           align-items: center;
           justify-content: center;
           gap: 6px;
-          min-height: 40px;
+          min-height: 44px;
           padding: 0 14px;
           border-radius: 14px;
           border: none;
@@ -282,7 +288,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
         }
         .vna-char-select {
           width: 100%;
-          min-height: 40px;
+          min-height: 44px;
           padding: 0 32px 0 12px;
           border-radius: 14px;
           border: 1px solid transparent;
@@ -427,6 +433,13 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           justify-content: center;
           flex-shrink: 0;
           transition: all 0.2s;
+          position: relative;
+        }
+        /* 刪除小圓鈕外觀不變，按的範圍擴到 44px（刪除前仍有確認） */
+        .vna-card-del::after {
+          content: "";
+          position: absolute;
+          inset: -9px;
         }
         .vna-card-del:active {
           background: rgba(239,68,68,0.72);
@@ -581,6 +594,11 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           justify-content: center;
           cursor: pointer;
           transition: transform 0.16s ease, opacity 0.16s ease, background 0.16s ease;
+        }
+        .vna-remove-bg-btn::after {
+          content: "";
+          position: absolute;
+          inset: -4px;
         }
         .vna-remove-bg-btn:active {
           transform: scale(0.94);

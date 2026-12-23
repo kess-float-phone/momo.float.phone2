@@ -1354,6 +1354,21 @@
   opacity: 0.5;
 }
 
+/* 返回鍵與頂欄圖示鈕外觀維持 40px，透明外框把點按範圍擴到至少 44px（置中、不改排版） */
+.page-back-btn { position: relative; }
+.page-back-btn::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+/* 兩顆緊貼並排時只往上下擴，不吃掉隔壁按鈕的範圍 */
+.page-back-btn + .page-back-btn::after,
+.page-back-btn:has(+ .page-back-btn)::after { width: 100%; }
+
 .page-title {
   font-size: calc(15.3px*var(--app-text-scale,1));
   font-weight: 500;
@@ -5604,6 +5619,16 @@
 .memory-header-actions {
   display: flex;
   align-items: center;
+  gap: 4px;
+}
+/* 篩選與更多之間留了 4px，兩顆都能擴到 44px 而不重疊 */
+.memory-header-actions .page-back-btn::after { width: 44px; }
+
+/* 記憶設定的開關：外觀不變，點按範圍擴到 44px */
+.memory-settings-menu .ui-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -10px -2px;
 }
 
 .mem-detail .page-header-content {
