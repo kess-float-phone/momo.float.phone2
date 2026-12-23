@@ -651,6 +651,16 @@ function isWBAtDepthPosition(entry: WorldBookEntry): boolean {
     return entry.position === 4;
 }
 
+/**
+ * 按深度插入的條目在同一深度的排序值。聊天紀錄的排序值是 999，條目要排在它前面，
+ * 後面才剛好還有 depth 則訊息（酒館 @D 的意思）。insertion_order 999 以上（酒館常見 100～1000+）
+ * 壓進 [998.5, 999) 並保持大小順序；998 以下原樣，不動既有排序。
+ */
+function worldBookDepthOrder(entry: WorldBookEntry): number {
+    const order = entry.insertion_order ?? 50;
+    return order < 999 ? order : 999 - 1 / (order - 997);
+}
+
 // 全域語言指示（一條，兩個組裝入口共用）：所有結構化輸出解析器只認繁體標籤，
 // 模型回簡體會讓工具／動作／查手機區塊整塊丟失。放最前面（depth 最大）以免被埋沒。
 // 注意：不要在這段文字裡寫方括號標籤範例，以免被 input regex 誤處理。
@@ -942,7 +952,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
                 text: role === "system" ? wrapXml("worldInfo", content) : content,
                 role,
                 depth: entry.depth ?? 4,
-                order: entry.insertion_order ?? 50,
+                order: worldBookDepthOrder(entry),
                 marker: `WB: ${entry.key}`,
             });
         });
@@ -2257,7 +2267,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             text: role === "system" ? wrapXml("worldInfo", content) : content,
             role,
             depth: inj.entry.depth ?? 4,
-            order: inj.entry.insertion_order ?? 50,
+            order: worldBookDepthOrder(inj.entry),
             marker: `WB: ${inj.entry.key}`,
         });
     }
