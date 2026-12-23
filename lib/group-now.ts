@@ -5,6 +5,8 @@
 
 import { getRoutineState, loadCharRoutine, loadScheduleHints, type CharRoutine, type ScheduleHints } from "./char-routine";
 import { describeGapPlain } from "./chat-alive";
+import { GOAL_TERM_LABEL, GOAL_TERMS, loadCharGoals } from "./char-goals";
+import { buildMoodPromptLine, getMoodState, moodBaselineLabel } from "./mood-tracker";
 import type { ChatMessage } from "./chat-storage";
 
 const MIN = 60_000;
@@ -106,4 +108,31 @@ export function loadGroupNowMembers(
         } catch { /* 讀不到就當沒設 */ }
         return { id: m.id, name: m.name, timeZone: m.timeZone || userTimeZone, routine, hints };
     });
+}
+
+/**
+ * 一位成員自己的目標與心情基調，壓成一行（私聊、朋友圈有，群聊以前沒有）。
+ * 放在這位成員自己的 <member> 區塊裡（和他的行程同一段），別的成員看不到。都沒有回空字串。
+ */
+export function buildMemberDriveLine(characterId: string, now: number = Date.now()): string {
+    const parts: string[] = [];
+    try {
+        const { goals } = loadCharGoals(characterId);
+        const byTerm = GOAL_TERMS
+            .map(t => {
+                const items = goals.filter(g => g.term === t).map(g => g.text);
+                return items.length ? `${GOAL_TERM_LABEL[t]}：${items.join("、")}` : "";
+            })
+            .filter(Boolean);
+        if (byTerm.length) parts.push(`自己的目標（${byTerm.join("；")}）`);
+    } catch { /* 讀不到就不說 */ }
+    try {
+        // 心情沒開或太久沒更新時 buildMoodPromptLine 回空字串，照同一個判斷
+        if (buildMoodPromptLine(characterId, now)) {
+            const s = getMoodState(characterId);
+            parts.push(`這陣子的心情基調：${moodBaselineLabel(s.baseline)}${s.cooling ? "，覺得對方最近有點冷淡" : ""}`);
+        }
+    } catch { /* 讀不到就不說 */ }
+    if (!parts.length) return "";
+    return `【目標與心情】${parts.join("；")}。是自己的背景，照人設決定要不要在群裡表現出來，不必提起。`;
 }
