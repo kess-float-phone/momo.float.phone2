@@ -460,7 +460,7 @@ function parseWorldBookEntry(e: any): WorldBookEntry {
         constant: Boolean(e.constant || false),
         position: e.position !== undefined ? (typeof e.position === "string" && /^\d+$/.test(e.position) ? Number(e.position) : e.position) : "before_char",
         depth: Number(e.depth) || 0,
-        probability: Number(e.probability) || 100,
+        probability: Number.isFinite(Number(e.probability)) && e.probability !== null && e.probability !== "" ? Number(e.probability) : 100,
         useProbability: Boolean(e.useProbability || false),
         role: Number(e.role) || 0,
         insertion_order: Number(e.order ?? e.insertion_order ?? 50),

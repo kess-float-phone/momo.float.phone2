@@ -6,6 +6,7 @@ import type { Character } from "./character-types";
 import { buildCharLanguageLine } from "./char-language";
 import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./real-world/relationship";
 import { loadRealWorldSettings, WORLD_VIEWS } from "./real-world/types";
+import { WORLD_SETTING_PRIORITY_LINE } from "./world-setting-priority";
 
 const WHO_MAX = 100;
 const STYLE_MAX = 60;
@@ -90,6 +91,7 @@ export function buildPersonaAnchor(input: { character: Character; userName: stri
         if (world) lines.push(`世界觀：${world}`);
         const meet = describeMeetMode(getMeetMode(character.id));
         if (meet) lines.push(`見面：${meet}`);
+        lines.push(WORLD_SETTING_PRIORITY_LINE);
     }
     if (input.conflict) lines.push(CONFLICT_ANCHOR_LINE);
     lines.push(aiSelf

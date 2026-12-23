@@ -534,7 +534,7 @@ export function loadNativeTimeline(
             sourceDetail: "story",
             timestamp: storyEntry.timestamp,
             content: formatStoredPromptEventContent(storyEntry.content, {
-                label: "事件",
+                label: "劇情",
                 timestamp: storyEntry.timestamp,
                 timeAware,
                 timestampOptions,
@@ -593,7 +593,7 @@ export function loadNativeTimeline(
             sourceApp: "vn",
             timestamp: vnEntry.timestamp,
             content: formatStoredPromptEventContent(vnEntry.content, {
-                label: "事件",
+                label: "漫卷",
                 timestamp: vnEntry.timestamp,
                 timeAware,
                 timestampOptions,

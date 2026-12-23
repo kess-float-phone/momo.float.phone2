@@ -37,7 +37,7 @@ export function isSillyTavernWorldBook(obj: unknown): boolean {
 
 function toKeyList(v: unknown): string[] {
     if (Array.isArray(v)) return v.map((k) => String(k ?? "").trim()).filter(Boolean);
-    if (typeof v === "string") return v.split(",").map((k) => k.trim()).filter(Boolean);
+    if (typeof v === "string") return v.split(/[,，、]/).map((k) => k.trim()).filter(Boolean);
     return [];
 }
 
@@ -88,7 +88,8 @@ function convertEntry(raw: Rec, fallbackUid: string): WorldBookEntry {
         key: primary.key,
         content: String(raw.content ?? ""),
         comment: String(raw.comment ?? raw.name ?? ""),
-        use_regex: primary.useRegex,
+        // Float 自家格式的 use_regex 欄位（關鍵字本身就是正規式、沒有 /…/ 包起來）也認
+        use_regex: primary.useRegex || raw.use_regex === true,
         disable: disabled,
         constant: !!raw.constant,
         position,
@@ -143,7 +144,8 @@ export function convertSillyTavernWorldBook(
     return book;
 }
 
-const splitKeys = (s: string | undefined): string[] => (s ?? "").split(",").map(k => k.trim()).filter(Boolean);
+/** 正規式關鍵字只認半形逗號；一般關鍵字的全形逗號、頓號也算分隔（和觸發比對一致）。 */
+const splitKeys = (s: string | undefined, regex = false): string[] => (s ?? "").split(regex ? "," : /[,，、]/).map(k => k.trim()).filter(Boolean);
 const toStKeys = (keys: string[], regex: boolean): string[] =>
     regex ? keys.map(k => (SLASH_REGEX.test(k) ? k : `/${k}/`)) : keys;
 
@@ -155,7 +157,7 @@ const toStKeys = (keys: string[], regex: boolean): string[] =>
 export function toSillyTavernWorldBook(book: WorldBookConfig): Rec {
     const entries: Rec = {};
     (book.entries || []).forEach((entry, index) => {
-        const secondary = splitKeys(entry.keySecondary);
+        const secondary = splitKeys(entry.keySecondary, !!entry.keySecondaryRegex);
         const position = typeof entry.position === "string" ? (FLOAT_TO_ST_POSITION[entry.position] ?? 0) : entry.position;
         const extensions: Rec = {
             position,
@@ -173,7 +175,7 @@ export function toSillyTavernWorldBook(book: WorldBookConfig): Rec {
         if (typeof entry.position === "string") extensions[FLOAT_POSITION_EXT] = entry.position;
         entries[String(index)] = {
             uid: index,
-            key: toStKeys(splitKeys(entry.key), entry.use_regex),
+            key: toStKeys(splitKeys(entry.key, entry.use_regex), entry.use_regex),
             keysecondary: toStKeys(secondary, !!entry.keySecondaryRegex),
             selective: secondary.length > 0,
             selectiveLogic: entry.keyLogic ?? 0,
