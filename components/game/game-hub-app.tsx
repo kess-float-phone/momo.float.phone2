@@ -1459,8 +1459,8 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       setAdvancedStudioOpen(parseGameRoleSlots(nextDraft.roleSlotsText).length > 0);
       const title = (typeof payload.title === "string" && payload.title.trim()) || nextDraft.title.trim() || "匯入的遊戲";
       showNotice("success", importedFrom
-        ? `已匯入草稿「${title}」，這是集市來的作品，可本機試玩但不能釋出到大廳`
-        : `已匯入草稿「${title}」，檢查後可存草稿或釋出`);
+        ? `已匯入草稿「${title}」，這是集市來的作品，可本機試玩但不能發布到大廳`
+        : `已匯入草稿「${title}」，檢查後可存草稿或發布`);
     } catch (err) {
       showNotice("error", err instanceof Error ? err.message : "匯入失敗");
     }
@@ -1636,7 +1636,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   async function publishDraft(): Promise<void> {
     // 集市匯入的是別人的作品：本機隨便玩，但不能借道這裡發到共享大廳
     if (editingImportedFrom) {
-      showNotice("error", "這是從資源集市匯入的作品，只能本機試玩，不能釋出到共享大廳");
+      showNotice("error", "這是從資源集市匯入的作品，只能本機試玩，不能發布到共享大廳");
       return;
     }
     setPublishing(true);
@@ -1679,9 +1679,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       setCreatorPageOpen(false);
       setCreatorGuideOpen(false);
       setMainView("studio");
-      showNotice("success", existingPublished ? "遊戲已同步修改" : "遊戲已釋出到共享大廳");
+      showNotice("success", existingPublished ? "遊戲已同步修改" : "遊戲已發布到共享大廳");
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "釋出失敗");
+      showNotice("error", err instanceof Error ? err.message : "發布失敗");
     } finally {
       setPublishing(false);
     }
@@ -1810,7 +1810,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       setExpandedCommentsGameId(template.id);
       patchTemplateLocal(template.id, { commentCount: result.commentCount });
     } catch (err) {
-      showNotice("error", err instanceof Error ? err.message : "評論釋出失敗");
+      showNotice("error", err instanceof Error ? err.message : "評論發布失敗");
     } finally {
       setSubmittingCommentIds(current => {
         const next = { ...current };
@@ -2465,7 +2465,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         <div className="game-studio-list-copy">
           <div>
             <strong>{template.title}</strong>
-            <span>已釋出</span>
+            <span>已發布</span>
           </div>
           <time>{formatGameDate(template.updatedAt)}</time>
         </div>
@@ -2513,9 +2513,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           <div>
             <strong>{item.title}</strong>
             {item.importedFrom
-              ? <span data-pub="no">集市作品·不可釋出</span>
-              : <span data-pub={item.publishedTemplateId ? "yes" : "no"}>{item.publishedTemplateId ? "已釋出" : "未釋出"}</span>}
-            {item.publishedTemplateId && item.hasUnpublishedChanges ? <i className="game-dirty-hint">有未釋出改動</i> : null}
+              ? <span data-pub="no">集市作品·不可發布</span>
+              : <span data-pub={item.publishedTemplateId ? "yes" : "no"}>{item.publishedTemplateId ? "已發布" : "未發布"}</span>}
+            {item.publishedTemplateId && item.hasUnpublishedChanges ? <i className="game-dirty-hint">有未發布改動</i> : null}
           </div>
           <time>{formatGameDate(item.updatedAt)}</time>
         </div>
@@ -2928,21 +2928,21 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   <div className="game-workshop-profile-stats" aria-label="創作資料">
                     <span>草稿 <b>{drafts.length}</b></span>
                     <i aria-hidden="true" />
-                    <span>已釋出 <b>{publishedGames.length}</b></span>
+                    <span>已發布 <b>{publishedGames.length}</b></span>
                     <i aria-hidden="true" />
                     <span>收藏 <b>{publishedFavoriteTotal}</b></span>
                   </div>
                 </div>
               </section>
 
-              <div className="game-studio-tabs" role="tablist" aria-label="遊戲釋出管理" data-active-index={studioMode === "drafts" ? 0 : 1}>
+              <div className="game-studio-tabs" role="tablist" aria-label="遊戲發布管理" data-active-index={studioMode === "drafts" ? 0 : 1}>
                 <button type="button" className={studioMode === "drafts" ? "is-active" : ""} onClick={() => setStudioMode("drafts")}>草稿箱</button>
-                <button type="button" className={studioMode === "published" ? "is-active" : ""} onClick={() => setStudioMode("published")}>已釋出</button>
+                <button type="button" className={studioMode === "published" ? "is-active" : ""} onClick={() => setStudioMode("published")}>已發布</button>
               </div>
 
               {studioMode === "published" ? (
                 publishedGames.length === 0 ? (
-                  <div className="game-empty">還沒有釋出過遊戲。</div>
+                  <div className="game-empty">還沒有發布過遊戲。</div>
                 ) : (
                   <div className="game-published-list">
                     {publishedGames.map(renderPublishedStudioCard)}
@@ -2980,7 +2980,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                 ) : null}
                 <div className="game-studio-panel">
                   <h3>製作說明</h3>
-                  <p className="game-studio-hint">檢視說明全文，把它和你的遊戲想法一起交給創作助手。生成一份完整 HTML 後，上傳或貼上到下方即可釋出。</p>
+                  <p className="game-studio-hint">檢視說明全文，把它和你的遊戲想法一起交給創作助手。生成一份完整 HTML 後，上傳或貼上到下方即可發布。</p>
                   <div className="game-studio-actions">
                     <button type="button" className="game-soft-wide-button" onClick={() => setCreatorGuideOpen(open => !open)}>
                       <FileText size={14} />
@@ -3084,7 +3084,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   <textarea value={draft.gameHtml} rows={18} spellCheck={false} onChange={event => updateDraft("gameHtml", event.target.value)} />
                 </div>
                 <div className="game-studio-panel game-anonymous-section">
-                  <h3>匿名釋出</h3>
+                  <h3>匿名發布</h3>
                   <label className="game-studio-check game-studio-switch game-anonymous-publish">
                     <input
                       type="checkbox"
@@ -3092,8 +3092,8 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                       onChange={event => setPublishAnonymously(event.target.checked)}
                     />
                     <span>
-                      <strong>匿名釋出</strong>
-                      <em>勾選後，本次釋出會顯示為匿名，不使用創作工坊設定的暱稱和頭像。</em>
+                      <strong>匿名發布</strong>
+                      <em>勾選後，本次發布會顯示為匿名，不使用創作工坊設定的暱稱和頭像。</em>
                     </span>
                   </label>
                 </div>
@@ -3115,11 +3115,11 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                       title={editingImportedFrom ? "集市匯入的作品只能本機試玩" : undefined}
                       onClick={() => void publishDraft()}>
                       <Send size={14} />
-                      {editingImportedFrom ? "集市作品·不可釋出" : publishing ? "同步中" : editingTemplate ? "儲存修改" : editingDraftLinked ? "更新發布" : "釋出共享"}
+                      {editingImportedFrom ? "集市作品·不可發布" : publishing ? "同步中" : editingTemplate ? "儲存修改" : editingDraftLinked ? "更新發布" : "發布共享"}
                     </button>
                   </div>
                   {editingImportedFrom && (
-                    <p className="game-studio-hint">這是從資源集市匯入的作品，可以本機試玩、改著自己用，但不能釋出到共享大廳。</p>
+                    <p className="game-studio-hint">這是從資源集市匯入的作品，可以本機試玩、改著自己用，但不能發布到共享大廳。</p>
                   )}
                 </div>
                 {/* 角色槽位屬於舊的模板級選人通路（現行做法是遊戲 HTML 內自行選人），

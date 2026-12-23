@@ -481,7 +481,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
               </div>
             </div>
           ) : null}
-          <p style={{ ...subStyle, marginTop: 8 }}>封禁後該帳號無法登入，釋出與聯機隨之失效；解封即恢復。管理員帳號不可被封禁。</p>
+          <p style={{ ...subStyle, marginTop: 8 }}>封禁後該帳號無法登入，發布與聯機隨之失效；解封即恢復。管理員帳號不可被封禁。</p>
         </div>
       ) : null}
 

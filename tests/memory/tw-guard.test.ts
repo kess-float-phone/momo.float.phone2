@@ -51,3 +51,15 @@ test("簡繁並列的解析詞自動放行，單獨的簡體要抓", () => {
     assert.equal(byText["音乐"], false, "\\u 跳脫的簡體也要抓");
     assert.equal(byText["设置"], false);
 });
+
+test("「發布」不寫成 OpenCC 誤譯的「釋出」「髮布」", () => {
+    const s = scanner as unknown as {
+        fixVocab: (text: string) => string;
+        scanVocab: (file: string, source: string) => { text: string; suggestion: string }[];
+    };
+    assert.equal(scanner.suggest("已发布的游戏"), "已發布的遊戲");
+    assert.equal(s.fixVocab("已釋出"), "已發布");
+    assert.equal(s.fixVocab("保留髮布關聯"), "保留發布關聯");
+    const hits = s.scanVocab("x.tsx", 'const ui = <button>釋出</button>;\n// 註解裡的釋出不算\nconst t = "遊戲已釋出";');
+    assert.deepEqual(hits.map((h) => h.suggestion), ["發布", "遊戲已發布"]);
+});
