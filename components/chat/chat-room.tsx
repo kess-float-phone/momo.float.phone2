@@ -25,6 +25,7 @@ import { usePresence } from "@/components/chat/now-moment-chip";
 import { generateChatCompletion, generateOfflineChatCompletion, flattenCompletionResult, ChatEngineError } from "@/lib/chat-engine";
 import { describeRequestFailure, formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
 import { isAiSelfCharacter } from "@/lib/real-world/prompt";
+import { normalizeOfflineStyle, OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
 import { recordAiSelfActualModel } from "@/lib/real-world/ai-self-model";
 import { formatOfflineTurnXml as formatOfflineTurnXmlShared, buildOfflinePromptHistory as buildOfflinePromptHistoryShared } from "@/lib/offline-prompt-builder";
 import { getStatusRegionConfig, isCustomStatusRegionActive, STATUS_REGION_UPDATED_EVENT } from "@/lib/chat-status-region";
@@ -1017,7 +1018,12 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
     onToggleEmojiPanel: () => void;
     onSendText: (text: string) => boolean;
     onStopGeneration: () => void;
+    /** 線下寫法；本體私聊不顯示切換（傳 null） */
+    offlineStyle: OfflineStyle | null;
+    onToggleOfflineStyle: () => void;
 }>(function OfflineTextInputBar({
+    offlineStyle,
+    onToggleOfflineStyle,
     isOfflineGenerating,
     isSpectator,
     showEmojiPanel,
@@ -1158,6 +1164,18 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
                         <path d="M8 13h5" />
                     </svg>
                 </button>
+                {offlineStyle && (
+                    <button
+                        type="button"
+                        onClick={onToggleOfflineStyle}
+                        disabled={isOfflineGenerating}
+                        className="chat-offline-style-toggle"
+                        aria-label={`線下寫法：${OFFLINE_STYLE_LABELS[offlineStyle]}，點一下換成${OFFLINE_STYLE_LABELS[offlineStyle === "inner" ? "action" : "inner"]}`}
+                        title="線下寫法"
+                    >
+                        {OFFLINE_STYLE_LABELS[offlineStyle]}
+                    </button>
+                )}
                 <button
                     onClick={onToggleEmojiPanel}
                     disabled={isSpectator}
@@ -4573,6 +4591,21 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         });
     };
 
+    // 線下寫法（內心／動作）：存在會話上，下一輪生成就照新的寫
+    const [, bumpOfflineStyle] = useState(0);
+    const toggleOfflineStyle = () => {
+        const next = normalizeOfflineStyle(session.offlineStyle) === "inner" ? "action" : "inner";
+        const sessions = loadChatSessions();
+        const idx = sessions.findIndex(item => item.id === session.id);
+        if (idx !== -1) {
+            sessions[idx] = { ...sessions[idx], offlineStyle: next };
+            saveChatSessions(sessions);
+        }
+        Object.assign(session, { offlineStyle: next });
+        bumpOfflineStyle(n => n + 1);
+        showChatToast(`線下寫法：${OFFLINE_STYLE_LABELS[next]}`);
+    };
+
     const toggleTheaterMode = () => {
         setShowPlusMenu(false);
         setShowEmojiPanel(false);
@@ -6784,6 +6817,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     onToggleEmojiPanel={() => { setShowEmojiPanel(!showEmojiPanel); setShowStickerPanel(false); setShowPlusMenu(false); }}
                     onSendText={handleOfflineSend}
                     onStopGeneration={clearOfflineGeneration}
+                    offlineStyle={!session.isGroup && isAiSelfCharacter(session.contactId) ? null : normalizeOfflineStyle(session.offlineStyle)}
+                    onToggleOfflineStyle={toggleOfflineStyle}
                 />
             ) : (
             <ChatTextInputBar

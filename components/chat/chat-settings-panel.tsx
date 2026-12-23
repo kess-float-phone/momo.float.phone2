@@ -66,6 +66,8 @@ import CSSSchemeBar from "@/components/ui/css-scheme-picker";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { CHAT_SESSION_CSS_EXAMPLE } from "@/lib/css-examples";
 import { Toggle, Input } from "@/components/ui/form";
+import { normalizeOfflineStyle, OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
+import { isAiSelfCharacter } from "@/lib/real-world/prompt";
 import { PageShell } from "@/components/ui/page-shell";
 
 // 自定義狀態列預填模板：微博主頁（契約=「狀態列」章節整段正文，含【邏輯】【格式】與包裹要求）
@@ -442,6 +444,9 @@ export function ChatSettingsPanel({
     const [taiwanPhrasing, setTaiwanPhrasing] = useState(() => loadChatAppSettings().taiwanPhrasing !== false);
     const [bilingualTranslationEnabled, setBilingualTranslationEnabled] = useState(session.bilingualTranslationEnabled !== false);
     const [offlineSummaryRetry, setOfflineSummaryRetry] = useState(session.offlineSummaryRetry !== false);
+    const [offlineStyle, setOfflineStyle] = useState<OfflineStyle>(normalizeOfflineStyle(session.offlineStyle));
+    // 本體私聊的線下照本體規則，不顯示寫法選項
+    const showOfflineStyle = !!session.isGroup || !isAiSelfCharacter(session.contactId);
     const [collapseBilingualTranslation, setCollapseBilingualTranslation] = useState(session.collapseBilingualTranslation !== false);
     const [discardInvalidStickers, setDiscardInvalidStickers] = useState(session.discardInvalidStickers === true);
     // 流式生成：按會話區分（線上/線下），存 ChatSession 欄位，預設關
@@ -1546,6 +1551,30 @@ export function ChatSettingsPanel({
                                 />
                             </div>
                         </div>
+                        {showOfflineStyle && (
+                            <div className="menu-item">
+                                <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
+                                <div className="menu-label-group">
+                                    <span className="menu-label">線下寫法</span>
+                                    <span className="menu-desc">內心：寫出角色的想法和感受；動作：只寫看得見的，不揭露內心</span>
+                                </div>
+                                <div className="menu-right">
+                                    <select
+                                        className="ui-input h-8"
+                                        aria-label="線下寫法"
+                                        value={offlineStyle}
+                                        onChange={e => {
+                                            const v = normalizeOfflineStyle(e.target.value);
+                                            setOfflineStyle(v);
+                                            updateSession({ offlineStyle: v });
+                                        }}
+                                    >
+                                        <option value="inner">{OFFLINE_STYLE_LABELS.inner}</option>
+                                        <option value="action">{OFFLINE_STYLE_LABELS.action}</option>
+                                    </select>
+                                </div>
+                            </div>
+                        )}
                         <button className="menu-item" onClick={() => setShowScreenEffects(true)}>
                             <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
                             <div className="menu-label-group">

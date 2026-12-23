@@ -92,7 +92,7 @@ test("線下：出廠內容換成小說筆法，寫作規則不再重複兩份",
   assert.ok(!out.includes(OFFLINE_CONTENT_RULE));
   assert.ok(!out.includes(OFFLINE_WRITING_RULES[2]), "少套話改成正面寫法");
   assert.equal(out.split("**不代寫{{user}}**").length - 1, 1);
-  assert.match(out, /600–1000 字/);
+  assert.match(out, /1000 字左右/);
   // <content>／摘要格式不變
   assert.match(out, /必須只輸出兩個 XML 欄位：<content> 和 <\{\{offlineSummaryTag\}\}>/);
 });

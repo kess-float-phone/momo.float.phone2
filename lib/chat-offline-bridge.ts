@@ -3,7 +3,7 @@
 // 2) 內建線下寫作規則的新預設（只換仍與舊版原文逐字相同的行，不升預設版本、不回寫儲存資料）。
 // 全部同步，只讀已載入的資料與快取，不連網。
 
-import type { ChatMessage } from "./chat-storage";
+import { loadChatSessions, type ChatMessage } from "./chat-storage";
 import { kvGet } from "./kv-db";
 import { loadChatOfflineTurns, type ChatOfflineTurn } from "./chat-offline-storage";
 import { loadRecentStorySceneForBridge } from "./story-storage";
@@ -27,11 +27,54 @@ export const OFFLINE_WRITING_RULES = [
 // ── 小說筆法（本體以外的角色）：篇幅長、光影場景動作交織。本體照原本的規則，不套用。 ──
 export const OFFLINE_NOVEL_MARKER = "**小說筆法**";
 export const OFFLINE_CONTENT_RULE_NOVEL =
-  "- <content> 中寫本輪線下互動正文，像小說裡的一段章節：一輪約 600–1000 字，分成幾個段落；場面重要或情緒濃時可以寫到 1500 字左右。平淡的過場也要把當下的畫面寫足，但不重複前文、不硬湊字數。";
+  "- <content> 中寫本輪線下互動正文，像小說裡的一段章節：每輪以 1000 字左右為準，分成幾個段落，很重要的場面可以稍微超過一些。平淡的過場也要把當下的畫面寫足，但不重複前文、不硬湊字數。";
 export const OFFLINE_NOVEL_RULES = [
-  `- ${OFFLINE_NOVEL_MARKER}：光影、聲音、溫度、場景裡的物件，和{{char}}的動作、神情、對白交織著寫，讓情緒從這些細節透出來，不直接說「他很難過」。先寫清楚他做了什麼、往哪裡移動、現場因此有什麼改變，再挑一兩個最打動人的瞬間放慢，給光線、力道、溫度或聲音一個特寫。`,
+  `- ${OFFLINE_NOVEL_MARKER}：光影、聲音、溫度、場景裡的物件，和{{char}}的動作、神情、對白交織著寫。先寫清楚他做了什麼、往哪裡移動、現場因此有什麼改變，再挑一兩個最打動人的瞬間放慢，給光線、力道、溫度或聲音一個特寫。`,
   "- **節奏**：動作用短句推，情緒落下時句子放長、停一拍；對白另起一段，前後用動作或環境隔開，不要整段只有對白或只有描寫。前文放下的杯子、沒關的窗、淋濕的外套會留在原處，直到有人動它。",
 ];
+/** 線下寫法：內心（預設，貼近角色、寫出念頭與感受）或動作（只寫外在，不揭露內心）。存在會話的 offlineStyle。 */
+export type OfflineStyle = "inner" | "action";
+export const DEFAULT_OFFLINE_STYLE: OfflineStyle = "inner";
+export const OFFLINE_STYLE_LABELS: Record<OfflineStyle, string> = { inner: "內心", action: "動作" };
+export function normalizeOfflineStyle(value: unknown): OfflineStyle {
+  return value === "action" ? "action" : DEFAULT_OFFLINE_STYLE;
+}
+export const OFFLINE_STYLE_RULES: Record<OfflineStyle, string> = {
+  inner: "- **寫出內心**：貼近{{char}}寫，把他當下的念頭、感受和心裡的拉扯寫出來，跟動作、場景交錯著走，不要整段停在獨白裡。",
+  action: "- **只寫看得見的**：像鏡頭一樣只拍外在——{{char}}的動作、表情、語氣、停頓和手邊的東西。不寫他心裡在想什麼、感覺如何，不用「他覺得」「他心想」「他知道」這類句子，情緒全讓人從細節裡看出來。",
+};
+
+// ── 群聊線下：同一套小說筆法，主詞換成場上的角色們；寫法存在群聊會話上 ──
+export const LEGACY_GROUP_OFFLINE_CONTENT_RULE =
+  "- <content> 中寫本輪群成員互動正文，可以包含多個角色的動作、對話、環境和氛圍，但必須是連續線下敘事文本。";
+export const GROUP_OFFLINE_CONTENT_RULE_NOVEL =
+  "- <content> 中寫本輪群成員互動的連續線下敘事，像小說裡的一段章節：每輪以 1000 字左右為準，分成幾個段落，很重要的場面可以稍微超過一些，但不重複前文、不硬湊字數。";
+export const GROUP_OFFLINE_NOVEL_RULE =
+  `- ${OFFLINE_NOVEL_MARKER}：光影、聲音、溫度、場景裡的物件，和角色們的動作、神情、對白交織著寫。先寫清楚誰做了什麼、往哪裡移動、現場因此有什麼改變，再挑一兩個最打動人的瞬間放慢，給光線、力道、溫度或聲音一個特寫。`;
+export const GROUP_OFFLINE_STYLE_RULES: Record<OfflineStyle, string> = {
+  inner: "- **寫出內心**：貼近鏡頭跟著的主要角色寫，把他們當下的念頭、感受和心裡的拉扯寫出來，跟動作、場景交錯著走；每個人只想得到自己知道的事。",
+  action: "- **只寫看得見的**：像鏡頭一樣只拍外在——角色們的動作、表情、語氣、停頓和手邊的東西。不寫誰心裡在想什麼、感覺如何，不用「他覺得」「他心想」這類句子，情緒全讓人從細節裡看出來。",
+};
+
+/** 以儲存的會話為準（設定頁或線下輸入列切換後，手上的 session 物件可能還是舊的）；讀不到就用手上的。 */
+export function resolveSessionOfflineStyle(session: { id: string; offlineStyle?: string }): OfflineStyle {
+  let stored: string | undefined;
+  try { stored = loadChatSessions().find(item => item.id === session.id)?.offlineStyle; } catch { stored = undefined; }
+  return normalizeOfflineStyle(stored ?? session.offlineStyle);
+}
+
+/** 組裝群聊線下格式條目時呼叫：字數行仍是出廠原文才換成小說筆法；改過就整段不動。 */
+export function adaptGroupOfflineFormatRules(identifier: string, content: string, style: OfflineStyle = DEFAULT_OFFLINE_STYLE): string {
+  if (identifier !== "group_chat_offline_format" || !content) return content;
+  if (!content.includes(LEGACY_GROUP_OFFLINE_CONTENT_RULE) || content.includes(OFFLINE_NOVEL_MARKER)) return content;
+  return content.replace(LEGACY_GROUP_OFFLINE_CONTENT_RULE, () => [
+    GROUP_OFFLINE_CONTENT_RULE_NOVEL,
+    GROUP_OFFLINE_NOVEL_RULE,
+    GROUP_OFFLINE_STYLE_RULES[normalizeOfflineStyle(style)],
+    OFFLINE_NOVEL_RULES[1],
+  ].join("\n"));
+}
+
 /** 小說筆法版取代「少套話」：用正面寫法，不列禁用句 */
 export const OFFLINE_CONCRETE_RULE =
   "- **寫具體的**：用這個場景才有的細節帶情緒——手上正在做的事、碰到的東西、此刻的光和聲音——不用放到哪個場景都通用的形容和比喻。";
@@ -73,7 +116,7 @@ export function pickOfflineFocusHint(charName: string, userName: string, rand: (
 
 /** 組裝私聊線下格式條目時呼叫：舊版內建原文就地換新，改過的行對不上就原樣保留。
  *  aiSelf（本體）照原本的規則；其他角色把內建原文換成小說筆法。 */
-export function adaptOfflineFormatRules(identifier: string, content: string, characterId?: string, aiSelf = false): string {
+export function adaptOfflineFormatRules(identifier: string, content: string, characterId?: string, aiSelf = false, style: OfflineStyle = DEFAULT_OFFLINE_STYLE): string {
   if (identifier !== "chat_offline_format" || !content) return content;
   let next = content;
   if (next.includes(LEGACY_OFFLINE_CONTENT_RULE)) {
@@ -88,12 +131,13 @@ export function adaptOfflineFormatRules(identifier: string, content: string, cha
   }
   // 小說筆法：只換仍是出廠原文的行；字數行被改過就整段不動，保留使用者自己的篇幅與寫法
   if (!aiSelf && next.includes(OFFLINE_CONTENT_RULE) && !next.includes(OFFLINE_NOVEL_MARKER)) {
+    const novelRules = [OFFLINE_NOVEL_RULES[0], OFFLINE_STYLE_RULES[normalizeOfflineStyle(style)], ...OFFLINE_NOVEL_RULES.slice(1)];
     // 寫法規則放在「線下模式規則」裡、取代「少套話」；那行被刪改過就接在字數行後面
     if (next.includes(OFFLINE_WRITING_RULES[2])) {
       next = next.replace(OFFLINE_CONTENT_RULE, () => OFFLINE_CONTENT_RULE_NOVEL);
-      next = next.replace(OFFLINE_WRITING_RULES[2], () => [...OFFLINE_NOVEL_RULES, OFFLINE_CONCRETE_RULE].join("\n"));
+      next = next.replace(OFFLINE_WRITING_RULES[2], () => [...novelRules, OFFLINE_CONCRETE_RULE].join("\n"));
     } else {
-      next = next.replace(OFFLINE_CONTENT_RULE, () => [OFFLINE_CONTENT_RULE_NOVEL, ...OFFLINE_NOVEL_RULES].join("\n"));
+      next = next.replace(OFFLINE_CONTENT_RULE, () => [OFFLINE_CONTENT_RULE_NOVEL, ...novelRules].join("\n"));
     }
     if (next.includes(LEGACY_OFFLINE_EXAMPLE_CONTENT)) next = next.replace(LEGACY_OFFLINE_EXAMPLE_CONTENT, () => OFFLINE_EXAMPLE_CONTENT_NOVEL);
   }

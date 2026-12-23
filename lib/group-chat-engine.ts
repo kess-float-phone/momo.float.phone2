@@ -1,6 +1,7 @@
 // lib/group-chat-engine.ts
 // Group chat engine: single API call for all characters.
 
+import { OFFLINE_NOVEL_MARKER, pickOfflineFocusHint, resolveSessionOfflineStyle } from "./chat-offline-bridge";
 import { ChatSession, ChatMessage, loadChatMessages, loadChatAppSettings, createResponseBatchId, createResponseRoundId, createToolExecutionId, loadChatSessions, getLatestCharacterStateValues, isSessionStreamingEnabled, resolveVisionImagePromptLimit } from "./chat-storage";
 import { extractTextToolDirectiveText } from "./text-tool-protocol";
 import type { ApiConfig, PresetConfig, RegexConfig } from "./settings-types";
@@ -581,6 +582,7 @@ async function buildGroupChatPromptMessages(
         statusRegionFullExample: resolveStatusRegionFullExample(statusRegionCfg),
         offlineBilingualInstruction,
         offlineSummaryTag: preset?.story_summary_tag?.trim() || "summary",
+        offlineStyle: isOfflineMode ? resolveSessionOfflineStyle(session) : undefined,
         nativeToolHistory: usesNativeActions,
         groupTopics: formatGroupTopics(pickTopicBoxes(
             loadGroupTopics(session.id).boxes,
@@ -597,6 +599,10 @@ async function buildGroupChatPromptMessages(
             role: "system",
             content: "本次自定義 APP AI 任務只輸出嚴格 JSON。不要輸出 Markdown 程式碼塊、解釋文字或聊天富媒體指令。",
         });
+    }
+    // 群聊線下：小說筆法規則在時，每輪隨機給一個描寫切入點（線下格式改過就不加）
+    if (isOfflineMode && llmMessages.some(m => typeof m.content === "string" && m.content.includes(OFFLINE_NOVEL_MARKER))) {
+        llmMessages.push({ role: "system", content: pickOfflineFocusHint("角色們", userName) });
     }
     appendEmptyGenerateGuardMessage(llmMessages, config, history);
 

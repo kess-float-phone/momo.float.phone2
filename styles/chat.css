@@ -747,6 +747,25 @@
   position: relative;
 }
 
+/* 線下寫法切換（內心／動作）：點擊區 44px，上下負邊距不撐高輸入列 */
+.chat-input-bar .chat-input-actions .chat-offline-style-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0 12px;
+  border-radius: 22px;
+  border: 1px solid var(--c-input-border);
+  background: var(--c-input);
+  color: var(--c-text-title);
+  font-size: calc(13px * var(--app-text-scale, 1));
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.chat-input-bar .chat-input-actions .chat-offline-style-toggle:disabled { opacity: 0.4; cursor: not-allowed; }
+
 .chat-offline-toggle.chat-offline-active {
   color: var(--c-text-title);
   opacity: 1;
