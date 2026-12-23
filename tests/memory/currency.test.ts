@@ -3,6 +3,8 @@ import "./helpers/env";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  currencyIconFontRatio,
+  formatCardAmount,
   DEFAULT_CURRENCY,
   currencyForCountryCode,
   currencyForPlace,
@@ -55,6 +57,15 @@ test("幣別：角色照自己的城市、使用者照自己的城市、群聊�
   saveRealWorldSettings(s);
   assert.equal(resolveUserCurrency().code, "HKD");
   assert.equal(resolveSessionCurrency({ isGroup: true }).code, "HKD");
+});
+
+test("微信橋接卡片金額：照幣別、不是數字回空字串；長符號縮小字級", () => {
+  assert.equal(formatCardAmount(520, DEFAULT_CURRENCY), "NT$520");
+  assert.equal(formatCardAmount(13.14, currencyForCountryCode("CN")), "¥13.14");
+  assert.equal(formatCardAmount(undefined, DEFAULT_CURRENCY), "");
+  assert.equal(formatCardAmount(Number.NaN, DEFAULT_CURRENCY), "");
+  assert.equal(currencyIconFontRatio("¥"), 0.47);
+  assert.ok(currencyIconFontRatio("NT$") < currencyIconFontRatio("HK"));
 });
 
 test("金額顯示只換符號：不換算、保留原數字", () => {

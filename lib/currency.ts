@@ -105,6 +105,17 @@ export function formatCurrencyAmount(amount: number, currency: CurrencyInfo = DE
   return `${safe < 0 ? "-" : ""}${currency.symbol}${body}`;
 }
 
+/** 卡片上的金額（微信橋接的轉帳、代付圖片）：不是數字就回空字串，讓呼叫端顯示自己的預設。 */
+export function formatCardAmount(amount: unknown, currency: CurrencyInfo = DEFAULT_CURRENCY): string {
+  return typeof amount === "number" && Number.isFinite(amount) ? formatCurrencyAmount(amount, currency) : "";
+}
+
+/** 圓形錢幣圖示裡的符號字級（相對圖示直徑）：NT$、HK$ 這種長符號縮小才放得進圓裡。 */
+export function currencyIconFontRatio(symbol: string): number {
+  const len = [...symbol].length;
+  return len <= 1 ? 0.47 : len === 2 ? 0.36 : 0.27;
+}
+
 /** 聊天裡的錢（紅包、轉帳、代付）：私聊照對方角色所在地，群聊照使用者自己；都沒設是新台幣。 */
 export function resolveSessionCurrency(session: { isGroup?: boolean; contactId?: string } | null | undefined): CurrencyInfo {
   if (!session) return resolveUserCurrency();
