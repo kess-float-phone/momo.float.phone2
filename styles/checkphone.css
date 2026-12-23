@@ -19874,6 +19874,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-history-close {
+  position: relative;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -19885,6 +19886,13 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border-radius: 6px;
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
+}
+
+/* 外觀 28px，點按範圍外擴到 44px */
+.cp-history-close::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
 }
 
 .cp-history-body {
