@@ -3,11 +3,8 @@
 
 import { kvGet, kvSet } from "./kv-db";
 import type { ChatMessage } from "./chat-storage";
-import { loadCharacters } from "./character-storage";
-import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import type { RoutineState } from "./char-routine";
-import { currentItemAt, getRoutineState, findLateChatAt, isChatHeated, itemAvailability, itemEndsAt, loadCharRoutine, loadScheduleHints, loadTodayItems } from "./char-routine";
-import { loadRealWorldSettings } from "./real-world/types";
+import { currentItemAt, getRoutineState, findLateChatAt, isChatHeated, itemAvailability, itemEndsAt, loadCharRoutine, loadScheduleHints, loadTodayItems, scheduleTimeZoneOf } from "./char-routine";
 import { isAiSelfCharacter } from "./real-world/prompt";
 
 export const REPLY_HOLD_KEY = "float_reply_hold_v1";
@@ -129,21 +126,21 @@ export function holdReplyIfNeeded(sessionId: string, characterId: string, histor
       return false;
     }
     const routine = loadCharRoutine(characterId);
-    const nowItem = currentItemAt(loadTodayItems(characterId, now), now);
+    // 作息、今天日程、正在進行哪一項都照他那邊的時區（和私聊、群聊的此刻同一個）
+    const tz = scheduleTimeZoneOf(characterId);
+    const nowItem = currentItemAt(loadTodayItems(characterId, now, tz), now, tz);
     const nowAv = nowItem ? itemAvailability(nowItem) : null;
     if (!routine && nowAv !== "dnd") {
       if (held) clearReplyHold(sessionId);
       return false;
     }
     const run = trailingUserRun(history);
-    const character = loadCharacters().find(c => c.id === characterId);
-    const tz = normalizeTimeZone(character?.timeZone) || normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone();
-    const hints = loadScheduleHints(characterId, now);
+    const hints = loadScheduleHints(characterId, now, tz);
     // 睡覺判斷：今天日程有睡覺條目就以它為準，否則用習慣；聊到很晚的話從聊完那刻起算
     const lateAt = routine ? findLateChatAt(routine, history, now, tz) : null;
     let state: RoutineState = routine ? getRoutineState(routine, now, tz, lateAt, hints, lateAt ? isChatHeated(history, lateAt.getTime()) : false) : { kind: "free" };
     // 當天日程為準：標「繁忙」就先不回到這項結束；標空閒或忙碌（能抽空看手機）時，習慣裡的忙碌不擋
-    if (nowItem && nowAv === "dnd" && state.kind !== "sleep") state = { kind: "busy", label: nowItem.title, endsAt: itemEndsAt(nowItem, now) };
+    if (nowItem && nowAv === "dnd" && state.kind !== "sleep") state = { kind: "busy", label: nowItem.title, endsAt: itemEndsAt(nowItem, now, tz) };
     else if (nowItem && (nowAv === "free" || nowAv === "busy") && state.kind === "busy") state = { kind: "free" };
     const resting = (state.kind === "sleep" || state.kind === "busy") && !!state.endsAt;
     const label = state.kind === "busy" ? state.label : undefined;

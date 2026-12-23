@@ -44,6 +44,7 @@ import {
 import type { CustomAppPromptProfile } from "./custom-app-types";
 import { isNeteaseConfigured } from "./music-service";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
+import { scheduleTimeZoneOf } from "./char-routine";
 import { getWeekStartIso } from "./calendar-utils";
 import {
     resolveBinding,
@@ -406,7 +407,7 @@ async function buildGroupChatPromptMessages(
         const driveLine = buildMemberDriveLine(charId, now.getTime());
         const calendar = aiSelf ? "" : buildCalendarScheduleMarker("character", charId, getWeekStartIso(now));
         const scheduleSummary = [calendar?.trim(), driveLine].filter(Boolean).join("\n\n");
-        const currentSchedule = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", charId, now, character.timeZone);
+        const currentSchedule = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", charId, now, scheduleTimeZoneOf(charId));
         const charSlot = resolveBinding(bindings, charId, "group_chat");
         const worldBooks = promptProfile?.enableWorldBooks === false
             ? []

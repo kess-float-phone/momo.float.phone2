@@ -101,7 +101,7 @@ import { isSeparateWorld, MEETING_INVITE_GUARD_LINE, meetingInviteAllowed } from
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
 import { buildCareLines, buildEraTimeLine, buildFollowUpLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
-import { buildRoutineNowLines, isChatHeated, loadCharRoutine, loadScheduleHints } from "./char-routine";
+import { buildRoutineNowLines, isChatHeated, loadCharRoutine, loadScheduleHints, scheduleTimeZoneOf } from "./char-routine";
 import { getWakeStatusLine } from "./reply-hold";
 
 /** 剛被叫醒／剛醒的狀態取代作息算出的「狀態：」那行（被延後的訊息現在才回，作息當下可能已經是空閒）。 */
@@ -2014,7 +2014,7 @@ export async function buildChatPromptMessages(
     const coreMemories = coreResults ? formatCoreMemories(pinsNearLatest ? coreResults.filter(entry => entry !== pinsEntry) : coreResults) : "";
     recordMemoryUsage(session.id, character.id, memResults, coreResults);
     const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", character.id, getWeekStartIso(now));
-    const calendarNow = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", character.id, now, character.timeZone);
+    const calendarNow = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", character.id, now, scheduleTimeZoneOf(character.id));
     // 日曆這個時段沒排、但作息說他正在上班或睡覺時，「當前日程：無」會和最新訊息旁的「此刻」打架：改成指過去
     const currentSchedule = calendarNow === "無" && hasNowBlock && loadCharRoutine(character.id)
         ? "日曆上這個時段沒有安排（當下狀態看「此刻」）"
