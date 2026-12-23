@@ -93,6 +93,7 @@ const character = (extra: Record<string, unknown>) => ({
 });
 const settings = (weatherEnabled = true) => ({
     weatherEnabled,
+    user: { city: "台北", virtualName: "", timeZone: "Asia/Taipei", rhythm: { mode: "", sleepAt: "", wakeAt: "" } },
     characters: {
         a: character({ city: "台北", worldView: "same" }),
         b: character({ city: "東京", virtualName: "星見町", worldView: "parallel" }),
@@ -120,10 +121,11 @@ test("群聊現實世界：每位成員一行所在地／天氣／世界觀；�
         "- 小星：所在地 星見町；天氣 晴 18°C；世界觀 平行，在另一個真實世界，只靠手機和小美相通",
         "- 無名：所在地 他的世界（不說真實城市）；世界觀 平行，在另一個真實世界，只靠手機和小美相通",
         "- 遊戲角：世界觀 架空，知道自己出自遊戲或動畫",
+        "- 小美（使用者）：所在地 台北；天氣 小雨 18°C",
     ]);
     assert.ok(!block.includes("東京"));
-    // 只讀快取：有城市的成員各讀一次，不額外查
-    assert.deepEqual(reads, ["台北", "東京"]);
+    // 只讀快取：有城市的成員各讀一次，最後是使用者自己的城市，不額外查
+    assert.deepEqual(reads, ["台北", "東京", "台北"]);
 });
 
 test("群聊現實世界：天氣過期、關閉或替未來組裝時不帶天氣；全部沒東西時回空", () => {

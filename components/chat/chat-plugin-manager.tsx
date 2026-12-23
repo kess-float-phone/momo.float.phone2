@@ -110,9 +110,20 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
         fileInputRef.current?.click();
     };
 
+    // 檔案選擇器不設 accept：iOS 把從其他 App 存進「檔案」的 .js（或沒有副檔名的檔）標成一般資料，
+    // 設了 accept 會反灰選不了。改成選了再檢查：太大或看起來不是文字就擋，其餘交給安裝時的原始碼驗證。
     const handleFileChosen = async (file: File | undefined) => {
         if (!file) return;
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        if (file.size > 5 * 1024 * 1024) {
+            window.alert("檔案太大（超過 5MB），不像是美化外掛，請確認選對檔案。");
+            return;
+        }
         const text = await file.text();
+        if (!text.trim() || text.includes("\u0000")) {
+            window.alert("這個檔案不是文字檔，請選外掛的 .js 檔。");
+            return;
+        }
         if (fileTargetRef.current === "import") await handleInstall(text);
         else await handleUpdate(fileTargetRef.current, text);
         if (fileInputRef.current) fileInputRef.current.value = "";
@@ -322,7 +333,7 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                 <span className="menu-desc" style={{ color: hint.ok ? "var(--c-success)" : "var(--c-danger)" }}>{hint.text}</span>
                             </div>
                         )}
-                        <input ref={fileInputRef} type="file" accept=".js,.mjs,text/javascript" className="hidden" onChange={e => { void handleFileChosen(e.target.files?.[0]); }} />
+                        <input ref={fileInputRef} type="file" className="hidden" onChange={e => { void handleFileChosen(e.target.files?.[0]); }} />
                     </div>
                 </div>
 

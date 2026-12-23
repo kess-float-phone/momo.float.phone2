@@ -293,6 +293,17 @@ export function buildRealWorldGroupBlock(members: Array<{ id: string; name: stri
     if (viewText) parts.push(`世界觀 ${viewText}`);
     if (parts.length) lines.push(`${m.name}：${parts.join("；")}`);
   }
+  // 使用者自己的所在地與天氣（私聊一直有，群聊以前只列成員）；群聊不帶即時定位，只用設定的城市
+  if (lines.length) {
+    const userPlace = s.user?.virtualName || s.user?.city || "";
+    const userParts: string[] = [];
+    if (userPlace) userParts.push(`所在地 ${userPlace}`);
+    if (s.weatherEnabled && !future && !weatherCompanionActive() && s.user?.city && userPlace) {
+      const w = readWeather(s.user.city);
+      if (w && realNow - w.fetchedAt <= STALE_MS) userParts.push(`天氣 ${w.text} ${w.tempC}°C`);
+    }
+    if (userParts.length) lines.push(`${who}（使用者）：${userParts.join("；")}`);
+  }
   return lines.length ? `### 現實世界（成員）\n${lines.map(l => `- ${l}`).join("\n")}` : "";
 }
 

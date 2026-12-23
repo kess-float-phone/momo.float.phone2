@@ -38,10 +38,19 @@ async function build(history: Array<Record<string, unknown>>, options: Record<st
     const random = Math.random;
     let seed = 7;
     Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    // 記憶的「N 天前」等是照真實時鐘算的：時鐘固定在這個情境的 now，快照才不會過了午夜就對不上
+    const RealDate = Date;
+    const pinned = typeof options.now === "number" ? options.now : EVENING;
+    class PinnedDate extends RealDate {
+        constructor(...args: unknown[]) { super(...(args.length ? args : [pinned]) as []); }
+        static now() { return pinned; }
+    }
+    (globalThis as { Date: DateConstructor }).Date = PinnedDate as unknown as DateConstructor;
     try {
         return (await buildChatPromptMessages(env.priv as never, history as never, options as never)).llmMessages;
     } finally {
         Math.random = random;
+        (globalThis as { Date: DateConstructor }).Date = RealDate;
     }
 }
 
