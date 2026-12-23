@@ -417,7 +417,7 @@ export async function previewCheckPhonePromptPayload(
         snapshot?.payload ? "\n[上次完整快照摘要]\n" + formatSnapshotSummary(snapshot.payload) : "",
       ].filter(Boolean).join("\n")
     : snapshot?.payload
-      ? formatSnapshotSummary(snapshot.payload, targetAppId)
+      ? formatSnapshotSummary(snapshot.payload, targetAppId as CheckPhoneAppId)
       : "";
   const messages = targetAppId === "manifest"
     ? await buildCheckPhoneManifestMessages(characterId, preset, worldBooks, regexes)
