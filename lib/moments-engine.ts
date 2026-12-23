@@ -5,7 +5,7 @@
 // ensuring full character settings, world books, long-term memory, and user persona.
 
 import { loadCharacters } from "./character-storage";
-import { loadChatContacts } from "./chat-storage";
+import { loadChatContacts, loadChatSessions } from "./chat-storage";
 import type { Character } from "./character-types";
 import {
     addMomentPost,
@@ -57,6 +57,11 @@ import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
 import { bgSetInterval } from "./bg-timer";
 import { sendBrowserNotification } from "./browser-notification";
 import { buildTwoLevelMomentThreads } from "./moments-comment-threading";
+import { buildMomentsNowBlock } from "./moments-now";
+import { extractScopedReplies } from "./moments-reply-target";
+import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { loadRealWorldSettings } from "./real-world/types";
+import { isAiSelfCharacter } from "./real-world/prompt";
 import { DEFAULT_MOMENTS_BILINGUAL_PROMPT, resolveBilingualPrompt } from "./bilingual-prompt-defaults";
 import { generateImageFromConfiguredApi } from "./image-generation-service";
 import { isAbortError, throwIfAborted } from "./abort-utils";
@@ -216,7 +221,9 @@ function buildMomentsBilingualInstruction(enabled: boolean, customPrompt?: strin
  */
 async function resolveAssemblerInput(
     characterId: string,
-    task: "post" | "comment" | "npc" | "npc_reply" | "reply"
+    task: "post" | "comment" | "npc" | "npc_reply" | "reply",
+    /** 這次要回應的朋友圈與評論（舊到新）：想起記憶、觸發世界書都要照它，不只看最近的動態 */
+    focus: string[] = [],
 ): Promise<AssemblerResult | null> {
     const chars = loadCharacters();
     const character = chars.find(c => c.id === characterId);
@@ -262,10 +269,14 @@ async function resolveAssemblerInput(
             const coreResultsPromise = retrieveCoreMemoriesForPrompt(characterId, memConfig);
             // Use native timeline as retrieval context (same cross-app data as short-term memory)
             const { wbActivationContext: recentCtx, recallEvents } = prepareShortTermContext(characterId, "moments");
+            // 留言、回覆時，正在看的那條朋友圈放在最後（最新）：她發「期末考前睡不著」，想起的要是考試的約定，
+            // 不是最近私聊的雜事；那條朋友圈也可能是幾天前的，不在最近的動態裡
+            const events = [...recallEvents, ...focus];
+            const ctx = [recentCtx, ...focus].filter(s => s.trim()).join("\n");
             const [coreResults, results] = await Promise.all([
                 coreResultsPromise,
-                recentCtx.trim()
-                    ? retrieveMemoriesForPrompt(characterId, recentCtx, memConfig, { events: recallEvents })
+                ctx.trim()
+                    ? retrieveMemoriesForPrompt(characterId, ctx, memConfig, { events })
                     : Promise.resolve([]),
             ]);
                 coreMemories = formatCoreMemories(coreResults);
@@ -309,7 +320,7 @@ async function resolveAssemblerInput(
         coreMemories,
         longTermMemories,
         scheduleSummary,
-        worldBookActivationContext: wbActivationContext,
+        worldBookActivationContext: [wbActivationContext, ...focus].filter(s => s.trim()).join("\n"),
         activateAllWorldBooks: false,
         chatBilingualInstruction,
         recentBlocks,
@@ -343,6 +354,8 @@ async function triggerAIPost(characterId: string): Promise<void> {
 
         // Assemble prompt via shared pipeline
         const llmMessages = assemblePromptPayload(input);
+        const nowMsg = momentsNowMessage(character, llmMessages);
+        if (nowMsg) llmMessages.push(nowMsg);
 
         // Append trigger instruction
         llmMessages.push({
@@ -781,7 +794,7 @@ function triggerAIReactionsForPost(post: MomentPost, excludeAuthorId: string): v
 }
 
 async function generateAIComment(post: MomentPost, character: Character): Promise<boolean> {
-    const resolved = await resolveAssemblerInput(character.id, "comment");
+    const resolved = await resolveAssemblerInput(character.id, "comment", momentFocusEvents(post, character.id));
     if (!resolved) return false;
 
     const { input, apiConfig, preset } = resolved;
@@ -789,6 +802,8 @@ async function generateAIComment(post: MomentPost, character: Character): Promis
 
     // Assemble prompt via shared pipeline
     const llmMessages = assemblePromptPayload(input);
+    const nowMsg = momentsNowMessage(character, llmMessages);
+    if (nowMsg) llmMessages.push(nowMsg);
 
     llmMessages.push(await buildMomentSnapshotMessage(post, character.id, apiConfig, "moments_post_data"));
 
@@ -981,7 +996,7 @@ async function triggerCharacterReply(
         return false;
     }
 
-    const resolved = await resolveAssemblerInput(characterId, "reply");
+    const resolved = await resolveAssemblerInput(characterId, "reply", momentFocusEvents(post, characterId, visibleNewComments));
     if (!resolved) return false;
 
     const { input, apiConfig, preset, character } = resolved;
@@ -989,6 +1004,8 @@ async function triggerCharacterReply(
 
     // Assemble prompt via shared pipeline
     const llmMessages = assemblePromptPayload(input);
+    const nowMsg = momentsNowMessage(character, llmMessages);
+    if (nowMsg) llmMessages.push(nowMsg);
 
     llmMessages.push(await buildMomentSnapshotMessage(post, characterId, apiConfig, "moments_reply_data", {
         triggeringCommentIds: visibleNewComments.map(c => c.id),
@@ -1005,23 +1022,42 @@ async function triggerCharacterReply(
     );
     if (!responseText) return false;
 
+    // 預設格式 [回覆 "評論片段"]內容[/回覆]：先對到這一條朋友圈的評論，不交給通用動作到所有朋友圈裡找
+    const scopedComments = [...visibleExistingComments, ...visibleNewComments.filter(c => !visibleExistingComments.some(e => e.id === c.id))];
+    const scoped = extractScopedReplies(responseText, scopedComments, visibleNewComments.map(c => c.id));
+    let repliedAny = false;
+    let repliedToUser = false;
+    for (const { comment, content } of scoped.replies) {
+        if (comment.authorType === "character" && comment.authorId === characterId) continue; // 不回自己
+        addMomentComment({
+            postId: post.id,
+            authorType: "character",
+            authorId: characterId,
+            content,
+            replyToCommentId: comment.id,
+            replyToAuthorId: comment.authorId,
+            replyToAuthorType: comment.authorType,
+            replyToAuthorName: comment.authorName,
+        });
+        repliedAny = true;
+        if (comment.authorType === "user") repliedToUser = true;
+    }
+
     // Extract cross-engine actions before reply-specific parsing
-    const { cleanText: replyText, actions } = parseActionTags(responseText);
+    const { cleanText: replyText, actions } = parseActionTags(scoped.rest);
     if (actions.length > 0) {
         dispatchActions(actions, { characterId, sourceEngine: "moments" })
             .catch(err => console.warn("[Moments] Action dispatch failed:", err));
     }
 
     // Parse response
-    if (replyText.includes("[不回覆]")) {
+    if (!repliedAny && replyText.includes("[不回覆]")) {
         return false;
     }
 
-    // Match [回覆 "原文"] 內容 or [回覆 暱稱] 內容
+    // Match [回覆 暱稱] 內容（沒有結尾標籤的舊寫法）
     const replyPattern = /\[回覆\s+(.+?)\]\s*(.+?)(?=\[\/回覆|\[回覆|$)/g;
     let match: RegExpExecArray | null;
-    let repliedAny = false;
-    let repliedToUser = false;
 
     while ((match = replyPattern.exec(replyText)) !== null) {
         const replyToName = match[1].trim();
@@ -1317,6 +1353,44 @@ function resolveMomentAuthorName(
     return chars.find(c => c.id === authorId)?.name ?? "某人";
 }
 
+/** 想起記憶、觸發世界書用：這條朋友圈的正文與這次的新留言（舊到新，最多 3 件，不擠掉最近的其他事）。 */
+export function momentFocusEvents(post: MomentPost, characterId: string, newComments: MomentComment[] = []): string[] {
+    const userName = getUserName(characterId);
+    const chars = loadCharacters();
+    const author = resolveMomentAuthorName(post.authorType, post.authorId, userName, chars);
+    const events = [`${author}的朋友圈：${post.content}${post.photoDescription ? `（配圖：${post.photoDescription}）` : ""}`];
+    for (const comment of newComments.slice(-2)) events.push(formatMomentCommentLine(comment, userName, chars));
+    return events.filter(e => e.trim());
+}
+
+/** 多久以前（快照用）：剛剛、N 分鐘前、N 小時前、N 天前。 */
+export function formatMomentAge(createdAt: string, nowMs = Date.now()): string {
+    const at = new Date(createdAt).getTime();
+    if (!Number.isFinite(at)) return "";
+    const min = Math.max(0, Math.round((nowMs - at) / 60_000));
+    if (min < 2) return "剛剛";
+    if (min < 60) return `${min} 分鐘前`;
+    const hours = Math.round(min / 60);
+    if (hours < 24) return `約 ${hours} 小時前`;
+    return `約 ${Math.round(hours / 24)} 天前`;
+}
+
+/** 這次的「此刻」段（角色自己發文、留言、回覆；NPC 任務不帶）。 */
+function momentsNowMessage(character: Character, messages: LLMMessage[] = []): LLMMessage | null {
+    try {
+        const timeZone = normalizeTimeZone(character.timeZone) || normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone();
+        // 提示詞有「發群訊息」時才列他在哪些群：以前只說「群聊名稱必須是你所在的群聊名」卻沒給名字，猜錯就靜靜失敗
+        const hasGroupAction = messages.some(m => typeof m.content === "string" && m.content.includes("[群訊息"));
+        const groupNames = hasGroupAction
+            ? loadChatSessions().filter(s => s.isGroup && !s.isSpectator && (s.participantIds || []).includes(character.id)).map(s => s.groupName || "").filter(Boolean)
+            : undefined;
+        const content = buildMomentsNowBlock({ characterId: character.id, timeZone, aiSelf: isAiSelfCharacter(character.id), groupNames });
+        return content ? { role: "system", content } : null;
+    } catch {
+        return null;
+    }
+}
+
 function formatMomentCommentLine(
     comment: MomentComment,
     userName: string,
@@ -1368,6 +1442,16 @@ function buildMomentUiSnapshot(
     parts.push(options?.snapshotTitle || "<朋友圈介面快照>");
     parts.push(`發帖人：${authorName}`);
     parts.push(`正文：${post.content}`);
+    // 發文時間：凌晨三點發的「睡不著」和三天前的舊文，回應的方式不一樣
+    const age = formatMomentAge(post.createdAt);
+    if (age) {
+        let at = "";
+        try {
+            const tz = normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone();
+            at = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(post.createdAt));
+        } catch { /* 只寫多久以前 */ }
+        parts.push(`發布時間：${age}${at && age !== "剛剛" ? `（${userName}那邊 ${at}）` : ""}`);
+    }
     if (post.location) parts.push(`地點：${post.location}`);
     if (post.photoUrl) parts.push("配圖：見附圖");
     else if (post.photoDescription) parts.push(`配圖：${post.photoDescription}`);
@@ -1577,6 +1661,8 @@ export async function previewMomentsPostPrompt(characterId: string): Promise<Mom
 
     // Assemble via shared pipeline
     const llmMessages = assemblePromptPayload(input);
+    const nowMsg = momentsNowMessage(character, llmMessages);
+    if (nowMsg) llmMessages.push(nowMsg);
 
     // Append trigger instruction
     llmMessages.push({
@@ -1598,17 +1684,18 @@ export async function previewMomentsPostPrompt(characterId: string): Promise<Mom
  * Uses the same assemblePromptPayload() pipeline as the actual generation.
  */
 export async function previewMomentsCommentPrompt(characterId: string, postId: string): Promise<MomentsPreviewResult | null> {
-    const resolved = await resolveAssemblerInput(characterId, "comment");
+    const post = loadMomentPosts().find(p => p.id === postId);
+    if (!post) return null;
+
+    const resolved = await resolveAssemblerInput(characterId, "comment", momentFocusEvents(post, characterId));
     if (!resolved) return null;
 
     const { input, apiConfig, preset, character } = resolved;
 
-    const posts = loadMomentPosts();
-    const post = posts.find(p => p.id === postId);
-    if (!post) return null;
-
-    // Assemble via shared pipeline
+    // Assemble via shared pipeline（和實際留言同一套）
     const llmMessages = assemblePromptPayload(input);
+    const nowMsg = momentsNowMessage(character, llmMessages);
+    if (nowMsg) llmMessages.push(nowMsg);
 
     llmMessages.push(await buildMomentSnapshotMessage(post, characterId, apiConfig, "moments_post_data"));
 
@@ -1647,21 +1734,22 @@ export async function previewMomentsNPCPrompt(characterId: string, postId: strin
  * Preview the prompt that would be sent for character reply on a specific post.
  */
 export async function previewMomentsReplyPrompt(characterId: string, postId: string): Promise<MomentsPreviewResult | null> {
-    const resolved = await resolveAssemblerInput(characterId, "reply");
-    if (!resolved) return null;
-
-    const { input, apiConfig, preset, character } = resolved;
-
-    const posts = loadMomentPosts();
-    const post = posts.find(p => p.id === postId);
+    const post = loadMomentPosts().find(p => p.id === postId);
     if (!post) return null;
-
-    const llmMessages = assemblePromptPayload(input);
 
     const existingComments = loadMomentComments(post.id);
 
     // For preview: simulate new comments = all non-character comments (NPC + user)
     const simulatedNewComments = existingComments.filter(c => c.authorType !== "character");
+
+    const resolved = await resolveAssemblerInput(characterId, "reply", momentFocusEvents(post, characterId, getVisibleMomentCommentsForCharacter(post, characterId, simulatedNewComments.slice(-5))));
+    if (!resolved) return null;
+
+    const { input, apiConfig, preset, character } = resolved;
+
+    const llmMessages = assemblePromptPayload(input);
+    const nowMsg = momentsNowMessage(character, llmMessages);
+    if (nowMsg) llmMessages.push(nowMsg);
 
     llmMessages.push(await buildMomentSnapshotMessage(post, characterId, apiConfig, "moments_reply_data", {
         triggeringCommentIds: simulatedNewComments.slice(-5).map(c => c.id),
