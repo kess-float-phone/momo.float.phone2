@@ -1,7 +1,7 @@
 import "./helpers/env";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSummaryStatus, canAdvanceWatermark, countPendingForCore, laterTimestamp, rangeAfterTimestamp } from "../../lib/memory-summary-status";
+import { buildSummaryStatus, canAdvanceWatermark, countInPickedRange, countPendingForCore, decideWatermarkAdvance, pickedRangeBounds, laterTimestamp, rangeAfterTimestamp, rangeCoversPending } from "../../lib/memory-summary-status";
 
 const NOW = Date.parse("2026-12-20T12:00:00.000Z");
 const DAY = 86_400_000;
@@ -93,4 +93,59 @@ test("分批：則數與字數兩個上限先到先切，長篇不會一次塞�
     assert.equal(chunks.flat().length, 3);
     // 預設上限：150 則短訊息照舊一批
     assert.equal(chunkSummaryEvents(Array.from({ length: 150 }, () => ({ content: "嗨" }))).length, 1);
+});
+
+test("進度：最近 N 天其實涵蓋了全部沒整理的，照常推進", () => {
+    const mark = iso(NOW - 20 * DAY);
+    const after = iso(NOW - 7 * DAY);
+    // 進度之後只有最近 7 天內的事件：中間沒有缺口
+    const inside = [5, 3, 1].map(days => ({ timestamp: iso(NOW - days * DAY) }));
+    assert.equal(rangeCoversPending(after, mark, inside), true);
+    // 進度之後、7 天前還有一則沒整理：有缺口，不推進
+    const gap = [10, 5, 3].map(days => ({ timestamp: iso(NOW - days * DAY) }));
+    assert.equal(rangeCoversPending(after, mark, gap), false);
+    // 進度以前的事件不算缺口
+    const old = [25, 5].map(days => ({ timestamp: iso(NOW - days * DAY) }));
+    assert.equal(rangeCoversPending(after, mark, old), true);
+    // 剛好落在範圍起點上的那則不在範圍裡，算缺口
+    assert.equal(rangeCoversPending(after, mark, [{ timestamp: after }]), false);
+});
+
+test("進度：還沒整理過時，最近 N 天之前沒有任何事件才推進", () => {
+    const after = iso(NOW - 7 * DAY);
+    assert.equal(rangeCoversPending(after, null, [{ timestamp: iso(NOW - 2 * DAY) }]), true);
+    assert.equal(rangeCoversPending(after, null, [{ timestamp: iso(NOW - 9 * DAY) }, { timestamp: iso(NOW - 2 * DAY) }]), false);
+});
+
+test("整理管線：接得上就不讀時間線；接不上才讀一次看缺口", () => {
+    const mark = iso(NOW - 20 * DAY);
+    let loads = 0;
+    const load = (entries: Array<{ timestamp: string }>) => () => { loads++; return entries; };
+    assert.equal(decideWatermarkAdvance(mark, mark, load([])), true);
+    assert.equal(decideWatermarkAdvance(undefined, null, load([])), true);
+    assert.equal(loads, 0);
+    assert.equal(decideWatermarkAdvance(iso(NOW - 7 * DAY), mark, load([{ timestamp: iso(NOW - 2 * DAY) }])), true);
+    assert.equal(decideWatermarkAdvance(iso(NOW - 7 * DAY), mark, load([{ timestamp: iso(NOW - 12 * DAY) }])), false);
+    assert.equal(loads, 2);
+});
+
+test("現況：各範圍會不會推進進度", () => {
+    const mark = iso(NOW - 12 * DAY);
+    // 進度之後最早一則在 10 天前：最近 14、30 天涵蓋全部，最近 7 天留了缺口
+    const entries = [30, 15, 10, 6, 2].map(days => ({ timestamp: iso(NOW - days * DAY) }));
+    const status = buildSummaryStatus(entries, mark, ["auto", 7, 14, 30, "all"], NOW);
+    assert.deepEqual(status.rangeKeepsProgress, { auto: true, "7": false, "14": true, "30": true, all: true });
+});
+
+test("從聊天挑起訖：點的順序反了也照時間排，頭尾兩則都算", () => {
+    const entries = [10, 8, 6, 4, 2].map(hours => ({ timestamp: iso(NOW - hours * 3_600_000) }));
+    const range = pickedRangeBounds(entries[3].timestamp, entries[1].timestamp)!;
+    assert.equal(range.until, entries[3].timestamp);
+    assert.equal(countInPickedRange(entries, range), 3);
+    assert.equal(pickedRangeBounds("壞掉", entries[0].timestamp), null);
+    // 開頭那則之前、進度之後沒有沒整理的：照常推進；有的話不推進
+    const mark = iso(NOW - 11 * 3_600_000);
+    assert.equal(rangeCoversPending(range.since, mark, entries.filter(entry => entry.timestamp > mark)), false);
+    const fromFirst = pickedRangeBounds(entries[0].timestamp, entries[3].timestamp)!;
+    assert.equal(rangeCoversPending(fromFirst.since, mark, entries.filter(entry => entry.timestamp > mark)), true);
 });
