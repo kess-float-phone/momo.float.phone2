@@ -52,6 +52,8 @@ test("群聊：最後一則是「此刻（群成員）」，有作息的成員�
     assert.ok(last.includes("距離群裡上一則訊息隔了約 6 小時"));
     assert.ok(!last.includes("沈星回：") && !last.includes("黎深："), "沒設作息的成員不寫");
     assert.equal(count(all(msgs), "### 此刻（群成員）"), 1);
+    // 使用者作息與「關心要有理由」也要送到群聊（以前只有私聊有，群裡的人半夜照時鐘催睡）
+    assert.ok(last.includes("關心要有理由"), "群聊此刻段要帶關心規則");
 });
 
 test("群聊：成員在忙、日曆這時段沒排時，不寫「當前正在進行的日程：無」跟此刻打架", async () => {

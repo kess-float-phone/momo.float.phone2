@@ -287,7 +287,7 @@ export type NowBlockInput = {
   routineLines?: string[];
 };
 
-const SLEEP_NAG_RE = /早點睡|早点睡|快去睡|該睡了|该睡了|去睡覺|去睡吧|別熬夜|不要熬夜|晚安.{0,4}好好睡|睡覺了嗎|還不睡|还不睡/;
+const SLEEP_NAG_RE = /早點睡|早点睡|快去睡|快睡|該睡了|该睡了|該去睡|去睡覺|去睡吧|別熬夜|不要熬夜|熬夜|黑眼圈|早點休息|該休息了|晚安.{0,4}好好睡|睡覺了嗎|還不睡|还不睡/;
 const MEAL_NAG_RE = /吃飯了嗎|吃飯了沒|吃了嗎|吃了沒|記得吃飯|记得吃饭|去吃飯|別忘了吃|有沒有吃|還沒吃|该吃饭|該吃飯/;
 
 /** 近 20 則助手訊息裡是否已催過睡／吃（只做字串比對）。 */
@@ -315,9 +315,9 @@ export function buildCareLines(userName: string, rhythm: UserRhythm | null | und
     const parts = [rhythm.sleepAt ? `${rhythm.sleepAt} 睡` : "", rhythm.wakeAt ? `${rhythm.wakeAt} 起` : ""].filter(Boolean);
     lines.push(`${userName}通常 ${parts.join("、")}。`);
   } else if (rhythm?.mode === "night") {
-    lines.push(`${userName}是夜貓子，深夜清醒很正常，不要因為時間晚就催睡。`);
+    lines.push(`${userName}是夜貓子，深夜清醒很正常：不要因為時間晚就催睡，也不要說「這麼晚了」「早點睡」「別熬夜」「黑眼圈」這類話，除非對方自己說累或想睡。`);
   } else if (rhythm?.mode === "flexible") {
-    lines.push(`${userName}作息不固定，從對方的話判斷（例如說剛起床就是剛起床），不要用時鐘猜。`);
+    lines.push(`${userName}作息不固定，從對方的話判斷（例如說剛起床就是剛起床），不要用時鐘猜：半夜還醒著也很正常，不要說「這麼晚了」「早點睡」「別熬夜」「黑眼圈」這類話，除非對方自己說累或想睡。`);
   }
   lines.push("關心要有理由：對方說累、說沒吃、說很久沒睡時才提；不要照時鐘催睡或照三餐催吃。同一件事最近提過就不要再提。");
   const nag = detectRecentCareNag(history);
