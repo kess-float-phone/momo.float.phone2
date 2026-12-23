@@ -802,7 +802,7 @@
 .dot-btn::before {
   content: "";
   position: absolute;
-  inset: -18px -5px;
+  inset: -19px -5px;
 }
 
 /* ── Dock ── */

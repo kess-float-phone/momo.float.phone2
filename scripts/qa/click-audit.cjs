@@ -24,6 +24,7 @@ const SETTLE_MS = 700;
 // 同一種元素（標籤＋class）超過這麼多個，視為重複的格子（例如行事曆一次畫出前後一年的日期格），只抽前幾個看得到的
 const GRID_GROUP = 20;
 const GRID_SAMPLE = 4;
+let dialogCount = 0;
 
 const APPS = [
   "chat", "diary", "music", "reading", "cocreate", "story", "game", "appmarket", "xiaohongshu", "checkphone",
@@ -34,7 +35,12 @@ const APPS = [
 // 這些 App 再往下一層，把第一層點開的子頁也巡一遍
 const DEEP_APPS = new Set(["settings", "realworld"]);
 
-const SKIP_TEXT = /刪除|清除|清空|重置|重設|恢復預設|還原|匯入|匯出|下載|登出|解除|移除|解除安裝|卸載|封鎖|拉黑|撤回|丟棄|放棄|結束這局|提前結束|離開|退出|叫醒|撥打|通話|視訊|上傳|選擇檔案|拍照|相簿|部署|同步|備份|分享|複製|發送|送出|傳送|生成|重新生成|重寫|偷看一場夢|開始|讓他選|幫我出題/;
+const SKIP_TEXT = /刪除|清除|清空|重置|重設|恢復預設|還原|匯入|匯出|下載|登出|解除|移除|解除安裝|卸載|封鎖|拉黑|撤回|丟棄|放棄|結束這局|提前結束|離開|退出|叫醒|撥打|通話|視訊|上傳|選擇檔案|拍照|相簿|部署|同步|備份|分享|複製|發送|送出|傳送|生成|重新生成|重寫|偷看一場夢|開始|讓他選|幫我出題|\b(DELETE|RESET|IMPORT|EXPORT)\b/i;
+// 長文字的通常是「標題＋說明」的導覽列（例如「資料管理 備份、匯入與清理空間」）：只看開頭的標題，說明裡提到備份不代表點了會備份
+const isRisky = (text) => {
+  const t = text.replace(/^[a-z][a-z0-9-]*(?=[^\x00-\x7f])/, "");
+  return SKIP_TEXT.test(t.length > 12 ? t.slice(0, 4) : t);
+};
 const CLICKABLE = [
   "button", "[role=button]", "[role=switch]", "[role=tab]", "[role=radio]", "[role=checkbox]", "[role=menuitem]",
   "a[href]", "summary", "label:has(input[type=checkbox])", ".menu-item", ".app-card", "[onclick]",
@@ -108,7 +114,7 @@ async function listClickables(p) {
       }
       return { width: x2 - x1, height: y2 - y1 };
     };
-    const hasReactClick = el => Object.keys(el).some(k => k.startsWith("__reactProps$") && typeof el[k]?.onClick === "function");
+    const hasReactClick = el => Object.keys(el).some(k => k.startsWith("__reactProps$") && (typeof el[k]?.onClick === "function" || typeof el[k]?.onClickCapture === "function"));
     const isReal = el => el.matches(NATIVE) || el.hasAttribute("onclick") || (hasReactClick(el) && !el.querySelector("button,a[href],input,select,textarea,[role=switch],[role=button]"));
     const els = [...document.querySelectorAll(CLICKABLE)].filter(isReal);
     const set = new Set(els);
@@ -128,7 +134,7 @@ async function listClickables(p) {
       if (r.width < 4 || r.height < 4) continue;
       const style = getComputedStyle(el);
       if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0) continue;
-      const text = (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const text = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("title") || el.querySelector("[aria-label]")?.getAttribute("aria-label") || el.querySelector("img[alt]")?.getAttribute("alt") || "").replace(/\s+/g, " ").trim().slice(0, 40);
       out.push({
         idx: out.length,
         text,
@@ -197,9 +203,29 @@ async function openApp(p, appId, trail) {
     for (const a of ["data-audit-trail", "data-audit-trail-top", "data-audit-pre"]) for (const el of document.querySelectorAll(`[${a}]`)) el.removeAttribute(a);
   });
   await dismiss(p);
+  // 內含小按鈕的卡片（例如角色卡右上角有「⋯」）不列入可點清單，但仍是路徑要點的入口：找掛了 onClick、文字對得上的最小元素直接點
+  const clickReactCard = async (step) => {
+    await p.evaluate((SEL) => { for (const el of document.querySelectorAll(SEL)) el.setAttribute("data-audit-pre", ""); }, `${LAYER_SEL},${POPUP_SEL}`);
+    const ok = await p.evaluate((step) => {
+      const hasClick = el => Object.keys(el).some(k => k.startsWith("__reactProps$") && (typeof el[k]?.onClick === "function" || typeof el[k]?.onClickCapture === "function"));
+      const cands = [...document.querySelectorAll("body *")].filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && hasClick(el) && (el.textContent || "").includes(step);
+      });
+      cands.sort((a, b) => a.textContent.length - b.textContent.length);
+      if (!cands[0]) return false;
+      cands[0].click();
+      return true;
+    }, step);
+    // 卡片點開的詳情頁常有滑入動畫，多等一下再量位置
+    if (ok) { await p.waitForTimeout(SETTLE_MS * 2); await markTrailLayers(p); await dismiss(p); }
+    else await p.evaluate(() => { for (const el of document.querySelectorAll("[data-audit-pre]")) el.removeAttribute("data-audit-pre"); });
+    return ok;
+  };
   for (const step of trail) {
     let items = await listClickables(p);
     let hit = items.find(it => it.text === step) || items.find(it => it.text.startsWith(step)) || items.find(it => it.text.includes(step));
+    if (!hit && await clickReactCard(step)) continue;
     // App 掛著沒卸載時會停在上次的子頁（例如現實世界的角色頁）：先按一次返回再找
     if (!hit && trail.indexOf(step) === 0) {
       await p.evaluate(() => {
@@ -209,6 +235,7 @@ async function openApp(p, appId, trail) {
       await p.waitForTimeout(SETTLE_MS);
       items = await listClickables(p);
       hit = items.find(it => it.text === step) || items.find(it => it.text.startsWith(step)) || items.find(it => it.text.includes(step));
+      if (!hit && await clickReactCard(step)) continue;
     }
     if (!hit) return false;
     // 記下點之前已經在的彈窗，點完後新冒出來的就是這一步打開的（不是公告），標起來免得被 dismiss 關掉
@@ -242,6 +269,18 @@ async function auditPage(p, appId, trail, report) {
   let all = (await listClickables(p)).filter(it => !it.offscreen);
   // 路徑最後點開的是整頁彈窗：只巡彈窗裡的按鈕（背後的被蓋住是正常的）
   if (all.some(it => it.inTop)) all = all.filter(it => it.inTop);
+  // 路徑點開的是一般子頁（例如聊天室蓋在聊天列表上）：底下那頁的按鈕還留在 DOM 裡、在畫面內卻被新頁蓋住，是預期的，不算「被蓋住」
+  if (trail.length) {
+    const n0 = all.length;
+    all = all.filter(it => it.onTop || it.top < 0 || it.top + it.h > VIEW.height);
+    report.behindTrail = (report.behindTrail || 0) + n0 - all.length;
+  }
+  // 空白頁：畫面上除了標題列幾乎沒有字（清單是空的卻沒有提示）
+  const words = await p.evaluate(() => [...document.querySelectorAll("body *")].filter(el => {
+    const r = el.getBoundingClientRect();
+    return el.children.length === 0 && r.width > 0 && r.height > 0 && r.top > 60 && r.bottom < innerHeight && (el.textContent || "").trim();
+  }).length);
+  if (words < 2) report.sparse.push(`${where}（畫面上只有 ${words} 段字）`);
   const groupSize = new Map();
   for (const it of all) groupSize.set(`${it.tag}.${it.cls}`, (groupSize.get(`${it.tag}.${it.cls}`) || 0) + 1);
   const taken = new Map();
@@ -257,7 +296,7 @@ async function auditPage(p, appId, trail, report) {
   const opened = [];
   for (const it of items) {
     if (it.offscreen) continue;
-    if (SKIP_TEXT.test(it.text) || it.target === "_blank" || /^https?:/.test(it.href)) { report.skipped.push(`${where} › ${it.text}`); continue; }
+    if (isRisky(it.text) || it.target === "_blank" || /^https?:/.test(it.href)) { report.skipped.push(`${where} › ${it.text}`); continue; }
     // 每次重新進到這頁，點第 n 個（文字要對得上，防止順序變了點錯）
     if (!(await openApp(p, appId, trail))) { report.navFail.push(where); break; }
     const now = await listClickables(p);
@@ -266,7 +305,11 @@ async function auditPage(p, appId, trail, report) {
     // 有些公告晚一點才跳出來，點之前再關一次
     await dismiss(p);
     const loc = p.locator(`[data-audit-idx="${target.idx}"]`).first();
-    await loc.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {});
+    // 不在畫面裡就捲到正中間：捲到剛好露出底邊時，常被固定在底部的分頁列蓋住（使用者自己捲時不會停在那）
+    await loc.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ block: "center", behavior: "instant" });
+    }).catch(() => {});
     // 有的容器是平滑捲動，等捲完再量位置
     await p.waitForTimeout(400);
     const isCovered = () => loc.evaluate(el => {
@@ -297,14 +340,20 @@ async function auditPage(p, appId, trail, report) {
     }
     // 尺寸放在「有沒有被蓋住」之後才看：被路徑點開的選單蓋住的背景按鈕不算
     if (it.hitH < 44 && it.text && !/page-back-btn/.test(it.cls)) report.small.push(`${where} › ${it.text}（${it.hitH}px）`);
+    // 只有圖示、沒有文字也沒有 aria-label／title 的按鈕：讀屏念不出來，也看不出是做什麼的
+    if (!it.text && !/^(input|select)$/.test(it.tag)) report.noLabel.push(`${where} › ${it.tag}.${it.cls}`);
     let chooser = false;
     const onChooser = () => { chooser = true; };
     p.once("filechooser", onChooser);
     // window.open 開新視窗（例如築境）也算有反應
     const onPopup = (pop) => { chooser = true; pop.close().catch(() => {}); };
     p.once("popup", onPopup);
+    // 帶 noopener 的 window.open 不會觸發 page 的 popup，只會在 context 開新頁
+    p.context().once("page", onPopup);
     const before = await fingerprint(p);
+    const dialogsBefore = dialogCount;
     report.checked++;
+    report.pages[where] = (report.pages[where] || 0) + 1;
     const errsBefore = report.errors.length;
     await loc.click({ timeout: 3000 }).catch(e => report.clickFail.push(`${where} › ${it.text}：${String(e.message).slice(0, 60)}`));
     // 先看一眼：轉一下就停的重新整理圈圈也算有反應
@@ -314,8 +363,9 @@ async function auditPage(p, appId, trail, report) {
     const after = await fingerprint(p);
     p.off("filechooser", onChooser);
     p.off("popup", onPopup);
+    p.context().off("page", onPopup);
     const midChanged = before.states !== mid.states || before.looks !== mid.looks || before.text !== mid.text;
-    const changed = chooser || midChanged || before.text !== after.text || before.states !== after.states || before.looks !== after.looks || before.layers !== after.layers || before.url !== after.url;
+    const changed = chooser || dialogCount > dialogsBefore || midChanged || before.text !== after.text || before.states !== after.states || before.looks !== after.looks || before.layers !== after.layers || before.url !== after.url;
     if (!changed) report.dead.push(`${where} › ${it.text || it.cls}`);
     const off = await offscreenLayers(p);
     if (off.length) report.offscreen.push(`${where} › ${it.text}：${off.join("；")}`);
@@ -329,7 +379,7 @@ async function auditPage(p, appId, trail, report) {
 (async () => {
   const only = process.argv.slice(2);
   const apps = only.length ? only : APPS;
-  const report = { checked: 0, dead: [], offscreen: [], covered: [], clickFail: [], navFail: [], skipped: [], small: [], errors: [], errorAt: [] };
+  const report = { checked: 0, dead: [], offscreen: [], covered: [], clickFail: [], navFail: [], skipped: [], small: [], noLabel: [], sparse: [], pages: {}, errors: [], errorAt: [] };
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: VIEW, isMobile: true, hasTouch: true, timezoneId: "Asia/Taipei" });
   // Next 開發模式左下角的角標正式站沒有，會擋住底部分頁列，先藏起來
@@ -339,7 +389,8 @@ async function auditPage(p, appId, trail, report) {
   });
   const p = await ctx.newPage();
   p.on("pageerror", e => report.errors.push(`pageerror ${e.message.slice(0, 160)}`));
-  p.on("dialog", d => d.dismiss().catch(() => {}));
+  // alert／confirm 也是回饋（例如「快取重建完成」）：記下次數，點完有跳就算有反應
+  p.on("dialog", d => { dialogCount++; d.dismiss().catch(() => {}); });
   await p.route("http://127.0.0.1:9/**", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ choices: [{ message: { role: "assistant", content: "好。" }, finish_reason: "stop" }] }) }));
   await p.goto(`${BASE}/qa-preview`, { waitUntil: "load", timeout: 240000 });
   await p.waitForURL(`${BASE}/`, { timeout: 180000 });
@@ -371,6 +422,8 @@ async function auditPage(p, appId, trail, report) {
   show("進不去這頁", report.navFail);
   show("點了之後頁面報錯", report.errorAt);
   show("頁面錯誤", [...new Set(report.errors)]);
+  show("沒有名稱的圖示按鈕", [...new Set(report.noLabel)]);
+  show("幾乎空白的頁面", report.sparse);
   console.log(`\n點過 ${report.checked} 個；略過 ${report.skipped.length} 個會改資料的按鈕；小於 44px ${report.small.length} 個（見 output/click-audit.json）`);
   process.exit(report.dead.length || report.offscreen.length || report.covered.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

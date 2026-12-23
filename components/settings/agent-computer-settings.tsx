@@ -150,7 +150,7 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                     </div>
                     <button
                         type="button"
-                        className="ui-btn ui-btn-primary w-full justify-center"
+                        className="ui-btn ui-btn-primary w-full justify-center min-h-11"
                         disabled={testing}
                         onClick={() => void handleTest()}
                     >

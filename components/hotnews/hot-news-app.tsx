@@ -71,6 +71,13 @@ export function HotNewsApp({ onClose }: { onClose: () => void }) {
           </p>
         ) : null}
 
+        {!digest && !error ? (
+          <div className="hotnews-empty" aria-busy={loading}>
+            <Newspaper size={28} />
+            <p>正在抓今天的新聞…</p>
+          </div>
+        ) : null}
+
         {error && !digest ? (
           <div className="hotnews-empty">
             <Newspaper size={28} />

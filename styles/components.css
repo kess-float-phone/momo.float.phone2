@@ -3308,10 +3308,13 @@
 .data-management-menu .data-image-range-button {
   width: 100%;
   min-width: 0;
-  min-height: 42px;
+  min-height: 44px;
   padding: 9px 6px;
   white-space: nowrap;
 }
+
+/* 資料管理頁的按鈕（全選、輕量、掃描佔用、清理選中模組…）至少 44px 高 */
+.data-management-menu .ui-btn { min-height: 44px; }
 
 .data-management-menu .data-danger-alert {
   display: flex;
@@ -3375,9 +3378,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
+  min-height: 36px;
   max-width: 100%;
   padding: 7px 10px;
+  position: relative;
   border: 1px solid transparent;
   border-radius: 999px;
   background: color-mix(in srgb, var(--icon-color, var(--c-icon)) 8%, var(--c-page-body-bg));
@@ -3387,6 +3391,9 @@
   box-shadow: inset 0 0 0 0 color-mix(in srgb, var(--icon-color, var(--c-icon-active)) 0%, transparent);
   transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease, transform 140ms ease;
 }
+
+/* 模組小籤 36px：透明外框上下各往外 4px 到 44px，剛好不碰到上下排（間距 8px） */
+.data-management-menu .data-module-chip::after { content: ""; position: absolute; inset: -5px 0; }
 
 .data-management-menu .data-module-chip:active {
   transform: scale(0.97);
@@ -4180,6 +4187,8 @@
   flex-shrink: 0;
   margin-left: auto;
 }
+/* 列右側的按鈕（請他寫、讀信、1 天／7 天…）點按高度至少 44px */
+.menu-right > .ui-btn { min-height: 44px; }
 
 .menu-group-desc {
   margin: 0;
@@ -4281,7 +4290,10 @@
   opacity: 0.7;
   cursor: pointer;
   white-space: nowrap;
+  position: relative;
 }
+/* 三顆鈕只有 23px 高：透明外框上下擴到 44px（左右不擴，免得搶隔壁那顆） */
+.chat-sound-mode button::after { content: ""; position: absolute; inset: -11px 0; }
 .chat-sound-mode button.is-active {
   background: var(--c-card);
   color: var(--c-icon-active, var(--c-text-title));

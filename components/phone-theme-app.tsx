@@ -402,11 +402,12 @@ export function PhoneThemeApp({
                       <span className="card-icon card-icon-glass"><GlassIcon name={caseItem.glass} /></span>
                       <span className="menu-label appearance-menu-item-label">{caseItem.label}</span>
                       <label
-                        className="block w-10 h-[22px] cursor-pointer relative shrink-0 ml-auto"
+                        className="block w-10 h-[22px] cursor-pointer relative shrink-0 after:absolute after:-inset-x-1 after:-inset-y-[11px] after:content-[''] ml-auto"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <input
                           type="checkbox"
+                          aria-label={caseItem.label}
                           checked={!draft.hideTopBar}
                           onChange={(e) => { const next = { ...draft, hideTopBar: !e.target.checked }; onDraftChange(next); onApply(next); }}
                           className="w-full h-full rounded-[11px] m-0 outline-none"
@@ -726,9 +727,10 @@ export function PhoneThemeApp({
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{"顯示系統狀態列"}</span>
-              <label className="block w-10 h-[22px] cursor-pointer relative shrink-0" onClick={(e) => e.stopPropagation()}>
+              <label className="block w-10 h-[22px] cursor-pointer relative shrink-0 after:absolute after:-inset-x-1 after:-inset-y-[11px] after:content-['']" onClick={(e) => e.stopPropagation()}>
                 <input
                   type="checkbox"
+                  aria-label="顯示系統狀態列"
                   checked={systemBarShown}
                   onChange={(e) => {
                     const shown = e.target.checked;
@@ -771,11 +773,12 @@ export function PhoneThemeApp({
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
               <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{"隱藏靈動島"}</span>
               <label
-                className="block w-10 h-[22px] cursor-pointer relative shrink-0"
+                className="block w-10 h-[22px] cursor-pointer relative shrink-0 after:absolute after:-inset-x-1 after:-inset-y-[11px] after:content-['']"
                 onClick={(e) => e.stopPropagation()}
               >
                 <input
                   type="checkbox"
+                  aria-label="隱藏靈動島"
                   checked={islandHidden}
                   onChange={(e) => {
                     const next = { ...draft, cssOverrides: { ...draft.cssOverrides, "--status-island-visibility": e.target.checked ? "hidden" : "visible" } };
