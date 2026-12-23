@@ -1,7 +1,7 @@
 "use client";
 
 // 他在睡覺或很忙時的小提示：訊息先放著，時段結束自動回；可以按鈕硬要他回。
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CHAT_REQUEST_REPLY_EVENT, loadChatMessages } from "@/lib/chat-storage";
 import { REPLY_HOLD_EVENT, bypassReplyHoldOnce, clearReplyHold, getReplyHold, type ReplyHold } from "@/lib/reply-hold";
 
@@ -24,6 +24,22 @@ export function useReplyHold(sessionId: string): ReplyHold | null {
 
 export function ReplyHoldBanner({ sessionId, characterId }: { sessionId: string; characterId?: string }) {
   const [hold, setHold] = useState<ReplyHold | null>(() => getReplyHold(sessionId));
+  const barRef = useRef<HTMLDivElement>(null);
+
+  // 提示條是浮層：把實際高度交給聊天室，訊息區照這個高度往下讓，最上面的日期才不會被蓋住（字級放大時也一樣）
+  useEffect(() => {
+    const bar = barRef.current;
+    const host = bar?.parentElement;
+    if (!bar || !host) return;
+    const sync = () => host.style.setProperty("--chat-reply-hold-height", `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+    sync();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sync) : null;
+    ro?.observe(bar);
+    return () => {
+      ro?.disconnect();
+      host.style.removeProperty("--chat-reply-hold-height");
+    };
+  }, [hold]);
 
   useEffect(() => {
     const check = () => {
@@ -54,7 +70,7 @@ export function ReplyHoldBanner({ sessionId, characterId }: { sessionId: string;
   if (!hold) return null;
   const sleeping = hold.kind === "sleep";
   return (
-    <div className="chat-reply-hold-banner chat-room-main-pane" role="status">
+    <div ref={barRef} className="chat-reply-hold-banner chat-room-main-pane" role="status">
       <button
         type="button"
         className="chat-reply-hold-text"
