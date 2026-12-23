@@ -25,24 +25,39 @@ function formatTime(ts: number): string {
     return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-/** 全螢幕播放：一次一個片段，淡入淡出（CSS），點一下換下一個，最後是醒來卡。 */
+/** 醒來段落切成卡片：每張一到兩段，約 160 字內 */
+function wakeCards(text: string | undefined): string[][] {
+    if (!text) return [];
+    const cards: string[][] = [];
+    for (const p of text.split(/\n+/).map(s => s.trim()).filter(Boolean)) {
+        const last = cards[cards.length - 1];
+        if (last && last.join("").length + p.length <= 160) last.push(p);
+        else cards.push([p]);
+    }
+    return cards;
+}
+
+/** 全螢幕播放：一次一個片段，淡入淡出（CSS），點一下換下一個；接著是他醒來後那幾張（點一下換頁），最後是醒來卡。 */
 function DreamStage({ dream, onExit }: { dream: Dream; onExit: () => void }) {
     const [index, setIndex] = useState(0);
-    const total = dream.fragments.length;
+    const fragCount = dream.fragments.length;
+    const wake = wakeCards(dream.wakeStory);
+    const total = fragCount + wake.length;
     const done = index >= total;
+    const inWake = !done && index >= fragCount;
 
     useEffect(() => {
-        if (done) return;
+        if (done || inWake) return;
         const t = window.setTimeout(() => setIndex(i => i + 1), dreamFragmentDuration(dream.fragments[index]));
         return () => window.clearTimeout(t);
-    }, [index, done, dream]);
+    }, [index, done, inWake, dream]);
 
-    const frag = done ? null : dream.fragments[index];
+    const frag = done || inWake ? null : dream.fragments[index];
     return (
         <div className="dream-stage" role="dialog" aria-modal="true" aria-label="夢境"
             onClick={() => { if (!done) setIndex(i => i + 1); }}>
             {!done && (
-                <button className="dream-skip-btn" onClick={e => { e.stopPropagation(); setIndex(total); }}>跳過</button>
+                <button className="dream-skip-btn" onClick={e => { e.stopPropagation(); setIndex(i => (i < fragCount && wake.length ? fragCount : total)); }}>跳過</button>
             )}
             {frag && (
                 <div key={index} className="dream-fragment" data-type={frag.type}
@@ -55,6 +70,13 @@ function DreamStage({ dream, onExit }: { dream: Dream; onExit: () => void }) {
                             <p className="dream-fragment-text">{frag.lines[0]}</p>
                         </>
                     )}
+                </div>
+            )}
+            {inWake && (
+                <div key={index} className="dream-wake-story">
+                    {index === fragCount && <div className="dream-wake-hint">醒來之後</div>}
+                    {wake[index - fragCount].map((p, i) => <p key={i}>{p}</p>)}
+                    <div className="dream-wake-tap">點一下繼續</div>
                 </div>
             )}
             {done && (

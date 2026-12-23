@@ -144,3 +144,12 @@
 }
 
 .dream-aware-seg { align-self: flex-start; }
+
+/* 醒來之後：偷看一場夢的最後幾張，與寫一場夢的最後一段 */
+.dream-wake-story { max-width: 340px; max-height: 70%; overflow-y: auto; text-align: left; animation: dream-fade-in 1.2s ease-out both; }
+.dream-wake-story p { margin: 0 0 12px; font-size: 15px; line-height: 1.95; text-indent: 2em; }
+.dream-wake-story .dream-wake-hint { text-align: center; margin-bottom: 14px; }
+.dream-wake-tap { margin-top: 10px; font-size: 12px; letter-spacing: 2px; text-align: center; opacity: 0.45; }
+.dream-wake-divider { margin: 6px 0 14px; font-size: 12px; letter-spacing: 4px; text-align: center; opacity: 0.6; color: var(--c-text); }
+.dream-prose-wake { padding-top: 10px; border-top: 1px dashed var(--c-input-border); }
+@media (prefers-reduced-motion: reduce) { .dream-wake-story { animation: none; } }

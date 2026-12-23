@@ -11,6 +11,7 @@ import {
   offlineStyleTokenText,
   type OfflineStyle,
 } from "./chat-offline-bridge";
+import { buildDreamWakeReality, dreamWakeRules } from "./dream-wake";
 import { DREAMS_UPDATED_EVENT, DREAM_NO_QUOTE_RULE, dreamMaterialLines, loadDreamContext, type DreamContext } from "./dream-theatre";
 
 export const DREAM_STORIES_KEY = "float_dream_stories_v1";
@@ -23,7 +24,8 @@ const TURN_CHAR_CAP = 1800;
 const SEED_MAX = 300;
 export const DREAM_STORY_FAIL_MESSAGE = "這段夢沒接上，再試一次";
 
-export type DreamStoryTurn = { role: "user" | "char"; text: string; at: number };
+/** wake：夢結束後他在現實裡醒來的那一段（最後一段，有它就表示這場夢結束了） */
+export type DreamStoryTurn = { role: "user" | "char" | "wake"; text: string; at: number };
 
 export type DreamStory = {
   id: string;
@@ -39,7 +41,12 @@ export type DreamStory = {
 };
 
 /** 這一輪要怎麼往下：開場、她寫了自己的動作或台詞、或讓夢自己繼續 */
-export type DreamStoryAction = { kind: "start" } | { kind: "user"; text: string } | { kind: "continue" };
+export type DreamStoryAction = { kind: "start" } | { kind: "user"; text: string } | { kind: "continue" } | { kind: "wake" };
+
+/** 這場夢醒了沒（醒了就不能再往下寫） */
+export function isDreamStoryEnded(story: DreamStory | null | undefined): boolean {
+  return Boolean(story?.turns.some(t => t.role === "wake"));
+}
 
 export function loadDreamStories(): DreamStory[] {
   if (typeof window === "undefined") return [];
@@ -116,7 +123,7 @@ export function dreamStoryWritingRules(style: OfflineStyle, names: { char: strin
 
 /** 組裝一輪的訊息（純函式，方便測試）。history 只帶最近幾輪；這一輪她寫的內容放在最後一則。 */
 export function buildDreamStoryMessages(
-  ctx: Pick<DreamContext, "name" | "userName" | "realWorld"> & Partial<DreamContext>,
+  ctx: Pick<DreamContext, "name" | "userName" | "realWorld"> & Partial<DreamContext> & { wakeReality?: string },
   story: DreamStory,
   action: DreamStoryAction,
 ): Array<{ role: "system" | "user" | "assistant"; content: string }> {
@@ -147,6 +154,7 @@ export function buildDreamStoryMessages(
   const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [{ role: "system", content: system }];
   messages.push({ role: "user", content: trimmed ? `${opening}\n（更早的夢境段落已省略，接著下面最近的段落寫。）` : opening });
   for (const turn of recentTurns) {
+    if (turn.role === "wake") continue;
     if (turn.role === "char") {
       // 連續兩段角色的夢（中間按了繼續）之間補一句，讓訊息仍是一問一答
       if (messages[messages.length - 1].role === "assistant") messages.push({ role: "user", content: "繼續這場夢。" });
@@ -160,6 +168,17 @@ export function buildDreamStoryMessages(
 
   if (action.kind === "user") {
     const content = `${userName}在夢裡：${action.text.trim()}\n接著${userName}這一步，寫${name}和夢接下來的發展；不要替${userName}再多寫言行。`;
+    if (messages[messages.length - 1].role === "user") messages[messages.length - 1].content += `\n${content}`;
+    else messages.push({ role: "user", content });
+  } else if (action.kind === "wake") {
+    const content = [
+      `這場夢到這裡結束了。接下來寫${name}醒來之後（不再是夢）：`,
+      ...(ctx.wakeReality ? ["", ctx.wakeReality] : []),
+      "",
+      ...dreamWakeRules({ char: name, user: userName }, story.aware === true),
+      "- 筆法照上面的寫法（內心／動作側重、人稱、分段），但篇幅改照這裡的字數。",
+      "只輸出醒來這一段的正文。",
+    ].join("\n");
     if (messages[messages.length - 1].role === "user") messages[messages.length - 1].content += `\n${content}`;
     else messages.push({ role: "user", content });
   } else if (action.kind === "continue" && story.turns.length > 0) {
@@ -183,8 +202,13 @@ export function cleanDreamStoryOutput(raw: string): string {
  */
 export async function generateDreamStoryTurn(story: DreamStory, action: DreamStoryAction): Promise<DreamStory> {
   if (action.kind === "user" && !action.text.trim()) throw new Error("先寫下在夢裡要做什麼、說什麼");
+  if (isDreamStoryEnded(story)) throw new Error("這場夢已經醒了");
+  if (action.kind === "wake" && !story.turns.some(t => t.role === "char")) throw new Error("夢還沒開始");
   const ctx = await loadDreamContext(story.characterId);
-  const messages = buildDreamStoryMessages(ctx, story, action);
+  const wakeReality = action.kind === "wake"
+    ? buildDreamWakeReality({ characterId: story.characterId, name: ctx.name, userName: ctx.userName, timeZone: ctx.character.timeZone })
+    : undefined;
+  const messages = buildDreamStoryMessages({ ...ctx, wakeReality }, story, action);
   const result = await simpleLLMCall(ctx.apiConfig, messages, { temperature: 0.95, max_tokens: 4096, label: `${ctx.name}・寫一場夢` });
   if (result.error || !result.content) throw new Error(result.error || DREAM_STORY_FAIL_MESSAGE);
   const text = cleanDreamStoryOutput(result.content);
@@ -193,7 +217,7 @@ export async function generateDreamStoryTurn(story: DreamStory, action: DreamSto
   const now = Date.now();
   const turns: DreamStoryTurn[] = [...story.turns];
   if (action.kind === "user") turns.push({ role: "user", text: action.text.trim(), at: now });
-  turns.push({ role: "char", text, at: now });
+  turns.push({ role: action.kind === "wake" ? "wake" : "char", text, at: now });
   const next: DreamStory = { ...story, turns, updatedAt: now };
   saveDreamStory(next);
   return next;
