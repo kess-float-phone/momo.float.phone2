@@ -201,8 +201,8 @@ test("雲端兜底（先組好、到點才送）：和本地只差登記過的�
 });
 
 // 防胡言亂語（API 設定預設開）會在最後補一則「這是使用者點『生成』的續寫，只回一句、不要開新話題、不要引用系統訊息」，
-// 緊貼生成、跟主動指示正面打架。要改 lib/chat-engine.ts（不在這一輪的範圍），先記成待辦。
-test("主動路徑最後不該接「點生成續寫」的防胡言亂語提示", { todo: "要改 lib/chat-engine.ts 的 appendEmptyGenerateGuardMessage" }, async () => {
+// 緊貼生成、跟主動指示正面打架。主動這一輪不接（chat-engine proactiveTurn）。
+test("主動路徑最後不該接「點生成續寫」的防胡言亂語提示", async () => {
     for (const name of Object.keys(PATHS) as Array<keyof typeof PATHS>) {
         const msgs = await proactive(name, EVENING);
         assert.ok(!textOf(msgs[msgs.length - 1]).includes("點選“生成”的續寫請求"), name);
