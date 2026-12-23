@@ -1,7 +1,7 @@
 "use client";
 
 import { Component, useState, useEffect, useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
-import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, Sparkles, RotateCcw, PackageX, type LucideIcon } from "lucide-react";
+import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, Sparkles, RotateCcw, PackageX, CheckSquare, Square, MessageSquareText, type LucideIcon } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { getMemoryEventSourceTag, MEMORY_SOURCE_TAG_ORDER, MemoryTimeline } from "./memory-timeline";
 import { Toggle } from "@/components/ui/form";
@@ -13,6 +13,10 @@ import { selectActiveCoreEntries, coreVersionOf } from "@/lib/core-memory-versio
 import { MemoryCognitionPanel } from "./memory-cognition-panel";
 import { MemoryImportRow } from "./memory-import-row";
 import { UnboxRow } from "./unbox-row";
+import { TextMergeRow } from "./text-merge-row";
+import { DeleteRestoreRow } from "./delete-restore-row";
+import { CalibrateSheet } from "./calibrate-sheet";
+import { memoryDateLabel } from "@/lib/memory-injector";
 import { RescoreRow } from "./rescore-row";
 import { EmbeddingApiRow, EmbeddingSetupHint, useEmbeddingSetup } from "./embedding-api-row";
 import { embeddingSetupUsable } from "@/lib/embedding-setup";
@@ -33,13 +37,16 @@ import {
 } from "@/lib/memory-storage";
 import { hydrateChatStorage } from "@/lib/chat-storage";
 import { filterTimelineByAllowedSources, loadNativeTimeline, type NativeTimelineEntry } from "@/lib/short-term-assembler";
-import { MIN_SUMMARY_EVENTS, buildSummaryStatus, countPendingForCore, rangeAfterTimestamp, type SummarizeRange, type SummaryStatus } from "@/lib/memory-summary-status";
-import { SUMMARIZE_RANGE_OPTIONS, SummarizeCard, SummarizeRangeSheet } from "./summarize-card";
+import { MIN_SUMMARY_EVENTS, buildSummaryStatus, countInPickedRange, countPendingForCore, rangeAfterTimestamp, type PickedRange, type SummarizeRange, type SummaryStatus } from "@/lib/memory-summary-status";
+import { SUMMARIZE_RANGE_OPTIONS, SummarizeCard, SummarizePickSheet, SummarizeRangeSheet } from "./summarize-card";
 import { runSummarizationPipeline } from "@/lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
 import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
 import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isMisanchoredLegacyPromise, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
 import { boxMemberIds, isBox } from "@/lib/memory-boxes";
+import { compareByMemoryTime, isDateKey, memoryDateKey, memoryShortDateRange, refreshBoxTimeSpan, withMemoryDate } from "@/lib/memory-date-edit";
+import { getSystemTimeZone, normalizeTimeZone } from "@/lib/character-time";
+import { deleteWithBackup, lastDeleteRecord, restoreDeleted, type DeleteRecord } from "@/lib/memory-delete-backup";
 import { integrateBox } from "@/lib/memory-box-runner";
 import { MEMORY_BUSY_MESSAGE, unboxBoxes } from "@/lib/memory-unbox-runner";
 import { ASSOCIATION_STYLES, loadAssociationStyle, loadManualAssociationStyle, loadTemperament, saveAssociationStyle, saveManualRumination, type AssociationStyle } from "@/lib/memory-links";
@@ -117,6 +124,9 @@ type MemoryEditorState = {
     /** 便利貼天數，0＝不貼 */
     pinDays: number;
     tagsText: string;
+    /** 編輯既有長期記憶時：這條記的是哪一天（YYYY-MM-DD）；沒改就不寫 */
+    dateKey?: string;
+    originalDateKey?: string;
 };
 
 const MEMORY_TAG_LIMIT = 5;
@@ -167,22 +177,8 @@ function memorySourceLabel(entry: MemoryEntry): string {
     return MEMORY_SOURCE_LABELS[entry.sourceApp] ?? String(entry.sourceApp ?? "");
 }
 
-function formatShortDate(iso: string): string {
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return "";
-    return `${date.getMonth() + 1}/${date.getDate()}`;
-}
-
-function memoryDateRange(entry: MemoryEntry): string {
-    const span = entry.metadata?.timeSpan;
-    if (typeof span === "string" && span.trim()) {
-        const [from, to] = span.split("~").map(part => part.trim());
-        const start = formatShortDate(from);
-        const end = to ? formatShortDate(to) : start;
-        if (start) return start === end || !end ? start : `${start}–${end}`;
-    }
-    return formatShortDate(entry.createdAt);
-}
+// 只寫日期的（改過日期、搬家來的）照那一天顯示，不被當成 UTC 半夜而跑到前一天
+const memoryDateRange = memoryShortDateRange;
 
 const memorySettingsIconStyle = (color: string): CSSProperties => ({
     "--icon-color": color,
@@ -310,12 +306,24 @@ export function MemoryBankPage({
     const [editingPrompt, setEditingPrompt] = useState<string | null>(null);
     const [editingCorePrompt, setEditingCorePrompt] = useState<string | null>(null);
     const [confirmDeleteEntryId, setConfirmDeleteEntryId] = useState<string | null>(null);
+    const [selectMode, setSelectMode] = useState(false);
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+    const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
+    const [lastDelete, setLastDelete] = useState<DeleteRecord | null>(null);
+    /** 這次開著時收起的那筆復原提示（換角色或重新整理後再出現） */
+    const [hiddenDeleteId, setHiddenDeleteId] = useState<string | null>(null);
+    const [restoringDelete, setRestoringDelete] = useState(false);
+    /** 對話校準：正在校準的那條，與上一次校準（可以復原） */
+    const [calibrating, setCalibrating] = useState<MemoryEntry | null>(null);
+    const [lastCalibration, setLastCalibration] = useState<{ before: MemoryEntry; after: MemoryEntry } | null>(null);
     const [confirmClearAll, setConfirmClearAll] = useState(false);
     const [pickedCharId, setPickedCharId] = useState<string | null>(null);
     const [entryMenuId, setEntryMenuId] = useState<string | null>(null);
     const [memoryEditor, setMemoryEditor] = useState<MemoryEditorState | null>(null);
     const [savingMemory, setSavingMemory] = useState(false);
     const [summarizeRangeOpen, setSummarizeRangeOpen] = useState(false);
+    /** 從聊天挑起訖：打開時讀一次整理會讀到的事件 */
+    const [pickEntries, setPickEntries] = useState<NativeTimelineEntry[] | null>(null);
     const [summaryStatus, setSummaryStatus] = useState<SummaryStatus | null>(null);
     const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
     const [activeTimelineTags, setActiveTimelineTags] = useState<Set<string>>(new Set());
@@ -431,6 +439,7 @@ export function MemoryBankPage({
             ]);
             setCoreEntries(core);
             setLongTermEntries(lt);
+            setLastDelete(lastDeleteRecord(charId) ?? null);
             setDigestRun(lastDigestRun(charId));
             setDigestReports(loadDigestReports(charId));
             setAssociationStyle(loadAssociationStyle(charId));
@@ -482,6 +491,18 @@ export function MemoryBankPage({
         return () => { cancelled = true; };
     }, [view, selectedCharId, refreshSummaryStatus]);
 
+    // 換角色時，上一次校準的復原不帶過去
+    useEffect(() => {
+        setLastCalibration(null);
+        setCalibrating(null);
+    }, [selectedCharId]);
+
+    // 換分頁或換角色時離開多選
+    useEffect(() => {
+        setSelectMode(false);
+        setSelectedIds(new Set());
+    }, [activeTab, selectedCharId, view]);
+
     // Reset editing prompt when leaving settings
     useEffect(() => {
         if (view !== "settings") {
@@ -500,6 +521,86 @@ export function MemoryBankPage({
         setLongTermEntries(prev => prev.filter(e => e.id !== id));
         setEntryMenuId(null);
         loadCharacterList();
+    };
+
+    // 多選刪除：先備份選到的記憶，再走單條刪除同一條路逐條刪；可從列表上方或設定復原
+    const toggleSelected = (id: string) => setSelectedIds(prev => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+    });
+
+    const exitSelectMode = () => {
+        setSelectMode(false);
+        setSelectedIds(new Set());
+    };
+
+    const handleBatchDelete = async () => {
+        setConfirmBatchDelete(false);
+        if (!selectedCharId || selectedIds.size === 0) return;
+        const targets = [...longTermEntries, ...coreEntries].filter(entry => selectedIds.has(entry.id));
+        try {
+            await deleteWithBackup(selectedCharId, targets, { remove: deleteMemoryEntry, save: saveMemoryEntry });
+            const removed = new Set(targets.map(entry => entry.id));
+            setCoreEntries(prev => prev.filter(entry => !removed.has(entry.id)));
+            setLongTermEntries(prev => prev.filter(entry => !removed.has(entry.id)));
+            setEntryMenuId(null);
+            exitSelectMode();
+            setLastDelete(lastDeleteRecord(selectedCharId) ?? null);
+            setHiddenDeleteId(null);
+            loadCharacterList();
+            showNotice(`已刪除 ${targets.length} 條，可以復原`);
+        } catch (error) {
+            console.error("[MemoryBank] Batch delete failed:", error);
+            showNotice("備份沒寫進去，沒有刪除");
+        }
+    };
+
+    const handleRestoreDeleted = async () => {
+        if (!selectedCharId || restoringDelete) return;
+        setRestoringDelete(true);
+        try {
+            const result = await restoreDeleted(selectedCharId, { remove: deleteMemoryEntry, save: saveMemoryEntry });
+            setLastDelete(lastDeleteRecord(selectedCharId) ?? null);
+            showNotice(result.restored ? `已復原 ${result.restored} 條` : "沒有可以復原的刪除");
+            if (result.restored) {
+                void loadDetailData(selectedCharId);
+                loadCharacterList();
+            }
+        } catch (error) {
+            console.error("[MemoryBank] Restore deleted failed:", error);
+            showNotice("沒有成功，請再試一次");
+        } finally {
+            setRestoringDelete(false);
+        }
+    };
+
+    const handleCalibrated = (before: MemoryEntry, after: MemoryEntry) => {
+        setCalibrating(null);
+        setLongTermEntries(prev => prev.map(item => item.id === after.id ? after : item));
+        setLastCalibration({ before, after });
+        setExpandedId(after.id);
+        showNotice("已校準，可以復原");
+    };
+
+    /** 復原上一次校準：這條之後沒再改過，才把校準前那份存回去 */
+    const handleUndoCalibration = async () => {
+        if (!lastCalibration) return;
+        const current = longTermEntries.find(item => item.id === lastCalibration.after.id);
+        if (!current || current.updatedAt !== lastCalibration.after.updatedAt) {
+            setLastCalibration(null);
+            showNotice("這條之後又改過或刪了，沒有復原");
+            return;
+        }
+        try {
+            if (!(await saveMemoryEntry(lastCalibration.before))) throw new Error("記憶資料庫打不開");
+            const before = lastCalibration.before;
+            setLongTermEntries(prev => prev.map(item => item.id === before.id ? before : item));
+            setLastCalibration(null);
+            showNotice("已復原校準");
+        } catch (error) {
+            showNotice("沒有成功：" + String(error));
+        }
     };
 
     const handleClearEntries = async (type: "core" | "long_term") => {
@@ -549,6 +650,40 @@ export function MemoryBankPage({
             }
         } catch (err) {
             console.error("[MemoryBank] Manual summarize failed:", err);
+            showNotice("整理失敗：" + String(err));
+        } finally {
+            setSummarizing(false);
+        }
+    };
+
+    const openPickSheet = () => {
+        if (!selectedCharId) return;
+        setSummarizeRangeOpen(false);
+        try {
+            // 與總結管線同一口徑：被關掉的記憶來源不列
+            setPickEntries(filterTimelineByAllowedSources(loadNativeTimeline(selectedCharId), loadMemoryConfig().shortTermAllowedSources));
+        } catch {
+            showNotice("讀不到聊天紀錄");
+        }
+    };
+
+    /** 從聊天挑的起訖：照原本的範圍整理（中間沒留缺口時才推進進度） */
+    const handlePickedSummarize = async (range: PickedRange) => {
+        if (!selectedCharId || summarizing) return;
+        const count = countInPickedRange(pickEntries ?? [], range);
+        if (count < MIN_SUMMARY_EVENTS) {
+            showNotice(`這段只有 ${count} 則，滿 ${MIN_SUMMARY_EVENTS} 則才能整理`);
+            return;
+        }
+        setPickEntries(null);
+        setSummarizing(true);
+        try {
+            const result = await runSummarizationPipeline(selectedCharId, selectedChar?.name ?? "", { sinceTimestamp: range.since, untilTimestamp: range.until });
+            showNotice(result.success ? "整理好了" : result.error || "整理失敗");
+            loadDetailData(selectedCharId);
+            if (result.success) loadCharacterList();
+        } catch (err) {
+            console.error("[MemoryBank] Picked summarize failed:", err);
             showNotice("整理失敗：" + String(err));
         } finally {
             setSummarizing(false);
@@ -726,6 +861,9 @@ export function MemoryBankPage({
         }
     };
 
+    /** 記憶的日期照角色那邊的時區算（與想起時的日期標籤同一口徑） */
+    const memoryTimeZone = () => normalizeTimeZone(selectedChar?.timeZone) ?? getSystemTimeZone();
+
     const openCreateMemoryEditor = (type: MemoryEntry["type"]) => {
         setEntryMenuId(null);
         setMemoryEditor({ type, content: "", importanceLevel: 4, category: "", room: "", pinDays: 0, tagsText: "" });
@@ -733,7 +871,10 @@ export function MemoryBankPage({
 
     const openEditMemoryEditor = (entry: MemoryEntry) => {
         setEntryMenuId(null);
+        // 長期記憶（事件盒除外，盒的日期跟著盒裡的記憶走）可以改日期
+        const dateKey = entry.type === "long_term" && !isBox(entry) ? memoryDateKey(entry, memoryTimeZone()) : "";
         setMemoryEditor({
+            ...(dateKey ? { dateKey, originalDateKey: dateKey } : {}),
             type: entry.type,
             entry,
             content: entry.content,
@@ -795,7 +936,7 @@ export function MemoryBankPage({
                     delete sourceMeta.pinDone;
                 }
             }
-            const entry: MemoryEntry = source
+            let entry: MemoryEntry = source
                 ? {
                     ...source,
                     ...extra,
@@ -826,11 +967,28 @@ export function MemoryBankPage({
                     },
                 };
 
+            // 改了日期：寫進記下的時間，想起時的日期標籤與事件盒的起訖都讀它
+            const dateKey = memoryEditor.dateKey ?? "";
+            const dateChanged = Boolean(isLong && source && dateKey && dateKey !== memoryEditor.originalDateKey && isDateKey(dateKey));
+            if (dateChanged) entry = withMemoryDate(entry, dateKey, memoryTimeZone(), now);
             await saveMemoryEntry(entry);
+            // 在事件盒裡的：照盒裡現在的成員重算盒的起訖
+            let boxUpdate: MemoryEntry | null = null;
+            const boxId = String(entry.metadata?.boxId ?? "");
+            const box = dateChanged && boxId ? longTermEntries.find(item => item.id === boxId) : undefined;
+            if (box) {
+                const members = boxMemberIds(box)
+                    .map(id => id === entry.id ? entry : longTermEntries.find(item => item.id === id))
+                    .filter((item): item is MemoryEntry => Boolean(item));
+                boxUpdate = refreshBoxTimeSpan(box, members);
+                if (boxUpdate) await saveMemoryEntry(boxUpdate);
+            }
+            const saved = entry;
             if (type === "core") {
-                setCoreEntries(prev => source ? prev.map(item => item.id === entry.id ? entry : item) : [...prev, entry]);
+                setCoreEntries(prev => source ? prev.map(item => item.id === saved.id ? saved : item) : [...prev, saved]);
             } else {
-                setLongTermEntries(prev => source ? prev.map(item => item.id === entry.id ? entry : item) : [...prev, entry]);
+                setLongTermEntries(prev => (source ? prev.map(item => item.id === saved.id ? saved : item) : [...prev, saved])
+                    .map(item => boxUpdate && item.id === boxUpdate.id ? boxUpdate : item));
             }
             setMemoryEditor(null);
             setExpandedId(entry.id);
@@ -915,7 +1073,33 @@ export function MemoryBankPage({
                         ))}
                     </div>
                 )}
-                {entries.length > 0 && (
+                {type === "long_term" && lastCalibration && !selectMode && (
+                    <div className="mem-undo-bar" role="status">
+                        <span className="mem-undo-text">剛校準了一條</span>
+                        <button type="button" className="mem-select-btn" onClick={() => void handleUndoCalibration()}>
+                            <RotateCcw size={14} strokeWidth={1.8} />
+                            <span>復原校準</span>
+                        </button>
+                        <button type="button" className="mem-undo-close" aria-label="收起" onClick={() => setLastCalibration(null)}>
+                            <X size={16} />
+                        </button>
+                    </div>
+                )}
+                {lastDelete && hiddenDeleteId !== lastDelete.id && !selectMode && (
+                    <div className="mem-undo-bar" role="status">
+                        <span className="mem-undo-text">
+                            {`${new Date(lastDelete.at).getMonth() + 1}/${new Date(lastDelete.at).getDate()} 刪了 ${lastDelete.entries.length} 條`}
+                        </span>
+                        <button type="button" className="mem-select-btn" disabled={restoringDelete} onClick={() => void handleRestoreDeleted()}>
+                            <RotateCcw size={14} strokeWidth={1.8} />
+                            <span>{restoringDelete ? "復原中…" : "復原刪除"}</span>
+                        </button>
+                        <button type="button" className="mem-undo-close" aria-label="收起" onClick={() => setHiddenDeleteId(lastDelete.id)}>
+                            <X size={16} />
+                        </button>
+                    </div>
+                )}
+                {entries.length > 0 && !selectMode && (
                     <div className="mem-entry-toolbar">
                         <button
                             className="mem-entry-add-btn"
@@ -930,6 +1114,36 @@ export function MemoryBankPage({
                         >
                             <Trash2 size={15} strokeWidth={1.8} />
                             <span>清除{label}</span>
+                        </button>
+                        <button
+                            className="mem-select-btn"
+                            onClick={() => { setEntryMenuId(null); setSelectMode(true); }}
+                        >
+                            <CheckSquare size={15} strokeWidth={1.8} />
+                            <span>多選</span>
+                        </button>
+                    </div>
+                )}
+                {selectMode && (
+                    <div className="mem-entry-toolbar mem-select-bar">
+                        <span className="mem-undo-text">已選 {selectedIds.size} 條</span>
+                        <button
+                            className="mem-select-btn"
+                            onClick={() => setSelectedIds(prev => {
+                                const shown = visibleEntries.slice(0, entryRenderLimit).map(entry => entry.id);
+                                return shown.every(id => prev.has(id)) ? new Set() : new Set([...prev, ...shown]);
+                            })}
+                        >
+                            全選
+                        </button>
+                        <button className="mem-select-btn" onClick={exitSelectMode}>取消</button>
+                        <button
+                            className="mem-select-btn is-danger"
+                            disabled={selectedIds.size === 0}
+                            onClick={() => setConfirmBatchDelete(true)}
+                        >
+                            <Trash2 size={15} strokeWidth={1.8} />
+                            <span>刪除</span>
                         </button>
                     </div>
                 )}
@@ -953,8 +1167,13 @@ export function MemoryBankPage({
                     {visibleEntries.slice(0, entryRenderLimit).map(entry => (
                         <div
                             key={entry.id}
-                            className={`g-card memory-report-card${entryMenuId === entry.id ? " is-menu-open" : ""}`}
+                            className={`g-card memory-report-card${entryMenuId === entry.id ? " is-menu-open" : ""}${selectMode && selectedIds.has(entry.id) ? " is-selected" : ""}`}
+                            aria-pressed={selectMode ? selectedIds.has(entry.id) : undefined}
                             onClick={() => {
+                                if (selectMode) {
+                                    toggleSelected(entry.id);
+                                    return;
+                                }
                                 if (entryMenuId) {
                                     setEntryMenuId(null);
                                     return;
@@ -963,8 +1182,13 @@ export function MemoryBankPage({
                             }}
                         >
                             <div className="mem-report-head">
+                                {selectMode ? (
+                                    <span className="mem-select-mark" aria-hidden>
+                                        {selectedIds.has(entry.id) ? <CheckSquare size={18} strokeWidth={1.8} /> : <Square size={18} strokeWidth={1.8} />}
+                                    </span>
+                                ) : null}
                                 <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>[ DATE: {relativeTime(entry.createdAt)} ]</span>
-                                <div className="mem-report-actions">
+                                <div className="mem-report-actions" style={selectMode ? { pointerEvents: "none", opacity: 0.4 } : undefined}>
                                     {entry.type === "core" && activeCoreIds?.has(entry.id) && (
                                         <span className="mem-origin-badge is-manual">使用中</span>
                                     )}
@@ -1012,6 +1236,12 @@ export function MemoryBankPage({
                                                     <Edit3 size={13} />
                                                     <span>編輯</span>
                                                 </button>
+                                                {entry.type === "long_term" && !isBox(entry) && (
+                                                    <button onClick={() => { setEntryMenuId(null); setCalibrating(entry); }}>
+                                                        <MessageSquareText size={13} />
+                                                        <span>校準</span>
+                                                    </button>
+                                                )}
                                                 <button
                                                     className="is-danger"
                                                     onClick={() => {
@@ -1074,10 +1304,10 @@ export function MemoryBankPage({
                                     {boxMemberIds(entry)
                                         .map(id => longTermEntries.find(item => item.id === id))
                                         .filter((item): item is MemoryEntry => Boolean(item))
-                                        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+                                        .sort(compareByMemoryTime)
                                         .map(member => (
                                             <div key={member.id} className="mem-box-member ts-12">
-                                                <span className="ts-11 text-secondary">{member.createdAt.slice(5, 10).replace("-", "/")}</span>
+                                                <span className="ts-11 text-secondary">{memoryShortDateRange(member)}</span>
                                                 <span>{member.content}</span>
                                             </div>
                                         ))}
@@ -1261,6 +1491,18 @@ export function MemoryBankPage({
                     </div>
                 ) : null}
 
+                {calibrating && (
+                    <CalibrateSheet
+                        entry={calibrating}
+                        characterName={selectedChar?.name ?? ""}
+                        dateLabel={memoryDateLabel(calibrating, Date.now(), memoryTimeZone())}
+                        buildEmbedding={content => maybeBuildManualMemoryEmbedding("long_term", content)}
+                        onClose={() => setCalibrating(null)}
+                        onSaved={handleCalibrated}
+                        onNotice={showNotice}
+                    />
+                )}
+
                 {/* Manual memory editor */}
                 {memoryEditor && (() => {
                     const isCore = memoryEditor.type === "core";
@@ -1301,6 +1543,20 @@ export function MemoryBankPage({
                                     />
                                     {!isCore && (
                                         <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "8px 0" }}>
+                                            {memoryEditor.dateKey !== undefined && (
+                                                <label className="ts-12" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                    <span style={{ width: 56 }}>日期</span>
+                                                    <input
+                                                        type="date"
+                                                        className="ui-input mem-date-input"
+                                                        style={{ flex: 1, minWidth: 0 }}
+                                                        value={memoryEditor.dateKey}
+                                                        max="9999-12-31"
+                                                        disabled={savingMemory}
+                                                        onChange={event => setMemoryEditor(prev => prev ? { ...prev, dateKey: event.target.value } : prev)}
+                                                    />
+                                                </label>
+                                            )}
                                             <label className="ts-12" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                                 <span style={{ width: 56 }}>重要度</span>
                                                 <select
@@ -1388,8 +1644,29 @@ export function MemoryBankPage({
                         status={summaryStatus}
                         onClose={() => setSummarizeRangeOpen(false)}
                         onPick={range => void handleManualSummarize(range)}
+                        onPickMessages={openPickSheet}
                     />
                 ) : null}
+                {pickEntries ? (
+                    <SummarizePickSheet
+                        entries={pickEntries}
+                        busy={summarizing}
+                        onClose={() => setPickEntries(null)}
+                        onRun={range => void handlePickedSummarize(range)}
+                    />
+                ) : null}
+
+                {confirmBatchDelete && (
+                    <ConfirmDialog
+                        title={`刪除 ${selectedIds.size} 條記憶？`}
+                        message="刪之前會先備份，之後可以在記憶列表上方或設定裡「復原刪除」。"
+                        icon={AlertCircle}
+                        variant="danger"
+                        confirmLabel="刪除"
+                        onConfirm={() => void handleBatchDelete()}
+                        onCancel={() => setConfirmBatchDelete(false)}
+                    />
+                )}
 
                 {/* Confirm delete single entry */}
                 {confirmDeleteEntryId && (
@@ -1534,6 +1811,18 @@ export function MemoryBankPage({
                                 onChanged={() => void loadDetailData(selectedCharId)}
                             />
                             <UnboxRow
+                                characterId={selectedCharId}
+                                onNotice={showNotice}
+                                onChanged={() => void loadDetailData(selectedCharId)}
+                                refreshKey={longTermEntries}
+                            />
+                            <DeleteRestoreRow
+                                characterId={selectedCharId}
+                                onNotice={showNotice}
+                                onChanged={() => void loadDetailData(selectedCharId)}
+                                refreshKey={longTermEntries}
+                            />
+                            <TextMergeRow
                                 characterId={selectedCharId}
                                 onNotice={showNotice}
                                 onChanged={() => void loadDetailData(selectedCharId)}
@@ -1734,6 +2023,15 @@ export function MemoryBankPage({
                                 status={summaryStatus}
                                 onClose={() => setSummarizeRangeOpen(false)}
                                 onPick={range => void handleManualSummarize(range)}
+                                onPickMessages={openPickSheet}
+                            />
+                        ) : null}
+                        {pickEntries ? (
+                            <SummarizePickSheet
+                                entries={pickEntries}
+                                busy={summarizing}
+                                onClose={() => setPickEntries(null)}
+                                onRun={range => void handlePickedSummarize(range)}
                             />
                         ) : null}
                     </>

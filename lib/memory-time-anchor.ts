@@ -1,0 +1,109 @@
+// lib/memory-time-anchor.ts
+// 整理記憶時把「昨天、前天、上週、剛才」這類相對說法換成實際日期，時間線才不會亂。
+// 1. 給模型的日期對照與換算說明（照角色那邊的時區算每則事件是哪一天）
+// 2. 整批都在同一天時，模型還是留下「昨天」之類的說法，就在後面補（M/D）；跨天的批次猜不準就不補
+// 純函式，不呼叫模型、不寫資料。
+
+import { getZonedWeekday } from "./character-time";
+
+/** 這個時間在指定時區是哪一天（YYYY-MM-DD）；時間壞掉回空字串 */
+export function zonedDateKey(iso: string, timeZone: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    try {
+        const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+            timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+        }).formatToParts(date).map(part => [part.type, part.value]));
+        return `${parts.year}-${parts.month}-${parts.day}`;
+    } catch {
+        return "";
+    }
+}
+
+/** YYYY-MM-DD 往前或往後幾天，回傳 M/D */
+export function shiftDateKey(key: string, days: number): string {
+    const match = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return "";
+    const shifted = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days));
+    return `${shifted.getUTCMonth() + 1}/${shifted.getUTCDate()}`;
+}
+
+/** 這批事件分布在哪幾天（照時間先後、不重複） */
+export function summaryDateKeys(entries: Array<{ timestamp: string }>, timeZone: string): string[] {
+    const keys: string[] = [];
+    for (const entry of entries) {
+        const key = zonedDateKey(entry.timestamp, timeZone);
+        if (key && !keys.includes(key)) keys.push(key);
+    }
+    return keys.sort();
+}
+
+/** 日期對照最多列幾天（太多天就只寫起訖） */
+const GUIDE_MAX_DAYS = 14;
+
+/**
+ * 給模型的時間換算說明：這批事件是哪幾天、星期幾，相對說法要照那則事件的日期換成實際日期。
+ * 事件沒帶時間（關掉時間感知）時不用給，回傳空字串。
+ */
+export function buildSummaryTimeGuide(entries: Array<{ timestamp: string }>, timeZone: string): string {
+    const keys = summaryDateKeys(entries, timeZone);
+    if (keys.length === 0) return "";
+    const label = (key: string) => {
+        const weekday = getZonedWeekday(new Date(`${key}T12:00:00Z`), "UTC");
+        return `${shiftDateKey(key, 0)}（${weekday}）`;
+    };
+    const days = keys.length <= GUIDE_MAX_DAYS
+        ? keys.map(label).join("、")
+        : `${label(keys[0])} 到 ${label(keys[keys.length - 1])}，共 ${keys.length} 天`;
+    return [
+        "",
+        "",
+        "【時間換算】",
+        `每則事件前面的時間是我這邊的時間（${timeZone}）。這批事件的日子：${days}。`,
+        "事件裡的「今天、昨天、前天、明天、剛才、今天早上、昨晚、上週、上個月」這類說法，要照說這句話那則事件的日期換成實際日期寫進記憶。"
+        + "例如 12/21 那則說「昨天去看電影」，就寫「12/20 去看電影」；「上週」這種說不準哪一天的，寫成大約的日期（例如「12/14 那週」）。不要照抄相對說法。",
+    ].join("\n");
+}
+
+/** 補日期的相對說法與差幾天；「大前天」「後天」這類容易誤判或另有意思的不補 */
+const RELATIVE_DAY_WORDS: Array<{ pattern: RegExp; offset: number }> = [
+    { pattern: /(?<!大)前天/g, offset: -2 },
+    { pattern: /昨天|昨晚|昨日/g, offset: -1 },
+    { pattern: /今天|今早|今晚/g, offset: 0 },
+    { pattern: /明天|明早|明晚/g, offset: 1 },
+];
+
+/** 相對說法後面緊接著已經寫了日期（例如「昨天（12/20）」「昨天 12/20」「昨天12月20日」） */
+const DATE_RIGHT_AFTER = /^\s*[（(]?\s*(\d{1,2}\/\d{1,2}|\d{1,2}月\d{1,2}[日號])/;
+
+/**
+ * 整批事件都在同一天時，模型留下的相對說法後面補上（M/D）。
+ * - 只有一天才補：跨天的批次不知道是哪一則說的，補了可能補錯
+ * - 同一個日期只補第一次出現的地方；內容裡已經寫了那個日期就不補
+ * - 後面已經緊接著日期的不補
+ */
+export function annotateRelativeDays(content: string, dayKeys: string[]): string {
+    if (dayKeys.length !== 1 || !content) return content;
+    const base = dayKeys[0];
+    const targets: Array<{ index: number; length: number; label: string }> = [];
+    const usedLabels = new Set<string>();
+    const matches: Array<{ index: number; length: number; offset: number }> = [];
+    for (const { pattern, offset } of RELATIVE_DAY_WORDS) {
+        for (const match of content.matchAll(pattern)) matches.push({ index: match.index ?? 0, length: match[0].length, offset });
+    }
+    matches.sort((a, b) => a.index - b.index);
+    for (const match of matches) {
+        const label = shiftDateKey(base, match.offset);
+        if (!label || usedLabels.has(label)) continue;
+        usedLabels.add(label);
+        if (new RegExp(`(^|[^\\d])${label.replace("/", "\\/")}(?!\\d)`).test(content)) continue;
+        if (DATE_RIGHT_AFTER.test(content.slice(match.index + match.length))) continue;
+        targets.push({ index: match.index, length: match.length, label });
+    }
+    let result = content;
+    for (const target of targets.sort((a, b) => b.index - a.index)) {
+        const end = target.index + target.length;
+        result = `${result.slice(0, end)}（${target.label}）${result.slice(end)}`;
+    }
+    return result;
+}
