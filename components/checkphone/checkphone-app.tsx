@@ -88,6 +88,7 @@ import {
   loadCheckPhoneProjectionEntries,
   removeCheckPhoneProjectionEntry,
   clearCheckPhoneProjectionEntries,
+  setCheckPhoneViewingApp,
   type CheckPhoneProjectionEntry,
 } from "@/lib/checkphone-storage";
 import { ContentDialog } from "@/components/ui/modal";
@@ -443,6 +444,13 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
     CHECKPHONE_EMBEDDED_APP_IDS.includes(selectedAppId as (typeof CHECKPHONE_EMBEDDED_APP_IDS)[number]);
 
   const closeSelectedApp = () => setSelectedAppId(null);
+
+  // 偷看記錄只在真的打開某個 App 頁面時寫（批次生成、還沒點開的不算）。
+  useEffect(() => {
+    const viewingId = isEmbeddedAppOpen ? activeCharId : null;
+    void setCheckPhoneViewingApp(viewingId, viewingId ? selectedAppId : null);
+    return () => { void setCheckPhoneViewingApp(null, null); };
+  }, [activeCharId, selectedAppId, isEmbeddedAppOpen]);
 
   function updateUnreadApps(characterId: string, update: (current: CheckPhoneAppId[]) => CheckPhoneAppId[]) {
     setUnreadAppIdsByCharacter((previous) => {
