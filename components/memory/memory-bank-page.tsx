@@ -1187,7 +1187,7 @@ export function MemoryBankPage({
                                         {selectedIds.has(entry.id) ? <CheckSquare size={18} strokeWidth={1.8} /> : <Square size={18} strokeWidth={1.8} />}
                                     </span>
                                 ) : null}
-                                <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>[ {relativeTime(entry.createdAt)} ]</span>
+                                <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>[ DATE: {relativeTime(entry.createdAt)} ]</span>
                                 <div className="mem-report-actions" style={selectMode ? { pointerEvents: "none", opacity: 0.4 } : undefined}>
                                     {entry.type === "core" && activeCoreIds?.has(entry.id) && (
                                         <span className="mem-origin-badge is-manual">使用中</span>
@@ -2380,7 +2380,7 @@ export function MemoryBankPage({
 
                     <div className="mem-picker-footer">
                         <span>OBSERVER · 記憶觀察員</span>
-                        <span>{characters.length} 位角色 · {characters.reduce((s, c) => s + c.shortTermCount + c.coreCount + c.longTermCount, 0)} 則記憶</span>
+                        <span>{characters.length} PROFILES · {characters.reduce((s, c) => s + c.shortTermCount + c.coreCount + c.longTermCount, 0)} RECORDS</span>
                         <span>{new Date().toLocaleDateString("zh-TW", { year: "numeric", month: "2-digit", day: "2-digit" })}</span>
                     </div>
                 </div>
