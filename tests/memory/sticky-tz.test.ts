@@ -49,7 +49,7 @@ test("現在進行中的日程：角色設了時區就照他那邊的鐘點", ()
     const end = there.getHours() === 23 ? "23:59" : hh(there.getHours() + 1);
     saveCalendarWeekPlan({
         id: "p1", ownerType: "character", ownerId: "tz-char", weekStart: getWeekStartIso(there), updatedAt: "",
-        items: [{ id: "i1", date: formatIsoDate(there), weekday: "", startTime: start, endTime: end, location: "", title: "在那邊上課", colorKey: undefined as never, source: "manual" }],
+        items: [{ id: "i1", date: formatIsoDate(there), weekday: "", startTime: start, endTime: end, location: "", title: "在那邊上課", colorKey: undefined as never, source: "manual", createdAt: "", updatedAt: "" }],
     });
     assert.ok(getCurrentCalendarScheduleForPrompt("character", "tz-char", now, tz).includes("在那邊上課"));
     // 不給時區時照裝置時間：裝置和 UTC+14 同一小時的機會極小，這裡只在確實不同時檢查

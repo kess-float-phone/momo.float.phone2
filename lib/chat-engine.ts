@@ -2192,6 +2192,10 @@ export async function buildChatPromptMessages(
         realWorldMessage = composeRealWorldMessage(lines, realWorldBlocks);
         insertRealWorldMessage(llmMessages, realWorldMessage, (content): LLMMessage => ({ role: "system", content }));
     }
+    // 便利貼放在現實世界之後、線下每輪提醒與此刻之前（每輪提醒要在最後）
+    if (pinsNearLatest && pinsEntry) {
+        llmMessages.push({ role: "system", content: `### 便利貼（這幾天要放在心上，自然帶到就好，不用每句都提）\n${pinsEntry.content}` });
+    }
     // 線下：貼在最新訊息旁的寫法提醒。人稱、稱呼、只寫發生過的每輪都帶（含本體與改過格式的人）；
     // 小說筆法規則在時（本體以外、出廠格式或按過「加進去」）再帶篇幅、對白、換詞與隨機切入點
     if (!session.isGroup && isOfflineMode) {
@@ -2205,9 +2209,6 @@ export async function buildChatPromptMessages(
                 novel,
             }),
         });
-    }
-    if (pinsNearLatest && pinsEntry) {
-        llmMessages.push({ role: "system", content: `### 便利貼（這幾天要放在心上，自然帶到就好，不用每句都提）\n${pinsEntry.content}` });
     }
     if (!session.isGroup && !isOfflineMode && resolvedAppId === "chat") {
         // 活人感：緊貼最新訊息的「此刻」與上一輪內心；只讀已載入的歷史與本機設定，不增加請求
