@@ -92,7 +92,7 @@ import { buildProviderRequest, nativeToolProtocolForConfig, toLlmRequestMessages
 import type { DebugPromptSnapshot } from "./debug-store";
 import { throwIfAborted } from "./abort-utils";
 import { buildCharacterTimeContext, buildGroupTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
-import { buildGroupNowBlock, loadGroupNowMembers } from "./group-now";
+import { buildGroupNowBlock, buildMemberDriveLine, loadGroupNowMembers } from "./group-now";
 import { loadRealWorldSettings } from "./real-world/types";
 import { buildAiSelfGroupBlock, buildRealWorldGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
 import { buildRelationshipGroupBlock } from "./real-world/relationship";
@@ -402,7 +402,10 @@ async function buildGroupChatPromptMessages(
         const aiSelf = isAiSelfCharacter(charId);
         const memberTimeContext = buildCharacterTimeContext(aiSelf ? undefined : character.timeZone, now);
         memberTimeContexts[charId] = memberTimeContext;
-        const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", charId, getWeekStartIso(now));
+        // 目標與心情基調一行接在自己的行程後面（只在自己的成員區塊，別人看不到）
+        const driveLine = buildMemberDriveLine(charId, now.getTime());
+        const calendar = aiSelf ? "" : buildCalendarScheduleMarker("character", charId, getWeekStartIso(now));
+        const scheduleSummary = [calendar?.trim(), driveLine].filter(Boolean).join("\n\n");
         const currentSchedule = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", charId, now, character.timeZone);
         const charSlot = resolveBinding(bindings, charId, "group_chat");
         const worldBooks = promptProfile?.enableWorldBooks === false
