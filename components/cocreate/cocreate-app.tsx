@@ -458,6 +458,8 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   }, []);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  // 生成中她自己滑過：不再自動捲動
+  const userScrolledDuringGenRef = useRef(false);
   const stickToBottomRef = useRef<boolean>(true);
   const previousActiveChapterIdRef = useRef<string>("");
   const autoArchivingChaptersRef = useRef<Set<string>>(new Set());
@@ -501,7 +503,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
 
   useEffect(() => {
     if (!scrollRef.current || view !== "write") return;
-    if (!stickToBottomRef.current) return;
+    if (!stickToBottomRef.current || userScrolledDuringGenRef.current) return;
     scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [session.messages.length, isGenerating, isArchiving, view]);
 
@@ -512,8 +514,15 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
       stickToBottomRef.current = distanceFromBottom < 32;
     };
+    const markUserScroll = () => { userScrolledDuringGenRef.current = true; };
     el.addEventListener("scroll", handleScroll, { passive: true });
-    return () => el.removeEventListener("scroll", handleScroll);
+    el.addEventListener("wheel", markUserScroll, { passive: true });
+    el.addEventListener("touchmove", markUserScroll, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", handleScroll);
+      el.removeEventListener("wheel", markUserScroll);
+      el.removeEventListener("touchmove", markUserScroll);
+    };
   }, [view]);
 
   useEffect(() => {
@@ -1193,7 +1202,21 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     let lastStreamPaintAt = 0;
     let lastStreamPaintLength = 0;
     const autoScrollIfStuck = () => {
-      if (stickToBottomRef.current) scrollPanelToBottom(scrollRef.current);
+      if (stickToBottomRef.current && !userScrolledDuringGenRef.current) scrollPanelToBottom(scrollRef.current);
+    };
+    // 新的 AI 段落一出現：捲到它的開頭（對齊上方），之後串流不再往下追
+    const alignNewAssistant = (id: string) => {
+      stickToBottomRef.current = false;
+      if (userScrolledDuringGenRef.current) return;
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+        const panel = scrollRef.current;
+        if (!panel || userScrolledDuringGenRef.current) return;
+        const el = panel.querySelector<HTMLElement>(`[data-cc-msg="${id}"]`);
+        if (!el) return;
+        const target = panel.scrollTop + el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 16;
+        panel.scrollTop = Math.max(0, Math.round(target));
+        stickToBottomRef.current = false;
+      }));
     };
     const updateSessionState = (updater: (current: CoCreateSession) => CoCreateSession) => {
       setSession((current) => {
@@ -1306,6 +1329,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           const message = createCoCreateMessage("assistant", generationMode, normalized, partner.name, chapterId);
           lastAssistantMessageId = message.id;
           appendLiveMessage(message);
+          alignNewAssistant(message.id);
           await waitForLiveStep();
         },
         async onAssistantDelta(deltaContent) {
@@ -1317,6 +1341,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             activeAssistantMessageId = message.id;
             lastAssistantMessageId = message.id;
             appendLiveMessage(message);
+            alignNewAssistant(message.id);
           } else {
             const current = liveMessages.find((message) => message.id === activeAssistantMessageId)?.content || "";
             const nextContent = `${current}${deltaContent}`;
@@ -1499,6 +1524,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     setInput("");
     setError(null);
     setStatus(null);
+    userScrolledDuringGenRef.current = false;
     setIsGenerating(true);
 
     const editingId = editingUserMessageId;
@@ -1574,6 +1600,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     stickToBottomRef.current = true;
     setError(null);
     setStatus(null);
+    userScrolledDuringGenRef.current = false;
     setIsGenerating(true);
     try {
       const draft = persistSession({
@@ -1919,7 +1946,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             {visibleMessages.map((message) => {
               if (message.mode === "chapter") {
                 return (
-                  <article key={message.id} className="cocreate-chapter-card">
+                  <article key={message.id} data-cc-msg={message.id} className="cocreate-chapter-card">
                     <CoCreateMarkdown content={message.content} />
                   </article>
                 );
@@ -1948,7 +1975,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               if (message.kind === "reasoning") {
                 const isRunningReasoning = message.authorName?.includes("正在") && isGenerating;
                 return (
-                  <article key={message.id} className="cocreate-write-block">
+                  <article key={message.id} data-cc-msg={message.id} className="cocreate-write-block">
                     <div className="cocreate-block-meta">
                       <span>// AI</span>
                       <strong>{partner?.name || "AI"}</strong>
@@ -1982,7 +2009,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               if (isActionMessage) {
                 const isRunningTool = /^正在(呼叫|執行)/.test(message.content);
                 return (
-                  <article key={message.id} className="cocreate-tool-step" data-running={isRunningTool ? "1" : undefined}>
+                  <article key={message.id} data-cc-msg={message.id} className="cocreate-tool-step" data-running={isRunningTool ? "1" : undefined}>
                     <div className="cocreate-tool-step-head">
                       <strong>// AI {partner?.name || "AI"}</strong>
                       {isRunningTool ? <Loader2 size={14} /> : <Check size={14} />}
@@ -2003,7 +2030,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               }
               if (isWrite) {
                 return (
-                  <article key={message.id} className={isUser ? "cocreate-write-block cocreate-write-user" : "cocreate-write-block"}>
+                  <article key={message.id} data-cc-msg={message.id} className={isUser ? "cocreate-write-block cocreate-write-user" : "cocreate-write-block"}>
                     <div className="cocreate-block-meta">
                       <span>{isUser ? "// USER" : "// AI"}</span>
                       <strong>{message.authorName || (isUser ? userName : partner?.name || "AI")}</strong>
@@ -2096,6 +2123,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               return (
                 <article
                   key={message.id}
+                  data-cc-msg={message.id}
                   className={isUser ? "cocreate-message cocreate-message-user" : "cocreate-message"}
                 >
                   <div className="cocreate-block-meta">

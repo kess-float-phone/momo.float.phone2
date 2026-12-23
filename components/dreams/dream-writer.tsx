@@ -111,10 +111,29 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
     const ended = isDreamStoryEnded(story);
     const lastCut = story?.turns[story.turns.length - 1]?.cut;
 
+    // 生成完捲到新內容的開頭（段首對齊上方、留一點空間），不追到段尾；她自己滑過就不搶
+    const scrollAnchorRef = useRef<{ index: number; resumeFrom?: number } | null>(null);
+    const userScrolledRef = useRef(false);
+    const markUserScroll = () => { if (busy) userScrolledRef.current = true; };
+
     useEffect(() => {
         const el = scrollRef.current;
-        if (el) el.scrollTop = el.scrollHeight;
-    }, [turnCount, busy]);
+        if (!el) return;
+        if (busy) {
+            // 剛按下：讓「正在寫」的提示出現在眼前
+            if (!userScrolledRef.current) el.scrollTo({ top: el.scrollHeight, behavior: "auto" });
+            return;
+        }
+        const anchor = scrollAnchorRef.current;
+        scrollAnchorRef.current = null;
+        if (!anchor || userScrolledRef.current) return;
+        const turnEl = el.querySelector<HTMLElement>(`[data-turn="${anchor.index}"]`);
+        if (!turnEl) return;
+        const offset = turnEl.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+        // 接著寫：停在接上去的地方，往上留兩行讓她接得上前文
+        const target = anchor.resumeFrom !== undefined ? offset + Math.max(0, anchor.resumeFrom - 56) : offset - 16;
+        el.scrollTo({ top: Math.max(0, target), behavior: "auto" });
+    }, [turnCount, busy, story]);
 
     function changeStyle(next: OfflineStyle) {
         setStyle(next);
@@ -130,6 +149,14 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
         if (busy) return;
         setWaking(action.kind === "wake");
         const base = story && story.turns.length > 0 ? { ...story, style } : newDreamStory(characterId, seed, style, aware);
+        userScrolledRef.current = false;
+        if (action.kind === "resume" && base.turns.length > 0) {
+            const lastIndex = base.turns.length - 1;
+            const lastEl = scrollRef.current?.querySelector<HTMLElement>(`[data-turn="${lastIndex}"]`);
+            scrollAnchorRef.current = { index: lastIndex, resumeFrom: lastEl?.offsetHeight ?? 0 };
+        } else {
+            scrollAnchorRef.current = { index: base.turns.length };
+        }
         setBusy(true);
         setError(null);
         try {
@@ -158,7 +185,7 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
                 </div>
             </div>
 
-            <div className="dream-writer-scroll" ref={scrollRef}>
+            <div className="dream-writer-scroll" ref={scrollRef} onWheel={markUserScroll} onTouchMove={markUserScroll}>
                 {!started ? (
                     <div className="dream-writer-start">
                         <p className="dream-intro">和{characterName}一起做一場夢。夢裡什麼都可能發生，醒來後只留在夢境劇場。</p>
@@ -180,20 +207,20 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
                     <div className="dream-prose">
                         {story!.seed && <p className="dream-prose-seed">{story!.seed}</p>}
                         {story!.turns.map((t, i) => editIndex === i ? (
-                            <div key={i}>{t.role === "wake" && <div className="dream-wake-divider">醒來之後</div>}{renderEditor(i)}</div>
+                            <div key={i} data-turn={i}>{t.role === "wake" && <div className="dream-wake-divider">醒來之後</div>}{renderEditor(i)}</div>
                         ) : t.role === "user" ? (
-                            <div key={i} className="dream-turn" data-menu={menuIndex === i} {...turnPressProps(i)}>
+                            <div key={i} data-turn={i} className="dream-turn" data-menu={menuIndex === i} {...turnPressProps(i)}>
                                 <p className="dream-prose-user">{t.text}</p>
                                 {renderTurnMenu(i)}
                             </div>
                         ) : t.role === "wake" ? (
-                            <div key={i} className="dream-turn dream-prose-char dream-prose-wake" data-menu={menuIndex === i} {...turnPressProps(i)}>
+                            <div key={i} data-turn={i} className="dream-turn dream-prose-char dream-prose-wake" data-menu={menuIndex === i} {...turnPressProps(i)}>
                                 <div className="dream-wake-divider">醒來之後</div>
                                 {t.text.split(/\n+/).filter(p => p.trim()).map((p, j) => <p key={j}>{p}</p>)}
                                 {renderTurnMenu(i)}
                             </div>
                         ) : (
-                            <div key={i} className="dream-turn dream-prose-char" data-menu={menuIndex === i} {...turnPressProps(i)}>
+                            <div key={i} data-turn={i} className="dream-turn dream-prose-char" data-menu={menuIndex === i} {...turnPressProps(i)}>
                                 {t.text.split(/\n+/).filter(p => p.trim()).map((p, j) => <p key={j}>{p}</p>)}
                                 {renderTurnMenu(i)}
                             </div>
