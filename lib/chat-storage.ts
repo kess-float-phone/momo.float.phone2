@@ -498,7 +498,9 @@ function resolvePendingAvatarRecommendation(message: ChatMessage): void {
 
     const session = _sessionsCache.find(item => item.id === message.sessionId);
     if (!session || session.isGroup) return;
-    const legacyRecommendation = [..._messagesCache].reverse().find(item =>
+    // 只看這個會話（照快取先後、從後往前找），結果和把整份快取反轉再找相同
+    const sessionMessages = getSessionMessagesInCacheOrder(message.sessionId);
+    const legacyRecommendation = [...sessionMessages].reverse().find(item =>
         item.sessionId === message.sessionId
         && item.role === "user"
         && item.mediaType === "image"
@@ -507,7 +509,7 @@ function resolvePendingAvatarRecommendation(message: ChatMessage): void {
         && Boolean(item.mediaUrl),
     );
     const recommendation = legacyRecommendation
-        || findUserAvatarChangeIntent(_messagesCache, message.sessionId, session.contactId)?.image;
+        || findUserAvatarChangeIntent(sessionMessages as ChatMessage[], message.sessionId, session.contactId)?.image;
     if (!recommendation) return;
 
     const explicitAccepted = AVATAR_ACCEPT_RE.test(message.rawResponseText);
@@ -746,16 +748,90 @@ export function compareChatMessages(a: ChatMessage, b: ChatMessage): number {
     return a.id.localeCompare(b.id);
 }
 
-function getSortedSessionMessages(sessionId: string): ChatMessage[] {
-    return _loadAllMessages()
-        .filter(m => m.sessionId === sessionId)
-        .sort(compareChatMessages);
+// ── 按會話分組、排好序的訊息索引（快取） ──
+// 以前每次取某個會話的訊息、最後一則可見訊息，都要把全部會話的訊息掃一遍再排序；
+// 聊天清單排序、每列預覽、loadChatSessions 一輪就呼叫幾十上百次，聊越多越卡。
+// 現在訊息快取有變（換成新陣列、長度變了、或下面原地改動時呼叫 markMessagesChanged）才重新分組，
+// 每個會話第一次被讀到時才排序。內容、排序規則與以前逐次 filter + sort 的結果完全相同。
+let _messagesVersion = 0;
+function markMessagesChanged(): void {
+    _messagesVersion += 1;
 }
+type SessionMessageIndex = {
+    version: number;
+    source: ChatMessage[];
+    length: number;
+    /** 每個會話的訊息，保持訊息快取裡的原始先後（不排序） */
+    groups: Map<string, ChatMessage[]>;
+    /** 每個會話排好序的副本，第一次讀到才建立 */
+    sorted: Map<string, ChatMessage[]>;
+    lastVisible: Map<string, ChatMessage | null>;
+};
+let _sessionIndex: SessionMessageIndex | null = null;
+const EMPTY_SESSION_MESSAGES: readonly ChatMessage[] = Object.freeze([]);
+
+function getSessionMessageIndex(): SessionMessageIndex {
+    const source = _loadAllMessages();
+    const cached = _sessionIndex;
+    if (cached && cached.version === _messagesVersion && cached.source === source && cached.length === source.length) {
+        return cached;
+    }
+    const groups = new Map<string, ChatMessage[]>();
+    for (const msg of source) {
+        const list = groups.get(msg.sessionId);
+        if (list) list.push(msg);
+        else groups.set(msg.sessionId, [msg]);
+    }
+    _sessionIndex = { version: _messagesVersion, source, length: source.length, groups, sorted: new Map(), lastVisible: new Map() };
+    return _sessionIndex;
+}
+
+/** 訊息快取尾端剛 push 一則：索引還是最新時直接補進該會話，不用整份重新分組（結果與重新分組相同）。 */
+function noteMessageAppended(msg: ChatMessage): void {
+    const index = _sessionIndex;
+    const source = _loadAllMessages();
+    if (!index || index.version !== _messagesVersion || index.source !== source || index.length !== source.length - 1 || source[source.length - 1] !== msg) {
+        markMessagesChanged();
+        return;
+    }
+    const list = index.groups.get(msg.sessionId);
+    if (list) list.push(msg);
+    else index.groups.set(msg.sessionId, [msg]);
+    index.sorted.delete(msg.sessionId);
+    index.lastVisible.delete(msg.sessionId);
+    index.length = source.length;
+}
+
+/** 某會話排好序的訊息（快取裡的陣列，唯讀；要交出去給外面改的請先複製）。 */
+function getSortedSessionMessagesShared(sessionId: string): readonly ChatMessage[] {
+    const index = getSessionMessageIndex();
+    const cached = index.sorted.get(sessionId);
+    if (cached) return cached;
+    const list = index.groups.get(sessionId);
+    if (!list) return EMPTY_SESSION_MESSAGES;
+    const sorted = list.slice().sort(compareChatMessages);
+    index.sorted.set(sessionId, sorted);
+    return sorted;
+}
+
+/** 某會話的訊息，照訊息快取裡的原始先後（等同 _messagesCache.filter(同會話)；唯讀）。 */
+function getSessionMessagesInCacheOrder(sessionId: string): readonly ChatMessage[] {
+    return getSessionMessageIndex().groups.get(sessionId) ?? EMPTY_SESSION_MESSAGES;
+}
+
+function getSortedSessionMessages(sessionId: string): ChatMessage[] {
+    return getSortedSessionMessagesShared(sessionId).slice();
+}
+
+/** 測試用：丟掉索引快取、取出整份訊息快取，用來比對快取結果和逐次重算一模一樣。 */
+export const __chatSessionIndexTestHooks = {
+    dropIndex(): void { _sessionIndex = null; },
+    allMessages(): readonly ChatMessage[] { return _loadAllMessages(); },
+};
 
 function getNextMessageOrder(sessionId: string): number {
     let maxOrder = -1;
-    for (const msg of _messagesCache) {
-        if (msg.sessionId !== sessionId) continue;
+    for (const msg of getSessionMessagesInCacheOrder(sessionId)) {
         const order = getStableMessageOrder(msg);
         if (order !== null && order > maxOrder) maxOrder = order;
     }
@@ -763,7 +839,7 @@ function getNextMessageOrder(sessionId: string): number {
 }
 
 function reindexSessionMessageOrders(sessionId: string): void {
-    const ordered = getSortedSessionMessages(sessionId);
+    const ordered = getSortedSessionMessagesShared(sessionId);
     const changed = new Map<string, ChatMessage>();
 
     ordered.forEach((msg, index) => {
@@ -808,13 +884,19 @@ export function reindexSessionMessageOrdersByTime(sessionId: string): void {
 }
 
 export function getLastVisibleSessionMessage(sessionId: string): ChatMessage | null {
-    const messages = getSortedSessionMessages(sessionId);
+    const index = getSessionMessageIndex();
+    const cached = index.lastVisible.get(sessionId);
+    if (cached !== undefined) return cached;
+    const messages = getSortedSessionMessagesShared(sessionId);
+    let found: ChatMessage | null = null;
     for (let i = messages.length - 1; i >= 0; i -= 1) {
         const msg = messages[i];
         if (!isSessionPreviewCandidate(msg)) continue;
-        return msg;
+        found = msg;
+        break;
     }
-    return null;
+    index.lastVisible.set(sessionId, found);
+    return found;
 }
 
 // ── Storage Keys (settings & follow-up stay in localStorage) ──
@@ -1201,21 +1283,10 @@ function normalizeLegacyTextToolHistory(messages: ChatMessage[]): {
 // 一次掃過全部訊息、按會話分組（保留原陣列順序），再各自排序取最後一條可預覽訊息。
 // 結果與逐會話呼叫 getLastVisibleSessionMessage 完全相同，但不再是「會話數 × 訊息數」。
 function buildLastVisibleMessageMap(): Map<string, ChatMessage> {
-    const groups = new Map<string, ChatMessage[]>();
-    for (const msg of _loadAllMessages()) {
-        const list = groups.get(msg.sessionId);
-        if (list) list.push(msg);
-        else groups.set(msg.sessionId, [msg]);
-    }
     const result = new Map<string, ChatMessage>();
-    for (const [sessionId, list] of groups) {
-        list.sort(compareChatMessages);
-        for (let i = list.length - 1; i >= 0; i -= 1) {
-            if (isSessionPreviewCandidate(list[i])) {
-                result.set(sessionId, list[i]);
-                break;
-            }
-        }
+    for (const sessionId of getSessionMessageIndex().groups.keys()) {
+        const last = getLastVisibleSessionMessage(sessionId);
+        if (last) result.set(sessionId, last);
     }
     return result;
 }
@@ -1425,9 +1496,9 @@ export function reassignChatSessionMessages(fromSessionId: string, toSessionId: 
 
 // ── CRUD for Messages ─────────────────────────
 export function loadChatMessages(sessionId: string, limit?: number): ChatMessage[] {
-    const all = getSortedSessionMessages(sessionId);
+    const all = getSortedSessionMessagesShared(sessionId);
     if (limit && limit < all.length) return all.slice(-limit);
-    return all;
+    return all.slice();
 }
 
 function createMessageId(): string {
@@ -1476,6 +1547,7 @@ export function pushChatMessage(msg: Omit<ChatMessage, "id" | "createdAt" | "sta
     }
 
     _messagesCache.push(newMsg);
+    noteMessageAppended(newMsg);
     dbPutMessage(newMsg);
     resolvePendingAvatarRecommendation(newMsg);
 
@@ -1536,6 +1608,7 @@ export function upsertImportedChatMessage(msg: ChatMessage): { message: ChatMess
     };
 
     _messagesCache.push(newMsg);
+    noteMessageAppended(newMsg);
     dbPutMessage(newMsg);
 
     // 只有真正可能成為「最後一條可見訊息」時才做全量預覽重新整理：
@@ -1933,6 +2006,7 @@ export function editChatMessage(messageId: string, newContent: string) {
     const msgIdx = _messagesCache.findIndex(m => m.id === messageId);
     if (msgIdx !== -1) {
         _messagesCache[msgIdx] = { ..._messagesCache[msgIdx], content: newContent };
+        markMessagesChanged();
         dbPutMessage(_messagesCache[msgIdx]);
 
         const sessionId = _messagesCache[msgIdx].sessionId;
@@ -1951,6 +2025,7 @@ export function retractChatMessage(messageId: string) {
     const msgIdx = _messagesCache.findIndex(m => m.id === messageId);
     if (msgIdx !== -1) {
         _messagesCache[msgIdx] = { ..._messagesCache[msgIdx], isRetracted: true };
+        markMessagesChanged();
         dbPutMessage(_messagesCache[msgIdx]);
 
         const sessionId = _messagesCache[msgIdx].sessionId;
@@ -2143,6 +2218,7 @@ export function updateMessageMediaStatus(messageId: string, newStatus: "pending"
     const idx = _messagesCache.findIndex(m => m.id === messageId);
     if (idx !== -1) {
         _messagesCache[idx] = { ..._messagesCache[idx], mediaData: { ..._messagesCache[idx].mediaData, status: newStatus } };
+        markMessagesChanged();
         dbPutMessage(_messagesCache[idx]);
     }
 }
@@ -2152,6 +2228,7 @@ export function updateMessageMediaData(messageId: string, data: ChatMessage["med
     const idx = _messagesCache.findIndex(m => m.id === messageId);
     if (idx !== -1) {
         _messagesCache[idx] = { ..._messagesCache[idx], mediaData: data };
+        markMessagesChanged();
         dbPutMessage(_messagesCache[idx]);
     }
 }
@@ -2160,6 +2237,7 @@ export function updateMessageMediaUrl(messageId: string, mediaUrl: string) {
     const idx = _messagesCache.findIndex(m => m.id === messageId);
     if (idx !== -1) {
         _messagesCache[idx] = { ..._messagesCache[idx], mediaUrl };
+        markMessagesChanged();
         dbPutMessage(_messagesCache[idx]);
     }
 }
@@ -2183,6 +2261,7 @@ export async function persistMessageVoiceAudio(
             mediaData: { ..._messagesCache[idx].mediaData, synthesizedFromText, ...(synthesizedEmotion ? { synthesizedEmotion } : {}) },
         };
         _messagesCache[idx] = next;
+        markMessagesChanged();
         dbPutMessage(next);
         return;
     }
@@ -2208,6 +2287,7 @@ export function updateChatMessage(
     if (idx === -1) return null;
 
     _messagesCache[idx] = { ..._messagesCache[idx], ...patch };
+    markMessagesChanged();
     const updated = _messagesCache[idx];
     dbPutMessage(updated);
 
@@ -2320,6 +2400,7 @@ export function replaceMessageWithParts(
 
     // Remove original
     _messagesCache.splice(idx, 1);
+    markMessagesChanged();
     dbDeleteMessage(originalId);
 
     // Insert parsed parts at the same position, preserving timestamp
@@ -2350,6 +2431,7 @@ export function replaceMessageWithParts(
             senderName: original.senderName,
         };
         _messagesCache.splice(idx + i, 0, newMsg);
+        markMessagesChanged();
         dbPutMessage(newMsg);
         newMsgs.push(newMsg);
     }
@@ -2444,6 +2526,7 @@ export function replaceResponseBatchWithParts(
     const newMessages = toolCallMessage ? [...visibleMessages, toolCallMessage] : visibleMessages;
 
     _messagesCache.splice(insertIdx, 0, ...newMessages);
+    markMessagesChanged();
     dbPutMessages(newMessages);
     reindexSessionMessageOrders(sessionId);
 
@@ -2543,6 +2626,7 @@ export function replaceGroupResponseRound(
     }));
 
     _messagesCache.splice(insertIdx, 0, ...newMessages);
+    markMessagesChanged();
     dbPutMessages(newMessages);
     reindexSessionMessageOrders(sessionId);
 

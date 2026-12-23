@@ -154,6 +154,25 @@ function formatDiaryEntryForTimeline(entry: DiaryEntry, timeAware: boolean, time
     return `${formatPromptEventLabel("日記", entry.createdAt, timeAware, timestampOptions)} ${entry.characterName}寫了一篇日記《${title}》${markerText}：${text}`;
 }
 
+/** prepareShortTermContext 用到時間軸尾端的筆數（世界書觸發、想起記憶） */
+const RECENT_TIMELINE_TAIL = 10;
+
+const CANONICAL_ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+/**
+ * 訊息時間是否都是同一種 ISO 格式（toISOString）而且由舊到新排好。
+ * 同格式的字串逐字比較與時間軸排序用的 localeCompare 結果一致，所以這時「訊息順序的最後幾則」就是「時間軸上私聊的最後幾筆」。
+ */
+function isChronologicalIsoList(messages: readonly ChatMessage[]): boolean {
+    let prev = "";
+    for (const msg of messages) {
+        const at = msg.createdAt;
+        if (typeof at !== "string" || !CANONICAL_ISO_RE.test(at) || at < prev) return false;
+        prev = at;
+    }
+    return true;
+}
+
 /**
  * Load a unified timeline of native app data for a character.
  * Aggregates chat messages and moments interactions into a single sorted list.
@@ -172,6 +191,13 @@ export function loadNativeTimeline(
         promptTimestampOptions?: PromptTimestampOptions;
         /** 跨 App 時間軸（脆／音樂／棲所）：只有短期上下文組裝會傳入，長期總結不帶。 */
         crossAppSources?: Partial<Record<CrossAppSource, boolean>>;
+        /**
+         * 呼叫端只用得到私聊條目的尾端時給：私聊條目只產生到「最後這麼多筆（含系統備註）」與「最後這麼多筆非系統備註」都湊齊為止。
+         * 只能用在只看時間軸尾端、或只取私聊最後幾筆的地方（私聊這一輪、群聊成員的私聊素材與世界書觸發）。不給就全部產生。
+         */
+        directChatTail?: number;
+        /** 搭配 directChatTail：還要往回找到使用者最後一則私聊訊息（群聊算空窗期用）。 */
+        directChatNeedsLastUser?: boolean;
     }
 ): NativeTimelineEntry[] {
     const entries: NativeTimelineEntry[] = [];
@@ -280,18 +306,19 @@ export function loadNativeTimeline(
 
     if (session) {
         const messages = loadChatMessages(session.id);
-        for (const msg of messages) {
-            if (msg.isRetracted) continue;
-            if (isPromptHiddenChatMessage(msg)) continue;
-            if (options?.afterTimestamp && msg.createdAt <= options.afterTimestamp) continue;
+        // 每則訊息最多產生一筆時間軸條目
+        const visitDirectMessage = (msg: ChatMessage): void => {
+            if (msg.isRetracted) return;
+            if (isPromptHiddenChatMessage(msg)) return;
+            if (options?.afterTimestamp && msg.createdAt <= options.afterTimestamp) return;
 
             const msgLabel = formatPromptEventLabel("私聊", msg.createdAt, timeAware, timestampOptions);
 
             if (msg.role === "system") {
                 // UI-only notification — skip from prompt
-                if (msg.mediaType === "music_notify") continue;
-                if (msg.mediaType === "tool_notice") continue;
-                if (msg.mediaType === "memory_write_request") continue;
+                if (msg.mediaType === "music_notify") return;
+                if (msg.mediaType === "tool_notice") return;
+                if (msg.mediaType === "memory_write_request") return;
                 if (isSystemInstructionMessage(msg)) {
                     const instructionContent = getSystemInstructionPromptContent(msg.content || "");
                     entries.push({
@@ -303,7 +330,7 @@ export function loadNativeTimeline(
                         timestamp: msg.createdAt,
                         content: `${msgLabel} ${msg.mediaData?.shortTermMemoryEvent ? "[私聊事件]" : "[系統指令]"} ${instructionContent}`,
                     });
-                    continue;
+                    return;
                 }
                 // Music not found — reformat for prompt
                 if (msg.mediaType === "music_not_found") {
@@ -315,7 +342,7 @@ export function loadNativeTimeline(
                         timestamp: msg.createdAt,
                         content: `${msgLabel} ${mTitle}未被檢索到，播放失敗`,
                     });
-                    continue;
+                    return;
                 }
                 entries.push({
                     id: msg.id,
@@ -324,7 +351,7 @@ export function loadNativeTimeline(
                     timestamp: msg.createdAt,
                     content: `${msgLabel} ${msg.content || ""}`,
                 });
-                continue;
+                return;
             }
 
             const sender = msg.role === "user" ? userName : msg.role === "tool" ? "工具" : charName;
@@ -385,7 +412,7 @@ export function loadNativeTimeline(
                 }
             }
 
-            if (!content.trim()) continue;
+            if (!content.trim()) return;
 
             entries.push({
                 id: msg.id,
@@ -395,6 +422,28 @@ export function loadNativeTimeline(
                 timestamp: msg.createdAt,
                 content: `${msgLabel} ${sender}: ${content}`,
             });
+        };
+        const directTail = options?.directChatTail;
+        if (directTail !== undefined && isChronologicalIsoList(messages)) {
+            // 呼叫端只會用到私聊條目的最後幾筆時（見 directChatTail 的說明）：
+            // 訊息時間已照先後排好，從最新往回取到夠數就停，不再把整段歷史逐則格式化（結果與全部跑完再取尾端相同）。
+            const needsLastUser = options?.directChatNeedsLastUser === true;
+            const start = entries.length;
+            let nonSystem = 0;
+            let foundUser = false;
+            for (let i = messages.length - 1; i >= 0; i -= 1) {
+                const total = entries.length - start;
+                if (total >= directTail && nonSystem >= directTail && (!needsLastUser || foundUser)) break;
+                visitDirectMessage(messages[i]);
+                if (entries.length - start > total) {
+                    const added = entries[entries.length - 1];
+                    if (added.sourceDetail !== "system") nonSystem += 1;
+                    if (added.sourceDetail === "direct" && added.authorType === "user") foundUser = true;
+                }
+            }
+            entries.push(...entries.splice(start).reverse());
+        } else {
+            for (const msg of messages) visitDirectMessage(msg);
         }
     }
 
@@ -1129,6 +1178,8 @@ export function prepareShortTermContext(
         excludeOfflineSessionId?: string;
         includeNativeToolHistory?: boolean;
         includeDirectChatEntries?: boolean;
+        /** 呼叫端只用 wbActivationContext／recallEvents（時間軸尾端）：私聊只產生尾端幾筆，其餘回傳欄位不完整，不要拿來用。 */
+        activationOnly?: boolean;
         /** 只讀取該時間之後的跨應用最近事件；劇情分線用它隔離建立前的短期記憶。 */
         afterTimestamp?: string;
         timeAware?: boolean;
@@ -1147,6 +1198,8 @@ export function prepareShortTermContext(
     const timeAware = resolvePromptTimeAware(options?.timeAware);
     const memConfig = loadMemoryConfig();
     const allowedRules = memConfig.shortTermAllowedSources;
+    // 私聊這一輪：私聊本身由聊天紀錄送，時間軸上的私聊條目只會用到最後 10 筆（世界書觸發、想起記憶），不必整段格式化
+    const directChatOnlyTail = (appId === "chat" && !options?.includeDirectChatEntries) || options?.activationOnly === true;
     let timeline = loadNativeTimeline(characterId, {
         userName: options?.userName,
         appId: appId as import("./settings-types").ContentAppId,
@@ -1154,6 +1207,7 @@ export function prepareShortTermContext(
         afterTimestamp: options?.afterTimestamp,
         timeAware,
         promptTimestampOptions: options?.promptTimestampOptions,
+        ...(directChatOnlyTail ? { directChatTail: RECENT_TIMELINE_TAIL } : {}),
         // 關掉的來源連讀取都跳過
         crossAppSources: {
             threads: isShortTermSourceAllowed(allowedRules, "threads"),
@@ -1166,8 +1220,8 @@ export function prepareShortTermContext(
     timeline = filterTimelineByAllowedSources(timeline, memConfig.shortTermAllowedSources);
 
     // Activation context: full timeline for keyword matching (not truncated)
-    const wbActivationContext = timeline.slice(-10).map(e => e.content).join("\n");
-    rememberActivationItems(wbActivationContext, timeline.slice(-10).map(e => e.content));
+    const wbActivationContext = timeline.slice(-RECENT_TIMELINE_TAIL).map(e => e.content).join("\n");
+    rememberActivationItems(wbActivationContext, timeline.slice(-RECENT_TIMELINE_TAIL).map(e => e.content));
     const wbCrossAppContext = buildWbCrossAppContext(timeline, appId);
     const budget = memConfig.shortTermTokenBudget;
     const currentTag = getFeatureTag(appId);
@@ -1408,7 +1462,7 @@ export function prepareShortTermContext(
         });
     }
 
-    return { recentBlocks, truncatedHistory, wbActivationContext, wbCrossAppContext, unifiedRecentItems, recallEvents: timeline.slice(-10).map(e => e.content) };
+    return { recentBlocks, truncatedHistory, wbActivationContext, wbCrossAppContext, unifiedRecentItems, recallEvents: timeline.slice(-RECENT_TIMELINE_TAIL).map(e => e.content) };
 }
 
 function buildNativeTimelineKey(entry: NativeTimelineEntry): string {
@@ -1463,6 +1517,9 @@ export function prepareGroupShortTermContext(
             excludeOfflineSessionId: options?.excludeOfflineSessionId,
             timeAware,
             promptTimestampOptions: options?.promptTimestampOptions,
+            // 私聊條目在這裡只用到：最後幾筆私聊素材、使用者最後一則私聊的時間；共用上下文整段拿掉
+            directChatTail: MEMBER_PRIVATE_ENTRY_LIMIT,
+            directChatNeedsLastUser: true,
         });
         // 空窗期只看時間，不受來源開關影響
         const lastAt = lastPrivateChatAt(timeline);

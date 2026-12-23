@@ -413,6 +413,8 @@ async function buildGroupChatPromptMessages(
             ? []
             : (charSlot.worldBookIds || []).map(id => allWorldBooks.find(w => w.id === id)).filter(Boolean) as typeof allWorldBooks;
         const { wbActivationContext } = prepareShortTermContext(charId, "group_chat", {
+            // 這裡只拿世界書觸發用的時間軸尾端：私聊不必整段格式化
+            activationOnly: true,
             userName,
             excludeGroupSessionId: isOfflineMode ? undefined : session.id,
             excludeOfflineSessionId: options?.excludeOfflineSessionId,
