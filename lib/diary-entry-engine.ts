@@ -1,4 +1,5 @@
 import { loadCharacters } from "./character-storage";
+import { recordAppRecall } from "./memory-usage-log";
 import type { Character } from "./character-types";
 import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-engine";
 import { resolveAiSelfModelName } from "./real-world/prompt";
@@ -29,6 +30,8 @@ type ResolvedDiaryEntryGeneration = {
 async function resolveDiaryEntryGeneration(
   characterId: string,
   entries: DiaryEntry[],
+  /** 真的要生成才算「被想起」；預覽提示詞不算 */
+  countRecall = false,
 ): Promise<ResolvedDiaryEntryGeneration> {
   const character = loadCharacters().find(entry => entry.id === characterId);
   if (!character) throw new ChatEngineError("找不到要寫日記的角色。");
@@ -65,6 +68,7 @@ async function resolveDiaryEntryGeneration(
     retrieveMemoriesForPrompt(character.id, prepared.wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
     retrieveCoreMemoriesForPrompt(character.id, memConfig).catch(() => []),
   ]);
+  if (countRecall) recordAppRecall(character.id, memories);
 
   const messages = assemblePromptPayload({
     character,
@@ -102,7 +106,7 @@ export async function generateDiaryEntryForCharacter(
   // in the diary app's "generating" indicator, even across app re-entry.
   beginDiaryGeneration(characterId);
   try {
-    const resolved = await resolveDiaryEntryGeneration(characterId, entries);
+    const resolved = await resolveDiaryEntryGeneration(characterId, entries, true);
     const raw = await sendLLMRequest(
       resolved.apiConfig,
       resolved.preset,

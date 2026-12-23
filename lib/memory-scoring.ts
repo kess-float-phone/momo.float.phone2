@@ -3,6 +3,7 @@
 // No browser or storage access here, so these can be checked in isolation.
 
 import type { MemoryCategory, MemoryEntry } from "./memory-types";
+import { memoryEventIso } from "./memory-event-time";
 import { isMemoryCategory } from "./memory-types";
 import type { LinkMap } from "./memory-links";
 import type { EmotionPoint, MemoryMood, MemoryRoom } from "./memory-rooms";
@@ -135,7 +136,8 @@ export function effectiveImportance(entry: MemoryEntry, recall: RecallInfo | und
 
 /** 時近性：建立時間和最後一次被想起（打七折）取較高的；消化過的原記憶打五折。 */
 export function effectiveRecency(entry: MemoryEntry, recall: RecallInfo | undefined, now: number): number {
-    let value = recencyScore(entry.createdAt, now);
+    // 看事情發生的時間（沒有記發生時間的舊記憶照舊用建立時間）
+    let value = recencyScore(memoryEventIso(entry), now);
     if (recall?.last) value = Math.max(value, 0.7 * recencyScore(new Date(recall.last).toISOString(), now));
     if (isDigestedMemory(entry)) value *= 0.5;
     return value;
@@ -418,6 +420,10 @@ export type SummaryItem = {
     sameEvent?: string;
     /** 跟這批輸出裡前面第幾條（從 1 數）是同一件事：同一批的兩條也能收進同一個事件盒 */
     sameEventNew?: number;
+    /** 這件事發生在哪一天（YYYY-MM-DD，模型寫的；summarizer 再檢查是否在這批時間內） */
+    date?: string;
+    /** 提到的專有名稱（人名、寵物、地名…），點名比對時當標籤用；最多 12 個 */
+    entities?: string[];
     /** 那件事的名稱（事件盒標題） */
     eventTitle?: string;
 };
@@ -454,9 +460,14 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         const newIdx = /^#\d+$/.test(sameEventRaw) ? Number(sameEventRaw.slice(1)) : NaN;
         // 只能指向這條前面的條目（items 還沒推入這條，長度＝目前位置）
         const sameEventNew = Number.isInteger(newIdx) && newIdx >= 1 && newIdx <= items.length ? newIdx : undefined;
+        const date = typeof record.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date.trim()) ? record.date.trim() : undefined;
+        const entities = Array.isArray(record.entities)
+            ? Array.from(new Set(record.entities.map(name => String(name).trim()).filter(name => name.length > 0 && name.length <= 20))).slice(0, 12)
+            : [];
         const eventTitle = (sameEvent || sameEventNew) && typeof record.event === "string" ? record.event.replace(/\s+/g, " ").trim().slice(0, 16) : "";
         items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...(correct ? { correct } : {}),
-            ...(sameEvent ? { sameEvent } : {}), ...(sameEventNew ? { sameEventNew } : {}), ...(eventTitle ? { eventTitle } : {}) });
+            ...(sameEvent ? { sameEvent } : {}), ...(sameEventNew ? { sameEventNew } : {}), ...(eventTitle ? { eventTitle } : {}),
+            ...(date ? { date } : {}), ...(entities.length ? { entities } : {}) });
     }
     if (data.length > 0 && items.length === 0) return null;
     return items;

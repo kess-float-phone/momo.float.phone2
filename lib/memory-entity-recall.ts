@@ -74,11 +74,17 @@ function usable(key: string): boolean {
     return /[\p{L}\p{N}]/u.test(key);
 }
 
+/** 標籤加上總結時記下的專有名稱（人名、寵物、地名…），點名時一起比。 */
+function nameTags(entry: MemoryEntry): string[] {
+    const entities = Array.isArray(entry.metadata?.entities) ? (entry.metadata.entities as unknown[]).filter((v): v is string => typeof v === "string") : [];
+    return [...(entry.tags ?? []), ...entities];
+}
+
 /** 少見的標籤：太多記憶都有的（例如角色自己的名字）不算點名。 */
 function rareTagKeys(entries: readonly MemoryEntry[]): Set<string> {
     const df = new Map<string, number>();
     for (const entry of entries) {
-        for (const key of new Set((entry.tags ?? []).map(normalizeEntity))) {
+        for (const key of new Set(nameTags(entry).map(normalizeEntity))) {
             if (Array.from(key).length >= 2) df.set(key, (df.get(key) ?? 0) + 1);
         }
     }
@@ -174,7 +180,7 @@ export function lookupEntityCandidates(
     // 每條記憶只正規化一次，再跟每個名字比
     for (const entry of all) {
         if (entry.type !== "long_term") continue;
-        const tags = new Set((entry.tags ?? []).map(normalizeEntity));
+        const tags = new Set(nameTags(entry).map(normalizeEntity));
         if (isBox(entry)) {
             if (!poolIds.has(entry.id)) continue;
             const title = normalizeEntity(boxTitle(entry));

@@ -87,6 +87,18 @@ export function recordMemoryUsage(
   }
 }
 
+/** 現實向的 App（行事曆、棲所、日記、朋友圈）想起長期記憶：算進「常被想起」與一起被想起的連結。
+ * 夢境、劇情、視覺小說、共創、黑市等虛構情節不算，免得想像的事把記憶權重拉偏。 */
+export function recordAppRecall(characterId: string, longTerm: MemoryEntry[] | null | undefined, at = Date.now()): void {
+  try {
+    const ids = (longTerm ?? []).filter(entry => entry?.type === "long_term" && typeof entry.id === "string").map(entry => entry.id);
+    if (!characterId || ids.length === 0) return;
+    if (recordRecall(characterId, ids, at)) recordCoRecall(characterId, ids);
+  } catch {
+    // 紀錄失敗不影響生成
+  }
+}
+
 /**
  * 找某則角色訊息當時用到的記憶：同會話（群聊再比對發言角色）、
  * 檢索時間不晚於訊息時間且相差在 MATCH_WINDOW_MS 內的最近一筆。

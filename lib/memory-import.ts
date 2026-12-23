@@ -6,6 +6,7 @@
 // API：角色私聊綁的 API，沒有就用記憶總結 API。
 
 import type { MemoryEntry } from "./memory-types";
+import { eventAtForDateKey } from "./memory-event-time";
 import { MEMORY_CATEGORIES } from "./memory-types";
 import { MEMORY_MOODS, MEMORY_ROOMS } from "./memory-rooms";
 import { extractJson, findDuplicate, parseSummaryItems, type SummaryItem } from "./memory-scoring";
@@ -116,6 +117,7 @@ export function importItemToEntry(
             scoreV: 2,
             importId: context.importId,
             ...(item.date ? { timeSpan: `${item.date} ~ ${item.date}` } : {}),
+            ...(item.date && eventAtForDateKey(item.date) ? { eventAt: eventAtForDateKey(item.date)! } : {}),
             ...(item.room ? { room: item.room } : {}),
             ...(item.mood ? { mood: item.mood } : {}),
             ...(item.room === "unresolved" ? { unresolvedState: "open" } : {}),
