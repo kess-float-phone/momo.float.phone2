@@ -2,7 +2,8 @@
 // 寫法照私聊線下模式的小說筆法（第三人稱、分段、約 1000 字、內心／動作），規則全從 chat-offline-bridge 取。
 // 素材（角色卡、世界書、記憶、最近私聊）跟偷看一場夢同一套 loadDreamContext；夢只存在夢境劇場，不寫回聊天與記憶。
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
-import { isSafetyFinishReason, isTruncationFinishReason, simpleLLMCall } from "./api-helpers";
+import { simpleLLMCall } from "./api-helpers";
+import { LLM_CUT_MESSAGES, llmCutReason, llmResumeInstruction, type LlmCut } from "./llm-cut";
 import {
   DEFAULT_OFFLINE_STYLE,
   OFFLINE_NOVEL_RULES,
@@ -26,25 +27,11 @@ export const DREAM_STORY_FAIL_MESSAGE = "這段夢沒接上，再試一次";
 
 /** wake：夢結束後他在現實裡醒來的那一段（最後一段，有它就表示這場夢結束了） */
 /** cut：模型在這一段中途停了（length 長度上限、safety 安全過濾、other 其他），可以「接著寫」 */
-export type DreamCut = "length" | "safety" | "other";
+export type DreamCut = LlmCut;
 export type DreamStoryTurn = { role: "user" | "char" | "wake"; text: string; at: number; cut?: DreamCut };
 
-/** 這次的結束原因算不算「沒寫完就停了」：正常結束（stop／end_turn 等）或沒給原因都不算 */
-export function dreamCutReason(finishReason: string | undefined): DreamCut | undefined {
-  if (!finishReason) return undefined;
-  if (isTruncationFinishReason(finishReason)) return "length";
-  if (isSafetyFinishReason(finishReason)) return "safety";
-  const r = finishReason.trim().toLowerCase();
-  if (["stop", "end_turn", "stop_sequence", "eos", "finish", "complete", "completed", "tool_calls"].includes(r)) return undefined;
-  if (r === "recitation" || r === "other" || r === "malformed_function_call" || r === "spii") return "other";
-  return undefined;
-}
-
-export const DREAM_CUT_MESSAGES: Record<DreamCut, string> = {
-  length: "模型寫到長度上限，在這裡停了",
-  safety: "模型的安全過濾在這裡停了",
-  other: "模型在這裡停了",
-};
+export const dreamCutReason = llmCutReason;
+export const DREAM_CUT_MESSAGES = LLM_CUT_MESSAGES;
 
 /** 等太久就放棄（連線卡住時不會一直顯示「夢正在往下走」） */
 export const DREAM_STORY_TIMEOUT_MS = 180_000;
@@ -64,6 +51,15 @@ export type DreamStory = {
 
 /** 這一輪要怎麼往下：開場、她寫了自己的動作或台詞、或讓夢自己繼續 */
 export type DreamStoryAction = { kind: "start" } | { kind: "user"; text: string } | { kind: "continue" } | { kind: "wake" } | { kind: "resume" };
+
+/** 夢境劇場的內心／動作：偷看與新開的寫一場夢共用，記住上次選的（裝置狀態，不進備份） */
+export const DREAM_STYLE_KEY = "float_dreams_style";
+export function loadDreamStyle(): OfflineStyle {
+  try { return normalizeOfflineStyle(typeof window === "undefined" ? undefined : window.localStorage.getItem(DREAM_STYLE_KEY)); } catch { return DEFAULT_OFFLINE_STYLE; }
+}
+export function saveDreamStyle(style: OfflineStyle): void {
+  try { window.localStorage.setItem(DREAM_STYLE_KEY, normalizeOfflineStyle(style)); } catch { /* 存不了就算了 */ }
+}
 
 /** 這場夢醒了沒（醒了就不能再往下寫） */
 export function isDreamStoryEnded(story: DreamStory | null | undefined): boolean {
@@ -221,8 +217,7 @@ export function buildDreamStoryMessages(
     else messages.push({ role: "user", content });
   } else if (action.kind === "resume") {
     const lastChar = [...story.turns].reverse().find(t => t.role === "char" || t.role === "wake");
-    const tail = (lastChar?.text ?? "").slice(-30);
-    messages.push({ role: "user", content: `上一段寫到「${tail}」就斷了。從斷掉的地方直接接下去，第一個字緊接著最後一個字，不要重複已經寫過的內容，把這一段寫完。` });
+    messages.push({ role: "user", content: llmResumeInstruction(lastChar?.text ?? "") });
   } else if (action.kind === "continue" && story.turns.length > 0) {
     messages.push({ role: "user", content: "繼續這場夢，接著上一段往下寫。" });
   }

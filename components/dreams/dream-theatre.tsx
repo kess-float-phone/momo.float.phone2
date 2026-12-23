@@ -11,7 +11,8 @@ import {
     loadDreams,
     type Dream,
 } from "@/lib/dream-theatre";
-import { deleteDreamStory, dreamStoryTitle, loadDreamStories, type DreamStory } from "@/lib/dream-story";
+import { deleteDreamStory, dreamStoryTitle, loadDreamStories, loadDreamStyle, saveDreamStyle, type DreamStory } from "@/lib/dream-story";
+import { OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
 import { DreamWriter } from "./dream-writer";
 
 type Props = {
@@ -103,6 +104,10 @@ export function DreamTheatre({ characterId, characterName }: Props) {
     const [stories, setStories] = useState<DreamStory[]>([]);
     /** 寫一場夢：null 關著；"new" 新的一場；或打開的那場 */
     const [writing, setWriting] = useState<DreamStory | "new" | null>(null);
+    // 內心／動作：跟寫一場夢共用（記住上次選的）
+    const [style, setStyle] = useState<OfflineStyle>("inner");
+    useEffect(() => { setStyle(loadDreamStyle()); }, []);
+    function changeStyle(next: OfflineStyle) { setStyle(next); saveDreamStyle(next); }
     const [pendingDelete, setPendingDelete] = useState<{ kind: "peek" | "story"; id: string; label: string } | null>(null);
 
     const refresh = useCallback(() => {
@@ -121,7 +126,7 @@ export function DreamTheatre({ characterId, characterName }: Props) {
         setBusy(true);
         setError(null);
         try {
-            const dream = await generateDream(characterId);
+            const dream = await generateDream(characterId, style);
             refresh();
             setPlaying(dream);
         } catch (e) {
@@ -135,6 +140,14 @@ export function DreamTheatre({ characterId, characterName }: Props) {
         <>
             <div className="dream-body">
                 <p className="dream-intro">偷看{characterName}一場已經忘掉的夢</p>
+                <div className="dream-seg dream-style-seg" role="radiogroup" aria-label="寫法">
+                    {(["inner", "action"] as const).map(s => (
+                        <button key={s} role="radio" aria-checked={style === s} className="dream-seg-btn" data-active={style === s}
+                            onClick={() => changeStyle(s)} disabled={busy}>
+                            {OFFLINE_STYLE_LABELS[s]}
+                        </button>
+                    ))}
+                </div>
                 <button className="dream-btn dream-btn-primary dream-generate-btn" onClick={handleGenerate} disabled={busy}>
                     <Moon size={16} />{busy ? "夢正在浮現…" : "偷看一場夢"}
                 </button>

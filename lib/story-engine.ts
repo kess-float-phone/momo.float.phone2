@@ -1,3 +1,4 @@
+import { llmCutReason, type LlmCut } from "./llm-cut";
 import { loadCharacters } from "./character-storage";
 import {
   loadBindingConfig,
@@ -130,6 +131,8 @@ export type StoryGenerationResult = {
   promptMessages: LLMMessage[];
   model: string;
   presetName: string;
+  /** 模型寫到一半停了（長度上限、安全過濾…）；正常寫完沒有 */
+  cut?: LlmCut;
 };
 
 export type StoryPreviewResult = {
@@ -258,9 +261,11 @@ export async function generateStoryCompletion(
   const userIdentity = resolveUserIdentity(characterId, "story");
   const macroEngine = new MacroEngine(character.name, userIdentity?.name ?? "使用者");
 
+  let finishReason: string | undefined;
   const rawOutput = await sendLLMRequest(apiConfig, preset, llmMessages, regexes, {
     characterName: character.name,
-  }, { skipOutputRegex: true, includeReasoning: true, appId: "story", appTags: ["story"], signal: options?.signal });
+  }, { skipOutputRegex: true, includeReasoning: true, appId: "story", appTags: ["story"], signal: options?.signal, onFinishReason: reason => { finishReason = reason; } });
+  const cut = llmCutReason(finishReason);
 
   const parsed = parseStoryResponse(rawOutput, regexes, {
     summaryTag,
@@ -277,6 +282,7 @@ export async function generateStoryCompletion(
     promptMessages: llmMessages,
     model: apiConfig.defaultModel,
     presetName: preset?.name || "內建預設",
+    ...(cut ? { cut } : {}),
   };
 }
 

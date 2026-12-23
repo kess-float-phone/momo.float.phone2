@@ -156,3 +156,4 @@
 @media (prefers-reduced-motion: reduce) { .dream-wake-story { animation: none; } }
 .dream-cut { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px dashed var(--c-input-border); border-radius: var(--ui-radius, 12px); font-size: 13px; color: var(--c-text); }
 .dream-cut .dream-btn { flex-shrink: 0; }
+.dream-style-seg { align-self: flex-start; }

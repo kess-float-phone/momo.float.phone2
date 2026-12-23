@@ -966,6 +966,8 @@ export async function sendLLMRequest(
         includeReasoning?: boolean;
         /** 供呼叫方捕獲模型思維鏈（reasoning）內容，不影響返回文本 */
         onReasoning?: (text: string) => void;
+        /** 模型這次的結束原因（stop／length／SAFETY…），讓呼叫方判斷是不是寫到一半停了 */
+        onFinishReason?: (reason: string | undefined) => void;
         appId?: string;
         appTags?: string[];
         followUpCount?: number;
@@ -1021,6 +1023,7 @@ export async function sendLLMRequest(
         const data = await response.json();
         const parsed = parseProviderResponse(request.providerKind, data);
         let rawOutput = parsed.content || "";
+        try { options?.onFinishReason?.(extractFinishReason(data)); } catch { /* 回撥出錯不影響主流程 */ }
 
         if (parsed.reasoning) {
             try { options?.onReasoning?.(parsed.reasoning); } catch { /* 捕獲回撥異常，不影響主流程 */ }

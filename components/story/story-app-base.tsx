@@ -1,4 +1,5 @@
 "use client";
+import { LLM_CUT_MESSAGES, llmResumeInstruction } from "@/lib/llm-cut";
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -1468,6 +1469,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         storySummary: result.storySummary,
         regexSignature: result.regexSignature,
         parserVersion: result.parserVersion,
+        ...(result.cut ? { cut: result.cut } : {}),
       });
       if (activeSessionIdRef.current === sessionId) {
         setMessages(loadStoryMessages(sessionId)); // 按會話從儲存重讀，杜絕跨會話串訊息
@@ -1557,6 +1559,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         storySummary: result.storySummary,
         regexSignature: result.regexSignature,
         parserVersion: result.parserVersion,
+        ...(result.cut ? { cut: result.cut } : {}),
       });
       if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
       setStorageVersion((value) => value + 1);
@@ -1800,7 +1803,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (idx < messages.length - 1) setContinueFromId(msgId);
     else void handleStoryRetry(msgId, true);
   }
-  async function handleStoryRetry(msgId: string, keepSelf = false) {
+  async function handleStoryRetry(msgId: string, keepSelf = false, resumeCut = false) {
     const msgIndex = messages.findIndex(m => m.id === msgId);
     if (msgIndex === -1) return;
     const retryMessage = messages[msgIndex];
@@ -1828,7 +1831,11 @@ export function StoryApp({ onClose }: StoryAppProps) {
     try {
       // 接在助手段落後續寫時補一條不入庫的「繼續」，避免請求以助手訊息結尾
       const generationHistory = keepSelf && retryMessage.role !== "user"
-        ? [...contextMessages, { id: "story-continue-trigger", sessionId, role: "user" as const, rawContent: "繼續", renderedContent: "繼續", createdAt: new Date().toISOString() }]
+        ? [...contextMessages, (() => {
+          // 斷在半路的那段：改成「從斷點接下去」，不是另起一段
+          const trigger = resumeCut ? llmResumeInstruction(retryMessage.renderedContent || retryMessage.rawContent) : "繼續";
+          return { id: "story-continue-trigger", sessionId, role: "user" as const, rawContent: trigger, renderedContent: trigger, createdAt: new Date().toISOString() };
+        })()]
         : contextMessages;
       const result = await generateStoryCompletion(characterId, generationHistory, {
         sessionFoldTags: currentSession?.foldTags,
@@ -1848,6 +1855,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         sessionId, role: "assistant",
         rawContent: result.rawText, renderedContent: result.renderedText,
         storySummary: result.storySummary, regexSignature: result.regexSignature, parserVersion: result.parserVersion,
+        ...(result.cut ? { cut: result.cut } : {}),
       });
       if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
       setStorageVersion(v => v + 1);
@@ -2189,6 +2197,12 @@ export function StoryApp({ onClose }: StoryAppProps) {
                           return shellInnerRef.current ? createPortal(menu, shellInnerRef.current) : menu;
                         })()}
                       </div>
+                      {message.role === "assistant" && message.cut && !isGenerating && message.id === visibleMessages[visibleMessages.length - 1]?.id ? (
+                        <div className="story-cut" role="status" onPointerDown={(e) => e.stopPropagation()}>
+                          <span>{LLM_CUT_MESSAGES[message.cut]}，這段還沒寫完。</span>
+                          <button type="button" className="story-cut-btn" onClick={() => { void handleStoryRetry(message.id, true, true); }}>接著寫</button>
+                        </div>
+                      ) : null}
                     </article>
                   );
                 })}

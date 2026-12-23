@@ -415,6 +415,8 @@ export type StoryMessage = {
   regexSignature?: string;
   parserVersion?: number;
   createdAt: string;
+  /** 模型寫到一半停了（length／safety／other）：段落下方顯示原因與「接著寫」 */
+  cut?: "length" | "safety" | "other";
 };
 
 export type StoryProjectionEntry = {
