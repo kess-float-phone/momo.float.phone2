@@ -10,7 +10,8 @@ import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memo
 import { loadMemoryConfig } from "./memory-storage";
 import { buildMoodPromptLine } from "./mood-tracker";
 import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
-import { loadApiConfigs, loadBindingConfig, loadUserIdentities, loadWorldBooks, resolveBinding } from "./settings-storage";
+import { loadApiConfigs, loadBindingConfig, loadWorldBooks, resolveBinding, resolveUserIdentity } from "./settings-storage";
+import { buildRelationshipLine } from "./real-world/relationship";
 import { isWorldBookEntryActivated } from "./llm-prompt-assembler";
 import { filterActiveWorldBooks } from "./worldbook-groups";
 import { entryInScenes } from "./worldbook-scenes";
@@ -176,7 +177,8 @@ export async function generateDream(characterId: string): Promise<Dream> {
   const apiConfig = loadApiConfigs().find(c => c.id === slot.apiConfigId);
   if (!apiConfig) throw new Error("綁定的 API 配置不存在。");
 
-  const identity = slot.userIdentityId ? loadUserIdentities().find(u => u.id === slot.userIdentityId) : undefined;
+  // 跟私聊同一套：聊天沒另選身分時用預設身分（以前只認聊天綁定的身分，沒綁就寫「使用者」，記憶裡卻是她的名字）
+  const identity = resolveUserIdentity(character.id, "chat") ?? undefined;
   const userName = identity?.name?.trim() || "使用者";
   const name = character.name?.trim() || "角色";
 
@@ -209,8 +211,12 @@ export async function generateDream(characterId: string): Promise<Dream> {
         identity.age ? `年齡：${identity.age}` : "",
         identity.occupation ? `職業：${identity.occupation}` : "",
         identity.bio ? `簡介：${identity.bio}` : "",
+        identity.customSettings?.trim() ? `其他：${identity.customSettings.trim()}` : "",
       ].filter(Boolean)
     : [];
+  // 「情緒要和你們的關係一致」：把設定的關係寫出來（只要關係，見面規則跟夢無關）
+  let relation = "";
+  try { relation = buildRelationshipLine(character.id, userName).replace(/照這個關係互動。$/, "").trim(); } catch { /* 沒設關係不擋 */ }
   const mood = buildMoodPromptLine(character.id);
   // 世界設定：關鍵字比對最近的私聊與記憶（帶說話者名字，用角色名當鍵的條目也會中）
   const worldSetting = buildDreamWorldSetting(character.id, [recent, coreText, longTermText].filter(Boolean).join("\n"), { char: name, user: userName });
@@ -233,6 +239,7 @@ export async function generateDream(characterId: string): Promise<Dream> {
     ...(character.personality?.trim() ? ["", `【性格】\n${character.personality.trim()}`] : []),
     ...(worldSetting ? ["", `【世界設定（參考）】\n${worldSetting}`, DREAM_WORLD_SETTING_RULE] : []),
     ...(identityLines.length ? ["", `【${userName}的資料】\n${identityLines.join("\n")}`] : []),
+    ...(relation ? ["", relation] : []),
     ...(coreText ? ["", `【你對${userName}的核心記憶】\n${coreText}`] : []),
     ...(longTermText ? ["", `【相關記憶】\n${longTermText}`] : []),
     ...(recent ? ["", `【最近的私聊】\n${recent}`] : []),
