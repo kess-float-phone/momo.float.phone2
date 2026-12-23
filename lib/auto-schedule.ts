@@ -5,10 +5,10 @@ import { loadChatSessions } from "./chat-storage";
 import { loadCharacters } from "./character-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
 import { isAiSelfCharacter } from "./real-world/prompt";
-import { localDateString } from "./future-letters";
-import { loadCalendarWeekPlan } from "./calendar-storage";
-import { getWeekStartIso } from "./calendar-utils";
-import { generateTodayCalendarSchedule, isScheduleDayRefined } from "./calendar-engine";
+import { loadCalendarWeekPlan, zonedWallClock } from "./calendar-storage";
+import { formatIsoDate, getWeekStartIso } from "./calendar-utils";
+import { generateWeeklyCalendarSchedule, isScheduleDayRefined } from "./calendar-engine";
+import { scheduleTimeZoneOf } from "./char-routine";
 import { loadInstalledCustomApps } from "./custom-app-storage";
 
 /** 每角色的開關（預設開，備份） */
@@ -55,8 +55,6 @@ export async function maybeAutoGenerateSchedules(now: Date = new Date()): Promis
   if (isHidden()) return;
   running = true;
   try {
-    const today = localDateString(now);
-    const weekStart = getWeekStartIso(now);
     const cutoff = now.getTime() - RECENT_DAYS * 24 * 60 * 60 * 1000;
     const seen = new Set<string>();
     const ids = loadChatSessions()
@@ -67,6 +65,10 @@ export async function maybeAutoGenerateSchedules(now: Date = new Date()): Promis
     let done = 0;
     for (const id of ids) {
       if (done >= MAX_PER_DAY || isHidden()) break;
+      // 「今天」照他那邊的時區（沒設就用使用者時區、再沒有用手機），跟頭像狀態、此刻用同一個日子
+      const wall = zonedWallClock(now, scheduleTimeZoneOf(id));
+      const today = formatIsoDate(wall);
+      const weekStart = getWeekStartIso(wall);
       const state = readMap<string>(AUTO_SCHEDULE_STATE_KEY);
       if (state[id] === today) {
         done++;
@@ -74,16 +76,26 @@ export async function maybeAutoGenerateSchedules(now: Date = new Date()): Promis
       }
       if (!isAutoScheduleEnabled(id) || !canAutoSchedule(id)) continue;
       done++;
-      const todayItems = (loadCalendarWeekPlan("character", id, weekStart)?.items ?? []).filter(item => item.date === today);
+      const weekItems = loadCalendarWeekPlan("character", id, weekStart)?.items ?? [];
+      // 一次排出一週：這週還一條 AI 條目都沒有（新的一週第一次、或剛開始用），先排整週大綱，
+      // 再照大綱細化今天。這週已有 AI 條目就不重排，免得洗掉前幾天已經過完的日程。
+      const needWeekOutline = !weekItems.some(item => item.source === "generated");
+      const todayItems = weekItems.filter(item => item.date === today);
       // 今天沒有日程就生成；只有週大綱（AI 條目）、今天還沒細化過，就照大綱細化；有自己寫的條目（見面約定除外）或已細化就不動
       const outlineOnly = todayItems.some(item => item.source === "generated")
         && todayItems.every(item => item.source === "generated" || item.kind === "meetup")
         && !isScheduleDayRefined(id, today);
       // 先記再生成：失敗不重試，兩個分頁也不會重複
       kvSet(AUTO_SCHEDULE_STATE_KEY, JSON.stringify({ ...readMap<string>(AUTO_SCHEDULE_STATE_KEY), [id]: today }));
-      if (todayItems.length > 0 && !outlineOnly) continue;
+      if (todayItems.length > 0 && !outlineOnly && !needWeekOutline) continue;
       try {
-        await generateTodayCalendarSchedule("character", id);
+        if (needWeekOutline) {
+          const week = await generateWeeklyCalendarSchedule("character", id, weekStart);
+          if (!week.success) continue;
+          // 今天有自己寫的條目（見面約定除外）就只留週大綱，不細化今天
+          if (todayItems.some(item => item.source !== "generated" && item.kind !== "meetup")) continue;
+        }
+        await generateWeeklyCalendarSchedule("character", id, weekStart, today);
       } catch (err) {
         console.warn("[auto-schedule] generate failed", err);
       }
