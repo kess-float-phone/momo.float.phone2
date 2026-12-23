@@ -2,6 +2,7 @@
 
 import { Check, ChevronLeft, Trash2 } from "lucide-react";
 import { Input } from "../ui/form";
+import { CalendarDialog } from "./calendar-dialog";
 import type { CalendarColorKey } from "@/lib/calendar-types";
 import { CALENDAR_COLOR_KEYS, CALENDAR_MEETUP_LABEL } from "@/lib/calendar-utils";
 
@@ -51,8 +52,7 @@ export function CalendarEventEditModal({
   onClose: () => void;
 }) {
   return (
-    <div className="modal-overlay calendar-edit-modal-overlay" onClick={onClose}>
-      <div className="calendar-edit-modal" data-ui="calendar-edit-modal" onClick={e => e.stopPropagation()}>
+    <CalendarDialog label={draft.id ? "編輯日程" : "新增日程"} className="calendar-edit-modal" dataUi="calendar-edit-modal" onClose={onClose}>
         <div className="modal-header" data-ui="modal-header">
           <button onClick={onClose} className="modal-header-btn modal-header-btn-muted" aria-label="返回">
             <ChevronLeft size={18} />
@@ -214,7 +214,6 @@ export function CalendarEventEditModal({
             </button>
           ) : null}
         </div>
-      </div>
-    </div>
+    </CalendarDialog>
   );
 }

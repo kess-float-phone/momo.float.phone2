@@ -286,7 +286,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
         {!selectedProduct && !activeOrder && selectedTab === "home" ? (
           <>
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <button type="button" onClick={backAction} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
+              <button type="button" onClick={backAction} aria-label="返回" style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
                 <ChevronLeft size={22} strokeWidth={2.5} />
               </button>
               <div style={{ display: "flex", flexDirection: "column" }}>
@@ -294,17 +294,17 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
               </div>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <button type="button" onClick={handleRefresh} style={{ position: "relative", width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
+              <button type="button" onClick={handleRefresh} aria-label="重新整理" style={{ position: "relative", width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
                 <RefreshCw size={18} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
               </button>
-              <button type="button" onClick={() => setConfirmClearOpen(true)} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
+              <button type="button" onClick={() => setConfirmClearOpen(true)} aria-label="清除這頁內容" style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
                 <Trash2 size={17} strokeWidth={2.25} />
               </button>
             </div>
           </>
         ) : (
           <>
-            <button type="button" onClick={backAction} style={{ width: "34px", height: "34px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
+            <button type="button" onClick={backAction} aria-label="返回" style={{ width: "34px", height: "34px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
               <ChevronLeft size={18} strokeWidth={2.5} />
             </button>
             <div style={{ flex: 1, minWidth: 0, marginLeft: "12px", display: "flex", alignItems: "center", background: "#fff", border: "1px solid #e0e0e0", borderRadius: "20px", padding: "0 14px", height: "34px", color: "#777", fontSize: "calc(13px*var(--app-text-scale,1))", gap: "10px", boxShadow: "0 3px 12px rgba(0,0,0,0.06)" }}>
