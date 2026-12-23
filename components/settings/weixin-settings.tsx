@@ -134,8 +134,8 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
             setCloudAssistantNotice({
                 ok: true,
                 text: result.error
-                    ? `雲函式已執行，但輪詢報錯：${result.error}`
-                    : "雲端測試成功！雲函式已正常輪詢微信訊息。定時 SQL 執行後即可 24 小時自動回覆。",
+                    ? `雲端函式已執行，但輪詢報錯：${result.error}`
+                    : "雲端測試成功！雲端函式已正常輪詢微信訊息。定時 SQL 執行後即可 24 小時自動回覆。",
             });
         } catch (err) {
             setCloudAssistantNotice({ ok: false, text: err instanceof Error ? err.message : String(err) });
@@ -180,7 +180,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
         try {
             const heartbeat = await refreshCloudHeartbeat();
             if (!heartbeat) {
-                setCloudAssistantNotice({ ok: false, text: "還沒有讀到雲端心跳。請確認雲函式已部署、定時 SQL 已執行，稍等半分鐘再重新整理。" });
+                setCloudAssistantNotice({ ok: false, text: "還沒有讀到雲端心跳。請確認雲端函式已部署、定時 SQL 已執行，稍等半分鐘再重新整理。" });
             }
         } catch (err) {
             setCloudAssistantNotice({ ok: false, text: err instanceof Error ? err.message : String(err) });

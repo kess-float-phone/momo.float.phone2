@@ -2326,14 +2326,14 @@ export function MascotFloat() {
                     <div className="mascot-confirm">
                       <div className="mascot-confirm-label">目前世界書</div>
                       <div className="mascot-confirm-value">{context.fields.worldbookName || "未知"}</div>
-                      <div className="mascot-confirm-label">繫結角色</div>
-                      <div className="mascot-confirm-chars">{context.fields.boundCharacters || "未繫結"}</div>
+                      <div className="mascot-confirm-label">綁定角色</div>
+                      <div className="mascot-confirm-chars">{context.fields.boundCharacters || "未綁定"}</div>
                       <div className="mascot-confirm-btns">
                         <button className="mascot-confirm-btn" onClick={() => {
                           window.dispatchEvent(new CustomEvent("settings-navigate", { detail: { page: "binding" } }));
                           closeMascotPanel();
                         }}>
-                          修改繫結 →
+                          修改綁定 →
                         </button>
                         <button className="mascot-confirm-btn" data-primary="true" onClick={() => {
                           // If on binding page (came from worldbook), navigate back first

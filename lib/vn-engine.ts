@@ -68,7 +68,7 @@ export function resolveVnConfigs(characterId: string): {
   const activeSlot = resolveBinding(bindings, characterId, "vn");
   if (!activeSlot.apiConfigId) {
     throw new ChatEngineError(
-      `還沒幫 ${character.name} 綁定 API，請到設定 → 繫結管理 → 漫卷。`
+      `還沒幫 ${character.name} 綁定 API，請到設定 → 綁定管理 → 漫卷。`
     );
   }
 
@@ -218,7 +218,7 @@ export async function summarizeVnChapter(
 ): Promise<string> {
   const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
   if (!apiConfig) {
-    throw new ChatEngineError("未配置記憶總結 API（請在繫結配置 → 輔助API繫結中設定）");
+    throw new ChatEngineError("未配置記憶總結 API（請在綁定配置 → 輔助API綁定中設定）");
   }
 
   const character = loadCharacters().find((c) => c.id === characterId);

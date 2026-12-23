@@ -105,7 +105,7 @@ const computerFilesTool: QaComputerTool = {
         "操作工作機（雲端電腦）上的檔案：op=list 列目錄 / read 讀檔案 / write 寫檔案（整檔案覆蓋，父目錄自動建立）/ delete 刪除（遞迴，刪了找不回）/ send 把檔案遞給使用者（對話中出現可預覽儲存的檔案卡，交付成果用它）。"
         + "硬碟是持久的，適合儲存指令碼、中間結果、要交付的檔案。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · op (必填) — list / read / write / delete / send",
         "    · path — 檔案或目錄路徑（list 預設為 /）",
         "    · content — 寫入的完整內容（op=write 必填）",
@@ -148,7 +148,7 @@ const computerExecTool: QaComputerTool = {
             + "注意：基礎模式的電腦沒有 shell（會返回明確提示），此時改用「電腦檔案」完成任務。";
     },
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · command (必填) — 要執行的命令",
         '  呼叫：[執行動作:電腦執行命令({"command":"ls /"})]',
     ],

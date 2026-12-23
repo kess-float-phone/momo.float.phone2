@@ -1331,7 +1331,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
     const voiceConfig = resolveVoiceConfig(activeCharacterId, "story");
     if (!voiceConfig || !voiceConfig.enableTTS) {
-      showVoiceNotice("請先在配置繫結中為劇情繫結可用的語音方案");
+      showVoiceNotice("請先在配置綁定中為劇情綁定可用的語音方案");
       return false;
     }
 
@@ -1964,7 +1964,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
               setStorageVersion((value) => value + 1);
               alert(`快取重建完成，${rebuilt.length} 條訊息已更新`);
             } catch (error) {
-              alert(error instanceof Error ? error.message : "快取重建失敗，請檢查 API 繫結配置");
+              alert(error instanceof Error ? error.message : "快取重建失敗，請檢查 API 綁定配置");
             }
           }}
         />

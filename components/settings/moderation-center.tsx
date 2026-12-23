@@ -171,7 +171,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
       setAutoApproveState(next);
       onNotice?.(next ? "已開啟自動稽核：新投稿會直接上架" : "已關閉自動稽核：新投稿重新排隊等人工");
     } catch (error) {
-      onNotice?.(error instanceof Error ? error.message : "改不動這個開關（需要資源倉庫的寫許可權）");
+      onNotice?.(error instanceof Error ? error.message : "改不動這個開關（需要資源倉庫的寫權限）");
     } finally {
       setAutoApproveBusy(false);
     }
@@ -356,7 +356,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
                 <span style={subStyle}>{item.authorName}</span>
               </div>
               <div style={{ margin: "4px 0" }}>{item.description || "（無簡介）"}</div>
-              <div style={subStyle}>許可權：{item.permissions.length > 0 ? item.permissions.join(", ") : "無"}</div>
+              <div style={subStyle}>權限：{item.permissions.length > 0 ? item.permissions.join(", ") : "無"}</div>
               <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                 <button type="button" style={btnStyle} disabled={reviewBusyIds[item.id]} onClick={() => void reviewApp(item, "approve")}>通過</button>
                 <button type="button" style={dangerBtn} disabled={reviewBusyIds[item.id]} onClick={() => void reviewApp(item, "reject")}>駁回</button>
@@ -449,7 +449,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
               </div>
             );
           })}
-          <p style={{ ...subStyle, marginTop: 8 }}>需在資源集市設定（標題欄 ⚙）配置有倉庫寫許可權的 GitHub Token；許可權由 GitHub 服務端校驗。</p>
+          <p style={{ ...subStyle, marginTop: 8 }}>需在資源集市設定（標題欄 ⚙）配置有倉庫寫權限的 GitHub Token；權限由 GitHub 服務端校驗。</p>
         </div>
       ) : null}
 

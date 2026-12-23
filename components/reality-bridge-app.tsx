@@ -201,7 +201,7 @@ const RB_ICON_CLOCK = <svg {...RB_SVG}><circle cx="12" cy="12" r="9" /><path d="
 const RB_ICON_CHECK = <svg {...RB_SVG}><path d="M4.5 12.5 10 18 19.5 6.5" /></svg>;
 
 const WIZ_STEP_NAMES = ["接通管道", "建立快捷指令", "選擇訊號", "加工內容", "決定動作", "測試與儲存"] as const;
-const SWIZ_STEP_NAMES = ["接通通道", "動作是什麼", "觸發方式", "引數與結果", "建立快捷指令", "測試與儲存"] as const;
+const SWIZ_STEP_NAMES = ["接通通道", "動作是什麼", "觸發方式", "參數與結果", "建立快捷指令", "測試與儲存"] as const;
 const DWIZ_STEP_NAMES = ["接通通道", "資料項是什麼", "建立上傳快捷指令", "測試與儲存"] as const;
 const SCREEN_WIZ_STEP_NAMES = ["接通個人雲", "選擇角色", "建立快捷指令", "確認與啟用"] as const;
 const SCREEN_CHAT_SHORTCUT_URL = "https://www.icloud.com/shortcuts/d0ce177469a34aceb4c44b6eb14baae0";
@@ -534,11 +534,11 @@ export function RealityBridgeApp({ onClose, onNotice }: {
       return;
     }
     if (!parseBridgeActionParameterSchema(parameterSchema)) {
-      onNotice?.("引數定義不是有效的 JSON 物件");
+      onNotice?.("參數定義不是有效的 JSON 物件");
       return;
     }
     if (parameterSchema.length > 8000) {
-      onNotice?.("引數定義過長");
+      onNotice?.("參數定義過長");
       return;
     }
     const reservedNames = new Set(["檢視全部手機資料", ...dataItems.map(item => item.name)]);
@@ -1037,7 +1037,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                   {mainSec === "shortcuts" ? (shortcutActions.length === 0 ? (
                     <div className="rb-empty">
                       <b>還沒有快捷動作</b>
-                      <p>把角色工具繫結到你已有的 iOS 快捷指令。角色呼叫時會發系統通知，輕點後執行。</p>
+                      <p>把角色工具綁定到你已有的 iOS 快捷指令。角色呼叫時會發系統通知，輕點後執行。</p>
                       <button type="button" className="rb-btn" onClick={() => openShortcutEditor(newShortcutAction(), false)}>新建快捷動作</button>
                     </div>
                   ) : (
@@ -1640,7 +1640,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                     </>
                   ) : (
                     <>
-                      <p className="rb-help">收到觸發郵件時由 iOS 自動化「立即執行」，全程無需點按。實驗功能：首次執行可能仍要求許可權，鎖屏下部分動作可能受 iOS 限制。</p>
+                      <p className="rb-help">收到觸發郵件時由 iOS 自動化「立即執行」，全程無需點按。實驗功能：首次執行可能仍要求權限，鎖屏下部分動作可能受 iOS 限制。</p>
                       <p className="rb-hint">郵件只是動作的觸發通道：角色說的話仍走離線推送送達，所以離線推送要保持開啟，否則 App 關著時這條動作也不會被觸發。</p>
                       <p className="rb-wiz-tip">驗證 iPhone「郵件」App 裡能即時收信的郵箱（僅 iCloud / Exchange 支援即時推送）：</p>
                       {shortcutEmailVerifyBlock}
@@ -1661,12 +1661,12 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               {swizStep === 4 ? (
                 <div className="rb-wiz-page">
                   <fieldset className="rb-fieldset">
-                    <legend>需要角色輸出的快捷指令執行引數（文本/數字）</legend>
-                    <p className="rb-hint">例如：讓角色輸出要傳送到你真實手機備忘錄的文字——引數名：memo，型別：文本，引數描述：要寫入備忘錄的內容。不需要引數就保持為空。</p>
+                    <legend>需要角色輸出的快捷指令執行參數（文本/數字）</legend>
+                    <p className="rb-hint">例如：讓角色輸出要傳送到你真實手機備忘錄的文字——參數名：memo，型別：文本，參數描述：要寫入備忘錄的內容。不需要參數就保持為空。</p>
                     {paramAdvanced ? (
                       <>
                         <textarea className="rb-schema-input" value={editingShortcut.parameterSchema} rows={7} maxLength={8000}
-                          aria-label="引數 JSON Schema"
+                          aria-label="參數 JSON Schema"
                           onChange={event => setEditingShortcut({ ...editingShortcut, parameterSchema: event.target.value })} />
                         <p className="rb-hint">高階模式：直接編輯 JSON Schema。
                           <button type="button" className="rb-link" onClick={() => {
@@ -1681,7 +1681,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                       <>
                         {paramRows.map((row, index) => (
                           <div className="rb-param-row" key={index}>
-                            <input className="rb-param-key" value={row.key} maxLength={40} placeholder="引數名（英文）"
+                            <input className="rb-param-key" value={row.key} maxLength={40} placeholder="參數名（英文）"
                               onChange={event => {
                                 const value = event.target.value.replace(/[^a-zA-Z0-9_]/g, "");
                                 const rows = paramRows.map((r, i) => i === index ? { ...r, key: value } : r);
@@ -1698,13 +1698,13 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                               <option value="string">文本</option>
                               <option value="number">數字</option>
                             </select>
-                            <input className="rb-param-desc" value={row.description} maxLength={120} placeholder="引數描述"
+                            <input className="rb-param-desc" value={row.description} maxLength={120} placeholder="參數描述"
                               onChange={event => {
                                 const rows = paramRows.map((r, i) => i === index ? { ...r, description: event.target.value } : r);
                                 setParamRows(rows);
                                 setEditingShortcut({ ...editingShortcut, parameterSchema: buildShortcutParamSchema(rows) });
                               }} />
-                            <button type="button" className="rb-param-remove" aria-label="刪除引數"
+                            <button type="button" className="rb-param-remove" aria-label="刪除參數"
                               onClick={() => {
                                 const rows = paramRows.filter((_, i) => i !== index);
                                 setParamRows(rows);
@@ -1715,8 +1715,8 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         <button type="button" className="rb-btn rb-param-add" onClick={() => {
                           const rows = [...paramRows, { key: "", type: "string" as const, description: "" }];
                           setParamRows(rows);
-                        }}>＋ 新增引數</button>
-                        <p className="rb-hint">引數會自動生成 JSON 定義，執行時作為「快捷指令輸入」傳入。
+                        }}>＋ 新增參數</button>
+                        <p className="rb-hint">參數會自動生成 JSON 定義，執行時作為「快捷指令輸入」傳入。
                           <button type="button" className="rb-link" onClick={() => setParamAdvanced(true)}>高階：編輯 JSON</button>
                         </p>
                       </>
@@ -1772,8 +1772,8 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                       <div className="rb-substep">
                         <i>2</i>
                         <div className="rb-substep-body">
-                          <p><b>接收引數</b>：先新增「獲取文本」（輸入選「快捷指令輸入」），再新增「獲取字典值」：字典選「文本」，鍵名填 {shortcutParamKeys.map((key, index) => (
-                            <Fragment key={key}>{index > 0 ? "、" : null}<button type="button" className="rb-copychip" onClick={() => copy(key, "引數名")}>{key}</button></Fragment>
+                          <p><b>接收參數</b>：先新增「獲取文本」（輸入選「快捷指令輸入」），再新增「獲取字典值」：字典選「文本」，鍵名填 {shortcutParamKeys.map((key, index) => (
+                            <Fragment key={key}>{index > 0 ? "、" : null}<button type="button" className="rb-copychip" onClick={() => copy(key, "參數名")}>{key}</button></Fragment>
                           ))}，取到的值供後續操作使用。</p>
                         </div>
                       </div>
@@ -2109,8 +2109,8 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                       <div className="rb-substep">
                         <i>6</i>
                         <div className="rb-substep-body">
-                          <p><b>繫結懸浮球</b>：系統「設定 → 輔助功能 → 觸控 → 輔助觸控」，把「輕點兩下」設為這條快捷指令。</p>
-                          <p className="rb-hint">首次執行請允許網路與截圖許可權；每輪迴復通常需要 3～8 秒。</p>
+                          <p><b>綁定懸浮球</b>：系統「設定 → 輔助功能 → 觸控 → 輔助觸控」，把「輕點兩下」設為這條快捷指令。</p>
+                          <p className="rb-hint">首次執行請允許網路與截圖權限；每輪迴復通常需要 3～8 秒。</p>
                         </div>
                       </div>
                     </div>

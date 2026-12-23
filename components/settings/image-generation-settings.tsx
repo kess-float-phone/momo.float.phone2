@@ -557,7 +557,7 @@ export function ImageGenerationSettings() {
                         {/* 預設管理欄 */}
                         <div className="flex flex-col gap-2 rounded-xl bg-[var(--c-input)]/40 p-3 border border-[var(--c-card-border)]">
                             <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                <label className="menu-label text-sm font-semibold">NovelAI 引數預設</label>
+                                <label className="menu-label text-sm font-semibold">NovelAI 參數預設</label>
                                 <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
                                     <button
                                         type="button"
@@ -881,7 +881,7 @@ export function ImageGenerationSettings() {
                                 rows={4}
                             />
                             <p className="menu-desc ml-1 opacity-70">
-                                選擇尺寸後會自動在末尾追加一句「{RATIO_HINT_MARKER}…」構圖提示，用於糾正部分不認 size 引數的介面（如 gpt-image-2）。可手動修改或刪除。
+                                選擇尺寸後會自動在末尾追加一句「{RATIO_HINT_MARKER}…」構圖提示，用於糾正部分不認 size 參數的介面（如 gpt-image-2）。可手動修改或刪除。
                             </p>
                         </div>
                     </>

@@ -250,7 +250,7 @@ function QaToolRow({ tool }: { tool: QaToolStatus }) {
         <div className="qa-tool-row-body">
           {tool.detail && (
             <>
-              <div className="qa-tool-row-label">引數</div>
+              <div className="qa-tool-row-label">參數</div>
               <pre className="qa-tool-row-pre">{tool.detail}</pre>
             </>
           )}
@@ -677,7 +677,7 @@ function QaSettingsSheet({ onClose, onNotice }: { onClose: () => void; onNotice?
           />
         </label>
         <div className="qa-settings-hint">
-          輸出長度護欄：每次請求帶 max_tokens，小坊會按該預算分段寫大檔案，寫超被安全截斷後自動續接，不再整輪報廢。預設 {QA_DEFAULT_MAX_OUTPUT_TOKENS.toLocaleString()}；留空 = 不傳該引數（部分模型/中轉不支援 max_tokens 時請留空）。
+          輸出長度護欄：每次請求帶 max_tokens，小坊會按該預算分段寫大檔案，寫超被安全截斷後自動續接，不再整輪報廢。預設 {QA_DEFAULT_MAX_OUTPUT_TOKENS.toLocaleString()}；留空 = 不傳該參數（部分模型/中轉不支援 max_tokens 時請留空）。
         </div>
         <div className="qa-devnotice-actions is-row">
           <button type="button" className="qa-devnotice-btn" onClick={reset}>恢復預設</button>
@@ -764,7 +764,7 @@ function QaRepoSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
             <span className="qa-field-label">Fine-grained PAT（私有倉庫或搜尋程式碼需要）</span>
             <input className="qa-input" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
             <span className="qa-field-hint">
-              GitHub → Settings → Menu 按鈕 → Developer settings → Personal access tokens → Fine-grained tokens。建立時 Repository access 記得勾選目標倉庫；Permissions 裡：Contents——只查程式碼選 Read-only，要讓工坊改程式碼選 Read and write；要用「建立PR」再加 Pull requests 的 Read and write（Metadata 會自動帶上，其餘許可權都不用勾）。
+              GitHub → Settings → Menu 按鈕 → Developer settings → Personal access tokens → Fine-grained tokens。建立時 Repository access 記得勾選目標倉庫；Permissions 裡：Contents——只查程式碼選 Read-only，要讓工坊改程式碼選 Read and write；要用「建立PR」再加 Pull requests 的 Read and write（Metadata 會自動帶上，其餘權限都不用勾）。
             </span>
           </label>
           <div className="qa-field">
@@ -1116,7 +1116,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
             <div className="qa-welcome-sub">
               我是小坊，工坊的駐場工程師。使用問題、報錯排查、部署配置，都可以問我。
               <br />
-              我還能動手：寫小遊戲 / APP / 劇場直接裝進本機試玩；連線倉庫後我會查原始碼答疑，填了有寫許可權的 PAT 還能幫你改程式碼。
+              我還能動手：寫小遊戲 / APP / 劇場直接裝進本機試玩；連線倉庫後我會查原始碼答疑，填了有寫權限的 PAT 還能幫你改程式碼。
               <br />
               想創作角色、世界書或美化桌面，找桌面上的小卷更合適。
             </div>

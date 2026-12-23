@@ -74,7 +74,7 @@ export async function middleware(request: NextRequest) {
 
   if (isApiRoute(pathname)) {
     return NextResponse.json(
-      { ok: false, error: "请先登录账号。" },
+      { ok: false, error: "請先登入帳號。" },
       { status: 401, headers: { "Cache-Control": "no-store" } },
     );
   }

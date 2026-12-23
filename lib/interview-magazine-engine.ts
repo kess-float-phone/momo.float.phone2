@@ -272,7 +272,7 @@ export function loadInterviewContextForGuests(characterIds: string[], userIdenti
 
     const slot = resolveBinding(bindings, id, INTERVIEW_MAGAZINE_APP_ID);
     if (!slot.apiConfigId) {
-      throw new ChatEngineError(`未給「在場」繫結 ${character.name} 的 API 配置。`);
+      throw new ChatEngineError(`未給「在場」綁定 ${character.name} 的 API 配置。`);
     }
 
     const apiConfig = apiConfigs.find((config) => config.id === slot.apiConfigId);

@@ -49,7 +49,7 @@ async function gh<T>(token: string, method: string, url: string, body?: unknown)
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         const message = (data as { message?: string })?.message || `GitHub API ${res.status}`;
-        throw new Error(res.status === 403 || res.status === 404 ? `沒有許可權或投稿不存在（${message}）` : message);
+        throw new Error(res.status === 403 || res.status === 404 ? `沒有權限或投稿不存在（${message}）` : message);
     }
     return data as T;
 }
@@ -309,7 +309,7 @@ export async function approveShareClaim(prNumber: number, claim: ShareClaimInfo)
     // 留言只是善意通知，token 缺 Issues 許可權時不能拖垮整個通過流程
     try {
         await gh(token, "POST", `/repos/${owner}/${repo}/issues/${prNumber}/comments`, {
-            body: "✅ 找回申請已通過，作品所有權已繫結到申請人的攤主鑰匙。索引重建後（約 1 分鐘）在原裝置開啟資源集市即可恢復管理許可權。",
+            body: "✅ 找回申請已通過，作品所有權已綁定到申請人的攤主鑰匙。索引重建後（約 1 分鐘）在原裝置開啟資源集市即可恢復管理權限。",
         });
     } catch { /* 盡力而為 */ }
     await gh(token, "PATCH", `/repos/${owner}/${repo}/pulls/${prNumber}`, { state: "closed" });

@@ -541,7 +541,7 @@ export async function importResourceHubFile(
             writeThemeProfile({ ...readThemeProfile(), globalCustomCSS: css });
             window.dispatchEvent(new CustomEvent("theme-css-updated"));
             saveScheme("global", displayName, css);
-            return `全域性 CSS 已應用（外觀頁可調整），並存入方案庫「${displayName}」`;
+            return `全域 CSS 已應用（外觀頁可調整），並存入方案庫「${displayName}」`;
         }
         case "custom_app": {
             const buffer = await fetchResourceHubBinary(source, path);

@@ -18,7 +18,7 @@ self.addEventListener("push", (event) => {
   const meta = declarative && declarative.data && typeof declarative.data === "object"
     ? declarative.data
     : data;
-  const title = (declarative && declarative.title) || data.title || "小手机";
+  const title = (declarative && declarative.title) || data.title || "小手機";
   event.waitUntil((async () => {
     if (meta.type === "chat_outbox" || meta.type === "incoming_call") {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

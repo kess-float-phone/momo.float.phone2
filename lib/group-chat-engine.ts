@@ -360,9 +360,9 @@ async function buildGroupChatPromptMessages(
 
     const apiConfigs = loadApiConfigs();
     const boundConfigId = options?.apiConfigId || activeSlot.apiConfigId;
-    if (!boundConfigId) throw new ChatEngineError("群聊還沒綁定 API，請到設定 → 繫結管理 → 群聊。");
+    if (!boundConfigId) throw new ChatEngineError("群聊還沒綁定 API，請到設定 → 綁定管理 → 群聊。");
     const config = apiConfigs.find(c => c.id === boundConfigId);
-    if (!config) throw new ChatEngineError("群聊綁定的 API 已被刪除，請到設定 → 繫結管理 → 群聊重新選擇。");
+    if (!config) throw new ChatEngineError("群聊綁定的 API 已被刪除，請到設定 → 綁定管理 → 群聊重新選擇。");
 
     const presets = loadPresets();
     let preset = activeSlot.presetId ? presets.find(p => p.id === activeSlot.presetId) || null : null;

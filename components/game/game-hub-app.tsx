@@ -471,7 +471,7 @@ ${body}
   var api = {
     on: function(eventName, handler){
       var key = String(eventName || '').trim();
-      if (!key || typeof handler !== 'function') throw new Error('AiPhoneGame.on 需要事件名和回撥函式');
+      if (!key || typeof handler !== 'function') throw new Error('AiPhoneGame.on 需要事件名和回呼函式');
       (eventHandlers[key] = eventHandlers[key] || []).push(handler);
       return function(){
         eventHandlers[key] = (eventHandlers[key] || []).filter(function(item){ return item !== handler; });
@@ -1917,7 +1917,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     const map = assignmentMap(assignments);
     const ensureAdvancedAccess = () => {
       if (!template.allowExternalControl || !advancedAllowed) {
-        throw new Error("該遊戲未獲得高階遊戲許可權，不能讀取角色包、呼叫模型或寫入遊戲記憶。");
+        throw new Error("該遊戲未獲得高階遊戲權限，不能讀取角色包、呼叫模型或寫入遊戲記憶。");
       }
     };
 
@@ -3098,11 +3098,11 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   </label>
                 </div>
                 <div className="game-studio-panel">
-                  <h3>高階遊戲許可權</h3>
+                  <h3>高階遊戲權限</h3>
                   <label className="game-studio-check game-studio-switch game-advanced-permission-switch">
                     <input type="checkbox" checked={draft.allowExternalControl} onChange={event => updateDraft("allowExternalControl", event.target.checked)} />
                     <span>
-                      <strong>啟用高階遊戲許可權</strong>
+                      <strong>啟用高階遊戲權限</strong>
                       <em>如果 HTML 需要讀取角色包、呼叫模型或寫入遊戲記憶，請開啟。接收方每次啟動前都會看到風險確認。</em>
                     </span>
                   </label>
@@ -3553,8 +3553,8 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             {runtimeStage === "permission" ? (
               <div className="game-permission">
                 <ShieldAlert size={34} />
-                <h2>高階遊戲許可權確認</h2>
-                <p>該遊戲使用高階遊戲許可權，可能控制目前頁面顯示、播放音訊、訪問本地頁面資料、讀取你選擇角色的提示詞包，並把關鍵遊戲結果寫入角色記憶。請僅執行可信作者的遊戲。</p>
+                <h2>高階遊戲權限確認</h2>
+                <p>該遊戲使用高階遊戲權限，可能控制目前頁面顯示、播放音訊、訪問本地頁面資料、讀取你選擇角色的提示詞包，並把關鍵遊戲結果寫入角色記憶。請僅執行可信作者的遊戲。</p>
                 <span>本次授權只對目前開啟的遊戲生效；關閉後再次開啟仍會重新詢問。</span>
                 <div className="game-permission-actions">
                   <button type="button" onClick={closeRuntime}>取消</button>

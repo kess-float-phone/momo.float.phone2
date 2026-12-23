@@ -1,0 +1,87 @@
+{
+  "$comment": "simplified-scan 的允許清單：刻意保留的簡體。每條要寫 reason。file 結尾是 / 代表整個資料夾；kind 可填 string、regex、jsx、line；contains／pattern 限定字串內容。同一字面值或上下 3 行內已有對應繁體寫法的會自動算「簡繁並列」，不用登記。 vocab: true 的條目只用在誤譯詞檢查（--vocab）。",
+  "entries": [
+    {
+      "file": "lib/simplified-normalizer.ts",
+      "reason": "簡→繁結構詞對照表，左欄本來就要是簡體，模型回簡體時解析器靠它還原"
+    },
+    {
+      "file": "lib/shopping-engine.ts",
+      "contains": "结果",
+      "reason": "購物解析器的簡體別名（搜索结果→搜尋結果），模型回簡體時才認得"
+    },
+    {
+      "file": "lib/shopping-engine.ts",
+      "contains": "图标",
+      "reason": "購物解析器的簡體別名（图标→圖示）"
+    },
+    {
+      "file": "components/chat/chat-room.tsx",
+      "contains": "发起了",
+      "reason": "舊紀錄的通話開始訊息比對（includes），與繁體寫法並列"
+    },
+    {
+      "file": "components/chat/video-call-screen.tsx",
+      "contains": "发起了视频通话",
+      "reason": "舊紀錄的視訊通話開始訊息比對，與繁體寫法並列"
+    },
+    {
+      "file": "components/chat/voice-call-screen.tsx",
+      "contains": "发起了语音通话",
+      "reason": "舊紀錄的語音通話開始訊息比對，與繁體寫法並列"
+    },
+    {
+      "file": "lib/mascot-tools.ts",
+      "reason": "小助手工具名的簡體別名（case 標籤），模型輸出簡體工具名時也能執行；繁體名在同一行"
+    },
+    {
+      "file": "lib/memory-event-continuation.ts",
+      "reason": "記憶接續判斷的關鍵詞與正則，簡繁並列以認得兩種輸入"
+    },
+    {
+      "file": "lib/memory-entity-recall.ts",
+      "reason": "記憶召回的人名／事件觸發詞，簡繁並列以認得兩種輸入"
+    },
+    {
+      "file": "lib/real-world/era.ts",
+      "contains": "丑",
+      "reason": "地支「丑」，不是醜"
+    },
+    {
+      "file": "lib/real-world/prompt.ts",
+      "contains": "用户",
+      "reason": "判斷組裝器傳來的佔位使用者名稱，簡體「用户」也要認"
+    },
+    {
+      "kind": "regex",
+      "file": "lib/tool-executor.ts",
+      "reason": "工具標記與第三方網頁內容（登入牆、找不到頁面、抖音日期）的比對正則，第三方頁面是簡體"
+    },
+    {
+      "file": "lib/tool-executor.ts",
+      "contains": "请先登录",
+      "reason": "比對舊版中介層回應的 401 文字，與繁體並列"
+    },
+    {
+      "file": "app/api/push/deploy-personal/route.ts",
+      "kind": "string",
+      "reason": "比對部署包首行註解裡的簡體識別字（supabase/functions/*/index.ts 第 1 行），兩邊要一致；改要同時改"
+    },
+    {
+      "file": "lib/desktop-config.ts",
+      "contains": "设置",
+      "reason": "舊版簡體桌面標籤的遷移表鍵（设置→設定），要保留簡體才對得上舊資料"
+    },
+    {
+      "file": "lib/shortcut-command-client.ts",
+      "contains": "不支持的离线推送操作",
+      "reason": "比對舊版已部署個人雲回傳的簡體錯誤，與繁體並列"
+    },
+    {
+      "vocab": true,
+      "file": "lib/builtin-preset.ts",
+      "contains": "[賬號]",
+      "reason": "查手機解析器讀 fields[\"賬號\"]（lib/checkphone-engine.ts），輸出格式的欄位名要一致；查手機改成兩種都認之後再改"
+    }
+  ]
+}

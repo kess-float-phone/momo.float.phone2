@@ -982,7 +982,7 @@ export function buildCssAssetNineSliceCss(args: {
     const record = args.assetId ? getCssAssetRecord(args.assetId) : null;
     const url = args.url || record?.publicUrl || "";
     if (!url) {
-        return { name: "生成九宮格CSS", success: false, error: "請先上傳素材拿到 publicUrl，或直接傳 url 引數。" };
+        return { name: "生成九宮格CSS", success: false, error: "請先上傳素材拿到 publicUrl，或直接傳 url 參數。" };
     }
     const required: Array<keyof Omit<NineSliceValues, "selector">> = [
         "sliceTop",
@@ -1003,7 +1003,7 @@ export function buildCssAssetNineSliceCss(args: {
         return {
             name: "生成九宮格CSS",
             success: false,
-            error: `缺少九宮格引數：${missing.join(", ")}。請先呼叫「校準九宮格」讓使用者手動確認切線和顯示尺寸，不要自動猜引數。`,
+            error: `缺少九宮格參數：${missing.join(", ")}。請先呼叫「校準九宮格」讓使用者手動確認切線和顯示尺寸，不要自動猜參數。`,
         };
     }
     const values: NineSliceValues = {
@@ -1026,7 +1026,7 @@ export function buildCssAssetNineSliceCss(args: {
     const snippet = nineSliceCssFromValues(values, url);
     const data = [
         "已生成偽元素九宮格 CSS。把這段寫入 CSS，不要再給同一氣泡疊加 background-size: 100% 100% 或 background-size: cover。",
-        "這些引數來自使用者校準；不要用系統自動猜的引數覆蓋它們。",
+        "這些參數來自使用者校準；不要用系統自動猜的參數覆蓋它們。",
         "",
         snippet,
     ].join("\n");
@@ -1062,7 +1062,7 @@ export async function calibrateCssAssetNineSlice(args: {
         "",
         css
             ? `CSS:\n${css}`
-            : "該素材還沒有圖床URL。請先呼叫「上傳圖床」，再用以上引數呼叫「生成九宮格CSS」。",
+            : "該素材還沒有圖床URL。請先呼叫「上傳圖床」，再用以上參數呼叫「生成九宮格CSS」。",
     ].join("\n");
     return { name: "校準九宮格", success: true, data };
 }

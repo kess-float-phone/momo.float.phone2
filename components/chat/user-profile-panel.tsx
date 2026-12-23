@@ -1523,7 +1523,7 @@ export function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                         </div>
                         <p className="menu-group-desc mx-2">
                             {offlinePushHint || (isShellApp
-                                ? "App 版自帶推送通道，已自動接管離線推送；保持系統通知許可權開啟即可，可點「測試」驗證。"
+                                ? "App 版自帶推送通道，已自動接管離線推送；保持系統通知權限開啟即可，可點「測試」驗證。"
                                 : offlinePushState === "unsupported" ? "目前環境不支援。iOS 請先新增到主螢幕，從主螢幕開啟後再開啟。" : "")}
                         </p>
                     </>

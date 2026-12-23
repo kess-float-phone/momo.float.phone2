@@ -613,7 +613,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
             });
             setShowClaim(false);
             setClaimPath(""); setClaimFiles([]); setClaimNote("");
-            onNotice?.("找回申請已提交。管理員核實證明後，作品所有權會自動繫結到這臺裝置的鑰匙上");
+            onNotice?.("找回申請已提交。管理員核實證明後，作品所有權會自動綁定到這臺裝置的鑰匙上");
         } catch (err) {
             onNotice?.(`提交失敗：${err instanceof Error ? err.message : String(err)}`);
         } finally {
@@ -1219,7 +1219,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-dialog-body rh-form">
                             <div className="rh-key-warning">
                                 🔑 這串碼就是你對自己所有釋出的所有權證明。<b>換手機/重灌前請存好</b>，
-                                在新裝置貼上它，貨攤和編輯許可權就都回來了。<b>不要發給任何人</b>——
+                                在新裝置貼上它，貨攤和編輯權限就都回來了。<b>不要發給任何人</b>——
                                 拿到的人能改能刪你的全部資源。
                             </div>
                             <div className="rh-form-field">
@@ -1277,7 +1277,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-dialog-body rh-form">
                             <div className="rh-form-hint">
                                 換裝置或丟失攤主鑰匙後，可以在這裡申請找回自己釋出的作品。
-                                管理員核實證明材料後，作品所有權會繫結到你現在這臺裝置的鑰匙上。
+                                管理員核實證明材料後，作品所有權會綁定到你現在這臺裝置的鑰匙上。
                             </div>
                             <div className="rh-form-field">
                                 <span>要找回的作品</span>
@@ -1531,7 +1531,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                             {renderPickedFiles(uploadImages, index => setUploadImages(current => current.filter((_, i) => i !== index)))}
                             <div className="rh-form-hint">
                                 {uploadCfg.githubToken
-                                    ? "將使用你的 GitHub Token 提交（有倉庫許可權則直接上架，否則生成待稽核投稿）。"
+                                    ? "將使用你的 GitHub Token 提交（有倉庫權限則直接上架，否則生成待稽核投稿）。"
                                     : "將匿名提交到稽核佇列，管理員通過後上架。單次總量 ≤5MB。"}
                             </div>
                         </div>

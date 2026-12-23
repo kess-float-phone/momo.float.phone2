@@ -296,7 +296,7 @@ export function buildRoutineNowLines(
 export async function generateCharRoutine(character: Character): Promise<CharRoutine> {
   // 先用記憶總結 API（有選才用），沒選才用角色的對話 API
   const apiConfig = resolveSummaryFirstApiConfig(character.id);
-  if (!apiConfig) throw new Error("尚未繫結對話 API，請先在配置繫結中設定。");
+  if (!apiConfig) throw new Error("尚未綁定對話 API，請先在配置綁定中設定。");
   const persona = [character.persona?.trim(), character.personality?.trim()].filter(Boolean).join("\n").slice(0, 3000);
   if (!persona) throw new Error("角色還沒有設定內容，先填寫人設。");
   const system = [

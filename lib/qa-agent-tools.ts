@@ -97,7 +97,7 @@ type QaTool = {
 /** 空引數工具的兜底 schema：帶一個無意義可選欄位，避免部分 provider（如 Gemini）拒絕空 properties */
 const NOOP_PARAMS: Record<string, unknown> = {
     type: "object",
-    properties: { noop: { type: "string", description: "無需引數，忽略" } },
+    properties: { noop: { type: "string", description: "無需參數，忽略" } },
 };
 
 const RESULT_CHAR_LIMIT = 2000;
@@ -156,7 +156,7 @@ const apiCheckTool: QaTool = {
     },
     description: "逐個測試使用者已配置的 LLM API 是否可用（真實發送一條極短請求），返回連通狀態、耗時與錯誤詳情。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · name (可選) — 只測指定名稱的 API 配置；不填測全部",
         '  呼叫：[執行動作:檢測API({})] 或 [執行動作:檢測API({"name":"DeepSeek"})]',
     ],
@@ -181,7 +181,7 @@ const storageReportTool: QaTool = {
     nativeName: "storage_report",
     parameters: NOOP_PARAMS,
     description: "檢視瀏覽器儲存佔用（配額、已用空間、各資料庫清單），用於排查儲存不足或資料異常。",
-    schemaLines: ["  引數：無", "  呼叫：[執行動作:儲存體檢({})]"],
+    schemaLines: ["  參數：無", "  呼叫：[執行動作:儲存體檢({})]"],
     async run() {
         const lines: string[] = [];
         try {
@@ -218,7 +218,7 @@ const errorLogTool: QaTool = {
     nativeName: "recent_errors",
     parameters: NOOP_PARAMS,
     description: "讀取本次會話內頁面捕獲到的 JS 報錯和未處理異常（最多 50 條），以及最近一次 LLM 請求的除錯快照資訊。",
-    schemaLines: ["  引數：無", "  呼叫：[執行動作:最近報錯({})]"],
+    schemaLines: ["  參數：無", "  呼叫：[執行動作:最近報錯({})]"],
     async run() {
         const lines: string[] = [];
         const errors = getQaErrorEntries();
@@ -245,8 +245,8 @@ const deviceInfoTool: QaTool = {
     name: "裝置環境",
     nativeName: "device_info",
     parameters: NOOP_PARAMS,
-    description: "讀取裝置與執行環境資訊（瀏覽器、視口、PWA 狀態、網路狀態、通知許可權），用於排查顯示異常和相容問題。",
-    schemaLines: ["  引數：無", "  呼叫：[執行動作:裝置環境({})]"],
+    description: "讀取裝置與執行環境資訊（瀏覽器、視口、PWA 狀態、網路狀態、通知權限），用於排查顯示異常和相容問題。",
+    schemaLines: ["  參數：無", "  呼叫：[執行動作:裝置環境({})]"],
     async run() {
         const lines: string[] = [];
         lines.push(`UA：${navigator.userAgent.slice(0, 160)}`);
@@ -264,7 +264,7 @@ const deviceInfoTool: QaTool = {
             // ignore
         }
         try {
-            lines.push(`通知許可權：${typeof Notification !== "undefined" ? Notification.permission : "不支援"}`);
+            lines.push(`通知權限：${typeof Notification !== "undefined" ? Notification.permission : "不支援"}`);
         } catch {
             // ignore
         }
@@ -285,9 +285,9 @@ const faqTool: QaTool = {
         },
     },
     description:
-        "檢索產品答疑文件（FAQ）——只用於回答使用者的產品使用問題：功能怎麼用、設定在哪、故障怎麼排查。回答沒把握的產品問題前先查這裡；查不到再讀原始碼求證。注意：開發 APP/小遊戲/劇場所需的執行時協議、宿主 API、manifest/許可權/工具宣告等資料全部在「創作指南」裡，創作任務不要來這裡查資料。",
+        "檢索產品答疑文件（FAQ）——只用於回答使用者的產品使用問題：功能怎麼用、設定在哪、故障怎麼排查。回答沒把握的產品問題前先查這裡；查不到再讀原始碼求證。注意：開發 APP/小遊戲/劇場所需的執行時協議、宿主 API、manifest/權限/工具宣告等資料全部在「創作指南」裡，創作任務不要來這裡查資料。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · find (可選) — 關鍵詞，任一命中即返回對應問答條目",
         "    · page (可選) — 不帶 find 時分頁通讀，預設第 1 頁",
         '  呼叫：[執行動作:答疑文件({"find":"備份 遷移"})]',
@@ -316,7 +316,7 @@ const githubTreeTool: QaTool = {
     },
     description: "列出已連線 GitHub 倉庫的檔案路徑（可按關鍵詞過濾），用於瞭解程式碼結構、定位檔案。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · filter (可選) — 只返回路徑包含該關鍵詞的檔案/目錄",
         '  呼叫：[執行動作:倉庫檔案樹({})] 或 [執行動作:倉庫檔案樹({"filter":"chat"})]',
     ],
@@ -347,7 +347,7 @@ const githubReadTool: QaTool = {
     },
     description: "讀取已連線 GitHub 倉庫中某個檔案的內容，可指定行範圍。用於檢視具體實現回答程式碼問題。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · path (必填) — 檔案路徑，如 lib/chat-engine.ts",
         "    · start (可選) / end (可選) — 只看第 start 到 end 行",
         '  呼叫：[執行動作:讀取倉庫檔案({"path":"package.json"})]',
@@ -356,7 +356,7 @@ const githubReadTool: QaTool = {
         const config = loadQaGithubConfig();
         if (!config) return "尚未連線 GitHub 倉庫。";
         const path = typeof args.path === "string" ? args.path.trim() : "";
-        if (!path) return "缺少 path 引數。";
+        if (!path) return "缺少 path 參數。";
         const file = await readQaGithubFile(config, path, options?.signal);
         const lines = file.text.split("\n");
         const start = typeof args.start === "number" ? Math.max(1, args.start) : 1;
@@ -382,7 +382,7 @@ const githubSearchTool: QaTool = {
     },
     description: "在已連線 GitHub 倉庫裡搜尋程式碼或檔案。有 PAT 時用 GitHub 程式碼搜尋（搜內容），否則按檔案路徑匹配。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · query (必填) — 搜尋關鍵詞",
         '  呼叫：[執行動作:搜尋倉庫程式碼({"query":"sendLLMRequest"})]',
     ],
@@ -390,7 +390,7 @@ const githubSearchTool: QaTool = {
         const config = loadQaGithubConfig();
         if (!config) return "尚未連線 GitHub 倉庫。";
         const query = typeof args.query === "string" ? args.query.trim() : "";
-        if (!query) return "缺少 query 引數。";
+        if (!query) return "缺少 query 參數。";
         const { hits, mode } = await searchQaGithubCode(config, query, options?.signal);
         if (hits.length === 0) return `沒搜到「${query}」（${mode === "path-fallback" ? "按路徑匹配，未配 PAT 無法搜檔案內容" : "程式碼搜尋"}）。`;
         const modeNote = mode === "path-fallback" ? "（按檔案路徑匹配，如需搜檔案內容請配置 PAT）" : "（GitHub 程式碼搜尋）";
@@ -413,7 +413,7 @@ const githubHistoryTool: QaTool = {
     description:
         "檢視倉庫提交歷史；給 sha 時顯示該次提交的改動詳情（每個檔案的 diff）。排查「什麼時候改壞的」時先列歷史再看具體提交。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · sha (可選) — 看這個提交改了什麼（含 diff）",
         "    · branch (可選) / path (可選) / limit (可選，預設 10) — 列歷史時過濾",
         '  呼叫：[執行動作:提交歷史({})] 或 [執行動作:提交歷史({"sha":"abc123"})]',
@@ -440,7 +440,7 @@ const githubHistoryTool: QaTool = {
         return clip(
             `最近 ${commits.length} 次提交${branch ? `（${branch}）` : ""}${path ? `（${path}）` : ""}：\n` +
             commits.map((c) => `${c.sha.slice(0, 10)}  ${c.date.slice(0, 10)}  ${c.author}  ${c.message}`).join("\n") +
-            "\n\n想看某次改了什麼，用 sha 引數再調一次。",
+            "\n\n想看某次改了什麼，用 sha 參數再調一次。",
         );
     },
 };
@@ -450,7 +450,7 @@ const githubBranchListTool: QaTool = {
     nativeName: "list_branches",
     parameters: NOOP_PARAMS,
     description: "列出倉庫所有分支（標註預設分支與工坊當前工作分支）。",
-    schemaLines: ["  引數：無", "  呼叫：[執行動作:分支列表({})]"],
+    schemaLines: ["  參數：無", "  呼叫：[執行動作:分支列表({})]"],
     async run(_args, options) {
         const config = loadQaGithubConfig();
         if (!config) return "尚未連線 GitHub 倉庫。";
@@ -479,7 +479,7 @@ const githubPullReadTool: QaTool = {
     },
     description: "不帶 number 時列出 PR（預設 open）；帶 number 時看該 PR 的詳情與改動檔案。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · number (可選) — PR 編號",
         "    · state (可選) — open（預設）/ closed / all，僅列表時有效",
         '  呼叫：[執行動作:檢視PR({})] 或 [執行動作:檢視PR({"number":12})]',
@@ -522,7 +522,7 @@ const githubIssueReadTool: QaTool = {
     },
     description: "不帶 number 時列出 issue（預設 open，不含 PR）；帶 number 時看詳情與評論。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · number (可選) — issue 編號",
         "    · state (可選) — open（預設）/ closed / all，僅列表時有效",
         '  呼叫：[執行動作:檢視Issue({})] 或 [執行動作:檢視Issue({"number":41})]',
@@ -561,9 +561,9 @@ const githubBranchTool: QaTool = {
         required: ["name"],
     },
     description:
-        "在已連線倉庫建立新分支（從指定分支或預設分支切出）。建完後可用「提交修改」的 branch 引數往新分支提交。分支已存在時不報錯、直接可用。",
+        "在已連線倉庫建立新分支（從指定分支或預設分支切出）。建完後可用「提交修改」的 branch 參數往新分支提交。分支已存在時不報錯、直接可用。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · name (必填) — 新分支名，如 feature/dark-mode",
         "    · from (可選) — 從哪個分支切出，預設倉庫配置分支/預設分支",
         '  呼叫：[執行動作:新建分支({"name":"feature/dark-mode"})]',
@@ -571,13 +571,13 @@ const githubBranchTool: QaTool = {
     async run(args, context) {
         const config = loadQaGithubConfig();
         if (!config) return "尚未連線 GitHub 倉庫。";
-        if (!config.token) return "寫操作需要 PAT。請引導使用者在工坊「倉庫」裡填入有寫許可權的 fine-grained PAT。";
+        if (!config.token) return "寫操作需要 PAT。請引導使用者在工坊「倉庫」裡填入有寫權限的 fine-grained PAT。";
         const name = typeof args.name === "string" ? args.name.trim() : "";
         if (!name) return "缺少 name（分支名）。";
         const from = typeof args.from === "string" && args.from.trim() ? args.from.trim() : undefined;
         const result = await createQaBranch(config, { name, from }, context?.signal);
         if (!result.created) return `分支「${name}」已存在，可直接往它提交。`;
-        return `✓ 已從「${result.from}」建立分支「${name}」。之後「釋出」type=repo 時用 branch 引數即可提交到該分支。`;
+        return `✓ 已從「${result.from}」建立分支「${name}」。之後「釋出」type=repo 時用 branch 參數即可提交到該分支。`;
     },
 };
 
@@ -635,7 +635,7 @@ const githubStageFileTool: QaTool = {
     description:
         "把要提交到倉庫的檔案內容寫入暫存區（只在本機記憶體，不動倉庫）。新寫大檔案超過單次輸出上限時分多輪：首輪寫骨架，後續輪 append=true 追加，絕不會被 max_tokens 截斷。寫完後在「提交修改」的 files 裡用 {path, fromStaged:true} 引用即可提交。改已有檔案優先用「提交修改」的 find/replace 片段替換，不必走暫存。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · path (必填) — 倉庫內路徑",
         "    · content (必填) — 檔案內容（文本）",
         "    · append (可選) — true=追加到該路徑已暫存內容末尾（大檔案分輪寫）",
@@ -695,7 +695,7 @@ const githubCommitTool: QaTool = {
     description:
         "把對倉庫檔案的修改（新增/覆蓋/刪除）提交上去。三種改法：新建/整寫用 {path, content}；改已有大檔案優先用片段替換 {path, find, replace}——只輸出改動片段，省 token 且不會被輸出上限截斷；新寫大檔案先用「暫存提交檔案」分輪寫完，再用 {path, fromStaged:true} 引用。確認模式下會先展示給使用者確認再提交；全自動模式下直接提交。片段替換前先用「讀取倉庫檔案」確認原文。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · message (必填) — 提交說明（一句話，中文）",
         "    · files (可選) — 陣列。整寫：{path, content}；片段替換：{path, find, replace[, all]}——改大檔案優先用它，find 須是檔案中唯一的原文片段（帶足夠上下文），all=true 替換全部匹配；引用暫存：{path, fromStaged:true}——新寫大檔案先「暫存提交檔案」分輪寫完再引用",
         "    · deletes (可選) — 要刪除的檔案路徑陣列；重新命名 = 新路徑寫入 files + 舊路徑放 deletes",
@@ -706,7 +706,7 @@ const githubCommitTool: QaTool = {
     async run(args, context) {
         const config = loadQaGithubConfig();
         if (!config) return "尚未連線 GitHub 倉庫。";
-        if (!config.token) return "寫操作需要 PAT。請引導使用者在工坊「倉庫」裡填入有寫許可權的 fine-grained PAT。";
+        if (!config.token) return "寫操作需要 PAT。請引導使用者在工坊「倉庫」裡填入有寫權限的 fine-grained PAT。";
         const message = typeof args.message === "string" ? args.message.trim() : "";
         const rawFiles = Array.isArray(args.files) ? args.files : [];
         // 兩種形態：整寫 {path, content}；片段替換 {path, find, replace[, all]}——
@@ -791,7 +791,7 @@ const githubCommitTool: QaTool = {
 function requireWritableConfig(): { config: NonNullable<ReturnType<typeof loadQaGithubConfig>> } | { error: string } {
     const config = loadQaGithubConfig();
     if (!config) return { error: "尚未連線 GitHub 倉庫。" };
-    if (!config.token) return { error: "寫操作需要 PAT。請引導使用者在工坊「倉庫」裡填入有寫許可權的 fine-grained PAT。" };
+    if (!config.token) return { error: "寫操作需要 PAT。請引導使用者在工坊「倉庫」裡填入有寫權限的 fine-grained PAT。" };
     return { config };
 }
 
@@ -805,7 +805,7 @@ const githubBranchDeleteTool: QaTool = {
     },
     description: "刪除倉庫分支。預設分支與工坊當前工作分支受保護，不能刪。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · name (必填) — 要刪除的分支名",
         '  呼叫：[執行動作:刪除分支({"name":"feature/old"})]',
     ],
@@ -836,7 +836,7 @@ const githubPullCreateTool: QaTool = {
         "從某個分支向目標分支發起 Pull Request（僅限當前已連線的這個倉庫內部）。典型流程：新建分支 → 提交修改到該分支 → 建立PR → 使用者審閱或讓你合併。"
         + "注意：使用者想「把改動貢獻給官方/上游倉庫」時不要用本動作——那要走「對比官方版本 → 提交共同建設貢獻」流程。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · title (必填) — PR 標題",
         "    · head (必填) — 源分支（改動所在分支）",
         "    · base (可選) — 目標分支，預設倉庫預設分支",
@@ -869,7 +869,7 @@ const githubPullMergeTool: QaTool = {
     },
     description: "合併一個 Pull Request。合併前建議先用「檢視PR」確認無衝突；使用者沒明確要求時先詢問再合併。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · number (必填) — PR 編號",
         "    · method (可選) — merge（預設）/ squash / rebase",
         '  呼叫：[執行動作:合併PR({"number":12})]',
@@ -900,7 +900,7 @@ const githubSyncUpstreamTool: QaTool = {
         + "無衝突時一鍵完成，使用者自己的改動原樣保留；與官方改動衝突時 GitHub 會拒絕、fork 原樣不動，此時按返回的指引處理。"
         + "僅當連線的倉庫是官方專案的 fork 時有效。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · branch (可選) — 要同步的分支，預設用預設分支",
         '  呼叫：[執行動作:同步官方更新({})]',
     ],
@@ -924,7 +924,7 @@ const githubSyncUpstreamTool: QaTool = {
                 "3. 若改動只想自用不貢獻，需要在本地手工解決衝突，超出小坊的能力範圍，如實告知使用者。",
             ].join("\n");
         }
-        return `同步失敗：${result.message}。常見原因：連線的倉庫不是官方專案的 fork、分支名不存在、或 token 許可權不足。`;
+        return `同步失敗：${result.message}。常見原因：連線的倉庫不是官方專案的 fork、分支名不存在、或 token 權限不足。`;
     },
 };
 
@@ -942,7 +942,7 @@ const githubIssueUpdateTool: QaTool = {
     },
     description: "給 issue 追加評論、關閉或重新開啟。comment / state 至少給一個。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · number (必填) — issue 編號",
         "    · comment (可選) — 追加的評論內容",
         "    · state (可選) — closed（關閉）/ open（重開）",
@@ -1000,9 +1000,9 @@ const feedbackTool: QaTool = {
         required: ["kind", "title", "detail"],
     },
     description:
-        "當用戶提出你無法直接處理的核心功能需求或產品級 bug（需要改動應用本體程式碼、而非使用者自己的倉庫或本地設定）時，把它整理成結構化反饋單留存；若已連線 GitHub 倉庫並有寫許可權，會同時建立一個 issue。",
+        "當用戶提出你無法直接處理的核心功能需求或產品級 bug（需要改動應用本體程式碼、而非使用者自己的倉庫或本地設定）時，把它整理成結構化反饋單留存；若已連線 GitHub 倉庫並有寫權限，會同時建立一個 issue。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · kind (必填) — feature（功能建議）/ bug（問題反饋）/ other",
         "    · title (必填) — 一句話標題",
         "    · detail (必填) — 詳細描述；bug 請含復現步驟與期望行為",
@@ -1036,7 +1036,7 @@ const feedbackTool: QaTool = {
                 updateQaFeedbackTicket(ticket.id, { issueUrl: issue.htmlUrl });
                 return `✓ 已記錄反饋並建立 issue #${issue.number}：${issue.htmlUrl}。請告訴使用者已提交，附上 issue 連結。`;
             } catch (error) {
-                return `已在本地記錄反饋「${title}」。嘗試建立 GitHub issue 失敗：${error instanceof Error ? error.message : String(error)}。可讓使用者稍後在「倉庫」檢查 PAT 的 Issues 寫許可權。`;
+                return `已在本地記錄反饋「${title}」。嘗試建立 GitHub issue 失敗：${error instanceof Error ? error.message : String(error)}。可讓使用者稍後在「倉庫」檢查 PAT 的 Issues 寫權限。`;
             }
         }
         return `✓ 已在本地記錄反饋「${title}」。當前未連線可寫的 GitHub 倉庫，反饋暫存在本機（使用者可在需要時複製反饋內容發給開發者）。請告知使用者已記錄。`;
@@ -1068,7 +1068,7 @@ const listTool: QaTool = {
     description:
         "看看有什麼。scope=local（預設）：本機自定義 APP、遊戲/劇場草稿箱、本機測試內容、兩個暫存區的狀態；scope=repo：已連線 GitHub 倉庫的檔案樹（可 filter 過濾路徑）。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · scope (可選) — local（預設，本機內容與暫存區）/ repo（倉庫檔案樹）",
         "    · filter (可選) — repo 檔案樹按路徑關鍵詞過濾",
         '  呼叫：[執行動作:清單({})] 或 [執行動作:清單({"scope":"repo","filter":"chat"})]',
@@ -1098,7 +1098,7 @@ const readTool: QaTool = {
     description:
         "讀取一條內容的完整原始碼與欄位：本機 APP/遊戲/劇場用 type+name（可分頁）；倉庫檔案用 type=repo + path（可 start/end 行號範圍，暫存區有未提交修改時讀到的是暫存版本）；應用暫存區的包檔案用 type=app + path。修改前/續寫前先讀，基於真實內容再動手。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · type (必填) — app / game / theater / repo",
         "    · name — 本機內容的名稱（type=app/game/theater 已裝內容用）",
         "    · path — 倉庫檔案路徑（type=repo）/ 應用暫存區包檔案路徑（type=app，分段寫入時核實進度）",
@@ -1126,7 +1126,7 @@ const readTool: QaTool = {
         }
         const result = await contentToolByNative("read_local_content").run({ type: args.type, name: args.name, page: args.page }, context);
         if (args.type === "app" && result.startsWith("沒有找到名為") && !getAppStagingNote().includes("（暫存區為空）")) {
-            return `${result}\n${getAppStagingNote()}——暫存區檔案還沒安裝，讀它們要用 path 引數（如 {"type":"app","path":"index.html"}）。`;
+            return `${result}\n${getAppStagingNote()}——暫存區檔案還沒安裝，讀它們要用 path 參數（如 {"type":"app","path":"index.html"}）。`;
         }
         return result;
     },
@@ -1151,7 +1151,7 @@ const writeTool: QaTool = {
     description:
         "寫內容（新建或整體覆蓋，append=true 則分段追加）：app 按包內 path 寫應用暫存區（單檔案應用只需 index.html；完整包加 manifest.json）；game/theater 按 name+field 寫草稿（可逐欄位分多輪寫）；repo 按 path 寫提交暫存區。大檔案必須分段 append，寫完用「釋出」。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · type (必填) — app（暫存區，配 path）/ game / theater（草稿，配 name+field）/ repo（提交暫存區，配 path）",
         "    · name / path — 見 type 說明；field (可選) — game 預設 gameHtml，theater 預設 openingHtml",
         "    · content (必填) — 內容；append (可選) — true=追加（大檔案分輪寫）",
@@ -1183,9 +1183,9 @@ const editTool: QaTool = {
     description:
         "改已有內容的首選方式（find/replace 片段替換）：只輸出改動片段，省 token 且不會被輸出上限截斷，絕不要整體重寫大檔案。可改：已裝 APP（name）、應用暫存檔案（path）、遊戲/劇場草稿欄位（name+field）、倉庫檔案（type=repo + path，改動進提交暫存區，「釋出」時才提交）。改前先「讀取」核對原文。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · type (必填) — app / game / theater / repo",
-        "    · name / path / field — 定位目標，見引數說明",
+        "    · name / path / field — 定位目標，見參數說明",
         "    · find (必填) / replace (必填) / all (可選) — 原文片段須唯一，all=true 替換全部",
         '  呼叫：[執行動作:編輯({"type":"game","name":"五子棋","find":"const SIZE = 15","replace":"const SIZE = 19"})]',
     ],
@@ -1231,7 +1231,7 @@ const publishTool: QaTool = {
             branch: { type: "string", description: "repo：目標分支，預設倉庫預設分支，不存在會自動建立" },
             deletes: { type: "array", items: { type: "string" }, description: "repo：要刪除的檔案路徑" },
             description: { type: "string", description: "app：一句話簡介" },
-            permissions: { type: "array", items: { type: "string" }, description: "app：覆蓋預設許可權集" },
+            permissions: { type: "array", items: { type: "string" }, description: "app：覆蓋預設權限集" },
             clear: { type: "boolean", description: "true=不釋出，只清空對應暫存區（app/repo）" },
         },
         required: ["type"],
@@ -1239,7 +1239,7 @@ const publishTool: QaTool = {
     description:
         "把寫好的內容落地：app=用應用暫存區組包安裝到桌面（有 manifest.json 走完整包，只有 index.html 時配 name 走單檔案）；game/theater=把草稿裝進本機測試（遊戲大廳/黑市劇場）；repo=把提交暫存區的全部修改提交到倉庫（需 message，確認模式會先給使用者確認）。app/game 釋出前會做結構體檢（文件收尾位置、script 配平、內聯指令碼語法試編譯），不過會返回具體問題——按提示「編輯」修復後重新發布即可。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · type (必填) — app / game / theater / repo",
         "    · name — app 單檔案應用名 / game、theater 草稿標題",
         "    · message (repo 必填) / branch / deletes — 提交說明、目標分支、要刪除的路徑",
@@ -1276,9 +1276,9 @@ const diagnoseTool: QaTool = {
         required: ["scope"],
     },
     description:
-        "檢查執行環境本身是否健康：api=逐個真實測試已配置的 LLM API 連通性；storage=儲存配額與佔用；device=瀏覽器/視口/PWA/通知許可權；errors=本次會話收集到的執行時報錯（宿主頁面 + 本機測試遊戲/劇場 iframe）與 LLM 請求快照。它只看環境，不分析任何內容程式碼——某個 APP/遊戲自身功能不對，用「讀取」看它的原始碼。",
+        "檢查執行環境本身是否健康：api=逐個真實測試已配置的 LLM API 連通性；storage=儲存配額與佔用；device=瀏覽器/視口/PWA/通知權限；errors=本次會話收集到的執行時報錯（宿主頁面 + 本機測試遊戲/劇場 iframe）與 LLM 請求快照。它只看環境，不分析任何內容程式碼——某個 APP/遊戲自身功能不對，用「讀取」看它的原始碼。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · scope (必填) — api / storage / errors / device",
         "    · name (可選) — scope=api 時只測該名稱的配置",
         '  呼叫：[執行動作:環境體檢({"scope":"api"})]',
@@ -1320,7 +1320,7 @@ const repoQueryTool: QaTool = {
     description:
         "查倉庫狀態：kind=commits（預設）看提交歷史或某次提交的 diff（sha）；branches 列分支；pulls 列 PR 或看詳情（number）；issues 列 issue 或看詳情與評論（number）。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · kind (可選) — commits（預設）/ branches / pulls / issues",
         "    · sha / number / state / branch / path / limit — 按 kind 取用",
         '  呼叫：[執行動作:倉庫查詢({"kind":"pulls"})] 或 [執行動作:倉庫查詢({"sha":"abc123"})]',
@@ -1347,9 +1347,9 @@ const branchOpsTool: QaTool = {
         required: ["action", "name"],
     },
     description:
-        "管理倉庫分支：create 新建（已存在不報錯，之後「釋出」type=repo 用 branch 引數提交過去）；delete 刪除（預設分支與工坊工作分支受保護）。",
+        "管理倉庫分支：create 新建（已存在不報錯，之後「釋出」type=repo 用 branch 參數提交過去）；delete 刪除（預設分支與工坊工作分支受保護）。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · action (必填) — create / delete",
         "    · name (必填) — 分支名；from (可選) — create 時的源分支",
         '  呼叫：[執行動作:分支管理({"action":"create","name":"feature/dark-mode"})]',
@@ -1444,7 +1444,7 @@ export function buildQaToolsPrompt(): string {
         lines.push("");
     }
     lines.push("===== 呼叫規則 =====");
-    lines.push('· 執行動作：使用 [執行動作:工具名({"引數":"值"})] 格式，無引數時用 [執行動作:工具名({})]');
+    lines.push('· 執行動作：使用 [執行動作:工具名({"參數":"值"})] 格式，無參數時用 [執行動作:工具名({})]');
     lines.push("· 一條回覆裡可以呼叫多個工具；呼叫後等待系統返回工具結果再繼續分析");
     lines.push("· 產品問題沒把握時先用「答疑文件」按關鍵詞檢索；文件查不到且已連線倉庫時再查原始碼；仍無結論就如實說明");
     lines.push("· 回答程式碼問題時，先用「清單」scope=repo 或「搜尋倉庫程式碼」定位，再用「讀取」type=repo 看具體實現，基於真實程式碼作答");

@@ -242,7 +242,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ ok: false, error: "遊戲不存在或已刪除。" }, { status: 404 });
     }
     if (targetAuthorId !== account.id && gameAuthorId !== account.id) {
-      return NextResponse.json({ ok: false, error: "沒有許可權刪除這條評論。" }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "沒有權限刪除這條評論。" }, { status: 403 });
     }
 
     const allCommentsResult = await supabaseFetch<Array<{ id?: unknown; parent_id?: unknown }>>(

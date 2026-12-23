@@ -558,7 +558,7 @@ export async function compactQaContext(entries: QaContextEntry[], options?: { si
     const result = await requestQaCompletion(apiConfig, [
         {
             role: "system",
-            content: "你是對話上下文壓縮器。把下面這段人機協作對話（含工具呼叫與結果）壓縮成延續工作所需的中文備忘錄，保留：使用者的目標與偏好、已完成的操作與關鍵結論、涉及的檔案/內容名稱與關鍵引數、未完成事項與下一步計劃。直接輸出備忘錄正文，不要評論。",
+            content: "你是對話上下文壓縮器。把下面這段人機協作對話（含工具呼叫與結果）壓縮成延續工作所需的中文備忘錄，保留：使用者的目標與偏好、已完成的操作與關鍵結論、涉及的檔案/內容名稱與關鍵參數、未完成事項與下一步計劃。直接輸出備忘錄正文，不要評論。",
         },
         { role: "user", content: transcript },
     ], { signal: options?.signal });

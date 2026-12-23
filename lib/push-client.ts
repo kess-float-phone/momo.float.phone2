@@ -229,14 +229,14 @@ export async function getOfflinePushState(): Promise<OfflinePushState> {
 
 export async function enableOfflinePush(): Promise<{ ok: boolean; error?: string }> {
     if (isShellEnvironment()) {
-        return { ok: false, error: "App 版自帶推送通道，無需在此開啟；保持系統通知許可權開啟即可收到離線訊息。" };
+        return { ok: false, error: "App 版自帶推送通道，無需在此開啟；保持系統通知權限開啟即可收到離線訊息。" };
     }
     if (!isPushSupported()) {
         return { ok: false, error: "當前環境不支援系統推送。iOS 請先「新增到主螢幕」，再從主螢幕圖示開啟開啟。" };
     }
     const granted = await requestNotificationPermission();
     if (!granted) {
-        return { ok: false, error: "通知許可權未授予。請在系統設定中允許通知後重試。" };
+        return { ok: false, error: "通知權限未授予。請在系統設定中允許通知後重試。" };
     }
     if (isPersonalPushCloudActive()) {
         return ensurePersonalPushSubscription();

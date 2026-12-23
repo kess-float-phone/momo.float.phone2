@@ -417,7 +417,7 @@ export function rollPastPushQuietHours(atMs: number): number {
 export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<BailoutArmResult> {
     if (!bailoutEnabled()) return { ok: false, reason: "當前環境不支援服務端離線預約" };
     try {
-        if (!(await hasAccountPushSubscription())) return { ok: false, reason: "當前賬號沒有可用的離線推送訂閱" };
+        if (!(await hasAccountPushSubscription())) return { ok: false, reason: "當前帳號沒有可用的離線推送訂閱" };
         const session = loadChatSessions().find(s => s.id === rule.sessionId);
         if (!session || session.isGroup || session.contactId !== rule.characterId) return { ok: false, reason: "找不到對應的單聊會話" };
         const history = loadChatMessages(session.id);
@@ -505,7 +505,7 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
 export async function armTimedWakeBailout(schedule: TimedWakeSchedule): Promise<BailoutArmResult> {
     if (!bailoutEnabled()) return { ok: false, reason: "當前環境不支援服務端離線預約" };
     try {
-        if (!(await hasAccountPushSubscription())) return { ok: false, reason: "當前賬號沒有可用的離線推送訂閱" };
+        if (!(await hasAccountPushSubscription())) return { ok: false, reason: "當前帳號沒有可用的離線推送訂閱" };
         if (isWithinPushQuietHours(schedule.fireAt)) return { ok: false, reason: "觸發時間落在推送安靜時段內" };
         const session = loadChatSessions().find(s => s.id === schedule.sessionId);
         if (!session || session.isGroup || session.contactId !== schedule.characterId) return { ok: false, reason: "找不到對應的單聊會話" };

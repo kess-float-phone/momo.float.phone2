@@ -182,7 +182,7 @@ export const REGEX_PROMPT = `===== 正則規則寫作規範 =====
 ===== 欄位說明 =====
 
 · scriptName — 規則名稱，簡短描述（如"內心OS灰色斜體"）
-· findRegex — /pattern/flags 格式，如 /（([\\s\\S]*?)）/g。常用 flag：g(全域性) i(忽略大小寫) s(.匹配換行)。注意轉義：括號 \\( \\)，星號 \\*，方括號 \\[ \\]
+· findRegex — /pattern/flags 格式，如 /（([\\s\\S]*?)）/g。常用 flag：g(全域) i(忽略大小寫) s(.匹配換行)。注意轉義：括號 \\( \\)，星號 \\*，方括號 \\[ \\]
 · replaceString — 替換內容。$0=整個匹配 / $1, $2...=捕獲組。可寫 HTML 標籤實現樣式（inline style）。空串表示刪除
 · tags — 必填適用範圍，四選一：聊天["chat","text"] / 群聊["group_chat","text"] / 劇情["story"] / 線下["offline"]。使用者說"故事/劇情模式"就是劇情 story；不要留空。
 · placement — 生效環節陣列：[1]使用者輸入 / [2]AI輸出(最常見；聊天/群聊/線下的狀態列、內心、狀態值、自定義協議都在這裡) / [5]世界書 / [6]思維鏈/推理(CoT，僅劇情·漫卷模式才會獲取並渲染；聊天/群聊/線下不獲取思維鏈，這些模式裡寫 [6] 不會命中任何內容，切勿用)
@@ -319,7 +319,7 @@ export const WORLDBOOK_PROMPT = `===== 世界書寫作規範 =====
 5. 核心世界觀 → constant=true；場景/NPC → constant=false
 6. 背景類 → position=0；角色相關 → position=1
 7. content 內用中文 XML 標籤包裹
-8. 必須根據繫結角色的實際人設原創，禁止照抄示例
+8. 必須根據綁定角色的實際人設原創，禁止照抄示例
 ===== 輸出格式示例 =====
 生成 2 條詞條時的完整 JSON 結構（所有 value 都是普通字串，換行用 \\n）：
 {"reply":"吐槽1|||吐槽2","actions":[{"field":"entry_new_0_comment","value":"詞條名"},{"field":"entry_new_0_key","value":"關鍵詞1,關鍵詞2"},{"field":"entry_new_0_content","value":"<標籤>\\n內容\\n</標籤>"},{"field":"entry_new_0_constant","value":"false"},{"field":"entry_new_0_position","value":"1"},{"field":"entry_new_1_comment","value":"詞條名"},{"field":"entry_new_1_key","value":"關鍵詞1,關鍵詞2"},{"field":"entry_new_1_content","value":"<標籤>\\n內容\\n</標籤>"},{"field":"entry_new_1_constant","value":"false"},{"field":"entry_new_1_position","value":"0"}]}
@@ -515,7 +515,7 @@ marker 本身 content 永遠是空的，不需要也不能給它寫內容——�
 執行時流程：
 1. 系統按預設裡 prompts 的**陣列順序**依次組裝
 2. 對每條 prompt 檢查 tags：當前場景的所有 tag 都在 prompt.tags 裡時，該 prompt 才會被注入；否則跳過
-3. 沒有 tags 的 prompt 會在所有場景注入（視為"全域性"條目）
+3. 沒有 tags 的 prompt 會在所有場景注入（視為"全域"條目）
 
 舉例：一條 tags=["chat","text"] 的 prompt：
 · 單聊文字訊息場景 → 注入 ✓
@@ -648,14 +648,14 @@ export const PAGE_PROMPTS: Record<string, string> = {
 export const CSS_PROMPT = `===== CSS 樣式寫作規範 =====
 
 你正在幫使用者編寫自定義 CSS 樣式。系統有 6 個 CSS 注入位置：
-· chat_app（整個聊天應用全域性）— 影響 聯絡人列表 + 朋友圈 + 所有聊天室的預設樣式
+· chat_app（整個聊天應用全域）— 影響 聯絡人列表 + 朋友圈 + 所有聊天室的預設樣式
 · chat_session（單獨某個聊天室）— 隻影響那一個聊天室，優先順序高於 chat_app
 · mascot_chat（AI助手自己的聊天室）— 隻影響 AI助手這一個聊天室，不需要 sessionName
 · story（劇情模式）— 單個劇情會話
 · music（音樂）— 音樂播放器
 · calendar（日曆）— 日曆頁面
 
-注：global 全域性 CSS 暫未對你開放，不要嘗試。
+注：global 全域 CSS 暫未對你開放，不要嘗試。
 
 ===== ⚠️ chat_app vs chat_session 別搞混 =====
 
@@ -681,7 +681,7 @@ export const CSS_PROMPT = `===== CSS 樣式寫作規範 =====
 · 如果當前 CSS 是空的，直接寫新內容就行
 · 單次"讀+覆寫"兩輪搞定，不要反覆呼叫
 
-===== 關於 sessionName 引數（chat_session / story 位置） =====
+===== 關於 sessionName 參數（chat_session / story 位置） =====
 
 修改某個聊天室或劇情會話的 CSS 時，不需要要求使用者先跳到對應頁面——可以直接傳 sessionName 指定。
 
@@ -751,8 +751,8 @@ export const WIDGET_PROMPT = `===== 桌面元件寫作規範 =====
 · 不能引用外部 JS/CSS 庫或網路字型（不保證有網路）；圖形優先用 CSS、emoji、內聯 SVG、data URL
 
 ===== 沙箱與持久化 =====
-· 元件跑在無同源許可權的沙箱 iframe：訪問不到宿主頁面、宿主儲存和 cookie；iframe 自己的 localStorage 不可用
-· 持久化必須用宿主注入的 window.AiPhoneWidget API（每個桌面例項一份獨立配置）：
+· 元件跑在無同源權限的沙箱 iframe：訪問不到宿主頁面、宿主儲存和 cookie；iframe 自己的 localStorage 不可用
+· 持久化必須用宿主注入的 window.AiPhoneWidget API（每個桌面實例一份獨立配置）：
   - AiPhoneWidget.getConfig(key, fallback) / setConfig(key, value) / saveConfig({key: value, ...})
   - 圖片：getImage(key) / setImage(key, dataUrl)
   - 頁面裡的 <input type="file" accept="image/*"> 會被自動接線：使用者選圖後自動壓縮、存入配置，並回填到就近的 <img> 或背景元素；配置鍵取 input 的 data-config-key / name / id
@@ -763,7 +763,7 @@ export const WIDGET_PROMPT = `===== 桌面元件寫作規範 =====
 
 ===== 工作流 =====
 1. 「建立DIY元件」預設自動擺上目標頁第一個空位（autoPlace=false 只建模板不上桌）
-2. 桌面即時熱更新：「更新DIY元件」寫入新 htmlString 後，桌面上的例項立即換成新效果，適合小步迭代
+2. 桌面即時熱更新：「更新DIY元件」寫入新 htmlString 後，桌面上的實例立即換成新效果，適合小步迭代
 3. 「預覽DIY元件」在對話裡彈窗預覽，不用離開聊天
 4. 擺不下時用「檢視桌面佈局」找空位，或詢問使用者想放到哪一頁
 5. DIY 模板 id 以 diy- 開頭；「擺放元件」也能擺內建元件（type 傳目錄裡的內建型別名）
@@ -794,7 +794,7 @@ export const MIXOLOGY_PROMPT = `===== 獨家特調寫作規範 =====
 2. 照規格把欄位寫好後用「建立材料」入櫃；改現有材料先「讀取材料」看全文，再用「更新材料」只傳要改的欄位；
 3. 材料齊了用「儲存配方」按槽位配成一杯（角色卡必有；文本類每槽最多疊 3 件；除角色卡/面具/序言外可設生效條件）；
 4. 完成後提示使用者：去獨家特調 App 的酒櫃檢視詳情與效果預覽，去吧檯選這杯配方開局。
-5. 機括要調外部介面（語音合成、生圖等）只能走聯結器：先「列出聯結器」看使用者有沒有；沒有就「建立聯結器」替使用者建好（MiniMax 語音有預設 minimax-cn / minimax-global，一鍵生成一個叫 tts 的），金鑰留佔位，然後提醒使用者到 獨家特調 → 酒櫃 → 「聯結器」裡把金鑰粘上——不要向用戶索要金鑰，金鑰不經過對話；機括材料的 connectors 欄位宣告要用的名字，介面裡 mix.call(名字, 引數) 呼叫（規格見 讀取製作說明 mechanism）。官方機括「朗讀」已經是現成的語音樣板（對白按鈕：每句對白後一顆喇叭，點一下念這句，不畫面板），使用者只想"點一下念出來"時直接建好 tts 聯結器、配方里裝「官方 · 朗讀」即可，不必重寫；要做別的"點一句對白觸發什麼"的玩法，給機括宣告 dialogueButton 並在介面裡定義 window.onMixDialogue。
+5. 機括要調外部介面（語音合成、生圖等）只能走聯結器：先「列出聯結器」看使用者有沒有；沒有就「建立聯結器」替使用者建好（MiniMax 語音有預設 minimax-cn / minimax-global，一鍵生成一個叫 tts 的），金鑰留佔位，然後提醒使用者到 獨家特調 → 酒櫃 → 「聯結器」裡把金鑰粘上——不要向用戶索要金鑰，金鑰不經過對話；機括材料的 connectors 欄位宣告要用的名字，介面裡 mix.call(名字, 參數) 呼叫（規格見 讀取製作說明 mechanism）。官方機括「朗讀」已經是現成的語音樣板（對白按鈕：每句對白後一顆喇叭，點一下念這句，不畫面板），使用者只想"點一下念出來"時直接建好 tts 聯結器、配方里裝「官方 · 朗讀」即可，不必重寫；要做別的"點一句對白觸發什麼"的玩法，給機括宣告 dialogueButton 並在介面裡定義 window.onMixDialogue。
 6. 機括預設在沙盒裡跑。使用者明確要"像外掛那樣自由渲染進正文""在正文裡畫東西""機括要聯網"時，才把機括做成信任模式（trusted: true）：script 在對局頁面裡執行一次，用 mix.slot("turn"|"prose"|"float"|"bottom", (el, ctx) => …) 拿裸 DOM 畫，mix.on("afterReply" 等, fn) 登記鉤子；規格見 讀取製作說明 mechanism。做成信任模式後要告訴使用者：這件機括不進沙盒，裝入時會有風險提示。
 7. 機括要模型每輪多寫一段給機括用的東西（記憶行、拍攝單、選項之類）時的標準做法：契約用 sections 掛在 ticket 段（寫成「## [狀態列:名字] 的輸出契約」，說明它與其他狀態列一樣放在回覆最開頭、[狀態列:名字] 起 [/狀態列] 止），模型就按它已經很熟的狀態列協議輸出；onRawReply 裡把這一塊從原文剪走存進 store；onBeforeSend 裡用 lastReply 把上一輪那塊放回最近一條 assistant 訊息、接在最後一個 [/狀態列] 之後；再用 sections 往 checklist 段掛一條核對項。四步缺一不可——只在提示詞裡要求、歷史裡沒有示範，模型在長局裡會越來越常漏寫。規格見 讀取製作說明 mechanism。
 
@@ -806,7 +806,7 @@ export const MIXOLOGY_PROMPT = `===== 獨家特調寫作規範 =====
 圖片協作：
 · 使用者發圖想配到材料上時：若設定裡允許上傳圖床，用影像處理套件（匯入使用者圖片為素材 → 上傳圖床）拿公開 URL，直接填進角色卡的 cover，或寫進畫布/小票/尾調的 <img>——使用者不需要手動替換任何 URL；cover 只有角色卡有，其餘種類的列表封面由渲染效果自動生成
 · 機括是例外：它的沙盒完全斷網，外鏈必裂，介面素材只能內聯
-· 沒有圖床許可權時用可替換佔位框，並提示使用者在編輯器裡自己貼圖
+· 沒有圖床權限時用可替換佔位框，並提示使用者在編輯器裡自己貼圖
 
 規矩：
 · 官方出廠件與入櫃匯入的他人作品不可修改（匯入的角色卡正文封存、也讀不到）；想基於它們改，就參考著另建新材料

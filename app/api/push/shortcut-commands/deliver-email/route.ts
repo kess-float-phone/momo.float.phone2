@@ -112,13 +112,13 @@ export async function POST(request: Request) {
         const actionName = cleanAccountText(body.actionName, 60);
         const commandId = cleanAccountText(body.commandId, 100);
         const resultUrl = cleanAccountText(body.resultUrl, 600);
-        if (!actionId || !actionName || !commandId || !resultUrl) return fail("快捷動作引數不完整。", 400);
+        if (!actionId || !actionName || !commandId || !resultUrl) return fail("快捷動作參數不完整。", 400);
         if (!SHORTCUT_COMMAND_ID_PATTERN.test(commandId)) return fail("命令 ID 無效。", 400);
 
         const args = body.arguments && typeof body.arguments === "object" && !Array.isArray(body.arguments)
             ? body.arguments as Record<string, unknown>
             : {};
-        if (JSON.stringify(args).length > MAX_ARGS_BYTES) return fail("快捷動作引數過大。", 413);
+        if (JSON.stringify(args).length > MAX_ARGS_BYTES) return fail("快捷動作參數過大。", 413);
 
         const config = await supabaseRestFetch<BridgeConfigRow[]>(
             `push_bridge_config?bridge_token=eq.${encodeSupabaseFilter(token)}`

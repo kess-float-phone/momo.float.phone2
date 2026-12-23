@@ -39,10 +39,10 @@ export async function POST(request: Request) {
     // 上限 15 分鐘：郵件模式的送達依賴收件方拉取節奏（如 Mail 抓取 Gmail 是 15 分鐘一輪），5 分鐘常常不夠
     const expiresInSeconds = Math.max(30, Math.min(900, Number(body.expiresInSeconds) || 120));
     if (!actionId || !actionName || !shortcutName || !RESULT_MODES.has(resultMode) || !DELIVERY_MODES.has(deliveryMode)) {
-      return NextResponse.json({ ok: false, error: "快捷動作引數不完整。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "快捷動作參數不完整。" }, { status: 400 });
     }
     if (argsJson.length > SHORTCUT_COMMAND_MAX_ARGS_BYTES) {
-      return NextResponse.json({ ok: false, error: "快捷動作引數過大。" }, { status: 413 });
+      return NextResponse.json({ ok: false, error: "快捷動作參數過大。" }, { status: 413 });
     }
     const emailRecipient = deliveryMode === "email"
       ? await getVerifiedShortcutEmailRecipient(account.id)

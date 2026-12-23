@@ -915,7 +915,7 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
                         success: false,
                         error: shortcutAction.deliveryMode === "email"
                             ? "快捷動作郵件未能送達。"
-                            : "當前賬號沒有可用的 Web Push 訂閱，無法啟動 iPhone 快捷指令。",
+                            : "當前帳號沒有可用的 Web Push 訂閱，無法啟動 iPhone 快捷指令。",
                         userNotice: "快捷動作未送達 iPhone",
                     };
                 }
@@ -952,7 +952,7 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
                     success: false,
                     error: shortcutAction.deliveryMode === "email"
                         ? "快捷動作郵件未能送達。"
-                        : "當前賬號沒有可用的 Web Push 訂閱，無法啟動 iPhone 快捷指令。",
+                        : "當前帳號沒有可用的 Web Push 訂閱，無法啟動 iPhone 快捷指令。",
                     userNotice: "快捷動作未送達 iPhone",
                 };
             }
@@ -1089,7 +1089,7 @@ function optionalStringArg(args: Record<string, unknown>, key: string): string |
 
 function requiredStringArg(args: Record<string, unknown>, key: string): string {
     const value = optionalStringArg(args, key)?.trim();
-    if (!value) throw new Error(`缺少引數：${key}`);
+    if (!value) throw new Error(`缺少參數：${key}`);
     return value;
 }
 
@@ -2060,7 +2060,7 @@ function parseCalendarDraft(args: Record<string, unknown>): CalendarDraftParseRe
     }
 
     const title = cleanToolString(args.title ?? args.task ?? args.content, 120);
-    if (!title) return { ok: false, error: "缺少 title 引數", notice: "日程事項為空" };
+    if (!title) return { ok: false, error: "缺少 title 參數", notice: "日程事項為空" };
 
     const location = cleanToolString(args.location ?? args.place, 80) || "無";
     const emoji = sanitizeScheduleEmoji(cleanToolString(args.emoji ?? args.icon, 16));
@@ -2748,7 +2748,7 @@ async function executeNoteWallDetailTool(args: Record<string, unknown>): Promise
         return {
             name: "檢視便籤詳情及評論",
             success: false,
-            error: "缺少 noteId 引數",
+            error: "缺少 noteId 參數",
             continueConversation: false,
             persistToHistory: false,
             userNotice: "缺少便籤 noteId",
@@ -2807,7 +2807,7 @@ async function executeNoteWallCreateNoteTool(args: Record<string, unknown>, char
         return {
             name: "傳送便籤",
             success: false,
-            error: "缺少 body 或 summary 引數",
+            error: "缺少 body 或 summary 參數",
             continueConversation: false,
             persistToHistory: false,
             userNotice: "便籤內容為空，未傳送",
@@ -2862,10 +2862,10 @@ async function executeNoteWallCreateCommentTool(args: Record<string, unknown>, c
         return {
             name: "傳送便籤評論",
             success: false,
-            error: "缺少 noteId 或 body 引數",
+            error: "缺少 noteId 或 body 參數",
             continueConversation: false,
             persistToHistory: false,
-            userNotice: "評論引數不完整，未傳送",
+            userNotice: "評論參數不完整，未傳送",
         };
     }
 
@@ -2919,7 +2919,7 @@ async function executeMemoryWriteTool(
         return {
             name: "寫入記憶",
             success: false,
-            error: "缺少 content 引數",
+            error: "缺少 content 參數",
             continueConversation: false,
             persistToHistory: false,
             userNotice: "記憶內容為空，未寫入",
@@ -3009,7 +3009,7 @@ async function executeTimedWakeTool(call: ToolCall, context?: ToolExecutionConte
         return {
             name: "稍後主動聯絡",
             success: false,
-            error: "缺少 intent 引數",
+            error: "缺少 intent 參數",
             userNotice: "缺少主動聯絡的目的",
         };
     }
@@ -3224,7 +3224,7 @@ function renderTemplateString(
     return template.replace(TEMPLATE_PLACEHOLDER_RE, (_match, rawKey: string | undefined, encodedKey: string | undefined) => {
         const key = (rawKey || encodedKey || "").trim();
         const resolved = resolveTemplateValue(values, key);
-        if (!resolved.found) throw new Error(`工具模板缺少引數：${key}`);
+        if (!resolved.found) throw new Error(`工具模板缺少參數：${key}`);
         if (resolved.consumedKey) consumedKeys.add(resolved.consumedKey);
         return stringifyTemplateValue(resolved.value, rawKey ? false : options?.encodeForUrl);
     });
@@ -3240,7 +3240,7 @@ function renderBodyTemplateValue(
         if (whole) {
             const key = (whole[1] || whole[2] || "").trim();
             const resolved = resolveTemplateValue(values, key);
-            if (!resolved.found) throw new Error(`請求體模板缺少引數：${key}`);
+            if (!resolved.found) throw new Error(`請求體模板缺少參數：${key}`);
             if (resolved.consumedKey) consumedKeys.add(resolved.consumedKey);
             return resolved.value;
         }
@@ -4822,7 +4822,7 @@ export async function completePendingMcpOAuthCallback(): Promise<{ completed: bo
 
     if (!callback.code) {
         clearMcpOAuthFlow();
-        return { completed: true, success: false, error: "OAuth 回撥沒有返回授權碼。", serverName: pending.serverName };
+        return { completed: true, success: false, error: "OAuth 回呼沒有返回授權碼。", serverName: pending.serverName };
     }
 
     try {

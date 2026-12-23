@@ -194,7 +194,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             const fields: Record<string, string> = {
                 worldbookName: book.name,
                 worldbookDescription: book.description || "",
-                boundCharacters: boundNames.length > 0 ? boundNames.join("、") : "未繫結",
+                boundCharacters: boundNames.length > 0 ? boundNames.join("、") : "未綁定",
             };
             if (boundCharProfiles.length > 0) {
                 fields.characterProfiles = boundCharProfiles.join("\n\n");

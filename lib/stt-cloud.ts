@@ -69,7 +69,7 @@ export async function startCallRecording(): Promise<ActiveCallRecording> {
     if (!isCallRecordingSupported()) throw new Error("當前環境不支援錄音");
 
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => {
-        throw new Error("麥克風許可權被拒絕或不可用");
+        throw new Error("麥克風權限被拒絕或不可用");
     });
 
     // 優先 opus：體積小、轉寫介面普遍支援

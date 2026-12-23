@@ -42,7 +42,7 @@ export function formatToolsForPrompt(tools: EnabledTool[]): string {
         "",
         "使用步驟：",
         "1. 需要系統處理某個動作類別時，先用 [獲取指令:動作類別名] 獲取可執行動作格式。",
-        "2. 獲取指令後，用 [執行動作:動作名(引數JSON)] 輸出動作指令；不要編造動作，不需要動作時正常聊天即可。*如果上下文中已經獲取過某個指令，則不要重複獲取，需要時，直接執行前面獲取過的指令即可*",
+        "2. 獲取指令後，用 [執行動作:動作名(參數JSON)] 輸出動作指令；不要編造動作，不需要動作時正常聊天即可。*如果上下文中已經獲取過某個指令，則不要重複獲取，需要時，直接執行前面獲取過的指令即可*",
         ...(hasWebTools(tools) ? ["", WEB_BROWSING_RULES] : []),
         "",
         "</available_actions>",
@@ -65,7 +65,7 @@ export function formatGroupToolsForPrompt(tools: EnabledTool[]): string {
         "",
         "使用步驟：",
         '1. 需要系統處理某個動作類別時，先用 ["角色名"獲取指令:動作類別名] 獲取可執行動作格式。',
-        '2. 獲取指令後，用 ["角色名"執行動作:動作名(引數JSON)] 輸出動作指令；必須用引號標註是哪個角色在執行動作，同一次回覆中只能有一個角色執行動作。不要編造動作，不需要動作時正常聊天即可。*如果上下文中已經獲取過某個指令，則不要重複獲取，需要時，直接執行前面獲取過的指令即可*',
+        '2. 獲取指令後，用 ["角色名"執行動作:動作名(參數JSON)] 輸出動作指令；必須用引號標註是哪個角色在執行動作，同一次回覆中只能有一個角色執行動作。不要編造動作，不需要動作時正常聊天即可。*如果上下文中已經獲取過某個指令，則不要重複獲取，需要時，直接執行前面獲取過的指令即可*',
         ...(hasWebTools(tools) ? ["", WEB_BROWSING_RULES] : []),
         "",
         "</available_actions>",
@@ -97,7 +97,7 @@ export function formatToolSchema(tool: EnabledTool, context?: ToolSchemaFormatCo
                 const props = schema.properties || {};
                 const entries = Object.entries(props);
                 if (entries.length > 0) {
-                    lines.push("引數：");
+                    lines.push("參數：");
                     for (const [key, val] of entries) {
                         const v = val as Record<string, unknown>;
                         const type = (v.type as string) || "string";
@@ -112,7 +112,7 @@ export function formatToolSchema(tool: EnabledTool, context?: ToolSchemaFormatCo
             "以下是你獲取指令的返回結果：",
             lines.join("\n"),
             "請根據使用者需求選擇一個具體動作，並使用格式：",
-            "[執行動作:具體動作名({引數JSON})]",
+            "[執行動作:具體動作名({參數JSON})]",
             "禁止輸出 REST 工具套件名稱本身。執行動作時只輸出動作指令，不要附加閒聊內容。",
         ].join("\n"), context);
     }
@@ -136,7 +136,7 @@ export function formatToolSchema(tool: EnabledTool, context?: ToolSchemaFormatCo
                 const props = schema.properties || {};
                 const entries = Object.entries(props);
                 if (entries.length > 0) {
-                    lines.push("引數：");
+                    lines.push("參數：");
                     for (const [key, val] of entries) {
                         const v = val as Record<string, unknown>;
                         const type = (v.type as string) || "string";
@@ -151,7 +151,7 @@ export function formatToolSchema(tool: EnabledTool, context?: ToolSchemaFormatCo
             "以下是你獲取指令的返回結果：",
             lines.join("\n"),
             "請根據使用者需求選擇一個具體組合工具，並使用格式：",
-            "[執行動作:具體組合工具名({引數JSON})]",
+            "[執行動作:具體組合工具名({參數JSON})]",
             "禁止輸出組合工具套件名稱本身。執行動作時只輸出動作指令，不要附加閒聊內容。",
         ].join("\n"), context);
     }
@@ -174,7 +174,7 @@ export function formatToolSchema(tool: EnabledTool, context?: ToolSchemaFormatCo
             const props = schema?.properties || {};
             const entries = Object.entries(props);
             if (entries.length > 0) {
-                lines.push("引數：");
+                lines.push("參數：");
                 for (const [key, val] of entries) {
                     const type = (val.type as string) || "string";
                     const desc = (val.description as string) || "";
@@ -187,7 +187,7 @@ export function formatToolSchema(tool: EnabledTool, context?: ToolSchemaFormatCo
             "以下是你獲取指令的返回結果：",
             lines.join("\n"),
             "請根據使用者需求選擇一個具體動作，並使用格式：",
-            "[執行動作:具體動作名({引數JSON})]",
+            "[執行動作:具體動作名({參數JSON})]",
             "禁止輸出 MCP 名稱本身。執行動作時只輸出動作指令，不要附加閒聊內容。",
         ].join("\n"), context);
     }
@@ -210,7 +210,7 @@ export function formatToolSchema(tool: EnabledTool, context?: ToolSchemaFormatCo
             const props = schema?.properties || {};
             const entries = Object.entries(props);
             if (entries.length > 0) {
-                lines.push("引數：");
+                lines.push("參數：");
                 for (const [key, val] of entries) {
                     const type = (val.type as string) || "string";
                     const desc = (val.description as string) || "";
@@ -223,7 +223,7 @@ export function formatToolSchema(tool: EnabledTool, context?: ToolSchemaFormatCo
             "以下是你獲取指令的返回結果：",
             lines.join("\n"),
             "請根據使用者需求選擇一個具體動作，並使用格式：",
-            "[執行動作:具體動作名({引數JSON})]",
+            "[執行動作:具體動作名({參數JSON})]",
             "禁止輸出工具套件名稱本身。執行動作時只輸出動作指令，不要附加閒聊內容。",
         ].join("\n"), context);
     }
@@ -237,7 +237,7 @@ export function formatToolSchema(tool: EnabledTool, context?: ToolSchemaFormatCo
         const props = schema.properties || {};
         const entries = Object.entries(props);
         if (entries.length > 0) {
-            lines.push("引數：");
+            lines.push("參數：");
             for (const [key, val] of entries) {
                 const v = val as Record<string, unknown>;
                 const type = (v.type as string) || "string";

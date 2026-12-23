@@ -77,7 +77,7 @@ async function upstreamMessage(response: Response, operation: string): Promise<s
   if (response.status === 401) {
     guidance = "Supabase 未接受這個 Access Token。請確認貼上的是令牌頁生成的完整 Token，且令牌尚未過期。";
   } else if (response.status === 403) {
-    guidance = `Access Token 已被識別，但缺少“${operation}”所需許可權。請檢查令牌的組織/專案範圍與授權許可權。`;
+    guidance = `Access Token 已被識別，但缺少“${operation}”所需權限。請檢查令牌的組織/專案範圍與授權權限。`;
   } else if (response.status === 429) {
     guidance = "Supabase 請求過於頻繁，請稍候一分鐘再試。";
   } else if (response.status >= 500) {

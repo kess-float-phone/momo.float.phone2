@@ -63,7 +63,7 @@ function formatAuthorLabel(
   fallback: string,
 ): string {
   const name = cleanEventText(value, 80) || fallback;
-  return authorType === "user" ? `“${name}”（使用者的小紅書賬號）` : `“${name}”`;
+  return authorType === "user" ? `“${name}”（使用者的小紅書帳號）` : `“${name}”`;
 }
 
 function loadEventsByKey(key: string): XiaohongshuProjectionEntry[] {
@@ -191,7 +191,7 @@ export function recordXiaohongshuFollowUserEvent(input: RecordXiaohongshuFollowU
   upsertEvent(input.characterId, {
     id: "xiaohongshu_follow_user",
     timestamp,
-    content: `[小紅書 ${time}] ${characterName}關注了“${userDisplayName}”（使用者的小紅書賬號）。`,
+    content: `[小紅書 ${time}] ${characterName}關注了“${userDisplayName}”（使用者的小紅書帳號）。`,
   });
 }
 

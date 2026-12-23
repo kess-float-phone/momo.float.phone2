@@ -859,7 +859,7 @@ function editChapterDoc(
     if (findChapterByNum(ctx.session, num)) return { session: ctx.session, result: fail("編輯", `第 ${num} 章已存在。`) };
     const doc = parseChapterDocInput(newValue);
     const content = doc.body;
-    if (!content) return { session: ctx.session, result: fail("編輯", "建立新章節時正文不能為空（標題請用 title 引數或 章節/<編號>/標題）。") };
+    if (!content) return { session: ctx.session, result: fail("編輯", "建立新章節時正文不能為空（標題請用 title 參數或 章節/<編號>/標題）。") };
     const chapter: CoCreateChapter = {
       id: createId("chapter"),
       num,
@@ -1323,7 +1323,7 @@ export function executeCoCreateToolCalls(
     "禁止：在中間輪（仍要呼叫動作時）寫長段解釋、複述剛才做過什麼、彙報已完成、列計劃。",
     "禁止：複述本次的 XML 標籤或動作結果原文。",
     autoAccept
-      ? "禁止：再次輸出和這一輪完全相同的動作指令，除非還需要補查或確實是不同引數。"
+      ? "禁止：再次輸出和這一輪完全相同的動作指令，除非還需要補查或確實是不同參數。"
       : "當前為「每個確認」模式：寫動作不會立即生效，需要在最終輪提醒使用者確認或取消。",
   ].join("\n");
 

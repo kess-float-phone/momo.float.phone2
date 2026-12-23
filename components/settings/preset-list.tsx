@@ -20,7 +20,7 @@ export function PresetList({ data }: PresetListProps) {
         <div className="flex flex-col gap-6 p-4 pb-20">
             {/* Global Settings Card */}
             <div className="ui-list-card" style={{ flexDirection: "column", alignItems: "stretch" }}>
-                <p className="card-section-label m-0">生成引數</p>
+                <p className="card-section-label m-0">生成參數</p>
                 <div className="grid grid-cols-2 gap-4">
                     <SettingItem label="溫度" value={data.temperature} />
                     <SettingItem label="Top P" value={data.top_p} />

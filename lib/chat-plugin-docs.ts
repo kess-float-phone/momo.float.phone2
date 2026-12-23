@@ -50,7 +50,7 @@ export const CHAT_PLUGIN_FULL_DOC = `# 小手機聊天外掛開發文件（apiVe
 \`\`\`js
 export default {
   manifest: {
-    id: "my-plugin",        // 必填，2~64 位字母/數字/橫線/下劃線/點，全域性唯一
+    id: "my-plugin",        // 必填，2~64 位字母/數字/橫線/下劃線/點，全域唯一
     name: "我的外掛",        // 必填
     apiVersion: 1,           // 必填，當前固定為 1
     version: "1.0.0",        // 可選
@@ -93,7 +93,7 @@ opts.timeoutMs 覆蓋該 transform 的超時（預設 8000ms）。在 transform 
 |---|---|---|
 | user.beforeSend | 使用者訊息落庫前 | { text, sessionId, isGroup, cancelled } —— 改 text 可改寫；cancelled=true 取消傳送 |
 | prompt.system | 組裝系統提示詞時（單聊/群聊） | { sessionId, isGroup, characterId?, hint } —— 往 hint 追加/改寫提示詞 |
-| llm.request | 每次 LLM 請求發出前 | { messages, purpose, sessionId?, temperature?, maxTokens? } —— messages 為 OpenAI 形狀陣列，可增刪改；設定 temperature/maxTokens 覆蓋取樣引數 |
+| llm.request | 每次 LLM 請求發出前 | { messages, purpose, sessionId?, temperature?, maxTokens? } —— messages 為 OpenAI 形狀陣列，可增刪改；設定 temperature/maxTokens 覆蓋取樣參數 |
 | llm.response | 模型原始回覆文本落地前 | { text, sessionId?, purpose } —— 改 text 即改寫回復（在內建正則之前） |
 | message.beforePersist | 任何訊息寫入儲存前（**同步**，處理函式不能是 async） | { message } —— 可修改 message 的欄位 |
 
@@ -130,7 +130,7 @@ opts.timeoutMs 覆蓋該 transform 的超時（預設 8000ms）。在 transform 
 
 ## ctx.prompts —— 持久提示詞片段
 
-\`ctx.prompts.set(text, { sessionId? })\`：設定一段持續注入系統提示詞的文本（不傳 sessionId 為全域性，傳則只對該會話生效）；text 傳空串或 \`ctx.prompts.clear()\` 清除。與 prompt.system transform 的區別：這個是持久的、無需每次攔截。
+\`ctx.prompts.set(text, { sessionId? })\`：設定一段持續注入系統提示詞的文本（不傳 sessionId 為全域，傳則只對該會話生效）；text 傳空串或 \`ctx.prompts.clear()\` 清除。與 prompt.system transform 的區別：這個是持久的、無需每次攔截。
 
 ## ctx.ui —— 介面
 
@@ -142,7 +142,7 @@ opts.timeoutMs 覆蓋該 transform 的超時（預設 8000ms）。在 transform 
   - "settings.section"：外掛管理頁的自定義設定區
 - \`ctx.ui.messageAction({ id, label, filter?, onSelect })\` —— 訊息長按選單加一項；onSelect(msg, { updateMessage, toast })
 - \`ctx.ui.messageKind(kind, (el, msg) => {})\` —— 註冊自定義訊息型別；配合 \`ctx.data.messages.push({ ..., mediaType: "plugin:" + kind, mediaData: {...} })\` 發出由你渲染的卡片訊息
-- \`ctx.ui.injectCSS(css)\` —— 注入全域性樣式（停用自動移除）
+- \`ctx.ui.injectCSS(css)\` —— 注入全域樣式（停用自動移除）
 - \`ctx.ui.openModal((el, { close }) => { ... })\` —— 開啟一個**外掛完全掌控的浮層**：宿主給全屏遮罩 + 一塊居中裸容器（預設卡片外觀，可覆蓋），你在裡面自由渲染任意介面（表單、按鈕、列表都行）。點遮罩空白處或調 \`close()\` 關閉；外掛停用時自動關。適合做"配置浮層""詳情彈窗"等獨立介面，擺脫靜態設定表單的框框。
 
 ## ctx.system —— 系統
@@ -157,7 +157,7 @@ opts.timeoutMs 覆蓋該 transform 的超時（預設 8000ms）。在 transform 
 ## 規則與建議
 
 1. 輸出**一個完整的 ES Module 檔案**，不要用 TypeScript 語法、不要 import 其他檔案。
-2. transform 處理函數里改完 payload 記得 \`return payload\`（原地修改也要 return）。
+2. transform 處理函數裡改完 payload 記得 \`return payload\`（原地修改也要 return）。
 3. message.beforePersist 是同步點：處理函式不能是 async。
 4. 高頻點（llm.streamChunk、message.footer）裡避免昂貴計算與網路請求。
 5. 需要使用者可調的行為，宣告成 manifest.settings 而不是寫死。

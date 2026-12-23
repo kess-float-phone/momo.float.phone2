@@ -1137,7 +1137,7 @@ function SetupScreen({
             onChange={(e) => onUserIdentityChange(e.target.value)}
           >
             {userIdentities.length === 0 ? (
-              <option value="" className="bg-stone-900">未繫結身份</option>
+              <option value="" className="bg-stone-900">未綁定身份</option>
             ) : userIdentities.map((id) => (
               <option key={id.id} value={id.id} className="bg-stone-900 text-white">{id.name}</option>
             ))}

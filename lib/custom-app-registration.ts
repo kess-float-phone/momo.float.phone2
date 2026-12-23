@@ -472,7 +472,7 @@ export function formatCustomAppRegistrationSummary(summary: CustomAppRegistratio
   if (summary.presets > 0) parts.push(`${summary.presets} 個預設條目`);
   if (summary.regexes > 0) parts.push(`${summary.regexes} 個正則組`);
   if (summary.worldBooks > 0) parts.push(`${summary.worldBooks} 個世界書`);
-  if (summary.bindingUpdated) parts.push("預設繫結");
+  if (summary.bindingUpdated) parts.push("預設綁定");
   return parts.length > 0 ? `已匯入 ${parts.join("、")}` : "";
 }
 
@@ -536,6 +536,6 @@ export function formatCustomAppRegistrationRemovalSummary(summary: CustomAppRegi
   if (summary.presets > 0) parts.push(`${summary.presets} 個預設條目`);
   if (summary.regexes > 0) parts.push(`${summary.regexes} 個正則組`);
   if (summary.worldBooks > 0) parts.push(`${summary.worldBooks} 個世界書`);
-  if (summary.bindingRemoved) parts.push("預設繫結");
+  if (summary.bindingRemoved) parts.push("預設綁定");
   return parts.length > 0 ? `已清理 ${parts.join("、")}` : "";
 }

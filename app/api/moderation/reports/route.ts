@@ -177,7 +177,7 @@ export async function POST(request: NextRequest) {
       const contentId = String(body.contentId ?? "").trim();
       const reason = String(body.reason ?? "").slice(0, 500);
       if (!CONTENT_TYPES.has(contentType) || !contentId) {
-        return NextResponse.json({ ok: false, error: "舉報引數無效。" }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "舉報參數無效。" }, { status: 400 });
       }
 
       const pendingCount = await supabaseRestFetch<{ id: string }[]>(
@@ -222,7 +222,7 @@ export async function POST(request: NextRequest) {
     // ── 以下全部需要管理員 ──
     const moderator = await getModeratorContext(request);
     if (!moderator) {
-      return NextResponse.json({ ok: false, error: "需要管理員許可權。" }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "需要管理員權限。" }, { status: 403 });
     }
 
     if (action === "list") {
@@ -265,7 +265,7 @@ export async function POST(request: NextRequest) {
       const contentType = String(body.contentType ?? "").trim();
       const contentId = String(body.contentId ?? "").trim();
       if (!CONTENT_TYPES.has(contentType) || !contentId) {
-        return NextResponse.json({ ok: false, error: "引數無效。" }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "參數無效。" }, { status: 400 });
       }
       const resolution = await takedownContent(contentType, contentId);
       return NextResponse.json({ ok: true, resolution });

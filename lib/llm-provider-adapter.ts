@@ -995,7 +995,7 @@ function parseStrictArgs(value: string): Record<string, unknown> {
 
 function objectArgs(value: unknown): Record<string, unknown> {
     if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
-    throw new Error("工具引數必須是 JSON object。");
+    throw new Error("工具參數必須是 JSON object。");
 }
 
 function messageForLog(message: LlmRequestMessage): { role: string; content: string | LLMContentPart[]; marker?: string } {

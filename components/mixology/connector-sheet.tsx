@@ -138,7 +138,7 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
         try {
             params = JSON.parse(testParams || "{}");
         } catch {
-            setError("試呼叫的引數不是合法 JSON。");
+            setError("試呼叫的參數不是合法 JSON。");
             return;
         }
         const normalized = normalizeMixConnectorParams(params);
@@ -273,15 +273,15 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
                                         style={{ minHeight: 150 }}
                                         value={draft.body}
                                         onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-                                        placeholder={'{{引數名}} 會換成機括 mix.call 傳來的引數，{{引數名|預設值}} 可給預設值。模板是 JSON 時，替進去的字串會自動轉義。\n例：{ "text": "{{text}}", "voice": "{{voice|default}}" }'}
+                                        placeholder={'{{參數名}} 會換成機括 mix.call 傳來的參數，{{參數名|預設值}} 可給預設值。模板是 JSON 時，替進去的字串會自動轉義。\n例：{ "text": "{{text}}", "voice": "{{voice|default}}" }'}
                                         spellCheck={false}
                                         autoCapitalize="none"
                                     />
                                 </>
                             ) : (
-                                <div className="mix-form-note">GET 沒有請求體；引數寫進地址，例：https://api.example.com/say?text{"={{text}}"}</div>
+                                <div className="mix-form-note">GET 沒有請求體；參數寫進地址，例：https://api.example.com/say?text{"={{text}}"}</div>
                             )}
-                            <label className="mix-form-label">試呼叫 · <b>引數 JSON</b></label>
+                            <label className="mix-form-label">試呼叫 · <b>參數 JSON</b></label>
                             <textarea
                                 className="mix-textarea"
                                 data-code="true"

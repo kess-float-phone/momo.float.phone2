@@ -72,7 +72,7 @@ export async function validateQaGithubConfig(config: QaGithubConfig, signal?: Ab
     try {
         const response = await ghFetch(config, `/repos/${config.owner}/${config.repo}`, signal);
         if (response.status === 404) {
-            return { ok: false, error: "倉庫不存在，或是私有倉庫但 PAT 無許可權。檢查 owner/repo 拼寫，或填入有該倉庫許可權的 fine-grained PAT。" };
+            return { ok: false, error: "倉庫不存在，或是私有倉庫但 PAT 無權限。檢查 owner/repo 拼寫，或填入有該倉庫權限的 fine-grained PAT。" };
         }
         if (response.status === 401) return { ok: false, error: "PAT 無效或已過期。" };
         if (response.status === 403) {
