@@ -1664,3 +1664,16 @@
 .story-row[data-role="assistant"] .story-bubble .story-dialogue {
   color: var(--c-story-text, #334155);
 }
+
+/* 點按範圍至少 44px：外觀不變，用透明的 ::after 往外擴（頂欄方塊、續寫、朗讀小膠囊） */
+.story-top-btn { position: relative; }
+.story-top-btn::after,
+.story-sequence-play::after,
+.story-continue-btn::after,
+.story-auto-read-btn::after,
+.story-current-read-btn::after { content: ""; position: absolute; }
+.story-top-btn::after { inset: -4px; }
+.story-sequence-play::after { inset: -9px; }
+.story-continue-btn::after,
+.story-auto-read-btn::after,
+.story-current-read-btn::after { inset: -9px -2px; }

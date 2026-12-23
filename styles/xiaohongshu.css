@@ -221,9 +221,10 @@
   color: #25212a;
 }
 
-.xhs-app .cp-xhs-appbar .xhs-icon-action {
-  width: 32px;
-  height: 32px;
+.xhs-app .cp-xhs-appbar .xhs-icon-action,
+.xhs-app .cp-xhs-appbar .cp-float-back {
+  width: 44px;
+  height: 44px;
 }
 
 .xhs-app .cp-xhs-appbar .cp-appbar-actions {
@@ -2908,3 +2909,6 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   font-size: calc(12.5px*var(--app-text-scale,1));
   animation: xhsFadeIn 0.18s ease-out;
 }
+
+/* 首頁「關注／發現／影片」：字和底線不動，點按範圍往外擴到 44px 高 */
+.xhs-app .cp-xhs-header-title::before { content: ""; position: absolute; inset: -15px -12px; }

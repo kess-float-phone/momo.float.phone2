@@ -260,7 +260,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
           <button type="button" className="cp-float-refresh" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
             <RefreshCw size={18} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
           </button>
-          <button type="button" className="cp-float-clear" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear game library snapshot">
+          <button type="button" className="cp-float-clear" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除這頁內容">
             <Trash2 size={17} strokeWidth={2.25} />
           </button>
         </div>
@@ -280,7 +280,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
 
         {loaded && !payload && !loading && (
           <div className="cp-steam-status cp-empty-copy">
-            <p>暫無遊戲庫內容</p>
+            <p>還沒有遊戲庫內容</p>
             <span className="cp-steam-hint">點重新整理同步最近在玩願望單和遊戲庫</span>
           </div>
         )}

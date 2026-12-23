@@ -329,7 +329,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
 
         {loaded && !payload && !loading && (
           <div className="cp-shopping-status cp-empty-copy">
-            <p>暫無購物內容</p>
+            <p>還沒有購物內容</p>
             <span className="cp-shopping-hint">點重新整理同步最近瀏覽收藏購物車和訂單</span>
           </div>
         )}

@@ -72,9 +72,9 @@ export function ChatSoundSourceEditor({ config, emptyHint, canPreview, onPatch, 
                     {config.sourceType === "file" ? "已用音訊檔案" : config.sourceType === "url" ? "已用音訊 URL" : (emptyHint || "未設定音訊")}
                 </span>
                 <div className="chat-sound-editor-actions">
-                    <button className="ui-btn ui-btn-ghost h-8 w-8 p-0" disabled={!previewEnabled} onClick={onPreview} aria-label="試聽" title="試聽"><Play size={14} /></button>
+                    <button className="ui-btn ui-btn-ghost h-11 w-11 p-0" disabled={!previewEnabled} onClick={onPreview} aria-label="試聽" title="試聽"><Play size={14} /></button>
                     {hasSource ? (
-                        <button className="ui-btn ui-btn-ghost h-8 w-8 p-0" onClick={() => onPatch({ sourceType: undefined, value: undefined })} aria-label="清除音訊" title="清除音訊"><X size={14} /></button>
+                        <button className="ui-btn ui-btn-ghost h-11 w-11 p-0" onClick={() => onPatch({ sourceType: undefined, value: undefined })} aria-label="清除音訊" title="清除音訊"><X size={14} /></button>
                     ) : null}
                 </div>
             </div>

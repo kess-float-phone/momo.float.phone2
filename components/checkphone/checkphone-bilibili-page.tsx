@@ -229,7 +229,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
           <button type="button" onClick={handleRefresh} disabled={loading} aria-label="重新整理" style={{ border: "none", background: "transparent", color: "#666", padding: 0, boxShadow: "none" }}>
             <RotateCcw size={20} strokeWidth={2} className={loading ? "cp-spin" : ""} />
           </button>
-          <button type="button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear" style={{ border: "none", background: "transparent", color: "#666", padding: 0, boxShadow: "none", marginLeft: 8 }}>
+          <button type="button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除" style={{ border: "none", background: "transparent", color: "#666", padding: 0, boxShadow: "none", marginLeft: 8 }}>
             <Eraser size={20} strokeWidth={2} />
           </button>
         </div>
@@ -249,7 +249,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
 
         {loaded && !payload && !loading && (
           <div className="cp-bilibili-status cp-empty-copy">
-            <p>暫無B站內容</p>
+            <p>還沒有B站內容</p>
             <span className="cp-bilibili-hint">點重新整理同步觀看記錄和收藏</span>
           </div>
         )}

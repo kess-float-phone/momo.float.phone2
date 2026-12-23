@@ -176,7 +176,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
                 className="cp-unified-btn cp-unified-btn--danger"
                 onClick={() => setConfirmClearOpen(true)}
                 disabled={loading || !snapshot}
-                aria-label="Clear photos snapshot"
+                aria-label="清除這頁內容"
               >
                 <Trash2 size={16} strokeWidth={2.5} />
               </button>
@@ -204,7 +204,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
 
         {loaded && !payload && !loading && (
           <div className="cp-photos-status cp-empty-copy">
-            <p>暫無照片內容</p>
+            <p>還沒有照片內容</p>
             <span className="cp-photos-hint">點重新整理同步相簿和最近照片</span>
           </div>
         )}
@@ -246,7 +246,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
                     <span>{featuredPhoto.shotAtLabel}</span>
                     <h3><CheckPhoneBilingualText text={featuredPhoto.title} tone="photos" /></h3>
                   </div>
-                  <button type="button" className="cp-photo-open-hit" onClick={() => setSelectedPhotoId(featuredPhoto.id)} aria-label="Open featured photo" />
+                  <button type="button" className="cp-photo-open-hit" onClick={() => setSelectedPhotoId(featuredPhoto.id)} aria-label="打開精選照片" />
                 </div>
                 <div className="cp-photo-feature-footnote">
                   <span>{featuredPhoto.locationLabel}</span>

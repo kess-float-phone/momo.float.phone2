@@ -1085,7 +1085,7 @@ function CharacterAvatarGrid({ characters, selectedIds, busyIds, disabled, onTog
   disabled: boolean;
   onToggle: (characterId: string) => void;
 }) {
-  if (characters.length === 0) return <p className="diary-entry-empty-line">暫無角色。</p>;
+  if (characters.length === 0) return <p className="diary-entry-empty-line">還沒有角色。</p>;
 
   return (
     <div className="diary-entry-character-grid">

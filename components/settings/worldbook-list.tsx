@@ -14,7 +14,7 @@ export function WorldbookList({ entries }: WorldbookListProps) {
     if (list.length === 0) {
         return (
             <div className="ui-empty">
-                <span className="menu-desc">暫無世界書條目</span>
+                <span className="menu-desc">還沒有世界書條目</span>
             </div>
         );
     }

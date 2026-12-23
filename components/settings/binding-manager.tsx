@@ -796,7 +796,7 @@ export function BindingManager() {
                                 </button>
                             )}
                             {options.length === 0 ? (
-                                <div className="binding-sheet-empty">暫無可選{label}，請先在對應設定頁面建立。</div>
+                                <div className="binding-sheet-empty">還沒有可選{label}，請先在對應設定頁面建立。</div>
                             ) : (
                                 options.map(option => {
                                     const selected = isMulti ? selectedIds.includes(option.id) : selectedValue === option.id;
@@ -921,7 +921,7 @@ export function BindingManager() {
                                 </button>
                             )}
                             {options.length === 0 ? (
-                                <div className="binding-sheet-empty">暫無可選{label}，請先在對應設定頁面建立。</div>
+                                <div className="binding-sheet-empty">還沒有可選{label}，請先在對應設定頁面建立。</div>
                             ) : (
                                 options.map(option => {
                                     const selected = isMulti ? selectedIds.includes(option.id) : selectedValue === option.id;
@@ -985,7 +985,7 @@ export function BindingManager() {
                 >
                     <span className="modal-header-title">選擇角色</span>
                     {characters.length === 0 ? (
-                        <span className="menu-desc">暫無角色，請先在角色庫中建立角色。</span>
+                        <span className="menu-desc">還沒有角色，請先在角色庫中建立角色。</span>
                     ) : (
                         <div className="chat-contact-list">
                             {characters.map(char => {
@@ -1030,7 +1030,7 @@ export function BindingManager() {
                             <button
                                 type="button"
                                 onClick={() => setShowCharacterPicker(true)}
-                                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[18px] bg-black px-3 text-[calc(11px*var(--app-text-scale,1))] font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                                className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[22px] bg-black px-3 text-[calc(11px*var(--app-text-scale,1))] font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                             >
                                 <UserPlus size={14} strokeWidth={1.8} />
                                 為角色單獨設定

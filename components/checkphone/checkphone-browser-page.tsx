@@ -149,7 +149,7 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
                 className="cp-unified-btn cp-unified-btn--danger"
                 onClick={() => setConfirmClearOpen(true)}
                 disabled={loading || !snapshot}
-                aria-label="Clear browser snapshot"
+                aria-label="清除這頁內容"
               >
                 <Trash2 size={16} strokeWidth={2.5} />
               </button>
@@ -184,7 +184,7 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
 
         {loaded && !payload && !loading && (
           <div className="cp-browser-status cp-empty-copy">
-            <p>暫無瀏覽內容</p>
+            <p>還沒有瀏覽內容</p>
             <span className="cp-browser-hint">點重新整理同步歷史記錄和收藏夾</span>
           </div>
         )}

@@ -144,6 +144,7 @@
 }
 
 .cocreate-icon-button {
+  position: relative;
   display: inline-grid;
   place-items: center;
   width: 32px;
@@ -3265,3 +3266,6 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 頂欄方鈕外觀 32px 不變，點按範圍擴到 44px */
+.cocreate-icon-button::after { content: ""; position: absolute; inset: -6px; }

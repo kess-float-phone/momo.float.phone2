@@ -271,7 +271,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                         <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 210, resize: "vertical" }} value={draftMeetingInvite.renderHtml} onChange={event => setDraftMeetingInvite(current => ({ ...current, renderHtml: event.target.value }))} placeholder="完整 HTML / CSS / JS；按鈕使用 data-meeting-action=accept 或 decline" />
                         <div className="flex items-center justify-between gap-2">
                             <label className="ts-13 font-medium text-[var(--c-text-title)]">預覽</label>
-                            <button type="button" className="ui-btn ui-btn-ghost h-8 w-8 p-0" onClick={() => setMeetingPreviewHtml(draftMeetingInvite.renderHtml)} aria-label="執行預覽" title="執行預覽"><Play size={15} /></button>
+                            <button type="button" className="ui-btn ui-btn-ghost h-11 w-11 p-0" onClick={() => setMeetingPreviewHtml(draftMeetingInvite.renderHtml)} aria-label="執行預覽" title="執行預覽"><Play size={15} /></button>
                         </div>
                         <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 100, resize: "vertical" }} value={draftMeetingInvite.previewRaw} onChange={event => setDraftMeetingInvite(current => ({ ...current, previewRaw: event.target.value }))} placeholder="可編輯的示例資料" />
                         {meetingPreviewHtml.trim() ? (
@@ -377,9 +377,9 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                         <ImageIcon size={20} className="text-[var(--c-icon)]" />
                         <div className="menu-label-group"><span className="menu-label">傳入最近圖片</span><span className="menu-desc">所有私聊和群聊的預設視覺上下文數量</span></div>
                         <div className="menu-right gap-2">
-                            <button className="ui-btn ui-btn-ghost h-8 w-8 p-0" onClick={() => changeVisionLimit(visionLimit - 1)} disabled={visionLimit <= 0}>-</button>
+                            <button className="ui-btn ui-btn-ghost h-11 w-11 p-0" onClick={() => changeVisionLimit(visionLimit - 1)} disabled={visionLimit <= 0}>-</button>
                             <input type="number" min={0} max={MAX_VISION_IMAGE_PROMPT_LIMIT} value={visionLimit} onChange={event => changeVisionLimit(event.target.value)} className="ui-input h-8 w-14 text-center" />
-                            <button className="ui-btn ui-btn-ghost h-8 w-8 p-0" onClick={() => changeVisionLimit(visionLimit + 1)} disabled={visionLimit >= MAX_VISION_IMAGE_PROMPT_LIMIT}>+</button>
+                            <button className="ui-btn ui-btn-ghost h-11 w-11 p-0" onClick={() => changeVisionLimit(visionLimit + 1)} disabled={visionLimit >= MAX_VISION_IMAGE_PROMPT_LIMIT}>+</button>
                         </div>
                     </div>
                 </div>

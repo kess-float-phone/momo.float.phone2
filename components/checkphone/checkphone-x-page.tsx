@@ -313,10 +313,10 @@ export function CheckPhoneXPage({ character, onBack }: CheckPhoneXPageProps) {
             <div className="cp-x-header-title">X</div>
           </div>
           <div className="cp-x-action-cluster">
-            <button type="button" className="cp-x-icon-button" onClick={handleRefresh} disabled={loading} aria-label="Refresh X snapshot">
+            <button type="button" className="cp-x-icon-button" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
               <RefreshCw size={18} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
             </button>
-            <button type="button" className="cp-x-icon-button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear X snapshot">
+            <button type="button" className="cp-x-icon-button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除這頁內容">
               <Trash2 size={17} strokeWidth={2.25} />
             </button>
           </div>
@@ -361,10 +361,10 @@ export function CheckPhoneXPage({ character, onBack }: CheckPhoneXPageProps) {
                 <ChevronLeft size={21} strokeWidth={2.4} />
                 </button>
                 <div className="cp-x-action-cluster">
-                  <button type="button" className="cp-x-glass-button" onClick={handleRefresh} disabled={loading} aria-label="Refresh X snapshot">
+                  <button type="button" className="cp-x-glass-button" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
                     <RefreshCw size={18} strokeWidth={2.35} className={loading ? "cp-spin" : ""} />
                   </button>
-                  <button type="button" className="cp-x-glass-button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear X snapshot">
+                  <button type="button" className="cp-x-glass-button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除這頁內容">
                     <Trash2 size={17} strokeWidth={2.35} />
                   </button>
                 </div>
@@ -493,7 +493,7 @@ export function CheckPhoneXPage({ character, onBack }: CheckPhoneXPageProps) {
 
       {payload && (
         <>
-          <button type="button" className="cp-x-compose-fab" onClick={handleRefresh} disabled={loading} aria-label="Refresh X snapshot">
+          <button type="button" className="cp-x-compose-fab" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
             <Plus size={25} strokeWidth={2.5} />
           </button>
 

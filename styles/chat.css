@@ -3516,6 +3516,8 @@
 }
 .reading-shelf-back,
 .reading-shelf-action-btn {
+  /* 圓鈕外觀 38px 不變，點按範圍用 ::after 擴到 44px */
+  position: relative;
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -7918,3 +7920,13 @@ html:root .chat-room-wrapper .page-header .chat-typing-indicator.chat-presence.c
 .chat-offline-entry[data-role="assistant"] .chat-offline-text q {
   color: var(--c-text-title);
 }
+
+.reading-shelf-back::after,
+.reading-shelf-action-btn::after { content: ""; position: absolute; inset: -3px; }
+
+/* 動態貼文右上「更多操作」：圖示不變，點按範圍擴到 44px */
+.feed-post-more-btn { position: relative; }
+.feed-post-more-btn::after { content: ""; position: absolute; inset: -9px; }
+
+/* 動態頁頂端還沒捲動時按鈕疊在封面上：加一層淡陰影，淺色封面上也看得到 */
+.moments-feed-page:not(.is-scrolled) .page-header .page-back-btn { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)); }

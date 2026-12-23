@@ -259,17 +259,17 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
             <Star size={19} strokeWidth={3} fill="currentColor" />
           </div>
           <div className="cp-telegram-list-actions">
-            <button type="button" onClick={handleRefresh} disabled={loading} aria-label="Refresh Telegram">
+            <button type="button" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
               <RefreshCw size={20} strokeWidth={2.4} className={loading ? "cp-spin" : ""} />
             </button>
-            <button type="button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear Telegram snapshot">
+            <button type="button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除這頁內容">
               <Trash2 size={19} strokeWidth={2.3} />
             </button>
           </div>
         </header>
       ) : (
         <header className="cp-telegram-chat-appbar">
-          <button type="button" className="cp-telegram-chat-back" onClick={() => setSelectedThreadId(null)} aria-label="Back to chats">
+          <button type="button" className="cp-telegram-chat-back" onClick={() => setSelectedThreadId(null)} aria-label="返回聊天列表">
             <ChevronLeft size={28} strokeWidth={2.6} />
           </button>
           <div className="cp-telegram-chat-title-pill">

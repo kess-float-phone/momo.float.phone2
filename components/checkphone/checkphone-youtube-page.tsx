@@ -368,7 +368,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
           <button type="button" className="cp-youtube-icon-button cp-youtube-action-icon cp-youtube-refresh-action" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
             <RotateCcw size={20} strokeWidth={2} className={loading ? "cp-spin" : ""} />
           </button>
-          <button type="button" className="cp-youtube-icon-button cp-youtube-action-icon cp-youtube-clear-action" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear YouTube snapshot">
+          <button type="button" className="cp-youtube-icon-button cp-youtube-action-icon cp-youtube-clear-action" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除這頁內容">
             <Eraser size={20} strokeWidth={2} />
           </button>
           <span className="cp-youtube-avatar-button" aria-label="YouTube profile avatar">

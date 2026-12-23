@@ -43,6 +43,7 @@
   flex-shrink: 0;
 }
 .dwelling-header .dw-back {
+  position: relative;
   width: 28px; height: 28px;
   display: flex;
   align-items: center;
@@ -1174,7 +1175,7 @@
 .dream-entry-btn {
   align-self: center; min-height: 44px; margin: 4px 0; padding: 0 22px;
   display: inline-flex; align-items: center; gap: 8px;
-  background: transparent; border: 1px solid var(--c-input-border); color: var(--c-text-title);
+  background: transparent; border: 1px solid var(--dw-line); color: var(--dw-ink);
   font-family: var(--dw-serif); font-size: calc(13px*var(--app-text-scale,1)); letter-spacing: 4px; cursor: pointer;
 }
 
@@ -1186,3 +1187,6 @@
   .dream-wake-card { animation: none; }
   .dream-loading-dot { animation: none; }
 }
+
+/* 返回鈕外觀 28px 不變，點按範圍擴到 44px */
+.dwelling-header .dw-back::after { content: ""; position: absolute; inset: -8px; }

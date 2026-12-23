@@ -354,7 +354,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
             className="cp-float-clear"
             onClick={() => setConfirmClearOpen(true)}
             disabled={loading || !snapshot}
-            aria-label="Clear assets snapshot"
+            aria-label="清除這頁內容"
           >
             <Trash2 size={17} strokeWidth={2.25} />
           </button>
@@ -375,7 +375,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
 
         {loaded && !payload && !loading && (
           <div className="cp-assets-status cp-empty-copy">
-            <p>暫無資產內容</p>
+            <p>還沒有資產內容</p>
             <span className="cp-assets-hint">點重新整理同步資產記錄</span>
           </div>
         )}

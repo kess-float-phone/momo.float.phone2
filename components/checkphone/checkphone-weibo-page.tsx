@@ -573,7 +573,7 @@ export function CheckPhoneWeiboPage({
           type="button"
           onClick={() => setConfirmClearOpen(true)}
           disabled={loading || !snapshot}
-          aria-label="Clear"
+          aria-label="清除"
           style={{
             border: "none",
             background: "transparent",
@@ -842,7 +842,7 @@ export function CheckPhoneWeiboPage({
 
         {loaded && !payload && !loading && (
           <div className="cp-weibo-status cp-empty-copy">
-            <p>暫無微博內容</p>
+            <p>還沒有微博內容</p>
             <span className="cp-weibo-hint">點重新整理同步首頁熱搜訊息和個人主頁</span>
           </div>
         )}
@@ -1333,7 +1333,7 @@ export function CheckPhoneWeiboPage({
                             textOverflow: "ellipsis",
                           }}
                         >
-                          簡介：<CheckPhoneBilingualText text={payload.profile.bio || "暫無簡介"} tone="weibo" />
+                          簡介：<CheckPhoneBilingualText text={payload.profile.bio || "還沒有簡介"} tone="weibo" />
                         </div>
                         <div
                           style={{

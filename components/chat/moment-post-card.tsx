@@ -302,7 +302,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
     }, [characterId, onUpdate, photoPromptDraft, photoUseReferenceDraft, post]);
 
     return (
-        <div data-moment-post-id={post.id} className="feed-post relative border-b border-[#dbdbdb] pb-3 mb-0 w-full bg-white px-4 pt-3 shadow-none">
+        <div data-moment-post-id={post.id} className="feed-post relative border-b border-[var(--c-card-border)] pb-3 mb-0 w-full bg-transparent px-4 pt-3 shadow-none">
             {/* Header row: avatar + name */}
             <div className="feed-post-header flex items-center gap-3 mb-3">
                 <div
