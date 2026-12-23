@@ -146,13 +146,27 @@ export function buildInnerThoughtCarryLine(history: ChatMessage[]): string {
       const text = msg.innerMonologue?.replace(/\s+/g, " ").trim();
       if (text) {
         const clipped = text.length > INNER_THOUGHT_MAX ? `${text.slice(0, INNER_THOUGHT_MAX)}…` : text;
-        return `你上一輪心裡想的是：${clipped}（心情可以延續，也可以因為對方的話改變）`;
+        // 只給上一輪的心情當延續的線索；整句原文貼在最新訊息旁，模型常常一字不差照抄，所以明講要重寫
+        return `你上一輪心裡想的是：${clipped}（只是讓心情接得上，可以延續也可以因為對方的話改變；這一輪的 [內心] 要照對方剛說的話重新寫，不要照抄或只改幾個字）`;
       }
     } else if (msg.role === "user" && seenAssistant) {
       break; // 已越過最近一輪助手回覆
     }
   }
   return "";
+}
+
+/** 這輪的內心想法跟上一輪一字不差（忽略空白與標點）時回 true：代表模型照抄，不該再顯示一次舊的。 */
+export function isRepeatedInnerThought(current: string | undefined, history: ChatMessage[]): boolean {
+  const norm = (text: string) => text.replace(/[\s\p{P}]/gu, "");
+  const now = norm(current ?? "");
+  if (!now) return false;
+  for (let i = history.length - 1; i >= 0 && i >= history.length - 30; i -= 1) {
+    const msg = history[i];
+    if (msg.role !== "assistant" || !msg.innerMonologue?.trim()) continue;
+    return norm(msg.innerMonologue) === now;
+  }
+  return false;
 }
 
 // ── Part C：此刻與間隔 ──────────────────────────────────────────────
