@@ -345,7 +345,7 @@ export async function generateDream(characterId: string): Promise<Dream> {
       { role: "system", content: systemPrompt },
       { role: "user", content: `請寫出${name}剛忘掉的那場夢。` },
     ],
-    { temperature: 1, max_tokens: 6144, label: `${name}・夢境劇場` },
+    { temperature: 1, label: `${name}・夢境劇場` },
   );
   if (result.error || !result.content) throw new Error(result.error || DREAM_FAIL_MESSAGE);
   const parsed = parseDreamOutput(result.content);
@@ -356,7 +356,7 @@ export async function generateDream(characterId: string): Promise<Dream> {
       const extra = await simpleLLMCall(apiConfig, [
         { role: "system", content: [`你是「${name}」。`, ...(realWorld ? ["", realWorld] : []), "", `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`, "", "寫法：", ...wakeRules, "", "只輸出醒來這一段的正文：台灣繁體中文，不要標題、標籤或說明。"].join("\n") },
         { role: "user", content: `你剛做了這場夢（醒來後只剩殘影）：\n${dreamText}\n\n夢的情緒：${parsed.wake.label}\n請寫${name}醒來之後。` },
-      ], { temperature: 0.95, max_tokens: 2048, label: `${name}・夢醒` });
+      ], { temperature: 0.95, label: `${name}・夢醒` });
       const story = extra.error ? "" : cleanWakeStory(extra.content || "");
       if (story) parsed.wakeStory = story;
     } catch { /* 補不到不擋 */ }

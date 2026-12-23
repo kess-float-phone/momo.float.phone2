@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Feather, Send, Sparkles, Sunrise } from "lucide-react";
+import { ChevronLeft, Feather, PenLine, Send, Sparkles, Sunrise } from "lucide-react";
 import { OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
 import {
+    DREAM_CUT_MESSAGES,
     DREAM_STORY_FAIL_MESSAGE,
     generateDreamStoryTurn,
     isDreamStoryEnded,
@@ -38,6 +39,7 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
     const started = Boolean(story && story.turns.length > 0);
     const turnCount = story?.turns.length ?? 0;
     const ended = isDreamStoryEnded(story);
+    const lastCut = story?.turns[story.turns.length - 1]?.cut;
 
     useEffect(() => {
         const el = scrollRef.current;
@@ -118,6 +120,14 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
                                 {t.text.split(/\n+/).filter(p => p.trim()).map((p, j) => <p key={j}>{p}</p>)}
                             </div>
                         ))}
+                    </div>
+                )}
+                {lastCut && !busy && (
+                    <div className="dream-cut" role="status">
+                        <span>{DREAM_CUT_MESSAGES[lastCut]}，這段還沒寫完。</span>
+                        <button className="dream-btn dream-btn-primary" onClick={() => run({ kind: "resume" })}>
+                            <PenLine size={15} />接著寫
+                        </button>
                     </div>
                 )}
                 {busy && <div className="dream-loading" role="status"><span className="dream-loading-dot" />{waking ? "正在醒來" : "夢正在往下走"}</div>}

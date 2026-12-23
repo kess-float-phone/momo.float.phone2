@@ -85,3 +85,25 @@ test("寫一場夢：內心和動作給不同的比重與寫法，最後一則�
     assert.match(action2[action2.length - 1].content, /內心只用一兩句點到/);
   }
 });
+
+test("寫一場夢被切斷：認得長度／安全過濾，接著寫從斷點接回同一段", async () => {
+  const { dreamCutReason, joinResume } = await import("../../lib/dream-story");
+  assert.equal(dreamCutReason("MAX_TOKENS"), "length");
+  assert.equal(dreamCutReason("length"), "length");
+  assert.equal(dreamCutReason("SAFETY"), "safety");
+  assert.equal(dreamCutReason("RECITATION"), "other");
+  assert.equal(dreamCutReason("STOP"), undefined);
+  assert.equal(dreamCutReason("end_turn"), undefined);
+  assert.equal(dreamCutReason(undefined), undefined);
+  assert.equal(joinResume("他伸手連同她那", "她那把傘一起收進懷裡。"), "他伸手連同她那把傘一起收進懷裡。");
+  assert.equal(joinResume("海很安靜。", "他回頭。"), "海很安靜。\n他回頭。");
+
+  const story: DreamStory = { ...newDreamStory("c1", "", "inner", false), turns: [{ role: "char", text: "他伸手連同她那", at: 1, cut: "length" }] };
+  const msgs = buildDreamStoryMessages({ name: "夏以晝", userName: "小美", realWorld: "" }, story, { kind: "resume" });
+  assert.equal(msgs[msgs.length - 2].role, "assistant");
+  assert.match(msgs[msgs.length - 1].content, /從斷掉的地方直接接下去/);
+  assert.match(msgs[msgs.length - 1].content, /連同她那/);
+  const src = readFileSync("lib/dream-story.ts", "utf8");
+  assert.doesNotMatch(src, /max_tokens: 4096/);
+  assert.match(readFileSync("components/dreams/dream-writer.tsx", "utf8"), /run\(\{ kind: "resume" \}\)/);
+});
