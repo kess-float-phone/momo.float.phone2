@@ -335,7 +335,6 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="rw-card">
-          <h3 className="rw-title">定位</h3>
           <LocationCard settings={settings} chars={chars} update={update} flush={flush} />
         </div>
 

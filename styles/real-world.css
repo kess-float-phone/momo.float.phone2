@@ -23,7 +23,7 @@ textarea.rw-input { min-height: 140px; resize: vertical; line-height: 1.6; }
 .rw-tone-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: var(--ui-radius); border: 1px solid var(--c-input-border); background: var(--c-input); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; color: var(--c-text-title); }
 .rw-tone-x { border: none; background: transparent; color: var(--c-text); font-size: calc(16px * var(--app-text-scale, 1)); line-height: 1; cursor: pointer; min-width: 32px; min-height: 32px; font-family: inherit; }
 /* 跟隨手機位置 */
-.rw-location { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--c-input-border); }
+.rw-location { display: flex; flex-direction: column; gap: 12px; }
 .rw-location-status { padding: 6px 6px 6px 14px; border-radius: var(--ui-radius); background: var(--c-input); }
 .rw-zone { gap: 8px; }
 .rw-zone-name { flex: 1 1 auto; min-width: 0; font-size: calc(13.5px * var(--app-text-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

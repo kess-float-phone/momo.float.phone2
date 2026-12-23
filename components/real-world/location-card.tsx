@@ -98,11 +98,12 @@ export function LocationCard({ settings, chars, update, flush }: {
 
   return (
     <div className="rw-location">
+      {/* 開關放在標題列，跟時間感知、天氣、節假日一樣 */}
       <div className="rw-row">
-        <span className="rw-label">跟隨手機位置</span>
+        <h3 className="rw-title">定位</h3>
         <Toggle checked={loc.enabled} onChange={turnOn} />
       </div>
-      <p className="rw-hint">只告訴角色大概在哪個城市或區，不到街道和店名。座標只在手機記憶體裡暫留幾分鐘，不存、不備份、不給模型。</p>
+      <p className="rw-hint">跟隨手機位置，只告訴角色大概在哪個城市或區，不到街道和店名。座標只在手機記憶體裡暫留幾分鐘，不存、不備份、不給模型。</p>
 
       {loc.enabled && (
         <>
