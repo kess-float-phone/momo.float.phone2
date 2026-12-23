@@ -52,11 +52,11 @@ async function main() {
   const intervalSeconds = clampInterval(args.interval ?? config.pollIntervalSeconds);
   const targetBotId = typeof args.bot === "string" && args.bot.trim() ? args.bot.trim() : undefined;
 
-  console.log("[AI Phone Weixin Assistant] 已启动");
+  console.log("[AI Phone Weixin Assistant] 已啟動");
   console.log(`- Supabase: ${maskUrl(config.supabaseUrl)}`);
   console.log(`- Bucket: ${env.SUPABASE_BUCKET}`);
-  console.log(`- 轮询间隔: ${intervalSeconds}s`);
-  console.log(`- 自动回复: ${env.WEIXIN_AUTO_REPLY === "false" ? "关闭" : "开启"}`);
+  console.log(`- 輪詢間隔: ${intervalSeconds}s`);
+  console.log(`- 自動回覆: ${env.WEIXIN_AUTO_REPLY === "false" ? "關閉" : "開啟"}`);
   if (targetBotId) console.log(`- 指定 Bot: ${targetBotId}`);
 
   let stopped = false;
@@ -78,7 +78,7 @@ async function main() {
       const result = await pollOnce(env, targetBotId);
       logPollResult(result, Date.now() - startedAt);
     } catch (err) {
-      console.error(`[${time()}] 轮询失败：${errorMessage(err)}`);
+      console.error(`[${time()}] 輪詢失敗：${errorMessage(err)}`);
     } finally {
       running = false;
     }
@@ -97,13 +97,13 @@ async function main() {
 function loadAssistantConfig(args) {
   const raw = args.config || process.env.AI_PHONE_WEIXIN_CONFIG_CODE || readOptionalText(resolve(here, "config.txt")) || "";
   const code = raw.trim();
-  if (!code) throw new Error("缺少配置码。请在小手机微信设置里复制本地助手配置码，粘贴到 tools/weixin-local-assistant/config.txt。");
+  if (!code) throw new Error("缺少配置碼。請在小手機微信設定裡複製本地助手配置碼，貼上到 tools/weixin-local-assistant/config.txt。");
 
   const parsed = parseConfigCode(code);
   if (parsed.format !== "ai-phone-weixin-local-assistant-config" || parsed.version !== 1) {
-    throw new Error("配置码格式不正确，请重新从小手机复制。");
+    throw new Error("配置碼格式不正確，請重新從小手機複製。");
   }
-  if (!parsed.supabaseUrl || !parsed.supabaseServiceRoleKey) throw new Error("配置码缺少 Supabase 地址或 service_role key。");
+  if (!parsed.supabaseUrl || !parsed.supabaseServiceRoleKey) throw new Error("配置碼缺少 Supabase 地址或 service_role key。");
   return parsed;
 }
 
@@ -132,9 +132,9 @@ function logPollResult(result, elapsedMs) {
   const received = rows.reduce((sum, row) => sum + Number(row.received || 0), 0);
   const stored = rows.reduce((sum, row) => sum + Number(row.stored || 0), 0);
   const sent = rows.reduce((sum, row) => sum + Number(row.autoReply?.sent || 0), 0);
-  const errors = rows.map(row => row.autoReply?.error || (row.tokenExpired ? "Token 已过期，请重新扫码" : "")).filter(Boolean);
-  const suffix = errors.length ? `；错误：${errors[0]}` : "";
-  console.log(`[${time()}] 已轮询 ${rows.length} 个 Bot：收到 ${received}，写入 ${stored}，回复 ${sent}，耗时 ${elapsedMs}ms${suffix}`);
+  const errors = rows.map(row => row.autoReply?.error || (row.tokenExpired ? "Token 已過期，請重新掃碼" : "")).filter(Boolean);
+  const suffix = errors.length ? `；錯誤：${errors[0]}` : "";
+  console.log(`[${time()}] 已輪詢 ${rows.length} 個 Bot：收到 ${received}，寫入 ${stored}，回覆 ${sent}，耗時 ${elapsedMs}ms${suffix}`);
 }
 
 function readOptionalText(path) {
@@ -160,18 +160,18 @@ function printHelp() {
   node tools/weixin-local-assistant/assistant.mjs --interval 3
 
 配置：
-  1. 在小手机「微信设置」下载本地助手包。
-  2. 解压后运行本脚本；config.txt 已包含配置。
+  1. 在小手機「微信設定」下載本地助手包。
+  2. 解壓後執行本腳本；config.txt 已包含配置。
 
-参数：
-  --once          只轮询一次，用于测试
-  --interval N    轮询间隔，3-60 秒，默认 5
-  --bot BOT_ID    只轮询指定 Bot
-  --config CODE   直接传入配置码
+參數：
+  --once          只輪詢一次，用於測試
+  --interval N    輪詢間隔，3-60 秒，預設 5
+  --bot BOT_ID    只輪詢指定 Bot
+  --config CODE   直接傳入配置碼
 `);
 }
 
 main().catch((err) => {
-  console.error(`[AI Phone Weixin Assistant] 启动失败：${errorMessage(err)}`);
+  console.error(`[AI Phone Weixin Assistant] 啟動失敗：${errorMessage(err)}`);
   process.exitCode = 1;
 });

@@ -239,7 +239,7 @@ Deno.serve(async (request: Request) => {
 
   const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (!supabaseUrl || !serviceKey) return json({ ok: false, error: "Supabase 环境缺失。" }, 503);
+  if (!supabaseUrl || !serviceKey) return json({ ok: false, error: "Supabase 環境缺失。" }, 503);
 
   const restHeaders = {
     apikey: serviceKey,
@@ -255,7 +255,7 @@ Deno.serve(async (request: Request) => {
     if (!response.ok) {
       const message = value && typeof value === "object" && "message" in value
         ? String((value as { message?: unknown }).message || "")
-        : `数据库返回 HTTP ${response.status}`;
+        : `資料庫返回 HTTP ${response.status}`;
       throw new Error(message);
     }
     return value as T;
@@ -332,7 +332,7 @@ Deno.serve(async (request: Request) => {
     ) as CryptoKeyPair;
     const publicKey = bytesToB64url(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)));
     const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
-    if (!privateJwk.d) throw new Error("VAPID 私钥生成失败。");
+    if (!privateJwk.d) throw new Error("VAPID 私鑰生成失敗。");
     await readJson(await rest("push_server_config", {
       method: "POST",
       headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
@@ -348,7 +348,7 @@ Deno.serve(async (request: Request) => {
     const created = await readJson<PushConfigRow[]>(await rest(
       "push_server_config?id=eq.main&select=vapid_public_key,vapid_private_key,cron_secret,payload_key,site_origin&limit=1",
     ));
-    if (!created[0]) throw new Error("推送配置初始化失败。");
+    if (!created[0]) throw new Error("推送配置初始化失敗。");
     return created[0];
   };
 
@@ -382,7 +382,7 @@ Deno.serve(async (request: Request) => {
         const update = command.result_mode === "none"
           ? {
               status: "succeeded",
-              result: { text: "快捷指令已启动。" },
+              result: { text: "快捷指令已啟動。" },
               claimed_at: now.toISOString(),
               completed_at: now.toISOString(),
               updated_at: now.toISOString(),
@@ -448,7 +448,7 @@ Deno.serve(async (request: Request) => {
         `push_bridge_config?bridge_token=eq.${encodeURIComponent(token)}&select=user_id&limit=1`,
       ));
       const userId = rows[0]?.user_id;
-      if (!userId) return json({ ok: false, error: "令牌无效。" }, 403);
+      if (!userId) return json({ ok: false, error: "令牌無效。" }, 403);
       const config = await loadConfig();
       if (!config.payload_key) throw new Error("推送配置未初始化。");
       // 同名扫描任务幂等覆盖：连续唤醒只保留一次扫描（扫描会拉走全部）。
@@ -474,7 +474,7 @@ Deno.serve(async (request: Request) => {
       if (!insert.ok) {
         // 并发唤醒：另一次调用刚插完，扫描已排上，对本次也算成功
         if (/duplicate key/i.test(insertDetail)) return json({ ok: true, note: "scan already scheduled" });
-        return json({ ok: false, error: "扫描任务创建失败。" }, 500);
+        return json({ ok: false, error: "掃描任務建立失敗。" }, 500);
       }
       return json({ ok: true });
     } catch (error) {
@@ -484,7 +484,7 @@ Deno.serve(async (request: Request) => {
 
   const suppliedKey = request.headers.get("x-ai-phone-service-key") || "";
   if (suppliedKey !== serviceKey && !await hasProjectAdminAccess(supabaseUrl, suppliedKey)) {
-    return json({ ok: false, error: "个人云 service_role 密钥无效，或不属于当前 Supabase 项目。" }, 401);
+    return json({ ok: false, error: "個人雲 service_role 金鑰無效，或不屬於當前 Supabase 專案。" }, 401);
   }
 
   // 向本项目 owner 的全部订阅推送「运行快捷指令」通知，点开即 run 入口。
@@ -495,7 +495,7 @@ Deno.serve(async (request: Request) => {
       `push_subscriptions?user_id=eq.${OWNER_ID}&select=endpoint,p256dh,auth`,
     ));
     if (subscriptions.length === 0) {
-      return { delivered: false, push: { sent: 0, total: 0, error: "个人云还没有任何离线推送订阅。" } };
+      return { delivered: false, push: { sent: 0, total: 0, error: "個人雲還沒有任何離線推送訂閱。" } };
     }
     const requestedOrigin = cleanText(request.headers.get("x-ai-phone-origin"), 300);
     const siteOrigin = requestedOrigin.startsWith("https://") ? requestedOrigin.replace(/\/$/, "") : "";
@@ -510,8 +510,8 @@ Deno.serve(async (request: Request) => {
     const payload = JSON.stringify({
       web_push: 8030,
       notification: {
-        title: `运行「${command.action_name}」`,
-        body: "角色请求执行一条已授权的快捷动作，轻点开始。",
+        title: `執行「${command.action_name}」`,
+        body: "角色請求執行一條已授權的快捷動作，輕點開始。",
         navigate,
         tag: command.id,
         icon: siteOrigin ? `${siteOrigin}/icon-192.png` : undefined,
@@ -554,7 +554,7 @@ Deno.serve(async (request: Request) => {
   try {
     if (action === "health") {
       const response = await rest("push_server_config?select=id&limit=1");
-      if (!response.ok) throw new Error("离线推送数据库尚未初始化。");
+      if (!response.ok) throw new Error("離線推送資料庫尚未初始化。");
       const meta = await readJson<Array<{ schema_version?: number }>>(await rest(
         "ai_phone_cloud_meta?id=eq.personal-cloud&select=schema_version&limit=1",
       ));
@@ -598,7 +598,7 @@ Deno.serve(async (request: Request) => {
       if (request.method === "POST") {
         const p256dh = cleanText(body.keys?.p256dh, 300);
         const auth = cleanText(body.keys?.auth, 300);
-        if (!endpoint || !p256dh || !auth) return json({ ok: false, error: "订阅数据不完整。" }, 400);
+        if (!endpoint || !p256dh || !auth) return json({ ok: false, error: "訂閱資料不完整。" }, 400);
         await readJson(await rest("push_subscriptions?on_conflict=endpoint", {
           method: "POST",
           headers: { Prefer: "resolution=merge-duplicates,return=representation" },
@@ -614,7 +614,7 @@ Deno.serve(async (request: Request) => {
         return json({ ok: true });
       }
       if (request.method === "DELETE") {
-        if (!endpoint) return json({ ok: false, error: "缺少订阅端点。" }, 400);
+        if (!endpoint) return json({ ok: false, error: "缺少訂閱端點。" }, 400);
         await readJson(await rest(
           `push_subscriptions?user_id=eq.${OWNER_ID}&endpoint=eq.${encodeURIComponent(endpoint)}`,
           { method: "DELETE", headers: { Prefer: "return=representation" } },
@@ -630,13 +630,13 @@ Deno.serve(async (request: Request) => {
         const kind = cleanText(body.kind, 40);
         const executeAt = new Date(cleanText(body.executeAt, 60));
         if (!triggerKey || !ALLOWED_JOB_KINDS.has(kind) || Number.isNaN(executeAt.getTime())) {
-          return json({ ok: false, error: "预约参数不完整。" }, 400);
+          return json({ ok: false, error: "預約參數不完整。" }, 400);
         }
         if (!body.payload || typeof body.payload !== "object") return json({ ok: false, error: "缺少 payload。" }, 400);
         const plainJson = JSON.stringify(body.payload);
-        if (plainJson.length > MAX_PAYLOAD_BYTES) return json({ ok: false, error: "快照过大。" }, 413);
+        if (plainJson.length > MAX_PAYLOAD_BYTES) return json({ ok: false, error: "快照過大。" }, 413);
         const config = await loadConfig();
-        if (!config.payload_key) throw new Error("预约加密密钥初始化失败。");
+        if (!config.payload_key) throw new Error("預約加密金鑰初始化失敗。");
         await readJson(await rest(
           `push_jobs?user_id=eq.${OWNER_ID}&trigger_key=eq.${encodeURIComponent(triggerKey)}`,
           { method: "DELETE", headers: { Prefer: "return=representation" } },
@@ -672,7 +672,7 @@ Deno.serve(async (request: Request) => {
       if (request.method === "DELETE") {
         const triggerPrefix = cleanText(body.triggerPrefix, 200);
         const excludeKey = cleanText(body.excludeKey, 200);
-        if (!triggerKey && !triggerPrefix) return json({ ok: false, error: "缺少预约键。" }, 400);
+        if (!triggerKey && !triggerPrefix) return json({ ok: false, error: "缺少預約鍵。" }, 400);
         const keyFilter = triggerKey
           ? `trigger_key=eq.${encodeURIComponent(triggerKey)}`
           : `trigger_key=like.${encodeURIComponent(`${triggerPrefix}%`)}`
@@ -718,7 +718,7 @@ Deno.serve(async (request: Request) => {
       const enable = body.enable === true;
       const dbUrl = Deno.env.get("SUPABASE_DB_URL") || "";
       if (!dbUrl) {
-        return json({ ok: false, error: "当前环境读不到数据库连接串，无法在线开关定时任务。" }, 500);
+        return json({ ok: false, error: "當前環境讀不到資料庫連線串，無法線上開關定時任務。" }, 500);
       }
       const { default: postgres } = await import("npm:postgres@3.4.7");
       const sql = postgres(dbUrl, { prepare: false });
@@ -798,7 +798,7 @@ $CRON$)`);
       // 云配置与快照用 payload_key 加密落库（与站点版同一格式，push-bridge 直接解）。
       const body = await request.json().catch(() => ({})) as Record<string, unknown>;
       const rules = Array.isArray(body.rules) ? body.rules : [];
-      if (JSON.stringify(rules).length > 200_000) return json({ ok: false, error: "规则快照过大。" }, 413);
+      if (JSON.stringify(rules).length > 200_000) return json({ ok: false, error: "規則快照過大。" }, 413);
       const config = await loadConfig();
       if (!config.payload_key) throw new Error("推送配置未初始化。");
       const cloudConfig = body.cloudConfig && typeof body.cloudConfig === "object"
@@ -862,7 +862,7 @@ $CRON$)`);
           body: JSON.stringify({ site_bridge_token: siteBridgeToken }),
         }).catch(() => null);
         if (!tokenWrite || !tokenWrite.ok) {
-          console.warn("[bridge-sync] site_bridge_token 写入失败（个人云可能需要重新部署）");
+          console.warn("[bridge-sync] site_bridge_token 寫入失敗（個人雲可能需要重新部署）");
         }
       }
 
@@ -917,10 +917,10 @@ $CRON$)`);
       const deferDelivery = body.deferDelivery === true;
       const expiresInSeconds = Math.max(30, Math.min(900, Number(body.expiresInSeconds) || 120));
       if (!actionId || !actionName || !shortcutName || !SHORTCUT_RESULT_MODES.has(resultMode)) {
-        return json({ ok: false, error: "快捷动作参数不完整。" }, 400);
+        return json({ ok: false, error: "快捷動作參數不完整。" }, 400);
       }
       if (JSON.stringify(args).length > SHORTCUT_MAX_ARGS_BYTES) {
-        return json({ ok: false, error: "快捷动作参数过大。" }, 413);
+        return json({ ok: false, error: "快捷動作參數過大。" }, 413);
       }
 
       await expireShortcutCommands();
@@ -928,14 +928,14 @@ $CRON$)`);
         `push_shortcut_commands?user_id=eq.${OWNER_ID}&status=in.(pending,claimed)&select=id&limit=10`,
       ));
       if (pending.length >= 10) {
-        return json({ ok: false, error: "待执行快捷命令过多，请先处理或等待过期。" }, 429);
+        return json({ ok: false, error: "待執行快捷命令過多，請先處理或等待過期。" }, 429);
       }
       const minuteStart = new Date(Date.now() - 60_000).toISOString();
       const recent = await readJson<{ id: string }[]>(await rest(
         `push_shortcut_commands?user_id=eq.${OWNER_ID}&created_at=gte.${encodeURIComponent(minuteStart)}&select=id&limit=6`,
       ));
       if (recent.length >= 6) {
-        return json({ ok: false, error: "快捷动作触发过于频繁，请稍后再试。" }, 429);
+        return json({ ok: false, error: "快捷動作觸發過於頻繁，請稍後再試。" }, 429);
       }
 
       const id = `cmd_${crypto.randomUUID()}`;
@@ -958,7 +958,7 @@ $CRON$)`);
           expires_at: new Date(now.getTime() + expiresInSeconds * 1000).toISOString(),
         }]),
       }));
-      if (!inserted[0]) return json({ ok: false, error: "命令创建失败。" }, 500);
+      if (!inserted[0]) return json({ ok: false, error: "命令建立失敗。" }, 500);
 
       // 本函数只会发 Web Push；邮件模式一律不在这里投递，由调用方转投站点代发。
       const delivery = deferDelivery || deliveryMode === "email"
@@ -990,11 +990,11 @@ $CRON$)`);
       if (command.notified_at) return json({ ok: true, delivered: true });
       if (Date.parse(command.expires_at) <= Date.now()) {
         await expireShortcutCommands(command.id);
-        return json({ ok: false, error: "命令已过期。" }, 410);
+        return json({ ok: false, error: "命令已過期。" }, 410);
       }
-      if (command.status !== "pending") return json({ ok: false, error: `命令状态：${command.status}` }, 409);
+      if (command.status !== "pending") return json({ ok: false, error: `命令狀態：${command.status}` }, 409);
       if (command.delivery_mode === "email") {
-        return json({ ok: false, error: "邮件模式由站点代发，本网关不投递。" }, 409);
+        return json({ ok: false, error: "郵件模式由站點代發，本閘道器不投遞。" }, 409);
       }
       const delivery = await deliverShortcutCommandRow(command);
       return json({ ok: true, delivered: delivery.delivered, push: delivery.push });
@@ -1025,14 +1025,14 @@ $CRON$)`);
       const subscriptions = await readJson<SubscriptionRow[]>(await rest(
         `push_subscriptions?user_id=eq.${OWNER_ID}&select=endpoint,p256dh,auth`,
       ));
-      if (subscriptions.length === 0) return json({ ok: false, error: "请先开启离线推送。" }, 400);
+      if (subscriptions.length === 0) return json({ ok: false, error: "請先開啟離線推送。" }, 400);
       await new Promise(resolve => setTimeout(resolve, 6000));
       const requestedOrigin = cleanText(request.headers.get("x-ai-phone-origin"), 300);
       const subject = requestedOrigin.startsWith("https://") ? requestedOrigin : "mailto:push@ai-phone.local";
       const payload = JSON.stringify({
         type: "chat_outbox_test",
-        title: "小手机",
-        body: "个人 Supabase 离线推送已连通。",
+        title: "小手機",
+        body: "個人 Supabase 離線推送已連通。",
         tag: `personal-push-test-${Date.now()}`,
         url: "/",
       });
@@ -1056,11 +1056,11 @@ $CRON$)`);
           errors.push(error instanceof Error ? error.message : String(error));
         }
       }
-      if (sent === 0) return json({ ok: false, error: errors[0] || "测试推送发送失败。" }, 500);
+      if (sent === 0) return json({ ok: false, error: errors[0] || "測試推送傳送失敗。" }, 500);
       return json({ ok: true, sent, total: subscriptions.length });
     }
 
-    return json({ ok: false, error: "不支持的离线推送操作。" }, 404);
+    return json({ ok: false, error: "不支援的離線推送操作。" }, 404);
   } catch (error) {
     return json({ ok: false, error: error instanceof Error ? error.message : String(error) }, 500);
   }

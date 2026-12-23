@@ -308,7 +308,7 @@ type ShortcutCommandRow = {
 // （模型爱把 JSON 展开写），所以参数段用 [\s\S] 而不是 [^\n]。
 /** 识图关着时代替截图进上下文的说明：不留这句话，模型面对的是空白，
  *  既不知道图回没回来，也不知道自己为什么看不见。 */
-const SHORTCUT_VISION_OFF_NOTE = "（系统记录：未配置或未启用图像识别，本轮回传的图片没有交给你；请结合上一条的文字内容回应。）";
+const SHORTCUT_VISION_OFF_NOTE = "（系統記錄：未配置或未啟用影像識別，本輪回傳的圖片沒有交給你；請結合上一條的文字內容回應。）";
 
 const SHORTCUT_MARKER_RE = /【快捷(?:动|動)作[：:]\s*([^(（）)】\n]{1,60}?)\s*(?:[(（]([\s\S]{0,2000}?)[)）])?\s*】/;
 const SHORTCUT_MARKER_STRIP_RE = new RegExp(SHORTCUT_MARKER_RE.source, "g");
@@ -325,7 +325,7 @@ function parseShortcutMarkerArgs(raw: string | undefined): Record<string, unknow
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
     } catch { /* try next */ }
   }
-  console.warn(`[push-generate] 快捷动作参数解析失败 raw=${text.slice(0, 200)}`);
+  console.warn(`[push-generate] 快捷動作參數解析失敗 raw=${text.slice(0, 200)}`);
   return {};
 }
 
@@ -340,23 +340,23 @@ function shortcutResultText(value: unknown): string {
 }
 
 function formatShortcutResult(command: ShortcutCommandRow, style: "text" | "native"): string {
-  const actionName = String(command.action_name || "快捷动作").replace(/"/g, "&quot;");
+  const actionName = String(command.action_name || "快捷動作").replace(/"/g, "&quot;");
   const success = command.status === "succeeded";
   const detail = success
-    ? shortcutResultText(command.result) || "快捷指令已执行成功。"
-    : command.error || (command.status === "expired" ? "等待手机执行超时。" : `命令状态：${command.status}`);
+    ? shortcutResultText(command.result) || "快捷指令已執行成功。"
+    : command.error || (command.status === "expired" ? "等待手機執行超時。" : `命令狀態：${command.status}`);
   if (style === "native") {
     return [
       `<action_result name="${actionName}" success="${success ? "true" : "false"}">`,
       detail,
       "</action_result>",
-      "工具结果已经返回给你，不要重复你之前已经说过的内容，不要再次执行相同的动作。",
+      "工具結果已經返回給你，不要重複你之前已經說過的內容，不要再次執行相同的動作。",
     ].join("\n");
   }
   const resultTag = success
     ? `<action_result name="${actionName}">${detail}</action_result>`
     : `<action_result name="${actionName}" error="${detail.replace(/"/g, "&quot;")}"></action_result>`;
-  return `以下是系统处理结果：\n${resultTag}\n请基于以上结果，继续以角色身份回复用户。不要重复你之前已经说过的内容，不要再次执行相同的动作。`;
+  return `以下是系統處理結果：\n${resultTag}\n請基於以上結果，繼續以角色身份回覆使用者。不要重複你之前已經說過的內容，不要再次執行相同的動作。`;
 }
 
 function replaceMarker(value: unknown, marker: string, replacement: string): boolean {
@@ -505,7 +505,7 @@ function injectShortcutImage(
   marker: string,
   image: { mimeType: string; base64: string } | null,
 ): void {
-  const text = image ? "系统记录：这是快捷指令刚刚回传的截图。" : "系统记录：快捷指令截图读取失败。";
+  const text = image ? "系統記錄：這是快捷指令剛剛回傳的截圖。" : "系統記錄：快捷指令截圖讀取失敗。";
   if (providerKind === "anthropic") {
     for (const message of Array.isArray(body.messages) ? body.messages : []) {
       const content = (message as { content?: unknown[] }).content;
@@ -679,7 +679,7 @@ Deno.serve(async (req: Request) => {
           return;
         }
         command.status = "expired";
-        command.error = "等待手机执行超时。";
+        command.error = "等待手機執行超時。";
         await rest(`push_shortcut_commands?id=eq.${encodeURIComponent(command.id)}&status=in.(pending,claimed)`, {
           method: "PATCH",
           body: JSON.stringify({ status: "expired", error: command.error, updated_at: new Date().toISOString() }),
@@ -866,7 +866,7 @@ Deno.serve(async (req: Request) => {
       // 加一句新的失败文案就会从关键词表里漏出去，静默丢掉本该给用户的提示。
       // 这里只在真正投递出去时收到含 delivered 的 note。
       if (!/delivered/.test(note)) {
-        shortcutDeliveryError = `快捷动作「${actionName}」未能送达：${note.replace(/^, /, "")}`.slice(0, 300);
+        shortcutDeliveryError = `快捷動作「${actionName}」未能送達：${note.replace(/^, /, "")}`.slice(0, 300);
       }
       return note;
     };
@@ -897,7 +897,7 @@ Deno.serve(async (req: Request) => {
         // 令牌没同步上来，绝大多数是个人云还没跑过新版 schema（site_bridge_token
         // 是后加的列）。这句会经 outbox meta 显示给用户，所以要写成可操作的。
         if (!siteBridgeToken) {
-          return ", 站点代发未启用：请到「设置 → 云服务部署」重新部署个人云";
+          return ", 站點代發未啟用：請到「設定 → 雲服務部署」重新部署個人雲";
         }
 
         const response = await fetch(`${siteOrigin}/api/push/shortcut-commands/deliver-email`, {
@@ -959,7 +959,7 @@ Deno.serve(async (req: Request) => {
       }
       if (!deferredShortcutCommandId) return;
       const commandId = deferredShortcutCommandId;
-      const actionName = deferredShortcutActionName || "快捷动作";
+      const actionName = deferredShortcutActionName || "快捷動作";
       deferredShortcutCommandId = "";
       deferredShortcutActionName = "";
       try {
@@ -1085,7 +1085,7 @@ Deno.serve(async (req: Request) => {
                   replaceMarker(
                     contRequest.body,
                     continuation.imageMarker,
-                    isImage ? SHORTCUT_VISION_OFF_NOTE : "（该动作没有图片回传）",
+                    isImage ? SHORTCUT_VISION_OFF_NOTE : "（該動作沒有圖片回傳）",
                   );
                 }
                 const expiresIn = Math.max(30, Math.min(900, Number(action.expiresInSeconds) || 120));
@@ -1094,7 +1094,7 @@ Deno.serve(async (req: Request) => {
                   ...(payload.limits ? { limits: payload.limits } : {}),
                   shortcut: {
                     commandId,
-                    actionName: String(action.name ?? "快捷动作"),
+                    actionName: String(action.name ?? "快捷動作"),
                     resultMode,
                     resultMarker: continuation.resultMarker,
                     ...(canSendImage && continuation.imageMarker ? { imageMarker: continuation.imageMarker } : {}),

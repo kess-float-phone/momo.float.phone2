@@ -129,7 +129,7 @@ async function sendWebPushRaw(
 
 /** 识图关着时代替截图进上下文的说明：不留这句话，模型面对的是空白，
  *  既不知道图回没回来，也不知道自己为什么看不见。 */
-const SHORTCUT_VISION_OFF_NOTE = "（系统记录：未配置或未启用图像识别，本轮回传的图片没有交给你；请结合上一条的文字内容回应。）";
+const SHORTCUT_VISION_OFF_NOTE = "（系統記錄：未配置或未啟用影像識別，本輪回傳的圖片沒有交給你；請結合上一條的文字內容回應。）";
 
 const BRIDGE_EVENT_SENTINEL = "BRIDGE_EVENT_TEXT";
 
@@ -555,14 +555,14 @@ Deno.serve(async (req: Request) => {
           resultUrl: ok ? String(createResult.resultUrl || "") : "",
           note: ok
             ? (deferDelivery
-              ? `快捷动作「${actionName}」已创建，等待首条回复送达`
+              ? `快捷動作「${actionName}」已建立，等待首條回覆送達`
               : createResult.delivered
-              ? `已发出快捷动作「${actionName}」运行通知（服务端）`
-              : `快捷动作「${actionName}」已创建但通知未送达`)
-            : `快捷动作「${actionName}」发送失败：${(createResult.error || `HTTP ${createResponse.status}`).slice(0, 80)}`,
+              ? `已發出快捷動作「${actionName}」執行通知（服務端）`
+              : `快捷動作「${actionName}」已建立但通知未送達`)
+            : `快捷動作「${actionName}」傳送失敗：${(createResult.error || `HTTP ${createResponse.status}`).slice(0, 80)}`,
         };
       } catch (err) {
-        return { ok: false, commandId: "", resultUrl: "", note: `快捷动作「${actionName}」发送失败：${(err instanceof Error ? err.message : String(err)).slice(0, 80)}` };
+        return { ok: false, commandId: "", resultUrl: "", note: `快捷動作「${actionName}」傳送失敗：${(err instanceof Error ? err.message : String(err)).slice(0, 80)}` };
       }
     };
     /** 邮件模式的触发信请站点凭 site_bridge_token 代发：个人云没有发信服务，
@@ -571,8 +571,8 @@ Deno.serve(async (req: Request) => {
       userId: string,
       input: { commandId: string; resultUrl: string; actionId: string; actionName: string; args: Record<string, unknown> },
     ): Promise<{ ok: boolean; note: string }> => {
-      if (!siteOrigin) return { ok: false, note: "邮件代发失败：站点地址未知" };
-      if (!input.commandId || !input.resultUrl) return { ok: false, note: "邮件代发失败：命令信息不完整" };
+      if (!siteOrigin) return { ok: false, note: "郵件代發失敗：站點地址未知" };
+      if (!input.commandId || !input.resultUrl) return { ok: false, note: "郵件代發失敗：命令資訊不完整" };
       try {
         const tokenResponse = await rest(
           `push_bridge_config?user_id=eq.${encodeURIComponent(userId)}&select=site_bridge_token&limit=1`,
@@ -581,7 +581,7 @@ Deno.serve(async (req: Request) => {
           ? await tokenResponse.json() as { site_bridge_token?: string | null }[]
           : [];
         const siteBridgeToken = String(tokenRows[0]?.site_bridge_token || "");
-        if (!siteBridgeToken) return { ok: false, note: "站点代发未启用：请到「设置 → 云服务部署」重新部署个人云" };
+        if (!siteBridgeToken) return { ok: false, note: "站點代發未啟用：請到「設定 → 雲服務部署」重新部署個人雲" };
         const response = await fetch(`${siteOrigin}/api/push/shortcut-commands/deliver-email`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -596,10 +596,10 @@ Deno.serve(async (req: Request) => {
         });
         const data = await response.json().catch(() => ({})) as { ok?: boolean; error?: string };
         return response.ok && data.ok === true
-          ? { ok: true, note: "触发邮件已由站点代发" }
-          : { ok: false, note: `邮件代发失败：${String(data.error || response.status).slice(0, 80)}` };
+          ? { ok: true, note: "觸發郵件已由站點代發" }
+          : { ok: false, note: `郵件代發失敗：${String(data.error || response.status).slice(0, 80)}` };
       } catch (error) {
-        return { ok: false, note: `邮件代发失败：${(error instanceof Error ? error.message : String(error)).slice(0, 80)}` };
+        return { ok: false, note: `郵件代發失敗：${(error instanceof Error ? error.message : String(error)).slice(0, 80)}` };
       }
     };
     const deliverShortcutCommand = async (
@@ -621,13 +621,13 @@ Deno.serve(async (req: Request) => {
         return {
           ok,
           note: ok
-            ? `已在首条回复后发出快捷动作「${actionName}」运行通知`
-            : `快捷动作「${actionName}」通知失败：${String(data.error || `HTTP ${response.status}`).slice(0, 80)}`,
+            ? `已在首條回覆後發出快捷動作「${actionName}」執行通知`
+            : `快捷動作「${actionName}」通知失敗：${String(data.error || `HTTP ${response.status}`).slice(0, 80)}`,
         };
       } catch (err) {
         return {
           ok: false,
-          note: `快捷动作「${actionName}」通知失败：${(err instanceof Error ? err.message : String(err)).slice(0, 80)}`,
+          note: `快捷動作「${actionName}」通知失敗：${(err instanceof Error ? err.message : String(err)).slice(0, 80)}`,
         };
       }
     };
@@ -712,7 +712,7 @@ Deno.serve(async (req: Request) => {
           session_id: null,
           trigger_key: job.trigger_key,
           raw_text: "",
-          meta: { kind: "bridge", item, feedNote: "仅存档（无匹配规则，服务端处理）" },
+          meta: { kind: "bridge", item, feedNote: "僅存檔（無匹配規則，服務端處理）" },
         });
         continue;
       }
@@ -728,7 +728,7 @@ Deno.serve(async (req: Request) => {
             session_id: null,
             trigger_key: job.trigger_key,
             raw_text: "",
-            meta: { kind: "bridge", item, ruleId: rule.id, ruleName: rule.name, feedNote: `「${rule.name}」还在触发间隔内，这次只存档（服务端）` },
+            meta: { kind: "bridge", item, ruleId: rule.id, ruleName: rule.name, feedNote: `「${rule.name}」還在觸發間隔內，這次只存檔（服務端）` },
           });
           continue;
         }
@@ -755,7 +755,7 @@ Deno.serve(async (req: Request) => {
         }
 
         if (rule.notify) {
-          await sendPush(`现实桥 · ${item.type}`, processed, `bridge-notify-${item.id}`);
+          await sendPush(`現實橋 · ${item.type}`, processed, `bridge-notify-${item.id}`);
         }
 
         // 出站快捷动作（规则勾选）：命中即由服务端直接发出运行通知。
@@ -834,11 +834,11 @@ Deno.serve(async (req: Request) => {
                 } catch { /* try next */ }
               }
               if (Object.keys(wantedArgs).length === 0) {
-                console.warn(`[push-bridge] 快捷动作参数解析失败 raw=${rawArgs.slice(0, 200)}`);
+                console.warn(`[push-bridge] 快捷動作參數解析失敗 raw=${rawArgs.slice(0, 200)}`);
               }
             }
             const catalogAction = shortcutCatalog.find(entry => String(entry.name ?? "") === wanted);
-            let aiNote = `快捷动作「${wanted}」不存在或未启用`;
+            let aiNote = `快捷動作「${wanted}」不存在或未啟用`;
             if (catalogAction) {
               // 需回传结果的动作：武装 shortcut_resume 续跑——把桥事件文本和
               // 刚生成的回复代入续跑快照；结果回传后由 push-generate 生成下一轮。
@@ -877,7 +877,7 @@ Deno.serve(async (req: Request) => {
                     contBodyJson = substituteSentinel(
                       contBodyJson,
                       continuation.imageMarker,
-                      isImage ? SHORTCUT_VISION_OFF_NOTE : "（该动作没有图片回传）",
+                      isImage ? SHORTCUT_VISION_OFF_NOTE : "（該動作沒有圖片回傳）",
                     );
                   }
                   const expiresIn = Math.max(30, Math.min(900, Number(catalogAction.expiresInSeconds) || 120));
@@ -885,7 +885,7 @@ Deno.serve(async (req: Request) => {
                     request: { ...continuation.request, body: JSON.parse(contBodyJson) as Record<string, unknown> },
                     shortcut: {
                       commandId: created.commandId,
-                      actionName: String(catalogAction.name ?? "快捷动作"),
+                      actionName: String(catalogAction.name ?? "快捷動作"),
                       resultMode,
                       resultMarker: continuation.resultMarker,
                       ...(canSendImage && continuation.imageMarker ? { imageMarker: continuation.imageMarker } : {}),
@@ -895,8 +895,8 @@ Deno.serve(async (req: Request) => {
                     merge: {
                       sessionId: rule.chat?.sessionId ?? null,
                       regexes: (snapshot?.reply as { regexes?: unknown } | undefined)?.regexes ?? [],
-                      characterName: rule.chat?.characterName || "小手机",
-                      userName: (snapshot?.reply as { userName?: unknown } | undefined)?.userName ?? "用户",
+                      characterName: rule.chat?.characterName || "小手機",
+                      userName: (snapshot?.reply as { userName?: unknown } | undefined)?.userName ?? "使用者",
                       appId: "chat",
                       appTags: ["chat", "text"],
                       shortcutCommandId: created.commandId,
@@ -934,12 +934,12 @@ Deno.serve(async (req: Request) => {
                       deferredAiShortcutCommandId = created.commandId;
                       deferredAiShortcutName = String(catalogAction.name ?? wanted);
                     }
-                    aiNote += "，已挂结果续跑";
+                    aiNote += "，已掛結果續跑";
                   } else {
-                    aiNote += "，结果续跑挂载失败";
+                    aiNote += "，結果續跑掛載失敗";
                   }
                 } catch {
-                  aiNote += "，结果续跑挂载失败";
+                  aiNote += "，結果續跑掛載失敗";
                 }
               }
             }
@@ -972,7 +972,7 @@ Deno.serve(async (req: Request) => {
                   : undefined,
               );
             }
-            const weixinNote = deliveredViaWeixin ? "回复已改送微信" : "改送微信失败，回落通知";
+            const weixinNote = deliveredViaWeixin ? "回覆已改送微信" : "改送微信失敗，回落通知";
             shortcutNote = shortcutNote ? `${shortcutNote}；${weixinNote}` : weixinNote;
           }
         }

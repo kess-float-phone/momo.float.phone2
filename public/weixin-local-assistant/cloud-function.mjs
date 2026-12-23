@@ -38,7 +38,7 @@ const WEIXIN_SHORTCUT_RESULT_MARKER = "__FLOAT_WEIXIN_SHORTCUT_RESULT__";
 const WEIXIN_SHORTCUT_IMAGE_MARKER = "__FLOAT_WEIXIN_SHORTCUT_IMAGE__";
 // 识图关着时代替截图进上下文的说明：不留这句话，模型面对的是空白，
 // 既不知道图回没回来，也不知道自己为什么看不见。
-const SHORTCUT_VISION_OFF_NOTE = "（系统记录：未配置或未启用图像识别，本轮回传的图片没有交给你；请结合上一条的文字内容回应。）";
+const SHORTCUT_VISION_OFF_NOTE = "（系統記錄：未配置或未啟用影像識別，本輪回傳的圖片沒有交給你；請結合上一條的文字內容回應。）";
 const ILINK_BASE = "https://ilinkai.weixin.qq.com";
 const CDN_BASE_URL = "https://novac2c.cdn.weixin.qq.com/c2c";
 const BASE_INFO = { channel_version: "1.0.2" };
@@ -97,15 +97,15 @@ export async function pollOnce(env, targetBotId, options = {}) {
     const messages = Array.isArray(data.msgs) ? data.msgs : [];
     const ilinkErrorCode = typeof data.error_code === "number" && data.error_code !== 0 ? data.error_code : undefined;
     if (ilinkErrorCode !== undefined) {
-      console.warn(`[weixin-assistant] getupdates error_code=${ilinkErrorCode} bot=${item.botId} 响应字段=${Object.keys(data).join(",")}`);
+      console.warn(`[weixin-assistant] getupdates error_code=${ilinkErrorCode} bot=${item.botId} 回應欄位=${Object.keys(data).join(",")}`);
     }
     if (options?.debug) {
-      console.log(`[weixin-assistant][debug] getupdates bot=${item.botId} 原始响应：${JSON.stringify(data).slice(0, 800)}`);
+      console.log(`[weixin-assistant][debug] getupdates bot=${item.botId} 原始回應：${JSON.stringify(data).slice(0, 800)}`);
     }
     if (data.get_updates_buf) state.getUpdatesBuf = data.get_updates_buf;
     state.lastPolledAt = polledAt;
     state.lastError = data.error_code === -14
-      ? "Token 已过期，请重新扫码"
+      ? "Token 已過期，請重新掃碼"
       : ilinkErrorCode !== undefined ? `iLink error_code ${ilinkErrorCode}` : undefined;
     await saveBotState(env, item.botId, state);
 
@@ -154,7 +154,7 @@ export async function pollOnce(env, targetBotId, options = {}) {
     polled: results.length,
     skippedForDeadline,
     results,
-    note: "助手使用小手机同源提示词组装结构，并合并微信消息自动回复。",
+    note: "助手使用小手機同源提示詞組裝結構，並合併微信訊息自動回覆。",
   };
 }
 
@@ -175,7 +175,7 @@ async function storeIncomingMessage(env, runtime, raw, receivedAt) {
     const image = await downloadIncomingWeixinImage(mediaItem).catch((err) => {
       // 打出 image_item 的结构（截断）便于排查微信收图协议差异
       console.warn(
-        `[weixin-assistant] 收图下载失败 bot=${runtime.bot.id}: ${errorMessage(err)}；`
+        `[weixin-assistant] 收圖下載失敗 bot=${runtime.bot.id}: ${errorMessage(err)}；`
         + `image_item=${safeJsonPreview(mediaItem.imageItem, 600)}`,
       );
       return null;
@@ -184,14 +184,14 @@ async function storeIncomingMessage(env, runtime, raw, receivedAt) {
       imageMime = image.mimeType;
       imagePath = `${INCOMING_MEDIA_PREFIX}/${sanitizePathPart(runtime.bot.id)}/${sanitizePathPart(externalId)}`;
       await putObject(env, imagePath, image.bytes, image.mimeType);
-      content = content || "[图片]";
+      content = content || "[圖片]";
     } else {
-      content = content || "[对方发来一张图片，但未能下载查看]";
+      content = content || "[對方發來一張圖片，但未能下載查看]";
     }
   } else if (mediaItem?.kind === "voice") {
-    content = content || "[对方发来一条语音，暂时听不了]";
+    content = content || "[對方發來一條語音，暫時聽不了]";
   } else if (mediaItem?.kind === "file") {
-    content = content || `[对方发来一个文件${mediaItem.name ? `：${mediaItem.name}` : ""}]`;
+    content = content || `[對方發來一個檔案${mediaItem.name ? `：${mediaItem.name}` : ""}]`;
   }
 
   await putObject(env, path, JSON.stringify({
@@ -349,10 +349,10 @@ async function autoReplyPendingMessages(env, runtime, options = {}) {
           shortcutRequest.args,
         );
       } catch (err) {
-        console.warn(`[weixin-assistant] 快捷动作准备失败 bot=${runtime.bot.id}: ${errorMessage(err)}`);
+        console.warn(`[weixin-assistant] 快捷動作準備失敗 bot=${runtime.bot.id}: ${errorMessage(err)}`);
       }
     } else if (shortcutRequest.requestedName) {
-      console.warn(`[weixin-assistant] 快捷动作不存在 bot=${runtime.bot.id}: ${shortcutRequest.requestedName}`);
+      console.warn(`[weixin-assistant] 快捷動作不存在 bot=${runtime.bot.id}: ${shortcutRequest.requestedName}`);
     }
 
     const replyExternalId = `reply_${Date.now()}_raw_${Math.random().toString(36).slice(2)}`;
@@ -384,7 +384,7 @@ async function autoReplyPendingMessages(env, runtime, options = {}) {
         sendResults.push(sendResult);
         if (sendResults.length === 1) await markPendingReplied();
       } catch (err) {
-        sendErrors.push(`第${i + 1}条发送失败: ${errorMessage(err)}`);
+        sendErrors.push(`第${i + 1}條傳送失敗: ${errorMessage(err)}`);
       }
     }
 
@@ -403,7 +403,7 @@ async function autoReplyPendingMessages(env, runtime, options = {}) {
         ok: false,
         error: errorMessage(err),
       }));
-      if (!delivered.ok) sendErrors.push(`快捷动作通知失败: ${delivered.error || "unknown"}`);
+      if (!delivered.ok) sendErrors.push(`快捷動作通知失敗: ${delivered.error || "unknown"}`);
     }
     await clearPendingFlagIfCovered(env, runtime.bot.id, pending);
 
@@ -567,7 +567,7 @@ function appendWeixinShortcutCapability(messages, actions) {
     if (!message.content.includes("<tool_availability>")) continue;
     message.content = message.content.replace(
       /<tool_availability>[\s\S]*?<\/tool_availability>/g,
-      "<tool_availability>当前对话正通过微信进行：原生工具调用不可用；但下方明确列出的 iPhone 快捷动作可以使用。不要输出其他工具调用格式。</tool_availability>",
+      "<tool_availability>當前對話正透過微信進行：原生工具呼叫不可用；但下方明確列出的 iPhone 快捷動作可以使用。不要輸出其他工具呼叫格式。</tool_availability>",
     );
   }
   // 把动作的参数 schema 压成一句人话（与站内 describeActionParameters 同口径），
@@ -581,7 +581,7 @@ function appendWeixinShortcutCapability(messages, actions) {
       const names = properties ? Object.keys(properties).slice(0, 8) : [];
       if (names.length === 0) return "";
       const required = new Set(Array.isArray(schema.required) ? schema.required.map(item => String(item)) : []);
-      return `［参数：${names.map(name => required.has(name) ? `${name}（必填）` : name).join("、")}］`;
+      return `［參數：${names.map(name => required.has(name) ? `${name}（必填）` : name).join("、")}］`;
     } catch {
       return "";
     }
@@ -590,21 +590,21 @@ function appendWeixinShortcutCapability(messages, actions) {
   const menu = described.map(({ action, parameters }) => {
     const description = action.description ? `（${action.description.slice(0, 40)}）` : "";
     // 邮件送达由 iOS 自动化直接跑，推送送达要对方点通知——这会影响角色的措辞
-    const channel = action.deliveryMode === "email" ? "〔自动执行〕" : "〔需对方点确认〕";
+    const channel = action.deliveryMode === "email" ? "〔自動執行〕" : "〔需對方點確認〕";
     return `「${action.name}」${description}${channel}${parameters}`;
   }).join("、");
   const hasParameters = described.some(item => item.parameters !== "");
   messages.push({
     role: "system",
-    content: "（可选能力：你可以请求在对方的 iPhone 上执行这些快捷动作：" + menu
-      + "。确有需要时，在回复中单独一行输出【快捷动作：动作名】，动作名必须与上面完全一致；"
+    content: "（可選能力：你可以請求在對方的 iPhone 上執行這些快捷動作：" + menu
+      + "。確有需要時，在回覆中單獨一行輸出【快捷動作：動作名】，動作名必須與上面完全一致；"
       + (hasParameters
-        ? "带参数的动作写成【快捷动作：动作名({\"参数名\":\"值\"})】，括号里是一个 JSON 对象；没有参数的动作不要写括号。"
+        ? "帶參數的動作寫成【快捷動作：動作名({\"參數名\":\"值\"})】，括號裡是一個 JSON 物件；沒有參數的動作不要寫括號。"
         : "")
-      + "系统会先把你本轮的其他话发到微信，再触发动作："
-      + "标着〔自动执行〕的对方手机会直接跑，标着〔需对方点确认〕的会先弹一条运行提示、TA点一下才执行。"
-      + "会回传结果的动作，结果之后会自动交给你继续回复。"
-      + "不需要就不要输出，也不要解释本条说明。）",
+      + "系統會先把你本輪的其他話發到微信，再觸發動作："
+      + "標著〔自動執行〕的對方手機會直接跑，標著〔需對方點確認〕的會先彈一條執行提示、TA點一下才執行。"
+      + "會回傳結果的動作，結果之後會自動交給你繼續回覆。"
+      + "不需要就不要輸出，也不要解釋本條說明。）",
   });
 }
 
@@ -629,7 +629,7 @@ export function extractWeixinShortcutRequest(text, actions = []) {
     }
     // 排障留痕：参数写了但一个都没解析出来，日志里能看到模型到底写了什么
     if (Object.keys(args).length === 0) {
-      console.warn(`[weixin-assistant] 快捷动作参数解析失败 name=${requestedName} raw=${rawArgs.slice(0, 200)}`);
+      console.warn(`[weixin-assistant] 快捷動作參數解析失敗 name=${requestedName} raw=${rawArgs.slice(0, 200)}`);
     }
   }
   const stripRe = /【快捷(?:动|動)作[：:]\s*[^(（）)】\n]{1,60}?\s*(?:[(（][\s\S]{0,2000}?[)）])?\s*】/g;
@@ -658,7 +658,7 @@ function compactContinuationMessages(messages) {
     if (!Array.isArray(message?.content)) return { ...message };
     const content = message.content.map(part => {
       if (part?.type === "image_url") {
-        return { type: "text", text: "（上一轮微信图片已由角色看过，此处不重复携带原图。）" };
+        return { type: "text", text: "（上一輪微信圖片已由角色看過，此處不重複攜帶原圖。）" };
       }
       return part;
     });
@@ -750,13 +750,13 @@ async function prepareWeixinShortcut(env, runtime, action, firstMessages, firstR
         ...(canSendImage ? { imageMarker: WEIXIN_SHORTCUT_IMAGE_MARKER } : {}),
         style: "text",
       },
-      notify: { title: runtime.character?.name || "小手机", url: "/" },
+      notify: { title: runtime.character?.name || "小手機", url: "/" },
       weixin: { botId: runtime.bot?.id || "", force: true },
       merge: {
         sessionId: runtime.session?.id || null,
         regexes: Array.isArray(runtime.regexes) ? runtime.regexes : [],
-        characterName: runtime.character?.name || "小手机",
-        userName: runtime.userIdentity?.name || "用户",
+        characterName: runtime.character?.name || "小手機",
+        userName: runtime.userIdentity?.name || "使用者",
         appId: "chat",
         appTags: ["chat", "text"],
         shortcutCommandId: commandId,
@@ -796,7 +796,7 @@ async function prepareWeixinShortcut(env, runtime, action, firstMessages, firstR
           method: "PATCH",
           body: JSON.stringify({
             status: "cancelled",
-            error: `微信结果续跑挂载失败：${errorMessage(err).slice(0, 120)}`,
+            error: `微信結果續跑掛載失敗：${errorMessage(err).slice(0, 120)}`,
             updated_at: new Date().toISOString(),
           }),
         },
@@ -850,7 +850,7 @@ async function deliverWeixinShortcutEmail(env, deferred) {
     const tokenRows = tokenResponse.ok ? await tokenResponse.json().catch(() => []) : [];
     const siteBridgeToken = String(tokenRows?.[0]?.site_bridge_token || "");
     // 令牌没同步上来，多半是个人云还没跑过新版 schema（site_bridge_token 是后加的列）
-    if (!siteBridgeToken) return { ok: false, error: "站点代发未启用：请到「设置 → 云服务部署」重新部署个人云" };
+    if (!siteBridgeToken) return { ok: false, error: "站點代發未啟用：請到「設定 → 雲服務部署」重新部署個人雲" };
 
     const response = await fetch(`${siteOrigin}/api/push/shortcut-commands/deliver-email`, {
       method: "POST",
@@ -920,7 +920,7 @@ function clampVisionImagePromptLimit(value) {
 export function buildRuntimePromptMessages(runtime, cloudHistory, pendingMessages, imageAttachments = new Map()) {
   const template = runtime.promptContext?.promptTemplate;
   if (!template || !Array.isArray(template.beforeMessages) || !Array.isArray(template.afterMessages)) {
-    throw new Error("runtime_missing_prompt_template: 运行包缺少轻量提示词模板，请先在小手机内重新同步运行包。");
+    throw new Error("runtime_missing_prompt_template: 執行包缺少輕量提示詞模板，請先在小手機內重新同步執行包。");
   }
 
   const collected = [];
@@ -1059,7 +1059,7 @@ function cloudStoredMessageToPromptMessage(runtime, message, imageAttachments = 
     const legacy = message.shortcutInvocation;
     let argsJson = "{}";
     try { argsJson = JSON.stringify(legacy.args ?? {}); } catch { /* keep {} */ }
-    text = `${text}\n【快捷动作：${legacy.name}${argsJson === "{}" ? "" : `(${argsJson})`}】`.trim();
+    text = `${text}\n【快捷動作：${legacy.name}${argsJson === "{}" ? "" : `(${argsJson})`}】`.trim();
   }
   const imageDataUrl = message.externalId ? imageAttachments.get(message.externalId) : undefined;
   if (!text.trim() && !imageDataUrl) return null;
@@ -1120,12 +1120,12 @@ function buildChatCompletionRequest(apiConfig, preset, messages) {
   const baseUrl = determineBaseUrl(apiConfig);
   const apiKey = String(apiConfig.apiKey || "").trim();
   const model = String(apiConfig.defaultModel || "").trim();
-  if (!baseUrl || !apiKey || !model) throw new Error("runtime_missing_api_config: 请检查角色绑定的 API 配置并重新同步运行包");
+  if (!baseUrl || !apiKey || !model) throw new Error("runtime_missing_api_config: 請檢查角色綁定的 API 配置並重新同步執行包");
   if (apiConfig.provider === "Anthropic" && !apiConfig.baseUrl) {
-    throw new Error("local_auto_reply_provider_not_supported: 暂不支持直连 Anthropic，请使用 OpenAI 兼容中转或自定义 API");
+    throw new Error("local_auto_reply_provider_not_supported: 暫不支援直連 Anthropic，請使用 OpenAI 相容中轉或自訂 API");
   }
   if (apiConfig.provider === "Google" && !apiConfig.baseUrl) {
-    throw new Error("local_auto_reply_provider_not_supported: 暂不支持直连 Google Gemini，请使用 OpenAI 兼容中转或自定义 API");
+    throw new Error("local_auto_reply_provider_not_supported: 暫不支援直連 Google Gemini，請使用 OpenAI 相容中轉或自訂 API");
   }
 
   const body = {
@@ -1335,7 +1335,7 @@ async function buildLocalMediaReplyItem(media, runtime) {
   }
   if (media.kind === "photo") {
     const generatedImage = await generateLocalImageReplyDataUrl(media, runtime).catch((err) => {
-      console.warn(`[${time()}] 生图失败，改用照片占位图：${errorMessage(err)}`);
+      console.warn(`[${time()}] 生圖失敗，改用照片佔位圖：${errorMessage(err)}`);
       return "";
     });
     if (generatedImage) {
@@ -1368,7 +1368,7 @@ async function generateLocalImageReplyDataUrl(media, runtime) {
   // 保证整轮回复在云函数墙钟内完成、锁能正常释放。
   const budget = remainingReplyBudgetMs();
   if (budget < 50_000) {
-    console.warn(`[weixin-assistant] 剩余预算不足（${Math.round(budget / 1000)}s），本轮跳过真实生图，改用照片模板卡`);
+    console.warn(`[weixin-assistant] 剩餘預算不足（${Math.round(budget / 1000)}s），本輪跳過真實生圖，改用照片模板卡`);
     return "";
   }
   const timeoutMs = Number.isFinite(budget)
@@ -1414,7 +1414,7 @@ async function generateImageDataUrlDirect({ config, prompt, referenceImageDataUr
 
   if (hasReference) {
     const converted = dataUrlToImageBlob(referenceImageDataUrl);
-    if (!converted) throw new Error("参考图格式无效");
+    if (!converted) throw new Error("參考圖格式無效");
     const form = new FormData();
     form.set("model", config.model);
     form.set("prompt", prompt);
@@ -1467,7 +1467,7 @@ async function parseImageGenerationResponseDataUrl(response) {
   const contentType = String(response.headers.get("content-type") || "").toLowerCase();
   if (!response.ok) {
     const text = await response.text().catch(() => "");
-    throw new Error(`生图 API 错误 ${response.status}: ${text.slice(0, 600)}`);
+    throw new Error(`生圖 API 錯誤 ${response.status}: ${text.slice(0, 600)}`);
   }
   if (contentType.startsWith("image/")) {
     const bytes = Buffer.from(await response.arrayBuffer());
@@ -1477,7 +1477,7 @@ async function parseImageGenerationResponseDataUrl(response) {
   const json = await response.json();
   const extracted = extractImageFromObject(json);
   if (!extracted) {
-    throw new Error(`生图 API 返回中没有找到图片字段：${JSON.stringify(Object.keys(json || {})).slice(0, 200)}`);
+    throw new Error(`生圖 API 返回中沒有找到圖片欄位：${JSON.stringify(Object.keys(json || {})).slice(0, 200)}`);
   }
   if (extracted.kind === "url") return fetchRemoteImageAsDataUrl(extracted.url);
   return `data:${extracted.mimeType || "image/png"};base64,${extracted.b64}`;
@@ -1487,7 +1487,7 @@ async function fetchRemoteImageAsDataUrl(url) {
   const response = await fetchWithTimeout(url, {}, IMAGE_GENERATION_TIMEOUT_MS);
   if (!response.ok) {
     const text = await response.text().catch(() => "");
-    throw new Error(`图片 URL 下载失败 ${response.status}: ${text.slice(0, 160)}`);
+    throw new Error(`圖片 URL 下載失敗 ${response.status}: ${text.slice(0, 160)}`);
   }
   const contentType = String(response.headers.get("content-type") || "image/png").split(";")[0] || "image/png";
   const bytes = Buffer.from(await response.arrayBuffer());
@@ -1947,7 +1947,7 @@ async function storeOutgoingMessage(env, runtime, externalId, content, raw, repl
 export async function sendProactiveText(env, botId, text, replyAnchor) {
   const index = await loadRuntimeIndex(env);
   const item = index.packages.find(entry => entry.botId === botId);
-  if (!item) throw new Error("bot_not_found: 云端没有该微信的运行包，请在小手机同步一次");
+  if (!item) throw new Error("bot_not_found: 雲端沒有該微信的執行包，請在小手機同步一次");
   const runtime = await loadRuntimePackage(env, item);
   const botToken = runtime.bot?.botToken;
   if (!botToken) throw new Error("missing_bot_token");
@@ -1956,7 +1956,7 @@ export async function sendProactiveText(env, botId, text, replyAnchor) {
     row.message?.direction === "inbound"
     && row.message?.raw?.context_token
     && row.message?.raw?.from_user_id);
-  if (!target) throw new Error("no_reply_context: 该微信最近没有入站消息，无法主动发送");
+  if (!target) throw new Error("no_reply_context: 該微信最近沒有入站訊息，無法主動傳送");
   const raw = target.message.raw;
   const segments = String(text).split(/\n{2,}/).map(part => part.trim()).filter(Boolean).slice(0, 4);
   const parts = segments.length > 0 ? segments : [String(text).trim()];
@@ -2367,7 +2367,7 @@ function buildCloudEnv(body) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   if (!supabaseUrl || !serviceRoleKey) {
-    throw new Error("missing_supabase_env: 未读到 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY，请确认函数部署在你自己的 Supabase 项目里。");
+    throw new Error("missing_supabase_env: 未讀到 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY，請確認函式部署在你自己的 Supabase 專案裡。");
   }
   return {
     SUPABASE_URL: supabaseUrl,
@@ -2401,7 +2401,7 @@ async function verifyCloudCronToken(env, body) {
   let expected = await loadCronSecret(env);
   if (expected && provided !== expected) expected = await loadCronSecret(env, true);
   if (!expected) {
-    return { ok: false, status: 500, error: "missing_cron_secret: 云端还没有部署密钥，请回到小手机微信设置重新复制定时 SQL。" };
+    return { ok: false, status: 500, error: "missing_cron_secret: 雲端還沒有部署金鑰，請回到小手機微信設定重新複製定時 SQL。" };
   }
   if (provided !== expected) return { ok: false, status: 401, error: "invalid_token" };
   return { ok: true };
@@ -2413,7 +2413,7 @@ async function verifyCloudCronToken(env, body) {
 async function runCloudScheduleAction(env, action) {
   const dbUrl = Deno.env.get("SUPABASE_DB_URL") || "";
   if (!dbUrl) {
-    throw new Error("missing_SUPABASE_DB_URL: 当前环境读不到数据库连接串，无法在线开关定时任务，请改用手动 SQL。");
+    throw new Error("missing_SUPABASE_DB_URL: 當前環境讀不到資料庫連線串，無法線上開關定時任務，請改用手動 SQL。");
   }
   const { default: postgres } = await import("npm:postgres@3.4.7");
   const sql = postgres(dbUrl, { prepare: false });
@@ -2421,7 +2421,7 @@ async function runCloudScheduleAction(env, action) {
     if (action === "enable") {
       const secret = await getObjectJson(env, CLOUD_CRON_SECRET_PATH).catch(() => null);
       const token = typeof secret?.token === "string" ? secret.token.trim() : "";
-      if (!token) throw new Error("missing_cron_secret: 请回到小手机重新点「开启云端轮询」。");
+      if (!token) throw new Error("missing_cron_secret: 請回到小手機重新點「開啟雲端輪詢」。");
       const functionUrl = `${env.SUPABASE_URL.replace(/\/+$/, "")}/functions/v1/weixin-assistant`;
       await sql.unsafe("create extension if not exists pg_cron");
       await sql.unsafe("create extension if not exists pg_net");
@@ -2548,7 +2548,7 @@ Deno.serve(async (req) => {
       skippedForDeadline += Number(result?.skippedForDeadline || 0);
       firstError = firstError || rows.map(row =>
         row.autoReply?.error
-        || (row.tokenExpired ? "Token 已过期，请重新扫码" : "")
+        || (row.tokenExpired ? "Token 已過期，請重新掃碼" : "")
         || (row.ilinkErrorCode !== undefined ? `iLink error_code ${row.ilinkErrorCode}` : ""),
       ).find(Boolean);
       if (!loopMode) break;
