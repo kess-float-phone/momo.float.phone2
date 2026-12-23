@@ -1893,9 +1893,12 @@ export async function requestCustomAppReply(app: InstalledCustomApp, record: Rec
   const session = ensureCharacterSession(characterId);
   const context = cleanUnboundedText(record.context ?? record.summary);
   if (context) {
+    // App 給的情境存成系統指令：聊天裡是灰色小字，角色不會當成使用者說的話；
+    // 提示詞裡照樣以「[系統指令]」送給模型（short-term-assembler）。舊紀錄不改。
     pushChatMessage({
       sessionId: session.id,
-      role: "user",
+      role: "system",
+      mediaType: "system_instruction",
       content: `[${app.name}] ${context}`,
       // 沒指定時標成 App 寫的訊息，避免它再觸發背景 App 的 chat.message.created。
       origin: normalizeCustomAppMessageOrigin(record.origin) ?? "custom_app",
