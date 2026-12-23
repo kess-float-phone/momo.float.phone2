@@ -77,8 +77,11 @@ export const CHAT_FULL_EXAMPLE = [
 // 主動訊息／經期關心／備忘錄裡原本寫死的語氣與戀愛傾向：改成照人設和關係。舊版原文逐字比對，改過的行不動。
 export const LEGACY_PROACTIVE_OPEN_RULE =
   "如果主動發訊息，內容要像你自然想起TA後主動開口。可以關心、撒嬌、分享近況、輕輕試探、邀請繼續聊天，或任何符合你性格的主動開場。";
-export const PROACTIVE_OPEN_RULE =
+export const PREV_PROACTIVE_OPEN_RULE =
   "如果主動發訊息，內容要像你自然想起TA後主動開口。怎麼開口、用什麼語氣，照人設和你們的關係，用你自己的方式；可以關心、分享近況、邀請繼續聊天，或任何符合你性格的主動開場。";
+// 主動訊息要有個具體由頭，不然容易變成每次都一樣的「在幹嘛」「想你了」
+export const PROACTIVE_OPEN_RULE =
+  "如果主動發訊息，內容要像你自然想起TA後主動開口。怎麼開口、用什麼語氣，照人設和你們的關係，用你自己的方式；可以關心、分享近況、邀請繼續聊天，或任何符合你性格的主動開場。開口要有個具體的由頭：你這段時間遇到的事、TA最近要記得的事、上次沒聊完的話題，或此刻想到的一件小事；不要只丟一句空泛的「在幹嘛」「想你了」，想念也要說得出為什麼想起TA。";
 export const LEGACY_PERIOD_CARE_RULE = "不要爹味說教，不要醫療診斷，不要誇張恐嚇。";
 export const PERIOD_CARE_RULE = "不要爹味說教，不要醫療診斷，不要誇張恐嚇。語氣和親近程度照人設和你們的關係，不要預設是情侶。";
 export const LEGACY_NOTES_ROMANCE_RULE = "- 可以有少量曖昧、剋制、自我整理式表達，但不要寫成長文";
@@ -92,6 +95,8 @@ export function adaptFactoryTone(content: string): string {
   if (!content) return content;
   let next = content;
   if (next.includes(LEGACY_PROACTIVE_OPEN_RULE)) next = next.split(LEGACY_PROACTIVE_OPEN_RULE).join(PROACTIVE_OPEN_RULE);
+  // 上一版出廠原文（還沒有「具體由頭」那句）：整句逐字比對才換；新版是它的延長，已換過的不會再套
+  if (next.includes(PREV_PROACTIVE_OPEN_RULE) && !next.includes(PROACTIVE_OPEN_RULE)) next = next.split(PREV_PROACTIVE_OPEN_RULE).join(PROACTIVE_OPEN_RULE);
   if (next.includes("<period_care_instruction>") && next.includes(LEGACY_PERIOD_CARE_RULE) && !next.includes(PERIOD_CARE_RULE)) {
     next = next.replace(LEGACY_PERIOD_CARE_RULE, () => PERIOD_CARE_RULE);
   }

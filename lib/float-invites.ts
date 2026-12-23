@@ -10,8 +10,11 @@ import { getMeetMode } from "./real-world/relationship";
 import { formatZonedPromptTimestamp, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getMostRecentCharacterId } from "./recent-character";
 import { localDateString } from "./future-letters";
-import { upsertCalendarScheduleItem } from "./calendar-storage";
+import { buildCalendarScheduleMarker, upsertCalendarScheduleItem } from "./calendar-storage";
 import { getWeekStartIso } from "./calendar-utils";
+import { retrieveCoreMemoriesForPrompt } from "./memory-service";
+import { loadMemoryConfig } from "./memory-storage";
+import { characterRestingAt } from "./proactive-timing";
 
 export const FLOAT_INVITES_KEY = "float_invites_v1";
 export const FLOAT_INVITE_PREFS_KEY = "float_invite_prefs_v1";
@@ -210,6 +213,26 @@ export function declineFloatInvite(id: string): boolean {
 
 let running = false;
 
+/**
+ * 挑日子要看的兩件事：他自己這兩週的日程、她最近要記得的事（便利貼，例如期末考）。
+ * 以前都沒給，可能剛好約在她考試那天或他排了會議的時段。讀不到就不帶。
+ */
+export async function inviteContextLines(characterId: string, now: Date, userName: string): Promise<string[]> {
+  const lines: string[] = [];
+  try {
+    const thisWeek = getWeekStartIso(now);
+    const nextWeek = getWeekStartIso(new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000));
+    const schedule = [thisWeek, nextWeek].map(week => buildCalendarScheduleMarker("character", characterId, week)).join("\n");
+    if (schedule.trim()) lines.push(`你這兩週的日程（挑你有空的時段，不要和已排的事撞期）：\n${schedule}`);
+  } catch { /* 日程讀不到就不帶 */ }
+  try {
+    const core = await retrieveCoreMemoriesForPrompt(characterId, loadMemoryConfig());
+    const pins = core.find(entry => entry.id.startsWith("mem_pins_"))?.content?.trim();
+    if (pins) lines.push(`${userName}最近要記得的事（例如考試、要忙的日子，挑日子時避開，也可以約在那之後）：\n${pins}`);
+  } catch { /* 記憶讀不到就不帶 */ }
+  return lines;
+}
+
 async function generateInvite(characterId: string, now: Date): Promise<boolean> {
   const character = loadCharacters().find(c => c.id === characterId);
   const slot = resolveBinding(loadBindingConfig(), characterId, "chat");
@@ -238,6 +261,7 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
     character.persona ? `人設：\n${character.persona}` : "",
     character.personality ? `性格：\n${character.personality}` : "",
     ask,
+    ...(await inviteContextLines(characterId, now, userName)),
     '只輸出 JSON，不要說明、不要程式碼框：{"place":"地點","when":"YYYY-MM-DD 或 YYYY-MM-DD HH:MM","message":"邀約的話"}',
     // 現實世界（世界觀、能不能見面、所在地、天氣）：約的地點和方式要對得上；放最後，空一行自成一段
     appRealWorldSection({ characterId, characterName: character.name, characterTimeZone: character.timeZone, userName }),
@@ -305,7 +329,9 @@ export async function maybeSendFloatInvite(now: Date = new Date()): Promise<void
         const last = mine.reduce((max, i) => Math.max(max, Date.parse(i.createdAt) || 0), 0);
         if (last && now.getTime() - last < days * 24 * 60 * 60 * 1000) return false;
         const hour = characterHour(id, now);
-        return hour >= INVITE_HOUR_FROM && hour < INVITE_HOUR_TO;
+        if (hour < INVITE_HOUR_FROM || hour >= INVITE_HOUR_TO) return false;
+        // 白天也可能在睡（夜班）或在繁忙行程：那時不會傳邀約
+        return !characterRestingAt(id, now.getTime());
       });
     const characterId = getMostRecentCharacterId(eligible);
     if (!characterId) return;
