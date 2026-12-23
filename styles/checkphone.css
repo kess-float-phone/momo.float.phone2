@@ -3537,7 +3537,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 42px;
+  min-height: 44px;
   color: rgba(255, 255, 255, 0.75);
   cursor: pointer;
   transition: all 0.3s;
@@ -19978,4 +19978,38 @@
 [data-cp-deco] {
   pointer-events: none !important;
   cursor: default !important;
+}
+
+/* 查手機各 App 頂欄的真按鈕：外觀照舊，用透明延伸區把點擊範圍補到至少 44×44（原本多是 20～38px，常點不到）。
+   整條選擇器包在 :where() 裡，權重為 0：按鈕自己的定位（absolute 等）一律優先，不會被這裡改掉。
+   純裝飾按鈕（data-cp-deco）不補。 */
+:where(.cp-fullscreen-simulator :is(header, [class*="appbar"], [class*="topbar"], .cp-floating-controls) :is(button, [role="button"], a[href]):not([data-cp-deco]), .cp-history-btn) {
+  position: relative;
+}
+
+:where(.cp-fullscreen-simulator :is(header, [class*="appbar"], [class*="topbar"], .cp-floating-controls) :is(button, [role="button"], a[href]):not([data-cp-deco]), .cp-history-btn)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+
+/* 桌面翻頁圓點：圓點本身仍是 6px，點擊區放大到 26×44，兩點間距加寬避免點擊區重疊 */
+.cp-page-dots {
+  gap: 20px;
+}
+
+.cp-page-dots span {
+  position: relative;
+  cursor: pointer;
+}
+
+.cp-page-dots span::after {
+  content: "";
+  position: absolute;
+  inset: -19px -10px;
 }
