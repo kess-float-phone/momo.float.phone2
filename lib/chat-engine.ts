@@ -82,7 +82,7 @@ import { isNeteaseConfigured, getUserPlaylists, getPlaylistTracks, checkLoginSta
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
 import { buildRealWorldPromptParts, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
 import { locationForTurn } from "./real-world/location";
-import { composeRealWorldMessage, insertRealWorldMessage } from "./real-world/chat-hint";
+import { composeRealWorldMessage, dropLinesAlreadySent, insertRealWorldMessage } from "./real-world/chat-hint";
 import { isFuturePromptNow, resolvePromptNow } from "./prompt-now";
 import { buildPersonaAnchor, countRecentApologies } from "./persona-anchor";
 import { buildMoodPromptLine } from "./mood-tracker";
@@ -96,7 +96,7 @@ import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext, dateOnlyTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
 import { buildOfflineBridgeMessages, buildOfflineTurnReminder, offlineNoMeeting, OFFLINE_NOVEL_MARKER, resolveSessionOfflineStyle } from "./chat-offline-bridge";
-import { buildRhythmHint } from "./chat-rhythm";
+import { buildOpenerHint, buildRhythmHint } from "./chat-rhythm";
 import { isSeparateWorld, MEETING_INVITE_GUARD_LINE, meetingInviteAllowed } from "./world-setting-priority";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
@@ -2011,7 +2011,11 @@ export async function buildChatPromptMessages(
     const coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
     recordMemoryUsage(session.id, character.id, memResults, coreResults);
     const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", character.id, getWeekStartIso(now));
-    const currentSchedule = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", character.id, now);
+    const calendarNow = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", character.id, now);
+    // 日曆這個時段沒排、但作息說他正在上班或睡覺時，「當前日程：無」會和最新訊息旁的「此刻」打架：改成指過去
+    const currentSchedule = calendarNow === "無" && hasNowBlock && loadCharRoutine(character.id)
+        ? "日曆上這個時段沒有安排（當下狀態看「此刻」）"
+        : calendarNow;
     const musicOnlineHint = isNeteaseConfigured() ? "- 你可以推薦任何歌曲，系統會線上搜尋並播放。不侷限於使用者本地音樂庫。\n" : "\n";
     const pluginPrompt = await runChatPluginTransform("prompt.system", {
         sessionId: session.id,
@@ -2070,7 +2074,6 @@ export async function buildChatPromptMessages(
             realWorldBlocks.push(buildCharLanguageLine(character.id));
         } catch { /* 用語段落失敗不影響回覆 */ }
     }
-    const realWorldMessage = composeRealWorldMessage(realWorldLines, realWorldBlocks);
     // 巨集只留富媒體、特效與外掛指令
     const customAppRichMediaDirectives = formatCustomAppChatDirectivesForPrompt() + buildScreenEffectPromptHint() + pluginPromptHint;
     // 原生工具路徑不注入文字版工具清單，但查網頁誠實規則仍要進 prompt，
@@ -2174,8 +2177,16 @@ export async function buildChatPromptMessages(
             ].join("\n"),
         });
     }
-    // 現實世界：放在「此刻」段前（此刻段下面才推），所有非群聊模式都放；已有就不重複
+    // 現實世界：放在「此刻」段前（此刻段下面才推），所有非群聊模式都放；已有就不重複。
+    // 前面系統訊息已經講過的設定行（線下格式帶的關係、見面）不再講；預設已寫了同一個時區的現在時間，就不再寫「對方那邊現在是」
+    let realWorldMessage = "";
     if (!session.isGroup) {
+        let lines = dropLinesAlreadySent(realWorldLines, llmMessages);
+        const userTz = normalizeTimeZone(loadRealWorldSettings().user.timeZone);
+        const timeShown = !characterEra && userTz === promptTimeContext.systemTimeZone
+            && llmMessages.some(m => m.role === "system" && typeof m.content === "string" && m.content.includes(promptTimeContext.systemTime));
+        if (timeShown) lines = lines.filter(line => !line.startsWith(`${userIdentity?.name?.trim() || "對方"}那邊現在是：`));
+        realWorldMessage = composeRealWorldMessage(lines, realWorldBlocks);
         insertRealWorldMessage(llmMessages, realWorldMessage, (content): LLMMessage => ({ role: "system", content }));
     }
     // 線下：貼在最新訊息旁的寫法提醒。人稱、稱呼、只寫發生過的每輪都帶（含本體與改過格式的人）；
@@ -2251,6 +2262,9 @@ export async function buildChatPromptMessages(
         try {
             const rhythm = buildRhythmHint(historyForPrompt, character.name);
             if (rhythm) llmMessages.push({ role: "system", content: rhythm });
+            // 他最近幾輪都用同一句起頭時，點出來請他換一個（沒重複就不帶）
+            const opener = buildOpenerHint(historyForPrompt);
+            if (opener) llmMessages.push({ role: "system", content: opener });
         } catch { /* 節奏提示失敗不影響回覆 */ }
         // 回話前的人設提醒：緊貼最新訊息，從角色卡與關係設定自動摘
         try {
@@ -2262,6 +2276,7 @@ export async function buildChatPromptMessages(
                     aiSelf,
                     aiSelfModel: aiSelf ? resolveAiSelfModelName(character.id) : undefined,
                     conflict: isChatHeated(historyForPrompt) || countRecentApologies(historyForPrompt) >= 2,
+                    alreadySaid: realWorldMessage,
                 }),
             });
         } catch { /* 提醒失敗不影響回覆 */ }
