@@ -357,7 +357,7 @@ async function buildStoryPromptMessages(
     userIdentity,
     appId: "story",
     scheduleSummary: buildCalendarScheduleMarker("character", characterId, getWeekStartIso(now)),
-    currentSchedule: getCurrentCalendarScheduleForPrompt("character", characterId, now),
+    currentSchedule: getCurrentCalendarScheduleForPrompt("character", characterId, now, character.timeZone),
     coreMemories: coreMemories ? formatCoreMemories(coreMemories) : "",
     longTermMemories: memories ? formatLongTermMemories(memories) : "",
     worldBookActivationContext: wbActivationContext,

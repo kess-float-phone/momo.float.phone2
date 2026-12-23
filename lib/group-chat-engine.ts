@@ -403,7 +403,7 @@ async function buildGroupChatPromptMessages(
         const memberTimeContext = buildCharacterTimeContext(aiSelf ? undefined : character.timeZone, now);
         memberTimeContexts[charId] = memberTimeContext;
         const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", charId, getWeekStartIso(now));
-        const currentSchedule = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", charId, now);
+        const currentSchedule = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", charId, now, character.timeZone);
         const charSlot = resolveBinding(bindings, charId, "group_chat");
         const worldBooks = promptProfile?.enableWorldBooks === false
             ? []
