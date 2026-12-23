@@ -1010,7 +1010,8 @@ export function loadStoryProjectionEntries(
     projections.push({
       id: `story_projection_${current.id}`,
       timestamp: current.createdAt,
-      content: `[事件 ${ts}] ${summaryText}`,
+      // 劇情 App 是一起寫的故事：標成劇情、註明不是真的發生，角色回到聊天時才不會當成真的見過面
+      content: `[劇情 ${ts}] （故事情節，不是真的發生）${summaryText}`,
     });
   }
 

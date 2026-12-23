@@ -16,6 +16,8 @@ const PROMPT_EVENT_LABEL_PATTERN = [
   "訪談",
   "共創",
   "小劇場",
+  "劇情",
+  "漫卷",
   "查手機",
   "共讀",
 ].join("|");
