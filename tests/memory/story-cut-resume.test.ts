@@ -6,7 +6,7 @@ import { llmCutReason, llmResumeInstruction } from "../../lib/llm-cut";
 test("寫到一半停了：長度、安全過濾、其他；正常結束不算", () => {
   assert.equal(llmCutReason("MAX_TOKENS"), "length");
   assert.equal(llmCutReason("length"), "length");
-  assert.equal(llmCutReason("SAFETY"), "safety");
+  assert.equal(llmCutReason("SAFETY"), "gemini_safety");
   assert.equal(llmCutReason("content_filter"), "safety");
   assert.equal(llmCutReason("RECITATION"), "other");
   assert.equal(llmCutReason("STOP"), undefined);

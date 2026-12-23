@@ -1,5 +1,6 @@
 // lib/chat-engine.ts
 
+import { geminiBlockedMessage, isGeminiSafetyReason } from "./gemini-safety";
 import { createSseJsonParser } from "./sse-json";
 import { maybeAppendShortcutCapability } from "./offline-shortcut-capability";
 import { loadCharacters } from "./character-storage";
@@ -771,7 +772,8 @@ function emptyResponseDetails(data: unknown): {
     const promptFeedback = d.promptFeedback && typeof d.promptFeedback === "object" ? d.promptFeedback as Record<string, unknown> : {};
     const blockReason = typeof promptFeedback.blockReason === "string" ? promptFeedback.blockReason : undefined;
     const safetyRatings = firstCandidate.safetyRatings;
-    const message = `LLM returned empty content${finishReason ? ` (finishReason: ${finishReason})` : ""}${blockReason ? ` (blockReason: ${blockReason})` : ""}.`;
+    const geminiBlock = isGeminiSafetyReason(finishReason) ? finishReason : isGeminiSafetyReason(blockReason) ? blockReason : undefined;
+    const message = `${geminiBlock ? `${geminiBlockedMessage(String(geminiBlock))} ` : ""}LLM returned empty content${finishReason ? ` (finishReason: ${finishReason})` : ""}${blockReason ? ` (blockReason: ${blockReason})` : ""}.`;
     return { finishReason, blockReason, safetyRatings, message };
 }
 

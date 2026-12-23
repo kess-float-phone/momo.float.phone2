@@ -1,3 +1,4 @@
+import { geminiSafetySettings } from "./gemini-safety";
 import type { LLMContentPart, LLMMessage } from "./llm-prompt-assembler";
 import type { ApiConfig, PresetConfig } from "./settings-types";
 import {
@@ -699,12 +700,8 @@ function buildGeminiRequest(
     }
     const body: Record<string, unknown> = {
         contents: compactGeminiContents(rest),
-        safetySettings: [
-            { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
-            { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
-            { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
-            { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" },
-        ],
+        // 沒選就維持原本的 BLOCK_NONE；選了照 API 設定裡的官方門檻
+        safetySettings: geminiSafetySettings(config, "BLOCK_NONE"),
     };
     if (Object.keys(generationConfig).length > 0) body.generationConfig = generationConfig;
     if (systemText) body.systemInstruction = { parts: [{ text: systemText }] };

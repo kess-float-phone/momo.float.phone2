@@ -1,5 +1,6 @@
 "use client";
 
+import { GEMINI_SAFETY_OPTIONS, normalizeGeminiSafetyThreshold } from "@/lib/gemini-safety";
 import { useState, useEffect, useCallback, useContext } from "react";
 import { Plus, RefreshCw, Rss, AlertCircle, FileEdit, Trash2, X, Check } from "lucide-react";
 import { SettingsContext } from "../phone-settings-app";
@@ -460,6 +461,26 @@ export function ApiSettings() {
                                                 />
                                             </span>
                                         </div>
+
+                                        {config.provider === "Google" && (
+                                            <div className="flex flex-col gap-1 mt-2">
+                                                <label className="menu-desc ml-1" htmlFor={`gemini-safety-${config.id}`}>Gemini 安全過濾門檻</label>
+                                                <select
+                                                    id={`gemini-safety-${config.id}`}
+                                                    value={config.geminiSafetyThreshold ?? ""}
+                                                    onChange={(e) => updateConfig(config.id, { geminiSafetyThreshold: normalizeGeminiSafetyThreshold(e.target.value) })}
+                                                    className="ui-select"
+                                                >
+                                                    <option value="">維持原本設定（聊天送 BLOCK_NONE，其他交給官方預設）</option>
+                                                    {GEMINI_SAFETY_OPTIONS.map(o => (
+                                                        <option key={o.value} value={o.value}>{o.label}</option>
+                                                    ))}
+                                                </select>
+                                                <span className="menu-desc ml-1 whitespace-normal leading-[1.45]">
+                                                    Gemini 官方 safetySettings：騷擾、仇恨言論、色情露骨、危險內容四類用同一個門檻。兒童安全等核心保護官方一律攔截，無法調整。
+                                                </span>
+                                            </div>
+                                        )}
 
                                         <div className="ui-toggle-row mt-2">
                                             <span className="menu-label font-medium">啟用影像識別</span>
