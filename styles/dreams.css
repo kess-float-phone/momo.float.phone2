@@ -157,3 +157,14 @@
 .dream-cut { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px dashed var(--c-input-border); border-radius: var(--ui-radius, 12px); font-size: 13px; color: var(--c-text); }
 .dream-cut .dream-btn { flex-shrink: 0; }
 .dream-style-seg { align-self: flex-start; }
+
+/* 長按一段 → 編輯（比照私聊） */
+.dream-turn { position: relative; border-radius: 8px; -webkit-touch-callout: none; transition: background-color 0.15s; }
+.dream-turn[data-menu="true"] { background: color-mix(in srgb, var(--c-icon-active) 8%, transparent); }
+.dream-turn-menu { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.dream-turn-menu-btn { min-height: 44px; min-width: 64px; padding: 0 16px; border-radius: var(--ui-radius, 12px); border: 1px solid var(--c-input-border); background: var(--c-card); color: var(--c-text-title); font-size: 14px; font-family: inherit; cursor: pointer; }
+.dream-turn-menu-btn:first-child { background: var(--c-icon-active); border-color: var(--c-icon-active); color: var(--c-page-body-bg); }
+.dream-edit { display: flex; flex-direction: column; gap: 8px; }
+.dream-edit-input { font-size: 16px; line-height: 1.8; resize: vertical; }
+.dream-edit-actions { display: flex; gap: 10px; justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) { .dream-turn { transition: none; } }

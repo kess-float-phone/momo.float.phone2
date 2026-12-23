@@ -87,6 +87,22 @@ export function saveDreamStory(story: DreamStory): void {
   writeDreamStories([story, ...loadDreamStories().filter(s => s.id !== story.id)]);
 }
 
+/**
+ * 改一段夢（她寫的或角色寫的都可以）：之後的生成、「接著寫」都以改過的為準。
+ * 空白不存；斷點標記保留（改完仍可從改過的結尾接著寫）。
+ */
+export function editDreamStoryTurn(story: DreamStory, index: number, text: string): DreamStory {
+  const next = text.replace(/\r/g, "").trim();
+  if (!next) throw new Error("內容不能是空的");
+  const turn = story.turns[index];
+  if (!turn) throw new Error("找不到這一段");
+  if (turn.text === next) return story;
+  const turns = story.turns.map((t, i) => (i === index ? { ...t, text: next } : t));
+  const updated: DreamStory = { ...story, turns, updatedAt: Date.now() };
+  saveDreamStory(updated);
+  return updated;
+}
+
 export function deleteDreamStory(id: string): void {
   writeDreamStories(loadDreamStories().filter(s => s.id !== id));
 }

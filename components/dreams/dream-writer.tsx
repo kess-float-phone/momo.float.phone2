@@ -6,6 +6,7 @@ import { OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-brid
 import {
     DREAM_CUT_MESSAGES,
     DREAM_STORY_FAIL_MESSAGE,
+    editDreamStoryTurn,
     generateDreamStoryTurn,
     loadDreamStyle,
     saveDreamStyle,
@@ -38,6 +39,72 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
     const [busy, setBusy] = useState(false);
     const [waking, setWaking] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // 長按（或右鍵）一段 → 選單 → 編輯：比照私聊
+    const [menuIndex, setMenuIndex] = useState<number | null>(null);
+    const [editIndex, setEditIndex] = useState<number | null>(null);
+    const [editText, setEditText] = useState("");
+    const pressTimer = useRef<number | null>(null);
+    const pressStart = useRef<{ x: number; y: number } | null>(null);
+
+    function clearPress() {
+        if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
+        pressTimer.current = null;
+        pressStart.current = null;
+    }
+    function turnPressProps(i: number) {
+        return {
+            onPointerDown: (e: React.PointerEvent) => {
+                if (busy || editIndex !== null) return;
+                pressStart.current = { x: e.clientX, y: e.clientY };
+                pressTimer.current = window.setTimeout(() => { setMenuIndex(i); clearPress(); }, 500);
+            },
+            onPointerMove: (e: React.PointerEvent) => {
+                const s = pressStart.current;
+                if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) clearPress();
+            },
+            onPointerUp: clearPress,
+            onPointerCancel: clearPress,
+            onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); if (!busy && editIndex === null) setMenuIndex(i); },
+        };
+    }
+    function startEdit(i: number) {
+        setMenuIndex(null);
+        setEditIndex(i);
+        setEditText(story?.turns[i]?.text ?? "");
+    }
+    function saveEdit() {
+        if (!story || editIndex === null) return;
+        try {
+            const updated = editDreamStoryTurn(story, editIndex, editText);
+            setStory(updated);
+            setEditIndex(null);
+            setError(null);
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "存不了，再試一次");
+        }
+    }
+    function renderTurnMenu(i: number) {
+        if (menuIndex !== i) return null;
+        return (
+            <div className="dream-turn-menu" role="menu" onPointerDown={e => e.stopPropagation()}>
+                <button type="button" role="menuitem" className="dream-turn-menu-btn" onClick={() => startEdit(i)}>編輯</button>
+                <button type="button" role="menuitem" className="dream-turn-menu-btn" onClick={() => setMenuIndex(null)}>取消</button>
+            </div>
+        );
+    }
+    function renderEditor(i: number) {
+        return (
+            <div className="dream-edit">
+                <textarea className="dream-input dream-edit-input" value={editText} autoFocus
+                    onChange={e => setEditText(e.target.value)} rows={Math.min(14, Math.max(4, editText.split("\n").length + 2))}
+                    aria-label="編輯這一段" />
+                <div className="dream-edit-actions">
+                    <button type="button" className="dream-btn" onClick={() => setEditIndex(null)}>取消</button>
+                    <button type="button" className="dream-btn dream-btn-primary" onClick={saveEdit} disabled={!editText.trim()}>儲存</button>
+                </div>
+            </div>
+        );
+    }
     const scrollRef = useRef<HTMLDivElement>(null);
     const started = Boolean(story && story.turns.length > 0);
     const turnCount = story?.turns.length ?? 0;
@@ -112,16 +179,23 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
                 ) : (
                     <div className="dream-prose">
                         {story!.seed && <p className="dream-prose-seed">{story!.seed}</p>}
-                        {story!.turns.map((t, i) => t.role === "user" ? (
-                            <p key={i} className="dream-prose-user">{t.text}</p>
+                        {story!.turns.map((t, i) => editIndex === i ? (
+                            <div key={i}>{t.role === "wake" && <div className="dream-wake-divider">醒來之後</div>}{renderEditor(i)}</div>
+                        ) : t.role === "user" ? (
+                            <div key={i} className="dream-turn" data-menu={menuIndex === i} {...turnPressProps(i)}>
+                                <p className="dream-prose-user">{t.text}</p>
+                                {renderTurnMenu(i)}
+                            </div>
                         ) : t.role === "wake" ? (
-                            <div key={i} className="dream-prose-char dream-prose-wake">
+                            <div key={i} className="dream-turn dream-prose-char dream-prose-wake" data-menu={menuIndex === i} {...turnPressProps(i)}>
                                 <div className="dream-wake-divider">醒來之後</div>
                                 {t.text.split(/\n+/).filter(p => p.trim()).map((p, j) => <p key={j}>{p}</p>)}
+                                {renderTurnMenu(i)}
                             </div>
                         ) : (
-                            <div key={i} className="dream-prose-char">
+                            <div key={i} className="dream-turn dream-prose-char" data-menu={menuIndex === i} {...turnPressProps(i)}>
                                 {t.text.split(/\n+/).filter(p => p.trim()).map((p, j) => <p key={j}>{p}</p>)}
+                                {renderTurnMenu(i)}
                             </div>
                         ))}
                     </div>
