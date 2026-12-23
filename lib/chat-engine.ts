@@ -100,7 +100,7 @@ import { buildOpenerHint, buildRhythmHint } from "./chat-rhythm";
 import { isSeparateWorld, MEETING_INVITE_GUARD_LINE, meetingInviteAllowed } from "./world-setting-priority";
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
-import { buildCareLines, buildEraTimeLine, buildFollowUpLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
+import { buildCareLines, buildEraTimeLine, buildFollowUpLine, buildProactiveFollowUpLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
 import { buildRoutineNowLines, isChatHeated, loadCharRoutine, loadScheduleHints, scheduleTimeZoneOf } from "./char-routine";
 import { getWakeStatusLine } from "./reply-hold";
 
@@ -2099,6 +2099,11 @@ export async function buildChatPromptMessages(
         )
         : "";
 
+    // 他先開口的這一輪（冷場重連、追問、稍後聯絡、固定時間、經期關心）：不接「點生成續寫」的防胡言亂語提示，改帶接續她上次說要做的事
+    const proactiveTurn = (options?.followUpCount ?? 0) > 0
+        || options?.timedWakeElapsedMinutes != null
+        || Boolean(options?.periodCareContext)
+        || (effectiveAppTags ?? []).some(tag => tag === "idle_wake" || tag === "timed_wake" || tag === "user_timed_wake" || tag === "period_care");
     const llmMessages = assemblePromptPayload({
         character,
         history: promptHistory,
@@ -2277,6 +2282,10 @@ export async function buildChatPromptMessages(
         try {
             const followUp = buildFollowUpLine(historyForPrompt, userIdentity?.name?.trim() || "對方", pinsNearLatest ? pinsEntry?.content ?? "" : "");
             if (followUp) llmMessages.push({ role: "system", content: followUp });
+            if (proactiveTurn) {
+                const proactiveFollowUp = buildProactiveFollowUpLine(historyForPrompt, userIdentity?.name?.trim() || "對方", now.getTime(), pinsNearLatest ? pinsEntry?.content ?? "" : "");
+                if (proactiveFollowUp) llmMessages.push({ role: "system", content: proactiveFollowUp });
+            }
         } catch { /* 接續提示失敗不影響回覆 */ }
         // 回話前的人設提醒：緊貼最新訊息，從角色卡與關係設定自動摘
         try {
@@ -2316,7 +2325,7 @@ export async function buildChatPromptMessages(
             content: "本次自定義 APP AI 任務只輸出嚴格 JSON。不要輸出 Markdown 程式碼塊、解釋文字或聊天富媒體指令。",
         });
     }
-    appendEmptyGenerateGuardMessage(llmMessages, config, historyForPrompt);
+    if (!proactiveTurn) appendEmptyGenerateGuardMessage(llmMessages, config, historyForPrompt);
     recordPromptSplit(llmMessages, character.name);
 
     return { llmMessages, character, config, preset, regexes, userIdentity, toolsEnabled };
