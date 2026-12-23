@@ -5,7 +5,7 @@ import type { MemoryConfig, MemoryEntry } from "./memory-types";
 import { memoryCategoryLabel } from "./memory-types";
 import { loadCharacters } from "./character-storage";
 import { memoryTimeRange } from "./memory-recall-query";
-import { boxTitle, isBox } from "./memory-boxes";
+import { boxMemberIds, boxTitle, isBox } from "./memory-boxes";
 
 const DAY_MS = 86_400_000;
 
@@ -64,15 +64,70 @@ export function formatLongTermMemories(memories: MemoryEntry[], options: { now?:
     const now = options.now ?? Date.now();
     const timeZone = options.timeZone === undefined ? characterTimeZone(memories[0]) : options.timeZone ?? undefined;
 
-    const lines: string[] = [];
-    for (const entry of memories) {
+    const line = (entry: MemoryEntry) => {
         // 事件盒帶標題；每條帶日期（相對＋絕對），讓角色知道是多久以前的事
         const label = isBox(entry) ? `事件：${boxTitle(entry)}` : memoryCategoryLabel(entry.category);
         const date = memoryDateLabel(entry, now, timeZone);
         const head = [label ? `[${label}]` : "", date].filter(Boolean).join(" ");
-        lines.push(head ? `- ${head} ${entry.content}` : `- ${entry.content}`);
+        return head ? `${head} ${entry.content}` : entry.content;
+    };
+    const lines: string[] = [];
+    for (const group of groupRecalledMemories(memories)) {
+        lines.push(`- ${line(group.entry)}`);
+        for (const member of group.details) lines.push(`  - 當時記下：${line(member)}`);
     }
     return lines.join("\n");
+}
+
+const normalized = (text: string) => text.replace(/\s+/g, "").trim();
+
+/**
+ * 想起的記憶放進提示詞前整理一次（只影響這次怎麼寫，不改想起了哪些、不改存的東西）：
+ * - 同一條（同 id）或內容完全一樣的只寫一次
+ * - 事件盒和盒裡的記憶一起被想起時，盒裡的記憶縮排接在盒那一行底下，同一件事只寫成一項；
+ *   盒的經過已經一字不差寫到的那條才省掉，其他照留（具體日期、原話可能只在原始那條）
+ * - 盒沒被想起的成員照一般一行寫
+ */
+export function groupRecalledMemories(memories: MemoryEntry[]): Array<{ entry: MemoryEntry; details: MemoryEntry[] }> {
+    const seenIds = new Set<string>();
+    const seenContent = new Set<string>();
+    const unique: MemoryEntry[] = [];
+    for (const entry of memories) {
+        const content = normalized(entry.content ?? "");
+        if (seenIds.has(entry.id) || (content && seenContent.has(content))) continue;
+        seenIds.add(entry.id);
+        if (content) seenContent.add(content);
+        unique.push(entry);
+    }
+    const boxOfMember = new Map<string, MemoryEntry>();
+    for (const box of unique) {
+        if (!isBox(box)) continue;
+        for (const id of boxMemberIds(box)) if (!boxOfMember.has(id)) boxOfMember.set(id, box);
+    }
+    const boxById = new Map(unique.filter(isBox).map(box => [box.id, box]));
+    const groups: Array<{ entry: MemoryEntry; details: MemoryEntry[] }> = [];
+    const groupOfBox = new Map<string, { entry: MemoryEntry; details: MemoryEntry[] }>();
+    const pending = new Map<string, MemoryEntry[]>();
+    for (const entry of unique) {
+        if (isBox(entry)) {
+            const group = { entry, details: pending.get(entry.id) ?? [] };
+            groups.push(group);
+            groupOfBox.set(entry.id, group);
+            continue;
+        }
+        const box = boxOfMember.get(entry.id) ?? boxById.get(String(entry.metadata?.boxId ?? ""));
+        if (!box) {
+            groups.push({ entry, details: [] });
+            continue;
+        }
+        const content = normalized(entry.content ?? "");
+        // 盒的經過已經包含這一整句，沒有多的資訊
+        if (content && normalized(box.content ?? "").includes(content)) continue;
+        const group = groupOfBox.get(box.id);
+        if (group) group.details.push(entry);
+        else pending.set(box.id, [...(pending.get(box.id) ?? []), entry]);
+    }
+    return groups;
 }
 
 /** 多人劇情最多替幾位其他在場角色想起記憶。 */
