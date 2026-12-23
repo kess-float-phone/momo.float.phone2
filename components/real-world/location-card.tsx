@@ -63,7 +63,7 @@ export function LocationCard({ settings, chars, update, flush }: {
   const relocate = async () => {
     setBusy(true);
     try {
-      setResult(await refreshUserLocation());
+      setResult(await refreshUserLocation({ fresh: true }));
     } finally {
       setBusy(false);
     }
@@ -102,7 +102,7 @@ export function LocationCard({ settings, chars, update, flush }: {
         <span className="rw-label">跟隨手機位置</span>
         <Toggle checked={loc.enabled} onChange={turnOn} />
       </div>
-      <p className="rw-hint">只告訴角色大概在哪個城市或區，不到街道和店名。座標用完就丟，不存、不備份、不給模型。</p>
+      <p className="rw-hint">只告訴角色大概在哪個城市或區，不到街道和店名。座標只在手機記憶體裡暫留幾分鐘，不存、不備份、不給模型。</p>
 
       {loc.enabled && (
         <>

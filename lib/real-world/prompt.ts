@@ -9,7 +9,7 @@ import { AI_SELF_HANDOFF_LINE, buildAiSelfProfileLine } from "./self-profile";
 import { loadRealWorldSettings, WORLD_VIEWS, type RealWorldSettings, type WorldView } from "./types";
 import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./relationship";
 import { rainChanceAhead, readWeatherCache, type WeatherEntry } from "./weather";
-import { awayFromHome, buildUserLocationLine, locatedWeatherCity, locationVisibleTo } from "./location";
+import { awayFromHome, buildUserLocationLine, locatedWeatherCity, locationVisibleTo, type LocationResult } from "./location";
 import { isFuturePromptNow, resolvePromptNow } from "@/lib/prompt-now";
 
 const STALE_MS = 3 * 60 * 60 * 1000;
@@ -22,6 +22,8 @@ export type RealWorldPromptInput = {
   modelName?: string;
   /** 帶不帶手機定位；要送到伺服器的組裝一律 false */
   includeLocation?: boolean;
+  /** 這一輪取得的手機定位（locationForTurn）；includeLocation 為 true 才會用，沒給就不帶位置 */
+  location?: LocationResult | null;
   /** 時間感知；沒給就照全域設定。關掉時不帶現在幾點與節假日 */
   timeAware?: boolean;
   /** 這次有「此刻」段（已講過現在幾點），這裡就不再講 */
@@ -166,12 +168,14 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
 
   // 定位只給看得到的角色；離開平常所在地時虛擬地名先不套用，回來再恢復
   const canSeeLocation = input.includeLocation === true && locationVisibleTo(s, input.characterId);
-  const located = canSeeLocation ? locatedWeatherCity(s) : "";
+  // 只用這一輪取得的位置（chat-engine 每輪重新定位），不讀記憶體裡可能過時的結果
+  const turnLocation = canSeeLocation ? input.location ?? null : null;
+  const located = canSeeLocation ? locatedWeatherCity(s, turnLocation) : "";
   const userCity = located || s.user.city;
-  const away = canSeeLocation && awayFromHome(s).away;
+  const away = canSeeLocation && awayFromHome(s, turnLocation).away;
   const userLabel = (away ? "" : s.user.virtualName) || userCity;
   if (userLabel) live.push(`${userName}所在地：${userLabel}`);
-  const locLine = input.includeLocation === true ? buildUserLocationLine(s, input.characterId, userName) : "";
+  const locLine = canSeeLocation ? buildUserLocationLine(s, input.characterId, userName, turnLocation, now.getTime()) : "";
   if (locLine) live.push(locLine);
   const timeAware = resolvePromptTimeAware(input.timeAware);
   const userLocal = s.user.timeZone && timeAware && !input.hasNowBlock ? localTime(s.user.timeZone, now) : "";

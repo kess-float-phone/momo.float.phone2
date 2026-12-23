@@ -81,6 +81,7 @@ import { getActiveAppTags } from "./content-tag-utils";
 import { isNeteaseConfigured, getUserPlaylists, getPlaylistTracks, checkLoginStatus, loadMusicApiConfig } from "./music-service";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
 import { buildRealWorldPromptParts, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { locationForTurn } from "./real-world/location";
 import { composeRealWorldMessage, insertRealWorldMessage } from "./real-world/chat-hint";
 import { isFuturePromptNow, resolvePromptNow } from "./prompt-now";
 import { buildPersonaAnchor, countRecentApologies } from "./persona-anchor";
@@ -1961,6 +1962,10 @@ export async function buildChatPromptMessages(
     const promptTimeAware = resolvePromptTimeAware(loadChatAppSettings().timeAware);
     const hasNowBlock = !session.isGroup && !isOfflineMode && resolvedAppId === "chat" && promptTimeAware;
     if (hasNowBlock && !characterEra) promptTimeContext.timeContext = dateOnlyTimeContext(promptTimeContext);
+    // 前景這一輪重新定位（最多等約 5 秒，跟下面的記憶檢索同時跑）；角色看不到、排程、快照、自訂 App 任務都不定位
+    const wantsTurnLocation = !session.isGroup && !options?.noLiveLocation && !options?.snapshotForLater && !futureNow
+        && !promptProfile && !resolvedAppId.startsWith("custom_app:");
+    const turnLocationPromise = wantsTurnLocation ? locationForTurn(character.id).catch(() => null) : Promise.resolve(null);
     const effectiveAppTags = mergeAppTags(options?.appTags, promptProfile?.appTags, resolvedAppId);
     const toolsAllowed = options?.toolsAllowed !== false && !isOfflineMode;
     const enabledTools = toolsAllowed ? getEnabledTools(resolvedAppId) : [];
@@ -2022,6 +2027,7 @@ export async function buildChatPromptMessages(
     const customAppTask = Boolean(promptProfile) || resolvedAppId.startsWith("custom_app:");
     // 此刻段要併進的現實資訊（所在地、天氣、節假日）
     let nowRealityLines: string[] = [];
+    const turnLocation = await turnLocationPromise;
     if (!session.isGroup) {
         try {
             const parts = buildRealWorldPromptParts({
@@ -2031,6 +2037,7 @@ export async function buildChatPromptMessages(
                 userName: userIdentity?.name,
                 modelName: config.defaultModel,
                 includeLocation: !options?.noLiveLocation,
+                location: turnLocation,
                 timeAware: promptTimeAware,
                 hasNowBlock,
                 now: now.getTime(),
