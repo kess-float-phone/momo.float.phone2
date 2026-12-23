@@ -16,6 +16,7 @@ import { embedContextQuery, retrieveCoreMemoriesForPrompt, retrieveMemoriesForPr
 import { OTHER_MEMORY_MAX_CHARACTERS, formatCoreMemories, formatLongTermMemories, formatOtherCharacterMemories, otherMemoryConfig } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
+import { scheduleTimeZoneOf } from "./char-routine";
 import { getWeekStartIso } from "./calendar-utils";
 import { parseStoryResponse } from "./story-parser";
 import { STORY_PARSER_VERSION } from "./story-parser";
@@ -357,7 +358,7 @@ async function buildStoryPromptMessages(
     userIdentity,
     appId: "story",
     scheduleSummary: buildCalendarScheduleMarker("character", characterId, getWeekStartIso(now)),
-    currentSchedule: getCurrentCalendarScheduleForPrompt("character", characterId, now, character.timeZone),
+    currentSchedule: getCurrentCalendarScheduleForPrompt("character", characterId, now, scheduleTimeZoneOf(characterId)),
     coreMemories: coreMemories ? formatCoreMemories(coreMemories) : "",
     longTermMemories: memories ? formatLongTermMemories(memories) : "",
     worldBookActivationContext: wbActivationContext,

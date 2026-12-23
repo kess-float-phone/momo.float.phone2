@@ -7,7 +7,7 @@ import { loadCharacters } from "./character-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { isAiSelfCharacter } from "./real-world/prompt";
-import { itemEndsAt, loadTodayItems } from "./char-routine";
+import { itemEndsAt, loadTodayItems, scheduleTimeZoneOf } from "./char-routine";
 
 export const CHAR_WALLET_KEY = "float_char_wallet_v1";
 export const CHAR_WALLET_EVENT = "float-char-wallet-changed";
@@ -68,7 +68,7 @@ export function setCharWalletEnabled(characterId: string, enabled: boolean): voi
   const cur = loadCharWallet(characterId);
   // 開啟時把今天已經過去的行程記成已處理，不倒算開錢包以前的事
   const settledItemIds = enabled && !cur.enabled
-    ? Array.from(new Set([...cur.settledItemIds, ...loadTodayItems(characterId, new Date()).filter(i => itemEndsAt(i, new Date()).getTime() <= Date.now()).map(i => i.id)])).slice(-80)
+    ? Array.from(new Set([...cur.settledItemIds, ...loadTodayItems(characterId, new Date()).filter(i => itemEndsAt(i, new Date(), scheduleTimeZoneOf(characterId)).getTime() <= Date.now()).map(i => i.id)])).slice(-80)
     : cur.settledItemIds;
   writeOne(characterId, { ...cur, enabled, settledItemIds });
 }
@@ -125,7 +125,8 @@ export async function settleCharWalletSchedule(characterId: string, now: Date = 
   const w = loadCharWallet(characterId);
   if (!w.enabled || w.balance == null) return;
   if (w.lastSettleAt && now.getTime() - w.lastSettleAt < SETTLE_GAP_MS) return;
-  const done = loadTodayItems(characterId, now).filter(i => !w.settledItemIds.includes(i.id) && itemEndsAt(i, now).getTime() <= now.getTime());
+  const tz = scheduleTimeZoneOf(characterId);
+  const done = loadTodayItems(characterId, now, tz).filter(i => !w.settledItemIds.includes(i.id) && itemEndsAt(i, now, tz).getTime() <= now.getTime());
   if (!done.length) return;
   const character = loadCharacters().find(c => c.id === characterId);
   const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
@@ -154,7 +155,7 @@ export async function settleCharWalletSchedule(characterId: string, now: Date = 
       if (!it || !Number.isFinite(amount) || amount === 0) continue;
       // 單筆上限：避免模型亂寫天文數字
       if (Math.abs(amount) > Math.max(50_000, Math.abs(w.balance) * 2)) continue;
-      entries.push({ id: newId(), at: itemEndsAt(it, now).getTime(), title: (m[3]?.trim() || it.title).slice(0, 30), amount, source: "schedule" });
+      entries.push({ id: newId(), at: itemEndsAt(it, now, tz).getTime(), title: (m[3]?.trim() || it.title).slice(0, 30), amount, source: "schedule" });
     }
     const cur = loadCharWallet(characterId);
     if (!cur.enabled || cur.balance == null) return;

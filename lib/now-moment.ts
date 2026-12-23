@@ -11,7 +11,7 @@ import { loadChatMessages, loadChatSessions, type ChatMessage, type StateValue }
 import { buildInnerThoughtCarryLine } from "./chat-alive";
 import { lastOfflineSceneAt, offlineNoMeeting } from "./chat-offline-bridge";
 import { meetingInviteAllowed } from "./world-setting-priority";
-import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints } from "./char-routine";
+import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints, scheduleTimeZoneOf } from "./char-routine";
 import { getReplyHold, getWakeStatusLine } from "./reply-hold";
 import { getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
 import { formatZonedChineseDateTime, getSystemTimeZone, normalizeTimeZone } from "./character-time";
@@ -215,7 +215,7 @@ export async function getNowMoment(characterId: string, force = false): Promise<
   const character = loadCharacters().find(c => c.id === characterId);
   const slot = resolveBinding(loadBindingConfig(), characterId, "chat");
   const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
-  const scheduleRaw = getCurrentCalendarScheduleForPrompt("character", characterId, now, timeZoneOf(characterId));
+  const scheduleRaw = getCurrentCalendarScheduleForPrompt("character", characterId, now, scheduleTimeZoneOf(characterId));
   const schedule = scheduleRaw === "無" ? "" : scheduleRaw;
   if (!character || !apiConfig) return { line: schedule, timeLabel, source: schedule ? "schedule" : "none" };
 
