@@ -1,4 +1,12 @@
-export const DEFAULT_CHECKPHONE_BILINGUAL_PROMPT =
+export const DEFAULT_CHECKPHONE_BILINGUAL_PROMPT = [
+  "本規則只適用非中文內容，中文照常輸出。",
+  "查手機裡可閱讀的文字（標題、正文、備註、評論、訊息、內心想法、感受、狀態、動態與貼文正文）若不是中文，必須寫成：完整原文|完整台灣繁體中文譯文。",
+  "非中文的動態或貼文正文，原文和譯文放在同一個欄位，不要把譯文另起一段或一行而不加「|」。",
+  "「|」只用來分隔整段原文和譯文；文字內部請用冒號、逗號或換行。",
+].join("\n");
+
+/** 舊版英文出廠預設；儲存值仍等於它時視為沒改過，讀取時換成現行預設。 */
+export const LEGACY_CHECKPHONE_BILINGUAL_PROMPT_EN =
   "This rule only applies to non-Chinese output; Chinese text should be output normally. For readable phone-check text, including titles, bodies, notes, comments, messages, inner thoughts, feelings, status text, Moments, posts, and feed bodies, non-Chinese content must use: complete original text|complete Traditional Chinese (Taiwan) translation. For non-Chinese Moments/post/feed body text, keep the original and Chinese translation in the same field; do not put the Chinese translation in a separate paragraph or line without \"|\". Use \"|\" only as the whole-text bilingual separator; use colons, commas, or line breaks inside the text.";
 
 export const DEFAULT_XIAOHONGSHU_BILINGUAL_PROMPT = [
@@ -98,4 +106,14 @@ export function normalizeStoredBilingualPrompt(stored: string | undefined, defau
 export function resolveBilingualPrompt(enabled: boolean, customPrompt: string | undefined, defaultPrompt: string): string {
   if (!enabled) return "";
   return normalizeStoredBilingualPrompt(customPrompt, defaultPrompt);
+}
+
+/** 查手機雙語提示：儲存值仍是舊版英文出廠預設（含更早的簡體譯文版）時，換成現行台灣繁體預設；自訂內容原樣保留。 */
+export function normalizeCheckPhoneBilingualPrompt(stored: string | undefined): string {
+  const norm = (t: string) => t.replace(/\r\n/g, "\n").trim();
+  const prompt = stored ? norm(stored) : "";
+  if (!prompt) return DEFAULT_CHECKPHONE_BILINGUAL_PROMPT;
+  const legacy = [LEGACY_CHECKPHONE_BILINGUAL_PROMPT_EN, toLegacyFactoryPrompt(LEGACY_CHECKPHONE_BILINGUAL_PROMPT_EN)].map(norm);
+  if (legacy.includes(prompt)) return DEFAULT_CHECKPHONE_BILINGUAL_PROMPT;
+  return normalizeStoredBilingualPrompt(prompt, DEFAULT_CHECKPHONE_BILINGUAL_PROMPT);
 }
