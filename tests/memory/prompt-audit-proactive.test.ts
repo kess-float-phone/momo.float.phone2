@@ -89,6 +89,15 @@ test("舊版出廠的主動開口原文會換成新版，已經是新版的不�
     assert.equal(adaptFactoryTone("她自己改過的主動訊息說明"), "她自己改過的主動訊息說明");
 });
 
+test("主動訊息的開口由頭：她最後說要去做的事、隔了幾小時（要 chat-engine 接上，函式先備好）", async () => {
+    const { buildProactiveFollowUpLine } = await import("../../lib/chat-alive");
+    const h = quietHistory(EVENING);
+    assert.equal(buildProactiveFollowUpLine(h as never, "小美", EVENING), "小美最後說過「我去圖書館讀書了，晚點聊」（約 5 小時前），之後還沒下文；如果那件事應該有結果了，主動找小美時可以從這裡開口（看人設和情境，不一定要問）。");
+    assert.equal(buildProactiveFollowUpLine(h as never, "小美", EVENING - 3 * HOUR), "", "隔不到 3 小時");
+    assert.equal(buildProactiveFollowUpLine([...h, { role: "user", content: "我回來了", createdAt: new Date(EVENING).toISOString() }] as never, "小美", EVENING), "", "她剛傳訊息時交給回覆版");
+    assert.equal(buildProactiveFollowUpLine(h as never, "小美", EVENING, "【近期要記得】小美晚點要讀書"), "", "便利貼已記著");
+});
+
 // ── 作息：沒有新訊息時不能寫「被訊息吵醒」 ──
 
 test("他在睡覺時的主動訊息（App 開著或雲端兜底）：此刻寫照作息本來在睡、沒有人吵醒他", async () => {
