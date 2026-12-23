@@ -4011,9 +4011,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       );
     }
 
-    if (activeApp === "chat") {
+    // 「朋友圈」「群聊」圖示（舊版桌面配置可能還留著）沒有獨立 App：打開聊天的對應分頁，不再顯示「功能開發中」
+    if (activeApp === "chat" || activeApp === "moments" || activeApp === "group_chat") {
       return (
         <PhoneChatApp
+          key={activeApp}
+          initialTab={activeApp === "moments" ? "feeds" : "messages"}
           onClose={() => {
             setActiveApp(null);
             setActiveChatSession(null);

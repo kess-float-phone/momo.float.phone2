@@ -23,13 +23,15 @@ type TabKey = "messages" | "contacts" | "feeds" | "me";
 export type PhoneChatAppProps = {
     onClose: () => void;
     initialSessionId?: string | null;
+    /** 從桌面「朋友圈」圖示進來時直接停在動態分頁 */
+    initialTab?: "messages" | "feeds";
     onSessionChange?: (session: ChatSession | null) => void;
     sharePayload?: ChatSharePayload | null;
     onShareDone?: () => void;
 };
 
-export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSessionId, onSessionChange, sharePayload, onShareDone }: PhoneChatAppProps) {
-    const [activeTab, setActiveTab] = useState<TabKey>("messages");
+export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSessionId, initialTab, onSessionChange, sharePayload, onShareDone }: PhoneChatAppProps) {
+    const [activeTab, setActiveTab] = useState<TabKey>(initialTab ?? "messages");
     const [activeSession, setActiveSession] = useState<ChatSession | null>(null);
     const [activeMascot, setActiveMascot] = useState(false);
     // Chat app-level custom CSS (affects all chat pages, lower priority than per-session CSS)
