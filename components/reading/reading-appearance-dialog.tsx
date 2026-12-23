@@ -163,7 +163,7 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                             onChange={(e) => setDraft((prev) => ({ ...prev, writingMode: e.target.value as ReadingAppearance["writingMode"] }))}
                         >
                             <option value="horizontal">橫排</option>
-                            <option value="vertical">豎排（由右至左）</option>
+                            <option value="vertical">直排（由右至左）</option>
                         </Select>
                     </label>
                 </section>
@@ -171,7 +171,7 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                 <section className="reading-settings-group">
                     <div className="reading-settings-heading">
                         <Palette size={15} />
-                        <span>全屏背景</span>
+                        <span>全螢幕背景</span>
                     </div>
                     <div
                         className="reading-bg-preview"

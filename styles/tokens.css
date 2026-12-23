@@ -1161,7 +1161,8 @@ html[data-float-theme="dark"][data-float-dark] [data-story-theme="paper"] {
   outline: none;
   margin: -14px 0;
   cursor: pointer;
-  touch-action: none;
+  /* 左右拖是調數值，上下滑仍可捲動面板 */
+  touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
 }
 .adv-slider::-webkit-slider-runnable-track {
@@ -1169,18 +1170,18 @@ html[data-float-theme="dark"][data-float-dark] [data-story-theme="paper"] {
   background: var(--c-adv-input-border);
   border-radius: 2px;
 }
+/* 圓點外觀維持 16px，把手本身是 28×44 的透明區，手指不用對準細軌上的小點也拖得動
+   （iOS 只能拖把手、點軌道不會跳）。圓點用漸層畫在把手中央。 */
 .adv-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  /* Center the 16px thumb on the 4px track — WebKit otherwise pins its top to
-     the track top, leaving the thumb sitting above the bar. */
-  margin-top: -6px;
-  border-radius: 50%;
-  background: var(--c-adv-accent);
-  border: 2px solid var(--c-adv-panel-bg);
-  box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+  width: 28px;
+  height: 44px;
+  /* 置中在 4px 軌道上：(4 - 44) / 2 */
+  margin-top: -20px;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(circle at center, var(--c-adv-accent) 0 6px, var(--c-adv-panel-bg) 6.5px 8px, rgba(0,0,0,0.16) 8.5px, transparent 11px);
   cursor: pointer;
   transition: transform 0.15s;
 }
@@ -1191,12 +1192,12 @@ html[data-float-theme="dark"][data-float-dark] [data-story-theme="paper"] {
   transform: scale(0.95);
 }
 .adv-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--c-adv-accent);
-  border: 2px solid var(--c-adv-panel-bg);
-  box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+  box-sizing: border-box;
+  width: 28px;
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(circle at center, var(--c-adv-accent) 0 6px, var(--c-adv-panel-bg) 6.5px 8px, rgba(0,0,0,0.16) 8.5px, transparent 11px);
   cursor: pointer;
 }
 .adv-slider::-moz-range-track {

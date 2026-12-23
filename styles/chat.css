@@ -3502,7 +3502,10 @@
   color: var(--reading-warm-brown-light, #a39487);
   opacity: 0.5;
   cursor: pointer;
+  position: relative;
 }
+/* 書單刪除鈕外觀不變，點按範圍擴到 44px（刪除前仍有確認） */
+.reading-list-delete::after { content: ""; position: absolute; inset: -9px; }
 /* ── Reading shelf header ── */
 .reading-shelf-header {
   flex: 0 0 auto;
@@ -4735,6 +4738,10 @@
   background: rgba(255, 255, 255, 0.7);
   border: 1px solid var(--reading-warm-card-border, #f9f9f9);
 }
+/* 閱讀外觀：兩條滑桿各留滿 44px 的拖動範圍、不互相搶；文字顏色色塊點按範圍擴到 44px */
+.reading-settings-group .ui-slider-row { min-height: 32px; }
+.reading-settings-color-row .ui-color-input { position: relative; }
+.reading-settings-color-row .ui-color-input::after { content: ""; position: absolute; inset: -8px; }
 .reading-settings-heading {
   display: flex;
   align-items: center;
@@ -4903,6 +4910,13 @@
   justify-content: center;
   cursor: pointer;
   transition: background 0.15s, opacity 0.15s;
+  position: relative;
+}
+/* 加減鈕外觀維持 34px，透明外框把點按範圍擴到 44px */
+.reading-retry-btn::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
 }
 .reading-retry-btn:active:not(:disabled) {
   background: rgba(237, 227, 207, 0.6);
