@@ -204,7 +204,9 @@ export async function generateDreamStoryTurn(story: DreamStory, action: DreamSto
   if (action.kind === "user" && !action.text.trim()) throw new Error("先寫下在夢裡要做什麼、說什麼");
   if (isDreamStoryEnded(story)) throw new Error("這場夢已經醒了");
   if (action.kind === "wake" && !story.turns.some(t => t.role === "char")) throw new Error("夢還沒開始");
-  const ctx = await loadDreamContext(story.characterId);
+  // 世界書關鍵字也比對這場夢正在寫的內容
+  const dreamScan = [story.seed, ...story.turns.slice(-4).map(t => t.text), action.kind === "user" ? action.text : ""].filter(Boolean).join("\n");
+  const ctx = await loadDreamContext(story.characterId, dreamScan);
   const wakeReality = action.kind === "wake"
     ? buildDreamWakeReality({ characterId: story.characterId, name: ctx.name, userName: ctx.userName, timeZone: ctx.character.timeZone })
     : undefined;
