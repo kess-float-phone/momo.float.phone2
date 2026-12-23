@@ -3,7 +3,8 @@
 .dreams-chars { flex-shrink: 0; display: flex; gap: 8px; padding: 12px 16px 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .dreams-chars::-webkit-scrollbar { display: none; }
 .dreams-char { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--c-input-border); background: var(--c-card); color: var(--c-text-title); font-size: calc(13px * var(--app-text-scale, 1)); font-family: inherit; cursor: pointer; }
-.dreams-char[aria-selected="true"] { background: var(--c-icon-active); border-color: var(--c-icon-active); color: var(--c-page-body-bg); font-weight: 600; }
+.dreams-char[aria-selected="true"] { background: var(--c-icon-active); border-color: var(--c-icon-active); color: var(--c-page-body-bg); font-weight: 600; box-shadow: 0 0 0 2px var(--c-page-body-bg), 0 0 0 4px var(--c-icon-active); }
+.dreams-chars { padding-left: 18px; padding-right: 18px; }
 .dreams-empty { margin: 24px 16px; text-align: center; font-size: 13px; color: var(--c-text); opacity: 0.7; }
 .dream-header {
   display: flex; align-items: center; gap: 8px;
