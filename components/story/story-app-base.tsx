@@ -772,6 +772,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
   }, []);
 
   const autoBottomLockRef = useRef(true);
+  // 生成中她自己滑過：生成完不再搶捲動
+  const userScrolledDuringGenRef = useRef(false);
   const foldToggleSuppressUntilRef = useRef(0);
   // 段落編輯期間：貼底鎖必須關掉，否則編輯框自適應高度每次變化都會被
   // ResizeObserver 拽到底部（表現為"一打字就滾到底"）
@@ -810,10 +812,37 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const node = scrollRef.current;
     if (!node) return;
     const sessionChanged = prevScrollSessionRef.current !== activeSessionId;
-    const shouldStickToBottom = sessionChanged || messages.length > prevMsgCountRef.current || prevMsgCountRef.current === 0;
+    const appended = messages.length > prevMsgCountRef.current;
+    const shouldStickToBottom = sessionChanged || appended || prevMsgCountRef.current === 0;
     prevScrollSessionRef.current = activeSessionId;
     prevMsgCountRef.current = messages.length;
     if (!shouldStickToBottom) return;
+
+    // 新生成的段落（含「接著寫」、重試）：捲到這段開頭、段首對齊上方，不追到段尾
+    const last = messages[messages.length - 1];
+    if (!sessionChanged && appended && last?.role === "assistant") {
+      autoBottomLockRef.current = false;
+      if (userScrolledDuringGenRef.current || editingMessageIdRef.current) return;
+      const alignToTop = () => {
+        if (userScrolledDuringGenRef.current) return;
+        const escaped = typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(last.id) : last.id.replace(/["\\]/g, "\\$&");
+        const el = node.querySelector<HTMLElement>(`[data-story-message-id="${escaped}"]`);
+        if (!el) return;
+        // 頂部標題列浮在閱讀區上面：段首要落在標題列下方
+        const stageTop = node.getBoundingClientRect().top;
+        const header = node.parentElement?.querySelector<HTMLElement>(".story-header");
+        const inset = header ? Math.max(0, header.getBoundingClientRect().bottom - stageTop) : 0;
+        const target = node.scrollTop + el.getBoundingClientRect().top - stageTop - inset - 16;
+        const prevBehavior = node.style.scrollBehavior;
+        node.style.scrollBehavior = "auto";
+        node.scrollTop = Math.max(0, Math.min(node.scrollHeight - node.clientHeight, Math.round(target)));
+        requestAnimationFrame(() => { node.style.scrollBehavior = prevBehavior; });
+      };
+      alignToTop();
+      // 圖片、摺疊區塊晚一點才撐開高度：再對一次
+      const retry = setTimeout(alignToTop, 120);
+      return () => clearTimeout(retry);
+    }
 
     autoBottomLockRef.current = true;
     scrollStoryToBottom();
@@ -1440,6 +1469,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     });
     setMessages((prev) => [...prev, userMessage]);
     setStorageVersion((value) => value + 1);
+    userScrolledDuringGenRef.current = false;
     markGenerating(sessionId, true);
     const generationRun = createStoryGenerationRun(sessionId);
     const generationRunId = generationRun.runId;
@@ -1532,6 +1562,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       renderedContent: prompt,
       createdAt: session.autoStartRequestedAt || new Date().toISOString(),
     };
+    userScrolledDuringGenRef.current = false;
     markGenerating(sessionId, true);
     const generationRun = createStoryGenerationRun(sessionId);
     const generationRunId = generationRun.runId;
@@ -1824,6 +1855,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     // 看起來像"頁面跳到上面"；這裡主動貼底，讓視線落在生成指示器上
     autoBottomLockRef.current = true;
     requestAnimationFrame(() => scrollStoryToBottom());
+    userScrolledDuringGenRef.current = false;
     markGenerating(sessionId, true);
     const generationRun = createStoryGenerationRun(sessionId);
     const generationRunId = generationRun.runId;
@@ -2035,6 +2067,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
         <div
           className="story-stage"
           ref={scrollRef}
+          onWheel={() => { if (isGenerating) userScrolledDuringGenRef.current = true; }}
+          onTouchMove={() => { if (isGenerating) userScrolledDuringGenRef.current = true; }}
           onScroll={(event) => {
             const node = event.currentTarget;
             stageScrollMemoRef.current = node.scrollTop; // 持續記錄，供設定頁返回時恢復

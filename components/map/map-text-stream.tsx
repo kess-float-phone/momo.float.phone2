@@ -51,19 +51,38 @@ export default function MapTextStream({
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevCount = useRef(0);
 
+  // 生成中她自己滑過：不再自動捲動
+  const userScrolledRef = useRef(false);
+  useEffect(() => { if (loading) userScrolledRef.current = false; }, [loading]);
+
   useEffect(() => {
     const node = scrollRef.current;
     if (!node) return;
-    if (messages.length > prevCount.current || prevCount.current === 0 || loading) {
-      requestAnimationFrame(() => { node.scrollTop = node.scrollHeight; });
-      const t = setTimeout(() => { node.scrollTop = node.scrollHeight; }, 500);
-      prevCount.current = messages.length;
+    const prev = prevCount.current;
+    const grew = messages.length > prev;
+    if (!(grew || prev === 0 || loading)) return;
+    prevCount.current = messages.length;
+    // 生成完多出來的段落：捲到第一段新內容的開頭（對齊上方），不追到最底
+    if (grew && prev > 0 && !loading) {
+      if (userScrolledRef.current) return;
+      const align = () => {
+        const el = node.children[prev] as HTMLElement | undefined;
+        if (!el || userScrolledRef.current) return;
+        const target = node.scrollTop + el.getBoundingClientRect().top - node.getBoundingClientRect().top - 16;
+        node.scrollTop = Math.max(0, Math.round(target));
+      };
+      requestAnimationFrame(align);
+      const t = setTimeout(align, 300);
       return () => clearTimeout(t);
     }
+    if (userScrolledRef.current) return;
+    requestAnimationFrame(() => { node.scrollTop = node.scrollHeight; });
+    const t = setTimeout(() => { if (!userScrolledRef.current) node.scrollTop = node.scrollHeight; }, 500);
+    return () => clearTimeout(t);
   }, [messages.length, loading]);
 
   return (
-    <div ref={scrollRef} style={{
+    <div ref={scrollRef} onWheel={() => { userScrolledRef.current = true; }} onTouchMove={() => { userScrolledRef.current = true; }} style={{
       flex: 1, overflowY: "auto", padding: "12px 16px",
       display: "flex", flexDirection: "column", gap: 10,
       fontFamily: fontFamily || "var(--c-adv-font)" || "inherit",
