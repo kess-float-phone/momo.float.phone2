@@ -983,8 +983,8 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                   </div>
 
                   <div className="cp-page-dots">
-                    <span className={desktopPage === 0 ? "active" : ""} onClick={() => setDesktopPage(0)}></span>
-                    <span className={desktopPage === 1 ? "active" : ""} onClick={() => setDesktopPage(1)}></span>
+                    <span className={desktopPage === 0 ? "active" : ""} onClick={() => setDesktopPage(0)} role="button" aria-label="第 1 頁" aria-current={desktopPage === 0 ? "page" : undefined}></span>
+                    <span className={desktopPage === 1 ? "active" : ""} onClick={() => setDesktopPage(1)} role="button" aria-label="第 2 頁" aria-current={desktopPage === 1 ? "page" : undefined}></span>
                   </div>
 
                   <div className="cp-dock-area">
@@ -996,6 +996,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                             type="button"
                             className="cp-app-btn cp-app-btn--dock"
                             onClick={() => openApp(appId)}
+                            aria-label={CHECKPHONE_APP_SPECS[appId].shortLabel ?? CHECKPHONE_APP_SPECS[appId].label}
                           >
                             <div className={getAppIconClass(appId, true)}>
                               <AppGlyph appId={appId} />

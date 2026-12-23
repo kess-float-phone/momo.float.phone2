@@ -51,6 +51,7 @@ import {
 import { CalendarMonthPage } from "./calendar/month-page";
 import { CalendarDetailPage } from "./calendar/detail-page";
 import { CalendarEventEditModal, type CalendarEventDraft } from "./calendar/event-edit-modal";
+import { CalendarDialog } from "./calendar/calendar-dialog";
 
 type OwnerOption = {
   key: string;
@@ -204,6 +205,23 @@ export function PhoneCalendarApp({
     [owners, selectedKey],
   );
   const weekStart = useMemo(() => getWeekStartIso(parseIsoDate(selectedDate)), [selectedDate]);
+  // 有彈窗開著時，背後的月曆／日程頁設 inert：點不到、Tab 也跳不進去
+  const modalOpen =
+    showThemePanel ||
+    showDaysPanel ||
+    showMenstrualSettings ||
+    !!editingItem ||
+    (showGenerateConfirm && !!selectedOwner) ||
+    (showAutoConfirm && !!selectedOwner);
+  // 右下角日程選單：Esc 也能收起
+  useEffect(() => {
+    if (!fabMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFabMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [fabMenuOpen]);
 
   const itemsByDate = useMemo(() => {
     const map = new Map<string, CalendarScheduleItem[]>();
@@ -570,7 +588,7 @@ export function PhoneCalendarApp({
   return (
     <div className="calendar-app-shell" data-calendar-theme={config.theme}>
       {appliedCalendarCss && <SessionCustomCSS css={appliedCalendarCss} scope=".calendar-app-shell" />}
-      <div className="calendar-app">
+      <div className="calendar-app" inert={modalOpen}>
         {view === "month" ? (
           <CalendarMonthPage
             todayIso={todayIso}
@@ -674,8 +692,7 @@ export function PhoneCalendarApp({
       </div>
 
       {showThemePanel && (
-        <div className="modal-overlay calendar-edit-modal-overlay" onClick={() => setShowThemePanel(false)}>
-          <div className="calendar-edit-modal calendar-theme-modal" onClick={e => e.stopPropagation()}>
+        <CalendarDialog label="主題" className="calendar-edit-modal calendar-theme-modal" onClose={() => setShowThemePanel(false)}>
             <div className="calendar-theme-modal-head">
               <strong>主題</strong>
               <button type="button" onClick={() => setShowThemePanel(false)} className="calendar-icon-btn" aria-label="關閉">
@@ -737,13 +754,11 @@ export function PhoneCalendarApp({
               <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setCalendarCustomCss("")}>清空</button>
               <button type="button" className="calendar-block-btn" data-variant="primary" onClick={handleApplyCalendarCss}>應用</button>
             </div>
-          </div>
-        </div>
+        </CalendarDialog>
       )}
 
       {showDaysPanel && (
-        <div className="modal-overlay calendar-edit-modal-overlay" onClick={() => setShowDaysPanel(false)}>
-          <div className="calendar-edit-modal calendar-days-modal" onClick={e => e.stopPropagation()}>
+        <CalendarDialog label="每頁天數" className="calendar-edit-modal calendar-days-modal" onClose={() => setShowDaysPanel(false)}>
             <div className="calendar-theme-modal-head">
               <strong>每頁天數</strong>
               <button type="button" onClick={() => setShowDaysPanel(false)} className="calendar-icon-btn" aria-label="關閉">
@@ -769,8 +784,7 @@ export function PhoneCalendarApp({
                 </button>
               ))}
             </div>
-          </div>
-        </div>
+        </CalendarDialog>
       )}
 
       {editingItem && (
@@ -784,8 +798,7 @@ export function PhoneCalendarApp({
       )}
 
       {showMenstrualSettings && (
-        <div className="modal-overlay calendar-edit-modal-overlay" onClick={() => setShowMenstrualSettings(false)}>
-          <div className="calendar-edit-modal calendar-menstrual-modal" onClick={e => e.stopPropagation()}>
+        <CalendarDialog label="週期設定" className="calendar-edit-modal calendar-menstrual-modal" onClose={() => setShowMenstrualSettings(false)}>
             <div className="modal-header" data-ui="modal-header">
               <button onClick={() => setShowMenstrualSettings(false)} className="modal-header-btn modal-header-btn-muted" aria-label="返回">
                 <ChevronLeft size={18} />
@@ -916,13 +929,11 @@ export function PhoneCalendarApp({
                 <div className="calendar-menstrual-empty">還沒有完成的經期記錄。先在日程頁點「經期來了」，結束時再點「經期走了」。</div>
               )}
             </div>
-          </div>
-        </div>
+        </CalendarDialog>
       )}
 
       {showGenerateConfirm && selectedOwner && (
-        <div className="modal-overlay calendar-edit-modal-overlay" onClick={() => setShowGenerateConfirm(false)}>
-          <div className="calendar-edit-modal calendar-confirm-dialog" onClick={e => e.stopPropagation()}>
+        <CalendarDialog label="確認生成日程" className="calendar-edit-modal calendar-confirm-dialog" onClose={() => setShowGenerateConfirm(false)}>
             <Wand2 size={26} className="calendar-confirm-icon" />
             <div className="calendar-confirm-title">確認生成日程？</div>
             <div className="calendar-confirm-desc">
@@ -942,13 +953,11 @@ export function PhoneCalendarApp({
                 {isGenerating ? "生成中…" : "確認"}
               </button>
             </div>
-          </div>
-        </div>
+        </CalendarDialog>
       )}
 
       {showAutoConfirm && selectedOwner && (
-        <div className="modal-overlay calendar-edit-modal-overlay" onClick={() => setShowAutoConfirm(false)}>
-          <div className="calendar-edit-modal calendar-confirm-dialog" onClick={e => e.stopPropagation()}>
+        <CalendarDialog label="每週自動生成" className="calendar-edit-modal calendar-confirm-dialog" onClose={() => setShowAutoConfirm(false)}>
             <Bot size={26} className="calendar-confirm-icon" />
             <div className="calendar-confirm-title">
               {autoGenerateEnabled ? "關閉自動生成？" : "開啟自動生成？"}
@@ -976,8 +985,7 @@ export function PhoneCalendarApp({
                 確認
               </button>
             </div>
-          </div>
-        </div>
+        </CalendarDialog>
       )}
     </div>
   );

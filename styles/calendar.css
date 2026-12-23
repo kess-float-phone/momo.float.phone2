@@ -107,7 +107,7 @@
   transition-duration: 0.12s;
 }
 
-/* 圓鈕與膠囊外觀 38px，點按範圍用透明外框擴到 44px */
+/* 圓鈕與膠囊外觀 38px，點按範圍用透明外框擴到 44px（以內距框起算：38 − 2 邊框 + 4 × 2） */
 .calendar-icon-btn,
 .calendar-pill-btn {
   position: relative;
@@ -116,7 +116,7 @@
 .calendar-pill-btn::after {
   content: "";
   position: absolute;
-  inset: -3px;
+  inset: -4px;
 }
 
 .calendar-back-btn {
@@ -920,6 +920,7 @@
 }
 
 .calendar-fab-menu-item {
+  min-height: 44px;
   border: none;
   background: none;
   display: flex;
@@ -967,6 +968,7 @@
 
 /* ── 色塊按鈕（彈窗通用） ── */
 .calendar-block-btn {
+  min-height: 44px;
   flex: 1;
   min-width: 0;
   border: none;
@@ -1010,6 +1012,11 @@
 /* ── 彈窗容器（編輯/主題/週期/確認共用） ── */
 .calendar-edit-modal-overlay {
   z-index: 60;
+}
+
+/* 彈窗打開時焦點落在外框本身（不自動叫出鍵盤），外框不畫焦點框 */
+.calendar-edit-modal:focus {
+  outline: none;
 }
 
 .calendar-edit-modal {
@@ -1319,8 +1326,24 @@
 }
 
 .calendar-theme-css-actions .calendar-block-btn {
+  min-height: 0;
   padding: 7px 0;
   font-size: calc(11.5px * var(--app-text-scale, 1));
+}
+
+/* 自訂 CSS 那一列按鈕外觀維持精簡，點按範圍用透明延伸區補到 44px 高 */
+.calendar-theme-css-actions > button {
+  position: relative;
+}
+
+.calendar-theme-css-actions > button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
 }
 
 /* ── 確認彈窗 ── */

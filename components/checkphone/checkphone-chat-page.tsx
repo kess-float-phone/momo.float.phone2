@@ -1021,6 +1021,7 @@ export function CheckPhoneChatPage({
               <button
                 type="button"
                 onClick={handleRefresh}
+                aria-label="重新整理"
                   style={{
                     width: "40px",
                     height: "40px",
