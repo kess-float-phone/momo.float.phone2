@@ -237,7 +237,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
             type="button"
             onClick={() => setConfirmClearOpen(true)}
             disabled={loading || !snapshot}
-            aria-label="Clear"
+            aria-label="清除"
             style={{
               background: "transparent",
               border: "none",
@@ -270,7 +270,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
 
         {loaded && !payload && !loading && (
           <div className="cp-takeout-status cp-empty-copy">
-            <p>暫無外賣內容</p>
+            <p>還沒有外送內容</p>
             <span className="cp-takeout-hint">點重新整理同步最近訂單</span>
           </div>
         )}

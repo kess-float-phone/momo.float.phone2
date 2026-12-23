@@ -825,7 +825,7 @@ export function ToolboxSettings() {
                     <button
                         type="button"
                         onClick={() => addRestTool()}
-                        className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
+                        className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
                     >
                         <Plus size={15} strokeWidth={1.8} />
                         <span>新增單件</span>
@@ -833,7 +833,7 @@ export function ToolboxSettings() {
                     <button
                         type="button"
                         onClick={addRestPackage}
-                        className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[18px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                        className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                     >
                         <Plus size={14} strokeWidth={1.8} />
                         新增套件
@@ -904,7 +904,7 @@ export function ToolboxSettings() {
                                 <div className="ml-3 flex flex-col gap-1.5 border-l border-[var(--c-input-border)] pl-3">
                                     {children.length === 0 ? (
                                         <div className="ui-group-card py-2">
-                                            <span className="menu-desc !mt-0">暫無子工具</span>
+                                            <span className="menu-desc !mt-0">還沒有子工具</span>
                                         </div>
                                     ) : children.map(t => (
                                         <div key={t.id} className="ui-group-card !flex-row !items-center py-2">
@@ -942,7 +942,7 @@ export function ToolboxSettings() {
                     <button
                         type="button"
                         onClick={() => addCompositeTool()}
-                        className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
+                        className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
                     >
                         <Plus size={15} strokeWidth={1.8} />
                         <span>新增單件</span>
@@ -950,7 +950,7 @@ export function ToolboxSettings() {
                     <button
                         type="button"
                         onClick={addCompositePackage}
-                        className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[18px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                        className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                     >
                         <Plus size={14} strokeWidth={1.8} />
                         新增套件
@@ -959,7 +959,7 @@ export function ToolboxSettings() {
             </div>
 
             {compositeTools.length === 0 && compositePackages.length === 0 ? (
-                <div className="ui-empty-compact mt-2"><span className="menu-desc">暫無 Workflows</span></div>
+                <div className="ui-empty-compact mt-2"><span className="menu-desc">還沒有 Workflows</span></div>
             ) : (
                 <div className="flex flex-col gap-2">
                     {singleCompositeTools.map(t => (
@@ -1034,7 +1034,7 @@ export function ToolboxSettings() {
                                     <div className="ml-3 flex flex-col gap-1.5 border-l border-[var(--c-input-border)] pl-3">
                                         {children.length === 0 ? (
                                             <div className="ui-group-card py-2">
-                                                <span className="menu-desc !mt-0">暫無組合工具</span>
+                                                <span className="menu-desc !mt-0">還沒有組合工具</span>
                                             </div>
                                         ) : children.map(t => (
                                             <div key={t.id} className="ui-group-card !flex-row !items-center py-2">
@@ -1113,7 +1113,7 @@ export function ToolboxSettings() {
 
             {customAppTools.length === 0 ? (
                 <div className="ui-empty-compact mt-2">
-                    <span className="menu-desc">暫無共享給聊天和其他 APP 的自定義 APP 工具</span>
+                    <span className="menu-desc">還沒有共享給聊天和其他 APP 的自定義 APP 工具</span>
                 </div>
             ) : (
                 <div className="flex flex-col gap-2">
@@ -1205,7 +1205,7 @@ export function ToolboxSettings() {
                 <p className="settings-menu-section-title">MCP 伺服器</p>
                 <button
                     onClick={addMcpServer}
-                    className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[18px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                 >
                     <Plus size={14} strokeWidth={1.8} />
                     新增新MCP工具
@@ -1213,7 +1213,7 @@ export function ToolboxSettings() {
             </div>
 
             {mcpServers.length === 0 ? (
-                <div className="ui-empty-compact mt-2"><span className="menu-desc">暫無 MCP 伺服器</span></div>
+                <div className="ui-empty-compact mt-2"><span className="menu-desc">還沒有 MCP 伺服器</span></div>
             ) : (
                 <div className="flex flex-col gap-2">
                     {mcpServers.map(s => (
@@ -1744,7 +1744,7 @@ export function ToolboxSettings() {
                         </div>
                         {exportEntries.length === 0 ? (
                             <div className="ui-empty-compact">
-                                <span className="menu-desc">暫無可匯出的工具。</span>
+                                <span className="menu-desc">還沒有可匯出的工具。</span>
                             </div>
                         ) : (
                             <div className="flex max-h-[46vh] flex-col gap-2 overflow-auto pr-1">
@@ -1867,7 +1867,7 @@ function CompositeStepsEditor({
                                 <option value="internal">內建能力</option>
                                 <option value="mcp">MCP</option>
                                 <option value="composite">組合工具</option>
-                                <option value="script">指令碼</option>
+                                <option value="script">腳本</option>
                             </Select>
                         </div>
                         <div className="flex flex-col gap-1">
@@ -1895,7 +1895,7 @@ function CompositeStepsEditor({
                     )}
                     {step.toolType === "script" && (
                         <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">指令碼（支援 await / return）</label>
+                            <label className="menu-desc ml-1">腳本（支援 await / return）</label>
                             <Textarea
                                 className="font-mono ts-11"
                                 rows={6}

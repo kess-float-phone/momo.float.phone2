@@ -85,17 +85,19 @@ export function PhotoInputModal({ onSend, onClose }: PhotoInputModalProps) {
 interface RedPacketModalProps {
     mode: "red_packet" | "transfer";
     isGroup?: boolean;
+    /** 幣別符號（照對方所在地，沒設是 NT$）；只顯示，不換算 */
+    currencySymbol?: string;
     onSend: (amount: number, label: string, count?: number) => void;
     onClose: () => void;
 }
 
-export function RedPacketModal({ mode, isGroup, onSend, onClose }: RedPacketModalProps) {
+export function RedPacketModal({ mode, isGroup, currencySymbol = "NT$", onSend, onClose }: RedPacketModalProps) {
     const [amount, setAmount] = useState("");
     const [label, setLabel] = useState("");
     const [count, setCount] = useState("1");
 
     const isRedPacket = mode === "red_packet";
-    const title = isRedPacket ? "發紅包" : "轉賬";
+    const title = isRedPacket ? "發紅包" : "轉帳";
     const defaultLabel = isRedPacket ? "恭喜發財，大吉大利" : "";
     // Brand-specific colors: WeChat red packet / transfer (CSS variables)
     const color = isRedPacket ? "var(--c-redpacket)" : "var(--c-transfer)";
@@ -128,7 +130,7 @@ export function RedPacketModal({ mode, isGroup, onSend, onClose }: RedPacketModa
                             <span
                                 className="ts-24 font-bold"
                                 style={{ color }}
-                            >¥</span>
+                            >{currencySymbol}</span>
                             <input
                                 value={amount}
                                 onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}

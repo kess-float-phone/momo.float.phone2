@@ -408,7 +408,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
             className="cp-float-clear"
             onClick={() => setConfirmClearOpen(true)}
             disabled={loading || !snapshot}
-            aria-label="Clear music snapshot"
+            aria-label="清除這頁內容"
           >
             <Trash2 size={17} strokeWidth={2.25} />
           </button>
@@ -429,7 +429,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
 
         {loaded && !payload && !loading && (
           <div className="cp-music-status cp-empty-copy">
-            <p>暫無音樂內容</p>
+            <p>還沒有音樂內容</p>
             <span className="cp-music-hint">點重新整理同步最近播放歌單和個人聽歌頁</span>
           </div>
         )}

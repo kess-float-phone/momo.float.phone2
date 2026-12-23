@@ -217,7 +217,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
             className="cp-float-clear"
             onClick={() => setConfirmClearOpen(true)}
             disabled={loading || !snapshot}
-            aria-label="Clear reading snapshot"
+            aria-label="清除這頁內容"
           >
             <Trash2 size={17} strokeWidth={2.25} />
           </button>
@@ -238,7 +238,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
 
         {loaded && !payload && !loading && (
           <div className="cp-reading-status cp-empty-copy">
-            <p>暫無閱讀內容</p>
+            <p>還沒有閱讀內容</p>
             <span className="cp-reading-hint">點重新整理同步在讀書摘書架和筆記</span>
           </div>
         )}
@@ -364,7 +364,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
               type="button"
               className="cp-reading-book-modal-close"
               onClick={() => setSelectedBookId(null)}
-              aria-label="Close book details"
+              aria-label="關閉書籍詳情"
             >
               ×
             </button>

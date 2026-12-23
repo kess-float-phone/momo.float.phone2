@@ -28,6 +28,8 @@ import { hasCharacterReferenceImage } from "@/lib/image-generation-service";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
 import { ScanPayCard } from "@/components/chat/scan-pay-card";
 import { payWithWalletBalance } from "@/lib/wallet-storage";
+import { findChatSessionById } from "@/lib/chat-storage";
+import { resolveSessionCurrency } from "@/lib/currency";
 import { formatShoppingPaymentRequestHistory } from "@/lib/shopping-payment-request";
 import { toCustomAppIconId } from "@/lib/custom-app-types";
 import { ChatPluginSlot } from "@/components/chat/chat-plugin-slot";
@@ -717,10 +719,16 @@ function TextBubble({ content, onActionSelect, defaultTranslationExpanded = fals
 
 // ── Red Packet ─────────────────────────────
 
+/** 紅包、轉帳、代付的幣別符號：私聊照對方角色所在地，群聊照使用者；沒設是 NT$。只換符號，不換算。 */
+function useMoneySymbol(sessionId: string): string {
+    return useMemo(() => resolveSessionCurrency(findChatSessionById(sessionId)).symbol, [sessionId]);
+}
+
 function RedPacketBubble({ msg, charName, userName, groupSize, onShowDetail }: {
     msg: ChatMessage; charName?: string; userName?: string; groupSize?: number;
     onShowDetail?: (msg: ChatMessage) => void;
 }) {
+    const money = useMoneySymbol(msg.sessionId);
     const d = msg.mediaData;
     const isDeclined = d?.status === "declined";
     const claimedBy = d?.claimedBy || [];
@@ -746,7 +754,7 @@ function RedPacketBubble({ msg, charName, userName, groupSize, onShowDetail }: {
                         {d?.label || "恭喜發財，大吉大利"}
                     </div>
                     {userShare != null && (
-                        <div className="ts-20 font-bold mt-1 ui-text-white-85">¥{userShare.toFixed(2)}</div>
+                        <div className="ts-20 font-bold mt-1 ui-text-white-85">{money}{userShare.toFixed(2)}</div>
                     )}
                     {isDeclined && <div className="ts-12 mt-1 ui-text-white-70">已退回</div>}
                 </div>
@@ -767,6 +775,7 @@ function TransferBubble({ msg, charName, userName, onShowDetail }: {
     msg: ChatMessage; charName?: string; userName?: string;
     onShowDetail?: (msg: ChatMessage) => void;
 }) {
+    const money = useMoneySymbol(msg.sessionId);
     const d = msg.mediaData;
     const isReceived = d?.status === "received";
     const isDeclined = d?.status === "declined";
@@ -783,8 +792,8 @@ function TransferBubble({ msg, charName, userName, onShowDetail }: {
             <div className={`chat-transfer-body p-4 flex items-center gap-3 ${bgClass}`}>
                 <div className="ts-28 shrink-0">💰</div>
                 <div className="flex-1">
-                    <div className="text-white ts-24 font-bold">¥{d?.amount?.toFixed(2)}</div>
-                    <div className="ts-13 mt-0.5 ui-text-white-85">{d?.label || "轉賬"}</div>
+                    <div className="text-white ts-24 font-bold">{money}{d?.amount?.toFixed(2)}</div>
+                    <div className="ts-13 mt-0.5 ui-text-white-85">{d?.label || "轉帳"}</div>
                 </div>
             </div>
             {d?.recipientName && (
@@ -794,7 +803,7 @@ function TransferBubble({ msg, charName, userName, onShowDetail }: {
                 className="ui-media-footer px-4 py-2 ts-12 flex justify-between items-center"
                 {...(isDeclined ? { "data-status": "declined" } : {})}
             >
-                <span>微信轉賬</span>
+                <span>微信轉帳</span>
                 {isReceived && <span>已收款</span>}
                 {isDeclined && <span>已退回</span>}
             </div>
@@ -808,6 +817,7 @@ function PaymentRequestBubble({ msg, charName, userName, onShowDetail }: {
     msg: ChatMessage; charName?: string; userName?: string;
     onShowDetail?: (msg: ChatMessage) => void;
 }) {
+    const money = useMoneySymbol(msg.sessionId);
     const d = msg.mediaData;
     const status = d?.status;
     const isPaid = status === "paid";
@@ -830,7 +840,7 @@ function PaymentRequestBubble({ msg, charName, userName, onShowDetail }: {
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="text-white ts-12 ui-text-white-85">{requester}發起代付請求</div>
-                    <div className="text-white ts-24 font-bold mt-1">¥{amount}</div>
+                    <div className="text-white ts-24 font-bold mt-1">{money}{amount}</div>
                     <div className="ts-12 mt-1 ui-text-white-85 line-clamp-2">{itemsText || "商品訂單"}</div>
                 </div>
             </div>
@@ -1688,6 +1698,7 @@ interface MediaDetailModalProps {
 }
 
 export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }: MediaDetailModalProps) {
+    const money = useMoneySymbol(msg.sessionId);
     const d = msg.mediaData;
     const isRedPacket = msg.mediaType === "red_packet";
     const isTransfer = msg.mediaType === "transfer";
@@ -1812,14 +1823,14 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
     let statusText = "";
     if (isRedPacket) {
         if (isDeclined) statusText = "已退回";
-        else if (alreadyClaimed && userShare != null) statusText = `你領取了 ¥${userShare.toFixed(2)}`;
+        else if (alreadyClaimed && userShare != null) statusText = `你領取了 ${money}${userShare.toFixed(2)}`;
         else if (allClaimed) statusText = "紅包已領完";
         else if (isFromUser) statusText = "你發出的紅包";
     } else {
         if (isTransfer) {
             if (isReceived) statusText = "已收款";
             else if (isDeclined) statusText = "已退回";
-            else if (isFromUser) statusText = "你發出的轉賬";
+            else if (isFromUser) statusText = "你發出的轉帳";
             else if (!isRecipient) statusText = `轉給 ${d?.recipientName}`;
         } else if (isPaymentRequest) {
             if (isPaid) statusText = "已代付";
@@ -1841,9 +1852,9 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
                 {/* Header with gradient */}
                 <div className={`media-modal-header ${gradientClass}`}>
                     <div className="media-modal-emoji">{isRedPacket ? "🧧" : isTransfer ? "💰" : "🧾"}</div>
-                    <div className="media-modal-amount">¥{modalAmountText}</div>
+                    <div className="media-modal-amount">{money}{modalAmountText}</div>
                     <div className="media-modal-label">
-                        {isRedPacket ? (d?.label || "恭喜發財，大吉大利") : isTransfer ? (d?.label || "轉賬") : "代付請求"}
+                        {isRedPacket ? (d?.label || "恭喜發財，大吉大利") : isTransfer ? (d?.label || "轉帳") : "代付請求"}
                     </div>
                     <div className="media-modal-sub">來自 {senderDisplay}</div>
                     {isTransfer && d?.recipientName && (
@@ -1871,7 +1882,7 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
                             {claimedBy.map((name) => (
                                 <div key={name} className="media-modal-list-row">
                                     <span>{name}</span>
-                                    <span className="media-modal-list-amt">¥{(claimedAmounts[name] ?? 0).toFixed(2)}</span>
+                                    <span className="media-modal-list-amt">{money}{(claimedAmounts[name] ?? 0).toFixed(2)}</span>
                                 </div>
                             ))}
                         </div>

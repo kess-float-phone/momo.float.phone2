@@ -234,7 +234,7 @@ export default function MusicApp({ onClose }: Props) {
         }
 
         if (!playable) {
-            showMusicToast(firstReason || "歌單內暫無可播放歌曲", 2600);
+            showMusicToast(firstReason || "歌單內沒有可播放歌曲", 2600);
             return;
         }
 

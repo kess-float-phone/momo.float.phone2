@@ -1,4 +1,5 @@
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { formatCurrencyAmount, resolveUserCurrency, type CurrencyInfo } from "./currency";
 import type { WalletAccountType, WalletCard, WalletPaymentInput, WalletPaymentResult, WalletState, WalletTransaction } from "./wallet-types";
 
 const WALLET_STATE_KEY = "ai_phone_wallet_state_v1";
@@ -202,12 +203,9 @@ export function saveWalletState(state: WalletState): WalletState {
   return next;
 }
 
-export function formatWalletAmount(amount: number): string {
-  const safeAmount = normalizeMoney(amount);
-  return `¥${safeAmount.toLocaleString("zh-CN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+/** 使用者錢包的金額顯示：幣別照使用者所在地（現實世界設定），沒設是新台幣；只換符號，不換算。 */
+export function formatWalletAmount(amount: number, currency: CurrencyInfo = resolveUserCurrency()): string {
+  return formatCurrencyAmount(normalizeMoney(amount), currency, 2);
 }
 
 export function getWalletBalance(state: WalletState): number {

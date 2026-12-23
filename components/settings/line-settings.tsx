@@ -306,7 +306,7 @@ export function LineSettings() {
             {/* Bot 列表 */}
             {bots.length === 0 ? (
                 <div style={{ marginBottom: 16 }}>
-                    <span className="menu-label font-semibold">暫無 LINE Bot</span>
+                    <span className="menu-label font-semibold">還沒有 LINE Bot</span>
                     <span className="menu-desc max-w-[240px]">通過 LINE 官方 Messaging API，讓 AI 角色以 LINE Bot 身份回覆訊息。</span>
                     <div style={{ marginTop: 10 }}>
                         <button type="button" className="ui-btn ui-btn-primary" onClick={openAdd}>

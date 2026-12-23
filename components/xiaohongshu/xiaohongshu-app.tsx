@@ -116,7 +116,7 @@ type PendingFeedAction = "refresh" | "clear";
 const TABS: Array<{ id: XiaohongshuTabId; label: string; icon: typeof Home }> = [
   { id: "home", label: "首頁", icon: Home },
   { id: "video", label: "附近", icon: MapPin },
-  { id: "publish", label: "釋出", icon: Plus },
+  { id: "publish", label: "發布", icon: Plus },
   { id: "messages", label: "訊息", icon: Bell },
   { id: "profile", label: "我的", icon: UserRound },
 ];
@@ -125,7 +125,7 @@ const PROFILE_TABS: Array<{ id: XiaohongshuProfileTab; label: string }> = [
   { id: "notes", label: "筆記" },
   { id: "comments", label: "評論" },
   { id: "saved", label: "收藏" },
-  { id: "liked", label: "贊過" },
+  { id: "liked", label: "按過讚" },
 ];
 
 const HOME_FEED_TABS: Array<{ id: XiaohongshuHomeFeedTab; label: string }> = [
@@ -704,7 +704,7 @@ function CommentList({
                     type="button"
                     className={`xhs-comment-vote-btn ${comment.liked ? "is-active" : ""}`}
                     onClick={() => onVoteComment(comment, "like")}
-                    aria-label="點贊評論"
+                    aria-label="按讚評論"
                   >
                     <Heart size={20} strokeWidth={2.15} fill={comment.liked ? "currentColor" : "none"} />
                     {comment.likeCount > 0 ? <span>{formatCount(comment.likeCount)}</span> : null}
@@ -821,7 +821,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
   const selectedMessageNotifications = messagePanel
     ? state.notifications.filter(item => messagePanel === "engagement" ? item.type === "like" || item.type === "save" : item.type === messagePanel)
     : [];
-  const selectedMessagePanelLabel = messagePanel === "engagement" ? "點贊和收藏" : messagePanel === "follow" ? "新增關注" : messagePanel === "comment" ? "評論" : "";
+  const selectedMessagePanelLabel = messagePanel === "engagement" ? "按讚和收藏" : messagePanel === "follow" ? "新增關注" : messagePanel === "comment" ? "評論" : "";
   const selectedMessagePanelTitle = messagePanel === "engagement" ? "收到的贊和收藏" : selectedMessagePanelLabel;
   const isMessageSubpage = selectedTab === "messages" && (Boolean(messagePanel) || Boolean(selectedDmThread));
   const selectedAuthorAccount = selectedNote ? makeAccountFromNote(selectedNote) : null;
@@ -1713,9 +1713,9 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
         current = saveXiaohongshuState(nextAfterCharacter);
         setState(current);
       }
-      onNotice?.("小紅書筆記已釋出");
+      onNotice?.("小紅書筆記已發布");
     } catch (err) {
-      handleGenerationError(err, "暫時無法釋出小紅書筆記。");
+      handleGenerationError(err, "暫時無法發布小紅書筆記。");
     } finally {
       setBusy("idle");
     }
@@ -2124,7 +2124,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
               </button>
             ))
           ) : (
-            <span className="xhs-comment-panel-empty">暫無已關注角色</span>
+            <span className="xhs-comment-panel-empty">還沒有已關注角色</span>
           )}
         </div>
       ) : null}
@@ -2428,7 +2428,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
     if (columns[0].length + columns[1].length === 0) {
       return (
         <div className="cp-xhs-status cp-empty-copy">
-          <p>暫無小紅書內容</p>
+          <p>還沒有小紅書內容</p>
           <span>生成首頁、附近、影片和角色互動</span>
           {options.showGenerateButton ? (
             <button
@@ -2509,7 +2509,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
               </>
             ) : (
               <div className="cp-xhs-header-title is-active">
-                {selectedTab === "video" ? "附近" : selectedTab === "messages" ? "訊息" : "釋出"}
+                {selectedTab === "video" ? "附近" : selectedTab === "messages" ? "訊息" : "發布"}
               </div>
             )}
           </div>
@@ -2539,7 +2539,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
       {busy !== "idle" ? (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
           <span className="cp-refresh-indicator-text">
-            {busy === "npc-feed" ? "正在生成帖子內容" : busy === "character-activity" ? "正在生成角色互動內容" : busy === "publish" ? "正在釋出筆記" : busy === "comment-reply" || busy === "mention-reply" ? "正在生成回覆內容" : busy === "dm-reply" ? "正在生成私信回覆" : "正在生成互動內容"}
+            {busy === "npc-feed" ? "正在生成帖子內容" : busy === "character-activity" ? "正在生成角色互動內容" : busy === "publish" ? "正在發布筆記" : busy === "comment-reply" || busy === "mention-reply" ? "正在生成回覆內容" : busy === "dm-reply" ? "正在生成私信回覆" : "正在生成互動內容"}
           </span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
@@ -2682,7 +2682,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
               <button type="button" className="cp-xhs-video-input xhs-video-input-button" onClick={() => setVideoCommentsOpen(true)}>
                 說點什麼...
               </button>
-              <button type="button" className={`cp-xhs-video-action ${selectedNote.liked ? "is-active" : ""}`} onClick={() => handleToggleLike(selectedNote)} aria-label="點贊">
+              <button type="button" className={`cp-xhs-video-action ${selectedNote.liked ? "is-active" : ""}`} onClick={() => handleToggleLike(selectedNote)} aria-label="按讚">
                 <Heart size={24} strokeWidth={2.1} fill={selectedNote.liked ? "currentColor" : "none"} />
                 <span>{formatCount(selectedNote.likeCount)}</span>
               </button>
@@ -2867,7 +2867,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                 </button>
               ) : null}
               {!commentComposerExpanded ? <div className="cp-xhs-action-icons">
-                <button type="button" className={`cp-xhs-action-btn ${selectedNote.liked ? "is-liked" : ""}`} onClick={() => handleToggleLike(selectedNote)} aria-label="點贊">
+                <button type="button" className={`cp-xhs-action-btn ${selectedNote.liked ? "is-liked" : ""}`} onClick={() => handleToggleLike(selectedNote)} aria-label="按讚">
                   <Heart size={24} strokeWidth={1.72} fill={selectedNote.liked ? "currentColor" : "none"} />
                   <span>{formatCount(selectedNote.likeCount)}</span>
                 </button>
@@ -2897,7 +2897,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
             <section className="cp-xhs-panel cp-xhs-message-page xhs-message-detail-page">
               <div className="xhs-message-detail-list">
                 {selectedMessageNotifications.length === 0 ? (
-                  <div className="cp-xhs-mini-empty">暫無{selectedMessagePanelLabel}通知</div>
+                  <div className="cp-xhs-mini-empty">還沒有{selectedMessagePanelLabel}通知</div>
                 ) : selectedMessageNotifications.map((notice, index) => (
                   <button
                     key={notice.id}
@@ -2938,7 +2938,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
             <section className="cp-xhs-panel cp-xhs-message-page xhs-message-page">
               <div className="cp-xhs-message-overview">
                 {([
-                  { id: "engagement", label: "點贊和收藏", count: engagementUnreadCount, icon: "heart", tone: "heart" },
+                  { id: "engagement", label: "按讚和收藏", count: engagementUnreadCount, icon: "heart", tone: "heart" },
                   { id: "follow", label: "新增關注", count: followUnreadCount, icon: "user", tone: "follow" },
                   { id: "comment", label: "評論", count: commentUnreadCount, icon: "chat", tone: "chat" },
                 ] as const).map(panel => (
@@ -2963,7 +2963,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                 {dmThreads.length > 0 ? <span>{dmThreads.length} 個對話</span> : null}
               </div>
               <div className="cp-xhs-thread-list">
-                {dmThreads.length === 0 ? <div className="cp-xhs-mini-empty">暫無私信</div> : null}
+                {dmThreads.length === 0 ? <div className="cp-xhs-mini-empty">還沒有私信</div> : null}
                 {dmThreads.map((thread, index) => (
                   <button key={thread.id} type="button" className="cp-xhs-thread-card" onClick={() => handleOpenDmThread(thread)}>
                     <XhsAvatar
@@ -3072,7 +3072,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
         {TABS.map((tab) => {
           if (tab.id === "publish") {
             return (
-              <button key={tab.id} type="button" className="cp-xhs-tab-publish" onClick={() => setComposeOpen(true)} aria-label="釋出">
+              <button key={tab.id} type="button" className="cp-xhs-tab-publish" onClick={() => setComposeOpen(true)} aria-label="發布">
                 <div className="cp-xhs-tab-publish-inner"><Plus size={20} strokeWidth={3} /></div>
               </button>
             );
@@ -3100,7 +3100,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
         <div className="xhs-modal-backdrop" onClick={() => setComposeOpen(false)}>
           <section className="xhs-publish-sheet" onClick={event => event.stopPropagation()}>
             <header>
-              <strong>釋出新筆記</strong>
+              <strong>發布新筆記</strong>
               <button type="button" className="xhs-sheet-close-btn" onClick={() => setComposeOpen(false)} aria-label="關閉">×</button>
             </header>
             <div className="xhs-publish-content">
@@ -3206,7 +3206,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                 <div className="xhs-publish-actions">
                   <button type="button" className="xhs-publish-submit-btn" onClick={handlePublish} disabled={busy !== "idle" || (!draft.title.trim() && !draft.body.trim())}>
                     {busy === "publish" ? <Loader2 className="cp-spin" size={18} /> : <Send size={18} />}
-                    釋出筆記
+                    發布筆記
                   </button>
                 </div>
               </div>
@@ -3270,7 +3270,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                 <span className="xhs-profile-edit-section-title">PARTICIPANTS <em>參與角色</em></span>
                 <div className="xhs-settings-edit-participants">
                   {characters.length === 0 ? (
-                    <span className="xhs-settings-edit-participants-empty">暫無角色</span>
+                    <span className="xhs-settings-edit-participants-empty">還沒有角色</span>
                   ) : (
                     characters.map((character) => {
                       const selected = settingsDraft.participantCharacterIds.includes(character.id);

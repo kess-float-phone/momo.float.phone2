@@ -672,19 +672,19 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
           {!isEmbeddedAppOpen && (
             <div className="cp-floating-controls">
               <div className="cp-floating-settings" ref={settingsPanelRef}>
-                <button className="cp-float-back" onClick={handleBack} aria-label="Back to Archive">
+                <button className="cp-float-back" onClick={handleBack} aria-label="返回">
                   <ChevronLeft size={22} strokeWidth={2.5} />
                 </button>
                 <button
                   className={`cp-float-settings ${settingsOpen ? "is-active" : ""}`}
                   onClick={() => setSettingsOpen((open) => !open)}
-                  aria-label="CheckPhone settings"
+                  aria-label="查手機設定"
                   aria-expanded={settingsOpen}
                 >
                   <Languages size={18} strokeWidth={2.25} />
                 </button>
                 {settingsOpen && (
-                  <div className="cp-desktop-settings-popover" role="dialog" aria-label="CheckPhone settings">
+                  <div className="cp-desktop-settings-popover" role="dialog" aria-label="查手機設定">
                     <div className="cp-desktop-settings-head">
                       <span>Settings</span>
                       <b>CHECKPHONE</b>
@@ -742,13 +742,13 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                     <LayoutGrid size={18} strokeWidth={2.25} />
                   </button>
                 )}
-                <button className="cp-float-refresh" onClick={handleGenerate} aria-label="Refresh Signal" disabled={!!activeState?.loading}>
+                <button className="cp-float-refresh" onClick={handleGenerate} aria-label="重新整理" disabled={!!activeState?.loading}>
                   <RefreshCw size={18} strokeWidth={2.5} className={activeState?.loading ? "cp-spin" : undefined} />
                 </button>
                 <button
                   className="cp-float-clear"
                   onClick={() => setConfirmClearOpen(true)}
-                  aria-label="Clear current desktop"
+                  aria-label="清除目前桌面"
                   disabled={!!activeState?.loading || !manifest}
                 >
                   <Trash2 size={17} strokeWidth={2.25} />

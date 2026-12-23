@@ -50,7 +50,7 @@ export function GroupCreateModal({ onClose, onCreate }: GroupCreateModalProps) {
                     <>
                         <span className="modal-header-title">選擇群成員</span>
                         {enriched.length === 0 ? (
-                            <span className="menu-desc">暫無聯絡人，請先新增好友</span>
+                            <span className="menu-desc">還沒有聯絡人，請先新增好友</span>
                         ) : (
                             <div className="chat-contact-list">
                                 {enriched.map(c => {

@@ -1043,7 +1043,7 @@ export function CheckPhoneChatPage({
               <button
                 type="button"
                 onClick={() => setConfirmClearOpen(true)}
-                aria-label="Clear chat snapshot"
+                aria-label="清除這頁內容"
                   style={{
                     width: "40px",
                     height: "40px",
@@ -1085,7 +1085,7 @@ export function CheckPhoneChatPage({
 
         {loaded && !payload && !loading && (
           <div className="cp-chat-status cp-empty-copy">
-            <p>暫無聊天內容</p>
+            <p>還沒有聊天內容</p>
             <span className="cp-chat-hint">點重新整理同步會話群聊朋友圈與聯絡人</span>
           </div>
         )}

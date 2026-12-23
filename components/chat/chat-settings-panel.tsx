@@ -1202,12 +1202,14 @@ export function ChatSettingsPanel({
                         {memberEntries.map(entry => {
                             const badge = roleLabel(entry.key);
                             const actionable = memberActionsFor(entry.key).length > 0;
+                            // 沒有可做的管理動作（例如自己、或權限不夠）就是純顯示的列，不做成按了沒反應的按鈕
+                            const Row = actionable ? "button" : "div";
                             return (
-                                <button
+                                <Row
                                     key={entry.key}
                                     className="menu-item"
                                     style={{ paddingLeft: 72, ...(actionable ? {} : { cursor: "default" }) }}
-                                    onClick={() => { if (actionable) setMemberActionKey(entry.key); }}
+                                    {...(actionable ? { type: "button" as const, onClick: () => setMemberActionKey(entry.key) } : {})}
                                 >
                                     <div className="w-[24px] h-[24px] rounded-full overflow-hidden bg-[var(--c-input)] shrink-0 flex items-center justify-center">
                                         {entry.avatar ? <img src={entry.avatar} className="w-full h-full object-cover" alt="" /> : <ChatFallbackAvatar />}
@@ -1222,7 +1224,7 @@ export function ChatSettingsPanel({
                                         {badge && <span className="menu-desc mr-1">{badge}</span>}
                                         {actionable && <ChevronRight size={14} />}
                                     </div>
-                                </button>
+                                </Row>
                             );
                         })}
                         {canInvite && (
@@ -1352,7 +1354,7 @@ export function ChatSettingsPanel({
                         <div className="menu-right gap-2">
                             <button
                                 type="button"
-                                className="ui-btn ui-btn-ghost h-8 w-8 p-0"
+                                className="ui-btn ui-btn-ghost h-11 w-11 p-0"
                                 onClick={() => updateVisionImagePromptLimit(visionImagePromptLimit - 1)}
                                 disabled={visionImagePromptLimit <= 0}
                             >
@@ -1368,7 +1370,7 @@ export function ChatSettingsPanel({
                             />
                             <button
                                 type="button"
-                                className="ui-btn ui-btn-ghost h-8 w-8 p-0"
+                                className="ui-btn ui-btn-ghost h-11 w-11 p-0"
                                 onClick={() => updateVisionImagePromptLimit(visionImagePromptLimit + 1)}
                                 disabled={visionImagePromptLimit >= MAX_VISION_IMAGE_PROMPT_LIMIT}
                             >

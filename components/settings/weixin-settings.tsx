@@ -320,7 +320,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                 <p className="settings-menu-section-title">微信 Bot</p>
                 {!addStep && (
                     <button
-                        className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[18px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                        className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
                         onClick={() => { setAddStep("select-character"); setAddError(""); }}
                     >
                         <Plus size={14} strokeWidth={1.8} />
@@ -489,7 +489,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
             {bots.length === 0 && !addStep && (
                 <div className="ui-empty mt-2">
                     <div className="ui-icon-circle"><MessageSquare size={24} /></div>
-                    <span className="menu-label font-semibold">暫無微信 Bot</span>
+                    <span className="menu-label font-semibold">還沒有微信 Bot</span>
                     <span className="menu-desc max-w-[240px]">通過 iLink 協議讓 AI 角色以真實微訊號回覆訊息。</span>
                     <button className="ui-btn ui-btn-primary" onClick={() => { setAddStep("select-character"); setAddError(""); }}>
                         <Plus size={16} /> 新增 Bot

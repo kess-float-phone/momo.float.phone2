@@ -414,9 +414,9 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                 <button
                     onClick={handleRefresh}
                     className="page-back-btn"
-                    title="刷新"
+                    title="重新整理"
                     type="button"
-                    aria-label="刷新"
+                    aria-label="重新整理"
                     aria-busy={refreshing}
                     style={{ width: 44, height: 44 }}
                 >
@@ -425,9 +425,9 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                 <button
                     onClick={() => setShowCompose(true)}
                     className="page-back-btn"
-                    title="釋出朋友圈"
+                    title="發布動態"
                     type="button"
-                    aria-label="釋出朋友圈"
+                    aria-label="發布動態"
                 >
                     <svg width={22} height={22} viewBox="0 0 24 24" fill="none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" stroke="currentColor">
                         <rect x="2" y="6" width="20" height="14" rx="2" />
@@ -632,7 +632,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                     <div className="modal-dialog" onClick={e => e.stopPropagation()} style={{ maxHeight: "60vh", overflow: "auto" }}>
                         <div className="ts-16 font-semibold text-center text-[var(--c-text)] mb-3">新訊息</div>
                         {unreadNotifs.length === 0 ? (
-                            <div className="ts-14 text-[var(--c-icon)] text-center py-4">暫無新訊息</div>
+                            <div className="ts-14 text-[var(--c-icon)] text-center py-4">還沒有新訊息</div>
                         ) : (
                             <div className="flex flex-col gap-3">
                                 {unreadNotifs.map((n, i) => (

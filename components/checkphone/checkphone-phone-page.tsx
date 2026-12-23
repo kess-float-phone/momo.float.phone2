@@ -256,7 +256,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
                 className="cp-cyber-btn cp-cyber-btn--danger"
                 onClick={() => setConfirmClearOpen(true)}
                 disabled={loading || !snapshot}
-                aria-label="Clear phone snapshot"
+                aria-label="清除這頁內容"
               >
                 <Trash2 size={16} strokeWidth={2.5} />
               </button>
@@ -284,7 +284,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
 
         {loaded && !payload && !loading && (
           <div className="cp-phone-status cp-empty-copy">
-            <p>暫無電話內容</p>
+            <p>還沒有電話內容</p>
             <span className="cp-phone-hint">點重新整理同步最近通話聯絡人和語音留言</span>
           </div>
         )}

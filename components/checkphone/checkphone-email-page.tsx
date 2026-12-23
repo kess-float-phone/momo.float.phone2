@@ -214,7 +214,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
             
             {loaded && !payload && !loading && (
               <div className="cp-email-status cp-empty-copy">
-                <p>暫無郵件內容</p>
+                <p>還沒有郵件內容</p>
                 <span>點重新整理同步收件箱和郵件記錄</span>
               </div>
             )}

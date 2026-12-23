@@ -289,7 +289,7 @@ export function VoiceSettings() {
         setSubpageRightAction("voice",
             <button
                 onClick={addConfig}
-                className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
             >
                 <Plus size={15} strokeWidth={1.8} />
                 <span>新增語音方案</span>

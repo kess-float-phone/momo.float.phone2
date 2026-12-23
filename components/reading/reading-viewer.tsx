@@ -2225,7 +2225,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                 >
                     <div className="chat-contact-list" style={{ padding: "4px 6px" }}>
                         {enrichedContacts.length === 0 && (
-                            <div className="ts-13" style={{ padding: "8px 4px", color: "var(--c-icon)" }}>暫無角色，請先在角色頁新增</div>
+                            <div className="ts-13" style={{ padding: "8px 4px", color: "var(--c-icon)" }}>還沒有角色，請先在角色頁新增</div>
                         )}
                         {enrichedContacts.map(c => (
                             <div

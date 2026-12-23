@@ -255,7 +255,7 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
             className="cp-douban-nav-btn"
             onClick={() => setConfirmClearOpen(true)}
             disabled={loading || !snapshot}
-            aria-label="Clear Douban snapshot"
+            aria-label="清除這頁內容"
           >
             <Trash2 size={16} strokeWidth={2} />
           </button>
@@ -276,7 +276,7 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
 
         {loaded && !payload && !loading && (
           <div className="cp-douban-status cp-empty-copy">
-            <p>暫無豆瓣內容</p>
+            <p>還沒有豆瓣內容</p>
             <span className="cp-douban-hint">點重新整理同步個人主頁和動態</span>
           </div>
         )}

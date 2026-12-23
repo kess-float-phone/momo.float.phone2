@@ -1118,7 +1118,7 @@ const CUSTOM_APP_CREATOR_GUIDE_LINES = [
   "|`badge` / `notifications.badge`|`count` 或 `delta`|",
   "|`chat.card`|`characterId`、`role`、`historyRole`、`title`、`body`、`summary`、`historyText`、`card`|",
   "|`chat.history` / `chat.message`|`characterId`、`role`、`content`|",
-  "|`chat.reply`|`characterId`、`context`。`context` 會先寫成一條 `user` 歷史訊息；如果前一步已經用 `chat.card` 或 `chat.history` 寫過事件，就不要再傳 `context`|",
+  "|`chat.reply`|`characterId`、`context`。`context` 會先寫成一條系統指令（聊天裡顯示成灰色小字，角色不會當成使用者說的話）；如果前一步已經用 `chat.card` 或 `chat.history` 寫過事件，就不要再傳 `context`|",
   "|`memory.add`|`characterId`、`content`、`type`、`importance`、`reason`|",
   "|`memory.timeline` / `memory.addTimeline`|`characterId`、`summary`、`detail`、`appLabel`、`appEventId`、`data`、`createdAt`|",
   "|`memory.deleteTimeline` / `memory.removeTimeline`|`entryId`，或 `characterId` + `appEventId`|",

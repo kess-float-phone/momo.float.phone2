@@ -11,7 +11,7 @@ export function RegexList({ data }: RegexListProps) {
     const [expandedId, setExpandedId] = useState<string | null>(null);
 
     if (!data || !data.rules || data.rules.length === 0) {
-        return <div className="p-4 text-center" style={{ color: "var(--c-text)" }}>暫無正則指令碼</div>;
+        return <div className="p-4 text-center" style={{ color: "var(--c-text)" }}>還沒有正則腳本</div>;
     }
 
     return (
@@ -27,7 +27,7 @@ export function RegexList({ data }: RegexListProps) {
                     >
                         <div className="flex justify-between items-start gap-2">
                             <div className="font-medium line-clamp-1 break-all" style={{ color: "var(--c-text)" }}>
-                                {script.scriptName || "未命名指令碼"}
+                                {script.scriptName || "未命名腳本"}
                             </div>
                             <span className="ui-badge shrink-0" data-variant={script.disabled ? "muted" : "success"}>
                                 {script.disabled ? "已停用" : "啟用"}

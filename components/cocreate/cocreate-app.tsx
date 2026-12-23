@@ -1698,7 +1698,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
 
   function exportManuscriptTxt(): void {
     if (!hasExportableContent(session)) {
-      setStatus("暫無正文可匯出。");
+      setStatus("還沒有正文可匯出。");
       return;
     }
     try {
@@ -2741,7 +2741,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             </button>
             <div className="cocreate-backend-list">
               {(!session.backendLogs || session.backendLogs.length === 0) && (
-                <div className="cocreate-backend-empty">暫無後台記錄。觸發生成、歸檔或報錯後會顯示在這裡。</div>
+                <div className="cocreate-backend-empty">還沒有後台記錄。觸發生成、歸檔或報錯後會顯示在這裡。</div>
               )}
               {[...(session.backendLogs || [])].reverse().map((log) => (
                 <article key={log.id} className="cocreate-backend-item" data-status={log.status}>

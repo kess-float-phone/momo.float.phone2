@@ -837,7 +837,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       const latest = await fetchNoteWall().catch(() => ({ board, notes }));
       const candidateNotes = selectReplyCandidateNotes(latest.notes);
       if (candidateNotes.length === 0) {
-        notify("暫無可回覆的便籤。");
+        notify("還沒有可回覆的便籤。");
         return;
       }
       const candidates = await Promise.all(candidateNotes.map(async note => ({
@@ -901,7 +901,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       } else if (failedNames.length > 0) {
         notify(`角色回覆生成失敗：${failedNames.join("、")}`);
       } else {
-        notify("這次沒有生成可釋出的評論。");
+        notify("這次沒有生成可發布的評論。");
       }
     } finally {
       setReplyingCharacterIds(prev => prev.filter(id => !targetIds.includes(id)));
@@ -1013,7 +1013,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
                 <span>評論載入中</span>
               </div>
             ) : null}
-            {!myCommentsLoading && myCommentGroups.length === 0 ? <div className="note-card-empty">暫無我的評論</div> : null}
+            {!myCommentsLoading && myCommentGroups.length === 0 ? <div className="note-card-empty">還沒有我的評論</div> : null}
             <div className="nw-my-comments" aria-live="polite">
               {myCommentGroups.map(group => (
                 <section className="nw-my-comment-group" key={group.key}>
@@ -1068,7 +1068,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
                 </span>
               </div>
             ) : null}
-            {!loading && visibleNotes.length === 0 ? <div className="note-card-empty">{noteFilter === "my" ? "暫無我的便籤" : "暫無便籤"}</div> : null}
+            {!loading && visibleNotes.length === 0 ? <div className="note-card-empty">{noteFilter === "my" ? "還沒有我的便籤" : "還沒有便籤"}</div> : null}
             <div className="note-card-grid" aria-live="polite">
               {noteColumns.map((column, columnIndex) => (
                 <div className="note-card-column" key={columnIndex}>
@@ -1403,7 +1403,7 @@ function NoteComposer({ draft, userName, submitting, onChange, onClose, onSubmit
                   />
                 </label>
                 <label className="nw-switch-row nw-signature-switch">
-                  <span>匿名釋出</span>
+                  <span>匿名發布</span>
                   <input
                     type="checkbox"
                     checked={draft.isAnonymous}
@@ -1718,7 +1718,7 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
           </div>
           {openAction ? (
             <div className="nw-character-picker">
-              {characters.length === 0 ? <p className="nw-empty">暫無角色。</p> : null}
+              {characters.length === 0 ? <p className="nw-empty">還沒有角色。</p> : null}
               {characters.map(character => {
                 const isGenerating = generatingCharacterIds.includes(character.id);
                 const isReplying = replyingCharacterIds.includes(character.id);

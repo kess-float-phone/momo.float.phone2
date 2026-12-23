@@ -808,7 +808,7 @@ export function CheckPhoneDouyinPage({
               <button type="button" className="cp-float-refresh" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
                 <RefreshCw size={18} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
               </button>
-              <button type="button" className="cp-float-clear" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear douyin snapshot">
+              <button type="button" className="cp-float-clear" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除這頁內容">
                 <Trash2 size={17} strokeWidth={2.25} />
               </button>
             </div>
@@ -827,7 +827,7 @@ export function CheckPhoneDouyinPage({
             {!loaded && <div className="cp-douyin-status">正在同步主頁...</div>}
             {loaded && !loading && (
               <div className="cp-douyin-status cp-empty-copy">
-                <p>暫無抖音內容</p>
+                <p>還沒有抖音內容</p>
                 <span className="cp-douyin-hint">點重新整理同步主頁作品收藏和喜歡</span>
               </div>
             )}
@@ -902,7 +902,7 @@ export function CheckPhoneDouyinPage({
                 type="button"
                 onClick={() => setConfirmClearOpen(true)}
                 disabled={loading || !snapshot}
-                aria-label="Clear douyin snapshot"
+                aria-label="清除這頁內容"
                 style={{
                   width: "38px",
                   height: "38px",
@@ -1258,7 +1258,7 @@ export function CheckPhoneDouyinPage({
                   fontSize: "calc(14px*var(--app-text-scale,1))",
                 }}
               >
-                暫無內容
+                還沒有內容
               </div>
             )}
           </div>

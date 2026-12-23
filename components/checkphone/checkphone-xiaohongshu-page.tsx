@@ -671,7 +671,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
           className="cp-float-clear"
           onClick={() => setConfirmClearOpen(true)}
           disabled={loading || !snapshot}
-          aria-label="Clear Xiaohongshu snapshot"
+          aria-label="清除這頁內容"
           style={{ color, width: "20px", height: "20px", opacity: loading || !snapshot ? 0.45 : 1 }}
         >
           <Eraser size={20} strokeWidth={2} />
@@ -889,7 +889,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
 
         {loaded && !payload && !loading && (
           <div className="cp-xhs-status cp-empty-copy">
-            <p>暫無小紅書內容</p>
+            <p>還沒有小紅書內容</p>
             <span className="cp-xhs-hint">點重新整理同步推薦影片訊息和個人主頁</span>
           </div>
         )}
@@ -1041,7 +1041,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                         <div><strong>{formatCount(payload.profile.likedAndSavedCount)}</strong><span>獲贊與收藏</span></div>
                       </div>
                       <button type="button" className="cp-xhs-profile-edit">編輯資料</button>
-                      <button type="button" className="cp-xhs-profile-settings" aria-label="Profile settings"><Settings size={20} strokeWidth={2.2} /></button>
+                      <button type="button" className="cp-xhs-profile-settings" aria-label="個人頁設定"><Settings size={20} strokeWidth={2.2} /></button>
                     </div>
                     <div className="cp-xhs-profile-tools">
                       <div><strong>創作靈感</strong><span>學創作找靈感</span></div>
@@ -1129,7 +1129,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
               <button type="button" onClick={backAction} aria-label="返回">
                 <ChevronLeft size={26} strokeWidth={2.4} />
               </button>
-              <button type="button" aria-label="More videos">
+              <button type="button" aria-label="更多影片">
                 <span className="cp-xhs-video-stack-icon" aria-hidden="true" />
               </button>
               <div className="cp-xhs-video-topbar-spacer" />
@@ -1146,7 +1146,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
 
             <footer className="cp-xhs-video-actions">
               <div className="cp-xhs-video-input">說點什麼...</div>
-              <button type="button" className={`cp-xhs-video-action ${activeNote.liked ? "is-active" : ""}`} aria-label="Like">
+              <button type="button" className={`cp-xhs-video-action ${activeNote.liked ? "is-active" : ""}`} aria-label="按讚">
                 <Heart size={24} strokeWidth={2.1} fill={activeNote.liked ? "currentColor" : "none"} />
                 <span>{formatCount(activeNoteEngagementCounts?.likeCount ?? activeNote.likeCount)}</span>
               </button>
@@ -1154,7 +1154,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                 <svg width="24" height="24" viewBox="0 0 24 24" fill={activeNote.saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>
                 <span>{formatCount(activeNoteEngagementCounts?.saveCount ?? activeNote.saveCount)}</span>
               </button>
-              <button type="button" className="cp-xhs-video-action" onClick={() => setVideoCommentsOpen(true)} aria-label="Open comments">
+              <button type="button" className="cp-xhs-video-action" onClick={() => setVideoCommentsOpen(true)} aria-label="打開留言">
                 <MessageCircleMore size={24} strokeWidth={2.1} />
                 <span>{formatCount(activeNoteEngagementCounts?.commentCount ?? activeNote.commentCount)}</span>
               </button>
@@ -1166,7 +1166,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                   <div className="cp-xhs-video-comments-handle" aria-hidden="true" />
                   <header>
                     <strong>評論 {formatCount(activeNoteEngagementCounts?.commentCount ?? activeNote.commentCount)}</strong>
-                    <button type="button" onClick={() => setVideoCommentsOpen(false)} aria-label="Close comments">×</button>
+                    <button type="button" onClick={() => setVideoCommentsOpen(false)} aria-label="關閉留言">×</button>
                   </header>
                   <div className="cp-xhs-comment-list">
                     <XiaohongshuCommentList comments={activeNote.comments} />
@@ -1246,7 +1246,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                 <div className="cp-xhs-thread-avatar cp-xhs-thread-avatar--header">{activeThread.type === "group" ? "群" : activeThread.name.slice(0, 1)}</div>
                 <strong>{activeThread.name}</strong>
               </div>
-              <button type="button" className="cp-xhs-thread-nav-button" aria-label="More">
+              <button type="button" className="cp-xhs-thread-nav-button" aria-label="更多">
                 <MoreHorizontal size={27} strokeWidth={2.4} />
               </button>
             </header>
@@ -1291,7 +1291,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                 <button type="button" aria-label="Voice"><Mic size={24} strokeWidth={2.4} /></button>
                 <div className="cp-xhs-thread-input-placeholder">發訊息...</div>
                 <button type="button" aria-label="Emoji"><Smile size={24} strokeWidth={2.4} /></button>
-                <button type="button" aria-label="More"><CirclePlus size={25} strokeWidth={2.4} /></button>
+                <button type="button" aria-label="更多"><CirclePlus size={25} strokeWidth={2.4} /></button>
               </div>
             </div>
           </div>

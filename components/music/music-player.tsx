@@ -315,7 +315,7 @@ export default function MusicPlayer() {
     const openArtistPage = useCallback(async () => {
         if (!player.currentTrack) return;
         if (!isNeteaseTrack || !isNeteaseConfigured()) {
-            showMusicToast("本地歌曲暫無歌手主頁");
+            showMusicToast("本地歌曲沒有歌手主頁");
             return;
         }
         const detail = await getNeteaseSongDetail(neteaseId);
@@ -609,7 +609,7 @@ export default function MusicPlayer() {
                 <button
                     className="mp-social-btn"
                     onClick={() => {
-                        if (!isNeteaseTrack) { showMusicToast("本地歌曲暫無評論區"); return; }
+                        if (!isNeteaseTrack) { showMusicToast("本地歌曲沒有評論區"); return; }
                         setShowComments(true);
                     }}
                 >

@@ -1029,7 +1029,7 @@ export function ImageGenerationSettings() {
                         {characters.length === 0 ? (
                             <div className="ui-empty py-8">
                                 <Camera size={22} />
-                                <span className="menu-desc">暫無角色。</span>
+                                <span className="menu-desc">還沒有角色。</span>
                             </div>
                         ) : characters.map(character => {
                             const preview = referencePreviews[character.id];

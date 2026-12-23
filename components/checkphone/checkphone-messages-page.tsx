@@ -196,7 +196,7 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
                 className="cp-cyber-btn cp-cyber-btn--danger"
                 onClick={() => setConfirmClearOpen(true)}
                 disabled={loading || !snapshot}
-                aria-label="Clear messages snapshot"
+                aria-label="清除這頁內容"
               >
                 <Trash2 size={16} strokeWidth={2.5} />
               </button>
@@ -236,7 +236,7 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
 
         {loaded && !payload && !loading && (
           <div className="cp-messages-status cp-empty-copy">
-            <p>暫無資訊內容</p>
+            <p>還沒有簡訊內容</p>
             <span className="cp-messages-hint">點重新整理同步簡訊與通知</span>
           </div>
         )}

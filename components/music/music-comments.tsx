@@ -243,7 +243,7 @@ function CommentItem({ comment, songId, resType = 0 }: { comment: NeteaseComment
                         {loadingReplies ? (
                             <div className="mcmt-hint mcmt-hint-small">載入回覆...</div>
                         ) : (replies || []).length === 0 ? (
-                            <div className="mcmt-hint mcmt-hint-small">暫無回覆</div>
+                            <div className="mcmt-hint mcmt-hint-small">還沒有回覆</div>
                         ) : (replies || []).map(r => (
                             <div key={r.id} className="mcmt-reply">
                                 <b>{r.userName}：</b>{r.content}

@@ -215,7 +215,7 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
               <button type="button" className="cp-instagram-nav-btn" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
                 <RefreshCw size={16} strokeWidth={2.25} className={loading ? "cp-spin" : ""} />
               </button>
-              <button type="button" className="cp-instagram-nav-btn" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear Instagram snapshot">
+              <button type="button" className="cp-instagram-nav-btn" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除這頁內容">
                 <Trash2 size={16} strokeWidth={2.15} />
               </button>
             </>
@@ -237,7 +237,7 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
 
         {loaded && !payload && !loading && (
           <div className="cp-instagram-status cp-empty-copy">
-            <p>暫無Instagram內容</p>
+            <p>還沒有Instagram內容</p>
             <span className="cp-instagram-hint">點重新整理同步主頁和帖子</span>
           </div>
         )}
@@ -319,8 +319,8 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
                   {post.imageDescription ? <span className="cp-instagram-post-description">{post.imageDescription}</span> : null}
                 </div>
                 <div className="cp-instagram-post-actions">
-                  <button type="button" aria-label="Like"><Heart size={23} strokeWidth={2.25} /><span>{formatCount(post.likeCount)}</span></button>
-                  <button type="button" onClick={() => setCommentSheetPostId(post.id)} aria-label="Comments"><MessageCircle size={23} strokeWidth={2.25} /><span>{formatCount(post.commentCount)}</span></button>
+                  <button type="button" aria-label="按讚"><Heart size={23} strokeWidth={2.25} /><span>{formatCount(post.likeCount)}</span></button>
+                  <button type="button" onClick={() => setCommentSheetPostId(post.id)} aria-label="留言"><MessageCircle size={23} strokeWidth={2.25} /><span>{formatCount(post.commentCount)}</span></button>
                   <button type="button" aria-label="分享"><Send size={22} strokeWidth={2.2} /><span>{formatCount(post.shareCount)}</span></button>
                   <button type="button" aria-label="儲存"><Bookmark size={23} strokeWidth={2.25} /></button>
                 </div>
@@ -343,7 +343,7 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
 
       {commentSheetPost && (
         <div className="cp-instagram-sheet-backdrop" onClick={() => setCommentSheetPostId(null)}>
-          <section className="cp-instagram-comments-sheet" onClick={(event) => event.stopPropagation()} aria-label="Comments">
+          <section className="cp-instagram-comments-sheet" onClick={(event) => event.stopPropagation()} aria-label="留言">
             <div className="cp-instagram-sheet-handle" />
             <div className="cp-instagram-sheet-head">
               <span />
@@ -394,7 +394,7 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
                 <strong>{selectedHighlight.title}</strong>
                 <span>{profileHandle}</span>
               </div>
-              <button type="button" onClick={() => setSelectedHighlightId(null)} aria-label="Close story highlight">
+              <button type="button" onClick={() => setSelectedHighlightId(null)} aria-label="關閉精選動態">
                 <X size={18} strokeWidth={2.2} />
               </button>
             </div>

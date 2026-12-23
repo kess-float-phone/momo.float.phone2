@@ -53,7 +53,7 @@ export function AuxApiPickerDialog({
                             <span className="binding-sheet-option-text">{emptyLabel}</span>
                         </button>
                         {options.length === 0 ? (
-                            <div className="binding-sheet-empty">暫無可選 API 配置，請先在 API 設定頁面建立。</div>
+                            <div className="binding-sheet-empty">還沒有可選 API 配置，請先在 API 設定頁面建立。</div>
                         ) : (
                             options.map(option => {
                                 const selected = selectedValue === option.id;

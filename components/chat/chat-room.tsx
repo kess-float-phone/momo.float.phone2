@@ -13,6 +13,7 @@ import { findMemoryUsageForMessage, type MemoryUsageRecord } from "@/lib/memory-
 import { MemoryUsageSheet } from "@/components/memory/memory-usage-sheet";
 import { MessageBubble, MediaDetailModal, prewarmStickerCache, BilingualTextBlock, isStandaloneHtmlPreviewContent, normalizeTextBubbleContent } from "./message-bubble";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
+import { resolveSessionCurrency } from "@/lib/currency";
 import { PhotoInputModal, TextPhotoModal, VoiceRecordModal, RedPacketModal, LocationInputModal, SystemInstructionModal } from "./rich-input-modals";
 import { EmojiPanel, StickerPanel } from "./emoji-panel";
 import { StickerSearchSuggest } from "./sticker-search-suggest";
@@ -7036,6 +7037,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                 <RedPacketModal
                     mode="red_packet"
                     isGroup={session.isGroup}
+                    currencySymbol={resolveSessionCurrency(session).symbol}
                     onSend={(amount, label, count) => {
                         const sent = sendRichMessage("red_packet", { amount, label, status: "pending", count: count || 1 });
                         if (sent) setRichModal(null);
@@ -7056,6 +7058,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             {richModal === "transfer" && (
                 <RedPacketModal
                     mode="transfer"
+                    currencySymbol={resolveSessionCurrency(session).symbol}
                     onSend={(amount, label) => {
                         if (session.isGroup && transferTarget) {
                             const sent = sendRichMessage("transfer", {

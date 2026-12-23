@@ -676,7 +676,7 @@ export function MemoryTimeline({ events, userName, activeTags = EMPTY_ACTIVE_TAG
                                 color: "var(--c-danger)", opacity: 0.6, position: "absolute", right: 12, top: 12
                             }}>REPORT</span>
                             <div className="flex justify-between items-center pb-2 mb-2" style={{ borderBottom: "1px dashed var(--c-panel-border)" }}>
-                                <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>[ {formatClusterDate(cluster)} ]</span>
+                                <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>[ DATE: {formatClusterDate(cluster)} ]</span>
                             </div>
                             <div className="mem-tl-card-head">
                                 <div className="mem-tl-tags">

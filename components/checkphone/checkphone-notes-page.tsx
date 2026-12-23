@@ -176,7 +176,7 @@ export function CheckPhoneNotesPage({
               type="button"
               onClick={() => setConfirmClearOpen(true)}
               disabled={loading || !snapshot}
-              aria-label="Clear notes snapshot"
+              aria-label="清除這頁內容"
               style={{
                 background: "#fff",
                 color: "#111",
@@ -255,7 +255,7 @@ export function CheckPhoneNotesPage({
 
         {loaded && !payload && !loading && (
           <div className="cp-empty-copy">
-            <p>暫無備忘錄內容</p>
+            <p>還沒有備忘錄內容</p>
             <span>點重新整理同步備忘錄片段</span>
           </div>
         )}

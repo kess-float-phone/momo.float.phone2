@@ -325,10 +325,10 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
           </button>
           <div className="cp-reddit-empty-title">Reddit</div>
           <div className="cp-reddit-empty-actions">
-            <button type="button" className="cp-reddit-empty-icon" onClick={handleRefresh} disabled={loading} aria-label="Refresh Reddit">
+            <button type="button" className="cp-reddit-empty-icon" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
               <RefreshCw size={18} strokeWidth={2.5} className={loading ? "cp-spin" : ""} />
             </button>
-            <button type="button" className="cp-reddit-empty-icon" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear Reddit snapshot">
+            <button type="button" className="cp-reddit-empty-icon" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除這頁內容">
               <Trash2 size={17} strokeWidth={2.25} />
             </button>
           </div>
@@ -374,10 +374,10 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
               </button>
 
               <div className="cp-reddit-top-actions">
-                <button type="button" onClick={handleRefresh} disabled={loading} aria-label="Refresh Reddit">
+                <button type="button" onClick={handleRefresh} disabled={loading} aria-label="重新整理">
                   <RefreshCw size={17} strokeWidth={2.35} className={loading ? "cp-spin" : ""} />
                 </button>
-                <button type="button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="Clear Reddit snapshot">
+                <button type="button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除這頁內容">
                   <Trash2 size={17} strokeWidth={2.25} />
                 </button>
               </div>
