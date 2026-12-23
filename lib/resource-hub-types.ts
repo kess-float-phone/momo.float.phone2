@@ -111,7 +111,7 @@ export const IMPORT_DESTINATIONS: Array<{ key: ImportDestination; label: string;
     { key: "character", label: "角色卡", hint: "角色卡 JSON 或 PNG" },
     { key: "chat_session_css", label: "聊天室CSS", hint: "需選擇應用到哪個角色" },
     { key: "chat_app_css", label: "聊天主頁CSS", hint: "應用到聊天主頁" },
-    { key: "global_css", label: "全域性CSS", hint: "應用到外觀頁全域性樣式" },
+    { key: "global_css", label: "全域CSS", hint: "應用到外觀頁全域樣式" },
     { key: "custom_app", label: "應用", hint: "應用市場 zip 安裝包或單 HTML" },
     { key: "game", label: "遊戲", hint: "遊戲草稿箱匯出的 JSON，匯入後進我的櫃子直接可玩" },
     { key: "theater", label: "黑市劇場", hint: "劇場草稿箱匯出的 JSON，匯入後進本地暗櫃直接開演" },

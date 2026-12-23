@@ -397,9 +397,9 @@ function syntaxArgLabels(syntax: string | undefined): string[] {
     return parts.slice(1).map((item, index) => (
         item
             .replace(/[<>{}\[\]【】]/g, "")
-            .replace(/^(引數|內容)$/, `引數${index + 1}`)
+            .replace(/^(引數|參數|內容)$/, `參數${index + 1}`)
             .slice(0, 24)
-            || `引數${index + 1}`
+            || `參數${index + 1}`
     ));
 }
 
@@ -422,7 +422,8 @@ function buildDirectiveCardTokenMap(ctx: DirectiveCardInterpolationContext): Map
     ctx.args.forEach((arg, index) => {
         const oneBased = String(index + 1);
         tokens.set(`arg${oneBased}`, arg);
-        tokens.set(`引數${oneBased}`, arg);
+        tokens.set(`參數${oneBased}`, arg);
+        tokens.set(`引數${oneBased}`, arg); // 舊名，已存的卡片模板可能還在用
         tokens.set(oneBased, arg);
         const label = ctx.argLabels[index];
         if (label) tokens.set(label, arg);
@@ -475,7 +476,7 @@ function buildCustomAppDirectivePart(
         accentColor: directive.accentColor || "",
         sections: args.length > 0 ? [{
             rows: args.map((arg, index) => ({
-                label: argLabels[index] || `引數${index + 1}`,
+                label: argLabels[index] || `參數${index + 1}`,
                 value: arg,
             })),
         }] : [],

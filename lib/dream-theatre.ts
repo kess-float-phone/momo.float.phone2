@@ -149,9 +149,9 @@ export async function generateDream(characterId: string): Promise<Dream> {
   if (!character) throw new Error("找不到這個角色。");
 
   const slot = resolveBinding(loadBindingConfig(), character.id, "chat");
-  if (!slot.apiConfigId) throw new Error("這個角色還沒繫結聊天 API，請先到繫結設定配置。");
+  if (!slot.apiConfigId) throw new Error("這個角色還沒綁定聊天 API，請先到綁定設定配置。");
   const apiConfig = loadApiConfigs().find(c => c.id === slot.apiConfigId);
-  if (!apiConfig) throw new Error("繫結的 API 配置不存在。");
+  if (!apiConfig) throw new Error("綁定的 API 配置不存在。");
 
   const identity = slot.userIdentityId ? loadUserIdentities().find(u => u.id === slot.userIdentityId) : undefined;
   const userName = identity?.name?.trim() || "使用者";

@@ -122,7 +122,7 @@ export async function setPersonalPushCloudScheduled(enabled: boolean): Promise<v
   });
   const data = await res.json().catch(() => null) as { ok?: boolean; error?: string } | null;
   if (!res.ok || !data?.ok) {
-    throw new Error(data?.error || `雲函式返回 HTTP ${res.status}（舊版函式不支援線上開關，請到雲服務部署裡重新部署離線推送）`);
+    throw new Error(data?.error || `雲端函式返回 HTTP ${res.status}（舊版函式不支援線上開關，請到雲服務部署裡重新部署離線推送）`);
   }
 }
 
@@ -151,7 +151,7 @@ async function waitForPersonalPushHealth(
   serviceKey: string,
 ): Promise<{ ready: boolean; error?: string }> {
   const delays = [0, 1_500, 3_000, 5_000, 8_000];
-  let lastError = "雲函式仍在等待 Supabase 邊緣節點生效。";
+  let lastError = "雲端函式仍在等待 Supabase 邊緣節點生效。";
   for (const delayMs of delays) {
     if (delayMs > 0) await wait(delayMs);
     const health = await fetch(`${url}/functions/v1/${PERSONAL_PUSH_GATEWAY_SLUG}?action=health`, {
@@ -177,7 +177,7 @@ async function waitForPersonalPushHealth(
       lastError = "個人雲版本較舊，請重新部署後再啟用螢幕速聊。";
       return { ready: false, error: lastError };
     }
-    lastError = data?.error || (health ? `健康檢查返回 HTTP ${health.status}` : "暫時無法連線個人雲函式");
+    lastError = data?.error || (health ? `健康檢查返回 HTTP ${health.status}` : "暫時無法連線個人雲端函式");
     // 無效金鑰、資料庫許可權等確定性錯誤無需等待 17 秒後重復報錯。
     if (!isTransientHealthFailure(health)) return { ready: false, error: lastError };
   }
@@ -211,7 +211,7 @@ export async function connectPersonalPushCloud(): Promise<PersonalPushConnectOut
     },
     cache: "no-store",
   }).catch(() => null);
-  if (!res) return { status: "absent", error: "無法連線 Supabase 雲函式" };
+  if (!res) return { status: "absent", error: "無法連線 Supabase 雲端函式" };
   if (res.status === 404) return { status: "absent" };
   const data = await res.json().catch(() => ({})) as {
     ok?: boolean;
@@ -240,7 +240,7 @@ export async function connectPersonalPushCloud(): Promise<PersonalPushConnectOut
   });
   return {
     status: "connected",
-    note: upToDate ? undefined : "雲函式版本較舊：基礎離線推送可用，螢幕速聊等新能力需重新部署升級（雲端資料不受影響）。",
+    note: upToDate ? undefined : "雲端函式版本較舊：基礎離線推送可用，螢幕速聊等新能力需重新部署升級（雲端資料不受影響）。",
   };
 }
 

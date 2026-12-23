@@ -61,7 +61,7 @@ export async function deliverShortcutCommand(
             delivered,
             deliveryMode: "push",
             push: { sent, total, error: pushError || undefined },
-            error: delivered ? undefined : pushError || "當前賬號沒有可用的 Web Push 訂閱。",
+            error: delivered ? undefined : pushError || "當前帳號沒有可用的 Web Push 訂閱。",
         };
     }
 

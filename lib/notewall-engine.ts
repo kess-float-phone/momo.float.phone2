@@ -109,7 +109,7 @@ async function resolveNoteWallGeneration(
   const bindings = loadBindingConfig();
   const slot = resolveBinding(bindings, character.id, "diary");
   if (!slot.apiConfigId) {
-    throw new ChatEngineError(`未給「日記」繫結 ${character.name} 的 API 配置。`);
+    throw new ChatEngineError(`未給「日記」綁定 ${character.name} 的 API 配置。`);
   }
 
   const apiConfig = loadApiConfigs().find(entry => entry.id === slot.apiConfigId);

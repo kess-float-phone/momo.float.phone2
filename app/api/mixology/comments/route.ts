@@ -231,7 +231,7 @@ export async function DELETE(request: Request) {
     if (!ownerResult.ok) return NextResponse.json({ ok: false, error: ownerResult.error }, { status: ownerResult.status });
     const ownerAuthorId = cleanText((ownerResult.data[0] as Record<string, unknown> | undefined)?.author_id, 160);
     if (commentAuthorId !== account.id && ownerAuthorId !== account.id) {
-      return NextResponse.json({ ok: false, error: "沒有許可權刪除這條評論。" }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "沒有權限刪除這條評論。" }, { status: 403 });
     }
 
     const allCommentsResult = await supabaseFetch<Array<{ id?: unknown; parent_id?: unknown }>>(

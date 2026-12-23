@@ -306,7 +306,7 @@ function parseBlocks(text: string): ParsedBlock[] {
       continue;
     }
     if (!current) {
-      current = { title: "全域性", number: 1, fields: {} };
+      current = { title: "全域", number: 1, fields: {} };
     }
     const fieldMatch = /^\[([^\]]+)]\s*(.*)$/.exec(line);
     if (fieldMatch) {
@@ -752,9 +752,9 @@ function formatFollowedAccountsForPrompt(accounts: XiaohongshuAccount[] = []): s
     .slice(0, 12);
   if (names.length === 0) return "";
   return [
-    "使用者當前關注的小紅書賬號：",
+    "使用者當前關注的小紅書帳號：",
     ...names.map(name => `- ${name}`),
-    "生成內容流時，可以適當提高這些賬號再次出現的機率，但不要強行全部出現。",
+    "生成內容流時，可以適當提高這些帳號再次出現的機率，但不要強行全部出現。",
   ].join("\n");
 }
 
@@ -807,13 +807,13 @@ function buildXiaohongshuUserIdentityHint(input: {
   const followed = hasCharacterFollowedUser(input.characterId);
   const body = followed
     ? [
-        "你已關注使用者的小紅書賬號，可以明確識別該賬號與使用者本人的關係。",
+        "你已關注使用者的小紅書帳號，可以明確識別該帳號與使用者本人的關係。",
         `使用者真實身份：${userName}`,
         `使用者小紅書暱稱/馬甲：${xiaohongshuNameText}`,
         "當作者或評論者顯示為上述暱稱時，按使用者本人處理；回覆時保持自然，不要生硬暴露系統說明。",
       ]
     : [
-        "你當前沒有關注該小紅書賬號。",
+        "你當前沒有關注該小紅書帳號。",
         "當前作者或評論者只對你顯示為公開小紅書暱稱；可以根據公開內容、語氣、暱稱、圖片和已有記憶自行判斷作者是否熟悉。",
         "不要直接斷定對方的現實身份；如果判斷不出熟悉關係，就按陌生小紅書使用者自然回應。",
       ];

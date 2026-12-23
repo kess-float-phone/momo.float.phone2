@@ -1142,13 +1142,13 @@ export function CustomAppRunner({
 
   const requirePermission = useCallback((permission: string) => {
     if (!hasPermission(app, permission)) {
-      throw new Error(`應用未宣告許可權：${permission}`);
+      throw new Error(`應用未宣告權限：${permission}`);
     }
   }, [app]);
 
   const requireAnyPermission = useCallback((permissions: string[]) => {
     if (permissions.some(permission => hasPermission(app, permission))) return;
-    throw new Error(`應用未宣告許可權：${permissions.join(" 或 ")}`);
+    throw new Error(`應用未宣告權限：${permissions.join(" 或 ")}`);
   }, [app]);
 
   const handleBridgeRequest = useCallback(async (action: string, payload: unknown): Promise<BridgeResult> => {
@@ -2172,7 +2172,7 @@ export function CustomAppRunner({
                   { file: "presets.json", label: "預設", Icon: Layers },
                   { file: "regex.json", label: "正則", Icon: Sparkles },
                   { file: "worldbooks.json", label: "世界書", Icon: FileJson },
-                  { file: "bindings.json", label: "預設繫結", Icon: CheckCircle2 },
+                  { file: "bindings.json", label: "預設綁定", Icon: CheckCircle2 },
                 ].map(item => {
                   const Icon = item.Icon;
                   const active = Object.values(app.assets).some(asset => asset.path.toLowerCase() === item.file);
@@ -2187,7 +2187,7 @@ export function CustomAppRunner({
               <div className="app-market-permissions">
                 <span>已授權能力</span>
                 {app.permissions.length === 0 ? (
-                  <p>未宣告特殊許可權。</p>
+                  <p>未宣告特殊權限。</p>
                 ) : (
                   <ul>
                     {app.permissions.map(permission => (
@@ -2223,7 +2223,7 @@ export function CustomAppRunner({
             </div>
             <div className="app-market-sheet-body">
               <p className="app-market-delete-copy">
-                將移除桌面圖示、許可權授權和執行檔案。聊天曆史裡的 APP 卡片會保留。
+                將移除桌面圖示、權限授權和執行檔案。聊天曆史裡的 APP 卡片會保留。
               </p>
               <div className="app-market-sheet-actions stacked">
                 <button type="button" className="app-market-secondary" onClick={() => void handleUninstall(false)}>

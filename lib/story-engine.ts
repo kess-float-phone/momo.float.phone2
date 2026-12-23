@@ -144,7 +144,7 @@ function resolveStoryConfigs(characterId: string): {
   const bindings = loadBindingConfig();
   const activeSlot = resolveBinding(bindings, characterId, "story");
   if (!activeSlot.apiConfigId) {
-    throw new ChatEngineError(`還沒幫 ${character.name} 綁定 API，請到設定 → 繫結管理 → 劇情。`);
+    throw new ChatEngineError(`還沒幫 ${character.name} 綁定 API，請到設定 → 綁定管理 → 劇情。`);
   }
 
   const apiConfig = loadApiConfigs().find((config) => config.id === activeSlot.apiConfigId);

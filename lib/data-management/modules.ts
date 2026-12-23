@@ -100,7 +100,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
   {
     id: "settings",
     label: "設定與規則",
-    description: "API、語音、繫結、預設、世界書、正則和工具配置",
+    description: "API、語音、綁定、預設、世界書、正則和工具配置",
     variant: "teal",
     critical: true,
     sources: [

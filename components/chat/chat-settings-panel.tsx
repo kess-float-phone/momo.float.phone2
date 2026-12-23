@@ -791,7 +791,7 @@ export function ChatSettingsPanel({
             const userLabel = userIdentity?.name || "使用者";
             const slot = resolveBinding(loadBindingConfig(), session.contactId, "chat");
             const config = loadApiConfigs().find(item => item.id === slot.apiConfigId);
-            if (!config) throw new Error(`請先給${charLabel}繫結聊天 API`);
+            if (!config) throw new Error(`請先給${charLabel}綁定聊天 API`);
 
             const presets = loadPresets();
             const preset = (slot.presetId ? presets.find(item => item.id === slot.presetId) : null)
@@ -1193,7 +1193,7 @@ export function ChatSettingsPanel({
                                     {session.isSpectator
                                         ? "圍觀群：你不在群內，身份只讀"
                                         : (getGroupRole(session, GROUP_SELF_KEY) === "member"
-                                            ? "你是普通成員，沒有管理許可權"
+                                            ? "你是普通成員，沒有管理權限"
                                             : "點選成員執行管理操作")}
                                 </span>
                             </div>

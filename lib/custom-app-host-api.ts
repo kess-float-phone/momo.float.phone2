@@ -687,7 +687,7 @@ function requireHostActionPermission(app: InstalledCustomApp, actionType: string
   const permissions = HOST_ACTION_PERMISSIONS[actionType];
   if (!permissions?.length) return;
   if (permissions.some(permission => hasPermission(app, permission))) return;
-  throw new Error(`應用未宣告許可權：${permissions.join(" 或 ")}`);
+  throw new Error(`應用未宣告權限：${permissions.join(" 或 ")}`);
 }
 
 function numberAmount(value: unknown): number {
@@ -1142,7 +1142,7 @@ export function recordCustomAppSpeech(record: Record<string, unknown>): Promise<
       activeCustomAppRecorder = { stop: () => { try { recorder?.stop(); } catch { /* ignore */ } } };
       recorder.start();
       timer = window.setTimeout(() => { try { recorder?.stop(); } catch { /* ignore */ } }, maxMs);
-    }).catch(() => fail(new Error("麥克風許可權被拒絕或不可用。")));
+    }).catch(() => fail(new Error("麥克風權限被拒絕或不可用。")));
   });
 }
 
@@ -1943,7 +1943,7 @@ async function generateCustomAppTextUnlimited(app: InstalledCustomApp, record: R
   if (!characterId) throw new Error("ai.generate 缺少 characterId。");
   const enableTools = record.tools === true || record.enableTools === true;
   if (enableTools && !hasPermission(app, "chat.tools")) {
-    throw new Error("應用未宣告許可權：chat.tools");
+    throw new Error("應用未宣告權限：chat.tools");
   }
   const toolsAllowed = hasPermission(app, "chat.tools");
   const session = ensureCharacterSession(characterId);
@@ -2518,7 +2518,7 @@ async function runDueCustomAppTasksOnce(onNotice?: HostNotice): Promise<number> 
           }
         } catch (callbackErr) {
           const callbackMessage = callbackErr instanceof Error ? callbackErr.message : String(callbackErr);
-          message = `${message}；失敗回撥也失敗：${callbackMessage}`;
+          message = `${message}；失敗回呼也失敗：${callbackMessage}`;
         }
       }
       tasks = loadCustomAppTasks().map(item => item.id === task.id && item.appId === task.appId

@@ -9,7 +9,7 @@ import { cleanupShortcutCommandMedia } from "./shortcut-command-media-client";
 
 /** 識圖關著時代替截圖進上下文的說明：不留這句話，模型面對的是空白，
  *  既不知道圖回沒回來，也不知道自己為什麼看不見。雲端三條通道用同一句。 */
-export const SHORTCUT_VISION_OFF_NOTE = "（系統記錄：未配置或未啟用影像識別，本輪迴傳的圖片沒有交給你；請結合上一條的文字內容回應。）";
+export const SHORTCUT_VISION_OFF_NOTE = "（系統記錄：未配置或未啟用影像識別，本輪回傳的圖片沒有交給你；請結合上一條的文字內容回應。）";
 
 export type ShortcutContinuationStyle = "text" | "native";
 

@@ -1588,7 +1588,7 @@ export async function previewMomentsPostPrompt(characterId: string): Promise<Mom
     return {
         messages: apiConfig ? previewMessagesForApi(apiConfig, preset, llmMessages) : llmMessages,
         characterName: character.name,
-        model: apiConfig?.defaultModel ?? "(未繫結)",
+        model: apiConfig?.defaultModel ?? "(未綁定)",
         presetName: preset?.name ?? "(無預設)",
     };
 }
@@ -1615,7 +1615,7 @@ export async function previewMomentsCommentPrompt(characterId: string, postId: s
     return {
         messages: apiConfig ? previewMessagesForApi(apiConfig, preset, llmMessages) : llmMessages,
         characterName: character.name,
-        model: apiConfig?.defaultModel ?? "(未繫結)",
+        model: apiConfig?.defaultModel ?? "(未綁定)",
         presetName: preset?.name ?? "(無預設)",
     };
 }
@@ -1638,7 +1638,7 @@ export async function previewMomentsNPCPrompt(characterId: string, postId: strin
     return {
         messages: result.apiConfig ? previewMessagesForApi(result.apiConfig, result.preset, result.messages) : result.messages,
         characterName: character.name,
-        model: result.apiConfig?.defaultModel ?? "(未繫結)",
+        model: result.apiConfig?.defaultModel ?? "(未綁定)",
         presetName: result.preset?.name ?? "(無預設)",
     };
 }
@@ -1670,7 +1670,7 @@ export async function previewMomentsReplyPrompt(characterId: string, postId: str
     return {
         messages: apiConfig ? previewMessagesForApi(apiConfig, preset, llmMessages) : llmMessages,
         characterName: character.name,
-        model: apiConfig?.defaultModel ?? "(未繫結)",
+        model: apiConfig?.defaultModel ?? "(未綁定)",
         presetName: preset?.name ?? "(無預設)",
     };
 }

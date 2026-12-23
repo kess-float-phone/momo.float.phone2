@@ -72,7 +72,7 @@ export function createSTTSession(
 
         const errorMap: Record<string, string> = {
             "audio-capture": "無法訪問麥克風",
-            "not-allowed": "麥克風許可權被拒絕",
+            "not-allowed": "麥克風權限被拒絕",
             "network": "網路錯誤",
         };
         callbacks.onError(errorMap[event.error] || `語音識別錯誤: ${event.error}`);

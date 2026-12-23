@@ -8,14 +8,14 @@ import { requestNotificationPermission } from "@/lib/browser-notification";
 import { loadChatAppSettings, saveChatAppSettings } from "@/lib/chat-storage";
 
 function readBrowserNotificationPermissionHint(): string {
-    if (typeof window === "undefined") return "目前瀏覽器許可權：未知（服務端渲染）";
-    if (!("Notification" in window)) return "目前瀏覽器許可權：不支援 Notification API";
+    if (typeof window === "undefined") return "目前瀏覽器權限：未知（服務端渲染）";
+    if (!("Notification" in window)) return "目前瀏覽器權限：不支援 Notification API";
     const permission = Notification.permission;
     const secureHint = window.isSecureContext ? "" : "；目前不是 HTTPS/安全上下文";
     const originHint = `目前站點：${window.location.origin}`;
-    if (permission === "granted") return `${originHint}；瀏覽器許可權：已允許（granted）${secureHint}`;
-    if (permission === "denied") return `${originHint}；瀏覽器許可權：已拒絕（denied）${secureHint}`;
-    return `${originHint}；瀏覽器許可權：未授權（default）${secureHint}`;
+    if (permission === "granted") return `${originHint}；瀏覽器權限：已允許（granted）${secureHint}`;
+    if (permission === "denied") return `${originHint}；瀏覽器權限：已拒絕（denied）${secureHint}`;
+    return `${originHint}；瀏覽器權限：未授權（default）${secureHint}`;
 }
 
 function isBrowserNotificationGranted(): boolean {
@@ -49,7 +49,7 @@ export function BrowserNotificationRow() {
         }
 
         setNotifChecking(true);
-        setNotifHint("正在檢查瀏覽器通知許可權...");
+        setNotifHint("正在檢查瀏覽器通知權限...");
         try {
             const granted = await requestNotificationPermission();
             const permissionHint = readBrowserNotificationPermissionHint();

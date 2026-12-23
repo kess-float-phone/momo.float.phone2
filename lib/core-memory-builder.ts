@@ -55,7 +55,7 @@ export async function runCoreMemoryPipeline(
 
     const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
     if (!apiConfig) {
-        return { success: false, error: "未配置記憶總結 API（請在繫結配置 → 輔助API繫結中設定）" };
+        return { success: false, error: "未配置記憶總結 API（請在綁定配置 → 輔助API綁定中設定）" };
     }
 
     const afterTimestamp = options?.force ? undefined : (getLastCoreSummarizedTimestamp(characterId) ?? undefined);

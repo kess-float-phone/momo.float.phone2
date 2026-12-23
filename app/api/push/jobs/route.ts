@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const executeAtRaw = cleanAccountText(body.executeAt, 60);
     const executeAt = executeAtRaw ? new Date(executeAtRaw) : null;
     if (!triggerKey || !kind || !ALLOWED_KINDS.has(kind) || !executeAt || Number.isNaN(executeAt.getTime())) {
-      return NextResponse.json({ ok: false, error: "預約引數不完整。" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "預約參數不完整。" }, { status: 400 });
     }
     if (!body.payload || typeof body.payload !== "object") {
       return NextResponse.json({ ok: false, error: "缺少 payload。" }, { status: 400 });

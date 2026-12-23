@@ -9,7 +9,7 @@ function apiBase(config: QaGithubConfig): string {
 }
 
 function writeHeaders(config: QaGithubConfig): Record<string, string> {
-    if (!config.token) throw new Error("寫操作需要 PAT。請在工坊「倉庫」裡填入有 Contents: Read and write 許可權的 fine-grained PAT。");
+    if (!config.token) throw new Error("寫操作需要 PAT。請在工坊「倉庫」裡填入有 Contents: Read and write 權限的 fine-grained PAT。");
     return {
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",

@@ -577,7 +577,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
             ))}
             {!normalized.customPromptEntries?.length ? <p className="story-settings-empty">暫無專屬條目，可按需要增加；它們只影響目前角色的劇情。</p> : null}
           </div>
-          <div className="story-settings-subhead"><strong>操作已繫結大預設條目</strong><small>{props.boundPreset?.name || "未繫結大預設"}</small></div>
+          <div className="story-settings-subhead"><strong>操作已綁定大預設條目</strong><small>{props.boundPreset?.name || "未綁定大預設"}</small></div>
           {availablePrompts.length ? (
             <div className="story-preset-prompt-list">
               {availablePrompts.map((prompt) => (
@@ -590,7 +590,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
                 </label>
               ))}
             </div>
-          ) : <p className="story-settings-empty">請先在“配置繫結”中給劇情 APP 繫結大預設。</p>}
+          ) : <p className="story-settings-empty">請先在“配置綁定”中給劇情 APP 綁定大預設。</p>}
         </SettingCard>
 
         <SettingCard title="生成設定" hint="檢查預設條目與生成設定是否重複">
@@ -603,8 +603,8 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
         </SettingCard>
 
         <SettingCard title="語音與播放">
-          <ToggleRow title="開啟語音" detail="啟動目前角色繫結到劇情 APP 的語音；不會自動閱讀" checked={Boolean(props.uiPrefs.voiceEnabled)} onChange={(value) => props.onUiPrefsChange({ ...props.uiPrefs, voiceEnabled: value })} />
-          {props.activeGroupId ? <p className="story-settings-note">多人劇情角色語音不統一，目前可能預設繫結第一個角色的語音。</p> : null}
+          <ToggleRow title="開啟語音" detail="啟動目前角色綁定到劇情 APP 的語音；不會自動閱讀" checked={Boolean(props.uiPrefs.voiceEnabled)} onChange={(value) => props.onUiPrefsChange({ ...props.uiPrefs, voiceEnabled: value })} />
+          {props.activeGroupId ? <p className="story-settings-note">多人劇情角色語音不統一，目前可能預設綁定第一個角色的語音。</p> : null}
           <p className="story-settings-note">總播放鍵按次播放下一句；每句對白末尾的小按鈕仍可單獨播放。</p>
         </SettingCard>
 

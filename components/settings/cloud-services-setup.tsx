@@ -186,7 +186,7 @@ export function CloudServicesSetup({ onConfigChanged }: { onConfigChanged?: () =
                     throw new Error([
                         "Supabase 已接受這個 Access Token，但在它可訪問的範圍內沒有返回任何組織。",
                         token.trim().toLowerCase().startsWith("sbp_fc")
-                            ? "這是細粒度 Token：請在 Supabase 令牌頁把目標組織加入授權範圍，並開啟 Organizations 的讀取許可權。"
+                            ? "這是細粒度 Token：請在 Supabase 令牌頁把目標組織加入授權範圍，並開啟 Organizations 的讀取權限。"
                             : "請確認目前 Supabase 帳號已加入至少一個組織；如果剛建立 Token，可稍等片刻後再試。",
                     ].join("\n"));
                 }
@@ -299,7 +299,7 @@ export function CloudServicesSetup({ onConfigChanged }: { onConfigChanged?: () =
             }
 
             if (scopeWeixin) {
-                setProgress("部署微信雲函式…");
+                setProgress("部署微信雲端函式…");
                 // 部署不依賴 Bot：沒有 Bot 時函式空轉待命，建 Bot 後執行包自動同步。
                 // 這裡只是順手把已有 Bot 的執行包傳上去，失敗不阻塞部署。
                 await syncAllWeixinBotRuntimesToCloud().catch(() => []);
@@ -474,7 +474,7 @@ export function CloudServicesSetup({ onConfigChanged }: { onConfigChanged?: () =
                 </button>
                 <p className="text-center text-[calc(11px*var(--app-text-scale,1))] font-medium leading-relaxed text-gray-400">
                     生成 Access Token 後複製貼上；只用一次，不儲存<br />
-                    sbp_fc… 細粒度 Token 需要授權目標組織及部署許可權
+                    sbp_fc… 細粒度 Token 需要授權目標組織及部署權限
                 </p>
             </div>
 
@@ -512,7 +512,7 @@ export function CloudServicesSetup({ onConfigChanged }: { onConfigChanged?: () =
             {/* 三項狀態 */}
             <div className="flex flex-col gap-2">
                 {statusCard(<CloudUpload size={17} strokeWidth={1.9} />, "雲備份", cloudReady, `已部署 · ${configuredUrl.replace(/^https?:\/\//, "").replace(/\.supabase\.co$/, "")}`)}
-                {statusCard(<MessageSquare size={17} strokeWidth={1.9} />, "微信接入", weixinDeployed, "雲函式與定時任務已部署")}
+                {statusCard(<MessageSquare size={17} strokeWidth={1.9} />, "微信接入", weixinDeployed, "雲端函式與定時任務已部署")}
                 {statusCard(<Satellite size={17} strokeWidth={1.9} />, "離線推送", pushActive, "已部署到你的 Supabase")}
             </div>
 

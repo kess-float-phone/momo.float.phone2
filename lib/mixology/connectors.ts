@@ -44,7 +44,7 @@ const MINIMAX_TTS_BODY = [
     "}",
 ].join("\n");
 
-const MINIMAX_NOTE = "MiniMax 語音合成（t2a_v2）。引數：text 必填，voice_id / speed / model 選填。響應 JSON 的 data.audio 是十六進位制編碼的 mp3，介面裡解成位元組再播（官方「朗讀」機括就是這麼做的）。";
+const MINIMAX_NOTE = "MiniMax 語音合成（t2a_v2）。參數：text 必填，voice_id / speed / model 選填。響應 JSON 的 data.audio 是十六進位制編碼的 mp3，介面裡解成位元組再播（官方「朗讀」機括就是這麼做的）。";
 
 function minimaxPreset(id: string, label: string, base: string): MixConnectorPreset {
     return {
@@ -135,7 +135,7 @@ export function formatMixConnectorHeaders(headers: Record<string, string> | unde
 /** 沙盒遞上來的引數：只認扁平物件、值只認字串/數字/布林，總量有上限 */
 export function normalizeMixConnectorParams(value: unknown): { params: MixConnectorParams } | { err: string } {
     if (value === undefined || value === null) return { params: {} };
-    if (!value || typeof value !== "object" || Array.isArray(value)) return { err: "引數必須是一個物件，如 { text: \"…\" }。" };
+    if (!value || typeof value !== "object" || Array.isArray(value)) return { err: "參數必須是一個物件，如 { text: \"…\" }。" };
     const out: MixConnectorParams = {};
     let chars = 0;
     for (const [rawKey, raw] of Object.entries(value as Record<string, unknown>)) {
@@ -144,8 +144,8 @@ export function normalizeMixConnectorParams(value: unknown): { params: MixConnec
         if (typeof raw === "string") { out[key] = raw; chars += raw.length; }
         else if (typeof raw === "number" && Number.isFinite(raw)) out[key] = raw;
         else if (typeof raw === "boolean") out[key] = raw;
-        else return { err: `引數 ${key} 只能是字串、數字或布林。` };
-        if (chars > MIX_CONNECTOR_MAX_PARAMS_CHARS) return { err: `引數總長超過 ${MIX_CONNECTOR_MAX_PARAMS_CHARS} 字。` };
+        else return { err: `參數 ${key} 只能是字串、數字或布林。` };
+        if (chars > MIX_CONNECTOR_MAX_PARAMS_CHARS) return { err: `參數總長超過 ${MIX_CONNECTOR_MAX_PARAMS_CHARS} 字。` };
     }
     return { params: out };
 }

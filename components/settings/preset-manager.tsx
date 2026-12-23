@@ -1089,7 +1089,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                             </div>
                             <span className="menu-label font-semibold">沒有預設</span>
                             <span className="menu-desc max-w-[240px]">
-                                預設用於定義 AI 的回覆風格、行為設定和核心引數。
+                                預設用於定義 AI 的回覆風格、行為設定和核心參數。
                             </span>
                             <div className="flex gap-3">
                                 <button onClick={addPreset} className="ui-btn ui-btn-primary">
@@ -1215,13 +1215,13 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 className="ui-collapsible-header flex justify-between items-center select-none"
                                                 data-open={paramsOpen}
                                             >
-                                                <span className="menu-label ts-13 font-semibold">生成引數</span>
+                                                <span className="menu-label ts-13 font-semibold">生成參數</span>
                                                 <div className="generation-parameter-header-actions">
                                                     <button
                                                         type="button"
                                                         className="generation-parameter-picker-btn"
-                                                        aria-label="選擇傳送的生成引數"
-                                                        title="選擇傳送的生成引數"
+                                                        aria-label="選擇傳送的生成參數"
+                                                        title="選擇傳送的生成參數"
                                                         onClick={(event) => {
                                                             event.stopPropagation();
                                                             setParameterPickerOpen(true);
@@ -2106,12 +2106,12 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
             })()}
 
             {parameterPickerOpen && activePreset && (
-                <BottomSheet title="選擇傳送的引數" onClose={() => setParameterPickerOpen(false)}>
+                <BottomSheet title="選擇傳送的參數" onClose={() => setParameterPickerOpen(false)}>
                     <div className="generation-parameter-picker">
                         <p className="menu-desc generation-parameter-picker-desc">
-                            高亮引數允許隨請求傳送；未選擇的引數會從請求中移除，並在設定中置灰。介面不適用的引數會自動忽略。
+                            高亮參數允許隨請求傳送；未選擇的參數會從請求中移除，並在設定中置灰。介面不適用的參數會自動忽略。
                         </p>
-                        <div className="generation-parameter-chips" role="group" aria-label="選擇傳送的生成引數">
+                        <div className="generation-parameter-chips" role="group" aria-label="選擇傳送的生成參數">
                             {GENERATION_PARAMETER_OPTIONS.map(option => {
                                 const selected = resolveEnabledGenerationParameters(activePreset).has(option.key);
                                 return (

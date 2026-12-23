@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>欢乐斗地主</title>
+<title>歡樂鬥地主</title>
 <style>
   :root{
     --felt-1:#0c5b3f;
@@ -270,17 +270,17 @@
   <!-- SETUP -->
   <section id="setup" class="screen active">
     <div class="title-wrap">
-      <h1>斗 地 主</h1>
-      <p>选 1~2 位 TA 来陪你打牌 · 出牌与吐槽由角色自己决定</p>
+      <h1>鬥 地 主</h1>
+      <p>選 1~2 位 TA 來陪你打牌 · 出牌與吐槽由角色自己決定</p>
     </div>
     <div class="panel" style="flex:1; display:flex; flex-direction:column; min-height:0;">
-      <h2>选择牌友</h2>
-      <p class="hint">最多选 2 位。只选 1 位时，剩下一个座位由系统牌友补上。被选中的角色会在游戏里真的开口吐槽，结束后还会记住这局。</p>
+      <h2>選擇牌友</h2>
+      <p class="hint">最多選 2 位。只選 1 位時，剩下一個座位由系統牌友補上。被選中的角色會在遊戲裡真的開口吐槽，結束後還會記住這局。</p>
       <div id="charList" class="char-list"></div>
     </div>
     <div class="start-row">
-      <button id="resumeBtn" class="btn ghost" style="display:none;">继续上一局</button>
-      <button id="startBtn" class="btn">开始游戏</button>
+      <button id="resumeBtn" class="btn ghost" style="display:none;">繼續上一局</button>
+      <button id="startBtn" class="btn">開始遊戲</button>
     </div>
   </section>
 
@@ -288,7 +288,7 @@
   <section id="game" class="screen">
     <div class="topbar">
       <div class="pill">底分 <b id="baseScore">1</b></div>
-      <div class="pill">倍数 <b id="multi">1</b></div>
+      <div class="pill">倍數 <b id="multi">1</b></div>
     </div>
 
     <div class="table" id="table">
@@ -306,7 +306,7 @@
         <div class="count"><span class="mini"></span><span id="cnt-1">17</span></div>
       </div>
 
-      <div class="center-info" id="centerInfo"><div class="vs">发牌中…</div></div>
+      <div class="center-info" id="centerInfo"><div class="vs">發牌中…</div></div>
 
       <div class="play-zone" id="pz-2"></div>
       <div class="play-zone" id="pz-1"></div>
@@ -338,7 +338,7 @@
 "use strict";
 
 /* =========================================================
-   宿主 API 安全封装（缺失时降级，避免崩溃）
+   宿主 API 安全封裝（缺失時降級，避免崩潰）
    ========================================================= */
 const Host = (() => {
   const A = (typeof window !== "undefined" && window.AiPhoneGame) ? window.AiPhoneGame : null;
@@ -381,7 +381,7 @@ function sortHand(h){ return h.slice().sort((a,b)=> a.rank-b.rank || (SUITS.inde
 function groupByRank(cards){ const g={}; cards.forEach(c=>{ (g[c.rank]=g[c.rank]||[]).push(c); }); return g; }
 function isRun(arr){ for(let i=1;i<arr.length;i++) if(arr[i]!==arr[i-1]+1) return false; return true; }
 
-// 识别玩家手动选择的牌型 → move 或 null
+// 識別玩家手動選擇的牌型 → move 或 null
 function parseSelection(cards){
   const n=cards.length; if(n===0) return null;
   const g=groupByRank(cards);
@@ -395,12 +395,12 @@ function parseSelection(cards){
   if(n===3 && uniq.length===1) return mk("triple",uniq[0],1,cards);
   if(n===4){ const t=uniq.find(r=>counts[r]===3); if(t!==undefined) return mk("triple_one",t,1,cards); }
   if(n===5){ const t=uniq.find(r=>counts[r]===3), p=uniq.find(r=>counts[r]===2); if(t!==undefined&&p!==undefined) return mk("triple_two",t,1,cards); }
-  // 顺子
+  // 順子
   if(n>=5 && uniq.length===n && isRun(uniq) && uniq[uniq.length-1]<=14) return mk("straight",uniq[0],n,cards);
-  // 连对
+  // 連對
   if(n>=6 && n%2===0 && uniq.length>=3 && uniq.every(r=>counts[r]===2) && isRun(uniq) && uniq[uniq.length-1]<=14)
     return mk("double_straight",uniq[0],uniq.length,cards);
-  // 飞机
+  // 飛機
   const trips=uniq.filter(r=>counts[r]===3 && r<=14);
   const quads=uniq.filter(r=>counts[r]===4);
   if(trips.length>=2 && isRun(trips) && quads.length===0){
@@ -415,7 +415,7 @@ function parseSelection(cards){
 }
 function mk(type,value,len,cards){ return {type,value,len,cards}; }
 
-// move 能否压过 last
+// move 能否壓過 last
 function canBeat(move,last){
   if(!last) return true;
   if(move.type==="rocket") return true;
@@ -428,7 +428,7 @@ function canBeat(move,last){
   return move.type===last.type && move.len===last.len && move.value>last.value;
 }
 
-// 生成手牌全部可出牌型（用于 AI 候选、提示、校验池）
+// 生成手牌全部可出牌型（用於 AI 候選、提示、校驗池）
 function generateAllMoves(hand){
   const moves=[];
   const g=groupByRank(hand);
@@ -444,14 +444,14 @@ function generateAllMoves(hand){
   }
   if(g[16]&&g[17]) moves.push(mk("rocket",1000,1,[g[16][0],g[17][0]]));
 
-  // 三带（用 id 最低、最不破坏结构的余牌作搭子）
+  // 三帶（用 id 最低、最不破壞結構的餘牌作搭子）
   const allIds = new Set(hand.map(c=>c.id));
   function pickKickers(usedIds, kSingles, kPairs){
-    // 返回 {ok, cards}; 优先用单张余牌，再拆对
+    // 返回 {ok, cards}; 優先用單張餘牌，再拆對
     const pool = hand.filter(c=>!usedIds.has(c.id));
     const pg = groupByRank(pool);
     const out=[];
-    // 先满足对子搭子（飞机带对）
+    // 先滿足對子搭子（飛機帶對）
     if(kPairs>0){
       const pairRanks=Object.keys(pg).map(Number).filter(r=>pg[r].length>=2).sort((a,b)=>a-b);
       if(pairRanks.length<kPairs) return {ok:false};
@@ -460,7 +460,7 @@ function generateAllMoves(hand){
     if(kSingles>0){
       const usedNow=new Set(out.map(c=>c.id));
       const singles=pool.filter(c=>!usedNow.has(c.id)).sort((a,b)=>a.rank-b.rank);
-      // 尽量挑“孤张”，简单起见直接挑最小的 kSingles 张
+      // 儘量挑“孤張”，簡單起見直接挑最小的 kSingles 張
       if(singles.length<kSingles) return {ok:false};
       for(let i=0;i<kSingles;i++) out.push(singles[i]);
     }
@@ -474,7 +474,7 @@ function generateAllMoves(hand){
     }
   }
 
-  // 顺子
+  // 順子
   const present=(r)=> cnt(r)>=1;
   for(let s=3;s<=10;s++){
     if(!present(s)) continue;
@@ -485,7 +485,7 @@ function generateAllMoves(hand){
       if(cards.length>=5) moves.push(mk("straight",s,cards.length,cards.slice()));
     }
   }
-  // 连对
+  // 連對
   for(let s=3;s<=13;s++){
     if(cnt(s)<2) continue;
     let cards=g[s].slice(0,2);
@@ -496,7 +496,7 @@ function generateAllMoves(hand){
       if(len>=3) moves.push(mk("double_straight",s,len,cards.slice()));
     }
   }
-  // 飞机（纯 + 带单 + 带对）
+  // 飛機（純 + 帶單 + 帶對）
   for(let s=3;s<=13;s++){
     if(cnt(s)<3) continue;
     let tripRanks=[s];
@@ -516,21 +516,21 @@ function generateAllMoves(hand){
   return moves;
 }
 
-// 评估手牌强度（叫地主用）0~100
+// 評估手牌強度（叫地主用）0~100
 function handStrength(hand){
   const g=groupByRank(hand); let s=0;
   if(g[17]) s+=9; if(g[16]) s+=7;
   for(const r in g){ const c=g[r].length; if(c===4) s+=10; }
   s += (g[15]?g[15].length*3:0);
   s += (g[14]?g[14].length*1.5:0);
-  // 顺子潜力粗估
+  // 順子潛力粗估
   const allMoves=generateAllMoves(hand);
   s += allMoves.filter(m=>m.type==="straight"&&m.len>=5).length*2;
   return Math.min(100, Math.round(s*4));
 }
 
 /* =========================================================
-   游戏状态
+   遊戲狀態
    players[0]=玩家(下) players[1]=右上 players[2]=左上
    ========================================================= */
 const G = {
@@ -550,7 +550,7 @@ let allChars=[];
 let humanSelection=[];
 
 /* =========================================================
-   DOM 帮助
+   DOM 幫助
    ========================================================= */
 const $ = (id)=>document.getElementById(id);
 function show(scr){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); $(scr).classList.add("active"); }
@@ -609,11 +609,11 @@ function renderHand(){
     el.addEventListener("click",()=>toggleCard(c.id,el));
     hand.appendChild(el);
   });
-  // 重叠间距按屏宽自适应，保证所有牌都在一屏内、不被裁切
+  // 重疊間距按屏寬自適應，保證所有牌都在一屏內、不被裁切
   const n=cards.length;
   const cardW=46;
   const containerW=(hand.clientWidth || (document.body.clientWidth-28)) - 4;
-  let step=30; // 每张牌露出的宽度
+  let step=30; // 每張牌露出的寬度
   if(n>1){ step=Math.min(30, (containerW-cardW)/(n-1)); }
   const ml=Math.round(step-cardW);
   hand.querySelectorAll(".card").forEach((el,i)=>{ el.style.marginLeft = i===0?"0":ml+"px"; });
@@ -630,7 +630,7 @@ function clearPlays(){ ["pz-0","pz-1","pz-2"].forEach(id=>$(id).innerHTML=""); }
 
 function renderHud(){ $("baseScore").textContent=G.baseScore; $("multi").textContent=G.multiplier; }
 
-/* 气泡 */
+/* 氣泡 */
 const bubbleTimers={};
 function bubble(idx, html, sticky){
   const b=$("bub-"+idx); b.innerHTML=html; b.classList.add("show");
@@ -641,7 +641,7 @@ function hideBubble(idx){ clearTimeout(bubbleTimers[idx]); $("bub-"+idx).classLi
 function thinking(idx){ bubble(idx,`<span class="think"><i></i><i></i><i></i></span>`, true); }
 
 /* =========================================================
-   选牌（玩家）
+   選牌（玩家）
    ========================================================= */
 let selected=new Set();
 function toggleCard(id, el){
@@ -662,8 +662,8 @@ function doHint(){
   const leading = G.lastPlayer===0 || !G.lastMove;
   let opts = generateAllMoves(hand);
   if(!leading) opts = opts.filter(m=>canBeat(m,G.lastMove));
-  if(opts.length===0){ toast(leading?"没有可出的牌":"要不起，点【不出】"); return; }
-  // 排序：小到大，炸弹火箭往后
+  if(opts.length===0){ toast(leading?"沒有可出的牌":"要不起，點【不出】"); return; }
+  // 排序：小到大，炸彈火箭往後
   opts.sort((a,b)=> rankCat(a)-rankCat(b) || a.len-b.len || a.value-b.value );
   hintList=opts; hintIdx=hintIdx%opts.length;
   const m=hintList[hintIdx]; hintIdx=(hintIdx+1)%hintList.length;
@@ -674,7 +674,7 @@ function doHint(){
 function rankCat(m){ if(m.type==="rocket")return 9; if(m.type==="bomb")return 8; return 0; }
 
 /* =========================================================
-   动作按钮
+   動作按鈕
    ========================================================= */
 function renderActions(){
   const a=$("actions"); a.innerHTML="";
@@ -689,45 +689,45 @@ function renderActions(){
 function mkBtn(text,cls,fn){ const b=document.createElement("button"); b.className="btn"+(cls?" "+cls:""); b.textContent=text; b.addEventListener("click",fn); return b; }
 
 function onPass(){
-  if(G.lastPlayer===0 || !G.lastMove){ toast("你是先手，必须出牌"); return; }
+  if(G.lastPlayer===0 || !G.lastMove){ toast("你是先手，必須出牌"); return; }
   clearSelection(); clearHints();
   applyMove(0,{type:"pass"});
 }
 function onPlay(){
   const sel=selectedCards();
-  if(sel.length===0){ toast("先选牌"); return; }
+  if(sel.length===0){ toast("先選牌"); return; }
   const move=parseSelection(sel);
   if(!move){ toast("不是有效牌型"); shakeHand(); return; }
   const leading = G.lastPlayer===0 || !G.lastMove;
-  if(!leading && !canBeat(move,G.lastMove)){ toast("压不过上家"); shakeHand(); return; }
+  if(!leading && !canBeat(move,G.lastMove)){ toast("壓不過上家"); shakeHand(); return; }
   clearHints();
   applyMove(0,move);
 }
 function shakeHand(){ const h=$("hand"); h.animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(0)"}],{duration:240}); }
 
 /* =========================================================
-   核心：执行一手
+   核心：執行一手
    ========================================================= */
 async function applyMove(idx, move){
   const p=G.players[idx];
   if(move.type==="pass"){
     renderPlay(idx,{type:"pass"});
-    bubble(idx, p.isHuman ? "不出~" : (p._lastSay||"过"));
+    bubble(idx, p.isHuman ? "不出~" : (p._lastSay||"過"));
   } else {
-    // 从手牌移除
+    // 從手牌移除
     const ids=new Set(move.cards.map(c=>c.id));
     p.hand=p.hand.filter(c=>!ids.has(c.id));
-    // 清掉其它桌面（新一轮压牌可视化）
+    // 清掉其它桌面（新一輪壓牌視覺化）
     if(G.lastPlayer===idx || !G.lastMove){ clearPlays(); }
     renderPlay(idx,move);
     G.lastMove=move; G.lastPlayer=idx;
-    if(move.type==="bomb"||move.type==="rocket"){ G.multiplier*=2; renderHud(); toast(move.type==="rocket"?"火箭！双倍！":"炸弹！双倍！"); }
+    if(move.type==="bomb"||move.type==="rocket"){ G.multiplier*=2; renderHud(); toast(move.type==="rocket"?"火箭！雙倍！":"炸彈！雙倍！"); }
     if(p._lastSay) bubble(idx,p._lastSay); else if(p.isHuman) hideBubble(0);
   }
   if(idx===0) clearSelection();
   renderHand(); renderCounts();
 
-  // 胜负
+  // 勝負
   if(p.hand.length===0){ return endGame(idx); }
 
   await Host.save(serialize());
@@ -740,9 +740,9 @@ async function applyMove(idx, move){
 async function stepLoop(){
   while(!G.over){
     const p=G.players[G.turn];
-    // 轮回到上次出牌者 → 新一轮，自己先手
+    // 輪迴到上次出牌者 → 新一輪，自己先手
     if(G.lastPlayer===G.turn) { G.lastMove=null; }
-    if(p.isHuman){ renderActions(); $("centerInfo").innerHTML=`<div class="vs">轮到你出牌</div>`; return; }
+    if(p.isHuman){ renderActions(); $("centerInfo").innerHTML=`<div class="vs">輪到你出牌</div>`; return; }
     $("centerInfo").innerHTML=`<div class="vs">${p.name} 思考中…</div>`;
     await aiTurn(p);
     if(G.over) return;
@@ -752,23 +752,23 @@ async function stepLoop(){
 }
 
 /* =========================================================
-   AI 出牌：让角色自己挑 + 吐槽
+   AI 出牌：讓角色自己挑 + 吐槽
    ========================================================= */
 function moveDesc(m){
   if(m.type==="pass") return "不出";
-  const names={single:"单",pair:"对",triple:"三张",triple_one:"三带一",triple_two:"三带二",straight:"顺子",double_straight:"连对",airplane:"飞机",airplane_single:"飞机带单",airplane_pair:"飞机带对",bomb:"炸弹",rocket:"王炸"};
+  const names={single:"單",pair:"對",triple:"三張",triple_one:"三帶一",triple_two:"三帶二",straight:"順子",double_straight:"連對",airplane:"飛機",airplane_single:"飛機帶單",airplane_pair:"飛機帶對",bomb:"炸彈",rocket:"王炸"};
   const cs=sortHand(m.cards).map(c=>rankLabel(c.rank)).join(" ");
   return `${names[m.type]||m.type}[${cs}]`;
 }
 function curateOptions(opts, leading){
-  // 去重 + 控制数量（省 token），保留多样性
+  // 去重 + 控制數量（省 token），保留多樣性
   const seen=new Set(); const out=[];
   opts.sort((a,b)=> rankCat(a)-rankCat(b) || typeOrder(a)-typeOrder(b) || a.len-b.len || a.value-b.value);
   for(const m of opts){
     const key=m.type+"|"+m.len+"|"+m.value;
     if(seen.has(key)) continue; seen.add(key); out.push(m);
   }
-  // 每个 type 最多保留几项，避免顺子刷屏
+  // 每個 type 最多保留幾項，避免順子刷屏
   const byType={}; const limited=[];
   for(const m of out){ byType[m.type]=(byType[m.type]||0)+1; if(byType[m.type]<=4) limited.push(m); }
   return limited.slice(0,14);
@@ -780,7 +780,7 @@ function fallbackMove(opts, leading, handLen){
   const nonBig=opts.filter(m=>m.type!=="bomb"&&m.type!=="rocket");
   nonBig.sort((a,b)=> a.value-b.value || a.len-b.len);
   if(leading){ return (nonBig[0]||opts[0]); }
-  // 跟牌：手里牌多时用最小的能压的；牌很少或对方要赢时考虑炸
+  // 跟牌：手裡牌多時用最小的能壓的；牌很少或對方要贏時考慮炸
   if(nonBig.length) return nonBig[0];
   return Math.random()<0.5 ? opts[0] : {type:"pass"};
 }
@@ -794,32 +794,32 @@ async function aiTurn(p){
   thinking(p.idx);
 
   const human=G.players[0];
-  const others=G.players.filter(x=>x.idx!==p.idx).map(x=>`${x.name}(${x.role}，剩${x.hand.length}张)`).join("、");
+  const others=G.players.filter(x=>x.idx!==p.idx).map(x=>`${x.name}(${x.role}，剩${x.hand.length}張)`).join("、");
   const optLines = options.map((m,i)=>`${i+1}. ${moveDesc(m)}`).join("\n");
-  const passLine = leading ? "" : "0. 不出/过\n";
-  const lastStr = (leading||!G.lastMove) ? "你是先手，可任意出牌。" : `上一手是 ${G.players[G.lastPlayer].name} 打出的 ${moveDesc(G.lastMove)}，你要压过它或不出。`;
+  const passLine = leading ? "" : "0. 不出/過\n";
+  const lastStr = (leading||!G.lastMove) ? "你是先手，可任意出牌。" : `上一手是 ${G.players[G.lastPlayer].name} 打出的 ${moveDesc(G.lastMove)}，你要壓過它或不出。`;
   const myHand = sortHand(p.hand).map(c=>rankLabel(c.rank)).join(" ");
 
   const rule =
-`【斗地主对局】你是「${p.name}」，身份：${p.role}。和你同桌的还有：${others}。
-现在轮到你出牌。请保持你的人物性格，先用一句很短的口语吐槽/评论当前牌局（8~26字，符合你平时说话的语气，可以损人、可以得意、可以装弱），再选一个出牌编号。
-策略提示：地主要尽快走完手牌；两个农民要配合夹击地主，别压自己队友。手牌少的人优先出小牌跑牌；该留炸弹/王炸时别乱炸。
-你的手牌（${p.hand.length}张）：${myHand}
+`【鬥地主對局】你是「${p.name}」，身份：${p.role}。和你同桌的還有：${others}。
+現在輪到你出牌。請保持你的人物性格，先用一句很短的口語吐槽/評論當前牌局（8~26字，符合你平時說話的語氣，可以損人、可以得意、可以裝弱），再選一個出牌編號。
+策略提示：地主要儘快走完手牌；兩個農民要配合夾擊地主，別壓自己隊友。手牌少的人優先出小牌跑牌；該留炸彈/王炸時別亂炸。
+你的手牌（${p.hand.length}張）：${myHand}
 ${lastStr}
-可选出牌：
+可選出牌：
 ${passLine}${optLines}
-只输出 JSON，不要任何多余文字、不要解释、不要代码块：
-{"choice": <编号数字>, "say": "<一句吐槽>"}`;
+只輸出 JSON，不要任何多餘文字、不要解釋、不要程式碼塊：
+{"choice": <編號數字>, "say": "<一句吐槽>"}`;
 
   let raw=null;
   if(p.charId && p.pkg){
-    const res=await Host.callLLM({ characterId:p.charId, messages:[...(p.pkg.messages||[]), {role:"system",content:rule}, {role:"user",content:"请按规则出牌并吐槽。"}] });
+    const res=await Host.callLLM({ characterId:p.charId, messages:[...(p.pkg.messages||[]), {role:"system",content:rule}, {role:"user",content:"請按規則出牌並吐槽。"}] });
     raw=res&&res.content;
   } else {
-    const persona = p.npcPersona || "一个爱开玩笑的牌友";
+    const persona = p.npcPersona || "一個愛開玩笑的牌友";
     const res=await Host.callGlobal({ messages:[
-      {role:"system",content:`你是这个斗地主小游戏里的一位系统牌友，名字叫「${p.name}」，性格：${persona}。你不是真实角色，只是临时陪玩的 NPC。${rule}`},
-      {role:"user",content:"请按规则出牌并吐槽。"}
+      {role:"system",content:`你是這個鬥地主小遊戲裡的一位系統牌友，名字叫「${p.name}」，性格：${persona}。你不是真實角色，只是臨時陪玩的 NPC。${rule}`},
+      {role:"user",content:"請按規則出牌並吐槽。"}
     ]});
     raw=res&&res.content;
   }
@@ -831,7 +831,7 @@ ${passLine}${optLines}
     try{
       const j=JSON.parse(String(raw).replace(/```json|```/g,"").trim().replace(/^[^{]*/,"").replace(/[^}]*$/,""));
       choice=j.choice; say=(j.say||"").toString().slice(0,40);
-    }catch(e){ /* 解析失败走兜底 */ }
+    }catch(e){ /* 解析失敗走兜底 */ }
   }
 
   let move;
@@ -844,9 +844,9 @@ ${passLine}${optLines}
   p._lastSay = say || (move.type==="pass" ? randPass() : "");
   await applyMoveAI(p.idx, move, say);
 }
-function randPass(){ const a=["这把我先看看","压不过啊…","过过过","你们打吧","留着炸你们"]; return a[Math.floor(Math.random()*a.length)]; }
+function randPass(){ const a=["這把我先看看","壓不過啊…","過過過","你們打吧","留著炸你們"]; return a[Math.floor(Math.random()*a.length)]; }
 
-// AI 版 applyMove（不递归 stepLoop，由外层循环推进）
+// AI 版 applyMove（不遞迴 stepLoop，由外層迴圈推進）
 async function applyMoveAI(idx, move, say){
   const p=G.players[idx];
   if(move.type==="pass"){
@@ -871,9 +871,9 @@ async function applyMoveAI(idx, move, say){
    ========================================================= */
 async function biddingPhase(){
   G.phase="bidding";
-  // 计算强度
+  // 計算強度
   G.players.forEach(p=>{ p._str=handStrength(p.hand); });
-  // 随机首叫
+  // 隨機首叫
   const first=Math.floor(Math.random()*3);
   let bestBid=0, bestPlayer=-1;
   const order=[0,1,2].map(i=>(first+i)%3);
@@ -884,26 +884,26 @@ async function biddingPhase(){
       const bid=await humanBid(bestBid);
       if(bid>bestBid){ bestBid=bid; bestPlayer=i; }
     } else {
-      // 启发式：强度→分数
+      // 啟發式：強度→分數
       const str=p._str; let bid=0;
       if(str>=78) bid=3; else if(str>=58) bid=2; else if(str>=38) bid=1; else bid=0;
-      if(bid<=bestBid) bid = (str>=70 && bestBid<3) ? bestBid+1 : 0; // 抢一下
+      if(bid<=bestBid) bid = (str>=70 && bestBid<3) ? bestBid+1 : 0; // 搶一下
       if(bid>3) bid=3;
       $("centerInfo").innerHTML=`<div class="vs">${p.name}：${bid>0?("叫 "+bid+" 分"):"不叫"}</div>`;
-      if(bid>0) bubble(i, bid>=3?"我当地主！":"我叫"+bid+"分");
-      else bubble(i,"不叫，你们来");
+      if(bid>0) bubble(i, bid>=3?"我當地主！":"我叫"+bid+"分");
+      else bubble(i,"不叫，你們來");
       await wait(900);
       if(bid>bestBid){ bestBid=bid; bestPlayer=i; }
     }
   }
-  if(bestPlayer<0){ // 都不叫 → 强度最高者当地主
+  if(bestPlayer<0){ // 都不叫 → 強度最高者當地主
     bestPlayer=[0,1,2].sort((a,b)=>G.players[b]._str-G.players[a]._str)[0];
     bestBid=1;
   }
   G.landlord=bestPlayer; G.baseScore=Math.max(1,bestBid);
-  // 发底牌
+  // 發底牌
   G.players[G.landlord].hand=G.players[G.landlord].hand.concat(G.bottomCards);
-  G.players.forEach((p,i)=> p.role = (i===G.landlord?"地主":"农民"));
+  G.players.forEach((p,i)=> p.role = (i===G.landlord?"地主":"農民"));
   G.turn=G.landlord; G.lastPlayer=G.landlord; G.lastMove=null;
   G.phase="playing";
 
@@ -922,7 +922,7 @@ async function biddingPhase(){
 function humanBid(currentBest){
   return new Promise(resolve=>{
     const ov=$("overlay"), card=$("ovCard");
-    card.innerHTML=`<h2>叫地主</h2><p>看看你的手牌，要不要争地主？${currentBest>0?("当前最高 "+currentBest+" 分"):""}</p>
+    card.innerHTML=`<h2>叫地主</h2><p>看看你的手牌，要不要爭地主？${currentBest>0?("當前最高 "+currentBest+" 分"):""}</p>
       <div class="bid-row" id="bidRow"></div>`;
     const row=card.querySelector("#bidRow");
     const opts=[{t:"不叫",v:0,c:"ghost"},{t:"1分",v:1},{t:"2分",v:2},{t:"3分",v:3}];
@@ -936,7 +936,7 @@ function humanBid(currentBest){
 }
 
 /* =========================================================
-   结算
+   結算
    ========================================================= */
 async function endGame(winnerIdx){
   if(G.over) return; G.over=true; G.phase="over";
@@ -948,63 +948,63 @@ async function endGame(winnerIdx){
   const humanWon = landlordWon ? humanIsLandlord : !humanIsLandlord;
   const finalScore=G.baseScore*G.multiplier;
 
-  // 结束吐槽（赢家或地主说一句）
+  // 結束吐槽（贏家或地主說一句）
   const speaker = G.players.find(p=>p.idx===winnerIdx) ;
   let closing="";
   try{
     if(speaker && speaker.charId && speaker.pkg){
       const r=await Host.callLLM({characterId:speaker.charId, messages:[...(speaker.pkg.messages||[]),
-        {role:"system",content:`斗地主刚刚结束，${landlordWon?"地主赢了":"农民赢了"}，你是赢家「${speaker.name}」。用你的人物语气说一句很短的胜利/收尾的话（10~30字），对${human.name}说。只输出这句话。`},
-        {role:"user",content:"说一句收尾的话。"}]});
+        {role:"system",content:`鬥地主剛剛結束，${landlordWon?"地主贏了":"農民贏了"}，你是贏家「${speaker.name}」。用你的人物語氣說一句很短的勝利/收尾的話（10~30字），對${human.name}說。只輸出這句話。`},
+        {role:"user",content:"說一句收尾的話。"}]});
       closing=(r&&r.content)?String(r.content).slice(0,50):"";
     }
   }catch(e){}
 
-  // 写入记忆（只写真实角色，使用真实名字）——一局只写一次
+  // 寫入記憶（只寫真實角色，使用真實名字）——一局只寫一次
   const realChars=G.players.filter(p=>p.charId);
   if(realChars.length){
     const charIds=realChars.map(p=>p.charId);
     const names=realChars.map(p=>`${p.name}(${p.role})`).join("、");
     const resultText = humanWon
-      ? `${human.name}赢了，${realChars.filter(p=>p.role!==(humanIsLandlord?"地主":"农民")||p.role!==human.role).map(p=>p.name).join("、")}这边没跑掉。`
-      : `${human.name}输了。`;
-    const sideText = landlordWon ? "地主胜" : "农民胜";
-    const summary = `${human.name}和${names}玩了一局斗地主，${human.name}当${humanIsLandlord?"地主":"农民"}，最后${sideText}（底分${G.baseScore}×倍数${G.multiplier}=${finalScore}分）。${realChars.map(p=>`${p.name}打牌时${p.role==="地主"?"独挑大梁":"配合默契"}`).join("，")}。${humanWon?`${human.name}赢得很开心`:`${human.name}有点不服气，说下次再战`}。`;
+      ? `${human.name}贏了，${realChars.filter(p=>p.role!==(humanIsLandlord?"地主":"農民")||p.role!==human.role).map(p=>p.name).join("、")}這邊沒跑掉。`
+      : `${human.name}輸了。`;
+    const sideText = landlordWon ? "地主勝" : "農民勝";
+    const summary = `${human.name}和${names}玩了一局鬥地主，${human.name}當${humanIsLandlord?"地主":"農民"}，最後${sideText}（底分${G.baseScore}×倍數${G.multiplier}=${finalScore}分）。${realChars.map(p=>`${p.name}打牌時${p.role==="地主"?"獨挑大梁":"配合默契"}`).join("，")}。${humanWon?`${human.name}贏得很開心`:`${human.name}有點不服氣，說下次再戰`}。`;
     await Host.record({ characterIds:charIds, summary });
   }
 
-  // 结算面板
+  // 結算面板
   const ov=$("overlay"), card=$("ovCard");
   const emoji = humanWon ? "🎉" : "😵";
-  const title = humanWon ? "你赢了！" : "你输了…";
+  const title = humanWon ? "你贏了！" : "你輸了…";
   card.innerHTML=`
     <div class="result-emoji">${emoji}</div>
     <h2>${title}</h2>
-    <p>${landlordWon?"地主":"农民"}方获胜 · 底分 ${G.baseScore} × 倍数 ${G.multiplier}</p>
-    <div class="score-line">本局结算：${humanWon?"+":"-"}${finalScore} 分</div>
+    <p>${landlordWon?"地主":"農民"}方獲勝 · 底分 ${G.baseScore} × 倍數 ${G.multiplier}</p>
+    <div class="score-line">本局結算：${humanWon?"+":"-"}${finalScore} 分</div>
     ${closing?`<div class="summary-box">「${speaker.name}」：${closing}</div>`:""}
     <div class="start-row" style="margin-top:6px;">
       <button class="btn ghost" id="quitBtn">退出</button>
-      <button class="btn" id="againBtn">再来一局</button>
+      <button class="btn" id="againBtn">再來一局</button>
     </div>`;
   card.querySelector("#againBtn").addEventListener("click", ()=>{ ov.classList.remove("show"); restart(); });
   card.querySelector("#quitBtn").addEventListener("click", ()=> Host.close());
   ov.classList.add("show");
-  await Host.save(null); // 清存档
+  await Host.save(null); // 清存檔
 }
 
 /* =========================================================
-   开局 / 发牌
+   開局 / 發牌
    ========================================================= */
 const NPC_POOL=[
-  {name:"老张",persona:"东北大哥，话痨，爱吹牛但牌品还行"},
-  {name:"小雨",persona:"软萌但贼精，喜欢卖惨然后偷偷憋大牌"},
-  {name:"K哥",persona:"沉默冷酷型，开口就是阴阳怪气"},
-  {name:"豆豆",persona:"急性子，输不起，爱嚷嚷"},
+  {name:"老張",persona:"東北大哥，話癆，愛吹牛但牌品還行"},
+  {name:"小雨",persona:"軟萌但賊精，喜歡賣慘然後偷偷憋大牌"},
+  {name:"K哥",persona:"沉默冷酷型，開口就是陰陽怪氣"},
+  {name:"豆豆",persona:"急性子，輸不起，愛嚷嚷"},
 ];
 
 async function setupNewGame(){
-  $("centerInfo").innerHTML=`<div class="vs">发牌中…</div>`;
+  $("centerInfo").innerHTML=`<div class="vs">發牌中…</div>`;
   clearPlays(); $("dipai").querySelectorAll(".card").forEach(e=>e.remove());
   selected.clear(); hintList=[]; hintIdx=0;
   G.over=false; G.multiplier=1; G.baseScore=1; G.lastMove=null;
@@ -1012,7 +1012,7 @@ async function setupNewGame(){
   const player=await Host.player();
   const myName=(player && player.name) ? player.name : "你";
 
-  // 组装三个座位
+  // 組裝三個座位
   const seats=[{idx:0,name:myName,isHuman:true}];
   const chosen=G.selectedChars.slice(0,2);
   // 座位 1、2
@@ -1027,22 +1027,22 @@ async function setupNewGame(){
       seats.push({idx:seatNames[s], name:npc.name, isHuman:false, charId:null, npcPersona:npc.persona});
     }
   }
-  // 让座位按 idx 排
+  // 讓座位按 idx 排
   seats.sort((a,b)=>a.idx-b.idx);
   G.players=seats.map(s=>({...s, hand:[], role:null, _lastSay:""}));
 
-  // 预取角色轻量包
-  $("centerInfo").innerHTML=`<div class="vs">准备角色中…</div>`;
+  // 預取角色輕量包
+  $("centerInfo").innerHTML=`<div class="vs">準備角色中…</div>`;
   for(const p of G.players){ if(p.charId){ p.pkg=await Host.light(p.charId); } }
 
-  // 发牌
+  // 發牌
   const deck=shuffle(buildDeck());
   G.players[0].hand=deck.slice(0,17);
   G.players[1].hand=deck.slice(17,34);
   G.players[2].hand=deck.slice(34,51);
   G.bottomCards=deck.slice(51,54);
 
-  // 底牌占位（背面）
+  // 底牌佔位（背面）
   const dp=$("dipai"); dp.querySelectorAll(".card").forEach(e=>e.remove());
   for(let i=0;i<3;i++){ const b=document.createElement("div"); b.className="cback"; b.style.width="34px"; b.style.height="48px"; if(i>0) b.style.marginLeft="-10px"; dp.appendChild(b); }
 
@@ -1055,7 +1055,7 @@ async function setupNewGame(){
 function restart(){ setupNewGame(); }
 
 /* =========================================================
-   存档（best-effort）
+   存檔（best-effort）
    ========================================================= */
 function serialize(){
   if(G.phase!=="playing") return null;
@@ -1077,7 +1077,7 @@ async function tryResume(save){
     for(const p of G.players){ if(p.charId){ p.pkg=await Host.light(p.charId); } }
     show("game");
     await Host.titleBar({ material:"glass", buttonBackground:"rgba(8,40,28,.6)", buttonColor:"#f1c45a", buttonBorderColor:"rgba(241,196,90,.35)", buttonRadius:"999px", iconOpacity:1 });
-    // 底牌显示
+    // 底牌顯示
     const dp=$("dipai"); dp.querySelectorAll(".card").forEach(e=>e.remove());
     G.bottomCards.forEach(c=>{ dp.appendChild(cardEl(c,true)); });
     renderSeats(); renderHand(); renderHud(); renderTurn(); clearPlays();
@@ -1087,12 +1087,12 @@ async function tryResume(save){
 }
 
 /* =========================================================
-   角色选择界面
+   角色選擇介面
    ========================================================= */
 function renderCharList(){
   const box=$("charList"); box.innerHTML="";
   if(!allChars.length){
-    box.innerHTML=`<div class="empty-note">没有读到可选角色。<br>没关系，直接开始也行，系统会安排两位牌友陪你打。</div>`;
+    box.innerHTML=`<div class="empty-note">沒有讀到可選角色。<br>沒關係，直接開始也行，系統會安排兩位牌友陪你打。</div>`;
     return;
   }
   allChars.forEach(ch=>{
@@ -1109,25 +1109,25 @@ function renderCharList(){
 function toggleChar(ch){
   const i=humanSelection.findIndex(x=>x.id===ch.id);
   if(i>=0) humanSelection.splice(i,1);
-  else { if(humanSelection.length>=2){ toast("最多选 2 位哦"); return; } humanSelection.push(ch); }
+  else { if(humanSelection.length>=2){ toast("最多選 2 位哦"); return; } humanSelection.push(ch); }
   renderCharList();
 }
 
 /* =========================================================
-   启动
+   啟動
    ========================================================= */
 async function init(){
   allChars = await Host.listCharacters();
   renderCharList();
-  // 检查存档
+  // 檢查存檔
   const save=await Host.load();
   if(save && save.phase==="playing"){ $("resumeBtn").style.display="block"; $("resumeBtn").addEventListener("click",()=>tryResume(save)); }
 
   $("startBtn").addEventListener("click", async ()=>{
     G.selectedChars=humanSelection.slice(0,2);
-    $("startBtn").disabled=true; $("startBtn").textContent="发牌中…";
+    $("startBtn").disabled=true; $("startBtn").textContent="發牌中…";
     await setupNewGame();
-    $("startBtn").disabled=false; $("startBtn").textContent="开始游戏";
+    $("startBtn").disabled=false; $("startBtn").textContent="開始遊戲";
   });
 }
 init();

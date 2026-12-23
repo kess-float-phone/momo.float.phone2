@@ -88,15 +88,15 @@ export const DOCK_DEFAULT: IconId[] = ["settings", "theme", "resources", "charac
 export const ICONS: Record<IconId, IconMeta> = {
   chat: { id: "chat", label: "\u804a\u5929", tone: "var(--c-icon-green)", placeholder: false },
   diary: { id: "diary", label: "手記", tone: "var(--c-icon-violet)", placeholder: false },
-  music: { id: "music", label: "\u97F3\u4E50", tone: "var(--c-icon-coral)", placeholder: false },
-  reading: { id: "reading", label: "\u9605\u8BFB", tone: "var(--c-icon-amber)", placeholder: false },
+  music: { id: "music", label: "音樂", tone: "var(--c-icon-coral)", placeholder: false },
+  reading: { id: "reading", label: "閱讀", tone: "var(--c-icon-amber)", placeholder: false },
   cocreate: { id: "cocreate", label: "共創", tone: "var(--c-icon-cocreate, #c8b58a)", placeholder: false },
-  story: { id: "story", label: "\u5267\u60C5", tone: "var(--c-icon-story, #8b6f52)", placeholder: false },
+  story: { id: "story", label: "劇情", tone: "var(--c-icon-story, #8b6f52)", placeholder: false },
   game: { id: "game", label: "遊戲", tone: "var(--c-icon-blue)", placeholder: false },
   appmarket: { id: "appmarket", label: "應用市場", tone: "var(--c-icon-teal)", placeholder: false },
   xiaohongshu: {
     id: "xiaohongshu",
-    label: "\u5C0F\u7EA2\u4E66",
+    label: "小紅書",
     tone: "var(--c-icon-rose)",
     placeholder: false
   },
@@ -107,8 +107,8 @@ export const ICONS: Record<IconId, IconMeta> = {
     tone: "var(--c-icon-rose)",
     placeholder: false
   },
-  shopping: { id: "shopping", label: "\u8D2D\u7269", tone: "var(--c-icon-amber)", placeholder: false },
-  calendar: { id: "calendar", label: "\u65E5\u5386", tone: "var(--c-icon-rose)", placeholder: true },
+  shopping: { id: "shopping", label: "購物", tone: "var(--c-icon-amber)", placeholder: false },
+  calendar: { id: "calendar", label: "日曆", tone: "var(--c-icon-rose)", placeholder: true },
   package: { id: "package", label: "\u5305\u88F9", tone: "var(--c-icon-amber)", placeholder: false },
   hotnews: { id: "hotnews", label: "熱點", tone: "var(--c-icon-coral)", placeholder: false },
   threads: { id: "threads", label: "脆", tone: "var(--c-icon-lilac)", placeholder: false },
@@ -127,8 +127,8 @@ export const ICONS: Record<IconId, IconMeta> = {
   group_chat: { id: "group_chat", label: "\u7FA4\u804A", tone: "var(--c-icon-teal)", placeholder: false },
   realitybridge: { id: "realitybridge", label: "iOS現實橋", tone: "var(--c-icon-teal)", placeholder: false },
   settings: { id: "settings", label: "設定", tone: "var(--c-icon-slate)", placeholder: false },
-  theme: { id: "theme", label: "\u4E3B\u9898", tone: "var(--c-icon-violet)", placeholder: true },
-  resources: { id: "resources", label: "\u8D44\u6E90\u5E93", tone: "var(--c-icon-teal)", placeholder: false },
+  theme: { id: "theme", label: "主題", tone: "var(--c-icon-violet)", placeholder: true },
+  resources: { id: "resources", label: "資源庫", tone: "var(--c-icon-teal)", placeholder: false },
   resource_hub: { id: "resource_hub", label: "資源集市", tone: "var(--c-icon-amber)", placeholder: false },
   characters: {
     id: "characters",

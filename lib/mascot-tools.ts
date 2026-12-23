@@ -621,8 +621,8 @@ const UPDATE_DIY_WIDGET_SCHEMA = {
     properties: {
         templateId: { type: "string", description: "DIY 模板 id（diy- 開頭）" },
         name: { type: "string", description: "新元件名" },
-        size: { type: "string", enum: WIDGET_SIZE_ENUM, description: "新尺寸；桌面例項位置放不下新尺寸時該例項會被移下桌面" },
-        htmlString: { type: "string", description: "新的完整 HTML 文件；桌面例項會即時熱更新" },
+        size: { type: "string", enum: WIDGET_SIZE_ENUM, description: "新尺寸；桌面實例位置放不下新尺寸時該實例會被移下桌面" },
+        htmlString: { type: "string", description: "新的完整 HTML 文件；桌面實例會即時熱更新" },
     },
     required: ["templateId"],
     additionalProperties: false,
@@ -652,8 +652,8 @@ const PLACE_WIDGET_SCHEMA = {
 const REMOVE_DIY_WIDGET_SCHEMA = {
     type: "object",
     properties: {
-        widgetId: { type: "string", description: "要移下桌面的元件例項 id（檢視桌面佈局可得；僅限 DIY 例項）" },
-        templateId: { type: "string", description: "要刪除的 DIY 模板 id；會連同它的所有桌面例項一起移除" },
+        widgetId: { type: "string", description: "要移下桌面的元件實例 id（檢視桌面佈局可得；僅限 DIY 實例）" },
+        templateId: { type: "string", description: "要刪除的 DIY 模板 id；會連同它的所有桌面實例一起移除" },
     },
     additionalProperties: false,
 };
@@ -678,8 +678,8 @@ const IMAGE_ASSET_USAGE_GUIDE = [
     "5. 氣泡/圖示如果有多餘邊緣，優先用 cropMode=auto_trim 的「裁切素材」；結果不理想再按座標微調。",
     "6. 寫入 CSS 前先用「壓縮轉換素材」轉 WebP，並限制尺寸，減少主題載入負擔。",
     "7. 只有使用者允許圖床上傳且設定了 ImgBB key 後，才用「上傳圖床」拿公開 URL。",
-    "8. 圖片氣泡不允許自動猜九宮格引數。需要圖片氣泡時，先呼叫「校準九宮格」讓使用者在彈窗裡手動拖切線；校準結果會返回 slice/display/padding 和 CSS。",
-    "9. 「生成九宮格CSS」只接受已經校準好的完整引數；缺引數時會失敗。不要用系統預設比例、不要自己瞎猜引數。",
+    "8. 圖片氣泡不允許自動猜九宮格參數。需要圖片氣泡時，先呼叫「校準九宮格」讓使用者在彈窗裡手動拖切線；校準結果會返回 slice/display/padding 和 CSS。",
+    "9. 「生成九宮格CSS」只接受已經校準好的完整參數；缺參數時會失敗。不要用系統預設比例、不要自己瞎猜參數。",
     "10. 不要用 background-size: 100% 100% 或 background-size: cover 直接拉伸整張氣泡圖。",
     "11. 上傳成功後只會得到圖床URL；不要把 API Key 或 delete_url 寫入 CSS。",
 ].join("\n");
@@ -794,7 +794,7 @@ const PREVIEW_MEETING_INVITE_SCHEMA = {
     additionalProperties: false,
 };
 
-const MEETING_INVITE_PROMPT = `邀請見面卡片是全域性私聊功能。小卷可以直接製作並儲存一份“觸發契約 + HTML 渲染 + 示例資料”。
+const MEETING_INVITE_PROMPT = `邀請見面卡片是全域私聊功能。小卷可以直接製作並儲存一份“觸發契約 + HTML 渲染 + 示例資料”。
 
 ===== 工作流 =====
 1. 先用「讀取邀請見面卡片」檢視現有方案；已有自定義內容時，應先確認是覆蓋還是在原基礎上改。
@@ -810,7 +810,7 @@ const MEETING_INVITE_PROMPT = `邀請見面卡片是全域性私聊功能。小�
 · 示例資料必須與指令碼解析的欄位完全一致，預設建議：邀請人、標題、說明、同意反應、拒絕反應、狀態=pending。
 · 契約只寫卡片的觸發邏輯和欄位格式，不再要求舊的 [線下見面邀請] 單標記；系統會在發給角色時自動加 [邀請見面]...[/邀請見面] 包裹，包裹不會顯示給使用者。
 
-寫完後告訴使用者：可在“聊天 → 我的 → 全域性聊天資訊 → 邀請見面卡片 CSS 樣式”繼續修改。`;
+寫完後告訴使用者：可在“聊天 → 我的 → 全域聊天資訊 → 邀請見面卡片 CSS 樣式”繼續修改。`;
 
 
 // ── 劇情 APP 尾部方案（狀態列方案 / 小劇場方案）────────
@@ -1007,10 +1007,10 @@ const MIX_SAVE_CONNECTOR_SCHEMA = {
     properties: {
         name: { type: "string", description: "聯結器名字，機括按它找（小寫字母/數字/-/_，如 tts）。用預設時可不傳，預設取預設的名字" },
         preset: { type: "string", enum: ["minimax-cn", "minimax-global"], description: "一鍵預設：minimax-cn = MiniMax 語音國內版，minimax-global = 海外版。傳了預設則 url/headers/body/response 自動填好，金鑰留佔位由使用者自己填" },
-        url: { type: "string", description: "介面地址，可含 {{引數名}} 佔位；用預設可不傳" },
+        url: { type: "string", description: "介面地址，可含 {{參數名}} 佔位；用預設可不傳" },
         method: { type: "string", enum: ["POST", "GET"], description: "預設 POST" },
         headers: { type: "object", description: "請求頭物件。金鑰寫佔位「你的金鑰」，不要向用戶索要真實金鑰，讓使用者到酒櫃「聯結器」裡自己填" },
-        body: { type: "string", description: "POST 請求體模板：{{引數名}} 會換成機括 mix.call 傳的引數，可寫 {{引數名|預設值}}；模板是 JSON 時替進去的字串自動轉義" },
+        body: { type: "string", description: "POST 請求體模板：{{參數名}} 會換成機括 mix.call 傳的參數，可寫 {{參數名|預設值}}；模板是 JSON 時替進去的字串自動轉義" },
         response: { type: "string", enum: ["json", "text", "blob"], description: "響應交給機括的形式：json 解析成物件（預設）/ text 字串 / blob 二進位制轉 data: URL（音訊、圖片）" },
         note: { type: "string", description: "給使用者看的一句說明" },
         overwrite: { type: "boolean", description: "同名聯結器已存在時是否覆蓋，預設不覆蓋" },
@@ -1099,8 +1099,8 @@ export const MASCOT_TOOL_PACKAGES: MascotToolPackage[] = [
             { name: "壓縮轉換素材", description: "把素材轉換成 WebP/PNG/JPEG，可限制最大寬高和壓縮質量，生成新的素材 id。", parameterSchema: CONVERT_IMAGE_ASSET_SCHEMA },
             { name: "列出讀取素材", description: "不傳 assetId 時列出最近素材；傳 assetId 時讀取該素材詳情並返回預覽。", parameterSchema: READ_IMAGE_ASSET_SCHEMA },
             { name: "上傳圖床", description: "把素材上傳到設定頁配置的 ImgBB 圖床，返回公開 URL 並儲存到素材記錄。", parameterSchema: UPLOAD_IMAGE_ASSET_SCHEMA },
-            { name: "校準九宮格", description: "開啟彈窗讓使用者手動拖動九宮格切線，並返回精確 slice/display/padding 引數；複雜圖片氣泡必須先用它校準。", parameterSchema: CALIBRATE_NINE_SLICE_SCHEMA },
-            { name: "生成九宮格CSS", description: "根據已校準的完整 slice/display/padding 引數生成 border-image 九宮格 CSS；不會自動猜引數。", parameterSchema: NINE_SLICE_CSS_SCHEMA },
+            { name: "校準九宮格", description: "開啟彈窗讓使用者手動拖動九宮格切線，並返回精確 slice/display/padding 參數；複雜圖片氣泡必須先用它校準。", parameterSchema: CALIBRATE_NINE_SLICE_SCHEMA },
+            { name: "生成九宮格CSS", description: "根據已校準的完整 slice/display/padding 參數生成 border-image 九宮格 CSS；不會自動猜參數。", parameterSchema: NINE_SLICE_CSS_SCHEMA },
         ],
         usageGuide: IMAGE_ASSET_USAGE_GUIDE,
     },
@@ -1188,9 +1188,9 @@ export const MASCOT_TOOL_PACKAGES: MascotToolPackage[] = [
     {
         id: "meeting_invite_pack",
         label: "邀請見面卡片套件",
-        description: "讓小卷為全域性私聊製作邀請見面卡片：支援完整 HTML/CSS/JS、觸發契約、示例資料與真實沙盒預覽。儲存後所有私聊共用，使用者仍可在全域性聊天資訊裡繼續修改。",
+        description: "讓小卷為全域私聊製作邀請見面卡片：支援完整 HTML/CSS/JS、觸發契約、示例資料與真實沙盒預覽。儲存後所有私聊共用，使用者仍可在全域聊天資訊裡繼續修改。",
         subTools: [
-            { name: "讀取邀請見面卡片", description: "讀取當前全域性邀請見面卡片的模式、觸發契約、完整 HTML 渲染與示例資料。修改前必讀。", parameterSchema: READ_MEETING_INVITE_SCHEMA },
+            { name: "讀取邀請見面卡片", description: "讀取當前全域邀請見面卡片的模式、觸發契約、完整 HTML 渲染與示例資料。修改前必讀。", parameterSchema: READ_MEETING_INVITE_SCHEMA },
             { name: "寫邀請見面卡片", description: "寫入觸發契約 + 完整 HTML/CSS/JS + 示例資料並啟用。HTML 中必須保留可互動的同意/拒絕 data-meeting-action。", parameterSchema: WRITE_MEETING_INVITE_SCHEMA },
             { name: "預覽邀請見面卡片", description: "在小卷對話中彈窗執行已儲存的 HTML 邀請卡片，不離開當前頁面。", parameterSchema: PREVIEW_MEETING_INVITE_SCHEMA },
         ],
@@ -1215,12 +1215,12 @@ export const MASCOT_TOOL_PACKAGES: MascotToolPackage[] = [
         description: "建立 / 更新 / 預覽 / 擺放 DIY 桌面元件（自包含 HTML，沙箱渲染）。更新後桌面即時熱更新，適合小步迭代。",
         subTools: [
             { name: "列出元件目錄", description: "列出內建元件與 DIY 元件模板（含 templateId、尺寸、模式）。", parameterSchema: LIST_WIDGET_CATALOG_SCHEMA },
-            { name: "檢視桌面佈局", description: "檢視某一頁 6x4 網格的佔用情況和該頁元件例項列表（含例項 id）。", parameterSchema: READ_DESKTOP_LAYOUT_SCHEMA },
+            { name: "檢視桌面佈局", description: "檢視某一頁 6x4 網格的佔用情況和該頁元件實例列表（含實例 id）。", parameterSchema: READ_DESKTOP_LAYOUT_SCHEMA },
             { name: "建立DIY元件", description: "用完整 HTML 新建 DIY 元件模板，預設自動擺上桌面空位。", parameterSchema: CREATE_DIY_WIDGET_SCHEMA },
-            { name: "更新DIY元件", description: "修改 DIY 模板的名稱/尺寸/HTML；桌面上的例項即時熱更新。", parameterSchema: UPDATE_DIY_WIDGET_SCHEMA },
+            { name: "更新DIY元件", description: "修改 DIY 模板的名稱/尺寸/HTML；桌面上的實例即時熱更新。", parameterSchema: UPDATE_DIY_WIDGET_SCHEMA },
             { name: "預覽DIY元件", description: "在對話裡彈窗預覽某個 DIY 模板的當前效果，不離開聊天。", parameterSchema: PREVIEW_DIY_WIDGET_SCHEMA },
             { name: "擺放元件", description: "把 DIY 模板或內建元件擺上桌面；不傳行列時自動找空位。", parameterSchema: PLACE_WIDGET_SCHEMA },
-            { name: "移除DIY元件", description: "把 DIY 例項移下桌面，或刪除 DIY 模板（連同其所有桌面例項）。", parameterSchema: REMOVE_DIY_WIDGET_SCHEMA },
+            { name: "移除DIY元件", description: "把 DIY 實例移下桌面，或刪除 DIY 模板（連同其所有桌面實例）。", parameterSchema: REMOVE_DIY_WIDGET_SCHEMA },
         ],
         usageGuide: WIDGET_PROMPT,
     },
@@ -1263,17 +1263,17 @@ export function buildMascotToolsListPrompt(): string {
     }
     // 導航工具不在套件裡，schema 直接在這裡展開（只一個工具，省得用 [獲取指令] 再載入）
     lines.push("【獨立工具】導航 — 跳轉到指定頁面，可直接呼叫。");
-    lines.push("  引數：");
+    lines.push("  參數：");
     lines.push("    · page (必填) — 頁面名。可選值：chat / characters / story / vnmode / moments / calendar / music / resources / settings");
     lines.push("    · subpage (可選) — 子頁面（僅 page=settings 時有效）。可選值：presets / worldbook / regex / api / voice / binding / data / identity");
     lines.push("  呼叫：[執行動作:導航({\"page\":\"chat\"})] 或 [執行動作:導航({\"page\":\"settings\",\"subpage\":\"presets\"})]");
     lines.push("");
     lines.push("===== 呼叫規則 =====");
     lines.push("· 展開套件：使用 [獲取指令:套件名] 格式，例如 [獲取指令:CSS樣式套件]");
-    lines.push("· 執行動作：使用 [執行動作:動作名({\"引數\":\"值\"})] 格式，例如 [執行動作:讀取CSS({\"location\":\"chat_session\"})]");
+    lines.push("· 執行動作：使用 [執行動作:動作名({\"參數\":\"值\"})] 格式，例如 [執行動作:讀取CSS({\"location\":\"chat_session\"})]");
     lines.push("· 同時展開的套件最多 2 個，超過會自動淘汰最舊的");
     lines.push("· 不需要工具時直接回覆文字，正常聊天");
-    lines.push("· 重要：呼叫動作時，回覆文本里**不要複述**動作引數的內容（比如不要把 persona 完整文本再寫一遍），回覆只用一兩句話簡短說明你在做什麼");
+    lines.push("· 重要：呼叫動作時，回覆文本里**不要複述**動作參數的內容（比如不要把 persona 完整文本再寫一遍），回覆只用一兩句話簡短說明你在做什麼");
     return lines.join("\n");
 }
 
@@ -1292,14 +1292,14 @@ export function buildMascotPackageSchemaPrompt(packageLabel: string, protocol: "
         const params = (tool.parameterSchema as Record<string, unknown>).properties as Record<string, Record<string, unknown>> | undefined;
         const required = (tool.parameterSchema as Record<string, unknown>).required as string[] | undefined;
         if (params && Object.keys(params).length > 0) {
-            lines.push(`  引數：`);
+            lines.push(`  參數：`);
             for (const [paramName, paramDef] of Object.entries(params)) {
                 const isRequired = required?.includes(paramName) ? "必填" : "可選";
                 const enumStr = paramDef.enum ? `（列舉：${(paramDef.enum as unknown[]).join("/")}）` : "";
                 lines.push(`    · ${paramName} (${paramDef.type}, ${isRequired})${enumStr} — ${paramDef.description || ""}`);
             }
         } else {
-            lines.push(`  引數：無`);
+            lines.push(`  參數：無`);
         }
         // 文本協議下展示 [執行動作:...] 語法；原生協議下 LLM 已經能直接看 tool schema，不需要這一行
         if (protocol === "text") {
@@ -1885,7 +1885,7 @@ async function handleReadCss(args: Record<string, unknown>, ctx: MascotToolConte
                     `當前沒指定會話，下面是所有可改的會話：`,
                     ...resolved.choices.map((c) => `· ${c}`),
                     "",
-                    `請向使用者確認想改哪一個，然後用 sessionName 引數重新呼叫本工具讀取。`,
+                    `請向使用者確認想改哪一個，然後用 sessionName 參數重新呼叫本工具讀取。`,
                 ];
                 return { name: "讀取CSS", success: true, data: parts.join("\n") };
             }
@@ -2111,7 +2111,7 @@ async function handleWriteMeetingInviteCard(args: Record<string, unknown>): Prom
     return {
         name: NAME,
         success: true,
-        data: `已儲存並啟用全域性私聊邀請見面卡片（契約 ${contract.length} 字元、HTML 渲染 ${renderHtml.length} 字元）。可在“聊天 → 我的 → 全域性聊天資訊 → 邀請見面卡片 CSS 樣式”繼續修改。`,
+        data: `已儲存並啟用全域私聊邀請見面卡片（契約 ${contract.length} 字元、HTML 渲染 ${renderHtml.length} 字元）。可在“聊天 → 我的 → 全域聊天資訊 → 邀請見面卡片 CSS 樣式”繼續修改。`,
     };
 }
 
@@ -3228,15 +3228,15 @@ async function handleReadDesktopLayout(args: Record<string, unknown>): Promise<T
     const pageWidgets = widgets.filter((w) => w.page === page);
     lines.push("");
     if (pageWidgets.length === 0) {
-        lines.push("本頁元件例項：（無）");
+        lines.push("本頁元件實例：（無）");
     } else {
         const templates = deps.storage.loadDIYTemplates();
-        lines.push("本頁元件例項：");
+        lines.push("本頁元件實例：");
         for (const w of pageWidgets) {
             const diy = templates.find((t) => t.id === w.type);
             const builtin = deps.types.WIDGET_CATALOG.find((e) => e.type === w.type);
             const label = diy ? `${diy.name}（DIY）` : builtin ? builtin.name : w.type;
-            lines.push(`· ${label} ${w.size} @行${w.row}列${w.col} [例項 id: ${w.id}]`);
+            lines.push(`· ${label} ${w.size} @行${w.row}列${w.col} [實例 id: ${w.id}]`);
         }
     }
     const otherPages = Array.from(new Set(widgets.map((w) => w.page))).filter((p) => p !== page).sort();
@@ -3320,8 +3320,8 @@ async function handleUpdateDiyWidget(args: Record<string, unknown>): Promise<Too
         }
         deps.storage.saveWidgets(kept);
         instanceNote = dropped > 0
-            ? ` 有 ${dropped} 個桌面例項原位置放不下新尺寸，已移下桌面（模板還在，可用「擺放元件」重新擺）。`
-            : " 桌面例項已按新尺寸原位更新。";
+            ? ` 有 ${dropped} 個桌面實例原位置放不下新尺寸，已移下桌面（模板還在，可用「擺放元件」重新擺）。`
+            : " 桌面實例已按新尺寸原位更新。";
     }
     deps.events.notifyDesktopWidgetsChanged();
     return { name: "更新DIY元件", success: true, data: `模板「${target.name}」已更新（${changed.join("/")}），桌面即時生效。${instanceNote}` };
@@ -3386,11 +3386,11 @@ async function handleRemoveDiyWidget(args: Record<string, unknown>): Promise<Too
     if (widgetId) {
         const widgets = deps.storage.loadWidgets();
         const target = widgets.find((w) => w.id === widgetId);
-        if (!target) return { name: "移除DIY元件", success: false, error: `找不到元件例項：${widgetId}` };
-        if (!target.type.startsWith("diy-")) return { name: "移除DIY元件", success: false, error: "只允許移除 DIY 元件例項；內建元件請讓使用者自己長按整理。" };
+        if (!target) return { name: "移除DIY元件", success: false, error: `找不到元件實例：${widgetId}` };
+        if (!target.type.startsWith("diy-")) return { name: "移除DIY元件", success: false, error: "只允許移除 DIY 元件實例；內建元件請讓使用者自己長按整理。" };
         deps.storage.saveWidgets(deps.storage.removeWidget(widgets, widgetId));
         deps.events.notifyDesktopWidgetsChanged();
-        return { name: "移除DIY元件", success: true, data: `例項 ${widgetId} 已移下桌面（模板保留）。` };
+        return { name: "移除DIY元件", success: true, data: `實例 ${widgetId} 已移下桌面（模板保留）。` };
     }
 
     if (!templateId.startsWith("diy-")) return { name: "移除DIY元件", success: false, error: "templateId 必須是 diy- 開頭的 DIY 模板 id" };
@@ -3404,7 +3404,7 @@ async function handleRemoveDiyWidget(args: Record<string, unknown>): Promise<Too
     const removedInstances = widgets.length - remaining.length;
     deps.storage.saveWidgets(remaining);
     deps.events.notifyDesktopWidgetsChanged();
-    return { name: "移除DIY元件", success: true, data: `模板「${removed.name}」已刪除，同時移除了 ${removedInstances} 個桌面例項。` };
+    return { name: "移除DIY元件", success: true, data: `模板「${removed.name}」已刪除，同時移除了 ${removedInstances} 個桌面實例。` };
 }
 
 // ── Navigation ────────────────────────────────

@@ -1661,7 +1661,7 @@ function parseNativeToolSchema(displayName: string, schemaSource: unknown): Reco
         ? JSON.parse(schemaSource || "{}") as unknown
         : schemaSource;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new ChatEngineError(`動作「${displayName}」的引數 schema 必須是 JSON object。`);
+        throw new ChatEngineError(`動作「${displayName}」的參數 schema 必須是 JSON object。`);
     }
     const schema = parsed as Record<string, unknown>;
     return schema.type ? schema : { type: "object", ...schema };
@@ -1894,7 +1894,7 @@ export async function buildChatPromptMessages(
     const activeSlot = resolveBinding(bindings, character.id, resolvedAppId);
 
     if (!activeSlot.apiConfigId) {
-        throw new ChatEngineError(`還沒幫 ${character.name} 綁定 API，請到設定 → 繫結管理 → 聊天。`);
+        throw new ChatEngineError(`還沒幫 ${character.name} 綁定 API，請到設定 → 綁定管理 → 聊天。`);
     }
 
     const apiConfigs = loadApiConfigs();

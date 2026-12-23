@@ -694,7 +694,7 @@ export function mixToolSaveConnector(args: Record<string, unknown>): ToolResult 
     }
     const body = args.body === undefined ? (built?.body ?? "") : text(args.body);
     if (method === "POST" && !body.trim() && !preset) {
-        return { name: NAME, success: false, error: "POST 聯結器需要 body 請求體模板（{{引數名}} 佔位，可寫 {{引數名|預設值}}）。" };
+        return { name: NAME, success: false, error: "POST 聯結器需要 body 請求體模板（{{參數名}} 佔位，可寫 {{參數名|預設值}}）。" };
     }
 
     const existing = findMixConnector(name);

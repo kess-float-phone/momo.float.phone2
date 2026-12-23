@@ -108,7 +108,7 @@ const DECLARATION_FILES = [
   { file: "presets.json", label: "預設", icon: Layers },
   { file: "regex.json", label: "正則", icon: Sparkles },
   { file: "worldbooks.json", label: "世界書", icon: FileJson },
-  { file: "bindings.json", label: "預設繫結", icon: CheckCircle2 },
+  { file: "bindings.json", label: "預設綁定", icon: CheckCircle2 },
 ] as const;
 
 function formatDate(value: string): string {
@@ -1363,7 +1363,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
               </div>
 
               <div className="app-market-inspection-grid">
-                <div><strong>{pendingApp.permissions.length}</strong><span>許可權</span></div>
+                <div><strong>{pendingApp.permissions.length}</strong><span>權限</span></div>
                 <div><strong>{declarationCount(pendingApp)}</strong><span>宣告檔案</span></div>
                 <div><strong>{sourceFile ? formatPackageSize(sourceFile.size) : "未知"}</strong><span>包大小</span></div>
               </div>
@@ -1382,9 +1382,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
               </div>
 
               <div className="app-market-permissions">
-                <span>請求許可權</span>
+                <span>請求權限</span>
                 {pendingApp.permissions.length === 0 ? (
-                  <p>未宣告特殊許可權，僅作為頁面執行。</p>
+                  <p>未宣告特殊權限，僅作為頁面執行。</p>
                 ) : (
                   <ul>
                     {pendingApp.permissions.map(permission => (
@@ -1459,9 +1459,9 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 </div>
               ) : null}
               <div className="app-market-permissions">
-                <span>許可權說明</span>
+                <span>權限說明</span>
                 {selectedMarketApp.permissions.length === 0 ? (
-                  <p>未宣告特殊許可權。</p>
+                  <p>未宣告特殊權限。</p>
                 ) : (
                   <ul>
                     {selectedMarketApp.permissions.map(permission => (
@@ -1580,7 +1580,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
               <div className="app-market-permissions">
                 <span>已授權能力</span>
                 {selectedInstalledApp.permissions.length === 0 ? (
-                  <p>未宣告特殊許可權。</p>
+                  <p>未宣告特殊權限。</p>
                 ) : (
                   <ul>
                     {selectedInstalledApp.permissions.map(permission => (
@@ -1646,7 +1646,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
               ) : localEditTarget ? (
                 <p className="app-market-upload-hint">下方是本機安裝包裡的檔案；只選擇需要替換的檔案，未選擇的沿用原檔案。儲存後原地更新本機版，資料保留（僅本地，不會發市場）。</p>
               ) : (
-                <p className="app-market-upload-hint">基礎資訊從 manifest.json 讀取；入口、圖示、預設、正則、世界書、繫結和資源都用檔案上傳。</p>
+                <p className="app-market-upload-hint">基礎資訊從 manifest.json 讀取；入口、圖示、預設、正則、世界書、綁定和資源都用檔案上傳。</p>
               )}
               {marketEditTarget ? (
                 <label className="am-form-field">
@@ -1716,7 +1716,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                       <CheckCircle2 size={18} />
                       <span>bindings.json</span>
                       <input type="file" accept=".json,application/json" onChange={event => updateManualFile("bindings", event.target.files)} />
-                      <em>{fileSlotLabel(manualFiles.bindings, manualExistingBindingsPath, "預設繫結", manualExistingLoading)}</em>
+                      <em>{fileSlotLabel(manualFiles.bindings, manualExistingBindingsPath, "預設綁定", manualExistingLoading)}</em>
                     </label>
                   </div>
                 </div>
@@ -1756,7 +1756,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
             </div>
             <div className="app-market-sheet-body">
               <p className="app-market-delete-copy">
-                將移除桌面圖示、許可權授權和執行檔案。聊天曆史裡的 APP 卡片會保留。
+                將移除桌面圖示、權限授權和執行檔案。聊天曆史裡的 APP 卡片會保留。
               </p>
               <div className="app-market-sheet-actions stacked">
                 <button type="button" className="app-market-secondary" onClick={() => void deleteApp(confirmDelete, false)} disabled={busy}>

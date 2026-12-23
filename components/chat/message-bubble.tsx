@@ -2335,7 +2335,7 @@ function synthesizeVoiceForMessage(msgId: string, characterId: string, speechTex
     const task = (async () => {
         const { resolveVoiceConfig, synthesizeSpeech } = await import("@/lib/tts-service");
         const vc = resolveVoiceConfig(characterId);
-        if (!vc) throw new Error("未繫結語音配置");
+        if (!vc) throw new Error("未綁定語音配置");
         // 按文字判斷情緒帶進合成：不傳 emotion 時 MiniMax 一律用 neutral，
         // 聽起來平板僵硬。情緒對應表見 lib/voice-emotion.ts。
         const emotion = detectSpeechEmotion(speechText);

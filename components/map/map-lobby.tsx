@@ -570,7 +570,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
         {mode === "prompts" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ ...S.card, marginBottom: 0 }}>
-              <div style={{ ...S.label }}>執行引數</div>
+              <div style={{ ...S.label }}>執行參數</div>
 
               <div style={{ padding: "2px 0 12px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
                 <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.3)", marginBottom: 8, letterSpacing: "0.1em" }}>DM 上下文截斷（Token）</div>

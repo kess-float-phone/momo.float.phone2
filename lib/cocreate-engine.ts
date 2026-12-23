@@ -141,7 +141,7 @@ function resolveRuntime(characterId: string): CoCreateRuntime {
   const bindings = loadBindingConfig();
   const slot = resolveBinding(bindings, characterId, COCREATE_APP_ID);
   if (!slot.apiConfigId) {
-    throw new ChatEngineError(`未給 ${character.name} 繫結共創 API。請到設定 → 繫結管理 → 共創 配置。`);
+    throw new ChatEngineError(`未給 ${character.name} 綁定共創 API。請到設定 → 綁定管理 → 共創 配置。`);
   }
   const apiConfig = loadApiConfigs().find((item) => item.id === slot.apiConfigId);
   if (!apiConfig) throw new ChatEngineError(`找不到 ${character.name} 的共創 API 配置。`);
@@ -956,7 +956,7 @@ export async function generateCoCreateSessionMemory(
 ): Promise<CoCreateSessionMemoryResult | null> {
   const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
   if (!apiConfig) {
-    throw new ChatEngineError("未配置記憶總結 API（設定 → 繫結管理 → 輔助 API 繫結）。");
+    throw new ChatEngineError("未配置記憶總結 API（設定 → 綁定管理 → 輔助 API 綁定）。");
   }
 
   const since = options?.sinceTimestamp;

@@ -163,7 +163,7 @@ function describeActionParameters(action: BridgeShortcutAction): string {
   const names = properties ? Object.keys(properties).slice(0, 8) : [];
   if (names.length === 0) return "";
   const required = new Set(Array.isArray(schema?.required) ? schema.required.map(item => String(item)) : []);
-  return `［引數：${names.map(name => required.has(name) ? `${name}（必填）` : name).join("、")}］`;
+  return `［參數：${names.map(name => required.has(name) ? `${name}（必填）` : name).join("、")}］`;
 }
 
 export type ShortcutCapabilityOptions = {
@@ -199,7 +199,7 @@ export function maybeAppendShortcutCapability(
     content: "（可選能力：你可以請求在對方的 iPhone 上執行這些快捷動作：" + menu
       + "。確有需要時，在回覆中單獨一行輸出【快捷動作：動作名】，動作名必須與上面完全一致；"
       + (hasParameters
-        ? "帶引數的動作寫成【快捷動作：動作名({\"引數名\":\"值\"})】，括號裡是一個 JSON 物件；沒有引數的動作不要寫括號。"
+        ? "帶參數的動作寫成【快捷動作：動作名({\"參數名\":\"值\"})】，括號裡是一個 JSON 物件；沒有參數的動作不要寫括號。"
         : "")
       + "標著〔自動執行〕的動作對方手機會直接跑，標著〔需對方點確認〕的會先彈一條執行提示、TA點一下才執行。"
       + (options.continuationAvailable

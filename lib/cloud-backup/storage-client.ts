@@ -254,7 +254,7 @@ async function describeError(res: Response): Promise<string> {
 
 function mapStorageError(error: string): string {
   if (/403|not authorized|permission|new row violates row-level security/i.test(error)) {
-    return "許可權不足：請填 service_role key（Supabase → Project Settings → API → service_role），不是 anon key。";
+    return "權限不足：請填 service_role key（Supabase → Project Settings → API → service_role），不是 anon key。";
   }
   if (/401|invalid.*(jwt|key|token)|JWSError|signature/i.test(error)) {
     return "key 無效或不匹配該專案：請檢查 Supabase 地址和 service_role key 是否對應同一個專案。";

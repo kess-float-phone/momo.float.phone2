@@ -705,7 +705,7 @@ function createStarterOpeningHtml(title = "自定義夜間檔案", codeName = "C
     <div class="label">${codeName} // OPENING CANVAS</div>
     <h1>${title}</h1>
     <p>在這裡寫 {{user}} 點選“啟封檔案”後看到的開場劇情、按鈕、動畫和互動。
-可以使用 {{char}} 和 {{user}} 宏；真正啟封時會替換為目前角色和繫結使用者人設名。</p>
+可以使用 {{char}} 和 {{user}} 宏；真正啟封時會替換為目前角色和綁定使用者人設名。</p>
     <button onclick="Theater.startScene({custom:true})">啟封劇情</button>
   </main>
   <script>
@@ -2399,7 +2399,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
 
                 <div className="cp-black-market-studio-panel">
                   <h3>開場畫布</h3>
-                  <p className="cp-black-market-studio-hint">可用宏：{"{{char}}"} = 啟封角色名，{"{{user}}"} = 該角色繫結的使用者人設名。執行時會自動替換。</p>
+                  <p className="cp-black-market-studio-hint">可用宏：{"{{char}}"} = 啟封角色名，{"{{user}}"} = 該角色綁定的使用者人設名。執行時會自動替換。</p>
                   <label className="cp-black-market-studio-check">
                     <input
                       type="checkbox"

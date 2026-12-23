@@ -28,7 +28,7 @@ import { sendLLMToolStreamRequest, type LLMToolRequestResult } from "./chat-engi
 
 function requireMascotApiConfig() {
     const apiConfig = resolveAuxiliaryApiConfig("mascotApiConfigId");
-    if (!apiConfig) throw new Error("請先在設定 → 繫結配置 → 全域性配置中設定 API，或在輔助 API 中設定小卷助手 API");
+    if (!apiConfig) throw new Error("請先在設定 → 綁定配置 → 全域配置中設定 API，或在輔助 API 中設定小卷助手 API");
     return apiConfig;
 }
 
@@ -606,7 +606,7 @@ async function callMascotNative(
         await loadMascotFeatureKnowledgePrompt(),
         `當前頁面：${context.label}（${context.mode}）`,
         "你有工具可調。每個套件需要先展開才能看到詳細動作；導航工具直接可用。同時最多展開 2 個套件。",
-        "重要：呼叫工具時，回覆文本里**不要複述**工具引數的內容（比如不要把 persona 完整文本再寫一遍）。回覆文本只用一兩句話簡短說明你在做什麼即可，詳細內容通過工具引數傳遞。",
+        "重要：呼叫工具時，回覆文本里**不要複述**工具參數的內容（比如不要把 persona 完整文本再寫一遍）。回覆文本只用一兩句話簡短說明你在做什麼即可，詳細內容通過工具參數傳遞。",
     ].join("\n\n");
 
     const messages: LlmRequestMessage[] = [

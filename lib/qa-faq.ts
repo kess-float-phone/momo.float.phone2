@@ -31,8 +31,8 @@ API 配置裡的開關。開啟後支援 function calling 的模型走原生工�
 ### Q: 怎麼建立角色？
 桌面「角色」App 裡新建或匯入角色卡（支援常見角色卡格式）；也可以直接讓桌面助手小卷幫忙建立和修改角色卡。
 
-### Q: 溫度等取樣引數在哪裡調節？
-「設定 → 預設」裡：每個預設都有 溫度（0-2）、top_p、top_k、頻率/存在懲罰、最大輸出 token、最大上下文等引數滑桿，修改當前使用的預設即生效。不在 API 設定裡。
+### Q: 溫度等取樣參數在哪裡調節？
+「設定 → 預設」裡：每個預設都有 溫度（0-2）、top_p、top_k、頻率/存在懲罰、最大輸出 token、最大上下文等參數滑桿，修改當前使用的預設即生效。不在 API 設定裡。
 
 ### Q: 怎麼關閉角色主動訊息？
 「設定 → 預設」裡開啟正在使用的預設，關閉條目「▸ 聊天可選動作」（群聊對應「▸ 群聊可選動作」）。定時喚醒類的主動訊息可再關閉「▸ 固定時間主動訊息」「▸ 稍後主動聯絡」「▸ 冷場重連」「▸ 追發提示」。
@@ -67,14 +67,14 @@ API 配置裡的開關。開啟後支援 function calling 的模型走原生工�
 
 ## 部署與分支
 
-### Q: 怎麼部署自己的例項？
+### Q: 怎麼部署自己的實例？
 可部署到 Netlify / Vercel：匯入倉庫 → 選 main 或 test 分支 → 構建設定預設 → 平臺後臺新增環境變數 NEXT_PUBLIC_SELF_HOSTED_MODE=true → 部署。本地執行：Node.js 20+，npm install && npm run dev（預設埠 3001）。
 
 ### Q: main 和 test 分支有什麼區別？
 main 是正常裝置版；test 是相容裝置版。部分裝置全屏或顯示異常時改部署 test 分支，功能保持同步。
 
 ### Q: NEXT_PUBLIC_SELF_HOSTED_MODE 是什麼？
-true = 單機模式，跳過賬號/啟用碼門禁，用本地賬號直接進入（個人自部署推薦）；false = 啟用賬號門禁，需要自建 Supabase 並配置 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / ACCOUNT_GATE_SECRET。
+true = 單機模式，跳過帳號/啟用碼門禁，用本地帳號直接進入（個人自部署推薦）；false = 啟用帳號門禁，需要自建 Supabase 並配置 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / ACCOUNT_GATE_SECRET。
 
 ### Q: 哪些環境變數不能公開？
 NEXT_PUBLIC_ 開頭的變數會打包進瀏覽器程式碼、完全公開。Supabase service_role、後臺管理金鑰、第三方 API 私鑰絕不能寫進任何 NEXT_PUBLIC_ 變數。
@@ -82,7 +82,7 @@ NEXT_PUBLIC_ 開頭的變數會打包進瀏覽器程式碼、完全公開。Supa
 ## 雲端功能（Supabase）
 
 ### Q: 哪些功能需要自建 Supabase？
-賬號、啟用碼、成年稽核、便籤牆、遊戲大廳、應用市場、黑市劇場等雲端共享功能。在 Supabase SQL Editor 按需執行倉庫 docs/ 下的建表指令碼（account / verify / notewall / game-hall / custom-app-market / black-market / push 等 .sql 檔案），然後在部署平臺填服務端金鑰。
+帳號、啟用碼、成年稽核、便籤牆、遊戲大廳、應用市場、黑市劇場等雲端共享功能。在 Supabase SQL Editor 按需執行倉庫 docs/ 下的建表指令碼（account / verify / notewall / game-hall / custom-app-market / black-market / push 等 .sql 檔案），然後在部署平臺填服務端金鑰。
 
 ### Q: 便籤牆即時重新整理 / 多人聯機怎麼開？
 額外配置 NEXT_PUBLIC_SUPABASE_URL 和 NEXT_PUBLIC_SUPABASE_ANON_KEY（anon key 可公開）；聯機需先執行 docs/online-play-supabase.sql。
@@ -120,7 +120,7 @@ NEXT_PUBLIC_ 開頭的變數會打包進瀏覽器程式碼、完全公開。Supa
 產品答疑與排查（檢測API/儲存體檢/最近報錯/裝置環境）、開發並安裝自定義 APP / 小遊戲 / 黑市劇場到本機、讀取和修改本機測試與草稿箱裡的內容（保留髮布關聯）、連線 GitHub 倉庫後查程式碼/提交/PR/Issue，配置 PAT 後還能改程式碼、開分支、提 PR。
 
 ### Q: 工坊用的是哪個 API？
-「設定 → 配置繫結」裡有獨立的「工坊 API」繫結項；未單獨繫結時用全域性預設配置。
+「設定 → 配置綁定」裡有獨立的「工坊 API」綁定項；未單獨綁定時用全域預設配置。
 
 ### Q: 小坊回覆到一半突然停了是怎麼回事？
 幾種常見情況：① 單輪對話的工具呼叫輪數用盡（預設 20 輪，工坊配置可調），提示後回覆「繼續」即可接著做；② 模型輸出長度上限把內容截斷（寫大型 APP 時最常見）——小坊會自動續接，不用人管；若連自動續寫輪數也用完會提示回覆「繼續」。「工坊配置 → 單次最大輸出 token」預設 16000（護欄）：寫超被安全截斷後自動分段接力，模型/中轉不支援 max_tokens 時可留空關閉；③ 輸出中途停頓幾分鐘後一口氣全出：流式連線停滯（常見於中轉站開了響應緩衝），停滯超 90 秒會自動中斷並改用整段獲取，訊息裡會顯示切換說明——需等完整生成後一次性顯示，屬正常降級；④ 正在生成大段工具呼叫（如整個 APP 的程式碼）時會顯示「正在編寫工具呼叫…」，不是卡死。
@@ -128,8 +128,8 @@ NEXT_PUBLIC_ 開頭的變數會打包進瀏覽器程式碼、完全公開。Supa
 ### Q: 讓小坊寫大型 APP 總是失敗 / 寫一半被截斷？
 兩個常見原因：① 模型單次回覆有最大輸出 token 上限（中轉站往往只有幾千），大 APP 的完整 HTML 一次寫不完——小坊會用「寫入」工具分段追加（大 APP、遊戲、劇場開場、倉庫大檔案同一套），寫完「釋出」落地，被截斷也會自動續接；建議在「工坊配置 → 單次最大輸出 token」設一個護欄值（如 16000），小坊會按預算分段。② 螢幕上出現 <|open|>call tool= 之類的亂碼：說明該 API 渠道不支援原生工具呼叫（沒把模型的內部工具格式翻譯成標準結構），到「設定 → API 設定」把該配置的「原生工具」開關關掉，工坊會改走文本協議，任何模型都能用；或更換正規渠道。
 
-### Q: 小坊裝的 APP 能帶許可權宣告和聊天工具（chat.tools）嗎？
-能。簡單場景：釋出單檔案應用時可傳 permissions 引數覆蓋預設許可權。完整場景：用「寫入」type=app 寫入 manifest.json（可宣告 permissions、extensions.tools 等）+ 入口 HTML + presets.json 等檔案，再「釋出」type=app 組包安裝——等價於上傳完整 zip 應用包，manifest 宣告全部生效。
+### Q: 小坊裝的 APP 能帶權限宣告和聊天工具（chat.tools）嗎？
+能。簡單場景：釋出單檔案應用時可傳 permissions 參數覆蓋預設權限。完整場景：用「寫入」type=app 寫入 manifest.json（可宣告 permissions、extensions.tools 等）+ 入口 HTML + presets.json 等檔案，再「釋出」type=app 組包安裝——等價於上傳完整 zip 應用包，manifest 宣告全部生效。
 
 ### Q: 工坊怎麼連線 GitHub？
 對話裡讓工坊連線倉庫即可，它會引導填 倉庫地址（和可選的 Personal Access Token）。只讀功能不需要 token；提交修改、開分支、PR 等寫入功能需要 PAT。
@@ -137,16 +137,16 @@ NEXT_PUBLIC_ 開頭的變數會打包進瀏覽器程式碼、完全公開。Supa
 ## 多媒體
 
 ### Q: 生圖 / 語音 / 線上音樂怎麼啟用？
-都是可選增強：生圖在設定裡配置生圖 API 或代理；語音合成用 Minimax（自配 key）；線上音樂需自行部署 NeteaseCloudMusicApi 相容例項並在音樂 APP 設定裡填地址（或部署時配 NEXT_PUBLIC_DEFAULT_NETEASE_API_BASE）。3D 世界搭建（築境）需要使用者自己的 Tripo key。
+都是可選增強：生圖在設定裡配置生圖 API 或代理；語音合成用 Minimax（自配 key）；線上音樂需自行部署 NeteaseCloudMusicApi 相容實例並在音樂 APP 設定裡填地址（或部署時配 NEXT_PUBLIC_DEFAULT_NETEASE_API_BASE）。3D 世界搭建（築境）需要使用者自己的 Tripo key。
 
 ### Q: 語音音色怎麼手動填？
 「設定 → 語音 API」裡，音色一欄支援直接填自定義 Voice ID（預設音色或自己的克隆音色 ID 都可以）。
 
 ### Q: 網易雲線上音樂為什麼有時連不上？
-線上音樂依賴自部署（或第三方）的 NeteaseCloudMusicApi 相容例項，例項宕機、限流、地區版權限制都會導致連不上或搜不到歌。可在音樂 APP 設定裡更換 API 地址；海外部署可配 NEXT_PUBLIC_NETEASE_REAL_IP 傳國內 IP 解鎖地區限制。
+線上音樂依賴自部署（或第三方）的 NeteaseCloudMusicApi 相容實例，實例宕機、限流、地區版權限制都會導致連不上或搜不到歌。可在音樂 APP 設定裡更換 API 地址；海外部署可配 NEXT_PUBLIC_NETEASE_REAL_IP 傳國內 IP 解鎖地區限制。
 
 ### Q: 生圖報錯的常見原因？
-按順序檢查生圖設定頁：① 確保「啟用自動生圖」開關已開啟（角色輸出照片標籤時才會自動呼叫生圖 API）；② 請求方式：有些站點不支援瀏覽器直連，改成「服務端轉發」（直連需要介面允許跨域，但可繞開部署平臺函式超時）；③ 補充提示詞沒有內建內容，需要自己填寫（選擇尺寸後會自動追加一句【畫面比例】構圖提示，用於糾正 gpt-image-2 等不認 size 引數的介面，可手動改刪）；④ 用頁面底部「測試生圖」驗證：測試能出圖、聊天裡卻報錯，通常是生圖時長太長超時——超時時長已大幅放寬，仍失敗就換個出圖快的站點。此外 key 失效、額度不足也會報錯，可用工坊「最近報錯」看具體資訊。
+按順序檢查生圖設定頁：① 確保「啟用自動生圖」開關已開啟（角色輸出照片標籤時才會自動呼叫生圖 API）；② 請求方式：有些站點不支援瀏覽器直連，改成「服務端轉發」（直連需要介面允許跨域，但可繞開部署平臺函式超時）；③ 補充提示詞沒有內建內容，需要自己填寫（選擇尺寸後會自動追加一句【畫面比例】構圖提示，用於糾正 gpt-image-2 等不認 size 參數的介面，可手動改刪）；④ 用頁面底部「測試生圖」驗證：測試能出圖、聊天裡卻報錯，通常是生圖時長太長超時——超時時長已大幅放寬，仍失敗就換個出圖快的站點。此外 key 失效、額度不足也會報錯，可用工坊「最近報錯」看具體資訊。
 `;
 
 // ── 檢索 ──
@@ -194,5 +194,5 @@ export function readQaFaqPage(pageArg: unknown): string {
   const pages = Math.max(1, Math.ceil(QA_FAQ_DOC_MD.length / pageSize));
   const page = Math.min(pages, Math.max(1, typeof pageArg === "number" ? Math.floor(pageArg) : 1));
   const slice = QA_FAQ_DOC_MD.slice((page - 1) * pageSize, page * pageSize);
-  return `【答疑文件 第 ${page}/${pages} 頁】${pages > 1 ? "（還有內容，用 page 引數翻頁）" : ""}\n${slice}`;
+  return `【答疑文件 第 ${page}/${pages} 頁】${pages > 1 ? "（還有內容，用 page 參數翻頁）" : ""}\n${slice}`;
 }

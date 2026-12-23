@@ -21,7 +21,7 @@ export async function generateBriefPersonaText(character: Character): Promise<st
 
     // 先用記憶總結 API（有選才用），沒選才用角色的對話 API
     const apiConfig = resolveSummaryFirstApiConfig(character.id);
-    if (!apiConfig) throw new Error("尚未繫結 API 配置，請先在繫結設定中配置。");
+    if (!apiConfig) throw new Error("尚未綁定 API 配置，請先在綁定設定中配置。");
 
     const name = character.name?.trim() || "該角色";
     const systemPrompt = [

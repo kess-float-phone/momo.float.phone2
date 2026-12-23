@@ -237,7 +237,7 @@ async function resolveCalendarAssemblerInput(
   const activeSlot = resolveBinding(bindings, ownerType === "character" ? ownerId : undefined, "calendar");
 
   if (!activeSlot.apiConfigId) {
-    throw new Error("未繫結日曆 API，請先在配置繫結中為日曆設定 API。");
+    throw new Error("未綁定日曆 API，請先在配置綁定中為日曆設定 API。");
   }
 
   const apiConfigs = loadApiConfigs();

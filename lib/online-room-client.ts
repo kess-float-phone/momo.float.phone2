@@ -74,8 +74,8 @@ export async function isOnlinePlayAvailable(): Promise<boolean> {
 
 async function requireAccount(): Promise<AccountProfile> {
   const result = await fetchCurrentAccount();
-  if (!result.ok || !result.account) throw new Error("聯機功能需要先登入賬號。");
-  if (result.account.status === "disabled") throw new Error("當前賬號已被停用。");
+  if (!result.ok || !result.account) throw new Error("聯機功能需要先登入帳號。");
+  if (result.account.status === "disabled") throw new Error("當前帳號已被停用。");
   return result.account;
 }
 

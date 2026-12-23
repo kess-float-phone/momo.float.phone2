@@ -130,7 +130,7 @@ function getActivePrompt(key: "scene" | "resolve" | "worldGen" | "ending", defau
 
 export const DEFAULT_WORLD_GEN_PROMPT = `你是RPG世界架構師兼DM。使用者描述世界觀，你設計完整世界。
 
-核心規則：NPC、支線任務、偶遇事件必須繫結到具體的節點（L2或L3），不是籠統的區域。
+核心規則：NPC、支線任務、偶遇事件必須綁定到具體的節點（L2或L3），不是籠統的區域。
 
 NPC創作指導：
 - personality欄位要寫一段有畫面感的人物描寫（5-8句），包含外貌特徵、性格、經歷、說話方式、小習慣等，讓人一讀就能記住這個角色

@@ -340,9 +340,9 @@ function normalizePendingTurns(value: unknown, acknowledged: number): ScreenTurn
  *  不按时间或轮数新开对话，也不把过去的截图写入数据库。 */
 function buildTranscript(turns: ScreenTurn[], liveSequence: number, hasLiveImage: boolean): string {
   const lines: string[] = [
-    "【屏幕速聊】用户正通过 iPhone 悬浮球和你进行即时弹窗对话：TA把当前手机屏幕发给了你，"
-    + "你的回复会以系统弹窗直接显示在TA的屏幕上，TA可以在弹窗里继续回复你。"
-    + "请保持你的身份自然回应，每次回复保持简短（一至三句话）。",
+    "【螢幕速聊】使用者正透過 iPhone 懸浮球和你進行即時彈窗對話：TA把當前手機螢幕發給了你，"
+    + "你的回覆會以系統彈窗直接顯示在TA的螢幕上，TA可以在彈窗裡繼續回覆你。"
+    + "請保持你的身份自然回應，每次回覆保持簡短（一至三句話）。",
     "",
   ];
   turns.forEach(turn => {
@@ -353,20 +353,20 @@ function buildTranscript(turns: ScreenTurn[], liveSequence: number, hasLiveImage
     if (turn.screen) {
       if (turn.sequence === liveSequence) {
         lines.push(hasLiveImage
-          ? `用户发来了当前的屏幕截图：${IMAGE_MARKER}`
-          : "用户发来了当前的屏幕内容（文字识别结果）：\n"
-            + (turn.ocr ? turn.ocr.slice(0, 4000) : "（截图未能识别出文字，请结合上下文回应）"));
+          ? `使用者發來了當前的螢幕截圖：${IMAGE_MARKER}`
+          : "使用者發來了當前的螢幕內容（文字識別結果）：\n"
+            + (turn.ocr ? turn.ocr.slice(0, 4000) : "（截圖未能識別出文字，請結合上下文回應）"));
       } else {
         lines.push(turn.ocr
-          ? `用户此前发来的屏幕文字：\n${turn.ocr.slice(0, 4000)}`
-          : "用户此前发来过一张屏幕截图（原图未保存）。");
+          ? `使用者此前發來的螢幕文字：\n${turn.ocr.slice(0, 4000)}`
+          : "使用者此前發來過一張螢幕截圖（原圖未儲存）。");
       }
-      if (turn.text) lines.push(`用户：${turn.text}`);
+      if (turn.text) lines.push(`使用者：${turn.text}`);
       return;
     }
-    lines.push(`用户：${turn.text}`);
+    lines.push(`使用者：${turn.text}`);
   });
-  lines.push("", "请直接输出你此刻对用户说的话。");
+  lines.push("", "請直接輸出你此刻對使用者說的話。");
   return lines.join("\n");
 }
 
@@ -376,7 +376,7 @@ Deno.serve(async (request: Request) => {
 
   const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (!supabaseUrl || !serviceKey) return json({ ok: false, error: "Supabase 环境缺失。" }, 503);
+  if (!supabaseUrl || !serviceKey) return json({ ok: false, error: "Supabase 環境缺失。" }, 503);
 
   const restHeaders = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" };
   const rest = (path: string, init?: RequestInit) => fetch(`${supabaseUrl}/rest/v1/${path}`, {
@@ -386,7 +386,7 @@ Deno.serve(async (request: Request) => {
 
   try {
     if ((Number(request.headers.get("content-length")) || 0) > MAX_BODY_BYTES) {
-      return json({ ok: false, error: "请求过大：截图请先缩放到宽 960 左右并转成 JPEG。" }, 413);
+      return json({ ok: false, error: "請求過大：截圖請先縮放到寬 960 左右並轉成 JPEG。" }, 413);
     }
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
     const token = cleanText(body.token, 100);
@@ -398,12 +398,12 @@ Deno.serve(async (request: Request) => {
     );
     const tokenRows = tokenResponse.ok ? await tokenResponse.json() as { user_id: string }[] : [];
     const userId = tokenRows[0]?.user_id;
-    if (!userId) return json({ ok: false, error: "令牌无效。" }, 403);
+    if (!userId) return json({ ok: false, error: "令牌無效。" }, 403);
 
     const secretResponse = await rest("push_server_config?id=eq.main&select=payload_key&limit=1");
     const secretRows = secretResponse.ok ? await secretResponse.json() as { payload_key?: string | null }[] : [];
     const payloadKey = secretRows[0]?.payload_key || "";
-    if (!payloadKey) return json({ ok: false, error: "个人云推送配置未初始化，请先在小手机开启一次离线推送。" }, 503);
+    if (!payloadKey) return json({ ok: false, error: "個人雲推送配置未初始化，請先在小手機開啟一次離線推送。" }, 503);
 
     // 屏幕速聊快照（现实桥客户端同步；没有说明功能未启用或尚未同步）
     const snapshotResponse = await rest(
@@ -412,17 +412,17 @@ Deno.serve(async (request: Request) => {
     );
     const snapshotRows = snapshotResponse.ok ? await snapshotResponse.json() as { payload: EncryptedPayload }[] : [];
     if (!snapshotRows[0]) {
-      return json({ ok: false, error: "屏幕速聊尚未同步：请打开小手机 → 现实桥 → 屏幕速聊，启用并选择角色后稍等片刻。" }, 409);
+      return json({ ok: false, error: "螢幕速聊尚未同步：請開啟小手機 → 現實橋 → 螢幕速聊，啟用並選擇角色後稍等片刻。" }, 409);
     }
     let snapshot: ScreenSnapshot;
     try {
       snapshot = JSON.parse(await decryptPayload(snapshotRows[0].payload, payloadKey)) as ScreenSnapshot;
     } catch {
-      return json({ ok: false, error: "屏幕速聊快照损坏，请到小手机重新保存一次屏幕速聊设置。" }, 500);
+      return json({ ok: false, error: "螢幕速聊快照損壞，請到小手機重新儲存一次螢幕速聊設定。" }, 500);
     }
     const replyRequest = snapshot.replyRequest;
     if (!replyRequest?.url || !replyRequest.body) {
-      return json({ ok: false, error: "屏幕速聊快照不完整，请到小手机重新保存一次屏幕速聊设置。" }, 500);
+      return json({ ok: false, error: "螢幕速聊快照不完整，請到小手機重新儲存一次螢幕速聊設定。" }, 500);
     }
     const characterName = cleanText(snapshot.chat?.characterName, 30) || "TA";
 
@@ -439,21 +439,21 @@ Deno.serve(async (request: Request) => {
       try {
         bytes = base64ToBytes(imageBase64);
       } catch {
-        return json({ ok: false, error: "图片 Base64 无法解析。" }, 400);
+        return json({ ok: false, error: "圖片 Base64 無法解析。" }, 400);
       }
       if (bytes.length > MAX_IMAGE_BYTES) {
-        return json({ ok: false, error: "截图过大：请在快捷指令里先缩放到宽 960 并转成 JPEG。" }, 413);
+        return json({ ok: false, error: "截圖過大：請在快捷指令裡先縮放到寬 960 並轉成 JPEG。" }, 413);
       }
       const mime = detectImageMime(bytes);
-      if (!mime) return json({ ok: false, error: "只支持 JPEG、PNG 或 WebP 截图。" }, 415);
+      if (!mime) return json({ ok: false, error: "只支援 JPEG、PNG 或 WebP 截圖。" }, 415);
       image = { mimeType: mime, base64: imageBase64 };
     }
-    if (!image && !text && !ocr) return json({ ok: false, error: "缺少内容：请携带截图（image）或文本（text）。" }, 400);
+    if (!image && !text && !ocr) return json({ ok: false, error: "缺少內容：請攜帶截圖（image）或文本（text）。" }, 400);
 
     const characterId = cleanText(snapshot.chat?.characterId, 100);
     const canonicalSessionId = cleanText(snapshot.chat?.sessionId, 100);
     if (!characterId || !canonicalSessionId) {
-      return json({ ok: false, error: "屏幕速聊缺少角色会话，请打开小手机重新选择角色。" }, 409);
+      return json({ ok: false, error: "螢幕速聊缺少角色會話，請開啟小手機重新選擇角色。" }, 409);
     }
 
     // 按角色原子串行生成并计数；不会因双击过快而覆盖另一轮。
@@ -472,11 +472,11 @@ Deno.serve(async (request: Request) => {
       });
       if (!beginResponse.ok) {
         const detail = await beginResponse.text().catch(() => "");
-        return json({ ok: false, error: `个人云版本不兼容，请重新部署（${detail.slice(0, 100)}）` }, 409);
+        return json({ ok: false, error: `個人雲版本不相容，請重新部署（${detail.slice(0, 100)}）` }, 409);
       }
       const begin = await beginResponse.json().catch(() => ({})) as BeginResult;
-      if (begin.status === "busy") return json({ ok: false, error: "角色正在回复上一条，请稍后再试。" }, 409);
-      if (begin.status !== "ok") return json({ ok: false, error: "无法取得屏幕速聊会话锁。" }, 500);
+      if (begin.status === "busy") return json({ ok: false, error: "角色正在回覆上一條，請稍後再試。" }, 409);
+      if (begin.status !== "ok") return json({ ok: false, error: "無法取得螢幕速聊會話鎖。" }, 500);
       lockHeld = true;
 
       const acknowledged = Math.max(0, Number(snapshot.ackSequence) || 0);
@@ -499,15 +499,15 @@ Deno.serve(async (request: Request) => {
       const originalBodyJson = JSON.stringify(replyRequest.body);
       const bodyJson = substituteSentinel(originalBodyJson, SCREEN_CHAT_SENTINEL, transcript);
       if (bodyJson === originalBodyJson) {
-        return json({ ok: false, error: "快照里找不到对话占位符，请到小手机重新保存一次屏幕速聊设置。" }, 500);
+        return json({ ok: false, error: "快照裡找不到對話占位符，請到小手機重新儲存一次螢幕速聊設定。" }, 500);
       }
       const requestBody = JSON.parse(bodyJson) as Record<string, unknown>;
       if (liveImage) {
         if (!injectImageAtMarker(requestBody, replyRequest.providerKind, IMAGE_MARKER, liveImage)) {
-          replaceMarkerInStrings(requestBody, IMAGE_MARKER, ocr || "（截图注入失败，请结合上下文回应）");
+          replaceMarkerInStrings(requestBody, IMAGE_MARKER, ocr || "（截圖注入失敗，請結合上下文回應）");
         }
       } else {
-        replaceMarkerInStrings(requestBody, IMAGE_MARKER, ocr || "（无截图内容）");
+        replaceMarkerInStrings(requestBody, IMAGE_MARKER, ocr || "（無截圖內容）");
       }
 
       const controller = new AbortController();
@@ -523,7 +523,7 @@ Deno.serve(async (request: Request) => {
       } catch (err) {
         return json({
           ok: false,
-          error: `AI 接口连接失败：${(err instanceof Error ? err.message : String(err)).slice(0, 120)}`,
+          error: `AI 介面連線失敗：${(err instanceof Error ? err.message : String(err)).slice(0, 120)}`,
         }, 502);
       } finally {
         clearTimeout(timeout);
@@ -533,7 +533,7 @@ Deno.serve(async (request: Request) => {
         return json({ ok: false, error: `AI 接口返回 ${llmResponse.status}：${detail.slice(0, 160)}` }, 502);
       }
       let rawText = extractResponseText(replyRequest.providerKind, await llmResponse.json()).trim();
-      if (!rawText) return json({ ok: false, error: "AI 返回了空回复，请再试一次。" }, 502);
+      if (!rawText) return json({ ok: false, error: "AI 返回了空回覆，請再試一次。" }, 502);
 
       // 弹窗通道不直接执行控制标记；只同步角色最终说出口的内容。
       rawText = rawText
@@ -551,10 +551,10 @@ Deno.serve(async (request: Request) => {
       const unacknowledgedTurns = pendingTurns.filter(turn => turn.sequence > acknowledged).slice(-MAX_PENDING_TURNS);
       const exchangeId = crypto.randomUUID();
       const userSideText = carriesScreen
-        ? `（通过悬浮球把当前手机屏幕发给了${characterName}）${text ? `：${text}` : ""}`
-        : text || "（继续了屏幕速聊）";
+        ? `（透過懸浮球把當前手機螢幕發給了${characterName}）${text ? `：${text}` : ""}`
+        : text || "（繼續了螢幕速聊）";
       const historyText = carriesScreen && ocr
-        ? `${userSideText}\n[屏幕文字识别结果]\n${ocr}`.slice(0, 8000)
+        ? `${userSideText}\n[螢幕文字識別結果]\n${ocr}`.slice(0, 8000)
         : userSideText;
       const meta = {
         kind: "bridge",
@@ -573,7 +573,7 @@ Deno.serve(async (request: Request) => {
           requestReply: false,
           characterName,
         },
-        feedNote: "屏幕速聊（悬浮球）",
+        feedNote: "螢幕速聊（懸浮球）",
         reply: snapshot.reply ?? null,
       };
       const finishResponse = await rest("rpc/ai_phone_screen_chat_finish", {
@@ -592,7 +592,7 @@ Deno.serve(async (request: Request) => {
         }),
       });
       const finished = finishResponse.ok && await finishResponse.json().catch(() => false) === true;
-      if (!finished) return json({ ok: false, error: "回复已生成，但写入个人云失败，请重试。" }, 500);
+      if (!finished) return json({ ok: false, error: "回覆已生成，但寫入個人雲失敗，請重試。" }, 500);
       lockHeld = false;
 
       return json({ ok: true, reply: popupTextFromReply(rawText), characterName, sequence });

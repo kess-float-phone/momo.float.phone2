@@ -85,7 +85,7 @@ function buildCloudEnv(body) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   if (!supabaseUrl || !serviceRoleKey) {
-    throw new Error("missing_supabase_env: 未读到 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY，请确认函数部署在你自己的 Supabase 项目里。");
+    throw new Error("missing_supabase_env: 未讀到 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY，請確認函式部署在你自己的 Supabase 專案裡。");
   }
   return {
     SUPABASE_URL: supabaseUrl,
@@ -119,7 +119,7 @@ async function verifyCloudCronToken(env, body) {
   let expected = await loadCronSecret(env);
   if (expected && provided !== expected) expected = await loadCronSecret(env, true);
   if (!expected) {
-    return { ok: false, status: 500, error: "missing_cron_secret: 云端还没有部署密钥，请回到小手机微信设置重新复制定时 SQL。" };
+    return { ok: false, status: 500, error: "missing_cron_secret: 雲端還沒有部署金鑰，請回到小手機微信設定重新複製定時 SQL。" };
   }
   if (provided !== expected) return { ok: false, status: 401, error: "invalid_token" };
   return { ok: true };
@@ -131,7 +131,7 @@ async function verifyCloudCronToken(env, body) {
 async function runCloudScheduleAction(env, action) {
   const dbUrl = Deno.env.get("SUPABASE_DB_URL") || "";
   if (!dbUrl) {
-    throw new Error("missing_SUPABASE_DB_URL: 当前环境读不到数据库连接串，无法在线开关定时任务，请改用手动 SQL。");
+    throw new Error("missing_SUPABASE_DB_URL: 當前環境讀不到資料庫連線串，無法線上開關定時任務，請改用手動 SQL。");
   }
   const { default: postgres } = await import("npm:postgres@3.4.7");
   const sql = postgres(dbUrl, { prepare: false });
@@ -139,7 +139,7 @@ async function runCloudScheduleAction(env, action) {
     if (action === "enable") {
       const secret = await getObjectJson(env, CLOUD_CRON_SECRET_PATH).catch(() => null);
       const token = typeof secret?.token === "string" ? secret.token.trim() : "";
-      if (!token) throw new Error("missing_cron_secret: 请回到小手机重新点「开启云端轮询」。");
+      if (!token) throw new Error("missing_cron_secret: 請回到小手機重新點「開啟雲端輪詢」。");
       const functionUrl = `${env.SUPABASE_URL.replace(/\/+$/, "")}/functions/v1/weixin-assistant`;
       await sql.unsafe("create extension if not exists pg_cron");
       await sql.unsafe("create extension if not exists pg_net");
@@ -266,7 +266,7 @@ Deno.serve(async (req) => {
       skippedForDeadline += Number(result?.skippedForDeadline || 0);
       firstError = firstError || rows.map(row =>
         row.autoReply?.error
-        || (row.tokenExpired ? "Token 已过期，请重新扫码" : "")
+        || (row.tokenExpired ? "Token 已過期，請重新掃碼" : "")
         || (row.ilinkErrorCode !== undefined ? `iLink error_code ${row.ilinkErrorCode}` : ""),
       ).find(Boolean);
       if (!loopMode) break;

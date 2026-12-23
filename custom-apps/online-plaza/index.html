@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<title>联机广场</title>
+<title>聯機廣場</title>
 <style>
   :root {
     --bg: #10131a; --card: #1a1f2b; --card2: #222939; --line: rgba(255,255,255,.08);
@@ -53,22 +53,22 @@
     <button id="tabBottle">漂流瓶</button>
   </div>
 
-  <!-- ═══ 实时房间层示例：聊天室 ═══ -->
+  <!-- ═══ 即時房間層示例：聊天室 ═══ -->
   <section id="pageRoom">
     <div id="roomLobby">
       <div class="card">
-        <h3>开一个房间</h3>
-        <p class="hint">生成 4 位房号，发给朋友加入，就能实时聊天。</p>
-        <div class="row"><button class="btn green" id="btnCreate" style="flex:1">创建房间</button></div>
+        <h3>開一個房間</h3>
+        <p class="hint">生成 4 位房號，發給朋友加入，就能即時聊天。</p>
+        <div class="row"><button class="btn green" id="btnCreate" style="flex:1">建立房間</button></div>
       </div>
       <div class="card">
-        <h3>加入朋友的房间</h3>
+        <h3>加入朋友的房間</h3>
         <div class="row">
-          <input id="joinCode" maxlength="4" placeholder="输入 4 位房号" autocapitalize="characters" />
+          <input id="joinCode" maxlength="4" placeholder="輸入 4 位房號" autocapitalize="characters" />
           <button class="btn" id="btnJoin">加入</button>
         </div>
       </div>
-      <p class="hint" id="lobbyHint" style="padding:0 4px">联机需要登录联机账号；房间随退出自动解散。</p>
+      <p class="hint" id="lobbyHint" style="padding:0 4px">聯機需要登入聯機帳號；房間隨退出自動解散。</p>
     </div>
 
     <div id="roomLive" class="hidden" style="display:flex;flex-direction:column;flex:1">
@@ -77,39 +77,39 @@
           <span class="code" id="roomCode"></span>
           <button class="btn warn" id="btnLeave">退出</button>
         </div>
-        <p class="hint">把房号告诉朋友，TA 在「联机广场 → 加入」输入即可。</p>
+        <p class="hint">把房號告訴朋友，TA 在「聯機廣場 → 加入」輸入即可。</p>
         <div class="players" id="playerList"></div>
       </div>
       <div id="chatlog"></div>
       <div class="row">
-        <input id="chatInput" placeholder="说点什么…" />
-        <button class="btn" id="btnSend">发送</button>
+        <input id="chatInput" placeholder="說點什麼…" />
+        <button class="btn" id="btnSend">傳送</button>
       </div>
       <div class="row" id="charRow" style="align-items:center">
         <select id="charSelect" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:10px 12px;font-size:13px">
-          <option value="">带一位角色进房…</option>
+          <option value="">帶一位角色進房…</option>
         </select>
-        <button class="btn ghost" id="btnCharSpeak" disabled>让TA发言</button>
+        <button class="btn ghost" id="btnCharSpeak" disabled>讓TA發言</button>
       </div>
     </div>
   </section>
 
-  <!-- ═══ 云端共享层示例：漂流瓶 ═══ -->
+  <!-- ═══ 雲端共享層示例：漂流瓶 ═══ -->
   <section id="pageBottle" class="hidden">
     <div class="card">
-      <h3>扔一个漂流瓶 🌊</h3>
-      <div class="row"><textarea id="bottleText" rows="3" maxlength="500" placeholder="写点什么，扔进大海…（500 字内）"></textarea></div>
+      <h3>扔一個漂流瓶 🌊</h3>
+      <div class="row"><textarea id="bottleText" rows="3" maxlength="500" placeholder="寫點什麼，扔進大海…（500 字內）"></textarea></div>
       <div class="row"><button class="btn" id="btnThrow" style="flex:1">扔出去</button></div>
     </div>
     <div class="card">
-      <h3>捞一个陌生人的瓶子</h3>
-      <p class="hint">捞走即独占——同一个瓶子不会被两个人捞到。</p>
-      <div class="row"><button class="btn green" id="btnFish" style="flex:1">捞瓶子</button></div>
+      <h3>撈一個陌生人的瓶子</h3>
+      <p class="hint">撈走即獨占——同一個瓶子不會被兩個人撈到。</p>
+      <div class="row"><button class="btn green" id="btnFish" style="flex:1">撈瓶子</button></div>
       <div id="fished"></div>
     </div>
     <div class="card">
       <h3>我扔出的瓶子</h3>
-      <div id="myBottles"><div class="empty">加载中…</div></div>
+      <div id="myBottles"><div class="empty">載入中…</div></div>
     </div>
   </section>
 </div>
@@ -122,7 +122,7 @@
   function toast(text) { api.ui.toast(text).catch(function () {}); }
   function err(e) { toast(e && e.message ? e.message : String(e)); }
 
-  // ── 标签页 ──
+  // ── 標籤頁 ──
   function showTab(name) {
     $("tabRoom").classList.toggle("on", name === "room");
     $("tabBottle").classList.toggle("on", name === "bottle");
@@ -133,14 +133,14 @@
   $("tabRoom").onclick = function () { showTab("room"); };
   $("tabBottle").onclick = function () { showTab("bottle"); };
 
-  // ═══ 实时房间层 ═══
+  // ═══ 即時房間層 ═══
   function enterLive() {
     $("roomLobby").classList.add("hidden");
     $("roomLive").classList.remove("hidden");
     $("roomCode").textContent = room.code;
     renderPlayers(room.players || []);
     $("chatlog").innerHTML = "";
-    sysMsg(room.isHost ? "房间已创建，等朋友加入…" : "已加入房间");
+    sysMsg(room.isHost ? "房間已建立，等朋友加入…" : "已加入房間");
     chatHistory = [];
     loadCharacters();
   }
@@ -192,14 +192,14 @@
 
   $("btnCreate").onclick = function () {
     $("btnCreate").disabled = true;
-    api.room.create({ title: "联机广场聊天室", maxPlayers: 12 })
+    api.room.create({ title: "聯機廣場聊天室", maxPlayers: 12 })
       .then(function (r) { room = r; enterLive(); })
       .catch(err)
       .finally(function () { $("btnCreate").disabled = false; });
   };
   $("btnJoin").onclick = function () {
     var code = $("joinCode").value.trim().toUpperCase();
-    if (code.length !== 4) return toast("请输入 4 位房号");
+    if (code.length !== 4) return toast("請輸入 4 位房號");
     $("btnJoin").disabled = true;
     api.room.join({ code: code })
       .then(function (r) { room = r; enterLive(); })
@@ -210,7 +210,7 @@
     api.room.leave().catch(function () {});
     exitLive();
   };
-  // 最近聊天上下文（给带来的角色发言用）
+  // 最近聊天上下文（給帶來的角色發言用）
   var chatHistory = [];
   function remember(who, text) {
     chatHistory.push(who + "：" + text);
@@ -225,7 +225,7 @@
     api.room.send({ type: "chat", text: text }).catch(err);
   }
 
-  // ── 带角色上桌：角色由主人的客户端驱动（本地 ai.generate 后广播）──
+  // ── 帶角色上桌：角色由主人的客戶端驅動（本地 ai.generate 後廣播）──
   var charBusy = false;
   function loadCharacters() {
     api.characters.list()
@@ -253,11 +253,11 @@
     $("btnCharSpeak").textContent = "生成中…";
     api.ai.generate({
       characterId: charId,
-      instruction: "你正和大家在一个联机聊天室里闲聊。最近的聊天记录：\n" + (chatHistory.join("\n") || "（还没人说话）") + "\n请以你的角色身份自然地说一句话加入聊天（60字内，只输出这句话本身，不要引号和动作描写）。",
+      instruction: "你正和大家在一個聯機聊天室裡閒聊。最近的聊天記錄：\n" + (chatHistory.join("\n") || "（還沒人說話）") + "\n請以你的角色身份自然地說一句話加入聊天（60字內，只輸出這句話本身，不要引號和動作描寫）。",
     })
       .then(function (result) {
         var text = String((result && result.text) || "").trim();
-        if (!text) throw new Error("角色没有说出话来");
+        if (!text) throw new Error("角色沒有說出話來");
         var who = charName + "（AI）";
         chatMsg(who, text, true);
         remember(who, text);
@@ -267,13 +267,13 @@
       .finally(function () {
         charBusy = false;
         $("btnCharSpeak").disabled = !$("charSelect").value;
-        $("btnCharSpeak").textContent = "让TA发言";
+        $("btnCharSpeak").textContent = "讓TA發言";
       });
   };
   $("btnSend").onclick = sendChat;
   $("chatInput").addEventListener("keydown", function (e) { if (e.key === "Enter") sendChat(); });
 
-  // 房间事件（manifest extensions.events 里已声明）
+  // 房間事件（manifest extensions.events 裡已宣告）
   api.on("room.message", function (msg) {
     if (!room) return;
     if (msg.payload && msg.payload.type === "chat") {
@@ -287,18 +287,18 @@
     if (room) renderPlayers(data.players || []);
   });
   api.on("room.closed", function (data) {
-    var reasons = { host_closed: "房主关闭了房间", host_left: "房主已离线，房间解散", kicked: "你被房主移出了房间" };
-    toast(reasons[data.reason] || "房间已结束");
+    var reasons = { host_closed: "房主關閉了房間", host_left: "房主已離線，房間解散", kicked: "你被房主移出了房間" };
+    toast(reasons[data.reason] || "房間已結束");
     exitLive();
   });
 
-  // ═══ 云端共享层 ═══
+  // ═══ 雲端共享層 ═══
   $("btnThrow").onclick = function () {
     var text = $("bottleText").value.trim();
-    if (!text) return toast("先写点什么吧");
+    if (!text) return toast("先寫點什麼吧");
     $("btnThrow").disabled = true;
     api.cloud.put({ collection: "bottles", data: { text: text } })
-      .then(function () { $("bottleText").value = ""; toast("瓶子已扔进大海 🌊"); loadMyBottles(); })
+      .then(function () { $("bottleText").value = ""; toast("瓶子已扔進大海 🌊"); loadMyBottles(); })
       .catch(err)
       .finally(function () { $("btnThrow").disabled = false; });
   };
@@ -307,7 +307,7 @@
     api.cloud.takeRandom({ collection: "bottles" })
       .then(function (doc) {
         var box = $("fished");
-        if (!doc) { box.innerHTML = '<div class="empty">海面空空的，过会儿再来吧</div>'; return; }
+        if (!doc) { box.innerHTML = '<div class="empty">海面空空的，過會兒再來吧</div>'; return; }
         box.innerHTML = "";
         box.appendChild(renderBottle(doc, false));
       })
@@ -320,7 +320,7 @@
     var meta = document.createElement("div");
     meta.className = "meta";
     var left = document.createElement("span");
-    left.textContent = (mine ? (doc.takenBy ? "已被人捞走" : "还漂着") : "来自 " + (doc.ownerName || "陌生人"));
+    left.textContent = (mine ? (doc.takenBy ? "已被人撈走" : "還漂著") : "來自 " + (doc.ownerName || "陌生人"));
     meta.appendChild(left);
     if (mine) {
       var del = document.createElement("button");
@@ -340,10 +340,10 @@
       .then(function (docs) {
         var box = $("myBottles");
         box.innerHTML = "";
-        if (!docs || docs.length === 0) { box.innerHTML = '<div class="empty">还没扔过瓶子</div>'; return; }
+        if (!docs || docs.length === 0) { box.innerHTML = '<div class="empty">還沒扔過瓶子</div>'; return; }
         docs.forEach(function (doc) { box.appendChild(renderBottle(doc, true)); });
       })
-      .catch(function (e) { $("myBottles").innerHTML = '<div class="empty">' + (e && e.message ? e.message : "加载失败") + "</div>"; });
+      .catch(function (e) { $("myBottles").innerHTML = '<div class="empty">' + (e && e.message ? e.message : "載入失敗") + "</div>"; });
   }
 })();
 </script>

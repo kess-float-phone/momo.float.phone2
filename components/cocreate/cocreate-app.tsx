@@ -2203,7 +2203,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           <section className="cocreate-character-panel">
             <div className="cocreate-intel-note">
               <span>[ PARTNER ]</span>
-              <p>共創搭檔會使用該角色在“共創”下的繫結API、預設、世界書、使用者人設、歷史記憶。</p>
+              <p>共創搭檔會使用該角色在“共創”下的綁定API、預設、世界書、使用者人設、歷史記憶。</p>
             </div>
             <div className="cocreate-partner-grid">
               {characters.map((character) => (

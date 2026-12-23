@@ -39,7 +39,7 @@ export async function translateReasoningText(
 
     const apiConfig = resolveAuxiliaryApiConfig("reasoningTranslateApiConfigId");
     if (!apiConfig) {
-        return { error: "請先在設定 → 繫結配置 → 輔助 API 中設定思維鏈翻譯 API（或設定全域性預設 API）" };
+        return { error: "請先在設定 → 綁定配置 → 輔助 API 中設定思維鏈翻譯 API（或設定全域預設 API）" };
     }
 
     // 預設 90 秒超時，避免請求掛死導致呼叫方一直處於「翻譯中」狀態

@@ -433,10 +433,10 @@ export async function ensureWeixinCloudCronSecret(): Promise<string> {
 /** 生成已填好使用者專案 URL 和金鑰的定時任務 SQL，貼上到 Supabase SQL Editor 即可。 */
 export function buildWeixinCloudAssistantCronSql(token: string, config: CloudBackupConfig = loadCloudBackupConfig()): string {
   const functionUrl = buildWeixinCloudAssistantFunctionUrl(config);
-  return `-- AI Phone 微信雲端助手定時任務：每分鐘觸發一次，雲函式內部每 ~12 秒子輪詢微信訊息並自動回覆。
+  return `-- AI Phone 微信雲端助手定時任務：每分鐘觸發一次，雲端函式內部每 ~12 秒子輪詢微信訊息並自動回覆。
 -- 回覆速度與舊的 10 秒定時基本一致，但 Edge Function 呼叫次數降到 1/6（約 4.3 萬次/月）。
 -- 在 Supabase Dashboard → SQL Editor 裡整段執行；重複執行會覆蓋同名任務，可安全重跑。
--- 前提：已在 Edge Functions 裡部署名為 ${WEIXIN_CLOUD_FUNCTION_SLUG} 的雲函式，並關閉其 JWT 校驗。
+-- 前提：已在 Edge Functions 裡部署名為 ${WEIXIN_CLOUD_FUNCTION_SLUG} 的雲端函式，並關閉其 JWT 校驗。
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
@@ -498,7 +498,7 @@ export async function deployWeixinCloudFunction(accessToken: string): Promise<vo
   if (!ref) throw new Error("無法從雲端備份地址解析專案標識，請檢查資料管理裡的 Supabase URL。");
 
   const codeRes = await fetch("/weixin-local-assistant/cloud-function.mjs", { cache: "no-store" });
-  if (!codeRes.ok) throw new Error("獲取雲函式程式碼失敗，請重新整理頁面重試。");
+  if (!codeRes.ok) throw new Error("獲取雲端函式程式碼失敗，請重新整理頁面重試。");
   const code = await codeRes.text();
 
   // 經站點服務端代理轉發（/api/weixin/deploy-function）：api.supabase.com
@@ -522,7 +522,7 @@ export async function deployWeixinCloudFunction(accessToken: string): Promise<vo
     throw new Error("Access Token 無效或已過期，請到 supabase.com → Account → Access Tokens 重新生成。");
   }
   if (res.status === 403) {
-    throw new Error("這個 Access Token 沒有該專案的許可權，請確認它來自和雲端備份同一個 Supabase 賬號。");
+    throw new Error("這個 Access Token 沒有該專案的權限，請確認它來自和雲端備份同一個 Supabase 帳號。");
   }
   if (!res.ok) {
     const text = await res.text().catch(() => "");
@@ -544,20 +544,20 @@ export async function setWeixinCloudAssistantScheduled(enabled: boolean): Promis
       body: JSON.stringify({ token, bucket: CLOUD_BACKUP_BUCKET, action: enabled ? "enable" : "disable" }),
     });
   } catch {
-    throw new Error("無法訪問雲函式。請先完成①②兩步（部署 weixin-assistant 函式並關閉 JWT 校驗）。");
+    throw new Error("無法訪問雲端函式。請先完成①②兩步（部署 weixin-assistant 函式並關閉 JWT 校驗）。");
   }
 
   const data = await res.json().catch(() => null) as { ok?: boolean; scheduled?: boolean; error?: string } | null;
   if (res.status === 401) {
     throw new Error(data?.error === "invalid_token"
-      ? "雲函式金鑰不匹配，請重新部署最新的雲函式程式碼後重試。"
-      : "雲函式拒絕訪問（401）。請在函式的 Settings 裡關掉「Verify JWT with legacy secret」（部分版本叫 Enforce JWT verification）並儲存後重試。");
+      ? "雲端函式金鑰不匹配，請重新部署最新的雲端函式程式碼後重試。"
+      : "雲端函式拒絕訪問（401）。請在函式的 Settings 裡關掉「Verify JWT with legacy secret」（部分版本叫 Enforce JWT verification）並儲存後重試。");
   }
   if (!res.ok || !data?.ok) {
-    throw new Error(data?.error || `雲函式返回 HTTP ${res.status}`);
+    throw new Error(data?.error || `雲端函式返回 HTTP ${res.status}`);
   }
   if (typeof data.scheduled !== "boolean") {
-    throw new Error("雲函式版本較舊，不支援線上開關。請點「複製雲函式程式碼」，到函式的 Code 標籤替換為最新程式碼重新部署；或使用「複製定時 SQL」手動操作。");
+    throw new Error("雲端函式版本較舊，不支援線上開關。請點「複製雲端函式程式碼」，到函式的 Code 標籤替換為最新程式碼重新部署；或使用「複製定時 SQL」手動操作。");
   }
   return { scheduled: data.scheduled };
 }
@@ -578,17 +578,17 @@ export async function testWeixinCloudAssistantOnce(): Promise<{ ok: boolean; sen
       body: JSON.stringify({ token, bucket: CLOUD_BACKUP_BUCKET, debug: true }),
     });
   } catch {
-    throw new Error("無法訪問雲函式。請確認已部署名為 weixin-assistant 的 Edge Function，並已關閉該函式的 JWT 校驗。");
+    throw new Error("無法訪問雲端函式。請確認已部署名為 weixin-assistant 的 Edge Function，並已關閉該函式的 JWT 校驗。");
   }
 
   const data = await res.json().catch(() => null) as { ok?: boolean; sent?: number; error?: string } | null;
   if (res.status === 401) {
     throw new Error(data?.error === "invalid_token"
-      ? "雲函式金鑰不匹配，請重新複製定時 SQL 並在 SQL Editor 裡重新執行。"
-      : "雲函式拒絕訪問（401）。請在函式的 Settings 裡關掉「Verify JWT with legacy secret」（部分版本叫 Enforce JWT verification）並儲存後重試。");
+      ? "雲端函式金鑰不匹配，請重新複製定時 SQL 並在 SQL Editor 裡重新執行。"
+      : "雲端函式拒絕訪問（401）。請在函式的 Settings 裡關掉「Verify JWT with legacy secret」（部分版本叫 Enforce JWT verification）並儲存後重試。");
   }
   if (!res.ok || !data?.ok) {
-    throw new Error(data?.error || `雲函式返回 HTTP ${res.status}`);
+    throw new Error(data?.error || `雲端函式返回 HTTP ${res.status}`);
   }
   return { ok: true, sent: Number(data.sent) || 0, error: data.error };
 }
@@ -622,7 +622,7 @@ export async function buildWeixinCloudRuntimeSnapshot(
   if (!bot.botToken?.trim()) throw new Error("該微信 Bot 缺少登入 token，請重新掃碼。");
 
   const character = loadCharacters().find(item => item.id === bot.characterId);
-  if (!character) throw new Error("該微信 Bot 繫結的角色不存在。");
+  if (!character) throw new Error("該微信 Bot 綁定的角色不存在。");
 
   const session = createOrGetSession(character.id);
   const messageLimit = Math.max(10, Math.min(300, Math.floor(options?.messageLimit ?? DEFAULT_MESSAGE_LIMIT)));
@@ -634,7 +634,7 @@ export async function buildWeixinCloudRuntimeSnapshot(
   const apiConfig = bindingSlot.apiConfigId
     ? loadApiConfigs().find(item => item.id === bindingSlot.apiConfigId)
     : undefined;
-  if (!apiConfig) throw new Error(`角色「${character.name}」沒有繫結可用於聊天的 API 配置。`);
+  if (!apiConfig) throw new Error(`角色「${character.name}」沒有綁定可用於聊天的 API 配置。`);
 
   const voiceConfig = bindingSlot.voiceConfigId
     ? loadVoiceConfigs().find(item => item.id === bindingSlot.voiceConfigId) ?? null

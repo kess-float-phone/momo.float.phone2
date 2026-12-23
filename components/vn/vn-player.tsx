@@ -198,7 +198,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     const voiceConfig = resolveVoiceConfig(characterId, "vn");
     if (!voiceConfig || !voiceConfig.enableTTS) {
       if (options?.alertOnMissingConfig) {
-        alert("請先在設定 - 繫結中為漫卷配置並啟用語音 API。");
+        alert("請先在設定 - 綁定中為漫卷配置並啟用語音 API。");
       }
       return;
     }

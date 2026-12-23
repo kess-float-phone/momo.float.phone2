@@ -1367,14 +1367,14 @@ export function ToolboxSettings() {
                                 <Toggle checked={editRest.directFetch ?? true} onChange={c => setR({ directFetch: c })} />
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">固定引數（API Key 等，不暴露給 AI）</label>
+                                <label className="menu-desc ml-1">固定參數（API Key 等，不暴露給 AI）</label>
                                 <FixedParamsEditor params={editRest.fixedParams || {}} onChange={fp => setR({ fixedParams: fp })} />
                             </div>
                             <div className="flex flex-col gap-1">
                                 <label className="menu-desc ml-1">請求頭（可選）</label>
                                 <FixedParamsEditor params={editRest.headers || {}} onChange={h => setR({ headers: h })}
                                     keyPlaceholder="Header 名" valuePlaceholder="Header 值" />
-                                <span className="menu-desc ml-1">介面地址支援 {"{{引數名}}"} 轉義插入、{"{{{引數名}}}"} 原樣插入；請求頭支援 {"{{引數名}}"}。</span>
+                                <span className="menu-desc ml-1">介面地址支援 {"{{參數名}}"} 轉義插入、{"{{{參數名}}}"} 原樣插入；請求頭支援 {"{{參數名}}"}。</span>
                             </div>
                             {editRest.method === "POST" && (
                                 <div className="flex flex-col gap-1">
@@ -1386,11 +1386,11 @@ export function ToolboxSettings() {
                                         placeholder={`{\n  "input": "{{text}}",\n  "options": {\n    "tone": "{{style}}"\n  }\n}`}
                                         onChange={e => setR({ bodyTemplate: e.target.value })}
                                     />
-                                    <span className="menu-desc ml-1">留空時沿用舊邏輯：把 AI 引數和固定引數合併後直接作為 POST JSON。</span>
+                                    <span className="menu-desc ml-1">留空時沿用舊邏輯：把 AI 參數和固定參數合併後直接作為 POST JSON。</span>
                                 </div>
                             )}
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">AI 引數定義（JSON Schema）</label>
+                                <label className="menu-desc ml-1">AI 參數定義（JSON Schema）</label>
                                 <Textarea className="font-mono ts-11" rows={4} value={editRest.parameterSchema}
                                     onChange={e => setR({ parameterSchema: e.target.value })} />
                             </div>
@@ -1483,14 +1483,14 @@ export function ToolboxSettings() {
                                 </div>
                             )}
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">AI 引數定義（JSON Schema）</label>
+                                <label className="menu-desc ml-1">AI 參數定義（JSON Schema）</label>
                                 <Textarea className="font-mono ts-11" rows={4} value={editComposite.parameterSchema}
                                     onChange={e => setC({ parameterSchema: e.target.value })} />
                             </div>
                             <div className="flex flex-col gap-1">
                                 <label className="menu-desc ml-1">執行步驟</label>
                                 <CompositeStepsEditor steps={editComposite.steps} onChange={steps => setC({ steps })} />
-                                <span className="menu-desc ml-1">引數模板支援 {"{{input.xxx}}"}、{"{{last.data}}"}、{"{{steps.名稱.data}}"}；如果結果是 JSON，也可用 {"{{steps.名稱.json}}"}。</span>
+                                <span className="menu-desc ml-1">參數模板支援 {"{{input.xxx}}"}、{"{{last.data}}"}、{"{{steps.名稱.data}}"}；如果結果是 JSON，也可用 {"{{steps.名稱.json}}"}。</span>
                             </div>
                             <div className="flex flex-col gap-1">
                                 <label className="menu-desc ml-1">最終返回模板（可選）</label>
@@ -1540,7 +1540,7 @@ export function ToolboxSettings() {
                             </div>
                         </div>
                         <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">AI 引數定義</label>
+                            <label className="menu-desc ml-1">AI 參數定義</label>
                             <pre className="ui-group-card max-h-[220px] overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed">
                                 {JSON.stringify(editCustomAppTool.parameterSchema || { type: "object", properties: {} }, null, 2)}
                             </pre>
@@ -1907,7 +1907,7 @@ function CompositeStepsEditor({
                         </div>
                     )}
                     <div className="flex flex-col gap-1">
-                        <label className="menu-desc ml-1">引數模板（JSON）</label>
+                        <label className="menu-desc ml-1">參數模板（JSON）</label>
                         <Textarea
                             className="font-mono ts-11"
                             rows={3}
@@ -1927,7 +1927,7 @@ function CompositeStepsEditor({
 
 // ── Key-value editor ──
 function FixedParamsEditor({
-    params, onChange, keyPlaceholder = "引數名", valuePlaceholder = "引數值"
+    params, onChange, keyPlaceholder = "參數名", valuePlaceholder = "參數值"
 }: {
     params: Record<string, string>;
     onChange: (params: Record<string, string>) => void;

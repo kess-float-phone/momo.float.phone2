@@ -174,7 +174,7 @@ const contentGuideTool: QaContentTool = {
     description:
         "讀取三類本機內容的官方製作說明（自定義APP / 小遊戲 / 黑市劇場）。動手寫內容前必讀：包含執行時協議、可用 API、欄位含義與限制。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · type (必填) — app / game / theater",
         "    · page (可選) — 指南較長時分頁返回，預設第 1 頁",
         '  呼叫：[執行動作:創作指南({"type":"game"})]',
@@ -199,7 +199,7 @@ const contentGuideTool: QaContentTool = {
         const pages = Math.max(1, Math.ceil(guide.length / pageSize));
         const page = Math.min(pages, Math.max(1, typeof args.page === "number" ? Math.floor(args.page) : 1));
         const slice = guide.slice((page - 1) * pageSize, page * pageSize);
-        const head = `【${type} 創作指南 第 ${page}/${pages} 頁】${pages > 1 ? `（還有內容，用 page 引數翻頁）` : ""}`;
+        const head = `【${type} 創作指南 第 ${page}/${pages} 頁】${pages > 1 ? `（還有內容，用 page 參數翻頁）` : ""}`;
         return `${head}\n${slice}`;
     },
 };
@@ -239,18 +239,18 @@ const installAppTool: QaContentTool = {
             name: { type: "string", description: "應用名（顯示在桌面）" },
             html: { type: "string", description: "完整單檔案 HTML（含內聯 CSS/JS）" },
             description: { type: "string", description: "一句話簡介" },
-            permissions: { type: "array", items: { type: "string" }, description: "可選：覆蓋預設許可權集（如需要 chat.tools 等）。不填用單檔案預設許可權" },
+            permissions: { type: "array", items: { type: "string" }, description: "可選：覆蓋預設權限集（如需要 chat.tools 等）。不填用單檔案預設權限" },
         },
         required: ["name", "html"],
     },
     description:
         "把寫好的單檔案 HTML 自定義 APP 直接安裝到使用者的小手機桌面（等同使用者手動匯入單 HTML）。同名應用會原地更新（保留應用資料）。寫之前先讀「創作指南」type=app 瞭解宿主 API。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · name (必填) — 應用名（會顯示在桌面）",
         "    · html (必填) — 完整單檔案 HTML（含內聯 CSS/JS）",
         "    · description (可選) — 一句話簡介",
-        "    · permissions (可選) — 許可權陣列，覆蓋預設許可權集（如 chat.tools）；不填用單檔案預設許可權",
+        "    · permissions (可選) — 權限陣列，覆蓋預設權限集（如 chat.tools）；不填用單檔案預設權限",
         '  呼叫：[執行動作:安裝本機應用({"name":"番茄鍾","html":"<!doctype html>…"})]',
     ],
     async run(args, context) {
@@ -377,9 +377,9 @@ const stageAppFileTool: QaContentTool = {
         required: ["path", "content"],
     },
     description:
-        "把應用包檔案寫入暫存區（不落盤）。大 HTML 超過單次輸出上限時分多輪寫：第一輪寫骨架，後續輪 append=true 追加，絕不會被 max_tokens 截斷。完整包需要 manifest.json（含 id/name/version/entry/permissions，可宣告 chat.tools 等許可權與 extensions.tools 工具）+ 入口 HTML；presets.json、圖示等資原始檔也可暫存。全部就緒後用「安裝暫存應用」組包安裝。",
+        "把應用包檔案寫入暫存區（不落盤）。大 HTML 超過單次輸出上限時分多輪寫：第一輪寫骨架，後續輪 append=true 追加，絕不會被 max_tokens 截斷。完整包需要 manifest.json（含 id/name/version/entry/permissions，可宣告 chat.tools 等權限與 extensions.tools 工具）+ 入口 HTML；presets.json、圖示等資原始檔也可暫存。全部就緒後用「安裝暫存應用」組包安裝。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · path (必填) — 包內路徑（manifest.json / index.html / presets.json / icon.png…）",
         "    · content (必填) — 檔案內容；二進位制傳 base64 並置 base64=true",
         "    · append (可選) — true=追加到已暫存內容末尾（大檔案分輪寫）",
@@ -420,9 +420,9 @@ const installStagedAppTool: QaContentTool = {
         properties: { clear: { type: "boolean", description: "true=不安裝，只清空暫存區（重來）" } },
     },
     description:
-        "把暫存區的檔案組成應用包並安裝到本機（等價上傳 zip：manifest 宣告的許可權 / chat.tools / extensions.tools / presets 全部生效）。要求暫存區已有 manifest.json 與入口 HTML。同名/同 manifest id 應用會原地更新（保留應用資料與市場關聯）。安裝成功後暫存區自動清空。",
+        "把暫存區的檔案組成應用包並安裝到本機（等價上傳 zip：manifest 宣告的權限 / chat.tools / extensions.tools / presets 全部生效）。要求暫存區已有 manifest.json 與入口 HTML。同名/同 manifest id 應用會原地更新（保留應用資料與市場關聯）。安裝成功後暫存區自動清空。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · clear (可選) — true=不安裝，只清空暫存區",
         '  呼叫：[執行動作:安裝暫存應用({})]',
     ],
@@ -552,7 +552,7 @@ const installGameTool: QaContentTool = {
     description:
         "把寫好的小遊戲安裝到 遊戲大廳 → 創作工坊 → 本機測試（不釋出市場）。同標題重複安裝會更新同一條目。寫之前先讀「創作指南」type=game 瞭解遊戲 HTML 與宿主的通訊協議。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · title (必填) — 遊戲名",
         "    · gameHtml (必填) — 遊戲正體單檔案 HTML",
         "    · roleSlots (可選) — 角色槽位陣列 [{id,label,description,required,min,max}]；不填則為無角色遊戲",
@@ -641,7 +641,7 @@ const installTheaterTool: QaContentTool = {
     description:
         "把寫好的黑市劇場（夜間檔案）上架到 黑市劇場 → 工作室 → 本機測試（不釋出市場、不扣錢）。同標題重複上架會更新同一條目。寫之前先讀「創作指南」type=theater。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · title (必填) — 檔案名",
         "    · aiInstruction (必填) — 給 AI 的完整演出指令（支援 {{char}}/{{user}} 宏）",
         "    · openingHtml (必填) — 開場畫面 HTML",
@@ -759,7 +759,7 @@ function paginate(doc: string, pageArg: unknown, head: string): string {
     const pages = Math.max(1, Math.ceil(doc.length / pageSize));
     const page = Math.min(pages, Math.max(1, typeof pageArg === "number" ? Math.floor(pageArg) : 1));
     const slice = doc.slice((page - 1) * pageSize, page * pageSize);
-    return `【${head} 第 ${page}/${pages} 頁】${pages > 1 ? "（還有內容，用 page 引數翻頁）" : ""}\n${slice}`;
+    return `【${head} 第 ${page}/${pages} 頁】${pages > 1 ? "（還有內容，用 page 參數翻頁）" : ""}\n${slice}`;
 }
 
 function section(label: string, value: string): string {
@@ -815,7 +815,7 @@ const readContentTool: QaContentTool = {
     description:
         "讀取一條本機內容的完整原始碼與欄位：自定義 APP（含 HTML）、遊戲（草稿箱優先，其次本機測試）、劇場（草稿箱優先，其次本機測試）。修改前先讀，改完用對應的儲存/安裝工具寫回。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · type (必填) — app / game / theater",
         "    · name (必填) — APP 名 / 遊戲標題 / 劇場檔案名",
         "    · page (可選) — 內容較長時分頁，預設第 1 頁",
@@ -835,7 +835,7 @@ const readContentTool: QaContentTool = {
             const doc = [
                 `名稱：${app.name} · v${app.version}`,
                 `簡介：${app.description || "（無）"}`,
-                `許可權：${app.permissions.join("、") || "（無）"}`,
+                `權限：${app.permissions.join("、") || "（無）"}`,
                 `市場關聯：${app.marketItemId ? `已上架（條目 ${app.marketItemId}${app.hasUnpublishedChanges ? "，有未釋出改動" : ""}）` : "未上架"}`,
                 `附帶資源：${assets.length ? assets.join("、") : "（無，單檔案應用）"}`,
                 section("entryHtml", app.entryHtml),
@@ -940,7 +940,7 @@ const saveGameDraftTool: QaContentTool = {
     description:
         "把遊戲寫進 遊戲大廳 → 創作工坊 → 草稿箱：同標題草稿會被更新（只覆蓋傳入的欄位，保留髮布關聯，卡片會提示有未釋出改動），沒有則新建。改使用者已有的草稿前先用「讀取本機內容」看當前內容。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · title (必填) — 草稿標題（匹配現有草稿則更新，否則新建）",
         "    · gameHtml (新建時必填) — 遊戲正體單檔案 HTML（整體覆蓋）",
         "    · gameHtmlAppend (可選) — 追加到現有 gameHtml 末尾：大遊戲第一輪用 gameHtml 寫骨架，後續輪用它分段續寫",
@@ -1019,7 +1019,7 @@ const saveTheaterDraftTool: QaContentTool = {
     description:
         "把劇場寫進 黑市劇場 → 工作室 → 草稿箱：同名草稿會被更新（只覆蓋傳入的欄位，保留髮布關聯，卡片會提示有未釋出改動），沒有則新建。改使用者已有的草稿前先用「讀取本機內容」看當前內容。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · title (必填) — 檔案名（匹配現有草稿則更新，否則新建）",
         "    · aiInstruction / openingHtml (新建時必填) — 演出指令 / 開場畫面",
         "    · openingHtmlAppend (可選) — 追加到現有 openingHtml 末尾（超長開場分多輪寫）",
@@ -1100,13 +1100,13 @@ const listContentTool: QaContentTool = {
         type: "object",
         properties: {
             keyword: { type: "string", description: "可選：按關鍵詞過濾（匹配名稱、簡介、標籤、原始碼等），不填列出全部" },
-            noop: { type: "string", description: "無需引數，忽略" },
+            noop: { type: "string", description: "無需參數，忽略" },
         },
     },
     description:
         "列出當前本機的自定義 APP、遊戲/劇場草稿箱、本機測試遊戲與劇場，用於確認安裝結果或決定讀取/修改哪個。傳 keyword 可按關鍵詞檢索：只列出名稱/簡介/標籤/原始碼等欄位包含該詞的條目，並標註命中欄位。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · keyword (可選) — 按關鍵詞過濾，只列出命中的條目；不填列出全部",
         '  呼叫：[執行動作:本機內容清單({})] 或 [執行動作:本機內容清單({"keyword":"五子棋"})]',
     ],
@@ -1198,7 +1198,7 @@ const exportContentTool: QaContentTool = {
     description:
         "把一條本機內容匯出為檔案下載（blob 下載，不重新整理頁面），使用者可發給別人匯入：APP 匯出市場同款 zip 安裝包（對方從應用市場上傳匯入）；遊戲/劇場匯出草稿 JSON（對方從草稿箱「從檔案匯入」）。遊戲/劇場只支援草稿——本機測試內容先用對應的存草稿工具轉成草稿再匯出。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · type (必填) — app / game / theater",
         "    · name (必填) — APP 名 / 遊戲草稿標題 / 劇場草稿標題",
         '  呼叫：[執行動作:匯出檔案({"type":"app","name":"番茄鍾"})]',
@@ -1586,7 +1586,7 @@ const contribCompareTool: QaContentTool = {
         "對比使用者自部署 fork 與官方倉庫的差異，列出改動過的檔案（標註哪些在貢獻白名單內）。"
         + "首次使用需要使用者提供自己 fork 的 GitHub 地址。這是「貢獻改動給官方」流程的第一步。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · fork (可選) — 使用者 fork 的倉庫地址（首次提供後記住）",
         "    · branch (可選) — 改動所在分支，預設用 fork 預設分支",
         '  呼叫：[執行動作:對比官方版本({"fork":"某人/ai-virtual-phone"})] 或 [執行動作:對比官方版本({})]',
@@ -1598,7 +1598,7 @@ const contribCompareTool: QaContentTool = {
         }
         const forkRepo = provided || loadContribFork();
         if (!forkRepo) {
-            return "還不知道使用者的 fork 地址。請向使用者詢問其 GitHub fork 倉庫地址（形如 owner/ai-virtual-phone），拿到後再次呼叫本動作並帶上 fork 引數。若使用者用的是官方站（沒有自部署），請說明貢獻程式碼需要自部署版本。fork 是私有倉庫的話，需先在工坊「連線倉庫」裡連線它（token 能讀該倉庫即可）。";
+            return "還不知道使用者的 fork 地址。請向使用者詢問其 GitHub fork 倉庫地址（形如 owner/ai-virtual-phone），拿到後再次呼叫本動作並帶上 fork 參數。若使用者用的是官方站（沒有自部署），請說明貢獻程式碼需要自部署版本。fork 是私有倉庫的話，需先在工坊「連線倉庫」裡連線它（token 能讀該倉庫即可）。";
         }
         if (provided) saveContribFork(provided);
         const branch = typeof args.branch === "string" ? args.branch.trim() : "";
@@ -1631,7 +1631,7 @@ const contribDiffTool: QaContentTool = {
     },
     description: "檢視某個改動檔案的逐行差異（相對官方與 fork 的共同基準），用於確認使用者想貢獻的具體是哪部分改動。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · path — 檔案路徑",
         '  呼叫：[執行動作:讀取貢獻差異({"path":"lib/xxx.ts"})]',
     ],
@@ -1675,7 +1675,7 @@ const contribSubmitTool: QaContentTool = {
         + "硬性流程：第一次呼叫不帶 confirm（返回預覽），把預覽展示給使用者、使用者明確同意後，再帶 confirm:true 提交。"
         + "paths 和 files 二選一：檔案乾淨用 paths；檔案混有使用者私改時，先讀官方版本與差異，拼出只含相關改動的完整檔案走 files。",
     schemaLines: [
-        "  引數：",
+        "  參數：",
         "    · title / summary — 標題與說明（必填）",
         "    · paths 或 files — 整檔案 或 拼合後的檔案內容",
         "    · contributor / githubUser — 署名",
