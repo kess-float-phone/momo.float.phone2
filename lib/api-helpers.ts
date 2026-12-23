@@ -2,6 +2,7 @@
 // Unified API helpers — single source of truth for provider URL resolution,
 // request headers, and response parsing. All LLM-calling modules should use these.
 
+import { geminiBlockedMessage, geminiSafetySettings, isGeminiSafetyReason } from "./gemini-safety";
 import type { ApiConfig } from "./settings-types";
 import { pushApiLog } from "./api-log-store";
 import { applyAnthropicSampling, sendWithAnthropicSamplingRetry } from "./anthropic-sampling";
@@ -143,12 +144,15 @@ export async function simpleLLMCall(
                 role: m.role === "assistant" ? "model" : "user",
                 parts: [{ text: m.content }],
             }));
+            // 原本不送 safetySettings（交給官方預設）；API 設定選了門檻才送
+            const safetySettings = geminiSafetySettings(config, undefined);
             body = JSON.stringify({
                 contents: parts,
                 generationConfig: {
                     temperature,
                     ...(max_tokens ? { maxOutputTokens: max_tokens } : {}),
                 },
+                ...(safetySettings ? { safetySettings } : {}),
             });
         } else {
             // OpenAI-compatible (all others including proxies/relays/custom)
@@ -281,7 +285,10 @@ function describeEmptyLLMResponse(
 ): string {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const d = data as any;
+    const geminiBlock = isGeminiSafetyReason(finishReason) ? finishReason
+        : isGeminiSafetyReason(d?.promptFeedback?.blockReason) ? d.promptFeedback.blockReason : undefined;
     const parts = [
+        ...(geminiBlock ? [geminiBlockedMessage(String(geminiBlock))] : []),
         "LLM 返回了空內容",
         config?.provider ? `provider=${config.provider}` : "",
         config?.defaultModel ? `model=${config.defaultModel}` : "",

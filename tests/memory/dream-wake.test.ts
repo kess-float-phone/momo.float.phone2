@@ -90,7 +90,7 @@ test("寫一場夢被切斷：認得長度／安全過濾，接著寫從斷點�
   const { dreamCutReason, joinResume } = await import("../../lib/dream-story");
   assert.equal(dreamCutReason("MAX_TOKENS"), "length");
   assert.equal(dreamCutReason("length"), "length");
-  assert.equal(dreamCutReason("SAFETY"), "safety");
+  assert.equal(dreamCutReason("SAFETY"), "gemini_safety");
   assert.equal(dreamCutReason("RECITATION"), "other");
   assert.equal(dreamCutReason("STOP"), undefined);
   assert.equal(dreamCutReason("end_turn"), undefined);

@@ -169,6 +169,8 @@ export type ApiConfig = {
     enableImageRecognition: boolean;
     enableImageGeneration: boolean;
     preventEmptyGenerateRambling?: boolean;
+    /** Gemini 原生協議的 safetySettings 門檻（官方 HarmBlockThreshold）；沒選＝維持原本的行為 */
+    geminiSafetyThreshold?: "OFF" | "BLOCK_NONE" | "BLOCK_ONLY_HIGH" | "BLOCK_MEDIUM_AND_ABOVE" | "BLOCK_LOW_AND_ABOVE";
 };
 
 // --- VoiceApiConfig (migrated from voice-settings.tsx) ---
