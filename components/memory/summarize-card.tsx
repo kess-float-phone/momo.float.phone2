@@ -125,7 +125,9 @@ export function SummarizeRangeSheet({ status, onClose, onPick }: SheetProps) {
                         {SUMMARIZE_RANGE_OPTIONS.map(option => {
                             const count = status?.rangeCounts[String(option.value)];
                             const enough = count === undefined || count >= MIN_SUMMARY_EVENTS;
-                            const keepsProgress = canAdvanceWatermark(rangeAfterTimestamp(option.value, watermark), watermark);
+                            // 涵蓋了全部沒整理的就會推進進度；中間留了缺口的只整理這段
+                            const keepsProgress = status?.rangeKeepsProgress?.[String(option.value)]
+                                ?? canAdvanceWatermark(rangeAfterTimestamp(option.value, watermark), watermark);
                             const desc = option.value === "auto"
                                 ? "預設，從上次的進度繼續"
                                 : keepsProgress ? "" : "只整理這段，不改自動進度";

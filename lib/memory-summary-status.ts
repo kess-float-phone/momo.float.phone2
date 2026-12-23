@@ -28,6 +28,32 @@ export function canAdvanceWatermark(afterTimestamp: string | undefined, watermar
     return afterTimestamp <= watermark;
 }
 
+/**
+ * 範圍沒從進度接上時，再看中間那段是不是其實沒有沒整理的事件：
+ * 進度之後、範圍起點（含）之前一則都沒有，這個範圍就涵蓋了全部沒整理的，可以照常推進進度。
+ * entries 是進度之後的事件（已套用記憶來源開關）；多給了進度以前的也會被略過。
+ */
+export function rangeCoversPending(
+    afterTimestamp: string | undefined,
+    watermark: string | null,
+    entries: Array<{ timestamp: string }>,
+): boolean {
+    if (canAdvanceWatermark(afterTimestamp, watermark) || afterTimestamp === undefined) return true;
+    return !entries.some(entry => (!watermark || entry.timestamp > watermark) && entry.timestamp <= afterTimestamp);
+}
+
+/**
+ * 整理管線用：這次能不能推進進度。接上了就不用讀時間線；沒接上才讀一次進度之後的事件看中間有沒有缺口。
+ */
+export function decideWatermarkAdvance(
+    afterTimestamp: string | undefined,
+    watermark: string | null,
+    loadPendingEntries: () => Array<{ timestamp: string }>,
+): boolean {
+    if (canAdvanceWatermark(afterTimestamp, watermark)) return true;
+    return rangeCoversPending(afterTimestamp, watermark, loadPendingEntries());
+}
+
 /** 進度只往後推，不會因為整理了比較舊的一段而倒退 */
 export function laterTimestamp(current: string | null, next: string): string {
     return current && current > next ? current : next;
@@ -42,6 +68,8 @@ export type SummaryStatus = {
     watermark: string | null;
     /** 各範圍選項會讀到幾則 */
     rangeCounts: Record<string, number>;
+    /** 各範圍整理完會不會推進進度（涵蓋了全部沒整理的才會） */
+    rangeKeepsProgress: Record<string, boolean>;
 };
 
 /** 依時間線算出現況；entries 應已套用記憶來源開關 */
@@ -57,11 +85,13 @@ export function buildSummaryStatus(
         if (!oldestPending || entry.timestamp < oldestPending) oldestPending = entry.timestamp;
     }
     const rangeCounts: Record<string, number> = {};
+    const rangeKeepsProgress: Record<string, boolean> = {};
     for (const range of ranges) {
         const after = rangeAfterTimestamp(range, watermark, now);
         rangeCounts[String(range)] = after ? entries.filter(entry => entry.timestamp > after).length : entries.length;
+        rangeKeepsProgress[String(range)] = rangeCoversPending(after, watermark, pendingEntries);
     }
-    return { pending: pendingEntries.length, oldestPending, watermark, rangeCounts };
+    return { pending: pendingEntries.length, oldestPending, watermark, rangeCounts, rangeKeepsProgress };
 }
 
 /** 核心記憶：上次提煉之後新增了幾條長期記憶 */

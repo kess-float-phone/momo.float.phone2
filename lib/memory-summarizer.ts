@@ -34,7 +34,7 @@ import { isBox } from "./memory-boxes";
 import { placeIntoBoxes } from "./memory-box-runner";
 import { loadRecallStats } from "./memory-dynamics";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
-import { canAdvanceWatermark, chunkSummaryEvents, laterTimestamp } from "./memory-summary-status";
+import { chunkSummaryEvents, decideWatermarkAdvance, laterTimestamp } from "./memory-summary-status";
 import { annotateRelativeDays, buildSummaryTimeGuide, summaryDateKeys } from "./memory-time-anchor";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { resolvePromptTimeAware } from "./prompt-time";
@@ -433,7 +433,11 @@ async function runSummarizationPipelineInner(
         : options?.sinceTimestamp ?? (watermark ?? undefined);
     // 手動選的範圍若沒從進度接上（例如進度在 20 天前、只整理最近 7 天），
     // 推進進度會讓中間那段永遠沒人整理：這種範圍只整理、不動進度
-    const advanceWatermark = canAdvanceWatermark(afterTimestamp, watermark);
+    // 但中間那段其實已經沒有沒整理的（例如最近 7 天就涵蓋了全部），就照常推進
+    const advanceWatermark = decideWatermarkAdvance(afterTimestamp, watermark, () => filterTimelineByAllowedSources(
+        loadNativeTimeline(characterId, watermark ? { afterTimestamp: watermark } : undefined),
+        config.shortTermAllowedSources,
+    ));
     // 記憶來源開關同樣作用於長期總結：被關掉的來源不進總結素材。
     // 進度水位線取「過濾後」最後一條的時間，因此關掉的來源不會把水位線推過頭，
     // 但已被水位線越過的內容重新開啟後也不會回補——這一點在設定裡已註明。
