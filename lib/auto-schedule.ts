@@ -1,5 +1,6 @@
 // lib/auto-schedule.ts — 自動排他的每一天：每天替最近聊過的角色補上當天日程，不必打開日曆。
-// 每角色每天只嘗試一次（先記再生成，失敗不重試）；只在畫面可見時依序處理，最多 3 個角色。
+// 每角色每天只嘗試一次（先記再生成，失敗不重試）；只在畫面可見時一個接一個在背景處理，最近 7 天聊過的都排（不限人數），
+// 新角色第一次聊天後也會很快排上（requestAutoScheduleSoon）。
 import { kvGet, kvSet } from "./kv-db";
 import { loadChatSessions } from "./chat-storage";
 import { loadCharacters } from "./character-storage";
@@ -17,7 +18,6 @@ export const AUTO_SCHEDULE_PREFS_KEY = "float_auto_schedule_prefs_v1";
 export const AUTO_SCHEDULE_STATE_KEY = "float_auto_schedule_state_v1";
 export const AUTO_SCHEDULE_UPDATED_EVENT = "float-auto-schedule-updated";
 const RECENT_DAYS = 7;
-const MAX_PER_DAY = 3;
 
 function readMap<T>(key: string): Record<string, T> {
   try {
@@ -49,11 +49,29 @@ export function canAutoSchedule(characterId: string): boolean {
 const isHidden = (): boolean => document.visibilityState === "hidden";
 
 let running = false;
+let rerun = false;
+let soonTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** 聊完一輪後呼叫：幾秒後檢查一次（今天已排過的角色會略過），新匯入的角色第一次聊天就排上當週。 */
+export function requestAutoScheduleSoon(delayMs = 5000): void {
+  if (typeof window === "undefined") return;
+  if (soonTimer) clearTimeout(soonTimer);
+  soonTimer = setTimeout(() => {
+    soonTimer = null;
+    void maybeAutoGenerateSchedules();
+  }, delayMs);
+}
 
 export async function maybeAutoGenerateSchedules(now: Date = new Date()): Promise<void> {
-  if (typeof window === "undefined" || running) return;
+  if (typeof window === "undefined") return;
+  if (running) {
+    // 正在排別人：排完再看一次，剛聊過的新角色不會被漏掉
+    rerun = true;
+    return;
+  }
   if (isHidden()) return;
   running = true;
+  rerun = false;
   try {
     const cutoff = now.getTime() - RECENT_DAYS * 24 * 60 * 60 * 1000;
     const seen = new Set<string>();
@@ -62,20 +80,15 @@ export async function maybeAutoGenerateSchedules(now: Date = new Date()): Promis
       .sort((a, b) => (Date.parse(b.updatedAt || "") || 0) - (Date.parse(a.updatedAt || "") || 0))
       .map(s => s.contactId)
       .filter(id => (seen.has(id) ? false : (seen.add(id), true)));
-    let done = 0;
     for (const id of ids) {
-      if (done >= MAX_PER_DAY || isHidden()) break;
+      if (isHidden()) break;
       // 「今天」照他那邊的時區（沒設就用使用者時區、再沒有用手機），跟頭像狀態、此刻用同一個日子
       const wall = zonedWallClock(now, scheduleTimeZoneOf(id));
       const today = formatIsoDate(wall);
       const weekStart = getWeekStartIso(wall);
       const state = readMap<string>(AUTO_SCHEDULE_STATE_KEY);
-      if (state[id] === today) {
-        done++;
-        continue;
-      }
+      if (state[id] === today) continue;
       if (!isAutoScheduleEnabled(id) || !canAutoSchedule(id)) continue;
-      done++;
       const weekItems = loadCalendarWeekPlan("character", id, weekStart)?.items ?? [];
       // 一次排出一週：這週還一條 AI 條目都沒有（新的一週第一次、或剛開始用），先排整週大綱，
       // 再照大綱細化今天。這週已有 AI 條目就不重排，免得洗掉前幾天已經過完的日程。
@@ -102,6 +115,10 @@ export async function maybeAutoGenerateSchedules(now: Date = new Date()): Promis
     }
   } finally {
     running = false;
+    if (rerun) {
+      rerun = false;
+      requestAutoScheduleSoon(1000);
+    }
   }
 }
 

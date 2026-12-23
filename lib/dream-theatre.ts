@@ -21,7 +21,7 @@ export const DREAMS_UPDATED_EVENT = "float-dreams-updated";
 registerKvMigration(DREAMS_KEY);
 
 export const DREAM_MAX_SAVED = 60;
-const MAX_FRAGMENTS = 12;
+const MAX_FRAGMENTS = 20;
 const MIN_FRAGMENTS = 3;
 const MAX_POEM_LINES = 4;
 const MAX_LINE_CHARS = 60;
@@ -149,6 +149,25 @@ export function dreamFragmentDuration(f: DreamFragment): number {
 }
 
 /** 夢境用的那條世界設定規則：夢可以天馬行空，人物、關係與身分照設定。 */
+/** 偷看與寫夢共用：聊天和記憶只是素材，夢裡不照抄原句。 */
+export const DREAM_NO_QUOTE_RULE = "上面的私聊和記憶只是做夢的素材：夢會把它們變形、錯置、換成象徵和意象，不要照抄聊天裡的原句（連續八個字以上相同就算照抄），也不要把聊天重演一遍。";
+
+const normQuote = (s: string) => s.replace(/[\s\p{P}\p{S}]/gu, "");
+
+/** 夢裡這段是不是照抄了最近私聊的某一句（八個字以上的句子原封不動出現）。 */
+export function quotesRecentChat(text: string, recent: string): boolean {
+  const body = normQuote(text);
+  if (body.length < 8) return false;
+  for (const line of recent.split("\n")) {
+    const said = line.replace(/^[^：]{1,20}：/, "");
+    for (const piece of said.split(/[，。！？!?,.、；;～~…\n]+/)) {
+      const p = normQuote(piece);
+      if (p.length >= 8 && body.includes(p)) return true;
+    }
+  }
+  return false;
+}
+
 export const DREAM_WORLD_SETTING_RULE = "夢的情節與意象可以天馬行空，但出現的人物、彼此的關係與身分要照上面的世界設定，不要換掉或另編。";
 
 /**
@@ -247,7 +266,7 @@ export function dreamMaterialLines(ctx: Awaited<ReturnType<typeof loadDreamConte
     ...(relation ? ["", relation] : []),
     ...(coreText ? ["", `【你對${userName}的核心記憶】\n${coreText}`] : []),
     ...(longTermText ? ["", `【相關記憶】\n${longTermText}`] : []),
-    ...(recent ? ["", `【最近的私聊】\n${recent}`] : []),
+    ...(recent ? ["", `【最近的私聊】\n${recent}`, DREAM_NO_QUOTE_RULE] : []),
     ...(mood ? ["", mood] : []),
   ];
 }
@@ -264,12 +283,13 @@ export async function generateDream(characterId: string): Promise<Dream> {
     "輸出格式（純文字，一行一個片段，每行以標籤開頭，不要 JSON、不要程式碼區塊、不要多餘說明）：",
     "【詩】一到四句短句，句與句之間用「／」隔開（拼貼詩，意象跳躍）",
     "【字幕】一句像電影字幕的話；若有人說話可寫成「名字：話」",
-    "【記憶】一段模糊的記憶碎片，取自上面真實的記憶或對話，可以被夢扭曲、模糊，但不要編造沒發生過、與記憶矛盾的共同經歷",
+    "【記憶】一段被夢變形過的記憶碎片：從上面的記憶或對話取材，但要錯置、象徵化、換成畫面（例如一句玩笑變成一場拍賣、一個約定變成一扇打不開的門），不照抄原句；不要編造與記憶矛盾的共同經歷",
     "【留白】什麼都沒有的一拍，後面不加文字",
     "最後一行：【醒來】情緒標籤｜一句話（標籤四字以內，例如「惆悵」「有點想你」）",
     "",
     "要求：",
-    "- 共 6 到 12 個片段，四種類型自然穿插，至少各出現一次詩與記憶，留白一到三次",
+    "- 共 12 到 18 個片段，有開場、發展、轉折、醒來前的收尾；詩、旁白字幕、對白字幕、記憶交錯，不要同一種節奏到底；留白一到三次",
+    "- 字幕可以是旁白（沒有名字）或對白（名字：話）；對白是夢裡的人說的新話，不是聊天紀錄的回放",
     "- 全部用台灣繁體中文，語氣貼近你的性格，不要說「夢裡」「我夢到」這類旁白",
     "- 情緒要和你們的關係與最近的心情一致",
   ].join("\n");
@@ -284,6 +304,11 @@ export async function generateDream(characterId: string): Promise<Dream> {
   );
   if (result.error || !result.content) throw new Error(result.error || DREAM_FAIL_MESSAGE);
   const parsed = parseDreamOutput(result.content);
+  // 保險：照抄最近私聊原句的片段拿掉（剩太少就保留原樣，總比生成失敗好）
+  if (ctx.recent) {
+    const kept = parsed.fragments.filter(f => !quotesRecentChat(f.lines.join(" "), ctx.recent));
+    if (kept.length >= MIN_FRAGMENTS + 3) parsed.fragments = kept;
+  }
 
   const dream: Dream = {
     id: `dream_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,

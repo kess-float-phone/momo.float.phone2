@@ -11,7 +11,7 @@ import {
   offlineStyleTokenText,
   type OfflineStyle,
 } from "./chat-offline-bridge";
-import { DREAMS_UPDATED_EVENT, dreamMaterialLines, loadDreamContext, type DreamContext } from "./dream-theatre";
+import { DREAMS_UPDATED_EVENT, DREAM_NO_QUOTE_RULE, dreamMaterialLines, loadDreamContext, type DreamContext } from "./dream-theatre";
 
 export const DREAM_STORIES_KEY = "float_dream_stories_v1";
 registerKvMigration(DREAM_STORIES_KEY);
@@ -115,6 +115,7 @@ export function buildDreamStoryMessages(
     "寫法：",
     ...dreamStoryWritingRules(story.style, { char: name, user: userName }),
     `- 夢裡的人物、關係和身分照上面的設定；記憶可以被夢扭曲，但不要把夢寫成真的發生過、也不要編造${userName}在現實裡做過或說過的事。`,
+    `- ${DREAM_NO_QUOTE_RULE}`,
     "",
     "只輸出這一段夢的正文：台灣繁體中文，不要標題、標籤、程式碼區塊或任何說明。",
   ].join("\n");
