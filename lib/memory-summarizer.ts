@@ -35,6 +35,9 @@ import { placeIntoBoxes } from "./memory-box-runner";
 import { loadRecallStats } from "./memory-dynamics";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { canAdvanceWatermark, chunkSummaryEvents, laterTimestamp } from "./memory-summary-status";
+import { annotateRelativeDays, buildSummaryTimeGuide, summaryDateKeys } from "./memory-time-anchor";
+import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { resolvePromptTimeAware } from "./prompt-time";
 
 /** 使用者手動新增或改過的記憶，自動清理時不刪。 */
 function isUserMemory(entry: MemoryEntry): boolean {
@@ -47,7 +50,14 @@ const MAX_CORRECTIONS_PER_BATCH = 2;
 const PERSONA_MAX_CHARS = 600;
 const USER_MAX_CHARS = 400;
 
-type SummaryContext = { persona: string; user: string };
+type SummaryContext = {
+    persona: string;
+    user: string;
+    /** 角色那邊的時區（沒設就用使用者這邊的），事件時間與相對日期都照它算 */
+    timeZone: string;
+    /** 事件有沒有帶時間（聊天時間感知）；關掉時不做日期換算 */
+    timeAware: boolean;
+};
 
 /** 整理時給模型看的人設摘要與對方資料（只幫忙理解，不寫成記憶）。 */
 function buildSummaryContext(characterId: string): SummaryContext {
@@ -59,7 +69,12 @@ function buildSummaryContext(characterId: string): SummaryContext {
             identity.occupation && `職業：${identity.occupation}`, identity.bio, identity.customSettings]
             .map(text => (text ?? "").trim()).filter(Boolean).join("\n")
         : "";
-    return { persona: persona.slice(0, PERSONA_MAX_CHARS), user: user.slice(0, USER_MAX_CHARS) };
+    return {
+        persona: persona.slice(0, PERSONA_MAX_CHARS),
+        user: user.slice(0, USER_MAX_CHARS),
+        timeZone: normalizeTimeZone(character?.timeZone) ?? getSystemTimeZone(),
+        timeAware: resolvePromptTimeAware(),
+    };
 }
 
 /** 勾了「記憶與整理」的世界書條目（角色私聊綁的書；常駐的或這批事件提到關鍵字的），最多 1500 字。 */
@@ -174,7 +189,9 @@ async function summarizeChunk(
         .replace(/\{\{categories\}\}/gi, MEMORY_CATEGORIES.map(item => `${item.id}（${item.label}）`).join("、"))
         .replace(/\{\{rooms\}\}/gi, MEMORY_ROOMS.map(room => `${room.id}（${room.label}：${room.hint}）`).join("、"))
         .replace(/\{\{moods\}\}/gi, MEMORY_MOODS.join("、"))
-        + appendix;
+        + appendix
+        // 相對時間換成實際日期（事件有帶時間才給）
+        + (context.timeAware ? buildSummaryTimeGuide(chunk, context.timeZone) : "");
     // 一律要求拆成多條（自訂的舊式提示詞由補充要求補上格式）；舊式提示詞的結果解析不出來時，照舊存成一段。
     const legacyParagraph = !/json/i.test(promptTemplate);
 
@@ -200,6 +217,11 @@ async function summarizeChunk(
         ?? (legacyParagraph && !Array.isArray(extractJson(result.content, "[")) ? [{ content: result.content.trim(), importance: 0.8, category: undefined, tags: [] as string[] }] : null);
     if (!items) {
         return { success: false, error: "記憶總結結果無法解析，已取消入庫，請稍後重試" };
+    }
+    // 整批同一天時，模型留下的「昨天」之類補上（M/D）；跨天的批次不補
+    if (context.timeAware) {
+        const dayKeys = summaryDateKeys(chunk, context.timeZone);
+        for (const item of items) item.content = annotateRelativeDays(item.content, dayKeys);
     }
     if (items.length === 0) {
         // 模型判斷這段沒有值得記的：算整理過了，推進水位，不要每傳一則就重跑整批
@@ -415,8 +437,13 @@ async function runSummarizationPipelineInner(
     // 記憶來源開關同樣作用於長期總結：被關掉的來源不進總結素材。
     // 進度水位線取「過濾後」最後一條的時間，因此關掉的來源不會把水位線推過頭，
     // 但已被水位線越過的內容重新開啟後也不會回補——這一點在設定裡已註明。
+    const context = buildSummaryContext(characterId);
+    // 事件時間照角色那邊的時區寫，模型才能把「昨天」換成角色那邊的那一天
     const allEntries = filterTimelineByAllowedSources(
-        loadNativeTimeline(characterId, afterTimestamp ? { afterTimestamp } : undefined),
+        loadNativeTimeline(characterId, {
+            ...(afterTimestamp ? { afterTimestamp } : {}),
+            ...(context.timeAware ? { promptTimestampOptions: { timeZone: context.timeZone } } : {}),
+        }),
         config.shortTermAllowedSources,
     );
 
@@ -425,7 +452,6 @@ async function runSummarizationPipelineInner(
         return { success: false, error: allEntries.length === 0 ? "沒有可總結的事件" : "事件不足 4 條" };
     }
 
-    const context = buildSummaryContext(characterId);
     // 按則數與字數分批（線下長篇一則上千字，只按則數切會整批讀不完）；最後一批太少且併得下就併進前一批
     const chunks: NativeTimelineEntry[][] = chunkSummaryEvents(allEntries);
     const toSave: MemoryEntry[] = [];
