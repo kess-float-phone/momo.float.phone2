@@ -121,7 +121,7 @@ const THEATER_GUIDE_MD = `# 黑市劇場（夜間檔案）製作說明
 - 想要花字/特效：renderRules 匹配 AI 按 outputContract 輸出的標記，renderCss 上樣式。
 - 寫完用「上架本機劇場」裝進 黑市劇場 → 工作室 → 本機測試，可反覆試演（寫記憶、可刪除）。`;
 
-// ── 釋出前結構體檢 ────────────────────────────────────
+// ── 發布前結構體檢 ────────────────────────────────────
 // 攔下"裝上才發現全按鈕失靈"的兩類事故：①分段接縫把文件提前收尾（</html> 後
 // 還掛著幾萬字，瀏覽器當純文本）；②內聯指令碼語法錯誤（一個多餘的大括號讓整塊
 // 指令碼被拒絕執行）。體檢不過 → 拒絕安裝並返回具體問題，模型用「編輯」修復。
@@ -165,7 +165,7 @@ function validateGeneratedHtml(html: string, fileLabel: string): string | null {
         }
     }
     if (problems.length === 0) return null;
-    return `${fileLabel} 釋出體檢未通過，已拒絕安裝：\n${problems.map((p) => `· ${p}`).join("\n")}\n用「讀取」核對對應位置原文，用「編輯」修復後重新發布。`;
+    return `${fileLabel} 發布體檢未通過，已拒絕安裝：\n${problems.map((p) => `· ${p}`).join("\n")}\n用「讀取」核對對應位置原文，用「編輯」修復後重新發布。`;
 }
 
 const contentGuideTool: QaContentTool = {
@@ -279,13 +279,13 @@ const installAppTool: QaContentTool = {
                 permissions: customPerms?.length ? perms : existing.permissions,
                 manifest: customPerms?.length ? { ...existing.manifest, permissions: perms } : existing.manifest,
                 description: description || existing.description,
-                // 關聯市場版的 APP 被改動：與 UI 編輯/換包一致，標記有未釋出改動
+                // 關聯市場版的 APP 被改動：與 UI 編輯/換包一致，標記有未發布改動
                 hasUnpublishedChanges: existing.marketItemId ? true : existing.hasUnpublishedChanges,
                 updatedAt: now,
             };
             await saveInstalledCustomAppsAsync([updated, ...apps.filter((app) => app.id !== existing.id)]);
             context?.onContentCreated?.({ type: "app", refId: existing.id, title: name });
-            const linkedNote = existing.marketItemId ? "該 APP 已上架，本地測試卡片會顯示「有未釋出改動」，使用者點「釋出」即可提交更新到市場。" : "";
+            const linkedNote = existing.marketItemId ? "該 APP 已上架，本地測試卡片會顯示「有未發布改動」，使用者點「發布」即可提交更新到市場。" : "";
             return `✓ 已更新本機應用「${name}」（應用資料保留）。${linkedNote}請告訴使用者：點輸入框旁的預覽按鈕即可直接開啟，或到桌面找「${name}」。`;
         }
 
@@ -462,7 +462,7 @@ const installStagedAppTool: QaContentTool = {
             );
             if (existing) {
                 const denial = await denyIfOthersMarketApp(existing, "覆蓋安裝");
-                if (denial) return `${denial}\n想釋出自己的應用請改用不同的名稱與 manifest id 後重新組包。`;
+                if (denial) return `${denial}\n想發布自己的應用請改用不同的名稱與 manifest id 後重新組包。`;
             }
             let installed: InstalledCustomApp;
             if (existing) {
@@ -550,7 +550,7 @@ const installGameTool: QaContentTool = {
         required: ["title"],
     },
     description:
-        "把寫好的小遊戲安裝到 遊戲大廳 → 創作工坊 → 本機測試（不釋出市場）。同標題重複安裝會更新同一條目。寫之前先讀「創作指南」type=game 瞭解遊戲 HTML 與宿主的通訊協議。",
+        "把寫好的小遊戲安裝到 遊戲大廳 → 創作工坊 → 本機測試（不發布市場）。同標題重複安裝會更新同一條目。寫之前先讀「創作指南」type=game 瞭解遊戲 HTML 與宿主的通訊協議。",
     schemaLines: [
         "  參數：",
         "    · title (必填) — 遊戲名",
@@ -639,7 +639,7 @@ const installTheaterTool: QaContentTool = {
         required: ["title"],
     },
     description:
-        "把寫好的黑市劇場（夜間檔案）上架到 黑市劇場 → 工作室 → 本機測試（不釋出市場、不扣錢）。同標題重複上架會更新同一條目。寫之前先讀「創作指南」type=theater。",
+        "把寫好的黑市劇場（夜間檔案）上架到 黑市劇場 → 工作室 → 本機測試（不發布市場、不扣錢）。同標題重複上架會更新同一條目。寫之前先讀「創作指南」type=theater。",
     schemaLines: [
         "  參數：",
         "    · title (必填) — 檔案名",
@@ -792,7 +792,7 @@ async function denyIfOthersMarketApp(app: InstalledCustomApp, action: string): P
         // 帶市場標記的一律拒絕，寧可等聯網確認；僅無標記應用放行——
         // 剛在本機寫出的新應用不能因斷網而無法繼續迭代。
         if (!app.marketItemId) return null;  // 集市匯入的已在函式開頭攔下，這裡只剩純本地創作
-        return `「${app.name}」關聯了應用市場條目，當前無法確認你是否為其作者（未登入或網路異常），為保護創作者版權，暫不能${action}。請聯網並登入後重試；如果這是你自己釋出的應用，屆時即可正常操作。`;
+        return `「${app.name}」關聯了應用市場條目，當前無法確認你是否為其作者（未登入或網路異常），為保護創作者版權，暫不能${action}。請聯網並登入後重試；如果這是你自己發布的應用，屆時即可正常操作。`;
     }
     if (classifyInstalledApp(app, data) === "others") {
         return `「${app.name}」是從應用市場安裝的他人作品，為保護創作者版權，${action}僅限作者本人。如需二次創作，請聯絡原作者或在市場中檢視其授權說明。`;
@@ -836,7 +836,7 @@ const readContentTool: QaContentTool = {
                 `名稱：${app.name} · v${app.version}`,
                 `簡介：${app.description || "（無）"}`,
                 `權限：${app.permissions.join("、") || "（無）"}`,
-                `市場關聯：${app.marketItemId ? `已上架（條目 ${app.marketItemId}${app.hasUnpublishedChanges ? "，有未釋出改動" : ""}）` : "未上架"}`,
+                `市場關聯：${app.marketItemId ? `已上架（條目 ${app.marketItemId}${app.hasUnpublishedChanges ? "，有未發布改動" : ""}）` : "未上架"}`,
                 `附帶資源：${assets.length ? assets.join("、") : "（無，單檔案應用）"}`,
                 section("entryHtml", app.entryHtml),
             ].join("\n");
@@ -849,7 +849,7 @@ const readContentTool: QaContentTool = {
                 const d = draft.draft;
                 const doc = [
                     `來源：草稿箱（標題「${draft.title}」）`,
-                    `釋出關聯：${draft.publishedTemplateId ? `已釋出（條目 ${draft.publishedTemplateId}${draft.hasUnpublishedChanges ? "，有未釋出改動" : ""}）` : "未釋出"}`,
+                    `發布關聯：${draft.publishedTemplateId ? `已發布（條目 ${draft.publishedTemplateId}${draft.hasUnpublishedChanges ? "，有未發布改動" : ""}）` : "未發布"}`,
                     `subtitle：${d.subtitle || "（無）"}`,
                     `synopsis：${d.synopsis || "（無）"}`,
                     `playNote：${d.playNote || "（無）"}`,
@@ -882,7 +882,7 @@ const readContentTool: QaContentTool = {
                 const d = draft.draft;
                 const doc = [
                     `來源：草稿箱（標題「${draft.title}」）`,
-                    `釋出關聯：${draft.sourceTemplateId ? `已釋出（檔案 ${draft.sourceTemplateId}${draft.hasUnpublishedChanges ? "，有未釋出改動" : ""}）` : "未釋出"}`,
+                    `發布關聯：${draft.sourceTemplateId ? `已發布（檔案 ${draft.sourceTemplateId}${draft.hasUnpublishedChanges ? "，有未發布改動" : ""}）` : "未發布"}`,
                     `subtitle：${text(d.subtitle, 300) || "（無）"}`,
                     `synopsis：${text(d.synopsis, 1000) || "（無）"}`,
                     `storyText：${text(d.storyText, 3000) || "（無）"}`,
@@ -938,7 +938,7 @@ const saveGameDraftTool: QaContentTool = {
         required: ["title"],
     },
     description:
-        "把遊戲寫進 遊戲大廳 → 創作工坊 → 草稿箱：同標題草稿會被更新（只覆蓋傳入的欄位，保留髮布關聯，卡片會提示有未釋出改動），沒有則新建。改使用者已有的草稿前先用「讀取本機內容」看當前內容。",
+        "把遊戲寫進 遊戲大廳 → 創作工坊 → 草稿箱：同標題草稿會被更新（只覆蓋傳入的欄位，保留發布關聯，卡片會提示有未發布改動），沒有則新建。改使用者已有的草稿前先用「讀取本機內容」看當前內容。",
     schemaLines: [
         "  參數：",
         "    · title (必填) — 草稿標題（匹配現有草稿則更新，否則新建）",
@@ -980,7 +980,7 @@ const saveGameDraftTool: QaContentTool = {
             title,
             draft: next,
             publishedTemplateId: existing?.publishedTemplateId,
-            // 關聯已釋出條目的草稿被改動：與 UI 存草稿一致，標記有未釋出改動
+            // 關聯已發布條目的草稿被改動：與 UI 存草稿一致，標記有未發布改動
             hasUnpublishedChanges: existing?.publishedTemplateId ? true : undefined,
             // 集市來源標記必須原樣保留，否則讓小坊改一次就把出處洗掉了
             importedFrom: existing?.importedFrom,
@@ -989,8 +989,8 @@ const saveGameDraftTool: QaContentTool = {
         };
         saveGameDrafts([record, ...drafts.filter((item) => item.id !== record.id)]);
         const linked = existing?.publishedTemplateId
-            ? "該草稿關聯了已釋出條目，卡片會顯示「有未釋出改動」，使用者在草稿編輯器點「更新發布」即可同步到共享大廳。"
-            : "使用者可在草稿編輯器裡點「本機測試」試玩或「釋出共享」上架。";
+            ? "該草稿關聯了已發布條目，卡片會顯示「有未發布改動」，使用者在草稿編輯器點「更新發布」即可同步到共享大廳。"
+            : "使用者可在草稿編輯器裡點「本機測試」試玩或「發布共享」上架。";
         const appendNote = appendHtml ? `本次追加 ${appendHtml.length.toLocaleString()} 字元，gameHtml 當前共 ${gameHtml.length.toLocaleString()} 字元。寫完後可用「安裝本機遊戲」fromDraft 上架試玩。` : "";
         return `✓ 已${existing ? "更新" : "新建"}遊戲草稿「${title}」（遊戲大廳 → 創作工坊 → 草稿箱）。${appendNote}${linked}`;
     },
@@ -1017,7 +1017,7 @@ const saveTheaterDraftTool: QaContentTool = {
         required: ["title"],
     },
     description:
-        "把劇場寫進 黑市劇場 → 工作室 → 草稿箱：同名草稿會被更新（只覆蓋傳入的欄位，保留髮布關聯，卡片會提示有未釋出改動），沒有則新建。改使用者已有的草稿前先用「讀取本機內容」看當前內容。",
+        "把劇場寫進 黑市劇場 → 工作室 → 草稿箱：同名草稿會被更新（只覆蓋傳入的欄位，保留發布關聯，卡片會提示有未發布改動），沒有則新建。改使用者已有的草稿前先用「讀取本機內容」看當前內容。",
     schemaLines: [
         "  參數：",
         "    · title (必填) — 檔案名（匹配現有草稿則更新，否則新建）",
@@ -1065,7 +1065,7 @@ const saveTheaterDraftTool: QaContentTool = {
             draft: next,
             sourceTemplateId: existing?.sourceTemplateId,
             sourceTemplateTitle: existing?.sourceTemplateTitle,
-            // 關聯已釋出檔案的草稿被改動：與 UI 存草稿一致，標記有未釋出改動
+            // 關聯已發布檔案的草稿被改動：與 UI 存草稿一致，標記有未發布改動
             hasUnpublishedChanges: existing?.sourceTemplateId ? true : undefined,
             // 集市來源標記必須原樣保留，否則讓小坊改一次就把出處洗掉了
             importedFrom: existing?.importedFrom,
@@ -1074,8 +1074,8 @@ const saveTheaterDraftTool: QaContentTool = {
         };
         saveBmDrafts([record, ...drafts.filter((item) => item.id !== record.id)]);
         const linked = existing?.sourceTemplateId
-            ? "該草稿關聯了已釋出檔案，卡片會顯示「有未釋出改動」，使用者在編輯器點「更新發布」即可同步到共享市場。"
-            : "使用者可在編輯器裡點「本機測試」試演或「釋出共享」上架。";
+            ? "該草稿關聯了已發布檔案，卡片會顯示「有未發布改動」，使用者在編輯器點「更新發布」即可同步到共享市場。"
+            : "使用者可在編輯器裡點「本機測試」試演或「發布共享」上架。";
         return `✓ 已${existing ? "更新" : "新建"}劇場草稿「${title}」（黑市劇場 → 工作室 → 草稿箱）。${linked}`;
     },
 };
@@ -1113,7 +1113,7 @@ const listContentTool: QaContentTool = {
     async run(args) {
         const keyword = typeof args.keyword === "string" ? args.keyword.trim() : "";
         const draftMark = (linked: boolean, dirty?: boolean) =>
-            linked ? `（已釋出${dirty ? "，有未釋出改動" : ""}）` : "（未釋出）";
+            linked ? `（已發布${dirty ? "，有未發布改動" : ""}）` : "（未發布）";
         const hitMark = (hits: string[] | null) => (hits ? ` ← 命中：${hits.join("、")}` : "");
         const lines: string[] = [];
         let total = 0;
@@ -1177,7 +1177,7 @@ const listContentTool: QaContentTool = {
         if (keyword) {
             lines.unshift(`【關鍵詞「${keyword}」命中 ${total} 條】`);
         }
-        lines.push("用「讀取」檢視某條內容的完整原始碼；小改用「編輯」（find/replace），大改/新寫用「寫入」，寫完「釋出」。");
+        lines.push("用「讀取」檢視某條內容的完整原始碼；小改用「編輯」（find/replace），大改/新寫用「寫入」，寫完「發布」。");
         return lines.join("\n");
     },
 };
@@ -1215,7 +1215,7 @@ const exportContentTool: QaContentTool = {
                 if (denial) return denial;
                 const file = await createCustomAppPackageFile(app);
                 await downloadFile(file, file.name);
-                return `已匯出「${app.name}」安裝包（${file.name}）。對方在 應用市場 → 釋出 → 上傳安裝包 即可匯入。`;
+                return `已匯出「${app.name}」安裝包（${file.name}）。對方在 應用市場 → 發布 → 上傳安裝包 即可匯入。`;
             }
             if (type === "game") {
                 const draft = loadGameDrafts().find((item) => norm(item.title) === norm(name));
@@ -1231,7 +1231,7 @@ const exportContentTool: QaContentTool = {
                 const payload = { type: "ai-phone-theater-draft", version: 1, title: draft.title, draft: draft.draft };
                 const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
                 await downloadFile(blob, `${draft.title.trim() || "劇場草稿"}.json`);
-                return `已匯出劇場草稿「${draft.title}」。對方在 黑市 → 工作室 → 建立釋出 →「匯入草稿檔案」選擇該檔案即可匯入。`;
+                return `已匯出劇場草稿「${draft.title}」。對方在 黑市 → 工作室 → 建立發布 →「匯入草稿檔案」選擇該檔案即可匯入。`;
             }
             return "type 需為 app / game / theater 之一。";
         } catch (error) {
@@ -1240,9 +1240,9 @@ const exportContentTool: QaContentTool = {
     },
 };
 
-// ── 統一工作臺（清單/讀取/寫入/編輯/釋出 的本機半邊）──────
+// ── 統一工作臺（清單/讀取/寫入/編輯/發布 的本機半邊）──────
 // 供 qa-agent-tools 的統一 CRUD 工具路由呼叫：按 type+name+field 定址草稿欄位，
-// 允許逐欄位建草稿（釋出時才校驗必填），並支援對草稿/暫存/已裝 APP 的 find/replace 編輯。
+// 允許逐欄位建草稿（發布時才校驗必填），並支援對草稿/暫存/已裝 APP 的 find/replace 編輯。
 
 type WbContext = { signal?: AbortSignal; onContentCreated?: (item: QaCreatedContent) => void };
 
@@ -1490,7 +1490,7 @@ export async function workbenchEditLocal(args: Record<string, unknown>, context?
     return "type 需為 app / game / theater（repo 編輯由倉庫路由處理）。";
 }
 
-/** 統一「釋出」的本機半邊：暫存組包 / 單檔案安裝 / 草稿安裝上架 */
+/** 統一「發布」的本機半邊：暫存組包 / 單檔案安裝 / 草稿安裝上架 */
 export async function workbenchPublishLocal(args: Record<string, unknown>, context?: WbContext): Promise<string> {
     const type = text(args.type, 20);
     const name = text(args.name, 80);
@@ -1503,7 +1503,7 @@ export async function workbenchPublishLocal(args: Record<string, unknown>, conte
         const htmlEntries = [...appStaging().entries()].filter(([p, f]) => p.endsWith(".html") && f.text != null);
         const html = appStaging().get("index.html")?.text ?? (htmlEntries.length === 1 ? htmlEntries[0][1].text : undefined);
         if (html != null) {
-            if (!name) return "單檔案應用釋出需要 name（應用名）。";
+            if (!name) return "單檔案應用發布需要 name（應用名）。";
             const result = await findTool("install_local_app").run(
                 { name, html, description: args.description, permissions: args.permissions },
                 context,
@@ -1514,7 +1514,7 @@ export async function workbenchPublishLocal(args: Record<string, unknown>, conte
             }
             return result;
         }
-        return `應用暫存區沒有可釋出的內容（當前：${stagingSummary()}）。先用「寫入」type=app 寫 index.html（單檔案）或 manifest.json + 入口 HTML（完整包）。`;
+        return `應用暫存區沒有可發布的內容（當前：${stagingSummary()}）。先用「寫入」type=app 寫 index.html（單檔案）或 manifest.json + 入口 HTML（完整包）。`;
     }
     if (type === "game") {
         if (!name) return "缺少 name（草稿標題）。";
