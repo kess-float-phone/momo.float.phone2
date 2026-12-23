@@ -16,8 +16,8 @@ import {
 import { defaultRealWorldCharacter, defaultRealWorldSettings, saveRealWorldSettings } from "../../lib/real-world/types";
 import { formatWalletAmount } from "../../lib/wallet-storage";
 
-test("幣別：國碼優先，看不出來或沒設就是 NT$", () => {
-  assert.equal(currencyForCountryCode("tw").symbol, "NT$");
+test("幣別：國碼優先，看不出來或沒設就只顯示 $", () => {
+  assert.equal(currencyForCountryCode("tw").symbol, "$");
   assert.equal(currencyForCountryCode("JP").symbol, "¥");
   assert.equal(currencyForCountryCode("CN").code, "CNY");
   assert.equal(currencyForCountryCode("FR").symbol, "€");
@@ -60,16 +60,16 @@ test("幣別：角色照自己的城市、使用者照自己的城市、群聊�
 });
 
 test("微信橋接卡片金額：照幣別、不是數字回空字串；長符號縮小字級", () => {
-  assert.equal(formatCardAmount(520, DEFAULT_CURRENCY), "NT$520");
+  assert.equal(formatCardAmount(520, DEFAULT_CURRENCY), "$520");
   assert.equal(formatCardAmount(13.14, currencyForCountryCode("CN")), "¥13.14");
   assert.equal(formatCardAmount(undefined, DEFAULT_CURRENCY), "");
   assert.equal(formatCardAmount(Number.NaN, DEFAULT_CURRENCY), "");
   assert.equal(currencyIconFontRatio("¥"), 0.47);
-  assert.ok(currencyIconFontRatio("NT$") < currencyIconFontRatio("HK"));
+  assert.ok(currencyIconFontRatio("MOP$") < currencyIconFontRatio("HK"));
 });
 
 test("金額顯示只換符號：不換算、保留原數字", () => {
-  assert.equal(formatCurrencyAmount(1234.5, DEFAULT_CURRENCY, 2), "NT$1,234.50");
+  assert.equal(formatCurrencyAmount(1234.5, DEFAULT_CURRENCY, 2), "$1,234.50");
   assert.equal(formatCurrencyAmount(-20, currencyForCountryCode("JP")), "-¥20");
-  assert.equal(formatWalletAmount(88, DEFAULT_CURRENCY), "NT$88.00");
+  assert.equal(formatWalletAmount(88, DEFAULT_CURRENCY), "$88.00");
 });

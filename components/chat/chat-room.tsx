@@ -811,7 +811,7 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
         [isGroup, stickerCharacterIds, characterId],
     );
     const suggestEnabled = !inputLocked && !panelOpen && !suggestClosed && inputText.trim().length > 0;
-    // ＋選單「轉帳」圖示裡的符號照聊天的幣別（私聊照對方所在地、群聊照使用者），沒設是 NT$
+    // ＋選單「轉帳」圖示裡的符號照聊天的幣別（私聊照對方所在地、群聊照使用者），沒設是 $
     const plusMenuCurrencySymbol = resolveSessionCurrency({ isGroup, contactId: characterId }).symbol;
     const plusMenuItems = [
         { icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--c-text)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>, label: "照片牆", onClick: () => onOpenRichModal("photo") },

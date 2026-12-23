@@ -35,6 +35,6 @@ test("提示詞：不發轉帳紅包代付、不提共用帳戶密碼，改用�
   for (const k of ["[轉賬]", "[紅包]", "[代付請求]", "密碼", "約定"]) assert.ok(line.includes(k), k);
 });
 
-test("虛構地名（衛島）認不出國家就是新台幣", () => {
-  assert.equal(currencyForPlace("衛島").symbol, "NT$");
+test("虛構地名（衛島）認不出國家就只顯示 $", () => {
+  assert.equal(currencyForPlace("衛島").symbol, "$");
 });
