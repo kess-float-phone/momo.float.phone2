@@ -1735,6 +1735,8 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           <button
             type="button"
             className="cocreate-back-button"
+            // 點按範圍 44px：圖示位置不變（寬高各加 12，左邊多往外 6）
+            style={{ width: 44, height: 44, marginLeft: -16, marginTop: -6, marginBottom: -6 }}
             onClick={handleBack}
             aria-label={view === "library" ? "返回桌面" : view === "chapterReader" ? "返回章節列表" : "返回作品庫"}
           >
