@@ -22,6 +22,7 @@ import { buildGroupAdminBracketText } from "./group-admin";
 import { normalizeScriptForMatch } from "./simplified-normalizer";
 import { buildAiSelfStableBlock, buildRealWorldPromptBlock, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
 import { adaptChatOutputRules, adaptFactoryTone } from "./chat-alive";
+import { adaptPresetFactoryText } from "./preset-factory-compat";
 import { adaptGroupOfflineFormatRules, adaptOfflineFormatRules, adaptStoryFormatRules } from "./chat-offline-bridge";
 import { activationItemsFor, entryInScenes, scenesForTags } from "./worldbook-scenes";
 
@@ -883,7 +884,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
 
             // Expand macros in prompt content
             const charIsAiSelf = isAiSelfCharacter(character.id);
-            let content = engine.expand(adaptStoryFormatRules(p.identifier, adaptOfflineFormatRules(p.identifier, adaptChatOutputRules(p.identifier, adaptFactoryTone(p.content), charIsAiSelf), character.id, charIsAiSelf, input.offlineStyle), character.id));
+            let content = engine.expand(adaptStoryFormatRules(p.identifier, adaptOfflineFormatRules(p.identifier, adaptChatOutputRules(p.identifier, adaptPresetFactoryText(adaptFactoryTone(p.content)), charIsAiSelf), character.id, charIsAiSelf, input.offlineStyle), character.id));
             content = postProcessTrim(content).trim();
             if (!content) continue;
 
@@ -2336,7 +2337,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
                 continue;
             }
 
-            let content = groupEngine.expand(adaptGroupOfflineFormatRules(p.identifier, p.content, input.offlineStyle));
+            let content = groupEngine.expand(adaptGroupOfflineFormatRules(p.identifier, adaptPresetFactoryText(p.content), input.offlineStyle));
             content = postProcessTrim(content).trim();
             if (!content) continue;
 

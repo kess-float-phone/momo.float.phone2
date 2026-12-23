@@ -21,6 +21,7 @@ import type { MomentPost, MomentComment } from "./moments-types";
 import { attachMomentPhotoInBackground, parseMomentPostResponse } from "./moments-engine";
 import { isAbortError, throwIfAborted } from "./abort-utils";
 import { normalizeSimplifiedText } from "./simplified-normalizer";
+import { findMemberGroupByName } from "./group-action-target";
 
 // ── Types ──
 
@@ -442,14 +443,10 @@ async function dispatchGroupChatMessage(action: ActionTag, context: ActionContex
     if (!action.content) { console.log("[ActionParser]", "SKIP: empty content"); return; }
     if (!action.target) { console.log("[ActionParser]", "SKIP: no target group name"); return; }
 
-    const sessions = loadChatSessions();
-    const allGroups = sessions.filter(s => s.isGroup);
-    console.log("[ActionParser]", `groups found: ${allGroups.map(s => s.groupName || "unnamed").join(", ")}`);
-    // Exact match first, then fallback to contains
-    const groupSession = allGroups.find(s => s.groupName === action.target)
-        || allGroups.find(s => s.groupName && s.groupName.includes(action.target!));
+    // 只發進這個角色在的群、只認完整群名（容許頭尾空白、全形半形差異）；對不到就不發
+    const groupSession = findMemberGroupByName(loadChatSessions(), context.characterId, action.target);
     if (!groupSession) {
-        console.log("[ActionParser]", `FAIL: no group matching "${action.target}"`);
+        console.warn("[ActionParser]", `SKIP 群訊息: 角色不在名為「${action.target}」的群裡`);
         return;
     }
 
