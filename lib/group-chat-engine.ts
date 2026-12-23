@@ -94,6 +94,7 @@ import type { DebugPromptSnapshot } from "./debug-store";
 import { throwIfAborted } from "./abort-utils";
 import { buildCharacterTimeContext, buildGroupTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { buildGroupNowBlock, buildMemberDriveLine, loadGroupNowMembers } from "./group-now";
+import { buildCareLines } from "./chat-alive";
 import { loadRealWorldSettings } from "./real-world/types";
 import { buildAiSelfGroupBlock, buildRealWorldGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
 import { buildRelationshipGroupBlock } from "./real-world/relationship";
@@ -618,7 +619,17 @@ async function buildGroupChatPromptMessages(
             history.slice(-8).map(msg => msg.content ?? "").join("\n"),
         )),
     });
-    if (groupNowBlock) llmMessages.push({ role: "system", content: groupNowBlock });
+    // 使用者作息與「關心要有理由」：私聊一直有，群聊以前沒有，成員只能照時鐘催睡（例如半夜一直叫她去睡）。
+    // 有此刻段就併進去（跟私聊一樣緊貼生成），沒有就單獨一則。
+    let careLines: string[] = [];
+    if (!isOfflineMode && activeAppTags.includes("group_chat")) {
+        try {
+            careLines = buildCareLines(userName, loadRealWorldSettings().user.rhythm, history);
+        } catch { /* 讀不到就略過 */ }
+    }
+    const careText = careLines.map(l => `- ${l}`).join("\n");
+    if (groupNowBlock) llmMessages.push({ role: "system", content: careText ? `${groupNowBlock}\n${careText}` : groupNowBlock });
+    else if (careText) llmMessages.push({ role: "system", content: `### 對${userName}的關心\n${careText}` });
     if (promptProfile?.output === "plain_text") {
         llmMessages.push({
             role: "system",
