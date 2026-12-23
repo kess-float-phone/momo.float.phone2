@@ -414,6 +414,8 @@ export async function runSummarizationPipeline(
         force?: boolean;
         /** 手動指定總結起點（覆蓋進度水位線）；force 為真時忽略 */
         sinceTimestamp?: string;
+        /** 手動指定總結終點（含）：從聊天挑起訖時用；之後的事件留給下次整理 */
+        untilTimestamp?: string;
     }
 ): Promise<{ success: boolean; error?: string }> {
     // 自動和手動同時整理同一個角色會整理出兩份：同一時間只跑一個
@@ -438,7 +440,7 @@ export async function runSummarizationPipeline(
 async function runSummarizationPipelineInner(
     characterId: string,
     characterName: string,
-    options?: { force?: boolean; sinceTimestamp?: string },
+    options?: { force?: boolean; sinceTimestamp?: string; untilTimestamp?: string },
 ): Promise<{ success: boolean; error?: string }> {
     const config = loadMemoryConfig();
 
@@ -465,16 +467,19 @@ async function runSummarizationPipelineInner(
     // 但已被水位線越過的內容重新開啟後也不會回補——這一點在設定裡已註明。
     const context = buildSummaryContext(characterId);
     // 事件時間照角色那邊的時區寫，模型才能把「昨天」換成角色那邊的那一天
+    const until = options?.untilTimestamp ? Date.parse(options.untilTimestamp) : NaN;
     const allEntries = filterTimelineByAllowedSources(
         loadNativeTimeline(characterId, {
             ...(afterTimestamp ? { afterTimestamp } : {}),
             ...(context.timeAware ? { promptTimestampOptions: { timeZone: context.timeZone } } : {}),
         }),
         config.shortTermAllowedSources,
-    );
+    ).filter(entry => !Number.isFinite(until) || Date.parse(entry.timestamp) <= until);
+    // 有指定終點時，終點之後還有事件，自動整理的累積不歸零
+    const resetCounter = advanceWatermark && !options?.untilTimestamp;
 
     if (allEntries.length < 4) {
-        if (!options?.force && advanceWatermark) resetEventCounter(characterId);
+        if (!options?.force && resetCounter) resetEventCounter(characterId);
         return { success: false, error: allEntries.length === 0 ? "沒有可總結的事件" : "事件不足 4 條" };
     }
 
@@ -501,7 +506,7 @@ async function runSummarizationPipelineInner(
     }
     clearBackoff(SUMMARY_BACKOFF_KEY, characterId);
     // 沒推進進度的手動範圍不算消化掉自動整理的累積
-    if (advanceWatermark) resetEventCounter(characterId);
+    if (resetCounter) resetEventCounter(characterId);
 
     // 數量上限不再刪記憶：只算「近況」，超過的最淡的沉下去（見 consolidateRooms／memory-rooms）；
     // 其他房間、事件盒與盒裡的記憶都不受上限影響。

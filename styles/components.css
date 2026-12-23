@@ -6819,3 +6819,87 @@
   justify-content: center;
   cursor: pointer;
 }
+
+/* 記憶庫：從聊天挑整理起訖 */
+.mem-pick-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: 86%;
+}
+
+.mem-pick-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.mem-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mem-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  width: 100%;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--c-panel);
+  color: var(--c-text-title);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mem-pick-row.is-inside {
+  background: color-mix(in srgb, var(--c-icon-active) 10%, var(--c-panel));
+}
+
+.mem-pick-row.is-edge {
+  border-color: var(--c-icon-active);
+  background: color-mix(in srgb, var(--c-icon-active) 18%, var(--c-panel));
+}
+
+.mem-pick-time {
+  flex-shrink: 0;
+  min-width: 72px;
+  color: var(--c-text);
+  font-size: calc(11px*var(--app-text-scale,1));
+  font-variant-numeric: tabular-nums;
+}
+
+.mem-pick-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(13px*var(--app-text-scale,1));
+}
+
+.mem-pick-more {
+  align-self: center;
+  margin-top: 6px;
+}
+
+.mem-pick-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--c-panel-border);
+}
+
+.mem-pick-hint {
+  flex: 1;
+  min-width: 0;
+  color: var(--c-text);
+  font-size: calc(12px*var(--app-text-scale,1));
+}
+
+.mem-pick-footer .mem-sum-run {
+  flex: 0 0 auto;
+}

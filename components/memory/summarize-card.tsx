@@ -2,10 +2,14 @@
 
 // 記憶庫：每個角色的「立即整理」卡片與整理範圍選單。
 // 讓手動總結擺在看得到的地方，並說清楚還有幾則沒整理、這次會整理到哪。
-import { ChevronRight, Gem, ListFilter, Sparkles, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ChevronRight, Gem, ListFilter, MessageSquareText, Sparkles, X } from "lucide-react";
 import {
     MIN_SUMMARY_EVENTS,
     canAdvanceWatermark,
+    countInPickedRange,
+    pickedRangeBounds,
+    type PickedRange,
     rangeAfterTimestamp,
     type SummarizeRange,
     type SummaryStatus,
@@ -104,9 +108,11 @@ type SheetProps = {
     status: SummaryStatus | null;
     onClose: () => void;
     onPick: (range: SummarizeRange) => void;
+    /** 從聊天挑開頭與結尾那則 */
+    onPickMessages?: () => void;
 };
 
-export function SummarizeRangeSheet({ status, onClose, onPick }: SheetProps) {
+export function SummarizeRangeSheet({ status, onClose, onPick, onPickMessages }: SheetProps) {
     const watermark = status?.watermark ?? null;
     return (
         <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={onClose}>
@@ -153,6 +159,113 @@ export function SummarizeRangeSheet({ status, onClose, onPick }: SheetProps) {
                             );
                         })}
                     </div>
+                    {onPickMessages ? (
+                        <div className="menu-group">
+                            <button type="button" className="menu-item w-full text-left mem-sum-option" onClick={onPickMessages}>
+                                <div className="menu-label-group">
+                                    <span className="menu-label">從聊天挑起訖</span>
+                                    <span className="menu-desc">點開頭和結尾那則</span>
+                                </div>
+                                <div className="menu-right">
+                                    <MessageSquareText size={16} />
+                                </div>
+                            </button>
+                        </div>
+                    ) : null}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/** 挑起訖時一次多顯示幾則 */
+const PICK_PAGE = 120;
+
+function pickTime(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${date.getMonth() + 1}/${date.getDate()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** 列表上只看內容：拿掉開頭的「[私聊 (時間)]」這類標記 */
+function pickPreview(content: string): string {
+    return content.replace(/^\s*\[[^\]]{0,60}\]\s*/, "").replace(/\s+/g, " ").trim();
+}
+
+type PickSheetProps = {
+    /** 整理會讀到的事件（已套用記憶來源開關），照時間由舊到新 */
+    entries: Array<{ id: string; timestamp: string; content: string }>;
+    busy: boolean;
+    onClose: () => void;
+    onRun: (range: PickedRange) => void;
+};
+
+/** 從聊天挑起訖：先點開頭、再點結尾，顯示會整理幾則，再用原本的範圍整理 */
+export function SummarizePickSheet({ entries, busy, onClose, onRun }: PickSheetProps) {
+    const [limit, setLimit] = useState(PICK_PAGE);
+    const [first, setFirst] = useState<string | null>(null);
+    const [second, setSecond] = useState<string | null>(null);
+    const shown = useMemo(() => entries.slice(-limit).reverse(), [entries, limit]);
+    const byId = useMemo(() => new Map(entries.map(entry => [entry.id, entry])), [entries]);
+    const range = first && second ? pickedRangeBounds(byId.get(first)?.timestamp ?? "", byId.get(second)?.timestamp ?? "") : null;
+    const count = range ? countInPickedRange(entries, range) : 0;
+    const enough = count >= MIN_SUMMARY_EVENTS;
+    const inRange = (timestamp: string) => {
+        if (!range) return false;
+        const t = Date.parse(timestamp);
+        return t > Date.parse(range.since) && t <= Date.parse(range.until);
+    };
+    const tap = (id: string) => {
+        if (!first || second) { setFirst(id); setSecond(null); return; }
+        setSecond(id);
+    };
+    const hint = !first ? "點開頭那則" : !second ? "再點結尾那則" : enough ? `會整理 ${count} 則` : `只有 ${count} 則，滿 ${MIN_SUMMARY_EVENTS} 則才能整理`;
+    return (
+        <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={onClose}>
+            <div className="modal-sheet mem-pick-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
+                <div className="modal-header" data-ui="modal-header">
+                    <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={onClose}><X size={18} /></button>
+                    <h3 className="modal-title">從聊天挑起訖</h3>
+                    <span style={{ width: 44 }} />
+                </div>
+                <div className="modal-body modal-body-tight mem-pick-body" data-ui="modal-body">
+                    {entries.length === 0 ? <p className="mem-sum-sheet-note">還沒有可以整理的內容</p> : null}
+                    <div className="mem-pick-list" role="listbox" aria-label="聊天紀錄">
+                        {shown.map(entry => {
+                            const edge = entry.id === first || entry.id === second;
+                            const inside = inRange(entry.timestamp);
+                            return (
+                                <button
+                                    key={entry.id}
+                                    type="button"
+                                    role="option"
+                                    aria-selected={edge || inside}
+                                    className={`mem-pick-row${edge ? " is-edge" : inside ? " is-inside" : ""}`}
+                                    onClick={() => tap(entry.id)}
+                                >
+                                    <span className="mem-pick-time">{pickTime(entry.timestamp)}</span>
+                                    <span className="mem-pick-text">{pickPreview(entry.content) || "（沒有文字）"}</span>
+                                </button>
+                            );
+                        })}
+                        {entries.length > limit ? (
+                            <button type="button" className="mem-sum-range mem-pick-more" onClick={() => setLimit(value => value + PICK_PAGE)}>
+                                顯示更早的
+                            </button>
+                        ) : null}
+                    </div>
+                </div>
+                <div className="mem-pick-footer">
+                    <span className="mem-pick-hint">{hint}</span>
+                    <button
+                        type="button"
+                        className="mem-sum-run"
+                        disabled={busy || !range || !enough}
+                        onClick={() => range && onRun(range)}
+                    >
+                        {busy ? "整理中…" : count && enough ? `整理這 ${count} 則` : "整理"}
+                    </button>
                 </div>
             </div>
         </div>

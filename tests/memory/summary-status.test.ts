@@ -1,7 +1,7 @@
 import "./helpers/env";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSummaryStatus, canAdvanceWatermark, countPendingForCore, decideWatermarkAdvance, laterTimestamp, rangeAfterTimestamp, rangeCoversPending } from "../../lib/memory-summary-status";
+import { buildSummaryStatus, canAdvanceWatermark, countInPickedRange, countPendingForCore, decideWatermarkAdvance, pickedRangeBounds, laterTimestamp, rangeAfterTimestamp, rangeCoversPending } from "../../lib/memory-summary-status";
 
 const NOW = Date.parse("2026-12-20T12:00:00.000Z");
 const DAY = 86_400_000;
@@ -135,4 +135,17 @@ test("現況：各範圍會不會推進進度", () => {
     const entries = [30, 15, 10, 6, 2].map(days => ({ timestamp: iso(NOW - days * DAY) }));
     const status = buildSummaryStatus(entries, mark, ["auto", 7, 14, 30, "all"], NOW);
     assert.deepEqual(status.rangeKeepsProgress, { auto: true, "7": false, "14": true, "30": true, all: true });
+});
+
+test("從聊天挑起訖：點的順序反了也照時間排，頭尾兩則都算", () => {
+    const entries = [10, 8, 6, 4, 2].map(hours => ({ timestamp: iso(NOW - hours * 3_600_000) }));
+    const range = pickedRangeBounds(entries[3].timestamp, entries[1].timestamp)!;
+    assert.equal(range.until, entries[3].timestamp);
+    assert.equal(countInPickedRange(entries, range), 3);
+    assert.equal(pickedRangeBounds("壞掉", entries[0].timestamp), null);
+    // 開頭那則之前、進度之後沒有沒整理的：照常推進；有的話不推進
+    const mark = iso(NOW - 11 * 3_600_000);
+    assert.equal(rangeCoversPending(range.since, mark, entries.filter(entry => entry.timestamp > mark)), false);
+    const fromFirst = pickedRangeBounds(entries[0].timestamp, entries[3].timestamp)!;
+    assert.equal(rangeCoversPending(fromFirst.since, mark, entries.filter(entry => entry.timestamp > mark)), true);
 });

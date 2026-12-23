@@ -35,8 +35,8 @@ import {
 } from "@/lib/memory-storage";
 import { hydrateChatStorage } from "@/lib/chat-storage";
 import { filterTimelineByAllowedSources, loadNativeTimeline, type NativeTimelineEntry } from "@/lib/short-term-assembler";
-import { MIN_SUMMARY_EVENTS, buildSummaryStatus, countPendingForCore, rangeAfterTimestamp, type SummarizeRange, type SummaryStatus } from "@/lib/memory-summary-status";
-import { SUMMARIZE_RANGE_OPTIONS, SummarizeCard, SummarizeRangeSheet } from "./summarize-card";
+import { MIN_SUMMARY_EVENTS, buildSummaryStatus, countInPickedRange, countPendingForCore, rangeAfterTimestamp, type PickedRange, type SummarizeRange, type SummaryStatus } from "@/lib/memory-summary-status";
+import { SUMMARIZE_RANGE_OPTIONS, SummarizeCard, SummarizePickSheet, SummarizeRangeSheet } from "./summarize-card";
 import { runSummarizationPipeline } from "@/lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
 import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
@@ -317,6 +317,8 @@ export function MemoryBankPage({
     const [memoryEditor, setMemoryEditor] = useState<MemoryEditorState | null>(null);
     const [savingMemory, setSavingMemory] = useState(false);
     const [summarizeRangeOpen, setSummarizeRangeOpen] = useState(false);
+    /** 從聊天挑起訖：打開時讀一次整理會讀到的事件 */
+    const [pickEntries, setPickEntries] = useState<NativeTimelineEntry[] | null>(null);
     const [summaryStatus, setSummaryStatus] = useState<SummaryStatus | null>(null);
     const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
     const [activeTimelineTags, setActiveTimelineTags] = useState<Set<string>>(new Set());
@@ -609,6 +611,40 @@ export function MemoryBankPage({
             }
         } catch (err) {
             console.error("[MemoryBank] Manual summarize failed:", err);
+            showNotice("整理失敗：" + String(err));
+        } finally {
+            setSummarizing(false);
+        }
+    };
+
+    const openPickSheet = () => {
+        if (!selectedCharId) return;
+        setSummarizeRangeOpen(false);
+        try {
+            // 與總結管線同一口徑：被關掉的記憶來源不列
+            setPickEntries(filterTimelineByAllowedSources(loadNativeTimeline(selectedCharId), loadMemoryConfig().shortTermAllowedSources));
+        } catch {
+            showNotice("讀不到聊天紀錄");
+        }
+    };
+
+    /** 從聊天挑的起訖：照原本的範圍整理（中間沒留缺口時才推進進度） */
+    const handlePickedSummarize = async (range: PickedRange) => {
+        if (!selectedCharId || summarizing) return;
+        const count = countInPickedRange(pickEntries ?? [], range);
+        if (count < MIN_SUMMARY_EVENTS) {
+            showNotice(`這段只有 ${count} 則，滿 ${MIN_SUMMARY_EVENTS} 則才能整理`);
+            return;
+        }
+        setPickEntries(null);
+        setSummarizing(true);
+        try {
+            const result = await runSummarizationPipeline(selectedCharId, selectedChar?.name ?? "", { sinceTimestamp: range.since, untilTimestamp: range.until });
+            showNotice(result.success ? "整理好了" : result.error || "整理失敗");
+            loadDetailData(selectedCharId);
+            if (result.success) loadCharacterList();
+        } catch (err) {
+            console.error("[MemoryBank] Picked summarize failed:", err);
             showNotice("整理失敗：" + String(err));
         } finally {
             setSummarizing(false);
@@ -1539,6 +1575,15 @@ export function MemoryBankPage({
                         status={summaryStatus}
                         onClose={() => setSummarizeRangeOpen(false)}
                         onPick={range => void handleManualSummarize(range)}
+                        onPickMessages={openPickSheet}
+                    />
+                ) : null}
+                {pickEntries ? (
+                    <SummarizePickSheet
+                        entries={pickEntries}
+                        busy={summarizing}
+                        onClose={() => setPickEntries(null)}
+                        onRun={range => void handlePickedSummarize(range)}
                     />
                 ) : null}
 
@@ -1909,6 +1954,15 @@ export function MemoryBankPage({
                                 status={summaryStatus}
                                 onClose={() => setSummarizeRangeOpen(false)}
                                 onPick={range => void handleManualSummarize(range)}
+                                onPickMessages={openPickSheet}
+                            />
+                        ) : null}
+                        {pickEntries ? (
+                            <SummarizePickSheet
+                                entries={pickEntries}
+                                busy={summarizing}
+                                onClose={() => setPickEntries(null)}
+                                onRun={range => void handlePickedSummarize(range)}
                             />
                         ) : null}
                     </>

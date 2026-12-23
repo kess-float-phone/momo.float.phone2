@@ -139,3 +139,25 @@ export function chunkSummaryEvents<T extends { content: string }>(
     }
     return chunks;
 }
+
+/** 從聊天挑的起訖：開頭那則（含）到結尾那則（含）；點的順序反了也照時間排好 */
+export type PickedRange = { since: string; until: string };
+
+/** 兩則的時間 → 整理用的範圍。since 是開頭那則再早 1 毫秒（管線只讀「晚於 since」的） */
+export function pickedRangeBounds(a: string, b: string): PickedRange | null {
+    const at = Date.parse(a);
+    const bt = Date.parse(b);
+    if (!Number.isFinite(at) || !Number.isFinite(bt)) return null;
+    const [start, end] = at <= bt ? [a, b] : [b, a];
+    return { since: new Date(Date.parse(start) - 1).toISOString(), until: end };
+}
+
+/** 範圍裡有幾則（與整理管線同一個規則：晚於 since、不晚於 until） */
+export function countInPickedRange(entries: Array<{ timestamp: string }>, range: PickedRange): number {
+    const since = Date.parse(range.since);
+    const until = Date.parse(range.until);
+    return entries.filter(entry => {
+        const t = Date.parse(entry.timestamp);
+        return t > since && t <= until;
+    }).length;
+}
