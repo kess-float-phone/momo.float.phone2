@@ -612,7 +612,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                                 setProfileAvatar(profile.avatar ?? "");
                                 setProfileOpen(true);
                             }}
-                            title="創作者資料：釋出到酒材/配方頁時的署名與頭像"
+                            title="創作者資料：發布到酒材/配方頁時的署名與頭像"
                         >
                             <AuthorAvatar name={profile.name || "我"} avatar={profile.avatar} size={32} />
                             <span className="mix-profile-name">{profile.name || "起個筆名"}</span>
@@ -626,7 +626,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                     <>
                         <div className="mix-scope-toggle" role="tablist" aria-label="範圍切換">
                             <button type="button" data-active={hallScope === "all" ? "true" : undefined} onClick={() => setHallScope("all")}>大廳</button>
-                            <button type="button" data-active={hallScope === "mine" ? "true" : undefined} onClick={() => setHallScope("mine")}>我的釋出</button>
+                            <button type="button" data-active={hallScope === "mine" ? "true" : undefined} onClick={() => setHallScope("mine")}>我的發布</button>
                         </div>
                         <button
                             type="button"
@@ -1098,7 +1098,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                                     <>
                                         <AuthorAvatar name={profile.name || "我"} avatar={profile.avatar} />
                                         <span className="mix-author-name">{profile.name || "我"}</span>
-                                        <span className="mix-mat-stats">釋出時以創作者資料為準</span>
+                                        <span className="mix-mat-stats">發布時以創作者資料為準</span>
                                     </>
                                 )}
                             </div>
@@ -1135,7 +1135,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                         </div>
                         <div className="mix-sheet-body">
                             <div className="mix-struct-note" style={{ marginTop: 4 }}>
-                                釋出或更新到酒材頁/配方頁時，條目會展示這裡的頭像和筆名。筆名留空則用帳號暱稱。
+                                發布或更新到酒材頁/配方頁時，條目會展示這裡的頭像和筆名。筆名留空則用帳號暱稱。
                             </div>
                             <label className="mix-form-label">頭像</label>
                             <div className="mix-cover-picker">
@@ -1166,7 +1166,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                                 className="mix-input"
                                 value={profileName}
                                 onChange={(e) => setProfileName(e.target.value)}
-                                placeholder="釋出時的署名，留空用帳號暱稱"
+                                placeholder="發布時的署名，留空用帳號暱稱"
                                 maxLength={24}
                             />
                             <div className="mix-form-footer">
@@ -1179,7 +1179,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                                         saveMixProfile(next);
                                         setProfile(next);
                                         setProfileOpen(false);
-                                        showToast("創作者資料已儲存，之後的釋出/更新都用它。");
+                                        showToast("創作者資料已儲存，之後的發布/更新都用它。");
                                     }}
                                 >
                                     儲存
@@ -1377,7 +1377,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                                     <>
                                         <AuthorAvatar name={profile.name || "我"} avatar={profile.avatar} />
                                         <span className="mix-author-name">{profile.name || "我"}</span>
-                                        <span className="mix-mat-stats">釋出時以創作者資料為準</span>
+                                        <span className="mix-mat-stats">發布時以創作者資料為準</span>
                                     </>
                                 )}
                             </div>
@@ -1464,7 +1464,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                                         run: () => void handleShareRecipe(target),
                                     } : {
                                         title: "分享到配方頁？",
-                                        body: <>「{target.name}」釋出的是<b>搭配與引用</b>，材料內容以酒材頁上各自的條目為準，別人可以一鍵連料入櫃。{syncNotes}</>,
+                                        body: <>「{target.name}」發布的是<b>搭配與引用</b>，材料內容以酒材頁上各自的條目為準，別人可以一鍵連料入櫃。{syncNotes}</>,
                                         confirmText: "分享",
                                         run: () => void handleShareRecipe(target),
                                     });
@@ -1473,7 +1473,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                                 {recipeMenu.publishedId ? <RefreshCw size={17} /> : <Share2 size={17} />}
                                 <span>
                                     {recipeMenu.publishedId ? "更新配方頁上的版本" : "分享到配方頁"}
-                                    <i>{recipeMenu.publishedId ? "用現在這一份替換掉配方頁上的舊版，社交資料保留" : "連同材料一起釋出，別人可以連料入櫃"}</i>
+                                    <i>{recipeMenu.publishedId ? "用現在這一份替換掉配方頁上的舊版，社交資料保留" : "連同材料一起發布，別人可以連料入櫃"}</i>
                                 </span>
                             </button>
                             )}

@@ -532,7 +532,7 @@ export async function PUT(request: Request) {
     );
     if (!existingResult.ok) return NextResponse.json({ ok: false, error: mapSupabaseError(existingResult.error) }, { status: existingResult.status });
     const existing = normalizeMarketItem(existingResult.data[0]);
-    if (!existing) return NextResponse.json({ ok: false, error: "沒有找到可修改的已釋出應用。" }, { status: 404 });
+    if (!existing) return NextResponse.json({ ok: false, error: "沒有找到可修改的已發布應用。" }, { status: 404 });
     if (record.validateOnly === true || record.action === "validate") {
       const payload = buildConflictCheckPayload(record, existing);
       const conflict = await validateMarketConflicts(payload, existing.id);
@@ -564,7 +564,7 @@ export async function PUT(request: Request) {
     }
     if (!result.ok) return NextResponse.json({ ok: false, error: mapSupabaseError(result.error) }, { status: result.status });
     const app = normalizeMarketItem(result.data[0]);
-    if (!app) return NextResponse.json({ ok: false, error: "沒有找到可修改的已釋出應用。" }, { status: 404 });
+    if (!app) return NextResponse.json({ ok: false, error: "沒有找到可修改的已發布應用。" }, { status: 404 });
     return NextResponse.json({ ok: true, app: withIconRef(app) });
   } catch (err) {
     return NextResponse.json({ ok: false, error: formatSupabaseRestError(err) }, { status: getSupabaseServerConfig() ? 400 : 503 });
@@ -636,7 +636,7 @@ export async function DELETE(request: Request) {
     );
     if (!result.ok) return NextResponse.json({ ok: false, error: mapSupabaseError(result.error) }, { status: result.status });
     if (!Array.isArray(result.data) || result.data.length === 0) {
-      return NextResponse.json({ ok: false, error: "沒有找到可刪除的已釋出應用。" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "沒有找到可刪除的已發布應用。" }, { status: 404 });
     }
     return NextResponse.json({ ok: true, id });
   } catch (err) {

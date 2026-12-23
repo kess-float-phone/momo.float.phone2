@@ -495,7 +495,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
 
     const openEdit = useCallback((entry: ShareIndexEntry) => {
         const record = myRecordFor(entry.path);
-        if (!record) { showToast("只有釋出者本人可以編輯"); return; }
+        if (!record) { showToast("只有發布者本人可以編輯"); return; }
         closeRichPickers();
         setEditRecord(record);
         setEditEntry(entry);
@@ -558,7 +558,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
             const next = { ...profile, avatarDataUrl: dataUrl };
             setProfile(next);
             saveHubProfile(next);
-            showToast("頭像已更新（釋出新資源時同步）");
+            showToast("頭像已更新（發布新資源時同步）");
         } catch {
             showToast("這張圖片處理失敗，換一張試試");
         }
@@ -846,7 +846,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                             <button className="rh-key-link" onClick={() => { setClaimFolder(""); setClaimPath(""); setClaimFiles([]); setClaimNote(""); setShowClaim(true); }}>🧾 找回作品</button>
                                         </div>
                                         <div className="rh-profile-stats">
-                                            <span>已釋出 <b>{myStall.published.length}</b></span>
+                                            <span>已發布 <b>{myStall.published.length}</b></span>
                                             <span>待稽核 <b>{myStall.pending.length}</b></span>
                                             <span>收到 <b>{flowerCounts
                                                 ? myStall.published.reduce((sum, e) => sum + (flowerCounts[e.path] ?? 0), 0)
@@ -903,7 +903,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                             <button className="rh-key-link" onClick={() => { setClaimFolder(""); setClaimPath(""); setClaimFiles([]); setClaimNote(""); setShowClaim(true); }}>🧾 找回作品</button>
                                         </div>
                                         <div className="rh-profile-stats">
-                                            <span>已釋出 <b>0</b></span>
+                                            <span>已發布 <b>0</b></span>
                                             <span>待稽核 <b>0</b></span>
                                             <span>收到 <b>0</b> 🌸</span>
                                             <button className="rh-key-link" onClick={() => { setKeyImportText(""); setShowKeyDialog(true); }}>🔑 攤主鑰匙</button>
@@ -1218,7 +1218,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         </div>
                         <div className="rh-dialog-body rh-form">
                             <div className="rh-key-warning">
-                                🔑 這串碼就是你對自己所有釋出的所有權證明。<b>換手機/重灌前請存好</b>，
+                                🔑 這串碼就是你對自己所有發布的所有權證明。<b>換手機/重灌前請存好</b>，
                                 在新裝置貼上它，貨攤和編輯權限就都回來了。<b>不要發給任何人</b>——
                                 拿到的人能改能刪你的全部資源。
                             </div>
@@ -1250,14 +1250,14 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                     void sha256Hex(parsed.identity).then(setIdentityHash);
                                     setShowKeyDialog(false);
                                     setKeyImportText("");
-                                    onNotice?.("鑰匙已匯入，你的釋出正在認領回來");
+                                    onNotice?.("鑰匙已匯入，你的發布正在認領回來");
                                 } catch (err) {
                                     showToast(err instanceof Error ? err.message : "匯入失敗");
                                 }
                             }}>匯入鑰匙</button>
                             <div className="rh-form-hint">
                                 匯入後本機原來的鑰匙會被替換。如果兩臺裝置都發過資源，
-                                請先在另一臺匯出、這裡匯入，兩邊的釋出才會合併到一把鑰匙下管理。
+                                請先在另一臺匯出、這裡匯入，兩邊的發布才會合併到一把鑰匙下管理。
                             </div>
                         </div>
                     </div>
@@ -1276,7 +1276,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         </div>
                         <div className="rh-dialog-body rh-form">
                             <div className="rh-form-hint">
-                                換裝置或丟失攤主鑰匙後，可以在這裡申請找回自己釋出的作品。
+                                換裝置或丟失攤主鑰匙後，可以在這裡申請找回自己發布的作品。
                                 管理員核實證明材料後，作品所有權會綁定到你現在這臺裝置的鑰匙上。
                             </div>
                             <div className="rh-form-field">
@@ -1349,7 +1349,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-dialog-body rh-form">
                             <div className="rh-key-danger">⚠️ 鑰匙丟失將無法找回作品所有權</div>
                             <div className="rh-form-hint">
-                                這串碼是你對自己所有釋出的唯一所有權證明，換裝置、清理瀏覽器資料後全靠它找回。
+                                這串碼是你對自己所有發布的唯一所有權證明，換裝置、清理瀏覽器資料後全靠它找回。
                                 請立刻儲存到檔案或備忘錄（只需這一次）。不要發給任何人。
                             </div>
                             <textarea className="rh-input rh-key-text" readOnly rows={3} value={exportKeyBundle(identityKey)}
@@ -1719,7 +1719,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                             <p>
                                 <span className="rh-notice-no">2.</span>
                                 為了保護創作者權益，從資源市場匯入的他人作品，僅限於本地執行，
-                                <b>不能將他人的作品釋出市場</b>。
+                                <b>不能將他人的作品發布市場</b>。
                             </p>
                         </div>
                         <div className="rh-dialog-footer">

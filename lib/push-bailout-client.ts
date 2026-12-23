@@ -30,6 +30,7 @@ import {
 } from "./idle-reconnect-storage";
 import { loadCharacters } from "./character-storage";
 import { nextAwakeAt } from "./proactive-timing";
+import { buildIdleChainMeta } from "./push-idle-chain";
 import type { RegexConfig } from "./settings-types";
 import type { LLMMessage } from "./llm-prompt-assembler";
 
@@ -445,7 +446,7 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
         const fireAt = rollPastPushQuietHours(nextAwakeAt(rule.characterId, rollPastPushQuietHours(Math.max(nextDueAt, Date.now() + 30_000))));
 
         const elapsedMinutes = Math.max(1, Math.round((fireAt - lastUserAt) / 60000));
-        const { llmMessages, character, config, preset, regexes, userIdentity } = await buildChatPromptMessages(
+        const { llmMessages, character, config, preset, regexes, userIdentity, privateTail } = await buildChatPromptMessages(
             session,
             history,
             { noLiveLocation: true, appTags: ["chat", "text", "idle_wake"], timedWakeElapsedMinutes: elapsedMinutes, now: fireAt },
@@ -463,6 +464,18 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
         // 發生在清理和重掛之間會把預約整個刪空——服務端從此無單可執行。
         const remaining = IDLE_RECONNECT_MAX_CONSECUTIVE - effectiveConsecutive - 1;
         const triggerKey = `idle:${rule.id}:${effectiveConsecutive}`;
+        // 續排的下一發照他的作息和時區：先把之後每一格是不是在睡覺／繁忙、以及那時的「此刻」算好帶上去
+        const idleChain = remaining > 0
+            ? await buildIdleChainMeta({
+                characterId: rule.characterId,
+                fireAt,
+                intervalMs,
+                remaining,
+                quietWin: buildQuietWindowMeta(),
+                ctx: privateTail,
+                hasNowSection: llmMessages.some(message => typeof message.content === "string" && message.content.includes("### 此刻\n")),
+            })
+            : null;
         const posted = await postBailoutJob({
             triggerKey,
             kind: "timed_task",
@@ -485,7 +498,9 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
                 // 和新的現在接進下一發的請求，不會重複同一句；舊版服務端不認得 idleChain，只送這一發。
                 // 不再送舊的 idleRepeat：舊版會原樣重放同一份快照，「現在」停在第一發、內容會重複。
                 // App 開著（或下次打開）拉回這一發時，客戶端會用最新紀錄重掛下一發，取代服務端續排的那份。
-                ...(remaining > 0 ? { idleChain: { intervalMs, remaining, quietWin: buildQuietWindowMeta(), tzOffsetMin: -new Date(fireAt).getTimezoneOffset() } } : {}),
+                // nowSlots 只有新版服務端認得：下一發延到他醒著的時候，「此刻」換成那時的作息狀態、時區與關心規則；
+                // 舊版服務端只看 quietWin（已併進他的睡覺時間）。
+                ...(idleChain ? { idleChain } : {}),
             },
         });
         if (!posted) return { ok: false, reason: "服務端預約介面沒有確認成功" };

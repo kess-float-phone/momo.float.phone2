@@ -67,21 +67,97 @@ function runRequest<T>(req: IDBRequest<T>): Promise<T> {
 
 // ── Long-term Entry CRUD ──
 
+// ── 寫入共用的連線 ──
+// 一次整理、搬移、匯入常常連續寫上百、上千條；每條都開一次庫再關掉，主執行緒會被開庫卡住。
+// 寫入改成共用一條連線，閒置一會兒就關；備份還原等要升級或刪除資料庫時（versionchange）立刻放手，下次寫入再開新的。
+// 每條記憶仍是各自一筆交易、寫完才回傳，寫進去的內容與順序都和以前一樣。
+
+/** 最後一次寫入後多久沒再寫就關掉連線 */
+const WRITE_CONNECTION_IDLE_MS = 2000;
+let writeDb: IDBDatabase | null = null;
+let writeDbOpening: Promise<IDBDatabase | null> | null = null;
+let writeDbUsers = 0;
+let writeDbIdleTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearWriteDbIdleTimer(): void {
+    if (writeDbIdleTimer) {
+        clearTimeout(writeDbIdleTimer);
+        writeDbIdleTimer = null;
+    }
+}
+
+/** 放掉共用連線；close 會等這條連線上還沒完成的交易做完才真的關。 */
+function forgetWriteDb(db: IDBDatabase): void {
+    if (writeDb === db) {
+        writeDb = null;
+        clearWriteDbIdleTimer();
+    }
+    try { db.close(); } catch { /* 已經關了 */ }
+}
+
+async function acquireWriteDb(): Promise<IDBDatabase | null> {
+    clearWriteDbIdleTimer();
+    writeDbUsers += 1;
+    if (writeDb) return writeDb;
+    if (!writeDbOpening) {
+        writeDbOpening = openDb().then(db => {
+            writeDbOpening = null;
+            if (db) {
+                db.onversionchange = () => forgetWriteDb(db);
+                db.onclose = () => { if (writeDb === db) writeDb = null; };
+                writeDb = db;
+            }
+            return db;
+        });
+    }
+    return writeDbOpening;
+}
+
+function releaseWriteDb(): void {
+    writeDbUsers = Math.max(0, writeDbUsers - 1);
+    if (writeDbUsers > 0 || !writeDb) return;
+    clearWriteDbIdleTimer();
+    const timer = setTimeout(() => {
+        writeDbIdleTimer = null;
+        if (writeDbUsers === 0 && writeDb) forgetWriteDb(writeDb);
+    }, WRITE_CONNECTION_IDLE_MS);
+    // Node（測試）裡不讓這個計時器撐著程序不結束
+    (timer as { unref?: () => void }).unref?.();
+    writeDbIdleTimer = timer;
+}
+
+async function putMemoryEntry(db: IDBDatabase, entry: MemoryEntry): Promise<void> {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).put(entry);
+    await new Promise<void>((res, rej) => {
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+        tx.onabort = () => rej(tx.error ?? new Error("記憶寫入被中止"));
+    });
+}
+
 /** 寫入一條記憶。資料庫打不開時回傳 false（不丟錯，舊呼叫端照舊），寫入失敗或交易中止會丟錯。 */
 export async function saveMemoryEntry(entry: MemoryEntry): Promise<boolean> {
-    const db = await openDb();
-    if (!db) return false;
+    const db = await acquireWriteDb();
     try {
-        const tx = db.transaction(STORE_NAME, "readwrite");
-        tx.objectStore(STORE_NAME).put(entry);
-        await new Promise<void>((res, rej) => {
-            tx.oncomplete = () => res();
-            tx.onerror = () => rej(tx.error);
-            tx.onabort = () => rej(tx.error ?? new Error("記憶寫入被中止"));
-        });
+        if (!db) return false;
+        try {
+            await putMemoryEntry(db, entry);
+        } catch (err) {
+            // 共用連線剛好被關掉（開交易時就失敗，什麼都還沒寫）：放掉它，用新開的連線再寫一次
+            if (!(err instanceof DOMException && err.name === "InvalidStateError")) throw err;
+            forgetWriteDb(db);
+            const fresh = await openDb();
+            if (!fresh) return false;
+            try {
+                await putMemoryEntry(fresh, entry);
+            } finally {
+                fresh.close();
+            }
+        }
         return true;
     } finally {
-        db.close();
+        releaseWriteDb();
     }
 }
 

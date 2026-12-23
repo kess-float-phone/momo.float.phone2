@@ -1059,7 +1059,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             top: "12px",
             right: "12px",
             zIndex: 2,
-            background: isSaved ? "#ff6b00" : "#fff",
+            background: isSaved ? "var(--shop-accent)" : "#fff",
             border: "1px solid #eee",
             borderRadius: "50%",
             width: "30px",
@@ -1067,7 +1067,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color: isSaved ? "#fff" : "#777",
+            color: isSaved ? "var(--shop-on-accent)" : "#777",
             boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
           }}
         >
@@ -1213,7 +1213,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     disabled={loading || blackMarketTransition}
                     style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", color: "#222", fontSize: "calc(13px*var(--app-text-scale,1))", height: "38px" }}
                   />
-                  <button type="submit" disabled={!searchInput.trim() || loading || blackMarketTransition} style={{ border: "none", background: searchInput.trim() && !loading && !blackMarketTransition ? "#ff6b00" : "#eee", color: searchInput.trim() && !loading && !blackMarketTransition ? "#fff" : "#aaa", borderRadius: "16px", height: "30px", padding: "0 12px", minWidth: "88px", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700, whiteSpace: "nowrap" }}>
+                  <button type="submit" disabled={!searchInput.trim() || loading || blackMarketTransition} style={{ border: "none", background: searchInput.trim() && !loading && !blackMarketTransition ? "var(--shop-accent)" : "#eee", color: searchInput.trim() && !loading && !blackMarketTransition ? "var(--shop-on-accent)" : "#aaa", borderRadius: "16px", height: "30px", padding: "0 12px", minWidth: "88px", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700, whiteSpace: "nowrap" }}>
                     搜尋新物品
                   </button>
                 </form>
@@ -1247,8 +1247,8 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                           minHeight: "44px",
                           border: active ? "none" : "1px solid #eee",
                           borderRadius: "22px",
-                          background: active ? "#ff6b00" : "#fff",
-                          color: active ? "#fff" : "#555",
+                          background: active ? "var(--shop-accent)" : "#fff",
+                          color: active ? "var(--shop-on-accent)" : "#555",
                           padding: "0 14px",
                           fontSize: "calc(12px*var(--app-text-scale,1))",
                           fontWeight: active ? 700 : 600,
@@ -1256,7 +1256,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                           maxWidth: category.id === "search" ? "136px" : undefined,
                           overflow: "hidden",
                           textOverflow: "ellipsis",
-                          boxShadow: active ? "0 8px 18px rgba(255,107,0,0.22)" : "0 3px 10px rgba(0,0,0,0.018)",
+                          boxShadow: active ? "0 8px 18px color-mix(in srgb, var(--shop-accent) 22%, transparent)" : "0 3px 10px rgba(0,0,0,0.018)",
                           cursor: "pointer",
                         }}
                       >
@@ -1354,7 +1354,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                               <button type="button" aria-label="移出購物車" onClick={(event) => {
                                 event.stopPropagation();
                                 setConfirmCartDeleteItemId(item.id);
-                              }} style={{ border: "none", background: "transparent", color: "#ff6b00", padding: 0 }}>
+                              }} style={{ border: "none", background: "transparent", color: "var(--shop-accent)", padding: 0 }}>
                                 <Trash2 size={16} />
                               </button>
                             </div>
@@ -1397,11 +1397,11 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                         <span>{formatShoppingAmount(cartTotals.totalPayment)}</span>
                       </div>
                       <div style={{ display: "grid", gap: "10px" }}>
-                        <button type="button" onClick={openCheckoutSheet} style={{ width: "100%", background: "#ff6b00", color: "#fff", borderRadius: "24px", padding: "14px 0", fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", border: "none" }}>Checkout</button>
+                        <button type="button" onClick={openCheckoutSheet} style={{ width: "100%", background: "var(--shop-accent)", color: "var(--shop-on-accent)", borderRadius: "24px", padding: "14px 0", fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", border: "none" }}>Checkout</button>
                         <button
                           type="button"
                           onClick={openPaymentRequestSheet}
-                          style={{ width: "100%", background: "#fff7ed", color: "#b45309", borderRadius: "24px", padding: "13px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800, border: "1px solid rgba(255,107,0,0.18)", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
+                          style={{ width: "100%", background: "var(--shop-accent-soft)", color: "var(--shop-accent)", borderRadius: "24px", padding: "13px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800, border: "1px solid color-mix(in srgb, var(--shop-accent) 18%, transparent)", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
                         >
                           <HeartHandshake size={16} strokeWidth={2.4} />
                           請TA代付
@@ -1439,7 +1439,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                           <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "#222" }}>{order.merchantLabel}</strong>
-                          <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: shipping.statusLabel === "已到貨" ? "#16a34a" : "#ff6b00", fontWeight: 500 }}>{shipping.statusLabel}</span>
+                          <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: shipping.statusLabel === "已到貨" ? "#16a34a" : "var(--shop-accent)", fontWeight: 500 }}>{shipping.statusLabel}</span>
                         </div>
                         <div style={{ display: "flex", gap: "10px", width: "100%", alignItems: "stretch" }}>
                           <div style={{ width: "56px", height: "56px", background: "#f5f5f5", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(24px*var(--app-text-scale,1))", flexShrink: 0 }}>
@@ -1497,9 +1497,9 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     onClick={() => {
                       selectShoppingTab(tab.id);
                     }}
-                    style={{ minWidth: "64px", background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", color: active ? "#ff6b00" : "#999" }}
+                    style={{ minWidth: "64px", background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", color: active ? "var(--shop-accent)" : "#999" }}
                   >
-                    <div style={{ background: active ? "#ff6b00" : "transparent", color: active ? "#fff" : "inherit", padding: "8px", borderRadius: "12px" }}>
+                    <div style={{ background: active ? "var(--shop-accent)" : "transparent", color: active ? "var(--shop-on-accent)" : "inherit", padding: "8px", borderRadius: "12px" }}>
                       <Icon size={active ? 20 : 22} strokeWidth={active ? 2.5 : 2} />
                     </div>
                     <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", fontWeight: active ? 600 : 500 }}>{tab.label}</span>
@@ -1523,12 +1523,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                   height: "54px",
                   borderRadius: "50%",
                   border: "none",
-                  background: loading ? "#ffb27a" : "#ff6b00",
-                  color: "#fff",
+                  background: loading ? "color-mix(in srgb, var(--shop-accent) 55%, #fff)" : "var(--shop-accent)",
+                  color: "var(--shop-on-accent)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  boxShadow: "0 14px 30px rgba(255,107,0,0.34)",
+                  boxShadow: "0 14px 30px color-mix(in srgb, var(--shop-accent) 34%, transparent)",
                   cursor: loading ? "default" : "pointer",
                 }}
               >
@@ -1545,7 +1545,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 <ChevronLeft size={20} />
               </button>
               <strong style={{ position: "absolute", left: "50%", bottom: "20px", transform: "translateX(-50%)", fontSize: "calc(16px*var(--app-text-scale,1))", color: "#222", fontWeight: 600 }}>Product Details</strong>
-              <button type="button" aria-label={savedIds.has(selectedProduct.id) ? "取消收藏" : "收藏"} onClick={() => toggleSave(selectedProduct)} style={{ background: savedIds.has(selectedProduct.id) ? "#ff6b00" : "#fff", width: "34px", height: "34px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: savedIds.has(selectedProduct.id) ? "#fff" : "#333", border: "1px solid #eee", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
+              <button type="button" aria-label={savedIds.has(selectedProduct.id) ? "取消收藏" : "收藏"} onClick={() => toggleSave(selectedProduct)} style={{ background: savedIds.has(selectedProduct.id) ? "var(--shop-accent)" : "#fff", width: "34px", height: "34px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: savedIds.has(selectedProduct.id) ? "var(--shop-on-accent)" : "#333", border: "1px solid #eee", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
                 <Heart size={17} fill={savedIds.has(selectedProduct.id) ? "white" : "none"} />
               </button>
             </header>
@@ -1555,7 +1555,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
             <div style={{ padding: "22px 24px 34px", flex: 1, display: "flex", flexDirection: "column" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
-                <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "#ff6b00", fontWeight: 600 }}>{selectedProduct.tagLabel}</span>
+                <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--shop-accent)", fontWeight: 600 }}>{selectedProduct.tagLabel}</span>
                 <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "calc(12px*var(--app-text-scale,1))", color: "#222", fontWeight: 500 }}>
                   <Star size={12} fill="#ffb800" color="#ffb800" />
                   <span>{getShoppingRating(selectedProduct)}</span>
@@ -1619,7 +1619,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <div style={{ background: "#fff", borderRadius: "20px", padding: "20px", boxShadow: "0 4px 20px rgba(0,0,0,0.02)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "16px" }}>
                   <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "#999" }}>Order Status</span>
-                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: activeOrderShipping?.statusLabel === "已到貨" ? "#16a34a" : "#ff6b00", fontWeight: 600 }}>{activeOrderShipping?.statusLabel ?? activeOrder.statusLabel}</span>
+                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: activeOrderShipping?.statusLabel === "已到貨" ? "#16a34a" : "var(--shop-accent)", fontWeight: 600 }}>{activeOrderShipping?.statusLabel ?? activeOrder.statusLabel}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
                   <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "#999" }}>Merchant</span>
@@ -1653,9 +1653,9 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                         <div key={`${event.status}-${event.timestamp}`} style={{ display: "grid", gridTemplateColumns: "18px 1fr", gap: "10px", position: "relative" }}>
                           <div style={{ position: "relative", display: "flex", justifyContent: "center" }}>
                             {index < activeOrderShipping.timeline.length - 1 ? (
-                              <span style={{ position: "absolute", top: "18px", width: "2px", height: "28px", background: completed ? "rgba(255,107,0,0.26)" : "#ececec" }} />
+                              <span style={{ position: "absolute", top: "18px", width: "2px", height: "28px", background: completed ? "color-mix(in srgb, var(--shop-accent) 26%, transparent)" : "#ececec" }} />
                             ) : null}
-                            <span style={{ width: "10px", height: "10px", marginTop: "3px", borderRadius: "50%", background: completed ? current ? "#ff6b00" : "#16a34a" : "#d8d8d8", boxShadow: current ? "0 0 0 5px rgba(255,107,0,0.12)" : "none", zIndex: 1 }} />
+                            <span style={{ width: "10px", height: "10px", marginTop: "3px", borderRadius: "50%", background: completed ? current ? "var(--shop-accent)" : "#16a34a" : "#d8d8d8", boxShadow: current ? "0 0 0 5px color-mix(in srgb, var(--shop-accent) 12%, transparent)" : "none", zIndex: 1 }} />
                           </div>
                           <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", minWidth: 0 }}>
                             <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: completed ? "#222" : "#999", fontWeight: current ? 700 : 500 }}>{event.label}</span>
@@ -1703,7 +1703,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(16px*var(--app-text-scale,1))", color: "#222", fontWeight: "bold", borderTop: "1px dashed #eee", paddingTop: "16px" }}>
                   <span>Amount Paid</span>
-                  <span style={{ color: "#ff6b00" }}>{activeOrder.totalLabel}</span>
+                  <span style={{ color: "var(--shop-accent)" }}>{activeOrder.totalLabel}</span>
                 </div>
               </div>
             </div>
@@ -1769,7 +1769,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                         setExpandedPrompts(new Set());
                       }
                     }}
-                    style={{ border: active ? "none" : "1px solid #eee", background: active ? "#ff6b00" : "#fff", color: active ? "#fff" : "#555", borderRadius: "16px", padding: "9px 12px", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700 }}
+                    style={{ border: active ? "none" : "1px solid #eee", background: active ? "var(--shop-accent)" : "#fff", color: active ? "var(--shop-on-accent)" : "#555", borderRadius: "16px", padding: "9px 12px", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700 }}
                   >
                     {tab.label}
                   </button>
@@ -1856,7 +1856,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <button type="button" onClick={settingsTab === "prompts" ? resetPromptDraft : resetDeliveryDraft} style={{ border: "1px solid #eee", background: "#fff", color: "#555", borderRadius: "16px", padding: "9px 14px", fontSize: "calc(12px*var(--app-text-scale,1))" }}>
                 {settingsTab === "prompts" ? "恢復預設提示詞" : "恢復預設時間"}
               </button>
-              <button type="button" onClick={handleSavePrompt} style={{ border: "none", background: "#ff6b00", color: "#fff", borderRadius: "16px", padding: "9px 18px", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700 }}>儲存</button>
+              <button type="button" onClick={handleSavePrompt} style={{ border: "none", background: "var(--shop-accent)", color: "var(--shop-on-accent)", borderRadius: "16px", padding: "9px 18px", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700 }}>儲存</button>
             </div>
           </div>
         </div>
@@ -1876,12 +1876,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               }}>關閉</button>
             </div>
 
-            <div style={{ background: "#fff7ed", border: "1px solid rgba(255,107,0,0.14)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+            <div style={{ background: "var(--shop-accent-soft)", border: "1px solid color-mix(in srgb, var(--shop-accent) 14%, transparent)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
                 <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#9a5a18", fontWeight: 700 }}>應付金額</span>
                 <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "#222", lineHeight: 1 }}>{formatShoppingAmount(cartTotals.totalPayment)}</strong>
               </div>
-              <CreditCard size={24} color="#ff6b00" />
+              <CreditCard size={24} style={{ color: "var(--shop-accent)" }} />
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "42vh", overflowY: "auto", paddingRight: "2px" }}>
@@ -1913,7 +1913,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     }}
                     style={{
                       width: "100%",
-                      border: active ? "2px solid #ff6b00" : "1px solid #eee",
+                      border: active ? "2px solid var(--shop-accent)" : "1px solid #eee",
                       background: "#fff",
                       borderRadius: "18px",
                       padding: "14px",
@@ -1921,10 +1921,10 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                       alignItems: "center",
                       gap: "12px",
                       textAlign: "left",
-                      boxShadow: active ? "0 10px 24px rgba(255,107,0,0.12)" : "0 4px 14px rgba(0,0,0,0.025)",
+                      boxShadow: active ? "0 10px 24px color-mix(in srgb, var(--shop-accent) 12%, transparent)" : "0 4px 14px rgba(0,0,0,0.025)",
                     }}
                   >
-                    <div style={{ width: "42px", height: "42px", borderRadius: "16px", background: active ? "#ff6b00" : "#f4f4f5", color: active ? "#fff" : "#555", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <div style={{ width: "42px", height: "42px", borderRadius: "16px", background: active ? "var(--shop-accent)" : "#f4f4f5", color: active ? "var(--shop-on-accent)" : "#555", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                       {source.icon}
                     </div>
                     <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "3px" }}>
@@ -1934,7 +1934,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     {insufficient ? (
                       <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#ef4444", fontWeight: 700, whiteSpace: "nowrap" }}>餘額不足</span>
                     ) : active ? (
-                      <Check size={18} color="#ff6b00" strokeWidth={3} />
+                      <Check size={18} style={{ color: "var(--shop-accent)" }} strokeWidth={3} />
                     ) : null}
                   </button>
                 );
@@ -1953,7 +1953,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 setConfirmCheckoutOpen(false);
                 setPaymentError(null);
               }} style={{ flex: 1, border: "1px solid #eee", background: "#fff", color: "#555", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 700 }}>取消</button>
-              <button type="button" disabled={!selectedPaymentSource || !selectedPaymentSourceCanPay} onClick={handleCheckout} style={{ flex: 1.4, border: "none", background: selectedPaymentSource && selectedPaymentSourceCanPay ? "#ff6b00" : "#eee", color: selectedPaymentSource && selectedPaymentSourceCanPay ? "#fff" : "#aaa", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800 }}>確認付款</button>
+              <button type="button" disabled={!selectedPaymentSource || !selectedPaymentSourceCanPay} onClick={handleCheckout} style={{ flex: 1.4, border: "none", background: selectedPaymentSource && selectedPaymentSourceCanPay ? "var(--shop-accent)" : "#eee", color: selectedPaymentSource && selectedPaymentSourceCanPay ? "var(--shop-on-accent)" : "#aaa", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800 }}>確認付款</button>
             </div>
           </div>
         </div>
@@ -1980,12 +1980,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               }}>關閉</button>
             </div>
 
-            <div style={{ background: "#fff7ed", border: "1px solid rgba(255,107,0,0.14)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexShrink: 0 }}>
+            <div style={{ background: "var(--shop-accent-soft)", border: "1px solid color-mix(in srgb, var(--shop-accent) 14%, transparent)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexShrink: 0 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "3px", minWidth: 0 }}>
                 <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#9a5a18", fontWeight: 700 }}>代付金額</span>
                 <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "#222", lineHeight: 1 }}>{formatShoppingAmount(cartTotals.totalPayment)}</strong>
               </div>
-              <HeartHandshake size={24} color="#ff6b00" />
+              <HeartHandshake size={24} style={{ color: "var(--shop-accent)" }} />
             </div>
 
             {paymentRequestTargets.length === 0 ? (
@@ -2006,7 +2006,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                       }}
                       style={{
                         width: "100%",
-                        border: active ? "2px solid #ff6b00" : "1px solid #eee",
+                        border: active ? "2px solid var(--shop-accent)" : "1px solid #eee",
                         background: "#fff",
                         borderRadius: "18px",
                         padding: "14px",
@@ -2014,10 +2014,10 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                         alignItems: "center",
                         gap: "12px",
                         textAlign: "left",
-                        boxShadow: active ? "0 10px 24px rgba(255,107,0,0.12)" : "0 4px 14px rgba(0,0,0,0.025)",
+                        boxShadow: active ? "0 10px 24px color-mix(in srgb, var(--shop-accent) 12%, transparent)" : "0 4px 14px rgba(0,0,0,0.025)",
                       }}
                     >
-                      <div style={{ width: "42px", height: "42px", borderRadius: "16px", background: active ? "#ff6b00" : "#f4f4f5", color: active ? "#fff" : "#555", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
+                      <div style={{ width: "42px", height: "42px", borderRadius: "16px", background: active ? "var(--shop-accent)" : "#f4f4f5", color: active ? "var(--shop-on-accent)" : "#555", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
                         {target.avatar ? (
                           <img src={target.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                         ) : (
@@ -2028,7 +2028,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                         <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "#222" }}>{target.name}</strong>
                         <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#888" }}>傳送代付請求到聊天</span>
                       </div>
-                      {active ? <Check size={18} color="#ff6b00" strokeWidth={3} /> : null}
+                      {active ? <Check size={18} style={{ color: "var(--shop-accent)" }} strokeWidth={3} /> : null}
                     </button>
                   );
                 })}
@@ -2047,7 +2047,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 setPaymentRequestOpen(false);
                 setPaymentRequestError(null);
               }} style={{ flex: 1, border: "1px solid #eee", background: "#fff", color: "#555", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 700 }}>取消</button>
-              <button type="button" disabled={!selectedPaymentRequestTargetId} onClick={sendPaymentRequest} style={{ flex: 1.4, border: "none", background: selectedPaymentRequestTargetId ? "#ff6b00" : "#eee", color: selectedPaymentRequestTargetId ? "#fff" : "#aaa", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800 }}>傳送請求</button>
+              <button type="button" disabled={!selectedPaymentRequestTargetId} onClick={sendPaymentRequest} style={{ flex: 1.4, border: "none", background: selectedPaymentRequestTargetId ? "var(--shop-accent)" : "#eee", color: selectedPaymentRequestTargetId ? "var(--shop-on-accent)" : "#aaa", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800 }}>傳送請求</button>
             </div>
           </div>
         </div>

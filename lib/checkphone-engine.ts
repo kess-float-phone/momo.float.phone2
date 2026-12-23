@@ -1029,14 +1029,24 @@ function normalizeEntityName(value: string | undefined): string {
   return (value ?? "").trim().toLowerCase();
 }
 
-function normalizeVisibleChatMessages(messages: ChatMessage[]): ChatMessage[] {
-  return messages.filter((msg) => {
-    if (msg.mediaType === "tool_call" || msg.mediaType === "tool_result" || msg.mediaType === "memory_write_request" || msg.mediaType === "tool_notice") return false;
-    if (msg.origin === "reading_discuss" || msg.mediaType === "reading_discuss") return false;
-    if (msg.role === "system") return false;
-    const preview = getChatMessagePreview(msg).trim();
-    return !!preview;
-  });
+/** 查手機裡真實會話／群聊顯示的最近訊息則數 */
+const REAL_CHAT_PREVIEW_LIMIT = 10;
+
+function isVisibleChatMessage(msg: ChatMessage): boolean {
+  if (msg.mediaType === "tool_call" || msg.mediaType === "tool_result" || msg.mediaType === "memory_write_request" || msg.mediaType === "tool_notice") return false;
+  if (msg.origin === "reading_discuss" || msg.mediaType === "reading_discuss") return false;
+  if (msg.role === "system") return false;
+  const preview = getChatMessagePreview(msg).trim();
+  return !!preview;
+}
+
+/** 最後 limit 則看得到的訊息（舊到新）：從最新往回找，聊得再多也只看尾端，結果與整段篩完再取尾端相同。 */
+export function lastVisibleChatMessages(messages: readonly ChatMessage[], limit: number): ChatMessage[] {
+  const out: ChatMessage[] = [];
+  for (let i = messages.length - 1; i >= 0 && out.length < limit; i -= 1) {
+    if (isVisibleChatMessage(messages[i])) out.push(messages[i]);
+  }
+  return out.reverse();
 }
 
 function getCheckPhoneRealChatText(message: ChatMessage): string {
@@ -1055,7 +1065,7 @@ function extractDirectConversation(
   userName: string,
 ): CheckPhoneChatPayload["conversations"] {
   if (!session) return [];
-  const visibleMessages = normalizeVisibleChatMessages(loadChatMessages(session.id));
+  const visibleMessages = lastVisibleChatMessages(loadChatMessages(session.id), REAL_CHAT_PREVIEW_LIMIT);
   if (visibleMessages.length === 0) return [];
   const latest = visibleMessages[visibleMessages.length - 1];
   return [
@@ -1067,7 +1077,7 @@ function extractDirectConversation(
       muted: session.isMuted === true,
       pinned: session.isPinned === true,
       tagLabel: "真實會話",
-      messages: visibleMessages.slice(-10).map((msg) => ({
+      messages: visibleMessages.map((msg) => ({
         id: msg.id,
         text: getCheckPhoneRealChatText(msg),
         timeLabel: formatChatUiTime(msg.createdAt),
@@ -1086,7 +1096,7 @@ function extractRealGroups(
   return sessions
     .filter((session) => session.isGroup && session.participantIds?.includes(characterId))
     .map((session) => {
-      const visibleMessages = normalizeVisibleChatMessages(loadChatMessages(session.id));
+      const visibleMessages = lastVisibleChatMessages(loadChatMessages(session.id), REAL_CHAT_PREVIEW_LIMIT);
       if (visibleMessages.length === 0) return null;
       const latest = visibleMessages[visibleMessages.length - 1];
       const memberCount = Math.max((session.participantIds?.length ?? 0) + (session.isSpectator ? 0 : 1), 2);
@@ -1098,7 +1108,7 @@ function extractRealGroups(
         muted: session.isMuted === true,
         memberCountLabel: `${memberCount}`,
         activityLabel: formatChatUiTime(latest.createdAt),
-        messages: visibleMessages.slice(-10).map((msg) => {
+        messages: visibleMessages.map((msg) => {
           const senderName =
             msg.role === "user"
               ? userName
