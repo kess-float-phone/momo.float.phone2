@@ -342,7 +342,8 @@ async function buildStoryPromptMessages(
     // 大家查的是同一段原文：查詢向量算一次共用
     const sharedQueryEmbedding = others.length ? await embedContextQuery(wbActivationContext, memConfig) : undefined;
     const [main, core, ...rest] = await Promise.all([
-      retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, { sharedQueryEmbedding }).catch(() => null),
+      // 主角照最近幾段各自查（她常只說「繼續」，只看她那句會查不到）；其他角色共用同一個查詢向量
+      retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, historyMessages.length ? { events: historyMessages.slice(-6).map((message) => message.content) } : { sharedQueryEmbedding }).catch(() => null),
       retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
       ...others.map((other) => retrieveMemoriesForPrompt(other.id, wbActivationContext, otherConfig, { sharedQueryEmbedding }).catch(() => [])),
     ]);

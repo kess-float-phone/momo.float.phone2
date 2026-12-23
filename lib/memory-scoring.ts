@@ -416,6 +416,8 @@ export type SummaryItem = {
     correct?: string;
     /** 模型明確判斷跟哪條舊記憶是同一件事（M1、M2…）：收進同一個事件盒 */
     sameEvent?: string;
+    /** 跟這批輸出裡前面第幾條（從 1 數）是同一件事：同一批的兩條也能收進同一個事件盒 */
+    sameEventNew?: number;
     /** 那件事的名稱（事件盒標題） */
     eventTitle?: string;
 };
@@ -447,10 +449,14 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         const pin = Math.round(Number(record.pin_days ?? record.pinDays));
         const pinDays = Number.isFinite(pin) && pin > 0 ? Math.min(30, pin) : undefined;
         const correct = typeof record.correct === "string" && /^M\d+$/i.test(record.correct.trim()) ? record.correct.trim().toUpperCase() : undefined;
-        const sameEvent = typeof record.same_event === "string" && /^M\d+$/i.test(record.same_event.trim()) ? record.same_event.trim().toUpperCase() : undefined;
-        const eventTitle = sameEvent && typeof record.event === "string" ? record.event.replace(/\s+/g, " ").trim().slice(0, 16) : "";
+        const sameEventRaw = typeof record.same_event === "string" ? record.same_event.trim() : "";
+        const sameEvent = /^M\d+$/i.test(sameEventRaw) ? sameEventRaw.toUpperCase() : undefined;
+        const newIdx = /^#\d+$/.test(sameEventRaw) ? Number(sameEventRaw.slice(1)) : NaN;
+        // 只能指向這條前面的條目（items 還沒推入這條，長度＝目前位置）
+        const sameEventNew = Number.isInteger(newIdx) && newIdx >= 1 && newIdx <= items.length ? newIdx : undefined;
+        const eventTitle = (sameEvent || sameEventNew) && typeof record.event === "string" ? record.event.replace(/\s+/g, " ").trim().slice(0, 16) : "";
         items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...(correct ? { correct } : {}),
-            ...(sameEvent ? { sameEvent } : {}), ...(eventTitle ? { eventTitle } : {}) });
+            ...(sameEvent ? { sameEvent } : {}), ...(sameEventNew ? { sameEventNew } : {}), ...(eventTitle ? { eventTitle } : {}) });
     }
     if (data.length > 0 && items.length === 0) return null;
     return items;

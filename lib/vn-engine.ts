@@ -154,7 +154,8 @@ async function buildVnPromptMessages(
     loadVnConfig("bilingualTranslationPrompt"),
   );
   const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig).catch(() => null),
+    retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, // 敘事為主：最近幾段各自查（她常只說「繼續」，只看她那句會查不到）
+    historyMessages.length ? { events: historyMessages.slice(-6).map(message => message.content) } : undefined).catch(() => null),
     retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
   ]);
 

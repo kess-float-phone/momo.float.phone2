@@ -126,7 +126,7 @@ export function buildSummaryAppendix(promptTemplate: string, relatedText: string
     if (!/\{\{rooms\}\}|\broom\b/i.test(promptTemplate)) fields.push(`- room：這件事放在心裡哪個房間，只能從這些代號選一個：${MEMORY_ROOMS.map(room => `${room.id}（${room.label}：${room.hint}）`).join("、")}`);
     if (!/\{\{moods\}\}|\bmood\b/i.test(promptTemplate)) fields.push(`- mood：記下這件事時的心情，只能從這些選一個：${MEMORY_MOODS.join("、")}`);
     if (!/pin_days/i.test(promptTemplate)) fields.push("- pin_days：接下來幾天到一個月內要記得的事（考試、約會、出差、生病、等結果、截止日）填要記得的天數 1-30，其他填 0");
-    if (!/same_event/i.test(promptTemplate)) fields.push("- same_event：這條跟上面某條舊記憶明確是同一件事（同一次約會、同一場吵架、同一個計畫的後續）才填那條的代號（例如 \"M2\"），並在 event 寫這件事的名稱（12 字內）；只是相似或提到同一個人不算，不確定就不要填");
+    if (!/same_event/i.test(promptTemplate)) fields.push("- same_event：這條跟上面某條舊記憶明確是同一件事（同一次約會、同一場吵架、同一個計畫的後續）才填那條的代號（例如 \"M2\"）；跟這次輸出裡前面某一條是同一件事，填 \"#\" 加那條的序號（從 1 數，例如 \"#1\"）；並在 event 寫這件事的名稱（12 字內）；只是相似或提到同一個人不算，不確定就不要填");
     if (!/\bcorrect\b/i.test(promptTemplate)) fields.push("- 如果事件記錄清楚顯示上面某條舊記憶記錯了或已經改變，可以寫一條糾正：content 寫正確的現況，correct 填那條的代號（例如 \"M3\"）；最多 2 條，沒把握就不要糾正");
     if (!/json/i.test(promptTemplate)) {
         fields.push(`- importance：1（瑣碎）到 5（非常重要）的整數；category 只能從這些分類代號選一個：${MEMORY_CATEGORIES.map(item => item.id).join("、")}；tags：1-3 個簡短關鍵詞`);
@@ -137,7 +137,11 @@ export function buildSummaryAppendix(promptTemplate: string, relatedText: string
 }
 
 /** 模型判斷是同一件事的那條舊記憶（事件盒用）；代號對不上就不收。 */
-export function sameEventMeta(item: SummaryItem, related: MemoryEntry[]): Record<string, string> {
+export function sameEventMeta(item: SummaryItem, related: MemoryEntry[], batchIds?: Map<number, string>): Record<string, string> {
+    // 同一批前面那條（存成新記憶或併進舊記憶後的 id）
+    if (item.sameEventNew && batchIds?.has(item.sameEventNew - 1)) {
+        return { sameEventAs: batchIds.get(item.sameEventNew - 1)!, ...(item.eventTitle ? { eventTitle: item.eventTitle } : {}) };
+    }
     const target = item.sameEvent ? related[Number(item.sameEvent.replace(/^M/i, "")) - 1] : undefined;
     if (!target || isBox(target)) return {};
     return { sameEventAs: target.id, ...(item.eventTitle ? { eventTitle: item.eventTitle } : {}) };
@@ -260,6 +264,8 @@ async function summarizeChunk(
     const toSave: MemoryEntry[] = [];
     const touched = new Map<string, MemoryEntry>();
     const textMerges: TextMergeRecord[] = [];
+    // 這批第幾條最後落在哪條記憶（新存的或併進的舊記憶）：給「跟前面第幾條同一件事」用
+    const batchIds = new Map<number, string>();
     // 新記憶的向量一次整批算好放進快取，下面逐條取時直接命中
     if (canEmbed) await prefetchEmbeddings(items.filter(item => !item.correct).map(item => item.content), embeddingApiConfig!);
     for (const [index, item] of items.entries()) {
@@ -300,6 +306,7 @@ async function summarizeChunk(
         if (dupExisting >= 0) {
             const base = touched.get(existingLongTerm[dupExisting].id) ?? existingLongTerm[dupExisting];
             touched.set(base.id, mergeDuplicateInto(base, item, Date.parse(now)));
+            batchIds.set(index, base.id);
             continue;
         }
         // 跟已經收進來的群聊話題是同一件事（成員自己又整理了一次同一段群聊）：補到那條，不另存
@@ -307,6 +314,7 @@ async function summarizeChunk(
         if (topicDup >= 0) {
             const base = touched.get(existingLongTerm[topicDup].id) ?? existingLongTerm[topicDup];
             touched.set(base.id, mergeDuplicateInto(base, item, Date.parse(now)));
+            batchIds.set(index, base.id);
             continue;
         }
         // 沒設向量 API：再比一次「幾乎一樣」的文字（很保守，見 memory-text-dedupe），併之前把原樣備份起來可以分開
@@ -324,12 +332,16 @@ async function summarizeChunk(
                     now: Date.parse(now),
                 }));
                 touched.set(base.id, mergedTarget);
+                batchIds.set(index, base.id);
                 continue;
             }
         }
-        if (findDuplicate({ content: item.content, embedding }, toSave) >= 0) continue;
+        const dupInBatch = findDuplicate({ content: item.content, embedding }, toSave);
+        if (dupInBatch >= 0) { batchIds.set(index, toSave[dupInBatch].id); continue; }
+        const newId = `mem_lt_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 8)}`;
+        batchIds.set(index, newId);
         toSave.push({
-            id: `mem_lt_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 8)}`,
+            id: newId,
             characterId,
             sourceApp: dominantSource as MemoryEntry["sourceApp"],
             type: "long_term",
@@ -352,7 +364,7 @@ async function summarizeChunk(
                 ...(item.room === "unresolved" ? { unresolvedState: "open" } : {}),
                 ...(item.room === "hopes" ? { hopeState: "active" } : {}),
                 ...(item.pinDays ? { pinnedUntil: new Date(Date.now() + item.pinDays * 86_400_000).toISOString() } : {}),
-                ...sameEventMeta(item, related),
+                ...sameEventMeta(item, related, batchIds),
             },
         });
     }

@@ -329,7 +329,7 @@ async function resolveCalendarAssemblerInput(
     wbActivationContext = prepared.wbActivationContext;
     const [coreResults, longResults] = await Promise.all([
       retrieveCoreMemoriesForPrompt(ownerId, memConfig).catch(() => []),
-      retrieveMemoriesForPrompt(ownerId, wbActivationContext, memConfig).catch(() => []),
+      retrieveMemoriesForPrompt(ownerId, wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
     ]);
     coreMemories = formatCoreMemories(coreResults);
     longTermMemories = formatLongTermMemories(longResults);
