@@ -2,6 +2,7 @@
 // WeChat iLink Bot 核心收發邏輯。
 // 所有 iLink 請求通過 /api/weixin 代理轉發（解決 CORS）。
 
+import { dropCrossWorldMoneyParts } from "./real-world/money";
 import { type WeixinBotConfig } from "./weixin-storage";
 import { createOrGetSession, loadChatMessages, loadChatSessions, pushChatMessage, getLatestCharacterStateValues } from "./chat-storage";
 import { generateChatCompletion, flattenCompletionResult } from "./chat-engine";
@@ -946,7 +947,10 @@ async function handleIncomingMessage(
     // 3. 用 parseAIResponse 解析（和 follow-up-service / chat-room 一致）
     const previousState = getLatestCharacterStateValues(bot.characterId);
 
-    const { parts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(rawReply, previousState);
+    const parsedReply = parseAIResponse(rawReply, previousState);
+    const { stateValues, freshStateValues, statusPanel, innerMonologue } = parsedReply;
+    // 隔著世界的角色給不了真的錢：轉帳／紅包／代付卡不送出
+    const parts = dropCrossWorldMoneyParts(parsedReply.parts, bot.characterId);
 
     // 自定義狀態列渲染戳：不蓋的話 custom 模式下 [狀態列] 原文按 markdown 渲染，看著像掉格式
     const statusRegionMode = statusPanel && isCustomStatusRegionActive(getStatusRegionConfig(session.id))

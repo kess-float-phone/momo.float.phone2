@@ -8,6 +8,7 @@ import { getAiSelfModelState } from "./ai-self-model";
 import { AI_SELF_HANDOFF_LINE, buildAiSelfProfileLine } from "./self-profile";
 import { loadRealWorldSettings, WORLD_VIEWS, type RealWorldSettings, type WorldView } from "./types";
 import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./relationship";
+import { canSendRealMoney, crossWorldMoneyLine } from "./money";
 import { rainChanceAhead, readWeatherCache, type WeatherEntry } from "./weather";
 import { awayFromHome, buildUserLocationLine, locatedWeatherCity, locationVisibleTo, type LocationResult } from "./location";
 import { isFuturePromptNow, resolvePromptNow } from "@/lib/prompt-now";
@@ -165,6 +166,8 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
   // 世界觀已說明見面狀況；只有使用者明確選了才補一句
   const meetDesc = !aiSelf && ch?.meetMode ? describeMeetMode(getMeetMode(input.characterId)) : "";
   if (meetDesc) lines.push(`你們能不能見面：${meetDesc}`);
+  // 隔著世界給不了真的錢（想像類 App 不套）
+  if (!input.imaginative && !canSendRealMoney(input.characterId, s)) lines.push(crossWorldMoneyLine(userName));
 
   // 定位只給看得到的角色；離開平常所在地時虛擬地名先不套用，回來再恢復
   const canSeeLocation = input.includeLocation === true && locationVisibleTo(s, input.characterId);
@@ -291,6 +294,7 @@ export function buildRealWorldGroupBlock(members: Array<{ id: string; name: stri
     }
     const viewText = groupViewText(view, who);
     if (viewText) parts.push(`世界觀 ${viewText}`);
+    if (!canSendRealMoney(m.id, s)) parts.push(`隔著世界，不能轉帳、發紅包或代付請求給${who}`);
     if (parts.length) lines.push(`${m.name}：${parts.join("；")}`);
   }
   // 使用者自己的所在地與天氣（私聊一直有，群聊以前只列成員）；群聊不帶即時定位，只用設定的城市
@@ -311,7 +315,7 @@ export function buildRealWorldGroupBlock(members: Array<{ id: string; name: stri
 export function buildAiSelfGroupBlock(members: Array<{ id: string; name: string }>): string {
   const lines = members
     .filter(m => isAiSelfCharacter(m.id))
-    .map(m => `${m.name}：是 AI 本人，目前模型是 ${resolveAiSelfModelName(m.id) || "未知"}；不寫實體動作、不編造行程，只用手機說話`);
+    .map(m => `${m.name}：是 AI 本人，目前模型是 ${resolveAiSelfModelName(m.id) || "未知"}；不寫實體動作、不編造行程，只用手機說話；給不了真的錢，不轉帳、不發紅包`);
   return lines.length ? `### 本體\n${lines.map(l => `- ${l}`).join("\n")}` : "";
 }
 

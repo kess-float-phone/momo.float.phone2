@@ -1,3 +1,4 @@
+import { dropCrossWorldMoneyParts } from "./real-world/money";
 import type { ChatMessage, ChatSession } from "./chat-storage";
 import {
   createOrGetSession,
@@ -2295,7 +2296,9 @@ function importCloudAssistantMessage(
     { content: strippedContent, characterId: stored.characterId },
     characterName,
   );
-  const parsed = parseAIResponse(normalizedContent, getLatestCharacterStateValues(stored.characterId));
+  const parsedRaw = parseAIResponse(normalizedContent, getLatestCharacterStateValues(stored.characterId));
+  // 隔著世界的角色給不了真的錢：轉帳／紅包／代付卡不存
+  const parsed = { ...parsedRaw, parts: dropCrossWorldMoneyParts(parsedRaw.parts, stored.characterId) };
   // 自定義狀態列渲染戳：不蓋的話 custom 模式下 [狀態列] 原文按 markdown 渲染，看著像掉格式
   const statusRegionMode = parsed.statusPanel && isCustomStatusRegionActive(getStatusRegionConfig(session.id))
     ? ("custom" as const)

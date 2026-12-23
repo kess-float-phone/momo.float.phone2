@@ -5,6 +5,7 @@
  * Messages are saved to storage; UI is notified via CustomEvent.
  */
 
+import { dropCrossWorldMoneyParts } from "./real-world/money";
 import {
     getActiveChatSessionId,
     loadChatSessions,
@@ -997,7 +998,9 @@ export async function parseAndSaveResponse(
     const sess = sessions.find(s => s.id === sessionId);
     const previousState = sess && !sess.isGroup ? getLatestCharacterStateValues(sess.contactId) : [];
 
-    const { parts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(rawText, previousState);
+    const parsedFollowUp = parseAIResponse(rawText, previousState);
+    const { stateValues, freshStateValues, statusPanel, innerMonologue } = parsedFollowUp;
+    const parts = dropCrossWorldMoneyParts(parsedFollowUp.parts, sess && !sess.isGroup ? sess.contactId : undefined);
 
     // 自定義狀態列渲染戳：追發/螢幕速聊/離線回傳落庫的訊息此前從不蓋
     // statusRegionMode，custom 模式下 [狀態列] 原文被當 markdown 渲染成一坨
