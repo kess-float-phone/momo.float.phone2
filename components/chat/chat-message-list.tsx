@@ -697,7 +697,7 @@ function MascotSessionItem({
     onSelect: () => void;
 }) {
     return (
-        <div className="minimal-list-item" onClick={onSelect}>
+        <div className="minimal-list-item" onClick={onSelect} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onSelect(); } }}>
             <div className="minimal-avatar-wrapper bg-white">
                 <img src={avatarUrl} className="w-full h-full object-contain pointer-events-none rounded-full p-[2px]" alt="" />
                 <span className="minimal-online-dot" />
@@ -785,6 +785,7 @@ function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, on
         <div
             className={`minimal-list-item${isPinned ? ' chat-pinned' : ''}`}
             onClick={onSelect}
+            role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onSelect(); } }}
         >
             {isGroup ? (
                 <div className="minimal-avatar-wrapper grid grid-cols-2 grid-rows-2 gap-[1px] p-[2px] bg-[var(--c-card-border)] rounded-full overflow-hidden">
