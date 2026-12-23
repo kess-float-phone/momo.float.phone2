@@ -1009,6 +1009,12 @@ function buildCoReadingBoundaryEntries(
     return entries;
 }
 
+/** 從最舊開始截時最多截到哪：最新一則對話（通常是對方剛傳的）一定留下，就算它一則就超過預算。 */
+function newestHistoryFloor(pool: Array<{ kind: string }>, live: number[]): number {
+    for (let p = live.length - 1; p >= 0; p--) if (pool[live[p]].kind === "history") return p;
+    return live.length;
+}
+
 /** Keep newest entries that fit within a token budget. */
 function truncateTimelineByTokenBudget(
     entries: NativeTimelineEntry[],
@@ -1337,7 +1343,8 @@ export function prepareShortTermContext(
     let total = live.reduce((sum, i) => sum + pool[i].tokens, 0);
     let startIdx = 0;
     if (budget > 0) {
-        while (total > budget && startIdx < live.length) {
+        const floor = newestHistoryFloor(pool, live);
+        while (total > budget && startIdx < floor) {
             total -= pool[live[startIdx]].tokens;
             startIdx++;
         }
@@ -1618,7 +1625,8 @@ export function prepareGroupShortTermContext(
     let total = live.reduce((sum, i) => sum + pool[i].tokens, 0);
     let liveStart = 0;
     if (budget > 0) {
-        while (total > budget && liveStart < live.length) {
+        const floor = newestHistoryFloor(pool, live);
+        while (total > budget && liveStart < floor) {
             total -= pool[live[liveStart]].tokens;
             liveStart++;
         }
