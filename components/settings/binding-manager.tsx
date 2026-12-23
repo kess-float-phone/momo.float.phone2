@@ -587,6 +587,9 @@ export function BindingManager() {
 
     const getSlotFieldDisplay = (slot: BindingSlot, field: BindingField, emptyText: string): { text: string; isEmpty: boolean; isInherited: boolean } => {
         const current = getSlotFieldValueDisplay(slot, field);
+        if (!current.isEmpty && field === "worldBookIds" && slot.worldBookMode === "append") {
+            return { text: `加掛：${current.text}`, isEmpty: false, isInherited: false };
+        }
         if (!current.isEmpty) return { ...current, isInherited: false };
         const inherited = getSlotFieldValueDisplay(inheritedSlot, field);
         if (!inherited.isEmpty) return { text: `跟著：${inherited.text}`, isEmpty: false, isInherited: true };
@@ -835,6 +838,9 @@ export function BindingManager() {
         const selectedIds = isMulti ? ((currentSlot[field as MultiBindingField] || []).filter(id => options.some(item => item.id === id))) : [];
         const selectedValue = !isMulti ? currentSlot[field as SingleBindingField] : undefined;
         const emptyLabel = level === "global" ? "未設定" : getInheritedFieldLabel(field, inheritLabel);
+        // 角色 × App 這一層的世界書才有取代／加掛（沒填＝取代，舊資料照舊）
+        const showWorldBookMode = field === "worldBookIds" && level === "app" && appBindingScope !== "global";
+        const worldBookMode = currentSlot.worldBookMode === "append" ? "append" : "replace";
 
         const clearSelection = () => {
             handleUpdate(field, undefined);
@@ -881,6 +887,26 @@ export function BindingManager() {
                         )}
                     </div>
                     <div className="binding-picker-body">
+                        {showWorldBookMode && (
+                            <div className="binding-mode-block">
+                                <div className="binding-mode-toggle" role="group" aria-label="App 專屬世界書的用法">
+                                    {([["replace", "取代"], ["append", "加掛"]] as const).map(([mode, text]) => (
+                                        <button
+                                            key={mode}
+                                            type="button"
+                                            className="binding-mode-option"
+                                            aria-pressed={worldBookMode === mode}
+                                            onClick={() => handleUpdate("worldBookMode", mode === "append" ? "append" : undefined)}
+                                        >
+                                            {text}
+                                        </button>
+                                    ))}
+                                </div>
+                                <p className="binding-mode-hint">
+                                    {worldBookMode === "append" ? "角色預設的世界書照讀，再加上這裡選的。" : "只讀這裡選的，角色預設的世界書不讀。"}
+                                </p>
+                            </div>
+                        )}
                         <div className="binding-sheet-list">
                             {/* 全域層的 API/預設/身份不提供"未設定"（角色/應用層保留"跟隨上級"） */}
                             {!(level === "global" && isRequiredGlobalField(field)) && (
