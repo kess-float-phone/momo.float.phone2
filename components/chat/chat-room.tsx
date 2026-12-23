@@ -11,6 +11,7 @@ import { isKnownStickerLabel } from "@/lib/sticker-data";
 import { translateReasoningText } from "@/lib/reasoning-translate";
 import { findMemoryUsageForMessage, type MemoryUsageRecord } from "@/lib/memory-usage-log";
 import { MemoryUsageSheet } from "@/components/memory/memory-usage-sheet";
+import { sameRowDeps } from "@/lib/chat-row-deps";
 import { MessageBubble, MediaDetailModal, prewarmStickerCache, BilingualTextBlock, isStandaloneHtmlPreviewContent, normalizeTextBubbleContent } from "./message-bubble";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
 import { currencyIconFontRatio, resolveSessionCurrency } from "@/lib/currency";
@@ -185,6 +186,12 @@ function splitOfflineParagraphs(text: string): string[] {
 function hasOfflineHtmlPreview(text: string): boolean {
     return splitOfflineParagraphs(text).some(part => isStandaloneHtmlPreviewContent(part));
 }
+
+// 聊天室的一列訊息：deps 每一項都沒變就沿用上次畫好的結果，不重建整列。
+// 以前載入更早的訊息、收到新回覆、串流每一幀都會把畫面上全部泡泡重畫一次，聊越久越卡。
+const ChatMessageRow = memo(function ChatMessageRow({ render }: { deps: readonly unknown[]; render: () => React.ReactNode }) {
+    return <>{render()}</>;
+}, sameRowDeps);
 
 const OfflineAssistantTextBlock = memo(function OfflineAssistantTextBlock({
     text,
@@ -1826,11 +1833,20 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         });
     }, [activeRegexes, displayRegexMacroEngine, getRegexActiveTags]);
 
-    const getMessageDisplayContent = useCallback((message: RenderChatMessage): string => (
-        message.displayProjected
-            ? message.content
-            : renderDisplayText(message.content, message.role === "user" ? 1 : 2, false)
-    ), [renderDisplayText]);
+    // 訊息物件不會原地修改（更新一律換新物件），所以按物件記住套完顯示正則的結果；
+    // 顯示規則一變（renderDisplayText 換參照）整份快取跟著丟掉。
+    const displayContentCache = useMemo(() => {
+        void renderDisplayText;
+        return new WeakMap<RenderChatMessage, string>();
+    }, [renderDisplayText]);
+    const getMessageDisplayContent = useCallback((message: RenderChatMessage): string => {
+        if (message.displayProjected) return message.content;
+        const cached = displayContentCache.get(message);
+        if (cached !== undefined) return cached;
+        const text = renderDisplayText(message.content, message.role === "user" ? 1 : 2, false);
+        displayContentCache.set(message, text);
+        return text;
+    }, [displayContentCache, renderDisplayText]);
 
     const applyEditTextRegex = useCallback((
         text: string,
@@ -5586,7 +5602,17 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         });
     }, [displayMessages]);
 
+    // 每批回覆的投影結果按批快取：批內訊息物件與顯示規則都沒變就沿用上次的物件，
+    // 不再每次重跑正則與解析，泡泡也就不會因為拿到新物件而整串重畫。
+    const projectionCacheRef = useRef(new Map<string, {
+        batch: ChatMessage[];
+        renderDisplayText: typeof renderDisplayText;
+        normalizeDisplayParts: typeof normalizeDisplayParts;
+        out: RenderChatMessage[];
+    }>());
     const projectedMessages = useMemo<RenderChatMessage[]>(() => {
+        const previousCache = projectionCacheRef.current;
+        const nextCache: typeof previousCache = new Map();
         const batches = new Map<string, ChatMessage[]>();
         for (const msg of dedupedMessages) {
             if (msg.role !== "assistant" || !msg.responseBatchId || !msg.rawResponseText?.trim()) continue;
@@ -5625,11 +5651,27 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                 projected.push(...batch);
                 continue;
             }
+            const cacheKey = batchKey || `\x1e${msg.id}`;
+            const cached = previousCache.get(cacheKey);
+            if (cached
+                && cached.renderDisplayText === renderDisplayText
+                && cached.normalizeDisplayParts === normalizeDisplayParts
+                && cached.batch.length === batch.length
+                && cached.batch.every((item, i) => item === batch[i])) {
+                nextCache.set(cacheKey, cached);
+                projected.push(...cached.out);
+                continue;
+            }
+            const outStart = projected.length;
+            const rememberProjection = () => {
+                nextCache.set(cacheKey, { batch, renderDisplayText, normalizeDisplayParts, out: projected.slice(outStart) });
+            };
             const displayRaw = renderDisplayText(raw, 2, false);
             // displayRaw 不變時照舊原樣顯示；但若原文含未被解析的語音條標籤，
             // 仍要走重解析——否則已落庫為純文字的 [語音條:...] 會永遠以原文顯示。
             if (displayRaw === raw && !hasUnparsedVoiceTag(displayRaw, batch)) {
                 projected.push(...batch);
+                rememberProjection();
                 continue;
             }
             const parsed = parseAIResponse(displayRaw, []);
@@ -5694,7 +5736,9 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     displaySourceId: storedMeta.id,
                 });
             }
+            rememberProjection();
         }
+        projectionCacheRef.current = nextCache;
         return projected;
     }, [dedupedMessages, normalizeDisplayParts, renderDisplayText]);
 
@@ -5744,6 +5788,32 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         }
         return { groups, memberSet };
     }, [projectedMessages]);
+
+    // 訊息列的事件處理：沒重畫的列也要拿到最新的處理函式（例如多選模式的判斷），
+    // 所以列裡一律呼叫這組固定參照，它再轉給本次渲染的版本。
+    const rowEventHandlersRef = useRef({
+        handleMessagePointerDown, handleMessagePointerUp, handleMessagePointerCancel, openMessageContextMenu,
+        handleApproveMemoryWrite, handleIgnoreMemoryWrite, sendRichMessage,
+    });
+    useLayoutEffect(() => {
+        rowEventHandlersRef.current = {
+            handleMessagePointerDown, handleMessagePointerUp, handleMessagePointerCancel, openMessageContextMenu,
+            handleApproveMemoryWrite, handleIgnoreMemoryWrite, sendRichMessage,
+        };
+    });
+    const rowEvents = useMemo(() => ({
+        handleMessagePointerDown: (e: React.PointerEvent, msgId: string) => rowEventHandlersRef.current.handleMessagePointerDown(e, msgId),
+        handleMessagePointerUp: (e: React.PointerEvent) => rowEventHandlersRef.current.handleMessagePointerUp(e),
+        handleMessagePointerCancel: () => rowEventHandlersRef.current.handleMessagePointerCancel(),
+        openMessageContextMenu: (msgId: string, anchor: ContextMenuAnchor) => rowEventHandlersRef.current.openMessageContextMenu(msgId, anchor),
+        handleApproveMemoryWrite: (msg: ChatMessage) => rowEventHandlersRef.current.handleApproveMemoryWrite(msg),
+        handleIgnoreMemoryWrite: (msg: ChatMessage) => rowEventHandlersRef.current.handleIgnoreMemoryWrite(msg),
+        sendRichMessage: (...args: Parameters<typeof sendRichMessage>) => rowEventHandlersRef.current.sendRichMessage(...args),
+    }), []);
+    // 長按開選單的那一列每次都重畫（選單裡的處理函式要是最新的）
+    const activeRowRenderToken = {};
+    // 「昨天 22:58」這類時間標籤隔天要換字
+    const chatTimeDayKey = new Date().toDateString();
 
     const getSelectableStoredMessageId = useCallback((msg: RenderChatMessage): string | null => {
         const id = msg.displaySourceId || msg.id;
@@ -6369,7 +6439,23 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         ...(isMultiSelected ? { "data-selected": "" } : {}),
                     } : {};
 
+                    // 這一列只在自己的輸入變了才重畫（載入更早的訊息、串流、打字不再重畫整串）。
+                    // render 內讀到的值都要列進 deps；事件處理走 rowEvents（永遠呼叫最新版本），
+                    // 選單只在被長按的那列出現，那列每次都重畫，選單內的處理函式不會過期。
+                    const rowIsActive = activeMessageId === msg.id;
+                    const rowDeps = [
+                        renderMsg, bubbleDisplayContent, showTime, isConsecutive,
+                        rowIsActive ? activeRowRenderToken : false,
+                        editingMessageId === msg.id, highlightMessageId === msg.id, expandedMonologueId === msg.id,
+                        isMultiSelectable, isMultiSelected, isBlacklistEventExpanded, voiceTextIds.has(msg.id),
+                        msg.role === "user" && !!replyHold && Date.parse(msg.createdAt) >= replyHold.sinceMs,
+                        session.isGroup ? session : null, session.isGroup, session.contactId, session.collapseBilingualTranslation,
+                        character, userIdentity, effectiveUserAvatar, groupCharMap, renderDisplayText, showTokenUsage,
+                        statusRegionCfg.renderHtml, chatTimeDayKey,
+                    ];
+
                     return (
+                        <ChatMessageRow key={msg.id} deps={rowDeps} render={() => (
                         <div key={msg.id} className="flex flex-col gap-4" {...(hiddenEmpty ? { style: { display: "none" } } : {})} {...(isEmptyBubble && renderMsg.reasoningText && !showTime ? { "data-reasoning-only": "" } : {})}>
                             {showTime && (
                                 <div className="flex justify-center w-full">
@@ -6411,10 +6497,10 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                 )}
                                 {uiRole(msg) === "system" ? (
                                     <div
-                                        onPointerDown={(e) => { e.stopPropagation(); handleMessagePointerDown(e, msg.id); }}
+                                        onPointerDown={(e) => { e.stopPropagation(); rowEvents.handleMessagePointerDown(e, msg.id); }}
                                         onPointerUp={(e) => {
                                             const wasLongPress = longPressTriggeredRef.current;
-                                            handleMessagePointerUp(e);
+                                            rowEvents.handleMessagePointerUp(e);
                                             if (blacklistEvent && !wasLongPress) {
                                                 setExpandedBlacklistEventIds(prev => {
                                                     const next = new Set(prev);
@@ -6424,16 +6510,16 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                                 });
                                             }
                                         }}
-                                        onPointerCancel={handleMessagePointerCancel}
-                                        onPointerLeave={handleMessagePointerCancel}
+                                        onPointerCancel={rowEvents.handleMessagePointerCancel}
+                                        onPointerLeave={rowEvents.handleMessagePointerCancel}
                                         onPointerMove={(e) => {
                                             if (startPosRef.current) {
                                                 const dx = Math.abs(e.clientX - startPosRef.current.x);
                                                 const dy = Math.abs(e.clientY - startPosRef.current.y);
-                                                if (dx > 10 || dy > 10) handleMessagePointerCancel();
+                                                if (dx > 10 || dy > 10) rowEvents.handleMessagePointerCancel();
                                             }
                                         }}
-                                        onContextMenu={(e) => { e.preventDefault(); openMessageContextMenu(msg.id, { x: e.clientX, y: e.clientY }); }}
+                                        onContextMenu={(e) => { e.preventDefault(); rowEvents.openMessageContextMenu(msg.id, { x: e.clientX, y: e.clientY }); }}
                                         className={isCompactSystemInstruction
                                             ? "chat-sys-msg break-all max-w-[90%] relative cursor-pointer"
                                             : isSystemInstruction
@@ -6453,8 +6539,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                         ) : msg.mediaType === "memory_write_request" ? (
                                             <MemoryWriteRequestCard
                                                 msg={msg}
-                                                onApprove={handleApproveMemoryWrite}
-                                                onIgnore={handleIgnoreMemoryWrite}
+                                                onApprove={rowEvents.handleApproveMemoryWrite}
+                                                onIgnore={rowEvents.handleIgnoreMemoryWrite}
                                             />
                                         ) : blacklistEvent ? (
                                             <div className="chat-blacklist-event-content">
@@ -6489,18 +6575,18 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                     </div>
                                 ) : msg.isRetracted ? (
                                     <div
-                                        onPointerDown={(e) => { e.stopPropagation(); handleMessagePointerDown(e, msg.id); }}
-                                        onPointerUp={(e) => handleMessagePointerUp(e)}
-                                        onPointerCancel={handleMessagePointerCancel}
-                                        onPointerLeave={handleMessagePointerCancel}
+                                        onPointerDown={(e) => { e.stopPropagation(); rowEvents.handleMessagePointerDown(e, msg.id); }}
+                                        onPointerUp={(e) => rowEvents.handleMessagePointerUp(e)}
+                                        onPointerCancel={rowEvents.handleMessagePointerCancel}
+                                        onPointerLeave={rowEvents.handleMessagePointerCancel}
                                         onPointerMove={(e) => {
                                             if (startPosRef.current) {
                                                 const dx = Math.abs(e.clientX - startPosRef.current.x);
                                                 const dy = Math.abs(e.clientY - startPosRef.current.y);
-                                                if (dx > 10 || dy > 10) handleMessagePointerCancel();
+                                                if (dx > 10 || dy > 10) rowEvents.handleMessagePointerCancel();
                                             }
                                         }}
-                                        onContextMenu={(e) => { e.preventDefault(); openMessageContextMenu(msg.id, { x: e.clientX, y: e.clientY }); }}
+                                        onContextMenu={(e) => { e.preventDefault(); rowEvents.openMessageContextMenu(msg.id, { x: e.clientX, y: e.clientY }); }}
                                         className="chat-sys-msg mx-auto relative cursor-pointer"
                                         {...(activeMessageId === msg.id ? { "data-active": "" } : {})}
                                     >
@@ -6513,18 +6599,18 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                             isSilentThought ? (
                                                 /* Silent + inner monologue: no avatar, just heart */
                                                 <div
-                                                    onPointerDown={(e) => { e.stopPropagation(); handleMessagePointerDown(e, msg.id); }}
-                                                    onPointerUp={(e) => handleMessagePointerUp(e)}
-                                                    onPointerCancel={handleMessagePointerCancel}
-                                                    onPointerLeave={handleMessagePointerCancel}
+                                                    onPointerDown={(e) => { e.stopPropagation(); rowEvents.handleMessagePointerDown(e, msg.id); }}
+                                                    onPointerUp={(e) => rowEvents.handleMessagePointerUp(e)}
+                                                    onPointerCancel={rowEvents.handleMessagePointerCancel}
+                                                    onPointerLeave={rowEvents.handleMessagePointerCancel}
                                                     onPointerMove={(e) => {
                                                         if (startPosRef.current) {
                                                             const dx = Math.abs(e.clientX - startPosRef.current.x);
                                                             const dy = Math.abs(e.clientY - startPosRef.current.y);
-                                                            if (dx > 10 || dy > 10) handleMessagePointerCancel();
+                                                            if (dx > 10 || dy > 10) rowEvents.handleMessagePointerCancel();
                                                         }
                                                     }}
-                                                    onContextMenu={(e) => { e.preventDefault(); openMessageContextMenu(msg.id, { x: e.clientX, y: e.clientY }); }}
+                                                    onContextMenu={(e) => { e.preventDefault(); rowEvents.openMessageContextMenu(msg.id, { x: e.clientX, y: e.clientY }); }}
                                                     onClick={(e) => {
                                                         if (activeMessageId === msg.id) return;
                                                         e.stopPropagation();
@@ -6550,7 +6636,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                                         const targetChar = session.isGroup && msg.senderCharacterId
                                                             ? groupCharMap.get(msg.senderCharacterId) || character
                                                             : character;
-                                                        if (targetChar) sendRichMessage("poke", { pokeTarget: targetChar.name });
+                                                        if (targetChar) rowEvents.sendRichMessage("poke", { pokeTarget: targetChar.name });
                                                     }} className="w-[40px] h-[40px] rounded-[20px] bg-[var(--c-input)] overflow-hidden cursor-pointer">
                                                         {senderChar?.avatar ? (
                                                             <img src={senderChar.avatar} className="w-full h-full object-cover" alt="" />
@@ -6573,18 +6659,18 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                             )}
                                             <div
                                             {...(editingMessageId !== msg.id ? {
-                                                onPointerDown: (e: React.PointerEvent) => { e.stopPropagation(); handleMessagePointerDown(e, msg.id); },
-                                                onPointerUp: (e: React.PointerEvent) => handleMessagePointerUp(e),
-                                                onPointerCancel: handleMessagePointerCancel,
-                                                onPointerLeave: handleMessagePointerCancel,
+                                                onPointerDown: (e: React.PointerEvent) => { e.stopPropagation(); rowEvents.handleMessagePointerDown(e, msg.id); },
+                                                onPointerUp: (e: React.PointerEvent) => rowEvents.handleMessagePointerUp(e),
+                                                onPointerCancel: rowEvents.handleMessagePointerCancel,
+                                                onPointerLeave: rowEvents.handleMessagePointerCancel,
                                                 onPointerMove: (e: React.PointerEvent) => {
                                                     if (startPosRef.current) {
                                                         const dx = Math.abs(e.clientX - startPosRef.current.x);
                                                         const dy = Math.abs(e.clientY - startPosRef.current.y);
-                                                        if (dx > 10 || dy > 10) handleMessagePointerCancel();
+                                                        if (dx > 10 || dy > 10) rowEvents.handleMessagePointerCancel();
                                                     }
                                                 },
-                                                onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); openMessageContextMenu(msg.id, { x: e.clientX, y: e.clientY }); },
+                                                onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); rowEvents.openMessageContextMenu(msg.id, { x: e.clientX, y: e.clientY }); },
                                             } : {})}
                                             className={`chat-bubble-role-${msg.role} ${isMediaBubble ? "chat-bubble-media" : ""} ${isStandaloneHtmlPreview ? "chat-bubble-html-preview" : ""} ${renderMsg.mediaType === "music_share" ? "chat-bubble-music-share" : ""} ${renderMsg.mediaType === "gift" || renderMsg.mediaType === "image" || isStandaloneHtmlPreview ? "rounded-none" : "rounded-md"} break-words relative cursor-pointer select-none`}
                                             style={isStandaloneHtmlPreview ? STANDALONE_CARD_BUBBLE_STYLE : undefined}
@@ -6722,6 +6808,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                 </div>
                             )}
                         </div>
+                        )} />
                     );
                 })}
                 {/* 流式生成預覽：生成中即時顯示原文增量，結束後由正式訊息替換 */}
