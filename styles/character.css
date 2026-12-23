@@ -1588,3 +1588,7 @@
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
+
+/* 底部 IMPORT／CREATE 膠囊：外觀不變，點按範圍往上下擴到 44px */
+.wt-bottom-pill-btn { position: relative; }
+.wt-bottom-pill-btn::after { content: ""; position: absolute; inset: -3px 0; }

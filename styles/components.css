@@ -6983,3 +6983,8 @@
   border-radius: 14px;
   background: color-mix(in srgb, var(--c-icon-active) 10%, var(--c-panel));
 }
+
+/* 小圖示按鈕通用：外觀不變，透明外框把點按範圍擴到至少 44px（34px 鈕擴 5px，24px 鈕用 tap-44-lg 擴 10px） */
+.tap-44:not(.absolute):not(.fixed) { position: relative; }
+.tap-44::after { content: ""; position: absolute; inset: -5px; }
+.tap-44-lg::after { inset: -10px; }
