@@ -186,6 +186,7 @@ export function PhoneCalendarApp({
     else kvRemove("calendar-custom-css");
     setAppliedCalendarCss(trimmed);
     window.dispatchEvent(new CustomEvent("calendar-css-updated", { detail: trimmed }));
+    onNotice?.(trimmed ? "已套用自訂 CSS" : "已清除自訂 CSS");
   };
   // 小卷等外部來源即時更新日曆自定義 CSS
   useEffect(() => {
@@ -543,6 +544,8 @@ export function PhoneCalendarApp({
           type="button"
           className="calendar-owner-chip"
           data-active={owner.key === selectedKey ? "true" : undefined}
+          aria-label={owner.name}
+          aria-pressed={owner.key === selectedKey}
           onClick={() => {
             setFabMenuOpen(false);
             setSelectedKey(owner.key);
@@ -910,7 +913,7 @@ export function PhoneCalendarApp({
                   </div>
                 </div>
               ) : (
-                <div className="calendar-menstrual-empty">還沒有完成的經期記錄。先在日程頁點“經期來了”，結束時再點“經期走了”。</div>
+                <div className="calendar-menstrual-empty">還沒有完成的經期記錄。先在日程頁點「經期來了」，結束時再點「經期走了」。</div>
               )}
             </div>
           </div>
