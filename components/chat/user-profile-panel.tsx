@@ -287,7 +287,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                     right: 0;
                     height: 300px;
                     pointer-events: none;
-                    background: linear-gradient(135deg, color-mix(in srgb, #246bfd 12%, transparent) 0%, color-mix(in srgb, var(--c-success) 8%, transparent) 100%);
+                    background: linear-gradient(135deg, color-mix(in srgb, var(--c-icon-active, #246bfd) 12%, transparent) 0%, color-mix(in srgb, var(--c-success) 8%, transparent) 100%);
                     mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
                     -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
                     z-index: 0;

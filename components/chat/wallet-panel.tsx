@@ -327,7 +327,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
           border-radius: 999px;
           background: rgba(255,255,255,0.72);
           border: 1px solid rgba(255,255,255,0.82);
-          color: #246bfd;
+          color: var(--c-icon-active);
           display: inline-flex;
           align-items: center;
           gap: 5px;

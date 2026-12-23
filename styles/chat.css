@@ -200,6 +200,16 @@
   transition: all 0.2s ease;
   white-space: nowrap;
 }
+/* 膠囊外觀不變，按的範圍擴到 44px 高（上下各補 6px，左右補到一半間距） */
+.chat-list-tab {
+  position: relative;
+}
+.chat-list-tab::after {
+  content: "";
+  position: absolute;
+  inset: -6px -5px;
+}
+
 .chat-list-tab.active {
   background: var(--c-icon-active, #246bfd);
   color: #fff;
@@ -238,7 +248,7 @@
   right: 0px;
   width: 8px;
   height: 8px;
-  background: #2dd36f;
+  background: var(--c-success);
   border: 1px solid var(--c-page-body-bg);
   border-radius: 50%;
   z-index: 1;

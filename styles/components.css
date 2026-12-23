@@ -5552,8 +5552,19 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 18px 8px;
   padding: 0 6px;
+}
+
+/* 名字膠囊外觀不變，按的範圍擴到 44px 高 */
+.mem-picker-chips .ui-chip {
+  position: relative;
+}
+
+.mem-picker-chips .ui-chip::after {
+  content: "";
+  position: absolute;
+  inset: -9px -4px;
 }
 
 .mem-picker-action {
