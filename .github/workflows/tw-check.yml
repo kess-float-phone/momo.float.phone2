@@ -1,0 +1,27 @@
+name: 簡體用字檢查
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check-tw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      # 掃描器用到 typescript 與 opencc-js，照 lockfile 安裝；不跑安裝腳本
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # 介面出現新的簡體字就失敗；刻意保留的寫在 scripts/qa/simplified-allowlist.json
+      - run: npm run check:tw
