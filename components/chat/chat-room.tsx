@@ -14,6 +14,7 @@ import { MemoryUsageSheet } from "@/components/memory/memory-usage-sheet";
 import { sameRowDeps } from "@/lib/chat-row-deps";
 import { isRepeatedInnerThought } from "@/lib/chat-alive";
 import { dropCrossWorldMoneyParts } from "@/lib/real-world/money";
+import { requestAutoScheduleSoon } from "@/lib/auto-schedule";
 import { MessageBubble, MediaDetailModal, prewarmStickerCache, BilingualTextBlock, isStandaloneHtmlPreviewContent, normalizeTextBubbleContent } from "./message-bubble";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
 import { currencyIconFontRatio, resolveSessionCurrency } from "@/lib/currency";
@@ -3111,6 +3112,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         } & GenerationRunGuard,
     ): Promise<{ hasVisible: boolean; stateValues: StateValue[]; triggerCall?: "voice" | "video"; hasDecline?: boolean }> => {
         throwIfGenerationStopped(options);
+        // 聊過就排日程：新匯入的角色第一次聊天後幾秒內排上當週（今天排過的會略過）
+        if (!session.isGroup) requestAutoScheduleSoon();
         const responseBatchId = options?.responseBatchId || createResponseBatchId();
         const rawResponseText = options?.rawResponseText ?? aiResponseText;
         const previousState = session.isGroup

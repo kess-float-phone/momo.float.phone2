@@ -321,18 +321,25 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
         .wallet-card-stack .cp-premium-bank-card.is-active {
           opacity: 1;
         }
+        /* 餘額卡固定是淺色底：字跟卡片同色（繼承），深色模式也看得清楚；點按範圍外擴到 44px */
         .wallet-balance-action {
+          position: relative;
           min-height: 34px;
           padding: 0 12px;
           border-radius: 999px;
           background: rgba(255,255,255,0.72);
-          border: 1px solid rgba(255,255,255,0.82);
-          color: var(--c-icon-active);
+          border: 1px solid rgba(23,32,51,0.12);
+          color: inherit !important;
           display: inline-flex;
           align-items: center;
           gap: 5px;
           font-size: calc(12px*var(--app-text-scale,1));
           font-weight: 700;
+        }
+        .wallet-balance-action::after {
+          content: "";
+          position: absolute;
+          inset: -5px -2px;
         }
         .wallet-bank-action {
           min-height: 42px;
