@@ -243,7 +243,7 @@ export function extractFinishReason(data: Record<string, unknown>): string | und
         ?? undefined;
 }
 
-function isTruncationFinishReason(reason?: string): boolean {
+export function isTruncationFinishReason(reason?: string): boolean {
     if (!reason) return false;
     const normalized = String(reason).trim().toLowerCase();
     return normalized === "length"
@@ -252,7 +252,7 @@ function isTruncationFinishReason(reason?: string): boolean {
         || normalized === "max_completion_tokens";
 }
 
-function isSafetyFinishReason(reason?: string): boolean {
+export function isSafetyFinishReason(reason?: string): boolean {
     if (!reason) return false;
     const normalized = String(reason).trim().toLowerCase();
     return normalized.includes("content_filter")
