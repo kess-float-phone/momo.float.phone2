@@ -919,7 +919,13 @@ function clampVisionImagePromptLimit(value) {
 
 export function buildRuntimePromptMessages(runtime, cloudHistory, pendingMessages, imageAttachments = new Map(), nowMs = Date.now()) {
   const messages = buildRuntimePromptMessagesWithoutNow(runtime, cloudHistory, pendingMessages, imageAttachments);
-  return applyNowSlots(runtime, messages, cloudHistory, pendingMessages, nowMs);
+  // 此刻段只是加分：解碼出任何錯都退回沒有此刻的版本，不讓微信回覆失敗
+  try {
+    return applyNowSlots(runtime, messages, cloudHistory, pendingMessages, nowMs);
+  } catch (error) {
+    console.warn("[weixin] now slots skipped:", error?.message || error);
+    return messages;
+  }
 }
 
 /** 微信上回覆前一則訊息隔不到這麼久，算「正聊著」（此刻不寫隔了多久、不帶上一輪的內心） */
