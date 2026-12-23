@@ -906,3 +906,11 @@ Amber：「做到跟糯米一樣」。照糯米記憶宮殿的做法重寫成 Fl
 - 只換仍是出廠原文的線下格式；改過的不動（`lib/chat-offline-bridge.ts`）。
 - 劇情 App：文風方案多「小說・內心」「小說・動作」兩個，舊使用者的方案倉庫補一次、不改目前啟用的文風與字數設定（`lib/story-storage.ts`）。漫卷（VN）是逐幀格式，沒套。
 - 實測：線下模式點「內心」切成「動作」，送一句動作，看正文是否只寫外在、不寫他心想；群聊線下同樣；劇情 App 設定的文風清單有兩個新方案。
+
+## 繁體全掃與守門（evan/tw-sweep，尚未開 PR）
+
+- 掃描器 `scripts/qa/simplified-scan.cjs`：TypeScript 解析字串、模板字串、JSX 文字（不看註解），OpenCC cn→tw 判定、cn→twp 加用詞修正給建議；同一字面值或上下 3 行已有繁體寫法、或正則已有繁體分支的算簡繁並列。允許清單 `scripts/qa/simplified-allowlist.json` 每條寫原因。`npm run check:tw`；`tests/memory/tw-guard.test.ts` 跟 test:memory 一起跑，也擋 OpenCC 誤譯詞（引數、許可權、繫結、全域性、賬號、例項…）。
+- 改掉的簡體：桌面圖示預設名（\u 跳脫）、個人雲函式與微信助手的錯誤／通知／提示詞（解析器本來就兩種都認）、推播預設標題、登入攔截錯誤、內建遊戲原始 HTML、範例 App「聯機廣場」、小工具星期「週」、`<html lang="zh-TW">`。
+- 個人雲函式要使用者重新部署才會換成繁體訊息；內建預設副本（`BUILTIN_PRESET_VERSION`）沒升版，舊使用者的內建預設不會自動換掉誤譯詞。
+- 查手機（別的代理負責）沒動：`lib/checkphone-engine.ts` 讀 `fields["賬號"]`，所以 `lib/builtin-preset.ts` 的 `[賬號]` 輸出格式先保留。
+- 實測：`npm run check:tw` 應為 0 命中；桌面長按看「桌面圖示」說明、小工具顯示「週三」。
