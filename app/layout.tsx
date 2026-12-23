@@ -14,9 +14,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // Fix D（deploy #30）：拿掉 maximum-scale=1／user-scalable=no——
-  // iOS 會在輸入框聚焦時自動放大（字體 <16px 時），鎖縮放會讓版面
-  // 錯位；改由 .chat-input-textarea 固定 16px 防止聚焦放大。
+  // 任何輸入框聚焦都不放大：iOS 在字體 <16px 的輸入框聚焦時會自動放大整頁，
+  // 放大後 visualViewport 位移不復原就卡住（2026-12 實機：innerWidth 326、
+  // offsetTop 152）。maximum-scale=1 只關掉這個自動放大，iOS 仍可雙指縮放；
+  // 不加 user-scalable=no。iframe 裡的外掛與匯入 App 也聽這一份。
+  // viewport-fit 的執行期切換（lib/ios-status-bar-edge.ts）只換 viewport-fit 那一段，不會把這項拿掉。
+  // tests/memory/no-input-zoom.test.ts 守著。
+  maximumScale: 1,
   // interactiveWidget: "resizes-content" 保留：模式 A 依賴 layout viewport
   // 隨鍵盤縮小；不支援的瀏覽器會忽略這項，模式 B 的 probe 是備案。
   interactiveWidget: "resizes-content",
