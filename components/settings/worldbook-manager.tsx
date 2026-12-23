@@ -34,6 +34,15 @@ import {
     type WorldBookGroup,
 } from "@/lib/worldbook-groups";
 import { toSillyTavernWorldBook } from "@/lib/sillytavern-worldbook";
+import { WorldBookDocxPreview } from "./worldbook-docx-preview";
+import {
+    DOCX_MIME,
+    draftsToWorldBookEntries,
+    isDocxFile,
+    isLegacyDocFile,
+    parseDocxWorldBook,
+    type DocxWorldBookDraft,
+} from "@/lib/worldbook-docx";
 
 /** 開關：外框至少 44px 好點，裡面沿用全站的 ui-toggle 外觀。 */
 function HitToggle({ checked, onChange, label }: { checked: boolean; onChange: (next: boolean) => void; label: string }) {
@@ -75,6 +84,8 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const importingRef = useRef(false);
+    // Word 世界書：解析完排隊，一份一份給她預覽、確認後才存
+    const [docxQueue, setDocxQueue] = useState<{ fileName: string; draft: DocxWorldBookDraft }[]>([]);
     const batchUi = useBatchImportUi("世界書");
 
     const { setSubpageTitle, setOverrideBack, setSubpageRightAction } = useContext(SettingsContext);
@@ -378,9 +389,28 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
     // 批次匯入：逐檔處理、檔間讓出主執行緒；全部處理完只寫入一次。
     // 同名只問一次（可勾選「套用到全部」）。覆蓋保留原本的 id，角色綁定不會斷。
     const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files ?? []);
+        const picked = Array.from(e.target.files ?? []);
         if (fileInputRef.current) fileInputRef.current.value = "";
-        if (files.length === 0 || importingRef.current) return;
+        if (picked.length === 0 || importingRef.current) return;
+        const docxFiles = picked.filter(isDocxFile);
+        const legacyDoc = picked.filter(f => !isDocxFile(f) && isLegacyDocFile(f));
+        const files = picked.filter(f => !isDocxFile(f) && !isLegacyDocFile(f));
+        if (docxFiles.length > 0 || legacyDoc.length > 0) {
+            const parsed: { fileName: string; draft: DocxWorldBookDraft }[] = [];
+            const failed: string[] = legacyDoc.map(f => `${f.name}：舊版 .doc 讀不了，請在 Word 或 WPS 另存成 .docx`);
+            for (const f of docxFiles) {
+                try {
+                    const draft = await parseDocxWorldBook(await f.arrayBuffer(), f.name);
+                    if (draft.entries.length === 0) failed.push(`${f.name}：檔案裡沒有讀到文字`);
+                    else parsed.push({ fileName: f.name, draft });
+                } catch {
+                    failed.push(`${f.name}：無法讀取，檔案可能損壞或不是 Word 檔`);
+                }
+            }
+            if (parsed.length > 0) setDocxQueue(q => [...q, ...parsed]);
+            if (failed.length > 0) setImportError(failed.join("；"));
+            if (files.length === 0) return;
+        }
         importingRef.current = true;
         batchUi.begin();
         const resolveConflict = createConflictResolver(batchUi.askConflict);
@@ -445,6 +475,16 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             importingRef.current = false;
             batchUi.setResults(rows);
         }
+    };
+
+    const confirmDocxImport = (draft: DocxWorldBookDraft) => {
+        const name = books.some(b => normalizeImportName(b.name) === normalizeImportName(draft.name))
+            ? uniqueCopyName(draft.name, books.map(b => b.name))
+            : draft.name;
+        const book = { ...createWorldBook(name), entries: draftsToWorldBookEntries(draft.entries) };
+        persist([book, ...books]);
+        setActiveBookId(book.id);
+        setDocxQueue(q => q.slice(1));
     };
 
     const handleExport = async (book: WorldBookConfig) => {
@@ -667,7 +707,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
 
     return (
         <div ref={wbContainerRef} className="flex flex-col gap-5 h-full">
-            <input type="file" accept=".json" multiple className="hidden" ref={fileInputRef} onChange={handleImport} />
+            <input type="file" accept={`.json,application/json,.docx,${DOCX_MIME},.doc`} multiple className="hidden" ref={fileInputRef} onChange={handleImport} />
             {batchUi.dialogs}
             <input type="file" accept=".json" className="hidden" ref={entryFileInputRef} onChange={handleEntryImportFile} />
             {viewMode === "list" ? (
@@ -1264,6 +1304,16 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                         setConfirmDeleteGroup(null);
                     }}
                     onCancel={() => setConfirmDeleteGroup(null)}
+                />
+            )}
+
+            {docxQueue.length > 0 && (
+                <WorldBookDocxPreview
+                    key={docxQueue[0].fileName + docxQueue.length}
+                    fileName={docxQueue[0].fileName}
+                    initial={docxQueue[0].draft}
+                    onCancel={() => setDocxQueue(q => q.slice(1))}
+                    onConfirm={confirmDocxImport}
                 />
             )}
 
