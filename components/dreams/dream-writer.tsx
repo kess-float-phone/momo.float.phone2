@@ -27,6 +27,8 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
     const [story, setStory] = useState<DreamStory | null>(initial);
     const [seed, setSeed] = useState("");
     const [style, setStyle] = useState<OfflineStyle>(initial?.style ?? "inner");
+    // 他知不知道這是夢：開場選，開始後固定
+    const [aware, setAware] = useState<boolean>(initial?.aware === true);
     const [input, setInput] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
 
     async function run(action: DreamStoryAction) {
         if (busy) return;
-        const base = story && story.turns.length > 0 ? { ...story, style } : newDreamStory(characterId, seed, style);
+        const base = story && story.turns.length > 0 ? { ...story, style } : newDreamStory(characterId, seed, style, aware);
         setBusy(true);
         setError(null);
         try {
@@ -85,6 +87,14 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
                         <p className="dream-intro">和{characterName}一起做一場夢。夢裡什麼都可能發生，醒來後只留在夢境劇場。</p>
                         <textarea className="dream-input dream-seed-input" value={seed} onChange={e => setSeed(e.target.value)}
                             placeholder="主題或第一句（留空就讓他自己夢）" maxLength={300} rows={3} disabled={busy} />
+                        <div className="dream-seg dream-aware-seg" role="radiogroup" aria-label={`${characterName}知不知道這是夢`}>
+                            {([false, true] as const).map(v => (
+                                <button key={String(v)} role="radio" aria-checked={aware === v} className="dream-seg-btn" data-active={aware === v}
+                                    onClick={() => setAware(v)} disabled={busy}>
+                                    {v ? "他知道這是夢" : "他以為是真的"}
+                                </button>
+                            ))}
+                        </div>
                         <button className="dream-btn dream-btn-primary dream-generate-btn" onClick={() => run({ kind: "start" })} disabled={busy}>
                             <Sparkles size={16} />{busy ? "正在入夢…" : "開始做夢"}
                         </button>

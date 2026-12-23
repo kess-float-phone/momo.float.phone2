@@ -68,6 +68,9 @@ export const GROUP_OFFLINE_PERSON_RULES = [
   "- **人稱**：整段用第三人稱敘事，每個角色用名字或他／她，不寫成「我」；角色卡或世界書寫成第一人稱的，只當說話口吻參考。",
   OFFLINE_PERSON_RULES[1],
 ];
+/** {{user}}寫的內容：引號內才是說出口的話，引號外是她寫的動作、神情、場景（線下、群聊線下、劇情、寫一場夢共用） */
+export const USER_SPEECH_RULE = "- **分清{{user}}說的和寫的**：{{user}}寫的內容裡，「」或引號內的才是{{user}}說出口的話；引號外是{{user}}寫的劇情，可能是動作、神情或場景描寫，整段沒有引號就全當描寫。角色只回應說出口的話；對動作和場景可以用看到、聽到、感覺到的自然反應，但不當成{{user}}說過的話來引用或回答，也不知道{{user}}沒說出口的心裡想法。{{user}}寫的動作照原樣，不改寫、不替{{user}}補台詞。";
+
 /** 分段、對白、配角、換詞、只寫發生過的；配角的心思「內心」寫法多寫、「動作」寫法點到為止 */
 export function offlineProseRules(style: OfflineStyle = DEFAULT_OFFLINE_STYLE): string[] {
   const inner = normalizeOfflineStyle(style) === "inner";
@@ -76,6 +79,7 @@ export function offlineProseRules(style: OfflineStyle = DEFAULT_OFFLINE_STYLE): 
     `- **配角**：場上{{user}}以外的配角可以說話、行動${inner ? "，也可以寫出他們的心思" : "，心思點到為止"}。`,
     "- **換著寫**：輕輕、微微、故意這類形容詞一輪最多用一次，句型和前幾輪錯開，多寫這個場景才有的細節。",
     "- **只寫發生過的**：{{user}}的言行只照{{user}}實際寫的，不替{{user}}編台詞、動作、處境或沒發生過的事。",
+    USER_SPEECH_RULE,
   ];
 }
 /** 「內心／動作」那一行連同共同寫法（不含人稱）：出廠格式用，人稱另由出廠那一行換 */
@@ -332,6 +336,7 @@ export function buildStoryTurnReminder(input: StoryTurnReminderInput): string {
     `- 場上${userName}以外的配角可以說話、行動${allowInner ? "，也可以寫出他們的心思" : "，同樣只寫看得見的"}。`,
     "- 輕輕、微微、故意這類詞一輪最多一次，句型和前幾輪錯開，多寫此刻場景裡的細節。",
     `- ${userName}的言行只照${userName}實際寫的，不編${userName}沒說、沒做、沒遇到的事。`,
+    USER_SPEECH_RULE.split("{{user}}").join(userName),
   ].join("\n");
 }
 

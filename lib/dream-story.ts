@@ -33,6 +33,8 @@ export type DreamStory = {
   /** 她給的主題或開頭；空字串表示讓角色自己做夢 */
   seed: string;
   style: OfflineStyle;
+  /** 他知不知道這是夢（開場選，這場夢內固定）；沒有＝以為是真的 */
+  aware?: boolean;
   turns: DreamStoryTurn[];
 };
 
@@ -64,7 +66,7 @@ export function deleteDreamStory(id: string): void {
   writeDreamStories(loadDreamStories().filter(s => s.id !== id));
 }
 
-export function newDreamStory(characterId: string, seed: string, style: OfflineStyle = DEFAULT_OFFLINE_STYLE): DreamStory {
+export function newDreamStory(characterId: string, seed: string, style: OfflineStyle = DEFAULT_OFFLINE_STYLE, aware = false): DreamStory {
   const now = Date.now();
   return {
     id: `dreamstory_${now}_${Math.random().toString(36).slice(2, 8)}`,
@@ -73,6 +75,7 @@ export function newDreamStory(characterId: string, seed: string, style: OfflineS
     updatedAt: now,
     seed: seed.trim().slice(0, SEED_MAX),
     style: normalizeOfflineStyle(style),
+    aware,
     turns: [],
   };
 }
@@ -89,6 +92,13 @@ const fill = (s: string, char: string, user: string) => s.replace(/\{\{char\}\}/
 const cap = (s: string) => (s.length > TURN_CHAR_CAP ? `${s.slice(0, TURN_CHAR_CAP)}…` : s);
 
 /** 寫夢的寫法：線下小說筆法的篇幅、筆法、內心／動作、人稱、分段，以及不代寫、少套話、口吻 */
+/** 他知不知道這是夢：開場選的，這場夢內固定 */
+export function dreamAwarenessLine(aware: boolean, name: string): string {
+  return aware
+    ? `${name}知道這是夢（清醒夢）：他可以意識到自己在夢裡，偶爾說「反正是夢」這類話，也可以因此大膽一點；但旁白不跳出來解說。`
+    : `對${name}來說這一切就是真的：他不知道自己在做夢，完全當成真實發生的事來反應，不提夢、不覺得哪裡荒謬。`;
+}
+
 /** 夢就是夢：不提聊天、不引用原句、不跳出來解說荒謬。 */
 export const DREAM_STORY_DREAMLIKE_RULES: readonly string[] = [
   "- 夢裡不提「聊天紀錄」「訊息」「前幾天的對話」，也不用『』或引號引用聊天裡說過的原句；素材只能化成夢裡的畫面、物件和新的對白。",
@@ -114,6 +124,7 @@ export function buildDreamStoryMessages(
   const material = ctx.character ? dreamMaterialLines(ctx as DreamContext) : [];
   const system = [
     `你是「${name}」。你正在做一場夢，夢裡有${userName}。這只是一場夢：夢裡你們可以見面，可以做現實中做不到、不可能的事；醒來後現實什麼都不會改變，也不必解釋夢的邏輯。`,
+    dreamAwarenessLine(story.aware === true, name),
     `請以「${name}」的內心與你們的關係，用小說的筆法把這場夢一段一段寫下去。`,
     ...(realWorld ? ["", realWorld] : []),
     ...(material.length ? ["", ...material] : []),
