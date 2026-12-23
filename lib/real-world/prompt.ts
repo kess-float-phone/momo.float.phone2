@@ -8,7 +8,7 @@ import { getAiSelfModelState } from "./ai-self-model";
 import { AI_SELF_HANDOFF_LINE, buildAiSelfProfileLine } from "./self-profile";
 import { loadRealWorldSettings, WORLD_VIEWS, type RealWorldSettings, type WorldView } from "./types";
 import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./relationship";
-import { readWeatherCache, type WeatherEntry } from "./weather";
+import { rainChanceAhead, readWeatherCache, type WeatherEntry } from "./weather";
 import { awayFromHome, buildUserLocationLine, locatedWeatherCity, locationVisibleTo } from "./location";
 import { isFuturePromptNow, resolvePromptNow } from "@/lib/prompt-now";
 
@@ -57,7 +57,7 @@ function localTime(timeZone: string, now: Date): string {
 
 /** 依數字預先算好的一句白話提示（簡單門檻），沒有特別狀況就回空。 */
 function weatherTip(w: WeatherEntry): string {
-  if (w.rainChance >= 50 || /雨/.test(w.text)) return "可能下雨，出門記得帶傘";
+  if (rainChanceAhead(w).pct >= 50 || /雨/.test(w.text)) return "可能下雨，出門記得帶傘";
   if (w.feelsC <= 10 || (w.maxC - w.minC >= 12 && w.feelsC <= 14)) return "偏冷，多穿一點";
   if (w.feelsC >= 33 || w.maxC >= 35) return "很熱，多喝水、注意防曬";
   return "";
@@ -66,7 +66,8 @@ function weatherTip(w: WeatherEntry): string {
 function weatherText(label: string, who: string, w: WeatherEntry | null): string {
   if (!w || Date.now() - w.fetchedAt > STALE_MS) return "";
   const tip = weatherTip(w);
-  return `${who}（${label}）：${w.text} ${w.tempC}°C，體感 ${w.feelsC}°C，今天 ${w.minC}–${w.maxC}°C，降雨機率 ${w.rainChance}%${tip ? `。提示：${tip}` : ""}`;
+  const rain = rainChanceAhead(w);
+  return `${who}（${label}）：${w.text} ${w.tempC}°C，體感 ${w.feelsC}°C，今天 ${w.minC}–${w.maxC}°C，${rain.label}降雨機率 ${rain.pct}%${tip ? `。提示：${tip}` : ""}`;
 }
 
 const WEATHER_MENTION_GUIDE = "天氣怎麼提：只在對方要出門、話題聊到天氣，或天氣明顯特別（下雨、驟冷、酷熱）時才自然帶一句；其他時候不要主動提天氣。";
