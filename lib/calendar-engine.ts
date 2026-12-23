@@ -29,6 +29,7 @@ import { getCustomStickerExample, getCustomStickerNames } from "./custom-sticker
 import { previewMessagesForApi, sendLLMRequest, type ChatEngineError } from "./chat-engine";
 import { buildCalendarScheduleMarker, clearGeneratedWeekItems, formatCalendarScheduleItemForPrompt, loadCalendarWeekPlan, cloneWeekPlanWithManualEdits, normalizeGeneratedScheduleItems, restoreCalendarWeekItems } from "./calendar-storage";
 import { kvGet, kvSet } from "./kv-db";
+import { getTaiwanHoliday } from "./taiwan-holidays";
 import {
   formatIsoDate,
   getWeekDates,
@@ -36,6 +37,7 @@ import {
   getWeekdayLabel,
   isCalendarTimeRangeAllowed,
   normalizeTime,
+  parseIsoDate,
   sanitizeScheduleEmoji,
   CALENDAR_MEETUP_LABEL,
 } from "./calendar-utils";
@@ -89,6 +91,36 @@ export function isScheduleDayRefined(characterId: string, date: string): boolean
   return readRefinedMap()[characterId] === date;
 }
 
+/** 讓日程像真人過的一天：具體、有細節、有前因後果。週大綱與每日細化共用。 */
+export const CALENDAR_ALIVE_RULES: readonly string[] = [
+  "事項要寫具體的事，不要寫職稱或分類：不寫「例行工作」「處理公務」「突發狀況處理」「訓練」，要寫發生了什麼、跟誰（例如「跟副手對下週的補給清單」「被叫去收拾新人弄壞的設備」）。人物照角色設定、世界書和記憶裡出現過的人，沒有就用合理的同事、朋友、店員。",
+  "一段工作最多 2～3 小時，長的就拆開；中間會有被打斷、喝咖啡、走去別處、等人這類空檔。每段長短不一，不要每天都是一整塊。",
+  "穿插真實生活的細節：三餐吃什麼、在哪吃、跟誰（不要每天一樣）；通勤時在想什麼；午休、發呆、滑手機；跑腿買東西、遇到的小事；累了、煩了、心情好了也可以寫在細節裡。",
+  "偶爾（不是每條、也不是每天硬塞）有一兩件跟使用者有關的小事：路過想到對方、買了想給對方的東西、記下等等要跟對方說的事、空檔傳訊息。要符合你們目前的關係和最近聊天的內容。",
+  "事情要有因果和後續：前一天開始的事隔天要接上（修好了沒、談成了沒、還在煩），也可以打亂原本的計畫；同一件事的後續要寫出進展，不要只換個說法重排一次。",
+  "平日、週末、國定假日與節日要明顯不同：休假可以睡晚、出門、見朋友、宅在家、補眠、處理私事；他的工作若要輪班或值班，就寫清楚是值班以及為什麼。",
+  "每天的組成和寫法都要不同：同類的事換不同的具體內容和說法，不要重複前幾天的事項標題或句型。",
+];
+
+const FESTIVALS: Record<string, string> = {
+  "02-14": "情人節", "10-31": "萬聖節", "12-24": "平安夜", "12-25": "聖誕節", "12-31": "跨年夜",
+};
+
+/** 每個日期是平日、週末還是假日／節日（使用者所在地的日曆；角色的世界若有自己的假期，照他的世界）。 */
+export function buildDayTypeLine(dates: string[]): string {
+  const parts = dates.map(date => {
+    const tags: string[] = [];
+    const holiday = getTaiwanHoliday(date);
+    if (holiday) tags.push(holiday.name === "連假" ? `${holiday.periodName}連假` : holiday.name);
+    const festival = FESTIVALS[date.slice(5)];
+    if (festival && !tags.includes(festival)) tags.push(festival);
+    const dow = parseIsoDate(date).getDay();
+    if (tags.length === 0 || (holiday == null && (dow === 0 || dow === 6))) tags.unshift(dow === 0 || dow === 6 ? "週末" : "平日");
+    return `${date}（${getWeekdayLabel(date)}）${tags.join("、")}`;
+  });
+  return `日子的種類（使用者這邊的日曆；他的世界若有自己的假期或不放這個假，就照他的世界）：${parts.join("；")}。`;
+}
+
 function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[], onlyDate?: string, continuity?: CalendarContinuity): string {
   const scope = onlyDate
     ? [
@@ -103,9 +135,11 @@ function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[],
     ...scope,
     "每行一條，格式：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項|狀態|細節。emoji 段填一個最貼合該事項的表情符號。",
     "狀態只能填「空閒」「忙碌」「繁忙」其中之一：空閒＝隨時能回訊息；忙碌＝在做事但能抽空看手機（上班、上課、逛街）；繁忙＝完全沒辦法看手機（睡覺、開會、手術、騎車開車、考試、表演）。",
-    "細節填一句 30 字內的描述：在做什麼、跟誰、怎麼去。地點用他所在世界觀裡合理的具體地點名稱（不用真實門牌）。",
+    "細節填一句 40 字內的描述：在做什麼、跟誰、怎麼去，可以帶一點當下的心情或念頭。地點用他所在世界觀裡合理的具體地點名稱（不用真實門牌）。",
     "人不能瞬移：連續兩項地點不同時，中間要排一條移動（事項寫「搭捷運去公司」這類，地點寫「出發地→目的地」，細節寫交通方式和大約多久，emoji 用交通工具；開車騎車算繁忙，其他通常是空閒）。",
-    "作息時間不受限制（早起、夜跑、通宵都可以安排），但每一天最多 5 條日程（移動另計，最多再 3 條），寧缺毋濫。",
+    "作息時間不受限制（早起、夜跑、通宵都可以安排）。",
+    ...CALENDAR_ALIVE_RULES,
+    buildDayTypeLine(onlyDate ? [onlyDate] : weekDates),
     `若某條是你與使用者約好要見面的安排，請在事項開頭加上【${CALENDAR_MEETUP_LABEL}】；其他日程不要加。`,
     ...(continuity?.routine
       ? [
@@ -119,11 +153,12 @@ function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[],
       ? [
           ...(continuity && continuity.recentLines.length > 0 ? ["前幾天的日程（日期 時間 事項 地點）：", ...continuity.recentLines] : []),
           ...(continuity?.outline && continuity.outline.length > 0
-            ? ["本週大綱原本替這一天排了（時間 事項 地點 狀態）：", ...continuity.outline, "請以這份大綱為骨架細化成完整的一天：主要安排保留（時間可微調），補上移動、吃飯、作息與細節；只有前幾天的後續或臨時狀況真的需要時才改動，改了要合理。"]
+            ? ["本週大綱原本替這一天排了（時間 事項 地點 狀態）：", ...continuity.outline, "請以這份大綱為骨架細化成完整的一天：主要安排保留（時間可微調），把大段工作拆成具體的小段，補上三餐、移動、休息、瑣事與細節；只有前幾天的後續或臨時狀況真的需要時才改動，改了要合理。"]
             : []),
           ...(continuity && continuity.threads.length > 0
             ? [`還沒了結的事：${continuity.threads.join("；")}。請自然延續或收尾（幾天內解決），它可能影響今天和之後的安排。`]
             : []),
+          "這一天排 8～14 條（含吃飯與移動），要看得出他這個人怎麼過日子，不是一張工作表。",
           "每天的安排要有變化：不要重複前幾天吃過的東西或做過的同類活動；偶爾可以有一件小意外或臨時改變的安排，臨時狀況（東西壞了、生病、臨時加班）要有後續，不要當天就憑空消失。",
           "排完日程後，若有事件還沒了結（例如東西壞了還沒修好、事情還沒談完），另起一行寫「未完：簡短描述」，最多 3 行；沒有就不寫。",
           "若使用者最近在聊天裡提過計畫或建議，你可以採納一部分，但由你自己決定，也可以婉拒或改變安排。",
@@ -134,7 +169,7 @@ function buildCalendarTriggerInstruction(ownerName: string, weekDates: string[],
           ...(continuity && continuity.threads.length > 0
             ? [`還沒了結的事：${continuity.threads.join("；")}。請在這週前幾天自然延續或收尾。`]
             : []),
-          "這是一週的骨架：每天排 2～4 條主要安排就好（上班上課、約會、運動、休假、家事），吃飯和移動之後每天會再細化。",
+          "這是一週的骨架：每天排 3～6 條主要安排就好（具體的工作事件、約會、運動、休假、家事、跟誰見面），吃飯、移動和瑣事之後每天會再細化。",
           "七天要有起伏：工作日和假日不同，有一兩天特別忙或特別閒；不要每天同一套，也不要重複吃同樣的東西或做同類活動。",
           "可以安排一件會延續幾天的小事，並把後續排進之後的日子（例如某天東西壞了→當晚改行程去處理→隔天影響到工作→後天才搞定），不要當天出現當天就消失。",
           "若使用者最近在聊天裡提過計畫或建議，你可以採納一部分，但由你自己決定，也可以婉拒或改變安排。",
@@ -399,7 +434,7 @@ export async function generateWeeklyCalendarSchedule(
       continuity.outline = removedGenerated
         .filter(item => item.date === onlyDate)
         .sort((a, b) => a.startTime.localeCompare(b.startTime))
-        .slice(0, 10)
+        .slice(0, 14)
         .map(formatCalendarScheduleItemForPrompt);
     }
     const triggerInstruction = buildCalendarTriggerInstruction(resolved.ownerName, weekDates, onlyDate, continuity);
