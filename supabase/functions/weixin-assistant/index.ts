@@ -917,7 +917,105 @@ function clampVisionImagePromptLimit(value) {
   return Math.min(10, n);
 }
 
-export function buildRuntimePromptMessages(runtime, cloudHistory, pendingMessages, imageAttachments = new Map()) {
+export function buildRuntimePromptMessages(runtime, cloudHistory, pendingMessages, imageAttachments = new Map(), nowMs = Date.now()) {
+  const messages = buildRuntimePromptMessagesWithoutNow(runtime, cloudHistory, pendingMessages, imageAttachments);
+  return applyNowSlots(runtime, messages, cloudHistory, pendingMessages, nowMs);
+}
+
+/** 微信上回覆前一則訊息隔不到這麼久，算「正聊著」（此刻不寫隔了多久、不帶上一輪的內心） */
+const NOW_SLOT_ONGOING_MS = 60 * 60 * 1000;
+
+/**
+ * 私聊后段里会随时间变的段落（此刻、心情、接续上次……）：小手机同步时已经用同一套函数把之后每个时段的版本
+ * 算好（promptContext.privateChatTail.nowSlots），这里只挑回覆当下那一格、插回 afterMessages 里记下的位置，
+ * 再把前段写死的日期行、当前日程换成那一格的值。没有 nowSlots（旧运行包）或超出范围就原样返回。
+ * 只做数据解码，不在云端重写任何提示词逻辑。
+ */
+export function applyNowSlots(runtime, messages, cloudHistory, pendingMessages, nowMs = Date.now()) {
+  const template = runtime?.promptContext?.promptTemplate;
+  const slots = runtime?.promptContext?.privateChatTail?.nowSlots;
+  if (!slots || slots.version !== 1 || !template) return messages;
+  const index = pickNowSlotIndex(slots, nowMs);
+  if (index < 0) return messages;
+  const variant = pickNowSlotVariant(cloudHistory, pendingMessages);
+
+  let out = messages;
+  const anchors = Array.isArray(template.tailAnchors) ? template.tailAnchors : [];
+  const after = Array.isArray(template.afterMessages) ? template.afterMessages : [];
+  if (anchors.length > 0 && after.length <= out.length) {
+    // afterMessages 一定在最后：只改这一截，前面的结构与历史不动
+    const head = out.slice(0, out.length - after.length);
+    const tail = out.slice(out.length - after.length);
+    const filled = [];
+    for (let i = 0; i <= tail.length; i += 1) {
+      for (const anchor of anchors) {
+        if (anchor?.index !== i) continue;
+        for (const content of renderNowSlotSection(slots, variant, index, anchor.key)) {
+          if (content.trim()) filled.push({ role: "system", content });
+        }
+      }
+      if (i < tail.length) filled.push(tail[i]);
+    }
+    out = [...head, ...filled];
+  }
+
+  const swaps = Array.isArray(slots.swaps) ? slots.swaps : [];
+  const replacements = swaps
+    .map(swap => ({ needle: String(swap?.needle || ""), value: decodeNowSlotText(slots, swap?.values?.[index]) }))
+    .filter(item => item.needle && item.value !== null && item.value !== item.needle);
+  if (replacements.length === 0) return out;
+  const swapText = text => replacements.reduce((acc, item) => acc.split(item.needle).join(item.value), text);
+  return out.map(message => {
+    if (message?.role !== "system") return message;
+    if (typeof message.content === "string") return { ...message, content: swapText(message.content) };
+    if (Array.isArray(message.content)) {
+      return { ...message, content: message.content.map(part => (part?.type === "text" ? { ...part, text: swapText(part.text) } : part)) };
+    }
+    return message;
+  });
+}
+
+/** 回覆当下落在第几格；与小手机 lib/weixin-cloud-sync.ts 的 nowSlotIndexAt 同一套。 */
+export function pickNowSlotIndex(slots, nowMs) {
+  const start = Date.parse(slots?.startAt || "");
+  const step = Number(slots?.stepMinutes) * 60_000;
+  const count = Number(slots?.count) || 0;
+  if (!Number.isFinite(start) || !(step > 0)) return -1;
+  const index = Math.floor((nowMs - start) / step);
+  return index >= 0 && index < count ? index : -1;
+}
+
+/** 这一轮之前、微信上一小时内刚有过一来一往就是 ongoing，否则 fresh（她隔了一阵子才传来）。 */
+export function pickNowSlotVariant(cloudHistory, pendingMessages) {
+  const pending = Array.isArray(pendingMessages) ? pendingMessages : [];
+  const pendingIds = new Set(pending.map(message => message?.externalId).filter(Boolean));
+  const pendingTimes = pending.map(message => Date.parse(messageTime(message))).filter(Number.isFinite);
+  if (pendingTimes.length === 0) return "fresh";
+  const firstPending = Math.min(...pendingTimes);
+  let lastPrior = -Infinity;
+  for (const message of Array.isArray(cloudHistory) ? cloudHistory : []) {
+    if (!message || pendingIds.has(message.externalId)) continue;
+    const at = Date.parse(messageTime(message));
+    if (Number.isFinite(at) && at < firstPending && at > lastPrior) lastPrior = at;
+  }
+  return firstPending - lastPrior < NOW_SLOT_ONGOING_MS ? "ongoing" : "fresh";
+}
+
+function decodeNowSlotText(slots, textIndex) {
+  const encoded = Array.isArray(slots?.texts) ? slots.texts[textIndex] : undefined;
+  if (!Array.isArray(encoded)) return null;
+  return encoded.map(lineIndex => slots.lines?.[lineIndex] ?? "").join("\n");
+}
+
+/** 解出某一格某一段的内容；与小手机 lib/weixin-cloud-sync.ts 的 renderNowSlotSection 同一套。 */
+export function renderNowSlotSection(slots, variant, index, key) {
+  const keyIndex = Array.isArray(slots?.keys) ? slots.keys.indexOf(key) : -1;
+  const cell = slots?.[variant]?.[index]?.[keyIndex];
+  if (keyIndex < 0 || !Array.isArray(cell)) return [];
+  return cell.map(textIndex => decodeNowSlotText(slots, textIndex)).filter(text => text !== null);
+}
+
+function buildRuntimePromptMessagesWithoutNow(runtime, cloudHistory, pendingMessages, imageAttachments) {
   const template = runtime.promptContext?.promptTemplate;
   if (!template || !Array.isArray(template.beforeMessages) || !Array.isArray(template.afterMessages)) {
     throw new Error("runtime_missing_prompt_template: 執行包缺少輕量提示詞模板，請先在小手機內重新同步執行包。");
