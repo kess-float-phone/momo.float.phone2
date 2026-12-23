@@ -135,3 +135,29 @@ test("劇情 App 回到聊天：標成一起寫的故事，不說見過面；此
     assert.equal(stripPromptEventTimestamps(content), "[劇情] （故事情節，不是真的發生）去了海邊");
     assert.match(formatStoredPromptEventContent(content, { label: "劇情", timestamp: "2026-12-23T04:27:00Z", timeAware: true }), /^\[劇情 /);
 });
+
+test("此刻旁白：剛結束線下時，不能見面的角色用中性說法，不寫成實際見完面", async () => {
+    const { kvSet } = await import("../../lib/kv-db");
+    const { REAL_WORLD_KEY } = await import("../../lib/real-world/types");
+    const { resolveAfterOffline, afterOfflineModeLine } = await import("../../lib/now-moment");
+    kvSet(REAL_WORLD_KEY, JSON.stringify({
+        user: { city: "", timeZone: "Asia/Taipei" },
+        characters: {
+            def: { worldView: "default" }, par: { worldView: "parallel" }, parYes: { worldView: "parallel", meetMode: "yes" },
+            fic: { worldView: "aware_fiction" }, no: { worldView: "default", meetMode: "no" }, self: { worldView: "ai_self" },
+        },
+    }));
+    const nowMs = Date.UTC(2026, 11, 23, 12);
+    const at = (characterId: string, extra: Partial<{ texting: boolean; offlineAt: number; lastAt: number }> = {}) =>
+        resolveAfterOffline({ characterId, texting: false, offlineAt: nowMs - 10 * 60_000, lastAt: nowMs - 30 * 60_000, nowMs, ...extra });
+    assert.equal(at("def"), "meet");
+    assert.equal(at("parYes"), "meet");
+    for (const id of ["par", "fic", "no", "self"]) assert.equal(at(id), "together", id);
+    assert.equal(at("def", { texting: true }), null);
+    assert.equal(at("def", { offlineAt: nowMs - 2 * 3600_000 }), null, "超過 1 小時");
+    assert.equal(at("def", { lastAt: nowMs }), null, "線下之後又傳過訊息");
+    assert.match(afterOfflineModeLine("meet", 10), /實際見完面/);
+    const neutral = afterOfflineModeLine("together", 10);
+    assert.match(neutral, /剛結束和對方一起的那段/);
+    assert.ok(!neutral.includes("實際見完面"));
+});
