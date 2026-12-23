@@ -40,23 +40,32 @@ const CLICKABLE = [
   "a[href]", "summary", "label:has(input[type=checkbox])", ".menu-item", ".app-card", "[onclick]",
 ].join(",");
 
+// 彈窗外框：dismiss 只關這些裡面的按鈕；巡檢路徑（AUDIT_TRAIL）自己點開的彈窗會標 data-audit-trail，不能被當成公告關掉
+const LAYER_SEL = '[role=dialog],[role=alertdialog],.modal-overlay,[data-ui=modal],[class*="dialog"],[class*="notice"]';
+// 真正的彈窗（蓋住整頁那種）：路徑最後一步若點開它，這一頁只巡彈窗裡面的按鈕，底下被蓋住的不算
+const MODAL_SEL = '[role=dialog],[role=alertdialog],[aria-modal=true],.modal-overlay,[data-ui=modal]';
+// 路徑點開的彈出選單、背板（例如行事曆右下角選單的 .calendar-fab-backdrop）：底下被它蓋住的按鈕是預期的，不算「被蓋住」
+const POPUP_SEL = '[role=menu],[role=listbox],[class*="backdrop"]';
+
 async function dismiss(p) {
   // 只點最上層那顆（被公告蓋住的視窗「關閉」不算），公告可能疊好幾層
   for (let i = 0; i < 5; i++) {
-    const hit = await p.evaluate(() => {
+    const hit = await p.evaluate((LAYER_SEL) => {
       const RE = /^(我知道了|知道了|關閉|稍後|略過|永不顯示)$/;
       for (const el of document.querySelectorAll("button,[role=button]")) {
         const name = (el.getAttribute("aria-label") || el.textContent || "").trim();
         if (!RE.test(name)) continue;
         // 只認彈窗裡的；App 自己標題列的「關閉」會把 App 關掉
-        if (!el.closest('[role=dialog],[role=alertdialog],.modal-overlay,[data-ui=modal],[class*="dialog"],[class*="notice"]')) continue;
+        if (!el.closest(LAYER_SEL)) continue;
+        // 路徑點開的彈窗是要巡的頁面，不是公告
+        if (el.closest("[data-audit-trail]")) continue;
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) continue;
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         if (top && (top === el || el.contains(top))) { el.click(); return true; }
       }
       return false;
-    });
+    }, LAYER_SEL);
     if (!hit) break;
     await p.waitForTimeout(400);
   }
@@ -71,6 +80,34 @@ async function listClickables(p) {
     // 非原生元素（div.menu-item 等）只有游標是手指才算可點；只是外框的不算，也不擋住裡面的按鈕
     // 裡面已經有自己的按鈕／開關的列是外框：改點裡面的控制項（同 iOS：點開關列的文字不會切換）
     // 非原生元素看 React 有沒有掛 onClick（DOM 上看不到），只有游標是手指的外框不算
+    // 元件框與 ::before／::after 框的聯集。偽元素是 absolute／fixed 時依 top/right/bottom/left、width/height 與 transform 位移推算
+    const hitBox = (el, r) => {
+      let x1 = r.left, y1 = r.top, x2 = r.right, y2 = r.bottom;
+      const st = getComputedStyle(el);
+      const bl = parseFloat(st.borderLeftWidth) || 0, bt = parseFloat(st.borderTopWidth) || 0;
+      // 偽元素以元件的內距框為定位基準（元件本身有定位時；沒有就近似成元件框）
+      const pb = { left: r.left + bl, top: r.top + bt, w: el.clientWidth || r.width, h: el.clientHeight || r.height };
+      for (const pseudo of ["::before", "::after"]) {
+        const cs = getComputedStyle(el, pseudo);
+        if (!cs.content || cs.content === "none" || cs.content === "normal" || cs.display === "none") continue;
+        if (cs.pointerEvents === "none" || (cs.position !== "absolute" && cs.position !== "fixed")) continue;
+        const num = v => (v && v !== "auto" && !Number.isNaN(parseFloat(v)) ? parseFloat(v) : null);
+        const [L, R, T, B, W, H] = [cs.left, cs.right, cs.top, cs.bottom, cs.width, cs.height].map(num);
+        const axis = (start, end, size, base, len) => {
+          if (start !== null && end !== null) return [base + start, base + len - end];
+          if (start !== null && size !== null) return [base + start, base + start + size];
+          if (end !== null && size !== null) return [base + len - end - size, base + len - end];
+          return null;
+        };
+        const hx = axis(L, R, W, pb.left, pb.w), hy = axis(T, B, H, pb.top, pb.h);
+        if (!hx || !hy) continue;
+        const m = /matrix\(([^)]+)\)/.exec(cs.transform || "");
+        const [tx, ty] = m ? m[1].split(",").slice(4).map(Number) : [0, 0];
+        x1 = Math.min(x1, hx[0] + tx); x2 = Math.max(x2, hx[1] + tx);
+        y1 = Math.min(y1, hy[0] + ty); y2 = Math.max(y2, hy[1] + ty);
+      }
+      return { width: x2 - x1, height: y2 - y1 };
+    };
     const hasReactClick = el => Object.keys(el).some(k => k.startsWith("__reactProps$") && typeof el[k]?.onClick === "function");
     const isReal = el => el.matches(NATIVE) || el.hasAttribute("onclick") || (hasReactClick(el) && !el.querySelector("button,a[href],input,select,textarea,[role=switch],[role=button]"));
     const els = [...document.querySelectorAll(CLICKABLE)].filter(isReal);
@@ -100,6 +137,9 @@ async function listClickables(p) {
         href: el.getAttribute("href") || "",
         target: el.getAttribute("target") || "",
         h: Math.round(r.height),
+        // 點擊範圍高度：元件本身加上 ::before／::after 透明延伸區（.tap-44::after、.dot-btn::before 這類）的聯集
+        hitH: Math.round(hitBox(el, r).height),
+        inTop: !!el.closest("[data-audit-trail-top]"),
         top: Math.round(r.top),
         onTop: (() => { const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === el || el.contains(t)); })(),
         offscreen: r.bottom < 0 || r.top > VIEW.height * 4 || r.right < 0 || r.left > VIEW.width * 4,
@@ -152,6 +192,10 @@ async function openApp(p, appId, trail) {
   await p.waitForTimeout(250);
   await p.evaluate((id) => window.dispatchEvent(new CustomEvent("open-app", { detail: { appId: id } })), appId);
   await p.waitForTimeout(1200);
+  // 上一輪路徑留下的標記（還掛著沒卸載的 App 會留著）先清掉
+  await p.evaluate(() => {
+    for (const a of ["data-audit-trail", "data-audit-trail-top", "data-audit-pre"]) for (const el of document.querySelectorAll(`[${a}]`)) el.removeAttribute(a);
+  });
   await dismiss(p);
   for (const step of trail) {
     let items = await listClickables(p);
@@ -167,11 +211,27 @@ async function openApp(p, appId, trail) {
       hit = items.find(it => it.text === step) || items.find(it => it.text.startsWith(step)) || items.find(it => it.text.includes(step));
     }
     if (!hit) return false;
+    // 記下點之前已經在的彈窗，點完後新冒出來的就是這一步打開的（不是公告），標起來免得被 dismiss 關掉
+    await p.evaluate((SEL) => { for (const el of document.querySelectorAll(SEL)) el.setAttribute("data-audit-pre", ""); }, `${LAYER_SEL},${POPUP_SEL}`);
     await p.locator(`[data-audit-idx="${hit.idx}"]`).first().click({ timeout: 3000 }).catch(() => {});
     await p.waitForTimeout(SETTLE_MS);
+    await markTrailLayers(p);
     await dismiss(p);
   }
   return true;
+}
+
+async function markTrailLayers(p) {
+  await p.evaluate(({ LAYER_SEL, MODAL_SEL, POPUP_SEL }) => {
+    const fresh = [...document.querySelectorAll(`${LAYER_SEL},${POPUP_SEL}`)].filter(el => !el.hasAttribute("data-audit-pre"));
+    for (const el of document.querySelectorAll("[data-audit-pre]")) el.removeAttribute("data-audit-pre");
+    if (!fresh.length) return;
+    for (const el of fresh) el.setAttribute("data-audit-trail", "");
+    const modals = fresh.filter(el => el.matches(MODAL_SEL));
+    if (!modals.length) return;
+    for (const el of document.querySelectorAll("[data-audit-trail-top]")) el.removeAttribute("data-audit-trail-top");
+    for (const el of modals) el.setAttribute("data-audit-trail-top", "");
+  }, { LAYER_SEL, MODAL_SEL, POPUP_SEL });
 }
 
 async function auditPage(p, appId, trail, report) {
@@ -179,7 +239,9 @@ async function auditPage(p, appId, trail, report) {
   if (!(await openApp(p, appId, trail))) { report.navFail.push(where); return []; }
   // 先去掉螢幕外的，再把大量重複的格子抽樣：行事曆會先畫出去年一整年的日期格，
   // 以前直接取前 40 個全是螢幕外的格子，整頁變成「點過 0 個」，底下真正的按鈕都沒點到
-  const all = (await listClickables(p)).filter(it => !it.offscreen);
+  let all = (await listClickables(p)).filter(it => !it.offscreen);
+  // 路徑最後點開的是整頁彈窗：只巡彈窗裡的按鈕（背後的被蓋住是正常的）
+  if (all.some(it => it.inTop)) all = all.filter(it => it.inTop);
   const groupSize = new Map();
   for (const it of all) groupSize.set(`${it.tag}.${it.cls}`, (groupSize.get(`${it.tag}.${it.cls}`) || 0) + 1);
   const taken = new Map();
@@ -196,7 +258,6 @@ async function auditPage(p, appId, trail, report) {
   for (const it of items) {
     if (it.offscreen) continue;
     if (SKIP_TEXT.test(it.text) || it.target === "_blank" || /^https?:/.test(it.href)) { report.skipped.push(`${where} › ${it.text}`); continue; }
-    if (it.h < 44 && it.text && !/page-back-btn/.test(it.cls)) report.small.push(`${where} › ${it.text}（${it.h}px）`);
     // 每次重新進到這頁，點第 n 個（文字要對得上，防止順序變了點錯）
     if (!(await openApp(p, appId, trail))) { report.navFail.push(where); break; }
     const now = await listClickables(p);
@@ -216,6 +277,12 @@ async function auditPage(p, appId, trail, report) {
     let covered = await isCovered();
     // 定時跳出的公告可能剛好在這時蓋上來：關掉再看一次
     if (covered) { await dismiss(p); covered = await isCovered(); }
+    // 被路徑自己點開的選單／背板蓋住：是預期的，不算問題
+    if (covered && await loc.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!t?.closest("[data-audit-trail]") && !el.closest("[data-audit-trail]");
+    }).catch(() => false)) { report.behindTrail = (report.behindTrail || 0) + 1; continue; }
     if (covered) {
       // 記下是誰蓋住的，省得再開瀏覽器查
       const by = await loc.evaluate(el => {
@@ -228,6 +295,8 @@ async function auditPage(p, appId, trail, report) {
       report.covered.push(`${where} › ${it.text}（被 ${by} 蓋住）`);
       continue;
     }
+    // 尺寸放在「有沒有被蓋住」之後才看：被路徑點開的選單蓋住的背景按鈕不算
+    if (it.hitH < 44 && it.text && !/page-back-btn/.test(it.cls)) report.small.push(`${where} › ${it.text}（${it.hitH}px）`);
     let chooser = false;
     const onChooser = () => { chooser = true; };
     p.once("filechooser", onChooser);
