@@ -14,8 +14,8 @@ test("chat.requestReply：情境存成系統指令、送進提示詞、仍觸發
   saveCharacters([...loadCharacters(), char]);
   const app = { id: "qa_app", name: "打卡" } as unknown as InstalledCustomApp;
 
-  let requested: { sessionId?: string; characterId?: string } | null = null;
-  const onRequest = (event: Event) => { requested = (event as CustomEvent).detail; };
+  const got: { detail: { sessionId?: string; characterId?: string } | null } = { detail: null };
+  const onRequest = (event: Event) => { got.detail = (event as CustomEvent).detail; };
   window.addEventListener(CHAT_REQUEST_REPLY_EVENT, onRequest);
   const result = await requestCustomAppReply(app, { characterId: char.id, context: "使用者完成了晨間打卡" });
   window.removeEventListener(CHAT_REQUEST_REPLY_EVENT, onRequest);
@@ -28,9 +28,9 @@ test("chat.requestReply：情境存成系統指令、送進提示詞、仍觸發
   assert.equal(last.origin, "custom_app");
   assert.equal(messages.some(m => m.role === "user"), false, "不再存成使用者訊息");
 
-  assert.ok(requested, "仍發出回覆請求");
-  assert.equal(requested!.sessionId, result.sessionId);
-  assert.equal(requested!.characterId, char.id);
+  assert.ok(got.detail, "仍發出回覆請求");
+  assert.equal(got.detail.sessionId, result.sessionId);
+  assert.equal(got.detail.characterId, char.id);
 
   const timeline = loadNativeTimeline(char.id, { userName: "我" });
   const entry = timeline.find(e => e.id === last.id);
