@@ -1,4 +1,5 @@
 import type { DwellingFurniture, DwellingLayout, DwellingMarker, DwellingPosition } from "./dwelling-storage";
+import { recordAppRecall } from "./memory-usage-log";
 import { loadDwellingLayout } from "./dwelling-storage";
 import { mergeDwellingItems } from "./dwelling-regenerate";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
@@ -53,6 +54,8 @@ async function buildDwellingMessages(
     appTags: string[],
     dwellingContext?: string,
     macros?: { dwellingRoom?: string; dwellingFurniture?: string; dwellingItem?: string; dwellingItemPreview?: string },
+    /** 真的要生成才算「被想起」；預覽提示詞不算 */
+    countRecall = false,
 ): Promise<LLMMessage[]> {
     const character = loadCharacters().find(c => c.id === characterId);
     if (!character) throw new Error("角色不存在");
@@ -68,6 +71,7 @@ async function buildDwellingMessages(
         retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, { events: recallEvents }).catch(() => null),
         retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
     ]);
+    if (countRecall) recordAppRecall(characterId, memories);
 
     return assemblePromptPayload({
         character,
@@ -247,7 +251,7 @@ export async function generateDwellingLayout(
     const appTags = ["dwelling", mode === "items" ? "items" : "full"];
 
     try {
-        const llmMessages = await buildDwellingMessages(characterId, preset, worldBooks, regexes, appTags, dwellingContext);
+        const llmMessages = await buildDwellingMessages(characterId, preset, worldBooks, regexes, appTags, dwellingContext, undefined, true);
 
         const rawOutput = await sendLLMRequest(apiConfig, preset, llmMessages, regexes, {
             characterName: loadCharacters().find(c => c.id === characterId)?.name,
@@ -310,7 +314,7 @@ export async function generateItemHtml(
             characterId, preset, worldBooks, regexes,
             appTags,
             undefined,
-            { dwellingRoom: roomName, dwellingFurniture: furnitureLabel, dwellingItem: itemName, dwellingItemPreview: itemPreview },
+            { dwellingRoom: roomName, dwellingFurniture: furnitureLabel, dwellingItem: itemName, dwellingItemPreview: itemPreview }, true,
         );
         const rawOutput = await sendLLMRequest(apiConfig, preset, llmMessages, regexes, {
             characterName: loadCharacters().find(c => c.id === characterId)?.name,

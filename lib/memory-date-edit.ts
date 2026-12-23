@@ -5,6 +5,7 @@
 // 純函式，不寫資料。
 
 import type { MemoryEntry } from "./memory-types";
+import { eventAtForDateKey } from "./memory-event-time";
 import { memoryTimeRange } from "./memory-recall-query";
 import { boxMemberIds, boxTimeSpan, isBox } from "./memory-boxes";
 import { zonedDateKey } from "./memory-time-anchor";
@@ -37,6 +38,8 @@ export function withMemoryDate(entry: MemoryEntry, dateKey: string, timeZone: st
         metadata: {
             ...(entry.metadata ?? {}),
             timeSpan: `${dateKey} ~ ${dateKey}`,
+            // 多新、衰減、時間連結跟著改過的日期走
+            ...(eventAtForDateKey(dateKey) ? { eventAt: eventAtForDateKey(dateKey)! } : {}),
             dateEditedFrom: entry.metadata?.dateEditedFrom ?? previous,
             dateEditedAt: nowIso,
         },

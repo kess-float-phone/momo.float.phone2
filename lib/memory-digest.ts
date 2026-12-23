@@ -11,6 +11,7 @@
 // 沒推斷過個性（或超過 30 天）時，順便請模型照人設判斷聯想方式與反芻傾向（存在 memory-links 的 temperament；手動設定優先）。
 
 import type { CognitionBlockId, MemoryEntry } from "./memory-types";
+import { localDateKey, memoryEventTime } from "./memory-event-time";
 import { COGNITION_BLOCKS, memoryCategoryLabel } from "./memory-types";
 import { loadMemoryConfig, loadMemoryEntries, saveMemoryEntry, deleteMemoryEntries } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
@@ -149,7 +150,7 @@ export function shouldAutoDigest(material: DigestMaterial, lastAt: number | unde
 // ── 提示詞與解析 ───────────────────────────────────────
 
 function day(entry: MemoryEntry): string {
-    return entry.createdAt.slice(0, 10);
+    return localDateKey(memoryEventTime(entry));
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { Character } from "./character-types";
+import { recordAppRecall } from "./memory-usage-log";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
 import type { UserIdentity } from "@/components/settings/user-identity";
 import type { AssemblerInput, LLMMessage } from "./llm-prompt-assembler";
@@ -277,6 +278,8 @@ async function resolveCalendarAssemblerInput(
   ownerType: CalendarOwnerType,
   ownerId: string,
   weekStart: string,
+  /** 真的要生成才算「被想起」；預覽提示詞不算 */
+  countRecall = false,
 ): Promise<CalendarAssemblerResolved> {
   const bindings = loadBindingConfig();
   const activeSlot = resolveBinding(bindings, ownerType === "character" ? ownerId : undefined, "calendar");
@@ -333,6 +336,7 @@ async function resolveCalendarAssemblerInput(
     ]);
     coreMemories = formatCoreMemories(coreResults);
     longTermMemories = formatLongTermMemories(longResults);
+    if (countRecall) recordAppRecall(ownerId, longResults);
   }
 
   const scheduleSummary = buildCalendarScheduleMarker(ownerType, ownerId, weekStart);
@@ -391,7 +395,7 @@ export async function generateWeeklyCalendarSchedule(
   const removedGenerated = clearGeneratedWeekItems(ownerType, ownerId, weekStart, onlyDate);
   const restoreRemoved = () => restoreCalendarWeekItems(ownerType, ownerId, weekStart, removedGenerated);
   try {
-    const resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart);
+    const resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart, true);
     const weekDates = getWeekDates(weekStart);
     const routineObj = loadCharRoutine(ownerId);
     const continuity: CalendarContinuity = { recentLines: [], threads: [], routine: routineObj ? `${describeRoutine(routineObj)}（規律程度：${REGULARITY_LABEL[routineObj.regularity]}）` : "", lateFact: "", goals: ownerType === "character" ? [buildGoalsScheduleLine(ownerId, resolved.ownerName), buildWalletScheduleLine(ownerId, resolved.ownerName)].filter(Boolean).join("\n") : "" };

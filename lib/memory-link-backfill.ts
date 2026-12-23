@@ -6,6 +6,7 @@
 // - 進度跟連結存在一起：還原沒有進度的備份、或清掉進度，就從頭再補（取較強的合併，不會重複）
 
 import type { MemoryEntry } from "./memory-types";
+import { memoryEventIso } from "./memory-event-time";
 import { addLinks, linkGeneration, linksFor, loadLinkBackfillCursor, prepareLinkIndex, type LinkBackfillCursor, type LinkIndex, type LinkMap } from "./memory-links";
 
 /** 補建規則的版本：連結規則改了就加一，舊的進度作廢、從頭重補 */
@@ -19,7 +20,7 @@ const MIN_IDLE_MS = 8;
 const MIN_INTERVAL_MS = 15_000;
 
 function sortKey(entry: MemoryEntry): string {
-    return `${entry.createdAt}|${entry.id}`;
+    return `${memoryEventIso(entry)}|${entry.id}`;
 }
 
 /** 排序和比進度都用同一種比法（逐字碼比較），不受語系影響。 */

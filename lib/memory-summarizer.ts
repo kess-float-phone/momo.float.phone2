@@ -3,6 +3,7 @@
 // Trigger: every N events (configurable). Short-term events are NOT deleted after summarization.
 
 import type { MemoryEntry } from "./memory-types";
+import { localDateKey, memoryEventTime, resolveItemDate } from "./memory-event-time";
 import { filterActiveWorldBooks } from "./worldbook-groups";
 import { DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES } from "./memory-types";
 import { extractJson, findDuplicate, mergeDuplicateInto, parseSummaryItems, pickRelatedForSummary, type SummaryItem } from "./memory-scoring";
@@ -127,6 +128,8 @@ export function buildSummaryAppendix(promptTemplate: string, relatedText: string
     if (!/\{\{moods\}\}|\bmood\b/i.test(promptTemplate)) fields.push(`- mood：記下這件事時的心情，只能從這些選一個：${MEMORY_MOODS.join("、")}`);
     if (!/pin_days/i.test(promptTemplate)) fields.push("- pin_days：接下來幾天到一個月內要記得的事（考試、約會、出差、生病、等結果、截止日）填要記得的天數 1-30，其他填 0");
     if (!/same_event/i.test(promptTemplate)) fields.push("- same_event：這條跟上面某條舊記憶明確是同一件事（同一次約會、同一場吵架、同一個計畫的後續）才填那條的代號（例如 \"M2\"）；跟這次輸出裡前面某一條是同一件事，填 \"#\" 加那條的序號（從 1 數，例如 \"#1\"）；並在 event 寫這件事的名稱（12 字內）；只是相似或提到同一個人不算，不確定就不要填");
+    if (!/\bdate\b/i.test(promptTemplate)) fields.push("- date：這件事是哪一天發生的（YYYY-MM-DD，照事件記錄裡的時間；跨好幾天寫最後那天；看不出來就不填）");
+    if (!/entities/i.test(promptTemplate)) fields.push("- entities：這條提到的人名、寵物名、地名、作品名等專有名稱，原樣照寫，最多 12 個；沒有就不填");
     if (!/\bcorrect\b/i.test(promptTemplate)) fields.push("- 如果事件記錄清楚顯示上面某條舊記憶記錯了或已經改變，可以寫一條糾正：content 寫正確的現況，correct 填那條的代號（例如 \"M3\"）；最多 2 條，沒把握就不要糾正");
     if (!/json/i.test(promptTemplate)) {
         fields.push(`- importance：1（瑣碎）到 5（非常重要）的整數；category 只能從這些分類代號選一個：${MEMORY_CATEGORIES.map(item => item.id).join("、")}；tags：1-3 個簡短關鍵詞`);
@@ -171,7 +174,7 @@ async function summarizeChunk(
     const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
     const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
     const related = await pickRelatedMemories(characterId, existingLongTerm, eventsText, embeddingApiConfig);
-    const relatedText = related.length ? related.map((entry, i) => `[M${i + 1}] ${entry.createdAt.slice(0, 10)}：${entry.content}`).join("\n") : "（沒有）";
+    const relatedText = related.length ? related.map((entry, i) => `[M${i + 1}] ${localDateKey(memoryEventTime(entry))}：${entry.content}`).join("\n") : "（沒有）";
     // 自訂提示詞缺的新欄位另外附在後面；預設提示詞什麼都不附
     let loreCache: string | undefined;
     const lore = () => (loreCache ??= memoryWorldBookText(characterId, eventsText));
@@ -338,6 +341,7 @@ async function summarizeChunk(
         }
         const dupInBatch = findDuplicate({ content: item.content, embedding }, toSave);
         if (dupInBatch >= 0) { batchIds.set(index, toSave[dupInBatch].id); continue; }
+        const itemDate = resolveItemDate(item.date, earliest, latest);
         const newId = `mem_lt_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 8)}`;
         batchIds.set(index, newId);
         toSave.push({
@@ -356,7 +360,9 @@ async function summarizeChunk(
                 // 新版打分（1～5 正確換算）：重新評分舊記憶時不會再算到這條
                 scoreV: 2,
                 summarizedEvents: chunk.length,
-                timeSpan: `${earliest} ~ ${latest}`,
+                timeSpan: itemDate?.timeSpan ?? `${earliest} ~ ${latest}`,
+                ...(itemDate ? { eventAt: itemDate.eventAt } : {}),
+                ...(item.entities?.length ? { entities: item.entities } : {}),
                 sourceSessionIds,
                 batchId,
                 ...(item.room ? { room: item.room } : {}),

@@ -133,7 +133,8 @@ const N = "(\\d{1,2}|[一二兩三四五六七八九十]{1,3})";
 
 /**
  * 從使用者文字找出指到的日期範圍（本機時間）：
- * 去年／今年／前年 + 幾月（＋幾號）、幾月幾號、上週／上個禮拜、這週、上個月、昨天、前天、12/15。
+ * 2024年3月4日、2024-03-04、2024年3月、2024年；去年／今年／前年（＋幾月、幾號）；幾月幾號、12/15；
+ * 上週／這週、上個月／這個月、今天、昨天、前天、大前天、這幾天、最近（簡體寫法也認）。
  * 沒寫年份的月份：比今天晚就當去年。
  */
 export function parseDateRanges(text: string, now: number): DateRange[] {
@@ -157,7 +158,19 @@ export function parseDateRanges(text: string, now: number): DateRange[] {
         if (word === "今年") return y;
         return month > today.getMonth() + 1 ? y - 1 : y;
     };
-    take(new RegExp(`(去年|前年|今年)?${N}月${N}[號日]`, "g"), m => {
+    // 寫出年份的
+    take(/(?<!\d)(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})[號\u53f7日]?(?!\d)/g, m => {
+        const year = Number(m[1]); const month = Number(m[2]); const day = Number(m[3]);
+        if (!(year >= 1990 && year <= y + 1 && month >= 1 && month <= 12 && day >= 1 && day <= 31)) return null;
+        const start = dayStart(year, month, day);
+        return { start: start - DAY, end: start + 2 * DAY };
+    });
+    take(new RegExp(`(?<!\\d)(\\d{4})年${N}月(份)?`, "g"), m => {
+        const year = Number(m[1]); const month = num(m[2]);
+        if (!(year >= 1990 && year <= y + 1 && month >= 1 && month <= 12)) return null;
+        return { start: dayStart(year, month, 1), end: dayStart(month === 12 ? year + 1 : year, month === 12 ? 1 : month + 1, 1) };
+    });
+    take(new RegExp(`(去年|前年|今年)?${N}月${N}[號\\u53f7日]`, "g"), m => {
         const month = num(m[2]); const day = num(m[3]);
         if (!(month >= 1 && month <= 12 && day >= 1 && day <= 31)) return null;
         const start = dayStart(yearOf(m[1], month), month, day);
@@ -180,16 +193,31 @@ export function parseDateRanges(text: string, now: number): DateRange[] {
     });
     const weekday = (today.getDay() + 6) % 7; // 週一＝0
     const thisWeek = todayStart - weekday * DAY;
-    take(/上(個)?(週|禮拜|星期)/g, () => ({ start: thisWeek - 7 * DAY, end: thisWeek }));
-    take(/(這|本)(個)?(週|禮拜|星期)/g, () => ({ start: thisWeek, end: todayStart + DAY }));
-    take(/上(個)?月/g, () => {
+    take(/上(個|个)?(週|周|禮拜|礼拜|星期)/g, () => ({ start: thisWeek - 7 * DAY, end: thisWeek }));
+    take(/(這|这|本)(個|个)?(週|周|禮拜|礼拜|星期)/g, () => ({ start: thisWeek, end: todayStart + DAY }));
+    take(/(這|这|本)(個|个)?月(?!份)/g, () => ({ start: dayStart(y, today.getMonth() + 1, 1), end: todayStart + DAY }));
+    take(/上(個|个)?月/g, () => {
         const month = today.getMonth(); // 0-based 本月 → 上個月的 1-based 是 month
         const year = month === 0 ? y - 1 : y;
         const m1 = month === 0 ? 12 : month;
         return { start: dayStart(year, m1, 1), end: dayStart(y, today.getMonth() + 1, 1) };
     });
+    take(/大前天/g, () => ({ start: todayStart - 3 * DAY, end: todayStart - 2 * DAY }));
     take(/前天/g, () => ({ start: todayStart - 2 * DAY, end: todayStart - DAY }));
     take(/昨天|昨晚/g, () => ({ start: todayStart - DAY, end: todayStart }));
+    take(/今天|今晚|今早/g, () => ({ start: todayStart, end: todayStart + DAY }));
+    take(/(這|这|最近)(幾|几)天/g, () => ({ start: todayStart - 6 * DAY, end: todayStart + DAY }));
+    take(/最近/g, () => ({ start: todayStart - 13 * DAY, end: todayStart + DAY }));
+    // 只說年份（整年）：放最後，前面「去年三月」「2024年3月」這類已經先認走了
+    take(/(?<!\d)(\d{4})年(?![\d一二兩三四五六七八九十]{1,3}月)/g, m => {
+        const year = Number(m[1]);
+        if (!(year >= 1990 && year <= y + 1)) return null;
+        return { start: dayStart(year, 1, 1), end: dayStart(year + 1, 1, 1) };
+    });
+    take(/去年|前年|今年/g, m => {
+        const year = m[0] === "去年" ? y - 1 : m[0] === "前年" ? y - 2 : y;
+        return { start: dayStart(year, 1, 1), end: Math.min(dayStart(year + 1, 1, 1), todayStart + DAY) };
+    });
     return ranges;
 }
 

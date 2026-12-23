@@ -5,6 +5,7 @@
 // ensuring full character settings, world books, long-term memory, and user persona.
 
 import { loadCharacters } from "./character-storage";
+import { recordAppRecall } from "./memory-usage-log";
 import { loadChatContacts, loadChatSessions } from "./chat-storage";
 import type { Character } from "./character-types";
 import {
@@ -224,6 +225,8 @@ async function resolveAssemblerInput(
     task: "post" | "comment" | "npc" | "npc_reply" | "reply",
     /** 這次要回應的朋友圈與評論（舊到新）：想起記憶、觸發世界書都要照它，不只看最近的動態 */
     focus: string[] = [],
+    /** 真的要生成才算「被想起」；預覽提示詞不算 */
+    countRecall = false,
 ): Promise<AssemblerResult | null> {
     const chars = loadCharacters();
     const character = chars.find(c => c.id === characterId);
@@ -281,6 +284,7 @@ async function resolveAssemblerInput(
             ]);
                 coreMemories = formatCoreMemories(coreResults);
             longTermMemories = formatLongTermMemories(results);
+            if (countRecall) recordAppRecall(characterId, results);
         } catch (err) {
             console.warn("[Moments] Memory retrieval failed:", err);
         }
@@ -343,7 +347,7 @@ async function triggerAIPost(characterId: string): Promise<void> {
     // Always update schedule first to prevent retry storms on failure
     updateScheduleAfterPost(characterId);
     try {
-        const resolved = await resolveAssemblerInput(characterId, "post");
+        const resolved = await resolveAssemblerInput(characterId, "post", [], true);
         if (!resolved) return;
 
         const { input, apiConfig, preset, character } = resolved;
@@ -459,7 +463,7 @@ async function buildNPCReactionMessages(
     post: MomentPost,
     character: Character,
 ): Promise<{ messages: LLMMessage[]; apiConfig: ApiConfig | null; preset: PresetConfig | null; regexes: RegexConfig[]; appTags?: string[]; userName?: string } | null> {
-    const resolved = await resolveAssemblerInput(character.id, "npc");
+    const resolved = await resolveAssemblerInput(character.id, "npc", [], true);
     if (!resolved) return null;
 
     const { input, apiConfig, preset } = resolved;
@@ -794,7 +798,7 @@ function triggerAIReactionsForPost(post: MomentPost, excludeAuthorId: string): v
 }
 
 async function generateAIComment(post: MomentPost, character: Character): Promise<boolean> {
-    const resolved = await resolveAssemblerInput(character.id, "comment", momentFocusEvents(post, character.id));
+    const resolved = await resolveAssemblerInput(character.id, "comment", momentFocusEvents(post, character.id), true);
     if (!resolved) return false;
 
     const { input, apiConfig, preset } = resolved;
@@ -914,7 +918,7 @@ async function generateTargetedNPCReply(
     triggeringComment: MomentComment,
     targetNpcName: string,
 ): Promise<boolean> {
-    const resolved = await resolveAssemblerInput(character.id, "npc_reply");
+    const resolved = await resolveAssemblerInput(character.id, "npc_reply", [], true);
     if (!resolved) return false;
 
     const { input, apiConfig, preset } = resolved;
@@ -996,7 +1000,7 @@ async function triggerCharacterReply(
         return false;
     }
 
-    const resolved = await resolveAssemblerInput(characterId, "reply", momentFocusEvents(post, characterId, visibleNewComments));
+    const resolved = await resolveAssemblerInput(characterId, "reply", momentFocusEvents(post, characterId, visibleNewComments), true);
     if (!resolved) return false;
 
     const { input, apiConfig, preset, character } = resolved;

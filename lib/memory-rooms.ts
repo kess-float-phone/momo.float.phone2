@@ -7,6 +7,7 @@
 // 純函式，不碰瀏覽器或儲存。
 
 import type { MemoryEntry } from "./memory-types";
+import { memoryEventTime } from "./memory-event-time";
 
 export const MEMORY_ROOMS = [
     { id: "recent", label: "近況", hint: "最近的日常、閒聊、剛發生的小事" },
@@ -125,7 +126,7 @@ export function roomDecay(entry: MemoryEntry, lastRecall: number | undefined, no
     const room = roomOf(entry, now);
     const rate = ROOM_DECAY_PER_HOUR[room];
     if (rate >= 1) return 1;
-    const created = Date.parse(entry.createdAt);
+    const created = memoryEventTime(entry);
     const from = Math.max(Number.isFinite(created) ? created : now, lastRecall ?? 0);
     const hours = Math.max(0, (now - from) / HOUR_MS);
     return Math.max(ROOM_DECAY_FLOOR[room], Math.pow(rate, hours));
@@ -167,7 +168,7 @@ export function planRoomConsolidation(
     const stayRecent: MemoryEntry[] = [];
     for (const entry of entries) {
         if (entry.type !== "long_term" || roomOf(entry, now) !== "recent") continue;
-        const age = now - Date.parse(entry.createdAt);
+        const age = now - memoryEventTime(entry);
         let reason: RoomMove["reason"] | null = null;
         if (entry.importance >= 0.75) reason = "important";
         else if (entry.importance >= 0.5 && age > DAY_MS) reason = "matured";

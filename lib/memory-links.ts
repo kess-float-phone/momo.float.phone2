@@ -10,6 +10,7 @@
 // 純函式在前面，讀寫在後面。
 
 import type { MemoryEntry } from "./memory-types";
+import { memoryEventTime } from "./memory-event-time";
 import { emotionDistance, moodOf, moodPoint } from "./memory-rooms";
 import { normalizeForDedup } from "./memory-scoring";
 import { kvGet, kvKeysWithPrefix, kvRemove, kvSet, kvSetAsync, registerKvMigration } from "./kv-db";
@@ -68,8 +69,8 @@ function linkable(entry: MemoryEntry): boolean {
 }
 
 function timeOf(entry: MemoryEntry): number {
-    const time = Date.parse(entry.createdAt);
-    return Number.isFinite(time) ? time : 0;
+    // 事情發生的時間（同一批跨好幾天的記憶不會被當成同一時間）
+    return memoryEventTime(entry);
 }
 
 function tagKeys(entry: MemoryEntry): string[] {
