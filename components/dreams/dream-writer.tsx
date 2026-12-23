@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Feather, Send, Sparkles } from "lucide-react";
+import { ChevronLeft, Feather, Send, Sparkles, Sunrise } from "lucide-react";
 import { OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
 import {
     DREAM_STORY_FAIL_MESSAGE,
     generateDreamStoryTurn,
+    isDreamStoryEnded,
     newDreamStory,
     saveDreamStory,
     type DreamStory,
@@ -31,10 +32,12 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
     const [aware, setAware] = useState<boolean>(initial?.aware === true);
     const [input, setInput] = useState("");
     const [busy, setBusy] = useState(false);
+    const [waking, setWaking] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const started = Boolean(story && story.turns.length > 0);
     const turnCount = story?.turns.length ?? 0;
+    const ended = isDreamStoryEnded(story);
 
     useEffect(() => {
         const el = scrollRef.current;
@@ -52,6 +55,7 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
 
     async function run(action: DreamStoryAction) {
         if (busy) return;
+        setWaking(action.kind === "wake");
         const base = story && story.turns.length > 0 ? { ...story, style } : newDreamStory(characterId, seed, style, aware);
         setBusy(true);
         setError(null);
@@ -69,7 +73,7 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
     return (
         <div className="dream-writer" role="dialog" aria-modal="true" aria-label="寫一場夢">
             <div className="dream-header">
-                <button className="dream-back-btn" onClick={onClose} aria-label="醒來"><ChevronLeft size={20} /></button>
+                <button className="dream-back-btn" onClick={onClose} aria-label="返回"><ChevronLeft size={20} /></button>
                 <h2 className="dream-title">寫一場夢</h2>
                 <div className="dream-seg" role="radiogroup" aria-label="寫法">
                     {STYLES.map(s => (
@@ -104,6 +108,11 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
                         {story!.seed && <p className="dream-prose-seed">{story!.seed}</p>}
                         {story!.turns.map((t, i) => t.role === "user" ? (
                             <p key={i} className="dream-prose-user">{t.text}</p>
+                        ) : t.role === "wake" ? (
+                            <div key={i} className="dream-prose-char dream-prose-wake">
+                                <div className="dream-wake-divider">醒來之後</div>
+                                {t.text.split(/\n+/).filter(p => p.trim()).map((p, j) => <p key={j}>{p}</p>)}
+                            </div>
                         ) : (
                             <div key={i} className="dream-prose-char">
                                 {t.text.split(/\n+/).filter(p => p.trim()).map((p, j) => <p key={j}>{p}</p>)}
@@ -111,15 +120,18 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
                         ))}
                     </div>
                 )}
-                {busy && <div className="dream-loading" role="status"><span className="dream-loading-dot" />夢正在往下走</div>}
+                {busy && <div className="dream-loading" role="status"><span className="dream-loading-dot" />{waking ? "正在醒來" : "夢正在往下走"}</div>}
                 {error && <div className="dream-error" role="alert">{error}</div>}
             </div>
 
-            {started && (
+            {started && !ended && (
                 <div className="dream-writer-bar">
                     <textarea className="dream-input dream-turn-input" value={input} onChange={e => setInput(e.target.value)}
                         placeholder="在夢裡做什麼、說什麼…" rows={2} maxLength={500} disabled={busy} />
                     <div className="dream-writer-actions">
+                        <button className="dream-btn" onClick={() => run({ kind: "wake" })} disabled={busy}>
+                            <Sunrise size={15} />醒來
+                        </button>
                         <button className="dream-btn" onClick={() => run({ kind: "continue" })} disabled={busy}>
                             <Feather size={15} />繼續
                         </button>

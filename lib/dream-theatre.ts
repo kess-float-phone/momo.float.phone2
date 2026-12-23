@@ -15,6 +15,7 @@ import { buildRelationshipLine } from "./real-world/relationship";
 import { isWorldBookEntryActivated } from "./llm-prompt-assembler";
 import { filterActiveWorldBooks } from "./worldbook-groups";
 import { entryInScenes } from "./worldbook-scenes";
+import { buildDreamWakeReality, dreamWakeRules, DREAM_WAKE_MAX_CHARS } from "./dream-wake";
 
 export const DREAMS_KEY = "float_dreams_v1";
 export const DREAMS_UPDATED_EVENT = "float-dreams-updated";
@@ -45,11 +46,13 @@ export type Dream = {
   createdAt: number;
   fragments: DreamFragment[];
   wake: DreamWake;
+  /** 夢結束後他在現實裡醒來的那一段（舊的夢沒有） */
+  wakeStory?: string;
 };
 
 const DEFAULT_WAKE: DreamWake = { label: "惆悵", line: "醒來時，什麼都記不清了。" };
 
-const TAGS: Record<string, DreamFragmentType | "wake"> = {
+const TAGS: Record<string, DreamFragmentType | "wake" | "wakeStory"> = {
   詩: "poem",
   拼貼詩: "poem",
   字幕: "subtitle",
@@ -59,16 +62,19 @@ const TAGS: Record<string, DreamFragmentType | "wake"> = {
   留白: "blank",
   醒來: "wake",
   情緒: "wake",
+  醒來後: "wakeStory",
 };
 
 const clip = (s: string, n = MAX_LINE_CHARS) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
 /** 解析模型輸出；可用片段不足 3 個就丟出友善錯誤。 */
-export function parseDreamOutput(raw: string): { fragments: DreamFragment[]; wake: DreamWake } {
+export function parseDreamOutput(raw: string): { fragments: DreamFragment[]; wake: DreamWake; wakeStory?: string } {
   const text = String(raw ?? "").replace(/\r/g, "").replace(/```[a-zA-Z]*/g, "");
   const fragments: DreamFragment[] = [];
   let wake: DreamWake | null = null;
   let current: DreamFragment | null = null;
+  // 【醒來後】之後的每一行都是醒來那段小說
+  let wakeLines: string[] | null = null;
 
   const finishCurrent = () => {
     if (current && (current.type === "blank" || current.lines.length > 0)) fragments.push(current);
@@ -78,11 +84,23 @@ export function parseDreamOutput(raw: string): { fragments: DreamFragment[]; wak
   for (const rawLine of text.split("\n")) {
     const line = rawLine.trim();
     if (!line) continue;
+    if (wakeLines) {
+      if (/^[【\[]\s*(醒來|情緒)\s*[】\]]/.test(line) && !wake) {
+        // 情緒標籤寫在醒來段之後也收
+      } else {
+        wakeLines.push(line);
+        continue;
+      }
+    }
     const m = /^[【\[]\s*([^】\]\s]{1,6})\s*[】\]]\s*[:：]?\s*(.*)$/.exec(line);
     const kind = m ? TAGS[m[1]] : undefined;
     if (m && kind) {
       finishCurrent();
       const body = m[2].trim();
+      if (kind === "wakeStory") {
+        wakeLines = body ? [body] : [];
+        continue;
+      }
       if (kind === "wake") {
         const parts = body.split(/[｜|]/);
         const label = (parts[0] ?? "").trim().replace(/^[「『]|[」』]$/g, "");
@@ -118,7 +136,22 @@ export function parseDreamOutput(raw: string): { fragments: DreamFragment[]; wak
   }));
   // 留白是演出的一部分，但只有留白不算一場夢
   if (cleaned.filter(f => f.type !== "blank").length < MIN_FRAGMENTS) throw new Error(DREAM_FAIL_MESSAGE);
-  return { fragments: cleaned, wake: wake ?? DEFAULT_WAKE };
+  const wakeStory = cleanWakeStory(wakeLines?.join("\n") ?? "");
+  return { fragments: cleaned, wake: wake ?? DEFAULT_WAKE, ...(wakeStory ? { wakeStory } : {}) };
+}
+
+/** 醒來段落：去掉思考段與程式碼區塊，太短（不成一段）就當沒有；太長截在句號。 */
+export function cleanWakeStory(raw: string): string {
+  let text = String(raw ?? "").replace(/\r/g, "").replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, "").replace(/```[a-zA-Z]*/g, "").trim();
+  text = text.split("\n").map(l => l.trim()).filter(Boolean).join("\n");
+  if (text.replace(/\s/g, "").length < 60) return "";
+  const limit = Math.round(DREAM_WAKE_MAX_CHARS * 1.6);
+  if (text.length > limit) {
+    const cut = text.slice(0, limit);
+    const end = Math.max(cut.lastIndexOf("。"), cut.lastIndexOf("」"), cut.lastIndexOf("！"), cut.lastIndexOf("？"));
+    text = end > limit * 0.6 ? cut.slice(0, end + 1) : `${cut}…`;
+  }
+  return text;
 }
 
 export function loadDreams(): Dream[] {
@@ -274,6 +307,12 @@ export function dreamMaterialLines(ctx: Awaited<ReturnType<typeof loadDreamConte
 export async function generateDream(characterId: string): Promise<Dream> {
   const ctx = await loadDreamContext(characterId);
   const { character, apiConfig, name, userName, realWorld } = ctx;
+  const wakeReality = buildDreamWakeReality({ characterId: character.id, name, userName, timeZone: character.timeZone });
+  const wakeRules = [
+    ...(wakeReality ? [wakeReality, ""] : []),
+    ...dreamWakeRules({ char: name, user: userName }, false),
+    "- 用小說筆法，貼近你的性格；這段不受上面「不要說夢裡、我夢到」的限制，可以寫他意識到那是一場夢。",
+  ];
   const systemPrompt = [
     `你是「${name}」。你剛做了一場夢，醒來就忘了，現在${userName}偷偷看到了這場夢的殘影。請以「${name}」的內心與你們的關係，寫出這場夢。`,
     ...(realWorld ? ["", realWorld] : []),
@@ -285,7 +324,8 @@ export async function generateDream(characterId: string): Promise<Dream> {
     "【字幕】一句像電影字幕的話；若有人說話可寫成「名字：話」",
     "【記憶】一段被夢變形過的記憶碎片：從上面的記憶或對話取材，但要錯置、象徵化、換成畫面（例如一句玩笑變成一場拍賣、一個約定變成一扇打不開的門），不照抄原句；不要編造與記憶矛盾的共同經歷",
     "【留白】什麼都沒有的一拍，後面不加文字",
-    "最後一行：【醒來】情緒標籤｜一句話（標籤四字以內，例如「惆悵」「有點想你」）",
+    "片段寫完後一行：【醒來】情緒標籤｜一句話（標籤四字以內，例如「惆悵」「有點想你」）",
+    "最後：【醒來後】單獨一行，下面接一段小說，寫夢結束後你在現實裡醒來（這段不用標籤，可以分段）。",
     "",
     "要求：",
     "- 共 12 到 18 個片段，有開場、發展、轉折、醒來前的收尾；詩、旁白字幕、對白字幕、記憶交錯，不要同一種節奏到底；留白一到三次",
@@ -293,6 +333,9 @@ export async function generateDream(characterId: string): Promise<Dream> {
     "- 不提「聊天紀錄」「訊息」「前幾天的對話」，不用引號引用聊天原句；旁白不跳出來解說夢不合邏輯",
     "- 全部用台灣繁體中文，語氣貼近你的性格，不要說「夢裡」「我夢到」這類旁白",
     "- 情緒要和你們的關係與最近的心情一致",
+    "",
+    "【醒來後】那段的寫法：",
+    ...wakeRules,
   ].join("\n");
 
   const result = await simpleLLMCall(
@@ -301,10 +344,22 @@ export async function generateDream(characterId: string): Promise<Dream> {
       { role: "system", content: systemPrompt },
       { role: "user", content: `請寫出${name}剛忘掉的那場夢。` },
     ],
-    { temperature: 1, max_tokens: 4096, label: `${name}・夢境劇場` },
+    { temperature: 1, max_tokens: 6144, label: `${name}・夢境劇場` },
   );
   if (result.error || !result.content) throw new Error(result.error || DREAM_FAIL_MESSAGE);
   const parsed = parseDreamOutput(result.content);
+  // 模型漏寫醒來段：另外補一次（失敗就算了，夢本身照存）
+  if (!parsed.wakeStory) {
+    try {
+      const dreamText = parsed.fragments.filter(f => f.type !== "blank").map(f => (f.speaker ? `${f.speaker}：` : "") + f.lines.join(" ")).join("\n");
+      const extra = await simpleLLMCall(apiConfig, [
+        { role: "system", content: [`你是「${name}」。`, ...(realWorld ? ["", realWorld] : []), "", `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`, "", "寫法：", ...wakeRules, "", "只輸出醒來這一段的正文：台灣繁體中文，不要標題、標籤或說明。"].join("\n") },
+        { role: "user", content: `你剛做了這場夢（醒來後只剩殘影）：\n${dreamText}\n\n夢的情緒：${parsed.wake.label}\n請寫${name}醒來之後。` },
+      ], { temperature: 0.95, max_tokens: 2048, label: `${name}・夢醒` });
+      const story = extra.error ? "" : cleanWakeStory(extra.content || "");
+      if (story) parsed.wakeStory = story;
+    } catch { /* 補不到不擋 */ }
+  }
   // 保險：照抄最近私聊原句的片段拿掉（剩太少就保留原樣，總比生成失敗好）
   if (ctx.recent) {
     const kept = parsed.fragments.filter(f => !quotesRecentChat(f.lines.join(" "), ctx.recent));
@@ -317,6 +372,7 @@ export async function generateDream(characterId: string): Promise<Dream> {
     createdAt: Date.now(),
     fragments: parsed.fragments,
     wake: parsed.wake,
+    ...(parsed.wakeStory ? { wakeStory: parsed.wakeStory } : {}),
   };
   saveDreams([dream, ...loadDreams()]);
   return dream;

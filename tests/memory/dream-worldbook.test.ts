@@ -39,7 +39,9 @@ test("夢境劇場：世界書照小屋綁定帶進提示詞（常駐＋最近�
     let systemPrompt = "";
     t.mock.method(globalThis, "fetch", async (_url: unknown, init?: { body?: string }) => {
         const body = JSON.parse(String(init?.body ?? "{}"));
-        systemPrompt = body.messages?.[0]?.content ?? "";
+        // 只看偷看那一次（漏了醒來段時另補的「夢醒」呼叫不算）
+        const sys = body.messages?.[0]?.content ?? "";
+        if (sys.includes("偷偷看到")) systemPrompt = sys;
         const content = "【詩】海／燈\n【記憶】艦橋的燈\n【字幕】別走\n【留白】\n【醒來】惆悵｜想你";
         return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }] }), { status: 200, headers: { "Content-Type": "application/json" } });
     });
