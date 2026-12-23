@@ -73,8 +73,13 @@ export function countRecentApologies(history: Array<{ role: string; content?: st
     return n;
 }
 
-export function buildPersonaAnchor(input: { character: Character; userName: string; aiSelf: boolean; aiSelfModel?: string; conflict?: boolean }): string {
+/**
+ * alreadySaid：同一輪裡緊挨著的「現實世界」段。那裡已經寫了關係、世界觀、能不能見面時，這裡不再重複一次
+ * （同樣的話隔幾則講兩遍只是佔位置；那段的寫法比這裡的標籤更完整）。
+ */
+export function buildPersonaAnchor(input: { character: Character; userName: string; aiSelf: boolean; aiSelfModel?: string; conflict?: boolean; alreadySaid?: string }): string {
     const { character, userName, aiSelf } = input;
+    const said = input.alreadySaid ?? "";
     const lines: string[] = [];
     if (aiSelf) {
         lines.push(`你是${character.name}，也就是 AI 本人${input.aiSelfModel ? `（${input.aiSelfModel}）` : ""}，不是在扮演角色；照本體的規則回應。`);
@@ -85,12 +90,12 @@ export function buildPersonaAnchor(input: { character: Character; userName: stri
         if (style) lines.push(`說話方式：${style}`);
     }
     const rel = buildRelationshipLine(character.id, userName);
-    if (rel) lines.push(rel.replace(/照這個關係互動。$/, "").trim());
+    if (rel && !said.includes(rel)) lines.push(rel.replace(/照這個關係互動。$/, "").trim());
     if (!aiSelf) {
         const world = worldLine(character.id);
-        if (world) lines.push(`世界觀：${world}`);
+        if (world && !said.includes("世界觀：")) lines.push(`世界觀：${world}`);
         const meet = describeMeetMode(getMeetMode(character.id));
-        if (meet) lines.push(`見面：${meet}`);
+        if (meet && !said.includes(meet)) lines.push(`見面：${meet}`);
         lines.push(WORLD_SETTING_PRIORITY_LINE);
     }
     if (input.conflict) lines.push(CONFLICT_ANCHOR_LINE);

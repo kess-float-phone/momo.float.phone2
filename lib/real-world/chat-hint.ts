@@ -21,6 +21,22 @@ export function composeRealWorldMessage(lines: string[], blocks: string[]): stri
     return cleanBlocks.length ? `${head}\n\n${cleanBlocks.join("\n\n")}` : head;
 }
 
+/**
+ * 現實世界設定行裡，前面的系統訊息已經講過的不再講一次（例如線下格式已經帶了關係與能不能見面）。
+ * 比對去掉句尾標點後的整句；只看系統訊息，不看聊天內容。
+ */
+export function dropLinesAlreadySent(lines: string[], messages: SystemLikeMessage[]): string[] {
+    const sent = messages
+        .filter(message => message.role === "system" && typeof message.content === "string")
+        .map(message => message.content as string)
+        .join("\n");
+    if (!sent) return lines;
+    return lines.filter(line => {
+        const core = line.trim().replace(/[。.]+$/, "");
+        return !core || !sent.includes(core);
+    });
+}
+
 function isNowBlock(message: SystemLikeMessage): boolean {
     return message.role === "system"
         && typeof message.content === "string"

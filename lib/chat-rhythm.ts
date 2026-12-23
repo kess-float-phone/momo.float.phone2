@@ -89,3 +89,35 @@ export function buildRhythmHint(history: RhythmMessage[], charName = "你"): str
     `察覺到就好；要不要跟著調整長短和語氣、怎麼接，照${charName}自己的性格來，不要學對方的字句。`,
   ].join("\n");
 }
+
+// ── 開頭別一直一樣：他最近幾輪的第一句 ──
+const OPENER_TURNS = 3;
+const OPENER_MAX = 4;
+
+/** 一則訊息的開頭：去掉方括號指令（狀態值、表情包…）後，第一個標點或空白前的字，最多 4 個字。 */
+function openerOf(text: string): string {
+  const body = text.replace(/\[[^\]\n]*\]/g, "").trim();
+  const head = body.split(/[\s，,。.！!？?…~～、：:；;「」"']/u)[0] ?? "";
+  return Array.from(head).slice(0, OPENER_MAX).join("");
+}
+
+/** 他最近 3 輪回覆的第一則都用同一個開頭時，回一句提醒；沒重複、輪數不夠都回空。 */
+export function buildOpenerHint(history: RhythmMessage[]): string {
+  const firsts: string[] = [];
+  let turnFirst: string | null = null;
+  for (let i = history.length - 1, seen = 0; i >= 0 && seen < SCAN_LIMIT && firsts.length < OPENER_TURNS; i -= 1, seen += 1) {
+    const m = history[i];
+    if (m.role === "assistant") {
+      const text = typeof m.content === "string" ? m.content : "";
+      if (m.mediaType && m.mediaType !== "text") continue;
+      if (text.trim()) turnFirst = text; // 往回走：同一輪裡越前面的越晚看到，留下的是這輪第一則
+      continue;
+    }
+    if (m.role === "user" && turnFirst !== null) {
+      firsts.push(openerOf(turnFirst));
+      turnFirst = null;
+    }
+  }
+  if (firsts.length < OPENER_TURNS || !firsts[0] || firsts.some(o => o !== firsts[0])) return "";
+  return `你最近 ${OPENER_TURNS} 輪的第一句都用「${firsts[0]}」起頭；這次換個開頭，照你自己的習慣說。`;
+}

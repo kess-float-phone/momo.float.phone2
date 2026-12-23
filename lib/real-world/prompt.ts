@@ -174,8 +174,9 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
   const userCity = located || s.user.city;
   const away = canSeeLocation && awayFromHome(s, turnLocation).away;
   const userLabel = (away ? "" : s.user.virtualName) || userCity;
-  if (userLabel) live.push(`${userName}所在地：${userLabel}`);
   const locLine = canSeeLocation ? buildUserLocationLine(s, input.characterId, userName, turnLocation, now.getTime()) : "";
+  // 定位已經寫了「在○○一帶」（同一個地方）就不再另寫一行所在地
+  if (userLabel && !(locLine && locLine.startsWith(`${userName}現在的定位：在${userLabel}`))) live.push(`${userName}所在地：${userLabel}`);
   if (locLine) live.push(locLine);
   const timeAware = resolvePromptTimeAware(input.timeAware);
   const userLocal = s.user.timeZone && timeAware && !input.hasNowBlock ? localTime(s.user.timeZone, now) : "";

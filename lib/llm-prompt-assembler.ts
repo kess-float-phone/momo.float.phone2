@@ -721,8 +721,8 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
     });
 
     // {{state}} is the explicit state update input; keep it separate from chat history/short-term memory.
-    const latestStateValues = input.initialStateValues ?? findLatestStateValues(history);
-    const stateStr = formatStateValuesForPrompt(latestStateValues);
+    const latestStateValues = input.initialStateValues?.length ? input.initialStateValues : findLatestStateValues(history);
+    const stateStr = formatStateValuesForPrompt(latestStateValues, !history.some(msg => msg.role === "assistant"));
 
     if (preset) {
         // ════════════════════════════════════════════════════════
@@ -1404,10 +1404,11 @@ function findLatestStateValues(history: ChatMessage[]): StateValue[] | null {
     return null;
 }
 
-function formatStateValuesForPrompt(stateValues: StateValue[] | null | undefined): string {
+/** 沒有狀態值時：真的還沒聊過才說「首次對話」；已有聊天紀錄（關過狀態值、搬來的舊紀錄）只說「無」，免得角色以為剛認識 */
+function formatStateValuesForPrompt(stateValues: StateValue[] | null | undefined, firstTurn = true): string {
     return stateValues && stateValues.length > 0
         ? stateValues.map(sv => `[${sv.name}:${sv.value}]`).join("")
-        : "無（首次對話）";
+        : firstTurn ? "無（首次對話）" : "無";
 }
 
 // ── World Book Logic ──────────────────────────────
@@ -2128,7 +2129,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         engine.description = char.persona ?? "";
         engine.personality = char.personality ?? "";
         engine.persona = userIdentity?.bio ?? "";
-        engine.stateStr = formatStateValuesForPrompt(m.currentStateValues);
+        engine.stateStr = formatStateValuesForPrompt(m.currentStateValues, history.length === 0);
         engine.lastUserMessage = history.filter(msg => resolveHistoryPromptRole(msg) === "user").pop()?.content ?? "";
         engine.lastCharMessage = history.filter(msg => resolveHistoryPromptRole(msg) === "assistant").pop()?.content ?? "";
         engine.lastMessage = history.length > 0 ? history[history.length - 1].content : "";
@@ -2216,7 +2217,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
 
         const stateSection = [
             "<current_state>",
-            `當前該角色狀態值：${formatStateValuesForPrompt(m.currentStateValues)}`,
+            `當前該角色狀態值：${formatStateValuesForPrompt(m.currentStateValues, history.length === 0)}`,
             "</current_state>",
         ].join("\n");
         // 自己和使用者的私聊：只進這位成員自己的區塊，放在聊天紀錄前面（背景，不是緊貼生成的指示）
@@ -2295,7 +2296,7 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         groupEngine.musicOnlineHint = input.musicOnlineHint ?? "";
         groupEngine.currentSchedule = input.currentSchedule ?? "";
         groupEngine.stateStr = members
-            .map(m => `${m.character.name}: ${formatStateValuesForPrompt(m.currentStateValues)}`)
+            .map(m => `${m.character.name}: ${formatStateValuesForPrompt(m.currentStateValues, history.length === 0)}`)
             .join("\n");
         groupEngine.tools = input.tools ?? "";
         groupEngine.cocreateWriteActions = input.cocreateWriteActions ?? "";
