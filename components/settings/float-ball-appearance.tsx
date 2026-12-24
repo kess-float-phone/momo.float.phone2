@@ -43,12 +43,12 @@ export function FloatBallAppearance({ onNotice }: { onNotice: (message: string) 
     };
 
     return (
-        <div className="menu-item settings-tools-menu-item" style={{ alignItems: "flex-start" }}>
-            <span className="card-icon card-icon-glass">
-                <SlidersHorizontal size={20} strokeWidth={1.8} />
+        <div className="menu-item settings-row settings-row-top">
+            <span className="settings-row-icon" aria-hidden="true">
+                <SlidersHorizontal size={19} strokeWidth={1.75} />
             </span>
             <span className="settings-tools-menu-copy">
-                <span className="menu-label appearance-menu-item-label">懸浮球外觀</span>
+                <span className="menu-label">懸浮球外觀</span>
                 <span className="menu-desc settings-tools-menu-desc">像換手機殼：選顏色或放一張小圖</span>
                 <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 10 }}>
                     <button
