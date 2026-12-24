@@ -263,13 +263,13 @@ export function isPinsDigestEntry(entry: MemoryEntry): boolean {
     return entry.id.startsWith("mem_pins_");
 }
 
-/** Pick entries in order until token budget is exhausted. */
+/** 照順序放進預算；放不下的那條跳過，後面短的還有機會。 */
 function fillByBudget(entries: MemoryEntry[], budget: number): MemoryEntry[] {
     const result: MemoryEntry[] = [];
     let used = 0;
     for (const entry of entries) {
         const tokens = estimateTokens(entry.content) + 4;
-        if (used + tokens > budget) break;
+        if (used + tokens > budget) continue;
         result.push(entry);
         used += tokens;
     }

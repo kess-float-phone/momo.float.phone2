@@ -1039,8 +1039,12 @@ async function buildCompanionDeclarePromptPayload(
   );
 
   const memConfig = loadMemoryConfig();
+  // 用劇情裡真的說過、發生過的內容去想起，不是「現在輪到你了」這句固定的話
+  const recallSource = pastHistory.some(m => m.role === "user")
+    ? { history: pastHistory }
+    : pastHistory.length ? { events: pastHistory.slice(-10).map(m => m.content) } : undefined;
   const [memResults, coreResults] = await Promise.all([
-    retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, history.length ? { history } : undefined).catch(() => null),
+    retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, recallSource).catch(() => null),
     retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
   ]);
   const longTermMemories = memResults ? formatLongTermMemories(memResults) : "";

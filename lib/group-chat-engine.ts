@@ -426,7 +426,10 @@ async function buildGroupChatPromptMessages(
             const [coreResults, results] = await Promise.all([
                 retrieveCoreMemoriesForPrompt(charId, memConfig),
                 retrieveMemoriesForPrompt(charId, wbActivationContext, memConfig, {
-                    history,
+                    // 圍觀群沒有她的話：照群裡最近說的內容各自去查
+                    ...(session.isSpectator && history.length > 0 && !history.some(message => message.role === "user")
+                        ? { events: history.slice(-10).map(message => String(message.content ?? "")) }
+                        : { history }),
                     participantNames: [userName, ...participantIds.map(id => charMap.get(id)?.name)],
                 }),
             ]);

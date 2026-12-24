@@ -34,7 +34,11 @@ export function isRescoreCandidate(entry: MemoryEntry, checked: ReadonlySet<stri
     return true;
 }
 
-export type RescoreBackupItem = { id: string; importance: number; room?: unknown; roomFrom?: unknown; roomMovedAt?: unknown };
+export type RescoreBackupItem = {
+    id: string; importance: number; room?: unknown; roomFrom?: unknown; roomMovedAt?: unknown;
+    /** 評分寫完的樣子：之後又被改過的不退（舊紀錄沒有） */
+    after?: { importance: number; room?: unknown };
+};
 export type RescoreRun = { id: string; at: string; checked: string[]; items: RescoreBackupItem[] };
 
 export function rescoreKey(characterId: string): string {
@@ -118,6 +122,7 @@ export function applyRescore(
         backup.push({
             id: entry.id,
             importance: entry.importance,
+            after: { importance: next.importance, room: next.metadata?.room },
             ...(entry.metadata && "room" in entry.metadata ? { room: entry.metadata.room } : {}),
             ...(entry.metadata && "roomFrom" in entry.metadata ? { roomFrom: entry.metadata.roomFrom } : {}),
             ...(entry.metadata && "roomMovedAt" in entry.metadata ? { roomMovedAt: entry.metadata.roomMovedAt } : {}),
@@ -134,11 +139,14 @@ export function planRescoreUndo(run: RescoreRun, entries: MemoryEntry[]): Memory
         const entry = byId.get(item.id);
         if (!entry) continue;
         const metadata: Record<string, unknown> = { ...(entry.metadata ?? {}) };
-        for (const key of ["room", "roomFrom", "roomMovedAt"] as const) {
+        // 評分之後又改過重要度、搬過房間的，照現在的
+        const importance = item.after && entry.importance !== item.after.importance ? entry.importance : item.importance;
+        const moved = item.after && entry.metadata?.room !== item.after.room;
+        if (!moved) for (const key of ["room", "roomFrom", "roomMovedAt"] as const) {
             if (key in item) metadata[key] = item[key];
             else delete metadata[key];
         }
-        out.push({ ...entry, importance: item.importance, metadata });
+        out.push({ ...entry, importance, metadata });
     }
     return out;
 }

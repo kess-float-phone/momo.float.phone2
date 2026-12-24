@@ -1,5 +1,6 @@
 // lib/chat-storage.ts
 
+import { noteLateMessage } from "./late-messages";
 import {
     chatDb,
     initChatDb,
@@ -1596,6 +1597,13 @@ export function pushChatMessage(msg: Omit<ChatMessage, "id" | "createdAt" | "sta
     return newMsg;
 }
 
+/** 這則訊息會進哪些角色的長期記憶：私聊是那個角色，群聊是全部成員 */
+function _sessionsForLate(sessionId: string): string[] {
+    const session = _sessionsCache.find(item => item.id === sessionId);
+    if (!session) return [];
+    return session.isGroup ? session.participantIds ?? [] : [session.contactId];
+}
+
 export function upsertImportedChatMessage(msg: ChatMessage): { message: ChatMessage; inserted: boolean } {
     const existing = _messagesCache.find(item => item.id === msg.id);
     if (existing) return { message: existing, inserted: false };
@@ -1610,6 +1618,8 @@ export function upsertImportedChatMessage(msg: ChatMessage): { message: ChatMess
     _messagesCache.push(newMsg);
     noteMessageAppended(newMsg);
     dbPutMessage(newMsg);
+    const owner = _sessionsForLate(newMsg.sessionId);
+    if (owner.length) noteLateMessage(owner, newMsg);
 
     // 只有真正可能成為「最後一條可見訊息」時才做全量預覽重新整理：
     // loadChatSessions() 會遍歷全部會話並對整張訊息快取排序，逐條匯入

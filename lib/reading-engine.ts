@@ -117,6 +117,8 @@ async function resolveReadingInput(
     const { recentBlocks, truncatedHistory, unifiedRecentItems } = prepareShortTermContext(characterId, "chat", {
         history: options.history,
         userName: userIdentity?.name ?? "使用者",
+        // 共讀沒有把私聊放進對話紀錄，最近的私聊要從時間軸帶
+        includeDirectChatEntries: true,
     });
     const readingConfig = loadReadingInteractionConfig();
 

@@ -7,7 +7,7 @@
 // 純函式為主，只有索引快取是模組內的狀態。
 
 import type { MemoryEntry } from "./memory-types";
-import { boxMemberIds, boxTitle, isBox, isIntegrated } from "./memory-boxes";
+import { boxMemberIds, boxTitle, isBox, tellsBoxStory } from "./memory-boxes";
 
 // ── 判斷是不是在接著說 ─────────────────────────────────
 
@@ -185,8 +185,8 @@ function field(source: FieldSource, text: string, bigrams = false): Field | null
 }
 
 /** 盒的代表：整合過的盒就是盒本身；還沒整合的用盒裡最重要（一樣重要取較新）的那條。 */
-function representativeOf(box: MemoryEntry, members: MemoryEntry[]): MemoryEntry | undefined {
-    if (isIntegrated(box)) return box;
+function representativeOf(box: MemoryEntry, members: MemoryEntry[], tells: boolean): MemoryEntry | undefined {
+    if (tells) return box;
     return [...members].sort((a, b) => b.importance - a.importance || b.createdAt.localeCompare(a.createdAt))[0];
 }
 
@@ -213,14 +213,15 @@ export function buildBoxLightIndex(entries: readonly MemoryEntry[]): BoxLightInd
     for (const box of entries) {
         if (!isBox(box) || box.type !== "long_term") continue;
         const members = boxMemberIds(box).map(id => byId.get(id)).filter((e): e is MemoryEntry => Boolean(e && e.content.trim()));
-        const representative = representativeOf(box, members);
+        const tells = tellsBoxStory(box, byId);
+        const representative = representativeOf(box, members, tells);
         if (!representative) continue;
         const fields: Field[] = [];
         const add = (source: FieldSource, text: string, bigrams = false) => { const f = field(source, text, bigrams); if (f) fields.push(f); };
         if (typeof box.metadata?.title === "string") add("title", box.metadata.title);
-        else if (!isIntegrated(box)) add("title", boxTitle(box));
+        else if (!tells) add("title", boxTitle(box));
         for (const tag of box.tags ?? []) add("box_tag", tag);
-        if (isIntegrated(box)) add("box_story", box.content.slice(0, STORY_INDEX_CHARS), true);
+        if (tells) add("box_story", box.content.slice(0, STORY_INDEX_CHARS), true);
         for (const member of members) {
             for (const tag of member.tags ?? []) add("member_tag", tag);
             add("member_content", member.content.slice(0, MEMBER_INDEX_CHARS), true);

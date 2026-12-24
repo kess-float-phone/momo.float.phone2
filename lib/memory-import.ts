@@ -151,7 +151,7 @@ export function planImportRemoval(entries: MemoryEntry[], importId: string): Imp
         const memberIds = Array.isArray(entry.metadata.memberIds) ? entry.metadata.memberIds.map(String) : [];
         if (!memberIds.some(id => removed.has(id))) continue;
         const metadata: Record<string, unknown> = { ...entry.metadata, memberIds: memberIds.filter(id => !removed.has(id)) };
-        if (Array.isArray(entry.metadata.integratedIds)) metadata.integratedIds = entry.metadata.integratedIds.filter(id => !removed.has(String(id)));
+        // integratedIds 照留：整合的經過裡還寫著被移除的事，靠它認出經過已經過期（見 isStaleBox）
         boxUpdates.push({ ...entry, metadata });
     }
     return { deleteIds, kept: batch.length - deleteIds.length, boxUpdates };

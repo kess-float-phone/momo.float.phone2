@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Textarea, Select } from "@/components/ui/form";
-import { deleteMemoryEntry, loadMemoryConfig, loadMemoryEntries, saveMemoryEntry } from "@/lib/memory-storage";
+import { deleteMemoryEntry, loadMemoryConfig, loadMemoryEntries, patchMemoryEntry } from "@/lib/memory-storage";
+import { userEditMeta } from "@/lib/memory-patch";
 import { memoryCategoryLabel, type MemoryEntry } from "@/lib/memory-types";
 import { isEditableUsageItem, type MemoryUsageItem, type MemoryUsageRecord } from "@/lib/memory-usage-log";
 import { resolveAuxiliaryApiConfig } from "@/lib/settings-storage";
@@ -83,8 +84,17 @@ export function MemoryUsageSheet({ record, onClose }: { record: MemoryUsageRecor
     setBusyId(id);
     setError(id, "");
     try {
-      const entry = await build(source);
-      await saveMemoryEntry(entry);
+      const built = await build(source);
+      // 只套這次改的欄位在最新那份上；看著畫面的時候背景可能搬過房間、收進事件盒
+      const entry = await patchMemoryEntry(id, current => ({
+        ...current,
+        content: built.content !== source.content ? built.content : current.content,
+        embedding: built.content !== source.content ? built.embedding : current.embedding,
+        importance: built.importance !== source.importance ? built.importance : current.importance,
+        updatedAt: built.updatedAt,
+        metadata: { ...(current.metadata ?? {}), ...userEditMeta(current, built.content !== source.content, built.updatedAt ?? new Date().toISOString()) },
+      }));
+      if (!entry) throw new Error("這條已經不在了");
       setEntries(prev => ({ ...prev, [id]: entry }));
       return true;
     } catch (error) {
@@ -93,12 +103,6 @@ export function MemoryUsageSheet({ record, onClose }: { record: MemoryUsageRecor
     } finally {
       setBusyId(null);
     }
-  };
-
-  const withUserEdit = (source: MemoryEntry): MemoryEntry["metadata"] => {
-    const origin = String(source.metadata?.origin ?? "");
-    const manual = origin === "user_manual" || origin === "user_edited" || source.id.includes("_manual_");
-    return { ...(source.metadata ?? {}), origin: manual ? "user_manual" : "user_edited", editedByUser: true };
   };
 
   const saveContent = async (id: string) => {
@@ -115,7 +119,6 @@ export function MemoryUsageSheet({ record, onClose }: { record: MemoryUsageRecor
         content,
         embedding,
         updatedAt: new Date().toISOString(),
-        metadata: withUserEdit(source),
       };
     });
     if (ok) setEditingId(null);
@@ -126,7 +129,6 @@ export function MemoryUsageSheet({ record, onClose }: { record: MemoryUsageRecor
       ...source,
       importance: levelToImportance(level),
       updatedAt: new Date().toISOString(),
-      metadata: withUserEdit(source),
     }));
 
   const remove = async (id: string) => {

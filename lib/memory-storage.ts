@@ -161,6 +161,54 @@ export async function saveMemoryEntry(entry: MemoryEntry): Promise<boolean> {
     }
 }
 
+async function patchInDb(db: IDBDatabase, id: string, mutate: (current: MemoryEntry) => MemoryEntry | null): Promise<MemoryEntry | null> {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const store = tx.objectStore(STORE_NAME);
+    let result: MemoryEntry | null = null;
+    const done = new Promise<void>((res, rej) => {
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+        tx.onabort = () => rej(tx.error ?? new Error("記憶寫入被中止"));
+    });
+    const request = store.get(id) as IDBRequest<MemoryEntry | undefined>;
+    request.onsuccess = () => {
+        const current = request.result;
+        if (!current) return;
+        const next = mutate(current);
+        if (!next) return;
+        result = next;
+        store.put(next);
+    };
+    await done;
+    return result;
+}
+
+/**
+ * 讀最新那條、改、寫回，同一筆交易做完（別的流程或分頁插不進來）。
+ * mutate 要同步；回傳 null 表示不改。這條已經不在就什麼都不做。回傳寫進去的那份，沒寫回 null。
+ */
+export async function patchMemoryEntry(id: string, mutate: (current: MemoryEntry) => MemoryEntry | null): Promise<MemoryEntry | null> {
+    const db = await acquireWriteDb();
+    try {
+        if (!db) throw new Error("記憶資料庫打不開");
+        try {
+            return await patchInDb(db, id, mutate);
+        } catch (err) {
+            if (!(err instanceof DOMException && err.name === "InvalidStateError")) throw err;
+            forgetWriteDb(db);
+            const fresh = await openDb();
+            if (!fresh) throw new Error("記憶資料庫打不開");
+            try {
+                return await patchInDb(fresh, id, mutate);
+            } finally {
+                fresh.close();
+            }
+        }
+    } finally {
+        releaseWriteDb();
+    }
+}
+
 export async function loadMemoryEntries(characterId: string): Promise<MemoryEntry[]> {
     const db = await openDb();
     if (!db) return [];
@@ -330,12 +378,15 @@ const EVENT_COUNTER_PREFIX = "ai_phone_mem_evt_count_";
 const LAST_SUMMARY_TS_PREFIX = "ai_phone_mem_last_sum_";
 const CORE_COUNTER_PREFIX = "ai_phone_mem_core_count_";
 const LAST_CORE_SUMMARY_TS_PREFIX = "ai_phone_mem_last_core_sum_";
+/** 常駐認知整理到哪裡：只有認知那次失敗、進度落後核心記憶時才有值 */
+const COGNITION_BEHIND_PREFIX = "ai_phone_mem_cog_behind_";
 registerKvMigration(CONFIG_KEY);
 registerKvMigration(CONFIG_PRE_V2_BACKUP_KEY);
 registerDynamicPrefix(EVENT_COUNTER_PREFIX);
 registerDynamicPrefix(LAST_SUMMARY_TS_PREFIX);
 registerDynamicPrefix(CORE_COUNTER_PREFIX);
 registerDynamicPrefix(LAST_CORE_SUMMARY_TS_PREFIX);
+registerDynamicPrefix(COGNITION_BEHIND_PREFIX);
 
 export function getEventCounter(characterId: string): number {
     if (typeof window === "undefined") return 0;
@@ -393,4 +444,17 @@ export function getLastCoreSummarizedTimestamp(characterId: string): string | nu
 export function setLastCoreSummarizedTimestamp(characterId: string, ts: string): void {
     if (typeof window === "undefined") return;
     kvSet(LAST_CORE_SUMMARY_TS_PREFIX + characterId, ts);
+}
+
+/** 常駐認知落後時，要從哪裡補起（空字串＝從頭）；沒落後回 null。 */
+export function getCognitionBehind(characterId: string): string | null {
+    if (typeof window === "undefined") return null;
+    const raw = kvGet(COGNITION_BEHIND_PREFIX + characterId);
+    return raw?.startsWith("since:") ? raw.slice(6) : null;
+}
+
+export function setCognitionBehind(characterId: string, since: string | null): void {
+    if (typeof window === "undefined") return;
+    if (since === null && !kvGet(COGNITION_BEHIND_PREFIX + characterId)) return;
+    kvSet(COGNITION_BEHIND_PREFIX + characterId, since === null ? "" : `since:${since}`);
 }

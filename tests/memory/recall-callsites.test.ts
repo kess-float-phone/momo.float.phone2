@@ -11,7 +11,7 @@ const SITES: Array<[string, RegExp]> = [
     ["lib/story-engine.ts", /\{ events: historyMessages\.slice\(-6\)/],
     ["lib/vn-engine.ts", /\{ events: historyMessages\.slice\(-6\)/],
     ["lib/cocreate-engine.ts", /\{ events: history\.slice\(-6\)/],
-    ["lib/map-rpg-engine.ts", /\{ history \}/],
+    ["lib/map-rpg-engine.ts", /\{ history: pastHistory \}/],
     ["lib/black-market-scene-engine.ts", /\{ history \}/],
 ];
 

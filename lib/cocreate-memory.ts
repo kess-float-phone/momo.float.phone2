@@ -91,7 +91,7 @@ export function recordCoCreateProjectionEvent(input: RecordCoCreateProjectionInp
   const chapterId = cleanText(input.chapterId, 160);
   const chapterNum = cleanText(input.chapterNum, 20);
   const chapterTitle = cleanText(input.chapterTitle, 80);
-  const content = `[共創 ${formatChatTimestamp(timestamp)}] ${userName}和${partnerName}結束了一個共創章節。${memory}`;
+  const content = `[共創 ${formatChatTimestamp(timestamp)}] ${userName}和${partnerName}一起寫完了一個共創章節。（故事情節，不是真的發生）${memory}`;
 
   const versionSuffix = typeof input.chapterVersion === "number" && input.chapterVersion > 1
     ? `_v${input.chapterVersion}`

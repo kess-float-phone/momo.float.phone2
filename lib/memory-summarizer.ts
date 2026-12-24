@@ -3,13 +3,15 @@
 // Trigger: every N events (configurable). Short-term events are NOT deleted after summarization.
 
 import type { MemoryEntry } from "./memory-types";
-import { localDateKey, memoryEventTime, resolveItemDate } from "./memory-event-time";
+import { memoryEventIso, resolveItemDate } from "./memory-event-time";
+import { isUserMemory } from "./memory-patch";
 import { filterActiveWorldBooks } from "./worldbook-groups";
 import { DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES } from "./memory-types";
 import { extractJson, findDuplicate, mergeDuplicateInto, parseSummaryItems, pickRelatedForSummary, type SummaryItem } from "./memory-scoring";
 import {
     loadMemoryConfig,
     loadMemoryEntries,
+    patchMemoryEntry,
     saveMemoryEntry,
     getEventCounter,
     resetEventCounter,
@@ -30,22 +32,17 @@ import { MEMORY_MOODS, MEMORY_ROOMS } from "./memory-rooms";
 import { addLinks, buildAutoLinks } from "./memory-links";
 import { consolidateRooms } from "./memory-consolidation";
 import { findTopicOverlap } from "./group-topic-share";
+import { clearLateMessages } from "./late-messages";
 import { SUMMARY_BACKOFF_KEY, clearBackoff, inBackoff, loadBackoff, recordBackoffFailure } from "./memory-backoff";
 import { isBox } from "./memory-boxes";
 import { placeIntoBoxes } from "./memory-box-runner";
 import { loadRecallStats } from "./memory-dynamics";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { chunkSummaryEvents, decideWatermarkAdvance, laterTimestamp } from "./memory-summary-status";
-import { annotateRelativeDays, buildSummaryTimeGuide, summaryDateKeys } from "./memory-time-anchor";
+import { annotateRelativeDays, buildSummaryTimeGuide, summaryDateKeys, zonedDateKey } from "./memory-time-anchor";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { buildTextMergeRecord, findTextNearDuplicate, saveTextMergeRecords, type TextMergeRecord } from "./memory-text-dedupe";
 import { resolvePromptTimeAware } from "./prompt-time";
-
-/** 使用者手動新增或改過的記憶，自動清理時不刪。 */
-function isUserMemory(entry: MemoryEntry): boolean {
-    const origin = String(entry.metadata?.origin ?? "");
-    return origin === "user_manual" || origin === "user_edited" || entry.id.includes("_manual_");
-}
 
 /** 一批最多糾正幾條舊記憶 */
 const MAX_CORRECTIONS_PER_BATCH = 2;
@@ -55,6 +52,7 @@ const USER_MAX_CHARS = 400;
 type SummaryContext = {
     persona: string;
     user: string;
+    userName: string;
     /** 角色那邊的時區（沒設就用使用者這邊的），事件時間與相對日期都照它算 */
     timeZone: string;
     /** 事件有沒有帶時間（聊天時間感知）；關掉時不做日期換算 */
@@ -74,6 +72,7 @@ function buildSummaryContext(characterId: string): SummaryContext {
     return {
         persona: persona.slice(0, PERSONA_MAX_CHARS),
         user: user.slice(0, USER_MAX_CHARS),
+        userName: identity?.name?.trim() || "使用者",
         timeZone: normalizeTimeZone(character?.timeZone) ?? getSystemTimeZone(),
         timeAware: resolvePromptTimeAware(),
     };
@@ -117,8 +116,12 @@ async function pickRelatedMemories(
  * 沒放 {{persona}}／{{user}} 就補上人設摘要與對方資料；沒放 {{related}} 就補上相關舊記憶與糾正說明；
  * 沒提到 room／mood／pin_days 就補上欄位要求；沒要求 JSON 就補上輸出格式。
  */
-export function buildSummaryAppendix(promptTemplate: string, relatedText: string, context: { persona?: string; user?: string } = {}): string {
+/** 劇情、漫卷、小劇場、共創、跑團寫進時間軸時帶的標記 */
+const FICTION_MARK = "故事情節，不是真的發生";
+
+export function buildSummaryAppendix(promptTemplate: string, relatedText: string, context: { persona?: string; user?: string; fiction?: boolean } = {}): string {
     const lines: string[] = [];
+    if (context.fiction) lines.push(`事件記錄裡標了「${FICTION_MARK}」的，是一起寫或一起玩的故事：記成「我們一起寫／玩了什麼故事」，不要當成現實發生過的事；故事裡的事不要拿來糾正舊記憶。`);
     if (!/\{\{persona\}\}/i.test(promptTemplate) && context.persona?.trim()) lines.push(`我是誰（人設摘要，用來判斷什麼值得記、用我的口吻記）：\n${context.persona.trim()}`);
     if (!/\{\{user\}\}/i.test(promptTemplate) && context.user?.trim()) lines.push(`對方的資料：\n${context.user.trim()}`);
     const hasRelated = /\{\{related\}\}/i.test(promptTemplate);
@@ -174,29 +177,37 @@ async function summarizeChunk(
     const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
     const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
     const related = await pickRelatedMemories(characterId, existingLongTerm, eventsText, embeddingApiConfig);
-    const relatedText = related.length ? related.map((entry, i) => `[M${i + 1}] ${localDateKey(memoryEventTime(entry))}：${entry.content}`).join("\n") : "（沒有）";
+    const relatedText = related.length ? related.map((entry, i) => `[M${i + 1}] ${zonedDateKey(memoryEventIso(entry), context.timeZone)}：${entry.content}`).join("\n") : "（沒有）";
     // 自訂提示詞缺的新欄位另外附在後面；預設提示詞什麼都不附
     let loreCache: string | undefined;
     const lore = () => (loreCache ??= memoryWorldBookText(characterId, eventsText));
-    const personaWithLore = () => (context.persona || "（沒有）") + (lore() ? `\n\n世界設定：\n${lore()}` : "");
+    // 人設、世界書裡寫的 {{user}}／{{char}} 是名字，不是整份資料
+    const withNames = (text: string) => text.replace(/\{\{user\}\}/gi, () => context.userName).replace(/\{\{char\}\}/gi, () => characterName);
+    const personaText = withNames(context.persona ?? "");
+    const personaWithLore = () => withNames((personaText || "（沒有）") + (lore() ? `\n\n世界設定：\n${lore()}` : ""));
     // 自訂提示詞沒放 {{persona}} 時，人設摘要與世界設定附在補充要求裡（沒有人設也照樣附世界設定）
     const appendix = buildSummaryAppendix(promptTemplate, relatedText, {
         persona: /\{\{persona\}\}/i.test(promptTemplate)
             ? undefined
-            : [context.persona?.trim(), lore() ? `世界設定：\n${lore()}` : ""].filter(Boolean).join("\n\n"),
+            : withNames([personaText.trim(), lore() ? `世界設定：\n${lore()}` : ""].filter(Boolean).join("\n\n")),
         user: context.user,
+        fiction: eventsText.includes(FICTION_MARK),
     });
+    // 一次掃完：換進去的內容（人設、聊天）裡就算有 {{…}} 或 $ 符號也原樣保留
+    const slots: Record<string, () => string> = {
+        persona: personaWithLore,
+        user: () => context.user || "（沒有）",
+        related: () => relatedText,
+        char: () => characterName,
+        earliest: () => earliest,
+        latest: () => latest,
+        events: () => eventsText,
+        categories: () => MEMORY_CATEGORIES.map(item => `${item.id}（${item.label}）`).join("、"),
+        rooms: () => MEMORY_ROOMS.map(room => `${room.id}（${room.label}：${room.hint}）`).join("、"),
+        moods: () => MEMORY_MOODS.join("、"),
+    };
     const summaryPrompt = promptTemplate
-        .replace(/\{\{persona\}\}/gi, personaWithLore)
-        .replace(/\{\{user\}\}/gi, context.user || "（沒有）")
-        .replace(/\{\{related\}\}/gi, () => relatedText)
-        .replace(/\{\{char\}\}/gi, characterName)
-        .replace(/\{\{earliest\}\}/gi, earliest)
-        .replace(/\{\{latest\}\}/gi, latest)
-        .replace(/\{\{events\}\}/gi, eventsText)
-        .replace(/\{\{categories\}\}/gi, MEMORY_CATEGORIES.map(item => `${item.id}（${item.label}）`).join("、"))
-        .replace(/\{\{rooms\}\}/gi, MEMORY_ROOMS.map(room => `${room.id}（${room.label}：${room.hint}）`).join("、"))
-        .replace(/\{\{moods\}\}/gi, MEMORY_MOODS.join("、"))
+        .replace(/\{\{(\w+)\}\}/g, (macro, name: string) => slots[name.toLowerCase()]?.() ?? macro)
         + appendix
         // 相對時間換成實際日期（事件有帶時間才給）
         + (context.timeAware ? buildSummaryTimeGuide(chunk, context.timeZone) : "");
@@ -221,8 +232,9 @@ async function summarizeChunk(
     }
 
     // 舊式提示詞（沒要 JSON）回的不是 JSON 陣列時才照舊存成一段；是陣列卻解析不出可用的條目就算失敗
+    const looksLikeJson = /^\s*(?:```|\[\s*[{\]]|\{\s*")/.test(result.content);
     const items = parseSummaryItems(result.content)
-        ?? (legacyParagraph && !Array.isArray(extractJson(result.content, "[")) ? [{ content: result.content.trim(), importance: 0.8, category: undefined, tags: [] as string[] }] : null);
+        ?? (legacyParagraph && !looksLikeJson && !Array.isArray(extractJson(result.content, "[")) ? [{ content: result.content.trim(), importance: 0.8, category: undefined, tags: [] as string[] }] : null);
     if (!items) {
         return { success: false, error: "記憶總結結果無法解析，已取消入庫，請稍後重試" };
     }
@@ -265,86 +277,28 @@ async function summarizeChunk(
     let corrections = 0;
     const batchId = `mem_batch_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const toSave: MemoryEntry[] = [];
+    // 併進或糾正的舊記憶：touched 是照讀出來那份算的（同一批內接著用），touches 是同一串改法，
+    // 真正寫入時套在資料庫最新那份上（等模型的時候她可能改過或刪了）
     const touched = new Map<string, MemoryEntry>();
+    const touches = new Map<string, Array<(base: MemoryEntry) => MemoryEntry>>();
+    const touch = (base: MemoryEntry, change: (base: MemoryEntry) => MemoryEntry) => {
+        touched.set(base.id, change(base));
+        touches.set(base.id, [...(touches.get(base.id) ?? []), change]);
+    };
+    /** 原本要糾正，但那條剛被她手動改過：不動她寫的，新的事實另外存一條 */
+    const uncorrected: number[] = [];
     const textMerges: TextMergeRecord[] = [];
     // 這批第幾條最後落在哪條記憶（新存的或併進的舊記憶）：給「跟前面第幾條同一件事」用
     const batchIds = new Map<number, string>();
     // 新記憶的向量一次整批算好放進快取，下面逐條取時直接命中
     if (canEmbed) await prefetchEmbeddings(items.filter(item => !item.correct).map(item => item.content), embeddingApiConfig!);
-    for (const [index, item] of items.entries()) {
-        // 糾正舊記憶：補一行「日期 糾正：…」並重算向量；手動記憶不改，一批最多 2 條
-        const target = item.correct ? related[Number(item.correct.replace(/^M/i, "")) - 1] : undefined;
-        if (target && corrections < MAX_CORRECTIONS_PER_BATCH && !isUserMemory(target)) {
-            const base = touched.get(target.id) ?? target;
-            const content = `${base.content}\n${now.slice(0, 10)} 糾正：${item.content}`;
-            let embedding = base.embedding;
-            if (canEmbed) {
-                try { embedding = (await generateEmbedding(content, embeddingApiConfig!)) ?? base.embedding; } catch { /* 沿用舊向量 */ }
-            }
-            touched.set(base.id, {
-                ...base,
-                content,
-                embedding,
-                updatedAt: now,
-                metadata: {
-                    ...(base.metadata ?? {}),
-                    correctedFrom: base.metadata?.correctedFrom ?? target.content,
-                    // 搬來的記憶被聊天糾正過：整批移除搬家時保留
-                    ...(base.metadata?.origin === "import" ? { confirmedOutsideImport: now } : {}),
-                    corrections: [...(Array.isArray(base.metadata?.corrections) ? base.metadata.corrections as unknown[] : []), { at: now, text: item.content }],
-                },
-            });
-            corrections++;
-            continue;
-        }
-        if (item.correct) continue;
-        let embedding: number[] | undefined;
-        if (canEmbed) {
-            try {
-                embedding = (await generateEmbedding(item.content, embeddingApiConfig!)) ?? undefined;
-            } catch { /* ignore */ }
-        }
-        // 和既有記憶重複：不新增，把重要度、標籤、便利貼天數、房間、心情補到舊的那條（見 mergeDuplicateInto）。
-        const dupExisting = findDuplicate({ content: item.content, embedding }, existingLongTerm);
-        if (dupExisting >= 0) {
-            const base = touched.get(existingLongTerm[dupExisting].id) ?? existingLongTerm[dupExisting];
-            touched.set(base.id, mergeDuplicateInto(base, item, Date.parse(now)));
-            batchIds.set(index, base.id);
-            continue;
-        }
-        // 跟已經收進來的群聊話題是同一件事（成員自己又整理了一次同一段群聊）：補到那條，不另存
-        const topicDup = findTopicOverlap(item.content, existingLongTerm, topicBatch);
-        if (topicDup >= 0) {
-            const base = touched.get(existingLongTerm[topicDup].id) ?? existingLongTerm[topicDup];
-            touched.set(base.id, mergeDuplicateInto(base, item, Date.parse(now)));
-            batchIds.set(index, base.id);
-            continue;
-        }
-        // 沒設向量 API：再比一次「幾乎一樣」的文字（很保守，見 memory-text-dedupe），併之前把原樣備份起來可以分開
-        if (!canEmbed) {
-            const near = findTextNearDuplicate(item.content, existingLongTerm, Date.parse(latest));
-            if (near >= 0) {
-                const base = touched.get(existingLongTerm[near].id) ?? existingLongTerm[near];
-                const mergedTarget = mergeDuplicateInto(base, item, Date.parse(now));
-                textMerges.push(buildTextMergeRecord({
-                    target: base,
-                    mergedTarget,
-                    item,
-                    timeSpan: `${earliest} ~ ${latest}`,
-                    sourceApp: dominantSource as MemoryEntry["sourceApp"],
-                    now: Date.parse(now),
-                }));
-                touched.set(base.id, mergedTarget);
-                batchIds.set(index, base.id);
-                continue;
-            }
-        }
-        const dupInBatch = findDuplicate({ content: item.content, embedding }, toSave);
-        if (dupInBatch >= 0) { batchIds.set(index, toSave[dupInBatch].id); continue; }
-        const itemDate = resolveItemDate(item.date, earliest, latest);
+    const buildNew = (index: number, item: SummaryItem, embedding: number[] | undefined): MemoryEntry => {
+        const itemDate = resolveItemDate(item.date, earliest, latest, context.timeZone);
+        // 模型沒寫日期（或寫的離這批太遠）：當成這批最後發生的，補整理很久以前的聊天才不會變成今天的事
+        const eventAt = itemDate?.eventAt ?? latest;
+        const pinnedUntil = item.pinDays ? Date.parse(eventAt) + item.pinDays * 86_400_000 : 0;
         const newId = `mem_lt_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 8)}`;
-        batchIds.set(index, newId);
-        toSave.push({
+        return {
             id: newId,
             characterId,
             sourceApp: dominantSource as MemoryEntry["sourceApp"],
@@ -361,7 +315,7 @@ async function summarizeChunk(
                 scoreV: 2,
                 summarizedEvents: chunk.length,
                 timeSpan: itemDate?.timeSpan ?? `${earliest} ~ ${latest}`,
-                ...(itemDate ? { eventAt: itemDate.eventAt } : {}),
+                eventAt,
                 ...(item.entities?.length ? { entities: item.entities } : {}),
                 sourceSessionIds,
                 batchId,
@@ -369,18 +323,116 @@ async function summarizeChunk(
                 ...(item.mood ? { mood: item.mood } : {}),
                 ...(item.room === "unresolved" ? { unresolvedState: "open" } : {}),
                 ...(item.room === "hopes" ? { hopeState: "active" } : {}),
-                ...(item.pinDays ? { pinnedUntil: new Date(Date.now() + item.pinDays * 86_400_000).toISOString() } : {}),
+                // 便利貼從事情發生那時算起；早就過期的不貼
+                ...(pinnedUntil > Date.parse(now) ? { pinnedUntil: new Date(pinnedUntil).toISOString() } : {}),
                 ...sameEventMeta(item, related, batchIds),
             },
-        });
+        };
+    };
+    const pinFromOf = (item: SummaryItem) => Date.parse(resolveItemDate(item.date, earliest, latest, context.timeZone)?.eventAt ?? latest);
+    for (const [index, item] of items.entries()) {
+        // 糾正舊記憶：補一行「日期 糾正：…」並重算向量；手動記憶不改，一批最多 2 條
+        const target = item.correct ? related[Number(item.correct.replace(/^M/i, "")) - 1] : undefined;
+        if (target && corrections < MAX_CORRECTIONS_PER_BATCH && !isUserMemory(target)) {
+            const base = touched.get(target.id) ?? target;
+            const line = `\n${zonedDateKey(latest, context.timeZone) || now.slice(0, 10)} 糾正：${item.content}`;
+            const content = `${base.content}${line}`;
+            let embedding = base.embedding;
+            if (canEmbed) {
+                try { embedding = (await generateEmbedding(content, embeddingApiConfig!)) ?? base.embedding; } catch { /* 沿用舊向量 */ }
+            }
+            const baseContent = base.content;
+            touch(base, current => {
+                if (isUserMemory(current)) {
+                    uncorrected.push(index);
+                    return current;
+                }
+                return {
+                    ...current,
+                    content: `${current.content}${line}`,
+                    embedding: current.content === baseContent ? embedding : current.embedding,
+                    updatedAt: now,
+                    metadata: {
+                        ...(current.metadata ?? {}),
+                        correctedFrom: current.metadata?.correctedFrom ?? current.content,
+                        // 搬來的記憶被聊天糾正過：整批移除搬家時保留
+                        ...(current.metadata?.origin === "import" ? { confirmedOutsideImport: now } : {}),
+                        corrections: [...(Array.isArray(current.metadata?.corrections) ? current.metadata.corrections as unknown[] : []), { at: now, text: item.content }],
+                    },
+                };
+            });
+            corrections++;
+            continue;
+        }
+        // 不能糾正的（手動記憶、超過兩條、代號對不上）照一般新記憶另存；不跟原本要糾正的那條比重複，免得又併回舊的說法
+        const pool = target ? existingLongTerm.filter(entry => entry.id !== target.id) : existingLongTerm;
+        let embedding: number[] | undefined;
+        if (canEmbed) {
+            try {
+                embedding = (await generateEmbedding(item.content, embeddingApiConfig!)) ?? undefined;
+            } catch { /* ignore */ }
+        }
+        // 和既有記憶重複：不新增，把重要度、標籤、便利貼天數、房間、心情補到舊的那條（見 mergeDuplicateInto）。
+        const dupExisting = findDuplicate({ content: item.content, embedding }, pool);
+        if (dupExisting >= 0) {
+            const base = touched.get(pool[dupExisting].id) ?? pool[dupExisting];
+            touch(base, current => mergeDuplicateInto(current, item, Date.parse(now), pinFromOf(item)));
+            batchIds.set(index, base.id);
+            continue;
+        }
+        // 跟已經收進來的群聊話題是同一件事（成員自己又整理了一次同一段群聊）：補到那條，不另存
+        const topicDup = findTopicOverlap(item.content, pool, topicBatch);
+        if (topicDup >= 0) {
+            const base = touched.get(pool[topicDup].id) ?? pool[topicDup];
+            touch(base, current => mergeDuplicateInto(current, item, Date.parse(now), pinFromOf(item)));
+            batchIds.set(index, base.id);
+            continue;
+        }
+        // 沒設向量 API：再比一次「幾乎一樣」的文字（很保守，見 memory-text-dedupe），併之前把原樣備份起來可以分開
+        if (!canEmbed) {
+            const near = findTextNearDuplicate(item.content, pool, Date.parse(latest));
+            if (near >= 0) {
+                const base = touched.get(pool[near].id) ?? pool[near];
+                const mergedTarget = mergeDuplicateInto(base, item, Date.parse(now), pinFromOf(item));
+                textMerges.push(buildTextMergeRecord({
+                    target: base,
+                    mergedTarget,
+                    item,
+                    timeSpan: `${earliest} ~ ${latest}`,
+                    sourceApp: dominantSource as MemoryEntry["sourceApp"],
+                    now: Date.parse(now),
+                }));
+                touch(base, current => mergeDuplicateInto(current, item, Date.parse(now), pinFromOf(item)));
+                batchIds.set(index, base.id);
+                continue;
+            }
+        }
+        const dupInBatch = findDuplicate({ content: item.content, embedding }, toSave);
+        if (dupInBatch >= 0) { batchIds.set(index, toSave[dupInBatch].id); continue; }
+        const entry = buildNew(index, item, embedding);
+        batchIds.set(index, entry.id);
+        toSave.push(entry);
     }
     // 寫入失敗時不推進水位線、不重置計數：下次觸發會重新總結這批（重複的會被合併，不會變兩份）。
     try {
         // 文字合併的備份先寫好才寫記憶；備份寫不進去就整批下次重試，不會併了卻沒有備份
         await saveTextMergeRecords(characterId, textMerges);
-        for (const entry of [...toSave, ...touched.values()]) {
-            const saved = await saveMemoryEntry(entry);
-            if (!saved) throw new Error("記憶資料庫打不開");
+        for (const entry of toSave) {
+            if (!(await saveMemoryEntry(entry))) throw new Error("記憶資料庫打不開");
+        }
+        uncorrected.length = 0; // 上面試算時記的不算，只看真正寫入時
+        // 等模型的時候被刪掉的不會復活、被改過的保留她改的內容，只補上這次的印證或糾正
+        for (const [id, changes] of touches) {
+            await patchMemoryEntry(id, current => changes.reduce((entry, change) => change(entry), current));
+        }
+        for (const index of new Set(uncorrected)) {
+            let embedding: number[] | undefined;
+            if (canEmbed) {
+                try { embedding = (await generateEmbedding(items[index].content, embeddingApiConfig!)) ?? undefined; } catch { /* 沒向量也能靠關鍵字 */ }
+            }
+            const entry = buildNew(index, items[index], embedding);
+            if (!(await saveMemoryEntry(entry))) throw new Error("記憶資料庫打不開");
+            toSave.push(entry);
         }
     } catch (error) {
         console.warn("[MemorySummarizer] save failed, batch kept for retry:", error);
@@ -489,6 +541,7 @@ async function runSummarizationPipelineInner(
     const allEntries = filterTimelineByAllowedSources(
         loadNativeTimeline(characterId, {
             ...(afterTimestamp ? { afterTimestamp } : {}),
+            includeLateMessages: !options?.sinceTimestamp,
             ...(context.timeAware ? { promptTimestampOptions: { timeZone: context.timeZone } } : {}),
         }),
         config.shortTermAllowedSources,
@@ -512,6 +565,7 @@ async function runSummarizationPipelineInner(
         if (!result.success) { firstError = result.error; break; }
         toSave.push(...result.saved);
         mergedCount += result.merged;
+        clearLateMessages(characterId, chunk.map(entry => entry.id));
         // 每批成功就推進水位線：中途失敗時，已整理的不會重做；只往後推，不倒退
         if (advanceWatermark) {
             setLastSummarizedTimestamp(characterId, laterTimestamp(getLastSummarizedTimestamp(characterId), result.latest));

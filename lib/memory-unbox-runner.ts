@@ -52,9 +52,11 @@ export async function restoreLastUnbox(characterId: string): Promise<{ success: 
             if (canEmbed && box.content.trim()) {
                 try { embedding = (await generateEmbedding(box.content, embeddingApiConfig!, { timeoutMs: 15000 })) ?? undefined; } catch { /* 先不帶 */ }
             }
-            await saveMemoryEntry(embedding ? { ...box, embedding } : box);
+            if (!(await saveMemoryEntry(embedding ? { ...box, embedding } : box))) throw new Error("記憶資料庫打不開");
         }
-        for (const member of memberUpdates) await saveMemoryEntry(member);
+        for (const member of memberUpdates) {
+            if (!(await saveMemoryEntry(member))) throw new Error("記憶資料庫打不開");
+        }
         await removeUnboxRecord(characterId, record.id);
         return { success: true, boxes: boxes.length };
     });

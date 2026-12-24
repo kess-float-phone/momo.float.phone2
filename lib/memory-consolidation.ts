@@ -6,7 +6,8 @@
 // 只改 metadata（房間、從哪搬來、搬的時間、狀態），內容與向量不動；記憶庫看得到每條在哪個房間。
 
 import type { MemoryEntry } from "./memory-types";
-import { loadMemoryConfig, loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
+import { loadMemoryConfig, loadMemoryEntriesByType } from "./memory-storage";
+import { memorySnapshot as snapshotOf, saveIfUnchanged } from "./memory-patch";
 import { loadRecallStats } from "./memory-dynamics";
 import { isMemoryBusy } from "./memory-busy";
 import { ANCHOR_VERSION, HOPE_ANCHOR_DAYS, RECENT_ROOM_CAP, applyRoomMove, hopeStateOf, isInferredRoom, planRoomConsolidation, roomOf } from "./memory-rooms";
@@ -69,11 +70,6 @@ export function planConsolidation(
     return { updates: [...updates.values()], result: { moved: moves.length, dormant: dormant.length, anchored } };
 }
 
-/** 比對用：記憶讀出來之後有沒有被改過（向量不比）。 */
-function snapshotOf(entry: MemoryEntry): string {
-    return JSON.stringify([entry.content, entry.importance, entry.category, entry.tags, entry.updatedAt, entry.metadata]);
-}
-
 /** 只留下讀出來之後沒被刪、沒被改過的更新（純函式）。 */
 export function filterStaleUpdates(updates: MemoryEntry[], loaded: MemoryEntry[], current: MemoryEntry[]): MemoryEntry[] {
     const before = new Map(loaded.map(entry => [entry.id, snapshotOf(entry)]));
@@ -99,8 +95,9 @@ export async function consolidateRooms(characterId: string, entries?: MemoryEntr
         if (isMemoryBusy(characterId)) return { moved: 0, dormant: 0, anchored: 0 };
     }
     const iso = new Date().toISOString();
+    const loaded = new Map(list.map(entry => [entry.id, entry]));
     for (const entry of updates) {
-        await saveMemoryEntry({ ...entry, updatedAt: entry.updatedAt ?? iso });
+        await saveIfUnchanged({ ...entry, updatedAt: entry.updatedAt ?? iso }, loaded.get(entry.id)!);
     }
     return planned.result;
 }

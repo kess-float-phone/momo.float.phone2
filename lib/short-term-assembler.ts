@@ -3,6 +3,7 @@
 // a unified timeline. Replaces the old ShortTermEvent IndexedDB approach.
 // Used by: memory-bank-page (UI display), memory-summarizer (summarization input).
 
+import { lateMessageIds } from "./late-messages";
 import { getSystemInstructionPromptContent, isReadingDiscussMessage, isSystemInstructionMessage, loadChatSessions, loadChatMessages, type ChatMessage } from "./chat-storage";
 import { buildGroupAdminBracketText } from "./group-admin";
 import { loadMomentPosts, loadMomentComments } from "./moments-storage";
@@ -245,6 +246,8 @@ export function loadNativeTimeline(
         excludeOfflineSessionId?: string;
         timeAware?: boolean;
         promptTimestampOptions?: PromptTimestampOptions;
+        /** 長期總結用：時間早於 afterTimestamp、但補進來得晚所以還沒整理過的訊息也要（見 late-messages） */
+        includeLateMessages?: boolean;
         /** 跨 App 時間軸（脆／音樂／棲所）：只有短期上下文組裝會傳入，長期總結不帶。 */
         crossAppSources?: Partial<Record<CrossAppSource, boolean>>;
         /**
@@ -271,13 +274,15 @@ export function loadNativeTimeline(
     const session = sessions.find(s => !s.isGroup && s.contactId === characterId);
     const groupSessions = sessions.filter(s => s.isGroup && s.participantIds?.includes(characterId));
 
+    const lateIds = options?.includeLateMessages ? lateMessageIds(characterId) : new Set<string>();
+
     // Process group sessions
     for (const gs of groupSessions) {
         const messages = loadChatMessages(gs.id);
         for (const msg of messages) {
             if (msg.isRetracted) continue;
             if (isPromptHiddenChatMessage(msg)) continue;
-            if (options?.afterTimestamp && msg.createdAt <= options.afterTimestamp) continue;
+            if (options?.afterTimestamp && msg.createdAt <= options.afterTimestamp && !lateIds.has(msg.id)) continue;
 
             let sender: string;
             if (msg.role === "user") sender = userName;
@@ -368,7 +373,7 @@ export function loadNativeTimeline(
         const visitDirectMessage = (msg: ChatMessage): void => {
             if (msg.isRetracted) return;
             if (isPromptHiddenChatMessage(msg)) return;
-            if (options?.afterTimestamp && msg.createdAt <= options.afterTimestamp) return;
+            if (options?.afterTimestamp && msg.createdAt <= options.afterTimestamp && !lateIds.has(msg.id)) return;
 
             const msgLabel = formatPromptEventLabel("私聊", msg.createdAt, timeAware, timestampOptions);
 
@@ -1467,9 +1472,10 @@ export function prepareShortTermContext(
     // 對話本身只有私聊／群聊在總結讀的時間線裡，而且那個來源要開著；跨 App 動態總結不讀。
     const sourceRules = memConfig.shortTermAllowedSources ?? {};
     const historySummarizable = (appId === "chat" && sourceRules.chat !== false) || (appId === "group_chat" && sourceRules.group_chat !== false);
+    const lateIds = lateMessageIds(characterId);
     const skip = summarizedRawSkip(pool, memConfig, characterId, item => item.kind === "history"
-        ? historySummarizable
-        : !["threads", "music", "dwelling"].includes(entryMeta.get(item.entryId)?.entry.sourceApp ?? ""));
+        ? historySummarizable && !lateIds.has(history[item.msgIdx].id)
+        : !lateIds.has(item.entryId) && !["threads", "music", "dwelling", "hotnews"].includes(entryMeta.get(item.entryId)?.entry.sourceApp ?? ""));
     // 範圍：自訂＝最近 N 則；自動調整＝水位之後的原文，另有安全上限（token 預算仍是硬上限）
     const live = limitLiveByHistoryCount(pool, pool.map((_, i) => i).filter(i => !skip.has(i)), resolveContextHistoryLimit(memConfig));
 
@@ -1754,9 +1760,10 @@ export function prepareGroupShortTermContext(
     // 整理過的原文不再整段送（跟私聊同一套）：每個成員都整理到的部分只留最近幾則銜接，其餘靠記憶想起。
     // 群聊本身要「群聊」來源開著才算總結讀得到。
     const groupSummarizable = allowed.group_chat !== false;
+    const lateIds = new Set(uniqueCharacterIds.flatMap(id => [...lateMessageIds(id)]));
     const skip = summarizedRawSkip(pool, memConfig, uniqueCharacterIds, item => item.kind === "history"
-        ? groupSummarizable
-        : !["threads", "music", "dwelling"].includes(entryMeta.get(item.entryId)?.sourceApp ?? ""));
+        ? groupSummarizable && !lateIds.has(history[item.msgIdx].id)
+        : !lateIds.has(item.entryId) && !["threads", "music", "dwelling", "hotnews"].includes(entryMeta.get(item.entryId)?.sourceApp ?? ""));
     const live = limitLiveByHistoryCount(pool, pool.map((_, i) => i).filter(i => !skip.has(i)), resolveContextHistoryLimit(memConfig));
 
     let total = live.reduce((sum, i) => sum + pool[i].tokens, 0);

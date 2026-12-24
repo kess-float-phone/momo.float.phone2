@@ -209,7 +209,7 @@ export function loadMapProjectionEntries(
     projections.push({
       id: `map_summary_${save.worldId}`,
       timestamp: summary.timestamp,
-      content: `[跑團遊戲 ${formatChatTimestamp(summary.timestamp)}] ${summary.text}`,
+      content: `[跑團遊戲 ${formatChatTimestamp(summary.timestamp)}] （故事情節，不是真的發生）${summary.text}`,
     });
   }
   return projections;
@@ -232,7 +232,7 @@ export function loadMapSharedProjectionEntries(
     projections.push({
       id: `map_shared_${save.worldId}`,
       timestamp: summary.timestamp,
-      content: `[跑團遊戲 ${formatChatTimestamp(summary.timestamp)}] ${summary.text}`,
+      content: `[跑團遊戲 ${formatChatTimestamp(summary.timestamp)}] （故事情節，不是真的發生）${summary.text}`,
     });
   }
   return projections;
