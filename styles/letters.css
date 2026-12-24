@@ -1,15 +1,23 @@
-/* 時光信沿用原有的信件元件，信紙材質只套在獨立 App。 */
+/* 時光信獨立的信箱，聊天資訊頁與桌面信封沿用原有樣式。 */
 .letters-body {
-  --letter-ink: color-mix(in srgb, var(--c-icon-active) 64%, var(--c-text-title));
-  --letter-paper: color-mix(in srgb, var(--ui-apricot) 6%, var(--c-panel));
-  --letter-rule: color-mix(in srgb, var(--letter-ink) 14%, transparent);
-  padding: 12px 0 32px;
+  --letter-ink: color-mix(in srgb, var(--c-icon-violet) 72%, var(--c-text-title));
+  --letter-mark: color-mix(in srgb, var(--c-icon) 82%, var(--c-panel));
+  --letter-paper: color-mix(in srgb, var(--ui-iris) 3%, var(--c-panel));
+  --letter-rule: color-mix(in srgb, var(--letter-ink) 20%, transparent);
+  --letter-tab: color-mix(in srgb, var(--ui-iris) 9%, var(--c-page-body-bg));
+  --letter-stripe: var(--c-icon-rose);
+  padding: 0 0 32px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: linear-gradient(169deg, var(--ui-press), transparent 40%);
+  background: linear-gradient(166deg, var(--letter-tab), var(--c-page-body-bg) 60%);
+  font-variant-numeric: tabular-nums;
+}
+
+:where([data-float-theme="dark"][data-float-dark]) .letters-body {
+  --letter-ink: color-mix(in srgb, var(--ui-iris) 78%, var(--c-text-title));
+  --letter-paper: color-mix(in srgb, var(--c-panel) 80%, var(--ui-depth));
+  --letter-stripe: var(--ui-iris);
+  background: linear-gradient(156deg, var(--letter-tab), var(--ui-depth));
 }
 
 .letters-empty {
@@ -20,133 +28,288 @@
 }
 
 .letters-chars {
-  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
+  align-items: center;
   gap: 6px;
-  padding: 0 16px 4px;
+  padding: 8px 16px;
+  background: var(--letter-tab);
   overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
+
 .letters-chars::-webkit-scrollbar { display: none; }
 
 .letters-char {
-  flex: 0 0 auto;
-  display: inline-flex;
+  flex: none;
+  display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-height: 44px;
   padding: 0 12px;
   border-radius: var(--ui-radius);
-  border: 1px solid var(--ui-hairline);
-  background: var(--ui-surface);
-  color: var(--c-text-title);
-  font-size: calc(12.5px * var(--app-text-scale, 1));
-  font-family: inherit;
+  color: var(--c-text);
+  font-size: calc(14px * var(--app-text-scale, 1));
   cursor: pointer;
 }
-.letters-char[aria-selected="true"] {
-  background: var(--c-icon-active);
-  border-color: var(--c-icon-active);
-  color: var(--c-on-active);
-  font-weight: 600;
+
+.letters-char > span:first-child {
+  max-width: 10em;
+  overflow-wrap: anywhere;
 }
-.letters-char:active { opacity: .75; }
+
+.letters-char[aria-selected="true"] {
+  background: var(--letter-paper);
+  color: var(--letter-ink);
+  box-shadow: var(--ui-shadow-card), inset 0 -2px var(--letter-ink);
+  font-weight: 700;
+}
+
 .letters-char-badge {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  box-sizing: border-box;
-  border-radius: 9px;
-  background: var(--c-danger);
-  color: var(--ui-light);
+  min-width: 1.7em;
+  line-height: 1.7;
+  padding-inline: 4px;
+  border-radius: 1em;
+  background: var(--letter-ink);
+  color: var(--c-panel);
   font-size: calc(11px * var(--app-text-scale, 1));
-  line-height: 18px;
   text-align: center;
 }
 
-.letters-section {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-}
-.letters-section > .menu-group {
-  margin-inline: var(--ui-padding);
+.letters-envelope {
+  position: relative;
+  margin: 8px var(--ui-padding) 4px;
+  padding: 20px 16px 14px;
   border-radius: var(--ui-radius);
   background: var(--letter-paper);
-  box-shadow: var(--ui-shadow-card);
+  box-shadow: var(--ui-shadow-card), 0 6px 0 -3px var(--letter-paper), 0 7px 0 -3px var(--letter-rule);
+  color: var(--c-text);
+  font-size: calc(13px * var(--app-text-scale, 1));
 }
 
-/* 信封的雙色斜紋和留白只作裝飾。 */
-.letters-section > .menu-group::before {
+.letters-envelope::before,
+.letters-app .letter-paper::before {
   content: "";
   display: block;
-  padding-block: 2px;
+  height: 5px;
+  flex: none;
   background: repeating-linear-gradient(120deg,
     var(--ui-sky) 0 9px, transparent 9px 17px,
-    var(--letter-stripe, var(--ui-apricot)) 17px 26px, transparent 26px 34px);
+    var(--letter-stripe) 17px 26px, transparent 26px 34px);
 }
-.letters-section .menu-item { padding: 12px 14px; gap: 8px; }
-.letters-section .menu-item:not(:last-child)::after {
-  left: 14px;
-  right: 14px;
-  border-color: var(--letter-rule);
+
+.letters-envelope::before {
+  position: absolute;
+  inset: 0 6px auto;
 }
-.letters-section .chat-info-icon {
+
+.letters-stamp {
+  position: absolute;
+  top: 17px;
+  right: 17px;
+  width: 44px;
+  height: 50px;
+  display: grid;
+  place-content: center;
+  transform: rotate(6deg);
+  background: color-mix(in srgb, var(--ui-iris) 22%, var(--letter-paper));
   color: var(--letter-ink);
-  background: var(--ui-press);
+  border: 2px dashed var(--letter-paper);
+  outline: 1px solid var(--letter-rule);
+  pointer-events: none;
+}
+
+.letters-stamp svg:last-child {
+  position: absolute;
+  top: 15px;
+  right: 18px;
+  width: 78px;
+  color: var(--c-text);
+  opacity: .55;
+  transform: rotate(-16deg);
+}
+
+.letters-count {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding-right: 110px;
+  min-height: 56px;
+  align-content: start;
+}
+
+.letters-count strong {
+  color: var(--c-text-title);
+  font-size: calc(23px * var(--app-text-scale, 1));
+  line-height: 1.35;
+}
+
+.letters-open, .letters-postmark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.letters-open {
+  width: 100%;
+  min-height: 44px;
+  cursor: pointer;
+  text-align: start;
+  color: var(--c-text-title);
+  font-size: calc(16px * var(--app-text-scale, 1));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.letters-open > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.letters-open b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  color: var(--letter-ink);
+  font-size: calc(14px * var(--app-text-scale, 1));
+}
+
+.letters-postmark {
+  flex-wrap: wrap;
+  padding-top: 10px;
+  margin-top: 8px;
+  border-top: 1px dashed var(--letter-rule);
+  font-size: calc(12px * var(--app-text-scale, 1));
+}
+
+.letters-postmark time { font-weight: 650; color: var(--letter-ink); }
+
+/* 共用寫信區只在時光信內分成邀寫、慢信信紙與往來紀錄。 */
+.letters-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.letters-section > .menu-group {
+  margin-inline: var(--ui-padding);
+  background: transparent;
+  overflow: visible;
   box-shadow: none;
 }
-.letters-section .menu-desc { line-height: 1.5; }
+
+.letters-section .menu-item {
+  padding: 10px 14px;
+  gap: 10px;
+  background: var(--letter-paper);
+  cursor: default;
+  overflow-wrap: anywhere;
+}
+
+.letters-section .menu-item:not(:last-child)::after { border: 0; }
+.letters-section .menu-item:first-child,
+.letters-section .menu-item:has(.lucide-send) {
+  border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
+  padding-top: 14px;
+  padding-bottom: 6px;
+}
+
+.letters-section .menu-item:has(+ .menu-item .lucide-send),
+.letters-section .menu-item:not(:has(.lucide-trash-2)):has(+ .menu-item .lucide-trash-2),
+.letters-section .menu-item:last-child {
+  border-radius: 0 0 var(--ui-radius-card) var(--ui-radius-card);
+  padding-bottom: 14px;
+}
+
+.letters-section .menu-item:has(.lucide-send) { margin-top: 14px; }
+.letters-section .chat-info-icon { color: var(--letter-ink); box-shadow: none; }
+.letters-section .menu-label { font-size: calc(14px * var(--app-text-scale, 1)); }
+.letters-section .menu-desc { line-height: 1.5; font-size: calc(12px * var(--app-text-scale, 1)); }
+
 .letters-section .future-letters-slow-body {
   background: repeating-linear-gradient(transparent 0 calc(1.85em - 1px),
     var(--letter-rule) calc(1.85em - 1px) 1.85em) content-box;
   color: var(--c-text-title);
   line-height: 1.85;
 }
-.letters-section .future-letters-slow-delays { flex-wrap: wrap; gap: 4px; }
-.letters-app .ui-btn { min-height: 44px; padding-inline: 10px; box-shadow: none; }
-.letters-app .letters-section .ui-btn.ui-btn-primary { color: var(--c-on-active); }
-/* 信封沿用航空信的雙色斜紋，選取的寄達日用同色墨水標示。 */
-:where([data-float-theme="dark"][data-float-dark]) .letters-body {
-  --letter-stripe: var(--ui-iris);
-  --letter-ink: color-mix(in srgb, var(--ui-iris) 62%, var(--c-text-title));
-  --letter-paper: color-mix(in srgb, var(--c-panel) 60%, var(--ui-depth));
-  --letter-rule: color-mix(in srgb, var(--ui-iris) 20%, transparent);
-  background: linear-gradient(var(--c-header-bg), transparent 55%);
-}
-:where([data-float-theme="dark"][data-float-dark]) .letters-char {
-  color: var(--c-text);
-  background: color-mix(in srgb, var(--c-panel) 72%, transparent);
-  border-color: transparent;
-}
-:where([data-float-theme="dark"][data-float-dark]) .letters-char[aria-selected="true"] {
-  color: var(--c-text-title);
-  background: color-mix(in srgb, var(--ui-iris) 19%, var(--letter-paper));
-  box-shadow: inset 0 1px var(--ui-hairline);
-}
-:where([data-float-theme="dark"][data-float-dark]) .letters-section > .menu-group {
-  background:
-    radial-gradient(ellipse 68% 50% at 92% 0%, color-mix(in srgb, var(--ui-sky) 9%, transparent), transparent),
-    linear-gradient(152deg, color-mix(in srgb, var(--ui-iris) 10%, var(--letter-paper)), var(--letter-paper));
-  box-shadow: 0 14px 30px -17px var(--ui-depth);
-}
-:where([data-float-theme="dark"][data-float-dark]) .letters-section .chat-info-icon {
-  background: color-mix(in srgb, var(--ui-sky) 9%, transparent);
-}
-:where([data-float-theme="dark"][data-float-dark]) .letters-section .ui-input {
-  background: color-mix(in srgb, var(--c-input) 28%, var(--ui-depth));
-}
-:where([data-float-theme="dark"][data-float-dark]) .letters-app .letters-section .ui-btn.ui-btn-primary {
-  color: var(--ui-light);
-  background: linear-gradient(126deg, color-mix(in srgb, var(--ui-iris) 53%, var(--ui-depth)),
-    color-mix(in srgb, var(--c-icon-active) 41%, var(--ui-depth)));
-  box-shadow: inset 0 1px var(--ui-hairline);
-}
-:where([data-float-theme="dark"][data-float-dark]) .letters-app .letters-section .ui-btn.future-letters-slow-delay[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--ui-sky) 14%, transparent);
-  color: var(--letter-ink);
-  box-shadow: none;
+
+.letters-section .menu-item-stacked .future-letters-slow-delays {
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.letter-original summary { padding-block: 13px; }
+.letters-app .ui-btn { min-height: 44px; min-width: 44px; padding-inline: 10px; box-shadow: none; }
+.letters-app .letters-body .ui-btn.ui-btn-primary {
+  color: var(--c-panel);
+  background: var(--letter-ink);
+}
+
+.letters-section .future-letters-slow-delay {
+  flex: 1;
+  background: color-mix(in srgb, var(--letter-ink) 8%, transparent);
+  color: var(--letter-ink);
+}
+
+.letters-section .future-letters-slow-delay[aria-pressed="true"] {
+  background: var(--letter-ink);
+  color: var(--c-panel);
+  font-weight: 700;
+}
+
+/* 使用既有讀信、偷看與刪除動作，不更動聊天資訊的元件。 */
+.letters-section .menu-item:has(.lucide-trash-2) {
+  margin-top: 10px;
+  border-radius: var(--ui-radius);
+  padding: 12px 8px 12px 14px;
+  box-shadow: inset 3px 0 var(--letter-ink);
+  flex-wrap: wrap;
+}
+
+.letters-section .menu-item:has(.lucide-trash-2) .menu-label-group {
+  flex: 1 1 calc(8em * var(--app-text-scale, 1));
+}
+
+.letters-section .ui-btn-ghost { color: var(--letter-ink); }
+.letters-section .ui-btn-danger {
+  background: color-mix(in srgb, var(--c-danger) 74%, var(--ui-depth));
+}
+.letters-section .ui-btn:has(.lucide-trash-2) {
+  color: var(--letter-mark);
+}
+
+.letters-app .letter-overlay {
+  background: color-mix(in srgb, var(--ui-depth) 48%, transparent);
+}
+
+.letters-app .letter-paper {
+  background: var(--letter-paper);
+  box-shadow: var(--ui-shadow-panel);
+  overflow-wrap: anywhere;
+}
+.letters-app .letter-head { gap: 6px; }
+.letters-app .letter-title { font-size: calc(20px * var(--app-text-scale, 1)); }
+.letters-app .letter-body {
+  background: repeating-linear-gradient(transparent 0 calc(1.75em - 1px), var(--letter-rule) calc(1.75em - 1px) 1.75em);
+}
+.letters-app .letter-original summary { padding-block: 13px; cursor: pointer; }
+
+.letters-app button:enabled:active,
+.letters-app summary:active { filter: brightness(.8); opacity: .8; transition-duration: 0s; }
+
+.letters-app button:focus-visible,
+.letters-app summary:focus-visible { outline: 2px solid var(--letter-ink); outline-offset: -2px; }
+
+@media (max-width: 360px) {
+  .letters-section .menu-item:first-child { flex-wrap: wrap; }
+  .letters-section .menu-item:first-child > .menu-label-group { flex-basis: 65%; }
+  .letters-section .menu-item-stacked .future-letters-slow-delays { gap: 4px; }
+  .letters-section .future-letters-slow-delay { padding-inline: 6px; }
+}
