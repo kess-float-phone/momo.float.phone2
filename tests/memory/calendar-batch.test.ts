@@ -3,12 +3,13 @@ import { newChar } from "./helpers/memory-kit";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCharacter, saveCharacters } from "../../lib/character-storage";
-import { loadBindingConfig, loadApiConfigs, saveApiConfigs, saveBindingConfig, saveUserIdentities } from "../../lib/settings-storage";
+import { loadBindingConfig, loadApiConfigs, loadWorldBooks, saveApiConfigs, saveBindingConfig, saveUserIdentities, saveWorldBooks } from "../../lib/settings-storage";
 import { saveCharacterWorldGroups } from "../../lib/character-world-storage";
 import { loadChatSessions, pushChatMessage, saveChatSessions } from "../../lib/chat-storage";
 import { loadCalendarWeekPlan, saveCalendarWeekPlan } from "../../lib/calendar-storage";
 import { getWeekStartIso, getWeekDates } from "../../lib/calendar-utils";
-import { buildBatchMessages, generateScheduleBatches, planScheduleBatches, splitBatchOutput } from "../../lib/calendar-batch";
+import { BATCH_MAX_SETTING_CHARS, buildBatchMessages, generateScheduleBatches, planScheduleBatches, splitBatchOutput } from "../../lib/calendar-batch";
+import { buildCalendarTriggerInstruction } from "../../lib/calendar-engine";
 
 // 排日程走串流：假模型回 SSE
 type Reply = string | { status: number };
@@ -108,4 +109,41 @@ test("API 失敗：不重試、原本的日程不動", async () => {
 
 test("沒寫代號的行丟掉，不猜是誰的", () => {
     assert.deepEqual(splitBatchOutput("A|x\n2026-01-01|y\nC|z\n【B】|w", 2), ["x", "w"]);
+});
+
+/** 每位各綁一本自己的世界書：長長的常駐設定，交通方式排最後 */
+function bindOwnBooks(ids: string[], filler: number) {
+    const entry = (id: string, content: string, order: number) => ({ id, key: "", content, constant: true, disable: false, insertion_order: order });
+    const books = loadWorldBooks();
+    const config = loadBindingConfig();
+    saveWorldBooks([...books, ...ids.map(id => ({ id: `own_${id}`, name: id, entries: [entry(`${id}1`, "設".repeat(filler), 10), entry(`${id}2`, `{{char}}自己開飛行器${id}號，不搭接駁車`, 99)] }))] as never);
+    saveBindingConfig({ ...config, characterBindings: ids.map(id => ({ characterId: id, defaults: { worldBookIds: [`own_${id}`] }, appOverrides: {} })) } as never);
+    return () => { saveWorldBooks(books); saveBindingConfig(config); };
+}
+
+test("常駐設定很長：排最後的交通方式仍整條送到，而且只在他自己那段", () => {
+    const ids = setup(["甲甲", "乙乙"]);
+    const restore = bindOwnBooks(ids, 6000);
+    const plans = planScheduleBatches(ids, WEEK);
+    assert.equal(plans.length, 1, "一般長度不多花呼叫");
+    const [system, user] = buildBatchMessages(plans[0], WEEK).map(message => String(message.content));
+    const [a, b] = [system.slice(system.indexOf("【A】"), system.indexOf("【B】")), system.slice(system.indexOf("【B】"))];
+    assert.ok(a.includes(`甲甲自己開飛行器${ids[0]}號，不搭接駁車`) && !a.includes(`${ids[1]}號`));
+    assert.ok(b.includes(`乙乙自己開飛行器${ids[1]}號，不搭接駁車`) && !b.includes(`${ids[0]}號`));
+    assert.ok(user.includes("設定寫了不搭、不用的交通工具，禁止安排") && user.includes("以設定為準") && !user.includes("搭捷運去公司"));
+    restore();
+});
+
+test("設定加起來太長：少排一位、多分一次，不切斷", () => {
+    const ids = setup(["甲甲", "乙乙"]);
+    const restore = bindOwnBooks(ids, Math.ceil(BATCH_MAX_SETTING_CHARS * 0.6));
+    const plans = planScheduleBatches(ids, WEEK);
+    assert.deepEqual(plans.map(plan => plan.members.length), [1, 1]);
+    for (const plan of plans) assert.ok(JSON.stringify(buildBatchMessages(plan, WEEK)).includes("不搭接駁車"));
+    restore();
+});
+
+test("單人排也有同一條交通與以設定為準的規則", () => {
+    const text = buildCalendarTriggerInstruction("甲甲", DATES);
+    assert.ok(text.includes("交通方式照他自己的人設和世界書") && text.includes("禁止照抄舊的寫法"));
 });
