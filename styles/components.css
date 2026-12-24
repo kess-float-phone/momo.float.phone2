@@ -26,9 +26,9 @@
   display: flex;
   flex-direction: column;
   background: var(--c-panel);
-  border-top-left-radius: 20px;
-  border-top-right-radius: 20px;
-  box-shadow: 0 -4px 24px rgba(0,0,0,0.1);
+  border-top-left-radius: var(--ui-radius-panel);
+  border-top-right-radius: var(--ui-radius-panel);
+  box-shadow: var(--ui-shadow-panel);
   animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -37,14 +37,14 @@
   max-width: 300px;
   max-height: 80vh;
   background: var(--c-panel);
-  border-radius: 14px;
-  padding: 24px;
-  box-shadow: 0 12px 36px rgba(0,0,0,0.2);
+  border-radius: var(--ui-radius-panel);
+  padding: 20px;
+  box-shadow: var(--ui-shadow-panel);
   animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .modal-expand {
@@ -261,7 +261,7 @@
    Unified Glass Primitives — Shared Base
    ══════════════════════════════════════════ */
 
-/* ── 共享毛玻璃基礎 ── */
+/* 捲動中的卡片以半透明表面代替即時模糊。 */
 .app-card,
 .g-card,
 .card-card,
@@ -273,12 +273,9 @@
 .binding-choice-card,
 .binding-aux-select,
 .binding-detail-card {
-  background: var(--c-card);
-  backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
-  -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
+  background: var(--ui-surface);
   border: none;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.025),
-              inset 0 1px 0 rgba(255,255,255,0.2);
+  box-shadow: var(--ui-shadow-card);
 }
 
 /* ── 各類獨有屬性 ── */
@@ -892,12 +889,9 @@
 }
 
 .ui-config-card {
-  background: var(--c-card);
-  backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
-  -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
+  background: var(--ui-surface);
   border: none;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.025),
-              inset 0 1px 0 rgba(255,255,255,0.2);
+  box-shadow: var(--ui-shadow-card);
   border-radius: var(--ui-radius-card);
   padding: 24px 16px;
   display: flex;
@@ -906,12 +900,9 @@
 }
 
 .ui-group-card {
-  background: var(--c-card);
-  backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
-  -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
+  background: var(--ui-surface);
   border: none;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.025),
-              inset 0 1px 0 rgba(255,255,255,0.2);
+  box-shadow: var(--ui-shadow-card);
   border-radius: var(--ui-radius-card);
   padding: 16px;
   display: flex;
@@ -953,22 +944,22 @@
   justify-content: center;
   gap: 6px;
   padding: 12px 20px;
-  border-radius: 12px;
+  border-radius: var(--ui-radius);
   border: none;
   font-size: calc(12.6px*var(--app-text-scale,1));
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 120ms var(--ease-out), opacity 120ms ease;
   -webkit-tap-highlight-color: transparent;
 }
-.ui-btn:active { transform: scale(0.96); opacity: 0.9; }
+.ui-btn:active { transform: scale(0.97); opacity: 0.88; transition: none; }
 .ui-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
 
 .ui-btn-primary,
 .ui-btn-action {
   background: var(--c-icon-active);
-  color: var(--c-on-active, #fff);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--c-icon-active) 35%, transparent), inset 0 1px 1px rgba(255,255,255,0.15);
+  color: var(--c-on-active);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--c-icon-active) 16%, transparent);
 }
 .ui-btn-success {
   background: var(--c-success);
@@ -1379,10 +1370,10 @@
 
 .page-title {
   font-size: calc(15.3px*var(--app-text-scale,1));
-  font-weight: 500;
+  font-weight: 600;
   text-align: center;
   color: var(--c-text-title);
-  letter-spacing: 0.3px;
+  letter-spacing: 0.01em;
 }
 
 .page-header-right {
@@ -1434,10 +1425,10 @@
 
 .page-menu {
   flex-shrink: 0;
-  padding: 20px var(--ui-padding) 0;
+  padding: 16px var(--ui-padding) 0;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
 }
 
 /* ══════════════════════════════════════════
@@ -1445,10 +1436,9 @@
    ══════════════════════════════════════════ */
 
 .card-section-label {
-  font-size: calc(9.9px*var(--app-text-scale,1));
+  font-size: calc(11px * var(--app-text-scale, 1));
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 2px;
+  letter-spacing: 0.05em;
   color: var(--c-text);
   padding: 0 4px;
   margin: 0;
@@ -1456,23 +1446,41 @@
 
 .settings-menu-section-title,
 .appearance-menu-section-title {
-  --section-title-accent: #4f8cff;
+  --section-title-accent: var(--ui-sky);
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 8px 4px 0;
-  color: var(--c-icon);
-  font-size: calc(11.7px*var(--app-text-scale,1));
+  gap: 6px;
+  margin: 0 4px;
+  color: var(--c-text);
+  font-size: calc(12px * var(--app-text-scale, 1));
   font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  line-height: 1.2;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  line-height: 1.35;
 }
 
 .settings-menu-section-title::before,
 .appearance-menu-section-title::before {
   display: none;
+}
+
+.appearance-main-menu {
+  --paper: color-mix(in srgb, var(--ui-surface) 86%, transparent);
+  --paper-edge: var(--ui-hairline);
+  --paper-shadow: var(--ui-shadow-card);
+}
+
+.appearance-main-menu .appearance-menu-section-title {
+  color: color-mix(in srgb, var(--section-title-accent) 24%, var(--c-text-title));
+}
+
+.appearance-main-menu .menu-item {
+  gap: 8px;
+}
+
+.appearance-main-menu .appearance-menu-item-label {
+  font-size: calc(13px * var(--app-text-scale, 1));
+  font-weight: 600;
 }
 
 .page-menu .settings-menu-section-title,
@@ -1483,74 +1491,81 @@
 
 .page-menu > div:nth-of-type(1) .settings-menu-section-title,
 .page-menu > div:nth-of-type(1) .appearance-menu-section-title {
-  --section-title-accent: #4f8cff;
+  --section-title-accent: var(--ui-sky);
 }
 
 .page-menu > div:nth-of-type(2) .settings-menu-section-title,
 .page-menu > div:nth-of-type(2) .appearance-menu-section-title {
-  --section-title-accent: #8b5cf6;
+  --section-title-accent: var(--ui-iris);
   animation-delay: 80ms;
 }
 
 .page-menu > div:nth-of-type(3) .settings-menu-section-title,
 .page-menu > div:nth-of-type(3) .appearance-menu-section-title {
-  --section-title-accent: #38bdf8;
+  --section-title-accent: var(--ui-apricot);
   animation-delay: 140ms;
 }
 
 .page-menu > div:nth-of-type(4) .settings-menu-section-title,
 .page-menu > div:nth-of-type(4) .appearance-menu-section-title {
-  --section-title-accent: #34c759;
+  --section-title-accent: var(--ui-iris);
   animation-delay: 200ms;
 }
 
 .page-menu > div:nth-of-type(5) .settings-menu-section-title,
 .page-menu > div:nth-of-type(5) .appearance-menu-section-title {
-  --section-title-accent: #4f8cff;
+  --section-title-accent: var(--ui-sky);
   animation-delay: 260ms;
 }
 
 .page-menu > div:nth-of-type(6) .settings-menu-section-title,
 .page-menu > div:nth-of-type(6) .appearance-menu-section-title {
-  --section-title-accent: #8b5cf6;
+  --section-title-accent: var(--ui-iris);
   animation-delay: 320ms;
 }
 
 .page-menu > div:nth-of-type(7) .settings-menu-section-title,
 .page-menu > div:nth-of-type(7) .appearance-menu-section-title {
-  --section-title-accent: #4f8cff;
+  --section-title-accent: var(--ui-sky);
   animation-delay: 380ms;
 }
 
 .card-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ui-gap);
 }
 
 .card-card {
   display: grid;
-  grid-template-areas:
-    "body body"
-    "icon chevron";
-  grid-template-columns: auto 1fr;
-  grid-template-rows: 1fr auto;
-  align-items: start;
-  gap: 10px;
+  grid-template-areas: "icon body chevron";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  gap: 6px;
   aspect-ratio: 3 / 2;
   min-height: 108px;
-  padding: 14px;
-  border-radius: var(--ui-radius-panel);
+  padding: 10px;
+  border-radius: var(--ui-radius-card);
   cursor: pointer;
-  transition: all 200ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 200ms var(--ease-out), opacity 180ms ease;
   text-align: left;
-  opacity: 0;
-  animation: cardSlideUp 450ms cubic-bezier(0.2, 0, 0, 1) both;
+  opacity: 1;
+  animation: cardSlideUp 450ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+.card-card:focus-visible,
+.card-featured:focus-visible,
+.appearance-main-menu .menu-item:focus-visible,
+.settings-tools-info-btn:focus-visible {
+  outline: 2px solid var(--c-icon-active);
+  outline-offset: -2px;
 }
 .card-card:active,
 .card-featured:active,
 .card-hero:active {
-  transform: scale(0.92) !important;
+  transition-duration: 0s;
+  transform: scale(var(--card-press-scale, 0.97));
   opacity: 0.8 !important;
 }
 .card-card:nth-child(1) { animation-delay: 60ms; }
@@ -1571,11 +1586,7 @@
 
 .card-card .card-icon {
   grid-area: icon;
-  align-self: end;
-}
-
-.card-featured .card-icon {
-  flex-shrink: 0;
+  align-self: center;
 }
 
 .menu-item .card-icon {
@@ -1589,13 +1600,15 @@
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 2px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .card-card-chevron {
   grid-area: chevron;
   justify-self: end;
-  align-self: end;
+  align-self: center;
   color: var(--c-icon);
   line-height: 0;
 }
@@ -1640,15 +1653,15 @@
 }
 
 .card-label {
-  font-size: calc(14.4px*var(--app-text-scale,1));
-  font-weight: 700;
+  font-size: calc(13px * var(--app-text-scale, 1));
+  font-weight: 600;
   color: var(--c-text-title);
   line-height: 1.3;
 }
 
 .card-desc {
-  font-size: calc(9.9px*var(--app-text-scale,1));
-  font-weight: 500;
+  font-size: calc(11px * var(--app-text-scale, 1));
+  font-weight: 400;
   color: var(--c-text);
   line-height: 1.3;
 }
@@ -1657,15 +1670,15 @@
 .card-featured {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 18px 20px;
+  gap: 8px;
+  padding: 16px;
   width: 100%;
   border-radius: var(--ui-radius-panel);
   cursor: pointer;
-  transition: all 200ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 200ms var(--ease-out), opacity 180ms ease;
   text-align: left;
-  opacity: 0;
-  animation: cardSlideUp 450ms cubic-bezier(0.2, 0, 0, 1) both;
+  opacity: 1;
+  animation: cardSlideUp 450ms cubic-bezier(0.2, 0, 0, 1) backwards;
   animation-delay: 100ms;
 }
 .card-featured .card-icon {
@@ -1676,17 +1689,17 @@
   min-width: 0;
 }
 .card-featured-label {
-  font-size: calc(14.4px*var(--app-text-scale,1));
-  font-weight: 700;
+  font-size: calc(13px * var(--app-text-scale, 1));
+  font-weight: 600;
   color: var(--c-text-title);
   line-height: 1.3;
 }
 .card-featured-desc {
-  font-size: calc(10.8px*var(--app-text-scale,1));
-  font-weight: 500;
+  font-size: calc(11px * var(--app-text-scale, 1));
+  font-weight: 400;
   color: var(--c-text);
   line-height: 1.4;
-  margin-top: 3px;
+  margin-top: 2px;
 }
 .settings-toggle-card {
   cursor: default;
@@ -1718,7 +1731,7 @@
   white-space: nowrap;
 }
 .settings-tools-menu-toggle {
-  margin-left: 12px;
+  margin-left: 4px;
 }
 .settings-tools-header {
   margin: 8px 4px 0;
@@ -1768,14 +1781,27 @@
   background: color-mix(in srgb, var(--c-icon) 38%, transparent);
   transform: scale(1.08);
 }
-/* ── 設定首頁：紙卡裡放清單列（材質變數在 settings.css 的 .settings-shell） ── */
+/* 圖示與摘要共用同一起點，分隔線由文字開始。 */
 .settings-main-menu {
-  gap: 22px;
+  --settings-row-gap: 8px;
+  gap: 16px;
+}
+
+.settings-section {
+  --settings-section-color: var(--ui-sky);
+}
+
+.settings-section:nth-of-type(2) {
+  --settings-section-color: var(--ui-iris);
+}
+
+.settings-section:nth-of-type(3) {
+  --settings-section-color: var(--ui-apricot);
 }
 
 .settings-section .settings-menu-section-title {
-  margin: 0 6px 10px;
-  font-size: calc(13px*var(--app-text-scale,1));
+  margin: 0 4px 6px;
+  font-size: calc(12px * var(--app-text-scale, 1));
   letter-spacing: 0.02em;
   text-transform: none;
   color: var(--c-text);
@@ -1783,18 +1809,18 @@
 
 .settings-main-menu .settings-paper {
   margin: 0;
-  padding: 4px 16px;
+  padding: 2px 14px;
   border: none;
-  border-radius: 22px;
+  border-radius: var(--ui-radius-panel);
   background: var(--settings-paper);
-  box-shadow: 0 2px 0 -0.5px var(--settings-paper-edge), var(--settings-paper-shadow);
+  box-shadow: inset 0 0 0 0.5px var(--settings-paper-edge), var(--settings-paper-shadow);
 }
 
 .settings-main-menu .settings-row {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--settings-row-gap);
   width: 100%;
   min-height: 60px;
   padding: 10px 0;
@@ -1810,6 +1836,7 @@
 }
 
 .settings-main-menu .settings-row-link:active {
+  transition-duration: 0s;
   transform: scale(0.985);
 }
 
@@ -1820,11 +1847,12 @@
 .settings-main-menu .settings-row:not(:last-child)::after {
   content: "";
   position: absolute;
-  left: 48px;
+  left: calc(36px + var(--settings-row-gap));
   right: 0;
   bottom: 0;
   height: 1px;
-  background: color-mix(in srgb, var(--c-text-title) 8%, transparent);
+  background: var(--ui-hairline);
+  border: none;
 }
 
 .settings-row-icon {
@@ -1833,21 +1861,23 @@
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
-  color: var(--c-text-title);
-  background: color-mix(in srgb, var(--c-text-title) 6%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c-panel) 70%, transparent);
+  border-radius: var(--ui-radius);
+  color: color-mix(in srgb, var(--settings-section-color) 66%, var(--c-text-title));
+  background: color-mix(in srgb, var(--settings-section-color) 12%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c-panel) 55%, transparent);
 }
 
 .settings-main-menu .settings-row .menu-label {
-  font-size: calc(15px*var(--app-text-scale,1));
+  font-size: calc(13px * var(--app-text-scale, 1));
+  line-height: 1.35;
   font-weight: 600;
   color: var(--c-text-title);
 }
 
 .settings-main-menu .settings-row .menu-desc {
   margin-top: 2px;
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: calc(11.5px * var(--app-text-scale, 1));
+  font-weight: 400;
   color: var(--c-text);
 }
 
@@ -1857,17 +1887,35 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: calc(11.5px * var(--app-text-scale, 1));
+  font-variant-numeric: tabular-nums;
   color: var(--c-text);
 }
 
+.settings-main-menu .settings-account-card:active {
+  transition-duration: 0s;
+}
+
 .settings-main-menu .settings-account-card {
-  border-radius: 22px;
-  background: var(--settings-paper);
-  box-shadow: 0 2px 0 -0.5px var(--settings-paper-edge), var(--settings-paper-shadow);
+  gap: var(--settings-row-gap);
+  padding: 14px 16px;
+  border-radius: var(--ui-radius-panel);
+  background: linear-gradient(112deg, color-mix(in srgb, var(--ui-sky) 9%, transparent), transparent 58%,
+    color-mix(in srgb, var(--ui-apricot) 8%, transparent)), var(--settings-paper);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 0.5px var(--settings-paper-edge), var(--settings-paper-shadow);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .card-card, .card-featured, .card-hero, .settings-main-menu .settings-account-card {
+    --card-press-scale: 1;
+    animation: none;
+    opacity: 1;
+    transition: none;
+  }
+  .settings-tools-info-circle, .settings-main-menu .settings-row-link { transition: none; }
+  .settings-tools-info-btn:hover .settings-tools-info-circle { transform: none; }
   .settings-main-menu .settings-row-link:active { transform: none; opacity: 0.7; }
 }
 
@@ -2802,11 +2850,11 @@
 .menu-group {
   display: flex;
   flex-direction: column;
-  background: var(--c-panel);
+  background: var(--ui-surface);
   border: none;
-  border-radius: var(--ui-radius-panel);
+  border-radius: var(--ui-radius-card);
   overflow: hidden;
-  box-shadow: none;
+  box-shadow: var(--ui-shadow-card);
   opacity: 0;
   animation: cardSlideUp 450ms cubic-bezier(0.2, 0, 0, 1) both;
   animation-delay: 100ms;
@@ -2823,8 +2871,8 @@
 .menu-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 13px 16px;
+  gap: var(--ui-gap);
+  padding: 12px 14px;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -2841,8 +2889,20 @@
   right: 16px;
   height: 0;
   background: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--c-card-border) 20%, transparent);
+  border-bottom: 0.5px solid var(--ui-hairline);
 }
+.menu-item:active:not(:disabled),
+.ui-list-card:active {
+  background-color: var(--ui-press);
+  transition: none;
+}
+
+.ui-btn:focus-visible,
+.menu-item:focus-visible {
+  outline: 2px solid var(--c-icon-active);
+  outline-offset: -2px;
+}
+
 .menu-item:disabled {
   cursor: default;
 }
@@ -2863,7 +2923,7 @@
 
 .menu-label {
   font-size: calc(12.6px*var(--app-text-scale,1));
-  font-weight: 400;
+  font-weight: 500;
   color: var(--c-text-title);
   display: block;
 }
@@ -6734,16 +6794,14 @@
 .ui-list-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 26px 14px 22px;
+  gap: var(--ui-gap);
+  padding: 12px 16px;
   cursor: pointer;
   transition: background 0.12s ease, box-shadow 0.12s ease;
   border-radius: var(--ui-radius-session);
-  background: var(--c-card);
-  backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
-  -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
+  background: var(--ui-surface);
   border: none;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5);
+  box-shadow: var(--ui-shadow-card);
 }
 
 .ui-list-card-expandable {
@@ -6753,12 +6811,9 @@
   overflow: hidden;
   cursor: pointer;
   border-radius: var(--ui-radius-session);
-  background: var(--c-card);
-  backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
-  -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
+  background: var(--ui-surface);
   border: none;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.03),
-              inset 0 1px 0 rgba(255,255,255,0.5);
+  box-shadow: var(--ui-shadow-card);
 }
 
 .ui-loading-toast-content {
