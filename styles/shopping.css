@@ -123,7 +123,26 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module.shop-store {
   font-weight: 750;
   font-size: calc(16px * var(--app-text-scale, 1));
 }
-.shop-store .shop-product-price { margin: 0 0 18px; }
+.shop-store .shop-product-price { padding-top: 14px; }
+.shop-store .shop-price-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  color: var(--shop-accent);
+  font-size: calc(22px * var(--app-text-scale, 1));
+}
+.shop-store .shop-price-summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--shop-accent-soft);
+  border-radius: var(--ui-radius);
+  padding: 6px 10px;
+  font-size: calc(12px * var(--app-text-scale, 1));
+}
 .shop-store .shop-preview button, .shop-store .shop-buy button, .shop-store .shop-cart-row button {
   width: 44px;
   height: 44px;

@@ -1015,6 +1015,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
       }
       : () => onClose(loading);
 
+  const selectedCartItem = selectedProduct ? state.cartItems.find(item => item.id === selectedProduct.id) : undefined;
   const selectedProductRecentlyAdded = Boolean(selectedProduct && recentlyAddedProductId === selectedProduct.id);
 
   const visibleProductCount = selectedCategoryId === "all"
@@ -1519,7 +1520,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <button type="button" aria-label="返回" onClick={backAction} style={{ background: "var(--c-panel)", width: "44px", height: "44px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)", border: "1px solid var(--c-card-border)", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
                 <ChevronLeft size={20} />
               </button>
-              <strong style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 600 }}>Product Details</strong>
+              <strong style={{ position: "absolute", left: "50%", bottom: "20px", transform: "translate(-50%, 50%)", whiteSpace: "nowrap", letterSpacing: "-0.02em", fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 600 }}>Product Details</strong>
               <button type="button" aria-label={savedIds.has(selectedProduct.id) ? "取消收藏" : "收藏"} onClick={() => toggleSave(selectedProduct)} style={{ background: savedIds.has(selectedProduct.id) ? "var(--shop-accent)" : "var(--c-panel)", width: "44px", height: "44px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: savedIds.has(selectedProduct.id) ? "var(--shop-on-accent)" : "var(--c-text-title)", border: "1px solid var(--c-card-border)", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
                 <Heart size={17} fill={savedIds.has(selectedProduct.id) ? "currentColor" : "none"} />
               </button>
@@ -1539,6 +1540,19 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
               <h1 style={{ fontSize: "calc(20px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", margin: "0 0 8px 0", lineHeight: 1.22 }}><CheckPhoneBilingualText text={selectedProduct.title} tone="shopping" /></h1>
               <div style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: "16px" }}>{selectedProduct.merchantLabel}</div>
+
+              <div className="shop-price-summary">
+                <strong>{selectedProduct.priceLabel}</strong>
+                {selectedCartItem && (
+                  <span aria-live="polite"><ShoppingCart size={16} />購物車內 {parseShoppingQuantity(selectedCartItem.quantityLabel)} 件</span>
+                )}
+              </div>
+              <div style={{ borderTop: "1px solid var(--c-card-border)", paddingTop: "16px", marginBottom: "20px" }}>
+                <h3 style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", marginBottom: "8px" }}>{selectedProduct.detailLabel || "Description"}</h3>
+                <p style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", lineHeight: 1.5, margin: 0 }}>
+                  <CheckPhoneBilingualText text={selectedProduct.detail || selectedProduct.subtitle} tone="shopping" />
+                </p>
+              </div>
 
               <div className="shop-product-price">
                 <div style={{ display: "flex", flexDirection: "column" }}>
@@ -1568,13 +1582,6 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                   {selectedProductRecentlyAdded ? "Added" : cartIds.has(selectedProduct.id) ? "Add Again" : "Add to Cart"}
                 </button>
               </div>
-              <div style={{ borderTop: "1px solid var(--c-card-border)", paddingTop: "16px", marginBottom: "20px" }}>
-                <h3 style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", marginBottom: "8px" }}>{selectedProduct.detailLabel || "Description"}</h3>
-                <p style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", lineHeight: 1.5, margin: 0 }}>
-                  <CheckPhoneBilingualText text={selectedProduct.detail || selectedProduct.subtitle} tone="shopping" />
-                </p>
-              </div>
-
             </div>
           </div>
         )}
@@ -1712,7 +1719,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <button type="button" onClick={() => setClearConfirmOpen(false)} style={{ flex: 1, height: "40px", borderRadius: "12px", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", color: "var(--c-text)", fontSize: "calc(14px*var(--app-text-scale,1))" }}>
                 取消
               </button>
-              <button type="button" onClick={clearAllShoppingTraces} style={{ flex: 1, height: "40px", borderRadius: "12px", border: "none", background: "#e5484d", color: "white", fontWeight: 600, fontSize: "calc(14px*var(--app-text-scale,1))" }}>
+              <button type="button" onClick={clearAllShoppingTraces} style={{ flex: 1, height: "40px", borderRadius: "12px", border: "none", background: "color-mix(in srgb, var(--c-danger) 68%, var(--ui-depth))", color: "white", fontWeight: 600, fontSize: "calc(14px*var(--app-text-scale,1))" }}>
                 確認清空
               </button>
             </div>
