@@ -25,6 +25,7 @@ import { adaptChatOutputRules, adaptFactoryTone } from "./chat-alive";
 import { adaptPresetFactoryText } from "./preset-factory-compat";
 import { adaptGroupOfflineFormatRules, adaptOfflineFormatRules, adaptStoryFormatRules } from "./chat-offline-bridge";
 import { activationItemsFor, entryInScenes, scenesForTags } from "./worldbook-scenes";
+import { chainWorldBookEntries } from "./worldbook-chain";
 
 export type LLMMessageRole = "system" | "user" | "assistant" | "tool";
 export type LLMToolCallPayload = { id: string; name: string; args: Record<string, unknown>; thoughtSignature?: string };
@@ -710,16 +711,13 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
 
     // --- World Book keyword activation ---
     const { context: recentHistoryStr, scoped: scopedWbContext } = buildWorldBookScan(input, history, { char: character.name, user: resolvedUserName });
-    const activatedWBEntries: WorldBookEntry[] = [];
     const wbScenes = scenesForTags(activeTags);
-    worldBooks.forEach(wb => {
-        (wb.entries || []).forEach(entry => {
-            if (entry.disable || !entryInScenes(entry, wbScenes)) return;
-            if (input.activateAllWorldBooks || isWorldBookEntryActivated(entry, recentHistoryStr, scopedWbContext)) {
-                activatedWBEntries.push(entry);
-            }
-        });
-    });
+    const wbCandidates = worldBooks.flatMap(wb => (wb.entries || []).filter(entry => !entry.disable && entryInScenes(entry, wbScenes)));
+    let activatedWBEntries: WorldBookEntry[] = wbCandidates.filter(entry =>
+        input.activateAllWorldBooks || isWorldBookEntryActivated(entry, recentHistoryStr, scopedWbContext));
+    if (usesWorldBookChain(activeTags)) {
+        activatedWBEntries = chainWorldBookEntries(activatedWBEntries, wbCandidates, new MacroEngine(character.name, resolvedUserName), isWorldBookEntryActivated);
+    }
 
     // {{state}} is the explicit state update input; keep it separate from chat history/short-term memory.
     const latestStateValues = input.initialStateValues?.length ? input.initialStateValues : findLatestStateValues(history);
@@ -1515,6 +1513,11 @@ function matchWorldBookKey(key: string, ctx: string, lowerCtx: string, useRegex:
     return re.test(hay);
 }
 
+/** 連鎖觸發只用在劇情與線下（夢境走 app-character-context）；線上聊天維持原樣 */
+function usesWorldBookChain(activeTags: readonly string[]): boolean {
+    return activeTags.includes("story") || activeTags.includes("offline");
+}
+
 /**
  * scopedContext：給有 scanDepth 的條目取「最近 N 則訊息」的文字；沒提供就一律用 contextText。
  */
@@ -2086,8 +2089,11 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
             seenSharedBooks.add(wb.id);
             const bookEngine = new MacroEngine((bookBinderNames.get(wb.id) ?? []).join("、"), resolvedUserName);
             applyTimeContextToMacroEngine(bookEngine, groupTimeContext, timeAware);
-            const activated = (wb.entries || []).filter(entry =>
-                !entry.disable && entryInScenes(entry, wbScenes) && isWorldBookEntryActivated(entry, activationContext, scopedActivation));
+            const candidates = (wb.entries || []).filter(entry => !entry.disable && entryInScenes(entry, wbScenes));
+            const firstRound = candidates.filter(entry => isWorldBookEntryActivated(entry, activationContext, scopedActivation));
+            const activated = usesWorldBookChain(activeTags)
+                ? chainWorldBookEntries(firstRound, candidates, bookEngine, isWorldBookEntryActivated)
+                : firstRound;
             activated.filter(e => isWBAtDepthPosition(e)).forEach(entry => {
                 atDepthInjections.push({ entry, engine: bookEngine });
             });
@@ -2156,16 +2162,13 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         engine.xiaohongshuBilingualInstruction = input.xiaohongshuBilingualInstruction ?? "";
 
         // Activate world book entries for this member(共享書已提升到組級注入,這裡只處理獨享書)
-        const activatedEntries: WorldBookEntry[] = [];
-        m.worldBooks.forEach(wb => {
-            if (isSharedBook(wb.id)) return;
-            (wb.entries || []).forEach(entry => {
-                if (entry.disable || !entryInScenes(entry, wbScenes)) return;
-                if (isWorldBookEntryActivated(entry, activationContext, scopedActivation)) {
-                    activatedEntries.push(entry);
-                }
-            });
-        });
+        const ownCandidates = m.worldBooks
+            .filter(wb => !isSharedBook(wb.id))
+            .flatMap(wb => (wb.entries || []).filter(entry => !entry.disable && entryInScenes(entry, wbScenes)));
+        const ownFirstRound = ownCandidates.filter(entry => isWorldBookEntryActivated(entry, activationContext, scopedActivation));
+        const activatedEntries = usesWorldBookChain(activeTags)
+            ? chainWorldBookEntries(ownFirstRound, ownCandidates, engine, isWorldBookEntryActivated)
+            : ownFirstRound;
         // 獨享書的 at-depth 條目:按深度插入聊天曆史({{char}}=該成員),不進成員塊
         activatedEntries.filter(e => isWBAtDepthPosition(e)).forEach(entry => {
             atDepthInjections.push({ entry, engine });

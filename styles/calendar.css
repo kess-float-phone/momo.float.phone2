@@ -430,12 +430,15 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  padding: 0 10px 8px;
+  padding: 0 0 8px;
   border-bottom: 1px solid var(--c-calendar-hair);
 }
 
+/* 左右內距放在每一週的面板裡（跟上面的星期列同樣 10px），捲動停下時才會對齊、不露出隔壁週 */
 .calendar-strip-panel {
   flex: 0 0 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
   scroll-snap-align: start;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -649,7 +652,7 @@
 
 .calendar-tl-gutter span {
   display: block;
-  height: 48px;
+  height: var(--cal-hour-h, 72px);
   font-size: calc(10px * var(--app-text-scale, 1));
   color: var(--c-calendar-faint);
   text-align: left;
@@ -736,13 +739,13 @@
 
 .calendar-tl-body {
   position: relative;
-  height: 1152px; /* 24 小時 × 48px */
+  height: calc(24 * var(--cal-hour-h, 72px));
   background: repeating-linear-gradient(
     to bottom,
     var(--c-calendar-hair) 0,
     var(--c-calendar-hair) 1px,
     transparent 1px,
-    transparent 48px
+    transparent var(--cal-hour-h, 72px)
   );
 }
 
@@ -793,6 +796,38 @@
   font-size: calc(10px * var(--app-text-scale, 1));
   color: var(--c-calendar-sub);
   font-variant-numeric: tabular-nums;
+}
+
+/* 一頁五天以上：欄位很窄，表情符號不放、內距縮小，字才看得到 */
+.calendar-tl-event[data-narrow="true"] {
+  padding: 2px 2px 2px 3px;
+  border-left-width: 2.5px;
+}
+
+.calendar-tl-event[data-narrow="true"] b {
+  font-size: calc(11px * var(--app-text-scale, 1));
+  line-height: 1.25;
+}
+
+/* 短行程（約 25 分鐘以內）：只放一行標題 */
+.calendar-tl-event[data-compact="true"] {
+  padding: 1px 5px;
+  justify-content: center;
+}
+
+.calendar-tl-event[data-compact="true"][data-narrow="true"] {
+  padding: 1px 1px 1px 3px;
+}
+
+.calendar-tl-event[data-compact="true"] b {
+  font-size: calc(11px * var(--app-text-scale, 1));
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
+.calendar-tl-event[data-compact="true"] span {
+  display: none;
 }
 
 /* ── 事件色對映（月曆圓點 / 事件塊 / 色板共用） ── */

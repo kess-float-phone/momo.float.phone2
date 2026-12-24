@@ -10,11 +10,9 @@ import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memo
 import { loadMemoryConfig } from "./memory-storage";
 import { buildMoodPromptLine } from "./mood-tracker";
 import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
-import { loadApiConfigs, loadBindingConfig, loadWorldBooks, resolveAppBinding, resolveBinding, resolveUserIdentity } from "./settings-storage";
+import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import { buildRelationshipLine } from "./real-world/relationship";
-import { isWorldBookEntryActivated } from "./llm-prompt-assembler";
-import { filterActiveWorldBooks } from "./worldbook-groups";
-import { entryInScenes } from "./worldbook-scenes";
+import { buildAppWorldSetting } from "./app-character-context";
 import { buildDreamWakeReality, dreamWakeRules, DREAM_WAKE_MAX_CHARS } from "./dream-wake";
 
 export const DREAMS_KEY = "float_dreams_v1";
@@ -224,16 +222,7 @@ export const DREAM_WORLD_SETTING_RULE = "夢的情節與意象可以天馬行空
  * 停用的不讀、只在「其他 App」場合用的才算；常駐條目一律帶，關鍵字條目比對最近的私聊與記憶。
  */
 export function buildDreamWorldSetting(characterId: string, scanText: string, names: { char: string; user: string }): string {
-  const ids = resolveAppBinding(loadBindingConfig(), characterId, "dreams").worldBookIds ?? [];
-  if (ids.length === 0) return "";
-  const all = loadWorldBooks();
-  const books = filterActiveWorldBooks(ids.map(id => all.find(b => b.id === id)).filter((b): b is NonNullable<typeof b> => Boolean(b)));
-  const entries = books.flatMap(book => (book.entries || []).filter(entry =>
-    !entry.disable && entryInScenes(entry, ["other_apps"]) && entry.content?.trim() && isWorldBookEntryActivated(entry, scanText)));
-  return entries
-    .sort((a, b) => (a.insertion_order ?? 50) - (b.insertion_order ?? 50))
-    .map(entry => entry.content.trim().replace(/\{\{char\}\}/gi, names.char).replace(/\{\{user\}\}/gi, names.user))
-    .join("\n\n");
+  return buildAppWorldSetting(characterId, "dreams", scanText, names, { chain: true });
 }
 
 /** 偷看與寫夢共用的素材：角色卡、身分、最近私聊、記憶、關係、心情、世界書、現實世界。只讀，不寫任何東西。 */

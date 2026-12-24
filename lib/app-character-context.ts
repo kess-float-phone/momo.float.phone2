@@ -11,6 +11,8 @@ import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memo
 import { loadMemoryConfig } from "./memory-storage";
 import { loadBindingConfig, loadWorldBooks, resolveAppBinding } from "./settings-storage";
 import { isWorldBookEntryActivated } from "./llm-prompt-assembler";
+import { MacroEngine, postProcessTrim } from "./macro-engine";
+import { chainWorldBookEntries } from "./worldbook-chain";
 import { filterActiveWorldBooks } from "./worldbook-groups";
 import { entryInScenes } from "./worldbook-scenes";
 
@@ -44,19 +46,24 @@ export function recentPrivateChatLines(characterId: string, names: { char: strin
 
 /**
  * 這個 App 綁定的世界書（沒另綁就照角色預設、再沒有就全域）：停用的不讀、只在「其他 App」場合用的才算；
- * 常駐條目一律帶，關鍵字條目比對 scanText。{{char}}／{{user}} 換成名字。
+ * 常駐條目一律帶，關鍵字條目比對 scanText。巨集（名字、{{random}} 等）跟聊天用同一套展開。
+ * chain：觸發的條目展開後再比對一輪其他條目（夢境用）。
  */
-export function buildAppWorldSetting(characterId: string, appId: string, scanText: string, names: { char: string; user: string }): string {
+export function buildAppWorldSetting(characterId: string, appId: string, scanText: string, names: { char: string; user: string }, options: { chain?: boolean } = {}): string {
     try {
         const ids = resolveAppBinding(loadBindingConfig(), characterId, appId).worldBookIds ?? [];
         if (ids.length === 0) return "";
         const all = loadWorldBooks();
         const books = filterActiveWorldBooks(ids.map(id => all.find(b => b.id === id)).filter((b): b is NonNullable<typeof b> => Boolean(b)));
-        return books
-            .flatMap(book => (book.entries || []).filter(entry =>
-                !entry.disable && entryInScenes(entry, ["other_apps"]) && entry.content?.trim() && isWorldBookEntryActivated(entry, scanText)))
+        const engine = new MacroEngine(names.char, names.user);
+        const candidates = books.flatMap(book => (book.entries || []).filter(entry =>
+            !entry.disable && entryInScenes(entry, ["other_apps"]) && entry.content?.trim()));
+        const firstRound = candidates.filter(entry => isWorldBookEntryActivated(entry, scanText));
+        const entries = options.chain ? chainWorldBookEntries(firstRound, candidates, engine, isWorldBookEntryActivated) : firstRound;
+        return entries
             .sort((a, b) => (a.insertion_order ?? 50) - (b.insertion_order ?? 50))
-            .map(entry => entry.content.trim().replace(/\{\{char\}\}/gi, names.char).replace(/\{\{user\}\}/gi, names.user))
+            .map(entry => postProcessTrim(engine.expand(entry.content.replace(/\{\{(char|user)\}\}/gi, m => m.toLowerCase()))).trim())
+            .filter(Boolean)
             .join("\n\n");
     } catch {
         return "";

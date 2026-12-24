@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { Columns2, Settings2 } from "lucide-react";
 import type { CalendarScheduleItem } from "@/lib/calendar-types";
 import type { MenstrualDayState } from "@/lib/menstrual-storage";
-import { CALENDAR_MEETUP_LABEL, formatIsoDate, parseIsoDate, timeToMinutes } from "@/lib/calendar-utils";
+import { CALENDAR_HOUR_HEIGHT, layoutDayEvents } from "@/lib/calendar-layout";
+import { CALENDAR_MEETUP_LABEL, formatIsoDate, parseIsoDate } from "@/lib/calendar-utils";
 import { getLunarInfoByIso } from "@/lib/lunar";
 import { getTaiwanHoliday } from "@/lib/taiwan-holidays";
 
 const WEEKDAY_CN = ["日", "一", "二", "三", "四", "五", "六"];
 const WEEK_LABEL = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
-const HOUR_H = 48;
+const HOUR_H = CALENDAR_HOUR_HEIGHT;
 const DAY_MS = 86400000;
 const STRIP_RADIUS = 8;   // 周條 ±8 周
 const DAY_RADIUS = 21;    // 時間軸 ±21 天（7 天/頁時也夠滑三頁，且整週對齊）
@@ -20,64 +21,6 @@ const sundayStartOf = (iso: string) => {
   const d = parseIsoDate(iso);
   return addDaysIso(iso, -d.getDay());
 };
-
-type PositionedEvent = {
-  item: CalendarScheduleItem;
-  top: number;
-  height: number;
-  left: number;   // %
-  width: number;  // %
-};
-
-/** 重疊事件“列分配”佈局 */
-function layoutDayEvents(items: CalendarScheduleItem[]): PositionedEvent[] {
-  const sorted = [...items]
-    .map(item => ({
-      item,
-      start: timeToMinutes(item.startTime),
-      end: Math.max(timeToMinutes(item.endTime), timeToMinutes(item.startTime) + 25),
-    }))
-    .filter(entry => !Number.isNaN(entry.start) && !Number.isNaN(entry.end))
-    .sort((a, b) => a.start - b.start || a.end - b.end);
-
-  const results: PositionedEvent[] = [];
-  let clusterMaxEnd = -1;
-  let columnEnds: number[] = [];
-  let clusterEntries: Array<{ entry: (typeof sorted)[number]; column: number }> = [];
-
-  const flush = () => {
-    const columnCount = Math.max(columnEnds.length, 1);
-    for (const { entry, column } of clusterEntries) {
-      results.push({
-        item: entry.item,
-        top: (entry.start / 60) * HOUR_H,
-        height: Math.max(((entry.end - entry.start) / 60) * HOUR_H - 2, 20),
-        left: (column / columnCount) * 100,
-        width: 100 / columnCount,
-      });
-    }
-    columnEnds = [];
-    clusterEntries = [];
-  };
-
-  for (const entry of sorted) {
-    if (clusterEntries.length > 0 && entry.start >= clusterMaxEnd) {
-      flush();
-      clusterMaxEnd = -1;
-    }
-    let column = columnEnds.findIndex(end => end <= entry.start);
-    if (column === -1) {
-      column = columnEnds.length;
-      columnEnds.push(entry.end);
-    } else {
-      columnEnds[column] = entry.end;
-    }
-    clusterEntries.push({ entry, column });
-    clusterMaxEnd = Math.max(clusterMaxEnd, entry.end);
-  }
-  flush();
-  return results;
-}
 
 export function CalendarDetailPage({
   initialDate,
@@ -193,10 +136,13 @@ export function CalendarDetailPage({
     if (!panel) return;
     const pill = panel.querySelector<HTMLElement>(".calendar-strip-range");
     if (!pill) return;
-    const cellW = panel.clientWidth / 7;
+    // 面板左右各留一段內距：以第一格的位置和寬度為準，才跟日期對齊
+    const firstCell = panel.querySelector<HTMLElement>(".calendar-strip-cell");
+    if (!firstCell) return;
+    const cellW = firstCell.offsetWidth;
     pill.style.display = "block";
     pill.style.width = `${cellW * dppRef.current}px`;
-    pill.style.transform = `translateX(${(parseIsoDate(d0).getDay() + frac) * cellW}px)`;
+    pill.style.transform = `translateX(${firstCell.offsetLeft + (parseIsoDate(d0).getDay() + frac) * cellW}px)`;
   };
 
   const snapStripTo = (iso: string, smooth: boolean) => {
@@ -308,6 +254,12 @@ export function CalendarDetailPage({
       setSelectedIso(todayIso);
       onSelectedChange(todayIso);
       setCenter(todayIso);
+      return;
+    }
+    if (selectedRef.current === todayIso) {
+      // 已經選著今天、只是把日期列或時間軸滑走了：也要捲回來
+      snapStripTo(todayIso, true);
+      snapTimelineTo(todayIso, true);
       return;
     }
     applySelection(todayIso, { fromStrip: true });
@@ -422,7 +374,7 @@ export function CalendarDetailPage({
       </div>
 
       <div className="calendar-tl-vscroll hide-scrollbar" ref={tlVRef}>
-        <div className="calendar-tl-row">
+        <div className="calendar-tl-row" style={{ "--cal-hour-h": `${HOUR_H}px` } as CSSProperties}>
           <div className="calendar-tl-gutter" aria-hidden="true">
             {Array.from({ length: 24 }, (_, h) => (
               <span key={h}>{String(h).padStart(2, "0")}:00</span>
@@ -450,16 +402,18 @@ export function CalendarDetailPage({
                         className="calendar-tl-event"
                         data-color={pos.item.colorKey}
                         data-kind={pos.item.kind}
+                        data-compact={pos.compact ? "true" : undefined}
+                        data-narrow={daysPerPage >= 5 ? "true" : undefined}
                         style={{
                           top: `${pos.top}px`,
                           height: `${pos.height}px`,
-                          left: `calc(${pos.left}% + 3px)`,
-                          width: `calc(${pos.width}% - 6px)`,
+                          left: `calc(${pos.left}% + ${daysPerPage >= 5 ? 1 : 3}px)`,
+                          width: `calc(${pos.width}% - ${daysPerPage >= 5 ? 2 : 6}px)`,
                         }}
                         onClick={() => onEditItem(pos.item)}
                         aria-label={`${pos.item.startTime} ${pos.item.title}`}
                       >
-                        <b>{pos.item.emoji ? `${pos.item.emoji} ` : ""}{pos.item.title}</b>
+                        <b>{pos.item.emoji && daysPerPage < 5 ? `${pos.item.emoji} ` : ""}{pos.item.title}</b>
                         <span>
                           {pos.item.startTime}–{pos.item.endTime}
                           {pos.item.location ? ` · ${pos.item.location}` : ""}

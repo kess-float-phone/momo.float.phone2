@@ -19,7 +19,7 @@ import {
   upsertCalendarScheduleItem,
   validateScheduleDraft,
 } from "@/lib/calendar-storage";
-import { createDefaultScheduleDraft, generateTodayCalendarSchedule, generateWeeklyCalendarSchedule } from "@/lib/calendar-engine";
+import { createDefaultScheduleDraft, generateTodayCalendarSchedule, generateWeeklyCalendarSchedule, remainingWeekDates } from "@/lib/calendar-engine";
 import { loadCharacters } from "@/lib/character-storage";
 import { loadChatSessions } from "@/lib/chat-storage";
 import { resolveUserIdentity } from "@/lib/settings-storage";
@@ -52,6 +52,12 @@ import { CalendarMonthPage } from "./calendar/month-page";
 import { CalendarDetailPage } from "./calendar/detail-page";
 import { CalendarEventEditModal, type CalendarEventDraft } from "./calendar/event-edit-modal";
 import { CalendarDialog } from "./calendar/calendar-dialog";
+
+/** 整週排完的提示；有幾天沒排到就講清楚是哪幾天 */
+function describeWeekResult(missingDates: string[] | undefined, done: string): string {
+  if (!missingDates?.length) return done;
+  return `其他天排好了，${missingDates.map(date => `${formatMonthDay(date)} ${getWeekdayLabel(date)}`).join("、")}沒排完，可以再按一次`;
+}
 
 type OwnerOption = {
   key: string;
@@ -288,6 +294,8 @@ export function PhoneCalendarApp({
     const existing = loadOwnerCalendarPlans(selectedOwner.ownerType, selectedOwner.ownerId)
       .find(plan => plan.weekStart === weekStart);
     if (existing && existing.items.length > 0) return;
+    // 翻到已經過完的週：不補排
+    if (remainingWeekDates(weekStart, formatIsoDate(new Date())).length === 0) return;
     void (async () => {
       autoAttemptedRef.current.add(autoKey);
       setIsGenerating(true);
@@ -298,7 +306,7 @@ export function PhoneCalendarApp({
         return;
       }
       refreshPlans();
-      onNotice?.("已自動生成本週角色日程");
+      onNotice?.(describeWeekResult(result.missingDates, "已自動排好這週的日程"));
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoGenerateEnabled, isGenerating, selectedOwner, weekStart]);
@@ -403,7 +411,7 @@ export function PhoneCalendarApp({
       return;
     }
     refreshPlans();
-    onNotice?.(generateScope === "today" ? "今天的日程已生成" : "本週日程已生成");
+    onNotice?.(generateScope === "today" ? "今天的日程已生成" : describeWeekResult(result.missingDates, "這週的日程排好了，每天都有細節"));
   };
 
   // ── 經期 ──
@@ -937,7 +945,7 @@ export function PhoneCalendarApp({
             <Wand2 size={26} className="calendar-confirm-icon" />
             <div className="calendar-confirm-title">確認生成日程？</div>
             <div className="calendar-confirm-desc">
-              將為 <strong>{selectedOwner.name}</strong> 生成{generateScope === "today" ? "今天的" : "一週"}日程並覆蓋目前已有 AI 安排（手動新增的保留）
+              將為 <strong>{selectedOwner.name}</strong> {generateScope === "today" ? "重新排今天" : `把${weekStart > getWeekStartIso(new Date()) ? "這一週" : "今天到週日"}每天都排細`}，換掉這幾天原本 AI 排的。{generateScope === "today" ? "" : "過完的日子不動，"}手動新增的會保留。{generateScope === "today" ? "" : "大約要等一兩分鐘。"}
             </div>
             <div className="calendar-confirm-footer">
               <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setShowGenerateConfirm(false)}>取消</button>

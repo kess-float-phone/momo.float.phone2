@@ -471,6 +471,8 @@ function parseWorldBookEntry(e: any): WorldBookEntry {
         ...(typeof e.scanDepth === "number" && e.scanDepth > 0 ? { scanDepth: Math.min(100, Math.round(e.scanDepth)) } : {}),
         ...(e.caseSensitive === true ? { caseSensitive: true } : {}),
         ...(e.matchWholeWords === true ? { matchWholeWords: true } : {}),
+        ...(typeof e.excludeRecursion === "boolean" ? { excludeRecursion: e.excludeRecursion } : {}),
+        ...(typeof e.preventRecursion === "boolean" ? { preventRecursion: e.preventRecursion } : {}),
         ...(sanitizeWorldBookScenes(e.scenes) ? { scenes: sanitizeWorldBookScenes(e.scenes) } : {}),
     };
 }

@@ -116,6 +116,7 @@ function entriesSignature(entries: WorldBookEntry[]): string {
         e.key, e.content, e.comment, !!e.use_regex, !!e.disable, !!e.constant, e.position, e.depth ?? null,
         e.insertion_order, e.keySecondary ?? "", e.keyLogic ?? 0, e.scanDepth ?? 0, e.scenes ?? null,
         effectiveProbability(e), e.role ?? 0, !!e.keySecondaryRegex, !!e.caseSensitive, !!e.matchWholeWords,
+        e.excludeRecursion ?? null, e.preventRecursion ?? null,
     ]));
 }
 
