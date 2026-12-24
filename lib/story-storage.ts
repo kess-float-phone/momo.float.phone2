@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+import { DurableTable, readWithReopen } from "./durable-table";
 import { formatChatTimestamp } from "./llm-prompt-assembler";
 import { hydrateKvDb, kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { noteLateMessage } from "./late-messages";
@@ -440,6 +441,8 @@ class StoryDatabase extends Dexie {
 }
 
 const storyDb = new StoryDatabase();
+const sessionWrites = new DurableTable<StorySession>(storyDb, storyDb.sessions, item => item.id);
+const messageWrites = new DurableTable<StoryMessage>(storyDb, storyDb.messages, item => item.id);
 
 const STORY_GROUPS_KEY = "ai_phone_story_groups_v1";
 registerKvMigration(STORY_GROUPS_KEY);
@@ -532,10 +535,7 @@ function normalizeStorySessions(sessions: StorySession[]): { items: StorySession
 }
 
 function persistStorySessionsSnapshot(sessions: StorySession[]): void {
-  storyDb.transaction("rw", storyDb.sessions, async () => {
-    await storyDb.sessions.clear();
-    await storyDb.sessions.bulkPut(sessions);
-  }).catch(() => undefined);
+  sessionWrites.replaceAll(sessions).catch(() => undefined);
 }
 
 // ── 舊版按角色儲存的方案 → 公用方案倉庫遷移 ──────────────────
@@ -671,14 +671,27 @@ async function migrateLegacyStorySchemeData(): Promise<void> {
   if (repoChanged) saveStorySchemeRepository(repo);
 }
 
+export function isStoryHydrated(): boolean {
+  return _hydrated;
+}
+
 export async function hydrateStoryStorage(): Promise<void> {
   if (_hydrated || typeof window === "undefined") return;
   // 劇情多人組與“上次停留分頁”儲存在 KV；先水合，避免首屏把已有組誤判為空。
   try { await hydrateKvDb(); } catch { /* KV 失敗不阻塞 IndexedDB 劇情訊息 */ }
-  const [sessions, messages] = await Promise.all([
-    storyDb.sessions.toArray().catch(() => []),
-    storyDb.messages.toArray().catch(() => []),
-  ]);
+  // 讀不出來就保持「還沒讀好」，不當成沒有劇情：那樣點進角色會新開一條主線，下次啟動把原本的會話擠掉
+  let sessions: StorySession[];
+  let messages: StoryMessage[];
+  try {
+    [sessions, messages] = await readWithReopen(storyDb, () => Promise.all([
+      storyDb.sessions.toArray(),
+      storyDb.messages.toArray(),
+    ]));
+  } catch (error) {
+    console.warn("[StoryStorage] hydration failed, will retry on next call:", error);
+    return;
+  }
+  if (_hydrated) return;
   _messagesCache = messages;
   const normalized = normalizeStorySessions(sessions);
   _sessionsCache = normalized.items;
@@ -801,7 +814,7 @@ export function createOrGetStorySession(characterId: string, options: CreateStor
     uiPrefs: base?.uiPrefs ? { ...base.uiPrefs } : {},
   };
   _sessionsCache.unshift(session);
-  storyDb.sessions.put(session).catch(() => undefined);
+  sessionWrites.put(session).catch(() => undefined);
   return session;
 }
 
@@ -815,10 +828,8 @@ export function deleteStorySessions(sessionIds: string[], options?: { allowMain?
   const messageIds = _messagesCache.filter((message) => ids.has(message.sessionId)).map((message) => message.id);
   _sessionsCache = _sessionsCache.filter((session) => !ids.has(session.id));
   _messagesCache = _messagesCache.filter((message) => !ids.has(message.sessionId));
-  storyDb.transaction("rw", storyDb.sessions, storyDb.messages, async () => {
-    await storyDb.sessions.bulkDelete(deletable);
-    if (messageIds.length) await storyDb.messages.bulkDelete(messageIds);
-  }).catch(() => undefined);
+  sessionWrites.deleteMany(deletable).catch(() => undefined);
+  messageWrites.deleteMany(messageIds).catch(() => undefined);
 }
 
 function sanitizeStoryGroup(raw: unknown): StoryGroup | null {
@@ -906,7 +917,7 @@ export function updateStorySession(sessionId: string, updates: Partial<StorySess
   };
   const joinsMemory = Boolean(next.independentStory && next.includedInMemoryAt && !_sessionsCache[idx].includedInMemoryAt);
   _sessionsCache[idx] = next;
-  storyDb.sessions.put(next).catch(() => undefined);
+  sessionWrites.put(next).catch(() => undefined);
   // 獨立劇情結束才加入記憶：摘要的時間多半比整理進度早，記成晚到的，下次整理才讀得到
   if (joinsMemory) {
     const participants = next.participantIds?.length ? next.participantIds : [next.characterId];
@@ -926,7 +937,7 @@ export function pushStoryMessage(
     createdAt: new Date().toISOString(),
   };
   _messagesCache.push(message);
-  storyDb.messages.put(message).catch(() => undefined);
+  messageWrites.put(message).catch(() => undefined);
 
   const previewSource = message.renderedContent || message.rawContent;
   const preview = previewSource.replace(/\s+/g, " ").trim().slice(0, 64);
@@ -958,7 +969,7 @@ export function saveStoryLaunchTarget(session: StorySession): void {
 /** Delete a single story message */
 export function deleteStoryMessage(messageId: string): void {
     _messagesCache = _messagesCache.filter(m => m.id !== messageId);
-    storyDb.messages.delete(messageId).catch(() => undefined);
+    messageWrites.deleteMany([messageId]).catch(() => undefined);
 }
 
 /** Delete a message and all messages after it (by createdAt in same session) */
@@ -969,7 +980,7 @@ export function deleteStoryMessagesFrom(sessionId: string, messageId: string): v
         .filter(m => m.sessionId === sessionId && m.createdAt >= msg.createdAt)
         .map(m => m.id);
     _messagesCache = _messagesCache.filter(m => !idsToDelete.includes(m.id));
-    storyDb.messages.bulkDelete(idsToDelete).catch(() => undefined);
+    messageWrites.deleteMany(idsToDelete).catch(() => undefined);
 }
 
 /** Edit a story message's rawContent (renderedContent will be rebuilt by cache invalidation) */
@@ -983,14 +994,19 @@ export function editStoryMessage(messageId: string, newRawContent: string): void
         regexSignature: undefined,
         parserVersion: undefined,
     };
-    storyDb.messages.put(_messagesCache[idx]).catch(() => undefined);
+    messageWrites.put(_messagesCache[idx]).catch(() => undefined);
 }
 
 export function replaceStoryMessages(sessionId: string, messages: StoryMessage[]): void {
+  const nextIds = new Set(messages.map((message) => message.id));
+  const removedIds = _messagesCache
+    .filter((message) => message.sessionId === sessionId && !nextIds.has(message.id))
+    .map((message) => message.id);
   _messagesCache = _messagesCache.filter((message) => message.sessionId !== sessionId);
   _messagesCache.push(...messages);
-  storyDb.messages.where("sessionId").equals(sessionId).delete()
-    .then(() => storyDb.messages.bulkPut(messages))
+  // 先寫新的、寫成了才刪多的：以前先整段刪掉再寫，寫不進去時整段劇情就沒了
+  messageWrites.putMany(messages)
+    .then(() => messageWrites.deleteMany(removedIds))
     .catch(() => undefined);
 }
 

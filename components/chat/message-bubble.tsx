@@ -1367,11 +1367,14 @@ function ImageBubble({
             return;
         }
         let revokeUrl = "";
+        let left = false;
         loadMediaObjectUrl(rawUrl).then(objUrl => {
+            // 還沒讀完就滑走了：讀到的這份直接放掉，不然每滑過一張就多佔一份記憶體
+            if (left) { if (objUrl) URL.revokeObjectURL(objUrl); return; }
             if (objUrl) { setResolvedUrl(objUrl); revokeUrl = objUrl; }
             else setRefExpired(true);
-        });
-        return () => { if (revokeUrl) URL.revokeObjectURL(revokeUrl); };
+        }).catch(err => console.warn("[ChatMedia] 讀取失敗，下次顯示再試：", err));
+        return () => { left = true; if (revokeUrl) URL.revokeObjectURL(revokeUrl); };
     }, [rawUrl]);
 
     const openPromptEditor = useCallback(() => {
@@ -2022,11 +2025,14 @@ function MediaFileBubble({
             return;
         }
         let revokeUrl = "";
+        let left = false;
         loadMediaObjectUrl(rawUrl).then(objUrl => {
+            // 還沒讀完就滑走了：讀到的這份直接放掉，不然每滑過一張就多佔一份記憶體
+            if (left) { if (objUrl) URL.revokeObjectURL(objUrl); return; }
             if (objUrl) { setResolvedUrl(objUrl); revokeUrl = objUrl; }
             else setExpired(true);
-        });
-        return () => { if (revokeUrl) URL.revokeObjectURL(revokeUrl); };
+        }).catch(err => console.warn("[ChatMedia] 讀取失敗，下次顯示再試：", err));
+        return () => { left = true; if (revokeUrl) URL.revokeObjectURL(revokeUrl); };
     }, [rawUrl]);
 
     const togglePlay = useCallback((e: React.MouseEvent) => {

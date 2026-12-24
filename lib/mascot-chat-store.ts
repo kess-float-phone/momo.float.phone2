@@ -1,3 +1,4 @@
+import { reportStorageFailure } from "./storage-health";
 import { getMascotContext, type MascotPageContext } from "./mascot-context";
 import { mascotFillField } from "./mascot-events";
 import {
@@ -53,6 +54,8 @@ let sessions: MascotSession[] = [];
 let activeSessionId: string | null = null;
 let hydrated = false;
 let hydratePromise: Promise<void> | null = null;
+/** 開機時舊對話沒讀出來：之後存檔要把資料庫裡的一起留著，不能用空的蓋掉 */
+let loadFailed = false;
 let isThinking = false;
 let abortRequested = false;
 let abortController: AbortController | null = null;
@@ -84,12 +87,24 @@ function persistState() {
             try {
                 if (!req.result.objectStoreNames.contains(MASCOT_CHAT_STORE)) return;
                 const tx = req.result.transaction(MASCOT_CHAT_STORE, "readwrite");
-                const state: PersistedMascotState = { sessions, activeSessionId };
-                tx.objectStore(MASCOT_CHAT_STORE).put(state, MASCOT_STATE_KEY);
+                const store = tx.objectStore(MASCOT_CHAT_STORE);
+                if (loadFailed) {
+                    const existing = store.get(MASCOT_STATE_KEY);
+                    existing.onsuccess = () => {
+                        const kept = (existing.result as PersistedMascotState | undefined)?.sessions ?? [];
+                        const known = new Set(sessions.map((session) => session.id));
+                        sessions = [...sessions, ...kept.filter((session) => session?.id && !known.has(session.id))];
+                        loadFailed = false;
+                        store.put({ sessions, activeSessionId } satisfies PersistedMascotState, MASCOT_STATE_KEY);
+                    };
+                } else {
+                    store.put({ sessions, activeSessionId } satisfies PersistedMascotState, MASCOT_STATE_KEY);
+                }
                 tx.oncomplete = () => req.result.close();
-                tx.onerror = () => req.result.close();
-            } catch {
+                tx.onabort = () => { reportStorageFailure(tx.error, "吉祥物對話"); req.result.close(); };
+            } catch (err) {
                 // Keep in-memory chat usable even if persistence fails.
+                reportStorageFailure(err, "吉祥物對話");
             }
         };
     } catch {
@@ -459,15 +474,17 @@ export async function hydrateMascotChat(): Promise<void> {
                     };
                 };
                 stateGet.onerror = () => {
+                    loadFailed = true;
                     req.result.close();
                     finishWithMessages([], false);
                 };
             } catch {
+                loadFailed = true;
                 try { req.result.close(); } catch {}
                 finishWithMessages([], false);
             }
         };
-        req.onerror = () => finishWithMessages([], false);
+        req.onerror = () => { loadFailed = true; finishWithMessages([], false); };
     });
     return hydratePromise;
 }

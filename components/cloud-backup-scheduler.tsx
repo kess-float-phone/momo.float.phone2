@@ -31,7 +31,8 @@ export function CloudBackupScheduler() {
     };
 
     const tick = () => {
-      if (cancelled || backupRunning) return;
+      // 沒網路時不試：一定失敗，還會跳「備份失敗」；連上後馬上補
+      if (cancelled || backupRunning || navigator.onLine === false) return;
       const config = loadCloudBackupConfig();
       if (!config.enabled || !isCloudBackupConfigured(config)) return;
 
@@ -63,10 +64,12 @@ export function CloudBackupScheduler() {
 
     const interval = window.setInterval(tick, 5 * 60_000);
     const initial = window.setTimeout(tick, 30_000);
+    window.addEventListener("online", tick);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
       window.clearTimeout(initial);
+      window.removeEventListener("online", tick);
     };
   }, []);
 

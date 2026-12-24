@@ -3,6 +3,7 @@
 // Provides async persistence behind the synchronous in-memory cache in chat-storage.ts.
 
 import Dexie from "dexie";
+import { DurableTable } from "./durable-table";
 import type { ChatMessage, ChatSession, ChatContact } from "./chat-storage";
 
 // ── Database Schema ──────────────────────────────
@@ -23,6 +24,11 @@ class ChatDatabase extends Dexie {
 }
 
 export const chatDb = new ChatDatabase();
+
+// 寫不進去的留著重試（空間滿、連線被系統關掉），不再只印一行 console
+const messageWrites = new DurableTable<ChatMessage>(chatDb, chatDb.messages, item => item.id);
+const sessionWrites = new DurableTable<ChatSession>(chatDb, chatDb.sessions, item => item.id);
+const contactWrites = new DurableTable<ChatContact>(chatDb, chatDb.contacts, item => item.id);
 
 // ── Initialization + Migration from localStorage ──
 
@@ -182,11 +188,16 @@ function safeParse<T>(raw: string | null): T[] {
 // ── Async persistence helpers (fire-and-forget) ──
 
 export function dbPutMessage(msg: ChatMessage): void {
-    chatDb.messages.put(msg).catch(err => console.warn("[ChatDB] put message failed:", err));
+    messageWrites.put(msg).catch(err => console.warn("[ChatDB] put message failed:", err));
+}
+
+/** 等寫完；失敗會丟錯，但同樣留著重試。 */
+export function dbWriteMessage(msg: ChatMessage): Promise<void> {
+    return messageWrites.put(msg);
 }
 
 export function dbPutMessages(msgs: ChatMessage[]): void {
-    chatDb.messages.bulkPut(msgs).catch(err => console.warn("[ChatDB] bulkPut messages failed:", err));
+    messageWrites.putMany(msgs).catch(err => console.warn("[ChatDB] bulkPut messages failed:", err));
 }
 
 // 可等待、錯誤上拋、分塊提交的批次寫入。匯入聊天記錄這類大批次落庫必須
@@ -196,53 +207,49 @@ const DB_BULK_PUT_CHUNK = 2000;
 export async function dbBulkPutMessages(msgs: ChatMessage[]): Promise<void> {
     if (msgs.length === 0) return;
     for (let start = 0; start < msgs.length; start += DB_BULK_PUT_CHUNK) {
-        await chatDb.messages.bulkPut(msgs.slice(start, start + DB_BULK_PUT_CHUNK));
+        await messageWrites.putMany(msgs.slice(start, start + DB_BULK_PUT_CHUNK));
     }
 }
 
 export function dbDeleteMessage(id: string): void {
-    chatDb.messages.delete(id).catch(err => console.warn("[ChatDB] delete message failed:", err));
+    messageWrites.deleteMany([id]).catch(err => console.warn("[ChatDB] delete message failed:", err));
 }
 
-export function dbDeleteMessagesBySession(sessionId: string): void {
+/** ids 是記憶體裡這個會話的訊息：連還欠著沒寫進去的一起取消，補寫時才不會又冒出來。 */
+export function dbDeleteMessagesBySession(sessionId: string, ids: string[]): void {
+    messageWrites.deleteMany(ids).catch(err => console.warn("[ChatDB] delete session messages failed:", err));
     chatDb.messages.where("sessionId").equals(sessionId).delete()
         .catch(err => console.warn("[ChatDB] delete session messages failed:", err));
 }
 
 export function dbDeleteMessagesByIds(ids: string[]): void {
-    chatDb.messages.bulkDelete(ids).catch(err => console.warn("[ChatDB] bulkDelete messages failed:", err));
+    messageWrites.deleteMany(ids).catch(err => console.warn("[ChatDB] bulkDelete messages failed:", err));
 }
 
 export function dbPutSession(session: ChatSession): void {
-    chatDb.sessions.put(session).catch(err => console.warn("[ChatDB] put session failed:", err));
+    sessionWrites.put(session).catch(err => console.warn("[ChatDB] put session failed:", err));
 }
 
 export function dbPutSessions(sessions: ChatSession[]): void {
-    chatDb.sessions.bulkPut(sessions).catch(err => console.warn("[ChatDB] bulkPut sessions failed:", err));
+    sessionWrites.putMany(sessions).catch(err => console.warn("[ChatDB] bulkPut sessions failed:", err));
 }
 
 export function dbReplaceSessions(sessions: ChatSession[]): void {
-    chatDb.transaction("rw", chatDb.sessions, async () => {
-        await chatDb.sessions.clear();
-        await chatDb.sessions.bulkPut(sessions);
-    }).catch(err => console.warn("[ChatDB] replace sessions failed:", err));
+    sessionWrites.replaceAll(sessions).catch(err => console.warn("[ChatDB] replace sessions failed:", err));
 }
 
 export function dbDeleteSession(id: string): void {
-    chatDb.sessions.delete(id).catch(err => console.warn("[ChatDB] delete session failed:", err));
+    sessionWrites.deleteMany([id]).catch(err => console.warn("[ChatDB] delete session failed:", err));
 }
 
 export function dbPutContacts(contacts: ChatContact[]): void {
-    chatDb.contacts.bulkPut(contacts).catch(err => console.warn("[ChatDB] bulkPut contacts failed:", err));
+    contactWrites.putMany(contacts).catch(err => console.warn("[ChatDB] bulkPut contacts failed:", err));
 }
 
 export function dbClearContacts(): void {
-    chatDb.contacts.clear().catch(err => console.warn("[ChatDB] clear contacts failed:", err));
+    contactWrites.replaceAll([]).catch(err => console.warn("[ChatDB] clear contacts failed:", err));
 }
 
 export function dbReplaceContacts(contacts: ChatContact[]): void {
-    chatDb.transaction("rw", chatDb.contacts, async () => {
-        await chatDb.contacts.clear();
-        await chatDb.contacts.bulkPut(contacts);
-    }).catch(err => console.warn("[ChatDB] replaceContacts failed:", err));
+    contactWrites.replaceAll(contacts).catch(err => console.warn("[ChatDB] replaceContacts failed:", err));
 }

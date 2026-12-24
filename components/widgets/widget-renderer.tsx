@@ -13,6 +13,7 @@ import { getMascotSettingsSnapshot, resolveMascotImageRef, subscribeMascotSettin
 import { loadDIYTemplates } from "@/lib/widget-storage";
 import { DIYWidgetRenderer } from "@/components/widgets/diy-widget-renderer";
 import { Toggle } from "@/components/ui/form";
+import { CrashBoundary } from "@/components/crash-boundary";
 import { isCoupleWidgetVisible, useAnyRomanticRelationship } from "@/lib/couple-widget-visibility";
 
 const DEFAULT_WHITE_IMAGE =
@@ -53,14 +54,17 @@ export function WidgetRenderer({ widget, preview, onConfigChange }: WidgetRender
         className={`widget-glass ${sizeClass}${preview ? " widget-preview-mode" : ""}${isKawaii ? " widget-kawaii" : ""}${isFullBleed ? " widget-full-bleed" : ""}${isFreestyle ? " widget-freestyle" : ""}`}
         data-widget-type={widget.type}
       >
-        <WidgetContent
-          widget={widget}
-          type={widget.type}
-          config={widget.config}
-          preview={preview}
-          widgetId={widget.id}
-          onConfigChange={onConfigChange}
-        />
+        {/* 一個小元件的設定壞了，只有它空著，桌面其他地方照常 */}
+        <CrashBoundary name={`小元件 ${widget.type}`} resetKey={widget} fallback={null}>
+          <WidgetContent
+            widget={widget}
+            type={widget.type}
+            config={widget.config}
+            preview={preview}
+            widgetId={widget.id}
+            onConfigChange={onConfigChange}
+          />
+        </CrashBoundary>
       </div>
       {!preview && <span className="widget-label">widgets</span>}
     </div>

@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+import { DurableTable, readWithReopen } from "./durable-table";
 
 // ── Types ──────────────────────────────────────
 
@@ -72,6 +73,8 @@ class DwellingDatabase extends Dexie {
 }
 
 const db = new DwellingDatabase();
+const layoutWrites = new DurableTable<DwellingLayoutRow>(db, db.layouts, item => item.characterId);
+const itemHtmlWrites = new DurableTable<DwellingItemHtmlRow>(db, db.itemHtml, item => item.id);
 
 // ── In-memory cache ───────────────────────────
 
@@ -85,12 +88,12 @@ let _hydrated = false;
 
 export async function hydrateDwellingStorage(): Promise<void> {
     if (_hydrated || typeof window === "undefined") return;
-    _hydrated = true;
     try {
-        const [allLayouts, allHtml] = await Promise.all([
+        const [allLayouts, allHtml] = await readWithReopen(db, () => Promise.all([
             db.layouts.toArray(),
             db.itemHtml.toArray(),
-        ]);
+        ]));
+        _hydrated = true;
         for (const row of allLayouts) _layoutCache.set(row.characterId, { layout: row.data, updatedAt: row.updatedAt });
         for (const row of allHtml) _itemHtmlCache.set(row.id, row.html);
     } catch (e) {
@@ -111,7 +114,7 @@ export async function loadDwellingLayout(characterId: string): Promise<CachedLay
     if (cached) return cached;
 
     try {
-        const row = await db.layouts.get(characterId);
+        const row = await readWithReopen(db, () => db.layouts.get(characterId));
         if (row) {
             const entry = { layout: row.data, updatedAt: row.updatedAt };
             _layoutCache.set(characterId, entry);
@@ -138,7 +141,7 @@ export async function saveDwellingLayout(characterId: string, layout: DwellingLa
     const updatedAt = new Date().toISOString();
     _layoutCache.set(characterId, { layout, updatedAt });
     try {
-        await db.layouts.put({
+        await layoutWrites.put({
             characterId,
             data: layout,
             updatedAt,
@@ -158,7 +161,7 @@ export async function clearDwellingData(characterId: string): Promise<void> {
     }
     try {
         await Promise.all([
-            db.layouts.delete(characterId),
+            layoutWrites.deleteMany([characterId]),
             db.itemHtml.where("characterId").equals(characterId).delete(),
         ]);
     } catch (e) {
@@ -180,7 +183,7 @@ export async function saveItemHtml(characterId: string, roomId: string, itemId: 
     const key = htmlKey(characterId, roomId, itemId);
     _itemHtmlCache.set(key, html);
     try {
-        await db.itemHtml.put({ id: key, characterId, html });
+        await itemHtmlWrites.put({ id: key, characterId, html });
     } catch (e) {
         console.warn("[DwellingStorage] saveItemHtml error:", e);
     }

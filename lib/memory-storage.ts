@@ -14,6 +14,7 @@ import {
 } from "./memory-types";
 import { kvGet, kvSet, registerKvMigration, registerDynamicPrefix } from "./kv-db";
 import { openIndexedDbAtLeast } from "./idb-open";
+import { reportStorageFailure } from "./storage-health";
 import { migrateContextRange } from "./context-range";
 
 // ── Long-term memory DB (unchanged from v1) ──
@@ -138,6 +139,17 @@ async function putMemoryEntry(db: IDBDatabase, entry: MemoryEntry): Promise<void
 
 /** 寫入一條記憶。資料庫打不開時回傳 false（不丟錯，舊呼叫端照舊），寫入失敗或交易中止會丟錯。 */
 export async function saveMemoryEntry(entry: MemoryEntry): Promise<boolean> {
+    try {
+        const saved = await writeMemoryEntry(entry);
+        if (!saved && hasBrowserApi()) reportStorageFailure(new DOMException("memory database unavailable", "InvalidStateError"), "記憶");
+        return saved;
+    } catch (err) {
+        reportStorageFailure(err, "記憶");
+        throw err;
+    }
+}
+
+async function writeMemoryEntry(entry: MemoryEntry): Promise<boolean> {
     const db = await acquireWriteDb();
     try {
         if (!db) return false;

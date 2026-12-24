@@ -1,6 +1,6 @@
 "use client";
 
-import { chatDb } from "./chat-db";
+import { chatDb, dbWriteMessage } from "./chat-db";
 import { updateChatMessage, type ChatMessage } from "./chat-storage";
 import { DATA_MODULES } from "./data-management/modules";
 import { estimateValueBytes } from "./data-management/serializers";
@@ -216,7 +216,7 @@ async function persistChatMediaPatch(
 ): Promise<void> {
   const nextMessage: ChatMessage = { ...message, ...patch };
   const cached = updateChatMessage(message.id, patch);
-  await chatDb.messages.put(cached ?? nextMessage);
+  await dbWriteMessage(cached ?? nextMessage);
 }
 
 async function compactChatImage(message: ChatMessage, nowIso: string): Promise<{ changed: boolean; freedBytes: number }> {
@@ -285,7 +285,7 @@ async function compactChatImage(message: ChatMessage, nowIso: string): Promise<{
     mediaUrl: nextMessage.mediaUrl,
     mediaData: nextMessage.mediaData,
   });
-  await chatDb.messages.put(cached ?? nextMessage);
+  await dbWriteMessage(cached ?? nextMessage);
   const beforeBytes = oldBytes || sourceBlob.size;
   return { changed: compressed !== null || mediaUrl !== nextRef, freedBytes: Math.max(0, beforeBytes - nextBlob.size) };
 }
@@ -322,7 +322,7 @@ export async function cleanChatImage(message: ChatMessage, nowIso: string): Prom
     mediaUrl: undefined,
     mediaData: nextMessage.mediaData,
   });
-  await chatDb.messages.put(cached ?? nextMessage);
+  await dbWriteMessage(cached ?? nextMessage);
   return freedBytes + estimateValueBytes(message.mediaUrl);
 }
 

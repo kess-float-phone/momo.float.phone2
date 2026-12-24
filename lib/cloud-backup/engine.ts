@@ -4,6 +4,7 @@ import { createMediaCollector, utf8Bytes, type MediaResolver } from "../data-man
 import type { DataModuleId, ModulePayload } from "../data-management/types";
 import { kvGet, kvSet, registerKvMigration } from "../kv-db";
 import { markRestorePending } from "../data-management/restore-pending";
+import { ensureNoPendingWrites } from "../durable-table";
 import { resetAllLinkBackfill } from "../memory-links";
 import { sha256BlobHex, sha256TextHex } from "../sha256-stream";
 import type { CloudBackupConfig } from "./config";
@@ -690,6 +691,7 @@ async function restoreFromCloudManifestInternal(
     rawOnProgress(p);
   };
   onProgress({ percent: 1, detail: "讀取備份清單…" });
+  await ensureNoPendingWrites();
   const manifest = await loadManifest(config, manifestName);
   if (!manifest) throw new Error("找不到該備份清單。");
   const selected = options.moduleIds && options.moduleIds.length > 0 ? new Set(options.moduleIds) : null;

@@ -1,4 +1,5 @@
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { parseRows } from "./json-rows";
 // lib/line-storage.ts
 // LINE Messaging API Bot 配置持久化（localStorage，與微信 weixin-storage.ts 同模式）。
 // 注意：channel secret 不存在這裡——它只放 Vercel 環境變數 LINE_CHANNEL_SECRET，
@@ -18,7 +19,7 @@ export type LineBotConfig = {
 export function loadLineBots(): LineBotConfig[] {
     try {
         const raw = typeof window !== "undefined" ? kvGet(STORAGE_KEY) : null;
-        return raw ? (JSON.parse(raw) as LineBotConfig[]) : [];
+        return parseRows<LineBotConfig>(raw);
     } catch {
         return [];
     }

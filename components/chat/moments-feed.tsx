@@ -1,5 +1,6 @@
 "use client";
 
+import { noticeSaveError } from "@/lib/storage-health";
 import { useState, useEffect, useCallback, useLayoutEffect, useRef } from "react";
 import { getAllPosts, deleteMomentPost, getUnreadMomentsNotifications, saveMomentsLastSeen, addMomentComment } from "@/lib/moments-storage";
 import { loadChatContacts } from "@/lib/chat-storage";
@@ -391,7 +392,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                     getChatImageFromIndexedDB(assetId).then(url => {
                         if (url) setCoverUrl(url);
                     });
-                });
+                }).catch(err => noticeSaveError(err, "封面"));
             }, "image/jpeg", 0.8);
         };
         img.src = objectUrl;

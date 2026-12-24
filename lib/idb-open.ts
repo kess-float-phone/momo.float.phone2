@@ -37,6 +37,8 @@ export function openExistingIndexedDb(name: string): Promise<{ db: IDBDatabase |
   });
 }
 
+const BLOCKED_WAIT_MS = 4000;
+
 export function openIndexedDbAtLeast(
   name: string,
   minVersion: number,
@@ -52,12 +54,37 @@ export function openIndexedDbAtLeast(
         return;
       }
       req.onupgradeneeded = (event) => onUpgrade(req.result, event.oldVersion, req.transaction);
-      req.onsuccess = () => resolve(req.result);
+      let gaveUp = false;
+      req.onsuccess = () => {
+        // 等太久已經回報失敗的，晚到的連線要關掉，不然會反過來擋住別人升級
+        if (gaveUp) req.result.close();
+        else resolve(req.result);
+      };
       req.onerror = () => reject(req.error);
-      if (!waitWhenBlocked) req.onblocked = () => reject(req.error);
+      // 別的連線還沒放手：通常一下子就好，等一會兒再算失敗（這時讀 req.error 會丟錯，要自己給一個）
+      if (!waitWhenBlocked) req.onblocked = () => {
+        setTimeout(() => {
+          if (req.readyState === "done") return;
+          gaveUp = true;
+          reject(new DOMException("database is blocked by another connection", "AbortError"));
+        }, BLOCKED_WAIT_MS);
+      };
     });
 
-  return openAt(minVersion).catch((err: unknown) => {
+  // iPhone 從背景回來後，第一次開庫常失敗一次（UnknownError／InvalidStateError），再開就好
+  const openWithRetry = async (version?: number): Promise<IDBDatabase> => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await openAt(version);
+      } catch (err) {
+        const name = err instanceof DOMException ? err.name : "";
+        if (attempt >= 2 || (name !== "UnknownError" && name !== "InvalidStateError")) throw err;
+        await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+      }
+    }
+  };
+
+  return openWithRetry(minVersion).catch((err: unknown) => {
     // The stored DB is already at a higher version (e.g. inflated by a restore) —
     // reopen at whatever version exists; its stores are already there.
     if (err instanceof DOMException && err.name === "VersionError") {

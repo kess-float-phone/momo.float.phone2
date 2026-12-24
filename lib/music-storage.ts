@@ -23,7 +23,27 @@ const DB_VERSION = 2;
 const META_STORE = "tracks";
 const AUDIO_STORE = "audio_blobs";
 
-function openDb(): Promise<IDBDatabase | null> {
+// 共用一條連線。以前每次播放、按愛心都開一條新的又不關，開久了越積越多，還會擋住還原備份。
+let sharedDb: Promise<IDBDatabase | null> | null = null;
+
+async function openDb(): Promise<IDBDatabase | null> {
+    const pending = sharedDb ?? (sharedDb = openMusicDb());
+    const db = await pending;
+    if (!db) {
+        if (sharedDb === pending) sharedDb = null;
+        return null;
+    }
+    try {
+        // 連線可能已經在背景被系統關掉：開一筆交易試試，不行就換新的
+        db.transaction(META_STORE, "readonly");
+        return db;
+    } catch {
+        if (sharedDb === pending) sharedDb = openMusicDb();
+        return sharedDb;
+    }
+}
+
+function openMusicDb(): Promise<IDBDatabase | null> {
     if (typeof window === "undefined") return Promise.resolve(null);
     // Open at >= DB_VERSION: a backup restore may have bumped the stored version
     // higher, and opening at a fixed lower version would throw a VersionError.
@@ -34,6 +54,10 @@ function openDb(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(AUDIO_STORE)) {
             db.createObjectStore(AUDIO_STORE);
         }
+    }).then((db) => {
+        db.onversionchange = () => { sharedDb = null; db.close(); };
+        db.onclose = () => { sharedDb = null; };
+        return db;
     }).catch((err) => { console.warn("[Music] DB open error:", err); return null; });
 }
 
@@ -57,13 +81,14 @@ export async function loadAllTracks(): Promise<MusicTrack[]> {
 
 export async function saveTrack(track: MusicTrack, audioBlob: Blob): Promise<void> {
     const db = await openDb();
-    if (!db) return;
+    if (!db) throw new Error("手機的資料庫暫時連不上，歌曲沒存進去，再試一次");
     const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
     tx.objectStore(META_STORE).put(track);
     tx.objectStore(AUDIO_STORE).put(audioBlob, track.id);
     await new Promise<void>((res, rej) => {
         tx.oncomplete = () => res();
         tx.onerror = () => rej(tx.error);
+        tx.onabort = () => rej(tx.error ?? new Error("寫入中止"));
     });
 }
 
@@ -76,6 +101,7 @@ export async function deleteTrack(trackId: string): Promise<void> {
     await new Promise<void>((res, rej) => {
         tx.oncomplete = () => res();
         tx.onerror = () => rej(tx.error);
+        tx.onabort = () => rej(tx.error ?? new Error("寫入中止"));
     });
 }
 
@@ -98,6 +124,7 @@ export async function updateTrackMeta(trackId: string, updates: Partial<MusicTra
     await new Promise<void>((res, rej) => {
         tx.oncomplete = () => res();
         tx.onerror = () => rej(tx.error);
+        tx.onabort = () => rej(tx.error ?? new Error("寫入中止"));
     });
 }
 
@@ -117,6 +144,7 @@ export async function toggleLike(trackId: string): Promise<boolean> {
     await new Promise<void>((res, rej) => {
         tx.oncomplete = () => res();
         tx.onerror = () => rej(tx.error);
+        tx.onabort = () => rej(tx.error ?? new Error("寫入中止"));
     });
     return track.liked;
 }

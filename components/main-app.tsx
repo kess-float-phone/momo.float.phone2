@@ -9,11 +9,13 @@ import { RealityBridgeScheduler } from "@/components/reality-bridge-scheduler";
 import { MediaMaintenanceScheduler } from "@/components/media-maintenance-scheduler";
 import { MemoryMaintenanceScheduler } from "@/components/memory-maintenance-scheduler";
 import { DesktopShell } from "./desktop-shell";
+import { CrashBoundary } from "./crash-boundary";
 import { OfflinePushRevampAnnouncement } from "./offline-push-revamp-announcement";
 import { SplashAnimation } from "./splash-animation";
 import { ViewportWatcher } from "./viewport-diagnostic";
 import { MusicProvider } from "@/lib/music-context";
 import { hydrateKvDb, isKvHydrated } from "@/lib/kv-db";
+import { HYDRATION_FAILED_EVENT } from "@/lib/hydration-gate";
 import { getThemeAssetMap, readThemeProfile } from "@/lib/theme-storage";
 import { resolveActiveIconSkins, type ThemeProfile } from "@/lib/theme-types";
 import { hasPendingMcpOAuthCallback } from "@/lib/tool-executor";
@@ -97,6 +99,10 @@ const BUILTIN_FONT_LOAD_SPECS = [
   '500 1em "MiSans"',
   '600 1em "MiSans"',
 ] as const;
+
+/** 資料庫一直不回應（不是報錯）時，最多等這麼久就顯示重試，不會一直停在開場畫面 */
+const KV_HYDRATE_TIMEOUT_MS = 20_000;
+const THEME_PRELOAD_TIMEOUT_MS = 6_000;
 
 const FONT_CACHE_BATCH_SIZE = 3;
 const FONT_CACHE_BATCH_DELAY_MS = 80;
@@ -233,7 +239,6 @@ export function MainApp() {
   const [hydrated, setHydrated] = useState(false);
   const [splashDismissed, setSplashDismissed] = useState(false);
   const [kvHydrateFailed, setKvHydrateFailed] = useState(false);
-  const [initAttempt, setInitAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -243,7 +248,7 @@ export function MainApp() {
     void navigator.storage?.persist?.().catch(() => {});
 
     void (async () => {
-      await hydrateKvDb();
+      await Promise.race([hydrateKvDb(), wait(KV_HYDRATE_TIMEOUT_MS)]);
       if (cancelled) return;
       // 水合失敗絕不放行：此時所有 KV 資料（設定/繫結/線下記錄等）在記憶體裡都是
       // 空的，進入後任何一次儲存都會拿空資料整包覆蓋 IndexedDB 裡的真實歷史。
@@ -255,7 +260,7 @@ export function MainApp() {
 
       let nextPreparedTheme: PreparedDesktopTheme | null = null;
       try {
-        nextPreparedTheme = await prepareDesktopThemeForFirstPaint();
+        nextPreparedTheme = await Promise.race([prepareDesktopThemeForFirstPaint(), wait(THEME_PRELOAD_TIMEOUT_MS).then(() => null)]);
       } catch (error) {
         console.warn("[MainApp] desktop theme preload failed:", error);
       }
@@ -285,7 +290,14 @@ export function MainApp() {
       cancelled = true;
       document.removeEventListener("click", tryFullscreen);
     };
-  }, [initAttempt]);
+  }, []);
+
+  // 桌面掛好之後才讀的聊天、設定等資料沒讀出來：一樣停下來重試，不讓空資料蓋回去
+  useEffect(() => {
+    const onFailed = () => setKvHydrateFailed(true);
+    window.addEventListener(HYDRATION_FAILED_EVENT, onFailed);
+    return () => window.removeEventListener(HYDRATION_FAILED_EVENT, onFailed);
+  }, []);
 
   if (kvHydrateFailed) {
     return (
@@ -298,7 +310,7 @@ export function MainApp() {
           </div>
           <button
             type="button"
-            onClick={() => { setKvHydrateFailed(false); setInitAttempt((n) => n + 1); }}
+            onClick={() => window.location.reload()}
             style={{ padding: "10px 32px", borderRadius: 20, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 14, cursor: "pointer" }}
           >
             重試
@@ -320,11 +332,11 @@ export function MainApp() {
               initialThemeProfile={preparedDesktopTheme?.profile}
               initialThemeAssets={preparedDesktopTheme?.assets}
             />
-            <OfflinePushRevampAnnouncement />
-            <CloudBackupScheduler />
-            <RealityBridgeScheduler />
-            <MediaMaintenanceScheduler />
-            <MemoryMaintenanceScheduler />
+            <CrashBoundary name="公告" fallback={null}><OfflinePushRevampAnnouncement /></CrashBoundary>
+            <CrashBoundary name="雲端備份排程" fallback={null}><CloudBackupScheduler /></CrashBoundary>
+            <CrashBoundary name="現實橋排程" fallback={null}><RealityBridgeScheduler /></CrashBoundary>
+            <CrashBoundary name="媒體整理排程" fallback={null}><MediaMaintenanceScheduler /></CrashBoundary>
+            <CrashBoundary name="記憶整理排程" fallback={null}><MemoryMaintenanceScheduler /></CrashBoundary>
           </MusicProvider>
         </main>
       )}

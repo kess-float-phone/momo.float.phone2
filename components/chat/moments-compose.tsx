@@ -1,5 +1,6 @@
 "use client";
 
+import { noticeSaveError } from "@/lib/storage-health";
 import { useEffect, useState, useRef } from "react";
 import { loadCharacters } from "@/lib/character-storage";
 import { loadChatContacts } from "@/lib/chat-storage";
@@ -113,6 +114,11 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                 // Persist to IndexedDB
                 saveChatImageToIndexedDB(blob).then(assetId => {
                     setPhotoAssetId(assetId);
+                }).catch(err => {
+                    // 圖沒存成就不留預覽，免得發出去才發現沒有圖
+                    setPhotoPreview(null);
+                    setPhotoAssetId(null);
+                    noticeSaveError(err, "圖片");
                 });
             }, "image/jpeg", 0.8);
         };

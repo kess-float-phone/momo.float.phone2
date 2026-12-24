@@ -42,11 +42,41 @@ function isCacheableRequest(request) {
   return ["font", "image", "script", "style", "worker"].includes(request.destination);
 }
 
-async function networkFirst(request) {
+// 每次更新都會留下一批舊版程式檔，永遠不清會慢慢吃掉手機空間。
+// 只清程式檔：新頁面用不到、而且下載超過 7 天的；字型、圖片與使用者資料都不碰。
+const STALE_CHUNK_MS = 7 * 24 * 60 * 60 * 1000;
+let lastPrunedHtml = "";
+
+async function pruneOldChunks(html) {
+  const used = new Set(html.match(/\/_next\/static\/[^"'\\\s?)]+/g) || []);
+  const signature = [...used].sort().join("|");
+  if (used.size === 0 || signature === lastPrunedHtml) return;
+  lastPrunedHtml = signature;
+  const cache = await caches.open(RUNTIME_CACHE);
+  const now = Date.now();
+  for (const request of await cache.keys()) {
+    const { pathname } = new URL(request.url);
+    if (!pathname.startsWith("/_next/static/") || /\.(?:woff2?|ttf|otf|png|jpe?g|webp|gif|svg)$/.test(pathname)) continue;
+    if (used.has(pathname) || used.has(decodeURIComponent(pathname))) continue;
+    const response = await cache.match(request);
+    const savedAt = Date.parse((response && response.headers.get("date")) || "");
+    if (Number.isFinite(savedAt) && now - savedAt > STALE_CHUNK_MS) await cache.delete(request);
+  }
+}
+
+async function networkFirst(request, event) {
   const cache = await caches.open(RUNTIME_CACHE);
   try {
     const response = await fetch(request);
-    if (response.ok) cache.put(request, response.clone());
+    if (response.ok) {
+      // 空間滿了存不進快取也不影響這次開啟
+      const forCache = response.clone();
+      cache.put(request, forCache).catch(() => {});
+      if (new URL(request.url).pathname === "/") {
+        const forPrune = response.clone();
+        event.waitUntil(forPrune.text().then(pruneOldChunks).catch(() => {}));
+      }
+    }
     return response;
   } catch (error) {
     const cached = await cache.match(request);
@@ -66,7 +96,7 @@ async function cacheFirst(request) {
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok) cache.put(request, response.clone());
+  if (response.ok) cache.put(request, response.clone()).catch(() => {});
   return response;
 }
 
@@ -174,7 +204,7 @@ self.addEventListener("notificationclick", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.mode === "navigate") {
-    event.respondWith(networkFirst(request));
+    event.respondWith(networkFirst(request, event));
     return;
   }
   if (isCacheableRequest(request)) {

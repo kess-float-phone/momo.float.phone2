@@ -1,6 +1,7 @@
 import { DEFAULT_THEME_PROFILE, normalizeThemeProfile, type ThemeAssetType, type ThemeProfile } from "@/lib/theme-types";
 import { kvGet, kvSet, kvRemove, registerKvMigration } from "./kv-db";
 import { openIndexedDbAtLeast } from "./idb-open";
+import { reportStorageFailure } from "./storage-health";
 import { themePresetUsesAsset } from "./theme-preset-storage";
 
 export const THEME_PROFILE_STORAGE_KEY = "ai_phone_theme_profile_v1";
@@ -208,9 +209,13 @@ function createThemeAssetId(type: ThemeAssetType): string {
 }
 
 async function saveAssetRecord(record: ThemeAssetRecord): Promise<void> {
+  if (!hasBrowserApi()) return;
   const database = await openThemeDb();
   if (!database) {
-    return;
+    // 以前直接當成功，拿到編號卻沒有圖
+    const error = new DOMException("theme database unavailable", "InvalidStateError");
+    reportStorageFailure(error, "圖片素材");
+    throw new Error("手機的資料庫暫時連不上，圖片沒存進去，再試一次");
   }
 
   try {
@@ -218,6 +223,9 @@ async function saveAssetRecord(record: ThemeAssetRecord): Promise<void> {
     const store = transaction.objectStore(THEME_ASSET_STORE);
     store.put(record);
     await runTransactionDone(transaction);
+  } catch (err) {
+    if (reportStorageFailure(err, "圖片素材") === "full") throw new Error("手機空間滿了，圖片沒存進去，先到「資料管理」清出空間");
+    throw err;
   } finally {
     database.close();
   }
