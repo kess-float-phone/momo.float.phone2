@@ -4,13 +4,14 @@
 // - 刪除走跟單條刪除一樣的路（deleteMemoryEntry 逐條刪）：事件盒與連結裡的 id 不另外改，
 //   盒與連結本來就只認還在的記憶；復原時原 id 放回去，盒會重新認得它們
 import type { MemoryEntry } from "./memory-types";
-import { kvGet, kvRemove, kvSet, kvSetAsync } from "./kv-db";
+import { kvGet, kvKeysWithPrefix, kvRemove, kvSet, kvSetAsync } from "./kv-db";
 import { resetLinkBackfill } from "./memory-links";
 
 export const DELETE_BACKUP_PREFIX = "float_memory_delete_v1_";
 export const DELETE_BACKUP_KEEP = 10;
 
-export type DeleteRecord = { id: string; at: string; entries: MemoryEntry[] };
+/** characterName：刪角色時一起刪的，記下名字（角色不在了，復原時要認得是誰的） */
+export type DeleteRecord = { id: string; at: string; entries: MemoryEntry[]; characterName?: string };
 
 export function deleteBackupKey(characterId: string): string {
     return `${DELETE_BACKUP_PREFIX}${characterId}`;
@@ -26,22 +27,32 @@ export function loadDeleteRecords(characterId: string): DeleteRecord[] {
     }
 }
 
+/** 有備份的每個角色（含已經刪掉的角色）。 */
+export function listDeleteRecordOwners(): Array<{ characterId: string; records: DeleteRecord[] }> {
+    return kvKeysWithPrefix(DELETE_BACKUP_PREFIX)
+        .map(key => key.slice(DELETE_BACKUP_PREFIX.length))
+        .map(characterId => ({ characterId, records: loadDeleteRecords(characterId) }))
+        .filter(owner => owner.records.length > 0);
+}
+
 export function lastDeleteRecord(characterId: string): DeleteRecord | undefined {
     return loadDeleteRecords(characterId).at(-1);
 }
 
 export type DeleteDeps = {
     remove: (id: string) => Promise<void>;
+    /** 一次刪掉全部（同一筆交易，不會只刪一半）；沒給就逐條刪 */
+    removeAll?: (ids: string[]) => Promise<void>;
     save: (entry: MemoryEntry) => Promise<unknown>;
     write?: (key: string, value: string) => Promise<void>;
     now?: () => number;
 };
 
 /** 先備份（寫不進去就丟錯、一條都不刪），再逐條刪。回傳這次的備份。 */
-export async function deleteWithBackup(characterId: string, entries: MemoryEntry[], deps: DeleteDeps): Promise<DeleteRecord | null> {
+export async function deleteWithBackup(characterId: string, entries: MemoryEntry[], deps: DeleteDeps, characterName?: string): Promise<DeleteRecord | null> {
     if (entries.length === 0) return null;
     const now = (deps.now ?? Date.now)();
-    const record: DeleteRecord = { id: `del_${now}_${Math.random().toString(36).slice(2, 8)}`, at: new Date(now).toISOString(), entries };
+    const record: DeleteRecord = { id: `del_${now}_${Math.random().toString(36).slice(2, 8)}`, at: new Date(now).toISOString(), entries, ...(characterName !== undefined ? { characterName } : {}) };
     const next = [...loadDeleteRecords(characterId), record].slice(-DELETE_BACKUP_KEEP);
     const key = deleteBackupKey(characterId);
     const previous = kvGet(key);
@@ -53,7 +64,8 @@ export async function deleteWithBackup(characterId: string, entries: MemoryEntry
         else kvSet(key, previous);
         throw error;
     }
-    for (const entry of entries) await deps.remove(entry.id);
+    if (deps.removeAll) await deps.removeAll(entries.map(entry => entry.id));
+    else for (const entry of entries) await deps.remove(entry.id);
     return record;
 }
 

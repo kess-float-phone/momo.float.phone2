@@ -16,6 +16,7 @@ import { MemorySearchInput } from "./memory-search-input";
 import { UnboxRow } from "./unbox-row";
 import { TextMergeRow } from "./text-merge-row";
 import { DeleteRestoreRow } from "./delete-restore-row";
+import { DeletedCharacterMemories } from "./deleted-character-memories";
 import { CalibrateSheet } from "./calibrate-sheet";
 import { memoryDateLabel } from "@/lib/memory-injector";
 import { RescoreRow } from "./rescore-row";
@@ -2407,6 +2408,8 @@ export function MemoryBankPage({
                             檢視TA的記憶
                         </button>
                     </div>
+
+                    <DeletedCharacterMemories onNotice={showNotice} />
 
                     <div className="mem-picker-footer">
                         <span>OBSERVER · 記憶觀察員</span>
