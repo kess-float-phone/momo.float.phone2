@@ -136,14 +136,29 @@ const cap = (s: string) => (s.length > TURN_CHAR_CAP ? `${s.slice(0, TURN_CHAR_C
 /** 他知不知道這是夢：開場選的，這場夢內固定 */
 export function dreamAwarenessLine(aware: boolean, name: string): string {
   return aware
-    ? `${name}知道這是夢（清醒夢）：他可以意識到自己在夢裡，偶爾說「反正是夢」這類話，也可以因此大膽一點；但旁白不跳出來解說。`
-    : `對${name}來說這一切就是真的：他不知道自己在做夢，完全當成真實發生的事來反應，不提夢、不覺得哪裡荒謬。`;
+    ? `${name}心裡有數，知道眼前是什麼，所以可以比平常大膽、順著自己想做的去做。這只從他的舉動看得出來：整場最多用一個小動作或神情帶過一次，不說破；前文帶過就不再提，旁白也不解說。`
+    : `對${name}來說，眼前的一切正在發生：他照著眼前的人和事反應，不追究原因。可以隱約覺得哪裡對不上、又說不上來，但不會因此停下來想通。`;
 }
 
-/** 夢就是夢：不提聊天、不引用原句、不跳出來解說荒謬。 */
+/**
+ * 夢的質感（Amber 要保留）：開場有對不上的地方、隱約覺得怪；之後不要每段重複。
+ * 只列種類，不放具體例子，免得每場夢都照抄同一個。
+ */
+export function dreamTextureRule(name: string, opening: boolean): string {
+  return opening
+    ? `- **夢的質感**：開場就有對不上的地方，從時間地點錯開相接、物件或空間不合常理、身體的感覺或記憶對不起來這幾種裡挑一兩樣，寫進具體的畫面；${name}可以隱約覺得哪裡怪，又說不上來。寫在開頭就好，後面不要每段重提。`
+    : `- **夢的質感**：場景照樣可以不合常理地轉換，不可能的事照樣可以發生；但開頭寫過的錯位感和${name}隱約覺得怪的心情，不要每段重提。`;
+}
+
+/** 說破的寫法一律不要：前文寫過也不延續。背景限制另外寫，用不會被抄進正文的說法。 */
+export function dreamNoBreakRule(names: { char: string; user: string }): string {
+  return `- **不說破**：旁白、內心、對白都不出現「現實」「這是夢」「像作夢」「虛幻」「醒來」這類字眼，不拿兩邊對比，也不為此感傷；前文如果寫過，從這一段起不要延續。${names.user}自己提起時，${names.char}順著回一句就帶過。`;
+}
+
+/** 夢就是夢：不提聊天、不引用原句、不跳出來解說。 */
 export const DREAM_STORY_DREAMLIKE_RULES: readonly string[] = [
   "- 夢裡不提「聊天紀錄」「訊息」「前幾天的對話」，也不用『』或引號引用聊天裡說過的原句；素材只能化成夢裡的畫面、物件和新的對白。",
-  "- 旁白不要跳出來解說「這不符合現實邏輯」「在這個毫無道理的夢裡」；夢的荒謬讓讀者自己感覺，照常寫下去就好。",
+  "- 旁白不跳出來解說哪裡不合理、為什麼會這樣；照常寫下去，讓讀者自己感覺。",
 ];
 
 /**
@@ -170,7 +185,7 @@ export function dreamProseReminder(names: { char: string; user: string }, awake 
     "（文筆提醒：",
     "- 不用小說套話和 AI 腔；不用先否定再翻轉的句型，段落結尾不補一句點題或昇華，不用破折號製造停頓。",
     `- 前文用過的比喻、意象、形容，和${names.char}的職業、身體特徵，這一段不再拿出來講；每個段落都要有新的動作、念頭或對白。`,
-    ...(awake ? [] : [`- 已經順著進行的事直接往下寫，${names.char}不反覆徵詢、不反覆猶豫；${names.user}說停或明顯抗拒時就停下來。`]),
+    ...(awake ? [] : [`- 已經順著進行的事直接往下寫，${names.char}不反覆徵詢、不反覆猶豫；${names.user}說停或明顯抗拒時就停下來。`, "- 只寫眼前正在發生的事，不說破、不拿兩邊對比；前文這樣寫過也不延續。"]),
     "- 世界設定裡寫了文風規則就照著寫，跟這裡衝突時以世界設定為準。）",
   ].join("\n");
 }
@@ -185,6 +200,11 @@ export function dreamStoryWritingRules(style: OfflineStyle, names: { char: strin
   ].map(rule => fill(rule, names.char, names.user));
 }
 
+/** 這一輪寫的是不是醒來之後（按醒來，或醒來那段寫到一半接著寫） */
+function isWakeTurn(story: DreamStory, action: DreamStoryAction): boolean {
+  return action.kind === "wake" || (action.kind === "resume" && story.turns[story.turns.length - 1]?.role === "wake");
+}
+
 /** 組裝一輪的訊息（純函式，方便測試）。history 只帶最近幾輪；這一輪她寫的內容放在最後一則。 */
 export function buildDreamStoryMessages(
   ctx: Pick<DreamContext, "name" | "userName" | "realWorld"> & Partial<DreamContext> & { wakeReality?: string },
@@ -193,16 +213,24 @@ export function buildDreamStoryMessages(
 ): Array<{ role: "system" | "user" | "assistant"; content: string }> {
   const { name, userName, realWorld } = ctx;
   const material = ctx.character ? dreamMaterialLines(ctx as DreamContext) : [];
+  // 醒來那段照舊可以寫夢和現實；夢還在進行時，提示詞裡就不把兩邊擺在一起
+  const awake = isWakeTurn(story, action);
+  const names = { char: name, user: userName };
   const system = [
-    `你是「${name}」。你正在做一場夢，夢裡有${userName}。這只是一場夢：夢裡你們可以見面，可以做現實中做不到、不可能的事；醒來後現實什麼都不會改變，也不必解釋夢的邏輯。`,
-    dreamAwarenessLine(story.aware === true, name),
+    ...(awake
+      ? [`你是「${name}」。你剛做完一場夢，夢裡有${userName}。那只是一場夢：現實什麼都沒有改變，也不必解釋夢的邏輯。`]
+      : [
+          `你是「${name}」。你要寫的是一場夢，${userName}也在裡面。這裡有自己的道理：隔得再遠的人也可以面對面，時間和地點可以隨意相接，平常不可能的事照樣會發生，而且不必解釋。`,
+          dreamAwarenessLine(story.aware === true, name),
+        ]),
     `請以「${name}」的內心與你們的關係，用小說的筆法把這場夢一段一段寫下去。`,
-    ...(realWorld ? ["", realWorld] : []),
+    ...(realWorld ? ["", ...(awake ? [] : ["（下面這段只是給你的背景說明，不要寫進正文）"]), realWorld] : []),
     ...(material.length ? ["", ...material] : []),
     "",
     "寫法：",
     ...dreamStoryWritingRules(story.style, { char: name, user: userName }),
-    `- 夢裡的人物、關係和身分照上面的設定；記憶可以被夢扭曲，但不要把夢寫成真的發生過、也不要編造${userName}在現實裡做過或說過的事。`,
+    ...(awake ? [] : [dreamTextureRule(name, !story.turns.some(t => t.role === "char")), dreamNoBreakRule(names)]),
+    `- 人物、關係和身分照上面的設定；記憶可以變形，但不要編造${userName}以前做過或說過的事，也不要把這裡的情節當成你們已經有過的共同經歷。`,
     `- ${DREAM_NO_QUOTE_RULE}`,
     ...DREAM_STORY_DREAMLIKE_RULES,
     "",
@@ -224,14 +252,14 @@ export function buildDreamStoryMessages(
       if (messages[messages.length - 1].role === "assistant") messages.push({ role: "user", content: "繼續這場夢。" });
       messages.push({ role: "assistant", content: cap(turn.text) });
     } else {
-      const content = `${userName}在夢裡：${cap(turn.text)}`;
+      const content = `${userName}：${cap(turn.text)}`;
       if (messages[messages.length - 1].role === "user") messages[messages.length - 1].content += `\n${content}`;
       else messages.push({ role: "user", content });
     }
   }
 
   if (action.kind === "user") {
-    const content = `${userName}在夢裡：${action.text.trim()}\n接著${userName}這一步，寫${name}和夢接下來的發展；不要替${userName}再多寫言行。`;
+    const content = `${userName}：${action.text.trim()}\n接著${userName}這一步，寫${name}的反應和接下來的發展；不要替${userName}再多寫言行。`;
     if (messages[messages.length - 1].role === "user") messages[messages.length - 1].content += `\n${content}`;
     else messages.push({ role: "user", content });
   } else if (action.kind === "wake") {
@@ -253,8 +281,7 @@ export function buildDreamStoryMessages(
   }
   // 側重提醒放在最後一則（離生成最近，世界書與角色卡的寫作指示都在前面）
   const last = messages[messages.length - 1];
-  const awake = action.kind === "wake" || (action.kind === "resume" && story.turns[story.turns.length - 1]?.role === "wake");
-  const reminder = `${dreamStyleReminder(story.style, name)}\n${dreamProseReminder({ char: name, user: userName }, awake)}`;
+  const reminder = `${dreamStyleReminder(story.style, name)}\n${dreamProseReminder(names, awake)}`;
   if (last.role === "user") last.content += `\n${reminder}`;
   else messages.push({ role: "user", content: reminder });
   return messages;

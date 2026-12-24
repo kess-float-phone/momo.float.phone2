@@ -50,7 +50,7 @@ test("寫一場夢：提示詞有線下寫法、世界書與她這輪的動作�
     assert.ok(!sys.includes("{{char}}") && !sys.includes("{{user}}"), "佔位都換成名字");
     assert.ok(sys.includes("不替") && sys.includes("只寫發生過的"), "不代寫、不編她的言行");
     assert.ok(sys.includes("【預設書】夏以晝和使用者是青梅竹馬。") && sys.includes("【加掛】"), "世界書含小屋加掛");
-    assert.ok(sys.includes("這只是一場夢"));
+    assert.ok(sys.includes("你要寫的是一場夢"));
     assert.ok(sent[sent.length - 1].content.includes("在海底的艦橋"), "主題帶進去");
     assert.equal(story.turns.length, 1);
     assert.ok(!story.turns[0].text.includes("<content>"), "去掉外框");
@@ -58,7 +58,7 @@ test("寫一場夢：提示詞有線下寫法、世界書與她這輪的動作�
     // 她寫一步
     reply = "夏以晝愣了一下，伸手接住那顆星。";
     story = await generateDreamStoryTurn(story, { kind: "user", text: "把一顆星星丟給他" });
-    assert.ok(sent[sent.length - 1].content.includes("使用者在夢裡：把一顆星星丟給他"), "她這輪的動作在最後一則");
+    assert.ok(sent[sent.length - 1].content.includes("使用者：把一顆星星丟給他"), "她這輪的動作在最後一則");
     assert.equal(sent.filter(m => m.role === "assistant").length, 1, "上一段夢在歷史裡");
     assert.deepEqual(story.turns.map(x => x.role), ["char", "user", "char"]);
 
@@ -97,7 +97,7 @@ test("寫一場夢：存取來回、刪除、歷史只帶最近幾輪", async ()
     const body = msgs.slice(1).map(m => m.content).join("\n");
     assert.ok(!body.includes("第0段") && body.includes("第19段") && body.includes(`第${20 - DREAM_STORY_HISTORY_TURNS}段`), "只帶最近幾輪");
     assert.ok(body.includes("更早的夢境段落已省略"));
-    assert.ok(msgs[msgs.length - 1].content.includes("乙在夢裡：握手"));
+    assert.ok(msgs[msgs.length - 1].content.includes("乙：握手"));
     assert.ok(msgs[1].content.includes("讓這場夢自己開始"), "沒給主題就讓角色自己夢");
     for (let i = 1; i < msgs.length; i++) assert.notEqual(msgs[i].role, msgs[i - 1].role, "一問一答交替");
 
