@@ -490,6 +490,8 @@
 .dw2-mk[data-h="right"] .dw2-lbl { left: calc(var(--mklen, 38px) + 20px); }
 .dw2-mk[data-h="left"] .dw2-lbl { right: calc(var(--mklen, 38px) + 20px); text-align: right; }
 .dw2-zh {
+  display: flex;
+  align-items: baseline;
   position: relative;
   z-index: 2;
   color: var(--dw-ink);
@@ -497,7 +499,15 @@
   letter-spacing: 2.5px;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
 }
+.dw2-zh b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: inherit;
+}
+.dw2-mk[data-h="left"] .dw2-zh { justify-content: flex-end; }
 .dw2-zh i {
+  flex-shrink: 0;
   font-style: normal;
   font-size: 9.5px;
   color: var(--dw-red);

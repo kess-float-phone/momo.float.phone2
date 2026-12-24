@@ -14,7 +14,7 @@ import type { StateValue } from "./chat-storage";
 import { parseStateValues, mergeStateValues } from "./state-value-parser";
 import { stripActionShells } from "./action-parser";
 import { stripTextToolDirectives } from "./text-tool-protocol";
-import { splitChatLines } from "./chat-bubble-split";
+import { splitChatLines, splitParagraphs } from "./chat-bubble-split";
 import {
     formatCustomAppDirectiveSummary,
     getCustomAppDirectiveSyntaxHead,
@@ -745,7 +745,7 @@ export function parseAIResponse(rawText: string, previousState: StateValue[], op
         .replace(/(\[表情包[：:][^\]]+\])\n\n+/g, "$1\n");
 
     // 3. Split by double newlines (placeholders still in place)
-    const segments = stickerMerged.split(/\n\n+/).map(s => s.trim()).filter(Boolean);
+    const segments = splitParagraphs(stickerMerged);
 
     // 4. Parse each segment
     const parts: ParsedMessagePart[] = [];

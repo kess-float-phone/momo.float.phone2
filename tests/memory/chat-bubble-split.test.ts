@@ -64,3 +64,18 @@ test("生成中的預覽和最後結果切得一樣；寫到一半前面的氣�
     const raw = "Hello.|你好。\nSee you.|再見。\nBye.|掰。";
     for (let end = raw.indexOf("\n") + 2; end <= raw.length; end++) assert.equal(preview(raw.slice(0, end))[0], "Hello.|你好。");
 });
+
+test("程式碼裡有空行也留在同一個氣泡；生成中一樣", () => {
+    const raw = "給妳\n\n```js\nconst a = 1;\n\nconsole.log(a);\n```\n\n跑看看";
+    assert.deepEqual(bubbles(raw), ["給妳", "```js\nconst a = 1;\n\nconsole.log(a);\n```", "跑看看"]);
+    assert.equal(preview(raw.slice(0, raw.indexOf("console") + 3)).length, 2);
+});
+
+test("動作、表情開頭不當成清單；括號跨行不切；短句很多行照拆", () => {
+    assert.equal(bubbles("*走過去*\n坐好\n吃飯了沒").length, 3);
+    assert.equal(bubbles("好啦\n>_<\n別生氣").length, 3);
+    assert.equal(bubbles("睏了\n-w-\n先睡").length, 3);
+    assert.deepEqual(bubbles("（其實\n他很想妳）\n沒事"), ["（其實\n他很想妳）", "沒事"]);
+    assert.equal(bubbles("好累：（\n抱抱\n去睡").length, 3);
+    assert.equal(bubbles(["早", "醒了嗎", "今天要上班", "好懶", "妳呢", "吃了沒", "我買了飯糰", "鮪魚的", "還有豆漿", "要不要", "給妳留一個", "快點"].join("\n")).length, 12);
+});

@@ -368,7 +368,7 @@
   --c-adv-panel-bg: rgba(15,12,18,0.96);
   --c-adv-text: #e0dcd5;
   --c-adv-text-dim: rgba(255,255,255,0.5);
-  --c-adv-text-muted: rgba(255,255,255,0.25);
+  --c-adv-text-muted: rgba(255,255,255,0.55);
   --c-adv-accent: #e8d0a0;
   --c-adv-accent-dim: rgba(200,160,100,0.25);
   --c-adv-icon: rgba(255,255,255,0.4);
@@ -378,7 +378,7 @@
   --c-adv-player-name: rgba(140,180,220,0.8);
   --c-adv-player-border: rgba(140,180,220,0.35);
   --c-adv-narration: rgba(255,255,255,0.35);
-  --c-adv-system: rgba(255,255,255,0.2);
+  --c-adv-system: rgba(255,255,255,0.65);
   --c-adv-location: #e8d0a0;
   --c-adv-body: rgba(255,255,255,0.85);
   --c-adv-choice-border: rgba(255,255,255,0.08);
@@ -416,7 +416,7 @@
   --c-adv-panel-bg: rgba(255,235,245,0.97);
   --c-adv-text: #4a2838;
   --c-adv-text-dim: rgba(80,40,60,0.5);
-  --c-adv-text-muted: rgba(80,40,60,0.3);
+  --c-adv-text-muted: rgba(80,40,60,0.55);
   --c-adv-accent: #d080a8;
   --c-adv-accent-dim: rgba(200,100,150,0.3);
   --c-adv-icon: rgba(80,40,60,0.4);
@@ -426,7 +426,7 @@
   --c-adv-player-name: #4060b0;
   --c-adv-player-border: rgba(64,96,176,0.35);
   --c-adv-narration: rgba(120,70,100,0.7);
-  --c-adv-system: rgba(150,100,130,0.6);
+  --c-adv-system: rgba(150,100,130,0.65);
   --c-adv-location: #b03070;
   --c-adv-body: rgba(50,30,40,0.88);
   --c-adv-choice-border: rgba(200,100,150,0.25);
@@ -464,7 +464,7 @@
   --c-adv-panel-bg: rgba(240,228,200,0.97);
   --c-adv-text: #342010;
   --c-adv-text-dim: rgba(60,40,20,0.5);
-  --c-adv-text-muted: rgba(60,40,20,0.3);
+  --c-adv-text-muted: rgba(60,40,20,0.55);
   --c-adv-accent: #7a5a10;
   --c-adv-accent-dim: rgba(120,90,16,0.3);
   --c-adv-icon: rgba(60,40,20,0.4);
@@ -474,7 +474,7 @@
   --c-adv-player-name: #2a4a8a;
   --c-adv-player-border: rgba(42,74,138,0.35);
   --c-adv-narration: rgba(80,60,35,0.7);
-  --c-adv-system: rgba(100,80,50,0.6);
+  --c-adv-system: rgba(100,80,50,0.65);
   --c-adv-location: #5a2a05;
   --c-adv-body: rgba(40,28,12,0.88);
   --c-adv-choice-border: rgba(120,70,30,0.2);
@@ -512,7 +512,7 @@
   --c-adv-panel-bg: rgba(240,248,228,0.97);
   --c-adv-text: #2a3a18;
   --c-adv-text-dim: rgba(50,70,30,0.5);
-  --c-adv-text-muted: rgba(50,70,30,0.3);
+  --c-adv-text-muted: rgba(50,70,30,0.55);
   --c-adv-accent: #6aaa30;
   --c-adv-accent-dim: rgba(106,170,48,0.3);
   --c-adv-icon: rgba(80,130,40,0.45);
@@ -522,7 +522,7 @@
   --c-adv-player-name: #2868a0;
   --c-adv-player-border: rgba(40,104,160,0.3);
   --c-adv-narration: rgba(60,90,30,0.6);
-  --c-adv-system: rgba(80,120,40,0.45);
+  --c-adv-system: rgba(80,120,40,0.65);
   --c-adv-location: #4a8a20;
   --c-adv-body: rgba(30,45,15,0.88);
   --c-adv-choice-border: rgba(100,170,50,0.2);
@@ -560,7 +560,7 @@
   --c-adv-panel-bg: rgba(220,238,250,0.97);
   --c-adv-text: #1a3040;
   --c-adv-text-dim: rgba(30,55,75,0.5);
-  --c-adv-text-muted: rgba(30,55,75,0.3);
+  --c-adv-text-muted: rgba(30,55,75,0.55);
   --c-adv-accent: #3a9cc8;
   --c-adv-accent-dim: rgba(58,156,200,0.3);
   --c-adv-icon: rgba(40,110,160,0.45);
@@ -570,7 +570,7 @@
   --c-adv-player-name: #7050a0;
   --c-adv-player-border: rgba(112,80,160,0.3);
   --c-adv-narration: rgba(30,70,100,0.55);
-  --c-adv-system: rgba(50,120,170,0.4);
+  --c-adv-system: rgba(50,120,170,0.65);
   --c-adv-location: #1878a8;
   --c-adv-body: rgba(15,35,50,0.88);
   --c-adv-choice-border: rgba(60,150,200,0.2);
@@ -608,7 +608,7 @@
   --c-adv-panel-bg: rgba(255,248,230,0.97);
   --c-adv-text: #3a2810;
   --c-adv-text-dim: rgba(60,40,20,0.5);
-  --c-adv-text-muted: rgba(60,40,20,0.3);
+  --c-adv-text-muted: rgba(60,40,20,0.55);
   --c-adv-accent: #ff8820;
   --c-adv-accent-dim: rgba(255,136,32,0.3);
   --c-adv-icon: rgba(200,120,30,0.5);
@@ -618,7 +618,7 @@
   --c-adv-player-name: #3080d0;
   --c-adv-player-border: rgba(48,128,208,0.3);
   --c-adv-narration: rgba(80,50,20,0.6);
-  --c-adv-system: rgba(180,120,40,0.5);
+  --c-adv-system: rgba(180,120,40,0.65);
   --c-adv-location: #e06020;
   --c-adv-body: rgba(40,25,10,0.88);
   --c-adv-choice-border: rgba(255,150,50,0.25);

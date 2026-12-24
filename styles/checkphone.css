@@ -12693,7 +12693,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   min-width: 136px;
   max-width: min(44%, 204px);
   min-height: 40px;
-  padding: 10px 20px 7px;
+  padding: 0 20px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -19805,6 +19805,37 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   justify-content: center !important;
 }
 /* ---------------- UNIFIED CHECKPHONE APPBAR GEOMETRY END ---------------- */
+
+/* 長標題不蓋到旁邊的按鈕和時間 */
+.cp-music-header-stack,
+.cp-steam-header-stack {
+  width: calc(100% - 232px);
+  max-width: none;
+}
+
+.cp-music-header-title,
+.cp-music-header-subtitle,
+.cp-steam-header-title,
+.cp-steam-header-subtitle,
+.cp-telegram-thread-name,
+.cp-douban-activity-label strong {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-douban-activity-label span {
+  flex-shrink: 0;
+}
+
+.cp-photo-grid-item:not(.is-large) > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 
 /* ── Access Log (查手機記錄) ── */
 .cp-history-btn {

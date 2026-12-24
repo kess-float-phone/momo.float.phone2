@@ -17,6 +17,7 @@ import {
   UserRound,
   UsersRound,
 } from "lucide-react";
+import { parseLooseDate } from "@/lib/chat-time";
 import { CheckPhoneBilingualText } from "@/components/checkphone/checkphone-bilingual-text";
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import { ConfirmDialog } from "@/components/ui";
@@ -43,7 +44,7 @@ function formatCount(count: number): string {
 }
 
 function formatAbsoluteTime(iso: string): string {
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return iso;
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -64,7 +65,7 @@ function formatAbsoluteTime(iso: string): string {
 
 function formatJoinedAt(iso?: string): string {
   if (!iso) return "";
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return "";
   return value.toISOString().slice(0, 10);
 }

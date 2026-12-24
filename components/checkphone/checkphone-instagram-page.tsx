@@ -16,6 +16,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { parseLooseDate } from "@/lib/chat-time";
 import { CheckPhoneBilingualText } from "@/components/checkphone/checkphone-bilingual-text";
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import { ConfirmDialog } from "@/components/ui";
@@ -33,7 +34,7 @@ type CheckPhoneInstagramPageProps = {
 };
 
 function formatInstagramRelativeTime(iso: string): string {
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return iso;
   const now = new Date();
   const diffMs = Math.max(0, now.getTime() - value.getTime());

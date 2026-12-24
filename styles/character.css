@@ -1371,8 +1371,8 @@
 }
 
 .wt-tab-new:hover {
-  background: rgba(0, 0, 0, 0.08);
-  color: #111111;
+  background: color-mix(in srgb, var(--c-text-title) 8%, transparent);
+  color: var(--c-text-title);
 }
 
 /* ═══ 紙片風彈窗（卷宗編輯 / 新建 / 拉線 / 關係細目共用） ═══ */

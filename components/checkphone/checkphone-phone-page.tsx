@@ -329,7 +329,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
                         <div className="cp-phone-call-meta">
                           <div className="cp-phone-call-top">
                             <strong>{item.name}</strong>
-                            <time><span className="cp-cyber-deco">[T]</span> {formatChatUiTime(item.createdAt)}</time>
+                            <time><span className="cp-cyber-deco">[T]</span> {formatChatUiTime(item.createdAt) || item.createdAt}</time>
                           </div>
                           <div className={`cp-phone-call-mid ${getDirectionClass(item.direction)}`}>
                             {getDirectionIcon(item.direction)}
@@ -415,7 +415,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
                       >
                         <div className="cp-phone-call-top">
                           <strong>{item.name}</strong>
-                          <time><span className="cp-cyber-deco">[T]</span> {formatChatUiTime(item.createdAt)}</time>
+                          <time><span className="cp-cyber-deco">[T]</span> {formatChatUiTime(item.createdAt) || item.createdAt}</time>
                         </div>
                         <div className="cp-phone-call-mid">
                           <span className="cp-cyber-deco">V-MAIL //</span>

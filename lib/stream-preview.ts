@@ -5,7 +5,7 @@
 // 已經剝掉的不會再剝，未閉合的標籤殘留會在下一批增量到來時隨全文重算被清掉。
 
 import { stripTextToolDirectives } from "./text-tool-protocol";
-import { splitChatLines } from "./chat-bubble-split";
+import { splitChatLines, splitParagraphs } from "./chat-bubble-split";
 
 const TOOL_DIRECTIVE_START_RE = /\[[^\]\r\n]*?(?:執行動作|獲取指令|獲取工具|工具呼叫)\s*[:：]/;
 const MEDIA_DIRECTIVE_RE = /\[(?:代付請求|音樂分享|語音條|表情包|照片|紅包|轉賬|位置|名片|音樂|禮物)\s*[:：][^\]\r\n]*\]/g;
@@ -40,7 +40,7 @@ export function stripLiteralTexts(text: string, literals: readonly string[]): st
  *  \n\n+ 分段規則）同源：已經出現空行的段落在生成過程中即可定型為獨立氣泡，
  *  只有最後一段仍在打字。段內單換行跟最終結果用同一份規則（splitChatLines）。cleanStreamText 已把 3+ 連續換行壓成空行，這裡直接切。 */
 export function splitStreamPreviewSegments(text: string): string[] {
-    const segments = text.split(/\n\n+/).map(seg => seg.trim()).filter(Boolean);
+    const segments = splitParagraphs(text);
     return segments.flatMap((seg, i) => splitChatLines(seg, i === segments.length - 1));
 }
 
