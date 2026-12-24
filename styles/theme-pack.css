@@ -1,0 +1,31 @@
+/* ══════════════════════════════════════════
+   自動主題美化包（v1.2.x）深色時的相容修正
+   只在美化包切到深色時生效（它會在 <html> 加上這兩個屬性），沒裝美化包完全不影響。
+   放在 Float 這邊，不用重新匯入美化包。
+   ══════════════════════════════════════════ */
+
+/* 美化包把主按鈕改成藍底：字固定白色，不跟著淺色的主要色算成深字 */
+html[data-float-theme="dark"][data-float-dark] .ui-btn-primary,
+html[data-float-theme="dark"][data-float-dark] .settings-inner .ui-btn-primary {
+  color: #fff;
+}
+
+/* 美化包已把手記改成深色頁面，字色跟著變淺 */
+html[data-float-theme="dark"][data-float-dark] .diary-app {
+  --c-text-title: #e8e5df;
+  --c-text: #b9b4ab;
+}
+
+/* 小紅書已改成深底：返回鍵與話題標籤 */
+html[data-float-theme="dark"][data-float-dark] .xhs-app .cp-xhs-appbar .cp-float-back {
+  color: #f5f5f7;
+}
+
+html[data-float-theme="dark"][data-float-dark] .xhs-app .cp-xhs-note-detail-tags * {
+  color: #8fb0e8;
+}
+
+/* 購物：行內寫死的淺灰框線在深底上太亮 */
+html[data-float-theme="dark"][data-float-dark] .phone-app-pane .cp-shopping-module :is(nav, header, header button, form, section, div)[style*="solid"] {
+  border-color: #38383a !important;
+}
