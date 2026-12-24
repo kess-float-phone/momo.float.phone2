@@ -102,7 +102,7 @@ test("每個讀整週日程的地方都看得到「還沒約好」，此刻也�
 test("排日程的提示詞：約好才排、只寫計畫不寫結果", () => {
     const text = buildCalendarTriggerInstruction("夏以晝", ["2026-12-26", "2026-12-27"], { recentLines: [], threads: [], routine: "", lateFact: "", userName: "葉安冉" });
     assert.match(text, /使用者（葉安冉/);
-    assert.match(text, /沒約好：只能排他自己那一半/);
+    assert.match(text, /禁止替使用者安排沒約好的時間/);
     assert.match(text, /傳訊息給對方，照樣可以排/);
-    assert.match(text, /不要預先寫還沒發生的結果/);
+    assert.match(text, /禁止先寫好還沒發生的結果/);
 });
