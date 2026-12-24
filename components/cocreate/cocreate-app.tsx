@@ -11,6 +11,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   Copy,
   Eye,
   FilePlus,
@@ -1814,6 +1815,19 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
         {view === "library" ? (
           <section className="cocreate-library-panel">
             <div className="cocreate-library-hero">
+              <svg className="cocreate-desk-art" viewBox="0 0 128 78" aria-hidden="true">
+                <ellipse cx="64" cy="69" rx="50" ry="6" fill="var(--cc-line)" />
+                <g transform="rotate(-10 52 40)">
+                  <rect x="18" y="18" width="64" height="51" rx="5" fill="var(--ui-iris)" />
+                  <rect x="21" y="12" width="64" height="52" rx="4" fill="var(--ui-light)" />
+                  <path d="M32 24h24m-24 8h42m-42 8h42m-42 8h32" stroke="var(--ui-sky)" strokeWidth="2" opacity=".55" />
+                </g>
+                <path d="m60 52 9-20L101 5q10-5 12 8L80 43Z" fill="var(--ui-sky)" />
+                <path d="m60 52 20-9 33-30q-1-5-4-6L72 39Z" fill="var(--ui-iris)" />
+                <path d="m60 52 9-20 11 11Z" fill="var(--ui-apricot)" />
+                <path d="m60 52 4-9 5 5Z" fill="var(--ui-depth)" />
+                <path d="m103 40 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="var(--cc-ai)" />
+              </svg>
               <span>WORK DESK</span>
               <h1>作品庫</h1>
               <p>每一本小說擁有獨立章節、角色檔案、動作記錄和共創記憶。刪除作品時會清掉共創動態，長期記憶保留。</p>
@@ -1831,14 +1845,24 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               )}
               {library.sessions.map((item, index) => {
                 const itemPartner = characters.find((character) => character.id === item.partnerCharacterId);
+                const current = getActiveCoCreateChapter(item);
                 const doneChapters = item.chapters.filter((chapter) => Boolean(chapter.archivedAt)).length;
                 const words = item.chapters.reduce((sum, chapter) => sum + chapter.words, 0);
                 return (
                   <article key={item.id} className="cocreate-work-card" data-active={item.id === session.id ? "1" : undefined}>
                     <button type="button" className="cocreate-work-main" onClick={() => enterWork(item.id)}>
                       <div className="cocreate-work-card-head">
-                        <span>WORK {String(index + 1).padStart(2, "0")}</span>
+                        <span>WORK {String(index + 1).padStart(2, "0")}{item.id === session.id && " · 目前作品"}</span>
                         <strong>{item.title || "未命名共創"}</strong>
+                      </div>
+                      <div className="cocreate-folio">
+                        {current ? (
+                          <>
+                            <b>{current.archivedAt ? "已歸檔" : "撰寫中"}</b>
+                            <span>第 {current.num} 章 · {current.title}</span>
+                          </>
+                        ) : <span>尚未選定章節</span>}
+                        <ChevronRight size={16} aria-hidden="true" />
                       </div>
                       <div className="cocreate-work-meta">
                         <div>
@@ -1846,8 +1870,13 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                           <strong>{itemPartner?.name || "未選擇"}</strong>
                         </div>
                         <div>
-                          <span>CHAPTER</span>
+                          <span>CHAPTER · 已完成</span>
                           <strong>{doneChapters}/{item.chapters.length}</strong>
+                          {item.chapters.length > 0 && (
+                            <div className="cocreate-completion" aria-hidden="true">
+                              <i style={{ width: `${100 * doneChapters / item.chapters.length}%` }} />
+                            </div>
+                          )}
                         </div>
                         <div>
                           <span>WORDS</span>
@@ -1917,6 +1946,14 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                 <span>CHAPTER.{activeChapter.num}</span>
                 <strong>{activeChapter.title}</strong>
                 <em>{activeChapter.words.toLocaleString()} 字</em>
+              </button>
+            )}
+
+            {activeChapter?.content && !visibleMessages.length && (
+              <button type="button" className="cocreate-proof" onClick={() => openChapterReader(activeChapter)}>
+                <strong>{activeChapter.archivedAt ? "已歸檔" : "撰寫中"} · 稿件預覽</strong>
+                <span>{activeChapter.content.slice(0, 480)}</span>
+                <b>檢視全文 <ChevronRight size={14} aria-hidden="true" /></b>
               </button>
             )}
 
