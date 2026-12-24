@@ -64,12 +64,35 @@ export function HotNewsApp({ onClose }: { onClose: () => void }) {
       }
     >
       <div className="hotnews-body">
-        {digest ? (
-          <p className="hotnews-updated">
-            {digest.updatedAt ? `更新於 ${hotNewsTimeAgo(digest.updatedAt)}` : ""}
-            {digest.items.length > 0 ? ` · 最近 24 小時 ${digest.items.length} 則` : ""}
-          </p>
-        ) : null}
+        <div role="status">
+          {digest && (
+            <div className="hotnews-edition">
+              <div>
+                <h1>最新排行</h1>
+                <p className="hotnews-updated">
+                  {digest.updatedAt ? `更新於 ${hotNewsTimeAgo(digest.updatedAt)}` : ""}
+                  {digest.items.length > 0 ? ` · 最近 24 小時 ${digest.items.length} 則` : ""}
+                </p>
+              </div>
+              <svg viewBox="0 0 120 82" aria-hidden="true" fill="none">
+                <ellipse cx="59" cy="71" rx="42" ry="6" fill="var(--ui-iris)" opacity=".25" />
+                <circle cx="48" cy="36" r="32" fill="var(--ui-sky)" opacity=".2" />
+                <g transform="rotate(-10 55 45)">
+                  <path d="M25 25h82v35q0 9-9 9H27z" fill="#797aca" />
+                  <path d="M18 14h76v46q0 8 6 9H27q-9 0-9-9z" fill="#eff4ff"/>
+                  <path d="M26 23h59" stroke="#415891" strokeWidth="5"/>
+                  <path fill="#9cb9fa" d="M26 32h26v20H26z"/>
+                  <path fill="#627ac5" d="m26 52 10-14 7 7 5-4 4 11z"/>
+                  <path d="M58 34h27M58 42h27M58 50h18M26 59h59" stroke="#879ac9" strokeWidth="3"/>
+                </g>
+                <circle cx="91" cy="16" r="8" fill="var(--ui-apricot)"/>
+                <path d="M91 3a13 13 0 0 1 13 13M4 46h8M8 42v8" stroke="var(--ui-iris)" strokeWidth="2" strokeLinecap="round"/>
+              </svg>
+            </div>
+          )}
+          {error && digest ? <p className="hotnews-error-note">{error}（顯示上次抓到的內容）</p> : null}
+          {loading && digest ? <p className="hotnews-loading-note">更新中…</p> : null}
+        </div>
 
         {!digest && !error ? (
           <div className="hotnews-empty" aria-busy={loading}>
@@ -99,24 +122,22 @@ export function HotNewsApp({ onClose }: { onClose: () => void }) {
         ) : null}
 
         <ul className="hotnews-list motion-stack">
-          {(digest?.items ?? []).map((item) => (
+          {(digest?.items ?? []).map((item, index) => (
             <li key={`${item.source}:${item.link}`} className="hotnews-item">
               <a href={item.link} target="_blank" rel="noreferrer" className="hotnews-link" onClick={() => recordHotNewsRead(item)}>
-                <span className="hotnews-title">{item.title}</span>
-                {item.description ? <span className="hotnews-desc">{item.description}</span> : null}
+                <span className="hotnews-rank">{String(index + 1).padStart(2, "0")}</span>
                 <span className="hotnews-meta">
                   <span>{item.sourceName}</span>
                   <span>{hotNewsTimeAgo(item.pubDate)}</span>
                   {item.multiSource ? <span className="hotnews-multi">多家報導</span> : null}
-                  <ExternalLink size={12} />
+                  <ExternalLink size={15} aria-label="開啟原文" />
                 </span>
+                <span className="hotnews-title">{item.title}</span>
+                {item.description ? <span className="hotnews-desc">{item.description}</span> : null}
               </a>
             </li>
           ))}
         </ul>
-
-        {error && digest ? <p className="hotnews-error-note">{error}（顯示上次抓到的內容）</p> : null}
-        {loading && digest ? <p className="hotnews-loading-note">更新中…</p> : null}
       </div>
     </PageShell>
   );

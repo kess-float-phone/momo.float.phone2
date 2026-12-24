@@ -1,105 +1,132 @@
-/* styles/hot-news.css — 台灣熱點日報 App
-   作用域：.hotnews-body 內。只用通用 token，不碰其他 App 的樣式。 */
-
+/* 依日報原始順序編號，第一則使用整欄標題。 */
 .hotnews-icon-btn {
-  min-width: 38px;
-  height: 38px;
+  min-width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: none;
-  background: rgba(0, 0, 0, 0.05);
-  color: inherit;
+  background: var(--ui-press);
+  color: var(--c-icon-active);
   cursor: pointer;
 }
 
-.hotnews-icon-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
+.hotnews-icon-btn:disabled { opacity: .55; cursor: default; }
 
-@keyframes hotnews-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
+@keyframes hotnews-spin { to { transform: rotate(360deg); } }
 
-.hotnews-spin {
-  animation: hotnews-spin 1s linear infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .hotnews-spin { animation: hotnews-spin 1s linear infinite; }
 }
 
 .hotnews-body {
   padding: 12px 16px 32px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  background: linear-gradient(125deg, color-mix(in srgb, var(--ui-sky) 16%, transparent), color-mix(in srgb, var(--ui-iris) 18%, transparent)),
+    var(--c-page-body-bg);
 }
 
-.hotnews-updated {
-  margin: 0 0 12px;
-  font-size: 12px;
-  color: var(--c-text, #8a94a6);
+.hotnews-edition {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 4px 12px;
 }
+.hotnews-edition h1 {
+  font-size: calc(24px * var(--app-text-scale, 1));
+  font-weight: 800;
+  color: var(--c-text-title);
+  margin: 0 0 4px;
+}
+.hotnews-edition svg { width: 30%; max-width: 114px; flex: none; }
+.hotnews-updated, .hotnews-error-note, .hotnews-loading-note {
+  color: var(--c-text);
+  margin: 0;
+  font-size: calc(12px * var(--app-text-scale, 1));
+}
+.hotnews-error-note, .hotnews-loading-note {
+  background: var(--c-panel);
+  border-left: 3px solid var(--ui-apricot);
+  border-radius: var(--ui-radius);
+  padding: 10px;
+  margin-bottom: 12px;
+}
+.hotnews-loading-note { border-color: var(--ui-sky); }
 
 .hotnews-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.hotnews-item {
-  border-radius: 14px;
-  background: var(--paper, var(--c-card, #fff));
-  box-shadow: 0 2px 0 -0.5px var(--paper-edge, transparent), var(--paper-shadow, 0 1px 4px rgba(0, 0, 0, 0.06));
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-card);
   overflow: hidden;
 }
-
+.hotnews-item + .hotnews-item { border-top: 1px solid var(--ui-hairline); }
 .hotnews-link {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 12px;
+  padding: 16px;
   text-decoration: none;
-  color: inherit;
+  color: var(--c-text-title);
 }
-
-.hotnews-title {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.45;
-  color: var(--c-text-title, #2c3440);
+.hotnews-rank {
+  grid-row: 1 / span 2;
+  font-size: calc(17px * var(--app-text-scale, 1));
+  line-height: 1.1;
+  font-weight: 800;
+  color: var(--c-text);
 }
-
-.hotnews-desc {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--c-text, #8a94a6);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
+.hotnews-item:nth-child(-n+3) .hotnews-rank { color: var(--c-icon-active); }
 .hotnews-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--c-text, #8a94a6);
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: calc(12px * var(--app-text-scale, 1));
+  color: var(--c-text);
 }
-
+.hotnews-meta > :first-child { color: var(--c-icon-active); font-weight: 700; }
+.hotnews-meta svg { margin-left: auto; }
 .hotnews-multi {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--c-icon-active, #ff6b5e) 14%, transparent);
-  color: var(--c-icon-active, #ff6b5e);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--ui-press);
+  color: var(--c-icon-active);
   font-weight: 700;
-  font-size: 11px;
-  white-space: nowrap;
+  font-size: calc(11px * var(--app-text-scale, 1));
 }
-
+.hotnews-title, .hotnews-desc { grid-column: 2; }
+.hotnews-title {
+  font-size: calc(16px * var(--app-text-scale, 1));
+  font-weight: 700;
+  line-height: 1.4;
+}
+.hotnews-desc {
+  font-size: calc(13px * var(--app-text-scale, 1));
+  line-height: 1.6;
+  color: var(--c-text);
+}
+.hotnews-item:first-child {
+  background: linear-gradient(135deg, var(--c-panel), color-mix(in srgb, var(--ui-sky) 9%, var(--c-panel)));
+}
+.hotnews-item:first-child .hotnews-link { align-items: center; row-gap: 10px; }
+.hotnews-item:first-child .hotnews-rank {
+  grid-row: 1;
+  padding: 5px 8px;
+  background: var(--c-icon-active);
+  color: var(--c-on-active, var(--c-panel));
+  border-radius: 9px;
+}
+.hotnews-item:first-child :is(.hotnews-title, .hotnews-desc) { grid-column: 1 / -1; }
+.hotnews-item:first-child .hotnews-title { font-size: calc(20px * var(--app-text-scale, 1)); }
 .hotnews-empty {
   display: flex;
   flex-direction: column;
@@ -107,33 +134,20 @@
   gap: 10px;
   padding: 48px 16px;
   text-align: center;
-  color: var(--c-text, #8a94a6);
+  color: var(--c-text);
 }
-
-.hotnews-empty p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
+.hotnews-empty p { margin: 0; font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; }
 .hotnews-retry {
+  min-height: 44px;
   padding: 8px 18px;
-  border-radius: 999px;
+  border-radius: var(--ui-radius);
   border: none;
-  background: var(--c-icon-active, #ff6b5e);
-  color: var(--c-on-active, #fff);
-  font-size: 14px;
+  background: var(--c-icon-active);
+  color: var(--c-on-active, var(--c-panel));
+  font-size: calc(14px * var(--app-text-scale, 1));
   font-weight: 700;
   cursor: pointer;
 }
-
-.hotnews-error-note,
-.hotnews-loading-note {
-  margin: 12px 0 0;
-  font-size: 12px;
-  text-align: center;
-  color: var(--c-text, #8a94a6);
-}
-
-/* 觸控範圍至少 44px（402 寬手機巡檢） */
-.hotnews-icon-btn { min-width: 44px; height: 44px; }
+:is(.hotnews-link, .hotnews-icon-btn, .hotnews-retry):focus-visible { outline: 2px solid var(--c-icon-active); outline-offset: -3px; }
+.hotnews-link:active { background: var(--ui-press); }
+:is(.hotnews-icon-btn, .hotnews-retry):enabled:active { filter: brightness(.84); }
