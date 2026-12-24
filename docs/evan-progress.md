@@ -1,5 +1,9 @@
 # Evan 進度
 
+[暮色玻璃第二批 · PR #222](https://github.com/kess-float-phone/momo.float.phone2/pull/222)
+
+日曆保留線圈翻頁，記帳分類改用可讀的橫排標籤，單字卡保留翻面。檢查日記紙面、時光信信紙、專注刻度與明暗對比。
+
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
 ## 暮色玻璃介面調整
@@ -16,7 +20,7 @@
 
 [檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F02-daily)
 
-日曆保留線圈翻頁，記帳分類改用可讀的橫排標籤，單字卡保留翻面。檢查日記紙面、時光信信紙、專注刻度與明暗對比。
+<!-- gpt-batch-2 -->
 
 ### 第 3 批 · 閱讀、共創、攻略本、在場與音樂
 
