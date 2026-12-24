@@ -1094,4 +1094,6 @@ Amber 對 #128 四題的決定（12/23）：便利貼移到最新訊息旁（#13
 - **設定首頁改成紙卡清單**：10 段併成 5 段，全部同一種列（`.settings-row`），右側顯示目前狀態（只讀本機）；圖示統一線條。材質變數 `--settings-paper／-edge／-shadow`。首頁不再用 `.card-card`、`.card-featured`、`.settings-tools-section`、`.settings-image-generation-section`、`.settings-data-rules-section`、`.settings-moderation-section`。內頁還沒改版。
 - **#196 設定首頁紙卡清單**（main@e4e9ec6）。
 - **提示詞寫法**（Amber 12/24）：真的不能犯的事要明確寫「禁止…」，後面接一句該怎麼做；看人設的語氣、話多話少不寫成禁止。
+- **#197 提示詞明確寫禁止**（main@f929d38）。
+- **世界書多選刪除**（`lib/worldbook-delete-backup.ts`）：先備份再刪，復原時內容、分組、開關、綁定都回來；只留最近 3 次，跟設定一起備份。
 - 還沒做：深色與美化包實機外觀（需 Amber 的美化包）；寫一場夢「自然收尾自動醒來」（無法判斷何時收尾）；Supabase 權杖頁巡檢誤報；翻譯她的訊息（等她決定）；聊天輸入列圖示（等她決定）；LINE 雲端回覆（等她在家）。

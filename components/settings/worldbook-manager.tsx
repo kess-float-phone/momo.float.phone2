@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useContext, useCallback } from "react";
-import { Plus, BookOpen, Trash2, Upload, Download, AlertCircle, Maximize2, Replace, FolderPlus, Pencil } from "lucide-react";
+import { Plus, BookOpen, Trash2, Upload, Download, AlertCircle, Maximize2, Replace, FolderPlus, Pencil, Check, CheckSquare, RotateCcw, X } from "lucide-react";
 import {
     loadWorldBooks,
     saveWorldBooks,
@@ -33,6 +33,7 @@ import {
     saveWorldBookGroups,
     type WorldBookGroup,
 } from "@/lib/worldbook-groups";
+import { deleteWorldBooks, describeWorldBookBindings, loadWorldBookDeleteRecords, restoreWorldBooks, type WorldBookDeleteRecord } from "@/lib/worldbook-delete-backup";
 import { toSillyTavernWorldBook } from "@/lib/sillytavern-worldbook";
 import { WorldBookDocxPreview } from "./worldbook-docx-preview";
 import {
@@ -81,6 +82,24 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
     const [groups, setGroups] = useState<WorldBookGroup[]>(() => loadWorldBookGroups());
     const [groupSheet, setGroupSheet] = useState<{ mode: "new" | "rename"; id?: string; name: string; assignBookId?: string } | null>(null);
     const [confirmDeleteGroup, setConfirmDeleteGroup] = useState<WorldBookGroup | null>(null);
+
+    // 多選刪除：選取中點卡片只會勾選，不會打開書
+    const [selectMode, setSelectMode] = useState(false);
+    const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+    const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
+    const [batchBusy, setBatchBusy] = useState(false);
+    const [lastDelete, setLastDelete] = useState<WorldBookDeleteRecord | null>(() => loadWorldBookDeleteRecords().at(-1) ?? null);
+    const [undoHidden, setUndoHidden] = useState(false);
+    const exitSelectMode = useCallback(() => {
+        setSelectMode(false);
+        setSelectedIds(new Set());
+    }, []);
+    const toggleSelected = (ids: string[]) => setSelectedIds(prev => {
+        const next = new Set(prev);
+        const all = ids.every(id => next.has(id));
+        for (const id of ids) if (all) next.delete(id); else next.add(id);
+        return next;
+    });
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const importingRef = useRef(false);
@@ -152,11 +171,14 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             setOverrideBack(() => () => setViewMode("list"));
             const target = books.find(b => b.id === activeBookId);
             setSubpageTitle(target?.name || "世界書詳情");
+        } else if (selectMode) {
+            setOverrideBack(() => exitSelectMode);
+            setSubpageTitle(null);
         } else {
             setOverrideBack(null);
             setSubpageTitle(null);
         }
-    }, [viewMode, activeBookId, books, setOverrideBack, setSubpageTitle]);
+    }, [viewMode, activeBookId, books, selectMode, exitSelectMode, setOverrideBack, setSubpageTitle]);
 
     useEffect(() => {
         const scrollParent = wbContainerRef.current?.closest(".page-body");
@@ -344,7 +366,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
     }, [books, persist]);
 
     useEffect(() => {
-        if (viewMode !== "list") {
+        if (viewMode !== "list" || selectMode) {
             setSubpageRightAction("worldbook", null);
             return;
         }
@@ -369,7 +391,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             </div>
         );
         return () => setSubpageRightAction("worldbook", null);
-    }, [addBook, setSubpageRightAction, viewMode]);
+    }, [addBook, selectMode, setSubpageRightAction, viewMode]);
 
     const updateBook = (id: string, updates: Partial<WorldBookConfig>) => {
         persist(books.map(b => b.id === id ? { ...b, ...updates, updatedAt: Date.now() } : b));
@@ -384,6 +406,45 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
         } else {
             setActiveBookId("");
         }
+    };
+
+    const handleBatchDelete = async () => {
+        if (batchBusy) return;
+        setConfirmBatchDelete(false);
+        setBatchBusy(true);
+        try {
+            const { remaining, record } = await deleteWorldBooks([...selectedIds]);
+            setBooks(remaining);
+            if (selectedIds.has(activeBookId)) setActiveBookId(remaining[0]?.id ?? "");
+            if (record) setLastDelete(record);
+            setUndoHidden(false);
+            exitSelectMode();
+        } catch {
+            setImportError("備份存不進去，所以一本都沒有刪。請先清出一些空間再試。");
+        } finally {
+            setBatchBusy(false);
+        }
+    };
+
+    const handleRestore = () => {
+        if (!lastDelete) return;
+        const { books: next } = restoreWorldBooks(lastDelete.id);
+        setBooks(next);
+        if (!activeBookId) setActiveBookId(next[0]?.id ?? "");
+        setLastDelete(loadWorldBookDeleteRecords().at(-1) ?? null);
+        // 更早的刪除不會自己跳出來，免得誤按
+        setUndoHidden(true);
+    };
+
+    const batchDeleteMessage = () => {
+        const picked = books.filter(book => selectedIds.has(book.id));
+        const lines = picked.map(book => {
+            const places = describeWorldBookBindings(book.id);
+            const group = groupOfBook(book, groups);
+            const notes = [places.length ? `正掛在：${places.join("、")}` : "", group ? `分組：${group.name}` : ""].filter(Boolean);
+            return `・${book.name || "未命名"}${notes.length ? `（${notes.join("；")}）` : ""}`;
+        });
+        return `${lines.join("\n")}\n\n刪除後可以按「復原刪除」放回來，內容、分組、開關和掛的地方都會回來。只留最近 3 次。`;
     };
 
     // 批次匯入：逐檔處理、檔間讓出主執行緒；全部處理完只寫入一次。
@@ -667,12 +728,15 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                 style={{ aspectRatio: "3 / 2", padding: "12px", justifyContent: "space-between", opacity: book.enabled === false || groupOfBook(book, groups)?.enabled === false ? 0.55 : 1 }}
                 role="button"
                 tabIndex={0}
-                aria-label={`編輯 ${book.name || "世界書"}`}
-                onClick={() => { setActiveBookId(book.id); setViewMode("detail"); }}
+                aria-label={`${selectMode ? "選取" : "編輯"} ${book.name || "世界書"}`}
+                aria-pressed={selectMode ? selectedIds.has(book.id) : undefined}
+                data-selected={selectMode && selectedIds.has(book.id) ? "true" : undefined}
+                onClick={() => { if (selectMode) { toggleSelected([book.id]); return; } setActiveBookId(book.id); setViewMode("detail"); }}
                 onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
+                        if (selectMode) { toggleSelected([book.id]); return; }
                         setActiveBookId(book.id);
                         setViewMode("detail");
                     }
@@ -687,11 +751,17 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                 </div>
                 <div className="flex items-center justify-between gap-1 -mb-2 -mr-1">
                     <span className="menu-desc ts-12">{book.enabled === false ? "整本已關" : `條目 ${book.entries?.length || 0}`}</span>
-                    <HitToggle
-                        checked={book.enabled !== false}
-                        label={`${book.name || "世界書"} 整本開關`}
-                        onChange={(on) => updateBook(book.id, { enabled: on ? undefined : false })}
-                    />
+                    {selectMode ? (
+                        <span className="wb-select-mark" data-on={selectedIds.has(book.id) ? "true" : undefined} aria-hidden="true">
+                            {selectedIds.has(book.id) ? <Check size={14} strokeWidth={2.4} /> : null}
+                        </span>
+                    ) : (
+                        <HitToggle
+                            checked={book.enabled !== false}
+                            label={`${book.name || "世界書"} 整本開關`}
+                            onChange={(on) => updateBook(book.id, { enabled: on ? undefined : false })}
+                        />
+                    )}
                 </div>
             </div>
 
@@ -701,6 +771,12 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
         <div className="grid grid-cols-2 gap-3">
             {list.map(renderBookCard)}
         </div>
+    );
+
+    const selectGroupButton = (list: WorldBookConfig[]) => list.length === 0 ? null : (
+        <button type="button" className="mem-select-btn shrink-0" onClick={() => toggleSelected(list.map(book => book.id))}>
+            {list.every(book => selectedIds.has(book.id)) ? "全不選" : "全選這組"}
+        </button>
     );
 
     const ungroupedBooks = books.filter(b => !groupOfBook(b, groups));
@@ -716,16 +792,33 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                 <>
                     <div className="flex items-center justify-between">
                         <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-[var(--c-text-title)]">世界書</h2>
-                        {books.length > 0 && (
-                            <button
-                                type="button"
-                                className="ui-btn ui-btn-outline min-h-[44px] !py-2"
-                                onClick={() => setGroupSheet({ mode: "new", name: "" })}
-                            >
-                                <FolderPlus size={15} /> 新增分組
-                            </button>
+                        {books.length > 0 && !selectMode && (
+                            <div className="flex items-center gap-2">
+                                <button type="button" className="mem-select-btn" onClick={() => setSelectMode(true)}>
+                                    <CheckSquare size={15} strokeWidth={1.8} /> 多選
+                                </button>
+                                <button
+                                    type="button"
+                                    className="ui-btn ui-btn-outline min-h-[44px] !py-2"
+                                    onClick={() => setGroupSheet({ mode: "new", name: "" })}
+                                >
+                                    <FolderPlus size={15} /> 新增分組
+                                </button>
+                            </div>
                         )}
                     </div>
+                    {lastDelete && !undoHidden && !selectMode && (
+                        <div className="mem-undo-bar !mt-0" role="status">
+                            <span className="mem-undo-text">{`${new Date(lastDelete.at).getMonth() + 1}/${new Date(lastDelete.at).getDate()} 刪了 ${lastDelete.books.length} 本世界書`}</span>
+                            <button type="button" className="mem-select-btn" onClick={handleRestore}>
+                                <RotateCcw size={14} strokeWidth={1.8} />
+                                <span>復原刪除</span>
+                            </button>
+                            <button type="button" className="mem-undo-close" aria-label="收起" onClick={() => setUndoHidden(true)}>
+                                <X size={16} />
+                            </button>
+                        </div>
+                    )}
 
                     {books.length === 0 ? (
                         <div className="ui-empty mt-2">
@@ -752,13 +845,15 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                     type="button"
                                                     style={{ opacity: group.enabled ? 1 : 0.6 }}
                                                     className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 bg-transparent border-none p-0 text-left cursor-pointer"
+                                                    disabled={selectMode}
                                                     aria-label={`重新命名分組 ${group.name}`}
                                                     onClick={() => setGroupSheet({ mode: "rename", id: group.id, name: group.name })}
                                                 >
                                                     <span className="truncate ts-15 font-bold text-[var(--c-text-title)]">{group.name}</span>
                                                     <span className="menu-desc ts-12 shrink-0">{group.enabled ? `${inGroup.length} 本` : "整組已關"}</span>
-                                                    <Pencil size={13} className="shrink-0 opacity-40" />
+                                                    {selectMode ? null : <Pencil size={13} className="shrink-0 opacity-40" />}
                                                 </button>
+                                                {selectMode ? selectGroupButton(inGroup) : <>
                                                 <HitToggle
                                                     checked={group.enabled}
                                                     label={`${group.name} 整組開關`}
@@ -772,6 +867,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                 >
                                                     <Trash2 size={16} />
                                                 </button>
+                                                </>}
                                             </div>
                                             {inGroup.length === 0
                                                 ? <span className="menu-desc ts-12 mx-2">還沒有世界書，到書裡的「分組」選這組</span>
@@ -783,13 +879,26 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                     <section className="flex flex-col gap-2">
                                         <div className="flex min-h-[44px] items-center gap-1.5 mx-1">
                                             <span className="ts-15 font-bold text-[var(--c-text-title)]">未分組</span>
-                                            <span className="menu-desc ts-12">{ungroupedBooks.length} 本</span>
+                                            <span className="menu-desc ts-12 flex-1">{ungroupedBooks.length} 本</span>
+                                            {selectMode ? selectGroupButton(ungroupedBooks) : null}
                                         </div>
                                         {renderBookGrid(ungroupedBooks)}
                                     </section>
                                 )}
                             </div>
                         )
+                    )}
+                    {selectMode && (
+                        <div className="wb-select-bar" role="toolbar" aria-label="多選世界書">
+                            <span className="mem-undo-text">已選 {selectedIds.size} 本</span>
+                            <button type="button" className="mem-select-btn" onClick={() => toggleSelected(books.map(book => book.id))}>
+                                {books.every(book => selectedIds.has(book.id)) ? "全不選" : "全選"}
+                            </button>
+                            <button type="button" className="mem-select-btn" onClick={exitSelectMode}>取消</button>
+                            <button type="button" className="mem-select-btn is-danger" disabled={selectedIds.size === 0 || batchBusy} onClick={() => setConfirmBatchDelete(true)}>
+                                <Trash2 size={15} strokeWidth={1.8} /> 刪除
+                            </button>
+                        </div>
                     )}
                 </>
             ) : (
@@ -1252,6 +1361,19 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             )}
 
             {/* Delete Confirmation Dialog */}
+            {confirmBatchDelete && (
+                <ConfirmDialog
+                    title={`刪除 ${selectedIds.size} 本世界書？`}
+                    message={batchDeleteMessage()}
+                    dialogClassName="wb-delete-dialog"
+                    icon={AlertCircle}
+                    variant="danger"
+                    confirmLabel="刪除"
+                    onConfirm={() => void handleBatchDelete()}
+                    onCancel={() => setConfirmBatchDelete(false)}
+                />
+            )}
+
             {confirmDeleteTarget && (
                 <ConfirmDialog
                     title="確認刪除？"
