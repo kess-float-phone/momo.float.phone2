@@ -16,6 +16,13 @@
   color: var(--c-calendar-ink);
   overflow: hidden;
   font-family: var(--app-font-family);
+  font-variant-numeric: tabular-nums;
+  /* 依日曆的明暗色票調整選取與提醒，保留各主題的紙色。 */
+  --cal-focus: color-mix(in srgb, var(--c-calendar-ev-blue-fg) 78%, var(--c-calendar-sel-bg));
+  --cal-warm: color-mix(in srgb, var(--c-calendar-ev-amber-fg) 76%, var(--c-calendar-ink));
+  --cal-muted: color-mix(in srgb, var(--c-calendar-sub) 70%, var(--c-calendar-ink));
+  --cal-control-shadow: inset 0 1px 0 var(--c-calendar-glass-hi),
+    0 2px 7px -3px var(--c-calendar-hair);
   z-index: 0;
 }
 
@@ -62,16 +69,14 @@
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid var(--c-calendar-glass-edge);
-  color: var(--c-calendar-ink);
+  color: var(--cal-focus);
   font-size: calc(17px * var(--app-text-scale, 1));
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
   padding: 0 10px;
-  box-shadow: 0 2px 10px rgba(23, 23, 28, 0.09),
-    inset 0 1.5px 1.5px var(--c-calendar-glass-hi),
-    inset 0 -1px 1.5px var(--c-calendar-glass-edge);
+  box-shadow: var(--cal-control-shadow);
   transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -92,13 +97,11 @@
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid var(--c-calendar-glass-edge);
-  color: var(--c-calendar-ink);
+  color: var(--cal-focus);
   font-size: calc(14px * var(--app-text-scale, 1));
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(23, 23, 28, 0.09),
-    inset 0 1.5px 1.5px var(--c-calendar-glass-hi),
-    inset 0 -1px 1.5px var(--c-calendar-glass-edge);
+  box-shadow: var(--cal-control-shadow);
   transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -119,6 +122,11 @@
   inset: -4px;
 }
 
+.calendar-app-shell button:focus-visible {
+  outline: 2px solid var(--cal-focus);
+  outline-offset: -2px;
+}
+
 .calendar-back-btn {
   gap: 3px;
   padding-left: 10px;
@@ -126,7 +134,7 @@
 
 .calendar-back-btn span {
   font-size: calc(18px * var(--app-text-scale, 1));
-  font-weight: 700;
+  font-weight: 600;
   transform: translateY(-1px);
 }
 
@@ -153,7 +161,7 @@
   padding: 2px;
   cursor: pointer;
   font-size: calc(11px * var(--app-text-scale, 1));
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
   max-width: 64px;
 }
 
@@ -170,43 +178,47 @@
   height: 44px !important;
   font-size: 16px !important;
   border-radius: 50%;
-  background: var(--c-calendar-surface);
-  color: var(--c-calendar-sub);
+  background: color-mix(in srgb, var(--c-calendar-paper) 80%, var(--c-calendar-ev-blue-bg));
+  color: var(--cal-muted);
   transition: box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .calendar-owner-chip[data-active="true"] {
-  color: var(--c-calendar-ink);
+  color: var(--cal-focus);
   font-weight: 600;
 }
 
 .calendar-owner-chip[data-active="true"] .ui-avatar {
-  box-shadow: 0 0 0 2.5px var(--c-calendar-bg), 0 0 0 4.5px var(--c-calendar-sel-bg);
+  box-shadow: 0 0 0 2.5px var(--c-calendar-bg), 0 0 0 4.5px var(--cal-focus);
+  background-color: var(--c-calendar-ev-blue-bg);
+  color: var(--cal-focus);
   transform: scale(1.04);
 }
 
 /* ── 線圈桌曆的材質：都從日曆主題色算出來，換主題或自定義 CSS 會一起變 ── */
 .calendar-app-shell {
-  --c-calendar-desk: color-mix(in srgb, var(--c-calendar-bg) 95%, var(--c-calendar-ink));
-  --c-calendar-paper: var(--c-calendar-sheet);
+  --c-calendar-desk: color-mix(in srgb, var(--c-calendar-bg) 86%, var(--c-calendar-ev-blue-bg));
+  --c-calendar-paper: color-mix(in srgb, var(--c-calendar-sheet) 95%, var(--c-calendar-ev-amber-bg));
   --c-calendar-paper-edge: color-mix(in srgb, var(--c-calendar-paper) 86%, var(--c-calendar-ink));
-  --c-calendar-paper-dot: color-mix(in srgb, var(--c-calendar-ink) 5%, transparent);
-  --c-calendar-paper-shadow: 0 1px 2px rgba(23, 23, 28, 0.06), 0 14px 30px -14px rgba(23, 23, 28, 0.22);
+  --c-calendar-paper-dot: color-mix(in srgb, var(--c-calendar-ink) 3%, transparent);
+  --c-calendar-paper-shadow: inset 0 1px 0 var(--c-calendar-glass-hi), 0 12px 26px -15px var(--c-calendar-scrim);
   --c-calendar-coil: linear-gradient(90deg, #85878c, #f7f8fa 42%, #c4c6cb 62%, #7c7e84);
 }
 
 .calendar-app-shell:where([data-calendar-theme="dark"]) {
-  --c-calendar-desk: var(--c-calendar-bg);
-  --c-calendar-paper: color-mix(in srgb, var(--c-calendar-sheet) 93%, var(--c-calendar-ink));
+  --c-calendar-desk: color-mix(in srgb, var(--c-calendar-bg) 78%, var(--c-calendar-ev-blue-bg));
+  --c-calendar-paper: color-mix(in srgb, var(--c-calendar-sheet) 82%, var(--c-calendar-ev-blue-bg));
   --c-calendar-paper-edge: color-mix(in srgb, var(--c-calendar-sheet) 97%, var(--c-calendar-ink));
-  --c-calendar-paper-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 16px 30px -12px rgba(0, 0, 0, 0.6);
+  --c-calendar-paper-shadow: inset 0 1px 0 var(--c-calendar-hair), 0 13px 27px -12px var(--c-calendar-scrim);
   --c-calendar-coil: linear-gradient(90deg, #3d3e42, #a9abb0 42%, #75777c 62%, #38393d);
 }
 
 .calendar-page-month {
   /* 頂部底色鎖在 --c-calendar-bg：整頁讓它跟桌面同色 */
   --c-calendar-bg: var(--c-calendar-desk);
-  background: var(--c-calendar-desk);
+  background: linear-gradient(162deg, var(--c-calendar-desk) 24%,
+    color-mix(in srgb, var(--c-calendar-desk) 85%, var(--c-calendar-ev-violet-bg)) 69%,
+    color-mix(in srgb, var(--c-calendar-desk) 76%, var(--c-calendar-ev-amber-bg)));
 }
 
 /* ── 月曆頁：頂部（返回、角色條） ── */
@@ -255,7 +267,7 @@
   bottom: -6px;
   height: 60px;
   border-radius: 22px;
-  background: var(--c-calendar-paper);
+  background: color-mix(in srgb, var(--c-calendar-paper) 75%, var(--c-calendar-paper-edge));
   border-bottom: 1px solid var(--c-calendar-paper-edge);
   box-shadow: 0 4px 10px -6px rgba(23, 23, 28, 0.2);
 }
@@ -338,14 +350,16 @@
 
 .calendar-month-title strong {
   font-size: calc(23px * var(--app-text-scale, 1));
-  font-weight: 700;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: color-mix(in srgb, var(--c-calendar-ink) 82%, var(--cal-focus));
   line-height: 1.2;
 }
 
 .calendar-month-title small {
   font-size: calc(15px * var(--app-text-scale, 1));
   font-weight: 500;
-  color: var(--c-calendar-sub);
+  color: var(--cal-warm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -360,7 +374,7 @@
   justify-content: center;
   border: none;
   background: none;
-  color: var(--c-calendar-sub);
+  color: var(--cal-focus);
   cursor: pointer;
   transition: transform 0.18s var(--ease-default);
 }
@@ -376,8 +390,9 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   font-size: calc(11px * var(--app-text-scale, 1));
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
   text-align: center;
+  font-weight: 600;
   padding: 4px 10px 6px;
   border-bottom: 1px solid var(--c-calendar-hair);
 }
@@ -434,18 +449,18 @@
 }
 
 .calendar-month-cell[data-past="true"] .calendar-month-num {
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
   font-weight: 500;
 }
 
 .calendar-month-cell[data-holiday="true"] .calendar-month-num {
-  color: var(--c-calendar-today);
+  color: color-mix(in srgb, var(--c-calendar-today) 46%, var(--cal-warm));
 }
 
 /* 選中的那天：實底圓角方塊 */
 .calendar-month-cell[data-selected="true"] .calendar-month-face {
   border-radius: 11px;
-  background: var(--c-calendar-sel-bg);
+  background: var(--cal-focus);
 }
 
 .calendar-month-cell[data-selected="true"]:not([data-special="true"]) .calendar-month-num {
@@ -455,7 +470,11 @@
 /* 今天：圓角方框圈起來 */
 .calendar-month-cell[data-today="true"] .calendar-month-face {
   border-radius: 11px;
-  box-shadow: inset 0 0 0 1.75px var(--c-calendar-ink);
+  box-shadow: inset 0 0 0 1.75px var(--cal-warm);
+}
+
+.calendar-month-cell[data-today="true"][data-selected="true"] .calendar-month-face {
+  box-shadow: 0 0 0 2px var(--c-calendar-ev-amber-bg);
 }
 
 /* 特別安排：圖示佔中間，日期縮到左上角 */
@@ -510,7 +529,7 @@
 }
 
 .calendar-month-lunar {
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
 }
 
 .calendar-month-lunar.is-first {
@@ -519,7 +538,7 @@
 }
 
 .calendar-month-holiday {
-  color: var(--c-calendar-today);
+  color: color-mix(in srgb, var(--c-calendar-today) 46%, var(--cal-warm));
   font-weight: 600;
 }
 
@@ -550,20 +569,21 @@
 .calendar-agenda-head em {
   margin-right: 6px;
   font-style: normal;
+  color: var(--cal-warm);
 }
 
 .calendar-agenda-head small {
   display: block;
   font-size: calc(12px * var(--app-text-scale, 1));
   font-weight: 400;
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
 }
 
 .calendar-agenda-holiday {
   margin-left: 8px;
   font-size: calc(12px * var(--app-text-scale, 1));
   font-weight: 600;
-  color: var(--c-calendar-today);
+  color: color-mix(in srgb, var(--c-calendar-today) 46%, var(--cal-warm));
 }
 
 .calendar-agenda-timeline {
@@ -577,7 +597,7 @@
   border: 1px solid var(--c-calendar-hair);
   border-radius: 999px;
   background: var(--c-calendar-paper);
-  color: var(--c-calendar-ink);
+  color: var(--cal-focus);
   font-size: calc(12.5px * var(--app-text-scale, 1));
   font-weight: 600;
   cursor: pointer;
@@ -627,7 +647,7 @@
   flex: none;
   width: calc(42px * var(--app-text-scale, 1));
   font-size: calc(13px * var(--app-text-scale, 1));
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -658,14 +678,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: calc(12px * var(--app-text-scale, 1));
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
 }
 
 .calendar-agenda-now {
   flex: none;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--c-calendar-sel-bg);
+  background: var(--cal-focus);
   color: var(--c-calendar-sel-fg);
   font-size: calc(11px * var(--app-text-scale, 1));
   font-weight: 600;
@@ -699,7 +719,7 @@
   gap: 5px;
   padding: 0 0 12px calc(84px * var(--app-text-scale, 1));
   font-size: calc(12.5px * var(--app-text-scale, 1));
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
 }
 
 .calendar-agenda-detail p {
@@ -722,7 +742,7 @@
   border-radius: 20px;
   background: var(--c-calendar-paper);
   box-shadow: var(--c-calendar-paper-shadow);
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
   font-size: calc(13px * var(--app-text-scale, 1));
 }
 
@@ -846,18 +866,18 @@
 
 .calendar-strip-lunar {
   font-size: calc(10px * var(--app-text-scale, 1));
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
   line-height: 1.2;
 }
 
 /* 國定假日：周條日期標紅、名稱取代農曆小字（今天／選中樣式在後方，優先顯示） */
 .calendar-strip-cell[data-holiday="true"] .calendar-strip-num {
-  color: var(--c-calendar-today);
+  color: color-mix(in srgb, var(--c-calendar-today) 46%, var(--cal-warm));
 }
 
 .calendar-strip-holiday {
   font-size: calc(10px * var(--app-text-scale, 1));
-  color: var(--c-calendar-today);
+  color: color-mix(in srgb, var(--c-calendar-today) 46%, var(--cal-warm));
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -890,20 +910,20 @@
   margin: 8px 16px 0;
   padding: 8px 12px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--c-calendar-today) 10%, transparent);
+  background: color-mix(in srgb, var(--c-calendar-ev-amber-bg) 56%, var(--c-calendar-bg));
   color: var(--c-calendar-ink);
   font-size: calc(13px * var(--app-text-scale, 1));
   line-height: 1.4;
 }
 
 .calendar-holiday-banner b {
-  color: var(--c-calendar-today);
+  color: color-mix(in srgb, var(--c-calendar-today) 46%, var(--cal-warm));
   font-weight: 700;
   white-space: nowrap;
 }
 
 .calendar-holiday-banner span {
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
 }
 
 /* 雙日範圍灰色膠囊（最底層） */
@@ -914,7 +934,7 @@
   top: 6px;
   left: 0;
   border-radius: 999px;
-  background: var(--c-calendar-surface);
+  background: color-mix(in srgb, var(--c-calendar-surface) 58%, var(--c-calendar-ev-blue-bg));
   will-change: transform;
   pointer-events: none;
 }
@@ -926,7 +946,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--c-calendar-sel-bg);
+  background: var(--cal-focus);
   top: 6px;
   left: 0;
   will-change: transform;
@@ -934,7 +954,7 @@
 }
 
 .calendar-strip-bubble.is-today {
-  background: var(--c-calendar-today);
+  background: var(--cal-warm);
 }
 
 /* ── 詳情頁：經期打卡行 ── */
@@ -1093,16 +1113,16 @@
 
 .calendar-tl-day-head span {
   font-size: calc(10.5px * var(--app-text-scale, 1));
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
 }
 
 .calendar-tl-day-head[data-today="true"] b {
-  color: var(--c-calendar-today);
+  color: var(--cal-warm);
 }
 
 .calendar-tl-day-head[data-today="true"] span {
-  color: var(--c-calendar-today);
-  opacity: 0.65;
+  color: var(--cal-warm);
+  opacity: 1;
 }
 
 .calendar-now-line {
@@ -1132,7 +1152,7 @@
   position: absolute;
   border: none;
   border-radius: 6px;
-  background: var(--ev-bg);
+  background: color-mix(in srgb, var(--ev-bg) 84%, var(--c-calendar-sheet));
   border-left: 3.5px solid var(--ev-fg);
   padding: 3px 6px;
   overflow: hidden;
@@ -1284,14 +1304,12 @@
 
 .calendar-fab-primary {
   border-radius: 50%;
-  background: var(--c-calendar-glass);
+  background: var(--cal-focus);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   backdrop-filter: blur(16px) saturate(1.4);
-  border: 1px solid var(--c-calendar-glass-edge);
-  color: var(--c-calendar-ink);
-  box-shadow: 0 4px 14px rgba(23, 23, 28, 0.14),
-    inset 0 1.5px 1.5px var(--c-calendar-glass-hi),
-    inset 0 -1px 1.5px var(--c-calendar-glass-edge);
+  border: 1px solid var(--c-calendar-hair);
+  color: var(--c-calendar-sel-fg);
+  box-shadow: 0 5px 14px -4px var(--c-calendar-scrim);
 }
 
 .calendar-fab-primary[data-loading="true"] {
@@ -1365,7 +1383,7 @@
 }
 
 .calendar-fab-menu-item svg {
-  color: var(--c-calendar-sub);
+  color: var(--cal-focus);
   flex: none;
 }
 
@@ -1405,13 +1423,13 @@
 }
 
 .calendar-block-btn[data-variant="primary"] {
-  background: var(--c-calendar-sel-bg);
+  background: var(--cal-focus);
   color: var(--c-calendar-sel-fg);
 }
 
 .calendar-block-btn[data-variant="ghost"] {
   background: var(--c-calendar-surface);
-  color: var(--c-calendar-sub);
+  color: var(--cal-muted);
 }
 
 .calendar-block-btn[data-variant="ghost"]:hover {
@@ -1442,6 +1460,7 @@
   background: var(--c-calendar-sheet);
   color: var(--c-calendar-ink);
   border-radius: 20px;
+  box-shadow: 0 12px 36px -10px var(--c-calendar-scrim);
   width: min(92%, 360px);
   max-height: 82%;
   display: flex;
@@ -1652,7 +1671,7 @@
 }
 
 .calendar-days-option[data-active="true"] {
-  background: var(--c-calendar-sel-bg);
+  background: var(--cal-focus);
 }
 
 .calendar-days-option[data-active="true"] b,

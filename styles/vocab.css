@@ -1,37 +1,50 @@
 /* styles/vocab.css — 背單字 App。作用域：.vocab-body 內，只用通用 token，方便美化包覆寫。 */
-.vocab-body { padding: 12px 16px 32px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px; }
-.vocab-card { border-radius: 20px; background: var(--paper); box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow); padding: 16px; display: flex; flex-direction: column; gap: 10px; color: var(--c-text-title, #2c3440); }
-.vocab-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--c-text-title, #2c3440); }
-.vocab-big { margin: 0; font-size: 18px; font-weight: 700; text-align: center; color: var(--c-text-title, #2c3440); }
-.vocab-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--c-text, #797e85); }
+.vocab-body {
+  background-image: linear-gradient(157deg, color-mix(in srgb, var(--ui-iris) 16%, transparent), color-mix(in srgb, var(--ui-sky) 6%, transparent) 55%, transparent);
+  padding: 12px 16px 32px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px; }
+.vocab-card { border-radius: var(--ui-radius-panel); background: var(--paper); box-shadow: var(--paper-shadow); padding: 16px; display: flex; flex-direction: column; gap: 8px; color: var(--c-text-title); }
+.vocab-title { margin: 0; font-size: calc(14px * var(--app-text-scale, 1)); font-weight: 600; color: var(--c-text-title); }
+/* 首頁沿用翻字卡的雙層紙邊。 */
+.vocab-card:has(> .vocab-big) {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--ui-iris) 9%, transparent), transparent 65%), var(--paper);
+  box-shadow: var(--paper-shadow), 0 5px 0 -2px var(--paper-edge);
+}
+.vocab-big { margin: 0; font-size: calc(16px * var(--app-text-scale, 1)); font-weight: 600; text-align: center; color: var(--c-text-title); }
+.vocab-hint { overflow-wrap: anywhere; margin: 0; font-size: calc(11.5px * var(--app-text-scale, 1)); line-height: 1.5; color: var(--c-text); }
 .vocab-notice { text-align: center; }
-.vocab-label { font-size: 13px; font-weight: 600; color: var(--c-text-title, #2c3440); }
-.vocab-field { display: flex; flex-direction: column; gap: 6px; }
-.vocab-tabs { display: flex; gap: 8px; }
-.vocab-tab { flex: 1; padding: 8px 6px; border-radius: 12px; border: 1px solid var(--c-input-border, rgba(127, 127, 127, 0.25)); background: transparent; color: var(--c-text-title, #2c3440); font-size: 13px; cursor: pointer; font-family: inherit; }
-.vocab-tab[aria-pressed="true"] { border-color: var(--c-icon-active, currentColor); background: rgba(127, 127, 127, 0.14); box-shadow: inset 0 0 0 1px var(--c-icon-active, currentColor); }
-.vocab-input { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--c-input-border, rgba(127, 127, 127, 0.25)); background: var(--c-page-body-bg, #f1f2f6); color: var(--c-text-title, #2c3440); font-size: 14px; font-family: inherit; }
+.vocab-label { font-size: calc(12.5px * var(--app-text-scale, 1)); font-weight: 600; color: var(--c-text-title); }
+.vocab-field { display: flex; flex-direction: column; gap: 4px; }
+.vocab-tabs { display: flex; gap: 8px; border-radius: var(--ui-radius-card); background: var(--paper-soft); }
+.vocab-tab { flex: 1; padding: 8px 6px; border-radius: var(--ui-radius); border: 1px solid transparent; background: transparent; color: var(--c-text-title); font-size: calc(12.5px * var(--app-text-scale, 1)); cursor: pointer; font-family: inherit; }
+.vocab-tab[aria-pressed="true"] { background: var(--c-panel); color: var(--c-icon-active); box-shadow: var(--ui-shadow-card); font-weight: 600; }
+.vocab-input { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: var(--ui-radius); border: 1px solid var(--c-input-border); background: var(--c-input); color: var(--c-text-title); font-size: max(16px, calc(14px * var(--app-text-scale, 1))); font-family: inherit; }
 .vocab-textarea { resize: vertical; line-height: 1.5; }
 .vocab-actions { display: flex; gap: 8px; }
-.vocab-btn { flex: 1; border: none; border-radius: 12px; padding: 10px 14px; font-size: 14px; cursor: pointer; background: rgba(127, 127, 127, 0.16); color: var(--c-text-title, #2c3440); font-family: inherit; }
-.vocab-btn-primary { background: var(--c-icon-active); color: var(--c-on-active, #fff); font-weight: 600; }
+.vocab-btn { flex: 1; border: none; border-radius: var(--ui-radius); padding: 10px 14px; font-size: calc(13px * var(--app-text-scale, 1)); cursor: pointer; background: var(--ui-press); color: var(--c-text-title); font-family: inherit; }
+.vocab-btn-primary { background: var(--c-icon-active); color: var(--c-on-active); font-weight: 600; }
+.vocab-body :is(button, input, textarea, select):focus-visible { outline: 2px solid var(--c-icon-active); outline-offset: 1px; }
+.vocab-body button:active:not(:disabled) { opacity: 0.76; transition-duration: 0s; }
 .vocab-btn:disabled { opacity: 0.5; cursor: default; }
 /* 單字卡：正反兩面都在，點一下整張翻過去 */
-.vocab-flash { display: grid; padding: 0; border: none; background: none; color: var(--c-text-title, #2c3440); cursor: pointer; font-family: inherit; perspective: 1200px; animation: vocab-card-in 260ms var(--ease-out); }
-.vocab-flash-inner { display: grid; min-height: 190px; transform-style: preserve-3d; transition: transform 460ms var(--ease-default); }
+.vocab-flash { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); padding: 0; border: none; background: none; color: var(--c-text-title); cursor: pointer; font-family: inherit; perspective: 1200px; animation: vocab-card-in 260ms var(--ease-out); }
+.vocab-flash-inner { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 190px; transform-style: preserve-3d; transition: transform 460ms var(--ease-default); }
 .vocab-flash[data-flipped="true"] .vocab-flash-inner { transform: rotateY(180deg); }
-.vocab-flash-face { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px 16px; border-radius: 16px; background: linear-gradient(var(--paper-soft), var(--paper-soft)), var(--c-panel); box-shadow: inset 0 0 0 1px var(--paper-line), 0 10px 18px -14px rgba(23, 23, 28, 0.35); text-align: center; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-.vocab-flash-face.is-back { transform: rotateY(180deg); }
+.vocab-flash-face { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px 16px; border-radius: var(--ui-radius-card);
+  --word-accent: var(--ui-iris);
+  background: linear-gradient(148deg, color-mix(in srgb, var(--word-accent) 14%, transparent), transparent 70%), var(--c-panel);
+  box-shadow: var(--ui-shadow-card), inset 0 3px 0 color-mix(in srgb, var(--word-accent) 60%, transparent);
+  overflow-wrap: anywhere; text-align: center; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.vocab-flash-face.is-back { --word-accent: var(--ui-apricot); transform: rotateY(180deg); }
 @keyframes vocab-card-in { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .vocab-flash { animation: none; } .vocab-flash-inner { transition: none; } }
-.vocab-flash-word { font-size: 28px; font-weight: 700; word-break: break-word; }
-.vocab-flash-meaning { font-size: 18px; }
-.vocab-cheer { margin: 0; text-align: center; font-size: 14px; line-height: 1.6; color: var(--c-text-title, #2c3440); }
-.vocab-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--c-input-border, rgba(127, 127, 127, 0.18)); }
+.vocab-flash-word { font-size: calc(26px * var(--app-text-scale, 1)); font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; overflow-wrap: anywhere; }
+.vocab-flash-meaning { line-height: 1.5; font-size: calc(16px * var(--app-text-scale, 1)); }
+.vocab-cheer { margin: 0; text-align: center; font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.6; color: var(--c-text-title); }
+.vocab-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--ui-hairline); }
 .vocab-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.vocab-item-word { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vocab-del { border: none; background: transparent; color: var(--c-text, #797e85); font-size: 12px; cursor: pointer; padding: 6px; font-family: inherit; }
-.vocab-del[data-armed="1"] { color: var(--c-danger, #d9534f); font-weight: 600; }
+.vocab-item-word { font-size: calc(13px * var(--app-text-scale, 1)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vocab-del { border: none; background: transparent; color: var(--c-text); font-size: calc(11.5px * var(--app-text-scale, 1)); cursor: pointer; padding: 6px; font-family: inherit; }
+.vocab-del[data-armed="1"] { color: var(--c-danger); font-weight: 600; }
 
 /* 觸控範圍至少 44px（402 寬手機巡檢） */
 .vocab-tab, .vocab-btn { min-height: 44px; }
