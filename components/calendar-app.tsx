@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Check, ChevronLeft, HeartPulse, Plus, Trash2, Wand2, X } from "lucide-react";
+import { Bot, Check, ChevronLeft, HeartPulse, Plus, Trash2, Users, Wand2, X } from "lucide-react";
 import { Avatar } from "./ui/primitives";
 import { SessionCustomCSS } from "@/components/ui/session-custom-css";
 import CSSSchemeBar from "@/components/ui/css-scheme-picker";
@@ -52,6 +52,7 @@ import { CalendarMonthPage } from "./calendar/month-page";
 import { CalendarDetailPage } from "./calendar/detail-page";
 import { CalendarEventEditModal, type CalendarEventDraft } from "./calendar/event-edit-modal";
 import { CalendarDialog } from "./calendar/calendar-dialog";
+import { CalendarBatchDialog } from "./calendar/batch-dialog";
 
 /** 整週排完的提示；有幾天沒排到就講清楚是哪幾天 */
 function describeWeekResult(missingDates: string[] | undefined, done: string): string {
@@ -212,7 +213,9 @@ export function PhoneCalendarApp({
   );
   const weekStart = useMemo(() => getWeekStartIso(parseIsoDate(selectedDate)), [selectedDate]);
   // 有彈窗開著時，背後的月曆／日程頁設 inert：點不到、Tab 也跳不進去
+  const [showBatch, setShowBatch] = useState(false);
   const modalOpen =
+    showBatch ||
     showThemePanel ||
     showDaysPanel ||
     showMenstrualSettings ||
@@ -670,6 +673,18 @@ export function PhoneCalendarApp({
               <button
                 type="button"
                 className="calendar-fab-menu-item"
+                disabled={isGenerating}
+                onClick={() => {
+                  setFabMenuOpen(false);
+                  setShowBatch(true);
+                }}
+              >
+                <Users size={15} />
+                一起排多個角色
+              </button>
+              <button
+                type="button"
+                className="calendar-fab-menu-item"
                 data-on={autoGenerateEnabled ? "true" : undefined}
                 onClick={() => {
                   setFabMenuOpen(false);
@@ -940,6 +955,16 @@ export function PhoneCalendarApp({
               )}
             </div>
         </CalendarDialog>
+      )}
+
+      {showBatch && (
+        <CalendarBatchDialog
+          weekStart={weekStart}
+          isCurrentWeek={weekStart === getWeekStartIso(new Date())}
+          onClose={() => setShowBatch(false)}
+          onSaved={refreshPlans}
+          onNotice={onNotice}
+        />
       )}
 
       {showGenerateConfirm && selectedOwner && (

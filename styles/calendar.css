@@ -1711,6 +1711,82 @@
   margin-top: 10px;
 }
 
+/* ── 一起排多個角色 ── */
+.calendar-batch-modal {
+  max-width: 340px;
+  padding: 18px;
+  gap: 10px;
+}
+
+.calendar-batch-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.calendar-batch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 2px;
+  border: none;
+  border-bottom: 1px solid var(--c-calendar-hair);
+  background: none;
+  color: var(--c-calendar-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.calendar-batch-row:last-child {
+  border-bottom: none;
+}
+
+.calendar-batch-row .ui-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.calendar-batch-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: calc(14px * var(--app-text-scale, 1));
+  font-weight: 600;
+}
+
+.calendar-batch-name small,
+.calendar-batch-state {
+  font-size: calc(12px * var(--app-text-scale, 1));
+  font-weight: 400;
+  color: var(--c-calendar-sub);
+}
+
+.calendar-batch-state[data-status="failed"],
+.calendar-batch-state[data-status="partial"] {
+  color: var(--c-calendar-today);
+}
+
+.calendar-batch-check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1.5px solid var(--c-calendar-faint);
+}
+
+.calendar-batch-check[data-on="true"] {
+  border-color: var(--c-calendar-sel-bg);
+  background: var(--c-calendar-sel-bg);
+  color: var(--c-calendar-sel-fg);
+}
+
 /* ── 週期設定彈窗 ── */
 .calendar-menstrual-care-panel {
   border-radius: 14px;

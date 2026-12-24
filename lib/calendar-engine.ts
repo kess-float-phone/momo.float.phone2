@@ -101,7 +101,7 @@ export function isScheduleDayRefined(characterId: string, date: string): boolean
   return (readRefinedMap()[characterId] ?? []).includes(date);
 }
 
-function markScheduleDaysRefined(characterId: string, dates: readonly string[]): void {
+export function markScheduleDaysRefined(characterId: string, dates: readonly string[]): void {
   if (dates.length === 0) return;
   try {
     const map = readRefinedMap();
@@ -121,6 +121,14 @@ export const CALENDAR_ALIVE_RULES: readonly string[] = [
   "事項用他自己平常會說的講法，像他寫給自己看的行事曆；不要出現說明設定的字（例如「跨世界連線」「角色」「使用者」「攻略」）。",
   "平日、週末、國定假日與節日要明顯不同：休假可以睡晚、出門、見朋友、宅在家、補眠、處理私事；他的工作若要輪班或值班，就寫清楚是值班以及為什麼。",
   "每天的組成和寫法都要不同：同類的事換不同的具體內容和說法，不要重複前幾天的事項標題或句型。",
+];
+
+/** 每一條日程怎麼填；單人與一起排共用。 */
+export const SCHEDULE_ITEM_RULES: readonly string[] = [
+  "狀態只能填「空閒」「忙碌」「繁忙」其中之一：空閒＝隨時能回訊息；忙碌＝在做事但能抽空看手機（上班、上課、逛街）；繁忙＝完全沒辦法看手機（睡覺、開會、手術、騎車開車、考試、表演）。",
+  "細節填一句 40 字內的描述：做什麼、跟誰、怎麼去，可以帶一點他的盤算或小習慣。地點用他所在世界觀裡合理的具體地點名稱（不用真實門牌）。",
+  "人不能瞬移：連續兩項地點不同時，中間要排一條移動（事項寫「搭捷運去公司」這類，地點寫「出發地→目的地」，細節寫交通方式和大約多久，emoji 用交通工具；開車騎車算繁忙，其他通常是空閒）。同一個時間只做一件事，前後兩條的時間不要重疊。",
+  "作息時間不受限制（早起、夜跑、通宵都可以安排）。",
 ];
 
 const FESTIVALS: Record<string, string> = {
@@ -162,10 +170,7 @@ export function buildCalendarTriggerInstruction(ownerName: string, dates: readon
       : `請為${ownerName}生成這 ${dates.length} 天的日程安排：${dayList}。每一天都要完整，其他日期不要生成。`,
     "請參考已有日程；手動寫好的安排已經定了，不要重複輸出，其他事繞開它們排。",
     "每行一條，格式：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項|狀態|細節。emoji 段只能填一個最貼合該事項的表情符號，不要填文字；全部用台灣繁體中文。",
-    "狀態只能填「空閒」「忙碌」「繁忙」其中之一：空閒＝隨時能回訊息；忙碌＝在做事但能抽空看手機（上班、上課、逛街）；繁忙＝完全沒辦法看手機（睡覺、開會、手術、騎車開車、考試、表演）。",
-    "細節填一句 40 字內的描述：做什麼、跟誰、怎麼去，可以帶一點他的盤算或小習慣。地點用他所在世界觀裡合理的具體地點名稱（不用真實門牌）。",
-    "人不能瞬移：連續兩項地點不同時，中間要排一條移動（事項寫「搭捷運去公司」這類，地點寫「出發地→目的地」，細節寫交通方式和大約多久，emoji 用交通工具；開車騎車算繁忙，其他通常是空閒）。同一個時間只做一件事，前後兩條的時間不要重疊。",
-    "作息時間不受限制（早起、夜跑、通宵都可以安排）。",
+    ...SCHEDULE_ITEM_RULES,
     ...CALENDAR_ALIVE_RULES,
     buildDayTypeLine([...dates]),
     ...buildUserPlanRules(continuity?.userName),
@@ -202,9 +207,9 @@ export function buildCalendarTriggerInstruction(ownerName: string, dates: readon
 }
 
 /** 模型寫完會留這一行；沒看到就可能是寫到一半斷掉 */
-const SCHEDULE_DONE_MARK = "【排完】";
+export const SCHEDULE_DONE_MARK = "【排完】";
 
-function stripCodeFences(text: string): string {
+export function stripCodeFences(text: string): string {
   return text
     .replace(/^```[a-zA-Z]*\s*/g, "")
     .replace(/\s*```$/g, "")
@@ -467,10 +472,11 @@ export type ScheduleGenerationResult = {
   calls?: number;
 };
 
-const generatingOwners = new Set<string>();
+/** 正在排的角色：單人、一起排、自動排共用，同一個人不會同時排兩份 */
+export const generatingOwners = new Set<string>();
 
 /** 他那邊的今天 */
-function ownerToday(ownerId: string): Date {
+export function ownerToday(ownerId: string): Date {
   return zonedWallClock(new Date(), scheduleTimeZoneOf(ownerId));
 }
 
@@ -480,7 +486,7 @@ export function remainingWeekDates(weekStart: string, today: string): string[] {
 }
 
 /** 長輸出用串流：一般回覆要等整段寫完才回，中轉站等太久會斷線。斷線時留住已經收到的部分。 */
-async function requestScheduleText(resolved: CalendarAssemblerResolved, messages: LLMMessage[], long: boolean): Promise<{ text: string; cut: boolean }> {
+export async function requestScheduleText(resolved: Pick<CalendarAssemblerResolved, "apiConfig" | "preset" | "regexes" | "ownerName">, messages: LLMMessage[], long: boolean): Promise<{ text: string; cut: boolean }> {
   // 預設裡的輸出上限是給聊天用的，整週會被切斷；這裡不帶上限
   const preset = resolved.preset ? { ...resolved.preset, openai_max_tokens: 0 } : resolved.preset;
   const meta = { characterName: `日曆:${resolved.ownerName}` };
