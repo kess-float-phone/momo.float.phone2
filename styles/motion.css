@@ -144,6 +144,116 @@
   transform: scale(0.98);
 }
 
+/* 幕：兩片從中間分開，露出後面的畫面；不擋點擊，下一層照常載入 */
+.motion-curtain {
+  --curtain: #0b0b0e;
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.motion-curtain::before,
+.motion-curtain::after {
+  content: "";
+  position: absolute;
+  background: var(--curtain);
+  animation: 620ms var(--ease-default) both;
+}
+
+/* 左右拉開（漫卷） */
+.motion-curtain[data-way="sides"]::before { inset: 0 50% 0 0; animation-name: motion-curtain-left; }
+.motion-curtain[data-way="sides"]::after { inset: 0 0 0 50%; animation-name: motion-curtain-right; }
+
+/* 上下張開（夢境像眼皮、遊戲像開機） */
+.motion-curtain[data-way="lids"]::before { inset: 0 0 50%; animation-name: motion-curtain-up; }
+.motion-curtain[data-way="lids"]::after { inset: 50% 0 0; animation-name: motion-curtain-down; }
+
+.dream-stage .motion-curtain {
+  --curtain: color-mix(in srgb, var(--c-text-title) 14%, var(--c-page-body-bg));
+}
+
+.dream-stage .motion-curtain::before,
+.dream-stage .motion-curtain::after { animation-duration: 900ms; }
+
+.game-runtime-layer .motion-curtain::before,
+.game-runtime-layer .motion-curtain::after { animation-duration: 340ms; }
+
+@keyframes motion-curtain-left { to { transform: translateX(-101%); } }
+@keyframes motion-curtain-right { to { transform: translateX(101%); } }
+@keyframes motion-curtain-up { to { transform: translateY(-101%); } }
+@keyframes motion-curtain-down { to { transform: translateY(101%); } }
+
+/* 冒險：進地圖時霧散開 */
+.motion-fog {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c-adv-bg) 70%, transparent), var(--c-adv-bg) 70%);
+  animation: motion-fog 700ms var(--ease-out) both;
+}
+
+@keyframes motion-fog {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.6); }
+}
+
+.adv-world-card,
+.dream-item,
+.mix-recipe-card {
+  transition: transform 180ms var(--ease-default);
+}
+
+.adv-world-card:has(button:active),
+.dream-item:has(.dream-item-play:active),
+.mix-recipe-card:has(button:active) {
+  transform: scale(0.985);
+}
+
+/* 夢境：寫一場夢像慢慢沉進去，只淡入，不影響捲到新段落的位置 */
+.dream-writer {
+  animation: motion-fade 420ms var(--ease-out);
+}
+
+/* 劇情：封面從書脊翻正；正文和捲動位置都不動 */
+.story-meta-cover {
+  transform-origin: 0 50%;
+  animation: motion-cover-turn 560ms var(--ease-out);
+}
+
+/* 漫卷：選角的長卡依序垂下來；章節頁只淡入 */
+.vns-strip {
+  animation: motion-strip-drop 460ms var(--ease-out) both;
+}
+
+.vns-strip:nth-child(2) { animation-delay: 50ms; }
+.vns-strip:nth-child(3) { animation-delay: 100ms; }
+.vns-strip:nth-child(4) { animation-delay: 150ms; }
+.vns-strip:nth-child(n + 5) { animation-delay: 200ms; }
+
+.vnc-shell {
+  animation: motion-fade 320ms var(--ease-out);
+}
+
+/* 調酒：進對局像吧檯燈亮起來（只淡入，機關面板要量位置） */
+.mix-game {
+  animation: motion-fade 420ms var(--ease-out);
+}
+
+@keyframes motion-fade { from { opacity: 0; } }
+
+@keyframes motion-cover-turn {
+  from { opacity: 0; transform: perspective(700px) rotateY(-72deg); }
+  to { opacity: 1; transform: perspective(700px) rotateY(0); }
+}
+
+@keyframes motion-strip-drop {
+  from { opacity: 0; transform: translateY(-28px); }
+  to { opacity: 1; transform: none; }
+}
+
 @keyframes motion-page-up {
   from { opacity: 0; transform: translateY(22px); }
   to { opacity: 1; transform: none; }
@@ -159,8 +269,25 @@
   .reading-book-open,
   .cocreate-write-panel,
   .cocreate-reader-panel,
-  .interview-article-open {
+  .interview-article-open,
+  .dream-writer,
+  .story-meta-cover,
+  .vns-strip,
+  .vnc-shell,
+  .mix-game {
     animation: none;
+  }
+
+  .motion-curtain,
+  .motion-fog {
+    display: none;
+  }
+
+  .adv-world-card,
+  .dream-item,
+  .mix-recipe-card {
+    transition: none;
+    transform: none !important;
   }
 
   .reading-list-cover,

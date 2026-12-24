@@ -918,6 +918,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       if (waitingForInput && !isArchived) { setWaitingForInput(false); return; }
       if (!hideDialogue) advance();
     }}>
+      <div className="motion-curtain" data-way="sides" aria-hidden="true" />
       {/* ── Scene Background ── */}
       {(() => {
         const sl = renderedScene ? getVnSceneLayout(renderedScene) : {};
