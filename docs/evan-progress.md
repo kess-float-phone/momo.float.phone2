@@ -22,7 +22,7 @@
 
 [檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F03-library)
 
-<!-- gpt-batch-3 -->
+檢查閱讀書架與正文分色、共創作品庫、攻略本引言與回合、在場刊頭與音樂清單。保留音樂進度條。
 
 ### 第 4 批 · 夢境、劇情、漫卷、冒險、遊戲與調酒
 
