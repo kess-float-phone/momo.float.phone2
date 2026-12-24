@@ -1,0 +1,154 @@
+/* ══════════════════════════════════════════
+   設定：首頁與內頁共用的材質
+   美化包可改 --settings-paper（紙）、--settings-paper-edge（紙邊）、--settings-paper-shadow（陰影）
+   ══════════════════════════════════════════ */
+.settings-shell {
+  --settings-paper: color-mix(in srgb, var(--c-card) 40%, var(--c-panel));
+  --settings-paper-edge: color-mix(in srgb, var(--c-text-title) 9%, var(--c-panel));
+  --settings-paper-shadow: 0 1px 2px rgba(23, 23, 28, 0.05), 0 14px 28px -16px rgba(23, 23, 28, 0.2);
+  --settings-icon-bg: color-mix(in srgb, var(--c-text-title) 6%, transparent);
+}
+
+/* ── 膠囊按鈕（右上角的新增、匯入，內頁的匯出、刪除）：外觀 38px，點按範圍 44px ── */
+.settings-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--c-panel-border);
+  border-radius: 999px;
+  background: var(--c-panel);
+  color: var(--c-text-title);
+  font-size: calc(12.5px * var(--app-text-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 180ms var(--ease-default);
+}
+
+.settings-pill::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+.settings-pill.is-primary {
+  border-color: var(--c-icon-active);
+  background: var(--c-icon-active);
+  color: var(--c-panel);
+}
+
+.settings-pill.is-danger {
+  color: var(--c-danger);
+}
+
+.settings-pill:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.settings-pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ── 內頁：大標、段標 ── */
+.settings-inner h2 {
+  font-style: normal;
+  font-weight: 700;
+}
+
+.settings-inner h2.ts-28 {
+  font-size: calc(25px * var(--app-text-scale, 1));
+}
+
+.settings-inner .settings-menu-section-title {
+  margin: 0 6px;
+  font-size: calc(13px * var(--app-text-scale, 1));
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--c-text);
+}
+
+.settings-inner .binding-priority-note {
+  margin: 0 6px;
+  color: var(--c-text);
+}
+
+/* ── 內頁：所有卡片都是同一種紙 ── */
+.settings-inner .app-card,
+.settings-inner .g-card,
+.settings-inner .menu-group,
+.settings-inner .ui-group-card,
+.settings-inner .ui-config-card,
+.settings-inner .ui-entry-card,
+.settings-inner .ui-collapsible,
+.settings-inner .binding-choice-card,
+.settings-inner .binding-aux-select,
+.settings-inner .binding-detail-card,
+.settings-inner .settings-paper {
+  border: none;
+  border-radius: 20px;
+  background: var(--settings-paper);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 2px 0 -0.5px var(--settings-paper-edge), var(--settings-paper-shadow);
+}
+
+/* 紙卡裡的卡片只留底色，不再疊一層紙 */
+.settings-inner :is(.menu-group, .ui-entry-card, .ui-config-card, .settings-paper) :is(.menu-group, .ui-entry-card, .ui-config-card, .ui-collapsible) {
+  border-radius: 14px;
+  background: var(--settings-icon-bg);
+  box-shadow: none;
+}
+
+.settings-inner .settings-paper {
+  padding: 16px;
+}
+
+/* ── 內頁：圖示同一種底，不一項一個顏色 ── */
+.settings-inner .card-icon,
+.settings-inner .binding-choice-icon {
+  --icon-color: var(--c-text-title) !important;
+  --binding-accent: var(--c-text-title) !important;
+  border-radius: 12px;
+  color: var(--c-text-title);
+  background: var(--settings-icon-bg);
+}
+
+/* ── 資料管理的模組：選了是深底，沒選是淺底 ── */
+.settings-inner .data-management-menu .data-module-chip {
+  --icon-color: var(--c-text-title) !important;
+  background: var(--settings-icon-bg);
+}
+
+.settings-inner .data-management-menu .data-module-chip[data-selected] {
+  border-color: var(--c-icon-active);
+  background: color-mix(in srgb, var(--c-icon-active) 9%, var(--c-panel));
+  box-shadow: none;
+}
+
+.settings-inner .data-management-menu .data-module-chip[data-selected] .data-chip-mark {
+  background: var(--c-icon-active);
+  color: var(--c-panel);
+}
+
+/* ── 內頁：按鈕陰影收輕，開關與輸入框沿用全站樣式 ── */
+.settings-inner .ui-btn-primary {
+  /* 深色主題的主要色是淺的，字要跟著反過來 */
+  color: var(--c-panel);
+  box-shadow: 0 6px 14px -8px rgba(23, 23, 28, 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settings-inner {
+    animation: settings-page-in 240ms var(--ease-out);
+  }
+}
+
+@keyframes settings-page-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}

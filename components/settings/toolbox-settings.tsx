@@ -825,7 +825,7 @@ export function ToolboxSettings() {
                     <button
                         type="button"
                         onClick={() => addRestTool()}
-                        className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
+                        className="settings-pill shrink-0"
                     >
                         <Plus size={15} strokeWidth={1.8} />
                         <span>新增單件</span>
@@ -833,7 +833,7 @@ export function ToolboxSettings() {
                     <button
                         type="button"
                         onClick={addRestPackage}
-                        className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                        className="settings-pill is-primary shrink-0"
                     >
                         <Plus size={14} strokeWidth={1.8} />
                         新增套件
@@ -942,7 +942,7 @@ export function ToolboxSettings() {
                     <button
                         type="button"
                         onClick={() => addCompositeTool()}
-                        className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
+                        className="settings-pill shrink-0"
                     >
                         <Plus size={15} strokeWidth={1.8} />
                         <span>新增單件</span>
@@ -950,7 +950,7 @@ export function ToolboxSettings() {
                     <button
                         type="button"
                         onClick={addCompositePackage}
-                        className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                        className="settings-pill is-primary shrink-0"
                     >
                         <Plus size={14} strokeWidth={1.8} />
                         新增套件
@@ -1205,7 +1205,7 @@ export function ToolboxSettings() {
                 <p className="settings-menu-section-title">MCP 伺服器</p>
                 <button
                     onClick={addMcpServer}
-                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                    className="settings-pill is-primary shrink-0"
                 >
                     <Plus size={14} strokeWidth={1.8} />
                     新增新MCP工具

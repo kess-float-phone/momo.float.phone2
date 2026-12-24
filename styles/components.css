@@ -1768,12 +1768,8 @@
   background: color-mix(in srgb, var(--c-icon) 38%, transparent);
   transform: scale(1.08);
 }
-/* ── 設定首頁：紙卡裡放清單列 ──
-   材質變數給美化包改：--settings-paper（紙）、--settings-paper-edge（紙邊）、--settings-paper-shadow（陰影） */
+/* ── 設定首頁：紙卡裡放清單列（材質變數在 settings.css 的 .settings-shell） ── */
 .settings-main-menu {
-  --settings-paper: color-mix(in srgb, var(--c-card) 40%, var(--c-panel));
-  --settings-paper-edge: color-mix(in srgb, var(--c-text-title) 9%, var(--c-panel));
-  --settings-paper-shadow: 0 1px 2px rgba(23, 23, 28, 0.05), 0 14px 28px -16px rgba(23, 23, 28, 0.2);
   gap: 22px;
 }
 

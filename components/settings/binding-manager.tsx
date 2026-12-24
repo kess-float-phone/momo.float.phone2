@@ -1030,7 +1030,7 @@ export function BindingManager() {
                             <button
                                 type="button"
                                 onClick={() => setShowCharacterPicker(true)}
-                                className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[22px] bg-black px-3 text-[calc(11px*var(--app-text-scale,1))] font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                                className="settings-pill is-primary shrink-0"
                             >
                                 <UserPlus size={14} strokeWidth={1.8} />
                                 為角色單獨設定

@@ -466,7 +466,7 @@ export function CloudServicesSetup({ onConfigChanged }: { onConfigChanged?: () =
             <div className="flex flex-col items-center justify-center gap-2 pt-1">
                 <button
                     type="button"
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[20px] bg-black px-6 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                    className="settings-pill is-primary"
                     onClick={() => window.open(SUPABASE_TOKENS_URL, "_blank", "noopener")}
                 >
                     <ExternalLink size={15} strokeWidth={1.8} />
