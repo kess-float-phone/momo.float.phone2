@@ -869,7 +869,7 @@ export function CheckPhoneWeiboPage({
               }
             >
               {selectedTab === "home" && (
-                <section className="cp-weibo-feed">
+                <section data-cp-list="" className="cp-weibo-feed">
                   {payload.homePosts.map((post) => (
                     <WeiboPostCard
                       key={post.id}
@@ -1146,7 +1146,7 @@ export function CheckPhoneWeiboPage({
                       />
                     </div>
                   </div>
-                  <div
+                  <div data-cp-list=""
 	                    className="cp-weibo-thread-list"
 	                    style={{ padding: 0, background: "#fff" }}
 	                  >
@@ -1417,7 +1417,7 @@ export function CheckPhoneWeiboPage({
                       <span>搜尋我的微博</span>
                     </div>
                   </div>
-                  <div
+                  <div data-cp-list=""
                     className="cp-weibo-feed"
                     style={{
                       background: "#f5f5f5",

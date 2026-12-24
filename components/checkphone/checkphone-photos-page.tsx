@@ -273,7 +273,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
             {homeSection === "albums" && (
               <section className="cp-photo-albums">
                 <div className="cp-photo-section-title">相簿</div>
-                <div className="cp-photo-album-list">
+                <div data-cp-list="" className="cp-photo-album-list">
                   {albums.map((album) => {
                     const cover = photos.find((photo) => photo.id === album.coverPhotoId);
                     return (
@@ -302,7 +302,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
             {homeSection === "recent" && (
               <section className="cp-photo-grid-wrap">
                 <div className="cp-photo-section-title">最近照片</div>
-                <div className="cp-photo-grid cp-photo-grid--editorial">
+                <div data-cp-list="" className="cp-photo-grid cp-photo-grid--editorial">
                   {photos.slice(0, 12).map((photo, index) => (
                     <button
                       key={photo.id}
@@ -331,7 +331,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
                 <span>{selectedAlbum.updatedLabel}</span>
               </div>
             </section>
-            <div className="cp-photo-grid cp-photo-grid--editorial">
+            <div data-cp-list="" className="cp-photo-grid cp-photo-grid--editorial">
               {albumPhotos.map((photo) => (
                 <button
                   key={photo.id}

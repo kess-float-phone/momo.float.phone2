@@ -7,6 +7,8 @@ import { CheckPhoneBilingualText } from "@/components/checkphone/checkphone-bili
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import { ConfirmDialog } from "@/components/ui";
 import type { Character } from "@/lib/character-types";
+import { formatMoney } from "@/lib/checkphone-money";
+import { resolveCharacterCurrency } from "@/lib/currency";
 import type {
   CheckPhoneSnapshot,
   CheckPhoneTakeoutOrder,
@@ -45,10 +47,6 @@ function formatTakeoutTime(iso: string): string {
   }).replace(/\//g, ".") + ` ${hhmm}`;
 }
 
-function formatAmount(amount: number): string {
-  return `¥ ${Number.isInteger(amount) ? amount : amount.toFixed(2).replace(/\.00$/, "")}`;
-}
-
 type RenderableTakeoutItem = CheckPhoneTakeoutOrder["items"][number] | string;
 
 function getTakeoutItemName(item: RenderableTakeoutItem): string {
@@ -66,6 +64,7 @@ function buildOrderPreview(order: CheckPhoneTakeoutOrder): string {
 }
 
 export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPageProps) {
+  const currency = resolveCharacterCurrency(character.id).symbol;
   const [snapshot, setSnapshot] = useState<CheckPhoneSnapshot<CheckPhoneTakeoutPayload> | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<TakeoutFilter>("全部");
@@ -350,7 +349,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
                 </div>
                 <div className="cp-takeout-order-content">
                   <p><CheckPhoneBilingualText text={buildOrderPreview(order)} tone="takeout" /></p>
-                  <div className="cp-takeout-order-price">{formatAmount(order.amount)}</div>
+                  <div className="cp-takeout-order-price">{formatMoney(order.amount, currency)}</div>
                 </div>
                 <div className="cp-takeout-order-footer">
                   <div className="cp-takeout-order-time">下單: {formatTakeoutTime(order.createdAt)}</div>
@@ -418,7 +417,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
 
                 <div className="cp-takeout-detail-fee">
                   <span>打包費</span>
-                  <span>¥1</span>
+                  <span>已含</span>
                 </div>
                 <div className="cp-takeout-detail-fee">
                   <span>配送費</span>
@@ -426,7 +425,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
                 </div>
 
                 <div className="cp-takeout-detail-total">
-                  實付款 <strong>{formatAmount(activeOrder.amount)}</strong>
+                  實付款 <strong>{formatMoney(activeOrder.amount, currency)}</strong>
                 </div>
               </div>
 

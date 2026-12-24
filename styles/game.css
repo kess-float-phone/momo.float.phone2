@@ -2054,7 +2054,7 @@
   color: var(--gm-text-main);
   font-size: calc(17px*var(--app-text-scale,1));
   font-weight: 900;
-  line-height: 1.15;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

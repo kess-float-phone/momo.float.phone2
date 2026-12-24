@@ -7,6 +7,8 @@ import { CheckPhoneBilingualText, normalizeCheckPhoneText } from "@/components/c
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import { ConfirmDialog } from "@/components/ui";
 import type { Character } from "@/lib/character-types";
+import { formatMoney, mainCurrency, parseMoneyLabel } from "@/lib/checkphone-money";
+import { resolveCharacterCurrency } from "@/lib/currency";
 import type {
   CheckPhoneShoppingCartItem,
   CheckPhoneShoppingOrder,
@@ -86,21 +88,10 @@ function toProductDetail(
   };
 }
 
-function parseShoppingAmount(label: string): number {
-  const match = label.replace(/[¥￥元,\s]/g, "").match(/-?\d+(?:\.\d+)?/);
-  const amount = match ? Number(match[0]) : 0;
-  return Number.isFinite(amount) ? amount : 0;
-}
-
 function parseShoppingQuantity(label?: string): number {
   const match = label?.match(/\d+/);
   const quantity = match ? Number(match[0]) : 1;
   return Number.isFinite(quantity) && quantity > 0 ? Math.round(quantity) : 1;
-}
-
-function formatShoppingAmount(amount: number): string {
-  const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0;
-  return `¥${Number.isInteger(safeAmount) ? safeAmount : safeAmount.toFixed(2).replace(/\.00$/, "")}`;
 }
 
 function getStableShoppingHash(value: string): number {
@@ -213,10 +204,11 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
     () => payload?.orders.find((order) => order.id === selectedOrderId) ?? null,
     [payload, selectedOrderId],
   );
+  const cartCurrency = mainCurrency((payload?.cartItems ?? []).map((item) => item.priceLabel), resolveCharacterCurrency(character.id).symbol);
   const cartTotals = useMemo(() => {
     const cartItems = payload?.cartItems ?? [];
     const orderAmount = cartItems.reduce(
-      (sum, item) => sum + parseShoppingAmount(item.priceLabel) * parseShoppingQuantity(item.quantityLabel),
+      (sum, item) => sum + Math.abs(parseMoneyLabel(item.priceLabel)) * parseShoppingQuantity(item.quantityLabel),
       0,
     );
     const discount = calculateShoppingDiscount(cartItems, orderAmount);
@@ -355,7 +347,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                       <h2 style={{ fontSize: "calc(19px*var(--app-text-scale,1))", fontWeight: "bold", color: "#222", margin: "0 0 0 4px" }}>Recommended For You</h2>
                       <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "#f46200", fontWeight: 500 }}>See All</span>
                     </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px" }}>
+                    <div data-cp-list="" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px" }}>
                       {payload.recommendations.map((item) => (
                         <button
                           key={item.id}
@@ -420,15 +412,15 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                      <div style={{ marginTop: "16px", background: "#fff", borderRadius: "16px", padding: "20px", boxShadow: "0 4px 20px rgba(0,0,0,0.03)" }}>
                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(12px*var(--app-text-scale,1))", color: "#666", marginBottom: "12px" }}>
                          <span>Order Amount</span>
-                         <span style={{ color: "#222", fontWeight: 500 }}>{formatShoppingAmount(cartTotals.orderAmount)}</span>
+                         <span style={{ color: "#222", fontWeight: 500 }}>{formatMoney(cartTotals.orderAmount, cartCurrency)}</span>
                        </div>
                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(12px*var(--app-text-scale,1))", color: "#666", marginBottom: "16px" }}>
                          <span>Discount</span>
-                         <span style={{ color: "#222", fontWeight: 500 }}>{cartTotals.discount > 0 ? `-${formatShoppingAmount(cartTotals.discount)}` : formatShoppingAmount(0)}</span>
+                         <span style={{ color: "#222", fontWeight: 500 }}>{formatMoney(cartTotals.discount > 0 ? -cartTotals.discount : 0, cartCurrency)}</span>
                        </div>
                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(14px*var(--app-text-scale,1))", color: "#222", fontWeight: "bold", borderTop: "1px dashed #eee", paddingTop: "16px", marginBottom: "24px" }}>
                          <span>Total Payment</span>
-                         <span>{formatShoppingAmount(cartTotals.totalPayment)}</span>
+                         <span>{formatMoney(cartTotals.totalPayment, cartCurrency)}</span>
                        </div>
                        <button aria-hidden="true" tabIndex={-1} data-cp-deco="" style={{ width: "100%", background: "#ff6b00", color: "#fff", borderRadius: "24px", padding: "14px 0", fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", border: "none" }}>Checkout</button>
                      </div>
@@ -478,7 +470,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
               {selectedTab === "account" && (
                 <section style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                   <h2 style={{ fontSize: "calc(19px*var(--app-text-scale,1))", fontWeight: "bold", color: "#222", margin: "0 0 8px 4px" }}>Favorites</h2>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px" }}>
+                  <div data-cp-list="" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px" }}>
                     {payload.savedItems.map((item) => (
                       <button
                         key={item.id}

@@ -582,7 +582,7 @@ export async function generateMascotReply({
                             await paintStream(true);
                         },
                         async onStreamFallback(reason) {
-                            console.warn("[Mascot] 流式輸出不可用，已切換普通生成:", reason);
+                            console.warn("[Mascot] 串流輸出不可用，已切換普通生成:", reason);
                         },
                     },
                 },

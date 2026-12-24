@@ -263,7 +263,7 @@ export function CheckPhoneNotesPage({
         {error ? <CheckPhoneDebugErrorCard error={error} debugRawOutput={debugRawOutput} /> : null}
 
         {payload && (
-          <div>
+          <div data-cp-list="">
             {notes.map((note) => {
               return (
                 <article

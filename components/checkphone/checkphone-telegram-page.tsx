@@ -320,6 +320,7 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
             </div>
 
             <div className="cp-telegram-thread-list">
+              {filteredThreads.length === 0 ? <p className="cp-empty-copy">這個分類還沒有對話。</p> : null}
               {filteredThreads.map((thread) => {
                 const last = getLastMessage(thread);
                 return (

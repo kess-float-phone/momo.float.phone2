@@ -403,7 +403,16 @@ async function auditPage(p, appId, trail, report) {
   for (const appId of apps) {
     const t0 = Date.now();
     // AUDIT_TRAIL="夏以晝預設" 只巡某個子頁（多層用 › 分隔），例如現實世界的角色頁
-    if (process.env.AUDIT_TRAIL) { await auditPage(p, appId, process.env.AUDIT_TRAIL.split("›").map(x => x.trim()), report); continue; }
+    // 多條路徑用 | 分隔；AUDIT_DEEP=1 時，路徑裡點開的子頁再往下巡一層
+    if (process.env.AUDIT_TRAIL) {
+      for (const one of process.env.AUDIT_TRAIL.split("|")) {
+        const trail = one.split("›").map(x => x.trim()).filter(Boolean);
+        const sub = await auditPage(p, appId, trail, report);
+        if (process.env.AUDIT_DEEP) for (const next of [...new Set(sub)].slice(0, 8)) await auditPage(p, appId, [...trail, next], report);
+        console.log(`… ${appId} › ${trail.join(" › ")} ${Math.round((Date.now() - t0) / 1000)}s`);
+      }
+      continue;
+    }
     const opened = await auditPage(p, appId, [], report);
     if (DEEP_APPS.has(appId)) {
       for (const sub of [...new Set(opened)]) await auditPage(p, appId, [sub], report);
@@ -414,7 +423,7 @@ async function auditPage(p, appId, trail, report) {
 
   const outDir = path.join(process.cwd(), "output");
   fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, "click-audit.json"), JSON.stringify(report, null, 2));
+  fs.writeFileSync(path.join(outDir, process.env.AUDIT_OUT || "click-audit.json"), JSON.stringify(report, null, 2));
   const show = (title, list) => { if (list.length) { console.log(`\n## ${title}（${list.length}）`); list.forEach(x => console.log(`- ${x}`)); } };
   show("點了沒反應", report.dead);
   show("打開的頁面在螢幕外", report.offscreen);

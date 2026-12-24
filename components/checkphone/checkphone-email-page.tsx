@@ -222,7 +222,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
             {error ? <CheckPhoneDebugErrorCard error={error} debugRawOutput={debugRawOutput} /> : null}
 
             {payload && (
-              <div className="cp-email-list">
+              <div data-cp-list="" className="cp-email-list">
                 {emails.map((email, index) => {
                   const avatarStyle = { background: getAvatarColor(email.senderName), color: "#fff" };
 

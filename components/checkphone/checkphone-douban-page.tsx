@@ -327,7 +327,7 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
                 ))}
               </nav>
 
-              <section className="cp-douban-activity-list">
+              <section data-cp-list="" className="cp-douban-activity-list">
                 {activities.map((item) => <ActivityCard key={item.id} item={item} />)}
               </section>
             </div>

@@ -416,7 +416,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
                 <span>History</span>
                 <ChevronRight size={19} strokeWidth={2.5} />
               </button>
-              <div className="cp-youtube-history-strip">
+              <div data-cp-list="" className="cp-youtube-history-strip">
                 {watchHistory.slice(0, 4).map((video) => (
                   <button key={video.id} type="button" className="cp-youtube-strip-card" onClick={() => navigate("history")}>
                     <div className="cp-youtube-strip-thumb">
