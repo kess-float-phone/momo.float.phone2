@@ -126,6 +126,11 @@
   flex-direction: column;
   border-radius: var(--phone-screen-radius);
   background: #ffffff;
+  /* 先在上層取到主題原色，避免子層疊加透明度或讓變數互相參照。 */
+  --ui-base-page: var(--c-page-body-bg);
+  --ui-base-card: var(--c-card);
+  --ui-base-surface: var(--ui-surface);
+  --ui-base-paper: color-mix(in srgb, var(--c-card) 40%, var(--c-panel));
   overflow: hidden;
   padding: 12px;
   isolation: isolate;
@@ -143,10 +148,8 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-color: #c2e2f0;
-  background-image:
-    radial-gradient(ellipse 160% 140% at 90% 0%, rgba(60, 130, 210, 0.75) 0%, rgba(90, 160, 225, 0.35) 40%, transparent 80%),
-    radial-gradient(ellipse 160% 140% at 5% 100%, rgba(100, 218, 195, 0.4) 0%, rgba(150, 235, 218, 0.15) 40%, transparent 80%);
+  background-color: var(--ui-depth);
+  background-image:var(--home-wallpaper);
   background-repeat: no-repeat;
   background-position: center;
   background-size: cover;
@@ -438,7 +441,7 @@
   display: grid;
   align-content: start;
   justify-items: center;
-  gap: 5px;
+  gap: var(--home-label-gap);
   width: var(--slot-size);
   min-height: 84px;
   padding: 0;
@@ -450,16 +453,16 @@
 
 .icon-item:active,
 .dock-item:active {
-  transform: scale(0.88);
+  transform: scale(0.95);
   opacity: 0.8;
-  transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.1s ease;
+  transition: none;
 }
 
 .icon-glyph-box {
   /* 跟隨格子收縮（無 --slot-size 上下文時回退 58px 原值） */
   width: min(58px, var(--slot-size, 58px));
   height: min(58px, var(--slot-size, 58px));
-  border-radius: 16px;
+  border-radius: var(--home-icon-radius);
   border: none;
   display: grid;
   place-items: center;
@@ -470,21 +473,16 @@
 }
 
 /* Base Effects overrides for icon-glyph-box */
-/* 立體打光整體減淡：斜光層次保留，各層高光強度降約四成，凸面感變弱 */
+/* 沿用圖示本身的色票，使用者的圖示皮膚仍由上層顯示。 */
 .phone-shell[data-icon-effect="glass"] .icon-glyph-box {
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.17),
-      color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 6%, transparent),
-      rgba(255, 255, 255, 0.07)),
-    color-mix(in srgb, var(--c-desktop-icon-box, #ffffff) 38%, transparent);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.28),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.05),
-    0 8px 32px rgb(0 0 0 / calc(0.15 * var(--desktop-shadow-strength, 0))),
-    0 0 18px color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 8%, transparent);
+  background:linear-gradient(153deg,
+      color-mix(in srgb, var(--icon-tone, var(--c-desktop-icon-bg)) 55%, transparent),
+      color-mix(in srgb, var(--icon-tone, var(--c-desktop-icon-bg)) 12%, transparent)),
+    color-mix(in srgb, var(--c-desktop-icon-box) var(--ui-glass-opacity), transparent);
+  backdrop-filter: blur(var(--ui-blur-icon)) saturate(var(--ui-saturate));
+  -webkit-backdrop-filter: blur(var(--ui-blur-icon)) saturate(var(--ui-saturate));
+  box-shadow:inset 0 1px 0 var(--c-home-border),
+    0 5px 12px color-mix(in srgb, var(--ui-depth) calc(32% * var(--desktop-shadow-strength, 0)), transparent);
   isolation: isolate;
   transform: translateZ(0);
   will-change: transform;
@@ -497,11 +495,7 @@
   border-radius: inherit;
   pointer-events: none;
   z-index: 1;
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.2) 0%,
-      rgba(255, 255, 255, 0.06) 42%,
-      transparent 72%);
+  background:linear-gradient(154deg, var(--c-home-border), transparent 52%);
   mix-blend-mode: screen;
 }
 
@@ -510,15 +504,10 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.5px;
+  padding: 1px;
   pointer-events: none;
   z-index: 3;
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.48),
-      rgba(255, 255, 255, 0.14) 40%,
-      rgba(255, 255, 255, 0.12) 62%,
-      rgba(255, 255, 255, 0.18));
+  background:linear-gradient(140deg, var(--c-home-border), transparent 55%, var(--c-home-border));
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
@@ -527,8 +516,8 @@
 }
 
 .phone-shell[data-glass-pass="1"][data-icon-effect="glass"] .icon-glyph-box {
-  backdrop-filter: blur(22.01px) saturate(140%);
-  -webkit-backdrop-filter: blur(22.01px) saturate(140%);
+  backdrop-filter: blur(calc(var(--ui-blur-icon) + 0.01px)) saturate(var(--ui-saturate));
+  -webkit-backdrop-filter: blur(calc(var(--ui-blur-icon) + 0.01px)) saturate(var(--ui-saturate));
 }
 
 .phone-shell[data-icon-effect="transparent"] .icon-glyph-box {
@@ -586,13 +575,13 @@
 }
 
 .icon-label {
-  font-size: calc(9.9px*var(--app-text-scale,1));
-  font-weight: 500;
+  font-size: calc(10.8px * var(--app-text-scale, 1));
+  font-weight: 550;
   text-align: center;
   color: var(--c-home-label);
-  text-shadow: none;
-  letter-spacing: 0.01em;
-  line-height: 1.1;
+  text-shadow: var(--home-label-shadow);
+  letter-spacing: normal;
+  line-height: 1.2;
   width: 100%;
   white-space: nowrap;
   overflow: hidden;
@@ -781,14 +770,14 @@
   width: 7px;
   height: 7px;
   border-radius: 99px;
-  background: rgba(234, 246, 240, 0.48);
+  background: color-mix(in srgb, var(--c-home-label) 48%, transparent);
 }
 
 .dot.active {
   width: 8px;
   height: 8px;
-  background: rgba(245, 253, 249, 0.96);
-  box-shadow: 0 0 0 1px rgba(241, 251, 246, 0.5);
+  background: var(--c-home-label);
+  box-shadow: var(--home-label-shadow);
 }
 
 .dot-btn {
@@ -820,7 +809,7 @@
   /* 預設圓角：9999px(全膠囊)顯得太圓，收到 32px 圓角矩形；主題仍可用 --dock-radius 覆蓋 */
   border-radius: var(--dock-radius, 32px);
   border: var(--dock-border, none);
-  background: var(--c-home-glass);
+  background: color-mix(in srgb, var(--c-home-glass) var(--ui-glass-opacity), transparent);
   /* 底板高度：圖示(58px)在此高度內垂直居中，上下留白 = (高度-58)/2。
      78→92 讓上下各約 10px 增至約 17px，不再擠。可由主題 --dock-height 覆蓋。 */
   min-height: var(--dock-height, 92px);
@@ -851,20 +840,13 @@
 
 /* 立體打光整體減淡：與圖示同步降約四成 */
 .phone-shell[data-icon-effect="glass"] .dock:not([data-skinned]) {
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.14),
-      color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 5%, transparent),
-      rgba(255, 255, 255, 0.05)),
-    color-mix(in srgb, var(--c-home-glass, rgba(255, 255, 255, 0.3)) 55%, transparent);
+  background:linear-gradient(125deg, color-mix(in srgb, var(--ui-iris) 16%, transparent), transparent 78%),
+    color-mix(in srgb, var(--c-home-glass) var(--ui-glass-opacity), transparent);
   border: none;
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.26),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.04),
-    0 8px 32px rgb(0 0 0 / calc(0.14 * var(--desktop-shadow-strength, 0))),
-    0 0 22px color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 8%, transparent);
+  backdrop-filter: blur(var(--ui-blur-light)) saturate(var(--ui-saturate));
+  -webkit-backdrop-filter: blur(var(--ui-blur-light)) saturate(var(--ui-saturate));
+  box-shadow:inset 0 1px 0 var(--c-home-border),
+    0 10px 28px color-mix(in srgb, var(--ui-depth) calc(25% * var(--desktop-shadow-strength, 0)), transparent);
   isolation: isolate;
 }
 
@@ -908,8 +890,8 @@
 }
 
 .phone-shell[data-glass-pass="1"][data-icon-effect="glass"] .dock:not([data-skinned]) {
-  backdrop-filter: blur(24.01px) saturate(140%);
-  -webkit-backdrop-filter: blur(24.01px) saturate(140%);
+  backdrop-filter: blur(calc(var(--ui-blur-light) + 0.01px)) saturate(var(--ui-saturate));
+  -webkit-backdrop-filter: blur(calc(var(--ui-blur-light) + 0.01px)) saturate(var(--ui-saturate));
 }
 
 .dock[data-skinned] {
@@ -950,7 +932,7 @@
 .dock .dock-glyph-box {
   width: 58px;
   height: 58px;
-  border-radius: 14px;
+  border-radius: var(--home-icon-radius);
 }
 
 .dock .icon-glyph {
@@ -975,6 +957,15 @@
 }
 
 /* ── App open state ── */
+
+/* 共用頁面底色以原主題為底。只改材質，不對內容或整個視窗設 opacity。 */
+:where(.phone-app-pane[data-ui-surface]) {
+  --ui-surface: color-mix(in srgb, var(--ui-base-surface) var(--ui-glass-opacity), transparent);
+  --c-card: color-mix(in srgb, var(--ui-base-card) var(--ui-glass-opacity), transparent);
+  --ui-page-tint: color-mix(in srgb, var(--ui-iris) 12%, var(--ui-base-page));
+  --c-page-body-bg: color-mix(in srgb, var(--ui-page-tint) var(--ui-background-opacity), var(--ui-base-page));
+  --ui-paper: color-mix(in srgb, var(--ui-base-paper) var(--ui-glass-opacity), transparent);
+}
 
 .phone-workspace.app-open {
   margin-top: 0;
@@ -1277,8 +1268,8 @@
   gap: 18px;
   padding: 24px;
   background: rgba(15, 18, 26, 0.28);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   animation: folder-overlay-in 0.2s ease;
 }
 
@@ -1319,8 +1310,8 @@
      材質與顏色都跟圖示走（不再墊元件卡面 --c-home-card，那是元件的顏色）；
      圖示底色半透明時配 backdrop 模糊，透出的桌布和圖示盒同一種朦朧 */
   background: var(--c-desktop-icon-box, #ffffff);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(var(--ui-blur-light));
+  -webkit-backdrop-filter: blur(var(--ui-blur-light));
   animation: folder-panel-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
   position: relative;
   overflow: hidden;
@@ -1338,18 +1329,11 @@
 
 /* 毛玻璃材質：配方與 icon-glyph-box 的 glass 效果同源（漸變打光 + 透出底色 + 高光描邊） */
 .phone-shell[data-icon-effect="glass"] .folder-panel {
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.17),
-      color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 6%, transparent),
-      rgba(255, 255, 255, 0.07)),
-    color-mix(in srgb, var(--c-desktop-icon-box, #ffffff) 30%, transparent);
-  backdrop-filter: blur(26px) saturate(140%);
-  -webkit-backdrop-filter: blur(26px) saturate(140%);
-  box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.28),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.05),
-    0 18px 48px rgba(0, 0, 0, 0.22);
+  background:linear-gradient(145deg, var(--c-home-glass), transparent),
+    var(--c-desktop-icon-box);
+  backdrop-filter: blur(var(--ui-blur-light)) saturate(var(--ui-saturate));
+  -webkit-backdrop-filter: blur(var(--ui-blur-light)) saturate(var(--ui-saturate));
+  box-shadow:var(--ui-shadow-panel);
 }
 
 .phone-shell[data-icon-effect="glass"] .folder-panel::after {
@@ -1405,7 +1389,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--home-label-gap);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
@@ -1428,15 +1412,8 @@
     color-mix(in srgb, var(--c-home-text, #2f343b) 10%, transparent);
 }
 .phone-shell[data-icon-effect="glass"] .folder-app .icon-glyph-box {
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.17),
-      color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 6%, transparent),
-      rgba(255, 255, 255, 0.07)),
-    linear-gradient(0deg,
-      color-mix(in srgb, var(--c-desktop-icon-box, #ffffff) 38%, transparent),
-      color-mix(in srgb, var(--c-desktop-icon-box, #ffffff) 38%, transparent)),
-    rgba(255, 255, 255, 0.28);
+  background:linear-gradient(155deg, var(--c-home-border), transparent 65%),
+    color-mix(in srgb, var(--icon-tone, var(--c-desktop-icon-bg)) 32%, var(--c-desktop-icon-box));
 }
 .folder-app .icon-label {
   color: var(--c-home-label, #2f343b);

@@ -165,7 +165,7 @@ const MENU_ITEMS: Array<{
   { section: "icons", icon: IconGrid, label: "圖示", desc: "應用圖示", color: BINDING_ACCENTS.regex, glow: `color-mix(in srgb, ${BINDING_ACCENTS.regex} 35%, transparent)`, glass: "icons" },
   { section: "widgets", icon: IconWidgets, label: "桌面元件", desc: "小元件", color: BINDING_ACCENTS.voice, glow: `color-mix(in srgb, ${BINDING_ACCENTS.voice} 35%, transparent)`, glass: "widgets" },
   { section: "case", icon: IconCase, label: "狀態列", color: BINDING_ACCENTS.memory, glass: "status-bar" },
-  { section: "text", icon: IconText, label: "文字", color: BINDING_ACCENTS.identity, glow: `color-mix(in srgb, ${BINDING_ACCENTS.identity} 35%, transparent)`, glass: "text" },
+  { section: "text", icon: IconText, label: "文字與介面", color: BINDING_ACCENTS.identity, glow: `color-mix(in srgb, ${BINDING_ACCENTS.identity} 35%, transparent)`, glass: "text" },
   { section: "css", icon: IconCode, label: "CSS 變數", desc: "自定義全域樣式變數", color: BINDING_ACCENTS.embedding, glow: `color-mix(in srgb, ${BINDING_ACCENTS.embedding} 35%, transparent)`, glass: "css" },
   { section: "presets", icon: IconPresets, label: "主題預設", desc: "儲存、切換與管理", color: BINDING_ACCENTS.preset, glow: `color-mix(in srgb, ${BINDING_ACCENTS.preset} 35%, transparent)`, glass: "theme-transfer" },
   { section: "transfer", icon: IconTransfer, label: "主題匯入 / 匯出", desc: "備份與遷移", color: BINDING_ACCENTS.api, glow: `color-mix(in srgb, ${BINDING_ACCENTS.api} 35%, transparent)`, glass: "theme-transfer" },
@@ -182,7 +182,7 @@ const SECTION_TITLES: Record<Exclude<ThemeSection, "menu">, string> = {
   icons: "圖示",
   widgets: "桌面元件",
   case: "手機殼",
-  text: "\u6587\u5B57",
+  text: "文字與介面",
   css: "CSS 變數",
 };
 
@@ -217,7 +217,6 @@ export function PhoneThemeApp({
   });
   const [showStatusBarAdjust, setShowStatusBarAdjust] = useState(false);
   const [systemBarShown, setSystemBarShown] = useState(() => typeof document !== "undefined" && readPwaDisplayPreference(document.cookie) === "standalone");
-  const [showTextAdjust, setShowTextAdjust] = useState(false);
   const [showThemeTransfer, setShowThemeTransfer] = useState(false);
   const [themeTransferBusy, setThemeTransferBusy] = useState(false);
   const [showThemePresets, setShowThemePresets] = useState(false);
@@ -431,7 +430,7 @@ export function PhoneThemeApp({
                     key={item.section}
                     className="menu-item"
                     type="button"
-                    onClick={() => setShowTextAdjust(true)}
+                    onClick={() => setSection("text")}
                   >
                     <span className="card-icon card-icon-glass">
                       <GlassIcon name={item.glass} />
@@ -540,6 +539,8 @@ export function PhoneThemeApp({
           />
         ) : section === "palette" ? (
           <PalettePresetPage draft={draft} onDraftChange={onDraftChange} onApply={onApply} onNotice={onNotice} />
+        ) : section === "text" ? (
+          <TextScalePage draft={draft} onDraftChange={onDraftChange} onApply={onApply} onNotice={onNotice} />
         ) : section === "css" ? (
           <GlobalCSSPage draft={draft} onDraftChange={onDraftChange} onApply={onApply} onNotice={onNotice} />
         ) : section === "icons" ? (
@@ -816,24 +817,6 @@ export function PhoneThemeApp({
         </ContentDialog>,
         document.querySelector(".phone-shell") ?? document.body
       )}
-      {showTextAdjust && createPortal(
-        <ContentDialog
-          title={"文字"}
-          confirmLabel={"確定"}
-          cancelLabel={undefined}
-          onConfirm={() => setShowTextAdjust(false)}
-          onCancel={() => setShowTextAdjust(false)}
-        >
-          <TextScalePage
-            draft={draft}
-            onDraftChange={onDraftChange}
-            onApply={onApply}
-            onNotice={onNotice}
-            compact
-          />
-        </ContentDialog>,
-        document.querySelector(".phone-shell") ?? document.body
-      )}
     </PageShell>
   );
 }
@@ -1004,24 +987,30 @@ function PalettePresetPage({
    Global Custom CSS Page
    ══════════════════════════════════════════ */
 
+const ICON_STYLES = { original: "原始", fine: "細線", pastel: "霧彩", mono: "墨色", text: "純文字" };
+const SURFACE_CONTROLS = [
+  { key: "--ui-glass-transparency", label: "玻璃透明度", max: 75, initial: 16, unit: "%" },
+  { key: "--ui-background-transparency", label: "背景透明度", max: 100, initial: 15, unit: "%" },
+  { key: "--ui-blur", label: "玻璃模糊", max: 36, initial: 20, unit: "px" },
+] as const;
+
 function TextScalePage({
   draft,
   onDraftChange,
   onApply,
   onNotice,
-  compact = false,
 }: {
   draft: ThemeProfile;
   onDraftChange: (next: ThemeProfile) => void;
   onApply: (next: ThemeProfile) => Promise<void> | void;
   onNotice: (text: string) => void;
-  compact?: boolean;
 }) {
   const fontFileRef = useRef<HTMLInputElement>(null);
   const scale = Number(draft.cssOverrides["--app-text-scale"] || "1");
   const pct = Math.round(scale * 100);
-  const updateScale = (val: number) => {
-    const next = { ...draft, cssOverrides: { ...draft.cssOverrides, "--app-text-scale": String(val) } };
+  const iconStyle = draft.cssOverrides["--ui-icon-style"] || "original";
+  const update = (key: string, value: string) => {
+    const next = { ...draft, cssOverrides: { ...draft.cssOverrides, [key]: value } };
     onDraftChange(next);
     onApply(next);
   };
@@ -1067,27 +1056,69 @@ function TextScalePage({
     }
   }, [draft, onDraftChange, onApply, onNotice]);
   return (
-    <div className="theme-section-page" style={{ padding: compact ? 0 : "16px 28px 24px" }}>
-      {/* 文字縮放 */}
-      <div className="wp-sliders">
+    <div className="theme-section-page theme-interface" data-bottom-reserve>
+      <div className="theme-swatch" aria-hidden>
+        <div className="theme-sample">
+          {(["calendar", "package", "music"] as const).map(id => (
+            <span key={id}><IconGlyph id={id} />{ICONS[id].label}</span>
+          ))}
+        </div>
+      </div>
+      <section className="theme-controls">
+        <h3>App 圖示樣式</h3>
+        <div className="theme-icon-choices">
+          {Object.entries(ICON_STYLES).map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={iconStyle === id}
+              onClick={() => update("--ui-icon-style", id)}>
+              <IconGlyph id="package" variant={id} />{label}
+            </button>
+          ))}
+        </div>
+        <p>沿用自訂圖片，其他圖示套用所選樣式。</p>
+      </section>
+      <section className="theme-controls">
+        <h3>介面材質</h3>
+        {SURFACE_CONTROLS.map(({ key, label, max, initial, unit }) => {
+          const stored = parseFloat(draft.cssOverrides[key]);
+          const value = Number.isFinite(stored) ? Math.min(max, Math.max(0, stored)) : initial;
+          return (
+            <div className="wp-slider-row" key={key}>
+              <label htmlFor={key}>{label}</label>
+              <input id={key} className="ui-slider" type="range" min={0} max={max} value={value}
+                onChange={e => update(key, e.target.value + unit)} />
+              <span className="wp-slider-value">{value}{unit}</span>
+            </div>
+          );
+        })}
+        <p>共用卡片與背景會隨設定透色。模糊只用在小面積玻璃，桌布仍在「桌布」調整。</p>
+      </section>
+      <section className="theme-controls">
+        <h3>文字與動效</h3>
         <div className="wp-slider-row">
-          <label>{"文字縮放"}</label>
+          <label htmlFor="theme-text-scale">文字縮放</label>
           <input
             className="ui-slider"
             type="range"
+            id="theme-text-scale"
             min={75}
             max={150}
             step={5}
             value={pct}
-            onChange={(e) => updateScale(Number(e.target.value) / 100)}
+            onChange={(e) => update("--app-text-scale", String(Number(e.target.value) / 100))}
           />
           <span className="wp-slider-value">{pct}%</span>
         </div>
-      </div>
+        <label className="theme-motion">
+          <span>介面動效</span>
+          <input type="checkbox" checked={draft.cssOverrides["--ui-motion"] !== "off"}
+            onChange={e => update("--ui-motion", e.target.checked ? "on" : "off")} />
+        </label>
+        <p>啟用時仍遵循系統的「減少動態效果」。</p>
+      </section>
 
       {/* 字型選擇 */}
-      <div className="mt-4">
-        <p className="ts-13 font-medium mb-8" style={{ color: "var(--c-text-title)" }}>{"字型"}</p>
+      <section className="theme-controls">
+        <h3>字型</h3>
         {draft.fontAssetId && (
           <div className="mb-2 flex justify-end">
             <button
@@ -1104,7 +1135,7 @@ function TextScalePage({
         <div className="my-3">
           <button
             type="button"
-            className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+            className="theme-font-upload"
             onClick={() => fontFileRef.current?.click()}
           >
             <Type size={15} strokeWidth={1.8} />
@@ -1118,13 +1149,8 @@ function TextScalePage({
           className="hidden"
           onChange={handleFontUpload}
         />
-      </div>
-
-      <p className="ts-11 text-[var(--c-icon)] leading-relaxed mt-12">
-        {"文字縮放：以目前設計字號為 100%，範圍 75% ~ 150%。"}
-        <br />
-        {"字型：上傳 .ttf / .otf / .woff2 檔案。"}
-      </p>
+        <p>支援 .ttf、.otf、.woff 和 .woff2 字型檔。文字縮放範圍為 75% 到 150%。</p>
+      </section>
     </div>
   );
 }

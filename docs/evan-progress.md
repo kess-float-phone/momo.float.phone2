@@ -2,6 +2,50 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 暮色玻璃介面調整
+
+[共用設計](gpt-redesign.md) · 以手機寬度檢查淺深色和原有操作，測試細節與畫面在各批 PR。
+
+### 第 1 批 · 共用設計、桌面、小工具、外觀與設定
+
+[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F01-dusk-foundation)
+
+桌面沿用自訂桌布，只有未指定桌布時顯示暮色雲海。設定與外觀用靜態漸層及透明卡片。檢查桌面、設定和外觀的圖文距離、淺深色與換頁。
+
+### 第 2 批 · 日曆、記帳、背單字、手記、時光信與專注
+
+[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F02-daily)
+
+<!-- gpt-batch-2 -->
+
+### 第 3 批 · 閱讀、共創、攻略本、在場與音樂
+
+[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F03-library)
+
+<!-- gpt-batch-3 -->
+
+### 第 4 批 · 夢境、劇情、漫卷、冒險、遊戲與調酒
+
+[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F04-scenes)
+
+<!-- gpt-batch-4 -->
+
+### 第 5 批 · 購物、包裹、熱點、小紅書、脆、查手機、應用市場、資源集市與角色
+
+[包裹與共用外觀 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F05-parcel)
+
+包裹用配送摘要、篩選、節點和最新事件重排清單，待取件標實橘、異常標實紅。每組單號保留獨立的進度、上次查詢及物流事件。共用設定集中在「外觀 → 文字與介面」，沿用文字縮放、上傳字型與主題保存，加入圖示樣式、玻璃與背景透明度、模糊和動效。自訂圖片優先。後續版面與驗收方式見[設計規則](gpt-redesign.md)。
+
+Chromium 以 390 × 844 比對 main 與改版，另以 320 像素寬檢查放大文字及長單號。使用隔離測試資料走過新增、編輯、雙單號、查詢回應、篩選、封存、還原與刪除。從外觀選細線圖示並改動各滑桿，重整後核對桌面及不同 App 共用的設定。未連線查件或實測實體 iPhone。
+
+<!-- gpt-batch-5 -->
+
+### 第 6 批 · 聊天列表、標題欄、氣泡與訊息卡片
+
+[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F06-chat)
+
+<!-- gpt-batch-6 -->
+
 ## App 內建還是匯入：現況與打算（尚未動手）
 
 現況（main 17f88a5）：
