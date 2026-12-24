@@ -295,6 +295,7 @@ export async function saveRawFile(bookId: string, data: ArrayBuffer | Blob): Pro
         tx.objectStore(RAW_FILE_STORE_NAME).put(data instanceof Blob ? data : new Blob([data]), bookId);
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error ?? new Error("寫入中止"));
     });
     idb.close();
 }
@@ -306,6 +307,7 @@ export async function deleteRawFile(bookId: string): Promise<void> {
         tx.objectStore(RAW_FILE_STORE_NAME).delete(bookId);
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error ?? new Error("寫入中止"));
     });
     idb.close();
 }

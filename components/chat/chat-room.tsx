@@ -12,6 +12,8 @@ import { translateReasoningText } from "@/lib/reasoning-translate";
 import { findMemoryUsageForMessage, type MemoryUsageRecord } from "@/lib/memory-usage-log";
 import { MemoryUsageSheet } from "@/components/memory/memory-usage-sheet";
 import { sameRowDeps } from "@/lib/chat-row-deps";
+import { CrashBoundary } from "@/components/crash-boundary";
+import { installChatDraftKeeper } from "@/lib/chat-draft-keeper";
 import { isRepeatedInnerThought } from "@/lib/chat-alive";
 import { dropCrossWorldMoneyParts } from "@/lib/real-world/money";
 import { requestAutoScheduleSoon } from "@/lib/auto-schedule";
@@ -195,9 +197,18 @@ function hasOfflineHtmlPreview(text: string): boolean {
 
 // 聊天室的一列訊息：deps 每一項都沒變就沿用上次畫好的結果，不重建整列。
 // 以前載入更早的訊息、收到新回覆、串流每一幀都會把畫面上全部泡泡重畫一次，聊越久越卡。
+// 這則資料壞了、畫不出來時只有這一列顯示說明，整個聊天室照常。
 const ChatMessageRow = memo(function ChatMessageRow({ render }: { deps: readonly unknown[]; render: () => React.ReactNode }) {
-    return <>{render()}</>;
+    return (
+        <CrashBoundary name="聊天訊息" resetKey={render} fallback={<div className="chat-sys-msg mx-auto">這則訊息顯示不出來，資料還留著</div>}>
+            <ChatMessageRowContent render={render} />
+        </CrashBoundary>
+    );
 }, sameRowDeps);
+
+function ChatMessageRowContent({ render }: { render: () => React.ReactNode }) {
+    return <>{render()}</>;
+}
 
 const OfflineAssistantTextBlock = memo(function OfflineAssistantTextBlock({
     text,
@@ -560,8 +571,11 @@ type RichModalKind = "photo" | "text_photo" | "red_packet" | "transfer" | "locat
 type ChatTextInputHandle = {
     appendText: (text: string, options?: { focus?: boolean }) => void;
     clear: () => void;
+    getText: () => string;
 };
 type OfflineTextInputHandle = {
+    getText: () => string;
+    appendText: (text: string, options?: { focus?: boolean }) => void;
     clear: () => void;
     setText: (text: string) => void;
     restoreIfEmpty: (text: string) => void;
@@ -791,6 +805,7 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
     useImperativeHandle(ref, () => ({
         appendText,
         clear: clearDraft,
+        getText: () => textareaRef.current?.value ?? "",
     }), [appendText, clearDraft]);
 
     const handleSubmit = () => {
@@ -1132,7 +1147,9 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
             if (inputTextRef.current.trim()) return;
             setTextAndResize(text);
         },
-    }), [setTextAndResize]);
+        getText: () => textareaRef.current?.value ?? "",
+        appendText,
+    }), [appendText, setTextAndResize]);
 
     const handleSubmit = () => {
         if (isOfflineGenerating) {
@@ -1317,6 +1334,12 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const [showStickerPanel, setShowStickerPanel] = useState(false);
     const chatTextInputRef = useRef<ChatTextInputHandle | null>(null);
     const offlineTextInputRef = useRef<OfflineTextInputHandle | null>(null);
+    // 退到背景或重新整理時，打到一半的字先存起來
+    useEffect(() => installChatDraftKeeper(
+        session.id,
+        offlineMode,
+        () => (offlineMode ? offlineTextInputRef.current : chatTextInputRef.current),
+    ), [session.id, offlineMode]);
 
     useEffect(() => {
         const syncEnterToSend = () => {

@@ -1,4 +1,6 @@
 import Dexie from "dexie";
+import { readWithReopen } from "./durable-table";
+import { reportStorageFailure } from "./storage-health";
 
 // ── Database ─────────────────────────────────────
 
@@ -91,7 +93,13 @@ function generateId(): string {
 
 export async function storeMediaBlob(blob: Blob, mimeType: string, category: MediaCacheEntry["mediaCategory"]): Promise<string> {
     const id = generateId();
-    await getDb().entries.put({ id, blob, mimeType, mediaCategory: category, createdAt: Date.now() });
+    const entry = { id, blob, mimeType, mediaCategory: category, createdAt: Date.now() };
+    try {
+        await readWithReopen(getDb(), () => getDb().entries.put(entry));
+    } catch (err) {
+        reportStorageFailure(err, "圖片與語音");
+        throw err;
+    }
     return `${MEDIA_STORE_PROTOCOL}${id}`;
 }
 
@@ -107,7 +115,7 @@ export async function storeMediaBase64(b64: string, declaredMime?: string): Prom
 
 export async function loadMediaBlob(ref: string): Promise<{ blob: Blob; mimeType: string; category: MediaCacheEntry["mediaCategory"] } | null> {
     const id = ref.startsWith(MEDIA_STORE_PROTOCOL) ? ref.slice(MEDIA_STORE_PROTOCOL.length) : ref;
-    const entry = await getDb().entries.get(id);
+    const entry = await readWithReopen(getDb(), () => getDb().entries.get(id));
     if (!entry) return null;
     return { blob: entry.blob, mimeType: entry.mimeType, category: entry.mediaCategory };
 }

@@ -1,3 +1,4 @@
+import { reportStorageFailure } from "./storage-health";
 import { callQaAgent, compactQaContext, formatQaErrorMessage, type QaContextEntry } from "./qa-agent-engine";
 import { QA_TOOLS, formatQaToolSubtitle, type QaCreatedContent, type QaProposedCommit } from "./qa-agent-tools";
 import { loadQaGithubConfig } from "./qa-github";
@@ -241,6 +242,8 @@ let sessions: QaSession[] = [];
 let activeSessionId: string | null = null;
 let hydrated = false;
 let hydratePromise: Promise<void> | null = null;
+/** 開機時舊對話沒讀出來：之後存檔要把資料庫裡的一起留著，不能用空的蓋掉 */
+let loadFailed = false;
 let isGenerating = false;
 let abortController: AbortController | null = null;
 let snapshot: QaChatSnapshot = { sessions, activeSessionId, hydrated, isGenerating, contextUsage: 0, isCompacting: false };
@@ -279,12 +282,24 @@ function persistState() {
             try {
                 const db = request.result;
                 const tx = db.transaction(QA_STORE, "readwrite");
-                const state: PersistedState = { sessions, activeSessionId };
-                tx.objectStore(QA_STORE).put(state, QA_STATE_KEY);
+                const store = tx.objectStore(QA_STORE);
+                if (loadFailed) {
+                    const existing = store.get(QA_STATE_KEY);
+                    existing.onsuccess = () => {
+                        const kept = (existing.result as PersistedState | undefined)?.sessions ?? [];
+                        const known = new Set(sessions.map((s) => s.id));
+                        sessions = [...sessions, ...kept.filter((s) => s?.id && !known.has(s.id))];
+                        loadFailed = false;
+                        store.put({ sessions, activeSessionId } satisfies PersistedState, QA_STATE_KEY);
+                    };
+                } else {
+                    store.put({ sessions, activeSessionId } satisfies PersistedState, QA_STATE_KEY);
+                }
                 tx.oncomplete = () => db.close();
-                tx.onerror = () => db.close();
-            } catch {
-                // 忽略持久化失敗，記憶體態仍可用。
+                tx.onabort = () => { reportStorageFailure(tx.error, "工坊對話"); db.close(); };
+            } catch (err) {
+                // 記憶體態仍可用。
+                reportStorageFailure(err, "工坊對話");
             }
         };
     } catch {
@@ -350,18 +365,21 @@ export async function hydrateQaChat(): Promise<void> {
                         resolve();
                     };
                     get.onerror = () => {
+                        loadFailed = true;
                         hydrated = true;
                         emit();
                         db.close();
                         resolve();
                     };
                 } catch {
+                    loadFailed = true;
                     hydrated = true;
                     emit();
                     resolve();
                 }
             };
             request.onerror = () => {
+                loadFailed = true;
                 hydrated = true;
                 emit();
                 resolve();

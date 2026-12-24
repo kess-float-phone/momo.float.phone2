@@ -4,6 +4,7 @@ import { sha256BlobHex } from "../sha256-stream";
 import { CLOUD_CREDENTIAL_KV_KEYS, DATA_MODULES, getDataModule } from "./modules";
 import { clearSource, exportSource, importSource, inspectSource } from "./idb";
 import { markRestorePending } from "./restore-pending";
+import { ensureNoPendingWrites } from "../durable-table";
 import { resetAllLinkBackfill } from "../memory-links";
 import { createMediaCollector, estimateValueBytes, utf8Bytes, type MediaCollector, type MediaResolver } from "./serializers";
 import type {
@@ -533,6 +534,8 @@ export async function importBackupBlob(blob: Blob, moduleIds?: DataModuleId[], o
   const manifest = await parseManifestFile(manifestFile);
   // 不含圖片、或只含最近幾天圖片的備份：手機上原有的圖片留著，不拿空白去蓋
   const keepMedia = Boolean(manifest.mediaExcluded || manifest.dynamicImageDays);
+
+  await ensureNoPendingWrites();
 
   const selected = moduleIds && moduleIds.length > 0 ? new Set(moduleIds) : null;
   const total: ImportResult = { added: 0, skipped: 0, overwritten: 0, errors: [] };

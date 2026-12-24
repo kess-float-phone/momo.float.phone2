@@ -5,6 +5,7 @@
 import { geminiBlockedMessage, geminiSafetySettings, isGeminiSafetyReason } from "./gemini-safety";
 import type { ApiConfig } from "./settings-types";
 import { pushApiLog } from "./api-log-store";
+import { noteLlmRequest } from "./llm-activity";
 import { applyAnthropicSampling, sendWithAnthropicSamplingRetry } from "./anthropic-sampling";
 import { MISSING_API_KEY_MESSAGE, MISSING_API_URL_MESSAGE, explainProviderError } from "./provider-error-text";
 
@@ -178,6 +179,7 @@ export async function simpleLLMCall(
         const bodyTokenEstimate = Math.ceil(bodySize / 3);
         console.log("[simpleLLMCall] Request:", { url: fetchUrl.slice(0, 80), bodySize, bodyTokenEstimate, model: config.defaultModel });
 
+        noteLlmRequest();
         const res = anthropicBody
             ? await sendWithAnthropicSamplingRetry(anthropicBody, next => fetch(fetchUrl, { method: "POST", headers, body: JSON.stringify(next), signal }))
             : await fetch(fetchUrl, { method: "POST", headers, body, signal });

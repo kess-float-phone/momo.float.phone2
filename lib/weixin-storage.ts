@@ -1,4 +1,5 @@
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { parseRows } from "./json-rows";
 // lib/weixin-storage.ts
 // WeChat iLink Bot 配置持久化（localStorage）
 
@@ -16,7 +17,7 @@ export type WeixinBotConfig = {
 export function loadWeixinBots(): WeixinBotConfig[] {
     try {
         const raw = typeof window !== "undefined" ? kvGet(STORAGE_KEY) : null;
-        return raw ? (JSON.parse(raw) as WeixinBotConfig[]) : [];
+        return parseRows<WeixinBotConfig>(raw);
     } catch {
         return [];
     }

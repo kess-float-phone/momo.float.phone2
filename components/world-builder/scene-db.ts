@@ -77,6 +77,7 @@ export async function saveScene(name: string, objects: SceneObject[], existingId
     tx.objectStore(STORE_NAME).put(record);
     tx.oncomplete = () => resolve(id);
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error("寫入中止"));
   });
 }
 
@@ -129,5 +130,6 @@ export async function deleteScene(id: string): Promise<void> {
     tx.objectStore(STORE_NAME).delete(id);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error("寫入中止"));
   });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { chatDb } from "./chat-db";
+import { chatDb, dbWriteMessage } from "./chat-db";
 import { updateChatMessage, type ChatMessage } from "./chat-storage";
 import { estimateValueBytes } from "./data-management/serializers";
 import { collectRoomImageRefs, listDwellingLayouts, saveDwellingLayout } from "./dwelling-storage";
@@ -335,7 +335,7 @@ async function cleanChatGenericMedia(message: ChatMessage, nowIso: string): Prom
     mediaCleanedAt: nowIso,
   };
   const cached = updateChatMessage(message.id, { mediaUrl: undefined, mediaData: nextMediaData });
-  await chatDb.messages.put(cached ?? { ...message, mediaUrl: undefined, mediaData: nextMediaData });
+  await dbWriteMessage(cached ?? { ...message, mediaUrl: undefined, mediaData: nextMediaData });
   return freedBytes;
 }
 

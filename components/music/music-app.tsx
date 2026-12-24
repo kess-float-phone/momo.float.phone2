@@ -8,6 +8,7 @@ import {
     type MusicTrack,
 } from "@/lib/music-storage";
 import { useMusicControls, type MusicControlsValue } from "@/lib/music-context";
+import { noticeSaveError } from "@/lib/storage-health";
 import { SessionCustomCSS } from "@/components/ui/session-custom-css";
 import {
     isNeteaseConfigured, loadMusicApiConfig, saveMusicApiConfig,
@@ -160,7 +161,12 @@ export default function MusicApp({ onClose }: Props) {
             const { title, artist } = parseFilename(file.name);
             const duration = await getAudioDuration(file);
             const track: MusicTrack = { id: generateTrackId(), title, artist, duration, liked: false, addedAt: new Date().toISOString() };
-            await saveTrack(track, file);
+            try {
+                await saveTrack(track, file);
+            } catch (err) {
+                noticeSaveError(err, `「${title}」`);
+                break;
+            }
             newTracks.push(track);
         }
         if (newTracks.length > 0) setTracks(prev => [...newTracks, ...prev]);

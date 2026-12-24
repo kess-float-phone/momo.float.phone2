@@ -211,12 +211,15 @@ function NineSliceCalibrationDialog({
 
   useEffect(() => {
     let cancelled = false;
+    let objectUrl = "";
     (async () => {
       const { loadMediaObjectUrl } = await import("@/lib/media-cache-storage");
       const url = await loadMediaObjectUrl(request.mediaRef);
-      if (!cancelled) setImageUrl(url || "");
+      if (cancelled) { if (url) URL.revokeObjectURL(url); return; }
+      objectUrl = url || "";
+      setImageUrl(objectUrl);
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [request.mediaRef]);
 
   const setValue = (key: NineSliceSliderKey, raw: number) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent, type TouchEvent, type UIEvent, type WheelEvent } from "react";
+import { noticeSaveError } from "@/lib/storage-health";
 import { ShareFat } from "@phosphor-icons/react";
 import {
   AtSign,
@@ -1577,7 +1578,10 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
             const preview = URL.createObjectURL(blob);
             setImageMap(prev => ({ ...prev, [assetId]: preview }));
             resolve({ assetId, dataUrl: preview, width: canvas.width, height: canvas.height });
-          }).catch(() => resolve(null));
+          }).catch((err) => {
+            noticeSaveError(err, "圖片");
+            resolve(null);
+          });
         }, "image/jpeg", 0.82);
       };
       image.onerror = () => {
@@ -1641,7 +1645,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
               coverImageAssetId: assetId,
             },
           }));
-        });
+        }).catch((err) => noticeSaveError(err, "封面"));
       }, "image/jpeg", 0.84);
     };
     image.onerror = () => {

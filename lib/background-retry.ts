@@ -61,6 +61,13 @@ export function recordBackgroundFailure(key: string, now = Date.now()): { notify
     const all = readAll();
     const prev = all[key];
     const today = localDay(now);
+    // 手機沒網路：請求根本沒送出去，不算一次失敗，也不留錯誤；一分鐘後再看。
+    // 以前斷網一兩個小時就把當天六次用完，連上後也要等到隔天才會主動說話。
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        all[key] = { failures: prev?.failures ?? 0, nextAt: now + BACKGROUND_RETRY_BASE_MS, noticed: prev?.noticed ?? false, updatedAt: now, day: prev?.day ?? today };
+        writeAll(all, now);
+        return { notify: false, gaveUp: false, retryInMs: BACKGROUND_RETRY_BASE_MS };
+    }
     const failures = (prev && prev.day === today ? prev.failures : 0) + 1;
     const retryInMs = backgroundRetryDelayMs(failures);
     const notify = !prev?.noticed;

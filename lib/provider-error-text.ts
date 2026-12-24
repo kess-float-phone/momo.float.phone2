@@ -37,7 +37,8 @@ export function rawErrorMessage(error: unknown): string {
 }
 
 /** 句子裡指到哪一頁設定；沒指到就回傳 null。 */
-export function settingsPageForMessage(text: string): "api" | "binding" | null {
+export function settingsPageForMessage(text: string): "api" | "binding" | "data" | null {
+    if (text.includes("到「資料管理」")) return "data";
     if (text.includes("「API 套用規則」")) return "binding";
     return text.includes("「API 設定」") ? "api" : null;
 }

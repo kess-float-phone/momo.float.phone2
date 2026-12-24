@@ -59,6 +59,10 @@ import { CoCreateApp } from "@/components/cocreate/cocreate-app";
 import { AppMarketApp } from "@/components/app-market/app-market-app";
 import { CustomAppRunner } from "@/components/app-market/custom-app-runner";
 import { CustomAppForegroundBoundary } from "@/components/app-market/custom-app-failure";
+import { AppCrashBoundary, CrashBoundary } from "@/components/crash-boundary";
+import { installStaleBuildGuard, settleStaleBuild } from "@/lib/stale-build";
+import { startStorageNotices } from "@/lib/storage-health";
+import { reportHydrationFailure } from "@/lib/hydration-gate";
 import { hydrateKvDb, kvGet, kvSet, kvRemove, kvKeysWithPrefix } from "@/lib/kv-db";
 import { deleteDatabase } from "@/lib/data-management/idb";
 import { hydrateStoryStorage } from "@/lib/story-storage";
@@ -1063,6 +1067,11 @@ const MusicShellOverlays = memo(function MusicShellOverlays({
   );
 });
 
+/** renderAppBody 要在邊界裡面執行，出錯才接得住 */
+function ActiveAppBody({ render }: { render: () => ReactNode }) {
+  return <>{render()}</>;
+}
+
 export function DesktopShell({ initialThemeProfile, initialThemeAssets }: DesktopShellProps) {
   const musicOverlayControllerRef = useRef<MusicOverlayController | null>(null);
   const handleMusicOverlayControllerChange = useCallback((controller: MusicOverlayController | null) => {
@@ -1821,6 +1830,9 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
         console.warn("[Desktop] storage hydration error:", err);
       }
 
+      // 有資料沒讀出來：先停在這裡讓她重試。照常往下走會拿空的設定、會話去存，把原有的蓋掉。
+      if (!cancelled && reportHydrationFailure()) return;
+
       // Clear stale generating flags from previous browser session
       // (if the user closed the browser while AI was generating, the flag would be stuck forever)
       kvKeysWithPrefix("chat-generating:").forEach(k => kvRemove(k));
@@ -2155,6 +2167,12 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
+  // 桌面停著、沒在編輯，才允許自動換到新版本
+  const desktopIdleRef = useRef(true);
+  desktopIdleRef.current = !activeApp && !editMode;
+  useEffect(() => installStaleBuildGuard(() => desktopIdleRef.current), []);
+  useEffect(() => { if (!activeApp) settleStaleBuild(); }, [activeApp]);
+
   // Global notice from mascot (or other non-prop sources)
   useEffect(() => {
     const onGlobalNotice = (e: Event) => {
@@ -2162,7 +2180,11 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       if (text) setNotice(text);
     };
     window.addEventListener("global-notice", onGlobalNotice);
-    return () => window.removeEventListener("global-notice", onGlobalNotice);
+    const stopStorageNotices = startStorageNotices();
+    return () => {
+      stopStorageNotices();
+      window.removeEventListener("global-notice", onGlobalNotice);
+    };
   }, []);
 
   useEffect(() => {
@@ -4214,10 +4236,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
 
   return (
     <>
-      <RealWorldWeatherScheduler />
-      <FutureLettersScheduler />
-      <FloatInvitesScheduler />
-      <AutoScheduleScheduler />
+      <CrashBoundary name="天氣排程" fallback={null}><RealWorldWeatherScheduler /></CrashBoundary>
+      <CrashBoundary name="時光信排程" fallback={null}><FutureLettersScheduler /></CrashBoundary>
+      <CrashBoundary name="邀約排程" fallback={null}><FloatInvitesScheduler /></CrashBoundary>
+      <CrashBoundary name="日程排程" fallback={null}><AutoScheduleScheduler /></CrashBoundary>
       <section
         className="phone-shell-wrap"
         style={{
@@ -4227,7 +4249,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
         data-hide-top-bar={draftTheme.hideTopBar ? "1" : "0"}
       >
         {/* User's global custom CSS is injected via useEffect into document.head */}
-        {!activeApp && !editMode && <DesktopLetterEnvelope />}
+        {!activeApp && !editMode && <CrashBoundary name="桌面的信" fallback={null}><DesktopLetterEnvelope /></CrashBoundary>}
         <div className="phone-case">
           <div className="phone-frame">
             <div
@@ -4276,7 +4298,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 </div>
               </header>
 
-              {notice ? (
+              {notice && !activeApp ? (
                 <aside className="phone-shell-notice" role="status" aria-live="polite" onClick={() => setNotice(null)}>
                   <ErrorText text={notice} />
                 </aside>
@@ -4523,10 +4545,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
               {musicCustomCss && <style dangerouslySetInnerHTML={{ __html: musicCustomCss }} />}
 
               {/* Music overlays are isolated so playback progress does not rerender the desktop shell. */}
-              <MusicShellOverlays
-                activeApp={activeApp}
-                onControllerChange={handleMusicOverlayControllerChange}
-              />
+              <CrashBoundary name="音樂浮窗" resetKey={activeApp} fallback={null}>
+                <MusicShellOverlays
+                  activeApp={activeApp}
+                  onControllerChange={handleMusicOverlayControllerChange}
+                />
+              </CrashBoundary>
 
               {/* Mini chat window — persists across music pages */}
               <MiniAppWindow
@@ -4535,12 +4559,14 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 onClose={handleMiniChatClose}
                 onExpand={handleMiniChatExpand}
               >
-                <PhoneChatApp
-                  onClose={handleMiniChatClose}
-                  onSessionChange={handleMiniChatSessionChange}
-                  sharePayload={miniSharePayload}
-                  onShareDone={handleMiniShareDone}
-                />
+                <AppCrashBoundary appId="mini-chat" appName="聊天" onClose={handleMiniChatClose}>
+                  <PhoneChatApp
+                    onClose={handleMiniChatClose}
+                    onSessionChange={handleMiniChatSessionChange}
+                    sharePayload={miniSharePayload}
+                    onShareDone={handleMiniShareDone}
+                  />
+                </AppCrashBoundary>
               </MiniAppWindow>
 
               <div
@@ -4787,22 +4813,27 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 ) : (
                   <>
                     <section className="phone-app-pane" style={activeApp === "dwelling" || activeApp === "xiaohongshu" || activeApp === "shopping" ? { display: "none" } : undefined}>
-                      {renderAppBody()}
+                      <AppCrashBoundary appId={activeApp} appName={activeIcon?.label || "這個 App"} onClose={() => setActiveApp(null)}>
+                        <ActiveAppBody render={renderAppBody} />
+                      </AppCrashBoundary>
                     </section>
                     {/* DwellingApp stays mounted while generating — auto-unmounts when idle */}
                     {dwellingMounted && (
                       <section className="phone-app-pane" style={activeApp !== "dwelling" ? { display: "none" } : undefined}>
-                        <DwellingApp
-                          onClose={() => setActiveApp(null)}
-                          visible={activeApp === "dwelling"}
-                          onIdle={() => { if (activeApp !== "dwelling") setDwellingMounted(false); }}
-                        />
+                        <AppCrashBoundary appId="dwelling" appName="棲所" onClose={() => { setActiveApp(null); setDwellingMounted(false); }}>
+                          <DwellingApp
+                            onClose={() => setActiveApp(null)}
+                            visible={activeApp === "dwelling"}
+                            onIdle={() => { if (activeApp !== "dwelling") setDwellingMounted(false); }}
+                          />
+                        </AppCrashBoundary>
                       </section>
                     )}
                   </>
                 )}
                 {xiaohongshuMounted && (
                   <section className="phone-app-pane" style={activeApp !== "xiaohongshu" ? { display: "none" } : undefined}>
+                    <AppCrashBoundary appId="xiaohongshu" appName="小紅書" onClose={() => { setActiveApp(null); setXiaohongshuBusy(false); setXiaohongshuMounted(false); }}>
                     <XiaohongshuApp
                       onClose={handleCloseXiaohongshu}
                       onNotice={setNotice}
@@ -4815,10 +4846,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                         }
                       }}
                     />
+                    </AppCrashBoundary>
                   </section>
                 )}
                 {shoppingMounted && (
                   <section className="phone-app-pane" style={activeApp !== "shopping" ? { display: "none" } : undefined}>
+                    <AppCrashBoundary appId="shopping" appName="購物" onClose={() => { setActiveApp(null); setShoppingBusy(false); setShoppingMounted(false); }}>
                     <ShoppingApp
                       onClose={handleCloseShopping}
                       visible={activeApp === "shopping"}
@@ -4830,6 +4863,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                         }
                       }}
                     />
+                    </AppCrashBoundary>
                   </section>
                 )}
               </div>
@@ -4904,11 +4938,11 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                   })}
                 </footer>
               ) : null}
-              <DebugPromptPanel />
-              <QuickActionFloat />
-              <MascotFloat />
+              <CrashBoundary name="提示詞檢視" fallback={null}><DebugPromptPanel /></CrashBoundary>
+              <CrashBoundary name="懸浮球" fallback={null}><QuickActionFloat /></CrashBoundary>
+              <CrashBoundary name="桌寵" fallback={null}><MascotFloat /></CrashBoundary>
               {/* 預覽彈窗宿主：獨立於桌寵的展開/收起狀態，否則桌寵收成小球時彈不出來 */}
-              <MascotPreviewHost />
+              <CrashBoundary name="桌寵預覽" fallback={null}><MascotPreviewHost /></CrashBoundary>
 
               {/* Widget Picker Bottom Sheet */}
               {showWidgetPicker && (
@@ -5127,8 +5161,14 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
           </div>
         </div>
       </section>
+      {/* 開著 App 時，App 畫面疊在外殼上面；同一則提示改放最外層才看得到、按得到 */}
+      {notice && activeApp ? (
+        <aside className="phone-shell-notice" style={{ position: "fixed", zIndex: 3000 }} role="status" aria-live="polite" onClick={() => setNotice(null)}>
+          <ErrorText text={notice} />
+        </aside>
+      ) : null}
       {/* 微信雲同步過程視覺化：拉取/上傳/執行包同步與失敗都在這裡冒 toast */}
-      <WeixinSyncToast />
+      <CrashBoundary name="微信同步提示" fallback={null}><WeixinSyncToast /></CrashBoundary>
     </>
   );
 }

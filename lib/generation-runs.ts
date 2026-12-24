@@ -38,6 +38,11 @@ export function isGenerationRunning(key: string): boolean {
     return runs.has(key);
 }
 
+/** 有任何一件還在寫（日程、夢、信、聊天）：這時不能自動重新整理 */
+export function hasGenerationRunning(): boolean {
+    return runs.size > 0;
+}
+
 /** 這次生成附帶的說明（例如正在寫哪一場夢），回到畫面時接得上。 */
 export function getGenerationNote(key: string): string | undefined {
     return runs.get(key)?.note;

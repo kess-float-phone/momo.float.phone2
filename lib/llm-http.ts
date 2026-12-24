@@ -7,6 +7,7 @@
 
 import type { LlmRequestPayload } from "./llm-provider-adapter";
 import { sendWithAnthropicSamplingRetry } from "./anthropic-sampling";
+import { noteLlmRequest } from "./llm-activity";
 
 export type FetchLlmPayloadOptions = {
     signal?: AbortSignal;
@@ -28,6 +29,7 @@ function sendBody(
     options: FetchLlmPayloadOptions,
 ): Promise<Response> {
     const bodyText = JSON.stringify(body);
+    noteLlmRequest();
     if (payload.serverProxy) {
         return fetch("/api/llm-proxy", {
             method: "POST",

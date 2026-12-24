@@ -38,6 +38,10 @@ let _commentsCache: MomentComment[] | null = null;
 let _hydrated = false;
 let _hydratePromise: Promise<void> | null = null;
 
+export function isMomentsHydrated(): boolean {
+    return _hydrated;
+}
+
 export function hydrateMomentsStorage(): Promise<void> {
     if (_hydrated || typeof window === "undefined") return Promise.resolve();
     if (_hydratePromise) return _hydratePromise;
@@ -71,6 +75,11 @@ export function loadMomentPosts(): MomentPost[] {
 export function saveMomentPosts(posts: MomentPost[]): void {
     if (!isBrowser()) return;
     _postsCache = posts;
+    if (!_hydrated) {
+        // 還沒讀好就整批替換會把沒讀到的清掉，只新增
+        posts.forEach(dbPutPost);
+        return;
+    }
     dbReplacePosts(posts);
 }
 

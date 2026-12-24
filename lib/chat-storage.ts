@@ -5,7 +5,7 @@ import { noteChangedMessage } from "./changed-messages";
 import {
     chatDb,
     initChatDb,
-    dbPutMessage, dbDeleteMessage, dbDeleteMessagesBySession, dbDeleteMessagesByIds,
+    dbPutMessage, dbWriteMessage, dbDeleteMessage, dbDeleteMessagesBySession, dbDeleteMessagesByIds,
     dbPutMessages, dbPutSessions, dbPutContacts, dbDeleteSession,
     dbReplaceContacts, dbReplaceSessions, dbBulkPutMessages,
 } from "./chat-db";
@@ -1319,6 +1319,28 @@ function refreshSessionPreviewMetadata(sessions: ChatSession[]): NormalizedList<
     return { items, changed };
 }
 
+/** 缺欄位或型別不對的訊息，在記憶體裡補成能顯示的樣子；資料庫裡那筆不改。一則壞掉不能讓聊天整個打不開。 */
+export function repairMessageShape(message: ChatMessage): ChatMessage {
+    const raw = message as unknown as Record<string, unknown>;
+    const fix: Record<string, unknown> = {};
+    if (typeof raw.content !== "string") fix.content = raw.content === undefined || raw.content === null ? "" : typeof raw.content === "object" ? "（這則訊息的內容壞了）" : String(raw.content);
+    if (typeof raw.createdAt !== "string") {
+        const time = new Date(typeof raw.createdAt === "number" ? raw.createdAt : 0);
+        fix.createdAt = (Number.isNaN(time.getTime()) ? new Date(0) : time).toISOString();
+    }
+    if (typeof raw.role !== "string") fix.role = "system";
+    if (typeof raw.sessionId !== "string") fix.sessionId = "";
+    for (const key of ["mediaUrl", "innerMonologue", "statusPanel", "reasoningText"]) {
+        if (raw[key] !== undefined && raw[key] !== null && typeof raw[key] !== "string") fix[key] = undefined;
+    }
+    for (const key of ["stateValues", "freshStateValues"]) {
+        const values = raw[key];
+        if (values === undefined || (Array.isArray(values) && values.every(item => item && typeof item === "object"))) continue;
+        fix[key] = Array.isArray(values) ? values.filter(item => item && typeof item === "object") : undefined;
+    }
+    return Object.keys(fix).length > 0 ? { ...message, ...fix } as ChatMessage : message;
+}
+
 /**
  * Hydrate in-memory caches from IndexedDB. Must be awaited once at app startup
  * before any chat data is accessed. Concurrent calls share the same promise;
@@ -1328,7 +1350,7 @@ export function hydrateChatStorage(): Promise<void> {
     if (_hydrated || typeof window === "undefined") return Promise.resolve();
     if (_hydratePromise) return _hydratePromise;
     _hydratePromise = initChatDb().then(data => {
-        const normalizedToolHistory = normalizeLegacyTextToolHistory(data.messages);
+        const normalizedToolHistory = normalizeLegacyTextToolHistory(data.messages.map(repairMessageShape));
         _messagesCache = normalizedToolHistory.items;
         if (normalizedToolHistory.changedMessages.length > 0) {
             dbPutMessages(normalizedToolHistory.changedMessages);
@@ -2076,7 +2098,7 @@ export function retractChatMessage(messageId: string) {
 export function clearChatSessionMessages(sessionId: string) {
     const deletedMessages = _messagesCache.filter(m => m.sessionId === sessionId);
     _messagesCache = _messagesCache.filter(m => m.sessionId !== sessionId);
-    dbDeleteMessagesBySession(sessionId);
+    dbDeleteMessagesBySession(sessionId, deletedMessages.map(m => m.id));
 
     // Update session to remove last message preview
     const sessions = loadChatSessions();
@@ -2304,7 +2326,7 @@ export async function persistMessageVoiceAudio(
     try {
         const stored = await chatDb.messages.get(messageId);
         if (stored) {
-            await chatDb.messages.put({
+            await dbWriteMessage({
                 ...stored,
                 mediaUrl,
                 mediaData: { ...stored.mediaData, synthesizedFromText, ...(synthesizedEmotion ? { synthesizedEmotion } : {}) },

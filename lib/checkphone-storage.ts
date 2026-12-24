@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+import { DurableTable, readWithReopen } from "./durable-table";
 import { CHECKPHONE_APP_SPECS, type CheckPhoneAppId, type CheckPhoneManifest, type CheckPhoneSnapshot } from "./checkphone-config";
 import { kvGet, kvRemove, kvSet, registerDynamicPrefix } from "./kv-db";
 import { formatPromptTimestamp } from "./prompt-time";
@@ -36,6 +37,8 @@ class CheckPhoneDatabase extends Dexie {
 }
 
 const db = new CheckPhoneDatabase();
+const manifestWrites = new DurableTable<CheckPhoneManifestRow>(db, db.manifests, item => item.characterId);
+const snapshotWrites = new DurableTable<CheckPhoneSnapshotRow>(db, db.snapshots, item => item.id);
 const manifestCache = new Map<string, CheckPhoneManifest>();
 const snapshotCache = new Map<string, CheckPhoneSnapshot>();
 let hydrated = false;
@@ -159,12 +162,12 @@ export async function setCheckPhoneViewingApp(characterId: string | null, appId:
 
 export async function hydrateCheckPhoneStorage(): Promise<void> {
   if (hydrated || typeof window === "undefined") return;
-  hydrated = true;
   try {
-    const [rows, snapshots] = await Promise.all([
+    const [rows, snapshots] = await readWithReopen(db, () => Promise.all([
       db.manifests.toArray(),
       db.snapshots.toArray(),
-    ]);
+    ]));
+    hydrated = true;
     for (const row of rows) {
       manifestCache.set(row.characterId, row);
     }
@@ -184,7 +187,7 @@ export async function loadPhoneManifest(characterId: string): Promise<CheckPhone
   const cached = manifestCache.get(characterId);
   if (cached) return cached;
   try {
-    const row = await db.manifests.get(characterId);
+    const row = await readWithReopen(db, () => db.manifests.get(characterId));
     if (row) {
       manifestCache.set(characterId, row);
       return row;
@@ -198,7 +201,7 @@ export async function loadPhoneManifest(characterId: string): Promise<CheckPhone
 export async function savePhoneManifest(manifest: CheckPhoneManifest): Promise<void> {
   manifestCache.set(manifest.characterId, manifest);
   try {
-    await db.manifests.put(manifest);
+    await manifestWrites.put(manifest);
   } catch (error) {
     console.warn("[CheckPhoneStorage] save manifest error:", error);
   }
@@ -207,7 +210,7 @@ export async function savePhoneManifest(manifest: CheckPhoneManifest): Promise<v
 export async function clearPhoneManifest(characterId: string): Promise<void> {
   manifestCache.delete(characterId);
   try {
-    await db.manifests.delete(characterId);
+    await manifestWrites.deleteMany([characterId]);
   } catch (error) {
     console.warn("[CheckPhoneStorage] clear manifest error:", error);
   }
@@ -232,7 +235,7 @@ export async function loadPhoneSnapshot<AppPayload = unknown>(
   const cached = snapshotCache.get(key);
   if (cached) return cached as CheckPhoneSnapshot<AppPayload>;
   try {
-    const row = await db.snapshots.get(key);
+    const row = await readWithReopen(db, () => db.snapshots.get(key));
     if (row) {
       snapshotCache.set(key, row);
       return row as CheckPhoneSnapshot<AppPayload>;
@@ -246,7 +249,7 @@ export async function loadPhoneSnapshot<AppPayload = unknown>(
 export async function savePhoneSnapshot<AppPayload = unknown>(snapshot: CheckPhoneSnapshot<AppPayload>): Promise<void> {
   snapshotCache.set(snapshot.id, snapshot as CheckPhoneSnapshot);
   try {
-    await db.snapshots.put(snapshot as CheckPhoneSnapshot);
+    await snapshotWrites.put(snapshot as CheckPhoneSnapshot);
   } catch (error) {
     console.warn("[CheckPhoneStorage] save snapshot error:", error);
   }
@@ -259,7 +262,7 @@ export async function clearPhoneSnapshot(characterId: string, appId: CheckPhoneA
   const key = snapshotKey(characterId, appId);
   snapshotCache.delete(key);
   try {
-    await db.snapshots.delete(key);
+    await snapshotWrites.deleteMany([key]);
   } catch (error) {
     console.warn("[CheckPhoneStorage] clear snapshot error:", error);
   }

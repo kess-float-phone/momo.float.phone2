@@ -5,6 +5,7 @@
 // array on every like/comment). Same pattern as chat-db.ts.
 
 import Dexie from "dexie";
+import { DurableTable, readWithReopen } from "./durable-table";
 import type { MomentPost, MomentComment } from "./moments-types";
 
 class MomentsDatabase extends Dexie {
@@ -22,10 +23,14 @@ class MomentsDatabase extends Dexie {
 
 export const momentsDb = new MomentsDatabase();
 
-/** Load all posts & comments for the in-memory caches. No legacy migration. */
+const postWrites = new DurableTable<MomentPost>(momentsDb, momentsDb.posts, item => item.id);
+const commentWrites = new DurableTable<MomentComment>(momentsDb, momentsDb.comments, item => item.id);
+
+/** Load all posts & comments for the in-memory caches. No legacy migration.
+ *  讀不出來就丟錯（呼叫方會保持未讀好、下次再讀），不當成沒有動態。 */
 export async function initMomentsDb(): Promise<{ posts: MomentPost[]; comments: MomentComment[] }> {
     if (typeof window === "undefined") return { posts: [], comments: [] };
-    try {
+    return readWithReopen(momentsDb, async () => {
         const [posts, comments] = await Promise.all([
             // Newest-first, to match the runtime invariant: addMomentPost unshifts,
             // and the feed / action-parser assume loadMomentPosts() is newest-first.
@@ -34,28 +39,25 @@ export async function initMomentsDb(): Promise<{ posts: MomentPost[]; comments: 
             momentsDb.comments.toArray(),
         ]);
         return { posts, comments };
-    } catch (err) {
-        console.warn("[MomentsDB] load failed:", err);
-        return { posts: [], comments: [] };
-    }
+    });
 }
 
 // ── Per-record persistence (fire-and-forget) ──
 
 export function dbPutPost(post: MomentPost): void {
-    momentsDb.posts.put(post).catch(err => console.warn("[MomentsDB] put post failed:", err));
+    postWrites.put(post).catch(err => console.warn("[MomentsDB] put post failed:", err));
 }
 
 export function dbDeletePost(id: string): void {
-    momentsDb.posts.delete(id).catch(err => console.warn("[MomentsDB] delete post failed:", err));
+    postWrites.deleteMany([id]).catch(err => console.warn("[MomentsDB] delete post failed:", err));
 }
 
 export function dbPutComment(comment: MomentComment): void {
-    momentsDb.comments.put(comment).catch(err => console.warn("[MomentsDB] put comment failed:", err));
+    commentWrites.put(comment).catch(err => console.warn("[MomentsDB] put comment failed:", err));
 }
 
 export function dbDeleteComment(id: string): void {
-    momentsDb.comments.delete(id).catch(err => console.warn("[MomentsDB] delete comment failed:", err));
+    commentWrites.deleteMany([id]).catch(err => console.warn("[MomentsDB] delete comment failed:", err));
 }
 
 export function dbDeleteCommentsByPost(postId: string): void {
@@ -66,8 +68,5 @@ export function dbDeleteCommentsByPost(postId: string): void {
 // ── Whole-collection replace (for the array-level save APIs) ──
 
 export function dbReplacePosts(posts: MomentPost[]): void {
-    momentsDb.transaction("rw", momentsDb.posts, async () => {
-        await momentsDb.posts.clear();
-        await momentsDb.posts.bulkPut(posts);
-    }).catch(err => console.warn("[MomentsDB] replace posts failed:", err));
+    postWrites.replaceAll(posts).catch(err => console.warn("[MomentsDB] replace posts failed:", err));
 }

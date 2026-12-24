@@ -108,6 +108,7 @@ export async function saveReadingBackground(blob: Blob | null): Promise<void> {
         else store.delete(BG_KEY);
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error ?? new Error("寫入中止"));
     });
     db.close();
 }
@@ -137,6 +138,7 @@ export async function saveReadingCustomFont(blob: Blob | null): Promise<void> {
         else store.delete(FONT_KEY);
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error ?? new Error("寫入中止"));
     });
     db.close();
 }

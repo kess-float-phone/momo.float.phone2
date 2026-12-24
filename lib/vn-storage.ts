@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+import { DurableTable, readWithReopen } from "./durable-table";
 import { formatChatTimestamp } from "./llm-prompt-assembler";
 import type { VnSession, VnMessage, VnChapterMeta, VnLayoutPrefs, VnBeat, VnFrameAudio } from "./vn-types";
 export type { VnSession, VnMessage, VnChapterMeta, VnLayoutPrefs, VnBeat };
@@ -23,6 +24,9 @@ class VnDatabase extends Dexie {
 }
 
 const vnDb = new VnDatabase();
+const sessionWrites = new DurableTable<VnSession>(vnDb, vnDb.sessions, item => item.id);
+const messageWrites = new DurableTable<VnMessage>(vnDb, vnDb.messages, item => item.id);
+const configWrites = new DurableTable<{ key: string; value: string }>(vnDb, vnDb.config, item => item.key);
 
 let _hydrated = false;
 let _sessionsCache: VnSession[] = [];
@@ -88,18 +92,28 @@ function normalizeVnSessions(sessions: VnSession[]): { items: VnSession[]; chang
 }
 
 function persistVnSessionsSnapshot(sessions: VnSession[]): void {
-  vnDb.transaction("rw", vnDb.sessions, async () => {
-    await vnDb.sessions.clear();
-    await vnDb.sessions.bulkPut(sessions);
-  }).catch(() => undefined);
+  sessionWrites.replaceAll(sessions).catch(() => undefined);
+}
+
+export function isVnHydrated(): boolean {
+  return _hydrated;
 }
 
 export async function hydrateVnStorage(): Promise<void> {
   if (_hydrated || typeof window === "undefined") return;
-  const [sessions, messages] = await Promise.all([
-    vnDb.sessions.toArray().catch(() => []),
-    vnDb.messages.toArray().catch(() => []),
-  ]);
+  // 讀不出來就保持「還沒讀好」，不當成沒有漫卷（理由同 story-storage）
+  let sessions: VnSession[];
+  let messages: VnMessage[];
+  try {
+    [sessions, messages] = await readWithReopen(vnDb, () => Promise.all([
+      vnDb.sessions.toArray(),
+      vnDb.messages.toArray(),
+    ]));
+  } catch (error) {
+    console.warn("[VnStorage] hydration failed, will retry on next call:", error);
+    return;
+  }
+  if (_hydrated) return;
   _messagesCache = messages;
   const normalized = normalizeVnSessions(sessions);
   _sessionsCache = normalized.items;
@@ -130,7 +144,7 @@ export function createOrGetVnSession(characterId: string): VnSession {
     activeChapterIndex: -1,
   };
   _sessionsCache.unshift(session);
-  vnDb.sessions.put(session).catch(() => undefined);
+  sessionWrites.put(session).catch(() => undefined);
   return session;
 }
 
@@ -155,7 +169,7 @@ export function pushVnMessage(
     createdAt: new Date().toISOString(),
   };
   _messagesCache.push(message);
-  vnDb.messages.put(message).catch(() => undefined);
+  messageWrites.put(message).catch(() => undefined);
 
   const preview = message.rawContent.replace(/\s+/g, " ").trim().slice(0, 64);
   updateVnSession(message.sessionId, {
@@ -169,7 +183,7 @@ export function pushVnMessage(
 
 export function deleteVnMessage(messageId: string): void {
   _messagesCache = _messagesCache.filter((m) => m.id !== messageId);
-  vnDb.messages.delete(messageId).catch(() => undefined);
+  messageWrites.deleteMany([messageId]).catch(() => undefined);
 }
 
 export function deleteVnMessagesFrom(sessionId: string, messageId: string): void {
@@ -179,7 +193,7 @@ export function deleteVnMessagesFrom(sessionId: string, messageId: string): void
     .filter((m) => m.sessionId === sessionId && m.createdAt >= msg.createdAt)
     .map((m) => m.id);
   _messagesCache = _messagesCache.filter((m) => !idsToDelete.includes(m.id));
-  vnDb.messages.bulkDelete(idsToDelete).catch(() => undefined);
+  messageWrites.deleteMany(idsToDelete).catch(() => undefined);
 }
 
 export function editVnMessage(messageId: string, newRawContent: string): void {
@@ -189,7 +203,7 @@ export function editVnMessage(messageId: string, newRawContent: string): void {
     ..._messagesCache[idx],
     rawContent: newRawContent,
   };
-  vnDb.messages.put(_messagesCache[idx]).catch(() => undefined);
+  messageWrites.put(_messagesCache[idx]).catch(() => undefined);
 }
 
 export function updateVnMessageFrameAudio(
@@ -207,7 +221,7 @@ export function updateVnMessageFrameAudio(
     ..._messagesCache[idx],
     frameAudio,
   };
-  vnDb.messages.put(_messagesCache[idx]).catch(() => undefined);
+  messageWrites.put(_messagesCache[idx]).catch(() => undefined);
   return _messagesCache[idx];
 }
 
@@ -220,7 +234,7 @@ function updateVnSession(sessionId: string, updates: Partial<VnSession>): VnSess
     updatedAt: updates.updatedAt || new Date().toISOString(),
   };
   _sessionsCache[idx] = next;
-  vnDb.sessions.put(next).catch(() => undefined);
+  sessionWrites.put(next).catch(() => undefined);
   return next;
 }
 
@@ -398,9 +412,9 @@ let _configHydrated = false;
 async function hydrateConfig(): Promise<void> {
   if (_configHydrated) return;
   try {
-    const rows = await vnDb.config.toArray();
+    const rows = await readWithReopen(vnDb, () => vnDb.config.toArray());
     for (const r of rows) _configCache[r.key] = r.value;
-  } catch { /* table may not exist yet */ }
+  } catch { return; }
   _configHydrated = true;
 }
 
@@ -414,9 +428,9 @@ export function loadVnConfig(key: string): string {
 export function saveVnConfig(key: string, value: string): void {
   if (value) {
     _configCache[key] = value;
-    vnDb.config.put({ key, value }).catch(() => undefined);
+    configWrites.put({ key, value }).catch(() => undefined);
   } else {
     delete _configCache[key];
-    vnDb.config.delete(key).catch(() => undefined);
+    configWrites.deleteMany([key]).catch(() => undefined);
   }
 }

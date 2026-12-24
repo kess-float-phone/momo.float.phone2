@@ -2,6 +2,7 @@
 // RPG Map Mode — IndexedDB storage
 
 import Dexie from "dexie";
+import { DurableTable, readWithReopen } from "./durable-table";
 import type { MapWorld, GameSave, CharacterAgent, StoryDirector, CharStats } from "./map-types";
 import { formatChatTimestamp } from "./llm-prompt-assembler";
 import { kvGet, kvSet, kvRemove, registerKvMigration, registerDynamicPrefix } from "./kv-db";
@@ -51,6 +52,8 @@ class MapDatabase extends Dexie {
 }
 
 const mapDb = new MapDatabase();
+const worldWrites = new DurableTable<MapWorld>(mapDb, mapDb.worlds, item => item.id);
+const saveWrites = new DurableTable<GameSave>(mapDb, mapDb.saves, item => item.id);
 
 let _worldsCache: MapWorld[] = [];
 let _savesCache: GameSave[] = [];
@@ -59,9 +62,12 @@ let _hydrated = false;
 export async function hydrateMapStorage(): Promise<void> {
   if (_hydrated || typeof window === "undefined") return;
   try {
-    _worldsCache = await mapDb.worlds.toArray();
-    _savesCache = await mapDb.saves.toArray();
-  } catch { /* first run */ }
+    [_worldsCache, _savesCache] = await readWithReopen(mapDb, () => Promise.all([mapDb.worlds.toArray(), mapDb.saves.toArray()]));
+  } catch (error) {
+    // 讀不出來：保持未讀好，下次進來再讀
+    console.warn("[MapStorage] hydration failed, will retry on next call:", error);
+    return;
+  }
   // Hydrate theme blobs from IDB into memory cache
   try { await hydrateThemeBlobs(); } catch { /* ignore */ }
   _hydrated = true;
@@ -84,13 +90,15 @@ export function saveMapWorld(world: MapWorld): void {
   const idx = _worldsCache.findIndex(w => w.id === world.id);
   if (idx >= 0) _worldsCache[idx] = world;
   else _worldsCache.push(world);
-  mapDb.worlds.put(world).catch(() => undefined);
+  worldWrites.put(world).catch(() => undefined);
 }
 
 export function deleteMapWorld(id: string): void {
   _worldsCache = _worldsCache.filter(w => w.id !== id);
+  const saveIds = _savesCache.filter(s => s.worldId === id).map(s => s.id);
   _savesCache = _savesCache.filter(s => s.worldId !== id);
-  mapDb.worlds.delete(id).catch(() => undefined);
+  worldWrites.deleteMany([id]).catch(() => undefined);
+  saveWrites.deleteMany(saveIds).catch(() => undefined);
   mapDb.saves.where("worldId").equals(id).delete().catch(() => undefined);
 }
 
@@ -117,12 +125,12 @@ export function saveGame(save: GameSave): void {
   const idx = _savesCache.findIndex(s => s.id === save.id);
   if (idx >= 0) _savesCache[idx] = save;
   else _savesCache.push(save);
-  mapDb.saves.put(save).catch(() => undefined);
+  saveWrites.put(save).catch(() => undefined);
 }
 
 export function deleteSave(id: string): void {
   _savesCache = _savesCache.filter(s => s.id !== id);
-  mapDb.saves.delete(id).catch(() => undefined);
+  saveWrites.deleteMany([id]).catch(() => undefined);
 }
 
 // ── New Game State ──
