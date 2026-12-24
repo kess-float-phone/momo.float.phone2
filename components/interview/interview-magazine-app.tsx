@@ -756,7 +756,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
   };
 
   return (
-    <div className="interview-app">
+    <div className="interview-app" data-screen={screen}>
       <BackgroundLayer imageUrl={bgImageUrl} />
       <div className="interview-content">
         {screen === "setup" ? (
@@ -827,6 +827,11 @@ export function InterviewMagazineApp({ onClose }: Props) {
   );
 }
 
+function IssuePortrait({ issue }: { issue: InterviewIssue }) {
+  const photo = issue.guestSnapshots?.[0]?.characterSnapshot?.avatar || issue.characterSnapshot?.avatar;
+  return photo ? <img src={photo} alt="" loading="lazy" className="interview-portrait" /> : null;
+}
+
 function HomeScreen({
   issues,
   drafts,
@@ -866,51 +871,44 @@ function HomeScreen({
         </button>
       </header>
 
-      <main className="interview-scroll px-6 pb-32">
-        <section className="text-center py-10 fade-in">
-          <div className="flex items-center justify-center gap-4 text-white/40 mb-4">
-            <span className="w-10 h-px bg-white/20"></span>
-            <SmallCaps>ISSUE NO.{String(nextIssueNumber).padStart(2, "0")}</SmallCaps>
-            <span className="w-10 h-px bg-white/20"></span>
-          </div>
-          <h1 className="font-display text-5xl font-black text-white tracking-wider my-4 drop-shadow-md">
-            PRESENCE
-          </h1>
-          <p className="font-cn text-white/60 tracking-[0.4em] ml-[0.4em] font-light">
-            在場 · 人物特寫
-          </p>
+      <main className="interview-scroll interview-contents px-6 pb-32">
+        <section className="interview-masthead fade-in">
+          <h1 className="font-display font-black">PRESENCE</h1>
+          <p className="font-cn">在場 · 人物特寫</p>
+          <SmallCaps>ISSUE NO.{String(nextIssueNumber).padStart(2, "0")}</SmallCaps>
         </section>
 
         {drafts.length > 0 && (
-          <section className="mt-4 mb-10 fade-in" style={{ animationDelay: '0.05s' }}>
-            <div className="flex items-center justify-between mb-4 px-2">
+          <section className="interview-column fade-in" style={{ animationDelay: '0.05s' }}>
+            <div className="interview-column-label">
               <SmallCaps className="text-white/60">UNFINISHED // 未完成錄製</SmallCaps>
               <span className="text-white/40 text-xs font-serif">{drafts.length} 條</span>
             </div>
             <div className="flex flex-col gap-4">
               {drafts.map((draft) => (
-                <article key={draft.id} className="interview-glass-panel interview-glass-panel-hover p-5 relative group overflow-hidden border-white/15">
+                <article key={draft.id} className="interview-glass-panel interview-glass-panel-hover interview-draft relative">
                   <button type="button" className="w-full text-left" onClick={() => onOpenDraft(draft)}>
-                    <div className="flex items-center gap-2 mb-3">
-                      <SmallCaps className="text-white/70">{getDraftStatusText(draft.status)}</SmallCaps>
-                      <span className="text-white/20 text-xs">|</span>
+                    <div className="interview-byline">
+                      <SmallCaps className="interview-record-state">{getDraftStatusText(draft.status)}</SmallCaps>
+                      <span className="interview-divider">|</span>
                       <SmallCaps className="text-white/50">{new Date(draft.updatedAt).toLocaleDateString("zh-CN")}</SmallCaps>
                     </div>
-                    <h2 className="font-display text-xl font-bold text-white/95 mb-2 leading-tight">
+                    <h2 className="font-display font-bold">
                       {draft.theme}
                     </h2>
-                    <p className="font-serif italic text-white/60 text-sm line-clamp-2">
+                    <p className="interview-deck">
                       {draft.status === "error" ? (draft.error || "API 返回錯誤，等待繼續錄製。") : "錄製已儲存，可從目前位置繼續。"}
                     </p>
-                    <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
+                    <div className="interview-credits">
                       <span className="text-white/40 text-xs">GUESTS: {getDraftParticipantText(draft)}</span>
-                      <span className="inline-flex items-center gap-1 text-white/50 text-xs">
+                      <span className="interview-rounds">錄製 {draft.characterRounds} / {getMaxCharacterTurns(draft.characterIds.length)} 回</span>
+                      <span className="interview-resume">
                         繼續 <ChevronRight size={14} />
                       </span>
                     </div>
                   </button>
                   <button
-                    className="absolute top-4 right-4 p-2 -m-2 text-white/30 hover:text-red-400/80 active:text-red-500 transition-colors z-10"
+                    className="interview-remove"
                     onClick={(event) => {
                       event.stopPropagation();
                       setPendingDeleteDraft(draft);
@@ -925,40 +923,42 @@ function HomeScreen({
           </section>
         )}
 
-        <section className="mt-4 mb-10 fade-in" style={{ animationDelay: '0.1s' }}>
-          <div className="flex items-center justify-between mb-4 px-2">
+        <section className="interview-column fade-in" style={{ animationDelay: '0.1s' }}>
+          <div className="interview-column-label">
             <SmallCaps className="text-white/50">ARCHIVES // 往期專欄</SmallCaps>
             <span className="text-white/40 text-xs font-serif">{issues.length} 期</span>
           </div>
 
           {issues.length === 0 ? (
-            <div className="interview-glass-panel flex flex-col items-center justify-center p-8 text-center min-h-[140px]">
-              <Mic2 size={24} className="text-white/30 mb-3" strokeWidth={1.5} />
+            <div className="interview-glass-panel interview-archive-empty">
+              <Mic2 size={24} className="shrink-0" strokeWidth={1.5} />
               <p className="font-serif italic text-white/40 text-sm">還沒有第一期專訪，點右下角 ＋ 開始。</p>
             </div>
           ) : (
             <div className="flex flex-col gap-4">
               {issues.map((issue) => (
-                <article key={issue.id} className="interview-glass-panel interview-glass-panel-hover p-5 relative group overflow-hidden">
+                <article key={issue.id} className="interview-glass-panel interview-glass-panel-hover interview-edition relative">
                   <button type="button" className="w-full text-left" onClick={() => onOpenIssue(issue)}>
-                    <div className="flex items-center gap-2 mb-3">
+                    <IssuePortrait issue={issue} />
+                    <div className="interview-byline">
                       <SmallCaps className="text-white/60">NO.{String(issue.issueNumber).padStart(2, "0")}</SmallCaps>
-                      <span className="text-white/20 text-xs">|</span>
+                      <span className="interview-divider">|</span>
                       <SmallCaps className="text-white/60">{issue.theme}</SmallCaps>
                     </div>
-                    <h2 className="font-display text-xl font-bold text-white/95 mb-2 leading-tight">
+                    <h2 className="font-display font-bold">
                       {issue.article.title}
                     </h2>
-                    <p className="font-serif italic text-white/60 text-sm line-clamp-2">
+                    <p className="interview-deck">
                       {issue.article.subtitle}
                     </p>
-                    <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
+                    <div className="interview-credits">
                       <span className="text-white/40 text-xs">GUESTS: {getIssueParticipantText(issue)}</span>
                       <ChevronRight size={14} className="text-white/30" />
                     </div>
                   </button>
                   <button
-                    className="absolute top-4 right-4 p-2 -m-2 text-white/30 hover:text-red-400/80 active:text-red-500 transition-colors z-10"
+                    className="interview-remove"
+                    aria-label="刪除這期刊物"
                     onClick={(e) => {
                       e.stopPropagation();
                       setPendingDeleteIssue(issue);
@@ -975,7 +975,7 @@ function HomeScreen({
 
       <div className="absolute bottom-10 right-6 z-20">
         <button
-          className="w-14 h-14 rounded-full flex items-center justify-center bg-white/10 backdrop-blur-md border border-white/20 text-white shadow-lg hover:bg-white/20 hover:scale-105 transition-all"
+          className="w-14 h-14 rounded-full flex items-center justify-center bg-white/10 backdrop-blur-md border border-white/20 text-white shadow-lg hover:bg-white/20 transition-all"
           onClick={onNewIssue}
           aria-label="新的一期"
         >
@@ -1100,22 +1100,27 @@ function SetupScreen({
         </button>
       </header>
 
-      <main className="interview-scroll px-5 py-6 flex flex-col gap-8">
+      <main className="interview-scroll interview-plan px-5 py-6 flex flex-col gap-8">
         <section className="fade-in">
           <div className="flex items-center gap-3 mb-4">
             <span className="text-white/30 text-xs font-mono">01</span>
             <SmallCaps className="text-white/60">GUESTS // 受訪嘉賓</SmallCaps>
+            <span className="interview-count">已選 {selectedCharacterIds.length} 位</span>
           </div>
-          <div className="flex flex-col gap-3">
+          <div className="interview-roster">
             {characters.map((character) => {
               const active = selectedCharacterIds.includes(character.id);
               return (
                 <button
                   key={character.id}
-                  className={`interview-glass-panel p-4 text-left transition-all ${active ? 'border-white/70 bg-white/[0.13] shadow-[0_0_0_1px_rgba(255,255,255,0.28),0_6px_22px_rgba(255,255,255,0.07)]' : 'opacity-60 hover:opacity-100'}`}
+                  aria-pressed={active}
+                  className={`interview-glass-panel interview-guest text-left transition-all ${active ? 'border-white/70 bg-white/[0.13] shadow-[0_0_0_1px_rgba(255,255,255,0.28),0_6px_22px_rgba(255,255,255,0.07)]' : 'opacity-60 hover:opacity-100'}`}
                   onClick={() => onCharacterToggle(character.id)}
                 >
-                  <div className="flex justify-between items-center mb-1">
+                  <span className="interview-initial" aria-hidden="true">
+                    {character.avatar ? <img src={character.avatar} alt="" loading="lazy" /> : Array.from(character.name)[0]}
+                  </span>
+                  <div className="interview-guest-name">
                     <span className="text-base font-medium text-white">{character.name}</span>
                     <SmallCaps className={active ? "text-white tracking-[0.18em]" : "text-white/40"}>
                       {active ? "● SELECTED" : "TAP TO SELECT"}
@@ -1163,6 +1168,7 @@ function SetupScreen({
               return (
                 <button
                   key={chip}
+                  aria-pressed={chipActive}
                   className={`px-3 py-1.5 rounded-full border text-sm transition-colors ${chipActive ? 'border-white/70 bg-white/15 text-white shadow-[0_0_0_1px_rgba(255,255,255,0.25)]' : 'border-white/10 text-white/60 hover:bg-white/10 hover:text-white'}`}
                   onClick={() => onThemeChange(chip)}
                 >
