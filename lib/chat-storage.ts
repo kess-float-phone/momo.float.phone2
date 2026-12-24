@@ -1550,6 +1550,8 @@ export function pushChatMessage(msg: Omit<ChatMessage, "id" | "createdAt" | "sta
     _messagesCache.push(newMsg);
     noteMessageAppended(newMsg);
     dbPutMessage(newMsg);
+    // 補送的訊息帶的是原本該送出的時間，可能比整理進度還早
+    if (msg.createdAt) noteLateMessage(_sessionsForLate(newMsg.sessionId), newMsg);
     resolvePendingAvatarRecommendation(newMsg);
 
     // Auto update session last message only for records that can produce a list preview.

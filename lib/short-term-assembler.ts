@@ -655,6 +655,7 @@ export function loadNativeTimeline(
         afterTimestamp: options?.afterTimestamp,
         userName,
         charName,
+        lateIds,
     });
     for (const storyEntry of storyEntries) {
         entries.push({

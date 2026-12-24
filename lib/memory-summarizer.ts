@@ -32,7 +32,7 @@ import { MEMORY_MOODS, MEMORY_ROOMS } from "./memory-rooms";
 import { addLinks, buildAutoLinks } from "./memory-links";
 import { consolidateRooms } from "./memory-consolidation";
 import { findTopicOverlap } from "./group-topic-share";
-import { clearLateMessages } from "./late-messages";
+import { clearLateMessages, setSummarizingUntil } from "./late-messages";
 import { SUMMARY_BACKOFF_KEY, clearBackoff, inBackoff, loadBackoff, recordBackoffFailure } from "./memory-backoff";
 import { isBox } from "./memory-boxes";
 import { placeIntoBoxes } from "./memory-box-runner";
@@ -42,7 +42,7 @@ import { chunkSummaryEvents, decideWatermarkAdvance, laterTimestamp } from "./me
 import { annotateRelativeDays, buildSummaryTimeGuide, summaryDateKeys, zonedDateKey } from "./memory-time-anchor";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { buildTextMergeRecord, findTextNearDuplicate, saveTextMergeRecords, type TextMergeRecord } from "./memory-text-dedupe";
-import { resolvePromptTimeAware } from "./prompt-time";
+import { formatPromptTimestamp, resolvePromptTimeAware } from "./prompt-time";
 
 /** 一批最多糾正幾條舊記憶 */
 const MAX_CORRECTIONS_PER_BATCH = 2;
@@ -192,13 +192,15 @@ async function summarizeChunk(
         fiction: eventsText.includes(FICTION_MARK),
     });
     // 一次掃完：換進去的內容（人設、聊天）裡就算有 {{…}} 或 $ 符號也原樣保留
+    const spanTime = (iso: string) => (context.timeAware ? formatPromptTimestamp(iso, { timeZone: context.timeZone }).slice(1, -1) : "") || iso;
     const slots: Record<string, () => string> = {
         persona: personaWithLore,
         user: () => context.user || "（沒有）",
         related: () => relatedText,
         char: () => characterName,
-        earliest: () => earliest,
-        latest: () => latest,
+        // 跟每則事件前面的時間同一個時區，不給 UTC，免得日期差一天
+        earliest: () => spanTime(earliest),
+        latest: () => spanTime(latest),
         events: () => eventsText,
         categories: () => MEMORY_CATEGORIES.map(item => `${item.id}（${item.label}）`).join("、"),
         rooms: () => MEMORY_ROOMS.map(room => `${room.id}（${room.label}：${room.hint}）`).join("、"),
@@ -406,7 +408,17 @@ async function summarizeChunk(
             }
         }
         const dupInBatch = findDuplicate({ content: item.content, embedding }, toSave);
-        if (dupInBatch >= 0) { batchIds.set(index, toSave[dupInBatch].id); continue; }
+        if (dupInBatch >= 0) {
+            // 同一批重複寫的：便利貼天數、重要度、標籤補到前面那條，不算多一次印證
+            const first = toSave[dupInBatch];
+            const merged = mergeDuplicateInto(first, item, Date.parse(now), pinFromOf(item));
+            const metadata = { ...merged.metadata };
+            delete metadata.confirmed;
+            delete metadata.confirmedAt;
+            toSave[dupInBatch] = { ...merged, metadata };
+            batchIds.set(index, first.id);
+            continue;
+        }
         const entry = buildNew(index, item, embedding);
         batchIds.set(index, entry.id);
         toSave.push(entry);
@@ -500,6 +512,7 @@ export async function runSummarizationPipeline(
         recordBackoffFailure(SUMMARY_BACKOFF_KEY, characterId);
         throw error;
     } finally {
+        setSummarizingUntil(characterId, null);
         unmarkMemoryBusy(characterId);
         summarizingSet.delete(characterId);
     }
@@ -539,6 +552,8 @@ async function runSummarizationPipelineInner(
     const allEntries = filterTimelineByAllowedSources(
         loadNativeTimeline(characterId, {
             ...(afterTimestamp ? { afterTimestamp } : {}),
+            // 名字跟聊天、下面的「對方資料」用同一個身分，不然角色會以為是兩個人
+            appId: "chat",
             includeLateMessages: !options?.sinceTimestamp,
             ...(context.timeAware ? { promptTimestampOptions: { timeZone: context.timeZone } } : {}),
         }),
@@ -552,6 +567,7 @@ async function runSummarizationPipelineInner(
         return { success: false, error: allEntries.length === 0 ? "沒有可總結的事件" : "事件不足 4 條" };
     }
 
+    setSummarizingUntil(characterId, allEntries[allEntries.length - 1].timestamp);
     // 按則數與字數分批（線下長篇一則上千字，只按則數切會整批讀不完）；最後一批太少且併得下就併進前一批
     const chunks: NativeTimelineEntry[][] = chunkSummaryEvents(allEntries);
     const toSave: MemoryEntry[] = [];

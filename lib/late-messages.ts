@@ -21,12 +21,18 @@ export function lateMessageIds(characterId: string): Set<string> {
     return new Set(Array.isArray(list) ? list : []);
 }
 
-/** 匯入一則訊息時呼叫：時間不晚於整理進度才記。 */
+/** 正在整理的角色：這次讀到哪個時間（進度要等模型回來才推，這段時間補進來的也算晚到） */
+const summarizingUntil = new Map<string, string>();
+
+export function setSummarizingUntil(characterId: string, until: string | null): void {
+    if (until) summarizingUntil.set(characterId, until);
+    else summarizingUntil.delete(characterId);
+}
+
+/** 匯入一則訊息時呼叫：時間不晚於整理進度（或正在整理的這批）才記。 */
 export function noteLateMessage(characterIds: readonly string[], message: { id: string; createdAt: string }): void {
-    const behind = characterIds.filter(id => {
-        const mark = getLastSummarizedTimestamp(id);
-        return Boolean(mark && message.createdAt <= mark);
-    });
+    const behind = characterIds.filter(id => [getLastSummarizedTimestamp(id), summarizingUntil.get(id)]
+        .some(mark => Boolean(mark && message.createdAt <= mark)));
     if (behind.length === 0) return;
     const all = readAll();
     for (const id of behind) {

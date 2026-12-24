@@ -92,6 +92,9 @@ export function isNativeGoogleApi(config: ApiConfig): boolean {
     return config.provider === "Google";
 }
 
+/** simpleLLMCall 沒給中止訊號時最多等多久 */
+const SIMPLE_CALL_HANG_TIMEOUT_MS = 10 * 60_000;
+
 /**
  * Send a simple LLM request (single user message) and return the text response.
  * Used by summarizer, moments-engine, and other non-chat LLM calls.
@@ -110,6 +113,10 @@ export async function simpleLLMCall(
     const headers = buildRequestHeaders(config, baseUrl);
     const temperature = options?.temperature ?? 0.7;
     const max_tokens = options?.max_tokens;
+    // 沒給中止訊號的（背景整理）：對方一直不回也不能永遠佔著，10 分鐘就算失敗
+    const hang = options?.signal ? null : new AbortController();
+    const hangTimer = hang ? setTimeout(() => hang.abort(new Error("等太久沒有回應")), SIMPLE_CALL_HANG_TIMEOUT_MS) : null;
+    const signal = options?.signal ?? hang?.signal;
 
     try {
         let fetchUrl: string;
@@ -170,8 +177,8 @@ export async function simpleLLMCall(
         console.log("[simpleLLMCall] Request:", { url: fetchUrl.slice(0, 80), bodySize, bodyTokenEstimate, model: config.defaultModel });
 
         const res = anthropicBody
-            ? await sendWithAnthropicSamplingRetry(anthropicBody, next => fetch(fetchUrl, { method: "POST", headers, body: JSON.stringify(next), signal: options?.signal }))
-            : await fetch(fetchUrl, { method: "POST", headers, body, signal: options?.signal });
+            ? await sendWithAnthropicSamplingRetry(anthropicBody, next => fetch(fetchUrl, { method: "POST", headers, body: JSON.stringify(next), signal }))
+            : await fetch(fetchUrl, { method: "POST", headers, body, signal });
 
         if (!res.ok) {
             const errText = await res.text().catch(() => "");
@@ -217,6 +224,8 @@ export async function simpleLLMCall(
             rawResponse: `[請求失敗] ${err instanceof Error ? err.message : String(err)}`,
         });
         return { content: null, error: `請求失敗: ${err instanceof Error ? err.message : String(err)}` };
+    } finally {
+        if (hangTimer) clearTimeout(hangTimer);
     }
 }
 

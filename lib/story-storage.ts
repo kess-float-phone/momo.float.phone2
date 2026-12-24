@@ -1,6 +1,7 @@
 import Dexie from "dexie";
 import { formatChatTimestamp } from "./llm-prompt-assembler";
 import { hydrateKvDb, kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { noteLateMessage } from "./late-messages";
 
 export type StoryUiPrefs = {
   hideBubble?: boolean;
@@ -903,8 +904,16 @@ export function updateStorySession(sessionId: string, updates: Partial<StorySess
     uiPrefs: { ..._sessionsCache[idx].uiPrefs, ...updates.uiPrefs },
     updatedAt: updates.updatedAt || new Date().toISOString(),
   };
+  const joinsMemory = Boolean(next.independentStory && next.includedInMemoryAt && !_sessionsCache[idx].includedInMemoryAt);
   _sessionsCache[idx] = next;
   storyDb.sessions.put(next).catch(() => undefined);
+  // 獨立劇情結束才加入記憶：摘要的時間多半比整理進度早，記成晚到的，下次整理才讀得到
+  if (joinsMemory) {
+    const participants = next.participantIds?.length ? next.participantIds : [next.characterId];
+    for (const message of loadStoryMessages(next.id)) {
+      if (message.role === "assistant" && message.storySummary) noteLateMessage(participants, { id: `story_projection_${message.id}`, createdAt: message.createdAt });
+    }
+  }
   return next;
 }
 
@@ -998,7 +1007,7 @@ function compactProjectionText(text: string, maxLen = 160): string {
 
 export function loadStoryProjectionEntries(
   characterId: string,
-  options?: { afterTimestamp?: string; userName?: string; charName?: string }
+  options?: { afterTimestamp?: string; userName?: string; charName?: string; lateIds?: ReadonlySet<string> }
 ): StoryProjectionEntry[] {
   const sessions = _sessionsCache.filter((item) => {
     const participants = item.participantIds?.length ? item.participantIds : [item.characterId];
@@ -1013,7 +1022,7 @@ export function loadStoryProjectionEntries(
   for (let i = 0; i < messages.length; i++) {
     const current = messages[i];
     if (current.role !== "assistant") continue;
-    if (options?.afterTimestamp && current.createdAt <= options.afterTimestamp) continue;
+    if (options?.afterTimestamp && current.createdAt <= options.afterTimestamp && !options.lateIds?.has(`story_projection_${current.id}`)) continue;
 
     if (!current.storySummary) continue;
     const summaryText = compactProjectionText(current.storySummary, 500);

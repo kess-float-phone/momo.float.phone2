@@ -5,7 +5,7 @@ type Store = { keyPath: string; rows: Map<string, Row>; indexes: Map<string, str
 type Db = { version: number; stores: Map<string, Store> };
 
 const dbs = new Map<string, Db>();
-const later = (fn: () => void) => setTimeout(fn, 0);
+const later = (fn: () => void) => setImmediate(fn);
 const keyOf = (value: unknown) => JSON.stringify(value);
 const pick = (row: Row, path: string | string[]) => Array.isArray(path) ? path.map(p => row[p]) : row[path];
 
