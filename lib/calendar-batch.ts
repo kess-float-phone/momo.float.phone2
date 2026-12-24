@@ -18,8 +18,10 @@ import { describeRoutine, loadCharRoutine, REGULARITY_LABEL } from "./char-routi
 import { cloneWeekPlanWithManualEdits, loadCalendarWeekPlan } from "./calendar-storage";
 import { formatIsoDate, getWeekStartIso, getWeekdayLabel, parseIsoDate, timeToMinutes } from "./calendar-utils";
 import {
+  beginOwnerSchedule,
   buildDayTypeLine,
   CALENDAR_ALIVE_RULES,
+  endOwnerSchedule,
   findIncompleteScheduleDates,
   generatingOwners,
   markScheduleDaysRefined,
@@ -34,6 +36,8 @@ import {
 import { buildRelatedScheduleLines } from "./schedule-relations";
 import { loadScheduleThreads, parseThreadLines, saveScheduleThreads } from "./schedule-threads";
 import { isUserPromise, loadUserPlanContext } from "./schedule-user-plan";
+import { claimAcrossTabs } from "./generation-runs";
+import { beginGenerationJournal, isPageClosing } from "./generation-journal";
 
 /** 一次呼叫最多幾個人、幾個「人×天」：再多輸出太長，容易寫到一半斷掉或越寫越少 */
 export const BATCH_MAX_PEOPLE = 4;
@@ -125,11 +129,11 @@ export function planScheduleBatches(characterIds: readonly string[], weekStart: 
   return out;
 }
 
-const oldItems = (member: Member, weekStart: string): CalendarScheduleItem[] =>
+const oldItems = (member: SavedMember, weekStart: string): CalendarScheduleItem[] =>
   (loadCalendarWeekPlan("character", member.character.id, weekStart)?.items ?? []).filter(item => member.dates.includes(item.date));
 
 /** 不換掉的：手動新增、約好的、今天已經過完的。 */
-function isKept(item: CalendarScheduleItem, member: Member): boolean {
+function isKept(item: CalendarScheduleItem, member: SavedMember): boolean {
   return isUserPromise(item, loadUserPlanContext(member.character.id))
     || (item.date === member.today && timeToMinutes(item.endTime) <= member.nowMinute);
 }
@@ -249,11 +253,33 @@ type MemberResult = { items: CalendarScheduleItem[]; incomplete: string[] };
 async function runOnce(plan: BatchPlan, weekStart: string): Promise<MemberResult[]> {
   const { members } = plan;
   const first = members[0];
-  const { text, cut } = await requestScheduleText(
-    { apiConfig: first.apiConfig, preset: first.preset, regexes: first.regexes, ownerName: members.map(member => member.character.name).join("、") },
-    buildBatchMessages(plan, weekStart),
-    true,
-  );
+  const journal = beginGenerationJournal("calendar", first.character.id, JSON.stringify({
+    weekStart,
+    members: members.map(({ character, dates, today, nowMinute }) => ({ id: character.id, dates, today, nowMinute })),
+  }));
+  try {
+    const { text, cut } = await requestScheduleText(
+      { apiConfig: first.apiConfig, preset: first.preset, regexes: first.regexes, ownerName: members.map(member => member.character.name).join("、") },
+      buildBatchMessages(plan, weekStart),
+      true,
+      journal.append,
+    );
+    return saveBatchText(members, weekStart, text, cut);
+  } finally {
+    journal.end();
+  }
+}
+
+type SavedMember = Pick<Member, "character" | "dates" | "today" | "nowMinute">;
+
+/** 上次排到一半就被關掉的：已經寫好的部分照存。 */
+export function recoverBatchText(saved: ReadonlyArray<{ id: string; dates: string[]; today: string; nowMinute: number }>, weekStart: string, text: string): void {
+  const characters = new Map(loadCharacters().map(character => [character.id, character]));
+  if (saved.some(item => !characters.has(item.id))) return; // 代號照順序對人，少一位就對不準
+  saveBatchText(saved.map(({ id, ...rest }) => ({ ...rest, character: characters.get(id)! })), weekStart, text, true);
+}
+
+function saveBatchText(members: readonly SavedMember[], weekStart: string, text: string, cut: boolean): MemberResult[] {
   const finished = !cut && text.includes(SCHEDULE_DONE_MARK);
   const parts = splitBatchOutput(text, members.length);
   const lastWritten = parts.reduce((last, part, i) => (part ? i : last), -1);
@@ -299,15 +325,18 @@ export async function generateScheduleBatches(
     });
     if (free.length === 0) { report(); continue; }
     for (const member of free) {
-      generatingOwners.add(member.character.id);
+      beginOwnerSchedule(member.character.id);
       progress[member.character.id] = { status: "running" };
     }
     report();
     const written = new Set<string>();
     let pending = free;
     let error = "";
+    let releases: Array<(() => void) | null> = [];
     try {
-      for (let attempt = 0; attempt < 2 && pending.length > 0; attempt++) {
+      releases = await Promise.all(free.map(member => claimAcrossTabs(`calendar:${member.character.id}`)));
+      if (releases.some(release => !release)) throw new Error("另一個分頁正在排他們的日程，等它排完就好");
+      for (let attempt = 0; attempt < 2 && pending.length > 0 && !(attempt > 0 && isPageClosing()); attempt++) {
         calls++;
         const results = await runOnce({ members: pending }, weekStart);
         const next: Member[] = [];
@@ -320,7 +349,8 @@ export async function generateScheduleBatches(
     } catch (caught) {
       error = caught instanceof Error ? caught.message : "生成失敗";
     } finally {
-      for (const member of free) generatingOwners.delete(member.character.id);
+      for (const release of releases) release?.();
+      for (const member of free) endOwnerSchedule(member.character.id);
     }
     for (const member of free) {
       const id = member.character.id;

@@ -8,6 +8,7 @@ import {
     DREAM_STORY_FAIL_MESSAGE,
     editDreamStoryTurn,
     generateDreamStoryTurn,
+    loadDreamStories,
     loadDreamStyle,
     saveDreamStyle,
     isDreamStoryEnded,
@@ -19,6 +20,9 @@ import {
 
 import { measureDreamReadPosition, resolveDreamReadPosition, saveDreamReadPosition } from "@/lib/dream-read-position";
 import { ErrorText } from "@/components/ui/error-text";
+import { getGenerationNote, isGenerationRunning, runGenerationOnce, takeGenerationFailure } from "@/lib/generation-runs";
+import { useGenerationRunning } from "@/lib/use-generation-running";
+import { GENERATION_INPUT_RECOVERED_EVENT, beginGenerationJournal, giveBackInput, takeRecoveredInput } from "@/lib/generation-journal";
 
 type Props = {
     characterId: string;
@@ -39,9 +43,44 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
     // 他知不知道這是夢：開場選，開始後固定
     const [aware, setAware] = useState<boolean>(initial?.aware === true);
     const [input, setInput] = useState("");
-    const [busy, setBusy] = useState(false);
+    const started = Boolean(story && story.turns.length > 0);
+    // 關掉這頁也會寫完存好；回來照樣看得到正在寫，不會再送一次
+    const runKey = `dream-write:${characterId}`;
+    const inputKey = `dream:${characterId}`;
+    const busy = useGenerationRunning(runKey);
     const [waking, setWaking] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const mountedRef = useRef(true);
+    const runningStoryRef = useRef<string | undefined>(undefined);
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => { mountedRef.current = false; };
+    }, []);
+    useEffect(() => {
+        if (busy) {
+            runningStoryRef.current = getGenerationNote(runKey);
+            return;
+        }
+        // 離開期間寫完的那段接回來；沒寫成就說原因
+        const finishedId = runningStoryRef.current;
+        runningStoryRef.current = undefined;
+        const saved = finishedId ? loadDreamStories().find(item => item.id === finishedId) : undefined;
+        if (saved) setStory(current => (!current || current.id === saved.id || current.turns.length === 0 ? saved : current));
+        const failure = takeGenerationFailure(runKey);
+        if (failure) setError(failure);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [busy, runKey]);
+    // 沒收到就中斷（失敗、重新整理、被關掉）：她寫的放回輸入框
+    useEffect(() => {
+        const restore = () => {
+            const text = takeRecoveredInput(inputKey);
+            if (text && started) setInput(current => current || text);
+            else if (text) setSeed(current => current || text);
+        };
+        restore();
+        window.addEventListener(GENERATION_INPUT_RECOVERED_EVENT, restore);
+        return () => window.removeEventListener(GENERATION_INPUT_RECOVERED_EVENT, restore);
+    }, [inputKey, started]);
     // 長按（或右鍵）一段 → 選單 → 編輯：比照私聊
     const [menuIndex, setMenuIndex] = useState<number | null>(null);
     const [editIndex, setEditIndex] = useState<number | null>(null);
@@ -109,7 +148,6 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
         );
     }
     const scrollRef = useRef<HTMLDivElement>(null);
-    const started = Boolean(story && story.turns.length > 0);
     const turnCount = story?.turns.length ?? 0;
     const ended = isDreamStoryEnded(story);
     const lastCut = story?.turns[story.turns.length - 1]?.cut;
@@ -199,7 +237,7 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
     }
 
     async function run(action: DreamStoryAction) {
-        if (busy) return;
+        if (isGenerationRunning(runKey)) return;
         setWaking(action.kind === "wake");
         const base = story && story.turns.length > 0 ? { ...story, style } : newDreamStory(characterId, seed, style, aware);
         userScrolledRef.current = false;
@@ -210,16 +248,18 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
         } else {
             scrollAnchorRef.current = { index: base.turns.length };
         }
-        setBusy(true);
         setError(null);
+        const written = action.kind === "user" ? action.text.trim() : base.turns.length === 0 ? base.seed : "";
+        const journal = beginGenerationJournal("dream", characterId, written || undefined);
         try {
-            const next = await generateDreamStoryTurn(base, action);
+            const next = await runGenerationOnce(runKey, () => generateDreamStoryTurn(base, action), base.id);
             setStory(next);
             if (action.kind === "user") setInput("");
         } catch (e) {
+            if (!mountedRef.current && written) giveBackInput(inputKey, written);
             setError(e instanceof Error ? e.message : DREAM_STORY_FAIL_MESSAGE);
         } finally {
-            setBusy(false);
+            journal.end();
         }
     }
 

@@ -60,6 +60,7 @@ import {
 import { setDebugPromptSnapshot, type DebugPromptSnapshot } from "./debug-store";
 import { extractFinishReason } from "./api-helpers";
 import { fetchLlmPayload } from "./llm-http";
+import { trimPartialReply } from "./generation-journal";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { recordMemoryUsage } from "./memory-usage-log";
@@ -710,7 +711,12 @@ export type ChatCompletionStreamResult = {
     content: string;
     rawResponse: string;
     providerKind: LlmProviderKind;
+    /** 收到一半斷線，content 只有前面那段（呼叫方給了 keepPartial 才會有） */
+    interrupted?: boolean;
 };
+
+/** 斷線只收到一部分時，放在那段回覆前面的說明 */
+export const PARTIAL_REPLY_NOTICE = "⚠️ 收到一半斷線了，下面只有前面那段；想要完整的可以長按重試（會再算一次）";
 
 export type ChatCompletionStreamCallbacks = {
     onDelta?: (text: string) => void | Promise<void>;
@@ -781,12 +787,24 @@ function emptyResponseDetails(data: unknown): {
     return { finishReason, blockReason, safetyRatings, message };
 }
 
+/** 要求串流卻回一整份 JSON 時，照一般回應解析；不是 JSON 就回 null。 */
+function parseWholeJsonResponse(providerKind: LlmProviderKind, body: string): ReturnType<typeof parseProviderResponse> | null {
+    const text = body.trim();
+    if (!text.startsWith("{") && !text.startsWith("[")) return null;
+    try {
+        return parseProviderResponse(providerKind, JSON.parse(text));
+    } catch {
+        return null;
+    }
+}
+
 async function readSseStream(
     response: Response,
     providerKind: ChatCompletionStreamResult["providerKind"],
     callbacks?: ChatCompletionStreamCallbacks,
     stripTimestamps = true,
-): Promise<{ content: string; rawResponse: string; meta: ResponseMeta }> {
+    canKeepPartial: () => boolean = () => false,
+): Promise<{ content: string; rawResponse: string; meta: ResponseMeta; interrupted?: boolean }> {
     if (!response.body) throw new ChatEngineError("流式響應沒有 body。");
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -825,10 +843,27 @@ async function readSseStream(
         }
     };
 
+    // 收到一半斷線：已經收到的字要留著（這次已經扣了），不整段丟掉
+    let interruptedError: unknown;
+    // 有的中轉站不理會 stream，直接回一整份 JSON：讀得懂就用，不必為此再送一次
+    let plainBody = "";
+    let sawData = false;
     while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
+        let chunk: ReadableStreamReadResult<Uint8Array>;
+        try {
+            chunk = await reader.read();
+        } catch (error) {
+            if (!canKeepPartial()) throw error;
+            interruptedError = error;
+            break;
+        }
+        if (chunk.done) break;
+        const decoded = decoder.decode(chunk.value, { stream: true });
+        if (!sawData) {
+            plainBody += decoded;
+            sawData = /^data:/m.test(plainBody);
+        }
+        buffer += decoded;
         const parsed = parseSseEvents(buffer);
         buffer = parsed.rest;
         for (const eventText of parsed.events) {
@@ -847,7 +882,16 @@ async function readSseStream(
         content += finalContent;
         await callbacks?.onDelta?.(finalContent);
     }
-    return { content, rawResponse, meta: metaCollector.result() };
+    if (interruptedError !== undefined && !content.trim()) throw interruptedError;
+    if (!content && !sawData) {
+        const whole = parseWholeJsonResponse(providerKind, plainBody);
+        if (whole?.content) {
+            if (whole.reasoning) await callbacks?.onReasoningDelta?.(whole.reasoning);
+            content = whole.content;
+            await callbacks?.onDelta?.(content);
+        }
+    }
+    return { content, rawResponse, meta: metaCollector.result(), ...(interruptedError !== undefined ? { interrupted: true } : {}) };
 }
 
 export async function sendLLMStreamRequest(
@@ -860,6 +904,8 @@ export async function sendLLMStreamRequest(
         skipOutputRegex?: boolean;
         /** 不剝幻覺時間戳：流式增量原樣直出（不扣尾巴），落庫文本與流出的一字不差 */
         skipTimestampStrip?: boolean;
+        /** 收到一半斷線時回傳已收到的字（result.interrupted），不丟錯 */
+        keepPartial?: boolean;
         includeReasoning?: boolean;
         appId?: string;
         appTags?: string[];
@@ -906,7 +952,10 @@ export async function sendLLMStreamRequest(
                 await (pluginCallbacks ?? callbacks)?.onReasoningDelta?.(text);
             },
         };
-        const { content: streamedContent, rawResponse, meta: streamMeta } = await readSseStream(response, request.providerKind, streamLogCallbacks, !options?.skipTimestampStrip);
+        const { content: streamedContent, rawResponse, meta: streamMeta, interrupted } = await readSseStream(
+            response, request.providerKind, streamLogCallbacks, !options?.skipTimestampStrip,
+            () => options?.keepPartial === true && !options.signal?.aborted,
+        );
         if (!streamedContent.trim()) {
             throw new ChatEngineError("流式響應沒有解析到文本增量。");
         }
@@ -941,7 +990,7 @@ export async function sendLLMStreamRequest(
                 protectedText => applyOutputRegex(protectedText, regexes, { macroEngine, activeTags }),
             );
         }
-        return { content: rawOutput, rawResponse, providerKind: request.providerKind };
+        return { content: rawOutput, rawResponse, providerKind: request.providerKind, ...(interrupted ? { interrupted } : {}) };
     } catch (error: unknown) {
         if (!usageLogged && !options?.signal?.aborted) recordUsageFailure({ characterName: meta?.characterName, configuredModel: config.defaultModel, promptChars, error });
         if (error instanceof DOMException && (error as DOMException).name === "AbortError") {
@@ -1114,6 +1163,8 @@ export type LLMToolRequestResult = {
     truncatedToolCalls?: string[];
     rawResponse: string;
     providerKind: LlmProviderKind;
+    /** 收到一半斷線，只有前面那段文字（呼叫方給了 keepPartial 才會有） */
+    interrupted?: boolean;
     usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
 };
 
@@ -1182,6 +1233,8 @@ export async function sendLLMToolStreamRequest(
         signal?: AbortSignal;
         /** 單次最大輸出 token：按呼叫覆蓋預設值（工坊輸出護欄用） */
         maxTokens?: number;
+        /** 收到一半斷線時回傳已收到的字（result.interrupted，不帶動作），不丟錯 */
+        keepPartial?: boolean;
     },
     callbacks?: ChatCompletionStreamCallbacks,
 ): Promise<LLMToolRequestResult> {
@@ -1255,10 +1308,25 @@ export async function sendLLMToolStreamRequest(
                     }
             }
         };
+        let interruptedError: unknown;
+        let plainBody = "";
+        let sawData = false;
         while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
+            let chunk: ReadableStreamReadResult<Uint8Array>;
+            try {
+                chunk = await reader.read();
+            } catch (error) {
+                if (!options?.keepPartial || options.signal?.aborted) throw error;
+                interruptedError = error;
+                break;
+            }
+            if (chunk.done) break;
+            const decoded = decoder.decode(chunk.value, { stream: true });
+            if (!sawData) {
+                plainBody += decoded;
+                sawData = /^data:/m.test(plainBody);
+            }
+            buffer += decoded;
             const parsed = parseSseEvents(buffer);
             buffer = parsed.rest;
             for (const event of parsed.events) {
@@ -1283,13 +1351,27 @@ export async function sendLLMToolStreamRequest(
             content += finalContent;
             await callbacks?.onDelta?.(finalContent);
         }
+        if (interruptedError !== undefined && !content.trim()) throw interruptedError;
+        // 要求串流卻回一整份 JSON：讀得懂就用，不必再送一次
+        const whole = !content && toolDrafts.size === 0 && !sawData ? parseWholeJsonResponse(request.providerKind, plainBody) : null;
+        if (whole?.reasoning) {
+            reasoning = whole.reasoning;
+            await callbacks?.onReasoningDelta?.(whole.reasoning);
+        }
+        if (whole?.content) {
+            content = whole.content;
+            await callbacks?.onDelta?.(content);
+        }
         content = await applyChatPluginLlmResponse(content, pluginPurpose, options?.debugSessionId);
 
         const sanitizedMessages = request.messagesForLog.map(m => ({
             ...m,
             content: typeof m.content === "string" ? m.content : "[vision: 含圖片的多模態訊息]",
         }));
-        const { calls: toolCalls, truncatedNames } = finalizeStreamToolCalls(toolDrafts);
+        const finalized = finalizeStreamToolCalls(toolDrafts);
+        // 斷線時手上的動作可能不完整，而且做完動作還要再送一次：不執行，只留文字
+        const toolCalls = interruptedError !== undefined ? [] : whole?.toolCalls.length ? whole.toolCalls : finalized.calls;
+        const truncatedNames = interruptedError !== undefined ? [] : finalized.truncatedNames;
         const logEntryRaw = JSON.stringify({ content, reasoning, toolCalls, raw: rawResponse });
         pushApiLog({
             characterName: meta?.characterName,
@@ -1314,6 +1396,7 @@ export async function sendLLMToolStreamRequest(
             truncatedToolCalls: truncatedNames.length ? truncatedNames : undefined,
             rawResponse: logEntryRaw,
             providerKind: request.providerKind,
+            ...(interruptedError !== undefined ? { interrupted: true } : {}),
         };
     } catch (error: unknown) {
         if (!usageLogged && !options?.signal?.aborted) recordUsageFailure({ characterName: meta?.characterName, configuredModel: config.defaultModel, promptChars, error });
@@ -2537,6 +2620,8 @@ export type ChatCompletionCallbacks = {
      *  由 UI 層累積後做預覽淨化顯示。delta 為原始增量（可能含未閉合的富媒體/工具標籤）。 */
     onStreamDelta?: (delta: string) => void | Promise<void>;
     onToolNotice?: (notice: string) => void;
+    /** 收到一半斷線：先觸發這個，接著 onTextPart（群聊是回傳值）交出已收到的那段；之後不會再送請求 */
+    onInterrupted?: () => void;
     onToolResult?: (content: string, options?: { toolExecutionId?: string }) => void;
     /** 每輪 LLM 呼叫解析出思維鏈（reasoning）時觸發，先於該輪 onTextPart */
     onReasoning?: (text: string) => void;
@@ -2567,7 +2652,22 @@ export type OfflineChatCompletionResult = ParsedOfflineResponse & {
     presetName: string;
     /** 模型思維鏈（reasoning）內容，供線下記錄展示 */
     reasoning?: string;
+    /** 收到一半斷線，正文只有前面那段 */
+    interrupted?: boolean;
 };
+
+/** 斷線留下的那段：去掉尾巴沒寫完的標籤；去掉後什麼都不剩就照一般失敗處理。 */
+export function keepPartialReply(text: string, thinkingTag?: string): string {
+    const kept = trimPartialReply(text, thinkingTag);
+    if (!kept.trim()) throw new ChatEngineError("連線中斷，還沒收到內容，請重試。");
+    return kept;
+}
+
+/** 線下格式：<content> 還沒收尾就斷線的，補上結尾讓正文讀得出來。 */
+export function keepPartialOffline(text: string, thinkingTag?: string): string {
+    const kept = keepPartialReply(text, thinkingTag);
+    return /<content>/i.test(kept) && !/<\/content>/i.test(kept) ? `${kept}\n</content>` : kept;
+}
 
 export async function generateOfflineChatCompletion(
     session: ChatSession,
@@ -2594,6 +2694,7 @@ export async function generateOfflineChatCompletion(
         onReasoning: (t: string) => { reasoning = t; },
     };
     let rawOutput: string;
+    let interrupted = false;
     if (isSessionStreamingEnabled(session, false) && options?.onStreamDelta) {
         // 線下流式：正文邊生成邊通過 onStreamDelta 交給 UI 做即時預覽；
         // 摘要補提仍走整段請求（輸出短，無需流式）。
@@ -2602,11 +2703,13 @@ export async function generateOfflineChatCompletion(
             appTags: ["chat", "offline"],
             debugSessionId: session.id,
             signal: options?.signal,
+            keepPartial: true,
         }, {
             onDelta: (text) => options.onStreamDelta?.(text),
             onReasoningDelta: (t) => { reasoning += t; },
         });
-        rawOutput = streamResult.content;
+        interrupted = streamResult.interrupted === true;
+        rawOutput = interrupted ? keepPartialOffline(streamResult.content, thinkingTag) : streamResult.content;
     } else {
         rawOutput = await sendLLMRequest(config, preset, llmMessages, regexes, meta, requestOptions);
     }
@@ -2630,7 +2733,8 @@ export async function generateOfflineChatCompletion(
     // 要求模型補一段摘要，避免「靜默結束」導致該輪線下記錄沒有摘要、進不了短期記憶事件流。
     // 不重發完整 llmMessages：長對話下 token/延遲成本高，且摘要本來就只針對本輪關鍵事件。
     // 會話裡關了「摘要自動補提」就不再多發這一次請求：漏了就漏了，只調一次 API
-    const MAX_SUMMARY_RETRY = session.offlineSummaryRetry === false ? 0 : 2;
+    // 斷線只收到一部分時也不補：正文本來就不完整，網路又剛出事
+    const MAX_SUMMARY_RETRY = session.offlineSummaryRetry === false || interrupted ? 0 : 2;
     const lastUserMessage = [...llmMessages].reverse().find(m => m.role === "user");
     for (let attempt = 0; attempt < MAX_SUMMARY_RETRY; attempt += 1) {
         if (parsed.summary.trim()) break;
@@ -2646,7 +2750,15 @@ export async function generateOfflineChatCompletion(
         ];
         throwIfAborted(options?.signal);
         // 補提請求不帶 onReasoning：避免用補提請求的思維鏈覆蓋主請求已累積的完整思維鏈
-        const retryRaw = stripPresetTexts(await sendLLMRequest(config, preset, retryMessages, regexes, meta, { ...requestOptions, onReasoning: undefined }), preset);
+        let retryRaw: string;
+        try {
+            retryRaw = stripPresetTexts(await sendLLMRequest(config, preset, retryMessages, regexes, meta, { ...requestOptions, onReasoning: undefined }), preset);
+        } catch (error) {
+            // 補摘要失敗不能把已經收到的正文一起丟掉；也不再補第二次
+            throwIfAborted(options?.signal);
+            console.warn("[Offline] 補摘要失敗，正文照存:", error);
+            break;
+        }
         const retried = parseOfflineResponse(retryRaw, summaryTag);
         if (retried.summary.trim()) {
             parsed = { ...parsed, summary: retried.summary.trim() };
@@ -2664,6 +2776,7 @@ export async function generateOfflineChatCompletion(
         model: config.defaultModel,
         presetName: preset?.name || "內建預設",
         reasoning: reasoning || undefined,
+        ...(interrupted ? { interrupted } : {}),
     };
 }
 
@@ -2721,6 +2834,7 @@ async function generateNativeChatCompletion(
                         followUpCount: options?.followUpCount,
                         debugSessionId: session.id,
                         signal: options?.signal,
+                        keepPartial: true,
                     },
                     {
                         onDelta: (text) => callbacks?.onStreamDelta?.(text),
@@ -2760,7 +2874,7 @@ async function generateNativeChatCompletion(
         throwIfAborted(options?.signal);
 
         // 線上思維鏈標籤解析：開啟時從正文提取 <tag> 思維鏈（覆蓋原生），並剝離標籤後再做後續解析
-        let displayContent = result.content;
+        let displayContent = result.interrupted ? keepPartialReply(result.content, onlineThinkingTag) : result.content;
         if (onlineThinkingEnabled) {
             const tagThinking = extractThinkingTag(displayContent, onlineThinkingTag);
             if (tagThinking) callbacks?.onReasoning?.(tagThinking);
@@ -2781,6 +2895,7 @@ async function generateNativeChatCompletion(
             // 無工具呼叫的最終輪：把解析到的思維鏈先交給回撥（先於 onTextPart，與非原生路徑一致）
             // 標籤解析開啟時已在上方用標籤思維鏈覆蓋，此處不再重複喂原生
             if (result.reasoning && !onlineThinkingEnabled) callbacks?.onReasoning?.(result.reasoning);
+            if (result.interrupted) callbacks?.onInterrupted?.();
             await callbacks?.onTextPart?.(afterActionStrip);
             parts.push({ text: afterActionStrip });
             if (bailoutRef.shortcutHandles.length > 0) bailoutRef.shortcutCompleted = true;
@@ -3166,6 +3281,7 @@ async function generateChatCompletionCore(
     };
     for (let round = 0; round < maxToolRounds; round++) {
         let filteredOutput: string;
+        let interrupted = false;
         try {
             if (isSessionStreamingEnabled(session, true)) {
                 // 流式分支：與 sendLLMRequest 走同一套請求構造/日誌/正則，僅把「整段等待」換成
@@ -3177,13 +3293,15 @@ async function generateChatCompletionCore(
                     followUpCount: options?.followUpCount,
                     debugSessionId: session.id,
                     signal: options?.signal,
+                    keepPartial: true,
                 }, {
                     onDelta: (text) => callbacks?.onStreamDelta?.(text),
                     // 流式下 onReasoningDelta 是單段增量：累積後再喂 onReasoning（保持整段請求語義）
                     // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                     onReasoningDelta: onlineThinking.enabled ? undefined : (text) => { streamReasoning += text; callbacks?.onReasoning?.(streamReasoning); },
                 });
-                filteredOutput = streamResult.content;
+                interrupted = streamResult.interrupted === true;
+                filteredOutput = interrupted ? keepPartialReply(streamResult.content, onlineThinking.tag) : streamResult.content;
             } else {
                 filteredOutput = await sendLLMRequest(config, preset, llmMessages, regexes, meta, {
                     appId: options?.appId ?? "chat",
@@ -3227,13 +3345,15 @@ async function generateChatCompletionCore(
         }
 
         // Check for [獲取指令:xxx] and [執行動作:xxx({...})]
-        const toolFetches = toolsEnabled ? parseToolFetches(afterActionStrip) : [];
-        const { toolCalls } = toolsEnabled ? parseToolCalls(afterActionStrip) : { toolCalls: [] };
+        // 斷線只收到一部分：動作做完還要再送一次，這裡一律不做，只留文字
+        const toolFetches = toolsEnabled && !interrupted ? parseToolFetches(afterActionStrip) : [];
+        const { toolCalls } = toolsEnabled && !interrupted ? parseToolCalls(afterActionStrip) : { toolCalls: [] };
         const assistantForToolContext = stripStateAndInnerForPrompt(filteredOutput);
 
         // No tool activity — final round
         if (toolFetches.length === 0 && toolCalls.length === 0) {
             throwIfAborted(options?.signal);
+            if (interrupted) callbacks?.onInterrupted?.();
             await callbacks?.onTextPart?.(afterActionStrip);
             parts.push({ text: afterActionStrip });
             if (bailoutRef.shortcutHandles.length > 0) bailoutRef.shortcutCompleted = true;
@@ -3404,13 +3524,15 @@ async function generateChatCompletionCore(
                             followUpCount: options?.followUpCount,
                             debugSessionId: session.id,
                             signal: options?.signal,
+                            keepPartial: true,
                         }, {
                             onDelta: (text) => callbacks?.onStreamDelta?.(text),
                             // 流式下 onReasoningDelta 是單段增量：累積後再喂 onReasoning（保持整段請求語義）。
                             // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                             onReasoningDelta: onlineThinking.enabled ? undefined : (text) => { streamReasoning += text; callbacks?.onReasoning?.(streamReasoning); },
                         });
-                        finalOutput = streamFinal.content;
+                        if (streamFinal.interrupted) callbacks?.onInterrupted?.();
+                        finalOutput = streamFinal.interrupted ? keepPartialReply(streamFinal.content, onlineThinking.tag) : streamFinal.content;
                     } else {
                         finalOutput = await sendLLMRequest(config, preset, llmMessages, regexes, meta, {
                             appId: options?.appId ?? "chat",

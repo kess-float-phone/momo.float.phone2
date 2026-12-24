@@ -20,7 +20,9 @@ import {
     getLatestCharacterStateValues,
 } from "./chat-storage";
 import type { ChatMessage, StateValue } from "./chat-storage";
-import { generateChatCompletion, flattenCompletionResult } from "./chat-engine";
+import { generateChatCompletion, flattenCompletionResult, PARTIAL_REPLY_NOTICE } from "./chat-engine";
+import { GENERATION_OTHER_TAB_MESSAGE, GenerationBusyError, claimAcrossTabs, isGenerationRunning } from "./generation-runs";
+import { beginGenerationJournal, type GenerationJournal } from "./generation-journal";
 import { armFollowUpBailout, armIdleReconnectBailout, cancelBailoutKey, cancelBailoutPrefix, cancelFollowUpBailout, startBailoutHeartbeat } from "./push-bailout-client";
 import { isWithinPushQuietHours } from "./push-client";
 import {
@@ -105,7 +107,13 @@ const cancelledBackgroundSessions = new Set<string>();
 
 /** 該會話是否正有後臺回覆在生成（聊天室中途掛載時用來恢復輸入中狀態）。 */
 export function isBackgroundReplyGenerating(sessionId: string): boolean {
-    return backgroundGeneratingSessions.has(sessionId);
+    // 按了停止的那次不算：收到也會丟掉，不該擋住她重新按生成
+    return backgroundGeneratingSessions.has(sessionId) && !cancelledBackgroundSessions.has(sessionId);
+}
+
+/** 聊天室自己正在回這個人：背景的追問、定時訊息先等，免得同時送兩次。 */
+function isForegroundReplying(sessionId: string): boolean {
+    return isGenerationRunning(`chat:${sessionId}`);
 }
 
 export function cancelBackgroundGeneration(sessionId: string): void {
@@ -233,7 +241,7 @@ export function scheduleFollowUp(sessionId: string, count: number, stateValues?:
 }
 
 export async function requestBackgroundChatReply(sessionId: string): Promise<{ ok: boolean; skipped?: string }> {
-    if (backgroundReplyFiringSet.has(sessionId)) return { ok: false, skipped: "already_running" };
+    if (backgroundReplyFiringSet.has(sessionId) || isForegroundReplying(sessionId)) return { ok: false, skipped: "already_running" };
     const session = loadChatSessions().find(s => s.id === sessionId);
     if (!session) return { ok: false, skipped: "missing_session" };
 
@@ -259,6 +267,7 @@ export async function requestBackgroundChatReply(sessionId: string): Promise<{ o
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
         return { ok: true };
     } catch (error: any) {
+        if (quietIfBusy(error, sessionId)) return { ok: false, skipped: "already_running" };
         console.error("[BackgroundReply] Error:", error);
         pushChatMessage({
             sessionId,
@@ -316,11 +325,30 @@ async function generateBackgroundCompletionRounds(
     messages: Parameters<typeof generateChatCompletion>[1],
     options: Parameters<typeof generateChatCompletion>[2],
 ): Promise<BackgroundCompletionRound[]> {
+    const releaseTab = await claimAcrossTabs(`chat:${session.id}`);
+    if (!releaseTab) throw new GenerationBusyError(GENERATION_OTHER_TAB_MESSAGE);
+    const journal = beginGenerationJournal("chat", session.id, undefined, true);
+    try {
+        return await collectBackgroundCompletionRounds(session, messages, options, journal);
+    } finally {
+        journal.end();
+        releaseTab();
+    }
+}
+
+async function collectBackgroundCompletionRounds(
+    session: Parameters<typeof generateChatCompletion>[0],
+    messages: Parameters<typeof generateChatCompletion>[1],
+    options: Parameters<typeof generateChatCompletion>[2],
+    journal: GenerationJournal,
+): Promise<BackgroundCompletionRound[]> {
     const rounds: BackgroundCompletionRound[] = [];
     // 每輪 LLM 呼叫的思維鏈：onReasoning 先於該輪 onTextPart 觸發，掛到該輪文本上
     let pendingReasoning: string | undefined;
     const result = await generateChatCompletion(session, messages, options, {
         onReasoning: (t) => { pendingReasoning = t; },
+        onStreamDelta: (delta) => journal.append(delta),
+        onInterrupted: () => { pushChatMessage({ sessionId: session.id, role: "system", content: PARTIAL_REPLY_NOTICE, mediaType: "tool_notice" }); },
         onTextPart: (text, _senderInfo, meta) => {
             if (!text.trim()) return;
             const reasoningText = pendingReasoning;
@@ -388,7 +416,7 @@ function pollSchedules() {
                 if (remainSec % 10 === 0) console.log(`[FollowUp] Waiting: session=${sched.sessionId}, ${remainSec}s remaining`);
                 continue;
             }
-            if (firingSet.has(sched.sessionId)) continue; // already in-flight
+            if (firingSet.has(sched.sessionId) || isForegroundReplying(sched.sessionId)) continue; // already in-flight
             console.log(`[FollowUp] Firing now for session=${sched.sessionId}, count=${sched.count}`);
             fireFollowUp(sched); // intentionally not awaited — fire & forget
         }
@@ -405,7 +433,7 @@ function pollTimedWakeSchedules(now: number) {
     const schedules = loadTimedWakeSchedules();
     for (const sched of schedules) {
         if (sched.fireAt > now) continue;
-        if (timedWakeFiringSet.has(sched.id)) continue;
+        if (timedWakeFiringSet.has(sched.id) || isForegroundReplying(sched.sessionId)) continue;
         if (now < scheduledOutboxGraceUntil) continue;
         console.log(`[TimedWake] Firing now for session=${sched.sessionId}`);
         fireTimedWake(sched);
@@ -441,7 +469,7 @@ function pollMenstrualPeriodCare(now: number) {
         // 跟冷場重連一樣：安靜時段、他在睡覺或繁忙行程時先不發，之後的輪詢自然補上（雲端兜底也是等他醒著才送）
         if (isWithinPushQuietHours(now) || characterRestingAt(characterId, now)) continue;
         const firingKey = `${characterId}:${event.cycleKey}`;
-        if (periodCareFiringSet.has(firingKey)) continue;
+        if (periodCareFiringSet.has(firingKey) || isForegroundReplying(session.id)) continue;
         // 失敗過就照退避節奏再試，不每分鐘重打
         if (isBackgroundRetryBlocked(`periodcare:${firingKey}`, now)) continue;
         console.log(`[PeriodCare] Firing now for session=${session.id}, cycle=${event.cycleKey}`);
@@ -555,6 +583,7 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
 
     } catch (error: any) {
+        if (quietIfBusy(error, sched.sessionId)) return;
         console.error(`[FollowUp] Error:`, error);
         pushChatMessage({
             sessionId: sched.sessionId,
@@ -584,7 +613,7 @@ export function pollReplyHoldWakes(now: number, force = false): string[] {
     for (const { sessionId, hold } of listReplyHolds()) {
         if (now < hold.untilMs) continue;
         if (getActiveChatSessionId() === sessionId) continue; // 聊天室開著：交給提示條
-        if (backgroundReplyFiringSet.has(sessionId) || backgroundGeneratingSessions.has(sessionId)) continue;
+        if (backgroundReplyFiringSet.has(sessionId) || backgroundGeneratingSessions.has(sessionId) || isForegroundReplying(sessionId)) continue;
         const session = loadChatSessions().find(s => s.id === sessionId);
         if (!session || session.isGroup) {
             clearReplyHold(sessionId);
@@ -618,7 +647,7 @@ function pollIdleReconnect(now: number) {
 
     for (const rule of loadIdleReconnectRules()) {
         if (idleReconnectFiringSet.has(rule.id)) continue;
-        if (firingSet.has(rule.sessionId)) continue;
+        if (firingSet.has(rule.sessionId) || isForegroundReplying(rule.sessionId)) continue;
         // 追問鏈正在管這個會話時不疊加打擾
         if (loadAllFollowUpSchedules().some(sched => sched.sessionId === rule.sessionId)) continue;
 
@@ -701,6 +730,7 @@ async function fireIdleReconnect(rule: IdleReconnectRule, lastUserAt: number) {
         const refreshed = loadIdleReconnectRules().find(item => item.id === rule.id);
         if (refreshed) void armIdleReconnectBailout(refreshed);
     } catch (error: unknown) {
+        if (quietIfBusy(error, rule.sessionId)) return;
         console.error("[IdleReconnect] Error:", error);
         const { notify } = recordBackgroundFailure(idleRetryKey(rule.id, lastUserAt));
         if (notify) {
@@ -768,6 +798,7 @@ async function fireTimedWake(sched: TimedWakeSchedule) {
 
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
     } catch (error: any) {
+        if (quietIfBusy(error, sched.sessionId)) return;
         console.error("[TimedWake] Error:", error);
         const failureLabel = sched.source === "user" ? "定時主動訊息" : "稍後主動聯絡";
         pushChatMessage({
@@ -839,6 +870,7 @@ async function fireMenstrualPeriodCare(input: {
 
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
     } catch (error: any) {
+        if (quietIfBusy(error, input.sessionId)) return;
         console.error("[PeriodCare] Error:", error);
         // 同一件事只提示一次，之後照退避節奏安靜重試
         const { notify } = recordBackgroundFailure(`periodcare:${firingKey}`);
@@ -855,6 +887,13 @@ async function fireMenstrualPeriodCare(input: {
         cancelledBackgroundSessions.delete(input.sessionId);
         periodCareFiringSet.delete(firingKey);
     }
+}
+
+/** 別的分頁正在回這個人：這邊沒有送出，不算失敗，只收掉「正在輸入」。 */
+function quietIfBusy(error: unknown, sessionId: string): boolean {
+    if (!(error instanceof GenerationBusyError)) return false;
+    window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId } }));
+    return true;
 }
 
 // ── AI media action handler for follow-up context ──

@@ -55,6 +55,11 @@ function providerDetail(raw: string): string {
     return /<[a-z!/]/i.test(raw) ? "" : raw.replace(/^[^:：]*(?:錯誤|Error|status)\D{0,3}\d{3}\s*[:：]?\s*/i, "").trim();
 }
 
+/** 串流請求是不是被「這個服務不收串流」擋下（還沒開始寫、不算錢）。其他錯誤都不能自動改用一般請求再送，會多扣一次。 */
+export function isStreamingUnsupportedError(error: unknown): boolean {
+    return /API (?:Tool )?Stream (?:Error )?(?:400|404|405|415|422|501)\b/.test(rawErrorMessage(error));
+}
+
 /**
  * 把模型 API 的原始錯誤翻成一句白話。認不得就回傳 null，由呼叫方保留原文。
  * 認得的樣子：「API 錯誤 401: …」「API Error 401: …」「HTTP 401」與瀏覽器自己的連線錯誤。

@@ -58,6 +58,8 @@ import { CalendarDetailPage } from "./calendar/detail-page";
 import { CalendarEventEditModal, type CalendarEventDraft } from "./calendar/event-edit-modal";
 import { CalendarDialog } from "./calendar/calendar-dialog";
 import { CalendarBatchDialog } from "./calendar/batch-dialog";
+import { useGenerationRunning } from "@/lib/use-generation-running";
+import { hasAutoAttemptedToday, noteAutoAttempt } from "@/lib/calendar-auto-attempt";
 
 /** 整週排完的提示；有幾天沒排到就講清楚是哪幾天 */
 function describeWeekResult(missingDates: string[] | undefined, done: string): string {
@@ -161,7 +163,10 @@ export function PhoneCalendarApp({
   const [showThemePanel, setShowThemePanel] = useState(false);
   const [showDaysPanel, setShowDaysPanel] = useState(false);
   const [showMenstrualSettings, setShowMenstrualSettings] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [isRunning, setIsGenerating] = useState(false);
+  // 離開日曆時他的日程還在排：回來照樣顯示排程中，不會再送一次
+  const ownerRunning = useGenerationRunning(`calendar:${owners.find(owner => owner.key === selectedKey)?.ownerId ?? ""}`);
+  const isGenerating = isRunning || ownerRunning;
   const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
   const [generateScope, setGenerateScope] = useState<"week" | "today">("week");
   const [showAutoConfirm, setShowAutoConfirm] = useState(false);
@@ -294,11 +299,18 @@ export function PhoneCalendarApp({
     return () => window.removeEventListener("calendar-updated", handler);
   }, [selectedOwner]);
 
+  // 離開期間排完的：回到這頁時更新
+  useEffect(() => {
+    if (!ownerRunning) refreshPlans();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownerRunning]);
+
   // 每週自動生成（僅角色）
   useEffect(() => {
     if (!selectedOwner || !autoGenerateEnabled || selectedOwner.ownerType !== "character" || isGenerating) return;
     const autoKey = `${selectedOwner.ownerType}:${selectedOwner.ownerId}:${weekStart}`;
-    if (autoAttemptedRef.current.has(autoKey)) return;
+    // 今天自動排過這一週（成功或失敗）就不再自動送：重新打開日曆不會每次都多扣一次，要重排按「排這一週」
+    if (autoAttemptedRef.current.has(autoKey) || hasAutoAttemptedToday(autoKey)) return;
     const existing = loadOwnerCalendarPlans(selectedOwner.ownerType, selectedOwner.ownerId)
       .find(plan => plan.weekStart === weekStart);
     if (existing && existing.items.length > 0) return;
@@ -308,6 +320,7 @@ export function PhoneCalendarApp({
     if (remainingWeekDates(weekStart, formatIsoDate(new Date())).length === 0) return;
     void (async () => {
       autoAttemptedRef.current.add(autoKey);
+      noteAutoAttempt(autoKey);
       setIsGenerating(true);
       const result = await generateWeeklyCalendarSchedule(selectedOwner.ownerType, selectedOwner.ownerId, weekStart);
       setIsGenerating(false);
