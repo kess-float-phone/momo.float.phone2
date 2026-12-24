@@ -810,7 +810,7 @@
     padding: 13px 0;
     border: none;
     border-radius: 14px;
-    background: linear-gradient(114deg, var(--mix-violet), var(--mix-gold));
+    background: var(--mix-violet);
     color: var(--mix-bg);
     font-size: 14px;
     font-weight: 700;
@@ -1517,7 +1517,6 @@
     padding: 10px 14px;
     border-radius: 16px 16px 4px 16px;
     background: rgba(141, 123, 245, 0.24);
-    backdrop-filter: blur(6px);
     font-size: 13.5px;
     line-height: 1.7;
     white-space: pre-wrap;
@@ -2100,7 +2099,7 @@
     font-weight: 600;
 }
 
-/* 建立配方：槽位輪盤 + 調配按鈕在剩餘空間裡垂直居中 */
+/* 建立配方 */
 .mix-body[data-fill="true"] {
     display: flex;
     flex-direction: column;
@@ -2110,14 +2109,84 @@
     content: none;
 }
 
-.mix-bar-stage[data-centered="true"] {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding-top: 0;
+/* 吧檯把配方單放在輪盤上方，沿用對局和編輯器各自的表面。 */
+.mixology-app:has(> .mix-body > .mix-subtabs) {
+    background:
+        radial-gradient(ellipse at 0 16%, color-mix(in srgb, var(--c-icon-rose) 15%, transparent), transparent 65%),
+        linear-gradient(160deg, var(--c-page-body-bg), color-mix(in srgb, var(--c-page-body-bg) 84%, var(--ui-iris)));
 }
+.mixology-app:has(> .mix-body > .mix-subtabs) > :is(.mix-body, .mix-header, .mix-nav) {
+    --mix-text: var(--c-text-title);
+    --mix-dim: var(--c-text);
+    --mix-faint: var(--c-icon);
+    --mix-violet: color-mix(in srgb, var(--c-icon-rose) 56%, var(--mix-text));
+    --mix-gold: color-mix(in srgb, var(--c-icon-teal) 57%, var(--mix-text));
+    --mix-bg: var(--c-page-body-bg);
+    --mix-panel: var(--c-panel);
+    --mix-panel-2: var(--ui-surface);
+    --mix-line: var(--ui-hairline);
+    color: var(--mix-text);
+}
+.mix-subtabs button { font-size: calc(13px * var(--app-text-scale, 1)); }
+.mix-bar-stage[data-centered="true"] {
+    flex: none;
+    padding: 12px 2px;
+}
+.mix-order {
+    display: grid;
+    grid-template-columns: 32% minmax(0, 1fr);
+    gap: 8px 12px;
+    align-items: center;
+    border-radius: var(--ui-radius-card);
+    box-shadow: var(--ui-shadow-card);
+    background: var(--ui-surface);
+    padding: 12px 16px 8px;
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+.mix-order > svg { width: 100%; max-height: 112px; color: var(--mix-violet); }
+.mix-order-label {
+    font-size: calc(12px * var(--app-text-scale, 1)); font-variant-numeric: tabular-nums;
+    color: var(--mix-dim); letter-spacing: .05em;
+}
+.mix-order h2 { font-size: calc(21px * var(--app-text-scale, 1)); font-weight: 700; margin-block: 3px; }
+.mix-order strong { font-size: calc(13px * var(--app-text-scale, 1)); color: var(--mix-gold); }
+.mix-order-items { grid-column: 1 / -1; border-top: 1px dashed var(--mix-line); }
+.mix-order-items button {
+    display: grid; align-items: center; grid-template-columns: auto 4em minmax(0, 1fr) auto;
+    gap: 6px; padding: 6px 0; width: 100%; min-height: 44px; text-align: left;
+    font-size: calc(12px * var(--app-text-scale, 1)); color: var(--mix-dim); cursor: pointer;
+}
+.mix-order-items button + button { border-top: 1px solid var(--mix-line); }
+.mix-order-items b { font-size: calc(13px * var(--app-text-scale, 1)); color: var(--mix-text); text-align: right; }
+.mix-order-items svg:first-child { color: var(--mix-violet); }
+.mix-order-items svg:last-child { transform: rotate(180deg); }
+.mix-bar-stage .mix-bar-hint { font-size: calc(11px * var(--app-text-scale, 1)); text-wrap: balance; }
+.mix-bar-stage .mix-wheel { position: relative; padding: 12px 15% 6px; }
+.mix-bar-stage .mix-slot {
+    flex-basis: 100%; min-height: 180px; overflow-wrap: anywhere; border-radius: var(--ui-radius-card);
+    background: var(--ui-surface); box-shadow: var(--ui-shadow-card);
+}
+.mix-bar-stage .mix-slot-kind { gap: 4px; flex-wrap: wrap; }
+.mix-bar-stage .mix-slot-kind b, .mix-bar-stage .mix-slot-name { font-size: calc(14px * var(--app-text-scale, 1)); }
+.mix-bar-stage .mix-slot-kind i, .mix-bar-stage .mix-slot-hook { font-size: calc(11px * var(--app-text-scale, 1)); }
+.mix-bar-stage .mix-slot-empty-text { font-size: calc(12px * var(--app-text-scale, 1)); }
+.mix-bar-stage .mix-slot-glyph {
+    width: 60px; height: 60px; border-radius: 50%;
+    background: color-mix(in srgb, var(--mix-violet) 12%, transparent);
+}
+.mix-bar-stage .mix-slot:focus-visible { outline: 2px solid var(--mix-violet); outline-offset: -3px; }
+.mix-bar-stage .mix-brew-btn { min-height: 46px; font-size: calc(14px * var(--app-text-scale, 1)); }
+.mix-saved { margin-top: 12px; box-shadow: var(--ui-shadow-card); overflow-wrap: anywhere; }
+.mix-saved .mix-recipe-bg { width: 24%; position: relative; flex: none; }
+.mix-saved .mix-recipe-bg::after { background: none; }
+.mix-saved small { color: var(--mix-gold); font-size: calc(11px * var(--app-text-scale, 1)); }
+.mix-saved .mix-recipe-name { font-size: calc(16px * var(--app-text-scale, 1)); }
+.mix-saved .mix-recipe-parts { display: block; font-size: calc(12px * var(--app-text-scale, 1)); }
+.mix-saved .mix-recipe-actions { flex-direction: column; justify-content: center; }
+.mix-saved .mix-round-btn { width: 44px; height: 44px; background: var(--mix-line); color: var(--mix-text); }
+.mix-saved .mix-round-btn[data-tone="gold"] { background: var(--mix-gold); color: var(--mix-panel); }
+.mix-body :is(.mix-slot, button:not(:disabled), .mix-mat-card, .mix-mat-row):active { opacity: .72; }
 
 /* ── 特調卡：圖示按鈕 + 更多操作單 ── */
 .mix-round-btn {
@@ -2193,12 +2262,10 @@
     color: var(--mix-faint);
 }
 
-.mix-action-row[data-tone="danger"] svg {
-    color: #e2a3a3;
-}
-
+.mixology-app .lucide-trash-2,
+.mix-action-row[data-tone="danger"] svg,
 .mix-action-row[data-tone="danger"] {
-    color: #e2a3a3;
+    color: var(--mix-faint);
 }
 
 /* ── 海報式材料卡（有封面的，基本都是角色卡）── */
