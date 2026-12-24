@@ -587,6 +587,7 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
         );
     }
 
+    const ingredients = MIX_SLOT_ORDER.flatMap(kind => slotMaterials[kind] ?? []);
     const openingCardId = openingPicker ? mixSlotFirstId(openingPicker.slots, "character") : undefined;
     const openingCard = openingCardId ? getMixMaterial(openingCardId) : null;
 
@@ -678,8 +679,8 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                 {tab === "bar" ? (
                     <>
                         <div className="mix-subtabs">
-                            <button type="button" data-active={barTab === "create" ? "true" : undefined} onClick={() => setBarTab("create")}>建立配方</button>
-                            <button type="button" data-active={barTab === "mine" ? "true" : undefined} onClick={() => setBarTab("mine")}>
+                            <button type="button" aria-pressed={barTab === "create"} data-active={barTab === "create" ? "true" : undefined} onClick={() => setBarTab("create")}>建立配方</button>
+                            <button type="button" aria-pressed={barTab === "mine"} data-active={barTab === "mine" ? "true" : undefined} onClick={() => setBarTab("mine")}>
                                 我的配方{recipes.length ? ` · ${recipes.length}` : ""}
                             </button>
                         </div>
@@ -691,6 +692,38 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                                 <span style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => { setBarEditing(null); setBarSlots({}); }}>放棄</span>
                             </div>
                         ) : null}
+                        <section className="mix-order" aria-label="本杯配方">
+                            <svg viewBox="0 0 108 122" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                                <ellipse cx="54" cy="110" rx="38" ry="6" fill="currentColor" opacity=".1" stroke="none" />
+                                <path d="M54 73v30l-21 6h42l-21-6M11 26h86L54 75Z" />
+                                <path d="M18 29h72L54 70Z" fill="currentColor" stroke="none" opacity=".08" />
+                                {ingredients.length > 0 && <>
+                                    <path d="M25 37q15-4 29 1t28-1L54 69Z" fill="var(--mix-violet)" stroke="none" opacity=".75" />
+                                    <path d="M31 44q14-2 23 3t20-1L54 69Z" fill="currentColor" stroke="none" opacity=".4" />
+                                    <path d="m39 36 10 11m-5-5 7 8" stroke="var(--ui-light)" strokeLinecap="round" />
+                                    <circle cx="77" cy="26" r="14" fill="var(--mix-panel)" stroke="var(--mix-gold)" />
+                                    <path d="M65 26h24m-12-12v24m-8-20 16 16m0-16L69 34" stroke="var(--mix-gold)" />
+                                    <path d="M36 29 24 8H13" strokeLinecap="round" />
+                                </>}
+                            </svg>
+                            <div>
+                                <div className="mix-order-label">本杯配方 · {ingredients.length} 件材料</div>
+                                <h2>{barEditing?.name || slotMaterials.character?.[0]?.name || "挑選角色卡"}</h2>
+                                <strong>{slotMaterials.character?.length ? "可以調配" : "尚缺必選材料"}</strong>
+                            </div>
+                            {ingredients.length > 0 && (
+                                <div className="mix-order-items">
+                                    {MIX_SLOT_ORDER.map(kind => slotMaterials[kind]?.length ? (
+                                        <button type="button" key={kind} onClick={() => setSlotEditor(kind)}>
+                                            <KindGlyph kind={kind} size={15} />
+                                            <span>{MIX_KIND_LABELS[kind]}</span>
+                                            <b>{slotMaterials[kind]?.map(item => item.name).join(" + ")}</b>
+                                            <ChevronLeft size={15} />
+                                        </button>
+                                    ) : null)}
+                                </div>
+                            )}
+                        </section>
                         <div className="mix-bar-hint">左右滑動切換槽位 · 點選槽位選材料 · 一格可以疊多件</div>
                         <div className="mix-wheel" ref={wheelRef} onScroll={handleWheelScroll}>
                             {MIX_SLOT_ORDER.map((kind) => {
@@ -700,6 +733,14 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                                 return (
                                     <div
                                         className="mix-slot"
+                                        role="button"
+                                        tabIndex={0}
+                                        onKeyDown={event => {
+                                            if (event.key === "Enter" || event.key === " ") {
+                                                event.preventDefault();
+                                                event.currentTarget.click();
+                                            }
+                                        }}
                                         data-filled={chosen ? "true" : undefined}
                                         key={kind}
                                         // 空格子直接進選料（少點一下）；已有料的進這一格的編輯，能疊、能排序、能設條件
@@ -788,9 +829,10 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                                     return mixCloudState(recipe) === "dirty" || partsDirty ? "有未上架修改" : "已上架";
                                 })();
                                 return (
-                                    <div className="mix-recipe-card" key={recipe.id}>
+                                    <div className="mix-recipe-card mix-saved" key={recipe.id}>
                                         {card?.cover ? <div className="mix-recipe-bg" style={{ backgroundImage: `url(${card.cover})` }} /> : null}
                                         <div className="mix-recipe-main">
+                                            <small>{parts.length + (card ? 1 : 0)} 件材料</small>
                                             <div className="mix-recipe-name">
                                                 {recipe.name}
                                                 {cloudBadge ? <span className="mix-cloud-badge" data-dirty={cloudBadge === "已上架" ? undefined : "true"}>{cloudBadge}</span> : null}

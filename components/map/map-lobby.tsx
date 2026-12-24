@@ -1,9 +1,11 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
-import { ArrowLeft, Compass, ChevronDown, MoreHorizontal, Plus, Play, Trash2 } from "lucide-react";
+import "./map-lobby.css";
+import { ArrowLeft, Compass, MapPin, ChevronDown, MoreHorizontal, Plus, Play, Trash2 } from "lucide-react";
 import { loadCharacters } from "@/lib/character-storage";
 import {
   loadMapWorlds,
+  loadSavesForWorld,
   getLatestSave,
   deleteMapWorld,
   generateWorldId,
@@ -40,6 +42,55 @@ type Props = {
 type Mode = "list" | "create" | "enter" | "prompts";
 type DMPromptTab = "scene" | "resolve" | "worldGen" | "ending";
 type PromptEditorKey = DMPromptTab | "summary" | "bilingual";
+
+/** 用已生成的地形與存檔做縮圖，不重新生成世界，也不揭露未探索的小地點。 */
+function WorldChart({ world, save }: { world: MapWorld; save?: GameSave }) {
+  const map = world.renderedMap;
+  const width = map.gridWidth * map.scale;
+  const height = map.gridHeight * map.scale;
+  const nodes = [
+    ...map.l1Nodes.map(node => ({ ...node, name: node.nameCn })),
+    ...map.l2Nodes.map((node, i) => ({ ...node, id: `l2_${i}` })),
+    ...map.l3Nodes.map((node, i) => ({ ...node, id: `l3_${i}` })),
+  ];
+  const here = nodes.find(n => n.id === save?.currentNodeId);
+  const discovered = new Set(save?.discoveredNodes);
+  const known = nodes.filter(n => discovered.has(n.id));
+  const quest = world.skeleton.mainQuest;
+
+  return (
+    <>
+      {width > 0 && height > 0 && (
+        <div className="adv-chart">
+          <Compass aria-hidden="true" size={28} strokeWidth={1.4} />
+          <svg aria-hidden="true" viewBox={`0 0 ${width} ${height}`}>
+            {map.regionPaths.map((r, i) => (
+              <path key={r.id} d={r.path} fill="currentColor" opacity={i % 2 ? .42 : .26} />
+            ))}
+            <path d={map.outerContourPath} fill="none" stroke="currentColor" strokeWidth={3} />
+            {map.rivers.map((r, i) => <path key={i} d={r.path} fill="none" stroke="var(--c-panel)" strokeWidth={4} />)}
+            {map.trunkRoutes.map((r, i) => <path key={i} d={r.path} fill="none" stroke="currentColor" strokeWidth={4} strokeDasharray="10 8" />)}
+            {known.map(n => <circle key={n.id} cx={n.x} cy={n.y} r={width * .011} fill="var(--c-text-title)" />)}
+            {here && <circle cx={here.x} cy={here.y} r={width * .021} fill="var(--ui-apricot)" stroke="var(--c-panel)" strokeWidth={5} />}
+          </svg>
+        </div>
+      )}
+      {save && (
+        <div className="adv-expedition">
+          <div className="adv-location">
+            <strong><MapPin size={16} />{here && `${here.name} · `}第 {save.gameDay} 天</strong>
+            <span>HP {save.hp} / {save.maxHp}</span>
+          </div>
+          {quest?.title && <span>主線 · {quest.title}</span>}
+          {nodes.length > 0 && <>
+            <span>已發現 {known.length} / {nodes.length}</span>
+            <progress aria-label="已發現地點" value={known.length} max={nodes.length} />
+          </>}
+        </div>
+      )}
+    </>
+  );
+}
 
 export default function MapLobby({ onClose, onStartGame }: Props) {
   const [mode, setMode] = useState<Mode>("list");
@@ -271,12 +322,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
 
   const S: Record<string, React.CSSProperties> = {
     root: { position: "absolute", inset: 0,
-      background: [
-        "radial-gradient(ellipse at 72% 17%, color-mix(in srgb, var(--ui-iris) 16%, transparent), transparent 52%)",
-        "radial-gradient(ellipse at 8% 7%, color-mix(in srgb, var(--ui-sky) 16%, transparent), transparent 52%)",
-        "radial-gradient(ellipse at 15% 93%, color-mix(in srgb, var(--ui-iris) 12%, transparent), transparent 56%)",
-        "linear-gradient(170deg, color-mix(in srgb, var(--c-adv-bg) 80%, var(--ui-sky)), var(--c-adv-bg) 75%)",
-      ].join(", "), display: "flex", flexDirection: "column", fontFamily: "var(--app-font-family)", color: "var(--c-adv-text)", overflow: "hidden" },
+      display: "flex", flexDirection: "column", fontFamily: "var(--app-font-family)", color: "var(--c-adv-text)", overflow: "hidden" },
     header: {
       height: "var(--page-header-content-height, 42px)",
       marginTop: "var(--page-header-safe-top, 48px)",
@@ -302,7 +348,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
         <button type="button" aria-label="返回" onClick={mode === "list" ? onClose : () => setMode("list")} style={S.btn}>
           <ArrowLeft size={20} />
         </button>
-        <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.14em", color: "var(--c-adv-accent)", fontFamily: "monospace" }}>
+        <span style={{ textAlign: "center", fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.08em", color: "var(--c-adv-accent)", fontFamily: "monospace" }}>
           {mode === "list" ? "MAP ADVENTURES" : mode === "create" ? "NEW WORLD" : "DM PROMPTS"}
         </span>
         {mode === "list" ? (
@@ -322,51 +368,51 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
       <div style={mode === "list" ? { ...S.body, padding: "0 20px 96px" } : S.body}>
         {/* ── World List ── */}
         {mode === "list" && (
-          worlds.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "80px 0", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)" }}>
-              <div aria-hidden="true" style={{
-                display: "grid", placeItems: "center", margin: "0 auto 16px", width: 88, aspectRatio: "1",
-                color: "var(--c-adv-accent)", borderRadius: "50%", border: "1px dashed var(--c-adv-accent-dim)",
-                background: "radial-gradient(circle, var(--c-adv-choice-bg) 53%, var(--c-adv-accent-dim) 54%, transparent 56%)"
-              }}>
-                <Compass size={36} strokeWidth={1.25} />
-              </div>
-              <div style={{ fontSize: "calc(15px*var(--app-text-scale,1))", color: "var(--c-adv-text)", fontWeight: 600 }}>還沒有冒險世界</div>
-              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", marginTop: 4 }}>點選右下角 + 建立一個</div>
+          <>
+            <div className="adv-atlas">
+              <h2>冒險圖誌</h2>
+              <span>{worlds.length} 個世界</span>
             </div>
-          ) : worlds.map(w => (
-            <div key={w.id} className="adv-world-card" style={{ ...S.card, opacity: w.status === "generating" ? 0.6 : 1 }}>
-              <div style={{ fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: 600, marginBottom: 4 }}>
-                {w.skeleton.world.name || "新世界"}
-                {w.status === "generating" && <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", marginLeft: 8, fontWeight: 400 }}>生成中...</span>}
-                {w.status === "failed" && <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-danger) 60%, var(--c-adv-text))", marginLeft: 8, fontWeight: 400 }}>生成失敗</span>}
+            {worlds.length === 0 ? (
+              <div className="adv-uncharted">
+                <Compass size={72} strokeWidth={1} aria-hidden="true" />
+                <strong>還沒有冒險世界</strong>
+                <span>點選右下角 + 建立一個</span>
               </div>
-              {w.status === "failed" && w.statusMessage && (
-                <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-danger) 60%, var(--c-adv-text))", marginBottom: 6, lineHeight: 1.4 }}>{w.statusMessage.slice(0, 100)}</div>
-              )}
-              {!w.status && <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginBottom: 10 }}>{w.skeleton.world.lore.slice(0, 60)}...</div>}
-              <div style={{ display: "flex", gap: 8 }}>
-                {!w.status && (
-                  <button type="button" onClick={() => handleEnterWorld(w)} style={{ flex: 1, minHeight: 44, padding: "8px 0", borderRadius: 6, border: "1px solid color-mix(in srgb, var(--c-adv-text) 15%, transparent)", background: "color-mix(in srgb, var(--c-adv-text) 6%, transparent)", color: "var(--c-adv-text)", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontFamily: "inherit" }}>
-                    <Play size={12} /> 進入
-                  </button>
-                )}
-                {w.status === "generating" && (
-                  <div style={{ flex: 1, padding: "8px 0", textAlign: "center", fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", fontFamily: "monospace", letterSpacing: "0.1em" }}>
-                    世界正在生成中...
+            ) : worlds.map(w => {
+              const save = !w.status ? loadSavesForWorld(w.id)[0] : undefined;
+              return (
+                <article key={w.id} className="adv-world-card">
+                  <header>
+                    <h3>{w.skeleton.world.name || "新世界"}</h3>
+                    <span data-status={w.status}>
+                      {w.status === "generating" ? "生成中..." : w.status === "failed" ? "生成失敗"
+                        : save?.completed ? "主線完成" : save ? "冒險中" : "尚未出發"}
+                    </span>
+                  </header>
+                  {!w.status && <WorldChart world={w} save={save} />}
+                  {w.status === "failed" && w.statusMessage && <p role="alert">{w.statusMessage}</p>}
+                  {!w.status && <p>{w.skeleton.world.lore.slice(0, 60)}{w.skeleton.world.lore.length > 60 && "..."}</p>}
+                  <div className="adv-chart-actions">
+                    {!w.status && (
+                      <button type="button" onClick={() => handleEnterWorld(w)}>
+                        <Play size={15} /> 進入
+                      </button>
+                    )}
+                    {w.status === "generating" && <span role="status">世界正在生成中...</span>}
+                    {w.status === "failed" && (
+                      <button type="button" onClick={() => setGenError({ reason: w.statusMessage || "生成失敗", raw: w.failureRaw || "" })}>
+                        檢視失敗詳情
+                      </button>
+                    )}
+                    <button type="button" aria-label="刪除這個世界" onClick={() => setDeleteConfirmId(w.id)}>
+                      <Trash2 size={16} />
+                    </button>
                   </div>
-                )}
-                {w.status === "failed" && (
-                  <button type="button" onClick={() => setGenError({ reason: w.statusMessage || "生成失敗", raw: w.failureRaw || "" })} style={{ flex: 1, minHeight: 44, padding: "8px 0", borderRadius: 6, border: "1px solid var(--c-adv-accent-dim)", background: "transparent", color: "var(--c-adv-accent)", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit" }}>
-                    檢視失敗詳情
-                  </button>
-                )}
-                <button type="button" aria-label="刪除這個世界" onClick={() => setDeleteConfirmId(w.id)} style={{ minWidth: 44, minHeight: 44, padding: "8px 12px", borderRadius: 6, border: "1px solid color-mix(in srgb, var(--c-danger) 20%, transparent)", background: "transparent", color: "color-mix(in srgb, var(--c-danger) 60%, var(--c-adv-text))", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer" }}>
-                  <Trash2 size={12} />
-                </button>
-              </div>
-            </div>
-          ))
+                </article>
+              );
+            })}
+          </>
         )}
 
         {/* ── Create World ── */}
@@ -388,7 +434,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
           `}</style>
           <div style={{
             display: "flex", flexDirection: "column", gap: 0,
-            background: "linear-gradient(180deg, color-mix(in srgb, var(--c-adv-panel-bg) 60%, transparent), color-mix(in srgb, var(--c-adv-panel-bg) 80%, transparent))",
+            background: "var(--ui-surface)",
             border: "1px solid color-mix(in srgb, var(--c-adv-accent) 10%, transparent)",
             borderRadius: 14,
             padding: "18px 16px",
@@ -401,6 +447,28 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
               </div>
             </div>
 
+            {/* ── Sliders ── */}
+            <div style={{ display: "flex", gap: 20, marginBottom: 18 }}>
+              {([
+                { label: "區域", value: regionCount, setter: setRegionCount, min: 3, max: 10 },
+                { label: "NPC", value: npcCount, setter: setNpcCount, min: 5, max: 20 },
+              ] as const).map(s => (
+                <div key={s.label} style={{ flex: 1 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                    <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", letterSpacing: "0.08em" }}>{s.label}</span>
+                    <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", fontWeight: 600, fontFamily: "monospace" }}>{s.value}</span>
+                  </div>
+                  <input type="range" className="adv-slider" aria-label={s.label}
+                    min={s.min} max={s.max} value={s.value}
+                    onChange={e => s.setter(Number(e.target.value))}
+                    style={{ width: "100%" }} />
+                </div>
+              ))}
+            </div>
+
+            {/* ── Divider ── */}
+            <div style={{ height: 1, background: "linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-adv-accent) 15%, transparent), transparent)", margin: "2px 0 14px" }} />
+
             {/* ── World description ── */}
             <div style={{ marginBottom: 16 }}>
               <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", marginBottom: 6, letterSpacing: "0.08em" }}>
@@ -411,7 +479,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                 style={{
                   width: "100%", minHeight: 90, padding: "12px 14px", borderRadius: 10,
                   border: "1px solid color-mix(in srgb, var(--c-adv-accent) 12%, transparent)",
-                  background: "color-mix(in srgb, var(--ui-depth) 30%, transparent)",
+                  background: "var(--c-card)",
                   color: "var(--c-adv-text)", fontSize: "calc(13px*var(--app-text-scale,1))", fontFamily: "inherit", lineHeight: 1.7,
                   resize: "vertical", outline: "none", boxSizing: "border-box",
                 }} />
@@ -433,20 +501,20 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                 <div style={{
                   padding: "8px 10px", borderRadius: 7,
                   border: "1px solid color-mix(in srgb, var(--c-adv-accent) 8%, transparent)",
-                  background: "color-mix(in srgb, var(--ui-depth) 20%, transparent)",
+                  background: "var(--c-page-body-bg)",
                 }}>
                   <div style={{ display: "grid", gridTemplateColumns: `repeat(${section.tags.length <= 4 ? section.tags.length : section.tags.length <= 6 ? 3 : 4}, 1fr)`, gap: 5, marginBottom: 7 }}>
                     {section.tags.map(t => {
                       const active = section.value === t;
                       return (
-                        <button key={t} className="tome-seal"
+                        <button key={t} className="tome-seal" aria-pressed={active}
                           onClick={() => section.setter(active ? "" : t)}
                           style={{
                             padding: "6px 4px", borderRadius: 6,
                             border: `1px solid ${active ? "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)" : "color-mix(in srgb, var(--c-adv-accent) 10%, transparent)"}`,
                             background: active
                               ? "linear-gradient(135deg, color-mix(in srgb, var(--c-adv-accent) 18%, transparent), color-mix(in srgb, var(--c-adv-accent) 8%, transparent))"
-                              : "color-mix(in srgb, var(--ui-depth) 30%, transparent)",
+                              : "var(--c-card)",
                             color: active ? "var(--c-adv-accent)" : "color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
                             fontSize: "calc(11px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
                             boxShadow: active ? "0 0 8px color-mix(in srgb, var(--c-adv-accent) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--c-adv-text) 5%, transparent)" : "none",
@@ -474,46 +542,24 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
             {/* ── Divider ── */}
             <div style={{ height: 1, background: "linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-adv-accent) 15%, transparent), transparent)", margin: "2px 0 14px" }} />
 
-            {/* ── Sliders ── */}
-            <div style={{ display: "flex", gap: 20, marginBottom: 18 }}>
-              {([
-                { label: "區域", value: regionCount, setter: setRegionCount, min: 3, max: 10 },
-                { label: "NPC", value: npcCount, setter: setNpcCount, min: 5, max: 20 },
-              ] as const).map(s => (
-                <div key={s.label} style={{ flex: 1 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                    <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", letterSpacing: "0.08em" }}>{s.label}</span>
-                    <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", fontWeight: 600, fontFamily: "monospace" }}>{s.value}</span>
-                  </div>
-                  <input type="range" className="adv-slider"
-                    min={s.min} max={s.max} value={s.value}
-                    onChange={e => s.setter(Number(e.target.value))}
-                    style={{ width: "100%" }} />
-                </div>
-              ))}
-            </div>
-
-            {/* ── Divider ── */}
-            <div style={{ height: 1, background: "linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-adv-accent) 15%, transparent), transparent)", margin: "2px 0 14px" }} />
-
             {/* ── Character selection ── */}
             <div style={{ marginBottom: 14 }}>
               <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", marginBottom: 7, letterSpacing: "0.08em" }}>
                 同行角色（可不選）
               </div>
               {characters.length === 0 ? (
-                <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 15%, transparent)", textAlign: "center", padding: "12px 0" }}>
+                <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)", textAlign: "center", padding: "12px 0" }}>
                   還沒有角色，可以先建立
                 </div>
               ) : (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(52px, 1fr))", gap: 8 }}>
                   {characters.map(ch => {
                     const active = selectedCharIds.includes(ch.id);
                     return (
-                      <button key={ch.id} className="tome-seal" onClick={() => toggleChar(ch.id)} style={{
+                      <button key={ch.id} className="tome-seal" aria-pressed={active} onClick={() => toggleChar(ch.id)} style={{
                         padding: "8px 4px 6px", borderRadius: 8, fontFamily: "inherit",
                         border: `1px solid ${active ? "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)" : "color-mix(in srgb, var(--c-adv-accent) 8%, transparent)"}`,
-                        background: active ? "color-mix(in srgb, var(--c-adv-accent) 10%, transparent)" : "color-mix(in srgb, var(--ui-depth) 20%, transparent)",
+                        background: active ? "color-mix(in srgb, var(--c-adv-accent) 10%, transparent)" : "var(--c-page-body-bg)",
                         cursor: "pointer", transition: "all 0.2s ease",
                         display: "flex", flexDirection: "column", alignItems: "center", gap: 5,
                       }}>
@@ -739,7 +785,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                             fontFamily: "monospace",
                           }}
                         />
-                        <div style={{ fontSize: "calc(9px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 15%, transparent)", textAlign: "center", marginTop: 6 }}>
+                        <div style={{ fontSize: "calc(9px*var(--app-text-scale,1))", color: "var(--c-text)", textAlign: "center", marginTop: 6 }}>
                           目前顯示的即為實際使用的提示詞，可直接修改
                         </div>
                       </div>

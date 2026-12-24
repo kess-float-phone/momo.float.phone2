@@ -11,7 +11,7 @@ import {
     loadDreams,
     type Dream,
 } from "@/lib/dream-theatre";
-import { deleteDreamStory, dreamStoryTitle, loadDreamStories, loadDreamStyle, saveDreamStyle, type DreamStory } from "@/lib/dream-story";
+import { deleteDreamStory, dreamStoryTitle, isDreamStoryEnded, loadDreamStories, loadDreamStyle, saveDreamStyle, type DreamStory } from "@/lib/dream-story";
 import { OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
 import { DreamWriter } from "./dream-writer";
 import { ErrorText } from "@/components/ui/error-text";
@@ -60,7 +60,10 @@ function DreamStage({ dream, onExit }: { dream: Dream; onExit: () => void }) {
             onClick={() => { if (!done) setIndex(i => i + 1); }}>
             <div className="motion-curtain" data-way="lids" aria-hidden="true" />
             {!done && (
-                <button className="dream-skip-btn" onClick={e => { e.stopPropagation(); setIndex(i => (i < fragCount && wake.length ? fragCount : total)); }}>跳過</button>
+                <>
+                    <span className="dream-position">{inWake ? "醒來之後" : "夢境"} · {index + 1} / {total}</span>
+                    <button className="dream-skip-btn" onClick={e => { e.stopPropagation(); setIndex(i => (i < fragCount && wake.length ? fragCount : total)); }}>跳過</button>
+                </>
             )}
             {frag && (
                 <div key={index} className="dream-fragment" data-type={frag.type}
@@ -141,25 +144,45 @@ export function DreamTheatre({ characterId, characterName }: Props) {
     return (
         <>
             <div className="dream-body">
-                <p className="dream-intro">偷看{characterName}一場已經忘掉的夢</p>
-                <div className="dream-seg dream-style-seg" role="radiogroup" aria-label="寫法">
-                    {(["inner", "action"] as const).map(s => (
-                        <button key={s} role="radio" aria-checked={style === s} className="dream-seg-btn" data-active={style === s}
-                            onClick={() => changeStyle(s)} disabled={busy}>
-                            {OFFLINE_STYLE_LABELS[s]}
-                        </button>
-                    ))}
+                <header className="dream-night">
+                    <div>
+                        <h2>{characterName}的夢</h2>
+                        <p className="dream-intro">偷看{characterName}一場已經忘掉的夢</p>
+                    </div>
+                    <svg viewBox="0 0 152 112" fill="var(--ui-iris)" aria-hidden="true">
+                        <circle cx="83" cy="52" r="50" opacity=".15" />
+                        <circle cx="83" cy="52" r="42" opacity=".18" />
+                        <path fill="var(--ui-light)" d="M90 19a34 34 0 1 0 25 46A32 32 0 0 1 90 19" />
+                        <path d="M1 78q5-12 17-10a16 16 0 0 1 31 3q14-3 18 7M91 84q7-17 19-12a17 17 0 0 1 31 3q9 0 11 9" fill="var(--ui-light)" opacity=".6"/>
+                        <ellipse cx="76" cy="100" rx="39" ry="4" opacity=".28"/>
+                        <path d="M37 73l32 4 17-19 27 17-16 19H55Z"/>
+                        <path fill="var(--ui-light)" d="M47 82l39-24-5 26Z"/>
+                        <path fill="var(--ui-sky)" d="M37 73l60 21H55Z"/>
+                        <path fill="var(--ui-depth)" opacity=".3" d="M86 58l12 21-17 5Z"/>
+                        <path d="M29 20q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10M130 38l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+                        <path fill="var(--ui-apricot)" d="M101 28q2 13 12 14-10 2-12 14-2-12-12-14 10-1 12-14"/>
+                    </svg>
+                    <div className="dream-seg dream-style-seg" role="radiogroup" aria-label="寫法">
+                        {(["inner", "action"] as const).map(s => (
+                            <button key={s} role="radio" aria-checked={style === s} className="dream-seg-btn" data-active={style === s}
+                                onClick={() => changeStyle(s)} disabled={busy}>
+                                {OFFLINE_STYLE_LABELS[s]}
+                            </button>
+                        ))}
+                    </div>
+                </header>
+                <div className="dream-actions">
+                    <button className="dream-btn dream-btn-primary dream-generate-btn" onClick={handleGenerate} disabled={busy}>
+                        <Moon size={16} />{busy ? "夢正在浮現…" : "偷看一場夢"}
+                    </button>
+                    <button className="dream-btn dream-generate-btn" onClick={() => setWriting("new")} disabled={busy}>
+                        <Feather size={16} />寫一場夢
+                    </button>
                 </div>
-                <button className="dream-btn dream-btn-primary dream-generate-btn" onClick={handleGenerate} disabled={busy}>
-                    <Moon size={16} />{busy ? "夢正在浮現…" : "偷看一場夢"}
-                </button>
-                <button className="dream-btn dream-generate-btn" onClick={() => setWriting("new")} disabled={busy}>
-                    <Feather size={16} />寫一場夢
-                </button>
                 {busy && <div className="dream-loading" role="status"><span className="dream-loading-dot" />正在捕捉殘存的片段</div>}
                 {error && <div className="dream-error" role="alert"><ErrorText text={error} /></div>}
 
-                <h3 className="dream-list-title">做過的夢</h3>
+                <h3 className="dream-list-title">做過的夢 <span>{dreams.length}</span></h3>
                 {dreams.length === 0 ? (
                     <div className="dream-empty">還沒有夢，偷看一場吧</div>
                 ) : (
@@ -170,6 +193,7 @@ export function DreamTheatre({ characterId, characterName }: Props) {
                                     <Play size={14} />
                                     <span className="dream-item-main">
                                         <span className="dream-item-label">{d.wake.label}</span>
+                                        {d.wake.line && <span className="dream-line">{d.wake.line}</span>}
                                         <span className="dream-item-meta">{formatTime(d.createdAt)} · {d.fragments.length} 個片段</span>
                                     </span>
                                 </button>
@@ -181,7 +205,7 @@ export function DreamTheatre({ characterId, characterName }: Props) {
                     </ul>
                 )}
 
-                <h3 className="dream-list-title">寫過的夢</h3>
+                <h3 className="dream-list-title">寫過的夢 <span>{stories.length}</span></h3>
                 {stories.length === 0 ? (
                     <div className="dream-empty">還沒有寫過的夢</div>
                 ) : (
@@ -194,6 +218,7 @@ export function DreamTheatre({ characterId, characterName }: Props) {
                                         <span className="dream-item-label">{dreamStoryTitle(s)}</span>
                                         <span className="dream-item-meta">{formatTime(s.updatedAt)} · {s.turns.filter(t => t.role === "char").length} 段</span>
                                     </span>
+                                    <span className="dream-state">{isDreamStoryEnded(s) ? "已醒來" : "續寫"}</span>
                                 </button>
                                 <button className="dream-item-delete" onClick={() => setPendingDelete({ kind: "story", id: s.id, label: dreamStoryTitle(s) })} aria-label="刪除這場夢">
                                     <Trash2 size={15} />
