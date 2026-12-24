@@ -51,8 +51,8 @@
 
 .hotnews-item {
   border-radius: 14px;
-  background: var(--c-card, #fff);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  background: var(--paper, var(--c-card, #fff));
+  box-shadow: 0 2px 0 -0.5px var(--paper-edge, transparent), var(--paper-shadow, 0 1px 4px rgba(0, 0, 0, 0.06));
   overflow: hidden;
 }
 
@@ -93,8 +93,8 @@
 .hotnews-multi {
   padding: 1px 6px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--c-icon-coral, #ff6b5e) 14%, transparent);
-  color: var(--c-icon-coral, #ff6b5e);
+  background: color-mix(in srgb, var(--c-icon-active, #ff6b5e) 14%, transparent);
+  color: var(--c-icon-active, #ff6b5e);
   font-weight: 700;
   font-size: 11px;
   white-space: nowrap;
@@ -120,8 +120,8 @@
   padding: 8px 18px;
   border-radius: 999px;
   border: none;
-  background: var(--c-icon-coral, #ff6b5e);
-  color: #fff;
+  background: var(--c-icon-active, #ff6b5e);
+  color: var(--c-on-active, #fff);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;

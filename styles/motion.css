@@ -242,6 +242,75 @@
   animation: motion-fade 420ms var(--ease-out);
 }
 
+/* 購物：商品頁像從貨架上拿下來湊近看；加入購物車時車子被放進東西往下一沉 */
+.shop-sheet,
+.xhs-app .xhs-detail-page {
+  animation: motion-page-up 300ms var(--ease-out);
+}
+
+.shop-card,
+.hotnews-item,
+.pkg-card,
+.cp-roster-card,
+.cp-app-btn,
+.xhs-app .cp-xhs-note-card {
+  transition: transform 180ms var(--ease-default);
+}
+
+.shop-card:active:not(:has(button:active)),
+.hotnews-item:has(.hotnews-link:active),
+.pkg-card:active,
+.cp-roster-card:active,
+.xhs-app .cp-xhs-note-card:active {
+  transform: scale(0.975);
+}
+
+.cp-app-btn:active {
+  transform: scale(0.9);
+}
+
+.shop-cart-drop {
+  animation: motion-drop 460ms var(--ease-default);
+}
+
+/* 小紅書：按讚、收藏的圖示按下縮小，放開時彈回來 */
+.xhs-app .cp-xhs-action-btn > svg {
+  transition: transform 320ms cubic-bezier(0.34, 1.9, 0.5, 1);
+}
+
+.xhs-app .cp-xhs-action-btn:active > svg {
+  transform: scale(0.7);
+}
+
+/* 脆：角色的回覆像剛貼上來 */
+.threads-reply {
+  animation: motion-rise 320ms var(--ease-out);
+}
+
+/* 查手機：桌面像解鎖後浮出來，點 App 從中間放大打開 */
+.cp-fullscreen-inner > .cp-desktop-view {
+  animation: motion-unlock 420ms var(--ease-out);
+}
+
+.cp-fullscreen-inner > [class*="-module"] {
+  animation: motion-app-open 260ms var(--ease-out);
+}
+
+@keyframes motion-drop {
+  35% { transform: translateY(5px) scale(1.12, 0.9); }
+  70% { transform: translateY(-3px); }
+}
+
+@keyframes motion-unlock {
+  from { opacity: 0; transform: scale(1.08); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes motion-app-open {
+  from { opacity: 0; transform: scale(0.88); }
+  to { opacity: 1; transform: none; }
+}
+
 @keyframes motion-fade { from { opacity: 0; } }
 
 @keyframes motion-cover-turn {
@@ -274,7 +343,13 @@
   .story-meta-cover,
   .vns-strip,
   .vnc-shell,
-  .mix-game {
+  .mix-game,
+  .shop-sheet,
+  .shop-cart-drop,
+  .xhs-app .xhs-detail-page,
+  .threads-reply,
+  .cp-fullscreen-inner > .cp-desktop-view,
+  .cp-fullscreen-inner > [class*="-module"] {
     animation: none;
   }
 
@@ -285,7 +360,14 @@
 
   .adv-world-card,
   .dream-item,
-  .mix-recipe-card {
+  .mix-recipe-card,
+  .shop-card,
+  .hotnews-item,
+  .pkg-card,
+  .cp-roster-card,
+  .cp-app-btn,
+  .xhs-app .cp-xhs-note-card,
+  .xhs-app .cp-xhs-action-btn > svg {
     transition: none;
     transform: none !important;
   }
