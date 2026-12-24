@@ -2,6 +2,46 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 暮色玻璃介面調整
+
+[共用設計](gpt-redesign.md) · 以手機寬度檢查淺深色和原有操作，測試細節與畫面在各批 PR。
+
+### 第 1 批 · 共用設計、桌面、小工具、外觀與設定
+
+[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F01-dusk-foundation)
+
+桌面沿用自訂桌布，只有未指定桌布時顯示暮色雲海。設定與外觀用靜態漸層及透明卡片。檢查桌面、設定和外觀的圖文距離、淺深色與換頁。
+
+### 第 2 批 · 日曆、記帳、背單字、手記、時光信與專注
+
+[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F02-daily)
+
+日曆保留線圈翻頁，記帳分類改用可讀的橫排標籤，單字卡保留翻面。檢查日記紙面、時光信信紙、專注刻度與明暗對比。
+
+### 第 3 批 · 閱讀、共創、攻略本、在場與音樂
+
+[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F03-library)
+
+<!-- gpt-batch-3 -->
+
+### 第 4 批 · 夢境、劇情、漫卷、冒險、遊戲與調酒
+
+[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F04-scenes)
+
+<!-- gpt-batch-4 -->
+
+### 第 5 批 · 購物、包裹、熱點、小紅書、脆、查手機、應用市場、資源集市與角色
+
+[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F05-social)
+
+<!-- gpt-batch-5 -->
+
+### 第 6 批 · 聊天列表、標題欄、氣泡與訊息卡片
+
+[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F06-chat)
+
+<!-- gpt-batch-6 -->
+
 ## App 內建還是匯入：現況與打算（尚未動手）
 
 現況（main 17f88a5）：
@@ -1151,44 +1191,3 @@ Amber 對 #128 四題的決定（12/23）：便利貼移到最新訊息旁（#13
 10. 外部角色卡（有開場白、場景）整張不收：改成只收名字、人設、性格
 11. 本機匯出預設不含圖片：改成預設含圖片
 12. 每週自動排日程合併呼叫（建議維持）；記憶消化判斷個性只看人設前 1200 字（建議另外評估）
-
-
-## 暮色玻璃介面調整
-
-[共用設計](gpt-redesign.md) · 以手機寬度檢查淺深色和原有操作，測試細節與畫面在各批 PR。
-
-### 第 1 批 · 共用設計、桌面、小工具、外觀與設定
-
-[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F01-dusk-foundation)
-
-桌面沿用自訂桌布，只有未指定桌布時顯示暮色雲海。設定與外觀用靜態漸層及透明卡片。檢查桌面、設定和外觀的圖文距離、淺深色與換頁。
-
-### 第 2 批 · 日曆、記帳、背單字、手記、時光信與專注
-
-[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F02-daily)
-
-日曆保留線圈翻頁，記帳分類改用可讀的橫排標籤，單字卡保留翻面。檢查日記紙面、時光信信紙、專注刻度與明暗對比。
-
-### 第 3 批 · 閱讀、共創、攻略本、在場與音樂
-
-[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F03-library)
-
-<!-- gpt-batch-3 -->
-
-### 第 4 批 · 夢境、劇情、漫卷、冒險、遊戲與調酒
-
-[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F04-scenes)
-
-<!-- gpt-batch-4 -->
-
-### 第 5 批 · 購物、包裹、熱點、小紅書、脆、查手機、應用市場、資源集市與角色
-
-[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F05-social)
-
-<!-- gpt-batch-5 -->
-
-### 第 6 批 · 聊天列表、標題欄、氣泡與訊息卡片
-
-[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F06-chat)
-
-<!-- gpt-batch-6 -->
