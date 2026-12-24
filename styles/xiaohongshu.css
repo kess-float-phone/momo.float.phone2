@@ -909,7 +909,7 @@
   color: #1f1f1f;
   font-size: calc(14px*var(--app-text-scale,1));
   font-weight: 520;
-  line-height: 1.15;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2918,3 +2918,12 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 .xhs-app .cp-xhs-profile-edit, .xhs-app .cp-xhs-profile-settings { min-height: 44px; }
 .xhs-app .cp-xhs-profile-settings { min-width: 44px; }
 .xhs-profile .cp-xhs-profile-tabs button { min-height: 44px; }
+
+/* 評論鈕跳到評論區時，不要被浮動頂欄蓋住第一則 */
+.xhs-detail-comment-section {
+  scroll-margin-top: calc(env(safe-area-inset-top, 48px) + 64px);
+}
+
+.xhs-video-detail-screen .cp-xhs-video-detail-topbar > button:last-child {
+  grid-column: -2 / -1;
+}

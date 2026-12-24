@@ -5,7 +5,7 @@
 import { kvGet, kvSet } from "./kv-db";
 import { loadCharacters } from "./character-storage";
 import { simpleLLMCall } from "./api-helpers";
-import { resolveAuxiliaryApiConfig } from "./settings-storage";
+import { resolveSummaryFirstApiConfig } from "./summary-api-first";
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { itemEndsAt, loadTodayItems, scheduleTimeZoneOf } from "./char-routine";
 
@@ -129,7 +129,7 @@ export async function settleCharWalletSchedule(characterId: string, now: Date = 
   const done = loadTodayItems(characterId, now, tz).filter(i => !w.settledItemIds.includes(i.id) && itemEndsAt(i, now, tz).getTime() <= now.getTime());
   if (!done.length) return;
   const character = loadCharacters().find(c => c.id === characterId);
-  const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
+  const apiConfig = resolveSummaryFirstApiConfig(characterId);
   if (!character || !apiConfig) return;
   settling.add(characterId);
   try {

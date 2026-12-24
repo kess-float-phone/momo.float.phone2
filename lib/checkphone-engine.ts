@@ -84,6 +84,7 @@ import { applyTaggedFieldKeyAliases, buildCheckPhoneChatUserLine, checkPhoneHead
 import { buildCharacterTimeContext } from "./character-time";
 import { formatCharMoney, loadCharWallet } from "./char-wallet";
 import { loadXiaohongshuState } from "./xiaohongshu-storage";
+import { DEFAULT_CURRENCY, resolveCharacterCurrency, type CurrencyInfo } from "./currency";
 import { formatPromptTimestamp } from "./prompt-time";
 import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./real-world/relationship";
 
@@ -1347,7 +1348,7 @@ export function buildCheckPhoneRelationLines(characterId: string, userName: stri
   return out;
 }
 
-function buildCheckPhoneTimeAnchor(timeZone?: string | null, lastRefreshAt?: string, relationLines: string[] = []): string {
+function buildCheckPhoneTimeAnchor(timeZone?: string | null, lastRefreshAt?: string, relationLines: string[] = [], currency: CurrencyInfo = DEFAULT_CURRENCY): string {
   const { timeContext } = buildCharacterTimeContext(timeZone);
   const last = lastRefreshAt ? formatPromptTimestamp(lastRefreshAt).replace(/^\(|\)$/g, "") : "";
   const anchor = [
@@ -1355,6 +1356,7 @@ function buildCheckPhoneTimeAnchor(timeZone?: string | null, lastRefreshAt?: str
     timeContext,
     last ? `上次刷新這支手機：${last}。新內容以上次之後到現在發生的為主。` : "",
     "所有日期、時間與時間戳都以現在為準往前推，不要晚於現在；範例裡的日期只是格式示意，不要照抄。",
+    `金額以${currency.name}計價、符號寫「${currency.symbol}」，照當地物價；只要求純數字的欄位也用這個幣別估。人設或世界觀另有貨幣時以那個為準。`,
   ].filter(Boolean).join("\n");
   return relationLines.length ? `${anchor}\n\n[你們的關係]\n${relationLines.join("\n")}` : anchor;
 }
@@ -1417,7 +1419,7 @@ async function buildCheckPhoneAppMessages(
   // 時間錨點放在程式碼裡：自訂預設不會收到模板更新，這樣所有預設都拿得到今天的日期。
   messages.push({
     role: "system",
-    content: buildCheckPhoneTimeAnchor(character.timeZone, options?.lastRefreshAt, buildCheckPhoneRelationLines(characterId, userIdentity?.name?.trim() || "使用者")),
+    content: buildCheckPhoneTimeAnchor(character.timeZone, options?.lastRefreshAt, buildCheckPhoneRelationLines(characterId, userIdentity?.name?.trim() || "使用者"), resolveCharacterCurrency(characterId)),
   });
   const realAppContext = batchAppIds
     .map((targetId) => buildCheckPhoneRealAppContext(characterId, targetId))
@@ -1511,7 +1513,7 @@ function parseNotesBlockPayload(text: string): PhoneBlockParseResult {
 
   const matches = [...source.matchAll(/^#{1,3}\s*[備备][忘][錄录]\s*(\d+)\s*[:：]?\s*$/gm)];
   if (matches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #備忘錄N 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #備忘錄N 分類" };
   }
 
   const notes = matches.map((current, index) => {
@@ -1595,7 +1597,7 @@ function parseEmailBlockPayload(text: string): PhoneBlockParseResult {
 
   const matches = [...source.matchAll(/^#{1,3}\s*[郵邮]件\s*(\d+)\s*[:：]?\s*$/gm)];
   if (matches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #郵件N 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #郵件N 分類" };
   }
 
   const emails = matches.map((current, index) => {
@@ -1790,7 +1792,7 @@ function parseTakeoutBlockPayload(text: string): {
       parsed: null,
       sanitizedCandidate: source,
       parseMode: "failed",
-      parseError: "未找到外賣分類分割槽",
+      parseError: "未找到外賣分類分類",
     };
   }
   const orders = sectionMatches.flatMap((sectionMatch, sectionIndex) => {
@@ -2005,7 +2007,7 @@ function parseSteamBlockPayload(text: string): {
 
   const sections = [...source.matchAll(/^#\s*(最近在玩|願望單|遊戲庫)\s*$/gm)];
   if (sections.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到遊戲庫分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到遊戲庫分類" };
   }
 
   const firstSectionIndex = sections[0]?.index ?? 0;
@@ -2260,7 +2262,7 @@ function parseBilibiliBlockPayload(text: string): {
 
   const sections = [...source.matchAll(/^#\s*(觀看記錄|收藏)\s*$/gm)];
   if (sections.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 B站分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 B站分類" };
   }
 
   const parseSectionVideos = (sectionName: "觀看記錄" | "收藏") => {
@@ -2461,7 +2463,7 @@ function parseRedditBlockPayload(text: string): RedditBlockParseResult {
 
   const sectionMatches = [...source.matchAll(/^#\s*(Posts|Comments|發帖|評論)\s*$/gm)];
   if (sectionMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #Posts / #Comments 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #Posts / #Comments 分類" };
   }
 
   const firstSectionIndex = sectionMatches[0]?.index ?? 0;
@@ -2734,7 +2736,7 @@ function parseXBlockPayload(text: string): XBlockParseResult {
 
   const sectionMatches = [...source.matchAll(/^#\s*(帖子|回覆|媒體|喜歡)\s*$/gm)];
   if (sectionMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #帖子 / #回覆 / #喜歡 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #帖子 / #回覆 / #喜歡 分類" };
   }
 
   const firstSectionIndex = sectionMatches[0]?.index ?? 0;
@@ -3045,7 +3047,7 @@ function parseYoutubeBlockPayload(text: string): YoutubeBlockParseResult {
 
   const sections = [...source.matchAll(/^#\s*(觀看記錄|稍後觀看|贊過的影片|贊過影片|訂閱)\s*$/gm)];
   if (sections.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 YouTube 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 YouTube 分類" };
   }
 
   const parseSectionBlocks = (...sectionNames: string[]) => {
@@ -3325,7 +3327,7 @@ function parseInstagramBlockPayload(text: string): InstagramBlockParseResult {
 
   const postSectionMatches = [...source.matchAll(/^#\s*帖子\s*$/gm)];
   if (postSectionMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #帖子 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #帖子 分類" };
   }
   const highlightSectionMatches = [...source.matchAll(/^#\s*精選動態\s*$/gm)];
 
@@ -3733,7 +3735,7 @@ function parseDouyinBlockPayload(text: string): DouyinBlockParseResult {
       parsed: null,
       sanitizedCandidate: source,
       parseMode: "failed",
-      parseError: "未找到 #作品 / #喜歡 / #收藏 分割槽",
+      parseError: "未找到 #作品 / #喜歡 / #收藏 分類",
     };
   }
 
@@ -4216,7 +4218,7 @@ function parseTelegramBlockPayload(text: string): PhoneBlockParseResult {
 
   const matches = [...source.matchAll(/^#{1,3}\s*[會会][話话]\s*(\d+)\s*[:：]?\s*$/gm)];
   if (matches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #會話N 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #會話N 分類" };
   }
 
   const threads = matches.map((current, index) => {
@@ -4956,7 +4958,7 @@ function parseBrowserBlockPayload(text: string): PhoneBlockParseResult {
   const historySection = extractBrowserSection(source, "歷史記錄");
   const bookmarksSection = extractBrowserSection(source, "收藏夾");
   if (!historySection && !bookmarksSection) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #歷史記錄 或 #收藏夾 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #歷史記錄 或 #收藏夾 分類" };
   }
   const history = parseBrowserEntryBlocks(historySection, "記錄")
     .map(({ order, fields }) => ({
@@ -5150,7 +5152,7 @@ function parsePhotosBlockPayload(text: string): PhoneBlockParseResult {
   }
 
   if (albumEntries.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #相簿N 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #相簿N 分類" };
   }
 
   const albums = albumEntries.map((entry) => ({
@@ -6286,7 +6288,7 @@ function parseAssetsBlockPayload(text: string): PhoneBlockParseResult {
   const accountMatches = [...source.matchAll(/^#\s*賬戶(\d+)\s*$/gm)];
   const activityMatches = [...source.matchAll(/^#\s*流水(\d+)\s*$/gm)];
   if (accountMatches.length === 0 && activityMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #賬戶N 或 #流水N 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #賬戶N 或 #流水N 分類" };
   }
 
   const blockEnd = (currentIndex: number, allMatches: RegExpMatchArray[]) => {
@@ -6515,7 +6517,7 @@ function parsePhoneBlockPayload(text: string): PhoneBlockParseResult {
 
   const sectionMatches = [...source.matchAll(/^#\s*(最近通話|聯絡人|常用聯絡人|語音信箱)\s*$/gm)];
   if (sectionMatches.length === 0) {
-    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #最近通話 / #聯絡人 / #語音信箱 分割槽" };
+    return { parsed: null, sanitizedCandidate: source, parseMode: "failed", parseError: "未找到 #最近通話 / #聯絡人 / #語音信箱 分類" };
   }
 
   const recents = parsePhoneSectionBlocks(source, sectionMatches, "最近通話").map((entry) => ({
@@ -8587,21 +8589,23 @@ function parseReadingBlockPayload(text: string): PhoneBlockParseResult {
     parseReadingBookFields(entry.fields, `library_book_${entry.order}`, index + currentBooks.length),
   );
 
+  // 模型在書摘裡常多寫書名號或空格，照原字比對會對不上、整條消失
+  const bookTitleKey = (title: string) => title.replace(/[《》〈〉「」『』“”"'\s]/g, "").toLowerCase();
   const bookTitleToId = new Map<string, string>();
   for (const book of [...currentBooks, ...libraryBooks]) {
-    if (book.title && !bookTitleToId.has(book.title)) bookTitleToId.set(book.title, book.id);
+    if (book.title && !bookTitleToId.has(bookTitleKey(book.title))) bookTitleToId.set(bookTitleKey(book.title), book.id);
   }
 
   const highlights = extractTopLevelTaggedBlocks(source, "書摘").map((entry) => ({
     id: `highlight_${entry.order}`,
-    bookId: bookTitleToId.get(entry.fields["書名"] || "") || "",
+    bookId: bookTitleToId.get(bookTitleKey(entry.fields["書名"] || "")) || "",
     quote: entry.fields["摘錄"] || "",
     chapterLabel: entry.fields["章節"] || "",
     note: entry.fields["註記"] || "",
   }));
   const notes = extractTopLevelTaggedBlocks(source, "筆記").map((entry) => ({
     id: `reading_note_${entry.order}`,
-    bookId: bookTitleToId.get(entry.fields["書名"] || "") || "",
+    bookId: bookTitleToId.get(bookTitleKey(entry.fields["書名"] || "")) || "",
     title: entry.fields["標題"] || "",
     body: entry.fields["正文"] || "",
     updatedLabel: entry.fields["時間"] || "",

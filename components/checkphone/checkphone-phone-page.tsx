@@ -315,7 +315,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
                 />
               </div>
               {selectedTab === "recents" && (
-                <div className="cp-phone-list">
+                <div data-cp-list="" className="cp-phone-list">
                   {filteredRecents.map((item) => {
                     const isExpanded = selectedCallId === item.id;
                     return (
@@ -363,7 +363,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
               )}
 
               {selectedTab === "contacts" && (
-                <div className="cp-phone-list">
+                <div data-cp-list="" className="cp-phone-list">
                   {filteredContacts.map((item) => {
                     const isExpanded = selectedContactId === item.id;
                     return (
@@ -403,7 +403,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
               )}
 
               {selectedTab === "voicemail" && (
-                <div className="cp-phone-list">
+                <div data-cp-list="" className="cp-phone-list">
                   {filteredVoicemails.map((item) => {
                     const isExpanded = selectedVoicemailId === item.id;
                     return (

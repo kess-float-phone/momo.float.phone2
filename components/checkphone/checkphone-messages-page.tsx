@@ -254,7 +254,7 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
         ) : null}
 
         {payload && !selectedThread && (
-          <div className="cp-messages-thread-list">
+          <div data-cp-list="" className="cp-messages-thread-list">
             {threads.map((thread) => (
               <button
                 key={thread.id}

@@ -1434,7 +1434,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           liveMessages.push(message);
         },
         async onStreamFallback(reason) {
-          setStatus(`流式輸出不可用，已切換普通生成：${reason}`);
+          setStatus(`串流輸出不可用，已切換普通生成：${reason}`);
         },
       }, { signal: abortController.signal });
       const workingSession = result.updatedSession || latestWorkingSession;
@@ -2685,7 +2685,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                     </button>
                     <button type="button" onClick={() => confirmPendingMutation(mutation.id)} disabled={isArchiving}>
                       <Check size={14} />
-                      應用修改
+                      套用修改
                     </button>
                   </div>
                 </article>
@@ -2947,7 +2947,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                 onClick={() => setStreamingEnabled(!sharedSettings.streamingEnabled)}
               >
                 <span>
-                  <strong>流式輸出</strong>
+                  <strong>串流輸出</strong>
                   <small>部分 API 支援；不支援時自動使用普通生成。</small>
                 </span>
                 <em>{sharedSettings.streamingEnabled ? "ON" : "OFF"}</em>

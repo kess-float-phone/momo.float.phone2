@@ -479,7 +479,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                       <h3>最近播放</h3>
                       <span>{payload.recentTracks.length}</span>
                     </div>
-                    <div className="cp-music-track-list">
+                    <div data-cp-list="" className="cp-music-track-list">
                       {payload.recentTracks.slice(0, 5).map((track) => (
                         <MusicTrackRow
                           key={track.id}
@@ -495,7 +495,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                       <h3>精選歌單</h3>
                       <span>{payload.playlists.length}</span>
                     </div>
-                    <div className="cp-music-playlist-grid">
+                    <div data-cp-list="" className="cp-music-playlist-grid">
                       {payload.playlists.slice(0, 4).map((playlist) => (
                         <MusicPlaylistCard
                           key={playlist.id}
@@ -517,7 +517,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                     <h3>最近播放</h3>
                     <span>{payload.recentTracks.length}</span>
                   </div>
-                  <div className="cp-music-track-list">
+                  <div data-cp-list="" className="cp-music-track-list">
                     {payload.recentTracks.map((track) => (
                       <MusicTrackRow
                         key={track.id}
@@ -536,7 +536,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                     <h3>歌單</h3>
                     <span>{payload.playlists.length}</span>
                   </div>
-                  <div className="cp-music-playlist-grid cp-music-playlist-grid--stacked">
+                  <div data-cp-list="" className="cp-music-playlist-grid cp-music-playlist-grid--stacked">
                     {payload.playlists.map((playlist) => (
                       <MusicPlaylistCard
                         key={playlist.id}
@@ -572,7 +572,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                       <h3>我喜歡的</h3>
                       <span>{payload.likedTracks.length}</span>
                     </div>
-                    <div className="cp-music-track-list">
+                    <div data-cp-list="" className="cp-music-track-list">
                       {payload.likedTracks.map((track) => (
                         <MusicTrackRow
                           key={track.id}
@@ -622,7 +622,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                   <span>{activePlaylist.trackIds.length} 首 · {activePlaylist.saved ? "已收藏" : "精選歌單"}</span>
                 </div>
               </div>
-              <div className="cp-music-track-list">
+              <div data-cp-list="" className="cp-music-track-list">
                 {activePlaylistTracks.map((track) => (
                   <MusicTrackRow
                     key={track.id}

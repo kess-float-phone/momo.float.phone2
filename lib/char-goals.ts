@@ -4,7 +4,7 @@
 import { kvGet, kvSet } from "./kv-db";
 import { loadCharacters } from "./character-storage";
 import { simpleLLMCall } from "./api-helpers";
-import { resolveAuxiliaryApiConfig } from "./settings-storage";
+import { resolveSummaryFirstApiConfig } from "./summary-api-first";
 import { isAiSelfCharacter } from "./real-world/prompt";
 
 export const CHAR_GOALS_KEY = "float_char_goals_v1";
@@ -118,7 +118,7 @@ export function buildGoalsScheduleLine(characterId: string, ownerName: string): 
 /** 用輔助 API 依人設補齊空著的期別（已有的不動）。回補了幾條；失敗回 -1。 */
 export async function suggestCharGoals(characterId: string): Promise<number> {
   const character = loadCharacters().find(c => c.id === characterId);
-  const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
+  const apiConfig = resolveSummaryFirstApiConfig(characterId);
   if (!character || !apiConfig) return -1;
   const cur = loadCharGoals(characterId);
   const want = GOAL_TERMS.filter(t => !cur.goals.some(g => g.term === t));

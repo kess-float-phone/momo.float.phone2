@@ -919,7 +919,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
               {selectedTab === "home" && (
                 <section className="cp-xhs-home">
                   <div className="cp-xhs-waterfall-grid">
-                    <div className="cp-xhs-waterfall-column">
+                    <div data-cp-list="" className="cp-xhs-waterfall-column">
                       {homeColumns[0].map((note) => (
                         <XiaohongshuNoteCard key={note.id} note={note} onOpen={() => setSelectedNoteId(note.id)} />
                       ))}
@@ -936,7 +936,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
               {selectedTab === "video" && (
                 <section className="cp-xhs-home">
                   <div className="cp-xhs-waterfall-grid">
-                    <div className="cp-xhs-waterfall-column">
+                    <div data-cp-list="" className="cp-xhs-waterfall-column">
                       {videoColumns[0].map((note) => (
                         <XiaohongshuNoteCard key={note.id} note={note} displayMode="video" onOpen={() => setSelectedNoteId(note.id)} />
                       ))}
@@ -981,7 +981,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                       <span>評論和@</span>
                     </div>
                   </div>
-                  <div className="cp-xhs-thread-list">
+                  <div data-cp-list="" className="cp-xhs-thread-list">
                     {payload.messageThreads.map((thread, index) => {
                       const unread = isThreadVisibleUnread(thread, readThreadIds);
                       return (
@@ -1064,7 +1064,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                       <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button">去投稿</button>
                     </div>
                     <div className="cp-xhs-waterfall-grid">
-                      <div className="cp-xhs-waterfall-column">
+                      <div data-cp-list="" className="cp-xhs-waterfall-column">
                         {myColumns[0].map((note) => (
                           <XiaohongshuNoteCard key={note.id} note={note} onOpen={() => setSelectedNoteId(note.id)} />
                         ))}

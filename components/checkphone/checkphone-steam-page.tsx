@@ -7,6 +7,8 @@ import { CheckPhoneBilingualText } from "@/components/checkphone/checkphone-bili
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import { ConfirmDialog } from "@/components/ui";
 import type { Character } from "@/lib/character-types";
+import { formatMoney } from "@/lib/checkphone-money";
+import { resolveCharacterCurrency } from "@/lib/currency";
 import type {
   CheckPhoneSnapshot,
   CheckPhoneSteamLibraryGame,
@@ -71,8 +73,8 @@ function formatHours(value: number): string {
   return `${Number.isInteger(value) ? value : value.toFixed(1).replace(/\.0$/, "")} 小時`;
 }
 
-function formatPrice(value: number): string {
-  return value <= 0 ? "免費" : `¥${Number.isInteger(value) ? value : value.toFixed(2).replace(/\.00$/, "")}`;
+function formatPrice(value: number, currency: string): string {
+  return value <= 0 ? "免費" : formatMoney(value, currency);
 }
 
 function formatCompactHours(value: number): string {
@@ -109,8 +111,8 @@ function getEntryMetaLine(entry: SteamEntry): string {
   return entry.status;
 }
 
-function getEntrySideMetric(entry: SteamEntry): string {
-  if (entry.section === "wishlist") return formatPrice(entry.price);
+function getEntrySideMetric(entry: SteamEntry, currency: string): string {
+  if (entry.section === "wishlist") return formatPrice(entry.price, currency);
   if (entry.section === "recent") return formatCompactHours(entry.recentHours);
   return formatCompactHours(entry.totalHours);
 }
@@ -122,6 +124,7 @@ function getEntrySubMetric(entry: SteamEntry): string | null {
 }
 
 export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPageProps) {
+  const currency = resolveCharacterCurrency(character.id).symbol;
   const [snapshot, setSnapshot] = useState<CheckPhoneSnapshot<CheckPhoneSteamPayload> | null>(null);
   const [selectedTab, setSelectedTab] = useState<SteamTabId>("recent");
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
@@ -347,8 +350,8 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
 
             {currentEntries.length === 0 ? (
               <div className="cp-steam-status">
-                <p>這個分割槽暫時沒有內容</p>
-                <span className="cp-steam-hint">切換上方分割槽或重新整理同步新的遊戲記錄</span>
+                <p>這個分類暫時沒有內容</p>
+                <span className="cp-steam-hint">切換上方分類或重新整理同步新的遊戲記錄</span>
               </div>
             ) : (
               <div className="cp-steam-list">
@@ -384,7 +387,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
                         <p><CheckPhoneBilingualText text={getEntryMetaLine(entry)} tone="steam" /></p>
                       </div>
                       <div className="cp-steam-card-side">
-                        <strong>{getEntrySideMetric(entry)}</strong>
+                        <strong>{getEntrySideMetric(entry, currency)}</strong>
                         {subMetric ? <span>{subMetric}</span> : null}
                       </div>
                       {progress !== null ? (
@@ -426,7 +429,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
                     <span>{activeEntry.genre}</span>
                     <span>
                       {activeEntry.section === "wishlist"
-                        ? formatPrice(activeEntry.price)
+                        ? formatPrice(activeEntry.price, currency)
                         : formatSteamRelativeTime(activeEntry.lastPlayedAt)}
                     </span>
                   </div>
@@ -455,7 +458,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
               ) : (
                 <section className="cp-steam-section">
                   <div className="cp-steam-section-title">價格</div>
-                  <p>{formatPrice(activeEntry.price)}</p>
+                  <p>{formatPrice(activeEntry.price, currency)}</p>
                 </section>
               )}
 

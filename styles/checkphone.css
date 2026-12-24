@@ -538,7 +538,7 @@
 .cp-card-metadata {
   width: 100%;
   font-family: ui-monospace, SFMono-Regular, SF Pro Pipeline, Menlo, Monaco, Consolas, monospace;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: rgba(255, 255, 255, 0.3);
   display: flex;
   flex-direction: column;
@@ -586,7 +586,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -786,7 +786,7 @@
 
 .cp-desktop-settings-head b {
   color: rgba(17, 17, 17, 0.42);
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   font-weight: 800;
   letter-spacing: 0.12em;
 }
@@ -1306,7 +1306,7 @@
 .cp-lyrics p {
   margin: 0;
   line-height: 1.3;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: #888;
   font-weight: 500;
   white-space: nowrap;
@@ -1412,7 +1412,7 @@
 .cp-w-core-stats {
   display: flex;
   gap: 16px;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 700;
   font-family: monospace;
   color: #666;
@@ -1471,7 +1471,7 @@
 }
 
 .cp-w-res-footer {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 700;
   color: #333;
   margin-top: auto;
@@ -1524,7 +1524,7 @@
 }
 
 .cp-up-unit {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   font-weight: 800;
   color: #8e8e93;
   margin-top: 4px;
@@ -1548,7 +1548,7 @@
 }
 
 .cp-up-lbl {
-  font-size: calc(8.5px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   color: #888;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -1615,7 +1615,7 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1;
   color: #888888;
   font-weight: 700;
@@ -1793,7 +1793,7 @@
   border: 1px solid rgba(0, 0, 0, 0.04);
   box-shadow: 0 10px 26px rgba(17, 17, 17, 0.07);
   color: #424248;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.1em;
   text-transform: uppercase;
   pointer-events: none;
@@ -1992,7 +1992,7 @@
 }
 
 .cp-note-handle {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: #a3a3a3;
   font-weight: 400;
   font-family: monospace;
@@ -2140,7 +2140,7 @@
 }
 
 .cp-messages-header-subtitle {
-  font-size: calc(8.5px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   color: #9ca3af;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2296,7 +2296,7 @@
 .cp-message-thread-time {
   flex-shrink: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: #f1f5f9;
   letter-spacing: 0.04em;
 }
@@ -2304,7 +2304,7 @@
 .cp-message-thread-kind,
 .cp-message-thread-unread,
 .cp-message-thread-muted {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   line-height: 1;
   padding: 4px 7px;
   border-radius: 6px;
@@ -2364,7 +2364,7 @@
 }
 
 .cp-message-detail-pill {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -2384,7 +2384,7 @@
 
 .cp-message-detail-stamp {
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: calc(8.5px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   font-weight: 500;
   color: rgba(255, 255, 255, 0.65);
   letter-spacing: 0.1em;
@@ -2533,7 +2533,7 @@
 
 .cp-message-time {
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: calc(8.5px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   letter-spacing: 0.1em;
   color: rgba(255, 255, 255, 0.65);
   margin: 0 4px;
@@ -2590,10 +2590,10 @@
 .cp-unified-title-stack { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; min-width: 0; padding: 0 8px; }
 .cp-unified-title-row { display: flex; align-items: center; gap: 8px; }
 .cp-unified-title { font-size: calc(14px*var(--app-text-scale,1)); font-weight: 800; letter-spacing: 0.15em; color: #222224; text-transform: uppercase; font-family: Pretendard, "Inter", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cp-unified-subtitle { font-size: calc(8.5px*var(--app-text-scale,1)); color: #888894; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; }
+.cp-unified-subtitle { font-size: calc(10px*var(--app-text-scale,1)); color: #888894; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; }
 .cp-unified-blink { width: 5px; height: 5px; border-radius: 50%; background: #222; animation: cpPulse 2s infinite; }
 .cp-unified-status-bar { display: flex; justify-content: space-between; padding: 0 20px 12px; opacity: 0.7; }
-.cp-unified-mini-text { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: calc(8px*var(--app-text-scale,1)); color: #9a9aa1; letter-spacing: 0.1em; }
+.cp-unified-mini-text { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: calc(10px*var(--app-text-scale,1)); color: #9a9aa1; letter-spacing: 0.1em; }
 
 .cp-browser-body { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 16px 0 0; position: relative; z-index: 2; }
 
@@ -2730,10 +2730,10 @@
   font-family: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Courier New", "NSimSun", "SimSun", "STFangsong", monospace; color: #111;
   white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; word-break: break-word; letter-spacing: 0.02em;
 }
-.cp-browser-item-date { font-size: calc(9.5px*var(--app-text-scale,1)); color: #888; font-family: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Courier New", "NSimSun", "SimSun", "STFangsong", monospace; flex-shrink: 0; }
+.cp-browser-item-date { font-size: calc(11px*var(--app-text-scale,1)); color: #888; font-family: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Courier New", "NSimSun", "SimSun", "STFangsong", monospace; flex-shrink: 0; }
 
 .cp-browser-item-info > span {
-  font-size: calc(9.5px*var(--app-text-scale,1)); color: #888; font-family: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Courier New", "NSimSun", "SimSun", "STFangsong", monospace;
+  font-size: calc(11px*var(--app-text-scale,1)); color: #888; font-family: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Courier New", "NSimSun", "SimSun", "STFangsong", monospace;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .cp-browser-item-snippet {
@@ -2753,7 +2753,7 @@
 }
 
 .cp-list-tag {
-  font-size: calc(9px*var(--app-text-scale,1)); color: #555; border: 1px dotted #888; padding: 2px 6px;
+  font-size: calc(10.5px*var(--app-text-scale,1)); color: #555; border: 1px dotted #888; padding: 2px 6px;
   font-family: ui-monospace, SFMono-Regular, "Courier New", monospace; text-transform: uppercase; display: inline-flex; flex-shrink: 0;
 }
 
@@ -2770,7 +2770,7 @@
   margin: 6px 0; padding: 18px 24px; border: 1px dashed #e2e2e2; background: #fafafa;
   display: flex; flex-direction: column; gap: 8px;
 }
-.cp-browser-history-note b { font-size: calc(8.5px*var(--app-text-scale,1)); letter-spacing: 0.1em; color: #888; font-family: ui-monospace, SFMono-Regular, "Courier New", monospace; text-transform: uppercase; border-bottom: 1px solid #efefef; padding-bottom: 6px; }
+.cp-browser-history-note b { font-size: calc(10px*var(--app-text-scale,1)); letter-spacing: 0.1em; color: #888; font-family: ui-monospace, SFMono-Regular, "Courier New", monospace; text-transform: uppercase; border-bottom: 1px solid #efefef; padding-bottom: 6px; }
 .cp-browser-history-note span { font-size: calc(11px*var(--app-text-scale,1)); line-height: 1.7; color: #444; font-family: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Courier New", "NSimSun", "SimSun", "STFangsong", monospace; }
 
 .cp-note-thought { background: #fdfdfd; border-style: dashed; border-color: #ccc; }
@@ -2860,7 +2860,7 @@
 
 .cp-cyber-mini-text {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: calc(8px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   color: rgba(255, 255, 255, 0.55);
   letter-spacing: 0.1em;
 }
@@ -2906,7 +2906,7 @@
 }
 
 .cp-cyber-subtitle {
-  font-size: calc(8.5px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   color: #e5e7eb;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2938,14 +2938,14 @@
   align-items: flex-end;
   gap: 2px;
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: calc(8px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   color: rgba(255, 255, 255, 0.55);
   letter-spacing: 0.1em;
 }
 
 .cp-cyber-deco {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: calc(8.5px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   color: rgba(255, 255, 255, 0.55);
   letter-spacing: 0.08em;
   font-weight: 500;
@@ -3087,7 +3087,7 @@
 }
 
 .cp-phone-error-kicker {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #a0a0a0;
@@ -3315,7 +3315,7 @@
 .cp-phone-detail-meta span,
 .cp-phone-detail-meta em {
   flex: 0 0 auto;
-  font-size: calc(9.5px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: rgba(255, 255, 255, 0.94);
   font-style: normal;
   font-weight: 500;
@@ -3337,7 +3337,7 @@
 .cp-phone-call-mid em,
 .cp-phone-detail-kicker,
 .cp-phone-section-title {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   letter-spacing: 0.05em;
   color: rgba(255, 255, 255, 0.94);
   font-style: normal;
@@ -3451,7 +3451,7 @@
 .cp-memo-title {
   display: block;
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: calc(8.5px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   font-weight: 600;
   letter-spacing: 0.12em;
   color: #ffffff;
@@ -3545,7 +3545,7 @@
 }
 
 .cp-phone-tab span {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -3850,7 +3850,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-shopping-header-subtitle {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: #98897d;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3921,7 +3921,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-shopping-error-kicker {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #9d8d82;
@@ -3994,7 +3994,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-shopping-stat-pill span {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: #9a8b80;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4022,7 +4022,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-shopping-section-head span {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #9a8b80;
@@ -4114,7 +4114,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-shopping-product-meta em,
 .cp-shopping-detail-kicker {
   font-style: normal;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #9a8b80;
@@ -4275,7 +4275,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-shopping-tab span {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.05em;
 }
 
@@ -4461,7 +4461,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-assets-bank-card-top em {
   font-style: normal;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.18em;
   text-transform: uppercase;
   opacity: 0.54;
@@ -4496,7 +4496,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-assets-bank-card-bottom span {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
   opacity: 0.52;
@@ -4523,7 +4523,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-assets-account-summary-top em {
   font-style: normal;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.42);
@@ -4676,7 +4676,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-assets-account-top em {
   font-style: normal;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.42);
@@ -4698,7 +4698,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-assets-account-kind {
   margin-top: 14px;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.34);
@@ -4774,7 +4774,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-assets-focus-kicker,
 .cp-assets-detail-kicker {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.44);
@@ -4926,7 +4926,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-photo-section-title {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 500;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -4942,7 +4942,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-photo-overview-kicker {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   letter-spacing: 0.25em;
   text-transform: uppercase;
   color: #000000;
@@ -4987,7 +4987,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border: none;
   background: transparent;
   color: #000000;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.1em;
   text-transform: uppercase;
   position: relative;
@@ -5016,7 +5016,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border-radius: 999px;
   padding: 8px 16px;
   color: #666666;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -5084,7 +5084,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.3) 100%);
+  background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.62) 100%);
 }
 
 .cp-photo-feature-caption {
@@ -5098,7 +5098,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-photo-feature-caption span {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(12px*var(--app-text-scale,1));
   letter-spacing: 0.25em;
   text-transform: uppercase;
   opacity: 0.8;
@@ -5129,7 +5129,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   padding: 8px 0 0;
   border-top: 1px solid #eeeeee;
   color: #666666;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -5161,7 +5161,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,0.05), rgba(0,0,0,0.4));
+  background: linear-gradient(180deg, rgba(0,0,0,0.05) 30%, rgba(0,0,0,0.62));
 }
 
 .cp-photo-mini-card span {
@@ -5171,7 +5171,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   bottom: 12px;
   z-index: 2;
   color: #ffffff;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(12px*var(--app-text-scale,1));
   font-weight: 500;
   line-height: 1.4;
   letter-spacing: 0.05em;
@@ -5236,7 +5236,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-photo-album-eyebrow {
   display: inline-block;
   margin-bottom: 12px;
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   letter-spacing: 0.25em;
   text-transform: uppercase;
   color: #999999;
@@ -5267,7 +5267,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-photo-album-side span {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #999999;
@@ -5318,13 +5318,13 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.3) 100%);
+  background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.62) 100%);
 }
 
 .cp-photo-grid-item span {
   position: relative;
   z-index: 2;
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: calc(12px*var(--app-text-scale,1));
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: 0.05em;
@@ -5377,7 +5377,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-photo-detail-kicker {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   letter-spacing: 0.25em;
   text-transform: uppercase;
   color: #999999;
@@ -5409,7 +5409,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border: none;
   background: transparent;
   color: #666666;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -5488,7 +5488,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-chat-header-subtitle {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(54, 40, 47, 0.48);
@@ -5555,7 +5555,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-chat-error-kicker {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -5583,7 +5583,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-chat-debug-title {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -5607,7 +5607,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border: none;
   border-radius: 999px;
   padding: 5px 10px;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 700;
   letter-spacing: 0.08em;
   color: rgba(59, 42, 51, 0.76);
@@ -5850,7 +5850,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-chat-detail-kicker {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -6120,7 +6120,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-xhs-error-kicker {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #b15d7a;
@@ -6366,7 +6366,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: #666666;
   flex-shrink: 0;
 }
@@ -6609,7 +6609,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-xhs-thread-name {
   font-size: calc(15px*var(--app-text-scale,1));
-  line-height: 1.15;
+  line-height: 1.3;
   font-weight: 450;
   color: #1f1f1f;
   display: block;
@@ -6699,7 +6699,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-xhs-thread-tags span,
 .cp-xhs-thread-tags em {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1;
   padding: 5px 8px;
   border-radius: 999px;
@@ -7000,7 +7000,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-xhs-profile-tools span {
-  font-size: calc(9.5px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1.25;
   color: rgba(255, 255, 255, 0.58);
   display: -webkit-box;
@@ -7183,7 +7183,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border-radius: 999px;
   background: #ff2442;
   color: #fff;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1;
   padding: 0 4px;
   font-weight: 600;
@@ -7815,7 +7815,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   overflow: hidden;
   color: currentColor;
   font-size: calc(11px*var(--app-text-scale,1));
-  line-height: 1.1;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -7932,7 +7932,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-xhs-thread-title-block strong {
   min-width: 0;
   font-size: calc(15px*var(--app-text-scale,1));
-  line-height: 1;
+  line-height: 1.3;
   font-weight: 400;
   color: #1f1f1f;
   white-space: nowrap;
@@ -8189,7 +8189,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-xhs-bubble time {
   align-self: flex-end;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   opacity: 0.58;
 }
 
@@ -8309,7 +8309,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-reading-error-kicker {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #a39487;
@@ -8389,7 +8389,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: block;
   margin-top: 12px;
   text-align: right;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-style: italic;
   line-height: 1.3;
   color: rgba(111, 100, 47, 0.72);
@@ -8574,7 +8574,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-reading-cover-title {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: 0.02em;
@@ -8584,7 +8584,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-reading-cover--large .cp-reading-cover-author {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
 }
 
 .cp-reading-cover--large .cp-reading-cover-title {
@@ -8733,7 +8733,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-reading-book-card--shelf .cp-reading-book-body span {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -8843,7 +8843,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-reading-meta-row span,
 .cp-reading-meta-row em {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #999;
@@ -8871,7 +8871,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 600;
 }
 
@@ -8893,7 +8893,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-reading-detail-author {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #999;
@@ -9158,7 +9158,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-music-header-subtitle {
-  font-size: calc(9.5px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: hsl(var(--cp-music-lavender) / 0.62);
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -9331,7 +9331,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-music-error-kicker {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: rgba(228, 230, 233, 0.54);
@@ -9509,7 +9509,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: calc(9.5px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: hsl(var(--cp-music-soft-violet) / 0.88);
@@ -9556,7 +9556,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   margin: 0;
   font-size: calc(17px*var(--app-text-scale,1));
   font-weight: 700;
-  line-height: 1.18;
+  line-height: 1.3;
   letter-spacing: -0.025em;
   color: rgba(255, 255, 255, 0.98);
   display: -webkit-box;
@@ -9924,7 +9924,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-music-detail-meta em {
-  font-size: calc(9.5px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-style: normal;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -9938,7 +9938,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-music-playlist-count {
-  font-size: calc(9.5px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: hsl(var(--cp-music-lavender) / 0.58);
@@ -9953,7 +9953,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-music-playlist-body strong {
   font-size: calc(14px*var(--app-text-scale,1));
-  line-height: 1.18;
+  line-height: 1.3;
   white-space: nowrap;
   display: block;
   overflow: hidden;
@@ -10411,7 +10411,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-weibo-header-subtitle {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: #8d8489;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -10457,7 +10457,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-weibo-error-kicker {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #6a6066;
@@ -10548,7 +10548,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-weibo-post-meta span {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: #8b8287;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -10687,7 +10687,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-weibo-topic-body span,
 .cp-weibo-topic-hero-meta span {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #8d8489;
@@ -10800,7 +10800,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-weibo-thread-top time,
 .cp-weibo-thread-detail-kicker {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: #938a8f;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -10814,7 +10814,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-weibo-thread-tags span,
 .cp-weibo-thread-tags em {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1;
   padding: 5px 8px;
   border-radius: 999px;
@@ -10905,7 +10905,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-weibo-profile-stats span {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #948b90;
@@ -10932,7 +10932,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 600;
 }
 
@@ -10992,7 +10992,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-weibo-bubble time {
   display: block;
   margin-top: 8px;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: #978e93;
 }
 
@@ -12708,7 +12708,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: calc(13px*var(--app-text-scale,1));
-  line-height: 1.05;
+  line-height: 1.3;
   font-weight: 800;
   color: #fff;
 }
@@ -12719,7 +12719,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.58);
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cp-telegram-chat-avatar {
@@ -13099,7 +13099,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   gap: 3px;
   margin-left: 8px;
   color: rgba(255, 255, 255, 0.58);
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1;
   white-space: nowrap;
 }
@@ -13250,7 +13250,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   align-items: center;
   gap: 3px;
   color: #404040;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 700;
 }
 
@@ -13544,7 +13544,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-card-custom-label {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   letter-spacing: 0.2em;
   color: #d4af37;
   text-transform: uppercase;
@@ -13729,7 +13729,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-ledger-header span {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.25em;
   color: #666;
 }
@@ -13739,7 +13739,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-ledger-balance-label {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.2em;
   color: #555;
 }
@@ -13791,7 +13791,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-ledger-btn span {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.1em;
   font-weight: 500;
   text-transform: uppercase;
@@ -14292,7 +14292,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-douyin-video-count {
   flex: 0 0 auto;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-style: normal;
   color: rgba(29, 29, 29, 0.52);
 }
@@ -14399,7 +14399,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-douyin-comment-top span {
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: rgba(23, 23, 23, 0.42);
 }
 
@@ -15259,7 +15259,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-steam-header-subtitle {
-  font-size: calc(9.5px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: rgba(210, 221, 239, 0.45);
   white-space: nowrap;
   max-width: 168px;
@@ -15429,7 +15429,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   background: rgba(245, 162, 91, 0.12);
   box-shadow: inset 0 0 0 1px rgba(245, 162, 91, 0.18);
   color: rgba(255, 205, 150, 0.78);
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   line-height: 1.2;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -15446,7 +15446,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   margin: 0;
   overflow: hidden;
   font-size: calc(15px*var(--app-text-scale,1));
-  line-height: 1.18;
+  line-height: 1.3;
   color: #ffffff;
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
@@ -15506,7 +15506,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-steam-profile-stats strong {
   display: block;
   font-size: calc(18px*var(--app-text-scale,1));
-  line-height: 1.05;
+  line-height: 1.3;
   font-weight: 750;
   letter-spacing: -0.02em;
   color: #f8fbff;
@@ -15520,7 +15520,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-steam-profile-stats span {
   display: block;
   margin-top: 5px;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: rgba(204, 219, 241, 0.44);
 }
 
@@ -15693,7 +15693,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.045);
   color: rgba(218, 228, 245, 0.52);
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -15767,7 +15767,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   max-width: 84px;
   overflow: hidden;
   font-size: calc(14px*var(--app-text-scale,1));
-  line-height: 1.15;
+  line-height: 1.3;
   font-weight: 600;
   color: #f8fbff;
   font-feature-settings: "tnum" 1;
@@ -16500,7 +16500,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   background: rgba(0, 0, 0, 0.72);
   padding: 2px 5px;
   color: #fff;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 650;
 }
 
@@ -16829,7 +16829,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: block;
   margin-bottom: 2px;
   color: #777;
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10.5px*var(--app-text-scale,1));
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -16856,7 +16856,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   justify-content: center;
   gap: 2px;
   color: #111;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cp-youtube-bottom-nav .is-create {
@@ -17703,7 +17703,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   color: #fff;
   font-size: calc(23px*var(--app-text-scale,1));
   font-weight: 800;
-  line-height: 1.08;
+  line-height: 1.3;
   letter-spacing: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -17789,7 +17789,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-reddit-metric span {
   margin-top: 2px;
   color: rgba(255, 255, 255, 0.58);
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 600;
 }
 
@@ -17917,7 +17917,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border-radius: 999px;
   background: #ff4500;
   color: #fff;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 800;
 }
 
@@ -18220,7 +18220,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   justify-content: center;
   gap: 3px;
   color: #57636f;
-  font-size: calc(10px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 650;
 }
 
@@ -18301,7 +18301,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.1;
+  line-height: 1.3;
 }
 
 .cp-instagram-header-subtitle {
@@ -18311,7 +18311,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.12;
+  line-height: 1.3;
 }
 
 .cp-instagram-body {
@@ -18572,8 +18572,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   bottom: 5px;
   color: rgba(255, 255, 255, 0.94);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.42);
-  font-size: calc(9px*var(--app-text-scale,1));
-  line-height: 1.15;
+  font-size: calc(10.5px*var(--app-text-scale,1));
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -18641,7 +18641,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(13px*var(--app-text-scale,1));
   font-weight: 700;
   color: #111111;
-  line-height: 1.15;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -18649,7 +18649,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-instagram-post-author span {
   min-width: 0;
-  font-size: calc(9.5px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 400;
   color: #737373;
   line-height: 1.2;
@@ -18768,7 +18768,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: block;
   margin-top: 3px;
   color: #8e8e8e;
-  font-size: calc(9.5px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   text-transform: uppercase;
 }
 
@@ -19484,7 +19484,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-message-thread-meta::before {
   content: 'TAG //';
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: calc(8.5px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   color: #8d8d8a;
   letter-spacing: 0.08em;
   font-weight: 500;
@@ -20038,4 +20038,44 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   content: "";
   position: absolute;
   inset: -19px -10px;
+}
+
+/* 願望單卡片沒有進度列：遊戲名獨佔一行，類型往下放，不再被價格擠成「Hollow…」 */
+.cp-steam-card--no-progress .cp-steam-card-head {
+  flex-wrap: wrap;
+}
+
+.cp-steam-card--no-progress .cp-steam-card-head > strong {
+  flex: 1 1 100%;
+}
+
+/* 這一頁的清單沒有東西時給一句話，不要整頁空白看起來像壞掉。清單有內容時 :empty 不成立，不影響外觀 */
+[data-cp-list]:empty::before {
+  content: "這裡還沒有內容，重新整理後再看看。";
+  display: block;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  width: 100%;
+  padding: 56px 24px;
+  box-sizing: border-box;
+  color: inherit;
+  font-size: calc(14px*var(--app-text-scale,1));
+  line-height: 1.6;
+  text-align: center;
+  opacity: 0.6;
+}
+
+/* 雙欄瀑布流：提示橫跨兩欄 */
+.cp-xhs-waterfall-column[data-cp-list]:empty::before {
+  width: calc(200% + 8px);
+}
+
+.cp-youtube-history-strip:empty {
+  display: block;
+}
+
+/* 遊戲名優先，類型標籤先縮 */
+.cp-steam-card-head > .cp-steam-card-genre {
+  flex: 0 100 auto;
+  min-width: 44px;
 }

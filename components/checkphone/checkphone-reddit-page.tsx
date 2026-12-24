@@ -426,7 +426,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
             </div>
 
             {selectedTab === "posts" && (
-              <section className="cp-reddit-feed">
+              <section data-cp-list="" className="cp-reddit-feed">
                 {payload.posts.map((post) => (
                   <RedditPostCard key={post.id} post={post} />
                 ))}
@@ -434,7 +434,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
             )}
 
             {selectedTab === "comments" && (
-              <section className="cp-reddit-feed">
+              <section data-cp-list="" className="cp-reddit-feed">
                 {payload.comments.map((comment) => (
                   <RedditCommentCard key={comment.id} comment={comment} />
                 ))}

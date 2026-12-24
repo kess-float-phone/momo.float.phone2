@@ -17,7 +17,6 @@ import {
   MoreHorizontal,
   Plus,
   RotateCw,
-  Search,
   Send,
   Smile,
   Sparkles,
@@ -120,6 +119,14 @@ const TABS: Array<{ id: XiaohongshuTabId; label: string; icon: typeof Home }> = 
   { id: "messages", label: "訊息", icon: Bell },
   { id: "profile", label: "我的", icon: UserRound },
 ];
+
+/** 評論鈕：捲到評論區；評論區已經在畫面上方時改成直接開始寫留言，不會按了沒反應 */
+function jumpToComments(button: HTMLElement) {
+  const root = button.closest(".cp-xhs-body");
+  const section = root?.querySelector<HTMLElement>(".xhs-detail-comment-section");
+  if (section && section.getBoundingClientRect().top > window.innerHeight * 0.4) section.scrollIntoView({ block: "start", behavior: "smooth" });
+  else root?.querySelector<HTMLTextAreaElement>(".xhs-detail-input-box textarea")?.focus();
+}
 
 const PROFILE_TABS: Array<{ id: XiaohongshuProfileTab; label: string }> = [
   { id: "notes", label: "筆記" },
@@ -2571,9 +2578,8 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                 />
                 <strong>{selectedDmThread.actorName}</strong>
               </div>
-              <button type="button" className="cp-xhs-thread-nav-button" aria-label="更多">
-                <MoreHorizontal size={27} strokeWidth={2.4} />
-              </button>
+              {/* 占位：讓標題保持置中 */}
+              <span className="cp-xhs-thread-nav-button" aria-hidden="true" />
             </header>
 
             <div className="cp-xhs-thread-messages">
@@ -2663,13 +2669,10 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
               <button type="button" onClick={() => setSelectedNoteId(null)} aria-label="返回">
                 <ChevronLeft size={26} strokeWidth={2} />
               </button>
-              <button type="button" aria-label="更多影片">
+              <button type="button" aria-label="更多影片" onClick={() => { setSelectedNoteId(null); setSelectedTab("home"); setHomeFeedTab("video"); }}>
                 <span className="cp-xhs-video-stack-icon" aria-hidden="true" />
               </button>
               <div className="cp-xhs-video-topbar-spacer" />
-              <button type="button" aria-label="搜尋">
-                <Search size={22} strokeWidth={2.2} />
-              </button>
               <button type="button" aria-label="分享" onClick={() => handleShareNote(selectedNote)}>
                 <ShareFat size={23} weight="regular" />
               </button>
@@ -2875,7 +2878,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                   <Bookmark size={24} strokeWidth={1.72} fill={selectedNote.saved ? "currentColor" : "none"} />
                   <span>{formatCount(selectedNote.saveCount)}</span>
                 </button>
-                <button type="button" className="cp-xhs-action-btn" aria-label="評論">
+                <button type="button" className="cp-xhs-action-btn" aria-label="評論" onClick={event => jumpToComments(event.currentTarget)}>
                   <MessageCircle size={24} strokeWidth={1.72} />
                   <span>{formatCount(selectedNote.commentCount)}</span>
                 </button>
@@ -3058,7 +3061,6 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                       {tab.label}
                     </button>
                   ))}
-                  <Search size={20} strokeWidth={1.55} />
                 </div>
                 {renderWaterfall(profileColumns)}
               </div>

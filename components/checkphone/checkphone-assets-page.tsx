@@ -7,6 +7,8 @@ import { CheckPhoneBilingualText } from "@/components/checkphone/checkphone-bili
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import { ConfirmDialog } from "@/components/ui";
 import type { Character } from "@/lib/character-types";
+import { formatMoney, mainCurrency, sumMoneyLabels } from "@/lib/checkphone-money";
+import { resolveCharacterCurrency } from "@/lib/currency";
 import type {
   CheckPhoneAssetsPayload,
   CheckPhoneAssetAccount,
@@ -63,32 +65,6 @@ function getCardDisplayNumber(masked: string): string {
     suffix = suffix.padStart(4, "0");
   }
   return `•••• •••• •••• ${suffix}`;
-}
-
-function parseAssetAmount(amount: string): number {
-  const normalized = amount.replace(/[,\s¥￥]/g, "");
-  if (!normalized) return 0;
-  const sign = normalized.startsWith("-") ? -1 : 1;
-  const numeric = Number.parseFloat(normalized.replace(/^[+-]/, ""));
-  return Number.isFinite(numeric) ? sign * numeric : 0;
-}
-
-function formatAssetDelta(amount: number): string {
-  const sign = amount < 0 ? "-" : "+";
-  const absolute = Math.abs(amount);
-  const formatter = new Intl.NumberFormat("zh-CN", {
-    minimumFractionDigits: Number.isInteger(absolute) ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
-  return `${sign} ¥${formatter.format(absolute)}`;
-}
-
-function formatAssetTotal(amount: number): string {
-  const formatter = new Intl.NumberFormat("zh-CN", {
-    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
-  return `¥ ${formatter.format(amount)}`;
 }
 
 function isSameLocalDay(date: Date, target: Date): boolean {
@@ -236,20 +212,25 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
         : [],
     [activities, activeAccount],
   );
-  const todayDelta = useMemo(() => {
-    const today = new Date();
-    return activities.reduce((sum, activity) => {
-      const createdAt = new Date(activity.createdAt);
-      if (Number.isNaN(createdAt.getTime()) || !isSameLocalDay(createdAt, today)) return sum;
-      return sum + parseAssetAmount(activity.amount);
-    }, 0);
-  }, [activities]);
-  const totalAssets = useMemo(
-    () => accounts.reduce((sum, account) => sum + parseAssetAmount(account.balance), 0),
-    [accounts],
+  const currency = useMemo(
+    () => mainCurrency([...accounts.map((account) => account.balance), ...activities.map((activity) => activity.amount)], resolveCharacterCurrency(character.id).symbol),
+    [accounts, activities, character.id],
   );
-  const todayDeltaLabel = useMemo(() => formatAssetDelta(todayDelta), [todayDelta]);
-  const totalAssetsLabel = useMemo(() => formatAssetTotal(totalAssets), [totalAssets]);
+  const todayDeltaLabel = useMemo(() => {
+    const today = new Date();
+    const labels = activities
+      .filter((activity) => {
+        const createdAt = new Date(activity.createdAt);
+        return !Number.isNaN(createdAt.getTime()) && isSameLocalDay(createdAt, today);
+      })
+      .map((activity) => activity.amount);
+    const delta = sumMoneyLabels(labels, currency);
+    return `${delta < 0 ? "" : "+"}${formatMoney(delta, currency)}`;
+  }, [activities, currency]);
+  const totalAssetsLabel = useMemo(
+    () => formatMoney(sumMoneyLabels(accounts.map((account) => account.balance), currency), currency),
+    [accounts, currency],
+  );
 
   const subtitle = selectedActivity
     ? selectedActivity.category
@@ -421,7 +402,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
                       <div className="cp-card-logo-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 2v20 M12 12L22 12 M2 12h10"/></svg></div>
                       <div className="cp-card-bank-text">
                         <span className="cp-card-bank-name">{account.bankLabel}</span>
-                        <span className="cp-card-bank-sub">CHINA CITIC BANK</span>
+                        <span className="cp-card-bank-sub">PRIVATE BANKING</span>
                       </div>
                     </div>
                     <div className="cp-card-top-right">

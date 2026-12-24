@@ -269,7 +269,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
         {payload && !activeEntry && (
           <>
 
-            <div className="cp-bilibili-list" style={{ gap: 0, padding: "0 12px" }}>
+            <div data-cp-list="" className="cp-bilibili-list" style={{ gap: 0, padding: "0 12px" }}>
               {currentEntries.map((entry) => (
                 <button key={entry.id} type="button" className="cp-bilibili-card" onClick={() => setSelectedEntryId(entry.id)} style={{ flexDirection: "row", padding: "12px 0", borderBottom: "1px solid #f0f0f0", borderRadius: 0, boxShadow: "none", background: "transparent", alignItems: "flex-start" }}>
                   <div

@@ -266,7 +266,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
                     <p><CheckPhoneBilingualText text={payload.profile.status || payload.profile.summary || "最近的閱讀痕跡"} tone="reading" /></p>
                     <time>{[character.name, payload.profile.updatedLabel].filter(Boolean).join(" · ")}</time>
                   </div>
-                  <div className="cp-reading-book-stack">
+                  <div data-cp-list="" className="cp-reading-book-stack">
                     {payload.currentBooks.map((book) => (
                       <ReadingBookCard key={book.id} book={book} shelf onOpen={() => setSelectedBookId(book.id)} />
                     ))}
@@ -276,6 +276,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
 
               {selectedTab === "highlights" && (
                 <section className="cp-reading-list">
+                  {payload.highlights.length === 0 ? <p className="cp-empty-copy">還沒有書摘，按右上角重新整理再看看。</p> : null}
                   {payload.highlights.map((item) => {
                     const book = allBooks.find((entry) => entry.id === item.bookId);
                     return (
@@ -296,7 +297,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
               )}
 
               {selectedTab === "library" && (
-                <section className="cp-reading-library-grid">
+                <section data-cp-list="" className="cp-reading-library-grid">
                   {payload.libraryBooks.map((book) => (
                     <ReadingBookCard key={book.id} book={book} shelf onOpen={() => setSelectedBookId(book.id)} />
                   ))}
@@ -305,6 +306,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
 
               {selectedTab === "notes" && (
                 <section className="cp-reading-list">
+                  {payload.notes.length === 0 ? <p className="cp-empty-copy">還沒有筆記，按右上角重新整理再看看。</p> : null}
                   {payload.notes.map((item) => {
                     const book = allBooks.find((entry) => entry.id === item.bookId);
                     return (

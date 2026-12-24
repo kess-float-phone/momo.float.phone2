@@ -1189,7 +1189,7 @@ export function CheckPhoneChatPage({
               ) : null}
 
               {selectedTab === "conversations" && (
-                <div
+                <div data-cp-list=""
                     style={{
                       display: "flex",
                       flexDirection: "column",
@@ -1344,7 +1344,7 @@ export function CheckPhoneChatPage({
               )}
 
               {selectedTab === "groups" && (
-                <div
+                <div data-cp-list=""
                     style={{
                       display: "flex",
                       flexDirection: "column",
@@ -1483,7 +1483,7 @@ export function CheckPhoneChatPage({
               )}
 
               {selectedTab === "moments" && (
-                  <div
+                  <div data-cp-list=""
                     style={{
                       display: "flex",
                       flexDirection: "column",
