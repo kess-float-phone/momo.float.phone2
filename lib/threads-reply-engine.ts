@@ -12,6 +12,7 @@ import { loadMemoryConfig } from "./memory-storage";
 import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdentity } from "./settings-storage";
 import { APP_NO_INVENTED_HISTORY_RULE, buildAppWorldSetting, formatUserIdentityLines, recentPrivateChatLines } from "./app-character-context";
 import type { ThreadsPost, ThreadsReply } from "./threads-client";
+import { fillCardNames } from "./user-macro";
 
 const MAX_REPLY_CHARS = 280;
 
@@ -80,8 +81,8 @@ export async function generateThreadsReply(
     `你是「${name}」。請完全以「${name}」的身分、語氣和你們的關係，回覆${userName}在脆（Threads）上發的一篇貼文。`,
     ...(realWorld ? ["", realWorld] : []),
     "",
-    `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
-    ...(character.personality?.trim() ? ["", `【性格】\n${character.personality.trim()}`] : []),
+    `【你的角色設定】\n${fillCardNames(character.persona, name, userName).trim() || "（暫無）"}`,
+    ...(character.personality?.trim() ? ["", `【性格】\n${fillCardNames(character.personality, name, userName).trim()}`] : []),
     ...(worldSetting ? ["", `【世界設定（參考）】\n${worldSetting}`] : []),
     ...(identityLines.length ? ["", `【${userName}的資料】\n${identityLines.join("\n")}`] : []),
     ...(coreText ? ["", `【你對${userName}的核心記憶】\n${coreText}`] : []),

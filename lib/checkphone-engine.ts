@@ -64,7 +64,7 @@ import {
   getVisibleMomentLikesForCharacter,
 } from "./character-world-storage";
 import { buildCalendarScheduleMarker } from "./calendar-storage";
-import { getWeekStartIso } from "./calendar-utils";
+import { characterWeekStart } from "./char-routine";
 import {
   loadApiConfigs,
   loadBindingConfig,
@@ -154,7 +154,7 @@ async function buildCheckPhoneManifestMessages(
     userIdentity,
     appId: "checkphone",
     appTags: getCheckPhonePromptTags("manifest"),
-    scheduleSummary: buildCalendarScheduleMarker("character", characterId, getWeekStartIso(new Date())),
+    scheduleSummary: buildCalendarScheduleMarker("character", characterId, characterWeekStart(characterId)),
     coreMemories: coreMemories ? formatCoreMemories(coreMemories) : "",
     longTermMemories: memories ? formatLongTermMemories(memories) : "",
     worldBookActivationContext: wbActivationContext,
@@ -1401,7 +1401,7 @@ async function buildCheckPhoneAppMessages(
     userIdentity,
     appId: "checkphone",
     appTags,
-    scheduleSummary: buildCalendarScheduleMarker("character", characterId, getWeekStartIso(new Date())),
+    scheduleSummary: buildCalendarScheduleMarker("character", characterId, characterWeekStart(characterId)),
     coreMemories: coreMemories ? formatCoreMemories(coreMemories) : "",
     longTermMemories: memories ? formatLongTermMemories(memories) : "",
     worldBookActivationContext: wbActivationContext,

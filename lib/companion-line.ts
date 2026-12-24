@@ -3,6 +3,7 @@ import { simpleLLMCall } from "./api-helpers";
 import { loadCharacters } from "./character-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import { buildAiSelfIdentityLines, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
+import { fillCardNames } from "./user-macro";
 
 export async function generateCompanionText(
   characterId: string,
@@ -21,8 +22,8 @@ export async function generateCompanionText(
   if (isAiSelfCharacter(characterId)) system.push(...buildAiSelfIdentityLines(resolveAiSelfModelName(characterId), userName));
   system.push(
     `你是「${character.name}」。`,
-    character.persona ? `人設：\n${character.persona}` : "",
-    character.personality ? `性格：\n${character.personality}` : "",
+    character.persona ? `人設：\n${fillCardNames(character.persona, character.name, userName)}` : "",
+    character.personality ? `性格：\n${fillCardNames(character.personality, character.name, userName)}` : "",
     situation(userName),
     `用你自己的口吻，繁體中文（台灣用語），不超過 ${maxChars} 個字，不要引號、不要動作描寫、不要多餘說明。`,
   );

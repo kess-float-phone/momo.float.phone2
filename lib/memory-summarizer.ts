@@ -46,8 +46,6 @@ import { resolvePromptTimeAware } from "./prompt-time";
 
 /** 一批最多糾正幾條舊記憶 */
 const MAX_CORRECTIONS_PER_BATCH = 2;
-const PERSONA_MAX_CHARS = 600;
-const USER_MAX_CHARS = 400;
 
 type SummaryContext = {
     persona: string;
@@ -59,7 +57,7 @@ type SummaryContext = {
     timeAware: boolean;
 };
 
-/** 整理時給模型看的人設摘要與對方資料（只幫忙理解，不寫成記憶）。 */
+/** 整理時給模型看的人設與對方資料，整份照帶（只幫忙理解，不寫成記憶）。 */
 function buildSummaryContext(characterId: string): SummaryContext {
     const character = loadCharacters().find(item => item.id === characterId);
     const persona = [character?.persona, character?.personality].map(text => (text ?? "").trim()).filter(Boolean).join("\n");
@@ -70,15 +68,15 @@ function buildSummaryContext(characterId: string): SummaryContext {
             .map(text => (text ?? "").trim()).filter(Boolean).join("\n")
         : "";
     return {
-        persona: persona.slice(0, PERSONA_MAX_CHARS),
-        user: user.slice(0, USER_MAX_CHARS),
+        persona: persona,
+        user: user,
         userName: identity?.name?.trim() || "使用者",
         timeZone: normalizeTimeZone(character?.timeZone) ?? getSystemTimeZone(),
         timeAware: resolvePromptTimeAware(),
     };
 }
 
-/** 勾了「記憶與整理」的世界書條目（角色私聊綁的書；常駐的或這批事件提到關鍵字的），最多 1500 字。 */
+/** 勾了「記憶與整理」的世界書條目（角色私聊綁的書；常駐的或這批事件提到關鍵字的）。整條照帶，不從中間切。 */
 function memoryWorldBookText(characterId: string, eventsText: string): string {
     const ids = resolveBinding(loadBindingConfig(), characterId, "chat").worldBookIds ?? [];
     if (ids.length === 0) return "";
@@ -88,7 +86,7 @@ function memoryWorldBookText(characterId: string, eventsText: string): string {
     const entries = books.flatMap(book => book.entries ?? [])
         .filter(entry => !entry.disable && entryInScenes(entry, ["memory"]) && isWorldBookEntryActivated(entry, recent))
         .sort((a, b) => (a.insertion_order ?? 50) - (b.insertion_order ?? 50));
-    return entries.map(entry => entry.content.trim()).filter(Boolean).join("\n").slice(0, 1500);
+    return entries.map(entry => entry.content.trim()).filter(Boolean).join("\n");
 }
 
 /**

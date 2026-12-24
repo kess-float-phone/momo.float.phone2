@@ -52,7 +52,7 @@ import type { RegexConfig } from "./settings-types";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { parseActionTags, dispatchActions } from "./action-parser";
 import { buildCalendarScheduleMarker } from "./calendar-storage";
-import { getWeekStartIso } from "./calendar-utils";
+import { characterWeekStart } from "./char-routine";
 import { getCustomStickerNames, getCustomStickerExample } from "./custom-sticker-storage";
 import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
 import { bgSetInterval } from "./bg-timer";
@@ -323,7 +323,7 @@ async function resolveAssemblerInput(
     const { recentBlocks, wbActivationContext, unifiedRecentItems } = isNPC ? publicMomentsOnly(shortTerm) : shortTerm;
 
     // Calendar schedule (NPC doesn't get character's schedule)
-    const scheduleSummary = isNPC ? undefined : buildCalendarScheduleMarker("character", characterId, getWeekStartIso(new Date()));
+    const scheduleSummary = isNPC ? undefined : buildCalendarScheduleMarker("character", characterId, characterWeekStart(characterId));
 
     const input: AssemblerInput = {
         character,

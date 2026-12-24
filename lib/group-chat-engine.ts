@@ -45,8 +45,7 @@ import type { CustomAppPromptProfile } from "./custom-app-types";
 import { isNeteaseConfigured } from "./music-service";
 import { buildCalendarScheduleMarker } from "./calendar-storage";
 import { describeScheduleNow } from "./schedule-now";
-import { scheduleTimeZoneOf } from "./char-routine";
-import { getWeekStartIso } from "./calendar-utils";
+import { characterWeekStart, scheduleTimeZoneOf } from "./char-routine";
 import {
     resolveBinding,
     loadBindingConfig,
@@ -408,7 +407,7 @@ async function buildGroupChatPromptMessages(
         memberTimeContexts[charId] = memberTimeContext;
         // 目標與心情基調一行接在自己的行程後面（只在自己的成員區塊，別人看不到）
         const driveLine = buildMemberDriveLine(charId, now.getTime());
-        const calendar = aiSelf ? "" : buildCalendarScheduleMarker("character", charId, getWeekStartIso(now));
+        const calendar = aiSelf ? "" : buildCalendarScheduleMarker("character", charId, characterWeekStart(charId, now));
         const scheduleSummary = [calendar?.trim(), driveLine].filter(Boolean).join("\n\n");
         const currentSchedule = aiSelf ? "" : describeScheduleNow(charId, now, scheduleTimeZoneOf(charId));
         const charSlot = resolveBinding(bindings, charId, "group_chat");
@@ -628,7 +627,7 @@ async function buildGroupChatPromptMessages(
     // 使用者作息與「關心要有理由」：私聊一直有，群聊以前沒有，成員只能照時鐘催睡（例如半夜一直叫她去睡）。
     // 有此刻段就併進去（跟私聊一樣緊貼生成），沒有就單獨一則。
     let careLines: string[] = [];
-    if (!isOfflineMode && activeAppTags.includes("group_chat")) {
+    if (!isOfflineMode && !session.isSpectator && activeAppTags.includes("group_chat")) {
         try {
             careLines = buildCareLines(userName, loadRealWorldSettings().user.rhythm, history);
         } catch { /* 讀不到就略過 */ }
@@ -651,7 +650,7 @@ async function buildGroupChatPromptMessages(
     // 小說筆法規則在時（出廠格式或按過「加進去」）再帶篇幅、對白、換詞與隨機切入點
     if (isOfflineMode) {
         const novel = llmMessages.some(m => typeof m.content === "string" && m.content.includes(OFFLINE_NOVEL_MARKER));
-        llmMessages.push({ role: "system", content: buildOfflineTurnReminder({ charName: "角色們", userName, userGender: userIdentity?.gender, novel, group: true }) });
+        llmMessages.push({ role: "system", content: buildOfflineTurnReminder({ charName: "角色們", userName, userGender: userIdentity?.gender, novel, group: true, userAbsent: session.isSpectator }) });
     }
     // 沒打字就生成：線上群聊讓成員自己聊（不看「防止空生成亂說」開關）；線下與自訂 App 照舊
     if (!isOfflineMode && !promptProfile && activeAppTags.includes("group_chat")) {
@@ -661,7 +660,8 @@ async function buildGroupChatPromptMessages(
                 content: buildGroupContinuationPrompt({ history, now, userName, isSpectator: session.isSpectator, timeAware: resolvePromptTimeAware(loadChatAppSettings().timeAware) }),
             });
         }
-    } else {
+    } else if (!isOfflineMode) {
+        // 線下不接：那段要求「只回一句簡短的話」，跟線下約 1000 字的篇幅打架
         appendEmptyGenerateGuardMessage(llmMessages, config, history);
     }
 

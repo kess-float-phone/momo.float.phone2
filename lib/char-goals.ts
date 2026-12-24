@@ -6,6 +6,8 @@ import { loadCharacters } from "./character-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { resolveSummaryFirstApiConfig } from "./summary-api-first";
 import { isAiSelfCharacter } from "./real-world/prompt";
+import { resolveUserIdentity } from "./settings-storage";
+import { cardPersonaText } from "./user-macro";
 
 export const CHAR_GOALS_KEY = "float_char_goals_v1";
 export const CHAR_GOALS_EVENT = "float-char-goals-changed";
@@ -124,7 +126,7 @@ export async function suggestCharGoals(characterId: string): Promise<number> {
   const want = GOAL_TERMS.filter(t => !cur.goals.some(g => g.term === t));
   if (!want.length) return 0;
   const aiSelf = isAiSelfCharacter(characterId);
-  const persona = [character.persona?.trim(), character.personality?.trim()].filter(Boolean).join("\n").slice(0, 2000);
+  const persona = cardPersonaText(character, resolveUserIdentity(characterId, "chat")?.name?.trim() || "對方");
   const system = [
     `依「${character.name}」的人設，替他想他自己會有的目標。`,
     aiSelf

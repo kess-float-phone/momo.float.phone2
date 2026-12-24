@@ -14,7 +14,7 @@ import { formatDiaryEntryContext, parseDiaryEntryContent, type ParsedDiaryEntry 
 import type { DiaryEntry, DiaryEntryTrigger } from "./diary-entry-types";
 import { beginDiaryGeneration, endDiaryGeneration } from "./diary-generating-tracker";
 import { buildCalendarScheduleMarker } from "./calendar-storage";
-import { getWeekStartIso } from "./calendar-utils";
+import { characterWeekStart } from "./char-routine";
 import { buildGoalsPromptLine } from "./char-goals";
 import { buildMoodPromptLine } from "./mood-tracker";
 
@@ -86,7 +86,7 @@ async function resolveDiaryEntryGeneration(
     unifiedRecentItems: prepared.unifiedRecentItems,
     diaryEntryContext: formatDiaryEntryContext(entries),
     // 本週日程：日記寫「今天做了什麼」時對得上他真的排了的事（以前沒帶，日記會自己編一天）
-    scheduleSummary: buildCalendarScheduleMarker("character", character.id, getWeekStartIso(new Date())),
+    scheduleSummary: buildCalendarScheduleMarker("character", character.id, characterWeekStart(character.id)),
     // 現實世界段由組裝器放（本體模式的身分說明也在裡面：日記是 AI 本人寫的，不編實體生活）
     includeRealWorld: true,
     aiSelfModelName: resolveAiSelfModelName(character.id) || apiConfig.defaultModel,

@@ -238,7 +238,7 @@ export async function retrieveCoreMemoriesForPrompt(
             ...pinned[pinned.length - 1],
             id: `mem_pins_${characterId}`,
             type: "cognition",
-            content: `【近期要記得】${pinned.map(entry => entry.content).join("；")}`,
+            content: `【近期要記得】${pinned.map(entry => pinTextForPrompt(entry, now)).join("；")}`,
             metadata: { pinnedEntries: pinned.map(entry => ({ id: entry.id, content: entry.content })) },
         });
     }
@@ -256,6 +256,15 @@ export async function retrieveCoreMemoriesForPrompt(
     if (!pinsEntry) return fillByBudget(rest, config.coreMemoryTokenBudget);
     const picked = fillByBudget([pinsEntry, ...rest], config.coreMemoryTokenBudget);
     return picked[0] === pinsEntry ? [...picked.slice(1), pinsEntry] : picked;
+}
+
+/** 便利貼寫了「明天、下週三」又沒寫日期時，隔天起附上記下的日子，免得過幾天還當成明天。只改送出的文字，不改存檔。 */
+export function pinTextForPrompt(entry: MemoryEntry, now: number): string {
+    const at = new Date(entry.createdAt);
+    if (!Number.isFinite(at.getTime()) || at.toDateString() === new Date(now).toDateString()) return entry.content;
+    if (!/今天|今晚|今早|明天|明早|明晚|後天|昨天|這週|本週|下週|這禮拜|下禮拜|下星期|這星期|週末|這個月|下個月/.test(entry.content)) return entry.content;
+    if (/\d{1,2}\/\d{1,2}|\d{1,2}月\d{1,2}/.test(entry.content)) return entry.content;
+    return `${entry.content}（${at.getMonth() + 1}/${at.getDate()} 記的）`;
 }
 
 /** 便利貼那一條（retrieveCoreMemoriesForPrompt 併進來的「近期要記得」）。 */
