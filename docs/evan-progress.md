@@ -28,7 +28,7 @@
 
 [檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F04-scenes)
 
-<!-- gpt-batch-4 -->
+夢境、劇情、漫卷、冒險、遊戲和調酒分別驗證入口與選擇畫面。保留既有轉場、色盤和互動，棲所排除在改版外。
 
 ### 第 5 批 · 購物、包裹、熱點、小紅書、脆、查手機、應用市場、資源集市與角色
 

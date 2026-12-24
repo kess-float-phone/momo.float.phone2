@@ -1283,7 +1283,7 @@
 }
 .phone-shell .game-hub-header,
 .phone-shell .game-runtime-head {
-  background: #fdfafb !important;
+  background: var(--gm-bg, var(--c-header-bg)) !important;
 }
 .phone-shell .qa-header {
   background: var(--qa-bg-canvas) !important;
