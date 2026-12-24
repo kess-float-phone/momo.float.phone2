@@ -55,6 +55,8 @@ export type NowEntry = {
   fetchedAt: number;
   /** 生成當下最後一則訊息的 id；有新訊息就視為過期 */
   lastMsgId?: string;
+  /** 那則訊息當時的內容指紋（舊快取沒有這欄，照舊用） */
+  lastText?: string;
   /** 生成當下日程走到哪裡；換到下一項或重排過就視為過期 */
   scheduleKey?: string;
   /** 一句心情描述（不是台詞） */
@@ -93,10 +95,11 @@ export function isNowMoodOnly(characterId: string): boolean {
   return isAiSelfCharacter(characterId);
 }
 
-export function readNowCache(characterId: string, now = Date.now(), lastMsgId = "", scheduleKey?: string): NowEntry | null {
+export function readNowCache(characterId: string, now = Date.now(), lastMsgId = "", scheduleKey?: string, lastText?: string): NowEntry | null {
   const entry = readCache()[characterId];
   if (!entry || typeof entry.line !== "string" || (!entry.line && !entry.mood)) return null;
   if ((entry.lastMsgId ?? "") !== lastMsgId) return null;
+  if (lastText !== undefined && entry.lastText !== undefined && entry.lastText !== lastText) return null;
   if (scheduleKey !== undefined && entry.scheduleKey !== scheduleKey) return null;
   return now - entry.fetchedAt < NOW_CACHE_TTL_MS ? entry : null;
 }
@@ -120,15 +123,22 @@ export function getLatestStateValues(characterId: string): StateValue[] {
 
 export const formatStateValues = (values: StateValue[], sep = "、") => values.map(v => `${v.name} ${v.value}`).join(sep);
 
+/** 最後一則內容的短指紋：同一則被改過字時，照舊內容寫的那句就不算數 */
+export function textMark(text: string): string {
+  let hash = 5381;
+  for (let i = 0; i < text.length; i += 1) hash = ((hash << 5) + hash + text.charCodeAt(i)) >>> 0;
+  return `${text.length}:${hash.toString(36)}`;
+}
+
 /** 此角色私聊最近的可讀訊息（只取尾端，跳過系統／工具／撤回）。 */
-function recentChat(characterId: string): { msgs: ChatMessage[]; lastId: string; lastAt: number; sessionId: string } {
+function recentChat(characterId: string): { msgs: ChatMessage[]; lastId: string; lastText?: string; lastAt: number; sessionId: string } {
   try {
     const session = loadChatSessions().find(s => s.contactId === characterId && !s.isGroup);
     if (!session) return { msgs: [], lastId: "", lastAt: 0, sessionId: "" };
     const all = loadChatMessages(session.id, 40).filter(m => (m.role === "user" || m.role === "assistant") && !m.isRetracted && m.content?.trim());
     const msgs = all.slice(-10);
     const last = msgs[msgs.length - 1];
-    return { msgs, lastId: last?.id ?? "", lastAt: last ? Date.parse(last.createdAt) || 0 : 0, sessionId: session.id };
+    return { msgs, lastId: last?.id ?? "", lastText: last ? textMark(last.content) : "", lastAt: last ? Date.parse(last.createdAt) || 0 : 0, sessionId: session.id };
   } catch {
     return { msgs: [], lastId: "", lastAt: 0, sessionId: "" };
   }
@@ -180,7 +190,7 @@ export function splitNowOutput(raw: string): { line: string; mood?: string } {
 /** 本體角色：沒有虛構生活，只給一句心情。 */
 async function generateMoodOnly(
   characterId: string,
-  chat: { msgs: ChatMessage[]; lastId: string },
+  chat: { msgs: ChatMessage[]; lastId: string; lastText?: string },
   now: Date,
   timeLabel: string,
 ): Promise<NowResult> {
@@ -199,7 +209,7 @@ async function generateMoodOnly(
     ], { temperature: 0.8, max_tokens: 80, label: character.name });
     const mood = unquote((result.content ?? "").replace(/^心情[:：]/, "").split("\n")[0] ?? "").slice(0, 40);
     if (mood) {
-      writeNowCache(characterId, { line: "", schedule: "", fetchedAt: now.getTime(), lastMsgId: chat.lastId, mood });
+      writeNowCache(characterId, { line: "", schedule: "", fetchedAt: now.getTime(), lastMsgId: chat.lastId, lastText: chat.lastText, mood });
       return { line: "", timeLabel, source: "llm", mood };
     }
   } catch { /* 失敗就不顯示 */ }
@@ -214,7 +224,7 @@ export async function getNowMoment(characterId: string, force = false): Promise<
   const moodOnly = isNowMoodOnly(characterId);
   const scheduleKey = moodOnly ? undefined : scheduleNowKey(characterId, now);
   if (!force) {
-    const cached = readNowCache(characterId, now.getTime(), chat.lastId, scheduleKey);
+    const cached = readNowCache(characterId, now.getTime(), chat.lastId, scheduleKey, chat.lastText);
     if (cached) return { line: cached.line, timeLabel, source: "cache", mood: cached.mood };
   }
   if (moodOnly) return generateMoodOnly(characterId, chat, now, timeLabel);
@@ -294,7 +304,7 @@ export async function getNowMoment(characterId: string, force = false): Promise<
     const { line: rawLine, mood } = splitNowOutput(result.content ?? "");
     if (rawLine) {
       const line = trimToSentence(rawLine, NOW_LINE_MAX + 30);
-      writeNowCache(characterId, { line, schedule, fetchedAt: now.getTime(), lastMsgId: chat.lastId, scheduleKey, mood });
+      writeNowCache(characterId, { line, schedule, fetchedAt: now.getTime(), lastMsgId: chat.lastId, lastText: chat.lastText, scheduleKey, mood });
       return { line, timeLabel, source: "llm", mood };
     }
   } catch {

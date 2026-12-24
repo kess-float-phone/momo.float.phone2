@@ -67,6 +67,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "float_char_wallet_v1",
           "float_char_language_v1",
           "float_schedule_threads_v1",
+          "float_schedule_changes_v1",
           "float_peek_prefs_v1",
           "float_peek_history_v1",
           "float_focus_session_v1",

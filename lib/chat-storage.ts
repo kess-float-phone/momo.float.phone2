@@ -2014,12 +2014,27 @@ export function deleteChatMessagesByIds(sessionId: string, messageIds: string[])
     return deletedIds.length;
 }
 
+/** 引用了這則的訊息：引用框裡的字跟著改，不然畫面和提示詞都還留著改掉、收回前的原文 */
+function syncQuotesOf(sessionId: string, messageId: string, preview: string): void {
+    let changed = false;
+    _messagesCache.forEach((msg, i) => {
+        if (msg.sessionId !== sessionId || msg.mediaData?.quoteMessageId !== messageId || msg.mediaData.quotePreview === preview) return;
+        _messagesCache[i] = { ...msg, mediaData: { ...msg.mediaData, quotePreview: preview } };
+        dbPutMessage(_messagesCache[i]);
+        changed = true;
+    });
+    if (!changed) return;
+    markMessagesChanged();
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("chat-messages-updated", { detail: { sessionId } }));
+}
+
 export function editChatMessage(messageId: string, newContent: string) {
     const msgIdx = _messagesCache.findIndex(m => m.id === messageId);
     if (msgIdx !== -1) {
         _messagesCache[msgIdx] = { ..._messagesCache[msgIdx], content: newContent };
         markMessagesChanged();
         dbPutMessage(_messagesCache[msgIdx]);
+        syncQuotesOf(_messagesCache[msgIdx].sessionId, messageId, newContent.slice(0, 50));
 
         const sessionId = _messagesCache[msgIdx].sessionId;
         const lastMsg = getLastVisibleSessionMessage(sessionId);
@@ -2039,6 +2054,7 @@ export function retractChatMessage(messageId: string) {
         _messagesCache[msgIdx] = { ..._messagesCache[msgIdx], isRetracted: true };
         markMessagesChanged();
         dbPutMessage(_messagesCache[msgIdx]);
+        syncQuotesOf(_messagesCache[msgIdx].sessionId, messageId, "已撤回的訊息");
 
         const sessionId = _messagesCache[msgIdx].sessionId;
         const lastMsg = getLastVisibleSessionMessage(sessionId);

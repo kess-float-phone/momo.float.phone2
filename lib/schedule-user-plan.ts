@@ -45,6 +45,13 @@ function scheduleUserNames(characterId: string): string[] {
   return [...names].filter(name => name.length >= 2);
 }
 
+/** 答應邀約時存的標題是「和你出門」（從他的角度寫）；給模型看要換成她的名字，不然「你」會被當成他自己 */
+export function planTitle(item: { id?: string; title: string }, context: UserPlanContext): string {
+  if (!item.id?.startsWith("calendar_item_invite_")) return item.title;
+  const name = context.names.find(entry => entry !== "使用者") ?? "使用者";
+  return item.title.replace(/^和你/, `和${name}`).replace(/^線上相約$/, `和${name}線上相約`);
+}
+
 const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** 需要使用者一起參與的寫法（跟她打遊戲、和她通話）；「買東西給她」「傳訊息給她」不算。 */

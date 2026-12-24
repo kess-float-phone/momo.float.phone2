@@ -45,6 +45,7 @@ import type { CustomAppPromptProfile } from "./custom-app-types";
 import { isNeteaseConfigured } from "./music-service";
 import { buildCalendarScheduleMarker } from "./calendar-storage";
 import { describeScheduleNow } from "./schedule-now";
+import { toGroupVisibleItem } from "./schedule-relations";
 import { characterWeekStart, scheduleTimeZoneOf } from "./char-routine";
 import {
     resolveBinding,
@@ -409,8 +410,11 @@ async function buildGroupChatPromptMessages(
         // 目標與心情基調一行接在自己的行程後面（只在自己的成員區塊，別人看不到）
         const driveLine = buildMemberDriveLine(charId, now.getTime());
         const calendar = aiSelf ? "" : buildCalendarScheduleMarker("character", charId, characterWeekStart(charId, now));
-        const scheduleSummary = [calendar?.trim(), driveLine].filter(Boolean).join("\n\n");
-        const currentSchedule = aiSelf ? "" : describeScheduleNow(charId, now, scheduleTimeZoneOf(charId));
+        const memberTimeZone = scheduleTimeZoneOf(charId);
+        const ownNow = aiSelf ? "無" : describeScheduleNow(charId, now, memberTimeZone);
+        const scheduleSummary = [calendar?.trim(), ownNow === "無" ? "" : `你此刻的日程：${ownNow}`, driveLine].filter(Boolean).join("\n\n");
+        // 這句進全群共用的段落：跟使用者約的事只寫「有私人安排」，完整的在上面他自己的區塊
+        const currentSchedule = aiSelf ? "" : describeScheduleNow(charId, now, memberTimeZone, item => toGroupVisibleItem(item, charId, userName));
         const charSlot = resolveBinding(bindings, charId, "group_chat");
         const worldBooks = promptProfile?.enableWorldBooks === false
             ? []
@@ -517,6 +521,7 @@ async function buildGroupChatPromptMessages(
                     members.map(m => ({ id: m.character.id, name: m.character.name, timeZone: normalizeTimeZone(m.character.timeZone), aiSelf: isAiSelfCharacter(m.character.id) })),
                     userTz,
                     now,
+                    userName,
                 ),
                 history,
             });

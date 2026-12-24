@@ -5,6 +5,7 @@
 
 import { getRoutineState, loadCharRoutine, loadScheduleHints, type CharRoutine, type ScheduleHints } from "./char-routine";
 import { describeGapPlain } from "./chat-alive";
+import { toGroupVisibleItem } from "./schedule-relations";
 import { GOAL_TERM_LABEL, GOAL_TERMS, loadCharGoals } from "./char-goals";
 import { buildMoodPromptLine, getMoodState, moodBaselineLabel } from "./mood-tracker";
 import type { ChatMessage } from "./chat-storage";
@@ -97,6 +98,7 @@ export function loadGroupNowMembers(
     members: Array<{ id: string; name: string; timeZone?: string; aiSelf?: boolean }>,
     userTimeZone: string,
     now: Date,
+    userName?: string,
 ): GroupNowMember[] {
     return members.map(m => {
         if (m.aiSelf) return { id: m.id, name: m.name, timeZone: userTimeZone, routine: null, aiSelf: true };
@@ -104,7 +106,8 @@ export function loadGroupNowMembers(
         let hints: ScheduleHints | null = null;
         try {
             routine = loadCharRoutine(m.id);
-            hints = routine ? loadScheduleHints(m.id, now) : null;
+            // 這段全群共用：跟使用者約的事只寫「有私人安排」
+            hints = routine ? loadScheduleHints(m.id, now, undefined, item => toGroupVisibleItem(item, m.id, userName)) : null;
         } catch { /* 讀不到就當沒設 */ }
         return { id: m.id, name: m.name, timeZone: m.timeZone || userTimeZone, routine, hints };
     });

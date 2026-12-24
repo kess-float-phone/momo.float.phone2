@@ -16,7 +16,8 @@ import { loadMemoryConfig } from "./memory-storage";
 import { embedContextQuery, retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { OTHER_MEMORY_MAX_CHARACTERS, formatCoreMemories, formatLongTermMemories, formatOtherCharacterMemories, otherMemoryConfig } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
-import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
+import { buildCalendarScheduleMarker } from "./calendar-storage";
+import { describeScheduleNow } from "./schedule-now";
 import { characterWeekStart, scheduleTimeZoneOf } from "./char-routine";
 import { parseStoryResponse } from "./story-parser";
 import { STORY_PARSER_VERSION } from "./story-parser";
@@ -366,7 +367,8 @@ async function buildStoryPromptMessages(
     userIdentity,
     appId: "story",
     scheduleSummary: buildCalendarScheduleMarker("character", characterId, characterWeekStart(characterId, now)),
-    currentSchedule: getCurrentCalendarScheduleForPrompt("character", characterId, now, scheduleTimeZoneOf(characterId)),
+    // 跟私聊、群聊同一句：空檔時也寫剛結束什麼、人在哪、接下來什麼，不只寫「無」
+    currentSchedule: describeScheduleNow(characterId, now, scheduleTimeZoneOf(characterId)),
     coreMemories: coreMemories ? formatCoreMemories(coreMemories) : "",
     longTermMemories: memories ? formatLongTermMemories(memories) : "",
     worldBookActivationContext: wbActivationContext,

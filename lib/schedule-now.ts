@@ -2,9 +2,9 @@
 // 此刻面板、私聊、群聊、微信雲端、在線狀態共用這一份；只讀日程，不呼叫模型。
 import type { CalendarScheduleItem } from "./calendar-types";
 import { formatIsoDate, getWeekStartIso, timeToMinutes } from "./calendar-utils";
-import { getCurrentCalendarScheduleForPrompt, loadCalendarWeekPlan, zonedWallClock } from "./calendar-storage";
+import { formatCalendarScheduleItemForPrompt, getCurrentCalendarScheduleForPrompt, loadCalendarWeekPlan, zonedWallClock } from "./calendar-storage";
 import { getRoutineState, loadCharRoutine, loadScheduleHints, scheduleTimeZoneOf } from "./char-routine";
-import { isUnagreedUserPlan, loadUserPlanContext, USER_PLAN_TAG } from "./schedule-user-plan";
+import { isUnagreedUserPlan, loadUserPlanContext, planTitle, USER_PLAN_TAG } from "./schedule-user-plan";
 
 const DAY = 1440;
 type Placed = { item: CalendarScheduleItem; start: number; end: number };
@@ -25,7 +25,7 @@ export type ScheduleNow = {
 
 const splitRoute = (location: string | undefined): string[] => (location ?? "").split("→").map(part => part.trim()).filter(Boolean);
 
-export function getScheduleNow(characterId: string, now: Date = new Date(), timeZone: string = scheduleTimeZoneOf(characterId)): ScheduleNow {
+export function getScheduleNow(characterId: string, now: Date = new Date(), timeZone: string = scheduleTimeZoneOf(characterId), visible: (item: CalendarScheduleItem) => CalendarScheduleItem = item => item): ScheduleNow {
   const wall = zonedWallClock(now, timeZone);
   const minute = wall.getHours() * 60 + wall.getMinutes();
   const today = formatIsoDate(wall);
@@ -35,7 +35,7 @@ export function getScheduleNow(characterId: string, now: Date = new Date(), time
     const date = formatIsoDate(day);
     return (loadCalendarWeekPlan("character", characterId, getWeekStartIso(day))?.items ?? [])
       .filter(item => item.date === date)
-      .map(item => ({ item, start: timeToMinutes(item.startTime) + offset * DAY, end: timeToMinutes(item.endTime) + offset * DAY }))
+      .map(item => ({ item: visible(item), start: timeToMinutes(item.startTime) + offset * DAY, end: timeToMinutes(item.endTime) + offset * DAY }))
       .filter(entry => Number.isFinite(entry.start) && Number.isFinite(entry.end));
   }).sort((a, b) => a.start - b.start || a.end - b.end);
   // 今天完全沒排：昨天的地點、明天的事都不能拿來猜現在
@@ -57,23 +57,26 @@ export function getScheduleNow(characterId: string, now: Date = new Date(), time
 const PLACE_FRESH_MINUTES = 120;
 
 /** 給提示詞的「現在」：進行中的那項，或空檔時的事實；完全沒有日程回「無」。 */
-export function describeScheduleNow(characterId: string, now: Date = new Date(), timeZone: string = scheduleTimeZoneOf(characterId)): string {
-  const active = getCurrentCalendarScheduleForPrompt("character", characterId, now, timeZone);
-  const state = getScheduleNow(characterId, now, timeZone);
+export function describeScheduleNow(characterId: string, now: Date = new Date(), timeZone: string = scheduleTimeZoneOf(characterId), /** 給別人看的版本：先把每一項換成別人看得到的樣子 */ visible?: (item: CalendarScheduleItem) => CalendarScheduleItem): string {
+  const state = getScheduleNow(characterId, now, timeZone, visible);
+  const active = visible
+    ? (state.current ? formatCalendarScheduleItemForPrompt(state.current, loadUserPlanContext(characterId)) : "無")
+    : getCurrentCalendarScheduleForPrompt("character", characterId, now, timeZone);
   if (active !== "無") {
     return state.moving ? `${active}（人還在路上，沒到${splitRoute(state.current?.location).pop()}）` : active;
   }
   if (!state.previous && !state.next) return "無";
   const names = loadUserPlanContext(characterId);
   const day = (item: CalendarScheduleItem) => item.date === state.today ? "" : item.date < state.today ? "昨天 " : "明天 ";
-  const title = (item: CalendarScheduleItem) => `${item.title}${isUnagreedUserPlan(item, names) ? USER_PLAN_TAG : ""}`;
+  const title = (item: CalendarScheduleItem) => `${planTitle(item, names)}${isUnagreedUserPlan(item, names) ? USER_PLAN_TAG : ""}`;
   // 作息說他這時在上班或睡覺、日程卻是空檔：上一項的地點不一定準
   const routine = loadCharRoutine(characterId);
   const kind = routine ? getRoutineState(routine, now, timeZone, null, loadScheduleHints(characterId, now, timeZone)).kind : "free";
   const placeSure = kind === "free" && (state.idleMinutes ?? 0) <= PLACE_FRESH_MINUTES;
   return [
     "這個時段沒有排事",
-    !state.place ? "" : placeSure ? `人在：${state.place}` : `日程上最後的地點：${state.place}（之後去了哪沒寫，照作息和時間判斷）`,
+    // 別人看的版本：上一項是私人安排就不說他人在哪（往前找到的是更早的地方，不準）
+    !state.place || (visible && state.previous && !state.previous.location) ? "" : placeSure ? `人在：${state.place}` : `日程上最後的地點：${state.place}（之後去了哪沒寫，照作息和時間判斷）`,
     state.previous ? `上一項：${day(state.previous)}${state.previous.startTime}-${state.previous.endTime} ${title(state.previous)}（已經結束）` : "",
     state.next ? `下一項：${day(state.next)}${state.next.startTime} ${title(state.next)}（還沒開始）` : "",
     state.place ? "你們剛在聊天或線下說到他人在別處時，以剛說的為準" : "",

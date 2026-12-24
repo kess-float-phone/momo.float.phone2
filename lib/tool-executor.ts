@@ -30,14 +30,19 @@ import { loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
 import type { MemoryEntry } from "./memory-types";
 import { loadCharacters } from "./character-storage";
 import {
+    carryScheduleExtras,
     deleteCalendarScheduleItem,
     loadCalendarWeekPlan,
     loadOwnerCalendarPlans,
     upsertCalendarScheduleItem,
+    zonedWallClock,
 } from "./calendar-storage";
-import { isUnagreedUserPlan, loadUserPlanContext } from "./schedule-user-plan";
+import { scheduleTimeZoneOf } from "./char-routine";
+import { syncSharedSchedule } from "./schedule-relations";
+import { CALENDAR_AGREED_LABEL, isUnagreedUserPlan, loadUserPlanContext } from "./schedule-user-plan";
 import type { CalendarOwnerType, CalendarScheduleItem } from "./calendar-types";
 import {
+    CALENDAR_MEETUP_LABEL,
     formatIsoDate,
     getWeekDates,
     getWeekStartIso,
@@ -47,7 +52,9 @@ import {
     parseIsoDate,
     sanitizeScheduleEmoji,
     sortScheduleItems,
+    timeToMinutes,
 } from "./calendar-utils";
+import { getSystemTimeZone } from "./character-time";
 import type { NoteWallBoard, NoteWallComment, NoteWallNote, NoteWallSize } from "./notewall-types";
 import { findNoteWallPlacement, normalizeNoteWallSize } from "./notewall-utils";
 import { recordNoteWallCommentEvent, recordNoteWallNoteEvent } from "./notewall-memory";
@@ -1965,7 +1972,7 @@ async function executeCalendarTool(call: ToolCall, context?: ToolExecutionContex
 }
 
 function executeCalendarListTool(args: Record<string, unknown>, characterId: string): ToolResult {
-    const date = normalizeCalendarDate(args.date ?? args.weekDate ?? args.week_date, { fallbackToToday: true });
+    const date = normalizeCalendarDate(args.date ?? args.weekDate ?? args.week_date, { fallbackToToday: true, characterId });
     if (!date) return calendarToolFailure("檢視日程", "日期格式無效，請使用 YYYY-MM-DD", "日期格式無效");
     const weekStart = getWeekStartIso(parseIsoDate(date));
     const plan = loadCalendarWeekPlan("character", characterId, weekStart);
@@ -1992,7 +1999,6 @@ function executeCalendarAddTool(args: Record<string, unknown>, characterId: stri
     const weekStart = getWeekStartIso(parseIsoDate(parsed.item.date));
     const plan = upsertCalendarScheduleItem("character", characterId, weekStart, parsed.item);
     const saved = plan.items.find(item => item.title === parsed.item.title && item.date === parsed.item.date && item.startTime === parsed.item.startTime);
-    dispatchCalendarUpdated();
     return {
         name: "新增日程",
         success: true,
@@ -2007,19 +2013,34 @@ function executeCalendarUpdateTool(args: Record<string, unknown>, characterId: s
     const found = findCalendarItemByArgs(args, "character", characterId);
     if (!found) return calendarToolFailure("修改日程", "未找到匹配的日程", "未找到要修改的日程");
 
-    const parsed = parseCalendarDraft(args);
+    // 只說了要改的那幾樣（例如只改時間）：其他照原本的，不能因為沒重講地點、事項就改失敗
+    const { item: old } = found;
+    const parsed = parseCalendarDraft({
+        ...args,
+        date: args.date || old.date,
+        ...movedTimes(args, old),
+        title: args.title || old.title,
+        location: args.location ?? args.place ?? old.location,
+        emoji: args.emoji ?? args.icon ?? old.emoji,
+    });
     if (!parsed.ok) return calendarToolFailure("修改日程", parsed.error, parsed.notice);
 
     const nextWeekStart = getWeekStartIso(parseIsoDate(parsed.item.date));
     if (found.weekStart !== nextWeekStart) {
         deleteCalendarScheduleItem("character", characterId, found.weekStart, found.item.id);
     }
-    upsertCalendarScheduleItem("character", characterId, nextWeekStart, {
+    const saved = {
         ...parsed.item,
-        id: found.item.id,
-        createdAt: found.item.createdAt,
-    });
-    dispatchCalendarUpdated();
+        ...carryScheduleExtras(old, parsed.item),
+        // 她手動加的、約好見面的，改期之後還是同一件事
+        source: old.source,
+        ...(parsed.item.kind ?? old.kind ? { kind: "meetup" as const } : {}),
+        ...(parsed.item.agreed || old.agreed ? { agreed: true } : {}),
+        id: old.id,
+        createdAt: old.createdAt,
+    };
+    upsertCalendarScheduleItem("character", characterId, nextWeekStart, saved);
+    syncSharedSchedule(characterId, old, saved);
     return {
         name: "修改日程",
         success: true,
@@ -2035,7 +2056,7 @@ function executeCalendarDeleteTool(args: Record<string, unknown>, characterId: s
     if (!found) return calendarToolFailure("取消日程", "未找到匹配的日程", "未找到要取消的日程");
 
     deleteCalendarScheduleItem("character", characterId, found.weekStart, found.item.id);
-    dispatchCalendarUpdated();
+    syncSharedSchedule(characterId, found.item, null);
     return {
         name: "取消日程",
         success: true,
@@ -2044,6 +2065,17 @@ function executeCalendarDeleteTool(args: Record<string, unknown>, characterId: s
         persistToHistory: false,
         userNotice: "已取消日程",
     };
+}
+
+/** 只給了新的開始時間：照原本的長度往後推；其餘沒給的照舊。 */
+function movedTimes(args: Record<string, unknown>, old: CalendarScheduleItem): { startTime: unknown; endTime: unknown } {
+    const start = args.startTime ?? args.start_time ?? args.start;
+    const end = args.endTime ?? args.end_time ?? args.end;
+    if (!start || end) return { startTime: start || old.startTime, endTime: end || old.endTime };
+    const minutes = timeToMinutes(normalizeTime(cleanToolString(start, 16)) || "");
+    if (Number.isNaN(minutes)) return { startTime: start, endTime: old.endTime };
+    const until = Math.min(minutes + timeToMinutes(old.endTime) - timeToMinutes(old.startTime), 23 * 60 + 59);
+    return { startTime: start, endTime: `${String(Math.floor(until / 60)).padStart(2, "0")}:${String(until % 60).padStart(2, "0")}` };
 }
 
 type CalendarDraftParseResult =
@@ -2060,7 +2092,10 @@ function parseCalendarDraft(args: Record<string, unknown>): CalendarDraftParseRe
         return { ok: false, error: "時間無效，需使用 HH:MM 且開始時間早於結束時間", notice: "日程時間無效" };
     }
 
-    const title = cleanToolString(args.title ?? args.task ?? args.content, 120);
+    // 事項開頭標【見面約定】【約好】的才算跟使用者說好的，跟排日程時同一套標記
+    const rawTitle = cleanToolString(args.title ?? args.task ?? args.content, 120);
+    const mark = new RegExp(`^[\\[【](${CALENDAR_MEETUP_LABEL}|${CALENDAR_AGREED_LABEL})[\\]】]\\s*`).exec(rawTitle);
+    const title = mark ? rawTitle.slice(mark[0].length) : rawTitle;
     if (!title) return { ok: false, error: "缺少 title 參數", notice: "日程事項為空" };
 
     const location = cleanToolString(args.location ?? args.place, 80) || "無";
@@ -2075,13 +2110,16 @@ function parseCalendarDraft(args: Record<string, unknown>): CalendarDraftParseRe
             title,
             emoji,
             source: "generated",
+            ...(mark?.[1] === CALENDAR_MEETUP_LABEL ? { kind: "meetup" as const } : mark ? { agreed: true } : {}),
         },
     };
 }
 
-function normalizeCalendarDate(value: unknown, options?: { fallbackToToday?: boolean }): string | null {
+function normalizeCalendarDate(value: unknown, options?: { fallbackToToday?: boolean; characterId?: string }): string | null {
     const rawInput = cleanToolString(value, 24);
-    const raw = rawInput || (options?.fallbackToToday ? formatIsoDate(new Date()) : "");
+    // 「今天」照他那邊的時區，跟日曆、此刻同一天
+    const today = () => formatIsoDate(options?.characterId ? zonedWallClock(new Date(), scheduleTimeZoneOf(options.characterId)) : new Date());
+    const raw = rawInput || (options?.fallbackToToday ? today() : "");
     if (!raw) return null;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
     const date = parseIsoDate(raw);
@@ -2106,25 +2144,21 @@ function findCalendarItemByArgs(
     }
 
     if (!keyword) return null;
-    for (const weekStart of getCalendarSearchWeekStarts(date)) {
-        const plan = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
-        if (!plan) continue;
-        const found = plan.items.find(item => calendarKeywordMatch(keyword, item.title, item.location));
-        if (found) return { weekStart, item: found };
-    }
-    return null;
-}
-
-function getCalendarSearchWeekStarts(dateHint: string | null): string[] {
-    const starts = new Set<string>();
-    if (dateHint) starts.add(getWeekStartIso(parseIsoDate(dateHint)));
-    const now = new Date();
-    for (let offset = -4; offset <= 4; offset++) {
-        const d = new Date(now);
-        d.setDate(d.getDate() + offset * 7);
-        starts.add(getWeekStartIso(d));
-    }
-    return [...starts];
+    // 同名的事每週都可能有（會議、晨跑）：先看指定的那天，再來是還沒過的裡面最近的，都沒有才往回找。
+    // 以前從四週前找起，會改到、刪到早就過完的那一次，真正要改的那次沒動
+    const wall = zonedWallClock(new Date(), ownerType === "character" ? scheduleTimeZoneOf(ownerId) : getSystemTimeZone());
+    const today = formatIsoDate(wall);
+    const clock = `${String(wall.getHours()).padStart(2, "0")}:${String(wall.getMinutes()).padStart(2, "0")}`;
+    const near = (iso: string) => Math.abs(parseIsoDate(iso).getTime() - parseIsoDate(today).getTime()) <= 5 * 7 * 86_400_000;
+    const matches = loadOwnerCalendarPlans(ownerType, ownerId)
+        .flatMap(plan => plan.items.map(item => ({ weekStart: plan.weekStart, item })))
+        .filter(({ item }) => (item.date === date || near(item.date)) && calendarKeywordMatch(keyword, item.title, item.location))
+        .sort((a, b) => `${a.item.date}${a.item.startTime}`.localeCompare(`${b.item.date}${b.item.startTime}`));
+    const upcoming = (item: CalendarScheduleItem) => item.date > today || (item.date === today && item.endTime > clock);
+    return matches.find(({ item }) => item.date === date)
+        ?? matches.find(({ item }) => upcoming(item))
+        ?? matches[matches.length - 1]
+        ?? null;
 }
 
 function calendarKeywordMatch(keyword: string, title: string, location?: string): boolean {
@@ -2153,6 +2187,7 @@ function formatCalendarItemForTool(item: CalendarScheduleItem, ownerId?: string)
         title: item.title,
         emoji: item.emoji || "",
         source: item.source,
+        ...(item.kind === "meetup" || item.agreed ? { agreed: true } : {}),
         ...(ownerId && isUnagreedUserPlan(item, loadUserPlanContext(ownerId)) ? { note: "只是他的打算，還沒跟使用者約好" } : {}),
     };
 }
@@ -2172,11 +2207,6 @@ function calendarToolFailure(name: string, error: string, userNotice: string): T
     };
 }
 
-function dispatchCalendarUpdated(): void {
-    if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("calendar-updated"));
-    }
-}
 
 // ── 角色電腦（角色自己的雲端小電腦）───────────────
 

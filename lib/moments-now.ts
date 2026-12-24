@@ -5,6 +5,7 @@
 
 import { getRoutineState, loadCharRoutine, loadScheduleHints, type CharRoutine, type ScheduleHints } from "./char-routine";
 import { buildGoalsPromptLine } from "./char-goals";
+import { describeScheduleNow } from "./schedule-now";
 import { buildMoodPromptLine } from "./mood-tracker";
 
 function clock(date: Date, timeZone: string): string {
@@ -39,6 +40,9 @@ export function buildMomentsNowBlock(input: { characterId: string; timeZone: str
         const routine = loadCharRoutine(input.characterId);
         const state = describeMomentsRoutineNow(routine, now, input.timeZone, routine ? loadScheduleHints(input.characterId, now) : null);
         if (state) lines.push(`- ${state}`);
+        // 跟私聊、群聊同一句：這時段在哪、在做什麼，發文才不會跟狀態、日曆打架
+        const schedule = describeScheduleNow(input.characterId, now);
+        if (schedule !== "無") lines.push(`- 你此刻的日程：${schedule}`);
     } catch { /* 沒有作息就不說 */ }
     const goals = buildGoalsPromptLine(input.characterId);
     const mood = buildMoodPromptLine(input.characterId, now.getTime());

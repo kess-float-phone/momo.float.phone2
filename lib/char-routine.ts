@@ -101,8 +101,20 @@ const inWindow = (m: number, s: number, e: number): boolean => (s < e ? m >= s &
 /** 視窗長度（分鐘） */
 const windowLen = (s: number, e: number): number => (e > s ? e - s : e + 1440 - s);
 
-/** 今天日程帶來的事實：有「睡」字的條目視為他今天實際的睡眠時段；最早的非睡眠條目開始時間。 */
-export type ScheduleHints = { sleepWindows: Array<[number, number]>; firstStartMin: number | null };
+/** 這項是不是在睡覺；「睡前看書」「哄妹妹睡」「睡醒」只是提到睡，人是醒的。 */
+export function isSleepTitle(title: string): boolean {
+  return /睡|補眠/.test(title.replace(/睡前|睡醒|睡衣|睡袋|睡不著|沒睡|哄[^，。、]{0,6}睡覺?/g, ""));
+}
+
+/** 今天日程帶來的事實：睡覺條目視為他今天實際的睡眠時段；最早的非睡眠條目開始時間；醒著的每一項。 */
+export type ScheduleHints = {
+  sleepWindows: Array<[number, number]>;
+  firstStartMin: number | null;
+  /** 睡覺條目全是午睡、補眠：晚上照樣看習慣，不能因為排了午休就變成整夜沒睡 */
+  napOnly?: boolean;
+  /** 醒著的條目：正在進行時以它為準，不套習慣裡的上班或睡覺 */
+  awake?: Array<{ start: number; end: number; title: string; availability: CalendarAvailability }>;
+};
 
 /** 他那邊這一週的週一：跨時區時，她這邊週一、他那邊還是週日，要看的是他那一週的日程 */
 export function characterWeekStart(characterId: string, now: Date = new Date()): string {
@@ -133,7 +145,7 @@ function wallClock(now: Date, timeZone?: string): Date {
   }
 }
 
-export function loadScheduleHints(characterId: string, now: Date, timeZone: string = scheduleTimeZoneOf(characterId)): ScheduleHints | null {
+export function loadScheduleHints(characterId: string, now: Date, timeZone: string = scheduleTimeZoneOf(characterId), /** 給別人看時把每一項換成別人看得到的樣子 */ visible: (item: CalendarScheduleItem) => CalendarScheduleItem = item => item): ScheduleHints | null {
   try {
     const wall = wallClock(now, timeZone);
     const today = formatIsoDate(wall);
@@ -141,14 +153,22 @@ export function loadScheduleHints(characterId: string, now: Date, timeZone: stri
     if (!items.length) return null;
     const sleepWindows: Array<[number, number]> = [];
     let firstStartMin: number | null = null;
+    let napOnly = true;
+    const awake: NonNullable<ScheduleHints["awake"]> = [];
     for (const it of items) {
       const s = toMin(it.startTime);
       const e = toMin(it.endTime);
       if (Number.isNaN(s) || Number.isNaN(e)) continue;
-      if (/睡|補眠|午休/.test(it.title)) sleepWindows.push([s, e]);
-      else if (firstStartMin === null || s < firstStartMin) firstStartMin = s;
+      if (isSleepTitle(it.title) || /午休/.test(it.title)) {
+        sleepWindows.push([s, e]);
+        if (!/午睡|午休|小睡|補眠/.test(it.title)) napOnly = false;
+        continue;
+      }
+      awake.push({ start: s, end: e, title: visible(it).title, availability: it.availability ?? "free" });
+      if (firstStartMin === null || s < firstStartMin) firstStartMin = s;
     }
-    return { sleepWindows, firstStartMin };
+    awake.sort((a, b) => a.start - b.start);
+    return { sleepWindows, firstStartMin, napOnly, awake };
   } catch {
     return null;
   }
@@ -180,7 +200,7 @@ export function currentItemAt(items: CalendarScheduleItem[], now: Date, timeZone
 
 /** 某項日程時他方不方便回：睡覺條目算 sleep；有標狀態照標的；舊條目沒標就當空閒（維持原本行為）。 */
 export function itemAvailability(item: CalendarScheduleItem): "sleep" | CalendarAvailability {
-  if (/睡|補眠/.test(item.title)) return "sleep";
+  if (isSleepTitle(item.title)) return "sleep";
   return item.availability ?? "free";
 }
 
@@ -220,14 +240,20 @@ export function getRoutineState(routine: CharRoutine, now: Date, timeZone: strin
       return { kind: "sleep", pushed: true, endsAt: new Date(lateAt.getTime() + graceMs + sleepMs) };
     }
   }
-  if (stillAwake) {
-    // 還在聊：睡眠時段整個往後順延，不套日程或習慣裡的睡覺
-  } else if (hints && hints.sleepWindows.length) {
+  // 還在聊（stillAwake）：睡眠時段整個往後順延，不套日程或習慣裡的睡覺
+  if (!stillAwake && hints) {
     // 今天日程有睡覺條目：以日程為準，習慣只是沒有日程時的備案
     for (const [s, e] of hints.sleepWindows) {
       if (min >= s && min < e) return { kind: "sleep", endsAt: new Date(now.getTime() + (e - min) * MIN) };
     }
-  } else if (routine.sleepStart && routine.sleepEnd) {
+  }
+  // 日程這時段排了別的事：以日程為準（休假喝咖啡就不是「正在上班」）。在線狀態、晚點回覆、各 App 的「此刻」同一套
+  const doing = hints?.awake?.find(item => item.start <= min && min < item.end);
+  if (doing) {
+    if (doing.availability === "free") return { kind: "free" };
+    return { kind: "busy", label: doing.title, endsAt: new Date(now.getTime() + (doing.end - min) * MIN) };
+  }
+  if (!stillAwake && (!hints?.sleepWindows.length || hints.napOnly) && routine.sleepStart && routine.sleepEnd) {
     const s = toMin(routine.sleepStart);
     const e = toMin(routine.sleepEnd);
     if (inWindow(min, s, e)) {
