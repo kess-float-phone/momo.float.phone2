@@ -160,6 +160,40 @@ export function resolveRevisions(plan: RevisionPlan, answers: Map<string, string
     return result;
 }
 
+// ── 核心記憶與常駐認知裡的收回內容 ──
+// 這兩份是整段改寫的，沒有逐句的來源：附在原本的整理呼叫裡請模型拿掉，本機再把關一次。
+// 別的記憶也講過同一件事就照留，那不是只從收回的訊息知道的。
+
+export const MAX_CORE_RETRACTED = MAX_CHANGES_PER_CALL;
+
+/** 附在核心整理、常駐認知整理提示詞最後面；沒有就是空字串。 */
+export function coreRetractedSection(befores: readonly string[], target: string): string {
+    if (befores.length === 0) return "";
+    return `\n\n【後來收回的訊息】
+${befores.map(text => `- 「${oneLine(text)}」`).join("\n")}
+這些是對方說過又收回的。${target}裡只從這些訊息知道的內容要拿掉，換個說法也一樣；上面其他記憶也提到的照留。禁止把收回的內容寫進輸出，也禁止提到有訊息被收回。`;
+}
+
+/** 把講到收回內容的子句拿掉（support：還留著的記憶，裡面也有的就不拿）。 */
+export function scrubRetracted(text: string, befores: readonly string[], support: readonly string[]): { text: string; removed: string[] } {
+    const removed: string[] = [];
+    const kept: string[] = [];
+    const size = (value: string) => Array.from(normalizeForDedup(value)).length;
+    const sources = befores.filter(before => size(before) >= 6);
+    for (const part of text.split(/(?<=[，。；！？\n])/)) {
+        const hit = size(part) >= 4
+            && sources.some(before => covered(part, before) >= 0.6 || covered(before, part) >= 0.5)
+            && !support.some(memory => covered(part, memory) >= 0.6);
+        if (!hit) { kept.push(part); continue; }
+        removed.push(part.replace(/^[\s\-•*]+|[，。；！？\s]+$/g, ""));
+        // 拿掉的是句尾：前面那句的逗號換成句尾的標點
+        const end = /[。；！？\n]$/.exec(part)?.[0];
+        const last = kept.length - 1;
+        if (end && last >= 0 && /，$/.test(kept[last])) kept[last] = kept[last].replace(/，$/, end);
+    }
+    return removed.length ? { text: kept.join("").replace(/[，；\s]+$/, "").trim(), removed } : { text, removed };
+}
+
 // ── 留底與復原 ──
 
 export type ReviseRecord = {
@@ -173,7 +207,23 @@ export type ReviseRecord = {
     content: string | null;
     /** 改完那刻的 updatedAt：還一樣才整條換回去 */
     afterUpdatedAt: string;
+    /** 從核心記憶或常駐認知拿掉的那幾句（entry.content 就是拿掉的字）；沒有就是一般記憶 */
+    from?: { kind: "core" } | { kind: "cognition"; block: string; since?: string; seen?: number } | { kind: "profile"; field: string };
 };
+
+export function buildScrubRecord(source: MemoryEntry, removed: string, from: NonNullable<ReviseRecord["from"]>, befores: readonly string[], now: string, seq: number): ReviseRecord {
+    const { embedding: _embedding, metadata: _metadata, ...rest } = source;
+    return {
+        id: `revise_${Date.parse(now)}_${from.kind}_${seq}_${Math.random().toString(36).slice(2, 7)}`,
+        at: now,
+        // 只記真的對得上的那幾則：復原時才不會連別則一起放掉
+        reasons: befores.filter(before => scrubRetracted(removed, [before], []).removed.length > 0).map(before => ({ before, after: null })),
+        entry: { ...rest, content: removed },
+        content: null,
+        afterUpdatedAt: now,
+        from,
+    };
+}
 
 export const reviseBackupKey = (characterId: string) => `${REVISE_BACKUP_PREFIX}${characterId}`;
 

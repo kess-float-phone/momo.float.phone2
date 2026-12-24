@@ -28,6 +28,8 @@ import { loadCognitionState, saveCognitionBlock, type CognitionItem } from "./me
 import { consolidateRooms } from "./memory-consolidation";
 import { isBox } from "./memory-boxes";
 import { memorySnapshot, saveIfUnchanged } from "./memory-patch";
+import { changedMessages } from "./changed-messages";
+import { withoutRetracted } from "./memory-revise";
 
 export const DIGEST_BACKUP_KEY = "float_memory_digest_backup_v1";
 registerKvMigration(DIGEST_BACKUP_KEY);
@@ -40,6 +42,8 @@ const MAX_UNRESOLVED = 12;
 /** 放不下的事：最重要的這幾件每次都看，其他照「最久沒看到的先」輪流，N 件最久 ⌈(N−4)÷8⌉ 次就輪完一圈 */
 const UNRESOLVED_ALWAYS = 4;
 const MAX_HOPES = 10;
+/** 盼著的事：最新的這幾件每次都看，其他照「最久沒看到的先」輪流，N 件最久 ⌈(N−3)÷7⌉ 次就輪完一圈 */
+const HOPES_ALWAYS = 3;
 /** 沒消化過的角色：回看最近 14 天 */
 const FIRST_LOOKBACK_DAYS = 14;
 const MAX_WORRY = 2;
@@ -82,7 +86,7 @@ type DigestStore = {
     runs: Record<string, DigestRun[]>;
     lastAt: Record<string, number>;
     reports?: Record<string, DigestReport[]>;
-    /** 放不下的事各自上次被拿出來看是什麼時候（角色 → 記憶 id → 時間） */
+    /** 放不下的、盼著的事各自上次被拿出來看是什麼時候（角色 → 記憶 id → 時間） */
     reviewed?: Record<string, Record<string, number>>;
 };
 
@@ -147,10 +151,14 @@ export function collectDigestMaterial(entries: MemoryEntry[], lastAt: number | u
     const rest = open.slice(UNRESOLVED_ALWAYS)
         .sort((a, b) => (reviewed[a.id] ?? 0) - (reviewed[b.id] ?? 0) || b.importance - a.importance || a.createdAt.localeCompare(b.createdAt));
     const unresolved = [...always, ...rest.slice(0, MAX_UNRESOLVED - always.length)];
-    const hopes = longTerm
+    const newest = (a: MemoryEntry, b: MemoryEntry) => b.createdAt.localeCompare(a.createdAt);
+    const waiting = longTerm
         .filter(entry => roomOf(entry) === "hopes" && ["active", "anchor"].includes(hopeStateOf(entry)))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, MAX_HOPES);
+        .sort(newest);
+    const turn = waiting.slice(HOPES_ALWAYS)
+        .sort((a, b) => (reviewed[a.id] ?? 0) - (reviewed[b.id] ?? 0) || newest(a, b))
+        .slice(0, MAX_HOPES - HOPES_ALWAYS);
+    const hopes = [...waiting.slice(0, HOPES_ALWAYS), ...turn].sort(newest);
     const pins = longTerm.filter(entry => isPinned(entry, now)).slice(0, 10);
     return { episodes, unresolved, hopes, pins };
 }
@@ -521,7 +529,7 @@ async function runDigestInner(
         // 上次的時間比現在還晚（手機時間被調回來過）：當成沒消化過，不然要等到那個時間才會再看
         const lastAt = storedLastAt > now ? undefined : storedLastAt;
         const entries = await loadMemoryEntries(characterId, { strict: true });
-        const material = collectDigestMaterial(entries, lastAt, now, readStore().reviewed?.[characterId]);
+        const material = collectDigestMaterial(withoutRetracted(entries, changedMessages(characterId)), lastAt, now, readStore().reviewed?.[characterId]);
         const total = material.episodes.length + material.unresolved.length + material.hopes.length;
         if (total === 0) return { success: false, error: "上次消化以來沒有新記下的事，也沒有放不下或盼著的事" };
         if (!options?.force && !shouldAutoDigest(material, lastAt, now)) return { success: false, error: "還不用消化" };
@@ -612,9 +620,9 @@ async function runDigestInner(
         };
         store.runs[characterId] = [...(store.runs[characterId] ?? []), run].slice(-KEEP_RUNS);
         store.lastAt[characterId] = now;
-        // 輪到誰了：只留現在還放不下的，已經放下或刪掉的不佔
+        // 輪到誰了：這次看過的記下時間，刪掉的不佔
         const seen = store.reviewed?.[characterId] ?? {};
-        const shown = new Set(material.unresolved.map(entry => entry.id));
+        const shown = new Set([...material.unresolved, ...material.hopes].map(entry => entry.id));
         store.reviewed = {
             ...(store.reviewed ?? {}),
             [characterId]: Object.fromEntries([...current.values()].flatMap(entry => shown.has(entry.id) ? [[entry.id, now]] : seen[entry.id] ? [[entry.id, seen[entry.id]]] : [])),

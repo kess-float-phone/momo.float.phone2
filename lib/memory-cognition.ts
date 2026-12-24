@@ -9,6 +9,7 @@ import { loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { extractJson, normalizeForDedup, parseCognitionBlocks } from "./memory-scoring";
+import { buildScrubRecord, coreRetractedSection, saveReviseRecords, scrubRetracted, type ReviseRecord } from "./memory-revise";
 
 export type CognitionItem = {
     text: string;
@@ -290,6 +291,8 @@ export async function rewriteCognition(
     newMemoriesText: string,
     /** 總結時被合併掉的重複記憶（又被提到一次的事）：只拿來算印證次數 */
     reconfirmedText = "",
+    /** 收回的訊息，和還留著的記憶（也提到的就不拿掉） */
+    retracted: { befores: string[]; support: string[] } = { befores: [], support: [] },
 ): Promise<{ success: boolean; error?: string }> {
     if (!newMemoriesText.trim()) return { success: false, error: "沒有新增的記憶" };
     const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
@@ -300,7 +303,8 @@ export async function rewriteCognition(
     const prompt = DEFAULT_COGNITION_PROMPT
         .replace(/\{\{char\}\}/gi, characterName)
         .replace(/\{\{blocks\}\}/gi, () => `${describeBlocks(state)}\n${describeProfile(profile)}`)
-        .replace(/\{\{events\}\}/gi, newMemoriesText);
+        .replace(/\{\{events\}\}/gi, () => newMemoriesText)
+        + coreRetractedSection(retracted.befores, "清單和側寫");
 
     const result = await simpleLLMCall(
         apiConfig,
@@ -317,10 +321,29 @@ export async function rewriteCognition(
     // 等模型的時候可能手動加了、改了或刪了條目：照最新的清單合併
     const latest = await loadCognitionState(characterId);
     const evidence = `${newMemoriesText}\n${reconfirmedText}`.split("\n").map(line => line.replace(/^-\s*/, "").trim()).filter(Boolean);
+    const { befores, support } = retracted;
+    const blockEntries = befores.length ? await loadMemoryEntriesByType(characterId, "cognition", { strict: true }) : [];
+    const records: ReviseRecord[] = [];
+    const writes: Array<{ block: CognitionBlockId; items: CognitionItem[] }> = [];
+    // 收回的內容：模型沒拿掉的在這裡拿掉；她手動寫的不動
+    const scrub = (items: CognitionItem[]) => befores.length === 0 ? items : items.flatMap(item => {
+        if (item.manual) return [item];
+        const left = scrubRetracted(item.text, befores, support);
+        return left.removed.length === 0 ? [item] : left.text ? [{ ...item, text: left.text }] : [];
+    });
     for (const block of COGNITION_BLOCKS) {
+        const source = blockEntries.find(entry => entry.metadata?.block === block.id);
+        if (source) for (const item of latest[block.id]) {
+            const removed = item.manual ? [] : scrubRetracted(item.text, befores, support).removed;
+            if (removed.length) records.push(buildScrubRecord(source, removed.join("，"), { kind: "cognition", block: block.id, ...(item.since ? { since: item.since } : {}), ...(item.seen ? { seen: item.seen } : {}) }, befores, now, records.length));
+        }
         const rewritten = parsed[block.id];
         // 模型沒給這一塊：維持原樣，不當成清空
-        if (!rewritten) continue;
+        if (!rewritten) {
+            const items = scrub(latest[block.id]);
+            if (items !== latest[block.id] && items.map(item => item.text).join("\n") !== latest[block.id].map(item => item.text).join("\n")) writes.push({ block: block.id, items });
+            continue;
+        }
         const keyOf = (item: CognitionItem) => normalizeForDedup(item.text);
         const seenBefore = new Set(state[block.id].map(keyOf));
         const stillThere = new Set(latest[block.id].map(keyOf));
@@ -332,9 +355,25 @@ export async function rewriteCognition(
             block.limit,
             { now, evidence },
         );
-        await saveCognitionBlock(characterId, block.id, next);
+        writes.push({ block: block.id, items: scrub(next) });
     }
-    const nextProfile = parseImpressionProfile(result.content);
+    let nextProfile = parseImpressionProfile(result.content);
+    const profileEntry = blockEntries.find(entry => entry.metadata?.block === PROFILE_BLOCK);
+    if (befores.length) {
+        const clean: ImpressionProfile = {};
+        let touched = false;
+        for (const field of PROFILE_FIELDS) {
+            const old = scrubRetracted(profile[field.id] ?? "", befores, support).removed;
+            if (old.length && profileEntry) records.push(buildScrubRecord(profileEntry, old.join("，"), { kind: "profile", field: field.id }, befores, now, records.length));
+            const left = scrubRetracted((nextProfile ?? profile)[field.id] ?? "", befores, support);
+            if (left.removed.length) touched = true;
+            if (left.text) clean[field.id] = left.text;
+        }
+        if (nextProfile || touched) nextProfile = clean;
+    }
+    // 先留底再動
+    await saveReviseRecords(characterId, records);
+    for (const { block, items } of writes) await saveCognitionBlock(characterId, block, items);
     if (nextProfile) {
         try { await saveProfile(characterId, nextProfile); } catch (error) { console.warn("[Cognition] profile skipped:", error); }
     }

@@ -7,6 +7,9 @@ import { lateMessageIds, isBeingSummarized } from "./late-messages";
 export const CHANGED_MESSAGES_KEY = "float_changed_messages_v1";
 registerKvMigration(CHANGED_MESSAGES_KEY);
 const MAX_PER_CHARACTER = 60;
+/** 收回的內容可能早就寫進核心記憶、常駐認知：另外記一份，附在下次核心整理（見 core-memory-builder） */
+export const CORE_RETRACTED_KEY = "float_core_retracted_v1";
+registerKvMigration(CORE_RETRACTED_KEY);
 
 export type ChangedMessage = {
     id: string;
@@ -20,10 +23,13 @@ export type ChangedMessage = {
     tries?: number;
 };
 
-function readAll(): Record<string, ChangedMessage[]> {
+/** 收回、還沒從核心記憶和常駐認知拿掉的；coreDone：核心那份處理過了，只剩常駐認知 */
+export type CoreRetracted = { id: string; before: string; coreDone?: boolean };
+
+function readAll<T = ChangedMessage>(key = CHANGED_MESSAGES_KEY): Record<string, T[]> {
     try {
-        const data: unknown = JSON.parse(kvGet(CHANGED_MESSAGES_KEY) ?? "{}");
-        return data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, ChangedMessage[]> : {};
+        const data: unknown = JSON.parse(kvGet(key) ?? "{}");
+        return data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, T[]> : {};
     } catch {
         return {};
     }
@@ -44,15 +50,33 @@ export function noteChangedMessage(characterIds: readonly string[], message: { i
     });
     if (done.length === 0) return;
     const all = readAll();
+    const core = after === null ? readAll<CoreRetracted>(CORE_RETRACTED_KEY) : null;
     for (const id of done) {
         const list = Array.isArray(all[id]) ? all[id] : [];
         const known = list.find(item => item.id === message.id);
         const next: ChangedMessage = { id: message.id, sessionId: message.sessionId, createdAt: message.createdAt, before: known?.before ?? old, after: after === null ? null : after.trim() };
+        if (core) core[id] = [...(Array.isArray(core[id]) ? core[id] : []).filter(item => item.id !== message.id), { id: message.id, before: next.before }].slice(-MAX_PER_CHARACTER);
         // 改回原本的樣子：不用動記憶
         const rest = list.filter(item => item.id !== message.id);
         all[id] = (next.after === next.before ? rest : [...rest, next]).slice(-MAX_PER_CHARACTER);
     }
     kvSet(CHANGED_MESSAGES_KEY, JSON.stringify(all));
+    if (core) kvSet(CORE_RETRACTED_KEY, JSON.stringify(core));
+}
+
+export function coreRetracted(characterId: string): CoreRetracted[] {
+    const list = readAll<CoreRetracted>(CORE_RETRACTED_KEY)[characterId];
+    return Array.isArray(list) ? list : [];
+}
+
+/** 逐則更新：回 null 就是處理完了，拿掉。 */
+export function updateCoreRetracted(characterId: string, change: (item: CoreRetracted) => CoreRetracted | null): void {
+    const list = coreRetracted(characterId);
+    if (list.length === 0) return;
+    const all = readAll<CoreRetracted>(CORE_RETRACTED_KEY);
+    const next = list.map(change).filter((item): item is CoreRetracted => item !== null);
+    if (next.length) all[characterId] = next; else delete all[characterId];
+    kvSet(CORE_RETRACTED_KEY, JSON.stringify(all));
 }
 
 /** 處理完的拿掉；retry 的次數加一（內容又被改過的照留，下次再處理）。 */

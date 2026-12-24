@@ -70,7 +70,7 @@ export function ReviseRow({
                                 <div key={record.id} className="mem-merge-card">
                                     <span className="mem-merge-label">原本</span>
                                     <p className="mem-merge-text">{record.entry.content}</p>
-                                    <span className="mem-merge-label">{record.content === null ? "訊息收回了，這條拿掉了" : "改成"}</span>
+                                    <span className="mem-merge-label">{record.from ? `訊息收回了，從${record.from.kind === "core" ? "核心記憶" : "常駐認知"}拿掉了` : record.content === null ? "訊息收回了，這條拿掉了" : "改成"}</span>
                                     {record.content === null ? null : <p className="mem-merge-text">{record.content}</p>}
                                     <button type="button" className="mem-sum-range mem-merge-split" disabled={busyId !== null} onClick={() => void undo(record)}>
                                         <RotateCcw size={15} strokeWidth={1.8} />
