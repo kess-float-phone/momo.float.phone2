@@ -7,10 +7,17 @@
   padding: 18px;
   padding: max(18px, env(safe-area-inset-top, 0px)) 18px max(18px, env(safe-area-inset-bottom, 0px));
   background:
-    radial-gradient(circle at 22% 18%, rgba(120, 150, 255, 0.12), transparent 34%),
-    radial-gradient(circle at 78% 86%, rgba(255, 150, 190, 0.12), transparent 38%),
-    #f5f6f8;
-  color: #202633;
+    radial-gradient(circle at 22% 18%, color-mix(in srgb, var(--ui-iris) 24%, transparent), transparent 34%),
+    radial-gradient(circle at 78% 86%, color-mix(in srgb, var(--ui-apricot) 30%, transparent), transparent 38%),
+    var(--c-page-body-bg);
+  color: var(--c-text-title);
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .account-gate-root {
+  background:
+    radial-gradient(ellipse 78% 47% at 110% 82%, color-mix(in srgb, var(--ui-sky) 10%, transparent), transparent 83%),
+    radial-gradient(ellipse 93% 68% at 0% 0%, color-mix(in srgb, var(--ui-iris) 16%, transparent), transparent 78%),
+    color-mix(in srgb, var(--c-page-body-bg) 78%, var(--ui-depth));
 }
 
 main.app-root.account-gate-root {
@@ -26,11 +33,9 @@ main.app-root.account-gate-root {
 .account-gate-panel,
 .account-gate-card {
   width: min(100%, 390px);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background: rgba(255, 255, 255, 0.74);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  backdrop-filter: blur(22px) saturate(150%);
-  box-shadow: 0 22px 60px rgba(35, 43, 60, 0.16);
+  border: 1px solid var(--ui-hairline);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-panel);
 }
 
 .account-gate-panel {
@@ -44,7 +49,7 @@ main.app-root.account-gate-root {
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: rgba(32, 38, 51, 0.54);
+  color: var(--c-text);
   font-size: calc(13px*var(--app-text-scale,1));
   font-weight: 700;
   box-shadow: none;
@@ -57,13 +62,23 @@ main.app-root.account-gate-root {
   padding: 26px 22px 20px;
 }
 
+:where(html[data-float-theme="dark"][data-float-dark]) .account-gate-card {
+  border-color: color-mix(in srgb, var(--ui-sky) 12%, transparent);
+  background:
+    linear-gradient(144deg, color-mix(in srgb, var(--ui-sky) 8%, transparent), transparent 56%,
+      color-mix(in srgb, var(--ui-iris) 5%, transparent)),
+    color-mix(in srgb, var(--ui-surface) 84%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-light) 8%, transparent),
+    0 16px 38px -15px color-mix(in srgb, var(--ui-depth) 48%, transparent);
+}
+
 .account-gate-copy {
   margin-top: 0;
 }
 
 .account-gate-copy span {
   display: block;
-  color: rgba(32, 38, 51, 0.46);
+  color: var(--c-text);
   font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 800;
   letter-spacing: 0.18em;
@@ -71,8 +86,8 @@ main.app-root.account-gate-root {
 
 .account-gate-copy h1 {
   margin: 8px 0 0;
-  color: #202633;
-  font-size: calc(28px*var(--app-text-scale,1));
+  color: var(--c-text-title);
+  font-size: calc(24px*var(--app-text-scale,1));
   line-height: 1.15;
   font-weight: 800;
   letter-spacing: 0;
@@ -81,7 +96,7 @@ main.app-root.account-gate-root {
 .account-gate-copy p,
 .account-gate-footnote {
   margin: 8px 0 0;
-  color: rgba(32, 38, 51, 0.62);
+  color: var(--c-text);
   font-size: calc(13px*var(--app-text-scale,1));
   line-height: 1.55;
 }
@@ -98,7 +113,7 @@ main.app-root.account-gate-root {
 }
 
 .account-gate-form label span {
-  color: rgba(32, 38, 51, 0.68);
+  color: var(--c-text);
   font-size: calc(12px*var(--app-text-scale,1));
   font-weight: 700;
 }
@@ -106,19 +121,19 @@ main.app-root.account-gate-root {
 .account-gate-form input {
   width: 100%;
   min-height: 48px;
-  border: 1px solid rgba(32, 38, 51, 0.1);
+  border: 1px solid var(--ui-hairline);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.76);
-  color: #202633;
+  background: var(--c-input);
+  color: var(--c-text-title);
   outline: none;
   padding: 0 14px;
   font-size: calc(14px*var(--app-text-scale,1));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 0 var(--ui-hairline);
 }
 
 .account-gate-form input:focus {
-  border-color: rgba(90, 118, 255, 0.5);
-  box-shadow: 0 0 0 4px rgba(90, 118, 255, 0.12);
+  border-color: var(--ui-sky);
+  box-shadow: 0 0 0 4px var(--ui-press);
 }
 
 .account-gate-form button {
@@ -129,8 +144,8 @@ main.app-root.account-gate-root {
   gap: 9px;
   border: 0;
   border-radius: 17px;
-  background: #202633;
-  color: white;
+  background: var(--c-text-title);
+  color: var(--c-panel);
   font-size: calc(15px*var(--app-text-scale,1));
   font-weight: 800;
   margin-top: 2px;
@@ -217,10 +232,10 @@ main.app-root.account-gate-root {
 }
 
 .account-gate-error {
-  border: 1px solid rgba(225, 72, 92, 0.18);
+  border: 1px solid var(--ui-hairline);
   border-radius: 14px;
-  background: rgba(255, 236, 239, 0.82);
-  color: #b4233b;
+  background: color-mix(in srgb, var(--c-danger) 9%, var(--c-panel));
+  color: color-mix(in srgb, var(--c-danger) 52%, var(--c-text-title));
   padding: 10px 12px;
   font-size: calc(12px*var(--app-text-scale,1));
   line-height: 1.45;
