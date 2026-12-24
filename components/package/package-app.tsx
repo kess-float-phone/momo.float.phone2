@@ -385,7 +385,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
           </a>
         </div>
         {snap && snap.events.length > 0 ? (
-          <ol className="pkg-timeline">
+          <ol className="pkg-timeline motion-stack">
             {snap.events.map((ev, i) => (
               <li key={`${ev.time ?? ""}-${i}`} className="pkg-timeline-item">
                 <span className="pkg-timeline-dot" />
@@ -501,7 +501,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
                   ) : null}
                 </div>
               ) : (
-                <ul className="pkg-list">
+                <ul className="pkg-list motion-stack">
                   {visibleParcels.map(parcel => {
                     const snap = latestSnapshot(parcel);
                     return (

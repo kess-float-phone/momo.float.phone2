@@ -121,8 +121,8 @@
 
 .pkg-btn-primary {
   border-color: transparent;
-  background: #2c3440;
-  color: #fff;
+  background: var(--c-icon-active, #2c3440);
+  color: var(--c-on-active, #fff);
 }
 
 .pkg-btn-danger {
@@ -147,11 +147,28 @@
   width: 100%;
   text-align: left;
   padding: 14px;
+  position: relative;
+  overflow: hidden;
+  padding-top: 20px;
   border-radius: 16px;
-  border: 1px solid var(--c-card-border, #e0e0e0);
-  background: var(--c-card, rgba(255, 255, 255, 0.7));
+  border: none;
+  background: var(--paper, var(--c-card, rgba(255, 255, 255, 0.7)));
+  box-shadow: 0 2px 0 -0.5px var(--paper-edge, transparent), var(--paper-shadow, none);
   color: var(--c-text-title, #2c3440);
   cursor: pointer;
+}
+
+/* 紙箱上緣的膠帶 */
+.pkg-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 46px;
+  height: 11px;
+  margin-left: -23px;
+  border-radius: 0 0 3px 3px;
+  background: var(--paper-line, rgba(0, 0, 0, 0.1));
 }
 
 .pkg-card-top {
@@ -353,7 +370,7 @@
   display: flex;
   gap: 10px;
   padding: 0 0 14px 14px;
-  border-left: 2px solid rgba(0, 0, 0, 0.12);
+  border-left: 2px solid var(--paper-line, rgba(0, 0, 0, 0.12));
   margin-left: 5px;
 }
 
@@ -368,7 +385,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #2c3440;
+  background: var(--c-text, #2c3440);
   border: 2px solid var(--c-panel, #fff);
 }
 

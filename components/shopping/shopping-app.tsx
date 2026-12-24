@@ -1023,6 +1023,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
     const handleOpen = () => openProduct(item);
     return (
       <div
+        className="shop-card"
         role="button"
         tabIndex={0}
         onClick={handleOpen}
@@ -1499,7 +1500,10 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     }}
                     style={{ minWidth: "64px", background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", color: active ? "var(--shop-accent)" : "#999" }}
                   >
-                    <div style={{ background: active ? "var(--shop-accent)" : "transparent", color: active ? "var(--shop-on-accent)" : "inherit", padding: "8px", borderRadius: "12px" }}>
+                    <div
+                      key={tab.id === "cart" && cartFeedback ? cartFeedback.id : "icon"}
+                      className={tab.id === "cart" && cartFeedback ? "shop-cart-drop" : undefined}
+                      style={{ background: active ? "var(--shop-accent)" : "transparent", color: active ? "var(--shop-on-accent)" : "inherit", padding: "8px", borderRadius: "12px" }}>
                       <Icon size={active ? 20 : 22} strokeWidth={active ? 2.5 : 2} />
                     </div>
                     <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", fontWeight: active ? 600 : 500 }}>{tab.label}</span>
@@ -1539,7 +1543,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
         )}
 
         {selectedProduct && (
-          <div style={{ position: "absolute", inset: 0, zIndex: 20, background: "#fff", display: "flex", flexDirection: "column", overflowY: "auto" }}>
+          <div className="shop-sheet" style={{ position: "absolute", inset: 0, zIndex: 20, background: "#fff", display: "flex", flexDirection: "column", overflowY: "auto" }}>
             <header style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", height: "var(--page-header-content-height, 42px)", marginTop: "var(--page-header-safe-top, 48px)", padding: "1px 24px", background: "#fff" }}>
               <button type="button" aria-label="返回" onClick={backAction} style={{ background: "#fff", width: "34px", height: "34px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#333", border: "1px solid #eee", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
                 <ChevronLeft size={20} />
@@ -1606,7 +1610,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
         )}
 
         {activeOrder && (
-          <div style={{ position: "absolute", inset: 0, zIndex: 20, background: "#f8f9fa", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+          <div className="shop-sheet" style={{ position: "absolute", inset: 0, zIndex: 20, background: "#f8f9fa", display: "flex", flexDirection: "column", overflow: "hidden" }}>
             <header style={{ flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "var(--page-header-safe-top, 48px) 24px 16px", background: "#fff", borderBottom: "1px solid #f0f0f0", zIndex: 1 }}>
               <button type="button" aria-label="返回" onClick={backAction} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid #d5d5d5", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
                 <ChevronLeft size={20} strokeWidth={2.5} />

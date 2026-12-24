@@ -1152,6 +1152,11 @@
   line-height: 1;
 }
 
+/* 這個 App 底色固定是白的，返回鍵不跟著深色主題變淺 */
+.xhs-app .cp-xhs-appbar .cp-float-back {
+  color: #222;
+}
+
 @keyframes xhsFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }

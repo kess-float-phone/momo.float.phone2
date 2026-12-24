@@ -25,8 +25,8 @@
 
 .threads-card {
   border-radius: 14px;
-  background: var(--c-card, #fff);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  background: var(--paper, var(--c-card, #fff));
+  box-shadow: 0 2px 0 -0.5px var(--paper-edge, transparent), var(--paper-shadow, 0 1px 4px rgba(0, 0, 0, 0.06));
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -53,8 +53,8 @@
   padding: 8px 18px;
   border-radius: 999px;
   border: none;
-  background: var(--c-icon-coral, #ff6b5e);
-  color: #fff;
+  background: var(--c-icon-active, #ff6b5e);
+  color: var(--c-on-active, #fff);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -87,7 +87,7 @@
 .threads-thumb { width: 100%; max-height: 280px; object-fit: cover; border-radius: 10px; }
 
 .threads-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--c-text, #8a94a6); }
-.threads-link { display: inline-flex; align-items: center; gap: 4px; color: var(--c-icon-coral, #ff6b5e); text-decoration: none; }
+.threads-link { display: inline-flex; align-items: center; gap: 4px; color: var(--c-icon-active, #ff6b5e); text-decoration: none; }
 
 .threads-replies { list-style: none; margin: 0; padding: 8px 0 0; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(127, 127, 127, 0.2); }
 .threads-reply { display: flex; align-items: flex-start; gap: 8px; }
@@ -103,8 +103,8 @@
   justify-content: center;
   font-size: 13px;
   font-weight: 700;
-  background: color-mix(in srgb, var(--c-icon-coral, #ff6b5e) 18%, transparent);
-  color: var(--c-icon-coral, #ff6b5e);
+  background: color-mix(in srgb, var(--c-icon-active, #ff6b5e) 18%, transparent);
+  color: var(--c-icon-active, #ff6b5e);
 }
 
 .threads-ask-btn {
@@ -115,9 +115,9 @@
   gap: 6px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--c-icon-coral, #ff6b5e) 50%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-icon-active, #ff6b5e) 50%, transparent);
   background: transparent;
-  color: var(--c-icon-coral, #ff6b5e);
+  color: var(--c-icon-active, #ff6b5e);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -141,8 +141,10 @@
 }
 
 .threads-note { margin: 0; font-size: 12px; text-align: center; color: var(--c-text, #8a94a6); }
-.threads-error { margin: 0; font-size: 13px; line-height: 1.5; color: var(--c-icon-coral, #ff6b5e); }
+.threads-error { margin: 0; font-size: 13px; line-height: 1.5; color: var(--c-danger, #ff3b30); }
 
 .threads-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 16px; text-align: center; color: var(--c-text, #8a94a6); }
 .threads-empty p { margin: 0; font-size: 14px; line-height: 1.6; }
 .threads-empty .threads-primary-btn { align-self: center; }
+
+.threads-list + .threads-note { margin-top: 14px; }
