@@ -1,4 +1,7 @@
 /* 依日報原始順序編號，第一則使用整欄標題。 */
+.hotnews-body, .hotnews-icon-btn {
+  --news-ink: color-mix(in srgb, var(--c-icon-teal) 58%, var(--c-text-title));
+}
 .hotnews-icon-btn {
   min-width: 44px;
   height: 44px;
@@ -8,7 +11,7 @@
   justify-content: center;
   border: none;
   background: var(--ui-press);
-  color: var(--c-icon-active);
+  color: var(--news-ink);
   cursor: pointer;
 }
 
@@ -26,24 +29,25 @@
   -webkit-overflow-scrolling: touch;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-  background: linear-gradient(125deg, color-mix(in srgb, var(--ui-sky) 16%, transparent), color-mix(in srgb, var(--ui-iris) 18%, transparent)),
-    var(--c-page-body-bg);
+  background: color-mix(in srgb, var(--c-icon-teal) 5%, var(--c-page-body-bg));
 }
 
 .hotnews-edition {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin: 0 4px 12px;
+  gap: 4px 10px;
+  padding: 4px 0 10px;
+  border-bottom: 3px double var(--news-ink);
 }
 .hotnews-edition h1 {
-  font-size: calc(24px * var(--app-text-scale, 1));
+  font-size: calc(16px * var(--app-text-scale, 1));
   font-weight: 800;
-  color: var(--c-text-title);
-  margin: 0 0 4px;
+  color: var(--news-ink);
+  letter-spacing: .08em;
+  margin: 0;
 }
-.hotnews-edition svg { width: 30%; max-width: 114px; flex: none; }
 .hotnews-updated, .hotnews-error-note, .hotnews-loading-note {
   color: var(--c-text);
   margin: 0;
@@ -62,7 +66,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border-radius: var(--ui-radius-panel);
+  border-radius: 0 0 var(--ui-radius-panel) var(--ui-radius-panel);
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-card);
   overflow: hidden;
@@ -84,7 +88,7 @@
   font-weight: 800;
   color: var(--c-text);
 }
-.hotnews-item:nth-child(-n+3) .hotnews-rank { color: var(--c-icon-active); }
+.hotnews-item:nth-child(-n+3) .hotnews-rank { color: var(--news-ink); }
 .hotnews-meta {
   display: flex;
   align-items: center;
@@ -93,13 +97,13 @@
   font-size: calc(12px * var(--app-text-scale, 1));
   color: var(--c-text);
 }
-.hotnews-meta > :first-child { color: var(--c-icon-active); font-weight: 700; }
+.hotnews-meta > :first-child { color: var(--news-ink); font-weight: 700; }
 .hotnews-meta svg { margin-left: auto; }
 .hotnews-multi {
   padding: 2px 6px;
   border-radius: 6px;
   background: var(--ui-press);
-  color: var(--c-icon-active);
+  color: var(--news-ink);
   font-weight: 700;
   font-size: calc(11px * var(--app-text-scale, 1));
 }
@@ -115,18 +119,17 @@
   color: var(--c-text);
 }
 .hotnews-item:first-child {
-  background: linear-gradient(135deg, var(--c-panel), color-mix(in srgb, var(--ui-sky) 9%, var(--c-panel)));
+  background: linear-gradient(135deg, var(--c-panel), color-mix(in srgb, var(--c-icon-teal) 10%, var(--c-panel)));
 }
 .hotnews-item:first-child .hotnews-link { align-items: center; row-gap: 10px; }
 .hotnews-item:first-child .hotnews-rank {
   grid-row: 1;
-  padding: 5px 8px;
-  background: var(--c-icon-active);
-  color: var(--c-on-active, var(--c-panel));
-  border-radius: 9px;
+  font-size: calc(32px * var(--app-text-scale, 1));
+  letter-spacing: -.04em;
+  border-bottom: 3px solid var(--ui-apricot);
 }
 .hotnews-item:first-child :is(.hotnews-title, .hotnews-desc) { grid-column: 1 / -1; }
-.hotnews-item:first-child .hotnews-title { font-size: calc(20px * var(--app-text-scale, 1)); }
+.hotnews-item:first-child .hotnews-title { font-size: calc(22px * var(--app-text-scale, 1)); }
 .hotnews-empty {
   display: flex;
   flex-direction: column;
@@ -142,12 +145,12 @@
   padding: 8px 18px;
   border-radius: var(--ui-radius);
   border: none;
-  background: var(--c-icon-active);
+  background: var(--news-ink);
   color: var(--c-on-active, var(--c-panel));
   font-size: calc(14px * var(--app-text-scale, 1));
   font-weight: 700;
   cursor: pointer;
 }
-:is(.hotnews-link, .hotnews-icon-btn, .hotnews-retry):focus-visible { outline: 2px solid var(--c-icon-active); outline-offset: -3px; }
+:is(.hotnews-link, .hotnews-icon-btn, .hotnews-retry):focus-visible { outline: 2px solid var(--news-ink); outline-offset: -3px; }
 .hotnews-link:active { background: var(--ui-press); }
 :is(.hotnews-icon-btn, .hotnews-retry):enabled:active { filter: brightness(.84); }
