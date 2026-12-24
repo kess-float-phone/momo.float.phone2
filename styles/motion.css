@@ -4,7 +4,7 @@
    動效一律只用 transform、opacity；「減少動態效果」時全部停掉
    ══════════════════════════════════════════ */
 .page-shell {
-  --paper: color-mix(in srgb, var(--c-card) 40%, var(--c-panel));
+  --paper: var(--ui-paper, color-mix(in srgb, var(--c-card) 40%, var(--c-panel)));
   --paper-edge: color-mix(in srgb, var(--c-text-title) 9%, var(--c-panel));
   --paper-shadow: var(--ui-shadow-card);
   --paper-line: color-mix(in srgb, var(--c-text-title) 10%, transparent);
@@ -377,6 +377,42 @@
   from { opacity: 0; transform: perspective(1600px) rotateY(-46deg); }
   50% { opacity: 1; }
   to { opacity: 1; transform: perspective(1600px) rotateY(0); }
+}
+
+/* 外觀可額外關閉共用進場與按壓動效。保留拖曳手勢、載入指示和媒體播放。 */
+.phone-shell[data-ui-motion="off"]:not([data-app="dwelling"]) :is(
+  .folder-panel, .folder-overlay, .menu-group, .modal-sheet, .modal-dialog, .modal-overlay,
+  .card-card, .card-featured, .card-hero, .motion-stack > *, .motion-added,
+  .reading-book-open, .cocreate-write-panel, .cocreate-reader-panel, .interview-article-open,
+  .dream-writer, .story-meta-cover, .vns-strip, .vnc-shell, .mix-game, .shop-sheet,
+  .shop-cart-drop, .rw-body > .rw-card, .rh-window, .rh-dialog, .app-market-sheet,
+  .xhs-app .xhs-detail-page, .threads-reply, .cp-fullscreen-inner > .cp-desktop-view,
+  .cp-fullscreen-inner > [class*="-module"]
+) {
+  animation: none;
+  opacity: 1;
+}
+
+.phone-shell[data-ui-motion="off"]:not([data-app="dwelling"]) :is(.motion-curtain, .motion-fog) {
+  display: none;
+}
+
+.phone-shell[data-ui-motion="off"]:not([data-app="dwelling"]) :is(
+  .icon-item, .dock-item, .folder-app .icon-glyph-box, .ui-btn, .menu-item, .ui-list-card,
+  .rolling-number-digit, .page-back-btn
+) {
+  transition: none;
+}
+
+.phone-shell[data-ui-motion="off"]:not([data-app="dwelling"]) :is(
+  .motion-press, .adv-world-card, .dream-item,
+  .mix-recipe-card, .shop-card, .am-list-row, .hotnews-item, .pkg-card, .cp-roster-card,
+  .cp-app-btn, .xhs-app .cp-xhs-note-card, .xhs-app .cp-xhs-action-btn > svg,
+  .reading-list-cover, .cocreate-work-card, .music-song, .music-playlist-card,
+  .music-daily-card, .music-rail-card
+) {
+  transition: none;
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

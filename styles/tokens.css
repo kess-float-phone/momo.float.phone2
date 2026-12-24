@@ -223,9 +223,14 @@
   --ui-gap: 10px;
   --ui-padding: 16px;
   --ui-blur: 20px;
-  --ui-blur-light: 10px;
-  --ui-blur-heavy: 8px;
-  --ui-blur-icon: 9px;
+  --ui-blur-light: calc(var(--ui-blur) * .5);
+  --ui-blur-heavy: calc(var(--ui-blur) * .4);
+  --ui-blur-icon: calc(var(--ui-blur) * .45);
+  --ui-glass-opacity: calc(100% - var(--ui-glass-transparency, 16%));
+  --ui-background-opacity: calc(100% - var(--ui-background-transparency, 15%));
+  --ui-pickup: #ba4800;
+  --ui-exception: #c52039;
+  --ui-on-signal: #fff;
   --ui-saturate: 140%;
 
   /* 橙、藍、紫只用作局部識別。透光表面不需要每列重新取樣。 */
@@ -275,6 +280,9 @@
   --c-input: #2a3449;
   --ui-iris: #ae9cf2;
   --ui-sky: #86b7ff;
+  --ui-pickup: #ffab54;
+  --ui-exception: #ff7182;
+  --ui-on-signal: #101624;
   --ui-apricot: #ffb574;
   --ui-depth: #020818;
   --c-home-glass: rgb(17 28 52 / 55%);

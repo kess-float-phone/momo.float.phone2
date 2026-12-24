@@ -32,7 +32,11 @@
 
 ### 第 5 批 · 購物、包裹、熱點、小紅書、脆、查手機、應用市場、資源集市與角色
 
-[檢視對應 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F05-social)
+[包裹與共用外觀 PR](https://github.com/kess-float-phone/momo.float.phone2/pulls?q=is%3Apr+head%3Agpt%2F05-parcel)
+
+包裹用配送摘要、篩選、節點和最新事件重排清單，待取件標實橘、異常標實紅。每組單號保留獨立的進度、上次查詢及物流事件。共用設定集中在「外觀 → 文字與介面」，沿用文字縮放、上傳字型與主題保存，加入圖示樣式、玻璃與背景透明度、模糊和動效。自訂圖片優先。後續版面與驗收方式見[設計規則](gpt-redesign.md)。
+
+Chromium 以 390 × 844 比對 main 與改版，另以 320 像素寬檢查放大文字及長單號。使用隔離測試資料走過新增、編輯、雙單號、查詢回應、篩選、封存、還原與刪除。從外觀選細線圖示並改動各滑桿，重整後核對桌面及不同 App 共用的設定。未連線查件或實測實體 iPhone。
 
 <!-- gpt-batch-5 -->
 

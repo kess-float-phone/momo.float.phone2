@@ -126,6 +126,11 @@
   flex-direction: column;
   border-radius: var(--phone-screen-radius);
   background: #ffffff;
+  /* 先在上層取到主題原色，避免子層疊加透明度或讓變數互相參照。 */
+  --ui-base-page: var(--c-page-body-bg);
+  --ui-base-card: var(--c-card);
+  --ui-base-surface: var(--ui-surface);
+  --ui-base-paper: color-mix(in srgb, var(--c-card) 40%, var(--c-panel));
   overflow: hidden;
   padding: 12px;
   isolation: isolate;
@@ -473,7 +478,7 @@
   background:linear-gradient(153deg,
       color-mix(in srgb, var(--icon-tone, var(--c-desktop-icon-bg)) 55%, transparent),
       color-mix(in srgb, var(--icon-tone, var(--c-desktop-icon-bg)) 12%, transparent)),
-    var(--c-desktop-icon-box);
+    color-mix(in srgb, var(--c-desktop-icon-box) var(--ui-glass-opacity), transparent);
   backdrop-filter: blur(var(--ui-blur-icon)) saturate(var(--ui-saturate));
   -webkit-backdrop-filter: blur(var(--ui-blur-icon)) saturate(var(--ui-saturate));
   box-shadow:inset 0 1px 0 var(--c-home-border),
@@ -804,7 +809,7 @@
   /* 預設圓角：9999px(全膠囊)顯得太圓，收到 32px 圓角矩形；主題仍可用 --dock-radius 覆蓋 */
   border-radius: var(--dock-radius, 32px);
   border: var(--dock-border, none);
-  background: var(--c-home-glass);
+  background: color-mix(in srgb, var(--c-home-glass) var(--ui-glass-opacity), transparent);
   /* 底板高度：圖示(58px)在此高度內垂直居中，上下留白 = (高度-58)/2。
      78→92 讓上下各約 10px 增至約 17px，不再擠。可由主題 --dock-height 覆蓋。 */
   min-height: var(--dock-height, 92px);
@@ -836,7 +841,7 @@
 /* 立體打光整體減淡：與圖示同步降約四成 */
 .phone-shell[data-icon-effect="glass"] .dock:not([data-skinned]) {
   background:linear-gradient(125deg, color-mix(in srgb, var(--ui-iris) 16%, transparent), transparent 78%),
-    var(--c-home-glass);
+    color-mix(in srgb, var(--c-home-glass) var(--ui-glass-opacity), transparent);
   border: none;
   backdrop-filter: blur(var(--ui-blur-light)) saturate(var(--ui-saturate));
   -webkit-backdrop-filter: blur(var(--ui-blur-light)) saturate(var(--ui-saturate));
@@ -952,6 +957,15 @@
 }
 
 /* ── App open state ── */
+
+/* 共用頁面底色以原主題為底。只改材質，不對內容或整個視窗設 opacity。 */
+:where(.phone-app-pane[data-ui-surface]) {
+  --ui-surface: color-mix(in srgb, var(--ui-base-surface) var(--ui-glass-opacity), transparent);
+  --c-card: color-mix(in srgb, var(--ui-base-card) var(--ui-glass-opacity), transparent);
+  --ui-page-tint: color-mix(in srgb, var(--ui-iris) 12%, var(--ui-base-page));
+  --c-page-body-bg: color-mix(in srgb, var(--ui-page-tint) var(--ui-background-opacity), var(--ui-base-page));
+  --ui-paper: color-mix(in srgb, var(--ui-base-paper) var(--ui-glass-opacity), transparent);
+}
 
 .phone-workspace.app-open {
   margin-top: 0;

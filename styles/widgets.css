@@ -1445,6 +1445,152 @@
   flex-shrink: 0;
 }
 
+/* 文字與介面沿用外觀頁的滑桿、縮放和主題色。 */
+.theme-interface {
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(146deg, color-mix(in srgb, var(--ui-sky) 14%, transparent), transparent 58%,
+    color-mix(in srgb, var(--ui-iris) 10%, transparent));
+}
+
+.theme-swatch {
+  isolation: isolate;
+  position: relative;
+  border-radius: var(--ui-radius-panel);
+  padding: 16px;
+  background: var(--ui-base-page);
+  overflow: hidden;
+}
+
+.theme-swatch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: var(--ui-background-opacity);
+  background:
+    radial-gradient(circle at 70% 40%, var(--ui-light) 0 18px, transparent 19px),
+    radial-gradient(ellipse 90% 95% at 10% 125%, var(--ui-sky) 63%, transparent 64%),
+    radial-gradient(ellipse 110% 120% at 98% 155%, var(--ui-iris) 74%, transparent 75%),
+    linear-gradient(135deg, var(--ui-sky), var(--ui-iris));
+}
+
+.theme-sample {
+  display: flex;
+  padding: 10px 0;
+  max-width: 252px;
+  margin: auto;
+  border-radius: var(--ui-radius-card);
+  background: var(--paper);
+  box-shadow: var(--ui-shadow-card);
+  -webkit-backdrop-filter: blur(var(--ui-blur));
+  backdrop-filter: blur(var(--ui-blur));
+}
+
+.theme-sample span, .theme-icon-choices button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  flex: 1;
+  font-size: calc(12px * var(--app-text-scale, 1));
+  font-weight: 600;
+  color: var(--c-text-title);
+}
+
+.theme-sample svg {
+  width: 44px;
+  height: 44px;
+  padding: 9px;
+  border-radius: 14px;
+  background: var(--ui-sky);
+}
+
+.theme-sample span:nth-child(2) svg { background: var(--ui-iris); }
+.theme-sample span:nth-child(3) svg { background: var(--c-icon-teal); }
+.theme-controls {
+  background: var(--paper);
+  border-radius: var(--ui-radius-panel);
+  box-shadow: var(--paper-shadow);
+  padding: 14px;
+}
+
+.theme-controls h3 {
+  color: var(--c-text-title);
+  font-size: calc(15px * var(--app-text-scale, 1));
+  font-weight: 650;
+  margin: 0 0 8px;
+}
+
+.theme-controls p {
+  margin: 5px 0 0;
+  font-size: calc(12px * var(--app-text-scale, 1));
+  line-height: 1.5;
+  color: var(--c-text);
+}
+
+.theme-icon-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-radius: var(--ui-radius-card);
+  background: var(--c-input);
+  padding: 3px;
+}
+
+.theme-icon-choices button {
+  min-width: max(44px, 3.1em);
+  min-height: 58px;
+  padding: 4px 1px;
+  border-radius: calc(var(--ui-radius) + 3px);
+  border: none;
+  color: var(--c-text);
+  background: transparent;
+}
+
+.theme-icon-choices svg { --c-desktop-icon: currentColor; width: 23px; height: 23px; }
+.theme-icon-choices button[aria-pressed="true"] {
+  background: var(--c-panel);
+  color: var(--c-icon-active);
+  box-shadow: var(--ui-shadow-card);
+}
+
+.theme-controls .wp-slider-row, .theme-motion {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.theme-controls .wp-slider-row label, .theme-motion {
+  font-size: calc(13px * var(--app-text-scale, 1));
+  color: var(--c-text-title);
+}
+
+.theme-controls .wp-slider-row input { min-width: 40px; }
+.theme-controls .wp-slider-row .wp-slider-value {
+  width: 3.5em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-icon-active);
+  font-size: calc(13px * var(--app-text-scale, 1));
+}
+.theme-motion input { width: 20px; height: 20px; accent-color: var(--c-icon-active); }
+.theme-font-upload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--ui-radius);
+  background: var(--c-icon-active);
+  color: var(--c-on-active);
+  font-size: calc(13px * var(--app-text-scale, 1));
+  font-weight: 600;
+}
+.theme-controls button:active { opacity: .72; }
+
 .wp-sliders {
   display: flex;
   flex-direction: column;
