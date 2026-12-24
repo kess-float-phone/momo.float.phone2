@@ -249,7 +249,7 @@ test("背景重試：1、2、4… 分鐘退避，最多 1 小時；只提示一�
     assert.equal(backgroundRetryDelayMs(3), 240_000);
     assert.equal(backgroundRetryDelayMs(20), 3_600_000);
     const key = "idle:r1:123";
-    let now = 1_000_000;
+    let now = new Date(2026, 5, 15, 1).getTime(); // 重試到試滿都還在同一天
     const first = recordBackgroundFailure(key, now);
     assert.equal(first.notify, true);
     assert.equal(isBackgroundRetryBlocked(key, now + 30_000), true);

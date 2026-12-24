@@ -35,10 +35,11 @@ export async function shareTopicsToMembers(group: { id: string; name: string }, 
                 embedding: vectors[i] ?? undefined,
                 makeId: () => `mem_lt_topic_${now}_${i}_${Math.random().toString(36).slice(2, 8)}`,
             });
+            // 沒存成功的不記成收過，不然這盒他就永遠不知道了
+            if (entry && !(await saveMemoryEntry(entry).catch(() => false))) continue;
             // 重複的也記成「收過」，私聊就不再另外帶這盒
             (shared[box.id] ??= []).push(memberId);
             if (!entry) continue;
-            await saveMemoryEntry(entry);
             fresh.push(entry);
             added++;
         }

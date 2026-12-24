@@ -5,6 +5,9 @@ type Store = { keyPath: string; rows: Map<string, Row>; indexes: Map<string, str
 type Db = { version: number; stores: Map<string, Store> };
 
 const dbs = new Map<string, Db>();
+/** 弄壞用：open 回 true 就打不開；op 每個動作前呼叫，丟錯就是那個動作失敗、整筆交易退回 */
+export const idbFaults: { open?: () => boolean; op?: (kind: "put" | "delete" | "read", row?: Row) => void; kv?: (key: string) => void } = {};
+type Tx = { pending: number; done: () => void; undo: Array<() => void>; fail: (error: unknown) => void; failed?: boolean };
 const later = (fn: () => void) => setImmediate(fn);
 const keyOf = (value: unknown) => JSON.stringify(value);
 const pick = (row: Row, path: string | string[]) => Array.isArray(path) ? path.map(p => row[p]) : row[path];
@@ -30,26 +33,34 @@ class FakeKeyRange {
 const inRange = (key: unknown, query: unknown) => query === undefined || query === null
     || (query instanceof FakeKeyRange ? compareKeys(key, query.lower) >= 0 && compareKeys(key, query.upper) <= 0 : keyOf(key) === keyOf(query));
 
-function request<T>(run: () => T, tx?: { pending: number; done: () => void }) {
+function request<T>(run: () => T, tx?: Tx) {
     const req: { result?: T; error: unknown; onsuccess?: () => void; onerror?: () => void } = { error: null };
     if (tx) tx.pending++;
     later(() => {
-        try { req.result = run(); req.onsuccess?.(); } catch (err) { req.error = err; req.onerror?.(); }
+        if (tx?.failed) return;
+        try { req.result = run(); } catch (err) { req.error = err; req.onerror?.(); tx?.fail(err); return; }
+        req.onsuccess?.();
         if (tx) { tx.pending--; tx.done(); }
     });
     return req;
 }
 
-function storeApi(store: Store, tx?: { pending: number; done: () => void }) {
+function storeApi(store: Store, tx?: Tx) {
+    const write = (kind: "put" | "delete", key: string, row?: Row) => {
+        idbFaults.op?.(kind, row);
+        const before = store.rows.get(key);
+        tx?.undo.push(() => { if (before) store.rows.set(key, before); else store.rows.delete(key); });
+        if (row) store.rows.set(key, structuredClone(row)); else store.rows.delete(key);
+    };
     const clone = <T>(v: T): T => structuredClone(v);
     return {
         get indexNames() { return { contains: (n: string) => store.indexes.has(n) }; },
         createIndex(name: string, path: string | string[]) { store.indexes.set(name, path); },
-        put(row: Row) { return request(() => { store.rows.set(String(row[store.keyPath]), clone(row)); return row[store.keyPath]; }, tx); },
-        delete(key: string) { return request(() => { store.rows.delete(String(key)); }, tx); },
+        put(row: Row) { return request(() => { write("put", String(row[store.keyPath]), row); return row[store.keyPath]; }, tx); },
+        delete(key: string) { return request(() => { write("delete", String(key)); }, tx); },
         clear() { return request(() => { store.rows.clear(); }, tx); },
-        get(key: string) { return request(() => clone(store.rows.get(String(key))), tx); },
-        getAll() { return request(() => [...store.rows.values()].map(clone), tx); },
+        get(key: string) { return request(() => { idbFaults.op?.("read"); return clone(store.rows.get(String(key))); }, tx); },
+        getAll() { return request(() => { idbFaults.op?.("read"); return [...store.rows.values()].map(clone); }, tx); },
         count() { return request(() => store.rows.size, tx); },
         index(name: string) {
             const path = store.indexes.get(name);
@@ -60,7 +71,7 @@ function storeApi(store: Store, tx?: { pending: number; done: () => void }) {
                 .filter(item => validKey(item.key) && inRange(item.key, query))
                 .sort((a, b) => compareKeys(a.key, b.key) || compareKeys(a.primaryKey, b.primaryKey));
             return {
-                getAll: (query?: unknown, count?: number) => request(() => scan(query).slice(0, count || undefined).map(item => clone(item.row)), tx),
+                getAll: (query?: unknown, count?: number) => request(() => (idbFaults.op?.("read"), scan(query)).slice(0, count || undefined).map(item => clone(item.row)), tx),
                 count: (query?: unknown) => request(() => scan(query).length, tx),
                 openKeyCursor(query?: unknown, direction?: string) {
                     let items: ReturnType<typeof scan> = [];
@@ -96,7 +107,8 @@ function dbApi(name: string, db: Db) {
         transaction(names: string | string[]) {
             const tx = {
                 pending: 0, finished: false,
-                oncomplete: undefined as undefined | (() => void), onerror: undefined, onabort: undefined, error: null,
+                oncomplete: undefined as undefined | (() => void), onerror: undefined as undefined | (() => void), onabort: undefined as undefined | (() => void), error: null as unknown, undo: [] as Array<() => void>, failed: false,
+                fail(error: unknown) { tx.failed = true; tx.finished = true; tx.error = error; for (const undo of tx.undo.reverse()) undo(); later(() => (tx.onabort ?? tx.onerror)?.()); },
                 done() { if (tx.pending === 0 && !tx.finished) { tx.finished = true; later(() => tx.oncomplete?.()); } },
                 objectStore(n: string) {
                     const store = db.stores.get(n);
@@ -115,6 +127,7 @@ const fakeIndexedDB = {
     open(name: string, version?: number) {
         const req: Record<string, unknown> & { result?: unknown; transaction?: unknown } = { error: null };
         later(() => {
+            if (idbFaults.open?.()) { req.error = new DOMException("open failed", "UnknownError"); (req.onerror as (() => void) | undefined)?.(); return; }
             let db = dbs.get(name);
             const oldVersion = db?.version ?? 0;
             if (!db) { db = { version: 0, stores: new Map() }; dbs.set(name, db); }

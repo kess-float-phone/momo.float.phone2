@@ -110,7 +110,7 @@ test("B6 使用者編輯事件盒：盒變成普通記憶，成員全散掉、�
 });
 
 test("B7 半夜 0～8 點的事：整合盒時日期寫成前一天（UTC）", async () => {
-    const { id } = newChar();
+    const { id } = newChar({ timeZone: "Asia/Taipei" });
     const at = "2026-06-10T17:30:00.000Z"; // 台北 6/11 01:30
     const ids: string[] = [];
     for (let i = 0; i < 4; i++) { ids.push(`${id}_${i}`); await put(id, `${id}_${i}`, `半夜的事${i}`, { createdAt: at, metadata: { timeSpan: `${at} ~ ${at}`, eventAt: at, ...(i ? { sameEventAs: `${id}_0` } : {}) } }); }
@@ -154,7 +154,7 @@ test("B10 復原上次消化：把消化之後手動加的認知與之後整理�
 });
 
 test("糾正的日期照角色那邊的時區，用聊天發生的那天", async () => {
-    const { id, sid } = newChar();
+    const { id, sid } = newChar({ timeZone: "Asia/Taipei" });
     await put(id, "a", "小美住台北", { createdAt: "2026-12-01T00:00:00.000Z" });
     chat(sid, ["搬到高雄", "嗯", "三", "四"], Date.parse("2026-12-31T17:00:00.000Z")); // 台北 2027-01-01 01:00
     setModel(p => JSON.stringify([{ content: "現在住高雄", importance: 3, correct: code(p, "小美住台北") }]));

@@ -1,12 +1,19 @@
 // 真的跑一遍整理流程用的替身：假模型、假資料庫、每個測試一個新角色
-process.env.TZ = "Asia/Taipei";
+process.env.TZ ||= "Asia/Taipei";
 import "./env";
 import { saveCharacters, createCharacter } from "../../../lib/character-storage";
 import { saveApiConfigs, loadBindingConfig, saveBindingConfig } from "../../../lib/settings-storage";
 import { saveChatSessions } from "../../../lib/chat-storage";
 import { saveMemoryConfig, loadMemoryConfig, saveMemoryEntry } from "../../../lib/memory-storage";
 import type { MemoryEntry } from "../../../lib/memory-types";
-import "./fake-idb";
+import { idbFaults } from "./fake-idb";
+import Dexie from "dexie";
+
+// 進度、備份這些小資料走 Dexie，測試環境沒有資料庫會一律寫失敗；換成寫得進去（快取裡看得到），要壞時照 idbFaults 壞
+const probe = new Dexie("kit_probe"); probe.version(1).stores({ entries: "key" });
+let proto = Object.getPrototypeOf(probe.table("entries"));
+while (!Object.prototype.hasOwnProperty.call(proto, "put")) proto = Object.getPrototypeOf(proto);
+proto.put = async (row: { key?: string }) => { idbFaults.kv?.(String(row?.key ?? "")); return row?.key; };
 
 export type Reply = string | { status: number } | { truncated: string };
 export const calls: string[] = [];
@@ -20,7 +27,7 @@ export const setModel = (fn: typeof handler) => { handler = fn; calls.length = 0
     const content = typeof r === "string" ? r : r.truncated;
     return new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason: typeof r === "string" ? "stop" : "length" }] }), { status: 200 });
 };
-console.log = () => {}; console.info = () => {}; console.warn = () => {};
+if (!process.env.KIT_LOG) console.log = () => {}; console.info = () => {}; console.warn = () => {};
 export const kind = (p: string) => p.includes("核心記憶整理助手") ? "core" : p.includes("隨時記在心上的認知清單") ? "cog" : p.includes("回頭看看最近記下的事") ? "digest" : p.includes("寫成一段完整的經過") ? "box" : "sum";
 let n = 0;
 /** 每個測試一個新角色 */

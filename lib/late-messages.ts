@@ -29,6 +29,12 @@ export function setSummarizingUntil(characterId: string, until: string | null): 
     else summarizingUntil.delete(characterId);
 }
 
+/** 這則是不是正在整理的那批讀過的 */
+export function isBeingSummarized(characterId: string, createdAt: string): boolean {
+    const until = summarizingUntil.get(characterId);
+    return Boolean(until && createdAt <= until);
+}
+
 /** 匯入一則訊息時呼叫：時間不晚於整理進度（或正在整理的這批）才記。 */
 export function noteLateMessage(characterIds: readonly string[], message: { id: string; createdAt: string }): void {
     const behind = characterIds.filter(id => [getLastSummarizedTimestamp(id), summarizingUntil.get(id)]

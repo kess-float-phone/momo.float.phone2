@@ -238,8 +238,63 @@ async function readCharacterPaged(db: IDBDatabase, characterId: string): Promise
     return [...found.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-export async function loadMemoryEntries(characterId: string): Promise<MemoryEntry[]> {
+/**
+ * 一批新記憶和要改的舊記憶寫成同一筆交易：全部寫進去，或全部沒寫（寫到一半關掉、空間滿了都不會只存一半）。
+ * patches 的 change 跟 patchMemoryEntry 一樣是同步的，回 "delete" 就刪掉，那條已經不在就跳過；more 在舊記憶都改完後再補幾條新的。
+ * 資料庫打不開回傳 false，寫入失敗會丟錯。
+ */
+export async function saveMemoryBatch(
+    entries: MemoryEntry[],
+    patches: Array<{ id: string; change: (current: MemoryEntry) => MemoryEntry | null | "delete" }> = [],
+    more?: () => MemoryEntry[],
+): Promise<boolean> {
+    if (entries.length === 0 && patches.length === 0) return true;
+    const write = async (db: IDBDatabase) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        const done = new Promise<void>((res, rej) => {
+            tx.oncomplete = () => res();
+            tx.onerror = () => rej(tx.error);
+            tx.onabort = () => rej(tx.error ?? new Error("記憶寫入被中止"));
+        });
+        for (const entry of entries) store.put(entry);
+        let left = patches.length;
+        const finish = () => { if (left === 0) for (const entry of more?.() ?? []) store.put(entry); };
+        for (const { id, change } of patches) {
+            const request = store.get(id) as IDBRequest<MemoryEntry | undefined>;
+            request.onsuccess = () => {
+                const next = request.result ? change(request.result) : null;
+                if (next === "delete") store.delete(id);
+                else if (next) store.put(next);
+                left -= 1;
+                finish();
+            };
+        }
+        if (left === 0) finish();
+        await done;
+    };
+    const db = await acquireWriteDb();
+    try {
+        if (!db) return false;
+        try {
+            await write(db);
+        } catch (err) {
+            if (!(err instanceof DOMException && err.name === "InvalidStateError")) throw err;
+            forgetWriteDb(db);
+            const fresh = await openDb();
+            if (!fresh) return false;
+            try { await write(fresh); } finally { fresh.close(); }
+        }
+        return true;
+    } finally {
+        releaseWriteDb();
+    }
+}
+
+/** strict：資料庫打不開時丟錯，不當成「沒有記憶」。讀完要拿去判斷重複、整份改寫的都要用。 */
+export async function loadMemoryEntries(characterId: string, options?: { strict?: boolean }): Promise<MemoryEntry[]> {
     const db = await openDb();
+    if (!db && options?.strict && hasBrowserApi()) throw new Error("記憶資料庫打不開");
     if (!db) return [];
     try {
         let entries: MemoryEntry[];
@@ -261,10 +316,12 @@ export async function loadMemoryEntries(characterId: string): Promise<MemoryEntr
 export async function loadMemoryEntriesByType(
     characterId: string,
     type: MemoryEntry["type"],
+    options?: { strict?: boolean },
 ): Promise<MemoryEntry[]> {
     if (type !== "long_term") {
         // 核心、常駐認知只有幾條：直接用索引讀，不必先把上千條長期記憶讀出來再丟掉
         const db = await openDb();
+        if (!db && options?.strict && hasBrowserApi()) throw new Error("記憶資料庫打不開");
         if (!db) return [];
         try {
             const index = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).index("by_character_type");
@@ -276,7 +333,7 @@ export async function loadMemoryEntriesByType(
             db.close();
         }
     }
-    const entries = await loadMemoryEntries(characterId);
+    const entries = await loadMemoryEntries(characterId, options);
     return entries.filter(entry => entry.type === type);
 }
 

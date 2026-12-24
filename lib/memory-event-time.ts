@@ -21,6 +21,34 @@ export function memoryEventIso(entry: Pick<MemoryEntry, "createdAt" | "metadata"
     return at ? new Date(at).toISOString() : entry.createdAt;
 }
 
+/** 這件事是哪一天（YYYY-MM-DD，照指定時區）。只記了日期的（搬家來的、手動改過的）就是那一天，不換時區，免得出國時差一天。 */
+export function memoryEventDateKey(entry: Pick<MemoryEntry, "createdAt" | "metadata">, timeZone: string): string {
+    const span = typeof entry.metadata?.timeSpan === "string" ? entry.metadata.timeSpan : "";
+    const end = span.split("~").pop()!.trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(end) ? end : zonedDateKey(memoryEventIso(entry), timeZone);
+}
+
+/** 同樣的經歷隔這麼多天以上再發生，算另一次 */
+export const RECUR_AFTER_DAYS = 3;
+/** 說的是習慣、常態，不是某一次 */
+const HABIT = /每[天日週周月年晚早次]|每個|平常|平時|習慣|總是|常常|經常|一直|固定|都會/;
+
+/**
+ * 同一句話但不是同一次：兩條都是經歷（或心情）、不是在講習慣，發生的日子隔 3 天以上。
+ * 喜好、約定、關係、日常事實不算，照舊合併。
+ */
+export function isAnotherTime(
+    item: { content: string; category?: string },
+    itemDay: string,
+    existing: Pick<MemoryEntry, "createdAt" | "metadata" | "content" | "category">,
+    timeZone: string,
+): boolean {
+    const event = (category: string | undefined) => category === "experience" || category === "emotion";
+    if (!event(item.category) || (existing.category && !event(existing.category)) || HABIT.test(item.content)) return false;
+    const gap = (Date.parse(itemDay) - Date.parse(memoryEventDateKey(existing, timeZone))) / DAY_MS;
+    return Number.isFinite(gap) && Math.abs(gap) >= RECUR_AFTER_DAYS;
+}
+
 /** 本機時區的 YYYY-MM-DD */
 export function localDateKey(ms: number): string {
     const d = new Date(ms);

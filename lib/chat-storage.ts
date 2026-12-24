@@ -1,6 +1,7 @@
 // lib/chat-storage.ts
 
 import { noteLateMessage } from "./late-messages";
+import { noteChangedMessage } from "./changed-messages";
 import {
     chatDb,
     initChatDb,
@@ -1550,8 +1551,8 @@ export function pushChatMessage(msg: Omit<ChatMessage, "id" | "createdAt" | "sta
     _messagesCache.push(newMsg);
     noteMessageAppended(newMsg);
     dbPutMessage(newMsg);
-    // 補送的訊息帶的是原本該送出的時間，可能比整理進度還早
-    if (msg.createdAt) noteLateMessage(_sessionsForLate(newMsg.sessionId), newMsg);
+    // 補送的訊息帶的是原本該送出的時間、手機時間往回調過，都可能比整理進度還早
+    noteLateMessage(_sessionsForLate(newMsg.sessionId), newMsg);
     resolvePendingAvatarRecommendation(newMsg);
 
     // Auto update session last message only for records that can produce a list preview.
@@ -2031,6 +2032,8 @@ function syncQuotesOf(sessionId: string, messageId: string, preview: string): vo
 export function editChatMessage(messageId: string, newContent: string) {
     const msgIdx = _messagesCache.findIndex(m => m.id === messageId);
     if (msgIdx !== -1) {
+        // 整理過才改的：下次整理時記憶跟著改
+        noteChangedMessage(_sessionsForLate(_messagesCache[msgIdx].sessionId), _messagesCache[msgIdx], _messagesCache[msgIdx].content ?? "", newContent);
         _messagesCache[msgIdx] = { ..._messagesCache[msgIdx], content: newContent };
         markMessagesChanged();
         dbPutMessage(_messagesCache[msgIdx]);
@@ -2051,6 +2054,8 @@ export function editChatMessage(messageId: string, newContent: string) {
 export function retractChatMessage(messageId: string) {
     const msgIdx = _messagesCache.findIndex(m => m.id === messageId);
     if (msgIdx !== -1) {
+        const target = _messagesCache[msgIdx];
+        noteChangedMessage(_sessionsForLate(target.sessionId), target, target.content?.trim() || target.mediaData?.label || "", null);
         _messagesCache[msgIdx] = { ..._messagesCache[msgIdx], isRetracted: true };
         markMessagesChanged();
         dbPutMessage(_messagesCache[msgIdx]);
@@ -2255,6 +2260,9 @@ export function updateMessageMediaStatus(messageId: string, newStatus: "pending"
 export function updateMessageMediaData(messageId: string, data: ChatMessage["mediaData"]) {
     const idx = _messagesCache.findIndex(m => m.id === messageId);
     if (idx !== -1) {
+        // 語音條的文字存在這裡
+        const target = _messagesCache[idx];
+        if (target.mediaType === "audio" && data?.label) noteChangedMessage(_sessionsForLate(target.sessionId), target, target.mediaData?.label ?? "", data.label);
         _messagesCache[idx] = { ..._messagesCache[idx], mediaData: data };
         markMessagesChanged();
         dbPutMessage(_messagesCache[idx]);

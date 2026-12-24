@@ -17,7 +17,8 @@ export function backoffMs(failures: number, base = BACKOFF_BASE_MS, max = BACKOF
 
 /** 現在還在冷卻中嗎。 */
 export function inBackoff(state: BackoffState | undefined, now: number): boolean {
-    return Boolean(state && state.failures > 0 && now < state.lastAttemptAt + backoffMs(state.failures));
+    // 上次記的時間比現在還晚：手機時間被調回來過，不算在冷卻
+    return Boolean(state && state.failures > 0 && now >= state.lastAttemptAt && now < state.lastAttemptAt + backoffMs(state.failures));
 }
 
 function readAll(key: string): Record<string, BackoffState> {

@@ -105,7 +105,8 @@ export async function simpleLLMCall(
     config: ApiConfig,
     messages: { role: string; content: string }[],
     options?: { temperature?: number; max_tokens?: number; signal?: AbortSignal; label?: string },
-): Promise<{ content: string | null; error?: string; finishReason?: string; wasTruncated?: boolean }> {
+    /** status：對方回的 HTTP 狀態（連不上就沒有） */
+): Promise<{ content: string | null; error?: string; finishReason?: string; wasTruncated?: boolean; status?: number }> {
     const baseUrl = determineBaseUrl(config);
     if (!baseUrl || !config.apiKey) {
         return { content: null, error: baseUrl ? MISSING_API_KEY_MESSAGE : MISSING_API_URL_MESSAGE };
@@ -192,7 +193,7 @@ export async function simpleLLMCall(
                 rawResponse: `[API 錯誤 ${res.status}] ${errText.slice(0, 2000)}`,
             });
             const rawError = `API 錯誤 ${res.status}: ${errText.slice(0, 2000)}`;
-            return { content: null, error: explainProviderError(rawError) ?? rawError.slice(0, 220) };
+            return { content: null, error: explainProviderError(rawError) ?? rawError.slice(0, 220), status: res.status };
         }
 
         const data = await res.json();
@@ -212,7 +213,7 @@ export async function simpleLLMCall(
         if (!content) {
             console.warn("[simpleLLMCall] Empty response. Keys:", JSON.stringify(Object.keys(data || {})),
                 "Full:", JSON.stringify(data).slice(0, 500));
-            return { content: null, error: friendlyEmptyReason(data, finishReason, describeEmptyLLMResponse(data, finishReason, wasTruncated, config)), finishReason, wasTruncated };
+            return { content: null, error: friendlyEmptyReason(data, finishReason, describeEmptyLLMResponse(data, finishReason, wasTruncated, config)), finishReason, wasTruncated, status: res.status };
         }
 
         return { content, finishReason, wasTruncated };

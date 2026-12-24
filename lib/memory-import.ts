@@ -6,7 +6,8 @@
 // API：角色私聊綁的 API，沒有就用記憶總結 API。
 
 import type { MemoryEntry } from "./memory-types";
-import { eventAtForDateKey } from "./memory-event-time";
+import { eventAtForDateKey, isAnotherTime } from "./memory-event-time";
+import { getSystemTimeZone } from "./character-time";
 import { MEMORY_CATEGORIES } from "./memory-types";
 import { MEMORY_MOODS, MEMORY_ROOMS } from "./memory-rooms";
 import { extractJson, findDuplicate, parseSummaryItems, type SummaryItem } from "./memory-scoring";
@@ -99,7 +100,10 @@ export function importItemToEntry(
     item: ImportItem,
     context: { characterId: string; importId: string; now: number; index: number; existing: Array<{ content: string; embedding?: number[] }> },
 ): MemoryEntry | null {
-    if (findDuplicate({ content: item.content }, context.existing) >= 0) return null;
+    // 原文寫了日期、跟同樣那次隔 3 天以上的經歷：是另一次
+    const zone = getSystemTimeZone();
+    const pool = item.date ? context.existing.filter(entry => !("createdAt" in entry) || !isAnotherTime(item, item.date!, entry as MemoryEntry, zone)) : context.existing;
+    if (findDuplicate({ content: item.content }, pool) >= 0) return null;
     const iso = new Date(context.now).toISOString();
     return {
         id: `mem_lt_import_${context.now}_${context.index}_${Math.random().toString(36).slice(2, 8)}`,
@@ -243,8 +247,12 @@ export async function runMemoryImport(
                 if (deps.embed) {
                     try { entry.embedding = (await deps.embed(entry.content)) ?? undefined; } catch { /* 沒向量也能靠關鍵字 */ }
                 }
-                if (!(await deps.save(entry))) {
-                    return { success: added.length > 0, added: added.length, failedParts: failedParts + chunks.length - i, importId, error: "記憶資料庫打不開" };
+                let saveError = "";
+                try { if (!(await deps.save(entry))) saveError = "記憶資料庫打不開"; } catch (error) { saveError = `記憶寫入失敗（${error instanceof Error ? error.message : String(error)}）`; }
+                if (saveError) {
+                    // 已經存好的照留，連結也補上
+                    if (added.length && deps.afterSave) try { await deps.afterSave(added, existing); } catch { /* 連結之後會補 */ }
+                    return { success: added.length > 0, added: added.length, failedParts: failedParts + chunks.length - i, importId, error: saveError };
                 }
                 known.push(entry);
                 added.push(entry);

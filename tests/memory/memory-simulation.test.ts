@@ -7,7 +7,8 @@ import { pushChatMessage, upsertImportedChatMessage } from "../../lib/chat-stora
 import { getCognitionBehind, getCoreMemoryCounter, getLastCoreSummarizedTimestamp, incrementCoreMemoryCounter, loadMemoryEntries } from "../../lib/memory-storage";
 import { runSummarizationPipeline } from "../../lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "../../lib/core-memory-builder";
-import { parseSummaryItems, saysDifferentThing, findDuplicate } from "../../lib/memory-scoring";
+import { saysDifferentThing } from "../../lib/memory-same-thing";
+import { parseSummaryItems, findDuplicate } from "../../lib/memory-scoring";
 import { resolveItemDate } from "../../lib/memory-event-time";
 import { buildDigestPrompt } from "../../lib/memory-digest";
 import { isPinned } from "../../lib/memory-rooms";
@@ -112,7 +113,7 @@ test("聊天另外綁了身分：事件裡的名字跟聊天、對方資料一�
 });
 
 test("總結給的時間跨度跟事件同一個時區，不是 UTC", async () => {
-    const { id, sid } = newChar();
+    const { id, sid } = newChar({ timeZone: "Asia/Taipei" });
     chat(sid, ["早安", "早", "三", "四"], Date.parse("2026-12-25T00:30:00+08:00"));
     setModel(() => "[]");
     await runSummarizationPipeline(id, "阿澈");
@@ -129,7 +130,7 @@ test("消化時寫的日期照角色那邊的時區", () => {
     const entry = { id: "a", characterId: "c", sourceApp: "chat", type: "long_term", content: "一起跨年", importance: 0.5, createdAt: "2027-01-01T03:00:00Z", updatedAt: "2027-01-01T03:00:00Z" } as never;
     const material = { episodes: [entry], unresolved: [], hopes: [] };
     assert.match(buildDigestPrompt("阿澈", material, { timeZone: "America/New_York" }), /2026-12-31：一起跨年/);
-    assert.match(buildDigestPrompt("阿澈", material), /2027-01-01：一起跨年/);
+    assert.match(buildDigestPrompt("阿澈", material, { timeZone: "Asia/Taipei" }), /2027-01-01：一起跨年/);
 });
 
 test("模型先提到 [M3] 才給陣列：照樣讀得到，不用重打一次", () => {

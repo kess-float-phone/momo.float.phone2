@@ -5,6 +5,7 @@ import type { MemoryConfig, MemoryEntry } from "./memory-types";
 import { memoryCategoryLabel } from "./memory-types";
 import { loadCharacters } from "./character-storage";
 import { memoryTimeRange } from "./memory-recall-query";
+import { memoryEventIso } from "./memory-event-time";
 import { boxMemberIds, boxTitle, isBox } from "./memory-boxes";
 
 const DAY_MS = 86_400_000;
@@ -79,6 +80,27 @@ export function formatLongTermMemories(memories: MemoryEntry[], options: { now?:
     return lines.join("\n");
 }
 
+/**
+ * 接在想起的記憶後面：怎麼用，不是有哪些。沒有這段時模型看到一條條帶日期的清單，容易照唸或整段複述。
+ * 日期照留在每一條前面，讓他分得出剛發生還是很久以前。
+ */
+export const MEMORY_USE_NOTE = [
+    "（這些是你心裡本來就知道的事，不是要交代的資料：",
+    "- 禁止條列、報日期、整段複述；聊到相關的，用你自己的話帶到一點就好，沒關係就不要提。對方問是哪一天，才說日期。",
+    "- 禁止每次都拿同一件舊事出來講：最近聊天裡已經說過的，換別的，或聊現在的事。",
+    "- 每條前面的時間是給你分新舊的：剛發生的當近況接著聊，隔很久的當往事講，禁止把往事說成剛剛的事。",
+    "- 後來改了、取消了、已經做完的，以最新的為準；禁止再催、再約，或當成還沒做的事提起。）",
+].join("\n");
+
+/** 群聊版：每位成員各有自己的記憶，規則整個群只放一次 */
+export const GROUP_MEMORY_USE_NOTE = [
+    "### 各成員想起的事怎麼用",
+    "- 成員區塊裡的記憶只有那位成員自己知道：禁止讓別的成員知道、接話或附和；其中私下聊到的，禁止在群裡說出來或暗示，本人自己在群裡說起才接。",
+    "- 禁止條列、報日期、整段複述；聊到相關的，用那位成員自己的話帶到一點就好，沒關係就不要提。",
+    "- 禁止每次都拿同一件舊事出來講；群裡最近已經說過的，換別的或聊現在的事。",
+    "- 剛發生的當近況，隔很久的當往事；後來改了、取消了、已經做完的，以最新的為準，禁止再催、再約。",
+].join("\n");
+
 const normalized = (text: string) => text.replace(/\s+/g, "").trim();
 
 /**
@@ -93,7 +115,9 @@ export function groupRecalledMemories(memories: MemoryEntry[]): Array<{ entry: M
     const seenContent = new Set<string>();
     const unique: MemoryEntry[] = [];
     for (const entry of memories) {
-        const content = normalized(entry.content ?? "");
+        const text = normalized(entry.content ?? "");
+        // 同一句話但是不同天的經歷（又發生一次）：各寫各的
+        const content = text && (entry.category === "experience" || entry.category === "emotion") ? `${text}|${memoryEventIso(entry).slice(0, 10)}` : text;
         if (seenIds.has(entry.id) || (content && seenContent.has(content))) continue;
         seenIds.add(entry.id);
         if (content) seenContent.add(content);

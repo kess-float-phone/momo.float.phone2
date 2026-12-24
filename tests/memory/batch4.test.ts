@@ -115,7 +115,7 @@ test("重排序：明確提到的釘在前面；每類最多先拿一半；沒�
 
 test("日期：搬家的只寫日期當那一天；沒日期的不說今天；事件盒用事情發生的時間，不看整合時間", () => {
     const dated = mem({ meta: { origin: "import", importId: "i", timeSpan: "2026-06-10 ~ 2026-06-10" } });
-    assert.equal(memoryDateLabel(dated, NOW, "Pacific/Kiritimati"), "5 天前（6/10）");
+    assert.equal(memoryDateLabel(dated, Date.parse("2026-06-15T12:00:00+14:00"), "Pacific/Kiritimati"), "5 天前（6/10）");
     assert.equal(new Date(memoryTimeRange(dated)!.start).getDate(), 10);
     assert.equal(memoryDateLabel(mem({ meta: { origin: "import", importId: "i" } }), NOW), "搬來的舊事");
     const box = mem({ ageDays: 30, meta: { origin: "box", timeSpan: `${new Date(NOW - 30 * DAY).toISOString()} ~ ${new Date(NOW - 30 * DAY).toISOString()}` } });

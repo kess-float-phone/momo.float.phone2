@@ -266,7 +266,7 @@ export async function runMemorySimulation(options: { days: number; seed?: number
             if (fact.gone) { if (found.length) result.retractedKept.push(label); continue; }
             if (found.length === 0) { result.missing.push(label); continue; }
             if (found.length > 1) result.duplicate.push(label);
-            const zone = ZONES[i] ?? "Asia/Taipei";
+            const zone = ZONES[i] ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
             for (const entry of found) {
                 if (fact.via !== "offline" && !entry.content.startsWith(`${fact.by}說`)) result.wrongSpeaker.push(`${label} ${entry.content}`);
                 const want = zonedDateKey(new Date(fact.at).toISOString(), zone);

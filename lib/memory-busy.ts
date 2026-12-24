@@ -14,6 +14,16 @@ export function unmarkMemoryBusy(characterId: string): void {
     else busy.delete(characterId);
 }
 
+/**
+ * 同一個角色同一種整理只讓一個分頁跑（瀏覽器的鎖跨分頁有效）。拿不到鎖回傳 busy，不等。
+ * 沒有這個功能的環境照舊直接跑。
+ */
+export async function withTabLock<T>(kind: "summary" | "core" | "digest", characterId: string, run: () => Promise<T>, busyResult: T): Promise<T> {
+    const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+    if (!locks) return run();
+    return locks.request(`float_memory_${kind}_${characterId}`, { ifAvailable: true }, async lock => lock ? run() : busyResult) as Promise<T>;
+}
+
 export function isMemoryBusy(characterId: string): boolean {
     return (busy.get(characterId) ?? 0) > 0;
 }
