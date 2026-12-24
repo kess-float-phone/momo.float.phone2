@@ -84,7 +84,7 @@
   padding-block: 2px;
   background: repeating-linear-gradient(120deg,
     var(--ui-sky) 0 9px, transparent 9px 17px,
-    var(--ui-apricot) 17px 26px, transparent 26px 34px);
+    var(--letter-stripe, var(--ui-apricot)) 17px 26px, transparent 26px 34px);
 }
 .letters-section .menu-item { padding: 12px 14px; gap: 8px; }
 .letters-section .menu-item:not(:last-child)::after {
@@ -107,4 +107,46 @@
 .letters-section .future-letters-slow-delays { flex-wrap: wrap; gap: 4px; }
 .letters-app .ui-btn { min-height: 44px; padding-inline: 10px; box-shadow: none; }
 .letters-app .letters-section .ui-btn.ui-btn-primary { color: var(--c-on-active); }
+/* 信封沿用航空信的雙色斜紋，選取的寄達日用同色墨水標示。 */
+:where([data-float-theme="dark"][data-float-dark]) .letters-body {
+  --letter-stripe: var(--ui-iris);
+  --letter-ink: color-mix(in srgb, var(--ui-iris) 62%, var(--c-text-title));
+  --letter-paper: color-mix(in srgb, var(--c-panel) 60%, var(--ui-depth));
+  --letter-rule: color-mix(in srgb, var(--ui-iris) 20%, transparent);
+  background: linear-gradient(var(--c-header-bg), transparent 55%);
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-char {
+  color: var(--c-text);
+  background: color-mix(in srgb, var(--c-panel) 72%, transparent);
+  border-color: transparent;
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-char[aria-selected="true"] {
+  color: var(--c-text-title);
+  background: color-mix(in srgb, var(--ui-iris) 19%, var(--letter-paper));
+  box-shadow: inset 0 1px var(--ui-hairline);
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-section > .menu-group {
+  background:
+    radial-gradient(ellipse 68% 50% at 92% 0%, color-mix(in srgb, var(--ui-sky) 9%, transparent), transparent),
+    linear-gradient(152deg, color-mix(in srgb, var(--ui-iris) 10%, var(--letter-paper)), var(--letter-paper));
+  box-shadow: 0 14px 30px -17px var(--ui-depth);
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-section .chat-info-icon {
+  background: color-mix(in srgb, var(--ui-sky) 9%, transparent);
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-section .ui-input {
+  background: color-mix(in srgb, var(--c-input) 28%, var(--ui-depth));
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-app .letters-section .ui-btn.ui-btn-primary {
+  color: var(--ui-light);
+  background: linear-gradient(126deg, color-mix(in srgb, var(--ui-iris) 53%, var(--ui-depth)),
+    color-mix(in srgb, var(--c-icon-active) 41%, var(--ui-depth)));
+  box-shadow: inset 0 1px var(--ui-hairline);
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-app .letters-section .ui-btn.future-letters-slow-delay[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ui-sky) 14%, transparent);
+  color: var(--letter-ink);
+  box-shadow: none;
+}
+
 .letter-original summary { padding-block: 13px; }

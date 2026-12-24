@@ -62,4 +62,49 @@
 .ledger-receipt-line { padding: 10px 0; border-block: 1px dashed var(--ui-hairline); }
 .ledger-receipt-line .ledger-stat + .ledger-stat { border-inline-start: 1px solid var(--paper-line); }
 .ledger-receipt .ledger-row:first-child .ledger-btn { border-radius: 50%; background: var(--paper-soft); }
+/* 收據的金額區透出霧紫，下方記帳欄位沉入深靛底。 */
+:where([data-float-theme="dark"][data-float-dark]) .ledger-body {
+  --ledger-ink: color-mix(in srgb, var(--c-panel) 50%, var(--ui-depth));
+  --ledger-field: color-mix(in srgb, var(--c-input) 36%, var(--ui-depth));
+  background-image: linear-gradient(var(--c-header-bg), transparent 36%);
+}
+:where([data-float-theme="dark"][data-float-dark]) .ledger-card {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--ui-sky) 7%, var(--ledger-ink)), var(--ledger-ink));
+  box-shadow: inset 0 1px var(--ui-hairline), 0 12px 28px -18px var(--ui-depth);
+}
+:where([data-float-theme="dark"][data-float-dark]) .ledger-receipt {
+  background:
+    radial-gradient(ellipse 85% 78% at 97% 0%, color-mix(in srgb, var(--ui-sky) 19%, transparent), transparent),
+    linear-gradient(139deg, color-mix(in srgb, var(--ui-iris) 19%, var(--ledger-ink)), var(--ledger-ink) 88%);
+  box-shadow: inset 0 1px var(--ui-hairline);
+}
+:where([data-float-theme="dark"][data-float-dark]) .ledger-total-num { color: color-mix(in srgb, var(--ui-sky) 48%, var(--c-text-title)); }
+:where([data-float-theme="dark"][data-float-dark]) .ledger-input {
+  color-scheme: dark;
+  background: var(--ledger-field);
+  box-shadow: inset 0 -1px var(--ui-hairline);
+}
+:where([data-float-theme="dark"][data-float-dark]) .ledger-input::placeholder { color: color-mix(in srgb, var(--c-text) 78%, transparent); }
+:where([data-float-theme="dark"][data-float-dark]) .ledger-chip[aria-pressed="true"] {
+  color: var(--c-icon-active);
+  background: var(--ui-press);
+  border-color: transparent;
+}
+:where([data-float-theme="dark"][data-float-dark]) .ledger-chips-wrap .ledger-chip[aria-pressed="true"] {
+  color: color-mix(in srgb, var(--ui-iris) 64%, var(--c-text-title));
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ui-iris) 16%, transparent);
+}
+:where([data-float-theme="dark"][data-float-dark]) .ledger-btn-primary {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--c-icon-active) 43%, var(--ui-depth)),
+    color-mix(in srgb, var(--ui-iris) 51%, var(--ui-depth)));
+  box-shadow: inset 0 1px var(--ui-hairline);
+  color: var(--ui-light);
+}
+:where([data-float-theme="dark"][data-float-dark]) .ledger-btn-primary:disabled {
+  background: var(--ui-press);
+  box-shadow: none;
+  color: var(--c-text);
+}
+
 @media (prefers-reduced-motion: reduce) { .ledger-bar-fill, .ledger-cat-fill { transition: none; } }

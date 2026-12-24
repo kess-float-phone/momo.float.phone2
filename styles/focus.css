@@ -44,6 +44,46 @@
 .focus-bar-fill { width: 100%; height: 100%; transform-origin: bottom; transition: transform 0.5s var(--ease-default); border-radius: 6px; background: linear-gradient(var(--ui-iris), var(--c-icon-active)); }
 .focus-bar-label { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-text); }
 
+/* 夜間錶盤。進度與指針仍由原來的 SVG 呈現。 */
+:where([data-float-theme="dark"][data-float-dark]) .focus-body {
+  --focus-face: color-mix(in srgb, var(--c-panel) 48%, var(--ui-depth));
+  --focus-well: color-mix(in srgb, var(--c-input) 32%, var(--ui-depth));
+  background: linear-gradient(var(--c-header-bg), transparent 44%);
+}
+:where([data-float-theme="dark"][data-float-dark]) .focus-card {
+  box-shadow: inset 0 1px 0 var(--ui-hairline), 0 10px 24px -14px var(--ui-depth);
+  background: linear-gradient(145deg, var(--c-panel), var(--focus-face));
+}
+:where([data-float-theme="dark"][data-float-dark]) .focus-card:first-child {
+  background:
+    radial-gradient(ellipse 67% 51% at 54% 18%, color-mix(in srgb, var(--ui-iris) 18%, transparent), transparent),
+    linear-gradient(150deg, color-mix(in srgb, var(--ui-sky) 11%, var(--focus-face)), var(--focus-face) 65%, var(--c-panel));
+}
+:where([data-float-theme="dark"][data-float-dark]) .focus-ring {
+  background:
+    radial-gradient(circle, var(--focus-face) 36%, var(--focus-well) 43%, transparent 44%),
+    conic-gradient(from 220deg, var(--focus-well), color-mix(in srgb, var(--ui-sky) 37%, var(--focus-face)) 34%,
+      var(--focus-face) 52%, color-mix(in srgb, var(--ui-iris) 35%, var(--focus-face)) 73%, var(--focus-well));
+  box-shadow: inset 0 1px var(--ui-hairline), 0 10px 32px -9px var(--ui-depth);
+}
+:where([data-float-theme="dark"][data-float-dark]) .focus-dial-major { stroke: var(--c-text-title); }
+:where([data-float-theme="dark"][data-float-dark]) .focus-ring-track { stroke: color-mix(in srgb, var(--ui-sky) 18%, transparent); }
+:where([data-float-theme="dark"][data-float-dark]) .focus-bar-track { background: linear-gradient(var(--ui-press), transparent); }
+:where([data-float-theme="dark"][data-float-dark]) .focus-total { color: var(--ui-sky); }
+:where([data-float-theme="dark"][data-float-dark]) :is(.focus-input, .focus-chips) { background: var(--focus-well); }
+:where([data-float-theme="dark"][data-float-dark]) .focus-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ui-sky) 19%, var(--focus-well));
+  border-color: transparent;
+  box-shadow: inset 0 1px var(--ui-hairline);
+  color: var(--c-text-title);
+}
+:where([data-float-theme="dark"][data-float-dark]) .focus-btn-primary {
+  color: var(--ui-light);
+  background: linear-gradient(108deg, color-mix(in srgb, var(--c-icon-active) 46%, var(--ui-depth)),
+    color-mix(in srgb, var(--ui-iris) 50%, var(--ui-depth)));
+  box-shadow: inset 0 1px var(--ui-hairline), 0 4px 12px -6px var(--ui-depth);
+}
+
 /* 觸控範圍至少 44px（402 寬手機巡檢） */
 .focus-input { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .focus-dial, .focus-ring-bar, .focus-bar-fill { transition: none; } }

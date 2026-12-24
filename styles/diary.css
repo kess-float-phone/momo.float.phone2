@@ -29,12 +29,12 @@
   height: 100%;
   color: var(--c-text-title);
   background:
-    linear-gradient(160deg, color-mix(in srgb, var(--ui-apricot) 4%, transparent), transparent 58%),
+    linear-gradient(160deg, color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 4%, transparent), transparent 58%),
     var(--c-page-body-bg);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  --journal-paper: color-mix(in srgb, var(--ui-apricot) 4%, var(--c-panel));
+  --journal-paper: color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 4%, var(--c-panel));
   --journal-line: color-mix(in srgb, var(--c-text-title) 5%, transparent);
 }
 
@@ -146,7 +146,7 @@
   border: none;
   border-radius: 0;
   background:
-    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--ui-apricot) 9%, var(--c-panel)));
+    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 9%, var(--c-panel)));
   color: var(--c-text-title);
   display: flex;
   flex-direction: column;
@@ -561,7 +561,7 @@
   border-radius: 0;
   padding: 18px 18px 16px;
   background:
-    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--ui-apricot) 9%, var(--c-panel)));
+    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 9%, var(--c-panel)));
   color: var(--c-text-title);
   font-family: var(--diary-entry-font-family);
   text-align: left;
@@ -615,7 +615,7 @@
   left: 50%;
   width: 54px;
   height: 18px;
-  background: color-mix(in srgb, var(--ui-apricot) 36%, transparent);
+  background: color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 36%, transparent);
   border: 1px solid var(--ui-hairline);
   transform: translateX(-50%) rotate(2deg);
   box-shadow: 0 1px 2px rgba(60, 43, 21, 0.12);
@@ -666,7 +666,7 @@
   top: 48%;
   height: 0.72em;
   border-radius: 1px;
-  background: color-mix(in srgb, var(--ui-apricot) 25%, transparent);
+  background: color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 25%, transparent);
   transform: rotate(-1.2deg);
 }
 
@@ -1109,6 +1109,38 @@
   min-width: 0;
 }
 
+/* 手記的暗色紙頁保留書寫字型，留白處帶微弱的紙紋。 */
+:where([data-float-theme="dark"][data-float-dark]) :is(.diary-app, .note-wall-app) {
+  --journal-tone: var(--ui-iris);
+  --journal-paper: color-mix(in srgb, var(--c-panel) 72%, var(--ui-depth));
+  --journal-line: color-mix(in srgb, var(--ui-iris) 7%, transparent);
+  background:
+    radial-gradient(ellipse 66% 44% at 58% 32%, color-mix(in srgb, var(--ui-iris) 11%, transparent), transparent),
+    radial-gradient(ellipse 90% 45% at 5% 0%, color-mix(in srgb, var(--ui-sky) 8%, transparent), transparent),
+    linear-gradient(154deg, var(--c-header-bg), color-mix(in srgb, var(--c-page-body-bg) 60%, var(--ui-depth)) 85%);
+}
+:where([data-float-theme="dark"][data-float-dark]) .diary-entry-empty {
+  color: var(--ui-apricot);
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--ui-sky) 8%, transparent), transparent 25%);
+}
+:where([data-float-theme="dark"][data-float-dark]) .diary-entry-empty > svg {
+  filter: drop-shadow(0 2px 11px color-mix(in srgb, var(--ui-iris) 30%, transparent));
+}
+:where([data-float-theme="dark"][data-float-dark]) .diary-entry-empty p { color: color-mix(in srgb, var(--c-text) 76%, var(--c-text-title)); }
+:where([data-float-theme="dark"][data-float-dark]) .diary-entry-card {
+  box-shadow: inset 0 1px var(--ui-hairline), 0 10px 25px -12px var(--ui-depth);
+}
+:where([data-float-theme="dark"][data-float-dark]) .diary-entry-empty button,
+:where([data-float-theme="dark"][data-float-dark]) .diary-entry-write-btn,
+:where([data-float-theme="dark"][data-float-dark]) .diary-entry-confirm-btn,
+:where([data-float-theme="dark"][data-float-dark]) .diary-entry-confirm-btn.is-loading {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--ui-iris) 51%, var(--ui-depth)),
+    color-mix(in srgb, var(--c-icon-active) 40%, var(--ui-depth)));
+  color: var(--ui-light);
+  border-color: transparent;
+  box-shadow: inset 0 1px var(--ui-hairline), 0 7px 18px -9px var(--ui-depth);
+}
+
 .diary-entry-empty-line {
   margin: 0;
   font-size: calc(12px*var(--app-text-scale,1));
@@ -1125,8 +1157,8 @@
   border-radius: 0;
   border: none;
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--ui-apricot) 12%, transparent), transparent 5%),
-    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--ui-apricot) 9%, var(--c-panel)));
+    linear-gradient(90deg, color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 12%, transparent), transparent 5%),
+    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 9%, var(--c-panel)));
   color: var(--c-text-title);
   font-family: var(--diary-entry-font-family);
   box-shadow: var(--ui-shadow-panel);
@@ -1962,7 +1994,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ui-apricot) 30%, transparent);
+  background: color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 30%, transparent);
   box-shadow: 0 3px 8px rgba(210, 166, 31, 0.18), inset 0 -1px 0 rgba(137, 92, 0, 0.08);
   transform: translateY(-50%);
   transition: left 0.32s cubic-bezier(.2,.8,.2,1);
@@ -2118,7 +2150,7 @@
   border-radius: 10px;
   padding: 18px 14px 16px 22px;
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--ui-apricot) 28%, transparent) 0 2px, transparent 2px),
+    linear-gradient(90deg, color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 28%, transparent) 0 2px, transparent 2px),
     repeating-linear-gradient(180deg, transparent 0 35px, var(--journal-line) 35px 36px),
     var(--journal-paper);
   background-position: 12px 0, 0 0, 0 0;
@@ -2841,7 +2873,7 @@
   min-height: 0;
   border-radius: 3px;
   background:
-    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--ui-apricot) 9%, var(--c-panel)));
+    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 9%, var(--c-panel)));
   color: var(--c-text-title);
   padding: 24px 18px 20px;
   display: flex;
@@ -2977,7 +3009,7 @@
   border-top: 0;
   border-radius: 3px;
   background:
-    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--ui-apricot) 9%, var(--c-panel)));
+    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 9%, var(--c-panel)));
   box-shadow: 0 5px 12px rgba(45, 36, 24, 0.1), 0 1px 1px rgba(45, 36, 24, 0.06);
   color: var(--c-text-title);
 }
@@ -3136,7 +3168,7 @@
   left: calc(4px + ((100% - 8px) / var(--nw-toggle-count)) * var(--nw-toggle-index));
   width: calc((100% - 8px) / var(--nw-toggle-count));
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ui-apricot) 30%, transparent);
+  background: color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 30%, transparent);
   box-shadow: 0 3px 8px rgba(210, 166, 31, 0.18), inset 0 -1px 0 rgba(137, 92, 0, 0.08);
   transition: left 0.32s cubic-bezier(.2,.8,.2,1);
 }
@@ -3217,7 +3249,7 @@
   padding: 15px 13px 13px;
   border-radius: 3px;
   background:
-    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--ui-apricot) 9%, var(--c-panel)));
+    linear-gradient(155deg, var(--journal-paper), color-mix(in srgb, var(--journal-tone, var(--ui-apricot)) 9%, var(--c-panel)));
   box-shadow: 0 5px 12px rgba(45, 36, 24, 0.1), 0 1px 1px rgba(45, 36, 24, 0.06);
   transform: rotate(-0.45deg);
   color: var(--c-text-title);
