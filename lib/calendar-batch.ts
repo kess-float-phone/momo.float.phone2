@@ -37,9 +37,8 @@ import { isUserPromise, loadUserPlanContext } from "./schedule-user-plan";
 /** 一次呼叫最多幾個人、幾個「人×天」：再多輸出太長，容易寫到一半斷掉或越寫越少 */
 export const BATCH_MAX_PEOPLE = 4;
 export const BATCH_MAX_DAYS = 21;
-const PERSONA_MAX = 2500;
-const WORLD_BOOK_MAX = 4000;
-const OWN_BOOK_MAX = 1200;
+/** 一次呼叫的設定總字數：人設和世界書一律整份送、不切斷；加起來超過這個數就少排一位，多分一次 */
+export const BATCH_MAX_SETTING_CHARS = 60000;
 const CODES = ["A", "B", "C", "D"];
 
 type Member = {
@@ -57,6 +56,13 @@ type Member = {
 export type BatchPlan = { members: Member[] };
 export type BatchStatus = "waiting" | "running" | "done" | "partial" | "failed";
 export type BatchProgress = Record<string, { status: BatchStatus; note?: string }>;
+
+/** 這幾位的人設加世界書共多少字（一起綁的世界書只算一次）。 */
+function settingChars(members: readonly Member[]): number {
+  const personas = members.map(({ character }) => `${character.persona ?? ""}\n${character.personality ?? ""}`);
+  const bookIds = [...new Set(members.flatMap(member => member.bookIds))];
+  return personas.join("").length + joinEntries(activeEntries(bookIds, personas.join("\n"))).length;
+}
 
 /** 能一起排的角色：不是本體、有綁日曆 API。 */
 export function listBatchCandidates(): Character[] {
@@ -104,7 +110,8 @@ export function planScheduleBatches(characterIds: readonly string[], weekStart: 
     let current: Member[] = [];
     let days = 0;
     for (const member of members) {
-      if (current.length > 0 && (current.length >= BATCH_MAX_PEOPLE || days + member.dates.length > BATCH_MAX_DAYS)) {
+      if (current.length > 0 && (current.length >= BATCH_MAX_PEOPLE || days + member.dates.length > BATCH_MAX_DAYS
+        || settingChars([...current, member]) > BATCH_MAX_SETTING_CHARS)) {
         out.push({ members: current });
         current = [];
         days = 0;
@@ -137,7 +144,7 @@ function activeEntries(bookIds: readonly string[], context: string): WorldBookEn
     .sort((a, b) => (a.insertion_order ?? 50) - (b.insertion_order ?? 50));
 }
 
-const joinEntries = (entries: WorldBookEntry[], max: number): string => entries.map(entry => entry.content.trim()).filter(Boolean).join("\n").slice(0, max);
+const joinEntries = (entries: WorldBookEntry[]): string => entries.map(entry => entry.content.trim()).filter(Boolean).join("\n");
 
 /** 三天內的公開日程：跟使用者有關的、細節一律不帶。 */
 function recentPublicLines(member: Member, userNames: readonly string[]): string[] {
@@ -159,21 +166,21 @@ export function buildBatchMessages(plan: BatchPlan, weekStart: string): LLMMessa
   const { members } = plan;
   const codeOf = (i: number) => CODES[i];
   const userNameOf = (member: Member) => resolveUserIdentity(member.character.id, "calendar")?.name?.trim() || "使用者";
-  const personas = members.map(member => fillNames([member.character.persona, member.character.personality].map(text => text?.trim()).filter(Boolean).join("\n"), member.character, userNameOf(member)).slice(0, PERSONA_MAX));
+  const personas = members.map(member => fillNames([member.character.persona, member.character.personality].map(text => text?.trim()).filter(Boolean).join("\n"), member.character, userNameOf(member)));
   const sharedIds = members[0].bookIds.filter(id => members.every(member => member.bookIds.includes(id)));
   const world = getCharacterWorldGroup(members[0].character.id);
   const memberIds = new Map(members.map((member, i) => [member.character.id, i]));
   const relations = (world?.relations ?? [])
     .filter(relation => memberIds.has(relation.fromCharacterId) && memberIds.has(relation.toCharacterId))
     .map(relation => `${members[memberIds.get(relation.fromCharacterId)!].character.name}是${members[memberIds.get(relation.toCharacterId)!].character.name}的${relation.label}`);
-  const sharedBook = joinEntries(activeEntries(sharedIds, personas.join("\n")), WORLD_BOOK_MAX);
+  const sharedBook = joinEntries(activeEntries(sharedIds, personas.join("\n")));
   const names = members.map(member => member.character.name.trim());
 
   const people = members.map((member, i) => {
     const { character, dates } = member;
     const userNames = loadUserPlanContext(character.id).names;
     const routine = loadCharRoutine(character.id);
-    const ownBook = joinEntries(activeEntries(member.bookIds.filter(id => !sharedIds.includes(id)), personas[i]), OWN_BOOK_MAX);
+    const ownBook = fillNames(joinEntries(activeEntries(member.bookIds.filter(id => !sharedIds.includes(id)), personas[i])), character, userNameOf(member));
     const kept = oldItems(member, weekStart).filter(item => isKept(item, member));
     const threads = loadScheduleThreads(character.id, dates[0]).filter(thread => !userNames.some(name => thread.text.includes(name)));
     // 批次外的人已經排好、跟他一起的事；批次裡的人這次會一起重排，舊的不看
