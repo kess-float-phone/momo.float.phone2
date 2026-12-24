@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useRef } from "react";
+import { useMemo, useState, useRef, useLayoutEffect } from "react";
 import { ArrowLeft, ChevronDown, ImagePlus, MoreHorizontal } from "lucide-react";
 import { loadCharacters } from "@/lib/character-storage";
 import { DEFAULT_VN_SUMMARY_PROMPT } from "@/lib/vn-engine";
@@ -65,6 +65,11 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
   const chaptersByCharacter = useMemo(() => new Map(
     loadVnSessions().map(session => [session.characterId, session.chapters])
   ), []);
+
+  useLayoutEffect(() => {
+    if (!activeId) return;
+    scrollRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [activeId]);
 
   const handleSelect = (id: string) => {
     if (activeId === id) {
@@ -375,13 +380,11 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
             return (
               <div key={char.id} className="vns-strip" data-active={active || undefined}>
                 <button type="button" className="vns-frame" aria-pressed={active}
-                  onClick={event => {
-                    handleSelect(char.id);
-                    event.currentTarget.parentElement?.scrollIntoView({ block: "nearest", inline: "center" });
-                  }}>
-                  <span className="vns-strip-bg" style={{
+                  onClick={() => handleSelect(char.id)}>
+                  <span className="vns-strip-bg" data-sky={!char.avatar || undefined} style={{
                     background: char.avatar ? `url(${char.avatar}) center/cover` : char.gradient,
                   }}>
+                    {!char.avatar && <span className="vns-monogram" aria-hidden="true">{Array.from(char.name)[0]}</span>}
                     <span className="vns-index">{String(index + 1).padStart(2, "0")}</span>
                   </span>
                   <span className="vns-strip-info">

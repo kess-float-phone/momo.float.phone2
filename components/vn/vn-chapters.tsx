@@ -324,6 +324,21 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
         <div style={{ width: 40 }} />
       </div>
 
+      <svg className="vnc-sky" viewBox="0 0 360 340" fill="none" aria-hidden="true">
+        <g stroke="currentColor" strokeWidth=".7" opacity=".45">
+          <circle cx="214" cy="200" r="126" strokeDasharray="1 5" />
+          <circle cx="214" cy="200" r="116" />
+          <ellipse cx="214" cy="200" rx="211" ry="61" transform="rotate(-36 214 200)" />
+          <path d="m56 166 54 30 38-61 66 65 17-57 57-37 30 70-104 24-34 60 64 18 74-102" />
+        </g>
+        <g fill="currentColor">
+          <circle cx="56" cy="166" r="2" /><circle cx="110" cy="196" r="2" />
+          <circle cx="148" cy="135" r="3" /><circle cx="231" cy="143" r="1.5" />
+          <circle cx="288" cy="106" r="3" /><circle cx="318" cy="176" r="2" />
+          <circle cx="180" cy="260" r="2" /><circle cx="244" cy="278" r="2" />
+          <path d="M214 186q1 13 11 14-10 1-11 14-1-13-11-14 10-1 11-14Z" />
+        </g>
+      </svg>
       {/* ── Scrollable Star Map ── */}
       <div className="vnc-scroll" ref={scrollRef}>
         <div className="vnc-progress">

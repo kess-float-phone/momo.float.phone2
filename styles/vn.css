@@ -36,6 +36,10 @@
           font-size: calc(12px * var(--app-text-scale, 1)); font-weight: 500; color: var(--vn-caption);
         }
         .vns-intro p { margin-top: 6px; }
+        @media (max-width: 350px) {
+          .vns-intro h2 { display: flex; align-items: center; gap: 4px; }
+          .vns-intro span { flex: 1; }
+        }
         .vns-shell .vns-topbar,
         .vnc-shell .vnc-topbar {
           --vn-ui-text-dim: var(--vn-caption);
@@ -72,7 +76,7 @@
         .vns-shell .vns-strip[data-active="true"] .vns-strip-bg {
           filter: var(--vns-strip-filter-active, brightness(.95));
         }
-        .vns-shell .vns-strip-bg[style*="linear-gradient"]::before {
+        .vns-shell .vns-strip-bg[data-sky]::before {
           content: "";
           position: absolute;
           inset: 0;
@@ -81,12 +85,29 @@
             url("/dusk-sky.webp") var(--vn-crop) / auto 154% no-repeat;
           opacity: .87;
         }
-        html[data-float-dark] .vns-shell .vns-strip-bg[style*="linear-gradient"]::before {
-          filter: grayscale(1);
-          opacity: .65;
+        html[data-float-dark] .vns-shell .vns-strip-bg[data-sky]::before {
+          background: url("/dusk-sky.webp") var(--vn-crop) / auto 154% no-repeat,
+            linear-gradient(165deg, var(--ui-sky), var(--ui-iris) 48%, var(--ui-depth));
+          background-blend-mode: luminosity;
         }
-        .vns-shell[data-vn-theme="noir"] .vns-strip-bg[style*="linear-gradient"]::before {
+        .vns-shell[data-vn-theme="noir"] .vns-strip-bg[data-sky]::before {
           filter: grayscale(1);
+        }
+        .vns-monogram {
+          position: absolute; z-index: 1; top: 50%; left: 50%; transform: translate(-50%, -50%);
+          display: grid; place-items: center; width: 68px; height: 68px;
+          border-radius: 50%; border: 1px solid currentColor;
+          background: color-mix(in srgb, var(--ui-depth) 32%, transparent);
+          color: var(--ui-light); font: 600 30px/1 var(--app-font-family, serif);
+          text-shadow: 0 2px 6px var(--ui-depth);
+        }
+        .vns-monogram::before {
+          content: ""; position: absolute; inset: -14px 10px; transform: rotate(45deg);
+          border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+        }
+        .vns-monogram::after {
+          content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%;
+          background: currentColor; top: 5px; right: 9px; box-shadow: 0 0 6px currentColor;
         }
         .vns-frame {
           width: 100%; padding: 0; display: block; text-align: left;
@@ -106,9 +127,6 @@
         .vns-shell .vns-enter { background: var(--vn-spot); color: var(--vn-bg); font-weight: 650; }
         :is(.vns-shell, .vnc-shell) button:active { opacity: .7; }
         :is(.vns-shell, .vnc-shell) button:focus-visible { outline: 2px solid var(--vn-ui-accent); outline-offset: -3px; }
-        @media (prefers-reduced-motion: no-preference) {
-          .phone-shell:not([data-ui-motion="off"]) .vns-strip { transition: width .18s ease-out; }
-        }
         .vns-shell :is(.vns-empty, .vns-prompt-helper, .vns-asset-entry-desc, .vns-prompt-chevron) {
           color: var(--vn-caption);
         }
@@ -130,6 +148,13 @@
         }
 
         /* 星圖：星點與路徑使用各主題的強調色。 */
+        .vnc-sky {
+          position: absolute; width: 100%; top: 45%; pointer-events: none;
+          color: var(--vn-ui-accent); opacity: .48;
+        }
+        .vnc-progress progress { border: 0; border-radius: var(--ui-radius); overflow: hidden; background: var(--vn-ui-border); }
+        .vnc-progress progress::-webkit-progress-bar { background: transparent; }
+        .vnc-progress progress::-webkit-progress-value { background: var(--vn-ui-accent); }
         .vnc-shell .vnc-path {
           stroke: color-mix(in srgb, var(--vn-ui-accent) 60%, transparent);
         }
@@ -833,7 +858,7 @@
           transition: color 100ms ease, background-color 100ms ease, border-color 100ms ease;
         }
         .vn-ctx-btn:active { background: var(--vn-ui-accent-bg); }
-        .vn-ctx-btn-danger { color: color-mix(in srgb, var(--vn-ui-danger) 70%, var(--vn-ui-text-bright)); }
+        .vn-ctx-btn-danger { color: var(--vn-caption); }
         .vn-ctx-btn-danger:active { background: var(--vn-ui-accent-bg); }
 
         /* ── Beats Panel ── */
@@ -915,14 +940,14 @@
           height: 22px;
           border: none;
           background: transparent;
-          color: var(--vn-caption);
+          color: color-mix(in srgb, var(--vn-caption) 70%, transparent);
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
         }
-        .vn-beat-del:active { color: var(--vn-ui-danger); }
+        .vn-beat-del:active { opacity: .65; }
         .vn-beat-add {
           display: flex;
           flex-direction: column;
