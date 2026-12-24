@@ -320,7 +320,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
               <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", marginTop: 4 }}>點選右下角 + 建立一個</div>
             </div>
           ) : worlds.map(w => (
-            <div key={w.id} style={{ ...S.card, opacity: w.status === "generating" ? 0.6 : 1 }}>
+            <div key={w.id} className="adv-world-card" style={{ ...S.card, opacity: w.status === "generating" ? 0.6 : 1 }}>
               <div style={{ fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: 600, marginBottom: 4 }}>
                 {w.skeleton.world.name || "新世界"}
                 {w.status === "generating" && <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,200,100,0.6)", marginLeft: 8, fontWeight: 400 }}>生成中...</span>}

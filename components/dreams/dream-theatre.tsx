@@ -57,6 +57,7 @@ function DreamStage({ dream, onExit }: { dream: Dream; onExit: () => void }) {
     return (
         <div className="dream-stage" role="dialog" aria-modal="true" aria-label="夢境"
             onClick={() => { if (!done) setIndex(i => i + 1); }}>
+            <div className="motion-curtain" data-way="lids" aria-hidden="true" />
             {!done && (
                 <button className="dream-skip-btn" onClick={e => { e.stopPropagation(); setIndex(i => (i < fragCount && wake.length ? fragCount : total)); }}>跳過</button>
             )}

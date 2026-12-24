@@ -3531,6 +3531,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
 
       {runtimeGame && runtimeStage ? (
         <div className="game-runtime-layer">
+          <div className="motion-curtain" data-way="lids" aria-hidden="true" />
           <section className={`game-runtime-card game-runtime-card--${runtimeStage}`}>
             {runtimeStage === "permission" ? (
               <div className="game-runtime-permission-top">

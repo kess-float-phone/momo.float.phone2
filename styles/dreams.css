@@ -42,7 +42,8 @@
 .dream-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .dream-item {
   display: flex; align-items: stretch;
-  background: var(--c-card); border: 1px solid var(--c-input-border); border-radius: var(--ui-radius-card, 14px);
+  background: var(--paper, var(--c-card)); border: none; border-radius: var(--ui-radius-card, 16px);
+  box-shadow: 0 2px 0 -0.5px var(--paper-edge, transparent), var(--paper-shadow, none);
   overflow: hidden;
 }
 .dream-item-play {

@@ -1349,6 +1349,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
       fontFamily: "'PingFang SC', system-ui, sans-serif",
       overflow: "hidden", color: "var(--c-adv-text)",
     }}>
+      <div className="motion-fog" aria-hidden="true" />
       <div
         aria-hidden
         style={{
