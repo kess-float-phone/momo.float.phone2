@@ -26,6 +26,7 @@ import { MacroEngine } from "./macro-engine";
 import { buildStoryTurnReminder } from "./chat-offline-bridge";
 import { estimateTokens } from "./token-counter";
 import { fillCardNames } from "./user-macro";
+import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
 
 const DEFAULT_STORY_FOLD_TAGS = "think,thinking,summary,story_status,story_theater";
 const DEFAULT_STORY_CONTEXT_EXCLUDED_TAGS = "think,thinking,story_theater";
@@ -182,12 +183,12 @@ function resolveStoryConfigs(characterId: string): {
   const bindings = loadBindingConfig();
   const activeSlot = resolveBinding(bindings, characterId, "story");
   if (!activeSlot.apiConfigId) {
-    throw new ChatEngineError(`還沒幫 ${character.name} 綁定 API，請到設定 → 綁定管理 → 劇情。`);
+    throw new ChatEngineError(NO_API_MESSAGE);
   }
 
   const apiConfig = loadApiConfigs().find((config) => config.id === activeSlot.apiConfigId);
   if (!apiConfig) {
-    throw new ChatEngineError(`API Configuration not found for ${character.name}.`);
+    throw new ChatEngineError(BOUND_API_GONE_MESSAGE);
   }
 
   const presets = loadPresets();

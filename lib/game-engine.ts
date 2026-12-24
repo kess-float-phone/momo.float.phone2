@@ -19,6 +19,7 @@ import {
 } from "./settings-storage";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
 import type { GameRolePackage, GameRolePackageMode } from "./game-types";
+import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
 
 const GAME_BINDING_APP_ID = "game";
 const GAME_PROMPT_APP_ID = "game";
@@ -47,13 +48,11 @@ function resolveGameConfigs(characterId?: string): GameConfigs {
   const bindings = loadBindingConfig();
   const activeSlot = resolveBinding(bindings, characterId, GAME_BINDING_APP_ID);
   if (!activeSlot.apiConfigId) {
-    throw new ChatEngineError(character
-      ? `還沒幫 ${character.name} 綁定 API，請到設定 → 綁定管理 → 遊戲。`
-      : "遊戲還沒綁定 API，請到設定 → 綁定管理 → 遊戲。");
+    throw new ChatEngineError(NO_API_MESSAGE);
   }
 
   const apiConfig = loadApiConfigs().find(config => config.id === activeSlot.apiConfigId);
-  if (!apiConfig) throw new ChatEngineError(character ? `API Configuration not found for ${character.name}.` : "API Configuration not found for game.");
+  if (!apiConfig) throw new ChatEngineError(BOUND_API_GONE_MESSAGE);
 
   const presets = loadPresets();
   let preset = activeSlot.presetId ? presets.find(item => item.id === activeSlot.presetId) || null : null;

@@ -21,6 +21,7 @@ import { loadMemoryConfig } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import type { Character } from "./character-types";
+import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
 
 export type GeneratedSupportingCharacter = {
     name: string;
@@ -188,9 +189,9 @@ async function runGeneration(
     // API 配置沿用角色的聊天繫結（只取 config；預設/正則一概不用）
     const bindings = loadBindingConfig();
     const slot = resolveBinding(bindings, targetCharacterId, "chat");
-    if (!slot.apiConfigId) throw new Error("尚未綁定 API 配置，請先在綁定設定中配置。");
+    if (!slot.apiConfigId) throw new Error(NO_API_MESSAGE);
     const apiConfig = loadApiConfigs().find(c => c.id === slot.apiConfigId);
-    if (!apiConfig) throw new Error("綁定的 API 配置不存在。");
+    if (!apiConfig) throw new Error(BOUND_API_GONE_MESSAGE);
 
     // 記憶：核心記憶全量；長期記憶按「人際關係/生活圈 + 使用者要求」檢索。
     // 檢索失敗降級為不注入，不阻斷生成。

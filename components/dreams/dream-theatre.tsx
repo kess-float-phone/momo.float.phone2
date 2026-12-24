@@ -14,6 +14,7 @@ import {
 import { deleteDreamStory, dreamStoryTitle, loadDreamStories, loadDreamStyle, saveDreamStyle, type DreamStory } from "@/lib/dream-story";
 import { OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
 import { DreamWriter } from "./dream-writer";
+import { ErrorText } from "@/components/ui/error-text";
 
 type Props = {
     characterId: string;
@@ -156,7 +157,7 @@ export function DreamTheatre({ characterId, characterName }: Props) {
                     <Feather size={16} />寫一場夢
                 </button>
                 {busy && <div className="dream-loading" role="status"><span className="dream-loading-dot" />正在捕捉殘存的片段</div>}
-                {error && <div className="dream-error" role="alert">{error}</div>}
+                {error && <div className="dream-error" role="alert"><ErrorText text={error} /></div>}
 
                 <h3 className="dream-list-title">做過的夢</h3>
                 {dreams.length === 0 ? (

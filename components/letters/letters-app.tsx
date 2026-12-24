@@ -42,7 +42,7 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
     <PageShell title="時光信" onBack={onClose} className="letters-app">
       <div className="letters-body">
         {chars.length === 0 ? (
-          <p className="letters-empty">還沒有角色</p>
+          <p className="letters-empty">還沒有角色，先到「角色」建一個</p>
         ) : (
           <>
             <div className="letters-chars" role="tablist" aria-label="和誰的信">

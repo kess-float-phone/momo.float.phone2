@@ -48,6 +48,7 @@ import { useChatBottomReserve } from "./use-chat-bottom-reserve";
 import { CHAT_VIEWPORT_DEFAULT_MODE, resolveChatViewportMode, useChatPortalTarget, useChatViewport, type ChatViewportMode } from "./use-chat-viewport";
 import { useCallViewportBoxStyle } from "./use-call-keyboard-offset";
 import { ChatViewportBuildLabel } from "./chat-viewport-build-label";
+import { ErrorText } from "@/components/ui/error-text";
 
 type MascotChatRoomProps = {
     onBack: () => void;
@@ -1134,7 +1135,9 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
                                     {renderMascotContextMenu(rawIndex, msg.role)}
                                     {renderImages(msg)}
                                     {getMascotMessageText(msg) ? (
-                                        <BilingualTextBlock text={getMascotMessageText(msg)} mode="markdown" defaultExpanded />
+                                        msg.role === "mascot" && msg.text?.startsWith("出錯了...")
+                                            ? <ErrorText text={getMascotMessageText(msg)} />
+                                            : <BilingualTextBlock text={getMascotMessageText(msg)} mode="markdown" defaultExpanded />
                                     ) : null}
                                 </div>
                             </div>

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { ErrorText } from "@/components/ui/error-text";
+import { explainProviderError } from "@/lib/provider-error-text";
 
 type CheckPhoneDebugErrorCardProps = {
   title?: string;
@@ -100,6 +102,7 @@ export function CheckPhoneDebugErrorCard({
         </div>
 
         <div className="modal-body cp-sync-error-body" data-ui="modal-body">
+          {!showReason ? <p className="mb-3"><ErrorText text={explainProviderError(error) ?? (error.length > 120 ? `${error.slice(0, 120)}…` : error)} /></p> : null}
           {!showReason ? (
             <button type="button" className="ui-btn ui-btn-primary" onClick={() => setShowReason(true)}>
               檢視原因

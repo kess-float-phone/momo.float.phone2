@@ -41,6 +41,7 @@ import {
   type CoCreateMode,
   type CoCreateSession,
 } from "./cocreate-types";
+import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
 
 const MAX_COCREATE_TOOL_ROUNDS = 3;
 const WRITE_OUTPUT_LIMIT = 2400;
@@ -141,10 +142,10 @@ function resolveRuntime(characterId: string): CoCreateRuntime {
   const bindings = loadBindingConfig();
   const slot = resolveBinding(bindings, characterId, COCREATE_APP_ID);
   if (!slot.apiConfigId) {
-    throw new ChatEngineError(`未給 ${character.name} 綁定共創 API。請到設定 → 綁定管理 → 共創 配置。`);
+    throw new ChatEngineError(NO_API_MESSAGE);
   }
   const apiConfig = loadApiConfigs().find((item) => item.id === slot.apiConfigId);
-  if (!apiConfig) throw new ChatEngineError(`找不到 ${character.name} 的共創 API 配置。`);
+  if (!apiConfig) throw new ChatEngineError(BOUND_API_GONE_MESSAGE);
 
   const presets = loadPresets();
   const preset = slot.presetId
@@ -956,7 +957,7 @@ export async function generateCoCreateSessionMemory(
 ): Promise<CoCreateSessionMemoryResult | null> {
   const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
   if (!apiConfig) {
-    throw new ChatEngineError("未配置記憶總結 API（設定 → 綁定管理 → 輔助 API 綁定）。");
+    throw new ChatEngineError(NO_API_MESSAGE);
   }
 
   const since = options?.sinceTimestamp;

@@ -184,13 +184,16 @@ export function parseCharacterFromJson(
       return null;
     }
 
-    const src = (obj.schema === "ai_phone_character" && typeof obj.data === "object" && obj.data !== null)
+    const isExternalCard = typeof obj.spec === "string" && obj.spec.startsWith("chara_card");
+    const src = ((obj.schema === "ai_phone_character" || isExternalCard) && typeof obj.data === "object" && obj.data !== null)
       ? obj.data as Record<string, unknown>
       : obj;
 
     if (UNSUPPORTED_CHARACTER_IMPORT_FIELDS.some((field) => field in src || field in obj)) {
       throw new Error(CHAR_BLOCKED_FIELDS);
     }
+    // 沒名字也沒人設：不是角色卡
+    if (!String(src.name ?? "").trim() && !String(src.description ?? src.persona ?? "").trim()) return null;
 
     const polaroidStyle = typeof src.polaroidStyle === "number" && Number.isFinite(src.polaroidStyle)
       ? Math.max(0, Math.min(4, Math.round(src.polaroidStyle)))
@@ -304,7 +307,8 @@ export function parseCharacterFromPng(
   buffer: ArrayBuffer
 ): CharacterImportData | null {
   const u8 = new Uint8Array(buffer);
-  const charaBase64 = readPngTextChunk(u8, "ai_phone_character");
+  // chara 是外部角色卡的欄位：跟外部 .json 走同一套檢查，才說得出為什麼不收
+  const charaBase64 = readPngTextChunk(u8, "ai_phone_character") ?? readPngTextChunk(u8, "chara");
   if (!charaBase64) return null;
 
   try {

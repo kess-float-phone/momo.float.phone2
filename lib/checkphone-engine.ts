@@ -87,6 +87,7 @@ import { loadXiaohongshuState } from "./xiaohongshu-storage";
 import { DEFAULT_CURRENCY, resolveCharacterCurrency, type CurrencyInfo } from "./currency";
 import { formatPromptTimestamp } from "./prompt-time";
 import { buildRelationshipLine, describeMeetMode, getMeetMode } from "./real-world/relationship";
+import { NO_API_MESSAGE } from "./provider-error-text";
 
 function buildCheckPhoneBilingualInstruction(enabled: boolean, customPrompt?: string): string {
   const prompt = enabled ? normalizeCheckPhoneBilingualPrompt(customPrompt) : "";
@@ -377,7 +378,7 @@ export async function generateCheckPhoneManifest(
   characterId: string,
 ): Promise<{ manifest: CheckPhoneManifest | null; error?: string; debugRawOutput?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { manifest: null, error: "未找到可用的 API 配置", debugRawOutput: "" };
+  if (!apiConfig) return { manifest: null, error: NO_API_MESSAGE, debugRawOutput: "" };
 
   try {
     const messages = await buildCheckPhoneManifestMessages(characterId, preset, worldBooks, regexes);
@@ -408,7 +409,7 @@ export async function previewCheckPhonePromptPayload(
   targetAppId: CheckPhoneAppId | "manifest",
 ): Promise<{ messages: LLMMessage[]; characterName: string; model: string; presetName: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) throw new Error("未找到可用的 API 配置");
+  if (!apiConfig) throw new Error(NO_API_MESSAGE);
   const character = loadCharacters().find((item) => item.id === characterId);
   const snapshot = targetAppId === "manifest"
     ? null
@@ -3945,7 +3946,7 @@ export async function generateCheckPhoneDouyin(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneDouyinPayload | null; summary: string; error?: string; debugRawOutput?: string; debugSanitizedOutput?: string; debugParseMode?: "raw" | "sanitized" | "failed"; debugParseError?: string; debugNormalizeError?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "douyin", preset, worldBooks, regexes, {
@@ -4004,7 +4005,7 @@ export async function generateCheckPhoneInstagram(
   debugNormalizeError?: string;
 }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "instagram", preset, worldBooks, regexes, {
@@ -4274,7 +4275,7 @@ export async function generateCheckPhoneNotes(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneNotesPayload | null; summary: string; error?: string; debugRawOutput?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "notes", preset, worldBooks, regexes, {
@@ -4311,7 +4312,7 @@ export async function generateCheckPhoneEmail(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneEmailPayload | null; summary: string; error?: string; debugRawOutput?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "email", preset, worldBooks, regexes, {
@@ -4357,7 +4358,7 @@ export async function generateCheckPhoneTakeout(
   debugNormalizeError?: string;
 }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "takeout", preset, worldBooks, regexes, {
@@ -4406,7 +4407,7 @@ export async function generateCheckPhoneTelegram(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneTelegramPayload | null; summary: string; error?: string; debugRawOutput?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "telegram", preset, worldBooks, regexes, {
@@ -4452,7 +4453,7 @@ export async function generateCheckPhoneSteam(
   debugNormalizeError?: string;
 }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "steam", preset, worldBooks, regexes, {
@@ -4511,7 +4512,7 @@ export async function generateCheckPhoneReddit(
   debugNormalizeError?: string;
 }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "reddit", preset, worldBooks, regexes, {
@@ -4570,7 +4571,7 @@ export async function generateCheckPhoneX(
   debugNormalizeError?: string;
 }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const characterName = loadCharacters().find((item) => item.id === characterId)?.name;
@@ -4630,7 +4631,7 @@ export async function generateCheckPhoneYoutube(
   debugNormalizeError?: string;
 }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "youtube", preset, worldBooks, regexes, {
@@ -4689,7 +4690,7 @@ export async function generateCheckPhoneBilibili(
   debugNormalizeError?: string;
 }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "bilibili", preset, worldBooks, regexes, {
@@ -4827,7 +4828,7 @@ export async function generateCheckPhoneMessages(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneMessagesPayload | null; summary: string; error?: string; debugRawOutput?: string; debugSanitizedOutput?: string; debugParseMode?: "raw" | "sanitized" | "failed"; debugParseError?: string; debugNormalizeError?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "messages", preset, worldBooks, regexes, {
@@ -5005,7 +5006,7 @@ export async function generateCheckPhoneBrowser(
   debugNormalizeError?: string;
 }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "browser", preset, worldBooks, regexes, {
@@ -5256,7 +5257,7 @@ export async function generateCheckPhonePhotos(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhonePhotosPayload | null; summary: string; error?: string; debugRawOutput?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "photos", preset, worldBooks, regexes, {
@@ -6107,7 +6108,7 @@ export async function generateCheckPhoneChat(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneChatPayload | null; summary: string; error?: string; debugRawOutput?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "" };
 
   try {
     const realPayload = buildRealCheckPhoneChatPayload(characterId);
@@ -6353,7 +6354,7 @@ export async function generateCheckPhoneAssets(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneAssetsPayload | null; summary: string; error?: string; debugRawOutput?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "assets", preset, worldBooks, regexes, {
@@ -6632,7 +6633,7 @@ export async function generateCheckPhonePhone(
   previousUpdatedAt?: string,
 ) : Promise<{ payload: CheckPhonePhonePayload | null; summary: string; error?: string; debugRawOutput?: string; debugSanitizedOutput?: string; debugParseMode?: "raw" | "sanitized" | "failed"; debugParseError?: string; debugNormalizeError?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "phone", preset, worldBooks, regexes, {
@@ -7028,7 +7029,7 @@ export async function generateCheckPhoneShopping(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneShoppingPayload | null; summary: string; error?: string; rawOutput?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", rawOutput: "" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, rawOutput: "" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "shopping", preset, worldBooks, regexes, {
@@ -7287,7 +7288,7 @@ export async function generateCheckPhoneMusic(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneMusicPayload | null; summary: string; error?: string; debugRawOutput?: string; debugParseMode?: "raw" | "sanitized" | "failed"; debugParseError?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "music", preset, worldBooks, regexes, {
@@ -7698,7 +7699,7 @@ export async function generateCheckPhoneDouban(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneDoubanPayload | null; summary: string; error?: string; debugRawOutput?: string; debugParseMode?: "raw" | "sanitized" | "failed"; debugParseError?: string; debugNormalizeError?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "douban", preset, worldBooks, regexes, {
@@ -8741,7 +8742,7 @@ export async function generateCheckPhoneXiaohongshu(
   debugNormalizeError?: string;
 }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "xiaohongshu", preset, worldBooks, regexes, {
@@ -8789,7 +8790,7 @@ export async function generateCheckPhoneWeibo(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneWeiboPayload | null; summary: string; error?: string; debugRawOutput?: string; debugParseMode?: "raw" | "sanitized" | "failed"; debugParseError?: string; debugNormalizeError?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "", debugParseMode: "failed" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "", debugParseMode: "failed" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "weibo", preset, worldBooks, regexes, {
@@ -8877,7 +8878,7 @@ export async function generateCheckPhoneReading(
   previousUpdatedAt?: string,
 ): Promise<{ payload: CheckPhoneReadingPayload | null; summary: string; error?: string; debugRawOutput?: string; debugSanitizedOutput?: string; debugParseMode?: "raw" | "sanitized" | "failed"; debugParseError?: string }> {
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { payload: null, summary: "", error: "未找到可用的 API 配置", debugRawOutput: "" };
+  if (!apiConfig) return { payload: null, summary: "", error: NO_API_MESSAGE, debugRawOutput: "" };
 
   try {
     const messages = await buildCheckPhoneAppMessages(characterId, "reading", preset, worldBooks, regexes, {
@@ -9053,7 +9054,7 @@ export async function generateCheckPhoneAppBatch(
   if (appIds.length === 0) return { items: [], error: "請至少選擇一個應用" };
 
   const { apiConfig, preset, worldBooks, regexes } = resolveCheckPhoneConfigs(characterId);
-  if (!apiConfig) return { items: [], error: "未找到可用的 API 配置" };
+  if (!apiConfig) return { items: [], error: NO_API_MESSAGE };
 
   try {
     const snapshots = await Promise.all(appIds.map((appId) => loadPhoneSnapshot(characterId, appId)));

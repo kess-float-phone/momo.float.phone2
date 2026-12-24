@@ -5,13 +5,14 @@ import { useState, useEffect, useCallback, useContext } from "react";
 import { Plus, RefreshCw, Rss, AlertCircle, FileEdit, Trash2, X, Check } from "lucide-react";
 import { SettingsContext } from "../phone-settings-app";
 import type { ApiConfig } from "@/lib/settings-types";
-import { loadApiConfigs, removeApiConfigReferences, saveApiConfigs } from "@/lib/settings-storage";
+import { ensureGlobalBindingDefaults, loadApiConfigs, removeApiConfigReferences, saveApiConfigs } from "@/lib/settings-storage";
 import { generateEmbedding, isEmbeddingModelName } from "@/lib/memory-embedding";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { Toggle, Input } from "@/components/ui/form";
 import { Alert } from "@/components/ui/feedback";
 import { determineBaseUrl, simpleLLMCall } from "@/lib/api-helpers";
 import { UsageLogPanel } from "./usage-log-panel";
+import { explainProviderError } from "@/lib/provider-error-text";
 
 const DEFAULT_CONFIGS: ApiConfig[] = [
     {
@@ -31,6 +32,21 @@ function getNativeToolProtocolLabel(config: ApiConfig): string {
     if (config.provider === "Anthropic" && !config.baseUrl) return "Anthropic";
     if (config.provider === "Google") return "Gemini";
     return "OpenAI-compatible";
+}
+
+/** 還缺什麼就直接說，不先送出去失敗一次。 */
+function missingFieldMessage(config: ApiConfig): string | null {
+    const baseUrl = determineBaseUrl(config).trim();
+    if (!baseUrl) return "先填 Base URL，服務商會給一個 https:// 開頭的網址";
+    if (!/^https?:\/\//i.test(baseUrl)) return "Base URL 要以 https:// 開頭";
+    if (!config.apiKey.trim()) return "先填 API Key，到服務商網站複製過來";
+    return null;
+}
+
+/** 已經在 API 設定裡了，不用再叫人「到 API 設定」。 */
+function formErrorText(error: unknown): string {
+    const text = explainProviderError(error) ?? (error instanceof Error ? error.message : String(error));
+    return text.replace(/到「API 設定」檢查，/g, "").replace(/到「API 設定」/g, "");
 }
 
 export function ApiSettings() {
@@ -124,6 +140,13 @@ export function ApiSettings() {
         setTestResult(newTestResults);
     };
 
+    /** 關掉編輯視窗：填齊的第一組直接成為全域預設，不用再去綁一次。 */
+    const closeEditor = () => {
+        setIsNewConfig(false);
+        setEditingId(null);
+        ensureGlobalBindingDefaults();
+    };
+
     // Use unified determineBaseUrl from api-helpers
 
     const fetchModels = async (config: ApiConfig) => {
@@ -132,8 +155,8 @@ export function ApiSettings() {
 
         try {
             const baseUrl = determineBaseUrl(config);
-            if (!baseUrl) throw new Error("缺少 Base URL");
-            if (!config.apiKey) throw new Error("缺少 API Key");
+            const missing = missingFieldMessage(config);
+            if (missing) throw new Error(missing);
 
             // Gemini 原生協議（/v1beta）：URL 用 ?key= 鑑權，響應是 { models: [{ name }] }
             // OpenAI 相容（/v1）：Authorization: Bearer + 響應是 { data: [{ id }] }
@@ -154,7 +177,7 @@ export function ApiSettings() {
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
+                throw new Error(`HTTP ${response.status}: ${JSON.stringify(errorData)}`);
             }
 
             const data = await response.json();
@@ -165,13 +188,16 @@ export function ApiSettings() {
             } else if (Array.isArray(data?.data)) {
                 modelNames = data.data.map((m: { id: string }) => m.id);
             } else {
-                throw new Error("返回資料格式不符合預期");
+                throw new Error("服務商沒有給模型清單，直接輸入模型名稱就好");
             }
             setFetchedModels(prev => ({ ...prev, [config.id]: modelNames }));
-            setTestResult(prev => ({ ...prev, [config.id]: { success: true, message: `成功獲取 ${modelNames.length} 個模型` } }));
+            setTestResult(prev => ({ ...prev, [config.id]: { success: modelNames.length > 0, message: modelNames.length === 0
+                ? "服務商沒有給模型清單，直接輸入模型名稱就好"
+                : config.defaultModel && !modelNames.includes(config.defaultModel)
+                    ? `拿到 ${modelNames.length} 個模型，但「${config.defaultModel}」不在裡面，請重選`
+                    : `拿到 ${modelNames.length} 個模型，從上面選一個` } }));
         } catch (error: unknown) {
-            const msg = error instanceof Error ? error.message : String(error);
-            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: `拉取失敗: ${msg}` } }));
+            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: formErrorText(error) } }));
             setFetchedModels(prev => ({ ...prev, [config.id]: [] }));
         } finally {
             setIsFetching(prev => ({ ...prev, [config.id]: false }));
@@ -179,8 +205,9 @@ export function ApiSettings() {
     };
 
     const testConnection = async (config: ApiConfig) => {
-        if (!config.defaultModel) {
-            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: "請先輸入或選擇預設模型" } }));
+        const missing = missingFieldMessage(config) ?? (config.defaultModel.trim() ? null : "先輸入模型名稱，或按「拉取模型列表」選一個");
+        if (missing) {
+            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: missing } }));
             return;
         }
 
@@ -192,10 +219,10 @@ export function ApiSettings() {
             // 導致 embedding 配置永遠 404「測試失敗」。
             if (isEmbeddingModelName(config.defaultModel)) {
                 const embedding = await generateEmbedding("你好", config, { throwOnError: true });
-                if (!embedding) throw new Error("介面未返回向量資料");
+                if (!embedding) throw new Error("模型沒給向量資料，確認這是不是向量模型");
                 setTestResult(prev => ({
                     ...prev,
-                    [config.id]: { success: true, message: `測試成功! 向量模型可用，維度 ${embedding.length}` },
+                    [config.id]: { success: true, message: `可以用了。向量模型，維度 ${embedding.length}` },
                 }));
                 return;
             }
@@ -215,11 +242,10 @@ export function ApiSettings() {
             const preview = reply.length > 80 ? `${reply.slice(0, 80)}...` : reply;
             setTestResult(prev => ({
                 ...prev,
-                [config.id]: { success: true, message: `測試成功! 模型回覆: ${preview}` },
+                [config.id]: { success: true, message: `可以用了，模型回：${preview}` },
             }));
         } catch (error: unknown) {
-            const msg = error instanceof Error ? error.message : String(error);
-            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: `測試失敗: ${msg}` } }));
+            setTestResult(prev => ({ ...prev, [config.id]: { success: false, message: formErrorText(error) } }));
         } finally {
             setIsTesting(prev => ({ ...prev, [config.id]: false }));
         }
@@ -267,7 +293,7 @@ export function ApiSettings() {
                         >
                             <div className="min-w-0 flex flex-col gap-1">
                                 <span className="truncate text-[calc(14.4px*var(--app-text-scale,1))] font-bold leading-tight text-[var(--c-text-title)]">{config.name || config.provider}</span>
-                                <span className="menu-desc truncate">{config.defaultModel || config.provider || "未設定模型"}</span>
+                                <span className="menu-desc truncate">{!config.apiKey ? "還沒填 API Key" : config.defaultModel || "還沒選模型"}</span>
                             </div>
                             <div className="flex gap-2 shrink-0 items-center justify-end">
                                 <button
@@ -318,9 +344,9 @@ export function ApiSettings() {
                 <div className="modal-overlay modal-overlay-bottom">
                     <div className="modal-sheet" data-ui="modal-sheet">
                         <div className="modal-header" data-ui="modal-header">
-                            <button onClick={() => { if (isNewConfig && editingId) removeConfig(editingId); setIsNewConfig(false); setEditingId(null); }} className="modal-header-btn modal-header-btn-muted"><X size={18} /></button>
+                            <button onClick={() => { if (isNewConfig && editingId) removeConfig(editingId); closeEditor(); }} className="modal-header-btn modal-header-btn-muted" aria-label="取消"><X size={18} /></button>
                             <span className="modal-header-title">{isNewConfig ? "新增配置" : "編輯配置"}</span>
-                            <button onClick={() => { setIsNewConfig(false); setEditingId(null); }} className="modal-header-btn modal-header-btn-action"><Check size={18} /></button>
+                            <button onClick={closeEditor} className="modal-header-btn modal-header-btn-action" aria-label="儲存"><Check size={18} /></button>
                         </div>
 
                         <div className="modal-body hide-scrollbar flex flex-col gap-4 pb-10" data-ui="modal-body">
@@ -372,7 +398,7 @@ export function ApiSettings() {
                                             <Input
                                                 type="url"
                                                 value={config.baseUrl || ""}
-                                                onChange={(e) => updateConfig(config.id, { baseUrl: e.target.value })}
+                                                onChange={(e) => updateConfig(config.id, { baseUrl: e.target.value.trim() })}
                                                 placeholder={
                                                     config.provider === "Custom"
                                                         ? "https://api.example.com/v1"
@@ -388,7 +414,7 @@ export function ApiSettings() {
                                             <Input
                                                 type="password"
                                                 value={config.apiKey}
-                                                onChange={(e) => updateConfig(config.id, { apiKey: e.target.value })}
+                                                onChange={(e) => updateConfig(config.id, { apiKey: e.target.value.trim() })}
                                                 placeholder="sk-..."
                                             />
                                         </div>
@@ -403,6 +429,9 @@ export function ApiSettings() {
                                                         className="ui-select flex-1"
                                                     >
                                                         <option value="">請選擇模型...</option>
+                                                        {config.defaultModel && !fetchedModels[config.id].includes(config.defaultModel) && (
+                                                            <option value={config.defaultModel}>{config.defaultModel}（不在清單裡）</option>
+                                                        )}
                                                         {fetchedModels[config.id].map(m => (
                                                             <option key={m} value={m}>{m}</option>
                                                         ))}

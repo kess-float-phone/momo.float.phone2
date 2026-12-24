@@ -19,6 +19,7 @@ import { rewriteCognition } from "./memory-cognition";
 import { selectForCoreRun } from "./memory-import";
 import { isBox } from "./memory-boxes";
 import { contentChangedAt } from "./memory-patch";
+import { NO_API_MESSAGE } from "./provider-error-text";
 
 const coreBuildingSet = new Set<string>();
 
@@ -76,7 +77,7 @@ async function runCoreMemoryPipelineInner(
 
     const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
     if (!apiConfig) {
-        return { success: false, error: "未配置記憶總結 API（請在綁定配置 → 輔助API綁定中設定）" };
+        return { success: false, error: NO_API_MESSAGE };
     }
 
     // 核心記憶被清空了：從頭整理，不然在一起、同居這類事實不會再回到核心

@@ -14,6 +14,7 @@ import {
     type QuizOption, type StrategyGame, type StrategyMode,
 } from "@/lib/strategy-book";
 import { splitProse } from "@/lib/prose-segments";
+import { ErrorText } from "@/components/ui/error-text";
 
 type CharLite = { id: string; name: string };
 type View = { kind: "home" } | { kind: "new" } | { kind: "game"; id: string };
@@ -110,7 +111,7 @@ export function StrategyApp({ onClose }: { onClose: () => void }) {
                 <button type="button" className="ui-btn ui-btn-primary strategy-new-btn" disabled={chars.length === 0} onClick={() => setView({ kind: "new" })}>
                     開新的一局
                 </button>
-                {chars.length === 0 && <p className="strategy-empty">還沒有角色</p>}
+                {chars.length === 0 && <p className="strategy-empty">還沒有角色，先到「角色」建一個</p>}
                 {playing.length > 0 && (
                     <section className="strategy-section">
                         <p className="settings-menu-section-title">進行中</p>
@@ -199,7 +200,7 @@ function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () =
                         ))}
                     </div>
                 </section>
-                {error && <p className="strategy-error" role="alert">{error}</p>}
+                {error && <p className="strategy-error" role="alert"><ErrorText text={error} /></p>}
                 <button type="button" className="ui-btn ui-btn-primary strategy-new-btn" disabled={busy || !charId} onClick={start}>
                     {busy ? "他在想怎麼開場…" : "開始"}
                 </button>
@@ -334,7 +335,7 @@ function GameView({ game, name, onBack }: { game: StrategyGame; name: string; on
                 )}
 
                 {busy && <p className="strategy-busy" role="status">{busy === "draft" ? "他在出題…" : busy === "finish" ? "他在寫結局…" : busy === "quiz" ? "他在想…" : "他在想怎麼出招…"}</p>}
-                {error && <p className="strategy-error" role="alert">{error}</p>}
+                {error && <p className="strategy-error" role="alert"><ErrorText text={error} /></p>}
 
                 {ended && game.ending && (
                     <div className="strategy-ending">

@@ -287,7 +287,7 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
                     {pickerPostId === post.id ? (
                       <div className="threads-picker">
                         {characters.length === 0 ? (
-                          <p className="threads-note">還沒有角色</p>
+                          <p className="threads-note">還沒有角色，先到「角色」建一個</p>
                         ) : (
                           characters.map(c => (
                             <button

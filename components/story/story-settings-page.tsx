@@ -596,7 +596,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
                 </label>
               ))}
             </div>
-          ) : <p className="story-settings-empty">請先在“配置綁定”中給劇情 APP 綁定大預設。</p>}
+          ) : <p className="story-settings-empty">先到「API 套用規則」給劇情選一組預設。</p>}
         </SettingCard>
 
         <SettingCard title="生成設定" hint="檢查預設條目與生成設定是否重複">

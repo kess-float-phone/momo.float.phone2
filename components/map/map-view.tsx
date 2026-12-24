@@ -16,6 +16,7 @@ import { expandEvent, companionDeclare, resolveRound, rollD100, ROLL_LABELS, for
 import { STAT_LABELS, ALL_STATS } from "@/lib/map-types";
 import MapRenderer from "./map-renderer";
 import MapTextStream from "./map-text-stream";
+import { NO_API_MESSAGE } from "@/lib/provider-error-text";
 
 type Props = {
   world: MapWorld;
@@ -404,7 +405,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
         ? resolveBinding(bindings, save.agents[0].characterId, "adventure")
         : resolveBinding(bindings, undefined, "adventure");
       const apiConfig = (dmSlot?.apiConfigId ? apiConfigs.find(c => c.id === dmSlot.apiConfigId) : null) || apiConfigs.find(c => c.apiKey) || apiConfigs[0];
-      if (!apiConfig?.apiKey) throw new Error("未找到有效的API配置，請先在設定中配置API");
+      if (!apiConfig?.apiKey) throw new Error(NO_API_MESSAGE);
 
       const companionIds = save.agents
         .filter(a => a.currentNodeId === save.currentNodeId)
@@ -553,7 +554,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
         ? resolveBinding(bindings, save.agents[0].characterId, "adventure")
         : resolveBinding(bindings, undefined, "adventure");
       const apiConfig = (dmSlot?.apiConfigId ? apiConfigs.find(c => c.id === dmSlot.apiConfigId) : null) || apiConfigs.find(c => c.apiKey) || apiConfigs[0];
-      if (!apiConfig?.apiKey) throw new Error("未找到有效的API配置");
+      if (!apiConfig?.apiKey) throw new Error(NO_API_MESSAGE);
 
       // ── Phase 3: Companions declare — detect already-replied from stream ──
       const companionIds = save.agents.map(a => a.characterId);
@@ -1149,7 +1150,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
       const bindings = loadBindingConfig();
       const slot = resolveBinding(bindings, characterId, "adventure");
       const apiConfig = (slot?.apiConfigId ? apiConfigs.find(c => c.id === slot.apiConfigId) : null) || apiConfigs.find(c => c.apiKey) || apiConfigs[0];
-      if (!apiConfig?.apiKey) throw new Error("未找到API配置");
+      if (!apiConfig?.apiKey) throw new Error(NO_API_MESSAGE);
 
       const decl = await companionDeclare(characterId, apiConfig, streamRef.current, save.agents.length > 1 ? userIdentity : undefined, save.agents.find(a => a.characterId === characterId)?.affinity);
 
@@ -1180,7 +1181,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
         ? resolveBinding(bindings, save.agents[0].characterId, "adventure")
         : resolveBinding(bindings, undefined, "adventure");
       const apiConfig = (dmSlot?.apiConfigId ? apiConfigs.find(c => c.id === dmSlot.apiConfigId) : null) || apiConfigs.find(c => c.apiKey) || apiConfigs[0];
-      if (!apiConfig?.apiKey) throw new Error("未找到有效的API配置");
+      if (!apiConfig?.apiKey) throw new Error(NO_API_MESSAGE);
 
       const playerName = userIdentity?.name || "你";
 

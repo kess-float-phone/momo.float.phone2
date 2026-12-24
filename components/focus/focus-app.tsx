@@ -152,7 +152,7 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
               <div className="focus-field">
                 <span className="focus-label">陪你的人</span>
                 {chars.length === 0 ? (
-                  <p className="focus-hint">還沒有角色</p>
+                  <p className="focus-hint">還沒有角色，先到「角色」建一個</p>
                 ) : (
                   <select className="focus-input" value={charId} onChange={e => setCharId(e.target.value)}>
                     {chars.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}

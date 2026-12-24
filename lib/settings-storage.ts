@@ -954,6 +954,24 @@ export function saveBindingConfig(config: BindingConfig, notify: boolean = true)
     if (notify) window.dispatchEvent(new CustomEvent("settings-bindings-updated"));
 }
 
+/** 這組 API 填齊了、真的能拿來聊天（有 Key、有網址；向量模型不算）。 */
+export function isChatApiConfigReady(config: ApiConfig): boolean {
+    if (!config.apiKey?.trim() || !config.defaultModel?.trim()) return false;
+    if (config.provider === "Custom" && !config.baseUrl?.trim()) return false;
+    return !/embed|rerank/i.test(config.defaultModel);
+}
+
+/**
+ * 全域預設該用哪組 API：已選的照舊；沒選、選的被刪掉，或停在一開始附的那組沒填 Key 的空白範例時，
+ * 換成第一組填齊的。沒有填齊的就先不選。
+ */
+export function pickGlobalApiConfigId(configs: ApiConfig[], currentId?: string): string | undefined {
+    const current = configs.find(c => c.id === currentId);
+    const isBlankSample = current?.id === "default-openai" && !current.apiKey?.trim();
+    if (current && !isBlankSample) return current.id;
+    return configs.find(isChatApiConfigReady)?.id ?? current?.id;
+}
+
 /**
  * 全域性預設繫結「所見即所得」：文本、生圖、預設、使用者身份不再有"未設定"態。
  * 未設定（或指向已刪除物件）時，把實際兜底值寫進儲存——API=第一個配置、
@@ -968,8 +986,9 @@ export function ensureGlobalBindingDefaults(): void {
     let changed = false;
 
     const apiConfigs = loadApiConfigs();
-    if (apiConfigs.length > 0 && !apiConfigs.some(c => c.id === global.apiConfigId)) {
-        global.apiConfigId = apiConfigs[0].id;
+    const nextApiId = pickGlobalApiConfigId(apiConfigs, global.apiConfigId);
+    if (nextApiId && nextApiId !== global.apiConfigId) {
+        global.apiConfigId = nextApiId;
         changed = true;
     }
     const imageSettings = loadImageGenerationSettings();

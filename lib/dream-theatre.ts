@@ -15,6 +15,7 @@ import { buildRelationshipLine } from "./real-world/relationship";
 import { buildAppWorldSetting } from "./app-character-context";
 import { buildDreamWakeReality, dreamWakeRules, DREAM_WAKE_MAX_CHARS } from "./dream-wake";
 import { fillCardNames } from "./user-macro";
+import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
 
 export const DREAMS_KEY = "float_dreams_v1";
 export const DREAMS_UPDATED_EVENT = "float-dreams-updated";
@@ -234,9 +235,9 @@ export async function loadDreamContext(characterId: string, extraScan = "") {
   if (!character) throw new Error("找不到這個角色。");
 
   const slot = resolveBinding(loadBindingConfig(), character.id, "chat");
-  if (!slot.apiConfigId) throw new Error("這個角色還沒綁定聊天 API，請先到綁定設定配置。");
+  if (!slot.apiConfigId) throw new Error(NO_API_MESSAGE);
   const apiConfig = loadApiConfigs().find(c => c.id === slot.apiConfigId);
-  if (!apiConfig) throw new Error("綁定的 API 配置不存在。");
+  if (!apiConfig) throw new Error(BOUND_API_GONE_MESSAGE);
 
   // 跟私聊同一套：聊天沒另選身分時用預設身分（以前只認聊天綁定的身分，沒綁就寫「使用者」，記憶裡卻是她的名字）
   const identity = resolveUserIdentity(character.id, "chat") ?? undefined;

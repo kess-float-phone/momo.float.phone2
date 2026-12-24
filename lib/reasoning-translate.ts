@@ -4,6 +4,7 @@
  */
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
+import { NO_API_MESSAGE } from "./provider-error-text";
 
 const TRANSLATE_INSTRUCTION = [
     "你是專業翻譯。把下面【待翻譯內容】裡的文字忠實翻譯成自然、地道的簡體中文。",
@@ -39,7 +40,7 @@ export async function translateReasoningText(
 
     const apiConfig = resolveAuxiliaryApiConfig("reasoningTranslateApiConfigId");
     if (!apiConfig) {
-        return { error: "請先在設定 → 綁定配置 → 輔助 API 中設定思維鏈翻譯 API（或設定全域預設 API）" };
+        return { error: NO_API_MESSAGE };
     }
 
     // 預設 90 秒超時，避免請求掛死導致呼叫方一直處於「翻譯中」狀態

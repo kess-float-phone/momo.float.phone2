@@ -4,6 +4,7 @@
 // 刻意不登記進備份分類：與底層呼叫日誌一樣落在「快取與未分類資料」。
 
 import { kvGet, kvSet, kvRemove } from "./kv-db";
+import { explainProviderError, rawErrorMessage, settingsPageForMessage } from "./provider-error-text";
 
 export type TokenUsage = { prompt?: number; completion?: number; total?: number };
 export type ResponseMeta = { model?: string; usage?: TokenUsage };
@@ -211,7 +212,7 @@ export function countPromptChars(messages: { content: unknown }[]): number {
 /** 失敗原因（短句）。kind 為 empty 時代表模型回傳空白。 */
 export function describeRequestFailure(error: unknown): { kind: "empty" | "fail"; reason: string } {
     const name = error && typeof error === "object" && "name" in error ? String((error as { name?: unknown }).name) : "";
-    const message = error instanceof Error ? error.message : String(error ?? "");
+    const message = rawErrorMessage(error);
     if (/blockReason:|finishReason: (content_filter|SAFETY|PROHIBITED|BLOCKLIST)/i.test(message)) {
         return { kind: "empty", reason: "內容被模型過濾" };
     }
@@ -222,19 +223,28 @@ export function describeRequestFailure(error: unknown): { kind: "empty" | "fail"
         const code = Number(status);
         const hint = code === 401 || code === 403 ? "金鑰無效或沒有權限"
             : code === 404 ? "找不到模型或網址"
+            : code === 402 ? "額度不足"
             : code === 429 ? "請求過多或額度不足"
             : code >= 500 ? "服務端錯誤"
             : "請求被拒絕";
         return { kind: "fail", reason: `${hint}（${status}）` };
     }
-    if (/Network Error|Failed to fetch|NetworkError|網路/i.test(message)) return { kind: "fail", reason: "網路連線失敗" };
+    if (/Network Error|Failed to fetch|Load failed|NetworkError|網路/i.test(message)) return { kind: "fail", reason: "網路連線失敗" };
     const firstLine = message.split("\n")[0].trim();
     return { kind: "fail", reason: firstLine ? firstLine.slice(0, 60) : "未知錯誤" };
 }
 
+/** 給使用者看的失敗說明：發生什麼＋怎麼解決；認不得的就用短句原因。 */
+export function explainRequestFailure(error: unknown): string {
+    const message = error instanceof Error ? error.message : String(error ?? "");
+    if (settingsPageForMessage(message)) return message;
+    return explainProviderError(error) ?? describeRequestFailure(error).reason;
+}
+
 /** 給使用者看的單行說明（聊天室錯誤提示用）。 */
 export function formatFailureLine(error: unknown): string {
-    const { kind, reason } = describeRequestFailure(error);
+    const { kind } = describeRequestFailure(error);
+    const reason = explainRequestFailure(error);
     return kind === "empty" ? `沒有收到回覆：${reason}` : `回覆失敗：${reason}`;
 }
 

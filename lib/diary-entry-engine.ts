@@ -17,6 +17,7 @@ import { buildCalendarScheduleMarker } from "./calendar-storage";
 import { characterWeekStart } from "./char-routine";
 import { buildGoalsPromptLine } from "./char-goals";
 import { buildMoodPromptLine } from "./mood-tracker";
+import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
 
 type ResolvedDiaryEntryGeneration = {
   character: Character;
@@ -39,11 +40,11 @@ async function resolveDiaryEntryGeneration(
   const bindings = loadBindingConfig();
   const slot = resolveBinding(bindings, character.id, "diary");
   if (!slot.apiConfigId) {
-    throw new ChatEngineError(`未給「日記」綁定 ${character.name} 的 API 配置。`);
+    throw new ChatEngineError(NO_API_MESSAGE);
   }
 
   const apiConfig = loadApiConfigs().find(entry => entry.id === slot.apiConfigId);
-  if (!apiConfig) throw new ChatEngineError(`找不到 ${character.name} 的 API 配置。`);
+  if (!apiConfig) throw new ChatEngineError(BOUND_API_GONE_MESSAGE);
 
   const presets = loadPresets();
   let preset = slot.presetId ? presets.find(entry => entry.id === slot.presetId) ?? null : null;

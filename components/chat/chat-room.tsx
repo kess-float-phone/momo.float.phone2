@@ -28,7 +28,7 @@ import { assessMood } from "@/lib/mood-tracker";
 import { recordCharMoney, recordCharMoneyAction, settleCharWalletSchedule } from "@/lib/char-wallet";
 import { usePresence } from "@/components/chat/now-moment-chip";
 import { generateChatCompletion, generateOfflineChatCompletion, flattenCompletionResult, ChatEngineError } from "@/lib/chat-engine";
-import { describeRequestFailure, formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
+import { explainRequestFailure, formatFailureLine, formatMetaLine, takeResponseMeta } from "@/lib/usage-log";
 import { isAiSelfCharacter } from "@/lib/real-world/prompt";
 import { normalizeOfflineStyle, OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
 import { recordAiSelfActualModel } from "@/lib/real-world/ai-self-model";
@@ -119,6 +119,7 @@ import {
     saveStoryLaunchTarget,
     updateStorySession,
 } from "@/lib/story-storage";
+import { ErrorText } from "@/components/ui/error-text";
 
 // ── Call system message detection ──────────────────────────
 // Call messages are stored with user/assistant role for correct prompt alternation,
@@ -3692,7 +3693,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             const errorMsg = pushChatMessage({
                 sessionId: session.id,
                 role: "system",
-                content: `⚠️ ${errorPrefix}：${describeRequestFailure(error).reason}`,
+                content: `⚠️ ${errorPrefix}：${explainRequestFailure(error)}`,
             });
             setMessages(prev => [...prev, errorMsg]);
         } finally {
@@ -4725,7 +4726,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             } catch (error: any) {
                 if (!isCurrentOfflineRun() || isAbortLikeError(error)) return;
                 offlineTextInputRef.current?.setText(currentText);
-                showChatToast(`線下生成失敗: ${error?.message || String(error)}`, 3000);
+                showChatToast(`線下生成失敗：${explainRequestFailure(error)}`, 5000);
             } finally {
                 if (!finishOfflineGenerationRun(session.id, offlineRunId)) return;
                 setPendingOfflineUserText("");
@@ -6581,7 +6582,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                                         const displayTarget = target === userIdentity?.name ? "你" : target;
                                                         return `${displaySender} 拍了拍 ${displayTarget}`;
                                                     })()
-                                                    : formatSysMsgForUI(msg.content, msg)}
+                                                    : msg.content.startsWith("⚠️") ? <span className="chat-error-text"><ErrorText text={msg.content} /></span> : formatSysMsgForUI(msg.content, msg)}
                                             </>
                                         )}
                                         {activeMessageId === msg.id && renderSystemContextMenu(msg)}

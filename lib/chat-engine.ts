@@ -129,12 +129,16 @@ import {
 import { parseOfflineResponse, extractThinkingTag, type ParsedOfflineResponse } from "./chat-offline-storage";
 import { throwIfAborted } from "./abort-utils";
 import { armShortcutContinuation, SHORTCUT_VISION_OFF_NOTE, type ShortcutContinuationHandle, type ShortcutContinuationStyle } from "./shortcut-continuation-client";
+import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE, explainProviderError } from "./provider-error-text";
 
 
 
 export class ChatEngineError extends Error {
+    /** 原始錯誤（含代碼與服務商回的內容）；message 是給使用者看的白話 */
+    rawMessage: string;
     constructor(message: string) {
-        super(message);
+        super(explainProviderError(message) ?? message);
+        this.rawMessage = message;
         this.name = "ChatEngineError";
     }
 }
@@ -2259,12 +2263,12 @@ export async function buildChatPromptMessages(
     const activeSlot = resolveBinding(bindings, character.id, resolvedAppId);
 
     if (!activeSlot.apiConfigId) {
-        throw new ChatEngineError(`還沒幫 ${character.name} 綁定 API，請到設定 → 綁定管理 → 聊天。`);
+        throw new ChatEngineError(NO_API_MESSAGE);
     }
 
     const apiConfigs = loadApiConfigs();
     const config = apiConfigs.find(c => c.id === activeSlot.apiConfigId);
-    if (!config) throw new ChatEngineError(`API Configuration not found for ${character.name}.`);
+    if (!config) throw new ChatEngineError(BOUND_API_GONE_MESSAGE);
 
     const presets = loadPresets();
     let preset = activeSlot.presetId ? presets.find(p => p.id === activeSlot.presetId) || null : null;

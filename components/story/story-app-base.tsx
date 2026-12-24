@@ -1361,7 +1361,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
     const voiceConfig = resolveVoiceConfig(activeCharacterId, "story");
     if (!voiceConfig || !voiceConfig.enableTTS) {
-      showVoiceNotice("請先在配置綁定中為劇情綁定可用的語音方案");
+      showVoiceNotice("先到「API 套用規則」選一組語音 API");
       return false;
     }
 

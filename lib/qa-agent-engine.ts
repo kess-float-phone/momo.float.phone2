@@ -26,6 +26,7 @@ import {
     type QaCreatedContent,
     type QaProposedCommit,
 } from "./qa-agent-tools";
+import { NO_API_MESSAGE } from "./provider-error-text";
 
 // ── 答疑引擎（P0：知識問答，無工具）──────────────────
 // 流式 + 失敗降級非流式的雙路徑，模式與小卷（mascot-engine）一致。
@@ -61,7 +62,7 @@ export function resolveQaApiConfig(): ApiConfig | null {
 function requireQaApiConfig(): ApiConfig {
     const config = resolveQaApiConfig();
     if (!config) {
-        throw new Error("還沒有可用的 API 配置。請先到「設定 → API 設定」新增 LLM API（Base URL + API Key），再回來提問。");
+        throw new Error(NO_API_MESSAGE);
     }
     return config;
 }

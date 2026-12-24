@@ -167,6 +167,8 @@ import { sendBrowserNotification } from "@/lib/browser-notification";
 import type { ChatSharePayload } from "@/lib/chat-share";
 import { completePendingMcpOAuthCallback } from "@/lib/tool-executor";
 import { LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
+import { ErrorText } from "@/components/ui/error-text";
+import { settingsPageForMessage } from "@/lib/provider-error-text";
 
 // 擋住自訂 App「要求回覆 → 回覆又觸發 App」的無限迴圈（整個頁面共用一份）。
 const appReplyChainGuard = createAppReplyChainGuard();
@@ -1873,6 +1875,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   useEffect(() => {
     const onMascotNav = (e: Event) => {
       const { app, mode } = (e as CustomEvent).detail ?? {};
+      setNotice(null);
       if (app === "desktop") setActiveApp(null);
       else if (app) {
         setActiveApp(app as DesktopIconId);
@@ -2143,7 +2146,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     if (!notice) {
       return;
     }
-    const timeout = window.setTimeout(() => setNotice(null), 2200);
+    // 有「去設定」可按的、或字比較長的，多停一下才來得及看
+    const timeout = window.setTimeout(() => setNotice(null), settingsPageForMessage(notice) ? 6000 : notice.length > 24 ? 4000 : 2200);
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
@@ -4269,8 +4273,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
               </header>
 
               {notice ? (
-                <aside className="phone-shell-notice" role="status" aria-live="polite">
-                  {notice}
+                <aside className="phone-shell-notice" role="status" aria-live="polite" onClick={() => setNotice(null)}>
+                  <ErrorText text={notice} />
                 </aside>
               ) : null}
 

@@ -487,7 +487,11 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                 try {
                     const parsed = parseWorldBookFromJson(await file.text(), file.name.replace(/\.json$/i, ""));
                     if (!parsed) {
-                        rows.push({ file: file.name, outcome: "fail", reason: "格式不正確" });
+                        rows.push({ file: file.name, outcome: "fail", reason: "讀不懂這個檔案，要選世界書匯出的 .json" });
+                        continue;
+                    }
+                    if (parsed.entries.length === 0) {
+                        rows.push({ file: file.name, outcome: "fail", reason: "裡面沒有世界書條目，確認有沒有選錯檔案" });
                         continue;
                     }
                     const key = normalizeImportName(parsed.name);

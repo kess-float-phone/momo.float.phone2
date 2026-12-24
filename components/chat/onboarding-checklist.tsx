@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { kvGet, kvSet } from "@/lib/kv-db";
-import { loadApiConfigs } from "@/lib/settings-storage";
+import { isChatApiConfigReady, loadApiConfigs } from "@/lib/settings-storage";
 import { loadCharacters } from "@/lib/character-storage";
 import { addChatContact, createOrGetSession, loadChatContacts, loadChatMessages, loadChatSessions, type ChatSession } from "@/lib/chat-storage";
 import { mascotNavigate } from "@/lib/mascot-events";
@@ -18,7 +18,7 @@ function readProgress(): Progress {
   const chatted = loadChatSessions().some(
     s => !s.isGroup && characterIds.has(s.contactId) && loadChatMessages(s.id, 1).length > 0,
   );
-  return { api: loadApiConfigs().length > 0, character: characters.length > 0, chat: chatted };
+  return { api: loadApiConfigs().some(isChatApiConfigReady), character: characters.length > 0, chat: chatted };
 }
 
 /** 新手三步清單：只在尚未完成且沒按「先不用」時顯示，放在聊天列表上方。 */

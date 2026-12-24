@@ -287,7 +287,7 @@ export async function generateScheduleBatches(
   const plans = planScheduleBatches(characterIds, weekStart);
   const progress: BatchProgress = {};
   const planned = new Set(plans.flatMap(plan => plan.members.map(member => member.character.id)));
-  for (const id of characterIds) progress[id] = planned.has(id) ? { status: "waiting" } : { status: "failed", note: "沒有可以排的日子或沒綁日曆 API" };
+  for (const id of characterIds) progress[id] = planned.has(id) ? { status: "waiting" } : { status: "failed", note: "這週沒有可以排的日子了" };
   const report = () => onProgress?.({ ...progress });
   report();
   let calls = 0;

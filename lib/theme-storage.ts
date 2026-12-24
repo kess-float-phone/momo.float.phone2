@@ -39,7 +39,7 @@ export function checkAnimatedAssetSize(blob: Blob): string | null {
 }
 
 /** 把上傳異常翻譯成給使用者看的文案。 */
-export function describeAssetSaveError(error: unknown, fallback = "上傳失敗，請重試"): string {
+export function describeAssetSaveError(error: unknown, fallback = "這張圖讀不了，換一張 JPG 或 PNG"): string {
   if (error instanceof AnimatedAssetTooLargeError) {
     const limitMb = Math.round(ANIMATED_ASSET_MAX_BYTES / (1024 * 1024));
     return `GIF 需小於 ${limitMb}MB，請換一張`;

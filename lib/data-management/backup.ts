@@ -465,8 +465,19 @@ function generateZipBlob(zip: JSZip): Promise<Blob> {
   });
 }
 
+async function openBackupZip(blob: Blob): Promise<JSZip> {
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(blob);
+  } catch {
+    throw new Error("這不是備份檔，要選匯出時存下的 ai-phone-backup 開頭的 .zip");
+  }
+  if (!zip.file("manifest.json")) throw new Error("這個 .zip 不是小手機的備份，要選 ai-phone-backup 開頭的那個");
+  return zip;
+}
+
 export async function readBackupBlob(blob: Blob): Promise<BackupEnvelope> {
-  const zip = await JSZip.loadAsync(blob);
+  const zip = await openBackupZip(blob);
   const manifestFile = zip.file("manifest.json");
   if (!manifestFile) throw new Error("備份檔案缺少 manifest.json");
   const manifest = await parseManifestFile(manifestFile);
@@ -489,7 +500,7 @@ export async function readBackupBlob(blob: Blob): Promise<BackupEnvelope> {
 
 /** Read only the tiny manifest for the import preview; module JSON stays compressed. */
 export async function readBackupManifest(blob: Blob): Promise<BackupManifest> {
-  const zip = await JSZip.loadAsync(blob);
+  const zip = await openBackupZip(blob);
   const manifestFile = zip.file("manifest.json");
   if (!manifestFile) throw new Error("備份檔案缺少 manifest.json");
   return parseManifestFile(manifestFile);
@@ -506,7 +517,7 @@ export async function downloadBackupBlob(blob: Blob, manifest: BackupManifest, o
 }
 
 export async function importBackupBlob(blob: Blob, moduleIds?: DataModuleId[], options: ImportOptions = {}): Promise<ImportResult> {
-  const zip = await JSZip.loadAsync(blob);
+  const zip = await openBackupZip(blob);
   const manifestFile = zip.file("manifest.json");
   if (!manifestFile) throw new Error("備份檔案缺少 manifest.json");
   await parseManifestFile(manifestFile);

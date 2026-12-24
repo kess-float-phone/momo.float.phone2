@@ -49,9 +49,7 @@ export function GroupCreateModal({ onClose, onCreate }: GroupCreateModalProps) {
                 {step === "pick" ? (
                     <>
                         <span className="modal-header-title">選擇群成員</span>
-                        {enriched.length === 0 ? (
-                            <span className="menu-desc">還沒有聯絡人，請先新增好友</span>
-                        ) : (
+                        {enriched.length > 0 && (
                             <div className="chat-contact-list">
                                 {enriched.map(c => {
                                     const isSelected = selectedIds.has(c.characterId);
@@ -82,8 +80,13 @@ export function GroupCreateModal({ onClose, onCreate }: GroupCreateModalProps) {
                                 下一步 ({selectedIds.size} 人)
                             </button>
                         )}
-                        {selectedIds.size === 1 && (
-                            <p className="ts-12 text-[var(--c-icon)] text-center m-0">至少選擇 2 位成員</p>
+                        {selectedIds.size < 2 && (
+                            <>
+                                <p className="ts-12 text-[var(--c-icon)] text-center m-0">
+                                    {enriched.length < 2 ? "群聊至少要 2 位好友，先按右上角「＋」裡的「新增好友」" : "至少選擇 2 位成員"}
+                                </p>
+                                <button onClick={onClose} className="ui-btn ui-btn-ghost w-full">取消</button>
+                            </>
                         )}
                     </>
                 ) : (

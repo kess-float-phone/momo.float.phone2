@@ -322,7 +322,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                             if (!showMascot && regularItems.length === 0) {
                                 return (
                                     <div className="px-5 py-10 text-center text-[var(--c-icon)] ts-14">
-                                        暫無聊天記錄，點選右上角「+」發起聊天
+                                        {keyword ? "找不到符合的聊天" : listTab === "group" ? "還沒有群聊，按右上角「＋」建立群聊" : "還沒有聊天，按右上角「＋」發起聊天"}
                                     </div>
                                 );
                             }
@@ -348,16 +348,21 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
             {isSearchModalOpen && (
                 <div style={{ position: 'absolute', inset: 0, zIndex: 9999, background: '#ffffff' }}>
                 <div style={{ position: 'absolute', inset: 0, background: 'var(--c-page-body-bg)' }}>
-                <PageShell title="新增朋友" onBack={() => setIsSearchModalOpen(false)}>
+                <PageShell title="新增朋友" onBack={() => {
+                    // 一層一層退：申請 → 名片 → 搜尋 → 關閉
+                    if (isSendingRequest) setIsSendingRequest(false);
+                    else if (searchResult) setSearchResult(undefined);
+                    else setIsSearchModalOpen(false);
+                }}>
 
-                    {!searchResult && searchResult !== null && (
+                    {!searchResult && (
                         <div className="page-menu">
                             <div className="menu-group">
                                 <div className="menu-item">
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--c-icon)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                     <input
                                         autoFocus
-                                        placeholder="微訊號/手機號"
+                                        placeholder="名字或號碼"
                                         value={searchQuery}
                                         onChange={(e) => {
                                             setSearchQuery(e.target.value);
@@ -377,7 +382,8 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                         className="menu-item"
                                         onClick={() => {
                                             const chars = loadCharacters();
-                                            const found = chars.find(c => c.wechatID === searchQuery.trim() || c.id === searchQuery.trim());
+                                            const query = searchQuery.trim();
+                                            const found = chars.find(c => c.wechatID === query || c.id === query) ?? chars.find(c => c.name.trim().toLowerCase() === query.toLowerCase());
                                             setSearchResult(found || null);
                                         }}
                                     >
@@ -391,7 +397,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                 )}
                             </div>
 
-                            {/* 備選：已有角色卡但還不在聯絡人裡，點選直接填入號碼 */}
+                            {/* 備選：已有角色卡但還不在聯絡人裡，點了直接看名片、加好友 */}
                             {(() => {
                                 const contactIds = new Set(loadChatContacts().map(c => c.characterId));
                                 const candidates = loadCharacters().filter(c => !contactIds.has(c.id));
@@ -399,7 +405,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                 return (
                                     <div className="menu-group" style={{ marginTop: 12 }}>
                                         <div className="menu-item" style={{ pointerEvents: "none" }}>
-                                            <span className="menu-desc">還不是好友的角色（點選填入號碼）</span>
+                                            <span className="menu-desc">還不是好友的角色</span>
                                         </div>
                                         {!mascotSettings.chatEnabled && (
                                             <button
@@ -427,7 +433,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                                 className="menu-item"
                                                 onClick={() => {
                                                     setSearchQuery(c.wechatID?.trim() || c.id);
-                                                    setSearchResult(undefined);
+                                                    setSearchResult(c);
                                                 }}
                                             >
                                                 <div className="add-friend-avatar" style={{ width: 36, height: 36, borderRadius: 8, overflow: "hidden", flexShrink: 0 }}>
@@ -453,7 +459,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
 
                     {searchResult === null && (
                         <div className="ui-empty">
-                            <span className="menu-desc">該使用者不存在</span>
+                            <span className="menu-desc">找不到這個人，換個名字或號碼</span>
                         </div>
                     )}
 
@@ -732,7 +738,7 @@ function ContactPicker({ onClose, onSelect }: { onClose: () => void; onSelect: (
             <div className="modal-dialog" onClick={e => e.stopPropagation()}>
                 <span className="modal-header-title">選擇聯絡人</span>
                 {enrichedContacts.length === 0 ? (
-                    <span className="menu-desc">暫無聯絡人，請先新增好友</span>
+                    <span className="menu-desc">還沒有聯絡人，先按右上角「＋」裡的「新增好友」</span>
                 ) : (
                     <div className="chat-contact-list">
                         {enrichedContacts.map(c => (
