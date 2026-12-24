@@ -5,7 +5,7 @@ import type { MemoryConfig, MemoryEntry } from "./memory-types";
 import { loadMemoryEntries, loadMemoryEntriesByType } from "./memory-storage";
 import { resolveAuxiliaryApiConfig, resolveRerankApiConfig } from "./settings-storage";
 import { generateEmbedding, generateEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
-import { buildEventRecallQuery, buildRecallQuery, dateHits, entityHits, parseDateRanges } from "./memory-recall-query";
+import { buildEventRecallQuery, buildRecallQuery, dateBoosts, entityHits } from "./memory-recall-query";
 import { baselinePoint, isPinned, pickRumination, recentEmotion, ruminationChance, type EmotionPoint } from "./memory-rooms";
 import { RERANK_CANDIDATES, isRerankReady, requestRerank, orderAfterRerank, takeWithinBudget } from "./memory-rerank";
 import { expandRecalledBoxes, recallPool } from "./memory-boxes";
@@ -133,10 +133,10 @@ export async function retrieveMemoriesForPrompt(
         }
     }
     if (recallQuery) {
-        // 實體：提到記憶的標籤，每個 +0.25、最多 +0.4；日期：落在提到的那段時間 +0.25
+        // 實體：提到記憶的標籤，每個 +0.25、最多 +0.4；日期：落在提到的那段時間 +0.25（話裡有主題時，今天／最近只 +0.02）
         boosts = {};
         for (const [id, count] of entityHits(recallQuery.userText, longTermEntries)) boosts[id] = Math.min(0.4, 0.25 * count);
-        for (const id of dateHits(parseDateRanges(recallQuery.userText, Date.now()), longTermEntries)) boosts[id] = (boosts[id] ?? 0) + 0.25;
+        for (const [id, boost] of dateBoosts(recallQuery.userText, longTermEntries, Date.now())) boosts[id] = (boosts[id] ?? 0) + boost;
     }
     const embeddingApiConfig = config.vectorRecallEnabled && query
         ? resolveAuxiliaryApiConfig("embeddingApiConfigId")
