@@ -4,7 +4,7 @@ import { formatZonedChineseDateTime, getSystemTimeZone, getZonedWeekday, normali
 import { getCurrentCalendarScheduleForPrompt, loadCalendarWeekPlan, zonedWallClock } from "./calendar-storage";
 import { formatIsoDate, getWeekStartIso } from "./calendar-utils";
 import { getScheduleNow } from "./schedule-now";
-import { isUnagreedUserPlan, scheduleUserNames, USER_PLAN_TAG } from "./schedule-user-plan";
+import { isUnagreedUserPlan, loadUserPlanContext, USER_PLAN_TAG } from "./schedule-user-plan";
 import { buildAppRealWorldBlock, isAiSelfCharacter } from "./real-world/prompt";
 
 export const DREAM_WAKE_MIN_CHARS = 300;
@@ -28,7 +28,7 @@ export function buildDreamWakeReality(input: { characterId: string; name: string
     const place = getScheduleNow(input.characterId, now, tz).place;
     if (place && current === "無") lines.push(`你人在：${place}`);
     const wall = zonedWallClock(now, tz);
-    const names = scheduleUserNames(input.characterId);
+    const names = loadUserPlanContext(input.characterId);
     const date = formatIsoDate(wall);
     const minutes = wall.getHours() * 60 + wall.getMinutes();
     const plan = loadCalendarWeekPlan("character", input.characterId, getWeekStartIso(wall));

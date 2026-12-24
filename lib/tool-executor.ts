@@ -35,7 +35,7 @@ import {
     loadOwnerCalendarPlans,
     upsertCalendarScheduleItem,
 } from "./calendar-storage";
-import { isUnagreedUserPlan, scheduleUserNames } from "./schedule-user-plan";
+import { isUnagreedUserPlan, loadUserPlanContext } from "./schedule-user-plan";
 import type { CalendarOwnerType, CalendarScheduleItem } from "./calendar-types";
 import {
     formatIsoDate,
@@ -2153,7 +2153,7 @@ function formatCalendarItemForTool(item: CalendarScheduleItem, ownerId?: string)
         title: item.title,
         emoji: item.emoji || "",
         source: item.source,
-        ...(ownerId && isUnagreedUserPlan(item, scheduleUserNames(ownerId)) ? { note: "只是他的打算，還沒跟使用者約好" } : {}),
+        ...(ownerId && isUnagreedUserPlan(item, loadUserPlanContext(ownerId)) ? { note: "只是他的打算，還沒跟使用者約好" } : {}),
     };
 }
 

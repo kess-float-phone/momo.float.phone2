@@ -4,7 +4,7 @@ import type { CalendarScheduleItem } from "./calendar-types";
 import { formatIsoDate, getWeekStartIso, timeToMinutes } from "./calendar-utils";
 import { getCurrentCalendarScheduleForPrompt, loadCalendarWeekPlan, zonedWallClock } from "./calendar-storage";
 import { getRoutineState, loadCharRoutine, loadScheduleHints, scheduleTimeZoneOf } from "./char-routine";
-import { isUnagreedUserPlan, scheduleUserNames, USER_PLAN_TAG } from "./schedule-user-plan";
+import { isUnagreedUserPlan, loadUserPlanContext, USER_PLAN_TAG } from "./schedule-user-plan";
 
 const DAY = 1440;
 type Placed = { item: CalendarScheduleItem; start: number; end: number };
@@ -64,7 +64,7 @@ export function describeScheduleNow(characterId: string, now: Date = new Date(),
     return state.moving ? `${active}（人還在路上，沒到${splitRoute(state.current?.location).pop()}）` : active;
   }
   if (!state.previous && !state.next) return "無";
-  const names = scheduleUserNames(characterId);
+  const names = loadUserPlanContext(characterId);
   const day = (item: CalendarScheduleItem) => item.date === state.today ? "" : item.date < state.today ? "昨天 " : "明天 ";
   const title = (item: CalendarScheduleItem) => `${item.title}${isUnagreedUserPlan(item, names) ? USER_PLAN_TAG : ""}`;
   // 作息說他這時在上班或睡覺、日程卻是空檔：上一項的地點不一定準

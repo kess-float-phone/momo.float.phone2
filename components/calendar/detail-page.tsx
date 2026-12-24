@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Columns2, Settings2 } from "lucide-react";
 import type { CalendarScheduleItem } from "@/lib/calendar-types";
 import type { MenstrualDayState } from "@/lib/menstrual-storage";
@@ -34,6 +34,7 @@ export function CalendarDetailPage({
   onBack,
   onSelectedChange,
   onEditItem,
+  isPromise,
 }: {
   initialDate: string;
   todayIso: string;
@@ -50,6 +51,8 @@ export function CalendarDetailPage({
   onBack: () => void;
   onSelectedChange: (iso: string) => void;
   onEditItem: (item: CalendarScheduleItem) => void;
+  /** 真的跟使用者約好的才標「見面約定」 */
+  isPromise: (item: CalendarScheduleItem) => boolean;
 }) {
   const [center, setCenter] = useState(initialDate);
   const [selectedIso, setSelectedIso] = useState(initialDate);
@@ -60,6 +63,8 @@ export function CalendarDetailPage({
   const tlHeadRef = useRef<HTMLDivElement>(null);
   const tlVRef = useRef<HTMLDivElement>(null);
   const suppressRef = useRef(false);
+  /** 上次對齊時的寬度 */
+  const alignedWidthRef = useRef(0);
   const reducedMotion = useMemo(
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     [],
@@ -181,35 +186,48 @@ export function CalendarDetailPage({
     if (!opts?.fromTimeline) snapStripTo(iso, true);
   };
 
-  // 資料範圍（weeks/days）變化後：重新定位所有滾動與高亮
-  useEffect(() => {
-    requestAnimationFrame(() => {
-      const sel = selectedRef.current;
-      snapStripTo(sel, false);
-      snapTimelineTo(sel, false);
-      paintSelection(false);
-      updateRangePill(daysRef.current.indexOf(sel));
-      if (tlVRef.current && tlVRef.current.scrollTop === 0) {
-        // 預設視角從 08:00 開始，往上滾動可檢視更早時間
-        tlVRef.current.scrollTop = 8 * HOUR_H;
-      }
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [center]);
-
-  // 每頁天數變化後：按新列寬重新對齊選中日
-  const didMountDppRef = useRef(false);
-  useEffect(() => {
-    if (!didMountDppRef.current) {
-      didMountDppRef.current = true;
+  // 停在選中那天：直接改捲動位置，之後才輪到瀏覽器發 scroll，那時算出來的就是同一天
+  const alignToSelected = () => {
+    const tl = tlHRef.current;
+    const sel = selectedRef.current;
+    const idx = daysRef.current.indexOf(sel);
+    if (!tl || idx < 0) return;
+    // 一頁好幾天時，太靠近範圍尾端捲不到最左邊，會被當成選了別天：以選中那天為中心重建範圍
+    if (idx > daysRef.current.length - dppRef.current && sel !== center) {
+      setCenter(sel);
       return;
     }
-    requestAnimationFrame(() => {
-      snapTimelineTo(selectedRef.current, false);
-      updateRangePill(daysRef.current.indexOf(selectedRef.current));
-    });
+    alignedWidthRef.current = tl.clientWidth;
+    tl.scrollLeft = idx * (tl.clientWidth / dppRef.current);
+    if (tlHeadRef.current) tlHeadRef.current.scrollLeft = tl.scrollLeft;
+    snapStripTo(sel, false);
+    paintSelection(false);
+    updateRangePill(idx);
+  };
+
+  // 日期範圍、每頁天數變化後：畫面顯示前就對齊，不等下一幀（等的時候 scroll 會先把選中的日期改掉）
+  useLayoutEffect(() => {
+    alignToSelected();
+    // 預設視角從 08:00 開始，往上滾動可檢視更早時間
+    if (tlVRef.current && tlVRef.current.scrollTop === 0) tlVRef.current.scrollTop = 8 * HOUR_H;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [daysPerPage]);
+  }, [center, daysPerPage]);
+
+  // 轉向、視窗寬度改變也停在同一天
+  const alignRef = useRef(alignToSelected);
+  alignRef.current = alignToSelected;
+  useEffect(() => {
+    const tl = tlHRef.current;
+    if (!tl) return;
+    let width = tl.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (tl.clientWidth === width) return;
+      width = tl.clientWidth;
+      alignRef.current();
+    });
+    observer.observe(tl);
+    return () => observer.disconnect();
+  }, []);
 
   // 時間軸橫向滾動：灰膠囊逐幀跟隨；索引變化立即聯動選中
   const handleTimelineScroll = () => {
@@ -218,6 +236,7 @@ export function CalendarDetailPage({
     if (tlHeadRef.current) tlHeadRef.current.scrollLeft = tl.scrollLeft;
     const colW = tl.clientWidth / dppRef.current;
     if (colW <= 0) return;
+    if (tl.clientWidth !== alignedWidthRef.current) return;
     const fIdx = tl.scrollLeft / colW;
     updateRangePill(fIdx);
     if (suppressRef.current) return;
@@ -401,7 +420,7 @@ export function CalendarDetailPage({
                         type="button"
                         className="calendar-tl-event"
                         data-color={pos.item.colorKey}
-                        data-kind={pos.item.kind}
+                        data-kind={isPromise(pos.item) ? pos.item.kind : undefined}
                         data-compact={pos.compact ? "true" : undefined}
                         data-narrow={daysPerPage >= 5 ? "true" : undefined}
                         style={{
@@ -418,7 +437,7 @@ export function CalendarDetailPage({
                         <span>
                           {pos.item.startTime}–{pos.item.endTime}
                           {pos.item.location ? ` · ${pos.item.location}` : ""}
-                          {pos.item.kind === "meetup" ? ` · ${CALENDAR_MEETUP_LABEL}` : ""}
+                          {pos.item.kind === "meetup" && isPromise(pos.item) ? ` · ${CALENDAR_MEETUP_LABEL}` : ""}
                           {pos.item.source === "generated" ? " · AI" : ""}
                         </span>
                       </button>

@@ -32,7 +32,7 @@ import {
 } from "./calendar-engine";
 import { buildRelatedScheduleLines } from "./schedule-relations";
 import { loadScheduleThreads, parseThreadLines, saveScheduleThreads } from "./schedule-threads";
-import { scheduleUserNames } from "./schedule-user-plan";
+import { isUserPromise, loadUserPlanContext } from "./schedule-user-plan";
 
 /** 一次呼叫最多幾個人、幾個「人×天」：再多輸出太長，容易寫到一半斷掉或越寫越少 */
 export const BATCH_MAX_PEOPLE = 4;
@@ -122,7 +122,7 @@ const oldItems = (member: Member, weekStart: string): CalendarScheduleItem[] =>
 
 /** 不換掉的：手動新增、約好的、今天已經過完的。 */
 function isKept(item: CalendarScheduleItem, member: Member): boolean {
-  return item.source === "manual" || item.kind === "meetup" || item.agreed === true
+  return isUserPromise(item, loadUserPlanContext(member.character.id))
     || (item.date === member.today && timeToMinutes(item.endTime) <= member.nowMinute);
 }
 
@@ -171,7 +171,7 @@ export function buildBatchMessages(plan: BatchPlan, weekStart: string): LLMMessa
 
   const people = members.map((member, i) => {
     const { character, dates } = member;
-    const userNames = scheduleUserNames(character.id);
+    const userNames = loadUserPlanContext(character.id).names;
     const routine = loadCharRoutine(character.id);
     const ownBook = joinEntries(activeEntries(member.bookIds.filter(id => !sharedIds.includes(id)), personas[i]), OWN_BOOK_MAX);
     const kept = oldItems(member, weekStart).filter(item => isKept(item, member));
@@ -212,7 +212,7 @@ export function buildBatchMessages(plan: BatchPlan, weekStart: string): LLMMessa
     buildDayTypeLine(allDates),
     "每個人都要像不同的人：照各自的人設、工作和作息，不要大家同一時間吃飯、睡覺、做一樣的事，也不要共用句型。",
     "這些人當中彼此有關係的，可以有一起做的事：兩個人的日程都要寫，日期、開始結束時間和地點一模一樣，內容各寫各的角度；沒關係的人不要硬湊。禁止把一個人的私事、心事和秘密寫進別人的日程；別人的日程只寫他自己看得到的事。",
-    "這裡沒有他們跟使用者最近的對話：禁止排任何需要使用者一起參與的事（見面、一起打遊戲、通話），禁止寫使用者答應、說過或做過什麼。他自己單方面的小事可以偶爾有（想到對方、買東西給對方、想傳訊息給對方）。",
+    "這裡沒有他們跟使用者最近的對話：禁止排任何需要使用者一起參與的事（見面、一起打遊戲、通話），禁止寫使用者答應、說過或做過什麼，也禁止加【見面約定】【約好】。他自己單方面的小事可以偶爾有（想到對方、買東西給對方、想傳訊息給對方）。",
     "每個人每一天排 8～14 條（含吃飯與移動），從起床到睡覺；最後一個人、最後一天也要跟第一個人第一天一樣細。睡覺條目事項就寫「睡覺」，時間不能跨午夜，跨夜拆成兩條。",
     `某個人排到最後一天還有事情沒做完，另起一行寫「代號|未完：簡短描述」，每人最多 3 行；沒有就不寫。`,
     `全部的人都排完後，最後單獨一行寫「${SCHEDULE_DONE_MARK}」。`,
@@ -247,7 +247,8 @@ async function runOnce(plan: BatchPlan, weekStart: string): Promise<MemberResult
   const lastWritten = parts.reduce((last, part, i) => (part ? i : last), -1);
   return members.map((member, i) => {
     const mine = parts[i];
-    const items = parseScheduleLines(mine, member.dates);
+    // 這裡不排跟使用者的約定：模型多加的標記一律拿掉
+    const items = parseScheduleLines(mine, member.dates).map(({ kind: _kind, agreed: _agreed, ...item }) => item);
     if (items.length === 0) return { items: [], incomplete: [...member.dates] };
     // 斷掉只會斷在最後寫到的那個人；前面的人只看有沒有漏掉整天
     const incomplete = findIncompleteScheduleDates(finished || i < lastWritten ? `${mine}\n${SCHEDULE_DONE_MARK}` : mine, items, member.dates, cut && i === lastWritten);

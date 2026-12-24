@@ -2,10 +2,12 @@
 import type { CalendarScheduleItem } from "./calendar-types";
 import { timeToMinutes } from "./calendar-utils";
 
-/** 一小時的高度（px）。排到細節後 15 分鐘的移動很常見，要放得下一行字 */
-export const CALENDAR_HOUR_HEIGHT = 72;
-/** 再短的行程也至少這麼高，看得到標題、點得到 */
-const MIN_EVENT_HEIGHT = 18;
+/** 一小時的高度（px）。排到細節後 10 分鐘的移動很常見，要放得下一行字、又不蓋到下一格 */
+export const CALENDAR_HOUR_HEIGHT = 96;
+/** 一行標題的高度（10 分鐘的格子剛好放得下） */
+const MIN_EVENT_HEIGHT = 15;
+/** 比 10 分鐘還短的，排版時當作佔 10 分鐘：跟下一條撞到就並排，不互相蓋住 */
+const MIN_EVENT_MINUTES = 10;
 /** 低於這個高度（約 40 分鐘）只放一行標題，不露出被切掉一半的字 */
 const COMPACT_HEIGHT = 50;
 const LINE = 15;
@@ -55,6 +57,7 @@ export function layoutDayEvents(items: readonly CalendarScheduleItem[]): Positio
   };
 
   for (const entry of sorted) {
+    const visualEnd = Math.max(entry.end, entry.start + MIN_EVENT_MINUTES);
     if (clusterEntries.length > 0 && entry.start >= clusterMaxEnd) {
       flush();
       clusterMaxEnd = -1;
@@ -62,12 +65,12 @@ export function layoutDayEvents(items: readonly CalendarScheduleItem[]): Positio
     let column = columnEnds.findIndex(end => end <= entry.start);
     if (column === -1) {
       column = columnEnds.length;
-      columnEnds.push(entry.end);
+      columnEnds.push(visualEnd);
     } else {
-      columnEnds[column] = entry.end;
+      columnEnds[column] = visualEnd;
     }
     clusterEntries.push({ entry, column });
-    clusterMaxEnd = Math.max(clusterMaxEnd, entry.end);
+    clusterMaxEnd = Math.max(clusterMaxEnd, visualEnd);
   }
   flush();
   return results;

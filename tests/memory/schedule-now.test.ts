@@ -14,6 +14,7 @@ import { getPresence } from "../../lib/char-presence";
 import { NOW_CACHE_KEY, readNowCache } from "../../lib/now-moment";
 import { kvSet } from "../../lib/kv-db";
 
+const HER = { names: ["葉安冉"], others: [], canMeet: true };
 const TZ = "Asia/Tokyo";
 const at = (iso: string) => new Date(`${iso}+09:00`);
 let n = 0;
@@ -84,9 +85,9 @@ test("跟她一起的事：約好的標記收得到，沒約的讀出來標成�
         "2026-12-27|週日|21:00|22:00|家裡|📞|跟葉安冉通報戰況|空閒|",
         "2026-12-27|週日|22:00|22:30|家裡|💬|傳照片給葉安冉|空閒|",
     ].join("\n"), ["2026-12-27"]);
-    assert.deepEqual(rows.map(row => isUnagreedUserPlan(row, ["葉安冉"])), [false, true, false]);
+    assert.deepEqual(rows.map(row => isUnagreedUserPlan(row, HER)), [false, true, false]);
     assert.equal(rows[0].title, "跟葉安冉連線打遊戲");
-    assert.ok(!isUnagreedUserPlan({ ...rows[1], source: "manual" }, ["葉安冉"]), "手動新增算約好");
+    assert.ok(!isUnagreedUserPlan({ ...rows[1], source: "manual" }, HER), "手動新增算約好");
 });
 
 test("每個讀整週日程的地方都看得到「還沒約好」，此刻也是", () => {

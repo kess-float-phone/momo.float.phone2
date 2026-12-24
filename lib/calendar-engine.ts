@@ -20,7 +20,7 @@ import { buildGoalsScheduleLine } from "./char-goals";
 import { buildWalletScheduleLine } from "./char-wallet";
 import { loadCharRoutine, describeRoutine, findLateChatAt, isChatHeated, REGULARITY_LABEL, scheduleTimeZoneOf } from "./char-routine";
 import { buildRelatedScheduleLines } from "./schedule-relations";
-import { CALENDAR_AGREED_LABEL, scheduleUserNames, isUnagreedUserPlan, USER_PLAN_NOTE, USER_PLAN_TAG } from "./schedule-user-plan";
+import { CALENDAR_AGREED_LABEL, loadUserPlanContext, isUnagreedUserPlan, dropFalsePromises, USER_PLAN_NOTE, USER_PLAN_TAG } from "./schedule-user-plan";
 import { loadChatMessages, loadChatSessions } from "./chat-storage";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { loadScheduleThreads, parseThreadLines, saveScheduleThreads } from "./schedule-threads";
@@ -76,7 +76,7 @@ function buildSyntheticUserCharacter(identity: UserIdentity | null): Character {
   };
 }
 
-type CalendarContinuity = { recentLines: string[]; threads: string[]; routine: string; lateFact: string; goals?: string; outline?: string[]; pastToday?: string[]; related?: string[]; userName?: string };
+type CalendarContinuity = { recentLines: string[]; threads: string[]; routine: string; lateFact: string; goals?: string; outline?: string[]; pastToday?: string[]; related?: string[]; userName?: string; canMeet?: boolean };
 
 /** 每角色哪幾天已經排到細節（快取性質，不進備份）。舊版只記一個日期字串，讀的時候一起認。 */
 const SCHEDULE_REFINED_KEY = "float_schedule_refined_v1";
@@ -151,10 +151,17 @@ export function buildDayTypeLine(dates: string[]): string {
 }
 
 /** 跟使用者一起做的事：真的約好的才能排成確定的行程，沒約的只能排他自己那一半。 */
-export function buildUserPlanRules(userName?: string): string[] {
+export function buildUserPlanRules(userName?: string, canMeet = true): string[] {
   const who = userName?.trim() ? `使用者（${userName.trim()}，日程裡寫這個名字也是同一個人）` : "使用者";
+  const tags = canMeet
+    ? `約好見面的在事項開頭加【${CALENDAR_MEETUP_LABEL}】，約好的線上活動在事項開頭加【${CALENDAR_AGREED_LABEL}】；沒說好的不能加。`
+    : `約好的線上活動在事項開頭加【${CALENDAR_AGREED_LABEL}】；沒說好的不能加。`;
   return [
-    `需要${who}一起參與的事（見面、一起打遊戲、通話、視訊、一起看片），只有聊天裡兩個人真的說好了、或已有日程裡手動寫好的，才能排成確定的行程，時間照說好的。約好見面的在事項開頭加【${CALENDAR_MEETUP_LABEL}】，約好的線上活動在事項開頭加【${CALENDAR_AGREED_LABEL}】；沒說好的不能加。`,
+    canMeet
+      ? "角色卡、世界書或世界觀寫明你們在不同世界、不能見面時，禁止排跟使用者見面、同場或使用者會到場的事；約好的只可能是線上的事。"
+      : `你們不在同一個世界或不能見面：禁止排跟使用者見面、同場、使用者會到場的事，禁止用【${CALENDAR_MEETUP_LABEL}】。約好的只可能是線上的事（打遊戲、通話、一起看片）。`,
+    `需要${who}一起參與的事（${canMeet ? "見面、" : ""}一起打遊戲、通話、視訊、一起看片），只有聊天裡兩個人真的說好了、或已有日程裡手動寫好的，才能排成確定的行程，時間照說好的。${tags}`,
+    `禁止把${canMeet ? `【${CALENDAR_MEETUP_LABEL}】或` : ""}【${CALENDAR_AGREED_LABEL}】加在跟別人約的事、公事或他自己的行程上；那些直接寫事項就好。`,
     "禁止替使用者安排沒約好的時間：只有一方提過、還沒答應、或根本沒提過的，都算沒約好。禁止寫成對方已經答應、會出現，也禁止寫對方做了什麼、說了什麼。這種時候只能排他自己那一半（例如「想找她打遊戲，先問她有沒有空」），或把那段留空閒。",
     "他自己單方面做的小事不受這條限制：想到對方、買東西給對方、傳訊息給對方，照樣可以排。",
   ];
@@ -173,7 +180,7 @@ export function buildCalendarTriggerInstruction(ownerName: string, dates: readon
     ...SCHEDULE_ITEM_RULES,
     ...CALENDAR_ALIVE_RULES,
     buildDayTypeLine([...dates]),
-    ...buildUserPlanRules(continuity?.userName),
+    ...buildUserPlanRules(continuity?.userName, continuity?.canMeet),
     ...(continuity?.routine
       ? [
           `${ownerName}的作息習慣（只是大概，不是鐵律）：${continuity.routine}。`,
@@ -570,9 +577,10 @@ async function generateScheduleDates(
     const routineObj = loadCharRoutine(ownerId);
     const anchorDate = dates[0];
     const userName = resolveUserIdentity(ownerId, "calendar")?.name?.trim();
-    const userNames = scheduleUserNames(ownerId);
+    const planContext = loadUserPlanContext(ownerId);
     const continuity: CalendarContinuity = {
       userName,
+      canMeet: planContext.canMeet,
       recentLines: [],
       threads: loadScheduleThreads(ownerId, anchorDate).map(t => `${t.text}（${t.date} 起）`),
       routine: routineObj ? `${describeRoutine(routineObj)}（規律程度：${REGULARITY_LABEL[routineObj.regularity]}）` : "",
@@ -591,7 +599,7 @@ async function generateScheduleDates(
         .sort((a, b) => a.startTime.localeCompare(b.startTime));
       for (const item of dayItems) {
         const title = item.title.replace(/^[\[【][^\]】]*[\]】]\s*/, "").slice(0, 24);
-        lines.push(`${prev} ${item.startTime} ${title}${isUnagreedUserPlan(item, userNames) ? USER_PLAN_TAG : ""}${item.location ? ` @${item.location.slice(0, 12)}` : ""}`);
+        lines.push(`${prev} ${item.startTime} ${title}${isUnagreedUserPlan(item, planContext) ? USER_PLAN_TAG : ""}${item.location ? ` @${item.location.slice(0, 12)}` : ""}`);
       }
     }
     continuity.recentLines = lines.slice(-24);
@@ -613,14 +621,14 @@ async function generateScheduleDates(
     }
     const sortedOld = [...oldItems].sort((a, b) => `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`));
     if (opts.useOutline) {
-      continuity.outline = sortedOld.slice(0, 14 * dates.length).map(item => `${dates.length > 1 ? `${item.date} ` : ""}${formatCalendarScheduleItemForPrompt(item, userNames)}`);
+      continuity.outline = sortedOld.slice(0, 14 * dates.length).map(item => `${dates.length > 1 ? `${item.date} ` : ""}${formatCalendarScheduleItemForPrompt(item, planContext)}`);
     } else {
       // 重排本週：今天已經過完的時段不要改寫，聊天可能提過
       const wall = ownerToday(ownerId);
       const nowMinute = wall.getHours() * 60 + wall.getMinutes();
       continuity.pastToday = sortedOld
         .filter(item => item.date === opts.today && timeToMinutes(item.endTime) <= nowMinute)
-        .map(item => formatCalendarScheduleItemForPrompt(item, userNames));
+        .map(item => formatCalendarScheduleItemForPrompt(item, planContext));
     }
 
     const messages: LLMMessage[] = [
@@ -629,7 +637,7 @@ async function generateScheduleDates(
     ];
     calls += 1;
     const { text: rawText, cut } = await requestScheduleText(resolved, messages, dates.length > 1);
-    const items = parseScheduleLines(rawText, dates);
+    const items = dropFalsePromises(parseScheduleLines(rawText, dates), planContext);
     if (items.length === 0) return { items: [], incomplete: [...dates], calls };
     const incomplete = findIncompleteScheduleDates(rawText, items, dates, cut);
     const done = dates.filter(date => items.some(item => item.date === date));
@@ -655,7 +663,7 @@ export async function previewCalendarPromptPayload(
   const resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart);
   const remaining = remainingWeekDates(weekStart, formatIsoDate(ownerToday(ownerId)));
   const triggerInstruction = buildCalendarTriggerInstruction(resolved.ownerName, remaining.length > 0 ? remaining : getWeekDates(weekStart), {
-    recentLines: [], threads: [], routine: "", lateFact: "", userName: resolveUserIdentity(ownerId, "calendar")?.name?.trim(),
+    recentLines: [], threads: [], routine: "", lateFact: "", userName: resolveUserIdentity(ownerId, "calendar")?.name?.trim(), canMeet: loadUserPlanContext(ownerId).canMeet,
   });
 
   const messages: LLMMessage[] = [
