@@ -18,10 +18,16 @@ import { coreVersionsToPrune, nextCoreVersion, previousCoreText } from "./core-m
 import { rewriteCognition } from "./memory-cognition";
 import { selectForCoreRun } from "./memory-import";
 import { isBox } from "./memory-boxes";
+import { withTabLock } from "./memory-busy";
 import { contentChangedAt } from "./memory-patch";
+import { memoryEventDateKey } from "./memory-event-time";
+import { loadCharacters } from "./character-storage";
+import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { NO_API_MESSAGE } from "./provider-error-text";
 
 const coreBuildingSet = new Set<string>();
+
+const CORE_DATE_NOTE = "（每條前面是那件事的日期，只用來分先後、判斷哪個才是最新狀態。禁止照抄日期或逐條列時間；只有在一起、紀念日這類重要的日子才寫進核心記憶。）";
 
 type CoreTimelineItem = {
     id: string;
@@ -54,7 +60,8 @@ export async function runCoreMemoryPipeline(
     }
     coreBuildingSet.add(characterId);
     try {
-        return await runCoreMemoryPipelineInner(characterId, characterName, options);
+        return await withTabLock("core", characterId, () => runCoreMemoryPipelineInner(characterId, characterName, options),
+            { success: false, error: "正在提煉這個角色的核心記憶，請稍後再試" });
     } finally {
         coreBuildingSet.delete(characterId);
     }
@@ -66,7 +73,7 @@ async function runCoreMemoryPipelineInner(
     options?: { force?: boolean },
 ): Promise<{ success: boolean; error?: string; rebuiltCount?: number }> {
     const config = loadMemoryConfig();
-    const allEntries = await loadMemoryEntries(characterId);
+    const allEntries = await loadMemoryEntries(characterId, { strict: true });
     // 事件盒是盒裡記憶的整合，不重複算
     const allLongTermEntries = allEntries.filter(entry => entry.type === "long_term" && !isBox(entry));
     const coreEntries = allEntries.filter(entry => entry.type === "core");
@@ -81,7 +88,9 @@ async function runCoreMemoryPipelineInner(
     }
 
     // 核心記憶被清空了：從頭整理，不然在一起、同居這類事實不會再回到核心
-    const afterTimestamp = options?.force || coreEntries.length === 0 ? undefined : (getLastCoreSummarizedTimestamp(characterId) ?? undefined);
+    // 進度比現在還晚（手機時間被調回來過）也從頭整理，不然之後記下的都會被當成整理過了
+    const lastCoreAt = getLastCoreSummarizedTimestamp(characterId);
+    const afterTimestamp = options?.force || coreEntries.length === 0 || !lastCoreAt || lastCoreAt > new Date().toISOString() ? undefined : lastCoreAt;
     // 上次之後新記下的，和上次之後被糾正或改過內容的
     const changedSince = (entry: MemoryEntry, since: string | undefined) => !since || entry.createdAt > since || contentChangedAt(entry) > since;
     // 搬來的舊記憶只取一部分、整體有字數上限，免得一次塞爆提示詞
@@ -106,19 +115,29 @@ async function runCoreMemoryPipelineInner(
     if (!formatted) return { success: false, error: "格式化核心記憶資料失敗" };
 
     const { eventsText, earliest, latest } = formatted;
+    // 每條附上是哪一天的事（角色那邊的日子），才分得出先後、哪個是最新狀態；常駐認知那份照舊不附
+    const timeZone = normalizeTimeZone(loadCharacters().find(item => item.id === characterId)?.timeZone) ?? getSystemTimeZone();
+    const byId = new Map(allLongTermEntries.map(entry => [entry.id, entry]));
+    const dayOf = (id: string) => {
+        const entry = byId.get(id)!;
+        // 搬來、原文沒寫日期的：建立時間是搬家那天，不是事情發生那天
+        return entry.metadata?.origin === "import" && !entry.metadata.timeSpan && !entry.metadata.eventAt ? "" : memoryEventDateKey(entry, timeZone);
+    };
+    const days = entries.map(entry => dayOf(entry.id)).filter(Boolean).sort();
+    const datedText = `${CORE_DATE_NOTE}\n${entries.map(entry => `- ${dayOf(entry.id) || "以前（沒寫日期）"}：${entry.content}`).join("\n")}`;
     const previousCore = previousCoreText(coreEntries) || "（尚無）";
     const promptTemplate = config.coreMemoryPrompt?.trim() || DEFAULT_CORE_MEMORY_PROMPT;
     // 自訂提示詞沒有 {{previousCore}} 時，把目前的核心記憶放在新增記憶前面一起給模型，新版本才能取代舊版。
     const eventsForPrompt = /\{\{previousCore\}\}/i.test(promptTemplate)
-        ? eventsText
-        : `【目前的核心記憶】\n${previousCore}\n\n【新增的長期記憶】\n${eventsText}`;
+        ? datedText
+        : `【目前的核心記憶】\n${previousCore}\n\n【新增的長期記憶】\n${datedText}`;
     const prompt = promptTemplate
-        .replace(/\{\{char\}\}/gi, characterName)
-        .replace(/\{\{earliest\}\}/gi, earliest)
-        .replace(/\{\{latest\}\}/gi, latest)
-        .replace(/\{\{previousCore\}\}/gi, previousCore)
-        .replace(/\{\{events\}\}/gi, eventsForPrompt)
-        .replace(/\{\{longTermMemories\}\}/gi, eventsForPrompt);
+        .replace(/\{\{char\}\}/gi, () => characterName)
+        .replace(/\{\{earliest\}\}/gi, () => days[0] ?? earliest)
+        .replace(/\{\{latest\}\}/gi, () => days[days.length - 1] ?? latest)
+        .replace(/\{\{previousCore\}\}/gi, () => previousCore)
+        .replace(/\{\{events\}\}/gi, () => eventsForPrompt)
+        .replace(/\{\{longTermMemories\}\}/gi, () => eventsForPrompt);
 
     const result = await simpleLLMCall(
         apiConfig,

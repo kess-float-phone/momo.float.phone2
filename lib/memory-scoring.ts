@@ -6,6 +6,7 @@ import type { MemoryCategory, MemoryEntry } from "./memory-types";
 import { memoryEventIso } from "./memory-event-time";
 import { isMemoryCategory } from "./memory-types";
 import type { LinkMap } from "./memory-links";
+import { saysDifferentThing } from "./memory-same-thing";
 import type { EmotionPoint, MemoryMood, MemoryRoom } from "./memory-rooms";
 import { ROOM_WEIGHTS, isDormant, isMemoryMood, isMemoryRoom, isPinned, pickRumination, pinnedUntilOf, primingMultiplier, roomDecay, roomOf } from "./memory-rooms";
 
@@ -446,9 +447,11 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
     const items: SummaryItem[] = [];
     // 模型寫的「#2」照它輸出的順序數；中間略過空白的條目時要換算
     const itemNo = new Map<number, number>();
+    let revisions = 0;
     for (const [rawIndex, raw] of data.entries()) {
         if (!raw || typeof raw !== "object") continue;
         const record = raw as Record<string, unknown>;
+        if (typeof record.revise === "string") { revisions++; continue; }
         const content = typeof record.content === "string" ? record.content.trim() : "";
         if (!content) continue;
         const importance = importanceFromLevel(record.importance, scale);
@@ -478,7 +481,8 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
             ...(date ? { date } : {}), ...(entities.length ? { entities } : {}) });
         itemNo.set(rawIndex + 1, items.length);
     }
-    if (data.length > 0 && items.length === 0) return null;
+    // 只有跟著訊息改寫的（見 memory-revise）也算讀得懂：沒有新的要記
+    if (data.length > revisions && items.length === 0) return null;
     return items;
 }
 
@@ -503,42 +507,23 @@ export function normalizeForDedup(text: string): string {
 /** 向量相似度達到這個值就視為同一件事。 */
 export const DUPLICATE_SIMILARITY = 0.92;
 
-function numbersIn(text: string): Set<string> {
-    return new Set((text.normalize("NFKC").match(/\d+(?:\.\d+)?/g) ?? []).map(value => String(Number(value))));
-}
-
-const NEGATIONS = /[不沒没別别未無无]/g;
-
 /**
- * 向量很像、講的卻不是同一件事：
- * - 兩邊都有數字而且對不上（12/20 和 12/27 的電影、85 分和 90 分）；一邊只是少寫幾個數字不算
- * - 除了「不／沒」以外幾乎一字不差（吃香菜／不吃香菜）
- * 併起來新的那句會整條不見，所以寧可多存一條。
- */
-export function saysDifferentThing(a: string, b: string): boolean {
-    const numsA = numbersIn(a);
-    const numsB = numbersIn(b);
-    if (numsA.size && numsB.size && [...numsA].some(n => !numsB.has(n)) && [...numsB].some(n => !numsA.has(n))) return true;
-    const keyA = normalizeForDedup(a);
-    const keyB = normalizeForDedup(b);
-    return (keyA.match(NEGATIONS) ?? []).length !== (keyB.match(NEGATIONS) ?? []).length
-        && keyA.replace(NEGATIONS, "") === keyB.replace(NEGATIONS, "");
-}
-
-/**
- * 找出與候選內容重複的既有記憶：有向量就比相似度，否則比正規化後的文字。
+ * 找出與候選內容重複的既有記憶：有向量就比相似度，否則比正規化後的文字；
+ * 兩種都要再過 saysDifferentThing（只差時間、人名、好惡、取消這類的不是同一件事）。selfNames 是使用者的名字。
  */
 export function findDuplicate(
     candidate: { content: string; embedding?: number[] },
     existing: Array<{ content: string; embedding?: number[] }>,
+    selfNames: readonly string[] = [],
 ): number {
     const key = normalizeForDedup(candidate.content);
     for (let i = 0; i < existing.length; i++) {
         const other = existing[i];
-        if (candidate.embedding?.length && other.embedding?.length
-            && cosine(candidate.embedding, other.embedding) >= DUPLICATE_SIMILARITY
-            && !saysDifferentThing(candidate.content, other.content)) return i;
-        if (key && key === normalizeForDedup(other.content)) return i;
+        const similar = Boolean(candidate.embedding?.length && other.embedding?.length)
+            && cosine(candidate.embedding!, other.embedding!) >= DUPLICATE_SIMILARITY;
+        // 拿掉標點後一樣的也要看：「1/23 考試」和「12/3 考試」會變成同一串
+        if ((similar || (key && key === normalizeForDedup(other.content)))
+            && !saysDifferentThing(candidate.content, other.content, selfNames)) return i;
     }
     return -1;
 }

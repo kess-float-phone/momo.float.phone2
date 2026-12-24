@@ -14,6 +14,8 @@ import { MemoryCognitionPanel } from "./memory-cognition-panel";
 import { MemoryImportRow } from "./memory-import-row";
 import { MemorySearchInput } from "./memory-search-input";
 import { UnboxRow } from "./unbox-row";
+import { ReviseRow } from "./revise-row";
+import { SkippedRow } from "./skipped-row";
 import { TextMergeRow } from "./text-merge-row";
 import { DeleteRestoreRow } from "./delete-restore-row";
 import { DeletedCharacterMemories } from "./deleted-character-memories";
@@ -1843,6 +1845,19 @@ export function MemoryBankPage({
                             />
                             <UnboxRow
                                 characterId={selectedCharId}
+                                onNotice={showNotice}
+                                onChanged={() => void loadDetailData(selectedCharId)}
+                                refreshKey={longTermEntries}
+                            />
+                            <ReviseRow
+                                characterId={selectedCharId}
+                                onNotice={showNotice}
+                                onChanged={() => void loadDetailData(selectedCharId)}
+                                refreshKey={longTermEntries}
+                            />
+                            <SkippedRow
+                                characterId={selectedCharId}
+                                characterName={selectedChar?.name ?? ""}
                                 onNotice={showNotice}
                                 onChanged={() => void loadDetailData(selectedCharId)}
                                 refreshKey={longTermEntries}

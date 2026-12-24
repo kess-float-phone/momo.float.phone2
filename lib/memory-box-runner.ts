@@ -3,7 +3,7 @@
 // 整合失敗時盒照樣存在，只是還沒有經過，盒裡的記憶照常各自被想起。
 
 import type { MemoryEntry } from "./memory-types";
-import { loadMemoryConfig, loadMemoryEntriesByType, patchMemoryEntry, saveMemoryEntry } from "./memory-storage";
+import { loadMemoryConfig, loadMemoryEntriesByType, patchMemoryEntry, saveMemoryBatch } from "./memory-storage";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { loadCharacters } from "./character-storage";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
@@ -15,18 +15,18 @@ import { boxMemberIds, boxTimeSpan, buildIntegratePrompt, isBox, isStaleBox, pla
 /** 長期總結後：把新記憶收進盒，該整合的整合。 */
 export async function placeIntoBoxes(characterId: string, characterName: string, newEntries: MemoryEntry[]): Promise<void> {
     if (newEntries.length === 0) return;
-    const all = await loadMemoryEntriesByType(characterId, "long_term");
+    const all = await loadMemoryEntriesByType(characterId, "long_term", { strict: true });
     const now = Date.now();
     let seq = 0;
     // 用存檔裡的最新版本（整理房間後 metadata 可能變了）
     const latest = new Map(all.map(entry => [entry.id, entry]));
     const fresh = newEntries.map(entry => latest.get(entry.id)).filter((e): e is MemoryEntry => Boolean(e));
     const plan = planBoxes(fresh, all, now, () => `mem_lt_box_${now}_${seq++}_${Math.random().toString(36).slice(2, 6)}`);
-    for (const entry of plan.boxes) await saveMemoryEntry(entry);
-    // 盒裡的記憶只多標 boxId，其他欄位照資料庫裡最新的
-    for (const entry of plan.members) {
-        await patchMemoryEntry(entry.id, current => ({ ...current, metadata: { ...(current.metadata ?? {}), boxId: entry.metadata?.boxId } }));
-    }
+    // 盒和盒裡的記憶一起寫；盒裡的記憶只多標 boxId，其他欄位照資料庫裡最新的
+    await saveMemoryBatch(plan.boxes, plan.members.map(entry => ({
+        id: entry.id,
+        change: current => ({ ...current, metadata: { ...(current.metadata ?? {}), boxId: entry.metadata?.boxId } }),
+    })));
     for (const id of plan.toIntegrate) {
         // 她親手改過的經過不自動重寫；之後進盒的記憶照常各自被想起
         if (plan.boxes.find(box => box.id === id)?.metadata?.contentEditedAt) continue;
@@ -75,7 +75,7 @@ async function integrateBoxInner(characterId: string, characterName: string, box
     }
     const iso = new Date().toISOString();
     // 等模型的時候盒被拆掉、或她改了經過：不寫回去。盒裡的記憶被改過或刪掉：這次的經過已經過期，也不寫
-    const latest = new Map((await loadMemoryEntriesByType(characterId, "long_term")).map(entry => [entry.id, entry]));
+    const latest = new Map((await loadMemoryEntriesByType(characterId, "long_term", { strict: true })).map(entry => [entry.id, entry]));
     if (members.some(member => !latest.has(member.id) || latest.get(member.id)!.content !== member.content)) {
         return { success: false, error: "盒裡的記憶剛被改過，請再整合一次" };
     }

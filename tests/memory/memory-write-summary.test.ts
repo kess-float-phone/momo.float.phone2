@@ -172,7 +172,7 @@ test("OK 群聊：每則帶發言者名字，兩個成員各自整理；編輯�
 });
 
 test("OK 跨年：昨天補日期、date 收進去年", async () => {
-    const { id, sid } = newChar();
+    const { id, sid } = newChar({ timeZone: "Asia/Taipei" });
     chat(sid, ["昨天跨年好好玩", "嗯", "三", "四"], Date.parse("2026-01-01T10:00:00+08:00"));
     setModel(() => items({ content: "昨天一起跨年", date: "2025-12-31" }));
     await runSummarizationPipeline(id, "阿澈");

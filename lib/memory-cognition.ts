@@ -54,7 +54,7 @@ export function readCognitionState(entries: MemoryEntry[]): CognitionState {
 }
 
 export async function loadCognitionState(characterId: string): Promise<CognitionState> {
-    return readCognitionState(await loadMemoryEntriesByType(characterId, "cognition"));
+    return readCognitionState(await loadMemoryEntriesByType(characterId, "cognition", { strict: true }));
 }
 
 /** 注入用：每塊一筆，內容是「【區塊名】條目；條目」。空的區塊略過。 */
@@ -80,7 +80,7 @@ export async function saveCognitionBlock(
     items: CognitionItem[],
 ): Promise<void> {
     const now = new Date().toISOString();
-    const existing = (await loadMemoryEntriesByType(characterId, "cognition"))
+    const existing = (await loadMemoryEntriesByType(characterId, "cognition", { strict: true }))
         .find(entry => entry.metadata?.block === blockId);
     const clean = items
         .map(item => ({
@@ -244,7 +244,7 @@ function sameProfile(a: ImpressionProfile, b: ImpressionProfile): boolean {
 
 export async function saveProfile(characterId: string, profile: ImpressionProfile): Promise<void> {
     const now = new Date().toISOString();
-    const existing = (await loadMemoryEntriesByType(characterId, "cognition")).find(item => item.metadata?.block === PROFILE_BLOCK);
+    const existing = (await loadMemoryEntriesByType(characterId, "cognition", { strict: true })).find(item => item.metadata?.block === PROFILE_BLOCK);
     const previous = readProfile(existing);
     const oldHistory = Array.isArray(existing?.metadata?.history) ? existing!.metadata!.history as unknown[] : [];
     const clean = cleanProfile(profile);

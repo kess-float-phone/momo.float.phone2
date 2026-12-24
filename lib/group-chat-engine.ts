@@ -78,7 +78,8 @@ import { formatGroupTopics, isGroupTopicRunning, loadGroupTopics, pickTopicBoxes
 import { recordMemoryUsage } from "./memory-usage-log";
 import { shareTopicsToMembers } from "./group-topic-share-runner";
 import { formatFailureLine } from "./usage-log";
-import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
+import { GROUP_MEMORY_USE_NOTE, formatCoreMemories, formatLongTermMemories } from "./memory-injector";
+import { applyGroupRetractions } from "./retracted-messages";
 import { maybeRunSummarization } from "./memory-summarizer";
 import { prepareShortTermContext, prepareGroupShortTermContext } from "./short-term-assembler";
 import { parseActionTags, dispatchActions } from "./action-parser";
@@ -469,7 +470,8 @@ async function buildGroupChatPromptMessages(
 
     const enabledTools = options?.disableTools ? [] : getEnabledTools("group_chat");
     const usesNativeActions = Boolean(nativeToolProtocolForConfig(config) && enabledTools.length > 0);
-    const annotatedHistory = annotateGroupHistory(history, participantIds, userName);
+    const annotatedHistory = applyGroupRetractions(annotateGroupHistory(history, participantIds, userName),
+        message => message.role === "user" ? userName : charMap.get(message.senderCharacterId || "")?.name || message.senderName || "");
     const {
         truncatedHistory: truncatedAnnotatedHistory,
         wbActivationContext,
@@ -625,10 +627,13 @@ async function buildGroupChatPromptMessages(
         offlineSummaryTag: preset?.story_summary_tag?.trim() || "summary",
         offlineStyle: isOfflineMode ? resolveSessionOfflineStyle(session) : undefined,
         nativeToolHistory: usesNativeActions,
-        groupTopics: formatGroupTopics(pickTopicBoxes(
-            loadGroupTopics(session.id).boxes,
-            history.slice(-8).map(msg => msg.content ?? "").join("\n"),
-        )),
+        groupTopics: [
+            members.some(m => m.longTermMemories?.trim()) ? GROUP_MEMORY_USE_NOTE : "",
+            formatGroupTopics(pickTopicBoxes(
+                loadGroupTopics(session.id).boxes,
+                history.slice(-8).filter(msg => !msg.isRetracted).map(msg => msg.content ?? "").join("\n"),
+            )),
+        ].filter(Boolean).join("\n\n"),
     });
     // 使用者作息與「關心要有理由」：私聊一直有，群聊以前沒有，成員只能照時鐘催睡（例如半夜一直叫她去睡）。
     // 有此刻段就併進去（跟私聊一樣緊貼生成），沒有就單獨一則。

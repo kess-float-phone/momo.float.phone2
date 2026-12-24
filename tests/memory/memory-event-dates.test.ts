@@ -66,7 +66,7 @@ test("時間連結、回填順序、匯入、摘要日期都讀發生時間", ()
     assert.match(readFileSync("lib/memory-links.ts", "utf8"), /return memoryEventTime\(entry\)/);
     assert.match(readFileSync("lib/memory-link-backfill.ts", "utf8"), /memoryEventIso\(entry\)/);
     assert.match(readFileSync("lib/memory-import.ts", "utf8"), /eventAt: eventAtForDateKey\(item\.date\)/);
-    assert.match(readFileSync("lib/memory-summarizer.ts", "utf8"), /zonedDateKey\(memoryEventIso\(entry\), context\.timeZone\)/);
+    assert.match(readFileSync("lib/memory-summarizer.ts", "utf8"), /memoryEventDateKey\(entry, context\.timeZone\)/);
 });
 
 // ── 2. 日期說法 ──

@@ -1,6 +1,6 @@
 "use client";
 
-// 記憶設定・手動操作：沒設向量 API 時「幾乎一樣」而併成一條的紀錄，可以一筆一筆分開。
+// 記憶設定・手動操作：整理時當成同一件事而併成一條的紀錄，可以一筆一筆分開。
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Combine, Split, X } from "lucide-react";
 import { loadTextMergeRecords, type TextMergeRecord } from "@/lib/memory-text-dedupe";
@@ -54,7 +54,7 @@ export function TextMergeRow({
                 <div className="menu-label-group">
                     <span className="menu-label">合併紀錄</span>
                     <span className="menu-desc">
-                        {records.length ? `沒設向量時，幾乎一樣的記憶併成一條；有 ${records.length} 筆可以分開` : "沒設向量時，幾乎一樣的記憶會併成一條，可在這裡分開"}
+                        {records.length ? `同一件事的記憶併成一條；有 ${records.length} 筆可以分開` : "同一件事的記憶會併成一條，可在這裡分開"}
                     </span>
                 </div>
                 {records.length ? (

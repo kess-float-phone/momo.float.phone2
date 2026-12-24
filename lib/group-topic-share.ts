@@ -8,6 +8,7 @@ import type { MemoryEntry } from "./memory-types";
 import type { TopicBox } from "./group-topic-boxes";
 import { findDuplicate } from "./memory-scoring";
 import { coverage } from "./memory-cognition";
+import { detailsClash } from "./memory-same-thing";
 
 export const TOPIC_MEMORY_ORIGIN = "group_topic";
 export const TOPIC_MEMORY_IMPORTANCE = 0.25;
@@ -69,7 +70,8 @@ export function findTopicOverlap(content: string, existing: MemoryEntry[], batch
         const [from, to] = topicTimeRange(entry);
         if (!Number.isFinite(from) || !Number.isFinite(to) || to < windowFrom || from > windowTo) return false;
         return topicBodies(entry.content).some(body =>
-            coverage(content, body) >= TOPIC_MERGE_NEW_COVERAGE && coverage(body, content) >= TOPIC_DUP_COVERAGE);
+            coverage(content, body) >= TOPIC_MERGE_NEW_COVERAGE && coverage(body, content) >= TOPIC_DUP_COVERAGE
+            && !detailsClash(content, body, { strict: true }));
     });
 }
 
@@ -96,7 +98,7 @@ export function topicToMemberMemory(
         return Number.isFinite(from) && Number.isFinite(to) && at >= from && at <= to;
     });
     if (findDuplicate({ content, embedding: context.embedding }, longTerm) >= 0) return null;
-    if (nearby.some(entry => coverage(box.summary, entry.content) >= TOPIC_DUP_COVERAGE)) return null;
+    if (nearby.some(entry => coverage(box.summary, entry.content) >= TOPIC_DUP_COVERAGE && !detailsClash(box.summary, entry.content))) return null;
     const iso = new Date(context.now).toISOString();
     return {
         id: context.makeId(),

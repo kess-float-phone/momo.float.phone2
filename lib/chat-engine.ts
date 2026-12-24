@@ -66,7 +66,7 @@ import { recordMemoryUsage } from "./memory-usage-log";
 import { buildListenTogetherBlock, getListenTogetherNow, isListenTogetherOff } from "./music-lyrics";
 import { recordListenTogether } from "./cross-app-timeline";
 import { buildWatchTogetherBlock } from "./watch-together";
-import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
+import { MEMORY_USE_NOTE, formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { loadAllGroupTopics, memberTopicLines } from "./group-topic-boxes";
 import { maybeRunSummarization } from "./memory-summarizer";
 import { prepareShortTermContext } from "./short-term-assembler";
@@ -2063,7 +2063,7 @@ export function renderPrivateChatTailSection(
             // 由 appendPrivateChatTail 放（要看前面已經講過的行、放在此刻段前）
             return [];
         case "pins":
-            return ctx.pins !== null ? [`### 便利貼（這幾天要放在心上，自然帶到就好，不用每句都提）\n${ctx.pins}`] : [];
+            return ctx.pins !== null ? [`### 便利貼（這幾天要放在心上，自然帶到就好，不用每句都提；已經做完、取消或改期的，禁止再催，照聊天裡最新的說法）\n${ctx.pins}`] : [];
         case "offlineReminder": {
             // 線下：貼在最新訊息旁的寫法提醒。人稱、稱呼、只寫發生過的每輪都帶（含本體與改過格式的人）；
             // 小說筆法規則在時（本體以外、出廠格式或按過「加進去」）再帶篇幅、對白、換詞與隨機切入點
@@ -2360,7 +2360,7 @@ export async function buildChatPromptMessages(
     ]);
 
     const groupTopicText = buildCharacterGroupTopicText(character.id, historyForPrompt, now.getTime());
-    const longTermMemories = [memResults ? formatLongTermMemories(memResults) : "", groupTopicText].filter(Boolean).join("\n");
+    const longTermMemories = [memResults ? formatLongTermMemories(memResults) : "", groupTopicText, memResults?.length ? MEMORY_USE_NOTE : ""].filter(Boolean).join("\n");
     // 便利貼（有時效、這幾天要記得的事）：私聊時不放在開頭的核心記憶裡，改貼在最新訊息旁（約兩萬字外容易被忽略）
     const pinsEntry = coreResults?.find(entry => entry.id.startsWith("mem_pins_"));
     const pinsNearLatest = !session.isGroup && resolvedAppId === "chat" && Boolean(pinsEntry);

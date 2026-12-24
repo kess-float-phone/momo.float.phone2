@@ -22,6 +22,8 @@ import { cognitionEntriesForPrompt } from "./memory-cognition";
 import { loadRecallStats } from "./memory-dynamics";
 import { STYLE_MULTIPLIER, loadAssociationStyle, loadLinks, loadRuminationTendency } from "./memory-links";
 import { kvGet } from "./kv-db";
+import { changedMessages } from "./changed-messages";
+import { withoutRetracted } from "./memory-revise";
 
 /** 心情追蹤存的位置（見 mood-tracker；這裡直接讀，避免載入整個心情模組）。 */
 const MOOD_TRACK_KEY = "float_char_mood_v1";
@@ -104,7 +106,8 @@ export async function retrieveMemoriesForPrompt(
 ): Promise<MemoryEntry[]> {
     // 便利貼上的事跟核心記憶一起常駐，不占這裡的名額
     const now = Date.now();
-    const loaded = (await loadEntriesForPrompt(characterId)).filter(entry => entry.type === "long_term");
+    // 剛收回、還沒整理到的訊息牽涉到的記憶先不拿出來
+    const loaded = withoutRetracted((await loadEntriesForPrompt(characterId)).filter(entry => entry.type === "long_term"), changedMessages(characterId));
     // 連結功能上線前的舊記憶：閒下來時一小批一小批補連結（只寫連結，不改記憶）
     scheduleLinkBackfill(characterId, loaded, { reload: () => loadMemoryEntriesByType(characterId, "long_term") });
     const allLongTerm = loaded.filter(entry => !isPinned(entry, now));
@@ -241,7 +244,7 @@ export async function retrieveCoreMemoriesForPrompt(
     characterId: string,
     config: MemoryConfig,
 ): Promise<MemoryEntry[]> {
-    const entries = await loadEntriesForPrompt(characterId);
+    const entries = withoutRetracted(await loadEntriesForPrompt(characterId), changedMessages(characterId));
     const coreEntries = selectActiveCoreEntries(entries.filter(entry => entry.type === "core"));
     const cognition = cognitionEntriesForPrompt(entries.filter(entry => entry.type === "cognition"));
     const now = Date.now();

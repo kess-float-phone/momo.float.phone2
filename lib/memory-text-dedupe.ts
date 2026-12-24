@@ -1,6 +1,6 @@
 // lib/memory-text-dedupe.ts
 // 沒設向量 API 時，整理記憶用的「幾乎一樣」文字比對，以及合併的備份與復原。
-// - 只在沒有向量時用；有向量照舊比相似度（findDuplicate），這裡不碰
+// - 文字比對只在沒有向量時用；有向量照舊比相似度（findDuplicate）。備份與復原兩種合併共用
 // - 寧可漏併也不要併錯：只有一條幾乎完整包含另一條（只差語助詞或幾個字）、
 //   數字與時間說法一樣、否定詞一樣、而且兩條記的時間在 3 天內，才算同一件事
 // - 每次合併都把被併掉的那條和被併進去那條原本的樣子備份起來（每角色一個鍵，最多 30 筆），可以一筆一筆分開
@@ -9,6 +9,7 @@
 import type { MemoryEntry } from "./memory-types";
 import type { SummaryItem } from "./memory-scoring";
 import { normalizeForDedup } from "./memory-scoring";
+import { saysDifferentThing } from "./memory-same-thing";
 import { memoryTimeRange } from "./memory-recall-query";
 import { kvGet, kvSetAsync } from "./kv-db";
 
@@ -77,14 +78,14 @@ export function isNearDuplicateText(candidate: string, existing: string): boolea
  * 沒有向量時，找跟新記憶幾乎一樣的舊記憶。batchTime 是這批事件的時間；
  * 舊記憶記的時間跟它差超過 3 天就不算（同樣的話可能是另一次）。找不到回傳 -1。
  */
-export function findTextNearDuplicate(content: string, existing: MemoryEntry[], batchTime: number): number {
+export function findTextNearDuplicate(content: string, existing: MemoryEntry[], batchTime: number, selfNames: readonly string[] = []): number {
     for (let i = 0; i < existing.length; i++) {
         const other = existing[i];
         const range = memoryTimeRange(other);
         if (!range || !Number.isFinite(batchTime)) continue;
         const gap = batchTime < range.start ? range.start - batchTime : batchTime > range.end ? batchTime - range.end : 0;
         if (gap > MAX_TIME_GAP_MS) continue;
-        if (isNearDuplicateText(content, other.content)) return i;
+        if (isNearDuplicateText(content, other.content) && !saysDifferentThing(content, other.content, selfNames)) return i;
     }
     return -1;
 }
@@ -92,7 +93,7 @@ export function findTextNearDuplicate(content: string, existing: MemoryEntry[], 
 // ── 合併備份與分開 ──
 
 export const TEXT_MERGE_BACKUP_PREFIX = "float_memory_text_merge_v1_";
-export const TEXT_MERGE_BACKUP_KEEP = 30;
+export const TEXT_MERGE_BACKUP_KEEP = 60;
 
 export type TextMergeRecord = {
     id: string;
@@ -103,9 +104,11 @@ export type TextMergeRecord = {
     /** 合併後那條的 updatedAt：還一樣才把它換回合併前的樣子 */
     targetAfterUpdatedAt: string;
     /** 被併掉、沒有另存的那條 */
-    merged: Pick<SummaryItem, "content" | "importance" | "category" | "tags" | "room" | "mood">;
+    merged: Pick<SummaryItem, "content" | "importance" | "category" | "tags" | "room" | "mood" | "entities">;
     /** 被併掉那條記的時間（那批事件的起訖） */
     timeSpan: string;
+    /** 被併掉那條的其他時間與來源（事情發生的時間、便利貼、來自哪些對話），分開時一起放回 */
+    extra?: Record<string, unknown>;
     sourceApp: MemoryEntry["sourceApp"];
 };
 
@@ -125,7 +128,10 @@ export function loadTextMergeRecords(characterId: string): TextMergeRecord[] {
 
 export async function saveTextMergeRecords(characterId: string, records: TextMergeRecord[], write = kvSetAsync): Promise<void> {
     if (records.length === 0) return;
-    const next = [...loadTextMergeRecords(characterId), ...records].slice(-TEXT_MERGE_BACKUP_KEEP);
+    // 上次寫到一半失敗、這次重來的同一筆：換成新的，不留兩筆
+    const key = (record: TextMergeRecord) => `${record.targetId}|${record.merged.content}|${record.timeSpan}`;
+    const fresh = new Set(records.map(key));
+    const next = [...loadTextMergeRecords(characterId).filter(record => !fresh.has(key(record))), ...records].slice(-TEXT_MERGE_BACKUP_KEEP);
     await write(textMergeBackupKey(characterId), JSON.stringify(next));
 }
 
@@ -138,6 +144,7 @@ export function buildTextMergeRecord(input: {
     mergedTarget: MemoryEntry;
     item: SummaryItem;
     timeSpan: string;
+    extra?: Record<string, unknown>;
     sourceApp: MemoryEntry["sourceApp"];
     now: number;
 }): TextMergeRecord {
@@ -155,8 +162,10 @@ export function buildTextMergeRecord(input: {
             tags: input.item.tags,
             ...(input.item.room ? { room: input.item.room } : {}),
             ...(input.item.mood ? { mood: input.item.mood } : {}),
+            ...(input.item.entities?.length ? { entities: input.item.entities } : {}),
         },
         timeSpan: input.timeSpan,
+        ...(input.extra ? { extra: input.extra } : {}),
         sourceApp: input.sourceApp,
     };
 }
@@ -197,6 +206,10 @@ export function planTextMergeUndo(
         updatedAt: iso,
         metadata: {
             scoreV: 2,
+            ...(record.extra ?? {}),
+            ...(record.merged.entities?.length ? { entities: record.merged.entities } : {}),
+            ...(record.merged.room === "unresolved" ? { unresolvedState: "open" } : {}),
+            ...(record.merged.room === "hopes" ? { hopeState: "active" } : {}),
             ...(record.timeSpan ? { timeSpan: record.timeSpan } : {}),
             ...(record.merged.room ? { room: record.merged.room } : {}),
             ...(record.merged.mood ? { mood: record.merged.mood } : {}),

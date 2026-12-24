@@ -1,0 +1,220 @@
+// lib/memory-revise.ts
+// 整理過的訊息後來收回或改了，記憶跟著改：
+// - 存記憶時在本機比對這條是從哪幾則訊息來的，記在 metadata.sourceMessageIds（不呼叫模型）；以前存的沒有這個標記，不猜、不動
+// - 下次整理時把「原本說什麼、後來怎樣、哪幾條記憶是從它來的」附在同一次呼叫裡，模型回改好的整條
+// - 收回的一定要處理掉：只來自它的整條拿掉，還有別的來源的只拿掉那部分；模型沒照做就在本機拿掉那個子句
+// - 收回、還沒來得及改的那段時間，那條記憶先不拿出來想起
+// - 動之前先留底（每角色一個鍵，最多 40 筆），記憶庫可以一筆一筆復原；她親手寫的、改過的記憶一律不動
+// 純函式＋備份讀寫。
+
+import type { MemoryEntry } from "./memory-types";
+import type { ChangedMessage } from "./changed-messages";
+import { kvGet, kvSetAsync, registerDynamicPrefix } from "./kv-db";
+import { extractJson, normalizeForDedup } from "./memory-scoring";
+import { isUserMemory } from "./memory-patch";
+import { isBox } from "./memory-boxes";
+
+export const REVISE_BACKUP_PREFIX = "float_memory_revise_v1_";
+const REVISE_BACKUP_KEEP = 40;
+registerDynamicPrefix(REVISE_BACKUP_PREFIX);
+
+/** 一次整理最多附幾則改過的訊息 */
+const MAX_CHANGES_PER_CALL = 12;
+const MAX_SOURCES = 6;
+/** 改過的訊息問過幾次模型都沒回，就維持原樣 */
+const MAX_TRIES = 2;
+
+function grams(text: string): Set<string> {
+    const key = normalizeForDedup(text);
+    const out = new Set<string>();
+    for (let i = 0; i + 1 < key.length; i++) out.add(key.slice(i, i + 2));
+    return out;
+}
+/** a 的字詞有多少比例在 b 裡 */
+function covered(a: string, b: string): number {
+    const mine = grams(a);
+    if (mine.size === 0) return 0;
+    const other = grams(b);
+    return [...mine].filter(gram => other.has(gram)).length / mine.size;
+}
+
+/** 事件那行的「[私聊 …] 名字: 」拿掉，只留說的話 */
+const spoken = (line: string) => line.replace(/^\s*\[[^\]]*\]\s*/, "").replace(/^[^:：\s]{1,20}[:：]\s*/, "").trim();
+
+/** 這條記憶是從這批的哪幾則來的（字詞重疊夠多的；都不夠就只取最像的那則；完全對不上就不記）。 */
+export function sourceMessagesOf(content: string, events: ReadonlyArray<{ id: string; content: string }>): string[] {
+    const scored = events.map(event => {
+        const text = spoken(event.content);
+        return { id: event.id, score: normalizeForDedup(text).length < 4 ? 0 : Math.max(covered(text, content), covered(content, text) * 0.9) };
+    }).sort((a, b) => b.score - a.score);
+    const strong = scored.filter(item => item.score >= 0.5);
+    return (strong.length ? strong.slice(0, MAX_SOURCES) : scored.slice(0, 1).filter(item => item.score >= 0.3)).map(item => item.id);
+}
+
+export function sourceIds(entry: Pick<MemoryEntry, "metadata">): string[] {
+    const ids = entry.metadata?.sourceMessageIds;
+    return Array.isArray(ids) ? ids.map(String) : [];
+}
+
+/** 併進或糾正舊記憶時把新的來源補上；那條原本沒記來源的，標成還有別的來源（不能整條拿掉）。 */
+export function withSources(entry: MemoryEntry, ids: readonly string[]): MemoryEntry {
+    if (ids.length === 0) return entry;
+    const own = sourceIds(entry);
+    return { ...entry, metadata: { ...(entry.metadata ?? {}), sourceMessageIds: Array.from(new Set([...own, ...ids])).slice(-20), ...(own.length === 0 ? { sourceUnknown: true } : {}) } };
+}
+
+/** 收回、還沒處理完的訊息牽涉到的記憶：先不拿出來想起。 */
+export function withoutRetracted(entries: MemoryEntry[], changes: readonly ChangedMessage[]): MemoryEntry[] {
+    const gone = new Set(changes.filter(change => change.after === null).map(change => change.id));
+    if (gone.size === 0) return entries;
+    return entries.filter(entry => isUserMemory(entry) || !sourceIds(entry).some(id => gone.has(id)));
+}
+
+export type RevisionTask = { change: ChangedMessage; entries: MemoryEntry[] };
+export type RevisionPlan = {
+    tasks: RevisionTask[];
+    /** 代號 C1、C2… → 哪條記憶 */
+    targets: MemoryEntry[];
+    /** 沒有任何記憶從它來：直接結案 */
+    nothing: ChangedMessage[];
+};
+
+/** 這次整理要一起處理的：每則改過的訊息，和從它來的記憶。 */
+export function planRevisions(changes: readonly ChangedMessage[], entries: MemoryEntry[]): RevisionPlan {
+    const plan: RevisionPlan = { tasks: [], targets: [], nothing: [] };
+    for (const change of changes) {
+        const hit = entries.filter(entry => entry.type === "long_term" && !isBox(entry) && !isUserMemory(entry) && sourceIds(entry).includes(change.id));
+        if (hit.length === 0) { plan.nothing.push(change); continue; }
+        if (plan.tasks.length >= MAX_CHANGES_PER_CALL) continue;
+        plan.tasks.push({ change, entries: hit });
+        for (const entry of hit) if (!plan.targets.some(item => item.id === entry.id)) plan.targets.push(entry);
+    }
+    return plan;
+}
+
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 300);
+
+/** 附在整理提示詞最後面的一段；沒有要處理的就是空字串。 */
+export function revisionSection(plan: RevisionPlan): string {
+    if (plan.tasks.length === 0) return "";
+    const code = (entry: MemoryEntry) => `C${plan.targets.findIndex(item => item.id === entry.id) + 1}`;
+    return `\n\n【後來收回或改過的訊息】
+${plan.tasks.map(({ change, entries }) => `- 原本說「${oneLine(change.before)}」→ ${change.after === null ? "收回了" : `改成「${oneLine(change.after)}」`}。跟它有關的記憶：${entries.map(code).join("、")}`).join("\n")}
+要跟著改的記憶：
+${plan.targets.map((entry, i) => `[C${i + 1}] ${oneLine(entry.content)}`).join("\n")}
+上面每一條 C 都要在陣列裡回一個 {"revise":"C1","content":"改好的整條"}：只動跟那則訊息有關的部分，其他照原樣留著；整條都是收回的內容，content 就給空字串。禁止把收回的內容寫進任何一條記憶。這幾個不算新的記憶。`;
+}
+
+/** 模型回的改寫：代號 → 改好的內容（空字串＝整條拿掉）。 */
+export function parseRevisions(text: string): Map<string, string> {
+    const out = new Map<string, string>();
+    const data = extractJson(text, "[");
+    if (!Array.isArray(data)) return out;
+    for (const raw of data) {
+        const record = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
+        const code = typeof record.revise === "string" ? record.revise.trim().toUpperCase() : "";
+        if (/^C\d+$/.test(code) && typeof record.content === "string") out.set(code, record.content.trim());
+    }
+    return out;
+}
+
+/** 收回的內容還在不在 */
+const stillSays = (content: string, before: string) => covered(before, content) >= 0.5;
+
+/** 模型沒處理好：把講到那則訊息的子句拿掉；拿完沒剩什麼就整條拿掉。 */
+export function dropClauses(content: string, before: string): string {
+    const kept = content.split(/(?<=[，。；！？\n])/).filter(part => covered(part, before) < 0.4 && covered(before, part) < 0.4).join("").replace(/[，；\s]+$/, "").trim();
+    return Array.from(normalizeForDedup(kept)).length >= 6 && !stillSays(kept, before) ? kept : "";
+}
+
+export type RevisionEdit = { id: string; content: string | null; changes: ChangedMessage[] };
+export type RevisionResult = { edits: RevisionEdit[]; done: ChangedMessage[]; retry: ChangedMessage[] };
+
+/** 模型回的加上本機把關 → 每條記憶最後改成什麼（null＝拿掉）。 */
+export function resolveRevisions(plan: RevisionPlan, answers: Map<string, string>): RevisionResult {
+    const result: RevisionResult = { edits: [], done: [], retry: [] };
+    const unanswered = new Set<string>();
+    plan.targets.forEach((entry, i) => {
+        const changes = plan.tasks.filter(task => task.entries.some(item => item.id === entry.id)).map(task => task.change);
+        const retracted = changes.filter(change => change.after === null);
+        const sources = sourceIds(entry);
+        const onlyRetracted = !entry.metadata?.sourceUnknown && sources.length > 0 && sources.every(id => retracted.some(change => change.id === id));
+        const answer = answers.get(`C${i + 1}`);
+        let content: string | null = answer && answer.length <= Math.max(400, entry.content.length * 2) ? answer : null;
+        if (onlyRetracted) content = null;
+        else if (retracted.length) {
+            let next = content ?? entry.content;
+            for (const change of retracted) if (stillSays(next, change.before)) next = dropClauses(next, change.before);
+            content = next || null;
+        } else if (!content) {
+            // 只是改過：沒回、或說要整條拿掉都不照做，下次再問一次
+            unanswered.add(entry.id);
+            return;
+        }
+        if (content !== entry.content) result.edits.push({ id: entry.id, content, changes });
+    });
+    for (const task of plan.tasks) {
+        const waiting = task.entries.some(entry => unanswered.has(entry.id));
+        (waiting && (task.change.tries ?? 0) + 1 < MAX_TRIES ? result.retry : result.done).push(task.change);
+    }
+    return result;
+}
+
+// ── 留底與復原 ──
+
+export type ReviseRecord = {
+    id: string;
+    at: string;
+    /** 因為哪幾則訊息 */
+    reasons: Array<{ before: string; after: string | null }>;
+    /** 動之前的樣子（不含向量） */
+    entry: MemoryEntry;
+    /** 改成什麼；null＝整條拿掉 */
+    content: string | null;
+    /** 改完那刻的 updatedAt：還一樣才整條換回去 */
+    afterUpdatedAt: string;
+};
+
+export const reviseBackupKey = (characterId: string) => `${REVISE_BACKUP_PREFIX}${characterId}`;
+
+export function loadReviseRecords(characterId: string): ReviseRecord[] {
+    try {
+        const data: unknown = JSON.parse(kvGet(reviseBackupKey(characterId)) ?? "[]");
+        return Array.isArray(data) ? data as ReviseRecord[] : [];
+    } catch {
+        return [];
+    }
+}
+
+export async function saveReviseRecords(characterId: string, records: ReviseRecord[], write = kvSetAsync): Promise<void> {
+    if (records.length === 0) return;
+    // 上次寫到一半失敗、這次重來的同一筆：換成新的
+    const fresh = new Set(records.map(record => `${record.entry.id}|${record.entry.updatedAt}`));
+    const rest = loadReviseRecords(characterId).filter(record => !fresh.has(`${record.entry.id}|${record.entry.updatedAt}`));
+    await write(reviseBackupKey(characterId), JSON.stringify([...rest, ...records].slice(-REVISE_BACKUP_KEEP)));
+}
+
+export async function removeReviseRecord(characterId: string, id: string, write = kvSetAsync): Promise<void> {
+    await write(reviseBackupKey(characterId), JSON.stringify(loadReviseRecords(characterId).filter(record => record.id !== id)));
+}
+
+export function buildReviseRecord(entry: MemoryEntry, edit: RevisionEdit, now: string, seq: number): ReviseRecord {
+    const { embedding: _embedding, ...rest } = entry;
+    return {
+        id: `revise_${Date.parse(now)}_${seq}_${Math.random().toString(36).slice(2, 7)}`,
+        at: now,
+        reasons: edit.changes.map(change => ({ before: change.before, after: change.after })),
+        entry: rest,
+        content: edit.content,
+        afterUpdatedAt: now,
+    };
+}
+
+/** 復原一筆：拿掉的整條放回去；改過的換回原本的內容（之後收進的盒、搬的房間、印證次數照現在的）。她後來又改過或刪掉的不動，回 null。 */
+export function planReviseUndo(record: ReviseRecord, current: MemoryEntry | undefined, now: string): MemoryEntry | null {
+    // 復原是她要留著：之後不再因為同一則訊息又拿掉
+    const release = (metadata: MemoryEntry["metadata"]) => { const next = { ...(metadata ?? {}), revisedUndoneAt: now } as Record<string, unknown>; delete next.sourceMessageIds; delete next.sourceUnknown; return next; };
+    if (record.content === null) return current ? null : { ...record.entry, updatedAt: now, metadata: release(record.entry.metadata) };
+    if (!current || current.content !== record.content) return null;
+    return { ...current, content: record.entry.content, updatedAt: now, embedding: undefined, metadata: { ...release(current.metadata), contentEditedAt: now } };
+}

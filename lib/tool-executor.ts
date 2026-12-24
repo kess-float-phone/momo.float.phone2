@@ -3123,7 +3123,16 @@ async function persistMemoryWriteRequest(
         },
     };
 
-    await saveMemoryEntry(entry);
+    if (!(await saveMemoryEntry(entry))) {
+        return {
+            name: "寫入記憶",
+            success: false,
+            error: "記憶資料庫打不開，沒有寫入",
+            continueConversation: false,
+            persistToHistory: false,
+            userNotice: "記憶沒有存成功，請再試一次",
+        };
+    }
 
     return {
         name: "寫入記憶",

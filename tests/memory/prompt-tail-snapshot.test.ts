@@ -3,6 +3,7 @@
 // 快照是在抽出之前用同一套假資料產生的（tests/memory/fixtures/private-chat-prompt-snapshot.json）：
 // 每種情境存整份提示詞的 sha256，另外原文存最後 24 則（後段都在這裡，對不上時看得出差在哪）。
 // 設 UPDATE_PROMPT_SNAPSHOT=1 重跑會重寫快照（只在確定要改提示詞時用）。
+process.env.TZ = "Asia/Taipei"; // 快照是台北時間產生的
 import "./helpers/env";
 import test, { before } from "node:test";
 import assert from "node:assert/strict";

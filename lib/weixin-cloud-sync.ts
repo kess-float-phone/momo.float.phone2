@@ -40,7 +40,7 @@ import type {
 import { loadMemoryConfig, loadMemoryEntries } from "./memory-storage";
 import type { MemoryConfig, MemoryEntry } from "./memory-types";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
+import { MEMORY_USE_NOTE, formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext, type RecentBlock, type UnifiedRecentItem } from "./short-term-assembler";
 import { applyEditRegex, assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { MacroEngine } from "./macro-engine";
@@ -1395,7 +1395,7 @@ export async function buildWeixinCloudPromptContext(params: {
     unifiedRecentItems,
     worldBookActivationContext: wbActivationContext,
     initialStateValues: getLatestCharacterStateValues(params.character.id),
-    longTermMemories: [memResults ? formatLongTermMemories(memResults) : "", buildCharacterGroupTopicText(params.character.id, params.messages, now.getTime())].filter(Boolean).join("\n"),
+    longTermMemories: [memResults ? formatLongTermMemories(memResults) : "", buildCharacterGroupTopicText(params.character.id, params.messages, now.getTime()), memResults?.length ? MEMORY_USE_NOTE : ""].filter(Boolean).join("\n"),
     coreMemories: coreResults ? formatCoreMemories(pinsEntry ? coreResults.filter(entry => entry !== pinsEntry) : coreResults) : "",
     scheduleSummary: aiSelf ? "" : buildCalendarScheduleMarker("character", params.character.id, characterWeekStart(params.character.id, now)),
     currentSchedule,

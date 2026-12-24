@@ -1,5 +1,6 @@
 // lib/llm-prompt-assembler.ts
 
+import { retractedSeen, seenRetractionText, unseenRetractionText } from "./retracted-messages";
 import { Character } from "./character-types";
 import { estimateTokens } from "./token-counter";
 import { ChatMessage } from "./chat-storage";
@@ -546,6 +547,7 @@ function pushChronologicalShortTermBlocks(params: {
         .filter((id): id is string => Boolean(id)));
     const includedToolCallIds = new Set<string>();
 
+    const retractionSeen = retractedSeen(history);
     items.forEach((item, idx) => {
         const depth = totalItems - idx;
         if (item.kind === "event") {
@@ -562,6 +564,10 @@ function pushChronologicalShortTermBlocks(params: {
 
         const msg = history[item.historyIndex];
         if (!msg) return;
+        if (msg.isRetracted && !retractionSeen[item.historyIndex]) {
+            blocks.push({ text: unseenRetractionText(resolvedUserName), role: "system", depth, order: 999, marker: `History [${item.historyIndex}] (retracted)`, fromHistory: true });
+            return;
+        }
         if (params.nativeToolHistory && pushNativeToolHistoryBlock({
             blocks,
             msg,
@@ -618,8 +624,7 @@ function pushChronologicalShortTermBlocks(params: {
         });
 
         if (msg.isRetracted) {
-            const who = msg.role === "user" ? resolvedUserName : (msg.role === "assistant" ? characterName : "");
-            const notice = who ? `${who}撤回了上面這條訊息` : "上面這條訊息已被撤回";
+            const notice = seenRetractionText(resolvedUserName, msg.role !== "user");
             blocks.push({
                 text: notice,
                 role: "system",
@@ -1051,8 +1056,13 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
 
         let prevTs = "";
         let prevRole = "";
+        const retractionSeen = retractedSeen(history);
         history.forEach((msg, idx) => {
             const distFromBottom = historyLen - idx;
+            if (msg.isRetracted && !retractionSeen[idx]) {
+                blocks.push({ text: unseenRetractionText(resolvedUserName), role: "system", depth: distFromBottom, order: 999, marker: `History [${distFromBottom}] (retracted)`, fromHistory: true });
+                return;
+            }
             if (input.nativeToolHistory && pushNativeToolHistoryBlock({
                 blocks,
                 msg,
@@ -1116,8 +1126,7 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
 
             // Retracted: keep the original message above, then append a system notice
             if (msg.isRetracted) {
-                const who = msg.role === "user" ? resolvedUserName : (msg.role === "assistant" ? character.name : "");
-                const notice = who ? `${who}撤回了上面這條訊息` : "上面這條訊息已被撤回";
+                const notice = seenRetractionText(resolvedUserName, msg.role !== "user");
                 blocks.push({
                     text: notice,
                     role: "system",

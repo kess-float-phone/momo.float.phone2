@@ -90,7 +90,7 @@ test("日期標籤：相對＋絕對，照角色時區算日子", () => {
     assert.match(memoryDateLabel(mem({ ageDays: 0 }), NOW), /^今天/);
     assert.match(memoryDateLabel(mem({ ageDays: 400 }), NOW), /^1 年前（\d{4}\/\d+\/\d+）$/);
     // 有記下那段時間就用結束日
-    assert.equal(memoryDateLabel(mem({ meta: { timeSpan: "2026-06-01T12:00:00 ~ 2026-06-05T12:00:00" } }), NOW, "Asia/Taipei"), "1 週前（6/5）");
+    assert.equal(memoryDateLabel(mem({ meta: { timeSpan: "2026-06-01T12:00:00+08:00 ~ 2026-06-05T12:00:00+08:00" } }), Date.parse("2026-06-15T12:00:00+08:00"), "Asia/Taipei"), "1 週前（6/5）");
     // 台北已經是隔天、紐約還是同一天
     const late = Date.UTC(2026, 5, 15, 17, 0);
     const entry = mem({ createdAt: new Date(Date.UTC(2026, 5, 15, 2, 0)).toISOString() });
