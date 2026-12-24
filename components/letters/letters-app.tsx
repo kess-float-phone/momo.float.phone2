@@ -64,7 +64,7 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
               })}
             </div>
             {charId && (
-              <div className="letters-section chat-info-menu">
+              <div key={charId} className="letters-section chat-info-menu motion-stack">
                 <FutureLettersSection characterId={charId} accent="var(--c-icon-active)" />
               </div>
             )}

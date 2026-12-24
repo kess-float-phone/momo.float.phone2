@@ -7820,14 +7820,19 @@ html.chat-active {
 
 /* ── 桌面信封與讀信（美化包可用 .letter-* 覆寫） ── */
 .letter-overlay { position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; padding: 20px; background: color-mix(in srgb, var(--c-text-title, #000) 45%, transparent); }
-.letter-envelope { position: relative; width: min(320px, 100%); padding: 72px 20px 18px; border-radius: 18px; border: 1px solid var(--c-card-border, #e0e0e0); background: var(--c-card, #fff); color: var(--c-text); display: flex; flex-direction: column; align-items: center; gap: 8px; overflow: hidden; animation: letterRise 320ms ease-out; }
-.letter-envelope-flap { position: absolute; top: 0; left: 0; right: 0; height: 64px; background: color-mix(in srgb, var(--c-icon-active) 16%, var(--c-card, #fff)); clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.letter-envelope-stamp { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; border: 2px solid var(--c-card, #fff); background: var(--c-icon-active); color: var(--c-card, #fff); }
+.letter-envelope { position: relative; width: min(320px, 100%); padding: 72px 20px 18px; border-radius: 18px; border: 1px solid var(--c-card-border, #e0e0e0); background: color-mix(in srgb, var(--c-card, #fff) 40%, var(--c-panel, #fff)); color: var(--c-text); display: flex; flex-direction: column; align-items: center; gap: 8px; overflow: hidden; perspective: 900px; animation: letterRise 320ms ease-out; }
+.letter-envelope-flap { z-index: 1; transform-origin: 50% 0; position: absolute; top: 0; left: 0; right: 0; height: 64px; background: color-mix(in srgb, var(--c-icon-active) 16%, var(--c-card, #fff)); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.letter-envelope[data-opening="true"] .letter-envelope-flap { animation: letterFlapOpen 340ms var(--ease-default) forwards; }
+/* 封蓋掀開時從信封口露出來的信紙 */
+.letter-envelope-sheet { position: absolute; top: 8px; left: 18px; right: 18px; height: 60px; border-radius: 8px 8px 0 0; background: repeating-linear-gradient(transparent 0 11px, color-mix(in srgb, var(--c-text-title) 10%, transparent) 11px 12px), var(--c-panel); box-shadow: 0 -2px 8px rgba(23, 23, 28, 0.12); opacity: 0; transform: translateY(40px); }
+.letter-envelope[data-opening="true"] .letter-envelope-sheet { opacity: 1; transform: none; transition: transform 240ms 100ms var(--ease-out), opacity 120ms 100ms; }
+.letter-envelope[data-opening="true"] .letter-envelope-stamp { opacity: 0; transition: opacity 120ms; }
+.letter-envelope-stamp { z-index: 2; position: absolute; top: 34px; left: 50%; transform: translateX(-50%); width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; border: 2px solid var(--c-card, #fff); background: var(--c-icon-active); color: var(--c-card, #fff); }
 .letter-envelope-stamp img { width: 100%; height: 100%; object-fit: cover; }
 .letter-envelope-from { margin-top: 12px; font-size: calc(15px*var(--app-text-scale,1)); font-weight: 600; color: var(--c-text-title); text-align: center; }
 .letter-envelope-more { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); }
 .letter-envelope-actions { display: flex; gap: 8px; margin-top: 8px; }
-.letter-paper { width: min(360px, 100%); max-height: 82vh; overflow-y: auto; padding: 22px 20px 16px; border-radius: 16px; border: 1px solid var(--c-card-border, #e0e0e0); background: var(--c-card, #fff); color: var(--c-text); display: flex; flex-direction: column; gap: 12px; animation: letterRise 260ms ease-out; }
+.letter-paper { width: min(360px, 100%); max-height: 82vh; overflow-y: auto; padding: 22px 20px 16px; border-radius: 16px; border: 1px solid var(--c-card-border, #e0e0e0); background: color-mix(in srgb, var(--c-card, #fff) 40%, var(--c-panel, #fff)); color: var(--c-text); display: flex; flex-direction: column; gap: 12px; transform-origin: 50% 100%; animation: letterUnfold 360ms var(--ease-out); }
 .letter-head { display: flex; flex-direction: column; gap: 2px; }
 .letter-title { font-size: calc(16px*var(--app-text-scale,1)); font-weight: 700; color: var(--c-text-title); }
 .letter-date { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); }
@@ -7836,6 +7841,8 @@ html.chat-active {
 .letter-original .letter-body { margin-top: 6px; opacity: 0.85; }
 .letter-sign { align-self: flex-end; font-size: calc(13px*var(--app-text-scale,1)); color: var(--c-text-title); }
 .letter-close { align-self: center; min-width: 120px; }
+@keyframes letterFlapOpen { to { transform: rotateX(170deg); opacity: 0; } }
+@keyframes letterUnfold { from { opacity: 0; transform: translateY(46px) scaleY(0.72); } to { opacity: 1; transform: none; } }
 @keyframes letterRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .letter-envelope, .letter-paper { animation: none; } }
 

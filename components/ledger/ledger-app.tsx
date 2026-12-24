@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PageShell } from "@/components/ui/page-shell";
+import { RollingNumber } from "@/components/ui/rolling-number";
 import { loadCharacters } from "@/lib/character-storage";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
 import { localDateString } from "@/lib/future-letters";
@@ -40,6 +41,8 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
   const [charId, setCharId] = useState("");
   const [recap, setRecap] = useState<{ month: string; text: string } | null>(null);
   const [recapBusy, setRecapBusy] = useState(false);
+  // 剛記的那一筆：清單裡只有它有進場動作
+  const [addedId, setAddedId] = useState("");
 
   useEffect(() => {
     const d = loadLedger();
@@ -77,6 +80,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
       date: date || localDateString(),
     };
     commit({ ...data, entries: [...data.entries, entry] });
+    setAddedId(entry.id);
     setAmount("");
     setNote("");
     setMonth(entry.date.slice(0, 7));
@@ -111,21 +115,24 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
 
   return (
     <PageShell title="記帳" onBack={onClose}>
-      <div className="ledger-body">
-        <div className="ledger-card">
+      <div className="ledger-body motion-stack">
+        <div className="ledger-card ledger-receipt">
           <div className="ledger-row">
             <button type="button" className="ledger-btn ledger-btn-small" aria-label="上個月" onClick={() => { setMonth(shiftMonth(month, -1)); setShown(LIST_PAGE); setRecap(null); }}>‹</button>
             <h3 className="ledger-title">{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</h3>
             <button type="button" className="ledger-btn ledger-btn-small" aria-label="下個月" onClick={() => { setMonth(shiftMonth(month, 1)); setShown(LIST_PAGE); setRecap(null); }}>›</button>
           </div>
-          <div className="ledger-row">
-            <div className="ledger-stat"><span className="ledger-hint">花了</span><span className="ledger-big">{fmt(summary.spent)}</span></div>
-            <div className="ledger-stat"><span className="ledger-hint">進帳</span><span className="ledger-big">{fmt(summary.income)}</span></div>
-            <div className="ledger-stat"><span className="ledger-hint">{data.budget > 0 ? (left >= 0 ? "還剩" : "超支") : "預算"}</span><span className="ledger-big" data-over={data.budget > 0 && left < 0 ? "1" : "0"}>{data.budget > 0 ? fmt(Math.abs(left)) : "—"}</span></div>
+          <div className="ledger-total">
+            <span className="ledger-hint">花了</span>
+            <RollingNumber className="ledger-total-num" value={fmt(summary.spent)} />
+          </div>
+          <div className="ledger-row ledger-receipt-line">
+            <div className="ledger-stat"><span className="ledger-hint">進帳</span><RollingNumber className="ledger-big" value={fmt(summary.income)} /></div>
+            <div className="ledger-stat"><span className="ledger-hint">{data.budget > 0 ? (left >= 0 ? "還剩" : "超支") : "預算"}</span><span className="ledger-big" data-over={data.budget > 0 && left < 0 ? "1" : "0"}><RollingNumber value={data.budget > 0 ? fmt(Math.abs(left)) : "—"} /></span></div>
           </div>
           {data.budget > 0 && (
             <div className="ledger-bar" data-over={left < 0 ? "1" : "0"} role="progressbar" aria-valuenow={Math.round(ratio * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <div className="ledger-bar-fill" style={{ width: `${Math.round(ratio * 100)}%` }} />
+              <div className="ledger-bar-fill" style={{ transform: `scaleX(${ratio})` }} />
             </div>
           )}
           <div className="ledger-field">
@@ -151,7 +158,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
           </div>
           <input className="ledger-input" maxLength={60} placeholder="備註（可不填）" value={note} onChange={e => setNote(e.target.value)} />
           <input className="ledger-input" type="date" value={date} onChange={e => setDate(e.target.value)} />
-          <button type="button" className="ledger-btn ledger-btn-primary" disabled={!(Number(amount) > 0)} onClick={add}>記一筆</button>
+          <button type="button" className="ledger-btn ledger-btn-primary motion-press" disabled={!(Number(amount) > 0)} onClick={add}>記一筆</button>
         </div>
 
         {summary.byCategory.length > 0 && (
@@ -160,7 +167,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
             {summary.byCategory.map(c => (
               <div key={c.category} className="ledger-cat">
                 <span className="ledger-cat-name">{c.category}</span>
-                <div className="ledger-cat-track"><div className="ledger-cat-fill" style={{ width: `${Math.round((c.amount / maxCat) * 100)}%` }} /></div>
+                <div className="ledger-cat-track"><div className="ledger-cat-fill" style={{ transform: `scaleX(${c.amount / maxCat})` }} /></div>
                 <span className="ledger-cat-sum">{fmt(c.amount)}</span>
               </div>
             ))}
@@ -187,7 +194,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
           <h3 className="ledger-title">流水</h3>
           {summary.list.length === 0 && <p className="ledger-hint">這個月還沒有紀錄</p>}
           {summary.list.slice(0, shown).map(e => (
-            <div key={e.id} className="ledger-item">
+            <div key={e.id} className={`ledger-item${e.id === addedId ? " motion-added" : ""}`}>
               <div className="ledger-item-main">
                 <span className="ledger-item-top">{e.category}{e.note ? ` · ${e.note}` : ""}</span>
                 <span className="ledger-hint">{e.date}</span>
