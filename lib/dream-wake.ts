@@ -3,6 +3,8 @@
 import { formatZonedChineseDateTime, getSystemTimeZone, getZonedWeekday, normalizeTimeZone } from "./character-time";
 import { getCurrentCalendarScheduleForPrompt, loadCalendarWeekPlan, zonedWallClock } from "./calendar-storage";
 import { formatIsoDate, getWeekStartIso } from "./calendar-utils";
+import { getScheduleNow } from "./schedule-now";
+import { isUnagreedUserPlan, scheduleUserNames, USER_PLAN_TAG } from "./schedule-user-plan";
 import { buildAppRealWorldBlock, isAiSelfCharacter } from "./real-world/prompt";
 
 export const DREAM_WAKE_MIN_CHARS = 300;
@@ -23,7 +25,10 @@ export function buildDreamWakeReality(input: { characterId: string; name: string
   try {
     const current = getCurrentCalendarScheduleForPrompt("character", input.characterId, now, tz);
     if (current && current !== "無") lines.push(`你日程上這個時段：${current}`);
+    const place = getScheduleNow(input.characterId, now, tz).place;
+    if (place && current === "無") lines.push(`你人在：${place}`);
     const wall = zonedWallClock(now, tz);
+    const names = scheduleUserNames(input.characterId);
     const date = formatIsoDate(wall);
     const minutes = wall.getHours() * 60 + wall.getMinutes();
     const plan = loadCalendarWeekPlan("character", input.characterId, getWeekStartIso(wall));
@@ -31,7 +36,7 @@ export function buildDreamWakeReality(input: { characterId: string; name: string
       .filter(item => item.date === date && toMinutes(item.startTime) > minutes)
       .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime))
       .slice(0, 3)
-      .map(item => `${item.startTime} ${item.title}${item.location ? `＠${item.location}` : ""}`);
+      .map(item => `${item.startTime} ${item.title}${isUnagreedUserPlan(item, names) ? USER_PLAN_TAG : ""}${item.location ? `＠${item.location}` : ""}`);
     if (upcoming.length) lines.push(`你今天接下來的安排：${upcoming.join("；")}`);
   } catch { /* 沒有日程不擋 */ }
   const realWorldRaw = buildAppRealWorldBlock({ characterId: input.characterId, characterName: input.name, characterTimeZone: tz, userName: input.userName });

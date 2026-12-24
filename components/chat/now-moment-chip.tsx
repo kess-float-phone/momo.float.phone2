@@ -144,6 +144,8 @@ export function NowMomentChip({ characterId, characterName }: { characterId: str
                               <span className="chat-now-item-time">{item.startTime}</span>
                               <span className="chat-now-item-title">{item.emoji ? `${item.emoji} ` : ""}{item.title}</span>
                               {current && <span className="chat-now-item-tag">現在</span>}
+                              {item.id === presence.previousId && <span className="chat-now-item-tag is-near">剛結束</span>}
+                              {item.id === presence.nextId && <span className="chat-now-item-tag is-near">接下來</span>}
                             </button>
                             {isOpen && (
                               <div className="chat-now-item-detail">

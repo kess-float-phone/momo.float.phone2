@@ -80,7 +80,8 @@ import { formatCustomAppChatDirectivesForPrompt } from "./custom-app-chat-direct
 import { loadAllTracks } from "./music-storage";
 import { getActiveAppTags } from "./content-tag-utils";
 import { isNeteaseConfigured, getUserPlaylists, getPlaylistTracks, checkLoginStatus, loadMusicApiConfig } from "./music-service";
-import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
+import { buildCalendarScheduleMarker } from "./calendar-storage";
+import { describeScheduleNow } from "./schedule-now";
 import { buildRealWorldPromptParts, isAiSelfCharacter, resolveAiSelfModelName } from "./real-world/prompt";
 import { locationForTurn } from "./real-world/location";
 import { composeRealWorldMessage, dropLinesAlreadySent, insertRealWorldMessage } from "./real-world/chat-hint";
@@ -1896,7 +1897,8 @@ export function privateChatTimeContextText(
 
 /** 現在進行中的日程（照角色的時區判斷）。 */
 export function privateChatCurrentSchedule(characterId: string, now: Date, input: { aiSelf: boolean; hasNowBlock: boolean }): string {
-    const calendarNow = input.aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", characterId, now, scheduleTimeZoneOf(characterId));
+    const calendarNow = input.aiSelf ? "" : describeScheduleNow(characterId, now, scheduleTimeZoneOf(characterId));
+    if (calendarNow.startsWith("這個時段沒有排事") && input.hasNowBlock && loadCharRoutine(characterId)) return `${calendarNow}；忙不忙、睡了沒看「此刻」`;
     // 日曆這個時段沒排、但作息說他正在上班或睡覺時，「當前日程：無」會和最新訊息旁的「此刻」打架：改成指過去
     return calendarNow === "無" && input.hasNowBlock && loadCharRoutine(characterId)
         ? "日曆上這個時段沒有安排（當下狀態看「此刻」）"

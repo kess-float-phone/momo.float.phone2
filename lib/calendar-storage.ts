@@ -16,6 +16,7 @@ import {
 } from "./calendar-utils";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { normalizeTimeZone } from "./character-time";
+import { isUnagreedUserPlan, scheduleUserNames, USER_PLAN_NOTE, USER_PLAN_TAG } from "./schedule-user-plan";
 
 const STORAGE_KEY = "ai_phone_calendar_plans_v1";
 const CALENDAR_CONFIG_KEY = "ai_phone_calendar_config_v1";
@@ -225,6 +226,7 @@ export function formatCalendarScheduleForPrompt(
     return "本週暫無明確日程安排。";
   }
 
+  const names = ownerType === "character" ? scheduleUserNames(ownerId) : [];
   const grouped = new Map<string, CalendarScheduleItem[]>();
   for (const item of plan.items) {
     const arr = grouped.get(item.date) || [];
@@ -232,25 +234,26 @@ export function formatCalendarScheduleForPrompt(
     grouped.set(item.date, arr);
   }
 
-  return getWeekDates(weekStart)
+  const lines = getWeekDates(weekStart)
     .map(date => {
       const items = sortScheduleItems(grouped.get(date) || []);
       if (items.length === 0) {
         return `${date} ${getWeekdayLabel(date)}：暫無明確安排`;
       }
       const summary = items
-        .map(item => `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.kind === "meetup" ? `【${CALENDAR_MEETUP_LABEL}】` : ""}${item.title}`)
+        .map(item => `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.kind === "meetup" ? `【${CALENDAR_MEETUP_LABEL}】` : ""}${item.title}${isUnagreedUserPlan(item, names) ? USER_PLAN_TAG : ""}`)
         .join("；");
       return `${date} ${getWeekdayLabel(date)}：${summary}`;
-    })
-    .join("\n");
+    });
+  if (plan.items.some(item => isUnagreedUserPlan(item, names))) lines.push(USER_PLAN_NOTE);
+  return lines.join("\n");
 }
 
 const AVAILABILITY_PROMPT: Record<string, string> = { free: "空閒", busy: "忙碌，抽空看手機", dnd: "繁忙，沒辦法看手機" };
 
-export function formatCalendarScheduleItemForPrompt(item: Pick<CalendarScheduleItem, "startTime" | "endTime" | "location" | "title"> & Partial<Pick<CalendarScheduleItem, "availability" | "detail">>): string {
+export function formatCalendarScheduleItemForPrompt(item: Pick<CalendarScheduleItem, "startTime" | "endTime" | "location" | "title"> & Partial<Pick<CalendarScheduleItem, "availability" | "detail" | "source" | "kind" | "agreed">>, userNames: readonly string[] = []): string {
   const extra = [item.detail?.trim(), item.availability ? AVAILABILITY_PROMPT[item.availability] : ""].filter(Boolean).join("；");
-  return `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.title}${extra ? `（${extra}）` : ""}`;
+  return `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.title}${isUnagreedUserPlan(item, userNames) ? USER_PLAN_TAG : ""}${extra ? `（${extra}）` : ""}`;
 }
 
 /** 把某時區的牆上時間轉成本機 Date（年月日時分相同），讓既有以本機時間計算的函式照那個時區算 */
@@ -284,7 +287,8 @@ export function getCurrentCalendarScheduleForPrompt(
   });
 
   if (activeItems.length === 0) return "無";
-  return activeItems.map(formatCalendarScheduleItemForPrompt).join("；");
+  const names = ownerType === "character" ? scheduleUserNames(ownerId) : [];
+  return activeItems.map(item => formatCalendarScheduleItemForPrompt(item, names)).join("；");
 }
 
 /** 要處理哪幾天：沒給＝整週，單一日期，或好幾天 */
@@ -363,6 +367,7 @@ export function normalizeGeneratedScheduleItems(
     emoji?: string;
     colorKey?: CalendarColorKey;
     kind?: "meetup";
+    agreed?: boolean;
     availability?: CalendarAvailability;
     detail?: string;
   }>,
@@ -382,6 +387,7 @@ export function normalizeGeneratedScheduleItems(
         colorKey: isCalendarColorKey(item.colorKey) ? item.colorKey : pickScheduleColorKey(item.startTime),
         source: "generated" as const,
         ...(item.kind === "meetup" ? { kind: "meetup" as const } : {}),
+        ...(item.agreed ? { agreed: true } : {}),
         ...(item.availability ? { availability: item.availability } : {}),
         ...(item.detail?.trim() ? { detail: item.detail.trim().slice(0, 80) } : {}),
         createdAt: now,
