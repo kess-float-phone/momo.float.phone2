@@ -1,0 +1,324 @@
+// lib/calendar-batch.ts — 一次呼叫替好幾個角色排這週的日程（她的 API 按次計費）。
+// 隔離：合併的提示詞裡只放人設、世界設定、作息、最近的公開日程。
+// 私聊、記憶、目標與錢包、跟使用者的約定一律不放進去，所以不可能寫進別人的日程；
+// 已經約好的、手動新增的由程式保留，提示詞裡只寫「這段已有安排」。
+import type { ApiConfig, PresetConfig, RegexConfig, WorldBookEntry } from "./settings-types";
+import type { CalendarScheduleItem } from "./calendar-types";
+import type { Character } from "./character-types";
+import type { LLMMessage } from "./llm-prompt-assembler";
+import { isWorldBookEntryActivated } from "./llm-prompt-assembler";
+import { loadCharacters } from "./character-storage";
+import { getCharacterWorldGroup } from "./character-world-storage";
+import { loadApiConfigs, loadBindingConfig, loadPresets, loadRegexes, loadWorldBooks, resolveBinding, resolveUserIdentity } from "./settings-storage";
+import { filterActiveWorldBooks } from "./worldbook-groups";
+import { entryInScenes } from "./worldbook-scenes";
+import { isAiSelfCharacter } from "./real-world/prompt";
+import { describeRoutine, loadCharRoutine, REGULARITY_LABEL } from "./char-routine";
+import { cloneWeekPlanWithManualEdits, loadCalendarWeekPlan } from "./calendar-storage";
+import { formatIsoDate, getWeekStartIso, getWeekdayLabel, parseIsoDate, timeToMinutes } from "./calendar-utils";
+import {
+  buildDayTypeLine,
+  CALENDAR_ALIVE_RULES,
+  findIncompleteScheduleDates,
+  generatingOwners,
+  markScheduleDaysRefined,
+  ownerToday,
+  parseScheduleLines,
+  remainingWeekDates,
+  requestScheduleText,
+  SCHEDULE_DONE_MARK,
+  SCHEDULE_ITEM_RULES,
+  stripCodeFences,
+} from "./calendar-engine";
+import { buildRelatedScheduleLines } from "./schedule-relations";
+import { loadScheduleThreads, parseThreadLines, saveScheduleThreads } from "./schedule-threads";
+import { scheduleUserNames } from "./schedule-user-plan";
+
+/** 一次呼叫最多幾個人、幾個「人×天」：再多輸出太長，容易寫到一半斷掉或越寫越少 */
+export const BATCH_MAX_PEOPLE = 4;
+export const BATCH_MAX_DAYS = 21;
+const PERSONA_MAX = 2500;
+const WORLD_BOOK_MAX = 4000;
+const OWN_BOOK_MAX = 1200;
+const CODES = ["A", "B", "C", "D"];
+
+type Member = {
+  character: Character;
+  dates: string[];
+  today: string;
+  nowMinute: number;
+  apiConfig: ApiConfig;
+  preset: PresetConfig | null;
+  regexes: RegexConfig[];
+  bookIds: string[];
+  worldKey: string;
+};
+
+export type BatchPlan = { members: Member[] };
+export type BatchStatus = "waiting" | "running" | "done" | "partial" | "failed";
+export type BatchProgress = Record<string, { status: BatchStatus; note?: string }>;
+
+/** 能一起排的角色：不是本體、有綁日曆 API。 */
+export function listBatchCandidates(): Character[] {
+  const bindings = loadBindingConfig();
+  const apis = new Set(loadApiConfigs().map(config => config.id));
+  return loadCharacters().filter(character => {
+    if (isAiSelfCharacter(character.id)) return false;
+    const id = resolveBinding(bindings, character.id, "calendar").apiConfigId;
+    return Boolean(id && apis.has(id));
+  });
+}
+
+/** 分批：同一個 API、同一個世界的才放在一起；每一批就是一次呼叫。 */
+export function planScheduleBatches(characterIds: readonly string[], weekStart: string): BatchPlan[] {
+  const bindings = loadBindingConfig();
+  const apis = loadApiConfigs();
+  const presets = loadPresets();
+  const allRegexes = loadRegexes();
+  const wanted = new Set(characterIds);
+  const groups = new Map<string, Member[]>();
+  for (const character of listBatchCandidates()) {
+    if (!wanted.has(character.id)) continue;
+    const wall = ownerToday(character.id);
+    const today = formatIsoDate(wall);
+    const nowMinute = wall.getHours() * 60 + wall.getMinutes();
+    const remaining = remainingWeekDates(weekStart, today);
+    // 晚上九點以後今天剩沒幾件事，不為了它多補一次呼叫
+    const dates = remaining.length > 1 && remaining[0] === today && nowMinute >= 21 * 60 ? remaining.slice(1) : remaining;
+    if (dates.length === 0) continue;
+    const slot = resolveBinding(bindings, character.id, "calendar");
+    const worldKey = getCharacterWorldGroup(character.id)?.id ?? `alone:${character.id}`;
+    const member: Member = {
+      character, dates, today, nowMinute,
+      apiConfig: apis.find(config => config.id === slot.apiConfigId)!,
+      preset: presets.find(preset => preset.id === slot.presetId) ?? presets.find(preset => preset.builtIn) ?? null,
+      regexes: allRegexes.filter(regex => (slot.regexIds ?? []).includes(regex.id)),
+      bookIds: slot.worldBookIds ?? [],
+      worldKey,
+    };
+    const key = [slot.apiConfigId, member.preset?.id, [...(slot.regexIds ?? [])].sort().join(","), worldKey].join("|");
+    groups.set(key, [...(groups.get(key) ?? []), member]);
+  }
+  const out: BatchPlan[] = [];
+  for (const members of groups.values()) {
+    let current: Member[] = [];
+    let days = 0;
+    for (const member of members) {
+      if (current.length > 0 && (current.length >= BATCH_MAX_PEOPLE || days + member.dates.length > BATCH_MAX_DAYS)) {
+        out.push({ members: current });
+        current = [];
+        days = 0;
+      }
+      current.push(member);
+      days += member.dates.length;
+    }
+    if (current.length > 0) out.push({ members: current });
+  }
+  return out;
+}
+
+const oldItems = (member: Member, weekStart: string): CalendarScheduleItem[] =>
+  (loadCalendarWeekPlan("character", member.character.id, weekStart)?.items ?? []).filter(item => member.dates.includes(item.date));
+
+/** 不換掉的：手動新增、約好的、今天已經過完的。 */
+function isKept(item: CalendarScheduleItem, member: Member): boolean {
+  return item.source === "manual" || item.kind === "meetup" || item.agreed === true
+    || (item.date === member.today && timeToMinutes(item.endTime) <= member.nowMinute);
+}
+
+function fillNames(text: string, character: Character, userName: string): string {
+  return text.replace(/\{\{char\}\}/gi, () => character.name).replace(/\{\{user\}\}/gi, () => userName);
+}
+
+function activeEntries(bookIds: readonly string[], context: string): WorldBookEntry[] {
+  const books = filterActiveWorldBooks(loadWorldBooks().filter(book => bookIds.includes(book.id)));
+  return books.flatMap(book => book.entries ?? [])
+    .filter(entry => !entry.disable && entryInScenes(entry, ["other_apps"]) && isWorldBookEntryActivated(entry, context))
+    .sort((a, b) => (a.insertion_order ?? 50) - (b.insertion_order ?? 50));
+}
+
+const joinEntries = (entries: WorldBookEntry[], max: number): string => entries.map(entry => entry.content.trim()).filter(Boolean).join("\n").slice(0, max);
+
+/** 三天內的公開日程：跟使用者有關的、細節一律不帶。 */
+function recentPublicLines(member: Member, userNames: readonly string[]): string[] {
+  const lines: string[] = [];
+  for (let back = 3; back >= 1; back--) {
+    const day = parseIsoDate(member.dates[0]);
+    day.setDate(day.getDate() - back);
+    const date = formatIsoDate(day);
+    for (const item of loadCalendarWeekPlan("character", member.character.id, getWeekStartIso(day))?.items ?? []) {
+      if (item.date !== date || item.kind === "meetup" || item.agreed || item.source === "manual") continue;
+      if (userNames.some(name => `${item.title}${item.location}`.includes(name))) continue;
+      lines.push(`${date} ${item.startTime} ${item.title.slice(0, 24)}`);
+    }
+  }
+  return lines.sort().slice(-14);
+}
+
+export function buildBatchMessages(plan: BatchPlan, weekStart: string): LLMMessage[] {
+  const { members } = plan;
+  const codeOf = (i: number) => CODES[i];
+  const userNameOf = (member: Member) => resolveUserIdentity(member.character.id, "calendar")?.name?.trim() || "使用者";
+  const personas = members.map(member => fillNames([member.character.persona, member.character.personality].map(text => text?.trim()).filter(Boolean).join("\n"), member.character, userNameOf(member)).slice(0, PERSONA_MAX));
+  const sharedIds = members[0].bookIds.filter(id => members.every(member => member.bookIds.includes(id)));
+  const world = getCharacterWorldGroup(members[0].character.id);
+  const memberIds = new Map(members.map((member, i) => [member.character.id, i]));
+  const relations = (world?.relations ?? [])
+    .filter(relation => memberIds.has(relation.fromCharacterId) && memberIds.has(relation.toCharacterId))
+    .map(relation => `${members[memberIds.get(relation.fromCharacterId)!].character.name}是${members[memberIds.get(relation.toCharacterId)!].character.name}的${relation.label}`);
+  const sharedBook = joinEntries(activeEntries(sharedIds, personas.join("\n")), WORLD_BOOK_MAX);
+  const names = members.map(member => member.character.name.trim());
+
+  const people = members.map((member, i) => {
+    const { character, dates } = member;
+    const userNames = scheduleUserNames(character.id);
+    const routine = loadCharRoutine(character.id);
+    const ownBook = joinEntries(activeEntries(member.bookIds.filter(id => !sharedIds.includes(id)), personas[i]), OWN_BOOK_MAX);
+    const kept = oldItems(member, weekStart).filter(item => isKept(item, member));
+    const threads = loadScheduleThreads(character.id, dates[0]).filter(thread => !userNames.some(name => thread.text.includes(name)));
+    // 批次外的人已經排好、跟他一起的事；批次裡的人這次會一起重排，舊的不看
+    const related = buildRelatedScheduleLines(character.id, weekStart, dates, userNameOf(member))
+      .filter(line => !names.some(name => new RegExp(`\\d ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}：`).test(line)));
+    const hasRelated = related.some(line => /^\d{4}-/.test(line));
+    const recent = recentPublicLines(member, userNames);
+    return [
+      `【${codeOf(i)}】${character.name}`,
+      `要排的日子：${dates.map(date => `${date}（${getWeekdayLabel(date)}）`).join("、")}`,
+      dates[0] === member.today && member.nowMinute > 6 * 60 ? `今天從 ${String(Math.floor(member.nowMinute / 60)).padStart(2, "0")}:${String(member.nowMinute % 60).padStart(2, "0")} 之後開始排，稍早的不用寫。` : "",
+      `人設（只有${character.name}自己知道，不能寫進別人的日程）：\n${personas[i] || "（沒有）"}`,
+      ownBook ? `他的世界設定（同樣只給他用）：\n${ownBook}` : "",
+      routine ? `作息習慣（大概）：${describeRoutine(routine)}（規律程度：${REGULARITY_LABEL[routine.regularity]}）` : "",
+      recent.length ? `前幾天排過的（接得上、不要重複）：\n${recent.join("\n")}` : "",
+      threads.length ? `還沒做完的事：${threads.map(thread => thread.text).join("；")}` : "",
+      kept.length ? `這些時段已經有安排，繞開它們、不要輸出：${kept.map(item => `${item.date} ${item.startTime}-${item.endTime}`).join("、")}` : "",
+      hasRelated ? related.join("\n") : "",
+    ].filter(Boolean).join("\n");
+  });
+
+  const allDates = [...new Set(members.flatMap(member => member.dates))].sort();
+  const system = [
+    `你要替 ${members.length} 個人各自排日程。每個人是獨立的人，只能用他自己那一段資料。`,
+    world?.description?.trim() ? `他們的世界（${world.name}）：${world.description.trim()}` : "",
+    sharedBook ? `世界設定：\n${sharedBook}` : "",
+    relations.length ? `彼此的關係：${relations.join("；")}` : "",
+    ...people,
+  ].filter(Boolean).join("\n\n");
+  const user = [
+    `請替這 ${members.length} 個人排日程，每個人把自己「要排的日子」全部排完再換下一個人。`,
+    "每行一條，最前面是那個人的代號，格式：代號|YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項|狀態|細節。emoji 段只能填一個最貼合該事項的表情符號，不要填文字；全部用台灣繁體中文。",
+    `例：${codeOf(0)}|${members[0].dates[0]}|${getWeekdayLabel(members[0].dates[0])}|07:10|07:40|住處|🍳|煎蛋配吐司|空閒|順手把昨天的碗洗了`,
+    ...SCHEDULE_ITEM_RULES,
+    ...CALENDAR_ALIVE_RULES,
+    buildDayTypeLine(allDates),
+    "每個人都要像不同的人：照各自的人設、工作和作息，不要大家同一時間吃飯、睡覺、做一樣的事，也不要共用句型。",
+    "這些人當中彼此有關係的，可以有一起做的事：兩個人的日程都要寫，日期、開始結束時間和地點一模一樣，內容各寫各的角度；沒關係的人不要硬湊。一個人的私事、心事和秘密不能出現在別人的日程裡，別人也不會知道。",
+    "這裡沒有他們跟使用者最近的對話：不要排任何需要使用者一起參與的事（見面、一起打遊戲、通話），也不要寫使用者答應、說過或做過什麼。他自己單方面的小事可以偶爾有（想到對方、買東西給對方、想傳訊息給對方）。",
+    "每個人每一天排 8～14 條（含吃飯與移動），從起床到睡覺；最後一個人、最後一天也要跟第一個人第一天一樣細。睡覺條目事項就寫「睡覺」，時間不能跨午夜，跨夜拆成兩條。",
+    `某個人排到最後一天還有事情沒做完，另起一行寫「代號|未完：簡短描述」，每人最多 3 行；沒有就不寫。`,
+    `全部的人都排完後，最後單獨一行寫「${SCHEDULE_DONE_MARK}」。`,
+  ].join("\n");
+  return [{ role: "system", content: system }, { role: "user", content: user, _debugMeta: { marker: "calendar_trigger" } }];
+}
+
+/** 依代號拆成每個人自己的文字；沒有代號或代號不認得的行一律丟掉，不猜是誰的。 */
+export function splitBatchOutput(rawText: string, count: number): string[] {
+  const out: string[][] = Array.from({ length: count }, () => []);
+  for (const raw of stripCodeFences(rawText).split(/\r?\n/)) {
+    const match = /^\s*(?:[-*]\s*)?[【[]?([A-D])[】\]]?\s*[|｜]\s*(.+)$/.exec(raw);
+    const index = match ? CODES.indexOf(match[1]) : -1;
+    if (match && index >= 0 && index < count) out[index].push(match[2]);
+  }
+  return out.map(lines => lines.join("\n"));
+}
+
+type MemberResult = { items: CalendarScheduleItem[]; incomplete: string[] };
+
+/** 呼叫一次模型，拆開後各存各的；沒排到的日子保留原本的。 */
+async function runOnce(plan: BatchPlan, weekStart: string): Promise<MemberResult[]> {
+  const { members } = plan;
+  const first = members[0];
+  const { text, cut } = await requestScheduleText(
+    { apiConfig: first.apiConfig, preset: first.preset, regexes: first.regexes, ownerName: members.map(member => member.character.name).join("、") },
+    buildBatchMessages(plan, weekStart),
+    true,
+  );
+  const finished = !cut && text.includes(SCHEDULE_DONE_MARK);
+  const parts = splitBatchOutput(text, members.length);
+  const lastWritten = parts.reduce((last, part, i) => (part ? i : last), -1);
+  return members.map((member, i) => {
+    const mine = parts[i];
+    const items = parseScheduleLines(mine, member.dates);
+    if (items.length === 0) return { items: [], incomplete: [...member.dates] };
+    // 斷掉只會斷在最後寫到的那個人；前面的人只看有沒有漏掉整天
+    const incomplete = findIncompleteScheduleDates(finished || i < lastWritten ? `${mine}\n${SCHEDULE_DONE_MARK}` : mine, items, member.dates, cut && i === lastWritten);
+    const done = member.dates.filter(date => items.some(item => item.date === date));
+    const kept = oldItems(member, weekStart).filter(item => item.source !== "manual" && done.includes(item.date) && isKept(item, member));
+    const hasPast = kept.some(item => item.date === member.today && timeToMinutes(item.endTime) <= member.nowMinute);
+    const overlapsKept = (item: CalendarScheduleItem) => kept.some(other => other.date === item.date && timeToMinutes(item.startTime) < timeToMinutes(other.endTime) && timeToMinutes(other.startTime) < timeToMinutes(item.endTime));
+    const fresh = items.filter(item => !overlapsKept(item) && !(hasPast && item.date === member.today && timeToMinutes(item.endTime) <= member.nowMinute));
+    cloneWeekPlanWithManualEdits("character", member.character.id, weekStart, [...kept, ...fresh], done);
+    markScheduleDaysRefined(member.character.id, done.filter(date => !incomplete.includes(date)));
+    saveScheduleThreads(member.character.id, done[done.length - 1], parseThreadLines(mine));
+    return { items: fresh, incomplete };
+  });
+}
+
+export type BatchRunResult = { calls: number; progress: BatchProgress };
+
+/** 一批一批排。每批漏掉或斷掉的，合起來只補一次；每排好一批就存好，中途關掉不會弄丟。 */
+export async function generateScheduleBatches(
+  characterIds: readonly string[],
+  weekStart: string,
+  onProgress?: (progress: BatchProgress) => void,
+): Promise<BatchRunResult> {
+  const plans = planScheduleBatches(characterIds, weekStart);
+  const progress: BatchProgress = {};
+  const planned = new Set(plans.flatMap(plan => plan.members.map(member => member.character.id)));
+  for (const id of characterIds) progress[id] = planned.has(id) ? { status: "waiting" } : { status: "failed", note: "沒有可以排的日子或沒綁日曆 API" };
+  const report = () => onProgress?.({ ...progress });
+  report();
+  let calls = 0;
+  for (const plan of plans) {
+    const free = plan.members.filter(member => {
+      if (!generatingOwners.has(member.character.id)) return true;
+      progress[member.character.id] = { status: "failed", note: "正在排他的日程，等排完再按" };
+      return false;
+    });
+    if (free.length === 0) { report(); continue; }
+    for (const member of free) {
+      generatingOwners.add(member.character.id);
+      progress[member.character.id] = { status: "running" };
+    }
+    report();
+    const written = new Set<string>();
+    let pending = free;
+    let error = "";
+    try {
+      for (let attempt = 0; attempt < 2 && pending.length > 0; attempt++) {
+        calls++;
+        const results = await runOnce({ members: pending }, weekStart);
+        const next: Member[] = [];
+        results.forEach((result, i) => {
+          if (result.items.length > 0) written.add(pending[i].character.id);
+          if (result.incomplete.length > 0) next.push({ ...pending[i], dates: result.incomplete });
+        });
+        pending = next;
+      }
+    } catch (caught) {
+      error = caught instanceof Error ? caught.message : "生成失敗";
+    } finally {
+      for (const member of free) generatingOwners.delete(member.character.id);
+    }
+    for (const member of free) {
+      const id = member.character.id;
+      const left = pending.find(item => item.character.id === id);
+      progress[id] = !left
+        ? { status: "done" }
+        : written.has(id)
+          ? { status: "partial", note: `${left.dates.map(getWeekdayLabel).join("、")}沒排完` }
+          : { status: "failed", note: error || "沒有排出來，原本的日程沒動" };
+    }
+    report();
+  }
+  return { calls, progress };
+}
