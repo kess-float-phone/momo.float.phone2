@@ -6,7 +6,7 @@ import type { PresetConfig } from "./settings-types";
 import { getCheckPhonePromptTags } from "./checkphone-config";
 import { OFFLINE_CONTENT_RULE, OFFLINE_EXAMPLE_SUMMARY, OFFLINE_WRITING_RULES, STORY_TAIL_PLACEMENT_RULE, STORY_XML_FIELDS_RULE } from "./chat-offline-bridge";
 import { GROUP_OFFLINE_EXAMPLE, GROUP_VIDEO_CALL_EXAMPLE, GROUP_VOICE_CALL_EXAMPLE } from "./preset-factory-compat";
-import { GROUP_FORMAT_STRICT_RULE, GROUP_FULL_EXAMPLE, GROUP_LENGTH_RULE, GROUP_NO_ACTION_MARKS_RULE, GROUP_NO_TIME_RULE, GROUP_PAYMENT_REPLY_RULE, GROUP_PERSONA_RULE, GROUP_PHOTO_EXAMPLE, GROUP_REALISTIC_RULE, GROUP_TENSION_RULE, GROUP_TONE_RULE, GROUP_WHO_SPEAKS_RULE, MOMENTS_COMMENT_RELATION_LINE, MOMENTS_COMMENT_STRANGER_RULE, MOMENTS_COMMENT_TONE_RULE } from "./preset-factory-compat";
+import { GROUP_FORMAT_STRICT_RULE, GROUP_FULL_EXAMPLE, GROUP_LENGTH_RULE, GROUP_NO_ACTION_MARKS_RULE, GROUP_NO_TIME_RULE, GROUP_PAYMENT_REPLY_RULE, GROUP_PERSONA_RULE, GROUP_PHOTO_EXAMPLE, GROUP_REALISTIC_RULE, GROUP_TENSION_RULE, GROUP_TONE_RULE, GROUP_QUESTION_RULE, GROUP_WHO_SPEAKS_RULE, MOMENTS_COMMENT_RELATION_LINE, MOMENTS_COMMENT_STRANGER_RULE, MOMENTS_COMMENT_TONE_RULE } from "./preset-factory-compat";
 import { CHAT_IMMERSION_LINE, CHAT_RESPOND_RULE, CHAT_NO_REPEAT_RULE, CHAT_TIMING_RULE, CHAT_FULL_EXAMPLE, CHAT_STYLE_RULE, CHAT_HUMAN_FEEL_RULE, CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE, PROACTIVE_OPEN_RULE, PERIOD_CARE_RULE, NOTES_ROMANCE_RULE } from "./chat-alive";
 
 export const BUILTIN_PRESET_ID = "builtin_default_v1";
@@ -1058,7 +1058,7 @@ export function createBuiltinPreset(): PresetConfig {
                     GROUP_TONE_RULE,
                     "- 話題自然延伸互動，聊天的主題可能是發散、拓展、非線形的，話題可以隨意穿插，體現群聊中多人互動的思維跳躍性。",
                     "- 去{{user}}中心化，可以表現出對{{user}}的關注，但不應僅以回應{{user}}為目標，互相之間應該接話、展開話題",
-                    "- 當{{user}}丟擲問題的時候，不要所有人都回應，有人回應，有人接話/諷刺/調侃/捧場。",
+                    GROUP_QUESTION_RULE,
                     "",
                     "## 輸出格式",
                     "{{statusRegionSection}}",

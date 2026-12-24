@@ -17,8 +17,13 @@ export const MOMENTS_COMMENT_STRANGER_RULE = "- 認識的人照認識的方式�
 export const GROUP_PERSONA_RULE =
     "- 每個角色的語氣和用詞照各自的人設。每個 <member name> 區塊裡的資訊互相獨立，角色之間有資訊落差：不能讓一個角色說出別人區塊裡的內容，不要用全知視角。";
 export const GROUP_NO_ACTION_MARKS_RULE = "- 不要用星號（*）或括號包住動作、表情或旁白。";
-export const GROUP_TENSION_RULE = "- 群裡可以吃醋、較勁、陰陽怪氣或氣氛緊繃，不必一團和氣。";
-export const GROUP_WHO_SPEAKS_RULE = "- 不必每個角色都發言，照話題自然決定誰加入；可以來回吵好幾輪，也不必每人只講一次。";
+/** 上一版出廠原文：會把每個群都推向吵架鬥嘴，逐字相同才換新 */
+export const PREV_GROUP_TENSION_RULE = "- 群裡可以吃醋、較勁、陰陽怪氣或氣氛緊繃，不必一團和氣。";
+export const GROUP_TENSION_RULE = "- 群裡的氣氛照成員彼此的關係：真的有過節或在意時可以吃醋、較勁、緊繃，客氣的、上下級的就維持那樣；不必一團和氣，也不要硬製造衝突或鬥嘴。";
+export const PREV_GROUP_WHO_SPEAKS_RULE = "- 不必每個角色都發言，照話題自然決定誰加入；可以來回吵好幾輪，也不必每人只講一次。";
+export const GROUP_WHO_SPEAKS_RULE = "- 不必每個角色都發言，照話題和人設自然決定誰加入；可以來回好幾輪，也可以一兩句就停，不必每人只講一次。";
+export const PREV_GROUP_QUESTION_RULE = "- 當{{user}}丟擲問題的時候，不要所有人都回應，有人回應，有人接話/諷刺/調侃/捧場。";
+export const GROUP_QUESTION_RULE = "- {{user}}問問題時，不要所有人都回應；誰回、誰接話、誰不出聲，照各自的人設和彼此的關係。";
 export const GROUP_LENGTH_RULE =
     "- 每則訊息的長短照當下情境和各自的人設：群聊裡短訊息常見，一兩個字也可以；有話要說時寫長一點也行，不必硬拆成很短的句子，也不必刻意湊長。";
 export const GROUP_REALISTIC_RULE = "- 貼近角色真實的樣子：不要油膩霸總、不要生硬做作，互動要像真實生活裡會發生的。";
@@ -94,6 +99,9 @@ const LEGACY_GROUP_RULES: ReadonlyArray<readonly [string, string | null]> = [
     ["- After {{user}} or a character sends a transfer, red packet, or payment request, use the proper accept or decline instruction in time.", GROUP_PAYMENT_REPLY_RULE],
     ["- Do not output the time. The system will handle time display automatically.", GROUP_NO_TIME_RULE],
     ["- 輕鬆、幽默、有趣、有梗，碎片化、口語化", GROUP_TONE_RULE],
+    [PREV_GROUP_TENSION_RULE, GROUP_TENSION_RULE],
+    [PREV_GROUP_WHO_SPEAKS_RULE, GROUP_WHO_SPEAKS_RULE],
+    [PREV_GROUP_QUESTION_RULE, GROUP_QUESTION_RULE],
     ["【示例】[蕭齊]: [照片:使用參考圖:雨夜計程車後座，蕭齊側臉貼著車窗，霓虹燈光在車窗玻璃上暈開紅藍光斑，近景特寫，昏暗氛圍]", GROUP_PHOTO_EXAMPLE],
     [[
         "【完整示例】",
