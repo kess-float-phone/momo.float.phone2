@@ -38,7 +38,7 @@
 .settings-pill.is-primary {
   border-color: var(--c-icon-active);
   background: var(--c-icon-active);
-  color: var(--c-panel);
+  color: var(--c-on-active, #fff);
 }
 
 .settings-pill.is-danger {
@@ -132,7 +132,7 @@
 
 .settings-inner .data-management-menu .data-module-chip[data-selected] .data-chip-mark {
   background: var(--c-icon-active);
-  color: var(--c-panel);
+  color: var(--c-on-active, #fff);
 }
 
 /* ── 內頁：按鈕陰影收輕，開關與輸入框沿用全站樣式 ── */

@@ -1579,7 +1579,7 @@
 }
 
 .custom-app-failure-primary {
-  color: #ffffff;
+  color: var(--c-on-active, #fff);
   background: var(--c-icon-active, #2f6bff);
 }
 

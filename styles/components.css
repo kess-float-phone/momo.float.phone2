@@ -967,7 +967,7 @@
 .ui-btn-primary,
 .ui-btn-action {
   background: var(--c-icon-active);
-  color: white;
+  color: var(--c-on-active, #fff);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--c-icon-active) 35%, transparent), inset 0 1px 1px rgba(255,255,255,0.15);
 }
 .ui-btn-success {
@@ -1019,7 +1019,7 @@
 .ui-chip:active { transform: scale(0.96); }
 .ui-chip[data-selected] {
   background: var(--c-icon-active);
-  color: #fff;
+  color: var(--c-on-active, #fff);
 }
 .ui-chip-avatar {
   width: 20px;
@@ -4659,7 +4659,7 @@
 .ui-icon-btn[data-active="true"] {
   background: var(--c-icon-active);
   border-color: transparent;
-  color: white;
+  color: var(--c-on-active, #fff);
 }
 
 /* ── Alert ── */
@@ -4802,7 +4802,7 @@
 .multi-select-float-bar .msfb-btn:disabled { opacity: 0.4; pointer-events: none; }
 .multi-select-float-bar .msfb-btn:hover { background: #f6f6f6; }
 .multi-select-float-bar .msfb-danger { color: var(--c-danger, #e5484d); border-color: color-mix(in srgb, var(--c-danger, #e5484d) 30%, transparent); }
-.multi-select-float-bar .msfb-done { background: var(--c-icon-active, #111); color: #fff; border-color: transparent; }
+.multi-select-float-bar .msfb-done { background: var(--c-icon-active, #111); color: var(--c-on-active, #fff); border-color: transparent; }
 .multi-select-float-bar .msfb-done:hover { background: color-mix(in srgb, var(--c-icon-active, #111) 88%, white); }
 
 /* ── Entry card 左滑操作（新增/刪除） ── */
@@ -5009,7 +5009,7 @@
 
 .generation-parameter-chip[data-selected] {
   background: var(--c-icon-active);
-  color: #fff;
+  color: var(--c-on-active, #fff);
   font-weight: 600;
 }
 
@@ -5779,7 +5779,7 @@
   align-items: center;
   justify-content: center;
   background: var(--c-icon-active);
-  color: #fff;
+  color: var(--c-on-active, #fff);
   font-size: calc(9px*var(--app-text-scale,1));
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -6145,7 +6145,7 @@
   flex: 1;
   border: none;
   background: var(--c-icon-active);
-  color: var(--c-panel);
+  color: var(--c-on-active, #fff);
 }
 
 .mem-sum-range {

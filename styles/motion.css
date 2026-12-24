@@ -11,6 +11,23 @@
   --paper-soft: color-mix(in srgb, var(--c-text-title) 6%, transparent);
 }
 
+/* 主要色底上的字：主要色偏亮（多半是深色主題）時用深字，其他用白字；不支援的瀏覽器一律白字 */
+.phone-shell,
+.page-shell,
+.chat-app,
+.modal-overlay {
+  --c-on-active: #fff;
+}
+
+@supports (color: oklch(from white l c h)) {
+  .phone-shell,
+  .page-shell,
+  .chat-app,
+  .modal-overlay {
+    --c-on-active: oklch(from var(--c-icon-active) clamp(0.16, (0.72 - l) * 1000, 1) 0 0);
+  }
+}
+
 .paper-card {
   border: none;
   border-radius: 20px;
@@ -74,6 +91,87 @@
   flex: none;
   height: 1.2em;
   font-style: normal;
+}
+
+/* ══ 各 App 的動作（樣式各自在自己的檔案，這裡只放動作） ══ */
+
+/* 閱讀：按下時書從架上被抽出來一點；打開書是內頁浮上來（只位移，不縮放，分頁才量得準） */
+.reading-list-cover {
+  transform-origin: 0 100%;
+  transition: transform 260ms var(--ease-default);
+}
+
+.reading-list-item:active .reading-list-cover {
+  transform: translateY(-5px) rotate(-3deg);
+}
+
+.reading-book-open {
+  animation: motion-page-up 320ms var(--ease-out);
+}
+
+/* 共創：稿件往上推出來；作品卡按下像被拿起 */
+.cocreate-write-panel,
+.cocreate-reader-panel {
+  animation: motion-page-up 300ms var(--ease-out);
+}
+
+.cocreate-work-card {
+  transition: transform 200ms var(--ease-default);
+}
+
+.cocreate-work-card:has(.cocreate-work-main:active) {
+  transform: translateY(-3px) rotate(-0.4deg);
+}
+
+/* 在場：文章像雜誌內頁從書脊翻開 */
+.interview-article-open {
+  transform-origin: 0 50%;
+  animation: motion-magazine-open 520ms var(--ease-out);
+}
+
+/* 音樂：本來就有唱盤、唱臂和波形，只補清單按下的回饋 */
+.music-song,
+.music-playlist-card,
+.music-daily-card,
+.music-rail-card {
+  transition: transform 180ms var(--ease-default);
+}
+
+.music-song:active,
+.music-playlist-card:active,
+.music-daily-card:active,
+.music-rail-card:active {
+  transform: scale(0.98);
+}
+
+@keyframes motion-page-up {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes motion-magazine-open {
+  from { opacity: 0; transform: perspective(1600px) rotateY(-46deg); }
+  50% { opacity: 1; }
+  to { opacity: 1; transform: perspective(1600px) rotateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-book-open,
+  .cocreate-write-panel,
+  .cocreate-reader-panel,
+  .interview-article-open {
+    animation: none;
+  }
+
+  .reading-list-cover,
+  .cocreate-work-card,
+  .music-song,
+  .music-playlist-card,
+  .music-daily-card,
+  .music-rail-card {
+    transition: none;
+    transform: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

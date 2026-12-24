@@ -212,7 +212,7 @@
 
 .chat-list-tab.active {
   background: var(--c-icon-active, #246bfd);
-  color: #fff;
+  color: var(--c-on-active, #fff);
   font-weight: 600;
   box-shadow: none;
 }
@@ -255,7 +255,7 @@
 }
 .minimal-unread-count {
   background: var(--c-icon-active, #246bfd);
-  color: #fff;
+  color: var(--c-on-active, #fff);
   font-size: calc(9px*var(--app-text-scale,1));
   font-weight: 700;
   padding: 0 6px;
@@ -556,7 +556,7 @@
 }
 .contact-alpha-letter:active {
   background: var(--c-icon-active);
-  color: white;
+  color: var(--c-on-active, #fff);
 }
 
 .chat-tab-bar {
@@ -5757,7 +5757,7 @@
 
 .feed-comment-modal-send {
   background: var(--c-icon-active);
-  color: #fff;
+  color: var(--c-on-active, #fff);
 }
 
 .feed-comment-modal-cancel:active,
@@ -6041,7 +6041,7 @@
 
 .compose-inline-btn {
   background: var(--c-icon-active, #07c160);
-  color: white;
+  color: var(--c-on-active, #fff);
   border: none;
   padding: 6px 14px;
   border-radius: 4px;
@@ -6092,7 +6092,7 @@
 
 /* ── Feed comment send button ── */
 .feed-comment-send {
-  color: white;
+  color: var(--c-on-active, #fff);
   border: none;
   border-radius: 4px;
   padding: 4px 10px;
@@ -7873,7 +7873,7 @@ html.chat-active {
   border: none;
   border-radius: 10px;
   background: var(--c-icon-active);
-  color: white;
+  color: var(--c-on-active, #fff);
   font-size: calc(12.6px * var(--app-text-scale, 1));
   font-weight: 600;
   font-family: inherit;
@@ -7909,7 +7909,7 @@ html:root .chat-room-wrapper .page-header .chat-typing-indicator.chat-presence.c
 .chat-now-item-time { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--c-icon); font-size: calc(12.6px * var(--app-text-scale, 1)); }
 .chat-now-item-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-now-item-tag.is-near { background: transparent; color: var(--c-text-secondary, var(--c-text)); box-shadow: inset 0 0 0 1px currentColor; }
-.chat-now-item-tag { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: var(--c-icon-active); color: white; font-size: calc(11px * var(--app-text-scale, 1)); font-weight: 600; }
+.chat-now-item-tag { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: var(--c-icon-active); color: var(--c-on-active, #fff); font-size: calc(11px * var(--app-text-scale, 1)); font-weight: 600; }
 .chat-now-item-detail { display: flex; flex-direction: column; gap: 3px; padding: 0 12px 10px; font-size: calc(12.6px * var(--app-text-scale, 1)); line-height: 1.5; color: var(--c-text); overflow-wrap: anywhere; }
 .chat-now-calendar-btn { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--ui-radius, 12px); border: 1px solid var(--c-input-border); color: var(--c-text-title); font-size: calc(13px * var(--app-text-scale, 1)); font-weight: 600; cursor: pointer; }
 .chat-reply-hold-text { all: unset; flex: 1 1 auto; min-width: 0; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }

@@ -3911,3 +3911,9 @@
 .diary-entry-detail-paper { transform-origin: 0 50%; animation: diary-page-open 420ms var(--ease-out); }
 @keyframes diary-page-open { from { opacity: 0; transform: perspective(1400px) rotateY(-62deg); } 45% { opacity: 1; } to { opacity: 1; transform: perspective(1400px) rotateY(0); } }
 @media (prefers-reduced-motion: reduce) { .diary-entry-detail-paper { animation: none; } }
+
+/* 日記是米白紙底，字色固定深色，不跟深色主題變淺 */
+.diary-app {
+  --c-text-title: #2d2b28;
+  --c-text: #7b756b;
+}

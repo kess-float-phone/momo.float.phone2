@@ -941,7 +941,7 @@
 
 .cp-prompt-modal-actions button:last-child {
   background: var(--c-icon-active);
-  color: #fff;
+  color: var(--c-on-active, #fff);
 }
 
 .cp-prompt-modal button:disabled,

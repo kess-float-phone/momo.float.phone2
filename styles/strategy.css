@@ -12,7 +12,7 @@
 
 .strategy-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .strategy-chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--c-input-border); background: var(--c-card); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); font-family: inherit; cursor: pointer; }
-.strategy-chip[aria-checked="true"] { background: var(--c-icon-active); border-color: var(--c-icon-active); color: white; font-weight: 600; }
+.strategy-chip[aria-checked="true"] { background: var(--c-icon-active); border-color: var(--c-icon-active); color: var(--c-on-active, #fff); font-weight: 600; }
 
 .strategy-modes { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .strategy-mode { min-height: 56px; padding: 10px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border-radius: var(--ui-radius-card, 14px); border: 1px solid var(--c-input-border); background: var(--c-card); color: var(--c-text-title); font-family: inherit; text-align: left; cursor: pointer; }
@@ -30,10 +30,10 @@
 .strategy-meter { flex: 1; display: flex; align-items: center; gap: 8px; }
 .strategy-meter-label, .strategy-round { font-size: calc(12px * var(--app-text-scale, 1)); color: var(--c-text); white-space: nowrap; }
 .strategy-meter-track { flex: 1; height: 8px; border-radius: 4px; background: var(--c-input); overflow: hidden; }
-.strategy-meter-fill { display: block; height: 100%; border-radius: 4px; background: var(--c-icon-coral, var(--c-icon-active)); transition: width 0.4s ease; }
+.strategy-meter-fill { display: block; width: 100%; height: 100%; transform-origin: left; border-radius: 4px; background: var(--c-icon-coral, var(--c-icon-active)); transition: transform 0.5s var(--ease-default); }
 .strategy-meter-value { min-width: 2em; text-align: right; font-size: calc(14px * var(--app-text-scale, 1)); font-weight: 600; color: var(--c-text-title); }
 
-.strategy-round-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--ui-radius-card, 14px); background: var(--c-card); }
+.strategy-round-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: var(--paper); box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow); animation: motion-rise 360ms var(--ease-out); }
 .strategy-scene, .strategy-question { margin: 0; white-space: pre-wrap; line-height: 1.7; font-size: calc(15px * var(--app-text-scale, 1)); color: var(--c-text-title); }
 .strategy-choice-row { display: flex; align-items: flex-start; justify-content: flex-end; gap: 8px; }
 .strategy-choice { margin: 0; max-width: 85%; padding: 8px 12px; border-radius: var(--ui-radius, 10px); background: var(--c-panel); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); white-space: pre-wrap; }
@@ -60,7 +60,7 @@
 .strategy-quiz-edit { display: flex; align-items: center; gap: 8px; }
 .strategy-delta-select { width: 76px; flex-shrink: 0; padding: 0 6px; }
 
-.strategy-ending { display: flex; flex-direction: column; gap: 8px; padding: 18px 16px; border-radius: var(--ui-radius-card, 14px); background: var(--c-card); border: 1px solid var(--c-input-border); text-align: center; }
+.strategy-ending { display: flex; flex-direction: column; gap: 8px; padding: 18px 16px; border-radius: 20px; background: var(--paper); box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow); animation: motion-rise 420ms var(--ease-out); text-align: center; }
 .strategy-ending-kicker { margin: 0; font-size: calc(12px * var(--app-text-scale, 1)); color: var(--c-text); letter-spacing: 0.1em; }
 .strategy-ending-title { margin: 0; font-size: calc(18px * var(--app-text-scale, 1)); color: var(--c-text-title); }
 .strategy-ending-text { margin: 0; white-space: pre-wrap; line-height: 1.7; text-align: left; font-size: calc(15px * var(--app-text-scale, 1)); color: var(--c-text-title); }
@@ -71,3 +71,9 @@
 .strategy-scene p, .strategy-ending-text p { margin: 0; }
 .strategy-scene p + p, .strategy-ending-text p + p { margin-top: 0.7em; }
 .strategy-dialogue { color: var(--c-text-title); }
+
+/* 心動值變化：小籤彈出來一下 */
+.strategy-delta { animation: strategy-delta-pop 420ms var(--ease-elastic); }
+.strategy-app .menu-group { border-radius: 20px; background: var(--paper); box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow); }
+@keyframes strategy-delta-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .strategy-delta, .strategy-round-card, .strategy-ending { animation: none; } .strategy-meter-fill { transition: none; } }

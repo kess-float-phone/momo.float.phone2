@@ -423,7 +423,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                         {books.length === 0 ? "還沒有書籍，點右上角 + 匯入" : "沒有匹配的書籍"}
                     </div>
                 ) : (
-                    <div className="reading-book-list">
+                    <div className="reading-book-list motion-stack">
                         {filteredBooks.map(book => {
                             const prog = progressMap[book.id];
                             const fallbackFraction = prog?.hasProgress && prog.total > 0

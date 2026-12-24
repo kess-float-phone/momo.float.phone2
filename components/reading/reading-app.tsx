@@ -135,7 +135,7 @@ export default function ReadingApp({ onClose }: Props) {
                 />
             )}
             {lastBookRef.current && (
-                <div style={activeBook ? undefined : hiddenViewerStyle} aria-hidden={!activeBook}>
+                <div className={activeBook ? "reading-book-open" : undefined} style={activeBook ? undefined : hiddenViewerStyle} aria-hidden={!activeBook}>
                     <ReadingViewer book={lastBookRef.current} onBack={() => setActiveBook(null)} writingMode={appearance.writingMode} />
                 </div>
             )}

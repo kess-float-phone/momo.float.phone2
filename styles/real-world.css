@@ -8,7 +8,7 @@
 .rw-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 14px; border-radius: var(--ui-radius); border: 1px solid var(--c-input-border); background: var(--c-input); color: var(--c-text-title); font-size: calc(13.5px * var(--app-text-scale, 1)); font-family: inherit; outline: none; }
 .rw-input:focus { border-color: var(--c-icon-active); }
 .rw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.rw-btn { border: none; border-radius: 12px; min-height: 44px; padding: 10px 18px; font-size: calc(12.6px * var(--app-text-scale, 1)); font-weight: 600; cursor: pointer; background: var(--c-icon-active); color: white; font-family: inherit; flex: 0 0 auto; }
+.rw-btn { border: none; border-radius: 12px; min-height: 44px; padding: 10px 18px; font-size: calc(12.6px * var(--app-text-scale, 1)); font-weight: 600; cursor: pointer; background: var(--c-icon-active); color: var(--c-on-active, #fff); font-family: inherit; flex: 0 0 auto; }
 .rw-btn:disabled { opacity: 0.5; cursor: default; }
 .rw-btn-ghost { background: transparent; border: 1px solid var(--c-input-border); color: var(--c-text-title); }
 .rw-char { width: 100%; min-height: 48px; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border: 1px solid var(--c-input-border); border-radius: var(--ui-radius); background: var(--c-input); color: var(--c-text-title); font-size: calc(13.5px * var(--app-text-scale, 1)); cursor: pointer; font-family: inherit; }

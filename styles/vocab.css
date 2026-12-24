@@ -14,7 +14,7 @@
 .vocab-textarea { resize: vertical; line-height: 1.5; }
 .vocab-actions { display: flex; gap: 8px; }
 .vocab-btn { flex: 1; border: none; border-radius: 12px; padding: 10px 14px; font-size: 14px; cursor: pointer; background: rgba(127, 127, 127, 0.16); color: var(--c-text-title, #2c3440); font-family: inherit; }
-.vocab-btn-primary { background: var(--c-icon-active); color: var(--c-panel); font-weight: 600; }
+.vocab-btn-primary { background: var(--c-icon-active); color: var(--c-on-active, #fff); font-weight: 600; }
 .vocab-btn:disabled { opacity: 0.5; cursor: default; }
 /* 單字卡：正反兩面都在，點一下整張翻過去 */
 .vocab-flash { display: grid; padding: 0; border: none; background: none; color: var(--c-text-title, #2c3440); cursor: pointer; font-family: inherit; perspective: 1200px; animation: vocab-card-in 260ms var(--ease-out); }
