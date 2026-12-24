@@ -1,14 +1,152 @@
-/* styles/letters.css — 時光信 App。只用原生主題 token，方便美化包覆寫。信件清單沿用聊天資訊頁的 menu-group。 */
-.letters-body { padding: 12px 0 32px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 8px; }
-.letters-empty { margin: 24px 16px; text-align: center; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text); }
-.letters-chars { flex-shrink: 0; display: flex; gap: 8px; padding: 0 16px 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-.letters-chars::-webkit-scrollbar { display: none; }
-.letters-char { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--c-input-border); background: var(--c-card); color: var(--c-text-title); font-size: calc(13px * var(--app-text-scale, 1)); font-family: inherit; cursor: pointer; }
-.letters-char[aria-selected="true"] { background: var(--c-icon-active); border-color: var(--c-icon-active); color: var(--c-on-active, #fff); font-weight: 600; }
-.letters-char-badge { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #ff3b30; color: white; font-size: calc(11px * var(--app-text-scale, 1)); line-height: 18px; text-align: center; }
-.letters-section { flex-shrink: 0; display: flex; flex-direction: column; }
+/* 時光信沿用原有的信件元件，信紙材質只套在獨立 App。 */
+.letters-body {
+  --letter-ink: color-mix(in srgb, var(--c-icon-active) 64%, var(--c-text-title));
+  --letter-paper: color-mix(in srgb, var(--ui-apricot) 6%, var(--c-panel));
+  --letter-rule: color-mix(in srgb, var(--letter-ink) 14%, transparent);
+  padding: 12px 0 32px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(169deg, var(--ui-press), transparent 40%);
+}
 
-/* 觸控範圍至少 44px（402 寬手機巡檢） */
-.letters-char { min-height: 44px; }
-.letters-app .ui-btn { min-height: 44px; }
+.letters-empty {
+  margin: 24px 16px;
+  text-align: center;
+  font-size: calc(13px * var(--app-text-scale, 1));
+  color: var(--c-text);
+}
+
+.letters-chars {
+  flex-shrink: 0;
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 4px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.letters-chars::-webkit-scrollbar { display: none; }
+
+.letters-char {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--ui-radius);
+  border: 1px solid var(--ui-hairline);
+  background: var(--ui-surface);
+  color: var(--c-text-title);
+  font-size: calc(12.5px * var(--app-text-scale, 1));
+  font-family: inherit;
+  cursor: pointer;
+}
+.letters-char[aria-selected="true"] {
+  background: var(--c-icon-active);
+  border-color: var(--c-icon-active);
+  color: var(--c-on-active);
+  font-weight: 600;
+}
+.letters-char:active { opacity: .75; }
+.letters-char-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--c-danger);
+  color: var(--ui-light);
+  font-size: calc(11px * var(--app-text-scale, 1));
+  line-height: 18px;
+  text-align: center;
+}
+
+.letters-section {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+.letters-section > .menu-group {
+  margin-inline: var(--ui-padding);
+  border-radius: var(--ui-radius);
+  background: var(--letter-paper);
+  box-shadow: var(--ui-shadow-card);
+}
+
+/* 信封的雙色斜紋和留白只作裝飾。 */
+.letters-section > .menu-group::before {
+  content: "";
+  display: block;
+  padding-block: 2px;
+  background: repeating-linear-gradient(120deg,
+    var(--ui-sky) 0 9px, transparent 9px 17px,
+    var(--letter-stripe, var(--ui-apricot)) 17px 26px, transparent 26px 34px);
+}
+.letters-section .menu-item { padding: 12px 14px; gap: 8px; }
+.letters-section .menu-item:not(:last-child)::after {
+  left: 14px;
+  right: 14px;
+  border-color: var(--letter-rule);
+}
+.letters-section .chat-info-icon {
+  color: var(--letter-ink);
+  background: var(--ui-press);
+  box-shadow: none;
+}
+.letters-section .menu-desc { line-height: 1.5; }
+.letters-section .future-letters-slow-body {
+  background: repeating-linear-gradient(transparent 0 calc(1.85em - 1px),
+    var(--letter-rule) calc(1.85em - 1px) 1.85em) content-box;
+  color: var(--c-text-title);
+  line-height: 1.85;
+}
+.letters-section .future-letters-slow-delays { flex-wrap: wrap; gap: 4px; }
+.letters-app .ui-btn { min-height: 44px; padding-inline: 10px; box-shadow: none; }
+.letters-app .letters-section .ui-btn.ui-btn-primary { color: var(--c-on-active); }
+/* 信封沿用航空信的雙色斜紋，選取的寄達日用同色墨水標示。 */
+:where([data-float-theme="dark"][data-float-dark]) .letters-body {
+  --letter-stripe: var(--ui-iris);
+  --letter-ink: color-mix(in srgb, var(--ui-iris) 62%, var(--c-text-title));
+  --letter-paper: color-mix(in srgb, var(--c-panel) 60%, var(--ui-depth));
+  --letter-rule: color-mix(in srgb, var(--ui-iris) 20%, transparent);
+  background: linear-gradient(var(--c-header-bg), transparent 55%);
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-char {
+  color: var(--c-text);
+  background: color-mix(in srgb, var(--c-panel) 72%, transparent);
+  border-color: transparent;
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-char[aria-selected="true"] {
+  color: var(--c-text-title);
+  background: color-mix(in srgb, var(--ui-iris) 19%, var(--letter-paper));
+  box-shadow: inset 0 1px var(--ui-hairline);
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-section > .menu-group {
+  background:
+    radial-gradient(ellipse 68% 50% at 92% 0%, color-mix(in srgb, var(--ui-sky) 9%, transparent), transparent),
+    linear-gradient(152deg, color-mix(in srgb, var(--ui-iris) 10%, var(--letter-paper)), var(--letter-paper));
+  box-shadow: 0 14px 30px -17px var(--ui-depth);
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-section .chat-info-icon {
+  background: color-mix(in srgb, var(--ui-sky) 9%, transparent);
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-section .ui-input {
+  background: color-mix(in srgb, var(--c-input) 28%, var(--ui-depth));
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-app .letters-section .ui-btn.ui-btn-primary {
+  color: var(--ui-light);
+  background: linear-gradient(126deg, color-mix(in srgb, var(--ui-iris) 53%, var(--ui-depth)),
+    color-mix(in srgb, var(--c-icon-active) 41%, var(--ui-depth)));
+  box-shadow: inset 0 1px var(--ui-hairline);
+}
+:where([data-float-theme="dark"][data-float-dark]) .letters-app .letters-section .ui-btn.future-letters-slow-delay[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ui-sky) 14%, transparent);
+  color: var(--letter-ink);
+  box-shadow: none;
+}
+
 .letter-original summary { padding-block: 13px; }
