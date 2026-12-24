@@ -1,8 +1,9 @@
 import JSZip from "jszip";
 import { downloadFile, type DownloadFileOptions } from "../download-utils";
 import { sha256BlobHex } from "../sha256-stream";
-import { CLOUD_CREDENTIAL_KV_KEYS, DATA_MODULES } from "./modules";
+import { CLOUD_CREDENTIAL_KV_KEYS, DATA_MODULES, getDataModule } from "./modules";
 import { clearSource, exportSource, importSource, inspectSource } from "./idb";
+import { markRestorePending } from "./restore-pending";
 import { resetAllLinkBackfill } from "../memory-links";
 import { createMediaCollector, estimateValueBytes, utf8Bytes, type MediaCollector, type MediaResolver } from "./serializers";
 import type {
@@ -71,14 +72,34 @@ function isModulePayload(value: unknown): value is ModulePayload {
     && payload.sources.every(isSourceBackup);
 }
 
+const UNREADABLE_ZIP = "這個檔案打不開：不是備份檔，或下載、傳送時沒有完整。手機上的資料沒有變動，請選匯出時存下的 ai-phone-backup 開頭的 .zip。";
+
+async function openBackupZip(blob: Blob): Promise<JSZip> {
+  try {
+    return await JSZip.loadAsync(blob);
+  } catch {
+    throw new Error(UNREADABLE_ZIP);
+  }
+}
+
+/** 匯入的逐筆錯誤 → 看得懂的一兩句話 */
+export function describeImportErrors(errors: string[]): string {
+  if (errors.length === 0) return "";
+  const full = errors.filter((error) => /quota/i.test(error)).length;
+  if (full > 0) {
+    return `手機空間不夠，有 ${full} 筆沒寫進去，原本的資料還在。請先清出空間，再匯入一次同一個檔案。`;
+  }
+  return `有 ${errors.length} 項沒有還原：${errors.slice(0, 3).join("；")}${errors.length > 3 ? "……" : ""}。其他內容都已還原；這幾項在手機上原本的資料沒有變動。`;
+}
+
 async function parseManifestFile(file: JSZip.JSZipObject): Promise<BackupManifest> {
   let value: unknown;
   try {
     value = JSON.parse(await file.async("string"));
   } catch {
-    throw new Error("備份檔案的 manifest.json 無法解析");
+    throw new Error("備份檔的清單壞了，讀不出內容。手機上的資料沒有變動，請換一份備份檔再試。");
   }
-  if (!isBackupManifest(value)) throw new Error("備份檔案格式不受支援或清單已損壞");
+  if (!isBackupManifest(value)) throw new Error("這份備份檔的格式不支援，或清單已經損壞。手機上的資料沒有變動。");
   return value;
 }
 
@@ -465,21 +486,10 @@ function generateZipBlob(zip: JSZip): Promise<Blob> {
   });
 }
 
-async function openBackupZip(blob: Blob): Promise<JSZip> {
-  let zip: JSZip;
-  try {
-    zip = await JSZip.loadAsync(blob);
-  } catch {
-    throw new Error("這不是備份檔，要選匯出時存下的 ai-phone-backup 開頭的 .zip");
-  }
-  if (!zip.file("manifest.json")) throw new Error("這個 .zip 不是小手機的備份，要選 ai-phone-backup 開頭的那個");
-  return zip;
-}
-
 export async function readBackupBlob(blob: Blob): Promise<BackupEnvelope> {
   const zip = await openBackupZip(blob);
   const manifestFile = zip.file("manifest.json");
-  if (!manifestFile) throw new Error("備份檔案缺少 manifest.json");
+  if (!manifestFile) throw new Error("這個 .zip 不是小手機的備份，手機上的資料沒有變動；要選 ai-phone-backup 開頭的那個。");
   const manifest = await parseManifestFile(manifestFile);
 
   const modules: ModulePayload[] = [];
@@ -502,7 +512,7 @@ export async function readBackupBlob(blob: Blob): Promise<BackupEnvelope> {
 export async function readBackupManifest(blob: Blob): Promise<BackupManifest> {
   const zip = await openBackupZip(blob);
   const manifestFile = zip.file("manifest.json");
-  if (!manifestFile) throw new Error("備份檔案缺少 manifest.json");
+  if (!manifestFile) throw new Error("這個 .zip 不是小手機的備份，手機上的資料沒有變動；要選 ai-phone-backup 開頭的那個。");
   return parseManifestFile(manifestFile);
 }
 
@@ -519,8 +529,10 @@ export async function downloadBackupBlob(blob: Blob, manifest: BackupManifest, o
 export async function importBackupBlob(blob: Blob, moduleIds?: DataModuleId[], options: ImportOptions = {}): Promise<ImportResult> {
   const zip = await openBackupZip(blob);
   const manifestFile = zip.file("manifest.json");
-  if (!manifestFile) throw new Error("備份檔案缺少 manifest.json");
-  await parseManifestFile(manifestFile);
+  if (!manifestFile) throw new Error("這個 .zip 不是小手機的備份，手機上的資料沒有變動；要選 ai-phone-backup 開頭的那個。");
+  const manifest = await parseManifestFile(manifestFile);
+  // 不含圖片、或只含最近幾天圖片的備份：手機上原有的圖片留著，不拿空白去蓋
+  const keepMedia = Boolean(manifest.mediaExcluded || manifest.dynamicImageDays);
 
   const selected = moduleIds && moduleIds.length > 0 ? new Set(moduleIds) : null;
   const total: ImportResult = { added: 0, skipped: 0, overwritten: 0, errors: [] };
@@ -551,12 +563,15 @@ export async function importBackupBlob(blob: Blob, moduleIds?: DataModuleId[], o
       if (!isModulePayload(parsed)) throw new Error("資料結構損壞");
       modulePayload = parsed;
     } catch {
-      total.errors.push(`${fileName}: 解析失敗`);
+      const moduleId = fileName.split("/")[1]?.replace(/\.json$/, "") as DataModuleId;
+      if (selected && !selected.has(moduleId)) continue;
+      total.errors.push(`「${getDataModule(moduleId)?.label ?? moduleId}」有一份內容在備份檔裡已經損壞`);
       continue;
     }
     if (selected && !selected.has(modulePayload.moduleId)) continue;
     for (const sourcePayload of modulePayload.sources) {
-      const result = await importSource(sourcePayload, Boolean(options.overwrite), resolver);
+      markRestorePending(true);
+      const result = await importSource(sourcePayload, Boolean(options.overwrite), resolver, undefined, keepMedia);
       total.added += result.added;
       total.skipped += result.skipped;
       total.overwritten += result.overwritten;
@@ -570,6 +585,7 @@ export async function importBackupBlob(blob: Blob, moduleIds?: DataModuleId[], o
 
   // 記憶換了一批：記憶連結的補建從頭來，正在跑的放棄（連結本身不動）
   if (!selected || selected.has("memory")) resetAllLinkBackfill();
+  markRestorePending(false);
 
   return total;
 }
