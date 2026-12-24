@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, Feather, PenLine, Send, Sparkles, Sunrise } from "lucide-react";
 import { OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
 import {
@@ -16,6 +16,8 @@ import {
     type DreamStory,
     type DreamStoryAction,
 } from "@/lib/dream-story";
+
+import { measureDreamReadPosition, resolveDreamReadPosition, saveDreamReadPosition } from "@/lib/dream-read-position";
 
 type Props = {
     characterId: string;
@@ -114,6 +116,56 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
     // 生成完捲到新內容的開頭（段首對齊上方、留一點空間），不追到段尾；她自己滑過就不搶
     const scrollAnchorRef = useRef<{ index: number; resumeFrom?: number } | null>(null);
     const userScrolledRef = useRef(false);
+
+    // 讀到哪裡：捲動停下、切到背景、離開時記下來，回來停在原處
+    const storyIdRef = useRef(story?.id);
+    storyIdRef.current = turnCount > 0 ? story?.id : undefined;
+    const readTimerRef = useRef<number | null>(null);
+    const rememberPosition = useCallback(() => {
+        if (readTimerRef.current !== null) window.clearTimeout(readTimerRef.current);
+        readTimerRef.current = null;
+        const el = scrollRef.current;
+        const id = storyIdRef.current;
+        // 畫面收起來時量不到高度，不要把位置記成最上面
+        if (!el || !id || el.clientHeight === 0) return;
+        const base = el.getBoundingClientRect().top - el.scrollTop;
+        const turns = [...el.querySelectorAll<HTMLElement>("[data-turn]")].map(node => {
+            const rect = node.getBoundingClientRect();
+            return { top: rect.top - base, height: rect.height };
+        });
+        const position = measureDreamReadPosition(turns, el.scrollTop);
+        if (position) saveDreamReadPosition(id, position);
+    }, []);
+    const onReadScroll = () => {
+        if (readTimerRef.current !== null) window.clearTimeout(readTimerRef.current);
+        readTimerRef.current = window.setTimeout(rememberPosition, 200);
+    };
+    useLayoutEffect(() => {
+        const el = scrollRef.current;
+        if (el && initial && initial.turns.length > 0) {
+            const { turn, ratio } = resolveDreamReadPosition(initial.id, initial.turns.length);
+            const place = () => {
+                const node = el.querySelector<HTMLElement>(`[data-turn="${turn}"]`);
+                if (!node) return;
+                const rect = node.getBoundingClientRect();
+                const top = rect.top - el.getBoundingClientRect().top + el.scrollTop;
+                el.scrollTop = Math.max(0, Math.round(top + ratio * rect.height - 16));
+            };
+            place();
+            // 進場動畫或字型載入後高度會變：下一格再對一次
+            requestAnimationFrame(place);
+        }
+        const onHide = () => { if (document.visibilityState === "hidden") rememberPosition(); };
+        document.addEventListener("visibilitychange", onHide);
+        window.addEventListener("pagehide", rememberPosition);
+        return () => {
+            document.removeEventListener("visibilitychange", onHide);
+            window.removeEventListener("pagehide", rememberPosition);
+            rememberPosition();
+        };
+        // 只在打開這場夢時定位一次
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const markUserScroll = () => { if (busy) userScrolledRef.current = true; };
 
     useEffect(() => {
@@ -185,7 +237,7 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
                 </div>
             </div>
 
-            <div className="dream-writer-scroll" ref={scrollRef} onWheel={markUserScroll} onTouchMove={markUserScroll}>
+            <div className="dream-writer-scroll" ref={scrollRef} onScroll={onReadScroll} onWheel={markUserScroll} onTouchMove={markUserScroll}>
                 {!started ? (
                     <div className="dream-writer-start">
                         <p className="dream-intro">和{characterName}一起做一場夢。夢裡什麼都可能發生，醒來後只留在夢境劇場。</p>

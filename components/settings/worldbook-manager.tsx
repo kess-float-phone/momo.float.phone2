@@ -584,6 +584,8 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
             ...(typeof obj.scanDepth === "number" && obj.scanDepth > 0 ? { scanDepth: Math.min(100, Math.round(obj.scanDepth)) } : {}),
             ...(obj.caseSensitive === true ? { caseSensitive: true } : {}),
             ...(obj.matchWholeWords === true ? { matchWholeWords: true } : {}),
+            ...(typeof obj.excludeRecursion === "boolean" ? { excludeRecursion: obj.excludeRecursion } : {}),
+            ...(typeof obj.preventRecursion === "boolean" ? { preventRecursion: obj.preventRecursion } : {}),
             ...(sanitizeWorldBookScenes(obj.scenes) ? { scenes: sanitizeWorldBookScenes(obj.scenes) } : {}),
         };
     };
@@ -1087,6 +1089,14 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                                     <label className="ui-checkbox-label">
                                                                         <input type="checkbox" checked={!!entry.matchWholeWords} onChange={(e) => updateEntry(entry.uid, { matchWholeWords: e.target.checked || undefined })} />
                                                                         英文整個單字才算
+                                                                    </label>
+                                                                    <label className="ui-checkbox-label">
+                                                                        <input type="checkbox" checked={entry.preventRecursion === false} onChange={(e) => updateEntry(entry.uid, { preventRecursion: e.target.checked ? false : undefined })} />
+                                                                        內容可以觸發其他條目
+                                                                    </label>
+                                                                    <label className="ui-checkbox-label">
+                                                                        <input type="checkbox" checked={!!entry.excludeRecursion} onChange={(e) => updateEntry(entry.uid, { excludeRecursion: e.target.checked || undefined })} />
+                                                                        不被其他條目觸發
                                                                     </label>
                                                                 </div>
                                                             </div>

@@ -113,6 +113,10 @@ function convertEntry(raw: Rec, fallbackUid: string): WorldBookEntry {
     if (caseSensitive === true) entry.caseSensitive = true;
     const wholeWords = pick("matchWholeWords", "match_whole_words");
     if (wholeWords === true) entry.matchWholeWords = true;
+    const excludeRecursion = pick("excludeRecursion", "exclude_recursion");
+    if (typeof excludeRecursion === "boolean") entry.excludeRecursion = excludeRecursion;
+    const preventRecursion = pick("preventRecursion", "prevent_recursion");
+    if (typeof preventRecursion === "boolean") entry.preventRecursion = preventRecursion;
     // Float 的使用場合：酒館沒有對應欄位，匯出時放在 extensions.float_scenes
     const scenes = sanitizeWorldBookScenes(raw.scenes ?? ext[FLOAT_SCENES_EXT]);
     if (scenes) entry.scenes = scenes;
@@ -169,6 +173,8 @@ export function toSillyTavernWorldBook(book: WorldBookConfig): Rec {
             ...(entry.scanDepth ? { scan_depth: entry.scanDepth } : {}),
             ...(entry.caseSensitive ? { case_sensitive: true } : {}),
             ...(entry.matchWholeWords ? { match_whole_words: true } : {}),
+            ...(entry.excludeRecursion !== undefined ? { exclude_recursion: entry.excludeRecursion } : {}),
+            ...(entry.preventRecursion !== undefined ? { prevent_recursion: entry.preventRecursion } : {}),
         };
         if (entry.scenes && entry.scenes.length > 0) extensions[FLOAT_SCENES_EXT] = [...entry.scenes];
         if (entry.use_regex) { extensions[FLOAT_KEY_EXT] = entry.key; extensions[FLOAT_USE_REGEX_EXT] = true; }
@@ -192,6 +198,8 @@ export function toSillyTavernWorldBook(book: WorldBookConfig): Rec {
             scanDepth: entry.scanDepth ?? null,
             caseSensitive: entry.caseSensitive ? true : null,
             matchWholeWords: entry.matchWholeWords ? true : null,
+            ...(entry.excludeRecursion !== undefined ? { excludeRecursion: entry.excludeRecursion } : {}),
+            ...(entry.preventRecursion !== undefined ? { preventRecursion: entry.preventRecursion } : {}),
             extensions,
         };
     });

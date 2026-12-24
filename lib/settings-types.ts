@@ -29,6 +29,9 @@ export type WorldBookEntry = {
     scanDepth?: number;
     caseSensitive?: boolean;
     matchWholeWords?: boolean;
+    /** 連鎖觸發（夢境、劇情、線下）：不被其他條目觸發／不觸發其他條目。沒填＝匯入檔沒寫，用安全預設（見 lib/worldbook-chain.ts）。 */
+    excludeRecursion?: boolean;
+    preventRecursion?: boolean;
     /** 只在這些場合用；沒填＝除了記憶與整理以外都用（見 lib/worldbook-scenes.ts）。 */
     scenes?: WorldBookScene[];
 };

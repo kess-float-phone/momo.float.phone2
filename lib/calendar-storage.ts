@@ -116,6 +116,7 @@ export function loadCalendarWeekPlan(
       .filter(item => isCalendarTimeRangeAllowed(item.startTime, item.endTime))
       .map(item => ({
         ...item,
+        title: cleanScheduleTitle(item.title),
         weekday: item.weekday || getWeekdayLabel(item.date),
         colorKey: item.colorKey || pickScheduleColorKey(item.startTime),
       }))),
@@ -131,7 +132,9 @@ export function loadOwnerCalendarPlans(
     .filter(entry => entry.ownerType === ownerType && entry.ownerId === ownerId)
     .map(entry => ({
       ...entry,
-      items: sortScheduleItems((entry.items || []).filter(item => isCalendarTimeRangeAllowed(item.startTime, item.endTime))),
+      items: sortScheduleItems((entry.items || [])
+        .filter(item => isCalendarTimeRangeAllowed(item.startTime, item.endTime))
+        .map(item => ({ ...item, title: cleanScheduleTitle(item.title) }))),
     }))
     .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
 }
@@ -284,6 +287,24 @@ export function getCurrentCalendarScheduleForPrompt(
   return activeItems.map(formatCalendarScheduleItemForPrompt).join("；");
 }
 
+/** 要處理哪幾天：沒給＝整週，單一日期，或好幾天 */
+export type ScheduleDateScope = string | readonly string[] | undefined;
+
+function inScope(date: string, scope: ScheduleDateScope): boolean {
+  if (scope === undefined) return true;
+  return typeof scope === "string" ? date === scope : scope.includes(date);
+}
+
+/**
+ * 以前模型在 emoji 那段填了文字（例如「某某|去開會」）時會整段併進標題：顯示時拿掉分隔線前面那小段。
+ */
+export function cleanScheduleTitle(title: string): string {
+  if (!title.includes("|")) return title;
+  const parts = title.split("|").map(part => part.trim()).filter(Boolean);
+  if (parts.length > 1 && Array.from(parts[0]).length <= 4) parts.shift();
+  return parts.join("，") || title.replace(/\|/g, "").trim();
+}
+
 /**
  * 重新生成前清掉本週的 AI 生成條目（保留手動條目）。
  * 否則舊的生成結果會經由日程 marker 進入提示詞，被模型原樣照抄——
@@ -293,11 +314,11 @@ export function clearGeneratedWeekItems(
   ownerType: CalendarOwnerType,
   ownerId: string,
   weekStart: string,
-  onlyDate?: string,
+  scope?: ScheduleDateScope,
 ): CalendarScheduleItem[] {
   const existing = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
   const items = existing?.items ?? [];
-  const isRemovable = (item: CalendarScheduleItem) => item.source !== "manual" && (!onlyDate || item.date === onlyDate);
+  const isRemovable = (item: CalendarScheduleItem) => item.source !== "manual" && inScope(item.date, scope);
   const removed = items.filter(isRemovable);
   if (removed.length === 0) return [];
   replaceCalendarWeekItems(ownerType, ownerId, weekStart, items.filter(item => !isRemovable(item)));
@@ -375,14 +396,14 @@ export function cloneWeekPlanWithManualEdits(
   ownerId: string,
   weekStart: string,
   generatedItems: CalendarScheduleItem[],
-  onlyDate?: string,
+  scope?: ScheduleDateScope,
 ): CalendarWeekPlan {
   const existing = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
   const existingItems = existing?.items ?? [];
-  // 只換單日時：其他日期的條目原樣保留，只有當天的手動條目參與去重
-  const manualItems = existingItems.filter(item => item.source === "manual" && (!onlyDate || item.date === onlyDate));
-  const nextItems = generatedItems.filter(item => item.source !== "manual" && (!onlyDate || item.date === onlyDate));
-  if (onlyDate) nextItems.push(...existingItems.filter(item => item.date !== onlyDate));
+  // 只換其中幾天時：其他日期的條目原樣保留，只有那幾天的手動條目參與去重
+  const manualItems = existingItems.filter(item => item.source === "manual" && inScope(item.date, scope));
+  const nextItems = generatedItems.filter(item => item.source !== "manual" && inScope(item.date, scope));
+  nextItems.push(...existingItems.filter(item => !inScope(item.date, scope)));
   for (const item of manualItems) {
     const collides = nextItems.find(
       entry =>

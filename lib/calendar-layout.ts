@@ -1,0 +1,67 @@
+// lib/calendar-layout.ts — 詳情頁時間軸：一天的事件怎麼排（純計算，方便測試）。
+import type { CalendarScheduleItem } from "./calendar-types";
+import { timeToMinutes } from "./calendar-utils";
+
+/** 一小時的高度（px）。排到細節後 15 分鐘的移動很常見，要放得下一行字 */
+export const CALENDAR_HOUR_HEIGHT = 72;
+/** 再短的行程也至少這麼高，看得到標題、點得到 */
+const MIN_EVENT_HEIGHT = 18;
+/** 低於這個高度只放一行標題 */
+const COMPACT_HEIGHT = 34;
+
+export type PositionedEvent = {
+  item: CalendarScheduleItem;
+  top: number;
+  height: number;
+  left: number;   // %
+  width: number;  // %
+  compact: boolean;
+};
+
+/** 重疊事件分欄：只有時間真的重疊才分，前後接著的短行程各自佔滿整欄。 */
+export function layoutDayEvents(items: readonly CalendarScheduleItem[]): PositionedEvent[] {
+  const sorted = items
+    .map(item => ({ item, start: timeToMinutes(item.startTime), end: timeToMinutes(item.endTime) }))
+    .filter(entry => !Number.isNaN(entry.start) && !Number.isNaN(entry.end) && entry.end > entry.start)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+
+  const results: PositionedEvent[] = [];
+  let clusterMaxEnd = -1;
+  let columnEnds: number[] = [];
+  let clusterEntries: Array<{ entry: (typeof sorted)[number]; column: number }> = [];
+
+  const flush = () => {
+    const columnCount = Math.max(columnEnds.length, 1);
+    for (const { entry, column } of clusterEntries) {
+      const height = Math.max(((entry.end - entry.start) / 60) * CALENDAR_HOUR_HEIGHT - 1, MIN_EVENT_HEIGHT);
+      results.push({
+        item: entry.item,
+        top: (entry.start / 60) * CALENDAR_HOUR_HEIGHT,
+        height,
+        left: (column / columnCount) * 100,
+        width: 100 / columnCount,
+        compact: height < COMPACT_HEIGHT,
+      });
+    }
+    columnEnds = [];
+    clusterEntries = [];
+  };
+
+  for (const entry of sorted) {
+    if (clusterEntries.length > 0 && entry.start >= clusterMaxEnd) {
+      flush();
+      clusterMaxEnd = -1;
+    }
+    let column = columnEnds.findIndex(end => end <= entry.start);
+    if (column === -1) {
+      column = columnEnds.length;
+      columnEnds.push(entry.end);
+    } else {
+      columnEnds[column] = entry.end;
+    }
+    clusterEntries.push({ entry, column });
+    clusterMaxEnd = Math.max(clusterMaxEnd, entry.end);
+  }
+  flush();
+  return results;
+}

@@ -199,7 +199,7 @@ async function runActions(rule: BridgeRule, item: BridgeItem, text: string): Pro
       startTime = actions.calendar.startTime || "09:00";
       endTime = actions.calendar.endTime || "10:00";
     }
-    upsertCalendarScheduleItem("user", "user", getWeekStartIso(now), {
+    upsertCalendarScheduleItem("user", "self", getWeekStartIso(now), {
       date: iso,
       startTime,
       endTime,
