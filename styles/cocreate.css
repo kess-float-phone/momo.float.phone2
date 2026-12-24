@@ -19,6 +19,7 @@
   background: var(--cc-bg);
   color: var(--cc-ink);
   font-family: var(--app-font-family);
+  --cc-remove: color-mix(in srgb, var(--c-icon) 80%, var(--c-panel));
   --cc-danger: color-mix(in srgb, var(--c-danger) 67%, var(--c-text-title));
   --cc-paper: color-mix(in srgb, var(--ui-apricot) 3%, var(--c-panel));
   --cc-book-type: "Songti TC", "Noto Serif TC", ui-serif, var(--app-font-family);
@@ -583,8 +584,7 @@
 }
 
 .cocreate-work-actions button:last-child {
-  border-color: color-mix(in srgb, var(--cc-danger) 24%, transparent);
-  color: var(--cc-danger);
+  color: var(--cc-remove);
 }
 
 .cocreate-hero {
@@ -1941,9 +1941,8 @@
   cursor: pointer;
 }
 
-.cocreate-cast-actions button:last-child {
-  border-color: color-mix(in srgb, var(--cc-danger) 24%, transparent);
-  color: var(--cc-danger);
+.cocreate-cast-actions button:last-child svg {
+  color: var(--cc-remove);
 }
 
 .cocreate-stat-row {
@@ -2057,11 +2056,10 @@
 }
 
 .cocreate-chapter-delete {
-  color: var(--cc-danger);
+  color: var(--cc-remove);
 }
 
-.cocreate-chapter-edit:active,
-.cocreate-chapter-delete:active {
+.cocreate-chapter-edit:active {
   color: var(--cc-user);
 }
 

@@ -3182,7 +3182,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             <p>這會從目前共創 session 中移除“{castDeleteTarget.name}”的小說角色檔案，但不會刪除你的角色卡。</p>
             <div className="cocreate-archive-actions">
               <button type="button" onClick={() => setCastDeleteTargetId(null)}>取消</button>
-              <button type="button" onClick={deleteCastMember}>確認刪除</button>
+              <button type="button" className="cocreate-danger-action" onClick={deleteCastMember}>確認刪除</button>
             </div>
           </section>
         </div>
