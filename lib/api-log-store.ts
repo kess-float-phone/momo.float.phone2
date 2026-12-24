@@ -55,8 +55,20 @@ function _loadLogs(key: string): DebugInfo[] {
         return Array.isArray(parsed) ? parsed as DebugInfo[] : [];
     } catch { return []; }
 }
-function _saveLogs(key: string, logs: DebugInfo[]): void {
-    try { kvSet(key, JSON.stringify(logs)); } catch { /* 日誌失敗不影響主流程 */ }
+
+/** 每個日誌環目前的內容，與裡面每一條序列化後的長度。 */
+const _ringSizes = new Map<string, { raw: string; sizes: number[] }>();
+
+/** 取得日誌環的內容與每條長度。內容是自己上次寫的就直接沿用，否則解析一次量出來。 */
+function _measureRing(key: string): { raw: string; sizes: number[] } {
+    const raw = (typeof window !== "undefined" ? kvGet(key) : null) ?? "";
+    const known = _ringSizes.get(key);
+    if (known && known.raw === raw) return known;
+    const logs = _loadLogs(key);
+    const sizes = logs.map(log => JSON.stringify(log).length);
+    const length = 2 + sizes.reduce((sum, size) => sum + size, 0) + Math.max(0, sizes.length - 1);
+    // 不是 JSON.stringify 的原樣（例如有空白）時重寫成原樣，下面才能照長度切
+    return { raw: length === raw.length ? raw : JSON.stringify(logs), sizes };
 }
 
 function truncateForLog(text: string, limit: number): string {
@@ -108,21 +120,26 @@ function truncateEntryForLog(entry: Omit<DebugInfo, "id" | "timestamp">): Omit<D
     };
 }
 
-function trimLogsForStorage(logs: DebugInfo[], maxCount: number, maxSerializedChars: number): DebugInfo[] {
-    const candidates = logs.slice(-maxCount);
-    const newestFirst: DebugInfo[] = [];
+/**
+ * 把新的一條接到日誌環尾端，從最舊的開始丟到不超過條數與字元預算。
+ * 直接切接原本的 JSON 字串：環滿時有好幾 MB，每次呼叫都整份解析再序列化會讓畫面停住。
+ * 結果與「解析、加一條、裁掉、整份序列化」逐字相同。
+ */
+function appendToRing(ring: { raw: string; sizes: number[] }, entryText: string, maxCount: number, maxSerializedChars: number): { raw: string; sizes: number[] } {
+    const sizes = [...ring.sizes, entryText.length];
+    let first = sizes.length;
     let serializedChars = 2; // []
-
-    // 每條只序列化一次，避免超預算時反覆 stringify 整個日誌環造成主執行緒卡頓。
-    for (let index = candidates.length - 1; index >= 0; index -= 1) {
-        const entryChars = JSON.stringify(candidates[index]).length;
-        const separatorChars = newestFirst.length > 0 ? 1 : 0;
-        if (serializedChars + separatorChars + entryChars > maxSerializedChars) break;
-        newestFirst.push(candidates[index]);
-        serializedChars += separatorChars + entryChars;
+    while (first > 0 && sizes.length - first < maxCount) {
+        const next = serializedChars + (first < sizes.length ? 1 : 0) + sizes[first - 1];
+        if (next > maxSerializedChars) break;
+        serializedChars = next;
+        first -= 1;
     }
-
-    return newestFirst.reverse();
+    if (first === sizes.length) return { raw: "[]", sizes: [] };
+    let start = 1;
+    for (let index = 0; index < first; index += 1) start += sizes[index] + 1;
+    const kept = first < ring.sizes.length ? `${ring.raw.slice(start, -1)},` : "";
+    return { raw: `[${kept}${entryText}]`, sizes: sizes.slice(first) };
 }
 
 export function getApiLogs(): DebugInfo[] { return _loadLogs(API_LOGS_KEY); }
@@ -141,12 +158,13 @@ export function pushApiLog(entry: Omit<DebugInfo, "id" | "timestamp">): void {
     const maxCount = isQa ? MAX_QA_API_LOGS : MAX_API_LOGS;
     const maxSerializedChars = isQa ? MAX_QA_LOGS_SERIALIZED_CHARS : MAX_API_LOGS_SERIALIZED_CHARS;
     try {
-        const logs = _loadLogs(key);
-        logs.push({
+        const entryText = JSON.stringify({
             ...truncateEntryForLog(entry),
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
             timestamp: new Date().toISOString(),
         });
-        _saveLogs(key, trimLogsForStorage(logs, maxCount, maxSerializedChars));
+        const next = appendToRing(_measureRing(key), entryText, maxCount, maxSerializedChars);
+        _ringSizes.set(key, next);
+        kvSet(key, next.raw);
     } catch { /* 日誌寫入失敗不影響主流程 */ }
 }

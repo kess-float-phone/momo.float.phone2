@@ -65,13 +65,20 @@ export function normalizeCalendarTheme(theme: unknown): string {
   return (CALENDAR_THEME_IDS as readonly string[]).includes(mapped) ? mapped : DEFAULT_CALENDAR_CONFIG.theme;
 }
 
+/** 上次解析的結果：日程累積一年有好幾 MB，內容沒變就不重複解析。內容一變（字串不同）就重新解析。 */
+let parsedStore: { raw: string; store: PersistedCalendarStore } | null = null;
+
+/** 回傳的物件是共用的，只能讀；要改、要交出去的都先複製（下面各函式都是這樣做）。 */
 function loadStore(): PersistedCalendarStore {
   if (typeof window === "undefined") return { plans: [] };
   try {
     const raw = kvGet(STORAGE_KEY);
     if (!raw) return { plans: [] };
+    if (parsedStore?.raw === raw) return parsedStore.store;
     const parsed = JSON.parse(raw) as Partial<PersistedCalendarStore>;
-    return { plans: Array.isArray(parsed.plans) ? parsed.plans : [] };
+    const store = { plans: Array.isArray(parsed.plans) ? parsed.plans : [] };
+    parsedStore = { raw, store };
+    return store;
   } catch {
     return { plans: [] };
   }
