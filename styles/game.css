@@ -498,13 +498,13 @@
 /* Danger Button */
 .game-library-actions button.is-danger,
 .game-published-actions button.is-danger {
-  background: rgba(220, 53, 69, 0.05);
-  color: #d12c3f;
-  border-color: rgba(220, 53, 69, 0.15);
+  background: var(--gm-card-solid);
+  color: var(--c-icon);
+  border-color: var(--gm-border-dark);
 }
 .game-library-actions button.is-danger:hover,
 .game-published-actions button.is-danger:hover {
-  background: rgba(220, 53, 69, 0.1);
+  background: var(--ui-press);
 }
 
 /* ===== Comments ===== */
@@ -670,7 +670,7 @@
 }
 
 .game-comment-menu .game-comment-menu-btn.is-danger {
-  color: var(--gm-rose-500);
+  color: var(--c-icon);
 }
 
 .game-comment-menu .game-comment-menu-btn:active {
@@ -1900,7 +1900,7 @@
 
 .game-category-row {
   --game-category-offset: 0px;
-  --game-category-tab-width: 48px;
+  --game-category-tab-width: max(48px, calc(39px * var(--app-text-scale, 1)));
   --game-category-indicator-width: 28px;
   --game-category-gap: 12px;
   position: relative;
@@ -1955,8 +1955,9 @@
 }
 
 .game-category-row button.is-active {
-  background: transparent;
-  color: var(--gm-violet-deep);
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, var(--c-icon-rose) 17%, var(--gm-card-solid));
+  color: var(--gm-text-main);
   font-weight: 700;
   border-color: transparent;
   box-shadow: none;
@@ -2845,7 +2846,7 @@
 }
 
 .game-collection-menu-pop button.is-danger {
-  color: #e11d48;
+  color: var(--c-icon);
 }
 
 .game-collection-preview {
@@ -3340,7 +3341,7 @@
 }
 
 .game-studio-card-menu-pop button.is-danger {
-  color: #e11d48;
+  color: var(--c-icon);
 }
 
 .game-studio-check {
@@ -3742,219 +3743,136 @@
   box-shadow: var(--gm-shadow-glass);
 }
 
-/* ===== Double-column discover cards ===== */
-
+/* 機台上半部點封面看詳情，下半部保留獨立收藏鍵與啟動鍵。 */
+.game-hero--hall {
+  position: sticky;
+  top: -14px;
+  z-index: 5;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding-bottom: 10px;
+  background: var(--gm-bg);
+}
 .game-grid {
+  --gm-lamp: color-mix(in srgb, var(--c-icon-rose) 60%, var(--gm-text-main));
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
 }
-
-.game-grid .game-section-head,
-.game-grid .game-empty {
-  grid-column: 1 / -1;
+.game-grid .game-section-head, .game-grid .game-empty { grid-column: 1 / -1; }
+.game-grid .game-section-head {
+  margin: 0;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: calc(20px * var(--app-text-scale, 1));
 }
-
+.game-grid .game-section-head svg { color: var(--gm-lamp); opacity: 1; }
+.game-grid .game-section-head b { font-variant-numeric: tabular-nums; }
 .game-discover-card {
-  position: relative;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 12px;
   border: 1px solid var(--gm-border-dark);
-  border-radius: var(--ui-radius-card);
+  border-radius: var(--ui-radius-panel);
   background: var(--gm-card-solid);
-  box-shadow: var(--gm-shadow-glass);
-
-
-  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease;
+  box-shadow: inset 0 -4px var(--gm-border-dark), var(--gm-shadow-glass);
 }
-
+.game-discover-card:nth-of-type(even) { --gm-lamp: color-mix(in srgb, var(--c-icon-teal) 65%, var(--gm-text-main)); }
 .game-discover-main {
   display: grid;
-  grid-template-rows: auto 1fr;
-  width: 100%;
-  height: 100%;
+  grid-template-columns: 40% minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+  flex: 1;
   min-width: 0;
-  min-height: 236px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
   text-align: left;
+  color: var(--gm-text-main);
   cursor: pointer;
 }
-
-.game-discover-card:active {
-  transform: scale(0.98);
-}
-
 .game-discover-cover {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: var(--gm-discover-cover-ratio);
-  overflow: hidden;
-  background:
-    linear-gradient(128deg, var(--ui-iris), var(--ui-depth));
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.game-discover-cover::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(0deg, rgba(82, 58, 92, 0.24), transparent 42%);
-  pointer-events: none;
-}
-
-.game-discover-cover--1 {
-  background:
-    linear-gradient(128deg, var(--ui-iris), var(--ui-depth));
-}
-
-.game-discover-cover--2 {
-  background:
-    linear-gradient(128deg, var(--ui-sky), var(--ui-depth));
-}
-
-.game-discover-cover--3 {
-  background:
-    linear-gradient(128deg, var(--ui-iris), var(--ui-depth));
-}
-
-.game-discover-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.game-discover-placeholder-icon {
-  position: relative;
-  z-index: 1;
-  color: rgba(255, 255, 255, 0.82);
-  filter: drop-shadow(0 2px 8px rgba(92, 65, 104, 0.12));
-}
-
-.game-discover-favorite {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 3;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ui-depth) 70%, transparent);
+  overflow: hidden;
+  min-height: 132px;
+  border-radius: var(--ui-radius);
+  border: 4px solid color-mix(in srgb, var(--ui-depth) 86%, var(--ui-sky));
+  background: linear-gradient(128deg, var(--ui-iris), var(--ui-depth));
   color: var(--ui-light);
-
-
-  cursor: pointer;
-  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
 }
-
-.game-discover-favorite.is-installed {
-  background: color-mix(in srgb, var(--ui-depth) 70%, transparent);
-  color: var(--ui-apricot);
-  transform: scale(1.03);
-}
-
-.game-discover-favorite:active {
-  transform: scale(0.92);
-}
-
-.game-discover-favorite.is-installed:active {
-  transform: scale(0.95);
-}
-
+.game-discover-cover--1, .game-discover-cover--3 { background: linear-gradient(128deg, var(--ui-sky), var(--ui-depth)); }
+.game-discover-cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
 .game-discover-cover span {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1;
-  max-width: 100%;
-  padding: 18px 9px 7px;
-  overflow: hidden;
-  border-radius: 0;
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.4), transparent);
-  color: #fff;
-  font-size: calc(11px*var(--app-text-scale,1));
-  font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.game-discover-body {
-  display: grid;
-  grid-template-rows: auto auto 1fr;
-  gap: 5px;
-  min-width: 0;
-  padding: 10px;
-}
-
-.game-discover-body > strong {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--gm-text-main);
-  font-size: calc(14px*var(--app-text-scale,1));
+  inset: auto 0 0;
+  padding: 18px 8px 6px;
+  background: linear-gradient(transparent, var(--ui-depth));
+  font-size: calc(11px * var(--app-text-scale, 1));
   font-weight: 700;
-  line-height: 1.25;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
 }
-
-.game-discover-body > p {
-  display: -webkit-box;
-  min-height: 15px;
-  margin: 0;
-  overflow: hidden;
-  color: var(--gm-text-muted);
-  font-size: calc(11.5px*var(--app-text-scale,1));
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-}
-
-.game-discover-foot {
+.game-discover-body {
   display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 6px;
-  align-self: end;
-  min-width: 0;
-  padding-top: 5px;
-}
-
-.game-discover-foot > div {
-  display: flex;
-  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
   gap: 5px;
-  color: var(--gm-text-muted);
-  font-size: calc(11px*var(--app-text-scale,1));
-  font-weight: 650;
+  padding-block: 2px;
+  overflow-wrap: anywhere;
 }
-
-.game-discover-foot span {
-  display: inline-flex;
+.game-machine-label, .game-discover-foot, .game-discover-foot div, .game-discover-foot span, .game-controls {
+  display: flex;
   align-items: center;
-  gap: 2px;
-  min-width: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
 }
-
-.game-discover-foot em {
-  min-width: 0;
+.game-machine-label { color: var(--gm-lamp); font-size: calc(11px * var(--app-text-scale, 1)); font-weight: 650; }
+.game-machine-label b {
+  background: var(--gm-lamp);
+  color: var(--gm-card-solid);
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: monospace;
+  letter-spacing: .1em;
+}
+.game-machine-label span { margin-left: auto; }
+.game-discover-body strong { font-size: calc(17px * var(--app-text-scale, 1)); font-weight: 700; line-height: 1.32; }
+.game-discover-body p {
+  display: -webkit-box;
   overflow: hidden;
-  color: var(--gm-violet);
-  font-size: calc(11px*var(--app-text-scale,1));
-  font-style: normal;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--gm-text-muted);
+  font-size: calc(12px * var(--app-text-scale, 1));
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
+.game-discover-foot {
+  justify-content: space-between;
+  margin-top: auto;
+  font-size: calc(11px * var(--app-text-scale, 1));
+  color: var(--gm-text-muted);
+}
+.game-discover-foot span { gap: 2px; }
+.game-discover-foot em { font-style: normal; font-weight: 600; }
+.game-controls { border-top: 1px dashed var(--gm-border-dark); padding-top: 8px; gap: 12px; }
+.game-controls button {
+  display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+  border-radius: 24px; min-height: 44px; cursor: pointer;
+  box-shadow: inset 0 -3px color-mix(in srgb, var(--ui-depth) 22%, transparent);
+}
+.game-speaker {
+  width: 40px; height: 20px; margin-right: auto; transform: skewX(-14deg);
+  background: repeating-linear-gradient(90deg, var(--gm-border-dark) 0 3px, transparent 3px 7px);
+}
+.game-controls .game-discover-favorite { width: 44px; background: var(--gm-rose-100); color: var(--gm-text-main); }
+.game-discover-favorite.is-installed { color: var(--gm-lamp); background: color-mix(in srgb, currentColor 14%, transparent); }
+.game-controls .game-start {
+  min-width: 42%; padding-inline: 16px; background: var(--gm-lamp); color: var(--gm-card-solid);
+  font-weight: 700; font-size: calc(13px * var(--app-text-scale, 1));
+}
+.game-grid button:active { opacity: .7; }
+.game-controls button:active { box-shadow: none; transform: translateY(2px); }
+.game-grid button:focus-visible, .game-category-row button:focus-visible { outline: 2px solid var(--c-icon-active); outline-offset: -2px; }
 
 /* ===== Detail modal expansion ===== */
 
@@ -4577,7 +4495,6 @@
 .game-hub-header button { width: 44px; height: 44px; }
 .game-search button { width: 44px; min-width: 44px; height: 44px; margin: -5px -5px -5px 0; }
 .game-category-row button { min-height: 44px; }
-.game-discover-favorite::before { content: ""; position: absolute; inset: -8px; }
 .game-hub-root button.game-soft-pill-button { min-height: 44px; }
 .game-studio-tabs button { height: 44px; }
 .game-collection-menu > button { width: 44px; height: 44px; }

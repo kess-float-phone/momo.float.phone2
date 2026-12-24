@@ -2367,9 +2367,14 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             ) : (
               <ImageIcon className="game-discover-placeholder-icon" size={28} aria-hidden="true" />
             )}
-            {displayTags[0] ? <span>{displayTags[0]}</span> : null}
+            {displayTags.length > 0 && <span>{displayTags.join(" · ")}</span>}
           </div>
           <div className="game-discover-body">
+            <span className="game-machine-label">
+              <b>{String(index + 1).padStart(2, "0")}</b>
+              {template.source === "community" ? "社群" : "內建"}
+              {installed && <span>已入櫃</span>}
+            </span>
             <strong>{template.title}</strong>
             <p>{gameDisplayDescription(template)}</p>
             <div className="game-discover-foot">
@@ -2382,15 +2387,23 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             </div>
           </div>
         </button>
-        <button
-          type="button"
-          className={`game-discover-favorite ${installed ? "is-installed" : ""}`}
-          aria-label={installed ? "從收藏櫃移除" : "加入小櫃"}
-          aria-pressed={installed}
-          onClick={() => toggleTemplateLibrary(template)}
-        >
-          <Heart size={12} fill={installed ? "currentColor" : "none"} />
-        </button>
+        <div className="game-controls">
+          <button
+            type="button"
+            className={`game-discover-favorite ${installed ? "is-installed" : ""}`}
+            aria-label={installed ? "從收藏櫃移除" : "加入小櫃"}
+            aria-pressed={installed}
+            onClick={() => toggleTemplateLibrary(template)}
+          >
+            <Heart size={18} fill={installed ? "currentColor" : "none"} />
+          </button>
+          <span className="game-speaker" aria-hidden="true" />
+          <button type="button" className="game-start" onClick={() => installed
+            ? void handleTemplatePrimaryAction(template)
+            : openTemplateDetails(template)}>
+            {installed ? "啟動遊戲" : "遊戲詳情"} <Play size={13} fill="currentColor" />
+          </button>
+        </div>
       </article>
     );
   }
@@ -2839,6 +2852,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   key={category}
                   type="button"
                   className={hallCategory === category ? "is-active" : ""}
+                  aria-pressed={hallCategory === category}
                   onClick={() => setHallCategory(category)}
                 >
                   {category}
@@ -2851,9 +2865,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         {!selectedTemplate && mainView === "hall" ? (
           <section className="game-grid">
             <div className="game-section-head">
-              <Gamepad2 size={16} />
+              <Gamepad2 size={22} />
               <span>今日推薦</span>
-              <b>{filteredCatalog.length}</b>
+              <b aria-live="polite">{filteredCatalog.length} 款 · 已入櫃 {filteredCatalog.filter(game => installedTemplateIds.has(game.id)).length}</b>
             </div>
             {filteredCatalog.length === 0 ? (
               <div className="game-empty">遊戲大廳暫時空空噠～</div>
