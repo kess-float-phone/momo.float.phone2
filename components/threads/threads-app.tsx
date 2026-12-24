@@ -3,7 +3,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, MessageCircle, RefreshCw, Trash2 } from "lucide-react";
+import { AtSign, ChevronDown, CircleAlert, ExternalLink, Link2, LockKeyhole, MessageCircle, RefreshCw, Trash2 } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
 import { loadCharacters } from "@/lib/character-storage";
 import {
@@ -57,6 +57,7 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [confirmReplyId, setConfirmReplyId] = useState<string | null>(null);
   const [pickerPostId, setPickerPostId] = useState<string | null>(null);
   const [characters, setCharacters] = useState<CharacterLite[]>([]);
   const [busyPosts, setBusyPosts] = useState<Record<string, string>>({});
@@ -114,6 +115,7 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
       setConfirmUnlink(true);
       return;
     }
+    setConfirmReplyId(null);
     clearThreadsAuth();
     setConfirmUnlink(false);
     setAuth(null);
@@ -166,6 +168,7 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
 
   return (
     <PageShell
+      className="threads-app"
       title="脆"
       onBack={onClose}
       rightAction={
@@ -185,36 +188,57 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
       <div className="threads-body">
         {!connected ? (
           <div className="threads-card threads-setup">
-            <h2 className="threads-setup-title">連結你的脆帳號</h2>
+            <div className="threads-setup-heading">
+              <span className="threads-mark"><AtSign size={24} /></span>
+              <h2 className="threads-setup-title">連結你的脆帳號</h2>
+            </div>
             <p>到 Meta 開發者後台建立 App，開啟 threads_basic 權限，產生長效存取權杖，貼在下方。</p>
-            <p>權杖只存在這台裝置，不會進備份。App 只讀你自己的貼文，不會發文或按讚。</p>
+            <div className="threads-privacy">
+              <LockKeyhole size={16} aria-hidden="true" />
+              <p>權杖只存在這台裝置，不會進備份。App 只讀你自己的貼文，不會發文或按讚。</p>
+            </div>
             <input
               type="password"
               className="threads-input"
               value={token}
               onChange={e => setToken(e.target.value)}
+              aria-label="貼上存取權杖"
               placeholder="貼上存取權杖"
               autoComplete="off"
               disabled={connecting}
             />
-            {connectError ? <p className="threads-error">{connectError}</p> : null}
+            {connectError ? <p className="threads-error" role="alert">{connectError}</p> : null}
             <button
               type="button"
               className="threads-primary-btn"
               onClick={handleConnect}
               disabled={connecting || !token.trim()}
             >
+              {connecting ? <RefreshCw className="threads-spin" size={16} /> : <Link2 size={18} />}
               {connecting ? "連結中…" : "連結"}
             </button>
           </div>
         ) : (
           <>
             <div className="threads-account">
-              <span className="threads-username">@{auth?.username}</span>
-              <button type="button" className="threads-text-btn" onClick={handleUnlink}>
+              <span className="threads-mark"><AtSign size={23} aria-hidden="true" /></span>
+              <div className="threads-identity">
+                <strong className="threads-username">@{auth?.username}</strong>
+                <div className="threads-status" role="status">
+                  {loading ? <><RefreshCw className="threads-spin" size={13} />更新中…</>
+                    : error ? <><CircleAlert size={14} />更新失敗</>
+                    : <><Link2 size={15} />已連結</>}
+                  {posts.length > 0 ? <span>{posts.length} 篇貼文</span> : null}
+                </div>
+              </div>
+              <button type="button" className="threads-text-btn" data-confirm={confirmUnlink} onClick={handleUnlink}>
                 {confirmUnlink ? "再按一次確認" : "中斷連結"}
               </button>
             </div>
+
+            {error && posts.length > 0 ? (
+              <p className="threads-note threads-stale" role="alert">{error}（顯示上次抓到的內容）</p>
+            ) : null}
 
             {error && posts.length === 0 ? (
               <div className="threads-empty">
@@ -227,6 +251,7 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
 
             {!error && !loading && posts.length === 0 ? (
               <div className="threads-empty">
+                <MessageCircle size={28} aria-hidden="true" />
                 <p>還沒有貼文</p>
               </div>
             ) : null}
@@ -236,11 +261,13 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
                 const postReplies = replies.filter(r => r.postId === post.id);
                 const busyName = busyPosts[post.id];
                 return (
-                  <li key={post.id} className="threads-card">
-                    {post.text ? <p className="threads-text">{post.text}</p> : null}
-                    <PostThumb post={post} />
+                  <li key={post.id} className="threads-card threads-post">
                     <div className="threads-meta">
-                      <span>{threadsTimeAgo(post.timestamp)}</span>
+                      <div className="threads-byline">
+                        <Avatar name={auth?.username || "@"} />
+                        <strong>@{auth?.username}</strong>
+                        <time dateTime={post.timestamp}>{threadsTimeAgo(post.timestamp)}</time>
+                      </div>
                       {post.permalink ? (
                         <a href={post.permalink} target="_blank" rel="noreferrer" className="threads-link">
                           在脆開啟
@@ -249,43 +276,31 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
                       ) : null}
                     </div>
 
-                    {postReplies.length > 0 ? (
-                      <ul className="threads-replies">
-                        {postReplies.map(r => (
-                          <li key={r.id} className="threads-reply">
-                            <Avatar name={r.characterName} avatar={avatarOf(r.characterId) ?? knownCharacters.find(c => c.id === r.characterId)?.avatar} />
-                            <div className="threads-reply-main">
-                              <span className="threads-reply-name">{r.characterName}</span>
-                              <p className="threads-reply-text">{r.text}</p>
-                            </div>
-                            <button
-                              type="button"
-                              className="threads-icon-btn threads-del"
-                              onClick={() => removeReply(r.id)}
-                              aria-label="刪除回覆"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
+                    {post.text ? <p className="threads-text">{post.text}</p> : null}
+                    <PostThumb post={post} />
 
-                    {busyName ? <p className="threads-note">{busyName} 正在回覆…</p> : null}
-                    {postErrors[post.id] ? <p className="threads-error">{postErrors[post.id]}</p> : null}
-
-                    <button
-                      type="button"
-                      className="threads-ask-btn"
-                      onClick={() => openPicker(post.id)}
-                      disabled={Boolean(busyName)}
-                    >
-                      <MessageCircle size={15} />
-                      請角色回覆
-                    </button>
+                    <div className="threads-conversation">
+                      <button
+                        type="button"
+                        className="threads-ask-btn"
+                        onClick={() => openPicker(post.id)}
+                        aria-expanded={pickerPostId === post.id}
+                        disabled={Boolean(busyName)}
+                      >
+                        <MessageCircle size={16} />
+                        請角色回覆
+                        <ChevronDown size={14} />
+                      </button>
+                      <span className="threads-count">
+                        <LockKeyhole size={13} aria-hidden="true" />
+                        本機回覆 {postReplies.length}
+                      </span>
+                    </div>
+                    {busyName ? <p className="threads-note" role="status">{busyName} 正在回覆…</p> : null}
+                    {postErrors[post.id] ? <p className="threads-error" role="alert">{postErrors[post.id]}</p> : null}
 
                     {pickerPostId === post.id ? (
-                      <div className="threads-picker">
+                      <div className="threads-picker" role="group" aria-label="選擇回覆角色">
                         {characters.length === 0 ? (
                           <p className="threads-note">還沒有角色，先到「角色」建一個</p>
                         ) : (
@@ -303,13 +318,50 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
                         )}
                       </div>
                     ) : null}
+
+                    {postReplies.length > 0 ? (
+                      <ul className="threads-replies">
+                        {postReplies.map(r => (
+                          <li key={r.id} className="threads-reply">
+                            <Avatar name={r.characterName} avatar={avatarOf(r.characterId) ?? knownCharacters.find(c => c.id === r.characterId)?.avatar} />
+                            <div className="threads-reply-main">
+                              <span className="threads-reply-name">{r.characterName}</span>
+                              <p className="threads-reply-text">{r.text}</p>
+                            </div>
+                            <button
+                              type="button"
+                              className="threads-icon-btn threads-del"
+                              onClick={() => setConfirmReplyId(confirmReplyId === r.id ? null : r.id)}
+                              aria-label="刪除回覆"
+                              aria-expanded={confirmReplyId === r.id}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                            {confirmReplyId === r.id ? (
+                              <div className="threads-confirm" role="group" aria-label="刪除這則回覆？">
+                                <button type="button" className="threads-text-btn" onClick={() => setConfirmReplyId(null)}>
+                                  取消
+                                </button>
+                                <button
+                                  type="button"
+                                  className="threads-text-btn threads-confirm-delete"
+                                  onClick={() => {
+                                    setConfirmReplyId(null);
+                                    removeReply(r.id);
+                                  }}
+                                >
+                                  確認刪除
+                                </button>
+                              </div>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </li>
                 );
               })}
             </ul>
-
-            {error && posts.length > 0 ? <p className="threads-note">{error}（顯示上次抓到的內容）</p> : null}
-            {loading && posts.length > 0 ? <p className="threads-note">更新中…</p> : null}
           </>
         )}
       </div>
