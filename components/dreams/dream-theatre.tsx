@@ -15,6 +15,8 @@ import { deleteDreamStory, dreamStoryTitle, loadDreamStories, loadDreamStyle, sa
 import { OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
 import { DreamWriter } from "./dream-writer";
 import { ErrorText } from "@/components/ui/error-text";
+import { isGenerationRunning, runGenerationOnce, takeGenerationFailure } from "@/lib/generation-runs";
+import { useGenerationRunning } from "@/lib/use-generation-running";
 
 type Props = {
     characterId: string;
@@ -100,7 +102,9 @@ function DreamStage({ dream, onExit }: { dream: Dream; onExit: () => void }) {
 /** 夢境劇場某位角色的那一頁：偷看一場夢、寫一場夢，以及兩種夢的清單。 */
 export function DreamTheatre({ characterId, characterName }: Props) {
     const [dreams, setDreams] = useState<Dream[]>([]);
-    const [busy, setBusy] = useState(false);
+    // 離開夢境劇場也會寫完；回來照樣看得到正在浮現，不會再送一次
+    const runKey = `dream-peek:${characterId}`;
+    const busy = useGenerationRunning(runKey);
     const [error, setError] = useState<string | null>(null);
     const [playing, setPlaying] = useState<Dream | null>(null);
     const [stories, setStories] = useState<DreamStory[]>([]);
@@ -123,18 +127,21 @@ export function DreamTheatre({ characterId, characterName }: Props) {
         return () => window.removeEventListener(DREAMS_UPDATED_EVENT, refresh);
     }, [refresh]);
 
+    // 離開期間沒寫成：回來說一聲
+    useEffect(() => {
+        const failure = busy ? null : takeGenerationFailure(runKey);
+        if (failure) setError(failure);
+    }, [busy, runKey]);
+
     async function handleGenerate() {
-        if (busy) return;
-        setBusy(true);
+        if (isGenerationRunning(runKey)) return;
         setError(null);
         try {
-            const dream = await generateDream(characterId, style);
+            const dream = await runGenerationOnce(runKey, () => generateDream(characterId, style));
             refresh();
             setPlaying(dream);
         } catch (e) {
             setError(e instanceof Error ? e.message : "這場夢沒抓住，再試一次");
-        } finally {
-            setBusy(false);
         }
     }
 

@@ -46,7 +46,9 @@ import {
   sanitizeScheduleEmoji,
   CALENDAR_MEETUP_LABEL,
 } from "./calendar-utils";
-import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE, explainProviderError, rawErrorMessage } from "./provider-error-text";
+import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE, explainProviderError, isStreamingUnsupportedError } from "./provider-error-text";
+import { beginGenerationRun, claimAcrossTabs } from "./generation-runs";
+import { beginGenerationJournal, isPageClosing } from "./generation-journal";
 
 type CalendarAssemblerResolved = {
   apiConfig: ApiConfig;
@@ -486,6 +488,19 @@ export type ScheduleGenerationResult = {
 
 /** 正在排的角色：單人、一起排、自動排共用，同一個人不會同時排兩份 */
 export const generatingOwners = new Set<string>();
+const ownerRunEnds = new Map<string, () => void>();
+
+/** 開始排某位：畫面離開再回來也看得到正在排 */
+export function beginOwnerSchedule(ownerId: string): void {
+  generatingOwners.add(ownerId);
+  ownerRunEnds.set(ownerId, beginGenerationRun(`calendar:${ownerId}`));
+}
+
+export function endOwnerSchedule(ownerId: string): void {
+  generatingOwners.delete(ownerId);
+  ownerRunEnds.get(ownerId)?.();
+  ownerRunEnds.delete(ownerId);
+}
 
 /** 他那邊的今天 */
 export function ownerToday(ownerId: string): Date {
@@ -498,7 +513,7 @@ export function remainingWeekDates(weekStart: string, today: string): string[] {
 }
 
 /** 長輸出用串流：一般回覆要等整段寫完才回，中轉站等太久會斷線。斷線時留住已經收到的部分。 */
-export async function requestScheduleText(resolved: Pick<CalendarAssemblerResolved, "apiConfig" | "preset" | "regexes" | "ownerName">, messages: LLMMessage[], long: boolean): Promise<{ text: string; cut: boolean }> {
+export async function requestScheduleText(resolved: Pick<CalendarAssemblerResolved, "apiConfig" | "preset" | "regexes" | "ownerName">, messages: LLMMessage[], long: boolean, onText?: (text: string) => void): Promise<{ text: string; cut: boolean }> {
   // 預設裡的輸出上限是給聊天用的，整週會被切斷；這裡不帶上限
   const preset = resolved.preset ? { ...resolved.preset, openai_max_tokens: 0 } : resolved.preset;
   const meta = { characterName: `日曆:${resolved.ownerName}` };
@@ -506,12 +521,12 @@ export async function requestScheduleText(resolved: Pick<CalendarAssemblerResolv
   if (long) {
     let received = "";
     try {
-      const result = await sendLLMStreamRequest(resolved.apiConfig, preset, messages, resolved.regexes, meta, options, { onDelta: text => { received += text; } });
+      const result = await sendLLMStreamRequest(resolved.apiConfig, preset, messages, resolved.regexes, meta, options, { onDelta: text => { received += text; onText?.(text); } });
       return { text: result.content, cut: false };
     } catch (error) {
       if (received.trim()) return { text: received, cut: true };
       // 只有「這個服務不收串流」才改用一般請求；其他錯誤照樣回報，不多花一次
-      if (!/API Stream Error (400|404|405|415|422)|沒有 body|沒有解析到文本增量/.test(rawErrorMessage(error))) throw error;
+      if (!isStreamingUnsupportedError(error)) throw error;
     }
   }
   let finish: string | undefined;
@@ -540,15 +555,17 @@ export async function generateWeeklyCalendarSchedule(
   const dates = onlyDate ? [onlyDate] : [...(options.dates ?? remainingWeekDates(weekStart, today))];
   if (dates.length === 0) return { success: false, error: "這一週已經過完了，過去的日程不會改動。" };
   if (generatingOwners.has(ownerId)) return { success: false, error: "正在排他的日程，等這次排完再按。" };
-  generatingOwners.add(ownerId);
+  beginOwnerSchedule(ownerId);
+  const releaseTab = await claimAcrossTabs(`calendar:${ownerId}`);
   try {
+    if (!releaseTab) return { success: false, error: "另一個分頁正在排他的日程，等它排完就好" };
     let calls = 0;
     const first = await generateScheduleDates(ownerId, weekStart, dates, { useOutline: !!onlyDate || options.useOutline === true, today });
     calls += first.calls;
     if (first.items.length === 0) return { success: false, error: first.error ?? "日曆生成結果為空，或格式無法解析。", calls };
     let items = first.items;
     let missing = first.incomplete;
-    if (missing.length > 0 && !onlyDate) {
+    if (missing.length > 0 && !onlyDate && !isPageClosing()) {
       const second = await generateScheduleDates(ownerId, weekStart, missing, { useOutline: true, today });
       calls += second.calls;
       items = [...items.filter(item => !second.items.some(next => next.date === item.date)), ...second.items];
@@ -556,8 +573,22 @@ export async function generateWeeklyCalendarSchedule(
     }
     return { success: true, items, calls, ...(missing.length > 0 && !onlyDate ? { missingDates: missing } : {}) };
   } finally {
-    generatingOwners.delete(ownerId);
+    releaseTab?.();
+    endOwnerSchedule(ownerId);
   }
+}
+
+/** 把模型寫的日程存進這幾天；沒寫到的日子保留原本的條目。 */
+export function saveScheduleText(ownerId: string, weekStart: string, dates: readonly string[], rawText: string, cut: boolean): { items: CalendarScheduleItem[]; incomplete: string[] } {
+  const items = dropFalsePromises(parseScheduleLines(rawText, dates), loadUserPlanContext(ownerId));
+  if (items.length === 0) return { items: [], incomplete: [...dates] };
+  const incomplete = findIncompleteScheduleDates(rawText, items, dates, cut);
+  const done = dates.filter(date => items.some(item => item.date === date));
+  cloneWeekPlanWithManualEdits("character", ownerId, weekStart, items, done);
+  // 只寫到一半的那天先留著，但不算排細，之後會再補
+  markScheduleDaysRefined(ownerId, dates.length === 1 ? done : done.filter(date => !incomplete.includes(date)));
+  saveScheduleThreads(ownerId, done[done.length - 1], parseThreadLines(stripCodeFences(rawText)));
+  return { items, incomplete };
 }
 
 /** 呼叫一次模型排這幾天並存起來；失敗或沒排到的日子保留原本的條目。 */
@@ -636,16 +667,14 @@ async function generateScheduleDates(
       { role: "user", content: buildCalendarTriggerInstruction(resolved.ownerName, dates, continuity), _debugMeta: { marker: "calendar_trigger" } },
     ];
     calls += 1;
-    const { text: rawText, cut } = await requestScheduleText(resolved, messages, dates.length > 1);
-    const items = dropFalsePromises(parseScheduleLines(rawText, dates), planContext);
-    if (items.length === 0) return { items: [], incomplete: [...dates], calls };
-    const incomplete = findIncompleteScheduleDates(rawText, items, dates, cut);
-    const done = dates.filter(date => items.some(item => item.date === date));
-    cloneWeekPlanWithManualEdits(ownerType, ownerId, weekStart, items, done);
-    // 只寫到一半的那天先留著，但不算排細，之後會再補
-    markScheduleDaysRefined(ownerId, dates.length === 1 ? done : done.filter(date => !incomplete.includes(date)));
-    saveScheduleThreads(ownerId, done[done.length - 1], parseThreadLines(stripCodeFences(rawText)));
-    return { items, incomplete, calls };
+    // 整週要寫很久：寫到一半 App 被關掉，已經寫好的那幾天下次開啟照樣存
+    const journal = beginGenerationJournal("calendar", ownerId, JSON.stringify({ weekStart, dates }));
+    try {
+      const { text: rawText, cut } = await requestScheduleText(resolved, messages, dates.length > 1, journal.append);
+      return { ...saveScheduleText(ownerId, weekStart, dates, rawText, cut), calls };
+    } finally {
+      journal.end();
+    }
   } catch (error) {
     const err = error as ChatEngineError | Error;
     return { items: [], incomplete: [...dates], calls, error: explainProviderError(err) ?? (err?.message || "生成日曆失敗") };

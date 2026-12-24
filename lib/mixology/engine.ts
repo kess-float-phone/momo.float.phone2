@@ -46,6 +46,7 @@ import {
 import { mergeHookState, type MixHook, type MixHookPayload } from "./mechanism-protocol";
 import { disposeMixSandboxes, runMixHook } from "./mechanism-runtime";
 import { disposeMixTrusted, runMixTrustedHook } from "./trusted-runtime";
+import { isStreamingUnsupportedError } from "../provider-error-text";
 
 export const MIX_PROMPT_APP_ID = "mixology";
 const MIX_PROMPT_TAGS = ["mixology"];
@@ -537,9 +538,8 @@ async function runMixGeneration(
             });
             raw = streamed.content;
         } catch (error) {
-            // 一個字都沒來就報錯：多半是這條介面不支援 SSE（或者中間有代理把它拆了），
-            // 退回一次性請求重試一遍；已經吐過字再斷的話就是真出錯了，照常丟擲去
-            if (got || (error instanceof Error && signal?.aborted)) throw error;
+            // 只有這條介面明說不收串流才退回一次性請求；斷線、逾時、額度這些再送一次會多扣一次，照常丟出去
+            if (got || signal?.aborted || !isStreamingUnsupportedError(error)) throw error;
             raw = await sendLLMRequest(apiConfig, null, messages, [], meta, llmOptions);
         }
     } else {

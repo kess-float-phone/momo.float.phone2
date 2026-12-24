@@ -169,6 +169,7 @@ import { completePendingMcpOAuthCallback } from "@/lib/tool-executor";
 import { LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
 import { ErrorText } from "@/components/ui/error-text";
 import { settingsPageForMessage } from "@/lib/provider-error-text";
+import { recoverInterruptedGenerations } from "@/lib/generation-recovery";
 
 // 擋住自訂 App「要求回覆 → 回覆又觸發 App」的無限迴圈（整個頁面共用一份）。
 const appReplyChainGuard = createAppReplyChainGuard();
@@ -1837,6 +1838,9 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
         void deleteDatabase("AiPhoneBackupHandleDB");
         kvSet("ai_phone_orphan_db_cleaned_v1", "1");
       }
+
+      // 上次沒收完就被關掉的回覆：把已經收到的字接回來（不重送）
+      await recoverInterruptedGenerations().catch(err => console.warn("[Desktop] 接回中斷的回覆失敗:", err));
 
       if (cancelled) return;
       startFollowUpService();

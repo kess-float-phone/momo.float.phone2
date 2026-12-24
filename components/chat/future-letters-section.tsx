@@ -20,6 +20,8 @@ import {
   type FutureLetter,
 } from "@/lib/future-letters";
 import { LetterReader } from "@/components/letters/letter-envelope";
+import { isGenerationRunning, runGenerationOnce } from "@/lib/generation-runs";
+import { useGenerationRunning } from "@/lib/use-generation-running";
 
 export function FutureLettersSection({ characterId, accent }: {
   characterId: string;
@@ -28,7 +30,8 @@ export function FutureLettersSection({ characterId, accent }: {
 }) {
   const [letters, setLetters] = useState<FutureLetter[]>([]);
   const [note, setNote] = useState("");
-  const [writing, setWriting] = useState(false);
+  const runKey = `letter:${characterId}`;
+  const writing = useGenerationRunning(runKey);
   const [sealedDate, setSealedDate] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [slowBody, setSlowBody] = useState("");
@@ -47,12 +50,11 @@ export function FutureLettersSection({ characterId, accent }: {
   }, [characterId]);
 
   const handleWrite = async () => {
-    if (writing) return;
-    setWriting(true);
+    if (isGenerationRunning(runKey)) return;
     setError("");
     setSealedDate(null);
-    const result = await writeFutureLetter(characterId, note);
-    setWriting(false);
+    const result = await runGenerationOnce(runKey, () => writeFutureLetter(characterId, note))
+      .catch((err: unknown) => ({ ok: false as const, error: err instanceof Error ? err.message : "這次沒寫成，晚點再試" }));
     if (result.ok) {
       setNote("");
       setSealedDate(result.letter.deliverOn);

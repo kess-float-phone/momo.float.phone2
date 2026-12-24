@@ -42,6 +42,7 @@ import {
   type CoCreateSession,
 } from "./cocreate-types";
 import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
+import { isStreamingUnsupportedError } from "./provider-error-text";
 
 const MAX_COCREATE_TOOL_ROUNDS = 3;
 const WRITE_OUTPUT_LIMIT = 2400;
@@ -668,12 +669,13 @@ export async function generateCoCreateReply(
         if (options?.signal?.aborted) throw streamError;
         // 串流中途已經執行過動作（寫入、追加等）：不能再整輪重跑，否則同樣的動作會在已改過的會話上再做一次。
         // 保留已完成的部分，直接結束這次生成。
-        if (streamedToolCalls.length > 0) {
+        // 已經收到文字的也一樣留下來，再送一次會多扣一次。
+        if (streamedToolCalls.length > 0 || streamVisibleText.trim()) {
           rawOutputs.push(streamedRaw.trim());
           workingSession = finalizeCoCreateToolArtifacts(workingSession);
           const partial = cleanText(streamVisibleText.trim(), mode === "write" ? WRITE_OUTPUT_LIMIT : DISCUSS_OUTPUT_LIMIT);
           return {
-            content: [partial, "（連線中斷，已保留完成的修改；需要的話請再說一次接著做。）"].filter(Boolean).join("\n\n"),
+            content: [partial, streamedToolCalls.length > 0 ? "（連線中斷，已保留完成的修改；需要的話請再說一次接著做。）" : "（連線中斷，只收到這些；需要的話請再說一次接著寫。）"].filter(Boolean).join("\n\n"),
             model: runtime.apiConfig.defaultModel,
             presetName: runtime.preset?.name || "內建預設",
             updatedSession: workingSession,
@@ -682,6 +684,7 @@ export async function generateCoCreateReply(
             rawOutputs,
           };
         }
+        if (!isStreamingUnsupportedError(streamError)) throw streamError;
         await callbacks?.onStreamFallback?.(formatErrorMessage(streamError));
       }
     }

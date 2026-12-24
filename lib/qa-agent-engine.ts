@@ -27,6 +27,7 @@ import {
     type QaProposedCommit,
 } from "./qa-agent-tools";
 import { NO_API_MESSAGE } from "./provider-error-text";
+import { isStreamingUnsupportedError } from "./provider-error-text";
 
 // ── 答疑引擎（P0：知識問答，無工具）──────────────────
 // 流式 + 失敗降級非流式的雙路徑，模式與小卷（mascot-engine）一致。
@@ -726,7 +727,8 @@ async function callQaAgentNative(apiConfig: ApiConfig, history: QaEngineMessage[
                 },
             );
         } catch (streamError) {
-            if (options?.signal?.aborted) throw streamError;
+            // 只有對方不收串流才改用一般請求；其他錯誤再送一次會多扣一次
+            if (options?.signal?.aborted || !isStreamingUnsupportedError(streamError)) throw streamError;
             await callbacks?.onStreamFallback?.(formatQaErrorMessage(streamError));
             const fallbackRequest = buildProviderRequest(apiConfig, null, messages, { tools, maxTokens: getQaMaxOutputTokens() ?? undefined });
             const response = await fetchLlmPayload(fallbackRequest, { signal: options?.signal });

@@ -80,6 +80,7 @@ import {
   STORY_SCHEME_REPO_EVENT,
   deleteStoryMessage,
   deleteStoryMessagesFrom,
+  replaceStoryMessages,
   editStoryMessage,
   type StoryMessage,
   type StorySchemeRepository,
@@ -106,6 +107,8 @@ import {
   synthesizeSpeech,
   unlockAudioPlayback,
 } from "@/lib/tts-service";
+import { GENERATION_OTHER_TAB_MESSAGE, GenerationBusyError, claimAcrossTabs, isAccidentalStop } from "@/lib/generation-runs";
+import { beginGenerationJournal, takeRecoveredInput } from "@/lib/generation-journal";
 
 type StoryAppProps = {
   onClose: () => void;
@@ -114,7 +117,11 @@ type StoryAppProps = {
 type StoryGenerationRun = {
   runId: string;
   controller: AbortController;
+  startedAt: number;
 };
+
+/** 某一頁的劇情寫完（成功或失敗）：離開過再回來的畫面靠這個重新載入 */
+const STORY_GENERATION_DONE_EVENT = "story-generation-done";
 
 const activeStoryGenerationRuns = new Map<string, StoryGenerationRun>();
 const storyVoiceCache = new Map<string, Blob>();
@@ -168,6 +175,7 @@ function createStoryGenerationRun(sessionId: string): StoryGenerationRun {
   const run = {
     runId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
     controller: new AbortController(),
+    startedAt: Date.now(),
   };
   activeStoryGenerationRuns.set(sessionId, run);
   return run;
@@ -182,7 +190,21 @@ function finishStoryGenerationRun(sessionId: string, runId: string): boolean {
   const run = activeStoryGenerationRuns.get(sessionId);
   if (!run || run.runId !== runId) return false;
   activeStoryGenerationRuns.delete(sessionId);
+  window.dispatchEvent(new CustomEvent(STORY_GENERATION_DONE_EVENT, { detail: { sessionId } }));
   return true;
+}
+
+/** 同時開兩個分頁時同一頁劇情只送一次 */
+async function generateStoryOnce(sessionId: string, ...args: Parameters<typeof generateStoryCompletion>): ReturnType<typeof generateStoryCompletion> {
+  const release = await claimAcrossTabs(`story:${sessionId}`);
+  if (!release) throw new GenerationBusyError(GENERATION_OTHER_TAB_MESSAGE);
+  const journal = beginGenerationJournal("story", sessionId);
+  try {
+    return await generateStoryCompletion(...args);
+  } finally {
+    journal.end();
+    release();
+  }
 }
 
 function cancelStoryGenerationRun(sessionId: string): boolean {
@@ -660,11 +682,26 @@ export function StoryApp({ onClose }: StoryAppProps) {
       voiceRequestIdRef.current += 1;
       voicePlaybackRef.current?.abort();
       if (voiceNoticeTimerRef.current) clearTimeout(voiceNoticeTimerRef.current);
-      if (activeSessionIdRef.current) {
-        cancelStoryGenerationRun(activeSessionIdRef.current);
-      }
     };
   }, []);
+
+  useEffect(() => {
+    const onDone = (event: Event) => {
+      const sessionId = (event as CustomEvent<{ sessionId?: string }>).detail?.sessionId;
+      if (!sessionId || activeStoryGenerationRuns.has(sessionId)) return;
+      markGenerating(sessionId, false);
+      if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
+      setStorageVersion((value) => value + 1);
+    };
+    window.addEventListener(STORY_GENERATION_DONE_EVENT, onDone);
+    return () => window.removeEventListener(STORY_GENERATION_DONE_EVENT, onDone);
+  }, [markGenerating]);
+
+  useEffect(() => {
+    if (!ready || !activeSessionId || !takeRecoveredInput(`story-note:${activeSessionId}`)) return;
+    showVoiceNotice("上一段還沒收到，App 就被關掉或重新整理了；按「續寫」可以再要一次（會再算一次）");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, activeSessionId]);
 
   useEffect(() => {
     voiceSequenceIndexRef.current = 0;
@@ -1457,7 +1494,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
   async function handleSend(userTextInput: string) {
     const userText = userTextInput.trim();
-    if (!activeSessionId || !userText || isGenerating) return;
+    if (!activeSessionId || !userText || isGenerating || activeStoryGenerationRuns.has(activeSessionId)) return;
     const sessionId = activeSessionId;
     const characterId = activeCharacterId;
 
@@ -1473,11 +1510,12 @@ export function StoryApp({ onClose }: StoryAppProps) {
     markGenerating(sessionId, true);
     const generationRun = createStoryGenerationRun(sessionId);
     const generationRunId = generationRun.runId;
-    const isCurrentGeneration = () => mountedRef.current && isStoryGenerationRunActive(sessionId, generationRunId);
+    // 離開劇情照樣收完存好（這次已經扣了），只有按停止才算不要
+    const isCurrentGeneration = () => isStoryGenerationRunActive(sessionId, generationRunId);
 
     try {
       const historyForGeneration = loadStoryMessages(sessionId);
-      const result = await generateStoryCompletion(characterId, historyForGeneration, {
+      const result = await generateStoryOnce(sessionId, characterId, historyForGeneration, {
         sessionFoldTags: currentSession?.foldTags,
         sessionContextExcludedTags: currentSession?.contextExcludedTags,
         settings: currentSession?.settings,
@@ -1525,6 +1563,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       }
     } catch (error) {
       if (!isCurrentGeneration() || isAbortLikeError(error)) return;
+      if (error instanceof GenerationBusyError) { showVoiceNotice(error.message); return; }
       const errText = error instanceof Error ? error.message : "劇情生成失敗，請稍後再試。";
       const systemMessage = pushStoryMessage({
         sessionId,
@@ -1566,9 +1605,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
     markGenerating(sessionId, true);
     const generationRun = createStoryGenerationRun(sessionId);
     const generationRunId = generationRun.runId;
-    const isCurrentGeneration = () => mountedRef.current && isStoryGenerationRunActive(sessionId, generationRunId);
+    // 離開劇情照樣收完存好（這次已經扣了），只有按停止才算不要
+    const isCurrentGeneration = () => isStoryGenerationRunActive(sessionId, generationRunId);
 
-    void generateStoryCompletion(characterId, [...loadStoryMessages(sessionId), virtualMessage], {
+    void generateStoryOnce(sessionId, characterId, [...loadStoryMessages(sessionId), virtualMessage], {
       sessionFoldTags: session.foldTags,
       sessionContextExcludedTags: session.contextExcludedTags,
       settings: session.settings,
@@ -1605,6 +1645,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       }
     }).catch((error) => {
       if (!isCurrentGeneration() || isAbortLikeError(error)) return;
+      if (error instanceof GenerationBusyError) { showVoiceNotice(error.message); return; }
       const text = error instanceof Error ? error.message : "劇情自動開場失敗，請點選續寫重試。";
       pushStoryMessage({ sessionId, role: "system", rawContent: text, renderedContent: text });
       if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
@@ -1701,6 +1742,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
   function handleStopGeneration() {
     if (!activeSessionId) return;
+    // 連點傳送的第二下會落在剛變成「停止」的同一顆按鈕上，不能算停止
+    if (isAccidentalStop(activeStoryGenerationRuns.get(activeSessionId)?.startedAt)) return;
     const cancelled = cancelStoryGenerationRun(activeSessionId);
     if (!cancelled && !isGenerating) return;
     markGenerating(activeSessionId, false);
@@ -1837,6 +1880,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
   async function handleStoryRetry(msgId: string, keepSelf = false, resumeCut = false) {
     const msgIndex = messages.findIndex(m => m.id === msgId);
     if (msgIndex === -1) return;
+    if (activeStoryGenerationRuns.has(activeSessionId)) return;
     const retryMessage = messages[msgIndex];
     if (retryMessage.role !== "assistant" && retryMessage.role !== "user") return;
     const sessionId = activeSessionId;
@@ -1845,6 +1889,18 @@ export function StoryApp({ onClose }: StoryAppProps) {
       ? messages.slice(0, msgIndex + 1)
       : messages.slice(0, msgIndex);
     const firstDiscardedMessage = messages[contextMessages.length];
+    const discarded = firstDiscardedMessage
+      ? loadStoryMessages(sessionId).filter((message) => message.createdAt >= firstDiscardedMessage.createdAt)
+      : [];
+    let savedRetry = false;
+    // 沒重寫成（失敗或按了停止）：原本那幾段放回來，不會兩頭空
+    const restoreDiscarded = () => {
+      if (savedRetry || discarded.length === 0) return;
+      const rest = loadStoryMessages(sessionId);
+      if (rest.some((message) => message.createdAt >= discarded[0].createdAt)) return;
+      replaceStoryMessages(sessionId, [...rest, ...discarded]);
+      if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
+    };
     if (firstDiscardedMessage) {
       deleteStoryMessagesFrom(activeSessionId, firstDiscardedMessage.id);
     }
@@ -1859,7 +1915,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
     markGenerating(sessionId, true);
     const generationRun = createStoryGenerationRun(sessionId);
     const generationRunId = generationRun.runId;
-    const isCurrentGeneration = () => mountedRef.current && isStoryGenerationRunActive(sessionId, generationRunId);
+    // 離開劇情照樣收完存好（這次已經扣了），只有按停止才算不要
+    const isCurrentGeneration = () => isStoryGenerationRunActive(sessionId, generationRunId);
     try {
       // 接在助手段落後續寫時補一條不入庫的「繼續」，避免請求以助手訊息結尾
       const generationHistory = keepSelf && retryMessage.role !== "user"
@@ -1869,7 +1926,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
           return { id: "story-continue-trigger", sessionId, role: "user" as const, rawContent: trigger, renderedContent: trigger, createdAt: new Date().toISOString() };
         })()]
         : contextMessages;
-      const result = await generateStoryCompletion(characterId, generationHistory, {
+      const result = await generateStoryOnce(sessionId, characterId, generationHistory, {
         sessionFoldTags: currentSession?.foldTags,
         sessionContextExcludedTags: currentSession?.contextExcludedTags,
         settings: currentSession?.settings,
@@ -1883,6 +1940,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         signal: generationRun.controller.signal,
       });
       if (!isCurrentGeneration()) return;
+      savedRetry = true;
       const assistantMessage = pushStoryMessage({
         sessionId, role: "assistant",
         rawContent: result.rawText, renderedContent: result.renderedText,
@@ -1893,11 +1951,14 @@ export function StoryApp({ onClose }: StoryAppProps) {
       setStorageVersion(v => v + 1);
     } catch (error) {
       if (!isCurrentGeneration() || isAbortLikeError(error)) return;
+      if (error instanceof GenerationBusyError) { showVoiceNotice(error.message); return; }
       const errText = error instanceof Error ? error.message : "重試失敗，請稍後再試。";
+      restoreDiscarded();
       const systemMessage = pushStoryMessage({ sessionId, role: "system", rawContent: errText, renderedContent: errText });
       if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
       setStorageVersion(v => v + 1);
     } finally {
+      restoreDiscarded();
       if (finishStoryGenerationRun(sessionId, generationRunId)) {
         markGenerating(sessionId, false);
       }

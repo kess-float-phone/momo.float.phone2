@@ -26,6 +26,7 @@ import {
 } from "./llm-provider-adapter";
 import { sendLLMToolStreamRequest, type LLMToolRequestResult } from "./chat-engine";
 import { NO_API_MESSAGE } from "./provider-error-text";
+import { isStreamingUnsupportedError } from "./provider-error-text";
 
 function requireMascotApiConfig() {
     const apiConfig = resolveAuxiliaryApiConfig("mascotApiConfigId");
@@ -564,7 +565,8 @@ async function callMascotText(
         await displayFilter.flush();
         raw = streamResult.content.trim();
     } catch (streamError) {
-        if (options?.signal?.aborted) throw streamError;
+        // 只有對方不收串流才改用一般請求；其他錯誤再送一次會多扣一次
+        if (options?.signal?.aborted || !isStreamingUnsupportedError(streamError)) throw streamError;
         await options?.callbacks?.onStreamFallback?.(formatErrorMessage(streamError));
 
         const request = buildProviderRequest(apiConfig, null, messages);
@@ -648,7 +650,8 @@ async function callMascotNative(
                 },
             );
         } catch (streamError) {
-            if (options?.signal?.aborted) throw streamError;
+            // 只有對方不收串流才改用一般請求；其他錯誤再送一次會多扣一次
+            if (options?.signal?.aborted || !isStreamingUnsupportedError(streamError)) throw streamError;
             await options?.callbacks?.onStreamFallback?.(formatErrorMessage(streamError));
 
             const fallbackRequest = buildProviderRequest(apiConfig, null, messages, { tools });

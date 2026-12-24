@@ -14,6 +14,8 @@ import { buildChatPluginPromptFragments } from "./chat-plugin-storage";
 import {
     sendLLMRequest,
     sendLLMStreamRequest,
+    keepPartialOffline,
+    keepPartialReply,
     sendLLMToolRequest,
     sendLLMToolStreamRequest,
     ChatEngineError,
@@ -767,6 +769,7 @@ async function runNativeGroupToolLoop(params: {
                     appTags,
                     debugSessionId: session.id,
                     signal,
+                    keepPartial: true,
                 }, {
                     onDelta: (text) => callbacks?.onStreamDelta?.(text),
                     // 流式下 onReasoningDelta 是單段增量：累積後再喂 onReasoning（保持整段請求語義）
@@ -792,7 +795,7 @@ async function runNativeGroupToolLoop(params: {
         throwIfAborted(signal);
 
         // 線上思維鏈標籤解析：開啟時每輪從正文提取 <tag> 思維鏈（覆蓋原生），並剝離標籤後再做後續解析
-        let displayContent = result.content;
+        let displayContent = result.interrupted ? keepPartialReply(result.content, onlineThinkingTag) : result.content;
         if (onlineThinkingEnabled) {
             const tagThinking = extractThinkingTag(displayContent, onlineThinkingTag);
             if (tagThinking) callbacks?.onReasoning?.(tagThinking);
@@ -806,6 +809,7 @@ async function runNativeGroupToolLoop(params: {
             // 無工具呼叫的最終輪：把解析到的思維鏈交給回撥（隨後由 processGroupParts 掛到本輪首條氣泡）
             // 標籤解析開啟時已用標籤思維鏈覆蓋，此處不再重複喂原生
             if (result.reasoning && !onlineThinkingEnabled) callbacks?.onReasoning?.(result.reasoning);
+            if (result.interrupted) callbacks?.onInterrupted?.();
             finalRawOutput = displayContent;
             break;
         }
@@ -1011,6 +1015,7 @@ export async function generateGroupChatCompletion(
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
         let filteredOutput: string;
+        let interrupted = false;
         try {
             if (isSessionStreamingEnabled(session, true)) {
                 let streamReasoning = "";
@@ -1019,13 +1024,15 @@ export async function generateGroupChatCompletion(
                     appTags,
                     debugSessionId: session.id,
                     signal: options?.signal,
+                    keepPartial: true,
                 }, {
                     onDelta: (text) => callbacks?.onStreamDelta?.(text),
                     // 流式下 onReasoningDelta 是單段增量：累積後再喂 onReasoning（保持整段請求語義）
                     // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                     onReasoningDelta: onlineThinkingEnabled ? undefined : (text) => { streamReasoning += text; callbacks?.onReasoning?.(streamReasoning); },
                 });
-                filteredOutput = streamResult.content;
+                interrupted = streamResult.interrupted === true;
+                filteredOutput = interrupted ? keepPartialReply(streamResult.content, onlineThinkingTag) : streamResult.content;
             } else {
                 filteredOutput = await sendLLMRequest(config, preset, llmMessages, regexes, meta, {
                     appId: "group_chat",
@@ -1055,12 +1062,14 @@ export async function generateGroupChatCompletion(
         // 剔除預設配置的文本片段（<思考結束> 等殘留標籤），不進入訊息/提示詞
         filteredOutput = stripPresetTexts(filteredOutput, preset);
 
-        const toolFetches = parseToolFetches(filteredOutput);
-        const { toolCalls } = parseToolCalls(filteredOutput);
+        // 斷線只收到一部分：動作做完還要再送一次，這裡一律不做，只留文字
+        const toolFetches = interrupted ? [] : parseToolFetches(filteredOutput);
+        const { toolCalls } = interrupted ? { toolCalls: [] } : parseToolCalls(filteredOutput);
         const assistantForToolContext = stripStateAndInnerForPrompt(filteredOutput);
 
         if (toolFetches.length === 0 && toolCalls.length === 0) {
             throwIfAborted(options?.signal);
+            if (interrupted) callbacks?.onInterrupted?.();
             finalRawOutput = filteredOutput;
             break;
         }
@@ -1194,13 +1203,15 @@ export async function generateGroupChatCompletion(
                             appTags,
                             debugSessionId: session.id,
                             signal: options?.signal,
+                            keepPartial: true,
                         }, {
                             onDelta: (text) => callbacks?.onStreamDelta?.(text),
                             // 流式下 onReasoningDelta 是單段增量：累積後再喂 onReasoning（保持整段請求語義）
                             // 預設開啟「線上標籤解析」時不透傳原生思維鏈（改由下方標籤提取）
                             onReasoningDelta: onlineThinkingEnabled ? undefined : (text) => { streamReasoning += text; callbacks?.onReasoning?.(streamReasoning); },
                         });
-                        finalRawOutput = streamFinal.content;
+                        if (streamFinal.interrupted) callbacks?.onInterrupted?.();
+                        finalRawOutput = streamFinal.interrupted ? keepPartialReply(streamFinal.content, onlineThinkingTag) : streamFinal.content;
                     } else {
                         finalRawOutput = await sendLLMRequest(config, preset, llmMessages, regexes, meta, {
                             appId: "group_chat",
@@ -1303,6 +1314,8 @@ export type GroupOfflineChatCompletionResult = ParsedOfflineResponse & {
     reasoning?: string;
     model: string;
     presetName: string;
+    /** 收到一半斷線，正文只有前面那段 */
+    interrupted?: boolean;
 };
 
 export async function generateGroupOfflineChatCompletion(
@@ -1332,17 +1345,20 @@ export async function generateGroupOfflineChatCompletion(
         onReasoning: (t: string) => { reasoning = t; },
     };
     let rawOutput: string;
+    let interrupted = false;
     if (isSessionStreamingEnabled(session, false) && options?.onStreamDelta) {
         const streamResult = await sendLLMStreamRequest(config, preset, llmMessages, regexes, meta, {
             appId: "group_chat",
             appTags: ["group_chat", "offline"],
             debugSessionId: session.id,
             signal: options?.signal,
+            keepPartial: true,
         }, {
             onDelta: (text) => options.onStreamDelta?.(text),
             onReasoningDelta: (t) => { reasoning += t; },
         });
-        rawOutput = streamResult.content;
+        interrupted = streamResult.interrupted === true;
+        rawOutput = interrupted ? keepPartialOffline(streamResult.content, thinkingTag) : streamResult.content;
     } else {
         rawOutput = await sendLLMRequest(config, preset, llmMessages, regexes, meta, requestOptions);
     }
@@ -1366,7 +1382,8 @@ export async function generateGroupOfflineChatCompletion(
     // 要求模型補一段摘要，避免「靜默結束」導致該輪線下記錄沒有摘要、進不了短期記憶事件流。
     // 不重發完整 llmMessages：長對話下 token/延遲成本高，且摘要本來就只針對本輪關鍵事件。
     // 會話裡關了「摘要自動補提」就不再多發這一次請求：漏了就漏了，只調一次 API
-    const MAX_SUMMARY_RETRY = session.offlineSummaryRetry === false ? 0 : 2;
+    // 斷線只收到一部分時也不補：正文本來就不完整，網路又剛出事
+    const MAX_SUMMARY_RETRY = session.offlineSummaryRetry === false || interrupted ? 0 : 2;
     const lastUserMessage = [...llmMessages].reverse().find(m => m.role === "user");
     for (let attempt = 0; attempt < MAX_SUMMARY_RETRY; attempt += 1) {
         if (parsed.summary.trim()) break;
@@ -1382,7 +1399,15 @@ export async function generateGroupOfflineChatCompletion(
         ];
         throwIfAborted(options?.signal);
         // 補提請求不帶 onReasoning：避免用補提請求的思維鏈覆蓋主請求已累積的完整思維鏈
-        const retryRaw = stripPresetTexts(await sendLLMRequest(config, preset, retryMessages, regexes, meta, { ...requestOptions, onReasoning: undefined }), preset);
+        let retryRaw: string;
+        try {
+            retryRaw = stripPresetTexts(await sendLLMRequest(config, preset, retryMessages, regexes, meta, { ...requestOptions, onReasoning: undefined }), preset);
+        } catch (error) {
+            // 補摘要失敗不能把已經收到的正文一起丟掉；也不再補第二次
+            throwIfAborted(options?.signal);
+            console.warn("[Offline] 補摘要失敗，正文照存:", error);
+            break;
+        }
         const retried = parseOfflineResponse(retryRaw, summaryTag);
         if (retried.summary.trim()) {
             parsed = { ...parsed, summary: retried.summary.trim() };
@@ -1400,6 +1425,7 @@ export async function generateGroupOfflineChatCompletion(
         model: config.defaultModel,
         presetName: preset?.name || "內建預設",
         reasoning: reasoning || undefined,
+        ...(interrupted ? { interrupted } : {}),
     };
 }
 
