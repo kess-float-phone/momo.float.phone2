@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useSyncExternalStore } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Pin } from "lucide-react";
 import { CHAT_MESSAGE_PUSHED_EVENT, loadChatSessions, loadChatContacts, ChatSession, createOrGetSession, createGroupSession, pushChatMessage, addChatContact, loadChatMessages, getLastVisibleSessionMessage, getChatMessagePreview } from "@/lib/chat-storage";
 import { loadCharacters } from "@/lib/character-storage";
 import { Character } from "@/lib/character-types";
@@ -189,27 +189,31 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
     return (
         <div className="relative flex-1 h-full">
             <PageShell
+                className="chat-inbox"
                 leftAction={
-                    <div className="flex items-center min-w-max">
+                    <div className="flex items-center">
                         <button className="page-back-btn shrink-0 mr-2" type="button" onClick={onCloseApp} aria-label="返回">
                             <ChevronLeft size={24} strokeWidth={1.5} />
                         </button>
-                        <div className="flex items-center gap-[10px]">
-                            <div className="w-[36px] h-[36px] rounded-full overflow-hidden bg-[var(--c-input)] flex items-center justify-center shrink-0">
-                                {identity?.avatarUrl ? (
-                                    <img src={identity.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
-                                ) : (
-                                    <ChatFallbackAvatar />
-                                )}
-                            </div>
-                            <div className="flex flex-col whitespace-nowrap">
-                                <span className="ts-16 font-bold text-[var(--c-text-title)] leading-tight">{identity?.name || "使用者"}</span>
-                                <div className="flex items-center gap-1 mt-1">
-                                    <span className="w-[8px] h-[8px] rounded-full bg-[var(--c-success)]"></span>
-                                    <span className="ts-10 text-[var(--c-icon)] font-medium">線上</span>
-                                </div>
-                            </div>
+                        <div className="chat-inbox-heading">
+                            <h1>聊天</h1>
+                            <span className="flex items-center gap-1 mt-1">
+                                <span className="w-[8px] h-[8px] rounded-full bg-[var(--c-success)]" />
+                                <span className="ts-10 text-[var(--c-icon)] font-medium">線上</span>
+                            </span>
                         </div>
+                    </div>
+                }
+                title={
+                    <div className="chat-inbox-identity flex items-center gap-2 min-w-0">
+                        <div className="w-[28px] h-[28px] rounded-full overflow-hidden bg-[var(--c-input)] flex items-center justify-center shrink-0">
+                            {identity?.avatarUrl ? (
+                                <img src={identity.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                            ) : (
+                                <ChatFallbackAvatar />
+                            )}
+                        </div>
+                        <span className="ts-16 font-medium text-[var(--c-text-title)] leading-tight truncate">{identity?.name || "使用者"}</span>
                     </div>
                 }
                 rightAction={
@@ -261,33 +265,32 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                     </span>
                 }
             >
-                <div className="px-5 pt-5 pb-3">
-                    <div className="flex items-center justify-between mb-4 mt-2">
-                        <span className="ts-28 font-bold text-[var(--c-text-title)]">聊天</span>
-                    </div>
+                <div className="chat-inbox-intro">
                     <div className="chat-search-bar">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--c-icon)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <input
                             className="chat-search-input ts-15 w-full bg-transparent outline-none text-[var(--c-text-title)] placeholder:text-[var(--c-icon)]"
+                            aria-label="搜尋聊天"
                             placeholder="搜尋聊天…"
                             value={listFilter}
                             onChange={(e) => setListFilter(e.target.value)}
                         />
                     </div>
                 </div>
-                <div className="chat-list-tabs" style={{ paddingLeft: 20, paddingRight: 20 }}>
+                <div className="chat-list-tabs" role="group" aria-label="篩選聊天">
                     {(["all", "private", "group"] as const).map(tab => (
                         <button
                             key={tab}
                             type="button"
                             className={`chat-list-tab${listTab === tab ? " active" : ""}`}
+                            aria-pressed={listTab === tab}
                             onClick={() => setListTab(tab)}
                         >
                             {{ all: "全部", private: "私聊", group: "群聊" }[tab]}
                         </button>
                     ))}
                 </div>
-                <div className="px-5 pt-2 flex flex-col">
+                <div className="chat-inbox-results">
                     <OnboardingChecklist onOpenSession={onSelectSession} />
                     {(() => {
                             const contactIds = new Set(loadChatContacts().map(c => c.characterId));
@@ -315,9 +318,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                 return parseTime(bTime) - parseTime(aTime);
                             })
                             .map(s => (
-                                <div key={s.id}>
-                                    <SessionItem session={s} onSelect={() => onSelectSession(s)} isPinned={!!s.isPinned} />
-                                </div>
+                                <SessionItem key={s.id} session={s} onSelect={() => onSelectSession(s)} isPinned={!!s.isPinned} />
                             ));
                             if (!showMascot && regularItems.length === 0) {
                                 return (
@@ -327,7 +328,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                 );
                             }
                             return (
-                                <>
+                                <div className="chat-inbox-rows">
                                     {showMascot && (
                                         <MascotSessionItem
                                             name={mascotSettings.nickname || "AI助手"}
@@ -338,7 +339,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                         />
                                     )}
                                     {regularItems}
-                                </>
+                                </div>
                             );
                         })()}
                 </div>
@@ -681,13 +682,14 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
 
 function MenuOption({ icon, label, onClick }: { icon: React.ReactNode, label: string, onClick?: () => void }) {
     return (
-        <div
+        <button
+            type="button"
             onClick={onClick}
             className="menu-option-border flex items-center gap-3 px-4 py-3 ts-14 text-[var(--c-text)] cursor-pointer"
         >
             <span className="flex items-center text-[var(--c-text)]">{icon}</span>
             <span>{label}</span>
-        </div>
+        </button>
     );
 }
 
@@ -708,12 +710,11 @@ function MascotSessionItem({
         <div className="minimal-list-item" onClick={onSelect} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onSelect(); } }}>
             <div className="minimal-avatar-wrapper bg-white">
                 <img src={avatarUrl} className="w-full h-full object-contain pointer-events-none rounded-full p-[2px]" alt="" />
-                <span className="minimal-online-dot" />
             </div>
-            <div className="flex-1 overflow-hidden h-[48px] flex flex-col justify-center gap-1">
+            <div className="chat-inbox-copy flex-1 overflow-hidden flex flex-col justify-center gap-1">
                 <div className="flex justify-between items-center">
                     <span className="ts-16 font-medium text-[var(--c-text-title)] truncate">{name}</span>
-                    <span className="ts-12 text-[var(--c-icon)] font-medium">AI</span>
+                    <span className="chat-inbox-time ts-12 text-[var(--c-icon)] font-medium">AI</span>
                 </div>
                 <div className="flex justify-between items-center gap-2">
                     <span className="ts-13 text-[var(--c-text)] opacity-80 truncate font-normal">
@@ -791,6 +792,7 @@ function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, on
 
     return (
         <div
+            data-unread={session.unreadCount > 0 || undefined}
             className={`minimal-list-item${isPinned ? ' chat-pinned' : ''}`}
             onClick={onSelect}
             role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onSelect(); } }}
@@ -817,15 +819,15 @@ function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, on
                     ) : (
                         <ChatFallbackAvatar className="pointer-events-none rounded-full" />
                     )}
-                    <span className="minimal-online-dot" />
                 </div>
             )}
-            <div className="flex-1 overflow-hidden h-[48px] flex flex-col justify-center gap-1">
+            {isPinned && <span className="chat-inbox-pin"><Pin size={11} aria-label="已置頂" /></span>}
+            <div className="chat-inbox-copy flex-1 overflow-hidden flex flex-col justify-center gap-1">
                 <div className="flex justify-between items-center">
                     <span className="ts-16 font-medium text-[var(--c-text-title)] truncate">
                         {isGroup ? (session.groupName || "群聊") : (session.alias || character?.name || `User_${session.contactId.slice(-4)}`)}
                     </span>
-                    <span className="ts-12 text-[var(--c-icon)] font-medium">
+                    <span className="chat-inbox-time ts-12 text-[var(--c-icon)] font-medium">
                         {formatChatUiTime(displayTime)}
                     </span>
                 </div>
@@ -835,7 +837,7 @@ function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, on
                     </span>
                     {session.unreadCount > 0 && (
                         <span
-                            className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff3b30] text-white text-[10px] leading-[18px] text-center font-semibold shrink-0"
+                            className="chat-inbox-unread"
                             aria-label={`${session.unreadCount} 條未讀訊息`}
                         >
                             {session.unreadCount > 99 ? "99+" : session.unreadCount}

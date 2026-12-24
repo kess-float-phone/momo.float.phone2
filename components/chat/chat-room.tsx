@@ -6045,11 +6045,13 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     <button className="page-back-btn" type="button" onClick={onBack} aria-label="返回">
                         <ChevronLeft size={24} strokeWidth={1.5} />
                     </button>
-                    <span className="page-title" style={{ position: 'relative' }}>
-                        {offlineMode ? "線下 · " : ""}
-                        {session.isGroup
-                            ? `${session.groupName || "群聊"}(${(session.participantIds?.length || 0) + (session.isSpectator ? 0 : 1)})`
-                            : (session.alias || character?.name || `User_${session.contactId.slice(-4)}`)}
+                    <span className="page-title chat-thread-title">
+                        <span className="chat-thread-name">
+                            {offlineMode ? "線下 · " : ""}
+                            {session.isGroup
+                                ? `${session.groupName || "群聊"}(${(session.participantIds?.length || 0) + (session.isSpectator ? 0 : 1)})`
+                                : (session.alias || character?.name || `User_${session.contactId.slice(-4)}`)}
+                        </span>
                         {!(isGenerating || isOfflineGenerating) && headerPresence && (
                             <span className="chat-typing-indicator chat-presence" data-status={headerPresence.status}>
                                 <i className="chat-presence-dot" aria-hidden="true" />
@@ -6426,6 +6428,15 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     const showTime = shouldShowTimestamp(msg.createdAt, prevVisibleMsg?.createdAt ?? null);
                     const isConsecutive = prevVisibleMsg && !showTime && uiRole(prevVisibleMsg) === uiRole(msg) && uiRole(msg) !== "system"
                         && (!session.isGroup || prevVisibleMsg.senderCharacterId === msg.senderCharacterId);
+                    // The LINE layout shares a sender label and avatar for up to three
+                    // minutes. Keep timestamp separators on their original schedule.
+                    const gapMs = prevVisibleMsg && msg.role === "assistant"
+                        ? Date.parse(msg.createdAt) - Date.parse(prevVisibleMsg.createdAt) : NaN;
+                    const followsSender = !!prevVisibleMsg && !prevVisibleMsg.isRetracted
+                        && uiRole(msg) === "assistant" && uiRole(prevVisibleMsg) === "assistant"
+                        && (!session.isGroup || (prevVisibleMsg.senderCharacterId === msg.senderCharacterId && prevVisibleMsg.senderName === msg.senderName))
+                        && gapMs >= 0 && gapMs <= 3 * 60_000
+                        && (isChatVisualMedia(prevVisibleMsg) || !!getMessageDisplayContent(prevVisibleMsg).trim());
                     // Hide bubbles with no visible content (empty text, stripped music tags, etc.)
                     const visibleContent = getChatFlowVisibleContent(renderMsg, bubbleDisplayContent);
                     const isVisualMedia = isChatVisualMedia(renderMsg);
@@ -6458,7 +6469,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     // 選單只在被長按的那列出現，那列每次都重畫，選單內的處理函式不會過期。
                     const rowIsActive = activeMessageId === msg.id;
                     const rowDeps = [
-                        renderMsg, bubbleDisplayContent, showTime, isConsecutive,
+                        renderMsg, bubbleDisplayContent, showTime, isConsecutive, followsSender,
                         rowIsActive ? activeRowRenderToken : false,
                         editingMessageId === msg.id, highlightMessageId === msg.id, expandedMonologueId === msg.id,
                         isMultiSelectable, isMultiSelected, isBlacklistEventExpanded, voiceTextIds.has(msg.id),
@@ -6500,6 +6511,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                 data-role={uiRole(msg)}
                                 {...(isEmptyBubble && renderMsg.reasoningText ? { "data-reasoning-empty": "" } : {})}
                                 {...(isConsecutive ? { "data-consecutive": "" } : {})}
+                                data-follow-up={followsSender || undefined}
                                 {...(activeMessageId === msg.id ? { "data-active": "" } : {})}
                                 {...(highlightMessageId === msg.id ? { "data-highlight": "" } : {})}
                                 {...multiSelectWrapperProps}
@@ -6668,7 +6680,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                             className={`chat-msg-content-wrap flex flex-col min-w-0 max-w-[70%] ${isStandaloneHtmlPreview ? "chat-msg-content-wrap-html" : ""}`}
                                             {...(isStandaloneHtmlPreview ? { "data-html": "true" } : {})}
                                         >
-                                            {session.isGroup && msg.role !== "user" && (
+                                            {session.isGroup && msg.role !== "user" && !followsSender && (
                                                 <span className="chat-group-sender-name">{msg.senderName || ""}{renderGroupRoleBadge(msg.senderCharacterId)}</span>
                                             )}
                                             <div
@@ -6690,6 +6702,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                             style={isStandaloneHtmlPreview ? STANDALONE_CARD_BUBBLE_STYLE : undefined}
                                             data-ui={msg.role === "user" ? "bubble-user" : "bubble-bot"}
                                             data-msg-id={msg.id}
+                                            data-media={renderMsg.mediaType}
                                             {...(activeMessageId === msg.id ? { "data-active": "" } : {})}
                                             >
                                             {/* Message Actions Popup */}
@@ -6710,11 +6723,16 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                                 onMeetingInviteAction={handleBubbleMeetingInvite}
                                                 defaultTranslationExpanded={session.collapseBilingualTranslation !== false ? false : true}
                                             />
+                                            </div>
                                             <span className={`chat-msg-time-line chat-msg-time-${msg.role}`}>
-                                                {msg.role === "user" && !(replyHold && Date.parse(msg.createdAt) >= replyHold.sinceMs) && <span className="chat-msg-read">已讀</span>}
+                                                {msg.role === "user" && (
+                                                    <span className="chat-msg-receipt">
+                                                        {effectiveUserAvatar && <img className="chat-msg-avatar" src={effectiveUserAvatar} alt="Me" />}
+                                                        {!(replyHold && Date.parse(msg.createdAt) >= replyHold.sinceMs) && <span className="chat-msg-read">已讀</span>}
+                                                    </span>
+                                                )}
                                                 <span>{(() => { const d = new Date(msg.createdAt); if (isNaN(d.getTime())) return ""; const h = d.getHours(); const label = h < 6 ? "凌晨" : h < 12 ? "上午" : h < 18 ? "下午" : "晚上"; const h12 = h % 12 === 0 ? 12 : h % 12; return `${label} ${h12}:${String(d.getMinutes()).padStart(2, "0")}`; })()}</span>
                                             </span>
-                                        </div>
                                         </div>}
                                         {msg.role !== "user" && !isSilentThought && !isEmptyBubble && hasFoldedPanel && (
                                             <button
@@ -6743,15 +6761,6 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                                     <circle cx="10" cy="14.9" r="1.15" fill="#fff" />
                                                 </svg>
                                             </span>
-                                        )}
-                                        {msg.role === "user" && !isEmptyBubble && (
-                                            <div className="chat-msg-avatar w-[40px] h-[40px] rounded-[20px] bg-[var(--c-page-body-bg)] shrink-0 flex items-center justify-center overflow-hidden">
-                                                {effectiveUserAvatar ? (
-                                                    <img src={effectiveUserAvatar} alt="Me" className="w-full h-full object-cover rounded-[20px]" />
-                                                ) : (
-                                                    <User size={20} color="var(--c-text)" />
-                                                )}
-                                            </div>
                                         )}
                                     </>
                                 )}
