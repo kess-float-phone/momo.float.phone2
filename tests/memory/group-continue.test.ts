@@ -28,7 +28,7 @@ test("隔 19 小時沒打字生成：重新開口、成員自己聊、私聊不�
         assert.match(text, /^### 這一輪/);
         assert.match(text, /隔了約 19 小時.*重新開口/);
         assert.match(text, /成員可以自己開話題、彼此接話/);
-        assert.match(text, /私聊的內容.*不能拿來當群裡的話題/);
+        assert.match(text, /禁止在群裡說出或暗示.*私聊的內容/);
         assert.doesNotMatch(text, /不要開啟新事件|繼續回覆一句/);
     }
 });
@@ -70,6 +70,6 @@ test("上一版出廠原文換新，換兩次結果一樣；她自己改過的�
 test("叮嚀：所有種類同一件事最多一次，真的有事不受限", () => {
     const text = buildCareLines("小美", null, []).join("\n");
     assert.match(text, /出門、搭車、帶東西、注意安全、報平安都算/);
-    assert.match(text, /最多叮嚀一次/);
-    assert.match(text, /真的不舒服、害怕或遇到麻煩時才不受這條限制/);
+    assert.match(text, /禁止連續叮嚀同一類事.*最多叮嚀一次/);
+    assert.match(text, /真的不舒服、害怕或遇到麻煩時不受這條限制/);
 });
