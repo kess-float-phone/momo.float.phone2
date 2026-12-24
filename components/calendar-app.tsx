@@ -156,6 +156,7 @@ export function PhoneCalendarApp({
   const [config, setConfig] = useState(() => loadCalendarConfig());
   const [menstrualConfig, setMenstrualConfig] = useState(() => loadMenstrualConfig());
   const [menstrualRecords, setMenstrualRecords] = useState<MenstrualRecord[]>(() => loadMenstrualRecords());
+  const [deleteRequest, setDeleteRequest] = useState<{ label: string; confirm: () => void } | null>(null);
   const [showThemePanel, setShowThemePanel] = useState(false);
   const [showDaysPanel, setShowDaysPanel] = useState(false);
   const [showMenstrualSettings, setShowMenstrualSettings] = useState(false);
@@ -812,7 +813,7 @@ export function PhoneCalendarApp({
           draft={editingItem}
           onChange={next => setEditingItem(prev => (prev ? { ...prev, ...next } : next))}
           onSave={handleSaveDraft}
-          onDelete={handleDeleteItem}
+          onDelete={() => setDeleteRequest({ label: "刪除該事項", confirm: handleDeleteItem })}
           onClose={() => setEditingItem(null)}
         />
       )}
@@ -932,11 +933,14 @@ export function PhoneCalendarApp({
                         <button
                           type="button"
                           className="calendar-menstrual-modal-delete"
-                          onClick={() => {
-                            setMenstrualRecords(deleteMenstrualRecord(record.id));
-                            refreshMenstrual();
-                            onNotice?.("經期記錄已刪除");
-                          }}
+                          onClick={() => setDeleteRequest({
+                            label: "刪除這筆經期記錄",
+                            confirm: () => {
+                              setMenstrualRecords(deleteMenstrualRecord(record.id));
+                              refreshMenstrual();
+                              onNotice?.("經期記錄已刪除");
+                            },
+                          })}
                           aria-label="刪除記錄"
                         >
                           <Trash2 size={14} />
@@ -949,6 +953,20 @@ export function PhoneCalendarApp({
                 <div className="calendar-menstrual-empty">還沒有完成的經期記錄。先在日程頁點「經期來了」，結束時再點「經期走了」。</div>
               )}
             </div>
+        </CalendarDialog>
+      )}
+
+      {deleteRequest && (
+        <CalendarDialog label={deleteRequest.label} className="calendar-edit-modal calendar-confirm-dialog" onClose={() => setDeleteRequest(null)}>
+          <div className="calendar-confirm-title">確定要{deleteRequest.label}嗎？</div>
+          <div className="calendar-confirm-desc">刪除後無法復原。</div>
+          <div className="calendar-confirm-footer">
+            <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setDeleteRequest(null)}>取消</button>
+            <button type="button" className="calendar-block-btn" data-variant="delete" onClick={() => {
+              setDeleteRequest(null);
+              deleteRequest.confirm();
+            }}>確認刪除</button>
+          </div>
         </CalendarDialog>
       )}
 

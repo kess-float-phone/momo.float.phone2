@@ -1,7 +1,7 @@
 "use client";
 
 // 日曆首頁：線圈桌曆。一次一個月，換月時整張紙從線圈往上掀；點日期，下面就列那天的完整行程。
-import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref, type TouchEvent } from "react";
 import { CalendarHeart, ChevronDown, ChevronLeft, ChevronRight, Columns2, MapPin, Palette, Pencil, Star } from "lucide-react";
 import type { CalendarScheduleItem } from "@/lib/calendar-types";
 import type { MenstrualDayState } from "@/lib/menstrual-storage";
@@ -102,7 +102,9 @@ function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, isPromise, select
 const AVAILABILITY_TEXT: Record<string, string> = { free: "空閒", busy: "忙碌", dnd: "繁忙" };
 
 /** 選中那天的完整行程；點一條展開細節，再從細節進編輯。 */
-function DayAgenda({ items, now, isPromise, onEditItem }: {
+function DayAgenda({ items, now, isPromise, onEditItem, highlight, highlightRef }: {
+  highlight: CalendarScheduleItem;
+  highlightRef: Ref<HTMLButtonElement>;
   items: CalendarScheduleItem[];
   now: { date: string; minute: number };
   isPromise: (item: CalendarScheduleItem) => boolean;
@@ -116,14 +118,14 @@ function DayAgenda({ items, now, isPromise, onEditItem }: {
         const open = openId === item.id;
         return (
           <li key={item.id} className="calendar-agenda-item" data-state={state} data-kind={isPromise(item) && item.kind === "meetup" ? "meetup" : undefined}>
-            <button type="button" className="calendar-agenda-row" aria-expanded={open} onClick={() => setOpenId(open ? "" : item.id)}>
-              <span className="calendar-agenda-time">{item.startTime}</span>
+            <button type="button" ref={item === highlight ? highlightRef : undefined} className="calendar-agenda-row" aria-expanded={open} onClick={() => setOpenId(open ? "" : item.id)}>
+              <span className="calendar-agenda-time">{item.startTime}<small>{item.endTime}</small></span>
               <span className="calendar-agenda-emoji" aria-hidden="true">{item.emoji || <i className="calendar-event-dot" data-color={item.colorKey} />}</span>
               <span className="calendar-agenda-text">
                 <b>{item.title}</b>
                 {item.location ? <small>{item.location}</small> : null}
               </span>
-              {state === "now" ? <span className="calendar-agenda-now">現在</span> : null}
+              <span className="calendar-agenda-now">{state === "now" ? "現在" : state === "past" ? "已結束" : "待開始"}</span>
               <ChevronDown size={16} className="calendar-agenda-chevron" aria-hidden="true" />
             </button>
             {open ? (
@@ -225,6 +227,13 @@ export function CalendarMonthPage({
   const date = parseIsoDate(selectedIso);
   const holiday = getTaiwanHoliday(selectedIso);
   const dayItems = itemsByDate.get(selectedIso) ?? [];
+  const highlightRef = useRef<HTMLButtonElement>(null);
+  // 與下方清單使用同一個時區與起訖判斷，重疊行程分別計數。
+  const elapsed = dayItems.filter(item => agendaStateOf(item, now) === "past").length;
+  const highlight = dayItems.find(item => agendaStateOf(item, now) === "now")
+    ?? dayItems.find(item => agendaStateOf(item, now) === "later")
+    ?? dayItems[dayItems.length - 1];
+  const status = highlight && agendaStateOf(highlight, now);
 
   return (
     <div className="calendar-page calendar-page-month">
@@ -234,7 +243,7 @@ export function CalendarMonthPage({
             <ChevronLeft size={19} />
             {ref.year}年
           </button>
-          <span className="calendar-topbar-space" />
+          <h1 className="calendar-topbar-space">日曆</h1>
           <button type="button" className="calendar-icon-btn" onClick={onOpenTheme} aria-label="主題與自定義">
             <Palette size={17} />
           </button>
@@ -243,6 +252,41 @@ export function CalendarMonthPage({
       </div>
 
       <div className="calendar-month-scroll hide-scrollbar">
+        <section className="calendar-day-brief" aria-label="行程概覽">
+          <h2>
+            <span>{date.getMonth() + 1}月</span>
+            <strong>{date.getDate()}</strong>
+            <span>{getWeekdayLabel(selectedIso)}</span>
+          </h2>
+          <div className="calendar-day-summary">
+            {highlight ? (
+              <>
+                <p>{dayItems.length} 條行程 · 已結束 {elapsed} 條</p>
+                <div className="calendar-day-progress" aria-hidden="true">
+                  <span style={{ width: `${elapsed / dayItems.length * 100}%` }} />
+                </div>
+              </>
+            ) : <p>這天還沒排</p>}
+            {highlight ? (
+              <button
+                type="button"
+                className="calendar-day-jump"
+                onClick={() => {
+                  highlightRef.current?.scrollIntoView({ block: "center" });
+                  highlightRef.current?.focus({ preventScroll: true });
+                }}
+              >
+                <b>{status === "now" ? "進行中" : status === "later" ? "下一個" : "已結束"}</b>
+                <span>{highlight.startTime}–{highlight.endTime}</span>
+                <strong>{highlight.title}</strong>
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+            ) : emptyAction ? (
+              <button type="button" className="calendar-pill-btn" onClick={emptyAction.run}>{emptyAction.label}</button>
+            ) : null}
+          </div>
+        </section>
+
         <div
           className="calendar-desk"
           style={{ ["--month-rows" as string]: monthRowCount(ref) }}
@@ -291,7 +335,7 @@ export function CalendarMonthPage({
           </div>
           {cyclePanel}
           {dayItems.length > 0 ? (
-            <DayAgenda key={selectedIso} items={dayItems} now={now} isPromise={isPromise} onEditItem={onEditItem} />
+            <DayAgenda key={selectedIso} highlight={highlight} highlightRef={highlightRef} items={dayItems} now={now} isPromise={isPromise} onEditItem={onEditItem} />
           ) : (
             <div className="calendar-agenda-empty">
               <p>這天還沒排</p>
