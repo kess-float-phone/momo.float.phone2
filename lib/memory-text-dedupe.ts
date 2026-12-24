@@ -165,6 +165,15 @@ export function buildTextMergeRecord(input: {
  * 分開一筆合併：被併掉的那條另存回來；被併進去那條在合併後沒再改過，就換回合併前的樣子（向量沿用現在的）。
  * 那條之後又被改過（或已經刪了）就不動它，只把被併掉的另存回來。
  */
+/** 合併之後才歸的事件盒、搬的房間照現在的，不退回去。 */
+function keepPlacement(before: MemoryEntry["metadata"], now: MemoryEntry["metadata"]): MemoryEntry["metadata"] {
+    const out: Record<string, unknown> = { ...(before ?? {}) };
+    for (const key of ["boxId", "room", "roomFrom", "roomMovedAt"]) {
+        if (now && key in now) out[key] = now[key];
+    }
+    return out;
+}
+
 export function planTextMergeUndo(
     record: TextMergeRecord,
     current: MemoryEntry | undefined,
@@ -173,7 +182,7 @@ export function planTextMergeUndo(
 ): { revived: MemoryEntry; restoredTarget: MemoryEntry | null } {
     const iso = new Date(now).toISOString();
     const restoredTarget = current && current.updatedAt === record.targetAfterUpdatedAt
-        ? { ...record.targetBefore, ...(current.embedding ? { embedding: current.embedding } : {}) }
+        ? { ...record.targetBefore, metadata: keepPlacement(record.targetBefore.metadata, current.metadata), ...(current.embedding ? { embedding: current.embedding } : {}) }
         : null;
     const revived: MemoryEntry = {
         id: `mem_lt_unmerged_${now}_${Math.random().toString(36).slice(2, 8)}`,

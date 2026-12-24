@@ -108,7 +108,7 @@ export const SUMMARY_CHUNK_MAX_CHARS = 24_000;
  * 只按則數切會把十幾萬字塞進一次請求，模型讀不完或輸出被截斷，整理就一直失敗。
  * 單則超過字數上限時自己一批（不裁切）；最後一批不足 4 則、字數也併得下時併進前一批（則數可略超）。
  */
-export function chunkSummaryEvents<T extends { content: string }>(
+export function chunkSummaryEvents<T extends { content: string; timestamp?: string }>(
     entries: T[],
     maxEvents: number = SUMMARY_CHUNK_MAX_EVENTS,
     maxChars: number = SUMMARY_CHUNK_MAX_CHARS,
@@ -118,7 +118,9 @@ export function chunkSummaryEvents<T extends { content: string }>(
     let chars = 0;
     for (const entry of entries) {
         const size = entry.content.length;
-        if (current.length > 0 && (current.length >= maxEvents || chars + size > maxChars)) {
+        // 同一時間的幾則不拆成兩批：進度只記時間，後半批失敗時會被當成整理過了
+        const sameMoment = Boolean(entry.timestamp) && current[current.length - 1]?.timestamp === entry.timestamp && current.length < maxEvents * 2 && chars + size <= maxChars;
+        if (current.length > 0 && !sameMoment && (current.length >= maxEvents || chars + size > maxChars)) {
             chunks.push(current);
             current = [];
             chars = 0;

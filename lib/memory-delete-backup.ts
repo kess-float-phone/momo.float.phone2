@@ -4,7 +4,8 @@
 // - 刪除走跟單條刪除一樣的路（deleteMemoryEntry 逐條刪）：事件盒與連結裡的 id 不另外改，
 //   盒與連結本來就只認還在的記憶；復原時原 id 放回去，盒會重新認得它們
 import type { MemoryEntry } from "./memory-types";
-import { kvGet, kvSetAsync } from "./kv-db";
+import { kvGet, kvRemove, kvSet, kvSetAsync } from "./kv-db";
+import { resetLinkBackfill } from "./memory-links";
 
 export const DELETE_BACKUP_PREFIX = "float_memory_delete_v1_";
 export const DELETE_BACKUP_KEEP = 10;
@@ -42,7 +43,16 @@ export async function deleteWithBackup(characterId: string, entries: MemoryEntry
     const now = (deps.now ?? Date.now)();
     const record: DeleteRecord = { id: `del_${now}_${Math.random().toString(36).slice(2, 8)}`, at: new Date(now).toISOString(), entries };
     const next = [...loadDeleteRecords(characterId), record].slice(-DELETE_BACKUP_KEEP);
-    await (deps.write ?? kvSetAsync)(deleteBackupKey(characterId), JSON.stringify(next));
+    const key = deleteBackupKey(characterId);
+    const previous = kvGet(key);
+    try {
+        await (deps.write ?? kvSetAsync)(key, JSON.stringify(next));
+    } catch (error) {
+        // 沒刪成：把記憶體裡那筆備份也退掉，免得出現一筆不存在的「復原」
+        if (previous === null) kvRemove(key);
+        else kvSet(key, previous);
+        throw error;
+    }
     for (const entry of entries) await deps.remove(entry.id);
     return record;
 }
@@ -52,7 +62,12 @@ export async function restoreDeleted(characterId: string, deps: DeleteDeps, reco
     const records = loadDeleteRecords(characterId);
     const record = recordId ? records.find(item => item.id === recordId) : records.at(-1);
     if (!record) return { restored: 0, entries: [] };
-    for (const entry of record.entries) await deps.save(entry);
+    // 資料庫打不開時 save 回傳 false：備份要留著，不能當成已復原
+    for (const entry of record.entries) {
+        if ((await deps.save(entry)) === false) throw new Error("記憶資料庫打不開");
+    }
     await (deps.write ?? kvSetAsync)(deleteBackupKey(characterId), JSON.stringify(records.filter(item => item.id !== record.id)));
+    // 刪除時連結已經清掉：排到閒下來時重新補
+    resetLinkBackfill(characterId);
     return { restored: record.entries.length, entries: record.entries };
 }

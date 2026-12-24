@@ -6,6 +6,7 @@
 // 這裡是純函式：提示詞、解析結果、套用到記憶上。
 
 import type { MemoryEntry } from "./memory-types";
+import { userEditMeta } from "./memory-patch";
 
 /** 改寫後最多幾個字（跟手動編輯的上限差不多） */
 export const CALIBRATION_MAX_CHARS = 600;
@@ -55,8 +56,6 @@ export function parseCalibrationResult(text: string | null | undefined): string 
 
 /** 套用校準：換內容、記下原本的內容與使用者的說明。embedding 傳新的（算不出來就傳 undefined，照關鍵字想起） */
 export function applyCalibration(entry: MemoryEntry, content: string, note: string, nowIso: string, embedding: number[] | undefined): MemoryEntry {
-    const origin = String(entry.metadata?.origin ?? "");
-    const manual = origin === "user_manual" || entry.id.includes("_manual_");
     const history = Array.isArray(entry.metadata?.calibrations) ? entry.metadata.calibrations as unknown[] : [];
     return {
         ...entry,
@@ -66,8 +65,7 @@ export function applyCalibration(entry: MemoryEntry, content: string, note: stri
         metadata: {
             ...(entry.metadata ?? {}),
             // 改過的記憶自動清理時不刪（跟手動編輯同一個標記）
-            origin: manual ? "user_manual" : "user_edited",
-            editedByUser: true,
+            ...userEditMeta(entry, true, nowIso),
             calibrations: [...history, { at: nowIso, from: entry.content, note: note.slice(0, CALIBRATION_NOTE_MAX_CHARS) }].slice(-10),
         },
     };

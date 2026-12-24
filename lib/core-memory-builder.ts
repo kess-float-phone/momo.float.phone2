@@ -9,12 +9,16 @@ import {
     resetCoreMemoryCounter,
     getLastCoreSummarizedTimestamp,
     setLastCoreSummarizedTimestamp,
+    getCognitionBehind,
+    setCognitionBehind,
 } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { coreVersionsToPrune, nextCoreVersion, previousCoreText } from "./core-memory-versions";
 import { rewriteCognition } from "./memory-cognition";
 import { selectForCoreRun } from "./memory-import";
+import { isBox } from "./memory-boxes";
+import { contentChangedAt } from "./memory-patch";
 
 const coreBuildingSet = new Set<string>();
 
@@ -63,7 +67,7 @@ async function runCoreMemoryPipelineInner(
     const config = loadMemoryConfig();
     const allEntries = await loadMemoryEntries(characterId);
     // 事件盒是盒裡記憶的整合，不重複算
-    const allLongTermEntries = allEntries.filter(entry => entry.type === "long_term" && entry.metadata?.origin !== "box");
+    const allLongTermEntries = allEntries.filter(entry => entry.type === "long_term" && !isBox(entry));
     const coreEntries = allEntries.filter(entry => entry.type === "core");
 
     if (allLongTermEntries.length === 0) {
@@ -75,9 +79,12 @@ async function runCoreMemoryPipelineInner(
         return { success: false, error: "未配置記憶總結 API（請在綁定配置 → 輔助API綁定中設定）" };
     }
 
-    const afterTimestamp = options?.force ? undefined : (getLastCoreSummarizedTimestamp(characterId) ?? undefined);
+    // 核心記憶被清空了：從頭整理，不然在一起、同居這類事實不會再回到核心
+    const afterTimestamp = options?.force || coreEntries.length === 0 ? undefined : (getLastCoreSummarizedTimestamp(characterId) ?? undefined);
+    // 上次之後新記下的，和上次之後被糾正或改過內容的
+    const changedSince = (entry: MemoryEntry, since: string | undefined) => !since || entry.createdAt > since || contentChangedAt(entry) > since;
     // 搬來的舊記憶只取一部分、整體有字數上限，免得一次塞爆提示詞
-    const entries = selectForCoreRun(allLongTermEntries.filter(entry => !afterTimestamp || entry.createdAt > afterTimestamp))
+    const entries = selectForCoreRun(allLongTermEntries.filter(entry => changedSince(entry, afterTimestamp)))
         .map(entry => ({
             id: entry.id,
             timestamp: entry.createdAt,
@@ -161,20 +168,32 @@ async function runCoreMemoryPipelineInner(
             coreVersion: nextCoreVersion(coreEntries),
         },
     };
-    await saveMemoryEntry(coreEntry);
+    if (!(await saveMemoryEntry(coreEntry))) return { success: false, error: "記憶資料庫打不開，核心記憶沒有變動" };
     // 新版本取代舊版：只留最近幾版可回看；手動、改過的與舊資料不動。
     await deleteMemoryEntries(coreVersionsToPrune([...coreEntries, coreEntry]));
 
     // 上次整理之後又被提到（總結時合併成重複）的舊記憶：算進常駐認知的印證次數
     const reconfirmedText = allLongTermEntries
-        .filter(entry => afterTimestamp && entry.createdAt <= afterTimestamp
+        .filter(entry => afterTimestamp && !changedSince(entry, afterTimestamp)
             && typeof entry.metadata?.confirmedAt === "string" && entry.metadata.confirmedAt > afterTimestamp)
         .map(entry => `- ${entry.content}`)
         .join("\n");
-    const cognition = await rewriteCognition(characterId, characterName, eventsText, reconfirmedText);
+    // 上次認知那次失敗了：從那時起的記憶一起補給它
+    const behind = options?.force ? null : getCognitionBehind(characterId);
+    const cognitionText = behind === null ? eventsText : selectForCoreRun(allLongTermEntries.filter(entry => changedSince(entry, behind || undefined)))
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        .map(entry => `- ${entry.content}`)
+        .join("\n");
+    const cognition = await rewriteCognition(characterId, characterName, cognitionText, reconfirmedText);
     if (!cognition.success) console.warn("[CoreMemory] Cognition rewrite skipped:", cognition.error);
+    setCognitionBehind(characterId, cognition.success ? null : behind ?? afterTimestamp ?? "");
 
-    setLastCoreSummarizedTimestamp(characterId, latest);
+    // 進度：這批最晚的建立時間；被糾正的用糾正的時間，下次才不會又算一遍
+    const processed = new Set(entries.map(entry => entry.id));
+    const progress = allLongTermEntries
+        .filter(entry => processed.has(entry.id) && entry.createdAt <= (afterTimestamp ?? ""))
+        .reduce((max, entry) => { const at = contentChangedAt(entry); return at > max ? at : max; }, latest);
+    setLastCoreSummarizedTimestamp(characterId, progress);
     if (!options?.force) {
         resetCoreMemoryCounter(characterId);
     }

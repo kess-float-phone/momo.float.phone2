@@ -10,6 +10,8 @@
 import type { MemoryEntry } from "./memory-types";
 import { cosine } from "./memory-scoring";
 import { memoryTimeRange } from "./memory-recall-query";
+import { contentChangedAt } from "./memory-patch";
+import { zonedDateKey } from "./memory-time-anchor";
 
 /** 盒裡記憶事情發生的起訖（各自記下的那段時間取最早、最晚），沒有就回傳空字串。 */
 export function boxTimeSpan(members: MemoryEntry[]): string {
@@ -47,7 +49,10 @@ export function isLegacySimilarityBox(box: MemoryEntry, byId: Map<string, Memory
 }
 
 export function isBox(entry: MemoryEntry): boolean {
-    return entry.metadata?.origin === "box";
+    const origin = entry.metadata?.origin;
+    // 以前手動改過盒會把 origin 蓋成 user_edited：有成員清單與整合紀錄的照樣是盒
+    return origin === "box" || ((origin === "user_edited" || origin === "user_manual")
+        && Array.isArray(entry.metadata?.memberIds) && entry.metadata?.integratedCount !== undefined);
 }
 
 export function boxMemberIds(box: MemoryEntry): string[] {
@@ -62,6 +67,27 @@ export function isSealed(box: MemoryEntry): boolean {
 /** 盒有沒有整合過（有一段經過可以代表整盒） */
 export function isIntegrated(box: MemoryEntry): boolean {
     return isBox(box) && Boolean(box.content.trim()) && Number(box.metadata?.integratedCount ?? 0) > 0;
+}
+
+/**
+ * 盒的經過過期了：整合之後，盒裡有記憶被刪掉、糾正或手動改過，經過裡寫的還是舊的。
+ * 過期的盒不拿經過出來講，盒裡的記憶各自參與，直到下次整合。她親手改過經過的，以她寫的為準。
+ */
+export function isStaleBox(box: MemoryEntry, byId: ReadonlyMap<string, MemoryEntry>): boolean {
+    if (!isIntegrated(box)) return false;
+    // 早期的盒沒記整合時間：用盒最後更新的時間
+    const integratedAt = typeof box.metadata?.integratedAt === "string" ? box.metadata.integratedAt : box.updatedAt ?? "";
+    const edited = typeof box.metadata?.contentEditedAt === "string" ? box.metadata.contentEditedAt : "";
+    if (edited && edited > integratedAt) return false;
+    return integratedIdsOf(box).some(id => {
+        const member = byId.get(id);
+        return !member || (integratedAt !== "" && contentChangedAt(member) > integratedAt);
+    });
+}
+
+/** 這個盒現在能不能用整合的經過代表整盒 */
+export function tellsBoxStory(box: MemoryEntry, byId: ReadonlyMap<string, MemoryEntry>): boolean {
+    return isIntegrated(box) && !isStaleBox(box, byId);
 }
 
 /** 盒的標題：建盒時總結給的事件名；舊盒沒有就用標籤或經過開頭。 */
@@ -190,20 +216,21 @@ export function planBoxes(newEntries: MemoryEntry[], all: MemoryEntry[], now: nu
 }
 
 /** 盒裡一條記憶寫成哪一天：只寫日期的照原樣，其他取記下那段時間的結束日 */
-function memberDay(entry: MemoryEntry): string {
+function memberDay(entry: MemoryEntry, timeZone?: string): string {
     const span = typeof entry.metadata?.timeSpan === "string" ? entry.metadata.timeSpan : "";
     const end = span.split("~").map(part => part.trim()).filter(Boolean).pop() ?? "";
     if (/^\d{4}-\d{2}-\d{2}$/.test(end)) return end;
     const range = memoryTimeRange(entry);
-    return range ? new Date(range.end).toISOString().slice(0, 10) : entry.createdAt.slice(0, 10);
+    const iso = range ? new Date(range.end).toISOString() : entry.createdAt;
+    return (timeZone && zonedDateKey(iso, timeZone)) || iso.slice(0, 10);
 }
 
-export function buildIntegratePrompt(characterName: string, members: MemoryEntry[], previous: string): string {
+export function buildIntegratePrompt(characterName: string, members: MemoryEntry[], previous: string, timeZone?: string): string {
     // 照事情發生的時間排、寫事情發生那天（使用者改過日期的也照改過的）；沒記時間的用建立時間
     const startOf = (entry: MemoryEntry) => memoryTimeRange(entry)?.start ?? 0;
     const lines = members
         .sort((a, b) => startOf(a) - startOf(b) || a.createdAt.localeCompare(b.createdAt))
-        .map(entry => `- ${memberDay(entry)}：${entry.content}`)
+        .map(entry => `- ${memberDay(entry, timeZone)}：${entry.content}`)
         .join("\n");
     return `你是${characterName}。下面是同一件事前後記下的幾條記憶${previous ? "，以及我之前寫的經過" : ""}。把它們寫成一段完整的經過，讓我以後一想起就記得來龍去脈。
 ${previous ? `\n之前寫的經過：\n${previous}\n` : ""}
@@ -228,9 +255,11 @@ function integratedIdsOf(box: MemoryEntry): string[] {
 
 export function recallPool(entries: MemoryEntry[]): MemoryEntry[] {
     const covered = new Set<string>();
+    const byId = new Map(entries.map(entry => [entry.id, entry]));
+    const tells = new Set(entries.filter(entry => tellsBoxStory(entry, byId)).map(entry => entry.id));
     // 只蓋住整合時已經在盒裡的成員；之後才進盒的還沒寫進盒的敘述，照常各自參與召回
-    for (const entry of entries) if (isIntegrated(entry)) for (const id of integratedIdsOf(entry)) covered.add(id);
-    return entries.filter(entry => isBox(entry) ? isIntegrated(entry) : !covered.has(entry.id));
+    for (const entry of entries) if (tells.has(entry.id)) for (const id of integratedIdsOf(entry)) covered.add(id);
+    return entries.filter(entry => isBox(entry) ? tells.has(entry.id) : !covered.has(entry.id));
 }
 
 /** 排好的結果裡有盒時，在盒後面接上盒裡最相關的最多 3 條（不超過預算）。 */

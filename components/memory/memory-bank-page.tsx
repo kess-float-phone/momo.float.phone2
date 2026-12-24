@@ -30,6 +30,7 @@ import {
     loadMemoryEntriesByType,
     saveMemoryEntry,
     deleteMemoryEntry,
+    patchMemoryEntry,
     deleteCharacterMemoriesByType,
     getAllCharacterIdsWithMemories,
     getMemoryCountByType,
@@ -45,6 +46,7 @@ import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
 import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
 import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isMisanchoredLegacyPromise, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
 import { boxMemberIds, isBox } from "@/lib/memory-boxes";
+import { userEditMeta } from "@/lib/memory-patch";
 import { compareByMemoryTime, isDateKey, memoryDateKey, memoryShortDateRange, refreshBoxTimeSpan, withMemoryDate } from "@/lib/memory-date-edit";
 import { getSystemTimeZone, normalizeTimeZone } from "@/lib/character-time";
 import { deleteWithBackup, lastDeleteRecord, restoreDeleted, type DeleteRecord } from "@/lib/memory-delete-backup";
@@ -594,8 +596,22 @@ export function MemoryBankPage({
             return;
         }
         try {
-            if (!(await saveMemoryEntry(lastCalibration.before))) throw new Error("記憶資料庫打不開");
-            const before = lastCalibration.before;
+            // 只退回校準動過的內容；這期間搬房間、收進事件盒的照留
+            const { before: original, after } = lastCalibration;
+            const before = await patchMemoryEntry(original.id, entry => {
+                if (entry.updatedAt !== after.updatedAt) return null;
+                const metadata: Record<string, unknown> = { ...(entry.metadata ?? {}) };
+                for (const key of ["origin", "editedByUser", "contentEditedAt", "calibrations"]) {
+                    if (original.metadata && key in original.metadata) metadata[key] = original.metadata[key];
+                    else delete metadata[key];
+                }
+                return { ...entry, content: original.content, embedding: original.embedding, updatedAt: original.updatedAt, metadata };
+            });
+            if (!before) {
+                setLastCalibration(null);
+                showNotice("這條之後又改過或刪了，沒有復原");
+                return;
+            }
             setLongTermEntries(prev => prev.map(item => item.id === before.id ? before : item));
             setLastCalibration(null);
             showNotice("已復原校準");
@@ -947,8 +963,7 @@ export function MemoryBankPage({
                     metadata: {
                         ...sourceMeta,
                         ...roomMeta,
-                        origin: isManualMemoryEntry(source) ? "user_manual" : "user_edited",
-                        editedByUser: true,
+                        ...userEditMeta(source, contentChanged, now),
                     },
                 }
                 : {
@@ -972,7 +987,34 @@ export function MemoryBankPage({
             const dateKey = memoryEditor.dateKey ?? "";
             const dateChanged = Boolean(isLong && source && dateKey && dateKey !== memoryEditor.originalDateKey && isDateKey(dateKey));
             if (dateChanged) entry = withMemoryDate(entry, dateKey, memoryTimeZone(), now);
-            await saveMemoryEntry(entry);
+            if (source) {
+                // 編輯器開著的時候背景可能搬過房間、收進事件盒：她這次有動的欄位用新的，其他照資料庫裡最新的
+                const edited = entry;
+                const before = (source.metadata ?? {}) as Record<string, unknown>;
+                const after = (edited.metadata ?? {}) as Record<string, unknown>;
+                const saved = await patchMemoryEntry(source.id, current => {
+                    const metadata: Record<string, unknown> = { ...(current.metadata ?? {}) };
+                    for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+                        if (JSON.stringify(before[key]) === JSON.stringify(after[key])) continue;
+                        if (key in after) metadata[key] = after[key];
+                        else delete metadata[key];
+                    }
+                    const sameContent = edited.content === source.content;
+                    return {
+                        ...current,
+                        ...extra,
+                        content: sameContent ? current.content : edited.content,
+                        embedding: sameContent ? current.embedding : edited.embedding,
+                        createdAt: edited.createdAt === source.createdAt ? current.createdAt : edited.createdAt,
+                        updatedAt: now,
+                        metadata,
+                    };
+                });
+                if (!saved) throw new Error("這條已經被刪掉了");
+                entry = saved;
+            } else if (!(await saveMemoryEntry(entry))) {
+                throw new Error("記憶資料庫打不開");
+            }
             // 在事件盒裡的：照盒裡現在的成員重算盒的起訖
             let boxUpdate: MemoryEntry | null = null;
             const boxId = String(entry.metadata?.boxId ?? "");

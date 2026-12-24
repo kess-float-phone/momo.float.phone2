@@ -100,6 +100,12 @@ function writeFallbackLocalStorage(key: string, value: string): void {
     }
 }
 
+/** 寫進資料庫後拿掉鏡像。值太長時沒有新鏡像，留著的是更早那份，下次開啟會蓋回舊資料，也要拿掉。 */
+function dropMirrorAfterWrite(key: string, value: string): void {
+    if (_cache.get(key) === value) removeLegacyLocalStorageKey(key);
+    else removeLegacyLocalStorageKeyIfValue(key, value);
+}
+
 function isAbortLikeError(err: unknown): boolean {
     if (!err || typeof err !== "object") return false;
     const maybe = err as { name?: string; message?: string; inner?: unknown };
@@ -193,7 +199,7 @@ export function kvSet(key: string, value: string): void {
     _cache.set(key, value);
     if (isManagedLegacyKey(key)) writeFallbackLocalStorage(key, value);
     kvDb.entries.put({ key, value }).then(() => {
-        if (isManagedLegacyKey(key)) removeLegacyLocalStorageKeyIfValue(key, value);
+        if (isManagedLegacyKey(key)) dropMirrorAfterWrite(key, value);
     }).catch(err => {
         writeFallbackLocalStorage(key, value);
         if (!isAbortLikeError(err)) {
@@ -207,7 +213,7 @@ export async function kvSetAsync(key: string, value: string): Promise<void> {
     if (isManagedLegacyKey(key)) writeFallbackLocalStorage(key, value);
     try {
         await kvDb.entries.put({ key, value });
-        if (isManagedLegacyKey(key)) removeLegacyLocalStorageKeyIfValue(key, value);
+        if (isManagedLegacyKey(key)) dropMirrorAfterWrite(key, value);
     } catch (err) {
         writeFallbackLocalStorage(key, value);
         if (!isAbortLikeError(err)) {

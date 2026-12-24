@@ -145,7 +145,7 @@ export const RECENT_ROOM_CAP = 200;
 
 /** 事件盒本身或已經收進事件盒的記憶。 */
 function inBox(entry: MemoryEntry): boolean {
-    return entry.metadata?.origin === "box" || Boolean(entry.metadata?.boxId);
+    return entry.metadata?.origin === "box" || (Array.isArray(entry.metadata?.memberIds) && entry.metadata?.integratedCount !== undefined) || Boolean(entry.metadata?.boxId);
 }
 
 export type RoomMove = { id: string; from: MemoryRoom; to: MemoryRoom; reason: "important" | "matured" | "recalled" };

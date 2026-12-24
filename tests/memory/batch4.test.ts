@@ -90,7 +90,7 @@ test("搬家移除：聊天裡印證或糾正過的保留；事件盒成員一�
     assert.deepEqual(plan.deleteIds, [a.id]);
     assert.equal(plan.kept, 1);
     assert.deepEqual(plan.boxUpdates[0].metadata?.memberIds, [confirmed.id]);
-    assert.deepEqual(plan.boxUpdates[0].metadata?.integratedIds, []);
+    assert.deepEqual(plan.boxUpdates[0].metadata?.integratedIds, [a.id], "留著才認得出整合的經過已經過期");
     const batch = listImportBatches([a, confirmed, other]).find(item => item.importId === "imp1")!;
     assert.deepEqual([batch.count, batch.kept], [1, 1]);
 });

@@ -64,7 +64,7 @@ test("重新評分：先寫備份再改，備份有舊值，只留最近 3 次",
     assert.deepEqual(result, { checked: 1, changed: 1, failedBatches: 0 });
     assert.equal(written.length, 3);
     assert.deepEqual(written.map(run => run.id).slice(0, 2), ["r2", "r3"]);
-    assert.deepEqual(written[2].items[0], { id: entry.id, importance: 1, room: "bond", roomFrom: "recent", roomMovedAt: NOW - 5 * DAY });
+    assert.deepEqual(written[2].items[0], { id: entry.id, importance: 1, room: "bond", roomFrom: "recent", roomMovedAt: NOW - 5 * DAY, after: { importance: 0, room: "recent" } });
 });
 
 test("套用新分數：只改重要度與房間，內容、向量、日期不動；不夠格搬回近況，夠格留在心裡", () => {

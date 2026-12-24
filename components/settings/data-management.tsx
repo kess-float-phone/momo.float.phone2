@@ -1172,7 +1172,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
               : confirmRequest.type === "import"
                 ? confirmRequest.overwrite
                   ? `覆蓋匯入會用備份中的資料覆蓋已選模組：${confirmRequest.labels}。建議先匯出目前資料。是否繼續？`
-                  : `將合併匯入以下模組：${confirmRequest.labels}。列表型資料會按 ID 去重合並，同 ID 項以備份為準。是否繼續？`
+                  : `將合併匯入以下模組：${confirmRequest.labels}。列表型資料同一筆以備份為準；長期記憶以手機上現在的為準，只補進缺少的。是否繼續？`
                 : confirmRequest.type === "media-maintenance"
                   ? "將按規則壓縮/清理過期動態媒體：4 天以上壓縮圖片，7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本地音樂，並清理確定無引用的舊主題素材。桌布、圖示、dock、字型等仍在引用的常駐資源不會刪除。是否繼續？"
                   : confirmRequest.type === "orphan-theme"

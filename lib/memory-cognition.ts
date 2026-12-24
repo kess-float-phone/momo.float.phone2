@@ -314,9 +314,24 @@ export async function rewriteCognition(
     if (!parsed) return { success: false, error: "常駐認知整理結果無法解析，已保留原清單" };
 
     const now = new Date().toISOString();
+    // 等模型的時候可能手動加了、改了或刪了條目：照最新的清單合併
+    const latest = await loadCognitionState(characterId);
     const evidence = `${newMemoriesText}\n${reconfirmedText}`.split("\n").map(line => line.replace(/^-\s*/, "").trim()).filter(Boolean);
     for (const block of COGNITION_BLOCKS) {
-        const next = mergeCognitionBlock(state[block.id], parsed[block.id] ?? [], block.limit, { now, evidence });
+        const rewritten = parsed[block.id];
+        // 模型沒給這一塊：維持原樣，不當成清空
+        if (!rewritten) continue;
+        const keyOf = (item: CognitionItem) => normalizeForDedup(item.text);
+        const seenBefore = new Set(state[block.id].map(keyOf));
+        const stillThere = new Set(latest[block.id].map(keyOf));
+        const removedMeanwhile = new Set([...seenBefore].filter(key => !stillThere.has(key)));
+        const addedMeanwhile = latest[block.id].filter(item => !item.manual && !seenBefore.has(keyOf(item))).map(item => item.text);
+        const next = mergeCognitionBlock(
+            latest[block.id],
+            [...addedMeanwhile, ...rewritten.filter(text => !removedMeanwhile.has(normalizeForDedup(text)))],
+            block.limit,
+            { now, evidence },
+        );
         await saveCognitionBlock(characterId, block.id, next);
     }
     const nextProfile = parseImpressionProfile(result.content);

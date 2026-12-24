@@ -220,6 +220,17 @@ function buildMomentsBilingualInstruction(enabled: boolean, customPrompt?: strin
  * Resolve all inputs needed for assemblePromptPayload(), following the same
  * Binding follows the "chat" slot directly — moments shares chat's config.
  */
+/** 路人留言、回覆：只看得到朋友圈，私聊、行程、兩個人的 App 紀錄都拿掉。 */
+export function publicMomentsOnly(context: Pick<ReturnType<typeof prepareShortTermContext>, "recentBlocks" | "unifiedRecentItems">) {
+    const unifiedRecentItems = context.unifiedRecentItems.filter(item => item.kind === "event" && item.sourceApp === "moments");
+    return {
+        recentBlocks: context.recentBlocks.filter(block => block.tag === "recent_moments"),
+        unifiedRecentItems,
+        // 世界書也只照朋友圈的內容觸發
+        wbActivationContext: unifiedRecentItems.slice(-10).map(item => item.kind === "event" ? item.text : "").join("\n"),
+    };
+}
+
 async function resolveAssemblerInput(
     characterId: string,
     task: "post" | "comment" | "npc" | "npc_reply" | "reply",
@@ -267,7 +278,9 @@ async function resolveAssemblerInput(
     let coreMemories = "";
     let longTermMemories = "";
     const memConfig = loadMemoryConfig();
-    if (task !== "npc") {
+    // 路人是別人：不帶角色的記憶，也看不到你們的私聊和只有兩個人的紀錄
+    const isNPC = task === "npc" || task === "npc_reply";
+    if (!isNPC) {
         try {
             const coreResultsPromise = retrieveCoreMemoriesForPrompt(characterId, memConfig);
             // Use native timeline as retrieval context (same cross-app data as short-term memory)
@@ -306,8 +319,8 @@ async function resolveAssemblerInput(
     );
 
     // 9. Build AssemblerInput — unified short-term context
-    const isNPC = task === "npc" || task === "npc_reply";
-    const { recentBlocks, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(characterId, "moments");
+    const shortTerm = prepareShortTermContext(characterId, "moments");
+    const { recentBlocks, wbActivationContext, unifiedRecentItems } = isNPC ? publicMomentsOnly(shortTerm) : shortTerm;
 
     // Calendar schedule (NPC doesn't get character's schedule)
     const scheduleSummary = isNPC ? undefined : buildCalendarScheduleMarker("character", characterId, getWeekStartIso(new Date()));

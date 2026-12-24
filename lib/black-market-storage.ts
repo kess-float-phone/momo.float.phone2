@@ -646,7 +646,7 @@ export function recordBlackMarketTheaterProjectionEvent(input: {
     characterId: input.characterId,
     timestamp,
     theaterTitle,
-    content: `[小劇場 ${time}] ${characterName}和${userName}經歷了一段《${theaterTitle}》相關事件：${summary}`,
+    content: `[小劇場 ${time}] （故事情節，不是真的發生）${characterName}和${userName}經歷了一段《${theaterTitle}》相關事件：${summary}`,
   };
   const key = projectionStorageKey(input.characterId);
   const current = loadProjectionEventsByKey(key);

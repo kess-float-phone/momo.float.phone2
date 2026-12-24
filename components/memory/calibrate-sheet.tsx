@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import type { MemoryEntry } from "@/lib/memory-types";
 import { simpleLLMCall } from "@/lib/api-helpers";
 import { resolveAuxiliaryApiConfig } from "@/lib/settings-storage";
-import { saveMemoryEntry } from "@/lib/memory-storage";
+import { patchMemoryEntry } from "@/lib/memory-storage";
 import { CALIBRATION_NOTE_MAX_CHARS, applyCalibration, buildCalibrationPrompt, parseCalibrationResult } from "@/lib/memory-calibration";
 
 type Props = {
@@ -58,9 +58,18 @@ export function CalibrateSheet({ entry, characterName, dateLabel, buildEmbedding
         if (!proposal || busy) return;
         setBusy("save");
         try {
-            const after = applyCalibration(entry, proposal, note.trim(), new Date().toISOString(), await buildEmbedding(proposal));
-            if (!(await saveMemoryEntry(after))) throw new Error("記憶資料庫打不開");
-            onSaved(entry, after);
+            const embedding = await buildEmbedding(proposal);
+            const now = new Date().toISOString();
+            // 套在最新那份上：打開這個視窗後，背景可能剛把它收進事件盒或搬了房間
+            let before: MemoryEntry = entry;
+            let changed = false;
+            const after = await patchMemoryEntry(entry.id, current => {
+                changed = current.content !== entry.content;
+                before = current;
+                return changed ? null : applyCalibration(current, proposal, note.trim(), now, embedding);
+            });
+            if (!after) throw new Error(changed ? "這條剛被改過，請關掉重開再校準" : "這條已經不在了");
+            onSaved(before, after);
         } catch (error) {
             onNotice(`沒有存起來：${String(error)}`);
         } finally {

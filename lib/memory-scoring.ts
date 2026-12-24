@@ -371,7 +371,8 @@ export function putGuaranteedFirst<T extends { id: string }>(ordered: T[], guara
  * 只有小於 1 的小數才當成已經是 0～1 的分數。之前把 1 當成 0～1 的滿分，瑣碎的事反而變成最重要。
  */
 export function importanceFromLevel(value: unknown, scale?: ImportanceScale): number {
-    const level = Number(value);
+    // 沒給（null、空字串）不是 0 分
+    const level = value === null || value === undefined || value === "" ? NaN : Number(value);
     if (!Number.isFinite(level)) return 0.5;
     if (scale === "unit") return clamp01(level);
     if (level >= 1) return clamp01((Math.round(Math.min(level, 5)) - 1) / 4);
@@ -381,11 +382,12 @@ export function importanceFromLevel(value: unknown, scale?: ImportanceScale): nu
 export type ImportanceScale = "unit" | "level";
 
 /**
- * 一整批的重要度用哪種刻度：有任何小數或 0 就是 0～1（自訂提示詞可能這樣要），
- * 全是 1 以上的整數才是 1～5。同一批一起判斷，免得 0～1 的 1.0 被當成「1 瑣碎」。
+ * 一整批的重要度用哪種刻度：有任何一個大於 1 就是 1～5（夾了 3.5 或 0 也一樣）；
+ * 都不超過 1 時，有小數或 0 才是 0～1（自訂提示詞可能這樣要）。沒給的不算。同一批一起判斷，免得 0～1 的 1.0 被當成「1 瑣碎」。
  */
 export function importanceScaleOf(values: unknown[]): ImportanceScale {
-    const numbers = values.map(Number).filter(Number.isFinite);
+    const numbers = values.filter(value => value !== null && value !== undefined && value !== "").map(Number).filter(Number.isFinite);
+    if (numbers.some(n => n > 1)) return "level";
     return numbers.some(n => n === 0 || !Number.isInteger(n) || n < 1) ? "unit" : "level";
 }
 
@@ -438,7 +440,9 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
     if (!Array.isArray(data)) return null;
     const scale = importanceScaleOf(data.map(raw => raw && typeof raw === "object" ? (raw as Record<string, unknown>).importance : undefined));
     const items: SummaryItem[] = [];
-    for (const raw of data) {
+    // 模型寫的「#2」照它輸出的順序數；中間略過空白的條目時要換算
+    const itemNo = new Map<number, number>();
+    for (const [rawIndex, raw] of data.entries()) {
         if (!raw || typeof raw !== "object") continue;
         const record = raw as Record<string, unknown>;
         const content = typeof record.content === "string" ? record.content.trim() : "";
@@ -458,8 +462,8 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         const sameEventRaw = typeof record.same_event === "string" ? record.same_event.trim() : "";
         const sameEvent = /^M\d+$/i.test(sameEventRaw) ? sameEventRaw.toUpperCase() : undefined;
         const newIdx = /^#\d+$/.test(sameEventRaw) ? Number(sameEventRaw.slice(1)) : NaN;
-        // 只能指向這條前面的條目（items 還沒推入這條，長度＝目前位置）
-        const sameEventNew = Number.isInteger(newIdx) && newIdx >= 1 && newIdx <= items.length ? newIdx : undefined;
+        // 只能指向這條前面、真的有收進來的條目
+        const sameEventNew = Number.isInteger(newIdx) && newIdx <= rawIndex ? itemNo.get(newIdx) : undefined;
         const date = typeof record.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date.trim()) ? record.date.trim() : undefined;
         const entities = Array.isArray(record.entities)
             ? Array.from(new Set(record.entities.map(name => String(name).trim()).filter(name => name.length > 0 && name.length <= 20))).slice(0, 12)
@@ -468,24 +472,23 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...(correct ? { correct } : {}),
             ...(sameEvent ? { sameEvent } : {}), ...(sameEventNew ? { sameEventNew } : {}), ...(eventTitle ? { eventTitle } : {}),
             ...(date ? { date } : {}), ...(entities.length ? { entities } : {}) });
+        itemNo.set(rawIndex + 1, items.length);
     }
     if (data.length > 0 && items.length === 0) return null;
     return items;
 }
 
-/** 解析常駐認知層輸出：{ blockId: string[] }。解析不出來回傳 null。 */
-export function parseCognitionBlocks(text: string, blockIds: readonly string[]): Record<string, string[]> | null {
+/** 解析常駐認知層輸出：{ blockId: string[] }。沒給或格式不對的區塊不列（呼叫端維持原樣），明確給 [] 才是清空；一塊都沒有回傳 null。 */
+export function parseCognitionBlocks(text: string, blockIds: readonly string[]): Partial<Record<string, string[]>> | null {
     const data = extractJson(text, "{");
     if (!data || typeof data !== "object" || Array.isArray(data)) return null;
     const record = data as Record<string, unknown>;
-    const result: Record<string, string[]> = {};
+    const result: Partial<Record<string, string[]>> = {};
     for (const id of blockIds) {
         const value = record[id];
-        result[id] = Array.isArray(value)
-            ? value.map(item => String(item).trim()).filter(Boolean)
-            : [];
+        if (Array.isArray(value)) result[id] = value.map(item => String(item).trim()).filter(Boolean);
     }
-    return result;
+    return Object.keys(result).length > 0 ? result : null;
 }
 
 /** 文字去重用的正規化：去空白與標點、轉小寫。 */
@@ -517,13 +520,13 @@ export function findDuplicate(
  * 跟既有記憶重複時，把新那條帶來的東西補到舊的那條：重要度取高、分類與標籤補上、印證次數加一，
  * 便利貼天數取比較晚的到期日，舊記憶沒存房間或心情時補上（已經有的不改）。
  */
-export function mergeDuplicateInto(base: MemoryEntry, item: SummaryItem, now: number): MemoryEntry {
+export function mergeDuplicateInto(base: MemoryEntry, item: SummaryItem, now: number, /** 便利貼從哪時算起（事情發生的時間）；沒給就從現在 */ pinFrom: number = now): MemoryEntry {
     const iso = new Date(now).toISOString();
     const metadata: Record<string, unknown> = { ...(base.metadata ?? {}) };
     if (item.pinDays) {
-        const until = now + item.pinDays * 86_400_000;
+        const until = pinFrom + item.pinDays * 86_400_000;
         const current = isPinned(base, now) ? pinnedUntilOf(base) ?? 0 : 0;
-        if (until > current) {
+        if (until > Math.max(current, now)) {
             metadata.pinnedUntil = new Date(until).toISOString();
             delete metadata.pinDone;
         }

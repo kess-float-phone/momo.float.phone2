@@ -3,11 +3,14 @@
 // 整合失敗時盒照樣存在，只是還沒有經過，盒裡的記憶照常各自被想起。
 
 import type { MemoryEntry } from "./memory-types";
-import { loadMemoryConfig, loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
+import { loadMemoryConfig, loadMemoryEntriesByType, patchMemoryEntry, saveMemoryEntry } from "./memory-storage";
+import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
+import { loadCharacters } from "./character-storage";
+import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
-import { boxMemberIds, boxTimeSpan, buildIntegratePrompt, isBox, planBoxes } from "./memory-boxes";
+import { boxMemberIds, boxTimeSpan, buildIntegratePrompt, isBox, isStaleBox, planBoxes } from "./memory-boxes";
 
 /** 長期總結後：把新記憶收進盒，該整合的整合。 */
 export async function placeIntoBoxes(characterId: string, characterName: string, newEntries: MemoryEntry[]): Promise<void> {
@@ -19,8 +22,14 @@ export async function placeIntoBoxes(characterId: string, characterName: string,
     const latest = new Map(all.map(entry => [entry.id, entry]));
     const fresh = newEntries.map(entry => latest.get(entry.id)).filter((e): e is MemoryEntry => Boolean(e));
     const plan = planBoxes(fresh, all, now, () => `mem_lt_box_${now}_${seq++}_${Math.random().toString(36).slice(2, 6)}`);
-    for (const entry of [...plan.boxes, ...plan.members]) await saveMemoryEntry(entry);
+    for (const entry of plan.boxes) await saveMemoryEntry(entry);
+    // 盒裡的記憶只多標 boxId，其他欄位照資料庫裡最新的
+    for (const entry of plan.members) {
+        await patchMemoryEntry(entry.id, current => ({ ...current, metadata: { ...(current.metadata ?? {}), boxId: entry.metadata?.boxId } }));
+    }
     for (const id of plan.toIntegrate) {
+        // 她親手改過的經過不自動重寫；之後進盒的記憶照常各自被想起
+        if (plan.boxes.find(box => box.id === id)?.metadata?.contentEditedAt) continue;
         const result = await integrateBox(characterId, characterName, id);
         if (!result.success) console.info("[MemoryBox] integrate skipped:", result.error);
     }
@@ -28,6 +37,15 @@ export async function placeIntoBoxes(characterId: string, characterName: string,
 
 /** 整合一盒：把盒裡的記憶寫成一段經過（重新整合也走這裡）。 */
 export async function integrateBox(characterId: string, characterName: string, boxId: string): Promise<{ success: boolean; error?: string }> {
+    markMemoryBusy(characterId);
+    try {
+        return await integrateBoxInner(characterId, characterName, boxId);
+    } finally {
+        unmarkMemoryBusy(characterId);
+    }
+}
+
+async function integrateBoxInner(characterId: string, characterName: string, boxId: string): Promise<{ success: boolean; error?: string }> {
     const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
     if (!apiConfig) return { success: false, error: "未配置記憶總結 API" };
     const all = await loadMemoryEntriesByType(characterId, "long_term");
@@ -37,9 +55,12 @@ export async function integrateBox(characterId: string, characterName: string, b
     const members = boxMemberIds(box).map(id => byId.get(id)).filter((e): e is MemoryEntry => Boolean(e));
     if (members.length < 2) return { success: false, error: "盒裡的記憶太少" };
 
+    // 盒裡有刪改過的：舊的經過不帶，不然刪掉的事又被寫回來
+    const previous = isStaleBox(box, byId) ? "" : box.content.trim();
+    const timeZone = normalizeTimeZone(loadCharacters().find(item => item.id === characterId)?.timeZone) ?? getSystemTimeZone();
     const result = await simpleLLMCall(
         apiConfig,
-        [{ role: "user", content: buildIntegratePrompt(characterName, members, box.content.trim()) }],
+        [{ role: "user", content: buildIntegratePrompt(characterName, [...members], previous, timeZone) }],
         { temperature: 0.3, label: `事件盒整合·${characterName}` },
     );
     const text = result.content?.trim().replace(/^```[a-z]*\s*|```$/g, "").trim();
@@ -53,20 +74,25 @@ export async function integrateBox(characterId: string, characterName: string, b
         try { embedding = (await generateEmbedding(text, embeddingApiConfig)) ?? box.embedding; } catch { /* 沿用 */ }
     }
     const iso = new Date().toISOString();
-    await saveMemoryEntry({
-        ...box,
-        content: text,
-        embedding,
-        updatedAt: iso,
-        metadata: {
-            ...(box.metadata ?? {}),
-            integratedCount: Number(box.metadata?.integratedCount ?? 0) + 1,
+    // 等模型的時候盒被拆掉、或她改了經過：不寫回去。盒裡的記憶被改過或刪掉：這次的經過已經過期，也不寫
+    const latest = new Map((await loadMemoryEntriesByType(characterId, "long_term")).map(entry => [entry.id, entry]));
+    if (members.some(member => !latest.has(member.id) || latest.get(member.id)!.content !== member.content)) {
+        return { success: false, error: "盒裡的記憶剛被改過，請再整合一次" };
+    }
+    const saved = await patchMemoryEntry(boxId, current => {
+        if (!isBox(current) || current.content !== box.content) return null;
+        const metadata: Record<string, unknown> = {
+            ...(current.metadata ?? {}),
+            origin: "box",
+            integratedCount: Number(current.metadata?.integratedCount ?? 0) + 1,
             integratedMembers: members.length,
             integratedIds: members.map(m => m.id),
             integratedAt: iso,
             // 事情發生的起訖（成員各自記下的時間），整合本身不改盒的日期
-            timeSpan: boxTimeSpan(members) || box.metadata?.timeSpan,
-        },
+            timeSpan: boxTimeSpan(members) || current.metadata?.timeSpan,
+        };
+        delete metadata.contentEditedAt;
+        return { ...current, content: text, embedding, updatedAt: iso, metadata };
     });
-    return { success: true };
+    return saved ? { success: true } : { success: false, error: "這個事件盒剛被改過或拆掉了，沒有動它" };
 }

@@ -25,6 +25,8 @@ import { loadCharacters } from "./character-storage";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { loadCognitionState, saveCognitionBlock, type CognitionItem } from "./memory-cognition";
 import { consolidateRooms } from "./memory-consolidation";
+import { isBox } from "./memory-boxes";
+import { memorySnapshot, saveIfUnchanged } from "./memory-patch";
 
 export const DIGEST_BACKUP_KEY = "float_memory_digest_backup_v1";
 registerKvMigration(DIGEST_BACKUP_KEY);
@@ -67,6 +69,10 @@ export type DigestRun = {
     kind?: "state";
     /** 被改到的常駐認知區塊在消化前的樣子 */
     cognitionBefore?: Partial<Record<CognitionBlockId, CognitionItem[]>>;
+    /** 那次消化寫完的樣子：復原時只退回消化動過的，之後手動加的保留（舊紀錄沒有） */
+    cognitionAfter?: Partial<Record<CognitionBlockId, CognitionItem[]>>;
+    /** 消化後的重要度：之後又被改過的就不退 */
+    importanceAfter?: Record<string, number>;
 };
 
 type DigestStore = {
@@ -123,7 +129,7 @@ export function collectDigestMaterial(entries: MemoryEntry[], lastAt: number | u
             return (room === "recent" || room === "bond")
                 && !isConsumed(entry)
                 && entry.metadata?.origin !== "digest"
-                && entry.metadata?.origin !== "box"
+                && !isBox(entry)
                 && Date.parse(entry.createdAt) > since;
         })
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
@@ -449,13 +455,16 @@ export function planDigest(
     return { updates: [...updates.values()], created, cognition, causeLinks, changes };
 }
 
-/** 把領悟加進一塊常駐認知：重複的不加；滿了就擠掉最舊的非手動條目。 */
+/** 把領悟加進一塊常駐認知：重複的不加；滿了就擠掉最早得知的非手動條目（沒記時間的算最早）。 */
 export function addToCognitionBlock(items: CognitionItem[], text: string, limit: number): CognitionItem[] | null {
     const key = normalizeForDedup(text);
     if (!key || items.some(item => normalizeForDedup(item.text) === key)) return null;
     const next = [...items];
     if (next.length >= limit) {
-        const index = next.findIndex(item => !item.manual);
+        let index = -1;
+        next.forEach((item, i) => {
+            if (!item.manual && (index < 0 || (item.since ?? "") < (next[index].since ?? ""))) index = i;
+        });
         if (index < 0) return null;
         next.splice(index, 1);
     }
@@ -489,8 +498,7 @@ export async function runDigest(
     markMemoryBusy(characterId);
     try {
         const now = Date.now();
-        const store = readStore();
-        const lastAt = store.lastAt[characterId];
+        const lastAt = readStore().lastAt[characterId];
         const entries = await loadMemoryEntries(characterId);
         const material = collectDigestMaterial(entries, lastAt, now);
         const total = material.episodes.length + material.unresolved.length + material.hopes.length;
@@ -561,6 +569,15 @@ export async function runDigest(
 
         // 先備份，再動記憶；備份寫不進去就整個不做
         const before = new Map(entries.map(entry => [entry.id, entry]));
+        // 等模型的時候她改過或刪掉的：這次不動它們
+        const current = new Map((await loadMemoryEntries(characterId)).map(entry => [entry.id, entry]));
+        plan.updates = plan.updates.filter(entry => {
+            const now = current.get(entry.id);
+            const was = before.get(entry.id);
+            return Boolean(now && was && memorySnapshot(now) === memorySnapshot(was));
+        });
+        // 別的角色可能剛寫過同一份紀錄：重讀最新的，只動自己這格
+        const store = readStore();
         const run: DigestRun = {
             id: runId,
             at: now,
@@ -568,6 +585,8 @@ export async function runDigest(
             digestIds: plan.created.map(entry => entry.id),
             originals: plan.updates.map(entry => stripEmbedding(before.get(entry.id) ?? entry)),
             cognitionBefore: Object.fromEntries([...cognitionWrites.keys()].map(block => [block, cognitionState![block]])),
+            cognitionAfter: Object.fromEntries(cognitionWrites),
+            importanceAfter: Object.fromEntries(plan.updates.map(entry => [entry.id, entry.importance])),
         };
         store.runs[characterId] = [...(store.runs[characterId] ?? []), run].slice(-KEEP_RUNS);
         store.lastAt[characterId] = now;
@@ -579,9 +598,10 @@ export async function runDigest(
         }
 
         try {
-            for (const entry of [...plan.created, ...plan.updates]) {
+            for (const entry of plan.created) {
                 if (!(await saveMemoryEntry(entry))) throw new Error("記憶資料庫打不開");
             }
+            for (const entry of plan.updates) await saveIfUnchanged(entry, before.get(entry.id)!);
             for (const [block, items] of cognitionWrites) await saveCognitionBlock(characterId, block, items);
         } catch (error) {
             // 寫到一半：用剛寫好的備份退回去
@@ -641,6 +661,18 @@ export function restoreDigestMeta(now: MemoryEntry["metadata"], original: Memory
     return out as MemoryEntry["metadata"];
 }
 
+/** 退回一塊常駐認知：拿掉那次消化加的、放回被它擠掉的；手動條目和之後的變動保留。 */
+function undoCognitionItems(before: CognitionItem[], after: CognitionItem[] | undefined, now: CognitionItem[]): CognitionItem[] {
+    const keys = (items: CognitionItem[]) => new Set(items.map(item => normalizeForDedup(item.text)));
+    const had = keys(before);
+    if (!after) return [...before, ...now.filter(item => item.manual && !had.has(normalizeForDedup(item.text)))];
+    const wrote = keys(after);
+    const added = new Set([...wrote].filter(key => !had.has(key)));
+    const kept = now.filter(item => item.manual || !added.has(normalizeForDedup(item.text)));
+    const present = keys(kept);
+    return [...before.filter(item => !wrote.has(normalizeForDedup(item.text)) && !present.has(normalizeForDedup(item.text))), ...kept];
+}
+
 async function undoDigestRun(characterId: string, runId: string): Promise<void> {
     const store = readStore();
     const runs = store.runs[characterId] ?? [];
@@ -651,9 +683,13 @@ async function undoDigestRun(characterId: string, runId: string): Promise<void> 
     for (const original of run.originals) {
         const now = current.get(original.id);
         if (run.kind === "state") {
+            // 之後被她刪掉的不放回來
+            if (!now) continue;
             // 新版：退回消化前的房間、狀態與重要度；內容與向量用現在的
             // 只退回消化會動的欄位；之後才加上的（進事件盒、搬房間以外的標記、便利貼）保留
-            const base: MemoryEntry = now ? { ...now, importance: original.importance, metadata: restoreDigestMeta(now.metadata, original.metadata) } : { ...original };
+            const after = run.importanceAfter?.[original.id];
+            const importance = after === undefined || now.importance === after ? original.importance : now.importance;
+            const base: MemoryEntry = { ...now, importance, metadata: restoreDigestMeta(now.metadata, original.metadata) };
             await saveMemoryEntry(base);
             continue;
         }
@@ -663,8 +699,10 @@ async function undoDigestRun(characterId: string, runId: string): Promise<void> 
         delete metadata.digestedInto;
         await saveMemoryEntry({ ...base, metadata });
     }
-    for (const [block, items] of Object.entries(run.cognitionBefore ?? {})) {
-        await saveCognitionBlock(characterId, block as CognitionBlockId, items ?? []);
+    const cognitionNow = Object.keys(run.cognitionBefore ?? {}).length ? await loadCognitionState(characterId) : null;
+    for (const [key, items] of Object.entries(run.cognitionBefore ?? {})) {
+        const block = key as CognitionBlockId;
+        await saveCognitionBlock(characterId, block, undoCognitionItems(items ?? [], run.cognitionAfter?.[block], cognitionNow![block]));
     }
     store.runs[characterId] = runs.filter(item => item.id !== runId);
     if (store.reports?.[characterId]) store.reports[characterId] = store.reports[characterId].filter(report => report.runId !== runId);
