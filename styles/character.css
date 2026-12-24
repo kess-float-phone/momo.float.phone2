@@ -1242,7 +1242,7 @@
   padding: 10px 18px;
   border-radius: 999px;
   background: var(--c-icon-active, #2b6fad);
-  color: #fff;
+  color: var(--c-on-active, #fff);
   font-size: calc(13.5px*var(--app-text-scale,1));
   font-weight: 600;
   letter-spacing: 0.5px;

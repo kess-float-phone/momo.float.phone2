@@ -1821,7 +1821,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
 
             {error && <div className="cocreate-error cocreate-library-status">{error}</div>}
 
-            <div className="cocreate-work-list" aria-label="已有作品">
+            <div className="cocreate-work-list motion-stack" aria-label="已有作品">
               {library.sessions.length === 0 && (
                 <div className="cocreate-work-empty">
                   <FilePlus size={22} />

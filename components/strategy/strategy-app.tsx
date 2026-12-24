@@ -36,7 +36,7 @@ function Meter({ value }: { value: number }) {
     return (
         <div className="strategy-meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label="心動值">
             <span className="strategy-meter-label">心動</span>
-            <span className="strategy-meter-track"><span className="strategy-meter-fill" style={{ width: `${value}%` }} /></span>
+            <span className="strategy-meter-track"><span className="strategy-meter-fill" style={{ transform: `scaleX(${value / 100})` }} /></span>
             <span className="strategy-meter-value">{value}</span>
         </div>
     );
@@ -279,7 +279,7 @@ function GameView({ game, name, onBack }: { game: StrategyGame; name: string; on
                 {awaitingChoice && (
                     <div className="strategy-composer">
                         {(cur.options ?? []).map((o, k) => (
-                            <button key={k} type="button" className="strategy-option" disabled={!!busy} onClick={() => run("answer", () => answerStrategyScene(game, o))}>
+                            <button key={k} type="button" className="strategy-option motion-press" disabled={!!busy} onClick={() => run("answer", () => answerStrategyScene(game, o))}>
                                 {o}
                             </button>
                         ))}

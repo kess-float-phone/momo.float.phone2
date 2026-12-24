@@ -1465,7 +1465,7 @@ function ArticleScreen({
   const guestLabel = guestNames.join("、") || issue.characterName;
 
   return (
-    <div className="absolute inset-0 bg-[#0a0a0a] z-40 overflow-hidden flex flex-col">
+    <div className="interview-article-open absolute inset-0 bg-[#0a0a0a] z-40 overflow-hidden flex flex-col">
       <header className="interview-header bg-black/50 backdrop-blur-md absolute top-0 left-0 right-0 z-10">
         <button className="w-10 h-10 flex items-center justify-center text-white/60 hover:text-white transition-colors" onClick={onBack}>
           <ChevronLeft size={22} />

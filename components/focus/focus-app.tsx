@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageShell } from "@/components/ui/page-shell";
+import { RollingNumber } from "@/components/ui/rolling-number";
 import { loadCharacters } from "@/lib/character-storage";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
 import { useVisibleInterval } from "@/lib/use-visible-timer";
@@ -105,10 +106,16 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
 
   return (
     <PageShell title="專注" onBack={onClose}>
-      <div className="focus-body">
+      <div className="focus-body motion-stack">
         <div className="focus-card">
           <div className="focus-ring" data-phase={session?.phase ?? "idle"} data-paused={paused ? "1" : "0"}>
             <svg viewBox="0 0 200 200" className="focus-ring-svg" aria-hidden="true">
+              {/* 刻度盤：跟著時間慢慢轉，頂端的指針不動 */}
+              <g className="focus-dial" style={{ transform: `rotate(${-360 * ratio}deg)` }}>
+                <circle className="focus-dial-minor" cx="100" cy="100" r="74" fill="none" strokeWidth="5" pathLength="60" strokeDasharray="0.16 0.84" />
+                <circle className="focus-dial-major" cx="100" cy="100" r="72" fill="none" strokeWidth="9" pathLength="12" strokeDasharray="0.05 0.95" />
+              </g>
+              <path className="focus-dial-hand" d="M100 20 l4 9 h-8 z" />
               <circle className="focus-ring-track" cx="100" cy="100" r={RING_R} fill="none" strokeWidth="10" />
               <circle
                 className="focus-ring-bar"
@@ -124,7 +131,7 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
               />
             </svg>
             <div className="focus-ring-center">
-              <span className="focus-time">{formatClock(shownMs)}</span>
+              <RollingNumber className="focus-time" value={formatClock(shownMs)} />
               <span className="focus-phase">
                 {!running ? "準備好了" : paused ? "先停一下" : session.phase === "focus" ? "專注中" : "休息中"}
               </span>
@@ -164,7 +171,7 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
                 <p className="focus-hint">做完休息 {FOCUS_BREAK_MINUTES} 分鐘，像一杯茶的時間</p>
               </div>
               <div className="focus-actions">
-                <button type="button" className="focus-btn focus-btn-primary" disabled={!charId} onClick={() => start("focus", minutes)}>開始</button>
+                <button type="button" className="focus-btn focus-btn-primary motion-press" disabled={!charId} onClick={() => start("focus", minutes)}>開始</button>
                 {done && (
                   <button type="button" className="focus-btn" disabled={!charId} onClick={() => start("break", FOCUS_BREAK_MINUTES)}>
                     休息 {FOCUS_BREAK_MINUTES} 分鐘
@@ -178,7 +185,7 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
             <div className="focus-actions">
               <button
                 type="button"
-                className="focus-btn focus-btn-primary"
+                className="focus-btn focus-btn-primary motion-press"
                 onClick={() => { if (paused) resumeFocusSession(); else pauseFocusSession(); refresh(); tick(); }}
               >
                 {paused ? "繼續" : "暫停"}
@@ -201,7 +208,7 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
               return (
                 <div key={d.date} className="focus-bar-col" title={`${d.date}：${d.minutes} 分鐘`}>
                   <div className="focus-bar-track">
-                    <div className="focus-bar-fill" style={{ height: `${Math.round((d.minutes / peak) * 100)}%` }} />
+                    <div className="focus-bar-fill" style={{ transform: `scaleY(${d.minutes / peak})` }} />
                   </div>
                   <span className="focus-bar-label">{wd}</span>
                 </div>

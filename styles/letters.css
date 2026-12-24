@@ -4,7 +4,7 @@
 .letters-chars { flex-shrink: 0; display: flex; gap: 8px; padding: 0 16px 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .letters-chars::-webkit-scrollbar { display: none; }
 .letters-char { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--c-input-border); background: var(--c-card); color: var(--c-text-title); font-size: calc(13px * var(--app-text-scale, 1)); font-family: inherit; cursor: pointer; }
-.letters-char[aria-selected="true"] { background: var(--c-icon-active); border-color: var(--c-icon-active); color: white; font-weight: 600; }
+.letters-char[aria-selected="true"] { background: var(--c-icon-active); border-color: var(--c-icon-active); color: var(--c-on-active, #fff); font-weight: 600; }
 .letters-char-badge { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #ff3b30; color: white; font-size: calc(11px * var(--app-text-scale, 1)); line-height: 18px; text-align: center; }
 .letters-section { flex-shrink: 0; display: flex; flex-direction: column; }
 
