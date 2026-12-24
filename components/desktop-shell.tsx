@@ -110,7 +110,7 @@ import {
   loadCustomAppBadges,
   runDueCustomAppTasks,
 } from "@/lib/custom-app-host-api";
-import { CustomAppGlyph, IconGlyph } from "@/components/icon-glyph";
+import { CustomAppGlyph, IconGlyph, IconStyleContext } from "@/components/icon-glyph";
 import { DesktopCustomizer } from "@/components/desktop-customizer";
 import {
   collectThemeAssetIds,
@@ -4240,6 +4240,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       <CrashBoundary name="時光信排程" fallback={null}><FutureLettersScheduler /></CrashBoundary>
       <CrashBoundary name="邀約排程" fallback={null}><FloatInvitesScheduler /></CrashBoundary>
       <CrashBoundary name="日程排程" fallback={null}><AutoScheduleScheduler /></CrashBoundary>
+      <IconStyleContext.Provider value={cssOverrides["--ui-icon-style"]}>
       <section
         className="phone-shell-wrap"
         style={{
@@ -4259,6 +4260,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
               data-active-app={activeApp || ""}
               data-app={activeApp || ""}
               data-shadows={Number(draftTheme.cssOverrides["--desktop-global-shadow"] ?? (draftTheme.enableGlobalShadows ? "0.5" : "0")) > 0 ? "on" : "off"}
+              data-ui-motion={cssOverrides["--ui-motion"]}
               data-icon-effect={iconEffect}
               data-widget-effect={widgetEffect}
               data-glass-pass={glassPaintPass % 2}
@@ -4812,7 +4814,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                   </>
                 ) : (
                   <>
-                    <section className="phone-app-pane" style={activeApp === "dwelling" || activeApp === "xiaohongshu" || activeApp === "shopping" ? { display: "none" } : undefined}>
+                    <section className="phone-app-pane" data-ui-surface="" style={activeApp === "dwelling" || activeApp === "xiaohongshu" || activeApp === "shopping" ? { display: "none" } : undefined}>
                       <AppCrashBoundary appId={activeApp} appName={activeIcon?.label || "這個 App"} onClose={() => setActiveApp(null)}>
                         <ActiveAppBody render={renderAppBody} />
                       </AppCrashBoundary>
@@ -4832,7 +4834,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                   </>
                 )}
                 {xiaohongshuMounted && (
-                  <section className="phone-app-pane" style={activeApp !== "xiaohongshu" ? { display: "none" } : undefined}>
+                  <section className="phone-app-pane" data-ui-surface="" style={activeApp !== "xiaohongshu" ? { display: "none" } : undefined}>
                     <AppCrashBoundary appId="xiaohongshu" appName="小紅書" onClose={() => { setActiveApp(null); setXiaohongshuBusy(false); setXiaohongshuMounted(false); }}>
                     <XiaohongshuApp
                       onClose={handleCloseXiaohongshu}
@@ -4850,7 +4852,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                   </section>
                 )}
                 {shoppingMounted && (
-                  <section className="phone-app-pane" style={activeApp !== "shopping" ? { display: "none" } : undefined}>
+                  <section className="phone-app-pane" data-ui-surface="" style={activeApp !== "shopping" ? { display: "none" } : undefined}>
                     <AppCrashBoundary appId="shopping" appName="購物" onClose={() => { setActiveApp(null); setShoppingBusy(false); setShoppingMounted(false); }}>
                     <ShoppingApp
                       onClose={handleCloseShopping}
@@ -5167,6 +5169,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
           <ErrorText text={notice} />
         </aside>
       ) : null}
+      </IconStyleContext.Provider>
       {/* 微信雲同步過程視覺化：拉取/上傳/執行包同步與失敗都在這裡冒 toast */}
       <CrashBoundary name="微信同步提示" fallback={null}><WeixinSyncToast /></CrashBoundary>
     </>

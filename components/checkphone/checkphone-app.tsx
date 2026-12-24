@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useId, useEffect, useMemo, useRef, useState } from "react";
 import {
   AtSign,
   BookOpenText,
@@ -38,6 +38,9 @@ import {
   Languages,
   History,
   LayoutGrid,
+  LockKeyhole,
+  LockKeyholeOpen,
+  Check,
 } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
 import { ConfirmDialog, Toggle } from "@/components/ui";
@@ -288,6 +291,36 @@ function getAppIconClass(appId: CheckPhoneAppId, isDock = false) {
   if (lightGreyApps.includes(appId)) return `${baseClass} cp-app-icon--light-grey`;
   if (whiteApps.includes(appId)) return `${baseClass} cp-app-icon--white`;
   return baseClass;
+}
+
+function PhoneScanArt() {
+  const gradient = useId();
+  return (
+    <svg className="cp-scan-art" viewBox="0 0 140 108" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradient} x2=".8" y2="1">
+          <stop stopColor="#a5d9ff" />
+          <stop offset="1" stopColor="#8474df" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="72" cy="94" rx="48" ry="7" fill="var(--ui-iris)" opacity=".2" />
+      <ellipse cx="71" cy="55" rx="64" ry="23" transform="rotate(-20 71 55)" stroke="var(--ui-sky)" strokeDasharray="3 4" />
+      <g transform="rotate(14 68 50)">
+        <rect x="41" y="8" width="50" height="85" rx="10" fill="#494f94" />
+        <rect x="44" y="6" width="49" height="84" rx="10" fill="#eaf3ff" />
+        <rect x="47" y="9" width="43" height="78" rx="8" fill={`url(#${gradient})`} />
+        <path d="M62 14h12M60 82h17" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        <rect x="54" y="26" width="12" height="12" rx="4" fill="#fff" opacity=".9" />
+        <rect x="70" y="26" width="12" height="12" rx="4" fill="#545fa8" />
+        <rect x="54" y="42" width="12" height="12" rx="4" fill="#6476c9" />
+      </g>
+      <path d="m104 67 17 17" stroke="#50559b" strokeWidth="10" strokeLinecap="round" />
+      <circle cx="93" cy="55" r="18" fill="#c6e5ff" fillOpacity=".8" stroke="#fff" strokeWidth="5" />
+      <path d="M84 54a10 10 0 0 1 9-9" stroke="white" strokeWidth="3" strokeLinecap="round" />
+      <path d="m22 42 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="var(--ui-iris)" />
+      <path d="m114 11 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="var(--ui-sky)" />
+    </svg>
+  );
 }
 
 export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
@@ -663,8 +696,22 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
   const unreadAppIds = activeCharId ? unreadAppIdsByCharacter[activeCharId] || [] : [];
   const selectedAppSpec = selectedAppId && isCheckPhoneAppId(selectedAppId) ? CHECKPHONE_APP_SPECS[selectedAppId] : null;
 
+  const desktopApps = sanitizeCheckPhoneAppIds(manifest?.allAppIds);
+  const newApps = desktopApps.filter(id => unreadAppIds.includes(id));
+
   // STAGE 2: PURE FULLSCREEN IMMERSIVE SIMULATOR
   if (activeCharacter) {
+    const ownerHeader = (page: number) => (
+      <div className="cp-owner">
+        {activeCharacter.avatar && <img src={activeCharacter.avatar} alt="" />}
+        <div>
+          <strong>{activeCharacter.name || "Unknown"}</strong>
+          <span>{desktopApps.length} 個應用{newApps.length > 0 && ` · ${newApps.length} 個有新內容`}</span>
+        </div>
+        <span className="cp-page-index">{page} / 2</span>
+      </div>
+    );
+
     return (
       <div className="cp-fullscreen-simulator">
         <div className={`cp-fullscreen-inner ${!manifest ? "is-empty" : ""}`}>
@@ -775,7 +822,8 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
 
           {!manifest && !activeState?.loading && !activeState?.error && (
             <div className="cp-screen-empty">
-              <div className="cp-empty-circle"></div>
+              <div className="cp-empty-circle"><PhoneScanArt /></div>
+              <strong>{activeCharacter.name || "Unknown"}</strong>
               <p>還沒有他的手機畫面</p>
               <button className="cp-inline-btn" onClick={handleGenerate}>
                 開始查看
@@ -784,7 +832,8 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
           )}
 
           {activeState?.loading && !manifest && (
-            <div className="cp-screen-loading">
+            <div className="cp-screen-loading" role="status">
+              <strong>{activeCharacter.name || "Unknown"}</strong>
               <span className="cp-loading-line"></span>
               <span className="cp-loading-text">BOOTING...</span>
             </div>
@@ -804,7 +853,27 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                   >
                     {/* PAGE 1 */}
                     <div className="cp-desktop-page">
+                      {ownerHeader(1)}
                       <div className="cp-app-grid">
+                        {/* Top Apps (slice 0 to 4) */}
+                        {topApps.slice(0, 4).map((appId) => {
+                          const spec = CHECKPHONE_APP_SPECS[appId];
+                          return (
+                            <button
+                              key={appId}
+                              type="button"
+                              className="cp-app-btn"
+                              onClick={() => openApp(appId)}
+                            >
+                              <div className={getAppIconClass(appId)}>
+                                <AppGlyph appId={appId} size={32} strokeWidth={1.4} />
+                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
+                              </div>
+                              <span className="cp-app-label">{spec.shortLabel ?? spec.label}</span>
+                            </button>
+                          );
+                        })}
+
                         {/* Huge Music Widget spanning 4 columns */}
                         <div className="cp-widget-wrapper cp-widget-wrapper--span4">
                           <div className="cp-widget cp-w-music">
@@ -868,29 +937,12 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                           <span className="cp-widget-label">AI Status</span>
                         </div>
 
-                        {/* Top Apps (slice 0 to 4) */}
-                        {topApps.slice(0, 4).map((appId) => {
-                          const spec = CHECKPHONE_APP_SPECS[appId];
-                          return (
-                            <button
-                              key={appId}
-                              type="button"
-                              className="cp-app-btn"
-                              onClick={() => openApp(appId)}
-                            >
-                              <div className={getAppIconClass(appId)}>
-                                <AppGlyph appId={appId} size={32} strokeWidth={1.4} />
-                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
-                              </div>
-                              <span className="cp-app-label">{spec.shortLabel ?? spec.label}</span>
-                            </button>
-                          );
-                        })}
                       </div>
                     </div>
 
                     {/* PAGE 2 */}
                     <div className="cp-desktop-page">
+                      {ownerHeader(2)}
                       <div className="cp-app-grid">
                         {/* Uplink Widget - 2x2 */}
                         <div className="cp-widget-wrapper cp-widget-wrapper--span2">
@@ -1022,20 +1074,21 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
             >
               <div className="flex flex-col gap-3">
                 <p className="menu-desc">選擇 1–4 個應用，只調用一次 API 並分別儲存結果。選擇越多，模型輸出越長。</p>
-                <div className="grid max-h-[48vh] grid-cols-2 gap-2 overflow-y-auto pr-1">
-                  {sanitizeCheckPhoneAppIds(manifest.allAppIds).map((appId) => {
+                <div className="cp-batch-options">
+                  {desktopApps.map((appId) => {
                     const selected = batchAppIds.includes(appId);
                     return (
                       <button
                         key={appId}
                         type="button"
-                        className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-left transition ${selected ? "border-black bg-black text-white" : "border-black/10 bg-black/[0.03] text-black"}`}
+                        className="cp-batch-choice"
+                        aria-pressed={selected}
                         onClick={() => toggleBatchApp(appId)}
                         disabled={batchLoading}
                       >
                         <span className="shrink-0"><AppGlyph appId={appId} size={19} strokeWidth={1.8} /></span>
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{CHECKPHONE_APP_SPECS[appId].label}</span>
-                        <span className={`h-4 w-4 shrink-0 rounded-full border ${selected ? "border-white bg-white" : "border-black/25"}`} />
+                        <span className="min-w-0 flex-1">{CHECKPHONE_APP_SPECS[appId].label}</span>
+                        <span className="cp-batch-mark">{selected && <Check size={14} />}</span>
                       </button>
                     );
                   })}
@@ -1150,9 +1203,18 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
   const formatHistoryContent = (content: string, characterName: string) =>
     content.replace(/\{\{user\}\}/g, "你").replace(/\{\{char\}\}/g, characterName);
 
+  const devices = characters.map(character => {
+    const desktop = manifestsCacheMap[character.id];
+    const apps = sanitizeCheckPhoneAppIds(desktop?.allAppIds);
+    const unread = apps.filter(id => unreadAppIdsByCharacter[character.id]?.includes(id)).length;
+    return { character, isDecrypted: !!desktop, apps, unread };
+  });
+  const unlocked = devices.filter(device => device.isDecrypted).length;
+  const withUpdates = devices.filter(device => device.unread > 0).length;
+
   return (
     <PageShell
-      title="Access Control"
+      title={<span className="cp-roster-title">查手機 · Access Control</span>}
       onBack={handleBack}
       className="cp-page-override cp-roster-page"
       rightAction={
@@ -1168,7 +1230,16 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
     >
       <div className="cp-app-wrapper">
         <div className="cp-roster-view">
-          {/* Tactical forensic header console */}
+          <div className="cp-roster-intro">
+            <div className="cp-access-summary">
+              <span><strong>{devices.length}</strong>角色</span>
+              <span><strong>{unlocked}</strong>已解鎖</span>
+              <span><strong>{withUpdates}</strong>有新內容</span>
+            </div>
+            <div className="cp-access-meter" aria-hidden="true">
+              <span style={{ width: devices.length ? `${100 * unlocked / devices.length}%` : 0 }} />
+            </div>
+          </div>
           <div className="cp-terminal-header">
             <div className="cp-terminal-title-bar">
               <span>SYSTEM: DECRYPTION NODE ACTIVE</span>
@@ -1183,11 +1254,8 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
             {characters.length === 0 && (
                <div className="cp-roster-empty">還沒有角色，先到「角色」建一個</div>
             )}
-            {characters.map((character) => {
-              const charManifest = manifestsCacheMap[character.id] || null;
-              const isDecrypted = !!charManifest;
-              const previewApps = charManifest ? sanitizeCheckPhoneAppIds(charManifest.allAppIds).slice(0, 5) : [];
-
+            {devices.map(({ character, isDecrypted, apps, unread }) => {
+              const previewApps = apps.slice(0, 5);
               return (
                 <div
                   key={character.id}
@@ -1206,19 +1274,21 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                        {character.avatar ? (
                          <img src={character.avatar} alt="" />
                        ) : (
-                         <div className="cp-roster-fallback-inner"><span /></div>
+                         <div className="cp-roster-fallback-inner" aria-hidden="true"><span>{Array.from(character.name || "?")[0]}</span></div>
                        )}
                     </div>
                   </div>
 
-                  <div className="cp-name-badge">
-                    {character.name || "Unknown"}
-                  </div>
+                  <div className="cp-id-line">
+                    <div className="cp-name-badge">
+                      {character.name || "Unknown"}
+                    </div>
 
-                  {/* Decryption status indicator */}
-                  <div className={`cp-status-indicator ${isDecrypted ? 'cp-status-indicator--decrypted' : 'cp-status-indicator--encrypted'}`}>
-                    <span className="cp-status-dot" />
-                    <span>{isDecrypted ? "DECRYPTED" : "LOCKED"}</span>
+                    {/* Decryption status indicator */}
+                    <div className={`cp-status-indicator ${isDecrypted ? 'cp-status-indicator--decrypted' : 'cp-status-indicator--encrypted'}`}>
+                      {isDecrypted ? <LockKeyholeOpen className="cp-status-dot" aria-hidden="true" size={13} /> : <LockKeyhole className="cp-status-dot" aria-hidden="true" size={13} />}
+                      <span>{isDecrypted ? "DECRYPTED" : "LOCKED"}</span>
+                    </div>
                   </div>
 
                   {/* Metadata fields */}
@@ -1237,11 +1307,14 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
 
                   {/* Apps preview list */}
                   <div className="cp-card-apps-preview">
+                    <span>{isDecrypted ? `${apps.length} 個應用` : "開始查看"}</span>
                     {previewApps.map((appId) => (
                       <div key={appId} className="cp-card-app-icon-mini" title={appId}>
-                        <AppGlyph appId={appId} size={10} strokeWidth={2} />
+                        <AppGlyph appId={appId} size={14} strokeWidth={2} />
                       </div>
                     ))}
+                    {unread > 0 && <b>{unread} 個有新內容</b>}
+                    <ChevronRight size={17} aria-hidden="true" />
                   </div>
                 </div>
               );
@@ -1296,6 +1369,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                     {[...group.entries].reverse().map((entry) => (
                       <div key={entry.id} className="cp-history-entry">
                         <span className="cp-history-entry-text">
+                          <strong>{CHECKPHONE_APP_SPECS[entry.appId].label}</strong>
                           {formatHistoryContent(entry.content, group.name)}
                         </span>
                         <button

@@ -1,17 +1,17 @@
 :root {
   /* ═══════════════════════════════════════════
-     Flat Color System — 40 hex, zero derivation
+     Float · 暮色玻璃，主題色與表面層次
      All colors user-editable via theme panel
      ═══════════════════════════════════════════ */
 
   /* ── 核心 16 色 ── */
-  --c-header-bg: #FFFFFF;
+  --c-header-bg: #fcfcfe;
   /* 標題欄底色 */
-  --c-page-body-bg: #F1F2F6;
+  --c-page-body-bg: #f1f3f9;
   /* 頁面內容區底色 */
-  --c-card: rgba(255, 255, 255, 0.7);
+  --c-card: rgb(255 255 255 / 82%);
   /* 選項卡片底色 */
-  --c-card-border: #E0E0E0;
+  --c-card-border: #dbe0ec;
   /* 選項卡片邊框 */
   --c-polaroid: #FEFEFE;
   /* 拍立得正面 */
@@ -19,17 +19,17 @@
   /* 拍立得背面 */
   --c-panel: #FFFFFF;
   /* 操作面板底色 */
-  --c-panel-border: #D9DADB;
+  --c-panel-border: #d4dbe8;
   /* 操作面板邊框 */
-  --c-text-title: #2C3440;
+  --c-text-title: #1c253b;
   /* 強調文字 */
-  --c-text: #797E85;
+  --c-text: #505e76;
   /* 普通文字 */
-  --c-icon-active: #4A4A4A;
+  --c-icon-active: #345e9c;
   /* 強調圖示/品牌色 */
-  --c-icon: #A0A3A8;
+  --c-icon: #606e87;
   /* 普通圖示/佔位符 */
-  --c-input: #F2F3F5;
+  --c-input: #ebeff6;
   /* 輸入框底色 */
   --c-input-border: rgba(224, 226, 229, 0);
   /* 輸入框邊框 */
@@ -54,19 +54,19 @@
 
   /* ── 桌面系統圖示專屬配色（實心） ── */
   --c-desktop-icon: #ffffff;
-  --c-desktop-icon-bg: #c7b8ff;
-  --c-desktop-icon-box: rgba(255, 255, 255, 0.01);
+  --c-desktop-icon-bg: #b8c7ff;
+  --c-desktop-icon-box: rgb(22 37 76 / 58%);
 
   /* ── 圖示色板 9（全部 flat hex） ── */
-  --c-icon-blue: #5B8FB966;
-  --c-icon-green: #5DA87A66;
-  --c-icon-violet: #7B6BB866;
-  --c-icon-amber: #C99A4566;
-  --c-icon-rose: #BF608066;
-  --c-icon-coral: #C8755066;
-  --c-icon-teal: #45A8A066;
+  --c-icon-blue: #4885df;
+  --c-icon-green: #497f97;
+  --c-icon-violet: #8066c0;
+  --c-icon-amber: #d88946;
+  --c-icon-rose: #bc779f;
+  --c-icon-coral: #da7053;
+  --c-icon-teal: #3b8598;
   --c-icon-slate: #7888A066;
-  --c-icon-lilac: #9580B066;
+  --c-icon-lilac: #a38bcf;
   --c-icon-story: #8B6F5266;
 
   /* ── 音樂色 (夜光 Lumen · 黑灰中性暗色) ── */
@@ -164,19 +164,19 @@
   --c-calendar-ev-lilac-fg: #8A3FA8;
 
   /* ── 桌面文字 ── */
-  --c-home-label: #4A4A4A;
+  --c-home-label: #fff;
   /* 桌面圖示標籤文字 */
-  --c-home-text: rgba(0, 0, 0, 0.65);
+  --c-home-text: #fff;
   /* 元件主文字（大號數字/正文） */
-  --c-home-sub: rgba(0, 0, 0, 0.35);
+  --c-home-sub: #edf0ff;
   /* 元件輔文字（日期/標籤/提示） */
-  --c-home-card: rgba(255, 255, 255, 0.01);
+  --c-home-card: rgb(21 31 69 / 30%);
   /* 元件底色 */
-  --c-home-glass: rgba(255, 255, 255, 0.3);
+  --c-home-glass: rgb(65 78 128 / 38%);
   /* 元件毛玻璃底色 */
-  --c-home-border: rgba(0, 0, 0, 0.06);
+  --c-home-border: rgb(255 255 255 / 30%);
   /* 元件分割線/邊框 */
-  --c-home-pink: rgba(255, 160, 175, 0.5);
+  --c-home-pink: #ffc89c;
   /* 元件裝飾粉（心形/引號/符號） */
 
   /* ═══ Phone Shell ═══ */
@@ -193,7 +193,7 @@
   --phone-case-color-top: #c8ccce;
   --phone-case-color-bottom: #a8acb0;
   --phone-case-highlight: rgba(255, 255, 255, 0.5);
-  --app-font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "SF Pro Text", "Inter", "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla";
+  --app-font-family: "SF Pro Text", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla";
   --app-text-scale: 1;
   /* 主屏頂部外邊距：收緊頂部留白（僅容器外邊距，不影響圖示/元件格子定位）。 */
   --home-grid-top-offset: 64px;
@@ -216,17 +216,40 @@
 
   /* ── 全域性 UI 控制變數 ── */
   --ui-radius: 10px;
-  --ui-radius-card: 16px;
+  --ui-radius-card: 17px;
   --ui-radius-panel: 20px;
-  --ui-radius-session: 24px;
+  --ui-radius-session: 19px;
   --ui-radius-tab-bar: 32px;
-  --ui-gap: 12px;
+  --ui-gap: 10px;
   --ui-padding: 16px;
   --ui-blur: 20px;
-  --ui-blur-light: 12px;
-  --ui-blur-heavy: 8px;
-  --ui-blur-icon: 4px;
+  --ui-blur-light: calc(var(--ui-blur) * .5);
+  --ui-blur-heavy: calc(var(--ui-blur) * .4);
+  --ui-blur-icon: calc(var(--ui-blur) * .45);
+  --ui-glass-opacity: calc(100% - var(--ui-glass-transparency, 16%));
+  --ui-background-opacity: calc(100% - var(--ui-background-transparency, 15%));
+  --ui-pickup: #ba4800;
+  --ui-exception: #c52039;
+  --ui-on-signal: #fff;
   --ui-saturate: 140%;
+
+  /* 橙、藍、紫只用作局部識別。透光表面不需要每列重新取樣。 */
+  --ui-sky: #5689d7;
+  --ui-apricot: #f89a53;
+  --ui-iris: #8a79d3;
+  --ui-depth: #142342;
+  --ui-light: #fff;
+  --ui-hairline: color-mix(in srgb, var(--c-text-title) 13%, transparent);
+  --ui-surface: color-mix(in srgb, var(--c-panel) 32%, var(--c-card));
+  --ui-shadow-card: inset 0 0 0 0.6px var(--ui-hairline),
+    0 3px 12px -6px color-mix(in srgb, var(--ui-depth) 14%, transparent);
+  --ui-shadow-panel: inset 0 0 0 0.6px var(--ui-hairline),
+    0 12px 38px -8px color-mix(in srgb, var(--ui-depth) 24%, transparent);
+  --ui-press: color-mix(in srgb, var(--c-icon-active) 10%, transparent);
+  --home-wallpaper: url("/dusk-sky.webp");
+  --home-label-shadow: 0 1px 4px color-mix(in srgb, var(--ui-depth) 85%, transparent);
+  --home-label-gap: 3px;
+  --home-icon-radius: 15px;
 
   /* ── 使用者自定義鉤子（通過 globalCustomCSS 設定） ── */
   --user-glass-tint: transparent;
@@ -240,6 +263,30 @@
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --ease-elastic: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-breathe: cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+/* 沿用美化包的主題訊號與 :root 權重，讓自訂色票優先。 */
+:root:where([data-float-theme="dark"][data-float-dark]) {
+  --c-header-bg: #181e2c;
+  --c-page-body-bg: #101624;
+  --c-panel: #202737;
+  --c-panel-border: #414b62;
+  --c-card: rgb(38 47 67 / 88%);
+  --c-card-border: #465169;
+  --c-text-title: #f3f5fc;
+  --c-text: #c2cbdd;
+  --c-icon: #b1bbd0;
+  --c-icon-active: #a6c9ff;
+  --c-input: #2a3449;
+  --ui-iris: #ae9cf2;
+  --ui-sky: #86b7ff;
+  --ui-pickup: #ffab54;
+  --ui-exception: #ff7182;
+  --ui-on-signal: #101624;
+  --ui-apricot: #ffb574;
+  --ui-depth: #020818;
+  --c-home-glass: rgb(17 28 52 / 55%);
+  --c-desktop-icon-box: rgb(15 20 44 / 78%);
 }
 
 /* ═══════════════════════════════════════════

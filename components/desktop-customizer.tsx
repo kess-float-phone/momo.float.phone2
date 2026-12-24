@@ -12,10 +12,11 @@ type DesktopCustomizerProps = {
 }
 
 function parseColorAlpha(val: string): { hex: string; alpha: number } {
-  const rgbaMatch = val.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+))?\s*\)/)
+  // 逗號和空格兩種寫法都讀得懂：rgba(1, 2, 3, 0.5)、rgb(1 2 3 / 50%)
+  const rgbaMatch = val.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[,/]\s*([\d.]+)(%)?)?\s*\)/)
   if (rgbaMatch) {
     const r = Number(rgbaMatch[1]), g = Number(rgbaMatch[2]), b = Number(rgbaMatch[3])
-    const a = rgbaMatch[4] !== undefined ? Number(rgbaMatch[4]) : 1
+    const a = rgbaMatch[4] !== undefined ? Number(rgbaMatch[4]) / (rgbaMatch[5] ? 100 : 1) : 1
     const hex = `#${[r, g, b].map(c => c.toString(16).padStart(2, "0")).join("")}`
     return { hex, alpha: a }
   }
@@ -37,16 +38,17 @@ function buildColor(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
+// 跟 styles/tokens.css 一致；使用者存過的顏色（cssOverrides）優先
 const DEFAULT_COLOR_VALUES: Record<string, string> = {
-  "--c-desktop-icon-box": "rgba(255, 255, 255, 0.01)",
+  "--c-desktop-icon-box": "rgb(22 37 76 / 58%)",
   "--c-desktop-icon": "#ffffff",
-  "--c-desktop-icon-bg": "#c7b8ff",
-  "--c-home-label": "#4A4A4A",
-  "--c-home-text": "rgba(0, 0, 0, 0.65)",
-  "--c-home-sub": "rgba(0, 0, 0, 0.35)",
-  "--c-home-card": "rgba(255, 255, 255, 0.01)",
-  "--c-home-border": "rgba(0, 0, 0, 0.06)",
-  "--c-home-pink": "rgba(255, 160, 175, 0.5)",
+  "--c-desktop-icon-bg": "#b8c7ff",
+  "--c-home-label": "#fff",
+  "--c-home-text": "#fff",
+  "--c-home-sub": "#edf0ff",
+  "--c-home-card": "rgb(21 31 69 / 30%)",
+  "--c-home-border": "rgb(255 255 255 / 30%)",
+  "--c-home-pink": "#ffc89c",
 };
 
 function ColorField({ label, colorKey, draft, onChange }: { label: string, colorKey: string, draft: ThemeProfile, onChange: (k: string, v: string) => void }) {

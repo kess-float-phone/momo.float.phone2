@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
-import { Bot, ChevronLeft, Clock3, NotebookPen, Trash2, WandSparkles, X } from "lucide-react";
+import { Bot, ChevronLeft, ChevronRight, Clock3, NotebookPen, Trash2, WandSparkles, X } from "lucide-react";
 import { DotsThree } from "@phosphor-icons/react";
 
 import { loadCharacters } from "@/lib/character-storage";
@@ -591,6 +591,7 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
     () => (activeCharacterId ? books.find(book => book.characterId === activeCharacterId) ?? null : null),
     [activeCharacterId, books],
   );
+  const latest = entries[0];
   const activeBookBusy = Boolean(activeBook && generatingCharacterIds.includes(activeBook.characterId));
 
   return (
@@ -612,7 +613,6 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
         </button>
         <div>
           <h1>{activeBook ? `${activeBook.characterName} 的日記` : "日記"}</h1>
-          <p>{activeBook ? `共 ${activeBook.entries.length} 篇手寫日常` : "每個角色一本，點開翻閱"}</p>
         </div>
         <input
           ref={fontFileRef}
@@ -638,6 +638,34 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
       </header>
 
       <main ref={entryMainRef} className="diary-entry-main">
+        {!activeBook && latest && (
+          <>
+            <div className="diary-index">
+              <div>
+                <h2>{books.length} 本日記 · {entries.length} 篇</h2>
+                <p>每個角色一本，點開翻閱</p>
+              </div>
+              <button type="button" onClick={() => setTimerSettingsOpen(true)}>
+                <Clock3 size={15} aria-hidden="true" />
+                {settings.enabled ? `每 ${settings.intervalHours} 小時` : "定時未開啟"}
+              </button>
+            </div>
+            <button type="button" className="diary-latest" onClick={() => setActiveEntry(latest)}>
+              <span className="diary-latest-line">
+                <b>最新一頁</b>
+                <time dateTime={latest.createdAt}>{formatEntryTime(latest.createdAt)}</time>
+              </span>
+              <strong>{latest.title}</strong>
+              <span className="diary-latest-excerpt">{clipText(latest.body || latest.blocks.map(blockPlainText).join(" "), 64)}</span>
+              <span className="diary-latest-line">
+                <span>{latest.characterName}</span>
+                <span>翻開日記 <ChevronRight size={15} aria-hidden="true" /></span>
+              </span>
+            </button>
+          </>
+        )}
+        {activeBook && <p className="diary-shelf-caption">共 {activeBook.entries.length} 篇手寫日常</p>}
+        {!latest && <p className="diary-shelf-caption">每個角色一本，點開翻閱</p>}
         {entries.length === 0 ? (
           <div className="diary-entry-empty">
             <NotebookPen size={34} strokeWidth={1.5} />
@@ -833,18 +861,18 @@ function DiaryEntryCardContent({ entry }: { entry: DiaryEntry }) {
   const markers = getEntryMarkers(entry);
   return (
     <>
-      <span className="diary-entry-card-kicker">DIARY</span>
+      <span className="diary-entry-card-meta">
+        <time dateTime={entry.createdAt}>{formatEntryTime(entry.createdAt)}</time>
+        <span className="diary-entry-card-kicker">DIARY</span>
+      </span>
+      <strong>{entry.title}</strong>
       {markers.length > 0 ? (
         <span className="diary-entry-card-markers">
           {markers.map(marker => <span key={marker} className="diary-entry-marker">{marker}</span>)}
         </span>
       ) : null}
-      <strong>{entry.title}</strong>
       <span className="diary-entry-card-text">{clipText(preview || entry.body, 130)}</span>
-      <span className="diary-entry-card-meta">
-        <span>{entry.characterName}</span>
-        <time>{formatEntryTime(entry.createdAt)}</time>
-      </span>
+      <span className="diary-entry-author">{entry.characterName}</span>
     </>
   );
 }
@@ -1126,18 +1154,16 @@ function DiaryEntryDetail({ entry, onClose }: { entry: DiaryEntry; onClose: () =
         </span>
         <div className="diary-entry-detail-scroll">
           <header>
-            <div>
-              <span>日記詳情</span>
-              <h2>{entry.title}</h2>
-            </div>
             <div className="diary-entry-detail-top">
+              <span>日記詳情</span>
               <button type="button" onClick={onClose}>關閉</button>
-              {markers.length > 0 ? (
-                <span className="diary-entry-detail-markers">
-                  {markers.map(marker => <span key={marker} className="diary-entry-marker">{marker}</span>)}
-                </span>
-              ) : null}
             </div>
+            <h2>{entry.title}</h2>
+            {markers.length > 0 ? (
+              <span className="diary-entry-detail-markers">
+                {markers.map(marker => <span key={marker} className="diary-entry-marker">{marker}</span>)}
+              </span>
+            ) : null}
           </header>
           <div className="diary-entry-blocks">
             {entry.blocks.map((block, index) => (

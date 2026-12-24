@@ -4,9 +4,9 @@
    動效一律只用 transform、opacity；「減少動態效果」時全部停掉
    ══════════════════════════════════════════ */
 .page-shell {
-  --paper: color-mix(in srgb, var(--c-card) 40%, var(--c-panel));
+  --paper: var(--ui-paper, color-mix(in srgb, var(--c-card) 40%, var(--c-panel)));
   --paper-edge: color-mix(in srgb, var(--c-text-title) 9%, var(--c-panel));
-  --paper-shadow: 0 1px 2px rgba(23, 23, 28, 0.05), 0 14px 28px -16px rgba(23, 23, 28, 0.2);
+  --paper-shadow: var(--ui-shadow-card);
   --paper-line: color-mix(in srgb, var(--c-text-title) 10%, transparent);
   --paper-soft: color-mix(in srgb, var(--c-text-title) 6%, transparent);
 }
@@ -32,7 +32,7 @@
   border: none;
   border-radius: 20px;
   background: var(--paper);
-  box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow);
+  box-shadow: inset 0 1px 0 var(--paper-edge), var(--paper-shadow);
 }
 
 /* 按下回饋 */
@@ -319,7 +319,7 @@
   background: var(--paper);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow);
+  box-shadow: inset 0 1px 0 var(--paper-edge), var(--paper-shadow);
 }
 
 /* 現實世界：卡片一起浮上來 */
@@ -379,6 +379,42 @@
   to { opacity: 1; transform: perspective(1600px) rotateY(0); }
 }
 
+/* 外觀可額外關閉共用進場與按壓動效。保留拖曳手勢、載入指示和媒體播放。 */
+.phone-shell[data-ui-motion="off"]:not([data-app="dwelling"]) :is(
+  .folder-panel, .folder-overlay, .menu-group, .modal-sheet, .modal-dialog, .modal-overlay,
+  .card-card, .card-featured, .card-hero, .motion-stack > *, .motion-added,
+  .reading-book-open, .cocreate-write-panel, .cocreate-reader-panel, .interview-article-open,
+  .dream-writer, .story-meta-cover, .vns-strip, .vnc-shell, .mix-game, .shop-sheet,
+  .shop-cart-drop, .rw-body > .rw-card, .rh-window, .rh-dialog, .app-market-sheet,
+  .xhs-app .xhs-detail-page, .threads-reply, .cp-fullscreen-inner > .cp-desktop-view,
+  .cp-fullscreen-inner > [class*="-module"]
+) {
+  animation: none;
+  opacity: 1;
+}
+
+.phone-shell[data-ui-motion="off"]:not([data-app="dwelling"]) :is(.motion-curtain, .motion-fog) {
+  display: none;
+}
+
+.phone-shell[data-ui-motion="off"]:not([data-app="dwelling"]) :is(
+  .icon-item, .dock-item, .folder-app .icon-glyph-box, .ui-btn, .menu-item, .ui-list-card,
+  .rolling-number-digit, .page-back-btn
+) {
+  transition: none;
+}
+
+.phone-shell[data-ui-motion="off"]:not([data-app="dwelling"]) :is(
+  .motion-press, .adv-world-card, .dream-item,
+  .mix-recipe-card, .shop-card, .am-list-row, .hotnews-item, .pkg-card, .cp-roster-card,
+  .cp-app-btn, .xhs-app .cp-xhs-note-card, .xhs-app .cp-xhs-action-btn > svg,
+  .reading-list-cover, .cocreate-work-card, .music-song, .music-playlist-card,
+  .music-daily-card, .music-rail-card
+) {
+  transition: none;
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reading-book-open,
   .cocreate-write-panel,
@@ -434,16 +470,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .folder-panel, .folder-overlay, .menu-group,
+  .modal-sheet, .modal-dialog, .modal-overlay,
+  .card-card, .card-featured, .card-hero,
   .motion-stack > *,
   .motion-added {
     animation: none;
   }
 
   /* 有些卡片原本是「先透明、再靠動畫出現」，停掉動畫時要直接顯示 */
+  .menu-group, .card-card, .card-featured, .card-hero,
   .motion-stack > * {
     opacity: 1;
   }
 
+  .icon-item, .dock-item, .folder-app .icon-glyph-box,
+  .phone-swipe-layer, .ui-btn, .menu-item, .ui-list-card,
   .motion-press,
   .rolling-number-digit {
     transition: none;

@@ -57,7 +57,7 @@ import { displayOrderPrompts } from "@/lib/preset-entry-import";
 import type { Prompt, PresetConfig } from "@/lib/settings-types";
 // 標題欄圖示用 lucide 向量圖：⚙/⟳ 這些字元在 iOS 上會被當彩色 emoji 畫、
 // 或者字形本身偏小，各裝置長相不一；向量圖示則處處一致且小尺寸清晰。
-import { RotateCw, Settings, X } from "lucide-react";
+import { ChevronRight, RotateCw, Search, Settings, Trash2, X } from "lucide-react";
 import { deleteShareEntry } from "@/lib/resource-hub-review";
 import { MediaPreviewOverlay } from "@/components/chat/media-preview-overlay";
 import { fetchFlowerCounts, hasSentFlowerToday, sendFlower, type FlowerCounts } from "@/lib/resource-hub-flowers";
@@ -755,12 +755,13 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
             )}
             <span className="rh-entry-main">
                 <span className="rh-entry-title"><RichText text={entry.name} mode="sticker" /></span>
-                {entry.description && <span className="rh-entry-desc"><RichText text={entry.description} mode="inline" /></span>}
                 <span className="rh-entry-meta">
                     {[showFolder ? entry.folder : "", formatEntryDate(entry.updatedAt), `${entry.files.length} 個檔案`,
                         flowers === undefined ? "" : `🌸 ${flowers === "loading" ? "…" : flowers}`].filter(Boolean).join(" · ")}
                 </span>
+                {entry.description && <span className="rh-entry-desc"><RichText text={entry.description} mode="inline" /></span>}
             </span>
+            <ChevronRight size={15} aria-hidden="true" />
         </button>
     );
 
@@ -786,17 +787,17 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <span className="rh-address">
                         地址：C:\資源集市{viewMode === "mine" ? "\\我的貨攤" : viewMode === "build" ? "\\共同建設" : ""}{activeFolder ? `\\${activeFolder}` : ""}{activeEntry ? `\\${activeEntry.name}` : ""}
                     </span>
-                    <button className="rh-btn" onClick={() => setConfirmUpload(true)}>上傳</button>
+                    <button className="rh-btn rh-upload" onClick={() => setConfirmUpload(true)}>上傳</button>
                 </div>
 
                 {/* 瀏覽集市 / 我的貨攤 切換 */}
                 {!activeEntry && (
                     <div className="rh-tabs">
-                        <button className="rh-tab" data-active={viewMode === "market" ? "1" : undefined}
+                        <button className="rh-tab" aria-pressed={viewMode === "market"} data-active={viewMode === "market" ? "1" : undefined}
                             onClick={() => setViewMode("market")}>瀏覽集市</button>
-                        <button className="rh-tab" data-active={viewMode === "mine" ? "1" : undefined}
+                        <button className="rh-tab" aria-pressed={viewMode === "mine"} data-active={viewMode === "mine" ? "1" : undefined}
                             onClick={() => { setViewMode("mine"); setActiveFolder(null); setSearchQuery(""); }}>我的貨攤</button>
-                        <button className="rh-tab" data-active={viewMode === "build" ? "1" : undefined}
+                        <button className="rh-tab" aria-pressed={viewMode === "build"} data-active={viewMode === "build" ? "1" : undefined}
                             onClick={enterBuildTab}>共同建設</button>
                     </div>
                 )}
@@ -917,16 +918,28 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
 
                     {/* 搜尋框（首頁與資料夾頁顯示） */}
                     {loadState === "ready" && viewMode === "market" && !activeEntry && (
-                        <div className="rh-search-row">
-                            <input
-                                className="rh-input rh-search-input"
-                                value={searchQuery}
-                                onChange={e => setSearchQuery(e.target.value)}
-                                placeholder="搜尋資源名稱、說明、檔名..."
-                            />
-                            {searchQuery.trim() && (
-                                <button className="rh-btn" onClick={() => setSearchQuery("")}>清除</button>
-                            )}
+                        <div className="rh-directory">
+                            <div className="rh-search-row">
+                                <label>
+                                    <Search size={16} aria-hidden="true" />
+                                    <input
+                                        className="rh-input rh-search-input"
+                                        value={searchQuery}
+                                        onChange={e => setSearchQuery(e.target.value)}
+                                        aria-label="搜尋資源"
+                                        placeholder="搜尋資源名稱、說明、檔名..."
+                                    />
+                                </label>
+                                {searchQuery.trim() && (
+                                    <button className="rh-btn" onClick={() => setSearchQuery("")}>清除</button>
+                                )}
+                            </div>
+                            <div className="rh-directory-summary" role="status">
+                                <strong>{searchResults ? "搜尋結果" : activeFolder ? "資料夾內容" : "資源目錄"}</strong>
+                                <span>{searchResults ? `${searchResults.length} 筆結果`
+                                    : activeFolder ? `${folderEntries.length} 個物件`
+                                    : `${index?.folders.length ?? 0} 個資料夾 · ${index?.entries.length ?? 0} 筆資源`}</span>
+                            </div>
                         </div>
                     )}
 
@@ -986,15 +999,16 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         </div>
                     )}
 
-                    {/* 首頁：資料夾（一行兩個） */}
+                    {/* 首頁：資料夾目錄 */}
                     {loadState === "ready" && viewMode === "market" && !activeFolder && !searchResults && (
                         index && index.folders.length > 0 ? (
                             <div className="rh-folder-grid">
                                 {index.folders.map(folder => (
                                     <button key={folder.name} className="rh-folder" onDoubleClick={() => setActiveFolder(folder.name)} onClick={() => setActiveFolder(folder.name)}>
-                                        <span className="rh-folder-icon">📁</span>
+                                        <span className="rh-folder-icon" aria-hidden="true">📁</span>
                                         <span className="rh-folder-name">{folder.name}</span>
                                         <span className="rh-folder-count">{folder.count} 個物件</span>
+                                        <ChevronRight size={15} aria-hidden="true" />
                                     </button>
                                 ))}
                             </div>
@@ -1035,13 +1049,19 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                             <button className="rh-icon-btn" aria-label="編輯" title="編輯"
                                                 onClick={() => openEdit(activeEntry)}>✎</button>
                                             <button className="rh-icon-btn rh-icon-btn-danger" aria-label="刪除" title="刪除"
-                                                onClick={() => setConfirmDeleteEntry(activeEntry)}>🗑</button>
+                                                onClick={() => setConfirmDeleteEntry(activeEntry)}><Trash2 size={16} /></button>
                                         </div>
                                     )}
                                 </div>
                                 <div className="rh-detail2-title">
                                     <RichText text={activeEntry.name} mode="sticker" />
                                 </div>
+                                {selectedFile && (
+                                    <div className="rh-selection" role="status">
+                                        <strong>已選檔案</strong>
+                                        <span>{stripAssetImageMark(selectedFile.split("/").pop() || selectedFile)}</span>
+                                    </div>
+                                )}
                                 {activeEntry.description
                                     ? <div className="rh-detail2-desc"><RichText text={activeEntry.description} mode="full" /></div>
                                     : <div className="rh-detail2-desc rh-detail2-desc-empty">（該資源沒有說明文字）</div>}
@@ -1073,6 +1093,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                                 <button
                                                     key={file}
                                                     className="rh-file-tile"
+                                                aria-pressed={selectedFile === file}
                                                     data-selected={selectedFile === file ? "1" : undefined}
                                                     onClick={() => setSelectedFile(file)}
                                                 >
@@ -1198,7 +1219,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         </div>
                         <div className="rh-dialog-footer">
                             <button className="rh-btn" disabled={deleting} onClick={() => setConfirmDeleteEntry(null)}>取消</button>
-                            <button className="rh-btn rh-action-del" disabled={deleting} onClick={() => void handleDeleteEntry(confirmDeleteEntry)}>
+                            <button className="rh-btn rh-action-del rh-confirm-delete" disabled={deleting} onClick={() => void handleDeleteEntry(confirmDeleteEntry)}>
                                 {deleting ? <><PixelHourglass size={13} /> 刪除中…</> : "確認刪除"}
                             </button>
                         </div>
@@ -1794,32 +1815,53 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-root {
                     position: absolute;
                     inset: 0;
-                    background: #008080;
+                    --rh-base: color-mix(in srgb, var(--c-icon-teal) 13%, var(--c-page-body-bg));
+                    --rh-link: color-mix(in srgb, var(--c-icon-teal) 48%, var(--c-text-title));
+                    --rh-line: color-mix(in srgb, var(--c-icon) 56%, var(--c-panel));
+                    --rh-light: color-mix(in srgb, var(--c-panel) 80%, white);
+                    --rh-raised: var(--rh-light) var(--rh-line) var(--rh-line) var(--rh-light);
+                    --rh-inset: var(--rh-line) var(--rh-light) var(--rh-light) var(--rh-line);
+                    --rh-selected: color-mix(in srgb, var(--c-icon-teal) 14%, var(--c-panel));
+                    --rh-muted: color-mix(in srgb, var(--c-text) 72%, var(--c-panel));
+                    --rh-title: linear-gradient(95deg, var(--rh-link), color-mix(in srgb, var(--c-icon-teal) 68%, var(--ui-depth)));
+                    background: linear-gradient(135deg, var(--c-icon-teal), var(--c-icon-green));
+                    color: var(--c-text-title);
+                    font-variant-numeric: tabular-nums;
+                    overflow-wrap: anywhere;
                     padding: calc(var(--status-bar-top, 12px) + 48px) 10px 16px;
                     display: flex;
                     flex-direction: column;
                     overflow: hidden;
                 }
-                .rh-root, .rh-root button, .rh-root input {
-                    font-family: "Microsoft YaHei", "PingFang SC", Tahoma, "MS Sans Serif", sans-serif;
+                html[data-float-theme="dark"][data-float-dark] .rh-root {
+                    --rh-title: linear-gradient(95deg, var(--ui-depth), color-mix(in srgb, var(--ui-iris) 38%, var(--ui-depth)));
+                    background: linear-gradient(135deg, var(--c-page-body-bg), color-mix(in srgb, var(--ui-iris) 25%, var(--c-page-body-bg)));
+                }
+                .rh-root, .rh-root button, .rh-root input, .rh-root select {
+                    font-family: var(--app-font-family);
+                }
+                .rh-root button:enabled:active { filter: brightness(.82); }
+                .rh-root :is(button, input, select, textarea):focus-visible {
+                    outline: 2px solid var(--rh-link);
+                    outline-offset: -3px;
                 }
                 .rh-window {
                     flex: 1;
                     min-height: 0;
                     display: flex;
                     flex-direction: column;
-                    background: #c0c0c0;
+                    background: var(--rh-base);
                     border: 2px solid;
-                    border-color: #ffffff #404040 #404040 #ffffff;
-                    box-shadow: 1px 1px 0 #000;
+                    border-color: var(--rh-raised);
+                    box-shadow: 2px 2px 0 var(--ui-depth);
                 }
                 .rh-titlebar {
                     display: flex;
                     align-items: center;
                     gap: 6px;
                     padding: 3px 4px 3px 6px;
-                    background: linear-gradient(90deg, #000080, #1084d0);
-                    color: #fff;
+                    background: var(--rh-title);
+                    color: white;
                     font-size: calc(13px * var(--app-text-scale, 1));
                     font-weight: 700;
                     user-select: none;
@@ -1828,8 +1870,8 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-titlebar-text {
                     flex: 1;
                     min-width: 0;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
+                    overflow-x: auto;
+                    scrollbar-width: none;
                     white-space: nowrap;
                 }
                 .rh-titlebar-controls { display: flex; gap: 3px; }
@@ -1839,15 +1881,15 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
-                    background: #c0c0c0;
-                    color: #000;
-                    font-size: 15px;
+                    background: var(--rh-base);
+                    color: var(--c-text-title);
+                    font-size: calc(15px * var(--app-text-scale, 1));
                     border: 2px solid;
-                    border-color: #ffffff #404040 #404040 #ffffff;
+                    border-color: var(--rh-raised);
                     cursor: pointer;
                     padding: 0;
                 }
-                .rh-tb-btn:active { border-color: #404040 #ffffff #ffffff #404040; }
+                .rh-tb-btn:active { border-color: var(--rh-inset); }
                 /* 觸控範圍至少 44px：外觀放大一點，再用透明範圍補足 */
                 .rh-titlebar { padding-top: 6px; padding-bottom: 6px; }
                 .rh-tb-btn { position: relative; width: 40px; height: 32px; }
@@ -1858,38 +1900,43 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     align-items: center;
                     gap: 8px;
                     padding: 5px 6px;
-                    border-bottom: 1px solid #808080;
-                    box-shadow: 0 1px 0 #fff;
+                    border-bottom: 1px solid var(--c-text);
+                    box-shadow: 0 1px 0 var(--c-panel);
                     flex-shrink: 0;
                 }
                 .rh-address {
                     flex: 1;
                     min-width: 0;
-                    background: #fff;
+                    background: var(--c-panel);
                     border: 2px solid;
-                    border-color: #404040 #ffffff #ffffff #404040;
+                    border-color: var(--rh-inset);
                     padding: 3px 6px;
                     font-size: calc(11px * var(--app-text-scale, 1));
-                    color: #000;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
+                    color: var(--c-text-title);
+                    overflow-x: auto;
+                    scrollbar-width: none;
                     white-space: nowrap;
                 }
                 .rh-btn {
-                    background: #c0c0c0;
-                    color: #000;
+                    background: var(--rh-base);
+                    color: var(--c-text-title);
                     font-size: calc(12px * var(--app-text-scale, 1));
                     padding: 4px 12px;
                     border: 2px solid;
-                    border-color: #ffffff #404040 #404040 #ffffff;
+                    border-color: var(--rh-raised);
                     cursor: pointer;
                     white-space: nowrap;
                 }
-                .rh-btn:active { border-color: #404040 #ffffff #ffffff #404040; }
+                .rh-btn:active { border-color: var(--rh-inset); }
                 /* 忙碌態：按鈕裡的沙漏與文字並排居中 */
                 .rh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-                .rh-btn:disabled { color: #808080; text-shadow: 1px 1px 0 #fff; cursor: default; }
-                .rh-btn-primary { font-weight: 700; outline: 1px solid #000; }
+                .rh-btn-primary, .rh-upload {
+                    font-weight: 700;
+                    background: var(--rh-link);
+                    color: var(--c-panel);
+                }
+                .rh-btn:disabled { background: var(--rh-base); color: var(--c-text); text-shadow: none; opacity: .72; cursor: default; }
+                .rh-root .rh-confirm-delete { background: color-mix(in srgb, var(--c-danger) 68%, var(--ui-depth)); color: white; }
                 /* 瀏覽集市 / 我的貨攤 切換（仿 Win98 標籤頁按鈕） */
                 .rh-tabs {
                     display: flex;
@@ -1900,86 +1947,98 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-tab {
                     flex: 1;
                     padding: 5px 0;
-                    background: #b0b0b0;
-                    color: #404040;
+                    background: var(--rh-base);
+                    color: var(--c-text);
                     font-size: calc(12px * var(--app-text-scale, 1));
                     border: 2px solid;
-                    border-color: #ffffff #404040 #404040 #ffffff;
+                    border-color: var(--rh-raised);
                     cursor: pointer;
                 }
                 .rh-tab[data-active] {
-                    background: #fff;
-                    color: #000080;
+                    background: var(--c-panel);
+                    color: var(--rh-link);
                     font-weight: 700;
-                    border-color: #404040 #ffffff #ffffff #404040;
+                    border-color: var(--rh-inset);
+                    box-shadow: inset 0 -3px var(--rh-link);
                 }
                 .rh-body {
                     flex: 1;
                     min-height: 0;
                     overflow-y: auto;
-                    background: #fff;
+                    background: var(--c-panel);
                     border: 2px solid;
-                    border-color: #404040 #ffffff #ffffff #404040;
+                    border-color: var(--rh-inset);
                     margin: 6px;
-                    color: #000;
+                    color: var(--c-text-title);
                 }
                 .rh-center-hint {
                     padding: 42px 20px;
                     text-align: center;
-                    color: #404040;
+                    color: var(--c-text);
                     font-size: calc(12px * var(--app-text-scale, 1));
                     line-height: 1.8;
                 }
-                /* 首頁資料夾網格：一行兩個 */
-                .rh-folder-grid {
-                    display: grid;
-                    grid-template-columns: 1fr 1fr;
-                    gap: 4px;
-                    padding: 10px;
-                }
+                /* 目錄長名稱保留完整，件數獨立對齊。 */
+                .rh-folder-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
                 .rh-folder {
-                    display: flex;
-                    flex-direction: column;
+                    display: grid;
+                    grid-template-columns: auto minmax(0, 1fr) auto auto;
                     align-items: center;
-                    gap: 2px;
-                    padding: 14px 6px 10px;
-                    background: none;
-                    border: 1px dotted transparent;
+                    gap: 8px;
+                    min-height: 60px;
+                    text-align: left;
+                    padding: 10px 12px;
+                    border-bottom: 1px solid var(--ui-hairline);
                     cursor: pointer;
                 }
-                .rh-folder:active { border-color: #000080; background: #e4ecf7; }
-                .rh-folder-icon { font-size: 40px; line-height: 1; }
+                .rh-folder:nth-child(even) { background: color-mix(in srgb, var(--rh-base) 32%, transparent); }
+                .rh-folder:active { background: var(--rh-selected); }
+                .rh-folder-icon { font-size: 26px; line-height: 1; }
+                .rh-folder svg, .rh-entry > svg { color: var(--rh-muted); flex: none; align-self: center; }
                 .rh-build { display: flex; flex-direction: column; gap: 12px; padding: 6px 2px; }
                 .rh-build-intro { padding: 14px 8px 6px; text-align: center; }
                 .rh-build-stickers { font-size: 19px; letter-spacing: 7px; margin-bottom: 8px; }
-                .rh-build-title { font-weight: 800; font-size: 16px; color: #000080; margin-bottom: 7px; }
-                .rh-build-intro p { margin: 0; font-size: 12.5px; line-height: 1.9; color: #333; }
-                .rh-build-intro p b { color: #000080; }
-                .rh-build-intro p b.rh-build-hot { color: #cc0000; }
-                .rh-build-note { font-size: 11px; color: #888; margin-top: 7px; }
+                .rh-build-title { font-weight: 800; font-size: calc(16px * var(--app-text-scale, 1)); color: var(--rh-link); margin-bottom: 7px; }
+                .rh-build-intro p { margin: 0; font-size: calc(12.5px * var(--app-text-scale, 1)); line-height: 1.9; color: var(--c-text-title); }
+                .rh-build-intro p b { color: var(--rh-link); }
+                .rh-build-intro p b.rh-build-hot { color: var(--rh-link); }
+                .rh-build-note { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-text); margin-top: 7px; }
                 .rh-build-wall-head { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
-                .rh-build-wall-line { flex: 1; height: 0; border-top: 1px solid #808080; box-shadow: 0 1px 0 #fff; }
-                .rh-build-wall-title { font-weight: 800; font-size: 13px; color: #000080; white-space: nowrap; }
-                .rh-build-wall-sub { text-align: center; font-size: 11px; color: #666; margin-top: -6px; }
+                .rh-build-wall-line { flex: 1; height: 0; border-top: 1px solid var(--c-text); box-shadow: 0 1px 0 var(--c-panel); }
+                .rh-build-wall-title { font-weight: 800; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--rh-link); white-space: nowrap; }
+                .rh-build-wall-sub { text-align: center; font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-text); margin-top: -6px; }
                 .rh-build-wall { display: flex; flex-direction: column; gap: 8px; }
                 .rh-build-card {
                     display: flex; align-items: center; gap: 10px;
-                    border: 1px solid #b8bfc9;
-                    background: #fff;
+                    border: 1px solid var(--ui-hairline);
+                    background: var(--c-panel);
                     padding: 10px 10px;
                 }
                 .rh-build-card-medal { font-size: 22px; line-height: 1; flex: none; }
                 .rh-build-card-main { flex: 1; min-width: 0; }
-                .rh-build-card-title { font-size: 12.5px; font-weight: 700; line-height: 1.5; color: #000; }
-                .rh-build-card-meta { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; margin-top: 4px; }
-                .rh-build-card-name { font-weight: 700; color: #000080; }
-                .rh-build-card-date { color: #555; }
+                .rh-build-card-title { font-size: calc(12.5px * var(--app-text-scale, 1)); font-weight: 700; line-height: 1.5; color: var(--c-text-title); }
+                .rh-build-card-meta { display: flex; justify-content: space-between; align-items: baseline; font-size: calc(11px * var(--app-text-scale, 1)); margin-top: 4px; }
+                .rh-build-card-name { font-weight: 700; color: var(--rh-link); }
+                .rh-build-card-date { color: var(--c-text); }
                 .rh-folder-name {
-                    font-size: calc(13px * var(--app-text-scale, 1));
-                    color: #000;
-                    word-break: break-all;
+                    font-size: calc(14px * var(--app-text-scale, 1));
+                    font-weight: 650;
+                    line-height: 1.5;
+                    color: var(--c-text-title);
                 }
-                .rh-folder-count { font-size: calc(10px * var(--app-text-scale, 1)); color: #808080; }
+                .rh-folder-count {
+                    font-size: calc(11px * var(--app-text-scale, 1));
+                    color: var(--rh-link);
+                    background: var(--rh-selected);
+                    padding: 3px 6px;
+                    white-space: nowrap;
+                }
+                @media (max-width: 355px) {
+                    .rh-folder { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 2px; }
+                    .rh-folder-icon { grid-row: 1 / span 2; }
+                    .rh-folder-count { grid-column: 2; justify-self: start; }
+                    .rh-folder svg { grid-area: 1 / 3 / 3 / 4; }
+                }
                 /* 論壇式條目列表 */
                 .rh-entry-list { display: flex; flex-direction: column; }
                 .rh-entry {
@@ -1989,21 +2048,21 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     padding: 10px;
                     background: none;
                     border: none;
-                    border-bottom: 1px solid #d4d0c8;
+                    border-bottom: 1px solid var(--ui-hairline);
                     cursor: pointer;
                     text-align: left;
                 }
-                .rh-entry:active { background: #e4ecf7; }
+                .rh-entry:active { background: var(--rh-selected); }
                 .rh-entry-pending { cursor: default; opacity: 0.72; }
                 .rh-entry-pending:active { background: none; }
-                .rh-entry-pending .rh-entry-title { color: #404040; text-decoration: none; }
+                .rh-entry-pending .rh-entry-title { color: var(--c-text); text-decoration: none; }
                 .rh-entry-thumb {
                     width: 52px;
                     height: 52px;
                     flex-shrink: 0;
                     object-fit: cover;
-                    border: 1px solid #808080;
-                    background: #f4f4f4;
+                    border: 1px solid var(--rh-line);
+                    background: var(--c-page-body-bg);
                 }
                 .rh-entry-thumb-blank {
                     display: inline-flex;
@@ -2013,23 +2072,19 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 }
                 .rh-entry-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
                 .rh-entry-title {
-                    font-size: calc(13px * var(--app-text-scale, 1));
-                    color: #000080;
+                    font-size: calc(15px * var(--app-text-scale, 1));
+                    color: var(--rh-link);
                     font-weight: 700;
                     text-decoration: underline;
                     word-break: break-all;
                 }
                 .rh-entry-desc {
-                    font-size: calc(11px * var(--app-text-scale, 1));
-                    color: #404040;
+                    font-size: calc(13px * var(--app-text-scale, 1));
+                    color: var(--c-text);
                     line-height: 1.5;
-                    display: -webkit-box;
-                    -webkit-line-clamp: 2;
-                    -webkit-box-orient: vertical;
-                    overflow: hidden;
                     white-space: pre-line;
                 }
-                .rh-entry-meta { font-size: calc(10px * var(--app-text-scale, 1)); color: #808080; }
+                .rh-entry-meta { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-text); }
                 /* 詳情：上=圖文內容區（內部滾動），下=橫滑檔案條 + 操作按鈕（釘底） */
                 .rh-body-detail { overflow: hidden; display: flex; }
                 .rh-detail2 {
@@ -2065,18 +2120,27 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     width: auto;
                     height: auto;
                     align-self: center;
-                    border: 1px solid #808080;
+                    border: 1px solid var(--rh-line);
                     pointer-events: none;
                 }
                 /* 發帖式排版：標題字號更大更粗，下帶分隔線 */
+                .rh-selection {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 4px 8px;
+                    font-size: calc(12px * var(--app-text-scale, 1));
+                    background: var(--rh-selected);
+                    padding: 8px 10px;
+                    color: var(--rh-link);
+                }
                 .rh-detail2-title {
-                    font-size: calc(16px * var(--app-text-scale, 1));
+                    font-size: calc(19px * var(--app-text-scale, 1));
                     font-weight: 700;
-                    color: #000;
+                    color: var(--c-text-title);
                     line-height: 1.4;
                     word-break: break-all;
                     padding-bottom: 8px;
-                    border-bottom: 1px solid #d4d0c8;
+                    border-bottom: 1px solid var(--ui-hairline);
                 }
                 /* 詳情頁第一行：頭像 + 暱稱/時間 + 作者操作 */
                 .rh-detail2-head {
@@ -2088,37 +2152,37 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-detail2-author {
                     font-size: calc(12px * var(--app-text-scale, 1));
                     font-weight: 700;
-                    color: #000080;
+                    color: var(--rh-link);
                     overflow: hidden;
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
-                .rh-detail2-time { font-size: calc(10px * var(--app-text-scale, 1)); color: #808080; }
+                .rh-detail2-time { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-text); }
                 .rh-detail2-head-actions { display: flex; gap: 4px; flex-shrink: 0; }
                 .rh-icon-btn {
-                    width: 26px;
-                    height: 24px;
+                    width: 44px;
+                    height: 44px;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
-                    font-size: 13px;
-                    background: #c0c0c0;
-                    color: #000;
+                    font-size: calc(13px * var(--app-text-scale, 1));
+                    background: var(--rh-base);
+                    color: var(--c-text-title);
                     border: 2px solid;
-                    border-color: #ffffff #404040 #404040 #ffffff;
+                    border-color: var(--rh-raised);
                     cursor: pointer;
                     padding: 0;
                 }
-                .rh-icon-btn:active { border-color: #404040 #ffffff #ffffff #404040; }
-                .rh-icon-btn-danger { color: #a01818; }
+                .rh-icon-btn:active { border-color: var(--rh-inset); }
+                .rh-icon-btn-danger { color: var(--rh-muted); }
                 /* 頭像：矩形，帶凹邊框 */
                 .rh-avatar {
                     display: inline-block;
                     flex-shrink: 0;
                     overflow: hidden;
-                    background: #dcd8d0;
+                    background: var(--rh-base);
                     border: 2px solid;
-                    border-color: #404040 #ffffff #ffffff #404040;
+                    border-color: var(--rh-inset);
                 }
                 .rh-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
                 /* 我的貨攤資料卡 */
@@ -2127,8 +2191,8 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     align-items: center;
                     gap: 10px;
                     padding: 10px;
-                    background: #ececec;
-                    border-bottom: 1px solid #808080;
+                    background: var(--c-page-body-bg);
+                    border-bottom: 1px solid var(--c-text);
                 }
                 .rh-profile-avatar { position: relative; cursor: pointer; display: inline-block; }
                 .rh-profile-avatar-hint {
@@ -2138,7 +2202,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     bottom: 0;
                     text-align: center;
                     font-size: calc(9px * var(--app-text-scale, 1));
-                    color: #fff;
+                    color: white;
                     background: rgba(0, 0, 0, 0.55);
                     padding: 1px 0;
                 }
@@ -2151,30 +2215,30 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     padding: 0;
                     font-size: calc(14px * var(--app-text-scale, 1));
                     font-weight: 700;
-                    color: #000080;
+                    color: var(--rh-link);
                     cursor: pointer;
                     text-align: left;
                     overflow: hidden;
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
-                .rh-profile-edit-hint { font-size: calc(11px * var(--app-text-scale, 1)); color: #808080; }
+                .rh-profile-edit-hint { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-text); }
                 .rh-profile-nickname-input { font-size: calc(13px * var(--app-text-scale, 1)); }
                 .rh-profile-stats {
                     display: flex;
                     flex-wrap: wrap;
                     gap: 10px;
                     font-size: calc(11px * var(--app-text-scale, 1));
-                    color: #404040;
+                    color: var(--c-text);
                 }
-                .rh-profile-stats b { color: #000; font-size: calc(13px * var(--app-text-scale, 1)); }
+                .rh-profile-stats b { color: var(--c-text-title); font-size: calc(13px * var(--app-text-scale, 1)); }
                 /* 攤主鑰匙 */
                 .rh-key-link {
                     background: none;
                     border: none;
                     padding: 0;
                     font-size: calc(11px * var(--app-text-scale, 1));
-                    color: #000080;
+                    color: var(--rh-link);
                     text-decoration: underline;
                     cursor: pointer;
                 }
@@ -2185,10 +2249,10 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-profile-stats .rh-key-link { margin-left: auto; }
                 .rh-claim-files { display: flex; flex-wrap: wrap; gap: 4px; }
                 .rh-claim-file {
-                    background: #fff;
-                    border: 1px solid #b8bfc9;
+                    background: var(--c-panel);
+                    border: 1px solid var(--ui-hairline);
                     padding: 3px 8px;
-                    font-size: 11px;
+                    font-size: calc(11px * var(--app-text-scale, 1));
                     cursor: pointer;
                     max-width: 100%;
                     overflow: hidden;
@@ -2197,20 +2261,20 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 }
                 .rh-file-pick-btn { align-self: flex-start; }
                 .rh-key-danger {
-                    color: #cc0000;
+                    color: var(--rh-link);
                     font-weight: 800;
-                    font-size: 14px;
+                    font-size: calc(14px * var(--app-text-scale, 1));
                     text-align: center;
                 }
                 .rh-key-backup-actions { display: flex; gap: 8px; }
                 .rh-key-backup-actions .rh-btn { flex: 1; }
                 .rh-key-warning {
-                    background: #ffffe1;
-                    border: 1px solid #808080;
+                    background: var(--rh-selected);
+                    border: 1px solid var(--rh-line);
                     padding: 8px;
                     font-size: calc(11px * var(--app-text-scale, 1));
                     line-height: 1.7;
-                    color: #000;
+                    color: var(--c-text-title);
                 }
                 .rh-key-text {
                     font-family: Consolas, "Courier New", monospace;
@@ -2225,33 +2289,33 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     align-items: center;
                     gap: 6px;
                     padding: 4px 6px;
-                    background: #fff;
-                    border: 1px solid #808080;
+                    background: var(--c-panel);
+                    border: 1px solid var(--rh-line);
                 }
                 .rh-picked-name {
                     flex: 1;
                     min-width: 0;
                     font-size: calc(11px * var(--app-text-scale, 1));
-                    color: #000;
+                    color: var(--c-text-title);
                     overflow: hidden;
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
                 .rh-picked-size {
                     font-size: calc(10px * var(--app-text-scale, 1));
-                    color: #808080;
+                    color: var(--c-text);
                     flex-shrink: 0;
                 }
                 .rh-picked-x {
                     flex-shrink: 0;
-                    width: 18px;
-                    height: 18px;
+                    width: 44px;
+                    height: 44px;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
                     padding: 0;
                     font-size: calc(11px * var(--app-text-scale, 1));
-                    color: #a01818;
+                    color: var(--rh-muted);
                     background: none;
                     border: none;
                     cursor: pointer;
@@ -2263,12 +2327,12 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     align-items: center;
                     gap: 6px;
                     padding: 4px 6px;
-                    background: #fff;
-                    border: 1px solid #808080;
+                    background: var(--c-panel);
+                    border: 1px solid var(--rh-line);
                     cursor: pointer;
                     text-align: left;
                 }
-                .rh-edit-file[data-removed] { background: #f0d0d0; text-decoration: line-through; color: #a01818; }
+                .rh-edit-file[data-removed] { background: var(--rh-selected); text-decoration: line-through; color: var(--c-text); }
                 .rh-edit-file-name {
                     flex: 1;
                     min-width: 0;
@@ -2277,24 +2341,24 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
-                .rh-edit-file-x { font-size: calc(11px * var(--app-text-scale, 1)); color: #a01818; flex-shrink: 0; }
+                .rh-edit-file-x { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--rh-muted); flex-shrink: 0; }
                 .rh-detail2-desc {
                     font-size: calc(12px * var(--app-text-scale, 1));
                     line-height: 1.8;
                     white-space: pre-wrap;
-                    color: #000;
+                    color: var(--c-text-title);
                 }
-                .rh-detail2-desc-empty { color: #808080; }
+                .rh-detail2-desc-empty { color: var(--c-text); }
                 .rh-file-strip {
                     flex-shrink: 0;
                     display: flex;
                     gap: 6px;
                     overflow-x: auto;
                     padding: 8px;
-                    background: #c0c0c0;
+                    background: var(--rh-base);
                     border-top: 2px solid;
-                    border-color: #808080 transparent transparent transparent;
-                    box-shadow: inset 0 1px 0 #404040;
+                    border-color: var(--c-text) transparent transparent transparent;
+                    box-shadow: inset 0 1px 0 var(--c-text);
                 }
                 .rh-file-tile {
                     flex-shrink: 0;
@@ -2304,26 +2368,26 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     align-items: center;
                     gap: 2px;
                     padding: 7px 4px 5px;
-                    background: #fff;
+                    background: var(--c-panel);
                     border: 2px solid;
-                    border-color: #ffffff #404040 #404040 #ffffff;
+                    border-color: var(--rh-raised);
                     cursor: pointer;
                 }
                 .rh-file-tile[data-selected] {
-                    border-color: #000080;
-                    background: #e4ecf7;
-                    outline: 1px solid #000080;
+                    border-color: var(--rh-link);
+                    background: var(--rh-selected);
+                    outline: 1px solid var(--rh-link);
                 }
                 .rh-file-tile-ext {
                     font-size: calc(9px * var(--app-text-scale, 1));
                     font-weight: 700;
-                    color: #000080;
+                    color: var(--rh-link);
                     letter-spacing: 0.04em;
                 }
                 .rh-file-tile-name {
                     max-width: 100%;
                     font-size: calc(10px * var(--app-text-scale, 1));
-                    color: #000;
+                    color: var(--c-text-title);
                     overflow: hidden;
                     text-overflow: ellipsis;
                     white-space: nowrap;
@@ -2333,20 +2397,20 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     display: flex;
                     gap: 8px;
                     padding: 8px;
-                    background: #c0c0c0;
-                    border-top: 1px solid #fff;
+                    background: var(--rh-base);
+                    border-top: 1px solid var(--c-panel);
                 }
                 .rh-action-half { flex: 1; padding: 8px 0; }
-                .rh-action-del { color: #a01818; font-weight: 700; padding: 8px 10px; }
+                .rh-action-del { color: var(--c-text); font-weight: 700; padding: 8px 10px; }
                 .rh-flower-btn { padding: 8px 8px; }
                 /* 我的貨攤：花數彙總行 */
                 .rh-stall-flowers {
                     padding: 8px 10px;
                     font-size: calc(12px * var(--app-text-scale, 1));
                     font-weight: 700;
-                    color: #a04060;
-                    background: #fff0f4;
-                    border-bottom: 1px solid #d4d0c8;
+                    color: var(--rh-link);
+                    background: var(--rh-selected);
+                    border-bottom: 1px solid var(--ui-hairline);
                 }
                 /* 非阻塞小提示 */
                 .rh-toast {
@@ -2355,41 +2419,64 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     bottom: 60px;
                     transform: translateX(-50%);
                     z-index: 70;
-                    background: #ffffe1;
-                    color: #000;
+                    background: var(--rh-selected);
+                    color: var(--c-text-title);
                     font-size: calc(12px * var(--app-text-scale, 1));
                     padding: 6px 16px;
-                    border: 1px solid #000;
-                    box-shadow: 2px 2px 0 #000;
+                    border: 1px solid var(--c-text-title);
+                    box-shadow: 2px 2px 0 var(--ui-depth);
                     white-space: nowrap;
                     pointer-events: none;
                 }
-                .rh-search-row {
-                    display: flex;
-                    gap: 6px;
-                    padding: 8px 10px 4px;
+                .rh-directory {
+                    position: sticky;
+                    top: 0;
+                    z-index: 1;
+                    background: var(--c-panel);
+                    border-bottom: 1px solid var(--rh-line);
                 }
-                /* 搜尋框在白底上：右/下邊也要有可見描邊，不然和背景融為一體 */
-                .rh-input.rh-search-input {
+                .rh-directory-summary {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    flex-wrap: wrap;
+                    gap: 4px;
+                    background: var(--rh-base);
+                    padding: 7px 12px;
+                    font-size: calc(11px * var(--app-text-scale, 1));
+                    color: var(--rh-link);
+                }
+                .rh-directory-summary strong { font-size: calc(13px * var(--app-text-scale, 1)); }
+                .rh-search-row { display: flex; gap: 6px; padding: 10px; }
+                .rh-search-row label {
+                    display: flex;
+                    align-items: center;
                     flex: 1;
                     min-width: 0;
-                    border-color: #404040 #808080 #808080 #404040;
-                    background: #fffff4;
+                    min-height: 44px;
+                    gap: 6px;
+                    padding: 0 10px;
+                    background: var(--c-page-body-bg);
+                    color: var(--c-text);
+                    border: 1px solid var(--rh-line);
+                    border-radius: var(--ui-radius);
                 }
+                .rh-search-row label:focus-within { box-shadow: inset 0 0 0 1px var(--rh-link); }
+                .rh-input.rh-search-input { flex: 1; min-width: 0; border: none; padding: 0; background: transparent; }
                 .rh-statusbar {
                     display: flex;
                     justify-content: space-between;
                     gap: 8px;
                     padding: 3px 8px;
                     font-size: calc(10px * var(--app-text-scale, 1));
-                    color: #000;
-                    border-top: 1px solid #fff;
-                    box-shadow: 0 -1px 0 #808080;
+                    color: var(--c-text-title);
+                    border-top: 1px solid var(--c-panel);
+                    box-shadow: 0 -1px 0 var(--c-text);
                     flex-shrink: 0;
                 }
                 .rh-statusbar span {
-                    overflow: hidden;
-                    text-overflow: ellipsis;
+                    overflow-x: auto;
+                    scrollbar-width: none;
                     white-space: nowrap;
                 }
                 /* 對話方塊 */
@@ -2408,15 +2495,15 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     max-height: 76vh;
                     display: flex;
                     flex-direction: column;
-                    background: #c0c0c0;
+                    background: var(--rh-base);
                     border: 2px solid;
-                    border-color: #ffffff #404040 #404040 #ffffff;
-                    box-shadow: 2px 2px 0 #000;
+                    border-color: var(--rh-raised);
+                    box-shadow: 2px 2px 0 var(--ui-depth);
                 }
                 .rh-dialog-body {
                     padding: 14px 12px;
                     font-size: calc(13px * var(--app-text-scale, 1));
-                    color: #000;
+                    color: var(--c-text-title);
                     overflow-y: auto;
                     display: flex;
                     align-items: center;
@@ -2428,6 +2515,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-notice-no { font-weight: 700; margin-right: 2px; }
                 .rh-dialog-footer {
                     display: flex;
+                    flex-wrap: wrap;
                     justify-content: center;
                     gap: 10px;
                     padding: 0 12px 12px;
@@ -2437,7 +2525,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     padding: 8px 12px 0;
                     font-size: calc(12px * var(--app-text-scale, 1));
                     font-weight: 700;
-                    color: #000;
+                    color: var(--c-text-title);
                     word-break: break-all;
                     line-height: 1.5;
                 }
@@ -2459,10 +2547,10 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     border: 1px dotted transparent;
                     cursor: pointer;
                 }
-                .rh-dest-tile:active { border-color: #000080; background: #e4ecf7; }
+                .rh-dest-tile:active { border-color: var(--rh-link); background: var(--rh-selected); }
                 .rh-dest-tile-label {
                     font-size: calc(11px * var(--app-text-scale, 1));
-                    color: #000;
+                    color: var(--c-text-title);
                     text-align: center;
                     line-height: 1.3;
                     word-break: break-all;
@@ -2473,45 +2561,45 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     align-items: flex-start;
                     gap: 1px;
                     padding: 7px 10px;
-                    background: #fff;
-                    border: 1px solid #808080;
+                    background: var(--c-panel);
+                    border: 1px solid var(--rh-line);
                     cursor: pointer;
                     text-align: left;
                 }
-                .rh-dest:active { background: #000080; }
-                .rh-dest:active .rh-dest-label, .rh-dest:active .rh-dest-hint { color: #fff; }
-                .rh-dest-label { font-size: calc(13px * var(--app-text-scale, 1)); color: #000; font-weight: 700; }
-                .rh-dest-hint { font-size: calc(10px * var(--app-text-scale, 1)); color: #808080; }
+                .rh-dest:active { background: var(--rh-link); }
+                .rh-dest:active .rh-dest-label, .rh-dest:active .rh-dest-hint { color: var(--c-panel); }
+                .rh-dest-label { font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text-title); font-weight: 700; }
+                .rh-dest-hint { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-text); }
                 .rh-form { flex-direction: column; align-items: stretch; gap: 8px; }
                 .rh-form label, .rh-form-field {
                     display: flex;
                     flex-direction: column;
                     gap: 3px;
                     font-size: calc(11px * var(--app-text-scale, 1));
-                    color: #000;
+                    color: var(--c-text-title);
                 }
                 /* 排版工具欄（上傳彈窗：貼紙/顏色/字號/加粗/預覽） */
                 .rh-input-row { display: flex; gap: 4px; }
                 .rh-input-row .rh-input { flex: 1; min-width: 0; }
                 .rh-fmt-bar { display: flex; gap: 4px; flex-wrap: wrap; }
                 .rh-fmt-btn {
-                    background: #c0c0c0;
-                    color: #000;
+                    background: var(--rh-base);
+                    color: var(--c-text-title);
                     font-size: calc(11px * var(--app-text-scale, 1));
                     padding: 2px 8px;
                     border: 2px solid;
-                    border-color: #ffffff #404040 #404040 #ffffff;
+                    border-color: var(--rh-raised);
                     cursor: pointer;
                 }
-                .rh-fmt-btn:active, .rh-fmt-btn[data-active] { border-color: #404040 #ffffff #ffffff #404040; background: #d8d8d8; }
+                .rh-fmt-btn:active, .rh-fmt-btn[data-active] { border-color: var(--rh-inset); background: var(--rh-selected); }
                 .rh-fmt-bold { font-weight: 700; }
                 .rh-sticker-panel {
                     display: grid;
                     grid-template-columns: repeat(8, 1fr);
                     gap: 2px;
                     padding: 4px;
-                    background: #fff;
-                    border: 1px solid #808080;
+                    background: var(--c-panel);
+                    border: 1px solid var(--rh-line);
                 }
                 .rh-sticker-btn {
                     display: flex;
@@ -2522,17 +2610,17 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     border: 1px dotted transparent;
                     cursor: pointer;
                 }
-                .rh-sticker-btn:active { border-color: #000080; background: #e4ecf7; }
-                .rh-color-panel { display: flex; gap: 4px; padding: 4px; background: #fff; border: 1px solid #808080; }
-                .rh-color-chip { width: 20px; height: 20px; border: 1px solid #404040; cursor: pointer; padding: 0; }
+                .rh-sticker-btn:active { border-color: var(--rh-link); background: var(--rh-selected); }
+                .rh-color-panel { display: flex; gap: 4px; padding: 4px; background: var(--c-panel); border: 1px solid var(--rh-line); }
+                .rh-color-chip { width: 20px; height: 20px; border: 1px solid var(--c-text); cursor: pointer; padding: 0; }
                 .rh-desc-preview {
-                    background: #fff;
-                    border: 1px solid #808080;
+                    background: var(--c-panel);
+                    border: 1px solid var(--rh-line);
                     padding: 8px;
                     font-size: calc(12px * var(--app-text-scale, 1));
                     line-height: 1.7;
                     white-space: pre-wrap;
-                    color: #000;
+                    color: var(--c-text-title);
                 }
                 /* 所見即所得編輯器：外觀與 rh-input 一致，內容直接顯示排版效果 */
                 .rh-editor {
@@ -2547,44 +2635,44 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-editor-area { min-height: calc(66px * var(--app-text-scale, 1)); max-height: 40vh; overflow-y: auto; }
                 .rh-editor[data-empty]::before {
                     content: attr(data-placeholder);
-                    color: #a0a0a0;
+                    color: var(--c-text);
                     pointer-events: none;
                 }
                 .rh-editor img { display: inline; vertical-align: -0.22em; }
                 .rh-preview-label {
                     font-size: calc(10px * var(--app-text-scale, 1));
-                    color: #808080;
+                    color: var(--c-text);
                     margin-bottom: 5px;
                 }
                 .rh-preview-title {
                     font-weight: 700;
                     font-size: calc(14px * var(--app-text-scale, 1));
-                    border-bottom: 1px solid #d4d0c8;
+                    border-bottom: 1px solid var(--ui-hairline);
                     padding-bottom: 4px;
                     margin-bottom: 6px;
                 }
                 .rh-input {
-                    background: #fff;
+                    background: var(--c-panel);
                     border: 2px solid;
-                    border-color: #404040 #ffffff #ffffff #404040;
+                    border-color: var(--rh-inset);
                     padding: 4px 6px;
                     font-size: calc(13px * var(--app-text-scale, 1));
-                    color: #000;
+                    color: var(--c-text-title);
                     outline: none;
                 }
                 /* 分類下拉：Win98 風格，去掉系統原生外觀 */
                 select.rh-input {
                     appearance: none;
                     -webkit-appearance: none;
-                    background-color: #fff;
-                    background-image: linear-gradient(45deg, transparent 50%, #000 50%), linear-gradient(135deg, #000 50%, transparent 50%);
+                    background-color: var(--c-panel);
+                    background-image: linear-gradient(45deg, transparent 50%, var(--c-text-title) 50%), linear-gradient(135deg, var(--c-text-title) 50%, transparent 50%);
                     background-position: calc(100% - 13px) center, calc(100% - 8px) center;
                     background-size: 5px 5px, 5px 5px;
                     background-repeat: no-repeat;
                     padding-right: 26px;
                     border-radius: 0;
                 }
-                .rh-form-hint { font-size: calc(10px * var(--app-text-scale, 1)); color: #606060; line-height: 1.6; }
+                .rh-form-hint { font-size: calc(10px * var(--app-text-scale, 1)); color: var(--c-text); line-height: 1.6; }
                 .rh-file-picker { cursor: pointer; }
                 .rh-file-picker .rh-btn { display: block; text-align: center; }
                 textarea.rh-input { resize: vertical; font-family: inherit; }

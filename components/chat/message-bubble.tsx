@@ -23,7 +23,7 @@ import remarkGfm from "remark-gfm";
 import remarkCjkFriendly from "remark-cjk-friendly";
 import remarkBreaks from "remark-breaks";
 import { createPortal } from "react-dom";
-import { Blocks, Maximize2, ReceiptText } from "lucide-react";
+import { Blocks, CheckCircle2, ChevronRight, Clock, Maximize2, ReceiptText, XCircle } from "lucide-react";
 import { retryChatGeneratedImage } from "@/lib/generated-image-retry";
 import { hasCharacterReferenceImage } from "@/lib/image-generation-service";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
@@ -735,6 +735,46 @@ function useMoneySymbol(sessionId: string): string {
     return useMemo(() => resolveSessionCurrency(findChatSessionById(sessionId)).symbol, [sessionId]);
 }
 
+// Interactive room cards open the existing detail sheet. Non-interactive
+// embeds (such as the reading companion) keep their original markup.
+function TransactionCard({ kind, icon, title, status, tone, progress, children, onOpen }: {
+    kind: "red-packet" | "transfer" | "payment-request";
+    icon: React.ReactNode;
+    title: string;
+    status: string;
+    tone: "pending" | "complete" | "declined";
+    progress?: { claimed: number; total: number };
+    children: React.ReactNode;
+    onOpen: () => void;
+}) {
+    const StatusIcon = tone === "complete" ? CheckCircle2 : tone === "declined" ? XCircle : Clock;
+    const pendingPacket = kind === "red-packet" && tone === "pending";
+    const bgClass = tone === "declined" ? "bg-declined-gradient" : tone === "complete"
+        ? "bg-opened-gradient" : pendingPacket ? "bg-redpacket-gradient" : "bg-transfer-gradient";
+    return (
+        <button
+            type="button"
+            className={`chat-transaction chat-${kind}-card${pendingPacket ? " red-packet-pulse" : ""}`}
+            data-tone={tone}
+            onClick={onOpen}
+        >
+            <span className="chat-transaction-head">
+                <span className="chat-transaction-icon" aria-hidden="true">{icon}</span>
+                {title}
+                <ChevronRight size={16} aria-hidden="true" />
+            </span>
+            <span className={`chat-${kind}-body chat-transaction-body ${bgClass}`}>{children}</span>
+            <span className="ui-media-footer" data-status={tone === "declined" ? "declined" : undefined}>
+                <span className="chat-transaction-status"><StatusIcon size={14} aria-hidden="true" />{status}</span>
+                {progress && <span>· {progress.claimed}/{progress.total}已領取</span>}
+            </span>
+            {progress && (
+                <progress aria-label="紅包領取進度" max={progress.total} value={progress.claimed} />
+            )}
+        </button>
+    );
+}
+
 function RedPacketBubble({ msg, charName, userName, groupSize, onShowDetail }: {
     msg: ChatMessage; charName?: string; userName?: string; groupSize?: number;
     onShowDetail?: (msg: ChatMessage) => void;
@@ -749,6 +789,24 @@ function RedPacketBubble({ msg, charName, userName, groupSize, onShowDetail }: {
     const isDone = allClaimed || isDeclined;
     const userShare = userName ? claimedAmounts[userName] : undefined;
 
+    const openDetail = () => onShowDetail?.(msg);
+    if (onShowDetail) {
+        return (
+            <TransactionCard
+                kind="red-packet"
+                icon="🧧"
+                title="微信紅包"
+                status={isDeclined ? "已退回" : allClaimed ? "已領完" : claimedBy.length ? "領取中" : "待領取"}
+                tone={isDeclined ? "declined" : isDone ? "complete" : "pending"}
+                progress={totalRecipients > 1 ? { claimed: claimedBy.length, total: totalRecipients } : undefined}
+                onOpen={openDetail}
+            >
+                {userShare != null && <strong className="chat-transaction-amount">{money}{userShare.toFixed(2)}</strong>}
+                <strong className="chat-packet-wish">{d?.label || "恭喜發財，大吉大利"}</strong>
+            </TransactionCard>
+        );
+    }
+
     const bgClass = isDeclined
         ? "bg-declined-gradient"
         : isDone ? "bg-opened-gradient" : "bg-redpacket-gradient";
@@ -756,7 +814,7 @@ function RedPacketBubble({ msg, charName, userName, groupSize, onShowDetail }: {
     return (
         <div
             className={`chat-red-packet-card w-[240px] rounded-xl overflow-hidden cursor-pointer ${!isDone ? "red-packet-pulse" : ""}`}
-            onClick={() => onShowDetail?.(msg)}
+            onClick={openDetail}
         >
             <div className={`chat-red-packet-body p-4 flex items-center gap-3 min-h-[70px] ${bgClass}`}>
                 <div className="ts-32 shrink-0">🧧</div>
@@ -791,6 +849,24 @@ function TransferBubble({ msg, charName, userName, onShowDetail }: {
     const isReceived = d?.status === "received";
     const isDeclined = d?.status === "declined";
 
+    const openDetail = () => onShowDetail?.(msg);
+    if (onShowDetail) {
+        return (
+            <TransactionCard
+                kind="transfer"
+                icon="💰"
+                title="微信轉帳"
+                status={isReceived ? "已收款" : isDeclined ? "已退回" : "待收款"}
+                tone={isDeclined ? "declined" : isReceived ? "complete" : "pending"}
+                onOpen={openDetail}
+            >
+                <strong className="chat-transaction-amount">{money}{d?.amount?.toFixed(2)}</strong>
+                <span>{d?.label || "轉帳"}</span>
+                {d?.recipientName && <span>轉給 {d.recipientName}</span>}
+            </TransactionCard>
+        );
+    }
+
     const bgClass = isDeclined
         ? "bg-declined-gradient"
         : isReceived ? "bg-opened-gradient" : "bg-transfer-gradient";
@@ -798,7 +874,7 @@ function TransferBubble({ msg, charName, userName, onShowDetail }: {
     return (
         <div
             className="chat-transfer-card w-[240px] rounded-xl overflow-hidden cursor-pointer"
-            onClick={() => onShowDetail?.(msg)}
+            onClick={openDetail}
         >
             <div className={`chat-transfer-body p-4 flex items-center gap-3 ${bgClass}`}>
                 <div className="ts-28 shrink-0">💰</div>
@@ -840,10 +916,29 @@ function PaymentRequestBubble({ msg, charName, userName, onShowDetail }: {
         .join("; ");
     const statusText = isPaid ? "已代付" : isDeclined ? "已拒絕" : "待代付";
 
+    const openDetail = () => onShowDetail?.(msg);
+    if (onShowDetail) {
+        const isCanceled = status === "canceled";
+        return (
+            <TransactionCard
+                kind="payment-request"
+                icon={<ReceiptText size={17} />}
+                title="代付請求"
+                status={isCanceled ? "已取消" : statusText}
+                tone={isDeclined || isCanceled ? "declined" : isPaid ? "complete" : "pending"}
+                onOpen={openDetail}
+            >
+                <strong className="chat-transaction-amount">{money}{amount}</strong>
+                <span>{requester}發起代付請求</span>
+                <span>{itemsText || "商品訂單"}</span>
+            </TransactionCard>
+        );
+    }
+
     return (
         <div
             className="chat-payment-request-card w-[248px] rounded-xl overflow-hidden cursor-pointer"
-            onClick={() => onShowDetail?.(msg)}
+            onClick={openDetail}
         >
             <div className={`chat-payment-request-body p-4 flex items-start gap-3 ${isDeclined ? "bg-declined-gradient" : isPaid ? "bg-opened-gradient" : "bg-transfer-gradient"}`}>
                 <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0 text-white">
