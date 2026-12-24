@@ -70,7 +70,8 @@ export function getPresence(characterId: string, now: Date = new Date()): Presen
       if (state.kind === "sleep") {
         return { ...base, status: "sleep", label: PRESENCE_LABEL.sleep, place, sleepSinceMs: item && av === "sleep" ? itemStartMs(item, now, tz) : undefined };
       }
-      if (state.kind === "busy" && !(item && (av === "free" || av === "busy"))) {
+      // 日程有排事就照那一項（下面的勿擾、忙碌、在線），沒排才照習慣
+      if (state.kind === "busy" && !item) {
         return { ...base, status: "busy", label: PRESENCE_LABEL.busy, doing: state.label, place };
       }
     }

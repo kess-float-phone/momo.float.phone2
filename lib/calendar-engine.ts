@@ -30,7 +30,7 @@ import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { getCustomStickerExample, getCustomStickerNames } from "./custom-sticker-storage";
 import { previewMessagesForApi, sendLLMRequest, sendLLMStreamRequest, type ChatEngineError } from "./chat-engine";
-import { buildCalendarScheduleMarker, cleanScheduleTitle, clearGeneratedWeekItems, formatCalendarScheduleItemForPrompt, loadCalendarWeekPlan, cloneWeekPlanWithManualEdits, normalizeGeneratedScheduleItems, restoreCalendarWeekItems, zonedWallClock } from "./calendar-storage";
+import { buildCalendarScheduleMarker, cleanScheduleTitle, formatCalendarScheduleItemForPrompt, loadCalendarWeekPlan, cloneWeekPlanWithManualEdits, normalizeGeneratedScheduleItems, zonedWallClock } from "./calendar-storage";
 import { kvGet, kvSet } from "./kv-db";
 import { llmCutReason } from "./llm-cut";
 import { getTaiwanHoliday } from "./taiwan-holidays";
@@ -374,6 +374,8 @@ async function resolveCalendarAssemblerInput(
   weekStart: string,
   /** 真的要生成才算「被想起」；預覽提示詞不算 */
   countRecall = false,
+  /** 正要重排的日子：提示詞裡不放這幾天舊的 AI 條目 */
+  rewriting?: readonly string[],
 ): Promise<CalendarAssemblerResolved> {
   const bindings = loadBindingConfig();
   const activeSlot = resolveBinding(bindings, ownerType === "character" ? ownerId : undefined, "calendar");
@@ -433,7 +435,7 @@ async function resolveCalendarAssemblerInput(
     if (countRecall) recordAppRecall(ownerId, longResults);
   }
 
-  const scheduleSummary = buildCalendarScheduleMarker(ownerType, ownerId, weekStart);
+  const scheduleSummary = buildCalendarScheduleMarker(ownerType, ownerId, weekStart, rewriting);
   const llmMessages = assemblePromptPayload({
     character,
     history: [],
@@ -568,15 +570,10 @@ async function generateScheduleDates(
   const ownerType = "character" as const;
   let calls = 0;
   try {
-    // 組提示詞時先拿掉這幾天舊的 AI 條目，否則會被模型原樣照抄；組完馬上放回去，等新的排好才換掉，
-    // 中途失敗或關掉 App 都不會弄丟
-    const oldItems = clearGeneratedWeekItems(ownerType, ownerId, weekStart, dates);
-    let resolved: CalendarAssemblerResolved;
-    try {
-      resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart, true);
-    } finally {
-      restoreCalendarWeekItems(ownerType, ownerId, weekStart, oldItems);
-    }
+    // 這幾天舊的 AI 條目不進提示詞，否則會被模型原樣照抄。存檔不動：等新的排好才換掉，
+    // 這段時間聊天、此刻、狀態照樣看得到原本的日程，中途失敗或關掉 App 也不會弄丟
+    const oldItems = (loadCalendarWeekPlan(ownerType, ownerId, weekStart)?.items ?? []).filter(item => item.source !== "manual" && dates.includes(item.date));
+    const resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart, true, dates);
     const routineObj = loadCharRoutine(ownerId);
     const anchorDate = dates[0];
     const userName = resolveUserIdentity(ownerId, "calendar")?.name?.trim();

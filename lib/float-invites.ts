@@ -10,7 +10,7 @@ import { getMeetMode } from "./real-world/relationship";
 import { formatZonedPromptTimestamp, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { getMostRecentCharacterId } from "./recent-character";
 import { localDateString } from "./future-letters";
-import { buildCalendarScheduleMarker, upsertCalendarScheduleItem } from "./calendar-storage";
+import { buildCalendarScheduleMarker, loadOwnerCalendarPlans, upsertCalendarScheduleItem } from "./calendar-storage";
 import { getWeekStartIso } from "./calendar-utils";
 import { retrieveCoreMemoriesForPrompt } from "./memory-service";
 import { loadMemoryConfig } from "./memory-storage";
@@ -83,6 +83,19 @@ function saveFloatInvites(list: FloatInvite[]): void {
 
 export function getFloatInvite(id: string): FloatInvite | undefined {
   return loadFloatInvites().find(i => i.id === id);
+}
+
+export type LiveFloatInvite = FloatInvite & { /** 答應過、但日曆上那一項已經刪掉 */ cancelled?: boolean };
+
+/** 卡片顯示用：答應之後在日曆改了時間地點或刪掉，卡片跟著變（存檔的邀約不改）。 */
+export function getLiveFloatInvite(id: string): LiveFloatInvite | undefined {
+  const invite = getFloatInvite(id);
+  if (!invite || invite.status !== "accepted" || !invite.calendarItemId) return invite;
+  const plans = loadOwnerCalendarPlans("character", invite.characterId);
+  const item = plans.flatMap(plan => plan.items).find(entry => entry.id === invite.calendarItemId);
+  if (item) return { ...invite, date: item.date, time: item.startTime, place: item.location || invite.place };
+  // 整份日曆都不在（例如只還原了聊天）就照原本的顯示，不說成取消
+  return plans.length > 0 ? { ...invite, cancelled: true } : invite;
 }
 
 export function loadInvitePrefs(): Record<string, number> {

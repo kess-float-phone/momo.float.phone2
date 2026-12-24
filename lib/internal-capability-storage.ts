@@ -264,15 +264,15 @@ const CALENDAR_MANAGEMENT_USAGE_GUIDE = [
     "描述：新增一條日程。",
     "參數：",
     "  - date (string): 日期，YYYY-MM-DD",
-    "  - startTime (string): 開始時間，HH:MM，範圍 08:00-23:00",
+    "  - startTime (string): 開始時間，HH:MM",
     "  - endTime (string): 結束時間，HH:MM，必須晚於開始時間",
     "  - location (string): 地點；不確定寫“無”",
-    "  - title (string): 事項",
+    "  - title (string): 事項。跟使用者真的說好的：要見面的開頭加【見面約定】，線上一起做的開頭加【約好】；沒說好的禁止加",
     "示例：",
     '[執行動作:新增日程({"date":"2026-03-17","startTime":"14:00","endTime":"16:00","location":"咖啡店","title":"和小明喝咖啡"})]',
     "",
     "動作：修改日程",
-    "描述：修改一條已存在日程。優先使用檢視日程返回的 itemId；沒有 itemId 時用 keyword 搜尋。",
+    "描述：修改一條已存在日程，沒寫的欄位照原本的。優先使用檢視日程返回的 itemId；沒有 itemId 時用 keyword 搜尋。",
     "參數：",
     "  - itemId (string): 檢視日程返回的日程 ID，可選",
     "  - keyword (string): 原事項關鍵詞；沒有 itemId 時必填",
@@ -294,7 +294,7 @@ const CALENDAR_MANAGEMENT_USAGE_GUIDE = [
     "",
     "注意：",
     "- 日期必須使用 YYYY-MM-DD，時間必須使用 24 小時制 HH:MM。",
-    "- 日程時間只能在 08:00-23:00 之間。",
+    "- 一條日程不能跨午夜；跨夜的拆成兩條。",
     "- 修改和取消前，如果不確定 itemId 或關鍵詞是否足夠明確，先執行“檢視日程”。",
     "- 新增、修改、取消會直接執行。執行時只輸出執行動作指令，不要附加閒聊內容。",
 ].join("\n");
@@ -463,10 +463,10 @@ const CALENDAR_ADD_PARAMETER_SCHEMA = JSON.stringify({
     type: "object",
     properties: {
         date: { type: "string", description: "日期，YYYY-MM-DD" },
-        startTime: { type: "string", description: "開始時間，HH:MM，範圍 08:00-23:00" },
+        startTime: { type: "string", description: "開始時間，HH:MM" },
         endTime: { type: "string", description: "結束時間，HH:MM，必須晚於開始時間" },
         location: { type: "string", description: "地點；不確定寫“無”" },
-        title: { type: "string", description: "事項" },
+        title: { type: "string", description: "事項。跟使用者真的說好的：要見面的開頭加【見面約定】，線上一起做的開頭加【約好】；沒說好的禁止加" },
     },
     required: ["date", "startTime", "endTime", "title"],
 });
@@ -482,7 +482,6 @@ const CALENDAR_UPDATE_PARAMETER_SCHEMA = JSON.stringify({
         location: { type: "string", description: "新地點" },
         title: { type: "string", description: "新事項" },
     },
-    required: ["date", "startTime", "endTime", "title"],
 });
 
 const CALENDAR_DELETE_PARAMETER_SCHEMA = JSON.stringify({

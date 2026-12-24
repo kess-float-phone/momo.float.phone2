@@ -291,7 +291,8 @@ export function loadNativeTimeline(
             else if (msg.role === "tool") sender = "工具";
             else if (isSystemInstructionMessage(msg)) sender = "系統指令";
             else if (msg.role === "system") continue; // skip system messages in group timeline
-            else sender = msg.senderName || "未知";
+            // 以角色現在的名字為準（跟群聊本身的歷史一樣）；找不到角色才用存的名字
+            else sender = chars.find(c => c.id === msg.senderCharacterId)?.name || msg.senderName || "未知";
 
             const msgLabel = formatPromptEventLabel(groupLabel, msg.createdAt, timeAware, timestampOptions);
             let content = stripStateAndInnerForPrompt(msg.content || "");
@@ -592,8 +593,13 @@ export function loadNativeTimeline(
         // Resolve reply target name
         const resolveReplyTarget = (c: typeof filteredComments[number]): string | undefined => {
             if (!c.replyToAuthorId) return undefined;
-            if (c.replyToAuthorName) return c.replyToAuthorName;
+            // 她和角色都用現在的名字（跟畫面一樣），存的名字只給路人用
             if (c.replyToAuthorType === "user") return userName;
+            if (c.replyToAuthorType !== "npc") {
+                const current = chars.find(ch => ch.id === c.replyToAuthorId)?.name;
+                if (current) return current;
+            }
+            if (c.replyToAuthorName) return c.replyToAuthorName;
             if (c.replyToAuthorId === characterId) return charName;
             if (c.replyToAuthorType === "npc") {
                 // Look up NPC name from the comment being replied to

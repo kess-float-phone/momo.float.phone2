@@ -12,6 +12,7 @@ import type { CalendarOwnerType, CalendarScheduleItem, CalendarWeekPlan } from "
 import {
   CALENDAR_DAYS_PER_PAGE_OPTIONS,
   CALENDAR_THEME_IDS,
+  carryScheduleExtras,
   deleteCalendarScheduleItem,
   loadCalendarConfig,
   loadOwnerCalendarPlans,
@@ -51,6 +52,7 @@ import {
 } from "@/lib/menstrual-storage";
 import { scheduleTimeZoneOf } from "@/lib/char-routine";
 import { isUserPromise, loadUserPlanContext, NO_USER_PLAN_CONTEXT } from "@/lib/schedule-user-plan";
+import { syncSharedSchedule } from "@/lib/schedule-relations";
 import { CalendarMonthPage } from "./calendar/month-page";
 import { CalendarDetailPage } from "./calendar/detail-page";
 import { CalendarEventEditModal, type CalendarEventDraft } from "./calendar/event-edit-modal";
@@ -374,6 +376,9 @@ export function PhoneCalendarApp({
         deleteCalendarScheduleItem(selectedOwner.ownerType, selectedOwner.ownerId, originalWeekStart, editingItem.id);
       }
     }
+    // 她只改了時間或地點：忙不忙、約好的標記、細節要跟著留下（狀態和晚點回覆都看它）
+    const original = editingItem.id ? ownerPlans.flatMap(plan => plan.items).find(item => item.id === editingItem.id) : undefined;
+    const extras = carryScheduleExtras(original, editingItem);
     // 多天：第一天沿用原 id（編輯場景），其餘每天各生成一條獨立日程
     for (let offset = 0; offset < dayCount; offset++) {
       const day = parseIsoDate(startDate);
@@ -390,20 +395,28 @@ export function PhoneCalendarApp({
         source: "manual",
         kind: editingItem.kind,
         colorKey: editingItem.colorKey ?? pickScheduleColorKey(editingItem.startTime),
+        createdAt: offset === 0 ? original?.createdAt : undefined,
+        ...extras,
       });
     }
+    // 兩個角色一起的事：另一個人的日程也改到同一個時間地點
+    const together = original && selectedOwner.ownerType === "character"
+      ? syncSharedSchedule(selectedOwner.ownerId, original, { date: startDate, startTime: editingItem.startTime, endTime: editingItem.endTime, location: editingItem.location.trim() })
+      : [];
     setEditingItem(null);
     refreshPlans();
-    onNotice?.(dayCount > 1 ? `已建立 ${dayCount} 天的日程` : "日程已儲存");
+    onNotice?.(together.length > 0 ? `日程已儲存，${together.join("、")}那邊也一起改了` : dayCount > 1 ? `已建立 ${dayCount} 天的日程` : "日程已儲存");
   };
 
   const handleDeleteItem = () => {
     if (!selectedOwner || !editingItem?.id) return;
     const targetWeekStart = getWeekStartIso(parseIsoDate(editingItem.originalDate || editingItem.date));
+    const original = ownerPlans.flatMap(plan => plan.items).find(item => item.id === editingItem.id);
     deleteCalendarScheduleItem(selectedOwner.ownerType, selectedOwner.ownerId, targetWeekStart, editingItem.id);
+    const together = original && selectedOwner.ownerType === "character" ? syncSharedSchedule(selectedOwner.ownerId, original, null) : [];
     setEditingItem(null);
     refreshPlans();
-    onNotice?.("日程已刪除");
+    onNotice?.(together.length > 0 ? `日程已刪除，${together.join("、")}那邊也一起取消了` : "日程已刪除");
   };
 
   const handleGenerate = async () => {

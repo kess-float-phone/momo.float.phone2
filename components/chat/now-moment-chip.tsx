@@ -8,6 +8,9 @@ import { canShowNow, formatStateValues, getLatestStateValues, getNowMoment, isNo
 import { getMoodState, moodBaselineLabel } from "@/lib/mood-tracker";
 import { getPresence, sleptForLabel, type Presence } from "@/lib/char-presence";
 import { REPLY_HOLD_EVENT } from "@/lib/reply-hold";
+import { CALENDAR_UPDATED_EVENT } from "@/lib/calendar-storage";
+import { CHAR_ROUTINE_UPDATED_EVENT, isSleepTitle } from "@/lib/char-routine";
+import { CHARACTERS_UPDATED_EVENT } from "@/lib/character-storage";
 import { useVisibleInterval } from "@/lib/use-visible-timer";
 import type { CalendarScheduleItem } from "@/lib/calendar-types";
 
@@ -15,21 +18,24 @@ export const OPEN_NOW_PANEL_EVENT = "float-open-now-panel";
 
 const AVAILABILITY_TEXT: Record<string, string> = { free: "空閒", busy: "忙碌", dnd: "繁忙", sleep: "睡覺" };
 
-/** 頂部狀態與面板共用：掛載時算一次，之後每分鐘、延後回覆標記變動時再算。 */
+/** 這些變了就重算：延後回覆標記、日程、作息、角色（時區） */
+const PRESENCE_EVENTS = [REPLY_HOLD_EVENT, CALENDAR_UPDATED_EVENT, CHAR_ROUTINE_UPDATED_EVENT, CHARACTERS_UPDATED_EVENT];
+
+/** 頂部狀態與面板共用：掛載時算一次，之後每分鐘、上面那些變動時再算。 */
 export function usePresence(characterId: string, enabled = true): Presence | null {
   const [presence, setPresence] = useState<Presence | null>(null);
   const refresh = useCallback(() => setPresence(enabled ? getPresence(characterId) : null), [characterId, enabled]);
   useEffect(() => {
     refresh();
-    window.addEventListener(REPLY_HOLD_EVENT, refresh);
-    return () => window.removeEventListener(REPLY_HOLD_EVENT, refresh);
+    for (const name of PRESENCE_EVENTS) window.addEventListener(name, refresh);
+    return () => { for (const name of PRESENCE_EVENTS) window.removeEventListener(name, refresh); };
   }, [refresh]);
   useVisibleInterval(refresh, 60_000, enabled);
   return presence;
 }
 
 function itemAvailabilityText(item: CalendarScheduleItem): string {
-  if (/睡|補眠/.test(item.title)) return AVAILABILITY_TEXT.sleep;
+  if (isSleepTitle(item.title)) return AVAILABILITY_TEXT.sleep;
   return item.availability ? AVAILABILITY_TEXT[item.availability] : "";
 }
 

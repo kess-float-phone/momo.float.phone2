@@ -15,11 +15,15 @@ import {
   CALENDAR_MEETUP_LABEL,
 } from "./calendar-utils";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
-import { normalizeTimeZone } from "./character-time";
-import { isUnagreedUserPlan, isUserPromise, loadUserPlanContext, NO_USER_PLAN_CONTEXT, USER_PLAN_NOTE, USER_PLAN_TAG, type UserPlanContext } from "./schedule-user-plan";
+import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { loadCharacters } from "./character-storage";
+import { formatScheduleChangeLines, loadScheduleChanges, noteScheduleChange } from "./schedule-changes";
+import { isUnagreedUserPlan, isUserPromise, loadUserPlanContext, NO_USER_PLAN_CONTEXT, planTitle, USER_PLAN_NOTE, USER_PLAN_TAG, type UserPlanContext } from "./schedule-user-plan";
 
 const STORAGE_KEY = "ai_phone_calendar_plans_v1";
 const CALENDAR_CONFIG_KEY = "ai_phone_calendar_config_v1";
+/** 日程有任何變動（手動、聊天、自動排、自訂 App）：開著的畫面照這個重讀 */
+export const CALENDAR_UPDATED_EVENT = "calendar-updated";
 registerKvMigration(STORAGE_KEY);
 registerKvMigration(CALENDAR_CONFIG_KEY);
 
@@ -163,6 +167,7 @@ export function saveCalendarWeekPlan(plan: CalendarWeekPlan): CalendarWeekPlan {
   );
   nextPlans.push(normalized);
   saveStore({ plans: nextPlans });
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(CALENDAR_UPDATED_EVENT));
   return normalized;
 }
 
@@ -184,6 +189,22 @@ export function replaceCalendarWeekItems(
   return saveCalendarWeekPlan(plan);
 }
 
+/**
+ * 改時間、地點時沒帶到的欄位照舊：事情沒換，忙不忙、約好的標記就不能不見（狀態、晚點回覆都看它）。
+ * 地點也沒換時細節才留，免得細節還寫著舊地方。
+ */
+export function carryScheduleExtras(
+  prev: CalendarScheduleItem | undefined,
+  next: Pick<CalendarScheduleItem, "title" | "location">,
+): Partial<Pick<CalendarScheduleItem, "availability" | "agreed" | "detail">> {
+  if (!prev || prev.title.trim() !== next.title.trim()) return {};
+  return {
+    ...(prev.availability ? { availability: prev.availability } : {}),
+    ...(prev.agreed ? { agreed: true } : {}),
+    ...(prev.detail && prev.location.trim() === next.location.trim() ? { detail: prev.detail } : {}),
+  };
+}
+
 export function upsertCalendarScheduleItem(
   ownerType: CalendarOwnerType,
   ownerId: string,
@@ -193,6 +214,7 @@ export function upsertCalendarScheduleItem(
   const plan = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
   const existingItems = plan?.items ?? [];
   const now = new Date().toISOString();
+  const prev = item.id ? existingItems.find(entry => entry.id === item.id) : undefined;
   const normalized: CalendarScheduleItem = {
     id: item.id ?? `calendar_item_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     date: item.date,
@@ -205,11 +227,16 @@ export function upsertCalendarScheduleItem(
     colorKey: item.colorKey || pickScheduleColorKey(item.startTime),
     source: item.source,
     ...(item.kind === "meetup" ? { kind: "meetup" as const } : {}),
-    createdAt: item.createdAt ?? now,
+    ...carryScheduleExtras(prev, item),
+    ...(item.availability ? { availability: item.availability } : {}),
+    ...(item.agreed ? { agreed: true } : {}),
+    ...(item.detail?.trim() ? { detail: item.detail.trim().slice(0, 80) } : {}),
+    createdAt: item.createdAt ?? prev?.createdAt ?? now,
     updatedAt: now,
   };
   const nextItems = existingItems.filter(entry => entry.id !== normalized.id);
   nextItems.push(normalized);
+  if (ownerType === "character") noteScheduleChange(ownerId, normalized.id, prev, normalized);
   return replaceCalendarWeekItems(ownerType, ownerId, weekStart, nextItems);
 }
 
@@ -220,6 +247,8 @@ export function deleteCalendarScheduleItem(
   itemId: string,
 ): CalendarWeekPlan {
   const plan = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
+  const prev = plan?.items.find(item => item.id === itemId);
+  if (ownerType === "character" && prev) noteScheduleChange(ownerId, itemId, prev, null);
   return replaceCalendarWeekItems(ownerType, ownerId, weekStart, (plan?.items ?? []).filter(item => item.id !== itemId));
 }
 
@@ -227,13 +256,19 @@ export function formatCalendarScheduleForPrompt(
   ownerType: CalendarOwnerType,
   ownerId: string,
   weekStart: string,
+  /** 正要重排的那幾天：先不給舊的 AI 條目看，免得被原樣照抄 */
+  hideGenerated?: ScheduleDateScope,
 ): string {
-  const plan = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
+  const context = ownerType === "character" ? loadUserPlanContext(ownerId) : NO_USER_PLAN_CONTEXT;
+  const aside = ownerType === "character" ? asideLines(ownerId, weekStart, context) : [];
+  const stored = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
+  const plan = stored && hideGenerated !== undefined
+    ? { ...stored, items: stored.items.filter(item => item.source === "manual" || !inScope(item.date, hideGenerated)) }
+    : stored;
   if (!plan || plan.items.length === 0) {
-    return "本週暫無明確日程安排。";
+    return ["本週暫無明確日程安排。", ...aside].join("\n");
   }
 
-  const context = ownerType === "character" ? loadUserPlanContext(ownerId) : NO_USER_PLAN_CONTEXT;
   const grouped = new Map<string, CalendarScheduleItem[]>();
   for (const item of plan.items) {
     const arr = grouped.get(item.date) || [];
@@ -248,19 +283,46 @@ export function formatCalendarScheduleForPrompt(
         return `${date} ${getWeekdayLabel(date)}：暫無明確安排`;
       }
       const summary = items
-        .map(item => `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.kind === "meetup" && isUserPromise(item, context) ? `【${CALENDAR_MEETUP_LABEL}】` : ""}${item.title}${isUnagreedUserPlan(item, context) ? USER_PLAN_TAG : ""}`)
+        .map(item => `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.kind === "meetup" && isUserPromise(item, context) ? `【${CALENDAR_MEETUP_LABEL}】` : ""}${planTitle(item, context)}${isUnagreedUserPlan(item, context) ? USER_PLAN_TAG : ""}`)
         .join("；");
       return `${date} ${getWeekdayLabel(date)}：${summary}`;
     });
   if (plan.items.some(item => isUnagreedUserPlan(item, context))) lines.push(USER_PLAN_NOTE);
-  return lines.join("\n");
+  return [...lines, ...aside].join("\n");
+}
+
+const MAX_LATER_PROMISES = 4;
+const LATER_DAYS = 14;
+
+/**
+ * 接在一週日程後面、日曆本身看不出來的三件事：這週以後已經約好的、改過或取消的、約好的時間已經過了。
+ * 只有看這週或之後的週才寫；看舊的週不用。
+ */
+function asideLines(ownerId: string, weekStart: string, context: UserPlanContext): string[] {
+  const timeZone = normalizeTimeZone(loadCharacters().find(character => character.id === ownerId)?.timeZone) ?? getSystemTimeZone();
+  const wall = zonedWallClock(new Date(), timeZone);
+  const today = formatIsoDate(wall);
+  if (weekStart < getWeekStartIso(wall)) return [];
+  const items = loadOwnerCalendarPlans("character", ownerId).flatMap(plan => plan.items);
+  const promised = items.filter(item => (item.kind === "meetup" || item.agreed) && isUserPromise(item, context));
+  const weekEnd = getWeekDates(weekStart)[6];
+  const last = formatIsoDate(new Date(wall.getFullYear(), wall.getMonth(), wall.getDate() + LATER_DAYS));
+  const later = promised.filter(item => item.date > weekEnd && item.date <= last).slice(0, MAX_LATER_PROMISES);
+  const nowClock = `${String(wall.getHours()).padStart(2, "0")}:${String(wall.getMinutes()).padStart(2, "0")}`;
+  const over = promised.some(item => item.date >= weekStart && item.date <= weekEnd
+    && (item.date < today || (item.date === today && item.endTime <= nowClock)));
+  return [
+    ...(later.length ? [`之後已經約好的：${later.map(item => `${item.date} ${getWeekdayLabel(item.date)} ${item.startTime}-${item.endTime} @${item.location || "未定"} ${planTitle(item, context)}`).join("；")}`] : []),
+    ...formatScheduleChangeLines(loadScheduleChanges(ownerId, today, items), (title, id) => planTitle({ id, title }, context)),
+    ...(over ? ["約好的時間已經過了的：有沒有真的做，看聊天和線下紀錄；沒提過就禁止說成已經一起做過，可以問對方。"] : []),
+  ];
 }
 
 const AVAILABILITY_PROMPT: Record<string, string> = { free: "空閒", busy: "忙碌，抽空看手機", dnd: "繁忙，沒辦法看手機" };
 
-export function formatCalendarScheduleItemForPrompt(item: Pick<CalendarScheduleItem, "startTime" | "endTime" | "location" | "title"> & Partial<Pick<CalendarScheduleItem, "availability" | "detail" | "source" | "kind" | "agreed">>, context: UserPlanContext = NO_USER_PLAN_CONTEXT): string {
+export function formatCalendarScheduleItemForPrompt(item: Pick<CalendarScheduleItem, "startTime" | "endTime" | "location" | "title"> & Partial<Pick<CalendarScheduleItem, "id" | "availability" | "detail" | "source" | "kind" | "agreed">>, context: UserPlanContext = NO_USER_PLAN_CONTEXT): string {
   const extra = [item.detail?.trim(), item.availability ? AVAILABILITY_PROMPT[item.availability] : ""].filter(Boolean).join("；");
-  return `${item.startTime}-${item.endTime} @${item.location || "未定"} ${item.title}${isUnagreedUserPlan(item, context) ? USER_PLAN_TAG : ""}${extra ? `（${extra}）` : ""}`;
+  return `${item.startTime}-${item.endTime} @${item.location || "未定"} ${planTitle(item, context)}${isUnagreedUserPlan(item, context) ? USER_PLAN_TAG : ""}${extra ? `（${extra}）` : ""}`;
 }
 
 /** 把某時區的牆上時間轉成本機 Date（年月日時分相同），讓既有以本機時間計算的函式照那個時區算 */
@@ -316,51 +378,17 @@ export function cleanScheduleTitle(title: string): string {
   return parts.join("，") || title.replace(/\|/g, "").trim();
 }
 
-/**
- * 重新生成前清掉本週的 AI 生成條目（保留手動條目）。
- * 否則舊的生成結果會經由日程 marker 進入提示詞，被模型原樣照抄——
- * 導致"重新生成永遠一字不差"。返回被移除的條目，供生成失敗時恢復。
- */
-export function clearGeneratedWeekItems(
-  ownerType: CalendarOwnerType,
-  ownerId: string,
-  weekStart: string,
-  scope?: ScheduleDateScope,
-): CalendarScheduleItem[] {
-  const existing = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
-  const items = existing?.items ?? [];
-  const isRemovable = (item: CalendarScheduleItem) => item.source !== "manual" && inScope(item.date, scope);
-  const removed = items.filter(isRemovable);
-  if (removed.length === 0) return [];
-  replaceCalendarWeekItems(ownerType, ownerId, weekStart, items.filter(item => !isRemovable(item)));
-  return removed;
-}
-
-/** 生成失敗時，把 clearGeneratedWeekItems 移除的條目加回本週計劃。 */
-export function restoreCalendarWeekItems(
-  ownerType: CalendarOwnerType,
-  ownerId: string,
-  weekStart: string,
-  itemsToRestore: CalendarScheduleItem[],
-): void {
-  if (itemsToRestore.length === 0) return;
-  const existing = loadCalendarWeekPlan(ownerType, ownerId, weekStart);
-  replaceCalendarWeekItems(ownerType, ownerId, weekStart, sortScheduleItems([
-    ...(existing?.items ?? []),
-    ...itemsToRestore,
-  ]));
-}
-
 export function buildCalendarScheduleMarker(
   ownerType: CalendarOwnerType,
   ownerId: string,
   weekStart: string,
+  hideGenerated?: ScheduleDateScope,
 ): string {
   const ownerLabel = ownerType === "user" ? "使用者" : "角色";
   return [
     `當前檢視周起始日期：${weekStart}`,
     `${ownerLabel}本週日程：`,
-    formatCalendarScheduleForPrompt(ownerType, ownerId, weekStart),
+    formatCalendarScheduleForPrompt(ownerType, ownerId, weekStart, hideGenerated),
   ].join("\n");
 }
 

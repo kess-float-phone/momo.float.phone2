@@ -6,18 +6,23 @@ import {
   FLOAT_INVITES_UPDATED_EVENT,
   acceptFloatInvite,
   declineFloatInvite,
-  getFloatInvite,
-  type FloatInvite,
+  getLiveFloatInvite,
+  type LiveFloatInvite,
 } from "@/lib/float-invites";
+import { CALENDAR_UPDATED_EVENT } from "@/lib/calendar-storage";
 
 export function FloatInviteCard({ inviteId }: { inviteId: string }) {
-  const [invite, setInvite] = useState<FloatInvite | undefined>(() => getFloatInvite(inviteId));
+  const [invite, setInvite] = useState<LiveFloatInvite | undefined>(() => getLiveFloatInvite(inviteId));
 
   useEffect(() => {
-    const refresh = () => setInvite(getFloatInvite(inviteId));
+    const refresh = () => setInvite(getLiveFloatInvite(inviteId));
     refresh();
     window.addEventListener(FLOAT_INVITES_UPDATED_EVENT, refresh);
-    return () => window.removeEventListener(FLOAT_INVITES_UPDATED_EVENT, refresh);
+    window.addEventListener(CALENDAR_UPDATED_EVENT, refresh);
+    return () => {
+      window.removeEventListener(FLOAT_INVITES_UPDATED_EVENT, refresh);
+      window.removeEventListener(CALENDAR_UPDATED_EVENT, refresh);
+    };
   }, [inviteId]);
 
   if (!invite) return null;
@@ -31,7 +36,7 @@ export function FloatInviteCard({ inviteId }: { inviteId: string }) {
           <button type="button" className="float-invite-accept" onClick={() => acceptFloatInvite(invite.id)}>答應</button>
         </div>
       ) : (
-        <div className="float-invite-result">{invite.status === "accepted" ? "約好了" : "這次先不去"}</div>
+        <div className="float-invite-result">{invite.cancelled ? "已經取消" : invite.status === "accepted" ? "約好了" : "這次先不去"}</div>
       )}
     </section>
   );
