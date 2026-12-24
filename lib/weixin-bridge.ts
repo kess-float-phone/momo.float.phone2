@@ -947,7 +947,7 @@ async function handleIncomingMessage(
     // 3. 用 parseAIResponse 解析（和 follow-up-service / chat-room 一致）
     const previousState = getLatestCharacterStateValues(bot.characterId);
 
-    const parsedReply = parseAIResponse(rawReply, previousState);
+    const parsedReply = parseAIResponse(rawReply, previousState, { splitLines: true });
     const { stateValues, freshStateValues, statusPanel, innerMonologue } = parsedReply;
     // 隔著世界的角色給不了真的錢：轉帳／紅包／代付卡不送出
     const parts = dropCrossWorldMoneyParts(parsedReply.parts, bot.characterId);
