@@ -1,0 +1,77 @@
+/* 大廳的海圖配色限於選圖與建圖，不覆寫遊玩中的世界主題。 */
+.adv-lobby {
+  --c-adv-bg: var(--c-page-body-bg);
+  --c-adv-panel-bg: var(--c-panel);
+  --c-adv-text: var(--c-text-title);
+  --c-adv-text-dim: var(--c-text);
+  --c-adv-text-muted: var(--c-text);
+  --c-adv-input-border: var(--c-adv-accent-dim);
+  --c-adv-accent: color-mix(in srgb, var(--c-icon-teal) 70%, var(--c-text-title));
+  --c-adv-accent-dim: color-mix(in srgb, var(--c-adv-accent) 28%, transparent);
+  background:
+    radial-gradient(ellipse at 14% 20%, color-mix(in srgb, var(--c-icon-teal) 21%, transparent), transparent 70%),
+    linear-gradient(155deg, var(--c-adv-bg), color-mix(in srgb, var(--c-adv-bg) 89%, var(--ui-iris)));
+}
+html[data-float-dark] .adv-lobby {
+  --c-adv-accent: color-mix(in srgb, var(--c-icon-teal) 52%, var(--c-text-title));
+}
+.adv-lobby :is(button, input, textarea):focus-visible { outline: 2px solid var(--c-adv-accent) !important; outline-offset: -2px; }
+.adv-lobby button:active:not(:disabled) { opacity: .66; }
+.adv-lobby .tome-seal { min-width: 0; overflow-wrap: anywhere; }
+.adv-lobby .tome-seal[aria-pressed="true"] { font-weight: 700; }
+.adv-atlas, .adv-world-card header, .adv-chart-actions {
+  display: flex; gap: 8px; justify-content: space-between; align-items: center;
+}
+.adv-atlas { padding: 12px 2px 16px; color: var(--c-text); font-size: calc(13px * var(--app-text-scale, 1)); }
+.adv-atlas h2 { font-size: calc(22px * var(--app-text-scale, 1)); color: var(--c-adv-text); font-weight: 700; }
+.adv-world-card, .adv-uncharted {
+  margin-bottom: 16px; border-radius: var(--ui-radius-card); background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-card); overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+.adv-uncharted {
+  display: grid; gap: 8px; justify-items: center; padding: 48px 16px;
+  font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text);
+}
+.adv-uncharted svg { color: var(--c-adv-accent); margin-bottom: 12px; }
+.adv-uncharted strong { font-size: calc(17px * var(--app-text-scale, 1)); color: var(--c-adv-text); }
+.adv-world-card header { padding: 14px 16px; }
+.adv-world-card h3 { font-size: calc(19px * var(--app-text-scale, 1)); font-weight: 700; }
+.adv-world-card header span {
+  padding: 4px 10px; border-radius: 99px; flex: none; color: var(--c-adv-accent);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-size: calc(12px * var(--app-text-scale, 1)); font-weight: 600;
+}
+.adv-world-card header [data-status="failed"], .adv-world-card p[role="alert"] { color: var(--c-danger); }
+.adv-chart {
+  position: relative; color: var(--c-adv-accent); padding: 8px;
+  background:
+    linear-gradient(to right, var(--ui-hairline) .6px, transparent .6px) center / 26px 26px,
+    linear-gradient(var(--ui-hairline) .6px, transparent .6px) center / 26px 26px,
+    color-mix(in srgb, var(--c-icon-teal) 10%, var(--c-page-body-bg));
+}
+.adv-chart svg:first-child { position: absolute; top: 12px; right: 12px; }
+.adv-chart svg:last-child { width: 100%; height: clamp(148px, 24vh, 230px); }
+.adv-expedition {
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  padding: 16px 16px 0; color: var(--c-text); font-size: calc(12px * var(--app-text-scale, 1));
+}
+.adv-location { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.adv-expedition strong {
+  display: flex; align-items: center; gap: 4px;
+  color: var(--c-adv-text); font-size: calc(15px * var(--app-text-scale, 1));
+}
+.adv-expedition strong + span { font-weight: 600; color: var(--c-adv-accent); }
+.adv-expedition progress { width: 100%; height: 6px; border: none; border-radius: 8px; overflow: hidden; accent-color: var(--c-adv-accent); }
+.adv-expedition progress::-webkit-progress-bar { background: var(--ui-hairline); }
+.adv-expedition progress::-webkit-progress-value { background: var(--c-adv-accent); }
+.adv-world-card p { padding: 12px 16px; line-height: 1.65; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text); }
+.adv-chart-actions { padding: 0 16px 16px; font-size: calc(14px * var(--app-text-scale, 1)); }
+.adv-chart-actions button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  min-width: 44px; min-height: 44px; font-weight: 600; border-radius: var(--ui-radius);
+  color: color-mix(in srgb, var(--c-icon) 78%, transparent); border: 1px solid var(--ui-hairline);
+}
+.adv-chart-actions button:first-child { flex: 1; background: var(--c-adv-accent); color: var(--c-adv-bg); }
+@media (prefers-reduced-motion: reduce) {
+  .adv-lobby .tome-seal { transition: none !important; }
+}
