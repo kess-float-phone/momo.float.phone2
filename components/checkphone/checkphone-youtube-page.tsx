@@ -507,6 +507,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
 
         {payload && (view === "history" || view === "watchLater" || view === "likedVideos") ? (
           <section className="cp-youtube-video-list">
+            {listVideos.length === 0 ? <div data-cp-list="" /> : null}
             {view === "history"
               ? groupedHistory.map((group) => (
                   <div key={group.label || "unknown"} className="cp-youtube-date-group">

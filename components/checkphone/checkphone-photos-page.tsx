@@ -270,6 +270,8 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
               </section>
             )}
 
+            {homeSection === "featured" && !featuredPhoto ? <div data-cp-list="" /> : null}
+
             {homeSection === "albums" && (
               <section className="cp-photo-albums">
                 <div className="cp-photo-section-title">相簿</div>

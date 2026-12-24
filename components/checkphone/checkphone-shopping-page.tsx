@@ -378,6 +378,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
               {selectedTab === "cart" && (
                 <section style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                   <h2 style={{ fontSize: "calc(19px*var(--app-text-scale,1))", fontWeight: "bold", color: "#222", margin: "0 0 8px 4px" }}>Cart</h2>
+                  {payload.cartItems.length === 0 ? <div data-cp-list="" /> : null}
                   {payload.cartItems.map((item) => (
                     <button
                       key={item.id}
@@ -431,6 +432,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
               {selectedTab === "orders" && (
                 <section style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                   <h2 style={{ fontSize: "calc(19px*var(--app-text-scale,1))", fontWeight: "bold", color: "#222", margin: "0 0 8px 4px" }}>Orders</h2>
+                  {payload.orders.length === 0 ? <div data-cp-list="" /> : null}
                   {payload.orders.map((order) => (
                     <button
                       key={order.id}

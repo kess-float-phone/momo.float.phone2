@@ -151,14 +151,28 @@ export const DREAM_STORY_DREAMLIKE_RULES: readonly string[] = [
  * 放在寫法最後，另外每一輪的最後一則訊息再提醒一次（世界書、角色卡都在前面，這一句離生成最近）。
  */
 export const DREAM_STYLE_FOCUS: Record<OfflineStyle, string> = {
-  inner: "- **這場夢側重內心**：鏡頭貼在{{char}}心裡，心理活動要佔全文一半左右——他當下在想什麼、想起什麼、想說卻沒說出口的話、想做又忍住的事、兩種情緒怎麼互相拉扯、他對自己的反應有什麼評價。每一個動作、每一句對白前後，都寫出他心裡的那一層（例如嘴上說的和心裡想的不一樣）。場景和光影只是點綴，夠交代在哪裡就好；上面「光影、聲音、溫度」那條在這場夢裡退到次要。",
+  inner: "- **這場夢側重內心**：鏡頭貼在{{char}}心裡，心理活動要佔全文一半左右：他當下在想什麼、想起什麼、想說卻沒說出口的話、想做又忍住的事、兩種情緒怎麼互相拉扯、他對自己的反應有什麼評價。每一個動作、每一句對白前後，都寫出他心裡的那一層（例如嘴上說的和心裡想的不一樣）。場景和光影只是點綴，夠交代在哪裡就好；上面「光影、聲音、溫度」那條在這場夢裡退到次要。",
   action: "- **這場夢側重看得見的**：以{{char}}的動作、表情、語氣、停頓、手邊的東西和場景變化為主，情緒從這些細節裡透出來；內心只佔一小部分（大約一兩成），用一兩句點到為止，不大段剖白。",
 };
 
 export function dreamStyleReminder(style: OfflineStyle, name: string): string {
   return normalizeOfflineStyle(style) === "inner"
-    ? `（寫法提醒：這一段側重${name}的內心——心理活動、沒說出口的念頭和情緒拉扯要佔一半左右，每個動作與對白都帶出他心裡的那一層。）`
-    : `（寫法提醒：這一段側重看得見的——動作、神情、語氣和場景為主，${name}的內心只用一兩句點到。）`;
+    ? `（寫法提醒：這一段側重${name}的內心：心理活動、沒說出口的念頭和情緒拉扯要佔一半左右，每個動作與對白都帶出他心裡的那一層。）`
+    : `（寫法提醒：這一段側重看得見的：動作、神情、語氣和場景為主，${name}的內心只用一兩句點到。）`;
+}
+
+/**
+ * 每輪貼在最後的文筆提醒：世界書的文風規則離動筆的地方太遠，套話和前文的比喻還是會漏出來。
+ * 只寫原則，不放例句（例句會被照抄）；醒來那段沒有夢裡進行中的事，只留文筆那兩句。
+ */
+export function dreamProseReminder(names: { char: string; user: string }, awake = false): string {
+  return [
+    "（文筆提醒：",
+    "- 不用小說套話和 AI 腔；不用先否定再翻轉的句型，段落結尾不補一句點題或昇華，不用破折號製造停頓。",
+    `- 前文用過的比喻、意象、形容，和${names.char}的職業、身體特徵，這一段不再拿出來講；每個段落都要有新的動作、念頭或對白。`,
+    ...(awake ? [] : [`- 已經順著進行的事直接往下寫，${names.char}不反覆徵詢、不反覆猶豫；${names.user}說停或明顯抗拒時就停下來。`]),
+    "- 世界設定裡寫了文風規則就照著寫，跟這裡衝突時以世界設定為準。）",
+  ].join("\n");
 }
 
 export function dreamStoryWritingRules(style: OfflineStyle, names: { char: string; user: string }): string[] {
@@ -239,7 +253,8 @@ export function buildDreamStoryMessages(
   }
   // 側重提醒放在最後一則（離生成最近，世界書與角色卡的寫作指示都在前面）
   const last = messages[messages.length - 1];
-  const reminder = dreamStyleReminder(story.style, name);
+  const awake = action.kind === "wake" || (action.kind === "resume" && story.turns[story.turns.length - 1]?.role === "wake");
+  const reminder = `${dreamStyleReminder(story.style, name)}\n${dreamProseReminder({ char: name, user: userName }, awake)}`;
   if (last.role === "user") last.content += `\n${reminder}`;
   else messages.push({ role: "user", content: reminder });
   return messages;
