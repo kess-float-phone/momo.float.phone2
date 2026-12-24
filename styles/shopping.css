@@ -1,6 +1,8 @@
 /* 僅購物 App，避免影響共用 cp-shopping 樣式的查手機。 */
 .cp-shopping-module.shop-store {
-  --shop-wash: linear-gradient(130deg, color-mix(in srgb, var(--ui-sky) 17%, var(--c-page-body-bg)), color-mix(in srgb, var(--ui-iris) 19%, var(--c-page-body-bg)));
+  --shop-accent: color-mix(in srgb, var(--c-icon-rose) 56%, var(--c-text-title));
+  --shop-muted: color-mix(in srgb, var(--c-text) 72%, var(--c-panel));
+  --shop-wash: linear-gradient(130deg, color-mix(in srgb, var(--c-icon-rose) 15%, var(--c-page-body-bg)), color-mix(in srgb, var(--ui-iris) 19%, var(--c-page-body-bg)));
   --shop-danger: color-mix(in srgb, var(--c-danger) 55%, var(--c-text-title));
   --shop-success: color-mix(in srgb, var(--c-success) 50%, var(--c-text-title));
   font-family: var(--app-font-family);
@@ -10,6 +12,10 @@
   overflow-wrap: anywhere;
 }
 
+html[data-float-theme="dark"][data-float-dark] .cp-shopping-module.shop-store {
+  --shop-accent: color-mix(in srgb, var(--c-icon-rose) 45%, var(--c-text-title));
+  --shop-wash: linear-gradient(130deg, color-mix(in srgb, var(--ui-sky) 14%, var(--c-page-body-bg)), color-mix(in srgb, var(--ui-iris) 19%, var(--c-page-body-bg)));
+}
 .shop-store .cp-bilingual--shopping { --cp-bilingual-accent: var(--shop-accent); }
 .shop-store .shop-heading { font-size: calc(17px * var(--app-text-scale, 1)); }
 .shop-store .shop-catalog { padding: 0 16px 12px; }
@@ -87,7 +93,7 @@
 }
 .shop-store .cp-shopping-card-title-original { white-space: normal; overflow: visible; }
 .shop-store .shop-preview {
-  --tint: var(--ui-sky);
+  --tint: var(--c-icon-rose);
   position: relative;
   display: grid;
   place-items: center;
@@ -134,7 +140,7 @@
   background: radial-gradient(circle, var(--c-panel) 48%, transparent 51%);
   color: var(--c-text);
 }
-.shop-store .shop-preview button[aria-pressed="true"] { color: var(--shop-danger); }
+.shop-store .shop-preview button[aria-pressed="true"] { color: var(--shop-accent); }
 .shop-store .shop-buy button { margin-left: auto; color: var(--shop-on-accent); background: var(--shop-accent); }
 .shop-store .shop-buy button[data-in-cart="true"] { background: var(--shop-accent-soft); color: var(--shop-accent); }
 .shop-store .shop-totals {

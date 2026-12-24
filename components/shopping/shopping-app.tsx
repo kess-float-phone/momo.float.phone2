@@ -1092,7 +1092,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <button type="button" aria-label="清空購物痕跡" onClick={() => setClearConfirmOpen(true)} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
-                <Trash2 size={18} strokeWidth={2.2} />
+                <Trash2 color="var(--shop-muted)" size={18} strokeWidth={2.2} />
               </button>
               <button type="button" aria-label="提示詞設定" onClick={() => openPromptSettings()} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
                 <MoreHorizontal size={21} strokeWidth={2.35} />
@@ -1169,10 +1169,10 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     <ellipse cx="68" cy="76" rx="51" ry="7" fill="var(--ui-iris)" opacity=".22" />
                     <path d="M18 61C-14 16 71 9 100 33s14 31 3 32" stroke="var(--ui-sky)" strokeDasharray="3 4"/>
                     <g transform="rotate(-9 62 49)">
-                      <path d="M51 33V21a12 12 0 0 1 24 0v12" stroke="#737ac6" strokeWidth="4"/>
-                      <path d="m31 25 52 3 9 46-67-5z" fill="#839ff2"/>
-                      <path d="M83 28l12-5 12 42-15 9z" fill="#6264ae"/>
-                      <path d="m31 25 14-5 50 3-12 5z" fill="#cdd6ff"/>
+                      <path d="M51 33V21a12 12 0 0 1 24 0v12" stroke="var(--shop-accent)" strokeWidth="4"/>
+                      <path d="m31 25 52 3 9 46-67-5z" fill="var(--c-icon-rose)"/>
+                      <path d="M83 28l12-5 12 42-15 9z" fill="var(--shop-accent)"/>
+                      <path d="m31 25 14-5 50 3-12 5z" fill="var(--c-panel)"/>
                       <path d="M46 35c1 25 28 25 26 0" stroke="var(--c-panel)" strokeWidth="4" strokeLinecap="round"/>
                     </g>
                     <path d="m94 37 14 2 14 19-20 13-13-20z" fill="var(--ui-apricot)"/>
@@ -1338,7 +1338,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                                 event.stopPropagation();
                                 setConfirmCartDeleteItemId(item.id);
                               }} style={{ border: "none", background: "transparent", color: "var(--shop-accent)", padding: 0 }}>
-                                <Trash2 size={16} />
+                                <Trash2 color="var(--shop-muted)" size={16} />
                               </button>
                             </div>
                             <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)", marginTop: "4px" }}>{item.merchantLabel}</span>
