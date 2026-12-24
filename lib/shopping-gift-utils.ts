@@ -66,8 +66,10 @@ export function loadSentShoppingGiftIds(): Set<string> {
 
 export function loadDeliveredShoppingGifts(options: LoadShoppingGiftOptions = {}): ShoppingGiftCandidate[] {
   const nowMs = options.nowMs ?? Date.now();
-  const sentIds = options.includeSent ? new Set<string>() : loadSentShoppingGiftIds();
   const state = loadShoppingState();
+  // 沒有到貨的東西就不用翻全部聊天找送過哪些（聊天室每多一則訊息都會算一次）
+  if (!state.orders.some(order => isOrderDelivered(order, nowMs))) return [];
+  const sentIds = options.includeSent ? new Set<string>() : loadSentShoppingGiftIds();
   const gifts: ShoppingGiftCandidate[] = [];
 
   for (const order of state.orders) {

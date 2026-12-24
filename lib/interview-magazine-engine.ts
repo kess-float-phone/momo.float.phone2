@@ -1,4 +1,5 @@
 import { jsonrepair } from "jsonrepair";
+import { nextPaint } from "./next-paint";
 
 import { loadCharacters } from "./character-storage";
 import type { Character } from "./character-types";
@@ -549,6 +550,7 @@ export async function generateCharacterInterviewAnswer(params: {
   round: number;
   lastUserAnswer?: string;
 }): Promise<string> {
+  await nextPaint(); // 先讓「生成中」畫出來
   const context = loadInterviewContextForGuests(normalizeCharacterIds(params.characterIds), params.userIdentityId);
   const guest = findGuestContext(context, params.characterId);
   const transcript = formatInterviewTranscript(params.transcript, guest.character.name, context.userName, getCharacterNameMap(context));

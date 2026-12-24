@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getAllCharacterIdsWithMemories, getMemoryCount, getMemoryCountByType, loadMemoryConfig, loadMemoryEntries, loadMemoryEntriesByType, saveMemoryEntry } from "../../lib/memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "../../lib/memory-service";
-import { loadCalendarWeekPlan, loadOwnerCalendarPlans, saveCalendarWeekPlan } from "../../lib/calendar-storage";
+import { deleteCalendarScheduleItem, loadCalendarWeekPlan, loadOwnerCalendarPlans, saveCalendarWeekPlan, upsertCalendarScheduleItem } from "../../lib/calendar-storage";
 import { getApiLogs, pushApiLog, type DebugInfo } from "../../lib/api-log-store";
 import { kvGet, kvSet } from "../../lib/kv-db";
 import type { MemoryEntry } from "../../lib/memory-types";
@@ -129,4 +129,25 @@ test("呼叫紀錄：切接字串的結果跟整份解析再序列化逐字相�
     kvSet(KEY, JSON.stringify([{ ...big, id: "b1" }, { ...big, id: "b2" }, { ...big, id: "b3" }]));
     push(1002, 3);
     assert.deepEqual(getApiLogs().map(log => log.id).slice(0, 2), ["b2", "b3"]);
+});
+
+test("日程存完沿用沒動到的週：讀回來跟整份重新解析一樣，改回傳的物件也不會弄髒", () => {
+    const KEY = "ai_phone_calendar_plans_v1";
+    kvSet(KEY, JSON.stringify({ plans: [] }));
+    const item = (id: string, date: string) => ({ id, date, startTime: "09:00", endTime: "10:00", location: "家", title: `事 ${id}`, emoji: undefined, source: "manual" as const });
+    const check = (label: string) => {
+        const cached = loadOwnerCalendarPlans("character", "c");
+        kvSet(KEY, `${kvGet(KEY)} `); // 內容相同、字串不同：強迫重新解析
+        assert.deepEqual(cached, loadOwnerCalendarPlans("character", "c"), label);
+    };
+    for (let i = 0; i < 6; i++) {
+        upsertCalendarScheduleItem("character", "c", i % 2 ? "2026-01-05" : "2026-01-12", item(`i${i}`, i % 2 ? "2026-01-06" : "2026-01-13"));
+        check(`新增 ${i}`);
+    }
+    const saved = upsertCalendarScheduleItem("character", "c", "2026-01-05", item("i1", "2026-01-07"));
+    saved.items.length = 0;
+    assert.equal(loadCalendarWeekPlan("character", "c", "2026-01-05")?.items.length, 3);
+    deleteCalendarScheduleItem("character", "c", "2026-01-05", "i1");
+    check("刪除");
+    assert.equal(loadCalendarWeekPlan("character", "c", "2026-01-05")?.items.length, 2);
 });

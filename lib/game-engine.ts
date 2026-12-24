@@ -1,4 +1,5 @@
 import { loadCharacters } from "./character-storage";
+import { nextPaint } from "./next-paint";
 import type { Character } from "./character-types";
 import { ChatEngineError, sendLLMRequest } from "./chat-engine";
 import { buildCalendarScheduleMarker } from "./calendar-storage";
@@ -77,6 +78,7 @@ export async function buildGameRolePackage(input: {
   mode: GameRolePackageMode;
   activationContext?: string;
 }): Promise<GameRolePackage> {
+  await nextPaint(); // 先讓「生成中」畫出來
   const configs = resolveGameConfigs(input.characterId);
   if (!configs.character) throw new ChatEngineError(`Character not found: ${input.characterId}`);
 

@@ -70,6 +70,7 @@ import { Toggle, Input } from "@/components/ui/form";
 import { normalizeOfflineStyle, OFFLINE_STYLE_LABELS, type OfflineStyle } from "@/lib/chat-offline-bridge";
 import { isAiSelfCharacter } from "@/lib/real-world/prompt";
 import { PageShell } from "@/components/ui/page-shell";
+import { AfterPaint } from "@/components/ui/after-paint";
 
 // 自定義狀態列預填模板：微博主頁（契約=「狀態列」章節整段正文，含【邏輯】【格式】與包裹要求）
 // 預覽用的預設示例資料：契約沒有自帶示例時兜底，欄位與下面的微博模板對應
@@ -1070,6 +1071,7 @@ export function ChatSettingsPanel({
 
     return (
         <PageShell title="聊天資訊" onBack={onClose} className="absolute inset-0 z-[100]">
+            <AfterPaint>
             <div className="page-menu chat-info-menu">
                 {/* Basic Info & Search */}
                 <div className="menu-group">
@@ -2302,6 +2304,7 @@ export function ChatSettingsPanel({
                     </div>
                 </div>
             )}
+            </AfterPaint>
         </PageShell>
     );
 }

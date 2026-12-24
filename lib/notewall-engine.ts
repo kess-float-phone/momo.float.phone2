@@ -1,4 +1,5 @@
 import { loadCharacters } from "./character-storage";
+import { nextPaint } from "./next-paint";
 import type { Character } from "./character-types";
 import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-engine";
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
@@ -103,6 +104,7 @@ async function resolveNoteWallGeneration(
   appTags: string[],
   noteWallContext = "",
 ): Promise<ResolvedNoteWallGeneration> {
+  await nextPaint(); // 先讓「生成中」畫出來
   const character = loadCharacters().find(entry => entry.id === characterId);
   if (!character) throw new ChatEngineError("找不到要生成便籤的角色。");
 

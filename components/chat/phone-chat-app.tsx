@@ -8,7 +8,7 @@ import { ChatRoom } from "./chat-room";
 import { MascotChatRoom } from "./mascot-chat-room";
 import { UserProfilePanel } from "./user-profile-panel";
 import { MessageCircle, Users, Aperture, UserRound } from "lucide-react";
-import { ChatSession, loadChatSessions, pushChatMessage, hydrateChatStorage, markChatSessionRead, setActiveChatSessionId } from "@/lib/chat-storage";
+import { ChatSession, loadChatSessions, pushChatMessage, hydrateChatStorage, isChatStorageHydrated, markChatSessionRead, setActiveChatSessionId } from "@/lib/chat-storage";
 import { notifyMascotPageContext } from "@/lib/mascot-events";
 import { loadCharacters } from "@/lib/character-storage";
 import { SessionCustomCSS } from "@/components/ui/session-custom-css";
@@ -32,7 +32,9 @@ export type PhoneChatAppProps = {
 
 export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSessionId, initialTab, onSessionChange, sharePayload, onShareDone }: PhoneChatAppProps) {
     const [activeTab, setActiveTab] = useState<TabKey>(initialTab ?? "messages");
-    const [activeSession, setActiveSession] = useState<ChatSession | null>(null);
+    // 聊天資料已經讀進來時直接畫，不先空一格
+    const [activeSession, setActiveSession] = useState<ChatSession | null>(() =>
+        initialSessionId && isChatStorageHydrated() ? loadChatSessions().find(s => s.id === initialSessionId) ?? null : null);
     const [activeMascot, setActiveMascot] = useState(false);
     // Chat app-level custom CSS (affects all chat pages, lower priority than per-session CSS)
     const [chatAppCSS, setChatAppCSS] = useState(() =>
@@ -40,7 +42,7 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
     );
     // Cache all visited sessions so their ChatRoom stays mounted (hidden)
     const [visitedSessions, setVisitedSessions] = useState<Map<string, ChatSession>>(new Map());
-    const [dbReady, setDbReady] = useState(false);
+    const [dbReady, setDbReady] = useState(isChatStorageHydrated);
     const [hideTabBar, setHideTabBar] = useState(false);
 
     // Hydrate IndexedDB → in-memory caches on mount

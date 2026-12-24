@@ -114,6 +114,7 @@ import { GENERATION_INPUT_RECOVERED_EVENT, beginGenerationJournal, giveBackInput
 import { GROUP_SELF_KEY, canGroupAdminAct, applyGroupAdminAction, buildGroupAdminNoticeText, getGroupMemberDisplayName, getGroupMuteRemainingMs, getGroupRole, isGroupMuted, formatMuteRemainingLabel, resolveGroupMemberKeyByName, type GroupAdminAction } from "@/lib/group-admin";
 import { extractTextToolDirectiveText } from "@/lib/text-tool-protocol";
 import { emitChatPluginEvent, getChatPluginHookBus, runChatPluginTransform } from "@/lib/chat-plugin-hooks";
+import { nextPaint } from "@/lib/next-paint";
 import { CHAT_PLUGIN_TOAST_EVENT, getChatPluginRuntime } from "@/lib/chat-plugin-runtime";
 import { ChatPluginSlot } from "@/components/chat/chat-plugin-slot";
 import {
@@ -2047,18 +2048,22 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         // Prewarm sticker cache for all relevant characters, then load messages
         const allMsgs = loadChatMessages(session.id);
         const msgs = allMsgs.length > INITIAL_LOAD ? allMsgs.slice(-INITIAL_LOAD) : allMsgs;
-        const nextHasMore = allMsgs.length > INITIAL_LOAD;
-        hasMoreRef.current = nextHasMore;
-        setHasMore(nextHasMore);
         const charIds = session.isGroup && session.participantIds
             ? session.participantIds
             : [session.contactId];
-        Promise.all(charIds.map(id => prewarmStickerCache(id))).then(() => {
+        // 先讓聊天室出現，下一格再放訊息；等的時候可能有新訊息進來，所以重讀一次
+        let cancelled = false;
+        Promise.all([nextPaint(), ...charIds.map(id => prewarmStickerCache(id))]).then(() => {
+            if (cancelled) return;
+            const latest = loadChatMessages(session.id);
+            const shown = latest.length > INITIAL_LOAD ? latest.slice(-INITIAL_LOAD) : latest;
             setStickerReady(true);
             needsInitialScrollRef.current = true;
             prevMsgCountRef.current = 0;
-            visibleMessagesRef.current = msgs;
-            setMessages(msgs);
+            visibleMessagesRef.current = shown;
+            hasMoreRef.current = latest.length > INITIAL_LOAD;
+            setHasMore(hasMoreRef.current);
+            setMessages(shown);
         });
 
         // If a background generation is still in progress, show loading indicator.
@@ -2106,6 +2111,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             kvRemove(pendingKey);
             void runManagedGeneration({ history: msgs, onDecline: triggerReply });
         }
+        return () => { cancelled = true; };
     }, [session.id]);
 
     const needsInitialScrollRef = useRef(true);

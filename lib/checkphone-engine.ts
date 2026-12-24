@@ -1,4 +1,5 @@
 import { loadCharacters } from "./character-storage";
+import { nextPaint } from "./next-paint";
 import { normalizeBilingualTextInput, splitBilingualText } from "./bilingual-text";
 import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
 import { getChatMessagePreview, loadChatMessages, loadChatSessions, type ChatMessage, type ChatSession } from "./chat-storage";
@@ -129,6 +130,7 @@ async function buildCheckPhoneManifestMessages(
   worldBooks: WorldBookConfig[],
   regexes: RegexConfig[],
 ): Promise<LLMMessage[]> {
+  await nextPaint(); // 先讓「生成中」畫出來
   const character = loadCharacters().find((item) => item.id === characterId);
   if (!character) throw new Error("角色不存在");
 
@@ -1370,6 +1372,7 @@ async function buildCheckPhoneAppMessages(
   regexes: RegexConfig[],
   options?: { snapshotSummary?: string; lastRefreshAt?: string; batchAppIds?: CheckPhoneAppId[] },
 ): Promise<LLMMessage[]> {
+  await nextPaint(); // 先讓「生成中」畫出來
   const character = loadCharacters().find((item) => item.id === characterId);
   if (!character) throw new Error("角色不存在");
 

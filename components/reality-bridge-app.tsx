@@ -623,7 +623,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   /* 返回：按鈕先漸隱再真正關閉 */
   const handleClose = useCallback(() => {
     setClosing(true);
-    window.setTimeout(onClose, 200);
+    window.setTimeout(onClose, 80);
   }, [onClose]);
 
   /* 聯動向導：開啟時重置步驟；編輯已有聯動可自由跳步 */

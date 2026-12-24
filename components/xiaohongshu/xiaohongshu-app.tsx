@@ -100,6 +100,8 @@ type BusyState = "idle" | "npc-feed" | "character-activity" | "publish" | "npc-r
 type XiaohongshuProfileTab = "notes" | "comments" | "saved" | "liked";
 type XiaohongshuMessagePanel = "engagement" | "follow" | "comment";
 type XiaohongshuHomeFeedTab = "follow" | "discover" | "video";
+const XHS_NOTES_STEP = 12;
+
 type XiaohongshuNoteCardVariant = "compact" | "regular" | "tall";
 type XiaohongshuDmThread = {
   id: string;
@@ -790,6 +792,8 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
   const mainScrollRef = useRef<HTMLDivElement | null>(null);
   const detailScrollRef = useRef<HTMLDivElement | null>(null);
   const mainScrollTopRef = useRef(0);
+  // 筆記多時先畫看得到的，快捲到底再接著畫（每欄幾張）
+  const [notesPerColumn, setNotesPerColumn] = useState(XHS_NOTES_STEP);
 
   const selectedNote = selectedNoteId ? state.notes.find(note => note.id === selectedNoteId) ?? null : null;
   const requestClose = () => onClose(busy !== "idle");
@@ -2195,7 +2199,11 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
   );
 
   function handleMainScroll(event: UIEvent<HTMLDivElement>) {
-    mainScrollTopRef.current = event.currentTarget.scrollTop;
+    const pane = event.currentTarget;
+    mainScrollTopRef.current = pane.scrollTop;
+    if (pane.scrollHeight - pane.scrollTop - pane.clientHeight < 2400) {
+      setNotesPerColumn(current => current < state.notes.length ? current + XHS_NOTES_STEP : current);
+    }
     if (selectedTab !== "profile") {
       setProfileTopbarVisible(false);
       return;
@@ -2457,7 +2465,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
     return (
       <div className="cp-xhs-waterfall-grid">
         <div className="cp-xhs-waterfall-column">
-          {columns[0].map(note => (
+          {columns[0].slice(0, notesPerColumn).map(note => (
             <NoteCard
               key={note.id}
               note={note}
@@ -2470,7 +2478,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
           ))}
         </div>
         <div className="cp-xhs-waterfall-column">
-          {columns[1].map(note => (
+          {columns[1].slice(0, notesPerColumn).map(note => (
             <NoteCard
               key={note.id}
               note={note}

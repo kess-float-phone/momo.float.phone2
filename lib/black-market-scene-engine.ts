@@ -1,4 +1,5 @@
 import { loadCharacters } from "./character-storage";
+import { nextPaint } from "./next-paint";
 import type { Character } from "./character-types";
 import type { ChatMessage } from "./chat-storage";
 import { buildCalendarScheduleMarker } from "./calendar-storage";
@@ -123,6 +124,7 @@ async function buildScenePromptMessages(session: BlackMarketSceneSession, templa
   messages: LLMMessage[];
   configs: SceneConfigs;
 }> {
+  await nextPaint(); // 先讓「生成中」畫出來
   const configs = resolveSceneConfigs(session.characterId);
   const userIdentity = resolveUserIdentity(session.characterId, BLACK_MARKET_BINDING_APP_ID);
   const userName = session.userName || userIdentity?.name || "使用者";

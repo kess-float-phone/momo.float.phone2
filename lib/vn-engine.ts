@@ -1,4 +1,5 @@
 import { loadCharacters } from "./character-storage";
+import { nextPaint } from "./next-paint";
 import {
   loadBindingConfig,
   loadApiConfigs,
@@ -136,6 +137,7 @@ async function buildVnPromptMessages(
   regexes: RegexConfig[],
   worldBooks: WorldBookConfig[]
 ): Promise<LLMMessage[]> {
+  await nextPaint(); // 先讓「生成中」畫出來
   const character = loadCharacters().find((c) => c.id === characterId);
   if (!character) {
     throw new ChatEngineError(`Character not found: ${characterId}`);

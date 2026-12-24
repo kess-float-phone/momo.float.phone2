@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo, memo } from "react";
+import { Fragment, useState, useEffect, useCallback, useRef, useMemo, memo } from "react";
 import { findCustomStickerByName, resolveCustomStickerUrl } from "@/lib/custom-sticker-storage";
 import { isMediaStoreRef, loadMediaObjectUrl } from "@/lib/media-cache-storage";
 import { getChatImageFromIndexedDB } from "@/lib/chat-asset-storage";
@@ -15,6 +15,7 @@ import { splitBilingualText } from "@/lib/bilingual-text";
 import { detectSpeechEmotion } from "@/lib/voice-emotion";
 import { isInvisibleOrWhitespaceOnly } from "@/lib/rich-message-parser";
 import ReactMarkdown from "react-markdown";
+import { plainBubbleLines } from "@/lib/plain-bubble-text";
 import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
 // CommonMark 的 flanking 規則會讓 **「加粗」** 這類緊貼全形標點的寫法解析失敗
@@ -607,14 +608,19 @@ function MarkdownTextContent({
         const { styles, body } = extractStyles(cleaned);
         const mdCleaned = wrapQuotedDialogue(linkifyBareUrls(keepFaceArrows(stripPaySchemeUrls(body.trim()))));
         if (!mdCleaned && !styles && payUrls.length === 0) return null;
+        const plainLines = plainBubbleLines(mdCleaned);
         return (
             <div className="chat-markdown hide-scrollbar break-words" ref={containerRef}>
                 {styles && <style dangerouslySetInnerHTML={{ __html: styles }} />}
-                {mdCleaned && (
+                {mdCleaned && (plainLines ? (
+                    <div className="chat-markdown-paragraph">
+                        {plainLines.map((line, i) => <Fragment key={i}>{i > 0 && <><br />{"\n"}</>}{line}</Fragment>)}
+                    </div>
+                ) : (
                     <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks, remarkCjkFriendly]} rehypePlugins={[rehypeRaw]} components={MARKDOWN_COMPONENTS}>
                         {mdCleaned}
                     </ReactMarkdown>
-                )}
+                ))}
                 {payUrls.map((u, i) => <ScanPayCard key={`pay-${i}`} url={u} />)}
             </div>
         );

@@ -90,7 +90,11 @@ function loadStore(): PersistedCalendarStore {
 
 function saveStore(store: PersistedCalendarStore): void {
   if (typeof window === "undefined") return;
-  kvSet(STORAGE_KEY, JSON.stringify(store));
+  const raw = JSON.stringify(store);
+  // 存完畫面馬上會再讀：沒動到的週沿用，只有新的那幾週重新解析，不必整份重來
+  const known = new Set(parsedStore?.store.plans);
+  parsedStore = { raw, store: { plans: store.plans.map(plan => known.has(plan) ? plan : JSON.parse(JSON.stringify(plan))) } };
+  kvSet(STORAGE_KEY, raw);
 }
 
 export function loadCalendarConfig(): CalendarConfig {

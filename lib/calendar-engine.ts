@@ -1,4 +1,5 @@
 import type { Character } from "./character-types";
+import { nextPaint } from "./next-paint";
 import { recordAppRecall } from "./memory-usage-log";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
 import type { UserIdentity } from "@/components/settings/user-identity";
@@ -379,6 +380,7 @@ async function resolveCalendarAssemblerInput(
   /** 正要重排的日子：提示詞裡不放這幾天舊的 AI 條目 */
   rewriting?: readonly string[],
 ): Promise<CalendarAssemblerResolved> {
+  await nextPaint(); // 先讓「生成中」畫出來
   const bindings = loadBindingConfig();
   const activeSlot = resolveBinding(bindings, ownerType === "character" ? ownerId : undefined, "calendar");
 

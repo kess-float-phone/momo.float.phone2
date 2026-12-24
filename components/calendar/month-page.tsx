@@ -206,6 +206,14 @@ export function CalendarMonthPage({
     onSelectDay(dayForMonth(todayIso, next));
   };
 
+  // 往前翻的動畫還沒蓋好時，點到的是底下舊月份的格子：換成要去的那個月同一格
+  const pickUnderFlip = (iso: string) => {
+    if (!flip) return;
+    const cell = monthDays(monthAt(todayIso, flip.from)).find(day => day.iso === iso);
+    const target = monthDays(monthAt(todayIso, offset)).find(day => day.row === cell?.row && day.weekday === cell?.weekday);
+    if (target) onSelectDay(target.iso);
+  };
+
   const onTouchStart = (event: TouchEvent) => {
     const point = event.touches[0];
     touch.current = event.touches.length === 1 && point.clientX > EDGE_PX ? { x: point.clientX, y: point.clientY } : null;
@@ -253,7 +261,7 @@ export function CalendarMonthPage({
           <span className="calendar-paper-under" aria-hidden="true" />
           <span className="calendar-paper-under is-second" aria-hidden="true" />
           <div className="calendar-paper">
-            <MonthSheet {...sheet} offset={flip?.dir === -1 ? flip.from : offset} onPickDay={flip ? undefined : onSelectDay} />
+            <MonthSheet {...sheet} offset={flip?.dir === -1 ? flip.from : offset} onPickDay={flip?.dir === -1 ? pickUnderFlip : onSelectDay} />
           </div>
           {flip ? (
             <div
@@ -261,9 +269,11 @@ export function CalendarMonthPage({
               className="calendar-paper calendar-paper-flip"
               data-dir={flip.dir === 1 ? "next" : "prev"}
               aria-hidden="true"
+              // 往前翻時蓋回來的這張就是要去的月份：不用等動畫完就能點日期
+              style={flip.dir === -1 ? { pointerEvents: "auto" } : undefined}
               onAnimationEnd={event => { if (event.target === event.currentTarget) setFlip(current => (current?.id === flip.id ? null : current)); }}
             >
-              <MonthSheet {...sheet} offset={flip.dir === 1 ? flip.from : offset} />
+              <MonthSheet {...sheet} offset={flip.dir === 1 ? flip.from : offset} onPickDay={flip.dir === -1 ? onSelectDay : undefined} />
             </div>
           ) : null}
           <button type="button" className="calendar-month-arrow is-prev" onClick={() => goTo(offset - 1)} disabled={offset <= -CALENDAR_MONTH_RANGE} aria-label="上個月">

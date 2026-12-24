@@ -1,4 +1,5 @@
 import { loadCharacters } from "./character-storage";
+import { nextPaint } from "./next-paint";
 import { previewMessagesForApi, sendLLMRequest, sendLLMStreamRequest, sendLLMToolRequest, sendLLMToolStreamRequest, ChatEngineError } from "./chat-engine";
 import type { ChatMessage } from "./chat-storage";
 import { assemblePromptPayload } from "./llm-prompt-assembler";
@@ -465,6 +466,7 @@ export async function generateCoCreateReply(
   callbacks?: CoCreateGenerationCallbacks,
   options?: { signal?: AbortSignal },
 ): Promise<CoCreateGenerationResult> {
+  await nextPaint(); // 先讓「生成中」畫出來
   const runtime = resolveRuntime(session.partnerCharacterId);
   const toolTurn = Number(session.toolTurn || 0) + 1;
   let workingSession = pruneCoCreateToolArtifacts(session, toolTurn);

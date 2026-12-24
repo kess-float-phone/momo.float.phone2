@@ -12,6 +12,7 @@ import { CALENDAR_UPDATED_EVENT } from "@/lib/calendar-storage";
 import { CHAR_ROUTINE_UPDATED_EVENT, isSleepTitle } from "@/lib/char-routine";
 import { CHARACTERS_UPDATED_EVENT } from "@/lib/character-storage";
 import { useVisibleInterval } from "@/lib/use-visible-timer";
+import { nextPaint } from "@/lib/next-paint";
 import type { CalendarScheduleItem } from "@/lib/calendar-types";
 
 export const OPEN_NOW_PANEL_EVENT = "float-open-now-panel";
@@ -26,9 +27,14 @@ export function usePresence(characterId: string, enabled = true): Presence | nul
   const [presence, setPresence] = useState<Presence | null>(null);
   const refresh = useCallback(() => setPresence(enabled ? getPresence(characterId) : null), [characterId, enabled]);
   useEffect(() => {
-    refresh();
+    // 要讀日程，累積一年有好幾 MB：先讓聊天室畫出來再算
+    let alive = true;
+    void nextPaint().then(() => { if (alive) refresh(); });
     for (const name of PRESENCE_EVENTS) window.addEventListener(name, refresh);
-    return () => { for (const name of PRESENCE_EVENTS) window.removeEventListener(name, refresh); };
+    return () => {
+      alive = false;
+      for (const name of PRESENCE_EVENTS) window.removeEventListener(name, refresh);
+    };
   }, [refresh]);
   useVisibleInterval(refresh, 60_000, enabled);
   return presence;

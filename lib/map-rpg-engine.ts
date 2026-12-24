@@ -2,6 +2,7 @@
 // RPG Map Mode — LLM integration for world generation + event expansion
 
 import type { WorldSkeleton, WorldSkeletonInput, EventScene, GameSave, WorldNPC, QuestLine, EncounterSeed, CharacterAgent, AgentDecision, RichRegion, Declaration, CharStats } from "./map-types";
+import { nextPaint } from "./next-paint";
 import { STAT_LABELS, ALL_STATS } from "./map-types";
 import { simpleLLMCall } from "./api-helpers";
 import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
@@ -994,6 +995,7 @@ async function buildCompanionDeclarePromptPayload(
   overrideAffinity?: number,
   options?: { instruction?: string },
 ) {
+  await nextPaint(); // 先讓「生成中」畫出來
   const allChars = loadCharacters();
   const character = allChars.find(c => c.id === characterId);
   if (!character) throw new Error("角色不存在");
