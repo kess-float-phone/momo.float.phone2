@@ -1,40 +1,175 @@
-/* styles/focus.css — 專注 App。作用域：.focus-body 內，只用通用 token，方便美化包覆寫。 */
-.focus-body { padding: 12px 16px 32px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px; }
-.focus-card { border-radius: 20px; background: var(--paper); box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow); padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; color: var(--c-text-title); }
-.focus-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--c-text-title); }
-.focus-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--c-text); }
-.focus-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.focus-total { font-size: 14px; font-weight: 600; color: var(--c-text-title); }
-.focus-field { display: flex; flex-direction: column; gap: 6px; }
-.focus-label { font-size: 13px; font-weight: 600; color: var(--c-text-title); }
-.focus-input { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--c-input-border); background: var(--c-input); color: var(--c-text-title); font-size: 14px; font-family: inherit; }
-.focus-ring { position: relative; width: 220px; max-width: 100%; aspect-ratio: 1; align-self: center; }
-.focus-ring-svg { width: 100%; height: 100%; display: block; }
-.focus-ring-track { stroke: var(--c-input-border); }
-.focus-ring-bar { stroke: var(--c-icon-active); transition: stroke-dashoffset 0.9s linear; }
-.focus-ring[data-phase="break"] .focus-ring-bar { opacity: 0.6; }
-.focus-ring[data-paused="1"] .focus-ring-bar { opacity: 0.45; }
-.focus-dial { transform-origin: 100px 100px; transition: transform 0.9s linear; }
-.focus-dial-minor { stroke: color-mix(in srgb, var(--c-text-title) 28%, transparent); }
-.focus-dial-major { stroke: color-mix(in srgb, var(--c-text-title) 62%, transparent); }
-.focus-dial-hand { fill: var(--c-icon-active); }
-.focus-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
-.focus-time { font-size: 36px; font-weight: 700; letter-spacing: 1px; color: var(--c-text-title); }
-.focus-phase { font-size: 12px; color: var(--c-text); }
-.focus-line { margin: 0; text-align: center; font-size: 14px; line-height: 1.6; color: var(--c-text-title); }
-.focus-chips { display: flex; gap: 8px; }
-.focus-chip { flex: 1; min-height: 44px; padding: 8px 6px; border-radius: 12px; border: 1px solid var(--c-input-border); background: transparent; color: var(--c-text-title); font-size: 13px; cursor: pointer; font-family: inherit; }
-.focus-chip[aria-pressed="true"] { border-color: var(--c-icon-active); background: rgba(127, 127, 127, 0.14); box-shadow: inset 0 0 0 1px var(--c-icon-active); }
-.focus-actions { display: flex; gap: 8px; }
-.focus-btn { flex: 1; min-height: 44px; border: none; border-radius: 12px; padding: 10px 14px; font-size: 14px; cursor: pointer; background: rgba(127, 127, 127, 0.16); color: var(--c-text-title); font-family: inherit; }
-.focus-btn-primary { background: var(--c-icon-active); color: var(--c-on-active, #fff); font-weight: 600; }
-.focus-btn:disabled { opacity: 0.5; cursor: default; }
-.focus-bars { display: flex; align-items: flex-end; gap: 8px; height: 84px; }
-.focus-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
-.focus-bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; border-radius: 6px; background: rgba(127, 127, 127, 0.12); overflow: hidden; }
-.focus-bar-fill { width: 100%; height: 100%; transform-origin: bottom; transition: transform 0.5s var(--ease-default); border-radius: 6px; background: var(--c-icon-active); opacity: 0.8; }
-.focus-bar-label { font-size: 11px; color: var(--c-text); }
+/* 專注：錶盤、控制區與最近七天。 */
+.focus-body {
+  --focus-face: var(--c-panel);
+  --focus-well: var(--ui-surface);
+  --focus-halo: color-mix(in srgb, var(--ui-sky) 27%, transparent);
+  --focus-dusk: color-mix(in srgb, var(--ui-iris) 17%, transparent);
+  flex: 1;
+  padding: 12px 16px 32px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background:
+    radial-gradient(ellipse 88% 48% at 50% 16%, var(--focus-halo), transparent),
+    linear-gradient(158deg, transparent 20%, var(--focus-dusk) 47%, transparent 80%);
+  color: var(--c-text-title);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+:where([data-float-theme="dark"][data-float-dark]) .focus-body {
+  --focus-face: color-mix(in srgb, var(--c-panel) 48%, var(--ui-depth));
+  --focus-well: color-mix(in srgb, var(--c-panel) 88%, var(--ui-depth));
+  --focus-halo: color-mix(in srgb, var(--ui-sky) 21%, transparent);
+  --focus-dusk: color-mix(in srgb, var(--ui-iris) 12%, transparent);
+  color-scheme: dark;
+}
+.focus-body .lucide { flex: none; stroke-width: 1.75; }
+.focus-card { display: flex; flex-direction: column; gap: 12px; }
+.focus-clock { padding-inline: 4px; }
+.focus-sky { display: grid; place-items: center; position: relative; }
+.focus-hint { margin: 0; font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.5; color: var(--c-text); }
 
-/* 觸控範圍至少 44px（402 寬手機巡檢） */
-.focus-input { min-height: 44px; }
+/* 軌道與錶面分開繪製，只有刻度與進度環跟著時間動。 */
+.focus-ring {
+  --dial-ink: var(--c-icon-active);
+  position: relative;
+  width: min(244px, 70vw, 100%);
+  aspect-ratio: 1;
+  align-self: center;
+  isolation: isolate;
+  margin-block: 4px;
+  container-type: inline-size;
+}
+.focus-ring[data-phase="break"] { --dial-ink: color-mix(in srgb, var(--c-icon-teal) 57%, var(--c-text-title)); }
+.focus-ring[data-paused="1"] { --dial-ink: color-mix(in srgb, var(--ui-iris) 60%, var(--c-text-title)); }
+.focus-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(100%, 366px);
+  color: var(--ui-sky);
+  pointer-events: none;
+  max-height: 100%;
+}
+.focus-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--focus-face) 44%, transparent 45%),
+    conic-gradient(from 215deg, var(--focus-face), color-mix(in srgb, var(--ui-sky) 35%, var(--focus-face)) 35%,
+      var(--focus-face) 53%, color-mix(in srgb, var(--ui-iris) 30%, var(--focus-face)) 76%, var(--focus-face));
+  box-shadow: inset 0 1px var(--ui-hairline), 0 12px 34px -12px color-mix(in srgb, var(--ui-depth) 48%, transparent);
+}
+.focus-ring-svg { width: 100%; height: 100%; display: block; }
+.focus-ring-track { stroke: color-mix(in srgb, var(--ui-sky) 22%, transparent); }
+.focus-ring-bar { stroke: var(--dial-ink); transition: stroke-dashoffset .9s linear; }
+.focus-ring[data-paused="1"] :is(.focus-dial, .focus-ring-bar) { transition: none; }
+.focus-dial { transform-origin: 100px 100px; transition: transform .9s linear; }
+.focus-dial-minor { stroke: color-mix(in srgb, var(--c-text-title) 30%, transparent); }
+.focus-dial-major { stroke: color-mix(in srgb, var(--c-text-title) 68%, transparent); }
+.focus-dial-hand { fill: var(--ui-apricot); }
+.focus-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.focus-time {
+  font-size: calc(40px * var(--app-text-scale, 1));
+  font-size: min(19cqi, calc(40px * var(--app-text-scale, 1)));
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.focus-phase, .focus-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(12px * var(--app-text-scale, 1));
+  font-size: min(6cqi, calc(12px * var(--app-text-scale, 1)));
+  color: var(--c-text);
+}
+.focus-phase { font-weight: 600; color: var(--dial-ink); }
+.focus-line { margin: 0; font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; }
+.focus-line + .focus-hint { margin-top: -8px; }
+
+.focus-field { display: flex; flex-direction: column; gap: 8px; }
+.focus-label { font-size: calc(13px * var(--app-text-scale, 1)); font-weight: 600; }
+.focus-companion {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 4px 8px 4px 16px;
+  background: var(--focus-well);
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--ui-shadow-card);
+}
+.focus-companion .focus-label { display: flex; align-items: center; gap: 8px; }
+.focus-companion > :last-child { flex: 1 0 116px; }
+.focus-input {
+  min-height: 44px;
+  padding: 8px;
+  border-radius: var(--ui-radius);
+  border: 1px solid var(--c-input-border);
+  background: var(--focus-well);
+  color: var(--c-text-title);
+  text-align: right;
+  font-size: calc(14px * var(--app-text-scale, 1));
+  font-family: inherit;
+}
+.focus-chips, .focus-actions { display: flex; gap: 8px; }
+.focus-chip, .focus-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 4px;
+  border-radius: var(--ui-radius-panel);
+  border: 0;
+  background: var(--focus-well);
+  box-shadow: var(--ui-shadow-card);
+  color: var(--c-text-title);
+  font-size: calc(13px * var(--app-text-scale, 1));
+  cursor: pointer;
+  font-family: inherit;
+}
+.focus-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ui-sky) 16%, var(--focus-face));
+  color: var(--c-icon-active);
+  box-shadow: inset 0 0 0 1.5px var(--c-icon-active);
+  font-weight: 700;
+}
+.focus-btn { min-height: 48px; font-size: calc(15px * var(--app-text-scale, 1)); font-weight: 600; }
+.focus-btn-primary { background: var(--c-icon-active); color: var(--c-on-active); }
+.focus-body :is(button, select):focus-visible { outline: 2px solid var(--c-icon-active); outline-offset: 2px; }
+.focus-btn:active:not(:disabled), .focus-chip:active { opacity: .72; box-shadow: inset 0 0 0 2px currentColor; transition: none; }
+.focus-btn:disabled { color: var(--c-text); background: var(--ui-hairline); cursor: default; }
+
+/* 長條沿用每日最高值作比例，數字讓觸控裝置也能直接讀分鐘數。 */
+.focus-history { padding: 12px 16px; border-radius: var(--ui-radius-panel); background: var(--focus-well); box-shadow: var(--ui-shadow-card); }
+.focus-row { display: flex; justify-content: space-between; gap: var(--ui-gap); text-align: left; }
+.focus-row > :last-child { text-align: right; }
+.focus-title { margin: 0; font-size: calc(15px * var(--app-text-scale, 1)); line-height: 1.5; font-weight: 500; color: var(--c-text); }
+.focus-total { font-weight: 700; font-size: calc(19px * var(--app-text-scale, 1)); }
+.focus-row > :first-child .focus-total { color: var(--c-icon-active); }
+.focus-bars { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
+.focus-bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; justify-content: flex-end; }
+.focus-bar-track { width: 54%; height: 48px; border-radius: 6px; background: var(--paper-soft); overflow: hidden; }
+.focus-bar-fill { width: 100%; height: 100%; transform-origin: bottom; transition: transform .5s var(--ease-default); border-radius: 6px; background: var(--ui-sky); }
+.focus-bar-label, .focus-bar-value { font-size: calc(12px * var(--app-text-scale, 1)); color: var(--c-text); }
+.focus-bar-col:last-child .focus-bar-fill { background: var(--c-icon-active); }
+.focus-bar-col:last-child :is(.focus-bar-label, .focus-bar-value) { font-weight: 700; color: var(--c-icon-active); }
+
 @media (prefers-reduced-motion: reduce) { .focus-dial, .focus-ring-bar, .focus-bar-fill { transition: none; } }

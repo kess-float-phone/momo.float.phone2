@@ -1074,7 +1074,6 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
         </button>
         <div className="app-market-title">
           <strong>應用市場</strong>
-          <span>{titleHint}</span>
         </div>
         <button
           type="button"
@@ -1091,18 +1090,28 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
       <div className="app-market-tabbar">
         <div className="app-market-tabs" role="tablist" aria-label="應用市場檢視">
           <button type="button" role="tab" aria-selected={tab === "discover"} className="app-market-tab" data-active={tab === "discover"} onClick={() => setTab("discover")}>
-            <span>發現</span>
+            <Store aria-hidden="true" size={16} /><span>發現</span>
           </button>
           <button type="button" role="tab" aria-selected={tab === "installed"} className="app-market-tab" data-active={tab === "installed"} onClick={() => setTab("installed")}>
-            <span>已安裝</span>
+            <HardDrive aria-hidden="true" size={16} /><span>已安裝</span>
           </button>
           <button type="button" role="tab" aria-selected={tab === "create"} className="app-market-tab" data-active={tab === "create"} onClick={() => setTab("create")}>
-            <span>創作</span>
+            <Pencil aria-hidden="true" size={16} /><span>創作</span>
           </button>
         </div>
       </div>
 
       <main className="app-market-body">
+        <div className="am-collection">
+          <h1>{titleHint}</h1>
+          <span role="status">
+            {tab === "installed" ? `已安裝 ${apps.length} 個`
+              : marketRefreshing ? "同步中…"
+              : marketError ? "市場未同步"
+              : tab === "discover" ? `${filteredMarketApps.length} 個應用`
+              : `我的發布 ${myMarketApps.length} 個 · 本地測試 ${localTestEntries.length} 個`}
+          </span>
+        </div>
         <input
           ref={fileRef}
           type="file"
@@ -1146,9 +1155,16 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                         </button>
                         <div className="am-list-col">
                           <button type="button" className="am-list-text" onClick={() => setSelectedMarketApp(item)}>
-                            <span className="am-list-name-row">
-                              <strong>{item.name}</strong>
-                              <span className="am-list-author">{item.authorName}</span>
+                            <span className="am-list-summary">
+                              <span className="am-list-name-row">
+                                <strong>{item.name}</strong>
+                                <span className="am-list-author">{item.authorName}</span>
+                              </span>
+                              <span className="am-list-facts">
+                                {installed && <span>已安裝</span>}
+                                <span>v{item.version}</span>
+                                <span>{formatPackageSize(item.packageSize)}</span>
+                              </span>
                             </span>
                             {item.description ? <em>{item.description}</em> : null}
                           </button>
@@ -1190,9 +1206,16 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                       </button>
                       <div className="am-list-col">
                         <button type="button" className="am-list-text" onClick={() => onOpenCustomApp(app.id)}>
-                          <span className="am-list-name-row">
-                            <strong>{app.name}</strong>
-                            <span className="am-list-author">{app.author || "本地作者"} · v{app.version}</span>
+                          <span className="am-list-summary">
+                            <span className="am-list-name-row">
+                              <strong>{app.name}</strong>
+                              <span className="am-list-author">{app.author || "本地作者"} · v{app.version}</span>
+                            </span>
+                            <span className="am-list-facts">
+                              <span>已授權能力 {app.permissions.length} 項</span>
+                              {updatingInstalledId === app.id ? <span>更新中</span>
+                                : marketItemByAppId.has(app.id) && <span>市場版本 v{marketItemByAppId.get(app.id)?.version}</span>}
+                            </span>
                           </span>
                           {app.description ? <em>{app.description}</em> : null}
                         </button>
@@ -1200,6 +1223,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                           <button type="button" className="am-pill am-pill-get" onClick={() => onOpenCustomApp(app.id)}>開啟</button>
                           <button type="button" className="am-list-manage" onClick={() => setSelectedInstalledApp(app)} aria-label={`管理${app.name}`}>
                             <Info size={16} />
+                            <span>管理</span>
                           </button>
                         </div>
                       </div>
@@ -1246,10 +1270,12 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                       </span>
                       <div className="am-list-col">
                         <div className="am-list-text">
-                          <span className="am-list-name-row">
-                            <strong>{item.name}</strong>
-                            <span className="am-list-author">v{item.version} · {formatDate(item.updatedAt)}</span>
-                            <b className="am-list-status am-list-status-corner" data-status={item.reviewStatus}>{statusLabel(item.reviewStatus)}</b>
+                          <span className="am-list-summary">
+                            <span className="am-list-name-row">
+                              <strong>{item.name}</strong>
+                              <span className="am-list-author">v{item.version} · {formatDate(item.updatedAt)}</span>
+                              <b className="am-list-status am-list-status-corner" data-status={item.reviewStatus}>{statusLabel(item.reviewStatus)}</b>
+                            </span>
                           </span>
                           {item.description ? <em>{item.description}</em> : null}
                         </div>
@@ -1262,7 +1288,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                             <Upload size={16} />
                             <span>換包</span>
                           </button>
-                          <button type="button" className="am-action-chip" onClick={() => setConfirmMarketDelete(item)} aria-label={`刪除${item.name}`}>
+                          <button type="button" className="am-action-chip am-remove" onClick={() => setConfirmMarketDelete(item)} aria-label={`刪除${item.name}`}>
                             <Trash2 size={16} />
                             <span>刪除</span>
                           </button>
@@ -1293,13 +1319,15 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                       </span>
                       <div className="am-list-col">
                         <div className="am-list-text">
-                          <span className="am-list-name-row">
-                            <strong>{app.name}</strong>
-                            <span className="am-list-author">v{app.version}</span>
-                            {linkedItem && app.hasUnpublishedChanges ? <i className="am-dirty-hint">有未發布改動</i> : null}
-                            <b className="am-list-status am-list-status-corner" data-status={linkedItem ? "approved" : "offline"}>
-                              {linkedItem ? "已上架" : "未上架"}
-                            </b>
+                          <span className="am-list-summary">
+                            <span className="am-list-name-row">
+                              <strong>{app.name}</strong>
+                              <span className="am-list-author">v{app.version}</span>
+                              {linkedItem && app.hasUnpublishedChanges ? <i className="am-dirty-hint">有未發布改動</i> : null}
+                              <b className="am-list-status am-list-status-corner" data-status={linkedItem ? "approved" : "offline"}>
+                                {linkedItem ? "已上架" : "未上架"}
+                              </b>
+                            </span>
                           </span>
                           {app.description ? <em>{app.description}</em> : null}
                         </div>
@@ -1485,7 +1513,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                 )}
                 <button
                   type="button"
-                  className="app-market-danger app-market-report-btn"
+                  className="app-market-danger app-market-report-btn am-report"
                   disabled={!!reportedMarketAppIds[selectedMarketApp.id]}
                   onClick={() => {
                     setReportReason("");
@@ -1525,7 +1553,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
               </label>
               <div className="app-market-sheet-actions">
                 <button type="button" className="app-market-secondary" onClick={() => setReportTarget(null)} disabled={reportSubmitting}>取消</button>
-                <button type="button" className="app-market-danger" onClick={() => void submitMarketAppReport()} disabled={reportSubmitting}>
+                <button type="button" className="app-market-danger am-report" onClick={() => void submitMarketAppReport()} disabled={reportSubmitting}>
                   {reportSubmitting ? <LoaderCircle className="am-spin" size={18} /> : null}
                   <span>{reportSubmitting ? "提交中" : "提交舉報"}</span>
                 </button>
@@ -1601,7 +1629,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   {selectedInstalledUpdating ? <LoaderCircle className="am-spin" size={18} /> : <RefreshCw size={18} />}
                   <span>{selectedInstalledUpdating ? "更新中" : "更新"}</span>
                 </button>
-                <button type="button" className="app-market-danger" onClick={() => setConfirmDelete(selectedInstalledApp)} disabled={selectedInstalledUpdating}>
+                <button type="button" className="app-market-danger am-remove" onClick={() => setConfirmDelete(selectedInstalledApp)} disabled={selectedInstalledUpdating}>
                   <Trash2 size={18} />
                   <span>解除安裝</span>
                 </button>

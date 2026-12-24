@@ -7,8 +7,9 @@ import {
     generateTrackId, parseFilename, getAudioDuration,
     type MusicTrack,
 } from "@/lib/music-storage";
-import { useMusicControls, type MusicControlsValue } from "@/lib/music-context";
 import { noticeSaveError } from "@/lib/storage-health";
+import { Pause, Play } from "lucide-react";
+import { useMusicControls, useMusicPlayer, type MusicControlsValue } from "@/lib/music-context";
 import { SessionCustomCSS } from "@/components/ui/session-custom-css";
 import {
     isNeteaseConfigured, loadMusicApiConfig, saveMusicApiConfig,
@@ -584,16 +585,15 @@ function RecommendTab({ formatTime, onPlayNetease, onPlayAll, onGoSearch, onOpen
                 <>
                     {/* Daily recommendation hero card — opens the daily page */}
                     {dailySongs.length > 0 && (
-                        <div className="music-daily-card" onClick={() => onOpenDaily(dailySongs)}>
-                            {dailyCover && <img src={dailyCover} alt="" className="music-daily-bg" />}
-                            <div className="music-daily-mask" />
-                            <div className="music-daily-inner">
-                                <span className="music-daily-date">每日推薦 · {today.getMonth() + 1} / {today.getDate()}</span>
-                                <div>
-                                    <div className="music-daily-title">今天為你選了 {dailySongs.length} 首</div>
-                                    <div className="music-daily-sub">{dailySongs[0]?.name}{dailySongs[0]?.artists ? ` — ${dailySongs[0].artists}` : ""} 等</div>
-                                </div>
-                            </div>
+                        <div className="music-daily-card">
+                            <button type="button" className="music-daily-open" onClick={() => onOpenDaily(dailySongs)}>
+                                <Vinyl cover={dailyCover} />
+                                <span className="music-daily-inner">
+                                    <span className="music-daily-date">每日推薦 · {today.getMonth() + 1} / {today.getDate()}</span>
+                                    <span className="music-daily-title">今天為你選了 {dailySongs.length} 首</span>
+                                    <span className="music-daily-sub">{dailySongs[0]?.name}{dailySongs[0]?.artists ? ` — ${dailySongs[0].artists}` : ""} 等</span>
+                                </span>
+                            </button>
                             <button
                                 className="music-daily-play"
                                 onClick={(e) => { e.stopPropagation(); onPlayAll(dailySongs); }}
@@ -1149,6 +1149,66 @@ function NeteaseSongRow({ song, index, formatTime, onPlay }: {
     );
 }
 
+function Vinyl({ cover }: { cover?: string }) {
+    return (
+        <span className="music-record" aria-hidden="true">
+            <span className="music-record-label">{cover && <img className="music-daily-bg" src={cover} alt="" />}</span>
+        </span>
+    );
+}
+
+// Only the transport reads the playback clock. Keep the library off the timeupdate path.
+function LocalTurntable({ track, index, onPlay, formatTime }: {
+    track: MusicTrack;
+    index: number;
+    onPlay: (track: MusicTrack) => void;
+    formatTime: (s: number) => string;
+}) {
+    const { currentTime, duration, isPlaying, togglePlay } = useMusicPlayer();
+    const selected = index >= 0;
+    const playing = selected && isPlaying;
+    const total = selected && duration > 0 ? duration : track.duration;
+    const elapsed = selected ? currentTime : 0;
+    return (
+        <button type="button" className="music-turntable" data-playing={playing || undefined}
+            aria-label={`${playing ? "暫停" : "播放"}《${track.title}》`}
+            onClick={() => selected ? togglePlay() : onPlay(track)}>
+            <span className="music-deck">
+                <Vinyl cover={track.coverUrl} />
+                <svg className="music-pickup" viewBox="0 0 100 164" fill="none" aria-hidden="true">
+                    <circle cx="73" cy="24" r="22" fill="var(--c-music-bg)" />
+                    <circle cx="73" cy="24" r="17" stroke="var(--c-music-accent)" strokeWidth="3" />
+                    <path d="M73 8v99l-24 30" stroke="var(--c-music-bg)" strokeWidth="9" strokeLinejoin="round" />
+                    <path d="M73 8v99l-24 30" stroke="var(--c-music-accent)" strokeWidth="6" strokeLinejoin="round" />
+                    <path d="M71 8v98l-24 30" stroke="var(--c-music-white)" strokeWidth="2" />
+                    <circle cx="73" cy="24" r="10" fill="var(--c-music-accent)" stroke="var(--c-music-bg)" strokeWidth="3" />
+                    <path d="m67 26 12-4" stroke="var(--c-music-bg)" strokeWidth="2" />
+                    <path d="m45 128 12 10-17 20-12-10Z" fill="var(--c-music-bg)" stroke="var(--c-music-accent)" />
+                    <path d="m31 146 11 9" stroke="var(--c-music-primary)" strokeWidth="5" />
+                </svg>
+                <span className="music-deck-index">{String(Math.max(0, index) + 1).padStart(2, "0")}</span>
+            </span>
+            <span className="music-transport">
+                <span className="music-transport-meta">
+                    <small>{playing ? "播放中" : selected ? "已暫停" : "準備播放"}</small>
+                    <strong>{track.title}</strong>
+                    <span>{track.artist}</span>
+                </span>
+                <span className="music-transport-toggle">
+                    {playing ? <Pause fill="currentColor" size={19} /> : <Play fill="currentColor" size={19} />}
+                </span>
+            </span>
+            {selected && (
+                <span className="music-elapsed">
+                    {elapsed ? formatTime(elapsed) : "0:00"}
+                    <span><i style={{ width: `${total > 0 ? Math.min(100, 100 * elapsed / total) : 0}%` }} /></span>
+                    {formatTime(total)}
+                </span>
+            )}
+        </button>
+    );
+}
+
 // ── Song List (local) ──
 function SongList({ tracks, player, formatTime, onDelete, onPlay }: {
     tracks: MusicTrack[];
@@ -1158,13 +1218,16 @@ function SongList({ tracks, player, formatTime, onDelete, onPlay }: {
     onPlay: (t: MusicTrack) => void;
 }) {
     const [deleteTarget, setDeleteTarget] = useState<MusicTrack | null>(null);
+    const currentIndex = tracks.findIndex(track => track.id === player.currentTrack?.id);
 
     return (
-        <div className="music-list">
+        <div className="music-list music-local">
+            <LocalTurntable track={tracks[currentIndex] ?? tracks[0]} index={currentIndex} onPlay={onPlay} formatTime={formatTime} />
+            <h2 className="music-local-heading">全部曲目 <span>{tracks.length} 首</span></h2>
             {tracks.map((track, idx) => {
                 const isCurrent = player.currentTrack?.id === track.id;
                 return (
-                    <div key={track.id} className="music-song" {...(isCurrent ? { "data-playing": "" } : {})} style={{ animationDelay: `${Math.min(idx * 0.04, 0.5)}s` }} onClick={() => onPlay(track)}>
+                    <div key={track.id} className="music-song" {...(isCurrent ? { "data-playing": "" } : {})} style={{ animationDelay: `${Math.min(idx * 0.04, 0.5)}s` }}>
                         <div className="music-song-cover">
                             {track.coverUrl ? <img src={track.coverUrl} alt="" /> : (
                                 <div className="music-song-cover-placeholder">
@@ -1178,12 +1241,12 @@ function SongList({ tracks, player, formatTime, onDelete, onPlay }: {
                             )}
                         </div>
                         <div className="music-song-info">
-                            <div className="music-song-title">{track.title}</div>
+                            <button type="button" className="music-song-title" onClick={() => onPlay(track)}>{track.title}</button>
                             <div className="music-song-artist">{track.artist}</div>
                         </div>
                         <div className="music-song-duration">{formatTime(track.duration)}</div>
                         <div className="music-song-actions">
-                            <button className="music-song-action-btn" data-danger="" onClick={(e) => { e.stopPropagation(); setDeleteTarget(track); }}>
+                            <button className="music-song-action-btn" data-danger="" aria-label={`刪除《${track.title}》`} onClick={(e) => { e.stopPropagation(); setDeleteTarget(track); }}>
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                                     <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                                 </svg>

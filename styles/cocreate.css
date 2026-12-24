@@ -1,14 +1,14 @@
 .cocreate-app {
-  --cc-bg: #0a0a0a;
-  --cc-ink: rgba(245, 240, 230, 0.94);
-  --cc-text: rgba(245, 240, 230, 0.82);
-  --cc-muted: rgba(245, 240, 230, 0.66);
-  --cc-faint: rgba(245, 240, 230, 0.52);
-  --cc-line: rgba(245, 240, 230, 0.075);
-  --cc-line-strong: rgba(245, 240, 230, 0.16);
-  --cc-user: #d4c5a0;
-  --cc-ai: #94b89d;
-  --cc-yellow: #f5e042;
+  --cc-bg: color-mix(in srgb, var(--ui-apricot) 3%, var(--c-page-body-bg));
+  --cc-ink: var(--c-text-title);
+  --cc-text: color-mix(in srgb, var(--c-text-title) 72%, var(--c-text));
+  --cc-muted: color-mix(in srgb, var(--c-text-title) 22%, var(--c-text));
+  --cc-faint: var(--c-text);
+  --cc-line: var(--ui-hairline);
+  --cc-line-strong: color-mix(in srgb, var(--c-text-title) 24%, transparent);
+  --cc-user: color-mix(in srgb, var(--ui-apricot) 38%, var(--c-text-title));
+  --cc-ai: color-mix(in srgb, var(--ui-iris) 48%, var(--c-text-title));
+  --cc-yellow: var(--ui-apricot);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -18,7 +18,25 @@
   overflow: hidden;
   background: var(--cc-bg);
   color: var(--cc-ink);
-  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-family: var(--app-font-family);
+  --cc-remove: color-mix(in srgb, var(--c-icon) 80%, var(--c-panel));
+  --cc-danger: color-mix(in srgb, var(--c-danger) 67%, var(--c-text-title));
+  --cc-paper: color-mix(in srgb, var(--ui-apricot) 3%, var(--c-panel));
+  --cc-book-type: "Songti TC", "Noto Serif TC", ui-serif, var(--app-font-family);
+}
+
+/* 共創以靜態墨色與紙面反光區分書桌和編輯區。 */
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-app {
+  --cc-bg: color-mix(in srgb, var(--c-page-body-bg) 72%, var(--ui-depth));
+  --cc-paper: color-mix(in srgb, var(--c-panel) 92%, var(--ui-iris));
+  --cc-line: color-mix(in srgb, var(--ui-iris) 18%, transparent);
+  --cc-user: color-mix(in srgb, var(--ui-sky) 62%, var(--ui-light));
+  --cc-yellow: var(--ui-sky);
+  --cc-ai: color-mix(in srgb, var(--ui-iris) 64%, var(--ui-light));
+  --cc-studio:
+    radial-gradient(ellipse 104% 72% at 99% 6%, color-mix(in srgb, var(--ui-iris) 31%, transparent), transparent 78%),
+    radial-gradient(ellipse 68% 48% at -2% 18%, color-mix(in srgb, var(--ui-sky) 14%, transparent), transparent 87%),
+    radial-gradient(ellipse 52% 45% at 100% 103%, color-mix(in srgb, var(--ui-iris) 17%, transparent), transparent 80%);
 }
 
 .cocreate-cosmic,
@@ -31,7 +49,9 @@
 
 .cocreate-cosmic {
   opacity: 0.9;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 28%, rgba(148, 184, 157, 0.025) 70%, transparent);
+  background: var(--cc-studio,
+    linear-gradient(168deg, color-mix(in srgb, var(--ui-iris) 7%, transparent), transparent 40%),
+    linear-gradient(12deg, color-mix(in srgb, var(--cc-yellow) 4%, transparent), transparent 52%));
 }
 
 .cocreate-stars {
@@ -53,15 +73,16 @@
   z-index: 7;
   min-height: 42px;
   padding: 11px 14px;
-  border: 0.5px solid rgba(212, 197, 160, 0.2);
-  background: rgba(16, 16, 16, 0.92);
-  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.38);
-  color: rgba(245, 240, 230, 0.76);
+  border: 0.5px solid color-mix(in srgb, var(--cc-user) 20%, transparent);
+  background: var(--cc-paper);
+  box-shadow: var(--ui-shadow-panel);
+  color: var(--cc-ink);
   font-size: calc(12.5px*var(--app-text-scale,1));
   line-height: 1.55;
   pointer-events: none;
   animation: cocreate-toast-in 180ms ease-out;
-  backdrop-filter: blur(10px);
+  backdrop-filter: none;
+  border-radius: var(--ui-radius-panel);
 }
 
 .cocreate-toast--prominent {
@@ -72,16 +93,17 @@
   min-width: 220px;
   max-width: calc(100% - 48px);
   padding: 20px 28px;
-  border: 0.5px solid rgba(212, 197, 160, 0.5);
-  background: rgba(14, 14, 14, 0.94);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(212, 197, 160, 0.08);
-  color: rgba(245, 240, 230, 0.96);
+  border: 0.5px solid color-mix(in srgb, var(--cc-user) 50%, transparent);
+  background: var(--cc-paper);
+  box-shadow: var(--ui-shadow-panel);
+  color: var(--cc-ink);
   font-size: calc(17px*var(--app-text-scale,1));
   letter-spacing: 0.4px;
   line-height: 1.45;
   text-align: center;
   z-index: 9;
   animation: cocreate-prominent-in 240ms cubic-bezier(0.22, 1, 0.36, 1), cocreate-prominent-out 320ms ease-in 2.28s forwards;
+  border-radius: var(--ui-radius-panel);
 }
 
 @keyframes cocreate-prominent-in {
@@ -111,7 +133,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: var(--page-header-content-height, 42px);
+  min-height: var(--page-header-content-height, 42px);
   margin-top: var(--page-header-safe-top, 48px);
   padding: 1px 22px;
   flex: 0 0 auto;
@@ -149,10 +171,11 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border: 0.5px solid rgba(245, 240, 230, 0.12);
-  background: rgba(255, 255, 255, 0.025);
-  color: rgba(245, 240, 230, 0.72);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
+  color: var(--cc-ink);
   cursor: pointer;
+  border-radius: 50%;
 }
 
 .cocreate-avatar-mark {
@@ -162,15 +185,17 @@
   width: 34px;
   height: 34px;
   flex: 0 0 auto;
-  border: 0.5px solid rgba(245, 240, 230, 0.15);
-  background: linear-gradient(135deg, #d4c5a0, #94b89d);
+  border: 0.5px solid var(--cc-line-strong);
+  background: linear-gradient(140deg, var(--ui-iris), var(--cc-yellow));
+  border-radius: var(--ui-radius);
 }
 
 .cocreate-avatar-mark::after {
   content: "";
   position: absolute;
   inset: 4px;
-  background: #0a0a0a;
+  background: var(--cc-paper);
+  border-radius: calc(var(--ui-radius) - 4px);
 }
 
 .cocreate-avatar-mark span {
@@ -179,10 +204,12 @@
   color: var(--cc-ink);
   font-size: calc(13px*var(--app-text-scale,1));
   font-weight: 700;
+  font-family: var(--cc-book-type);
 }
 
 .cocreate-brand {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .cocreate-brand span,
@@ -224,8 +251,11 @@
 .cocreate-brand span {
   display: block;
   color: var(--cc-ink);
-  font-size: calc(13px*var(--app-text-scale,1));
+  font-size: calc(13px * var(--app-text-scale, 1));
   line-height: 1.1;
+  font-family: var(--app-font-family);
+  font-weight: 650;
+  letter-spacing: .025em;
 }
 
 .cocreate-brand strong {
@@ -234,10 +264,13 @@
   margin-top: 2px;
   overflow: hidden;
   color: var(--cc-faint);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: calc(11px * var(--app-text-scale, 1));
   font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: var(--app-font-family);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .015em;
 }
 
 .cocreate-live-pill {
@@ -246,16 +279,18 @@
   gap: 6px;
   min-height: 28px;
   padding: 0 10px;
-  border: 0.5px solid rgba(148, 184, 157, 0.2);
-  color: rgba(148, 184, 157, 0.72);
+  border: 0.5px solid color-mix(in srgb, var(--cc-ai) 20%, transparent);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
+  background: color-mix(in srgb, var(--ui-iris) 8%, transparent);
+  border-radius: 999px;
 }
 
 .cocreate-live-pill i {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--cc-ai);
+  background: var(--ui-iris);
   animation: cocreate-breathe 2.5s ease infinite;
 }
 
@@ -270,30 +305,39 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 22px 22px 30px;
+  padding: 14px 16px 30px;
 }
 
 .cocreate-library-hero {
-  padding: 18px 0 22px;
-  border-bottom: 0.5px solid rgba(245, 240, 230, 0.1);
+  padding: 4px 4px 16px;
+  border-bottom: 0.5px solid var(--cc-line);
 }
 
 .cocreate-library-hero span {
   display: block;
-  color: rgba(148, 184, 157, 0.66);
-  font-size: calc(11px*var(--app-text-scale,1));
+  color: var(--cc-ai);
+  font-size: calc(11px * var(--app-text-scale, 1));
+  letter-spacing: .11em;
+  font-weight: 550;
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-library-hero span {
+  color: var(--cc-user);
+  background:
+    linear-gradient(90deg, var(--cc-line), transparent) 8em center / 46% 1px no-repeat;
 }
 
 .cocreate-library-hero h1 {
   position: relative;
   z-index: 0;
   display: inline-block;
-  margin: 12px 0 0;
+  margin: 6px 0 0;
   color: var(--cc-ink);
-  font-family: "Major Mono Display", "EB Garamond", "Times New Roman", serif;
-  font-size: calc(37px*var(--app-text-scale,1));
-  font-weight: 700;
+  font-family: var(--cc-book-type);
+  font-size: calc(37px * var(--app-text-scale, 1));
+  font-weight: 650;
   line-height: 0.98;
+  letter-spacing: .015em;
 }
 
 .cocreate-library-hero h1::after {
@@ -304,18 +348,25 @@
   bottom: 1px;
   width: min(78%, 280px);
   height: 9px;
-  opacity: 0.72;
+  opacity: .52;
   transform: skewX(-12deg);
-  background: var(--cc-yellow);
-  filter: blur(0.3px);
+  background: linear-gradient(90deg, var(--cc-yellow), color-mix(in srgb, var(--cc-yellow) 32%, transparent));
+  filter: none;
+}
+
+.cocreate-desk-art {
+  float: right;
+  width: min(36%, 128px);
+  height: 62px;
 }
 
 .cocreate-library-hero p {
+  clear: both;
   margin: 12px 0 0;
   max-width: 31em;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(13px*var(--app-text-scale,1));
-  line-height: 1.8;
+  line-height: 1.62;
 }
 
 .cocreate-work-list {
@@ -333,13 +384,20 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  border: 1px solid rgba(245, 224, 66, 0.72);
+  border: 1px solid var(--ui-hairline);
   border-radius: 50%;
-  background: rgba(10, 10, 10, 0.72);
-  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.42);
-  color: var(--cc-yellow);
+  background: var(--c-icon-active);
+  box-shadow: var(--ui-shadow-panel);
+  color: var(--c-on-active);
   cursor: pointer;
-  backdrop-filter: blur(10px);
+  backdrop-filter: none;
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-floating-new-work {
+  color: var(--ui-depth);
+  background: linear-gradient(140deg, var(--cc-user), var(--ui-iris));
+  border-color: var(--cc-user);
+  box-shadow: 0 4px 21px -7px color-mix(in srgb, var(--ui-iris) 50%, transparent);
 }
 
 .cocreate-work-empty {
@@ -347,33 +405,80 @@
   justify-items: center;
   gap: 10px;
   padding: 34px 20px;
-  border: 0.5px dashed rgba(245, 240, 230, 0.14);
-  background: rgba(255, 255, 255, 0.018);
-  color: rgba(245, 240, 230, 0.66);
+  border: 0.5px solid var(--cc-line);
+  background: linear-gradient(136deg, color-mix(in srgb, var(--cc-yellow) 6%, transparent), transparent 60%), var(--cc-paper);
+  color: var(--cc-ai);
   text-align: center;
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--ui-shadow-card);
+}
+
+/* 兩張紙稿沿用原始檔案圖示的位置，提示文字直接落在書桌上。 */
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty {
+  border-color: transparent;
+  background: radial-gradient(ellipse 48% 60% at 50% 26%, color-mix(in srgb, var(--ui-iris) 13%, transparent), transparent);
+  box-shadow: none;
+  color: var(--cc-user);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty::before,
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty > svg {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty::before {
+  content: "";
+  width: 20px;
+  aspect-ratio: 1;
+  box-shadow: 0 0 0 4px var(--cc-line);
+  background: linear-gradient(135deg, var(--cc-line), transparent);
+  border: 1px solid var(--cc-line);
+  border-radius: 4px;
+  transform: translate(-5px, -1px) rotate(-12deg);
+  pointer-events: none;
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty > svg {
+  z-index: 1;
+  background: var(--cc-paper);
+  border-radius: 2px;
+  box-shadow: 0 0 0 4px var(--cc-paper), 0 0 0 5px var(--cc-line);
 }
 
 .cocreate-work-empty strong {
-  color: rgba(245, 240, 230, 0.76);
+  color: var(--cc-ink);
   font-size: calc(17px*var(--app-text-scale,1));
   font-weight: 600;
+  font-family: var(--cc-book-type);
 }
 
 .cocreate-work-empty p {
   margin: 0;
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: calc(13px * var(--app-text-scale, 1));
   line-height: 1.7;
+  color: var(--cc-muted);
 }
 
 .cocreate-work-card {
   position: relative;
-  border: 0.5px solid rgba(245, 240, 230, 0.09);
-  background: rgba(255, 255, 255, 0.02);
+  border: 0.5px solid var(--cc-line);
+  background: var(--cc-paper);
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--ui-shadow-card);
 }
 
 .cocreate-work-card[data-active="1"] {
-  border-color: rgba(245, 224, 66, 0.26);
-  background: rgba(245, 224, 66, 0.035);
+  border-color: var(--cc-line);
+  background: var(--cc-paper);
+  box-shadow: inset 3px 0 0 var(--cc-yellow), var(--ui-shadow-card);
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-card {
+  background: linear-gradient(144deg, color-mix(in srgb, var(--ui-iris) 10%, transparent), transparent 65%),
+    color-mix(in srgb, var(--c-panel) 78%, transparent);
+  box-shadow: inset 0 1px var(--cc-line), 0 8px 18px -14px var(--ui-depth);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-card[data-active="1"] {
+  border-color: color-mix(in srgb, var(--cc-yellow) 24%, transparent);
+  box-shadow: inset 3px 0 var(--cc-yellow), 0 8px 18px -14px var(--ui-depth);
 }
 
 .cocreate-work-main {
@@ -391,56 +496,71 @@
 .cocreate-work-card-head {
   display: grid;
   gap: 5px;
-  padding-right: 72px;
+  padding-right: 84px;
 }
 
 .cocreate-work-card-head span {
-  color: rgba(212, 197, 160, 0.66);
+  color: var(--cc-user);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cocreate-work-card-head strong {
-  color: rgba(245, 240, 230, 0.94);
+  overflow-wrap: anywhere;
+  color: var(--cc-ink);
   font-size: calc(19px*var(--app-text-scale,1));
   font-weight: 650;
   line-height: 1.25;
+  font-family: var(--cc-book-type);
 }
 
+.cocreate-folio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px;
+  background: color-mix(in srgb, var(--ui-iris) 10%, transparent);
+  color: var(--cc-ink);
+  border-radius: var(--ui-radius);
+  font-size: calc(13px * var(--app-text-scale, 1));
+}
+.cocreate-folio b { color: var(--cc-ai); flex-shrink: 0; }
+.cocreate-folio span { flex: 1; overflow-wrap: anywhere; }
 .cocreate-work-meta {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.72fr) minmax(0, 0.72fr) minmax(72px, 1.12fr);
-  gap: 6px;
-  margin-top: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-
-.cocreate-work-meta div {
-  min-width: 0;
-  padding-top: 7px;
-  border-top: 0.5px solid rgba(245, 240, 230, 0.08);
+.cocreate-work-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
-
 .cocreate-work-meta span {
-  display: block;
-  color: rgba(148, 184, 157, 0.66);
-  font-size: calc(10.5px*var(--app-text-scale,1));
+  color: var(--cc-muted);
+  font-size: calc(10.5px * var(--app-text-scale, 1));
 }
-
 .cocreate-work-meta strong,
 .cocreate-work-meta time {
+  color: var(--cc-text);
+  font-size: calc(13px * var(--app-text-scale, 1));
+  font-weight: 600;
+}
+.cocreate-completion {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--cc-line);
+}
+.cocreate-completion i {
   display: block;
-  margin-top: 4px;
-  overflow: hidden;
-  color: rgba(245, 240, 230, 0.72);
-  font-size: calc(12px*var(--app-text-scale,1));
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  height: 100%;
+  background: var(--ui-iris);
+  border-radius: inherit;
 }
-
-.cocreate-work-meta time {
-  overflow: visible;
-  text-overflow: clip;
-}
+.cocreate-work-main:active .cocreate-folio { background: var(--ui-press); }
+.cocreate-work-main:focus-visible { outline: 2px solid var(--c-icon-active); border-radius: inherit; }
 
 .cocreate-work-actions {
   position: absolute;
@@ -455,16 +575,16 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 0.5px solid rgba(245, 240, 230, 0.12);
-  background: rgba(10, 10, 10, 0.44);
-  color: rgba(245, 240, 230, 0.66);
+  border: 0.5px solid var(--cc-line);
+  background: transparent;
+  color: var(--cc-muted);
   cursor: pointer;
-  backdrop-filter: blur(8px);
+  backdrop-filter: none;
+  border-radius: var(--ui-radius);
 }
 
 .cocreate-work-actions button:last-child {
-  border-color: rgba(200, 122, 122, 0.24);
-  color: rgba(255, 210, 205, 0.66);
+  color: var(--cc-remove);
 }
 
 .cocreate-hero {
@@ -484,10 +604,11 @@
   max-width: 100%;
   overflow-wrap: anywhere;
   color: var(--cc-ink);
-  font-family: "Major Mono Display", "EB Garamond", "Times New Roman", serif;
-  font-size: calc(37px*var(--app-text-scale,1));
+  font-family: var(--cc-book-type);
+  font-size: calc(37px * var(--app-text-scale, 1));
   font-weight: 700;
   line-height: 0.98;
+  letter-spacing: .015em;
 }
 
 .cocreate-title-wrap mark {
@@ -496,15 +617,15 @@
   bottom: 1px;
   width: min(78%, 280px);
   height: 9px;
-  opacity: 0.72;
+  opacity: .52;
   transform: skewX(-12deg);
-  background: var(--cc-yellow);
-  filter: blur(0.3px);
+  background: linear-gradient(90deg, var(--cc-yellow), color-mix(in srgb, var(--cc-yellow) 32%, transparent));
+  filter: none;
 }
 
 .cocreate-hero p {
   margin: 7px 0 0;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-family: "EB Garamond", "Times New Roman", serif;
   font-size: calc(14px*var(--app-text-scale,1));
   font-style: italic;
@@ -515,7 +636,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0;
-  padding: 14px 22px 0;
+  padding: 12px 22px;
   font-size: calc(12px*var(--app-text-scale,1));
 }
 
@@ -526,42 +647,44 @@
   border: 0;
   border-bottom: 0.5px solid var(--cc-line);
   background: transparent;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   cursor: pointer;
 }
 
 .cocreate-tabs button[data-active="1"] {
-  border-bottom: 1.5px solid var(--cc-yellow);
-  color: var(--cc-ink);
+  background: var(--cc-paper);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow-card);
+  color: var(--cc-ai);
 }
 
 .cocreate-tabs small {
   margin-top: 2px;
-  color: rgba(245, 240, 230, 0.52);
-  font-family: "Noto Serif SC", "Songti SC", serif;
+  color: var(--cc-faint);
+  font-family: var(--app-font-family);
   font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 400;
 }
 
 .cocreate-tabs button[data-active="1"] small {
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
 }
 
 .cocreate-status,
 .cocreate-error {
   margin: 10px 22px 0;
   padding: 10px 12px;
-  border: 0.5px solid rgba(212, 197, 160, 0.16);
-  background: rgba(212, 197, 160, 0.035);
-  color: rgba(245, 240, 230, 0.66);
+  border: 0.5px solid color-mix(in srgb, var(--cc-user) 16%, transparent);
+  background: color-mix(in srgb, var(--cc-user) 3.5%, transparent);
+  color: var(--cc-muted);
   font-size: calc(12px*var(--app-text-scale,1));
   line-height: 1.55;
 }
 
 .cocreate-error {
-  border-color: rgba(200, 122, 122, 0.24);
-  background: rgba(200, 122, 122, 0.05);
-  color: rgba(255, 210, 205, 0.72);
+  border-color: color-mix(in srgb, var(--cc-danger) 24%, transparent);
+  background: color-mix(in srgb, var(--cc-danger) 5%, transparent);
+  color: var(--cc-danger);
 }
 
 .cocreate-library-status {
@@ -574,8 +697,8 @@
   margin: 0;
   overflow-y: auto;
   padding: 18px;
-  border: 0.5px solid rgba(245, 224, 66, 0.26);
-  background: rgba(245, 224, 66, 0.055);
+  border: 0.5px solid color-mix(in srgb, var(--cc-yellow) 26%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 5.5%, transparent);
   overscroll-behavior: contain;
 }
 
@@ -587,12 +710,12 @@
 }
 
 .cocreate-pending-head span {
-  color: rgba(245, 224, 66, 0.56);
+  color: var(--cc-user);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cocreate-pending-head strong {
-  color: rgba(245, 240, 230, 0.78);
+  color: var(--cc-text);
   font-size: calc(13px*var(--app-text-scale,1));
   font-weight: 600;
 }
@@ -605,7 +728,7 @@
 
 .cocreate-pending-list article {
   padding-top: 12px;
-  border-top: 0.5px solid rgba(245, 240, 230, 0.08);
+  border-top: 0.5px solid var(--cc-line);
 }
 
 .cocreate-pending-list article:first-child {
@@ -621,27 +744,27 @@
 }
 
 .cocreate-pending-item-head span {
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cocreate-pending-item-head time {
   flex: 0 0 auto;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(10.5px*var(--app-text-scale,1));
 }
 
 .cocreate-pending-target {
   margin-top: 7px;
-  color: rgba(148, 184, 157, 0.66);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: var(--cc-ai);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(10.5px*var(--app-text-scale,1));
   line-height: 1.5;
 }
 
 .cocreate-pending-list article > p {
   margin: 8px 0 0;
-  color: rgba(245, 240, 230, 0.72);
+  color: var(--cc-text);
   font-size: calc(12.5px*var(--app-text-scale,1));
   line-height: 1.65;
 }
@@ -654,26 +777,26 @@
 
 .cocreate-pending-diff div {
   padding: 10px;
-  border: 0.5px solid rgba(245, 240, 230, 0.1);
-  background: rgba(0, 0, 0, 0.16);
+  border: 0.5px solid var(--cc-line);
+  background: color-mix(in srgb, var(--ui-depth) 16%, transparent);
 }
 
 .cocreate-pending-diff .cocreate-diff-before {
-  border-left: 2px solid rgba(200, 122, 122, 0.42);
+  border-left: 2px solid color-mix(in srgb, var(--cc-danger) 42%, transparent);
 }
 
 .cocreate-pending-diff .cocreate-diff-after {
-  border-left: 2px solid rgba(148, 184, 157, 0.46);
+  border-left: 2px solid color-mix(in srgb, var(--cc-ai) 46%, transparent);
 }
 
 .cocreate-pending-diff span {
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(10.5px*var(--app-text-scale,1));
 }
 
 .cocreate-pending-diff p {
   margin: 5px 0 0;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(12px*var(--app-text-scale,1));
   line-height: 1.65;
   white-space: pre-wrap;
@@ -692,17 +815,17 @@
   justify-content: center;
   gap: 7px;
   min-height: 38px;
-  border: 0.5px solid rgba(245, 240, 230, 0.16);
+  border: 0.5px solid var(--cc-line-strong);
   background: transparent;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(12px*var(--app-text-scale,1));
   cursor: pointer;
 }
 
 .cocreate-pending-actions button:last-child {
-  border-color: rgba(245, 224, 66, 0.45);
-  background: rgba(245, 224, 66, 0.1);
-  color: var(--cc-yellow);
+  border-color: color-mix(in srgb, var(--cc-yellow) 45%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 10%, transparent);
+  color: var(--cc-user);
 }
 
 .cocreate-write-panel,
@@ -718,6 +841,40 @@
   padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 190px);
 }
 
+/* 共用頂欄原本強制黑底，此處僅校正共創的章節列。 */
+.phone-shell .cocreate-app .cocreate-write-chapter-strip {
+  background: var(--cc-paper) !important;
+}
+.cocreate-proof {
+  display: grid;
+  width: calc(100% - 36px);
+  margin: 18px auto;
+  padding: 20px;
+  gap: 14px;
+  background: var(--cc-paper);
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--ui-shadow-card);
+  text-align: left;
+  cursor: pointer;
+}
+.cocreate-proof span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: calc(15px * var(--app-text-scale, 1))/1.9 var(--cc-book-type);
+  color: var(--cc-ink);
+}
+.cocreate-proof strong, .cocreate-proof b {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--cc-ai);
+  font-size: calc(12px * var(--app-text-scale, 1));
+}
+.cocreate-proof b { justify-self: end; color: var(--c-icon-active); }
+.cocreate-proof:active, .cocreate-write-chapter-strip:active { box-shadow: inset 0 0 0 2px var(--ui-sky); }
 .cocreate-write-chapter-strip {
   position: sticky;
   top: 0;
@@ -728,9 +885,9 @@
   width: 100%;
   padding: 10px 22px;
   border: 0;
-  border-bottom: 0.5px solid rgba(212, 197, 160, 0.18);
-  background: #101010;
-  color: rgba(245, 240, 230, 0.7);
+  border-bottom: 0.5px solid var(--cc-line);
+  background: var(--cc-bg);
+  color: var(--cc-muted);
   font-size: calc(12px*var(--app-text-scale,1));
   text-align: left;
   cursor: pointer;
@@ -738,21 +895,20 @@
 }
 
 .cocreate-write-chapter-strip:hover {
-  background: linear-gradient(180deg, rgba(245, 224, 66, 0.07) 0%, rgba(16, 16, 16, 0.85) 100%);
-  border-bottom-color: rgba(245, 224, 66, 0.32);
-  color: rgba(245, 240, 230, 0.92);
+  background: var(--cc-paper);
+  border-bottom-color: var(--cc-line-strong);
+  color: var(--cc-ink);
 }
 
 .cocreate-write-chapter-strip i {
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: rgba(148, 184, 157, 0.78);
-  box-shadow: 0 0 8px rgba(148, 184, 157, 0.4);
+  background: var(--ui-iris);
 }
 
 .cocreate-write-chapter-strip span {
-  color: rgba(148, 184, 157, 0.7);
+  color: var(--cc-ai);
   font-family: "JetBrains Mono", "SFMono-Regular", monospace;
   font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 1.5px;
@@ -771,7 +927,7 @@
 
 .cocreate-write-chapter-strip em {
   flex: 0 0 auto;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-faint);
   font-family: "JetBrains Mono", "SFMono-Regular", monospace;
   font-size: calc(11px*var(--app-text-scale,1));
   font-style: normal;
@@ -796,7 +952,7 @@
 .cocreate-chapter-head span {
   display: block;
   margin-bottom: 18px;
-  color: rgba(148, 184, 157, 0.66);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
@@ -809,8 +965,8 @@
   position: relative;
   z-index: 1;
   display: block;
-  color: rgba(148, 184, 157, 0.85);
-  font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  color: var(--cc-ai);
+  font-family: var(--app-font-family);
   font-size: calc(22px*var(--app-text-scale,1));
   font-style: italic;
   line-height: 1.1;
@@ -829,7 +985,7 @@
   content: "";
   width: 50px;
   height: 0.5px;
-  background: rgba(148, 184, 157, 0.34);
+  background: color-mix(in srgb, var(--cc-ai) 34%, transparent);
 }
 
 .cocreate-chapter-rule i {
@@ -837,20 +993,21 @@
   height: 6px;
   transform: rotate(45deg);
   background: var(--cc-ai);
-  box-shadow: 0 0 8px rgba(148, 184, 157, 0.35);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--cc-ai) 35%, transparent);
 }
 
 .cocreate-empty-state {
   margin: 42px 22px 0;
   padding: 26px 22px;
-  border: 0.5px solid rgba(212, 197, 160, 0.1);
-  background: rgba(212, 197, 160, 0.025);
+  border: 0.5px solid color-mix(in srgb, var(--cc-user) 10%, transparent);
+  background: color-mix(in srgb, var(--cc-user) 2.5%, transparent);
   text-align: center;
+  border-radius: var(--ui-radius-card);
 }
 
 .cocreate-empty-state span {
   display: block;
-  color: rgba(212, 197, 160, 0.66);
+  color: var(--cc-user);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
@@ -864,7 +1021,7 @@
 
 .cocreate-empty-state p {
   margin: 10px 0 0;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(12.5px*var(--app-text-scale,1));
   line-height: 1.8;
 }
@@ -876,9 +1033,9 @@
   gap: 12px;
   margin: 16px 22px 8px;
   padding: 10px 12px;
-  border: 0.5px solid rgba(148, 184, 157, 0.12);
-  background: rgba(148, 184, 157, 0.035);
-  color: rgba(148, 184, 157, 0.72);
+  border: 0.5px solid color-mix(in srgb, var(--cc-ai) 12%, transparent);
+  background: color-mix(in srgb, var(--cc-ai) 3.5%, transparent);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
@@ -889,9 +1046,9 @@
 
 .cocreate-chapter-content-notice button {
   flex: 0 0 auto;
-  border: 0.5px solid rgba(148, 184, 157, 0.2);
+  border: 0.5px solid color-mix(in srgb, var(--cc-ai) 20%, transparent);
   background: transparent;
-  color: rgba(245, 240, 230, 0.72);
+  color: var(--cc-text);
   font-size: calc(11px*var(--app-text-scale,1));
   padding: 6px 8px;
   cursor: pointer;
@@ -906,7 +1063,7 @@
 
 .cocreate-chapter-card p {
   margin: 0;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(14px*var(--app-text-scale,1));
   line-height: 2;
   text-align: center;
@@ -930,18 +1087,18 @@
 .cocreate-archive-body aside {
   margin-top: 28px;
   padding: 14px 16px;
-  border: 0.5px solid rgba(148, 184, 157, 0.14);
-  background: rgba(148, 184, 157, 0.035);
+  border: 0.5px solid color-mix(in srgb, var(--cc-ai) 14%, transparent);
+  background: color-mix(in srgb, var(--cc-ai) 3.5%, transparent);
 }
 
 .cocreate-archive-body aside span {
-  color: rgba(148, 184, 157, 0.72);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cocreate-archive-body aside p {
   margin: 8px 0 0;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(12.5px*var(--app-text-scale,1));
   line-height: 1.8;
 }
@@ -956,17 +1113,17 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 12px;
-  color: rgba(148, 184, 157, 0.72);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cocreate-write-user .cocreate-block-meta {
-  color: rgba(212, 197, 160, 0.72);
+  color: var(--cc-user);
 }
 
 .cocreate-block-meta strong {
   color: currentColor;
-  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-family: var(--app-font-family);
   font-size: calc(13px*var(--app-text-scale,1));
   font-weight: 600;
 }
@@ -1001,9 +1158,9 @@
   width: 30px;
   height: 28px;
   place-items: center;
-  border: 0.5px solid rgba(245, 240, 230, 0.13);
-  border-radius: 0;
-  background: rgba(245, 240, 230, 0.03);
+  border: 0.5px solid var(--cc-line);
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, var(--cc-ink) 3%, transparent);
   color: currentColor;
   cursor: pointer;
   opacity: 0.76;
@@ -1011,9 +1168,9 @@
 }
 
 .cocreate-message-actions button:hover:not(:disabled) {
-  border-color: rgba(242, 232, 81, 0.46);
-  background: rgba(242, 232, 81, 0.07);
-  color: rgba(242, 232, 81, 0.88);
+  border-color: color-mix(in srgb, var(--cc-yellow) 46%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 7%, transparent);
+  color: var(--cc-user);
   opacity: 1;
 }
 
@@ -1036,8 +1193,9 @@
   overflow: hidden;
   margin: 14px 22px;
   padding: 12px 13px;
-  border-left: 2px solid rgba(245, 224, 66, 0.66);
-  background: rgba(245, 224, 66, 0.045);
+  border-left: 2px solid color-mix(in srgb, var(--cc-yellow) 66%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 4.5%, transparent);
+  border-radius: var(--ui-radius);
 }
 
 .cocreate-tool-step-inline {
@@ -1045,8 +1203,8 @@
 }
 
 .cocreate-tool-step[data-running="1"] {
-  border-left-color: rgba(148, 184, 157, 0.75);
-  background: rgba(148, 184, 157, 0.055);
+  border-left-color: color-mix(in srgb, var(--cc-ai) 75%, transparent);
+  background: color-mix(in srgb, var(--cc-ai) 5.5%, transparent);
 }
 
 .cocreate-tool-step[data-running="1"]::before {
@@ -1054,7 +1212,7 @@
   position: absolute;
   inset: 0 auto 0 -45%;
   width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(148, 184, 157, 0.12), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cc-ai) 12%, transparent), transparent);
   animation: cocreate-action-scan 1.45s ease-in-out infinite;
   pointer-events: none;
 }
@@ -1066,19 +1224,19 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
-  color: rgba(245, 224, 66, 0.72);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: var(--cc-user);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cocreate-tool-step-head strong {
-  color: rgba(148, 184, 157, 0.72);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 600;
 }
 
 .cocreate-tool-step[data-running="1"] .cocreate-tool-step-head {
-  color: rgba(148, 184, 157, 0.78);
+  color: var(--cc-ai);
 }
 
 .cocreate-tool-step[data-running="1"] svg {
@@ -1121,16 +1279,16 @@
 .cocreate-tool-step .cocreate-markdown li {
   position: relative;
   z-index: 1;
-  color: rgba(245, 240, 230, 0.72);
-  font-family: "Noto Serif SC", "Songti SC", serif;
+  color: var(--cc-text);
+  font-family: var(--app-font-family);
   font-size: calc(12.5px*var(--app-text-scale,1));
   line-height: 1.75;
 }
 
 .cocreate-reasoning-fold {
   margin: 12px 22px;
-  border: 0.5px solid rgba(148, 184, 157, 0.16);
-  background: rgba(148, 184, 157, 0.035);
+  border: 0.5px solid color-mix(in srgb, var(--cc-ai) 16%, transparent);
+  background: color-mix(in srgb, var(--cc-ai) 3.5%, transparent);
 }
 
 .cocreate-reasoning-fold-inline {
@@ -1143,15 +1301,15 @@
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  color: rgba(148, 184, 157, 0.72);
+  color: var(--cc-ai);
   cursor: pointer;
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(11px*var(--app-text-scale,1));
   list-style: none;
 }
 
 .cocreate-reasoning-fold summary > strong {
-  color: rgba(148, 184, 157, 0.72);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 600;
 }
@@ -1180,19 +1338,19 @@
 
 .cocreate-reasoning-fold summary time {
   margin-left: auto;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cocreate-reasoning-fold .cocreate-markdown {
-  border-top: 0.5px solid rgba(148, 184, 157, 0.12);
+  border-top: 0.5px solid color-mix(in srgb, var(--cc-ai) 12%, transparent);
   padding: 10px 12px 12px;
 }
 
 .cocreate-reasoning-fold .cocreate-markdown,
 .cocreate-reasoning-fold .cocreate-markdown p,
 .cocreate-reasoning-fold .cocreate-markdown li {
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(11.5px*var(--app-text-scale,1));
   line-height: 1.72;
 }
@@ -1228,24 +1386,25 @@
   max-width: 82%;
   margin: 4px 22px 10px;
   padding: 12px 14px;
-  border: 0.5px solid rgba(255, 255, 255, 0.06);
-  background: rgba(255, 255, 255, 0.025);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-card);
 }
 
 .cocreate-message-user {
   margin-left: auto;
-  border-color: rgba(212, 197, 160, 0.18);
-  background: rgba(212, 197, 160, 0.06);
+  border-color: color-mix(in srgb, var(--cc-user) 18%, transparent);
+  background: color-mix(in srgb, var(--cc-user) 6%, transparent);
 }
 
 .cocreate-message .cocreate-block-meta {
   margin-bottom: 8px;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
 }
 
 .cocreate-message p {
   margin: 0;
-  color: rgba(245, 240, 230, 0.72);
+  color: var(--cc-text);
   font-size: calc(13px*var(--app-text-scale,1));
   line-height: 1.75;
   white-space: pre-wrap;
@@ -1278,8 +1437,8 @@
 .cocreate-markdown h2,
 .cocreate-markdown h3,
 .cocreate-markdown h4 {
-  color: rgba(245, 240, 230, 0.92);
-  font-family: "Noto Serif SC", "Songti SC", serif;
+  color: var(--cc-ink);
+  font-family: var(--app-font-family);
   font-weight: 500;
   line-height: 1.45;
   text-align: left;
@@ -1299,12 +1458,12 @@
 }
 
 .cocreate-markdown strong {
-  color: rgba(245, 240, 230, 0.95);
+  color: var(--cc-ink);
   font-weight: 650;
 }
 
 .cocreate-markdown em {
-  color: rgba(245, 240, 230, 0.78);
+  color: var(--cc-text);
 }
 
 .cocreate-markdown ul,
@@ -1319,8 +1478,8 @@
 
 .cocreate-markdown blockquote {
   padding: 1px 0 1px 12px;
-  border-left: 1px solid rgba(212, 197, 160, 0.35);
-  color: rgba(245, 240, 230, 0.72);
+  border-left: 1px solid color-mix(in srgb, var(--cc-user) 35%, transparent);
+  color: var(--cc-text);
   text-align: left;
   line-height: 1.9;
 }
@@ -1335,10 +1494,10 @@
 
 .cocreate-markdown code {
   padding: 0.08em 0.35em;
-  border: 0.5px solid rgba(212, 197, 160, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(212, 197, 160, 0.82);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  border: 0.5px solid color-mix(in srgb, var(--cc-user) 12%, transparent);
+  background: color-mix(in srgb, var(--cc-ink) 5%, transparent);
+  color: var(--cc-user);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: 0.9em;
 }
 
@@ -1346,8 +1505,8 @@
   max-width: 100%;
   overflow-x: auto;
   padding: 12px;
-  border: 0.5px solid rgba(212, 197, 160, 0.12);
-  background: rgba(255, 255, 255, 0.045);
+  border: 0.5px solid color-mix(in srgb, var(--cc-user) 12%, transparent);
+  background: color-mix(in srgb, var(--cc-ink) 4.5%, transparent);
   text-align: left;
   -webkit-overflow-scrolling: touch;
 }
@@ -1360,14 +1519,14 @@
 }
 
 .cocreate-markdown a {
-  color: rgba(148, 184, 157, 0.9);
+  color: var(--cc-ai);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .cocreate-markdown hr {
   border: 0;
-  border-top: 0.5px solid rgba(212, 197, 160, 0.18);
+  border-top: 0.5px solid color-mix(in srgb, var(--cc-user) 18%, transparent);
 }
 
 .cocreate-markdown-table {
@@ -1386,14 +1545,14 @@
 .cocreate-markdown-table th,
 .cocreate-markdown-table td {
   padding: 8px 10px;
-  border: 0.5px solid rgba(212, 197, 160, 0.14);
+  border: 0.5px solid color-mix(in srgb, var(--cc-user) 14%, transparent);
   white-space: nowrap;
 }
 
 .cocreate-markdown-table th {
-  color: rgba(212, 197, 160, 0.72);
+  color: var(--cc-user);
   font-weight: 600;
-  background: rgba(212, 197, 160, 0.045);
+  background: color-mix(in srgb, var(--cc-user) 4.5%, transparent);
 }
 
 .cocreate-archive-body > .cocreate-markdown {
@@ -1411,7 +1570,7 @@
 
 .cocreate-archive-body aside .cocreate-markdown {
   margin-top: 8px;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(12.5px*var(--app-text-scale,1));
   line-height: 1.8;
 }
@@ -1422,11 +1581,12 @@
   z-index: 4;
   margin: 18px 18px 22px;
   padding: 16px 18px 18px;
-  border: 0.5px solid rgba(148, 184, 157, 0.28);
+  border: 0.5px solid color-mix(in srgb, var(--cc-ai) 28%, transparent);
   background:
-    linear-gradient(135deg, rgba(148, 184, 157, 0.14), rgba(10, 10, 10, 0.92) 46%),
-    rgba(10, 10, 10, 0.94);
-  box-shadow: 0 18px 52px rgba(0, 0, 0, 0.38);
+    var(--cc-paper);
+  box-shadow: var(--ui-shadow-panel);
+  color: var(--cc-ink);
+  border-radius: var(--ui-radius-panel);
 }
 
 .cocreate-archive-note-popover > button {
@@ -1437,16 +1597,16 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border: 0.5px solid rgba(245, 240, 230, 0.12);
-  background: rgba(255, 255, 255, 0.02);
-  color: rgba(245, 240, 230, 0.66);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
+  color: var(--cc-muted);
   cursor: pointer;
 }
 
 .cocreate-archive-note-popover > span {
   display: block;
-  color: rgba(148, 184, 157, 0.72);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: var(--cc-ai);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(10.5px*var(--app-text-scale,1));
   letter-spacing: 0;
 }
@@ -1455,14 +1615,14 @@
   display: block;
   margin-top: 7px;
   padding-right: 34px;
-  color: rgba(245, 240, 230, 0.8);
+  color: var(--cc-text);
   font-size: calc(16px*var(--app-text-scale,1));
   font-weight: 500;
 }
 
 .cocreate-archive-note-popover .cocreate-markdown {
   margin-top: 12px;
-  color: rgba(148, 184, 157, 0.72);
+  color: var(--cc-ai);
   font-size: calc(13.5px*var(--app-text-scale,1));
   line-height: 1.9;
 }
@@ -1476,14 +1636,14 @@
 }
 
 .cocreate-chapter-card .cocreate-markdown {
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(14px*var(--app-text-scale,1));
   line-height: 2;
   text-align: center;
 }
 
 .cocreate-message .cocreate-markdown {
-  color: rgba(245, 240, 230, 0.72);
+  color: var(--cc-text);
   font-size: calc(13px*var(--app-text-scale,1));
   line-height: 1.75;
 }
@@ -1498,7 +1658,7 @@
   gap: 9px;
   margin: 10px 22px 34px;
   color: var(--cc-ai);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(12px*var(--app-text-scale,1));
 }
 
@@ -1512,19 +1672,20 @@
   gap: 10px;
   margin-bottom: 12px;
   padding: 12px 14px;
-  border: 0.5px solid rgba(212, 197, 160, 0.1);
-  background: rgba(212, 197, 160, 0.03);
+  border: 0.5px solid color-mix(in srgb, var(--cc-user) 10%, transparent);
+  background: color-mix(in srgb, var(--cc-user) 3%, transparent);
+  border-radius: var(--ui-radius-card);
 }
 
 .cocreate-intel-note span {
   flex: 0 0 auto;
-  color: rgba(212, 197, 160, 0.66);
+  color: var(--cc-user);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cocreate-intel-note p {
   margin: 0;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1.55;
 }
@@ -1547,12 +1708,12 @@
 }
 
 .cocreate-section-title span {
-  color: rgba(212, 197, 160, 0.66);
+  color: var(--cc-user);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cocreate-section-title strong {
-  color: rgba(245, 240, 230, 0.76);
+  color: var(--cc-text);
   font-size: calc(15px*var(--app-text-scale,1));
   font-weight: 600;
 }
@@ -1564,19 +1725,20 @@
   gap: 6px;
   min-height: 34px;
   padding: 0 11px;
-  border: 0.5px solid rgba(245, 224, 66, 0.32);
-  background: rgba(245, 224, 66, 0.06);
-  color: rgba(245, 224, 66, 0.88);
-  font-family: "Noto Serif SC", "Songti SC", serif;
+  border: 0.5px solid color-mix(in srgb, var(--cc-yellow) 32%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 6%, transparent);
+  color: var(--cc-user);
+  font-family: var(--app-font-family);
   font-size: calc(12px*var(--app-text-scale,1));
   cursor: pointer;
+  border-radius: var(--ui-radius);
 }
 
 .cocreate-mini-action:disabled {
   cursor: not-allowed;
-  border-color: rgba(245, 240, 230, 0.1);
-  background: rgba(245, 240, 230, 0.025);
-  color: rgba(245, 240, 230, 0.52);
+  border-color: var(--cc-line);
+  background: color-mix(in srgb, var(--cc-ink) 2.5%, transparent);
+  color: var(--cc-faint);
 }
 
 .cocreate-partner-grid {
@@ -1592,30 +1754,31 @@
   gap: 7px;
   min-height: 118px;
   padding: 13px;
-  border: 0.5px solid rgba(255, 255, 255, 0.06);
-  background: rgba(255, 255, 255, 0.02);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
   color: var(--cc-ink);
   text-align: left;
   cursor: pointer;
+  border-radius: var(--ui-radius-card);
 }
 
 .cocreate-partner-card[data-active="1"] {
-  border-color: rgba(245, 224, 66, 0.46);
-  background: rgba(245, 224, 66, 0.045);
+  border-color: color-mix(in srgb, var(--cc-yellow) 46%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 4.5%, transparent);
 }
 
 .cocreate-partner-card img,
 .cocreate-partner-card > span {
   width: 38px;
   height: 38px;
-  border: 0.5px solid rgba(245, 240, 230, 0.14);
+  border: 0.5px solid var(--cc-line-strong);
   object-fit: cover;
 }
 
 .cocreate-partner-card > span {
   display: grid;
   place-items: center;
-  color: rgba(245, 240, 230, 0.72);
+  color: var(--cc-text);
   font-size: calc(17px*var(--app-text-scale,1));
 }
 
@@ -1641,8 +1804,8 @@
 .cocreate-empty {
   grid-column: 1 / -1;
   padding: 18px;
-  border: 0.5px dashed rgba(245, 240, 230, 0.12);
-  color: rgba(245, 240, 230, 0.66);
+  border: 0.5px dashed var(--cc-line);
+  color: var(--cc-muted);
   font-size: calc(12.5px*var(--app-text-scale,1));
   line-height: 1.7;
 }
@@ -1659,8 +1822,9 @@
 .cocreate-cast-card {
   --cc-accent: var(--cc-user);
   overflow: hidden;
-  border: 0.5px solid rgba(255, 255, 255, 0.06);
-  background: rgba(255, 255, 255, 0.02);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-card);
 }
 
 .cocreate-cast-head {
@@ -1671,8 +1835,8 @@
 .cocreate-cast-head span {
   display: block;
   margin-bottom: 8px;
-  color: color-mix(in srgb, var(--cc-accent) 70%, transparent);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: color-mix(in srgb, var(--cc-accent) 46%, var(--cc-ink));
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0;
 }
@@ -1680,7 +1844,7 @@
 .cocreate-cast-head strong {
   display: inline;
   background: linear-gradient(transparent 58%, color-mix(in srgb, var(--cc-accent) 34%, transparent) 58%);
-  color: rgba(245, 240, 230, 0.95);
+  color: var(--cc-ink);
   font-size: calc(28px*var(--app-text-scale,1));
   font-weight: 700;
 }
@@ -1691,8 +1855,8 @@
   bottom: 10px;
   padding: 3px 10px;
   border: 0.5px solid color-mix(in srgb, var(--cc-accent) 40%, transparent);
-  color: color-mix(in srgb, var(--cc-accent) 82%, transparent);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: color-mix(in srgb, var(--cc-accent) 46%, var(--cc-ink));
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(11px*var(--app-text-scale,1));
   font-style: normal;
 }
@@ -1713,15 +1877,15 @@
 .cocreate-cast-meta span {
   display: block;
   margin-bottom: 4px;
-  color: rgba(245, 240, 230, 0.52);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: var(--cc-faint);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(10.5px*var(--app-text-scale,1));
 }
 
 .cocreate-cast-meta strong {
   display: block;
   overflow: hidden;
-  color: rgba(245, 240, 230, 0.76);
+  color: var(--cc-text);
   font-size: calc(12px*var(--app-text-scale,1));
   font-weight: 500;
   line-height: 1.35;
@@ -1732,7 +1896,7 @@
 .cocreate-cast-card p {
   margin: 0;
   padding: 10px 20px 0;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(12.5px*var(--app-text-scale,1));
   line-height: 1.85;
 }
@@ -1746,9 +1910,9 @@
   min-height: 38px;
   margin: 14px 20px 18px;
   padding: 0 12px;
-  border: 0.5px solid rgba(212, 197, 160, 0.15);
-  background: rgba(212, 197, 160, 0.04);
-  color: rgba(212, 197, 160, 0.72);
+  border: 0.5px solid color-mix(in srgb, var(--cc-user) 15%, transparent);
+  background: color-mix(in srgb, var(--cc-user) 4%, transparent);
+  color: var(--cc-user);
   font-size: calc(12px*var(--app-text-scale,1));
 }
 
@@ -1769,17 +1933,16 @@
   justify-content: center;
   gap: 7px;
   min-height: 38px;
-  border: 0.5px solid rgba(245, 240, 230, 0.12);
+  border: 0.5px solid var(--cc-line);
   background: transparent;
-  color: rgba(245, 240, 230, 0.66);
-  font-family: "Noto Serif SC", "Songti SC", serif;
+  color: var(--cc-muted);
+  font-family: var(--app-font-family);
   font-size: calc(12px*var(--app-text-scale,1));
   cursor: pointer;
 }
 
-.cocreate-cast-actions button:last-child {
-  border-color: rgba(200, 122, 122, 0.24);
-  color: rgba(255, 210, 205, 0.62);
+.cocreate-cast-actions button:last-child svg {
+  color: var(--cc-remove);
 }
 
 .cocreate-stat-row {
@@ -1788,7 +1951,7 @@
   gap: 16px;
   margin: 0 4px 16px;
   padding: 14px 0 18px;
-  border-bottom: 0.5px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 0.5px solid var(--cc-line);
 }
 
 .cocreate-chapter-index-title {
@@ -1802,13 +1965,13 @@
 .cocreate-stat-row span {
   display: block;
   margin-bottom: 4px;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(10.5px*var(--app-text-scale,1));
 }
 
 .cocreate-stat-row strong {
   display: block;
-  color: rgba(212, 197, 160, 0.85);
+  color: var(--cc-user);
   font-family: "Major Mono Display", "EB Garamond", "Times New Roman", serif;
   font-size: calc(22px*var(--app-text-scale,1));
   font-weight: 400;
@@ -1817,7 +1980,7 @@
 .cocreate-stat-row small {
   display: block;
   margin-top: 2px;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
@@ -1832,22 +1995,20 @@
   grid-template-columns: minmax(0, 1fr) 42px 42px;
   align-items: stretch;
   min-height: 62px;
-  border: 0.5px solid rgba(148, 184, 157, 0.14);
-  background: rgba(255, 255, 255, 0.02);
+  border: 0.5px solid color-mix(in srgb, var(--cc-ai) 14%, transparent);
+  background: var(--ui-surface);
   cursor: pointer;
   overflow: hidden;
   transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  border-radius: var(--ui-radius-card);
 }
 
 .cocreate-chapter-row[data-active="1"] {
-  border-color: rgba(245, 224, 66, 0.42);
+  border-color: color-mix(in srgb, var(--cc-yellow) 42%, transparent);
   background:
-    linear-gradient(90deg, rgba(245, 224, 66, 0.13), rgba(212, 197, 160, 0.055) 48%, rgba(255, 255, 255, 0.025)),
-    rgba(212, 197, 160, 0.045);
+    color-mix(in srgb, var(--cc-yellow) 10%, var(--c-panel));
   box-shadow:
-    0 0 0 1px rgba(245, 224, 66, 0.12),
-    0 14px 38px rgba(0, 0, 0, 0.22),
-    inset 0 1px 0 rgba(245, 240, 230, 0.08);
+    var(--ui-shadow-card);
   transform: translateX(2px);
 }
 
@@ -1856,14 +2017,14 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 4px;
-  background: linear-gradient(180deg, rgba(245, 224, 66, 0.96), rgba(212, 197, 160, 0.36));
-  box-shadow: 0 0 18px rgba(245, 224, 66, 0.34);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cc-yellow) 96%, transparent), color-mix(in srgb, var(--cc-user) 36%, transparent));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--cc-yellow) 34%, transparent);
 }
 
 .cocreate-chapter-row[data-active="1"] .cocreate-chapter-edit,
 .cocreate-chapter-row[data-active="1"] .cocreate-chapter-delete {
-  background: rgba(245, 224, 66, 0.035);
-  border-left-color: rgba(245, 224, 66, 0.14);
+  background: color-mix(in srgb, var(--cc-yellow) 3.5%, transparent);
+  border-left-color: color-mix(in srgb, var(--cc-yellow) 14%, transparent);
 }
 
 .cocreate-chapter-main {
@@ -1888,19 +2049,18 @@
   display: grid;
   place-items: center;
   border: 0;
-  border-left: 0.5px solid rgba(245, 240, 230, 0.08);
-  background: rgba(0, 0, 0, 0.08);
-  color: rgba(245, 240, 230, 0.66);
+  border-left: 0.5px solid var(--cc-line);
+  background: color-mix(in srgb, var(--ui-depth) 8%, transparent);
+  color: var(--cc-muted);
   cursor: pointer;
 }
 
 .cocreate-chapter-delete {
-  color: rgba(200, 122, 122, 0.56);
+  color: var(--cc-remove);
 }
 
-.cocreate-chapter-edit:active,
-.cocreate-chapter-delete:active {
-  color: var(--cc-yellow);
+.cocreate-chapter-edit:active {
+  color: var(--cc-user);
 }
 
 .cocreate-chapter-main span {
@@ -1912,15 +2072,15 @@
 }
 
 .cocreate-chapter-row[data-active="1"] .cocreate-chapter-main span {
-  color: var(--cc-yellow);
-  text-shadow: 0 0 18px rgba(245, 224, 66, 0.24);
+  color: var(--cc-user);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--cc-yellow) 24%, transparent);
 }
 
 .cocreate-chapter-main strong {
   grid-area: title;
   min-width: 0;
   overflow: hidden;
-  color: rgba(245, 240, 230, 0.85);
+  color: var(--cc-text);
   font-size: calc(14px*var(--app-text-scale,1));
   font-weight: 600;
   text-overflow: ellipsis;
@@ -1935,7 +2095,7 @@
   grid-area: sub;
   min-width: 0;
   overflow: hidden;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(11px*var(--app-text-scale,1));
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1944,8 +2104,8 @@
 .cocreate-chapter-main em {
   grid-area: status;
   padding: 3px 9px;
-  border: 0.5px solid rgba(212, 197, 160, 0.3);
-  background: rgba(212, 197, 160, 0.05);
+  border: 0.5px solid color-mix(in srgb, var(--cc-user) 30%, transparent);
+  background: color-mix(in srgb, var(--cc-user) 5%, transparent);
   color: var(--cc-user);
   font-size: calc(11px*var(--app-text-scale,1));
   font-style: normal;
@@ -1953,9 +2113,9 @@
 }
 
 .cocreate-chapter-row[data-active="1"] .cocreate-chapter-main em {
-  border-color: rgba(245, 224, 66, 0.55);
-  background: rgba(245, 224, 66, 0.12);
-  color: rgba(245, 224, 66, 0.96);
+  border-color: color-mix(in srgb, var(--cc-yellow) 55%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 12%, transparent);
+  color: var(--cc-user);
 }
 
 .cocreate-reader-error {
@@ -1969,25 +2129,27 @@
 
 .cocreate-reader-masthead span {
   display: block;
-  color: rgba(148, 184, 157, 0.66);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: var(--cc-ai);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0;
 }
 
 .cocreate-reader-masthead h1 {
   margin: 18px 0 0;
-  color: rgba(245, 240, 230, 0.95);
+  color: var(--cc-ink);
   font-size: calc(30px*var(--app-text-scale,1));
   font-weight: 600;
   line-height: 1.18;
   outline: none;
+  font-family: var(--cc-book-type);
+  letter-spacing: .015em;
 }
 
 .cocreate-reader-masthead p {
   margin: 8px 0 0;
-  color: rgba(245, 240, 230, 0.52);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: var(--cc-faint);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0;
   outline: none;
@@ -1998,7 +2160,7 @@
   width: 78px;
   height: 1px;
   margin: 18px auto 0;
-  background: linear-gradient(90deg, transparent, rgba(245, 224, 66, 0.72), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cc-yellow) 72%, transparent), transparent);
 }
 
 .cocreate-reader-body {
@@ -2018,23 +2180,23 @@
 
 .cocreate-reader-masthead[data-editing="1"] h1:focus-visible,
 .cocreate-reader-masthead[data-editing="1"] p:focus-visible {
-  outline: 1px solid rgba(245, 224, 66, 0.36);
+  outline: 1px solid color-mix(in srgb, var(--cc-yellow) 36%, transparent);
   outline-offset: 8px;
 }
 
 .cocreate-reader-masthead [contenteditable="true"]:empty::before,
 .cocreate-reader-body[contenteditable="true"]:empty::before {
   content: attr(data-placeholder);
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
 }
 
 .cocreate-reader-body:focus-visible {
-  outline: 1px solid rgba(245, 224, 66, 0.36);
+  outline: 1px solid color-mix(in srgb, var(--cc-yellow) 36%, transparent);
   outline-offset: 12px;
 }
 
 .cocreate-reader-body[data-editing="1"] {
-  color: rgba(245, 240, 230, 0.76);
+  color: var(--cc-text);
   font-size: calc(16px*var(--app-text-scale,1));
   line-height: 2.18;
   white-space: pre-wrap;
@@ -2042,10 +2204,11 @@
 }
 
 .cocreate-reader-body .cocreate-markdown {
-  color: rgba(245, 240, 230, 0.72);
+  color: var(--cc-text);
   font-size: calc(16px*var(--app-text-scale,1));
-  line-height: 2.18;
+  line-height: 1.92;
   text-align: justify;
+  font-family: var(--cc-book-type);
 }
 
 .cocreate-reader-body .cocreate-markdown > * + * {
@@ -2057,14 +2220,14 @@
   min-height: 36vh;
   place-items: center;
   gap: 10px;
-  border: 0.5px dashed rgba(245, 240, 230, 0.12);
-  color: rgba(245, 240, 230, 0.66);
+  border: 0.5px dashed var(--cc-line);
+  color: var(--cc-muted);
   text-align: center;
 }
 
 .cocreate-reader-empty span {
-  color: rgba(212, 197, 160, 0.66);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: var(--cc-user);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0;
 }
@@ -2089,18 +2252,18 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  border: 0.5px solid rgba(245, 240, 230, 0.14);
+  border: 0.5px solid var(--cc-line-strong);
   border-radius: 999px;
-  background: rgba(10, 10, 10, 0.82);
-  color: rgba(245, 240, 230, 0.72);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
+  background: color-mix(in srgb, var(--c-panel) 82%, transparent);
+  color: var(--cc-text);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--ui-depth) 34%, transparent);
   cursor: pointer;
 }
 
 .cocreate-reader-actions button:last-child {
-  border-color: rgba(245, 224, 66, 0.5);
-  background: rgba(245, 224, 66, 0.14);
-  color: var(--cc-yellow);
+  border-color: color-mix(in srgb, var(--cc-yellow) 50%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 14%, transparent);
+  color: var(--cc-user);
 }
 
 .cocreate-reader-sticky {
@@ -2108,35 +2271,36 @@
   display: block;
   margin: 20px 0;
   padding: 16px 18px;
-  border: 0.5px solid rgba(212, 197, 160, 0.22);
-  background: rgba(245, 224, 168, 0.05);
+  border: 0.5px solid color-mix(in srgb, var(--cc-user) 22%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 5%, transparent);
   font-size: calc(13px*var(--app-text-scale,1));
   line-height: 1.75;
-  color: rgba(245, 240, 230, 0.78);
+  color: var(--cc-text);
   cursor: text;
   outline: none;
+  border-radius: var(--ui-radius-card);
 }
 
 .cocreate-reader-sticky[contenteditable="true"]:empty::before {
   content: attr(data-placeholder);
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   pointer-events: none;
 }
 
 .cocreate-reader-sticky[data-editing="1"] {
-  border-color: rgba(245, 224, 66, 0.4);
-  background: rgba(245, 224, 66, 0.07);
+  border-color: color-mix(in srgb, var(--cc-yellow) 40%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 7%, transparent);
 }
 
 .cocreate-reader-sticky:focus-visible {
-  border-color: rgba(245, 224, 66, 0.6);
+  border-color: color-mix(in srgb, var(--cc-yellow) 60%, transparent);
 }
 
 .cocreate-sticky-label {
   display: block;
   margin-bottom: 8px;
-  color: rgba(212, 197, 160, 0.72);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: var(--cc-user);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 1.5px;
   text-transform: uppercase;
@@ -2144,29 +2308,29 @@
 }
 
 .cocreate-reader-sticky-summary {
-  border-color: rgba(148, 184, 157, 0.28);
-  background: rgba(148, 184, 157, 0.05);
+  border-color: color-mix(in srgb, var(--cc-ai) 28%, transparent);
+  background: color-mix(in srgb, var(--cc-ai) 5%, transparent);
 }
 
 .cocreate-reader-sticky-summary .cocreate-sticky-label {
-  color: rgba(148, 184, 157, 0.72);
+  color: var(--cc-ai);
 }
 
 .cocreate-reader-sticky-note {
   margin-top: 28px;
-  border-color: rgba(228, 184, 134, 0.3);
-  background: rgba(228, 184, 134, 0.06);
+  border-color: color-mix(in srgb, var(--cc-user) 30%, transparent);
+  background: color-mix(in srgb, var(--cc-user) 6%, transparent);
   font-style: italic;
 }
 
 .cocreate-reader-sticky-note .cocreate-sticky-label {
-  color: rgba(228, 184, 134, 0.7);
+  color: var(--cc-user);
   font-style: normal;
 }
 
 .cocreate-reader-sticky .cocreate-markdown {
   margin-top: 0;
-  color: rgba(245, 240, 230, 0.74);
+  color: var(--cc-text);
   font-size: calc(13px*var(--app-text-scale,1));
   line-height: 1.75;
 }
@@ -2174,18 +2338,19 @@
 .cocreate-memory-card {
   margin-top: 16px;
   padding: 14px;
-  border: 0.5px solid rgba(148, 184, 157, 0.14);
-  background: rgba(148, 184, 157, 0.035);
+  border: 0.5px solid color-mix(in srgb, var(--cc-ai) 14%, transparent);
+  background: color-mix(in srgb, var(--cc-ai) 3.5%, transparent);
+  border-radius: var(--ui-radius-card);
 }
 
 .cocreate-memory-card span {
-  color: rgba(148, 184, 157, 0.72);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cocreate-memory-card p {
   margin: 8px 0 0;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(12.5px*var(--app-text-scale,1));
   line-height: 1.75;
   white-space: pre-wrap;
@@ -2208,10 +2373,10 @@
   min-height: 210px;
   margin-top: 12px;
   resize: vertical;
-  border: 0.5px solid rgba(245, 240, 230, 0.12);
-  background: rgba(0, 0, 0, 0.22);
-  color: rgba(245, 240, 230, 0.78);
-  font-family: "Noto Serif SC", "Songti SC", serif;
+  border: 0.5px solid var(--cc-line);
+  background: color-mix(in srgb, var(--ui-depth) 22%, transparent);
+  color: var(--cc-text);
+  font-family: var(--app-font-family);
   font-size: calc(13px*var(--app-text-scale,1));
   line-height: 1.8;
   padding: 12px;
@@ -2219,11 +2384,11 @@
 }
 
 .cocreate-notebook-card textarea:focus {
-  border-color: rgba(245, 224, 66, 0.45);
+  border-color: color-mix(in srgb, var(--cc-yellow) 45%, transparent);
 }
 
 .cocreate-notebook-card textarea::placeholder {
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
 }
 
 .cocreate-dossier-links {
@@ -2236,14 +2401,14 @@
 .cocreate-dossier-links div {
   min-width: 0;
   padding: 10px 8px;
-  border: 0.5px solid rgba(245, 240, 230, 0.08);
-  background: rgba(255, 255, 255, 0.02);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
   text-align: center;
 }
 
 .cocreate-dossier-links span {
   display: block;
-  color: rgba(212, 197, 160, 0.8);
+  color: var(--cc-user);
   font-family: "Major Mono Display", "EB Garamond", "Times New Roman", serif;
   font-size: calc(17px*var(--app-text-scale,1));
   line-height: 1;
@@ -2253,7 +2418,7 @@
   display: block;
   margin-top: 6px;
   overflow: hidden;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(11px*var(--app-text-scale,1));
   font-weight: 400;
   text-overflow: ellipsis;
@@ -2275,20 +2440,20 @@
   align-items: center;
   gap: 10px;
   padding: 11px 12px;
-  border: 0.5px solid rgba(245, 240, 230, 0.08);
-  background: rgba(255, 255, 255, 0.025);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
 }
 
 .cocreate-revision-list span {
   display: block;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(10.5px*var(--app-text-scale,1));
 }
 
 .cocreate-revision-list strong {
   display: block;
   margin-top: 4px;
-  color: rgba(245, 240, 230, 0.72);
+  color: var(--cc-text);
   font-size: calc(12px*var(--app-text-scale,1));
   font-weight: 500;
   line-height: 1.55;
@@ -2299,9 +2464,9 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 0.5px solid rgba(148, 184, 157, 0.28);
-  background: rgba(148, 184, 157, 0.055);
-  color: rgba(148, 184, 157, 0.78);
+  border: 0.5px solid color-mix(in srgb, var(--cc-ai) 28%, transparent);
+  background: color-mix(in srgb, var(--cc-ai) 5.5%, transparent);
+  color: var(--cc-ai);
   cursor: pointer;
 }
 
@@ -2313,9 +2478,9 @@
   width: 100%;
   min-height: 42px;
   margin-top: 14px;
-  border: 0.5px solid rgba(245, 240, 230, 0.2);
+  border: 0.5px solid var(--cc-line-strong);
   background: transparent;
-  color: rgba(245, 240, 230, 0.7);
+  color: var(--cc-muted);
   font-size: calc(12px*var(--app-text-scale,1));
   cursor: pointer;
 }
@@ -2431,23 +2596,25 @@
   display: grid;
   place-items: center;
   padding: 22px;
-  background: rgba(0, 0, 0, 0.48);
-  backdrop-filter: blur(8px);
+  background: var(--c-overlay);
+  backdrop-filter: none;
 }
 
 .cocreate-archive-dialog {
   width: 100%;
   max-width: 340px;
   padding: 22px;
-  border: 0.5px solid rgba(245, 240, 230, 0.15);
-  background: rgba(12, 12, 12, 0.96);
-  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.42);
+  border: 0.5px solid var(--cc-line-strong);
+  background: var(--cc-paper);
+  box-shadow: var(--ui-shadow-panel);
+  color: var(--cc-ink);
+  border-radius: var(--ui-radius-panel);
 }
 
 .cocreate-archive-dialog > span,
 .cocreate-settings-scroll > span {
   display: block;
-  color: rgba(148, 184, 157, 0.72);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
@@ -2461,7 +2628,7 @@
 
 .cocreate-archive-dialog p {
   margin: 12px 0 0;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(13px*var(--app-text-scale,1));
   line-height: 1.75;
 }
@@ -2475,24 +2642,24 @@
 
 .cocreate-archive-actions button {
   min-height: 44px;
-  border: 0.5px solid rgba(245, 240, 230, 0.14);
+  border: 0.5px solid var(--cc-line-strong);
   background: transparent;
-  color: rgba(245, 240, 230, 0.66);
-  font-family: "Noto Serif SC", "Songti SC", serif;
+  color: var(--cc-muted);
+  font-family: var(--app-font-family);
   font-size: calc(13px*var(--app-text-scale,1));
   cursor: pointer;
 }
 
 .cocreate-archive-actions button:last-child {
-  border-color: rgba(245, 224, 66, 0.5);
-  background: rgba(245, 224, 66, 0.12);
-  color: var(--cc-yellow);
+  border-color: color-mix(in srgb, var(--cc-yellow) 50%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 12%, transparent);
+  color: var(--cc-user);
 }
 
 .cocreate-archive-actions button.cocreate-danger-action {
-  border-color: rgba(200, 122, 122, 0.42);
-  background: rgba(200, 122, 122, 0.1);
-  color: rgba(255, 210, 205, 0.82);
+  border-color: color-mix(in srgb, var(--cc-danger) 42%, transparent);
+  background: color-mix(in srgb, var(--cc-danger) 10%, transparent);
+  color: var(--cc-danger);
 }
 
 .cocreate-archive-actions button:disabled {
@@ -2506,10 +2673,10 @@
   flex: 0 0 auto;
   margin: 0 0 12px;
   padding: 13px 14px;
-  border: 0.5px solid rgba(245, 240, 230, 0.12);
-  background: rgba(255, 255, 255, 0.025);
-  color: rgba(245, 240, 230, 0.7);
-  font-family: "Noto Serif SC", "Songti SC", serif;
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
+  color: var(--cc-muted);
+  font-family: var(--app-font-family);
   text-align: left;
   cursor: pointer;
 }
@@ -2526,19 +2693,19 @@
 
 .cocreate-backend-clear-tools small {
   margin-top: 6px;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1.45;
 }
 
 .cocreate-backend-clear-tools {
-  border-color: rgba(200, 122, 122, 0.36);
-  background: rgba(200, 122, 122, 0.085);
-  color: rgba(255, 210, 205, 0.84);
+  border-color: color-mix(in srgb, var(--cc-danger) 36%, transparent);
+  background: color-mix(in srgb, var(--cc-danger) 8.5%, transparent);
+  color: var(--cc-danger);
 }
 
 .cocreate-backend-clear-tools small {
-  color: rgba(255, 210, 205, 0.48);
+  color: var(--cc-danger);
 }
 
 .cocreate-backend-clear-tools:disabled {
@@ -2563,12 +2730,12 @@
   justify-content: space-between;
   gap: 14px;
   padding: 20px 20px 16px;
-  border-bottom: 0.5px solid rgba(245, 240, 230, 0.1);
+  border-bottom: 0.5px solid var(--cc-line);
 }
 
 .cocreate-backend-head span {
   display: block;
-  color: rgba(148, 184, 157, 0.72);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
@@ -2587,9 +2754,9 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 0.5px solid rgba(245, 240, 230, 0.12);
+  border: 0.5px solid var(--cc-line);
   background: transparent;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   cursor: pointer;
 }
 
@@ -2605,8 +2772,8 @@
 
 .cocreate-backend-empty {
   padding: 34px 14px;
-  border: 0.5px dashed rgba(245, 240, 230, 0.14);
-  color: rgba(245, 240, 230, 0.66);
+  border: 0.5px dashed var(--cc-line-strong);
+  color: var(--cc-muted);
   font-size: calc(13px*var(--app-text-scale,1));
   line-height: 1.8;
   text-align: center;
@@ -2614,13 +2781,13 @@
 
 .cocreate-backend-item {
   padding: 14px;
-  border: 0.5px solid rgba(245, 240, 230, 0.12);
-  background: rgba(255, 255, 255, 0.025);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
 }
 
 .cocreate-backend-item[data-status="error"] {
-  border-color: rgba(200, 122, 122, 0.3);
-  background: rgba(200, 122, 122, 0.055);
+  border-color: color-mix(in srgb, var(--cc-danger) 30%, transparent);
+  background: color-mix(in srgb, var(--cc-danger) 5.5%, transparent);
 }
 
 .cocreate-backend-item-head {
@@ -2633,22 +2800,22 @@
 .cocreate-backend-item-head span,
 .cocreate-backend-item-head time,
 .cocreate-backend-meta span {
-  color: rgba(245, 240, 230, 0.52);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: var(--cc-faint);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(10.5px*var(--app-text-scale,1));
 }
 
 .cocreate-backend-item-head strong {
   display: block;
   margin-top: 5px;
-  color: rgba(245, 240, 230, 0.78);
+  color: var(--cc-text);
   font-size: calc(14px*var(--app-text-scale,1));
   font-weight: 500;
   line-height: 1.45;
 }
 
 .cocreate-backend-item[data-status="error"] .cocreate-backend-item-head strong {
-  color: rgba(255, 210, 205, 0.88);
+  color: var(--cc-danger);
 }
 
 .cocreate-backend-meta {
@@ -2661,13 +2828,13 @@
 .cocreate-backend-meta span,
 .cocreate-backend-notices span {
   padding: 4px 7px;
-  border: 0.5px solid rgba(245, 240, 230, 0.1);
-  background: rgba(255, 255, 255, 0.025);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
 }
 
 .cocreate-backend-error {
   margin: 12px 0 0;
-  color: rgba(255, 210, 205, 0.86);
+  color: var(--cc-danger);
 }
 
 .cocreate-backend-notices {
@@ -2677,14 +2844,14 @@
 }
 
 .cocreate-backend-notices span {
-  color: rgba(148, 184, 157, 0.76);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1.55;
 }
 
 .cocreate-backend-item details {
   margin-top: 10px;
-  border-top: 0.5px solid rgba(245, 240, 230, 0.08);
+  border-top: 0.5px solid var(--cc-line);
   padding-top: 10px;
 }
 
@@ -2693,8 +2860,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: rgba(245, 224, 66, 0.68);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: var(--cc-user);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(11px*var(--app-text-scale,1));
   cursor: pointer;
 }
@@ -2705,9 +2872,9 @@
   align-items: center;
   gap: 4px;
   flex: 0 0 auto;
-  border: 0.5px solid rgba(245, 240, 230, 0.12);
-  background: rgba(255, 255, 255, 0.03);
-  color: rgba(245, 240, 230, 0.66);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
+  color: var(--cc-muted);
   font: calc(9px*var(--app-text-scale,1))/1 "JetBrains Mono", "SFMono-Regular", monospace;
   padding: 5px 7px;
   cursor: pointer;
@@ -2732,8 +2899,8 @@
   white-space: pre-wrap;
   word-break: break-word;
   padding: 10px;
-  border: 0.5px solid rgba(245, 240, 230, 0.08);
-  background: rgba(0, 0, 0, 0.22);
+  border: 0.5px solid var(--cc-line);
+  background: color-mix(in srgb, var(--ui-depth) 22%, transparent);
   font: calc(10.5px*var(--app-text-scale,1))/1.7 "JetBrains Mono", "SFMono-Regular", monospace;
 }
 
@@ -2751,16 +2918,17 @@
   width: 100%;
   margin-top: 16px;
   padding: 12px;
-  border: 0.5px solid rgba(245, 240, 230, 0.12);
-  background: rgba(255, 255, 255, 0.025);
-  color: rgba(245, 240, 230, 0.72);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
+  color: var(--cc-text);
   text-align: left;
   cursor: pointer;
+  border-radius: var(--ui-radius);
 }
 
 .cocreate-setting-toggle[data-active="1"] {
-  border-color: rgba(245, 224, 66, 0.34);
-  background: rgba(245, 224, 66, 0.065);
+  border-color: color-mix(in srgb, var(--cc-yellow) 34%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 6.5%, transparent);
 }
 
 .cocreate-setting-toggle strong,
@@ -2775,21 +2943,21 @@
 
 .cocreate-setting-toggle small {
   margin-top: 5px;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1.45;
 }
 
 .cocreate-setting-toggle em {
   flex: 0 0 auto;
-  color: rgba(245, 224, 66, 0.76);
-  font-family: "JetBrains Mono", "SFMono-Regular", monospace;
+  color: var(--cc-user);
+  font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
   font-size: calc(11px*var(--app-text-scale,1));
   font-style: normal;
 }
 
 .cocreate-setting-field > span {
-  color: rgba(245, 240, 230, 0.72);
+  color: var(--cc-text);
   font-size: calc(13px*var(--app-text-scale,1));
 }
 
@@ -2806,25 +2974,26 @@
 .cocreate-setting-inline-button {
   flex: 0 0 auto;
   padding: 6px 12px;
-  border: 0.5px solid rgba(245, 224, 66, 0.4);
-  background: rgba(245, 224, 66, 0.08);
-  color: rgba(245, 224, 66, 0.88);
+  border: 0.5px solid color-mix(in srgb, var(--cc-yellow) 40%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 8%, transparent);
+  color: var(--cc-user);
   font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.5px;
   cursor: pointer;
+  border-radius: var(--ui-radius);
 }
 
 .cocreate-setting-inline-button:disabled {
-  border-color: rgba(245, 240, 230, 0.1);
+  border-color: var(--cc-line);
   background: transparent;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   cursor: not-allowed;
 }
 
 .cocreate-setting-hint {
   display: block;
   margin-top: 6px;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(11px*var(--app-text-scale,1));
   line-height: 1.45;
 }
@@ -2850,7 +3019,7 @@
 .cocreate-setting-field input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
-  background: rgba(245, 240, 230, 0.18);
+  background: color-mix(in srgb, var(--cc-ink) 18%, transparent);
 }
 
 .cocreate-setting-field input[type="range"]::-webkit-slider-thumb {
@@ -2858,32 +3027,32 @@
   height: 16px;
   margin-top: -6px;
   appearance: none;
-  border: 1px solid rgba(245, 240, 230, 0.7);
+  border: 1px solid var(--cc-line-strong);
   border-radius: 50%;
   background: var(--cc-yellow);
-  box-shadow: 0 0 0 3px rgba(245, 224, 66, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-yellow) 12%, transparent);
 }
 
 .cocreate-setting-field input[type="range"]::-moz-range-track {
   height: 4px;
   border-radius: 999px;
-  background: rgba(245, 240, 230, 0.18);
+  background: color-mix(in srgb, var(--cc-ink) 18%, transparent);
 }
 
 .cocreate-setting-field input[type="range"]::-moz-range-thumb {
   width: 16px;
   height: 16px;
-  border: 1px solid rgba(245, 240, 230, 0.7);
+  border: 1px solid var(--cc-line-strong);
   border-radius: 50%;
   background: var(--cc-yellow);
-  box-shadow: 0 0 0 3px rgba(245, 224, 66, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-yellow) 12%, transparent);
 }
 
 .cocreate-setting-field input[type="number"] {
   width: 56px;
   min-height: 36px;
-  border: 0.5px solid rgba(245, 240, 230, 0.14);
-  background: rgba(255, 255, 255, 0.025);
+  border: 0.5px solid var(--cc-line-strong);
+  background: var(--ui-surface);
   color: var(--cc-ink);
   text-align: center;
   font: calc(13px*var(--app-text-scale,1))/1 "JetBrains Mono", "SFMono-Regular", monospace;
@@ -2895,11 +3064,11 @@
   align-items: baseline;
   gap: 8px;
   margin-top: 14px;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
 }
 
 .cocreate-settings-note strong {
-  color: var(--cc-yellow);
+  color: var(--cc-user);
   font-family: "Major Mono Display", "EB Garamond", "Times New Roman", serif;
   font-size: calc(28px*var(--app-text-scale,1));
   font-weight: 400;
@@ -2944,8 +3113,8 @@
   flex: 0 0 auto;
   margin-top: 0;
   padding: 14px 22px 22px;
-  border-top: 0.5px solid rgba(245, 240, 230, 0.1);
-  background: rgba(12, 12, 12, 0.98);
+  border-top: 0.5px solid var(--cc-line);
+  background: var(--c-panel);
 }
 
 .cocreate-text-field {
@@ -2955,7 +3124,7 @@
 }
 
 .cocreate-text-field span {
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(12px*var(--app-text-scale,1));
 }
 
@@ -2963,15 +3132,15 @@
   width: 100%;
   min-height: 40px;
   padding: 0 11px;
-  border: 0.5px solid rgba(245, 240, 230, 0.13);
-  background: rgba(255, 255, 255, 0.025);
-  color: rgba(245, 240, 230, 0.86);
-  font: calc(13px*var(--app-text-scale,1))/1.4 "Noto Serif SC", "Songti SC", serif;
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
+  color: var(--cc-ink);
+  font: calc(13px*var(--app-text-scale,1))/1.4 var(--app-font-family);
   outline: none;
 }
 
 .cocreate-text-field input::placeholder {
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
 }
 
 .cocreate-chapter-form {
@@ -2986,17 +3155,17 @@
 }
 
 .cocreate-chapter-form label > span {
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(12px*var(--app-text-scale,1));
 }
 
 .cocreate-chapter-form input,
 .cocreate-chapter-form textarea {
   width: 100%;
-  border: 0.5px solid rgba(245, 240, 230, 0.13);
-  background: rgba(255, 255, 255, 0.025);
-  color: rgba(245, 240, 230, 0.86);
-  font: calc(13px*var(--app-text-scale,1))/1.65 "Noto Serif SC", "Songti SC", serif;
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
+  color: var(--cc-ink);
+  font: calc(13px*var(--app-text-scale,1))/1.65 var(--app-font-family);
   outline: none;
 }
 
@@ -3014,13 +3183,13 @@
 
 .cocreate-chapter-form input::placeholder,
 .cocreate-chapter-form textarea::placeholder {
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
 }
 
 .cocreate-tool-settings {
   margin-top: 20px;
   padding-top: 18px;
-  border-top: 0.5px solid rgba(245, 240, 230, 0.1);
+  border-top: 0.5px solid var(--cc-line);
 }
 
 .cocreate-tool-settings-head {
@@ -3032,21 +3201,21 @@
 
 .cocreate-tool-settings-head span {
   display: block;
-  color: rgba(148, 184, 157, 0.66);
+  color: var(--cc-ai);
   font-size: calc(11px*var(--app-text-scale,1));
 }
 
 .cocreate-tool-settings-head strong {
   display: block;
   margin-top: 5px;
-  color: rgba(245, 240, 230, 0.78);
+  color: var(--cc-text);
   font-size: calc(15px*var(--app-text-scale,1));
   font-weight: 600;
 }
 
 .cocreate-tool-settings-head em {
   flex: 0 0 auto;
-  color: rgba(245, 224, 66, 0.76);
+  color: var(--cc-user);
   font-size: calc(11px*var(--app-text-scale,1));
   font-style: normal;
 }
@@ -3060,10 +3229,10 @@
 
 .cocreate-tool-bulk-actions button {
   min-height: 34px;
-  border: 0.5px solid rgba(245, 240, 230, 0.12);
-  background: rgba(255, 255, 255, 0.02);
-  color: rgba(245, 240, 230, 0.66);
-  font-family: "Noto Serif SC", "Songti SC", serif;
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
+  color: var(--cc-muted);
+  font-family: var(--app-font-family);
   font-size: calc(12px*var(--app-text-scale,1));
   cursor: pointer;
 }
@@ -3080,16 +3249,17 @@
   gap: 7px 12px;
   min-height: 54px;
   padding: 11px 12px;
-  border: 0.5px solid rgba(245, 240, 230, 0.1);
-  background: rgba(255, 255, 255, 0.018);
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
   color: var(--cc-ink);
   text-align: left;
   cursor: pointer;
+  border-radius: var(--ui-radius);
 }
 
 .cocreate-tool-toggle[data-active="1"] {
-  border-color: rgba(148, 184, 157, 0.26);
-  background: rgba(148, 184, 157, 0.045);
+  border-color: color-mix(in srgb, var(--cc-ai) 26%, transparent);
+  background: color-mix(in srgb, var(--cc-ai) 4.5%, transparent);
 }
 
 .cocreate-tool-toggle > span {
@@ -3101,7 +3271,7 @@
 
 .cocreate-tool-toggle strong {
   overflow: hidden;
-  color: rgba(245, 240, 230, 0.76);
+  color: var(--cc-text);
   font-size: calc(13px*var(--app-text-scale,1));
   font-weight: 600;
   text-overflow: ellipsis;
@@ -3110,24 +3280,24 @@
 
 .cocreate-tool-toggle small {
   flex: 0 0 auto;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(10.5px*var(--app-text-scale,1));
 }
 
 .cocreate-tool-toggle em {
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(11px*var(--app-text-scale,1));
   font-style: normal;
 }
 
 .cocreate-tool-toggle[data-active="1"] em {
-  color: rgba(148, 184, 157, 0.8);
+  color: var(--cc-ai);
 }
 
 .cocreate-tool-toggle p {
   grid-column: 1 / -1;
   margin: 0;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(11.5px*var(--app-text-scale,1));
   line-height: 1.55;
 }
@@ -3150,17 +3320,17 @@
 
 .cocreate-cast-form label > span,
 .cocreate-checkbox-field span {
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-muted);
   font-size: calc(12px*var(--app-text-scale,1));
 }
 
 .cocreate-cast-form input,
 .cocreate-cast-form textarea {
   width: 100%;
-  border: 0.5px solid rgba(245, 240, 230, 0.13);
-  background: rgba(255, 255, 255, 0.025);
-  color: rgba(245, 240, 230, 0.86);
-  font: calc(13px*var(--app-text-scale,1))/1.65 "Noto Serif SC", "Songti SC", serif;
+  border: 0.5px solid var(--cc-line);
+  background: var(--ui-surface);
+  color: var(--cc-ink);
+  font: calc(13px*var(--app-text-scale,1))/1.65 var(--app-font-family);
   outline: none;
 }
 
@@ -3177,7 +3347,7 @@
 
 .cocreate-cast-form input::placeholder,
 .cocreate-cast-form textarea::placeholder {
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
 }
 
 .cocreate-cast-form-grid {
@@ -3196,7 +3366,7 @@
 .cocreate-color-picker button {
   width: 28px;
   height: 28px;
-  border: 0.5px solid rgba(245, 240, 230, 0.16);
+  border: 0.5px solid var(--cc-line-strong);
   background: var(--cc-swatch);
   cursor: pointer;
 }
@@ -3270,9 +3440,8 @@
 }
 
 @media (max-width: 390px) {
-  .cocreate-title-wrap h1 {
-    font-size: calc(33px*var(--app-text-scale,1));
-  }
+  .cocreate-tabs { padding-inline: 12px; }
+  .cocreate-brand strong { white-space: normal; }
 
   .cocreate-partner-grid {
     grid-template-columns: 1fr;

@@ -70,7 +70,10 @@ export function CalendarDialog({
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       // 等背後頁面的 inert 拿掉後再把焦點還回去（同一輪提交裡還是 inert，focus 會失敗）
-      if (opener) window.setTimeout(() => { if (opener.isConnected) opener.focus({ preventScroll: true }); }, 0);
+      // Strict Mode 會重跑 effect，確認框仍在畫面上時不能把焦點還給底下的編輯頁。
+      if (opener) window.setTimeout(() => {
+        if (!panel.isConnected && opener.isConnected) opener.focus({ preventScroll: true });
+      }, 0);
     };
   }, [opener]);
 

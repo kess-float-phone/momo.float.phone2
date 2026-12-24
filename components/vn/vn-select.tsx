@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState, useRef } from "react";
+import { useMemo, useState, useRef, useLayoutEffect } from "react";
 import { ArrowLeft, ChevronDown, ImagePlus, MoreHorizontal } from "lucide-react";
 import { loadCharacters } from "@/lib/character-storage";
 import { DEFAULT_VN_SUMMARY_PROMPT } from "@/lib/vn-engine";
 import { DEFAULT_VN_BILINGUAL_PROMPT } from "@/lib/bilingual-prompt-defaults";
 import { loadMemoryConfig, saveMemoryConfig } from "@/lib/memory-storage";
-import { loadVnConfig, saveVnConfig } from "@/lib/vn-storage";
+import { loadVnConfig, loadVnSessions, saveVnConfig } from "@/lib/vn-storage";
 import { Toggle } from "@/components/ui/form";
 import { APP_PLAIN_DESCRIPTIONS } from "@/lib/desktop-config";
 
@@ -35,7 +35,7 @@ function hashGradient(id: string, theme: string): string {
   for (let i = 0; i < id.length; i++) {
     hash = ((hash << 5) - hash + id.charCodeAt(i)) | 0;
   }
-  const h1 = ((hash >>> 0) % 360);
+  const h1 = theme === "default" || theme === "azure" ? 205 + (hash >>> 0) % 20 : (hash >>> 0) % 360;
   const h2 = (h1 + 40) % 360;
   const [s1, l1, s2, l2] = THEME_GRADIENT[theme] || THEME_GRADIENT.default;
   return `linear-gradient(180deg, hsl(${h1}, ${s1}%, ${l1}%) 0%, hsl(${h2}, ${s2}%, ${l2}%) 100%)`;
@@ -61,6 +61,15 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
       gradient: hashGradient(c.id, currentTheme),
     }));
   }, [currentTheme]);
+
+  const chaptersByCharacter = useMemo(() => new Map(
+    loadVnSessions().map(session => [session.characterId, session.chapters])
+  ), []);
+
+  useLayoutEffect(() => {
+    if (!activeId) return;
+    scrollRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [activeId]);
 
   const handleSelect = (id: string) => {
     if (activeId === id) {
@@ -107,10 +116,8 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
 
         /* ── Top Bar ── */
         .vns-topbar {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
+          position: relative;
+          flex: none;
           z-index: 10;
           display: flex;
           justify-content: space-between;
@@ -144,147 +151,41 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
         }
         .vns-spacer { width: 40px; }
 
-        /* ── Character Strip Container ── */
         .vns-strips {
-          flex: 1;
-          display: flex;
-          align-items: center;
-          justify-content: safe center;
-          gap: 4px;
-          padding: 80px 16px calc(env(safe-area-inset-bottom, 0px) + 20px);
-          overflow-x: auto;
-          overflow-y: hidden;
-          scroll-snap-type: x proximity;
-          -webkit-overflow-scrolling: touch;
-          scrollbar-width: none;
+          display: flex; align-items: flex-start; justify-content: safe center;
+          gap: 12px; padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 20px);
+          overflow: auto; scroll-snap-type: x proximity;
+          -webkit-overflow-scrolling: touch; scrollbar-width: none;
         }
         .vns-strips::-webkit-scrollbar { display: none; }
-
-        /* ── Character Strip ── */
         .vns-strip {
-          flex: 0 0 auto;
-          width: 72px;
-          height: 55%;
-          border-radius: 0;
-          overflow: hidden;
-          position: relative;
-          cursor: pointer;
-          transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), height 0.4s ease, opacity 0.3s;
-          scroll-snap-align: center;
-          border: 1px solid var(--vn-ui-border);
+          position: relative; flex: none; overflow: hidden;
+          width: max(148px, min(43vw, 210px));
+          scroll-snap-align: center; border: 1px solid var(--vn-ui-border);
+          background: var(--vn-sheet);
         }
-        .vns-strip:nth-child(odd) {
-          margin-top: -8%;
-        }
-        .vns-strip:nth-child(even) {
-          margin-top: 8%;
-        }
-        .vns-strip:nth-child(3n) {
-          margin-top: -4%;
-        }
-        .vns-strip[data-active="true"] {
-          width: min(220px, 50vw);
-          height: 62%;
-          border-color: var(--vn-ui-accent-dim);
-          box-shadow: 0 0 20px var(--vn-ui-accent-bg);
-        }
+        .vns-strip[data-active="true"] { width: min(69vw, 300px); }
         .vns-strip-bg {
-          position: absolute;
-          inset: 0;
-          background-size: cover;
-          background-position: center;
-          transition: transform 0.4s ease, filter 0.4s ease;
+          position: relative; height: clamp(150px, 43vh, 420px);
+          background-position: center; background-size: cover;
         }
-        .vns-strip:not([data-active="true"]) .vns-strip-bg {
-          filter: var(--vns-strip-filter, brightness(0.4) saturate(0.6));
-        }
-        .vns-strip[data-active="true"] .vns-strip-bg {
-          filter: var(--vns-strip-filter-active, brightness(0.7) saturate(0.9));
-        }
-
-        /* ── Strip overlay gradient ── */
-        .vns-strip::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background: var(--vns-strip-overlay, linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.8) 100%));
-          pointer-events: none;
-          z-index: 1;
-        }
-
-        /* ── Character info ── */
         .vns-strip-info {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          z-index: 2;
-          padding: 16px;
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-          transition: opacity 0.3s;
+          display: flex; flex-direction: column; gap: 4px;
+          padding: 12px; overflow-wrap: anywhere;
         }
-        .vns-strip:not([data-active="true"]) .vns-strip-info {
-          writing-mode: vertical-rl;
-          text-orientation: mixed;
-          bottom: auto;
-          top: 50%;
-          left: 50%;
-          right: auto;
-          transform: translate(-50%, -50%);
-          padding: 0;
-          align-items: center;
+        .vns-strip-name { font-weight: 700; font-size: calc(18px * var(--app-text-scale, 1)); }
+        .vns-strip-sub, .vns-chapter {
+          color: var(--vn-caption); font-size: calc(12px * var(--app-text-scale, 1));
         }
-        .vns-strip-name {
-          font-size: calc(16px*var(--app-text-scale,1));
-          font-weight: 600;
-          color: rgba(255,255,255,0.9);
-          letter-spacing: 0.1em;
-          transition: font-size 0.3s;
+        .vns-chapter {
+          border-top: 1px dashed var(--vn-ui-border); padding-top: 10px; margin-top: 6px;
+          display: grid; gap: 3px;
         }
-        .vns-strip:not([data-active="true"]) .vns-strip-name {
-          font-size: calc(14px*var(--app-text-scale,1));
-          color: rgba(255,255,255,0.6);
-        }
-        .vns-strip-sub {
-          font-size: calc(11px*var(--app-text-scale,1));
-          color: rgba(255,255,255,0.45);
-          letter-spacing: 0.08em;
-        }
-        .vns-strip:not([data-active="true"]) .vns-strip-sub {
-          display: none;
-        }
-
-        /* ── Enter button (shown on active strip) ── */
+        .vns-chapter strong { color: var(--vn-spot); }
         .vns-enter {
-          position: absolute;
-          bottom: 60px;
-          left: 50%;
-          transform: translateX(-50%);
-          z-index: 3;
-          padding: 8px 28px;
-          border: 1px solid var(--vn-ui-accent-dim);
-          border-radius: 24px;
-          background: var(--vn-ui-accent-bg);
-          color: var(--vn-ui-text-bright);
-          font-size: calc(13px*var(--app-text-scale,1));
-          letter-spacing: 0.15em;
-          cursor: pointer;
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
-          transition: all 0.25s;
-          white-space: nowrap;
-          font-family: inherit;
-          animation: vns-pulse 2s ease-in-out infinite;
-        }
-        .vns-enter:active {
-          transform: translateX(-50%) scale(0.95);
-          background: var(--vn-ui-accent-dim);
-        }
-        @keyframes vns-pulse {
-          0%, 100% { box-shadow: 0 0 12px rgba(255,255,255,0.05); }
-          50% { box-shadow: 0 0 20px rgba(255,255,255,0.12); }
+          position: relative; display: block; width: calc(100% - 24px);
+          min-height: 44px; margin: 0 12px 12px; font-size: calc(14px * var(--app-text-scale, 1));
+          border: none; border-radius: var(--ui-radius); cursor: pointer;
         }
 
         /* ── Ambient particles ── */
@@ -456,10 +357,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
         <button className="vns-back" onClick={onClose} aria-label="返回">
           <ArrowLeft size={20} />
         </button>
-        <div style={{ textAlign: "center" }}>
-          <div className="vns-title">選擇角色</div>
-          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--vn-ui-text-dim)", letterSpacing: "0.2em", textTransform: "uppercase" as const, marginTop: 2 }}>漫卷｜{APP_PLAIN_DESCRIPTIONS.vnmode}</div>
-        </div>
+        <div className="vns-title">選擇角色</div>
         <div style={{ width: 44, display: "flex", justifyContent: "flex-end" }}>
           <button className="vns-back" onClick={openSettings} title="設定" aria-label="設定">
             <MoreHorizontal size={22} strokeWidth={1.7} />
@@ -467,35 +365,42 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
         </div>
       </div>
 
-      {/* ── Character Strips ── */}
+      <div className="vns-intro">
+        <h2>漫卷<span>｜{APP_PLAIN_DESCRIPTIONS.vnmode}</span></h2>
+        {characters.length > 0 && <p>{characters.length} 位角色 · 點選分鏡展開章節資訊</p>}
+      </div>
       {characters.length === 0 ? (
         <div className="vns-empty">請先建立角色</div>
       ) : (
         <div className="vns-strips" ref={scrollRef}>
-          {characters.map((char) => (
-            <div
-              key={char.id}
-              className="vns-strip"
-              data-active={activeId === char.id ? "true" : undefined}
-              onClick={() => handleSelect(char.id)}
-            >
-              <div
-                className="vns-strip-bg"
-                style={{
-                  background: char.avatar ? `url(${char.avatar}) center/cover` : char.gradient,
-                }}
-              />
-              <div className="vns-strip-info">
-                <span className="vns-strip-name">{char.name}</span>
-                <span className="vns-strip-sub">{char.subtitle}</span>
-              </div>
-              {activeId === char.id && (
-                <button className="vns-enter" onClick={(e) => { e.stopPropagation(); onSelect(char.id); }}>
-                  開始
+          {characters.map((char, index) => {
+            const chapters = chaptersByCharacter.get(char.id);
+            const latest = chapters?.at(-1);
+            const active = activeId === char.id;
+            return (
+              <div key={char.id} className="vns-strip" data-active={active || undefined}>
+                <button type="button" className="vns-frame" aria-pressed={active}
+                  onClick={() => handleSelect(char.id)}>
+                  <span className="vns-strip-bg" data-sky={!char.avatar || undefined} style={{
+                    background: char.avatar ? `url(${char.avatar}) center/cover` : char.gradient,
+                  }}>
+                    {!char.avatar && <span className="vns-monogram" aria-hidden="true">{Array.from(char.name)[0]}</span>}
+                    <span className="vns-index">{String(index + 1).padStart(2, "0")}</span>
+                  </span>
+                  <span className="vns-strip-info">
+                    <span className="vns-strip-name">{char.name}</span>
+                    {char.subtitle && <span className="vns-strip-sub">{char.subtitle}</span>}
+                    <span className="vns-chapter">
+                      <strong>{latest ? `第 ${latest.index + 1} 章 · ${latest.archived ? "已歸檔" : "進行中"}` : "尚未開始"}</strong>
+                      {latest?.title}
+                      {active && latest?.subtitle && <span>{latest.subtitle}</span>}
+                    </span>
+                  </span>
                 </button>
-              )}
-            </div>
-          ))}
+                {active && <button className="vns-enter" onClick={() => onSelect(char.id)}>開始</button>}
+              </div>
+            );
+          })}
         </div>
       )}
 

@@ -14,7 +14,7 @@ test("行事曆：所有彈窗都用 CalendarDialog，不再直接寫 modal-over
     assert.ok(!src.includes('className="modal-overlay'), `${file} 還有直接寫的 modal-overlay`);
   }
   const app = read("components/calendar-app.tsx");
-  assert.equal((app.match(/<CalendarDialog\b/g) || []).length, 5, "主題、天數、週期、生成確認、自動生成五個彈窗");
+  assert.equal((app.match(/<CalendarDialog\b/g) || []).length, 6, "主題、天數、週期、生成確認、自動生成、刪除確認六個彈窗");
   assert.match(app, /className="calendar-app" inert=\{modalOpen\}/);
 });
 

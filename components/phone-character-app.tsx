@@ -49,7 +49,7 @@ import {
   yieldToUi,
   type BatchResultRow,
 } from "@/lib/batch-import";
-import { AlertCircle, History } from "lucide-react";
+import { AlertCircle, History, UsersRound, Link2, ChevronRight, Images, FileJson, Trash2 } from "lucide-react";
 import {
   backupCharacterVersion,
   deleteCharacterVersion,
@@ -256,7 +256,11 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
   }
 
   // Handle clicking a polaroid
-  function handleSelectChar(char: Character, e: React.MouseEvent<HTMLDivElement>) {
+  function handleSelectChar(char: Character, e: React.MouseEvent<HTMLElement>) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || e.currentTarget.closest('[data-ui-motion="off"]')) {
+      setView({ type: "detail", id: char.id });
+      return;
+    }
     const rect = e.currentTarget.getBoundingClientRect();
 
     setTransition({
@@ -551,7 +555,7 @@ function CharListView({
   onUpdateChars: (next: Character[]) => void;
   onUpdateBgItems: (next: CanvasBgItem[]) => void;
   onClose: () => void;
-  onSelect: (char: Character, e: React.MouseEvent<HTMLDivElement>) => void;
+  onSelect: (char: Character, e: React.MouseEvent<HTMLElement>) => void;
   onCreate: (polaroidStyle: number) => void;
   pendingPlacementChar: Character | null;
   onStartCharPlacement: (char: Character) => void;
@@ -1277,7 +1281,7 @@ function CharListView({
   return (
     <>
       <PageShell
-        title={<strong style={{ fontWeight: 900, fontFamily: 'Impact, "Arial Black", sans-serif', fontSize: '1.15em', letterSpacing: '0.04em' }}>TARGET ARCHIVES</strong>}
+        title={<span className="char-board-title">{isEditing ? "編輯排版" : "角色"}<small>TARGET ARCHIVES</small></span>}
         leftAction={
           <button
             className="tap-44 flex items-center justify-center w-[34px] h-[34px] rounded-full bg-black/5 text-[#666] hover:bg-black/10 transition-colors"
@@ -1287,7 +1291,7 @@ function CharListView({
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
           </button>
         }
-        className="[&_.page-body]:pb-0"
+        className="char-board [&_.page-body]:pb-0"
         rightAction={
           <div className="flex items-center gap-2">
             {isEditing && (
@@ -1317,6 +1321,7 @@ function CharListView({
                   : 'bg-black/5 text-[#666] hover:bg-black/10'
               }`}
               onClick={() => toggleEditing()}
+              aria-pressed={isEditing}
               aria-label="編輯排版"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
@@ -1365,6 +1370,28 @@ function CharListView({
         onOpenEditor={() => setShowWorldEditor(true)}
         onOpenCreate={() => setShowNewWorld(true)}
       />
+      <div className="char-directory">
+        <div className="char-board-stats">
+          <span><UsersRound size={14} />{worldCharacters.length} 位角色</span>
+          <span><Link2 size={14} />{relationLines.length} 組關係</span>
+        </div>
+        {isEditing || placementActive ? (
+          <span className="char-board-tip">
+            {placementActive ? "點畫布放置" : "點照片拉線，拖到上方卷宗可轉移世界"}
+          </span>
+        ) : (
+          <div key={currentWorldId} className="char-quick-list" role="group" aria-label="快速開啟角色卡">
+            {worldCharacters.map(character => (
+              <button type="button" key={character.id} onClick={event => onSelect(character, event)}>
+                {character.avatar
+                  ? <img src={character.avatar} alt="" loading="lazy" />
+                  : <CharAvatarFallback name={character.name} size={28} />}
+                <span>{character.name || "UNNAMED"}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <div
         ref={canvasElRef}
         className="char-infinite-canvas w-full flex-1 min-h-0 overflow-hidden relative select-none"
@@ -1475,7 +1502,7 @@ function CharListView({
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
                     </button>
                   </div>
-                  <div className="char-polaroid-text" style={{ fontSize: 12.5 }}>{char.name || "UNNAMED"}</div>
+                  <div className="char-polaroid-text">{char.name || "UNNAMED"}</div>
                 </DraggableNode>
               );
             })}
@@ -1493,7 +1520,7 @@ function CharListView({
                     {/* 連線陰影 (更淡的陰影) */}
                     <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(0,0,0,0.04)" strokeWidth="2" transform="translate(1, 1.5)" strokeDasharray="6 3" />
                     {/* 虛線（顏色更深） */}
-                    <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#222222" strokeWidth="1.5" opacity={0.9} strokeDasharray="6 3" />
+                    <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--char-ink)" strokeWidth="1.8" opacity={0.9} strokeDasharray="6 3" />
 
                     {/* 圖釘 (Pushpins - 更深的主色，更淺的陰影) */}
                     <g transform={`translate(${x1}, ${y1})`}>
@@ -1516,7 +1543,7 @@ function CharListView({
                     >
                       <div className="flex items-center justify-center w-full h-full pointer-events-none">
                         <span
-                          className={`bg-[#111111] px-2 py-0.5 text-[11px] text-white border border-[#333333] rounded-[4px] font-bold ${isEditing ? 'cursor-pointer pointer-events-auto hover:bg-[#222222] transition-colors' : 'pointer-events-none'}`}
+                          className={`char-relation-tag bg-[#111111] px-2 py-0.5 text-[11px] text-white border border-[#333333] rounded-[4px] font-bold ${isEditing ? 'cursor-pointer pointer-events-auto hover:bg-[#222222] transition-colors' : 'pointer-events-none'}`}
                           style={{
                             fontFamily: '"Courier New", monospace',
                             boxShadow: '1px 2px 4px rgba(0,0,0,0.06)',
@@ -1727,7 +1754,7 @@ function CharListView({
             {/* Back paper layer */}
             <div className="absolute rounded-[2px]" style={{
               top: 6, left: 4, right: -6, bottom: -4,
-              background: '#ede7d9', border: '1px solid #cfc3a6',
+              background: 'var(--c-input)', border: '1px solid var(--ui-hairline)',
               transform: 'rotate(2.5deg)',
               boxShadow: '3px 4px 10px rgba(0,0,0,0.18)'
             }} />
@@ -1735,18 +1762,18 @@ function CharListView({
             <div
               className="relative w-full rounded-[2px]"
               style={{
-                background: '#f5f0e6',
+                background: 'var(--c-panel)',
                 padding: '18px 12px 14px',
-                boxShadow: '2px 3px 12px rgba(0,0,0,0.25), inset 0 0 30px rgba(139,119,80,0.08)',
-                border: '1px solid #d4c9a8',
-                fontFamily: '"Courier New", monospace',
+                boxShadow: 'var(--ui-shadow-panel)',
+                border: '1px solid var(--ui-hairline)',
+                fontFamily: 'inherit',
                 transform: 'rotate(-1.5deg)'
               }}
             >
               {/* tape decoration on top */}
               <div className="absolute rounded-[1px]" style={{ top: -6, left: '50%', marginLeft: -18, width: 36, height: 12, background: 'rgba(255,255,255,0.55)', transform: 'rotate(1deg)' }} />
-              <div className="text-center ts-12 font-bold text-[#4a3f2f] mb-3 tracking-[1px] uppercase">Select Format</div>
-              <div className="flex gap-1.5 justify-center">
+              <div className="text-center ts-12 font-bold text-[var(--char-ink)] mb-3 tracking-[1px] uppercase">Select Format</div>
+              <div className="flex gap-1.5 justify-center flex-wrap">
                 {[
                   { label: '正方', cls: 'ratio-square' },
                   { label: '豎版', cls: 'ratio-portrait' },
@@ -1765,12 +1792,7 @@ function CharListView({
                         onCreate(idx);
                       }
                     }}
-                    className="bg-none border-[1.5px] border-transparent rounded-[3px] cursor-pointer p-1 flex flex-col items-center gap-[3px]"
-                    style={{
-                      transition: 'border-color 0.15s, background 0.15s'
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.borderColor = '#8c7a5a'; e.currentTarget.style.background = 'rgba(140,122,90,0.08)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.background = 'none'; }}
+                    className="char-format-choice"
                   >
                     <div
                       className={`char-polaroid ${style.cls} w-9 pointer-events-none relative`}
@@ -1778,7 +1800,7 @@ function CharListView({
                     >
                       <div className="char-polaroid-img-wrapper bg-[#ddd]" />
                     </div>
-                    <div className="ts-9 text-[#6b5d47] font-semibold" style={{ fontFamily: 'inherit' }}>{style.label}</div>
+                    <div className="ts-11 text-[var(--c-text)] font-semibold" style={{ fontFamily: 'inherit' }}>{style.label}</div>
                   </button>
                 ))}
               </div>
@@ -1798,7 +1820,7 @@ function CharListView({
             {/* Back paper layer */}
             <div className="absolute rounded-[2px]" style={{
               top: 5, left: 3, right: -5, bottom: -3,
-              background: '#ede7d9', border: '1px solid #cfc3a6',
+              background: 'var(--c-input)', border: '1px solid var(--ui-hairline)',
               transform: 'rotate(2deg)',
               boxShadow: '3px 4px 10px rgba(0,0,0,0.18)'
             }} />
@@ -1806,16 +1828,16 @@ function CharListView({
             <div
               className="relative w-full rounded-[2px]"
               style={{
-                background: '#f5f0e6',
+                background: 'var(--c-panel)',
                 padding: '18px 10px 14px',
-                boxShadow: '2px 3px 12px rgba(0,0,0,0.25), inset 0 0 30px rgba(139,119,80,0.08)',
-                border: '1px solid #d4c9a8',
-                fontFamily: '"Courier New", monospace',
+                boxShadow: 'var(--ui-shadow-panel)',
+                border: '1px solid var(--ui-hairline)',
+                fontFamily: 'inherit',
                 transform: 'rotate(-1deg)'
               }}
             >
               <div className="absolute rounded-[1px]" style={{ top: -6, left: '50%', marginLeft: -18, width: 36, height: 12, background: 'rgba(255,255,255,0.55)', transform: 'rotate(0.5deg)' }} />
-              <div className="text-center ts-12 font-bold text-[#4a3f2f] mb-3 tracking-[1px] uppercase">Add Props</div>
+              <div className="text-center ts-12 font-bold text-[var(--char-ink)] mb-3 tracking-[1px] uppercase">Add Props</div>
               <div className="flex gap-1.5 justify-center flex-wrap">
                 {([
                   { type: 'a4' as const, label: '檔案', w: 200, h: 280, scale: 0.16 },
@@ -1828,12 +1850,7 @@ function CharListView({
                   <button
                     key={item.type}
                     onClick={() => handleAddBgItem(item.type)}
-                    className="bg-none border-[1.5px] border-transparent rounded-[3px] cursor-pointer p-1 flex flex-col items-center gap-[3px]"
-                    style={{
-                      transition: 'border-color 0.15s, background 0.15s'
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.borderColor = '#8c7a5a'; e.currentTarget.style.background = 'rgba(140,122,90,0.08)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.background = 'none'; }}
+                    className="char-format-choice"
                   >
                     {/* Scaled real prop preview */}
                     <div className="overflow-hidden relative rounded-[1px]" style={{
@@ -1853,7 +1870,7 @@ function CharListView({
                         </div>
                       </div>
                     </div>
-                    <div className="ts-9 text-[#6b5d47] font-semibold">{item.label}</div>
+                    <div className="ts-11 text-[var(--c-text)] font-semibold">{item.label}</div>
                   </button>
                 ))}
               </div>
@@ -1874,7 +1891,7 @@ function CharListView({
                 <button
                   key={group.id}
                   type="button"
-                  style={{ width: '100%', padding: '12px 16px', textAlign: 'left', borderRadius: '8px', background: 'rgba(0,0,0,0.03)', marginBottom: '8px', border: '1px solid rgba(0,0,0,0.05)', fontWeight: '500', fontSize: '14px', color: '#333' }}
+                  className="char-move-option"
                   onClick={() => {
                     moveCharacterToWorld(activeMoveChar.id, group.id);
                     setActiveMoveChar(null);
@@ -1885,7 +1902,7 @@ function CharListView({
                 </button>
               ))}
               {worldGroups.filter(g => g.id !== currentWorldId).length === 0 && (
-                <div style={{ padding: '20px', textAlign: 'center', color: '#999' }}>沒有其他卷宗可供轉移</div>
+                <div style={{ padding: '20px', textAlign: 'center', color: 'var(--c-text)' }}>沒有其他卷宗可供轉移</div>
               )}
             </div>
             <div className="modal-footer" data-ui="modal-footer" style={{ padding: '10px 20px 20px' }}>
@@ -2450,176 +2467,188 @@ function CharArchiveView({
   }
 
   const archiveFrame = (
-      <div className="char-archive-frame">
-        <div className="char-archive-stamp">CLASSIFIED</div>
-
-        <div className="char-archive-header">
-          <div>
-            <div className="char-archive-title">{isEditing ? "EDITING ARCHIVE" : "ARCHIVAL\nINFORMATION"}</div>
-            <div className="char-archive-subtitle">THE INTELLIGENCE DATABASE</div>
-          </div>
-          <div className="char-archive-id">ID: {char.id.slice(0, 8).toUpperCase()}</div>
-        </div>
-
-        <div className="char-archive-body">
-          <div className="char-archive-left">
-            <div
-              className="char-archive-photo relative"
-              style={{ cursor: avatarBusy ? "wait" : isEditing ? "pointer" : "default" }}
-              onClick={() => {
-                if (isEditing && !avatarBusy) {
-                  fileRef.current?.click();
-                }
-              }}
-            >
-              {avatar ? (
-                <img src={avatar} alt="Avatar" />
-              ) : (
-                <CharAvatarFallback name={name || char.name} size="100%" />
-              )}
-              {isEditing && (
-                <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center pointer-events-none text-white">
-                  <IconCamera size={24} />
-                  <span className="ts-10 mt-1">{avatarBusy ? "Optimizing..." : "Change Photo"}</span>
-                </div>
-              )}
-            </div>
-
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              disabled={avatarBusy}
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (file) await handleAvatarFile(file);
-                e.target.value = "";
-              }}
-            />
-            {isEditing && (
-              <div className="mt-2 flex flex-col gap-1 w-full justify-center">
-                <button
-                  className="ts-10 px-3 py-1 bg-[#111111] text-white border-none rounded-full cursor-pointer hover:bg-[#222222] transition-colors"
-                  onClick={() => setShowUrlInput((v) => !v)}
-                >
-                  Use IMG URL
-                </button>
-                {showUrlInput && (
-                  <div className="flex gap-1 mt-1">
-                    <input
-                      className="flex-1 ts-10 p-1 border border-[var(--c-input-border)] rounded w-full min-w-0"
-                      placeholder="Image URL..."
-                      value={urlInput}
-                      onChange={(e) => setUrlInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") handleAvatarUrl();
-                      }}
-                    />
-                    <button
-                      className="ts-10 px-2 py-1 bg-[#444] text-white border-none rounded cursor-pointer"
-                      onClick={handleAvatarUrl}
-                    >OK</button>
+      <div className="char-archive-frame" data-editing={isEditing}>
+        <section className="char-profile">
+          <div className="char-archive-body">
+            <div className="char-archive-left">
+              <div
+                className="char-archive-photo relative"
+                role={isEditing ? "button" : undefined}
+                aria-label={isEditing ? "更換照片" : undefined}
+                tabIndex={isEditing ? 0 : undefined}
+                onKeyDown={event => {
+                  if (isEditing && !avatarBusy && (event.key === "Enter" || event.key === " ")) {
+                    event.preventDefault();
+                    fileRef.current?.click();
+                  }
+                }}
+                style={{ cursor: avatarBusy ? "wait" : isEditing ? "pointer" : "default" }}
+                onClick={() => {
+                  if (isEditing && !avatarBusy) {
+                    fileRef.current?.click();
+                  }
+                }}
+              >
+                {avatar ? (
+                  <img src={avatar} alt="Avatar" />
+                ) : (
+                  <CharAvatarFallback name={name || char.name} size="100%" />
+                )}
+                {isEditing && (
+                  <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center pointer-events-none text-white">
+                    <IconCamera size={24} />
+                    <span className="ts-10 mt-1">{avatarBusy ? "Optimizing..." : "Change Photo"}</span>
                   </div>
                 )}
               </div>
-            )}
-          </div>
-          <div className="char-archive-right flex-1 flex flex-col">
 
-            {/* Name Box moved to the top of Right Column */}
-            <div className="char-archive-name-box flex-1 flex flex-col justify-center text-left border-b border-[var(--c-panel-border)]" style={{ padding: "4px 6px 8px 6px" }}>
-              <span className="ts-8 text-[var(--c-text)] font-mono block mb-0.5">TARGET NAME / CODENAME</span>
-              {isEditing ? (
-                <input
-                  className="char-archive-input ts-20 font-black w-full text-left bg-[var(--c-input)]/50 border border-dashed border-[#666] font-inherit tracking-[1px]"
-                  placeholder="Name or Codename"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  style={{
-                    padding: "2px 4px",
-                  }}
-                />
-              ) : (
-                <h2 className="whitespace-pre-wrap break-words ts-20 font-black m-0 tracking-[1px]">
-                  {name || "UNNAMED"}
-                </h2>
-              )}
-            </div>
-
-            <div className="char-archive-row">
-              <div className="char-archive-cell" style={{ flex: 0.8 }}>
-                <span className="char-archive-label">狀態</span>
-                <span className="char-archive-val">{isEditing ? "EDITING" : "ACTIVE"}</span>
-              </div>
-              <div className="char-archive-cell" style={{ flex: 1.5 }}>
-                <span className="char-archive-label">帳號</span>
-                <span className="char-archive-val select-text cursor-text tracking-[-0.5px]">
-                  {char.wechatID || "N/A"}
-                </span>
-              </div>
-              <div className="char-archive-cell" style={{ flex: 1.1 }}>
-                <span className="char-archive-label">更新</span>
-                <span className="char-archive-val">{char.updatedAt ? new Date(char.updatedAt).toLocaleDateString("zh-TW", { year: "numeric", month: "2-digit", day: "2-digit" }) : "N/A"}</span>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        <div className="char-archive-row">
-          <div className="char-archive-cell" style={{ flex: 1.8 }}>
-            <span className="char-archive-label">標籤</span>
-            <div className="flex flex-wrap gap-2">
-              {tags.map((t, i) => (
-                <div key={i} className="char-archive-tag">
-                  {t}
-                  {isEditing && (
-                    <button
-                      onClick={() => setTags(tags.filter((_, idx) => idx !== i))}
-                      className="bg-none border-none ml-1 cursor-pointer opacity-60 ts-12 p-0"
-                    >×</button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={avatarBusy}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (file) await handleAvatarFile(file);
+                  e.target.value = "";
+                }}
+              />
+              {isEditing && (
+                <div className="mt-2 flex flex-col gap-1 w-full justify-center">
+                  <button
+                    className="char-url-toggle" aria-expanded={showUrlInput}
+                    onClick={() => setShowUrlInput((v) => !v)}
+                  >
+                    Use IMG URL
+                  </button>
+                  {showUrlInput && (
+                    <div className="flex gap-1 mt-1">
+                      <input
+                        className="flex-1 ts-10 p-1 border border-[var(--c-input-border)] rounded w-full min-w-0"
+                        placeholder="Image URL..."
+                        value={urlInput}
+                        onChange={(e) => setUrlInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleAvatarUrl();
+                        }}
+                      />
+                      <button
+                        className="char-add-tag"
+                        onClick={handleAvatarUrl}
+                      >OK</button>
+                    </div>
                   )}
                 </div>
-              ))}
-              {tags.length === 0 && !isEditing && (
-                <span className="char-archive-val opacity-50">N/A</span>
               )}
-              {isEditing && (
-                <div className="flex gap-1 w-full mt-1">
+            </div>
+            <div className="char-archive-right flex-1 flex flex-col">
+
+              <div className="char-archive-name-box">
+                <span className="ts-8 text-[var(--c-text)] font-mono block mb-0.5">TARGET NAME / CODENAME</span>
+                {isEditing ? (
                   <input
-                    className="char-archive-tag-input flex-1 min-w-0"
-                    value={tagInput}
-                    onChange={e => setTagInput(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddTag(); } }}
-                    placeholder="Add tag..."
+                    className="char-archive-input ts-20 font-black w-full text-left bg-[var(--c-input)]/50 border border-dashed border-[#666] font-inherit tracking-[1px]"
+                    placeholder="Name or Codename"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    style={{
+                      padding: "2px 4px",
+                    }}
                   />
-                  <button onClick={handleAddTag} className="bg-[#4a3f2f] text-white border-none rounded-[2px] px-2 ts-10 cursor-pointer">ADD</button>
+                ) : (
+                  <h2 className="whitespace-pre-wrap break-words ts-20 font-black m-0 tracking-[1px]">
+                    {name || "UNNAMED"}
+                  </h2>
+                )}
+              </div>
+
+              <div className="char-archive-row">
+                <div className="char-archive-cell char-status">
+                  <span className="char-archive-label">狀態</span>
+                  <span className="char-archive-val">{isEditing ? "EDITING" : "ACTIVE"}</span>
                 </div>
+                <div className="char-archive-cell char-account">
+                  <span className="char-archive-label">帳號</span>
+                  <span className="char-archive-val select-text cursor-text tracking-[-0.5px]">
+                    {char.wechatID || "N/A"}
+                  </span>
+                </div>
+                <div className="char-archive-cell">
+                  <span className="char-archive-label">更新</span>
+                  <span className="char-archive-val">{char.updatedAt ? new Date(char.updatedAt).toLocaleDateString("zh-TW", { year: "numeric", month: "2-digit", day: "2-digit" }) : "N/A"}</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div className="char-archive-row">
+            <div className="char-archive-cell" style={{ flex: 1.8 }}>
+              <span className="char-archive-label">標籤</span>
+              <div className="flex flex-wrap gap-2">
+                {tags.map((t, i) => (
+                  <div key={i} className="char-archive-tag">
+                    {t}
+                    {isEditing && (
+                      <button
+                        onClick={() => setTags(tags.filter((_, idx) => idx !== i))}
+                        aria-label={`移除標籤 ${t}`}
+                        className="bg-none border-none ml-1 cursor-pointer opacity-60 ts-12 p-0"
+                      >×</button>
+                    )}
+                  </div>
+                ))}
+                {tags.length === 0 && !isEditing && (
+                  <span className="char-archive-val opacity-50">N/A</span>
+                )}
+                {isEditing && (
+                  <div className="flex gap-1 w-full mt-1">
+                    <input
+                      className="char-archive-tag-input flex-1 min-w-0"
+                      value={tagInput}
+                      onChange={e => setTagInput(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddTag(); } }}
+                      placeholder="Add tag..."
+                    />
+                    <button onClick={handleAddTag} className="char-add-tag">ADD</button>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="char-archive-cell" style={{ flex: 1.2 }}>
+              <span className="char-archive-label">時區</span>
+              {timeZoneOwnedByRealWorld ? (
+                isEditing
+                  ? <span className="char-archive-val">{timeZone || "SYSTEM"}</span>
+                  : <button type="button" className="char-archive-val char-timezone-link" onClick={() => onOpenRelated?.("realworld")}>{timeZone || "SYSTEM"} ›</button>
+              ) : isEditing ? (
+                <div className="char-timezone-picker">
+                  <button
+                    type="button"
+                    className="char-timezone-trigger"
+                    onClick={openTimeZonePicker}
+                  >
+                    {timeZone || "SYSTEM"}
+                  </button>
+                </div>
+              ) : (
+                <span className="char-archive-val">{timeZone || "SYSTEM"}</span>
               )}
             </div>
           </div>
-          <div className="char-archive-cell" style={{ flex: 1.2 }}>
-            <span className="char-archive-label">時區</span>
-            {timeZoneOwnedByRealWorld ? (
-              isEditing
-                ? <span className="char-archive-val">{timeZone || "SYSTEM"}</span>
-                : <button type="button" className="char-archive-val char-timezone-link" onClick={() => onOpenRelated?.("realworld")}>{timeZone || "SYSTEM"} ›</button>
-            ) : isEditing ? (
-              <div className="char-timezone-picker">
-                <button
-                  type="button"
-                  className="char-timezone-trigger"
-                  onClick={openTimeZonePicker}
-                >
-                  {timeZone || "SYSTEM"}
-                </button>
-              </div>
-            ) : (
-              <span className="char-archive-val">{timeZone || "SYSTEM"}</span>
-            )}
+
+          <div className="char-archive-header">
+            <div>
+              <div className="char-archive-title">{isEditing ? "EDITING ARCHIVE" : "ARCHIVAL\nINFORMATION"}</div>
+              <div className="char-archive-subtitle">THE INTELLIGENCE DATABASE</div>
+            </div>
+            <div className="char-file-mark">
+              <div className="char-archive-stamp">CLASSIFIED</div>
+              <div className="char-archive-id">ID: {char.id.slice(0, 8).toUpperCase()}</div>
+            </div>
           </div>
-        </div>
+        </section>
 
         {isEditing && (
           <div className="char-wall-settings">
@@ -2631,6 +2660,7 @@ function CharArchiveView({
                     <button
                       key={ratio.label}
                       type="button"
+                      aria-pressed={polaroidStyle === index}
                       className={`char-wall-option ${polaroidStyle === index ? "is-active" : ""}`}
                       onClick={() => setPolaroidStyle(index)}
                     >
@@ -2651,6 +2681,7 @@ function CharArchiveView({
                     <button
                       key={value}
                       type="button"
+                      aria-pressed={polaroidSize === value}
                       className={`char-wall-option ${polaroidSize === value ? "is-active" : ""}`}
                       onClick={() => setPolaroidSize(value)}
                     >
@@ -2752,7 +2783,7 @@ function CharArchiveView({
                 <span className="char-log-entry-header !mb-0">BRIEF PERSONA / 簡量人設</span>
                 {isEditing && (
                   <button
-                    className="ts-10 px-3 py-1 bg-[#111111] text-white border-none rounded-full cursor-pointer disabled:opacity-50 hover:bg-[#222222] transition-colors"
+                    className="char-brief-action disabled:opacity-50"
                     disabled={briefBusy}
                     onClick={handleGenerateBrief}
                   >
@@ -2760,7 +2791,7 @@ function CharArchiveView({
                   </button>
                 )}
               </div>
-              <p className="ts-10 opacity-60 mt-1">
+              <p className="ts-11 text-[var(--c-text)] mt-1">
                 會注入給同世界與 TA 有關係的角色，幫助對方提到 TA 時不 OOC。
                 {!isEditing && isBriefPersonaStale(char) ? " ⚠ 設定已更新，建議重新生成簡介。" : ""}
               </p>
@@ -2786,8 +2817,8 @@ function CharArchiveView({
         </div>
 
         {!dummy && !isEditing && isExisting && onOpenRelated && (
-          <div className="px-4 pb-3">
-            <div className="ts-12 mb-2 text-[var(--c-icon)]">相關設定</div>
+          <div className="char-related">
+            <div className="char-log-entry-header">相關設定</div>
             <div className="flex flex-wrap gap-2">
               {([
                 ["realworld", "現實世界"],
@@ -2796,7 +2827,7 @@ function CharArchiveView({
                 ["worldbook", "世界書"],
               ] as const).map(([target, label]) => (
                 <button key={target} type="button" className="char-archive-btn" style={{ flex: "1 1 40%" }} onClick={() => onOpenRelated(target)}>
-                  {label}
+                  {label}<ChevronRight size={15} aria-hidden="true" />
                 </button>
               ))}
             </div>
@@ -2829,13 +2860,13 @@ function CharArchiveView({
             !dummy && isEditing ? (
               <>
                 <button className="char-archive-btn char-archive-btn-danger" onClick={() => { if (isDirty()) { setShowUnsavedConfirm("cancel"); } else { onCancelEdit?.(); } }}>CANCEL</button>
-                <button className="char-archive-btn bg-[var(--c-text)] text-[var(--c-page-body-bg)] border-[var(--c-input-border)]" onClick={handleSave}>SAVE</button>
+                <button className="char-archive-btn char-save" onClick={handleSave}>SAVE</button>
               </>
             ) : !dummy && !isEditing ? (
               <>
-                <button className="char-archive-btn" onClick={onExportPng}>EXPORT IMG</button>
-                <button className="char-archive-btn" onClick={onExportJson}>EXPORT JSON</button>
-                <button className="char-archive-btn char-archive-btn-danger" onClick={() => setConfirmDelete(true)}>DELETE</button>
+                <button className="char-archive-btn" onClick={onExportPng}><Images size={15} />EXPORT IMG</button>
+                <button className="char-archive-btn" onClick={onExportJson}><FileJson size={15} />EXPORT JSON</button>
+                <button className="char-archive-btn char-archive-btn-danger" onClick={() => setConfirmDelete(true)}><Trash2 size={15} />DELETE</button>
               </>
             ) : null
           )}
@@ -2853,9 +2884,9 @@ function CharArchiveView({
 
   return (
     <PageShell
-      title=""
+      title={isEditing ? (isExisting ? "編輯角色卡" : "新增角色卡") : "角色檔案"}
       onBack={handleBack}
-      className="bg-[var(--c-page-body-bg)]"
+      className="char-profile-page bg-[var(--c-page-body-bg)]"
       rightAction={!isEditing ? (
         <div className="flex items-center gap-2">
           {isExisting && (
@@ -2971,7 +3002,7 @@ function CharArchiveView({
                         </button>
                         <button
                           type="button"
-                          className="rounded-lg border border-red-400/60 px-3 py-2 ts-12 text-red-600"
+                          className="rounded-lg border border-[var(--ui-hairline)] px-3 py-2 ts-12 text-[var(--c-icon)]"
                           onClick={() => setDeleteVersionTarget(version)}
                         >
                           刪除
@@ -3399,6 +3430,7 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
                 <button
                   key={n}
                   type="button"
+                  aria-pressed={count === n}
                   className={`wt-btn flex-1 ${count === n ? "wt-btn-primary" : ""}`}
                   onClick={() => setCount(n)}
                 >

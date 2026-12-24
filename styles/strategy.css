@@ -1,48 +1,160 @@
 /* styles/strategy.css — 攻略本。只用原生主題 token，class 名固定，方便美化包覆寫。清單沿用 menu-group／menu-item。 */
-.strategy-body { padding: 12px 16px 32px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 14px; }
-.strategy-intro { margin: 4px 0 0; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text); }
+:where(html[data-float-theme="dark"][data-float-dark]) .strategy-app {
+  --strategy-ink: color-mix(in srgb, var(--c-page-body-bg) 74%, var(--ui-depth));
+  --strategy-cloth: color-mix(in srgb, var(--ui-iris) 14%, var(--strategy-ink));
+  --strategy-foil: color-mix(in srgb, var(--ui-iris) 39%, var(--ui-light));
+  --strategy-edge: color-mix(in srgb, var(--ui-iris) 22%, transparent);
+  --strategy-leaf: color-mix(in srgb, var(--strategy-cloth) 62%, transparent);
+  --strategy-horizon: color-mix(in srgb, var(--ui-iris) 11%, var(--strategy-ink));
+  --c-header-bg: var(--strategy-horizon);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .strategy-app > .page-body {
+  background:
+    radial-gradient(ellipse 80% 53% at 107% 32%, color-mix(in srgb, var(--ui-iris) 16%, transparent), transparent 92%),
+    radial-gradient(ellipse 80% 53% at -8% 54%, color-mix(in srgb, var(--ui-sky) 10%, transparent), transparent 92%),
+    linear-gradient(180deg, var(--strategy-horizon) 10%, var(--strategy-ink) 92%);
+}
+.strategy-body { padding: 12px 16px 32px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: var(--ui-gap); }
+/* 回合與心動分開讀，實心刻度是已完成，空心是本回。 */
+.strategy-app {
+  --strategy-accent: color-mix(in srgb, var(--c-icon-teal) 68%, var(--ui-depth));
+  --strategy-tint: color-mix(in srgb, var(--strategy-accent) 10%, var(--c-panel));
+  --strategy-on-accent: var(--ui-light);
+  font-variant-numeric: tabular-nums;
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .strategy-app {
+  --strategy-accent: color-mix(in srgb, var(--c-icon-teal) 46%, var(--ui-light));
+  --strategy-on-accent: var(--ui-depth);
+}
+.strategy-cover {
+  display: grid;
+  gap: 14px;
+  padding: 8px 0;
+  text-align: center;
+}
+.strategy-intro {
+  margin: 0;
+  font: 650 calc(19px * var(--app-text-scale, 1))/1.5 "Songti TC", "Noto Serif TC", "Noto Serif CJK TC", serif;
+  color: var(--c-text-title);
+  letter-spacing: .06em;
+}
+.strategy-totals { display: grid; grid-template-columns: 1fr 1fr; }
+.strategy-totals span { color: var(--c-text); font-size: calc(13px * var(--app-text-scale, 1)); }
+.strategy-totals span + span { border-inline-start: 1px solid var(--ui-hairline); }
+.strategy-totals strong {
+  display: block;
+  font-size: calc(32px * var(--app-text-scale, 1));
+  line-height: 1.2;
+  color: var(--strategy-accent);
+}
 .strategy-empty { margin: 8px 0; text-align: center; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text); }
-.strategy-new-btn { min-height: 48px; width: 100%; }
+.strategy-app .strategy-body .ui-btn.ui-btn-primary { color: var(--c-on-active); }
+.strategy-app .strategy-body .ui-btn.strategy-new-btn {
+  min-height: 48px;
+  width: 100%;
+  gap: 6px;
+  margin-block-end: 8px;
+  border-radius: var(--ui-radius-card);
+  background: var(--strategy-accent);
+  color: var(--strategy-on-accent);
+}
+.strategy-app :is(.strategy-game-open, .strategy-icon-btn, .strategy-mode, .strategy-new-btn, .strategy-chip):focus-visible {
+  outline: 2px solid var(--strategy-accent);
+  outline-offset: -3px;
+}
+.strategy-game-open .menu-label-group {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+}
+.strategy-entry-title, .strategy-game-open .menu-desc, .strategy-chapter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--strategy-accent);
+}
+.strategy-game-open .menu-label, .strategy-game-open .menu-desc {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+}
+.strategy-entry-title svg { flex: none; }
+.strategy-game-open .menu-label { font-weight: 650; font-size: calc(16px * var(--app-text-scale, 1)); }
+.strategy-game-open .menu-desc {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: calc(12px * var(--app-text-scale, 1));
+}
+.strategy-game-open time { margin-inline-start: auto; color: var(--c-text); }
+.strategy-score { display: inline-flex; align-items: center; gap: 5px; color: var(--c-text-title); }
+.strategy-score svg { color: var(--c-icon-rose); }
+.strategy-track { display: flex; flex-basis: 100%; gap: 4px; }
+.strategy-track i { flex: 1; height: 7px; border-radius: 6px; background: var(--ui-hairline); }
+.strategy-track [data-state="current"] { box-shadow: inset 0 0 0 2px var(--strategy-accent); background: var(--strategy-tint); }
+.strategy-track [data-state="done"] { background: var(--strategy-accent); }
+.strategy-chapter { font-size: calc(12px * var(--app-text-scale, 1)); }
+.strategy-chapter::after { content: ""; height: 1px; background: var(--ui-hairline); flex: 1; }
+.strategy-reason { background: var(--strategy-tint); padding: 12px; border-radius: var(--ui-radius); }
+.strategy-reason b { display: block; color: var(--strategy-accent); font-size: calc(12px * var(--app-text-scale, 1)); }
+.strategy-icon-btn:active, .strategy-game-open:active, .strategy-mode:active, .strategy-chip:active { background-color: var(--ui-press); }
 .strategy-section { display: flex; flex-direction: column; gap: 8px; }
 .strategy-section .settings-menu-section-title { margin: 0; padding: 0 2px; }
 
 .strategy-game-row { padding: 0; gap: 0; }
 .strategy-game-open { flex: 1; min-width: 0; min-height: 56px; padding: 8px 4px 8px 14px; display: flex; align-items: center; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.strategy-icon-btn { flex: 0 0 auto; width: 48px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; color: var(--c-icon); cursor: pointer; }
+.strategy-icon-btn { flex: 0 0 auto; width: 48px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; color: color-mix(in srgb, var(--c-icon) 80%, var(--c-panel)); cursor: pointer; align-self: flex-start; }
 
 .strategy-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.strategy-chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--c-input-border); background: var(--c-card); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); font-family: inherit; cursor: pointer; }
-.strategy-chip[aria-checked="true"] { background: var(--c-icon-active); border-color: var(--c-icon-active); color: var(--c-on-active, #fff); font-weight: 600; }
+.strategy-chip { min-height: 44px; padding: 0 12px; border-radius: var(--ui-radius); border: 1px solid var(--ui-hairline); background: var(--c-card); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); font-family: inherit; cursor: pointer; }
+.strategy-chip[aria-checked="true"] { background: var(--strategy-accent); border-color: var(--strategy-accent); color: var(--strategy-on-accent); font-weight: 600; }
 
 .strategy-modes { display: grid; grid-template-columns: 1fr; gap: 8px; }
-.strategy-mode { min-height: 56px; padding: 10px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border-radius: var(--ui-radius-card, 14px); border: 1px solid var(--c-input-border); background: var(--c-card); color: var(--c-text-title); font-family: inherit; text-align: left; cursor: pointer; }
-.strategy-mode[aria-checked="true"] { border-color: var(--c-icon-active); box-shadow: inset 0 0 0 1px var(--c-icon-active); }
+.strategy-mode {
+  display: grid;
+  grid-template-columns: 30px 1fr 20px;
+  gap: 3px 6px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-card);
+  border: 1px solid var(--ui-hairline);
+  background: var(--ui-surface);
+  color: var(--c-text-title);
+  text-align: start;
+  cursor: pointer;
+}
+.strategy-mode svg { grid-row: 1 / 3; color: var(--strategy-accent); }
+.strategy-mode .strategy-selected { grid-column: 3; }
+.strategy-mode span { grid-column: 2; }
+.strategy-mode[aria-checked="true"] { border-color: var(--strategy-accent); background: var(--strategy-tint); }
+.strategy-app :is(.strategy-mode, .strategy-chip, .strategy-new-btn):active { opacity: .72; }
 .strategy-mode-label { font-size: calc(15px * var(--app-text-scale, 1)); font-weight: 600; }
 .strategy-mode-desc { font-size: calc(12px * var(--app-text-scale, 1)); color: var(--c-text); }
 
-.strategy-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: var(--ui-radius, 10px); border: 1px solid var(--c-input-border); background: var(--c-input); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); font-family: inherit; }
+.strategy-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: var(--ui-radius); border: 1px solid var(--ui-hairline); background: var(--c-input); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); font-family: inherit; }
 .strategy-textarea { resize: vertical; line-height: 1.5; }
 .strategy-error { margin: 0; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-danger); }
 .strategy-busy, .strategy-hint { margin: 0; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text); }
 
 /* 遊戲中 */
-.strategy-play-head { flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--c-input-border); background: var(--c-page-body-bg); }
+.strategy-play-head { flex-wrap: wrap; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--c-input-border); background: var(--c-page-body-bg); }
 .strategy-meter { flex: 1; display: flex; align-items: center; gap: 8px; }
 .strategy-meter-label, .strategy-round { font-size: calc(12px * var(--app-text-scale, 1)); color: var(--c-text); white-space: nowrap; }
 .strategy-meter-track { flex: 1; height: 8px; border-radius: 4px; background: var(--c-input); overflow: hidden; }
-.strategy-meter-fill { display: block; width: 100%; height: 100%; transform-origin: left; border-radius: 4px; background: var(--c-icon-coral, var(--c-icon-active)); transition: transform 0.5s var(--ease-default); }
-.strategy-meter-value { min-width: 2em; text-align: right; font-size: calc(14px * var(--app-text-scale, 1)); font-weight: 600; color: var(--c-text-title); }
+.strategy-meter-fill { display: block; width: 100%; height: 100%; transform-origin: left; border-radius: 4px; background: var(--c-icon-rose); transition: transform 0.5s var(--ease-default); }
+.strategy-meter-value { font-variant-numeric: tabular-nums; min-width: 2em; text-align: right; font-size: calc(14px * var(--app-text-scale, 1)); font-weight: 600; color: var(--c-text-title); }
 
-.strategy-round-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: var(--paper); box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow); animation: motion-rise 360ms var(--ease-out); }
+.strategy-round-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--ui-radius-card); background: var(--strategy-leaf, var(--paper)); box-shadow: var(--ui-shadow-card); animation: motion-rise 360ms var(--ease-out); }
 .strategy-scene, .strategy-question { margin: 0; white-space: pre-wrap; line-height: 1.7; font-size: calc(15px * var(--app-text-scale, 1)); color: var(--c-text-title); }
 .strategy-choice-row { display: flex; align-items: flex-start; justify-content: flex-end; gap: 8px; }
-.strategy-choice { margin: 0; max-width: 85%; padding: 8px 12px; border-radius: var(--ui-radius, 10px); background: var(--c-panel); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); white-space: pre-wrap; }
+.strategy-choice { margin: 0; max-width: 85%; padding: 8px 12px; border-radius: var(--ui-radius); background: var(--c-panel); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); white-space: pre-wrap; }
 .strategy-delta { flex-shrink: 0; align-self: center; padding: 2px 8px; border-radius: 999px; font-size: calc(12px * var(--app-text-scale, 1)); font-weight: 600; background: var(--c-panel); color: var(--c-text); }
 .strategy-delta[data-sign="up"] { color: var(--c-icon-active); }
 .strategy-delta[data-sign="down"] { color: var(--c-danger); }
 
 .strategy-composer { display: flex; flex-direction: column; gap: 8px; }
-.strategy-option { min-height: 48px; padding: 10px 14px; border-radius: var(--ui-radius, 10px); border: 1px solid var(--c-input-border); background: var(--c-card); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); font-family: inherit; text-align: left; line-height: 1.5; cursor: pointer; }
+.strategy-option { min-height: 48px; padding: 10px 14px; border-radius: var(--ui-radius); border: 1px solid var(--ui-hairline); background: var(--c-card); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); font-family: inherit; text-align: left; line-height: 1.5; cursor: pointer; }
 .strategy-option:disabled { opacity: 0.5; }
 .strategy-free { display: flex; gap: 8px; align-items: flex-end; }
 .strategy-free .ui-btn { flex-shrink: 0; min-height: 44px; }
@@ -50,7 +162,7 @@
 .strategy-actions .ui-btn { min-height: 44px; }
 
 .strategy-quiz-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.strategy-quiz-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--ui-radius, 10px); border: 1px solid transparent; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); }
+.strategy-quiz-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--ui-radius); border: 1px solid transparent; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); }
 .strategy-quiz-item[data-picked] { border-color: var(--c-icon-active); color: var(--c-text-title); font-weight: 600; }
 .strategy-quiz-item[data-guessed]:not([data-picked]) { border-style: dashed; border-color: var(--c-input-border); }
 .strategy-quiz-text { flex: 1; min-width: 0; }
@@ -60,7 +172,7 @@
 .strategy-quiz-edit { display: flex; align-items: center; gap: 8px; }
 .strategy-delta-select { width: 76px; flex-shrink: 0; padding: 0 6px; }
 
-.strategy-ending { display: flex; flex-direction: column; gap: 8px; padding: 18px 16px; border-radius: 20px; background: var(--paper); box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow); animation: motion-rise 420ms var(--ease-out); text-align: center; }
+.strategy-ending { display: flex; flex-direction: column; gap: 8px; padding: 18px 16px; border-radius: var(--ui-radius-card); background: var(--strategy-leaf, var(--paper)); box-shadow: var(--ui-shadow-card); animation: motion-rise 420ms var(--ease-out); text-align: center; }
 .strategy-ending-kicker { margin: 0; font-size: calc(12px * var(--app-text-scale, 1)); color: var(--c-text); letter-spacing: 0.1em; }
 .strategy-ending-title { margin: 0; font-size: calc(18px * var(--app-text-scale, 1)); color: var(--c-text-title); }
 .strategy-ending-text { margin: 0; white-space: pre-wrap; line-height: 1.7; text-align: left; font-size: calc(15px * var(--app-text-scale, 1)); color: var(--c-text-title); }
@@ -74,6 +186,6 @@
 
 /* 心動值變化：小籤彈出來一下 */
 .strategy-delta { animation: strategy-delta-pop 420ms var(--ease-elastic); }
-.strategy-app .menu-group { border-radius: 20px; background: var(--paper); box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow); }
+.strategy-app .menu-group { border-radius: var(--ui-radius-card); background: var(--strategy-leaf, var(--paper)); box-shadow: var(--ui-shadow-card); }
 @keyframes strategy-delta-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .strategy-delta, .strategy-round-card, .strategy-ending { animation: none; } .strategy-meter-fill { transition: none; } }

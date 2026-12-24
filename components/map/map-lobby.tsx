@@ -1,9 +1,11 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
-import { ArrowLeft, ChevronDown, MoreHorizontal, Plus, Play, Trash2 } from "lucide-react";
+import "./map-lobby.css";
+import { ArrowLeft, Compass, MapPin, ChevronDown, MoreHorizontal, Plus, Play, Trash2 } from "lucide-react";
 import { loadCharacters } from "@/lib/character-storage";
 import {
   loadMapWorlds,
+  loadSavesForWorld,
   getLatestSave,
   deleteMapWorld,
   generateWorldId,
@@ -40,6 +42,55 @@ type Props = {
 type Mode = "list" | "create" | "enter" | "prompts";
 type DMPromptTab = "scene" | "resolve" | "worldGen" | "ending";
 type PromptEditorKey = DMPromptTab | "summary" | "bilingual";
+
+/** 用已生成的地形與存檔做縮圖，不重新生成世界，也不揭露未探索的小地點。 */
+function WorldChart({ world, save }: { world: MapWorld; save?: GameSave }) {
+  const map = world.renderedMap;
+  const width = map.gridWidth * map.scale;
+  const height = map.gridHeight * map.scale;
+  const nodes = [
+    ...map.l1Nodes.map(node => ({ ...node, name: node.nameCn })),
+    ...map.l2Nodes.map((node, i) => ({ ...node, id: `l2_${i}` })),
+    ...map.l3Nodes.map((node, i) => ({ ...node, id: `l3_${i}` })),
+  ];
+  const here = nodes.find(n => n.id === save?.currentNodeId);
+  const discovered = new Set(save?.discoveredNodes);
+  const known = nodes.filter(n => discovered.has(n.id));
+  const quest = world.skeleton.mainQuest;
+
+  return (
+    <>
+      {width > 0 && height > 0 && (
+        <div className="adv-chart">
+          <Compass aria-hidden="true" size={28} strokeWidth={1.4} />
+          <svg aria-hidden="true" viewBox={`0 0 ${width} ${height}`}>
+            {map.regionPaths.map((r, i) => (
+              <path key={r.id} d={r.path} fill="currentColor" opacity={i % 2 ? .42 : .26} />
+            ))}
+            <path d={map.outerContourPath} fill="none" stroke="currentColor" strokeWidth={3} />
+            {map.rivers.map((r, i) => <path key={i} d={r.path} fill="none" stroke="var(--c-panel)" strokeWidth={4} />)}
+            {map.trunkRoutes.map((r, i) => <path key={i} d={r.path} fill="none" stroke="currentColor" strokeWidth={4} strokeDasharray="10 8" />)}
+            {known.map(n => <circle key={n.id} cx={n.x} cy={n.y} r={width * .011} fill="var(--c-text-title)" />)}
+            {here && <circle cx={here.x} cy={here.y} r={width * .021} fill="var(--ui-apricot)" stroke="var(--c-panel)" strokeWidth={5} />}
+          </svg>
+        </div>
+      )}
+      {save && (
+        <div className="adv-expedition">
+          <div className="adv-location">
+            <strong><MapPin size={16} />{here && `${here.name} · `}第 {save.gameDay} 天</strong>
+            <span>HP {save.hp} / {save.maxHp}</span>
+          </div>
+          {quest?.title && <span>主線 · {quest.title}</span>}
+          {nodes.length > 0 && <>
+            <span>已發現 {known.length} / {nodes.length}</span>
+            <progress aria-label="已發現地點" value={known.length} max={nodes.length} />
+          </>}
+        </div>
+      )}
+    </>
+  );
+}
 
 export default function MapLobby({ onClose, onStartGame }: Props) {
   const [mode, setMode] = useState<Mode>("list");
@@ -270,7 +321,8 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
   };
 
   const S: Record<string, React.CSSProperties> = {
-    root: { position: "absolute", inset: 0, background: "#0a0a0f", display: "flex", flexDirection: "column", fontFamily: "'PingFang SC', system-ui, sans-serif", color: "#e0dcd5", overflow: "hidden" },
+    root: { position: "absolute", inset: 0,
+      display: "flex", flexDirection: "column", fontFamily: "var(--app-font-family)", color: "var(--c-adv-text)", overflow: "hidden" },
     header: {
       height: "var(--page-header-content-height, 42px)",
       marginTop: "var(--page-header-safe-top, 48px)",
@@ -280,21 +332,23 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
       alignItems: "center",
       flexShrink: 0,
     },
-    btn: { width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: "rgba(255,255,255,0.5)", cursor: "pointer" },
+    btn: { width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", cursor: "pointer" },
     body: { flex: 1, overflow: "auto", padding: "0 20px 20px" },
-    card: { padding: "14px 16px", borderRadius: 10, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)", marginBottom: 10 },
-    label: { fontSize: "calc(12px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.4)", marginBottom: 6 },
-    input: { width: "100%", minHeight: 100, padding: 12, borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.04)", color: "#e0dcd5", fontSize: "calc(14px*var(--app-text-scale,1))", fontFamily: "inherit", lineHeight: 1.6, resize: "vertical" as const, outline: "none", boxSizing: "border-box" as const },
-    primaryBtn: { width: "100%", padding: "14px 0", borderRadius: 10, border: "none", background: "rgba(200,160,100,0.2)", color: "#e8d0a0", fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: 500, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" },
+    card: { padding: "14px 16px", borderRadius: "var(--ui-radius-card)",
+      background: "color-mix(in srgb, var(--c-adv-text) 6%, var(--c-adv-bg))",
+      boxShadow: "var(--ui-shadow-card)", border: "1px solid var(--c-adv-accent-dim)", marginBottom: 10 },
+    label: { fontSize: "calc(12px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginBottom: 6 },
+    input: { width: "100%", minHeight: 100, padding: 12, borderRadius: 8, border: "1px solid color-mix(in srgb, var(--c-adv-text) 10%, transparent)", background: "color-mix(in srgb, var(--c-adv-text) 4%, transparent)", color: "var(--c-adv-text)", fontSize: "calc(14px*var(--app-text-scale,1))", fontFamily: "inherit", lineHeight: 1.6, resize: "vertical" as const, outline: "none", boxSizing: "border-box" as const },
+    primaryBtn: { width: "100%", padding: "14px 0", borderRadius: 10, border: "none", background: "color-mix(in srgb, var(--c-adv-accent) 20%, transparent)", color: "var(--c-adv-accent)", fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: 500, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" },
   };
 
   return (
-    <div style={S.root}>
+    <div className="adv-lobby" style={S.root}>
       <div style={S.header}>
         <button type="button" aria-label="返回" onClick={mode === "list" ? onClose : () => setMode("list")} style={S.btn}>
           <ArrowLeft size={20} />
         </button>
-        <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.2em", color: "rgba(255,255,255,0.3)", fontFamily: "monospace" }}>
+        <span style={{ textAlign: "center", fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.08em", color: "var(--c-adv-accent)", fontFamily: "monospace" }}>
           {mode === "list" ? "MAP ADVENTURES" : mode === "create" ? "NEW WORLD" : "DM PROMPTS"}
         </span>
         {mode === "list" ? (
@@ -314,92 +368,125 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
       <div style={mode === "list" ? { ...S.body, padding: "0 20px 96px" } : S.body}>
         {/* ── World List ── */}
         {mode === "list" && (
-          worlds.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "80px 0", color: "rgba(255,255,255,0.2)" }}>
-              <div style={{ fontSize: "calc(32px*var(--app-text-scale,1))", marginBottom: 12 }}>🗺</div>
-              <div style={{ fontSize: "calc(13px*var(--app-text-scale,1))" }}>還沒有冒險世界</div>
-              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", marginTop: 4 }}>點選右下角 + 建立一個</div>
+          <>
+            <div className="adv-atlas">
+              <h2>冒險圖誌</h2>
+              <span>{worlds.length} 個世界</span>
             </div>
-          ) : worlds.map(w => (
-            <div key={w.id} className="adv-world-card" style={{ ...S.card, opacity: w.status === "generating" ? 0.6 : 1 }}>
-              <div style={{ fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: 600, marginBottom: 4 }}>
-                {w.skeleton.world.name || "新世界"}
-                {w.status === "generating" && <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,200,100,0.6)", marginLeft: 8, fontWeight: 400 }}>生成中...</span>}
-                {w.status === "failed" && <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,100,80,0.7)", marginLeft: 8, fontWeight: 400 }}>生成失敗</span>}
+            {worlds.length === 0 ? (
+              <div className="adv-uncharted">
+                <Compass size={72} strokeWidth={1} aria-hidden="true" />
+                <strong>還沒有冒險世界</strong>
+                <span>點選右下角 + 建立一個</span>
               </div>
-              {w.status === "failed" && w.statusMessage && (
-                <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,100,80,0.5)", marginBottom: 6, lineHeight: 1.4 }}>{w.statusMessage.slice(0, 100)}</div>
-              )}
-              {!w.status && <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.35)", marginBottom: 10 }}>{w.skeleton.world.lore.slice(0, 60)}...</div>}
-              <div style={{ display: "flex", gap: 8 }}>
-                {!w.status && (
-                  <button type="button" onClick={() => handleEnterWorld(w)} style={{ flex: 1, minHeight: 44, padding: "8px 0", borderRadius: 6, border: "1px solid rgba(255,255,255,0.15)", background: "rgba(255,255,255,0.06)", color: "#e0dcd5", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontFamily: "inherit" }}>
-                    <Play size={12} /> 進入
-                  </button>
-                )}
-                {w.status === "generating" && (
-                  <div style={{ flex: 1, padding: "8px 0", textAlign: "center", fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,200,100,0.4)", fontFamily: "monospace", letterSpacing: "0.1em" }}>
-                    世界正在生成中...
+            ) : worlds.map(w => {
+              const save = !w.status ? loadSavesForWorld(w.id)[0] : undefined;
+              return (
+                <article key={w.id} className="adv-world-card">
+                  <header>
+                    <h3>{w.skeleton.world.name || "新世界"}</h3>
+                    <span data-status={w.status}>
+                      {w.status === "generating" ? "生成中..." : w.status === "failed" ? "生成失敗"
+                        : save?.completed ? "主線完成" : save ? "冒險中" : "尚未出發"}
+                    </span>
+                  </header>
+                  {!w.status && <WorldChart world={w} save={save} />}
+                  {w.status === "failed" && w.statusMessage && <p role="alert">{w.statusMessage}</p>}
+                  {!w.status && <p>{w.skeleton.world.lore.slice(0, 60)}{w.skeleton.world.lore.length > 60 && "..."}</p>}
+                  <div className="adv-chart-actions">
+                    {!w.status && (
+                      <button type="button" onClick={() => handleEnterWorld(w)}>
+                        <Play size={15} /> 進入
+                      </button>
+                    )}
+                    {w.status === "generating" && <span role="status">世界正在生成中...</span>}
+                    {w.status === "failed" && (
+                      <button type="button" onClick={() => setGenError({ reason: w.statusMessage || "生成失敗", raw: w.failureRaw || "" })}>
+                        檢視失敗詳情
+                      </button>
+                    )}
+                    <button type="button" aria-label="刪除這個世界" onClick={() => setDeleteConfirmId(w.id)}>
+                      <Trash2 size={16} />
+                    </button>
                   </div>
-                )}
-                {w.status === "failed" && (
-                  <button type="button" onClick={() => setGenError({ reason: w.statusMessage || "生成失敗", raw: w.failureRaw || "" })} style={{ flex: 1, minHeight: 44, padding: "8px 0", borderRadius: 6, border: "1px solid var(--c-adv-accent-dim)", background: "transparent", color: "var(--c-adv-accent)", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit" }}>
-                    檢視失敗詳情
-                  </button>
-                )}
-                <button type="button" aria-label="刪除這個世界" onClick={() => setDeleteConfirmId(w.id)} style={{ minWidth: 44, minHeight: 44, padding: "8px 12px", borderRadius: 6, border: "1px solid rgba(255,100,80,0.2)", background: "transparent", color: "rgba(255,100,80,0.6)", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer" }}>
-                  <Trash2 size={12} />
-                </button>
-              </div>
-            </div>
-          ))
+                </article>
+              );
+            })}
+          </>
         )}
 
         {/* ── Create World ── */}
         {mode === "create" && (<>
           <style>{`
-            @keyframes tome-glow { 0%,100%{box-shadow:0 0 15px rgba(200,160,100,0.06),inset 0 0 30px rgba(200,160,100,0.02)} 50%{box-shadow:0 0 25px rgba(200,160,100,0.12),inset 0 0 40px rgba(200,160,100,0.04)} }
+            @keyframes tome-glow { 0%,100%{box-shadow:0 0 15px color-mix(in srgb, var(--c-adv-accent) 6%, transparent),inset 0 0 30px color-mix(in srgb, var(--c-adv-accent) 2%, transparent)} 50%{box-shadow:0 0 25px color-mix(in srgb, var(--c-adv-accent) 12%, transparent),inset 0 0 40px color-mix(in srgb, var(--c-adv-accent) 4%, transparent)} }
             @keyframes seal-press { 0%{transform:scale(1)} 50%{transform:scale(0.92)} 100%{transform:scale(1)} }
-            @keyframes ritual-pulse { 0%,100%{box-shadow:0 0 20px rgba(200,160,100,0.1),0 0 40px rgba(200,160,100,0.05)} 50%{box-shadow:0 0 30px rgba(200,160,100,0.25),0 0 60px rgba(200,160,100,0.1)} }
+            @keyframes ritual-pulse { 0%,100%{box-shadow:0 0 20px color-mix(in srgb, var(--c-adv-accent) 10%, transparent),0 0 40px color-mix(in srgb, var(--c-adv-accent) 5%, transparent)} 50%{box-shadow:0 0 30px color-mix(in srgb, var(--c-adv-accent) 25%, transparent),0 0 60px color-mix(in srgb, var(--c-adv-accent) 10%, transparent)} }
             .tome-seal { min-height: 44px; }
-            .tome-seal:active { animation: seal-press 0.2s ease; }
-            .tome-ritual:not(:disabled):hover { animation: ritual-pulse 1.5s ease infinite; }
-            .tome-slider { -webkit-appearance:none; appearance:none; height:4px; border-radius:2px; background:linear-gradient(90deg,rgba(200,160,100,0.3),rgba(200,160,100,0.08)); outline:none; }
-            .tome-slider::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:radial-gradient(circle at 40% 35%,#d4b87a,#8a6d3b); border:2px solid rgba(200,160,100,0.5); box-shadow:0 2px 8px rgba(0,0,0,0.4),inset 0 1px 2px rgba(255,255,255,0.2); cursor:pointer; }
+            @media (prefers-reduced-motion: no-preference) {
+              .tome-seal:active { animation: seal-press 0.2s ease; }
+              .tome-ritual:not(:disabled):hover { animation: ritual-pulse 1.5s ease infinite; }
+            }
+            @media (prefers-reduced-motion: reduce) {
+              .adv-lobby { --adv-tome-motion: none; }
+            }
+            .tome-slider { -webkit-appearance:none; appearance:none; height:4px; border-radius:2px; background:linear-gradient(90deg,color-mix(in srgb, var(--c-adv-accent) 83%, transparent),color-mix(in srgb, var(--c-adv-accent) 8%, transparent)); outline:none; }
+            .tome-slider::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:radial-gradient(circle at 40% 35%,var(--c-adv-accent),var(--c-adv-bg)); border:2px solid color-mix(in srgb, var(--c-adv-accent) 83%, transparent); box-shadow:0 2px 8px color-mix(in srgb, var(--ui-depth) 40%, transparent),inset 0 1px 2px color-mix(in srgb, var(--c-adv-text) 77%, transparent); cursor:pointer; }
           `}</style>
           <div style={{
             display: "flex", flexDirection: "column", gap: 0,
-            background: "linear-gradient(180deg, rgba(20,16,10,0.6), rgba(15,12,8,0.8))",
-            border: "1px solid rgba(200,160,100,0.1)",
+            background: "var(--ui-surface)",
+            border: "1px solid color-mix(in srgb, var(--c-adv-accent) 10%, transparent)",
             borderRadius: 14,
             padding: "18px 16px",
-            animation: "tome-glow 4s ease infinite",
+            animation: "var(--adv-tome-motion, tome-glow 4s ease infinite)",
           }}>
             {/* ── Tome header ornament ── */}
             <div style={{ textAlign: "center", marginBottom: 16 }}>
-              <div style={{ fontSize: "calc(9px*var(--app-text-scale,1))", letterSpacing: "0.4em", color: "rgba(200,160,100,0.3)", fontFamily: "monospace" }}>
+              <div style={{ fontSize: "calc(9px*var(--app-text-scale,1))", letterSpacing: "0.4em", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", fontFamily: "monospace" }}>
                 ── 世界創造之書 ──
               </div>
             </div>
 
+            {/* ── Sliders ── */}
+            <div style={{ display: "flex", gap: 20, marginBottom: 18 }}>
+              {([
+                { label: "區域", value: regionCount, setter: setRegionCount, min: 3, max: 10 },
+                { label: "NPC", value: npcCount, setter: setNpcCount, min: 5, max: 20 },
+              ] as const).map(s => (
+                <div key={s.label} style={{ flex: 1 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                    <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", letterSpacing: "0.08em" }}>{s.label}</span>
+                    <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", fontWeight: 600, fontFamily: "monospace" }}>{s.value}</span>
+                  </div>
+                  <input type="range" className="adv-slider" aria-label={s.label}
+                    min={s.min} max={s.max} value={s.value}
+                    onChange={e => s.setter(Number(e.target.value))}
+                    style={{ width: "100%" }} />
+                </div>
+              ))}
+            </div>
+
+            {/* ── Divider ── */}
+            <div style={{ height: 1, background: "linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-adv-accent) 15%, transparent), transparent)", margin: "2px 0 14px" }} />
+
             {/* ── World description ── */}
             <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(200,160,100,0.5)", marginBottom: 6, letterSpacing: "0.08em" }}>
+              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", marginBottom: 6, letterSpacing: "0.08em" }}>
                 世界描述
               </div>
               <textarea value={description} onChange={e => setDescription(e.target.value)}
                 placeholder="在此書寫你所構想的世界...&#10;&#10;例如：吸血鬼的黑暗世界，人類在夾縫中求生，幾大血族家族爭奪王座..."
                 style={{
                   width: "100%", minHeight: 90, padding: "12px 14px", borderRadius: 10,
-                  border: "1px solid rgba(200,160,100,0.12)",
-                  background: "rgba(0,0,0,0.3)",
-                  color: "#d8cbb8", fontSize: "calc(13px*var(--app-text-scale,1))", fontFamily: "inherit", lineHeight: 1.7,
+                  border: "1px solid color-mix(in srgb, var(--c-adv-accent) 12%, transparent)",
+                  background: "var(--c-card)",
+                  color: "var(--c-adv-text)", fontSize: "calc(13px*var(--app-text-scale,1))", fontFamily: "inherit", lineHeight: 1.7,
                   resize: "vertical", outline: "none", boxSizing: "border-box",
                 }} />
             </div>
 
             {/* ── Divider ── */}
-            <div style={{ height: 1, background: "linear-gradient(90deg, transparent, rgba(200,160,100,0.15), transparent)", margin: "2px 0 14px" }} />
+            <div style={{ height: 1, background: "linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-adv-accent) 15%, transparent), transparent)", margin: "2px 0 14px" }} />
 
             {/* ── Tag sections ── */}
             {([
@@ -408,29 +495,29 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
               { label: "難度", value: difficulty, setter: setDifficulty, tags: ["輕鬆冒險", "適中", "硬核生存", "地獄難度"] },
             ] as const).map(section => (
               <div key={section.label} style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(200,160,100,0.5)", marginBottom: 7, letterSpacing: "0.08em" }}>
+                <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", marginBottom: 7, letterSpacing: "0.08em" }}>
                   {section.label}
                 </div>
                 <div style={{
                   padding: "8px 10px", borderRadius: 7,
-                  border: "1px solid rgba(200,160,100,0.08)",
-                  background: "rgba(0,0,0,0.2)",
+                  border: "1px solid color-mix(in srgb, var(--c-adv-accent) 8%, transparent)",
+                  background: "var(--c-page-body-bg)",
                 }}>
                   <div style={{ display: "grid", gridTemplateColumns: `repeat(${section.tags.length <= 4 ? section.tags.length : section.tags.length <= 6 ? 3 : 4}, 1fr)`, gap: 5, marginBottom: 7 }}>
                     {section.tags.map(t => {
                       const active = section.value === t;
                       return (
-                        <button key={t} className="tome-seal"
+                        <button key={t} className="tome-seal" aria-pressed={active}
                           onClick={() => section.setter(active ? "" : t)}
                           style={{
                             padding: "6px 4px", borderRadius: 6,
-                            border: `1px solid ${active ? "rgba(200,160,100,0.45)" : "rgba(200,160,100,0.1)"}`,
+                            border: `1px solid ${active ? "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)" : "color-mix(in srgb, var(--c-adv-accent) 10%, transparent)"}`,
                             background: active
-                              ? "linear-gradient(135deg, rgba(200,160,100,0.18), rgba(200,160,100,0.08))"
-                              : "rgba(0,0,0,0.3)",
-                            color: active ? "#e8d0a0" : "rgba(255,255,255,0.35)",
+                              ? "linear-gradient(135deg, color-mix(in srgb, var(--c-adv-accent) 18%, transparent), color-mix(in srgb, var(--c-adv-accent) 8%, transparent))"
+                              : "var(--c-card)",
+                            color: active ? "var(--c-adv-accent)" : "color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
                             fontSize: "calc(11px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-                            boxShadow: active ? "0 0 8px rgba(200,160,100,0.1), inset 0 1px 0 rgba(255,255,255,0.05)" : "none",
+                            boxShadow: active ? "0 0 8px color-mix(in srgb, var(--c-adv-accent) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--c-adv-text) 5%, transparent)" : "none",
                             transition: "all 0.2s ease",
                             textAlign: "center",
                           }}>
@@ -443,9 +530,9 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                     placeholder="自訂..."
                     style={{
                       width: "100%", padding: "5px 0", borderRadius: 0,
-                      border: "none", borderTop: "1px solid rgba(200,160,100,0.06)",
+                      border: "none", borderTop: "1px solid color-mix(in srgb, var(--c-adv-accent) 6%, transparent)",
                       background: "transparent",
-                      color: "#d8cbb8", fontSize: "calc(11px*var(--app-text-scale,1))", fontFamily: "inherit",
+                      color: "var(--c-adv-text)", fontSize: "calc(11px*var(--app-text-scale,1))", fontFamily: "inherit",
                       outline: "none", boxSizing: "border-box",
                     }} />
                 </div>
@@ -453,69 +540,47 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
             ))}
 
             {/* ── Divider ── */}
-            <div style={{ height: 1, background: "linear-gradient(90deg, transparent, rgba(200,160,100,0.15), transparent)", margin: "2px 0 14px" }} />
-
-            {/* ── Sliders ── */}
-            <div style={{ display: "flex", gap: 20, marginBottom: 18 }}>
-              {([
-                { label: "區域", value: regionCount, setter: setRegionCount, min: 3, max: 10 },
-                { label: "NPC", value: npcCount, setter: setNpcCount, min: 5, max: 20 },
-              ] as const).map(s => (
-                <div key={s.label} style={{ flex: 1 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                    <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(200,160,100,0.5)", letterSpacing: "0.08em" }}>{s.label}</span>
-                    <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "#e8d0a0", fontWeight: 600, fontFamily: "monospace" }}>{s.value}</span>
-                  </div>
-                  <input type="range" className="adv-slider"
-                    min={s.min} max={s.max} value={s.value}
-                    onChange={e => s.setter(Number(e.target.value))}
-                    style={{ width: "100%" }} />
-                </div>
-              ))}
-            </div>
-
-            {/* ── Divider ── */}
-            <div style={{ height: 1, background: "linear-gradient(90deg, transparent, rgba(200,160,100,0.15), transparent)", margin: "2px 0 14px" }} />
+            <div style={{ height: 1, background: "linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-adv-accent) 15%, transparent), transparent)", margin: "2px 0 14px" }} />
 
             {/* ── Character selection ── */}
             <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(200,160,100,0.5)", marginBottom: 7, letterSpacing: "0.08em" }}>
+              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", marginBottom: 7, letterSpacing: "0.08em" }}>
                 同行角色（可不選）
               </div>
               {characters.length === 0 ? (
-                <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.15)", textAlign: "center", padding: "12px 0" }}>
+                <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)", textAlign: "center", padding: "12px 0" }}>
                   還沒有角色，可以先建立
                 </div>
               ) : (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(52px, 1fr))", gap: 8 }}>
                   {characters.map(ch => {
                     const active = selectedCharIds.includes(ch.id);
                     return (
-                      <button key={ch.id} className="tome-seal" onClick={() => toggleChar(ch.id)} style={{
+                      <button key={ch.id} className="tome-seal" aria-pressed={active} onClick={() => toggleChar(ch.id)} style={{
                         padding: "8px 4px 6px", borderRadius: 8, fontFamily: "inherit",
-                        border: `1px solid ${active ? "rgba(200,160,100,0.4)" : "rgba(200,160,100,0.08)"}`,
-                        background: active ? "rgba(200,160,100,0.1)" : "rgba(0,0,0,0.2)",
+                        border: `1px solid ${active ? "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)" : "color-mix(in srgb, var(--c-adv-accent) 8%, transparent)"}`,
+                        background: active ? "color-mix(in srgb, var(--c-adv-accent) 10%, transparent)" : "var(--c-page-body-bg)",
                         cursor: "pointer", transition: "all 0.2s ease",
                         display: "flex", flexDirection: "column", alignItems: "center", gap: 5,
                       }}>
                         <div style={{ position: "relative" }}>
                           <div style={{
                             width: 36, height: 36, borderRadius: "50%",
-                            background: ch.avatar ? `url(${ch.avatar}) center/cover` : "rgba(200,160,100,0.1)",
-                            border: `2px solid ${active ? "rgba(200,160,100,0.5)" : "rgba(255,255,255,0.06)"}`,
+                            background: ch.avatar ? `url(${ch.avatar}) center/cover` : "color-mix(in srgb, var(--c-adv-accent) 10%, transparent)",
+                            border: `2px solid ${active ? "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)" : "color-mix(in srgb, var(--c-adv-text) 6%, transparent)"}`,
                           }} />
                           {active && (
                             <div style={{
                               position: "absolute", bottom: -2, right: -2,
                               width: 14, height: 14, borderRadius: "50%",
-                              background: "rgba(200,160,100,0.8)",
+                              background: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)",
                               display: "flex", alignItems: "center", justifyContent: "center",
-                              fontSize: "calc(8px*var(--app-text-scale,1))", color: "#0a0a0f", fontWeight: 700,
+                              fontSize: "calc(8px*var(--app-text-scale,1))", color: "var(--c-adv-bg)", fontWeight: 700,
                             }}>✓</div>
                           )}
                         </div>
                         <div style={{
-                          fontSize: "calc(10px*var(--app-text-scale,1))", color: active ? "#e8d0a0" : "rgba(255,255,255,0.35)",
+                          fontSize: "calc(10px*var(--app-text-scale,1))", color: active ? "var(--c-adv-accent)" : "color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
                           textAlign: "center", lineHeight: 1.2,
                           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                           width: "100%",
@@ -532,9 +597,9 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
             {/* ── Error ── */}
             {error && (
               <div style={{
-                fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,100,80,0.8)", padding: "8px 12px",
-                borderRadius: 8, background: "rgba(255,60,40,0.08)",
-                border: "1px solid rgba(255,80,60,0.15)", marginBottom: 12,
+                fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-danger) 60%, var(--c-adv-text))", padding: "8px 12px",
+                borderRadius: 8, background: "color-mix(in srgb, var(--c-danger) 8%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--c-danger) 15%, transparent)", marginBottom: 12,
               }}>
                 {error}
               </div>
@@ -546,11 +611,11 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
               disabled={!description.trim() || isGenerating}
               style={{
                 width: "100%", padding: "15px 0", borderRadius: 10,
-                border: isGenerating ? "1px solid rgba(255,255,255,0.05)" : "1px solid rgba(200,160,100,0.3)",
+                border: isGenerating ? "1px solid color-mix(in srgb, var(--c-adv-text) 5%, transparent)" : "1px solid color-mix(in srgb, var(--c-adv-accent) 83%, transparent)",
                 background: isGenerating
-                  ? "rgba(255,255,255,0.03)"
-                  : "linear-gradient(135deg, rgba(200,160,100,0.2), rgba(180,140,80,0.1))",
-                color: isGenerating ? "rgba(255,255,255,0.25)" : "#e8d0a0",
+                  ? "color-mix(in srgb, var(--c-adv-text) 3%, transparent)"
+                  : "linear-gradient(135deg, color-mix(in srgb, var(--c-adv-accent) 20%, transparent), color-mix(in srgb, var(--c-adv-accent) 10%, transparent))",
+                color: isGenerating ? "color-mix(in srgb, var(--c-adv-text) 77%, transparent)" : "var(--c-adv-accent)",
                 fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 600, letterSpacing: "0.2em",
                 cursor: isGenerating ? "default" : "pointer",
                 fontFamily: "inherit",
@@ -561,7 +626,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
 
             {/* ── Tome footer ornament ── */}
             <div style={{ textAlign: "center", marginTop: 12 }}>
-              <div style={{ fontSize: "calc(8px*var(--app-text-scale,1))", letterSpacing: "0.5em", color: "rgba(200,160,100,0.15)", fontFamily: "monospace" }}>
+              <div style={{ fontSize: "calc(8px*var(--app-text-scale,1))", letterSpacing: "0.5em", color: "color-mix(in srgb, var(--c-adv-accent) 15%, transparent)", fontFamily: "monospace" }}>
                 ─ ✧ ─
               </div>
             </div>
@@ -574,13 +639,13 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
             <div style={{ ...S.card, marginBottom: 0 }}>
               <div style={{ ...S.label }}>執行參數</div>
 
-              <div style={{ padding: "2px 0 12px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-                <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.3)", marginBottom: 8, letterSpacing: "0.1em" }}>DM 上下文截斷（Token）</div>
+              <div style={{ padding: "2px 0 12px", borderBottom: "1px solid color-mix(in srgb, var(--c-adv-text) 6%, transparent)" }}>
+                <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginBottom: 8, letterSpacing: "0.1em" }}>DM 上下文截斷（Token）</div>
                 <div style={{ display: "flex", gap: 16 }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                      <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.3)" }}>日誌</span>
-                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#e8d0a0", fontFamily: "monospace" }}>{dmTokenConfig.journalTokenBudget}</span>
+                      <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)" }}>日誌</span>
+                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", fontFamily: "monospace" }}>{dmTokenConfig.journalTokenBudget}</span>
                     </div>
                     <input type="range" className="adv-slider" min={1000} max={100000} step={500}
                       value={dmTokenConfig.journalTokenBudget}
@@ -589,8 +654,8 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                   </div>
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                      <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.3)" }}>對話</span>
-                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#e8d0a0", fontFamily: "monospace" }}>{dmTokenConfig.dialogueTokenBudget}</span>
+                      <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)" }}>對話</span>
+                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", fontFamily: "monospace" }}>{dmTokenConfig.dialogueTokenBudget}</span>
                     </div>
                     <input type="range" className="adv-slider" min={1000} max={100000} step={500}
                       value={dmTokenConfig.dialogueTokenBudget}
@@ -600,11 +665,11 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                 </div>
               </div>
 
-              <div style={{ padding: "12px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+              <div style={{ padding: "12px 0", borderBottom: "1px solid color-mix(in srgb, var(--c-adv-text) 6%, transparent)" }}>
                 <div style={{ ...S.label }}>冒險自動總結</div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 6 }}>
-                  <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.3)", letterSpacing: "0.1em" }}>自動總結並傳入全域記憶間隔</span>
-                  <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#e8d0a0", fontFamily: "monospace" }}>
+                  <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", letterSpacing: "0.1em" }}>自動總結並傳入全域記憶間隔</span>
+                  <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", fontFamily: "monospace" }}>
                     {summaryConfig.interval === 0 ? "關閉" : `每 ${summaryConfig.interval} 條`}
                   </span>
                 </div>
@@ -619,8 +684,8 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                   style={{ width: "100%" }}
                 />
                 <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-                  <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.25)" }}>關閉</span>
-                  <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.25)" }}>100 條</span>
+                  <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)" }}>關閉</span>
+                  <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)" }}>100 條</span>
                 </div>
               </div>
 
@@ -628,8 +693,8 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                 <div style={{ ...S.label }}>雙語翻譯</div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: adventureConfig.bilingualTranslationEnabled ? 10 : 0 }}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.3)", letterSpacing: "0.1em" }}>角色雙語翻譯</div>
-                    <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.3)", marginTop: 3 }}>只作用於角色發言，不影響 DM / NPC / 選項 / 日誌</div>
+                    <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", letterSpacing: "0.1em" }}>角色雙語翻譯</div>
+                    <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginTop: 3 }}>只作用於角色發言，不影響 DM / NPC / 選項 / 日誌</div>
                   </div>
                   <Toggle
                     checked={adventureConfig.bilingualTranslationEnabled}
@@ -639,8 +704,8 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                 {adventureConfig.bilingualTranslationEnabled && (
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.3)", letterSpacing: "0.1em" }}>摺疊中文譯文</div>
-                      <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.3)", marginTop: 3 }}>關閉後預設展開中文</div>
+                      <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", letterSpacing: "0.1em" }}>摺疊中文譯文</div>
+                      <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginTop: 3 }}>關閉後預設展開中文</div>
                     </div>
                     <Toggle
                       checked={adventureConfig.collapseBilingualTranslation === true}
@@ -662,8 +727,8 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                     key={section.key}
                     style={{
                       borderRadius: 10,
-                      border: `1px solid ${isOpen ? "rgba(200,160,100,0.22)" : "rgba(255,255,255,0.08)"}`,
-                      background: isOpen ? "rgba(200,160,100,0.06)" : "rgba(255,255,255,0.02)",
+                      border: `1px solid ${isOpen ? "color-mix(in srgb, var(--c-adv-accent) 22%, transparent)" : "color-mix(in srgb, var(--c-adv-text) 8%, transparent)"}`,
+                      background: isOpen ? "color-mix(in srgb, var(--c-adv-accent) 6%, transparent)" : "color-mix(in srgb, var(--c-adv-text) 2%, transparent)",
                       overflow: "hidden",
                     }}
                   >
@@ -680,7 +745,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                         padding: "0 12px",
                         border: "none",
                         background: "transparent",
-                        color: isOpen ? "#e8d0a0" : "rgba(255,255,255,0.72)",
+                        color: isOpen ? "var(--c-adv-accent)" : "color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
@@ -697,7 +762,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                         strokeWidth={2}
                         style={{
                           flexShrink: 0,
-                          color: isOpen ? "#e8d0a0" : "rgba(255,255,255,0.28)",
+                          color: isOpen ? "var(--c-adv-accent)" : "color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
                           transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
                           transition: "transform 180ms ease, color 180ms ease",
                         }}
@@ -705,7 +770,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                     </button>
                     {isOpen && (
                       <div style={{ padding: "0 10px 10px" }}>
-                        <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.26)", lineHeight: 1.6, padding: "8px 10px", borderRadius: 8, background: "rgba(255,255,255,0.025)", marginBottom: 8 }}>
+                        <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", lineHeight: 1.6, padding: "8px 10px", borderRadius: 8, background: "color-mix(in srgb, var(--c-adv-text) 2.5%, transparent)", marginBottom: 8 }}>
                           {section.helper}
                         </div>
                         <textarea
@@ -720,7 +785,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                             fontFamily: "monospace",
                           }}
                         />
-                        <div style={{ fontSize: "calc(9px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.15)", textAlign: "center", marginTop: 6 }}>
+                        <div style={{ fontSize: "calc(9px*var(--app-text-scale,1))", color: "var(--c-text)", textAlign: "center", marginTop: 6 }}>
                           目前顯示的即為實際使用的提示詞，可直接修改
                         </div>
                       </div>
@@ -742,8 +807,8 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                 儲存
               </button>
               <button onClick={resetCurrentPrompt} style={{
-                flexShrink: 0, padding: "14px 20px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.1)",
-                background: "transparent", color: "rgba(255,255,255,0.4)", fontSize: "calc(12px*var(--app-text-scale,1))",
+                flexShrink: 0, padding: "14px 20px", borderRadius: 10, border: "1px solid color-mix(in srgb, var(--c-adv-text) 10%, transparent)",
+                background: "transparent", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", fontSize: "calc(12px*var(--app-text-scale,1))",
                 cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
               }}>
                 重置目前提示詞
@@ -767,14 +832,13 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
             width: 56,
             height: 56,
             borderRadius: "50%",
-            border: "1px solid rgba(255,255,255,0.2)",
-            background: "rgba(255,255,255,0.1)",
-            color: "#fff",
+            border: "1px solid color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
+            background: "var(--c-adv-accent)",
+            color: "var(--c-adv-bg)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            boxShadow: "0 16px 38px rgba(0,0,0,0.45)",
-            backdropFilter: "blur(12px)",
+            boxShadow: "0 16px 38px color-mix(in srgb, var(--ui-depth) 45%, transparent)",
             cursor: "pointer",
           }}
         >
@@ -784,15 +848,15 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
 
       {/* Delete confirm dialog */}
       {deleteConfirmId && (
-        <div onClick={() => setDeleteConfirmId(null)} style={{ position: "absolute", inset: 0, zIndex: 50, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: "rgba(15,12,18,0.98)", borderRadius: 12, border: "1px solid rgba(255,100,80,0.15)", padding: 20, maxWidth: 280, width: "100%", textAlign: "center" }}>
+        <div onClick={() => setDeleteConfirmId(null)} style={{ position: "absolute", inset: 0, zIndex: 50, background: "color-mix(in srgb, var(--ui-depth) 60%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: "color-mix(in srgb, var(--c-adv-panel-bg) 98%, transparent)", borderRadius: 12, border: "1px solid color-mix(in srgb, var(--c-danger) 15%, transparent)", padding: 20, maxWidth: 280, width: "100%", textAlign: "center" }}>
             <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 600, marginBottom: 8 }}>確認刪除？</div>
-            <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.4)", marginBottom: 16 }}>這個世界的所有資料和存檔將被永久刪除</div>
+            <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginBottom: 16 }}>這個世界的所有資料和存檔將被永久刪除</div>
             <div style={{ display: "flex", gap: 8 }}>
-              <button onClick={() => setDeleteConfirmId(null)} style={{ flex: 1, padding: "10px 0", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "rgba(255,255,255,0.5)", fontSize: "calc(13px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit" }}>
+              <button onClick={() => setDeleteConfirmId(null)} style={{ flex: 1, padding: "10px 0", borderRadius: 8, border: "1px solid color-mix(in srgb, var(--c-adv-text) 10%, transparent)", background: "transparent", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", fontSize: "calc(13px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit" }}>
                 取消
               </button>
-              <button onClick={() => handleDelete(deleteConfirmId)} style={{ flex: 1, padding: "10px 0", borderRadius: 8, border: "none", background: "rgba(255,80,60,0.2)", color: "rgba(255,100,80,0.9)", fontSize: "calc(13px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit" }}>
+              <button onClick={() => handleDelete(deleteConfirmId)} style={{ flex: 1, padding: "10px 0", borderRadius: 8, border: "none", background: "color-mix(in srgb, var(--c-danger) 20%, transparent)", color: "color-mix(in srgb, var(--c-danger) 60%, var(--c-adv-text))", fontSize: "calc(13px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit" }}>
                 刪除
               </button>
             </div>
@@ -808,7 +872,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
             style={{
               width: "100%", maxWidth: 440, maxHeight: "78%", display: "flex", flexDirection: "column",
               background: "var(--c-adv-panel-bg)", border: "1px solid var(--c-adv-accent-dim)",
-              borderRadius: 14, boxShadow: "0 16px 48px rgba(0,0,0,0.55)", overflow: "hidden",
+              borderRadius: 14, boxShadow: "0 16px 48px color-mix(in srgb, var(--ui-depth) 55%, transparent)", overflow: "hidden",
             }}
           >
             <div style={{ padding: "16px 18px 12px", borderBottom: "1px solid var(--c-adv-accent-dim)" }}>
@@ -818,7 +882,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
             {genError.raw ? (
               <div style={{ padding: "12px 18px", overflowY: "auto", flex: 1, minHeight: 0 }}>
                 <div style={{ color: "var(--c-adv-text-muted)", fontSize: "calc(10px*var(--app-text-scale,1))", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 6 }}>AI 原始輸出</div>
-                <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word", color: "var(--c-adv-text)", fontSize: "calc(11px*var(--app-text-scale,1))", lineHeight: 1.65, fontFamily: '"Courier New", monospace', background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 8, padding: "10px 12px" }}>{genError.raw}</pre>
+                <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word", color: "var(--c-adv-text)", fontSize: "calc(11px*var(--app-text-scale,1))", lineHeight: 1.65, fontFamily: '"Courier New", monospace', background: "color-mix(in srgb, var(--ui-depth) 35%, transparent)", border: "1px solid color-mix(in srgb, var(--c-adv-text) 6%, transparent)", borderRadius: 8, padding: "10px 12px" }}>{genError.raw}</pre>
               </div>
             ) : (
               <div style={{ padding: "14px 18px", color: "var(--c-adv-text-muted)", fontSize: "calc(11px*var(--app-text-scale,1))", flex: 1 }}>（模型沒有返回任何內容，可能是網路中斷或請求超時）</div>

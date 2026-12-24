@@ -1,4 +1,14 @@
-import type { IconId } from "@/lib/desktop-config";
+"use client";
+
+import { createContext, useContext } from "react";
+import { ICONS, type IconId } from "@/lib/desktop-config";
+import {
+  AtSign, BookHeart, BookOpen, Bookmark, BookMarked, Waypoints, CalendarDays,
+  Camera, Clapperboard, Compass, Database, Feather, FileText, Gamepad2, Globe,
+  House, Images, Library, Mail, MapPin, Martini, MessageCircle, Mic,
+  Moon, Music, Newspaper, Package, Palette, PlayCircle, Settings, ShoppingBag,
+  Smartphone, Store, Timer, User, Users, Wallet, Wrench, type LucideIcon,
+} from "lucide-react";
 import {
   mdiTimerOutline,
   mdiEmailOpenHeartOutline,
@@ -51,6 +61,7 @@ import {
 } from "@mdi/js";
 
 type IconGlyphProps = {
+  variant?: string;
   id: IconId;
   className?: string;
 };
@@ -97,7 +108,42 @@ const MDI_PATHS: Record<IconId, string> = {
   realitybridge: mdiBridge,
 };
 
-export function IconGlyph({ id, className }: IconGlyphProps) {
+// 桌面、Dock、資料夾與圖示管理共用同一組選擇。自訂圖片繼續由原有圖層顯示。
+export const IconStyleContext = createContext<string | undefined>(undefined);
+
+const LINE_ICONS: Record<IconId, LucideIcon> = {
+  settings: Settings, chat: MessageCircle, diary: BookMarked, music: Music,
+  reading: BookOpen, cocreate: Feather, story: Clapperboard, game: Gamepad2,
+  appmarket: Store, xiaohongshu: Images, checkphone: Smartphone, shopping: ShoppingBag,
+  calendar: CalendarDays, package: Package, hotnews: Newspaper, threads: AtSign,
+  realworld: Globe, focus: Timer, letters: Mail, strategy: BookHeart, dreams: Moon,
+  ledger: Wallet, vocab: Library, interview_magazine: Mic, vnmode: FileText,
+  mapmode: MapPin, worldbuilder: Compass, qa: Wrench, mixology: Martini,
+  vnplay: PlayCircle, vnchapters: Bookmark, moments: Camera, group_chat: Users,
+  theme: Palette, resources: Database, resource_hub: Store, characters: User,
+  dwelling: House, realitybridge: Waypoints,
+};
+
+export function IconGlyph({ id, className, variant }: IconGlyphProps) {
+  const preference = useContext(IconStyleContext);
+  const style = id === "dwelling" ? "original" : variant ?? preference;
+  if (style === "text" && ICONS[id]) {
+    return (
+      <svg viewBox="0 0 24 24" className={className} aria-hidden>
+        <text x="12" y="19" textAnchor="middle" fill="var(--c-desktop-icon)" fontSize="18">
+          {Array.from(ICONS[id].label)[0]}
+        </text>
+      </svg>
+    );
+  }
+  const Line = LINE_ICONS[id];
+  if (Line && (style === "fine" || style === "pastel" || style === "mono")) {
+    return (
+      <Line className={className} aria-hidden stroke="var(--c-desktop-icon)"
+        fill={style === "pastel" ? "var(--ui-iris)" : "none"}
+        strokeWidth={style === "mono" ? 2.4 : 1.35} />
+    );
+  }
   return (
     <svg
       viewBox="0 0 24 24"

@@ -2107,7 +2107,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
               </button>
               <div className="story-header-person">
                 <Avatar src={storyAvatar || undefined} name={storyDisplayName} size="sm" />
-                <span>{storyDisplayName}</span>
+                <div className="story-running-title">
+                  <span>{storyDisplayName}</span>
+                  <small>{currentSession.branchName || (currentSession.branchId && currentSession.branchId !== "main" ? "分線劇情" : "主線劇情")}</small>
+                </div>
               </div>
             </div>
             <div className="story-header-center" />
@@ -2148,6 +2151,12 @@ export function StoryApp({ onClose }: StoryAppProps) {
                     <img src={storyAvatar} alt="cover" />
                   ) : (
                     <div className="story-meta-cover-fallback" aria-hidden="true">
+                      <svg viewBox="0 0 90 66" fill="currentColor" className="story-cover-hills">
+                        <circle cx="60" cy="21" r="11" fill="var(--story-foil)" />
+                        <path d="m0 43 30-25 33 27 27-11v32H0" opacity=".22" />
+                        <path d="m0 51 25-14 11 7 35-20 19 18v24H0" opacity=".42" />
+                        <path d="m0 48 28 4 27-8 35 10v12H0" opacity=".65" />
+                      </svg>
                       <span className="story-meta-cover-char">{storyDisplayName.trim().charAt(0) || "書"}</span>
                       <span className="story-meta-cover-line" />
                       <span className="story-meta-cover-sub">STORY</span>
@@ -2155,16 +2164,17 @@ export function StoryApp({ onClose }: StoryAppProps) {
                   )}
                 </div>
                 <div className="story-meta-body">
-                  <div className="story-meta-title">本次閱讀：《 {storyDisplayName} 》</div>
+                  <div className="story-meta-title"><small>本次閱讀：</small>《 {storyDisplayName} 》</div>
                   <div className="story-meta-tags">
                     {userIdentity?.name || "我"} x {storyDisplayName}
                   </div>
-                  <div className="story-meta-desc">
-                    {/* Character type might not have description, so we use a stylized default text */}
-                    “有些故事，在開始之前就已經寫好了結局。”
+                  <div className="story-reading-stats">
+                    <span>{messages.length} 則訊息</span>
+                    <strong>{isGenerating ? "撰寫中…" : messages.at(-1)?.cut ? "尚未寫完" : messages.length ? "可續寫" : "尚未開始"}</strong>
                   </div>
                 </div>
               </div>
+              <div className="story-meta-desc">“有些故事，在開始之前就已經寫好了結局。”</div>
             </div>
 
             {messages.length === 0 ? (

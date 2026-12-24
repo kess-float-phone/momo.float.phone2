@@ -64,12 +64,19 @@ export function HotNewsApp({ onClose }: { onClose: () => void }) {
       }
     >
       <div className="hotnews-body">
-        {digest ? (
-          <p className="hotnews-updated">
-            {digest.updatedAt ? `更新於 ${hotNewsTimeAgo(digest.updatedAt)}` : ""}
-            {digest.items.length > 0 ? ` · 最近 24 小時 ${digest.items.length} 則` : ""}
-          </p>
-        ) : null}
+        <div role="status">
+          {digest && (
+            <div className="hotnews-edition">
+              <h1>最新排行</h1>
+              <p className="hotnews-updated">
+                {digest.updatedAt ? `更新於 ${hotNewsTimeAgo(digest.updatedAt)}` : ""}
+                {digest.items.length > 0 ? ` · 最近 24 小時 ${digest.items.length} 則` : ""}
+              </p>
+            </div>
+          )}
+          {error && digest ? <p className="hotnews-error-note">{error}（顯示上次抓到的內容）</p> : null}
+          {loading && digest ? <p className="hotnews-loading-note">更新中…</p> : null}
+        </div>
 
         {!digest && !error ? (
           <div className="hotnews-empty" aria-busy={loading}>
@@ -99,24 +106,22 @@ export function HotNewsApp({ onClose }: { onClose: () => void }) {
         ) : null}
 
         <ul className="hotnews-list motion-stack">
-          {(digest?.items ?? []).map((item) => (
+          {(digest?.items ?? []).map((item, index) => (
             <li key={`${item.source}:${item.link}`} className="hotnews-item">
               <a href={item.link} target="_blank" rel="noreferrer" className="hotnews-link" onClick={() => recordHotNewsRead(item)}>
-                <span className="hotnews-title">{item.title}</span>
-                {item.description ? <span className="hotnews-desc">{item.description}</span> : null}
+                <span className="hotnews-rank">{String(index + 1).padStart(2, "0")}</span>
                 <span className="hotnews-meta">
                   <span>{item.sourceName}</span>
                   <span>{hotNewsTimeAgo(item.pubDate)}</span>
                   {item.multiSource ? <span className="hotnews-multi">多家報導</span> : null}
-                  <ExternalLink size={12} />
+                  <ExternalLink size={15} aria-label="開啟原文" />
                 </span>
+                <span className="hotnews-title">{item.title}</span>
+                {item.description ? <span className="hotnews-desc">{item.description}</span> : null}
               </a>
             </li>
           ))}
         </ul>
-
-        {error && digest ? <p className="hotnews-error-note">{error}（顯示上次抓到的內容）</p> : null}
-        {loading && digest ? <p className="hotnews-loading-note">更新中…</p> : null}
       </div>
     </PageShell>
   );
