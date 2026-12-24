@@ -38,7 +38,7 @@
 .strategy-choice-row { display: flex; align-items: flex-start; justify-content: flex-end; gap: 8px; }
 .strategy-choice { margin: 0; max-width: 85%; padding: 8px 12px; border-radius: var(--ui-radius, 10px); background: var(--c-panel); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); white-space: pre-wrap; }
 .strategy-delta { flex-shrink: 0; align-self: center; padding: 2px 8px; border-radius: 999px; font-size: calc(12px * var(--app-text-scale, 1)); font-weight: 600; background: var(--c-panel); color: var(--c-text); }
-.strategy-delta[data-sign="up"] { color: var(--c-icon-coral, var(--c-icon-active)); }
+.strategy-delta[data-sign="up"] { color: var(--c-icon-active); }
 .strategy-delta[data-sign="down"] { color: var(--c-danger); }
 
 .strategy-composer { display: flex; flex-direction: column; gap: 8px; }

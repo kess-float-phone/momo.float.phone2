@@ -870,7 +870,8 @@
 }
 
 .calendar-strip-cell.is-selected .calendar-strip-num,
-.calendar-strip-cell.is-selected .calendar-strip-lunar {
+.calendar-strip-cell.is-selected .calendar-strip-lunar,
+.calendar-strip-cell.is-selected .calendar-strip-holiday {
   color: var(--c-calendar-sel-fg);
 }
 
